@@ -22,7 +22,7 @@ const Sound = (() => {
   function gesture() { if (!ok) return; ensure(); if (ctx && ctx.state === 'suspended' && !held) ctx.resume().catch(() => {}); }
   function setVolume(v) { vol = v; if (ctx && master) master.gain.setTargetAtTime(v * 0.5, ctx.currentTime, 0.05); }
   function hold(on) {                 // pause : on coupe tout
-    held = on;
+    held = on; if (on && typeof Voice !== 'undefined') Voice.cancel();
     if (!ctx) return;
     try { if (on) ctx.suspend(); else if (ctx.state === 'suspended') ctx.resume().catch(() => {}); } catch (e) {}
   }
@@ -57,7 +57,7 @@ const Sound = (() => {
   }
   const horn = () => { beep(440, 0.45, 0.25, 'square'); setTimeout(() => beep(349, 0.45, 0.25, 'square'), 450); };      // drapeau jaune
   const chime = () => { beep(880, 0.12, 0.18); setTimeout(() => beep(1320, 0.2, 0.18), 110); };                          // argent gagné
-  return { gesture, setVolume, hold, update, thud, beep, horn, chime, get state() { return ctx ? ctx.state : (ok ? 'none' : 'unsupported'); }, get volume() { return vol; }, get engine() { return eng; } };
+  return { gesture, setVolume, hold, update, thud, beep, horn, chime, live, api: () => (ctx ? { ctx, master, noise } : null), get state() { return ctx ? ctx.state : (ok ? 'none' : 'unsupported'); }, get volume() { return vol; }, get engine() { return eng; } };
 })();
 
 /* mini-carte : le tracé, les voitures (le joueur cerclé de blanc), le tracé passe au jaune sous drapeau jaune */
@@ -109,6 +109,9 @@ const SETTINGS = [
   { key: 'hud', g: 'view', label: 'Taille de l\'affichage', opts: ['Petit', 'Normal', 'Grand'] },
   { key: 'quality', g: 'view', label: 'Qualité graphique', hint: 'Auto adapte la résolution pour tenir 60 images/s', opts: ['Auto', 'Haute', 'Moyenne', 'Basse'] },
   { key: 'vol', g: 'view', label: 'Son', opts: ['Coupé', '30 %', '60 %', '100 %'] },
+  { key: 'radio', g: 'view', label: 'Radio d\'équipe', hint: 'Texte seul : messages à l\'écran · Texte + voix : lus à voix haute si le navigateur propose une voix', opts: ['Coupée', 'Texte', 'Texte + voix'] },
+  { key: 'cast', g: 'view', label: 'Commentateurs', hint: 'Même principe que la radio : commentaires de la course à l\'écran, avec ou sans voix', opts: ['Coupés', 'Texte', 'Texte + voix'] },
+  { key: 'music', g: 'view', label: 'Musique des menus', hint: 'Musique générée dans le jeu, uniquement dans les menus', opts: ['Non', 'Oui'] },
   { key: 'vib', g: 'view', label: 'Vibrations', hint: 'Sur les chocs (si l\'appareil le permet)', opts: ['Non', 'Oui'] },
   { key: 'map', g: 'view', label: 'Mini-carte', opts: ['Non', 'Oui'] },
   { key: 'cam', g: 'view', label: 'Caméra', hint: 'Touche C ou bouton de la manette pour en changer en course', opts: ['Poursuite', 'Poursuite haute', 'Capot', 'Cockpit', 'TV', 'Hélico'] },

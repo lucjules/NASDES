@@ -289,3 +289,13 @@ body.photo #hud,body.photo #touch,body.photo #flagFrame,body.photo #banner,body.
 body.photo #replay{display:none}
 #photo{z-index:10}
 @media (max-height:460px){.rpTop,.phTop{font-size:12px}.rpBar .btn.sm{padding:6px 10px;font-size:12px}}
+
+/* ---------- Lot 6 : radio d'équipe et commentateurs ---------- */
+#radio,#cast{position:fixed;left:50%;transform:translateX(-50%);width:min(46vw,460px);display:none;align-items:baseline;gap:8px;padding:7px 12px;border-radius:12px;background:rgba(10,14,26,.84);border-left:4px solid var(--accent);font-size:13px;font-weight:700;line-height:1.25;pointer-events:none;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#radio.on,#cast.on{display:flex}
+#radio{bottom:max(44px,calc(env(safe-area-inset-bottom) + 34px))}
+#cast{bottom:max(96px,calc(env(safe-area-inset-bottom) + 86px));border-left-color:#5ec8ff}
+#radio b,#cast b{flex:none;font-size:11px;letter-spacing:.1em;font-style:italic;color:var(--accent)}
+#cast b{color:#5ec8ff}
+body.replay #radio,body.replay #cast,body.photo #radio,body.photo #cast{display:none!important}
+@media (max-height:460px){#radio,#cast{font-size:12px;padding:5px 10px}#radio{bottom:8px}#cast{bottom:52px}}

@@ -160,7 +160,7 @@ const Game = {
     Caution.cap = 0; this.flagBanner = null; FX.clear(); this._cdN = -1; if (Replay.on.v) this.closeReplay(true); if (Photo.on) this.closePhoto(true);
     this.stats = { mistakes: 0, impacts: 0, heavy: 0, cautions: 0, tows: 0, outs: 0, pits: 0 }; this.pitReq = false; PitCrew.clear();
     $('results').classList.remove('on'); this.hideGarage();
-    this.applyOptions(); const career = this.mode === 'career'; this.gridMode = this.mode; Replay.reset(this.cars);
+    this.applyOptions(); const career = this.mode === 'career'; this.gridMode = this.mode; Replay.reset(this.cars); Chatter.reset();
     const sp = this.special;
     if (sp && sp.id === 'endu') setPhysMode(1); else if (sp) setPhysMode(0);
     this.setTrack(career ? this.venue.track : (this.trackOverride || TRACK_ORDER[this.profile.opt.track]));
@@ -290,7 +290,7 @@ const Game = {
     FX.update(dt, this.camera, this.renderer.domElement.height);
     this.sky.position.copy(this.camera.position);
     this.weatherLook(dt); Night.update(this.cars, this.player); Rain.update(this.camera, Weather.rain, dt);
-    Sound.update(p, this.cars, R.state !== 'menu');
+    Sound.update(p, this.cars, R.state !== 'menu'); Sfx.update(this, dt); Chatter.update(this, dt);
     this.updateHud(dt);
   },
 
@@ -312,7 +312,7 @@ const Game = {
     }
     const p = this.player;
     if (car === p) {
-      ChaseCam.shake = Math.min(1.3, ChaseCam.shake + spd * 0.045); Sound.thud(spd);
+      ChaseCam.shake = Math.min(1.3, ChaseCam.shake + spd * 0.045); Sound.thud(spd); if (spd > 5) Sfx.crunch(spd);
       if (this.profile.opt.vib && navigator.vibrate) { try { navigator.vibrate(Math.round(clamp(30 + spd * 6, 30, 220))); } catch (e) {} }
       if (spd > 8) this.toast(done >= 25 ? 'GROS CHOC !' : 'CHOC !', 800);
     } else if (Math.hypot(car.x - p.x, car.z - p.z) < 40) { ChaseCam.shake = Math.min(1.3, ChaseCam.shake + Math.min(0.4, spd * 0.01)); Sound.thud(spd * 0.5); }
@@ -321,7 +321,7 @@ const Game = {
   processImpacts(dt) {
     const st = this.stats;
     for (const ev of Impacts) {
-      st.impacts++; if (ev.vn >= 4) Replay.evt({ id: ev.a.idx, x: ev.a.x + ev.rx, z: ev.a.z + ev.rz, vx: ev.a.vx, vz: ev.a.vz, vn: ev.vn });
+      st.impacts++; Chatter.impact(this, ev); if (ev.vn >= 4) Replay.evt({ id: ev.a.idx, x: ev.a.x + ev.rx, z: ev.a.z + ev.rz, vx: ev.a.vx, vz: ev.a.vz, vn: ev.vn });
       const base = damageFor(ev.vn);
       if (ev.b) {
         const ma = ev.a.mass, mb = ev.b.mass;
@@ -1219,6 +1219,8 @@ const Game = {
     const el = $('mirror'); if (el._on !== mw) { el._on = mw; el.classList.toggle('on', mw); }
     if (mw) { const r = el.getBoundingClientRect(); Mirror.render(this.renderer, this.scene, p, { left: r.left + 3, top: r.top + 3, width: r.width - 6, height: r.height - 6 }); }
     if (Photo.shot) Photo.save(this.renderer.domElement);
+    const rs = $('results').classList.contains('on');
+    Music.update(!!this.profile.opt.music && !Replay.on.v && !Photo.on && !this.paused && (this.race.state === 'menu' || this.overlayOpen() || rs), 0.55);
   },
 
   openReplay() {
