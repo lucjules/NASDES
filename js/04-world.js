@@ -30,7 +30,8 @@ function makeSignTexture() {
   const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
 }
 
-function buildWorld(scene) {
+/* décor lié à la piste : tout est ajouté à `parent` (un THREE.Group) pour pouvoir être jeté et reconstruit quand on change de circuit */
+function buildWorld(parent) {
   const HW = Track.HW, B = new GeoBuilder();
   const N = Math.round(Track.total / 2.5), ds = Track.total / N;
   const X = new Float32Array(N + 1), Z = new Float32Array(N + 1), LX = new Float32Array(N + 1), LZ = new Float32Array(N + 1), BK = new Float32Array(N + 1);
@@ -67,7 +68,11 @@ function buildWorld(scene) {
   const outerH = (i) => hh(i, -HW);
   // asphalte, bande plate jusqu'au mur, lignes
   strip(-HW, HW, 0, (i) => ((i / 12) | 0) & 1 ? A1 : A2);
-  strip2(Track.wallLat, outerH, -HW, outerH, () => A1);
+  const AO = Track.def.apronOuter, G1o = rgb(0x3aa25b), G2o = rgb(0x349655);
+  if (AO > 0) {                                                                  // bas-côté goudronné + ligne jaune + herbe jusqu'au mur, côté extérieur
+    strip(-HW - AO, -HW, 0, () => rgb(0x59606c)); strip(-HW - AO, -HW - AO + 0.5, 0.05, () => YELLOW);
+    strip(Track.wallLat, -HW - AO, 0, (i) => ((i / 6) | 0) & 1 ? G1o : G2o);
+  } else strip2(Track.wallLat, outerH, -HW, outerH, () => A1);
   strip(-HW + 0.3, -HW + 0.9, 0.05, () => WHITE);
   strip(HW - 0.9, HW - 0.3, 0.05, () => WHITE);
   // accotement intérieur + ligne jaune + herbe striée
@@ -91,12 +96,7 @@ function buildWorld(scene) {
   // tribunes : marches colorées en « pixels » de public
   const tierD = 1.8, tierH = 1.15, lat0 = E - 30;
   const FRONT_HALF = 240;
-  const standTiers = (s) => {
-    if (Track.wrap(s + FRONT_HALF) <= 2 * FRONT_HALF) return 9;        // tribune principale, de s = -240 à +240
-    const t = Track.wrap(s);                                           // petites tribunes dans les virages et la ligne arrière
-    if ((t > 420 && t < 730) || (t > 960 && t < 1340) || (t > 1570 && t < 1880)) return 5;
-    return 0;
-  };
+  const standTiers = (s) => { let n = 0; for (const z of Track.stands) if (Track.wrap(s - z[0]) <= z[1] - z[0]) n = Math.max(n, z[2]); return n; };      // zones de tribunes définies par la piste
   const dark1 = rgb(0x3a4460), dark2 = rgb(0x323b55);
   for (let i = 0; i < N; i++) {
     const tiers = standTiers(i * ds); if (!tiers) continue;
@@ -170,19 +170,25 @@ function buildWorld(scene) {
 
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const world = new THREE.Mesh(B.build(), mat);
-  scene.add(world);
+  parent.add(world);
 
   // sol, lac de l'infield, bannière du portique
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), new THREE.MeshLambertMaterial({ color: 0x3a9b57 }));
-  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.4; scene.add(ground);   // bien sous la piste : pas de z-fighting
-  const lake = new THREE.Mesh(new THREE.CircleGeometry(60, 28), new THREE.MeshLambertMaterial({ color: 0x3b9ad9 }));
-  lake.rotation.x = -Math.PI / 2; lake.scale.set(2.3, 1.0, 1); lake.position.set(0, -0.3, 0); scene.add(lake);
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.4; parent.add(ground);   // bien sous la piste : pas de z-fighting
+  if (Track.def.id !== 'roval') {                                                       // lac de l'infield, proportionné à la piste
+    const lr = clamp(Track.R1 * 0.3, 22, 60), lake = new THREE.Mesh(new THREE.CircleGeometry(lr, 28), new THREE.MeshLambertMaterial({ color: 0x3b9ad9 }));
+    lake.rotation.x = -Math.PI / 2; lake.scale.set(2.3, 1.0, 1); lake.position.set(0, -0.3, 0); parent.add(lake);
+  }
   const banner = new THREE.Mesh(new THREE.PlaneGeometry(2 * (HW + 4), 1.4), new THREE.MeshBasicMaterial({ map: makeBannerTexture(), side: THREE.DoubleSide }));
-  banner.rotation.y = -Math.PI / 2; banner.position.set(gp.x - 0.76, 9.3, gp.z); scene.add(banner);
+  banner.rotation.y = -Math.PI / 2; banner.position.set(gp.x - 0.76, 9.3, gp.z); parent.add(banner);
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.4), new THREE.MeshBasicMaterial({ map: makeSignTexture(), side: THREE.DoubleSide }));
-  sign.rotation.y = -Math.PI / 2; sign.position.set(sgx - 0.15, 3.3, sgz); scene.add(sign);
+  sign.rotation.y = -Math.PI / 2; sign.position.set(sgx - 0.15, 3.3, sgz); parent.add(sign);
 
-  // ciel : dôme dégradé qui suit la caméra
+  return { world };
+}
+
+/* ciel : dôme dégradé qui suit la caméra (indépendant de la piste) */
+function buildSky(scene) {
   const sg = new THREE.SphereGeometry(2600, 24, 14), sc = [];
   const top = rgb(0x4a9be0), hor = rgb(0xcfe9f7);
   const sp = sg.attributes.position;
@@ -190,6 +196,6 @@ function buildWorld(scene) {
   sg.setAttribute('color', new THREE.Float32BufferAttribute(sc, 3));
   const sky = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
   sky.renderOrder = -1; scene.add(sky);
-  return { world, sky };
+  return sky;
 }
 

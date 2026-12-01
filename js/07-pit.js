@@ -36,13 +36,13 @@ const PitCrew = (() => {
 
 /* trajectoire dans la voie des stands, en (abscisse signée ss, écart latéral) : bretelle d'entrée, voie, approche de la boîte, sortie */
 const Pit = (() => {
-  const PT = CFG.pit, APR = Track.apronLat - 1.5;      // 14,5 : sur l'accotement, juste avant la bretelle
+  const PT = CFG.pit, apr = () => Track.apronLat - 1.5;      // sur l'accotement, juste avant la bretelle
   const stallS = (k) => PT.stall0 + PT.gap * k;
   const stallOf = (car) => (car.idx + 11) % PT.count;  // la voiture idx a la boîte (idx+11) % 22 : le joueur (idx 0) a celle du milieu
   function targetLat(p, ss) {
     if (p.stage === 'in') {
-      if (ss < PT.entryS) return lerp(p.lat0, APR, smooth01((ss - p.takeS) / (PT.entryS - p.takeS)));
-      if (ss < PT.laneStart) return lerp(APR, PT.lat, smooth01((ss - PT.entryS) / (PT.laneStart - PT.entryS)));
+      if (ss < PT.entryS) return lerp(p.lat0, apr(), smooth01((ss - p.takeS) / (PT.entryS - p.takeS)));
+      if (ss < PT.laneStart) return lerp(apr(), PT.lat, smooth01((ss - PT.entryS) / (PT.laneStart - PT.entryS)));
       if (ss < p.sStall - 30) return PT.lat;
       return lerp(PT.lat, PT.stallLat, smooth01((ss - (p.sStall - 30)) / 23));     // axe de la boîte atteint 7 m avant l'arrêt
     }

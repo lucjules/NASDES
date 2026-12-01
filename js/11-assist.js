@@ -15,8 +15,8 @@ const Assist = (() => {
   function limitAhead(car, grip, latT, k) {
     const s = car.pj.s; let best = 1e9;
     for (let d = 0; d <= 260; d += 20) {
-      const r = T.radiusAt(s + d); if (r === Infinity) continue;
-      const lim = k * Math.sqrt(grip * Math.max(40, r - latT));
+      const r = T.cornerRadius(s + d, latT); if (r === Infinity) continue;
+      const lim = k * Math.sqrt(grip * Math.max(40, r));
       best = Math.min(best, Math.sqrt(lim * lim + 2 * 10 * d));
     }
     return best;

@@ -95,6 +95,7 @@ const MiniMap = (() => {
    g : groupe d'affichage · only : visible seulement en course rapide (quick), en carrière (career) ou si l'écran est tactile (touch) */
 const SETTINGS = [
   { key: 'diff', g: 'race', only: 'quick', label: 'Difficulté', hint: 'Allure et erreurs des adversaires · gains', opts: ['Facile', 'Normal', 'Difficile'] },
+  { key: 'track', g: 'race', only: 'quick', label: 'Circuit', hint: 'Forme du circuit de la course rapide (la durée de course reste la même)', opts: ['Short track', 'Ovale moyen', 'Superspeedway', 'Roval'] },
   { key: 'laps', g: 'race', only: 'quick', label: 'Nombre de tours', hint: '8 ≈ 5 min · 10 ≈ 7 min · 15 ≈ 10 min · course suivante', opts: ['8', '10', '15'] },
   { key: 'dmg', g: 'race', label: 'Dégâts', hint: 'Réalisme des chocs', opts: ['Arcade', 'Réalistes', 'Extrêmes'] },
   { key: 'coach', g: 'race', only: 'career', label: 'Adaptation automatique', hint: 'Les adversaires se durcissent ou s\'assouplissent un peu selon tes résultats (± 2 % max)', opts: ['Non', 'Oui'] },

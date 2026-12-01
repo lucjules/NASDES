@@ -22,7 +22,8 @@ const AIProg = { v: 0, g: 0, a: 0, b: 0, seed: 0 };   // seed ≠ 0 (carrière) 
 const AI = (() => {
   const T = Track, tmp = {};
   const CAR_L = CFG.car.length, LANE_W = 3.2, ABRAKE = 12;
-  const LANE_MIN = -T.HW + 2.6, LANE_MAX = T.HW - 2.6;
+  let LANE_MIN = -T.HW + 2.6, LANE_MAX = T.HW - 2.6;
+  const sync = () => { LANE_MIN = -T.HW + 2.6; LANE_MAX = T.HW - 2.6; };      // à rappeler quand la largeur de piste change (Game.setTrack)
   const _aiPerf = { vMax: 0, accel: 0, grip: 0, brake: 0 };
   const gripOf = (car) => carPerf(car, _aiPerf).grip * (car.surface === 0 ? 1 : car.surface === 1 ? PH.gripApron : PH.gripGrass);
 
@@ -44,8 +45,8 @@ const AI = (() => {
     const k = (0.945 + 0.05 * ai.skill + 0.01 * ai.aggr) * CFG.ai.pace * Diff.pace;
     let best = 1e9;
     for (let d = 0; d <= 260; d += 20) {
-      const r = T.radiusAt(s + d); if (r === Infinity) continue;
-      const lim = k * Math.sqrt(g * Math.max(40, r - latT));
+      const r = T.cornerRadius(s + d, latT); if (r === Infinity) continue;       // rayon réel du couloir : virage à gauche ou à droite
+      const lim = k * Math.sqrt(g * Math.max(40, r));
       best = Math.min(best, Math.sqrt(lim * lim + 2 * ABRAKE * d));
     }
     return best;
@@ -190,6 +191,6 @@ const AI = (() => {
       }
     }
   }
-  return { make, control, gripOf, speedLimit };
+  return { make, control, gripOf, speedLimit, sync };
 })();
 

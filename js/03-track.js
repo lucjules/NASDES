@@ -1,73 +1,131 @@
 'use strict';
 /* =====================================================================
-   3. CIRCUIT — ovale en « stade » : 2 lignes droites + 2 demi-cercles, sens anti-horaire
-   Repère : x, z au sol, y vers le haut. Cap θ : avant = (sin θ, cos θ), gauche = (cos θ, -sin θ).
-   Coordonnée curviligne s ∈ [0, total), s = 0 sur la ligne d'arrivée (milieu de la ligne droite des stands).
-   Écart latéral `lat` : positif vers la GAUCHE (= l'intérieur de l'ovale).
+   3. CIRCUITS — piste décrite par une suite de segments (droites et arcs, virages à gauche OU à droite), sens de course fixe.
+   Repère : x, z au sol, y vers le haut. Cap θ : avant = (sin θ, cos θ), gauche = (cos θ, −sin θ).
+   Coordonnée curviligne s : s = 0 sur la ligne d'arrivée, au milieu de la PREMIÈRE ligne droite (celle des stands).
+   Écart latéral `lat` : positif vers la GAUCHE.
+   Les positions sont calculées analytiquement segment par segment (aucun échantillonnage) : `frame` (abscisse → point) et `project` (point → abscisse + écart).
    ===================================================================== */
+const TRACKS = {
+  short: {
+    id: 'short', name: 'Short track', width: 22, bankDeg: 6, bankRamp: 60, apron: 4, apronOuter: 0, wallGap: 1, infield: 36, lapEst: 25, speedGoal: 58,
+    segs: [['S', 260], ['A', 180, 100, 1], ['S', 260], ['A', 180, 100, 1]]
+  },
+  inter: {
+    id: 'inter', name: 'Ovale moyen', width: 24, bankDeg: 8, bankRamp: 160, apron: 4, apronOuter: 0, wallGap: 1, infield: 44, lapEst: 35.5, speedGoal: 76.4,
+    segs: [['S', 520], ['A', 180, 200, 1], ['S', 520], ['A', 180, 200, 1]]
+  },
+  super: {
+    id: 'super', name: 'Superspeedway', width: 26, bankDeg: 12, bankRamp: 230, apron: 4, apronOuter: 0, wallGap: 1, infield: 50, lapEst: 55, speedGoal: 78,
+    segs: [['S', 900], ['A', 180, 320, 1], ['S', 900], ['A', 180, 320, 1]]
+  },
+  roval: {      // ovale à double chicane sur la ligne arrière : virages à gauche ET à droite, bas-côtés herbeux des deux côtés
+    id: 'roval', name: 'Roval', width: 22, bankDeg: 0, bankRamp: 1, apron: 5, apronOuter: 5, wallGap: 5, infield: 44, lapEst: 39, speedGoal: 66,
+    segs: [['S', 520], ['A', 180, 170, 0], ['S', 105.725], ['A', -40, 120, 0], ['A', 80, 120, 0], ['A', -40, 120, 0], ['S', 105.725], ['A', 180, 170, 0]]
+  }
+};
+const TRACK_ORDER = ['short', 'inter', 'super', 'roval'];
+
 const Track = (() => {
-  const T = CFG.track;
-  const L = T.straight, R = T.radius, W = T.width, HW = W / 2;
-  const turnLen = Math.PI * R, total = 2 * L + 2 * turnLen, halfL = L / 2;
-  const bankMax = T.bankDeg * Math.PI / 180;
-  const wallLat = -(HW + T.wallGap);       // mur extérieur
-  const apronLat = HW + T.apron;           // fin de l'accotement goudronné
-  const infLat = HW + T.infield;           // barrière intérieure
+  let segs = [], def = null, HW = 12, bankMax = 0, bankRamp = 1;
+  const O = {};
+  const norm2pi = (a) => { a %= TAU; return a < 0 ? a + TAU : a; };
 
-  const bankProfile = (t) => bankMax * smooth01(t / T.bankRamp) * smooth01((turnLen - t) / T.bankRamp);
-
-  /* point de l'axe à l'abscisse s -> o.{x,z,th,lx,lz,bank} (lx,lz = vecteur unitaire vers la gauche) */
-  function frame(s, o) {
-    let u = (s + halfL) % total; if (u < 0) u += total;
-    if (u < L) {                                   // ligne droite des stands (cap +X)
-      o.x = -halfL + u; o.z = R; o.th = Math.PI / 2; o.lx = 0; o.lz = -1; o.bank = 0;
-    } else if (u < L + turnLen) {                  // virages 1-2
-      const t = u - L, phi = t / R, sp = Math.sin(phi), cp = Math.cos(phi);
-      o.x = halfL + R * sp; o.z = R * cp; o.th = Math.PI / 2 + phi; o.lx = -sp; o.lz = -cp; o.bank = bankProfile(t);
-    } else if (u < 2 * L + turnLen) {              // ligne droite arrière (cap -X)
-      const t = u - L - turnLen;
-      o.x = halfL - t; o.z = -R; o.th = 1.5 * Math.PI; o.lx = 0; o.lz = 1; o.bank = 0;
-    } else {                                       // virages 3-4
-      const t = u - 2 * L - turnLen, phi = t / R, sp = Math.sin(phi), cp = Math.cos(phi);
-      o.x = -halfL - R * sp; o.z = -R * cp; o.th = 1.5 * Math.PI + phi; o.lx = sp; o.lz = cp; o.bank = bankProfile(t);
-    }
-    return o;
+  /* paramètres des stands pour cette piste : une boîte par voiture sur la première ligne droite, bretelles d'entrée et de sortie aux extrémités de la droite */
+  function makePit(L, R1) {
+    const half = L / 2, count = CFG.race.cars, gap = clamp((L - 2 * 45 - 40) / count, 6, 9), ramp = clamp(half * 0.35, 40, 92);
+    const stall0 = -count * gap / 2, entryS = -half - 2, exitS = half + 2;
+    return { count, gap, stall0, entryS, laneStart: entryS + ramp, laneEnd: stall0 + (count - 1) * gap + 20, exitS, endS: exitS + 68, takeS: -(half + Math.PI * R1 * 0.48) };
   }
 
-  /* position monde -> coordonnées piste : o.{s,lat,th,lx,lz,bank} */
-  function project(x, z, o) {
-    let u, lat, th, lx, lz, bank = 0;
-    if (x > halfL) {
-      const dx = x - halfL, r = Math.sqrt(dx * dx + z * z) || 1e-6, phi = Math.atan2(dx, z);
-      u = L + phi * R; lat = R - r; th = Math.PI / 2 + phi; lx = -dx / r; lz = -z / r; bank = bankProfile(phi * R);
-    } else if (x < -halfL) {
-      const dx = x + halfL, r = Math.sqrt(dx * dx + z * z) || 1e-6, phi = Math.atan2(-dx, -z);
-      u = 2 * L + turnLen + phi * R; lat = R - r; th = 1.5 * Math.PI + phi; lx = -dx / r; lz = -z / r; bank = bankProfile(phi * R);
-    } else if (z >= 0) {
-      u = x + halfL; lat = R - z; th = Math.PI / 2; lx = 0; lz = -1;
-    } else {
-      u = L + turnLen + (halfL - x); lat = z + R; th = 1.5 * Math.PI; lx = 0; lz = 1;
+  function configure(d) {
+    def = d; const W = d.width; HW = W / 2; bankMax = d.bankDeg * Math.PI / 180; bankRamp = d.bankRamp;
+    // construction des segments à partir de (0,0), cap est ; recentrage ensuite
+    segs = []; let x = 0, z = 0, th = Math.PI / 2, u = 0, R1 = 0;
+    for (const sd of d.segs) {
+      if (sd[0] === 'S') { segs.push({ t: 'S', len: sd[1], u0: u, x0: x, z0: z, th0: th, d: 0, R: Infinity, banked: false }); x += Math.sin(th) * sd[1]; z += Math.cos(th) * sd[1]; u += sd[1]; }
+      else {
+        const dir = sd[1] >= 0 ? 1 : -1, R = sd[2], len = Math.abs(sd[1]) * Math.PI / 180 * R, th1 = th + dir * Math.abs(sd[1]) * Math.PI / 180;
+        segs.push({ t: 'A', len, u0: u, x0: x, z0: z, th0: th, d: dir, R, banked: !!sd[3] && dir > 0 });
+        x += -dir * R * (Math.cos(th1) - Math.cos(th)); z += dir * R * (Math.sin(th1) - Math.sin(th)); th = th1; u += len; if (!R1) R1 = R;
+      }
     }
-    let s = u - halfL; if (s < 0) s += total;
-    o.s = s; o.lat = lat; o.th = th; o.lx = lx; o.lz = lz; o.bank = bank;
+    O.closeErr = Math.hypot(x, z) + Math.abs(normAngle(th - Math.PI / 2)) * 100;          // boucle fermée : doit rester ~0
+    let x0 = 0, z0 = 0, xmin = 1e9, xmax = -1e9, zmin = 1e9, zmax = -1e9; const tmp = {};
+    O.total = u; O.halfL = d.segs[0][1] / 2;
+    for (let s = 0; s < u; s += 1) { frameRaw(s, tmp); xmin = Math.min(xmin, tmp.x); xmax = Math.max(xmax, tmp.x); zmin = Math.min(zmin, tmp.z); zmax = Math.max(zmax, tmp.z); }
+    const cx = Math.round((xmin + xmax)) / 2, cz = Math.round((zmin + zmax)) / 2;        // centre de la boîte englobante arrondi au demi-mètre (les ovales symétriques retombent exactement sur 0)
+    for (const sg of segs) { sg.x0 -= cx; sg.z0 -= cz; if (sg.t === 'A') { sg.cx = sg.x0 + Math.cos(sg.th0) * sg.R * sg.d; sg.cz = sg.z0 - Math.sin(sg.th0) * sg.R * sg.d; } }
+    // dimensions publiques
+    O.def = d; O.id = d.id; O.W = W; O.HW = HW; O.bankMax = bankMax; O.R1 = R1;
+    O.apronLat = HW + d.apron; O.wallLat = -(HW + d.wallGap + d.apronOuter); O.infLat = HW + d.infield; O.apronOuterLat = d.apronOuter ? -(HW + d.apronOuter) : -HW;
+    O.L = d.segs[0][1]; O.R = R1; O.turnLen = Math.PI * R1;
+    // stands : principale devant les stands, petites tribunes à l'extérieur des virages à gauche banqués et au milieu de la ligne arrière
+    O.stands = [[-Math.min(240, O.halfL - 20), Math.min(240, O.halfL - 20), 9]];
+    for (const sg of segs) if (sg.t === 'A' && sg.banked) O.stands.push([sg.u0 - O.halfL + sg.len * 0.12, sg.u0 - O.halfL + sg.len * 0.88, 5]);
+    const back = segs.filter((q) => q.t === 'S')[1]; if (back && d.id !== 'roval') O.stands.push([back.u0 - O.halfL + back.len * 0.3, back.u0 - O.halfL + back.len * 0.7, 5]);
+    O.pit = makePit(O.L, R1); d.len = u;
+    Object.assign(CFG.pit, O.pit);
+    return O;
+  }
+
+  /* profil du devers le long d'un arc banqué */
+  const bankAt = (sg, t) => (sg.banked ? bankMax * smooth01(t / bankRamp) * smooth01((sg.len - t) / bankRamp) : 0);
+
+  function segAt(uu) {                                   // segment contenant l'abscisse curviligne uu ∈ [0, total)
+    let lo = 0, hi = segs.length - 1;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (segs[mid].u0 <= uu) lo = mid; else hi = mid - 1; }
+    return segs[lo];
+  }
+  function evalSeg(sg, t, o) {                           // point à la distance t le long du segment
+    if (sg.t === 'S') { o.th = sg.th0; o.x = sg.x0 + Math.sin(sg.th0) * t; o.z = sg.z0 + Math.cos(sg.th0) * t; o.bank = 0; }
+    else {
+      const th = sg.th0 + sg.d * t / sg.R;
+      o.th = th; o.x = sg.x0 - sg.d * sg.R * (Math.cos(th) - Math.cos(sg.th0)); o.z = sg.z0 + sg.d * sg.R * (Math.sin(th) - Math.sin(sg.th0)); o.bank = bankAt(sg, t);
+    }
+    o.lx = Math.cos(o.th); o.lz = -Math.sin(o.th);
+    return o;
+  }
+  function frameRaw(s, o) { let uu = s % O.total; if (uu < 0) uu += O.total; const sg = segAt(uu); return evalSeg(sg, uu - sg.u0, o); }
+  /* abscisse s -> point de l'axe : o.{x,z,th,lx,lz,bank} (lx,lz = vecteur unitaire vers la gauche) */
+  function frame(s, o) { let uu = (s + O.halfL) % O.total; if (uu < 0) uu += O.total; const sg = segAt(uu); return evalSeg(sg, uu - sg.u0, o); }
+
+  /* position monde -> coordonnées piste : o.{s,lat,th,lx,lz,bank} (segment le plus proche) */
+  const _e = { x: 0, z: 0, th: 0, lx: 0, lz: 0, bank: 0 };
+  function project(x, z, o) {
+    let bd = 1e18, bt = 0, bsg = null;
+    for (let i = 0; i < segs.length; i++) {
+      const sg = segs[i]; let t, d2;
+      if (sg.t === 'S') {
+        t = (x - sg.x0) * Math.sin(sg.th0) + (z - sg.z0) * Math.cos(sg.th0); t = t < 0 ? 0 : t > sg.len ? sg.len : t;
+        const px = sg.x0 + Math.sin(sg.th0) * t, pz = sg.z0 + Math.cos(sg.th0) * t; d2 = (x - px) * (x - px) + (z - pz) * (z - pz);
+      } else {
+        const vx = x - sg.cx, vz = z - sg.cz, thp = sg.d > 0 ? Math.atan2(vz, -vx) : Math.atan2(-vz, vx);          // cap dont la radiale passe par le point
+        let ph = sg.d > 0 ? norm2pi(thp - sg.th0) : norm2pi(sg.th0 - thp); const max = sg.len / sg.R;
+        if (ph > max) ph = ph - max < TAU - ph ? max : 0;                                                           // hors de l'arc : extrémité la plus proche
+        t = ph * sg.R; evalSeg(sg, t, _e); d2 = (x - _e.x) * (x - _e.x) + (z - _e.z) * (z - _e.z);
+      }
+      if (d2 < bd) { bd = d2; bt = t; bsg = sg; }
+    }
+    evalSeg(bsg, bt, _e);
+    o.lat = (x - _e.x) * _e.lx + (z - _e.z) * _e.lz; o.th = _e.th; o.lx = _e.lx; o.lz = _e.lz; o.bank = _e.bank;
+    let s = bsg.u0 + bt - O.halfL; s %= O.total; if (s < 0) s += O.total; o.s = s;
     return o;
   }
 
   /* hauteur du revêtement : pivot sur le bord intérieur (y = 0), l'extérieur monte avec le devers */
-  const heightAt = (bank, lat) => (HW - clamp(lat, -HW, HW)) * Math.tan(bank);
-  /* 0 asphalte · 1 accotement · 2 herbe */
-  const surfaceAt = (lat) => (lat > apronLat ? 2 : lat > HW ? 1 : 0);
-  const wrap = (s) => { s %= total; return s < 0 ? s + total : s; };
-  const sSigned = (s) => { s = wrap(s); return s > total / 2 ? s - total : s; };      // abscisse signée : négative juste avant la ligne
+  O.heightAt = (bank, lat) => (HW - clamp(lat, -HW, HW)) * Math.tan(bank);
+  /* 0 asphalte · 1 accotement · 2 herbe (des deux côtés si la piste a un bas-côté extérieur) */
+  O.surfaceAt = (lat) => (lat > O.apronLat ? 2 : lat > HW ? 1 : (def.apronOuter && lat < -HW) ? (lat < O.apronOuterLat ? 2 : 1) : 0);
+  O.wrap = (s) => { s %= O.total; return s < 0 ? s + O.total : s; };
+  O.sSigned = (s) => { s = O.wrap(s); return s > O.total / 2 ? s - O.total : s; };      // abscisse signée : négative juste avant la ligne
   /* la dalle des stands (voie, boîtes, bretelles) est du béton : adhérence normale */
-  const inPit = (s, lat) => { if (lat <= apronLat || lat >= CFG.pit.slabOut) return false; const ss = sSigned(s); return ss > CFG.pit.entryS - 2 && ss < CFG.pit.exitS + 2; };
-  /* rayon de l'axe à l'abscisse s (Infinity en ligne droite) */
-  function radiusAt(s) {
-    let u = (s + halfL) % total; if (u < 0) u += total;
-    return (u >= L && u < L + turnLen) || u >= 2 * L + turnLen ? R : Infinity;
-  }
-  const wrapDelta = (a, b) => { let d = a - b; if (d > total / 2) d -= total; else if (d < -total / 2) d += total; return d; };
-
-  return { L, R, W, HW, total, turnLen, halfL, bankMax, wallLat, apronLat, infLat, frame, project, heightAt, surfaceAt, wrap, wrapDelta, radiusAt, sSigned, inPit };
+  O.inPit = (s, lat) => { if (lat <= O.apronLat || lat >= CFG.pit.slabOut) return false; const ss = O.sSigned(s); return ss > CFG.pit.entryS - 2 && ss < CFG.pit.exitS + 2; };
+  /* rayon effectif du virage à l'abscisse s pour un couloir d'écart lat (Infinity en ligne droite) : un virage à gauche raccourcit le rayon à l'intérieur (lat > 0), un virage à droite l'allonge */
+  O.cornerRadius = (s, lat) => { let uu = (s + O.halfL) % O.total; if (uu < 0) uu += O.total; const sg = segAt(uu); return sg.t === 'S' ? Infinity : sg.R - sg.d * lat; };
+  O.radiusAt = (s) => O.cornerRadius(s, 0);
+  O.wrapDelta = (a, b) => { let d = a - b; if (d > O.total / 2) d -= O.total; else if (d < -O.total / 2) d += O.total; return d; };
+  O.frame = frame; O.project = project; O.configure = configure;
+  return O;
 })();
-
+Track.configure(TRACKS.inter);

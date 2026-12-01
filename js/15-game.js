@@ -23,7 +23,7 @@ const Game = {
     this.camera = new THREE.PerspectiveCamera(70, 1, 0.5, 4500);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x8ea083, 0.78); this.scene.add(this.hemi);
     const sun = this.sun = new THREE.DirectionalLight(0xfff1d8, 0.62); sun.position.set(-250, 400, 180); this.scene.add(sun);
-    const env = buildWorld(this.scene); this.sky = env.sky;
+    this.envGroup = new THREE.Group(); this.scene.add(this.envGroup); buildWorld(this.envGroup); this.sky = buildSky(this.scene); this.trackId = Track.id;     // le décor de la piste est reconstruit à chaque changement de circuit
 
     // ombres : un seul objet instancié pour toutes les voitures
     this.blobs = new THREE.InstancedMesh(blobGeo, blobMat, CFG.race.cars + 4);
@@ -114,6 +114,7 @@ const Game = {
     window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 200));
     if (/[?&]debug=1/.test(location.search)) document.body.classList.add('debug');
     if (/[?&]fixedres=1/.test(location.search)) this.perf.adaptive = false;
+    { const tm = /[?&]track=(\w+)/.exec(location.search); if (tm && TRACKS[tm[1]]) this.trackOverride = tm[1]; }      // ?track=short|inter|super|roval : circuit de la course rapide (tests)
     this.resize();
     const m = /[?&]seed=(\d+)/.exec(location.search);
     this.startRace(m ? +m[1] : undefined);
@@ -137,9 +138,11 @@ const Game = {
     Caution.cap = 0; this.flagBanner = null; FX.clear(); this._cdN = -1;
     this.stats = { mistakes: 0, impacts: 0, heavy: 0, cautions: 0, tows: 0, outs: 0, pits: 0 }; this.pitReq = false; PitCrew.clear();
     $('results').classList.remove('on'); this.hideGarage();
-    this.sponsors = pickSponsors(this.profile.raceNo, mulberry32(seed ^ 0x9e3779b9)); this.passes = 0; this.passCool = {}; this.ahead = null; this.report = null; this.raceSpent = 0;
     this.applyOptions(); const career = this.mode === 'career'; this.gridMode = this.mode;
-    R.laps = career ? this.venue.laps : CFG.lapOptions[this.profile.opt.laps];                                // réglages du joueur (nombre de tours : pris en compte à chaque nouvelle course)
+    this.setTrack(career ? this.venue.track : (this.trackOverride || TRACK_ORDER[this.profile.opt.track]));
+    const tdef = Track.def;
+    this.sponsors = pickSponsors(this.profile.raceNo, mulberry32(seed ^ 0x9e3779b9), { lap: tdef.lapEst, speed: tdef.speedGoal }); this.passes = 0; this.passCool = {}; this.ahead = null; this.report = null; this.raceSpent = 0;
+    R.laps = career ? this.venue.laps : Math.max(3, Math.round(CFG.lapOptions[this.profile.opt.laps] * TRACKS.inter.lapEst / tdef.lapEst));      // même durée de course quel que soit le circuit                                // réglages du joueur (nombre de tours : pris en compte à chaque nouvelle course)
     this.rnd = career ? this.career.round : 0; AIProg.seed = career ? this.career.seed : 0;
     { const pr = career ? Career.aiAge(this.career) : Math.min(this.profile.raceNo - 1, 12) * Diff.prog; AIProg.v = 0.22 * pr; AIProg.g = 0.07 * pr; AIProg.a = 0.145 * pr; AIProg.b = 0.05 * pr; }       // les adversaires progressent avec les courses
     let gridCars;
@@ -165,6 +168,16 @@ const Game = {
     this.updateRanking();
     ChaseCam.snap();
     this.hudT = this.towerT = 9;
+  },
+  /* change de circuit : géométrie, stands, décor 3D, mini-carte, limites de couloir de l'IA */
+  setTrack(id) {
+    if (!TRACKS[id] || this.trackId === id) return false;
+    Track.configure(TRACKS[id]); AI.sync(); this.trackId = id;
+    this.scene.remove(this.envGroup);
+    this.envGroup.traverse((o) => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) { if (m.map) m.map.dispose(); m.dispose(); } });
+    this.envGroup = new THREE.Group(); this.scene.add(this.envGroup); buildWorld(this.envGroup);
+    MiniMap.init(); ChaseCam.snap();
+    return true;
   },
   replacePlayer() {          // touche R : remet la voiture sur la piste (voie centrale), à l'arrêt
     const c = this.player; c.place(c.pj.s, clamp(c.pj.lat, -6, 6)); c.draft = 0; ChaseCam.snap();
@@ -476,7 +489,7 @@ const Game = {
     if (Math.abs(r - P.ratio) > 1e-3) { P.ratio = r; this.renderer.setPixelRatio(r); this.resize(); }
   },
   speedOut(v) { return Math.round(v * (this.profile.opt.units ? 2.23694 : 3.6)); },
-  payScale() { return CFG.lapOptions[this.profile.opt.laps] / 10 * Diff.pay; },
+  payScale() { return this.race.laps * Track.def.lapEst / 355 * Diff.pay; },          // 355 s = 10 tours de l'ovale moyen : les gains suivent la durée de la course
   applyUpgrades(car) {         // la voiture du joueur = voiture de base + niveaux achetés au garage
     const U = this.profile.up, E = CFG.eco.up, B = CFG.carBase;
     car.P = { vMax: B.vMax + E.engine.vMax * U.engine, accel: B.accel + E.engine.accel * U.engine, grip: B.grip + E.tires.grip * U.tires, brake: B.brake + E.tires.brake * U.tires,
@@ -715,12 +728,12 @@ const Game = {
     $('hubMoney').textContent = fmtMoney(cr.money);
     const tg = (t, cls) => '<span class="tg' + (cls ? ' ' + cls : '') + '">' + t + '</span>';
     const pct = (x) => (x >= 1 ? '+' : '−') + Math.round(Math.abs(x - 1) * 100) + ' %';
-    let tags = tg(T('{n} tours', { n: v.laps })) + tg('≈ ' + Math.round(v.laps * 37 / 60 * 10) / 10 + ' min');
+    let tags = tg(T('{n} tours', { n: v.laps })) + tg('≈ ' + Math.round(v.laps * TRACKS[v.track].lapEst / 6) / 10 + ' min');
     if (v.grip < 1) tags += tg(T('adhérence') + ' ' + pct(v.grip), v.tone || '');
     if (v.wear !== 1) tags += tg(T('usure') + ' ' + pct(v.wear), v.tone || '');
     if (v.pts > 1) tags += tg(T('points ×{n}', { n: String(v.pts).replace('.', ',') }), 'hot');
     const myRank = Career.rankOf(cr, 0), me = cr.table[0];
-    let h = '<div class="hubcard"><h3>' + T('PROCHAINE MANCHE') + '</h3><div class="big">' + v.name + '</div><div class="tags">' + tags + '</div><div class="note" style="margin:0;opacity:.8">' + T(v.note) + '</div>' +
+    let h = '<div class="hubcard"><h3>' + T('PROCHAINE MANCHE') + '</h3><div class="big">' + v.name + '</div><div class="note" style="margin:0 0 2px;opacity:.7">' + T(TRACKS[v.track].name) + ' · ' + Math.round(TRACKS[v.track].len / 10) / 100 + ' km</div><div class="tags">' + tags + '</div><div class="note" style="margin:0;opacity:.8">' + T(v.note) + '</div>' +
       '<div class="note" style="opacity:.8">' + (cr.round === 0 ? T('Départ : tirage au sort') : T('Départ : classement du championnat ({n})', { n: ord(myRank) })) + '</div></div>';
     h += '<div class="hubcard"><h3>' + T('CONTRATS DE LA MANCHE') + '</h3>';
     for (const o of this.sponsors) h += '<div class="sp t' + o.tier + '"><div><b>' + o.brand + '</b><span>' + o.text + '</span></div><em>+' + fmtMoney(o.reward) + '</em></div>';
@@ -1059,4 +1072,4 @@ function frame(now) {
 if (gameReady) requestAnimationFrame((t) => { last = t; frame(t); const l = $('loading'); if (l) { l.classList.add('off'); setTimeout(() => l.remove(), 500); } });
 
 /* accès pour les tests / le réglage depuis la console */
-window.NASDES = { Career, Assist, Cond, THREE, CFG, Track, Game, Input, ChaseCam, Car, stepCar, AI, LIVERIES, Caution, Impacts, FX, Pit, PitCrew, Sound, MiniMap, Diff, SETTINGS, Save, carPerf, collideCars, obbContact, resolveCars, hitCar, dentCar, damageFor, flushDents };
+window.NASDES = { TRACKS, TRACK_ORDER, Career, Assist, Cond, THREE, CFG, Track, Game, Input, ChaseCam, Car, stepCar, AI, LIVERIES, Caution, Impacts, FX, Pit, PitCrew, Sound, MiniMap, Diff, SETTINGS, Save, carPerf, collideCars, obbContact, resolveCars, hitCar, dentCar, damageFor, flushDents };

@@ -10,12 +10,12 @@ const Save = (() => {
   const KEY = CFG.brand.key, LEGACY = CFG.brand.legacyKey, SLOTS = 3;
   const OPT_MAX = { diff: 2, laps: 2, dmg: 2, units: 1, quality: 3, vol: 3, vib: 1, map: 1, cam: 2,       // options : indices dans les listes du menu RÉGLAGES (communes aux 3 profils)
     assist: 2, autogas: 1, hint: 1, sens: 4, dead: 3, ret: 2, kcurve: 2, scheme: 1, hand: 1, tsize: 3, topac: 2, hud: 2, coach: 1,
-    lang: 2, tilt: 1, tiltk: 2, tiltinv: 1, padk: 2, phys: 1 };
+    lang: 2, tilt: 1, tiltk: 2, tiltinv: 1, padk: 2, phys: 1, track: 3 };
   const KEY_ACTIONS = ['left', 'right', 'gas', 'brake', 'pit', 'cam', 'reset', 'pause', 'mirror'];       // touches remappables
   const coarse = () => { try { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } };
   const optDefaults = () => ({ diff: 1, laps: 1, dmg: 1, units: 0, quality: 0, vol: 2, vib: 1, map: 1, cam: 0,
     assist: coarse() ? 1 : 0, autogas: 0, hint: 1, sens: 2, dead: 0, ret: 1, kcurve: 0, scheme: 0, hand: 0, tsize: 1, topac: 1, hud: 1, coach: 1,
-    lang: 0, tilt: 0, tiltk: 1, tiltinv: 0, padk: 1, phys: 0 });
+    lang: 0, tilt: 0, tiltk: 1, tiltinv: 0, padk: 1, phys: 0, track: 1 });
   const garage = () => ({ money: CFG.eco.startMoney, up: { engine: 0, tires: 0, body: 0, crew: 0 }, raceNo: 1, stats: { races: 0, wins: 0, podiums: 0, dnf: 0, passes: 0, earned: 0, bestLap: 0 } });
   const careerDefaults = () => Object.assign(garage(), {
     started: false, level: 1, seed: 1, season: 1, div: 0, sid: 1, round: 0, rival: 1,
@@ -118,19 +118,19 @@ const OBJ = {
   finish: { tier: 0, kind: 'end', make: () => ({ target: 1, reward: 900, text: ['Terminer la course'] }) },
   clean: { tier: 0, kind: 'end', make: () => ({ target: 25, reward: 1600, text: ['Finir avec moins de 25 % de dégâts'] }) },
   draft: { tier: 0, kind: 'live', make: () => ({ target: 25, reward: 1500, text: ['Rouler 25 s dans le sillage d\'une voiture'] }) },
-  speed: { tier: 0, kind: 'live', make: () => ({ target: 76.4, reward: 1300, text: ['Atteindre 275 km/h'] }) },
+  speed: { tier: 0, kind: 'live', make: (r, x) => ({ target: x.speed, reward: 1300, text: ['Atteindre {n} km/h', { n: Math.round(x.speed * 3.6) }] }) },
   pass: { tier: 1, kind: 'live', make: (r) => { const n = clamp(5 + r, 6, 16); return { target: n, reward: 1200 + n * 60, text: ['Doubler {n} voitures', { n }] }; } },
   top: { tier: 1, kind: 'end', make: (r) => { const n = clamp(11 - r, 4, 10); return { target: n, reward: 1800 + (10 - n) * 250, text: ['Finir dans les {n} premiers', { n }] }; } },
   nostop: { tier: 1, kind: 'end', make: () => ({ target: 0, reward: 1400, text: ['Finir sans passer aux stands'] }) },
-  lap: { tier: 1, kind: 'live', make: (r) => { const t = Math.max(33.6, 35.2 - 0.2 * (r - 1)); return { target: t, reward: 2200, text: ['Réussir un tour en moins de {t} s', { t: pct1(t) }] }; } },
+  lap: { tier: 1, kind: 'live', make: (r, x) => { const t = Math.max(0.946 * x.lap, x.lap * (0.9915 - 0.0056 * (r - 1))); return { target: t, reward: 2200, text: ['Réussir un tour en moins de {t} s', { t: pct1(t) }] }; } },
   podium: { tier: 2, kind: 'end', make: () => ({ target: 3, reward: 4500, text: ['Terminer sur le podium'] }) },
   led: { tier: 2, kind: 'live', make: () => ({ target: 1, reward: 3000, text: ['Passer la ligne en tête'] }) }
 };
-function pickSponsors(raceNo, rng) {   // un contrat facile, un moyen, un difficile ; marques distinctes
+function pickSponsors(raceNo, rng, ctx) {   // un contrat facile, un moyen, un difficile ; marques distinctes
   const tiers = [[], [], []]; for (const id in OBJ) tiers[OBJ[id].tier].push(id);
   const brands = BRANDS.slice(); for (let i = brands.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = brands[i]; brands[i] = brands[j]; brands[j] = t; }
   return tiers.map((ids, tier) => {
-    const id = ids[Math.floor(rng() * ids.length)], o = OBJ[id].make(raceNo);
+    const id = ids[Math.floor(rng() * ids.length)], o = OBJ[id].make(raceNo, ctx || { lap: 35.5, speed: 76.4 });
     const brandFr = brands.pop(), r = { id, tier, kind: OBJ[id].kind, target: o.target, reward: o.reward, prog: 0, done: false };
     Object.defineProperty(r, 'text', { get: () => T(o.text[0], o.text[1]), enumerable: false });      // le texte et la marque suivent la langue choisie
     Object.defineProperty(r, 'brand', { get: () => T(brandFr), enumerable: false });

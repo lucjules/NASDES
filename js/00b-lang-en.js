@@ -1,8 +1,11 @@
 'use strict';
-/* Traductions anglaises : clé = texte français du code (généré à partir de docs/i18n ; complété lot par lot). */
+/* Traductions anglaises : clé = texte français du code. */
 Object.assign(I18N.en, {
 "OVALIA — Course sur ovale": "OVALIA — Oval racing",
-"COURSE SUR OVALE · ARCADE ET SIMULATION": "OVAL RACING · ARCADE & SIMULATION", "Chargement…": "Loading…", "Toi": "You", "TOI": "YOU",
+"COURSE SUR OVALE · ARCADE ET SIMULATION": "OVAL RACING · ARCADE & SIMULATION",
+"Chargement…": "Loading…",
+"Toi": "You",
+"TOI": "YOU",
 "DÉGÂTS": "DAMAGE",
 "PNEUS": "TYRES",
 "LEADER": "LEADER",
@@ -379,5 +382,15 @@ Object.assign(I18N.en, {
 "<b>Dégâts</b> : vitesse et direction en souffrent. Aux <b>stands</b> (touche E), la voiture est réparée et chausse des pneus neufs, contre de l'argent. À 100 % de dégâts, la voiture abandonne.": "<b>Damage</b>: speed and steering suffer. In the <b>pits</b> (E key) the car is repaired and gets fresh tyres, for money. At 100% damage the car retires.",
 "<b>Pneus</b> : ils s'usent surtout en virage et font perdre de l'adhérence.": "<b>Tyres</b>: they wear mostly in the turns and lose grip.",
 "<b>Carrière</b> : saisons de 6 manches, classement aux points, contrat de saison, rival. Les meilleurs montent de division, les derniers descendent.": "<b>Career</b>: 6-round seasons, points standings, season contract, rival. The best move up a division, the last ones drop.",
-"<b>Aides</b> (RÉGLAGES) : l'aide à la conduite garde ton couloir quand tu lâches la direction et coupe le gaz avant un mur ; les conseils affichent LÂCHE / FREINE avant un virage ; le début de course est protégé (moins de dégâts).": "<b>Assists</b> (SETTINGS): the driving assist holds your lane when you let go of the steering and cuts the throttle before a wall; hints show LIFT / BRAKE before a turn; the race start is protected (less damage)."
+"<b>Aides</b> (RÉGLAGES) : l'aide à la conduite garde ton couloir quand tu lâches la direction et coupe le gaz avant un mur ; les conseils affichent LÂCHE / FREINE avant un virage ; le début de course est protégé (moins de dégâts).": "<b>Assists</b> (SETTINGS): the driving assist holds your lane when you let go of the steering and cuts the throttle before a wall; hints show LIFT / BRAKE before a turn; the race start is protected (less damage).",
+"Circuit": "Track",
+"Forme du circuit de la course rapide (la durée de course reste la même)": "Shape of the quick-race track (race length stays the same)",
+"Short track": "Short track",
+"Ovale moyen": "Medium oval",
+"Superspeedway": "Superspeedway",
+"Roval": "Roval",
+"Atteindre {n} km/h": "Reach {n} km/h",
+"Ciel couvert · circuit mixte à chicanes": "Overcast · mixed circuit with chicanes",
+"Crépuscule · superspeedway, pack rapide": "Dusk · superspeedway, fast pack",
+"Piste brûlante · pneus fragiles · short track serré": "Scorching track · fragile tyres · tight short track"
 });

@@ -76,12 +76,12 @@ const CFG = {
       { name: 'Grand Prix Légende', short: 'LÉGENDE', pace: 1.015, mist: 1.2, prog: 24, pay: 1.1, promote: 0, relegate: 5, col: '#ff5a5a' }
     ],
     venues: [   // laps : tours · sky : ambiance · grip/wear/mist/pay/pts : multiplicateurs de la manche · note : ce que le joueur doit savoir
-      { id: 'riverside', name: 'Riverside 200', laps: 8, sky: 'day', grip: 1, wear: 1, mist: 1, pay: 1, pts: 1, note: 'Jour · piste neutre' },
-      { id: 'sunset', name: 'Sunset Speedway 250', laps: 8, sky: 'dusk', grip: 0.985, wear: 1.1, mist: 1, pay: 1, pts: 1, note: 'Crépuscule · piste un peu glissante' },
-      { id: 'redrock', name: 'Redrock Sprint', laps: 6, sky: 'hot', grip: 0.965, wear: 1.35, mist: 1.15, pay: 1.1, pts: 1, note: 'Piste brûlante · pneus fragiles · course courte', tone: 'hot' },
-      { id: 'lake', name: 'Lakeside 300', laps: 10, sky: 'grey', grip: 1, wear: 0.95, mist: 0.9, pay: 1, pts: 1, note: 'Ciel couvert · course longue', tone: 'cool' },
-      { id: 'night', name: 'Night Thunder 250', laps: 8, sky: 'night', grip: 0.985, wear: 1, mist: 1.2, pay: 1.1, pts: 1, note: 'Nuit · bagarre, plus d\'erreurs', tone: 'night' },
-      { id: 'final', name: 'Grand Prix Final 400', laps: 12, sky: 'dusk', grip: 1, wear: 1.15, mist: 1.1, pay: 1.4, pts: 1.5, note: 'Finale · points ×1,5 · course longue' }
+      { id: 'riverside', name: 'Riverside 200', track: 'inter', laps: 8, sky: 'day', grip: 1, wear: 1, mist: 1, pay: 1, pts: 1, note: 'Jour · piste neutre' },
+      { id: 'sunset', name: 'Sunset Speedway 250', track: 'super', laps: 6, sky: 'dusk', grip: 0.985, wear: 1.1, mist: 1, pay: 1, pts: 1, note: 'Crépuscule · superspeedway, pack rapide' },
+      { id: 'redrock', name: 'Redrock Sprint', track: 'short', laps: 14, sky: 'hot', grip: 0.965, wear: 1.35, mist: 1.15, pay: 1.1, pts: 1, note: 'Piste brûlante · pneus fragiles · short track serré', tone: 'hot' },
+      { id: 'lake', name: 'Lakeside 300', track: 'roval', laps: 8, sky: 'grey', grip: 1, wear: 0.95, mist: 0.9, pay: 1, pts: 1, note: 'Ciel couvert · circuit mixte à chicanes', tone: 'cool' },
+      { id: 'night', name: 'Night Thunder 250', track: 'inter', laps: 8, sky: 'night', grip: 0.985, wear: 1, mist: 1.2, pay: 1.1, pts: 1, note: 'Nuit · bagarre, plus d\'erreurs', tone: 'night' },
+      { id: 'final', name: 'Grand Prix Final 400', track: 'super', laps: 8, sky: 'dusk', grip: 1, wear: 1.15, mist: 1.1, pay: 1.4, pts: 1.5, note: 'Finale · points ×1,5 · course longue' }
     ],
     skies: {    // bg : fond et brouillard · hemi/sun : intensité des lumières · tint : teinte du dôme du ciel
       day: { bg: 0xcfe9f7, hemi: 0.78, sun: 0.62, sunCol: 0xfff1d8, tint: 0xffffff },
