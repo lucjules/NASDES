@@ -67,6 +67,7 @@
   <div class="logo">OVALIA</div><div class="tag">COURSE SUR OVALE · ARCADE ET SIMULATION</div>
   <div class="tbtn main" id="tPlay" role="button">CARRIÈRE<small id="tPlaySub"></small></div>
   <div class="tbtn" id="tQuick" role="button">COURSE RAPIDE<small id="tQuickSub"></small></div>
+  <div class="tbtn" id="tSpecial" role="button">MODES SPÉCIAUX<small id="tSpecialSub"></small></div>
   <div class="tbtn" id="tSettings" role="button">RÉGLAGES · CALIBRAGE</div>
   <div class="tbtn" id="tSlots" role="button">PROFILS ET SAUVEGARDE<small id="tSlotsSub"></small></div>
   <div class="tbtn" id="tHelp" role="button">COMMENT JOUER</div>
@@ -76,6 +77,7 @@
 <div id="hub"><div class="box wide">
   <div class="gh"><div><h2 id="hubTitle">CARRIÈRE</h2><div id="hubSub" class="subline"></div></div><div id="hubMoney"></div></div>
   <div class="cols"><div id="hubNext"></div><div id="hubStand"></div></div>
+  <div class="hubtools"><div class="chip" data-hub="team" role="button">ÉCURIE</div><div class="chip" data-hub="mgmt" role="button">DÉVELOPPEMENT</div><div class="chip" data-hub="drivers" role="button">PILOTES</div><div class="chip" data-hub="legacy" role="button">PALMARÈS</div><div class="chip" data-hub="trophies" role="button">TROPHÉES</div><div class="chip" data-hub="journal" role="button">JOURNAL</div></div>
   <div class="btns"><div class="btn alt" id="hubMenu" role="button">MENU</div><div class="btn alt" id="hubGarage" role="button">GARAGE</div><div class="btn" id="hubGo" role="button">COURSE <small>(Entrée)</small></div></div>
 </div></div>
 
@@ -107,6 +109,16 @@
   <div class="cols"><div id="suRows"></div><div id="suSide"></div></div>
 </div></div>
 
+<div id="panel"><div class="box wide">
+  <div class="gh"><h2 id="pnTitle"></h2><div class="btn sm" id="pnBack" role="button">RETOUR</div></div>
+  <div class="subline" id="pnSub"></div>
+  <div class="cols"><div id="pnL"></div><div id="pnR"></div></div>
+</div></div>
+
+<div id="story"><div class="box">
+  <h2 id="stTitle"></h2><p id="stText"></p><div id="stBtns"></div>
+</div></div>
+
 <div id="calib"><div class="box">
   <div class="gh"><h2>CALIBRAGE</h2><div class="btn sm" id="calBack" role="button">TERMINÉ</div></div>
   <div id="calLive"><div id="calHint">Essaie tes commandes : la barre doit suivre ta direction, GAZ et FREIN doivent s'allumer.</div><div id="calBar"><i id="calFill"></i><u></u></div><div id="calPed"><span id="calG">GAZ</span><span class="br" id="calB">FREIN</span></div></div>
@@ -122,7 +134,7 @@
 <div id="garage"><div class="box wide">
   <div class="gh"><h2>GARAGE</h2><div id="gMoney"></div></div><div id="gSub"></div>
   <div class="cols"><div id="gUp"></div><div id="gSpons"></div></div>
-  <div class="btns"><div class="btn small" id="btnReset" role="button">RÉINITIALISER LE PROFIL</div><div class="btn alt" id="btnSetup" role="button">RÉGLAGES VOITURE</div><div class="btn" id="btnStart" role="button">DÉMARRER <small>(Entrée)</small></div></div>
+  <div class="btns"><div class="btn small" id="btnReset" role="button">RÉINITIALISER LE PROFIL</div><div class="btn alt" id="btnSetup" role="button">RÉGLAGES VOITURE</div><div class="btn alt" id="btnPaint" role="button">PERSONNALISER</div><div class="btn" id="btnStart" role="button">DÉMARRER <small>(Entrée)</small></div></div>
 </div></div>
 
 <div id="pause">PAUSE<small>P ou toucher l'écran pour reprendre</small><div id="pauseObj"></div><div id="pausePlan"></div><div class="btns pbtns"><div class="btn" id="btnResume" role="button">REPRENDRE</div><div class="btn alt" id="btnPauseSet" role="button">RÉGLAGES</div><div class="btn alt" id="btnPauseHow" role="button">AIDE</div></div><div id="btnQuit" role="button">ABANDONNER LA COURSE</div></div>
@@ -155,8 +167,11 @@
 <script src="js/11-assist.js"></script>
 <script src="js/12-save.js"></script>
 <script src="js/13-career.js"></script>
+<script src="js/13b-meta.js"></script>
 <script src="js/14-sound.js"></script>
 <script src="js/15-game.js"></script>
-<script src="js/16-pwa.js"></script>
+<script src="js/15b-meta-ui.js"></script>
+<script src="js/16-main.js"></script>
+<script src="js/17-pwa.js"></script>
 </body>
 </html>

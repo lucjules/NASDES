@@ -40,6 +40,7 @@ const Career = (() => {
     d.started = true; d.level = level; d.seed = seed; d.table = emptyTable(); d.rival = pickRival(d, level);
     d.contract = pickContract(d, mulberry32(seed ^ 0x5bd1e995));
     d.coach = { adj: 0, form: [] };
+    Meta.init(d);
     return d;
   }
   /* classement de départ : par points, ou au hasard (joueur au milieu) avant la première manche */
@@ -108,6 +109,7 @@ const Career = (() => {
     const summary = { season: d.season, div: d.div, rank, pts: me.p, prize, promo, res, cOk: ok, cId: k ? k.id : '', cTarget: k ? k.target : 0, cBrand: k ? k.brand : '', cReward: k ? k.reward : 0, top: st.map((r) => ({ id: r.id, p: r.p, w: r.w })) };
     d.money += prize + reward + promo;
     d.hist.push({ season: d.season, div: d.div, rank, pts: me.p, prize: prize + reward + promo, res }); while (d.hist.length > 30) d.hist.shift();
+    const newsK = Meta.endSeason(d, st, rank, res === 'promo');
     const near = st[rank > 1 ? rank - 2 : 1]; d.rival = near && near.id !== 0 ? near.id : (d.rival || 1);   // nouveau rival : celui qui vient de te devancer (ou le dauphin si tu as gagné)
     d.sid = nd === d.div ? d.sid + 1 : 1; d.div = nd; d.season++; d.round = 0; d.table = emptyTable(); d.last = null;
     if (res !== 'stay') d.coach.adj = Math.round(d.coach.adj * 500) / 1000;

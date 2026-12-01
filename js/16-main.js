@@ -1,0 +1,18 @@
+'use strict';
+/* démarrage : initialisation du jeu, boucle principale, accès console / tests */
+const gameReady = Game.init();
+let last = performance.now(), running = true;
+function frame(now) {
+  if (!running || !gameReady) return;
+  requestAnimationFrame(frame);
+  const raw = Math.min((now - last) / 1000, 0.25); last = now;
+  try {
+    if (!Game.paused && raw > 1e-4) Game.update(Math.min(raw, 0.05));
+    Game.render();
+    Game.adapt(raw);
+  } catch (err) { running = false; console.error(err); fatal(T('Erreur : ') + err.message); }
+}
+if (gameReady) requestAnimationFrame((t) => { last = t; frame(t); const l = $('loading'); if (l) { l.classList.add('off'); setTimeout(() => l.remove(), 500); } });
+
+/* accès pour les tests / le réglage depuis la console */
+window.NASDES = { Phys, PHYS_MODES, COMP, FUEL, Weather, SETUP_DEF, SETUP_PRESETS, setPhysMode, TRACKS, TRACK_ORDER, Career, Assist, Cond, THREE, CFG, Track, Game, Input, ChaseCam, Car, stepCar, AI, LIVERIES, Caution, Impacts, FX, Pit, PitCrew, Sound, MiniMap, Diff, SETTINGS, Save, carPerf, collideCars, obbContact, resolveCars, hitCar, dentCar, damageFor, flushDents };
