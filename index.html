@@ -22,6 +22,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:var(--ui
 #spdBox{min-width:104px}
 #spd{font-size:clamp(30px,8vmin,56px);font-style:italic;line-height:1;font-variant-numeric:tabular-nums}
 #spdBox small{font-size:12px;opacity:.75;font-weight:700}
+#dmg{margin-top:2px;font-size:10px;font-weight:800;letter-spacing:.08em}
+#dmg b{font-variant-numeric:tabular-nums}
+#dmg .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin-top:2px;overflow:hidden}
+#dmg .bar i{display:block;height:100%;width:0;background:#38e07b;transition:width .25s,background .25s}
 #surf{height:14px;margin-top:3px;font-size:11px;letter-spacing:.08em;color:var(--accent)}
 #left{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 #tower{font-size:12px;font-variant-numeric:tabular-nums;padding:6px 8px;min-width:150px}
@@ -32,11 +36,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:var(--ui
 #tower .row em{font-style:normal;opacity:.85;min-width:44px;text-align:right}
 #tower .row.me{background:rgba(255,210,63,.3);border-radius:4px;margin:0 -4px;padding:0 4px}
 #tower .gap{height:1px;background:rgba(255,255,255,.3);margin:3px 0}
-@media (max-height:460px){#tower .row:nth-child(n+7){display:none}#tower .row.me{display:flex!important}}
+@media (max-height:460px){#tower .row:nth-child(n+6){display:none}#tower .row.me{display:flex!important}}
 #pos{font-size:clamp(26px,7vmin,44px);font-style:italic;line-height:1}
 #pos small{font-size:.45em;opacity:.8}
 #lapBox{text-align:right;font-variant-numeric:tabular-nums}
 #mode{font-size:11px;letter-spacing:.12em;opacity:.75}
+#mode.yel{color:#ffd23f;opacity:1;font-weight:900}
+#flagFrame{position:fixed;top:0;left:0;right:0;bottom:0;border:6px solid #ffd23f;pointer-events:none;opacity:0;transition:opacity .3s}
+#flagFrame.on{opacity:.85;animation:blink 1.3s infinite}
+@keyframes blink{50%{opacity:.3}}
 #lapNo{font-size:clamp(16px,4vmin,24px);font-style:italic}
 #lapCur{font-size:clamp(18px,4.6vmin,28px)}
 #lapBox .sub{font-size:12px;opacity:.85;font-weight:600}
@@ -47,7 +55,7 @@ body.debug #fps{display:block}
 #banner{position:fixed;top:22%;left:0;right:0;text-align:center;font-weight:900;font-style:italic;font-size:clamp(54px,18vmin,150px);
   letter-spacing:.04em;pointer-events:none;text-shadow:0 4px 14px rgba(0,0,0,.6);opacity:0;transition:opacity .15s}
 #banner.on{opacity:1}
-#banner.go{color:#38e07b}#banner.red{color:#ff5a5a}#banner.fin{color:#ffd23f}
+#banner.yel{color:#ffd23f}#banner.go{color:#38e07b}#banner.red{color:#ff5a5a}#banner.fin{color:#ffd23f}
 #results{position:fixed;top:0;left:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,18,.72);padding:16px}
 #results.on{display:flex}
 #results .box{background:rgba(12,18,34,.94);border:2px solid rgba(255,255,255,.2);border-radius:16px;padding:16px 18px;width:min(460px,100%);max-height:100%;display:flex;flex-direction:column}
@@ -101,7 +109,8 @@ body.touch #touch{display:block}
 
 <div id="hud">
   <div id="left">
-    <div class="panel" id="spdBox"><div><span id="spd">0</span> <small>km/h</small></div><div id="surf"></div></div>
+    <div class="panel" id="spdBox"><div><span id="spd">0</span> <small>km/h</small></div><div id="surf"></div>
+      <div id="dmg"><span>DÉGÂTS</span> <b id="dmgPct">0%</b><div class="bar"><i id="dmgFill"></i></div></div></div>
     <div class="panel" id="tower"></div>
   </div>
   <div class="panel" id="lapBox">
@@ -113,6 +122,7 @@ body.touch #touch{display:block}
     <div class="sub">Meilleur <b id="lapBest">—</b></div>
   </div>
 </div>
+<div id="flagFrame"></div>
 <div id="banner"></div>
 <div id="toast"></div>
 <div id="help">Flèches ou ZQSD / WASD · C caméra · R replacer · P pause · Entrée rejouer</div>
@@ -166,8 +176,9 @@ const CFG = {
     wallGap: 1.0,       // distance entre bord d'asphalte et mur extérieur
     infield: 44         // largeur de l'intérieur avant la barrière (m, depuis le bord d'asphalte)
   },
-  race: { cars: 22, laps: 10, gridGap: 9, playerSlot: 12, goTime: 5 },
-  ai: { pace: 1.0, laneRate: 3.2 },
+  race: { cars: 22, laps: 10, gridGap: 9, playerSlot: 12, goTime: 5, paceSpeed: 30, cautionMin: 35, cautionMax: 90 },
+  ai: { pace: 1.0, laneRate: 3.2, mistakes: 1.0 },   // mistakes : multiplicateur de la fréquence des erreurs de pilotage
+  damage: { free: 3, coef: 0.52, exp: 1.4, scrape: 0.02, wall: 0.85, chain: 0.55 },   // wall : les murs absorbent ; chain : chocs en rafale (< 0,35 s) comptés à ce taux   // dégâts (%) = coef·(vitesse d'impact − free)^exp ; frottement : %/s par m/s
   carBase: { vMax: 74.5, accel: 10.6, grip: 23.4, brake: 22.5 },   // voiture du joueur au niveau 0
   car: { length: 4.8, width: 1.96, wheelbase: 2.9, mass: 1500 },
   phys: {
@@ -180,8 +191,10 @@ const CFG = {
     maxSteer: 0.6,      // braquage max géométrique (rad)
     revMax: 12, revAccel: 7,
     yawTau: 0.09,       // inertie de rotation (s)
+    yawAcc: 4, yawAccLow: 12,   // accélération angulaire max que les pneus peuvent imposer (rad/s²), plus grande à basse vitesse
     draftV: 0.045, draftA: 0.30, draftGrip: 0.04,   // aspiration : vitesse max, accélération, perte d'appui en virage
-    wallE: 0.25, wallMu: 0.3
+    wallE: 0.25, wallMu: 0.3,
+    carE: 0.25, carMu: 0.25   // rebond et frottement voiture/voiture
   }
 };
 
@@ -208,7 +221,7 @@ function fmtTime(t) {
 /* Constructeur de géométrie : fusionne des triangles colorés (couleurs par sommet)
    en UNE géométrie => 1 seul appel de dessin pour tout le décor / toute une voiture. */
 class GeoBuilder {
-  constructor() { this.p = []; this.c = []; }
+  constructor() { this.p = []; this.c = []; this.m = []; }   // m : 1 = sommet qui peut se déformer (carrosserie), 0 = rigide (roues, feux)
   tri(a, b, c, col, hint) {
     if (hint) {   // oriente le triangle pour que sa face avant regarde dans la direction `hint`
       const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
@@ -218,10 +231,12 @@ class GeoBuilder {
     }
     this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
     this.c.push(col[0], col[1], col[2], col[0], col[1], col[2], col[0], col[1], col[2]);
+    this.m.push(1, 1, 1);
   }
   quad(a, b, c, d, col, hint) { this.tri(a, b, c, col, hint); this.tri(a, c, d, col, hint); }
   /* ajoute une THREE.BufferGeometry ; colorFn(cx,cy,cz,nx,ny,nz) -> [r,g,b] par triangle */
-  addGeo(geo, matrix, colorFn) {
+  addGeo(geo, matrix, colorFn, mask) {
+    const mk = mask === undefined ? 1 : mask;
     const g = geo.index ? geo.toNonIndexed() : geo;
     const pa = g.attributes.position;
     const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
@@ -233,7 +248,7 @@ class GeoBuilder {
       const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
       const cx = (v[0].x + v[1].x + v[2].x) / 3, cy = (v[0].y + v[1].y + v[2].y) / 3, cz = (v[0].z + v[1].z + v[2].z) / 3;
       const col = colorFn(cx, cy, cz, nx, ny, nz);
-      for (let k = 0; k < 3; k++) { this.p.push(v[k].x, v[k].y, v[k].z); this.c.push(col[0], col[1], col[2]); }
+      for (let k = 0; k < 3; k++) { this.p.push(v[k].x, v[k].y, v[k].z); this.c.push(col[0], col[1], col[2]); this.m.push(mk); }
     }
   }
   build() {
@@ -241,6 +256,7 @@ class GeoBuilder {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.computeVertexNormals();   // géométrie non indexée => normales par face (aspect « low poly »)
+    g.userData.mask = new Float32Array(this.m);
     return g;
   }
 }
@@ -518,16 +534,16 @@ function buildCarGeometry(bodyHex, accentHex) {
   B.addGeo(g, M.makeTranslation(0, 1.06, -0.35), (cx, cy, cz, nx, ny) => (ny > 0.6 ? body : ny < -0.5 ? dark : glass));
   // roues + enjoliveurs
   for (const sx of [-1, 1]) for (const sz of [1.5, -1.5]) {
-    B.addGeo(new THREE.BoxGeometry(0.34, 0.66, 0.66), M.makeTranslation(sx * 0.86, 0.33, sz), () => tire);
-    B.addGeo(new THREE.BoxGeometry(0.03, 0.3, 0.3), M.makeTranslation(sx * 1.04, 0.33, sz), () => hub);
+    B.addGeo(new THREE.BoxGeometry(0.34, 0.66, 0.66), M.makeTranslation(sx * 0.86, 0.33, sz), () => tire, 0);
+    B.addGeo(new THREE.BoxGeometry(0.03, 0.3, 0.3), M.makeTranslation(sx * 1.04, 0.33, sz), () => hub, 0);
   }
   // aileron, lame avant, feux
   B.addGeo(new THREE.BoxGeometry(1.8, 0.07, 0.42), M.makeTranslation(0, 1.08, -2.2), () => acc);
   for (const sx of [-1, 1]) {
     B.addGeo(new THREE.BoxGeometry(0.05, 0.3, 0.42), M.makeTranslation(sx * 0.9, 0.95, -2.2), () => acc);
     B.addGeo(new THREE.BoxGeometry(0.07, 0.3, 0.07), M.makeTranslation(sx * 0.5, 0.93, -2.1), () => dark);
-    B.addGeo(new THREE.BoxGeometry(0.34, 0.12, 0.06), M.makeTranslation(sx * 0.6, 0.5, 2.4), () => [1, 0.95, 0.7]);
-    B.addGeo(new THREE.BoxGeometry(0.4, 0.1, 0.06), M.makeTranslation(sx * 0.6, 0.62, -2.41), () => [1, 0.15, 0.15]);
+    B.addGeo(new THREE.BoxGeometry(0.34, 0.12, 0.06), M.makeTranslation(sx * 0.6, 0.5, 2.4), () => [1, 0.95, 0.7], 0);
+    B.addGeo(new THREE.BoxGeometry(0.4, 0.1, 0.06), M.makeTranslation(sx * 0.6, 0.62, -2.41), () => [1, 0.15, 0.15], 0);
   }
   B.addGeo(new THREE.BoxGeometry(1.9, 0.05, 0.3), M.makeTranslation(0, 0.2, 2.5), () => dark);
   return B.build();
@@ -572,11 +588,17 @@ class Car {
     // course
     this.tag = opts.tag || 'TOI'; this.idx = 0; this.ai = null; this.rank = 0; this.draft = 0;
     this.finished = false; this.finishPos = 0; this.finishTime = NaN;
+    // dégâts : par zone (avant, arrière, gauche, droite), total, dérive de direction, abandon (out) / retrait de la piste (gone)
+    this.dz = { f: 0, r: 0, l: 0, rt: 0 }; this.dmg = 0; this.pull = 0; this.out = false; this.gone = false; this.outT = 0; this.stillT = 0;
+    this.vs = 0; this.scrapeSpd = 0; this.smokeAcc = 0; this.pend = []; this.dents = 0; this.hitCool = 0;
     // visuel
     this.y = 0; this.vp = 0; this.vr = 0; this.dp = 0; this.dr = 0; this.visInit = false;
     this.group = new THREE.Group(); this.group.rotation.order = 'YXZ';
     this.pivot = new THREE.Group(); this.pivot.rotation.order = 'YXZ'; this.group.add(this.pivot);
-    this.bodyMesh = new THREE.Mesh(buildCarGeometry(this.color, this.accent), carMat);
+    this.geo = buildCarGeometry(this.color, this.accent);
+    this.restPos = this.geo.attributes.position.array.slice(); this.baseCol = this.geo.attributes.color.array.slice();
+    this.dentAmt = new Float32Array(this.geo.attributes.position.count);
+    this.bodyMesh = new THREE.Mesh(this.geo, carMat);
     this.decals = new THREE.Mesh(buildDecalGeometry(this.num), decalMat);
     this.pivot.add(this.bodyMesh, this.decals);
   }
@@ -589,26 +611,49 @@ class Car {
     this.prevS = this.pj.s; this.visInit = false;
     return this;
   }
+  /* remet la carrosserie et la mécanique à neuf */
+  resetDamage() {
+    this.dz.f = this.dz.r = this.dz.l = this.dz.rt = 0; this.dmg = 0; this.pull = 0; this.out = false; this.gone = false;
+    this.outT = 0; this.stillT = 0; this.scrapeSpd = 0; this.smokeAcc = 0; this.pend.length = 0; this.dents = 0; this.hitCool = 0;
+    const pa = this.geo.attributes.position, ca = this.geo.attributes.color;
+    pa.array.set(this.restPos); ca.array.set(this.baseCol); this.dentAmt.fill(0);
+    pa.needsUpdate = ca.needsUpdate = true; this.geo.computeVertexNormals(); this.geo.computeBoundingSphere();
+    this.group.visible = true; this.decals.visible = true;
+  }
 }
 
 /* ---- physique arcade d'une voiture sur un pas h (s) ---- */
 const PH = CFG.phys;
+const Caution = { cap: 0 };      // limiteur de vitesse sous drapeau jaune (m/s ; 0 = aucun)
+const Impacts = [];              // chocs de l'image en cours, traités ensuite par Game.processImpacts
+
+/* caractéristiques EFFECTIVES : base × dégâts × aspiration.
+   Avant : radiateur => vitesse max. Arrière : transmission => accélération. Côtés : suspension/pneus => adhérence. */
+const _perf = { vMax: 0, accel: 0, grip: 0, brake: 0 };
+function carPerf(car, out) {
+  out = out || _perf;
+  const P = car.P, z = car.dz, dk = car.draft, tot = car.dmg / 100, f = z.f / 100, r = z.r / 100, s = clamp((z.l + z.rt) / 100, 0, 1);
+  out.vMax = P.vMax * clamp(1 - 0.30 * f - 0.10 * r - 0.20 * tot, 0.4, 1) * (1 + PH.draftV * dk);
+  out.accel = P.accel * clamp(1 - 0.30 * r - 0.15 * f - 0.15 * tot, 0.35, 1) * (1 + PH.draftA * dk);
+  out.grip = P.grip * clamp(1 - 0.30 * s - 0.10 * f - 0.05 * tot, 0.55, 1) * (1 - PH.draftGrip * dk);
+  out.brake = P.brake * clamp(1 - 0.25 * tot, 0.6, 1);
+  return out;
+}
+
 function stepCar(car, h) {
-  const P = car.P, pj = car.pj;
+  const pj = car.pj;
   const sinT = Math.sin(car.th), cosT = Math.cos(car.th);
   let vf = car.vx * sinT + car.vz * cosT;          // vitesse selon l'axe de la voiture
   let vl = car.vx * cosT - car.vz * sinT;          // vitesse latérale (vers la gauche)
   const vfStart = vf;
 
-  // surface sous la voiture
+  // surface sous la voiture, caractéristiques effectives
   const surf = Track.surfaceAt(pj.lat); car.surface = surf;
   const gripK = surf === 0 ? 1 : surf === 1 ? PH.gripApron : PH.gripGrass;
-  const dk = car.draft;                                  // aspiration (0..1) : plus vite en ligne droite, moins d'appui en virage
-  const vMax = P.vMax * (1 + PH.draftV * dk), accel = P.accel * (1 + PH.draftA * dk);
-  const grip = P.grip * gripK * (1 - PH.draftGrip * dk);
+  const pf = carPerf(car), vMax = pf.vMax, accel = pf.accel, grip = pf.grip * gripK;
 
   // --- longitudinal ---
-  const thr = car.thr, brk = car.brk;
+  const thr = car.out ? 0 : car.thr, brk = car.out ? Math.max(car.brk, 0.35) : car.brk;   // une voiture hors d'usage n'a plus de moteur
   if (thr > 0) {
     const k = clamp(vf / vMax, 0, 1.3);
     vf += accel * thr * (1 - Math.pow(k, PH.accelExp)) * h;
@@ -618,18 +663,27 @@ function stepCar(car, h) {
     vf = vf > 0 ? Math.max(0, vf - c) : Math.min(0, vf + c);
   }
   if (brk > 0) {
-    if (vf > 0.3) vf = Math.max(0, vf - P.brake * brk * h);
+    if (vf > 0.3) vf = Math.max(0, vf - pf.brake * brk * h);
     else if (thr <= 0) vf = Math.max(-PH.revMax, vf - PH.revAccel * brk * h);   // marche arrière
   }
+  if (Caution.cap > 0 && vf > Caution.cap + 1) vf = Math.max(Caution.cap + 1, vf - 9 * h);   // limiteur sous drapeau jaune
   if (surf === 2) { const d = Math.exp(-PH.grassDrag * h); vf *= d; vl *= d; }
 
   // --- direction : le taux de rotation visé est plafonné par l'adhérence (=> sous-virage, pas de tête-à-queue gratuit)
   const sp = Math.abs(vf);
   const wGeom = sp * Math.tan(PH.maxSteer) / CFG.car.wheelbase * Math.sign(vf);
   const wCap = 1.1 * grip / Math.max(sp, 4);
-  const st = car.steer, shaped = Math.sign(st) * Math.pow(Math.abs(st), 1.25);
+  const st = clamp(car.steer + car.pull, -1, 1);        // `pull` : la direction dérive après un choc
+  const shaped = Math.sign(st) * Math.pow(Math.abs(st), 1.25);
   const wTarget = shaped * Math.min(Math.abs(wGeom), wCap) * (vf >= 0 ? 1 : -1);
-  car.w += (wTarget - car.w) * (1 - Math.exp(-h / PH.yawTau));
+  // Quand la voiture dérape (cap ≠ trajectoire), les pneus ne guident plus : la rotation n'obéit plus au volant
+  // et s'éteint lentement => un tête-à-queue dure plusieurs secondes au lieu d'être amorti en 0,1 s.
+  const slip = Math.abs(vl) / (sp + 3), sl = smooth01((slip - 0.1) / 0.5);
+  // les pneus ne peuvent changer la rotation que d'une quantité limitée par seconde (adhérence saturée) : un choc
+  // qui lance la voiture en rotation à haute vitesse ne s'éteint donc pas en un instant, le glissement a le temps de s'installer
+  const maxDw = (PH.yawAcc + PH.yawAccLow * (1 - Math.min(sp / 40, 1))) * h;
+  car.w += clamp((wTarget - car.w) * (1 - Math.exp(-h / PH.yawTau)) * (1 - 0.92 * sl), -maxDw, maxDw);
+  if (sl > 0) car.w *= Math.exp(-h * (0.4 + 0.5 * Math.min(sp / 30, 1)) * sl);
 
   // --- adhérence latérale : l'écart entre le cap et la trajectoire est « mangé » par les pneus (max = grip)
   const dvMax = grip * h, dv = clamp(-vl, -dvMax, dvMax);
@@ -645,6 +699,7 @@ function stepCar(car, h) {
   collideWalls(car);
   Track.project(car.x, car.z, pj);
   car.vf = vf; car.vl = vl;
+  car.vs = car.vx * Math.sin(pj.th) + car.vz * Math.cos(pj.th);   // vitesse le long de la piste (≠ vf quand on dérape)
   car.aLong = h > 1e-6 ? (vf - vfStart) / h : 0;   // garde : un pas nul ne doit jamais produire de NaN
   car.aLat = vf * car.w;
 }
@@ -657,6 +712,8 @@ function resolveContact(car, rx, rz, nx, nz, pen, e, mu) {
   const w = car.w;
   let cvx = car.vx + w * rz, cvz = car.vz - w * rx;
   const vn = cvx * nx + cvz * nz;
+  const tx = -nz, tz = nx, vt0 = Math.abs(cvx * tx + cvz * tz);
+  if (vt0 > car.scrapeSpd) car.scrapeSpd = vt0;      // vitesse de frottement contre la paroi (étincelles, usure)
   if (vn >= 0) return 0;
   const invM = 1 / car.mass, invI = 1 / car.inertia;
   const rn = rz * nx - rx * nz;
@@ -664,10 +721,11 @@ function resolveContact(car, rx, rz, nx, nz, pen, e, mu) {
   const j = -(1 + ee) * vn / (invM + rn * rn * invI);
   car.vx += j * nx * invM; car.vz += j * nz * invM; car.w += j * rn * invI;
   cvx = car.vx + car.w * rz; cvz = car.vz - car.w * rx;
-  const tx = -nz, tz = nx, vt = cvx * tx + cvz * tz, rt = rz * tx - rx * tz;
+  const vt = cvx * tx + cvz * tz, rt = rz * tx - rx * tz;
   const jt = clamp(-vt / (invM + rt * rt * invI), -mu * j, mu * j);
   car.vx += jt * tx * invM; car.vz += jt * tz * invM; car.w += jt * rt * invI;
   if (-vn > car.impact) car.impact = -vn;
+  if (-vn > CFG.damage.free) Impacts.push({ a: car, b: null, vn: -vn, nx, nz, rx, rz, rbx: 0, rbz: 0 });
   return -vn;
 }
 
@@ -691,9 +749,137 @@ function collideWalls(car) {
   }
 }
 
+/* ---- collisions voiture / voiture : rectangles orientés (SAT) + impulsion avec masses et inerties ---- */
+const _hl = CFG.car.length / 2, _hw = CFG.car.width / 2;
+const _cc = { nx: 0, nz: 0, depth: 0, px: 0, pz: 0 };
+function inObb(px, pz, c, tol) {
+  const dx = px - c.x, dz = pz - c.z, s = Math.sin(c.th), co = Math.cos(c.th);
+  return Math.abs(dx * s + dz * co) <= _hl + tol && Math.abs(dx * co - dz * s) <= _hw + tol;
+}
+/* teste a/b ; si elles se chevauchent : normale (de a vers b), profondeur et point de contact dans `o` */
+function obbContact(a, b, o) {
+  const sa = Math.sin(a.th), ca = Math.cos(a.th), sb = Math.sin(b.th), cb = Math.cos(b.th);
+  const dx = b.x - a.x, dz = b.z - a.z;
+  let minPen = 1e9, bx = 0, bz = 0;
+  for (let i = 0; i < 4; i++) {                       // axes : avant/gauche de a, avant/gauche de b
+    const ax = i === 0 ? sa : i === 1 ? ca : i === 2 ? sb : cb, az = i === 0 ? ca : i === 1 ? -sa : i === 2 ? cb : -sb;
+    const ra = _hl * Math.abs(sa * ax + ca * az) + _hw * Math.abs(ca * ax - sa * az);
+    const rb = _hl * Math.abs(sb * ax + cb * az) + _hw * Math.abs(cb * ax - sb * az);
+    const dist = dx * ax + dz * az, pen = ra + rb - Math.abs(dist);
+    if (pen <= 0) return false;
+    if (pen < minPen) { minPen = pen; bx = dist >= 0 ? ax : -ax; bz = dist >= 0 ? az : -az; }
+  }
+  o.nx = bx; o.nz = bz; o.depth = minPen;
+  // point de contact : moyenne des coins de chaque voiture situés dans l'autre
+  let sx = 0, sz = 0, n = 0;
+  for (let k = 0; k < 8; k++) {
+    const c = k < 4 ? a : b, other = k < 4 ? b : a, kk = k & 3, sn = c === a ? sa : sb, cs = c === a ? ca : cb;
+    const lx = (kk & 1) ? _hw : -_hw, lf = (kk & 2) ? _hl : -_hl;
+    const px = c.x + lx * cs + lf * sn, pz = c.z - lx * sn + lf * cs;
+    if (inObb(px, pz, other, 0.05)) { sx += px; sz += pz; n++; }
+  }
+  if (n) { o.px = sx / n; o.pz = sz / n; } else { o.px = (a.x + b.x) / 2; o.pz = (a.z + b.z) / 2; }
+  return true;
+}
+
+function resolveCars(a, b, c) {
+  const ia = 1 / a.mass, ib = 1 / b.mass;
+  const corr = Math.max(c.depth - 0.01, 0) * 0.85 / (ia + ib);          // séparation répartie selon les masses
+  a.x -= c.nx * corr * ia; a.z -= c.nz * corr * ia; b.x += c.nx * corr * ib; b.z += c.nz * corr * ib;
+  const rax = c.px - a.x, raz = c.pz - a.z, rbx = c.px - b.x, rbz = c.pz - b.z;
+  let rvx = (b.vx + b.w * rbz) - (a.vx + a.w * raz), rvz = (b.vz - b.w * rbx) - (a.vz - a.w * rax);
+  const vn = rvx * c.nx + rvz * c.nz;
+  const tx = -c.nz, tz = c.nx, vt0 = Math.abs(rvx * tx + rvz * tz);
+  if (vt0 > a.scrapeSpd) a.scrapeSpd = vt0; if (vt0 > b.scrapeSpd) b.scrapeSpd = vt0;   // frottement carrosserie contre carrosserie
+  if (vn >= 0) return;                                                    // elles s'écartent déjà
+  const ran = raz * c.nx - rax * c.nz, rbn = rbz * c.nx - rbx * c.nz;
+  const e = -vn > 2 ? PH.carE : 0;
+  const j = -(1 + e) * vn / (ia + ib + ran * ran / a.inertia + rbn * rbn / b.inertia);
+  a.vx -= j * c.nx * ia; a.vz -= j * c.nz * ia; a.w -= j * ran / a.inertia;
+  b.vx += j * c.nx * ib; b.vz += j * c.nz * ib; b.w += j * rbn / b.inertia;
+  rvx = (b.vx + b.w * rbz) - (a.vx + a.w * raz); rvz = (b.vz - b.w * rbx) - (a.vz - a.w * rax);
+  const vt = rvx * tx + rvz * tz, rat = raz * tx - rax * tz, rbt = rbz * tx - rbx * tz;
+  const jt = clamp(-vt / (ia + ib + rat * rat / a.inertia + rbt * rbt / b.inertia), -PH.carMu * j, PH.carMu * j);
+  a.vx -= jt * tx * ia; a.vz -= jt * tz * ia; a.w -= jt * rat / a.inertia;
+  b.vx += jt * tx * ib; b.vz += jt * tz * ib; b.w += jt * rbt / b.inertia;
+  if (-vn > a.impact) a.impact = -vn; if (-vn > b.impact) b.impact = -vn;
+  if (-vn > CFG.damage.free) Impacts.push({ a, b, vn: -vn, nx: c.nx, nz: c.nz, rx: rax, rz: raz, rbx, rbz });
+}
+
+function collideCars(cars) {
+  for (let i = 0; i < cars.length; i++) {
+    const a = cars[i]; if (a.gone) continue;
+    for (let j = i + 1; j < cars.length; j++) {
+      const b = cars[j]; if (b.gone) continue;
+      const ds = Track.wrapDelta(a.pj.s, b.pj.s); if (ds > 7 || ds < -7) continue;
+      const dl = a.pj.lat - b.pj.lat; if (dl > 5.4 || dl < -5.4) continue;
+      if (obbContact(a, b, _cc)) { resolveCars(a, b, _cc); Track.project(a.x, a.z, a.pj); Track.project(b.x, b.z, b.pj); }
+    }
+  }
+}
+
+/* ---- dégâts ---- */
+const damageFor = (vn) => (vn > CFG.damage.free ? CFG.damage.coef * Math.pow(vn - CFG.damage.free, CFG.damage.exp) : 0);
+/* vecteur monde -> repère de la voiture (x = gauche, z = avant, comme le maillage) */
+const toLocalX = (car, wx, wz) => wx * Math.cos(car.th) - wz * Math.sin(car.th);
+const toLocalZ = (car, wx, wz) => wx * Math.sin(car.th) + wz * Math.cos(car.th);
+
+/* la voiture encaisse `amount` % de dégâts au point (rx,rz) (relatif, monde), poussée dans la direction (inx,inz) */
+function hitCar(car, amount, rx, rz, inx, inz) {
+  amount *= car.P.armor || 1;
+  if (amount <= 0 || car.gone) return 0;
+  if (car.hitCool > 0) amount *= CFG.damage.chain;   // une tôle déjà froissée dans la même seconde encaisse moins
+  car.hitCool = 0.35;
+  const lx = toLocalX(car, rx, rz), lz = toLocalZ(car, rx, rz);
+  const zone = Math.abs(lz) / _hl >= Math.abs(lx) / _hw ? (lz > 0 ? 'f' : 'r') : (lx > 0 ? 'l' : 'rt');
+  car.dz[zone] = Math.min(100, car.dz[zone] + amount);
+  car.dmg = Math.min(100, car.dz.f + car.dz.r + car.dz.l + car.dz.rt);
+  // la direction dérive vers le côté abîmé (arrière : plus faiblement)
+  const side = zone === 'l' ? 1 : zone === 'rt' ? -1 : (lx >= 0 ? 1 : -1) * (zone === 'r' ? 0.6 : 1);
+  car.pull = clamp(car.pull + side * amount * 0.0035, -0.22, 0.22);
+  car.pend.push({ lx, lz, dx: toLocalX(car, inx, inz), dz: toLocalZ(car, inx, inz), amt: amount, seq: car.dents++ });
+  if (car.dmg >= 100) car.out = true;
+  return amount;
+}
+
+/* déforme la carrosserie : les sommets près de l'impact sont repoussés vers l'intérieur, écrasés, froissés dans tous les sens,
+   puis noircis (suie) avec des éraflures de métal nu */
+function dentCar(car, ev) {
+  const geo = car.geo, pos = geo.attributes.position, col = geo.attributes.color, mask = geo.userData.mask, dent = car.dentAmt;
+  const arr = pos.array, ca = col.array;
+  const sig = 0.6 + 0.8 * Math.min(1, ev.amt / 40), inv = 1 / (2 * sig * sig), mag = ev.amt * 0.021;
+  const dl = Math.hypot(ev.dx, ev.dz) || 1, dx = ev.dx / dl, dz = ev.dz / dl, tx = -dz, tz = dx;
+  for (let i = 0, n = pos.count; i < n; i++) {
+    if (mask[i] < 0.5) continue;
+    const x = arr[i * 3], y = arr[i * 3 + 1], z = arr[i * 3 + 2];
+    const d2 = (x - ev.lx) * (x - ev.lx) + (z - ev.lz) * (z - ev.lz) + (y - 0.6) * (y - 0.6) * 0.35;
+    const w = Math.exp(-d2 * inv); if (w < 0.03) continue;
+    // même valeurs pour les sommets confondus (sinon le maillage se déchire) : le hasard dépend de la position, pas de l'indice
+    const qx = (x * 37) | 0, qz = ((z * 37) | 0) ^ ((y * 91) | 0) ^ (ev.seq * 131);
+    const jit = 0.5 + hash2(qx, qz), side = hash2(qz, qx + 7) - 0.5;
+    const room = 0.85 - dent[i];
+    if (room > 0) {
+      const disp = Math.min(room, mag * w * jit);
+      arr[i * 3] += dx * disp + tx * disp * side * 0.9; arr[i * 3 + 2] += dz * disp + tz * disp * side * 0.9; arr[i * 3 + 1] -= disp * 0.45; dent[i] += disp;
+    }
+    const k = Math.min(0.7, w * ev.amt * 0.016);
+    ca[i * 3] *= 1 - k; ca[i * 3 + 1] *= 1 - k * 1.05; ca[i * 3 + 2] *= 1 - k * 1.1;
+    if (w > 0.4 && jit > 1.15) { const m = 0.55 * w; ca[i * 3] += (0.6 - ca[i * 3]) * m; ca[i * 3 + 1] += (0.6 - ca[i * 3 + 1]) * m; ca[i * 3 + 2] += (0.62 - ca[i * 3 + 2]) * m; }   // métal nu
+  }
+  pos.needsUpdate = true; col.needsUpdate = true; geo.computeVertexNormals(); geo.computeBoundingSphere();
+}
+function flushDents(car, budget) {       // applique au plus `budget` déformations en attente ; renvoie le nombre appliqué
+  let n = 0;
+  while (n < budget && car.pend.length) { dentCar(car, car.pend.shift()); n++; }
+  if (car.pend.length > 6) car.pend.length = 6;
+  return n;
+}
+
 /* ---- synchronise le maillage avec l'état physique (pose sur le devers + roulis/tangage) ---- */
 const _bm = new THREE.Matrix4(), _bl = new THREE.Matrix4().makeTranslation(0, 0.1, 0).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2));
+const _zero = new THREE.Matrix4().makeScale(0, 0, 0);
 function syncCar(car, dt, blobs) {
+  if (car.gone) { car.group.visible = false; if (blobs) blobs.setMatrixAt(car.idx, _zero); return; }
   const pj = car.pj, onTrack = Math.abs(pj.lat) <= Track.HW;
   const tb = onTrack ? Math.tan(pj.bank) : 0;
   const sinT = Math.sin(car.th), cosT = Math.cos(car.th);
@@ -716,6 +902,112 @@ function syncCar(car, dt, blobs) {
   car.pivot.rotation.set(car.dp, 0, car.dr);
   if (blobs) { car.group.updateMatrixWorld(true); _bm.multiplyMatrices(car.group.matrixWorld, _bl); blobs.setMatrixAt(car.idx, _bm); }
 }
+
+/* =====================================================================
+   5b. EFFETS : débris et étincelles (un seul objet instancié), fumée et flammes (un seul nuage de points)
+   ===================================================================== */
+const FX = (() => {
+  const ND = 220, NS = 100, N = ND + NS;              // débris puis étincelles dans la même réserve circulaire
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), N);
+  mesh.frustumCulled = false;
+  const col = new THREE.Color(), q = new THREE.Quaternion(), eul = new THREE.Euler(), vP = new THREE.Vector3(), vS = new THREE.Vector3(), mat = new THREE.Matrix4();
+  const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+  const P = [];
+  for (let i = 0; i < N; i++) { P.push({ life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, wx: 0, wy: 0, wz: 0, sx: 1, sy: 1, sz: 1, rest: false, spark: i >= ND }); mesh.setMatrixAt(i, ZERO); mesh.setColorAt(i, col.setRGB(1, 1, 1)); }
+  let di = 0, si = ND;
+  const _fp = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 };
+  const rnd = Math.random;
+
+  function put(p, x, y, z, vx, vy, vz, sx, sy, sz, life, rgbc, idx) {
+    p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz; p.sx = sx; p.sy = sy; p.sz = sz; p.life = life; p.max = life; p.rest = false;
+    p.rx = rnd() * 6; p.ry = rnd() * 6; p.rz = rnd() * 6; p.wx = (rnd() - 0.5) * 18; p.wy = (rnd() - 0.5) * 18; p.wz = (rnd() - 0.5) * 18;
+    mesh.setColorAt(idx, col.setRGB(rgbc[0], rgbc[1], rgbc[2]));
+    mesh.instanceColor.needsUpdate = true;
+  }
+  /* n morceaux de carrosserie autour de (x,y,z), lancés dans la direction (dx,dz) à ~speed m/s ; big : une pièce lourde (roue, capot) */
+  function debris(x, y, z, vx, vz, dx, dz, speed, n, palette, big) {
+    for (let k = 0; k < n; k++) {
+      const p = P[di], idx = di; di = (di + 1) % ND;
+      const sz = (big && k === 0) ? 0.55 : 0.12 + rnd() * 0.32, c = (big && k === 0) ? [0.06, 0.06, 0.07] : palette[(rnd() * palette.length) | 0];
+      const sp = speed * (0.4 + rnd() * 0.8);
+      put(p, x + (rnd() - 0.5) * 0.8, y + 0.5 + rnd() * 0.5, z + (rnd() - 0.5) * 0.8, vx * 0.7 + dx * sp + (rnd() - 0.5) * 6, 3 + rnd() * 8, vz * 0.7 + dz * sp + (rnd() - 0.5) * 6,
+          sz, sz * (0.3 + rnd() * 0.7), sz * (0.5 + rnd() * 0.8), 14 + rnd() * 10, c, idx);
+    }
+  }
+  function sparks(x, y, z, vx, vz, n) {
+    for (let k = 0; k < n; k++) {
+      const p = P[si], idx = si; si = si + 1 >= N ? ND : si + 1;
+      put(p, x, y + 0.2, z, vx * 0.6 + (rnd() - 0.5) * 10, 1 + rnd() * 5, vz * 0.6 + (rnd() - 0.5) * 10, 0.07, 0.07, 0.16, 0.3 + rnd() * 0.35, [1, 0.65 + rnd() * 0.3, 0.2], idx);
+    }
+  }
+  function updPiece(p, i, dt) {
+    if (p.life <= 0) return;
+    p.life -= dt;
+    if (p.life <= 0) { mesh.setMatrixAt(i, ZERO); return; }
+    if (!p.rest) {
+      p.vy -= (p.spark ? 12 : 22) * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      p.rx += p.wx * dt; p.ry += p.wy * dt; p.rz += p.wz * dt;
+      if (!p.spark) {
+        Track.project(p.x, p.z, _fp);
+        const gy = Track.heightAt(_fp.bank, _fp.lat) + p.sy * 0.5;
+        if (_fp.lat < Track.wallLat) { const d = Track.wallLat - _fp.lat; p.x += _fp.lx * d; p.z += _fp.lz * d; const vn = p.vx * _fp.lx + p.vz * _fp.lz; if (vn < 0) { p.vx -= 1.4 * vn * _fp.lx; p.vz -= 1.4 * vn * _fp.lz; } }
+        if (p.y < gy) {
+          p.y = gy;
+          if (p.vy < -1.5) { p.vy *= -0.35; p.vx *= 0.72; p.vz *= 0.72; p.wx *= 0.6; p.wy *= 0.6; p.wz *= 0.6; }
+          else { p.vy = 0; const f = Math.exp(-3.5 * dt); p.vx *= f; p.vz *= f; p.wx *= f; p.wy *= f; p.wz *= f; if (p.vx * p.vx + p.vz * p.vz < 0.2) p.rest = true; }
+        }
+      }
+    }
+    const fade = p.life < 1.5 ? p.life / 1.5 : 1;
+    eul.set(p.rx, p.ry, p.rz); q.setFromEuler(eul); vP.set(p.x, p.y, p.z); vS.set(p.sx * fade, p.sy * fade, p.sz * fade);
+    mat.compose(vP, q, vS); mesh.setMatrixAt(i, mat);
+  }
+
+  /* ---- fumée / flammes : points à taille et opacité propres, fondus selon l'âge ---- */
+  const NSM = 700;
+  const spos = new Float32Array(NSM * 3), scol = new Float32Array(NSM * 4), ssize = new Float32Array(NSM);
+  const SM = [];
+  for (let i = 0; i < NSM; i++) SM.push({ life: 0, max: 1, vx: 0, vy: 0, vz: 0, s0: 1, grow: 1, a0: 1, r: 1, g: 1, b: 1 });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(spos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(scol, 4)); geo.setAttribute('size', new THREE.BufferAttribute(ssize, 1));
+  const smat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { uScale: { value: 500 } },
+    vertexShader: 'attribute float size; attribute vec4 color; varying vec4 vC; uniform float uScale; void main(){ vC = color; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = min(size * uScale / max(-mv.z, 0.5), 200.0); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'varying vec4 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard; gl_FragColor = vec4(vC.rgb, vC.a * (1.0 - r * r)); }'
+  });
+  const points = new THREE.Points(geo, smat); points.frustumCulled = false;
+  let mi = 0;
+  function smoke(x, y, z, vx, vy, vz, size, life, r, g, b, a) {
+    const k = mi, s = SM[k]; mi = (mi + 1) % NSM;
+    spos[k * 3] = x; spos[k * 3 + 1] = y; spos[k * 3 + 2] = z;
+    s.life = life; s.max = life; s.vx = vx; s.vy = vy; s.vz = vz; s.s0 = size; s.grow = size * 2.2 / life; s.a0 = a; s.r = r; s.g = g; s.b = b;
+  }
+  function updSmoke(dt) {
+    const drag = Math.exp(-1.1 * dt);
+    for (let k = 0; k < NSM; k++) {
+      const s = SM[k];
+      if (s.life <= 0) { ssize[k] = 0; scol[k * 4 + 3] = 0; continue; }
+      s.life -= dt; const age = 1 - Math.max(s.life, 0) / s.max;
+      spos[k * 3] += s.vx * dt; spos[k * 3 + 1] += s.vy * dt; spos[k * 3 + 2] += s.vz * dt;
+      s.vx *= drag; s.vz *= drag; s.vy = s.vy * drag + 1.6 * dt;
+      ssize[k] = s.s0 + s.grow * age * s.max;
+      scol[k * 4] = s.r; scol[k * 4 + 1] = s.g; scol[k * 4 + 2] = s.b;
+      scol[k * 4 + 3] = s.a0 * Math.min(age * 8, 1) * Math.pow(1 - age, 1.3);
+    }
+    geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true; geo.attributes.size.needsUpdate = true;
+  }
+
+  function update(dt, camera, pxHeight) {
+    for (let i = 0; i < N; i++) updPiece(P[i], i, dt);
+    mesh.instanceMatrix.needsUpdate = true;
+    updSmoke(dt);
+    smat.uniforms.uScale.value = pxHeight / (2 * Math.tan(camera.fov * Math.PI / 360));
+  }
+  function clear() { for (let i = 0; i < N; i++) { P[i].life = 0; mesh.setMatrixAt(i, ZERO); } for (const s of SM) s.life = 0; mesh.instanceMatrix.needsUpdate = true; }
+  function add(scene) { scene.add(mesh); scene.add(points); }
+  return { add, update, clear, debris, sparks, smoke };
+})();
 
 /* =====================================================================
    6. CONTRÔLES : clavier + tactile (volant virtuel, gaz, frein), détection automatique
@@ -859,7 +1151,8 @@ const AI = (() => {
   const T = Track, tmp = {};
   const CAR_L = CFG.car.length, LANE_W = 3.2, ABRAKE = 12;
   const LANE_MIN = -T.HW + 2.6, LANE_MAX = T.HW - 2.6;
-  const gripOf = (car) => car.P.grip * (car.surface === 0 ? 1 : car.surface === 1 ? PH.gripApron : PH.gripGrass) * (1 - PH.draftGrip * car.draft);
+  const _aiPerf = { vMax: 0, accel: 0, grip: 0, brake: 0 };
+  const gripOf = (car) => carPerf(car, _aiPerf).grip * (car.surface === 0 ? 1 : car.surface === 1 ? PH.gripApron : PH.gripGrass);
 
   /* personnalité + (optionnel) caractéristiques mécaniques ; le joueur en pilotage auto garde sa voiture */
   function make(car, rng, gridLat, perf) {
@@ -890,7 +1183,7 @@ const AI = (() => {
   function sideFree(G, car, lat, v) {
     const lw = laneWidth(v) + 0.3, ahead = 12 + 0.4 * v, behind = 8 + 0.12 * v;
     for (const o of G.cars) {
-      if (o === car) continue;
+      if (o === car || o.gone) continue;
       const ds = T.wrapDelta(o.pj.s, car.pj.s);
       if (ds > -behind && ds < ahead && Math.abs(o.pj.lat - lat) < lw) return false;
     }
@@ -898,22 +1191,25 @@ const AI = (() => {
   }
 
   function control(car, dt, G) {
-    const ai = car.ai, pj = car.pj, P = car.P, R = G.race;
+    const ai = car.ai, pj = car.pj, R = G.race;
+    if (car.out || car.gone) { car.thr = 0; car.brk = 0; car.steer = 0; return; }
+    const yellow = R.flag === 'yellow';
+    const pf = carPerf(car, _aiPerf);
     if (!car.finished && (R.state === 'grid' || R.state === 'countdown' || R.t < R.goTime + ai.react)) { car.thr = 0; car.brk = 0; car.steer = 0; return; }
-    const vf = car.vf, v = Math.hypot(car.vx, car.vz);
+    const vf = car.vf, v = Math.hypot(car.vx, car.vz), vsOwn = car.vs;   // vs : vitesse le long de la piste (une épave qui glisse de travers avance encore !)
 
     // ---- 1. qui est autour de moi ? (toutes les voitures de mon couloir comptent, pas seulement la plus proche)
     let lead = null, leadDs = 1e9, threat = null, threatTtc = 1e9, fol = null, folDs = 1e9, push = 0;
     let vLim = 1e9, emergency = false;
-    const gapDes = 3.5 + 7 * (1 - ai.aggr) + 0.05 * v;
+    const gapDes = Math.max(3.5 + 7 * (1 - ai.aggr) + 0.05 * v, yellow ? 11 : 0);   // sous drapeau jaune : on se tient à distance
     const LW = laneWidth(v), POFF = clamp(3.4 + (v - 10) * 0.05, 3.4, 4.4);      // largeur de couloir et décalage de dépassement
     for (let i = 0; i < G.cars.length; i++) {
-      const o = G.cars[i]; if (o === car) continue;
+      const o = G.cars[i]; if (o === car || o.gone) continue;
       const ds = T.wrapDelta(o.pj.s, pj.s), dl = o.pj.lat - pj.lat, adl = Math.abs(dl);
       if (ds > 0 && ds < 320 && adl < LW) {
-        const gap = ds - CAR_L, clo = vf - o.vf;
+        const gap = ds - CAR_L, clo = vsOwn - o.vs;
         if (ds < leadDs) { leadDs = ds; lead = o; }
-        vLim = Math.min(vLim, o.vf + Math.sqrt(2 * 7 * Math.max(0, gap - gapDes)));        // je dois pouvoir m'arrêter derrière elle (7 m/s²)
+        vLim = Math.min(vLim, o.vs + Math.sqrt(2 * 7 * Math.max(0, gap - gapDes)));        // je dois pouvoir m'arrêter derrière elle (7 m/s²)
         if (clo > 0 && gap < clo * clo / (2 * 16) + 2.5) emergency = true;                 // la distance de freinage fort dépasse l'écart
         if (clo > 8) { const ttc = gap / clo; if (ttc < threatTtc) { threatTtc = ttc; threat = o; } }
       } else if (ds <= 0 && ds > -18 && adl < LW) { if (-ds < folDs) { folDs = -ds; fol = o; } }
@@ -924,15 +1220,15 @@ const AI = (() => {
     // ---- 2. quelle ligne ?
     ai.cool = Math.max(0, ai.cool - dt); ai.blockCool = Math.max(0, ai.blockCool - dt);
     let latT = ai.baseLat + ai.wob * Math.sin(G.time * 0.35 + ai.ph);
-    const vTop = P.vMax * (1 + PH.draftV * car.draft) + 2;
+    const vTop = yellow ? Math.min(pf.vMax + 2, CFG.race.paceSpeed) : pf.vMax + 2;      // une voiture abîmée ne peut plus aller aussi vite
     if (ai.mode === 'pass') {
       ai.passT += dt;
       const tg = ai.passTarget, dsT = tg ? T.wrapDelta(tg.pj.s, pj.s) : -99;
       if (!tg || dsT < -10 || ai.passT > 12) { ai.mode = 'follow'; ai.passTarget = null; ai.cool = 1.5 + 2 * G.rand(); }
       else latT = clamp(tg.pj.lat + ai.passSide * POFF, LANE_MIN, LANE_MAX);    // on reste à côté jusqu'à être passé
-    } else if ((lead && ai.cool <= 0) || hazard) {
+    } else if ((lead && ai.cool <= 0 && !yellow) || hazard) {                 // pas de dépassement sous drapeau jaune (sauf pour éviter un danger)
       const tg = hazard ? threat : lead, tgDs = hazard ? 1e9 : leadDs;
-      const want = hazard || (tgDs < 28 + 16 * ai.aggr && (vTop > tg.vf + 0.7 || (car.draft > 0.25 && ai.aggr > 0.45)));
+      const want = hazard || (tgDs < 28 + 16 * ai.aggr && (vTop > tg.vs + 0.7 || (car.draft > 0.25 && ai.aggr > 0.45)));
       if (want) {
         let bestSide = 0, bestScore = -1;
         for (const sd of [1, -1]) {                                                // gauche (intérieur) ou droite (extérieur)
@@ -945,7 +1241,7 @@ const AI = (() => {
         else if (!hazard) ai.cool = 0.4;                                           // coincé : on réessaiera
       }
     }
-    if (ai.mode === 'follow' && fol && ai.aggr > 0.5 && ai.block <= 0 && ai.blockCool <= 0 && folDs < 9 && fol.vf > vf - 1 && G.rand() < 0.6 * dt) {
+    if (ai.mode === 'follow' && fol && ai.aggr > 0.5 && ai.block <= 0 && ai.blockCool <= 0 && !yellow && folDs < 9 && fol.vs > vsOwn - 1 && G.rand() < 0.6 * dt) {
       ai.block = 1.4; ai.blockCool = 5 + 3 * G.rand();                             // on ferme la porte à celui qui nous colle
     }
     if (ai.block > 0) { ai.block -= dt; if (fol) latT = ai.baseLat + clamp(fol.pj.lat - ai.baseLat, -3, 3); }
@@ -954,9 +1250,9 @@ const AI = (() => {
     // (une voiture qui suit à vitesse égale n'est pas retenue : elle doit pouvoir changer de côté pour dépasser)
     let lo = LANE_MIN, hi = LANE_MAX, close = false;
     for (let i = 0; i < G.cars.length; i++) {
-      const o = G.cars[i]; if (o === car) continue;
+      const o = G.cars[i]; if (o === car || o.gone) continue;
       const ds = T.wrapDelta(o.pj.s, pj.s);
-      if (ds < -5.5 || ds > 5.5 + 1.6 * Math.max(0, vf - o.vf - 1)) continue;
+      if (ds < -5.5 || ds > 5.5 + 1.6 * Math.max(0, vsOwn - o.vs - 1)) continue;
       const dl = o.pj.lat - pj.lat;
       if (ds > 5.5 && Math.abs(dl) < 1.2) continue;                                // pile dans l'axe : c'est au dépassement de choisir un côté
       if (dl >= 0) hi = Math.min(hi, o.pj.lat - (LW - 0.2)); else lo = Math.max(lo, o.pj.lat + (LW - 0.2));
@@ -1001,6 +1297,14 @@ const AI = (() => {
       ai.stuckT += dt;
       if (ai.stuckT > 2.5) { ai.backT = 1.2 + 1.2 * G.rand(); ai.stuckT = 0; ai.cool = 0; }
     } else ai.stuckT = Math.max(0, ai.stuckT - dt);
+
+    // ---- 7. erreurs de pilotage : rares, bien plus fréquentes dans un peloton serré => perte de contrôle, tête-à-queue, accident
+    if (R.flag === 'green' && !car.finished && !ai.rec && v > 45 && G.time - R.greenTime > 10 && CFG.ai.mistakes > 0) {
+      const traffic = close || car.draft > 0.35 || leadDs < 14;
+      if (G.rand() < 0.00018 * (0.5 + ai.aggr) * (traffic ? 5 : 1) * CFG.ai.mistakes * dt) {
+        car.w += (G.rand() < 0.5 ? -1 : 1) * (2.2 + 1.5 * G.rand()); G.stats.mistakes++;
+      }
+    }
   }
   return { make, control, gripOf, speedLimit };
 })();
@@ -1010,7 +1314,8 @@ const AI = (() => {
    ===================================================================== */
 const Game = {
   time: 0, paused: false, cars: [], player: null, order: [], hudT: 0, towerT: 0, resT: 0, fps: 60, rng: Math.random, seed: 0,
-  race: { state: 'grid', t: 0, goTime: CFG.race.goTime, laps: CFG.race.laps, finishCount: 0, greenTime: 0, endT: -1 },
+  race: { state: 'grid', t: 0, goTime: CFG.race.goTime, laps: CFG.race.laps, finishCount: 0, greenTime: 0, endT: -1, flag: 'green', flagT: 0, clearT: 0, noTrigT: 0 },
+  stats: { mistakes: 0, impacts: 0, heavy: 0, cautions: 0, tows: 0, outs: 0 }, flagBanner: null,
   perf: { acc: 0, n: 0, good: 0, ratio: 1, min: 0.55, max: 1, adaptive: true },
   rand() { return this.rng(); },
 
@@ -1032,6 +1337,7 @@ const Game = {
     // ombres : un seul objet instancié pour toutes les voitures
     this.blobs = new THREE.InstancedMesh(blobGeo, blobMat, CFG.race.cars + 4);
     this.blobs.frustumCulled = false; this.blobs.count = 0; this.scene.add(this.blobs);
+    FX.add(this.scene);
 
     this.player = new Car({ id: 0, num: 24, name: 'Toi', tag: 'TOI', color: 0xffc400, accent: 0x161b2e });
     this.playerCtrl = (car) => {
@@ -1077,7 +1383,9 @@ const Game = {
   startRace(seed) {
     seed = seed == null ? (Math.random() * 2147483647) | 0 : seed;
     this.seed = seed; this.rng = mulberry32(seed);
-    const R = this.race; R.state = 'grid'; R.t = 0; R.finishCount = 0; R.endT = -1; R.greenTime = 0;
+    const R = this.race; R.state = 'grid'; R.t = 0; R.finishCount = 0; R.endT = -1; R.greenTime = 0; R.flag = 'green'; R.flagT = R.clearT = R.noTrigT = 0;
+    Caution.cap = 0; this.flagBanner = null; FX.clear();
+    this.stats = { mistakes: 0, impacts: 0, heavy: 0, cautions: 0, tows: 0, outs: 0 };
     $('results').classList.remove('on');
     const ais = this.cars.filter((c) => c !== this.player);
     for (let i = ais.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); const t = ais[i]; ais[i] = ais[j]; ais[j] = t; }
@@ -1085,7 +1393,7 @@ const Game = {
     for (let k = 0; k < this.cars.length; k++) {
       const car = k === slot ? this.player : ais.pop();
       const s = -(8 + CFG.race.gridGap * Math.floor(k / 2)), lat = k % 2 === 0 ? 4 : -4;
-      car.place(s, lat);
+      car.resetDamage(); car.place(s, lat);
       car.dist = s; car.prevS = car.pj.s; car.lapIdx = -1; car.lapStart = 0; car.lastLap = car.bestLap = NaN; car.lapNo = 1;
       car.finished = false; car.finishPos = 0; car.finishTime = NaN; car.draft = 0; car.rank = k + 1;
       if (car === this.player) { car.ai = null; car.ctrl = this.playerCtrl; }
@@ -1109,7 +1417,7 @@ const Game = {
   updateRanking() {
     const o = this.order; o.length = 0;
     for (const c of this.cars) o.push(c);
-    o.sort((a, b) => (a.finished !== b.finished ? (a.finished ? -1 : 1) : a.finished ? a.finishPos - b.finishPos : b.dist - a.dist));
+    o.sort((a, b) => (a.gone !== b.gone ? (a.gone ? 1 : -1) : a.finished !== b.finished ? (a.finished ? -1 : 1) : a.finished ? a.finishPos - b.finishPos : b.dist - a.dist));
     for (let i = 0; i < o.length; i++) o[i].rank = i + 1;
   },
 
@@ -1118,8 +1426,9 @@ const Game = {
     const k = 1 - Math.exp(-dt * 2.5);
     for (const c of this.cars) {
       let d = 0;
+      if (c.gone) continue;
       if (c.vf > 25) for (const o of this.cars) {
-        if (o === c) continue;
+        if (o === c || o.gone) continue;
         const ds = Track.wrapDelta(o.pj.s, c.pj.s);
         if (ds > 4.5 && ds < 24) { const dl = Math.abs(o.pj.lat - c.pj.lat); if (dl < 2.8) d = Math.max(d, (1 - (ds - 4.5) / 19.5) * (1 - dl / 2.8)); }
       }
@@ -1135,24 +1444,144 @@ const Game = {
     if (R.state === 'countdown' && R.t >= R.goTime) { R.state = 'green'; R.greenTime = this.time; }
     Input.update(dt);
     this.updateDraft(dt);
-    for (const c of this.cars) if (c.ctrl) c.ctrl(c, dt);
+    for (const c of this.cars) { c.scrapeSpd = 0; c.hitCool = Math.max(0, c.hitCool - dt); if (!c.gone && c.ctrl) c.ctrl(c, dt); }
+    Impacts.length = 0;
     const n = Math.max(1, Math.ceil(dt * PH.hz)), h = dt / n;
-    for (let i = 0; i < n; i++) for (const c of this.cars) stepCar(c, h);
-    for (const c of this.cars) this.progress(c, dt);
+    for (let i = 0; i < n; i++) { for (const c of this.cars) if (!c.gone) stepCar(c, h); collideCars(this.cars); }
+    for (const c of this.cars) if (!c.gone) this.progress(c, dt);
     this.updateRanking();
-    for (const c of this.cars) syncCar(c, dt, this.blobs);
+    this.processImpacts(dt);
+    this.updateCaution(dt);
+    this.emitSmoke(dt);
+    let dentBudget = 4;                                                    // au plus 4 déformations de carrosserie par image (le joueur d'abord)
+    dentBudget -= flushDents(this.player, dentBudget);
+    for (const c of this.cars) { if (c !== this.player && c.pend.length) dentBudget -= flushDents(c, dentBudget); syncCar(c, dt, this.blobs); }
     this.blobs.count = this.cars.length; this.blobs.instanceMatrix.needsUpdate = true;
     const p = this.player;
-    if (p.impact > 0) {
-      if (p.impact > 2) ChaseCam.shake = Math.min(1.2, ChaseCam.shake + p.impact * 0.05);
-      if (p.impact > 8) this.toast('CHOC !', 700);
-      p.impact = 0;
-    }
-    for (const c of this.cars) if (c !== p) c.impact = 0;
     if (R.endT >= 0) R.endT += dt;
     ChaseCam.update(p, dt, this.camera);
+    FX.update(dt, this.camera, this.renderer.domElement.height);
     this.sky.position.copy(this.camera.position);
     this.updateHud(dt);
+  },
+
+  /* ---------- accidents : chocs, dégâts, effets, drapeau jaune ---------- */
+  palette(c) {
+    if (!c.fxPal) c.fxPal = [rgb(c.color), rgb(c.color), rgb(c.accent), [0.1, 0.1, 0.12], [0.62, 0.65, 0.7]];
+    return c.fxPal;
+  },
+  hurt(car, amount, rx, rz, inx, inz, ev) {
+    if (car.gone) return;
+    const wasOut = car.out, done = hitCar(car, amount, rx, rz, inx, inz);
+    const wx = car.x + rx, wz = car.z + rz, spd = ev.vn;
+    if (done > 0.3) {
+      const n = Math.min(14, Math.round(done * 0.5 + (spd > 10 ? 2 : 0)));
+      const a = Math.random() * 6.283;
+      FX.debris(wx, car.y, wz, car.vx, car.vz, Math.cos(a), Math.sin(a), spd * 0.55 + 3, n, this.palette(car), done >= 28 || spd >= 22);
+    }
+    const p = this.player;
+    if (car === p) {
+      ChaseCam.shake = Math.min(1.3, ChaseCam.shake + spd * 0.045);
+      if (spd > 8) this.toast(done >= 25 ? 'GROS CHOC !' : 'CHOC !', 800);
+    } else if (Math.hypot(car.x - p.x, car.z - p.z) < 40) ChaseCam.shake = Math.min(1.3, ChaseCam.shake + Math.min(0.4, spd * 0.01));
+    if (car.out && !wasOut) this.carOut(car);
+  },
+  processImpacts(dt) {
+    const st = this.stats;
+    for (const ev of Impacts) {
+      st.impacts++;
+      const base = damageFor(ev.vn);
+      if (ev.b) {
+        const ma = ev.a.mass, mb = ev.b.mass;
+        this.hurt(ev.a, base * 2 * mb / (ma + mb), ev.rx, ev.rz, -ev.nx, -ev.nz, ev);
+        this.hurt(ev.b, base * 2 * ma / (ma + mb), ev.rbx, ev.rbz, ev.nx, ev.nz, ev);
+        FX.sparks(ev.a.x + ev.rx, ev.a.y + 0.4, ev.a.z + ev.rz, (ev.a.vx + ev.b.vx) / 2, (ev.a.vz + ev.b.vz) / 2, Math.min(14, Math.round(ev.vn * 0.8)));
+      } else {
+        this.hurt(ev.a, base * CFG.damage.wall, ev.rx, ev.rz, ev.nx, ev.nz, ev);
+        FX.sparks(ev.a.x + ev.rx, ev.a.y + 0.4, ev.a.z + ev.rz, ev.a.vx, ev.a.vz, Math.min(14, Math.round(ev.vn * 0.8)));
+      }
+      if (ev.vn >= 10) st.heavy++;
+      if (ev.vn >= 13) this.incident();
+    }
+    Impacts.length = 0;
+    // frottements prolongés (mur, carrosserie contre carrosserie) : étincelles et usure lente
+    for (const c of this.cars) {
+      if (c.gone || c.scrapeSpd < 6) continue;
+      if (Math.random() < Math.min(1, c.scrapeSpd * 0.012) * dt * 60 * 0.5) FX.sparks(c.x + Math.sin(c.th) * 0.5, c.y + 0.3, c.z + Math.cos(c.th) * 0.5, c.vx, c.vz, 2);
+      if (c.scrapeSpd > 8) { const d = c.scrapeSpd * CFG.damage.scrape * dt * (c.P.armor || 1); c.dz.f += d * 0.25; c.dz.l += d * 0.25; c.dz.rt += d * 0.25; c.dz.r += d * 0.25; c.dmg = Math.min(100, c.dz.f + c.dz.r + c.dz.l + c.dz.rt); }
+    }
+  },
+  emitSmoke(dt) {
+    for (const c of this.cars) {
+      if (c.gone) continue;
+      const tot = c.dmg;
+      if (tot < 18 && c.dz.f < 12) continue;
+      c.smokeAcc += (tot < 40 ? 6 : tot < 65 ? 14 : tot < 90 ? 24 : 34) * dt;
+      const sn = Math.sin(c.th), cs = Math.cos(c.th), r = Math.random;
+      while (c.smokeAcc >= 1) {
+        c.smokeAcc -= 1;
+        const hx = c.x + sn * 1.7 + (r() - 0.5) * 0.7, hz = c.z + cs * 1.7 + (r() - 0.5) * 0.7, hy = c.y + 0.9;
+        if (tot >= 85 && r() < 0.3) FX.smoke(hx, hy, hz, c.vx * 0.9, 2.4, c.vz * 0.9, 0.55, 0.5, 1, 0.5 + 0.35 * r(), 0.1, 0.9);              // flammes
+        else { const g = tot >= 60 ? 0.13 : 0.55; FX.smoke(hx, hy, hz, c.vx * 0.92 + (r() - 0.5), 1 + r(), c.vz * 0.92 + (r() - 0.5), 0.5 + 0.5 * tot / 100, 1.6 + r(), g, g, g, 0.6); }   // fumée
+      }
+    }
+  },
+  carOut(car) {                // dégâts à 100 % : le moteur lâche, la voiture est hors course
+    this.stats.outs++;
+    if (car !== this.player) this.toast('#' + car.num + ' ' + car.name + ' : voiture hors d\'usage', 1800);
+    else this.toast('VOITURE HORS D\'USAGE', 2500);
+    this.incident();
+  },
+  incident() {
+    const R = this.race;
+    if (R.state !== 'green' || this.time - R.greenTime < 8) return;       // pas de caution dans la bagarre du départ
+    if (R.flag === 'yellow') { R.clearT = 0; return; }                    // un nouvel accident prolonge la neutralisation
+    if (R.noTrigT > 0) return;
+    R.flag = 'yellow'; R.flagT = 0; R.clearT = 0; Caution.cap = CFG.race.paceSpeed * 1.1; this.stats.cautions++;
+    this.flagBanner = { txt: 'DRAPEAU JAUNE', cls: 'yel', until: this.time + 2.4 };
+    this.toast('Accident ! Allure réduite, dépassements interdits', 2800);
+  },
+  clearYellow() {
+    const R = this.race;
+    R.flag = 'green'; R.flagT = 0; Caution.cap = 0; R.noTrigT = 10;
+    this.flagBanner = { txt: 'DRAPEAU VERT', cls: 'go', until: this.time + 1.8 };
+    for (const c of this.cars) if (c.ai) c.ai.cool = Math.max(c.ai.cool, 2 + 2 * this.rand());
+  },
+  tow(c) {                     // la dépanneuse évacue l'épave : abandon
+    c.gone = true; c.out = true; c.group.visible = false; this.stats.tows++;
+    for (let k = 0; k < 10; k++) FX.smoke(c.x + (Math.random() - 0.5) * 2, c.y + 0.6, c.z + (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, 1 + Math.random(), (Math.random() - 0.5) * 2, 1.1, 1.8, 0.5, 0.5, 0.5, 0.5);
+    if (c !== this.player) this.toast('Dépanneuse : #' + c.num + ' ' + c.name + ' abandonne', 1800);
+  },
+  updateCaution(dt) {
+    const R = this.race, HWa = Track.apronLat;
+    R.noTrigT = Math.max(0, R.noTrigT - dt);
+    if (R.state !== 'green' && R.state !== 'finished') return;
+    const grace = this.time - R.greenTime < 8;
+    let blocking = false;
+    for (const c of this.cars) {
+      if (c.gone) continue;
+      const spd = Math.hypot(c.vx, c.vz), onTrack = Math.abs(c.pj.lat) < HWa;
+      c.stillT = spd < 5 ? c.stillT + dt : 0;
+      if (c.out) c.outT += dt;
+      if (R.flag === 'green') {
+        if (!grace && !c.finished && onTrack && c.stillT > 2.5) this.incident();      // une voiture arrêtée en piste = danger
+      } else {
+        if (onTrack && c.stillT > 0.5 && !(c.out && c.stillT < 0.5)) blocking = true;
+        // dépannage : épave hors d'usage immobile, voiture très abîmée ou bloquée trop longtemps (jamais le joueur valide)
+        const stuck = c.stillT > 15 || (c.dmg >= 60 && c.stillT > 8);
+        if ((c.out && (c.stillT > 3 || c.outT > 8)) || (stuck && c !== this.player)) this.tow(c);
+      }
+    }
+    if (R.flag === 'yellow') {
+      R.flagT += dt; R.clearT = blocking ? 0 : R.clearT + dt;
+      if ((R.flagT > CFG.race.cautionMin && R.clearT > 8) || R.flagT > CFG.race.cautionMax) this.clearYellow();
+    }
+    const p = this.player;
+    if (p.out && R.state === 'green' && (p.stillT > 2 || p.outT > 4)) this.onPlayerOut();
+  },
+  onPlayerOut() {
+    const R = this.race;
+    R.state = 'finished'; R.endT = 0; this.resT = 9;
   },
 
   /* tours : distance cumulée le long de l'axe (robuste aux marches arrière) ; arrivée à `laps` tours */
@@ -1194,7 +1623,8 @@ const Game = {
     if (R.state === 'grid') this.setBanner('PRÊT', '');
     else if (R.state === 'countdown') this.setBanner(String(Math.max(1, Math.ceil(R.goTime - R.t))), 'red');
     else if (R.state === 'green' && this.time - R.greenTime < 1.3) this.setBanner('GO !', 'go');
-    else if (R.state === 'finished' && R.endT < 3.5) this.setBanner('ARRIVÉE', 'fin');
+    else if (R.state === 'finished' && R.endT < 3.5) this.setBanner(this.player.out ? 'ABANDON' : 'ARRIVÉE', this.player.out ? 'red' : 'fin');
+    else if (this.flagBanner && this.time < this.flagBanner.until) this.setBanner(this.flagBanner.txt, this.flagBanner.cls);
     else this.setBanner('', '');
     if (R.state === 'finished' && R.endT > 3 && !$('results').classList.contains('on')) $('results').classList.add('on');
 
@@ -1208,6 +1638,10 @@ const Game = {
       set('lapCur', p.lapIdx >= 0 ? fmtTime(this.time - p.lapStart) : '0:00.0');   // le chrono part à la ligne
       set('lapLast', fmtTime(p.lastLap)); set('lapBest', fmtTime(p.bestLap));
       set('surf', p.surface === 2 ? 'HORS PISTE' : p.surface === 1 ? 'ACCOTEMENT' : '');
+      set('mode', R.flag === 'yellow' ? 'DRAPEAU JAUNE' : 'COURSE'); $('mode').classList.toggle('yel', R.flag === 'yellow');
+      $('flagFrame').classList.toggle('on', R.flag === 'yellow');
+      set('dmgPct', Math.round(p.dmg) + '%');
+      const f = $('dmgFill'); f.style.width = Math.round(p.dmg) + '%'; f.style.background = p.dmg < 35 ? '#38e07b' : p.dmg < 70 ? '#ffb020' : '#ff4545';
     }
     if (this.towerT >= 0.25) { this.towerT = 0; this.drawTower(); }
     if (R.state === 'finished' && this.resT >= 0.4) { this.resT = 0; this.drawResults(); }
@@ -1216,6 +1650,7 @@ const Game = {
   /* texte d'écart : retard sur le leader en secondes (~65 m/s), tours de retard, arrivée */
   gapText(c) {
     const lead = this.order[0];
+    if (c.gone || c.out) return 'ABD';
     if (c.finished) return c === lead ? 'FIN' : '+' + ((c.finishTime - lead.finishTime)).toFixed(1);
     if (c === lead) return 'LEADER';
     const d = lead.dist - c.dist;
@@ -1230,8 +1665,9 @@ const Game = {
   },
   drawResults() {
     const o = this.order, p = this.player, R = this.race, lead = o[0];
-    $('resTitle').textContent = p.rank === 1 ? 'VICTOIRE !' : 'ARRIVÉE';
-    $('resSub').textContent = 'Tu termines ' + (p.rank === 1 ? '1er' : p.rank + 'e') + ' sur ' + o.length + ' · temps ' + fmtTime(p.finishTime);
+    $('resTitle').textContent = p.out ? 'ABANDON' : p.rank === 1 ? 'VICTOIRE !' : 'ARRIVÉE';
+    $('resSub').textContent = p.out ? 'Voiture trop abîmée (dégâts 100 %) · tour ' + Math.min(p.lapNo, R.laps) + '/' + R.laps
+      : 'Tu termines ' + (p.rank === 1 ? '1er' : p.rank + 'e') + ' sur ' + o.length + ' · temps ' + fmtTime(p.finishTime);
     const row = (c) => '<div class="row' + (c === p ? ' me' : '') + '"><b>' + c.rank + '</b><i style="background:' + hex6(c.color) + '"></i><span>#' + c.num + ' ' + c.name + '</span><em>' +
       (c.finished ? (c === lead ? fmtTime(c.finishTime) : this.gapText(c)) : this.gapText(c)) + '</em></div>';
     let h = ''; for (let i = 0; i < Math.min(10, o.length); i++) h += row(o[i]);
@@ -1272,7 +1708,7 @@ function frame(now) {
 requestAnimationFrame((t) => { last = t; frame(t); });
 
 /* accès pour les tests / le réglage depuis la console */
-window.NASDES = { THREE, CFG, Track, Game, Input, ChaseCam, Car, stepCar, AI, LIVERIES };
+window.NASDES = { THREE, CFG, Track, Game, Input, ChaseCam, Car, stepCar, AI, LIVERIES, Caution, Impacts, FX, carPerf, collideCars, obbContact, resolveCars, hitCar, dentCar, damageFor, flushDents };
 })();
 </script>
 </body>
