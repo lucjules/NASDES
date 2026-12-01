@@ -6,7 +6,7 @@ const Game = {
   time: 0, paused: false, cars: [], player: null, order: [], hudT: 0, towerT: 0, resT: 0, fps: 60, rng: Math.random, seed: 0,
   race: { state: 'grid', t: 0, goTime: CFG.race.goTime, laps: CFG.race.laps, finishCount: 0, greenTime: 0, endT: -1, flag: 'green', flagT: 0, clearT: 0, noTrigT: 0 },
   stats: { mistakes: 0, impacts: 0, heavy: 0, cautions: 0, tows: 0, outs: 0, pits: 0 }, flagBanner: null, pitReq: false,
-  profile: null, root: null, career: null, mode: 'quick', venue: null, hubOpen: false, newcOpen: false, seasonOpen: false, calibOpen: false, slotsOpen: false, ncLevel: 1, calibBack: null, sponsors: [], passes: 0, passCool: {}, ahead: null, report: null, raceSpent: 0, garageOpen: false, titleOpen: false, settingsOpen: false, howOpen: false,
+  profile: null, root: null, career: null, mode: 'quick', venue: null, hubOpen: false, newcOpen: false, seasonOpen: false, calibOpen: false, slotsOpen: false, setupOpen: false, ncPhys: 0, plan: { comp: 1, fuel: 0, df: 0, press: 0 }, ncLevel: 1, calibBack: null, sponsors: [], passes: 0, passCool: {}, ahead: null, report: null, raceSpent: 0, garageOpen: false, titleOpen: false, settingsOpen: false, howOpen: false,
   perf: { acc: 0, n: 0, good: 0, ratio: 1, min: 0.55, max: 1, adaptive: true },
   rand() { return this.rng(); },
 
@@ -23,7 +23,7 @@ const Game = {
     this.camera = new THREE.PerspectiveCamera(70, 1, 0.5, 4500);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x8ea083, 0.78); this.scene.add(this.hemi);
     const sun = this.sun = new THREE.DirectionalLight(0xfff1d8, 0.62); sun.position.set(-250, 400, 180); this.scene.add(sun);
-    this.envGroup = new THREE.Group(); this.scene.add(this.envGroup); buildWorld(this.envGroup); this.sky = buildSky(this.scene); this.trackId = Track.id;     // le décor de la piste est reconstruit à chaque changement de circuit
+    this.envGroup = new THREE.Group(); this.scene.add(this.envGroup); buildWorld(this.envGroup); this.sky = buildSky(this.scene); this.trackId = Track.id; Night.init(this.scene, CFG.race.cars + 2); Rain.init(this.scene);     // le décor de la piste est reconstruit à chaque changement de circuit
 
     // ombres : un seul objet instancié pour toutes les voitures
     this.blobs = new THREE.InstancedMesh(blobGeo, blobMat, CFG.race.cars + 4);
@@ -62,6 +62,7 @@ const Game = {
     Input.on('restart', () => this.onEnter());
     Input.on('pit', () => this.togglePit());
     Input.on('pause', () => {
+      if (this.setupOpen) return this.closeSetup();
       if (this.slotsOpen) return this.closeSlots();
       if (this.calibOpen) return this.closeCalib();
       if (this.settingsOpen) return this.closeSettings();
@@ -80,6 +81,10 @@ const Game = {
     tap('ncGo', () => this.startNewCareer()); tap('ncBack', () => { this.hideNewc(); this.showTitle(); });
     tap('seGo', () => { this.hideSeason(); this.enterHub(); });
     tap('calBack', () => this.closeCalib());
+    tap('btnSetup', () => this.showSetup()); tap('suBack', () => this.closeSetup());
+    $('suRows').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-su]') : null; if (c) { e.preventDefault(); this.setupAct(c.dataset.su); } });
+    $('pausePlan').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-pl]') : null; e.stopPropagation(); if (c) { e.preventDefault(); this.planAct(c.dataset.pl); } });
+    $('ncPhys').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('.opt') : null; if (c) { e.preventDefault(); this.ncPhys = +c.dataset.p; this.renderNewc(); } });
     tap('tSlots', () => this.showSlots()); tap('slBack', () => this.closeSlots());
     $('slList').addEventListener('pointerdown', (e) => {
       const d = e.target.closest ? e.target.closest('.del') : null, c = e.target.closest ? e.target.closest('.slot') : null; if (!c) return; e.preventDefault();
@@ -141,6 +146,8 @@ const Game = {
     this.applyOptions(); const career = this.mode === 'career'; this.gridMode = this.mode;
     this.setTrack(career ? this.venue.track : (this.trackOverride || TRACK_ORDER[this.profile.opt.track]));
     const tdef = Track.def;
+    Weather.sun = { night: 0, grey: 3, day: 8, hot: 12, dusk: 5 }[career ? this.venue.sky : 'day'] || 8;
+    Weather.make(career ? this.venue.weather : null, career ? 1 : this.profile.opt.weather, mulberry32(seed ^ 0x51ed270b), career ? this.venue.sky : 'day');
     this.sponsors = pickSponsors(this.profile.raceNo, mulberry32(seed ^ 0x9e3779b9), { lap: tdef.lapEst, speed: tdef.speedGoal }); this.passes = 0; this.passCool = {}; this.ahead = null; this.report = null; this.raceSpent = 0;
     R.laps = career ? this.venue.laps : Math.max(3, Math.round(CFG.lapOptions[this.profile.opt.laps] * TRACKS.inter.lapEst / tdef.lapEst));      // même durée de course quel que soit le circuit                                // réglages du joueur (nombre de tours : pris en compte à chaque nouvelle course)
     this.rnd = career ? this.career.round : 0; AIProg.seed = career ? this.career.seed : 0;
@@ -158,13 +165,16 @@ const Game = {
     for (let k = 0; k < this.cars.length; k++) {
       const car = gridCars[k];
       const s = -(8 + CFG.race.gridGap * Math.floor(k / 2)), lat = k % 2 === 0 ? 4 : -4;
-      car.tire = 0; car.resetDamage(); car.pit = null; car.pitStops = 0; car.lastPitLap = -99; car.retired = false; car.place(s, lat);
+      car.comp = car === this.player ? this.profile.setup.comp : this.aiComp(); car.tt = COMP[car.comp].topt - 22 + 6 * this.rand(); car.tire = 0;
+      car.fuel = car === this.player ? FUEL.tank * this.profile.setup.fuel / 10 : FUEL.tank * (0.9 + 0.1 * this.rand()); car.fuelPerLap = 0; car.fuelAtLap = car.fuel;
+      car.resetDamage(); car.pit = null; car.pitStops = 0; car.lastPitLap = -99; car.retired = false; car.place(s, lat);
       car.dist = s; car.prevS = car.pj.s; car.lapIdx = -1; car.lapStart = 0; car.lastLap = car.bestLap = NaN; car.lapNo = 1;
       car.finished = false; car.finishPos = 0; car.finishTime = NaN; car.draft = 0; car.rank = k + 1;
       if (car === this.player) { car.ai = null; car.ctrl = this.playerCtrl; }
       else AI.make(car, this.rng, lat, true);
     }
     this.applyUpgrades(this.player);
+    this.plan = { comp: Weather.plan.rainAt >= 0 && Weather.plan.rainAt < 8 ? 3 : 1, fuel: 0, df: 0, press: 0 };            // plan du prochain arrêt aux stands (réglable en pause)
     this.updateRanking();
     ChaseCam.snap();
     this.hudT = this.towerT = 9;
@@ -175,7 +185,7 @@ const Game = {
     Track.configure(TRACKS[id]); AI.sync(); this.trackId = id;
     this.scene.remove(this.envGroup);
     this.envGroup.traverse((o) => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) { if (m.map) m.map.dispose(); m.dispose(); } });
-    this.envGroup = new THREE.Group(); this.scene.add(this.envGroup); buildWorld(this.envGroup);
+    this.envGroup = new THREE.Group(); this.scene.add(this.envGroup); buildWorld(this.envGroup); Night.apply(Night.on);
     MiniMap.init(); ChaseCam.snap();
     return true;
   },
@@ -189,7 +199,7 @@ const Game = {
       const pr = o.id === 'pass' ? ' (' + Math.min(o.prog, o.target) + '/' + o.target + ')' : o.id === 'draft' ? ' (' + Math.floor(o.prog) + '/' + o.target + ' s)' : '';
       h += '<div class="sp t' + o.tier + (o.done ? ' ok' : '') + '"><div><b>' + o.brand + '</b><span>' + o.text + pr + '</span></div><em>' + (o.done ? '✓ ' : '') + '+' + fmtMoney(o.reward) + '</em></div>';
     }
-    $('pauseObj').innerHTML = h;
+    $('pauseObj').innerHTML = h; this.renderPausePlan();
   },
   toast(msg, ms) {
     const t = $('toast'); t.textContent = T(msg); t.classList.add('on');
@@ -228,6 +238,7 @@ const Game = {
     Input.setSpeed(Math.hypot(this.player.vx, this.player.vz)); Input.update(dt);
     if (this.calibOpen) this.updateCalib();
     this.updateDraft(dt);
+    if (R.state !== 'menu') { Weather.update(dt, R.state === 'green' ? this.time - R.greenTime : 0); for (const c of this.cars) if (!c.gone) this.fuelStep(c, dt); }
     for (const c of this.cars) { c.scrapeSpd = 0; c.hitCool = Math.max(0, c.hitCool - dt); if (!c.gone && c.ctrl) c.ctrl(c, dt); }
     Impacts.length = 0;
     const n = Math.max(1, Math.ceil(dt * PH.hz)), h = dt / n;
@@ -248,6 +259,7 @@ const Game = {
     ChaseCam.update(p, dt, this.camera);
     FX.update(dt, this.camera, this.renderer.domElement.height);
     this.sky.position.copy(this.camera.position);
+    this.weatherLook(dt); Night.update(this.cars, this.player); Rain.update(this.camera, Weather.rain, dt);
     Sound.update(p, this.cars, R.state !== 'menu');
     this.updateHud(dt);
   },
@@ -367,6 +379,7 @@ const Game = {
     }
     const p = this.player;
     if (p.out && R.state === 'green' && (p.stillT > 2 || p.outT > 4)) this.onPlayerOut();
+    if (Phys.fuel && p.fuel <= 0 && !p.out && !p.pit && R.state === 'green' && p.stillT > 6) { this.toast('PANNE SÈCHE', 2500); this.retirePlayer(); }      // plus d'essence : abandon
   },
   /* ---------- stands : demande, entrée, réparation, sortie ---------- */
   togglePit() {
@@ -376,16 +389,34 @@ const Game = {
     this.pitReq = !this.pitReq;
     this.toast(this.pitReq ? 'Stand demandé : entrée en fin de virage 4' : 'Arrêt aux stands annulé', 1800);
   },
+  /* gommes d'un adversaire : pluie si la piste est mouillée, sinon un mélange tendre / medium / dure */
+  aiComp() { if (Weather.wet > 0.3) return this.rand() < 0.85 ? 3 : 1; if (Weather.rain > 0.1 && this.rand() < 0.5) return 3; const r = this.rand(); return r < 0.25 ? 0 : r < 0.75 ? 1 : 2; },
+  fuelStep(c, dt) {            // consommation : plein gaz et pleine vitesse = FUEL.rate L/s
+    if (!Phys.fuel || c.out || (c.pit && c.pit.stage === 'service')) return;
+    const v = Math.hypot(c.vx, c.vz); c.fuel = Math.max(0, c.fuel - FUEL.rate * (0.35 + 0.65 * c.thr) * (0.5 + 0.5 * Math.min(v / 70, 1)) * dt);
+  },
+  /* carburant à ajouter à l'arrêt : le joueur suit son plan (auto = juste de quoi finir + marge), les adversaires toujours « auto » */
+  fuelAdd(c) {
+    if (!Phys.fuel) return 0;
+    const R = this.race, left = Math.max(0, R.laps - (c.lapNo - 1)), per = c.fuelPerLap || FUEL.rate * 0.8 * Track.def.lapEst, room = FUEL.tank - c.fuel;
+    const auto = Math.max(0, (left + 0.6) * per - c.fuel);
+    if (c === this.player) { const f = this.plan.fuel; return clamp(f === 1 ? room : f === 2 ? Math.min(room, FUEL.tank / 2) : f === 3 ? 0 : auto, 0, room); }
+    return clamp(auto, 0, room);
+  },
   aiWantsPit(c) {
     const R = this.race;
     if (c === this.player || c.pit || c.finished || c.out || c.gone || !c.ai) return false;
+    if (Phys.fuel && c.lapNo - c.lastPitLap >= 2) { const per = c.fuelPerLap || FUEL.rate * 0.8 * Track.def.lapEst, need = (Math.max(0, R.laps - (c.lapNo - 1)) + 0.4) * per; if (c.fuel < per * 1.35 && c.fuel < need) return true; }   // carburant : on rentre quand il n'y en a plus assez pour finir
+    if (Weather.wet > 0.5 && c.comp !== 3 && c.lapNo - c.lastPitLap >= 2 && c.lapNo <= R.laps - 1) return true;          // piste détrempée : pneus pluie
+    if (c.comp === 3 && Weather.wet < 0.12 && Weather.rain < 0.05 && c.lapNo - c.lastPitLap >= 2 && c.lapNo <= R.laps - 1) return true;          // piste sèche : retour aux slicks
     if (c.lapNo > R.laps || (c.lapNo > R.laps - 2 && c.dmg < 60)) return false;     // pas pour la dernière ligne droite (sauf voiture très abîmée)
     if (c.lapNo - c.lastPitLap < 3) return false;
     return c.dmg >= (R.flag === 'yellow' ? 15 : 30 + 14 * c.ai.aggr);                // les prudents rentrent plus tôt ; sous drapeau jaune, on en profite
   },
   serviceTime(c) {
     const L = c === this.player ? this.profile.up.crew : 0, U = CFG.eco.up.crew;
-    return Math.max(1.2, CFG.pit.base - U.stop * L) + Math.max(0.04, CFG.pit.perPct - U.perPct * L) * c.dmg;
+    const tires = Math.max(1.2, CFG.pit.base - U.stop * L) + Math.max(0.04, CFG.pit.perPct - U.perPct * L) * c.dmg;
+    return Math.max(tires, this.fuelAdd(c) * FUEL.pitSec * (1 - 0.05 * L));      // gommes et réparations ; le carburant se remplit en parallèle
   },
   laneClear(c) {               // personne qui arrive dans la voie juste derrière la boîte
     const sS = c.pit.sStall;
@@ -413,8 +444,10 @@ const Game = {
     if (c === this.player) { c.ctrl = this.playerCtrl; c.ai = null; this.toast(done ? 'Sortie des stands : à toi !' : 'Arrêt interrompu', 1600); }
   },
   repair(c) {                  // carrosserie, mécanique et pneus remis à neuf (payant pour le joueur)
-    const cost = c === this.player ? Math.round((c.dmg * CFG.eco.repairPerPct + CFG.eco.tireChange) * (1 - CFG.eco.up.crew.repair * this.profile.up.crew)) : 0;
-    c.resetDamage(); c.tire = 0;
+    const pl = this.plan, add = c.pit && c.pit.fuelAdd || 0, isP = c === this.player;
+    const cost = isP ? Math.round((c.dmg * CFG.eco.repairPerPct + CFG.eco.tireChange) * (1 - CFG.eco.up.crew.repair * this.profile.up.crew)) + COMP[pl.comp].price + Math.round(add * FUEL.price) : 0;
+    c.resetDamage(); c.tire = 0; c.comp = isP ? pl.comp : this.aiComp(); c.tt = COMP[c.comp].topt - 22; c.fuel = Math.min(FUEL.tank, c.fuel + add); c.fuelAtLap = c.fuel;
+    if (isP && c.S) { c.S.df = clamp(c.S.df + pl.df, -5, 5); c.S.press = clamp(c.S.press + pl.press, -5, 5); pl.df = pl.press = 0; }       // réglages ajustés pendant l'arrêt
     if (c === this.player) this.toast(T('Réparation terminée · −{m}', { m: fmtMoney(this.spend(cost)) }), 2400);
   },
   updatePits(dt) {
@@ -429,7 +462,7 @@ const Game = {
           const d = p.sStall - ss;
           p.waitT = (spd < 0.3 && Math.abs(d) < 6) ? (p.waitT || 0) + dt : 0;      // garde-fou : arrêtée près de sa boîte depuis 3 s => le service commence
           if ((spd < 0.8 && Math.abs(c.pj.lat - PT.stallLat) < 3.5 && d < 3 && d > -4) || p.waitT > 3) {
-            p.stage = 'service'; p.t = 0; p.dur = this.serviceTime(c);
+            p.stage = 'service'; p.t = 0; p.fuelAdd = this.fuelAdd(c); p.dur = this.serviceTime(c);
             if (c === this.player) this.toast(T('Réparation : {s} s', { s: Math.round(p.dur) }), 1500);
           } else if (ss > p.sStall + 25) p.stage = 'out';                       // boîte manquée : on repart sans service
         } else if (p.stage === 'service') {
@@ -461,6 +494,7 @@ const Game = {
       Cond.grip = Cond.wear = Cond.mist = Cond.pay = Cond.pts = 1;
     }
     Diff.dmg = CFG.dmgLevels[o.dmg];
+    setPhysMode(this.mode === 'career' ? this.career.phys : o.phys);
     this.applyScene(this.venue ? this.venue.sky : 'day');
     const IN = Input.cfg, kc = KCURVES[o.kcurve];
     IN.sens = SENS[o.sens]; IN.dead = DEADZ[o.dead]; IN.ret = RETS[o.ret]; IN.curve = kc[0]; IN.speedK = kc[1]; IN.padK = PADK[o.padk]; IN.tiltRange = TILTK[o.tiltk]; IN.tiltInv = !!o.tiltinv;
@@ -475,11 +509,21 @@ const Game = {
     B.classList.toggle('nomap', !o.map);
     $('spdUnit').textContent = o.units ? 'mph' : 'km/h';
   },
+  /* pluie : ciel plus gris, visibilité réduite, lumière plus faible, asphalte sombre quand il est mouillé */
+  weatherLook(dt) {
+    const L = this.look; if (!L) return; const r = Weather.rain, w = Weather.wet, f = this.scene.fog;
+    this._wl = (this._wl || 0) + dt; if (this._wl < 0.1 && !this._wlFirst) return; this._wl = 0; this._wlFirst = true;
+    this.scene.background.copy(L.bg).lerp(GREY, 0.55 * r); f.color.copy(this.scene.background); f.near = 700 * (1 - 0.55 * r); f.far = 2900 * (1 - 0.6 * r);
+    this.hemi.intensity = L.hemi * (1 - 0.2 * r); this.sun.intensity = L.sun * (1 - 0.65 * r); this.sky.material.color.copy(L.tint).lerp(GREY, 0.45 * r);
+    const wm = this.envGroup.children[0]; if (wm && wm.material) wm.material.color.setScalar(1 - 0.22 * w);
+  },
   /* ambiance lumineuse de la manche (jour, crépuscule, piste chaude, couvert, nuit) */
   applyScene(id) {
     const k = CFG.career.skies[id] || CFG.career.skies.day;
     this.scene.background.setHex(k.bg); this.scene.fog.color.setHex(k.bg);
     this.hemi.intensity = k.hemi; this.sun.intensity = k.sun; this.sun.color.setHex(k.sunCol); this.sky.material.color.setHex(k.tint);
+    this.look = { bg: new THREE.Color(k.bg), tint: new THREE.Color(k.tint), hemi: k.hemi, sun: k.sun, night: id === 'night' };
+    Night.apply(id === 'night');
   },
   applyQuality() {
     const P = this.perf, q = this.profile.opt.quality, dpr = window.devicePixelRatio || 1;
@@ -495,6 +539,7 @@ const Game = {
     car.P = { vMax: B.vMax + E.engine.vMax * U.engine, accel: B.accel + E.engine.accel * U.engine, grip: B.grip + E.tires.grip * U.tires, brake: B.brake + E.tires.brake * U.tires,
       wear: B.wear * (1 - E.tires.wear * U.tires), armor: B.armor * (1 - E.body.armor * U.body) };
     car.mass = CFG.car.mass + E.body.mass * U.body; car.inertia = car.mass * (CFG.car.length ** 2 + CFG.car.width ** 2) / 12;
+    if (car === this.player) car.S = Object.assign({}, this.profile.setup);
   },
   persist() { if (!Save.save(this.root) && !this._warned) { this._warned = true; this.toast('Sauvegarde indisponible : la progression ne sera pas conservée', 3500); } },
   spend(n) {                   // l'équipe avance l'argent : le solde ne descend jamais sous zéro
@@ -582,7 +627,7 @@ const Game = {
   },
 
   /* ---------- menus : titre, réglages, calibrage, aide, pause ---------- */
-  overlayOpen() { return this.titleOpen || this.garageOpen || this.settingsOpen || this.howOpen || this.hubOpen || this.newcOpen || this.seasonOpen || this.calibOpen || this.slotsOpen; },
+  overlayOpen() { return this.setupOpen || this.titleOpen || this.garageOpen || this.settingsOpen || this.howOpen || this.hubOpen || this.newcOpen || this.seasonOpen || this.calibOpen || this.slotsOpen; },
   syncMenu() { document.body.classList.toggle('inmenu', this.titleOpen || this.garageOpen || this.hubOpen || this.newcOpen || this.seasonOpen); },
   /* changement de langue : on redessine ce qui est ouvert */
   relang() {
@@ -638,6 +683,8 @@ const Game = {
       '<b>Dégâts</b> : vitesse et direction en souffrent. Aux <b>stands</b> (touche E), la voiture est réparée et chausse des pneus neufs, contre de l\'argent. À 100 % de dégâts, la voiture abandonne.',
       '<b>Pneus</b> : ils s\'usent surtout en virage et font perdre de l\'adhérence.',
       '<b>Carrière</b> : saisons de 6 manches, classement aux points, contrat de saison, rival. Les meilleurs montent de division, les derniers descendent.',
+      '<b>Simulation</b> (au choix) : la température des pneus compte, la voiture consomme du carburant (un arrêt est nécessaire) et les réglages ont leur plein effet. L\'arcade est plus indulgente.',
+      '<b>Météo</b> : la pluie rend la piste glissante ; les pneus pluie sont bien meilleurs sur le mouillé, bien pires sur le sec. Le vent de face ralentit en ligne droite. Prépare le plan de ton prochain arrêt depuis la pause.',
       '<b>Aides</b> (RÉGLAGES) : l\'aide à la conduite garde ton couloir quand tu lâches la direction et coupe le gaz avant un mur ; les conseils affichent LÂCHE / FREINE avant un virage ; le début de course est protégé (moins de dégâts).'].map((x) => '<p>' + T(x) + '</p>').join('');
   },
   closeHow() { this.howOpen = false; $('howto').classList.remove('on'); },
@@ -703,10 +750,11 @@ const Game = {
   renderNewc() {
     let h = ''; CFG.career.levels.forEach((L, i) => { h += '<div class="opt' + (this.ncLevel === i ? ' on' : '') + '" data-v="' + i + '" role="button"><b>' + T(L.name) + '</b><span>' + T(L.hint) + '</span></div>'; });
     $('ncLevels').innerHTML = h;
+    $('ncPhys').innerHTML = PHYS_MODES.map((m, i) => '<div class="opt' + (this.ncPhys === i ? ' on' : '') + '" data-p="' + i + '" role="button"><b>' + T(m.name) + '</b><span>' + T(i ? 'Température des pneus, carburant et arrêts de ravitaillement, réglages complets. Plus exigeant.' : 'Réglages doux, ni carburant ni température des pneus. Idéal pour débuter.') + '</span></div>').join('');
   },
   startNewCareer() {
     const lv = this.ncLevel, L = CFG.career.levels[lv], o = this.root.opt;
-    this.root.career = Career.start(lv, (Math.random() * 2147483000 + 1) | 0); this.linkCareer();
+    this.root.career = Career.start(lv, (Math.random() * 2147483000 + 1) | 0); this.root.career.phys = this.ncPhys; this.linkCareer();
     o.assist = L.assist; o.dmg = L.dmg; o.coach = 1; o.hint = lv < 2 ? 1 : 0; o.autogas = Input.state.touch && lv === 0 ? 1 : 0;
     this.setMode('career'); this.persist(); this.hideNewc(); this.showCalib('hub');
   },
@@ -732,6 +780,8 @@ const Game = {
     if (v.grip < 1) tags += tg(T('adhérence') + ' ' + pct(v.grip), v.tone || '');
     if (v.wear !== 1) tags += tg(T('usure') + ' ' + pct(v.wear), v.tone || '');
     if (v.pts > 1) tags += tg(T('points ×{n}', { n: String(v.pts).replace('.', ',') }), 'hot');
+    tags += tg(T(PHYS_MODES[cr.phys].name)) + tg(T('piste {n} °C', { n: Math.round(Weather.tTrack) }) + (Weather.windSpd >= 1 ? ' · ' + T('vent {n} m/s', { n: Math.round(Weather.windSpd) }) : ''));
+    if (v.weather && v.weather.rainP >= 0.1) tags += tg(T('pluie possible {n} %', { n: Math.round(v.weather.rainP * 100) }), 'cool');
     const myRank = Career.rankOf(cr, 0), me = cr.table[0];
     let h = '<div class="hubcard"><h3>' + T('PROCHAINE MANCHE') + '</h3><div class="big">' + v.name + '</div><div class="note" style="margin:0 0 2px;opacity:.7">' + T(TRACKS[v.track].name) + ' · ' + Math.round(TRACKS[v.track].len / 10) / 100 + ' km</div><div class="tags">' + tags + '</div><div class="note" style="margin:0;opacity:.8">' + T(v.note) + '</div>' +
       '<div class="note" style="opacity:.8">' + (cr.round === 0 ? T('Départ : tirage au sort') : T('Départ : classement du championnat ({n})', { n: ord(myRank) })) + '</div></div>';
@@ -784,6 +834,45 @@ const Game = {
     if (this.career.summary) { this.showSeason(); return; }
     this.enterHub(); if (garage) { this.hideHub(); this.showGarage(); }
   },
+
+  /* ---------- réglages de la voiture ---------- */
+  showSetup() { setPhysMode(this.mode === 'career' ? this.career.phys : this.profile.opt.phys); this.setupOpen = true; this.renderSetup(); $('setup').classList.add('on'); },
+  closeSetup() { this.setupOpen = false; $('setup').classList.remove('on'); if (this.garageOpen) this.renderGarage(); },
+  setupEffects() {             // ce que changent les réglages actuels, par rapport à une voiture neutre (à 252 km/h)
+    const pr = this.profile, S = pr.setup, mk = (set) => ({ P: this.player.P, dz: { f: 0, r: 0, l: 0, rt: 0 }, draft: 0, dmg: 0, tire: 0, vf: 70, th: 0, comp: S.comp, tt: COMP[S.comp].topt, fuel: FUEL.tank * S.fuel / 10, S: set });
+    const zero = Object.assign({}, S, { df: 0, press: 0, camber: 0, bal: 0, stiff: 0, bias: 0, gear: 0 }), a = carPerf(mk(zero), {}), b = carPerf(mk(S), {});
+    return { v: (b.vMax - a.vMax) * 3.6, g: (b.grip / a.grip - 1) * 100, a: (b.accel / a.accel - 1) * 100, br: (b.brake / a.brake - 1) * 100 };
+  },
+  renderSetup() {
+    const S = this.profile.setup, fx = this.setupEffects(), sg = (x, d) => (x > 0 ? '+' : '') + x.toFixed(d).replace('.', ',');
+    $('suSub').textContent = T(Phys.mode ? 'Mode simulation : les réglages ont leur plein effet.' : 'Mode arcade : les réglages ont la moitié de leur effet.') + ' ' + T('Les changements sont conservés pour ce profil.');
+    let h = '<div class="pre">' + SETUP_PRESETS.map((p) => '<div class="comp" data-su="preset:' + p.id + '" role="button">' + T(p.name) + '</div>').join('') + '</div>';
+    for (const d of SETUP_DEF) h += '<div class="stp"><div class="sl"><b>' + T(d.label) + '</b><small>' + T(d.hint) + '</small></div><div class="pm' + (S[d.key] <= -5 ? ' no' : '') + '" data-su="' + d.key + ':-1" role="button">−</div><div class="val">' + (S[d.key] > 0 ? '+' : '') + S[d.key] + '</div><div class="pm' + (S[d.key] >= 5 ? ' no' : '') + '" data-su="' + d.key + ':1" role="button">+</div></div>';
+    h += '<h3 class="sech">' + T('GOMMES DE DÉPART') + '</h3><div class="pre">' + COMP.map((c, i) => '<div class="comp' + (S.comp === i ? ' on' : '') + '" data-su="comp:' + i + '" role="button"><i style="background:' + c.col + '"></i>' + T(c.name) + '</div>').join('') + '</div>';
+    h += '<div class="stp"><div class="sl"><b>' + T('Carburant au départ') + '</b><small>' + T('Simulation : moins d\'essence = voiture plus légère, mais arrêt plus tôt') + '</small></div><div class="pm" data-su="fuel:-1" role="button">−</div><div class="val">' + S.fuel * 10 + ' %</div><div class="pm" data-su="fuel:1" role="button">+</div></div>';
+    $('suRows').innerHTML = h;
+    const ef = (lab, v, d, unit) => '<div class="effect"><span>' + lab + '</span><em class="' + (v > 0.05 ? 'up' : v < -0.05 ? 'dn' : '') + '">' + sg(v, d) + unit + '</em></div>';
+    $('suSide').innerHTML = '<h3 class="sech" style="margin-top:0">' + T('EFFET ESTIMÉ (À 250 KM/H)') + '</h3>' + ef(T('Vitesse de pointe'), fx.v, 1, ' km/h') + ef(T('Adhérence en virage'), fx.g, 1, ' %') + ef(T('Accélération'), fx.a, 1, ' %') + ef(T('Freinage'), fx.br, 1, ' %') +
+      '<div class="note" style="margin-top:10px">' + T('Conseil : sur un superspeedway, moins d\'appui et des rapports longs ; sur un short track ou sous la pluie, plus d\'appui.') + '</div>';
+  },
+  setupAct(a) {
+    const S = this.profile.setup, [k, v] = a.split(':');
+    if (k === 'preset') { const p = SETUP_PRESETS.find((x) => x.id === v); if (p) Object.assign(S, p.v); }
+    else if (k === 'comp') S.comp = clamp(+v, 0, COMP.length - 1);
+    else if (k === 'fuel') S.fuel = clamp(S.fuel + +v, 1, 10);
+    else if (k in S) S[k] = clamp(S[k] + +v, -5, 5);
+    this.applyUpgrades(this.player); this.persist(); this.renderSetup();
+  },
+  /* plan du prochain arrêt : gommes, carburant, petits ajustements (modifiable en pause) */
+  renderPausePlan() {
+    const pl = this.plan, ch = (key, i, label, on) => '<div class="chip' + (on ? ' on' : '') + '" data-pl="' + key + ':' + i + '" role="button">' + label + '</div>';
+    let h = '<h3>' + T('PLAN DU PROCHAIN ARRÊT') + '</h3><div class="pr"><span>' + T('Gommes') + '</span><span class="chips">' + COMP.map((c, i) => ch('comp', i, T(c.name), pl.comp === i)).join('') + '</span></div>';
+    if (Phys.fuel) h += '<div class="pr"><span>' + T('Carburant') + '</span><span class="chips">' + ['Auto', 'Plein', '½', 'Aucun'].map((n, i) => ch('fuel', i, T(n), pl.fuel === i)).join('') + '</span></div>';
+    h += '<div class="pr"><span>' + T('Appui') + '</span><span class="chips">' + [-1, 0, 1].map((d) => ch('df', d, d > 0 ? '+' : d < 0 ? '−' : '0', pl.df === d)).join('') + '</span></div>';
+    h += '<div class="pr"><span>' + T('Pression') + '</span><span class="chips">' + [-1, 0, 1].map((d) => ch('press', d, d > 0 ? '+' : d < 0 ? '−' : '0', pl.press === d)).join('') + '</span></div>';
+    $('pausePlan').innerHTML = h;
+  },
+  planAct(a) { const [k, v] = a.split(':'); if (k in this.plan) { this.plan[k] = +v; this.renderPausePlan(); } },
 
   /* ---------- garage ---------- */
   buy(cat) {
@@ -916,6 +1005,7 @@ const Game = {
         if (!(c.bestLap <= c.lastLap)) c.bestLap = c.lastLap;
         if (c === this.player) { this.onPlayerLap(idx, c.lastLap, c.rank); if (idx < R.laps) this.toast(T('Tour {n} : {t}', { n: idx, t: fmtTime(c.lastLap) }), 2200); }
       }
+      if (idx >= 1 && Phys.fuel) { const used = c.fuelAtLap - c.fuel; if (used > 0.8) c.fuelPerLap = c.fuelPerLap ? 0.6 * c.fuelPerLap + 0.4 * used : used; c.fuelAtLap = c.fuel; }
       c.lapStart = tCross; c.lapIdx = idx;
       if (idx >= R.laps && !c.finished) {
         c.finished = true; c.finishPos = ++R.finishCount; c.finishTime = tCross - R.greenTime;
@@ -971,9 +1061,14 @@ const Game = {
         set('gapA', ga < 60 ? '▲ ' + ah.tag + ' ' + ga.toFixed(1) + ' s' : ''); set('gapB', gb < 60 ? '▼ ' + be.tag + ' ' + gb.toFixed(1) + ' s' : ''); }
       MiniMap.draw(this);
       set('dmgPct', Math.round(p.dmg) + '%');
-      set('tirePct', Math.round(p.tire * 100) + '%');
+      set('tirePct', Math.round(p.tire * 100) + '% ' + COMP[p.comp].letter + (Phys.temp ? ' · ' + Math.round(p.tt) + '°' : ''));
       { const tf = $('tireFill'); tf.style.width = Math.round(p.tire * 100) + '%'; tf.style.background = p.tire < 0.45 ? '#38e07b' : p.tire < 0.75 ? '#ffb020' : '#ff4545'; }
       { const e = this.liveEarned(); set('money', fmtMoney(this.profile.money) + (e > 0 ? '  +' + fmtMoney(e) : '')); }
+      { const fe = $('fuel'); fe.style.display = Phys.fuel ? 'block' : 'none';
+        if (Phys.fuel) { const per = p.fuelPerLap || FUEL.rate * 0.8 * Track.def.lapEst, laps = p.fuel / per; set('fuelTxt', Math.round(p.fuel) + ' L · ' + T('{n} tours', { n: laps.toFixed(1) })); const ff = $('fuelFill'); ff.style.width = Math.round(p.fuel / FUEL.tank * 100) + '%'; ff.style.background = laps < 1.5 ? '#ff4545' : laps < 3 ? '#ffb020' : '#38e07b'; } }
+      { const W = Weather, wx = W.rain > 0.08 ? T('PLUIE') + ' ' + Math.round(W.rain * 100) + ' %' : W.wet > 0.1 ? T('PISTE HUMIDE') : T('SEC');
+        const hd = Weather.head(p), wind = W.windSpd >= 1 ? ' · ' + T('vent') + ' ' + Math.round(W.windSpd) + ' m/s ' + (hd > 1 ? '↓' : hd < -1 ? '↑' : '') : '';
+        set('wx', wx + ' · ' + T('piste') + ' ' + Math.round(W.tTrack) + ' °C' + wind); }
       const pit = p.pit; let pl = '', fr = -1;
       if (pit) { if (pit.stage === 'in') pl = T('Stands · entrée'); else if (pit.stage === 'service') { pl = T('Réparation {s} s', { s: Math.max(0, pit.dur - pit.t).toFixed(1) }); fr = pit.t / pit.dur; } else pl = T('Sortie des stands'); }
       else if (this.pitReq) pl = T('Stand demandé');
@@ -1072,4 +1167,4 @@ function frame(now) {
 if (gameReady) requestAnimationFrame((t) => { last = t; frame(t); const l = $('loading'); if (l) { l.classList.add('off'); setTimeout(() => l.remove(), 500); } });
 
 /* accès pour les tests / le réglage depuis la console */
-window.NASDES = { TRACKS, TRACK_ORDER, Career, Assist, Cond, THREE, CFG, Track, Game, Input, ChaseCam, Car, stepCar, AI, LIVERIES, Caution, Impacts, FX, Pit, PitCrew, Sound, MiniMap, Diff, SETTINGS, Save, carPerf, collideCars, obbContact, resolveCars, hitCar, dentCar, damageFor, flushDents };
+window.NASDES = { Phys, PHYS_MODES, COMP, FUEL, Weather, SETUP_DEF, SETUP_PRESETS, setPhysMode, TRACKS, TRACK_ORDER, Career, Assist, Cond, THREE, CFG, Track, Game, Input, ChaseCam, Car, stepCar, AI, LIVERIES, Caution, Impacts, FX, Pit, PitCrew, Sound, MiniMap, Diff, SETTINGS, Save, carPerf, collideCars, obbContact, resolveCars, hitCar, dentCar, damageFor, flushDents };

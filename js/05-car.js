@@ -112,6 +112,7 @@ class Car {
     this.vs = 0; this.scrapeSpd = 0; this.smokeAcc = 0; this.pend = []; this.dents = 0; this.hitCool = 0;
     this.pit = null; this.pitStops = 0; this.lastPitLap = -99; this.retired = false; this.hold = false;   // stands ; hold : frein de parking
     this.tire = 0;                                    // usure des pneus 0 (neufs) .. 1 (lisses)
+    this.comp = 1; this.tt = 90; this.fuel = FUEL.tank; this.fuelPerLap = 0; this.S = null;   // gommes (index COMP), température des pneus (°C), carburant (L), consommation mesurée, réglages (joueur seulement)
     // visuel
     this.y = 0; this.vp = 0; this.vr = 0; this.dp = 0; this.dr = 0; this.visInit = false;
     this.group = new THREE.Group(); this.group.rotation.order = 'YXZ';
@@ -158,6 +159,19 @@ function carPerf(car, out) {
   out.accel = P.accel * clamp(1 - 0.30 * r - 0.15 * f - 0.15 * tot, 0.35, 1) * (1 + PH.draftA * dk);
   out.grip = P.grip * clamp(1 - 0.30 * s - 0.10 * f - 0.05 * tot, 0.55, 1) * (1 - PH.draftGrip * dk) * (1 - CFG.tire.gripLoss * Math.pow(car.tire, CFG.tire.exp)) * Cond.grip;
   out.brake = P.brake * clamp(1 - 0.25 * tot, 0.6, 1);
+  // --- gommes, météo, réglages de la voiture, carburant, vent
+  const v = Math.abs(car.vf), vr = Math.min(v / 70, 1.3), C = COMP[car.comp | 0] || COMP[1], S = car.S, K = Phys.setupK;
+  let g = C.grip, vm = 1, ac = 1, br = 1;
+  if (car.comp === 3) g *= lerp(C.dry, 1 - C.wet * Weather.wet * Phys.wetK, smooth01(Weather.wet / 0.55));            // pneus pluie : peu d'adhérence sur le sec, très bons sur le mouillé
+  else if (Weather.wet > 0.015) { const w = Weather.wet * Phys.wetK; g *= 1 - C.wet * w; g *= 1 - Phys.aqua * 0.22 * w * clamp((v - 50) / 25, 0, 1); }   // slicks sous la pluie + aquaplaning à haute vitesse
+  if (Phys.temp) g *= tireTempGrip(car);
+  if (S) {
+    g *= 1 + 0.018 * S.df * K * vr * vr + 0.008 * S.camber * K - 0.006 * S.press * K;
+    vm *= 1 - 0.012 * S.df * K + 0.004 * S.press * K + 0.008 * S.gear * K; ac *= 1 - 0.025 * S.gear * K; br *= 1 + 0.010 * S.bias * K - 0.005 * S.camber * K;
+  }
+  if (Phys.fuel) { const fm = car.fuel * FUEL.kg / 1500; vm *= 1 - 0.08 * fm; ac *= 1 - 0.9 * fm; br *= 1 - 0.6 * fm; g *= 1 - 0.35 * fm; }
+  vm *= 1 - 0.0045 * Phys.windK * Weather.head(car);
+  out.grip *= g; out.vMax *= vm; out.accel *= ac; out.brake *= br;
   return out;
 }
 
@@ -177,7 +191,7 @@ function stepCar(car, h) {
   const pf = carPerf(car), vMax = pf.vMax, accel = pf.accel, grip = pf.grip * gripK;
 
   // --- longitudinal ---
-  const thr = car.out ? 0 : car.thr, brk = car.out ? Math.max(car.brk, 0.35) : car.brk;   // une voiture hors d'usage n'a plus de moteur
+  const thr = car.out || (Phys.fuel && car.fuel <= 0) ? 0 : car.thr, brk = car.out ? Math.max(car.brk, 0.35) : car.brk;   // une voiture hors d'usage (ou sans carburant) n'a plus de moteur
   if (thr > 0) {
     const k = clamp(vf / vMax, 0, 1.3);
     vf += accel * thr * (1 - Math.pow(k, PH.accelExp)) * h;
@@ -196,17 +210,18 @@ function stepCar(car, h) {
   // --- direction : le taux de rotation visé est plafonné par l'adhérence (=> sous-virage, pas de tête-à-queue gratuit)
   const sp = Math.abs(vf);
   const wGeom = sp * Math.tan(PH.maxSteer) / CFG.car.wheelbase * Math.sign(vf);
-  const wCap = 1.1 * grip / Math.max(sp, 4);
+  const S = car.S, KS = Phys.setupK, bal = S ? S.bal * KS : 0, bias = S ? S.bias * KS : 0, stiff = S ? S.stiff * KS : 0;
+  const wCap = 1.1 * grip / Math.max(sp, 4) * (1 + 0.012 * bal) * (1 - 0.010 * Math.max(0, -bias) * brk);      // équilibre : sur-vireur = la voiture tourne plus volontiers
   const st = clamp(car.steer + car.pull, -1, 1);        // `pull` : la direction dérive après un choc
   const shaped = Math.sign(st) * Math.pow(Math.abs(st), 1.25);
   const wTarget = shaped * Math.min(Math.abs(wGeom), wCap) * (vf >= 0 ? 1 : -1);
   // Quand la voiture dérape (cap ≠ trajectoire), les pneus ne guident plus : la rotation n'obéit plus au volant
   // et s'éteint lentement => un tête-à-queue dure plusieurs secondes au lieu d'être amorti en 0,1 s.
-  const slip = Math.abs(vl) / (sp + 3), sl = smooth01((slip - 0.1) / 0.5);
+  const slip = Math.abs(vl) / (sp + 3), sl = smooth01((slip - (0.1 - 0.012 * bal - 0.01 * Math.max(0, bias) * brk)) / 0.5);      // sur-vireur / freins arrière : la voiture décroche plus tôt
   // les pneus ne peuvent changer la rotation que d'une quantité limitée par seconde (adhérence saturée) : un choc
   // qui lance la voiture en rotation à haute vitesse ne s'éteint donc pas en un instant, le glissement a le temps de s'installer
   const maxDw = (PH.yawAcc + PH.yawAccLow * (1 - Math.min(sp / 40, 1))) * h;
-  car.w += clamp((wTarget - car.w) * (1 - Math.exp(-h / PH.yawTau)) * (1 - 0.92 * sl), -maxDw, maxDw);
+  car.w += clamp((wTarget - car.w) * (1 - Math.exp(-h / (PH.yawTau * (1 - 0.045 * stiff)))) * (1 - 0.92 * sl), -maxDw, maxDw);
   if (sl > 0) car.w *= Math.exp(-h * (0.4 + 0.5 * Math.min(sp / 30, 1)) * sl);
 
   // --- adhérence latérale : l'écart entre le cap et la trajectoire est « mangé » par les pneus (max = grip)
@@ -221,7 +236,16 @@ function stepCar(car, h) {
   car.x += car.vx * h; car.z += car.vz * h;
 
   // usure des pneus : charge latérale (virages), freinage et temps
-  if (!car.hold) car.tire = Math.min(1, car.tire + CFG.tire.rate * (car.P.wear || 1) * Cond.wear * (CFG.tire.base + Math.pow(Math.min(Math.abs(car.aLat) / 24, 1.4), 1.5) + 0.3 * brk) * h);
+  if (!car.hold) {
+    const C = COMP[car.comp | 0] || COMP[1], load = Math.min(Math.abs(car.aLat) / 24, 1.4);
+    let wm = C.wear * Phys.wearK * (S ? (1 + 0.06 * S.camber * KS) * (1 - 0.05 * S.press * KS) * (1 + 0.02 * S.stiff * KS) : 1);
+    if (car.comp === 3 && Weather.wet < 0.3) wm *= 2.2;                                                       // pneus pluie sur le sec : ils fondent
+    car.tire = Math.min(1, car.tire + CFG.tire.rate * (car.P.wear || 1) * Cond.wear * wm * (CFG.tire.base + Math.pow(load, 1.5) + 0.3 * brk) * h);
+    if (Phys.temp) {                                                                                           // température : les virages et les freinages chauffent, l'air refroidit (plus quand c'est mouillé)
+      const heat = (6 * Math.pow(load, 1.5) + 2.5 * brk) * (S ? 1 + 0.04 * S.press * KS + 0.02 * S.camber * KS : 1), cool = (car.tt - Weather.tTrack) * 0.045 * (0.4 + 0.6 * Math.min(sp / 70, 1)) * (1 + 1.4 * Weather.wet);
+      car.tt = clamp(car.tt + (heat - cool) * h, 0, 160);
+    }
+  }
   collideWalls(car);
   Track.project(car.x, car.z, pj);
   car.vf = vf; car.vl = vl;

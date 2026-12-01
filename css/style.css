@@ -51,14 +51,14 @@ body.debug #fps{display:block}
   letter-spacing:.04em;pointer-events:none;text-shadow:0 4px 14px rgba(0,0,0,.6);opacity:0;transition:opacity .15s}
 #banner.on{opacity:1}
 #banner.yel{color:#ffd23f}#banner.go{color:#38e07b}#banner.red{color:#ff5a5a}#banner.fin{color:#ffd23f}
-#results,#garage,#settings,#howto,#hub,#newc,#season,#calib,#slots{position:fixed;top:0;left:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,18,.72);padding:16px}
-#results.on,#garage.on,#settings.on,#howto.on,#hub.on,#newc.on,#season.on,#calib.on,#slots.on{display:flex}
-#results .box,#garage .box,#settings .box,#howto .box,#hub .box,#newc .box,#season .box,#calib .box,#slots .box{background:rgba(12,18,34,.94);border:2px solid rgba(255,255,255,.2);border-radius:16px;padding:16px 18px;width:min(460px,100%);max-height:100%;display:flex;flex-direction:column}
+#results,#garage,#settings,#howto,#hub,#newc,#season,#calib,#slots,#setup{position:fixed;top:0;left:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,18,.72);padding:16px}
+#results.on,#garage.on,#settings.on,#howto.on,#hub.on,#newc.on,#season.on,#calib.on,#slots.on,#setup.on{display:flex}
+#results .box,#garage .box,#settings .box,#howto .box,#hub .box,#newc .box,#season .box,#calib .box,#slots .box,#setup .box{background:rgba(12,18,34,.94);border:2px solid rgba(255,255,255,.2);border-radius:16px;padding:16px 18px;width:min(460px,100%);max-height:100%;display:flex;flex-direction:column}
 .box.wide{width:min(800px,100%)!important}
 #resList,#resGains,#gUp,#gSpons,#hubNext,#hubStand,#seInfo,#seTable,#ncLevels,#calRows{-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .cols{display:flex;flex-direction:column;gap:12px;min-height:0;flex:1 1 auto;overflow:auto;touch-action:pan-y}
 @media (min-width:700px){.cols{flex-direction:row;overflow:hidden}.cols>div{flex:1 1 0;overflow:auto;min-height:0}}
-#results h2,#garage h2,#settings h2,#howto h2,#hub h2,#newc h2,#season h2,#calib h2,#slots h2{margin:0;font-size:clamp(22px,6vmin,34px);font-style:italic;letter-spacing:.06em;color:var(--accent)}
+#results h2,#garage h2,#settings h2,#howto h2,#hub h2,#newc h2,#season h2,#calib h2,#slots h2,#setup h2{margin:0;font-size:clamp(22px,6vmin,34px);font-style:italic;letter-spacing:.06em;color:var(--accent)}
 #resSub{margin:2px 0 10px;opacity:.85;font-weight:700}
 #resList .row{display:flex;align-items:center;gap:8px;line-height:24px;font-variant-numeric:tabular-nums;font-weight:600;font-size:14px}
 #resList .row b{width:24px;text-align:right}
@@ -157,7 +157,7 @@ body.nomap #minimap{display:none}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.1);font-weight:800;font-size:13px;cursor:pointer}
 .chip.on{background:#2fbf71}
-#setRows,#calRows,#ncLevels,#slList{overflow:auto;min-height:0;flex:1 1 auto;touch-action:pan-y}
+#setRows,#calRows,#ncLevels,#slList,#suRows,#suSide{overflow:auto;min-height:0;flex:1 1 auto;touch-action:pan-y}
 .kv{display:flex;justify-content:space-between;gap:10px;font-size:13px;line-height:24px;border-bottom:1px solid rgba(255,255,255,.08)}
 .kv span{opacity:.8;text-align:right}
 #howto p{font-size:13px;line-height:1.45;margin:0 0 8px;font-weight:500}
@@ -178,8 +178,8 @@ body.nomap #minimap{display:none}
 body.inmenu #hud,body.inmenu #touch,body.inmenu #help{visibility:hidden}
 #pause .btn{font-size:14px;letter-spacing:.05em;padding:12px 8px;font-style:normal;min-width:0}
 #pause .pbtns{gap:8px}
-#settings,#howto,#hub,#newc,#season,#calib,#slots{background:rgba(5,8,18,.92)}
-#settings .box,#howto .box,#hub .box,#newc .box,#season .box,#calib .box,#slots .box{background:#0c1222}
+#settings,#howto,#hub,#newc,#season,#calib,#slots,#setup{background:rgba(5,8,18,.92)}
+#settings .box,#howto .box,#hub .box,#newc .box,#season .box,#calib .box,#slots .box,#setup .box{background:#0c1222}
 #calib{background:rgba(5,8,18,.55);align-items:flex-start}
 #calib .box{margin-top:6px;max-height:calc(100% - 12px)}
 
@@ -223,3 +223,25 @@ body.calib #touch{visibility:visible!important}
 @media (max-height:460px){#slText{display:none}}
 
 .sech{margin:14px 0 0;font-size:12px;letter-spacing:.1em;opacity:.7}
+
+/* ---- réglages de la voiture, plan des stands, météo, carburant ---- */
+#fuel{margin-top:2px;font-size:10px;font-weight:800;letter-spacing:.08em}
+#fuel .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin-top:2px;overflow:hidden}
+#fuel .bar i{display:block;height:100%;width:0;background:#38e07b;transition:width .25s,background .25s}
+#fuel b{font-variant-numeric:tabular-nums}
+#wx{font-size:11px;font-weight:800;letter-spacing:.04em;padding:5px 9px;text-align:right;max-width:210px}
+@media (max-height:460px){#wx{font-size:10px;padding:3px 7px}}
+.stp{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+.stp .sl{flex:1;min-width:0}.stp .sl b{font-size:14px}.stp .sl small{display:block;font-size:11px;opacity:.6;font-weight:600;line-height:1.3}
+.stp .val{min-width:34px;text-align:center;font-weight:900;font-variant-numeric:tabular-nums}
+.stp .pm{flex:none;width:40px;height:36px;border-radius:10px;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;cursor:pointer}
+.stp .pm.no{opacity:.3}
+.pre{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}
+.comp{padding:8px 11px;border-radius:10px;background:rgba(255,255,255,.1);font-weight:800;font-size:13px;cursor:pointer;border:2px solid transparent}
+.comp.on{border-color:#2fbf71;background:rgba(47,191,113,.2)}.comp i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.effect{display:flex;justify-content:space-between;font-size:13px;line-height:24px;font-weight:700;border-bottom:1px solid rgba(255,255,255,.08)}
+.effect em{font-style:normal}.effect em.up{color:#7dff9d}.effect em.dn{color:#ff8a8a}
+#pausePlan{margin-top:10px;width:min(430px,92vw);font-size:13px;letter-spacing:0;font-weight:600;font-style:normal;text-align:left}
+#pausePlan h3{margin:0 0 4px;font-size:12px;letter-spacing:.1em;opacity:.8}
+#pausePlan .pr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0}
+#setup{z-index:12}#slots,#calib{z-index:11}

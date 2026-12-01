@@ -69,3 +69,5 @@ class GeoBuilder {
 
 /* nombre ordinal : 1er, 2e… en français ; 1st, 2nd, 3rd, 4th… en anglais */
 const ord = (n) => (I18N.lang === 'en' ? n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th')) : (n === 1 ? '1er' : n + 'e'));
+
+const GREY = new THREE.Color(0x8e98a6);      // teinte du ciel pluvieux

@@ -184,6 +184,7 @@ function buildWorld(parent) {
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.4), new THREE.MeshBasicMaterial({ map: makeSignTexture(), side: THREE.DoubleSide }));
   sign.rotation.y = -Math.PI / 2; sign.position.set(sgx - 0.15, 3.3, sgz); parent.add(sign);
 
+  Night.attach(parent);                                                              // projecteurs de nuit (cachés le jour)
   return { world };
 }
 

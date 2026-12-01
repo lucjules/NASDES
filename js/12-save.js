@@ -10,15 +10,15 @@ const Save = (() => {
   const KEY = CFG.brand.key, LEGACY = CFG.brand.legacyKey, SLOTS = 3;
   const OPT_MAX = { diff: 2, laps: 2, dmg: 2, units: 1, quality: 3, vol: 3, vib: 1, map: 1, cam: 2,       // options : indices dans les listes du menu RÉGLAGES (communes aux 3 profils)
     assist: 2, autogas: 1, hint: 1, sens: 4, dead: 3, ret: 2, kcurve: 2, scheme: 1, hand: 1, tsize: 3, topac: 2, hud: 2, coach: 1,
-    lang: 2, tilt: 1, tiltk: 2, tiltinv: 1, padk: 2, phys: 1, track: 3 };
+    lang: 2, tilt: 1, tiltk: 2, tiltinv: 1, padk: 2, phys: 1, track: 3, weather: 2 };
   const KEY_ACTIONS = ['left', 'right', 'gas', 'brake', 'pit', 'cam', 'reset', 'pause', 'mirror'];       // touches remappables
   const coarse = () => { try { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } };
   const optDefaults = () => ({ diff: 1, laps: 1, dmg: 1, units: 0, quality: 0, vol: 2, vib: 1, map: 1, cam: 0,
     assist: coarse() ? 1 : 0, autogas: 0, hint: 1, sens: 2, dead: 0, ret: 1, kcurve: 0, scheme: 0, hand: 0, tsize: 1, topac: 1, hud: 1, coach: 1,
-    lang: 0, tilt: 0, tiltk: 1, tiltinv: 0, padk: 1, phys: 0, track: 1 });
-  const garage = () => ({ money: CFG.eco.startMoney, up: { engine: 0, tires: 0, body: 0, crew: 0 }, raceNo: 1, stats: { races: 0, wins: 0, podiums: 0, dnf: 0, passes: 0, earned: 0, bestLap: 0 } });
+    lang: 0, tilt: 0, tiltk: 1, tiltinv: 0, padk: 1, phys: 0, track: 1, weather: 0 });
+  const garage = () => ({ money: CFG.eco.startMoney, up: { engine: 0, tires: 0, body: 0, crew: 0 }, setup: setupDefaults(), raceNo: 1, stats: { races: 0, wins: 0, podiums: 0, dnf: 0, passes: 0, earned: 0, bestLap: 0 } });
   const careerDefaults = () => Object.assign(garage(), {
-    started: false, level: 1, seed: 1, season: 1, div: 0, sid: 1, round: 0, rival: 1,
+    started: false, level: 1, phys: 0, seed: 1, season: 1, div: 0, sid: 1, round: 0, rival: 1,
     table: {}, hist: [], contract: null, coach: { adj: 0, form: [] }, last: null, summary: null });
   const newRoot = () => Object.assign(garage(), { career: careerDefaults() });       // un profil : course rapide + carrière (les réglages sont communs, hors du profil)
   let ok = true, box = null;
@@ -27,6 +27,7 @@ const Save = (() => {
   const str = (x, n, d) => (typeof x === 'string' ? x.slice(0, n) : d);
   function sanGarage(o, d) {
     o.money = num(d.money, 0, 1e9, o.money); o.raceNo = int(d.raceNo, 1, 9999, 1);
+    if (d.setup && typeof d.setup === 'object') for (const k in o.setup) o.setup[k] = k === 'comp' ? int(d.setup[k], 0, COMP.length - 1, 1) : k === 'fuel' ? int(d.setup[k], 1, 10, 10) : int(d.setup[k], -5, 5, 0);
     for (const k of ['engine', 'tires', 'body', 'crew']) o.up[k] = int(d.up && d.up[k], 0, CFG.eco.maxLevel, 0);
     if (d.stats && typeof d.stats === 'object') for (const k in o.stats) o.stats[k] = num(d.stats[k], 0, 1e9, 0);
   }
@@ -34,7 +35,7 @@ const Save = (() => {
     const o = careerDefaults();
     if (!c || typeof c !== 'object') return o;
     sanGarage(o, c);
-    o.started = c.started === true; o.level = int(c.level, 0, 2, 1); o.seed = int(c.seed, 1, 2147483646, 1);
+    o.started = c.started === true; o.level = int(c.level, 0, 2, 1); o.phys = int(c.phys, 0, 1, 0); o.seed = int(c.seed, 1, 2147483646, 1);
     o.season = int(c.season, 1, 999, 1); o.div = int(c.div, 0, 3, 0); o.sid = int(c.sid, 1, 99, 1); o.round = int(c.round, 0, CFG.career.races - 1, 0);   // une saison terminée est toujours « fermée » (round remis à 0) : jamais 6/6 en attente
     o.rival = int(c.rival, 1, CFG.race.cars - 1, 1);
     for (let id = 0; id < CFG.race.cars; id++) { const t = c.table && c.table[id]; o.table[id] = { p: int(t && t.p, 0, 99999, 0), w: int(t && t.w, 0, 99, 0), t: int(t && t.t, 0, 99, 0), d: int(t && t.d, 0, 99, 0) }; }

@@ -20,7 +20,8 @@
   <div id="left">
     <div class="panel" id="spdBox"><div><span id="spd">0</span> <small id="spdUnit">km/h</small></div><div id="gaps"><span id="gapA"></span><span id="gapB"></span></div><div id="surf"></div>
       <div id="dmg"><span>DÉGÂTS</span> <b id="dmgPct">0%</b><div class="bar"><i id="dmgFill"></i></div></div>
-      <div id="tire"><span>PNEUS</span> <b id="tirePct">0%</b><div class="bar"><i id="tireFill"></i></div></div></div>
+      <div id="tire"><span>PNEUS</span> <b id="tirePct">0%</b><div class="bar"><i id="tireFill"></i></div></div>
+      <div id="fuel" style="display:none"><span>CARBURANT</span> <b id="fuelTxt"></b><div class="bar"><i id="fuelFill"></i></div></div></div>
     <div class="panel" id="tower"></div>
   </div>
   <div id="right"><div class="panel" id="lapBox">
@@ -32,7 +33,7 @@
     <div class="sub">Meilleur <b id="lapBest">—</b></div>
     <div id="money"></div>
     <div id="pitLine"></div><div id="pitBar"><i id="pitFill"></i></div>
-  </div><canvas id="minimap"></canvas></div>
+  </div><div class="panel" id="wx"></div><canvas id="minimap"></canvas></div>
 </div>
 <div id="flagFrame"></div>
 <div id="banner"></div>
@@ -81,6 +82,7 @@
 <div id="newc"><div class="box">
   <h2>NOUVELLE CARRIÈRE</h2><div class="note" style="margin:4px 0 10px;font-size:12px;opacity:.8">Quel pilote es-tu ? Ce choix règle les aides, la difficulté et les gains. Tout reste modifiable dans RÉGLAGES.</div>
   <div id="ncLevels"></div>
+  <h3 class="sech" style="margin:6px 0 6px">MODE DE CONDUITE</h3><div id="ncPhys"></div>
   <div class="btns"><div class="btn alt" id="ncBack" role="button">RETOUR</div><div class="btn" id="ncGo" role="button">COMMENCER</div></div>
 </div></div>
 
@@ -99,6 +101,12 @@
   <input type="file" id="slFile" accept=".json,application/json" hidden>
 </div></div>
 
+<div id="setup"><div class="box wide">
+  <div class="gh"><h2>RÉGLAGES DE LA VOITURE</h2><div class="btn sm" id="suBack" role="button">TERMINÉ</div></div>
+  <div class="subline" id="suSub"></div>
+  <div class="cols"><div id="suRows"></div><div id="suSide"></div></div>
+</div></div>
+
 <div id="calib"><div class="box">
   <div class="gh"><h2>CALIBRAGE</h2><div class="btn sm" id="calBack" role="button">TERMINÉ</div></div>
   <div id="calLive"><div id="calHint">Essaie tes commandes : la barre doit suivre ta direction, GAZ et FREIN doivent s'allumer.</div><div id="calBar"><i id="calFill"></i><u></u></div><div id="calPed"><span id="calG">GAZ</span><span class="br" id="calB">FREIN</span></div></div>
@@ -114,10 +122,10 @@
 <div id="garage"><div class="box wide">
   <div class="gh"><h2>GARAGE</h2><div id="gMoney"></div></div><div id="gSub"></div>
   <div class="cols"><div id="gUp"></div><div id="gSpons"></div></div>
-  <div class="btns"><div class="btn small" id="btnReset" role="button">RÉINITIALISER LA PROGRESSION</div><div class="btn" id="btnStart" role="button">DÉMARRER <small>(Entrée)</small></div></div>
+  <div class="btns"><div class="btn small" id="btnReset" role="button">RÉINITIALISER LE PROFIL</div><div class="btn alt" id="btnSetup" role="button">RÉGLAGES VOITURE</div><div class="btn" id="btnStart" role="button">DÉMARRER <small>(Entrée)</small></div></div>
 </div></div>
 
-<div id="pause">PAUSE<small>P ou toucher l'écran pour reprendre</small><div id="pauseObj"></div><div class="btns pbtns"><div class="btn" id="btnResume" role="button">REPRENDRE</div><div class="btn alt" id="btnPauseSet" role="button">RÉGLAGES</div><div class="btn alt" id="btnPauseHow" role="button">AIDE</div></div><div id="btnQuit" role="button">ABANDONNER LA COURSE</div></div>
+<div id="pause">PAUSE<small>P ou toucher l'écran pour reprendre</small><div id="pauseObj"></div><div id="pausePlan"></div><div class="btns pbtns"><div class="btn" id="btnResume" role="button">REPRENDRE</div><div class="btn alt" id="btnPauseSet" role="button">RÉGLAGES</div><div class="btn alt" id="btnPauseHow" role="button">AIDE</div></div><div id="btnQuit" role="button">ABANDONNER LA COURSE</div></div>
 <div id="settings"><div class="box"><h2>RÉGLAGES</h2><div id="setRows"></div><div class="note" id="setNote"></div><div class="btns"><div class="btn" id="btnSetBack" role="button">RETOUR</div></div></div></div>
 
 <div id="howto"><div class="box wide">
@@ -136,8 +144,10 @@
 <script src="js/02-utils.js"></script>
 <script src="js/03-track.js"></script>
 <script src="js/04-world.js"></script>
+<script src="js/04b-phys.js"></script>
 <script src="js/05-car.js"></script>
 <script src="js/06-fx.js"></script>
+<script src="js/06b-night.js"></script>
 <script src="js/07-pit.js"></script>
 <script src="js/08-input.js"></script>
 <script src="js/09-camera.js"></script>
