@@ -59,14 +59,14 @@ body.debug #fps{display:block}
   letter-spacing:.04em;pointer-events:none;text-shadow:0 4px 14px rgba(0,0,0,.6);opacity:0;transition:opacity .15s}
 #banner.on{opacity:1}
 #banner.yel{color:#ffd23f}#banner.go{color:#38e07b}#banner.red{color:#ff5a5a}#banner.fin{color:#ffd23f}
-#results,#garage,#settings,#howto{position:fixed;top:0;left:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,18,.72);padding:16px}
-#results.on,#garage.on,#settings.on,#howto.on{display:flex}
-#results .box,#garage .box,#settings .box,#howto .box{background:rgba(12,18,34,.94);border:2px solid rgba(255,255,255,.2);border-radius:16px;padding:16px 18px;width:min(460px,100%);max-height:100%;display:flex;flex-direction:column}
+#results,#garage,#settings,#howto,#hub,#newc,#season,#calib{position:fixed;top:0;left:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,18,.72);padding:16px}
+#results.on,#garage.on,#settings.on,#howto.on,#hub.on,#newc.on,#season.on,#calib.on{display:flex}
+#results .box,#garage .box,#settings .box,#howto .box,#hub .box,#newc .box,#season .box,#calib .box{background:rgba(12,18,34,.94);border:2px solid rgba(255,255,255,.2);border-radius:16px;padding:16px 18px;width:min(460px,100%);max-height:100%;display:flex;flex-direction:column}
 .box.wide{width:min(800px,100%)!important}
-#resList,#resGains,#gUp,#gSpons{-webkit-overflow-scrolling:touch;touch-action:pan-y}
+#resList,#resGains,#gUp,#gSpons,#hubNext,#hubStand,#seInfo,#seTable,#ncLevels,#calRows{-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .cols{display:flex;flex-direction:column;gap:12px;min-height:0;flex:1 1 auto;overflow:auto;touch-action:pan-y}
 @media (min-width:700px){.cols{flex-direction:row;overflow:hidden}.cols>div{flex:1 1 0;overflow:auto;min-height:0}}
-#results h2,#garage h2,#settings h2,#howto h2{margin:0;font-size:clamp(22px,6vmin,34px);font-style:italic;letter-spacing:.06em;color:var(--accent)}
+#results h2,#garage h2,#settings h2,#howto h2,#hub h2,#newc h2,#season h2,#calib h2{margin:0;font-size:clamp(22px,6vmin,34px);font-style:italic;letter-spacing:.06em;color:var(--accent)}
 #resSub{margin:2px 0 10px;opacity:.85;font-weight:700}
 #resList .row{display:flex;align-items:center;gap:8px;line-height:24px;font-variant-numeric:tabular-nums;font-weight:600;font-size:14px}
 #resList .row b{width:24px;text-align:right}
@@ -77,7 +77,7 @@ body.debug #fps{display:block}
 @media (max-height:460px){#results .box{padding:10px 14px}#results h2{font-size:22px}#resSub{margin:0 0 6px;font-size:13px}#resList .row{line-height:20px;font-size:13px}.btn{margin-top:8px;padding:9px}}
 #resList .gap{text-align:center;opacity:.5;line-height:14px}
 .btns{display:flex;gap:10px;margin-top:12px;flex:none}.btns .btn{flex:1;margin-top:0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.35em}
-.btn.alt{background:#3b4a78}.btn.small{background:#6a2a35;font-size:11px;flex:0 0 auto;padding:12px 12px}
+.btn.alt{background:#3b4a78}.btn.sm{margin:0;padding:9px 18px;font-size:13px;flex:none}.btn.small{background:#6a2a35;font-size:11px;flex:0 0 auto;padding:12px 12px}
 .btn{margin-top:14px;padding:12px;border-radius:12px;background:#2fbf71;text-align:center;font-weight:900;letter-spacing:.08em;cursor:pointer}
 .btn small{opacity:.8;font-weight:600}
 #toast{position:fixed;top:34%;left:50%;transform:translateX(-50%);padding:8px 16px;border-radius:999px;background:var(--panel);
@@ -87,23 +87,33 @@ body.debug #fps{display:block}
   background:var(--panel);border-radius:999px;padding:6px 14px;pointer-events:none;white-space:nowrap}
 body.touch #help{display:none}
 
-/* ---- Contrôles tactiles ---- */
+/* ---- Contrôles tactiles : deux zones (direction à gauche, pédales à droite), échelle --ts, main gauche, volant ou flèches ---- */
 #touch{display:none}
 body.touch #touch{display:block}
-#wheel{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));
-  width:clamp(120px,34vmin,210px);height:clamp(120px,34vmin,210px);touch-action:none;border-radius:50%}
+#steerZone{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));transform-origin:bottom left;transform:scale(var(--ts,1));opacity:var(--to,1)}
+#pedalZone{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));transform-origin:bottom right;transform:scale(var(--ts,1));opacity:var(--to,1);
+  display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+#pedalRow{display:flex;gap:12px;align-items:flex-end}
+body.lefty #steerZone{left:auto;right:max(14px,env(safe-area-inset-right));transform-origin:bottom right}
+body.lefty #pedalZone{right:auto;left:max(14px,env(safe-area-inset-left));transform-origin:bottom left;align-items:flex-start}
+body.lefty #pedalRow{flex-direction:row-reverse}
+#wheel{width:clamp(120px,34vmin,210px);height:clamp(120px,34vmin,210px);touch-action:none;border-radius:50%}
 #wheelRot{width:100%;height:100%;will-change:transform;pointer-events:none}
 #wheelRot svg{width:100%;height:100%;display:block}
-.pedal{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));touch-action:none;border-radius:22px;
-  display:flex;align-items:center;justify-content:center;font-weight:900;letter-spacing:.08em;font-size:clamp(14px,3.6vmin,20px);
-  color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.5);border:3px solid rgba(255,255,255,.6);transition:filter .08s,transform .08s}
+#arrows{display:none;gap:12px}
+body.arrows #wheel{display:none}
+body.arrows #arrows{display:flex}
+.pedal{touch-action:none;border-radius:22px;display:flex;align-items:center;justify-content:center;font-weight:900;letter-spacing:.08em;font-size:clamp(14px,3.6vmin,20px);
+  color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.5);border:3px solid rgba(255,255,255,.6);transition:filter .08s,transform .08s;-webkit-user-select:none;user-select:none}
 .pedal.on{filter:brightness(1.45);transform:scale(.96)}
-#btnGas{right:max(14px,env(safe-area-inset-right));width:clamp(92px,27vmin,160px);height:clamp(124px,38vmin,220px);background:rgba(34,190,100,.55)}
-#btnPit{right:calc(max(14px,env(safe-area-inset-right)) + clamp(92px,27vmin,160px) + 12px);bottom:calc(max(14px,env(safe-area-inset-bottom)) + clamp(78px,23vmin,130px) + 10px);
-  width:clamp(78px,23vmin,130px);height:clamp(40px,11vmin,52px);background:rgba(255,196,0,.55);font-size:clamp(12px,3vmin,16px);border-radius:14px}
+#btnGas{width:clamp(92px,27vmin,160px);height:clamp(124px,38vmin,220px);background:rgba(34,190,100,.55)}
+#btnBrake{width:clamp(78px,23vmin,130px);height:clamp(78px,23vmin,130px);background:rgba(230,60,60,.55)}
+#btnPit{width:clamp(78px,23vmin,130px);height:clamp(40px,11vmin,52px);background:rgba(255,196,0,.55);font-size:clamp(12px,3vmin,16px);border-radius:14px;margin-right:calc(clamp(92px,27vmin,160px) + 12px)}
+body.lefty #btnPit{margin-right:0;margin-left:calc(clamp(92px,27vmin,160px) + 12px)}
 #btnPit.on{background:rgba(255,196,0,.95);color:#111}
-#btnBrake{right:calc(max(14px,env(safe-area-inset-right)) + clamp(92px,27vmin,160px) + 12px);
-  width:clamp(78px,23vmin,130px);height:clamp(78px,23vmin,130px);background:rgba(230,60,60,.55)}
+#btnL,#btnR{width:clamp(78px,24vmin,150px);height:clamp(96px,30vmin,190px);background:rgba(70,120,255,.5);font-size:clamp(26px,7vmin,44px)}
+body.autogas #btnGas{background:rgba(34,190,100,.28);border-style:dashed}
+body.autogas #btnGas::after{content:"AUTO";position:absolute;font-size:11px;opacity:.8;margin-top:56px}
 
 /* ---- Pause / erreurs ---- */
 #pause{position:fixed;top:0;left:0;right:0;bottom:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;
@@ -123,7 +133,8 @@ body.touch #touch{display:block}
 #cash.on{animation:cashpop 1.8s ease-out}
 @keyframes cashpop{0%{opacity:0;transform:translate(-50%,8px)}12%{opacity:1;transform:translate(-50%,0)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-16px)}}
 .gh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-#gMoney{font-size:clamp(22px,5vmin,32px);font-weight:900;color:#7dff9d;font-variant-numeric:tabular-nums}
+#gMoney,#hubMoney{font-size:clamp(22px,5vmin,32px);font-weight:900;color:#7dff9d;font-variant-numeric:tabular-nums}
+.subline{margin:2px 0 10px;opacity:.85;font-weight:700;font-size:13px}
 #gSub{margin:2px 0 10px;opacity:.8;font-weight:700;font-size:13px}
 .card{background:rgba(255,255,255,.07);border-radius:12px;padding:10px 12px;margin-bottom:8px}
 .card .ct{display:flex;justify-content:space-between;font-size:14px}.card .ct span{opacity:.75;font-size:12px}
@@ -141,7 +152,7 @@ body.touch #touch{display:block}
 #resGains .g em{font-style:normal;color:#7dff9d}#resGains .g.neg em{color:#ff8a8a}
 #resGains .g.tot{border-top:1px solid rgba(255,255,255,.25);margin:4px 0;padding-top:4px;font-size:15px;font-weight:900}
 #pauseObj{margin-top:14px;width:min(430px,92vw);letter-spacing:0;font-weight:600;font-style:normal}
-@media (max-height:460px){.card{padding:6px 10px;margin-bottom:5px}.cd{font-size:11px}.buy{padding:7px;margin-top:5px}#gSub{margin-bottom:6px}.sp{padding:5px 8px;margin-bottom:4px}}
+@media (max-height:460px){#calLive{padding:5px 8px;margin:4px 0}#calib h2,#newc h2,#hub h2,#season h2{font-size:20px}#calib .box,#newc .box,#hub .box,#season .box{padding:10px 14px}.opt{padding:7px 10px;margin-bottom:5px}.hubcard{padding:7px 10px;margin-bottom:5px}.card{padding:6px 10px;margin-bottom:5px}.cd{font-size:11px}.buy{padding:7px;margin-top:5px}#gSub{margin-bottom:6px}.sp{padding:5px 8px;margin-bottom:4px}}
 
 #right{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 #minimap{width:132px;height:80px;border-radius:12px;background:var(--panel);display:block}
@@ -154,7 +165,7 @@ body.nomap #minimap{display:none}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.1);font-weight:800;font-size:13px;cursor:pointer}
 .chip.on{background:#2fbf71}
-#setRows{overflow:auto;min-height:0;flex:1 1 auto;touch-action:pan-y}
+#setRows,#calRows,#ncLevels{overflow:auto;min-height:0;flex:1 1 auto;touch-action:pan-y}
 .kv{display:flex;justify-content:space-between;gap:10px;font-size:13px;line-height:24px;border-bottom:1px solid rgba(255,255,255,.08)}
 .kv span{opacity:.8;text-align:right}
 #howto p{font-size:13px;line-height:1.45;margin:0 0 8px;font-weight:500}
@@ -175,8 +186,40 @@ body.nomap #minimap{display:none}
 body.inmenu #hud,body.inmenu #touch,body.inmenu #help{visibility:hidden}
 #pause .btn{font-size:14px;letter-spacing:.05em;padding:12px 8px;font-style:normal;min-width:0}
 #pause .pbtns{gap:8px}
-#settings,#howto{background:rgba(5,8,18,.92)}
-#settings .box,#howto .box{background:#0c1222}
+#settings,#howto,#hub,#newc,#season,#calib{background:rgba(5,8,18,.92)}
+#settings .box,#howto .box,#hub .box,#newc .box,#season .box,#calib .box{background:#0c1222}
+#calib{background:rgba(5,8,18,.55);align-items:flex-start}
+#calib .box{margin-top:6px;max-height:calc(100% - 12px)}
+
+
+/* ---- échelle du HUD, carrière, calibrage ---- */
+#left{transform:scale(var(--hs,1));transform-origin:top left}
+#right{transform:scale(var(--hs,1));transform-origin:top right}
+.chip.sub{display:block}
+.hubcard{background:rgba(255,255,255,.07);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.hubcard h3{margin:0 0 6px;font-size:12px;letter-spacing:.1em;opacity:.8}
+.hubcard .big{font-size:clamp(17px,4vmin,22px);font-weight:900;font-style:italic}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.tg{padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.12);font-size:11px;font-weight:800;letter-spacing:.03em}
+.tg.hot{background:rgba(255,120,60,.35)}.tg.cool{background:rgba(80,160,255,.35)}.tg.night{background:rgba(110,90,255,.4)}
+.st{display:flex;align-items:center;gap:8px;line-height:23px;font-variant-numeric:tabular-nums;font-weight:600;font-size:13px}
+.st b{width:24px;text-align:right}.st i{width:11px;height:11px;border-radius:3px;border:1px solid rgba(255,255,255,.55);flex:none}
+.st span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.st em{font-style:normal;opacity:.9;min-width:34px;text-align:right}
+.st.me{background:#4d4222;border-radius:6px;padding:0 6px;margin:0 -6px}.st.rv{background:rgba(255,90,90,.18);border-radius:6px;padding:0 6px;margin:0 -6px}
+.st.cut{border-top:1px dashed rgba(255,255,255,.3);margin-top:3px;padding-top:3px}.st.up b,.st.up em{color:#7dff9d}.st.dn b,.st.dn em{color:#ff8a8a}
+.opt{display:block;background:rgba(255,255,255,.08);border:2px solid transparent;border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.opt.on{border-color:#2fbf71;background:rgba(47,191,113,.16)}.opt b{font-size:15px}.opt span{display:block;font-size:12px;opacity:.8;margin-top:2px;line-height:1.35}
+#calLive{background:rgba(255,255,255,.07);border-radius:12px;padding:8px 10px;margin:8px 0;font-size:12px;font-weight:700}
+#calBar{position:relative;height:14px;border-radius:7px;background:rgba(255,255,255,.14);margin:6px 0;overflow:hidden}
+#calBar i{position:absolute;top:0;bottom:0;background:#38e07b}#calBar u{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fff;opacity:.7}
+#calPed{display:flex;gap:8px}#calPed span{flex:1;text-align:center;padding:3px;border-radius:8px;background:rgba(255,255,255,.1)}#calPed span.on{background:#2fbf71}#calPed span.br.on{background:#d63e3e}
+body.calib #steerZone,body.calib #pedalZone{z-index:30}
+body.calib #touch{visibility:visible!important}
+.assist{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);font-size:11px;font-weight:900;letter-spacing:.14em;color:#7dff9d;background:var(--panel);padding:3px 10px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .15s}
+.assist.on{opacity:.9}
+#warn{position:fixed;left:50%;top:58%;transform:translateX(-50%);font-weight:900;font-size:clamp(20px,5vmin,34px);letter-spacing:.1em;padding:6px 18px;border-radius:12px;opacity:0;pointer-events:none;background:rgba(255,170,0,.9);color:#111;white-space:nowrap}
+#warn.hard{background:rgba(230,50,50,.94);color:#fff}#warn.on{opacity:1}
+.coachnote{font-size:12px;line-height:1.4;margin-top:6px;opacity:.9}
 
 </style>
 </head>
@@ -207,34 +250,65 @@ body.inmenu #hud,body.inmenu #touch,body.inmenu #help{visibility:hidden}
 <div id="toast"></div>
 <div id="help">Flèches ou ZQSD / WASD · E stands · C caméra · R replacer · P pause · Entrée rejouer</div>
 <div id="fps"></div>
+<div class="assist" id="assistTag">AIDE</div>
+<div id="warn"></div>
 
 <div id="touch">
-  <div id="wheel"><div id="wheelRot">
-    <svg viewBox="-100 -100 200 200" aria-hidden="true">
-      <circle r="86" fill="rgba(10,14,26,.38)" stroke="#e9eef6" stroke-width="13"/>
-      <rect x="-86" y="-8" width="172" height="16" rx="6" fill="#e9eef6"/>
-      <rect x="-8" y="0" width="16" height="86" rx="6" fill="#e9eef6"/>
-      <circle r="22" fill="#e9eef6"/>
-      <rect x="-11" y="-98" width="22" height="26" rx="5" fill="#ff3b3b"/>
-    </svg>
-  </div></div>
-  <div class="pedal" id="btnPit" role="button">STANDS</div>
-  <div class="pedal" id="btnBrake" role="button">FREIN</div>
-  <div class="pedal" id="btnGas" role="button">GAZ</div>
+  <div id="steerZone">
+    <div id="wheel"><div id="wheelRot">
+      <svg viewBox="-100 -100 200 200" aria-hidden="true">
+        <circle r="86" fill="rgba(10,14,26,.38)" stroke="#e9eef6" stroke-width="13"/>
+        <rect x="-86" y="-8" width="172" height="16" rx="6" fill="#e9eef6"/>
+        <rect x="-8" y="0" width="16" height="86" rx="6" fill="#e9eef6"/>
+        <circle r="22" fill="#e9eef6"/>
+        <rect x="-11" y="-98" width="22" height="26" rx="5" fill="#ff3b3b"/>
+      </svg>
+    </div></div>
+    <div id="arrows"><div class="pedal" id="btnL" role="button">◀</div><div class="pedal" id="btnR" role="button">▶</div></div>
+  </div>
+  <div id="pedalZone">
+    <div class="pedal" id="btnPit" role="button">STANDS</div>
+    <div id="pedalRow"><div class="pedal" id="btnBrake" role="button">FREIN</div><div class="pedal" id="btnGas" role="button">GAZ</div></div>
+  </div>
 </div>
 
 <div id="title"><div class="tbox">
   <div class="logo">NASDES</div><div class="tag">COURSE SUR OVALE · ARCADE</div>
-  <div class="tbtn main" id="tPlay" role="button">JOUER<small id="tPlaySub"></small></div>
-  <div class="tbtn" id="tSettings" role="button">RÉGLAGES</div>
+  <div class="tbtn main" id="tPlay" role="button">CARRIÈRE<small id="tPlaySub"></small></div>
+  <div class="tbtn" id="tQuick" role="button">COURSE RAPIDE<small id="tQuickSub"></small></div>
+  <div class="tbtn" id="tSettings" role="button">RÉGLAGES · CALIBRAGE</div>
   <div class="tbtn" id="tHelp" role="button">COMMENT JOUER</div>
-  <div class="tfoot">Entrée pour jouer · 22 voitures · stands · garage · sponsors</div>
+  <div class="tfoot">Entrée pour jouer · 22 voitures · saisons · stands · garage · sponsors</div>
+</div></div>
+
+<div id="hub"><div class="box wide">
+  <div class="gh"><div><h2 id="hubTitle">CARRIÈRE</h2><div id="hubSub" class="subline"></div></div><div id="hubMoney"></div></div>
+  <div class="cols"><div id="hubNext"></div><div id="hubStand"></div></div>
+  <div class="btns"><div class="btn alt" id="hubMenu" role="button">MENU</div><div class="btn alt" id="hubGarage" role="button">GARAGE</div><div class="btn" id="hubGo" role="button">COURSE <small>(Entrée)</small></div></div>
+</div></div>
+
+<div id="newc"><div class="box">
+  <h2>NOUVELLE CARRIÈRE</h2><div class="note" style="margin:4px 0 10px;font-size:12px;opacity:.8">Quel pilote es-tu ? Ce choix règle les aides, la difficulté et les gains. Tout reste modifiable dans RÉGLAGES.</div>
+  <div id="ncLevels"></div>
+  <div class="btns"><div class="btn alt" id="ncBack" role="button">RETOUR</div><div class="btn" id="ncGo" role="button">COMMENCER</div></div>
+</div></div>
+
+<div id="season"><div class="box wide">
+  <h2 id="seTitle">FIN DE SAISON</h2><div id="seSub" class="subline"></div>
+  <div class="cols"><div id="seInfo"></div><div id="seTable"></div></div>
+  <div class="btns"><div class="btn" id="seGo" role="button">SAISON SUIVANTE</div></div>
+</div></div>
+
+<div id="calib"><div class="box">
+  <div class="gh"><h2>CALIBRAGE</h2><div class="btn sm" id="calBack" role="button">TERMINÉ</div></div>
+  <div id="calLive"><div id="calHint">Essaie tes commandes : la barre doit suivre ta direction, GAZ et FREIN doivent s'allumer.</div><div id="calBar"><i id="calFill"></i><u></u></div><div id="calPed"><span id="calG">GAZ</span><span class="br" id="calB">FREIN</span></div></div>
+  <div id="calRows"></div>
 </div></div>
 
 <div id="results"><div class="box wide">
   <h2 id="resTitle">ARRIVÉE</h2><div id="resSub"></div>
   <div class="cols"><div id="resGains"></div><div id="resList"></div></div>
-  <div class="btns"><div class="btn alt" id="btnGarage" role="button">GARAGE</div><div class="btn" id="btnAgain" role="button">COURSE SUIVANTE <small>(Entrée)</small></div></div>
+  <div class="btns"><div class="btn alt" id="btnGarage" role="button">GARAGE</div><div class="btn" id="btnAgain" role="button"><span id="againTxt">COURSE SUIVANTE</span> <small>(Entrée)</small></div></div>
 </div></div>
 
 <div id="garage"><div class="box wide">
@@ -255,7 +329,7 @@ body.inmenu #hud,body.inmenu #touch,body.inmenu #help{visibility:hidden}
       <div class="kv"><b>Caméra</b><span>C</span></div><div class="kv"><b>Replacer la voiture</b><span>R</span></div>
       <div class="kv"><b>Pause · réglages</b><span>P · Échap</span></div><div class="kv"><b>Recommencer</b><span>Entrée</span></div>
       <h3 style="margin-top:12px">TACTILE</h3>
-      <div class="kv"><b>Volant</b><span>fais tourner ton doigt autour du centre</span></div><div class="kv"><b>GAZ · FREIN</b><span>boutons à droite</span></div><div class="kv"><b>STANDS</b><span>au-dessus du frein</span></div>
+      <div class="kv"><b>Volant ou flèches</b><span>au choix dans RÉGLAGES · CALIBRAGE</span></div><div class="kv"><b>GAZ · FREIN</b><span>boutons à droite</span></div><div class="kv"><b>STANDS</b><span>au-dessus du frein</span></div>
     </div>
     <div><h3>RÈGLES</h3>
       <p>Course sur ovale, dans le sens inverse des aiguilles d'une montre. À chaque arrivée : <b>gain de position</b>, <b>prime par dépassement</b> et <b>contrats de sponsors</b>, à dépenser au <b>garage</b>.</p>
@@ -263,6 +337,8 @@ body.inmenu #hud,body.inmenu #touch,body.inmenu #help{visibility:hidden}
       <p><b>Drapeau jaune</b> après un accident : allure limitée, dépassements interdits, épaves évacuées.</p>
       <p><b>Dégâts</b> : vitesse et direction en souffrent. Aux <b>stands</b> (touche E), la voiture est réparée et chausse des pneus neufs, contre de l'argent. À 100 % de dégâts, la voiture abandonne.</p>
       <p><b>Pneus</b> : ils s'usent surtout en virage et font perdre de l'adhérence.</p>
+      <p><b>Carrière</b> : saisons de 6 manches, classement aux points, contrat de saison, rival. Les meilleurs montent de division, les derniers descendent.</p>
+      <p><b>Aides</b> (RÉGLAGES) : l'aide à la conduite garde ton couloir quand tu lâches la direction et coupe le gaz avant un mur ; les conseils affichent LÂCHE / FREINE avant un virage ; le début de course est protégé (moins de dégâts).</p>
     </div>
   </div>
   <div class="btns"><div class="btn" id="btnHowBack" role="button">COMPRIS</div></div>
@@ -300,7 +376,8 @@ const CFG = {
     wallGap: 1.0,       // distance entre bord d'asphalte et mur extérieur
     infield: 44         // largeur de l'intérieur avant la barrière (m, depuis le bord d'asphalte)
   },
-  race: { cars: 22, laps: 10, gridGap: 9, playerSlot: 12, goTime: 5, paceSpeed: 30, cautionMin: 35, cautionMax: 90 },
+  race: { cars: 22, laps: 10, gridGap: 9, playerSlot: 12, goTime: 5, paceSpeed: 30, cautionMin: 35, cautionMax: 90,
+    grace: [[0, 1], [6, 0.5], [10, 0.25]] },   // protection du départ du joueur selon l'aide choisie (aucune / légère / forte) : [durée (s) après GO, multiplicateur des dégâts]
   pit: {                // complexe des stands : côté intérieur de la ligne droite des stands (abscisses s signées, 0 = ligne d'arrivée)
     lat: 20, stallLat: 27.2,                  // axe de la voie des stands / des boîtes (écart latéral, + = vers l'intérieur)
     count: 22, stall0: -99, gap: 9,           // une boîte par voiture, tous les 9 m
@@ -330,10 +407,52 @@ const CFG = {
     up: {                                         // base : prix du niveau 1, grow : hausse de prix à chaque niveau
       engine: { base: 2400, grow: 1.65, vMax: 1.2, accel: 0.8 },           // par niveau : vitesse max (m/s) et accélération
       tires: { base: 1800, grow: 1.65, grip: 0.28, brake: 0.3, wear: 0.08 },// par niveau : adhérence, freinage, usure en moins
-      body: { base: 1500, grow: 1.65, armor: 0.10, mass: 40 }              // par niveau : dégâts en moins, masse en plus (kg)
+      body: { base: 1500, grow: 1.65, armor: 0.10, mass: 40 },             // par niveau : dégâts en moins, masse en plus (kg)
+      crew: { base: 1200, grow: 1.6, stop: 0.4, perPct: 0.012, repair: 0.08 } // équipe des stands, par niveau : arrêt plus court (s, et s par % de dégâts), réparations moins chères
     }
   },
   tire: { rate: 0.003, base: 0.35, gripLoss: 0.22, exp: 1.2 },   // usure/s = rate·(base + charge latérale^1,5 + freinage) ; perte d'adhérence = gripLoss·usure^exp
+  /* mode CARRIÈRE : saisons de 6 manches à 22 voitures, 4 divisions, classement aux points, contrat de saison, rival.
+     Une seule piste physique : les « circuits » diffèrent par la longueur de course, la lumière et les conditions (adhérence, usure des pneus, erreurs). */
+  career: {
+    races: 6,
+    levels: [   // choisi à la création : aides de départ, ajustement de l'allure adverse (± en %), erreurs adverses, gains, dégâts
+      { name: 'Débutant', hint: 'Aides fortes (direction et vitesse en virage), adversaires indulgents, dégâts réduits.', assist: 2, adj: -0.03, mist: 0.6, pay: 0.9, dmg: 0 },
+      { name: 'Confirmé', hint: 'Aides légères, adversaires équilibrés. Le bon choix si tu as déjà joué à des jeux de course.', assist: 1, adj: -0.01, mist: 0.9, pay: 1, dmg: 1 },
+      { name: 'Expert', hint: 'Aucune aide, adversaires agressifs, dégâts réalistes, gains majorés.', assist: 0, adj: 0.01, mist: 1.15, pay: 1.2, dmg: 1 }
+    ],
+    divs: [     // pace : allure de base · mist : erreurs · prog : « âge » des adversaires (voir AIProg) · pay : gains · promote : places qui montent · relegate : dernières places qui descendent
+      { name: 'Ligue Régionale', short: 'LIGUE', pace: 0.96, mist: 0.5, prog: 0, pay: 0.5, promote: 5, relegate: 0, col: '#38e07b' },
+      { name: 'Série Nationale', short: 'SÉRIE', pace: 0.98, mist: 0.8, prog: 8, pay: 0.65, promote: 5, relegate: 4, col: '#4db5ff' },
+      { name: 'Coupe Élite', short: 'ÉLITE', pace: 0.997, mist: 1.0, prog: 16, pay: 0.85, promote: 4, relegate: 4, col: '#ffb020' },
+      { name: 'Grand Prix Légende', short: 'LÉGENDE', pace: 1.015, mist: 1.2, prog: 24, pay: 1.1, promote: 0, relegate: 5, col: '#ff5a5a' }
+    ],
+    venues: [   // laps : tours · sky : ambiance · grip/wear/mist/pay/pts : multiplicateurs de la manche · note : ce que le joueur doit savoir
+      { id: 'riverside', name: 'Riverside 200', laps: 8, sky: 'day', grip: 1, wear: 1, mist: 1, pay: 1, pts: 1, note: 'Jour · piste neutre' },
+      { id: 'sunset', name: 'Sunset Speedway 250', laps: 8, sky: 'dusk', grip: 0.985, wear: 1.1, mist: 1, pay: 1, pts: 1, note: 'Crépuscule · piste un peu glissante' },
+      { id: 'redrock', name: 'Redrock Sprint', laps: 6, sky: 'hot', grip: 0.965, wear: 1.35, mist: 1.15, pay: 1.1, pts: 1, note: 'Piste brûlante · pneus fragiles · course courte', tone: 'hot' },
+      { id: 'lake', name: 'Lakeside 300', laps: 10, sky: 'grey', grip: 1, wear: 0.95, mist: 0.9, pay: 1, pts: 1, note: 'Ciel couvert · course longue', tone: 'cool' },
+      { id: 'night', name: 'Night Thunder 250', laps: 8, sky: 'night', grip: 0.985, wear: 1, mist: 1.2, pay: 1.1, pts: 1, note: 'Nuit · bagarre, plus d\'erreurs', tone: 'night' },
+      { id: 'final', name: 'Grand Prix Final 400', laps: 12, sky: 'dusk', grip: 1, wear: 1.15, mist: 1.1, pay: 1.4, pts: 1.5, note: 'Finale · points ×1,5 · course longue' }
+    ],
+    skies: {    // bg : fond et brouillard · hemi/sun : intensité des lumières · tint : teinte du dôme du ciel
+      day: { bg: 0xcfe9f7, hemi: 0.78, sun: 0.62, sunCol: 0xfff1d8, tint: 0xffffff },
+      dusk: { bg: 0xf0b48c, hemi: 0.66, sun: 0.5, sunCol: 0xffa860, tint: 0xffc59a },
+      hot: { bg: 0xf9e4b0, hemi: 0.85, sun: 0.75, sunCol: 0xfff0c0, tint: 0xfff0c8 },
+      grey: { bg: 0xb4c0ca, hemi: 0.78, sun: 0.22, sunCol: 0xe0e8f0, tint: 0xb4c0cc },
+      night: { bg: 0x1a2342, hemi: 0.62, sun: 0.28, sunCol: 0x8fa6ff, tint: 0x27325c }
+    },
+    ptsDnf: 4, pointsTop: 40,           // points : 1er 40, puis 37 − rang (2e 35 … 22e 15), abandon 4
+    rivalPay: 500, seasonPay: 4500,     // prime pour avoir devancé le rival ; prime de fin de saison (1er) × gains de division, −15 % par place
+    contracts: [  // contrat principal de la saison
+      { id: 'top', make: (d) => { const n = [10, 8, 6, 5][d]; return { target: n, reward: 3500, text: 'Finir dans les ' + n + ' premiers du championnat' }; } },
+      { id: 'win', make: () => ({ target: 1, reward: 4500, text: 'Gagner au moins une course' }) },
+      { id: 'podiums', make: (d) => { const n = d < 2 ? 2 : 3; return { target: n, reward: 5000, text: 'Monter ' + n + ' fois sur le podium' }; } },
+      { id: 'clean', make: () => ({ target: 0, reward: 3000, text: 'Aucun abandon de toute la saison' }) },
+      { id: 'rival', make: () => ({ target: 1, reward: 4000, text: 'Finir devant ton rival au championnat' }) }
+    ],
+    coach: { step: 0.004, cap: 0.02 }   // adaptation automatique : ± 0,4 % d'allure adverse par manche, plafonnée à ± 2 %
+  },
   car: { length: 4.8, width: 1.96, wheelbase: 2.9, mass: 1500 },
   phys: {
     hz: 120,            // pas de simulation minimal (Hz)
@@ -368,6 +487,8 @@ function hash2(a, b) {
 }
 /* valeurs actives des réglages du joueur (calculées par Game.applyOptions) */
 const Diff = { pace: 1, mist: 1, prog: 1, pay: 1, dmg: 1 };
+/* conditions de piste de la manche en cours (carrière) : adhérence, usure des pneus, erreurs des adversaires, gains, points */
+const Cond = { grip: 1, wear: 1, mist: 1, pay: 1, pts: 1 };
 function fmtTime(t) {
   if (!isFinite(t) || t < 0) return '—';
   const m = Math.floor(t / 60), s = t - m * 60;
@@ -840,7 +961,7 @@ function carPerf(car, out) {
   const P = car.P, z = car.dz, dk = car.draft, tot = car.dmg / 100, f = z.f / 100, r = z.r / 100, s = clamp((z.l + z.rt) / 100, 0, 1);
   out.vMax = P.vMax * clamp(1 - 0.30 * f - 0.10 * r - 0.20 * tot, 0.4, 1) * (1 + PH.draftV * dk);
   out.accel = P.accel * clamp(1 - 0.30 * r - 0.15 * f - 0.15 * tot, 0.35, 1) * (1 + PH.draftA * dk);
-  out.grip = P.grip * clamp(1 - 0.30 * s - 0.10 * f - 0.05 * tot, 0.55, 1) * (1 - PH.draftGrip * dk) * (1 - CFG.tire.gripLoss * Math.pow(car.tire, CFG.tire.exp));
+  out.grip = P.grip * clamp(1 - 0.30 * s - 0.10 * f - 0.05 * tot, 0.55, 1) * (1 - PH.draftGrip * dk) * (1 - CFG.tire.gripLoss * Math.pow(car.tire, CFG.tire.exp)) * Cond.grip;
   out.brake = P.brake * clamp(1 - 0.25 * tot, 0.6, 1);
   return out;
 }
@@ -905,7 +1026,7 @@ function stepCar(car, h) {
   car.x += car.vx * h; car.z += car.vz * h;
 
   // usure des pneus : charge latérale (virages), freinage et temps
-  if (!car.hold) car.tire = Math.min(1, car.tire + CFG.tire.rate * (car.P.wear || 1) * (CFG.tire.base + Math.pow(Math.min(Math.abs(car.aLat) / 24, 1.4), 1.5) + 0.3 * brk) * h);
+  if (!car.hold) car.tire = Math.min(1, car.tire + CFG.tire.rate * (car.P.wear || 1) * Cond.wear * (CFG.tire.base + Math.pow(Math.min(Math.abs(car.aLat) / 24, 1.4), 1.5) + 0.3 * brk) * h);
   collideWalls(car);
   Track.project(car.x, car.z, pj);
   car.vf = vf; car.vl = vl;
@@ -1283,17 +1404,20 @@ const Pit = (() => {
 })();
 
 /* =====================================================================
-   6. CONTRÔLES : clavier + tactile (volant virtuel, gaz, frein), détection automatique
+   6. CONTRÔLES : clavier + tactile (volant virtuel OU flèches, gaz, frein), détection automatique, calibrage (sensibilité, zone morte, retour au centre)
    ===================================================================== */
 const Input = (() => {
   const keys = { up: false, down: false, left: false, right: false };
   const st = { throttle: 0, brake: 0, steer: 0, touch: false };
+  /* calibrage (réglé par Game.applyOptions) : sens = amplitude de la direction · dead = zone morte autour du centre · ret = vitesse de retour au centre du clavier
+     curve = finesse du clavier autour du centre (1 = linéaire) · speedK = le clavier devient plus progressif à haute vitesse */
+  const cfg = { sens: 1, dead: 0, ret: 1, curve: 1, speedK: 0 };
   const MAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
   const WHEEL_MAX = 1.75;                // ≈ 100° de rotation pour la pleine direction
-  let kb = 0, wheel = 0, wheelPtr = -1, wheelLast = 0, wheelRect = null, gasPtr = -1, brkPtr = -1;
+  let kb = 0, wheel = 0, wheelPtr = -1, wheelLast = 0, wheelRect = null, gasPtr = -1, brkPtr = -1, lPtr = -1, rPtr = -1, speed = 0;
   const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
   const handlers = {};
-  const wheelEl = $('wheel'), wheelRot = $('wheelRot'), gasEl = $('btnGas'), brkEl = $('btnBrake');
+  const wheelEl = $('wheel'), wheelRot = $('wheelRot'), gasEl = $('btnGas'), brkEl = $('btnBrake'), lEl = $('btnL'), rEl = $('btnR');
 
   function setTouch(on) { if (st.touch !== on) { st.touch = on; document.body.classList.toggle('touch', on); } }
   const act = (name) => { if (handlers[name]) handlers[name](); };
@@ -1316,7 +1440,7 @@ const Input = (() => {
       else if (e.code === 'F3') { e.preventDefault(); document.body.classList.toggle('debug'); }
     });
     window.addEventListener('keyup', (e) => { const k = MAP[e.code]; if (k) { keys[k] = false; e.preventDefault(); } });
-    window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; wheelPtr = gasPtr = brkPtr = -1; gasEl.classList.remove('on'); brkEl.classList.remove('on'); });
+    window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; wheelPtr = gasPtr = brkPtr = lPtr = rPtr = -1; for (const el of [gasEl, brkEl, lEl, rEl]) el.classList.remove('on'); });
 
     // volant : on tourne le doigt autour du centre, comme un vrai volant
     wheelEl.addEventListener('pointerdown', (e) => {
@@ -1334,7 +1458,7 @@ const Input = (() => {
     const endWheel = (e) => { if (e.pointerId === wheelPtr) wheelPtr = -1; };
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((n) => wheelEl.addEventListener(n, endWheel));
 
-    // pédales
+    // pédales et flèches
     const bindPedal = (el, get, set) => {
       el.addEventListener('pointerdown', (e) => { if (get() !== -1) return; e.preventDefault(); setTouch(true); set(e.pointerId); el.classList.add('on'); try { el.setPointerCapture(e.pointerId); } catch (_) {} });
       const end = (e) => { if (e.pointerId === get()) { set(-1); el.classList.remove('on'); } };
@@ -1342,6 +1466,8 @@ const Input = (() => {
     };
     bindPedal(gasEl, () => gasPtr, (v) => { gasPtr = v; });
     bindPedal(brkEl, () => brkPtr, (v) => { brkPtr = v; });
+    bindPedal(lEl, () => lPtr, (v) => { lPtr = v; });
+    bindPedal(rEl, () => rPtr, (v) => { rPtr = v; });
     $('btnPit').addEventListener('pointerdown', (e) => { e.preventDefault(); setTouch(true); act('pit'); });
 
     window.addEventListener('touchstart', () => setTouch(true), { passive: true });
@@ -1351,17 +1477,21 @@ const Input = (() => {
   }
 
   function update(dt) {
-    const tgt = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
-    // le clavier émule un volant analogique : montée progressive, retour au centre rapide
-    const rate = tgt === 0 ? 6 : (kb !== 0 && Math.sign(tgt) !== Math.sign(kb) ? 9 : 3.2);
+    const tgt = (keys.left || lPtr !== -1 ? 1 : 0) - (keys.right || rPtr !== -1 ? 1 : 0);
+    // le clavier émule un volant analogique : montée progressive, retour au centre rapide ; à haute vitesse la montée est plus lente (micro-corrections plus faciles)
+    const sp = clamp((speed - 30) / 40, 0, 1);
+    const rate = tgt === 0 ? 6 * cfg.ret : (kb !== 0 && Math.sign(tgt) !== Math.sign(kb) ? 9 : 3.2 * (1 - cfg.speedK * sp));
     kb += clamp(tgt - kb, -rate * dt, rate * dt);
     if (wheelPtr === -1 && wheel !== 0) { wheel *= Math.exp(-dt * 12); if (Math.abs(wheel) < 0.004) wheel = 0; }
-    st.steer = clamp(kb - wheel / WHEEL_MAX, -1, 1);     // volant horaire = droite = steer négatif
+    const kc = cfg.curve === 1 ? kb : Math.sign(kb) * Math.pow(Math.abs(kb), 1 + (cfg.curve - 1) * (1 + sp));
+    let s = clamp((kc - wheel / WHEEL_MAX) * cfg.sens, -1, 1);     // volant horaire = droite = steer négatif
+    if (cfg.dead > 0) { const a = Math.abs(s); s = a < cfg.dead ? 0 : Math.sign(s) * (a - cfg.dead) / (1 - cfg.dead); }
+    st.steer = s;
     st.throttle = keys.up || gasPtr !== -1 ? 1 : 0;
     st.brake = keys.down || brkPtr !== -1 ? 1 : 0;
-    if (st.touch) wheelRot.style.transform = 'rotate(' + (wheel * 57.2958).toFixed(1) + 'deg)';
+    if (st.touch && !document.body.classList.contains('arrows')) wheelRot.style.transform = 'rotate(' + (wheel * 57.2958).toFixed(1) + 'deg)';
   }
-  return { state: st, init, update, on: (n, f) => { handlers[n] = f; } };
+  return { state: st, cfg, init, update, setSpeed: (v) => { speed = v; }, on: (n, f) => { handlers[n] = f; } };
 })();
 
 /* =====================================================================
@@ -1428,7 +1558,7 @@ function mulberry32(a) {
 }
 const hex6 = (n) => '#' + n.toString(16).padStart(6, '0');
 
-const AIProg = { v: 0, g: 0 };   // les adversaires progressent d'une course à l'autre (fixé par Game.startRace)
+const AIProg = { v: 0, g: 0, a: 0, b: 0, seed: 0 };   // seed ≠ 0 (carrière) : chaque pilote adverse garde le même niveau et la même agressivité toute la carrière   // les adversaires progressent d'une course à l'autre (fixé par Game.startRace)
 const AI = (() => {
   const T = Track, tmp = {};
   const CAR_L = CFG.car.length, LANE_W = 3.2, ABRAKE = 12;
@@ -1438,10 +1568,11 @@ const AI = (() => {
 
   /* personnalité + (optionnel) caractéristiques mécaniques ; le joueur en pilotage auto garde sa voiture */
   function make(car, rng, gridLat, perf) {
-    const skill = rng();
-    if (perf) { car.P.vMax = 74 + 3 * skill + AIProg.v; car.P.grip = 23.2 + 1.2 * skill + AIProg.g; car.P.accel = 10.3 + 1.0 * skill; car.P.brake = 22 + 3 * skill; }
+    let skill = rng(); const ar = rng();     // l'ordre des tirages reste inchangé : mêmes courses pour la même graine
+    if (AIProg.seed) skill = Career.skillOf(AIProg.seed, car.id);
+    if (perf) { car.P.vMax = 74 + 3 * skill + AIProg.v; car.P.grip = 23.2 + 1.2 * skill + AIProg.g; car.P.accel = 10.3 + 1.0 * skill + AIProg.a; car.P.brake = 22 + 3 * skill + AIProg.b; }
     car.ai = {
-      skill, aggr: 0.2 + 0.75 * rng(), baseLat: clamp(gridLat + (rng() - 0.5) * 2, LANE_MIN, LANE_MAX), lat: car.pj.lat,
+      skill, aggr: 0.2 + 0.75 * (AIProg.seed ? Career.aggrOf(AIProg.seed, car.id) : ar), baseLat: clamp(gridLat + (rng() - 0.5) * 2, LANE_MIN, LANE_MAX), lat: car.pj.lat,
       wob: 0.5 + rng() * 0.8, ph: rng() * 6.283, mode: 'follow', cool: 7, block: 0, blockCool: 8 + rng() * 4,
       passTarget: null, passSide: 1, passT: 0, react: 0.1 + 0.4 * rng(), rec: false, recT: 0, recDir: 1, stuckT: 0, backT: 0
     };
@@ -1603,6 +1734,63 @@ const AI = (() => {
 })();
 
 /* =====================================================================
+   8c. AIDES À LA CONDUITE — uniquement sur la voiture du joueur (niveau 0 : aucune · 1 : légère · 2 : forte)
+   • Tenue de couloir : quand le joueur lâche la direction, la voiture garde son couloir (poursuite de la ligne, comme l'IA) ; dès qu'il braque, l'aide s'efface.
+   • Protection de virage : le gaz est coupé (puis un peu de frein au niveau 2) quand la vitesse dépasse ce que l'adhérence permet dans le virage à venir.
+   Le but : un clavier ou un doigt ne peut pas doser la direction au centième ; l'aide absorbe les micro-corrections sans supprimer la conduite.
+   ===================================================================== */
+const Assist = (() => {
+  const T = Track, tmp = {}, _p = { vMax: 0, accel: 0, grip: 0, brake: 0 };
+  const LV = [null,
+    { w: 0.72, kLim: 1.04, brake: 0 },        // légère : stabilise, coupe le gaz si on va tout droit dans le mur
+    { w: 0.95, kLim: 0.95, brake: 1 }];       // forte : conduite quasi automatique, le joueur gère gaz, frein et dépassements
+  let lane = 0, laneOn = false, level = 0, act = 0, sMem = 0;
+  /* vitesse maximale tenable d'ici 260 m dans le couloir latT (limite d'adhérence × k, avec anticipation du freinage) */
+  function limitAhead(car, grip, latT, k) {
+    const s = car.pj.s; let best = 1e9;
+    for (let d = 0; d <= 260; d += 20) {
+      const r = T.radiusAt(s + d); if (r === Infinity) continue;
+      const lim = k * Math.sqrt(grip * Math.max(40, r - latT));
+      best = Math.min(best, Math.sqrt(lim * lim + 2 * 10 * d));
+    }
+    return best;
+  }
+  /* raw : {steer, thr, brk} bruts du joueur -> out : entrées assistées */
+  function apply(car, raw, dt, out) {
+    out.steer = raw.steer; out.thr = raw.thr; out.brk = raw.brk;
+    act = Math.max(0, act - dt * 2.5);
+    const L = LV[level]; if (!L) { laneOn = false; return out; }
+    const pj = car.pj, v = Math.hypot(car.vx, car.vz);
+    if (car.out || car.pit || car.finished || car.surface !== 0 || v < 20 || Math.abs(car.vl) > 5.5 || Math.abs(pj.lat) > T.HW) { laneOn = false; return out; }   // pas d'aide à l'arrêt, hors piste, en glissade, aux stands
+    const pf = carPerf(car, _p), grip = pf.grip, mag = Math.abs(raw.steer);
+    // --- direction
+    if (!laneOn || mag > 0.2) { lane = pj.lat; laneOn = true; }          // le joueur conduit : le couloir mémorisé suit la voiture
+    lane = clamp(lane, -T.HW + 3.4, T.HW - 3.4);                          // jamais plus près que 3,4 m des murs
+    const Ld = Math.max(16, 0.55 * v + 6);
+    T.frame(pj.s + Ld, tmp);
+    const err = normAngle(Math.atan2(tmp.x + tmp.lx * lane - car.x, tmp.z + tmp.lz * lane - car.z) - car.th);
+    if (Math.abs(err) < 0.5) {
+      const wDes = v * 2 * Math.sin(err) / Ld, wCap = 1.1 * grip / Math.max(v, 4), x = clamp(wDes / wCap, -1, 1);
+      const xs = Math.sign(x) * Math.pow(Math.abs(x), 1 / 1.25);
+      const a = L.w * (1 - smooth01((mag - 0.05) / 0.45));                // poids de l'aide : 0 si le joueur braque franchement
+      out.steer = raw.steer * (1 - a) + xs * a;
+      if (a > 0.3 && Math.abs(xs) > 0.15) act = 1;
+    }
+    // --- vitesse : protection de virage
+    const lim = limitAhead(car, grip, pj.lat, L.kLim);
+    if (v > lim) {
+      const over = v - lim;
+      out.thr = raw.thr * clamp(1 - over / 3, 0, 1);
+      if (L.brake && over > 1.5) out.brk = Math.max(raw.brk, clamp((over - 1.5) / 6, 0, 0.9));
+      act = 1;
+    }
+    return out;
+  }
+  const limit = (car, k) => limitAhead(car, carPerf(car, _p).grip, car.pj.lat, k);
+  return { apply, limit, set level(v) { level = v; laneOn = false; }, get level() { return level; }, get active() { return act; }, reset() { laneOn = false; act = 0; } };
+})();
+
+/* =====================================================================
    9a. SAUVEGARDE (localStorage, tolérante aux erreurs), PRIX, CONTRATS DE SPONSORS
    ===================================================================== */
 const fmtMoney = (n) => '$ ' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
@@ -1611,17 +1799,52 @@ const upgradePrice = (cat, level) => Math.round(CFG.eco.up[cat].base * Math.pow(
 
 const Save = (() => {
   const KEY = 'nasdes.save.v1';
-  const OPT_MAX = { diff: 2, laps: 2, dmg: 2, units: 1, quality: 3, vol: 3, vib: 1, map: 1, cam: 2 };       // options : indices dans les listes du menu RÉGLAGES
-  const defaults = () => ({ v: 1, money: CFG.eco.startMoney, up: { engine: 0, tires: 0, body: 0 }, raceNo: 1, stats: { races: 0, wins: 0, podiums: 0, dnf: 0, passes: 0, earned: 0, bestLap: 0 }, opt: { diff: 1, laps: 1, dmg: 1, units: 0, quality: 0, vol: 2, vib: 1, map: 1, cam: 0 } });
+  const OPT_MAX = { diff: 2, laps: 2, dmg: 2, units: 1, quality: 3, vol: 3, vib: 1, map: 1, cam: 2,       // options : indices dans les listes du menu RÉGLAGES
+    assist: 2, autogas: 1, hint: 1, sens: 4, dead: 3, ret: 2, kcurve: 2, scheme: 1, hand: 1, tsize: 3, topac: 2, hud: 2, coach: 1 };
+  const coarse = () => { try { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } };
+  const optDefaults = () => ({ diff: 1, laps: 1, dmg: 1, units: 0, quality: 0, vol: 2, vib: 1, map: 1, cam: 0,
+    assist: coarse() ? 1 : 0, autogas: 0, hint: 1, sens: 2, dead: 0, ret: 1, kcurve: 0, scheme: 0, hand: 0, tsize: 1, topac: 1, hud: 1, coach: 1 });
+  const garage = () => ({ money: CFG.eco.startMoney, up: { engine: 0, tires: 0, body: 0, crew: 0 }, raceNo: 1, stats: { races: 0, wins: 0, podiums: 0, dnf: 0, passes: 0, earned: 0, bestLap: 0 } });
+  const careerDefaults = () => Object.assign(garage(), {
+    started: false, level: 1, seed: 1, season: 1, div: 0, sid: 1, round: 0, rival: 1,
+    table: {}, hist: [], contract: null, coach: { adj: 0, form: [] }, last: null, summary: null });
+  const defaults = () => Object.assign(garage(), { v: 1, opt: optDefaults(), career: careerDefaults() });
   let ok = true;
   const num = (x, a, b, d) => (typeof x === 'number' && isFinite(x) ? clamp(Math.round(x * 1000) / 1000, a, b) : d);
+  const int = (x, a, b, d) => Math.round(num(x, a, b, d));
+  const str = (x, n, d) => (typeof x === 'string' ? x.slice(0, n) : d);
+  function sanGarage(o, d) {
+    o.money = num(d.money, 0, 1e9, o.money); o.raceNo = int(d.raceNo, 1, 9999, 1);
+    for (const k of ['engine', 'tires', 'body', 'crew']) o.up[k] = int(d.up && d.up[k], 0, CFG.eco.maxLevel, 0);
+    if (d.stats && typeof d.stats === 'object') for (const k in o.stats) o.stats[k] = num(d.stats[k], 0, 1e9, 0);
+  }
+  function sanCareer(c) {          // la carrière est la partie la plus fragile : tout est borné et typé
+    const o = careerDefaults();
+    if (!c || typeof c !== 'object') return o;
+    sanGarage(o, c);
+    o.started = c.started === true; o.level = int(c.level, 0, 2, 1); o.seed = int(c.seed, 1, 2147483646, 1);
+    o.season = int(c.season, 1, 999, 1); o.div = int(c.div, 0, 3, 0); o.sid = int(c.sid, 1, 99, 1); o.round = int(c.round, 0, CFG.career.races - 1, 0);   // une saison terminée est toujours « fermée » (round remis à 0) : jamais 6/6 en attente
+    o.rival = int(c.rival, 1, CFG.race.cars - 1, 1);
+    for (let id = 0; id < CFG.race.cars; id++) { const t = c.table && c.table[id]; o.table[id] = { p: int(t && t.p, 0, 99999, 0), w: int(t && t.w, 0, 99, 0), t: int(t && t.t, 0, 99, 0), d: int(t && t.d, 0, 99, 0) }; }
+    if (Array.isArray(c.hist)) for (const h of c.hist.slice(-30)) if (h && typeof h === 'object') o.hist.push({ season: int(h.season, 1, 999, 1), div: int(h.div, 0, 3, 0), rank: int(h.rank, 1, 99, 1), pts: int(h.pts, 0, 99999, 0), prize: int(h.prize, 0, 1e9, 0), res: h.res === 'promo' || h.res === 'releg' ? h.res : 'stay' });
+    const k = c.contract;
+    if (k && typeof k === 'object' && CFG.career.contracts.some((x) => x.id === k.id)) o.contract = { id: k.id, brand: str(k.brand, 30, 'Sponsor'), text: str(k.text, 90, ''), target: int(k.target, 0, 999, 1), reward: int(k.reward, 0, 1e7, 0) };
+    if (c.coach && typeof c.coach === 'object') { o.coach.adj = num(c.coach.adj, -CFG.career.coach.cap, CFG.career.coach.cap, 0); if (Array.isArray(c.coach.form)) o.coach.form = c.coach.form.slice(-3).map((x) => num(x, 0, 1, 0.5)); }
+    if (c.last && typeof c.last === 'object') o.last = { rank: int(c.last.rank, 0, 99, 0), pts: int(c.last.pts, 0, 99999, 0), venue: str(c.last.venue, 40, '') };
+    const m = c.summary;
+    if (m && typeof m === 'object') {
+      o.summary = { season: int(m.season, 1, 999, 1), div: int(m.div, 0, 3, 0), rank: int(m.rank, 1, 99, 1), pts: int(m.pts, 0, 99999, 0), prize: int(m.prize, 0, 1e9, 0), promo: int(m.promo, 0, 1e9, 0),
+        res: m.res === 'promo' || m.res === 'releg' ? m.res : 'stay', cOk: m.cOk === true, cText: str(m.cText, 90, ''), cBrand: str(m.cBrand, 30, ''), cReward: int(m.cReward, 0, 1e7, 0),
+        top: Array.isArray(m.top) ? m.top.slice(0, CFG.race.cars).map((r) => ({ id: int(r && r.id, 0, CFG.race.cars - 1, 0), p: int(r && r.p, 0, 99999, 0), w: int(r && r.w, 0, 99, 0) })) : [] };
+    }
+    return o;
+  }
   function sanitize(d) {          // jamais de confiance : une sauvegarde peut être vieille, tronquée ou modifiée à la main
     const o = defaults();
     if (!d || typeof d !== 'object' || d.v !== 1) return o;
-    o.money = num(d.money, 0, 1e9, o.money); o.raceNo = Math.round(num(d.raceNo, 1, 9999, 1));
-    for (const k of ['engine', 'tires', 'body']) o.up[k] = Math.round(num(d.up && d.up[k], 0, CFG.eco.maxLevel, 0));
-    if (d.stats && typeof d.stats === 'object') for (const k in o.stats) o.stats[k] = num(d.stats[k], 0, 1e9, 0);
-    if (d.opt && typeof d.opt === 'object') for (const k in OPT_MAX) o.opt[k] = Math.round(num(d.opt[k], 0, OPT_MAX[k], o.opt[k]));
+    sanGarage(o, d);
+    if (d.opt && typeof d.opt === 'object') for (const k in OPT_MAX) o.opt[k] = int(d.opt[k], 0, OPT_MAX[k], o.opt[k]);
+    o.career = sanCareer(d.career);
     return o;
   }
   function load() {
@@ -1630,7 +1853,7 @@ const Save = (() => {
   }
   function save(d) { try { window.localStorage.setItem(KEY, JSON.stringify(d)); ok = true; } catch (e) { ok = false; } return ok; }
   function wipe() { try { window.localStorage.removeItem(KEY); ok = true; } catch (e) { ok = false; } }
-  return { load, save, wipe, defaults, sanitize, OPT_MAX, get ok() { return ok; } };
+  return { load, save, wipe, defaults, sanitize, careerDefaults, OPT_MAX, get ok() { return ok; } };
 })();
 
 const BRANDS = ['Volta Bank', 'NitroX', 'Delta Brasserie', 'Orbit Télécom', 'Kestrel Pneus', 'Apex Carburants', 'Nordik Assurances', 'Zénith Motors'];
@@ -1655,6 +1878,121 @@ function pickSponsors(raceNo, rng) {   // un contrat facile, un moyen, un diffic
     return { id, tier, kind: OBJ[id].kind, brand: brands.pop(), text: o.text, target: o.target, reward: o.reward, prog: 0, done: false };
   });
 }
+
+/* =====================================================================
+   9b. CARRIÈRE — logique pure (sans DOM) : calendrier, points, classement, contrat de saison, rival, montée / descente, adaptation du niveau
+   ===================================================================== */
+const Career = (() => {
+  const C = CFG.career, NC = CFG.race.cars;
+  const skillOf = (seed, id) => hash2(seed, id * 17 + 3);        // niveau et agressivité des pilotes adverses : fixes pour toute la carrière
+  const aggrOf = (seed, id) => hash2(seed + 77, id * 31 + 5);
+  const dm = (d) => C.divs[d.div];
+  /* calendrier de la saison : les 5 premiers circuits dans un ordre mélangé (selon la saison et la division), la finale à la fin */
+  function venues(d) {
+    const rng = mulberry32((d.seed + d.season * 7919 + d.div * 104729) | 0), pool = C.venues.filter((v) => v.id !== 'final');
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+    return pool.slice(0, C.races - 1).concat(C.venues.filter((v) => v.id === 'final'));
+  }
+  const venue = (d) => venues(d)[Math.min(d.round, C.races - 1)];
+  const emptyTable = () => { const t = {}; for (let i = 0; i < NC; i++) t[i] = { p: 0, w: 0, t: 0, d: 0 }; return t; };
+  const tie = (id) => (id === 0 ? CFG.race.playerSlot - 0.5 : id);      // à égalité de points, le joueur n'est pas systématiquement premier
+  const cmp = (a, b) => b.p - a.p || b.w - a.w || b.t - a.t || a.d - b.d || tie(a.id) - tie(b.id);
+  function standings(d) { const a = []; for (let id = 0; id < NC; id++) { const r = d.table[id] || { p: 0, w: 0, t: 0, d: 0 }; a.push({ id, p: r.p, w: r.w, t: r.t, d: r.d }); } return a.sort(cmp); }
+  const rankOf = (d, id) => standings(d).findIndex((r) => r.id === id) + 1;
+  const racePoints = (rank, out, mult) => (out ? C.ptsDnf : Math.round((rank === 1 ? C.pointsTop : 37 - rank) * mult));
+  const aiAge = (d) => Math.min(30, dm(d).prog + d.round * 0.5 + (d.sid - 1) * 1.0);   // « âge » des adversaires : leur voiture progresse avec la division, la saison et les manches
+
+  function pickContract(d, rng) {
+    const c = C.contracts[Math.floor(rng() * C.contracts.length)], o = c.make(d.div), dv = dm(d);
+    return { id: c.id, brand: BRANDS[Math.floor(rng() * BRANDS.length)], text: o.text, target: o.target, reward: Math.round(o.reward * dv.pay / 50) * 50 };
+  }
+  function pickRival(d, level) {      // 1re saison : un adversaire plus ou moins fort selon le niveau choisi (Débutant : milieu de peloton ; Expert : un des meilleurs)
+    const ids = []; for (let i = 1; i < NC; i++) ids.push(i);
+    ids.sort((a, b) => skillOf(d.seed, b) - skillOf(d.seed, a));
+    return ids[[8, 4, 1][level] || 4];
+  }
+  function start(level, seed) {
+    const d = Save.careerDefaults(), lv = C.levels[level];
+    d.started = true; d.level = level; d.seed = seed; d.table = emptyTable(); d.rival = pickRival(d, level);
+    d.contract = pickContract(d, mulberry32(seed ^ 0x5bd1e995));
+    d.coach = { adj: 0, form: [] };
+    return d;
+  }
+  /* classement de départ : par points, ou au hasard (joueur au milieu) avant la première manche */
+  function grid(d, rng) {
+    const ids = []; for (let i = 0; i < NC; i++) ids.push(i);
+    if (standings(d).every((r) => r.p === 0)) {
+      const ai = ids.filter((i) => i !== 0); for (let i = ai.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = ai[i]; ai[i] = ai[j]; ai[j] = t; }
+      ai.splice(Math.min(CFG.race.playerSlot, ai.length), 0, 0); return ai;
+    }
+    return standings(d).map((r) => r.id);
+  }
+  /* enregistre le résultat d'une manche : `order` = voitures classées (joueur compris) ; renvoie le résumé pour l'écran de résultats */
+  function record(d, order, v) {
+    const wasZero = standings(d).every((r) => r.p === 0), before0 = rankOf(d, 0), fin = order.filter((c) => !c.out), rk = {};
+    fin.forEach((c, i) => { rk[c.id] = i + 1; });
+    let mine = 0, rivalPts = 0, rivalRank = 0;
+    for (const c of order) {
+      const out = !!c.out, r = d.table[c.id], pts = racePoints(rk[c.id], out, v.pts);
+      r.p += pts; if (!out && rk[c.id] === 1) r.w++; if (!out && rk[c.id] <= 3) r.t++; if (out) r.d++;
+      if (c.id === 0) mine = pts;
+      if (c.id === d.rival) { rivalPts = pts; rivalRank = out ? 0 : rk[c.id]; }
+    }
+    d.round = Math.min(C.races, d.round + 1);
+    const me = order.find((c) => c.id === 0), myRank = me && !me.out ? rk[0] : 0;
+    const after = rankOf(d, 0);
+    return { rank: myRank, pts: mine, before: wasZero ? after : before0, after, rivalPts, rivalRank, rivalAhead: !!(rivalRank && (!myRank || rivalRank < myRank)), done: d.round >= C.races };
+  }
+  /* adaptation automatique : une bonne série durcit légèrement les adversaires, une mauvaise série les assouplit */
+  function coach(d, rank, enabled) {
+    const z = rank ? (NC + 1 - rank) / NC : 0, f = d.coach.form; f.push(Math.round(z * 100) / 100); while (f.length > 3) f.shift();
+    if (!enabled || f.length < 2) return 0;
+    const avg = f.reduce((a, b) => a + b, 0) / f.length, old = d.coach.adj;
+    if (avg >= 0.8) d.coach.adj = Math.min(C.coach.cap, old + C.coach.step); else if (avg <= 0.35) d.coach.adj = Math.max(-C.coach.cap, old - C.coach.step);
+    return Math.round((d.coach.adj - old) * 1000) / 10;      // en %
+  }
+  function contractOk(d, rank) {
+    const k = d.contract, me = d.table[0]; if (!k) return false;
+    switch (k.id) {
+      case 'top': return rank <= k.target;
+      case 'win': return me.w >= k.target;
+      case 'podiums': return me.t >= k.target;
+      case 'clean': return me.d === 0;
+      case 'rival': return me.p > d.table[d.rival].p;
+    }
+    return false;
+  }
+  function contractProgress(d) {
+    const k = d.contract, me = d.table[0]; if (!k) return '';
+    switch (k.id) {
+      case 'top': return 'Actuellement ' + rankOf(d, 0) + 'e';
+      case 'win': return me.w + '/' + k.target + ' victoire';
+      case 'podiums': return me.t + '/' + k.target + ' podiums';
+      case 'clean': return me.d + ' abandon' + (me.d > 1 ? 's' : '');
+      case 'rival': return me.p + ' pts contre ' + d.table[d.rival].p;
+    }
+    return '';
+  }
+  /* fin de saison : prime, contrat, montée / descente ; prépare la saison suivante ; renvoie le résumé affiché */
+  function endSeason(d) {
+    const dv = dm(d), st = standings(d), rank = st.findIndex((r) => r.id === 0) + 1, me = d.table[0], ok = contractOk(d, rank);
+    const prize = Math.round(C.seasonPay * dv.pay * Math.pow(0.85, rank - 1) / 50) * 50;
+    let res = 'stay', promo = 0, nd = d.div;
+    if (dv.promote > 0 && d.div < C.divs.length - 1 && rank <= dv.promote) { res = 'promo'; nd = d.div + 1; promo = Math.round(2000 * C.divs[nd].pay / 50) * 50; }
+    else if (dv.relegate > 0 && d.div > 0 && rank > NC - dv.relegate) { res = 'releg'; nd = d.div - 1; }
+    const k = d.contract, reward = ok && k ? k.reward : 0;
+    const summary = { season: d.season, div: d.div, rank, pts: me.p, prize, promo, res, cOk: ok, cText: k ? k.text : '', cBrand: k ? k.brand : '', cReward: k ? k.reward : 0, top: st.map((r) => ({ id: r.id, p: r.p, w: r.w })) };
+    d.money += prize + reward + promo;
+    d.hist.push({ season: d.season, div: d.div, rank, pts: me.p, prize: prize + reward + promo, res }); while (d.hist.length > 30) d.hist.shift();
+    const near = st[rank > 1 ? rank - 2 : 1]; d.rival = near && near.id !== 0 ? near.id : (d.rival || 1);   // nouveau rival : celui qui vient de te devancer (ou le dauphin si tu as gagné)
+    d.sid = nd === d.div ? d.sid + 1 : 1; d.div = nd; d.season++; d.round = 0; d.table = emptyTable(); d.last = null;
+    if (res !== 'stay') d.coach.adj = Math.round(d.coach.adj * 500) / 1000;
+    d.contract = pickContract(d, mulberry32((d.seed + d.season * 31) | 0));
+    d.summary = summary;
+    return summary;
+  }
+  return { skillOf, aggrOf, venues, venue, emptyTable, standings, rankOf, racePoints, aiAge, start, grid, record, coach, contractOk, contractProgress, endSeason, pickContract };
+})();
 
 /* =====================================================================
    8b. SON (WebAudio, 100 % procédural : aucun fichier) et MINI-CARTE
@@ -1748,17 +2086,33 @@ const MiniMap = (() => {
   return { init, draw };
 })();
 
-/* ---------- réglages (menu RÉGLAGES) : chaque option = index dans `opts`, sauvegardé avec la progression ---------- */
+/* ---------- réglages (menu RÉGLAGES et CALIBRAGE) : chaque option = index dans `opts`, sauvegardé avec la progression ----------
+   g : groupe d'affichage · only : visible seulement en course rapide (quick), en carrière (career) ou si l'écran est tactile (touch) */
 const SETTINGS = [
-  { key: 'diff', label: 'Difficulté', hint: 'Allure et erreurs des adversaires · gains', opts: ['Facile', 'Normal', 'Difficile'] },
-  { key: 'laps', label: 'Nombre de tours', hint: '8 ≈ 5 min · 10 ≈ 7 min · 15 ≈ 10 min · course suivante', opts: ['8', '10', '15'] },
-  { key: 'dmg', label: 'Dégâts', hint: 'Réalisme des chocs', opts: ['Arcade', 'Réalistes', 'Extrêmes'] },
-  { key: 'units', label: 'Unités de vitesse', opts: ['km/h', 'mph'] },
-  { key: 'quality', label: 'Qualité graphique', hint: 'Auto adapte la résolution pour tenir 60 images/s', opts: ['Auto', 'Haute', 'Moyenne', 'Basse'] },
-  { key: 'vol', label: 'Son', opts: ['Coupé', '30 %', '60 %', '100 %'] },
-  { key: 'vib', label: 'Vibrations', hint: 'Sur les chocs (si l\'appareil le permet)', opts: ['Non', 'Oui'] },
-  { key: 'map', label: 'Mini-carte', opts: ['Non', 'Oui'] }
+  { key: 'diff', g: 'race', only: 'quick', label: 'Difficulté', hint: 'Allure et erreurs des adversaires · gains', opts: ['Facile', 'Normal', 'Difficile'] },
+  { key: 'laps', g: 'race', only: 'quick', label: 'Nombre de tours', hint: '8 ≈ 5 min · 10 ≈ 7 min · 15 ≈ 10 min · course suivante', opts: ['8', '10', '15'] },
+  { key: 'dmg', g: 'race', label: 'Dégâts', hint: 'Réalisme des chocs', opts: ['Arcade', 'Réalistes', 'Extrêmes'] },
+  { key: 'coach', g: 'race', only: 'career', label: 'Adaptation automatique', hint: 'Les adversaires se durcissent ou s\'assouplissent un peu selon tes résultats (± 2 % max)', opts: ['Non', 'Oui'] },
+  { key: 'assist', g: 'assist', label: 'Aide à la conduite', hint: 'Légère : garde ton couloir quand tu lâches la direction, coupe le gaz avant un mur · Forte : quasi automatique', opts: ['Aucune', 'Légère', 'Forte'] },
+  { key: 'hint', g: 'assist', label: 'Conseils de pilotage', hint: 'Affiche LÂCHE / FREINE quand tu abordes un virage trop vite', opts: ['Non', 'Oui'] },
+  { key: 'autogas', g: 'assist', label: 'Gaz automatique', hint: 'La voiture accélère toute seule ; le frein la ralentit', opts: ['Non', 'Oui'] },
+  { key: 'units', g: 'view', label: 'Unités de vitesse', opts: ['km/h', 'mph'] },
+  { key: 'hud', g: 'view', label: 'Taille de l\'affichage', opts: ['Petit', 'Normal', 'Grand'] },
+  { key: 'quality', g: 'view', label: 'Qualité graphique', hint: 'Auto adapte la résolution pour tenir 60 images/s', opts: ['Auto', 'Haute', 'Moyenne', 'Basse'] },
+  { key: 'vol', g: 'view', label: 'Son', opts: ['Coupé', '30 %', '60 %', '100 %'] },
+  { key: 'vib', g: 'view', label: 'Vibrations', hint: 'Sur les chocs (si l\'appareil le permet)', opts: ['Non', 'Oui'] },
+  { key: 'map', g: 'view', label: 'Mini-carte', opts: ['Non', 'Oui'] },
+  { key: 'sens', g: 'ctrl', label: 'Sensibilité de la direction', hint: 'Plus haut = la voiture braque plus vite', opts: ['70 %', '85 %', '100 %', '115 %', '130 %'] },
+  { key: 'dead', g: 'ctrl', label: 'Zone morte', hint: 'Ignore les petits mouvements autour du centre', opts: ['Aucune', '5 %', '10 %', '15 %'] },
+  { key: 'kcurve', g: 'ctrl', label: 'Direction au clavier', hint: 'Progressif : corrections plus fines à haute vitesse', opts: ['Linéaire', 'Progressif', 'Très progressif'] },
+  { key: 'ret', g: 'ctrl', label: 'Retour au centre (clavier)', opts: ['Doux', 'Normal', 'Vif'] },
+  { key: 'scheme', g: 'ctrl', only: 'touch', label: 'Direction tactile', hint: 'Volant : fais tourner ton doigt · Flèches : deux gros boutons', opts: ['Volant', 'Flèches'] },
+  { key: 'hand', g: 'ctrl', only: 'touch', label: 'Disposition', hint: 'Gaucher : pédales à gauche, direction à droite', opts: ['Droitier', 'Gaucher'] },
+  { key: 'tsize', g: 'ctrl', only: 'touch', label: 'Taille des commandes', opts: ['S', 'M', 'L', 'XL'] },
+  { key: 'topac', g: 'ctrl', only: 'touch', label: 'Visibilité des commandes', opts: ['Discrète', 'Normale', 'Pleine'] }
 ];
+const SENS = [0.7, 0.85, 1, 1.15, 1.3], DEADZ = [0, 0.05, 0.1, 0.15], RETS = [0.7, 1, 1.4], TSIZES = [0.8, 1, 1.2, 1.4], TOPACS = [0.55, 0.8, 1], HUDS = [0.85, 1, 1.2];
+const KCURVES = [[1, 0], [1.3, 0.25], [1.6, 0.4]];     // [courbe, ralentissement de la montée à haute vitesse]
 const VOLUMES = [0, 0.3, 0.6, 1];
 
 /* =====================================================================
@@ -1768,7 +2122,7 @@ const Game = {
   time: 0, paused: false, cars: [], player: null, order: [], hudT: 0, towerT: 0, resT: 0, fps: 60, rng: Math.random, seed: 0,
   race: { state: 'grid', t: 0, goTime: CFG.race.goTime, laps: CFG.race.laps, finishCount: 0, greenTime: 0, endT: -1, flag: 'green', flagT: 0, clearT: 0, noTrigT: 0 },
   stats: { mistakes: 0, impacts: 0, heavy: 0, cautions: 0, tows: 0, outs: 0, pits: 0 }, flagBanner: null, pitReq: false,
-  profile: null, sponsors: [], passes: 0, passCool: {}, ahead: null, report: null, raceSpent: 0, garageOpen: false, titleOpen: false, settingsOpen: false, howOpen: false,
+  profile: null, root: null, career: null, mode: 'quick', venue: null, hubOpen: false, newcOpen: false, seasonOpen: false, calibOpen: false, ncLevel: 1, calibBack: null, sponsors: [], passes: 0, passCool: {}, ahead: null, report: null, raceSpent: 0, garageOpen: false, titleOpen: false, settingsOpen: false, howOpen: false,
   perf: { acc: 0, n: 0, good: 0, ratio: 1, min: 0.55, max: 1, adaptive: true },
   rand() { return this.rng(); },
 
@@ -1783,8 +2137,8 @@ const Game = {
     this.scene.background = new THREE.Color(0xcfe9f7);
     this.scene.fog = new THREE.Fog(0xcfe9f7, 700, 2900);
     this.camera = new THREE.PerspectiveCamera(70, 1, 0.5, 4500);
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8ea083, 0.78));
-    const sun = new THREE.DirectionalLight(0xfff1d8, 0.62); sun.position.set(-250, 400, 180); this.scene.add(sun);
+    this.hemi = new THREE.HemisphereLight(0xffffff, 0x8ea083, 0.78); this.scene.add(this.hemi);
+    const sun = this.sun = new THREE.DirectionalLight(0xfff1d8, 0.62); sun.position.set(-250, 400, 180); this.scene.add(sun);
     const env = buildWorld(this.scene); this.sky = env.sky;
 
     // ombres : un seul objet instancié pour toutes les voitures
@@ -1792,12 +2146,16 @@ const Game = {
     this.blobs.frustumCulled = false; this.blobs.count = 0; this.scene.add(this.blobs);
     FX.add(this.scene); PitCrew.add(this.scene);
 
-    this.profile = Save.load(); ChaseCam.mode = this.profile.opt.cam;
+    this.root = Save.load(); this.linkCareer(); this.profile = this.root; ChaseCam.mode = this.profile.opt.cam;
     this.player = new Car({ id: 0, num: 24, name: 'Toi', tag: 'TOI', color: 0xffc400, accent: 0x161b2e });
-    this.playerCtrl = (car) => {
+    const raw = { steer: 0, thr: 0, brk: 0 }, assisted = { steer: 0, thr: 0, brk: 0 };
+    this.playerCtrl = (car, dt) => {
       const R = this.race;
-      if (R.state === 'menu' || R.state === 'grid' || R.state === 'countdown') { car.thr = 0; car.brk = 0; car.steer = 0; return; }   // départ verrouillé
-      car.thr = Input.state.throttle; car.brk = Input.state.brake; car.steer = Input.state.steer;
+      if (R.state === 'menu' || R.state === 'grid' || R.state === 'countdown') { car.thr = 0; car.brk = 0; car.steer = 0; Assist.reset(); return; }   // départ verrouillé
+      const I = Input.state;
+      raw.steer = I.steer; raw.brk = I.brake; raw.thr = this.profile.opt.autogas && !I.brake ? 1 : I.throttle;
+      Assist.apply(car, raw, dt || 1 / 60, assisted);
+      car.thr = assisted.thr; car.brk = assisted.brk; car.steer = assisted.steer;
     };
     this.player.ctrl = this.playerCtrl;
     this.addCar(this.player);
@@ -1815,24 +2173,32 @@ const Game = {
     Input.on('restart', () => this.onEnter());
     Input.on('pit', () => this.togglePit());
     Input.on('pause', () => {
+      if (this.calibOpen) return this.closeCalib();
       if (this.settingsOpen) return this.closeSettings();
       if (this.howOpen) return this.closeHow();
-      if (this.titleOpen || this.garageOpen) return;
+      if (this.titleOpen || this.garageOpen || this.hubOpen || this.newcOpen || this.seasonOpen) return;
       this.setPause(!this.paused);
     });
-    $('btnAgain').addEventListener('pointerdown', (e) => { e.preventDefault(); this.beginRace(); });
-    $('btnStart').addEventListener('pointerdown', (e) => { e.preventDefault(); this.beginRace(); });
-    $('btnGarage').addEventListener('pointerdown', (e) => { e.preventDefault(); this.showGarage(); });
+    $('btnAgain').addEventListener('pointerdown', (e) => { e.preventDefault(); this.onAgain(); });
+    $('btnStart').addEventListener('pointerdown', (e) => { e.preventDefault(); this.onStart(); });
+    $('btnGarage').addEventListener('pointerdown', (e) => { e.preventDefault(); if (this.mode === 'career') this.careerContinue(true); else this.showGarage(); });
     $('gUp').addEventListener('pointerdown', (e) => { const b = e.target.closest ? e.target.closest('.buy') : null; if (b && !b.classList.contains('max')) { e.preventDefault(); this.buy(b.dataset.cat); } });
     const tap = (id, fn) => $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
-    tap('tPlay', () => { this.hideTitle(); this.showGarage(); });
+    tap('tPlay', () => this.openCareer());
+    tap('tQuick', () => { this.hideTitle(); this.setMode('quick'); if (this.gridMode !== 'quick') { this.startRace(); this.race.state = 'menu'; } this.showGarage(); });     // la grille préparée par la carrière n'est pas celle d'une course rapide
+    tap('hubGo', () => this.beginRace()); tap('hubGarage', () => { this.hideHub(); this.showGarage(); }); tap('hubMenu', () => { this.hideHub(); this.showTitle(); });
+    tap('ncGo', () => this.startNewCareer()); tap('ncBack', () => { this.hideNewc(); this.showTitle(); });
+    tap('seGo', () => { this.hideSeason(); this.enterHub(); });
+    tap('calBack', () => this.closeCalib());
+    $('ncLevels').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('.opt') : null; if (c) { e.preventDefault(); this.ncLevel = +c.dataset.v; this.renderNewc(); } });
     tap('tSettings', () => this.showSettings()); tap('tHelp', () => this.showHow());
     tap('btnSetBack', () => this.closeSettings()); tap('btnHowBack', () => this.closeHow());
     tap('btnResume', () => this.setPause(false)); tap('btnPauseSet', () => this.showSettings()); tap('btnPauseHow', () => this.showHow());
     $('setRows').addEventListener('pointerdown', (e) => {
       const c = e.target.closest ? e.target.closest('.chip') : null; if (!c) return; e.preventDefault();
-      if (c.id === 'fsBtn') this.toggleFullscreen(); else this.setOpt(c.dataset.k, +c.dataset.v);
+      if (c.id === 'fsBtn') this.toggleFullscreen(); else if (c.id === 'calBtn') this.showCalib('settings'); else this.setOpt(c.dataset.k, +c.dataset.v);
     });
+    $('calRows').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('.chip') : null; if (c && c.dataset.k) { e.preventDefault(); this.setOpt(c.dataset.k, +c.dataset.v); } });
     const rs = $('btnReset'); let rT = 0;                                     // réinitialisation en deux temps
     rs.addEventListener('pointerdown', (e) => {
       e.preventDefault();
@@ -1875,13 +2241,22 @@ const Game = {
     this.stats = { mistakes: 0, impacts: 0, heavy: 0, cautions: 0, tows: 0, outs: 0, pits: 0 }; this.pitReq = false; PitCrew.clear();
     $('results').classList.remove('on'); this.hideGarage();
     this.sponsors = pickSponsors(this.profile.raceNo, mulberry32(seed ^ 0x9e3779b9)); this.passes = 0; this.passCool = {}; this.ahead = null; this.report = null; this.raceSpent = 0;
-    this.applyOptions(); R.laps = CFG.lapOptions[this.profile.opt.laps];                                      // réglages du joueur (nombre de tours : pris en compte à chaque nouvelle course)
-    { const pr = Math.min(this.profile.raceNo - 1, 12) * Diff.prog; AIProg.v = 0.22 * pr; AIProg.g = 0.07 * pr; }       // les adversaires progressent avec les courses
-    const ais = this.cars.filter((c) => c !== this.player);
-    for (let i = ais.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); const t = ais[i]; ais[i] = ais[j]; ais[j] = t; }
-    const slot = Math.min(CFG.race.playerSlot, this.cars.length - 1);
+    this.applyOptions(); const career = this.mode === 'career'; this.gridMode = this.mode;
+    R.laps = career ? this.venue.laps : CFG.lapOptions[this.profile.opt.laps];                                // réglages du joueur (nombre de tours : pris en compte à chaque nouvelle course)
+    this.rnd = career ? this.career.round : 0; AIProg.seed = career ? this.career.seed : 0;
+    { const pr = career ? Career.aiAge(this.career) : Math.min(this.profile.raceNo - 1, 12) * Diff.prog; AIProg.v = 0.22 * pr; AIProg.g = 0.07 * pr; AIProg.a = 0.145 * pr; AIProg.b = 0.05 * pr; }       // les adversaires progressent avec les courses
+    let gridCars;
+    if (career) gridCars = Career.grid(this.career, this.rng).map((id) => this.cars[id]);                      // carrière : départ selon le classement du championnat
+    else {
+      const ais = this.cars.filter((c) => c !== this.player);
+      for (let i = ais.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); const t = ais[i]; ais[i] = ais[j]; ais[j] = t; }
+      const slot = Math.min(CFG.race.playerSlot, this.cars.length - 1);
+      gridCars = []; for (let k = 0; k < this.cars.length; k++) gridCars.push(k === slot ? this.player : ais.pop());
+    }
+    Assist.reset();
+    if (career) for (const o of this.sponsors) o.reward = Math.round(o.reward * Diff.pay / 10) * 10;      // carrière : les primes de sponsors suivent les gains de la division
     for (let k = 0; k < this.cars.length; k++) {
-      const car = k === slot ? this.player : ais.pop();
+      const car = gridCars[k];
       const s = -(8 + CFG.race.gridGap * Math.floor(k / 2)), lat = k % 2 === 0 ? 4 : -4;
       car.tire = 0; car.resetDamage(); car.pit = null; car.pitStops = 0; car.lastPitLap = -99; car.retired = false; car.place(s, lat);
       car.dist = s; car.prevS = car.pj.s; car.lapIdx = -1; car.lapStart = 0; car.lastLap = car.bestLap = NaN; car.lapNo = 1;
@@ -1940,7 +2315,8 @@ const Game = {
     const R = this.race; if (R.state !== 'menu') R.t += dt;
     if (R.state === 'grid' && R.t >= 2) R.state = 'countdown';
     if (R.state === 'countdown' && R.t >= R.goTime) { R.state = 'green'; R.greenTime = this.time; }
-    Input.update(dt);
+    Input.setSpeed(Math.hypot(this.player.vx, this.player.vz)); Input.update(dt);
+    if (this.calibOpen) this.updateCalib();
     this.updateDraft(dt);
     for (const c of this.cars) { c.scrapeSpd = 0; c.hitCool = Math.max(0, c.hitCool - dt); if (!c.gone && c.ctrl) c.ctrl(c, dt); }
     Impacts.length = 0;
@@ -1973,6 +2349,7 @@ const Game = {
   },
   hurt(car, amount, rx, rz, inx, inz, ev) {
     if (car.gone) return;
+    if (car === this.player && this.race.state === 'green') { const g = CFG.race.grace[this.profile.opt.assist] || CFG.race.grace[0]; if (this.time - this.race.greenTime < g[0]) amount *= g[1]; }
     const wasOut = car.out, done = hitCar(car, amount, rx, rz, inx, inz);
     const wx = car.x + rx, wz = car.z + rz, spd = ev.vn;
     if (done > 0.3) {
@@ -2096,7 +2473,10 @@ const Game = {
     if (c.lapNo - c.lastPitLap < 3) return false;
     return c.dmg >= (R.flag === 'yellow' ? 15 : 30 + 14 * c.ai.aggr);                // les prudents rentrent plus tôt ; sous drapeau jaune, on en profite
   },
-  serviceTime(c) { return CFG.pit.base + CFG.pit.perPct * c.dmg; },
+  serviceTime(c) {
+    const L = c === this.player ? this.profile.up.crew : 0, U = CFG.eco.up.crew;
+    return Math.max(1.2, CFG.pit.base - U.stop * L) + Math.max(0.04, CFG.pit.perPct - U.perPct * L) * c.dmg;
+  },
   laneClear(c) {               // personne qui arrive dans la voie juste derrière la boîte
     const sS = c.pit.sStall;
     for (const o of this.cars) {
@@ -2123,7 +2503,7 @@ const Game = {
     if (c === this.player) { c.ctrl = this.playerCtrl; c.ai = null; this.toast(done ? 'Sortie des stands : à toi !' : 'Arrêt interrompu', 1600); }
   },
   repair(c) {                  // carrosserie, mécanique et pneus remis à neuf (payant pour le joueur)
-    const cost = c === this.player ? Math.round(c.dmg * CFG.eco.repairPerPct) + CFG.eco.tireChange : 0;
+    const cost = c === this.player ? Math.round((c.dmg * CFG.eco.repairPerPct + CFG.eco.tireChange) * (1 - CFG.eco.up.crew.repair * this.profile.up.crew)) : 0;
     c.resetDamage(); c.tire = 0;
     if (c === this.player) this.toast('Réparation terminée · −' + fmtMoney(this.spend(cost)), 2400);
   },
@@ -2159,11 +2539,34 @@ const Game = {
   /* ---------- économie : profil, améliorations, dépassements, contrats, règlement de course ---------- */
   /* applique les réglages du joueur : difficulté, dégâts, qualité graphique, son */
   applyOptions() {
-    const o = this.profile.opt, d = CFG.diff[o.diff];
-    Diff.pace = d.pace; Diff.mist = d.mist; Diff.prog = d.prog; Diff.pay = d.pay; Diff.dmg = CFG.dmgLevels[o.dmg];
+    const o = this.profile.opt, d = CFG.diff[o.diff], C = CFG.career;
+    if (this.mode === 'career') {
+      const cr = this.career, dv = C.divs[cr.div], lv = C.levels[cr.level], v = Career.venue(cr);
+      this.venue = v;
+      Diff.pace = dv.pace + lv.adj + (o.coach ? cr.coach.adj : 0); Diff.mist = dv.mist * lv.mist * v.mist; Diff.prog = 1; Diff.pay = dv.pay * lv.pay * v.pay;
+      Cond.grip = v.grip; Cond.wear = v.wear; Cond.mist = v.mist; Cond.pay = v.pay; Cond.pts = v.pts;
+    } else {
+      this.venue = null;
+      Diff.pace = d.pace; Diff.mist = d.mist; Diff.prog = d.prog; Diff.pay = d.pay;
+      Cond.grip = Cond.wear = Cond.mist = Cond.pay = Cond.pts = 1;
+    }
+    Diff.dmg = CFG.dmgLevels[o.dmg];
+    this.applyScene(this.venue ? this.venue.sky : 'day');
+    const IN = Input.cfg, kc = KCURVES[o.kcurve];
+    IN.sens = SENS[o.sens]; IN.dead = DEADZ[o.dead]; IN.ret = RETS[o.ret]; IN.curve = kc[0]; IN.speedK = kc[1];
+    Assist.level = o.assist;
+    const B = document.body, st = document.documentElement.style;
+    B.classList.toggle('arrows', !!o.scheme); B.classList.toggle('lefty', !!o.hand); B.classList.toggle('autogas', !!o.autogas);
+    st.setProperty('--ts', TSIZES[o.tsize]); st.setProperty('--to', TOPACS[o.topac]); st.setProperty('--hs', HUDS[o.hud]);
     this.applyQuality();
-    document.body.classList.toggle('nomap', !o.map);
+    B.classList.toggle('nomap', !o.map);
     $('spdUnit').textContent = o.units ? 'mph' : 'km/h';
+  },
+  /* ambiance lumineuse de la manche (jour, crépuscule, piste chaude, couvert, nuit) */
+  applyScene(id) {
+    const k = CFG.career.skies[id] || CFG.career.skies.day;
+    this.scene.background.setHex(k.bg); this.scene.fog.color.setHex(k.bg);
+    this.hemi.intensity = k.hemi; this.sun.intensity = k.sun; this.sun.color.setHex(k.sunCol); this.sky.material.color.setHex(k.tint);
   },
   applyQuality() {
     const P = this.perf, q = this.profile.opt.quality, dpr = window.devicePixelRatio || 1;
@@ -2180,7 +2583,7 @@ const Game = {
       wear: B.wear * (1 - E.tires.wear * U.tires), armor: B.armor * (1 - E.body.armor * U.body) };
     car.mass = CFG.car.mass + E.body.mass * U.body; car.inertia = car.mass * (CFG.car.length ** 2 + CFG.car.width ** 2) / 12;
   },
-  persist() { if (!Save.save(this.profile) && !this._warned) { this._warned = true; this.toast('Sauvegarde indisponible : la progression ne sera pas conservée', 3500); } },
+  persist() { if (!Save.save(this.root) && !this._warned) { this._warned = true; this.toast('Sauvegarde indisponible : la progression ne sera pas conservée', 3500); } },
   spend(n) {                   // l'équipe avance l'argent : le solde ne descend jamais sous zéro
     const paid = Math.min(this.profile.money, n); this.profile.money -= paid; this.raceSpent += paid; this.persist(); return paid;
   },
@@ -2246,31 +2649,49 @@ const Game = {
     const passPay = Math.round(this.passPay() * Diff.pay);
     let sponsorPay = 0;
     for (const o of this.sponsors) { if (o.kind === 'end' && this.endCheck(o)) o.done = true; if (o.done) sponsorPay += o.reward; }
-    const total = payPos + passPay + sponsorPay;
+    let rivalPay = 0, cs = null;
+    if (this.mode === 'career') {                                // points, classement, rival, adaptation du niveau, fin de saison éventuelle
+      const cr = this.career, v = this.venue, CC = CFG.career;
+      this.updateRanking();
+      cs = Career.record(cr, this.order, v);
+      if (!out && (!cs.rivalRank || cs.rank < cs.rivalRank)) rivalPay = Math.round(CC.rivalPay * Diff.pay / 10) * 10;
+      cs.rival = this.cars[cr.rival].name; cs.beat = rivalPay > 0; cs.venue = v.name; cs.coach = Career.coach(cr, cs.rank, !!pr.opt.coach);
+      cr.last = { rank: cs.rank, pts: cs.pts, venue: v.name };
+    }
+    const total = payPos + passPay + sponsorPay + rivalPay;
     pr.money += total; pr.raceNo++;
+    if (cs && cs.done) cs.summary = Career.endSeason(this.career);       // prime de saison, contrat, montée / descente (le résumé reste affiché jusqu'au clic)
     const st = pr.stats; st.races++; st.earned += total; st.passes += this.passes;
     if (out) st.dnf++; else { if (rank === 1) st.wins++; if (rank <= 3) st.podiums++; }
     if (isFinite(p.bestLap) && (!st.bestLap || p.bestLap < st.bestLap)) st.bestLap = Math.round(p.bestLap * 100) / 100;
     this.persist();
-    this.report = { rank, out, retired: p.retired, payPos, passes: this.passes, passPay, sponsors: this.sponsors.map((o) => ({ brand: o.brand, text: o.text, reward: o.reward, done: o.done })), sponsorPay, total, spent: this.raceSpent, money: pr.money };
+    this.report = { career: cs, rivalPay, rank, out, retired: p.retired, payPos, passes: this.passes, passPay, sponsors: this.sponsors.map((o) => ({ brand: o.brand, text: o.text, reward: o.reward, done: o.done })), sponsorPay, total, spent: this.raceSpent, money: pr.money };
   },
 
-  /* ---------- menus : titre, réglages, aide, pause ---------- */
-  overlayOpen() { return this.titleOpen || this.garageOpen || this.settingsOpen || this.howOpen; },
-  syncMenu() { document.body.classList.toggle('inmenu', this.titleOpen || this.garageOpen); },
+  /* ---------- menus : titre, réglages, calibrage, aide, pause ---------- */
+  overlayOpen() { return this.titleOpen || this.garageOpen || this.settingsOpen || this.howOpen || this.hubOpen || this.newcOpen || this.seasonOpen || this.calibOpen; },
+  syncMenu() { document.body.classList.toggle('inmenu', this.titleOpen || this.garageOpen || this.hubOpen || this.newcOpen || this.seasonOpen); },
   showTitle() {
-    this.titleOpen = true; this.syncMenu(); const pr = this.profile;
-    $('tPlaySub').textContent = pr.stats.races > 0 ? 'Continuer · course n°' + pr.raceNo + ' · ' + fmtMoney(pr.money) : 'Nouvelle carrière';
+    this.titleOpen = true; this.syncMenu(); const r = this.root, c = r.career, C = CFG.career;
+    $('tPlaySub').textContent = c.started ? C.divs[c.div].name + ' · saison ' + c.season + ' · manche ' + Math.min(c.round + 1, C.races) + '/' + C.races : 'Nouvelle carrière : saisons, championnat, rival';
+    $('tQuickSub').textContent = r.stats.races > 0 ? 'Course n°' + r.raceNo + ' · ' + fmtMoney(r.money) : 'Une course, tout de suite';
     $('title').classList.add('on');
   },
   hideTitle() { this.titleOpen = false; $('title').classList.remove('on'); this.syncMenu(); },
-  renderSettings() {
-    const o = this.profile.opt; let h = '';
+  optRows(groups) {
+    const o = this.profile.opt, touch = Input.state.touch, career = this.mode === 'career'; let h = '';
     for (const S of SETTINGS) {
+      if (!groups.includes(S.g) || (!this.titleOpen && ((S.only === 'quick' && career) || (S.only === 'career' && !career))) || (S.only === 'touch' && !touch)) continue;
       h += '<div class="srow"><div class="sl"><b>' + S.label + '</b>' + (S.hint ? '<small>' + S.hint + '</small>' : '') + '</div><div class="chips">';
       S.opts.forEach((t, i) => { h += '<div class="chip' + (o[S.key] === i ? ' on' : '') + '" data-k="' + S.key + '" data-v="' + i + '" role="button">' + t + '</div>'; });
       h += '</div></div>';
     }
+    return h;
+  },
+  renderSettings() {
+    const hd = (t) => '<h3 style="margin:12px 0 0;font-size:12px;letter-spacing:.1em;opacity:.7">' + t + '</h3>';
+    let h = hd(this.mode === 'career' ? 'CARRIÈRE' : 'COURSE') + this.optRows(['race']) + hd('AIDES À LA CONDUITE') + this.optRows(['assist']) + hd('AFFICHAGE ET SON') + this.optRows(['view']);
+    h += hd('COMMANDES') + '<div class="srow"><div class="sl"><b>Calibrage des commandes</b><small>Sensibilité, zone morte, clavier, commandes tactiles — avec un test en direct</small></div><div class="chips"><div class="chip" id="calBtn" role="button">Ouvrir ▸</div></div></div>';
     if (document.fullscreenEnabled || document.webkitFullscreenEnabled) h += '<div class="srow"><div class="sl"><b>Plein écran</b></div><div class="chips"><div class="chip" id="fsBtn" role="button">Basculer</div></div></div>';
     $('setRows').innerHTML = h;
     $('setNote').textContent = Save.ok ? 'Les réglages sont sauvegardés avec ta progression.' : 'Sauvegarde indisponible : les réglages seront perdus à la fermeture.';
@@ -2278,18 +2699,125 @@ const Game = {
   setOpt(k, v) {
     if (!(k in Save.OPT_MAX)) return;
     this.profile.opt[k] = clamp(Math.round(v), 0, Save.OPT_MAX[k]);
-    this.applyOptions(); Sound.setVolume(VOLUMES[this.profile.opt.vol]); this.persist(); this.renderSettings();
+    this.applyOptions(); Sound.setVolume(VOLUMES[this.profile.opt.vol]); this.persist();
+    if (this.settingsOpen) this.renderSettings(); if (this.calibOpen) this.renderCalib();
   },
   showSettings() { this.settingsOpen = true; this.renderSettings(); $('settings').classList.add('on'); },
   closeSettings() { this.settingsOpen = false; $('settings').classList.remove('on'); },
   showHow() { this.howOpen = true; $('howto').classList.add('on'); },
   closeHow() { this.howOpen = false; $('howto').classList.remove('on'); },
+  /* calibrage : les commandes tactiles restent visibles au-dessus du panneau ; la barre montre ce que le jeu reçoit réellement */
+  renderCalib() {
+    $('calRows').innerHTML = this.optRows(['ctrl']);
+    $('calHint').textContent = Input.state.touch ? 'Touche le volant (ou les flèches), GAZ et FREIN : la barre et les voyants doivent réagir. Règle ensuite la sensibilité et la taille.' : 'Appuie sur ← → ↑ ↓ : la barre doit suivre ta direction. Règle ensuite la sensibilité et le clavier.';
+  },
+  showCalib(back) { this.calibOpen = true; this.calibBack = back || null; if (back === 'settings') this.closeSettings(); document.body.classList.add('calib'); this.renderCalib(); $('calib').classList.add('on'); },
+  closeCalib() {
+    this.calibOpen = false; document.body.classList.remove('calib'); $('calib').classList.remove('on'); const b = this.calibBack; this.calibBack = null;
+    if (b === 'settings') this.showSettings(); else if (b === 'hub') this.enterHub();
+  },
+  updateCalib() {
+    const I = Input.state, f = $('calFill'), v = clamp(I.steer, -1, 1);
+    f.style.left = (v >= 0 ? 50 - v * 50 : 50) + '%'; f.style.width = Math.abs(v) * 50 + '%';
+    $('calG').classList.toggle('on', I.throttle > 0); $('calB').classList.toggle('on', I.brake > 0);
+  },
   toggleFullscreen() {
     try {
       const d = document, el = d.documentElement;
       if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
       else (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
     } catch (e) { this.toast('Plein écran indisponible', 1500); }
+  },
+
+  /* ---------- carrière : écrans (nouvelle carrière, QG, bilan de saison) ---------- */
+  openCareer() {
+    this.hideTitle(); this.setMode('career');
+    if (!this.career.started) this.showNewc(); else this.enterHub();
+  },
+  showNewc() { this.newcOpen = true; this.syncMenu(); this.renderNewc(); $('newc').classList.add('on'); },
+  hideNewc() { this.newcOpen = false; $('newc').classList.remove('on'); this.syncMenu(); },
+  renderNewc() {
+    let h = ''; CFG.career.levels.forEach((L, i) => { h += '<div class="opt' + (this.ncLevel === i ? ' on' : '') + '" data-v="' + i + '" role="button"><b>' + L.name + '</b><span>' + L.hint + '</span></div>'; });
+    $('ncLevels').innerHTML = h;
+  },
+  startNewCareer() {
+    const lv = this.ncLevel, L = CFG.career.levels[lv], o = this.root.opt;
+    this.root.career = Career.start(lv, (Math.random() * 2147483000 + 1) | 0); this.linkCareer();
+    o.assist = L.assist; o.dmg = L.dmg; o.coach = 1; o.hint = lv < 2 ? 1 : 0; o.autogas = Input.state.touch && lv === 0 ? 1 : 0;
+    this.setMode('career'); this.persist(); this.hideNewc(); this.showCalib('hub');
+  },
+  raceSeed() { const c = this.career; return (hash2(c.seed, c.season * 16 + c.round) * 2147483000) | 0; },
+  /* prépare la manche suivante (circuit, conditions, grille) et affiche le QG */
+  enterHub() {
+    this.hideTitle(); this.hideNewc(); this.hideGarage(); this.hideSeason(true); $('results').classList.remove('on');
+    this.setMode('career');
+    const cr = this.career;
+    if (cr.summary) { this.showSeason(); return; }
+    this.startRace(this.raceSeed()); this.race.state = 'menu';
+    this.renderHub(); this.hubOpen = true; $('hub').classList.add('on'); this.syncMenu();
+  },
+  hideHub() { this.hubOpen = false; $('hub').classList.remove('on'); this.syncMenu(); },
+  renderHub() {
+    const cr = this.career, C = CFG.career, dv = C.divs[cr.div], v = this.venue || Career.venue(cr), st = Career.standings(cr), rv = this.cars[cr.rival];
+    $('hubTitle').innerHTML = '<span style="color:' + dv.col + '">' + dv.name.toUpperCase() + '</span>';
+    $('hubSub').textContent = 'Saison ' + cr.season + ' · manche ' + (cr.round + 1) + '/' + C.races + ' · pilote ' + C.levels[cr.level].name + (cr.sid > 1 ? ' · ' + cr.sid + 'e saison ici' : '');
+    $('hubMoney').textContent = fmtMoney(cr.money);
+    const tg = (t, cls) => '<span class="tg' + (cls ? ' ' + cls : '') + '">' + t + '</span>';
+    const pct = (x) => (x >= 1 ? '+' : '−') + Math.round(Math.abs(x - 1) * 100) + ' %';
+    let tags = tg(v.laps + ' tours') + tg('≈ ' + Math.round(v.laps * 37 / 60 * 10) / 10 + ' min');
+    if (v.grip < 1) tags += tg('adhérence ' + pct(v.grip), v.tone || '');
+    if (v.wear !== 1) tags += tg('usure ' + pct(v.wear), v.tone || '');
+    if (v.pts > 1) tags += tg('points ×' + String(v.pts).replace('.', ','), 'hot');
+    const myRank = Career.rankOf(cr, 0), me = cr.table[0];
+    let h = '<div class="hubcard"><h3>PROCHAINE MANCHE</h3><div class="big">' + v.name + '</div><div class="tags">' + tags + '</div><div class="note" style="margin:0;opacity:.8">' + v.note + '</div>' +
+      '<div class="note" style="opacity:.8">Départ : ' + (cr.round === 0 ? 'tirage au sort' : 'classement du championnat (' + myRank + 'e)') + '</div></div>';
+    h += '<div class="hubcard"><h3>CONTRATS DE LA MANCHE</h3>';
+    for (const o of this.sponsors) h += '<div class="sp t' + o.tier + '"><div><b>' + o.brand + '</b><span>' + o.text + '</span></div><em>+' + fmtMoney(o.reward) + '</em></div>';
+    h += '</div>';
+    if (cr.contract) h += '<div class="hubcard"><h3>CONTRAT DE SAISON</h3><div class="sp t2"><div><b>' + cr.contract.brand + '</b><span>' + cr.contract.text + ' · ' + Career.contractProgress(cr) + '</span></div><em>+' + fmtMoney(cr.contract.reward) + '</em></div></div>';
+    h += '<div class="hubcard"><h3>RIVAL</h3><div><b style="color:#ff8a8a">★ #' + rv.num + ' ' + rv.name + '</b> · ' + cr.table[rv.id].p + ' pts (toi : ' + me.p + ')</div><div class="note" style="margin:2px 0 0">Finis devant lui : prime de ' + fmtMoney(Math.round(C.rivalPay * Diff.pay / 10) * 10) + '.</div></div>';
+    if (cr.last) h += '<div class="note">Dernière manche : ' + (cr.last.rank ? cr.last.rank + 'e' : 'abandon') + ' · +' + cr.last.pts + ' pts (' + cr.last.venue + ')</div>';
+    $('hubNext').innerHTML = h;
+    $('hubStand').innerHTML = '<h3 style="margin:0 0 6px;font-size:12px;letter-spacing:.1em;opacity:.8">CHAMPIONNAT</h3>' + this.standRows(st, cr, dv) +
+      '<div class="note">▲ Montée : ' + (dv.promote ? dv.promote + ' premiers' : 'aucune (division reine)') + ' · ▼ Descente : ' + (dv.relegate ? dv.relegate + ' derniers' : 'aucune') + '</div>';
+    $('hubGo').firstChild.textContent = cr.round === 0 ? 'LANCER LA SAISON ' : 'COURSE ';
+    const me2 = $('hubStand').querySelector('.me'); if (me2 && me2.scrollIntoView) { try { me2.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+  },
+  standRows(st, cr, dv, limit) {
+    const N = st.length; let h = '';
+    st.forEach((r, i) => {
+      if (limit && i >= limit && r.id !== 0) return;
+      const c = this.cars[r.id], rank = i + 1, cls = ['st'];
+      if (r.id === 0) cls.push('me'); else if (r.id === cr.rival) cls.push('rv');
+      if (dv.promote && rank === dv.promote + 1) cls.push('cut'); else if (dv.relegate && rank === N - dv.relegate + 1) cls.push('cut');
+      if (dv.promote && rank <= dv.promote) cls.push('up'); else if (dv.relegate && rank > N - dv.relegate) cls.push('dn');
+      h += '<div class="' + cls.join(' ') + '"><b>' + rank + '</b><i style="background:' + hex6(c.color) + '"></i><span>' + (r.id === cr.rival ? '★ ' : '') + '#' + c.num + ' ' + c.name + (r.w ? ' · ' + r.w + ' vict.' : '') + '</span><em>' + r.p + '</em></div>';
+    });
+    return h;
+  },
+  showSeason() {
+    const cr = this.career, m = cr.summary, C = CFG.career; if (!m) return this.enterHub();
+    this.seasonOpen = true; this.syncMenu(); this.race.state = 'menu';
+    const dv = C.divs[m.div], nd = C.divs[cr.div];
+    $('seTitle').textContent = m.res === 'promo' ? 'PROMOTION !' : m.res === 'releg' ? 'RELÉGATION' : m.rank === 1 ? 'CHAMPION !' : 'FIN DE SAISON';
+    $('seSub').textContent = dv.name + ' · saison ' + m.season + ' · classement final : ' + m.rank + 'e avec ' + m.pts + ' points';
+    const g = (lab, val, cls) => '<div class="g' + (cls ? ' ' + cls : '') + '"><span>' + lab + '</span><em>' + val + '</em></div>';
+    let h = '<div id="resGains">' + g('Prime de classement (' + m.rank + 'e)', '+' + fmtMoney(m.prize));
+    h += '<div class="sp t2 ' + (m.cOk ? 'ok' : 'no') + '"><div><b>' + m.cBrand + '</b><span>' + m.cText + '</span></div><em>' + (m.cOk ? '+' + fmtMoney(m.cReward) : '✗') + '</em></div>';
+    if (m.promo) h += g('Prime de promotion', '+' + fmtMoney(m.promo));
+    h += g('TOTAL', '+' + fmtMoney(m.prize + (m.cOk ? m.cReward : 0) + m.promo), 'tot') + g('Solde', fmtMoney(cr.money)) + '</div>';
+    h += '<div class="hubcard" style="margin-top:10px"><h3>SAISON SUIVANTE</h3><div class="big" style="color:' + nd.col + '">' + nd.name + '</div><div class="note" style="opacity:.85">' +
+      (m.res === 'promo' ? 'Tu montes d\'une division : adversaires plus rapides, gains plus élevés.' : m.res === 'releg' ? 'Tu redescends d\'une division. Améliore la voiture et reviens plus fort.' : 'Tu restes dans la même division.') +
+      '</div><div class="note" style="margin-top:6px">Nouveau contrat : ' + cr.contract.brand + ' — ' + cr.contract.text + '</div><div class="note">Rival : ★ ' + this.cars[cr.rival].name + '</div></div>';
+    $('seInfo').innerHTML = h;
+    $('seTable').innerHTML = '<h3 style="margin:0 0 6px;font-size:12px;letter-spacing:.1em;opacity:.8">CLASSEMENT FINAL</h3>' + this.standRows(m.top.map((r) => ({ id: r.id, p: r.p, w: r.w })), { rival: -1 }, dv);
+    $('season').classList.add('on');
+  },
+  hideSeason(keep) { this.seasonOpen = false; $('season').classList.remove('on'); if (!keep && this.career.summary) { this.career.summary = null; this.persist(); } this.syncMenu(); },
+  careerContinue(garage) {       // après les résultats d'une manche
+    $('results').classList.remove('on');
+    if (this.career.summary) { this.showSeason(); return; }
+    this.enterHub(); if (garage) { this.hideHub(); this.showGarage(); }
   },
 
   /* ---------- garage ---------- */
@@ -2309,7 +2837,8 @@ const Game = {
     const cats = [
       ['engine', 'MOTEUR', (l) => 'Vitesse max ' + kmh(B.vMax + U.engine.vMax * l) + ' km/h · accélération +' + pct1(U.engine.accel * l / B.accel * 100) + ' %'],
       ['tires', 'PNEUS & TENUE DE ROUTE', (l) => 'Adhérence +' + pct1(U.tires.grip * l / B.grip * 100) + ' % · usure −' + Math.round(U.tires.wear * l * 100) + ' % · freinage +' + pct1(U.tires.brake * l / B.brake * 100) + ' %'],
-      ['body', 'CARROSSERIE', (l) => 'Dégâts −' + Math.round(U.body.armor * l * 100) + ' % · masse +' + (U.body.mass * l) + ' kg (pousse mieux)']
+      ['body', 'CARROSSERIE', (l) => 'Dégâts −' + Math.round(U.body.armor * l * 100) + ' % · masse +' + (U.body.mass * l) + ' kg (pousse mieux)'],
+      ['crew', 'ÉQUIPE AUX STANDS', (l) => 'Arrêt −' + pct1(U.crew.stop * l) + ' s · réparations −' + Math.round(U.crew.repair * l * 100) + ' %']
     ];
     let h = '';
     for (const [k, name, desc] of cats) {
@@ -2324,24 +2853,38 @@ const Game = {
     for (const o of this.sponsors) sp += '<div class="sp t' + o.tier + '"><div><b>' + o.brand + '</b><span>' + o.text + '</span></div><em>+' + fmtMoney(o.reward) + '</em></div>';
     sp += '<div class="note">Gain de position jusqu\'à ' + fmtMoney(Math.round(E.payTop * this.payScale() / 10) * 10) + ' · ' + fmtMoney(E.passBonus) + ' par dépassement · réparations et pneus aux stands payants</div>';
     $('gSpons').innerHTML = sp;
-    $('btnStart').firstChild.textContent = this.race.state === 'menu' ? 'DÉMARRER ' : 'COURSE SUIVANTE ';
+    $('btnStart').firstChild.textContent = this.mode === 'career' ? 'RETOUR AU QG ' : this.race.state === 'menu' ? 'DÉMARRER ' : 'COURSE SUIVANTE ';
   },
   showGarage() {
     this.garageOpen = true; this.syncMenu(); this.renderGarage(); $('garage').classList.add('on'); $('results').classList.remove('on');
   },
   hideGarage() { this.garageOpen = false; $('garage').classList.remove('on'); this.syncMenu(); },
   beginRace() {                // DÉMARRER : la grille est déjà en place (menu) ; sinon on prépare une nouvelle course
-    this.hideGarage();
+    this.hideGarage(); this.hideHub();
     const R = this.race;
-    if (R.state === 'menu') { R.state = 'grid'; R.t = 0; } else this.startRace();
+    if (R.state === 'menu') { R.state = 'grid'; R.t = 0; } else if (this.mode === 'career') this.enterHub(); else this.startRace();
   },
+  onStart() { if (this.mode === 'career') { this.hideGarage(); this.enterHub(); } else this.beginRace(); },        // bouton du garage : en carrière, retour au QG
+  onAgain() { if (this.mode === 'career') this.careerContinue(false); else this.beginRace(); },                  // bouton des résultats
   onEnter() {                  // Entrée : démarrer (menu / garage / résultats) ou recommencer la course en cours
-    if (this.settingsOpen || this.howOpen) return;
-    if (this.titleOpen) { this.hideTitle(); this.showGarage(); return; }
-    if (this.garageOpen || this.race.state === 'menu') this.beginRace(); else this.startRace();
+    if (this.settingsOpen || this.howOpen || this.calibOpen) return;
+    if (this.newcOpen) { this.startNewCareer(); return; }
+    if (this.seasonOpen) { this.hideSeason(); this.enterHub(); return; }
+    if (this.titleOpen) { this.openCareer(); return; }
+    if (this.hubOpen) { this.beginRace(); return; }
+    if (this.garageOpen) { this.onStart(); return; }
+    if (this.mode === 'career') { if (this.race.state === 'finished' && $('results').classList.contains('on')) this.onAgain(); return; }    // en carrière, on ne recommence pas une manche
+    if (this.race.state === 'menu') this.beginRace(); else this.startRace();
   },
   resetProgress() {
-    Save.wipe(); this.profile = Save.defaults(); this.applyUpgrades(this.player); this.renderGarage(); this.toast('Progression réinitialisée', 1600);
+    Save.wipe(); this.root = Save.defaults(); this.linkCareer(); this.setMode('quick'); this.applyUpgrades(this.player); this.applyOptions(); this.renderGarage(); this.toast('Progression réinitialisée', 1600);
+  },
+  /* la carrière est une seconde « progression » (argent, améliorations, statistiques) : même forme que la course rapide ; les réglages (opt) sont partagés */
+  linkCareer() { const r = this.root; Object.defineProperty(r.career, 'opt', { get: () => r.opt, enumerable: false, configurable: true }); this.career = r.career; },
+  setMode(m) {
+    this.mode = m; this.profile = m === 'career' ? this.career : this.root;
+    document.body.classList.toggle('career', m === 'career');
+    this.applyUpgrades(this.player); this.applyOptions();
   },
 
   retirePlayer() {             // abandon volontaire (menu pause)
@@ -2413,7 +2956,11 @@ const Game = {
       set('lapCur', p.lapIdx >= 0 ? fmtTime(this.time - p.lapStart) : '0:00.0');   // le chrono part à la ligne
       set('lapLast', fmtTime(p.lastLap)); set('lapBest', fmtTime(p.bestLap));
       set('surf', p.surface === 2 ? 'HORS PISTE' : p.surface === 1 ? 'ACCOTEMENT' : '');
-      set('mode', R.flag === 'yellow' ? 'DRAPEAU JAUNE' : 'COURSE'); $('mode').classList.toggle('yel', R.flag === 'yellow');
+      set('mode', R.flag === 'yellow' ? 'DRAPEAU JAUNE' : this.mode === 'career' ? 'S' + this.career.season + ' · MANCHE ' + Math.min(this.rnd + 1, CFG.career.races) + '/' + CFG.career.races : 'COURSE');
+      $('assistTag').classList.toggle('on', Assist.active > 0.3 && R.state === 'green');
+      { let w = '', hard = false; const v = Math.hypot(p.vx, p.vz);
+        if (this.profile.opt.hint && R.state === 'green' && !p.out && !p.pit && !p.finished && p.surface === 0 && v > 25) { const over = v - Assist.limit(p, 1.0); if (over > 1.5) { w = over > 7 ? 'FREINE !' : 'LÂCHE'; hard = over > 7; } }
+        const we = $('warn'); if (we._t !== w) { we._t = w; we.textContent = w; } we.classList.toggle('on', !!w); we.classList.toggle('hard', hard); } $('mode').classList.toggle('yel', R.flag === 'yellow');
       $('flagFrame').classList.toggle('on', R.flag === 'yellow');
       { const o = this.order, i = p.rank - 1, on = R.state === 'green' && !p.out && !p.finished, vr = Math.max(30, Math.hypot(p.vx, p.vz));
         const ah = on && i > 0 ? o[i - 1] : null, be = on && i < o.length - 1 ? o[i + 1] : null;
@@ -2448,14 +2995,17 @@ const Game = {
   },
   drawTower() {
     const o = this.order, p = this.player; let h = '';
-    const row = (c) => '<div class="row' + (c === p ? ' me' : '') + '"><b>' + c.rank + '</b><i style="background:' + hex6(c.color) + '"></i><span>' + c.tag + '</span><em>' + this.gapText(c) + '</em></div>';
+    const rv = this.mode === 'career' ? this.career.rival : -1;
+    const row = (c) => '<div class="row' + (c === p ? ' me' : '') + '"><b>' + c.rank + '</b><i style="background:' + hex6(c.color) + '"></i><span>' + (c.id === rv ? '★ ' : '') + c.tag + '</span><em>' + this.gapText(c) + '</em></div>';
     for (let i = 0; i < Math.min(7, o.length); i++) h += row(o[i]);
+    { const r = rv >= 0 ? this.cars[rv] : null; if (r && r.rank > 7 && r !== p) h += '<div class="gap"></div>' + row(r); }
     if (p.rank > 7) h += '<div class="gap"></div>' + row(p);
     const t = $('tower'); if (t._h !== h) { t._h = h; t.innerHTML = h; }
   },
   drawResults() {
     const o = this.order, p = this.player, R = this.race, lead = o[0];
     $('resTitle').textContent = p.out ? 'ABANDON' : p.rank === 1 ? 'VICTOIRE !' : 'ARRIVÉE';
+    $('againTxt').textContent = this.mode === 'career' ? 'CONTINUER' : 'COURSE SUIVANTE';
     $('resSub').textContent = p.out ? (p.retired ? 'Abandon volontaire' : 'Voiture trop abîmée (dégâts 100 %)') + ' · tour ' + Math.min(p.lapNo, R.laps) + '/' + R.laps
       : 'Tu termines ' + (p.rank === 1 ? '1er' : p.rank + 'e') + ' sur ' + o.length + ' · temps ' + fmtTime(p.finishTime);
     const row = (c) => '<div class="row' + (c === p ? ' me' : '') + '"><b>' + c.rank + '</b><i style="background:' + hex6(c.color) + '"></i><span>#' + c.num + ' ' + c.name + '</span><em>' +
@@ -2469,9 +3019,19 @@ const Game = {
       let gh = '<h3>GAINS</h3>' + g(r.out ? 'Abandon' : 'Position P' + r.rank, '+' + fmtMoney(r.payPos));
       gh += g('Dépassements × ' + r.passes + (r.passes > CFG.eco.passCap ? ' (plafonné)' : ''), '+' + fmtMoney(r.passPay));
       for (const o of r.sponsors) gh += '<div class="sp t0 ' + (o.done ? 'ok' : 'no') + '" style="border-left-color:' + (o.done ? '#38e07b' : '#ff5a5a') + '"><div><b>' + o.brand + '</b><span>' + o.text + '</span></div><em>' + (o.done ? '+' + fmtMoney(o.reward) : '✗') + '</em></div>';
+      if (r.career) {
+        const c = r.career, mv = c.after - c.before;
+        gh += g('Rival ★ ' + c.rival, c.beat ? '+' + fmtMoney(r.rivalPay) + ' devancé' : 'devant toi');
+      }
       gh += g('TOTAL', '+' + fmtMoney(r.total), 'tot');
       if (r.spent > 0) gh += g('Déjà payé aux stands', '−' + fmtMoney(r.spent), 'neg');
       gh += g('Solde', fmtMoney(r.money));
+      if (r.career) {
+        const c = r.career, mv = c.before - c.after;
+        gh += '<h3 style="margin-top:12px">CHAMPIONNAT</h3>' + g('Points de la manche', '+' + c.pts, 'tot') + g('Classement', c.after + 'e' + (mv > 0 ? ' (▲' + mv + ')' : mv < 0 ? ' (▼' + (-mv) + ')' : ''));
+        if (c.coach) gh += '<div class="coachnote">Adaptation : adversaires ' + (c.coach > 0 ? '+' : '') + String(c.coach).replace('.', ',') + ' % d\'allure.</div>';
+        if (c.done) gh += '<div class="coachnote"><b>Dernière manche de la saison : le bilan arrive.</b></div>';
+      }
       const rg = $('resGains'); if (rg._h !== gh) { rg._h = gh; rg.innerHTML = gh; }
     }
   },
@@ -2509,7 +3069,7 @@ function frame(now) {
 requestAnimationFrame((t) => { last = t; frame(t); const l = $('loading'); if (l) { l.classList.add('off'); setTimeout(() => l.remove(), 500); } });
 
 /* accès pour les tests / le réglage depuis la console */
-window.NASDES = { THREE, CFG, Track, Game, Input, ChaseCam, Car, stepCar, AI, LIVERIES, Caution, Impacts, FX, Pit, PitCrew, Sound, MiniMap, Diff, SETTINGS, Save, carPerf, collideCars, obbContact, resolveCars, hitCar, dentCar, damageFor, flushDents };
+window.NASDES = { Career, Assist, Cond, THREE, CFG, Track, Game, Input, ChaseCam, Car, stepCar, AI, LIVERIES, Caution, Impacts, FX, Pit, PitCrew, Sound, MiniMap, Diff, SETTINGS, Save, carPerf, collideCars, obbContact, resolveCars, hitCar, dentCar, damageFor, flushDents };
 })();
 </script>
 </body>
