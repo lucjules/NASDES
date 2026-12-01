@@ -59,12 +59,14 @@ body.debug #fps{display:block}
   letter-spacing:.04em;pointer-events:none;text-shadow:0 4px 14px rgba(0,0,0,.6);opacity:0;transition:opacity .15s}
 #banner.on{opacity:1}
 #banner.yel{color:#ffd23f}#banner.go{color:#38e07b}#banner.red{color:#ff5a5a}#banner.fin{color:#ffd23f}
-#results{position:fixed;top:0;left:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,18,.72);padding:16px}
-#results.on{display:flex}
-#results .box{background:rgba(12,18,34,.94);border:2px solid rgba(255,255,255,.2);border-radius:16px;padding:16px 18px;width:min(460px,100%);max-height:100%;display:flex;flex-direction:column}
-#resList{overflow:auto;min-height:0;flex:1 1 auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
-#results .btn{flex:none}
-#results h2{margin:0;font-size:clamp(22px,6vmin,34px);font-style:italic;letter-spacing:.06em;color:var(--accent)}
+#results,#garage{position:fixed;top:0;left:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,18,.72);padding:16px}
+#results.on,#garage.on{display:flex}
+#results .box,#garage .box{background:rgba(12,18,34,.94);border:2px solid rgba(255,255,255,.2);border-radius:16px;padding:16px 18px;width:min(460px,100%);max-height:100%;display:flex;flex-direction:column}
+.box.wide{width:min(800px,100%)!important}
+#resList,#resGains,#gUp,#gSpons{-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.cols{display:flex;flex-direction:column;gap:12px;min-height:0;flex:1 1 auto;overflow:auto;touch-action:pan-y}
+@media (min-width:700px){.cols{flex-direction:row;overflow:hidden}.cols>div{flex:1 1 0;overflow:auto;min-height:0}}
+#results h2,#garage h2{margin:0;font-size:clamp(22px,6vmin,34px);font-style:italic;letter-spacing:.06em;color:var(--accent)}
 #resSub{margin:2px 0 10px;opacity:.85;font-weight:700}
 #resList .row{display:flex;align-items:center;gap:8px;line-height:24px;font-variant-numeric:tabular-nums;font-weight:600;font-size:14px}
 #resList .row b{width:24px;text-align:right}
@@ -74,6 +76,8 @@ body.debug #fps{display:block}
 #resList .row.me{background:#4d4222;border-radius:6px;padding:0 6px;margin:0 -6px;position:sticky;top:0;bottom:0}   /* la ligne du joueur reste visible quand on fait défiler */
 @media (max-height:460px){#results .box{padding:10px 14px}#results h2{font-size:22px}#resSub{margin:0 0 6px;font-size:13px}#resList .row{line-height:20px;font-size:13px}.btn{margin-top:8px;padding:9px}}
 #resList .gap{text-align:center;opacity:.5;line-height:14px}
+.btns{display:flex;gap:10px;margin-top:12px;flex:none}.btns .btn{flex:1;margin-top:0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.35em}
+.btn.alt{background:#3b4a78}.btn.small{background:#6a2a35;font-size:11px;flex:0 0 auto;padding:12px 12px}
 .btn{margin-top:14px;padding:12px;border-radius:12px;background:#2fbf71;text-align:center;font-weight:900;letter-spacing:.08em;cursor:pointer}
 .btn small{opacity:.8;font-weight:600}
 #toast{position:fixed;top:34%;left:50%;transform:translateX(-50%);padding:8px 16px;border-radius:999px;background:var(--panel);
@@ -109,6 +113,35 @@ body.touch #touch{display:block}
 #pause.on{display:flex}
 #fatal{position:fixed;top:0;left:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;text-align:center;
   background:#0b1020;padding:28px;font-size:18px;line-height:1.4;z-index:9}
+
+#dmg b,#tire b{font-variant-numeric:tabular-nums}
+#tire{margin-top:2px;font-size:10px;font-weight:800;letter-spacing:.08em}
+#tire .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin-top:2px;overflow:hidden}
+#tire .bar i{display:block;height:100%;width:0;background:#38e07b;transition:width .25s,background .25s}
+#money{margin-top:3px;font-size:12px;font-weight:800;color:#7dff9d;font-variant-numeric:tabular-nums;white-space:pre}
+#cash{position:fixed;top:27%;left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:rgba(20,120,60,.85);font-weight:900;font-size:15px;letter-spacing:.04em;pointer-events:none;opacity:0;white-space:nowrap}
+#cash.on{animation:cashpop 1.8s ease-out}
+@keyframes cashpop{0%{opacity:0;transform:translate(-50%,8px)}12%{opacity:1;transform:translate(-50%,0)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-16px)}}
+.gh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+#gMoney{font-size:clamp(22px,5vmin,32px);font-weight:900;color:#7dff9d;font-variant-numeric:tabular-nums}
+#gSub{margin:2px 0 10px;opacity:.8;font-weight:700;font-size:13px}
+.card{background:rgba(255,255,255,.07);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.card .ct{display:flex;justify-content:space-between;font-size:14px}.card .ct span{opacity:.75;font-size:12px}
+.pips{display:flex;gap:4px;margin:6px 0}.pips i{flex:1;height:7px;border-radius:4px;background:rgba(255,255,255,.18)}.pips i.on{background:#38e07b}
+.cd{font-size:12px;opacity:.9;line-height:1.35}.cd.nx{opacity:.6}.cd.mx{color:#ffd23f}
+.buy{margin-top:8px;padding:10px;border-radius:10px;background:#2fbf71;text-align:center;font-weight:900;font-size:13px;letter-spacing:.04em;cursor:pointer}
+.buy.no{background:#3a3f4d;color:#9aa3b2}.buy.max{background:#3a3f4d;color:#ffd23f;cursor:default}
+#gSpons h3,#resGains h3,#pauseObj h3{margin:0 0 6px;font-size:12px;letter-spacing:.1em;opacity:.8}
+.sp{display:flex;justify-content:space-between;gap:10px;align-items:center;background:rgba(255,255,255,.07);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:12px;text-align:left}
+.sp b{display:block;font-size:13px}.sp span{opacity:.85}.sp em{font-style:normal;font-weight:900;color:#7dff9d;white-space:nowrap}
+.sp.t0{border-left:4px solid #38e07b}.sp.t1{border-left:4px solid #ffb020}.sp.t2{border-left:4px solid #ff5a5a}
+.sp.ok{background:rgba(56,224,123,.18)}.sp.no em{color:#ff8a8a}
+.note{font-size:11px;opacity:.6;margin-top:6px}
+#resGains .g{display:flex;justify-content:space-between;gap:8px;font-size:13px;line-height:22px;font-weight:700}
+#resGains .g em{font-style:normal;color:#7dff9d}#resGains .g.neg em{color:#ff8a8a}
+#resGains .g.tot{border-top:1px solid rgba(255,255,255,.25);margin:4px 0;padding-top:4px;font-size:15px;font-weight:900}
+#pauseObj{margin-top:14px;width:min(430px,92vw);letter-spacing:0;font-weight:600;font-style:normal}
+@media (max-height:460px){.card{padding:6px 10px;margin-bottom:5px}.cd{font-size:11px}.buy{padding:7px;margin-top:5px}#gSub{margin-bottom:6px}.sp{padding:5px 8px;margin-bottom:4px}}
 </style>
 </head>
 <body>
@@ -117,7 +150,8 @@ body.touch #touch{display:block}
 <div id="hud">
   <div id="left">
     <div class="panel" id="spdBox"><div><span id="spd">0</span> <small>km/h</small></div><div id="surf"></div>
-      <div id="dmg"><span>DÉGÂTS</span> <b id="dmgPct">0%</b><div class="bar"><i id="dmgFill"></i></div></div></div>
+      <div id="dmg"><span>DÉGÂTS</span> <b id="dmgPct">0%</b><div class="bar"><i id="dmgFill"></i></div></div>
+      <div id="tire"><span>PNEUS</span> <b id="tirePct">0%</b><div class="bar"><i id="tireFill"></i></div></div></div>
     <div class="panel" id="tower"></div>
   </div>
   <div class="panel" id="lapBox">
@@ -127,11 +161,13 @@ body.touch #touch{display:block}
     <div id="lapCur">0:00.0</div>
     <div class="sub">Dernier <b id="lapLast">—</b></div>
     <div class="sub">Meilleur <b id="lapBest">—</b></div>
+    <div id="money"></div>
     <div id="pitLine"></div><div id="pitBar"><i id="pitFill"></i></div>
   </div>
 </div>
 <div id="flagFrame"></div>
 <div id="banner"></div>
+<div id="cash"></div>
 <div id="toast"></div>
 <div id="help">Flèches ou ZQSD / WASD · E stands · C caméra · R replacer · P pause · Entrée rejouer</div>
 <div id="fps"></div>
@@ -151,9 +187,19 @@ body.touch #touch{display:block}
   <div class="pedal" id="btnGas" role="button">GAZ</div>
 </div>
 
-<div id="results"><div class="box"><h2 id="resTitle">ARRIVÉE</h2><div id="resSub"></div><div id="resList"></div><div class="btn" id="btnAgain" role="button">REJOUER <small>(Entrée)</small></div></div></div>
+<div id="results"><div class="box wide">
+  <h2 id="resTitle">ARRIVÉE</h2><div id="resSub"></div>
+  <div class="cols"><div id="resGains"></div><div id="resList"></div></div>
+  <div class="btns"><div class="btn alt" id="btnGarage" role="button">GARAGE</div><div class="btn" id="btnAgain" role="button">COURSE SUIVANTE <small>(Entrée)</small></div></div>
+</div></div>
 
-<div id="pause">PAUSE<small>P ou toucher l'écran pour reprendre</small><div id="btnQuit" role="button">ABANDONNER LA COURSE</div></div>
+<div id="garage"><div class="box wide">
+  <div class="gh"><h2>GARAGE</h2><div id="gMoney"></div></div><div id="gSub"></div>
+  <div class="cols"><div id="gUp"></div><div id="gSpons"></div></div>
+  <div class="btns"><div class="btn small" id="btnReset" role="button">RÉINITIALISER LA PROGRESSION</div><div class="btn" id="btnStart" role="button">DÉMARRER <small>(Entrée)</small></div></div>
+</div></div>
+
+<div id="pause">PAUSE<small>P ou toucher l'écran pour reprendre</small><div id="pauseObj"></div><div id="btnQuit" role="button">ABANDONNER LA COURSE</div></div>
 <div id="fatal"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -197,7 +243,20 @@ const CFG = {
   },
   ai: { pace: 1.0, laneRate: 3.2, mistakes: 1.0 },   // mistakes : multiplicateur de la fréquence des erreurs de pilotage
   damage: { free: 3, coef: 0.52, exp: 1.4, scrape: 0.02, wall: 0.85, chain: 0.55 },   // wall : les murs absorbent ; chain : chocs en rafale (< 0,35 s) comptés à ce taux   // dégâts (%) = coef·(vitesse d'impact − free)^exp ; frottement : %/s par m/s
-  carBase: { vMax: 74.5, accel: 10.6, grip: 23.4, brake: 22.5 },   // voiture du joueur au niveau 0
+  carBase: { vMax: 74.5, accel: 10.6, grip: 23.4, brake: 22.5, wear: 1, armor: 1 },   // voiture du joueur au niveau 0 (wear : vitesse d'usure des pneus, armor : multiplicateur de dégâts)
+  eco: {
+    startMoney: 2500,
+    payTop: 12000, payBase: 600, payDecay: 0.8,   // gain de position : payBase + (payTop - payBase) · payDecay^(rang-1)
+    dnfPay: 300, passBonus: 120, passCap: 25,     // abandon ; prime par dépassement (plafonnée)
+    repairPerPct: 14, tireChange: 300,            // aux stands : par % de dégâts réparé ; changement des pneus
+    maxLevel: 5,
+    up: {                                         // base : prix du niveau 1, grow : hausse de prix à chaque niveau
+      engine: { base: 2400, grow: 1.65, vMax: 1.2, accel: 0.8 },           // par niveau : vitesse max (m/s) et accélération
+      tires: { base: 1800, grow: 1.65, grip: 0.28, brake: 0.3, wear: 0.08 },// par niveau : adhérence, freinage, usure en moins
+      body: { base: 1500, grow: 1.65, armor: 0.10, mass: 40 }              // par niveau : dégâts en moins, masse en plus (kg)
+    }
+  },
+  tire: { rate: 0.003, base: 0.35, gripLoss: 0.22, exp: 1.2 },   // usure/s = rate·(base + charge latérale^1,5 + freinage) ; perte d'adhérence = gripLoss·usure^exp
   car: { length: 4.8, width: 1.96, wheelbase: 2.9, mass: 1500 },
   phys: {
     hz: 120,            // pas de simulation minimal (Hz)
@@ -657,6 +716,7 @@ class Car {
     this.dz = { f: 0, r: 0, l: 0, rt: 0 }; this.dmg = 0; this.pull = 0; this.out = false; this.gone = false; this.outT = 0; this.stillT = 0;
     this.vs = 0; this.scrapeSpd = 0; this.smokeAcc = 0; this.pend = []; this.dents = 0; this.hitCool = 0;
     this.pit = null; this.pitStops = 0; this.lastPitLap = -99; this.retired = false; this.hold = false;   // stands ; hold : frein de parking
+    this.tire = 0;                                    // usure des pneus 0 (neufs) .. 1 (lisses)
     // visuel
     this.y = 0; this.vp = 0; this.vr = 0; this.dp = 0; this.dr = 0; this.visInit = false;
     this.group = new THREE.Group(); this.group.rotation.order = 'YXZ';
@@ -701,7 +761,7 @@ function carPerf(car, out) {
   const P = car.P, z = car.dz, dk = car.draft, tot = car.dmg / 100, f = z.f / 100, r = z.r / 100, s = clamp((z.l + z.rt) / 100, 0, 1);
   out.vMax = P.vMax * clamp(1 - 0.30 * f - 0.10 * r - 0.20 * tot, 0.4, 1) * (1 + PH.draftV * dk);
   out.accel = P.accel * clamp(1 - 0.30 * r - 0.15 * f - 0.15 * tot, 0.35, 1) * (1 + PH.draftA * dk);
-  out.grip = P.grip * clamp(1 - 0.30 * s - 0.10 * f - 0.05 * tot, 0.55, 1) * (1 - PH.draftGrip * dk);
+  out.grip = P.grip * clamp(1 - 0.30 * s - 0.10 * f - 0.05 * tot, 0.55, 1) * (1 - PH.draftGrip * dk) * (1 - CFG.tire.gripLoss * Math.pow(car.tire, CFG.tire.exp));
   out.brake = P.brake * clamp(1 - 0.25 * tot, 0.6, 1);
   return out;
 }
@@ -765,6 +825,8 @@ function stepCar(car, h) {
   car.th += car.w * h;
   car.x += car.vx * h; car.z += car.vz * h;
 
+  // usure des pneus : charge latérale (virages), freinage et temps
+  if (!car.hold) car.tire = Math.min(1, car.tire + CFG.tire.rate * (car.P.wear || 1) * (CFG.tire.base + Math.pow(Math.min(Math.abs(car.aLat) / 24, 1.4), 1.5) + 0.3 * brk) * h);
   collideWalls(car);
   Track.project(car.x, car.z, pj);
   car.vf = vf; car.vl = vl;
@@ -1281,6 +1343,7 @@ function mulberry32(a) {
 }
 const hex6 = (n) => '#' + n.toString(16).padStart(6, '0');
 
+const AIProg = { v: 0, g: 0 };   // les adversaires progressent d'une course à l'autre (fixé par Game.startRace)
 const AI = (() => {
   const T = Track, tmp = {};
   const CAR_L = CFG.car.length, LANE_W = 3.2, ABRAKE = 12;
@@ -1291,7 +1354,7 @@ const AI = (() => {
   /* personnalité + (optionnel) caractéristiques mécaniques ; le joueur en pilotage auto garde sa voiture */
   function make(car, rng, gridLat, perf) {
     const skill = rng();
-    if (perf) { car.P.vMax = 74 + 3 * skill; car.P.grip = 23.2 + 1.2 * skill; car.P.accel = 10.3 + 1.0 * skill; car.P.brake = 22 + 3 * skill; }
+    if (perf) { car.P.vMax = 74 + 3 * skill + AIProg.v; car.P.grip = 23.2 + 1.2 * skill + AIProg.g; car.P.accel = 10.3 + 1.0 * skill; car.P.brake = 22 + 3 * skill; }
     car.ai = {
       skill, aggr: 0.2 + 0.75 * rng(), baseLat: clamp(gridLat + (rng() - 0.5) * 2, LANE_MIN, LANE_MAX), lat: car.pj.lat,
       wob: 0.5 + rng() * 0.8, ph: rng() * 6.283, mode: 'follow', cool: 7, block: 0, blockCool: 8 + rng() * 4,
@@ -1329,7 +1392,7 @@ const AI = (() => {
     if (car.out || car.gone) { car.thr = 0; car.brk = 0; car.steer = 0; return; }
     const yellow = R.flag === 'yellow';
     const pf = carPerf(car, _aiPerf);
-    if (!car.finished && (R.state === 'grid' || R.state === 'countdown' || R.t < R.goTime + ai.react)) { car.thr = 0; car.brk = 0; car.steer = 0; return; }
+    if (!car.finished && (R.state === 'menu' || R.state === 'grid' || R.state === 'countdown' || R.t < R.goTime + ai.react)) { car.thr = 0; car.brk = 0; car.steer = 0; return; }
     const vf = car.vf, v = Math.hypot(car.vx, car.vz), vsOwn = car.vs;   // vs : vitesse le long de la piste (une épave qui glisse de travers avance encore !)
     const pit = car.pit, ss = T.sSigned(pj.s);
     car.hold = false;
@@ -1455,12 +1518,65 @@ const AI = (() => {
 })();
 
 /* =====================================================================
+   9a. SAUVEGARDE (localStorage, tolérante aux erreurs), PRIX, CONTRATS DE SPONSORS
+   ===================================================================== */
+const fmtMoney = (n) => '$ ' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const pct1 = (x) => x.toFixed(1).replace('.', ',');
+const upgradePrice = (cat, level) => Math.round(CFG.eco.up[cat].base * Math.pow(CFG.eco.up[cat].grow, level) / 50) * 50;   // prix du passage de `level` à `level + 1`
+
+const Save = (() => {
+  const KEY = 'nasdes.save.v1';
+  const defaults = () => ({ v: 1, money: CFG.eco.startMoney, up: { engine: 0, tires: 0, body: 0 }, raceNo: 1, stats: { races: 0, wins: 0, podiums: 0, dnf: 0, passes: 0, earned: 0, bestLap: 0 } });
+  let ok = true;
+  const num = (x, a, b, d) => (typeof x === 'number' && isFinite(x) ? clamp(Math.round(x * 1000) / 1000, a, b) : d);
+  function sanitize(d) {          // jamais de confiance : une sauvegarde peut être vieille, tronquée ou modifiée à la main
+    const o = defaults();
+    if (!d || typeof d !== 'object' || d.v !== 1) return o;
+    o.money = num(d.money, 0, 1e9, o.money); o.raceNo = Math.round(num(d.raceNo, 1, 9999, 1));
+    for (const k of ['engine', 'tires', 'body']) o.up[k] = Math.round(num(d.up && d.up[k], 0, CFG.eco.maxLevel, 0));
+    if (d.stats && typeof d.stats === 'object') for (const k in o.stats) o.stats[k] = num(d.stats[k], 0, 1e9, 0);
+    return o;
+  }
+  function load() {
+    try { const raw = window.localStorage.getItem(KEY); ok = true; return raw == null ? defaults() : sanitize(JSON.parse(raw)); }
+    catch (e) { ok = false; return defaults(); }      // stockage bloqué (mode privé...) ou JSON illisible
+  }
+  function save(d) { try { window.localStorage.setItem(KEY, JSON.stringify(d)); ok = true; } catch (e) { ok = false; } return ok; }
+  function wipe() { try { window.localStorage.removeItem(KEY); ok = true; } catch (e) { ok = false; } }
+  return { load, save, wipe, defaults, sanitize, get ok() { return ok; } };
+})();
+
+const BRANDS = ['Volta Bank', 'NitroX', 'Delta Brasserie', 'Orbit Télécom', 'Kestrel Pneus', 'Apex Carburants', 'Nordik Assurances', 'Zénith Motors'];
+/* contrats : tier 0 facile, 1 moyen, 2 difficile ; kind 'live' (validé en course) ou 'end' (vérifié à l'arrivée) */
+const OBJ = {
+  finish: { tier: 0, kind: 'end', make: () => ({ target: 1, reward: 900, text: 'Terminer la course' }) },
+  clean: { tier: 0, kind: 'end', make: () => ({ target: 25, reward: 1600, text: 'Finir avec moins de 25 % de dégâts' }) },
+  draft: { tier: 0, kind: 'live', make: () => ({ target: 25, reward: 1500, text: 'Rouler 25 s dans le sillage d\'une voiture' }) },
+  speed: { tier: 0, kind: 'live', make: () => ({ target: 76.4, reward: 1300, text: 'Atteindre 275 km/h' }) },
+  pass: { tier: 1, kind: 'live', make: (r) => { const n = clamp(5 + r, 6, 16); return { target: n, reward: 1200 + n * 60, text: 'Doubler ' + n + ' voitures' }; } },
+  top: { tier: 1, kind: 'end', make: (r) => { const n = clamp(11 - r, 4, 10); return { target: n, reward: 1800 + (10 - n) * 250, text: 'Finir dans les ' + n + ' premiers' }; } },
+  nostop: { tier: 1, kind: 'end', make: () => ({ target: 0, reward: 1400, text: 'Finir sans passer aux stands' }) },
+  lap: { tier: 1, kind: 'live', make: (r) => { const t = Math.max(33.6, 35.2 - 0.2 * (r - 1)); return { target: t, reward: 2200, text: 'Réussir un tour en moins de ' + pct1(t) + ' s' }; } },
+  podium: { tier: 2, kind: 'end', make: () => ({ target: 3, reward: 4500, text: 'Terminer sur le podium' }) },
+  led: { tier: 2, kind: 'live', make: () => ({ target: 1, reward: 3000, text: 'Passer la ligne en tête' }) }
+};
+function pickSponsors(raceNo, rng) {   // un contrat facile, un moyen, un difficile ; marques distinctes
+  const tiers = [[], [], []]; for (const id in OBJ) tiers[OBJ[id].tier].push(id);
+  const brands = BRANDS.slice(); for (let i = brands.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = brands[i]; brands[i] = brands[j]; brands[j] = t; }
+  return tiers.map((ids, tier) => {
+    const id = ids[Math.floor(rng() * ids.length)], o = OBJ[id].make(raceNo);
+    return { id, tier, kind: OBJ[id].kind, brand: brands.pop(), text: o.text, target: o.target, reward: o.reward, prog: 0, done: false };
+  });
+}
+
+/* =====================================================================
    9. JEU : course, boucle, HUD, adaptation de la résolution
    ===================================================================== */
 const Game = {
   time: 0, paused: false, cars: [], player: null, order: [], hudT: 0, towerT: 0, resT: 0, fps: 60, rng: Math.random, seed: 0,
   race: { state: 'grid', t: 0, goTime: CFG.race.goTime, laps: CFG.race.laps, finishCount: 0, greenTime: 0, endT: -1, flag: 'green', flagT: 0, clearT: 0, noTrigT: 0 },
   stats: { mistakes: 0, impacts: 0, heavy: 0, cautions: 0, tows: 0, outs: 0, pits: 0 }, flagBanner: null, pitReq: false,
+  profile: null, sponsors: [], passes: 0, passCool: {}, ahead: null, report: null, raceSpent: 0, garageOpen: false,
   perf: { acc: 0, n: 0, good: 0, ratio: 1, min: 0.55, max: 1, adaptive: true },
   rand() { return this.rng(); },
 
@@ -1484,10 +1600,11 @@ const Game = {
     this.blobs.frustumCulled = false; this.blobs.count = 0; this.scene.add(this.blobs);
     FX.add(this.scene); PitCrew.add(this.scene);
 
+    this.profile = Save.load();
     this.player = new Car({ id: 0, num: 24, name: 'Toi', tag: 'TOI', color: 0xffc400, accent: 0x161b2e });
     this.playerCtrl = (car) => {
       const R = this.race;
-      if (R.state === 'grid' || R.state === 'countdown') { car.thr = 0; car.brk = 0; car.steer = 0; return; }   // départ verrouillé
+      if (R.state === 'menu' || R.state === 'grid' || R.state === 'countdown') { car.thr = 0; car.brk = 0; car.steer = 0; return; }   // départ verrouillé
       car.thr = Input.state.throttle; car.brk = Input.state.brake; car.steer = Input.state.steer;
     };
     this.player.ctrl = this.playerCtrl;
@@ -1502,10 +1619,19 @@ const Game = {
     Input.init();
     Input.on('camera', () => this.toast('Caméra : ' + ChaseCam.next()));
     Input.on('reset', () => this.replacePlayer());
-    Input.on('restart', () => this.startRace());
+    Input.on('restart', () => this.onEnter());
     Input.on('pit', () => this.togglePit());
-    Input.on('pause', () => this.setPause(!this.paused));
-    $('btnAgain').addEventListener('pointerdown', (e) => { e.preventDefault(); this.startRace(); });
+    Input.on('pause', () => { if (!this.garageOpen) this.setPause(!this.paused); });
+    $('btnAgain').addEventListener('pointerdown', (e) => { e.preventDefault(); this.beginRace(); });
+    $('btnStart').addEventListener('pointerdown', (e) => { e.preventDefault(); this.beginRace(); });
+    $('btnGarage').addEventListener('pointerdown', (e) => { e.preventDefault(); this.showGarage(); });
+    $('gUp').addEventListener('pointerdown', (e) => { const b = e.target.closest ? e.target.closest('.buy') : null; if (b && !b.classList.contains('max')) { e.preventDefault(); this.buy(b.dataset.cat); } });
+    const rs = $('btnReset'); let rT = 0;                                     // réinitialisation en deux temps
+    rs.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (performance.now() - rT < 3000) { rT = 0; rs.textContent = 'RÉINITIALISER LA PROGRESSION'; this.resetProgress(); }
+      else { rT = performance.now(); rs.textContent = 'CONFIRMER ? TOUT SERA PERDU'; setTimeout(() => { if (rT && performance.now() - rT >= 2900) { rT = 0; rs.textContent = 'RÉINITIALISER LA PROGRESSION'; } }, 3000); }
+    });
     $('pause').addEventListener('pointerdown', () => this.setPause(false));
     const q = $('btnQuit'); let qT = 0;
     q.addEventListener('pointerdown', (e) => {
@@ -1513,7 +1639,7 @@ const Game = {
       if (performance.now() - qT < 3000) { q.textContent = 'ABANDONNER LA COURSE'; qT = 0; this.retirePlayer(); }
       else { qT = performance.now(); q.textContent = 'CONFIRMER L\'ABANDON ?'; setTimeout(() => { if (qT && performance.now() - qT >= 2900) { q.textContent = 'ABANDONNER LA COURSE'; qT = 0; } }, 3000); }
     });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) this.setPause(true); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && !this.garageOpen && this.race.state !== 'menu') this.setPause(true); });
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 200));
     if (/[?&]debug=1/.test(location.search)) document.body.classList.add('debug');
@@ -1521,6 +1647,8 @@ const Game = {
     this.resize();
     const m = /[?&]seed=(\d+)/.exec(location.search);
     this.startRace(m ? +m[1] : undefined);
+    if (!/[?&]menu=0/.test(location.search)) { this.race.state = 'menu'; this.showGarage(); }      // écran de garage au lancement (?menu=0 : départ direct)
+    if (!Save.ok) this.toast('Sauvegarde indisponible : la progression ne sera pas conservée', 4000);
     return true;
   },
 
@@ -1538,20 +1666,22 @@ const Game = {
     const R = this.race; R.state = 'grid'; R.t = 0; R.finishCount = 0; R.endT = -1; R.greenTime = 0; R.flag = 'green'; R.flagT = R.clearT = R.noTrigT = 0;
     Caution.cap = 0; this.flagBanner = null; FX.clear();
     this.stats = { mistakes: 0, impacts: 0, heavy: 0, cautions: 0, tows: 0, outs: 0, pits: 0 }; this.pitReq = false; PitCrew.clear();
-    $('results').classList.remove('on');
+    $('results').classList.remove('on'); this.hideGarage();
+    this.sponsors = pickSponsors(this.profile.raceNo, mulberry32(seed ^ 0x9e3779b9)); this.passes = 0; this.passCool = {}; this.ahead = null; this.report = null; this.raceSpent = 0;
+    { const pr = Math.min(this.profile.raceNo - 1, 12); AIProg.v = 0.22 * pr; AIProg.g = 0.07 * pr; }       // les adversaires progressent avec les courses
     const ais = this.cars.filter((c) => c !== this.player);
     for (let i = ais.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); const t = ais[i]; ais[i] = ais[j]; ais[j] = t; }
     const slot = Math.min(CFG.race.playerSlot, this.cars.length - 1);
     for (let k = 0; k < this.cars.length; k++) {
       const car = k === slot ? this.player : ais.pop();
       const s = -(8 + CFG.race.gridGap * Math.floor(k / 2)), lat = k % 2 === 0 ? 4 : -4;
-      car.resetDamage(); car.pit = null; car.pitStops = 0; car.lastPitLap = -99; car.retired = false; car.place(s, lat);
+      car.tire = 0; car.resetDamage(); car.pit = null; car.pitStops = 0; car.lastPitLap = -99; car.retired = false; car.place(s, lat);
       car.dist = s; car.prevS = car.pj.s; car.lapIdx = -1; car.lapStart = 0; car.lastLap = car.bestLap = NaN; car.lapNo = 1;
       car.finished = false; car.finishPos = 0; car.finishTime = NaN; car.draft = 0; car.rank = k + 1;
       if (car === this.player) { car.ai = null; car.ctrl = this.playerCtrl; }
       else AI.make(car, this.rng, lat, true);
     }
-    this.player.P = Object.assign({}, CFG.carBase);
+    this.applyUpgrades(this.player);
     this.updateRanking();
     ChaseCam.snap();
     this.hudT = this.towerT = 9;
@@ -1559,7 +1689,15 @@ const Game = {
   replacePlayer() {          // touche R : remet la voiture sur la piste (voie centrale), à l'arrêt
     const c = this.player; c.place(c.pj.s, clamp(c.pj.lat, -6, 6)); c.draft = 0; ChaseCam.snap();
   },
-  setPause(p) { this.paused = p; $('pause').classList.toggle('on', p); },
+  setPause(p) { this.paused = p; $('pause').classList.toggle('on', p); if (p) this.renderPauseObj(); },
+  renderPauseObj() {
+    let h = '<h3>CONTRATS EN COURS</h3>';
+    for (const o of this.sponsors) {
+      const pr = o.id === 'pass' ? ' (' + Math.min(o.prog, o.target) + '/' + o.target + ')' : o.id === 'draft' ? ' (' + Math.floor(o.prog) + '/' + o.target + ' s)' : '';
+      h += '<div class="sp t' + o.tier + (o.done ? ' ok' : '') + '"><div><b>' + o.brand + '</b><span>' + o.text + pr + '</span></div><em>' + (o.done ? '✓ ' : '') + '+' + fmtMoney(o.reward) + '</em></div>';
+    }
+    $('pauseObj').innerHTML = h;
+  },
   toast(msg, ms) {
     const t = $('toast'); t.textContent = msg; t.classList.add('on');
     clearTimeout(this._tt); this._tt = setTimeout(() => t.classList.remove('on'), ms || 1400);
@@ -1591,7 +1729,7 @@ const Game = {
   /* une image de simulation (dt en secondes) */
   update(dt) {
     this.time += dt;
-    const R = this.race; R.t += dt;
+    const R = this.race; if (R.state !== 'menu') R.t += dt;
     if (R.state === 'grid' && R.t >= 2) R.state = 'countdown';
     if (R.state === 'countdown' && R.t >= R.goTime) { R.state = 'green'; R.greenTime = this.time; }
     Input.update(dt);
@@ -1602,6 +1740,7 @@ const Game = {
     for (let i = 0; i < n; i++) { for (const c of this.cars) if (!c.gone) stepCar(c, h); collideCars(this.cars); }
     for (const c of this.cars) if (!c.gone) this.progress(c, dt);
     this.updateRanking();
+    this.detectPasses(); this.trackObjectives(dt);
     this.processImpacts(dt);
     this.updateCaution(dt);
     this.updatePits(dt);
@@ -1773,9 +1912,10 @@ const Game = {
     if (done) { c.pitStops++; c.lastPitLap = c.lapNo; this.stats.pits++; }
     if (c === this.player) { c.ctrl = this.playerCtrl; c.ai = null; this.toast(done ? 'Sortie des stands : à toi !' : 'Arrêt interrompu', 1600); }
   },
-  repair(c) {                  // carrosserie et mécanique remises à neuf
-    c.resetDamage();
-    if (c === this.player) this.toast('Réparation terminée', 1500);
+  repair(c) {                  // carrosserie, mécanique et pneus remis à neuf (payant pour le joueur)
+    const cost = c === this.player ? Math.round(c.dmg * CFG.eco.repairPerPct) + CFG.eco.tireChange : 0;
+    c.resetDamage(); c.tire = 0;
+    if (c === this.player) this.toast('Réparation terminée · −' + fmtMoney(this.spend(cost)), 2400);
   },
   updatePits(dt) {
     const R = this.race, PT = CFG.pit;
@@ -1806,6 +1946,137 @@ const Game = {
     }
     PitCrew.flush();
   },
+  /* ---------- économie : profil, améliorations, dépassements, contrats, règlement de course ---------- */
+  applyUpgrades(car) {         // la voiture du joueur = voiture de base + niveaux achetés au garage
+    const U = this.profile.up, E = CFG.eco.up, B = CFG.carBase;
+    car.P = { vMax: B.vMax + E.engine.vMax * U.engine, accel: B.accel + E.engine.accel * U.engine, grip: B.grip + E.tires.grip * U.tires, brake: B.brake + E.tires.brake * U.tires,
+      wear: B.wear * (1 - E.tires.wear * U.tires), armor: B.armor * (1 - E.body.armor * U.body) };
+    car.mass = CFG.car.mass + E.body.mass * U.body; car.inertia = car.mass * (CFG.car.length ** 2 + CFG.car.width ** 2) / 12;
+  },
+  persist() { if (!Save.save(this.profile) && !this._warned) { this._warned = true; this.toast('Sauvegarde indisponible : la progression ne sera pas conservée', 3500); } },
+  spend(n) {                   // l'équipe avance l'argent : le solde ne descend jamais sous zéro
+    const paid = Math.min(this.profile.money, n); this.profile.money -= paid; this.raceSpent += paid; this.persist(); return paid;
+  },
+  cashPop(txt) {
+    const e = $('cash'); e.textContent = txt; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on');
+  },
+  passPay() { return Math.min(this.passes, CFG.eco.passCap) * CFG.eco.passBonus; },
+  liveEarned() { let t = this.passPay(); for (const o of this.sponsors) if (o.done && o.kind === 'live') t += o.reward; return t; },
+  completeObj(o) {
+    if (o.done) return; o.done = true;
+    this.toast(o.brand + ' : objectif atteint ! +' + fmtMoney(o.reward), 2600); this.cashPop('+' + fmtMoney(o.reward) + ' · ' + o.brand);
+  },
+  /* un dépassement = une voiture qui passe de devant à derrière, sur la piste, à moins de 40 m, valide et pas déjà comptée depuis 20 s */
+  detectPasses() {
+    const p = this.player, R = this.race;
+    if (p.out || p.finished || R.state !== 'green') { this.ahead = null; return; }
+    const cur = new Set();
+    for (const c of this.cars) if (c !== p && c.rank < p.rank) cur.add(c.id);
+    if (this.ahead) for (const id of this.ahead) if (!cur.has(id)) {
+      const o = this.cars[id];
+      if (o && !o.gone && !o.out && !o.finished && !o.pit && !p.pit && Math.abs(o.dist - p.dist) < 40 && this.time - (this.passCool[id] || -99) > 20) {
+        this.passCool[id] = this.time; this.passes++;
+        if (this.passes <= CFG.eco.passCap) this.cashPop('+' + fmtMoney(CFG.eco.passBonus) + ' dépassement');
+      }
+    }
+    this.ahead = cur;
+  },
+  trackObjectives(dt) {
+    const p = this.player;
+    if (this.race.state !== 'green' || p.out || p.finished) return;
+    for (const o of this.sponsors) {
+      if (o.done || o.kind !== 'live') continue;
+      if (o.id === 'speed') { if (Math.hypot(p.vx, p.vz) >= o.target) this.completeObj(o); }
+      else if (o.id === 'draft') { if (p.draft > 0.4) { o.prog += dt; if (o.prog >= o.target) this.completeObj(o); } }
+      else if (o.id === 'pass') { o.prog = this.passes; if (o.prog >= o.target) this.completeObj(o); }
+    }
+  },
+  onPlayerLap(idx, lapTime, rank) {     // passage de ligne du joueur
+    for (const o of this.sponsors) {
+      if (o.done || o.kind !== 'live') continue;
+      if (o.id === 'lap' && lapTime < o.target) this.completeObj(o);
+      else if (o.id === 'led' && rank === 1) this.completeObj(o);
+    }
+  },
+  endCheck(o) {
+    const p = this.player, ok = !p.out && p.finished;
+    switch (o.id) {
+      case 'finish': return ok;
+      case 'clean': return ok && p.dmg <= o.target;
+      case 'top': return ok && p.finishPos <= o.target;
+      case 'nostop': return ok && p.pitStops === 0;
+      case 'podium': return ok && p.finishPos <= o.target;
+    }
+    return false;
+  },
+  /* règlement de la course : gain de position + dépassements + contrats ; mise à jour des statistiques ; sauvegarde */
+  settle() {
+    if (this.report) return;
+    const p = this.player, E = CFG.eco, pr = this.profile, out = p.out;
+    const rank = out ? 0 : (p.finishPos || p.rank);
+    const payPos = out ? E.dnfPay : Math.round((E.payBase + (E.payTop - E.payBase) * Math.pow(E.payDecay, rank - 1)) / 10) * 10;
+    const passPay = this.passPay();
+    let sponsorPay = 0;
+    for (const o of this.sponsors) { if (o.kind === 'end' && this.endCheck(o)) o.done = true; if (o.done) sponsorPay += o.reward; }
+    const total = payPos + passPay + sponsorPay;
+    pr.money += total; pr.raceNo++;
+    const st = pr.stats; st.races++; st.earned += total; st.passes += this.passes;
+    if (out) st.dnf++; else { if (rank === 1) st.wins++; if (rank <= 3) st.podiums++; }
+    if (isFinite(p.bestLap) && (!st.bestLap || p.bestLap < st.bestLap)) st.bestLap = Math.round(p.bestLap * 100) / 100;
+    this.persist();
+    this.report = { rank, out, retired: p.retired, payPos, passes: this.passes, passPay, sponsors: this.sponsors.map((o) => ({ brand: o.brand, text: o.text, reward: o.reward, done: o.done })), sponsorPay, total, spent: this.raceSpent, money: pr.money };
+  },
+
+  /* ---------- garage ---------- */
+  buy(cat) {
+    const pr = this.profile, lvl = pr.up[cat];
+    if (lvl >= CFG.eco.maxLevel) return false;
+    const price = upgradePrice(cat, lvl);
+    if (pr.money < price) { this.toast('Pas assez d\'argent : il manque ' + fmtMoney(price - pr.money), 1800); return false; }
+    pr.money -= price; pr.up[cat] = lvl + 1; this.applyUpgrades(this.player); this.persist(); this.renderGarage();
+    return true;
+  },
+  renderGarage() {
+    const pr = this.profile, E = CFG.eco, U = E.up, B = CFG.carBase, kmh = (v) => Math.round(v * 3.6);
+    $('gMoney').textContent = fmtMoney(pr.money);
+    const st = pr.stats;
+    $('gSub').textContent = 'Course n°' + pr.raceNo + ' · ' + st.races + ' course' + (st.races > 1 ? 's' : '') + ' · ' + st.wins + ' victoire' + (st.wins > 1 ? 's' : '') + ' · ' + st.podiums + ' podium' + (st.podiums > 1 ? 's' : '') + (st.bestLap ? ' · record ' + pct1(st.bestLap) + ' s' : '');
+    const cats = [
+      ['engine', 'MOTEUR', (l) => 'Vitesse max ' + kmh(B.vMax + U.engine.vMax * l) + ' km/h · accélération +' + pct1(U.engine.accel * l / B.accel * 100) + ' %'],
+      ['tires', 'PNEUS & TENUE DE ROUTE', (l) => 'Adhérence +' + pct1(U.tires.grip * l / B.grip * 100) + ' % · usure −' + Math.round(U.tires.wear * l * 100) + ' % · freinage +' + pct1(U.tires.brake * l / B.brake * 100) + ' %'],
+      ['body', 'CARROSSERIE', (l) => 'Dégâts −' + Math.round(U.body.armor * l * 100) + ' % · masse +' + (U.body.mass * l) + ' kg (pousse mieux)']
+    ];
+    let h = '';
+    for (const [k, name, desc] of cats) {
+      const l = pr.up[k], max = l >= E.maxLevel, price = max ? 0 : upgradePrice(k, l), can = !max && pr.money >= price;
+      let pips = ''; for (let i = 0; i < E.maxLevel; i++) pips += '<i' + (i < l ? ' class="on"' : '') + '></i>';
+      h += '<div class="card"><div class="ct"><b>' + name + '</b><span>Niv. ' + l + '/' + E.maxLevel + '</span></div><div class="pips">' + pips + '</div>' +
+        '<div class="cd">Actuel : ' + desc(l) + '</div>' + (max ? '<div class="cd mx">Niveau maximal</div>' : '<div class="cd nx">Suivant : ' + desc(l + 1) + '</div>') +
+        '<div class="buy' + (can ? '' : ' no') + (max ? ' max' : '') + '" data-cat="' + k + '" role="button">' + (max ? 'MAXIMUM' : 'AMÉLIORER · ' + fmtMoney(price)) + '</div></div>';
+    }
+    $('gUp').innerHTML = h;
+    let sp = '<h3>CONTRATS DE LA COURSE N°' + pr.raceNo + '</h3>';
+    for (const o of this.sponsors) sp += '<div class="sp t' + o.tier + '"><div><b>' + o.brand + '</b><span>' + o.text + '</span></div><em>+' + fmtMoney(o.reward) + '</em></div>';
+    sp += '<div class="note">Gain de position jusqu\'à ' + fmtMoney(E.payTop) + ' · ' + fmtMoney(E.passBonus) + ' par dépassement · réparations et pneus aux stands payants</div>';
+    $('gSpons').innerHTML = sp;
+    $('btnStart').firstChild.textContent = this.race.state === 'menu' ? 'DÉMARRER ' : 'COURSE SUIVANTE ';
+  },
+  showGarage() {
+    this.garageOpen = true; this.renderGarage(); $('garage').classList.add('on'); $('results').classList.remove('on');
+  },
+  hideGarage() { this.garageOpen = false; $('garage').classList.remove('on'); },
+  beginRace() {                // DÉMARRER : la grille est déjà en place (menu) ; sinon on prépare une nouvelle course
+    this.hideGarage();
+    const R = this.race;
+    if (R.state === 'menu') { R.state = 'grid'; R.t = 0; } else this.startRace();
+  },
+  onEnter() {                  // Entrée : démarrer (menu / garage / résultats) ou recommencer la course en cours
+    if (this.garageOpen || this.race.state === 'menu') this.beginRace(); else this.startRace();
+  },
+  resetProgress() {
+    Save.wipe(); this.profile = Save.defaults(); this.applyUpgrades(this.player); this.renderGarage(); this.toast('Progression réinitialisée', 1600);
+  },
+
   retirePlayer() {             // abandon volontaire (menu pause)
     const p = this.player;
     if (p.out || this.race.state === 'finished') return;
@@ -1817,6 +2088,7 @@ const Game = {
   onPlayerOut() {
     const R = this.race;
     R.state = 'finished'; R.endT = 0; this.resT = 9;
+    this.settle();
   },
 
   /* tours : distance cumulée le long de l'axe (robuste aux marches arrière) ; arrivée à `laps` tours */
@@ -1829,7 +2101,7 @@ const Game = {
       if (idx >= 1) {
         c.lastLap = tCross - c.lapStart;
         if (!(c.bestLap <= c.lastLap)) c.bestLap = c.lastLap;
-        if (c === this.player && idx < R.laps) this.toast('Tour ' + idx + ' : ' + fmtTime(c.lastLap), 2200);
+        if (c === this.player) { this.onPlayerLap(idx, c.lastLap, c.rank); if (idx < R.laps) this.toast('Tour ' + idx + ' : ' + fmtTime(c.lastLap), 2200); }
       }
       c.lapStart = tCross; c.lapIdx = idx;
       if (idx >= R.laps && !c.finished) {
@@ -1843,6 +2115,7 @@ const Game = {
   onPlayerFinish() {         // drapeau à damier : l'IA prend le volant pour le tour d'honneur
     const p = this.player, R = this.race;
     R.state = 'finished'; R.endT = 0; this.resT = 9;
+    this.settle();
     AI.make(p, this.rng, p.pj.lat, false);
     p.ctrl = (c, dt) => AI.control(c, dt, this);
   },
@@ -1861,7 +2134,7 @@ const Game = {
     else if (R.state === 'finished' && R.endT < 3.5) this.setBanner(this.player.out ? 'ABANDON' : 'ARRIVÉE', this.player.out ? 'red' : 'fin');
     else if (this.flagBanner && this.time < this.flagBanner.until) this.setBanner(this.flagBanner.txt, this.flagBanner.cls);
     else this.setBanner('', '');
-    if (R.state === 'finished' && R.endT > 3 && !$('results').classList.contains('on')) $('results').classList.add('on');
+    if (R.state === 'finished' && R.endT > 3 && !this.garageOpen && !$('results').classList.contains('on')) $('results').classList.add('on');
 
     this.hudT += dt; this.towerT += dt; this.resT += dt;
     if (this.hudT >= 0.08) {
@@ -1876,6 +2149,9 @@ const Game = {
       set('mode', R.flag === 'yellow' ? 'DRAPEAU JAUNE' : 'COURSE'); $('mode').classList.toggle('yel', R.flag === 'yellow');
       $('flagFrame').classList.toggle('on', R.flag === 'yellow');
       set('dmgPct', Math.round(p.dmg) + '%');
+      set('tirePct', Math.round(p.tire * 100) + '%');
+      { const tf = $('tireFill'); tf.style.width = Math.round(p.tire * 100) + '%'; tf.style.background = p.tire < 0.45 ? '#38e07b' : p.tire < 0.75 ? '#ffb020' : '#ff4545'; }
+      { const e = this.liveEarned(); set('money', fmtMoney(this.profile.money) + (e > 0 ? '  +' + fmtMoney(e) : '')); }
       const pit = p.pit; let pl = '', fr = -1;
       if (pit) { if (pit.stage === 'in') pl = 'Stands · entrée'; else if (pit.stage === 'service') { pl = 'Réparation ' + Math.max(0, pit.dur - pit.t).toFixed(1) + ' s'; fr = pit.t / pit.dur; } else pl = 'Sortie des stands'; }
       else if (this.pitReq) pl = 'Stand demandé';
@@ -1915,6 +2191,17 @@ const Game = {
     let h = ''; for (let i = 0; i < Math.min(10, o.length); i++) h += row(o[i]);
     if (p.rank > 10) h += '<div class="gap">···</div>' + row(p);
     const l = $('resList'); if (l._h !== h) { l._h = h; l.innerHTML = h; }
+    const r = this.report;
+    if (r) {
+      const g = (lab, val, cls) => '<div class="g' + (cls ? ' ' + cls : '') + '"><span>' + lab + '</span><em>' + val + '</em></div>';
+      let gh = '<h3>GAINS</h3>' + g(r.out ? 'Abandon' : 'Position P' + r.rank, '+' + fmtMoney(r.payPos));
+      gh += g('Dépassements × ' + r.passes + (r.passes > CFG.eco.passCap ? ' (plafonné)' : ''), '+' + fmtMoney(r.passPay));
+      for (const o of r.sponsors) gh += '<div class="sp t0 ' + (o.done ? 'ok' : 'no') + '" style="border-left-color:' + (o.done ? '#38e07b' : '#ff5a5a') + '"><div><b>' + o.brand + '</b><span>' + o.text + '</span></div><em>' + (o.done ? '+' + fmtMoney(o.reward) : '✗') + '</em></div>';
+      gh += g('TOTAL', '+' + fmtMoney(r.total), 'tot');
+      if (r.spent > 0) gh += g('Déjà payé aux stands', '−' + fmtMoney(r.spent), 'neg');
+      gh += g('Solde', fmtMoney(r.money));
+      const rg = $('resGains'); if (rg._h !== gh) { rg._h = gh; rg.innerHTML = gh; }
+    }
   },
 
   render() { this.renderer.render(this.scene, this.camera); },
