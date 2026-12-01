@@ -1,0 +1,168 @@
+'use strict';
+/* =====================================================================
+   7b. RÉTROVISEUR, CAMÉRAS TV / HÉLICO, REPLAY DE FIN DE COURSE, MODE PHOTO
+   ===================================================================== */
+
+/* ---------- rétroviseur : une vue arrière rendue dans une petite texture, puis affichée retournée comme dans un vrai miroir ---------- */
+const Mirror = (() => {
+  let rt = null, quadScene = null, quadCam = null, rear = null, on = false;
+  const W = 320, H = 96;
+  function init() {
+    rt = new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
+    quadScene = new THREE.Scene();
+    quadCam = new THREE.OrthographicCamera(1, -1, 1, -1, 0, 1);                       // gauche/droite inversés : l'image est retournée horizontalement
+    quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: rt.texture, depthTest: false, depthWrite: false, side: THREE.DoubleSide })));
+    rear = new THREE.PerspectiveCamera(48, W / H, 0.5, 2200);
+  }
+  /* rect : position du cadre HTML (pixels CSS) ; le canvas occupe toute la fenêtre */
+  function render(renderer, scene, car, rect) {
+    if (!on) return;
+    if (!rt) init();
+    const sn = Math.sin(car.th), cs = Math.cos(car.th);
+    rear.position.set(car.x - sn * 1.0, car.y + 1.5, car.z - cs * 1.0); rear.lookAt(car.x - sn * 60, car.y + 1.3, car.z - cs * 60);
+    const vis = car.group.visible; car.group.visible = false;                         // on ne voit pas sa propre carrosserie
+    renderer.setRenderTarget(rt); renderer.render(scene, rear); renderer.setRenderTarget(null); car.group.visible = vis;
+    const sz = renderer.getSize(new THREE.Vector2()), cv = renderer.domElement.getBoundingClientRect();
+    const vx = Math.round(rect.left - cv.left), vw = Math.round(rect.width), vh = Math.round(rect.height), vy = Math.round(sz.y - (rect.top - cv.top) - rect.height);
+    const ac = renderer.autoClear; renderer.autoClear = false;
+    renderer.setViewport(vx, vy, vw, vh); renderer.setScissor(vx, vy, vw, vh); renderer.setScissorTest(true);
+    renderer.clearDepth(); renderer.render(quadScene, quadCam);
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, sz.x, sz.y); renderer.autoClear = ac;
+  }
+  return { init, render, set(v) { on = !!v; }, get on() { return on; } };
+})();
+
+/* ---------- caméras de retransmission : fixes au bord de la piste (TV) et en orbite haute (hélico) ---------- */
+const BCam = {
+  nodes: null, tvNode: 0, trackId: '',
+  build() {                     // un poste de caméra tous les ~300 m, au-delà du mur extérieur, en hauteur
+    const n = Math.max(6, Math.round(Track.total / 300)), f = {}; this.nodes = [];
+    for (let i = 0; i < n; i++) {
+      const s = i * Track.total / n - Track.halfL; Track.frame(s, f);
+      this.nodes.push({ s, x: f.x + f.lx * (Track.wallLat - 9), z: f.z + f.lz * (Track.wallLat - 9), y: 9 });
+    }
+    this.tvNode = 0; this.trackId = Track.id;
+  },
+  /* TV : le plan fixe le plus proche DEVANT la voiture ; on garde le plan jusqu'à ce qu'elle l'ait dépassé de 40 m */
+  tv(car, cam) {
+    if (!this.nodes || this.trackId !== Track.id) this.build();
+    let best = -1, bd = 1e9;
+    for (let i = 0; i < this.nodes.length; i++) { const ds = Track.wrapDelta(this.nodes[i].s, car.pj.s); if (ds > -40 && ds < bd) { bd = ds; best = i; } }
+    if (best >= 0) this.tvNode = best;
+    const N = this.nodes[this.tvNode] || this.nodes[0];
+    cam.position.set(N.x, N.y, N.z); cam.lookAt(car.x, car.y + 1, car.z);
+    const d = Math.hypot(car.x - N.x, car.z - N.z), fov = clamp(2 * Math.atan(10 / Math.max(d, 25)) * 180 / Math.PI, 12, 60);      // zoom : la voiture garde une taille à peu près constante
+    if (Math.abs(cam.fov - fov) > 0.15) { cam.fov = fov; cam.updateProjectionMatrix(); }
+  },
+  heli(car, cam, t) {
+    const a = t * 0.2, r = 66; cam.position.set(car.x + Math.cos(a) * r, car.y + 52, car.z + Math.sin(a) * r); cam.lookAt(car.x + car.vx * 0.2, car.y, car.z + car.vz * 0.2);
+    if (Math.abs(cam.fov - 50) > 0.15) { cam.fov = 50; cam.updateProjectionMatrix(); }
+  }
+};
+
+/* ---------- replay : on enregistre la position de chaque voiture 15 fois par seconde, puis on la rejoue (vitesse, caméras, réalisateur automatique) ---------- */
+const Replay = (() => {
+  const STEP = 1 / 15, CHUNK = 900, MAXN = 15 * 60 * 25;                  // 1 minute par bloc ; 25 minutes au maximum
+  let chunks = [], n = 0, ncars = 0, acc = 0, events = [], ev0 = 0, savedGone = [];
+  const on = { v: false };
+  const P = { t: 0, speed: 1, playing: true, cam: 0, focus: 0, fcar: null };
+  const prev = [], o1 = {};
+  function reset(cars) { chunks = []; n = 0; acc = 0; ncars = cars.length; events = []; ev0 = 0; on.v = false; for (let i = 0; i < ncars; i++) prev[i] = { x: 0, z: 0, th: 0, v: 0 }; }
+  function put(cars) {
+    if (n >= MAXN) return;
+    const ci = (n / CHUNK) | 0; if (!chunks[ci]) chunks[ci] = new Float32Array(CHUNK * ncars * 4);
+    const base = (n % CHUNK) * ncars * 4, ch = chunks[ci];
+    for (let i = 0; i < ncars; i++) { const c = cars[i], o = base + i * 4; ch[o] = c.x; ch[o + 1] = c.z; ch[o + 2] = c.th; ch[o + 3] = c.gone ? 0 : 1; }
+    n++;
+  }
+  function record(dt, cars) {                                              // appelé à chaque image de simulation de la course
+    if (on.v || !ncars) return;
+    acc += dt; while (acc >= STEP) { acc -= STEP; put(cars); }
+  }
+  const now = () => n * STEP + acc;
+  function evt(e) { if (!on.v && ncars && events.length < 400) { e.t = now(); events.push(e); } }
+  function get(i, c, k) { const idx = clamp(i, 0, n - 1) | 0; return chunks[(idx / CHUNK) | 0][(idx % CHUNK) * ncars * 4 + c * 4 + k]; }
+  function sample(c, t, out) {                                             // position interpolée de la voiture c à l'instant t (s)
+    const f = clamp(t / STEP, 0, n - 1.001), i = Math.floor(f), a = f - i;
+    out.x = lerp(get(i, c, 0), get(i + 1, c, 0), a); out.z = lerp(get(i, c, 1), get(i + 1, c, 1), a);
+    const t0 = get(i, c, 2), t1 = get(i + 1, c, 2); out.th = t0 + normAngle(t1 - t0) * a;
+    out.vis = get(i, c, 3) > 0.5 && get(i + 1, c, 3) > 0.5; return out;
+  }
+  const length = () => Math.max(0, (n - 1) * STEP);
+  const available = () => n >= 30;
+  function start(G) {
+    if (!available()) return false;
+    on.v = true; P.t = 0; P.speed = 1; P.playing = true; P.cam = 0; P.focus = G.player.idx;
+    savedGone = G.cars.map((c) => c.gone);
+    FX.clear(); seek(0, G); return true;
+  }
+  function stop(G) {
+    if (!on.v) return; on.v = false;
+    G.cars.forEach((c, i) => { c.gone = savedGone[i]; c.group.visible = !c.gone; });
+    FX.clear(); if (G.camera) { G.camera.fov = 70; G.camera.updateProjectionMatrix(); }
+  }
+  function seek(t, G) { P.t = clamp(t, 0, length()); ev0 = events.findIndex((e) => e.t >= P.t); if (ev0 < 0) ev0 = events.length; place(G, 0, true); direct(G); }
+  /* place les voitures à l'instant courant ; dt > 0 : on en déduit vitesse et accélérations (pour le roulis / cabrage de la caisse) */
+  function place(G, dt, jump) {
+    for (const c of G.cars) {
+      sample(c.idx, P.t, o1); const pv = prev[c.idx];
+      if (dt > 1e-4 && !jump) {
+        const vx = (o1.x - pv.x) / dt, vz = (o1.z - pv.z) / dt, w = normAngle(o1.th - pv.th) / dt, sn = Math.sin(o1.th), cs = Math.cos(o1.th), vf = vx * sn + vz * cs;
+        c.aLong = clamp((vf - pv.v) / dt, -80, 80); c.aLat = clamp(vf * w, -80, 80); c.vx = vx; c.vz = vz; c.vf = vf; pv.v = vf;
+      } else if (jump) { c.vx = c.vz = c.vf = c.aLong = c.aLat = 0; pv.v = 0; c.visInit = false; }
+      c.x = o1.x; c.z = o1.z; c.th = o1.th; pv.x = o1.x; pv.z = o1.z; pv.th = o1.th;
+      Track.project(c.x, c.z, c.pj);
+      if (!isFinite(c.aLong)) c.aLong = 0; if (!isFinite(c.aLat)) c.aLat = 0;
+      c.gone = !o1.vis; syncCar(c, Math.max(dt, 1 / 60), G.blobs);
+    }
+    G.blobs.count = G.cars.length; G.blobs.instanceMatrix.needsUpdate = true;
+  }
+  const chase = (car, cam) => {
+    const hx = Math.sin(car.th), hz = Math.cos(car.th), spd = Math.hypot(car.vx, car.vz), dist = 9.5 + spd * 0.02;
+    cam.position.set(car.x - hx * dist, car.y + 3.6, car.z - hz * dist); cam.lookAt(car.x + hx * 14, car.y + 1.1, car.z + hz * 14);
+    if (Math.abs(cam.fov - 66) > 0.15) { cam.fov = 66; cam.updateProjectionMatrix(); }
+  };
+  /* caméra du replay : 0 = réalisateur automatique, 1 = poursuite, 2 = TV, 3 = hélico */
+  function direct(G) {
+    const cam = G.camera; let fc = G.cars[P.focus] || G.player;
+    if (P.cam === 0) {
+      let hit = null; for (const e of events) { if (e.vn >= 9 && Math.abs(e.t - P.t) < 2.2) { hit = e; break; } }
+      if (hit && G.cars[hit.id]) fc = G.cars[hit.id];
+      const phase = Math.floor(P.t / 8) % 3;                                // alternance de plans : TV, poursuite, hélico
+      if (hit || phase === 0) BCam.tv(fc, cam); else if (phase === 1) chase(fc, cam); else BCam.heli(fc, cam, P.t);
+    } else if (P.cam === 1) chase(fc, cam); else if (P.cam === 2) BCam.tv(fc, cam); else BCam.heli(fc, cam, P.t);
+    P.fcar = fc;
+  }
+  function update(dt, G) {
+    if (P.playing) {
+      const step = dt * P.speed; P.t += step; if (P.t >= length()) { P.t = length(); P.playing = false; }
+      place(G, step, false);
+      while (ev0 < events.length && events[ev0].t <= P.t) { const e = events[ev0++]; if (P.t - e.t < 0.4) FX.sparks(e.x, 0.6, e.z, e.vx, e.vz, Math.min(14, Math.round(e.vn))); }
+    }
+    direct(G);
+  }
+  return { on, P, STEP, reset, record, evt, start, stop, seek, update, available, now, get n() { return n; }, get length() { return length(); }, get events() { return events; } };
+})();
+
+/* ---------- mode photo : caméra libre en orbite autour d'une voiture, capture en PNG ---------- */
+const Photo = {
+  on: false, yaw: 0.6, pitch: 0.22, dist: 11, fov: 55, target: null, shot: false,
+  begin(car) { this.on = true; this.target = car; this.yaw = car.th + Math.PI * 0.75; this.pitch = 0.22; this.dist = 11; this.fov = 55; document.body.classList.add('photo'); $('photo').classList.add('on'); },
+  end() { this.on = false; document.body.classList.remove('photo'); $('photo').classList.remove('on'); },
+  orbit(dx, dy) { this.yaw -= dx * 0.008; this.pitch = clamp(this.pitch + dy * 0.006, -0.05, 1.3); },
+  zoom(k) { this.dist = clamp(this.dist * k, 4, 60); },
+  apply(cam) {
+    const c = this.target; if (!c) return; const cp = Math.cos(this.pitch);
+    cam.position.set(c.x + Math.sin(this.yaw) * cp * this.dist, Math.max(0.6, c.y + 0.9 + Math.sin(this.pitch) * this.dist), c.z + Math.cos(this.yaw) * cp * this.dist); cam.lookAt(c.x, c.y + 0.9, c.z);
+    if (Math.abs(cam.fov - this.fov) > 0.1) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
+  },
+  save(canvas) {                // à appeler juste après le rendu, dans la même image
+    this.shot = false;
+    try {
+      canvas.toBlob((b) => {
+        if (!b) return; const a = document.createElement('a'), u = URL.createObjectURL(b);
+        a.href = u; a.download = (CFG.brand.slug || 'ovalia') + '-' + new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14) + '.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+      }, 'image/png');
+    } catch (e) { console.warn(e); }
+  }
+};

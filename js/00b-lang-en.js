@@ -35,7 +35,7 @@ Object.assign(I18N.en, {
 "ABD": "DNF",
 "FIN": "FIN",
 "T": "L",
-"Flèches ou ZQSD / WASD · E stands · C caméra · R replacer · P pause · Entrée rejouer": "Arrows or WASD · E pit · C camera · R reset · P pause · Enter restart",
+"Flèches ou ZQSD / WASD · E stands · C caméra · M rétroviseur · R replacer · P pause · Entrée rejouer": "Arrows or WASD · E pit · C camera · M mirror · R reset · P pause · Enter restart",
 "Accident ! Allure réduite, dépassements interdits": "Crash! Reduced speed, no passing",
 "VOITURE HORS D'USAGE": "CAR DESTROYED",
 "#{n} {name} : voiture hors d'usage": "#{n} {name}: car destroyed",
@@ -679,4 +679,26 @@ Object.assign(I18N.en, {
 "Décrocher une médaille d'or dans un mode spécial.": "Earn a gold medal in a special mode.",
 "Collectionneur": "Collector",
 "Gagner 6 médailles en modes spéciaux.": "Earn 6 medals in special modes."
+});
+
+/* Lot 5 : replay, photo, caméras, rétroviseur */
+Object.assign(I18N.en, {
+"REPLAY": "REPLAY",
+"PHOTO": "PHOTO",
+"FERMER": "CLOSE",
+"CAPTURER": "CAPTURE",
+"PAUSER": "PAUSE",
+"LECTURE": "PLAY",
+"CAMÉRA : AUTO": "CAMERA: AUTO",
+"CAMÉRA : {n}": "CAMERA: {n}",
+"AUTO": "AUTO",
+"POURSUITE": "CHASE",
+"HÉLICO": "HELI",
+"TV": "TV",
+"MODE PHOTO · glisse pour tourner · molette ou pincement pour zoomer": "PHOTO MODE · drag to orbit · wheel or pinch to zoom",
+"Cockpit": "Cockpit",
+"Hélico": "Helicopter",
+"Rétroviseur : {n}": "Mirror: {n}",
+"Auto : visible en vue Capot et Cockpit · touche M": "Auto: shown in Hood and Cockpit views · M key",
+"Touche C ou bouton de la manette pour en changer en course": "C key or gamepad button to switch during a race"
 });

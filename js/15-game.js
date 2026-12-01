@@ -54,14 +54,20 @@ const Game = {
     Input.setKeys(Save.keys); Object.assign(Input.padMap, Save.pad);
     Input.init(); MiniMap.init(); Sound.setVolume(VOLUMES[this.profile.opt.vol]);
     window.addEventListener('pointerdown', Sound.gesture, { capture: true, passive: true }); window.addEventListener('keydown', Sound.gesture, { capture: true });   // navigateurs : l'audio démarre après un geste
-    Input.on('camera', () => { this.toast(T('Caméra : {n}', { n: T(ChaseCam.next()) })); this.profile.opt.cam = ChaseCam.mode; this.persist(); });
+    Input.on('camera', () => {
+      if (Replay.on.v) return this.replayCam();
+      if (Photo.on) return;
+      this.toast(T('Caméra : {n}', { n: T(ChaseCam.next()) })); this.profile.opt.cam = ChaseCam.mode; this.persist();
+    });
     Input.on('reset', () => this.replacePlayer());
     Input.on('padconnect', () => this.toast(T('Manette connectée : {n}', { n: String(Input.state.padName).slice(0, 28) }), 2200));
     Input.on('paddisconnect', () => this.toast(T('Manette déconnectée'), 1500));
-    Input.on('mirror', () => this.toggleMirror && this.toggleMirror());
+    Input.on('mirror', () => this.toggleMirror());
     Input.on('restart', () => this.onEnter());
     Input.on('pit', () => this.togglePit());
     Input.on('pause', () => {
+      if (Photo.on) return this.closePhoto();
+      if (Replay.on.v) return this.closeReplay();
       if (this.storyOpen) return;
       if (this.panelOpen) return this.closePanel();
       if (this.setupOpen) return this.closeSetup();
@@ -97,6 +103,14 @@ const Game = {
     $('ncLevels').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('.opt') : null; if (c) { e.preventDefault(); this.ncLevel = +c.dataset.v; this.renderNewc(); } });
     tap('tSettings', () => this.showSettings()); tap('tHelp', () => this.showHow());
     tap('btnSetBack', () => this.closeSettings()); tap('btnHowBack', () => this.closeHow());
+    tap('btnReplay', () => this.openReplay()); tap('btnPausePhoto', () => this.openPhoto(this.player));
+    tap('rpPlay', () => this.replayPlay()); tap('rpSpeed', () => this.replaySpeed()); tap('rpCam', () => this.replayCam()); tap('rpPrev', () => this.replayFocus(-1)); tap('rpNext', () => this.replayFocus(1));
+    tap('rpPhoto', () => this.openPhoto(Replay.P.fcar || this.player)); tap('rpClose', () => this.closeReplay());
+    tap('phPrev', () => this.photoTarget(-1)); tap('phNext', () => this.photoTarget(1)); tap('phShot', () => { Photo.shot = true; }); tap('phClose', () => this.closePhoto());
+    { const sk = $('rpSeek'); sk.addEventListener('pointerdown', () => { this._seeking = true; }); sk.addEventListener('pointerup', () => { this._seeking = false; }); sk.addEventListener('change', () => { this._seeking = false; });
+      sk.addEventListener('input', () => Replay.seek(sk.value / 1000 * Replay.length, this));
+      $('phFov').addEventListener('input', (e) => { Photo.fov = +e.target.value; }); }
+    this.bindPhotoDrag();
     tap('btnResume', () => this.setPause(false)); tap('btnPauseSet', () => this.showSettings()); tap('btnPauseHow', () => this.showHow());
     $('setRows').addEventListener('pointerdown', (e) => {
       const c = e.target.closest ? e.target.closest('.chip') : null; if (!c) return; e.preventDefault();
@@ -143,10 +157,10 @@ const Game = {
     seed = seed == null ? (Math.random() * 2147483647) | 0 : seed;
     this.seed = seed; this.rng = mulberry32(seed);
     const R = this.race; R.state = 'grid'; R.t = 0; R.finishCount = 0; R.endT = -1; R.greenTime = 0; R.flag = 'green'; R.flagT = R.clearT = R.noTrigT = 0;
-    Caution.cap = 0; this.flagBanner = null; FX.clear(); this._cdN = -1;
+    Caution.cap = 0; this.flagBanner = null; FX.clear(); this._cdN = -1; if (Replay.on.v) this.closeReplay(true); if (Photo.on) this.closePhoto(true);
     this.stats = { mistakes: 0, impacts: 0, heavy: 0, cautions: 0, tows: 0, outs: 0, pits: 0 }; this.pitReq = false; PitCrew.clear();
     $('results').classList.remove('on'); this.hideGarage();
-    this.applyOptions(); const career = this.mode === 'career'; this.gridMode = this.mode;
+    this.applyOptions(); const career = this.mode === 'career'; this.gridMode = this.mode; Replay.reset(this.cars);
     const sp = this.special;
     if (sp && sp.id === 'endu') setPhysMode(1); else if (sp) setPhysMode(0);
     this.setTrack(career ? this.venue.track : (this.trackOverride || TRACK_ORDER[this.profile.opt.track]));
@@ -242,6 +256,9 @@ const Game = {
 
   /* une image de simulation (dt en secondes) */
   update(dt) {
+    if (Replay.on.v) {                                                    // replay : la simulation est figée, on ne fait que rejouer les positions enregistrées
+      Input.update(dt); Replay.update(dt, this); FX.update(dt, this.camera, this.renderer.domElement.height); this.updateReplayUi(dt); return;
+    }
     this.time += dt;
     const R = this.race; if (R.state !== 'menu') R.t += dt;
     if (R.state === 'grid' && R.t >= 2) R.state = 'countdown';
@@ -265,6 +282,7 @@ const Game = {
     dentBudget -= flushDents(this.player, dentBudget);
     for (const c of this.cars) { if (c !== this.player && c.pend.length) dentBudget -= flushDents(c, dentBudget); syncCar(c, dt, this.blobs); }
     this.blobs.count = this.cars.length; this.blobs.instanceMatrix.needsUpdate = true;
+    if ((R.state === 'countdown' || R.state === 'green' || R.state === 'finished') && !(R.state === 'finished' && R.endT > 4)) Replay.record(dt, this.cars);
     const p = this.player;
     if (R.state === 'green') { const sp = Math.hypot(p.vx, p.vz); if (sp > (p.topSpeed || 0)) p.topSpeed = sp; if (Weather.wet > this.maxWet) this.maxWet = Weather.wet; }
     if (R.endT >= 0) R.endT += dt;
@@ -303,7 +321,7 @@ const Game = {
   processImpacts(dt) {
     const st = this.stats;
     for (const ev of Impacts) {
-      st.impacts++;
+      st.impacts++; if (ev.vn >= 4) Replay.evt({ id: ev.a.idx, x: ev.a.x + ev.rx, z: ev.a.z + ev.rz, vx: ev.a.vx, vz: ev.a.vz, vn: ev.vn });
       const base = damageFor(ev.vn);
       if (ev.b) {
         const ma = ev.a.mass, mb = ev.b.mass;
@@ -956,6 +974,7 @@ const Game = {
   onStart() { if (this.mode === 'career') { this.hideGarage(); this.enterHub(); } else this.beginRace(); },        // bouton du garage : en carrière, retour au QG
   onAgain() { if (this.special) { const s = this.special; this.startSpecial(s.id, s.track); } else if (this.mode === 'career') this.careerContinue(false); else this.beginRace(); },                  // bouton des résultats
   onEnter() {                  // Entrée : démarrer (menu / garage / résultats) ou recommencer la course en cours
+    if (Replay.on.v || Photo.on) return;
     if (this.settingsOpen || this.howOpen || this.calibOpen) return;
     if (this.newcOpen) { this.startNewCareer(); return; }
     if (this.seasonOpen) { this.afterSeason(); return; }
@@ -1178,7 +1197,86 @@ const Game = {
     }
   },
 
-  render() { this.renderer.render(this.scene, this.camera); },
+  /* ---------- rétroviseur, replay, photo ---------- */
+  mirrorWanted() {
+    const o = this.profile.opt.mirror, p = this.player, m = ChaseCam.mode;
+    if (o === 2 || this.race.state === 'menu' || this.race.state === 'finished' || this.overlayOpen() || Replay.on.v || Photo.on || p.gone || m >= 4) return false;
+    return o === 1 || m === 2 || m === 3;
+  },
+  toggleMirror() {
+    const o = this.profile.opt; o.mirror = (o.mirror + 1) % 3; this.persist();
+    this.toast(T('Rétroviseur : {n}', { n: T(['Auto', 'Oui', 'Non'][o.mirror]) }), 1200);
+  },
+  render() {
+    const cam = this.camera, p = this.player;
+    if (Photo.on) Photo.apply(cam);
+    this.sky.position.copy(cam.position);
+    const hideBody = ChaseCam.mode === 3 && this.race.state !== 'menu' && !Photo.on && !Replay.on.v && !this.overlayOpen();       // cockpit : on est dans la voiture
+    if (hideBody && !p.gone) p.group.visible = false; else if (this._hid) p.group.visible = !p.gone;
+    this._hid = hideBody;
+    this.renderer.render(this.scene, cam);
+    const mw = this.mirrorWanted(); Mirror.set(mw);
+    const el = $('mirror'); if (el._on !== mw) { el._on = mw; el.classList.toggle('on', mw); }
+    if (mw) { const r = el.getBoundingClientRect(); Mirror.render(this.renderer, this.scene, p, { left: r.left + 3, top: r.top + 3, width: r.width - 6, height: r.height - 6 }); }
+    if (Photo.shot) Photo.save(this.renderer.domElement);
+  },
+
+  openReplay() {
+    if (!Replay.available() || Replay.on.v) return;
+    $('results').classList.remove('on');
+    this._rpOrder = this.cars.slice().sort((a, b) => a.rank - b.rank);
+    if (!Replay.start(this)) { $('results').classList.add('on'); return; }
+    document.body.classList.add('replay'); $('replay').classList.add('on'); Sound.hold(true); this._rpT = 0; this.updateReplayUi(1, true);
+  },
+  closeReplay(silent) {
+    if (!Replay.on.v) return;
+    if (Photo.on) this.closePhoto(true);
+    Replay.seek(Replay.length, this);                                       // les voitures retrouvent leur position finale
+    Replay.stop(this); document.body.classList.remove('replay'); $('replay').classList.remove('on'); Sound.hold(this.paused);
+    ChaseCam.snap(); ChaseCam.update(this.player, 0.016, this.camera);
+    if (!silent && this.race.state === 'finished') $('results').classList.add('on');
+  },
+  replayPlay() { const P = Replay.P; if (!P.playing && P.t >= Replay.length - 0.01) Replay.seek(0, this); P.playing = !P.playing; this.updateReplayUi(1, true); },
+  replaySpeed() { const S = [0.25, 0.5, 1, 2, 4], P = Replay.P, i = S.indexOf(P.speed); P.speed = S[(i + 1) % S.length]; this.updateReplayUi(1, true); },
+  replayCam() { const P = Replay.P; P.cam = (P.cam + 1) % 4; this.updateReplayUi(1, true); Replay.seek(P.t, this); },
+  replayFocus(d) {
+    const o = this._rpOrder, P = Replay.P; let i = o.findIndex((c) => c.idx === P.focus); i = (i + d + o.length) % o.length; P.focus = o[i].idx; if (P.cam === 0) P.cam = 1;
+    this.updateReplayUi(1, true); Replay.seek(P.t, this);
+  },
+  updateReplayUi(dt, force) {
+    this._rpT = (this._rpT || 0) + dt; if (this._rpT < 0.12 && !force) return; this._rpT = 0;
+    const P = Replay.P, L = Replay.length, set = (id, v) => { const el = $(id); if (el._v !== v) { el._v = v; el.textContent = v; } };
+    if (!this._seeking) { const v = String(Math.round(P.t / Math.max(0.001, L) * 1000)); if ($('rpSeek').value !== v) $('rpSeek').value = v; }
+    set('rpPlay', P.playing ? T('PAUSER') : T('LECTURE')); set('rpSpeed', (P.speed < 1 ? P.speed : P.speed.toFixed(0)) + '×');
+    set('rpCam', T('CAMÉRA : {n}', { n: T(['AUTO', 'POURSUITE', 'TV', 'HÉLICO'][P.cam]) }));
+    const f = P.fcar || this.player; set('rpInfo', ' · ' + fmtTime(P.t) + ' / ' + fmtTime(L) + ' · #' + f.num + ' ' + f.name);
+  },
+
+  openPhoto(car) {
+    if (Photo.on) return; Photo.begin(car || this.player); this._phPlay = Replay.on.v ? Replay.P.playing : false; if (Replay.on.v) Replay.P.playing = false;
+    this._phList = this.cars.filter((c) => !c.gone); $('phFov').value = Photo.fov;
+  },
+  closePhoto(silent) {
+    if (!Photo.on) return; Photo.end(); if (Replay.on.v && this._phPlay) Replay.P.playing = true;
+    if (!silent && !Replay.on.v) { ChaseCam.snap(); ChaseCam.update(this.player, 0.016, this.camera); }
+  },
+  photoTarget(d) {
+    const l = this.cars.filter((c) => Replay.on.v || !c.gone); let i = l.indexOf(Photo.target); i = (i + d + l.length) % l.length; Photo.target = l[i];
+  },
+  bindPhotoDrag() {                // glisser = tourner autour de la voiture ; molette / pincement = zoom
+    const ptr = new Map(); let pinch = 0;
+    const st = $('stage');
+    const down = (e) => { if (!Photo.on) return; ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinch = 0; try { st.setPointerCapture(e.pointerId); } catch (er) {} };
+    const move = (e) => {
+      if (!Photo.on || !ptr.has(e.pointerId)) return; const o = ptr.get(e.pointerId), nx = e.clientX, ny = e.clientY;
+      if (ptr.size === 1) Photo.orbit(nx - o.x, ny - o.y);
+      o.x = nx; o.y = ny;
+      if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) Photo.zoom(pinch / d); pinch = d; }
+    };
+    const up = (e) => { ptr.delete(e.pointerId); pinch = 0; };
+    st.addEventListener('pointerdown', down); st.addEventListener('pointermove', move); st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+    st.addEventListener('wheel', (e) => { if (!Photo.on) return; e.preventDefault(); Photo.zoom(e.deltaY > 0 ? 1.08 : 0.92); }, { passive: false });
+  },
 
   /* adapte la résolution de rendu pour tenir ~60 fps sur téléphone */
   adapt(rawDt) {

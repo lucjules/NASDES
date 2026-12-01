@@ -4,7 +4,7 @@
    ===================================================================== */
 const ChaseCam = {
   mode: 0, ready: false, heading: 0, pos: new THREE.Vector3(), look: new THREE.Vector3(), shake: 0, fovSm: 70,
-  modes: [{ name: 'Poursuite', dist: 9.2, h: 3.3, ahead: 14 }, { name: 'Poursuite haute', dist: 16, h: 6.8, ahead: 20 }, { name: 'Capot' }],
+  modes: [{ name: 'Poursuite', dist: 9.2, h: 3.3, ahead: 14 }, { name: 'Poursuite haute', dist: 16, h: 6.8, ahead: 20 }, { name: 'Capot' }, { name: 'Cockpit' }, { name: 'TV' }, { name: 'Hélico' }],
   snap() { this.ready = false; },
   next() { this.mode = (this.mode + 1) % this.modes.length; return this.modes[this.mode].name; },
   orbit(car, cam) {            // menus : la caméra tourne lentement autour de la voiture du joueur sur la grille
@@ -14,6 +14,7 @@ const ChaseCam = {
   },
   update(car, dt, cam) {
     if (Game.race.state === 'menu') { this.orbit(car, cam); return; }
+    if (this.mode >= 4) { this.ready = false; if (this.mode === 4) BCam.tv(car, cam); else BCam.heli(car, cam, performance.now() / 1000); return; }      // retransmission : caméra fixe au bord de la piste / hélicoptère
     const spd = Math.hypot(car.vx, car.vz), fast = clamp(spd / CFG.carBase.vMax, 0, 1.2);
     // le cap suivi mélange l'orientation de la caisse et la direction réelle (évite les ballottements en glissade)
     const vh = spd > 6 ? Math.atan2(car.vx, car.vz) : car.th;
@@ -22,7 +23,11 @@ const ChaseCam = {
     this.heading += normAngle(tgt - this.heading) * (1 - Math.exp(-dt * 6));
     const hx = Math.sin(this.heading), hz = Math.cos(this.heading);
     const M = this.modes[this.mode];
-    if (this.mode < 2) {
+    if (this.mode === 3) {       // cockpit : yeux du pilote, légèrement vers l'intérieur du virage ; la carrosserie du joueur est masquée (pare-brise propre)
+      const fx = Math.sin(car.th), fz = Math.cos(car.th);
+      this.pos.set(car.x + fx * 0.15, car.y + 1.12, car.z + fz * 0.15);
+      this.look.set(car.x + hx * 30, car.y + 1.0, car.z + hz * 30);
+    } else if (this.mode < 2) {
       const dist = M.dist + spd * 0.025, hgt = M.h + spd * 0.012;
       this.pos.x = car.x - hx * dist; this.pos.z = car.z - hz * dist;
       this.pos.y += (car.y + hgt - this.pos.y) * (1 - Math.exp(-dt * 6));
@@ -37,7 +42,7 @@ const ChaseCam = {
     if (this.shake > 0.001) cam.position.set(this.pos.x + (Math.random() - 0.5) * this.shake, this.pos.y + (Math.random() - 0.5) * this.shake, this.pos.z + (Math.random() - 0.5) * this.shake);
     cam.lookAt(this.look);
     // champ de vision : élargi avec la vitesse, corrigé selon le format (portrait téléphone / paysage)
-    const hfov = (this.mode === 2 ? 96 : 84) + fast * 12;
+    const hfov = (this.mode >= 2 ? 96 : 84) + fast * 12;
     const asp = cam.aspect, vfov = clamp(2 * Math.atan(Math.tan(hfov * Math.PI / 360) / asp) * 180 / Math.PI, 52, 105);
     this.fovSm += (vfov - this.fovSm) * (1 - Math.exp(-dt * 5));
     if (Math.abs(cam.fov - this.fovSm) > 0.05) { cam.fov = this.fovSm; cam.updateProjectionMatrix(); }

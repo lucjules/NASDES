@@ -111,6 +111,8 @@ const SETTINGS = [
   { key: 'vol', g: 'view', label: 'Son', opts: ['Coupé', '30 %', '60 %', '100 %'] },
   { key: 'vib', g: 'view', label: 'Vibrations', hint: 'Sur les chocs (si l\'appareil le permet)', opts: ['Non', 'Oui'] },
   { key: 'map', g: 'view', label: 'Mini-carte', opts: ['Non', 'Oui'] },
+  { key: 'cam', g: 'view', label: 'Caméra', hint: 'Touche C ou bouton de la manette pour en changer en course', opts: ['Poursuite', 'Poursuite haute', 'Capot', 'Cockpit', 'TV', 'Hélico'] },
+  { key: 'mirror', g: 'view', label: 'Rétroviseur', hint: 'Auto : visible en vue Capot et Cockpit · touche M', opts: ['Auto', 'Oui', 'Non'] },
   { key: 'sens', g: 'ctrl', label: 'Sensibilité de la direction', hint: 'Plus haut = la voiture braque plus vite', opts: ['70 %', '85 %', '100 %', '115 %', '130 %'] },
   { key: 'dead', g: 'ctrl', label: 'Zone morte', hint: 'Ignore les petits mouvements autour du centre', opts: ['Aucune', '5 %', '10 %', '15 %'] },
   { key: 'kcurve', g: 'ctrl', label: 'Direction au clavier', hint: 'Progressif : corrections plus fines à haute vitesse', opts: ['Linéaire', 'Progressif', 'Très progressif'] },
