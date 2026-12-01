@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0b1020"/>
+  <ellipse cx="256" cy="268" rx="190" ry="122" fill="none" stroke="#4b525e" stroke-width="64"/>
+  <ellipse cx="256" cy="268" rx="190" ry="122" fill="none" stroke="#767e8c" stroke-width="42"/>
+  <rect x="244" y="132" width="24" height="64" fill="#fff"/>
+  <path d="M120 360 L392 360" stroke="#ffd23f" stroke-width="10" stroke-dasharray="26 18" opacity=".0"/>
+  <text x="256" y="300" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-style="italic" font-size="92" fill="#ffd23f">OV</text>
+</svg>

@@ -1,0 +1,15 @@
+'use strict';
+/* Service worker : cache d'abord, mise à jour en arrière-plan. Changer VERSION à chaque publication pour forcer le rafraîchissement. */
+const VERSION = 'ovalia-v1';
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'vendor/three.min.js', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
+  'js/00-i18n.js', 'js/00b-lang-en.js', 'js/01-config.js', 'js/02-utils.js', 'js/03-track.js', 'js/04-world.js', 'js/05-car.js', 'js/06-fx.js', 'js/07-pit.js', 'js/08-input.js', 'js/09-camera.js',
+  'js/10-ai.js', 'js/11-assist.js', 'js/12-save.js', 'js/13-career.js', 'js/14-sound.js', 'js/15-game.js', 'js/16-pwa.js'];
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
+self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
+  e.respondWith(caches.match(e.request).then((hit) => {
+    const net = fetch(e.request).then((r) => { if (r && r.ok) { const copy = r.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); } return r; }).catch(() => hit);
+    return hit || net;
+  }));
+});

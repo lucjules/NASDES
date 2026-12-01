@@ -1,0 +1,120 @@
+'use strict';
+/* =====================================================================
+   9b. CARRIÈRE — logique pure (sans DOM) : calendrier, points, classement, contrat de saison, rival, montée / descente, adaptation du niveau
+   ===================================================================== */
+const Career = (() => {
+  const C = CFG.career, NC = CFG.race.cars;
+  const skillOf = (seed, id) => hash2(seed, id * 17 + 3);        // niveau et agressivité des pilotes adverses : fixes pour toute la carrière
+  const aggrOf = (seed, id) => hash2(seed + 77, id * 31 + 5);
+  const dm = (d) => C.divs[d.div];
+  /* calendrier de la saison : les 5 premiers circuits dans un ordre mélangé (selon la saison et la division), la finale à la fin */
+  function venues(d) {
+    const rng = mulberry32((d.seed + d.season * 7919 + d.div * 104729) | 0), pool = C.venues.filter((v) => v.id !== 'final');
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+    return pool.slice(0, C.races - 1).concat(C.venues.filter((v) => v.id === 'final'));
+  }
+  const venue = (d) => venues(d)[Math.min(d.round, C.races - 1)];
+  const emptyTable = () => { const t = {}; for (let i = 0; i < NC; i++) t[i] = { p: 0, w: 0, t: 0, d: 0 }; return t; };
+  const tie = (id) => (id === 0 ? CFG.race.playerSlot - 0.5 : id);      // à égalité de points, le joueur n'est pas systématiquement premier
+  const cmp = (a, b) => b.p - a.p || b.w - a.w || b.t - a.t || a.d - b.d || tie(a.id) - tie(b.id);
+  function standings(d) { const a = []; for (let id = 0; id < NC; id++) { const r = d.table[id] || { p: 0, w: 0, t: 0, d: 0 }; a.push({ id, p: r.p, w: r.w, t: r.t, d: r.d }); } return a.sort(cmp); }
+  const rankOf = (d, id) => standings(d).findIndex((r) => r.id === id) + 1;
+  const racePoints = (rank, out, mult) => (out ? C.ptsDnf : Math.round((rank === 1 ? C.pointsTop : 37 - rank) * mult));
+  const aiAge = (d) => Math.min(30, dm(d).prog + d.round * 0.5 + (d.sid - 1) * 1.0);   // « âge » des adversaires : leur voiture progresse avec la division, la saison et les manches
+
+  const CONTRACT_TXT = { top: 'Finir dans les {n} premiers du championnat', win: 'Gagner au moins une course', podiums: 'Monter {n} fois sur le podium', clean: 'Aucun abandon de toute la saison', rival: 'Finir devant ton rival au championnat' };
+  const contractText = (id, n) => T(CONTRACT_TXT[id] || '', { n });
+  /* contrat de saison : le texte est recalculé à l'affichage (langue) à partir de l'identifiant et de la cible */
+  function mkContract(o) { Object.defineProperty(o, 'text', { get: () => contractText(o.id, o.target), enumerable: false, configurable: true }); return o; }
+  function pickContract(d, rng) {
+    const c = C.contracts[Math.floor(rng() * C.contracts.length)], o = c.make(d.div), dv = dm(d);
+    return mkContract({ id: c.id, brand: BRANDS[Math.floor(rng() * BRANDS.length)], target: o.target, reward: Math.round(o.reward * dv.pay / 50) * 50 });
+  }
+  function pickRival(d, level) {      // 1re saison : un adversaire plus ou moins fort selon le niveau choisi (Débutant : milieu de peloton ; Expert : un des meilleurs)
+    const ids = []; for (let i = 1; i < NC; i++) ids.push(i);
+    ids.sort((a, b) => skillOf(d.seed, b) - skillOf(d.seed, a));
+    return ids[[8, 4, 1][level] || 4];
+  }
+  function start(level, seed) {
+    const d = Save.careerDefaults(), lv = C.levels[level];
+    d.started = true; d.level = level; d.seed = seed; d.table = emptyTable(); d.rival = pickRival(d, level);
+    d.contract = pickContract(d, mulberry32(seed ^ 0x5bd1e995));
+    d.coach = { adj: 0, form: [] };
+    return d;
+  }
+  /* classement de départ : par points, ou au hasard (joueur au milieu) avant la première manche */
+  function grid(d, rng) {
+    const ids = []; for (let i = 0; i < NC; i++) ids.push(i);
+    if (standings(d).every((r) => r.p === 0)) {
+      const ai = ids.filter((i) => i !== 0); for (let i = ai.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = ai[i]; ai[i] = ai[j]; ai[j] = t; }
+      ai.splice(Math.min(CFG.race.playerSlot, ai.length), 0, 0); return ai;
+    }
+    return standings(d).map((r) => r.id);
+  }
+  /* enregistre le résultat d'une manche : `order` = voitures classées (joueur compris) ; renvoie le résumé pour l'écran de résultats */
+  function record(d, order, v) {
+    const wasZero = standings(d).every((r) => r.p === 0), before0 = rankOf(d, 0), fin = order.filter((c) => !c.out), rk = {};
+    fin.forEach((c, i) => { rk[c.id] = i + 1; });
+    let mine = 0, rivalPts = 0, rivalRank = 0;
+    for (const c of order) {
+      const out = !!c.out, r = d.table[c.id], pts = racePoints(rk[c.id], out, v.pts);
+      r.p += pts; if (!out && rk[c.id] === 1) r.w++; if (!out && rk[c.id] <= 3) r.t++; if (out) r.d++;
+      if (c.id === 0) mine = pts;
+      if (c.id === d.rival) { rivalPts = pts; rivalRank = out ? 0 : rk[c.id]; }
+    }
+    d.round = Math.min(C.races, d.round + 1);
+    const me = order.find((c) => c.id === 0), myRank = me && !me.out ? rk[0] : 0;
+    const after = rankOf(d, 0);
+    return { rank: myRank, pts: mine, before: wasZero ? after : before0, after, rivalPts, rivalRank, rivalAhead: !!(rivalRank && (!myRank || rivalRank < myRank)), done: d.round >= C.races };
+  }
+  /* adaptation automatique : une bonne série durcit légèrement les adversaires, une mauvaise série les assouplit */
+  function coach(d, rank, enabled) {
+    const z = rank ? (NC + 1 - rank) / NC : 0, f = d.coach.form; f.push(Math.round(z * 100) / 100); while (f.length > 3) f.shift();
+    if (!enabled || f.length < 2) return 0;
+    const avg = f.reduce((a, b) => a + b, 0) / f.length, old = d.coach.adj;
+    if (avg >= 0.8) d.coach.adj = Math.min(C.coach.cap, old + C.coach.step); else if (avg <= 0.35) d.coach.adj = Math.max(-C.coach.cap, old - C.coach.step);
+    return Math.round((d.coach.adj - old) * 1000) / 10;      // en %
+  }
+  function contractOk(d, rank) {
+    const k = d.contract, me = d.table[0]; if (!k) return false;
+    switch (k.id) {
+      case 'top': return rank <= k.target;
+      case 'win': return me.w >= k.target;
+      case 'podiums': return me.t >= k.target;
+      case 'clean': return me.d === 0;
+      case 'rival': return me.p > d.table[d.rival].p;
+    }
+    return false;
+  }
+  function contractProgress(d) {
+    const k = d.contract, me = d.table[0]; if (!k) return '';
+    switch (k.id) {
+      case 'top': return T('Actuellement {r}', { r: ord(rankOf(d, 0)) });
+      case 'win': return T('{a}/{b} victoire', { a: me.w, b: k.target });
+      case 'podiums': return T('{a}/{b} podiums', { a: me.t, b: k.target });
+      case 'clean': return T(me.d > 1 ? '{n} abandons' : '{n} abandon', { n: me.d });
+      case 'rival': return T('{a} pts contre {b}', { a: me.p, b: d.table[d.rival].p });
+    }
+    return '';
+  }
+  /* fin de saison : prime, contrat, montée / descente ; prépare la saison suivante ; renvoie le résumé affiché */
+  function endSeason(d) {
+    const dv = dm(d), st = standings(d), rank = st.findIndex((r) => r.id === 0) + 1, me = d.table[0], ok = contractOk(d, rank);
+    const prize = Math.round(C.seasonPay * dv.pay * Math.pow(0.85, rank - 1) / 50) * 50;
+    let res = 'stay', promo = 0, nd = d.div;
+    if (dv.promote > 0 && d.div < C.divs.length - 1 && rank <= dv.promote) { res = 'promo'; nd = d.div + 1; promo = Math.round(2000 * C.divs[nd].pay / 50) * 50; }
+    else if (dv.relegate > 0 && d.div > 0 && rank > NC - dv.relegate) { res = 'releg'; nd = d.div - 1; }
+    const k = d.contract, reward = ok && k ? k.reward : 0;
+    const summary = { season: d.season, div: d.div, rank, pts: me.p, prize, promo, res, cOk: ok, cId: k ? k.id : '', cTarget: k ? k.target : 0, cBrand: k ? k.brand : '', cReward: k ? k.reward : 0, top: st.map((r) => ({ id: r.id, p: r.p, w: r.w })) };
+    d.money += prize + reward + promo;
+    d.hist.push({ season: d.season, div: d.div, rank, pts: me.p, prize: prize + reward + promo, res }); while (d.hist.length > 30) d.hist.shift();
+    const near = st[rank > 1 ? rank - 2 : 1]; d.rival = near && near.id !== 0 ? near.id : (d.rival || 1);   // nouveau rival : celui qui vient de te devancer (ou le dauphin si tu as gagné)
+    d.sid = nd === d.div ? d.sid + 1 : 1; d.div = nd; d.season++; d.round = 0; d.table = emptyTable(); d.last = null;
+    if (res !== 'stay') d.coach.adj = Math.round(d.coach.adj * 500) / 1000;
+    d.contract = pickContract(d, mulberry32((d.seed + d.season * 31) | 0));
+    d.summary = summary;
+    return summary;
+  }
+  return { mkContract, contractText, skillOf, aggrOf, venues, venue, emptyTable, standings, rankOf, racePoints, aiAge, start, grid, record, coach, contractOk, contractProgress, endSeason, pickContract };
+})();
+

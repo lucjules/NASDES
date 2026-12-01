@@ -1,0 +1,431 @@
+'use strict';
+/* =====================================================================
+   5. VOITURE : état physique + visuel
+   ===================================================================== */
+const DIGITS = (() => {   // atlas 10x10 des numéros 0-99, généré par canvas (aucun asset externe)
+  const c = document.createElement('canvas'); c.width = c.height = 1024;
+  const g = c.getContext('2d'), cell = 102.4;
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'italic 900 64px "Arial Black",Impact,Arial,sans-serif';
+  g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = '#0a0d14'; g.fillStyle = '#ffffff';
+  for (let n = 0; n < 100; n++) {
+    const cx = (n % 10) * cell + cell / 2, cy = Math.floor(n / 10) * cell + cell / 2 + 3;
+    g.strokeText(String(n), cx, cy); g.fillText(String(n), cx, cy);
+  }
+  const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4; return tex;
+})();
+const decalMat = new THREE.MeshBasicMaterial({ map: DIGITS, transparent: true, alphaTest: 0.35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+const carMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+const blobTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 4, 32, 32, 31);
+  gr.addColorStop(0, 'rgba(0,0,0,.65)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+})();
+const blobMat = new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false });
+const blobGeo = new THREE.PlaneGeometry(2.9, 5.6);
+
+function deform(geo, fn) {   // déforme les sommets d'un BoxGeometry (fn modifie le Vector3)
+  const p = geo.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); fn(v); p.setXYZ(i, v.x, v.y, v.z); }
+  return geo;
+}
+
+function buildCarGeometry(bodyHex, accentHex) {
+  const body = rgb(bodyHex), acc = rgb(accentHex);
+  const dark = [0.07, 0.08, 0.1], glass = [0.13, 0.19, 0.27], tire = [0.05, 0.05, 0.06], hub = [0.62, 0.65, 0.7];
+  const B = new GeoBuilder(), M = new THREE.Matrix4();
+  // caisse (assez de subdivisions pour la déformer aux chocs, étape c)
+  let g = new THREE.BoxGeometry(1.96, 0.62, 4.8, 6, 3, 12);
+  deform(g, (p) => {
+    if (p.z > 1.0) { const t = Math.min((p.z - 1.0) / 1.4, 1); p.y -= (p.y > 0 ? 0.2 : 0.04) * t; p.x *= 1 - 0.07 * t; }
+    else if (p.z < -1.5) { const t = Math.min((-1.5 - p.z) / 0.9, 1); if (p.y > 0) p.y -= 0.1 * t; p.x *= 1 - 0.05 * t; }
+  });
+  B.addGeo(g, M.makeTranslation(0, 0.51, 0), (cx, cy, cz, nx, ny, nz) => {
+    if (ny < -0.5) return dark;
+    if (ny > 0.5) return Math.abs(cx) < 0.33 ? acc : body;
+    if (Math.abs(nx) > 0.5) return cy < 0.4 ? dark : cy < 0.61 ? acc : body;
+    if (nz > 0.5) return cy < 0.5 ? dark : body;
+    return body;
+  });
+  // habitacle
+  g = new THREE.BoxGeometry(1.62, 0.5, 2.2, 3, 1, 4);
+  deform(g, (p) => { if (p.y > 0) { p.x *= 0.78; if (p.z > 0) p.z -= 0.6 * (p.z / 1.1); else p.z += 0.35 * (-p.z / 1.1); } });
+  B.addGeo(g, M.makeTranslation(0, 1.06, -0.35), (cx, cy, cz, nx, ny) => (ny > 0.6 ? body : ny < -0.5 ? dark : glass));
+  // roues + enjoliveurs
+  for (const sx of [-1, 1]) for (const sz of [1.5, -1.5]) {
+    B.addGeo(new THREE.BoxGeometry(0.34, 0.66, 0.66), M.makeTranslation(sx * 0.86, 0.33, sz), () => tire, 0);
+    B.addGeo(new THREE.BoxGeometry(0.03, 0.3, 0.3), M.makeTranslation(sx * 1.04, 0.33, sz), () => hub, 0);
+  }
+  // aileron, lame avant, feux
+  B.addGeo(new THREE.BoxGeometry(1.8, 0.07, 0.42), M.makeTranslation(0, 1.08, -2.2), () => acc);
+  for (const sx of [-1, 1]) {
+    B.addGeo(new THREE.BoxGeometry(0.05, 0.3, 0.42), M.makeTranslation(sx * 0.9, 0.95, -2.2), () => acc);
+    B.addGeo(new THREE.BoxGeometry(0.07, 0.3, 0.07), M.makeTranslation(sx * 0.5, 0.93, -2.1), () => dark);
+    B.addGeo(new THREE.BoxGeometry(0.34, 0.12, 0.06), M.makeTranslation(sx * 0.6, 0.5, 2.4), () => [1, 0.95, 0.7], 0);
+    B.addGeo(new THREE.BoxGeometry(0.4, 0.1, 0.06), M.makeTranslation(sx * 0.6, 0.62, -2.41), () => [1, 0.15, 0.15], 0);
+  }
+  B.addGeo(new THREE.BoxGeometry(1.9, 0.05, 0.3), M.makeTranslation(0, 0.2, 2.5), () => dark);
+  return B.build();
+}
+
+function buildDecalGeometry(num) {   // numéros sur les portières et le toit (3 quads, atlas partagé)
+  num = clamp(num | 0, 0, 99);
+  const col = num % 10, row = Math.floor(num / 10), u0 = col / 10, u1 = u0 + 0.1, v1 = 1 - row / 10, v0 = v1 - 0.1;
+  const pos = [], uv = [], idx = [];
+  const quad = (c, r, u, sz) => {   // centre, vecteur droite, vecteur haut, taille
+    const b = pos.length / 3, h = sz / 2;
+    for (const [a, bb, uu, vv] of [[-1, -1, u0, v0], [1, -1, u1, v0], [1, 1, u1, v1], [-1, 1, u0, v1]])
+      { pos.push(c[0] + r[0] * a * h + u[0] * bb * h, c[1] + r[1] * a * h + u[1] * bb * h, c[2] + r[2] * a * h + u[2] * bb * h); uv.push(uu, vv); }
+    idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  };
+  quad([0.99, 0.52, -0.15], [0, 0, -1], [0, 1, 0], 0.62);     // portière gauche
+  quad([-0.99, 0.52, -0.15], [0, 0, 1], [0, 1, 0], 0.62);     // portière droite
+  quad([0, 1.325, -0.5], [0, 0, -1], [-1, 0, 0], 0.8);        // toit
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  return g;
+}
+
+class Car {
+  constructor(opts) {
+    this.id = opts.id || 0; this.num = opts.num == null ? 24 : opts.num;
+    this.name = opts.name || 'Pilote'; this.color = opts.color || 0xffc400; this.accent = opts.accent || 0x111827;
+    // état physique (repère monde, sol)
+    this.x = 0; this.z = 0; this.th = 0; this.vx = 0; this.vz = 0; this.w = 0;
+    this.mass = CFG.car.mass; this.inertia = this.mass * (CFG.car.length ** 2 + CFG.car.width ** 2) / 12;
+    // commandes (remplies par le contrôleur : joueur ou IA)
+    this.thr = 0; this.brk = 0; this.steer = 0;     // steer : +1 = gauche
+    this.ctrl = null;
+    // caractéristiques mécaniques (améliorables : étape e)
+    this.P = Object.assign({}, CFG.carBase);
+    // suivi de piste
+    this.pj = { s: 0, lat: 0, th: 0, lx: 0, lz: -1, bank: 0 };
+    this.prevS = 0; this.dist = 0; this.lapIdx = -1; this.lapStart = 0; this.lastLap = NaN; this.bestLap = NaN; this.lapNo = 0;
+    this.surface = 0; this.impact = 0; this.vf = 0; this.vl = 0; this.aLong = 0; this.aLat = 0;
+    // course
+    this.tag = opts.tag || 'TOI'; this.idx = 0; this.ai = null; this.rank = 0; this.draft = 0;
+    this.finished = false; this.finishPos = 0; this.finishTime = NaN;
+    // dégâts : par zone (avant, arrière, gauche, droite), total, dérive de direction, abandon (out) / retrait de la piste (gone)
+    this.dz = { f: 0, r: 0, l: 0, rt: 0 }; this.dmg = 0; this.pull = 0; this.out = false; this.gone = false; this.outT = 0; this.stillT = 0;
+    this.vs = 0; this.scrapeSpd = 0; this.smokeAcc = 0; this.pend = []; this.dents = 0; this.hitCool = 0;
+    this.pit = null; this.pitStops = 0; this.lastPitLap = -99; this.retired = false; this.hold = false;   // stands ; hold : frein de parking
+    this.tire = 0;                                    // usure des pneus 0 (neufs) .. 1 (lisses)
+    // visuel
+    this.y = 0; this.vp = 0; this.vr = 0; this.dp = 0; this.dr = 0; this.visInit = false;
+    this.group = new THREE.Group(); this.group.rotation.order = 'YXZ';
+    this.pivot = new THREE.Group(); this.pivot.rotation.order = 'YXZ'; this.group.add(this.pivot);
+    this.geo = buildCarGeometry(this.color, this.accent);
+    this.restPos = this.geo.attributes.position.array.slice(); this.baseCol = this.geo.attributes.color.array.slice();
+    this.dentAmt = new Float32Array(this.geo.attributes.position.count);
+    this.bodyMesh = new THREE.Mesh(this.geo, carMat);
+    this.decals = new THREE.Mesh(buildDecalGeometry(this.num), decalMat);
+    this.pivot.add(this.bodyMesh, this.decals);
+  }
+  /* pose la voiture sur la piste à (s, lat), à l'arrêt, dans le sens de la course */
+  place(s, lat) {
+    const f = Track.frame(s, {});
+    this.x = f.x + f.lx * lat; this.z = f.z + f.lz * lat; this.th = f.th;
+    this.vx = this.vz = this.w = 0; this.thr = this.brk = this.steer = 0; this.impact = 0;
+    Track.project(this.x, this.z, this.pj);
+    this.prevS = this.pj.s; this.visInit = false;
+    return this;
+  }
+  /* remet la carrosserie et la mécanique à neuf */
+  resetDamage() {
+    this.dz.f = this.dz.r = this.dz.l = this.dz.rt = 0; this.dmg = 0; this.pull = 0; this.out = false; this.gone = false;
+    this.outT = 0; this.stillT = 0; this.scrapeSpd = 0; this.smokeAcc = 0; this.pend.length = 0; this.dents = 0; this.hitCool = 0;
+    const pa = this.geo.attributes.position, ca = this.geo.attributes.color;
+    pa.array.set(this.restPos); ca.array.set(this.baseCol); this.dentAmt.fill(0);
+    pa.needsUpdate = ca.needsUpdate = true; this.geo.computeVertexNormals(); this.geo.computeBoundingSphere();
+    this.group.visible = true; this.decals.visible = true;
+  }
+}
+
+/* ---- physique arcade d'une voiture sur un pas h (s) ---- */
+const PH = CFG.phys;
+const Caution = { cap: 0 };      // limiteur de vitesse sous drapeau jaune (m/s ; 0 = aucun)
+const Impacts = [];              // chocs de l'image en cours, traités ensuite par Game.processImpacts
+
+/* caractéristiques EFFECTIVES : base × dégâts × aspiration.
+   Avant : radiateur => vitesse max. Arrière : transmission => accélération. Côtés : suspension/pneus => adhérence. */
+const _perf = { vMax: 0, accel: 0, grip: 0, brake: 0 };
+function carPerf(car, out) {
+  out = out || _perf;
+  const P = car.P, z = car.dz, dk = car.draft, tot = car.dmg / 100, f = z.f / 100, r = z.r / 100, s = clamp((z.l + z.rt) / 100, 0, 1);
+  out.vMax = P.vMax * clamp(1 - 0.30 * f - 0.10 * r - 0.20 * tot, 0.4, 1) * (1 + PH.draftV * dk);
+  out.accel = P.accel * clamp(1 - 0.30 * r - 0.15 * f - 0.15 * tot, 0.35, 1) * (1 + PH.draftA * dk);
+  out.grip = P.grip * clamp(1 - 0.30 * s - 0.10 * f - 0.05 * tot, 0.55, 1) * (1 - PH.draftGrip * dk) * (1 - CFG.tire.gripLoss * Math.pow(car.tire, CFG.tire.exp)) * Cond.grip;
+  out.brake = P.brake * clamp(1 - 0.25 * tot, 0.6, 1);
+  return out;
+}
+
+function stepCar(car, h) {
+  const pj = car.pj;
+  if (car.hold) { car.vx = 0; car.vz = 0; car.w = 0; }          // frein de parking (arrêt aux stands) : immobile, même si on la pousse
+  const sinT = Math.sin(car.th), cosT = Math.cos(car.th);
+  let vf = car.vx * sinT + car.vz * cosT;          // vitesse selon l'axe de la voiture
+  let vl = car.vx * cosT - car.vz * sinT;          // vitesse latérale (vers la gauche)
+  const vfStart = vf;
+
+  // surface sous la voiture, caractéristiques effectives
+  let surf = Track.surfaceAt(pj.lat);
+  if (surf === 2 && Track.inPit(pj.s, pj.lat)) surf = 0;     // dalle des stands
+  car.surface = surf;
+  const gripK = surf === 0 ? 1 : surf === 1 ? PH.gripApron : PH.gripGrass;
+  const pf = carPerf(car), vMax = pf.vMax, accel = pf.accel, grip = pf.grip * gripK;
+
+  // --- longitudinal ---
+  const thr = car.out ? 0 : car.thr, brk = car.out ? Math.max(car.brk, 0.35) : car.brk;   // une voiture hors d'usage n'a plus de moteur
+  if (thr > 0) {
+    const k = clamp(vf / vMax, 0, 1.3);
+    vf += accel * thr * (1 - Math.pow(k, PH.accelExp)) * h;
+  }
+  if (thr < 1) {   // résistance à l'avancement quand on lève le pied
+    const c = (PH.coastA + PH.coastB * vf * vf) * (1 - thr) * h;
+    vf = vf > 0 ? Math.max(0, vf - c) : Math.min(0, vf + c);
+  }
+  if (brk > 0) {
+    if (vf > 0.3) vf = Math.max(0, vf - pf.brake * brk * h);
+    else if (thr <= 0) vf = Math.max(-PH.revMax, vf - PH.revAccel * brk * h);   // marche arrière
+  }
+  if (Caution.cap > 0 && vf > Caution.cap + 1) vf = Math.max(Caution.cap + 1, vf - 9 * h);   // limiteur sous drapeau jaune
+  if (surf === 2) { const d = Math.exp(-PH.grassDrag * h); vf *= d; vl *= d; }
+
+  // --- direction : le taux de rotation visé est plafonné par l'adhérence (=> sous-virage, pas de tête-à-queue gratuit)
+  const sp = Math.abs(vf);
+  const wGeom = sp * Math.tan(PH.maxSteer) / CFG.car.wheelbase * Math.sign(vf);
+  const wCap = 1.1 * grip / Math.max(sp, 4);
+  const st = clamp(car.steer + car.pull, -1, 1);        // `pull` : la direction dérive après un choc
+  const shaped = Math.sign(st) * Math.pow(Math.abs(st), 1.25);
+  const wTarget = shaped * Math.min(Math.abs(wGeom), wCap) * (vf >= 0 ? 1 : -1);
+  // Quand la voiture dérape (cap ≠ trajectoire), les pneus ne guident plus : la rotation n'obéit plus au volant
+  // et s'éteint lentement => un tête-à-queue dure plusieurs secondes au lieu d'être amorti en 0,1 s.
+  const slip = Math.abs(vl) / (sp + 3), sl = smooth01((slip - 0.1) / 0.5);
+  // les pneus ne peuvent changer la rotation que d'une quantité limitée par seconde (adhérence saturée) : un choc
+  // qui lance la voiture en rotation à haute vitesse ne s'éteint donc pas en un instant, le glissement a le temps de s'installer
+  const maxDw = (PH.yawAcc + PH.yawAccLow * (1 - Math.min(sp / 40, 1))) * h;
+  car.w += clamp((wTarget - car.w) * (1 - Math.exp(-h / PH.yawTau)) * (1 - 0.92 * sl), -maxDw, maxDw);
+  if (sl > 0) car.w *= Math.exp(-h * (0.4 + 0.5 * Math.min(sp / 30, 1)) * sl);
+
+  // --- adhérence latérale : l'écart entre le cap et la trajectoire est « mangé » par les pneus (max = grip)
+  const dvMax = grip * h, dv = clamp(-vl, -dvMax, dvMax);
+  vl += dv;
+  vf -= Math.abs(dv) * PH.scrub * Math.sign(vf);   // un virage serré coûte de la vitesse
+
+  // --- intégration ---
+  car.vx = vf * sinT + vl * cosT;
+  car.vz = vf * cosT - vl * sinT;
+  car.th += car.w * h;
+  car.x += car.vx * h; car.z += car.vz * h;
+
+  // usure des pneus : charge latérale (virages), freinage et temps
+  if (!car.hold) car.tire = Math.min(1, car.tire + CFG.tire.rate * (car.P.wear || 1) * Cond.wear * (CFG.tire.base + Math.pow(Math.min(Math.abs(car.aLat) / 24, 1.4), 1.5) + 0.3 * brk) * h);
+  collideWalls(car);
+  Track.project(car.x, car.z, pj);
+  car.vf = vf; car.vl = vl;
+  car.vs = car.vx * Math.sin(pj.th) + car.vz * Math.cos(pj.th);   // vitesse le long de la piste (≠ vf quand on dérape)
+  car.aLong = h > 1e-6 ? (vf - vfStart) / h : 0;   // garde : un pas nul ne doit jamais produire de NaN
+  car.aLat = vf * car.w;
+}
+
+/* ---- contact avec une paroi : impulsion d'un corps rigide 2D (rebond + frottement + rotation) ----
+   (rx,rz) : point de contact relatif au centre ; (nx,nz) : normale qui pointe vers la voiture.
+   Convention : vitesse d'un point = v + ω·(rz, -rx) ; couple d'une impulsion J = rz·Jx - rx·Jz. */
+function resolveContact(car, rx, rz, nx, nz, pen, e, mu) {
+  car.x += nx * pen; car.z += nz * pen;
+  const w = car.w;
+  let cvx = car.vx + w * rz, cvz = car.vz - w * rx;
+  const vn = cvx * nx + cvz * nz;
+  const tx = -nz, tz = nx, vt0 = Math.abs(cvx * tx + cvz * tz);
+  if (vt0 > car.scrapeSpd) car.scrapeSpd = vt0;      // vitesse de frottement contre la paroi (étincelles, usure)
+  if (vn >= 0) return 0;
+  const invM = 1 / car.mass, invI = 1 / car.inertia;
+  const rn = rz * nx - rx * nz;
+  const ee = -vn > 1.5 ? e : 0;                      // pas de rebond pour les contacts rasants
+  const j = -(1 + ee) * vn / (invM + rn * rn * invI);
+  car.vx += j * nx * invM; car.vz += j * nz * invM; car.w += j * rn * invI;
+  cvx = car.vx + car.w * rz; cvz = car.vz - car.w * rx;
+  const vt = cvx * tx + cvz * tz, rt = rz * tx - rx * tz;
+  const jt = clamp(-vt / (invM + rt * rt * invI), -mu * j, mu * j);
+  car.vx += jt * tx * invM; car.vz += jt * tz * invM; car.w += jt * rt * invI;
+  if (-vn > car.impact) car.impact = -vn;
+  if (-vn > CFG.damage.free) Impacts.push({ a: car, b: null, vn: -vn, nx, nz, rx, rz, rbx: 0, rbz: 0 });
+  return -vn;
+}
+
+const _wp = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 };
+function collideWalls(car) {
+  const hl = CFG.car.length / 2, hw = CFG.car.width / 2;
+  for (let it = 0; it < 3; it++) {
+    const sinT = Math.sin(car.th), cosT = Math.cos(car.th);
+    let worst = 0, nx = 0, nz = 0, rx = 0, rz = 0;
+    for (let k = 0; k < 4; k++) {   // 4 coins du rectangle orienté
+      const a = (k & 1) ? hw : -hw, b = (k & 2) ? hl : -hl;
+      const cx = a * cosT + b * sinT, cz = -a * sinT + b * cosT;
+      Track.project(car.x + cx, car.z + cz, _wp);
+      let pen = 0, sg = 0;
+      if (_wp.lat < Track.wallLat) { pen = Track.wallLat - _wp.lat; sg = 1; }
+      else if (_wp.lat > Track.infLat) { pen = _wp.lat - Track.infLat; sg = -1; }
+      if (pen > worst) { worst = pen; nx = sg * _wp.lx; nz = sg * _wp.lz; rx = cx; rz = cz; }
+    }
+    if (worst <= 0) break;
+    resolveContact(car, rx, rz, nx, nz, worst, PH.wallE, PH.wallMu);
+  }
+}
+
+/* ---- collisions voiture / voiture : rectangles orientés (SAT) + impulsion avec masses et inerties ---- */
+const _hl = CFG.car.length / 2, _hw = CFG.car.width / 2;
+const _cc = { nx: 0, nz: 0, depth: 0, px: 0, pz: 0 };
+function inObb(px, pz, c, tol) {
+  const dx = px - c.x, dz = pz - c.z, s = Math.sin(c.th), co = Math.cos(c.th);
+  return Math.abs(dx * s + dz * co) <= _hl + tol && Math.abs(dx * co - dz * s) <= _hw + tol;
+}
+/* teste a/b ; si elles se chevauchent : normale (de a vers b), profondeur et point de contact dans `o` */
+function obbContact(a, b, o) {
+  const sa = Math.sin(a.th), ca = Math.cos(a.th), sb = Math.sin(b.th), cb = Math.cos(b.th);
+  const dx = b.x - a.x, dz = b.z - a.z;
+  let minPen = 1e9, bx = 0, bz = 0;
+  for (let i = 0; i < 4; i++) {                       // axes : avant/gauche de a, avant/gauche de b
+    const ax = i === 0 ? sa : i === 1 ? ca : i === 2 ? sb : cb, az = i === 0 ? ca : i === 1 ? -sa : i === 2 ? cb : -sb;
+    const ra = _hl * Math.abs(sa * ax + ca * az) + _hw * Math.abs(ca * ax - sa * az);
+    const rb = _hl * Math.abs(sb * ax + cb * az) + _hw * Math.abs(cb * ax - sb * az);
+    const dist = dx * ax + dz * az, pen = ra + rb - Math.abs(dist);
+    if (pen <= 0) return false;
+    if (pen < minPen) { minPen = pen; bx = dist >= 0 ? ax : -ax; bz = dist >= 0 ? az : -az; }
+  }
+  o.nx = bx; o.nz = bz; o.depth = minPen;
+  // point de contact : moyenne des coins de chaque voiture situés dans l'autre
+  let sx = 0, sz = 0, n = 0;
+  for (let k = 0; k < 8; k++) {
+    const c = k < 4 ? a : b, other = k < 4 ? b : a, kk = k & 3, sn = c === a ? sa : sb, cs = c === a ? ca : cb;
+    const lx = (kk & 1) ? _hw : -_hw, lf = (kk & 2) ? _hl : -_hl;
+    const px = c.x + lx * cs + lf * sn, pz = c.z - lx * sn + lf * cs;
+    if (inObb(px, pz, other, 0.05)) { sx += px; sz += pz; n++; }
+  }
+  if (n) { o.px = sx / n; o.pz = sz / n; } else { o.px = (a.x + b.x) / 2; o.pz = (a.z + b.z) / 2; }
+  return true;
+}
+
+function resolveCars(a, b, c) {
+  const ia = 1 / a.mass, ib = 1 / b.mass;
+  const corr = Math.max(c.depth - 0.01, 0) * 0.85 / (ia + ib);          // séparation répartie selon les masses
+  a.x -= c.nx * corr * ia; a.z -= c.nz * corr * ia; b.x += c.nx * corr * ib; b.z += c.nz * corr * ib;
+  const rax = c.px - a.x, raz = c.pz - a.z, rbx = c.px - b.x, rbz = c.pz - b.z;
+  let rvx = (b.vx + b.w * rbz) - (a.vx + a.w * raz), rvz = (b.vz - b.w * rbx) - (a.vz - a.w * rax);
+  const vn = rvx * c.nx + rvz * c.nz;
+  const tx = -c.nz, tz = c.nx, vt0 = Math.abs(rvx * tx + rvz * tz);
+  if (vt0 > a.scrapeSpd) a.scrapeSpd = vt0; if (vt0 > b.scrapeSpd) b.scrapeSpd = vt0;   // frottement carrosserie contre carrosserie
+  if (vn >= 0) return;                                                    // elles s'écartent déjà
+  const ran = raz * c.nx - rax * c.nz, rbn = rbz * c.nx - rbx * c.nz;
+  const e = -vn > 2 ? PH.carE : 0;
+  const j = -(1 + e) * vn / (ia + ib + ran * ran / a.inertia + rbn * rbn / b.inertia);
+  a.vx -= j * c.nx * ia; a.vz -= j * c.nz * ia; a.w -= j * ran / a.inertia;
+  b.vx += j * c.nx * ib; b.vz += j * c.nz * ib; b.w += j * rbn / b.inertia;
+  rvx = (b.vx + b.w * rbz) - (a.vx + a.w * raz); rvz = (b.vz - b.w * rbx) - (a.vz - a.w * rax);
+  const vt = rvx * tx + rvz * tz, rat = raz * tx - rax * tz, rbt = rbz * tx - rbx * tz;
+  const jt = clamp(-vt / (ia + ib + rat * rat / a.inertia + rbt * rbt / b.inertia), -PH.carMu * j, PH.carMu * j);
+  a.vx -= jt * tx * ia; a.vz -= jt * tz * ia; a.w -= jt * rat / a.inertia;
+  b.vx += jt * tx * ib; b.vz += jt * tz * ib; b.w += jt * rbt / b.inertia;
+  if (-vn > a.impact) a.impact = -vn; if (-vn > b.impact) b.impact = -vn;
+  if (-vn > CFG.damage.free) Impacts.push({ a, b, vn: -vn, nx: c.nx, nz: c.nz, rx: rax, rz: raz, rbx, rbz });
+}
+
+function collideCars(cars) {
+  for (let i = 0; i < cars.length; i++) {
+    const a = cars[i]; if (a.gone) continue;
+    for (let j = i + 1; j < cars.length; j++) {
+      const b = cars[j]; if (b.gone) continue;
+      const ds = Track.wrapDelta(a.pj.s, b.pj.s); if (ds > 7 || ds < -7) continue;
+      const dl = a.pj.lat - b.pj.lat; if (dl > 5.4 || dl < -5.4) continue;
+      if (obbContact(a, b, _cc)) { resolveCars(a, b, _cc); Track.project(a.x, a.z, a.pj); Track.project(b.x, b.z, b.pj); }
+    }
+  }
+}
+
+/* ---- dégâts ---- */
+const damageFor = (vn) => (vn > CFG.damage.free ? CFG.damage.coef * Math.pow(vn - CFG.damage.free, CFG.damage.exp) * Diff.dmg : 0);
+/* vecteur monde -> repère de la voiture (x = gauche, z = avant, comme le maillage) */
+const toLocalX = (car, wx, wz) => wx * Math.cos(car.th) - wz * Math.sin(car.th);
+const toLocalZ = (car, wx, wz) => wx * Math.sin(car.th) + wz * Math.cos(car.th);
+
+/* la voiture encaisse `amount` % de dégâts au point (rx,rz) (relatif, monde), poussée dans la direction (inx,inz) */
+function hitCar(car, amount, rx, rz, inx, inz) {
+  amount *= car.P.armor || 1;
+  if (amount <= 0 || car.gone) return 0;
+  if (car.hitCool > 0) amount *= CFG.damage.chain;   // une tôle déjà froissée dans la même seconde encaisse moins
+  car.hitCool = 0.35;
+  const lx = toLocalX(car, rx, rz), lz = toLocalZ(car, rx, rz);
+  const zone = Math.abs(lz) / _hl >= Math.abs(lx) / _hw ? (lz > 0 ? 'f' : 'r') : (lx > 0 ? 'l' : 'rt');
+  car.dz[zone] = Math.min(100, car.dz[zone] + amount);
+  car.dmg = Math.min(100, car.dz.f + car.dz.r + car.dz.l + car.dz.rt);
+  // la direction dérive vers le côté abîmé (arrière : plus faiblement)
+  const side = zone === 'l' ? 1 : zone === 'rt' ? -1 : (lx >= 0 ? 1 : -1) * (zone === 'r' ? 0.6 : 1);
+  car.pull = clamp(car.pull + side * amount * 0.0035, -0.22, 0.22);
+  car.pend.push({ lx, lz, dx: toLocalX(car, inx, inz), dz: toLocalZ(car, inx, inz), amt: amount, seq: car.dents++ });
+  if (car.dmg >= 100) car.out = true;
+  return amount;
+}
+
+/* déforme la carrosserie : les sommets près de l'impact sont repoussés vers l'intérieur, écrasés, froissés dans tous les sens,
+   puis noircis (suie) avec des éraflures de métal nu */
+function dentCar(car, ev) {
+  const geo = car.geo, pos = geo.attributes.position, col = geo.attributes.color, mask = geo.userData.mask, dent = car.dentAmt;
+  const arr = pos.array, ca = col.array;
+  const sig = 0.6 + 0.8 * Math.min(1, ev.amt / 40), inv = 1 / (2 * sig * sig), mag = ev.amt * 0.021;
+  const dl = Math.hypot(ev.dx, ev.dz) || 1, dx = ev.dx / dl, dz = ev.dz / dl, tx = -dz, tz = dx;
+  for (let i = 0, n = pos.count; i < n; i++) {
+    if (mask[i] < 0.5) continue;
+    const x = arr[i * 3], y = arr[i * 3 + 1], z = arr[i * 3 + 2];
+    const d2 = (x - ev.lx) * (x - ev.lx) + (z - ev.lz) * (z - ev.lz) + (y - 0.6) * (y - 0.6) * 0.35;
+    const w = Math.exp(-d2 * inv); if (w < 0.03) continue;
+    // même valeurs pour les sommets confondus (sinon le maillage se déchire) : le hasard dépend de la position, pas de l'indice
+    const qx = (x * 37) | 0, qz = ((z * 37) | 0) ^ ((y * 91) | 0) ^ (ev.seq * 131);
+    const jit = 0.5 + hash2(qx, qz), side = hash2(qz, qx + 7) - 0.5;
+    const room = 0.85 - dent[i];
+    if (room > 0) {
+      const disp = Math.min(room, mag * w * jit);
+      arr[i * 3] += dx * disp + tx * disp * side * 0.9; arr[i * 3 + 2] += dz * disp + tz * disp * side * 0.9; arr[i * 3 + 1] -= disp * 0.45; dent[i] += disp;
+    }
+    const k = Math.min(0.7, w * ev.amt * 0.016);
+    ca[i * 3] *= 1 - k; ca[i * 3 + 1] *= 1 - k * 1.05; ca[i * 3 + 2] *= 1 - k * 1.1;
+    if (w > 0.4 && jit > 1.15) { const m = 0.55 * w; ca[i * 3] += (0.6 - ca[i * 3]) * m; ca[i * 3 + 1] += (0.6 - ca[i * 3 + 1]) * m; ca[i * 3 + 2] += (0.62 - ca[i * 3 + 2]) * m; }   // métal nu
+  }
+  pos.needsUpdate = true; col.needsUpdate = true; geo.computeVertexNormals(); geo.computeBoundingSphere();
+}
+function flushDents(car, budget) {       // applique au plus `budget` déformations en attente ; renvoie le nombre appliqué
+  let n = 0;
+  while (n < budget && car.pend.length) { dentCar(car, car.pend.shift()); n++; }
+  if (car.pend.length > 6) car.pend.length = 6;
+  return n;
+}
+
+/* ---- synchronise le maillage avec l'état physique (pose sur le devers + roulis/tangage) ---- */
+const _bm = new THREE.Matrix4(), _bl = new THREE.Matrix4().makeTranslation(0, 0.1, 0).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2));
+const _zero = new THREE.Matrix4().makeScale(0, 0, 0);
+function syncCar(car, dt, blobs) {
+  if (car.gone) { car.group.visible = false; if (blobs) blobs.setMatrixAt(car.idx, _zero); return; }
+  const pj = car.pj, onTrack = Math.abs(pj.lat) <= Track.HW;
+  const tb = onTrack ? Math.tan(pj.bank) : 0;
+  const sinT = Math.sin(car.th), cosT = Math.cos(car.th);
+  const sF = -tb * (pj.lx * sinT + pj.lz * cosT), sL = -tb * (pj.lx * cosT - pj.lz * sinT);
+  const tp = -Math.atan(sF), tr = Math.atan(sL);
+  const k = car.visInit ? 1 - Math.exp(-dt * 10) : 1;
+  car.vp += (tp - car.vp) * k; car.vr += (tr - car.vr) * k;
+  // dynamique de caisse : roulis vers l'extérieur du virage, cabrage à l'accélération
+  const dr = clamp(car.aLat * 0.0016, -0.07, 0.07), dp = clamp(-car.aLong * 0.004, -0.06, 0.06);
+  const kd = car.visInit ? 1 - Math.exp(-dt * 8) : 1;
+  car.dr += (dr - car.dr) * kd; car.dp += (dp - car.dp) * kd;
+  if (!isFinite(car.dr)) car.dr = 0;
+  if (!isFinite(car.dp)) car.dp = 0;
+  if (!isFinite(car.vp)) car.vp = 0;
+  if (!isFinite(car.vr)) car.vr = 0;
+  car.visInit = true;
+  car.y = Track.heightAt(pj.bank, pj.lat);
+  car.group.position.set(car.x, car.y, car.z);
+  car.group.rotation.set(car.vp, car.th, car.vr);
+  car.pivot.rotation.set(car.dp, 0, car.dr);
+  if (blobs) { car.group.updateMatrixWorld(true); _bm.multiplyMatrices(car.group.matrixWorld, _bl); blobs.setMatrixAt(car.idx, _bm); }
+}
+
