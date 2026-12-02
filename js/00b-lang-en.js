@@ -600,7 +600,7 @@ Object.assign(I18N.en, {
 "Muscle": "Muscle",
 "Lourde et puissante : accélération et vitesse de pointe, mais moins d'adhérence ; pousse très bien.": "Heavy and powerful: acceleration and top speed, but less grip; pushes very well.",
 "Prologue": "Prologue",
-"Tu arrives en {div} avec une voiture d'occasion, le soutien de {team} et un rêve : gagner sur les ovales. Les 21 autres pilotes ne te feront aucun cadeau.": "You arrive in {div} with a second-hand car, the backing of {team} and a dream: win on the ovals. The other 21 drivers will give you no gifts.",
+"Tu arrives en {div} avec une voiture d'occasion, le soutien de {team} et un rêve : gagner. Les autres pilotes ne te feront aucun cadeau.": "You arrive in {div} with a second-hand car, the backing of {team} and a dream: to win. The other drivers will give you no gifts.",
 "Un visage familier": "A familiar face",
 "{rival} a déjà couru ici. Les mécanos disent que c'est le pilote à battre cette saison. Finis devant lui et les sponsors te remarqueront.": "{rival} has raced here before. The mechanics say he is the driver to beat this season. Finish ahead of him and the sponsors will notice you.",
 "Premier week-end": "First weekend",
@@ -633,7 +633,7 @@ Object.assign(I18N.en, {
 "Passage de témoin": "Passing the torch",
 "{old} (titre{s} : {titles}) range son casque après {age} ans. {nu}, un jeune talent, prend sa place sur la grille. Il a tout à prouver.": "{old} (title{s}: {titles}) hangs up the helmet after {age} years. {nu}, a young talent, takes their place on the grid. Everything to prove.",
 "Cinq saisons": "Five seasons",
-"Cinq saisons sur les ovales. Tu es devenu une figure du paddock : les jeunes viennent te demander des conseils.": "Five seasons on the ovals. You have become a paddock figure: youngsters come to ask you for advice.",
+"Cinq saisons de course. Tu es devenu une figure du paddock : les jeunes viennent te demander des conseils.": "Five seasons of racing. You have become a paddock figure: youngsters come to ask you for advice.",
 "Premier drapeau à damier": "First chequered flag",
 "Terminer une course.": "Finish a race.",
 "Vainqueur": "Winner",
@@ -1611,3 +1611,6 @@ Object.assign(I18N.en, {
 "Routier long · usure et carburant comptent": "Long road course · wear and fuel matter",
 "Ovale moyen avec chicane · on freine sur la ligne arrière": "Mid oval with a chicane · braking on the back straight"
 });
+
+/* OVALIA 2 · lot 8 : trophées remis à jour */
+Object.assign(I18N.en, { "Ton pilote": "Your driver", "MANCHE SUIVANTE": "NEXT ROUND", "Être promu en carrière.": "Get promoted in a career.", "Atteindre la division Élite.": "Reach the Elite division.", "Remporter le titre en division Élite.": "Win the Elite division title." });

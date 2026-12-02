@@ -49,7 +49,7 @@ const CareerLife = (() => {
   /* offres d'écuries d'autres catégories : après une bonne saison (podium du championnat ou montée) */
   function crossOffers(c, rank, promoted) {
     c.xoffers = [];
-    if (!(rank <= 3 || promoted)) return;
+    if (!(rank <= 3 || promoted) || c.owner) return;          // propriétaire de son écurie : pas d'offre
     const rng = mulberry32((c.seed + c.season * 4243) | 0), tier = (CAT_LIC[c.cat] || 1) + (c.div >= 2 ? 1 : 0), pool = CATEGORIES.filter((k) => k.id !== c.cat && k.disc && DISC[k.disc] && (CAT_LIC[k.id] || 1) <= tier);      // les catégories reines se méritent en Élite
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
     for (const k of pool.slice(0, rng() < 0.5 ? 1 : 2)) {
@@ -100,7 +100,7 @@ Object.assign(Game, {
   lifeCards() {
     const cr = this.career, s = CareerLife.side(cr); let h = '';
     if (cr.cupOffer && cr.cupOffer.s === cr.season && cr.round === 0) {
-      const st = Modes.cupState(this.root.meta, cr.cupOffer.disc);
+      const st = cr.cup && cr.cup.d === cr.cupOffer.disc && cr.cup.s ? cr.cup.s : { r: 0 };          // l'état de la coupe de cette carrière
       h += '<div class="hcard"><h3>' + T('COUPE D\'INTERSAISON') + '</h3><div class="note">' + T('Sur invitation : {n} courses avant la nouvelle saison. Prix au classement final.', { n: Modes.CUP_N }) + '</div>' +
         '<div class="qchips"><div class="chip on" data-hx="cup" role="button">' + T(st.r > 0 ? 'Continuer · manche {a}/{b}' : 'Participer', { a: st.r + 1, b: Modes.CUP_N }) + '</div><div class="chip" data-hx="cupno" role="button">' + T('Passer mon tour') + '</div></div></div>';
     }
@@ -170,11 +170,16 @@ Object.assign(Game, {
   };
   const dr = G.drawResults; G.drawResults = function () {
     dr.call(this); const r = this.report; if (!this.careerSide || !r || !r.special) return;
-    $('btnGarage').textContent = T('RETOUR AU QG'); if (this.careerSide.kind !== 'cup') $('againTxt').textContent = T('REJOUER');
+    $('btnGarage').textContent = T('RETOUR AU QG'); $('againTxt').textContent = this.careerSide.kind !== 'cup' ? T('REJOUER') : r.special.cup && !r.special.cup.done ? T('MANCHE SUIVANTE') : T('RETOUR AU QG');
     const rg = $('resGains'); if (r.special.careerPrize && !rg.querySelector('.cprize')) rg.insertAdjacentHTML('beforeend', '<div class="g tot cprize"><span>' + T('Prix (carrière)') + '</span><em>+' + fmtMoney(r.special.careerPrize) + '</em></div>');
   };
   const rb = G.resultsBack; G.resultsBack = function () { if (this.careerSide) { this.sideBack(); return; } rb.call(this); };
-  const ag = G.onAgain; G.onAgain = function () { const cs = this.careerSide; if (cs && cs.kind === 'event') { this.sideBack(); return; } ag.call(this); };
+  const ag = G.onAgain; G.onAgain = function () {
+    const cs = this.careerSide, cr = this.root.career;
+    if (cs && cs.kind === 'event') { this.sideBack(); return; }
+    if (cs && cs.kind === 'cup') { if (cr && cr.cupOffer) { $('results').classList.remove('on'); this.endSpecial(); this.startSide('cup', 'cup', null, cs.disc); } else this.sideBack(); return; }          // manche suivante de la coupe de la carrière
+    ag.call(this);
+  };
   /* fin de saison : offres d'autres catégories, coupe d'intersaison ; après chaque course : objectifs */
   const es = Career.endSeason; Career.endSeason = function (d) {
     const sm = es.call(this, d); CareerLife.crossOffers(d, sm.rank, sm.res === 'promo');

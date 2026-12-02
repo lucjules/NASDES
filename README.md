@@ -1,6 +1,6 @@
 # OVALIA — course sur ovale en 3D (ex-NASDES)
 
-Jeu de course sur ovale (style NASCAR), jouable au clavier, à la manette, au volant, au tactile — sur **téléphone et PC**. **Aucun build, aucun serveur, aucune dépendance en ligne** : Three.js r128 est inclus (`vendor/`), les sons et la musique sont générés par WebAudio, les formes et textures par le code. Installable comme application (**PWA**) et jouable **hors ligne**. Interface en **français et anglais**.
+Jeu de course sur ovale (style NASCAR), jouable au clavier, à la manette, au volant, au tactile — sur **téléphone et PC**. **Aucun build, aucun serveur, aucune dépendance en ligne** : Three.js r187 est inclus (`vendor/`, regroupé en script classique), les sons et la musique sont générés par WebAudio, les formes et textures par le code. Installable comme application (**PWA**) et jouable **hors ligne**. Interface en **français et anglais**.
 
 > Le nom « OVALIA » doit être vérifié (disponibilité / marque) avant publication — voir [`docs/PUBLIER.md`](docs/PUBLIER.md).
 
@@ -43,8 +43,9 @@ Toutes les touches se remappent dans **Réglages → Commandes → Calibrage** ;
 - **Difficulté réglable de 0 à 100**. **Rival** plus présent ; **rancunes** qui durent, la direction de course veille.
 
 ### Circuits et catégories
-- **8 circuits** : short track, ovale moyen, superspeedway, roval, **terre battue**, **tri-ovale**, **circuit en 8** (avec croisement), **circuit routier**.
-- **5 catégories**, chacune sur ses propres circuits (d'où plusieurs modes de jeu) : **Stock-car**, **Camions**, **Modifieds** (terre), **Anciennes** (années 70), **Hypercars** (circuits routiers et roval seulement).
+- **20 circuits** : short track, ovale moyen, superspeedway, roval, terre battue, tri-ovale, circuit en 8 (avec croisement), circuit routier ; et depuis OVALIA 2 **Vallon** (routier en collines), **Ovale sous projecteurs**, **Terre longue**, **Ville de nuit** (entre les murs, néons), **Super-ovale géant**, **Trombone**, **Corniche** (bord de mer), **Vieux béton** (bosselé), plus 4 variantes (roval intérieur, routier court, routier long, ovale moyen avec chicane).
+- **Relief doux et bosses** sur certains circuits (la ligne des stands et les super-ovales restent plats) : la gravité joue dans les pentes, les bosses secouent la voiture. **Décor propre à chaque lieu**.
+- **9 catégories**, chacune sur ses propres circuits : **Late models**, **Stock-car** (ouvertes au départ), **Modifieds** (terre), **Camions**, **Anciennes**, **Sprint cars**, **GT**, **Monoplaces ovales**, **Hypercars** — chacune avec sa silhouette.
 
 ### Carrière
 - **Une carrière par catégorie**, autant que tu veux. À la création : **catégorie** (les verrouillées gardent leur cadenas avec la condition et ta progression ; un déblocage vaut pour toutes les carrières), **pilote**, **niveau des adversaires 0–100** (modifiable entre deux courses : plus dur, plus de gains), **longueur de saison** (courte, normale, longue), **durée des courses**, **règles** (réalistes, simplifiées ou sur mesure), dégâts et mode de conduite.
@@ -52,7 +53,7 @@ Toutes les touches se remappent dans **Réglages → Commandes → Calibrage** ;
 - **Dépenses** à chaque course : inscription, pneus et pièces, réparations. **Pas de faillite** : sans argent, des améliorations sont revendues à moitié prix ; une dette en fin de saison empêche de monter ou fait descendre.
 - **3 modèles de voiture** par catégorie (Standard, Agile, Puissante), les deux derniers à débloquer ; fournis par l'écurie sous contrat, à acheter quand tu es propriétaire ; **améliorations propres à chaque voiture**.
 - **QG en onglets** : Prochaine course (le week-end : essais libres, réglages, gommes, qualifications selon les règles, aides et niveau pour cette course), Voiture, Équipe et sponsors, Pilote, Messages, Classements.
-- Jouables en carrière : Stock-car (ouverte), Camions, Anciennes, Modifieds, Hypercars ; Late models, Sprint cars, GT et Monoplaces arrivent avec le nouveau contenu.
+- **Vie de carrière** : **école de pilotage et licences C, B, A** propres à chaque carrière ; **offres d'écuries d'autres catégories** après une bonne saison (licence exigée) ; **épreuves annexes** facultatives toutes les 3 manches (contre-la-montre, départ, grille inversée, scénarios) avec primes ; **coupe d'intersaison** sur invitation ; **objectifs de carrière** ; récits qui citent la catégorie.
 - **Phase finale** (en division Élite, à 3 courses de la fin, les 8 premiers sont remis à niveau : 1000 pts + 10 par victoire).
 - **Ton pilote** : nom, nationalité, numéro, casque et combinaison ; **compétences** qui progressent avec l'expérience (dépassement, gestion des pneus, relances, pluie, robustesse, économie de carburant).
 - **Vie hors piste** : **interviews** (tes réponses changent ta popularité et tes relations), **fans** et produits dérivés, **messagerie**.
@@ -72,7 +73,9 @@ Toutes les touches se remappent dans **Réglages → Commandes → Calibrage** ;
 - **Modes daltoniens** (rouge-vert, bleu-jaune), **taille du texte**, **réduction des mouvements**, **jeu à une main**.
 
 ### Graphismes et personnalisation
-- Rendu **plus réaliste** selon la qualité : grain des surfaces (asphalte, herbe, terre), et en qualité **haute** ombres portées des voitures et **reflets** sur la peinture.
+- **Six niveaux graphiques** : **Auto** (fixé par un test de performance au premier lancement, résolution adaptative), **Bas**, **Moyen**, **Haut**, **Hyper**, **Hyper Max** (ces deux derniers masqués sur écran tactile). Voitures aux **formes arrondies** avec 4 niveaux de détail.
+- **Hyper** : post-traitement (étalonnage, vignettage, flou de vitesse, profondeur de champ), foule en 3D, décor dense, ombres du décor, vitres transparentes et pilote casqué, jantes à rayons, disques de frein qui rougissent, salissures. **Hyper Max** : relief généré des surfaces (granulat, fissures), reflets en temps réel (carrosseries, piste mouillée, flaques), suréchantillonnage et anticrénelage, particules doublées.
+- **Ambiance** (tous niveaux selon le coût) : aube, jour, plein soleil, fin d'après-midi dorée, crépuscule, nuit, couvert ; ciel qui évolue pendant une longue course (les projecteurs s'allument) ; nuages qui dérivent ; piste qui fonce sous la pluie, gouttes sur la caméra, flaques, trajectoire qui sèche en premier.
 - **Éditeur de livrée** : couleurs libres, 9 motifs (dont certains à débloquer), police et couleur du numéro, jantes, aileron, **logos de sponsors** ; caméras poursuite, capot, **cockpit**, **TV**, **hélicoptère**, **rétroviseur**, **replay** et **mode photo**.
 
 ### Son
@@ -83,7 +86,7 @@ Toutes les touches se remappent dans **Réglages → Commandes → Calibrage** ;
 Un seul joueur, **autant de carrières qu'on veut** (liste avec la catégorie, la saison, la manche et le classement). Réglages, trophées, livrée et **catégories débloquées** sont communs à toutes les carrières. Export / import (texte) dans **Réglages → Général**, tolérance aux données corrompues et au stockage bloqué. Les sauvegardes de la première version d'OVALIA ne sont pas reprises.
 
 ## Paramètres d'URL (utiles pour tester)
-`?menu=0` démarrer la course directement · `?track=short|inter|super|roval|dirt|tri|eight|road` · `?seed=7` course reproductible · `?debug=1` (ou `F3`) fps · `?fixedres=1` désactive la résolution adaptative · `?touch=1` force l'interface tactile.
+`?menu=0` démarrer la course directement · `?track=short|inter|…|vallon|city|corniche` (identifiants de `TRACKS`) · `?seed=7` course reproductible · `?debug=1` (ou `F3`) fps · `?fixedres=1` désactive la résolution adaptative · `?touch=1` force l'interface tactile.
 
 ## Organisation du code
 Scripts classiques (pas de modules, pas de build) chargés dans l'ordre de `index.html` ; ils partagent la portée globale. `sw.js` liste les fichiers mis en cache : **tout nouveau fichier `js/…` doit y être ajouté**.
@@ -94,16 +97,16 @@ Scripts classiques (pas de modules, pas de build) chargés dans l'ordre de `inde
 | `js/01-config.js` | tout l'équilibrage (`CFG`) : physique, économie, IA, carrière, nom du jeu |
 | `js/02-utils.js` | utilitaires, `GeoBuilder` |
 | `js/03-track.js` | circuits (segments analytiques, projection monde ↔ piste, croisement du circuit en 8) |
-| `js/04-world.js`, `04c-scenery.js`, `04d-look.js` | décor fusionné ; décor détaillé ; rendu réaliste (grain, ombres, reflets) |
+| `js/04-world.js`, `04c-scenery.js`, `04d-look.js`, `04e-gfx.js` | décor fusionné ; décor détaillé ; rendu réaliste (grain, relief, ombres, piste mouillée) ; niveaux graphiques, test de performance, voitures arrondies |
 | `js/04b-phys.js` | modes Arcade/Simulation, gommes, carburant, météo, réglages |
-| `js/05-car.js`, `05b-mech.js`, `05c-bodies.js`, `05d-livery.js` | voiture et dégâts ; boîte de vitesses, pannes, pièces détachées, tonneaux ; catégories et carrosseries ; éditeur de livrée |
+| `js/05-car.js`, `05b-mech.js`, `05c-bodies.js`, `05d-livery.js`, `05e-content.js` | voiture et dégâts ; boîte de vitesses, pannes, pièces détachées, tonneaux ; catégories et carrosseries ; éditeur de livrée ; contenu OVALIA 2 (nouveaux circuits, disciplines, silhouettes, relief, décors par lieu) |
 | `js/06-fx.js`, `06b-night.js`, `07-pit.js` | effets, nuit et pluie, stands |
 | `js/08-input.js`, `09-camera.js`, `09b-replay.js` | commandes, caméras, rétroviseur, replay, mode photo |
 | `js/10-ai.js`, `11-assist.js` | adversaires, aides à la conduite |
 | `js/12-save.js`, `13-career.js`, `13b-meta.js`, `13c-career2.js`, `13d-cats.js`, `13e-catcareer.js` | sauvegarde (un joueur, liste de carrières), carrière (logique pure), pilotes/écuries/histoire/trophées, ton pilote/fans/interviews/sponsor/Hall of Fame |
 | `js/14-sound.js`, `14b-audio2.js` | moteur et mixage ; effets, musique, radio, commentateurs, voix |
 | `js/15-game.js`, `15b-meta-ui.js`, `15c-rules.js`, `15d-career-ui.js` | jeu (course, HUD, menus) ; écrans de carrière ; règles (qualifs, voiture de sécurité, manches, pénalités, stands pilotés) ; écrans du pilote |
-| `js/15e-modes.js`, `15f-duo.js`, `15g-ui.js`, `15h-menus.js`, `15i-quick.js`, `15j-career3.js` | scénarios, école, défi du jour, coupes ; écran partagé ; tutoriel, HUD avancé, accessibilité ; accueil, liste des carrières, réglages en groupes, vignettes ; écran de course rapide, rattrapage, voiture fantôme ; nouvelle carrière, QG en onglets, voitures, essais libres |
+| `js/15e-modes.js`, `15f-duo.js`, `15g-ui.js`, `15h-menus.js`, `15i-quick.js`, `15j-career3.js`, `15k-careerlife.js`, `15l-ambiance.js` | scénarios, école, défi du jour, coupes ; écran partagé ; tutoriel, HUD avancé, accessibilité ; accueil, liste des carrières, réglages en groupes, vignettes ; écran de course rapide, rattrapage, voiture fantôme ; nouvelle carrière, QG en onglets, voitures, essais libres ; vie de carrière (licences, offres, épreuves annexes, coupe, objectifs) ; ambiance et rendu Hyper (heures, ciel, pluie, post-traitement, foule 3D, reflets) |
 | `fonts/` | polices Barlow et Barlow Condensed (licence OFL), incluses pour fonctionner hors ligne |
 | `js/16-main.js`, `17-pwa.js` | démarrage, installation PWA |
 
@@ -113,6 +116,6 @@ Scripts classiques (pas de modules, pas de build) chargés dans l'ordre de `inde
 Voir [`docs/ANALYSE_JOUEUR.md`](docs/ANALYSE_JOUEUR.md) : public visé, sensation de conduite mesurée avec des pilotes simulés, rééquilibrage, aides, carrière.
 
 ## État de la vérification
-Testé en navigateur sans affichage (Chromium + Playwright, rendu logiciel) : fermeture et projection des 8 circuits (dont le croisement du 8), courses complètes de l'IA sur tous les circuits et toutes les catégories, boîte manuelle et automatique, pannes et pièces détachées, aspiration (train de 4 voitures ≈ 2 % plus rapide qu'une voiture seule), voiture de sécurité → relance en double file → drapeau vert, manches, prolongation, pénalités, stands pilotés et mini-jeu, qualifications, carrière simulée sur 25 saisons (sauvegarde ≈ 10 Ko), tous les modes (médailles et licences), écran partagé, tutoriel, HUD avancé, accessibilité, livrée, rendu par niveau de qualité, bus de mixage, couverture de l'anglais, hors ligne, menus téléphone.
+Testé en navigateur sans affichage (Chromium + Playwright, rendu logiciel) : fermeture et projection des 20 circuits, tours d'IA sur les 12 nouveaux (temps de référence calés), rendu comparé image par image entre Three.js r128 et r187, les 6 niveaux graphiques (dont le croisement du 8), courses complètes de l'IA sur tous les circuits et toutes les catégories, boîte manuelle et automatique, pannes et pièces détachées, aspiration (train de 4 voitures ≈ 2 % plus rapide qu'une voiture seule), voiture de sécurité → relance en double file → drapeau vert, manches, prolongation, pénalités, stands pilotés et mini-jeu, qualifications, carrière simulée sur 25 saisons (sauvegarde ≈ 10 Ko), tous les modes (médailles et licences), écran partagé, tutoriel, HUD avancé, accessibilité, livrée, rendu par niveau de qualité, bus de mixage, couverture de l'anglais, hors ligne, menus téléphone.
 
-**Non vérifié** (à tester sur de vrais appareils) : la sensation de conduite à la main, les fps réels sur téléphone (surtout en qualité haute avec les ombres), l'inclinaison (gyroscope), manettes et volants réels, iOS / Safari, la qualité des voix de synthèse (variable selon le navigateur) et le rendu sonore « à l'oreille », l'équilibrage avec de vrais joueurs (mesuré seulement avec un pilote IA).
+**Non vérifié** (à tester sur de vrais appareils) : la sensation de conduite à la main, les fps réels (surtout Hyper et Hyper Max, mesurés ici seulement en rendu logiciel ; les seuils du test de performance sont des estimations), l'inclinaison (gyroscope), manettes et volants réels, iOS / Safari, la qualité des voix de synthèse (variable selon le navigateur) et le rendu sonore « à l'oreille », l'équilibrage avec de vrais joueurs (mesuré seulement avec un pilote IA).
