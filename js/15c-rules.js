@@ -54,7 +54,7 @@ const PaceCar = (() => {
 const Rules = {
   /* nombre de voitures et distance (appelé par startRace avant la grille) */
   setupField(G) {
-    const n = G.special && G.special.id !== 'endu' ? Math.min(22, G.cars.length) : Math.min(G.cars.length, FIELD[Track.id] || 22);
+    const n = G.special && G.special.id === 'duo' && G.special.n ? Math.min(G.special.n, G.cars.length) : G.special && G.special.id !== 'endu' ? Math.min(22, G.cars.length) : Math.min(G.cars.length, (G.mode === 'quick' && !G.special && Save.quick.last.field) || FIELD[Track.id] || 22);      // course rapide : nombre d'adversaires choisi
     for (const c of G.cars) {
       c.absent = c.idx >= n;                                             // le joueur (idx 0) est toujours là
       if (c.absent) { c.gone = true; c.out = true; c.group.visible = false; c.pit = null; }
@@ -161,6 +161,7 @@ const Rules = {
     p._yRank = p.rank; p._yAhead = ahead;
   },
   penalize(G, car, why) {
+    if (G.noPen) return;                                                  // course rapide sans pénalités
     if (car.pen || G.race.state !== 'green') return;
     car.pen = { why, by: car.lapNo + 3, serving: false };
     G.penLog.push({ id: car.id, why });

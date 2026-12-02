@@ -12,7 +12,7 @@ Object.assign(Game, {
     tap('pnBack', () => this.closePanel());
     $('panel').addEventListener('input', (e) => { const t = e.target; if (t && t.dataset && t.dataset.col) { this.root.meta.paint[t.dataset.col] = parseInt(t.value.slice(1), 16); this.applyPaint(); this.persist(); } });
     document.querySelector('.hubtools').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-hub]') : null; if (c) { e.preventDefault(); this.openPanel(c.dataset.hub); } });
-    tap('btnPaint', () => this.openPanel('paint')); tap('btnModes', () => { this.hideGarage(); this.openPanel('special', () => this.showGarage()); }); tap('btnRaceOpt', () => this.showSettings('race')); tap('hubOpt', () => this.showSettings('race'));
+    tap('btnPaint', () => this.openPanel('paint')); tap('hubOpt', () => this.showSettings('race'));
   },
 
   /* ---------- récit : une séquence à la fois, avec éventuellement un choix ---------- */

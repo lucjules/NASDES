@@ -95,8 +95,8 @@ Object.assign(Game, {
       $('tPlaySub').textContent = T('Reprendre : {w} · {k} · saison {s}', { w: who, k: T((CAT[c.cat] || CAT.stock).name), s: c.season });
       $('tPlaySub2').textContent = list.length > 1 ? T('{n} carrières en cours', { n: list.length }) : T('1 carrière en cours');
     } else { $('tPlaySub').textContent = T('Nouvelle carrière : saisons, championnat, rival'); $('tPlaySub2').textContent = T('Choisis ta catégorie et ton pilote'); }
-    const tid = TRACK_ORDER[o.track] || 'inter', d = DISCIPLINES[o.disc] || DISCIPLINES[0], L = SETTINGS.find((s) => s.key === 'laps');
-    $('tQuickSub').textContent = T(TRACKS[tid].name) + ' · ' + T(d.name) + (L ? ' · ' + T(L.opts[o.laps]) : '');
+    const q = Save.quick.last, tid = q.track, L = SETTINGS.find((s) => s.key === 'laps');
+    $('tQuickSub').textContent = T(TRACKS[tid].name) + ' · ' + T((CAT[q.cat] || CAT.stock).name) + (L ? ' · ' + T(L.opts[q.laps]) : '');
     $('tPlayArt').innerHTML = carArt(this); $('tQuickArt').innerHTML = trackSvg(tid);
     $('tOff').textContent = Save.ok ? T('Sauvegarde automatique') : T('Sauvegarde indisponible');
   },
@@ -189,7 +189,7 @@ Object.assign(Game, {
   wipeAll() {
     this.root = Save.wipe(); this.linkCareer(); this.setMode('quick'); this.gridMode = null;
     Input.setKeys(Save.keys); for (const k of ['steer', 'gas', 'brake']) delete Input.padMap[k];
-    this.applyUpgrades(this.player); this.applyOptions(); this.applyPaint && this.applyPaint(); Sound.setVolume(VOLUMES[this.root.opt.vol]);
+    this.applyUpgrades(this.player); this.applyOptions(); this.applyPaint && this.applyPaint(); Sound.setVolume(VOLUMES[Save.opt.vol]);
     this.persist(); this.renderSettings(); this.toast(T('Tout a été effacé'), 2000);
   },
   slotMsg(t) { const m = $('slMsg'); if (m) m.textContent = t; else if (t) this.toast(t, 2600); },
@@ -200,8 +200,5 @@ Object.assign(Game, {
     this.root = Save.load(); this.linkCareer(); this.setMode('quick'); this.gridMode = null; Input.setKeys(Save.keys);
     this.applyUpgrades(this.player); this.applyOptions(); this.applyPaint && this.applyPaint();
     const ta = $('slText'); if (ta) ta.value = ''; this.slotMsg(T('Sauvegarde importée'));
-  },
-  resetProgress() {            // course rapide : argent et améliorations remis à zéro
-    this.root = Save.resetQuick(); this.linkCareer(); this.setMode('quick'); this.gridMode = null; this.applyUpgrades(this.player); this.applyOptions(); this.renderGarage(); this.toast(T('Course rapide réinitialisée'), 1600);
   }
 });

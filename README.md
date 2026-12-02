@@ -53,8 +53,13 @@ Toutes les touches se remappent dans **Réglages → Commandes → Calibrage** ;
 - **Sponsor de saison** à choisir + **objectifs par course** ; **garage en arbre** (chaque amélioration a sa contrepartie).
 - **Long terme** : **fonder ta propre écurie**, puis **prendre ta retraite** et entrer au **Hall of Fame**. Toujours : divisions, histoire, pilotes à personnalité qui vieillissent, écuries et contrats, palmarès, trophées.
 
-### Autres modes
-- **Défis** (contre-la-montre, départ, endurance, grille inversée), **scénarios** (dernier tour, panne sèche, pluie soudaine, défendre la tête, relance finale), **école de pilotage** avec **licences** C / B / A, **défi du jour**, **coupes** de 5 courses, **à deux sur le même écran** (PC / tablette).
+### Course rapide
+- Un écran, quatre onglets : **Course**, **À deux** (écran partagé), **Contre-la-montre**, **Défi du jour**.
+- **À armes égales** : tout le monde a la même voiture ; ni argent, ni améliorations, ni contrats — seulement ta livrée. Tu pars **dernier** (ou à la place choisie) et un **léger rattrapage** t'aide quand tu es loin derrière ; il disparaît dans le top 5.
+- Sur l'écran : catégorie (les catégories verrouillées gardent leur cadenas), circuit, durée, **niveau des IA de 0 à 100**, place de départ ; **options avancées** : nombre d'adversaires, météo, heure (jour, plein soleil, crépuscule, nuit, couvert), dégâts, arcade/simulation, **règles Simple / Complet / Personnalisé** (qualifications, drapeaux jaunes, manches, stands pilotés, mini-jeu, pénalités, pannes) et **aides pour cette course**.
+- La dernière configuration est mémorisée ; jusqu'à 8 **favoris**.
+- **Contre-la-montre** : record par circuit et par catégorie, **voiture fantôme** de ton meilleur tour.
+- Les défis, scénarios, école de pilotage et coupes restent accessibles depuis l'onglet Défi du jour, en attendant de rejoindre les carrières.
 
 ### Interface et accessibilité
 - **Flèches de l'observateur** (voiture à gauche / à droite), **delta** au meilleur tour en direct, **état des 4 pneus**, **classement relatif** (2 devant, 2 derrière), aides LÂCHE / FREINE **désactivées par défaut**.
@@ -92,7 +97,7 @@ Scripts classiques (pas de modules, pas de build) chargés dans l'ordre de `inde
 | `js/12-save.js`, `13-career.js`, `13b-meta.js`, `13c-career2.js`, `13d-cats.js` | sauvegarde (un joueur, liste de carrières), carrière (logique pure), pilotes/écuries/histoire/trophées, ton pilote/fans/interviews/sponsor/Hall of Fame |
 | `js/14-sound.js`, `14b-audio2.js` | moteur et mixage ; effets, musique, radio, commentateurs, voix |
 | `js/15-game.js`, `15b-meta-ui.js`, `15c-rules.js`, `15d-career-ui.js` | jeu (course, HUD, menus) ; écrans de carrière ; règles (qualifs, voiture de sécurité, manches, pénalités, stands pilotés) ; écrans du pilote |
-| `js/15e-modes.js`, `15f-duo.js`, `15g-ui.js`, `15h-menus.js` | scénarios, école, défi du jour, coupes ; écran partagé ; tutoriel, HUD avancé, accessibilité ; accueil, liste des carrières, réglages en groupes, vignettes |
+| `js/15e-modes.js`, `15f-duo.js`, `15g-ui.js`, `15h-menus.js`, `15i-quick.js` | scénarios, école, défi du jour, coupes ; écran partagé ; tutoriel, HUD avancé, accessibilité ; accueil, liste des carrières, réglages en groupes, vignettes ; écran de course rapide, rattrapage, voiture fantôme |
 | `fonts/` | polices Barlow et Barlow Condensed (licence OFL), incluses pour fonctionner hors ligne |
 | `js/16-main.js`, `17-pwa.js` | démarrage, installation PWA |
 

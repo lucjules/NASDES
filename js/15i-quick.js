@@ -1,0 +1,253 @@
+'use strict';
+/* =====================================================================
+   9k. COURSE RAPIDE (OVALIA 2 · lot 2) : un écran, quatre onglets (Course, À deux, Contre-la-montre, Défi du jour).
+   Tout le monde a la même voiture ; le joueur part dernier (ou à la place choisie) avec un léger rattrapage
+   qui disparaît dans le top 5 ; pas d'argent, pas d'améliorations, pas de contrats. La configuration
+   (catégorie, circuit, durée, niveau, règles, aides) est mémorisée, avec des favoris.
+   ===================================================================== */
+const ZERO_UP = { engine: 0, tires: 0, body: 0, crew: 0 };
+const SETUP_BASE = setupDefaults();
+const QUICK_TABS = [['race', 'Course'], ['duo', 'À deux'], ['tt', 'Contre-la-montre'], ['daily', 'Défi du jour']];
+const QUICK_FIELDS = [0, 8, 12, 16, 22, 30];
+const QUICK_SKIES = [['day', 'Jour'], ['hot', 'Plein soleil'], ['dusk', 'Crépuscule'], ['night', 'Nuit'], ['grey', 'Couvert']];
+const QUICK_RULES = [['simple', 'Simple', 'Pas de qualifications, ni drapeau jaune, ni manches ; arrêts automatiques ; ni pénalités, ni pannes.'], ['full', 'Complet', 'Qualifications, voiture de sécurité, manches, stands pilotés, pénalités et pannes.'], ['custom', 'Personnalisé', 'Chaque règle à la carte.']];
+const QUICK_RULE_ROWS = [['qualy', 'Qualifications'], ['yellow', 'Drapeaux jaunes et voiture de sécurité'], ['stages', 'Manches et prolongation'], ['pitmode', 'Stands pilotés (limiteur, arrêt dans ta boîte)'], ['pitgame', 'Mini-jeu des mécanos'], ['pen', 'Pénalités'], ['fail', 'Pannes (crevaisons, casse moteur, surchauffe)']];
+const DUO_AI = [[0, 'Aucun'], [1, 'Quelques-uns'], [2, 'Plateau complet']];
+
+/* ---------- rattrapage : un léger gain de vitesse quand tu es loin derrière, qui disparaît dans le top 5 ---------- */
+const CatchUp = {
+  b: 0, base: null, MAX: 0.025,
+  reset(G) { this.b = 0; const P = G.player && G.player.P; this.base = P ? { vMax: P.vMax, accel: P.accel } : null; },
+  update(G, dt) {
+    const p = G.player, R = G.race; if (G.mode !== 'quick' || G.special || !this.base || !p.P) return;
+    let tgt = 0;
+    if (R.state === 'green' && !p.finished && !p.out) { const n = G.fieldN || 22; tgt = this.MAX * clamp((p.rank - 5) / Math.max(1, n - 5), 0, 1); }
+    this.b += (tgt - this.b) * Math.min(1, dt * 0.4);
+    p.P.vMax = this.base.vMax * (1 + this.b); p.P.accel = this.base.accel * (1 + this.b);
+  }
+};
+
+/* ---------- contre-la-montre : record par catégorie et circuit, voiture fantôme du meilleur tour ---------- */
+const Ghost = (() => {
+  const DT = 0.12, mats = new Map(); let rec = [], ghost = null, mesh = null, key = '', best = Infinity, lastIdx = -1;
+  const ghostMat = (m) => { if (!m || m.isGhost) return m; if (mats.has(m)) return mats.get(m); const g = m.clone(); g.transparent = true; g.opacity = 0.3; g.depthWrite = false; g.isGhost = true; mats.set(m, g); return g; };
+  function begin(G, k) {
+    key = k; const r = Save.quick.tt[k]; best = r ? r.t : Infinity; ghost = Save.quick.last.ghost && r && r.g && r.g.length >= 12 ? r.g : null; rec = []; lastIdx = -1;
+    if (mesh) G.scene.remove(mesh);
+    mesh = G.player.group.clone(true); mesh.traverse((o) => { if (o.isMesh) { o.material = Array.isArray(o.material) ? o.material.map(ghostMat) : ghostMat(o.material); o.castShadow = o.receiveShadow = false; } });
+    mesh.visible = false; G.scene.add(mesh);
+  }
+  const on = (G) => G.special && G.special.id === 'ta' && key;
+  function sample(G) {
+    const p = G.player, t = G.time - p.lapStart; if (t < rec.length / 6 * DT) return;
+    const g = p.group; rec.push(Math.round(g.position.x * 20), Math.round(g.position.y * 20), Math.round(g.position.z * 20), Math.round(g.rotation.x * 1000), Math.round(g.rotation.y * 1000), Math.round(g.rotation.z * 1000));
+  }
+  function update(G, dt) {
+    if (!on(G)) { if (mesh) mesh.visible = false; return; }
+    const p = G.player, R = G.race;
+    if (R.state !== 'green' || p.lapIdx < 0 || p.finished) { mesh.visible = false; return; }
+    if (p.lapIdx !== lastIdx) { rec = []; lastIdx = p.lapIdx; }
+    if (rec.length < 6000) sample(G);
+    if (!ghost) { mesh.visible = false; return; }
+    const t = (G.time - p.lapStart) / DT, i = Math.floor(t), n = ghost.length / 6;
+    if (i < 0 || i >= n - 1) { mesh.visible = false; return; }
+    const f = t - i, a = i * 6, b = a + 6, L = (k) => (ghost[a + k] + (ghost[b + k] - ghost[a + k]) * f);
+    let dy = ghost[b + 4] - ghost[a + 4]; if (dy > 3142) dy -= 6283; else if (dy < -3142) dy += 6283;        // cap : le plus court chemin
+    mesh.position.set(L(0) / 20, L(1) / 20, L(2) / 20); mesh.rotation.set(L(3) / 1000, (ghost[a + 4] + dy * f) / 1000, L(5) / 1000); mesh.visible = true;
+  }
+  /* fin d'un tour : nouveau record ? on garde ce tour comme fantôme */
+  function lap(G, lapTime) {
+    if (!on(G) || !isFinite(lapTime) || rec.length < 60) return false;
+    if (lapTime >= best) return false;
+    best = lapTime; ghost = rec.slice(); const T2 = Save.quick.tt;
+    T2[key] = { t: Math.round(lapTime * 100) / 100, g: ghost };
+    const ks = Object.keys(T2); if (ks.length > 12) delete T2[ks.find((k2) => k2 !== key)];
+    G.persist(); return true;
+  }
+  return { begin, update, lap, get best() { return best; }, hide() { if (mesh) mesh.visible = false; } };
+})();
+
+/* ---------- configuration ---------- */
+const quickCfg = () => Save.quick.last;
+const quickField = (q) => Math.min(Game.cars.length || 30, q.field || FIELD[q.track] || 22);
+const quickLaps = (q) => { const D = DIST[q.laps] || DIST[1], d = TRACKS[q.track]; return D.pct ? Math.max(3, Math.round((REAL_LAPS[q.track] || 200) * D.pct / 100)) : Math.max(3, Math.round(D.min * 60 / 42 * TRACKS.inter.lapEst / d.lapEst)); };
+const quickMinutes = (q) => Math.max(1, Math.round(quickLaps(q) * TRACKS[q.track].lapEst * 1.1 / 60));
+const durLabel = (i) => { const L = SETTINGS.find((s) => s.key === 'laps'); return L && L.opts[i] != null ? T(L.opts[i]) : ''; };
+const catPlayable = (k) => !!(k && Save.unlocked(k.id) && k.disc && DISC[k.disc]);
+const skillName = (v) => { let best = SKILL_PRESETS[0]; for (const p of SKILL_PRESETS) if (Math.abs(p[0] - v) < Math.abs(best[0] - v)) best = p; return T(best[1]); };
+
+Object.assign(Game, {
+  qTab: 'race', qAdv: false, quickOpen: false,
+  showQuick(tab) {
+    this.endSpecial(); this.hideTitle(); this.hideGarage(); this.hideCareers && this.hideCareers(); $('results').classList.remove('on');
+    if (this.mode !== 'quick') this.setMode('quick');
+    if (this.race.state !== 'menu') this.race.state = 'menu';
+    Ghost.hide(); Save.clearOver();
+    if (tab) this.qTab = tab;
+    const q = quickCfg(), k = CAT[q.cat];
+    if (!catPlayable(k)) q.cat = 'stock';
+    const D = DISC[CAT[q.cat].disc]; if (!D.tracks.includes(q.track)) q.track = D.tracks[0];
+    this.quickOpen = true; this.syncMenu(); this.renderQuick(); $('quick').classList.add('on');
+  },
+  hideQuick() { if (!this.quickOpen) return; this.quickOpen = false; $('quick').classList.remove('on'); this.syncMenu(); },
+  /* ---------- rendu ---------- */
+  renderQuick() {
+    const q = quickCfg(), tab = this.qTab;
+    $('qkTabs').innerHTML = QUICK_TABS.map(([id, n]) => '<div class="qtab' + (id === tab ? ' on' : '') + '" data-q="tab:' + id + '" role="tab" aria-selected="' + (id === tab) + '">' + T(n) + '</div>').join('');
+    let L = '', R = '';
+    if (tab === 'daily') { const x = this.quickDaily(); L = x[0]; R = x[1]; }
+    else {
+      L = this.qSection(T('Catégorie'), '<div class="qcats">' + this.qCats(q) + '</div>') + this.qSection(T('Circuit'), '<div class="qtracks">' + this.qTracks(q) + '</div>');
+      if (tab === 'race') {
+        const N = quickField(q), st = q.start > 0 ? Math.min(q.start, N) : N;
+        L += '<div class="qrow3">' + this.qSection(T('Durée'), this.qChips('laps', SETTINGS.find((s) => s.key === 'laps').opts.map((o, i) => [i, T(o)]), q.laps)) +
+          this.qSection(T('Niveau des adversaires') + ' <b id="qkSkillV">' + q.skill + ' · ' + skillName(q.skill) + '</b>', '<input type="range" id="qkSkill" class="qrange" min="0" max="100" step="1" value="' + q.skill + '" aria-label="' + T('Niveau des adversaires') + '">') +
+          this.qSection(T('Place de départ'), '<div class="qstep"><div class="qsb" data-q="start:-1" role="button" aria-label="' + T('Partir plus loin devant') + '">−</div><b>' + ord(st) + (st === N ? ' · ' + T('dernier') : '') + '</b><div class="qsb" data-q="start:1" role="button" aria-label="' + T('Partir plus loin derrière') + '">+</div></div>') + '</div>';
+        L += this.qAdvanced(q);
+        R = this.qSide(q, T('{k} · {n} voitures · environ {m} min', { k: T(CAT[q.cat].name), n: N, m: quickMinutes(q) }),
+          '<div class="qnote">' + T('Même voiture pour tout le monde. Parti au fond, tu profites d\'un léger rattrapage qui disparaît dans le top 5.') + '</div>', T('DÉPART'), 'go') + this.qFavs();
+      } else if (tab === 'duo') {
+        L += '<div class="qrow3">' + this.qSection(T('Durée'), this.qChips('laps', SETTINGS.find((s) => s.key === 'laps').opts.map((o, i) => [i, T(o)]).slice(0, 5), q.laps)) +
+          this.qSection(T('Adversaires'), this.qChips('duoAi', DUO_AI.map(([v, n]) => [v, T(n)]), q.duoAi)) +
+          (q.duoAi ? this.qSection(T('Niveau des adversaires') + ' <b id="qkSkillV">' + q.skill + ' · ' + skillName(q.skill) + '</b>', '<input type="range" id="qkSkill" class="qrange" min="0" max="100" step="1" value="' + q.skill + '" aria-label="' + T('Niveau des adversaires') + '">') : '') + '</div>';
+        R = this.qSide(q, T('{k} · écran partagé', { k: T(CAT[q.cat].name) }),
+          '<div class="qnote">' + T('Joueur 1 : ZQSD / WASD ou 1re manette, en haut. Joueur 2 : flèches ou 2e manette, en bas.') + (Input.state.touch ? '<br>' + T('Il faut un clavier ou deux manettes.') : '') + '</div>', T('DÉPART À DEUX'), 'go');
+      } else {
+        const key = q.cat + ':' + q.track, rec = Save.quick.tt[key], lapE = TRACKS[q.track].lapEst, md = this.root.meta.medals['ta:' + q.track] || 0;
+        L += this.qSection(T('Voiture fantôme'), this.qChips('ghost', [[0, T('Non')], [1, T('Oui')]], q.ghost)) +
+          '<div class="qnote">' + T('Seul en piste, 5 tours. Ton meilleur tour devient le record de ce circuit dans cette catégorie, et la voiture fantôme le rejoue.') + '</div>';
+        R = this.qSide(q, rec ? T('Record : {t}', { t: fmtTime(rec.t) }) : T('Pas encore de record ici'),
+          '<div class="qmedals">' + [[1, 'Bronze', 1.0], [2, 'Argent', 0.955], [3, 'Or', 0.92]].map(([m, n, k]) => '<span class="qmed' + (md >= m ? ' got m' + m : '') + '"><i></i>' + T(n) + ' · ' + fmtTime(lapE * k) + '</span>').join('') + '</div>', T('DÉPART'), 'go');
+      }
+    }
+    $('qkBody').innerHTML = '<div class="qmain">' + L + '</div><div class="qside">' + R + '</div>';
+  },
+  qSection: (h, body) => '<div class="qsec"><div class="qh">' + h + '</div>' + body + '</div>',
+  qChips(k, list, cur) { return '<div class="qchips">' + list.map(([v, n]) => '<div class="chip' + (v === cur ? ' on' : '') + '" data-q="' + k + ':' + v + '" role="button">' + n + '</div>').join('') + '</div>'; },
+  qCats(q) {
+    return CATEGORIES.map((k) => {
+      const ok = Save.unlocked(k.id), play = catPlayable(k), tip = !ok ? T(k.cond) : !play ? T('Arrive avec le nouveau contenu') : T(k.desc);
+      return '<div class="qcat' + (q.cat === k.id ? ' on' : '') + (play ? '' : ' off') + '"' + (play ? ' data-q="cat:' + k.id + '" role="button"' : ' aria-disabled="true"') + ' title="' + escH(tip) + '">' + (ok ? '' : ICON.lock) + escH(T(k.name)) + (ok && !play ? '<small>' + T('à venir') + '</small>' : '') + '</div>';
+    }).join('');
+  },
+  qTracks(q) { const D = DISC[CAT[q.cat].disc]; return D.tracks.map((id) => '<div class="qtrk' + (q.track === id ? ' on' : '') + '" data-q="track:' + id + '" role="button">' + trackSvg(id) + '<span>' + escH(T(TRACKS[id].name)) + '</span></div>').join(''); },
+  qAdvanced(q) {
+    const W = SETTINGS.find((s) => s.key === 'weather'), DM = SETTINGS.find((s) => s.key === 'dmg'), rules = QUICK_RULES.find((r) => r[0] === q.rules) || QUICK_RULES[0];
+    const N = quickField(q), sky = QUICK_SKIES.find((s) => s[0] === q.sky) || QUICK_SKIES[0];
+    const sum = T('{n} voitures', { n: N }) + ' · ' + T(W.opts[q.weather]) + ', ' + T(sky[1]).toLowerCase() + ' · ' + T('dégâts {d}', { d: T(DM.opts[q.dmg]).toLowerCase() }) + ' · ' + T(PHYS_MODES[q.phys].name) + ' · ' + T('règles : {r}', { r: T(rules[1]).toLowerCase() });
+    let h = '<div class="qadv' + (this.qAdv ? ' open' : '') + '"><div class="qadvh" data-q="adv" role="button" aria-expanded="' + this.qAdv + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><b>' + T('Options avancées') + '</b><span>' + escH(sum) + '</span></div>';
+    if (this.qAdv) {
+      const row = (lab, body) => '<div class="srow"><div class="sl"><b>' + lab + '</b></div>' + body + '</div>';
+      h += '<div class="qadvb">' +
+        row(T('Adversaires'), this.qChips('field', QUICK_FIELDS.map((v) => [v, v ? String(v) : T('Auto ({n})', { n: Math.min(this.cars.length || 30, FIELD[q.track] || 22) })]), q.field)) +
+        row(T('Météo'), this.qChips('weather', W.opts.map((o, i) => [i, T(o)]), q.weather)) +
+        row(T('Heure'), this.qChips('sky', QUICK_SKIES.map(([v, n]) => [v, T(n)]), q.sky)) +
+        row(T('Dégâts'), this.qChips('dmg', DM.opts.map((o, i) => [i, T(o)]), q.dmg)) +
+        row(T('Mode de conduite'), this.qChips('phys', PHYS_MODES.map((m, i) => [i, T(m.name)]), q.phys)) +
+        '<div class="srow"><div class="sl"><b>' + T('Règles') + '</b><small>' + T(rules[2]) + '</small></div>' + this.qChips('rules', QUICK_RULES.map(([v, n]) => [v, T(n)]), q.rules) + '</div>';
+      if (q.rules === 'custom') h += QUICK_RULE_ROWS.map(([k, n]) => row(T(n), this.qChips('rule-' + k, [[0, T('Non')], [1, T('Oui')]], q[k]))).join('');
+      h += '<h3 class="sech">' + T('AIDES POUR CETTE COURSE') + '</h3>';
+      for (const k of ['assist', 'autogas', 'hint']) { const S = SETTINGS.find((s) => s.key === k); h += row(T(S.label), this.qChips('aid-' + k, [[-1, T('Comme dans Réglages')]].concat(S.opts.map((o, i) => [i, T(o)])), q[k])); }
+      h += '</div>';
+    }
+    return h + '</div>';
+  },
+  qSide(q, sub, extra, goTxt, goAct) {
+    return '<div class="qprev">' + trackSvg(q.track, 'trk big') + '</div><div class="qpname">' + escH(T(TRACKS[q.track].name)) + '</div><div class="qpsub">' + escH(sub) + '</div>' +
+      '<div class="qliv">' + carArt(this) + '<span>' + T('Ta livrée · #{n}', { n: this.root.meta.paint.num }) + '</span><div class="chip" data-q="paint" role="button">' + T('Modifier') + '</div></div>' +
+      extra + '<div class="btn qgo" data-q="' + goAct + '" role="button">' + goTxt + ' <small>(' + T('Entrée') + ')</small></div>';
+  },
+  qFavs() {
+    const F = Save.quick.favs;
+    return '<div class="qfavs"><div class="chip" data-q="fav" role="button">' + T('Enregistrer en favori') + '</div>' + F.map((f, i) => '<div class="qfav"><span data-q="favload:' + i + '" role="button">' + escH(f.name) + '</span><i data-q="favdel:' + i + '" role="button" aria-label="' + T('Retirer ce favori') + '">×</i></div>').join('') + '</div>';
+  },
+  quickDaily() {
+    const d = Modes.daily(), D = DISC[d.disc], m = this.root.meta, best = m.daily && m.daily.d === d.date ? m.daily.best : 0, W = SETTINGS.find((s) => s.key === 'weather');
+    const sky = QUICK_SKIES.find((s) => s[0] === d.sky) || QUICK_SKIES[0];
+    const L = '<div class="qdaily"><div class="qh">' + T('Le défi d\'aujourd\'hui') + '</div><p>' + T('Une course imposée, la même pour tout le monde aujourd\'hui. Elle change chaque jour.') + '</p>' +
+      '<div class="qtags"><span>' + escH(T(D.name)) + '</span><span>' + escH(T(TRACKS[d.track].name)) + '</span><span>' + T('{n} tours', { n: d.laps }) + '</span><span>' + T(W.opts[d.weather]) + '</span><span>' + T(sky[1]) + '</span><span>' + T('départ {r}', { r: ord(d.grid) }) + '</span></div>' +
+      '<div class="qh" style="margin-top:14px">' + T('Objectif') + '</div><p>' + T(Modes.dailyGoal(d)) + '</p>' +
+      '<div class="qmedals">' + [1, 2, 3].map((q) => '<span class="qmed' + (best >= q ? ' got m' + q : '') + '"><i></i>' + T(['', 'Bronze', 'Argent', 'Or'][q]) + '</span>').join('') + '</div></div>' +
+      '<div class="qold"><div><b>' + T('Défis, scénarios, école et coupes') + '</b><span>' + T('Ils rejoindront les carrières ; en attendant, ils sont ici.') + '</span></div><div class="chip" data-q="modes" role="button">' + T('Ouvrir ▸') + '</div></div>';
+    const R = '<div class="qprev">' + trackSvg(d.track, 'trk big') + '</div><div class="qpname">' + escH(T(TRACKS[d.track].name)) + '</div><div class="qpsub">' + escH(T(D.name)) + '</div>' +
+      '<div class="btn qgo" data-q="go" role="button">' + T('RELEVER LE DÉFI') + '</div>';
+    return [L, R];
+  },
+  /* ---------- actions ---------- */
+  quickAct(a, el) {
+    const q = quickCfg(), [k, v] = a.split(/:(.*)/);
+    const redraw = () => { this.persist(); this.renderQuick(); };
+    if (k === 'tab') { this.qTab = v; this.renderQuick(); return; }
+    if (k === 'go') { this.quickGo(); return; }
+    if (k === 'adv') { this.qAdv = !this.qAdv; this.renderQuick(); if (this.qAdv) { const a2 = document.querySelector('#qkBody .qadv'); if (a2 && a2.scrollIntoView) a2.scrollIntoView({ block: 'start', behavior: 'smooth' }); } return; }
+    if (k === 'cat') { if (!catPlayable(CAT[v])) return; q.cat = v; const D = DISC[CAT[v].disc]; if (!D.tracks.includes(q.track)) q.track = D.tracks[0]; return redraw(); }
+    if (k === 'track') { q.track = v; return redraw(); }
+    if (k === 'start') { const N = quickField(q), cur = q.start > 0 ? Math.min(q.start, N) : N, nx = clamp(cur + (+v), 1, N); q.start = nx === N ? 0 : nx; return redraw(); }
+    if (k === 'sky' || k === 'rules') { q[k] = v; return redraw(); }
+    if (['laps', 'field', 'weather', 'dmg', 'phys', 'duoAi', 'ghost'].includes(k)) { q[k] = +v; if (k === 'field' && q.start > quickField(q)) q.start = 0; return redraw(); }
+    if (k.startsWith('rule-')) { q[k.slice(5)] = +v; return redraw(); }
+    if (k.startsWith('aid-')) { q[k.slice(4)] = +v; return redraw(); }
+    if (k === 'paint') { this.hideQuick(); this.openPanel('paint', () => this.showQuick()); return; }
+    if (k === 'modes') { this.hideQuick(); this.openPanel('special', () => this.showQuick('daily')); return; }
+    if (k === 'fav') {
+      const F = Save.quick.favs, name = T(TRACKS[q.track].name) + ' · ' + T(CAT[q.cat].name) + ' · ' + durLabel(q.laps);
+      F.unshift({ name, cfg: Save.sanQCfg(JSON.parse(JSON.stringify(q))) }); if (F.length > 8) F.length = 8;
+      this.toast(T('Favori enregistré'), 1400); return redraw();
+    }
+    if (k === 'favload') { const f = Save.quick.favs[+v]; if (!f) return; Object.assign(q, Save.sanQCfg(f.cfg)); if (!catPlayable(CAT[q.cat])) q.cat = 'stock'; this.toast(T('Favori chargé'), 1200); return redraw(); }
+    if (k === 'favdel') { Save.quick.favs.splice(+v, 1); return redraw(); }
+  },
+  /* DÉPART : course, écran partagé, contre-la-montre ou défi du jour */
+  quickGo() {
+    const q = quickCfg(), tab = this.qTab;
+    if (tab === 'daily') { this.persist(); this.hideQuick(); this.startSpecial('daily'); return; }
+    const k = CAT[q.cat]; if (!catPlayable(k)) { this.toast(T('Catégorie verrouillée'), 1600); return; }
+    const D = DISC[k.disc]; if (!D.tracks.includes(q.track)) q.track = D.tracks[0];
+    this.persist(); this.hideQuick(); Save.clearOver();
+    if (tab === 'duo') { Duo.start(this, q.track, k.disc, q.duoAi); return; }
+    if (tab === 'tt') {
+      this.endSpecial(); this.special = { id: 'ta', track: q.track, disc: k.disc }; this.setMode('quick'); this.trackOverride = q.track; this.raceDiscId = k.disc; this.hideTitle();
+      this.startRace(); const R = this.race; R.state = 'grid'; R.t = 0; Ghost.begin(this, q.cat + ':' + q.track); return;
+    }
+    this.endSpecial(); this.setMode('quick'); this.trackOverride = null; this.raceDiscId = null;
+    this.startRace(); this.race.state = 'menu'; this.beginRace();
+  },
+  /* ---------- fin de course ---------- */
+  settleQuick() {
+    const p = this.player, pr = this.profile, out = p.out, rank = out ? 0 : (p.finishPos || p.rank), st = pr.stats;
+    st.races++; st.passes += this.passes; if (out) st.dnf++; else { if (rank === 1) st.wins++; if (rank <= 3) st.podiums++; }
+    if (isFinite(p.bestLap) && (!st.bestLap || p.bestLap < st.bestLap)) st.bestLap = Math.round(p.bestLap * 100) / 100;
+    pr.raceNo++; this.checkTrophies(null, rank, out, p); this.persist();
+    this.report = { quick: true, rank, out, retired: p.retired, start: this.startRank, passes: this.passes, best: p.bestLap, vmax: p.topSpeed || 0, n: this.fieldN || this.order.length,
+      payPos: 0, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: 0, money: pr.money, rivalPay: 0 };
+  },
+  resultsBack() {
+    $('results').classList.remove('on');
+    if (this.mode === 'career' && !this.special) { this.careerContinue(true); return; }
+    const sp = this.special, tab = !sp ? 'race' : sp.id === 'duo' ? 'duo' : sp.id === 'ta' ? 'tt' : sp.id === 'daily' ? 'daily' : null;
+    if (tab) { this.showQuick(tab); return; }
+    this.endSpecial(); this.race.state = 'menu'; this.openPanel('special', () => this.showQuick('daily'));      // anciens modes : retour à leur liste
+  }
+});
+
+/* ---------- branchements ---------- */
+{
+  const G = Game;
+  const up = G.update; G.update = function (dt) { up.call(this, dt); CatchUp.update(this, dt); Ghost.update(this, dt); };
+  const sr = G.startRace; G.startRace = function (seed) { sr.call(this, seed); CatchUp.reset(this); };
+  const pl = G.onPlayerLap; G.onPlayerLap = function (idx, lapTime, rank) {
+    pl.call(this, idx, lapTime, rank);
+    if (idx >= 1 && Ghost.lap(this, lapTime)) this.toast(T('Nouveau record : {t}', { t: fmtTime(lapTime) }), 2400);
+  };
+  const dr = G.drawResults; G.drawResults = function () {
+    dr.call(this); const r = this.report; if (!r || this.mode === 'career') return;
+    $('btnGarage').textContent = T('COURSE RAPIDE');
+    if (!r.quick) return;
+    $('againTxt').textContent = T('REJOUER');
+    const g = (lab, val, cls) => '<div class="g' + (cls ? ' ' + cls : '') + '"><span>' + lab + '</span><em>' + val + '</em></div>', gain = r.out ? 0 : r.start - r.rank;
+    const h = '<h3>' + T('TA COURSE') + '</h3>' + g(T('Départ'), ord(r.start)) + g(T('Arrivée'), r.out ? T('Abandon') : ord(r.rank) + ' / ' + r.n, 'tot') +
+      (r.out ? '' : g(T('Places gagnées'), (gain > 0 ? '+' : '') + gain)) + g(T('Dépassements'), r.passes) +
+      g(T('Meilleur tour'), isFinite(r.best) ? fmtTime(r.best) : '—') + g(T('Vitesse de pointe'), this.speedOut(r.vmax) + ' ' + (this.profile.opt.units ? 'mph' : 'km/h'));
+    const rg = $('resGains'); if (rg._h !== h) { rg._h = h; rg.innerHTML = h; }
+  };
+}

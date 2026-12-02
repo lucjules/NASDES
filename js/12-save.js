@@ -27,7 +27,13 @@ const Save = (() => {
     drivers: {}, tr: TEAMS.map((t) => t.base), team: 1, contractLeft: 0, salary: 0, sat: 60, rep: 10, offers: [], news: [], legends: [], story: { seen: {}, log: [], pending: [] }, records: {}, totals: { races: 0, wins: 0, podiums: 0, dnf: 0, titles: 0, laps: 0 }, rd: { pts: 0, aero: 0, engine: 0, chassis: 0, focus: 'engine', budget: 1 }, staff: { eng: 0, tech: 0 } });
   const metaDefaults = () => ({ ach: {}, medals: {}, cnt: { races: 0, wins: 0, podiums: 0, laps: 0, passes: 0, rival: 0, vmax: 0 }, paint: { c: 0, a: 0, num: 24, pat: 1, bc: -1, ac: -1, font: 0, ncol: 0, rim: 0, wing: 0, logo: -1 }, klass: 0, tuto: 0,
     unlock: { cats: (typeof CATEGORIES !== 'undefined' ? CATEGORIES : []).filter((k) => k.open).map((k) => k.id) } });
-  let ok = true, box = null, draft = null;
+  /* course rapide : sa propre configuration (catégorie, circuit, durée, niveau des IA, règles, aides pour la course), ses favoris, ses records */
+  const SKIES = ['day', 'hot', 'dusk', 'night', 'grey'];
+  const RULESETS = { simple: { qualy: 0, stages: 0, pitmode: 0, pitgame: 0, yellow: 0, pen: 0, fail: 0 }, full: { qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1 } };
+  const QUICK_DEF = () => ({ cat: 'stock', track: 'inter', laps: 1, skill: 50, start: 0, field: 0, weather: 0, sky: 'day', dmg: 1, phys: 0, rules: 'simple',
+    qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1, assist: -1, autogas: -1, hint: -1, duoAi: 1, ghost: 1 });
+  const QK = ['skill', 'phys', 'weather', 'laps', 'dmg', 'qualy', 'stages', 'pitmode', 'pitgame'], QA = ['assist', 'autogas', 'hint'], QR = ['qualy', 'stages', 'pitmode', 'pitgame', 'yellow', 'pen', 'fail'];
+  let ok = true, box = null, draft = null, over = {};
   const num = (x, a, b, d) => (typeof x === 'number' && isFinite(x) ? clamp(Math.round(x * 1000) / 1000, a, b) : d);
   const int = (x, a, b, d) => Math.round(num(x, a, b, d));
   const str = (x, n, d) => (typeof x === 'string' ? x.slice(0, n) : d);
@@ -105,7 +111,47 @@ const Save = (() => {
     const st = ax(d.steer, false), g = ax(d.gas, true), b = ax(d.brake, true); if (st) o.steer = st; if (g) o.gas = g; if (b) o.brake = b;
     return o;
   }
-  function sanQuick(d) { const o = garage(); o.last = {}; o.favs = []; if (d && typeof d === 'object') { sanGarage(o, d); if (d.last && typeof d.last === 'object') o.last = JSON.parse(JSON.stringify(d.last)); if (Array.isArray(d.favs)) o.favs = d.favs.slice(0, 8).filter((f) => f && typeof f === 'object'); } return o; }
+  function sanQCfg(d) {
+    const o = QUICK_DEF(); if (!d || typeof d !== 'object') return o;
+    if (typeof CATEGORIES !== 'undefined' && CATEGORIES.some((k) => k.id === d.cat)) o.cat = d.cat; if (typeof d.track === 'string' && TRACKS[d.track]) o.track = d.track;
+    o.laps = int(d.laps, 0, OPT_MAX.laps, 1); o.skill = int(d.skill, 0, 100, 50); o.start = int(d.start, 0, 40, 0); o.field = int(d.field, 0, 40, 0); o.weather = int(d.weather, 0, OPT_MAX.weather, 0);
+    o.sky = SKIES.includes(d.sky) ? d.sky : 'day'; o.dmg = int(d.dmg, 0, OPT_MAX.dmg, 1); o.phys = int(d.phys, 0, 1, 0); o.rules = d.rules in RULESETS || d.rules === 'custom' ? d.rules : 'simple';
+    for (const k of QR) o[k] = int(d[k], 0, 1, 1);
+    for (const k of QA) o[k] = int(d[k], -1, OPT_MAX[k], -1);
+    o.duoAi = int(d.duoAi, 0, 2, 1); o.ghost = int(d.ghost, 0, 1, 1);
+    return o;
+  }
+  function sanQuick(d) {
+    const o = garage(); o.last = sanQCfg(null); o.favs = []; o.tt = {};
+    if (!d || typeof d !== 'object') return o;
+    sanGarage(o, d); o.last = sanQCfg(d.last);
+    if (Array.isArray(d.favs)) o.favs = d.favs.slice(0, 8).filter((f) => f && typeof f === 'object').map((f) => ({ name: str(f.name, 48, ''), cfg: sanQCfg(f.cfg) }));
+    if (d.tt && typeof d.tt === 'object') for (const k of Object.keys(d.tt).slice(0, 16)) { const r = d.tt[k]; if (!/^[a-z]{2,6}:[a-z]{3,6}$/.test(k) || !r || typeof r !== 'object') continue; o.tt[k] = { t: num(r.t, 5, 900, 900), g: Array.isArray(r.g) && r.g.length <= 6000 ? r.g.map((x) => int(x, -2e6, 2e6, 0)) : [] }; }
+    return o;
+  }
+  const qeff = (k) => { const q = box.quick.last; if (k in over) return over[k]; return q.rules !== 'custom' && RULESETS[q.rules] && k in RULESETS[q.rules] ? RULESETS[q.rules][k] : q[k]; };
+  /* les options vues pendant une course rapide : réglages communs, sauf les options de course prises dans sa configuration */
+  const qopt = new Proxy({}, {
+    get(_, k) {
+      const q = box.quick.last;
+      if (k === 'disc') { const c = typeof CAT !== 'undefined' ? CAT[q.cat] : null, i = DISCIPLINES.findIndex((x) => x.id === (c && c.disc)); return i >= 0 ? i : 0; }
+      if (k === 'track') { const i = TRACK_ORDER.indexOf(q.track); return i >= 0 ? i : 1; }
+      if (QK.includes(k)) return qeff(k);
+      if (QA.includes(k) && q[k] >= 0) return q[k];
+      return box.opt[k];
+    },
+    set(_, k, v) {
+      const q = box.quick.last;
+      if (k === 'disc') { const D = DISCIPLINES[v], c = typeof CATEGORIES !== 'undefined' ? CATEGORIES.find((x) => x.disc === (D && D.id)) : null; if (c) q.cat = c.id; return true; }
+      if (k === 'track') { if (TRACK_ORDER[v]) q.track = TRACK_ORDER[v]; return true; }
+      if (QR.includes(k)) { over[k] = v; return true; }                           // règle forcée par un mode (leçon des stands…) : le temps de la session
+      if (QK.includes(k)) { q[k] = v; return true; }
+      box.opt[k] = v; return true;
+    },
+    has(_, k) { return k in box.opt; },
+    ownKeys() { return Reflect.ownKeys(box.opt); },
+    getOwnPropertyDescriptor(_, k) { return k in box.opt ? { value: this.get(_, k), enumerable: true, configurable: true, writable: true } : undefined; }
+  });
   const emptyBox = () => ({ v: 3, opt: optDefaults(), keys: {}, pad: {}, meta: metaDefaults(), quick: sanQuick(null), careers: [], cur: '' });
   function sanBox(d) {
     const b = emptyBox(); if (!d || typeof d !== 'object' || d.v !== 3) return b;
@@ -121,7 +167,7 @@ const Save = (() => {
   /* la « racine » vue par le jeu : la mémoire de course rapide (argent, garage), plus meta, career et opt communs */
   function root() {
     const r = box.quick;
-    Object.defineProperty(r, 'opt', { get: () => box.opt, enumerable: false, configurable: true });
+    Object.defineProperty(r, 'opt', { get: () => qopt, enumerable: false, configurable: true });
     Object.defineProperty(r, 'meta', { get: () => box.meta, set: (v) => { box.meta = v; }, enumerable: false, configurable: true });
     Object.defineProperty(r, 'career', { get: current, set: adopt, enumerable: false, configurable: true });
     return r;
@@ -145,7 +191,6 @@ const Save = (() => {
   function selectCareer(id) { const c = box.careers.find((x) => x.id === id); if (!c) return null; box.cur = id; draft = null; c.played = Date.now(); write(); return c; }
   function newDraft(cat) { box.cur = ''; draft = careerDefaults(); draft.cat = cat || 'stock'; return draft; }
   function deleteCareer(id) { const i = box.careers.findIndex((x) => x.id === id); if (i < 0) return false; box.careers.splice(i, 1); if (box.cur === id) { box.cur = ''; draft = null; } write(); return true; }
-  function resetQuick() { const q = sanQuick(null); q.last = box.quick.last || {}; q.favs = box.quick.favs || []; box.quick = q; write(); return root(); }
   function wipe() { try { window.localStorage.removeItem(KEY); ok = true; } catch (e) { ok = false; } box = emptyBox(); draft = null; return root(); }
   /* catégories débloquées (communes à toutes les carrières) */
   const unlocked = (id) => box.meta.unlock.cats.includes(id);
@@ -162,7 +207,7 @@ const Save = (() => {
   }
   /* compatibilité des tests : une « racine » complète (garage + meta + carrière) bornée */
   function sanitize(d) { const o = sanQuick(d); o.meta = sanMeta(d && d.meta); o.career = sanCareer(d && d.career); return o; }
-  return { load, save, wipe, resetQuick, careers, selectCareer, newDraft, deleteCareer, unlocked, unlockCat, exportText, importText, sanitize, sanOpt, careerDefaults, OPT_MAX, KEY_ACTIONS, MAX_CAREERS,
+  return { load, save, wipe, sanQCfg, QUICK_DEF, RULESETS, SKIES, qeff, clearOver: () => { over = {}; }, get quick() { return box.quick; }, careers, selectCareer, newDraft, deleteCareer, unlocked, unlockCat, exportText, importText, sanitize, sanOpt, careerDefaults, OPT_MAX, KEY_ACTIONS, MAX_CAREERS,
     get ok() { return ok; }, get opt() { return box.opt; }, get keys() { return box.keys; }, get pad() { return box.pad; }, get cur() { return box.cur; }, get count() { return box.careers.length; }, writeBox: write };
 })();
 

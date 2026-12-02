@@ -25,8 +25,8 @@ const Duo = (() => {
     if (!cam2) { cam2 = new THREE.PerspectiveCamera(70, 1, 0.5, 4500); cc2 = Object.assign(Object.create(ChaseCam), { mode: 0, ready: false, heading: 0, pos: new THREE.Vector3(), look: new THREE.Vector3(), shake: 0, fovSm: 70 }); }
     cc2.ready = false; kb = 0; resize(G);
   }
-  function start(G, track) {
-    G.endSpecial(); G.special = { id: 'duo', track }; G.setMode('quick'); G.trackOverride = track; G.hideTitle(); on = true; document.body.classList.add('duo');
+  function start(G, track, disc, ai) {          // ai : 0 aucun adversaire · 1 quelques-uns · 2 plateau complet
+    G.endSpecial(); G.special = { id: 'duo', track, n: ai === 0 ? 2 : ai === 1 ? 8 : 0 }; G.setMode('quick'); G.trackOverride = track; G.raceDiscId = disc || null; G.hideTitle(); on = true; document.body.classList.add('duo');
     G.startRace(); const R = G.race; R.state = 'grid'; R.t = 0; G.hideGarage();
   }
   function stop(G) { if (!on) return; on = false; document.body.classList.remove('duo'); G.resize(); if (p2) { p2.ctrl = (c, dt) => AI.control(c, dt, G); AI.make(p2, G.rng, p2.pj.lat, false); } }
