@@ -3,18 +3,22 @@
    8b. SON (WebAudio, 100 % procédural : aucun fichier) et MINI-CARTE
    ===================================================================== */
 const Sound = (() => {
-  let ctx = null, master = null, eng = null, skid = null, rumble = null, noise = null, ok = true, vol = 0.6, held = false, lastThud = 0;
+  let ctx = null, master = null, eng = null, skid = null, rumble = null, noise = null, ok = true, vol = 0.6, held = false, lastThud = 0, buses = null, mix = { eng: 1, fx: 1, mus: 0.6 }, prevThr = 0, prevGear = 0, popT = 0;
+  /* profils moteur par silhouette : ralenti (Hz), plage, filtre, grain */
+  const PROF = { stock: { b: 38, s: 205, f0: 300, fs: 1500, w: 0.5 }, truck: { b: 30, s: 150, f0: 230, fs: 1000, w: 0.7 }, mod: { b: 46, s: 255, f0: 420, fs: 1900, w: 0.6 }, vintage: { b: 32, s: 168, f0: 240, fs: 900, w: 0.8 }, hyper: { b: 62, s: 380, f0: 650, fs: 2700, w: 0.25 } };
   function ensure() {
     if (ctx || !ok) return ctx;
     try {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) { ok = false; return null; }
       ctx = new AC(); master = ctx.createGain(); master.gain.value = vol * 0.5; master.connect(ctx.destination);
-      const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();       // moteur : deux oscillateurs filtrés
-      o1.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 500; g.gain.value = 0;
-      o1.connect(f); o2.connect(f); f.connect(g); g.connect(master); o1.start(); o2.start(); eng = { o1, o2, f, g };
+      buses = { eng: ctx.createGain(), fx: ctx.createGain(), mus: ctx.createGain() }; for (const k in buses) { buses[k].gain.value = mix[k]; buses[k].connect(master); }       // volumes séparés : moteur, effets, musique
+      const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), o3 = ctx.createOscillator(), f = ctx.createBiquadFilter(), ws = ctx.createWaveShaper(), g = ctx.createGain();       // moteur : trois oscillateurs, filtre, saturation douce
+      o1.type = 'sawtooth'; o2.type = 'square'; o3.type = 'sawtooth'; o3.detune.value = 9; f.type = 'lowpass'; f.frequency.value = 500; f.Q.value = 2.2; g.gain.value = 0;
+      { const n = 256, cv = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; cv[i] = Math.tanh(2.2 * x) / Math.tanh(2.2); } ws.curve = cv; }
+      const g2 = ctx.createGain(), g3 = ctx.createGain(); g2.gain.value = 0.55; g3.gain.value = 0.35; o1.connect(f); o2.connect(g2); g2.connect(f); o3.connect(g3); g3.connect(f); f.connect(ws); ws.connect(g); g.connect(buses.eng); o1.start(); o2.start(); o3.start(); eng = { o1, o2, o3, f, g, g2 };
       const n = ctx.sampleRate, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; noise = b;
       const mk = (type, freq, q) => { const src = ctx.createBufferSource(); src.buffer = noise; src.loop = true; const ff = ctx.createBiquadFilter(); ff.type = type; ff.frequency.value = freq; ff.Q.value = q; const gg = ctx.createGain(); gg.gain.value = 0; src.connect(ff); ff.connect(gg); gg.connect(master); src.start(); return { f: ff, g: gg }; };
-      skid = mk('bandpass', 1400, 2); rumble = mk('lowpass', 220, 0.7);                    // dérapage / frottement, grondement du peloton
+      skid = mk('bandpass', 1400, 2); rumble = mk('lowpass', 220, 0.7); skid.g.disconnect(); skid.g.connect(buses.fx); rumble.g.disconnect(); rumble.g.connect(buses.fx);                    // dérapage / frottement, grondement du peloton
     } catch (e) { ok = false; ctx = null; eng = skid = rumble = null; }
     return ctx;
   }
@@ -27,13 +31,18 @@ const Sound = (() => {
     try { if (on) ctx.suspend(); else if (ctx.state === 'suspended') ctx.resume().catch(() => {}); } catch (e) {}
   }
   /* appelé à chaque image : le moteur suit la vitesse et le gaz, le dérapage suit le glissement, le peloton gronde */
-  function update(p, cars, running) {
+  function update(p, cars, running, idle) {
     if (!live() || !eng) return;
-    const t = ctx.currentTime, v = Math.hypot(p.vx, p.vz), thr = running ? p.thr : 0;
-    const hz = 45 + v * 1.9 + thr * 16;
-    eng.o1.frequency.setTargetAtTime(hz, t, 0.06); eng.o2.frequency.setTargetAtTime(hz * 0.5, t, 0.06);
-    eng.f.frequency.setTargetAtTime(280 + v * 9 + thr * 450, t, 0.08);
-    eng.g.gain.setTargetAtTime(running ? 0.07 + 0.13 * thr + 0.04 * Math.min(v / 70, 1) : 0, t, 0.1);
+    const t = ctx.currentTime, v = Math.hypot(p.vx, p.vz), thr = running ? p.thr : 0, P = PROF[p.kind] || PROF.stock, rpm = running ? clamp(p.rpm == null ? v / 75 : p.rpm, 0.12, 1.05) : 0.14;
+    const hz = P.b + P.s * rpm, limiter = running && rpm >= 0.995 && thr > 0.5;
+    eng.o1.frequency.setTargetAtTime(hz, t, 0.035); eng.o2.frequency.setTargetAtTime(hz * 0.5, t, 0.035); eng.o3.frequency.setTargetAtTime(hz * 2.01, t, 0.035); eng.g2.gain.setTargetAtTime(P.w, t, 0.2);
+    eng.f.frequency.setTargetAtTime(P.f0 + P.fs * rpm * (0.45 + 0.55 * thr), t, 0.05);
+    let gn = running ? 0.06 + 0.12 * thr + 0.05 * rpm : idle ? 0.045 : 0;
+    if (limiter && Math.random() < 0.4) gn *= 0.25;                                     // rupteur : le moteur hache
+    if (p.gear !== prevGear) { if (prevGear && running) { gn *= 0.3; shiftClick(p.gear > prevGear ? 1 : -1); } prevGear = p.gear; }        // passage de rapport : coupure brève
+    eng.g.gain.setTargetAtTime(gn, t, limiter ? 0.01 : 0.06);
+    if (running && prevThr > 0.8 && thr < 0.2 && rpm > 0.62 && t - popT > 0.4) { popT = t; pops(2 + (Math.random() * 3 | 0)); }      // lever de pied : ratés à l'échappement
+    prevThr = thr;
     const slip = Math.abs(p.vl) / (Math.max(Math.abs(p.vf), 3) + 3);
     const sk = clamp((slip - 0.12) / 0.4, 0, 1) * clamp(v / 25, 0, 1) + clamp((p.scrapeSpd - 6) / 40, 0, 0.6);
     skid.g.gain.setTargetAtTime(Math.min(sk, 1) * 0.2, t, 0.05); skid.f.frequency.setTargetAtTime(900 + v * 10, t, 0.1);
@@ -46,18 +55,22 @@ const Sound = (() => {
     const a = clamp(vn / 22, 0.15, 1);
     const src = ctx.createBufferSource(); src.buffer = noise; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500 + 900 * a;
     const g = ctx.createGain(); g.gain.setValueAtTime(0.5 * a, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
-    src.connect(f); f.connect(g); g.connect(master); src.start(t, Math.random() * 0.5, 0.4);
+    src.connect(f); f.connect(g); g.connect(buses.fx); src.start(t, Math.random() * 0.5, 0.4);
     const o = ctx.createOscillator(), og = ctx.createGain(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.25);
-    og.gain.setValueAtTime(0.7 * a, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.3); o.connect(og); og.connect(master); o.start(t); o.stop(t + 0.35);
+    og.gain.setValueAtTime(0.7 * a, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.3); o.connect(og); og.connect(buses.fx); o.start(t); o.stop(t + 0.35);
   }
   function beep(freq, dur, v, type) {
     if (!live()) return; const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type || 'sine'; o.frequency.value = freq; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v || 0.25, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+    o.connect(g); g.connect(buses ? buses.fx : master); o.start(t); o.stop(t + dur + 0.02);
   }
+  /* ratés à l'échappement : petites détonations sourdes */
+  function pops(n) { if (!live()) return; for (let i = 0; i < n; i++) { const t = ctx.currentTime + i * (0.05 + Math.random() * 0.07), s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; f.type = 'lowpass'; f.frequency.value = 700 + Math.random() * 500; g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.07); s.connect(f); f.connect(g); g.connect(buses.eng); s.start(t, Math.random() * 0.5, 0.09); } }
+  function shiftClick(d) { if (!live()) return; const t = ctx.currentTime, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; f.type = 'bandpass'; f.frequency.value = d > 0 ? 2400 : 1600; f.Q.value = 4; g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05); s.connect(f); f.connect(g); g.connect(buses.fx); s.start(t, Math.random() * 0.5, 0.06); }
+  function setMix(m) { Object.assign(mix, m); if (buses) for (const k in buses) buses[k].gain.setTargetAtTime(mix[k], ctx.currentTime, 0.05); }
   const horn = () => { beep(440, 0.45, 0.25, 'square'); setTimeout(() => beep(349, 0.45, 0.25, 'square'), 450); };      // drapeau jaune
   const chime = () => { beep(880, 0.12, 0.18); setTimeout(() => beep(1320, 0.2, 0.18), 110); };                          // argent gagné
-  return { gesture, setVolume, hold, update, thud, beep, horn, chime, live, api: () => (ctx ? { ctx, master, noise } : null), get state() { return ctx ? ctx.state : (ok ? 'none' : 'unsupported'); }, get volume() { return vol; }, get engine() { return eng; } };
+  return { gesture, setVolume, setMix, hold, update, thud, beep, horn, chime, live, shift: shiftClick, pops, api: () => (ctx ? { ctx, master, noise, eng: buses.eng, fx: buses.fx, mus: buses.mus } : null), get mix() { return mix; }, get state() { return ctx ? ctx.state : (ok ? 'none' : 'unsupported'); }, get volume() { return vol; }, get engine() { return eng; } };
 })();
 
 /* mini-carte : le tracé, les voitures (le joueur cerclé de blanc), le tracé passe au jaune sous drapeau jaune */
@@ -117,11 +130,25 @@ const SETTINGS = [
   { key: 'hud', g: 'view', label: 'Taille de l\'affichage', opts: ['Petit', 'Normal', 'Grand'] },
   { key: 'quality', g: 'view', label: 'Qualité graphique', hint: 'Auto adapte la résolution pour tenir 60 images/s', opts: ['Auto', 'Haute', 'Moyenne', 'Basse'] },
   { key: 'vol', g: 'view', label: 'Son', opts: ['Coupé', '30 %', '60 %', '100 %'] },
+  { key: 'veng', g: 'view', label: 'Volume du moteur', opts: ['Coupé', '30 %', '60 %', '100 %'] },
+  { key: 'vfx', g: 'view', label: 'Volume des effets', opts: ['Coupé', '30 %', '60 %', '100 %'] },
+  { key: 'vmus', g: 'view', label: 'Volume de la musique', opts: ['Coupé', '30 %', '60 %', '100 %'] },
+  { key: 'vvoice', g: 'view', label: 'Volume des voix', hint: 'Radio et commentateurs', opts: ['Coupé', '30 %', '60 %', '100 %'] },
+  { key: 'vrate', g: 'view', label: 'Débit des voix', opts: ['Posé', 'Normal', 'Rapide'] },
+  { key: 'racemusic', g: 'view', label: 'Musique pendant la course', opts: ['Non', 'Oui'] },
   { key: 'radio', g: 'view', label: 'Radio d\'équipe', hint: 'Texte seul : messages à l\'écran · Texte + voix : lus à voix haute si le navigateur propose une voix', opts: ['Coupée', 'Texte', 'Texte + voix'] },
   { key: 'cast', g: 'view', label: 'Commentateurs', hint: 'Même principe que la radio : commentaires de la course à l\'écran, avec ou sans voix', opts: ['Coupés', 'Texte', 'Texte + voix'] },
   { key: 'music', g: 'view', label: 'Musique des menus', hint: 'Musique générée dans le jeu, uniquement dans les menus', opts: ['Non', 'Oui'] },
   { key: 'vib', g: 'view', label: 'Vibrations', hint: 'Sur les chocs (si l\'appareil le permet)', opts: ['Non', 'Oui'] },
   { key: 'map', g: 'view', label: 'Mini-carte', opts: ['Non', 'Oui'] },
+  { key: 'spot', g: 'view', label: 'Flèches de l\'observateur', hint: 'Indique une voiture à ta hauteur sur les bords de l\'écran', opts: ['Non', 'Oui'] },
+  { key: 'delta', g: 'view', label: 'Delta au meilleur tour', hint: 'Avance ou retard en direct sur ton meilleur tour', opts: ['Non', 'Oui'] },
+  { key: 'tyres', g: 'view', label: 'État des 4 pneus', hint: 'Usure (et température en simulation) de chaque pneu', opts: ['Non', 'Oui'] },
+  { key: 'relative', g: 'view', label: 'Classement relatif', hint: 'Les voitures juste devant et derrière toi, avec les écarts', opts: ['Non', 'Oui'] },
+  { key: 'cb', g: 'acc', label: 'Mode daltonien', hint: 'Couleurs des drapeaux, jauges et indicateurs adaptées', opts: ['Non', 'Rouge-vert', 'Bleu-jaune'] },
+  { key: 'txt', g: 'acc', label: 'Taille du texte', hint: 'Menus et affichage en course', opts: ['100 %', '115 %', '130 %'] },
+  { key: 'motion', g: 'acc', label: 'Réduire les mouvements', hint: 'Pas de tremblements de caméra, de traînées ni de flashs', opts: ['Non', 'Oui'] },
+  { key: 'onehand', g: 'acc', only: 'touch', label: 'Jouer d\'une main', hint: 'Gaz automatique, direction seule ; le frein reste disponible en petit', opts: ['Non', 'Oui'] },
   { key: 'cam', g: 'view', label: 'Caméra', hint: 'Touche C ou bouton de la manette pour en changer en course', opts: ['Poursuite', 'Poursuite haute', 'Capot', 'Cockpit', 'TV', 'Hélico'] },
   { key: 'mirror', g: 'view', label: 'Rétroviseur', hint: 'Auto : visible en vue Capot et Cockpit · touche M', opts: ['Auto', 'Oui', 'Non'] },
   { key: 'sens', g: 'ctrl', label: 'Sensibilité de la direction', hint: 'Plus haut = la voiture braque plus vite', opts: ['70 %', '85 %', '100 %', '115 %', '130 %'] },

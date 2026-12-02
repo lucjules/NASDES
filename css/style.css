@@ -355,3 +355,34 @@ body.duo #hud,body.duo #touch,body.duo #mirror,body.duo #help,body.duo #speedfx,
 body.duo #stage::after{content:'';position:fixed;left:0;right:0;top:calc(50% - 2px);height:4px;background:#0b1020;z-index:2;pointer-events:none}
 .mtabs{margin-bottom:8px}.mtabs .chip{font-size:12px}
 .g.me{background:rgba(255,196,0,.18);border-radius:6px}
+
+/* ---------- Lot 13 : observateur, delta, pneus, relatif, tutoriel, accessibilité ---------- */
+.spot{position:fixed;top:30%;bottom:30%;width:22px;opacity:0;pointer-events:none;z-index:3;transition:opacity .12s}
+#spotL{left:0;background:linear-gradient(90deg,rgba(255,176,32,.95),rgba(255,176,32,0));clip-path:polygon(0 50%,100% 20%,100% 80%)}
+#spotR{right:0;background:linear-gradient(270deg,rgba(255,176,32,.95),rgba(255,176,32,0));clip-path:polygon(100% 50%,0 20%,0 80%)}
+#delta{display:none;position:fixed;top:calc(118px * var(--hs,1));left:50%;transform:translateX(-50%);font-weight:900;font-size:calc(20px * var(--hs,1));padding:2px 10px;border-radius:8px;background:rgba(10,14,26,.7);font-variant-numeric:tabular-nums;pointer-events:none;z-index:3}
+#tyres{display:none;position:fixed;left:12px;bottom:calc(150px + env(safe-area-inset-bottom,0px));grid-template-columns:repeat(2,52px);gap:4px;z-index:3;pointer-events:none}
+#tyres .ty{border:3px solid #38e07b;border-radius:8px;background:rgba(10,14,26,.75);padding:2px 4px;font-size:10px;font-weight:800;display:flex;flex-direction:column;align-items:center;line-height:1.15}
+#tyres .ty b{opacity:.7;font-size:9px;letter-spacing:.08em}#tyres .ty em{font-style:normal;opacity:.8}
+#relative{display:none;position:fixed;right:12px;bottom:calc(150px + env(safe-area-inset-bottom,0px));min-width:130px;background:rgba(10,14,26,.75);border-radius:10px;padding:4px 6px;font-size:12px;font-weight:800;z-index:3;pointer-events:none}
+.rl{display:flex;gap:6px}.rl b{width:1.6em;text-align:right;opacity:.75}.rl span{flex:1}.rl em{font-style:normal;font-variant-numeric:tabular-nums}.rl.me{color:var(--accent)}
+body.touch #tyres{bottom:calc(46vh)}body.touch #relative{display:none!important}
+#tuto{position:fixed;top:calc(64px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(560px,92vw);display:none;flex-direction:column;align-items:center;gap:6px;padding:12px 16px;border-radius:14px;background:rgba(10,14,26,.9);border:2px solid var(--accent);z-index:7;text-align:center;font-weight:800}
+#tuto.on{display:flex}#tuto b{color:var(--accent);letter-spacing:.1em;font-size:12px}#tuto span{font-size:16px}#tuto .btn{margin:2px 0 0}
+body.replay .spot,body.photo .spot,body.duo .spot,body.replay #delta,body.photo #delta,body.duo #delta,body.replay #tyres,body.photo #tyres,body.duo #tyres,body.replay #relative,body.photo #relative,body.duo #relative{display:none!important}
+/* daltonisme : vert -> bleu, rouge -> orange (rouge-vert) ; vert/jaune conservés, magenta pour l'alerte (bleu-jaune) */
+body.cb1 #banner.go{color:#4da3ff}body.cb1 #banner.red{color:#e07b00}body.cb1 .st.up{box-shadow:inset 3px 0 #4da3ff}body.cb1 .st.dn{box-shadow:inset 3px 0 #e07b00}body.cb1 .btn{background:#2f7fd6}body.cb1 #pgZone{background:linear-gradient(90deg,rgba(255,210,63,.3),rgba(77,163,255,.9) 30%,rgba(77,163,255,.9) 70%,rgba(255,210,63,.3))}
+body.cb1 #mech.bad,body.cb1 #warn.hard{background:rgba(224,123,0,.95)}body.cb1 #rpmFill{background:linear-gradient(90deg,#4da3ff,#ffd23f 75%,#e07b00)}
+body.cb2 #flagFrame.on{box-shadow:inset 0 0 0 10px #ff8fd0}body.cb2 #banner.yel,body.cb2 #banner.fin{color:#ff8fd0}body.cb2 .spot{filter:hue-rotate(250deg)}
+/* taille du texte */
+body.txt1 .box,body.txt1 #toast,body.txt1 #radio,body.txt1 #cast,body.txt1 #tuto{zoom:1.15}body.txt2 .box,body.txt2 #toast,body.txt2 #radio,body.txt2 #cast,body.txt2 #tuto{zoom:1.3}
+body.txt1{--hs:1.15}body.txt2{--hs:1.3}
+/* réduire les mouvements */
+body.lessmotion *,body.lessmotion *::before,body.lessmotion *::after{animation:none!important;transition:none!important}
+body.lessmotion #speedfx{display:none}
+/* jeu d'une main (tactile) : gaz automatique, la direction occupe le côté, petit frein */
+body.onehand #btnGas{display:none}body.onehand #btnBrake{width:clamp(70px,20vmin,110px);height:clamp(54px,14vmin,80px);opacity:.85}
+
+/* ---------- Lot 14 : éditeur de livrée ---------- */
+.colpick{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;margin-right:10px}.colpick input{width:38px;height:28px;border:0;padding:0;background:none;cursor:pointer}
+.chip.lock{opacity:.45}.chip.lock::after{content:' 🔒';font-size:10px}

@@ -62,11 +62,19 @@ const HudX = (() => {
 const Tuto = (() => {
   const STEPS = [
     { t: 'Accélère : ↑ / Z / W, gâchette droite ou pédale GAZ.', ok: (G, p) => Math.hypot(p.vx, p.vz) > 30 },
-    { t: 'Tourne dans le virage : ← → / Q D, stick ou volant.', ok: (G, p, s) => (s.steer = (s.steer || 0) + (Math.abs(p.steer) > 0.25 ? 1 : 0)) > 60 },
+    { t: 'Tourne dans le virage : ← → / Q D, stick ou volant.', ok: (G, p, s, dt) => (s.steer = (s.steer || 0) + (Math.abs(p.steer) > 0.25 ? dt : 0)) > 2 },
     { t: 'Freine avant le virage : ↓ / S / Espace ou pédale FREIN.', ok: (G, p) => p.brk > 0.5 && Math.hypot(p.vx, p.vz) > 25 },
-    { t: 'Colle-toi derrière la voiture devant : l\'aspiration te rend plus rapide.', ok: (G, p, s) => (s.d = (s.d || 0) + (p.draft > 0.5 ? 1 : 0)) > 90 },
+    { t: 'Colle-toi derrière la voiture devant : l\'aspiration te rend plus rapide.', ok: (G, p, s, dt) => (s.d = (s.d || 0) + (p.draft > 0.35 ? dt : 0)) > 2, enter: lead },
     { t: 'Dernière étape : appuie sur E (ou STANDS) pour demander un arrêt.', ok: (G, p) => G.pitReq || !!p.pit }
   ];
+  /* étape aspiration : la voiture d'entraînement réapparaît juste devant, un peu moins vite que toi */
+  function lead(G) {
+    const p = G.player, o = G.cars[1]; if (!o || o === p) return;
+    const v = Math.max(25, Math.hypot(p.vx, p.vz) * 0.9); o.place(p.pj.s + 20, clamp(p.pj.lat, -3, 3));
+    o.vx = Math.sin(o.th) * v; o.vz = Math.cos(o.th) * v; o.gone = o.out = false; o.group.visible = true;
+    o.dist = p.dist + 20; o.prevS = o.pj.s; o.lapIdx = Math.floor(o.dist / Track.total);
+    if (o.ai) { o.ai.baseLat = o.ai.lat = o.pj.lat; o.ai.wob = 0; o.ai.aggr = 0; o.ai.mode = 'follow'; }      // ligne stable, facile à suivre
+  }
   let on = false, k = 0, st = {}, wait = 0;
   function start(G) {
     on = true; k = 0; st = {}; wait = 0;
@@ -83,8 +91,8 @@ const Tuto = (() => {
   function render() { $('tuStep').textContent = T('Étape {a}/{b}', { a: Math.min(k + 1, STEPS.length), b: STEPS.length }); $('tuTxt').textContent = T(STEPS[Math.min(k, STEPS.length - 1)].t); }
   function update(G, dt) {
     if (!on || G.race.state !== 'green') return;
-    if (wait > 0) { wait -= dt; if (wait <= 0) { k++; st = {}; if (k >= STEPS.length) { stop(G, true); return; } render(); } return; }
-    if (STEPS[k].ok(G, G.player, st)) { wait = 1.2; $('tuTxt').textContent = '✓ ' + T('Bien joué !'); Sound.chime && Sound.chime(); }
+    if (wait > 0) { wait -= dt; if (wait <= 0) { k++; st = {}; if (k >= STEPS.length) { stop(G, true); return; } if (STEPS[k].enter) STEPS[k].enter(G); render(); } return; }
+    if (STEPS[k].ok(G, G.player, st, dt)) { wait = 1.2; $('tuTxt').textContent = '✓ ' + T('Bien joué !'); Sound.chime && Sound.chime(); }
   }
   return { start, stop, update, get on() { return on; } };
 })();

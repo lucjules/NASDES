@@ -10,6 +10,7 @@ Object.assign(Game, {
     const tap = (id, fn) => $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
     $('panel').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-pn]') : null; if (c) { e.preventDefault(); this.panelAct(c.dataset.pn); } });
     tap('pnBack', () => this.closePanel());
+    $('panel').addEventListener('input', (e) => { const t = e.target; if (t && t.dataset && t.dataset.col) { this.root.meta.paint[t.dataset.col] = parseInt(t.value.slice(1), 16); this.applyPaint(); this.persist(); } });
     document.querySelector('.hubtools').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-hub]') : null; if (c) { e.preventDefault(); this.openPanel(c.dataset.hub); } });
     tap('btnPaint', () => this.openPanel('paint')); tap('tSpecial', () => { this.hideTitle(); this.openPanel('special', () => this.showTitle()); });
   },
@@ -88,7 +89,11 @@ Object.assign(Game, {
       const m = this.root.meta, K = m.klass; $('pnTitle').textContent = T('PERSONNALISER'); $('pnSub').textContent = T('Peinture, numéro et classe de voiture. Les peintures et classes verrouillées se débloquent avec des trophées.');
       L.innerHTML = '<div class="pcard"><h3>' + T('CARROSSERIE') + '</h3><div class="swatches">' + PAINTS.map((p, i) => '<div class="sw' + (m.paint.c === i ? ' on' : '') + (Ach.paintOk(m, i) ? '' : ' lock') + '" style="background:' + hex6(p.c) + '" data-pn="paint:' + i + '" role="button"></div>').join('') + '</div><div class="note">' + PAINTS.filter((p, i) => !Ach.paintOk(m, i)).map((p) => need(p.need)).filter((v, i, a) => a.indexOf(v) === i).join(' · ') + '</div></div>' +
         '<div class="pcard"><h3>' + T('ACCENT') + '</h3><div class="swatches">' + ACCENTS.map((c, i) => '<div class="sw' + (m.paint.a === i ? ' on' : '') + '" style="background:' + hex6(c) + '" data-pn="accent:' + i + '" role="button"></div>').join('') + '</div></div>' +
-        '<div class="pcard"><h3>' + T('NUMÉRO') + '</h3><div class="chips"><div class="chip" data-pn="num:-1" role="button">−</div><div class="chip on">#' + m.paint.num + '</div><div class="chip" data-pn="num:1" role="button">+</div></div></div>';
+        '<div class="pcard"><h3>' + T('COULEURS LIBRES') + '</h3>' + (liveryOk(m, 'first_finish') ? '<div class="chips"><label class="colpick">' + T('Carrosserie') + ' <input type="color" data-col="bc" value="' + hex6(m.paint.bc >= 0 ? m.paint.bc : PAINTS[m.paint.c].c) + '"></label><label class="colpick">' + T('Accent') + ' <input type="color" data-col="ac" value="' + hex6(m.paint.ac >= 0 ? m.paint.ac : ACCENTS[m.paint.a]) + '"></label><div class="chip" data-pn="nocol:bc" role="button">' + T('Palette') + '</div></div>' : '<div class="note">' + T('Se débloque après ta première arrivée.') + '</div>') + '</div>' +
+        '<div class="pcard"><h3>' + T('MOTIF') + '</h3><div class="chips">' + LIVERY.PATTERNS.map((q, i) => '<div class="chip' + ((m.paint.pat == null ? 1 : m.paint.pat) === i ? ' on' : '') + (liveryOk(m, q.need) ? '' : ' lock') + '" data-pn="pat:' + i + '" role="button">' + T(q.name) + '</div>').join('') + '</div></div>' +
+        '<div class="pcard"><h3>' + T('NUMÉRO') + '</h3><div class="chips"><div class="chip" data-pn="num:-1" role="button">−</div><div class="chip on">#' + m.paint.num + '</div><div class="chip" data-pn="num:1" role="button">+</div></div><div class="chips">' + LIVERY.FONTS.map((q, i) => '<div class="chip' + ((m.paint.font | 0) === i ? ' on' : '') + (liveryOk(m, q.need) ? '' : ' lock') + '" data-pn="font:' + i + '" role="button">' + T(q.name) + '</div>').join('') + '</div><div class="swatches">' + LIVERY.NUMCOL.map((c, i) => '<div class="sw' + ((m.paint.ncol | 0) === i ? ' on' : '') + '" style="background:' + hex6(c) + '" data-pn="ncol:' + i + '" role="button"></div>').join('') + '</div></div>' +
+        '<div class="pcard"><h3>' + T('JANTES ET AILERON') + '</h3><div class="swatches">' + LIVERY.RIMS.map((c, i) => '<div class="sw' + ((m.paint.rim | 0) === i ? ' on' : '') + '" style="background:' + (c < 0 ? 'linear-gradient(135deg,' + hex6(ACCENTS[m.paint.a]) + ' 50%,#9ea3ad 50%)' : hex6(c)) + '" data-pn="rim:' + i + '" role="button"></div>').join('') + '</div><div class="chips">' + LIVERY.WINGS.map((q, i) => '<div class="chip' + ((m.paint.wing | 0) === i ? ' on' : '') + (liveryOk(m, q.need) ? '' : ' lock') + '" data-pn="wing:' + i + '" role="button">' + T(q.name) + '</div>').join('') + '</div></div>' +
+        '<div class="pcard"><h3>' + T('LOGO') + '</h3><div class="chips"><div class="chip' + (m.paint.logo == null || m.paint.logo < 0 ? ' on' : '') + '" data-pn="logo:-1" role="button">' + T('Sponsor de saison') + '</div>' + LIVERY.BRANDS.map((b, i) => '<div class="chip' + (m.paint.logo === i ? ' on' : '') + '" data-pn="logo:' + i + '" role="button" style="color:' + LIVERY.BCOL[i] + '">' + b + '</div>').join('') + '</div></div>';
       R.innerHTML = '<h3 class="sech" style="margin-top:0">' + T('CLASSE DE VOITURE') + '</h3>' + CAR_CLASSES.map((c, i) => '<div class="kcard' + (K === i ? ' on' : '') + (Ach.classOk(m, i) ? '' : ' lock') + '" data-pn="class:' + i + '" role="button"><b>' + T(c.name) + '</b><br>' + T(c.desc) + (Ach.classOk(m, i) ? '' : '<br><span style="color:#ffb020">🔒 ' + need(c.need) + '</span>') + '</div>').join('');
     } else if (k === 'special') {
       const m = this.root.meta; $('pnTitle').textContent = T('MODES SPÉCIAUX'); $('pnSub').textContent = T('Défis sans argent ni contrats : médailles bronze, argent et or, enregistrées par circuit.');
@@ -117,6 +122,9 @@ Object.assign(Game, {
     else if (k === 'paint') { if (Ach.paintOk(m, +v)) m.paint.c = +v; else { this.toast(T('Peinture verrouillée'), 1200); return; } this.applyPaint(); }
     else if (k === 'accent') { m.paint.a = +v; this.applyPaint(); }
     else if (k === 'num') { m.paint.num = clamp(m.paint.num + +v, 0, 99); this.applyPaint(); }
+    else if (k === 'pat' || k === 'font' || k === 'wing') { const L = k === 'pat' ? LIVERY.PATTERNS : k === 'font' ? LIVERY.FONTS : LIVERY.WINGS, it = L[+v]; if (!it || !liveryOk(m, it.need)) { this.toast(T('Verrouillé : {n}', { n: it && it.need ? T(ACH.find((a) => a.id === it.need).name) : '' }), 1600); return; } m.paint[k] = +v; this.applyPaint(); }
+    else if (k === 'ncol' || k === 'rim' || k === 'logo') { m.paint[k] = +v; this.applyPaint(); }
+    else if (k === 'nocol') { m.paint[v] = -1; this.applyPaint(); }
     else if (k === 'class') { if (Ach.classOk(m, +v)) { m.klass = +v; this.applyUpgrades(this.player); } else { this.toast(T('Classe verrouillée'), 1200); return; } }
     else if (k === 'sptrack') this.spTrack = v;
     else if (k === 'spmode') this.spMode = v;
@@ -126,16 +134,21 @@ Object.assign(Game, {
 
   /* ---------- peinture de la voiture du joueur ---------- */
   applyPaint() {
-    const m = this.root.meta, p = this.player, body = PAINTS[m.paint.c].c, acc = ACCENTS[m.paint.a];
-    if (p.color === body && p.accent === acc && p.num === m.paint.num) return;
-    p.color = body; p.accent = acc; p.num = m.paint.num; p.fxPal = null;
-    rebuildCar(p, p.kind || 'stock');
+    const m = this.root.meta, p = this.player, P = m.paint, body = P.bc >= 0 ? P.bc : PAINTS[P.c].c, acc = P.ac >= 0 ? P.ac : ACCENTS[P.a], lv = this.playerLivery(), sig = JSON.stringify(lv) + body + ':' + acc + ':' + P.num + ':' + (p.kind || 'stock');
+    if (p._paintSig === sig) return; p._paintSig = sig;
+    p.color = body; p.accent = acc; p.num = P.num; p.fxPal = null;
+    rebuildCar(p, p.kind || 'stock', lv); if (Look.level >= 0) Look.reapply(this);
   },
 
   /* ---------- modes spéciaux ---------- */
   startSpecial(mode, trackId) {
     this.special = { id: mode, track: trackId }; this.setMode('quick'); this.trackOverride = trackId; this.hideTitle();
     this.startRace(); const R = this.race; R.state = 'grid'; R.t = 0; this.hideGarage();
+  },
+  /* livrée du joueur : motif, jantes, aileron, police et couleur du numéro, logo (sponsor de saison en carrière) */
+  playerLivery() {
+    const P = this.root.meta.paint, cr = this.mode === 'career' && this.career && this.career.started ? this.career : null, brand = cr && cr.contract ? brandIndex(cr.contract.brand) : -1;
+    return { pat: (LIVERY.PATTERNS[P.pat] || LIVERY.PATTERNS[1]).id, rim: LIVERY.RIMS[P.rim] != null ? LIVERY.RIMS[P.rim] : null, wing: P.wing | 0, font: P.font | 0, ncol: LIVERY.NUMCOL[P.ncol] != null ? LIVERY.NUMCOL[P.ncol] : 0xffffff, logo: P.logo >= 0 ? P.logo : brand };
   },
   endSpecial() { if (typeof Duo !== 'undefined' && Duo.on) Duo.stop(this); this.special = null; this.trackOverride = null; },
   /* règlement d'un mode spécial : médaille, record ; aucun argent */
