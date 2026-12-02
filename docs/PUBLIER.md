@@ -15,7 +15,7 @@ Glisser-déposer le dossier du projet (Netlify Drop) ou connecter le dépôt : *
 Zipper le contenu du dépôt (avec `index.html` **à la racine du zip**), créer un projet de type *HTML*, cocher « This file will be played in the browser ».
 
 ## Après chaque mise à jour
-Le service worker garde les fichiers en cache. **Changer `VERSION` dans `sw.js`** (ex. `ovalia-v2` → `ovalia-v3`) à chaque publication : sans cela, les joueurs gardent l'ancienne version. Si tu ajoutes un fichier `js/…`, ajoute-le aussi à la liste `FILES` de `sw.js` (et à `index.html`).
+Le service worker garde les fichiers en cache. **Changer `VERSION` dans `sw.js`** (ex. `ovalia-v3` → `ovalia-v4`) à chaque publication : sans cela, les joueurs gardent l'ancienne version. Si tu ajoutes un fichier `js/…`, ajoute-le aussi à la liste `FILES` de `sw.js` (et à `index.html`).
 
 ## Installer sur téléphone / PC
 - **Android (Chrome)** : menu ⋮ → « Installer l'application » (ou bandeau automatique).
@@ -28,7 +28,8 @@ Le jeu est servi en HTTPS par tous les hébergeurs ci-dessus, ce qui est **oblig
 - **Marques** : les noms de sponsors, d'écuries et de pilotes sont fictifs ; ne pas y mettre de marques réelles.
 - **Licences** : Three.js (MIT) est inclus dans `vendor/three.min.js` ; aucun autre asset externe (sons, formes et textures sont générés par le code).
 - **Public mineur** (ados) : le jeu ne collecte aucune donnée et n'affiche aucune publicité. Les sauvegardes restent dans le navigateur (`localStorage`) — elles peuvent être exportées/importées depuis **PROFILS**.
-- **Tester sur de vrais appareils** : fps sur téléphone d'entrée de gamme, inclinaison (gyroscope), manette / volant, voix de synthèse (très variable selon les navigateurs).
+- **Tester sur de vrais appareils** : fps sur téléphone d'entrée de gamme (et en qualité haute : ombres et reflets), inclinaison (gyroscope), manette / volant, écran partagé avec deux manettes, voix de synthèse (très variable selon les navigateurs).
+- **Logos et marques de la livrée** : les 8 marques de sponsors (NITROX, VOLTA…) sont inventées ; vérifie qu'aucune ne ressemble trop à une marque réelle avant publication.
 
 ## Paramètres d'URL utiles
-`?menu=0` démarre directement une course · `?track=short|inter|super|roval` force le circuit de la course rapide · `?seed=7` course reproductible · `?debug=1` affiche les fps · `?fixedres=1` désactive la résolution adaptative · `?touch=1` force l'interface tactile.
+`?menu=0` démarre directement une course · `?track=short|inter|super|roval|dirt|tri|eight|road` force le circuit de la course rapide · `?seed=7` course reproductible · `?debug=1` affiche les fps · `?fixedres=1` désactive la résolution adaptative · `?touch=1` force l'interface tactile.
