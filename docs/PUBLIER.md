@@ -15,7 +15,7 @@ Glisser-déposer le dossier du projet (Netlify Drop) ou connecter le dépôt : *
 Zipper le contenu du dépôt (avec `index.html` **à la racine du zip**), créer un projet de type *HTML*, cocher « This file will be played in the browser ».
 
 ## Après chaque mise à jour
-Le service worker garde les fichiers en cache. **Changer `VERSION` dans `sw.js`** (ex. `ovalia-v3` → `ovalia-v4`) à chaque publication : sans cela, les joueurs gardent l'ancienne version. Si tu ajoutes un fichier `js/…`, ajoute-le aussi à la liste `FILES` de `sw.js` (et à `index.html`).
+Le service worker garde les fichiers en cache. **Changer `VERSION` dans `sw.js`** (ex. `ovalia-v2` → `ovalia-v3`) à chaque publication : sans cela, les joueurs gardent l'ancienne version. Si tu ajoutes un fichier `js/…`, ajoute-le aussi à la liste `FILES` de `sw.js` (et à `index.html`).
 
 ## Installer sur téléphone / PC
 - **Android (Chrome)** : menu ⋮ → « Installer l'application » (ou bandeau automatique).
