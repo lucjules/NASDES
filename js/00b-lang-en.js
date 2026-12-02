@@ -1624,3 +1624,19 @@ Object.assign(I18N.en, {
 "Le lointain est légèrement flou": "Distant things are slightly blurred", "Vignettage (Hyper)": "Vignette (Hyper)", "Étalonnage des couleurs (Hyper)": "Colour grading (Hyper)",
 "Le jeu rame : niveau graphique Auto abaissé à {l}": "The game is struggling: Auto graphics lowered to {l}", "Le jeu rame : essaie un niveau graphique plus bas (Réglages)": "The game is struggling: try a lower graphics level (Settings)"
 });
+
+/* OVALIA 3 · lot 2 : Grand Prix, endurance, départs */
+Object.assign(I18N.en, {
+"EN PLACE SUR LA GRILLE": "BACK ON THE GRID", "DRAPEAU BLEU": "BLUE FLAG", "Drapeau bleu : laisse passer {n}": "Blue flag: let {n} through",
+"Règle des deux gommes non respectée : un tour de pénalité": "Two-compound rule not respected: one lap penalty", "DRAPEAU VERT !": "GREEN FLAG!",
+"Relais : changement de pilote (+6 s)": "Stint change: driver swap (+6 s)", "Grand Prix": "Grand Prix", "Endurance": "Endurance",
+"Monoplaces de Grand Prix : départ arrêté, aileron mobile, deux gommes obligatoires.": "Grand Prix single-seaters: standing start, moveable rear wing, two compounds required.",
+"Monoplaces de Grand Prix : départ arrêté aux feux, aileron mobile, deux gommes obligatoires.": "Grand Prix single-seaters: standing start on the lights, moveable rear wing, two compounds required.",
+"Prototypes et GT sur la même piste : relais, nuit, trafic à gérer.": "Prototypes and GTs on the same track: stints, night, traffic to manage.",
+"Grand Prix de la Ville Lumière": "City Lights Grand Prix", "Grande Finale d'Endurance": "Endurance Grand Finale",
+"Finale de nuit en ville · points ×1,5": "Night finale in the city · points ×1.5", "Du soleil couchant à la nuit · points ×1,5 · relais": "From sunset into the night · points ×1.5 · stints",
+"Tour de formation": "Formation lap", "Un tour derrière la voiture de sécurité avant le départ, pour chauffer les pneus": "One lap behind the safety car before the start, to warm the tyres",
+"TOUR DE FORMATION": "FORMATION LAP", "TOUR DE LANCEMENT": "PACE LAP", "RETOUR SUR LA GRILLE": "BACK TO THE GRID", "DÉPART LANCÉ : EN DOUBLE FILE": "ROLLING START: DOUBLE FILE",
+"Titre national en GT": "National title in GT", "Titre national en Monoplaces": "National title in Single-seaters",
+"drapeau bleu ignoré": "blue flag ignored", "règle des deux gommes": "two-compound rule"
+});

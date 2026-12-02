@@ -114,6 +114,7 @@ const SETTINGS = [
   { key: 'disc', g: 'race', only: 'quick', label: 'Discipline', hint: 'Chaque discipline a sa voiture et ses circuits (un circuit non autorisé est remplacé)', opts: ['Stock-car', 'Camions', 'Modifieds (terre)', 'Anciennes (années 70)', 'Hypercars'] },
   { key: 'track', g: 'race', only: 'quick', label: 'Circuit', hint: 'Forme du circuit de la course rapide (la durée de course reste la même)', opts: ['Short track', 'Ovale moyen', 'Superspeedway', 'Roval', 'Terre battue', 'Tri-ovale', 'Circuit en 8', 'Circuit routier'] },
   { key: 'laps', g: 'race', label: 'Durée de course', hint: 'En minutes, ou en % de la vraie distance (100 % ≈ 1 à 3 h) · course suivante', opts: ['5 min', '7 min', '10 min', '5 %', '10 %', '25 %', '50 %', '100 %'] },
+  { key: 'formation', g: 'race', label: 'Tour de formation', hint: 'Un tour derrière la voiture de sécurité avant le départ, pour chauffer les pneus', opts: ['Non', 'Oui'] },
   { key: 'qualy', g: 'race', label: 'Qualifications', hint: 'Un tour lancé seul en piste décide de la grille', opts: ['Non', 'Oui'] },
   { key: 'stages', g: 'race', label: 'Manches et prolongation', hint: 'Course en 3 manches (points au top 10), pas d\'arrivée sous drapeau jaune', opts: ['Non', 'Oui'] },
   { key: 'pitmode', g: 'assist', label: 'Arrêts aux stands', hint: 'Pilotés : tu entres dans la voie, limiteur (E), arrêt dans ta boîte · Automatiques : le pilote auto s\'en charge', opts: ['Automatiques', 'Pilotés'] },

@@ -12,7 +12,9 @@ const CATEGORIES = [
   { id: 'retro', name: 'Anciennes', disc: 'retro', open: false, eco: 0.7, col: '#b08d57', desc: 'Moins d\'adhérence et de freins, du chrome et du caractère.', cond: 'Gagner une course en division Nationale' },
   { id: 'sprint', name: 'Sprint cars', disc: 'sprint', open: false, eco: 0.7, col: '#e63946', desc: 'Très puissantes et légères, ailerons géants, sur la terre.', cond: 'Titre régional en Modifieds' },
   { id: 'gt', name: 'GT', disc: 'gt', open: false, eco: 1.3, col: '#2a9d5c', desc: 'Voitures de grand tourisme sur circuits routiers.', cond: 'Gagner une course sur un circuit routier' },
+  { id: 'endu', name: 'Endurance', disc: 'proto', open: false, eco: 1.8, col: '#ff8c42', desc: 'Prototypes et GT sur la même piste : relais, nuit, trafic à gérer.', cond: 'Titre national en GT' },
   { id: 'indy', name: 'Monoplaces', disc: 'indy', open: false, eco: 1.6, col: '#4da3ff', desc: 'Roues découvertes, très rapides sur ovales et routiers.', cond: 'Titre national en Stock-car' },
+  { id: 'gp', name: 'Grand Prix', disc: 'gp', open: false, eco: 2.2, col: '#e8173a', desc: 'Monoplaces de Grand Prix : départ arrêté aux feux, aileron mobile, deux gommes obligatoires.', cond: 'Titre national en Monoplaces' },
   { id: 'hyper', name: 'Hypercars', disc: 'hyper', open: false, eco: 2.5, col: '#7b4dd6', desc: 'Énormément d\'appui : circuits routiers, longues courses.', cond: 'Titre Élite en GT ou en Monoplaces' }
 ];
 const CAT = Object.fromEntries(CATEGORIES.map((k) => [k.id, k]));

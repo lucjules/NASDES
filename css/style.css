@@ -51,6 +51,10 @@ body.debug #fps,body.showfps #fps{display:block}
   letter-spacing:.04em;pointer-events:none;text-shadow:0 4px 14px rgba(0,0,0,.6);opacity:0;transition:opacity .15s}
 #banner.on{opacity:1}
 #banner.yel{color:#ffd23f}#banner.go{color:#38e07b}#banner.red{color:#ff5a5a}#banner.fin{color:#ffd23f}
+#banner.blue{color:#4da3ff}#banner.lights{font-style:normal;letter-spacing:.12em;font-size:clamp(40px,11vmin,96px)}          /* OVALIA 3 : drapeau bleu, feux de départ */
+#drsTag{position:fixed;left:50%;bottom:calc(118px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font:800 15px/1 'Barlow Condensed',sans-serif;letter-spacing:.08em;padding:5px 10px;border-radius:6px;background:rgba(11,16,32,.75);color:#7a8399;border:1px solid #25304f;pointer-events:none;z-index:5}
+#drsTag.on{color:#0b1020;background:#38e07b;border-color:#38e07b}
+body.replay #drsTag,body.photo #drsTag{display:none}
 #results,#garage,#settings,#howto,#hub,#newc,#season,#calib,#slots,#setup,#panel,#story{position:fixed;top:0;left:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,18,.72);padding:16px}
 #results.on,#garage.on,#settings.on,#howto.on,#hub.on,#newc.on,#season.on,#calib.on,#slots.on,#setup.on,#panel.on,#story.on{display:flex}
 #results .box,#garage .box,#settings .box,#howto .box,#hub .box,#newc .box,#season .box,#calib .box,#slots .box,#setup .box,#panel .box,#story .box{background:rgba(12,18,34,.94);border:2px solid rgba(255,255,255,.2);border-radius:16px;padding:16px 18px;width:min(460px,100%);max-height:100%;display:flex;flex-direction:column}

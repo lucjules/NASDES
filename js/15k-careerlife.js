@@ -5,7 +5,7 @@
    (anciens défis et scénarios), coupe d'intersaison, objectifs de carrière, textes adaptés à la catégorie.
    ===================================================================== */
 const LIC_NAMES = ['aucune', 'C', 'B', 'A'];
-const CAT_LIC = { late: 1, mod: 1, truck: 1, retro: 1, stock: 2, sprint: 2, gt: 2, indy: 3, hyper: 3 };      // licence exigée pour courir dans la catégorie (offres d'autres écuries)
+const CAT_LIC = { late: 1, mod: 1, truck: 1, retro: 1, stock: 2, sprint: 2, gt: 2, indy: 3, hyper: 3, gp: 3, endu: 3 };      // licence exigée pour courir dans la catégorie (offres d'autres écuries)
 const SIDE_POOL = ['ta', 'start', 'rev', 'sclap', 'scfue', 'scrai', 'scdef', 'scrst'];
 const CAREER_GOALS = [
   { id: 'win1', text: 'Gagner une course', p: (c) => [Math.min(c.totals.wins, 1), 1], fans: 400 },

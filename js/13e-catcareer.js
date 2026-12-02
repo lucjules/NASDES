@@ -16,10 +16,10 @@ CFG.career.venues.push(
   { id: 'fretro', name: 'Heritage 400', track: 'super', laps: 8, sky: 'day', weather: { rainP: 0.2, windMax: 5, temp: 27 }, grip: 1, wear: 1.1, mist: 1.1, pay: 1.4, pts: 1.5, note: 'Finale des anciennes · points ×1,5' },
   { id: 'fhyper', name: 'Hypercar Grand Final', track: 'road', laps: 8, sky: 'dusk', weather: { rainP: 0.3, windMax: 5, temp: 23 }, grip: 1, wear: 1.1, mist: 1.1, pay: 1.4, pts: 1.5, note: 'Finale · points ×1,5 · course longue' }
 );
-const FINALS = ['final', 'ftruck', 'fmod', 'fretro', 'fhyper'];
+const FINALS = ['final', 'ftruck', 'fmod', 'fretro', 'fhyper', 'fgp', 'fendu'];
 /* calendrier de chaque catégorie : nombre de manches (saison normale) et finale */
 const CAT_SEASON = { stock: { races: 12, final: 'final' }, truck: { races: 10, final: 'ftruck' }, mod: { races: 10, final: 'fmod' }, retro: { races: 8, final: 'fretro' }, hyper: { races: 8, final: 'fhyper' },
-  late: { races: 10, final: 'final' }, sprint: { races: 10, final: 'fmod' }, gt: { races: 10, final: 'fhyper' }, indy: { races: 10, final: 'final' } };
+  late: { races: 10, final: 'final' }, sprint: { races: 10, final: 'fmod' }, gt: { races: 10, final: 'fhyper' }, indy: { races: 10, final: 'final' }, gp: { races: 12, final: 'fgp' }, endu: { races: 6, final: 'fendu' } };
 const SEASON_LEN = [{ name: 'Courte', d: -4 }, { name: 'Normale', d: 0 }, { name: 'Longue', d: 4 }];
 const RACE_LEN = [{ name: 'Courtes', k: 0.7 }, { name: 'Moyennes', k: 1 }, { name: 'Longues', k: 1.45 }];
 /* modèles de voitures (dans chaque catégorie) : ils reprennent les caractéristiques des classes Standard / Sprint / Muscle */
@@ -83,7 +83,9 @@ const CatCareer = (() => {
     sprint: (m) => [Math.min(1, csOf(m, 'mod').titles[0]), 1],
     gt: (m) => [Math.min(1, sum(m, (s) => s.roadWins)), 1],
     indy: (m) => [Math.min(1, csOf(m, 'stock').titles[1]), 1],
-    hyper: (m) => [Math.min(1, csOf(m, 'gt').titles[2] + csOf(m, 'indy').titles[2]), 1]
+    hyper: (m) => [Math.min(1, csOf(m, 'gt').titles[2] + csOf(m, 'indy').titles[2]), 1],
+    endu: (m) => [Math.min(1, csOf(m, 'gt').titles[1]), 1],
+    gp: (m) => [Math.min(1, csOf(m, 'indy').titles[1]), 1]
   };
   const progress = (meta, id) => (COND[id] ? COND[id](meta) : [1, 1]);
   /* débloque ce qui doit l'être ; renvoie les catégories nouvellement ouvertes */
