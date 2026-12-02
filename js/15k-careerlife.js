@@ -60,6 +60,7 @@ const CareerLife = (() => {
   /* signer dans une autre catégorie : nouvelle voiture, nouveau championnat, la catégorie s'ouvre pour toutes les carrières */
   function acceptCross(c, i) {
     const o = c.xoffers[i]; if (!o || (c.lic || 0) < (CAT_LIC[o.cat] || 1)) return false;
+    if (!c.catsRun.includes(c.cat)) c.catsRun.push(c.cat);          // la catégorie qu'on quitte compte aussi
     c.cat = o.cat; c.div = o.div; c.team = o.team; c.salary = o.salary; c.contractLeft = o.years; c.sat = 55; c.offers = []; c.xoffers = []; c.sid = 1;
     c.table = Career.emptyTable(); c.round = 0; c.chase = [];
     c.cars = {}; c.owned = ['std']; c.car = 'std'; CatCareer.selectModel(c, 'std');

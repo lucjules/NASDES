@@ -668,6 +668,7 @@ body.cb1 .btn{background:var(--y)}
 .hubfoot{flex:none;display:flex;gap:12px;justify-content:flex-end}
 .hubfoot .btn{margin:0;flex:0 1 auto;min-width:160px}
 .hubfoot #hubGo{min-width:min(100%,320px);min-height:56px}
+@media (max-width:600px){.hubfoot .btn{min-width:0;padding-left:14px;padding-right:14px}.hubfoot #hubGo{flex:1 1 auto;min-width:0}.hubfoot #hubGarage{flex:0 0 auto}}          /* téléphone : les deux boutons tiennent sur la largeur */
 @media (max-height:520px){.nccat{min-height:96px;padding:9px 10px}.nccat b{font-size:19px}.nccat span{display:none}#ncCats{gap:8px}.hcard{padding:10px 12px}.hubfoot #hubGo{min-height:46px}}
 @media (max-width:760px){.ncgrid,.hcols{grid-template-columns:minmax(0,1fr)}#ncCats{grid-template-columns:repeat(2,minmax(0,1fr))}.hmodels{grid-template-columns:minmax(0,1fr)}.ncgrid{overflow-y:auto}.ncmain,.ncside{overflow:visible}}
 .hcard .row2{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14.5px}
