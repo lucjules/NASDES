@@ -55,7 +55,7 @@ const CatCareer = (() => {
   function costs(c, x) {
     const k = ecoOf(c) * (CFG.career.divs[c.div] || CFG.career.divs[0]).pay;
     const r = (n) => Math.round(n * k / 10) * 10;
-    return { entry: r(300), tyres: r(14 * x.laps), parts: r(120 + (x.sim ? 60 : 0)), repair: r(32 * Math.min(100, x.dmg || 0)) };
+    return { entry: r(300), tyres: r(14 * x.laps), parts: r(120 + (x.sim ? 60 : 0)), repair: r(22 * Math.min(100, x.dmg || 0)) };
   }
   /* il manque de l'argent : on revend des pièces (moitié du prix), sinon la dette attend la fin de saison */
   function cover(c, upPrice) {
