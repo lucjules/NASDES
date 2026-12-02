@@ -178,7 +178,7 @@ const Game = {
     this.setTrack(tid);
     const tdef = Track.def;
     const sky = this.raceSky();
-    Weather.sun = { night: 0, grey: 3, day: 8, hot: 12, dusk: 5 }[sky] || 8;
+    Weather.sun = { night: 0, grey: 3, day: 8, hot: 12, dusk: 5, dawn: 2, golden: 7 }[sky] || 8;
     Weather.make(career ? this.venue.weather : null, career ? 1 : this.dailyWeather != null ? this.dailyWeather : sp && MODE2[sp.id] && MODE2[sp.id].rain ? 2 : sp ? (sp.id === 'endu' ? 1 : 0) : this.profile.opt.weather, mulberry32(seed ^ 0x51ed270b), sky);
     this.sponsors = career ? pickSponsors(this.profile.raceNo, mulberry32(seed ^ 0x9e3779b9), { lap: tdef.lapEst, speed: tdef.speedGoal }) : []; this.passes = 0; this.passCool = {}; this.ahead = null; this.report = null; this.raceSpent = 0;      // course rapide : à armes égales, sans argent ni contrats
     R.laps = sp && sp.id === 'duo' ? Rules.laps(this, false) : sp ? (sp.id === 'ta' ? 5 : sp.id === 'start' ? 1 : Math.max(3, Math.round(10 * TRACKS.inter.lapEst / tdef.lapEst * (sp.id === 'endu' ? 3 : 1)))) : Rules.laps(this, career);      // même durée de course quel que soit le circuit                                // réglages du joueur (nombre de tours : pris en compte à chaque nouvelle course)
@@ -618,7 +618,7 @@ const Game = {
   weatherLook(dt) {
     const L = this.look; if (!L) return; const r = Weather.rain, w = Weather.wet, f = this.scene.fog;
     this._wl = (this._wl || 0) + dt; if (this._wl < 0.1 && !this._wlFirst) return; this._wl = 0; this._wlFirst = true;
-    this.scene.background.copy(L.bg).lerp(GREY, 0.55 * r); f.color.copy(this.scene.background); f.near = 700 * (1 - 0.55 * r); f.far = 2900 * (1 - 0.6 * r);
+    this.scene.background.copy(L.bg).lerp(GREY, 0.55 * r); f.color.copy(this.scene.background); f.near = 700 * (1 - 0.55 * r) * (L.fog || 1); f.far = 2900 * (1 - 0.6 * r) * (L.fog || 1);          // brume légère à l'aube
     this.hemi.intensity = L.hemi * (1 - 0.2 * r) * LUX; this.sun.intensity = L.sun * (1 - 0.65 * r) * LUX; this.sky.material.color.copy(L.tint).lerp(GREY, 0.45 * r);
     const wm = this.envGroup.children[0]; if (wm && wm.material) wm.material.color.setScalar(lin(1 - 0.22 * w));
   },
@@ -627,13 +627,13 @@ const Game = {
     const k = CFG.career.skies[id] || CFG.career.skies.day;
     this.scene.background.setHex(k.bg); this.scene.fog.color.setHex(k.bg);
     this.hemi.intensity = k.hemi * LUX; this.sun.intensity = k.sun * LUX; this.sun.color.setHex(k.sunCol); this.sky.material.color.setHex(k.tint); if (this.clouds) { this.clouds.material.color.setHex(k.tint); this.clouds.material.opacity = id === 'night' ? 0.35 : id === 'grey' ? 0.95 : 0.85; }
-    this.look = { bg: new THREE.Color(k.bg), tint: new THREE.Color(k.tint), hemi: k.hemi, sun: k.sun, night: id === 'night' };
+    this.look = { bg: new THREE.Color(k.bg), tint: new THREE.Color(k.tint), hemi: k.hemi, sun: k.sun, fog: k.fog || 1, night: id === 'night' };
     Night.apply(id === 'night');
   },
   applyQuality() {
     const P = this.perf, q = this.profile.opt.quality, dpr = window.devicePixelRatio || 1;
     P.adaptive = q === 0 && !/[?&]fixedres=1/.test(location.search);
-    P.max = Math.min(dpr, Gfx.conf(this.profile.opt).ratio);       // Bas 0,8× · Moyen 1,25× · Haut et plus : jusqu'à 2×
+    const gc = Gfx.conf(this.profile.opt); P.max = gc.ss ? Math.min(dpr * gc.ss, 3) : Math.min(dpr, gc.ratio);       // Bas 0,8× · Moyen 1,25× · Haut et Hyper : jusqu'à 2× · Hyper Max : 1,5× l'écran (max 3×)
     const r = q === 0 ? Math.min(P.ratio, P.max) : P.max;
     if (Math.abs(r - P.ratio) > 1e-3) { P.ratio = r; this.renderer.setPixelRatio(r); this.resize(); }
   },
@@ -1310,7 +1310,7 @@ const Game = {
     if (hideBody && !p.gone) p.group.visible = false; else if (this._hid) p.group.visible = !p.gone;
     this._hid = hideBody;
     if (Duo.on) { Duo.render(this); if (Photo.shot) Photo.save(this.renderer.domElement); return; }
-    this.renderer.render(this.scene, cam);
+    Post.render(this, this.scene, cam);          // Hyper : post-traitement (sinon rendu direct)
     const mw = this.mirrorWanted(); Mirror.set(mw);
     const el = $('mirror'); if (el._on !== mw) { el._on = mw; el.classList.toggle('on', mw); }
     if (mw) { const r = el.getBoundingClientRect(); Mirror.render(this.renderer, this.scene, p, { left: r.left + 3, top: r.top + 3, width: r.width - 6, height: r.height - 6 }); }

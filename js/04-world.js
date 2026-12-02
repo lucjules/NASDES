@@ -101,14 +101,15 @@ function buildWorld(parent) {
   const tierD = 1.8, tierH = 1.15, lat0 = E - 30;
   const FRONT_HALF = 240;
   const standTiers = (s) => { let n = 0; for (const z of Track.stands) if (Track.wrap(s - z[0]) <= z[1] - z[0]) n = Math.max(n, z[2]); return n; };      // zones de tribunes définies par la piste
-  const dark1 = rgb(0x3a4460), dark2 = rgb(0x323b55);
+  const dark1 = rgb(0x3a4460), dark2 = rgb(0x323b55), crowd = [];
   for (let i = 0; i < N; i++) {
     const tiers = standTiers(i * ds); if (!tiers) continue;
     const toTrack = [LX[i], 0, LZ[i]];
     for (let t = 0; t < tiers; t++) {
       const la = lat0 - t * tierD, lb = la - tierD, mid = la - tierD / 2, y0 = t * tierH, y1 = y0 + tierH;
       B.quad(pt(i, la, y0), pt(i, la, y0 + 0.45), pt(i + 1, la, y0 + 0.45), pt(i + 1, la, y0), t & 1 ? dark1 : dark2, toTrack);
-      for (let k = 0; k < (LEVEL === 2 ? 2 : LEVEL === 1 ? 1 : 0); k++) {                                           // spectateurs : un torse coloré par 1,25 m (quelques places vides)
+      if (LEVEL >= 3) for (let k = 0; k < 2; k++) { const hk = hash2(i * 2 + k, t * 3 + 5); if (hk < 0.12) continue; const q = ptf(i, (k + 0.5) / 2, la - 0.3, y0 + 0.45); crowd.push(q[0], q[1], q[2], Math.atan2(LX[i], LZ[i]), hk); }      // Hyper : foule en 3D (instanciée)
+      for (let k = 0; k < (LEVEL >= 3 ? 0 : LEVEL === 2 ? 2 : LEVEL === 1 ? 1 : 0); k++) {                                           // spectateurs : un torse coloré par 1,25 m (quelques places vides)
         const nk = LEVEL === 2 ? 2 : 1, hk = hash2(i * 2 + k, t * 3 + 5), f0 = k / nk, f1 = (k + 1) / nk;
         B.quad(ptf(i, f0, la, y0 + 0.45), ptf(i, f0, la, y1), ptf(i, f1, la, y1), ptf(i, f1, la, y0 + 0.45), hk < 0.14 ? (t & 1 ? dark1 : dark2) : CROWD[(hk * 977 | 0) % CROWD.length], toTrack);
       }
@@ -195,6 +196,7 @@ function buildWorld(parent) {
   sign.rotation.y = -Math.PI / 2; sign.position.set(sgx - 0.15, 3.3, sgz); parent.add(sign);
 
   Night.attach(parent);                                                              // projecteurs de nuit (cachés le jour)
+  if (crowd.length && typeof buildCrowd === 'function') parent.add(buildCrowd(crowd));
   return { world };
 }
 

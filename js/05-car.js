@@ -53,7 +53,8 @@ function buildCarGeometry(bodyHex, accentHex, lv) {
   const flank = [0.1, 0.1, 0.12];
   for (const sx of [-1, 1]) for (const sz of [1.5, -1.5]) {
     B.addGeo(wheelG(), M.makeTranslation(sx * 0.86, 0.33, sz), (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0);       // pneu rond (10 pans), flanc un peu plus clair
-    B.addGeo(rimG(), M.makeTranslation(sx * 0.94, 0.33, sz), (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? hub : dark), 0);              // jante
+    B.addGeo(rimG(), M.makeTranslation(sx * 0.94, 0.33, sz), (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0);              // jante
+    rimSpokes(B, M, sx * 1.12, 0.33, sz, 0.2, hub); WHEEL_LOG.push({ x: sx * 1.1, y: 0.33, z: sz, r: 0.17 });          // Hyper : rayons ; position du disque de frein
   }
   // aileron, lame avant, feux
   if (wg !== 3) B.addGeo(new THREE.BoxGeometry(1.8, 0.07, 0.42), M.makeTranslation(0, wy, -2.2), () => acc, 0, 1);       // pièce 1 : aileron
@@ -71,6 +72,7 @@ function buildCarGeometry(bodyHex, accentHex, lv) {
   }
   B.addGeo(new THREE.BoxGeometry(0.5, 0.05, 0.7), M.makeTranslation(0, 0.76, 1.5), () => dark, 0);
   B.addGeo(new THREE.BoxGeometry(0.9, 0.04, 0.16), M.makeTranslation(0, 1.36, 0.28), () => acc, 0);          // petit déflecteur de toit
+  helmet(B, 0.36, 1.03, -0.3, 1, acc);                                                                         // Hyper : pilote casqué (vu à travers les vitres)
   return B.build();
 }
 

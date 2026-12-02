@@ -10,8 +10,8 @@ const GFX_LV = [null,
   { ratio: 0.8, look: 0, scen: 0, lod: 0 },
   { ratio: 1.25, look: 1, scen: 1, lod: 1 },
   { ratio: 2, look: 2, scen: 2, lod: 2 },
-  { ratio: 2, look: 3, scen: 2, lod: 3 },
-  { ratio: 2, look: 4, scen: 2, lod: 3 }
+  { ratio: 2, look: 3, scen: 3, lod: 3 },
+  { ratio: 2, look: 4, scen: 3, lod: 3, ss: 1.5 }          // Hyper Max : suréchantillonnage (image ultra nette)
 ];
 const CarLOD = { lv: 2 };
 

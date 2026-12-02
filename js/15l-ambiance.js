@@ -1,0 +1,301 @@
+'use strict';
+/* =====================================================================
+   9n. AMBIANCE ET RENDU HYPER (OVALIA 2 · lot 6)
+   Tous niveaux, selon le coût : heures de la journée (aube, fin d'après-midi dorée), ciel qui évolue pendant une longue course
+   (le soleil se couche, les projecteurs s'allument), nuages qui dérivent, piste qui fonce sous la pluie, gouttes sur la caméra,
+   flaques, trajectoire qui sèche en premier.
+   Hyper : post-traitement (étalonnage, vignettage, flou de vitesse, profondeur de champ), foule en 3D, décor dense, ombres du décor,
+   vitres teintées avec pilote casqué, jantes à rayons et disques de frein qui rougissent, salissures qui s'accumulent.
+   Hyper Max : relief généré des surfaces, reflets en temps réel (carrosseries, vitres, piste mouillée, flaques), image suréchantillonnée
+   avec anticrénelage, particules doublées.
+   ===================================================================== */
+
+/* ---------- heures de la journée ---------- */
+Object.assign(CFG.career.skies, {
+  dawn: { bg: 0xdcc8c8, hemi: 0.6, sun: 0.42, sunCol: 0xffc9a0, tint: 0xead2d6, fog: 0.55 },
+  golden: { bg: 0xf4d09c, hemi: 0.72, sun: 0.74, sunCol: 0xffbd68, tint: 0xffe8d2, fog: 0.9 }
+});
+for (const k of ['dawn', 'golden']) if (!Save.SKIES.includes(k)) Save.SKIES.push(k);
+QUICK_SKIES.length = 0;
+QUICK_SKIES.push(['dawn', 'Aube'], ['day', 'Jour'], ['hot', 'Plein soleil'], ['golden', 'Fin d\'après-midi'], ['dusk', 'Crépuscule'], ['night', 'Nuit'], ['grey', 'Couvert']);
+/* une course longue (4 min et plus) qui part à l'aube ou en fin de journée voit le ciel changer */
+const SKY_PATH = { dawn: ['dawn', 'day'], golden: ['golden', 'dusk', 'night'], dusk: ['dusk', 'night'] };
+
+/* ---------- foule en 3D (Hyper) : un spectateur par place, instancié, qui se lève quand ça bouge ---------- */
+const CROWD_U = { uTime: { value: 0 }, uCheer: { value: 0.35 } };
+let CROWD_GEO = null;
+function buildCrowd(arr) {
+  if (!CROWD_GEO) {
+    const B = new GeoBuilder(), M = new THREE.Matrix4(), skin = [[0.93, 0.76, 0.62], [0.78, 0.57, 0.42], [0.55, 0.38, 0.26]];
+    B.addGeo(new THREE.BoxGeometry(0.44, 0.56, 0.26), M.makeTranslation(0, 0.3, 0), () => [1, 1, 1], 1);                       // torse : prend la couleur du maillot
+    B.addGeo(new THREE.BoxGeometry(0.14, 0.42, 0.14), M.makeTranslation(0.27, 0.42, 0.02), () => [1, 1, 1], 1);
+    B.addGeo(new THREE.BoxGeometry(0.14, 0.42, 0.14), M.makeTranslation(-0.27, 0.42, 0.02), () => [1, 1, 1], 1);
+    B.addGeo(new THREE.IcosahedronGeometry(0.13, 0), M.makeTranslation(0, 0.72, 0), () => skin[0], 0);                         // tête
+    CROWD_GEO = B.build(); CROWD_GEO.setAttribute('cmask', new THREE.BufferAttribute(new Float32Array(CROWD_GEO.userData.mask), 1));
+  }
+  const n = arr.length / 5, mat = new THREE.MeshLambertMaterial({ vertexColors: true }); mat.userData.grain = true;          // pas le grain du décor (shader propre)
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uTime = CROWD_U.uTime; sh.uniforms.uCheer = CROWD_U.uCheer;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float cmask; uniform float uTime; uniform float uCheer;')
+      .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nvColor.xyz = color.xyz * mix(vec3(1.0), instanceColor.xyz, cmask);\n#endif')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat ph = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.23; float up = max(0.0, sin(uTime * (2.0 + fract(ph) * 3.0) + ph * 6.0));\ntransformed.y += up * 0.14 * uCheer; if (cmask > 0.5 && position.y > 0.4 && abs(position.x) > 0.2) transformed.y += up * uCheer * 0.3;');
+  };
+  const m = new THREE.InstancedMesh(CROWD_GEO, mat, n), T = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
+  const shirts = [0xd83a3a, 0x2f6fd6, 0xf2c230, 0xffffff, 0x2e9e55, 0xf07a1e, 0x8a4fd0, 0x222831, 0x18a8b8, 0xe85d9a];
+  for (let i = 0; i < n; i++) {
+    const o = i * 5, h = arr[o + 4], sc = 0.92 + ((h * 7919) % 1) * 0.16;
+    Q.setFromAxisAngle(Y, arr[o + 3] + (((h * 3571) % 1) - 0.5) * 0.5); T.compose(P.set(arr[o], arr[o + 1], arr[o + 2]), Q, S.set(sc, sc, sc)); m.setMatrixAt(i, T);
+    m.setColorAt(i, C.setHex(shirts[Math.floor(((h * 104729) % 1) * shirts.length)]));
+  }
+  m.castShadow = false; m.receiveShadow = false; return m;
+}
+
+/* ---------- jantes à rayons, pilote casqué (niveau de détail 3) et position des roues (disques de frein) ---------- */
+let WHEEL_LOG = [];
+function rimSpokes(B, M, x, y, z, r, col) {
+  if (CarLOD.lv < 3) return; const R = new THREE.Matrix4(), sx = Math.sign(x) || 1;
+  for (let k = 0; k < 5; k++) { R.makeRotationX(k * TAU / 5).premultiply(M.makeTranslation(x + sx * 0.005, y, z)); B.addGeo(new THREE.BoxGeometry(0.03, r * 1.1, 0.05).translate(0, r * 0.45, 0), R, () => col, 0); }
+}
+function helmet(B, x, y, z, s, col) {
+  if (CarLOD.lv < 3) return; const M = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y, z));
+  B.addGeo(new THREE.SphereGeometry(0.16, 10, 8), M, (cx, cy, cz, nx, ny, nz) => (nz > 0.45 && Math.abs(ny) < 0.45 ? [0.06, 0.07, 0.09] : col), 0);
+}
+/* vitres : en Hyper, les triangles de vitre passent dans un maillage transparent (on voit le pilote) */
+const GLASS_LIN = [0.13, 0.19, 0.27].map(lin);
+const GLASS_MAT = new THREE.MeshStandardMaterial({ color: 0x2a3a4c, roughness: 0.06, metalness: 0.2, transparent: true, opacity: 0.42, depthWrite: false });
+function splitGlass(car) {
+  if (car.glassMesh) { car.pivot.remove(car.glassMesh); car.glassMesh.geometry.dispose(); car.glassMesh = null; }
+  if (CarLOD.lv < 3) return;
+  const g = car.bodyMesh.geometry, P = g.attributes.position.array, Cc = g.attributes.color.array, mk = g.userData.mask, pq = g.userData.part, n = P.length / 9;
+  const isG = (o) => { for (let k = 0; k < 3; k++) { const b = o + k * 3; if (Math.abs(Cc[b] - GLASS_LIN[0]) > 2e-3 || Math.abs(Cc[b + 1] - GLASS_LIN[1]) > 2e-3 || Math.abs(Cc[b + 2] - GLASS_LIN[2]) > 2e-3) return false; } return true; };
+  const bp = [], bc = [], bm = [], bq = [], gp = [];
+  for (let t = 0; t < n; t++) { const o = t * 9; if (isG(o)) { for (let k = 0; k < 9; k++) gp.push(P[o + k]); continue; } for (let k = 0; k < 9; k++) { bp.push(P[o + k]); bc.push(Cc[o + k]); } for (let k = 0; k < 3; k++) { bm.push(mk ? mk[t * 3 + k] : 1); bq.push(pq ? pq[t * 3 + k] : 0); } }
+  if (!gp.length) return;
+  const nb = new THREE.BufferGeometry(); nb.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3)); nb.setAttribute('color', new THREE.Float32BufferAttribute(bc, 3)); nb.computeVertexNormals();
+  nb.userData.mask = new Float32Array(bm); nb.userData.part = new Uint8Array(bq);
+  g.dispose(); car.geo = nb; car.bodyMesh.geometry = nb;
+  car.restPos = nb.attributes.position.array.slice(); car.baseCol = nb.attributes.color.array.slice(); car.dentAmt = new Float32Array(nb.attributes.position.count);
+  const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3)); gg.computeVertexNormals();
+  car.glassMesh = new THREE.Mesh(gg, GLASS_MAT); car.glassMesh.renderOrder = 2; car.pivot.add(car.glassMesh);
+}
+{
+  const rb = rebuildCar;
+  rebuildCar = function (car, kind, lv) { WHEEL_LOG = []; rb(car, kind, lv); car.wheels = WHEEL_LOG.slice(); car.dirtAp = 0; car.dirt = 0; splitGlass(car); };
+}
+
+/* ---------- post-traitement (Hyper et plus) : une passe plein écran ---------- */
+const Post = (() => {
+  let rt = null, w = 0, h = 0, ms = -1, mat = null, scene = null, cam = null;
+  const V2 = new THREE.Vector2(), PV = new THREE.Vector3();
+  const FS = '#include <packing>\nuniform sampler2D tColor; uniform sampler2D tDepth; uniform float uNear; uniform float uFar; uniform float uSpeed; uniform float uFocus; uniform float uDof; uniform float uVig; uniform float uSat; uniform float uCon; uniform float uWarm; uniform vec2 uRes; varying vec2 vUv;\n' +
+    'float vzAt(vec2 uv) { return -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, uNear, uFar); }\n' +
+    'void main() {\n vec2 uv = vUv; vec3 c = texture2D(tColor, uv).rgb;\n' +
+    ' vec2 d = uv - vec2(0.5, 0.56); float mb = uSpeed * smoothstep(0.1, 0.6, length(d));\n' +
+    ' if (mb > 0.0005) { vec3 a = c; for (int i = 1; i < 7; i++) a += texture2D(tColor, uv - d * mb * float(i) / 7.0).rgb; c = a / 7.0; }\n' +
+    ' if (uDof > 0.0) { float z = vzAt(uv); float coc = clamp((z - uFocus) / (uFocus * 9.0), 0.0, 1.0) * uDof; if (coc > 0.04) { vec2 px = coc * 2.4 / uRes; vec3 a = c;\n' +
+    '  a += texture2D(tColor, uv + vec2(1.0, 0.0) * px).rgb + texture2D(tColor, uv + vec2(-1.0, 0.0) * px).rgb + texture2D(tColor, uv + vec2(0.0, 1.0) * px).rgb + texture2D(tColor, uv + vec2(0.0, -1.0) * px).rgb;\n' +
+    '  a += texture2D(tColor, uv + vec2(0.7, 0.7) * px).rgb + texture2D(tColor, uv + vec2(-0.7, 0.7) * px).rgb + texture2D(tColor, uv + vec2(0.7, -0.7) * px).rgb + texture2D(tColor, uv + vec2(-0.7, -0.7) * px).rgb; c = a / 9.0; } }\n' +
+    ' float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = max(mix(vec3(l), c, uSat), 0.0);\n' +
+    ' vec3 p = sqrt(c); p = mix(p, p * p * (3.0 - 2.0 * p), uCon); c = p * p;\n' +
+    ' c *= vec3(1.0 + uWarm, 1.0 + uWarm * 0.3, 1.0 - uWarm);\n' +
+    ' float v = smoothstep(1.0, 0.32, length((uv - 0.5) * vec2(1.15, 1.0))); c *= mix(1.0, v, uVig);\n' +
+    ' gl_FragColor = vec4(c, 1.0);\n #include <colorspace_fragment>\n}';
+  function init() {
+    mat = new THREE.ShaderMaterial({
+      uniforms: { tColor: { value: null }, tDepth: { value: null }, uNear: { value: 0.5 }, uFar: { value: 4500 }, uSpeed: { value: 0 }, uFocus: { value: 10 }, uDof: { value: 0 }, uVig: { value: 0.32 }, uSat: { value: 1.08 }, uCon: { value: 0.16 }, uWarm: { value: 0.015 }, uRes: { value: new THREE.Vector2(1, 1) } },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: FS, depthTest: false, depthWrite: false
+    });
+    scene = new THREE.Scene(); cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); q.frustumCulled = false; scene.add(q);
+  }
+  const wanted = (G) => Look.level >= 3 && !Duo.on;
+  function render(G, sc, camera) {
+    const R = G.renderer; if (!wanted(G)) { R.render(sc, camera); return; }
+    if (!mat) init();
+    R.getDrawingBufferSize(V2); const samples = Look.level >= 4 ? 4 : 0;
+    if (!rt || V2.x !== w || V2.y !== h || samples !== ms) {
+      if (rt) rt.dispose(); w = V2.x; h = V2.y; ms = samples;
+      rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples, depthTexture: new THREE.DepthTexture(w, h) });
+      mat.uniforms.tColor.value = rt.texture; mat.uniforms.tDepth.value = rt.depthTexture; mat.uniforms.uRes.value.set(w, h);
+    }
+    const U = mat.uniforms, p = G.player, o = G.profile.opt, racing = G.race.state === 'green' || G.race.state === 'finished', chase = ChaseCam.mode < 3 && !Photo.on && !Replay.on.v;
+    const calm = !!o.motion || !o.sfx || G.paused || !racing || G.overlayOpen();
+    U.uNear.value = camera.near; U.uFar.value = camera.far;
+    U.uSpeed.value = calm ? 0 : clamp((Math.hypot(p.vx, p.vz) - 45) / 40, 0, 1) * (o.sfx === 2 ? 0.045 : 0.025);
+    U.uFocus.value = Math.max(6, camera.position.distanceTo(PV.set(p.x, p.y + 0.8, p.z)) * 2.2); U.uDof.value = chase && racing && !o.motion ? 1 : Photo.on ? 0.6 : 0;
+    U.uVig.value = Look.level >= 4 ? 0.36 : 0.3; U.uWarm.value = G.look && G.look.night ? -0.01 : 0.015;
+    R.setRenderTarget(rt); R.render(sc, camera); R.setRenderTarget(null); R.render(scene, cam);
+  }
+  return { render, wanted };
+})();
+
+/* ---------- gouttes sur la caméra (Moyen et plus) ---------- */
+const Drops = (() => {
+  let cv = null, cx = null, spr = null, list = [], acc = 0, tick = 0, shown = false;
+  function sprite() {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(28, 26, 4, 32, 32, 30);
+    r.addColorStop(0, 'rgba(255,255,255,0.05)'); r.addColorStop(0.7, 'rgba(210,225,240,0.18)'); r.addColorStop(0.92, 'rgba(255,255,255,0.5)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = r; g.beginPath(); g.arc(32, 32, 30, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.arc(24, 22, 5, 0, TAU); g.fill(); return c;
+  }
+  function ensure() {
+    if (cv) return; cv = document.createElement('canvas'); cv.id = 'drops'; cv.setAttribute('aria-hidden', 'true');
+    cv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;display:none';
+    $('stage').insertAdjacentElement('afterend', cv); cx = cv.getContext('2d'); spr = sprite();
+  }
+  function update(G, dt) {
+    const on = Look.level >= 1 && Weather.rain > 0.05 && ChaseCam.mode < 4 && !Replay.on.v && !Photo.on && !Duo.on && G.race.state !== 'menu' && !G.overlayOpen() && !G.profile.opt.motion;
+    if (!on) { if (shown) { shown = false; cv.style.display = 'none'; list.length = 0; } return; }
+    ensure(); if (!shown) { shown = true; cv.style.display = 'block'; }
+    const W = Math.round(innerWidth / 2), H = Math.round(innerHeight / 2); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const v = Math.hypot(G.player.vx, G.player.vz), max = Look.level >= 3 ? 70 : 40;
+    acc += dt * Weather.rain * (14 + v * 0.25); while (acc > 1 && list.length < max) { acc -= 1; list.push({ x: Math.random() * W, y: Math.random() * H * 0.9, r: (4 + Math.random() * 10) * H / 540, t: 0, life: 1.2 + Math.random() * 2.5, vy: 0 }); }
+    if (acc > 1) acc = 1;
+    for (const d of list) { d.t += dt; d.vy += dt * (6 + v * 0.9) * (d.r > 9 ? 1 : 0.3); d.y += d.vy * dt; if (v > 30) d.x += (d.x - W / 2) * dt * v / 90; }
+    list = list.filter((d) => d.t < d.life && d.y < H + 20);
+    if ((tick = (tick + 1) % 2) !== 0) return;                    // dessin une image sur deux
+    cx.clearRect(0, 0, W, H);
+    for (const d of list) { const a = Math.min(1, (d.life - d.t) * 2, d.t * 8); cx.globalAlpha = a * 0.9; cx.drawImage(spr, d.x - d.r, d.y - d.r * (1 + Math.min(1.5, d.vy / 40)), d.r * 2, d.r * 2 * (1 + Math.min(1.5, d.vy / 40))); }
+    cx.globalAlpha = 1;
+  }
+  return { update };
+})();
+
+/* ---------- l'ambiance de la course ---------- */
+const Amb = (() => {
+  let evo = null, green = 0, trackId = null, bins = null, strip = null, stripT = 0, pud = null, cube = null, cubeCam = null, cubeN = 0, brakes = null, heat = null, rr = 0, fxK = 1, frame = 0;
+  const C1 = new THREE.Color(), F = {}, M4 = new THREE.Matrix4(), M5 = new THREE.Matrix4(), CC = new THREE.Color(), V = new THREE.Vector3(), Vn = new THREE.Vector3(), Vt = new THREE.Vector3(), Vl = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3();
+  const surfY = (f, lat) => Track.heightAt(f.bank || 0, lat);
+  /* ---- ciel qui évolue ---- */
+  function skyBlend(G, u) {
+    const P = evo.path, x = clamp(u, 0, 1) * (P.length - 1), i = Math.min(P.length - 2, Math.floor(x)), f = x - i, a = CFG.career.skies[P[i]], b = CFG.career.skies[P[i + 1]], L = G.look; if (!L) return;
+    L.bg.setHex(a.bg).lerp(C1.setHex(b.bg), f); L.tint.setHex(a.tint).lerp(C1.setHex(b.tint), f); L.hemi = lerp(a.hemi, b.hemi, f); L.sun = lerp(a.sun, b.sun, f); L.fog = lerp(a.fog || 1, b.fog || 1, f);
+    G.sun.color.setHex(a.sunCol).lerp(C1.setHex(b.sunCol), f); if (G.clouds) G.clouds.material.color.copy(L.tint);
+    const night = P[i + 1] === 'night' ? f > 0.6 : P[i] === 'night'; if (night !== !!L.night) { L.night = night; Night.apply(night); if (night) G.toast(T('Les projecteurs s\'allument'), 1800); }
+  }
+  /* ---- trajectoire : position latérale moyenne des voitures, par tranche de 8 m ---- */
+  function lineReset() { const n = Math.max(8, Math.ceil(Track.total / 8)); bins = { n, sum: new Float32Array(n), cnt: new Float32Array(n) }; }
+  function lineFeed(G) {
+    for (let k = 0; k < 4; k++) {
+      const c = G.cars[rr = (rr + 1) % G.cars.length]; if (!c || c.absent || c.out || c.gone || !c.pj) continue;
+      const b = Math.floor(Track.wrap(c.pj.s) / 8) % bins.n; bins.sum[b] += c.pj.lat; bins.cnt[b] += 1; if (bins.cnt[b] > 120) { bins.sum[b] *= 0.5; bins.cnt[b] *= 0.5; }
+    }
+  }
+  const latAt = (b) => { let s = 0, n = 0; for (let k = -2; k <= 2; k++) { const j = (b + k + bins.n) % bins.n; s += bins.sum[j]; n += bins.cnt[j]; } return n > 0.5 ? clamp(s / n, -Track.HW + 1.5, Track.HW - 1.5) : 0; };
+  /* ---- bande qui sèche : elle éclaircit l'image (mélange multiplicatif) là où passent les voitures ---- */
+  function buildStrip(G) {
+    if (strip) { strip.parent && strip.parent.remove(strip); strip.geometry.dispose(); }
+    const n = bins.n + 1, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 2 * 3), 3));
+    const idx = []; for (let i = 0; i < n - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(idx);
+    const m = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+    strip = new THREE.Mesh(g, m); strip.frustumCulled = false; strip.visible = false; G.envGroup.add(strip); stripT = 99;
+  }
+  function placeStrip() {
+    const pa = strip.geometry.attributes.position, A = pa.array, HWd = 1.15;
+    for (let i = 0; i <= bins.n; i++) {
+      const b = i % bins.n, f = Track.frame(b * 8, F), lat = latAt(b), o = i * 6;
+      A[o] = f.x + f.lx * (lat + HWd); A[o + 1] = surfY(f, lat + HWd) + 0.035; A[o + 2] = f.z + f.lz * (lat + HWd);
+      A[o + 3] = f.x + f.lx * (lat - HWd); A[o + 4] = surfY(f, lat - HWd) + 0.035; A[o + 5] = f.z + f.lz * (lat - HWd);
+    }
+    pa.needsUpdate = true;
+  }
+  /* ---- flaques : au bas des virages relevés, le long des bords sur les circuits plats ---- */
+  function buildPuddles(G) {
+    if (pud) { pud.parent && pud.parent.remove(pud); }
+    const n = 34, rng = mulberry32((Track.total * 1000) | 0), HW = Track.HW, banked = Track.bankMax > 0.05;
+    const mat = new THREE.MeshStandardMaterial({ color: 0x1b222b, roughness: 0.06, metalness: 0.0, transparent: true, opacity: 0, depthWrite: false, envMap: Look.envMap(G.renderer), polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+    pud = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 20), mat, n); pud.frustumCulled = false; pud.visible = false; pud.renderOrder = 1;
+    for (let i = 0; i < n; i++) {
+      const s = rng() * Track.total, f = Track.frame(s, F), side = banked ? 1 : rng() < 0.5 ? 1 : -1, lat = side * (HW - 0.9 - rng() * 2.2);
+      Vt.set(-f.lz, 0, f.lx).normalize(); const dh = surfY(f, lat + 0.5) - surfY(f, lat - 0.5); Vl.set(f.lx, dh, f.lz).normalize(); Vn.crossVectors(Vt, Vl).normalize(); if (Vn.y < 0) Vn.negate();
+      M4.makeBasis(Vt, Vl, Vn); Q.setFromRotationMatrix(M4); const ln = 1.4 + rng() * 2.6, wd = 0.7 + rng() * 1.1;
+      M4.compose(V.set(f.x + f.lx * lat, surfY(f, lat) + 0.03, f.z + f.lz * lat).addScaledVector(Vn, 0.01), Q, S.set(ln, wd, 1)); pud.setMatrixAt(i, M4);
+    }
+    G.envGroup.add(pud);
+  }
+  /* ---- reflets en temps réel (Hyper Max) : un cube de reflets autour de la voiture du joueur ---- */
+  function cubeUpdate(G) {
+    if (!cube) { cube = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); cubeCam = new THREE.CubeCamera(1, 1600, cube); }
+    if ((cubeN = (cubeN + 1) % 5) !== 0) return; const p = G.player, vis = p.group.visible;
+    p.group.visible = false; if (strip) strip.visible = false; const env = WET.uEnv.value; WET.uEnv.value = null;          // le cube ne doit pas s'échantillonner lui-même
+    cubeCam.position.set(p.x, (p.y || 0) + 1.1, p.z); cubeCam.update(G.renderer, G.scene); p.group.visible = vis; WET.uEnv.value = env;
+    cube.texture.needsPMREMUpdate = true;
+  }
+  function envSet(G, on) {
+    const pm = Look.paint, env = on && cube ? cube.texture : Look.envMap(G.renderer);
+    if (pm && pm.envMap !== env) { pm.envMap = env; pm.needsUpdate = true; }
+    if (GLASS_MAT.envMap !== env) { GLASS_MAT.envMap = env; GLASS_MAT.needsUpdate = true; }
+    if (pud && pud.material.envMap !== env) { pud.material.envMap = env; pud.material.needsUpdate = true; }
+    WET.uEnv.value = on && cube ? cube.texture : null;
+  }
+  /* ---- disques de frein qui rougissent (Hyper) ---- */
+  function buildBrakes(G) {
+    const n = G.cars.length * 4; heat = new Float32Array(G.cars.length);
+    brakes = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 0.025, 18).rotateZ(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), n);
+    brakes.frustumCulled = false; brakes.count = 0; G.scene.add(brakes);
+  }
+  function brakesUpdate(G, dt) {
+    if (!brakes) buildBrakes(G); let k = 0;
+    if (Look.level >= 3) for (let i = 0; i < G.cars.length; i++) {
+      const c = G.cars[i]; if (!c || c.absent || c.gone || !c.group.visible || !c.wheels) continue;
+      const v = Math.abs(c.vf || 0), h = heat[i] = clamp(heat[i] + (c.brk > 0.2 ? c.brk * v / 55 * 1.4 : 0) * dt - (0.18 + v * 0.004) * dt, 0, 1); if (h < 0.04) continue;
+      CC.setRGB(h, h * h * 0.42, h * h * h * h * 0.12); c.pivot.updateMatrixWorld();
+      for (const w of c.wheels) { if (k >= brakes.instanceMatrix.count) break; M5.makeScale(1, w.r, w.r).premultiply(M4.makeTranslation(w.x, w.y, w.z)).premultiply(c.pivot.matrixWorld); brakes.setMatrixAt(k, M5); brakes.setColorAt(k, CC); k++; }
+    }
+    brakes.count = k; if (k) { brakes.instanceMatrix.needsUpdate = true; if (brakes.instanceColor) brakes.instanceColor.needsUpdate = true; }
+  }
+  /* ---- salissures et gomme (Hyper et plus) : le bas de caisse se couvre de terre ou de gomme, une voiture par image ---- */
+  function wearUpdate(G, dt) {
+    const dirtT = Track.def && Track.def.surface === 'dirt', base = dirtT ? [0.36, 0.26, 0.17].map(lin) : [0.1, 0.1, 0.11].map(lin);
+    for (const c of G.cars) { if (!c || c.absent || c.gone) continue; const v = Math.abs(c.vf || 0), off = c.pj && Math.abs(c.pj.lat) > Track.HW; c.dirt = Math.min(0.7, (c.dirt || 0) + dt * v / 60 * (0.0025 * (dirtT ? 5 : 1) + Weather.wet * 0.006 + (off ? 0.03 : 0))); }
+    const c = G.cars[frame % G.cars.length]; if (!c || c.absent || !c.restPos || (c.dirt || 0) - (c.dirtAp || 0) < 0.03) return;
+    const ca = c.bodyMesh.geometry.attributes.color, A = ca.array, R = c.restPos, d0 = c.dirtAp || 0, d1 = c.dirt;
+    for (let i = 0; i < A.length / 3; i++) { const y = R[i * 3 + 1], wgt = clamp(1.05 - (y - 0.1) / 0.85, 0.12, 1), t = wgt * (d1 - d0) / Math.max(0.05, 1 - wgt * d0); for (let k = 0; k < 3; k++) A[i * 3 + k] += (base[k] - A[i * 3 + k]) * t; }
+    ca.needsUpdate = true; c.dirtAp = d1;
+  }
+  /* ---- branchements ---- */
+  function onStart(G) {
+    const sky = G.raceSky(), path = SKY_PATH[sky], dur = G.race.laps * (Track.def.lapEst || 30);
+    evo = path && dur >= 240 && !G.special && !G.practice && !(typeof Tuto !== 'undefined' && Tuto.on) ? { path, dur } : null; green = 0;
+    if (Track.id !== trackId || !bins || !strip || strip.parent !== G.envGroup) { trackId = Track.id; lineReset(); buildStrip(G); buildPuddles(G); }
+    if (heat) heat.fill(0);
+    fxK = Look.level >= 4 ? 2 : 1;
+    if (evo) skyBlend(G, 0);
+  }
+  function update(G, dt) {
+    frame++; const R = G.race, L = Look.level;
+    if (evo && R.state === 'green') { green += dt; skyBlend(G, green / evo.dur); }
+    if (G.clouds) G.clouds.rotation.y += dt * (0.004 + (Weather.windSpd || 0) * 0.0012);          // les nuages dérivent
+    CROWD_U.uTime.value += dt; CROWD_U.uCheer.value = R.state === 'finished' ? 1 : R.state === 'green' ? 0.45 : 0.25;
+    const w = Weather.wet || 0; WET.uWet.value = w; WET.uWetR.value = L >= 4 ? w * 0.55 : 0;
+    if (bins && R.state !== 'menu') lineFeed(G);
+    /* bande qui sèche : visible quand la pluie a cessé et que la piste est encore mouillée */
+    if (strip) {
+      const r = Weather.rain || 0, wl = w * lerp(0.4, 1, clamp(r * 6, 0, 1)), on = L >= 2 && w > 0.04 && wl < w - 0.02 && R.state !== 'menu';
+      strip.visible = on;
+      if (on) {
+        const lin2 = Post.wanted(G), fw = 1 - 0.28 * w, fl = 1 - 0.28 * wl, k = (lin2 ? fl / fw : Math.pow(fl / fw, 1 / 2.2)) - 1;
+        strip.material.color.setRGB(k, k, k, lin2 ? THREE.LinearSRGBColorSpace : THREE.SRGBColorSpace);
+        if ((stripT += dt) > 2) { stripT = 0; placeStrip(); }
+      }
+    }
+    if (pud) { const op = L >= 1 ? clamp((w - 0.3) / 0.45, 0, 1) * 0.78 : 0; pud.visible = op > 0.01 && R.state !== 'menu'; pud.material.opacity = op; }
+    if (L >= 4 && R.state !== 'menu' && !Duo.on) { cubeUpdate(G); envSet(G, true); } else envSet(G, false);
+    brakesUpdate(G, dt);
+    if (L >= 3 && (R.state === 'green' || R.state === 'caution')) wearUpdate(G, dt);
+    Drops.update(G, dt);
+  }
+  return { onStart, update, get fxK() { return fxK; }, skyBlend };
+})();
+
+/* ---------- branchements ---------- */
+{
+  const G = Game;
+  const sr = G.startRace; G.startRace = function (seed) { const r = sr.call(this, seed); try { Amb.onStart(this); } catch (e) { console.warn(e); } for (const c of this.cars) { if (c.dirt) { c.dirt = 0; c.dirtAp = 0; } } return r; };
+  const up = G.update; G.update = function (dt) { up.call(this, dt); try { Amb.update(this, dt); } catch (e) { if (!this._ambErr) { this._ambErr = 1; console.warn(e); } } };
+  /* Hyper Max : particules doublées */
+  const sp = FX.sparks, db = FX.debris, sm = FX.smoke;
+  FX.sparks = (x, y, z, vx, vz, n) => sp(x, y, z, vx, vz, Math.round(n * Amb.fxK));
+  FX.debris = (x, y, z, vx, vz, dx, dz, speed, n, pal, big) => db(x, y, z, vx, vz, dx, dz, speed, Math.round(n * Amb.fxK), pal, big);
+  FX.smoke = (x, y, z, vx, vy, vz, size, life, r, g, b, a) => { sm(x, y, z, vx, vy, vz, size, life, r, g, b, a); if (Amb.fxK > 1) sm(x + (Math.random() - 0.5) * 0.6, y + 0.2, z + (Math.random() - 0.5) * 0.6, vx * 0.9, vy * 1.2, vz * 0.9, size * 0.8, life * 1.2, r, g, b, a * 0.7); };
+  /* voiture remise en état : plus de salissures */
+  const pl = Car.prototype.place; Car.prototype.place = function (s, lat) { const r = pl.call(this, s, lat); this.dirt = 0; this.dirtAp = 0; return r; };
+}

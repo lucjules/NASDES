@@ -22,7 +22,7 @@ let _adTex = null;
 /* S : contexte fourni par buildWorld (maillages d'échantillons de la piste, aides de placement) */
 function buildScenery(B, S, parent) {
   const { N, ds, pt, hh, E, lat0, tierD, tierH, standTiers, M, UP, strip, outerH } = S, PT = CFG.pit;
-  const LV = S.level == null ? 2 : S.level, dens = [0.35, 0.7, 1][LV];                                            // niveau de détail : 0 léger · 1 moyen · 2 complet
+  const LV = S.level == null ? 2 : S.level, dens = [0.35, 0.7, 1, 1.6][LV];          // 3 : Hyper (décor dense)                                            // niveau de détail : 0 léger · 1 moyen · 2 complet
   // ---- bandes de gomme dans les virages (la trajectoire basse et la haute)
   const RUB = rgb(0x30353d), RUB2 = rgb(0x343a43);
   const inCorner = (i) => isFinite(Track.cornerRadius(i * ds, 0));

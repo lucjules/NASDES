@@ -1581,3 +1581,8 @@ Object.assign(I18N.en, {
 "Relancer le test": "Run the test again",
 "Niveau proposé : {l}": "Suggested level: {l}"
 });
+
+/* OVALIA 2 · lot 6 : ambiance */
+Object.assign(I18N.en, {
+"Aube": "Dawn", "Fin d'après-midi": "Golden hour", "Les projecteurs s'allument": "The floodlights come on"
+});
