@@ -1,6 +1,6 @@
 # Publier OVALIA gratuitement
 
-OVALIA est un site **statique** : aucun serveur, aucune base de données, aucun build. Il suffit d'héberger le contenu du dépôt (`index.html`, `css/`, `js/`, `vendor/`, `icons/`, `manifest.webmanifest`, `sw.js`). Le jeu s'installe comme une application (PWA) et fonctionne **hors ligne** après la première visite.
+OVALIA est un site **statique** : aucun serveur, aucune base de données, aucun build. Il suffit d'héberger le contenu du dépôt (`index.html`, `css/`, `js/`, `vendor/`, `fonts/`, `icons/`, `manifest.webmanifest`, `sw.js`). Le jeu s'installe comme une application (PWA) et fonctionne **hors ligne** après la première visite.
 
 ## Option 1 — GitHub Pages (la plus simple)
 1. Dépôt GitHub → **Settings → Pages**.
@@ -26,8 +26,8 @@ Le jeu est servi en HTTPS par tous les hébergeurs ci-dessus, ce qui est **oblig
 ## Avant de publier : à vérifier toi-même
 - **Nom « OVALIA »** : vérifie la disponibilité (INPI / EUIPO / WIPO Global Brand Database, recherche web, stores d'applications) avant d'en faire un nom public. Le nom est défini à un seul endroit (`CFG.brand` dans `js/01-config.js`, + `manifest.webmanifest`, `index.html`, `README.md`).
 - **Marques** : les noms de sponsors, d'écuries et de pilotes sont fictifs ; ne pas y mettre de marques réelles.
-- **Licences** : Three.js (MIT) est inclus dans `vendor/three.min.js` ; aucun autre asset externe (sons, formes et textures sont générés par le code).
-- **Public mineur** (ados) : le jeu ne collecte aucune donnée et n'affiche aucune publicité. Les sauvegardes restent dans le navigateur (`localStorage`) — elles peuvent être exportées/importées depuis **PROFILS**.
+- **Licences** : Three.js (MIT) est inclus dans `vendor/three.min.js` ; les polices Barlow et Barlow Condensed (SIL Open Font License, texte dans `fonts/OFL.txt`) sont dans `fonts/` ; aucun autre asset externe (sons, formes et textures sont générés par le code).
+- **Public mineur** (ados) : le jeu ne collecte aucune donnée et n'affiche aucune publicité. Les sauvegardes restent dans le navigateur (`localStorage`) — elles peuvent être exportées/importées depuis **Réglages → Général**.
 - **Tester sur de vrais appareils** : fps sur téléphone d'entrée de gamme (et en qualité haute : ombres et reflets), inclinaison (gyroscope), manette / volant, écran partagé avec deux manettes, voix de synthèse (très variable selon les navigateurs).
 - **Logos et marques de la livrée** : les 8 marques de sponsors (NITROX, VOLTA…) sont inventées ; vérifie qu'aucune ne ressemble trop à une marque réelle avant publication.
 

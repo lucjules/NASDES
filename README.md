@@ -7,7 +7,8 @@ Jeu de course sur ovale (style NASCAR), jouable au clavier, à la manette, au vo
 ## Lancer
 - **En local** : ouvre `index.html` dans un navigateur récent (ça marche aussi depuis le disque, sans serveur).
 - **En ligne gratuitement** : voir [`docs/PUBLIER.md`](docs/PUBLIER.md) (GitHub Pages, Netlify, itch.io…). Servi en HTTPS, le jeu s'installe sur l'écran d'accueil et fonctionne hors ligne.
-- Au **premier lancement**, un **tutoriel guidé** (5 étapes, ~2 minutes) est proposé ; il se rejoue depuis « Comment jouer ».
+- L'accueil a **trois portes** : **Carrières**, **Course rapide**, **Réglages**. Entrée reprend la dernière carrière.
+- Au **premier lancement**, un **tutoriel guidé** (5 étapes, ~2 minutes) est proposé ; il se rejoue depuis **Réglages → Général**.
 
 ## Commandes
 | | Clavier (remappable) | Manette / volant | Tactile |
@@ -19,7 +20,7 @@ Jeu de course sur ovale (style NASCAR), jouable au clavier, à la manette, au vo
 | Caméra · rétroviseur | `C` · `M` | RB · Retour | — |
 | Replacer · pause | `R` · `P` `Échap` | LB · Start | — |
 
-Toutes les touches se remappent dans **RÉGLAGES → CALIBRAGE** ; sensibilité, zone morte, retour au centre, taille et visibilité des commandes, gaucher, taille de l'affichage y sont réglables avec un test en direct. Volants de jeu : l'axe de direction et les pédales se calibrent d'un geste. **À deux** (écran partagé) : le joueur 1 garde `ZQSD`/`WASD`, le joueur 2 prend les **flèches** ou la **2e manette**.
+Toutes les touches se remappent dans **Réglages → Commandes → Calibrage** ; sensibilité, zone morte, retour au centre, taille et visibilité des commandes, gaucher, taille de l'affichage y sont réglables avec un test en direct. Volants de jeu : l'axe de direction et les pédales se calibrent d'un geste. **À deux** (écran partagé) : le joueur 1 garde `ZQSD`/`WASD`, le joueur 2 prend les **flèches** ou la **2e manette**.
 
 ## Le jeu
 ### Conduite
@@ -68,7 +69,7 @@ Toutes les touches se remappent dans **RÉGLAGES → CALIBRAGE** ; sensibilité,
 - **Radio** retravaillée : meilleure voix disponible choisie automatiquement, débit réglable, moins de répétitions, grésillement plus discret ; **commentateurs**.
 
 ### Sauvegardes
-3 emplacements, export / import (texte), tolérance aux données corrompues et au stockage bloqué.
+Un seul joueur, **autant de carrières qu'on veut** (liste avec la catégorie, la saison, la manche et le classement). Réglages, trophées, livrée et **catégories débloquées** sont communs à toutes les carrières. Export / import (texte) dans **Réglages → Général**, tolérance aux données corrompues et au stockage bloqué. Les sauvegardes de la première version d'OVALIA ne sont pas reprises.
 
 ## Paramètres d'URL (utiles pour tester)
 `?menu=0` démarrer la course directement · `?track=short|inter|super|roval|dirt|tri|eight|road` · `?seed=7` course reproductible · `?debug=1` (ou `F3`) fps · `?fixedres=1` désactive la résolution adaptative · `?touch=1` force l'interface tactile.
@@ -88,10 +89,11 @@ Scripts classiques (pas de modules, pas de build) chargés dans l'ordre de `inde
 | `js/06-fx.js`, `06b-night.js`, `07-pit.js` | effets, nuit et pluie, stands |
 | `js/08-input.js`, `09-camera.js`, `09b-replay.js` | commandes, caméras, rétroviseur, replay, mode photo |
 | `js/10-ai.js`, `11-assist.js` | adversaires, aides à la conduite |
-| `js/12-save.js`, `13-career.js`, `13b-meta.js`, `13c-career2.js` | sauvegardes, carrière (logique pure), pilotes/écuries/histoire/trophées, ton pilote/fans/interviews/sponsor/Hall of Fame |
+| `js/12-save.js`, `13-career.js`, `13b-meta.js`, `13c-career2.js`, `13d-cats.js` | sauvegarde (un joueur, liste de carrières), carrière (logique pure), pilotes/écuries/histoire/trophées, ton pilote/fans/interviews/sponsor/Hall of Fame |
 | `js/14-sound.js`, `14b-audio2.js` | moteur et mixage ; effets, musique, radio, commentateurs, voix |
 | `js/15-game.js`, `15b-meta-ui.js`, `15c-rules.js`, `15d-career-ui.js` | jeu (course, HUD, menus) ; écrans de carrière ; règles (qualifs, voiture de sécurité, manches, pénalités, stands pilotés) ; écrans du pilote |
-| `js/15e-modes.js`, `15f-duo.js`, `15g-ui.js` | scénarios, école, défi du jour, coupes ; écran partagé ; tutoriel, HUD avancé, accessibilité |
+| `js/15e-modes.js`, `15f-duo.js`, `15g-ui.js`, `15h-menus.js` | scénarios, école, défi du jour, coupes ; écran partagé ; tutoriel, HUD avancé, accessibilité ; accueil, liste des carrières, réglages en groupes, vignettes |
+| `fonts/` | polices Barlow et Barlow Condensed (licence OFL), incluses pour fonctionner hors ligne |
 | `js/16-main.js`, `17-pwa.js` | démarrage, installation PWA |
 
 `window.NASDES` expose les modules à la console (`NASDES.CFG`, `NASDES.Game`, `NASDES.Rules`, `NASDES.Career2`…).

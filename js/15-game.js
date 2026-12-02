@@ -6,7 +6,7 @@ const Game = {
   time: 0, paused: false, cars: [], player: null, order: [], hudT: 0, towerT: 0, resT: 0, fps: 60, rng: Math.random, seed: 0,
   race: { state: 'grid', t: 0, goTime: CFG.race.goTime, laps: CFG.race.laps, finishCount: 0, greenTime: 0, endT: -1, flag: 'green', flagT: 0, clearT: 0, noTrigT: 0 },
   stats: { mistakes: 0, impacts: 0, heavy: 0, cautions: 0, tows: 0, outs: 0, pits: 0 }, flagBanner: null, pitReq: false,
-  profile: null, root: null, career: null, mode: 'quick', venue: null, panelOpen: false, storyOpen: false, hubOpen: false, newcOpen: false, seasonOpen: false, calibOpen: false, slotsOpen: false, setupOpen: false, ncPhys: 0, plan: { comp: 1, fuel: 0, df: 0, press: 0 }, ncLevel: 1, calibBack: null, sponsors: [], passes: 0, passCool: {}, ahead: null, report: null, raceSpent: 0, garageOpen: false, titleOpen: false, settingsOpen: false, howOpen: false,
+  profile: null, root: null, career: null, mode: 'quick', venue: null, panelOpen: false, storyOpen: false, hubOpen: false, newcOpen: false, seasonOpen: false, calibOpen: false, careersOpen: false, setupOpen: false, ncPhys: 0, plan: { comp: 1, fuel: 0, df: 0, press: 0 }, ncLevel: 1, calibBack: null, sponsors: [], passes: 0, passCool: {}, ahead: null, report: null, raceSpent: 0, garageOpen: false, titleOpen: false, settingsOpen: false, howOpen: false,
   perf: { acc: 0, n: 0, good: 0, ratio: 1, min: 0.55, max: 1, adaptive: true },
   rand() { return this.rng(); },
 
@@ -76,11 +76,12 @@ const Game = {
       if (this.storyOpen) return;
       if (this.panelOpen) return this.closePanel();
       if (this.setupOpen) return this.closeSetup();
-      if (this.slotsOpen) return this.closeSlots();
+      if (this.careersOpen) { this.hideCareers(); return this.showTitle(); }
       if (this.calibOpen) return this.closeCalib();
       if (this.settingsOpen) return this.closeSettings();
       if (this.howOpen) return this.closeHow();
-      if (this.titleOpen || this.garageOpen || this.hubOpen || this.newcOpen || this.seasonOpen) return;
+      if (this.newcOpen) { this.hideNewc(); return this.showCareers(); }
+      if (this.titleOpen || this.garageOpen || this.hubOpen || this.seasonOpen) return;
       this.setPause(!this.paused);
     });
     $('btnAgain').addEventListener('pointerdown', (e) => { e.preventDefault(); this.onAgain(); });
@@ -88,10 +89,11 @@ const Game = {
     $('btnGarage').addEventListener('pointerdown', (e) => { e.preventDefault(); if (this.special) { $('results').classList.remove('on'); this.endSpecial(); this.startRace(); this.race.state = 'menu'; this.openPanel('special', () => this.showTitle()); } else if (this.mode === 'career') this.careerContinue(true); else this.showGarage(); });
     $('gUp').addEventListener('pointerdown', (e) => { const x = e.target.closest ? e.target.closest('[data-brx]') : null; if (x) { e.preventDefault(); this.resetBranch(x.dataset.brx); return; } const b = e.target.closest ? e.target.closest('.buy') : null; if (b && !b.classList.contains('max')) { e.preventDefault(); this.buy(b.dataset.cat, b.dataset.br); } });
     const tap = (id, fn) => $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
-    tap('tPlay', () => this.openCareer());
+    tap('tPlay', () => this.showCareers()); tap('crBack', () => { this.hideCareers(); this.showTitle(); });
+    $('crList').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-cr]') : null; if (!c) return; e.preventDefault(); e.stopPropagation(); this.careerAct(c.dataset.cr, c.dataset.id, c); });
     tap('tQuick', () => { this.endSpecial(); this.hideTitle(); this.setMode('quick'); if (this.gridMode !== 'quick') { this.startRace(); this.race.state = 'menu'; } this.showGarage(); });     // la grille préparée par la carrière n'est pas celle d'une course rapide
     tap('hubGo', () => this.beginRace()); tap('hubGarage', () => { this.hideHub(); this.showGarage(); }); tap('hubMenu', () => { this.hideHub(); this.showTitle(); });
-    tap('ncGo', () => this.startNewCareer()); tap('ncBack', () => { this.hideNewc(); this.showTitle(); });
+    tap('ncGo', () => this.startNewCareer()); tap('ncBack', () => { this.hideNewc(); this.showCareers(); });
     tap('seGo', () => this.afterSeason());
     tap('calBack', () => this.closeCalib());
     tap('btnSetup', () => this.showSetup()); tap('suBack', () => this.closeSetup());
@@ -100,15 +102,10 @@ const Game = {
     $('ncDriver').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-kit]') : null; if (c) { e.preventDefault(); this.kitAct(c.dataset.kit); } });
     $('ncDriver').addEventListener('input', () => this.readDriverForm());
     $('ncPhys').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('.opt') : null; if (c) { e.preventDefault(); this.ncPhys = +c.dataset.p; this.renderNewc(); } });
-    tap('tSlots', () => this.showSlots()); tap('slBack', () => this.closeSlots());
-    $('slList').addEventListener('pointerdown', (e) => {
-      const d = e.target.closest ? e.target.closest('.del') : null, c = e.target.closest ? e.target.closest('.slot') : null; if (!c) return; e.preventDefault();
-      const i = +c.dataset.i; if (d) this.askDeleteSlot(i, d); else this.switchSlot(i);
-    });
-    tap('slExport', () => this.exportSave()); tap('slImport', () => this.importSave());
     $('slFile').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => this.doImport(String(r.result)); r.onerror = () => this.slotMsg(T('Fichier illisible')); r.readAsText(f); e.target.value = ''; });
     $('ncLevels').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('.opt') : null; if (c) { e.preventDefault(); this.ncLevel = +c.dataset.v; this.renderNewc(); } });
-    tap('tSettings', () => this.showSettings()); tap('tHelp', () => this.showHow());
+    tap('tSettings', () => this.showSettings());
+    $('setNav').addEventListener('pointerdown', (e) => { const g = e.target.closest ? e.target.closest('[data-g]') : null; if (!g) return; e.preventDefault(); this.setGroup = g.dataset.g; this.renderSettings(); });
     tap('btnSetBack', () => this.closeSettings()); tap('btnHowBack', () => this.closeHow());
     tap('tuSkip', () => Tuto.stop(this, false)); tap('btnTuto', () => { this.closeHow(); if (this.paused) this.setPause(false); Tuto.start(this); });
     tap('qySkip', () => Qualy.finish(this, true)); tap('qrGo', () => Qualy.go(this));
@@ -125,7 +122,7 @@ const Game = {
     $('setRows').addEventListener('change', (e) => { const r = e.target; if (r.classList && r.classList.contains('srange')) this.setOpt(r.dataset.k, +r.value); });
     $('setRows').addEventListener('pointerdown', (e) => {
       const c = e.target.closest ? e.target.closest('.chip') : null; if (!c) return; e.preventDefault();
-      if (c.id === 'fsBtn') this.toggleFullscreen(); else if (c.id === 'calBtn') this.showCalib('settings'); else this.setOpt(c.dataset.k, +c.dataset.v);
+      if (c.dataset.sa) this.settingsAct(c.dataset.sa, c); else this.setOpt(c.dataset.k, +c.dataset.v);
     });
     $('calRows').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('.chip') : null; if (!c) return; e.preventDefault(); if (c.dataset.act) this.calAct(c.dataset.act); else if (c.dataset.k) this.setOpt(c.dataset.k, +c.dataset.v); });
     const rs = $('btnReset'); let rT = 0;                                     // réinitialisation en deux temps
@@ -743,12 +740,12 @@ const Game = {
     for (const a of Ach.check(meta, x)) { this.toast(T('Trophée : {n}', { n: T(a.name) }), 3600); this.cashPop('🏆 ' + T(a.name)); }
   },
   /* ---------- menus : titre, réglages, calibrage, aide, pause ---------- */
-  overlayOpen() { return this.panelOpen || this.storyOpen || this.setupOpen || this.titleOpen || this.garageOpen || this.settingsOpen || this.howOpen || this.hubOpen || this.newcOpen || this.seasonOpen || this.calibOpen || this.slotsOpen; },
-  syncMenu() { document.body.classList.toggle('inmenu', this.titleOpen || this.garageOpen || this.hubOpen || this.newcOpen || this.seasonOpen); },
+  overlayOpen() { return this.panelOpen || this.storyOpen || this.setupOpen || this.titleOpen || this.garageOpen || this.settingsOpen || this.howOpen || this.hubOpen || this.newcOpen || this.seasonOpen || this.calibOpen || this.careersOpen; },
+  syncMenu() { document.body.classList.toggle('inmenu', this.titleOpen || this.garageOpen || this.hubOpen || this.newcOpen || this.seasonOpen || this.careersOpen); },
   /* changement de langue : on redessine ce qui est ouvert */
   relang() {
     if (this.titleOpen) this.showTitleInfo();
-    if (this.settingsOpen) this.renderSettings(); if (this.calibOpen) this.renderCalib(); if (this.slotsOpen) this.renderSlots();
+    if (this.settingsOpen) this.renderSettings(); if (this.calibOpen) this.renderCalib(); if (this.careersOpen) this.renderCareers();
     if (this.garageOpen) this.renderGarage(); if (this.hubOpen) this.renderHub(); if (this.newcOpen) this.renderNewc(); if (this.seasonOpen) this.showSeason();
     if (this.paused) this.renderPauseObj(); if (this.howOpen) this.renderHow();
     try { translateDom(document.body); } catch (e) {}
@@ -763,13 +760,6 @@ const Game = {
     $('stBtns').onpointerdown = (e) => { const c = e.target.closest ? e.target.closest('[data-ch]') : null; if (!c) return; e.preventDefault(); $('story').classList.remove('on'); this.storyOpen = false; if (c.dataset.ch === 'go') Tuto.start(this); else { this.root.meta.tuto = 1; this.persist(); } };
     this.storyOpen = true; $('story').classList.add('on');
   },
-  showTitleInfo() {
-    const r = this.root, c = r.career, C = CFG.career;
-    $('tPlaySub').textContent = c.started ? T(C.divs[c.div].name) + ' · ' + T('saison {n}', { n: c.season }) + ' · ' + T('manche {a}/{b}', { a: Math.min(c.round + 1, C.races), b: C.races }) : T('Nouvelle carrière : saisons, championnat, rival');
-    $('tQuickSub').textContent = r.stats.races > 0 ? T('Course n°{n}', { n: r.raceNo }) + ' · ' + fmtMoney(r.money) : T('Une course, tout de suite');
-    $('tSlotsSub').textContent = T('Profil {n}', { n: Save.active + 1 });
-    { const nm = Object.keys(r.meta.medals).length, na = ACH.filter((q) => r.meta.ach[q.id]).length; $('tSpecialSub').textContent = T('{n} médailles · {t} trophées', { n: nm, t: na }); }
-  },
   hideTitle() { this.titleOpen = false; $('title').classList.remove('on'); this.syncMenu(); },
   optRows(groups) {
     const o = this.profile.opt, touch = Input.state.touch, career = this.mode === 'career'; let h = '';
@@ -782,21 +772,12 @@ const Game = {
     }
     return h;
   },
-  renderSettings() {
-    const hd = (t) => '<h3 style="margin:12px 0 0;font-size:12px;letter-spacing:.1em;opacity:.7">' + t + '</h3>';
-    let h = hd(T(this.mode === 'career' ? 'CARRIÈRE' : 'COURSE')) + this.optRows(['race']) + hd(T('AIDES À LA CONDUITE')) + this.optRows(['assist']) + hd(T('AFFICHAGE ET SON')) + this.optRows(['view']) + hd(T('ACCESSIBILITÉ')) + this.optRows(['acc']);
-    h += hd(T('COMMANDES')) + '<div class="srow"><div class="sl"><b>' + T('Calibrage des commandes') + '</b><small>' + T('Sensibilité, zone morte, touches, manette, volant, commandes tactiles — avec un test en direct') + '</small></div><div class="chips"><div class="chip" id="calBtn" role="button">' + T('Ouvrir ▸') + '</div></div></div>';
-    if (document.fullscreenEnabled || document.webkitFullscreenEnabled) h += '<div class="srow"><div class="sl"><b>' + T('Plein écran') + '</b></div><div class="chips"><div class="chip" id="fsBtn" role="button">' + T('Basculer') + '</div></div></div>';
-    $('setRows').innerHTML = h;
-    $('setNote').textContent = Save.ok ? T('Les réglages sont sauvegardés (communs à tous les profils).') : T('Sauvegarde indisponible : les réglages seront perdus à la fermeture.');
-  },
   setOpt(k, v) {
     if (!(k in Save.OPT_MAX)) return;
     this.profile.opt[k] = clamp(Math.round(v), 0, Save.OPT_MAX[k]);
     this.applyOptions(); Sound.setVolume(VOLUMES[this.profile.opt.vol]); this.persist();
     if (this.settingsOpen) this.renderSettings(); if (this.calibOpen) this.renderCalib();
   },
-  showSettings() { this.settingsOpen = true; this.renderSettings(); $('settings').classList.add('on'); },
   closeSettings() { this.settingsOpen = false; $('settings').classList.remove('on'); },
   showHow() { this.howOpen = true; this.renderHow(); $('howto').classList.add('on'); },
   renderHow() {
@@ -881,7 +862,7 @@ const Game = {
   },
   startNewCareer() {
     const lv = this.ncLevel, L = CFG.career.levels[lv], o = this.root.opt;
-    this.readDriverForm(); this.root.career = Career.start(lv, (Math.random() * 2147483000 + 1) | 0); this.root.career.phys = this.ncPhys; this.linkCareer();
+    this.readDriverForm(); const cr0 = Career.start(lv, (Math.random() * 2147483000 + 1) | 0); cr0.phys = this.ncPhys; cr0.cat = 'stock'; this.root.career = cr0; this.linkCareer();
     const dd = this.ncDriver || Career2.defaults().driver; this.career.driver = JSON.parse(JSON.stringify(dd)); this.root.meta.paint.num = dd.num; this.applyPaint && this.applyPaint(); this._ncDrawn = false; this.ncDriver = null;
     Career2.sponsorOffers(this.career); Career2.mail(this.career, 'Écurie', 'Bienvenue', 'Bienvenue dans l\'équipe. Choisis ton sponsor de saison dans ÉCURIE, et bonne chance pour ta première course !');
     o.assist = L.assist; o.dmg = L.dmg; o.coach = 1; o.hint = 0; o.autogas = Input.state.touch && lv === 0 ? 1 : 0;
@@ -1065,36 +1046,12 @@ const Game = {
     if (this.settingsOpen || this.howOpen || this.calibOpen) return;
     if (this.newcOpen) { this.startNewCareer(); return; }
     if (this.seasonOpen) { this.afterSeason(); return; }
-    if (this.titleOpen) { this.openCareer(); return; }
+    if (this.titleOpen) { this.titleEnter(); return; }
+    if (this.careersOpen) { this.titleEnter(); return; }
     if (this.hubOpen) { this.beginRace(); return; }
     if (this.garageOpen) { this.onStart(); return; }
     if (this.mode === 'career') { if (this.race.state === 'finished' && $('results').classList.contains('on')) this.onAgain(); return; }    // en carrière, on ne recommence pas une manche
     if (this.race.state === 'menu') this.beginRace(); else this.startRace();
-  },
-  resetProgress() {            // réinitialise le profil actif (les autres profils et les réglages restent intacts)
-    this.root = Save.wipeSlot(Save.active); this.linkCareer(); this.setMode('quick'); this.gridMode = null; this.applyUpgrades(this.player); this.applyOptions(); this.renderGarage(); this.toast(T('Progression réinitialisée'), 1600);
-  },
-  /* ---------- profils (3 emplacements) et export / import ---------- */
-  slotMsg(t) { $('slMsg').textContent = t; },
-  showSlots() { this.slotsOpen = true; this.slotMsg(''); this.renderSlots(); $('slots').classList.add('on'); },
-  closeSlots() { this.slotsOpen = false; $('slots').classList.remove('on'); this.showTitleInfo(); },
-  renderSlots() {
-    let h = '';
-    for (let i = 0; i < Save.SLOTS; i++) {
-      const f = Save.slotInfo(i), cs = CFG.career.divs;
-      const line = f.empty ? T('Vide : nouvelle partie') : (f.started ? T('Saison {s} · {d} · {m}', { s: f.season, d: T(cs[f.div].name), m: fmtMoney(f.money) }) : T('Course rapide · {m}', { m: fmtMoney(f.money) })) + ' · ' + T('{n} courses', { n: f.races });
-      h += '<div class="slot' + (f.active ? ' on' : '') + '" data-i="' + i + '" role="button"><div class="si"><b>' + T('Profil {n}', { n: i + 1 }) + (f.active ? ' ✓' : '') + '</b><span>' + line + '</span></div>' + (f.empty ? '' : '<div class="del" role="button">' + T('SUPPRIMER') + '</div>') + '</div>';
-    }
-    $('slList').innerHTML = h;
-  },
-  switchSlot(i) {
-    if (i === Save.active) return;
-    this.persist(); this.root = Save.select(i); this.linkCareer(); this.setMode('quick'); this.gridMode = null; this.applyUpgrades(this.player); this.applyOptions();
-    this.renderSlots(); this.slotMsg(T('Profil {n} chargé', { n: i + 1 })); this.showTitleInfo();
-  },
-  askDeleteSlot(i, el) {       // suppression en deux temps
-    if (el._t && performance.now() - el._t < 3000) { const r = Save.wipeSlot(i); if (i === Save.active && r) { this.root = r; this.linkCareer(); this.setMode('quick'); this.gridMode = null; this.applyUpgrades(this.player); } this.renderSlots(); this.slotMsg(T('Profil supprimé')); this.showTitleInfo(); return; }
-    el._t = performance.now(); el.textContent = T('CONFIRMER ?'); setTimeout(() => { if (el.isConnected && el._t && performance.now() - el._t >= 2900) { el._t = 0; el.textContent = T('SUPPRIMER'); } }, 3000);
   },
   exportSave() {
     const text = Save.exportText(); $('slText').value = text;
@@ -1104,13 +1061,6 @@ const Game = {
       document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
       this.slotMsg(T('Fichier téléchargé. Le texte est aussi dans la zone ci-dessous (copie manuelle possible).'));
     } catch (e) { this.slotMsg(T('Téléchargement impossible : copie le texte de la zone ci-dessous.')); }
-  },
-  importSave() { const t = $('slText').value.trim(); if (t.length > 20 && t[0] === '{') this.doImport(t); else $('slFile').click(); },
-  doImport(text) {
-    const r = Save.importText(text, Save.active);
-    if (!r.ok) { this.slotMsg(r.error === 'size' ? T('Fichier trop gros') : T('Sauvegarde invalide : rien n\'a été modifié')); return; }
-    this.root = Save.select(Save.active); this.linkCareer(); this.setMode('quick'); this.gridMode = null; this.applyUpgrades(this.player); this.applyOptions();
-    $('slText').value = ''; this.renderSlots(); this.slotMsg(T('Sauvegarde importée')); this.showTitleInfo();
   },
   /* la carrière est une seconde « progression » (argent, améliorations, statistiques) : même forme que la course rapide ; les réglages (opt) sont partagés */
   linkCareer() { const r = this.root; Object.defineProperty(r.career, 'opt', { get: () => r.opt, enumerable: false, configurable: true }); this.career = r.career; },
@@ -1322,6 +1272,7 @@ const Game = {
     this.toast(T('Rétroviseur : {n}', { n: T(['Auto', 'Oui', 'Non'][o.mirror]) }), 1200);
   },
   render() {
+    if (this.careersOpen || this.settingsOpen) return;           // écrans opaques : inutile de dessiner la scène en dessous
     const cam = this.camera, p = this.player;
     if (Photo.on) Photo.apply(cam);
     this.sky.position.copy(cam.position);
