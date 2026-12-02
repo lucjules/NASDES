@@ -1640,3 +1640,26 @@ Object.assign(I18N.en, {
 "Titre national en GT": "National title in GT", "Titre national en Monoplaces": "National title in Single-seaters",
 "drapeau bleu ignoré": "blue flag ignored", "règle des deux gommes": "two-compound rule"
 });
+
+/* OVALIA 3 · lot 3 : règles et course */
+Object.assign(I18N.en, {
+"grainage": "graining", "DRAPEAU ROUGE": "RED FLAG", "Course interrompue : la piste est nettoyée, réparations autorisées": "Race stopped: the track is being cleared, repairs allowed",
+"REPRISE DERRIÈRE LA VOITURE DE SÉCURITÉ": "RESTART BEHIND THE SAFETY CAR", "Limites de piste : avertissement {n}/3": "Track limits: warning {n}/3",
+"Ordre d'équipe : {n} te laisse passer": "Team order: {n} lets you through", "Ordre d'équipe : laisse passer {n}": "Team order: let {n} through",
+"Gommes au prochain arrêt": "Tyres at the next stop", "Tour {n}/{m} : {t} · meilleur {b}": "Lap {n}/{m}: {t} · best {b}", "Q{s} : P{r}, QUALIFIÉ": "Q{s}: P{r}, THROUGH",
+"Séance : tour {n}/{m} · {t}": "Session: lap {n}/{m} · {t}", "meilleur {b}": "best {b}", "Élimination · Q{s} : {t}": "Knockout · Q{s}: {t}",
+"Merci, consigne respectée": "Thanks, order followed", "Consigne ignorée : ton écurie est mécontente": "Order ignored: your team is unhappy", "Calé ! Redémarrage…": "Stalled! Restarting…",
+"Trop de gaz : les roues patinent": "Too much throttle: wheelspin", "Bon départ !": "Good start!", "COURSE SPRINT": "SPRINT RACE", "COURSE PRINCIPALE": "FEATURE RACE",
+"IA adaptative : niveau des adversaires {d}": "Adaptive AI: opponent level {d}", "Gommes : {c}": "Tyres: {c}", "WEEK-END SPRINT": "SPRINT WEEKEND",
+"Course sprint courue : place à la course principale.": "Sprint race done: now the feature race.", "D'abord une course sprint (35 % de la distance, points ×0,35), puis la course principale.": "First a sprint race (35% distance, points ×0.35), then the feature race.",
+"Format des qualifications": "Qualifying format", "Un tour lancé · une séance de 3 tours (le meilleur compte) · élimination en 3 parties (Q1, Q2, Q3)": "One flying lap · a 3-lap session (best counts) · 3-part knockout (Q1, Q2, Q3)",
+"Un tour": "One lap", "Séance": "Session", "Élimination": "Knockout", "Drapeau rouge": "Red flag", "Après un gros accident, la course est interrompue puis reprend derrière la voiture de sécurité": "After a big crash the race is stopped, then restarts behind the safety car",
+"Limites de piste": "Track limits", "Circuits routiers : couper un virage = avertissement ; au 4e, pénalité": "Road courses: cutting a corner = warning; on the 4th, a penalty",
+"Lest des vainqueurs (carrière)": "Success ballast (career)", "10 kg par victoire de la saison, 50 kg au plus": "10 kg per win this season, 50 kg max",
+"Grille inversée (carrière)": "Reversed grid (career)", "Sans qualifications, les 8 premiers partent dans l'ordre inverse": "Without qualifying, the top 8 start in reverse order",
+"Ordres d'équipe (carrière)": "Team orders (career)", "Le mieux classé au championnat passe devant son coéquipier": "The better-placed driver in the championship goes ahead of the teammate",
+"IA adaptative": "Adaptive AI", "Après chaque course, le niveau des adversaires suit tes résultats": "After each race, the opponents' level follows your results",
+"Erreurs de l'IA": "AI mistakes", "Sorties de piste et accrochages entre adversaires": "Off-track moments and contact between opponents", "Rares": "Rare", "Normales": "Normal", "Fréquentes": "Frequent",
+"Embrayage au départ": "Clutch at the start", "Boîte manuelle, départ arrêté : dose les gaz aux feux (trop = patinage, pas assez = calage)": "Manual gearbox, standing start: balance the throttle at the lights (too much = wheelspin, too little = stall)",
+"limites de piste": "track limits"
+});

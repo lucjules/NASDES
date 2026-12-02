@@ -677,3 +677,10 @@ body.cb1 .btn{background:var(--y)}
 @media (max-width:760px){.ncgrid,.hcols{grid-template-columns:minmax(0,1fr)}#ncCats{grid-template-columns:repeat(2,minmax(0,1fr))}.hmodels{grid-template-columns:minmax(0,1fr)}.ncgrid{overflow-y:auto}.ncmain,.ncside{overflow:visible}}
 .hcard .row2{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14.5px}
 .hcard .row2 em{font-style:normal;font-weight:700}
+
+/* OVALIA 3 · lot 3 : zones de température des pneus, choix des gommes en roulant */
+.ty .tz{display:flex;gap:2px;margin-top:3px}.ty .tz u{flex:1;height:4px;border-radius:2px;text-decoration:none}.ty .tg{display:block;font-size:10px;color:#ffd23f}
+#pitPick{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;background:rgba(11,16,32,.86);border:1px solid #25304f;border-radius:12px;padding:8px 10px;z-index:6;max-width:calc(100vw - 32px)}
+#pitPick[hidden]{display:none}#pitPick b{font:600 13px/1.2 Barlow,sans-serif;color:#a7b1cc;width:100%;text-align:center}
+#pitPick button{font:600 14px/1 Barlow,sans-serif;color:#eef2ff;background:#131a30;border:1px solid #25304f;border-radius:8px;padding:8px 10px;min-height:40px;cursor:pointer}#pitPick button.on{background:#ffd23f;color:#0b1020;border-color:#ffd23f}#pitPick kbd{font:inherit;opacity:.6;margin-right:5px}
+body.replay #pitPick,body.photo #pitPick{display:none}
