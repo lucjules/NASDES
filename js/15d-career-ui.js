@@ -56,7 +56,7 @@ Object.assign(Game, {
       $('pnTitle').textContent = T('SPONSOR DE SAISON'); $('pnSub').textContent = T('Son logo sera sur ta voiture toute la saison.');
       L.innerHTML = cr.sponsorOffers.map((o, i) => '<div class="pcard"><div class="big" style="color:' + o.col + '">' + o.brand + '</div>' + row(T('Par course'), fmtMoney(o.per)) + row(T('Objectif de saison'), Career.contractText(o.id, o.target)) + row(T('Prime si réussi'), fmtMoney(o.reward)) + '<div class="note">' + T(['Prudent : objectif facile', 'Équilibré', 'Ambitieux : objectif difficile, gros gains'][o.risk]) + '</div><div class="btn" data-pn="spons:' + i + '" role="button">' + T('SIGNER') + '</div></div>').join('');
     } else if (k === 'hall') {
-      $('pnTitle').textContent = T('HALL OF FAME'); const H = this.root.meta.hall || [];
+      $('pnTitle').textContent = T('HALL OF FAME'); const H = this.career.hall || [];
       L.innerHTML = H.length ? H.map((e, i) => '<div class="pcard"><div class="row2"><span><b>' + (i + 1) + '. #' + e.num + ' ' + e.name + '</b></span><em>' + T('{n} pts d\'héritage', { n: e.legacy }) + '</em></div>' + row(T('Titres · victoires · podiums'), e.titles + ' · ' + e.wins + ' · ' + e.podiums) + row(T('Saisons · fans'), e.seasons + ' · ' + fmtInt(e.fans)) + (e.owner ? row(T('Écurie fondée'), e.owner) : '') + '</div>').join('') : '<div class="pcard"><div class="note">' + T('Personne au Hall of Fame : une carrière se termine quand tu prends ta retraite (dès 30 ans ou 12 saisons).') + '</div></div>';
     }
   },
@@ -69,7 +69,7 @@ Object.assign(Game, {
     }
     if (a === 'retire') {
       if (!this._retireAsk) { this._retireAsk = true; this.renderPanel(); setTimeout(() => { this._retireAsk = false; }, 4000); return true; }
-      this._retireAsk = false; const e = Career2.retire(cr, this.root.meta); this.persist();
+      this._retireAsk = false; const e = Career2.retire(cr, cr); this.persist();
       this.panelThen = null; this.closePanel(); this.hideHub(); this.openPanel('hall', () => this.showTitle()); this.toast(T('{n} entre au Hall of Fame ({p} pts)', { n: e.name, p: e.legacy }), 3200); return true;
     }
     return false;

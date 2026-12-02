@@ -13,7 +13,7 @@ if (typeof THREE === 'undefined') {
    1. CONFIGURATION (tout l'équilibrage est ici)
    ===================================================================== */
 const CFG = {
-  brand: { name: 'OVALIA', key: 'ovalia.save.v2', legacyKey: 'nasdes.save.v1' },     // nom du jeu et clé de sauvegarde : un seul endroit à changer (vérifier la disponibilité du nom avant publication)
+  brand: { name: 'OVALIA', key: 'ovalia.save.v3' },     // nom du jeu et clé de sauvegarde : un seul endroit à changer (vérifier la disponibilité du nom avant publication)
   track: {
     straight: 520,      // longueur des lignes droites (m)
     radius: 200,        // rayon des virages, mesuré sur l'axe de la piste (m)

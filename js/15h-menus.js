@@ -1,0 +1,207 @@
+'use strict';
+/* =====================================================================
+   9j. MENUS OVALIA 2 : accueil à trois portes (Carrières, Course rapide, Réglages), liste des carrières,
+   réglages rangés en 5 groupes, options de course, vignettes (circuits dessinés d'après leur géométrie,
+   voiture du joueur rendue en 3D). Sauvegarde : un seul joueur, plusieurs carrières (js/12-save.js).
+   ===================================================================== */
+
+/* ---------- vignettes des circuits : le tracé réel, calculé une fois au chargement ---------- */
+const TRACK_SVG = (() => {
+  const out = {};
+  try {
+    for (const id of Object.keys(TRACKS)) {
+      Track.configure(TRACKS[id]);
+      const N = 180, o = {}, P = [];
+      for (let i = 0; i < N; i++) { const f = Track.frame(Track.total * i / N, o); P.push([f.x, f.z]); }
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (const [x, z] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+      const rot = z1 - z0 > x1 - x0, w = rot ? z1 - z0 : x1 - x0, h = rot ? x1 - x0 : z1 - z0, k = Math.min(140 / w, 80 / h);
+      const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+      out[id] = 'M' + P.map(([x, z]) => { const u = rot ? z - cz : x - cx, v = rot ? x - cx : z - cz; return (80 + u * k).toFixed(1) + ' ' + (50 + v * k).toFixed(1); }).join('L') + 'Z';
+    }
+  } catch (e) { /* vignette absente : on affichera un ovale générique */ }
+  Track.configure(TRACKS.inter);
+  return out;
+})();
+const trackSvg = (id, cls) => '<svg class="' + (cls || 'trk') + '" viewBox="0 0 160 100" aria-hidden="true"><path d="' + (TRACK_SVG[id] || 'M50 22H110A28 28 0 0 1 110 78H50A28 28 0 0 1 50 22Z') + '"/></svg>';
+const ICON = {
+  back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
+};
+const escH = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[c]));
+
+/* ---------- vignette 3D de la voiture du joueur (rendue hors écran, mise en cache) ---------- */
+const Thumb = (() => {
+  const cache = {}, W = 520, H = 230; let sc = null, cam = null, rt = null;
+  function car(G) {
+    const p = G.player; if (!p || !G.renderer) return '';
+    const sig = (G._paintSig || '') + '|' + (p.kind || 'stock');
+    if (cache[sig]) return cache[sig];
+    try {
+      const R = G.renderer;
+      if (!sc) {
+        sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xe8efff, 0x2a2f38, 1.0));
+        const d = new THREE.DirectionalLight(0xffffff, 0.85); d.position.set(-6, 9, 7); sc.add(d);
+        cam = new THREE.PerspectiveCamera(24, W / H, 0.1, 200); rt = new THREE.WebGLRenderTarget(W, H);
+      }
+      const g = p.group.clone(true); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0);
+      g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } if (o === p.brakeMesh) o.visible = false; });
+      if (g.children[0]) g.children[0].rotation.set(0, 0, 0);
+      sc.add(g); g.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(g), c = box.getCenter(new THREE.Vector3()), L = box.getSize(new THREE.Vector3()).length();
+      cam.position.set(c.x + L * 1.02, c.y + L * 0.4, c.z + L * 0.86); cam.lookAt(c.x, c.y - L * 0.03, c.z); cam.updateProjectionMatrix();
+      const prev = R.getClearColor(new THREE.Color()), prevA = R.getClearAlpha(), prevSh = R.shadowMap.enabled;
+      R.shadowMap.enabled = false; R.setRenderTarget(rt); R.setClearColor(0x000000, 0); R.clear(); R.render(sc, cam);
+      const buf = new Uint8Array(W * H * 4); R.readRenderTargetPixels(rt, 0, 0, W, H, buf);
+      R.setRenderTarget(null); R.setClearColor(prev, prevA); R.shadowMap.enabled = prevSh; sc.remove(g);
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d'), img = cx.createImageData(W, H);
+      for (let y = 0; y < H; y++) img.data.set(buf.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);      // la lecture GPU est à l'envers
+      cx.putImageData(img, 0, 0);
+      return (cache[sig] = cv.toDataURL('image/png'));
+    } catch (e) { return ''; }
+  }
+  return { car };
+})();
+const carArt = (G) => { const u = Thumb.car(G); return u ? '<img class="carimg" src="' + u + '" alt="">' : ''; };
+
+/* ---------- réglages : 5 groupes ; les options de course sont à part ---------- */
+const SET_GROUPS = [
+  { id: 'ctrl', name: 'Commandes', desc: 'Touches, manette, volant, tactile' },
+  { id: 'gfx', name: 'Graphismes et son', desc: 'Qualité, effets, volumes, radio' },
+  { id: 'hud', name: 'Affichage', desc: 'Écran de course, accessibilité' },
+  { id: 'drive', name: 'Pilotage', desc: 'Aides par défaut, boîte, caméra' },
+  { id: 'gen', name: 'Général', desc: 'Langue, unités, sauvegarde, aide' }
+];
+const SET_REGROUP = {
+  race: ['skill', 'phys', 'weather', 'disc', 'track', 'laps', 'qualy', 'stages', 'dmg', 'coach'],
+  drive: ['pitmode', 'pitgame', 'assist', 'hint', 'gearbox', 'autogas', 'cam', 'mirror'],
+  gfx: ['quality', 'sfx', 'vol', 'veng', 'vfx', 'vmus', 'vvoice', 'vrate', 'racemusic', 'radio', 'cast', 'music'],
+  hud: ['hud', 'map', 'spot', 'delta', 'tyres', 'relative', 'cb', 'txt', 'motion', 'onehand'],
+  gen: ['lang', 'units'],
+  ctrl: ['vib']
+};
+for (const g in SET_REGROUP) for (const k of SET_REGROUP[g]) { const S = SETTINGS.find((x) => x.key === k); if (S) S.g = g; }
+
+Object.assign(Game, {
+  setGroup: 'gfx', setView: 'all',
+  /* ---------- accueil ---------- */
+  showTitleInfo() {
+    const list = Save.careers(), c = list[0], C = CFG.career, o = this.root.opt;
+    if (c) {
+      const who = '#' + (c.driver && c.driver.num != null ? c.driver.num : 24) + ' ' + (c.driver && c.driver.name ? c.driver.name : T('Toi'));
+      $('tPlaySub').textContent = T('Reprendre : {w} · {k} · saison {s}', { w: who, k: T((CAT[c.cat] || CAT.stock).name), s: c.season });
+      $('tPlaySub2').textContent = list.length > 1 ? T('{n} carrières en cours', { n: list.length }) : T('1 carrière en cours');
+    } else { $('tPlaySub').textContent = T('Nouvelle carrière : saisons, championnat, rival'); $('tPlaySub2').textContent = T('Choisis ta catégorie et ton pilote'); }
+    const tid = TRACK_ORDER[o.track] || 'inter', d = DISCIPLINES[o.disc] || DISCIPLINES[0], L = SETTINGS.find((s) => s.key === 'laps');
+    $('tQuickSub').textContent = T(TRACKS[tid].name) + ' · ' + T(d.name) + (L ? ' · ' + T(L.opts[o.laps]) : '');
+    $('tPlayArt').innerHTML = carArt(this); $('tQuickArt').innerHTML = trackSvg(tid);
+    $('tOff').textContent = Save.ok ? T('Sauvegarde automatique') : T('Sauvegarde indisponible');
+  },
+  /* Entrée à l'accueil : reprend la dernière carrière, sinon ouvre la liste */
+  titleEnter() { const c = Save.careers()[0]; if (c) this.openCareerId(c.id); else this.showCareers(); },
+  /* ---------- liste des carrières ---------- */
+  showCareers() {
+    this.endSpecial(); this.hideTitle(); this.hideNewc(); this.hideHub();
+    this.careersOpen = true; this.syncMenu(); this.renderCareers(); $('careers').classList.add('on');
+  },
+  hideCareers() { if (!this.careersOpen) return; this.careersOpen = false; $('careers').classList.remove('on'); this.syncMenu(); },
+  careerCard(c) {
+    const C = CFG.career, k = CAT[c.cat] || CAT.stock, dv = C.divs[c.div] || C.divs[0];
+    let rank = '—';
+    try { const st = Career.standings(c), i = st.findIndex((r) => r.id === 0); if (i >= 0 && (c.round > 0 || c.hist.length)) rank = ord(i + 1); } catch (e) {}
+    const team = c.owner && c.owner.name ? c.owner.name : TEAMS[c.team] ? T(TEAMS[c.team].name) : '';
+    const round = c.summary ? T('Bilan') : (c.round + 1) + '/' + C.races, num = c.driver && c.driver.num != null ? c.driver.num : 24;
+    return '<div class="ccard" data-cr="open" data-id="' + c.id + '" role="button" tabindex="0">' +
+      '<div class="cart" style="--cc:' + k.col + '"><span class="ctag">' + escH(T(k.name)) + '</span>' + carArt(this) +
+      '<span class="cdel" data-cr="del" data-id="' + c.id + '" role="button" aria-label="' + T('Supprimer cette carrière') + '">' + ICON.trash + '</span></div>' +
+      '<div class="cbody"><b class="cname">#' + num + ' ' + escH(c.driver && c.driver.name ? c.driver.name : T('Toi')) + '</b>' +
+      '<span class="cdiv">' + escH(T(dv.name) + (team ? ' · ' + team : '')) + (c.retired ? ' · ' + T('retraité') : '') + '</span>' +
+      '<div class="cstats"><div><small>' + T('Saison') + '</small><b>' + c.season + '</b></div><div><small>' + T('Manche') + '</small><b>' + round + '</b></div><div><small>' + T('Classement') + '</small><b' + (rank === ord(1) ? ' class="gold"' : '') + '>' + rank + '</b></div></div></div></div>';
+  },
+  renderCareers() {
+    const list = Save.careers();
+    let h = list.map((c) => this.careerCard(c)).join('');
+    const full = list.length >= Save.MAX_CAREERS;
+    h += '<div class="ccard cnew' + (full ? ' off' : '') + '" data-cr="new" role="button" tabindex="0"><span class="cplus">' + ICON.plus + '</span><b>' + T('NOUVELLE CARRIÈRE') + '</b><span>' + (full ? T('Nombre maximal de carrières atteint : supprimes-en une') : T('Choisis ton pilote et commence en division Régionale')) + '</span></div>';
+    $('crList').innerHTML = h;
+    $('crCount').textContent = list.length ? (list.length > 1 ? T('{n} carrières en cours', { n: list.length }) : T('1 carrière en cours')) : T('Aucune carrière pour l\'instant');
+    const n = CATEGORIES.filter((k) => Save.unlocked(k.id)).length;
+    $('crCats').innerHTML = '<b>' + T('Catégories débloquées {n} / {t}', { n, t: CATEGORIES.length }) + '</b>' + CATEGORIES.map((k) => { const ok = Save.unlocked(k.id); return '<span class="kchip' + (ok ? ' ok' : '') + '" title="' + escH(ok ? T(k.desc) : T(k.cond)) + '">' + (ok ? '' : ICON.lock) + escH(T(k.name)) + '</span>'; }).join('');
+  },
+  careerAct(act, id, el) {
+    if (act === 'open') { this.openCareerId(id); return; }
+    if (act === 'new') { if (Save.count >= Save.MAX_CAREERS) { this.toast(T('Nombre maximal de carrières atteint : supprimes-en une'), 2400); return; } this.persist(); Save.newDraft('stock'); this.linkCareer(); this.hideCareers(); this.setMode('career'); this.showNewc(); return; }
+    if (act === 'del') {
+      if (el._t && performance.now() - el._t < 3000) {
+        const cur = this.career && this.career.id === id; Save.deleteCareer(id); if (cur) this.linkCareer();
+        this.toast(T('Carrière supprimée'), 1600); this.renderCareers(); return;
+      }
+      el._t = performance.now(); el.classList.add('ask'); el.setAttribute('aria-label', T('Toucher encore pour confirmer'));
+      this.toast(T('Toucher encore pour supprimer cette carrière'), 2200);
+      setTimeout(() => { if (el.isConnected) { el._t = 0; el.classList.remove('ask'); } }, 3000);
+    }
+  },
+  openCareerId(id) {
+    this.persist(); const c = Save.selectCareer(id); if (!c) { this.showCareers(); return; }
+    this.linkCareer(); this.hideCareers(); this.hideTitle();
+    if (c.driver && c.driver.num != null) { this.root.meta.paint.num = c.driver.num; this.applyPaint && this.applyPaint(); }
+    this.gridMode = null; this.enterHub();
+  },
+  /* ---------- réglages ---------- */
+  renderSettings() {
+    const race = this.setView === 'race';
+    $('setTitle').textContent = T(race ? 'OPTIONS DE COURSE' : 'RÉGLAGES');
+    $('settings').classList.toggle('race', race);
+    $('setNav').innerHTML = race ? '' : SET_GROUPS.map((g) => '<div class="sgrp' + (g.id === this.setGroup ? ' on' : '') + '" data-g="' + g.id + '" role="button"><b>' + T(g.name) + '</b><span>' + T(g.desc) + '</span></div>').join('');
+    let h = '';
+    if (race) h = '<div class="note lead">' + T(this.mode === 'career' ? 'Ces options s\'appliquent à tes courses de carrière.' : 'Ces options s\'appliquent à la course rapide.') + '</div>' + this.optRows(['race']);
+    else if (this.setGroup === 'ctrl') h = '<div class="srow"><div class="sl"><b>' + T('Calibrage des commandes') + '</b><small>' + T('Sensibilité, zone morte, touches, manette, volant, commandes tactiles — avec un test en direct') + '</small></div><div class="chips"><div class="chip on" data-sa="calib" role="button">' + T('Ouvrir ▸') + '</div></div></div>' + this.optRows(['ctrl']);
+    else if (this.setGroup === 'gen') {
+      h = this.optRows(['gen']);
+      if (document.fullscreenEnabled || document.webkitFullscreenEnabled) h += '<div class="srow"><div class="sl"><b>' + T('Plein écran') + '</b></div><div class="chips"><div class="chip" data-sa="fs" role="button">' + T('Basculer') + '</div></div></div>';
+      h += '<h3 class="sech">' + T('SAUVEGARDE') + '</h3>' +
+        '<div class="srow"><div class="sl"><b>' + T('Exporter ou importer') + '</b><small>' + T('Exporter pour garder une copie ou changer d\'appareil ; importer pour restaurer.') + '</small></div><div class="chips"><div class="chip" data-sa="export" role="button">' + T('Exporter') + '</div><div class="chip" data-sa="import" role="button">' + T('Importer') + '</div></div></div>' +
+        '<textarea id="slText" rows="2" spellcheck="false" placeholder="' + T('Colle ici une sauvegarde puis touche Importer (sinon un fichier sera demandé)') + '"></textarea><div class="note" id="slMsg"></div>' +
+        '<div class="srow"><div class="sl"><b>' + T('Tout effacer') + '</b><small>' + T('Carrières, trophées, livrée et réglages : repartir de zéro.') + '</small></div><div class="chips"><div class="chip danger" data-sa="wipe" role="button">' + T('Effacer') + '</div></div></div>' +
+        '<h3 class="sech">' + T('AIDE') + '</h3>' +
+        '<div class="srow"><div class="sl"><b>' + T('Comment jouer') + '</b><small>' + T('Commandes, règles de course, stands, carrière') + '</small></div><div class="chips"><div class="chip" data-sa="how" role="button">' + T('Ouvrir ▸') + '</div><div class="chip" data-sa="tuto" role="button">' + T('Tutoriel ▸') + '</div></div></div>';
+    } else h = this.optRows([this.setGroup]);
+    $('setRows').innerHTML = h;
+    $('setNote').textContent = Save.ok ? T('Les réglages sont enregistrés automatiquement.') : T('Sauvegarde indisponible : les réglages seront perdus à la fermeture.');
+  },
+  showSettings(view) { this.setView = view === 'race' ? 'race' : 'all'; this.settingsOpen = true; this.renderSettings(); $('settings').classList.add('on'); },
+  settingsAct(a, el) {
+    if (a === 'calib') this.showCalib('settings');
+    else if (a === 'fs') this.toggleFullscreen();
+    else if (a === 'export') this.exportSave();
+    else if (a === 'import') this.importSave();
+    else if (a === 'how') { this.closeSettings(); this.showHow(); }
+    else if (a === 'tuto') { this.closeSettings(); if (this.paused) this.setPause(false); Tuto.start(this); }
+    else if (a === 'wipe') {
+      if (el._t && performance.now() - el._t < 3000) { this.wipeAll(); return; }
+      el._t = performance.now(); el.textContent = T('CONFIRMER ? TOUT SERA PERDU');
+      setTimeout(() => { if (el.isConnected && el._t) { el._t = 0; el.textContent = T('Effacer'); } }, 3000);
+    }
+  },
+  wipeAll() {
+    this.root = Save.wipe(); this.linkCareer(); this.setMode('quick'); this.gridMode = null;
+    Input.setKeys(Save.keys); for (const k of ['steer', 'gas', 'brake']) delete Input.padMap[k];
+    this.applyUpgrades(this.player); this.applyOptions(); this.applyPaint && this.applyPaint(); Sound.setVolume(VOLUMES[this.root.opt.vol]);
+    this.persist(); this.renderSettings(); this.toast(T('Tout a été effacé'), 2000);
+  },
+  slotMsg(t) { const m = $('slMsg'); if (m) m.textContent = t; else if (t) this.toast(t, 2600); },
+  importSave() { const ta = $('slText'), t = ta ? ta.value.trim() : ''; if (t.length > 20 && t[0] === '{') this.doImport(t); else $('slFile').click(); },
+  doImport(text) {
+    const r = Save.importText(text);
+    if (!r.ok) { this.slotMsg(r.error === 'size' ? T('Fichier trop gros') : r.error === 'old' ? T('Sauvegarde de l\'ancienne version : elle ne peut pas être reprise') : T('Sauvegarde invalide : rien n\'a été modifié')); return; }
+    this.root = Save.load(); this.linkCareer(); this.setMode('quick'); this.gridMode = null; Input.setKeys(Save.keys);
+    this.applyUpgrades(this.player); this.applyOptions(); this.applyPaint && this.applyPaint();
+    const ta = $('slText'); if (ta) ta.value = ''; this.slotMsg(T('Sauvegarde importée'));
+  },
+  resetProgress() {            // course rapide : argent et améliorations remis à zéro
+    this.root = Save.resetQuick(); this.linkCareer(); this.setMode('quick'); this.gridMode = null; this.applyUpgrades(this.player); this.applyOptions(); this.renderGarage(); this.toast(T('Course rapide réinitialisée'), 1600);
+  }
+});
