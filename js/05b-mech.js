@@ -156,7 +156,7 @@ const Mech = (() => {
     // surchauffe : calandre bouchée, aspiration prolongée, air chaud
     car.exposure = clamp((car.exposure || 0) + (car.draft > 0.6 ? dt : -dt * 0.6), 0, 60);
     if (car.draft > 0.7 && rnd() < 0.004 * dt) car.grille = Math.min(1, (car.grille || 0) + 0.25);           // papier, gomme, débris collés sur la calandre
-    const target = 88 + 26 * (car.grille || 0) + 0.35 * car.exposure + 0.4 * (Weather.tAir - 25) - (car.draft < 0.2 ? 4 : 0);
+    const target = 88 + (car.P.heatAdd || 0) + 26 * (car.grille || 0) + 0.35 * car.exposure + 0.4 * (Weather.tAir - 25) - (car.draft < 0.2 ? 4 : 0);
     car.heat += (target - car.heat) * Math.min(1, dt / 18);
     // casse moteur : très rare, beaucoup plus probable en surchauffe ou avec un moteur poussé
     const fragile = car.P.fragile || 1, hot = car.heat > 132 ? 1 + (car.heat - 132) * 4 : 1;

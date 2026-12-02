@@ -3,7 +3,7 @@
 const VERSION = 'ovalia-v2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'vendor/three.min.js', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
   'js/00-i18n.js', 'js/00b-lang-en.js', 'js/01-config.js', 'js/02-utils.js', 'js/03-track.js', 'js/04-world.js', 'js/04c-scenery.js', 'js/04b-phys.js', 'js/05-car.js', 'js/05b-mech.js', 'js/06-fx.js', 'js/06b-night.js', 'js/07-pit.js', 'js/08-input.js', 'js/09-camera.js', 'js/09b-replay.js',
-  'js/10-ai.js', 'js/11-assist.js', 'js/12-save.js', 'js/13-career.js', 'js/13b-meta.js', 'js/14-sound.js', 'js/14b-audio2.js', 'js/15-game.js', 'js/15b-meta-ui.js', 'js/15c-rules.js', 'js/16-main.js', 'js/17-pwa.js'];
+  'js/10-ai.js', 'js/11-assist.js', 'js/12-save.js', 'js/13-career.js', 'js/13b-meta.js', 'js/13c-career2.js', 'js/14-sound.js', 'js/14b-audio2.js', 'js/15-game.js', 'js/15b-meta-ui.js', 'js/15c-rules.js', 'js/15d-career-ui.js', 'js/16-main.js', 'js/17-pwa.js'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

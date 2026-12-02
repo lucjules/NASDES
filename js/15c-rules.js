@@ -72,7 +72,7 @@ const Rules = {
     const R = G.race; R.stages = []; R.stageNo = 0; R.stagePts = {}; R.gwc = 0; R.cphase = ''; R.restartT = 0;
     if (G.profile.opt.stages && !G.special && R.laps >= 8) R.stages = [Math.max(2, Math.round(R.laps * 0.25)), Math.max(4, Math.round(R.laps * 0.5))];
     for (const c of G.cars) { c.pen = null; c.warn = 0; c.capV = 0; c.restartLat = null; c.limiter = false; if (c.ai) c.ai.revenge = 0; }
-    PaceCar.hide(); G.penLog = [];
+    PaceCar.hide(); G.penLog = []; G._duel = false; R.restarts = 0;
   },
   /* fin d'une manche (le leader vient de boucler le tour) */
   stageEnd(G, k) {
@@ -95,7 +95,7 @@ const Rules = {
   },
   /* la piste est dégagée : la voiture de sécurité rentre, le peloton se range en double file */
   beginRestart(G) {
-    const R = G.race; if (R.cphase !== 'pace') return;
+    const R = G.race; if (R.cphase !== 'pace') return; R.restarts = (R.restarts || 0) + 1;
     R.cphase = 'restart'; R.restartT = 0; PaceCar.leave();
     G.flagBanner = { txt: 'RELANCE EN DOUBLE FILE', cls: 'yel', until: G.time + 2.4 };
     const run = G.order.filter((c) => !c.gone && !c.out && !c.pit), k = run.indexOf(G.player);
@@ -106,7 +106,7 @@ const Rules = {
     R.cphase = ''; PaceCar.hide();
     for (const c of G.cars) { c.capV = 0; c.restartLat = null; }
     if (R.gwc && ld && R.laps - ld.lapIdx < 2) R.laps = ld.lapIdx + 2;           // prolongation : il faut 2 tours en vert
-    G.clearYellow();
+    G.clearYellow(); G.player.boostT = 15;
   },
   /* chaque image : vitesse imposée sous neutralisation, file de relance, voiture de sécurité, direction de course */
   update(G, dt) {
@@ -148,6 +148,8 @@ const Rules = {
       else if (p.rank < p._apronRank && !p.pen) { this.penalize(G, p, 'apron'); p._apronRank = p.rank; }
     } else p._apronRank = null;
     if (p.capV && R.flag !== 'yellow') p.capV = 0;
+    if (p.boostT > 0) p.boostT -= dt;
+    if (G.mode === 'career' && G.career && !G._duel) { const rv = G.cars[G.career.rival]; if (rv && !rv.gone && !rv.out && Math.abs(Track.wrapDelta(rv.pj.s, p.pj.s)) < 20 && R.t > 20) { G._duel = true; G.flagBanner = { txt: T('DUEL : {n}', { n: rv.name }), cls: 'red', until: G.time + 2 }; } }
   },
   /* dépassement sous neutralisation (joueur) : il faut rendre la place en 6 s, sinon pénalité */
   yellowPass(G, dt) {
@@ -299,7 +301,7 @@ const PitGame = {
   STEPS: ['Cric', 'Roues', 'Carburant', 'Départ'],
   start(G) {
     if (!G.profile.opt.pitgame) return;
-    this.on = true; this.step = 0; this.x = 0; this.dir = 1; this.res = []; this.zone = 0.38 + Math.random() * 0.24;
+    this.on = true; this.step = 0; this.x = 0; this.dir = 1; this.res = []; this.zone = 0.38 + Math.random() * 0.24; this.w = G.player.P.pitZone || 1;
     $('pitgame').classList.add('on'); this.render();
   },
   stop() { if (!this.on) return; this.on = false; $('pitgame').classList.remove('on'); },
@@ -311,7 +313,7 @@ const PitGame = {
   },
   press(G) {
     if (!this.on) return false; const p = G.player; if (!p.pit) return false;
-    const d = Math.abs(this.x - this.zone), r = d < 0.06 ? 2 : d < 0.15 ? 1 : 0, dt = r === 2 ? -0.6 : r === 1 ? -0.2 : 0.5;
+    const d = Math.abs(this.x - this.zone) / (this.w || 1), r = d < 0.06 ? 2 : d < 0.15 ? 1 : 0, dt = r === 2 ? -0.6 : r === 1 ? -0.2 : 0.5;
     p.pit.dur = Math.max(1.2, p.pit.dur + dt); this.res.push(r); this.step++;
     G.toast(r === 2 ? 'Parfait ! −0,6 s' : r === 1 ? 'Bien −0,2 s' : 'Raté +0,5 s', 800);
     if (this.step >= this.STEPS.length) { this.stop(); return true; }

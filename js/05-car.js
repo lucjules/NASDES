@@ -167,8 +167,9 @@ const _perf = { vMax: 0, accel: 0, grip: 0, brake: 0 };
 function carPerf(car, out) {
   out = out || _perf;
   const P = car.P, z = car.dz, dk = car.draft, tot = car.dmg / 100, f = z.f / 100, r = z.r / 100, s = clamp((z.l + z.rt) / 100, 0, 1);
-  out.vMax = P.vMax * clamp(1 - 0.30 * f - 0.10 * r - 0.20 * tot, 0.4, 1) * (1 + PH.draftV * dk);
-  out.accel = P.accel * clamp(1 - 0.30 * r - 0.15 * f - 0.15 * tot, 0.35, 1) * (1 + PH.draftA * dk);
+  const dK = P.draftK || 1;
+  out.vMax = P.vMax * clamp(1 - 0.30 * f - 0.10 * r - 0.20 * tot, 0.4, 1) * (1 + PH.draftV * dk * dK);
+  out.accel = P.accel * clamp(1 - 0.30 * r - 0.15 * f - 0.15 * tot, 0.35, 1) * (1 + PH.draftA * dk) * (car.boostT > 0 ? 1 + (P.restartK || 0) : 1);
   out.grip = P.grip * clamp(1 - 0.30 * s - 0.10 * f - 0.05 * tot, 0.55, 1) * (1 - PH.draftGrip * dk) * (1 - CFG.tire.gripLoss * Math.pow(car.tire, CFG.tire.exp)) * Cond.grip;
   out.brake = P.brake * clamp(1 - 0.25 * tot, 0.6, 1);
   // --- gommes, météo, réglages de la voiture, carburant, vent
@@ -177,6 +178,7 @@ function carPerf(car, out) {
   if (car.comp === 3) g *= lerp(C.dry, 1 - C.wet * Weather.wet * Phys.wetK, smooth01(Weather.wet / 0.55));            // pneus pluie : peu d'adhérence sur le sec, très bons sur le mouillé
   else if (Weather.wet > 0.015) { const w = Weather.wet * Phys.wetK; g *= 1 - C.wet * w; g *= 1 - Phys.aqua * 0.22 * w * clamp((v - 50) / 25, 0, 1); }   // slicks sous la pluie + aquaplaning à haute vitesse
   if (Phys.temp) g *= tireTempGrip(car);
+  if (P.rainK) g *= 1 + P.rainK * Weather.wet;
   if (S) {
     g *= 1 + 0.018 * S.df * K * vr * vr + 0.008 * S.camber * K - 0.006 * S.press * K;
     vm *= 1 - 0.012 * S.df * K + 0.004 * S.press * K + 0.008 * S.gear * K; ac *= 1 - 0.025 * S.gear * K; br *= 1 + 0.010 * S.bias * K - 0.005 * S.camber * K;

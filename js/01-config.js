@@ -63,7 +63,7 @@ const CFG = {
   /* mode CARRIÈRE : saisons de 6 manches à 22 voitures, 4 divisions, classement aux points, contrat de saison, rival.
      Une seule piste physique : les « circuits » diffèrent par la longueur de course, la lumière et les conditions (adhérence, usure des pneus, erreurs). */
   career: {
-    races: 6,
+    races: 10,
     levels: [   // choisi à la création : aides de départ, ajustement de l'allure adverse (± en %), erreurs adverses, gains, dégâts
       { name: 'Débutant', hint: 'Aides fortes (direction et vitesse en virage), adversaires indulgents, dégâts réduits.', assist: 2, adj: -0.03, mist: 0.6, pay: 0.9, dmg: 0 },
       { name: 'Confirmé', hint: 'Aides légères, adversaires équilibrés. Le bon choix si tu as déjà joué à des jeux de course.', assist: 1, adj: -0.01, mist: 0.9, pay: 1, dmg: 1 },
@@ -81,6 +81,10 @@ const CFG = {
       { id: 'redrock', name: 'Redrock Sprint', track: 'short', laps: 14, sky: 'hot', weather: { rainP: 0.02, windMax: 3, temp: 33 }, grip: 0.965, wear: 1.35, mist: 1.15, pay: 1.1, pts: 1, note: 'Piste brûlante · pneus fragiles · short track serré', tone: 'hot' },
       { id: 'lake', name: 'Lakeside 300', track: 'roval', laps: 8, sky: 'grey', weather: { rainP: 0.5, windMax: 5, temp: 21 }, grip: 1, wear: 0.95, mist: 0.9, pay: 1, pts: 1, note: 'Ciel couvert · circuit mixte à chicanes', tone: 'cool' },
       { id: 'night', name: 'Night Thunder 250', track: 'inter', laps: 8, sky: 'night', weather: { rainP: 0.2, windMax: 3, temp: 22 }, grip: 0.985, wear: 1, mist: 1.2, pay: 1.1, pts: 1, note: 'Nuit · bagarre, plus d\'erreurs', tone: 'night' },
+      { id: 'coast', name: 'Coastal Classic 300', track: 'inter', laps: 9, sky: 'day', weather: { rainP: 0.25, windMax: 9, temp: 24 }, grip: 1, wear: 1, mist: 1, pay: 1, pts: 1, note: 'Bord de mer · vent fort, aspiration capricieuse' },
+      { id: 'mount', name: 'Mountain 200', track: 'short', laps: 15, sky: 'grey', weather: { rainP: 0.35, windMax: 4, temp: 16 }, grip: 1.01, wear: 0.9, mist: 1, pay: 1, pts: 1, note: 'Altitude · air frais, pneus froids au départ' },
+      { id: 'desert', name: 'Desert 500', track: 'super', laps: 7, sky: 'hot', weather: { rainP: 0.02, windMax: 7, temp: 36 }, grip: 0.97, wear: 1.2, mist: 1.05, pay: 1.1, pts: 1, note: 'Chaleur écrasante · moteurs qui chauffent' },
+      { id: 'city', name: 'City Roval Nights', track: 'roval', laps: 9, sky: 'night', weather: { rainP: 0.25, windMax: 3, temp: 20 }, grip: 0.99, wear: 1, mist: 1.1, pay: 1.15, pts: 1, note: 'Nuit en ville · virages à droite, freinages forts' },
       { id: 'final', name: 'Grand Prix Final 400', track: 'super', laps: 8, sky: 'dusk', weather: { rainP: 0.3, windMax: 6, temp: 24 }, grip: 1, wear: 1.15, mist: 1.1, pay: 1.4, pts: 1.5, note: 'Finale · points ×1,5 · course longue' }
     ],
     skies: {    // bg : fond et brouillard · hemi/sun : intensité des lumières · tint : teinte du dôme du ciel

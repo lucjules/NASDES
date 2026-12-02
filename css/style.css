@@ -329,3 +329,20 @@ body.replay #speedfx,body.photo #speedfx{display:none}
 #pgCursor{position:absolute;top:-2px;bottom:-2px;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 6px #fff}
 body.replay #qualy,body.photo #qualy,body.replay #pitgame,body.photo #pitgame{display:none!important}
 .srange{flex:1 1 100%;accent-color:var(--accent);margin:2px 0 6px}
+
+/* ---------- Lot 11 : pilote, messagerie, interviews, garage en arbre ---------- */
+.dform{display:grid;grid-template-columns:2fr 1.4fr .8fr;gap:8px;margin-bottom:8px}.dform label{display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:800;letter-spacing:.06em;opacity:.9}
+.dform input,.dform select{font:inherit;font-size:14px;font-weight:700;padding:7px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;-webkit-user-select:text;user-select:text;min-width:0}
+.dform option{color:#111}
+.kit{display:flex;gap:12px;align-items:flex-start;margin-bottom:8px}.kitprev{flex:none}.kitl{font-size:11px;font-weight:800;letter-spacing:.08em;opacity:.8;margin:4px 0 3px}
+.swatches .sw{display:inline-block;width:20px;height:20px;border-radius:6px;margin:0 4px 4px 0;border:2px solid rgba(255,255,255,.25);cursor:pointer}.swatches .sw.on{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
+.mail.new{border-left:3px solid var(--accent)}.big2{font-weight:900;margin:2px 0}
+.hubtools .chip.badge::after{content:attr(data-n);margin-left:6px;background:#ff4545;color:#fff;border-radius:999px;padding:0 6px;font-size:11px}
+#stBtns .btn.iv{display:flex;flex-direction:column;align-items:flex-start;text-align:left;font-weight:700;letter-spacing:0;font-size:13px}#stBtns .btn.iv small{font-size:10px;letter-spacing:.1em;opacity:.7;font-weight:900}
+.buy.br{display:flex;flex-direction:column;gap:2px;margin-top:6px}.buy.br small{font-size:10px;font-weight:600;opacity:.8;letter-spacing:0}.brn{color:var(--accent);font-size:.85em}.brx{cursor:pointer;text-decoration:underline;opacity:.75;font-size:11px}
+@media (max-width:560px){.dform{grid-template-columns:1fr 1fr}.dform label:first-child{grid-column:1/-1}}
+.dform label{min-width:0}.dform input,.dform select{width:100%;box-sizing:border-box}
+#ncDriver .swatches .sw{width:18px;height:18px;margin:0 3px 3px 0}
+#newc .box{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+#newc #ncLevels,#newc #ncDriver,#newc #ncPhys{flex:none;overflow:visible}
+#ncDriver .swatches{display:inline-block;margin-right:6px}
