@@ -21,8 +21,8 @@ const Game = {
     this.scene.background = new THREE.Color(0xcfe9f7);
     this.scene.fog = new THREE.Fog(0xcfe9f7, 700, 2900);
     this.camera = new THREE.PerspectiveCamera(70, 1, 0.5, 4500);
-    this.hemi = new THREE.HemisphereLight(0xffffff, 0x8ea083, 0.78); this.scene.add(this.hemi);
-    const sun = this.sun = new THREE.DirectionalLight(0xfff1d8, 0.62); sun.position.set(-250, 400, 180); this.scene.add(sun);
+    this.hemi = new THREE.HemisphereLight(0xffffff, 0x8ea083, 0.78 * LUX); this.scene.add(this.hemi);
+    const sun = this.sun = new THREE.DirectionalLight(0xfff1d8, 0.62 * LUX); sun.position.set(-250, 400, 180); this.scene.add(sun);
     this.envGroup = new THREE.Group(); this.scene.add(this.envGroup); buildWorld(this.envGroup); this.sky = buildSky(this.scene); this.clouds = buildClouds(this.sky); this.trackId = Track.id; Night.init(this.scene, CFG.race.cars + 2); Rain.init(this.scene);     // le décor de la piste est reconstruit à chaque changement de circuit
 
     // ombres : un seul objet instancié pour toutes les voitures
@@ -213,7 +213,7 @@ const Game = {
     Rules.setupStages(this); HudX.reset();
     const rk = career ? (k) => Save.ceff(this.career, k) : !sp ? Save.qeff : null;         // règles : celles de la carrière ou de la course rapide
     this.noCautions = !!rk && !rk('yellow'); this.noPen = !!rk && !rk('pen'); Mech.failOn = !rk || !!rk('fail');
-    for (const c of this.cars) { if (c.absent) continue; if (c === this.player) { if ((c.kind || 'stock') !== D.body) { c.kind = D.body; c._paintSig = null; } this.applyPaint(); continue; } if ((c.kind || 'stock') !== D.body) rebuildCar(c, D.body); applyDiscipline(c, D); }      // silhouette et caractéristiques de la discipline
+    for (const c of this.cars) { if (c.absent) continue; if (c === this.player) { if ((c.kind || 'stock') !== D.body) { c.kind = D.body; c._paintSig = null; } this.applyPaint(); continue; } if ((c.kind || 'stock') !== D.body || c.lod !== CarLOD.lv) rebuildCar(c, D.body); applyDiscipline(c, D); }      // silhouette et caractéristiques de la discipline
     if (sp) Modes.setup(this, sp);
     if (sp && sp.id === 'duo') Duo.attach(this);
     if (career && this.career.heat >= 3) { const rv = this.cars[this.career.rival]; if (rv && rv.ai && !rv.absent) rv.ai.revenge = 1e6; }       // rivalité chaude : le rival te colle et te ferme la porte
@@ -235,10 +235,13 @@ const Game = {
   /* change de circuit : géométrie, stands, décor 3D, mini-carte, limites de couloir de l'IA */
   /* niveau de détail du décor : 0 léger · 1 moyen · 2 complet (Auto : moyen sur écran tactile) */
   /* rendu : 0 aucun effet · 1 grain des surfaces · 2 grain + ombres + reflets (Auto : 2 sur ordinateur, 1 sur écran tactile) */
-  lookLevel() { const q = this.profile ? this.profile.opt.quality : 0; return q === 1 ? 2 : q === 2 ? 1 : q === 3 ? 0 : (Input.state && Input.state.touch ? 1 : 2); },
-  sceneryLevel() {
-    const q = this.profile ? this.profile.opt.quality : 0;
-    return q === 1 ? 2 : q === 2 ? 1 : q === 3 ? 0 : (typeof Input !== 'undefined' && Input.state && Input.state.touch ? 1 : 2);
+  lookLevel() { return Gfx.conf(this.profile && this.profile.opt).look; },          // niveaux Bas → Hyper Max (04e-gfx.js)
+  sceneryLevel() { return Gfx.conf(this.profile && this.profile.opt).scen; },
+  /* détail des voitures : reconstruit les carrosseries quand il change */
+  applyLod() {
+    const l = Gfx.conf(this.profile && this.profile.opt).lod; if (l === CarLOD.lv) return; CarLOD.lv = l;
+    if (!this.cars) return; for (const c of this.cars) { if (c === this.player) continue; rebuildCar(c, c.kind || 'stock'); }
+    if (this.player && this.root) { this.player._paintSig = null; this.applyPaint(); }
   },
   setTrack(id) {
     if (!TRACKS[id] || (this.trackId === id && this.worldLevel === this.sceneryLevel())) return false;        // le décor est reconstruit si le circuit ou le niveau de détail change
@@ -605,7 +608,7 @@ const Game = {
     const B = document.body, st = document.documentElement.style;
     B.classList.toggle('arrows', !!o.scheme); B.classList.toggle('lefty', !!o.hand); B.classList.toggle('autogas', !!o.autogas);
     st.setProperty('--ts', TSIZES[o.tsize]); st.setProperty('--to', TOPACS[o.topac]); st.setProperty('--hs', HUDS[o.hud]);
-    this.applyQuality(); Look.apply(this, this.lookLevel());
+    this.applyQuality(); this.applyLod(); Look.apply(this, this.lookLevel());
     B.classList.toggle('nomap', !o.map); B.classList.toggle('manual', o.gearbox === 1);
     for (let i = 0; i < 3; i++) { B.classList.toggle('cb' + i, (o.cb || 0) === i); B.classList.toggle('txt' + i, (o.txt || 0) === i); }
     B.classList.toggle('lessmotion', !!o.motion); B.classList.toggle('onehand', !!o.onehand && Input.state.touch); if (o.onehand && Input.state.touch) B.classList.add('autogas');
@@ -616,21 +619,21 @@ const Game = {
     const L = this.look; if (!L) return; const r = Weather.rain, w = Weather.wet, f = this.scene.fog;
     this._wl = (this._wl || 0) + dt; if (this._wl < 0.1 && !this._wlFirst) return; this._wl = 0; this._wlFirst = true;
     this.scene.background.copy(L.bg).lerp(GREY, 0.55 * r); f.color.copy(this.scene.background); f.near = 700 * (1 - 0.55 * r); f.far = 2900 * (1 - 0.6 * r);
-    this.hemi.intensity = L.hemi * (1 - 0.2 * r); this.sun.intensity = L.sun * (1 - 0.65 * r); this.sky.material.color.copy(L.tint).lerp(GREY, 0.45 * r);
-    const wm = this.envGroup.children[0]; if (wm && wm.material) wm.material.color.setScalar(1 - 0.22 * w);
+    this.hemi.intensity = L.hemi * (1 - 0.2 * r) * LUX; this.sun.intensity = L.sun * (1 - 0.65 * r) * LUX; this.sky.material.color.copy(L.tint).lerp(GREY, 0.45 * r);
+    const wm = this.envGroup.children[0]; if (wm && wm.material) wm.material.color.setScalar(lin(1 - 0.22 * w));
   },
   /* ambiance lumineuse de la manche (jour, crépuscule, piste chaude, couvert, nuit) */
   applyScene(id) {
     const k = CFG.career.skies[id] || CFG.career.skies.day;
     this.scene.background.setHex(k.bg); this.scene.fog.color.setHex(k.bg);
-    this.hemi.intensity = k.hemi; this.sun.intensity = k.sun; this.sun.color.setHex(k.sunCol); this.sky.material.color.setHex(k.tint); if (this.clouds) { this.clouds.material.color.setHex(k.tint); this.clouds.material.opacity = id === 'night' ? 0.35 : id === 'grey' ? 0.95 : 0.85; }
+    this.hemi.intensity = k.hemi * LUX; this.sun.intensity = k.sun * LUX; this.sun.color.setHex(k.sunCol); this.sky.material.color.setHex(k.tint); if (this.clouds) { this.clouds.material.color.setHex(k.tint); this.clouds.material.opacity = id === 'night' ? 0.35 : id === 'grey' ? 0.95 : 0.85; }
     this.look = { bg: new THREE.Color(k.bg), tint: new THREE.Color(k.tint), hemi: k.hemi, sun: k.sun, night: id === 'night' };
     Night.apply(id === 'night');
   },
   applyQuality() {
     const P = this.perf, q = this.profile.opt.quality, dpr = window.devicePixelRatio || 1;
     P.adaptive = q === 0 && !/[?&]fixedres=1/.test(location.search);
-    P.max = q === 3 ? Math.min(dpr, 0.8) : q === 2 ? Math.min(dpr, 1.25) : Math.min(dpr, 2);       // Auto et Haute : jusqu'à 2×, Moyenne 1,25×, Basse 0,8×
+    P.max = Math.min(dpr, Gfx.conf(this.profile.opt).ratio);       // Bas 0,8× · Moyen 1,25× · Haut et plus : jusqu'à 2×
     const r = q === 0 ? Math.min(P.ratio, P.max) : P.max;
     if (Math.abs(r - P.ratio) > 1e-3) { P.ratio = r; this.renderer.setPixelRatio(r); this.resize(); }
   },
@@ -785,7 +788,7 @@ const Game = {
       if (!groups.includes(S.g) || (!this.titleOpen && ((S.only === 'quick' && career) || (S.only === 'career' && !career))) || (S.only === 'touch' && !touch) || (S.only === 'pad' && !Input.state.pad) || (S.only === 'motion' && !(touch && 'DeviceMotionEvent' in window))) continue;
       h += '<div class="srow"><div class="sl"><b>' + T(S.label) + (S.type === 'range' ? ' : ' + o[S.key] : '') + '</b>' + (S.hint ? '<small>' + T(S.hint) + '</small>' : '') + '</div><div class="chips">';
       if (S.type === 'range') { h += '<input type="range" class="srange" min="0" max="100" step="1" value="' + o[S.key] + '" data-k="' + S.key + '" aria-label="' + T(S.label) + '">'; S.opts.forEach((p) => { h += '<div class="chip' + (o[S.key] === p[0] ? ' on' : '') + '" data-k="' + S.key + '" data-v="' + p[0] + '" role="button">' + T(p[1]) + '</div>'; }); }
-      else S.opts.forEach((t, i) => { h += '<div class="chip' + (o[S.key] === i ? ' on' : '') + '" data-k="' + S.key + '" data-v="' + i + '" role="button">' + T(t) + '</div>'; });
+      else S.opts.forEach((t, i) => { if (S.maxFn && i > S.maxFn()) return; h += '<div class="chip' + (o[S.key] === i ? ' on' : '') + '" data-k="' + S.key + '" data-v="' + i + '" role="button">' + T(t) + '</div>'; });
       h += '</div></div>';
     }
     return h;

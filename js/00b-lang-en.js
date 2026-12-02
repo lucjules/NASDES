@@ -1570,3 +1570,14 @@ Object.assign(I18N.en, {
 "Fonder ton écurie": "Found your own team",
 "Atteindre 50 000 fans": "Reach 50,000 fans"
 });
+
+/* OVALIA 2 · lot 5 : niveaux graphiques */
+Object.assign(I18N.en, {
+"Moyen": "Medium", "Hyper": "Hyper", "Hyper Max": "Hyper Max",
+"Auto : le niveau proposé par le test de performance, avec une résolution qui s'adapte. Hyper et Hyper Max : pour PC puissant.": "Auto: the level suggested by the performance test, with a resolution that adapts. Hyper and Hyper Max: for powerful PCs.",
+"Test de performance": "Performance test",
+"Auto utilise le niveau {l}.": "Auto uses the {l} level.",
+"Mesure : {n} ms par image.": "Measured: {n} ms per frame.",
+"Relancer le test": "Run the test again",
+"Niveau proposé : {l}": "Suggested level: {l}"
+});

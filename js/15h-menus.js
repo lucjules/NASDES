@@ -43,9 +43,9 @@ const Thumb = (() => {
     try {
       const R = G.renderer;
       if (!sc) {
-        sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xe8efff, 0x2a2f38, 1.0));
-        const d = new THREE.DirectionalLight(0xffffff, 0.85); d.position.set(-6, 9, 7); sc.add(d);
-        cam = new THREE.PerspectiveCamera(24, W / H, 0.1, 200); rt = new THREE.WebGLRenderTarget(W, H);
+        sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xe8efff, 0x2a2f38, 1.0 * LUX));
+        const d = new THREE.DirectionalLight(0xffffff, 0.85 * LUX); d.position.set(-6, 9, 7); sc.add(d);
+        cam = new THREE.PerspectiveCamera(24, W / H, 0.1, 200); rt = new THREE.WebGLRenderTarget(W, H, { colorSpace: THREE.SRGBColorSpace });
       }
       const g = p.group.clone(true); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0);
       g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } if (o === p.brakeMesh) o.visible = false; });
@@ -168,7 +168,7 @@ Object.assign(Game, {
         '<div class="srow"><div class="sl"><b>' + T('Tout effacer') + '</b><small>' + T('Carrières, trophées, livrée et réglages : repartir de zéro.') + '</small></div><div class="chips"><div class="chip danger" data-sa="wipe" role="button">' + T('Effacer') + '</div></div></div>' +
         '<h3 class="sech">' + T('AIDE') + '</h3>' +
         '<div class="srow"><div class="sl"><b>' + T('Comment jouer') + '</b><small>' + T('Commandes, règles de course, stands, carrière') + '</small></div><div class="chips"><div class="chip" data-sa="how" role="button">' + T('Ouvrir ▸') + '</div><div class="chip" data-sa="tuto" role="button">' + T('Tutoriel ▸') + '</div></div></div>';
-    } else h = this.optRows([this.setGroup]);
+    } else h = this.optRows([this.setGroup]) + (this.setGroup === 'gfx' ? this.benchRow() : '');
     $('setRows').innerHTML = h;
     $('setNote').textContent = Save.ok ? T('Les réglages sont enregistrés automatiquement.') : T('Sauvegarde indisponible : les réglages seront perdus à la fermeture.');
   },
@@ -176,6 +176,7 @@ Object.assign(Game, {
   settingsAct(a, el) {
     if (a === 'calib') this.showCalib('settings');
     else if (a === 'fs') this.toggleFullscreen();
+    else if (a === 'bench') { this.runBench(true); this.renderSettings(); }
     else if (a === 'export') this.exportSave();
     else if (a === 'import') this.importSave();
     else if (a === 'how') { this.closeSettings(); this.showHow(); }
@@ -185,6 +186,16 @@ Object.assign(Game, {
       el._t = performance.now(); el.textContent = T('CONFIRMER ? TOUT SERA PERDU');
       setTimeout(() => { if (el.isConnected && el._t) { el._t = 0; el.textContent = T('Effacer'); } }, 3000);
     }
+  },
+  /* test de performance (premier lancement, ou bouton des réglages) : il fixe le niveau utilisé par Auto */
+  benchRow() {
+    const o = Save.opt, b = this.benchRes, lv = Gfx.level(Object.assign({}, o, { quality: 0 }));
+    return '<div class="srow"><div class="sl"><b>' + T('Test de performance') + '</b><small>' + T('Auto utilise le niveau {l}.', { l: T(GFX_NAMES[lv]) }) + (b && b.ms > 0 ? ' ' + T('Mesure : {n} ms par image.', { n: String(b.ms).replace('.', I18N.lang === 'en' ? '.' : ',') }) : '') + '</small></div><div class="chips"><div class="chip" data-sa="bench" role="button">' + T('Relancer le test') + '</div></div></div>';
+  },
+  runBench(say) {
+    const b = this.benchRes = Gfx.bench(this); Save.opt.autoLv = b.lv; this.persist(); this.applyOptions();
+    if (say) this.toast(T('Niveau proposé : {l}', { l: T(GFX_NAMES[b.lv]) }), 2200);
+    return b;
   },
   wipeAll() {
     this.root = Save.wipe(); this.linkCareer(); this.setMode('quick'); this.gridMode = null;

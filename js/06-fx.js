@@ -17,7 +17,7 @@ const FX = (() => {
   function put(p, x, y, z, vx, vy, vz, sx, sy, sz, life, rgbc, idx) {
     p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz; p.sx = sx; p.sy = sy; p.sz = sz; p.life = life; p.max = life; p.rest = false;
     p.rx = rnd() * 6; p.ry = rnd() * 6; p.rz = rnd() * 6; p.wx = (rnd() - 0.5) * 18; p.wy = (rnd() - 0.5) * 18; p.wz = (rnd() - 0.5) * 18;
-    mesh.setColorAt(idx, col.setRGB(rgbc[0], rgbc[1], rgbc[2]));
+    mesh.setColorAt(idx, col.setRGB(rgbc[0], rgbc[1], rgbc[2], THREE.SRGBColorSpace));
     mesh.instanceColor.needsUpdate = true;
   }
   /* n morceaux de carrosserie autour de (x,y,z), lancés dans la direction (dx,dz) à ~speed m/s ; big : une pièce lourde (roue, capot) */

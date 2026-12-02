@@ -17,7 +17,7 @@ function makeBannerTexture() {
   g.fillStyle = '#ffd23f'; g.font = 'italic 900 78px "Arial Black",Impact,Arial,sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(CFG.brand.name + '  SPEEDWAY', 512, 68);
-  const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4; return tex;
+  const tex = srgbTex(new THREE.CanvasTexture(c)); tex.anisotropy = 4; return tex;
 }
 
 function makeSignTexture() {
@@ -27,7 +27,7 @@ function makeSignTexture() {
   g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = '900 24px "Arial Black",Impact,Arial,sans-serif'; g.fillText('STANDS', 128, 30);
   g.font = '900 78px "Arial Black",Impact,Arial,sans-serif'; g.fillText('80', 128, 88);
-  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
+  const t = srgbTex(new THREE.CanvasTexture(c)); t.anisotropy = 4; return t;
 }
 
 /* décor lié à la piste : tout est ajouté à `parent` (un THREE.Group) pour pouvoir être jeté et reconstruit quand on change de circuit */
@@ -204,7 +204,7 @@ function buildSky(scene) {
   const top = rgb(0x4a9be0), hor = rgb(0xcfe9f7);
   const sp = sg.attributes.position;
   for (let i = 0; i < sp.count; i++) { const t = clamp(sp.getY(i) / 2600, 0, 1); const k = Math.pow(t, 0.6); sc.push(lerp(hor[0], top[0], k), lerp(hor[1], top[1], k), lerp(hor[2], top[2], k)); }
-  sg.setAttribute('color', new THREE.Float32BufferAttribute(sc, 3));
+  sg.setAttribute('color', new THREE.BufferAttribute(linArr(sc), 3));
   const sky = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
   sky.renderOrder = -1; scene.add(sky);
   return sky;

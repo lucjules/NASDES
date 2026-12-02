@@ -8,6 +8,12 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const smooth01 = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const normAngle = (a) => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
 const rgb = (hex) => [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
+/* moteur 3D r187 : les couleurs sont gérées (sRGB à l'écran, calculs linéaires). Les couleurs des sommets sont écrites en sRGB dans le code : on les convertit. */
+const S2L = new Float32Array(1025); for (let i = 0; i <= 1024; i++) { const x = i / 1024; S2L[i] = x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }
+const lin = (x) => S2L[Math.round(clamp(x, 0, 1) * 1024)];
+const linArr = (a) => { const o = new Float32Array(a.length); for (let i = 0; i < a.length; i++) o[i] = lin(a[i]); return o; };
+const srgbTex = (t) => { t.colorSpace = THREE.SRGBColorSpace; return t; };          // textures dessinées (canvas) : couleurs sRGB
+const LUX = Math.PI;          // les lumières n'ont plus le facteur π implicite de l'ancien moteur
 function hash2(a, b) {
   let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -44,15 +50,20 @@ class GeoBuilder {
     const mk = mask === undefined ? 1 : mask, pq = part || 0;
     const g = geo.index ? geo.toNonIndexed() : geo;
     const pa = g.attributes.position;
-    const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+    const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], og = g.attributes.orig, ov = new THREE.Vector3(), ow = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
     for (let i = 0; i < pa.count; i += 3) {
       for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(pa, i + k).applyMatrix4(matrix);
       const ux = v[1].x - v[0].x, uy = v[1].y - v[0].y, uz = v[1].z - v[0].z;
       const wx = v[2].x - v[0].x, wy = v[2].y - v[0].y, wz = v[2].z - v[0].z;
       let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
       const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
-      const cx = (v[0].x + v[1].x + v[2].x) / 3, cy = (v[0].y + v[1].y + v[2].y) / 3, cz = (v[0].z + v[1].z + v[2].z) / 3;
-      const col = colorFn(cx, cy, cz, nx, ny, nz);
+      let cx = (v[0].x + v[1].x + v[2].x) / 3, cy = (v[0].y + v[1].y + v[2].y) / 3, cz = (v[0].z + v[1].z + v[2].z) / 3, col;
+      if (og) {          // carrosserie arrondie : le motif se calcule sur la boîte d'origine, par carreau (2 triangles), pour des bords nets à tous les niveaux de détail
+        const q0 = i - (i % 6); let ax = 0, ay = 0, az = 0; for (let k = 0; k < 6; k++) { ov.fromBufferAttribute(og, q0 + k).applyMatrix4(matrix); ax += ov.x; ay += ov.y; az += ov.z; }
+        for (let k = 0; k < 3; k++) ow[k].fromBufferAttribute(og, i + k);
+        ow[1].sub(ow[0]); ow[2].sub(ow[0]); ow[1].cross(ow[2]).transformDirection(matrix);
+        col = colorFn(ax / 6, ay / 6, az / 6, ow[1].x, ow[1].y, ow[1].z);
+      } else col = colorFn(cx, cy, cz, nx, ny, nz);
       for (let k = 0; k < 3; k++) { this.p.push(v[k].x, v[k].y, v[k].z); this.c.push(col[0], col[1], col[2]); this.m.push(mk); this.q.push(pq); }
     }
   }
@@ -63,7 +74,7 @@ class GeoBuilder {
     const out = [];
     for (const tris of bk.values()) {
       const pos = new Float32Array(tris.length * 9), col = new Float32Array(tris.length * 9);
-      for (let j = 0; j < tris.length; j++) for (let k = 0; k < 9; k++) { pos[j * 9 + k] = P[tris[j] * 9 + k]; col[j * 9 + k] = C[tris[j] * 9 + k]; }
+      for (let j = 0; j < tris.length; j++) for (let k = 0; k < 9; k++) { pos[j * 9 + k] = P[tris[j] * 9 + k]; col[j * 9 + k] = lin(C[tris[j] * 9 + k]); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
       g.computeVertexNormals(); g.computeBoundingSphere(); out.push(g);
     }
@@ -72,7 +83,7 @@ class GeoBuilder {
   build() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(linArr(this.c), 3));
     g.computeVertexNormals();   // géométrie non indexée => normales par face (aspect « low poly »)
     g.userData.mask = new Float32Array(this.m); g.userData.part = new Uint8Array(this.q);
     return g;

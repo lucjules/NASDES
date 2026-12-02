@@ -10,7 +10,7 @@ const Night = (() => {
     const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
     if (shape === 'disc') { const r = g.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(255,236,190,1)'); r.addColorStop(0.45, 'rgba(255,226,160,.4)'); r.addColorStop(1, 'rgba(255,220,150,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); }
     else { const r = g.createLinearGradient(0, h, 0, 0); r.addColorStop(0, 'rgba(255,248,220,.95)'); r.addColorStop(0.5, 'rgba(255,240,200,.35)'); r.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = r; g.beginPath(); g.moveTo(w * 0.42, h); g.lineTo(w * 0.58, h); g.lineTo(w * 0.97, 0); g.lineTo(w * 0.03, 0); g.closePath(); g.fill(); }
-    const t = new THREE.CanvasTexture(c); return t;
+    const t = srgbTex(new THREE.CanvasTexture(c)); return t;
   };
   /* projecteurs : un mât tous les ~80 m à l'extérieur, une tache de lumière sur la piste ; ajouté au décor du circuit (jeté avec lui) */
   function attach(parent) {
@@ -32,13 +32,13 @@ const Night = (() => {
     nCones = count;
     cones = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glowTex(64, 128, 'beam'), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), count);
     cones.frustumCulled = false; cones.visible = false; cones.count = 0; scene.add(cones);
-    spot = new THREE.SpotLight(0xfff2d0, 1.5, 170, 0.5, 0.7, 1); spot.visible = false; spotTarget = new THREE.Object3D(); spot.target = spotTarget; scene.add(spot); scene.add(spotTarget);
+    spot = new THREE.SpotLight(0xfff2d0, 1.5 * LUX * 0.75, 170, 0.5, 0.7, 0); spot.visible = false; spotTarget = new THREE.Object3D(); spot.target = spotTarget; scene.add(spot); scene.add(spotTarget);
   }
   function apply(night) {
     on = !!night;
     if (lampGroup) lampGroup.visible = on;
     if (cones) cones.visible = on;
-    if (spot) spot.visible = on && Game.profile && Game.profile.opt.quality !== 3;      // qualité basse : pas de projecteur dynamique
+    if (spot) spot.visible = on && Game.profile && Gfx.level(Game.profile.opt) > 1;      // niveau Bas : pas de projecteur dynamique
   }
   function update(cars, player) {
     if (!on || !cones) return;

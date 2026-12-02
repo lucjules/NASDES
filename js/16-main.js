@@ -12,6 +12,8 @@ function frame(now) {
     Game.adapt(raw);
   } catch (err) { running = false; console.error(err); fatal(T('Erreur : ') + err.message); }
 }
+/* premier lancement : test de performance pour le niveau graphique Auto (pas en test automatique à résolution fixe) */
+if (gameReady && !Save.opt.autoLv && !/[?&]fixedres=1/.test(location.search)) setTimeout(() => { try { Game.runBench(false); } catch (e) {} }, 700);
 if (gameReady) requestAnimationFrame((t) => { last = t; frame(t); const l = $('loading'); if (l) { l.classList.add('off'); setTimeout(() => l.remove(), 500); } });
 
 /* accès pour les tests / le réglage depuis la console */

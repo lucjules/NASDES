@@ -35,7 +35,7 @@ const Look = (() => {
     for (const o of world) { grain(o.material); if (o.material.userData.uGrain) o.material.userData.uGrain.value = l >= 1 ? 1 : 0; o.receiveShadow = l >= 2; }
     // ombres portées (qualité haute)
     const R = G.renderer, sun = G.sun; shadowsOn = l >= 2;
-    R.shadowMap.enabled = shadowsOn; R.shadowMap.type = THREE.PCFSoftShadowMap; sun.castShadow = shadowsOn;
+    R.shadowMap.enabled = shadowsOn; R.shadowMap.type = THREE.PCFShadowMap; sun.castShadow = shadowsOn;
     if (shadowsOn) { sun.shadow.mapSize.set(1024, 1024); const c = sun.shadow.camera; c.left = c.bottom = -70; c.right = c.top = 70; c.near = 10; c.far = 700; c.updateProjectionMatrix(); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.04; if (!sun.target.parent) G.scene.add(sun.target); }
     // reflets de la peinture (qualité haute)
     if (l >= 2 && !paintStd) { paintStd = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.28, roughness: 0.36, envMap: envMap(R), envMapIntensity: 0.9 }); }

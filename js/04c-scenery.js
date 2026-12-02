@@ -15,7 +15,7 @@ function makeAdAtlas() {
     g.fillStyle = '#fff'; g.font = 'italic 900 70px "Arial Black",Impact,Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(AD_NAMES[k], x + 256, y + 84);
     g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 8; g.strokeRect(x + 4, y + 4, 504, 152);
   }
-  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
+  const t = srgbTex(new THREE.CanvasTexture(c)); t.anisotropy = 4; return t;
 }
 let _adTex = null;
 
@@ -103,7 +103,7 @@ function buildScenery(B, S, parent) {
 function buildClouds(sky) {
   const c = document.createElement('canvas'); c.width = 128; c.height = 64; const g = c.getContext('2d');
   for (const [x, y, r] of [[40, 38, 22], [64, 30, 28], [90, 38, 22], [60, 44, 26]]) { const gr = g.createRadialGradient(x, y, 2, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 64); }
-  const tex = new THREE.CanvasTexture(c), mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, opacity: 0.85 });
+  const tex = srgbTex(new THREE.CanvasTexture(c)), mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, opacity: 0.85 });
   const n = 16, m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 0.5), mat, n), T = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(Math.PI / 2, 0, 0), V = new THREE.Vector3(), SC = new THREE.Vector3();
   for (let i = 0; i < n; i++) {
     const a = (i / n) * TAU + hash2(i, 61) * 0.3, rad = 900 + hash2(i, 63) * 1300, y = 280 + hash2(i, 65) * 380, w = 520 + hash2(i, 67) * 560;

@@ -133,7 +133,7 @@ Object.assign(Game, {
 
   /* ---------- peinture de la voiture du joueur ---------- */
   applyPaint() {
-    const m = this.root.meta, p = this.player, P = m.paint, body = P.bc >= 0 ? P.bc : PAINTS[P.c].c, acc = P.ac >= 0 ? P.ac : ACCENTS[P.a], lv = this.playerLivery(), sig = JSON.stringify(lv) + body + ':' + acc + ':' + P.num + ':' + (p.kind || 'stock');
+    const m = this.root.meta, p = this.player, P = m.paint, body = P.bc >= 0 ? P.bc : PAINTS[P.c].c, acc = P.ac >= 0 ? P.ac : ACCENTS[P.a], lv = this.playerLivery(), sig = JSON.stringify(lv) + body + ':' + acc + ':' + P.num + ':' + (p.kind || 'stock') + ':' + CarLOD.lv;
     if (p._paintSig === sig) return; p._paintSig = sig;
     p.color = body; p.accent = acc; p.num = P.num; p.fxPal = null;
     rebuildCar(p, p.kind || 'stock', lv); if (Look.level >= 0) Look.reapply(this);

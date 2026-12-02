@@ -11,7 +11,7 @@ const DIGITS = (() => {   // atlas 10x10 des numéros 0-99, généré par canvas
     const cx = (n % 10) * cell + cell / 2, cy = Math.floor(n / 10) * cell + cell / 2 + 3;
     g.strokeText(String(n), cx, cy); g.fillText(String(n), cx, cy);
   }
-  const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4; return tex;
+  const tex = srgbTex(new THREE.CanvasTexture(c)); tex.anisotropy = 4; return tex;
 })();
 const decalMat = new THREE.MeshBasicMaterial({ map: DIGITS, transparent: true, alphaTest: 0.35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 const carMat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -19,7 +19,7 @@ const blobTex = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
   const gr = g.createRadialGradient(32, 32, 4, 32, 32, 31);
   gr.addColorStop(0, 'rgba(0,0,0,.65)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return srgbTex(new THREE.CanvasTexture(c));
 })();
 const blobMat = new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false });
 const blobGeo = new THREE.PlaneGeometry(2.9, 5.6);
@@ -39,21 +39,21 @@ function buildCarGeometry(bodyHex, accentHex, lv) {
   const wg = lv.wing | 0, wy = [1.08, 0.9, 1.32][wg] || 1.08, wh = [0.3, 0.12, 0.54][wg] || 0.3;            // aileron : standard, bas, haut, aucun
   const B = new GeoBuilder(), M = new THREE.Matrix4();
   // caisse (assez de subdivisions pour la déformer aux chocs, étape c)
-  let g = new THREE.BoxGeometry(1.96, 0.62, 4.8, 6, 3, 12);
+  let g = lodBox(1.96, 0.62, 4.8, 'body', 0.16);          // formes arrondies selon le niveau de détail
   deform(g, (p) => {
     if (p.z > 1.0) { const t = Math.min((p.z - 1.0) / 1.4, 1); p.y -= (p.y > 0 ? 0.2 : 0.04) * t; p.x *= 1 - 0.07 * t; }
     else if (p.z < -1.5) { const t = Math.min((-1.5 - p.z) / 0.9, 1); if (p.y > 0) p.y -= 0.1 * t; p.x *= 1 - 0.05 * t; }
   });
   B.addGeo(g, M.makeTranslation(0, 0.51, 0), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.4, 0.61));
   // habitacle
-  g = new THREE.BoxGeometry(1.62, 0.5, 2.2, 3, 1, 4);
+  g = lodBox(1.62, 0.5, 2.2, 'cab', 0.14);
   deform(g, (p) => { if (p.y > 0) { p.x *= 0.78; if (p.z > 0) p.z -= 0.6 * (p.z / 1.1); else p.z += 0.35 * (-p.z / 1.1); } });
   B.addGeo(g, M.makeTranslation(0, 1.06, -0.35), (cx, cy, cz, nx, ny) => (ny > 0.6 ? body : ny < -0.5 ? dark : glass));
   // roues + enjoliveurs
   const flank = [0.1, 0.1, 0.12];
   for (const sx of [-1, 1]) for (const sz of [1.5, -1.5]) {
-    B.addGeo(WHEEL_G, M.makeTranslation(sx * 0.86, 0.33, sz), (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0);       // pneu rond (10 pans), flanc un peu plus clair
-    B.addGeo(RIM_G, M.makeTranslation(sx * 0.94, 0.33, sz), (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? hub : dark), 0);              // jante
+    B.addGeo(wheelG(), M.makeTranslation(sx * 0.86, 0.33, sz), (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0);       // pneu rond (10 pans), flanc un peu plus clair
+    B.addGeo(rimG(), M.makeTranslation(sx * 0.94, 0.33, sz), (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? hub : dark), 0);              // jante
   }
   // aileron, lame avant, feux
   if (wg !== 3) B.addGeo(new THREE.BoxGeometry(1.8, 0.07, 0.42), M.makeTranslation(0, wy, -2.2), () => acc, 0, 1);       // pièce 1 : aileron
