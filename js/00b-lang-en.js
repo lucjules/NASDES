@@ -1509,3 +1509,4 @@ Object.assign(I18N.en, {
 "Finale des anciennes · points ×1,5": "Classics final · points ×1.5",
 "Finale · points ×1,5 · course longue": "Final · points ×1.5 · long race"
 });
+Object.assign(I18N.en, { "Ton réglage habituel ; C pour en changer en course.": "Your usual setting; press C to change it during the race." });

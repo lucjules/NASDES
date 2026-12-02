@@ -129,7 +129,7 @@ Object.assign(Game, {
     $('crList').innerHTML = h;
     $('crCount').textContent = list.length ? (list.length > 1 ? T('{n} carrières en cours', { n: list.length }) : T('1 carrière en cours')) : T('Aucune carrière pour l\'instant');
     const n = CATEGORIES.filter((k) => Save.unlocked(k.id)).length;
-    $('crCats').innerHTML = '<b>' + T('Catégories débloquées {n} / {t}', { n, t: CATEGORIES.length }) + '</b>' + CATEGORIES.map((k) => { const ok = Save.unlocked(k.id); return '<span class="kchip' + (ok ? ' ok' : '') + '" title="' + escH(ok ? T(k.desc) : T(k.cond)) + '">' + (ok ? '' : ICON.lock) + escH(T(k.name)) + '</span>'; }).join('');
+    $('crCats').innerHTML = '<b>' + T('Catégories débloquées {n} / {t}', { n, t: CATEGORIES.length }) + '</b>' + CATEGORIES.map((k) => { const ok = Save.unlocked(k.id); const pg = ok ? null : CatCareer.progress(this.root.meta, k.id); return '<span class="kchip' + (ok ? ' ok' : '') + '" title="' + escH(ok ? T(k.desc) : T(k.cond) + ' · ' + pg[0] + ' / ' + pg[1]) + '">' + (ok ? '' : ICON.lock) + escH(T(k.name)) + (ok ? '' : ' <small>' + pg[0] + '/' + pg[1] + '</small>') + '</span>'; }).join('');
   },
   careerAct(act, id, el) {
     if (act === 'open') { this.openCareerId(id); return; }
