@@ -113,7 +113,7 @@ Object.assign(Game, {
     let rank = '—';
     try { const st = Career.standings(c), i = st.findIndex((r) => r.id === 0); if (i >= 0 && (c.round > 0 || c.hist.length)) rank = ord(i + 1); } catch (e) {}
     const team = c.owner && c.owner.name ? c.owner.name : TEAMS[c.team] ? T(TEAMS[c.team].name) : '';
-    const round = c.summary ? T('Bilan') : (c.round + 1) + '/' + C.races, num = c.driver && c.driver.num != null ? c.driver.num : 24;
+    const round = c.summary ? T('Bilan') : (c.round + 1) + '/' + Career.races(c), num = c.driver && c.driver.num != null ? c.driver.num : 24;
     return '<div class="ccard" data-cr="open" data-id="' + c.id + '" role="button" tabindex="0">' +
       '<div class="cart" style="--cc:' + k.col + '"><span class="ctag">' + escH(T(k.name)) + '</span>' + carArt(this) +
       '<span class="cdel" data-cr="del" data-id="' + c.id + '" role="button" aria-label="' + T('Supprimer cette carrière') + '">' + ICON.trash + '</span></div>' +

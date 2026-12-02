@@ -110,7 +110,7 @@ Object.assign(Game, {
       const b = $('gUp').querySelector('.buy[data-cat="' + k + '"]'); if (!b) continue; const card = b.closest('.card'), l = pr.up[k], B = BRANCHES[k];
       if (br[k]) { const t = card.querySelector('.ct b'); if (t) t.insertAdjacentHTML('beforeend', ' <span class="brn">· ' + T(B[br[k] - 1].name) + '</span>'); card.insertAdjacentHTML('beforeend', '<div class="cd brx" data-brx="' + k + '" role="button">' + T('Changer de voie (retour au niveau 2)') + '</div>'); }
       else if (l === 2) {
-        const price = upgradePrice(k, l), can = pr.money >= price;
+        const price = this.upPrice(k, l), can = pr.money >= price;
         b.outerHTML = B.map((o, i) => '<div class="buy br' + (can ? '' : ' no') + '" data-cat="' + k + '" data-br="' + (i + 1) + '" role="button"><b>' + T(o.name) + '</b> · ' + fmtMoney(price) + '<small>' + T(o.hint) + '</small></div>').join('');
       }
     }

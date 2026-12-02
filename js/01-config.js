@@ -69,11 +69,10 @@ const CFG = {
       { name: 'Confirmé', hint: 'Aides légères, adversaires équilibrés. Le bon choix si tu as déjà joué à des jeux de course.', assist: 1, adj: -0.01, mist: 0.9, pay: 1, dmg: 1 },
       { name: 'Expert', hint: 'Aucune aide, adversaires agressifs, dégâts réalistes, gains majorés.', assist: 0, adj: 0.01, mist: 1.15, pay: 1.2, dmg: 1 }
     ],
-    divs: [     // pace : allure de base · mist : erreurs · prog : « âge » des adversaires (voir AIProg) · pay : gains · promote : places qui montent · relegate : dernières places qui descendent
-      { name: 'Ligue Régionale', short: 'LIGUE', pace: 0.96, mist: 0.5, prog: 0, pay: 0.5, promote: 5, relegate: 0, col: '#38e07b' },
-      { name: 'Série Nationale', short: 'SÉRIE', pace: 0.98, mist: 0.8, prog: 8, pay: 0.65, promote: 5, relegate: 4, col: '#4db5ff' },
-      { name: 'Coupe Élite', short: 'ÉLITE', pace: 0.997, mist: 1.0, prog: 16, pay: 0.85, promote: 4, relegate: 4, col: '#ffb020' },
-      { name: 'Grand Prix Légende', short: 'LÉGENDE', pace: 1.015, mist: 1.2, prog: 24, pay: 1.1, promote: 0, relegate: 5, col: '#ff5a5a' }
+    divs: [     // 3 divisions par catégorie · pace : allure de base · mist : erreurs · prog : « âge » des adversaires (voir AIProg) · pay : gains · promote : places qui montent · relegate : dernières places qui descendent
+      { name: 'Division Régionale', short: 'RÉGIONALE', pace: 0.96, mist: 0.5, prog: 0, pay: 0.5, promote: 5, relegate: 0, col: '#38e07b' },
+      { name: 'Division Nationale', short: 'NATIONALE', pace: 0.98, mist: 0.8, prog: 10, pay: 0.72, promote: 4, relegate: 4, col: '#4db5ff' },
+      { name: 'Division Élite', short: 'ÉLITE', pace: 1.0, mist: 1.05, prog: 20, pay: 1.0, promote: 0, relegate: 5, col: '#ffb020' }
     ],
     venues: [   // laps : tours · sky : ambiance · grip/wear/mist/pay/pts : multiplicateurs de la manche · note : ce que le joueur doit savoir
       { id: 'riverside', name: 'Riverside 200', track: 'inter', laps: 8, sky: 'day', weather: { rainP: 0.2, windMax: 4, temp: 27 }, grip: 1, wear: 1, mist: 1, pay: 1, pts: 1, note: 'Jour · piste neutre' },

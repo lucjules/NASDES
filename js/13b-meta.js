@@ -43,7 +43,7 @@ const Meta = (() => {
     const pot = 0.45 + 0.5 * rng() * rng() + 0.1 * rng();
     return { name: keepName || gen(rng), age: 18 + Math.floor(rng() * 4), skill: 0.15 + 0.3 * rng(), pot: clamp(pot, 0.4, 1), trait: TRAIT_IDS[Math.floor(rng() * TRAIT_IDS.length)], aggr: 0.2 + 0.75 * rng(), wins: 0, titles: 0, starts: 0, grudge: 0, rookie: true };
   }
-  const salaryFor = (c, t) => Math.round((350 + 2000 * c.tr[t]) * C.divs[c.div].pay / 10) * 10;
+  const salaryFor = (c, t) => Math.round((350 + 2000 * c.tr[t]) * C.divs[c.div].pay * ecoOf(c) / 10) * 10;
 
   /* nouvelle carrière : pilotes (âge, niveau, trait), écurie de départ, développement, histoire */
   function init(c) {
@@ -80,7 +80,7 @@ const Meta = (() => {
   function endSeason(c, st, rank, promoted) {
     const rng = mulberry32((c.seed ^ (c.season * 7919)) | 0), news = [], champ = st[0].id;
     for (let id = 1; id < NC; id++) {
-      const d = c.drivers[id], r = c.table[id]; d.wins += r.w; d.starts += C.races; d.rookie = false; d.grudge *= 0.5;
+      const d = c.drivers[id], r = c.table[id]; d.wins += r.w; d.starts += Career.races(c); d.rookie = false; d.grudge *= 0.5;
       if (id === champ) d.titles++;
       d.age++;
       if (d.age < 27) d.skill = clamp(d.skill + (d.pot - d.skill) * 0.35 + 0.01, 0, 1);
@@ -124,7 +124,7 @@ const Meta = (() => {
     if (best) { const rec = c.records[Track.id]; R.fast = { t: best.bestLap, who: best.id === 0 ? 0 : best.id }; if (!rec || best.bestLap < rec.t) { c.records[Track.id] = { t: Math.round(best.bestLap * 100) / 100, who: best.id === 0 ? '' : c.drivers[best.id].name, you: best.id === 0, season: c.season }; R.record = best.id === 0; } }
     // salaire de l'écurie, personnel, R&D
     R.salary = c.salary; R.wages = (c.staff.eng + c.staff.tech) * 180; c.money += R.salary - R.wages;
-    const cost = RD_BUDGET[c.rd.budget] * C.divs[c.div].pay; let bud = c.rd.budget;
+    const cost = RD_BUDGET[c.rd.budget] * C.divs[c.div].pay * ecoOf(c); let bud = c.rd.budget;
     if (cost > c.money) { bud = 0; c.rd.budget = 0; } else c.money -= cost;
     R.rdCost = bud ? Math.round(cost) : 0; R.rdGain = Math.round(10 * (1 + 0.25 * c.staff.tech) * [0, 1, 2, 3.5][bud]);
     c.rd.pts += R.rdGain; const f = c.rd.focus;

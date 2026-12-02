@@ -63,8 +63,8 @@ const Rules = {
   },
   laps(G, career) {
     const o = G.profile.opt, D = DIST[o.laps] || DIST[1], tdef = Track.def;
+    if (career) return G.venue.laps;                                      // carrière : tours de la manche, selon la durée choisie à la création
     if (D.pct) return Math.max(3, Math.round((REAL_LAPS[Track.id] || 200) * D.pct / 100));
-    if (career) return G.venue.laps;
     return Math.max(3, Math.round(D.min * 60 / 42 * TRACKS.inter.lapEst / tdef.lapEst));        // ~42 s par tour sur l'ovale moyen (tours de chauffe et neutralisations compris)
   },
   /* manches : fin des manches 1 et 2 à ~25 % et ~50 % de la distance */

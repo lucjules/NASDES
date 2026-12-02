@@ -131,9 +131,9 @@ const Career2 = (() => {
     c.sponsorOffers = []; return c.contract;
   }
   /* ---------- phase finale (division reine) : après la 7e manche, les 8 premiers repartent à 1000 pts + 10 par victoire ---------- */
-  const CHASE_AFTER = () => C.races - 3, CHASE_N = 8;
+  const CHASE_AFTER = (c) => Career.races(c) - 3, CHASE_N = 8;
   function maybeChase(c) {
-    if (c.div !== C.divs.length - 1 || c.round !== CHASE_AFTER() || c.chase.length) return null;
+    if (c.div !== C.divs.length - 1 || c.round !== CHASE_AFTER(c) || c.chase.length) return null;
     const st = Career.standings(c).slice(0, CHASE_N); c.chase = st.map((r) => r.id);
     for (const r of st) c.table[r.id].p = 1000 + 10 * c.table[r.id].w;
     const inIt = c.chase.includes(0);

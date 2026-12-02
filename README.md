@@ -47,7 +47,13 @@ Toutes les touches se remappent dans **Réglages → Commandes → Calibrage** ;
 - **5 catégories**, chacune sur ses propres circuits (d'où plusieurs modes de jeu) : **Stock-car**, **Camions**, **Modifieds** (terre), **Anciennes** (années 70), **Hypercars** (circuits routiers et roval seulement).
 
 ### Carrière
-- **Saisons de 12 courses + phase finale** (en division élite, à 3 courses de la fin, les 8 premiers sont remis à niveau : 1000 pts + 10 par victoire).
+- **Une carrière par catégorie**, autant que tu veux. À la création : **catégorie** (les verrouillées gardent leur cadenas avec la condition et ta progression ; un déblocage vaut pour toutes les carrières), **pilote**, **niveau des adversaires 0–100** (modifiable entre deux courses : plus dur, plus de gains), **longueur de saison** (courte, normale, longue), **durée des courses**, **règles** (réalistes, simplifiées ou sur mesure), dégâts et mode de conduite.
+- **3 divisions par catégorie** (Régionale, Nationale, Élite) avec montée et descente ; **calendrier propre** à chaque catégorie (sur ses circuits, finale à la fin) ; **argent à l'échelle** de la catégorie.
+- **Dépenses** à chaque course : inscription, pneus et pièces, réparations. **Pas de faillite** : sans argent, des améliorations sont revendues à moitié prix ; une dette en fin de saison empêche de monter ou fait descendre.
+- **3 modèles de voiture** par catégorie (Standard, Agile, Puissante), les deux derniers à débloquer ; fournis par l'écurie sous contrat, à acheter quand tu es propriétaire ; **améliorations propres à chaque voiture**.
+- **QG en onglets** : Prochaine course (le week-end : essais libres, réglages, gommes, qualifications selon les règles, aides et niveau pour cette course), Voiture, Équipe et sponsors, Pilote, Messages, Classements.
+- Jouables en carrière : Stock-car (ouverte), Camions, Anciennes, Modifieds, Hypercars ; Late models, Sprint cars, GT et Monoplaces arrivent avec le nouveau contenu.
+- **Phase finale** (en division Élite, à 3 courses de la fin, les 8 premiers sont remis à niveau : 1000 pts + 10 par victoire).
 - **Ton pilote** : nom, nationalité, numéro, casque et combinaison ; **compétences** qui progressent avec l'expérience (dépassement, gestion des pneus, relances, pluie, robustesse, économie de carburant).
 - **Vie hors piste** : **interviews** (tes réponses changent ta popularité et tes relations), **fans** et produits dérivés, **messagerie**.
 - **Sponsor de saison** à choisir + **objectifs par course** ; **garage en arbre** (chaque amélioration a sa contrepartie).
@@ -94,10 +100,10 @@ Scripts classiques (pas de modules, pas de build) chargés dans l'ordre de `inde
 | `js/06-fx.js`, `06b-night.js`, `07-pit.js` | effets, nuit et pluie, stands |
 | `js/08-input.js`, `09-camera.js`, `09b-replay.js` | commandes, caméras, rétroviseur, replay, mode photo |
 | `js/10-ai.js`, `11-assist.js` | adversaires, aides à la conduite |
-| `js/12-save.js`, `13-career.js`, `13b-meta.js`, `13c-career2.js`, `13d-cats.js` | sauvegarde (un joueur, liste de carrières), carrière (logique pure), pilotes/écuries/histoire/trophées, ton pilote/fans/interviews/sponsor/Hall of Fame |
+| `js/12-save.js`, `13-career.js`, `13b-meta.js`, `13c-career2.js`, `13d-cats.js`, `13e-catcareer.js` | sauvegarde (un joueur, liste de carrières), carrière (logique pure), pilotes/écuries/histoire/trophées, ton pilote/fans/interviews/sponsor/Hall of Fame |
 | `js/14-sound.js`, `14b-audio2.js` | moteur et mixage ; effets, musique, radio, commentateurs, voix |
 | `js/15-game.js`, `15b-meta-ui.js`, `15c-rules.js`, `15d-career-ui.js` | jeu (course, HUD, menus) ; écrans de carrière ; règles (qualifs, voiture de sécurité, manches, pénalités, stands pilotés) ; écrans du pilote |
-| `js/15e-modes.js`, `15f-duo.js`, `15g-ui.js`, `15h-menus.js`, `15i-quick.js` | scénarios, école, défi du jour, coupes ; écran partagé ; tutoriel, HUD avancé, accessibilité ; accueil, liste des carrières, réglages en groupes, vignettes ; écran de course rapide, rattrapage, voiture fantôme |
+| `js/15e-modes.js`, `15f-duo.js`, `15g-ui.js`, `15h-menus.js`, `15i-quick.js`, `15j-career3.js` | scénarios, école, défi du jour, coupes ; écran partagé ; tutoriel, HUD avancé, accessibilité ; accueil, liste des carrières, réglages en groupes, vignettes ; écran de course rapide, rattrapage, voiture fantôme ; nouvelle carrière, QG en onglets, voitures, essais libres |
 | `fonts/` | polices Barlow et Barlow Condensed (licence OFL), incluses pour fonctionner hors ligne |
 | `js/16-main.js`, `17-pwa.js` | démarrage, installation PWA |
 
