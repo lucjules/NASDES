@@ -168,7 +168,7 @@ Object.assign(Game, {
       '<div class="qtags"><span>' + escH(T(D.name)) + '</span><span>' + escH(T(TRACKS[d.track].name)) + '</span><span>' + T('{n} tours', { n: d.laps }) + '</span><span>' + T(W.opts[d.weather]) + '</span><span>' + T(sky[1]) + '</span><span>' + T('départ {r}', { r: ord(d.grid) }) + '</span></div>' +
       '<div class="qh" style="margin-top:14px">' + T('Objectif') + '</div><p>' + T(Modes.dailyGoal(d)) + '</p>' +
       '<div class="qmedals">' + [1, 2, 3].map((q) => '<span class="qmed' + (best >= q ? ' got m' + q : '') + '"><i></i>' + T(['', 'Bronze', 'Argent', 'Or'][q]) + '</span>').join('') + '</div></div>' +
-      '<div class="qold"><div><b>' + T('Défis, scénarios, école et coupes') + '</b><span>' + T('Ils rejoindront les carrières ; en attendant, ils sont ici.') + '</span></div><div class="chip" data-q="modes" role="button">' + T('Ouvrir ▸') + '</div></div>';
+      '<div class="qold"><div><b>' + T('Défis, scénarios, école et coupes') + '</b><span>' + T('Entraînement libre. En carrière, l\'école donne tes licences et les épreuves annexes rapportent des primes.') + '</span></div><div class="chip" data-q="modes" role="button">' + T('Ouvrir ▸') + '</div></div>';
     const R = '<div class="qprev">' + trackSvg(d.track, 'trk big') + '</div><div class="qpname">' + escH(T(TRACKS[d.track].name)) + '</div><div class="qpsub">' + escH(T(D.name)) + '</div>' +
       '<div class="btn qgo" data-q="go" role="button">' + T('RELEVER LE DÉFI') + '</div>';
     return [L, R];
