@@ -1,0 +1,175 @@
+'use strict';
+/* =====================================================================
+   9a. SAUVEGARDE (localStorage, tolérante aux erreurs), PRIX, CONTRATS DE SPONSORS
+   ===================================================================== */
+const fmtMoney = (n) => '$ ' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const pct1 = (x) => x.toFixed(1).replace('.', ',');
+const upgradePrice = (cat, level) => Math.round(CFG.eco.up[cat].base * Math.pow(CFG.eco.up[cat].grow, level) / 50) * 50;   // prix du passage de `level` à `level + 1`
+
+const Save = (() => {
+  const KEY = CFG.brand.key, LEGACY = CFG.brand.legacyKey, SLOTS = 3;
+  const OPT_MAX = { diff: 2, laps: 2, dmg: 2, units: 1, quality: 3, vol: 3, vib: 1, map: 1, cam: 5, mirror: 2, radio: 2, cast: 2, music: 1,       // options : indices dans les listes du menu RÉGLAGES (communes aux 3 profils)
+    assist: 2, autogas: 1, hint: 1, sens: 4, dead: 3, ret: 2, kcurve: 2, scheme: 1, hand: 1, tsize: 3, topac: 2, hud: 2, coach: 1,
+    lang: 2, tilt: 1, tiltk: 2, tiltinv: 1, padk: 2, phys: 1, track: 3, weather: 2 };
+  const KEY_ACTIONS = ['left', 'right', 'gas', 'brake', 'pit', 'cam', 'reset', 'pause', 'mirror'];       // touches remappables
+  const coarse = () => { try { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } };
+  const optDefaults = () => ({ diff: 1, laps: 1, dmg: 1, units: 0, quality: 0, vol: 2, vib: 1, map: 1, cam: 0, mirror: 0, radio: 2, cast: 1, music: 1,
+    assist: coarse() ? 1 : 0, autogas: 0, hint: 1, sens: 2, dead: 0, ret: 1, kcurve: 0, scheme: 0, hand: 0, tsize: 1, topac: 1, hud: 1, coach: 1,
+    lang: 0, tilt: 0, tiltk: 1, tiltinv: 0, padk: 1, phys: 0, track: 1, weather: 0 });
+  const garage = () => ({ money: CFG.eco.startMoney, up: { engine: 0, tires: 0, body: 0, crew: 0 }, setup: setupDefaults(), raceNo: 1, stats: { races: 0, wins: 0, podiums: 0, dnf: 0, passes: 0, earned: 0, bestLap: 0 } });
+  const careerDefaults = () => Object.assign(garage(), {
+    started: false, level: 1, phys: 0, seed: 1, season: 1, div: 0, sid: 1, round: 0, rival: 1,
+    table: {}, hist: [], contract: null, coach: { adj: 0, form: [] }, last: null, summary: null,
+    drivers: {}, tr: TEAMS.map((t) => t.base), team: 1, contractLeft: 0, salary: 0, sat: 60, rep: 10, offers: [], news: [], legends: [], story: { seen: {}, log: [], pending: [] }, records: {}, totals: { races: 0, wins: 0, podiums: 0, dnf: 0, titles: 0, laps: 0 }, rd: { pts: 0, aero: 0, engine: 0, chassis: 0, focus: 'engine', budget: 1 }, staff: { eng: 0, tech: 0 } });
+  const metaDefaults = () => ({ ach: {}, medals: {}, cnt: { races: 0, wins: 0, podiums: 0, laps: 0, passes: 0, rival: 0, vmax: 0 }, paint: { c: 0, a: 0, num: 24 }, klass: 0 });
+  const newRoot = () => Object.assign(garage(), { meta: metaDefaults(), career: careerDefaults() });       // un profil : course rapide + carrière (les réglages sont communs, hors du profil)
+  let ok = true, box = null;
+  const num = (x, a, b, d) => (typeof x === 'number' && isFinite(x) ? clamp(Math.round(x * 1000) / 1000, a, b) : d);
+  const int = (x, a, b, d) => Math.round(num(x, a, b, d));
+  const str = (x, n, d) => (typeof x === 'string' ? x.slice(0, n) : d);
+  function sanGarage(o, d) {
+    o.money = num(d.money, 0, 1e9, o.money); o.raceNo = int(d.raceNo, 1, 9999, 1);
+    if (d.setup && typeof d.setup === 'object') for (const k in o.setup) o.setup[k] = k === 'comp' ? int(d.setup[k], 0, COMP.length - 1, 1) : k === 'fuel' ? int(d.setup[k], 1, 10, 10) : int(d.setup[k], -5, 5, 0);
+    for (const k of ['engine', 'tires', 'body', 'crew']) o.up[k] = int(d.up && d.up[k], 0, CFG.eco.maxLevel, 0);
+    if (d.stats && typeof d.stats === 'object') for (const k in o.stats) o.stats[k] = num(d.stats[k], 0, 1e9, 0);
+  }
+  function sanCareer(c) {          // la carrière est la partie la plus fragile : tout est borné et typé
+    const o = careerDefaults();
+    if (!c || typeof c !== 'object') return o;
+    sanGarage(o, c);
+    o.started = c.started === true; o.level = int(c.level, 0, 2, 1); o.phys = int(c.phys, 0, 1, 0); o.seed = int(c.seed, 1, 2147483646, 1);
+    o.season = int(c.season, 1, 999, 1); o.div = int(c.div, 0, 3, 0); o.sid = int(c.sid, 1, 99, 1); o.round = int(c.round, 0, CFG.career.races - 1, 0);   // une saison terminée est toujours « fermée » (round remis à 0) : jamais 6/6 en attente
+    o.rival = int(c.rival, 1, CFG.race.cars - 1, 1);
+    for (let id = 0; id < CFG.race.cars; id++) { const t = c.table && c.table[id]; o.table[id] = { p: int(t && t.p, 0, 99999, 0), w: int(t && t.w, 0, 99, 0), t: int(t && t.t, 0, 99, 0), d: int(t && t.d, 0, 99, 0) }; }
+    if (Array.isArray(c.hist)) for (const h of c.hist.slice(-30)) if (h && typeof h === 'object') o.hist.push({ season: int(h.season, 1, 999, 1), div: int(h.div, 0, 3, 0), rank: int(h.rank, 1, 99, 1), pts: int(h.pts, 0, 99999, 0), prize: int(h.prize, 0, 1e9, 0), res: h.res === 'promo' || h.res === 'releg' ? h.res : 'stay' });
+    const k = c.contract;
+    if (k && typeof k === 'object' && CFG.career.contracts.some((x) => x.id === k.id)) o.contract = Career.mkContract({ id: k.id, brand: str(k.brand, 30, 'Sponsor'), target: int(k.target, 0, 999, 1), reward: int(k.reward, 0, 1e7, 0) });
+    if (c.coach && typeof c.coach === 'object') { o.coach.adj = num(c.coach.adj, -CFG.career.coach.cap, CFG.career.coach.cap, 0); if (Array.isArray(c.coach.form)) o.coach.form = c.coach.form.slice(-3).map((x) => num(x, 0, 1, 0.5)); }
+    if (c.last && typeof c.last === 'object') o.last = { rank: int(c.last.rank, 0, 99, 0), pts: int(c.last.pts, 0, 99999, 0), venue: str(c.last.venue, 40, '') };
+    const m = c.summary;
+    if (m && typeof m === 'object') {
+      o.summary = { season: int(m.season, 1, 999, 1), div: int(m.div, 0, 3, 0), rank: int(m.rank, 1, 99, 1), pts: int(m.pts, 0, 99999, 0), prize: int(m.prize, 0, 1e9, 0), promo: int(m.promo, 0, 1e9, 0),
+        res: m.res === 'promo' || m.res === 'releg' ? m.res : 'stay', cOk: m.cOk === true, cId: CFG.career.contracts.some((x) => x.id === m.cId) ? m.cId : '', cTarget: int(m.cTarget, 0, 999, 0), cBrand: str(m.cBrand, 30, ''), cReward: int(m.cReward, 0, 1e7, 0),
+        top: Array.isArray(m.top) ? m.top.slice(0, CFG.race.cars).map((r) => ({ id: int(r && r.id, 0, CFG.race.cars - 1, 0), p: int(r && r.p, 0, 99999, 0), w: int(r && r.w, 0, 99, 0) })) : [] };
+    }
+    sanMetaCareer(c, o);
+    return o;
+  }
+  function sanMetaCareer(c, o) {       // pilotes, écuries, histoire, palmarès, développement : tout est borné
+    const NC = CFG.race.cars;
+    if (c.drivers && typeof c.drivers === 'object') for (let id = 1; id < NC; id++) { const d = c.drivers[id]; if (d && typeof d === 'object') o.drivers[id] = { name: str(d.name, 24, 'Pilote'), age: int(d.age, 16, 60, 25), skill: num(d.skill, 0, 1, 0.5), pot: num(d.pot, 0, 1, 0.6), trait: TRAIT_IDS.includes(d.trait) ? d.trait : 'reg', aggr: num(d.aggr, 0, 1, 0.5), wins: int(d.wins, 0, 9999, 0), titles: int(d.titles, 0, 99, 0), starts: int(d.starts, 0, 99999, 0), grudge: num(d.grudge, 0, 10, 0), rookie: d.rookie === true }; }
+    if (Array.isArray(c.tr) && c.tr.length === TEAMS.length) o.tr = c.tr.map((x, i) => num(x, 0.1, 1, TEAMS[i].base));
+    o.team = int(c.team, 0, TEAMS.length - 1, 1); o.contractLeft = int(c.contractLeft, 0, 3, 0); o.salary = int(c.salary, 0, 1e6, 0); o.sat = num(c.sat, 0, 100, 60); o.rep = num(c.rep, 0, 100, 10);
+    if (Array.isArray(c.offers)) o.offers = c.offers.slice(0, 3).filter((f) => f && typeof f === 'object').map((f) => ({ team: int(f.team, 0, TEAMS.length - 1, 0), years: int(f.years, 1, 3, 1), salary: int(f.salary, 0, 1e6, 0), bonus: int(f.bonus, 0, 1e7, 0), renew: f.renew === true }));
+    if (Array.isArray(c.news)) o.news = c.news.slice(0, 6).filter((n) => n && n.k === 'retire' && n.p && typeof n.p === 'object').map((n) => ({ k: 'retire', p: { old: str(n.p.old, 24, ''), nu: str(n.p.nu, 24, ''), titles: int(n.p.titles, 0, 99, 0), wins: int(n.p.wins, 0, 9999, 0), age: int(n.p.age, 16, 70, 40) } }));
+    if (Array.isArray(c.legends)) o.legends = c.legends.slice(-14).filter((l) => l && typeof l === 'object').map((l) => ({ name: str(l.name, 24, ''), titles: int(l.titles, 0, 99, 0), wins: int(l.wins, 0, 9999, 0), age: int(l.age, 16, 70, 40), season: int(l.season, 1, 999, 1) }));
+    const sg = c.story;
+    if (sg && typeof sg === 'object') {
+      if (sg.seen && typeof sg.seen === 'object') for (const b of STORY) if (sg.seen[b.id]) o.story.seen[b.id] = int(sg.seen[b.id], 1, 999, 1);
+      if (Array.isArray(sg.log)) o.story.log = sg.log.slice(-14).filter((e) => e && STORY.some((b) => b.id === e.id)).map((e) => { const p = {}; if (e.p && typeof e.p === 'object') for (const k of Object.keys(e.p).slice(0, 8)) { const v = e.p[k]; p[k.slice(0, 12)] = typeof v === 'number' ? num(v, -1e6, 1e6, 0) : str(String(v), 40, ''); } return { id: e.id, season: int(e.season, 1, 999, 1), round: int(e.round, 0, 9, 0), p }; });
+    }
+    if (c.records && typeof c.records === 'object') for (const id in TRACKS) { const r = c.records[id]; if (r && typeof r === 'object') o.records[id] = { t: num(r.t, 5, 600, 60), who: str(r.who, 24, ''), you: r.you === true, season: int(r.season, 1, 999, 1) }; }
+    if (c.totals && typeof c.totals === 'object') for (const k in o.totals) o.totals[k] = int(c.totals[k], 0, 1e6, 0);
+    if (c.rd && typeof c.rd === 'object') { o.rd.pts = num(c.rd.pts, 0, 1e5, 0); for (const k of ['aero', 'engine', 'chassis']) o.rd[k] = int(c.rd[k], 0, RD_MAX, 0); o.rd.focus = ['aero', 'engine', 'chassis'].includes(c.rd.focus) ? c.rd.focus : 'engine'; o.rd.budget = int(c.rd.budget, 0, 3, 1); }
+    if (c.staff && typeof c.staff === 'object') { o.staff.eng = int(c.staff.eng, 0, STAFF.max, 0); o.staff.tech = int(c.staff.tech, 0, STAFF.max, 0); }
+    if (o.started && !Object.keys(o.drivers).length) Meta.init(Object.assign(o, { seed: o.seed }));          // carrière commencée avant la méta-carrière : on génère pilotes et écurie à partir de la graine
+    else if (o.started && Object.keys(o.drivers).length < NC - 1) for (let id = 1; id < NC; id++) if (!o.drivers[id]) { const nd = Meta.rookie(mulberry32(o.seed + id)); o.drivers[id] = nd; }
+    if (!o.tr.length) o.tr = TEAMS.map((t) => t.base);
+  }
+  function sanMeta(m) {                // profil : trophées, médailles, compteurs, peinture, classe de voiture
+    const o = metaDefaults(); if (!m || typeof m !== 'object') return o;
+    if (m.ach && typeof m.ach === 'object') for (const a of ACH) if (m.ach[a.id]) o.ach[a.id] = 1;
+    if (m.medals && typeof m.medals === 'object') for (const k of Object.keys(m.medals).slice(0, 40)) if (/^[a-z]{2,5}:[a-z]{3,6}$/.test(k)) o.medals[k] = int(m.medals[k], 1, 3, 1);
+    if (m.cnt && typeof m.cnt === 'object') for (const k in o.cnt) o.cnt[k] = num(m.cnt[k], 0, 1e7, 0);
+    if (m.paint && typeof m.paint === 'object') { o.paint.c = int(m.paint.c, 0, PAINTS.length - 1, 0); o.paint.a = int(m.paint.a, 0, ACCENTS.length - 1, 0); o.paint.num = int(m.paint.num, 0, 99, 24); }
+    o.klass = int(m.klass, 0, CAR_CLASSES.length - 1, 0);
+    if (!Ach.paintOk(o, o.paint.c)) o.paint.c = 0; if (!Ach.classOk(o, o.klass)) o.klass = 0;      // jamais une peinture ou une classe non débloquée
+    return o;
+  }
+  const sanOpt = (d) => { const o = optDefaults(); if (d && typeof d === 'object') for (const k in OPT_MAX) o[k] = int(d[k], 0, OPT_MAX[k], o[k]); return o; };
+  function sanKeys(d) { const o = {}; if (d && typeof d === 'object') for (const a of KEY_ACTIONS) if (typeof d[a] === 'string' && /^[A-Za-z0-9]{1,20}$/.test(d[a])) o[a] = d[a]; return o; }
+  function sanPad(d) {            // axes appris pour un volant de jeu
+    const o = {}; if (!d || typeof d !== 'object') return o;
+    const ax = (m, pedal) => (m && typeof m === 'object' ? (pedal ? { i: int(m.i, 0, 31, 0), rest: num(m.rest, -1, 1, 0), full: num(m.full, -1, 1, 1) } : { i: int(m.i, 0, 31, 0), inv: m.inv === true }) : null);
+    const st = ax(d.steer, false), g = ax(d.gas, true), b = ax(d.brake, true); if (st) o.steer = st; if (g) o.gas = g; if (b) o.brake = b;
+    return o;
+  }
+  function sanRoot(d) {           // un profil : jamais de confiance, une sauvegarde peut être vieille, tronquée ou modifiée à la main
+    const o = newRoot();
+    if (!d || typeof d !== 'object') return o;
+    sanGarage(o, d); o.meta = sanMeta(d.meta); o.career = sanCareer(d.career);
+    return o;
+  }
+  const emptyBox = () => ({ v: 2, active: 0, opt: optDefaults(), keys: {}, pad: {}, slots: [null, null, null] });
+  function sanBox(d) {
+    const b = emptyBox(); if (!d || typeof d !== 'object' || d.v !== 2) return b;
+    b.active = int(d.active, 0, SLOTS - 1, 0); b.opt = sanOpt(d.opt); b.keys = sanKeys(d.keys); b.pad = sanPad(d.pad);
+    for (let i = 0; i < SLOTS; i++) b.slots[i] = Array.isArray(d.slots) && d.slots[i] && typeof d.slots[i] === 'object' ? sanRoot(d.slots[i]) : null;
+    return b;
+  }
+  function readBox() {
+    const raw = window.localStorage.getItem(KEY);
+    if (raw != null) return sanBox(JSON.parse(raw));
+    const old = window.localStorage.getItem(LEGACY);     // ancienne sauvegarde (un seul profil, réglages dedans) : migrée dans le profil 1
+    if (old != null) { const d = JSON.parse(old); if (d && d.v === 1) { const b = emptyBox(); b.opt = sanOpt(d.opt); b.slots[0] = sanRoot(d); return b; } }
+    return emptyBox();
+  }
+  function link(r) { Object.defineProperty(r, 'opt', { get: () => box.opt, enumerable: false, configurable: true }); return r; }    // les réglages sont communs aux profils : visibles via r.opt, jamais copiés
+  function write() { try { window.localStorage.setItem(KEY, JSON.stringify(box)); ok = true; } catch (e) { ok = false; } return ok; }
+  function load() {
+    try { box = readBox(); ok = true; } catch (e) { box = emptyBox(); ok = false; }      // stockage bloqué (mode privé...) ou JSON illisible
+    return link(box.slots[box.active] || (box.slots[box.active] = newRoot()));
+  }
+  function save(root) { box.slots[box.active] = root; return write(); }
+  function select(i) {            // change de profil : renvoie sa racine (créée vide si besoin)
+    box.active = clamp(Math.round(i), 0, SLOTS - 1); const r = link(box.slots[box.active] || (box.slots[box.active] = newRoot())); write(); return r;
+  }
+  function wipeSlot(i) { i = clamp(Math.round(i), 0, SLOTS - 1); box.slots[i] = null; write(); if (i === box.active) { const r = link(box.slots[i] = newRoot()); return r; } return null; }
+  function wipe() { try { window.localStorage.removeItem(KEY); window.localStorage.removeItem(LEGACY); ok = true; } catch (e) { ok = false; } box = emptyBox(); }
+  function slotInfo(i) {
+    const r = box.slots[i], c = r && r.career;
+    if (!r || (!c.started && r.stats.races === 0 && r.money === CFG.eco.startMoney)) return { empty: true, active: i === box.active };
+    return { empty: false, active: i === box.active, started: c.started, season: c.season, div: c.div, money: Math.round(c.started ? c.money : r.money), races: r.stats.races + c.stats.races };
+  }
+  /* export : tout le jeu (3 profils, réglages, touches) dans un texte JSON ; import : valide tout, accepte aussi l'ancien format à un profil */
+  function exportText() { return JSON.stringify({ game: CFG.brand.name, exported: new Date().toISOString(), data: box }); }
+  function importText(text, slot) {
+    try {
+      if (typeof text !== 'string' || text.length > 2e6) return { ok: false, error: 'size' };
+      let d = JSON.parse(text); if (d && d.data && typeof d.data === 'object') d = d.data;
+      if (d && d.v === 2) { const keep = box.active; box = sanBox(d); box.active = clamp(keep, 0, SLOTS - 1); }
+      else if (d && d.v === 1) { box.slots[clamp(Math.round(slot || 0), 0, SLOTS - 1)] = sanRoot(d); if (d.opt) box.opt = sanOpt(d.opt); }
+      else return { ok: false, error: 'format' };
+      write(); return { ok: true };
+    } catch (e) { return { ok: false, error: 'json' }; }
+  }
+  return { load, save, select, wipe, wipeSlot, slotInfo, exportText, importText, defaults: () => link(newRoot()), sanitize: sanRoot, sanOpt, careerDefaults, OPT_MAX, KEY_ACTIONS, SLOTS,
+    get ok() { return ok; }, get opt() { return box.opt; }, get keys() { return box.keys; }, get pad() { return box.pad; }, get active() { return box.active; }, writeBox: write };
+})();
+
+const BRANDS = ['Volta Bank', 'NitroX', 'Delta Brasserie', 'Orbit Télécom', 'Kestrel Pneus', 'Apex Carburants', 'Nordik Assurances', 'Zénith Motors'];
+/* contrats : tier 0 facile, 1 moyen, 2 difficile ; kind 'live' (validé en course) ou 'end' (vérifié à l'arrivée) */
+const OBJ = {
+  finish: { tier: 0, kind: 'end', make: () => ({ target: 1, reward: 900, text: ['Terminer la course'] }) },
+  clean: { tier: 0, kind: 'end', make: () => ({ target: 25, reward: 1600, text: ['Finir avec moins de 25 % de dégâts'] }) },
+  draft: { tier: 0, kind: 'live', make: () => ({ target: 25, reward: 1500, text: ['Rouler 25 s dans le sillage d\'une voiture'] }) },
+  speed: { tier: 0, kind: 'live', make: (r, x) => ({ target: x.speed, reward: 1300, text: ['Atteindre {n} km/h', { n: Math.round(x.speed * 3.6) }] }) },
+  pass: { tier: 1, kind: 'live', make: (r) => { const n = clamp(5 + r, 6, 16); return { target: n, reward: 1200 + n * 60, text: ['Doubler {n} voitures', { n }] }; } },
+  top: { tier: 1, kind: 'end', make: (r) => { const n = clamp(11 - r, 4, 10); return { target: n, reward: 1800 + (10 - n) * 250, text: ['Finir dans les {n} premiers', { n }] }; } },
+  nostop: { tier: 1, kind: 'end', make: () => ({ target: 0, reward: 1400, text: ['Finir sans passer aux stands'] }) },
+  lap: { tier: 1, kind: 'live', make: (r, x) => { const t = Math.max(0.946 * x.lap, x.lap * (0.9915 - 0.0056 * (r - 1))); return { target: t, reward: 2200, text: ['Réussir un tour en moins de {t} s', { t: pct1(t) }] }; } },
+  podium: { tier: 2, kind: 'end', make: () => ({ target: 3, reward: 4500, text: ['Terminer sur le podium'] }) },
+  led: { tier: 2, kind: 'live', make: () => ({ target: 1, reward: 3000, text: ['Passer la ligne en tête'] }) }
+};
+function pickSponsors(raceNo, rng, ctx) {   // un contrat facile, un moyen, un difficile ; marques distinctes
+  const tiers = [[], [], []]; for (const id in OBJ) tiers[OBJ[id].tier].push(id);
+  const brands = BRANDS.slice(); for (let i = brands.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = brands[i]; brands[i] = brands[j]; brands[j] = t; }
+  return tiers.map((ids, tier) => {
+    const id = ids[Math.floor(rng() * ids.length)], o = OBJ[id].make(raceNo, ctx || { lap: 35.5, speed: 76.4 });
+    const brandFr = brands.pop(), r = { id, tier, kind: OBJ[id].kind, target: o.target, reward: o.reward, prog: 0, done: false };
+    Object.defineProperty(r, 'text', { get: () => T(o.text[0], o.text[1]), enumerable: false });      // le texte et la marque suivent la langue choisie
+    Object.defineProperty(r, 'brand', { get: () => T(brandFr), enumerable: false });
+    return r;
+  });
+}
+

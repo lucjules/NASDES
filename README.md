@@ -1,44 +1,64 @@
-# NASDES — course sur ovale en 3D
+# OVALIA — course sur ovale en 3D (ex-NASDES)
 
-Prototype jouable d'un jeu de course sur ovale (style NASCAR) : **un seul fichier `index.html`**, Three.js r128 chargé depuis cdnjs (version fixée), aucun build, aucun serveur, aucun asset externe (formes simples, sons générés par WebAudio).
+Jeu de course sur ovale (style NASCAR), jouable au clavier, à la manette, au volant, au tactile — sur **téléphone et PC**. **Aucun build, aucun serveur, aucune dépendance en ligne** : Three.js r128 est inclus (`vendor/`), les sons et la musique sont générés par WebAudio, les formes et textures par le code. Installable comme application (**PWA**) et jouable **hors ligne**. Interface en **français et anglais**.
+
+> Le nom « OVALIA » doit être vérifié (disponibilité / marque) avant publication — voir [`docs/PUBLIER.md`](docs/PUBLIER.md).
 
 ## Lancer
-Ouvre `index.html` dans un navigateur récent (connexion Internet nécessaire pour charger Three.js). Fonctionne au clavier **et** au tactile (détection automatique).
+- **En local** : ouvre `index.html` dans un navigateur récent (ça marche aussi depuis le disque, sans serveur).
+- **En ligne gratuitement** : voir [`docs/PUBLIER.md`](docs/PUBLIER.md) (GitHub Pages, Netlify, itch.io…). Servi en HTTPS, le jeu s'installe sur l'écran d'accueil et fonctionne hors ligne.
 
-| Clavier | |
-|---|---|
-| Gaz / frein (marche arrière) | `↑` `Z` `W` / `↓` `S` `Espace` |
-| Direction | `←` `→` · `Q` `D` · `A` `D` |
-| Stands (arrêt automatique) | `E` |
-| Caméra · replacer la voiture | `C` · `R` |
-| Pause / réglages · recommencer | `P` `Échap` · `Entrée` |
+## Commandes
+| | Clavier (remappable) | Manette / volant | Tactile |
+|---|---|---|---|
+| Gaz · frein / marche arrière | `↑` `Z` `W` · `↓` `S` `Espace` | RT / A · LT / B | pédales GAZ · FREIN |
+| Direction | `←` `→` · `Q` `D` · `A` `D` | stick gauche / volant | volant virtuel, flèches, ou **inclinaison du téléphone** (expérimental) |
+| Stands | `E` | Y | bouton STANDS |
+| Caméra · rétroviseur | `C` · `M` | RB · Retour | — |
+| Replacer · pause | `R` · `P` `Échap` | LB · Start | — |
 
-Tactile : volant virtuel **ou deux flèches** (au choix), **GAZ** et **FREIN**, **STANDS** au-dessus du frein ; disposition gaucher, taille et visibilité réglables (RÉGLAGES → CALIBRAGE).
+Toutes les touches se remappent dans **RÉGLAGES → CALIBRAGE** ; sensibilité, zone morte, retour au centre, taille et visibilité des commandes, gaucher, taille de l'affichage y sont réglables avec un test en direct. Volants de jeu : l'axe de direction et les pédales se calibrent d'un geste.
 
 ## Le jeu
-- **Course** de 8, 10 ou 15 tours (≈ 5, 7 ou 10 min) contre 21 adversaires IA : ils suivent une ligne, doublent, bloquent, profitent du sillage, réagissent aux épaves, font de rares erreurs.
-- **Collisions** réalistes (masses, rebonds, rotation), **dégâts** par zone (vitesse, adhérence, direction qui dérive), carrosserie déformée, fumée, débris, **drapeau jaune**, abandon à 100 %.
-- **Stands** : réparation et pneus neufs contre de l'argent (pilote automatique de l'entrée à la sortie).
-- **Économie** : gain selon la position, prime par dépassement, **3 contrats de sponsors** par course.
-- **Garage** : moteur, pneus (usure pendant la course), carrosserie, équipe des stands ; 5 niveaux, prix croissants ; progression **sauvegardée** (`localStorage`, tolérante aux erreurs).
-- **Mode CARRIÈRE** : saisons de 6 manches (circuits aux conditions différentes : jour, crépuscule, piste chaude, couvert, nuit), classement aux points, 4 divisions avec montée / descente, contrat de saison, rival, adaptation automatique du niveau. Départ selon le classement. Progression propre à la carrière (argent, garage, équipe des stands).
-- **Aides à la conduite** (aucune / légère / forte), **conseils** « LÂCHE / FREINE » avant un virage, gaz automatique, début de course protégé.
-- **Calibrage des commandes** avec test en direct : sensibilité, zone morte, retour au centre et finesse du clavier, volant ou flèches, gaucher, taille et visibilité des commandes, taille de l'affichage.
-- **Course rapide** : une course isolée avec ses propres réglages (difficulté, tours).
-- **Réglages** : difficulté, nombre de tours, réalisme des dégâts, unités, qualité (auto-adaptative), son, vibrations, mini-carte.
+- **Deux modes de conduite** : **Arcade** (réglages doux, ni carburant ni température de pneus) et **Simulation** (carburant et masse, gommes tendre/medium/dure, température et pression, aéro, vent, pluie).
+- **4 circuits** : short track, ovale moyen, superspeedway, **roval** (avec virages à droite). Stands, limiteur et plan d'arrêt propres à chaque tracé.
+- **Réglages de la voiture** (aérodynamique, pression et carrossage, suspension et équilibre, freins et rapports) avec préréglages ; **plan de stands** : carburant, gommes, réglages modifiables pendant l'arrêt.
+- **Météo** : pluie variable avec piste mouillée / aquaplanage, vent, température de piste, vraie **nuit** (projecteurs, phares).
+- **Carrière longue** (des dizaines de saisons) : divisions avec montée/descente, **histoire** en chapitres, **pilotes à personnalité** qui vieillissent, prennent leur retraite, rancunes durables, **recrues**, **écuries** et contrats (offres, salaire, satisfaction), **développement** (R&D, ingénieurs, mécaniciens), **palmarès** et records, 10 **trophées**, **classes de voitures** et peintures à débloquer, journal.
+- **Modes spéciaux** (hors carrière) : contre-la-montre, épreuve de départ, endurance (simulation, 3× plus long), grille inversée — avec médailles bronze/argent/or par circuit.
+- **Caméras** : poursuite, poursuite haute, capot, **cockpit**, **TV** (plans fixes au bord de la piste), **hélicoptère** ; **rétroviseur** (Auto / Oui / Non).
+- **Replay** de fin de course : vitesse 0,25×–4×, barre de position, réalisateur automatique, voiture suivie au choix ; **mode photo** (orbite, zoom, capture PNG).
+- **Son** : moteur, vent, pluie, foule, doublures, chocs, clé à choc aux stands, **radio d'équipe** (observateur, carburant, pneus, météo, drapeaux…), **commentateurs** et **musique des menus** (générée) ; voix de synthèse si le navigateur en propose (sinon : texte seul).
+- **Graphismes** : voitures plus détaillées (roues rondes, jupes, échappements, feux stop), décor (arbres, grillage, tribunes couvertes, panneaux, bandes de gomme, nuages), fumée de pneus et gerbes d'eau ; résolution auto-adaptative pour tenir ~60 fps sur téléphone.
+- **Sauvegardes** : 3 emplacements, export / import (texte), tolérance aux données corrompues et au stockage bloqué.
 
 ## Paramètres d'URL (utiles pour tester)
-`?menu=0` démarrer la course directement · `?seed=7` course reproductible · `?debug=1` (ou `F3`) affiche les fps · `?fixedres=1` désactive l'adaptation de résolution · `?touch=1` force l'interface tactile.
+`?menu=0` démarrer la course directement · `?track=short|inter|super|roval` · `?seed=7` course reproductible · `?debug=1` (ou `F3`) fps · `?fixedres=1` désactive la résolution adaptative · `?touch=1` force l'interface tactile.
 
-## Équilibrage
-Tout l'équilibrage est dans l'objet `CFG` en haut du script : circuit, physique, voiture de base, économie et prix (`eco`), usure des pneus (`tire`), dégâts (`damage`), stands (`pit`), IA (`ai`) et niveaux de difficulté (`diff`) et mode carrière (`career` : divisions, circuits, points, contrats). `window.NASDES` expose le jeu à la console (`NASDES.CFG`, `NASDES.Game`...).
+## Organisation du code
+Scripts classiques (pas de modules, pas de build) chargés dans l'ordre de `index.html` ; ils partagent la portée globale. `sw.js` liste les fichiers mis en cache : **toute nouvelle fichier `js/…` doit y être ajouté**.
 
-## Architecture du fichier
-Configuration → outils → circuit (géométrie analytique, projection monde ↔ piste) → décor → voiture et physique arcade (rectangles orientés, impulsions) → effets → stands → contrôles (clavier + tactile) → caméra → IA → aides à la conduite → sauvegarde, contrats, carrière (logique pure) → son et mini-carte → réglages → jeu (course, économie, garage, HUD).
+| Fichier | Rôle |
+|---|---|
+| `js/00-i18n.js`, `00b-lang-en.js` | traduction : `T('texte français', {params})`, dictionnaire anglais |
+| `js/01-config.js` | tout l'équilibrage (`CFG`) : physique, économie, IA, carrière, nom du jeu |
+| `js/02-utils.js` | utilitaires, `GeoBuilder` |
+| `js/03-track.js` | circuits (segments analytiques, projection monde ↔ piste) |
+| `js/04-world.js`, `04c-scenery.js` | décor fusionné ; décor détaillé (arbres, grillage, toits, panneaux, nuages) |
+| `js/04b-phys.js` | modes Arcade/Simulation, gommes, carburant, météo, réglages |
+| `js/05-car.js`, `06-fx.js`, `06b-night.js`, `07-pit.js` | voiture et dégâts, effets, nuit et pluie, stands |
+| `js/08-input.js`, `09-camera.js`, `09b-replay.js` | commandes, caméras, rétroviseur, replay, mode photo |
+| `js/10-ai.js`, `11-assist.js` | adversaires, aides à la conduite |
+| `js/12-save.js`, `13-career.js`, `13b-meta.js` | sauvegardes à emplacements, carrière (logique pure), pilotes/écuries/histoire/trophées |
+| `js/14-sound.js`, `14b-audio2.js` | son moteur et mini-carte ; effets, musique, radio, commentateurs, voix |
+| `js/15-game.js`, `15b-meta-ui.js`, `16-main.js`, `17-pwa.js` | jeu (course, HUD, menus), écrans de carrière, démarrage, installation PWA |
+
+`window.NASDES` expose les modules à la console (`NASDES.CFG`, `NASDES.Game`, `NASDES.Replay`…).
 
 ## Analyse joueur
 Voir [`docs/ANALYSE_JOUEUR.md`](docs/ANALYSE_JOUEUR.md) : public visé, sensation de conduite mesurée avec des pilotes simulés, rééquilibrage, aides, carrière.
 
 ## État de la vérification
-Testé en navigateur sans affichage (Chromium + Playwright, rendu logiciel) : logique du circuit, physique, collisions, IA (courses complètes), stands, économie, sauvegarde (y compris données corrompues et stockage bloqué), menus, calibrage tactile, carrière (saison complète, rechargement pendant le bilan) et mises en page téléphone (portrait et paysage).
-**Non vérifié** : la sensation de conduite à la main, les fps réels sur téléphone, l'équilibrage avec de vrais joueurs (mesuré seulement avec un pilote IA), le rendu sonore à l'oreille (seuls les paramètres audio ont été contrôlés).
+Testé en navigateur sans affichage (Chromium + Playwright, rendu logiciel) : circuits (fermeture, projection, équivalence avec l'ancien ovale), courses complètes sur les 4 circuits (IA), simulation (carburant, pneus, pluie, arrêts), réglages et plan de stands, carrière sur 8 saisons simulées (vieillissement, retraites, offres, histoire, trophées), modes spéciaux, replay, caméras, rétroviseur, mode photo, radio et commentateurs (voix simulée), rendu audio hors ligne de la musique et des effets (niveaux, absence de saturation), hors ligne (service worker), couverture de l'anglais, menus et mises en page téléphone.
+
+**Non vérifié** (à tester sur de vrais appareils) : la sensation de conduite à la main, les fps réels sur téléphone, l'inclinaison (gyroscope), manettes et volants réels, iOS / Safari, la qualité des voix de synthèse (variable selon le navigateur) et le rendu sonore « à l'oreille », l'équilibrage avec de vrais joueurs (mesuré seulement avec un pilote IA).

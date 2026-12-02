@@ -1,0 +1,107 @@
+'use strict';
+/* =====================================================================
+   5b. EFFETS : débris et étincelles (un seul objet instancié), fumée et flammes (un seul nuage de points)
+   ===================================================================== */
+const FX = (() => {
+  const ND = 220, NS = 100, N = ND + NS;              // débris puis étincelles dans la même réserve circulaire
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), N);
+  mesh.frustumCulled = false;
+  const col = new THREE.Color(), q = new THREE.Quaternion(), eul = new THREE.Euler(), vP = new THREE.Vector3(), vS = new THREE.Vector3(), mat = new THREE.Matrix4();
+  const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+  const P = [];
+  for (let i = 0; i < N; i++) { P.push({ life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, wx: 0, wy: 0, wz: 0, sx: 1, sy: 1, sz: 1, rest: false, spark: i >= ND }); mesh.setMatrixAt(i, ZERO); mesh.setColorAt(i, col.setRGB(1, 1, 1)); }
+  let di = 0, si = ND;
+  const _fp = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 };
+  const rnd = Math.random;
+
+  function put(p, x, y, z, vx, vy, vz, sx, sy, sz, life, rgbc, idx) {
+    p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz; p.sx = sx; p.sy = sy; p.sz = sz; p.life = life; p.max = life; p.rest = false;
+    p.rx = rnd() * 6; p.ry = rnd() * 6; p.rz = rnd() * 6; p.wx = (rnd() - 0.5) * 18; p.wy = (rnd() - 0.5) * 18; p.wz = (rnd() - 0.5) * 18;
+    mesh.setColorAt(idx, col.setRGB(rgbc[0], rgbc[1], rgbc[2]));
+    mesh.instanceColor.needsUpdate = true;
+  }
+  /* n morceaux de carrosserie autour de (x,y,z), lancés dans la direction (dx,dz) à ~speed m/s ; big : une pièce lourde (roue, capot) */
+  function debris(x, y, z, vx, vz, dx, dz, speed, n, palette, big) {
+    for (let k = 0; k < n; k++) {
+      const p = P[di], idx = di; di = (di + 1) % ND;
+      const sz = (big && k === 0) ? 0.55 : 0.12 + rnd() * 0.32, c = (big && k === 0) ? [0.06, 0.06, 0.07] : palette[(rnd() * palette.length) | 0];
+      const sp = speed * (0.4 + rnd() * 0.8);
+      put(p, x + (rnd() - 0.5) * 0.8, y + 0.5 + rnd() * 0.5, z + (rnd() - 0.5) * 0.8, vx * 0.7 + dx * sp + (rnd() - 0.5) * 6, 3 + rnd() * 8, vz * 0.7 + dz * sp + (rnd() - 0.5) * 6,
+          sz, sz * (0.3 + rnd() * 0.7), sz * (0.5 + rnd() * 0.8), 14 + rnd() * 10, c, idx);
+    }
+  }
+  function sparks(x, y, z, vx, vz, n) {
+    for (let k = 0; k < n; k++) {
+      const p = P[si], idx = si; si = si + 1 >= N ? ND : si + 1;
+      put(p, x, y + 0.2, z, vx * 0.6 + (rnd() - 0.5) * 10, 1 + rnd() * 5, vz * 0.6 + (rnd() - 0.5) * 10, 0.07, 0.07, 0.16, 0.3 + rnd() * 0.35, [1, 0.65 + rnd() * 0.3, 0.2], idx);
+    }
+  }
+  function updPiece(p, i, dt) {
+    if (p.life <= 0) return;
+    p.life -= dt;
+    if (p.life <= 0) { mesh.setMatrixAt(i, ZERO); return; }
+    if (!p.rest) {
+      p.vy -= (p.spark ? 12 : 22) * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      p.rx += p.wx * dt; p.ry += p.wy * dt; p.rz += p.wz * dt;
+      if (!p.spark) {
+        Track.project(p.x, p.z, _fp);
+        const gy = Track.heightAt(_fp.bank, _fp.lat) + p.sy * 0.5;
+        if (_fp.lat < Track.wallLat) { const d = Track.wallLat - _fp.lat; p.x += _fp.lx * d; p.z += _fp.lz * d; const vn = p.vx * _fp.lx + p.vz * _fp.lz; if (vn < 0) { p.vx -= 1.4 * vn * _fp.lx; p.vz -= 1.4 * vn * _fp.lz; } }
+        if (p.y < gy) {
+          p.y = gy;
+          if (p.vy < -1.5) { p.vy *= -0.35; p.vx *= 0.72; p.vz *= 0.72; p.wx *= 0.6; p.wy *= 0.6; p.wz *= 0.6; }
+          else { p.vy = 0; const f = Math.exp(-3.5 * dt); p.vx *= f; p.vz *= f; p.wx *= f; p.wy *= f; p.wz *= f; if (p.vx * p.vx + p.vz * p.vz < 0.2) p.rest = true; }
+        }
+      }
+    }
+    const fade = p.life < 1.5 ? p.life / 1.5 : 1;
+    eul.set(p.rx, p.ry, p.rz); q.setFromEuler(eul); vP.set(p.x, p.y, p.z); vS.set(p.sx * fade, p.sy * fade, p.sz * fade);
+    mat.compose(vP, q, vS); mesh.setMatrixAt(i, mat);
+  }
+
+  /* ---- fumée / flammes : points à taille et opacité propres, fondus selon l'âge ---- */
+  const NSM = 700;
+  const spos = new Float32Array(NSM * 3), scol = new Float32Array(NSM * 4), ssize = new Float32Array(NSM);
+  const SM = [];
+  for (let i = 0; i < NSM; i++) SM.push({ life: 0, max: 1, vx: 0, vy: 0, vz: 0, s0: 1, grow: 1, a0: 1, r: 1, g: 1, b: 1 });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(spos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(scol, 4)); geo.setAttribute('size', new THREE.BufferAttribute(ssize, 1));
+  const smat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { uScale: { value: 500 } },
+    vertexShader: 'attribute float size; attribute vec4 color; varying vec4 vC; uniform float uScale; void main(){ vC = color; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = min(size * uScale / max(-mv.z, 0.5), 200.0); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'varying vec4 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard; gl_FragColor = vec4(vC.rgb, vC.a * (1.0 - r * r)); }'
+  });
+  const points = new THREE.Points(geo, smat); points.frustumCulled = false;
+  let mi = 0;
+  function smoke(x, y, z, vx, vy, vz, size, life, r, g, b, a) {
+    const k = mi, s = SM[k]; mi = (mi + 1) % NSM;
+    spos[k * 3] = x; spos[k * 3 + 1] = y; spos[k * 3 + 2] = z;
+    s.life = life; s.max = life; s.vx = vx; s.vy = vy; s.vz = vz; s.s0 = size; s.grow = size * 2.2 / life; s.a0 = a; s.r = r; s.g = g; s.b = b;
+  }
+  function updSmoke(dt) {
+    const drag = Math.exp(-1.1 * dt);
+    for (let k = 0; k < NSM; k++) {
+      const s = SM[k];
+      if (s.life <= 0) { ssize[k] = 0; scol[k * 4 + 3] = 0; continue; }
+      s.life -= dt; const age = 1 - Math.max(s.life, 0) / s.max;
+      spos[k * 3] += s.vx * dt; spos[k * 3 + 1] += s.vy * dt; spos[k * 3 + 2] += s.vz * dt;
+      s.vx *= drag; s.vz *= drag; s.vy = s.vy * drag + 1.6 * dt;
+      ssize[k] = s.s0 + s.grow * age * s.max;
+      scol[k * 4] = s.r; scol[k * 4 + 1] = s.g; scol[k * 4 + 2] = s.b;
+      scol[k * 4 + 3] = s.a0 * Math.min(age * 8, 1) * Math.pow(1 - age, 1.3);
+    }
+    geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true; geo.attributes.size.needsUpdate = true;
+  }
+
+  function update(dt, camera, pxHeight) {
+    for (let i = 0; i < N; i++) updPiece(P[i], i, dt);
+    mesh.instanceMatrix.needsUpdate = true;
+    updSmoke(dt);
+    smat.uniforms.uScale.value = pxHeight / (2 * Math.tan(camera.fov * Math.PI / 360));
+  }
+  function clear() { for (let i = 0; i < N; i++) { P[i].life = 0; mesh.setMatrixAt(i, ZERO); } for (const s of SM) s.life = 0; mesh.instanceMatrix.needsUpdate = true; }
+  function add(scene) { scene.add(mesh); scene.add(points); }
+  return { add, update, clear, debris, sparks, smoke };
+})();
+

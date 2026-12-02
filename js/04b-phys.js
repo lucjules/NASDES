@@ -1,0 +1,77 @@
+'use strict';
+/* =====================================================================
+   PHYSIQUE : modes Arcade / Simulation, gommes, réglages de la voiture, carburant, météo (pluie, vent, température de piste)
+   ===================================================================== */
+/* Deux modes de conduite. setupK : poids des réglages de la voiture · temp : température des pneus · fuel : consommation de carburant (et masse)
+   wetK : effet de la piste mouillée · aqua : aquaplaning · windK : effet du vent. L'arcade garde tout, en plus doux, sans température ni carburant. */
+const PHYS_MODES = [
+  { name: 'Arcade', setupK: 0.5, temp: false, fuel: false, wetK: 0.7, aqua: 0.5, windK: 0.5, wearK: 1 },
+  { name: 'Simulation', setupK: 1, temp: true, fuel: true, wetK: 1, aqua: 1, windK: 1, wearK: 1.12 }
+];
+const Phys = Object.assign({ mode: 0 }, PHYS_MODES[0]);           // paramètres actifs (fixés par Game.applyOptions)
+function setPhysMode(m) { m = m === 1 ? 1 : 0; Object.assign(Phys, PHYS_MODES[m], { mode: m }); }
+
+/* gommes : adhérence, usure, perte d'adhérence sur piste mouillée (wet), facteur sur piste sèche (dry), température optimale (°C), prix du train */
+const COMP = [
+  { id: 'soft', name: 'Tendres', letter: 'T', grip: 1.04, wear: 1.4, wet: 0.36, dry: 1, topt: 88, price: 180, col: '#ff5a5a' },
+  { id: 'med', name: 'Medium', letter: 'M', grip: 1, wear: 1, wet: 0.36, dry: 1, topt: 95, price: 80, col: '#ffd23f' },
+  { id: 'hard', name: 'Dures', letter: 'D', grip: 0.97, wear: 0.72, wet: 0.36, dry: 1, topt: 102, price: 0, col: '#f2f4f7' },
+  { id: 'rain', name: 'Pluie', letter: 'P', grip: 0.95, wear: 1.2, wet: 0.03, dry: 0.86, topt: 78, price: 140, col: '#4db5ff' }
+];
+/* carburant : réservoir (L), consommation à plein gaz et pleine vitesse (L/s), masse du litre (kg), durée de remplissage (s/L), prix du litre */
+const FUEL = { tank: 90, rate: 0.42, kg: 0.74, pitSec: 0.12, price: 3 };
+
+/* réglages de la voiture : de −5 à +5, 0 = neutre (appui : 0 = neutre aussi). Sauvegardés par profil (course rapide / carrière). */
+const SETUP_DEF = [
+  { key: 'df', label: 'Appui aérodynamique', hint: 'Plus d\'appui : adhérence en virage, mais moins de vitesse de pointe' },
+  { key: 'press', label: 'Pression des pneus', hint: 'Haute : moins d\'usure et de traînée, moins d\'adhérence ; basse : l\'inverse' },
+  { key: 'camber', label: 'Carrossage', hint: 'Plus de carrossage : adhérence en virage, mais usure et chauffe en plus' },
+  { key: 'bal', label: 'Équilibre', hint: 'Sous-vireur (−) : stable ; sur-vireur (+) : vif mais la voiture décroche plus tôt' },
+  { key: 'stiff', label: 'Raideur de suspension', hint: 'Raide : réponse plus vive, usure plus forte ; souple : plus de confort' },
+  { key: 'bias', label: 'Répartition des freins', hint: 'Vers l\'arrière (+) : plus de freinage mais voiture instable' },
+  { key: 'gear', label: 'Rapports de boîte', hint: 'Longs (+) : vitesse de pointe ; courts (−) : accélération' }
+];
+const SETUP_PRESETS = [
+  { id: 'balanced', name: 'Équilibré', v: { df: 0, press: 0, camber: 0, bal: 0, stiff: 0, bias: 0, gear: 0 } },
+  { id: 'speed', name: 'Vitesse de pointe', v: { df: -3, press: 1, camber: -1, bal: 0, stiff: 0, bias: 0, gear: 3 } },
+  { id: 'grip', name: 'Adhérence', v: { df: 3, press: -1, camber: 2, bal: -1, stiff: 1, bias: 0, gear: -2 } },
+  { id: 'wet', name: 'Pluie', v: { df: 3, press: -1, camber: 0, bal: -2, stiff: -2, bias: -1, gear: -1 } }
+];
+const setupDefaults = () => ({ df: 0, press: 0, camber: 0, bal: 0, stiff: 0, bias: 0, gear: 0, comp: 1, fuel: 10 });     // comp : gommes de départ · fuel : carburant au départ en dixièmes de réservoir
+
+/* température des pneus (simulation) : le grip est maximal dans la fenêtre optimale de la gomme */
+function tireTempGrip(car) {
+  const C = COMP[car.comp | 0], d = (car.tt - C.topt) / 28;
+  return 1 - 0.075 * Math.min(d * d, 2.2);
+}
+
+/* météo de la course en cours : pluie (intensité, humidité de la piste), vent, températures */
+const Weather = {
+  rain: 0, wet: 0, windX: 0, windZ: 0, windSpd: 0, tAir: 26, tTrack: 34, sun: 8,
+  plan: { rainAt: -1, rainEnd: -1, peak: 0, forecast: 0, windMax: 3, tBase: 28 },
+  head(car) { return -(this.windX * Math.sin(car.th) + this.windZ * Math.cos(car.th)); },        // composante de vent de face (m/s) : > 0 = vent de face
+  /* tire la météo d'une course : profile = { rainP, windMax, temp } ; opt = 0 sec · 1 variable · 2 pluie ; sky : 'night' refroidit, 'hot' chauffe */
+  make(profile, opt, rng, sky) {
+    const pr = Object.assign({ rainP: 0.3, windMax: 5, temp: 27 }, profile || {}), P = this.plan;
+    P.windMax = pr.windMax; P.tBase = pr.temp + (sky === 'night' ? -6 : sky === 'hot' ? 5 : sky === 'grey' ? -3 : 0) + Math.round((rng() - 0.5) * 4);
+    const ang = rng() * TAU, spd = rng() * pr.windMax;
+    this.windSpd = spd; this.windX = Math.cos(ang) * spd; this.windZ = Math.sin(ang) * spd;
+    const wantRain = opt === 2 || (opt === 1 && rng() < pr.rainP);
+    P.peak = 0.55 + 0.45 * rng(); P.rainAt = -1; P.rainEnd = -1;
+    if (wantRain) { P.rainAt = opt === 2 ? 4 + 25 * rng() : 40 + 140 * rng(); P.rainEnd = P.rainAt + (opt === 2 ? 1e6 : 90 + 150 * rng()); }
+    P.forecast = opt === 0 ? 0 : opt === 2 ? 1 : pr.rainP;           // probabilité annoncée
+    this.reset(); return P;
+  },
+  reset() { this.rain = 0; this.wet = 0; this.tAir = this.plan.tBase; this.tTrack = this.plan.tBase + this.sun; if (this.plan.rainAt >= 0 && this.plan.rainAt < 8) { this.rain = 0.2; this.wet = 0.25; } },
+  update(dt, t) {                                                   // t : temps de course écoulé (s)
+    const P = this.plan;
+    const target = P.rainAt >= 0 && t >= P.rainAt && t < P.rainEnd ? P.peak : 0;
+    this.rain += clamp(target - this.rain, -dt / 25, dt / 18);       // la pluie monte en ~18 s et retombe en ~25 s
+    this.wet += this.rain > 0.08 ? (Math.min(1, this.rain * 1.15) - this.wet) * Math.min(1, dt / 16) : -dt / 120;   // la piste sèche en ~2 min
+    this.wet = clamp(this.wet, 0, 1);
+    const tt = this.tAir + this.sun - 16 * this.wet; this.tTrack += (tt - this.tTrack) * Math.min(1, dt / 70);
+  },
+  describe() {                                                      // résumé de la météo actuelle
+    return { rain: this.rain, wet: this.wet, wind: this.windSpd, tTrack: Math.round(this.tTrack), tAir: Math.round(this.tAir) };
+  }
+};

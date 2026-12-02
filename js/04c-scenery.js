@@ -1,0 +1,110 @@
+'use strict';
+/* =====================================================================
+   4b. DÉCOR DÉTAILLÉ : bandes de gomme, grillage pare-débris, toits de tribunes, arbres, piles de pneus, panneaux publicitaires, nuages
+   Presque tout est fusionné dans la géométrie du décor (1 appel de dessin) ; seuls les panneaux (1 texture) et les nuages ont leur propre objet.
+   ===================================================================== */
+const GREENS = [0x2f7d3e, 0x3a8f48, 0x2a6e3a, 0x4a9a52, 0x357f45].map(rgb), TRUNK = rgb(0x6b4a2b);
+const AD_NAMES = ['NITROX', 'VOLTA BANK', 'NORDIK', 'KESTREL', 'TURBO-COLA', 'APEX OIL'], AD_COL = ['#e63946', '#1d6fd8', '#2a9d5c', '#f4b400', '#ff7a1a', '#7b4dd6'];
+
+/* texture des panneaux : 6 cases de 512×160, chacune une marque fictive */
+function makeAdAtlas() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 480; const g = c.getContext('2d');
+  for (let k = 0; k < 6; k++) {
+    const x = (k % 2) * 512, y = Math.floor(k / 2) * 160;
+    g.fillStyle = AD_COL[k]; g.fillRect(x, y, 512, 160); g.fillStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.moveTo(x + 330, y); g.lineTo(x + 420, y); g.lineTo(x + 330 - 90 + 40, y + 160); g.lineTo(x + 240, y + 160); g.fill();
+    g.fillStyle = '#fff'; g.font = 'italic 900 70px "Arial Black",Impact,Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(AD_NAMES[k], x + 256, y + 84);
+    g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 8; g.strokeRect(x + 4, y + 4, 504, 152);
+  }
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
+}
+let _adTex = null;
+
+/* S : contexte fourni par buildWorld (maillages d'échantillons de la piste, aides de placement) */
+function buildScenery(B, S, parent) {
+  const { N, ds, pt, hh, E, lat0, tierD, tierH, standTiers, M, UP, strip, outerH } = S, PT = CFG.pit;
+  const LV = S.level == null ? 2 : S.level, dens = [0.35, 0.7, 1][LV];                                            // niveau de détail : 0 léger · 1 moyen · 2 complet
+  // ---- bandes de gomme dans les virages (la trajectoire basse et la haute)
+  const RUB = rgb(0x30353d), RUB2 = rgb(0x343a43);
+  const inCorner = (i) => isFinite(Track.cornerRadius(i * ds, 0));
+  strip(1.5, 6.5, 0.03, (i) => inCorner(i) ? (((i / 12) | 0) & 1 ? RUB : RUB2) : null);
+  strip(-8, -4, 0.03, (i) => inCorner(i) ? (((i / 12) | 0) & 1 ? RUB2 : RUB) : null);
+  // ---- grillage pare-débris derrière le mur : poteaux + deux lisses
+  const postG = new THREE.BoxGeometry(0.14, 4.2, 0.14), RAIL = rgb(0x59606c), POST = rgb(0x7d8594);
+  const fl = Track.wallLat - 0.3;
+  for (let i = 0; i < N; i += (LV === 0 ? 6 : 3)) { const p = pt(i, fl, outerH(i) + 1.3 + 2.1); B.addGeo(postG, M.makeTranslation(p[0], p[1], p[2]), () => POST, 0); }
+  for (const hgt of (LV === 0 ? [] : LV === 1 ? [3.9] : [2.0, 3.9])) for (let i = 0; i < N; i++) {
+    const a = outerH(i) + 1.3 + hgt, b = outerH(i + 1) + 1.3 + hgt;
+    B.quad(pt(i, fl, a), pt(i, fl, a + 0.1), pt(i + 1, fl, b + 0.1), pt(i + 1, fl, b), RAIL, [S.LX[i], 0, S.LZ[i]]);
+    B.quad(pt(i, fl, a), pt(i + 1, fl, b), pt(i + 1, fl, b + 0.1), pt(i, fl, a + 0.1), RAIL, [-S.LX[i], 0, -S.LZ[i]]);
+  }
+  // ---- toits de tribunes : auvent incliné, sous-face sombre, mur du fond, piliers
+  const ROOF = rgb(0xc4c9d3), UNDER = rgb(0x262c3d), BACKW = rgb(0x2a3350), PIL = rgb(0x8a92a3), pilG = new THREE.BoxGeometry(0.4, 1, 0.4);
+  for (let i = 0; i < N; i++) {
+    const tiers = standTiers(i * ds); if (!tiers) continue;
+    const yf = tiers * tierH + 4.0, yb = yf + 1.3, la = lat0 + 2.5, lb = lat0 - tiers * tierD - 1.5;
+    B.quad(pt(i, la, yf), pt(i, lb, yb), pt(i + 1, lb, yb), pt(i + 1, la, yf), ROOF, UP);
+    B.quad(pt(i, la, yf - 0.15), pt(i + 1, la, yf - 0.15), pt(i + 1, lb, yb - 0.15), pt(i, lb, yb - 0.15), UNDER, [0, -1, 0]);
+    B.quad(pt(i, lb, 0), pt(i, lb, yb), pt(i + 1, lb, yb), pt(i + 1, lb, 0), BACKW, [S.LX[i], 0, S.LZ[i]]);
+    if (i % 8 === 0) { const p = pt(i, la, 0); B.addGeo(pilG, new THREE.Matrix4().compose(new THREE.Vector3(p[0], yf / 2, p[2]), new THREE.Quaternion(), new THREE.Vector3(1, yf, 1)), () => PIL, 0); }
+  }
+  // ---- arbres : en bordure extérieure (hors tribunes) et le long de la barrière intérieure (loin des stands et du lac)
+  const cone = new THREE.ConeGeometry(1, 1, 6, 1, true), trunk = new THREE.BoxGeometry(1, 1, 1), T4 = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), SC = new THREE.Vector3();
+  function tree(x, z, sc, h) {
+    const col = GREENS[(h * 977 | 0) % GREENS.length];
+    B.addGeo(trunk, T4.compose(V.set(x, 1.0 * sc, z), Q, SC.set(0.5 * sc, 2.0 * sc, 0.5 * sc)), () => TRUNK, 0);
+    const lv = [[2.3, 3.2, 3.0], [1.8, 2.8, 4.9], [1.25, 2.4, 6.6]];
+    for (const [r, hh2, y] of lv) B.addGeo(cone, T4.compose(V.set(x, (y - 0.4) * sc, z), Q, SC.set(r * sc, hh2 * sc, r * sc)), (cx, cy, cz, nx, ny) => (ny > 0.5 ? col : [col[0] * 0.82, col[1] * 0.82, col[2] * 0.82]), 0);
+  }
+  const lr = clamp(Track.R1 * 0.3, 22, 60), noLake = Track.def.id === 'roval', pitMid = (PT.entryS + PT.exitS) / 2, pitHalf = Math.abs(PT.exitS - PT.entryS) / 2;
+  const nearPit = (s, m) => Math.abs(Track.wrapDelta(s, pitMid)) < pitHalf + m;
+  for (let i = 0; i < N; i += 2) {
+    const s = i * ds, tiers = standTiers(s), r = hash2(i, 41), sc = 0.8 + hash2(i, 43) * 0.7;
+    if (r < 0.5 * dens) { const lat = E - (tiers ? 30 + tiers * tierD + 9 : 38) - hash2(i, 47) * 60, p = pt(i, lat, 0); tree(p[0], p[2], sc, hash2(i, 49)); }
+    if (r > 0.82 && dens > 0.5 && s > -1e9) {                                               // intérieur : une rangée espacée derrière la barrière
+      if (nearPit(s, 40)) continue;
+      const p = pt(i, Track.infLat + 7 + hash2(i, 53) * 6, 0);
+      if (!noLake && (p[0] / (2.3 * lr + 10)) ** 2 + (p[2] / (lr + 10)) ** 2 < 1) continue;
+      tree(p[0], p[2], sc * 0.9, hash2(i, 55));
+    }
+  }
+  // ---- piles de pneus derrière chaque boîte des stands
+  const tyreG = new THREE.CylinderGeometry(0.36, 0.36, 0.27, 8), TY = rgb(0x1a1c20), TYW = rgb(0xe8e8e8);
+  for (let k = 0; k < (LV === 0 ? 0 : PT.count); k++) {
+    const sk = PT.stall0 + k * PT.gap, f = Track.frame(sk, {});
+    for (const ds2 of [-0.9, 0.9]) {
+      const fs = Track.frame(sk + ds2, {});
+      for (let h = 0; h < 3; h++) B.addGeo(tyreG, M.makeTranslation(fs.x + fs.lx * 36.4, 0.14 + h * 0.27, fs.z + fs.lz * 36.4), (cx, cy, cz, nx, ny) => (h === 2 && ny > 0.5 ? TYW : TY), 0);
+    }
+    void f;
+  }
+  // ---- panneaux publicitaires hors de la piste : une seule texture, un seul maillage
+  if (!_adTex) _adTex = makeAdAtlas();
+  const pos = [], uv = [], idx = [], pillG2 = new THREE.BoxGeometry(0.3, 6, 0.3), nBoards = Math.max(4, Math.round(Track.total / 420));
+  let nAd = 0;
+  for (let b = 0; b < nBoards && nAd < 10; b++) {
+    const s = (b + 0.5) * Track.total / nBoards - Track.halfL, f = Track.frame(s, {});
+    if (standTiers(s) || nearPit(s, 50)) continue;
+    const k = nAd % 6, w = 6.5, h = 2.0, u0 = (k % 2) / 2, v1 = 1 - Math.floor(k / 2) / 3, v0 = v1 - 1 / 3, base = pos.length / 3;
+    const i = Math.round((((s % Track.total) + Track.total) % Track.total) / ds) % N, y = outerH(i) + 6.4, lat = E - 5, x = f.x + f.lx * lat, z = f.z + f.lz * lat, tx = f.lz, tz = -f.lx;
+    pos.push(x - tx * w, y - h, z - tz * w, x + tx * w, y - h, z + tz * w, x + tx * w, y + h, z + tz * w, x - tx * w, y + h, z - tz * w);
+    uv.push(u0, v0, u0 + 0.5, v0, u0 + 0.5, v1, u0, v1); idx.push(base, base + 1, base + 2, base, base + 2, base + 3); nAd++;
+    for (const d of [-5, 5]) B.addGeo(pillG2, M.makeTranslation(x + tx * d, 3.0, z + tz * d), () => POST, 0);
+  }
+  if (nAd) {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    parent.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: _adTex, side: THREE.DoubleSide })));
+  }
+}
+
+/* nuages : une seule grappe instanciée, accrochée au ciel (elle suit la caméra) */
+function buildClouds(sky) {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 64; const g = c.getContext('2d');
+  for (const [x, y, r] of [[40, 38, 22], [64, 30, 28], [90, 38, 22], [60, 44, 26]]) { const gr = g.createRadialGradient(x, y, 2, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 64); }
+  const tex = new THREE.CanvasTexture(c), mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, opacity: 0.85 });
+  const n = 16, m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 0.5), mat, n), T = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(Math.PI / 2, 0, 0), V = new THREE.Vector3(), SC = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU + hash2(i, 61) * 0.3, rad = 900 + hash2(i, 63) * 1300, y = 280 + hash2(i, 65) * 380, w = 520 + hash2(i, 67) * 560;
+    Q.setFromEuler(E); T.compose(V.set(Math.cos(a) * rad, y, Math.sin(a) * rad), Q, SC.set(w, w, 1)); m.setMatrixAt(i, T);
+  }
+  m.frustumCulled = false; m.renderOrder = -0.5; sky.add(m); return m;
+}

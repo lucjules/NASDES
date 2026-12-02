@@ -1,0 +1,86 @@
+'use strict';
+/* =====================================================================
+   2. OUTILS
+   ===================================================================== */
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth01 = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const normAngle = (a) => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
+const rgb = (hex) => [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
+function hash2(a, b) {
+  let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+/* valeurs actives des réglages du joueur (calculées par Game.applyOptions) */
+const Diff = { pace: 1, mist: 1, prog: 1, pay: 1, dmg: 1 };
+/* conditions de piste de la manche en cours (carrière) : adhérence, usure des pneus, erreurs des adversaires, gains, points */
+const Cond = { grip: 1, wear: 1, mist: 1, pay: 1, pts: 1 };
+function fmtTime(t) {
+  if (!isFinite(t) || t < 0) return '—';
+  const m = Math.floor(t / 60), s = t - m * 60;
+  return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1);
+}
+
+/* Constructeur de géométrie : fusionne des triangles colorés (couleurs par sommet)
+   en UNE géométrie => 1 seul appel de dessin pour tout le décor / toute une voiture. */
+class GeoBuilder {
+  constructor() { this.p = []; this.c = []; this.m = []; }   // m : 1 = sommet qui peut se déformer (carrosserie), 0 = rigide (roues, feux)
+  tri(a, b, c, col, hint) {
+    if (hint) {   // oriente le triangle pour que sa face avant regarde dans la direction `hint`
+      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+      const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      if (nx * hint[0] + ny * hint[1] + nz * hint[2] < 0) { const t = b; b = c; c = t; }
+    }
+    this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+    this.c.push(col[0], col[1], col[2], col[0], col[1], col[2], col[0], col[1], col[2]);
+    this.m.push(1, 1, 1);
+  }
+  quad(a, b, c, d, col, hint) { this.tri(a, b, c, col, hint); this.tri(a, c, d, col, hint); }
+  /* ajoute une THREE.BufferGeometry ; colorFn(cx,cy,cz,nx,ny,nz) -> [r,g,b] par triangle */
+  addGeo(geo, matrix, colorFn, mask) {
+    const mk = mask === undefined ? 1 : mask;
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    const pa = g.attributes.position;
+    const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+    for (let i = 0; i < pa.count; i += 3) {
+      for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(pa, i + k).applyMatrix4(matrix);
+      const ux = v[1].x - v[0].x, uy = v[1].y - v[0].y, uz = v[1].z - v[0].z;
+      const wx = v[2].x - v[0].x, wy = v[2].y - v[0].y, wz = v[2].z - v[0].z;
+      let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+      const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+      const cx = (v[0].x + v[1].x + v[2].x) / 3, cy = (v[0].y + v[1].y + v[2].y) / 3, cz = (v[0].z + v[1].z + v[2].z) / 3;
+      const col = colorFn(cx, cy, cz, nx, ny, nz);
+      for (let k = 0; k < 3; k++) { this.p.push(v[k].x, v[k].y, v[k].z); this.c.push(col[0], col[1], col[2]); this.m.push(mk); }
+    }
+  }
+  /* découpe la géométrie en tuiles carrées (cell mètres) : chaque tuile a sa propre sphère englobante, donc le GPU ignore celles qui sont hors champ */
+  buildChunks(cell) {
+    const P = this.p, C = this.c, n = P.length / 9, bk = new Map();
+    for (let t = 0; t < n; t++) { const o = t * 9, key = Math.floor((P[o] + P[o + 3] + P[o + 6]) / (3 * cell)) + ',' + Math.floor((P[o + 2] + P[o + 5] + P[o + 8]) / (3 * cell)); let b = bk.get(key); if (!b) bk.set(key, b = []); b.push(t); }
+    const out = [];
+    for (const tris of bk.values()) {
+      const pos = new Float32Array(tris.length * 9), col = new Float32Array(tris.length * 9);
+      for (let j = 0; j < tris.length; j++) for (let k = 0; k < 9; k++) { pos[j * 9 + k] = P[tris[j] * 9 + k]; col[j * 9 + k] = C[tris[j] * 9 + k]; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      g.computeVertexNormals(); g.computeBoundingSphere(); out.push(g);
+    }
+    return out;
+  }
+  build() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    g.computeVertexNormals();   // géométrie non indexée => normales par face (aspect « low poly »)
+    g.userData.mask = new Float32Array(this.m);
+    return g;
+  }
+}
+
+
+/* nombre ordinal : 1er, 2e… en français ; 1st, 2nd, 3rd, 4th… en anglais */
+const ord = (n) => (I18N.lang === 'en' ? n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th')) : (n === 1 ? '1er' : n + 'e'));
+
+const GREY = new THREE.Color(0x8e98a6);      // teinte du ciel pluvieux

@@ -1,0 +1,188 @@
+'use strict';
+/* =====================================================================
+   6. CONTRÔLES : clavier + tactile (volant virtuel OU flèches, gaz, frein), détection automatique, calibrage (sensibilité, zone morte, retour au centre)
+   ===================================================================== */
+const Input = (() => {
+  const keys = { up: false, down: false, left: false, right: false };
+  const st = { throttle: 0, brake: 0, steer: 0, touch: false, pad: false, padName: '', tilt: false };
+  /* calibrage (réglé par Game.applyOptions) : sens = amplitude de la direction · dead = zone morte autour du centre · ret = vitesse de retour au centre du clavier
+     curve = finesse du clavier autour du centre (1 = linéaire) · speedK = le clavier devient plus progressif à haute vitesse */
+  const cfg = { sens: 1, dead: 0, ret: 1, curve: 1, speedK: 0, padK: 1, tilt: false, tiltRange: 0.6, tiltInv: false };
+  /* touches : actions du jeu -> codes clavier. Les flèches restent toujours actives pour direction / gaz / frein ; une touche choisie dans le calibrage remplace les autres de l'action. */
+  const DEFAULT_KEYS = { left: ['ArrowLeft', 'KeyA', 'KeyQ'], right: ['ArrowRight', 'KeyD'], gas: ['ArrowUp', 'KeyW', 'KeyZ'], brake: ['ArrowDown', 'KeyS', 'Space'],
+    pit: ['KeyE'], cam: ['KeyC'], reset: ['KeyR'], pause: ['KeyP', 'Escape'], mirror: ['KeyM'] };
+  const FALLBACK = { left: 'ArrowLeft', right: 'ArrowRight', gas: 'ArrowUp', brake: 'ArrowDown' };
+  const HOLD = { left: 'left', right: 'right', gas: 'up', brake: 'down' };      // action tenue -> champ de `keys`
+  const ONCE = { pit: 'pit', cam: 'camera', reset: 'reset', pause: 'pause', mirror: 'mirror' };      // action ponctuelle -> nom du gestionnaire
+  let MAP = {};
+  function buildMap(custom) {
+    MAP = {};
+    for (const a in DEFAULT_KEYS) {
+      const codes = custom && custom[a] ? [custom[a]].concat(FALLBACK[a] ? [FALLBACK[a]] : []) : DEFAULT_KEYS[a];
+      if (a === 'pause') codes.push('Escape');
+      for (const c of codes) MAP[c] = a;
+    }
+  }
+  buildMap(null);
+  const WHEEL_MAX = 1.75;                // ≈ 100° de rotation pour la pleine direction
+  let learnCb = null, learnPad = null, padPrev = [], padMemo = null, tiltZero = null, tiltRaw = 0, tiltVal = 0;
+  let kb = 0, wheel = 0, wheelPtr = -1, wheelLast = 0, wheelRect = null, gasPtr = -1, brkPtr = -1, lPtr = -1, rPtr = -1, speed = 0;
+  const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+  const handlers = {};
+  const wheelEl = $('wheel'), wheelRot = $('wheelRot'), gasEl = $('btnGas'), brkEl = $('btnBrake'), lEl = $('btnL'), rEl = $('btnR');
+
+  function setTouch(on) { if (st.touch !== on) { st.touch = on; document.body.classList.toggle('touch', on); } }
+  const act = (name) => { if (handlers[name]) handlers[name](); };
+
+  function angleOf(e) {
+    const cx = wheelRect.left + wheelRect.width / 2, cy = wheelRect.top + wheelRect.height / 2;
+    const dx = e.clientX - cx, dy = e.clientY - cy;
+    return Math.hypot(dx, dy) < 10 ? null : Math.atan2(dx, -dy);     // 0 = haut, sens horaire positif
+  }
+
+  function init() {
+    window.addEventListener('keydown', (e) => {
+      if (learnCb) { e.preventDefault(); if (e.code !== 'Escape') { const cb = learnCb; learnCb = null; cb(e.code); } else { const cb = learnCb; learnCb = null; cb(null); } return; }     // apprentissage d'une touche
+      const a = MAP[e.code];
+      if (a && HOLD[a]) { keys[HOLD[a]] = true; e.preventDefault(); if (st.touch && !coarse) setTouch(false); return; }
+      if (e.repeat) return;
+      if (a && ONCE[a]) act(ONCE[a]);
+      else if (e.code === 'Enter') act('restart');
+      else if (e.code === 'F3') { e.preventDefault(); document.body.classList.toggle('debug'); }
+    });
+    window.addEventListener('keyup', (e) => { const a = MAP[e.code]; if (a && HOLD[a]) { keys[HOLD[a]] = false; e.preventDefault(); } });
+    window.addEventListener('gamepadconnected', (e) => { st.pad = true; st.padName = e.gamepad.id; act('padconnect'); });
+    window.addEventListener('gamepaddisconnected', () => { st.pad = !!firstPad(); act('paddisconnect'); });
+    window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; wheelPtr = gasPtr = brkPtr = lPtr = rPtr = -1; for (const el of [gasEl, brkEl, lEl, rEl]) el.classList.remove('on'); });
+
+    // volant : on tourne le doigt autour du centre, comme un vrai volant
+    wheelEl.addEventListener('pointerdown', (e) => {
+      if (wheelPtr !== -1) return;
+      e.preventDefault(); setTouch(true);
+      wheelRect = wheelEl.getBoundingClientRect(); wheelPtr = e.pointerId;
+      try { wheelEl.setPointerCapture(e.pointerId); } catch (_) {}
+      const a = angleOf(e); wheelLast = a == null ? 0 : a;
+    });
+    wheelEl.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== wheelPtr) return;
+      const a = angleOf(e); if (a == null) return;
+      wheel = clamp(wheel + normAngle(a - wheelLast), -WHEEL_MAX, WHEEL_MAX); wheelLast = a;
+    });
+    const endWheel = (e) => { if (e.pointerId === wheelPtr) wheelPtr = -1; };
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((n) => wheelEl.addEventListener(n, endWheel));
+
+    // pédales et flèches
+    const bindPedal = (el, get, set) => {
+      el.addEventListener('pointerdown', (e) => { if (get() !== -1) return; e.preventDefault(); setTouch(true); set(e.pointerId); el.classList.add('on'); try { el.setPointerCapture(e.pointerId); } catch (_) {} });
+      const end = (e) => { if (e.pointerId === get()) { set(-1); el.classList.remove('on'); } };
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((n) => el.addEventListener(n, end));
+    };
+    bindPedal(gasEl, () => gasPtr, (v) => { gasPtr = v; });
+    bindPedal(brkEl, () => brkPtr, (v) => { brkPtr = v; });
+    bindPedal(lEl, () => lPtr, (v) => { lPtr = v; });
+    bindPedal(rEl, () => rPtr, (v) => { rPtr = v; });
+    $('btnPit').addEventListener('pointerdown', (e) => { e.preventDefault(); setTouch(true); act('pit'); });
+
+    window.addEventListener('touchstart', () => setTouch(true), { passive: true });
+    document.addEventListener('contextmenu', (e) => e.preventDefault());
+    document.addEventListener('gesturestart', (e) => e.preventDefault());
+    if (coarse || /[?&]touch=1/.test(location.search)) setTouch(true);
+  }
+
+  /* ---- manette / volant de jeu (Gamepad API) ---- */
+  const firstPad = () => { try { const l = navigator.getGamepads ? navigator.getGamepads() : []; for (const g of l) if (g && g.connected) return g; } catch (e) {} return null; };
+  const isWheel = (g) => /wheel|g29|g920|g923|g27|driving force|t150|t300|t248|fanatec|momo|racing/i.test(g.id || '');
+  const ax = (g, i) => (g.axes && i >= 0 && i < g.axes.length ? g.axes[i] : 0);
+  const dz = (v, d) => { const a = Math.abs(v); return a < d ? 0 : Math.sign(v) * (a - d) / (1 - d); };
+  /* axes appris pour un volant : { steer: {i, inv}, gas: {i, rest, full}, brake: {i, rest, full} } (sauvegardés dans les touches) */
+  const padMap = {};
+  function pedal(g, m) { if (!m) return 0; const v = ax(g, m.i), span = m.full - m.rest; return span === 0 ? 0 : clamp((v - m.rest) / span, 0, 1); }
+  const padOut = { steer: 0, gas: 0, brake: 0, any: false };
+  const BTN = { gas: [0, 7], brake: [1, 2, 6], pit: 3, cam: 5, reset: 4, pause: 9, mirror: 8 };
+  const pressed = (g, i) => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5));
+  function pollPad() {
+    const g = firstPad(); padOut.steer = padOut.gas = padOut.brake = 0; padOut.any = false;
+    if (!g) { if (st.pad) st.pad = false; return padOut; }
+    if (!st.pad) { st.pad = true; st.padName = g.id; }
+    const wheelDev = isWheel(g) || padMap.steer;
+    if (wheelDev) {
+      const sm = padMap.steer; let s = sm ? ax(g, sm.i) * (sm.inv ? -1 : 1) : ax(g, 0);
+      padOut.steer = -dz(s, 0.02) * cfg.padK;                       // volant à droite (axe +) => steer négatif
+      if (padMap.gas) padOut.gas = pedal(g, padMap.gas); else padOut.gas = pressed(g, 7) || pressed(g, 0) ? 1 : 0;
+      if (padMap.brake) padOut.brake = pedal(g, padMap.brake); else padOut.brake = pressed(g, 6) || pressed(g, 1) ? 1 : 0;
+    } else {
+      padOut.steer = -dz(ax(g, 0), 0.12) * cfg.padK;
+      if (pressed(g, 14)) padOut.steer = 1; else if (pressed(g, 15)) padOut.steer = -1;
+      const rt = g.buttons[7] ? g.buttons[7].value : 0, lt = g.buttons[6] ? g.buttons[6].value : 0;
+      padOut.gas = Math.max(rt, pressed(g, 0) ? 1 : 0); padOut.brake = Math.max(lt, pressed(g, 1) || pressed(g, 2) ? 1 : 0);
+    }
+    if (padOut.gas < 0.05) padOut.gas = 0; if (padOut.brake < 0.05) padOut.brake = 0;
+    padOut.any = Math.abs(padOut.steer) > 0.05 || padOut.gas > 0 || padOut.brake > 0;
+    // boutons ponctuels (front montant)
+    for (const k of ['pit', 'cam', 'reset', 'pause', 'mirror']) { const on = pressed(g, BTN[k]); if (on && !padPrev[k]) act(ONCE[k]); padPrev[k] = on; }
+    // apprentissage d'un axe (volant) : on mesure l'axe qui bouge le plus par rapport au repos
+    if (learnPad) {
+      const L = learnPad, n = g.axes.length;
+      if (!L.base) L.base = Array.from(g.axes);
+      let bi = -1, bd = 0.45; for (let i = 0; i < n; i++) { const d = Math.abs(g.axes[i] - L.base[i]); if (d > bd) { bd = d; bi = i; } }
+      if (bi >= 0) {
+        const rest = L.base[bi], full = g.axes[bi];
+        if (L.what === 'steer') padMap.steer = { i: bi, inv: full < rest };
+        else padMap[L.what] = { i: bi, rest, full: full > rest ? 1 : -1 };
+        const cb = L.cb; learnPad = null; cb(true);
+      }
+    }
+    return padOut;
+  }
+  /* ---- inclinaison du téléphone (expérimental) : angle dans le plan de l'écran déduit de la gravité ---- */
+  function onMotion(e) {
+    const g = e.accelerationIncludingGravity; if (!g || g.x == null || g.y == null) return;
+    const a = ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * Math.PI / 180;
+    const sx = g.x * Math.cos(a) - g.y * Math.sin(a), sy = g.x * Math.sin(a) + g.y * Math.cos(a);
+    tiltRaw = Math.atan2(sx, sy);                     // 0 = téléphone droit ; le signe dépend de la plateforme (réglable : option « inverser »)
+  }
+  function setTilt(on) {
+    cfg.tilt = !!on; st.tilt = cfg.tilt;
+    if (!on) { window.removeEventListener('devicemotion', onMotion); tiltZero = null; return Promise.resolve(true); }
+    const go = () => { window.addEventListener('devicemotion', onMotion); tiltZero = null; return true; };
+    try {
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') return DeviceMotionEvent.requestPermission().then((r) => (r === 'granted' ? go() : (cfg.tilt = st.tilt = false)), () => (cfg.tilt = st.tilt = false));
+      return Promise.resolve(go());
+    } catch (e) { cfg.tilt = st.tilt = false; return Promise.resolve(false); }
+  }
+  const recenterTilt = () => { tiltZero = tiltRaw; };
+  function updateTilt() {
+    if (!cfg.tilt) { tiltVal = 0; return 0; }
+    if (tiltZero === null) tiltZero = tiltRaw;
+    let d = normAngle(tiltRaw - tiltZero) * (cfg.tiltInv ? -1 : 1);
+    tiltVal += (clamp(-d / cfg.tiltRange, -1, 1) - tiltVal) * 0.35;      // lissé : les capteurs sont bruités
+    return tiltVal;
+  }
+  /* ---- apprentissage : une touche ou un axe de volant ---- */
+  const learnKey = (cb) => { learnCb = cb; };
+  const cancelLearn = () => { learnCb = null; learnPad = null; };
+  const learnAxis = (what, cb) => { learnPad = { what, cb, base: null }; };
+  const setKeys = (custom) => buildMap(custom || null);
+  const keyName = (a, custom) => (custom && custom[a]) || DEFAULT_KEYS[a][0];
+
+  function update(dt) {
+    const tgt = (keys.left || lPtr !== -1 ? 1 : 0) - (keys.right || rPtr !== -1 ? 1 : 0);
+    // le clavier émule un volant analogique : montée progressive, retour au centre rapide ; à haute vitesse la montée est plus lente (micro-corrections plus faciles)
+    const sp = clamp((speed - 30) / 40, 0, 1);
+    const rate = tgt === 0 ? 6 * cfg.ret : (kb !== 0 && Math.sign(tgt) !== Math.sign(kb) ? 9 : 3.2 * (1 - cfg.speedK * sp));
+    kb += clamp(tgt - kb, -rate * dt, rate * dt);
+    if (wheelPtr === -1 && wheel !== 0) { wheel *= Math.exp(-dt * 12); if (Math.abs(wheel) < 0.004) wheel = 0; }
+    const kc = cfg.curve === 1 ? kb : Math.sign(kb) * Math.pow(Math.abs(kb), 1 + (cfg.curve - 1) * (1 + sp));
+    let s = clamp((kc - wheel / WHEEL_MAX) * cfg.sens, -1, 1);     // volant horaire = droite = steer négatif
+    if (cfg.dead > 0) { const a = Math.abs(s); s = a < cfg.dead ? 0 : Math.sign(s) * (a - cfg.dead) / (1 - cfg.dead); }
+    const P = pollPad(), tl = updateTilt();
+    if (Math.abs(P.steer) > Math.abs(s)) s = clamp(P.steer * cfg.sens, -1, 1);
+    if (Math.abs(tl) > Math.abs(s)) s = clamp(tl * cfg.sens, -1, 1);
+    st.steer = s;
+    st.throttle = keys.up || gasPtr !== -1 ? 1 : P.gas;
+    st.brake = keys.down || brkPtr !== -1 ? 1 : P.brake;
+    if (st.touch && !document.body.classList.contains('arrows')) wheelRot.style.transform = 'rotate(' + (wheel * 57.2958).toFixed(1) + 'deg)';
+  }
+  return { state: st, cfg, init, update, setSpeed: (v) => { speed = v; }, on: (n, f) => { handlers[n] = f; }, setKeys, actionOf: (c) => MAP[c] || null, learnKey, learnAxis, cancelLearn, keyName, setTilt, recenterTilt, padMap, DEFAULT_KEYS, firstPad, isWheel, get padOut() { return padOut; }, get tiltValue() { return tiltVal; } };
+})();
+
