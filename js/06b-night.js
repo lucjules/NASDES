@@ -6,7 +6,7 @@
 const Night = (() => {
   let on = false, lampGroup = null, cones = null, spot = null, spotTarget = null, nCones = 0, halos = null, pool = [];
   /* position des phares (repère de la voiture) selon la silhouette ; les monoplaces et sprint cars n'en ont pas */
-  const LAMPS = { stock: [0.6, 0.5, 2.43], truck: [0.62, 0.95, 2.8], mod: [0.35, 0.65, 1.95], vintage: [0.62, 0.6, 2.53], hyper: [0.6, 0.42, 2.47], late: [0.55, 0.4, 2.29], gt: [0.6, 0.45, 2.33], proto: [0.7, 0.55, 2.33] };
+  const LAMPS = { stock: [0.6, 0.5, 2.43], truck: [0.62, 0.95, 2.8], mod: [0.35, 0.65, 1.95], vintage: [0.62, 0.6, 2.53], hyper: [0.6, 0.42, 2.47], late: [0.55, 0.4, 2.29], gt: [0.6, 0.45, 2.33], proto: [0.7, 0.55, 2.33], rx: [0.6, 0.72, 2.04], drift: [0.6, 0.55, 2.24], derby: [0.62, 0.72, 2.55], legends: [0.45, 0.85, 1.76], monster: [0.7, 2.25, 2.36] };
   const CL = new THREE.Color(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), E = new THREE.Euler();
   const glowTex = (w, h, shape) => {                         // texture de lumière : disque doux (projecteur) ou faisceau (phares)
     const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');

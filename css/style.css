@@ -684,3 +684,16 @@ body.cb1 .btn{background:var(--y)}
 #pitPick[hidden]{display:none}#pitPick b{font:600 13px/1.2 Barlow,sans-serif;color:#a7b1cc;width:100%;text-align:center}
 #pitPick button{font:600 14px/1 Barlow,sans-serif;color:#eef2ff;background:#131a30;border:1px solid #25304f;border-radius:8px;padding:8px 10px;min-height:40px;cursor:pointer}#pitPick button.on{background:#ffd23f;color:#0b1020;border-color:#ffd23f}#pitPick kbd{font:inherit;opacity:.6;margin-right:5px}
 body.replay #pitPick,body.photo #pitPick{display:none}
+
+/* OVALIA 3 · lot 4 : batterie (formule électrique), points de drift, menu coulissant des catégories fun */
+#feHud{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:rgba(11,16,32,.8);border:1px solid #25304f;border-radius:10px;padding:6px 8px 6px 12px;font:600 14px/1 Barlow,sans-serif;color:#eef2ff;z-index:5}
+#feHud[hidden],#driftHud[hidden]{display:none}#feHud.low span{color:#ff5a5a}#feHud.atk{border-color:#4da3ff}
+#feHud button{font:800 14px/1 'Barlow Condensed',sans-serif;letter-spacing:.06em;background:#4da3ff;color:#0b1020;border:0;border-radius:7px;padding:8px 10px;min-height:36px;cursor:pointer}
+#driftHud{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);font:800 italic 28px/1 'Barlow Condensed',sans-serif;color:#f15bb5;text-shadow:0 3px 10px rgba(0,0,0,.6);pointer-events:none;z-index:5}
+#driftHud.hot{color:#ffd23f}
+body.replay #feHud,body.replay #driftHud,body.photo #feHud,body.photo #driftHud{display:none}
+.qcat.funbtn{border-style:dashed}
+.fundrawer{position:fixed;top:0;right:0;bottom:0;width:min(360px,88vw);background:#0f152a;border-left:1px solid #25304f;box-shadow:-12px 0 30px rgba(0,0,0,.45);padding:calc(18px + env(safe-area-inset-top,0px)) 16px 16px;display:flex;flex-direction:column;gap:10px;transform:translateX(105%);transition:transform .25s ease;z-index:40;overflow-y:auto}
+.fundrawer.open{transform:none}.fundrawer .fdh{display:flex;justify-content:space-between;align-items:center}.fundrawer .fdh b{font:800 22px/1 'Barlow Condensed',sans-serif}
+.fundrawer .qcat{display:block;text-align:left;padding:12px}.fundrawer .qcat b{display:block;font-size:16px}.fundrawer .qcat small{display:block;color:#a7b1cc;font-size:13px;margin-top:3px;white-space:normal}
+@media (prefers-reduced-motion:reduce){.fundrawer{transition:none}}

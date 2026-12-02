@@ -5,7 +5,11 @@
 const Sound = (() => {
   let ctx = null, master = null, eng = null, skid = null, rumble = null, noise = null, ok = true, vol = 0.6, held = false, lastThud = 0, buses = null, mix = { eng: 1, fx: 1, mus: 0.6 }, prevThr = 0, prevGear = 0, popT = 0;
   /* profils moteur par silhouette : ralenti (Hz), plage, filtre, grain */
-  const PROF = { stock: { b: 38, s: 205, f0: 300, fs: 1500, w: 0.5 }, truck: { b: 30, s: 150, f0: 230, fs: 1000, w: 0.7 }, mod: { b: 46, s: 255, f0: 420, fs: 1900, w: 0.6 }, vintage: { b: 32, s: 168, f0: 240, fs: 900, w: 0.8 }, hyper: { b: 62, s: 380, f0: 650, fs: 2700, w: 0.25 } };
+  const PROF = { stock: { b: 38, s: 205, f0: 300, fs: 1500, w: 0.5 }, truck: { b: 30, s: 150, f0: 230, fs: 1000, w: 0.7 }, mod: { b: 46, s: 255, f0: 420, fs: 1900, w: 0.6 }, vintage: { b: 32, s: 168, f0: 240, fs: 900, w: 0.8 }, hyper: { b: 62, s: 380, f0: 650, fs: 2700, w: 0.25 },
+    late: { b: 44, s: 240, f0: 360, fs: 1700, w: 0.5 }, sprint: { b: 52, s: 300, f0: 480, fs: 2200, w: 0.7 }, indy: { b: 70, s: 420, f0: 700, fs: 2900, w: 0.3 }, gt: { b: 48, s: 300, f0: 500, fs: 2200, w: 0.4 },
+    f1: { b: 85, s: 560, f0: 900, fs: 3600, w: 0.2 }, proto: { b: 58, s: 360, f0: 560, fs: 2500, w: 0.35 }, kart: { b: 95, s: 520, f0: 1100, fs: 2400, w: 0.15 }, rx: { b: 50, s: 320, f0: 520, fs: 2300, w: 0.55 },
+    fe: { b: 160, s: 900, f0: 1800, fs: 2600, w: 0.02 }, midget: { b: 60, s: 360, f0: 560, fs: 2300, w: 0.6 }, legends: { b: 70, s: 330, f0: 600, fs: 1800, w: 0.4 }, smod: { b: 40, s: 280, f0: 420, fs: 2000, w: 0.75 },
+    drift: { b: 46, s: 330, f0: 520, fs: 2400, w: 0.45 }, derby: { b: 30, s: 170, f0: 220, fs: 900, w: 0.85 }, mower: { b: 70, s: 120, f0: 500, fs: 600, w: 0.3 }, monster: { b: 26, s: 150, f0: 200, fs: 900, w: 0.9 } };          // un moteur par catégorie (l'électrique siffle)
   function ensure() {
     if (ctx || !ok) return ctx;
     try {

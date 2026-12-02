@@ -5,7 +5,7 @@
    (anciens défis et scénarios), coupe d'intersaison, objectifs de carrière, textes adaptés à la catégorie.
    ===================================================================== */
 const LIC_NAMES = ['aucune', 'C', 'B', 'A'];
-const CAT_LIC = { late: 1, mod: 1, truck: 1, retro: 1, stock: 2, sprint: 2, gt: 2, indy: 3, hyper: 3, gp: 3, endu: 3 };      // licence exigée pour courir dans la catégorie (offres d'autres écuries)
+const CAT_LIC = { late: 1, mod: 1, truck: 1, retro: 1, stock: 2, sprint: 2, gt: 2, indy: 3, hyper: 3, gp: 3, endu: 3, kart: 0, legends: 1, midget: 1, smod: 2, rx: 2, drift: 2, fe: 3 };      // licence exigée pour courir dans la catégorie (offres d'autres écuries)
 const SIDE_POOL = ['ta', 'start', 'rev', 'sclap', 'scfue', 'scrai', 'scdef', 'scrst'];
 const CAREER_GOALS = [
   { id: 'win1', text: 'Gagner une course', p: (c) => [Math.min(c.totals.wins, 1), 1], fans: 400 },
@@ -50,7 +50,7 @@ const CareerLife = (() => {
   function crossOffers(c, rank, promoted) {
     c.xoffers = [];
     if (!(rank <= 3 || promoted) || c.owner) return;          // propriétaire de son écurie : pas d'offre
-    const rng = mulberry32((c.seed + c.season * 4243) | 0), tier = (CAT_LIC[c.cat] || 1) + (c.div >= 2 ? 1 : 0), pool = CATEGORIES.filter((k) => k.id !== c.cat && k.disc && DISC[k.disc] && (CAT_LIC[k.id] || 1) <= tier);      // les catégories reines se méritent en Élite
+    const rng = mulberry32((c.seed + c.season * 4243) | 0), tier = (CAT_LIC[c.cat] || 1) + (c.div >= 2 ? 1 : 0), pool = CATEGORIES.filter((k) => k.id !== c.cat && !k.fun && k.disc && DISC[k.disc] && (CAT_LIC[k.id] || 1) <= tier);      // les catégories reines se méritent en Élite
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
     for (const k of pool.slice(0, rng() < 0.5 ? 1 : 2)) {
       const team = 1 + Math.floor(rng() * (TEAMS.length - 1)), div = k.eco < ecoOf(c) ? Math.min(2, c.div + 1) : Math.max(0, c.div - 1);

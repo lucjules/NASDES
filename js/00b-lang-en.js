@@ -1663,3 +1663,26 @@ Object.assign(I18N.en, {
 "Embrayage au départ": "Clutch at the start", "Boîte manuelle, départ arrêté : dose les gaz aux feux (trop = patinage, pas assez = calage)": "Manual gearbox, standing start: balance the throttle at the lights (too much = wheelspin, too little = stall)",
 "limites de piste": "track limits"
 });
+
+/* OVALIA 3 · lot 4 : nouvelles catégories */
+Object.assign(I18N.en, {
+"Tour joker effectué": "Joker lap done", "Tour joker oublié : un tour de pénalité": "Joker lap missed: one lap penalty", "Batterie {e} % · attaques {a}": "Battery {e}% · attacks {a}",
+"MODE ATTAQUE {s} s": "ATTACK MODE {s} s", "MODE ATTAQUE": "ATTACK MODE", "DRIFT {p}": "DRIFT {p}", "Ta voiture est détruite": "Your car is wrecked", "{n} est détruite": "{n} is wrecked",
+"Dernier survivant : victoire !": "Last one standing: victory!", "Rallycross : prends une fois le tour joker (couloir intérieur balisé)": "Rallycross: take the joker lap once (the marked inside lane)",
+"Score de drift : {p} points, {r}": "Drift score: {p} points, {r}", "ATTAQUE": "ATTACK", "Catégories fun": "Fun categories", "Fermer": "Close",
+"Pelouse du Comté": "County Lawn", "Karting": "Karting", "Petits, légers et nerveux : la porte d'entrée de la course.": "Small, light and lively: the way into racing.",
+"Rallycross": "Rallycross", "Terre et asphalte mêlés, départs à 6, tour joker obligatoire.": "Mixed dirt and tarmac, 6-car starts, mandatory joker lap.", "Terre et asphalte, départs à 6, tour joker obligatoire.": "Dirt and tarmac, 6-car starts, mandatory joker lap.",
+"Formule électrique": "Electric formula", "Silencieuse et rapide : gère ta batterie, déclenche le mode attaque au bon moment.": "Silent and fast: manage your battery, fire attack mode at the right time.", "Gère ta batterie, déclenche le mode attaque au bon moment.": "Manage your battery, fire attack mode at the right time.",
+"Midgets": "Midgets", "Minuscules monoplaces de terre, très puissantes pour leur poids.": "Tiny dirt single-seaters, very powerful for their weight.",
+"Legends": "Legends", "Répliques de voitures des années 30 sur ovales courts : du contact et des sourires.": "1930s-style replicas on short ovals: contact and smiles.", "Répliques de voitures des années 30 sur ovales courts.": "1930s-style replicas on short ovals.",
+"Super-modifieds": "Super-modifieds", "Aileron géant décalé, moteur énorme : les plus folles des ovales.": "Giant offset wing, huge engine: the wildest cars on ovals.",
+"Drift": "Drift", "Ce qui compte, c'est la glisse : angle, vitesse, enchaînements. Le classement se fait aux points.": "What counts is the slide: angle, speed, flow. Results are on points.", "Classement aux points de glisse : angle, vitesse, enchaînements.": "Ranked on drift points: angle, speed, flow.",
+"Derby de démolition": "Demolition derby", "Sur le circuit en 8 : dégâts doublés, le dernier qui roule gagne.": "On the figure-eight: double damage, last car running wins.", "Dégâts doublés sur le circuit en 8 : le dernier qui roule gagne.": "Double damage on the figure-eight: last car running wins.",
+"Tondeuses à gazon": "Lawn mowers", "Des tondeuses autoportées, de l'herbe et beaucoup de sérieux.": "Ride-on mowers, grass and a lot of seriousness.", "Des tondeuses autoportées et beaucoup de sérieux.": "Ride-on mowers and a lot of seriousness.",
+"Camions monstres": "Monster trucks", "Roues géantes et bosses : ça saute et ça rebondit.": "Giant wheels and bumps: jumping and bouncing.",
+"E-Prix de la Ville Lumière": "City Lights E-Prix", "Drift Masters du Vallon": "Valley Drift Masters",
+"Karting · enchaînements serrés": "Karting · tight sequences", "Finale · points ×1,5 · tour joker": "Finale · points ×1.5 · joker lap", "Terre et asphalte · tour joker obligatoire": "Dirt and tarmac · mandatory joker lap",
+"Finale électrique de nuit · points ×1,5": "Electric night finale · points ×1.5", "Finale de drift · points ×1,5": "Drift finale · points ×1.5",
+"Courir une course de Late models": "Run a Late models race", "Monter sur un podium en Late models": "Finish on the podium in Late models", "Gagner une course de Sprint cars": "Win a Sprint cars race",
+"Finir dans les 5 premiers d'une saison de Modifieds": "Finish in the top 5 of a Modifieds season", "Monter sur un podium en GT": "Finish on the podium in GT", "Monter sur un podium en Monoplaces": "Finish on the podium in Single-seaters"
+});

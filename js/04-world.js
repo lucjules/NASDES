@@ -69,10 +69,10 @@ function buildWorld(parent) {
     }
   }
 
-  const DIRT = Track.dirt, A1 = rgb(DIRT ? 0x7a5333 : Track.def.asph ? Track.def.asph[0] : 0x3c424c), A2 = rgb(DIRT ? 0x744e30 : Track.def.asph ? Track.def.asph[1] : 0x383e48), WHITE = rgb(0xf2f4f7), YELLOW = rgb(0xffd23f);
+  const DIRT = Track.dirt, A1 = rgb(Track.def.asph ? Track.def.asph[0] : DIRT ? 0x7a5333 : 0x3c424c), A2 = rgb(Track.def.asph ? Track.def.asph[1] : DIRT ? 0x744e30 : 0x383e48), D1 = rgb(0x7a5333), D2 = rgb(0x744e30), WHITE = rgb(0xf2f4f7), YELLOW = rgb(0xffd23f);
   const outerH = (i) => hh(i, -HW);
   // asphalte, bande plate jusqu'au mur, lignes
-  strip(-HW, HW, 0, (i) => ((i / 12) | 0) & 1 ? A1 : A2);
+  strip(-HW, HW, 0, (i) => (Track.def.mixed && Track.dirtAt(i * ds) ? (((i / 12) | 0) & 1 ? D1 : D2) : ((i / 12) | 0) & 1 ? A1 : A2));          // rallycross : portions de terre
   const AO = Track.def.apronOuter, G1o = rgb(0x3aa25b), G2o = rgb(0x349655);
   if (AO > 0) {                                                                  // bas-côté goudronné + ligne jaune + herbe jusqu'au mur, côté extérieur
     strip(-HW - AO, -HW, 0, () => rgb(0x59606c)); strip(-HW - AO, -HW - AO + 0.5, 0.05, () => YELLOW);
