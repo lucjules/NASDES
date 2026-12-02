@@ -59,7 +59,7 @@ const Parts = (() => {
       if (p.age > 120 || (yellow && p.age > 18)) { p.on = false; mesh.setMatrixAt(i, ZERO); continue; }       // nettoyée par les commissaires
       if (!p.rest) {
         p.vy -= 20 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.r += p.w * dt;
-        Track.project(p.x, p.z, fp); const gy = Track.heightAt(fp.bank, fp.lat) + p.sy / 2;
+        Track.project(p.x, p.z, fp); const gy = Track.heightAt(fp.bank, fp.lat) + Track.elevAt(fp.s) + p.sy / 2;
         if (fp.lat < Track.wallLat) { const d = Track.wallLat - fp.lat; p.x += fp.lx * d; p.z += fp.lz * d; p.vx *= -0.3; p.vz *= -0.3; }
         if (p.y < gy) { p.y = gy; if (p.vy < -2) p.vy *= -0.3; else { p.vy = 0; const f = Math.exp(-4 * dt); p.vx *= f; p.vz *= f; p.w *= f; if (p.vx * p.vx + p.vz * p.vz < 0.3) p.rest = true; } }
       }
@@ -101,14 +101,15 @@ const Mech = (() => {
     if (car.flip) { out.grip *= 0.18; out.accel = 0; }
   }
   const sim = () => Phys.mode === 1;
+  let failOn = true;                     // pannes (crevaisons, casse moteur, surchauffe) : désactivables en course rapide
   function puncture(car, why) {
-    if (car.flat || car.gone || car.out) return false;
+    if (!failOn || car.flat || car.gone || car.out) return false;
     car.flat = 1; car.pull = clamp(car.pull + (rnd() < 0.5 ? -1 : 1) * 0.12, -0.25, 0.25); car.failMsg = why || 'flat';
     if (typeof Game !== 'undefined' && Game.onMech) Game.onMech(car, 'flat');
     return true;
   }
   function blowEngine(car) {
-    if (car.blown || car.gone) return;
+    if (!failOn || car.blown || car.gone) return;
     car.blown = true; car.out = true; car.failMsg = 'engine';
     if (typeof Game !== 'undefined' && Game.onMech) Game.onMech(car, 'engine');
   }
@@ -151,6 +152,7 @@ const Mech = (() => {
     // envol : une voiture qui tourne en marche arrière très vite se soulève
     if (v > 45 && (car.vf < -18 || Math.abs(car.vl) > 32) && rnd() < 0.35 * dt) startFlip(car, 22 + rnd() * 6);
     if (!sim()) return;
+    if (!failOn) { car.heat = 88; return; }
     // crevaison d'usure
     if (car.tire > 0.86 && !car.flat && rnd() < 0.03 * (car.tire - 0.86) / 0.14 * dt * (v > 30 ? 1 : 0)) puncture(car, 'wear');
     // surchauffe : calandre bouchée, aspiration prolongée, air chaud
@@ -162,5 +164,5 @@ const Mech = (() => {
     const fragile = car.P.fragile || 1, hot = car.heat > 132 ? 1 + (car.heat - 132) * 4 : 1;
     if (rnd() < 7.6e-6 * fragile * hot * dt) blowEngine(car);                             // ≈ 1 casse pour 10 courses de 10 min à 22 voitures
   }
-  return { reset, perf, impact, runOver, step, puncture, blowEngine, detach, startFlip };
+  return { reset, perf, impact, runOver, step, puncture, blowEngine, detach, startFlip, get failOn() { return failOn; }, set failOn(v) { failOn = !!v; } };
 })();

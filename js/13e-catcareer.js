@@ -1,0 +1,92 @@
+'use strict';
+/* =====================================================================
+   7f. CARRIÈRES PAR CATÉGORIE (OVALIA 2 · lot 3) : calendrier et longueur de saison propres à chaque catégorie,
+   modèles de voitures (dont certains à débloquer), économie à l'échelle de la catégorie, dépenses de course,
+   conditions des cadenas suivies sur toutes les carrières.
+   ===================================================================== */
+/* manches propres à certaines catégories (terre battue, circuit en 8, routiers) et finales de chaque catégorie */
+CFG.career.venues.push(
+  { id: 'clay', name: 'Red Clay 100', track: 'dirt', laps: 14, sky: 'night', weather: { rainP: 0.15, windMax: 3, temp: 24 }, grip: 1, wear: 1.1, mist: 1.1, pay: 1, pts: 1, note: 'Terre battue de nuit · glisses et poussière', tone: 'night' },
+  { id: 'county', name: 'County Fair Dirt', track: 'dirt', laps: 12, sky: 'hot', weather: { rainP: 0.05, windMax: 4, temp: 31 }, grip: 0.97, wear: 1.2, mist: 1.1, pay: 1, pts: 1, note: 'Foire du comté · terre sèche et glissante' },
+  { id: 'eightn', name: 'Figure Eight Frenzy', track: 'eight', laps: 8, sky: 'dusk', weather: { rainP: 0.2, windMax: 3, temp: 23 }, grip: 1, wear: 1, mist: 1.2, pay: 1.05, pts: 1, note: 'Circuit en 8 · le croisement, les contacts' },
+  { id: 'glen', name: 'Glen Valley GP', track: 'road', laps: 6, sky: 'day', weather: { rainP: 0.3, windMax: 4, temp: 21 }, grip: 1, wear: 1, mist: 1, pay: 1.05, pts: 1, note: 'Circuit routier en vallée · freinages et relances' },
+  { id: 'harbor', name: 'Harbor Roval', track: 'roval', laps: 9, sky: 'dusk', weather: { rainP: 0.25, windMax: 7, temp: 22 }, grip: 1, wear: 1, mist: 1.05, pay: 1.05, pts: 1, note: 'Roval du port · vent de mer, chicanes' },
+  { id: 'ftruck', name: 'Truck Finale 300', track: 'tri', laps: 7, sky: 'dusk', weather: { rainP: 0.25, windMax: 6, temp: 25 }, grip: 1, wear: 1.1, mist: 1.1, pay: 1.4, pts: 1.5, note: 'Finale · points ×1,5' },
+  { id: 'fmod', name: 'Dirt Championship', track: 'dirt', laps: 16, sky: 'night', weather: { rainP: 0.2, windMax: 3, temp: 22 }, grip: 1, wear: 1.15, mist: 1.15, pay: 1.4, pts: 1.5, note: 'Finale sur terre · points ×1,5', tone: 'night' },
+  { id: 'fretro', name: 'Heritage 400', track: 'super', laps: 8, sky: 'day', weather: { rainP: 0.2, windMax: 5, temp: 27 }, grip: 1, wear: 1.1, mist: 1.1, pay: 1.4, pts: 1.5, note: 'Finale des anciennes · points ×1,5' },
+  { id: 'fhyper', name: 'Hypercar Grand Final', track: 'road', laps: 8, sky: 'dusk', weather: { rainP: 0.3, windMax: 5, temp: 23 }, grip: 1, wear: 1.1, mist: 1.1, pay: 1.4, pts: 1.5, note: 'Finale · points ×1,5 · course longue' }
+);
+const FINALS = ['final', 'ftruck', 'fmod', 'fretro', 'fhyper'];
+/* calendrier de chaque catégorie : nombre de manches (saison normale) et finale */
+const CAT_SEASON = { stock: { races: 12, final: 'final' }, truck: { races: 10, final: 'ftruck' }, mod: { races: 10, final: 'fmod' }, retro: { races: 8, final: 'fretro' }, hyper: { races: 8, final: 'fhyper' },
+  late: { races: 10, final: 'final' }, sprint: { races: 10, final: 'fmod' }, gt: { races: 10, final: 'fhyper' }, indy: { races: 10, final: 'final' } };
+const SEASON_LEN = [{ name: 'Courte', d: -4 }, { name: 'Normale', d: 0 }, { name: 'Longue', d: 4 }];
+const RACE_LEN = [{ name: 'Courtes', k: 0.7 }, { name: 'Moyennes', k: 1 }, { name: 'Longues', k: 1.45 }];
+/* modèles de voitures (dans chaque catégorie) : ils reprennent les caractéristiques des classes Standard / Sprint / Muscle */
+const CAR_MODELS = [
+  { id: 'std', klass: 0, name: 'Standard', price: 0, need: null },
+  { id: 'sprint', klass: 1, name: 'Agile', price: 6000, need: { k: 'div', n: 1, text: 'Atteindre la division Nationale' } },
+  { id: 'muscle', klass: 2, name: 'Puissante', price: 9000, need: { k: 'wins', n: 3, text: 'Gagner 3 courses' } }
+];
+const CARMODEL = Object.fromEntries(CAR_MODELS.map((m) => [m.id, m]));
+const ecoOf = (c) => (c && CAT[c.cat] ? CAT[c.cat].eco : 1);
+const catDisc = (c) => DISC[(CAT[c && c.cat] || CAT.stock).disc] || DISC.stock;
+
+const CatCareer = (() => {
+  /* ---------- saison ---------- */
+  const races = (c) => { const base = (CAT_SEASON[c && c.cat] || CAT_SEASON.stock).races, L = SEASON_LEN[c && c.seasonLen != null ? c.seasonLen : 1] || SEASON_LEN[1]; return Math.max(5, base + L.d); };
+  function venues(c) {
+    const D = catDisc(c), N = races(c), fin = CFG.career.venues.find((v) => v.id === (CAT_SEASON[c.cat] || CAT_SEASON.stock).final) || CFG.career.venues.find((v) => v.id === 'final');
+    const rng = mulberry32((c.seed + c.season * 7919 + c.div * 104729) | 0), pool = CFG.career.venues.filter((v) => !FINALS.includes(v.id) && D.tracks.includes(v.track));
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+    const out = []; for (let i = 0; i < N - 1; i++) out.push(pool[i % pool.length]);      // une saison longue repasse sur certains circuits
+    out.push(D.tracks.includes(fin.track) ? fin : Object.assign({}, fin, { track: D.tracks[0] }));
+    return out;
+  }
+  const lapsOf = (c, v) => Math.max(3, Math.round(v.laps * (RACE_LEN[c.raceLen != null ? c.raceLen : 1] || RACE_LEN[1]).k));
+  /* ---------- voitures ---------- */
+  const modelOk = (c, m) => { if (!m.need) return true; if (m.need.k === 'div') return c.div >= m.need.n || c.hist.some((h) => h.div >= m.need.n); if (m.need.k === 'wins') return c.totals.wins >= m.need.n; return false; };
+  const modelProg = (c, m) => { if (!m.need) return [1, 1]; if (m.need.k === 'div') return [modelOk(c, m) ? 1 : 0, 1]; return [Math.min(c.totals.wins, m.need.n), m.need.n]; };
+  const modelPrice = (c, m) => Math.round(m.price * ecoOf(c) / 50) * 50;
+  const owns = (c, id) => !c.owner ? true : (c.owned || []).includes(id);           // sous contrat, l'écurie fournit la voiture ; propriétaire, il faut l'acheter
+  function selectModel(c, id) { const m = CARMODEL[id]; if (!m || !modelOk(c, m) || !owns(c, id)) return false; c.car = id; if (!c.cars[id]) c.cars[id] = { up: { engine: 0, tires: 0, body: 0, crew: 0 }, br: { engine: 0, tires: 0, body: 0, crew: 0 } }; c.up = c.cars[id].up; c.br = c.cars[id].br; return true; }
+  function buyModel(c, id) { const m = CARMODEL[id], p = modelPrice(c, m); if (!m || !modelOk(c, m) || owns(c, id) || c.money < p) return false; c.money -= p; c.owned = (c.owned || ['std']).concat([id]); return selectModel(c, id); }
+  /* ---------- dépenses d'une course (en carrière) ---------- */
+  function costs(c, x) {
+    const k = ecoOf(c) * (CFG.career.divs[c.div] || CFG.career.divs[0]).pay;
+    const r = (n) => Math.round(n * k / 10) * 10;
+    return { entry: r(300), tyres: r(14 * x.laps), parts: r(120 + (x.sim ? 60 : 0)), repair: r(22 * Math.min(100, x.dmg || 0)) };
+  }
+  /* il manque de l'argent : on revend des pièces (moitié du prix), sinon la dette attend la fin de saison */
+  function cover(c, upPrice) {
+    const sold = [];
+    while (c.money < 0) {
+      const k = ['crew', 'body', 'tires', 'engine'].find((q) => c.up[q] > 0); if (!k) break;
+      const lv = --c.up[k]; if (lv < 3) c.br[k] = lv === 2 ? c.br[k] : 0; const back = Math.round(upPrice(k, lv) * 0.5); c.money += back; sold.push({ k, back });
+    }
+    if (c.money < 0) { c.debt = (c.debt || 0) - c.money; c.money = 0; }
+    return sold;
+  }
+  /* ---------- cadenas : statistiques par catégorie, communes à toutes les carrières ---------- */
+  const csOf = (meta, cat) => (meta.cs[cat] || (meta.cs[cat] = { races: 0, wins: 0, podiums: 0, natWins: 0, roadWins: 0, best: 99, titles: [0, 0, 0] }));
+  function afterRace(meta, c, rank, out, track) {
+    const s = csOf(meta, c.cat); s.races++;
+    if (!out && rank === 1) { s.wins++; if (c.div >= 1) s.natWins++; if (track === 'road' || track === 'roval') s.roadWins++; }
+    if (!out && rank && rank <= 3) s.podiums++;
+  }
+  function afterSeason(meta, c, sm) { const s = csOf(meta, c.cat); s.best = Math.min(s.best, sm.rank); if (sm.rank === 1) s.titles[sm.div] = (s.titles[sm.div] || 0) + 1; }
+  const sum = (meta, f) => Object.keys(meta.cs).reduce((a, k) => a + f(meta.cs[k], k), 0);
+  const COND = {
+    mod: (m) => [csOf(m, 'late').best <= 10 ? 1 : 0, 1],
+    truck: (m) => [Math.min(3, csOf(m, 'late').podiums + csOf(m, 'stock').podiums), 3],
+    retro: (m) => [Math.min(1, sum(m, (s) => s.natWins)), 1],
+    sprint: (m) => [Math.min(1, csOf(m, 'mod').titles[0]), 1],
+    gt: (m) => [Math.min(1, sum(m, (s) => s.roadWins)), 1],
+    indy: (m) => [Math.min(1, csOf(m, 'stock').titles[1]), 1],
+    hyper: (m) => [Math.min(1, csOf(m, 'gt').titles[2] + csOf(m, 'indy').titles[2]), 1]
+  };
+  const progress = (meta, id) => (COND[id] ? COND[id](meta) : [1, 1]);
+  /* débloque ce qui doit l'être ; renvoie les catégories nouvellement ouvertes */
+  function checkUnlocks(meta) { const nu = []; for (const k of CATEGORIES) { if (Save.unlocked(k.id) || !COND[k.id]) continue; const [a, b] = progress(meta, k.id); if (a >= b && Save.unlockCat(k.id)) nu.push(k.id); } return nu; }
+  return { races, venues, lapsOf, modelOk, modelProg, modelPrice, owns, selectModel, buyModel, costs, cover, afterRace, afterSeason, progress, checkUnlocks, csOf };
+})();

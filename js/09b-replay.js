@@ -8,7 +8,7 @@ const Mirror = (() => {
   let rt = null, quadScene = null, quadCam = null, rear = null, on = false;
   const W = 320, H = 96;
   function init() {
-    rt = new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
+    rt = new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, colorSpace: THREE.SRGBColorSpace });
     quadScene = new THREE.Scene();
     quadCam = new THREE.OrthographicCamera(1, -1, 1, -1, 0, 1);                       // gauche/droite inversés : l'image est retournée horizontalement
     quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: rt.texture, depthTest: false, depthWrite: false, side: THREE.DoubleSide })));
@@ -39,7 +39,7 @@ const BCam = {
     const n = Math.max(6, Math.round(Track.total / 300)), f = {}; this.nodes = [];
     for (let i = 0; i < n; i++) {
       const s = i * Track.total / n - Track.halfL; Track.frame(s, f);
-      this.nodes.push({ s, x: f.x + f.lx * (Track.wallLat - 9), z: f.z + f.lz * (Track.wallLat - 9), y: 9 });
+      this.nodes.push({ s, x: f.x + f.lx * (Track.wallLat - 9), z: f.z + f.lz * (Track.wallLat - 9), y: 9 + Track.elevAt(s) });
     }
     this.tvNode = 0; this.trackId = Track.id;
   },

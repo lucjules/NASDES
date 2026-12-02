@@ -9,7 +9,7 @@ const PitCrew = (() => {
   bodies.frustumCulled = heads.frustumCulled = false;
   const ZERO = new THREE.Matrix4().makeScale(0, 0, 0), m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1), col = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0), fr = {};
   const SPOT = [[-1.7, 2.3], [-0.55, 2.3], [0.55, 2.3], [1.7, 2.3], [3.4, 0], [-3.4, 0]];     // [décalage le long de la voie, décalage vers le mur des boîtes]
-  for (let i = 0; i < N; i++) { bodies.setMatrixAt(i, ZERO); heads.setMatrixAt(i, ZERO); bodies.setColorAt(i, col.setRGB(1, 1, 1)); heads.setColorAt(i, col.setRGB(0.95, 0.78, 0.6)); }
+  for (let i = 0; i < N; i++) { bodies.setMatrixAt(i, ZERO); heads.setMatrixAt(i, ZERO); bodies.setColorAt(i, col.setRGB(1, 1, 1)); heads.setColorAt(i, col.setRGB(0.95, 0.78, 0.6, THREE.SRGBColorSpace)); }
   let dirty = true;
   function show(stall, car, t) {
     const f = Track.frame(PT.stall0 + PT.gap * stall, fr), fx = Math.sin(f.th), fz = Math.cos(f.th);

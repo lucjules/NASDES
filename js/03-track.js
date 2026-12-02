@@ -90,8 +90,27 @@ const Track = (() => {
       if (best) O.cross = [{ sA: wrapS(best.sA), sB: wrapS(best.sB), x: best.x, z: best.z }];
     }
     Object.assign(CFG.pit, O.pit);
+    buildElev(d);
     return O;
   }
+  /* relief (OVALIA 2) : collines douces (gaussiennes) et bosses courtes, en mètres selon s ; la ligne droite des stands reste plate */
+  let EL = null, ELn = 0, BUMPS = [];
+  function buildElev(d) {
+    const hills = d.hills || [], bumps = d.bumps || [], T = O.total; O.hasRelief = hills.length + bumps.length > 0; EL = null; BUMPS = [];
+    if (!O.hasRelief) return;
+    ELn = Math.ceil(T); EL = new Float32Array(ELn + 1); const flat = O.halfL + 25, dist = (a, b) => { let x = Math.abs(a - b) % T; return x > T / 2 ? T - x : x; };
+    for (const [u, a] of bumps) { const s = u * T, sw = s > T / 2 ? s - T : s; if (Math.abs(sw) > flat) BUMPS.push({ s, a }); }
+    for (let i = 0; i <= ELn; i++) {
+      const sw = i > T / 2 ? i - T : i, m = smooth01((Math.abs(sw) - flat) / 140); let h = 0;
+      for (const [u, hh, w] of hills) { const sg = w * T, dd = dist(i, u * T); h += hh * Math.exp(-0.5 * (dd / sg) * (dd / sg)); }
+      h *= m; for (const b of BUMPS) { const dd = dist(i, b.s); if (dd < 4) h += b.a * 0.5 * (1 + Math.cos(Math.PI * dd / 4)); }
+      EL[i] = h;
+    }
+  }
+  O.elevAt = (s) => { if (!EL) return 0; const u = ((s % O.total) + O.total) % O.total, i = Math.floor(u), f = u - i; return EL[i] + (EL[Math.min(i + 1, ELn)] - EL[i]) * f; };
+  O.slopeAt = (s) => (EL ? (O.elevAt(s + 1.5) - O.elevAt(s - 1.5)) / 3 : 0);
+  O.bumpAt = (s) => { let m = 0; for (const b of BUMPS) { let x = Math.abs(s - b.s) % O.total; if (x > O.total / 2) x = O.total - x; if (x < 4) m = Math.max(m, b.a * (1 - x / 4)); } return m; };
+  O.hasRelief = false;
 
   /* profil du devers le long d'un arc banqué */
   const bankAt = (sg, t) => (sg.banked ? bankMax * smooth01(t / bankRamp) * smooth01((sg.len - t) / bankRamp) : 0);

@@ -128,7 +128,7 @@ const SETTINGS = [
   { key: 'lang', g: 'view', label: 'Langue', hint: 'Auto suit la langue du navigateur', opts: ['Auto', 'Français', 'English'] },
   { key: 'units', g: 'view', label: 'Unités de vitesse', opts: ['km/h', 'mph'] },
   { key: 'hud', g: 'view', label: 'Taille de l\'affichage', opts: ['Petit', 'Normal', 'Grand'] },
-  { key: 'quality', g: 'view', label: 'Qualité graphique', hint: 'Auto adapte la résolution pour tenir 60 images/s', opts: ['Auto', 'Haute', 'Moyenne', 'Basse'] },
+  { key: 'quality', g: 'view', label: 'Qualité graphique', hint: 'Auto : le niveau proposé par le test de performance, avec une résolution qui s\'adapte. Hyper et Hyper Max : pour PC puissant.', opts: GFX_NAMES, maxFn: () => Gfx.maxLv() },
   { key: 'vol', g: 'view', label: 'Son', opts: ['Coupé', '30 %', '60 %', '100 %'] },
   { key: 'veng', g: 'view', label: 'Volume du moteur', opts: ['Coupé', '30 %', '60 %', '100 %'] },
   { key: 'vfx', g: 'view', label: 'Volume des effets', opts: ['Coupé', '30 %', '60 %', '100 %'] },

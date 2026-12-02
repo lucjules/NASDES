@@ -43,7 +43,7 @@ const Meta = (() => {
     const pot = 0.45 + 0.5 * rng() * rng() + 0.1 * rng();
     return { name: keepName || gen(rng), age: 18 + Math.floor(rng() * 4), skill: 0.15 + 0.3 * rng(), pot: clamp(pot, 0.4, 1), trait: TRAIT_IDS[Math.floor(rng() * TRAIT_IDS.length)], aggr: 0.2 + 0.75 * rng(), wins: 0, titles: 0, starts: 0, grudge: 0, rookie: true };
   }
-  const salaryFor = (c, t) => Math.round((350 + 2000 * c.tr[t]) * C.divs[c.div].pay / 10) * 10;
+  const salaryFor = (c, t) => Math.round((350 + 2000 * c.tr[t]) * C.divs[c.div].pay * ecoOf(c) / 10) * 10;
 
   /* nouvelle carrière : pilotes (âge, niveau, trait), écurie de départ, développement, histoire */
   function init(c) {
@@ -80,7 +80,7 @@ const Meta = (() => {
   function endSeason(c, st, rank, promoted) {
     const rng = mulberry32((c.seed ^ (c.season * 7919)) | 0), news = [], champ = st[0].id;
     for (let id = 1; id < NC; id++) {
-      const d = c.drivers[id], r = c.table[id]; d.wins += r.w; d.starts += C.races; d.rookie = false; d.grudge *= 0.5;
+      const d = c.drivers[id], r = c.table[id]; d.wins += r.w; d.starts += Career.races(c); d.rookie = false; d.grudge *= 0.5;
       if (id === champ) d.titles++;
       d.age++;
       if (d.age < 27) d.skill = clamp(d.skill + (d.pot - d.skill) * 0.35 + 0.01, 0, 1);
@@ -124,7 +124,7 @@ const Meta = (() => {
     if (best) { const rec = c.records[Track.id]; R.fast = { t: best.bestLap, who: best.id === 0 ? 0 : best.id }; if (!rec || best.bestLap < rec.t) { c.records[Track.id] = { t: Math.round(best.bestLap * 100) / 100, who: best.id === 0 ? '' : c.drivers[best.id].name, you: best.id === 0, season: c.season }; R.record = best.id === 0; } }
     // salaire de l'écurie, personnel, R&D
     R.salary = c.salary; R.wages = (c.staff.eng + c.staff.tech) * 180; c.money += R.salary - R.wages;
-    const cost = RD_BUDGET[c.rd.budget] * C.divs[c.div].pay; let bud = c.rd.budget;
+    const cost = RD_BUDGET[c.rd.budget] * C.divs[c.div].pay * ecoOf(c); let bud = c.rd.budget;
     if (cost > c.money) { bud = 0; c.rd.budget = 0; } else c.money -= cost;
     R.rdCost = bud ? Math.round(cost) : 0; R.rdGain = Math.round(10 * (1 + 0.25 * c.staff.tech) * [0, 1, 2, 3.5][bud]);
     c.rd.pts += R.rdGain; const f = c.rd.focus;
@@ -144,7 +144,7 @@ const Meta = (() => {
 
 /* ---------- histoire : séquences racontées au QG ; chaque séquence a une condition, un titre, un texte (avec paramètres) et parfois un choix ---------- */
 const STORY = [
-  { id: 'prologue', when: (c, x) => c.totals.races === 0 && c.round === 0 && c.season === 1, title: 'Prologue', text: 'Tu arrives en {div} avec une voiture d\'occasion, le soutien de {team} et un rêve : gagner sur les ovales. Les 21 autres pilotes ne te feront aucun cadeau.', p: (c) => ({ div: T(C_.divs[c.div].name), team: T(TEAMS[c.team].name) }) },
+  { id: 'prologue', when: (c, x) => c.totals.races === 0 && c.round === 0 && c.season === 1, title: 'Prologue', text: 'Tu arrives en {div} avec une voiture d\'occasion, le soutien de {team} et un rêve : gagner. Les autres pilotes ne te feront aucun cadeau.', p: (c) => ({ div: T(C_.divs[c.div].name), team: T(TEAMS[c.team].name) }) },
   { id: 'rival_intro', when: (c, x) => c.season === 1 && c.round === 0 && c.story.seen.prologue, title: 'Un visage familier', text: '{rival} a déjà couru ici. Les mécanos disent que c\'est le pilote à battre cette saison. Finis devant lui et les sponsors te remarqueront.', p: (c) => ({ rival: c.drivers[c.rival].name }) },
   { id: 'first_race', when: (c, x) => x.last && c.totals.races === 1, title: 'Premier week-end', text: 'Ton premier week-end de course est terminé : {r}. Les ingénieurs ont déjà de quoi travailler. Le plus dur, c\'est la régularité.', p: (c, x) => ({ r: x.last.out ? T('un abandon') : ord(x.last.rank) }) },
   { id: 'first_podium', when: (c, x) => x.last && !x.last.out && x.last.rank <= 3 && c.totals.podiums === 1, title: 'Sur le podium', text: 'Premier podium ! La foule te réclame au micro. {rival} t\'a regardé monter sur le podium sans un mot.', p: (c) => ({ rival: c.drivers[c.rival].name }) },
@@ -159,7 +159,7 @@ const STORY = [
   { id: 'title', when: (c, x) => x.summary && x.summary.rank === 1, title: 'Champion !', text: 'Le titre est à toi. Les journaux parlent de {name} pendant des jours. Les écuries se bousculent à ta porte.', p: () => ({ name: T('Toi') }) },
   { id: 'offers', when: (c, x) => x.summary && c.offers.length > 0, title: 'Les écuries s\'intéressent à toi', text: 'Après cette saison, {n} écuries te proposent un contrat. Prends le temps de choisir : le salaire compte, mais la voiture aussi.', p: (c) => ({ n: c.offers.length }) },
   { id: 'rookie', when: (c, x) => x.summary && c.news.some((n) => n.k === 'retire'), title: 'Passage de témoin', text: '{old} (titre{s} : {titles}) range son casque après {age} ans. {nu}, un jeune talent, prend sa place sur la grille. Il a tout à prouver.', p: (c) => { const n = c.news.find((q) => q.k === 'retire').p; return { old: n.old, titles: n.titles, age: n.age, nu: n.nu, s: n.titles > 1 ? 's' : '' }; } },
-  { id: 'five_seasons', when: (c, x) => x.summary && c.season >= 6, title: 'Cinq saisons', text: 'Cinq saisons sur les ovales. Tu es devenu une figure du paddock : les jeunes viennent te demander des conseils.', p: () => ({}) }
+  { id: 'five_seasons', when: (c, x) => x.summary && c.season >= 6, title: 'Cinq saisons', text: 'Cinq saisons de course. Tu es devenu une figure du paddock : les jeunes viennent te demander des conseils.', p: () => ({}) }
 ];
 const C_ = CFG.career;     // alias court utilisé par les textes ci-dessus
 /* choisit la prochaine séquence à raconter (ou null) : une seule par visite ; x = { last, summary, grudge } */
@@ -189,9 +189,9 @@ const ACH = [
   { id: 'passes100', name: 'Dépasseur', desc: 'Doubler 100 voitures au total.', ok: (m) => m.cnt.passes >= 100 },
   { id: 'speed300', name: 'Mur du son (presque)', desc: 'Atteindre 300 km/h.', ok: (m) => m.cnt.vmax >= 83.3 },
   { id: 'rival5', name: 'Rivalité gagnée', desc: 'Finir 5 fois devant ton rival.', ok: (m) => m.cnt.rival >= 5 },
-  { id: 'promo1', name: 'Montée en puissance', desc: 'Être promu en carrière (débloque la classe Sprint).', ok: (m, x) => x.promoLevel >= 1 },
-  { id: 'div2', name: 'Élite', desc: 'Atteindre la Coupe Élite (débloque la classe Muscle).', ok: (m, x) => x.promoLevel >= 2 },
-  { id: 'div3', name: 'Légende', desc: 'Atteindre le Grand Prix Légende.', ok: (m, x) => x.promoLevel >= 3 },
+  { id: 'promo1', name: 'Montée en puissance', desc: 'Être promu en carrière.', ok: (m, x) => x.promoLevel >= 1 },
+  { id: 'div2', name: 'Élite', desc: 'Atteindre la division Élite.', ok: (m, x) => x.promoLevel >= 2 },
+  { id: 'div3', name: 'Légende', desc: 'Remporter le titre en division Élite.', ok: (m, x) => !!x.champion && x.promoLevel >= 2 },
   { id: 'champion', name: 'Champion', desc: 'Remporter un championnat.', ok: (m, x) => x.champion },
   { id: 'seasons5', name: 'Vétéran', desc: 'Terminer 5 saisons de carrière.', ok: (m, x) => x.seasonsDone >= 5 },
   { id: 'team_change', name: 'Mercato', desc: 'Changer d\'écurie.', ok: (m, x) => x.teamChange },

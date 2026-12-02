@@ -17,7 +17,7 @@ function makeBannerTexture() {
   g.fillStyle = '#ffd23f'; g.font = 'italic 900 78px "Arial Black",Impact,Arial,sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(CFG.brand.name + '  SPEEDWAY', 512, 68);
-  const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4; return tex;
+  const tex = srgbTex(new THREE.CanvasTexture(c)); tex.anisotropy = 4; return tex;
 }
 
 function makeSignTexture() {
@@ -27,7 +27,7 @@ function makeSignTexture() {
   g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = '900 24px "Arial Black",Impact,Arial,sans-serif'; g.fillText('STANDS', 128, 30);
   g.font = '900 78px "Arial Black",Impact,Arial,sans-serif'; g.fillText('80', 128, 88);
-  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
+  const t = srgbTex(new THREE.CanvasTexture(c)); t.anisotropy = 4; return t;
 }
 
 /* décor lié à la piste : tout est ajouté à `parent` (un THREE.Group) pour pouvoir être jeté et reconstruit quand on change de circuit */
@@ -69,7 +69,7 @@ function buildWorld(parent) {
     }
   }
 
-  const DIRT = Track.dirt, A1 = rgb(DIRT ? 0x7a5333 : 0x3c424c), A2 = rgb(DIRT ? 0x744e30 : 0x383e48), WHITE = rgb(0xf2f4f7), YELLOW = rgb(0xffd23f);
+  const DIRT = Track.dirt, A1 = rgb(DIRT ? 0x7a5333 : Track.def.asph ? Track.def.asph[0] : 0x3c424c), A2 = rgb(DIRT ? 0x744e30 : Track.def.asph ? Track.def.asph[1] : 0x383e48), WHITE = rgb(0xf2f4f7), YELLOW = rgb(0xffd23f);
   const outerH = (i) => hh(i, -HW);
   // asphalte, bande plate jusqu'au mur, lignes
   strip(-HW, HW, 0, (i) => ((i / 12) | 0) & 1 ? A1 : A2);
@@ -101,14 +101,15 @@ function buildWorld(parent) {
   const tierD = 1.8, tierH = 1.15, lat0 = E - 30;
   const FRONT_HALF = 240;
   const standTiers = (s) => { let n = 0; for (const z of Track.stands) if (Track.wrap(s - z[0]) <= z[1] - z[0]) n = Math.max(n, z[2]); return n; };      // zones de tribunes définies par la piste
-  const dark1 = rgb(0x3a4460), dark2 = rgb(0x323b55);
+  const dark1 = rgb(0x3a4460), dark2 = rgb(0x323b55), crowd = [];
   for (let i = 0; i < N; i++) {
     const tiers = standTiers(i * ds); if (!tiers) continue;
     const toTrack = [LX[i], 0, LZ[i]];
     for (let t = 0; t < tiers; t++) {
       const la = lat0 - t * tierD, lb = la - tierD, mid = la - tierD / 2, y0 = t * tierH, y1 = y0 + tierH;
       B.quad(pt(i, la, y0), pt(i, la, y0 + 0.45), pt(i + 1, la, y0 + 0.45), pt(i + 1, la, y0), t & 1 ? dark1 : dark2, toTrack);
-      for (let k = 0; k < (LEVEL === 2 ? 2 : LEVEL === 1 ? 1 : 0); k++) {                                           // spectateurs : un torse coloré par 1,25 m (quelques places vides)
+      if (LEVEL >= 3) for (let k = 0; k < 2; k++) { const hk = hash2(i * 2 + k, t * 3 + 5); if (hk < 0.12) continue; const q = ptf(i, (k + 0.5) / 2, la - 0.3, y0 + 0.45); crowd.push(q[0], q[1], q[2], Math.atan2(LX[i], LZ[i]), hk); }      // Hyper : foule en 3D (instanciée)
+      for (let k = 0; k < (LEVEL >= 3 ? 0 : LEVEL === 2 ? 2 : LEVEL === 1 ? 1 : 0); k++) {                                           // spectateurs : un torse coloré par 1,25 m (quelques places vides)
         const nk = LEVEL === 2 ? 2 : 1, hk = hash2(i * 2 + k, t * 3 + 5), f0 = k / nk, f1 = (k + 1) / nk;
         B.quad(ptf(i, f0, la, y0 + 0.45), ptf(i, f0, la, y1), ptf(i, f1, la, y1), ptf(i, f1, la, y0 + 0.45), hk < 0.14 ? (t & 1 ? dark1 : dark2) : CROWD[(hk * 977 | 0) % CROWD.length], toTrack);
       }
@@ -176,7 +177,8 @@ function buildWorld(parent) {
       new THREE.Vector3(r, h, r)), () => col);
   }
 
-  buildScenery(B, { N, ds, pt, hh, E, lat0, tierD, tierH, standTiers, M, UP, strip, outerH, LX, LZ, level: LEVEL }, parent);                // bandes de gomme, grillage, toits, arbres, panneaux, piles de pneus
+  const SCN = { N, ds, pt, hh, E, lat0, tierD, tierH, standTiers, M, UP, strip, outerH, LX, LZ, level: LEVEL };
+  buildScenery(B, SCN, parent); if (typeof buildTheme === 'function') buildTheme(B, SCN, parent);          // décor commun, puis celui du lieu                // bandes de gomme, grillage, toits, arbres, panneaux, piles de pneus
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const chunks = B.buildChunks(320), world = new THREE.Group();
   for (const g of chunks) world.add(new THREE.Mesh(g, mat));                                                   // tuiles : seules celles qui sont à l'écran sont dessinées
@@ -195,6 +197,8 @@ function buildWorld(parent) {
   sign.rotation.y = -Math.PI / 2; sign.position.set(sgx - 0.15, 3.3, sgz); parent.add(sign);
 
   Night.attach(parent);                                                              // projecteurs de nuit (cachés le jour)
+  if (crowd.length && typeof buildCrowd === 'function') parent.add(buildCrowd(crowd));
+  if (Track.hasRelief) liftWorld(parent);                                            // relief : tout le décor suit la hauteur de la piste
   return { world };
 }
 
@@ -204,7 +208,7 @@ function buildSky(scene) {
   const top = rgb(0x4a9be0), hor = rgb(0xcfe9f7);
   const sp = sg.attributes.position;
   for (let i = 0; i < sp.count; i++) { const t = clamp(sp.getY(i) / 2600, 0, 1); const k = Math.pow(t, 0.6); sc.push(lerp(hor[0], top[0], k), lerp(hor[1], top[1], k), lerp(hor[2], top[2], k)); }
-  sg.setAttribute('color', new THREE.Float32BufferAttribute(sc, 3));
+  sg.setAttribute('color', new THREE.BufferAttribute(linArr(sc), 3));
   const sky = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
   sky.renderOrder = -1; scene.add(sky);
   return sky;

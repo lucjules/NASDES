@@ -8,12 +8,10 @@ const Career = (() => {
   const aggrOf = (seed, id) => hash2(seed + 77, id * 31 + 5);
   const dm = (d) => C.divs[d.div];
   /* calendrier de la saison : les 5 premiers circuits dans un ordre mélangé (selon la saison et la division), la finale à la fin */
-  function venues(d) {
-    const rng = mulberry32((d.seed + d.season * 7919 + d.div * 104729) | 0), pool = C.venues.filter((v) => v.id !== 'final');
-    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
-    return pool.slice(0, C.races - 1).concat(C.venues.filter((v) => v.id === 'final'));
-  }
-  const venue = (d) => venues(d)[Math.min(d.round, C.races - 1)];
+  /* calendrier : propre à la catégorie de la carrière (13e-catcareer.js), finale à la fin ; durée des courses selon le choix fait à la création */
+  const races = (d) => CatCareer.races(d);
+  const venues = (d) => CatCareer.venues(d);
+  const venue = (d) => { const v = venues(d)[Math.min(d.round, races(d) - 1)]; return Object.assign({}, v, { laps: CatCareer.lapsOf(d, v) }); };
   const emptyTable = () => { const t = {}; for (let i = 0; i < NC; i++) t[i] = { p: 0, w: 0, t: 0, d: 0 }; return t; };
   const tie = (id) => (id === 0 ? CFG.race.playerSlot - 0.5 : id);      // à égalité de points, le joueur n'est pas systématiquement premier
   const cmp = (a, b) => b.p - a.p || b.w - a.w || b.t - a.t || a.d - b.d || tie(a.id) - tie(b.id);
@@ -35,8 +33,10 @@ const Career = (() => {
     ids.sort((a, b) => skillOf(d.seed, b) - skillOf(d.seed, a));
     return ids[[8, 4, 1][level] || 4];
   }
-  function start(level, seed) {
-    const d = Save.careerDefaults(), lv = C.levels[level];
+  function start(level, seed, o) {          // o : catégorie, niveau des IA, longueurs, règles, mode de conduite (écran Nouvelle carrière)
+    const d = Save.careerDefaults();
+    if (o) { d.cat = o.cat || 'stock'; d.skill = o.skill != null ? o.skill : 50; d.seasonLen = o.seasonLen != null ? o.seasonLen : 1; d.raceLen = o.raceLen != null ? o.raceLen : 1; if (o.rules) d.rules = Save.sanRules(o.rules); d.phys = o.phys || 0; level = d.skill < 35 ? 0 : d.skill < 70 ? 1 : 2; }
+    d.money = Math.round(CFG.eco.startMoney * ecoOf(d) / 50) * 50;          // tout le monde part fauché, à l'échelle de sa catégorie
     d.started = true; d.level = level; d.seed = seed; d.table = emptyTable(); d.rival = pickRival(d, level);
     d.contract = pickContract(d, mulberry32(seed ^ 0x5bd1e995));
     d.coach = { adj: 0, form: [] };
@@ -63,10 +63,10 @@ const Career = (() => {
       if (c.id === 0) mine = pts;
       if (c.id === d.rival) { rivalPts = pts; rivalRank = out ? 0 : rk[c.id]; }
     }
-    d.round = Math.min(C.races, d.round + 1);
+    d.round = Math.min(races(d), d.round + 1);
     const me = order.find((c) => c.id === 0), myRank = me && !me.out ? rk[0] : 0;
     const after = rankOf(d, 0);
-    return { rank: myRank, pts: mine, before: wasZero ? after : before0, after, rivalPts, rivalRank, rivalAhead: !!(rivalRank && (!myRank || rivalRank < myRank)), done: d.round >= C.races };
+    return { rank: myRank, pts: mine, before: wasZero ? after : before0, after, rivalPts, rivalRank, rivalAhead: !!(rivalRank && (!myRank || rivalRank < myRank)), done: d.round >= races(d) };
   }
   /* adaptation automatique : une bonne série durcit légèrement les adversaires, une mauvaise série les assouplit */
   function coach(d, rank, enabled) {
@@ -101,13 +101,15 @@ const Career = (() => {
   /* fin de saison : prime, contrat, montée / descente ; prépare la saison suivante ; renvoie le résumé affiché */
   function endSeason(d) {
     const dv = dm(d), st = standings(d), rank = st.findIndex((r) => r.id === 0) + 1, me = d.table[0], ok = contractOk(d, rank);
-    const prize = Math.round(C.seasonPay * dv.pay * Math.pow(0.85, rank - 1) / 50) * 50;
+    const eco = ecoOf(d), prize = Math.round(C.seasonPay * dv.pay * eco * Math.pow(0.85, rank - 1) / 50) * 50;
     let res = 'stay', promo = 0, nd = d.div;
-    if (dv.promote > 0 && d.div < C.divs.length - 1 && rank <= dv.promote) { res = 'promo'; nd = d.div + 1; promo = Math.round(2000 * C.divs[nd].pay / 50) * 50; }
+    if (dv.promote > 0 && d.div < C.divs.length - 1 && rank <= dv.promote) { res = 'promo'; nd = d.div + 1; promo = Math.round(2000 * C.divs[nd].pay * eco / 50) * 50; }
     else if (dv.relegate > 0 && d.div > 0 && rank > NC - dv.relegate) { res = 'releg'; nd = d.div - 1; }
+    let broke = false;
+    if ((d.debt || 0) > 0) { broke = true; if (res === 'promo') { res = 'stay'; nd = d.div; promo = 0; } else if (res === 'stay' && d.div > 0) { res = 'releg'; nd = d.div - 1; } }        // pas de faillite : des dettes en fin de saison empêchent de monter, ou font redescendre d'une division
     const k = d.contract, reward = ok && k ? k.reward : 0;
-    const summary = { season: d.season, div: d.div, rank, pts: me.p, prize, promo, res, cOk: ok, cId: k ? k.id : '', cTarget: k ? k.target : 0, cBrand: k ? k.brand : '', cReward: k ? k.reward : 0, top: st.map((r) => ({ id: r.id, p: r.p, w: r.w })) };
-    d.money += prize + reward + promo;
+    const summary = { season: d.season, div: d.div, rank, pts: me.p, prize, promo, res, cOk: ok, cId: k ? k.id : '', cTarget: k ? k.target : 0, cBrand: k ? k.brand : '', cReward: k ? k.reward : 0, broke, debt: d.debt || 0, top: st.map((r) => ({ id: r.id, p: r.p, w: r.w })) };
+    d.money += prize + reward + promo; if (broke) { d.money -= Math.min(d.money, d.debt); d.debt = 0; }      // les primes de fin de saison épongent la dette ; le reste est effacé
     d.hist.push({ season: d.season, div: d.div, rank, pts: me.p, prize: prize + reward + promo, res }); while (d.hist.length > 30) d.hist.shift();
     const newsK = Meta.endSeason(d, st, rank, res === 'promo');
     const near = st[rank > 1 ? rank - 2 : 1]; d.rival = near && near.id !== 0 ? near.id : (d.rival || 1);   // nouveau rival : celui qui vient de te devancer (ou le dauphin si tu as gagné)
@@ -117,6 +119,6 @@ const Career = (() => {
     d.summary = summary;
     return summary;
   }
-  return { mkContract, contractText, skillOf, aggrOf, venues, venue, emptyTable, standings, rankOf, racePoints, aiAge, start, grid, record, coach, contractOk, contractProgress, endSeason, pickContract };
+  return { races, mkContract, contractText, skillOf, aggrOf, venues, venue, emptyTable, standings, rankOf, racePoints, aiAge, start, grid, record, coach, contractOk, contractProgress, endSeason, pickContract };
 })();
 

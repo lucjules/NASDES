@@ -1,0 +1,168 @@
+'use strict';
+/* =====================================================================
+   9l. CARRIÈRES PAR CATÉGORIE — interface (OVALIA 2 · lot 3) : écran Nouvelle carrière (catégorie, pilote,
+   niveau, longueurs, règles), QG en six onglets, onglet Voiture (modèles, améliorations), week-end de course
+   (essais libres, réglages, stratégie, aides pour la course), cadenas qui s'ouvrent.
+   ===================================================================== */
+const HUB_TABS = [['next', 'Prochaine course'], ['car', 'Voiture'], ['team', 'Équipe et sponsors'], ['pilot', 'Pilote'], ['msgs', 'Messages'], ['stand', 'Classements']];
+const HUB_SUB = { team: [['team', 'Écurie'], ['mgmt', 'Développement'], ['sponsor', 'Sponsor']], pilot: [['driver', 'Pilote'], ['trophies', 'Trophées'], ['hall', 'Hall of Fame']], msgs: [['inbox', 'Messages'], ['journal', 'Journal']], stand: [['table', 'Championnat'], ['drivers', 'Pilotes'], ['legacy', 'Palmarès']] };
+const CAREER_RULES = [['full', 'Réalistes', 'Qualifications, voiture de sécurité, manches, stands pilotés, pénalités et pannes.'], ['simple', 'Simplifiées', 'Ni qualifications, ni drapeau jaune, ni manches ; arrêts automatiques ; ni pénalités, ni pannes.'], ['custom', 'Sur mesure', 'Chaque règle à la carte.']];
+
+Object.assign(Game, {
+  hubTab: 'next', hubSubTab: {}, nc: null, practice: false,
+  /* prix d'une amélioration : à l'échelle de la catégorie en carrière */
+  upPrice(cat, lvl) { return Math.round(upgradePrice(cat, lvl) * (this.mode === 'career' && this.career ? ecoOf(this.career) : 1) / 50) * 50; },
+
+  /* ---------- nouvelle carrière ---------- */
+  showNewc() {
+    if (!this.nc) this.nc = { cat: 'stock', skill: 50, seasonLen: 1, raceLen: 1, rules: Save.sanRules(null), phys: 0 };
+    this.newcOpen = true; this.syncMenu(); this.renderNewc(); $('newc').classList.add('on');
+  },
+  renderNewc() {
+    const n = this.nc || (this.nc = { cat: 'stock', skill: 50, seasonLen: 1, raceLen: 1, rules: Save.sanRules(null), phys: 0 }), meta = this.root.meta;
+    $('ncCats').innerHTML = CATEGORIES.map((k) => {
+      const ok = Save.unlocked(k.id), play = catPlayable(k), [a, b] = CatCareer.progress(meta, k.id);
+      const tail = !ok ? '<span class="ncprog"><i style="width:' + Math.round(100 * a / b) + '%"></i></span><small class="ncp">' + a + ' / ' + b + '</small>' : !play ? '<small class="ncp">' + T('Arrive avec le nouveau contenu') + '</small>' : '<small class="ncp">' + T('{n} manches · {d}', { n: CAT_SEASON[k.id].races, d: T(DISC[k.disc].name) }) + '</small>';
+      return '<div class="nccat' + (n.cat === k.id ? ' on' : '') + (play ? '' : ' off') + '" style="--cc:' + k.col + '"' + (play ? ' data-nc="cat:' + k.id + '" role="button"' : ' aria-disabled="true"') + '><b>' + (ok ? '' : ICON.lock) + escH(T(k.name)) + '</b><span>' + escH(T(ok ? k.desc : k.cond)) + '</span>' + tail + '</div>';
+    }).join('');
+    if (!this._ncDrawn) { this._ncDrawn = true; this.renderDriverForm(); }
+    const seg = (key, list, cur) => '<div class="qchips">' + list.map(([v, t]) => '<div class="chip' + (v === cur ? ' on' : '') + '" data-nc="' + key + ':' + v + '" role="button">' + t + '</div>').join('') + '</div>';
+    const rule = CAREER_RULES.find((r) => r[0] === n.rules.rules) || CAREER_RULES[0], DM = SETTINGS.find((s) => s.key === 'dmg');
+    let h = '<div class="qsec"><div class="qh">' + T('Niveau des adversaires') + ' <b id="ncSkillV">' + n.skill + ' · ' + skillName(n.skill) + '</b></div><input type="range" id="ncSkill" class="qrange" min="0" max="100" step="1" value="' + n.skill + '" aria-label="' + T('Niveau des adversaires') + '"><div class="qnote">' + T('Modifiable entre deux courses : plus dur, plus de gains.') + '</div></div>' +
+      '<div class="qsec"><div class="qh">' + T('Longueur de saison') + '</div>' + seg('season', SEASON_LEN.map((s, i) => [i, T(s.name)]), n.seasonLen) + '</div>' +
+      '<div class="qsec"><div class="qh">' + T('Durée des courses') + '</div>' + seg('race', RACE_LEN.map((s, i) => [i, T(s.name)]), n.raceLen) + '</div>' +
+      '<div class="qsec"><div class="qh">' + T('Règles') + '</div>' + seg('rules', CAREER_RULES.map(([v, t]) => [v, T(t)]), n.rules.rules) + '<div class="qnote">' + T(rule[2]) + '</div>';
+    if (n.rules.rules === 'custom') h += QUICK_RULE_ROWS.map(([k, t]) => '<div class="srow"><div class="sl"><b>' + T(t) + '</b></div>' + seg('rule-' + k, [[0, T('Non')], [1, T('Oui')]], n.rules[k]) + '</div>').join('');
+    h += '</div><div class="qsec"><div class="qh">' + T('Dégâts') + '</div>' + seg('dmg', DM.opts.map((o, i) => [i, T(o)]), n.rules.dmg) + '</div>' +
+      '<div class="qsec"><div class="qh">' + T('Mode de conduite') + '</div>' + seg('phys', PHYS_MODES.map((m, i) => [i, T(m.name)]), n.phys) + '</div>';
+    $('ncOpts').innerHTML = h;
+    const k = CAT[n.cat], races = Math.max(5, CAT_SEASON[n.cat].races + SEASON_LEN[n.seasonLen].d);
+    $('ncGo').innerHTML = T('COMMENCER EN {k}', { k: T(k.name).toUpperCase() });
+    $('ncNote').textContent = T('Départ modeste : {m}, voiture fournie par une petite écurie, division Régionale · {n} manches', { m: fmtMoney(Math.round(CFG.eco.startMoney * k.eco / 50) * 50), n: races });
+  },
+  newcAct(a) {
+    const n = this.nc, [k, v] = a.split(/:(.*)/);
+    if (k === 'cat') { if (catPlayable(CAT[v])) n.cat = v; }
+    else if (k === 'season') n.seasonLen = +v; else if (k === 'race') n.raceLen = +v; else if (k === 'phys') n.phys = +v;
+    else if (k === 'rules') n.rules.rules = v; else if (k === 'dmg') n.rules.dmg = +v; else if (k.startsWith('rule-')) n.rules[k.slice(5)] = +v;
+    this.readDriverForm(); this.renderNewc();
+  },
+  startNewCareer() {
+    const n = this.nc || { cat: 'stock', skill: 50, seasonLen: 1, raceLen: 1, rules: Save.sanRules(null), phys: this.ncPhys || 0 };
+    if (!catPlayable(CAT[n.cat])) { this.toast(T('Catégorie verrouillée'), 1600); return; }
+    this.readDriverForm();
+    const c = Career.start(1, (Math.random() * 2147483000 + 1) | 0, { cat: n.cat, skill: n.skill, seasonLen: n.seasonLen, raceLen: n.raceLen, rules: n.rules, phys: n.phys });
+    this.root.career = c; this.linkCareer();
+    const dd = this.ncDriver || Career2.defaults().driver; this.career.driver = JSON.parse(JSON.stringify(dd)); this.root.meta.paint.num = dd.num; this.applyPaint && this.applyPaint(); this._ncDrawn = false; this.ncDriver = null; this.nc = null;
+    Career2.sponsorOffers(this.career); Career2.mail(this.career, 'Écurie', 'Bienvenue', 'Bienvenue dans l\'équipe. Choisis ton sponsor de saison dans ÉCURIE, et bonne chance pour ta première course !');
+    this.setMode('career'); this.persist(); this.hideNewc(); this.hubTab = 'next'; this.enterHub();
+  },
+
+  /* ---------- QG en onglets ---------- */
+  renderHub() {
+    const cr = this.career, C = CFG.career, dv = C.divs[cr.div] || C.divs[0], k = CAT[cr.cat] || CAT.stock;
+    $('hubTitle').innerHTML = '<span style="color:' + dv.col + '">' + escH(T(dv.name)) + '</span> <span class="hcat">' + escH(T(k.name)) + '</span>';
+    $('hubSub').textContent = T('Saison {s} · manche {a}/{b} · niveau {l}', { s: cr.season, a: Math.min(cr.round + 1, Career.races(cr)), b: Career.races(cr), l: cr.skill }) + (cr.sid > 1 ? ' · ' + T('{n}e saison ici', { n: cr.sid }) : '');
+    $('hubMoney').innerHTML = fmtMoney(cr.money) + (cr.debt ? '<small class="neg">' + T('dette {m}', { m: fmtMoney(cr.debt) }) + '</small>' : '');
+    const n = Career2.unread(cr);
+    $('hubTabs').innerHTML = HUB_TABS.map(([id, t]) => '<div class="qtab' + (id === this.hubTab ? ' on' : '') + '" data-ht="' + id + '" role="tab">' + T(t) + (id === 'msgs' && n ? ' <i class="nbadge">' + n + '</i>' : '') + '</div>').join('');
+    $('hubGo').firstChild.textContent = T(cr.round === 0 ? 'LANCER LA SAISON' : 'COURSE') + ' ';
+    const tab = this.hubTab;
+    this.panelHome();
+    if (tab === 'next') $('hubBody').innerHTML = this.hubNextHtml();
+    else if (tab === 'car') $('hubBody').innerHTML = this.hubCarHtml();
+    else {
+      const subs = HUB_SUB[tab], cur = this.hubSubTab[tab] || subs[0][0];
+      $('hubBody').innerHTML = '<div class="hsubs">' + subs.map(([id, t]) => '<div class="chip' + (id === cur ? ' on' : '') + '" data-hs="' + tab + ':' + id + '" role="button">' + T(t) + '</div>').join('') + '</div><div id="hubPanel"></div>';
+      if (cur === 'table') $('hubPanel').innerHTML = '<div class="hubstand">' + this.standRows(Career.standings(cr), cr, dv) + '<div class="note">' + T('▲ Montée : {a} · ▼ Descente : {b}', { a: dv.promote ? T('{n} premiers', { n: dv.promote }) : T('aucune (division reine)'), b: dv.relegate ? T('{n} derniers', { n: dv.relegate }) : T('aucune') }) + '</div></div>';
+      else { const box = $('panel').querySelector('.box'); $('hubPanel').appendChild(box); box.classList.add('inline'); this.panelKind = cur; this.renderPanel(); if (cur === 'inbox') this.syncInboxBadge(); }
+    }
+  },
+  /* le contenu des anciens panneaux peut s'afficher dans un onglet du QG ; on le remet à sa place avant d'ouvrir un vrai panneau */
+  panelHome() { const box = document.querySelector('.box.inline'); if (box) { box.classList.remove('inline'); $('panel').appendChild(box); } },
+  syncInboxBadge() { if (this.hubOpen && this.career) { const t = document.querySelector('[data-ht="msgs"]'), n = Career2.unread(this.career); if (t) { const i = t.querySelector('.nbadge'); if (n && !i) t.insertAdjacentHTML('beforeend', ' <i class="nbadge">' + n + '</i>'); else if (i) { if (n) i.textContent = n; else i.remove(); } } } },
+  hubNextHtml() {
+    const cr = this.career, v = this.venue || Career.venue(cr), st = Career.standings(cr), rv = this.cars[cr.rival], me = cr.table[0], myRank = Career.rankOf(cr, 0), dv = CFG.career.divs[cr.div] || CFG.career.divs[0];
+    const tg = (t, cls) => '<span class="tg' + (cls ? ' ' + cls : '') + '">' + t + '</span>', pct = (x) => (x >= 1 ? '+' : '−') + Math.round(Math.abs(x - 1) * 100) + ' %';
+    let tags = tg(T('{n} tours', { n: v.laps })) + tg('≈ ' + Math.round(v.laps * TRACKS[v.track].lapEst / 6) / 10 + ' min');
+    if (v.grip < 1) tags += tg(T('adhérence') + ' ' + pct(v.grip), v.tone || ''); if (v.wear !== 1) tags += tg(T('usure') + ' ' + pct(v.wear), v.tone || '');
+    if (v.pts > 1) tags += tg(T('points ×{n}', { n: String(v.pts).replace('.', ',') }), 'hot');
+    tags += tg(T(PHYS_MODES[cr.phys].name)) + tg(T('piste {n} °C', { n: Math.round(Weather.tTrack) }) + (Weather.windSpd >= 1 ? ' · ' + T('vent {n} m/s', { n: Math.round(Weather.windSpd) }) : ''));
+    if (v.weather && v.weather.rainP >= 0.1) tags += tg(T('pluie possible {n} %', { n: Math.round(v.weather.rainP * 100) }), 'cool');
+    const S = this.profile.setup, chip = (key, val, cur, t) => '<div class="chip' + (val === cur ? ' on' : '') + '" data-hx="' + key + ':' + val + '" role="button">' + t + '</div>';
+    const qualy = Save.ceff(cr, 'qualy'), aid = (k) => { const SS = SETTINGS.find((s) => s.key === k); return '<div class="srow"><div class="sl"><b>' + T(SS.label) + '</b></div><div class="qchips">' + chip('aid-' + k, -1, cr.aids[k], T('Comme dans Réglages')) + SS.opts.map((o, i) => chip('aid-' + k, i, cr.aids[k], T(o))).join('') + '</div></div>'; };
+    let L = '<div class="hcard"><div class="hvenue">' + trackSvg(v.track, 'trk') + '<div><div class="qpname">' + escH(v.name) + '</div><div class="qpsub">' + escH(T(TRACKS[v.track].name) + ' · ' + Math.round(TRACKS[v.track].len / 10) / 100 + ' km') + '</div></div></div><div class="tags">' + tags + '</div>' +
+      (v.note ? '<div class="note">' + escH(T(v.note)) + '</div>' : '') + '<div class="note">' + (cr.round === 0 ? T('Départ : tirage au sort') : T('Départ : classement du championnat ({n})', { n: ord(myRank) })) + '</div></div>';
+    L += '<div class="hcard"><h3>' + T('LE WEEK-END') + '</h3>' +
+      '<div class="wkstep"><b>1</b><div><span>' + T('Essais libres') + '</span><small>' + T('Facultatif : 5 tours seul en piste pour apprendre le circuit.') + '</small></div><div class="chip" data-hx="practice" role="button">' + T('Rouler ▸') + '</div></div>' +
+      '<div class="wkstep"><b>2</b><div><span>' + T('Réglages de la voiture') + '</span><small>' + T('Aéro, pressions, rapports… pour ce circuit.') + '</small></div><div class="chip" data-hx="setup" role="button">' + T('Ouvrir ▸') + '</div></div>' +
+      '<div class="wkstep"><b>3</b><div><span>' + T('Stratégie') + '</span><small>' + T('Gommes au départ') + '</small></div><div class="qchips">' + COMP.map((c, i) => chip('comp', i, S.comp, T(c.name))).join('') + '</div></div>' +
+      (Phys.fuel || cr.phys ? '<div class="wkstep"><b></b><div><span></span><small>' + T('Carburant au départ') + '</small></div><div class="qchips">' + [4, 6, 8, 10].map((f) => chip('fuel', f, S.fuel, f * 10 + ' %')).join('') + '</div></div>' : '') +
+      '<div class="wkstep"><b>4</b><div><span>' + T('Qualifications') + '</span><small>' + T(qualy ? 'Un tour lancé avant la course : il fixe ta place sur la grille.' : 'Pas de qualifications avec tes règles : grille selon le championnat.') + '</small></div></div>' +
+      '<div class="wkstep"><b>5</b><div><span>' + T('Course') + '</span><small>' + T('{n} tours', { n: v.laps }) + '</small></div></div></div>';
+    L += '<div class="hcard"><h3>' + T('POUR CETTE COURSE') + '</h3><div class="srow"><div class="sl"><b>' + T('Niveau des adversaires') + ' : <span id="hubSkillV">' + cr.skill + ' · ' + skillName(cr.skill) + '</span></b><small>' + T('Plus dur, plus de gains ; plus facile, moins.') + '</small></div><input type="range" id="hubSkill" class="qrange" min="0" max="100" step="1" value="' + cr.skill + '" aria-label="' + T('Niveau des adversaires') + '"></div>' + aid('assist') + aid('autogas') + aid('hint') + (() => { const SS = SETTINGS.find((s) => s.key === 'cam'); return '<div class="srow"><div class="sl"><b>' + T('Caméra') + '</b><small>' + T('Ton réglage habituel ; C pour en changer en course.') + '</small></div><div class="qchips">' + SS.opts.map((o, i) => chip('cam', i, Save.opt.cam, T(o))).join('') + '</div></div>'; })() + '</div>';
+    let R = '<div class="hcard"><h3>' + T('CONTRATS DE LA MANCHE') + '</h3>' + this.sponsors.map((o) => '<div class="sp t' + o.tier + '"><div><b>' + o.brand + '</b><span>' + o.text + '</span></div><em>+' + fmtMoney(o.reward) + '</em></div>').join('') + '</div>';
+    if (cr.contract) R += '<div class="hcard"><h3>' + T('CONTRAT DE SAISON') + '</h3><div class="sp t2"><div><b>' + T(cr.contract.brand) + '</b><span>' + cr.contract.text + ' · ' + Career.contractProgress(cr) + '</span></div><em>+' + fmtMoney(cr.contract.reward) + '</em></div></div>';
+    if (rv) R += '<div class="hcard"><h3>' + T('RIVAL') + '</h3><div><b style="color:#ff8a8a">★ #' + rv.num + ' ' + rv.name + '</b> · ' + T('{p} pts (toi : {m})', { p: cr.table[rv.id].p, m: me.p }) + '</div></div>';
+    R += '<div class="hcard"><h3>' + T('CHAMPIONNAT') + '</h3><div class="hubstand">' + this.standRows(st, cr, dv, 8) + '</div></div>';
+    if (cr.last) R += '<div class="note">' + T('Dernière manche : {r} · +{p} pts ({v})', { r: cr.last.rank ? ord(cr.last.rank) : T('abandon'), p: cr.last.pts, v: cr.last.venue }) + '</div>';
+    return '<div class="hcols"><div class="hcol">' + L + '</div><div class="hcol">' + R + '</div></div>';
+  },
+  hubCarHtml() {
+    const cr = this.career, K = CAR_CLASSES, E = CFG.eco;
+    let h = '<div class="hcard"><h3>' + T('TES VOITURES') + '</h3><div class="hmodels">' + CAR_MODELS.map((m) => {
+      const ok = CatCareer.modelOk(cr, m), own = CatCareer.owns(cr, m.id), cur = cr.car === m.id, [a, b] = CatCareer.modelProg(cr, m), kl = K[m.klass];
+      const act = cur ? '<span class="tg">' + T('Au volant') + '</span>' : !ok ? '<span class="ncprog"><i style="width:' + Math.round(100 * a / b) + '%"></i></span><small class="ncp">' + T(m.need.text) + ' · ' + a + ' / ' + b + '</small>'
+        : own ? '<div class="chip" data-hx="model:' + m.id + '" role="button">' + T('Prendre cette voiture') + '</div>' : '<div class="chip" data-hx="buy:' + m.id + '" role="button">' + T('Acheter · {m}', { m: fmtMoney(CatCareer.modelPrice(cr, m)) }) + '</div>';
+      return '<div class="hmodel' + (cur ? ' on' : '') + (ok ? '' : ' off') + '"><b>' + (ok ? '' : ICON.lock) + T(m.name) + '</b><span>' + T(kl.desc) + '</span>' + act + '</div>';
+    }).join('') + '</div><div class="note">' + T(cr.owner ? 'Propriétaire : tu achètes et entretiens tes voitures.' : 'Sous contrat : ton écurie te fournit les voitures débloquées ; les améliorations restent à ta charge.') + '</div></div>';
+    const lv = ['engine', 'tires', 'body', 'crew'].map((k) => '<div class="row2"><span>' + T({ engine: 'Moteur', tires: 'Pneus et tenue de route', body: 'Carrosserie', crew: 'Équipe aux stands' }[k]) + '</span><em>' + T('niv. {n}/{m}', { n: cr.up[k], m: E.maxLevel }) + '</em></div>').join('');
+    h += '<div class="hcard"><h3>' + T('AMÉLIORATIONS DE CETTE VOITURE') + '</h3>' + lv + '<div class="qchips" style="margin-top:10px"><div class="chip on" data-hx="garage" role="button">' + T('Améliorer ▸') + '</div><div class="chip" data-hx="setup" role="button">' + T('Réglages ▸') + '</div><div class="chip" data-hx="paint" role="button">' + T('Livrée ▸') + '</div></div></div>';
+    return '<div class="hcols"><div class="hcol">' + h + '</div><div class="hcol"><div class="hcard hcarart">' + carArt(this) + '</div></div></div>';
+  },
+  hubAct(a, el) {
+    const cr = this.career, [k, v] = a.split(/:(.*)/), S = this.profile.setup;
+    if (k === 'practice') { this.startPractice(); return; }
+    if (k === 'setup') { this.showSetup(); return; }
+    if (k === 'garage') { this.hideHub(); this.showGarage(); return; }
+    if (k === 'paint') { this.openPanel('paint', () => this.renderHub()); return; }
+    if (k === 'comp') S.comp = +v; else if (k === 'fuel') S.fuel = +v; else if (k === 'cam') { Save.opt.cam = +v; ChaseCam.mode = +v; }
+    else if (k.startsWith('aid-')) cr.aids[k.slice(4)] = +v;
+    else if (k === 'model') { if (CatCareer.selectModel(cr, v)) { this.applyUpgrades(this.player); this.toast(T('Voiture : {m}', { m: T(CARMODEL[v].name) }), 1600); } }
+    else if (k === 'buy') { if (CatCareer.buyModel(cr, v)) { this.applyUpgrades(this.player); this.toast(T('Achat : {m}', { m: T(CARMODEL[v].name) }), 1800); } else this.toast(T('Pas assez d\'argent'), 1600); }
+    this.applyOptions(); this.applyUpgrades(this.player); this.persist(); this.renderHub();
+  },
+  /* ---------- essais libres : 5 tours seul en piste, sans classement ni argent ---------- */
+  startPractice() {
+    this.hideHub(); this.practice = true; this.startRace(this.raceSeed());
+    for (const c of this.cars) if (c !== this.player) { c.gone = true; c.out = true; c.absent = true; c.group.visible = false; }
+    this.fieldN = 1; this.updateRanking(); const R = this.race; R.laps = 5; R.stages = []; R.state = 'grid'; R.t = 0;
+  },
+  endPractice() { this.practice = false; this.setPause(false); $('results').classList.remove('on'); this.enterHub(); }
+});
+
+/* ---------- branchements ---------- */
+{
+  const G = Game;
+  const st = G.settle; G.settle = function () {
+    if (this.practice) { if (!this.report) this.report = { practice: true, rank: 1, out: false, best: this.player.bestLap, total: 0, sponsors: [], money: this.profile.money }; return; }
+    st.call(this);
+    if (this.mode !== 'career' || this.special) return;
+    for (const id of CatCareer.checkUnlocks(this.root.meta)) {             // une catégorie s'ouvre (pour toutes les carrières)
+      const k = CAT[id]; this.toast(T('Catégorie débloquée : {k}', { k: T(k.name) }), 3200);
+      Career2.mail(this.career, 'OVALIA', 'Catégorie débloquée', '{k} est ouverte : tu peux y lancer une nouvelle carrière.', { k: T(k.name) }); this.persist();
+    }
+  };
+  const dr = G.drawResults; G.drawResults = function () {
+    dr.call(this); const r = this.report; if (!r || !r.practice) return;
+    $('resTitle').textContent = T('ESSAIS LIBRES'); $('resSub').textContent = isFinite(r.best) ? T('Meilleur tour : {t}', { t: fmtTime(r.best) }) : T('Pas de tour complet');
+    $('againTxt').textContent = T('ROULER ENCORE'); $('btnGarage').textContent = T('RETOUR AU QG');
+    const rg = $('resGains'), h = '<h3>' + T('ESSAIS LIBRES') + '</h3><div class="note">' + T('Ni points ni argent : seulement des repères pour la course.') + '</div>'; if (rg._h !== h) { rg._h = h; rg.innerHTML = h; }
+  };
+  const rb = G.resultsBack; G.resultsBack = function () { if (this.practice) { this.endPractice(); return; } rb.call(this); };
+  const ag = G.onAgain; G.onAgain = function () { if (this.practice) { $('results').classList.remove('on'); this.startPractice(); return; } ag.call(this); };
+  const rp = G.retirePlayer; G.retirePlayer = function () { if (this.practice) { this.endPractice(); return; } rp.call(this); };
+  const eh = G.enterHub; G.enterHub = function () { this.practice = false; return eh.call(this); };
+  const hh = G.hideHub; G.hideHub = function () { this.panelHome(); return hh.call(this); };
+  const op = G.openPanel; G.openPanel = function (kind, then) { this.panelHome(); return op.call(this, kind, then); };
+}
