@@ -163,7 +163,7 @@ const Drops = (() => {
 const Amb = (() => {
   let evo = null, green = 0, trackId = null, bins = null, strip = null, stripT = 0, pud = null, cube = null, cubeCam = null, cubeN = 0, brakes = null, heat = null, rr = 0, fxK = 1, frame = 0;
   const C1 = new THREE.Color(), F = {}, M4 = new THREE.Matrix4(), M5 = new THREE.Matrix4(), CC = new THREE.Color(), V = new THREE.Vector3(), Vn = new THREE.Vector3(), Vt = new THREE.Vector3(), Vl = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3();
-  const surfY = (f, lat) => Track.heightAt(f.bank || 0, lat);
+  const surfY = (f, lat, s) => Track.heightAt(f.bank || 0, lat) + (s != null ? Track.elevAt(s) : 0);
   /* ---- ciel qui évolue ---- */
   function skyBlend(G, u) {
     const P = evo.path, x = clamp(u, 0, 1) * (P.length - 1), i = Math.min(P.length - 2, Math.floor(x)), f = x - i, a = CFG.career.skies[P[i]], b = CFG.career.skies[P[i + 1]], L = G.look; if (!L) return;
@@ -192,8 +192,8 @@ const Amb = (() => {
     const pa = strip.geometry.attributes.position, A = pa.array, HWd = 1.15;
     for (let i = 0; i <= bins.n; i++) {
       const b = i % bins.n, f = Track.frame(b * 8, F), lat = latAt(b), o = i * 6;
-      A[o] = f.x + f.lx * (lat + HWd); A[o + 1] = surfY(f, lat + HWd) + 0.035; A[o + 2] = f.z + f.lz * (lat + HWd);
-      A[o + 3] = f.x + f.lx * (lat - HWd); A[o + 4] = surfY(f, lat - HWd) + 0.035; A[o + 5] = f.z + f.lz * (lat - HWd);
+      A[o] = f.x + f.lx * (lat + HWd); A[o + 1] = surfY(f, lat + HWd, b * 8) + 0.035; A[o + 2] = f.z + f.lz * (lat + HWd);
+      A[o + 3] = f.x + f.lx * (lat - HWd); A[o + 4] = surfY(f, lat - HWd, b * 8) + 0.035; A[o + 5] = f.z + f.lz * (lat - HWd);
     }
     pa.needsUpdate = true;
   }
@@ -205,9 +205,9 @@ const Amb = (() => {
     pud = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 20), mat, n); pud.frustumCulled = false; pud.visible = false; pud.renderOrder = 1;
     for (let i = 0; i < n; i++) {
       const s = rng() * Track.total, f = Track.frame(s, F), side = banked ? 1 : rng() < 0.5 ? 1 : -1, lat = side * (HW - 0.9 - rng() * 2.2);
-      Vt.set(-f.lz, 0, f.lx).normalize(); const dh = surfY(f, lat + 0.5) - surfY(f, lat - 0.5); Vl.set(f.lx, dh, f.lz).normalize(); Vn.crossVectors(Vt, Vl).normalize(); if (Vn.y < 0) Vn.negate();
+      Vt.set(-f.lz, 0, f.lx).normalize(); const dh = surfY(f, lat + 0.5, s) - surfY(f, lat - 0.5, s); Vl.set(f.lx, dh, f.lz).normalize(); Vn.crossVectors(Vt, Vl).normalize(); if (Vn.y < 0) Vn.negate();
       M4.makeBasis(Vt, Vl, Vn); Q.setFromRotationMatrix(M4); const ln = 1.4 + rng() * 2.6, wd = 0.7 + rng() * 1.1;
-      M4.compose(V.set(f.x + f.lx * lat, surfY(f, lat) + 0.03, f.z + f.lz * lat).addScaledVector(Vn, 0.01), Q, S.set(ln, wd, 1)); pud.setMatrixAt(i, M4);
+      M4.compose(V.set(f.x + f.lx * lat, surfY(f, lat, s) + 0.03, f.z + f.lz * lat).addScaledVector(Vn, 0.01), Q, S.set(ln, wd, 1)); pud.setMatrixAt(i, M4);
     }
     G.envGroup.add(pud);
   }

@@ -452,7 +452,7 @@ function syncCar(car, dt, blobs) {
   const pj = car.pj, onTrack = Math.abs(pj.lat) <= Track.HW;
   const tb = onTrack ? Math.tan(pj.bank) : 0;
   const sinT = Math.sin(car.th), cosT = Math.cos(car.th);
-  const sF = -tb * (pj.lx * sinT + pj.lz * cosT), sL = -tb * (pj.lx * cosT - pj.lz * sinT);
+  const sF = -tb * (pj.lx * sinT + pj.lz * cosT) + (Track.hasRelief ? Track.slopeAt(pj.s) * (pj.lx * cosT - pj.lz * sinT) : 0), sL = -tb * (pj.lx * cosT - pj.lz * sinT);          // relief : la voiture suit la pente
   const tp = -Math.atan(sF), tr = Math.atan(sL);
   const k = car.visInit ? 1 - Math.exp(-dt * 10) : 1;
   car.vp += (tp - car.vp) * k; car.vr += (tr - car.vr) * k;
@@ -465,7 +465,7 @@ function syncCar(car, dt, blobs) {
   if (!isFinite(car.vp)) car.vp = 0;
   if (!isFinite(car.vr)) car.vr = 0;
   car.visInit = true;
-  car.y = Track.heightAt(pj.bank, pj.lat);
+  car.y = Track.heightAt(pj.bank, pj.lat) + (Track.hasRelief ? Track.elevAt(pj.s) : 0);
   car.brakeMesh.visible = car.brk > 0.15 && car.vf > 3;
   // tonneau (animation) ou voiture sur le toit ; en replay, valeurs enregistrées
   let roll = 0, lift = 0;

@@ -39,7 +39,7 @@ const BCam = {
     const n = Math.max(6, Math.round(Track.total / 300)), f = {}; this.nodes = [];
     for (let i = 0; i < n; i++) {
       const s = i * Track.total / n - Track.halfL; Track.frame(s, f);
-      this.nodes.push({ s, x: f.x + f.lx * (Track.wallLat - 9), z: f.z + f.lz * (Track.wallLat - 9), y: 9 });
+      this.nodes.push({ s, x: f.x + f.lx * (Track.wallLat - 9), z: f.z + f.lz * (Track.wallLat - 9), y: 9 + Track.elevAt(s) });
     }
     this.tvNode = 0; this.trackId = Track.id;
   },

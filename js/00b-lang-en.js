@@ -1586,3 +1586,28 @@ Object.assign(I18N.en, {
 Object.assign(I18N.en, {
 "Aube": "Dawn", "Fin d'après-midi": "Golden hour", "Les projecteurs s'allument": "The floodlights come on"
 });
+
+/* OVALIA 2 · lot 7 : circuits, disciplines, manches */
+Object.assign(I18N.en, {
+"Vallon": "Valley", "Ovale sous projecteurs": "Floodlit oval", "Terre longue": "Long dirt", "Ville de nuit": "Night city", "Super-ovale géant": "Giant superoval",
+"Trombone": "Paperclip", "Corniche": "Coast road", "Vieux béton": "Old concrete", "Roval intérieur": "Infield roval", "Routier court": "Short road course",
+"Routier long": "Long road course", "Ovale moyen (chicane)": "Mid oval (chicane)",
+"L'entrée en carrière : légères et nerveuses, sur les ovales courts.": "The way into a career: light and lively, on short ovals.",
+"Très puissantes et légères, ailerons géants : on les jette en glisse sur la terre.": "Very powerful and light, huge wings: thrown sideways on the dirt.",
+"Monoplaces ovales": "Oval open-wheelers",
+"Roues découvertes, très rapides : aspiration en ovale, précision sur les routiers.": "Open wheels, very fast: drafting on ovals, precision on road courses.",
+"Voitures de sport : freinages, relances et trajectoires sur les circuits routiers.": "Sports cars: braking, traction and lines on road courses.",
+"Vallon Hills GP": "Valley Hills GP", "Ville Lumière Night GP": "City Lights Night GP",
+"Routier en collines · montées, descentes, enchaînements": "Road course in the hills · climbs, drops, flowing corners",
+"Ovale court sous les projecteurs · ambiance de vendredi soir": "Short oval under the lights · Friday night atmosphere",
+"Demi-mile de terre · glisses rapides": "Half-mile of dirt · fast slides",
+"Routier urbain entre les murs · néons": "Street circuit between walls · neon lights",
+"Super-ovale géant · peloton en train, aspiration": "Giant superoval · nose-to-tail pack, drafting",
+"Ovale plat aux virages serrés · beaucoup de contact": "Flat oval with tight turns · lots of contact",
+"Bord de mer · très longue ligne droite, vent du large": "Seaside · very long straight, sea breeze",
+"Vieil ovale bosselé · murs tout près": "Old bumpy oval · walls very close",
+"Roval par l'intérieur · épingle et brume du matin": "Roval through the infield · hairpin and morning mist",
+"Routier court · chicane et freinages": "Short road course · chicane and braking",
+"Routier long · usure et carburant comptent": "Long road course · wear and fuel matter",
+"Ovale moyen avec chicane · on freine sur la ligne arrière": "Mid oval with a chicane · braking on the back straight"
+});

@@ -59,7 +59,7 @@ const Parts = (() => {
       if (p.age > 120 || (yellow && p.age > 18)) { p.on = false; mesh.setMatrixAt(i, ZERO); continue; }       // nettoyée par les commissaires
       if (!p.rest) {
         p.vy -= 20 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.r += p.w * dt;
-        Track.project(p.x, p.z, fp); const gy = Track.heightAt(fp.bank, fp.lat) + p.sy / 2;
+        Track.project(p.x, p.z, fp); const gy = Track.heightAt(fp.bank, fp.lat) + Track.elevAt(fp.s) + p.sy / 2;
         if (fp.lat < Track.wallLat) { const d = Track.wallLat - fp.lat; p.x += fp.lx * d; p.z += fp.lz * d; p.vx *= -0.3; p.vz *= -0.3; }
         if (p.y < gy) { p.y = gy; if (p.vy < -2) p.vy *= -0.3; else { p.vy = 0; const f = Math.exp(-4 * dt); p.vx *= f; p.vz *= f; p.w *= f; if (p.vx * p.vx + p.vz * p.vz < 0.3) p.rest = true; } }
       }

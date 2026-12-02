@@ -69,7 +69,7 @@ function buildWorld(parent) {
     }
   }
 
-  const DIRT = Track.dirt, A1 = rgb(DIRT ? 0x7a5333 : 0x3c424c), A2 = rgb(DIRT ? 0x744e30 : 0x383e48), WHITE = rgb(0xf2f4f7), YELLOW = rgb(0xffd23f);
+  const DIRT = Track.dirt, A1 = rgb(DIRT ? 0x7a5333 : Track.def.asph ? Track.def.asph[0] : 0x3c424c), A2 = rgb(DIRT ? 0x744e30 : Track.def.asph ? Track.def.asph[1] : 0x383e48), WHITE = rgb(0xf2f4f7), YELLOW = rgb(0xffd23f);
   const outerH = (i) => hh(i, -HW);
   // asphalte, bande plate jusqu'au mur, lignes
   strip(-HW, HW, 0, (i) => ((i / 12) | 0) & 1 ? A1 : A2);
@@ -177,7 +177,8 @@ function buildWorld(parent) {
       new THREE.Vector3(r, h, r)), () => col);
   }
 
-  buildScenery(B, { N, ds, pt, hh, E, lat0, tierD, tierH, standTiers, M, UP, strip, outerH, LX, LZ, level: LEVEL }, parent);                // bandes de gomme, grillage, toits, arbres, panneaux, piles de pneus
+  const SCN = { N, ds, pt, hh, E, lat0, tierD, tierH, standTiers, M, UP, strip, outerH, LX, LZ, level: LEVEL };
+  buildScenery(B, SCN, parent); if (typeof buildTheme === 'function') buildTheme(B, SCN, parent);          // décor commun, puis celui du lieu                // bandes de gomme, grillage, toits, arbres, panneaux, piles de pneus
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const chunks = B.buildChunks(320), world = new THREE.Group();
   for (const g of chunks) world.add(new THREE.Mesh(g, mat));                                                   // tuiles : seules celles qui sont à l'écran sont dessinées
@@ -197,6 +198,7 @@ function buildWorld(parent) {
 
   Night.attach(parent);                                                              // projecteurs de nuit (cachés le jour)
   if (crowd.length && typeof buildCrowd === 'function') parent.add(buildCrowd(crowd));
+  if (Track.hasRelief) liftWorld(parent);                                            // relief : tout le décor suit la hauteur de la piste
   return { world };
 }
 

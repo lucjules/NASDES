@@ -5,14 +5,14 @@
    disc : discipline de course déjà jouable (05c-bodies.js) ; null = catégorie qui arrive avec le nouveau contenu.
    ===================================================================== */
 const CATEGORIES = [
-  { id: 'late', name: 'Late models', disc: null, open: true, eco: 0.4, col: '#1d6fd8', desc: 'L\'entrée en carrière : ovales courts, beaucoup de contact.' },
+  { id: 'late', name: 'Late models', disc: 'late', open: true, eco: 0.4, col: '#1d6fd8', desc: 'L\'entrée en carrière : ovales courts, beaucoup de contact.' },
   { id: 'stock', name: 'Stock-car', disc: 'stock', open: true, eco: 1, col: '#ffd23f', desc: 'La catégorie reine : aspiration, pelotons serrés.' },
   { id: 'mod', name: 'Modifieds', disc: 'dirt', open: false, eco: 0.5, col: '#c2703d', desc: 'Légères, roues apparentes : faites pour glisser sur la terre.', cond: 'Top 10 d\'une saison de Late models' },
   { id: 'truck', name: 'Camions', disc: 'truck', open: false, eco: 0.8, col: '#7b8794', desc: 'Lourds et larges : bagarres au contact, freinages longs.', cond: '3 podiums en Late models ou en Stock-car' },
   { id: 'retro', name: 'Anciennes', disc: 'retro', open: false, eco: 0.7, col: '#b08d57', desc: 'Moins d\'adhérence et de freins, du chrome et du caractère.', cond: 'Gagner une course en division Nationale' },
-  { id: 'sprint', name: 'Sprint cars', disc: null, open: false, eco: 0.7, col: '#e63946', desc: 'Très puissantes et légères, ailerons géants, sur la terre.', cond: 'Titre régional en Modifieds' },
-  { id: 'gt', name: 'GT', disc: null, open: false, eco: 1.3, col: '#2a9d5c', desc: 'Voitures de grand tourisme sur circuits routiers.', cond: 'Gagner une course sur un circuit routier' },
-  { id: 'indy', name: 'Monoplaces', disc: null, open: false, eco: 1.6, col: '#4da3ff', desc: 'Roues découvertes, très rapides sur ovales et routiers.', cond: 'Titre national en Stock-car' },
+  { id: 'sprint', name: 'Sprint cars', disc: 'sprint', open: false, eco: 0.7, col: '#e63946', desc: 'Très puissantes et légères, ailerons géants, sur la terre.', cond: 'Titre régional en Modifieds' },
+  { id: 'gt', name: 'GT', disc: 'gt', open: false, eco: 1.3, col: '#2a9d5c', desc: 'Voitures de grand tourisme sur circuits routiers.', cond: 'Gagner une course sur un circuit routier' },
+  { id: 'indy', name: 'Monoplaces', disc: 'indy', open: false, eco: 1.6, col: '#4da3ff', desc: 'Roues découvertes, très rapides sur ovales et routiers.', cond: 'Titre national en Stock-car' },
   { id: 'hyper', name: 'Hypercars', disc: 'hyper', open: false, eco: 2.5, col: '#7b4dd6', desc: 'Énormément d\'appui : circuits routiers, longues courses.', cond: 'Titre Élite en GT ou en Monoplaces' }
 ];
 const CAT = Object.fromEntries(CATEGORIES.map((k) => [k.id, k]));

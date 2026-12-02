@@ -1,8 +1,8 @@
 'use strict';
 /* Service worker : cache d'abord, mise à jour en arrière-plan. Changer VERSION à chaque publication pour forcer le rafraîchissement. */
-const VERSION = 'ovalia-v8';
+const VERSION = 'ovalia-v9';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'vendor/three.min.js', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
-  'js/00-i18n.js', 'js/00b-lang-en.js', 'js/01-config.js', 'js/02-utils.js', 'js/03-track.js', 'js/04-world.js', 'js/04c-scenery.js', 'js/04d-look.js', 'js/04e-gfx.js', 'js/04b-phys.js', 'js/05-car.js', 'js/05b-mech.js', 'js/05c-bodies.js', 'js/05d-livery.js', 'js/06-fx.js', 'js/06b-night.js', 'js/07-pit.js', 'js/08-input.js', 'js/09-camera.js', 'js/09b-replay.js',
+  'js/00-i18n.js', 'js/00b-lang-en.js', 'js/01-config.js', 'js/02-utils.js', 'js/03-track.js', 'js/04-world.js', 'js/04c-scenery.js', 'js/04d-look.js', 'js/04e-gfx.js', 'js/04b-phys.js', 'js/05-car.js', 'js/05b-mech.js', 'js/05c-bodies.js', 'js/05d-livery.js', 'js/05e-content.js', 'js/06-fx.js', 'js/06b-night.js', 'js/07-pit.js', 'js/08-input.js', 'js/09-camera.js', 'js/09b-replay.js',
   'js/10-ai.js', 'js/11-assist.js', 'js/12-save.js', 'js/13-career.js', 'js/13b-meta.js', 'js/13c-career2.js', 'js/13d-cats.js', 'js/13e-catcareer.js', 'js/14-sound.js', 'js/14b-audio2.js', 'js/15-game.js', 'js/15b-meta-ui.js', 'js/15c-rules.js', 'js/15d-career-ui.js', 'js/15e-modes.js', 'js/15f-duo.js', 'js/15g-ui.js', 'js/15h-menus.js', 'js/15i-quick.js', 'js/15j-career3.js', 'js/15k-careerlife.js', 'js/15l-ambiance.js', 'js/16-main.js', 'js/17-pwa.js',
   'fonts/barlow-condensed-latin-700-normal.woff2', 'fonts/barlow-condensed-latin-800-normal.woff2', 'fonts/barlow-condensed-latin-800-italic.woff2', 'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-500-normal.woff2', 'fonts/barlow-latin-600-normal.woff2', 'fonts/barlow-latin-700-normal.woff2'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
