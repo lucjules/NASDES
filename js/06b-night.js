@@ -25,7 +25,7 @@ const Night = (() => {
       q.setFromEuler(E.set(-Math.PI / 2, 0, 0)); s3.set(70, 70, 1); v3.set(f.x + f.lx * 2, 0.13, f.z + f.lz * 2); m4.compose(v3, q, s3); pools.setMatrixAt(i, m4);
     }
     poles.frustumCulled = heads.frustumCulled = pools.frustumCulled = false;
-    lampGroup = new THREE.Group(); lampGroup.add(poles, heads, pools); lampGroup.visible = on; parent.add(lampGroup);
+    lampGroup = new THREE.Group(); lampGroup.add(heads, pools); lampGroup.visible = on; parent.add(poles, lampGroup);       // les mâts restent visibles le jour
   }
   /* phares : un faisceau au sol par voiture (un seul objet instancié) + un vrai projecteur sur la voiture du joueur */
   function init(scene, count) {

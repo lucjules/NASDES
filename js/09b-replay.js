@@ -108,7 +108,7 @@ const Replay = (() => {
       sample(c.idx, P.t, o1); const pv = prev[c.idx];
       if (dt > 1e-4 && !jump) {
         const vx = (o1.x - pv.x) / dt, vz = (o1.z - pv.z) / dt, w = normAngle(o1.th - pv.th) / dt, sn = Math.sin(o1.th), cs = Math.cos(o1.th), vf = vx * sn + vz * cs;
-        c.aLong = clamp((vf - pv.v) / dt, -80, 80); c.aLat = clamp(vf * w, -80, 80); c.vx = vx; c.vz = vz; c.vf = vf; pv.v = vf;
+        c.aLong = clamp((vf - pv.v) / dt, -80, 80); c.brk = c.aLong < -7 ? 1 : 0; c.aLat = clamp(vf * w, -80, 80); c.vx = vx; c.vz = vz; c.vf = vf; pv.v = vf;
       } else if (jump) { c.vx = c.vz = c.vf = c.aLong = c.aLat = 0; pv.v = 0; c.visInit = false; }
       c.x = o1.x; c.z = o1.z; c.th = o1.th; pv.x = o1.x; pv.z = o1.z; pv.th = o1.th;
       Track.project(c.x, c.z, c.pj);

@@ -56,6 +56,19 @@ class GeoBuilder {
       for (let k = 0; k < 3; k++) { this.p.push(v[k].x, v[k].y, v[k].z); this.c.push(col[0], col[1], col[2]); this.m.push(mk); }
     }
   }
+  /* découpe la géométrie en tuiles carrées (cell mètres) : chaque tuile a sa propre sphère englobante, donc le GPU ignore celles qui sont hors champ */
+  buildChunks(cell) {
+    const P = this.p, C = this.c, n = P.length / 9, bk = new Map();
+    for (let t = 0; t < n; t++) { const o = t * 9, key = Math.floor((P[o] + P[o + 3] + P[o + 6]) / (3 * cell)) + ',' + Math.floor((P[o + 2] + P[o + 5] + P[o + 8]) / (3 * cell)); let b = bk.get(key); if (!b) bk.set(key, b = []); b.push(t); }
+    const out = [];
+    for (const tris of bk.values()) {
+      const pos = new Float32Array(tris.length * 9), col = new Float32Array(tris.length * 9);
+      for (let j = 0; j < tris.length; j++) for (let k = 0; k < 9; k++) { pos[j * 9 + k] = P[tris[j] * 9 + k]; col[j * 9 + k] = C[tris[j] * 9 + k]; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      g.computeVertexNormals(); g.computeBoundingSphere(); out.push(g);
+    }
+    return out;
+  }
   build() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));

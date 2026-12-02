@@ -32,7 +32,7 @@ function makeSignTexture() {
 
 /* décor lié à la piste : tout est ajouté à `parent` (un THREE.Group) pour pouvoir être jeté et reconstruit quand on change de circuit */
 function buildWorld(parent) {
-  const HW = Track.HW, B = new GeoBuilder();
+  const HW = Track.HW, B = new GeoBuilder(), LEVEL = typeof Game !== 'undefined' && Game.sceneryLevel ? Game.sceneryLevel() : 2; Game.worldLevel = LEVEL;
   const N = Math.round(Track.total / 2.5), ds = Track.total / N;
   const X = new Float32Array(N + 1), Z = new Float32Array(N + 1), LX = new Float32Array(N + 1), LZ = new Float32Array(N + 1), BK = new Float32Array(N + 1);
   const o = {};
@@ -40,6 +40,7 @@ function buildWorld(parent) {
   const UP = [0, 1, 0];
   const pt = (i, lat, y) => [X[i] + LX[i] * lat, y, Z[i] + LZ[i] * lat];
   const hh = (i, lat) => Track.heightAt(BK[i], lat);
+  const ptf = (i, f, lat, y) => [X[i] + (X[i + 1] - X[i]) * f + (LX[i] + (LX[i + 1] - LX[i]) * f) * lat, y, Z[i] + (Z[i + 1] - Z[i]) * f + (LZ[i] + (LZ[i + 1] - LZ[i]) * f) * lat];      // point intermédiaire entre deux échantillons
 
   /* ruban collé à la surface (suit le devers) entre deux écarts latéraux */
   function strip(latA, latB, yOff, colFn) {
@@ -103,7 +104,11 @@ function buildWorld(parent) {
     const toTrack = [LX[i], 0, LZ[i]];
     for (let t = 0; t < tiers; t++) {
       const la = lat0 - t * tierD, lb = la - tierD, mid = la - tierD / 2, y0 = t * tierH, y1 = y0 + tierH;
-      B.quad(pt(i, la, y0), pt(i, la, y1), pt(i + 1, la, y1), pt(i + 1, la, y0), t & 1 ? dark1 : dark2, toTrack);
+      B.quad(pt(i, la, y0), pt(i, la, y0 + 0.45), pt(i + 1, la, y0 + 0.45), pt(i + 1, la, y0), t & 1 ? dark1 : dark2, toTrack);
+      for (let k = 0; k < (LEVEL === 2 ? 2 : LEVEL === 1 ? 1 : 0); k++) {                                           // spectateurs : un torse coloré par 1,25 m (quelques places vides)
+        const nk = LEVEL === 2 ? 2 : 1, hk = hash2(i * 2 + k, t * 3 + 5), f0 = k / nk, f1 = (k + 1) / nk;
+        B.quad(ptf(i, f0, la, y0 + 0.45), ptf(i, f0, la, y1), ptf(i, f1, la, y1), ptf(i, f1, la, y0 + 0.45), hk < 0.14 ? (t & 1 ? dark1 : dark2) : CROWD[(hk * 977 | 0) % CROWD.length], toTrack);
+      }
       const r1 = hash2(i, t * 2), r2 = hash2(i, t * 2 + 1);
       B.quad(pt(i, la, y1), pt(i, mid, y1), pt(i + 1, mid, y1), pt(i + 1, la, y1), r1 < 0.12 ? dark1 : CROWD[(r1 * 977 | 0) % CROWD.length], UP);
       B.quad(pt(i, mid, y1), pt(i, lb, y1), pt(i + 1, lb, y1), pt(i + 1, mid, y1), r2 < 0.12 ? dark1 : CROWD[(r2 * 977 | 0) % CROWD.length], UP);
@@ -168,8 +173,10 @@ function buildWorld(parent) {
       new THREE.Vector3(r, h, r)), () => col);
   }
 
+  buildScenery(B, { N, ds, pt, hh, E, lat0, tierD, tierH, standTiers, M, UP, strip, outerH, LX, LZ, level: LEVEL }, parent);                // bandes de gomme, grillage, toits, arbres, panneaux, piles de pneus
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  const world = new THREE.Mesh(B.build(), mat);
+  const chunks = B.buildChunks(320), world = new THREE.Group();
+  for (const g of chunks) world.add(new THREE.Mesh(g, mat));                                                   // tuiles : seules celles qui sont à l'écran sont dessinées
   parent.add(world);
 
   // sol, lac de l'infield, bannière du portique

@@ -30,6 +30,8 @@ function deform(geo, fn) {   // déforme les sommets d'un BoxGeometry (fn modifi
   return geo;
 }
 
+const WHEEL_G = new THREE.CylinderGeometry(0.33, 0.33, 0.34, 10).rotateZ(Math.PI / 2), RIM_G = new THREE.CylinderGeometry(0.2, 0.2, 0.36, 8).rotateZ(Math.PI / 2), EXH_G = new THREE.CylinderGeometry(0.07, 0.07, 0.3, 6).rotateX(Math.PI / 2);
+const brakeMat = new THREE.MeshBasicMaterial({ color: 0xff3a30 }), brakeGeo = (() => { const B = new GeoBuilder(), M = new THREE.Matrix4(); for (const sx of [-1, 1]) B.addGeo(new THREE.BoxGeometry(0.46, 0.14, 0.05), M.makeTranslation(sx * 0.6, 0.62, -2.445), () => [1, 1, 1], 0); return B.build(); })();
 function buildCarGeometry(bodyHex, accentHex) {
   const body = rgb(bodyHex), acc = rgb(accentHex);
   const dark = [0.07, 0.08, 0.1], glass = [0.13, 0.19, 0.27], tire = [0.05, 0.05, 0.06], hub = [0.62, 0.65, 0.7];
@@ -52,9 +54,10 @@ function buildCarGeometry(bodyHex, accentHex) {
   deform(g, (p) => { if (p.y > 0) { p.x *= 0.78; if (p.z > 0) p.z -= 0.6 * (p.z / 1.1); else p.z += 0.35 * (-p.z / 1.1); } });
   B.addGeo(g, M.makeTranslation(0, 1.06, -0.35), (cx, cy, cz, nx, ny) => (ny > 0.6 ? body : ny < -0.5 ? dark : glass));
   // roues + enjoliveurs
+  const flank = [0.1, 0.1, 0.12];
   for (const sx of [-1, 1]) for (const sz of [1.5, -1.5]) {
-    B.addGeo(new THREE.BoxGeometry(0.34, 0.66, 0.66), M.makeTranslation(sx * 0.86, 0.33, sz), () => tire, 0);
-    B.addGeo(new THREE.BoxGeometry(0.03, 0.3, 0.3), M.makeTranslation(sx * 1.04, 0.33, sz), () => hub, 0);
+    B.addGeo(WHEEL_G, M.makeTranslation(sx * 0.86, 0.33, sz), (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0);       // pneu rond (10 pans), flanc un peu plus clair
+    B.addGeo(RIM_G, M.makeTranslation(sx * 0.94, 0.33, sz), (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? hub : dark), 0);              // jante
   }
   // aileron, lame avant, feux
   B.addGeo(new THREE.BoxGeometry(1.8, 0.07, 0.42), M.makeTranslation(0, 1.08, -2.2), () => acc);
@@ -65,6 +68,14 @@ function buildCarGeometry(bodyHex, accentHex) {
     B.addGeo(new THREE.BoxGeometry(0.4, 0.1, 0.06), M.makeTranslation(sx * 0.6, 0.62, -2.41), () => [1, 0.15, 0.15], 0);
   }
   B.addGeo(new THREE.BoxGeometry(1.9, 0.05, 0.3), M.makeTranslation(0, 0.2, 2.5), () => dark);
+  // rétroviseurs, jupes latérales, échappements, prise d'air du capot, bavette
+  for (const sx of [-1, 1]) {
+    B.addGeo(new THREE.BoxGeometry(0.22, 0.12, 0.1), M.makeTranslation(sx * 0.87, 0.98, 0.3), () => dark, 0);
+    B.addGeo(new THREE.BoxGeometry(0.06, 0.1, 3.0), M.makeTranslation(sx * 0.99, 0.2, 0.0), () => dark, 0);
+    B.addGeo(EXH_G, M.makeTranslation(sx * 0.4, 0.28, -2.45), () => [0.72, 0.74, 0.78], 0);
+  }
+  B.addGeo(new THREE.BoxGeometry(0.5, 0.05, 0.7), M.makeTranslation(0, 0.76, 1.5), () => dark, 0);
+  B.addGeo(new THREE.BoxGeometry(0.9, 0.04, 0.16), M.makeTranslation(0, 1.36, 0.28), () => acc, 0);          // petit déflecteur de toit
   return B.build();
 }
 
@@ -122,7 +133,8 @@ class Car {
     this.dentAmt = new Float32Array(this.geo.attributes.position.count);
     this.bodyMesh = new THREE.Mesh(this.geo, carMat);
     this.decals = new THREE.Mesh(buildDecalGeometry(this.num), decalMat);
-    this.pivot.add(this.bodyMesh, this.decals);
+    this.brakeMesh = new THREE.Mesh(brakeGeo, brakeMat); this.brakeMesh.visible = false;      // feux stop : une surface vive affichée au freinage
+    this.pivot.add(this.bodyMesh, this.decals, this.brakeMesh);
   }
   /* pose la voiture sur la piste à (s, lat), à l'arrêt, dans le sens de la course */
   place(s, lat) {
@@ -447,6 +459,7 @@ function syncCar(car, dt, blobs) {
   if (!isFinite(car.vr)) car.vr = 0;
   car.visInit = true;
   car.y = Track.heightAt(pj.bank, pj.lat);
+  car.brakeMesh.visible = car.brk > 0.15 && car.vf > 3;
   car.group.position.set(car.x, car.y, car.z);
   car.group.rotation.set(car.vp, car.th, car.vr);
   car.pivot.rotation.set(car.dp, 0, car.dr);
