@@ -24,7 +24,25 @@ const TRACKS = {
     segs: [['S', 520], ['A', 180, 170, 0], ['S', 105.725], ['A', -40, 120, 0], ['A', 80, 120, 0], ['A', -40, 120, 0], ['S', 105.725], ['A', 180, 170, 0]]
   }
 };
-const TRACK_ORDER = ['short', 'inter', 'super', 'roval'];
+Object.assign(TRACKS, {
+  dirt: {       // ovale en terre battue : peu d'adhérence, on conduit en glisse
+    id: 'dirt', name: 'Terre battue', width: 20, bankDeg: 9, bankRamp: 50, apron: 3, apronOuter: 0, wallGap: 1, infield: 30, lapEst: 24.5, speedGoal: 44, surface: 'dirt', gripK: 0.66,
+    segs: [['S', 270], ['A', 180, 85, 1], ['S', 270], ['A', 180, 85, 1]]
+  },
+  tri: {        // tri-ovale : ligne droite des stands brisée, virages 1-2 et 3-4 différents
+    id: 'tri', name: 'Tri-ovale', width: 26, bankDeg: 14, bankRamp: 200, apron: 4, apronOuter: 0, wallGap: 1, infield: 50, lapEst: 48.4, speedGoal: 79,
+    segs: [['S', 520], ['A', 18, 587, 0], ['S', 211.485], ['A', 162, 206, 1], ['S', 965.87], ['A', 180, 248, 1], ['S', 127]]
+  },
+  eight: {      // circuit en 8 : deux boucles et un croisement au milieu
+    id: 'eight', name: 'Circuit en 8', width: 20, bankDeg: 0, bankRamp: 1, apron: 3, apronOuter: 3, wallGap: 2, infield: 40, lapEst: 51, speedGoal: 52, cross: true, noLake: true,
+    segs: [['S', 290], ['A', -135, 80, 0], ['S', 570.122], ['A', 135, 80, 0], ['S', 290], ['A', 135, 80, 0], ['S', 570.122], ['A', -135, 80, 0]]
+  },
+  road: {       // circuit routier : virage 1 serré, enchaînement rapide, chicane, épingle
+    id: 'road', name: 'Circuit routier', width: 18, bankDeg: 0, bankRamp: 1, apron: 5, apronOuter: 5, wallGap: 6, infield: 30, lapEst: 59.6, speedGoal: 62,
+    segs: [['S', 600], ['A', 90, 50, 0], ['S', 300], ['A', -35, 110, 0], ['A', 35, 110, 0], ['S', 200], ['A', 90, 70, 0], ['S', 378.373], ['A', -40, 55, 0], ['A', 80, 55, 0], ['A', -40, 55, 0], ['S', 150], ['A', 90, 40, 0], ['S', 616.187], ['A', 90, 90, 0]]
+  }
+});
+const TRACK_ORDER = ['short', 'inter', 'super', 'roval', 'dirt', 'tri', 'eight', 'road'];
 
 const Track = (() => {
   let segs = [], def = null, HW = 12, bankMax = 0, bankRamp = 1;
@@ -63,8 +81,14 @@ const Track = (() => {
     // stands : principale devant les stands, petites tribunes à l'extérieur des virages à gauche banqués et au milieu de la ligne arrière
     O.stands = [[-Math.min(240, O.halfL - 20), Math.min(240, O.halfL - 20), 9]];
     for (const sg of segs) if (sg.t === 'A' && sg.banked) O.stands.push([sg.u0 - O.halfL + sg.len * 0.12, sg.u0 - O.halfL + sg.len * 0.88, 5]);
-    const back = segs.filter((q) => q.t === 'S')[1]; if (back && d.id !== 'roval') O.stands.push([back.u0 - O.halfL + back.len * 0.3, back.u0 - O.halfL + back.len * 0.7, 5]);
+    const back = segs.filter((q) => q.t === 'S')[1]; if (back && d.id !== 'roval' && !d.cross) O.stands.push([back.u0 - O.halfL + back.len * 0.3, back.u0 - O.halfL + back.len * 0.7, 5]);
     O.pit = makePit(O.L, R1); d.len = u;
+    O.gripK = d.gripK || 1; O.dirt = d.surface === 'dirt'; O.cross = null;
+    if (d.cross) {                                                                   // croisement : abscisses des deux passages au même point
+      const a = {}, b = {}, n = Math.ceil(u / 3); let best = null;
+      for (let i = 0; i < n; i++) { frame(i * 3, a); for (let j = i + 30; j < n; j++) { frame(j * 3, b); const dd = (a.x - b.x) ** 2 + (a.z - b.z) ** 2; if (dd < 9 && (!best || dd < best.d)) best = { d: dd, sA: i * 3, sB: j * 3, x: a.x, z: a.z }; } }
+      if (best) O.cross = [{ sA: wrapS(best.sA), sB: wrapS(best.sB), x: best.x, z: best.z }];
+    }
     Object.assign(CFG.pit, O.pit);
     return O;
   }
@@ -92,10 +116,12 @@ const Track = (() => {
 
   /* position monde -> coordonnées piste : o.{s,lat,th,lx,lz,bank} (segment le plus proche) */
   const _e = { x: 0, z: 0, th: 0, lx: 0, lz: 0, bank: 0 };
-  function project(x, z, o) {
+  function project(x, z, o, hint) {
     let bd = 1e18, bt = 0, bsg = null;
+    const hu = O.cross && hint != null && isFinite(hint) ? ((hint + O.halfL) % O.total + O.total) % O.total : -1;     // circuit en 8 : on reste sur la branche où l'on était
     for (let i = 0; i < segs.length; i++) {
       const sg = segs[i]; let t, d2;
+      if (hu >= 0) { let du = hu - sg.u0; if (du < 0) du += O.total; let de = sg.u0 + sg.len - hu; if (de < 0) de += O.total; if (du > sg.len + 150 && de > sg.len + 150) continue; }
       if (sg.t === 'S') {
         t = (x - sg.x0) * Math.sin(sg.th0) + (z - sg.z0) * Math.cos(sg.th0); t = t < 0 ? 0 : t > sg.len ? sg.len : t;
         const px = sg.x0 + Math.sin(sg.th0) * t, pz = sg.z0 + Math.cos(sg.th0) * t; d2 = (x - px) * (x - px) + (z - pz) * (z - pz);
@@ -118,6 +144,12 @@ const Track = (() => {
   /* 0 asphalte · 1 accotement · 2 herbe (des deux côtés si la piste a un bas-côté extérieur) */
   O.surfaceAt = (lat) => (lat > O.apronLat ? 2 : lat > HW ? 1 : (def.apronOuter && lat < -HW) ? (lat < O.apronOuterLat ? 2 : 1) : 0);
   O.wrap = (s) => { s %= O.total; return s < 0 ? s + O.total : s; };
+  function wrapS(s) { return O.wrap(s); }
+  /* près du croisement (abscisse s dans la convention de frame), dans une fenêtre de d mètres ; branch : 'A', 'B' ou les deux */
+  /* un point du décor tombe-t-il sur l'autre branche du circuit en 8 ? (projection globale loin de s) */
+  const _oq = {};
+  O.onOtherRoad = (x, z, s, m) => { if (!O.cross) return false; project(x, z, _oq); return Math.abs(O.wrapDelta(_oq.s, s)) > 60 && Math.abs(_oq.lat) < HW + (m || 3); };
+  O.nearCross = (s, d, branch) => { if (!O.cross) return false; for (const c of O.cross) { if (branch !== 'B' && Math.abs(O.wrapDelta(s, c.sA)) < d) return true; if (branch !== 'A' && Math.abs(O.wrapDelta(s, c.sB)) < d) return true; } return false; };
   O.sSigned = (s) => { s = O.wrap(s); return s > O.total / 2 ? s - O.total : s; };      // abscisse signée : négative juste avant la ligne
   /* la dalle des stands (voie, boîtes, bretelles) est du béton : adhérence normale */
   O.inPit = (s, lat) => { if (lat <= O.apronLat || lat >= CFG.pit.slabOut) return false; const ss = O.sSigned(s); return ss > CFG.pit.entryS - 2 && ss < CFG.pit.exitS + 2; };

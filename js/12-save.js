@@ -10,12 +10,12 @@ const Save = (() => {
   const KEY = CFG.brand.key, LEGACY = CFG.brand.legacyKey, SLOTS = 3;
   const OPT_MAX = { diff: 2, laps: 7, dmg: 2, units: 1, quality: 3, vol: 3, vib: 1, map: 1, cam: 5, mirror: 2, radio: 2, cast: 2, music: 1, gearbox: 1, sfx: 2, skill: 100, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,       // options : indices dans les listes du menu RÉGLAGES (communes aux 3 profils)
     assist: 2, autogas: 1, hint: 1, sens: 4, dead: 3, ret: 2, kcurve: 2, scheme: 1, hand: 1, tsize: 3, topac: 2, hud: 2, coach: 1,
-    lang: 2, tilt: 1, tiltk: 2, tiltinv: 1, padk: 2, phys: 1, track: 3, weather: 2 };
+    lang: 2, tilt: 1, tiltk: 2, tiltinv: 1, padk: 2, phys: 1, track: 7, weather: 2, disc: 4 };
   const KEY_ACTIONS = ['left', 'right', 'gas', 'brake', 'pit', 'cam', 'reset', 'pause', 'mirror', 'gearUp', 'gearDown'];       // touches remappables
   const coarse = () => { try { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } };
   const optDefaults = () => ({ diff: 1, laps: 1, dmg: 1, units: 0, quality: 0, vol: 2, vib: 1, map: 1, cam: 0, mirror: 0, radio: 2, cast: 1, music: 1, gearbox: 0, sfx: 1, skill: 50, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,
     assist: coarse() ? 1 : 0, autogas: 0, hint: 1, sens: 2, dead: 0, ret: 1, kcurve: 0, scheme: 0, hand: 0, tsize: 1, topac: 1, hud: 1, coach: 1,
-    lang: 0, tilt: 0, tiltk: 1, tiltinv: 0, padk: 1, phys: 0, track: 1, weather: 0 });
+    lang: 0, tilt: 0, tiltk: 1, tiltinv: 0, padk: 1, phys: 0, track: 1, weather: 0, disc: 0 });
   const garage = () => ({ money: CFG.eco.startMoney, up: { engine: 0, tires: 0, body: 0, crew: 0 }, br: { engine: 0, tires: 0, body: 0, crew: 0 }, setup: setupDefaults(), raceNo: 1, stats: { races: 0, wins: 0, podiums: 0, dnf: 0, passes: 0, earned: 0, bestLap: 0 } });
   const careerDefaults = () => Object.assign(garage(), typeof Career2 !== 'undefined' ? Career2.defaults() : {}, {
     started: false, level: 1, phys: 0, seed: 1, season: 1, div: 0, sid: 1, round: 0, rival: 1,
@@ -83,6 +83,8 @@ const Save = (() => {
     if (m.cnt && typeof m.cnt === 'object') for (const k in o.cnt) o.cnt[k] = num(m.cnt[k], 0, 1e7, 0);
     if (m.paint && typeof m.paint === 'object') { o.paint.c = int(m.paint.c, 0, PAINTS.length - 1, 0); o.paint.a = int(m.paint.a, 0, ACCENTS.length - 1, 0); o.paint.num = int(m.paint.num, 0, 99, 24); }
     o.klass = int(m.klass, 0, CAR_CLASSES.length - 1, 0); o.hall = Career2.sanHall(m.hall);
+    if (m.cups && typeof m.cups === 'object') { o.cups = {}; for (const d of DISCIPLINES) { const c = m.cups[d.id]; if (c && typeof c === 'object') { const pts = {}; if (c.pts && typeof c.pts === 'object') for (const id of Object.keys(c.pts).slice(0, 40)) pts[int(+id, 0, 99, 0)] = int(c.pts[id], 0, 99999, 0); o.cups[d.id] = { r: int(c.r, 0, 5, 0), pts, best: int(c.best, 0, 3, 0) }; } } }
+    if (m.daily && typeof m.daily === 'object') o.daily = { d: int(m.daily.d, 0, 99999999, 0), best: int(m.daily.best, 0, 3, 0), n: int(m.daily.n, 0, 9999, 0) };
     if (!Ach.paintOk(o, o.paint.c)) o.paint.c = 0; if (!Ach.classOk(o, o.klass)) o.klass = 0;      // jamais une peinture ou une classe non débloquée
     return o;
   }

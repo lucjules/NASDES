@@ -129,9 +129,7 @@ Object.assign(Game, {
     const m = this.root.meta, p = this.player, body = PAINTS[m.paint.c].c, acc = ACCENTS[m.paint.a];
     if (p.color === body && p.accent === acc && p.num === m.paint.num) return;
     p.color = body; p.accent = acc; p.num = m.paint.num; p.fxPal = null;
-    const g = buildCarGeometry(body, acc); p.bodyMesh.geometry.dispose(); p.geo = g; p.bodyMesh.geometry = g;
-    p.restPos = g.attributes.position.array.slice(); p.baseCol = g.attributes.color.array.slice(); p.dentAmt = new Float32Array(g.attributes.position.count);
-    p.decals.geometry.dispose(); p.decals.geometry = buildDecalGeometry(p.num);
+    rebuildCar(p, p.kind || 'stock');
   },
 
   /* ---------- modes spéciaux ---------- */
@@ -139,7 +137,7 @@ Object.assign(Game, {
     this.special = { id: mode, track: trackId }; this.setMode('quick'); this.trackOverride = trackId; this.hideTitle();
     this.startRace(); const R = this.race; R.state = 'grid'; R.t = 0; this.hideGarage();
   },
-  endSpecial() { this.special = null; this.trackOverride = null; },
+  endSpecial() { if (typeof Duo !== 'undefined' && Duo.on) Duo.stop(this); this.special = null; this.trackOverride = null; },
   /* règlement d'un mode spécial : médaille, record ; aucun argent */
   settleSpecial() {
     const p = this.player, sp = this.special, meta = this.root.meta, out = p.out, rank = out ? 0 : (p.finishPos || p.rank);

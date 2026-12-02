@@ -46,12 +46,12 @@ const AI = (() => {
   /* vitesse max tenable d'ici ~260 m : limite d'adhérence dans chaque virage à venir, avec anticipation du freinage */
   function speedLimit(car, latT) {
     const ai = car.ai, g = gripOf(car), s = car.pj.s;
-    const k = (0.945 + 0.05 * ai.skill + 0.01 * ai.aggr) * CFG.ai.pace * Diff.pace * Meta.paceMul(ai, Game);
+    const k = (0.945 + 0.05 * ai.skill + 0.01 * ai.aggr) * CFG.ai.pace * Diff.pace * Meta.paceMul(ai, Game) * (T.dirt ? 0.93 : 1);        // terre battue : marge, la voiture glisse
     let best = 1e9;
     for (let d = 0; d <= 260; d += 20) {
       const r = T.cornerRadius(s + d, latT); if (r === Infinity) continue;       // rayon réel du couloir : virage à gauche ou à droite
       const lim = k * Math.sqrt(g * Math.max(40, r));
-      best = Math.min(best, Math.sqrt(lim * lim + 2 * ABRAKE * d));
+      best = Math.min(best, Math.sqrt(lim * lim + 2 * ABRAKE * (T.dirt ? 0.7 : 1) * d));
     }
     return best;
   }
@@ -101,6 +101,12 @@ const AI = (() => {
     }
     if (lead && !yellow && (lead.id && car.id && Meta.teamOf(lead.id) === Meta.teamOf(car.id) || (ai.revenge > 0 && lead === G.player))) {     // coéquipier devant : on colle pour l'aspiration ; rancune : on lui colle au pare-chocs
       const g2 = gapDes * (ai.revenge > 0 ? 0.35 : 0.6); if (g2 < gapDes) { vLim = Math.max(vLim, lead.vs + Math.sqrt(2 * 7 * Math.max(0, leadDs - CAR_L - g2))); gapDes = g2; }
+    }
+    if (T.cross && !yellow && v > 8) for (const c of T.cross) {                    // circuit en 8 : celui qui arrive le premier au croisement passe
+      for (const [mine, other] of [[c.sA, c.sB], [c.sB, c.sA]]) {
+        const d1 = T.wrapDelta(mine, pj.s); if (d1 < 0 || d1 > 90) continue; const t1 = d1 / v;
+        for (const o of G.cars) { if (o === car || o.gone) continue; const d2 = T.wrapDelta(other, o.pj.s), v2 = Math.max(5, Math.hypot(o.vx, o.vz)); if (d2 < -4 || d2 > 90) continue; const t2 = d2 / v2; if (Math.abs(t1 - t2) < 0.9 && (t2 < t1 || (t2 === t1 && o.id < car.id))) vLim = Math.min(vLim, v * 0.7); }
+      }
     }
     const hazard = threat !== null && threatTtc < 4.5;       // on fonce sur une voiture bien plus lente (arrêtée, accidentée...)
 

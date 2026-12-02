@@ -43,8 +43,10 @@ function buildWorld(parent) {
   const ptf = (i, f, lat, y) => [X[i] + (X[i + 1] - X[i]) * f + (LX[i] + (LX[i + 1] - LX[i]) * f) * lat, y, Z[i] + (Z[i + 1] - Z[i]) * f + (LZ[i] + (LZ[i + 1] - LZ[i]) * f) * lat];      // point intermédiaire entre deux échantillons
 
   /* ruban collé à la surface (suit le devers) entre deux écarts latéraux */
+  const crossSkip = (i, latA, latB) => { if (!Track.cross) return false; const s = i * ds, road = Math.abs(latA) <= HW + 0.01 && Math.abs(latB) <= HW + 0.01; if (road) return Track.nearCross(s, HW + 3, 'B'); if (Track.nearCross(s, 36)) return true; const p = pt(i, (latA + latB) / 2, 0), q = pt(i, latA, 0), r = pt(i, latB, 0); return Track.onOtherRoad(p[0], p[2], s, 4) || Track.onOtherRoad(q[0], q[2], s, 4) || Track.onOtherRoad(r[0], r[2], s, 4); };
   function strip(latA, latB, yOff, colFn) {
     for (let i = 0; i < N; i++) {
+      if (crossSkip(i, latA, latB)) continue;
       const col = colFn(i); if (!col) continue;
       B.quad(pt(i, latA, hh(i, latA) + yOff), pt(i, latB, hh(i, latB) + yOff), pt(i + 1, latB, hh(i + 1, latB) + yOff), pt(i + 1, latA, hh(i + 1, latA) + yOff), col, UP);
     }
@@ -52,6 +54,7 @@ function buildWorld(parent) {
   /* ruban à hauteurs explicites */
   function strip2(latA, yA, latB, yB, colFn) {
     for (let i = 0; i < N; i++) {
+      if (crossSkip(i, latA, latB)) continue;
       const col = colFn(i); if (!col) continue;
       B.quad(pt(i, latA, yA(i)), pt(i, latB, yB(i)), pt(i + 1, latB, yB(i + 1)), pt(i + 1, latA, yA(i + 1)), col, UP);
     }
@@ -59,13 +62,14 @@ function buildWorld(parent) {
   /* paroi verticale à écart latéral fixe, tournée vers `dir` (+1 = vers la gauche/intérieur) */
   function wall(lat, y0, hgt, dir, colFn) {
     for (let i = 0; i < N; i++) {
+      if (Track.cross && (Track.nearCross(i * ds, 34) || (() => { const p = pt(i, lat, 0); return Track.onOtherRoad(p[0], p[2], i * ds, 5); })())) continue;      // circuit en 8 : ouverture des murs là où ils couperaient l'autre branche
       const col = colFn(i); if (!col) continue;
       const a = y0(i), b = y0(i + 1);
       B.quad(pt(i, lat, a), pt(i, lat, a + hgt), pt(i + 1, lat, b + hgt), pt(i + 1, lat, b), col, [LX[i] * dir, 0, LZ[i] * dir]);
     }
   }
 
-  const A1 = rgb(0x3c424c), A2 = rgb(0x383e48), WHITE = rgb(0xf2f4f7), YELLOW = rgb(0xffd23f);
+  const DIRT = Track.dirt, A1 = rgb(DIRT ? 0x7a5333 : 0x3c424c), A2 = rgb(DIRT ? 0x744e30 : 0x383e48), WHITE = rgb(0xf2f4f7), YELLOW = rgb(0xffd23f);
   const outerH = (i) => hh(i, -HW);
   // asphalte, bande plate jusqu'au mur, lignes
   strip(-HW, HW, 0, (i) => ((i / 12) | 0) & 1 ? A1 : A2);
@@ -74,8 +78,7 @@ function buildWorld(parent) {
     strip(-HW - AO, -HW, 0, () => rgb(0x59606c)); strip(-HW - AO, -HW - AO + 0.5, 0.05, () => YELLOW);
     strip(Track.wallLat, -HW - AO, 0, (i) => ((i / 6) | 0) & 1 ? G1o : G2o);
   } else strip2(Track.wallLat, outerH, -HW, outerH, () => A1);
-  strip(-HW + 0.3, -HW + 0.9, 0.05, () => WHITE);
-  strip(HW - 0.9, HW - 0.3, 0.05, () => WHITE);
+  if (!DIRT) { strip(-HW + 0.3, -HW + 0.9, 0.05, () => WHITE); strip(HW - 0.9, HW - 0.3, 0.05, () => WHITE); }
   // accotement intérieur + ligne jaune + herbe striée
   strip(HW, Track.apronLat, 0, () => rgb(0x59606c));
   strip(Track.apronLat - 0.5, Track.apronLat, 0.05, () => YELLOW);
@@ -182,7 +185,7 @@ function buildWorld(parent) {
   // sol, lac de l'infield, bannière du portique
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), new THREE.MeshLambertMaterial({ color: 0x3a9b57 }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.4; parent.add(ground);   // bien sous la piste : pas de z-fighting
-  if (Track.def.id !== 'roval') {                                                       // lac de l'infield, proportionné à la piste
+  if (Track.def.id !== 'roval' && !Track.def.noLake && Track.def.id !== 'road') {                                                       // lac de l'infield, proportionné à la piste
     const lr = clamp(Track.R1 * 0.3, 22, 60), lake = new THREE.Mesh(new THREE.CircleGeometry(lr, 28), new THREE.MeshLambertMaterial({ color: 0x3b9ad9 }));
     lake.rotation.x = -Math.PI / 2; lake.scale.set(2.3, 1.0, 1); lake.position.set(0, -0.3, 0); parent.add(lake);
   }

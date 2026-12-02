@@ -4,7 +4,7 @@
    manches à points, prolongation vert-blanc-damier, direction de course (pénalités, avertissements), qualifications,
    arrêts aux stands pilotés (limiteur, boîte, mini-jeu des mécanos), difficulté fine (0-100)
    ===================================================================== */
-const FIELD = { short: 16, inter: 22, super: 30, roval: 22 };            // nombre de voitures selon le circuit
+const FIELD = { short: 16, inter: 22, super: 30, roval: 22, dirt: 16, tri: 26, eight: 18, road: 20 };            // nombre de voitures selon le circuit
 const REAL_LAPS = { short: 400, inter: 267, super: 188, roval: 109 };   // tours d'une vraie course sur ce tracé (100 %)
 const DIST = [{ min: 5 }, { min: 7 }, { min: 10 }, { pct: 5 }, { pct: 10 }, { pct: 25 }, { pct: 50 }, { pct: 100 }];
 const CORE = 22;                                                       // titulaires (ids 0-21) ; les invités (22+) ne marquent pas de points au championnat

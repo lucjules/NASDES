@@ -138,10 +138,10 @@ class Car {
   }
   /* pose la voiture sur la piste à (s, lat), à l'arrêt, dans le sens de la course */
   place(s, lat) {
-    const f = Track.frame(s, {});
+    const f = Track.frame(s, {}); this.pj.s = Track.wrap(s);
     this.x = f.x + f.lx * lat; this.z = f.z + f.lz * lat; this.th = f.th;
     this.vx = this.vz = this.w = 0; this.thr = this.brk = this.steer = 0; this.impact = 0;
-    Track.project(this.x, this.z, this.pj);
+    Track.project(this.x, this.z, this.pj, this.pj.s);
     this.prevS = this.pj.s; this.visInit = false;
     return this;
   }
@@ -185,7 +185,7 @@ function carPerf(car, out) {
   }
   if (Phys.fuel) { const fm = car.fuel * FUEL.kg / 1500; vm *= 1 - 0.08 * fm; ac *= 1 - 0.9 * fm; br *= 1 - 0.6 * fm; g *= 1 - 0.35 * fm; }
   vm *= 1 - 0.0045 * Phys.windK * Weather.head(car);
-  out.grip *= g; out.vMax *= vm; out.accel *= ac; out.brake *= br;
+  out.grip *= g * Track.gripK; out.vMax *= vm; out.accel *= ac; out.brake *= br * (Track.dirt ? 0.8 : 1);      // terre battue : moins d'adhérence et de freinage (l'IA et les aides le savent)
   if (car.push || car.tail) out.vMax *= 1 + 0.028 * (car.push || 0) + 0.02 * Math.min(1, car.tail || 0);                                   // poussé par la voiture de derrière (poussette) : le duo va plus vite
   Mech.perf(car, out, vr);
   return out;
@@ -268,7 +268,7 @@ function stepCar(car, h) {
     }
   }
   collideWalls(car);
-  Track.project(car.x, car.z, pj);
+  Track.project(car.x, car.z, pj, pj.s);
   car.vf = vf; car.vl = vl;
   car.vs = car.vx * Math.sin(pj.th) + car.vz * Math.cos(pj.th);   // vitesse le long de la piste (≠ vf quand on dérape)
   car.aLong = h > 1e-6 ? (vf - vfStart) / h : 0;   // garde : un pas nul ne doit jamais produire de NaN
@@ -309,8 +309,9 @@ function collideWalls(car) {
     for (let k = 0; k < 4; k++) {   // 4 coins du rectangle orienté
       const a = (k & 1) ? hw : -hw, b = (k & 2) ? hl : -hl;
       const cx = a * cosT + b * sinT, cz = -a * sinT + b * cosT;
-      Track.project(car.x + cx, car.z + cz, _wp);
+      Track.project(car.x + cx, car.z + cz, _wp, car.pj.s);
       let pen = 0, sg = 0;
+      if (Track.cross && Track.nearCross(_wp.s, 28)) continue;                     // circuit en 8 : pas de mur dans le croisement
       if (_wp.lat < Track.wallLat) { pen = Track.wallLat - _wp.lat; sg = 1; }
       else if (_wp.lat > Track.infLat) { pen = _wp.lat - Track.infLat; sg = -1; }
       if (pen > worst) { worst = pen; nx = sg * _wp.lx; nz = sg * _wp.lz; rx = cx; rz = cz; }
