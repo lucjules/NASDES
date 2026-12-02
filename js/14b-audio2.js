@@ -173,6 +173,7 @@ const Chatter = (() => {
     pitIn: ['Entre aux stands, on t\'attend.'], pitOut: ['Bon arrêt. Sors proprement, attention au trafic.'],
     win: ['VICTOIRE ! Magnifique, bravo à toute l\'équipe !'], podium: ['Podium ! Superbe course.'], fin: ['Course terminée, P{n}. On analysera ça.'], out: ['Course terminée pour toi. On fera mieux la prochaine fois.'],
     rival: ['Ton rival {n} est juste {d} toi.'],
+    stage: ['Fin de la manche {n} : P{r}, +{p} points.'], penalty: ['Pénalité ! Passe par les stands dans les 3 tours.'], warn: ['Attention : la direction de course t\'a à l\'œil après ce contact.'],
     flat: ['Crevaison ! Rentre aux stands, doucement.'], heat: ['Le moteur chauffe ({n} °C) : sors de l\'aspiration pour le refroidir.'], engine: ['Le moteur a lâché… c\'est fini pour aujourd\'hui.'], flip: ['Tu as fait un tonneau ! Tu m\'entends ?'], parts: ['Tu as perdu une pièce : la voiture va manquer d\'appui.']
   };
   const CAST = {
@@ -180,6 +181,7 @@ const Chatter = (() => {
     lead: ['{a} prend la tête de la course !', 'Changement de leader : {a} passe devant.'], crash: ['Gros accrochage pour {a} ! Ça risque de faire un drapeau jaune.'],
     yellow: ['Drapeau jaune, la course est neutralisée.'], green: ['Le drapeau vert est de retour, la course repart.'], rain: ['Les premières gouttes tombent sur le circuit !'], rainHard: ['La pluie s\'intensifie : les pilotes vont souffrir.'], dry: ['La piste sèche peu à peu, les pilotes retrouvent de l\'adhérence.'],
     lastLap: ['C\'est le dernier tour ! {a} mène devant {b}.'], half: ['Mi-course. {a} est toujours devant, mais rien n\'est joué.'],
+    stage: ['{a} remporte la manche {n} !'],
     flip: ['{a} part en tonneau ! Quel accident !'], engine: ['Casse moteur pour {a} : abandon.'],
     win: ['{a} remporte la course !'], win2: ['Quelle performance. {b} termine deuxième.']
   };
@@ -266,6 +268,8 @@ const Chatter = (() => {
     if (ev.a === p || ev.b === p) { if (S.t - S.crashT > 8) { S.crashT = S.t; radio('crash', null, 3); } }
     else if (S.t - S.crashT > 10) { S.crashT = S.t; cast('crash', { a: ev.a.name }, null, 2); }
   }
+  function stage(G, k, win, pts) { const r = G.order.filter((c) => !c.out).indexOf(G.player) + 1; radio('stage', { n: k + 1, r, p: pts }, 3); if (win) cast('stage', { a: win === G.player ? T('Toi') : win.name, n: k + 1 }, null, 3); }
+  function penalty(G, car, why) { radio(why === 'warn' ? 'warn' : 'penalty', null, 3); }
   function mech(G, car, kind) {               // panne ou accident spectaculaire
     if (!S) return; const me = car === G.player;
     if (me) radio(kind === 'flat' ? 'flat' : kind === 'engine' ? 'engine' : 'flip', null, 3);
@@ -277,5 +281,5 @@ const Chatter = (() => {
     if (win) { cast('win', { a: win.name }, 0, 3); if (sec) setTimeout(() => cast('win2', { b: sec.name }, 1, 3), 4500); }
     Sfx.cheer();
   }
-  return { reset, update, impact, finish, mech, RADIO, CAST, log: LOG, get state() { return S; } };
+  return { reset, update, impact, finish, mech, stage, penalty, RADIO, CAST, log: LOG, get state() { return S; } };
 })();

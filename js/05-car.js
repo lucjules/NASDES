@@ -219,7 +219,8 @@ function stepCar(car, h) {
     if (vf > 0.3) vf = Math.max(0, vf - pf.brake * brk * h);
     else if (thr <= 0) vf = Math.max(-PH.revMax, vf - PH.revAccel * brk * h);   // marche arrière
   }
-  if (Caution.cap > 0 && vf > Caution.cap + 1) vf = Math.max(Caution.cap + 1, vf - 9 * h);   // limiteur sous drapeau jaune
+  const cap = car.capV || Caution.cap;
+  if (cap > 0 && vf > cap + 1) vf = Math.max(cap + 1, vf - 9 * h);           // vitesse imposée sous neutralisation (voiture de sécurité)
   if (surf === 2) { const d = Math.exp(-PH.grassDrag * h); vf *= d; vl *= d; }
   if (flip) { vf *= Math.exp(-0.9 * h); vl *= Math.exp(-0.7 * h); }               // tonneau : la voiture glisse et ralentit fort
 

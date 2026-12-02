@@ -43,7 +43,7 @@ const Pit = (() => {
     if (p.stage === 'in') {
       if (ss < PT.entryS) return lerp(p.lat0, apr(), smooth01((ss - p.takeS) / (PT.entryS - p.takeS)));
       if (ss < PT.laneStart) return lerp(apr(), PT.lat, smooth01((ss - PT.entryS) / (PT.laneStart - PT.entryS)));
-      if (ss < p.sStall - 30) return PT.lat;
+      if (ss < p.sStall - 30 || p.pass) return PT.lat;                     // pénalité : on traverse la voie sans s'arrêter
       return lerp(PT.lat, PT.stallLat, smooth01((ss - (p.sStall - 30)) / 23));     // axe de la boîte atteint 7 m avant l'arrêt
     }
     if (ss < p.sStall + 21) return lerp(PT.stallLat, PT.lat, smooth01((ss - (p.sStall + 1)) / 20));
@@ -56,7 +56,7 @@ const Pit = (() => {
     let v = 1e9;
     if (ss < PT.laneStart) v = Math.sqrt(PT.limit * PT.limit + 2 * 6 * (PT.laneStart - ss));     // freinage progressif (6 m/s²) : ceux qui suivent ont le temps de réagir
     else if (ss < PT.laneEnd) v = PT.limit;
-    if (p.stage === 'in') { const d = p.sStall - ss; if (d < 60) v = Math.min(v, Math.sqrt(2 * 5 * Math.max(d - 0.3, 0)) + 0.3); }
+    if (p.stage === 'in' && !p.pass) { const d = p.sStall - ss; if (d < 60) v = Math.min(v, Math.sqrt(2 * 5 * Math.max(d - 0.3, 0)) + 0.3); }
     return v;
   }
   return { stallS, stallOf, targetLat, speedCap };

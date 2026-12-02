@@ -24,7 +24,7 @@ const CFG = {
     wallGap: 1.0,       // distance entre bord d'asphalte et mur extérieur
     infield: 44         // largeur de l'intérieur avant la barrière (m, depuis le bord d'asphalte)
   },
-  race: { cars: 22, laps: 10, gridGap: 9, playerSlot: 12, goTime: 5, paceSpeed: 30, cautionMin: 35, cautionMax: 90,
+  race: { cars: 22, maxCars: 30, laps: 10, gridGap: 9, playerSlot: 12, goTime: 5, paceSpeed: 30, cautionMin: 35, cautionMax: 90,
     grace: [[0, 1], [6, 0.5], [10, 0.25]] },   // protection du départ du joueur selon l'aide choisie (aucune / légère / forte) : [durée (s) après GO, multiplicateur des dégâts]
   pit: {                // complexe des stands : côté intérieur de la ligne droite des stands (abscisses s signées, 0 = ligne d'arrivée)
     lat: 20, stallLat: 27.2,                  // axe de la voie des stands / des boîtes (écart latéral, + = vers l'intérieur)
