@@ -764,3 +764,34 @@ Object.assign(I18N.en, {
 "{a} remporte la course !": "{a} wins the race!",
 "Quelle performance. {b} termine deuxième.": "What a performance. {b} finishes second."
 });
+
+/* Lot 9 : conduite, mécanique */
+Object.assign(I18N.en, {
+"CREVAISON": "PUNCTURE",
+"CREVAISON !": "PUNCTURE!",
+"MOTEUR {n} °C": "ENGINE {n} °C",
+"AILERON PERDU": "SPOILER LOST",
+"LAME AVANT PERDUE": "SPLITTER LOST",
+"TONNEAU !": "ROLLOVER!",
+"#{n} {name} part en tonneau !": "#{n} {name} is flipping!",
+"CASSE MOTEUR !": "ENGINE FAILURE!",
+"#{n} {name} : casse moteur": "#{n} {name}: engine failure",
+"Boîte de vitesses": "Gearbox",
+"Manuelle : F / Maj pour monter, V / Ctrl pour descendre (croix haut / bas à la manette, boutons + / − en tactile)": "Manual: F / Shift to shift up, V / Ctrl to shift down (D-pad up / down on a gamepad, + / − buttons on touch)",
+"Automatique": "Automatic",
+"Manuelle": "Manual",
+"Effets de vitesse": "Speed effects",
+"Vibrations et traînées à haute vitesse": "Shake and speed streaks at high speed",
+"Aucun": "None",
+"Légers": "Light",
+"Forts": "Strong",
+"Crevaison ! Rentre aux stands, doucement.": "Puncture! Bring it to the pits, gently.",
+"Le moteur chauffe ({n} °C) : sors de l'aspiration pour le refroidir.": "The engine is hot ({n} °C): pull out of the draft to cool it.",
+"Le moteur a lâché… c'est fini pour aujourd'hui.": "The engine let go… that's it for today.",
+"Tu as fait un tonneau ! Tu m'entends ?": "You rolled over! Can you hear me?",
+"Tu as perdu une pièce : la voiture va manquer d'appui.": "You lost a part: the car will be short on downforce.",
+"{a} part en tonneau ! Quel accident !": "{a} goes flipping! What a crash!",
+"Casse moteur pour {a} : abandon.": "Engine failure for {a}: out of the race.",
+"Monter un rapport": "Shift up",
+"Descendre un rapport": "Shift down"
+});

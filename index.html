@@ -15,10 +15,11 @@
 </head>
 <body>
 <div id="stage"></div>
+<div id="speedfx"></div>
 
 <div id="hud">
   <div id="left">
-    <div class="panel" id="spdBox"><div><span id="spd">0</span> <small id="spdUnit">km/h</small></div><div id="gaps"><span id="gapA"></span><span id="gapB"></span></div><div id="surf"></div>
+    <div class="panel" id="spdBox"><div><span id="spd">0</span> <small id="spdUnit">km/h</small><b id="gearN">N</b></div><div id="rpm"><i id="rpmFill"></i></div><div id="mech"></div><div id="gaps"><span id="gapA"></span><span id="gapB"></span></div><div id="surf"></div>
       <div id="dmg"><span>DÉGÂTS</span> <b id="dmgPct">0%</b><div class="bar"><i id="dmgFill"></i></div></div>
       <div id="tire"><span>PNEUS</span> <b id="tirePct">0%</b><div class="bar"><i id="tireFill"></i></div></div>
       <div id="fuel" style="display:none"><span>CARBURANT</span> <b id="fuelTxt"></b><div class="bar"><i id="fuelFill"></i></div></div></div>
@@ -61,6 +62,7 @@
   </div>
   <div id="pedalZone">
     <div class="pedal" id="btnPit" role="button">STANDS</div>
+    <div id="gearBtns"><div class="pedal" id="btnGup" role="button">+</div><div class="pedal" id="btnGdn" role="button">−</div></div>
     <div id="pedalRow"><div class="pedal" id="btnBrake" role="button">FREIN</div><div class="pedal" id="btnGas" role="button">GAZ</div></div>
   </div>
 </div>
@@ -166,6 +168,7 @@
 <script src="js/04c-scenery.js"></script>
 <script src="js/04b-phys.js"></script>
 <script src="js/05-car.js"></script>
+<script src="js/05b-mech.js"></script>
 <script src="js/06-fx.js"></script>
 <script src="js/06b-night.js"></script>
 <script src="js/07-pit.js"></script>

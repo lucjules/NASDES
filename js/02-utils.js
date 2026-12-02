@@ -26,7 +26,7 @@ function fmtTime(t) {
 /* Constructeur de géométrie : fusionne des triangles colorés (couleurs par sommet)
    en UNE géométrie => 1 seul appel de dessin pour tout le décor / toute une voiture. */
 class GeoBuilder {
-  constructor() { this.p = []; this.c = []; this.m = []; }   // m : 1 = sommet qui peut se déformer (carrosserie), 0 = rigide (roues, feux)
+  constructor() { this.p = []; this.c = []; this.m = []; this.q = []; }      // q : identifiant de pièce détachable (0 = aucune)   // m : 1 = sommet qui peut se déformer (carrosserie), 0 = rigide (roues, feux)
   tri(a, b, c, col, hint) {
     if (hint) {   // oriente le triangle pour que sa face avant regarde dans la direction `hint`
       const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
@@ -36,12 +36,12 @@ class GeoBuilder {
     }
     this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
     this.c.push(col[0], col[1], col[2], col[0], col[1], col[2], col[0], col[1], col[2]);
-    this.m.push(1, 1, 1);
+    this.m.push(1, 1, 1); this.q.push(0, 0, 0);
   }
   quad(a, b, c, d, col, hint) { this.tri(a, b, c, col, hint); this.tri(a, c, d, col, hint); }
   /* ajoute une THREE.BufferGeometry ; colorFn(cx,cy,cz,nx,ny,nz) -> [r,g,b] par triangle */
-  addGeo(geo, matrix, colorFn, mask) {
-    const mk = mask === undefined ? 1 : mask;
+  addGeo(geo, matrix, colorFn, mask, part) {
+    const mk = mask === undefined ? 1 : mask, pq = part || 0;
     const g = geo.index ? geo.toNonIndexed() : geo;
     const pa = g.attributes.position;
     const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
@@ -53,7 +53,7 @@ class GeoBuilder {
       const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
       const cx = (v[0].x + v[1].x + v[2].x) / 3, cy = (v[0].y + v[1].y + v[2].y) / 3, cz = (v[0].z + v[1].z + v[2].z) / 3;
       const col = colorFn(cx, cy, cz, nx, ny, nz);
-      for (let k = 0; k < 3; k++) { this.p.push(v[k].x, v[k].y, v[k].z); this.c.push(col[0], col[1], col[2]); this.m.push(mk); }
+      for (let k = 0; k < 3; k++) { this.p.push(v[k].x, v[k].y, v[k].z); this.c.push(col[0], col[1], col[2]); this.m.push(mk); this.q.push(pq); }
     }
   }
   /* découpe la géométrie en tuiles carrées (cell mètres) : chaque tuile a sa propre sphère englobante, donc le GPU ignore celles qui sont hors champ */
@@ -74,7 +74,7 @@ class GeoBuilder {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.computeVertexNormals();   // géométrie non indexée => normales par face (aspect « low poly »)
-    g.userData.mask = new Float32Array(this.m);
+    g.userData.mask = new Float32Array(this.m); g.userData.part = new Uint8Array(this.q);
     return g;
   }
 }

@@ -15,4 +15,4 @@ function frame(now) {
 if (gameReady) requestAnimationFrame((t) => { last = t; frame(t); const l = $('loading'); if (l) { l.classList.add('off'); setTimeout(() => l.remove(), 500); } });
 
 /* accès pour les tests / le réglage depuis la console */
-window.NASDES = { Phys, PHYS_MODES, COMP, FUEL, Weather, SETUP_DEF, SETUP_PRESETS, setPhysMode, TRACKS, TRACK_ORDER, Career, Assist, Cond, THREE, CFG, Track, Game, Input, ChaseCam, BCam, Mirror, Replay, Photo, Voice, Chatter, Sfx, Music, Synth, FxSound, Car, stepCar, AI, LIVERIES, Caution, Impacts, FX, Pit, PitCrew, Sound, MiniMap, Diff, SETTINGS, Save, carPerf, collideCars, obbContact, resolveCars, hitCar, dentCar, damageFor, flushDents };
+window.NASDES = { Phys, PHYS_MODES, COMP, FUEL, Weather, SETUP_DEF, SETUP_PRESETS, setPhysMode, TRACKS, TRACK_ORDER, Career, Assist, Cond, THREE, CFG, Track, Game, Input, ChaseCam, BCam, Mirror, Replay, Photo, Gearbox, Mech, Parts, Voice, Chatter, Sfx, Music, Synth, FxSound, Car, stepCar, AI, LIVERIES, Caution, Impacts, FX, Pit, PitCrew, Sound, MiniMap, Diff, SETTINGS, Save, carPerf, collideCars, obbContact, resolveCars, hitCar, dentCar, damageFor, flushDents };

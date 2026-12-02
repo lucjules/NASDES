@@ -111,9 +111,11 @@ const CFG = {
     scrub: 0.05,        // perte de vitesse en virage (proportionnelle au dérapage corrigé)
     maxSteer: 0.6,      // braquage max géométrique (rad)
     revMax: 12, revAccel: 7,
-    yawTau: 0.09,       // inertie de rotation (s)
+    yawTau: 0.11,       // inertie de rotation (s) : la voiture tourne progressivement
+    counterLoss: 0.5,   // perte d'autorité du volant en glissade quand on contre-braque (0.92 sinon)
+    steerTau: 0.06, steerTauV: 0.11,   // inertie de la direction du joueur : 0,06 s à l'arrêt, 0,17 s à pleine vitesse
     yawAcc: 4, yawAccLow: 12,   // accélération angulaire max que les pneus peuvent imposer (rad/s²), plus grande à basse vitesse
-    draftV: 0.045, draftA: 0.30, draftGrip: 0.04,   // aspiration : vitesse max, accélération, perte d'appui en virage
+    draftV: 0.07, draftA: 0.45, draftGrip: 0.045, draftRange: 30, draftTrain: 0.2,   // aspiration : vitesse max, accélération, perte d'appui, portée (m), bonus des trains de voitures
     wallE: 0.25, wallMu: 0.3,
     carE: 0.25, carMu: 0.25   // rebond et frottement voiture/voiture
   }
