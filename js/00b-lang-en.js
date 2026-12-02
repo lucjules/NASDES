@@ -1614,3 +1614,13 @@ Object.assign(I18N.en, {
 
 /* OVALIA 2 · lot 8 : trophées remis à jour */
 Object.assign(I18N.en, { "Ton pilote": "Your driver", "MANCHE SUIVANTE": "NEXT ROUND", "Être promu en carrière.": "Get promoted in a career.", "Atteindre la division Élite.": "Reach the Elite division.", "Remporter le titre en division Élite.": "Win the Elite division title." });
+
+/* OVALIA 3 · lot 1 : graphismes et performances */
+Object.assign(I18N.en, {
+"Ultra bas": "Ultra low", "Distance d'affichage": "Draw distance", "Plus courte : moins de décor au loin, plus fluide": "Shorter: less distant scenery, smoother",
+"Courte": "Short", "Moyenne": "Medium", "Longue": "Long", "Images par seconde": "Frames per second", "30 économise la batterie ; Illimité suit l'écran": "30 saves battery; Unlimited follows the screen",
+"Illimité": "Unlimited", "Économie de batterie": "Battery saver", "Course limitée à 30 images/s, menus à 15 images/s et en résolution réduite": "Race capped at 30 fps, menus at 15 fps and lower resolution",
+"Compteur d'images/s": "FPS counter", "Masqué": "Hidden", "Affiché": "Shown", "Flou de vitesse (Hyper)": "Motion blur (Hyper)", "Profondeur de champ (Hyper)": "Depth of field (Hyper)",
+"Le lointain est légèrement flou": "Distant things are slightly blurred", "Vignettage (Hyper)": "Vignette (Hyper)", "Étalonnage des couleurs (Hyper)": "Colour grading (Hyper)",
+"Le jeu rame : niveau graphique Auto abaissé à {l}": "The game is struggling: Auto graphics lowered to {l}", "Le jeu rame : essaie un niveau graphique plus bas (Réglages)": "The game is struggling: try a lower graphics level (Settings)"
+});

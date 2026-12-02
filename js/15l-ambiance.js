@@ -120,9 +120,9 @@ const Post = (() => {
     const U = mat.uniforms, p = G.player, o = G.profile.opt, racing = G.race.state === 'green' || G.race.state === 'finished', chase = ChaseCam.mode < 3 && !Photo.on && !Replay.on.v;
     const calm = !!o.motion || !o.sfx || G.paused || !racing || G.overlayOpen();
     U.uNear.value = camera.near; U.uFar.value = camera.far;
-    U.uSpeed.value = calm ? 0 : clamp((Math.hypot(p.vx, p.vz) - 45) / 40, 0, 1) * (o.sfx === 2 ? 0.045 : 0.025);
-    U.uFocus.value = Math.max(6, camera.position.distanceTo(PV.set(p.x, p.y + 0.8, p.z)) * 2.2); U.uDof.value = chase && racing && !o.motion ? 1 : Photo.on ? 0.6 : 0;
-    U.uVig.value = Look.level >= 4 ? 0.36 : 0.3; U.uWarm.value = G.look && G.look.night ? -0.01 : 0.015;
+    U.uSpeed.value = calm || !o.fxBlur ? 0 : clamp((Math.hypot(p.vx, p.vz) - 45) / 40, 0, 1) * (o.sfx === 2 ? 0.045 : 0.025);
+    U.uFocus.value = Math.max(6, camera.position.distanceTo(PV.set(p.x, p.y + 0.8, p.z)) * 2.2); U.uDof.value = !o.fxDof ? 0 : chase && racing && !o.motion ? 1 : Photo.on ? 0.6 : 0;          // chaque effet a son réglage
+    U.uVig.value = !o.fxVig ? 0 : Look.level >= 4 ? 0.36 : 0.3; U.uWarm.value = !o.fxGrade ? 0 : G.look && G.look.night ? -0.01 : 0.015; U.uSat.value = o.fxGrade ? 1.08 : 1; U.uCon.value = o.fxGrade ? 0.16 : 0;
     R.setRenderTarget(rt); R.render(sc, camera); R.setRenderTarget(null); R.render(scene, cam);
   }
   return { render, wanted };

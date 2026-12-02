@@ -22,7 +22,7 @@ let _adTex = null;
 /* S : contexte fourni par buildWorld (maillages d'échantillons de la piste, aides de placement) */
 function buildScenery(B, S, parent) {
   const { N, ds, pt, hh, E, lat0, tierD, tierH, standTiers, M, UP, strip, outerH } = S, PT = CFG.pit;
-  const LV = S.level == null ? 2 : S.level, dens = [0.35, 0.7, 1, 1.6][LV];          // 3 : Hyper (décor dense)                                            // niveau de détail : 0 léger · 1 moyen · 2 complet
+  const LV = S.level == null ? 2 : S.level, dens = LV < 0 ? 0 : [0.35, 0.7, 1, 1.6][LV];          // 3 : Hyper (décor dense)                                            // niveau de détail : 0 léger · 1 moyen · 2 complet
   // ---- bandes de gomme dans les virages (la trajectoire basse et la haute)
   const RUB = rgb(0x30353d), RUB2 = rgb(0x343a43);
   const inCorner = (i) => isFinite(Track.cornerRadius(i * ds, 0));
@@ -31,8 +31,8 @@ function buildScenery(B, S, parent) {
   // ---- grillage pare-débris derrière le mur : poteaux + deux lisses
   const postG = new THREE.BoxGeometry(0.14, 4.2, 0.14), RAIL = rgb(0x59606c), POST = rgb(0x7d8594);
   const fl = Track.wallLat - 0.3;
-  for (let i = 0; i < N; i += (LV === 0 ? 6 : 3)) { if (Track.cross && (Track.nearCross(i * ds, 36) || Track.onOtherRoad(pt(i, fl, 0)[0], pt(i, fl, 0)[2], i * ds, 5))) continue; const p = pt(i, fl, outerH(i) + 1.3 + 2.1); B.addGeo(postG, M.makeTranslation(p[0], p[1], p[2]), () => POST, 0); }
-  for (const hgt of (LV === 0 ? [] : LV === 1 ? [3.9] : [2.0, 3.9])) for (let i = 0; i < N; i++) {
+  for (let i = 0; i < N; i += (LV <= 0 ? 6 : 3)) { if (Track.cross && (Track.nearCross(i * ds, 36) || Track.onOtherRoad(pt(i, fl, 0)[0], pt(i, fl, 0)[2], i * ds, 5))) continue; const p = pt(i, fl, outerH(i) + 1.3 + 2.1); B.addGeo(postG, M.makeTranslation(p[0], p[1], p[2]), () => POST, 0); }
+  for (const hgt of (LV <= 0 ? [] : LV === 1 ? [3.9] : [2.0, 3.9])) for (let i = 0; i < N; i++) {
     if (Track.cross && (Track.nearCross(i * ds, 36) || Track.onOtherRoad(pt(i, fl, 0)[0], pt(i, fl, 0)[2], i * ds, 5))) continue;
     const a = outerH(i) + 1.3 + hgt, b = outerH(i + 1) + 1.3 + hgt;
     B.quad(pt(i, fl, a), pt(i, fl, a + 0.1), pt(i + 1, fl, b + 0.1), pt(i + 1, fl, b), RAIL, [S.LX[i], 0, S.LZ[i]]);
@@ -41,7 +41,7 @@ function buildScenery(B, S, parent) {
   // ---- toits de tribunes : auvent incliné, sous-face sombre, mur du fond, piliers
   const ROOF = rgb(0xc4c9d3), UNDER = rgb(0x262c3d), BACKW = rgb(0x2a3350), PIL = rgb(0x8a92a3), pilG = new THREE.BoxGeometry(0.4, 1, 0.4);
   for (let i = 0; i < N; i++) {
-    const tiers = standTiers(i * ds); if (!tiers) continue;
+    const tiers = standTiers(i * ds); if (!tiers || LV < 0) continue;
     const yf = tiers * tierH + 4.0, yb = yf + 1.3, la = lat0 + 2.5, lb = lat0 - tiers * tierD - 1.5;
     B.quad(pt(i, la, yf), pt(i, lb, yb), pt(i + 1, lb, yb), pt(i + 1, la, yf), ROOF, UP);
     B.quad(pt(i, la, yf - 0.15), pt(i + 1, la, yf - 0.15), pt(i + 1, lb, yb - 0.15), pt(i, lb, yb - 0.15), UNDER, [0, -1, 0]);
@@ -72,7 +72,7 @@ function buildScenery(B, S, parent) {
   }
   // ---- piles de pneus derrière chaque boîte des stands
   const tyreG = new THREE.CylinderGeometry(0.36, 0.36, 0.27, 8), TY = rgb(0x1a1c20), TYW = rgb(0xe8e8e8);
-  for (let k = 0; k < (LV === 0 ? 0 : PT.count); k++) {
+  for (let k = 0; k < (LV <= 0 ? 0 : PT.count); k++) {
     const sk = PT.stall0 + k * PT.gap, f = Track.frame(sk, {});
     for (const ds2 of [-0.9, 0.9]) {
       const fs = Track.frame(sk + ds2, {});
@@ -81,6 +81,7 @@ function buildScenery(B, S, parent) {
     void f;
   }
   // ---- panneaux publicitaires hors de la piste : une seule texture, un seul maillage
+  if (LV < 0) return;          // Ultra bas : pas de panneaux
   if (!_adTex) _adTex = makeAdAtlas();
   const pos = [], uv = [], idx = [], pillG2 = new THREE.BoxGeometry(0.3, 6, 0.3), nBoards = Math.max(4, Math.round(Track.total / 420));
   let nAd = 0;

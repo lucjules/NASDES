@@ -103,7 +103,7 @@ function buildWorld(parent) {
   const standTiers = (s) => { let n = 0; for (const z of Track.stands) if (Track.wrap(s - z[0]) <= z[1] - z[0]) n = Math.max(n, z[2]); return n; };      // zones de tribunes définies par la piste
   const dark1 = rgb(0x3a4460), dark2 = rgb(0x323b55), crowd = [];
   for (let i = 0; i < N; i++) {
-    const tiers = standTiers(i * ds); if (!tiers) continue;
+    const tiers = standTiers(i * ds); if (!tiers || LEVEL < 0) continue;          // Ultra bas : pas de gradins
     const toTrack = [LX[i], 0, LZ[i]];
     for (let t = 0; t < tiers; t++) {
       const la = lat0 - t * tierD, lb = la - tierD, mid = la - tierD / 2, y0 = t * tierH, y1 = y0 + tierH;
@@ -114,8 +114,9 @@ function buildWorld(parent) {
         B.quad(ptf(i, f0, la, y0 + 0.45), ptf(i, f0, la, y1), ptf(i, f1, la, y1), ptf(i, f1, la, y0 + 0.45), hk < 0.14 ? (t & 1 ? dark1 : dark2) : CROWD[(hk * 977 | 0) % CROWD.length], toTrack);
       }
       const r1 = hash2(i, t * 2), r2 = hash2(i, t * 2 + 1);
-      B.quad(pt(i, la, y1), pt(i, mid, y1), pt(i + 1, mid, y1), pt(i + 1, la, y1), r1 < 0.12 ? dark1 : CROWD[(r1 * 977 | 0) % CROWD.length], UP);
-      B.quad(pt(i, mid, y1), pt(i, lb, y1), pt(i + 1, lb, y1), pt(i + 1, mid, y1), r2 < 0.12 ? dark1 : CROWD[(r2 * 977 | 0) % CROWD.length], UP);
+      const empty = LEVEL === 0;          // Bas : gradins vides
+      B.quad(pt(i, la, y1), pt(i, mid, y1), pt(i + 1, mid, y1), pt(i + 1, la, y1), empty ? (t & 1 ? dark2 : dark1) : r1 < 0.12 ? dark1 : CROWD[(r1 * 977 | 0) % CROWD.length], UP);
+      B.quad(pt(i, mid, y1), pt(i, lb, y1), pt(i + 1, lb, y1), pt(i + 1, mid, y1), empty ? (t & 1 ? dark1 : dark2) : r2 < 0.12 ? dark1 : CROWD[(r2 * 977 | 0) % CROWD.length], UP);
     }
   }
 

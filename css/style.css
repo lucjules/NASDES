@@ -45,7 +45,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:var(--ui
 #pitBar{height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin-top:3px;overflow:hidden;display:none}
 #pitBar i{display:block;height:100%;width:0;background:#38e07b}
 #fps{position:fixed;left:8px;bottom:4px;font:11px/1 monospace;opacity:.55;pointer-events:none;display:none}
-body.debug #fps{display:block}
+body.debug #fps,body.showfps #fps{display:block}
 
 #banner{position:fixed;top:22%;left:0;right:0;text-align:center;font-weight:900;font-style:italic;font-size:clamp(54px,18vmin,150px);
   letter-spacing:.04em;pointer-events:none;text-shadow:0 4px 14px rgba(0,0,0,.6);opacity:0;transition:opacity .15s}

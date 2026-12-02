@@ -78,7 +78,7 @@ const SET_GROUPS = [
 const SET_REGROUP = {
   race: ['skill', 'phys', 'weather', 'disc', 'track', 'laps', 'qualy', 'stages', 'dmg', 'coach'],
   drive: ['pitmode', 'pitgame', 'assist', 'hint', 'gearbox', 'autogas', 'cam', 'mirror'],
-  gfx: ['quality', 'sfx', 'vol', 'veng', 'vfx', 'vmus', 'vvoice', 'vrate', 'racemusic', 'radio', 'cast', 'music'],
+  gfx: ['quality', 'draw', 'fpsCap', 'battery', 'showFps', 'fxBlur', 'fxDof', 'fxVig', 'fxGrade', 'sfx', 'vol', 'veng', 'vfx', 'vmus', 'vvoice', 'vrate', 'racemusic', 'radio', 'cast', 'music'],
   hud: ['hud', 'map', 'spot', 'delta', 'tyres', 'relative', 'cb', 'txt', 'motion', 'onehand'],
   gen: ['lang', 'units'],
   ctrl: ['vib']
