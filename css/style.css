@@ -299,3 +299,59 @@ body.photo #replay{display:none}
 #cast b{color:#5ec8ff}
 body.replay #radio,body.replay #cast,body.photo #radio,body.photo #cast{display:none!important}
 @media (max-height:460px){#radio,#cast{font-size:12px;padding:5px 10px}#radio{bottom:8px}#cast{bottom:52px}}
+
+/* ---------- Lot 9 : rapport, régime, alertes mécaniques, effets de vitesse ---------- */
+#gearN{display:inline-block;margin-left:8px;min-width:1.2em;padding:0 5px;border-radius:6px;background:rgba(255,255,255,.12);font-size:.55em;vertical-align:super;text-align:center}
+#rpm{height:4px;border-radius:2px;background:rgba(255,255,255,.12);margin:3px 0 4px;overflow:hidden}
+#rpmFill{display:block;height:100%;width:0;background:linear-gradient(90deg,#38e07b,#ffd23f 75%,#ff4545)}#rpmFill.red{background:#ff4545}
+#mech{display:none;margin:3px 0;padding:2px 6px;border-radius:6px;font-weight:900;font-size:11px;letter-spacing:.06em;background:rgba(255,176,32,.25);color:#ffd27a}
+#mech.bad{background:rgba(230,50,50,.85);color:#fff}#mech.warn{background:rgba(255,176,32,.35);color:#fff}
+#speedfx{position:fixed;top:-6%;left:-6%;right:-6%;bottom:-6%;pointer-events:none;opacity:0;
+  background:repeating-conic-gradient(from 0deg at 50% 46%,rgba(255,255,255,0) 0deg 1.7deg,rgba(255,255,255,.5) 1.7deg 1.95deg,rgba(255,255,255,0) 1.95deg 4.3deg);
+  -webkit-mask-image:radial-gradient(ellipse at 50% 46%,transparent 36%,#000 82%);mask-image:radial-gradient(ellipse at 50% 46%,transparent 36%,#000 82%)}
+#gearBtns{display:none;gap:8px;margin:0 calc(clamp(92px,27vmin,160px) + 8px) 8px 0;justify-content:flex-end}
+body.manual #gearBtns{display:flex}
+#gearBtns .pedal{width:clamp(44px,12vmin,60px);height:clamp(40px,11vmin,52px);background:rgba(120,140,200,.5);font-size:22px;border-radius:12px}
+body.replay #speedfx,body.photo #speedfx{display:none}
+
+/* ---------- Lot 10 : qualifications, mini-jeu des stands ---------- */
+#qualy{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:none;align-items:center;gap:10px;padding:6px 8px 6px 14px;border-radius:12px;background:rgba(10,14,26,.86);z-index:6;font-weight:800;white-space:nowrap}
+#qualy.on{display:flex}#qualy b{color:var(--accent);font-style:italic;letter-spacing:.08em}#qualy .btn{margin:0}
+#qres{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,18,.72);padding:16px;z-index:12}
+#qres.on{display:flex}#qres .box{background:rgba(12,18,34,.95);border:2px solid rgba(255,255,255,.2);border-radius:16px;padding:16px 18px;width:min(460px,100%);max-height:100%;display:flex;flex-direction:column}
+#qres h2{margin:0 0 8px;font-style:italic;color:var(--accent)}#qrList{overflow:auto;min-height:0}
+.qrow{display:flex;gap:10px;align-items:center;padding:4px 6px;border-radius:8px;font-size:14px}.qrow b{width:1.8em;text-align:right}.qrow span{flex:1}.qrow em{font-style:normal;opacity:.85;font-variant-numeric:tabular-nums}
+.qrow.head{justify-content:space-between;font-size:13px;opacity:.9}.qrow.head span{text-align:right}.qrow.me{background:rgba(255,196,0,.22)}
+#pitgame{position:fixed;left:50%;top:22%;transform:translateX(-50%);width:min(420px,86vw);display:none;flex-direction:column;align-items:center;gap:6px;padding:10px 14px;border-radius:14px;background:rgba(10,14,26,.88);z-index:6;font-weight:800}
+#pitgame.on{display:flex}#pitgame small{opacity:.75;font-weight:600}
+#pgBar{position:relative;width:100%;height:18px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}
+#pgZone{position:absolute;top:0;bottom:0;width:30%;background:linear-gradient(90deg,rgba(255,196,0,.35),rgba(56,224,123,.85) 30%,rgba(56,224,123,.85) 70%,rgba(255,196,0,.35))}
+#pgCursor{position:absolute;top:-2px;bottom:-2px;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 6px #fff}
+body.replay #qualy,body.photo #qualy,body.replay #pitgame,body.photo #pitgame{display:none!important}
+.srange{flex:1 1 100%;accent-color:var(--accent);margin:2px 0 6px}
+
+/* ---------- Lot 11 : pilote, messagerie, interviews, garage en arbre ---------- */
+.dform{display:grid;grid-template-columns:2fr 1.4fr .8fr;gap:8px;margin-bottom:8px}.dform label{display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:800;letter-spacing:.06em;opacity:.9}
+.dform input,.dform select{font:inherit;font-size:14px;font-weight:700;padding:7px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;-webkit-user-select:text;user-select:text;min-width:0}
+.dform option{color:#111}
+.kit{display:flex;gap:12px;align-items:flex-start;margin-bottom:8px}.kitprev{flex:none}.kitl{font-size:11px;font-weight:800;letter-spacing:.08em;opacity:.8;margin:4px 0 3px}
+.swatches .sw{display:inline-block;width:20px;height:20px;border-radius:6px;margin:0 4px 4px 0;border:2px solid rgba(255,255,255,.25);cursor:pointer}.swatches .sw.on{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
+.mail.new{border-left:3px solid var(--accent)}.big2{font-weight:900;margin:2px 0}
+.hubtools .chip.badge::after{content:attr(data-n);margin-left:6px;background:#ff4545;color:#fff;border-radius:999px;padding:0 6px;font-size:11px}
+#stBtns .btn.iv{display:flex;flex-direction:column;align-items:flex-start;text-align:left;font-weight:700;letter-spacing:0;font-size:13px}#stBtns .btn.iv small{font-size:10px;letter-spacing:.1em;opacity:.7;font-weight:900}
+.buy.br{display:flex;flex-direction:column;gap:2px;margin-top:6px}.buy.br small{font-size:10px;font-weight:600;opacity:.8;letter-spacing:0}.brn{color:var(--accent);font-size:.85em}.brx{cursor:pointer;text-decoration:underline;opacity:.75;font-size:11px}
+@media (max-width:560px){.dform{grid-template-columns:1fr 1fr}.dform label:first-child{grid-column:1/-1}}
+.dform label{min-width:0}.dform input,.dform select{width:100%;box-sizing:border-box}
+#ncDriver .swatches .sw{width:18px;height:18px;margin:0 3px 3px 0}
+#newc .box{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+#newc #ncLevels,#newc #ncDriver,#newc #ncPhys{flex:none;overflow:visible}
+#ncDriver .swatches{display:inline-block;margin-right:6px}
+
+/* ---------- Lot 12 : écran partagé, onglets des modes ---------- */
+.duohud{display:none;position:fixed;left:10px;z-index:5;padding:5px 10px;border-radius:10px;background:rgba(10,14,26,.8);font-weight:900;font-size:13px;letter-spacing:.04em;pointer-events:none}
+#duo1{top:8px}#duo2{top:calc(50% + 8px)}
+body.duo .duohud{display:block}
+body.duo #hud,body.duo #touch,body.duo #mirror,body.duo #help,body.duo #speedfx,body.duo #radio,body.duo #cast{display:none!important}
+body.duo #stage::after{content:'';position:fixed;left:0;right:0;top:calc(50% - 2px);height:4px;background:#0b1020;z-index:2;pointer-events:none}
+.mtabs{margin-bottom:8px}.mtabs .chip{font-size:12px}
+.g.me{background:rgba(255,196,0,.18);border-radius:6px}

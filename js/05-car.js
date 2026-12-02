@@ -60,17 +60,17 @@ function buildCarGeometry(bodyHex, accentHex) {
     B.addGeo(RIM_G, M.makeTranslation(sx * 0.94, 0.33, sz), (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? hub : dark), 0);              // jante
   }
   // aileron, lame avant, feux
-  B.addGeo(new THREE.BoxGeometry(1.8, 0.07, 0.42), M.makeTranslation(0, 1.08, -2.2), () => acc);
+  B.addGeo(new THREE.BoxGeometry(1.8, 0.07, 0.42), M.makeTranslation(0, 1.08, -2.2), () => acc, 0, 1);       // pièce 1 : aileron
   for (const sx of [-1, 1]) {
-    B.addGeo(new THREE.BoxGeometry(0.05, 0.3, 0.42), M.makeTranslation(sx * 0.9, 0.95, -2.2), () => acc);
-    B.addGeo(new THREE.BoxGeometry(0.07, 0.3, 0.07), M.makeTranslation(sx * 0.5, 0.93, -2.1), () => dark);
+    B.addGeo(new THREE.BoxGeometry(0.05, 0.3, 0.42), M.makeTranslation(sx * 0.9, 0.95, -2.2), () => acc, 0, 1);
+    B.addGeo(new THREE.BoxGeometry(0.07, 0.3, 0.07), M.makeTranslation(sx * 0.5, 0.93, -2.1), () => dark, 0, 1);
     B.addGeo(new THREE.BoxGeometry(0.34, 0.12, 0.06), M.makeTranslation(sx * 0.6, 0.5, 2.4), () => [1, 0.95, 0.7], 0);
     B.addGeo(new THREE.BoxGeometry(0.4, 0.1, 0.06), M.makeTranslation(sx * 0.6, 0.62, -2.41), () => [1, 0.15, 0.15], 0);
   }
-  B.addGeo(new THREE.BoxGeometry(1.9, 0.05, 0.3), M.makeTranslation(0, 0.2, 2.5), () => dark);
+  B.addGeo(new THREE.BoxGeometry(1.9, 0.05, 0.3), M.makeTranslation(0, 0.2, 2.5), () => dark, 0, 2);          // pièce 2 : lame avant
   // rétroviseurs, jupes latérales, échappements, prise d'air du capot, bavette
   for (const sx of [-1, 1]) {
-    B.addGeo(new THREE.BoxGeometry(0.22, 0.12, 0.1), M.makeTranslation(sx * 0.87, 0.98, 0.3), () => dark, 0);
+    B.addGeo(new THREE.BoxGeometry(0.22, 0.12, 0.1), M.makeTranslation(sx * 0.87, 0.98, 0.3), () => dark, 0, sx > 0 ? 3 : 4);      // pièces 3 et 4 : rétroviseurs
     B.addGeo(new THREE.BoxGeometry(0.06, 0.1, 3.0), M.makeTranslation(sx * 0.99, 0.2, 0.0), () => dark, 0);
     B.addGeo(EXH_G, M.makeTranslation(sx * 0.4, 0.28, -2.45), () => [0.72, 0.74, 0.78], 0);
   }
@@ -138,10 +138,10 @@ class Car {
   }
   /* pose la voiture sur la piste à (s, lat), à l'arrêt, dans le sens de la course */
   place(s, lat) {
-    const f = Track.frame(s, {});
+    const f = Track.frame(s, {}); this.pj.s = Track.wrap(s);
     this.x = f.x + f.lx * lat; this.z = f.z + f.lz * lat; this.th = f.th;
     this.vx = this.vz = this.w = 0; this.thr = this.brk = this.steer = 0; this.impact = 0;
-    Track.project(this.x, this.z, this.pj);
+    Track.project(this.x, this.z, this.pj, this.pj.s);
     this.prevS = this.pj.s; this.visInit = false;
     return this;
   }
@@ -152,7 +152,7 @@ class Car {
     const pa = this.geo.attributes.position, ca = this.geo.attributes.color;
     pa.array.set(this.restPos); ca.array.set(this.baseCol); this.dentAmt.fill(0);
     pa.needsUpdate = ca.needsUpdate = true; this.geo.computeVertexNormals(); this.geo.computeBoundingSphere();
-    this.group.visible = true; this.decals.visible = true;
+    this.group.visible = true; this.decals.visible = true; Mech.reset(this);
   }
 }
 
@@ -167,8 +167,9 @@ const _perf = { vMax: 0, accel: 0, grip: 0, brake: 0 };
 function carPerf(car, out) {
   out = out || _perf;
   const P = car.P, z = car.dz, dk = car.draft, tot = car.dmg / 100, f = z.f / 100, r = z.r / 100, s = clamp((z.l + z.rt) / 100, 0, 1);
-  out.vMax = P.vMax * clamp(1 - 0.30 * f - 0.10 * r - 0.20 * tot, 0.4, 1) * (1 + PH.draftV * dk);
-  out.accel = P.accel * clamp(1 - 0.30 * r - 0.15 * f - 0.15 * tot, 0.35, 1) * (1 + PH.draftA * dk);
+  const dK = P.draftK || 1;
+  out.vMax = P.vMax * clamp(1 - 0.30 * f - 0.10 * r - 0.20 * tot, 0.4, 1) * (1 + PH.draftV * dk * dK);
+  out.accel = P.accel * clamp(1 - 0.30 * r - 0.15 * f - 0.15 * tot, 0.35, 1) * (1 + PH.draftA * dk) * (car.boostT > 0 ? 1 + (P.restartK || 0) : 1);
   out.grip = P.grip * clamp(1 - 0.30 * s - 0.10 * f - 0.05 * tot, 0.55, 1) * (1 - PH.draftGrip * dk) * (1 - CFG.tire.gripLoss * Math.pow(car.tire, CFG.tire.exp)) * Cond.grip;
   out.brake = P.brake * clamp(1 - 0.25 * tot, 0.6, 1);
   // --- gommes, météo, réglages de la voiture, carburant, vent
@@ -177,13 +178,16 @@ function carPerf(car, out) {
   if (car.comp === 3) g *= lerp(C.dry, 1 - C.wet * Weather.wet * Phys.wetK, smooth01(Weather.wet / 0.55));            // pneus pluie : peu d'adhérence sur le sec, très bons sur le mouillé
   else if (Weather.wet > 0.015) { const w = Weather.wet * Phys.wetK; g *= 1 - C.wet * w; g *= 1 - Phys.aqua * 0.22 * w * clamp((v - 50) / 25, 0, 1); }   // slicks sous la pluie + aquaplaning à haute vitesse
   if (Phys.temp) g *= tireTempGrip(car);
+  if (P.rainK) g *= 1 + P.rainK * Weather.wet;
   if (S) {
     g *= 1 + 0.018 * S.df * K * vr * vr + 0.008 * S.camber * K - 0.006 * S.press * K;
     vm *= 1 - 0.012 * S.df * K + 0.004 * S.press * K + 0.008 * S.gear * K; ac *= 1 - 0.025 * S.gear * K; br *= 1 + 0.010 * S.bias * K - 0.005 * S.camber * K;
   }
   if (Phys.fuel) { const fm = car.fuel * FUEL.kg / 1500; vm *= 1 - 0.08 * fm; ac *= 1 - 0.9 * fm; br *= 1 - 0.6 * fm; g *= 1 - 0.35 * fm; }
   vm *= 1 - 0.0045 * Phys.windK * Weather.head(car);
-  out.grip *= g; out.vMax *= vm; out.accel *= ac; out.brake *= br;
+  out.grip *= g * Track.gripK; out.vMax *= vm; out.accel *= ac; out.brake *= br * (Track.dirt ? 0.8 : 1);      // terre battue : moins d'adhérence et de freinage (l'IA et les aides le savent)
+  if (car.push || car.tail) out.vMax *= 1 + 0.028 * (car.push || 0) + 0.02 * Math.min(1, car.tail || 0);                                   // poussé par la voiture de derrière (poussette) : le duo va plus vite
+  Mech.perf(car, out, vr);
   return out;
 }
 
@@ -203,10 +207,11 @@ function stepCar(car, h) {
   const pf = carPerf(car), vMax = pf.vMax, accel = pf.accel, grip = pf.grip * gripK;
 
   // --- longitudinal ---
-  const thr = car.out || (Phys.fuel && car.fuel <= 0) ? 0 : car.thr, brk = car.out ? Math.max(car.brk, 0.35) : car.brk;   // une voiture hors d'usage (ou sans carburant) n'a plus de moteur
+  const flip = !!car.flip, thr = car.out || flip || (Phys.fuel && car.fuel <= 0) ? 0 : car.thr, brk = car.out ? Math.max(car.brk, 0.35) : flip ? 0 : car.brk;
+  const gk = Gearbox.step(car, vf, h);                                              // boîte : 1 en automatique ; rupteur / sous-régime / embrayage en manuel   // une voiture hors d'usage (ou sans carburant) n'a plus de moteur
   if (thr > 0) {
     const k = clamp(vf / vMax, 0, 1.3);
-    vf += accel * thr * (1 - Math.pow(k, PH.accelExp)) * h;
+    vf += accel * thr * gk * (1 - Math.pow(k, PH.accelExp)) * h;
   }
   if (thr < 1) {   // résistance à l'avancement quand on lève le pied
     const c = (PH.coastA + PH.coastB * vf * vf) * (1 - thr) * h;
@@ -216,15 +221,17 @@ function stepCar(car, h) {
     if (vf > 0.3) vf = Math.max(0, vf - pf.brake * brk * h);
     else if (thr <= 0) vf = Math.max(-PH.revMax, vf - PH.revAccel * brk * h);   // marche arrière
   }
-  if (Caution.cap > 0 && vf > Caution.cap + 1) vf = Math.max(Caution.cap + 1, vf - 9 * h);   // limiteur sous drapeau jaune
+  const cap = car.capV || Caution.cap;
+  if (cap > 0 && vf > cap + 1) vf = Math.max(cap + 1, vf - 9 * h);           // vitesse imposée sous neutralisation (voiture de sécurité)
   if (surf === 2) { const d = Math.exp(-PH.grassDrag * h); vf *= d; vl *= d; }
+  if (flip) { vf *= Math.exp(-0.9 * h); vl *= Math.exp(-0.7 * h); }               // tonneau : la voiture glisse et ralentit fort
 
   // --- direction : le taux de rotation visé est plafonné par l'adhérence (=> sous-virage, pas de tête-à-queue gratuit)
   const sp = Math.abs(vf);
   const wGeom = sp * Math.tan(PH.maxSteer) / CFG.car.wheelbase * Math.sign(vf);
   const S = car.S, KS = Phys.setupK, bal = S ? S.bal * KS : 0, bias = S ? S.bias * KS : 0, stiff = S ? S.stiff * KS : 0;
   const wCap = 1.1 * grip / Math.max(sp, 4) * (1 + 0.012 * bal) * (1 - 0.010 * Math.max(0, -bias) * brk);      // équilibre : sur-vireur = la voiture tourne plus volontiers
-  const st = clamp(car.steer + car.pull, -1, 1);        // `pull` : la direction dérive après un choc
+  const st = flip ? 0 : clamp(car.steer + car.pull, -1, 1);        // `pull` : la direction dérive après un choc
   const shaped = Math.sign(st) * Math.pow(Math.abs(st), 1.25);
   const wTarget = shaped * Math.min(Math.abs(wGeom), wCap) * (vf >= 0 ? 1 : -1);
   // Quand la voiture dérape (cap ≠ trajectoire), les pneus ne guident plus : la rotation n'obéit plus au volant
@@ -233,7 +240,9 @@ function stepCar(car, h) {
   // les pneus ne peuvent changer la rotation que d'une quantité limitée par seconde (adhérence saturée) : un choc
   // qui lance la voiture en rotation à haute vitesse ne s'éteint donc pas en un instant, le glissement a le temps de s'installer
   const maxDw = (PH.yawAcc + PH.yawAccLow * (1 - Math.min(sp / 40, 1))) * h;
-  car.w += clamp((wTarget - car.w) * (1 - Math.exp(-h / (PH.yawTau * (1 - 0.045 * stiff)))) * (1 - 0.92 * sl), -maxDw, maxDw);
+  // contre-braquage : quand le volant s'oppose à la rotation, les pneus gardent plus d'autorité => une glissade se rattrape
+  const counter = Math.abs(car.w) > 0.05 && (wTarget - car.w) * car.w < 0;
+  car.w += clamp((wTarget - car.w) * (1 - Math.exp(-h / (PH.yawTau * (1 - 0.045 * stiff)))) * (1 - (counter ? PH.counterLoss : 0.92) * sl), -maxDw, maxDw);
   if (sl > 0) car.w *= Math.exp(-h * (0.4 + 0.5 * Math.min(sp / 30, 1)) * sl);
 
   // --- adhérence latérale : l'écart entre le cap et la trajectoire est « mangé » par les pneus (max = grip)
@@ -259,7 +268,7 @@ function stepCar(car, h) {
     }
   }
   collideWalls(car);
-  Track.project(car.x, car.z, pj);
+  Track.project(car.x, car.z, pj, pj.s);
   car.vf = vf; car.vl = vl;
   car.vs = car.vx * Math.sin(pj.th) + car.vz * Math.cos(pj.th);   // vitesse le long de la piste (≠ vf quand on dérape)
   car.aLong = h > 1e-6 ? (vf - vfStart) / h : 0;   // garde : un pas nul ne doit jamais produire de NaN
@@ -300,8 +309,9 @@ function collideWalls(car) {
     for (let k = 0; k < 4; k++) {   // 4 coins du rectangle orienté
       const a = (k & 1) ? hw : -hw, b = (k & 2) ? hl : -hl;
       const cx = a * cosT + b * sinT, cz = -a * sinT + b * cosT;
-      Track.project(car.x + cx, car.z + cz, _wp);
+      Track.project(car.x + cx, car.z + cz, _wp, car.pj.s);
       let pen = 0, sg = 0;
+      if (Track.cross && Track.nearCross(_wp.s, 28)) continue;                     // circuit en 8 : pas de mur dans le croisement
       if (_wp.lat < Track.wallLat) { pen = Track.wallLat - _wp.lat; sg = 1; }
       else if (_wp.lat > Track.infLat) { pen = _wp.lat - Track.infLat; sg = -1; }
       if (pen > worst) { worst = pen; nx = sg * _wp.lx; nz = sg * _wp.lz; rx = cx; rz = cz; }
@@ -393,7 +403,7 @@ function hitCar(car, amount, rx, rz, inx, inz) {
   if (car.hitCool > 0) amount *= CFG.damage.chain;   // une tôle déjà froissée dans la même seconde encaisse moins
   car.hitCool = 0.35;
   const lx = toLocalX(car, rx, rz), lz = toLocalZ(car, rx, rz);
-  const zone = Math.abs(lz) / _hl >= Math.abs(lx) / _hw ? (lz > 0 ? 'f' : 'r') : (lx > 0 ? 'l' : 'rt');
+  const zone = Math.abs(lz) / _hl >= Math.abs(lx) / _hw ? (lz > 0 ? 'f' : 'r') : (lx > 0 ? 'l' : 'rt'); car.lastZone = zone;
   car.dz[zone] = Math.min(100, car.dz[zone] + amount);
   car.dmg = Math.min(100, car.dz.f + car.dz.r + car.dz.l + car.dz.rt);
   // la direction dérive vers le côté abîmé (arrière : plus faiblement)
@@ -460,8 +470,14 @@ function syncCar(car, dt, blobs) {
   car.visInit = true;
   car.y = Track.heightAt(pj.bank, pj.lat);
   car.brakeMesh.visible = car.brk > 0.15 && car.vf > 3;
-  car.group.position.set(car.x, car.y, car.z);
-  car.group.rotation.set(car.vp, car.th, car.vr);
+  // tonneau (animation) ou voiture sur le toit ; en replay, valeurs enregistrées
+  let roll = 0, lift = 0;
+  if (car.ovRoll != null) { roll = car.ovRoll; lift = car.ovLift; }
+  else if (car.flip) { const F = car.flip, u = clamp(F.t / F.dur, 0, 1); roll = F.roll * smooth01(u); lift = F.lift * 4 * u * (1 - u) + (F.roof ? 1.3 * smooth01((u - 0.6) / 0.4) : 0); }
+  else if (car.roof) { roll = Math.PI; lift = 1.3; }
+  car.visRoll = roll; car.visLift = lift;
+  car.group.position.set(car.x, car.y + lift, car.z);
+  car.group.rotation.set(car.vp, car.th, car.vr + roll);
   car.pivot.rotation.set(car.dp, 0, car.dr);
   if (blobs) { car.group.updateMatrixWorld(true); _bm.multiplyMatrices(car.group.matrixWorld, _bl); blobs.setMatrixAt(car.idx, _bm); }
 }

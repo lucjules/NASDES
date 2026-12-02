@@ -11,7 +11,9 @@ const LIVERIES = [   // [carrosserie, accent, numéro, nom] — pilotes fictifs
   [0x06b6d4, 0xffffff, 17, 'Lindqvist'], [0x84cc16, 0x111827, 18, 'Rossi'], [0xec4899, 0xffffff, 19, 'Navarro'], [0x2563eb, 0xffffff, 20, 'Kowalski'],
   [0x16a34a, 0xfde047, 21, 'Sutter'], [0xdc2626, 0xfde047, 22, 'Marchetti'], [0x9333ea, 0xffffff, 23, 'Hollis'], [0xf59e0b, 0x1e293b, 38, 'Durand'],
   [0x0ea5e9, 0xf97316, 42, 'Petrov'], [0xb91c1c, 0xffffff, 43, 'Quinn'], [0x14b8a6, 0x111827, 48, 'Ibarra'], [0x64748b, 0xfde047, 77, 'Fontaine'],
-  [0x1e3a8a, 0xef4444, 88, 'Whitaker']
+  [0x1e3a8a, 0xef4444, 88, 'Whitaker'],
+  [0xa16207, 0xffffff, 1, 'Lambert'], [0x0d9488, 0xfde047, 2, 'Sato'], [0x9333ea, 0xffffff, 4, 'Novak'], [0xdc2626, 0x0f172a, 6, 'Ferreira'],
+  [0x16a34a, 0xffffff, 10, 'Holm'], [0xf59e0b, 0x1e293b, 13, 'Duarte'], [0x3b82f6, 0xf8fafc, 15, 'Kaur'], [0x475569, 0xfacc15, 16, 'Becker']
 ];
 function mulberry32(a) {
   return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -44,12 +46,12 @@ const AI = (() => {
   /* vitesse max tenable d'ici ~260 m : limite d'adhérence dans chaque virage à venir, avec anticipation du freinage */
   function speedLimit(car, latT) {
     const ai = car.ai, g = gripOf(car), s = car.pj.s;
-    const k = (0.945 + 0.05 * ai.skill + 0.01 * ai.aggr) * CFG.ai.pace * Diff.pace * Meta.paceMul(ai, Game);
+    const k = (0.945 + 0.05 * ai.skill + 0.01 * ai.aggr) * CFG.ai.pace * Diff.pace * Meta.paceMul(ai, Game) * (T.dirt ? 0.93 : 1);        // terre battue : marge, la voiture glisse
     let best = 1e9;
     for (let d = 0; d <= 260; d += 20) {
       const r = T.cornerRadius(s + d, latT); if (r === Infinity) continue;       // rayon réel du couloir : virage à gauche ou à droite
       const lim = k * Math.sqrt(g * Math.max(40, r));
-      best = Math.min(best, Math.sqrt(lim * lim + 2 * ABRAKE * d));
+      best = Math.min(best, Math.sqrt(lim * lim + 2 * ABRAKE * (T.dirt ? 0.7 : 1) * d));
     }
     return best;
   }
@@ -69,6 +71,7 @@ const AI = (() => {
   function control(car, dt, G) {
     const ai = car.ai, pj = car.pj, R = G.race;
     if (car.out || car.gone) { car.thr = 0; car.brk = 0; car.steer = 0; return; }
+    if (car.flip) { car.thr = 0; car.brk = 0; car.steer = 0; return; }
     const yellow = R.flag === 'yellow';
     const pf = carPerf(car, _aiPerf);
     if (!car.finished && (R.state === 'menu' || R.state === 'grid' || R.state === 'countdown' || R.t < R.goTime + ai.react)) { car.thr = 0; car.brk = 0; car.steer = 0; return; }
@@ -80,7 +83,9 @@ const AI = (() => {
     // ---- 1. qui est autour de moi ? (toutes les voitures de mon couloir comptent, pas seulement la plus proche)
     let lead = null, leadDs = 1e9, threat = null, threatTtc = 1e9, fol = null, folDs = 1e9, push = 0;
     let vLim = 1e9, emergency = false;
-    const gapDes = Math.max(3.5 + 7 * (1 - ai.aggr) + 0.05 * v, yellow ? 11 : 0);   // sous drapeau jaune : on se tient à distance
+    const packK = v > 50 && !yellow ? (T.def.id === 'super' ? 1 : 0.5) : 0;            // à haute vitesse on colle au pare-chocs pour profiter de l'aspiration (peloton en superspeedway)
+    ai.revenge = Math.max(0, (ai.revenge || 0) - dt);
+    let gapDes = Math.max(lerp(3.5 + 7 * (1 - ai.aggr) + 0.05 * v, 2 + 4 * (1 - ai.aggr) + 0.02 * v, packK), yellow ? 11 : 0);   // sous drapeau jaune : on se tient à distance
     const LW = laneWidth(v), POFF = clamp(3.4 + (v - 10) * 0.05, 3.4, 4.4);      // largeur de couloir et décalage de dépassement
     for (let i = 0; i < G.cars.length; i++) {
       const o = G.cars[i]; if (o === car || o.gone) continue;
@@ -89,18 +94,28 @@ const AI = (() => {
         const gap = ds - CAR_L, clo = vsOwn - o.vs;
         if (ds < leadDs) { leadDs = ds; lead = o; }
         vLim = Math.min(vLim, o.vs + Math.sqrt(2 * 7 * Math.max(0, gap - gapDes)));        // je dois pouvoir m'arrêter derrière elle (7 m/s²)
-        if (clo > 0 && gap < clo * clo / (2 * 16) + 2.5) emergency = true;                 // la distance de freinage fort dépasse l'écart
+        if (clo > (packK ? 0.8 : 0) && gap < clo * clo / (2 * 16) + (packK ? 1.4 : 2.5)) emergency = true;    // la distance de freinage fort dépasse l'écart
         if (clo > 8) { const ttc = gap / clo; if (ttc < threatTtc) { threatTtc = ttc; threat = o; } }
       } else if (ds <= 0 && ds > -18 && adl < LW) { if (-ds < folDs) { folDs = -ds; fol = o; } }
       if (Math.abs(ds) < 7.5 && adl < 4.4) push -= (dl !== 0 ? Math.sign(dl) : (car.id & 1 ? 1 : -1)) * (4.4 - adl) * 0.55;   // laisser de la place côte à côte
+    }
+    if (lead && !yellow && (lead.id && car.id && Meta.teamOf(lead.id) === Meta.teamOf(car.id) || (ai.revenge > 0 && lead === G.player))) {     // coéquipier devant : on colle pour l'aspiration ; rancune : on lui colle au pare-chocs
+      const g2 = gapDes * (ai.revenge > 0 ? 0.35 : 0.6); if (g2 < gapDes) { vLim = Math.max(vLim, lead.vs + Math.sqrt(2 * 7 * Math.max(0, leadDs - CAR_L - g2))); gapDes = g2; }
+    }
+    if (T.cross && !yellow && v > 8) for (const c of T.cross) {                    // circuit en 8 : celui qui arrive le premier au croisement passe
+      for (const [mine, other] of [[c.sA, c.sB], [c.sB, c.sA]]) {
+        const d1 = T.wrapDelta(mine, pj.s); if (d1 < 0 || d1 > 90) continue; const t1 = d1 / v;
+        for (const o of G.cars) { if (o === car || o.gone) continue; const d2 = T.wrapDelta(other, o.pj.s), v2 = Math.max(5, Math.hypot(o.vx, o.vz)); if (d2 < -4 || d2 > 90) continue; const t2 = d2 / v2; if (Math.abs(t1 - t2) < 0.9 && (t2 < t1 || (t2 === t1 && o.id < car.id))) vLim = Math.min(vLim, v * 0.7); }
+      }
     }
     const hazard = threat !== null && threatTtc < 4.5;       // on fonce sur une voiture bien plus lente (arrêtée, accidentée...)
 
     // ---- 2. quelle ligne ?
     ai.cool = Math.max(0, ai.cool - dt); ai.blockCool = Math.max(0, ai.blockCool - dt);
     let latT = ai.baseLat + ai.wob * Math.sin(G.time * 0.35 + ai.ph);
-    const vTop = yellow ? Math.min(pf.vMax + 2, CFG.race.paceSpeed) : pf.vMax + 2;      // une voiture abîmée ne peut plus aller aussi vite
+    const vTop = yellow ? Math.min(pf.vMax + 2, car.capV || CFG.race.paceSpeed) : pf.vMax + 2;      // une voiture abîmée ne peut plus aller aussi vite ; sous neutralisation, vitesse imposée
     if (pit) latT = Pit.targetLat(pit, ss);                                   // aux stands : on suit la trajectoire de la voie
+    else if (car.restartLat != null) latT = car.restartLat;                    // relance : file intérieure ou extérieure
     else if (ai.mode === 'pass') {
       ai.passT += dt;
       const tg = ai.passTarget, dsT = tg ? T.wrapDelta(tg.pj.s, pj.s) : -99;
@@ -121,7 +136,7 @@ const AI = (() => {
         else if (!hazard) ai.cool = 0.4;                                           // coincé : on réessaiera
       }
     }
-    if (!pit && ai.mode === 'follow' && fol && ai.aggr > 0.5 && ai.block <= 0 && ai.blockCool <= 0 && !yellow && folDs < 9 && fol.vs > vsOwn - 1 && G.rand() < 0.6 * dt) {
+    if (!pit && ai.mode === 'follow' && fol && (ai.aggr > 0.35 || (ai.revenge > 0 && fol === G.player)) && ai.block <= 0 && ai.blockCool <= 0 && !yellow && folDs < 12 && fol.vs > vsOwn - 1.5 && G.rand() < (ai.revenge > 0 && fol === G.player ? 3 : 1) * dt) {
       ai.block = 1.4; ai.blockCool = 5 + 3 * G.rand();                             // on ferme la porte à celui qui nous colle
     }
     if (!pit && ai.block > 0) { ai.block -= dt; if (fol) latT = ai.baseLat + clamp(fol.pj.lat - ai.baseLat, -3, 3); }
@@ -155,6 +170,7 @@ const AI = (() => {
       if (pit.stage === 'in' && pit.sStall - ss < 0.4) { car.thr = 0; car.brk = v > 0.3 ? 1 : 0; }   // jamais de frein à l'arrêt : ce serait la marche arrière
     }
     else { car.thr = clamp(1 + (vT - v) * 0.6, 0, 1); car.brk = v > vT + 2 ? clamp((v - vT - 2) / 5, 0, 1) : 0; }
+    if (ai.strat === 'save' && Phys.fuel && !yellow && !pit) car.thr = Math.min(car.thr, 0.95);         // économie de carburant : on lève légèrement
 
     // ---- 4. direction : poursuite d'un point de la ligne, ~0,5 s devant
     const Ld = Math.max(16, 0.55 * v + 6);
@@ -188,7 +204,7 @@ const AI = (() => {
     // ---- 7. erreurs de pilotage : rares, bien plus fréquentes dans un peloton serré => perte de contrôle, tête-à-queue, accident
     if (R.flag === 'green' && !pit && !car.finished && !ai.rec && v > 45 && G.time - R.greenTime > 10 && CFG.ai.mistakes * Diff.mist > 0) {
       const tm = ai.trait ? TRAITS[ai.trait].mist : 1, traffic = close || car.draft > 0.35 || leadDs < 14;
-      if (G.rand() < 0.00018 * (0.5 + ai.aggr) * (traffic ? 5 : 1) * CFG.ai.mistakes * Diff.mist * (ai.trait ? TRAITS[ai.trait].mist * (ai.trait === 'rain' && Weather.wet > 0.2 ? 0.6 : 1) : 1) * dt) {
+      if (G.rand() < 0.00011 * (0.5 + ai.aggr) * (traffic ? 5 : 1) * CFG.ai.mistakes * Diff.mist * (ai.trait ? TRAITS[ai.trait].mist * (ai.trait === 'rain' && Weather.wet > 0.2 ? 0.6 : 1) : 1) * dt) {
         car.w += (G.rand() < 0.5 ? -1 : 1) * (2.2 + 1.5 * G.rand()); G.stats.mistakes++;
       }
     }

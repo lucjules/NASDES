@@ -24,7 +24,7 @@ const CFG = {
     wallGap: 1.0,       // distance entre bord d'asphalte et mur extérieur
     infield: 44         // largeur de l'intérieur avant la barrière (m, depuis le bord d'asphalte)
   },
-  race: { cars: 22, laps: 10, gridGap: 9, playerSlot: 12, goTime: 5, paceSpeed: 30, cautionMin: 35, cautionMax: 90,
+  race: { cars: 22, maxCars: 30, laps: 10, gridGap: 9, playerSlot: 12, goTime: 5, paceSpeed: 30, cautionMin: 35, cautionMax: 90,
     grace: [[0, 1], [6, 0.5], [10, 0.25]] },   // protection du départ du joueur selon l'aide choisie (aucune / légère / forte) : [durée (s) après GO, multiplicateur des dégâts]
   pit: {                // complexe des stands : côté intérieur de la ligne droite des stands (abscisses s signées, 0 = ligne d'arrivée)
     lat: 20, stallLat: 27.2,                  // axe de la voie des stands / des boîtes (écart latéral, + = vers l'intérieur)
@@ -63,7 +63,7 @@ const CFG = {
   /* mode CARRIÈRE : saisons de 6 manches à 22 voitures, 4 divisions, classement aux points, contrat de saison, rival.
      Une seule piste physique : les « circuits » diffèrent par la longueur de course, la lumière et les conditions (adhérence, usure des pneus, erreurs). */
   career: {
-    races: 6,
+    races: 12,
     levels: [   // choisi à la création : aides de départ, ajustement de l'allure adverse (± en %), erreurs adverses, gains, dégâts
       { name: 'Débutant', hint: 'Aides fortes (direction et vitesse en virage), adversaires indulgents, dégâts réduits.', assist: 2, adj: -0.03, mist: 0.6, pay: 0.9, dmg: 0 },
       { name: 'Confirmé', hint: 'Aides légères, adversaires équilibrés. Le bon choix si tu as déjà joué à des jeux de course.', assist: 1, adj: -0.01, mist: 0.9, pay: 1, dmg: 1 },
@@ -81,6 +81,12 @@ const CFG = {
       { id: 'redrock', name: 'Redrock Sprint', track: 'short', laps: 14, sky: 'hot', weather: { rainP: 0.02, windMax: 3, temp: 33 }, grip: 0.965, wear: 1.35, mist: 1.15, pay: 1.1, pts: 1, note: 'Piste brûlante · pneus fragiles · short track serré', tone: 'hot' },
       { id: 'lake', name: 'Lakeside 300', track: 'roval', laps: 8, sky: 'grey', weather: { rainP: 0.5, windMax: 5, temp: 21 }, grip: 1, wear: 0.95, mist: 0.9, pay: 1, pts: 1, note: 'Ciel couvert · circuit mixte à chicanes', tone: 'cool' },
       { id: 'night', name: 'Night Thunder 250', track: 'inter', laps: 8, sky: 'night', weather: { rainP: 0.2, windMax: 3, temp: 22 }, grip: 0.985, wear: 1, mist: 1.2, pay: 1.1, pts: 1, note: 'Nuit · bagarre, plus d\'erreurs', tone: 'night' },
+      { id: 'coast', name: 'Coastal Classic 300', track: 'inter', laps: 9, sky: 'day', weather: { rainP: 0.25, windMax: 9, temp: 24 }, grip: 1, wear: 1, mist: 1, pay: 1, pts: 1, note: 'Bord de mer · vent fort, aspiration capricieuse' },
+      { id: 'mount', name: 'Mountain 200', track: 'short', laps: 15, sky: 'grey', weather: { rainP: 0.35, windMax: 4, temp: 16 }, grip: 1.01, wear: 0.9, mist: 1, pay: 1, pts: 1, note: 'Altitude · air frais, pneus froids au départ' },
+      { id: 'desert', name: 'Desert 500', track: 'super', laps: 7, sky: 'hot', weather: { rainP: 0.02, windMax: 7, temp: 36 }, grip: 0.97, wear: 1.2, mist: 1.05, pay: 1.1, pts: 1, note: 'Chaleur écrasante · moteurs qui chauffent' },
+      { id: 'city', name: 'City Roval Nights', track: 'roval', laps: 9, sky: 'night', weather: { rainP: 0.25, windMax: 3, temp: 20 }, grip: 0.99, wear: 1, mist: 1.1, pay: 1.15, pts: 1, note: 'Nuit en ville · virages à droite, freinages forts' },
+      { id: 'trio', name: 'Tri-Oval 500', track: 'tri', laps: 6, sky: 'day', weather: { rainP: 0.2, windMax: 6, temp: 28 }, grip: 1, wear: 1.05, mist: 1, pay: 1.1, pts: 1, note: 'Tri-ovale · ligne droite brisée, pelotons à pleine vitesse' },
+      { id: 'roadc', name: 'Road Course Classic', track: 'road', laps: 5, sky: 'grey', weather: { rainP: 0.35, windMax: 4, temp: 22 }, grip: 1, wear: 1, mist: 1.05, pay: 1.1, pts: 1, note: 'Circuit routier · freinages forts, virages à droite et chicane' },
       { id: 'final', name: 'Grand Prix Final 400', track: 'super', laps: 8, sky: 'dusk', weather: { rainP: 0.3, windMax: 6, temp: 24 }, grip: 1, wear: 1.15, mist: 1.1, pay: 1.4, pts: 1.5, note: 'Finale · points ×1,5 · course longue' }
     ],
     skies: {    // bg : fond et brouillard · hemi/sun : intensité des lumières · tint : teinte du dôme du ciel
@@ -111,9 +117,11 @@ const CFG = {
     scrub: 0.05,        // perte de vitesse en virage (proportionnelle au dérapage corrigé)
     maxSteer: 0.6,      // braquage max géométrique (rad)
     revMax: 12, revAccel: 7,
-    yawTau: 0.09,       // inertie de rotation (s)
+    yawTau: 0.11,       // inertie de rotation (s) : la voiture tourne progressivement
+    counterLoss: 0.5,   // perte d'autorité du volant en glissade quand on contre-braque (0.92 sinon)
+    steerTau: 0.06, steerTauV: 0.11,   // inertie de la direction du joueur : 0,06 s à l'arrêt, 0,17 s à pleine vitesse
     yawAcc: 4, yawAccLow: 12,   // accélération angulaire max que les pneus peuvent imposer (rad/s²), plus grande à basse vitesse
-    draftV: 0.045, draftA: 0.30, draftGrip: 0.04,   // aspiration : vitesse max, accélération, perte d'appui en virage
+    draftV: 0.07, draftA: 0.45, draftGrip: 0.045, draftRange: 30, draftTrain: 0.2,   // aspiration : vitesse max, accélération, perte d'appui, portée (m), bonus des trains de voitures
     wallE: 0.25, wallMu: 0.3,
     carE: 0.25, carMu: 0.25   // rebond et frottement voiture/voiture
   }

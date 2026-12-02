@@ -1,0 +1,79 @@
+'use strict';
+/* =====================================================================
+   5e. DISCIPLINES ET CARROSSERIES : stock-car, camion, modified (terre), ancienne, hypercar
+   Chaque discipline a ses circuits, ses caractéristiques (vitesse, adhérence, masse, aspiration) et sa silhouette.
+   ===================================================================== */
+const DISCIPLINES = [
+  { id: 'stock', name: 'Stock-car', desc: 'La catégorie reine : aspiration, pelotons serrés, ovales et circuits routiers.', tracks: ['short', 'inter', 'super', 'tri', 'roval', 'road', 'eight'], body: 'stock',
+    k: { vMax: 1, accel: 1, grip: 1, brake: 1, mass: 0, draft: 1, wear: 1 } },
+  { id: 'truck', name: 'Camions', desc: 'Lourds et larges : beaucoup d\'aspiration, bagarres au contact, freinages longs.', tracks: ['short', 'inter', 'tri', 'dirt', 'eight'], body: 'truck',
+    k: { vMax: 0.9, accel: 0.84, grip: 0.95, brake: 0.9, mass: 700, draft: 1.3, wear: 0.9 } },
+  { id: 'dirt', name: 'Modifieds (terre)', desc: 'Légères, roues apparentes, grand aileron : faites pour glisser sur la terre battue.', tracks: ['dirt', 'short', 'eight'], body: 'mod',
+    k: { vMax: 0.84, accel: 1.12, grip: 1.12, brake: 1.05, mass: -450, draft: 0.55, wear: 1.1, dirt: 1.25 } },
+  { id: 'retro', name: 'Anciennes (années 70)', desc: 'Moins d\'adhérence et de freins, du chrome et du caractère : il faut les piloter.', tracks: ['short', 'inter', 'super', 'tri', 'eight'], body: 'vintage',
+    k: { vMax: 0.88, accel: 0.86, grip: 0.86, brake: 0.78, mass: 150, draft: 1.1, wear: 1.15 } },
+  { id: 'hyper', name: 'Hypercars', desc: 'Très rapides, énormément d\'appui et de freinage : réservées aux circuits routiers et au roval.', tracks: ['road', 'roval'], body: 'hyper',
+    k: { vMax: 1.22, accel: 1.45, grip: 1.45, brake: 1.6, mass: -350, draft: 0.5, wear: 1.2 } }
+];
+const DISC = Object.fromEntries(DISCIPLINES.map((d) => [d.id, d]));
+
+/* applique la discipline aux caractéristiques d'une voiture (après le calcul de base) */
+function applyDiscipline(car, d) {
+  const k = (d || DISCIPLINES[0]).k, P = car.P, dirt = Track.def && Track.def.surface === 'dirt';
+  P.vMax *= k.vMax; P.accel *= k.accel; P.grip *= k.grip * (dirt && k.dirt ? k.dirt : 1); P.brake *= k.brake; P.wear *= k.wear; P.draftK = (P.draftK || 1) * k.draft;
+  car.mass = Math.max(700, (car.mass || CFG.car.mass) + k.mass); car.inertia = car.mass * (CFG.car.length ** 2 + CFG.car.width ** 2) / 12;
+}
+
+/* ---------- silhouettes : même découpage en pièces (1 aileron, 2 lame avant, 3-4 rétroviseurs), mêmes roues ---------- */
+function buildBody(kind, bodyHex, accentHex) {
+  if (!kind || kind === 'stock') return buildCarGeometry(bodyHex, accentHex);
+  const body = rgb(bodyHex), acc = rgb(accentHex), dark = [0.07, 0.08, 0.1], glass = [0.13, 0.19, 0.27], tire = [0.05, 0.05, 0.06], hub = [0.62, 0.65, 0.7], chrome = [0.82, 0.84, 0.88], flank = [0.1, 0.1, 0.12];
+  const B = new GeoBuilder(), M = new THREE.Matrix4(), S = new THREE.Matrix4(), box = (w, h, l, x, y, z, col, mask, part) => B.addGeo(new THREE.BoxGeometry(w, h, l, mask ? 3 : 1, mask ? 2 : 1, mask ? 6 : 1), M.makeTranslation(x, y, z), typeof col === 'function' ? col : () => col, mask ? 1 : 0, part);
+  const wheel = (x, z, r, w) => { S.makeScale(w / 0.34, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x, r, z)); B.addGeo(WHEEL_G, S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0); S.makeScale(1, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x + Math.sign(x) * (w / 2 - 0.1), r, z)); B.addGeo(RIM_G, S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? hub : dark), 0); };
+  const side = (cx, cy, cz, nx, ny, nz) => (ny < -0.5 ? dark : ny > 0.5 ? (Math.abs(cx) < 0.3 ? acc : body) : Math.abs(nx) > 0.5 ? (cy < 0.45 ? dark : cy < 0.66 ? acc : body) : body);
+  if (kind === 'truck') {
+    box(2.04, 0.95, 5.5, 0, 0.78, 0, side, 1);                                           // châssis + benne
+    box(1.96, 0.85, 1.9, 0, 1.68, 0.55, (cx, cy, cz, nx, ny, nz) => (ny > 0.6 ? body : nz > 0.5 || Math.abs(nx) > 0.5 ? glass : dark), 1);   // cabine
+    box(1.9, 0.5, 0.06, 0, 0.75, 2.76, dark, 0); box(1.9, 0.12, 0.3, 0, 0.3, 2.7, dark, 0, 2);
+    box(1.95, 0.1, 0.4, 0, 1.36, -2.6, acc, 0, 1);
+    for (const sx of [-1, 1]) { wheel(sx * 0.9, 1.7, 0.42, 0.4); wheel(sx * 0.9, -1.75, 0.42, 0.4); box(0.24, 0.14, 0.1, sx * 1.08, 1.7, 1.3, dark, 0, sx > 0 ? 3 : 4); box(0.36, 0.14, 0.06, sx * 0.62, 0.95, 2.79, [1, 0.95, 0.7], 0); box(0.4, 0.12, 0.06, sx * 0.62, 1.05, -2.76, [1, 0.15, 0.15], 0); }
+  } else if (kind === 'mod') {
+    box(1.25, 0.5, 4.0, 0, 0.62, -0.1, side, 1);                                         // caisse étroite
+    box(1.0, 0.5, 1.2, 0, 1.1, -0.5, (cx, cy, cz, nx, ny) => (ny > 0.6 ? body : glass), 1);
+    box(1.7, 0.06, 1.8, 0, 1.95, -0.6, acc, 0, 1);                                         // grand aileron de toit
+    for (const sx of [-1, 1]) { box(0.06, 0.9, 1.5, sx * 0.82, 1.55, -0.6, acc, 0, 1); wheel(sx * 1.02, 1.45, 0.36, 0.36); wheel(sx * 0.95, -1.5, 0.4, 0.46); box(0.2, 0.1, 0.1, sx * 0.62, 1.05, 0.3, dark, 0, sx > 0 ? 3 : 4); }
+    box(1.3, 0.05, 0.3, 0, 0.32, 2.05, dark, 0, 2); box(0.3, 0.1, 0.06, 0.35, 0.65, 1.93, [1, 0.95, 0.7], 0); box(0.3, 0.1, 0.06, -0.35, 0.65, 1.93, [1, 0.95, 0.7], 0);
+  } else if (kind === 'vintage') {
+    let g = new THREE.BoxGeometry(1.92, 0.62, 5.0, 6, 3, 12);
+    deform(g, (p) => { const r = Math.min(1, Math.abs(p.z) / 2.5); p.y -= (p.y > 0 ? 0.12 : 0) * r * r; p.x *= 1 - 0.06 * r * r; if (p.y > 0) p.x *= 0.96; });
+    B.addGeo(g, M.makeTranslation(0, 0.53, 0), side);
+    g = new THREE.BoxGeometry(1.6, 0.52, 2.0, 3, 1, 4); deform(g, (p) => { if (p.y > 0) { p.x *= 0.82; if (p.z > 0) p.z -= 0.35 * (p.z / 1.0); else p.z += 0.2 * (-p.z / 1.0); } });
+    B.addGeo(g, M.makeTranslation(0, 1.09, -0.3), (cx, cy, cz, nx, ny) => (ny > 0.6 ? acc : ny < -0.5 ? dark : glass));
+    box(2.0, 0.16, 0.18, 0, 0.36, 2.55, chrome, 0, 2); box(2.0, 0.16, 0.18, 0, 0.36, -2.55, chrome, 0);
+    box(1.7, 0.06, 0.25, 0, 0.88, -2.35, acc, 0, 1);
+    for (const sx of [-1, 1]) { wheel(sx * 0.88, 1.55, 0.34, 0.32); wheel(sx * 0.88, -1.55, 0.34, 0.32); box(0.2, 0.12, 0.1, sx * 0.86, 0.98, 0.35, chrome, 0, sx > 0 ? 3 : 4); box(0.3, 0.3, 0.05, sx * 0.62, 0.6, 2.51, [1, 0.95, 0.7], 0); box(0.36, 0.12, 0.05, sx * 0.62, 0.66, -2.52, [1, 0.15, 0.15], 0); }
+  } else if (kind === 'hyper') {
+    let g = new THREE.BoxGeometry(2.04, 0.46, 4.9, 6, 3, 12);
+    deform(g, (p) => { if (p.z > 1.0) { const t = Math.min((p.z - 1.0) / 1.45, 1); p.y -= (p.y > 0 ? 0.26 : 0) * t; } if (p.y > 0 && Math.abs(p.x) > 0.6) p.y -= 0.08; });
+    B.addGeo(g, M.makeTranslation(0, 0.4, 0), side);
+    g = new THREE.BoxGeometry(1.1, 0.42, 1.7, 3, 1, 4); deform(g, (p) => { if (p.y > 0) { p.x *= 0.75; if (p.z > 0) p.z -= 0.5 * (p.z / 0.85); } });
+    B.addGeo(g, M.makeTranslation(0, 0.82, -0.2), (cx, cy, cz, nx, ny) => (ny > 0.65 ? body : ny < -0.5 ? dark : glass));
+    box(1.98, 0.06, 0.5, 0, 1.22, -2.25, acc, 0, 1); for (const sx of [-1, 1]) { box(0.05, 0.4, 0.6, sx * 0.99, 1.06, -2.25, acc, 0, 1); box(0.06, 0.55, 0.08, sx * 0.45, 0.92, -2.15, dark, 0, 1); }
+    box(2.1, 0.05, 0.45, 0, 0.14, 2.5, dark, 0, 2);
+    for (const sx of [-1, 1]) { wheel(sx * 0.9, 1.5, 0.34, 0.36); wheel(sx * 0.9, -1.55, 0.35, 0.42); box(0.2, 0.08, 0.12, sx * 0.62, 0.92, 0.6, dark, 0, sx > 0 ? 3 : 4); box(0.5, 0.06, 0.05, sx * 0.6, 0.42, 2.45, [0.9, 0.95, 1], 0); box(0.8, 0.07, 0.05, sx * 0.45, 0.55, -2.46, [1, 0.12, 0.12], 0); }
+  }
+  return B.build();
+}
+/* numéros sur les flancs et le toit, adaptés à la silhouette */
+function buildBodyDecals(kind, num) {
+  if (!kind || kind === 'stock') return buildDecalGeometry(num);
+  const g = buildDecalGeometry(num), p = g.attributes.position, sx = { truck: 1.03, mod: 0.64, vintage: 0.97, hyper: 1.03 }[kind] || 1, y = { truck: 0.85, mod: 0.62, vintage: 0.52, hyper: 0.42 }[kind] || 0.52, top = { truck: 2.11, mod: 2.0, vintage: 1.36, hyper: 1.04 }[kind] || 1.325;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), yy = p.getY(i); if (Math.abs(x) > 0.9) { p.setX(i, Math.sign(x) * sx); p.setY(i, yy - 0.52 + y); } else p.setY(i, top); }
+  p.needsUpdate = true; return g;
+}
+/* reconstruit la carrosserie d'une voiture (changement de discipline ou de peinture) */
+function rebuildCar(car, kind) {
+  const g = buildBody(kind, car.color, car.accent); car.bodyMesh.geometry.dispose(); car.geo = g; car.bodyMesh.geometry = g;
+  car.restPos = g.attributes.position.array.slice(); car.baseCol = g.attributes.color.array.slice(); car.dentAmt = new Float32Array(g.attributes.position.count);
+  car.decals.geometry.dispose(); car.decals.geometry = buildBodyDecals(kind, car.num); car.kind = kind || 'stock'; car.lost = 0;
+}

@@ -64,7 +64,7 @@ const Meta = (() => {
     const r = c.rd, s = c.staff;
     return { vMax: 0.25 * r.engine, accel: 0.12 * r.engine, grip: 0.12 * r.aero, brake: 0.1 * r.aero, armor: 0.015 * r.chassis, wear: 0.015 * r.chassis + 0.03 * s.eng };
   }
-  const teamBonus = (c) => (c && c.started && c.tr && c.tr.length > c.team ? c.tr[c.team] - 0.6 : 0);          // ±0,3 : la force de l'écurie du joueur (vitesse et adhérence de base)
+  const teamBonus = (c) => (c && c.started && c.owner ? (c.ownTr || 0.55) - 0.6 : c && c.started && c.tr && c.tr.length > c.team ? c.tr[c.team] - 0.6 : 0);          // ±0,3 : la force de l'écurie du joueur (vitesse et adhérence de base)
 
   /* modificateurs d'IA d'un pilote selon son trait et les conditions de course */
   function paceMul(ai, G) {
@@ -198,7 +198,10 @@ const ACH = [
   { id: 'garage_full', name: 'Voiture parfaite', desc: 'Améliorer au maximum moteur, pneus, carrosserie et équipe.', ok: (m, x) => x.maxed },
   { id: 'sim_win', name: 'Pilote complet', desc: 'Gagner en mode simulation.', ok: (m, x) => x.rep && x.rep.rank === 1 && x.sim },
   { id: 'medal_gold', name: 'Médaille d\'or', desc: 'Décrocher une médaille d\'or dans un mode spécial.', ok: (m, x) => x.gold },
-  { id: 'medals6', name: 'Collectionneur', desc: 'Gagner 6 médailles en modes spéciaux.', ok: (m) => Object.keys(m.medals).length >= 6 }
+  { id: 'medals6', name: 'Collectionneur', desc: 'Gagner 6 médailles en modes spéciaux.', ok: (m) => Object.keys(m.medals).length >= 6 },
+  { id: 'lic_c', name: 'Licence C', desc: 'Toutes les leçons de l\'école en bronze.', ok: () => false },
+  { id: 'lic_b', name: 'Licence B', desc: 'Toutes les leçons de l\'école en argent.', ok: () => false },
+  { id: 'lic_a', name: 'Licence A', desc: 'Toutes les leçons de l\'école en or.', ok: () => false }
 ];
 const Ach = {
   /* évalue tous les trophées ; renvoie la liste des trophées nouvellement obtenus */

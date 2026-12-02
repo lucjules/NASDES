@@ -10,10 +10,10 @@ const Input = (() => {
   const cfg = { sens: 1, dead: 0, ret: 1, curve: 1, speedK: 0, padK: 1, tilt: false, tiltRange: 0.6, tiltInv: false };
   /* touches : actions du jeu -> codes clavier. Les flèches restent toujours actives pour direction / gaz / frein ; une touche choisie dans le calibrage remplace les autres de l'action. */
   const DEFAULT_KEYS = { left: ['ArrowLeft', 'KeyA', 'KeyQ'], right: ['ArrowRight', 'KeyD'], gas: ['ArrowUp', 'KeyW', 'KeyZ'], brake: ['ArrowDown', 'KeyS', 'Space'],
-    pit: ['KeyE'], cam: ['KeyC'], reset: ['KeyR'], pause: ['KeyP', 'Escape'], mirror: ['KeyM'] };
+    pit: ['KeyE'], cam: ['KeyC'], reset: ['KeyR'], pause: ['KeyP', 'Escape'], mirror: ['KeyM'], gearUp: ['KeyF', 'ShiftLeft', 'ShiftRight'], gearDown: ['KeyV', 'ControlLeft', 'ControlRight'] };
   const FALLBACK = { left: 'ArrowLeft', right: 'ArrowRight', gas: 'ArrowUp', brake: 'ArrowDown' };
   const HOLD = { left: 'left', right: 'right', gas: 'up', brake: 'down' };      // action tenue -> champ de `keys`
-  const ONCE = { pit: 'pit', cam: 'camera', reset: 'reset', pause: 'pause', mirror: 'mirror' };      // action ponctuelle -> nom du gestionnaire
+  const ONCE = { pit: 'pit', cam: 'camera', reset: 'reset', pause: 'pause', mirror: 'mirror', gearUp: 'gearUp', gearDown: 'gearDown' };      // action ponctuelle -> nom du gestionnaire
   let MAP = {};
   function buildMap(custom) {
     MAP = {};
@@ -98,7 +98,7 @@ const Input = (() => {
   const padMap = {};
   function pedal(g, m) { if (!m) return 0; const v = ax(g, m.i), span = m.full - m.rest; return span === 0 ? 0 : clamp((v - m.rest) / span, 0, 1); }
   const padOut = { steer: 0, gas: 0, brake: 0, any: false };
-  const BTN = { gas: [0, 7], brake: [1, 2, 6], pit: 3, cam: 5, reset: 4, pause: 9, mirror: 8 };
+  const BTN = { gas: [0, 7], brake: [1, 2, 6], pit: 3, cam: 5, reset: 4, pause: 9, mirror: 8, gearUp: 12, gearDown: 13 };
   const pressed = (g, i) => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5));
   function pollPad() {
     const g = firstPad(); padOut.steer = padOut.gas = padOut.brake = 0; padOut.any = false;
@@ -119,7 +119,7 @@ const Input = (() => {
     if (padOut.gas < 0.05) padOut.gas = 0; if (padOut.brake < 0.05) padOut.brake = 0;
     padOut.any = Math.abs(padOut.steer) > 0.05 || padOut.gas > 0 || padOut.brake > 0;
     // boutons ponctuels (front montant)
-    for (const k of ['pit', 'cam', 'reset', 'pause', 'mirror']) { const on = pressed(g, BTN[k]); if (on && !padPrev[k]) act(ONCE[k]); padPrev[k] = on; }
+    for (const k of ['pit', 'cam', 'reset', 'pause', 'mirror', 'gearUp', 'gearDown']) { const on = pressed(g, BTN[k]); if (on && !padPrev[k]) act(ONCE[k]); padPrev[k] = on; }
     // apprentissage d'un axe (volant) : on mesure l'axe qui bouge le plus par rapport au repos
     if (learnPad) {
       const L = learnPad, n = g.axes.length;

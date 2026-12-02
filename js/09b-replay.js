@@ -62,7 +62,7 @@ const BCam = {
 
 /* ---------- replay : on enregistre la position de chaque voiture 15 fois par seconde, puis on la rejoue (vitesse, caméras, réalisateur automatique) ---------- */
 const Replay = (() => {
-  const STEP = 1 / 15, CHUNK = 900, MAXN = 15 * 60 * 25;                  // 1 minute par bloc ; 25 minutes au maximum
+  const STEP = 1 / 15, NV = 6, CHUNK = 900, MAXN = 15 * 60 * 25;                  // 1 minute par bloc ; 25 minutes au maximum
   let chunks = [], n = 0, ncars = 0, acc = 0, events = [], ev0 = 0, savedGone = [];
   const on = { v: false };
   const P = { t: 0, speed: 1, playing: true, cam: 0, focus: 0, fcar: null };
@@ -70,9 +70,9 @@ const Replay = (() => {
   function reset(cars) { chunks = []; n = 0; acc = 0; ncars = cars.length; events = []; ev0 = 0; on.v = false; for (let i = 0; i < ncars; i++) prev[i] = { x: 0, z: 0, th: 0, v: 0 }; }
   function put(cars) {
     if (n >= MAXN) return;
-    const ci = (n / CHUNK) | 0; if (!chunks[ci]) chunks[ci] = new Float32Array(CHUNK * ncars * 4);
-    const base = (n % CHUNK) * ncars * 4, ch = chunks[ci];
-    for (let i = 0; i < ncars; i++) { const c = cars[i], o = base + i * 4; ch[o] = c.x; ch[o + 1] = c.z; ch[o + 2] = c.th; ch[o + 3] = c.gone ? 0 : 1; }
+    const ci = (n / CHUNK) | 0; if (!chunks[ci]) chunks[ci] = new Float32Array(CHUNK * ncars * NV);
+    const base = (n % CHUNK) * ncars * NV, ch = chunks[ci];
+    for (let i = 0; i < ncars; i++) { const c = cars[i], o = base + i * NV; ch[o] = c.x; ch[o + 1] = c.z; ch[o + 2] = c.th; ch[o + 3] = c.gone ? 0 : 1; ch[o + 4] = c.visRoll || 0; ch[o + 5] = c.visLift || 0; }
     n++;
   }
   function record(dt, cars) {                                              // appelé à chaque image de simulation de la course
@@ -81,7 +81,7 @@ const Replay = (() => {
   }
   const now = () => n * STEP + acc;
   function evt(e) { if (!on.v && ncars && events.length < 400) { e.t = now(); events.push(e); } }
-  function get(i, c, k) { const idx = clamp(i, 0, n - 1) | 0; return chunks[(idx / CHUNK) | 0][(idx % CHUNK) * ncars * 4 + c * 4 + k]; }
+  function get(i, c, k) { const idx = clamp(i, 0, n - 1) | 0; return chunks[(idx / CHUNK) | 0][(idx % CHUNK) * ncars * NV + c * NV + k]; }
   function sample(c, t, out) {                                             // position interpolée de la voiture c à l'instant t (s)
     const f = clamp(t / STEP, 0, n - 1.001), i = Math.floor(f), a = f - i;
     out.x = lerp(get(i, c, 0), get(i + 1, c, 0), a); out.z = lerp(get(i, c, 1), get(i + 1, c, 1), a);
@@ -98,7 +98,7 @@ const Replay = (() => {
   }
   function stop(G) {
     if (!on.v) return; on.v = false;
-    G.cars.forEach((c, i) => { c.gone = savedGone[i]; c.group.visible = !c.gone; });
+    G.cars.forEach((c, i) => { c.gone = savedGone[i]; c.group.visible = !c.gone; c.ovRoll = c.ovLift = null; });
     FX.clear(); if (G.camera) { G.camera.fov = 70; G.camera.updateProjectionMatrix(); }
   }
   function seek(t, G) { P.t = clamp(t, 0, length()); ev0 = events.findIndex((e) => e.t >= P.t); if (ev0 < 0) ev0 = events.length; place(G, 0, true); direct(G); }
@@ -113,7 +113,8 @@ const Replay = (() => {
       c.x = o1.x; c.z = o1.z; c.th = o1.th; pv.x = o1.x; pv.z = o1.z; pv.th = o1.th;
       Track.project(c.x, c.z, c.pj);
       if (!isFinite(c.aLong)) c.aLong = 0; if (!isFinite(c.aLat)) c.aLat = 0;
-      c.gone = !o1.vis; syncCar(c, Math.max(dt, 1 / 60), G.blobs);
+      c.gone = !o1.vis; { const f = clamp(P.t / STEP, 0, n - 1.001), i = Math.floor(f), a = f - i; c.ovRoll = lerp(get(i, c.idx, 4), get(i + 1, c.idx, 4), a); c.ovLift = lerp(get(i, c.idx, 5), get(i + 1, c.idx, 5), a); }
+      syncCar(c, Math.max(dt, 1 / 60), G.blobs);
     }
     G.blobs.count = G.cars.length; G.blobs.instanceMatrix.needsUpdate = true;
   }
