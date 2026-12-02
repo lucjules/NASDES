@@ -56,7 +56,7 @@ const FxSound = {
     const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseOf(ctx); f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 0.6;
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32, t + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4); s.loop = true; s.connect(f); f.connect(g); g.connect(dest); s.start(t, 0, 2.5);
   },
-  radioClick(ctx, dest, t) { Synth.burst(ctx, dest, t, 0.035, 'bandpass', 2600, 2, 0.4); Synth.note(ctx, dest, t + 0.03, 1750, 0.05, 'sine', 0.12, 4000); }
+  radioClick(ctx, dest, t) { Synth.burst(ctx, dest, t, 0.14, 'bandpass', 1800, 1.6, 0.18); Synth.note(ctx, dest, t + 0.02, 1320, 0.07, 'sine', 0.1, 4000); Synth.note(ctx, dest, t + 0.09, 990, 0.06, 'sine', 0.07, 4000); }
 };
 
 /* ---------- sons continus : vent, pluie, foule, harmoniques du moteur, doublures ---------- */
@@ -65,12 +65,12 @@ const Sfx = (() => {
   const side = new Map(); let nWh = 0, whT = 0; const stat = { whoosh: 0, crunch: 0, gun: 0, cheer: 0, click: 0 };
   function init() {
     A = Sound.api(); if (!A) return false;
-    const { ctx, master } = A;
+    const { ctx } = A, master = A.fx;
     const mk = (type, f, q) => { const s = ctx.createBufferSource(); s.buffer = noiseOf(ctx); s.loop = true; const ff = ctx.createBiquadFilter(); ff.type = type; ff.frequency.value = f; ff.Q.value = q; const g = ctx.createGain(); g.gain.value = 0; s.connect(ff); ff.connect(g); g.connect(master); s.start(); return { f: ff, g }; };
     wind = mk('highpass', 900, 0.5); crowd = mk('bandpass', 520, 0.8); rain = mk('highpass', 3200, 0.6);
     const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), am = ctx.createGain(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
     o.type = 'triangle'; f.type = 'lowpass'; f.frequency.value = 1000; am.gain.value = 0.5; g.gain.value = 0; lfo.frequency.value = 14; lg.gain.value = 0.5;      // modulation d'amplitude : « gargouillis » de V8
-    lfo.connect(lg); lg.connect(am.gain); o.connect(f); f.connect(am); am.connect(g); g.connect(master); o.start(); lfo.start(); harm = { o, g, lfo };
+    lfo.connect(lg); lg.connect(am.gain); o.connect(f); f.connect(am); am.connect(g); g.connect(A.eng); o.start(); lfo.start(); harm = { o, g, lfo };
     return true;
   }
   const at = (n, v, tc) => n.setTargetAtTime(v, A.ctx.currentTime, tc);
@@ -93,15 +93,15 @@ const Sfx = (() => {
         const rx = c.x - p.x, rz = c.z - p.z, fwd = rx * sn + rz * cs, lat = rx * cs - rz * sn;
         if (Math.abs(fwd) > 30 || Math.abs(lat) > 14) { side.delete(c.idx); continue; }
         const sg = fwd > 0 ? 1 : -1, pv = side.get(c.idx); side.set(c.idx, sg);
-        if (pv && pv !== sg && nWh < 3) { const rel = Math.abs(Math.hypot(c.vx, c.vz) - v); if (rel > 4) { nWh++; stat.whoosh++; FxSound.whoosh(A.ctx, A.master, A.ctx.currentTime, clamp(rel / 30, 0.25, 1), -clamp(lat / 8, -1, 1)); } }
+        if (pv && pv !== sg && nWh < 3) { const rel = Math.abs(Math.hypot(c.vx, c.vz) - v); if (rel > 4) { nWh++; stat.whoosh++; FxSound.whoosh(A.ctx, A.fx, A.ctx.currentTime, clamp(rel / 30, 0.25, 1), -clamp(lat / 8, -1, 1)); } }
       }
     }
     const st = p.pit ? p.pit.stage : '';
-    if (st !== pitStage) { if (st === 'service') stat.gun++, FxSound.gun(A.ctx, A.master, A.ctx.currentTime); pitStage = st; }
+    if (st !== pitStage) { if (st === 'service') stat.gun++, FxSound.gun(A.ctx, A.fx, A.ctx.currentTime); pitStage = st; }
   }
-  const crunch = (vn) => { if (A && Sound.live()) stat.crunch++, FxSound.crunch(A.ctx, A.master, A.ctx.currentTime, clamp(vn / 20, 0.2, 1)); };
-  const cheer = () => { if (A && Sound.live()) { stat.cheer++; FxSound.cheer(A.ctx, A.master, A.ctx.currentTime); swell = 1; } };
-  const click = () => { if (A && Sound.live()) stat.click++, FxSound.radioClick(A.ctx, A.master, A.ctx.currentTime); };
+  const crunch = (vn) => { if (A && Sound.live()) stat.crunch++, FxSound.crunch(A.ctx, A.fx, A.ctx.currentTime, clamp(vn / 20, 0.2, 1)); };
+  const cheer = () => { if (A && Sound.live()) { stat.cheer++; FxSound.cheer(A.ctx, A.fx, A.ctx.currentTime); swell = 1; } };
+  const click = () => { if (A && Sound.live()) stat.click++, FxSound.radioClick(A.ctx, A.fx, A.ctx.currentTime); };
   return { update, crunch, cheer, click, stat, reset() { side.clear(); swell = 0; pitStage = ''; } };
 })();
 
@@ -123,7 +123,7 @@ const Music = (() => {
   let ctxL = null, bus = null, nextT = 0, n = 0, last = -1;
   function update(want, level) {                                        // appelé à chaque image ; want = faut-il de la musique maintenant
     const a = Sound.api(); if (!a) return;
-    if (!bus || ctxL !== a.ctx) { ctxL = a.ctx; bus = ctxL.createGain(); bus.gain.value = 0; bus.connect(a.master); nextT = 0; last = -1; }
+    if (!bus || ctxL !== a.ctx) { ctxL = a.ctx; bus = ctxL.createGain(); bus.gain.value = 0; bus.connect(a.mus); nextT = 0; last = -1; }
     const target = want && Sound.live() ? level : 0;
     if (target !== last) { bus.gain.setTargetAtTime(target, ctxL.currentTime, target ? 0.8 : 0.35); last = target; }
     if (target <= 0) { if (nextT) nextT = 0; return; }
@@ -142,7 +142,8 @@ const Voice = (() => {
   const load = () => { try { voices = speechSynthesis.getVoices() || []; } catch (e) { voices = []; } return voices.length; };
   if (ok) { load(); try { speechSynthesis.addEventListener('voiceschanged', load); } catch (e) {} }
   const LANG = { fr: 'fr-FR', en: 'en-US' };
-  function pick(lang, who) { const l = voices.filter((v) => v.lang && v.lang.toLowerCase().indexOf(lang.slice(0, 2)) === 0); return l.length ? l[who % l.length] : null; }
+  const score = (v) => (/natural|neural|online|premium|enhanced|wavenet|siri/i.test(v.name) ? 6 : 0) + (/google|microsoft|apple|amélie|thomas|audrey/i.test(v.name) ? 2 : 0) - (/espeak|compact|robot/i.test(v.name) ? 8 : 0) + (v.localService === false ? 1 : 0);
+  function pick(lang, who) { const l = voices.filter((v) => v.lang && v.lang.toLowerCase().indexOf(lang.slice(0, 2)) === 0).sort((a, b) => score(b) - score(a)); return l.length ? l[Math.min(who, l.length - 1) % l.length] : null; }
   return {
     get ok() { return ok && (voices.length > 0 || load() > 0); }, reload: load,
     busy() { try { return ok && speechSynthesis.speaking; } catch (e) { return false; } },
@@ -152,7 +153,9 @@ const Voice = (() => {
       try {
         if (speechSynthesis.speaking) { if (!force) return false; speechSynthesis.cancel(); }
         const lg = LANG[I18N.lang] || 'fr-FR', u = new SpeechSynthesisUtterance(text), v = pick(lg, who);
-        u.lang = lg; if (v) u.voice = v; u.pitch = pitch || 1; u.rate = rate || 1.05; u.volume = clamp(Sound.volume * 1.1, 0.1, 1);
+        const o = Game.profile ? Game.profile.opt : {}, vv = [0, 0.35, 0.7, 1][o.vvoice == null ? 3 : o.vvoice], rk = [0.88, 1, 1.12][o.vrate == null ? 1 : o.vrate];
+        if (vv <= 0) return false;
+        u.lang = lg; if (v) u.voice = v; u.pitch = pitch || 1; u.rate = (rate || 1) * rk; u.volume = clamp(Sound.volume * 1.1 * vv, 0.05, 1);
         speechSynthesis.speak(u); return true;
       } catch (e) { return false; }
     }
@@ -192,12 +195,12 @@ const Chatter = (() => {
   function show(el, who, text, ms) { el.querySelector('b').textContent = who; el.querySelector('span').textContent = text; el.classList.add('on'); return ms; }
   /* priorité : 3 coupe tout, 2 passe devant un message récent, 1 attend son tour */
   function radio(key, par, prio) {
-    const o = opt().radio; if (!o || !S) return true; prio = prio || 1; const gap = prio >= 3 ? 0 : prio === 2 ? 2.5 : 7;
+    const o = opt().radio; if (!o || !S) return true; prio = prio || 1; const gap = prio >= 3 ? 0 : prio === 2 ? 3 : 12;
     if (S.t - lastR < gap) return false; lastR = S.t;
     const text = T(pick(RADIO[key]), par); if (!radioEl) radioEl = $('radio');
     LOG.push('R:' + text); if (LOG.length > 300) LOG.shift();
     tR = show(radioEl, T('RADIO'), text, 0) + 1 + Math.min(7, 2.6 + text.length * 0.05); Sfx.click();
-    if (o === 2) Voice.say(text, 0, 0.9, 1.12, prio >= 2);
+    if (o === 2) Voice.say(text, 0, 1, 1.02, prio >= 2);
     return true;
   }
   function cast(key, par, who, prio) {
@@ -206,7 +209,7 @@ const Chatter = (() => {
     const text = T(pick(CAST[key]), par); if (!castEl) castEl = $('cast'); who = who == null ? S.who++ % 2 : who;
     LOG.push('C:' + text); if (LOG.length > 300) LOG.shift();
     tC = show(castEl, T(NAMES[who]), text, 0) + 1 + Math.min(8, 3 + text.length * 0.05);
-    if (o === 2) Voice.say(text, 1 + who, who ? 1.05 : 0.85, who ? 1.1 : 1.0, prio >= 2);
+    if (o === 2) Voice.say(text, 1 + who, who ? 1.05 : 0.95, 1.0, prio >= 2);
     return true;
   }
   function reset() {
@@ -235,7 +238,7 @@ const Chatter = (() => {
     if (p.lapNo >= R.laps && !S.lastLap && R.t > 15) { S.lastLap = true; radio('lastLap', null, 3); if (L && ld[1]) cast('lastLap', { a: L.name, b: ld[1].name }, 0, 3); }
     else if (!S.half && L && L.lapNo > R.laps / 2 && R.laps >= 6) { S.half = true; cast('half', { a: L.name }, 1, 1); }
     if (L) { if (S.lead >= 0 && L.id !== S.lead && S.t > 25) { if (L === p) radio('lead', null, 2); else cast('lead', { a: L.name }, null, 2); } S.lead = L.id; }
-    if (G.passes > S.passes) { if (S.t - S.passT > 25 && p.rank > 1) radio('gain', { n: p.rank }, 1); S.passT = S.t; S.passes = G.passes; }
+    if (G.passes > S.passes) { if (S.t - S.passT > 40 && p.rank > 1) radio('gain', { n: p.rank }, 1); S.passT = S.t; S.passes = G.passes; }
     // carburant, pneus, dégâts
     if (Phys.fuel && !p.out) {
       const per = p.fuelPerLap || FUEL.rate * 0.8 * Track.def.lapEst, laps = p.fuel / per, remain = R.laps - p.lapNo + 1;

@@ -32,9 +32,11 @@ function deform(geo, fn) {   // déforme les sommets d'un BoxGeometry (fn modifi
 
 const WHEEL_G = new THREE.CylinderGeometry(0.33, 0.33, 0.34, 10).rotateZ(Math.PI / 2), RIM_G = new THREE.CylinderGeometry(0.2, 0.2, 0.36, 8).rotateZ(Math.PI / 2), EXH_G = new THREE.CylinderGeometry(0.07, 0.07, 0.3, 6).rotateX(Math.PI / 2);
 const brakeMat = new THREE.MeshBasicMaterial({ color: 0xff3a30 }), brakeGeo = (() => { const B = new GeoBuilder(), M = new THREE.Matrix4(); for (const sx of [-1, 1]) B.addGeo(new THREE.BoxGeometry(0.46, 0.14, 0.05), M.makeTranslation(sx * 0.6, 0.62, -2.445), () => [1, 1, 1], 0); return B.build(); })();
-function buildCarGeometry(bodyHex, accentHex) {
+function buildCarGeometry(bodyHex, accentHex, lv) {
+  lv = lv || {};
   const body = rgb(bodyHex), acc = rgb(accentHex);
-  const dark = [0.07, 0.08, 0.1], glass = [0.13, 0.19, 0.27], tire = [0.05, 0.05, 0.06], hub = [0.62, 0.65, 0.7];
+  const dark = [0.07, 0.08, 0.1], glass = [0.13, 0.19, 0.27], tire = [0.05, 0.05, 0.06], hub = lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : [0.62, 0.65, 0.7];
+  const wg = lv.wing | 0, wy = [1.08, 0.9, 1.32][wg] || 1.08, wh = [0.3, 0.12, 0.54][wg] || 0.3;            // aileron : standard, bas, haut, aucun
   const B = new GeoBuilder(), M = new THREE.Matrix4();
   // caisse (assez de subdivisions pour la déformer aux chocs, étape c)
   let g = new THREE.BoxGeometry(1.96, 0.62, 4.8, 6, 3, 12);
@@ -42,13 +44,7 @@ function buildCarGeometry(bodyHex, accentHex) {
     if (p.z > 1.0) { const t = Math.min((p.z - 1.0) / 1.4, 1); p.y -= (p.y > 0 ? 0.2 : 0.04) * t; p.x *= 1 - 0.07 * t; }
     else if (p.z < -1.5) { const t = Math.min((-1.5 - p.z) / 0.9, 1); if (p.y > 0) p.y -= 0.1 * t; p.x *= 1 - 0.05 * t; }
   });
-  B.addGeo(g, M.makeTranslation(0, 0.51, 0), (cx, cy, cz, nx, ny, nz) => {
-    if (ny < -0.5) return dark;
-    if (ny > 0.5) return Math.abs(cx) < 0.33 ? acc : body;
-    if (Math.abs(nx) > 0.5) return cy < 0.4 ? dark : cy < 0.61 ? acc : body;
-    if (nz > 0.5) return cy < 0.5 ? dark : body;
-    return body;
-  });
+  B.addGeo(g, M.makeTranslation(0, 0.51, 0), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.4, 0.61));
   // habitacle
   g = new THREE.BoxGeometry(1.62, 0.5, 2.2, 3, 1, 4);
   deform(g, (p) => { if (p.y > 0) { p.x *= 0.78; if (p.z > 0) p.z -= 0.6 * (p.z / 1.1); else p.z += 0.35 * (-p.z / 1.1); } });
@@ -60,10 +56,9 @@ function buildCarGeometry(bodyHex, accentHex) {
     B.addGeo(RIM_G, M.makeTranslation(sx * 0.94, 0.33, sz), (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? hub : dark), 0);              // jante
   }
   // aileron, lame avant, feux
-  B.addGeo(new THREE.BoxGeometry(1.8, 0.07, 0.42), M.makeTranslation(0, 1.08, -2.2), () => acc, 0, 1);       // pièce 1 : aileron
+  if (wg !== 3) B.addGeo(new THREE.BoxGeometry(1.8, 0.07, 0.42), M.makeTranslation(0, wy, -2.2), () => acc, 0, 1);       // pièce 1 : aileron
   for (const sx of [-1, 1]) {
-    B.addGeo(new THREE.BoxGeometry(0.05, 0.3, 0.42), M.makeTranslation(sx * 0.9, 0.95, -2.2), () => acc, 0, 1);
-    B.addGeo(new THREE.BoxGeometry(0.07, 0.3, 0.07), M.makeTranslation(sx * 0.5, 0.93, -2.1), () => dark, 0, 1);
+    if (wg !== 3) { B.addGeo(new THREE.BoxGeometry(0.05, wh, 0.42), M.makeTranslation(sx * 0.9, wy - wh / 2 + 0.02, -2.2), () => acc, 0, 1); B.addGeo(new THREE.BoxGeometry(0.07, wh, 0.07), M.makeTranslation(sx * 0.5, wy - wh / 2, -2.1), () => dark, 0, 1); }
     B.addGeo(new THREE.BoxGeometry(0.34, 0.12, 0.06), M.makeTranslation(sx * 0.6, 0.5, 2.4), () => [1, 0.95, 0.7], 0);
     B.addGeo(new THREE.BoxGeometry(0.4, 0.1, 0.06), M.makeTranslation(sx * 0.6, 0.62, -2.41), () => [1, 0.15, 0.15], 0);
   }

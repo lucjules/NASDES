@@ -38,8 +38,9 @@ const ChaseCam = {
       this.look.set(car.x + hx * 30, car.y + 1.0, car.z + hz * 30);
     }
     this.shake = Math.max(0, this.shake - dt * 2.5);
-    const sfx = Game.profile ? [0, 0.022, 0.045][Game.profile.opt.sfx] || 0 : 0, vib = sfx * fast * fast * (this.mode >= 2 ? 0.6 : 1);     // vibration de la caisse à haute vitesse
+    const sfx = Game.profile && !Game.profile.opt.motion ? [0, 0.022, 0.045][Game.profile.opt.sfx] || 0 : 0, vib = sfx * fast * fast * (this.mode >= 2 ? 0.6 : 1);     // vibration de la caisse à haute vitesse
     cam.position.copy(this.pos); if (vib > 0.001) cam.position.set(this.pos.x + (Math.random() - 0.5) * vib, this.pos.y + (Math.random() - 0.5) * vib * 1.4, this.pos.z + (Math.random() - 0.5) * vib);
+    if (Game.profile && Game.profile.opt.motion) this.shake = 0;
     if (this.shake > 0.001) cam.position.set(this.pos.x + (Math.random() - 0.5) * this.shake, this.pos.y + (Math.random() - 0.5) * this.shake, this.pos.z + (Math.random() - 0.5) * this.shake);
     cam.lookAt(this.look);
     // champ de vision : élargi avec la vitesse, corrigé selon le format (portrait téléphone / paysage)

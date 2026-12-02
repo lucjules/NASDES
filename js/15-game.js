@@ -39,7 +39,7 @@ const Game = {
       const R = this.race;
       if (R.state === 'menu' || R.state === 'grid' || R.state === 'countdown') { car.thr = 0; car.brk = 0; car.steer = 0; Assist.reset(); return; }   // départ verrouillé
       const I = Input.state;
-      raw.steer = I.steer; raw.brk = I.brake; raw.thr = this.profile.opt.autogas && !I.brake ? 1 : I.throttle;
+      raw.steer = I.steer; raw.brk = I.brake; raw.thr = (this.profile.opt.autogas || (this.profile.opt.onehand && I.touch)) && !I.brake ? 1 : I.throttle;
       Assist.apply(car, raw, dt || 1 / 60, assisted);
       const v = Math.hypot(car.vx, car.vz), tau = PH.steerTau + PH.steerTauV * clamp(v / 70, 0, 1);
       PitPlay.limit(car, assisted);
@@ -56,7 +56,8 @@ const Game = {
 
     Input.setKeys(Save.keys); Object.assign(Input.padMap, Save.pad);
     Input.init(); MiniMap.init(); Sound.setVolume(VOLUMES[this.profile.opt.vol]);
-    window.addEventListener('pointerdown', Sound.gesture, { capture: true, passive: true }); window.addEventListener('keydown', Sound.gesture, { capture: true });   // navigateurs : l'audio démarre après un geste
+    window.addEventListener('pointerdown', Sound.gesture, { capture: true, passive: true });
+    document.addEventListener('pointerdown', (e) => { const b = e.target && e.target.closest ? e.target.closest('.btn,.chip,.opt,.kcard,.buy') : null; if (b) Sound.beep(b.classList.contains('btn') ? 740 : 880, 0.045, 0.06, 'triangle'); }, { passive: true }); window.addEventListener('keydown', Sound.gesture, { capture: true });   // navigateurs : l'audio démarre après un geste
     Input.on('camera', () => {
       if (Replay.on.v) return this.replayCam();
       if (Photo.on) return;
@@ -109,6 +110,7 @@ const Game = {
     $('ncLevels').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('.opt') : null; if (c) { e.preventDefault(); this.ncLevel = +c.dataset.v; this.renderNewc(); } });
     tap('tSettings', () => this.showSettings()); tap('tHelp', () => this.showHow());
     tap('btnSetBack', () => this.closeSettings()); tap('btnHowBack', () => this.closeHow());
+    tap('tuSkip', () => Tuto.stop(this, false)); tap('btnTuto', () => { this.closeHow(); if (this.paused) this.setPause(false); Tuto.start(this); });
     tap('qySkip', () => Qualy.finish(this, true)); tap('qrGo', () => Qualy.go(this));
     tap('btnGup', () => this.shiftGear(1)); tap('btnGdn', () => this.shiftGear(-1));
     tap('btnReplay', () => this.openReplay()); tap('btnPausePhoto', () => this.openPhoto(this.player));
@@ -209,8 +211,8 @@ const Game = {
       if (car === this.player) { car.ai = null; car.ctrl = this.playerCtrl; }
       else { AI.make(car, this.rng, lat, true); const r = this.rand(); car.ai.strat = r < 0.2 ? 'early' : r < 0.4 ? 'late' : r < 0.55 ? 'two' : r < 0.7 ? 'save' : 'std'; }   // stratégie de stands
     }
-    Rules.setupStages(this);
-    for (const c of this.cars) { if (c.absent) continue; if ((c.kind || 'stock') !== D.body) rebuildCar(c, D.body); if (c !== this.player) applyDiscipline(c, D); }      // silhouette et caractéristiques de la discipline
+    Rules.setupStages(this); HudX.reset();
+    for (const c of this.cars) { if (c.absent) continue; if (c === this.player) { if ((c.kind || 'stock') !== D.body) { c.kind = D.body; c._paintSig = null; } this.applyPaint(); continue; } if ((c.kind || 'stock') !== D.body) rebuildCar(c, D.body); applyDiscipline(c, D); }      // silhouette et caractéristiques de la discipline
     if (sp) Modes.setup(this, sp);
     if (sp && sp.id === 'duo') Duo.attach(this);
     if (career && this.career.heat >= 3) { const rv = this.cars[this.career.rival]; if (rv && rv.ai && !rv.absent) rv.ai.revenge = 1e6; }       // rivalité chaude : le rival te colle et te ferme la porte
@@ -224,6 +226,8 @@ const Game = {
   },
   /* change de circuit : géométrie, stands, décor 3D, mini-carte, limites de couloir de l'IA */
   /* niveau de détail du décor : 0 léger · 1 moyen · 2 complet (Auto : moyen sur écran tactile) */
+  /* rendu : 0 aucun effet · 1 grain des surfaces · 2 grain + ombres + reflets (Auto : 2 sur ordinateur, 1 sur écran tactile) */
+  lookLevel() { const q = this.profile ? this.profile.opt.quality : 0; return q === 1 ? 2 : q === 2 ? 1 : q === 3 ? 0 : (Input.state && Input.state.touch ? 1 : 2); },
   sceneryLevel() {
     const q = this.profile ? this.profile.opt.quality : 0;
     return q === 1 ? 2 : q === 2 ? 1 : q === 3 ? 0 : (typeof Input !== 'undefined' && Input.state && Input.state.touch ? 1 : 2);
@@ -233,7 +237,7 @@ const Game = {
     if (this.trackId !== id) { Track.configure(TRACKS[id]); AI.sync(); this.trackId = id; }
     this.scene.remove(this.envGroup);
     this.envGroup.traverse((o) => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) { if (m.map) m.map.dispose(); m.dispose(); } });
-    this.envGroup = new THREE.Group(); this.scene.add(this.envGroup); buildWorld(this.envGroup); Night.apply(Night.on);
+    this.envGroup = new THREE.Group(); this.scene.add(this.envGroup); buildWorld(this.envGroup); Night.apply(Night.on); Look.reapply(this);
     MiniMap.init(); ChaseCam.snap();
     return true;
   },
@@ -324,11 +328,11 @@ const Game = {
     const p = this.player;
     if (R.state === 'green') { const sp = Math.hypot(p.vx, p.vz); if (sp > (p.topSpeed || 0)) p.topSpeed = sp; if (Weather.wet > this.maxWet) this.maxWet = Weather.wet; }
     if (R.endT >= 0) R.endT += dt;
-    ChaseCam.update(p, dt, this.camera); Duo.update(this, dt); Modes.update(this, dt);
+    ChaseCam.update(p, dt, this.camera); Look.update(this); Duo.update(this, dt); Modes.update(this, dt); HudX.update(this, dt); Tuto.update(this, dt);
     FX.update(dt, this.camera, this.renderer.domElement.height);
     this.sky.position.copy(this.camera.position);
     this.weatherLook(dt); Night.update(this.cars, this.player); Rain.update(this.camera, Weather.rain, dt);
-    Sound.update(p, this.cars, R.state !== 'menu'); Sfx.update(this, dt); Chatter.update(this, dt);
+    Sound.update(p, this.cars, R.state === 'green' || R.state === 'finished' || R.state === 'qualy', R.state === 'grid' || R.state === 'countdown'); Sfx.update(this, dt); Chatter.update(this, dt);
     this.updateHud(dt);
   },
 
@@ -414,6 +418,7 @@ const Game = {
   incident() {
     const R = this.race;
     if (R.state !== 'green' || this.time - R.greenTime < 8) return;       // pas de caution dans la bagarre du départ
+    if (this.special && this.special.id === 'tuto') return;               // jamais de neutralisation pendant le tutoriel
     if (R.flag === 'yellow') { R.clearT = 0; return; }                    // un nouvel accident prolonge la neutralisation
     if (R.noTrigT > 0) return;
     Rules.caution(this, 'crash');                                         // drapeau jaune + voiture de sécurité
@@ -588,11 +593,14 @@ const Game = {
     const lg = o.lang === 2 ? 'en' : o.lang === 1 ? 'fr' : detectLang();
     if (lg !== I18N.lang) { setLang(lg); this.relang(); }
     Assist.level = o.assist; this.player.manual = o.gearbox === 1;
+    Sound.setMix({ eng: VOLUMES[o.veng == null ? 3 : o.veng] / 1, fx: VOLUMES[o.vfx == null ? 3 : o.vfx], mus: VOLUMES[o.vmus == null ? 2 : o.vmus] });
     const B = document.body, st = document.documentElement.style;
     B.classList.toggle('arrows', !!o.scheme); B.classList.toggle('lefty', !!o.hand); B.classList.toggle('autogas', !!o.autogas);
     st.setProperty('--ts', TSIZES[o.tsize]); st.setProperty('--to', TOPACS[o.topac]); st.setProperty('--hs', HUDS[o.hud]);
-    this.applyQuality();
+    this.applyQuality(); Look.apply(this, this.lookLevel());
     B.classList.toggle('nomap', !o.map); B.classList.toggle('manual', o.gearbox === 1);
+    for (let i = 0; i < 3; i++) { B.classList.toggle('cb' + i, (o.cb || 0) === i); B.classList.toggle('txt' + i, (o.txt || 0) === i); }
+    B.classList.toggle('lessmotion', !!o.motion); B.classList.toggle('onehand', !!o.onehand && Input.state.touch); if (o.onehand && Input.state.touch) B.classList.add('autogas');
     $('spdUnit').textContent = o.units ? 'mph' : 'km/h';
   },
   /* pluie : ciel plus gris, visibilité réduite, lumière plus faible, asphalte sombre quand il est mouillé */
@@ -745,7 +753,16 @@ const Game = {
     if (this.paused) this.renderPauseObj(); if (this.howOpen) this.renderHow();
     try { translateDom(document.body); } catch (e) {}
   },
-  showTitle() { this.titleOpen = true; this.syncMenu(); this.showTitleInfo(); $('title').classList.add('on'); },
+  showTitle() {
+    this.titleOpen = true; this.syncMenu(); this.showTitleInfo(); $('title').classList.add('on');
+    if (!this.root.meta.tuto && !this._tutoAsked && !/[?&]menu=0/.test(location.search)) { this._tutoAsked = true; this.askTuto(); }      // premier lancement : tutoriel proposé
+  },
+  askTuto() {
+    $('stTitle').textContent = T('BIENVENUE'); $('stText').textContent = T('Premier lancement : un tutoriel de 2 minutes pour apprendre les bases ?');
+    $('stBtns').innerHTML = '<div class="btn" data-ch="go" role="button">' + T('TUTORIEL') + '</div><div class="btn alt" data-ch="no" role="button">' + T('PLUS TARD') + '</div>';
+    $('stBtns').onpointerdown = (e) => { const c = e.target.closest ? e.target.closest('[data-ch]') : null; if (!c) return; e.preventDefault(); $('story').classList.remove('on'); this.storyOpen = false; if (c.dataset.ch === 'go') Tuto.start(this); else { this.root.meta.tuto = 1; this.persist(); } };
+    this.storyOpen = true; $('story').classList.add('on');
+  },
   showTitleInfo() {
     const r = this.root, c = r.career, C = CFG.career;
     $('tPlaySub').textContent = c.started ? T(C.divs[c.div].name) + ' · ' + T('saison {n}', { n: c.season }) + ' · ' + T('manche {a}/{b}', { a: Math.min(c.round + 1, C.races), b: C.races }) : T('Nouvelle carrière : saisons, championnat, rival');
@@ -767,7 +784,7 @@ const Game = {
   },
   renderSettings() {
     const hd = (t) => '<h3 style="margin:12px 0 0;font-size:12px;letter-spacing:.1em;opacity:.7">' + t + '</h3>';
-    let h = hd(T(this.mode === 'career' ? 'CARRIÈRE' : 'COURSE')) + this.optRows(['race']) + hd(T('AIDES À LA CONDUITE')) + this.optRows(['assist']) + hd(T('AFFICHAGE ET SON')) + this.optRows(['view']);
+    let h = hd(T(this.mode === 'career' ? 'CARRIÈRE' : 'COURSE')) + this.optRows(['race']) + hd(T('AIDES À LA CONDUITE')) + this.optRows(['assist']) + hd(T('AFFICHAGE ET SON')) + this.optRows(['view']) + hd(T('ACCESSIBILITÉ')) + this.optRows(['acc']);
     h += hd(T('COMMANDES')) + '<div class="srow"><div class="sl"><b>' + T('Calibrage des commandes') + '</b><small>' + T('Sensibilité, zone morte, touches, manette, volant, commandes tactiles — avec un test en direct') + '</small></div><div class="chips"><div class="chip" id="calBtn" role="button">' + T('Ouvrir ▸') + '</div></div></div>';
     if (document.fullscreenEnabled || document.webkitFullscreenEnabled) h += '<div class="srow"><div class="sl"><b>' + T('Plein écran') + '</b></div><div class="chips"><div class="chip" id="fsBtn" role="button">' + T('Basculer') + '</div></div></div>';
     $('setRows').innerHTML = h;
@@ -867,7 +884,7 @@ const Game = {
     this.readDriverForm(); this.root.career = Career.start(lv, (Math.random() * 2147483000 + 1) | 0); this.root.career.phys = this.ncPhys; this.linkCareer();
     const dd = this.ncDriver || Career2.defaults().driver; this.career.driver = JSON.parse(JSON.stringify(dd)); this.root.meta.paint.num = dd.num; this.applyPaint && this.applyPaint(); this._ncDrawn = false; this.ncDriver = null;
     Career2.sponsorOffers(this.career); Career2.mail(this.career, 'Écurie', 'Bienvenue', 'Bienvenue dans l\'équipe. Choisis ton sponsor de saison dans ÉCURIE, et bonne chance pour ta première course !');
-    o.assist = L.assist; o.dmg = L.dmg; o.coach = 1; o.hint = lv < 2 ? 1 : 0; o.autogas = Input.state.touch && lv === 0 ? 1 : 0;
+    o.assist = L.assist; o.dmg = L.dmg; o.coach = 1; o.hint = 0; o.autogas = Input.state.touch && lv === 0 ? 1 : 0;
     this.setMode('career'); this.persist(); this.hideNewc(); this.showCalib('hub');
   },
   raceSeed() { const c = this.career; return (hash2(c.seed, c.season * 16 + c.round) * 2147483000) | 0; },
@@ -1194,7 +1211,7 @@ const Game = {
       MiniMap.draw(this);
       set('dmgPct', Math.round(p.dmg) + '%');
       set('tirePct', Math.round(p.tire * 100) + '% ' + COMP[p.comp].letter + (Phys.temp ? ' · ' + Math.round(p.tt) + '°' : ''));
-      { const tf = $('tireFill'); tf.style.width = Math.round(p.tire * 100) + '%'; tf.style.background = p.tire < 0.45 ? '#38e07b' : p.tire < 0.75 ? '#ffb020' : '#ff4545'; }
+      { const tf = $('tireFill'); tf.style.width = Math.round(p.tire * 100) + '%'; tf.style.background = UIC.lvl(p.tire, 0.45, 0.75); }
       { const e = this.liveEarned(); set('money', fmtMoney(this.profile.money) + (e > 0 ? '  +' + fmtMoney(e) : '')); }
       { const fe = $('fuel'); fe.style.display = Phys.fuel ? 'block' : 'none';
         if (Phys.fuel) { const per = p.fuelPerLap || FUEL.rate * 0.8 * Track.def.lapEst, laps = p.fuel / per; set('fuelTxt', Math.round(p.fuel) + ' L · ' + T('{n} tours', { n: laps.toFixed(1) })); const ff = $('fuelFill'); ff.style.width = Math.round(p.fuel / FUEL.tank * 100) + '%'; ff.style.background = laps < 1.5 ? '#ff4545' : laps < 3 ? '#ffb020' : '#38e07b'; } }
@@ -1210,7 +1227,7 @@ const Game = {
       set('pitLine', pl);
       $('pitBar').style.display = fr >= 0 ? 'block' : 'none'; if (fr >= 0) $('pitFill').style.width = Math.round(fr * 100) + '%';
       $('btnPit').classList.toggle('on', this.pitReq || !!pit);
-      const f = $('dmgFill'); f.style.width = Math.round(p.dmg) + '%'; f.style.background = p.dmg < 35 ? '#38e07b' : p.dmg < 70 ? '#ffb020' : '#ff4545';
+      const f = $('dmgFill'); f.style.width = Math.round(p.dmg) + '%'; f.style.background = UIC.lvl(p.dmg, 35, 70);
     }
     if (this.towerT >= 0.25) { this.towerT = 0; this.drawTower(); }
     if (R.state === 'finished' && this.resT >= 0.4) { this.resT = 0; this.drawResults(); }
@@ -1308,7 +1325,7 @@ const Game = {
     const cam = this.camera, p = this.player;
     if (Photo.on) Photo.apply(cam);
     this.sky.position.copy(cam.position);
-    { const el = $('speedfx'), sf = this.profile.opt.sfx, v = Math.hypot(p.vx, p.vz), on = sf > 0 && !this.paused && !Photo.on && !Replay.on.v && ChaseCam.mode < 4 && (this.race.state === 'green' || this.race.state === 'finished') && !this.overlayOpen();
+    { const el = $('speedfx'), sf = this.profile.opt.sfx, v = Math.hypot(p.vx, p.vz), on = sf > 0 && !this.profile.opt.motion && !this.paused && !Photo.on && !Replay.on.v && ChaseCam.mode < 4 && (this.race.state === 'green' || this.race.state === 'finished') && !this.overlayOpen();
       const op = on ? clamp((v - 50) / 26, 0, 1) * (sf === 2 ? 0.55 : 0.3) : 0; if (Math.abs((el._op || 0) - op) > 0.01) { el._op = op; el.style.opacity = op.toFixed(2); }
       if (op > 0) el.style.transform = 'scale(' + (1 + Math.random() * 0.03).toFixed(3) + ') rotate(' + ((Math.random() - 0.5) * 2).toFixed(2) + 'deg)'; }
     const hideBody = ChaseCam.mode === 3 && this.race.state !== 'menu' && !Photo.on && !Replay.on.v && !this.overlayOpen();       // cockpit : on est dans la voiture
@@ -1321,7 +1338,8 @@ const Game = {
     if (mw) { const r = el.getBoundingClientRect(); Mirror.render(this.renderer, this.scene, p, { left: r.left + 3, top: r.top + 3, width: r.width - 6, height: r.height - 6 }); }
     if (Photo.shot) Photo.save(this.renderer.domElement);
     const rs = $('results').classList.contains('on');
-    Music.update(!!this.profile.opt.music && !Replay.on.v && !Photo.on && !this.paused && (this.race.state === 'menu' || this.overlayOpen() || rs), 0.55);
+    { const o = this.profile.opt, menu = this.race.state === 'menu' || this.overlayOpen() || rs, race = !menu && (this.race.state === 'green' || this.race.state === 'grid' || this.race.state === 'countdown');
+      Music.update(!Replay.on.v && !Photo.on && !this.paused && ((menu && !!o.music) || (race && !!o.racemusic)), menu ? 0.55 : 0.3); }
   },
 
   openReplay() {

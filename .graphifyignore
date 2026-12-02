@@ -1,0 +1,23 @@
+# Bibliothèques tierces et fichiers minifiés
+vendor/
+node_modules/
+*.min.js
+*.min.css
+# Builds, dépendances, caches
+dist/
+build/
+.cache/
+__pycache__/
+# Sorties de Graphify lui-même
+graphify-out/
+# Images et icônes (pas du code)
+icons/
+*.png
+*.jpg
+*.jpeg
+*.svg
+# Sauvegardes et gros fichiers de données
+*.bak
+*.save
+*.zip
+*.csv

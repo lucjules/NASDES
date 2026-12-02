@@ -25,12 +25,13 @@ function applyDiscipline(car, d) {
 }
 
 /* ---------- silhouettes : même découpage en pièces (1 aileron, 2 lame avant, 3-4 rétroviseurs), mêmes roues ---------- */
-function buildBody(kind, bodyHex, accentHex) {
-  if (!kind || kind === 'stock') return buildCarGeometry(bodyHex, accentHex);
-  const body = rgb(bodyHex), acc = rgb(accentHex), dark = [0.07, 0.08, 0.1], glass = [0.13, 0.19, 0.27], tire = [0.05, 0.05, 0.06], hub = [0.62, 0.65, 0.7], chrome = [0.82, 0.84, 0.88], flank = [0.1, 0.1, 0.12];
+function buildBody(kind, bodyHex, accentHex, lv) {
+  lv = lv || {};
+  if (!kind || kind === 'stock') return buildCarGeometry(bodyHex, accentHex, lv);
+  const body = rgb(bodyHex), acc = rgb(accentHex), dark = [0.07, 0.08, 0.1], glass = [0.13, 0.19, 0.27], tire = [0.05, 0.05, 0.06], hub = lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : [0.62, 0.65, 0.7], chrome = [0.82, 0.84, 0.88], flank = [0.1, 0.1, 0.12];
   const B = new GeoBuilder(), M = new THREE.Matrix4(), S = new THREE.Matrix4(), box = (w, h, l, x, y, z, col, mask, part) => B.addGeo(new THREE.BoxGeometry(w, h, l, mask ? 3 : 1, mask ? 2 : 1, mask ? 6 : 1), M.makeTranslation(x, y, z), typeof col === 'function' ? col : () => col, mask ? 1 : 0, part);
   const wheel = (x, z, r, w) => { S.makeScale(w / 0.34, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x, r, z)); B.addGeo(WHEEL_G, S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0); S.makeScale(1, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x + Math.sign(x) * (w / 2 - 0.1), r, z)); B.addGeo(RIM_G, S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? hub : dark), 0); };
-  const side = (cx, cy, cz, nx, ny, nz) => (ny < -0.5 ? dark : ny > 0.5 ? (Math.abs(cx) < 0.3 ? acc : body) : Math.abs(nx) > 0.5 ? (cy < 0.45 ? dark : cy < 0.66 ? acc : body) : body);
+  const side = bodyColorFn(lv.pat || 'stripe', body, acc, dark, kind === 'truck' ? 0.6 : kind === 'hyper' ? 0.3 : 0.45, kind === 'truck' ? 0.9 : kind === 'hyper' ? 0.5 : 0.66);
   if (kind === 'truck') {
     box(2.04, 0.95, 5.5, 0, 0.78, 0, side, 1);                                           // châssis + benne
     box(1.96, 0.85, 1.9, 0, 1.68, 0.55, (cx, cy, cz, nx, ny, nz) => (ny > 0.6 ? body : nz > 0.5 || Math.abs(nx) > 0.5 ? glass : dark), 1);   // cabine
@@ -72,8 +73,10 @@ function buildBodyDecals(kind, num) {
   p.needsUpdate = true; return g;
 }
 /* reconstruit la carrosserie d'une voiture (changement de discipline ou de peinture) */
-function rebuildCar(car, kind) {
-  const g = buildBody(kind, car.color, car.accent); car.bodyMesh.geometry.dispose(); car.geo = g; car.bodyMesh.geometry = g;
+function rebuildCar(car, kind, lv) {
+  const g = buildBody(kind, car.color, car.accent, lv); car.bodyMesh.geometry.dispose(); car.geo = g; car.bodyMesh.geometry = g;
   car.restPos = g.attributes.position.array.slice(); car.baseCol = g.attributes.color.array.slice(); car.dentAmt = new Float32Array(g.attributes.position.count);
   car.decals.geometry.dispose(); car.decals.geometry = buildBodyDecals(kind, car.num); car.kind = kind || 'stock'; car.lost = 0;
+  car.decals.material = lv && (lv.font || (lv.ncol != null && lv.ncol !== 0xffffff)) ? digitAtlas(lv.font | 0, lv.ncol == null ? 0xffffff : lv.ncol) : decalMat;
+  car.livery = lv || null; setLogos(car, lv && lv.logo != null ? lv.logo : car.idx % 8);
 }

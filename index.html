@@ -37,6 +37,8 @@
   </div><div class="panel" id="wx"></div><canvas id="minimap"></canvas></div>
 </div>
 <div id="mirror"></div>
+<div id="spotL" class="spot"></div><div id="spotR" class="spot"></div><div id="delta"></div><div id="tyres"></div><div id="relative"></div>
+<div id="tuto"><b id="tuStep"></b><span id="tuTxt"></span><div class="btn sm alt" id="tuSkip" role="button">PASSER LE TUTORIEL</div></div>
 <div id="duo1" class="duohud"></div><div id="duo2" class="duohud"></div>
 <div id="radio"><b></b><span></span></div><div id="cast"><b></b><span></span></div>
 <div id="flagFrame"></div>
@@ -157,7 +159,7 @@
 <div id="howto"><div class="box wide">
   <h2>COMMENT JOUER</h2>
   <div class="cols"><div id="howL"></div><div id="howR"></div></div>
-  <div class="btns"><div class="btn" id="btnHowBack" role="button">COMPRIS</div></div>
+  <div class="btns"><div class="btn alt" id="btnTuto" role="button">TUTORIEL</div><div class="btn" id="btnHowBack" role="button">COMPRIS</div></div>
 </div></div>
 
 <div id="loading"><div class="logo">OVALIA</div><div class="tag">Chargement…</div></div>
@@ -171,10 +173,12 @@
 <script src="js/03-track.js"></script>
 <script src="js/04-world.js"></script>
 <script src="js/04c-scenery.js"></script>
+<script src="js/04d-look.js"></script>
 <script src="js/04b-phys.js"></script>
 <script src="js/05-car.js"></script>
 <script src="js/05b-mech.js"></script>
 <script src="js/05c-bodies.js"></script>
+<script src="js/05d-livery.js"></script>
 <script src="js/06-fx.js"></script>
 <script src="js/06b-night.js"></script>
 <script src="js/07-pit.js"></script>
@@ -195,6 +199,7 @@
 <script src="js/15d-career-ui.js"></script>
 <script src="js/15e-modes.js"></script>
 <script src="js/15f-duo.js"></script>
+<script src="js/15g-ui.js"></script>
 <script src="js/16-main.js"></script>
 <script src="js/17-pwa.js"></script>
 </body>
