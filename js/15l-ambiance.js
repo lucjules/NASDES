@@ -280,7 +280,7 @@ const Amb = (() => {
     if (pud) { const op = L >= 1 ? clamp((w - 0.3) / 0.45, 0, 1) * 0.78 : 0; pud.visible = op > 0.01 && R.state !== 'menu'; pud.material.opacity = op; }
     if (L >= 4 && R.state !== 'menu' && !Duo.on) { cubeUpdate(G); envSet(G, true); } else envSet(G, false);
     brakesUpdate(G, dt);
-    if (L >= 3 && (R.state === 'green' || R.state === 'caution')) wearUpdate(G, dt);
+    if (L >= 2 && (R.state === 'green' || R.state === 'caution')) wearUpdate(G, dt);
     Drops.update(G, dt);
   }
   return { onStart, update, get fxK() { return fxK; }, skyBlend };
