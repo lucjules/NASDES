@@ -34,7 +34,7 @@ const Save = (() => {
   const SKIES = ['day', 'hot', 'dusk', 'night', 'grey'];
   const RULESETS = { simple: { qualy: 0, stages: 0, pitmode: 0, pitgame: 0, yellow: 0, pen: 0, fail: 0 }, full: { qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1 } };
   const QUICK_DEF = () => ({ cat: 'stock', track: 'inter', laps: 1, skill: 50, start: 0, field: 0, weather: 0, sky: 'day', dmg: 1, phys: 0, rules: 'simple',
-    qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1, assist: -1, autogas: -1, hint: -1, duoAi: 1, ghost: 1 });
+    qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1, assist: -1, autogas: -1, hint: -1, duoAi: 1, ghost: 1, duoN: 2 });
   const QK = ['skill', 'phys', 'weather', 'laps', 'dmg', 'qualy', 'stages', 'pitmode', 'pitgame'], QA = ['assist', 'autogas', 'hint'], QR = ['qualy', 'stages', 'pitmode', 'pitgame', 'yellow', 'pen', 'fail'];
   let ok = true, box = null, draft = null, over = {};
   const num = (x, a, b, d) => (typeof x === 'number' && isFinite(x) ? clamp(Math.round(x * 1000) / 1000, a, b) : d);
@@ -105,15 +105,16 @@ const Save = (() => {
   function sanMeta(m) {                // commun à tout le jeu : trophées, médailles, compteurs, livrée, catégories débloquées
     const o = metaDefaults(); if (!m || typeof m !== 'object') return o;
     if (m.ach && typeof m.ach === 'object') for (const a of ACH) if (m.ach[a.id]) o.ach[a.id] = 1;
-    if (m.medals && typeof m.medals === 'object') for (const k of Object.keys(m.medals).slice(0, 40)) if (/^[a-z]{2,5}:[a-z]{3,6}$/.test(k)) o.medals[k] = int(m.medals[k], 1, 3, 1);
+    if (m.medals && typeof m.medals === 'object') for (const k of Object.keys(m.medals).slice(0, 300)) if (/^[a-z0-9]{2,6}:[a-z0-9_]{3,14}$/.test(k)) o.medals[k] = int(m.medals[k], 1, 3, 1);
     if (m.cnt && typeof m.cnt === 'object') for (const k in o.cnt) o.cnt[k] = num(m.cnt[k], 0, 1e7, 0);
     if (m.paint && typeof m.paint === 'object') { o.paint.c = int(m.paint.c, 0, PAINTS.length - 1, 0); o.paint.a = int(m.paint.a, 0, ACCENTS.length - 1, 0); o.paint.num = int(m.paint.num, 0, 99, 24);
       o.paint.pat = int(m.paint.pat, 0, LIVERY.PATTERNS.length - 1, 1); o.paint.bc = int(m.paint.bc, -1, 0xffffff, -1); o.paint.ac = int(m.paint.ac, -1, 0xffffff, -1); o.paint.font = int(m.paint.font, 0, LIVERY.FONTS.length - 1, 0);
       o.paint.ncol = int(m.paint.ncol, 0, LIVERY.NUMCOL.length - 1, 0); o.paint.rim = int(m.paint.rim, 0, LIVERY.RIMS.length - 1, 0); o.paint.wing = int(m.paint.wing, 0, LIVERY.WINGS.length - 1, 0); o.paint.logo = int(m.paint.logo, -1, 7, -1); if (typeof custPaint === 'function') custPaint(m.paint, o.paint); }
     if (typeof custLivsSan === 'function') o.livs = custLivsSan(m.livs);          // livrées enregistrées (15q-custom.js)
+    if (typeof modes3San === 'function') modes3San(m, o);          // défis de la semaine, championnat sur mesure, mode histoire (15w-modes3.js)
     if (typeof laySan === 'function') o.lay = laySan(m.lay);          // disposition du HUD et des commandes tactiles (15u-ui3.js)
     o.klass = int(m.klass, 0, CAR_CLASSES.length - 1, 0); o.tuto = m.tuto ? 1 : 0;
-    if (m.cs && typeof m.cs === 'object') for (const k of Object.keys(m.cs).slice(0, 12)) { const s = m.cs[k]; if (!/^[a-z]{2,8}$/.test(k) || !s || typeof s !== 'object') continue; o.cs[k] = { races: int(s.races, 0, 1e6, 0), wins: int(s.wins, 0, 1e6, 0), podiums: int(s.podiums, 0, 1e6, 0), natWins: int(s.natWins, 0, 1e6, 0), roadWins: int(s.roadWins, 0, 1e6, 0), best: int(s.best, 1, 99, 99), titles: [0, 1, 2].map((i) => int(Array.isArray(s.titles) ? s.titles[i] : 0, 0, 999, 0)) }; }
+    if (m.cs && typeof m.cs === 'object') for (const k of Object.keys(m.cs).slice(0, 40)) { const s = m.cs[k]; if (!/^[a-z]{2,8}$/.test(k) || !s || typeof s !== 'object') continue; o.cs[k] = { races: int(s.races, 0, 1e6, 0), wins: int(s.wins, 0, 1e6, 0), podiums: int(s.podiums, 0, 1e6, 0), natWins: int(s.natWins, 0, 1e6, 0), roadWins: int(s.roadWins, 0, 1e6, 0), best: int(s.best, 1, 99, 99), titles: [0, 1, 2].map((i) => int(Array.isArray(s.titles) ? s.titles[i] : 0, 0, 999, 0)) }; }
     if (m.unlock && typeof m.unlock === 'object' && Array.isArray(m.unlock.cats)) for (const id of m.unlock.cats) if (typeof CATEGORIES !== 'undefined' && CATEGORIES.some((k) => k.id === id) && !o.unlock.cats.includes(id)) o.unlock.cats.push(id);
     if (m.cups && typeof m.cups === 'object') { o.cups = {}; for (const d of DISCIPLINES) { const c = m.cups[d.id]; if (c && typeof c === 'object') { const pts = {}; if (c.pts && typeof c.pts === 'object') for (const id of Object.keys(c.pts).slice(0, 40)) pts[int(+id, 0, 99, 0)] = int(c.pts[id], 0, 99999, 0); o.cups[d.id] = { r: int(c.r, 0, 5, 0), pts, best: int(c.best, 0, 3, 0) }; } } }
     if (m.daily && typeof m.daily === 'object') o.daily = { d: int(m.daily.d, 0, 99999999, 0), best: int(m.daily.best, 0, 3, 0), n: int(m.daily.n, 0, 9999, 0) };
@@ -143,15 +144,16 @@ const Save = (() => {
     o.sky = SKIES.includes(d.sky) ? d.sky : 'day'; o.dmg = int(d.dmg, 0, OPT_MAX.dmg, 1); o.phys = int(d.phys, 0, 1, 0); o.rules = d.rules in RULESETS || d.rules === 'custom' ? d.rules : 'simple';
     for (const k of QR) o[k] = int(d[k], 0, 1, 1);
     for (const k of QA) o[k] = int(d[k], -1, OPT_MAX[k], -1);
-    o.duoAi = int(d.duoAi, 0, 2, 1); o.ghost = int(d.ghost, 0, 1, 1);
+    o.duoAi = int(d.duoAi, 0, 2, 1); o.ghost = int(d.ghost, 0, 2, 1); o.duoN = int(d.duoN, 2, 4, 2);
     return o;
   }
   function sanQuick(d) {
-    const o = garage(); o.last = sanQCfg(null); o.favs = []; o.tt = {};
+    const o = garage(); o.last = sanQCfg(null); o.favs = []; o.tt = {}; o.gh = [];
     if (!d || typeof d !== 'object') return o;
     sanGarage(o, d); o.last = sanQCfg(d.last);
     if (Array.isArray(d.favs)) o.favs = d.favs.slice(0, 8).filter((f) => f && typeof f === 'object').map((f) => ({ name: str(f.name, 48, ''), cfg: sanQCfg(f.cfg) }));
-    if (d.tt && typeof d.tt === 'object') for (const k of Object.keys(d.tt).slice(0, 16)) { const r = d.tt[k]; if (!/^[a-z]{2,6}:[a-z]{3,6}$/.test(k) || !r || typeof r !== 'object') continue; o.tt[k] = { t: num(r.t, 5, 900, 900), g: Array.isArray(r.g) && r.g.length <= 6000 ? r.g.map((x) => int(x, -2e6, 2e6, 0)) : [] }; }
+    if (d.tt && typeof d.tt === 'object') for (const k of Object.keys(d.tt).slice(0, 16)) { const r = d.tt[k]; if (!/^[a-z]{2,8}:[a-z0-9_]{3,14}$/.test(k) || !r || typeof r !== 'object') continue; o.tt[k] = { t: num(r.t, 5, 900, 900), g: Array.isArray(r.g) && r.g.length <= 6000 ? r.g.map((x) => int(x, -2e6, 2e6, 0)) : [] }; }
+    if (typeof ghSan === 'function') o.gh = ghSan(d.gh);          // fantômes reçus par code (15w-modes3.js)
     return o;
   }
   function sanRules(d) {           // règles d'une carrière : préréglage Réalistes (full) / Simplifiées (simple) / Sur mesure (custom), plus les dégâts

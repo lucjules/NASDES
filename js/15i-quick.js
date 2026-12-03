@@ -29,10 +29,12 @@ const CatchUp = {
 
 /* ---------- contre-la-montre : record par catégorie et circuit, voiture fantôme du meilleur tour ---------- */
 const Ghost = (() => {
-  const DT = 0.12, mats = new Map(); let rec = [], ghost = null, mesh = null, key = '', best = Infinity, lastIdx = -1;
+  const DT = 0.12, mats = new Map(); let rec = [], ghost = null, mesh = null, key = '', best = Infinity, lastIdx = -1, rival = null;
   const ghostMat = (m) => { if (!m || m.isGhost) return m; if (mats.has(m)) return mats.get(m); const g = m.clone(); g.transparent = true; g.opacity = 0.3; g.depthWrite = false; g.isGhost = true; mats.set(m, g); return g; };
   function begin(G, k) {
-    key = k; const r = Save.quick.tt[k]; best = r ? r.t : Infinity; ghost = Save.quick.last.ghost && r && r.g && r.g.length >= 12 ? r.g : null; rec = []; lastIdx = -1;
+    key = k; const r = Save.quick.tt[k], q = Save.quick.last, ks = k.split(':'); best = r ? r.t : Infinity; rec = []; lastIdx = -1;
+    rival = q.ghost === 2 && typeof GhostShare !== 'undefined' ? GhostShare.pick(ks[0], ks[1]) : null;          // fantôme reçu par code (15w-modes3.js)
+    ghost = rival ? rival.g : q.ghost && r && r.g && r.g.length >= 12 ? r.g : null;
     if (mesh) G.scene.remove(mesh);
     mesh = G.player.group.clone(true); mesh.traverse((o) => { if (o.isMesh) { o.material = Array.isArray(o.material) ? o.material.map(ghostMat) : ghostMat(o.material); o.castShadow = o.receiveShadow = false; } });
     mesh.visible = false; G.scene.add(mesh);
@@ -59,12 +61,12 @@ const Ghost = (() => {
   function lap(G, lapTime) {
     if (!on(G) || !isFinite(lapTime) || rec.length < 60) return false;
     if (lapTime >= best) return false;
-    best = lapTime; ghost = rec.slice(); const T2 = Save.quick.tt;
+    best = lapTime; if (!rival) ghost = rec.slice(); const T2 = Save.quick.tt;
     T2[key] = { t: Math.round(lapTime * 100) / 100, g: ghost };
     const ks = Object.keys(T2); if (ks.length > 12) delete T2[ks.find((k2) => k2 !== key)];
     G.persist(); return true;
   }
-  return { begin, update, lap, get best() { return best; }, hide() { if (mesh) mesh.visible = false; } };
+  return { begin, update, lap, get best() { return best; }, get rival() { return rival; }, hide() { if (mesh) mesh.visible = false; } };
 })();
 
 /* ---------- configuration ---------- */
@@ -107,14 +109,15 @@ Object.assign(Game, {
         R = this.qSide(q, T('{k} · {n} voitures · environ {m} min', { k: T(CAT[q.cat].name), n: N, m: quickMinutes(q) }),
           '<div class="qnote">' + T('Même voiture pour tout le monde. Parti au fond, tu profites d\'un léger rattrapage qui disparaît dans le top 5.') + '</div>', T('DÉPART'), 'go') + this.qFavs();
       } else if (tab === 'duo') {
-        L += '<div class="qrow3">' + this.qSection(T('Durée'), this.qChips('laps', SETTINGS.find((s) => s.key === 'laps').opts.map((o, i) => [i, T(o)]).slice(0, 5), q.laps)) +
+        L += '<div class="qrow3">' + this.qSection(T('Joueurs'), this.qChips('duoN', [[2, '2'], [3, '3'], [4, '4']], q.duoN || 2)) + this.qSection(T('Durée'), this.qChips('laps', SETTINGS.find((s) => s.key === 'laps').opts.map((o, i) => [i, T(o)]).slice(0, 5), q.laps)) +
           this.qSection(T('Adversaires'), this.qChips('duoAi', DUO_AI.map(([v, n]) => [v, T(n)]), q.duoAi)) +
           (q.duoAi ? this.qSection(T('Niveau des adversaires') + ' <b id="qkSkillV">' + q.skill + ' · ' + skillName(q.skill) + '</b>', '<input type="range" id="qkSkill" class="qrange" min="0" max="100" step="1" value="' + q.skill + '" aria-label="' + T('Niveau des adversaires') + '">') : '') + '</div>';
-        R = this.qSide(q, T('{k} · écran partagé', { k: T(CAT[q.cat].name) }),
-          '<div class="qnote">' + T('Joueur 1 : ZQSD / WASD ou 1re manette, en haut. Joueur 2 : flèches ou 2e manette, en bas.') + (Input.state.touch ? '<br>' + T('Il faut un clavier ou deux manettes.') : '') + '</div>', T('DÉPART À DEUX'), 'go');
+        const np = q.duoN || 2;
+        R = this.qSide(q, T('{k} · écran partagé à {n}', { k: T(CAT[q.cat].name), n: np }),
+          '<div class="qnote">' + (np === 2 ? T('Joueur 1 : ZQSD / WASD ou 1re manette, en haut. Joueur 2 : flèches ou 2e manette, en bas.') : T('Joueur 1 : ZQSD / WASD ou 1re manette. Joueur 2 : flèches ou 2e manette. Joueur 3 : I J K L ou 3e manette.') + (np === 4 ? ' ' + T('Joueur 4 : pavé numérique 8 4 5 6 ou 4e manette.') : '') + ' ' + T('Avec des manettes, c\'est plus confortable.')) + (Input.state.touch ? '<br>' + (np === 2 ? T('Il faut un clavier ou deux manettes.') : T('Il faut un clavier ou des manettes.')) : '') + '</div>', np === 2 ? T('DÉPART À DEUX') : T('DÉPART À {n}', { n: np }), 'go');
       } else {
         const key = q.cat + ':' + q.track, rec = Save.quick.tt[key], lapE = TRACKS[q.track].lapEst, md = this.root.meta.medals['ta:' + q.track] || 0;
-        L += this.qSection(T('Voiture fantôme'), this.qChips('ghost', [[0, T('Non')], [1, T('Oui')]], q.ghost)) +
+        L += this.qSection(T('Voiture fantôme'), this.qChips('ghost', [[0, T('Non')], [1, T('Mon record')], [2, T('Reçu par code')]], q.ghost)) +
           '<div class="qnote">' + T('Seul en piste, 5 tours. Ton meilleur tour devient le record de ce circuit dans cette catégorie, et la voiture fantôme le rejoue.') + '</div>';
         R = this.qSide(q, rec ? T('Record : {t}', { t: fmtTime(rec.t) }) : T('Pas encore de record ici'),
           '<div class="qmedals">' + [[1, 'Bronze', 1.0], [2, 'Argent', 0.955], [3, 'Or', 0.92]].map(([m, n, k]) => '<span class="qmed' + (md >= m ? ' got m' + m : '') + '"><i></i>' + T(n) + ' · ' + fmtTime(lapE * k) + '</span>').join('') + '</div>', T('DÉPART'), 'go');
@@ -184,7 +187,7 @@ Object.assign(Game, {
     if (k === 'track') { q.track = v; return redraw(); }
     if (k === 'start') { const N = quickField(q), cur = q.start > 0 ? Math.min(q.start, N) : N, nx = clamp(cur + (+v), 1, N); q.start = nx === N ? 0 : nx; return redraw(); }
     if (k === 'sky' || k === 'rules') { q[k] = v; return redraw(); }
-    if (['laps', 'field', 'weather', 'dmg', 'phys', 'duoAi', 'ghost'].includes(k)) { q[k] = +v; if (k === 'field' && q.start > quickField(q)) q.start = 0; return redraw(); }
+    if (['laps', 'field', 'weather', 'dmg', 'phys', 'duoAi', 'ghost', 'duoN'].includes(k)) { q[k] = +v; if (k === 'field' && q.start > quickField(q)) q.start = 0; return redraw(); }
     if (k.startsWith('rule-')) { q[k.slice(5)] = +v; return redraw(); }
     if (k.startsWith('aid-')) { q[k.slice(4)] = +v; return redraw(); }
     if (k === 'paint') { this.hideQuick(); this.openPanel('paint', () => this.showQuick()); return; }
@@ -204,13 +207,15 @@ Object.assign(Game, {
     const k = CAT[q.cat]; if (!catPlayable(k)) { this.toast(T('Catégorie verrouillée'), 1600); return; }
     const D = DISC[k.disc]; if (!D.tracks.includes(q.track)) q.track = D.tracks[0];
     this.persist(); this.hideQuick(); Save.clearOver();
-    if (tab === 'duo') { Duo.start(this, q.track, k.disc, q.duoAi); return; }
-    if (tab === 'tt') {
-      this.endSpecial(); this.special = { id: 'ta', track: q.track, disc: k.disc }; this.setMode('quick'); this.trackOverride = q.track; this.raceDiscId = k.disc; this.hideTitle();
-      this.startRace(); const R = this.race; R.state = 'grid'; R.t = 0; Ghost.begin(this, q.cat + ':' + q.track); return;
-    }
+    if (tab === 'duo') { Duo.start(this, q.track, k.disc, q.duoAi, q.duoN || 2); return; }
+    if (tab === 'tt') { this.startTT(q.track, k.disc, q.cat + ':' + q.track); return; }          // départ commun avec le chrono de la semaine (15w-modes3.js)
     this.endSpecial(); this.setMode('quick'); this.trackOverride = null; this.raceDiscId = null;
     this.startRace(); this.race.state = 'menu'; this.beginRace();
+  },
+  /* contre-la-montre : seul en piste, fantôme et record par catégorie et circuit (gk = « catégorie:circuit ») */
+  startTT(track, disc, gk, week) {
+    this.endSpecial(); this.special = { id: 'ta', track, disc, gk, week: week == null ? null : week }; this.setMode('quick'); this.trackOverride = track; this.raceDiscId = disc; this.hideTitle(); this._ghBeat = 0;
+    this.startRace(); const R = this.race; R.state = 'grid'; R.t = 0; Ghost.begin(this, gk);
   },
   /* ---------- fin de course ---------- */
   settleQuick() {

@@ -51,6 +51,7 @@ const Modes = (() => {
   }
   /* le joueur part à la place k (les autres reculent d'une case) */
   function placeAt(G, p, k) {
+    G.updateRanking();          // ordre de la grille actuelle (pas celui de la course précédente : après un contre-la-montre, il ne restait que le joueur)
     const order = G.order.filter((c) => !c.absent && c !== p); k = clamp(k, 1, order.length + 1); order.splice(k - 1, 0, p); Rules.regrid(G, order);
   }
   let mk = null;
