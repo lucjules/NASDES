@@ -110,7 +110,7 @@ const Career = (() => {
     const k = d.contract, reward = ok && k ? k.reward : 0;
     const summary = { season: d.season, div: d.div, rank, pts: me.p, prize, promo, res, cOk: ok, cId: k ? k.id : '', cTarget: k ? k.target : 0, cBrand: k ? k.brand : '', cReward: k ? k.reward : 0, broke, debt: d.debt || 0, top: st.map((r) => ({ id: r.id, p: r.p, w: r.w })) };
     d.money += prize + reward + promo; if (broke) { d.money -= Math.min(d.money, d.debt); d.debt = 0; }      // les primes de fin de saison épongent la dette ; le reste est effacé
-    d.hist.push({ season: d.season, div: d.div, rank, pts: me.p, prize: prize + reward + promo, res }); while (d.hist.length > 30) d.hist.shift();
+    d.hist.push({ season: d.season, div: d.div, rank, pts: me.p, prize: prize + reward + promo, res }); while (d.hist.length > 60) d.hist.shift();
     const newsK = Meta.endSeason(d, st, rank, res === 'promo');
     const near = st[rank > 1 ? rank - 2 : 1]; d.rival = near && near.id !== 0 ? near.id : (d.rival || 1);   // nouveau rival : celui qui vient de te devancer (ou le dauphin si tu as gagné)
     d.sid = nd === d.div ? d.sid + 1 : 1; d.div = nd; d.season++; d.round = 0; d.table = emptyTable(); d.last = null;

@@ -762,3 +762,33 @@ body.layedit .lhide{opacity:.32}
 #tmStats .gain{color:#38e07b}#tmStats .lose{color:#ff6b6b}
 @media (max-width:760px){.tmGrid{grid-template-columns:minmax(0,1fr)}#tmLaps{flex-direction:row;overflow-x:auto;max-height:none}.tmSide{flex-direction:row}#tmMap{width:150px;flex:none}#tmStats{flex:1}}
 @media (max-height:460px){#tmPlot{height:clamp(140px,50vh,240px)}#telem .box{padding:8px 10px}}
+/* ---------- OVALIA 3 · lot 10 : carrière, 2e époque ---------- */
+.hcard h4{margin:12px 0 6px;font:800 12px var(--fd);letter-spacing:.1em;opacity:.8}
+.bar2.warn i{background:#ffb020}
+.qinput{font:inherit;font-size:14px;font-weight:700;padding:7px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;-webkit-user-select:text;user-select:text;min-width:0;flex:1 1 160px}
+.techg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.tcol{display:flex;flex-direction:column;gap:6px}.tcol h4,.tsig{margin:4px 0 2px}
+.tnode{position:relative;padding:8px 9px 8px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:12px;line-height:1.3;min-height:64px}
+.tnode b{display:block;font-size:13px}.tnode small{display:block;opacity:.75}.tnode em{display:block;margin-top:4px;font-style:normal;font-weight:800;color:#ffd23f}
+.tnode.ok{cursor:pointer;border-color:#ffd23f}.tnode.ok:hover{background:rgba(255,210,63,.1)}
+.tnode.own{border-color:#38e07b;background:rgba(56,224,123,.1)}.tnode.own em{color:#38e07b}
+.tnode.lock,.tnode.cap,.tnode.cash{opacity:.55}.tnode em svg{width:13px;height:13px;vertical-align:-2px;fill:currentColor}.tnode.lock em{color:var(--mute)}
+.shelf>.note{grid-column:1/-1}
+@media (max-width:640px){.techg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.feed{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.post{padding:9px 12px;border-radius:12px;background:var(--surf);border:1px solid var(--line);border-left:4px solid #4db5ff}
+.post.press{border-left-color:#ffd23f}.post.rival{border-left-color:#ff5a5a}.post.you{border-left-color:#38e07b}.post.team{border-left-color:#c084fc}
+.post .ph{display:flex;justify-content:space-between;gap:8px;font-size:12px}.post .ph small{opacity:.6}
+.post .pt{font-size:14px;line-height:1.4;margin:3px 0}.post .pl{font-size:11.5px;opacity:.65}
+.mrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:5px 0;border-bottom:1px solid var(--line);font-size:13.5px}.mrow b{min-width:130px}
+.vit .vhead{display:flex;gap:28px;flex-wrap:wrap}.vit .vhead b{font:800 30px var(--fd)}.vit .vhead small{display:block;font-size:11px;letter-spacing:.08em;opacity:.7}
+.vfam{margin:14px 0 6px;font:800 13px var(--fd);letter-spacing:.12em}.vfam small{opacity:.6;font-size:11px}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:10px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.07));border-bottom:4px solid rgba(255,255,255,.14)}
+.tro{--tc:#cd7f32;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:8px 6px;border-radius:10px;font-size:11.5px;line-height:1.25}
+.tro.t2{--tc:#c9d1dc}.tro.t3{--tc:#ffd23f}.tro.t4{--tc:#9fe7ff}
+.tro i{width:38px;height:38px;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--tc) 55%,transparent))}.tro i svg{width:100%;height:100%;fill:var(--tc)}
+.tro b{font-size:12.5px}.tro small{opacity:.7}
+.tro.lock i{filter:none}.tro.lock i svg{fill:rgba(255,255,255,.16)}.tro.lock b{opacity:.55}.tro.lock small{opacity:.45}
+#mgrBar{display:none;position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);padding:8px 12px;border-radius:14px;background:rgba(10,14,26,.82);border:1px solid rgba(255,255,255,.18);font-size:12.5px;backdrop-filter:blur(6px)}
+#mgrBar>b{font:800 13px var(--fd);letter-spacing:.12em;color:#ffd23f}#mgrBar .qchips{margin:0}
+body.mgrrace #mgrBar{display:flex}body.mgrrace #touch{display:none}body.inmenu #mgrBar,body.layedit #mgrBar{display:none}
