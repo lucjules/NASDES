@@ -26,13 +26,15 @@ function buildScenery(B, S, parent) {
   // ---- bandes de gomme dans les virages (la trajectoire basse et la haute)
   const RUB = rgb(0x30353d), RUB2 = rgb(0x343a43);
   const inCorner = (i) => isFinite(Track.cornerRadius(i * ds, 0));
-  if (!Track.dirt) strip(1.5, 6.5, 0.03, (i) => inCorner(i) ? (((i / 12) | 0) & 1 ? RUB : RUB2) : null);
-  if (!Track.dirt) strip(-8, -4, 0.03, (i) => inCorner(i) ? (((i / 12) | 0) & 1 ? RUB2 : RUB) : null);
+  const noRub = Track.dirt || Track.def.surface === 'ice';          // pas de gomme sur la terre ni sur la glace
+  if (!noRub) strip(1.5, 6.5, 0.03, (i) => inCorner(i) ? (((i / 12) | 0) & 1 ? RUB : RUB2) : null);
+  if (!noRub) strip(-8, -4, 0.03, (i) => inCorner(i) ? (((i / 12) | 0) & 1 ? RUB2 : RUB) : null);
   // ---- grillage pare-débris derrière le mur : poteaux + deux lisses
   const postG = new THREE.BoxGeometry(0.14, 4.2, 0.14), RAIL = rgb(0x59606c), POST = rgb(0x7d8594);
-  const fl = Track.wallLat - 0.3;
-  for (let i = 0; i < N; i += (LV <= 0 ? 6 : 3)) { if (Track.cross && (Track.nearCross(i * ds, 36) || Track.onOtherRoad(pt(i, fl, 0)[0], pt(i, fl, 0)[2], i * ds, 5))) continue; const p = pt(i, fl, outerH(i) + 1.3 + 2.1); B.addGeo(postG, M.makeTranslation(p[0], p[1], p[2]), () => POST, 0); }
+  const fl = Track.wallLat - 0.3, inTun = (i) => typeof trackTunnel === 'function' && trackTunnel(i * ds);          // pas de grillage dans un tunnel (OVALIA 3)
+  for (let i = 0; i < N; i += (LV <= 0 ? 6 : 3)) { if (inTun(i)) continue; if (Track.cross && (Track.nearCross(i * ds, 36) || Track.onOtherRoad(pt(i, fl, 0)[0], pt(i, fl, 0)[2], i * ds, 5))) continue; const p = pt(i, fl, outerH(i) + 1.3 + 2.1); B.addGeo(postG, M.makeTranslation(p[0], p[1], p[2]), () => POST, 0); }
   for (const hgt of (LV <= 0 ? [] : LV === 1 ? [3.9] : [2.0, 3.9])) for (let i = 0; i < N; i++) {
+    if (inTun(i)) continue;
     if (Track.cross && (Track.nearCross(i * ds, 36) || Track.onOtherRoad(pt(i, fl, 0)[0], pt(i, fl, 0)[2], i * ds, 5))) continue;
     const a = outerH(i) + 1.3 + hgt, b = outerH(i + 1) + 1.3 + hgt;
     B.quad(pt(i, fl, a), pt(i, fl, a + 0.1), pt(i + 1, fl, b + 0.1), pt(i + 1, fl, b), RAIL, [S.LX[i], 0, S.LZ[i]]);
@@ -51,9 +53,10 @@ function buildScenery(B, S, parent) {
   // ---- arbres : en bordure extérieure (hors tribunes) et le long de la barrière intérieure (loin des stands et du lac)
   const cone = new THREE.ConeGeometry(1, 1, 6, 1, true), trunk = new THREE.BoxGeometry(1, 1, 1), T4 = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), SC = new THREE.Vector3();
   const onRoad = (x, z) => { const q = Track.project(x, z, {}); return Math.abs(q.lat) < Track.HW + 10; };
+  const TS = (Track.def.pal || {}).trees;          // arbres du lieu : 'none' (désert, ville, port), 'snow' (sapins enneigés)
   function tree(x, z, sc, h) {
-    if (onRoad(x, z)) return;
-    const col = GREENS[(h * 977 | 0) % GREENS.length];
+    if (TS === 'none' || onRoad(x, z) || (typeof trackGorge === 'function' && trackGorge(x, z))) return;
+    const col = TS === 'snow' && h > 0.35 ? [0.93, 0.96, 1] : GREENS[(h * 977 | 0) % GREENS.length];
     B.addGeo(trunk, T4.compose(V.set(x, 1.0 * sc, z), Q, SC.set(0.5 * sc, 2.0 * sc, 0.5 * sc)), () => TRUNK, 0);
     const lv = [[2.3, 3.2, 3.0], [1.8, 2.8, 4.9], [1.25, 2.4, 6.6]];
     for (const [r, hh2, y] of lv) B.addGeo(cone, T4.compose(V.set(x, (y - 0.4) * sc, z), Q, SC.set(r * sc, hh2 * sc, r * sc)), (cx, cy, cz, nx, ny) => (ny > 0.5 ? col : [col[0] * 0.82, col[1] * 0.82, col[2] * 0.82]), 0);

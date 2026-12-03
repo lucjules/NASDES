@@ -69,23 +69,24 @@ function buildWorld(parent) {
     }
   }
 
+  const PAL = Track.def.pal || {}, BRG = typeof trackBridge === 'function' ? (i) => trackBridge(i * ds) : () => false;          // couleurs du lieu ; sections en pont (OVALIA 3)
   const DIRT = Track.dirt, A1 = rgb(Track.def.asph ? Track.def.asph[0] : DIRT ? 0x7a5333 : 0x3c424c), A2 = rgb(Track.def.asph ? Track.def.asph[1] : DIRT ? 0x744e30 : 0x383e48), D1 = rgb(0x7a5333), D2 = rgb(0x744e30), WHITE = rgb(0xf2f4f7), YELLOW = rgb(0xffd23f);
   const outerH = (i) => hh(i, -HW);
   // asphalte, bande plate jusqu'au mur, lignes
   strip(-HW, HW, 0, (i) => (Track.def.mixed && Track.dirtAt(i * ds) ? (((i / 12) | 0) & 1 ? D1 : D2) : ((i / 12) | 0) & 1 ? A1 : A2));          // rallycross : portions de terre
-  const AO = Track.def.apronOuter, G1o = rgb(0x3aa25b), G2o = rgb(0x349655);
+  const APR = rgb(PAL.apron || 0x59606c), AO = Track.def.apronOuter, G1o = rgb(PAL.grass ? PAL.grass[0] : 0x3aa25b), G2o = rgb(PAL.grass ? PAL.grass[1] : 0x349655);
   if (AO > 0) {                                                                  // bas-côté goudronné + ligne jaune + herbe jusqu'au mur, côté extérieur
-    strip(-HW - AO, -HW, 0, () => rgb(0x59606c)); strip(-HW - AO, -HW - AO + 0.5, 0.05, () => YELLOW);
-    strip(Track.wallLat, -HW - AO, 0, (i) => ((i / 6) | 0) & 1 ? G1o : G2o);
+    strip(-HW - AO, -HW, 0, () => APR); strip(-HW - AO, -HW - AO + 0.5, 0.05, () => YELLOW);
+    strip(Track.wallLat, -HW - AO, 0, (i) => (BRG(i) ? rgb(0x8d929a) : ((i / 6) | 0) & 1 ? G1o : G2o));
   } else strip2(Track.wallLat, outerH, -HW, outerH, () => A1);
   if (!DIRT) { strip(-HW + 0.3, -HW + 0.9, 0.05, () => WHITE); strip(HW - 0.9, HW - 0.3, 0.05, () => WHITE); }
   // accotement intérieur + ligne jaune + herbe striée
-  strip(HW, Track.apronLat, 0, () => rgb(0x59606c));
+  strip(HW, Track.apronLat, 0, () => APR);
   strip(Track.apronLat - 0.5, Track.apronLat, 0.05, () => YELLOW);
-  const G1 = rgb(0x3aa25b), G2 = rgb(0x349655);
-  strip(Track.apronLat, Track.infLat, 0, (i) => ((i / 6) | 0) & 1 ? G1 : G2);
+  const G1 = rgb(PAL.grass ? PAL.grass[0] : 0x3aa25b), G2 = rgb(PAL.grass ? PAL.grass[1] : 0x349655);
+  strip(Track.apronLat, Track.infLat, 0, (i) => (BRG(i) ? null : ((i / 6) | 0) & 1 ? G1 : G2));
   // barrière intérieure rouge/blanc
-  wall(Track.infLat, () => 0, 0.9, -1, (i) => ((i / 4) | 0) & 1 ? WHITE : rgb(0xd62839));
+  wall(Track.infLat, () => 0, 0.9, -1, (i) => (BRG(i) ? null : ((i / 4) | 0) & 1 ? WHITE : rgb(0xd62839)));
   // mur extérieur : béton + panneaux sponsors, et sa tranche
   wall(Track.wallLat, outerH, 1.3, +1, (i) => {
     const k = (i / 10) | 0, inPanel = (i % 10) < 4;
@@ -94,8 +95,8 @@ function buildWorld(parent) {
   strip2(Track.wallLat, (i) => outerH(i) + 1.3, Track.wallLat - 0.5, (i) => outerH(i) + 1.3, () => rgb(0x6c7380));
   // talus extérieur + pelouse
   const E = Track.wallLat - 0.5;
-  strip2(E, (i) => outerH(i), E - 9, () => 0, () => rgb(0x2f7f47));
-  strip2(E - 9, () => 0, E - 30, () => 0, (i) => ((i / 6) | 0) & 1 ? G1 : G2);
+  strip2(E, (i) => outerH(i), E - 9, () => 0, (i) => (BRG(i) ? null : rgb(PAL.talus || 0x2f7f47)));
+  strip2(E - 9, () => 0, E - 30, () => 0, (i) => (BRG(i) ? null : ((i / 6) | 0) & 1 ? G1 : G2));
 
   // tribunes : marches colorées en « pixels » de public
   const tierD = 1.8, tierH = 1.15, lat0 = E - 30;
@@ -172,8 +173,10 @@ function buildWorld(parent) {
   const cone = new THREE.ConeGeometry(1, 1, 5, 1);
   for (let i = 0; i < 40; i++) {
     const a = (i / 40) * TAU + hash2(i, 3) * 0.1, rad = 1250 + hash2(i, 5) * 500;
-    const h = 70 + hash2(i, 7) * 130, r = 150 + hash2(i, 9) * 200;
-    const col = rgb([0x4a8f6a, 0x3f7f5f, 0x5a9a78, 0x35705a][i & 3]);
+    const h = (70 + hash2(i, 7) * 130) * (PAL.peaks || 1), r = (150 + hash2(i, 9) * 200) * (PAL.mesa ? 0.7 : 1);
+    const col = rgb((PAL.hills || [0x4a8f6a, 0x3f7f5f, 0x5a9a78, 0x35705a])[i & 3]);
+    if (PAL.mesa) { B.addGeo(new THREE.CylinderGeometry(0.42, 0.5, 1, 7), new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * rad, h * 0.22 - 6, Math.sin(a) * rad), new THREE.Quaternion(), new THREE.Vector3(r, h * 0.45, r)), (cx, cy, cz, nx, ny) => (ny > 0.5 ? col : [col[0] * 0.86, col[1] * 0.8, col[2] * 0.78])); continue; }          // désert : buttes à sommet plat
+    if (PAL.snow) B.addGeo(cone, new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * rad, h * 0.82 - 6, Math.sin(a) * rad), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), hash2(i, 11) * 6), new THREE.Vector3(r * 0.37, h * 0.37, r * 0.37)), () => [0.95, 0.97, 1]);          // neiges éternelles
     B.addGeo(cone, new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * rad, h / 2 - 6, Math.sin(a) * rad), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), hash2(i, 11) * 6),
       new THREE.Vector3(r, h, r)), () => col);
   }
@@ -186,8 +189,9 @@ function buildWorld(parent) {
   parent.add(world);
 
   // sol, lac de l'infield, bannière du portique
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), new THREE.MeshLambertMaterial({ color: 0x3a9b57 }));
-  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.4; parent.add(ground);   // bien sous la piste : pas de z-fighting
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), new THREE.MeshLambertMaterial({ color: PAL.ground || 0x3a9b57 }));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = Track.def.terrain ? -1.6 : -0.4; parent.add(ground);
+  if (Track.def.terrain && typeof buildTerrain === 'function') buildTerrain(parent, LEVEL);          // sol en relief autour de la piste (OVALIA 3)   // bien sous la piste : pas de z-fighting
   if (Track.def.id !== 'roval' && !Track.def.noLake && Track.def.id !== 'road') {                                                       // lac de l'infield, proportionné à la piste
     const lr = clamp(Track.R1 * 0.3, 22, 60), lake = new THREE.Mesh(new THREE.CircleGeometry(lr, 28), new THREE.MeshLambertMaterial({ color: 0x3b9ad9 }));
     lake.rotation.x = -Math.PI / 2; lake.scale.set(2.3, 1.0, 1); lake.position.set(0, -0.3, 0); parent.add(lake);

@@ -1713,3 +1713,18 @@ Object.assign(I18N.en, {
   'Les éléments pas encore débloqués reviennent au réglage de base.': 'Items you have not unlocked yet fall back to the default.',
   'Livrée enregistrée': 'Livery saved', 'Livrée chargée': 'Livery loaded', 'Code copié': 'Code copied', 'Code de livrée invalide': 'Invalid livery code', 'Livrée importée': 'Livery imported'
 });
+/* OVALIA 3 · lot 6 : circuits, 1re série */
+Object.assign(I18N.en, {
+  'Col des Aiguilles': 'Needles Pass', 'Quartier des Halles': 'Market Quarter', 'Cuvette de Granit': 'Granite Bowl', 'Lac Gelé': 'Frozen Lake', 'Viaduc des Gorges': 'Gorge Viaduct', 'Mirage': 'Mirage',
+  'Forêt des Brumes': 'Misty Forest', 'Docks du Levant': 'Levant Docks',
+  'Grand Prix du Col des Aiguilles': 'Needles Pass Grand Prix', 'Circuit des Halles': 'Market Quarter Circuit', 'Granite Bowl 250': 'Granite Bowl 250', 'Trophée du Lac Gelé': 'Frozen Lake Trophy',
+  'Mirage 300': 'Mirage 300', 'Docks du Levant GP': 'Levant Docks GP',
+  'Col de montagne · épingles, 45 m de dénivelé, air frais': 'Mountain pass · hairpins, 45 m of climb, cool air',
+  'Rues du centre-ville · murs tout près, chicane': 'Downtown streets · walls close by, chicane',
+  'Cuvette à 30° de dévers · tours de 20 s, contact garanti': 'Bowl banked at 30° · 20 s laps, contact guaranteed',
+  'Course sur glace · adhérence très faible, neige qui tombe': 'Ice racing · very low grip, falling snow',
+  'Deux tunnels et un viaduc au-dessus de la rivière': 'Two tunnels and a viaduct over the river',
+  'Désert brûlant · très longue ligne droite, pneus à surveiller': 'Scorching desert · very long straight, watch your tyres',
+  'Route étroite sous les arbres · bosses et racines': 'Narrow road under the trees · bumps and roots',
+  'Port industriel · conteneurs, grues et quais': 'Industrial port · containers, cranes and quays'
+});
