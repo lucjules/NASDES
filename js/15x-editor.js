@@ -264,12 +264,21 @@ function circSan(m, o) {
     const c = CE.san(x, id); if (!c) continue;
     if (!c.id) c.id = CE.newId(o.circ); seen[c.id] = 1; o.circ.push(c); CE.register(c);          // inscrit tout de suite : la course rapide mémorisée peut viser l'un de ces circuits
   }
+  circSan.ids = o.circ.map((c) => c.id);
 }
+circSan.ids = [];
 /* chaque discipline garde sa liste d'origine pour les tirages au sort (défi du jour, coupes, semaine, épreuves annexes) : tes circuits n'y entrent pas */
 for (const D of DISCIPLINES) D.base = D.tracks.filter((id) => !(TRACKS[id] && TRACKS[id].user));
 {
-  const prune = () => { const keep = new Set((Save.quick.meta.circ || []).map((c) => c.id)); for (const id of Object.keys(CE.reg)) if (!keep.has(id)) CE.unregister(id); };
-  for (const k of ['load', 'wipe', 'importText']) { const f = Save[k]; Save[k] = function () { const r = f.apply(this, arguments); try { prune(); } catch (e) { /* liste vide */ } return r; }; }
+  /* après un chargement, un effacement ou un import : seuls les circuits de la sauvegarde restent inscrits (circSan note ceux qu'elle vient de lire) */
+  for (const k of ['load', 'wipe', 'importText']) {
+    const f = Save[k];
+    Save[k] = function () {
+      circSan.ids = []; const r = f.apply(this, arguments);
+      if (!(r && r.ok === false)) { const keep = new Set(circSan.ids); for (const id of Object.keys(CE.reg)) if (!keep.has(id)) CE.unregister(id); }          // import refusé : rien n'a changé
+      return r;
+    };
+  }
   /* pas de médaille (ni or de trophée) sur un circuit dessiné par le joueur : le temps de référence n'est qu'une estimation */
   const mf = medalFor; medalFor = function () { const m = mf.apply(this, arguments); return Track.def && Track.def.user ? 0 : m; };
 }
@@ -345,6 +354,10 @@ Object.assign(Game, {
       '<div class="chip' + (E.ask === c.id ? ' warn' : '') + '" data-q="eddelc" role="button">' + (E.ask === c.id ? T('Confirmer la suppression') : T('Supprimer')) + '</div></div>';
     return [L, R];
   },
+  edRename(v) {
+    const c = this.edCur(); if (!c) return; const n = CE.san(Object.assign({}, c, { name: v }), c.id); if (!n || n.name === c.name) return;
+    c.name = n.name; if (TRACKS[c.id]) TRACKS[c.id].name = n.name;
+  },
   /* modifie le circuit choisi : annulation possible, relief et records remis à zéro si le tracé change */
   edMut(fn) {
     const L = this.edList(), E = this.edState, i = L.findIndex((x) => x.id === E.id); if (i < 0) return;
@@ -354,7 +367,7 @@ Object.assign(Game, {
   edAfter(oldJson, n) {
     const geo = (x) => JSON.stringify([x.w, x.pcs, x.surf, x.rel, x.sd, x.bord]);
     if (oldJson && geo(JSON.parse(oldJson)) !== geo(n)) this.edPurge(n.id);
-    if (CE.register(n) && !this.root.meta.ach.ed_make) this.m3Award('ed_make');
+    const ok = CE.register(n); if (ok && oldJson && geo(JSON.parse(oldJson)) !== geo(n) && !this.root.meta.ach.ed_make) this.m3Award('ed_make');          // il faut avoir modifié le tracé soi-même
     this.persist(); this.renderQuick();
   },
   /* records, fantômes et favoris liés à un circuit dont le tracé change ou qui disparaît */
@@ -460,11 +473,15 @@ Object.assign(Game, {
     return qa.call(this, a, el);
   };
   const qg = G.quickGo;
-  G.quickGo = function () { if (this.qTab === 'edit') { this.edTry(); return; } return qg.call(this); };
+  G.quickGo = function () { if (this.qTab === 'edit') { this.edTry(); return; } this._edBack = false; return qg.call(this); };
   let wired = false;
   const sq = G.showQuick;
   G.showQuick = function (tab) {
-    if (!wired) { wired = true; $('quick').addEventListener('change', (e) => { if (e.target.id === 'edName') this.edMut((d) => { d.name = e.target.value; }); }); }
+    if (!wired) {
+      wired = true;
+      $('quick').addEventListener('input', (e) => { if (e.target.id === 'edName') this.edRename(e.target.value); });          // le nom est gardé à chaque frappe : un clic ailleurs ne le perd pas
+      $('quick').addEventListener('change', (e) => { if (e.target.id === 'edName') { this.edRename(e.target.value); this.persist(); this.renderQuick(); } });
+    }
     if (tab && tab !== 'edit') this._edBack = false;
     return sq.call(this, tab);
   };
