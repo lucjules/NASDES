@@ -171,7 +171,7 @@ const THEMES3 = {
       }
       if (rnd(i, 13) < 0.3 * dens) { const p = rnd(i, 15) < 0.5 ? inner(i, 4 + rnd(i, 17) * 30) : outer(i, 3 + rnd(i, 19) * 30), s = 1 + rnd(i, 21) * 3.5; if (clear(p[0], p[2], 4)) put(DODE, p[0], s * 0.3, p[2], s, s * 0.75, s * 1.2, rnd(i, 23) * 6, ROCK[(rnd(i, 25) * 3) | 0]); }
     }
-    const hp = [[3, 0.5], [5, 0.5]].map(([k, f]) => Math.round(((segS(Track.def, k, f) % Track.total + Track.total) % Track.total) / ds));          // épingles : bornes, chalet, spectateurs
+    const hp = (Track.def.hp || [[3, 0.5], [5, 0.5]]).map(([k, f]) => Math.round(((segS(Track.def, k, f) % Track.total + Track.total) % Track.total) / ds));          // épingles : bornes, chalet, spectateurs
     for (const i0 of hp) {
       for (let k = -14; k <= 14; k += 2) { const p = outer(i0 + k, -1.2); put(BOX, p[0], 0.5, p[2], 0.35, 1.0, 0.35, 0, ((k / 2) & 1) ? rgb(0xffffff) : rgb(0xd62839)); }
       const q = outer(i0, 26), r = yaw(c.wrapI(i0)); if (clear(q[0], q[2], 10)) { put(BOX, q[0], 2.6, q[2], 10, 5.2, 8, r, rgb(0x8b5a34)); put(BOX, q[0], 0.9, q[2], 10.2, 1.8, 8.2, r, rgb(0xd8d2c4)); put(CONE, q[0], 6.6, q[2], 15, 3.4, 11, r + Math.PI / 4, rgb(0x5a4a3e));
