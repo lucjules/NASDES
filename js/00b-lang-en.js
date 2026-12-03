@@ -1728,3 +1728,20 @@ Object.assign(I18N.en, {
   'Route étroite sous les arbres · bosses et racines': 'Narrow road under the trees · bumps and roots',
   'Port industriel · conteneurs, grues et quais': 'Industrial port · containers, cranes and quays'
 });
+/* OVALIA 3 · lot 8 : 10 nouveaux circuits */
+Object.assign(I18N.en, {
+  'Port-Azur': 'Port-Azur', 'Boucle Sauvage': 'Wild Loop', 'Circuit des Peupliers': 'Poplars Circuit', 'Quadrilatère': 'Quadrangle', 'Mont-Belvédère': 'Mount Belvedere',
+  'Kartodrome des Tilleuls': 'Linden Kart Track', 'Carrière de Roche-Grise': 'Greyrock Quarry', 'Arène du Môle': 'Breakwater Arena', 'Arène de la Ferraille': 'Scrapyard Arena', 'Stade des Titans': 'Titans Stadium',
+  'Grand Prix de Port-Azur': 'Port-Azur Grand Prix', 'Les 3 Tours de la Boucle Sauvage': 'Wild Loop 3 Laps', 'Classique des Peupliers': 'Poplars Classic', 'Quadrilatère 500': 'Quadrangle 500',
+  'Mont-Belvédère 1000': 'Mount Belvedere 1000', 'Coupe des Tilleuls': 'Linden Cup', 'Rallycross de Roche-Grise': 'Greyrock Rallycross', 'Nuit du Môle': 'Breakwater Night', 'Derby de la Ferraille': 'Scrapyard Derby', 'Nuit des Titans': 'Night of the Titans',
+  'Ville au bord de l\'eau · murs partout, épingle, tunnel': 'Seaside town · walls everywhere, hairpin, tunnel',
+  '5,2 km en forêt · crêtes où l\'on décolle, virage relevé': '5.2 km of forest · crests where you take off, banked bend',
+  '6 km · lignes droites sans fin, chicanes, endurance': '6 km · endless straights, chicanes, endurance',
+  'Ovale rectangulaire · 4 virages plats, aspiration': 'Rectangular oval · 4 flat corners, slipstream',
+  'Montée de 46 m · sommet sinueux, longue descente': '46 m climb · twisty summit, long descent',
+  'Karting · virages serrés sous les arbres': 'Karting · tight corners under the trees',
+  'Carrière · terre et asphalte, saut, tour joker': 'Quarry · dirt and asphalt, jump, joker lap',
+  'Arène de drift · courbes longues, béton et conteneurs': 'Drift arena · long sweepers, concrete and containers',
+  'Arène en terre · casse autour, dernier qui roule': 'Dirt arena · scrapyard all around, last one rolling wins',
+  'Stade couvert de terre · deux sauts par tour': 'Dirt-covered stadium · two jumps per lap'
+});
