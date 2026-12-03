@@ -1,51 +1,95 @@
 'use strict';
 /* =====================================================================
-   9h. À DEUX SUR LE MÊME ÉCRAN : écran partagé haut / bas, joueur 2 aux flèches ou à la 2e manette
+   9h. ÉCRAN PARTAGÉ : 2 joueurs (haut / bas), 3 joueurs (un en haut, deux en bas) ou 4 joueurs (quatre quarts).
+   Joueur 1 : ses touches habituelles ou la 1re manette · joueur 2 : flèches ou 2e manette ·
+   joueur 3 : I J K L ou 3e manette · joueur 4 : pavé numérique 8 4 5 6 ou 4e manette.
    ===================================================================== */
 const Duo = (() => {
-  let on = false, cam2 = null, cc2 = null, p2 = null, kb = 0, hudT = 0;
-  const keys = { up: false, down: false, left: false, right: false }, MAPK = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+  const KEYS = [null,
+    { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' },
+    { KeyI: 'up', KeyK: 'down', KeyJ: 'left', KeyL: 'right' },
+    { Numpad8: 'up', Numpad5: 'down', Numpad4: 'left', Numpad6: 'right', Numpad2: 'down' }];
+  /* zones de l'écran (gauche, haut, largeur, hauteur en fractions) selon le nombre de joueurs */
+  const RECTS = { 2: [[0, 0, 1, 0.5], [0, 0.5, 1, 0.5]], 3: [[0, 0, 1, 0.5], [0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]], 4: [[0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5], [0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]] };
+  let on = false, n = 2, hudT = 0;
+  const P = [];            // joueurs 2 à 4 : { car, cam, cc, keys, kb }
+  for (let i = 1; i <= 3; i++) P[i] = { car: null, cam: null, cc: null, keys: { up: false, down: false, left: false, right: false }, kb: 0 };
   function onKey(e) {
-    if (!on) return; const k = MAPK[e.code]; if (!k) return;
-    keys[k] = e.type === 'keydown'; e.preventDefault(); e.stopImmediatePropagation();          // les flèches appartiennent au joueur 2
+    if (!on) return;
+    for (let i = 1; i < n; i++) { const k = KEYS[i][e.code]; if (!k) continue; P[i].keys[k] = e.type === 'keydown'; e.preventDefault(); e.stopImmediatePropagation(); return; }      // ces touches appartiennent aux autres joueurs
   }
   window.addEventListener('keydown', onKey, true); window.addEventListener('keyup', onKey, true);
-  function pad2() { try { const l = Array.from(navigator.getGamepads ? navigator.getGamepads() : []).filter(Boolean); return l[1] || null; } catch (e) { return null; } }
-  /* commandes du joueur 2 : clavier (rampe comme le joueur 1) ou 2e manette */
-  function ctrl(car, dt) {
-    const R = Game.race; if (R.state === 'menu' || R.state === 'grid' || R.state === 'countdown') { car.thr = car.brk = car.steer = 0; return; }
-    const tgt = (keys.left ? 1 : 0) - (keys.right ? 1 : 0), rate = tgt === 0 ? 6 : 3.2; kb += clamp(tgt - kb, -rate * dt, rate * dt);
-    let st = kb, thr = keys.up ? 1 : 0, brk = keys.down ? 1 : 0; const g = pad2();
-    if (g) { const ax = g.axes[0] || 0; if (Math.abs(ax) > 0.12) st = -ax; const rt = g.buttons[7] ? g.buttons[7].value : 0, lt = g.buttons[6] ? g.buttons[6].value : 0; thr = Math.max(thr, rt, g.buttons[0] && g.buttons[0].pressed ? 1 : 0); brk = Math.max(brk, lt, g.buttons[1] && g.buttons[1].pressed ? 1 : 0); }
-    const v = Math.hypot(car.vx, car.vz), tau = PH.steerTau + PH.steerTauV * clamp(v / 70, 0, 1);
-    car.thr = thr; car.brk = brk; car.steer += (st - car.steer) * (1 - Math.exp(-(dt || 1 / 60) / tau));
+  function pad(i) { try { const l = Array.from(navigator.getGamepads ? navigator.getGamepads() : []).filter(Boolean); return l[i] || null; } catch (e) { return null; } }
+  /* commandes d'un joueur : clavier (rampe comme le joueur 1) ou sa manette */
+  function ctrlFor(i) {
+    const S = P[i];
+    return function (car, dt) {
+      const R = Game.race; if (R.state === 'menu' || R.state === 'grid' || R.state === 'countdown') { car.thr = car.brk = car.steer = 0; return; }
+      const K = S.keys, tgt = (K.left ? 1 : 0) - (K.right ? 1 : 0), rate = tgt === 0 ? 6 : 3.2; S.kb += clamp(tgt - S.kb, -rate * dt, rate * dt);
+      let st = S.kb, thr = K.up ? 1 : 0, brk = K.down ? 1 : 0; const g = pad(i);
+      if (g) { const ax = g.axes[0] || 0; if (Math.abs(ax) > 0.12) st = -ax; const rt = g.buttons[7] ? g.buttons[7].value : 0, lt = g.buttons[6] ? g.buttons[6].value : 0; thr = Math.max(thr, rt, g.buttons[0] && g.buttons[0].pressed ? 1 : 0); brk = Math.max(brk, lt, g.buttons[1] && g.buttons[1].pressed ? 1 : 0); }
+      const v = Math.hypot(car.vx, car.vz), tau = PH.steerTau + PH.steerTauV * clamp(v / 70, 0, 1);
+      car.thr = thr; car.brk = brk; car.steer += (st - car.steer) * (1 - Math.exp(-(dt || 1 / 60) / tau));
+    };
   }
   function attach(G) {
-    p2 = G.cars[1]; p2.ai = null; p2.ctrl = ctrl; p2.hold = false; p2.absent = false;
-    if (!cam2) { cam2 = new THREE.PerspectiveCamera(70, 1, 0.5, 4500); cc2 = Object.assign(Object.create(ChaseCam), { mode: 0, ready: false, heading: 0, pos: new THREE.Vector3(), look: new THREE.Vector3(), shake: 0, fovSm: 70 }); }
-    cc2.ready = false; kb = 0; resize(G);
+    for (let i = 1; i < n; i++) {
+      const S = P[i], car = G.cars[i]; if (!car) continue;
+      S.car = car; car.ai = null; car.ctrl = ctrlFor(i); car.hold = false; car.absent = false; S.kb = 0; for (const k in S.keys) S.keys[k] = false;
+      car.name = T('Joueur {n}', { n: i + 1 }); car.tag = 'J' + (i + 1);
+      if (!S.cam) { S.cam = new THREE.PerspectiveCamera(70, 1, 0.5, 4500); S.cc = Object.assign(Object.create(ChaseCam), { mode: 0, ready: false, heading: 0, pos: new THREE.Vector3(), look: new THREE.Vector3(), shake: 0, fovSm: 70 }); }
+      S.cc.ready = false;
+    }
+    for (let i = n; i <= 3; i++) P[i].car = null;
+    layout(); resize(G);
   }
-  function start(G, track, disc, ai) {          // ai : 0 aucun adversaire · 1 quelques-uns · 2 plateau complet
-    G.endSpecial(); G.special = { id: 'duo', track, n: ai === 0 ? 2 : ai === 1 ? 8 : 0 }; G.setMode('quick'); G.trackOverride = track; G.raceDiscId = disc || null; G.hideTitle(); on = true; document.body.classList.add('duo');
+  /* ai : 0 aucun adversaire · 1 quelques-uns · 2 plateau complet ; pl : nombre de joueurs (2 à 4) */
+  function start(G, track, disc, ai, pl) {
+    n = clamp(Math.round(pl || 2), 2, 4); ai = ai == null ? 2 : ai;          // sans précision (écran Modes) : plateau complet, comme avant
+    G.endSpecial(); G.special = { id: 'duo', track, disc: disc || null, ai, pl: n, n: ai === 0 ? n : ai === 1 ? Math.max(8, n + 4) : 0 };
+    G.setMode('quick'); G.trackOverride = track; G.raceDiscId = disc || null; G.hideTitle(); on = true;
+    document.body.classList.add('duo'); document.body.classList.toggle('duo3', n === 3); document.body.classList.toggle('duo4', n === 4);
     G.startRace(); const R = G.race; R.state = 'grid'; R.t = 0; G.hideGarage();
   }
-  function stop(G) { if (!on) return; on = false; document.body.classList.remove('duo'); G.resize(); if (p2) { p2.ctrl = (c, dt) => AI.control(c, dt, G); AI.make(p2, G.rng, p2.pj.lat, false); } }
-  function resize(G) { const w = window.innerWidth, h = window.innerHeight; G.camera.aspect = w / (h / 2); G.camera.updateProjectionMatrix(); if (cam2) { cam2.aspect = w / (h / 2); cam2.updateProjectionMatrix(); } }
-  function update(G, dt) {
-    if (!on || !p2) return;
-    cc2.update(p2, dt, cam2);
-    if ((hudT += dt) < 0.1) return; hudT = 0;
-    const N = G.fieldN || G.cars.length, line = (c, n) => T('J{n}', { n }) + ' · P' + c.rank + '/' + N + ' · ' + T('TOUR {a}/{b}', { a: Math.min(c.lapNo, G.race.laps), b: G.race.laps }) + ' · ' + G.speedOut(Math.hypot(c.vx, c.vz)) + ' ' + (G.profile.opt.units ? 'mph' : 'km/h');
-    $('duo1').textContent = line(G.player, 1); $('duo2').textContent = line(p2, 2);
+  function stop(G) {
+    if (!on) return; on = false; document.body.classList.remove('duo', 'duo3', 'duo4'); G.resize();
+    for (let i = 1; i <= 3; i++) { const c = P[i].car; if (c) { c.ctrl = (cc, dt) => AI.control(cc, dt, G); AI.make(c, G.rng, c.pj.lat, false); } P[i].car = null; }
   }
-  /* rendu : moitié haute = joueur 1, moitié basse = joueur 2 */
+  /* étiquettes des joueurs dans le coin de leur zone */
+  function layout() {
+    const R = RECTS[n];
+    for (let i = 0; i < 4; i++) {
+      const el = $('duo' + (i + 1)); if (!el) continue; const r = R[i];
+      el.style.display = r ? '' : 'none'; if (!r) continue;
+      el.style.left = 'calc(' + (r[0] * 100) + '% + 10px)'; el.style.top = 'calc(' + (r[1] * 100) + '% + 8px)';
+    }
+  }
+  function resize(G) {
+    const w = window.innerWidth, h = window.innerHeight, R = RECTS[n];
+    const asp = (r) => (w * r[2]) / Math.max(1, h * r[3]);
+    G.camera.aspect = asp(R[0]); G.camera.updateProjectionMatrix();
+    for (let i = 1; i < n; i++) if (P[i].cam) { P[i].cam.aspect = asp(R[i]); P[i].cam.updateProjectionMatrix(); }
+  }
+  function update(G, dt) {
+    if (!on) return;
+    for (let i = 1; i < n; i++) if (P[i].car) P[i].cc.update(P[i].car, dt, P[i].cam);
+    if ((hudT += dt) < 0.1) return; hudT = 0;
+    const N = G.fieldN || G.cars.length, line = (c, k) => T('J{n}', { n: k }) + ' · P' + c.rank + '/' + N + ' · ' + T('TOUR {a}/{b}', { a: Math.min(c.lapNo, G.race.laps), b: G.race.laps }) + ' · ' + G.speedOut(Math.hypot(c.vx, c.vz)) + ' ' + (G.profile.opt.units ? 'mph' : 'km/h');
+    $('duo1').textContent = line(G.player, 1);
+    for (let i = 1; i < n; i++) { const el = $('duo' + (i + 1)); if (el && P[i].car) el.textContent = line(P[i].car, i + 1); }
+  }
+  /* rendu : une vue par joueur */
   function render(G) {
-    const r = G.renderer, sz = r.getSize(new THREE.Vector2()), h2 = Math.floor(sz.y / 2);
-    if (Math.abs(G.camera.aspect - sz.x / h2) > 0.01) resize(G);
+    const r = G.renderer, sz = r.getSize(new THREE.Vector2()), R = RECTS[n];
+    const vp = (q) => { const x = Math.round(q[0] * sz.x), w = Math.round((q[0] + q[2]) * sz.x) - x, yTop = Math.round(q[1] * sz.y), h = Math.round((q[1] + q[3]) * sz.y) - yTop; return [x, sz.y - yTop - h, w, h]; };
+    const v0 = vp(R[0]); if (Math.abs(G.camera.aspect - v0[2] / v0[3]) > 0.01) resize(G);
     r.setScissorTest(true);
-    r.setViewport(0, h2, sz.x, sz.y - h2); r.setScissor(0, h2, sz.x, sz.y - h2); G.sky.position.copy(G.camera.position); r.render(G.scene, G.camera);
-    r.setViewport(0, 0, sz.x, h2); r.setScissor(0, 0, sz.x, h2); G.sky.position.copy(cam2.position); r.render(G.scene, cam2);
+    for (let i = 0; i < n; i++) {
+      const cam = i === 0 ? G.camera : P[i].cam; if (!cam) continue; const v = vp(R[i]);
+      r.setViewport(v[0], v[1], v[2], v[3]); r.setScissor(v[0], v[1], v[2], v[3]); G.sky.position.copy(cam.position); r.render(G.scene, cam);
+    }
     r.setScissorTest(false); r.setViewport(0, 0, sz.x, sz.y);
   }
-  return { start, stop, attach, update, render, get on() { return on; }, get p2() { return p2; } };
+  const players = () => { const a = []; for (let i = 1; i < n; i++) if (P[i].car) a.push(P[i].car); return a; };
+  return { start, stop, attach, update, render, players, get on() { return on; }, get n() { return n; }, get p2() { return P[1].car; } };
 })();

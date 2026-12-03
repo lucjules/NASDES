@@ -792,3 +792,32 @@ body.layedit .lhide{opacity:.32}
 #mgrBar{display:none;position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);padding:8px 12px;border-radius:14px;background:rgba(10,14,26,.82);border:1px solid rgba(255,255,255,.18);font-size:12.5px;backdrop-filter:blur(6px)}
 #mgrBar>b{font:800 13px var(--fd);letter-spacing:.12em;color:#ffd23f}#mgrBar .qchips{margin:0}
 body.mgrrace #mgrBar{display:flex}body.mgrrace #touch{display:none}body.inmenu #mgrBar,body.layedit #mgrBar{display:none}
+/* ===== OVALIA 3 · lot 11 : écran partagé à 3 ou 4, défis de la semaine, championnat sur mesure, histoire, fantômes par code ===== */
+body.duo3 #stage::before,body.duo4 #stage::before{content:'';position:fixed;top:50%;bottom:0;left:calc(50% - 2px);width:4px;background:#0b1020;z-index:2;pointer-events:none}
+body.duo4 #stage::before{top:0}
+body.duo3 .duohud,body.duo4 .duohud{font-size:12px;padding:4px 8px}
+.m3dots{display:inline-flex;gap:4px;vertical-align:middle}.m3dots i{width:11px;height:11px;border-radius:50%;background:var(--surf2);border:1px solid var(--line)}
+.m3dots i.m1{background:#c9824a;border-color:#c9824a}.m3dots i.m2{background:#c8d0dc;border-color:#c8d0dc}.m3dots i.m3{background:var(--y);border-color:var(--y)}
+.wkcard{padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--surf);cursor:pointer}
+.wkcard.on{border-color:var(--y)}.wkcard p{margin:4px 0 0;font-size:14px;color:var(--mute)}.wkcard p.wkgoal{color:var(--ink,#e9eef7);font-weight:600}
+.wkh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}.wkh b{font:700 18px var(--fd)}
+.ghcode{width:100%;box-sizing:border-box;min-height:64px;resize:vertical;font:12px/1.35 ui-monospace,Menlo,Consolas,monospace;margin:8px 0;word-break:break-all}
+.ghlist{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.ghrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:var(--surf2);font-size:13.5px}
+.ghrow.here{outline:2px solid var(--y)}.ghrow span{cursor:pointer;flex:1}.ghrow i{font-style:normal;cursor:pointer;opacity:.7;font-size:18px;padding:0 4px}
+.qtrk{position:relative}.qtrk .chn{position:absolute;top:6px;left:6px;font:800 13px var(--fd);font-style:normal;background:var(--y);color:var(--yInk);border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center}
+.btn.qgo.off{opacity:.5}
+.chtab>div,.chrounds>div{display:grid;grid-template-columns:28px 1fr auto 52px;gap:8px;align-items:center;padding:6px 10px;border-radius:8px;font-size:14px}
+.chrounds>div{grid-template-columns:28px 1fr auto}
+.chtab>div:nth-child(odd),.chrounds>div:nth-child(odd){background:var(--surf)}
+.chtab em,.chrounds em{font-style:normal;font-weight:800;color:var(--mute)}.chtab b{text-align:right}.chtab small{color:var(--mute)}
+.chtab .me{outline:2px solid var(--y)}.chrounds .done{opacity:.75}.chrounds .next{outline:2px solid var(--y)}
+.chip.chquit{margin-top:10px;align-self:center;text-align:center}
+.stlist{display:flex;flex-direction:column;gap:8px}
+.stc{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--surf);cursor:pointer}
+.stc.on{border-color:var(--y)}.stc em{font:800 20px var(--fd);font-style:normal;color:var(--y);text-align:center}
+.stc b{display:block;font:700 17px var(--fd)}.stc small{color:var(--mute);font-size:13px}
+.stc.lock{cursor:default;opacity:.55}.stc svg{width:16px;height:16px;fill:currentColor}
+.stteaser{font-style:italic}
+#resGains .m3x{margin-top:8px}#resGains .g.me span{color:var(--y)}
+.qtab{padding:9px 11px}
