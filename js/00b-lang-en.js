@@ -1745,3 +1745,33 @@ Object.assign(I18N.en, {
   'Arène en terre · casse autour, dernier qui roule': 'Dirt arena · scrapyard all around, last one rolling wins',
   'Stade couvert de terre · deux sauts par tour': 'Dirt-covered stadium · two jumps per lap'
 });
+
+/* OVALIA 3 · lot 9 : interface et commandes */
+Object.assign(I18N.en, {
+  'Box ce tour, box !': 'Box this lap, box!', 'COMMENTAIRE': 'COMMENTARY', 'Quelle bagarre en tête !': 'What a fight for the lead!',
+  'Fais glisser un élément pour le déplacer ; touche-le pour le choisir.': 'Drag an element to move it; tap it to select it.',
+  'Préréglage': 'Preset', 'Affichés': 'Shown', 'Taille : {n}': 'Size: {n}', 'Remettre à sa place': 'Back to its spot', 'Taille': 'Size',
+  'Touche un élément pour changer sa taille.': 'Tap an element to change its size.', 'TOUT RÉINITIALISER': 'RESET ALL', 'TÉLÉMÉTRIE': 'TELEMETRY',
+  'Ton meilleur tour': 'Your best lap', 'Record de la course · {w}': 'Race fastest lap · {w}', 'Ton meilleur tour ({n})': 'Your best lap ({n})',
+  'Aucun tour complet enregistré.': 'No complete lap recorded.', 'T{n}': 'L{n}', 'record {t} ({w})': 'fastest lap {t} ({w})',
+  'Record de la course': 'Race fastest lap', 'Mon meilleur tour': 'My best lap', 'Tour précédent': 'Previous lap', 'Comparer avec': 'Compare with',
+  'Pas de tour complet à afficher.': 'No complete lap to show.', 'VITESSE': 'SPEED', 'ÉCART': 'GAP', 'ÉCART : choisis un tour à comparer': 'GAP: pick a lap to compare',
+  'GAZ · FREIN · RAPPORT': 'THROTTLE · BRAKE · GEAR', 'écart': 'gap', 'rapport {g}': 'gear {g}', 'Secteur {n}': 'Sector {n}', 'Radio : {s}': 'Radio: {s}',
+  'Vitesse et jauges': 'Speed and gauges', 'Tours et chronos': 'Laps and times', 'Radio musicale': 'Music radio', 'Rapports + / −': 'Gears + / −',
+  'Classique': 'Classic', 'Essentiel': 'Essential', 'Minimal': 'Minimal', 'Télé': 'TV',
+  'Vibrations : chocs': 'Vibration: impacts', 'Contacts, accidents, murs': 'Contact, crashes, walls', 'Vibrations : vibreurs et bas-côtés': 'Vibration: kerbs and verges',
+  'Vibrations : sauts': 'Vibration: jumps', 'Réception après un saut': 'Landing after a jump', 'Vibrations : rapports et rupteur': 'Vibration: gears and rev limiter',
+  'Petit à-coup à chaque rapport ; rupteur en boîte manuelle': 'Small kick on each shift; rev limiter with the manual gearbox', 'Vibrations : drapeaux et alertes': 'Vibration: flags and alerts',
+  'Coupées': 'Off', 'Faibles': 'Light', 'Fortes': 'Strong',
+  'Station de radio': 'Radio station', 'Musique générée dans le jeu · Mélange change de style à chaque morceau · touche N (ou toucher le titre) en course': 'Music generated in the game · Mix changes style with each song · N key (or tap the title) while racing',
+  'Mélange': 'Mix', 'Néon FM': 'Neon FM', 'Piston Rock': 'Piston Rock', 'Club Circuit': 'Club Circuit', 'Funk Garage': 'Funk Garage', 'Lo-fi Paddock': 'Lo-fi Paddock', 'Speedway Country': 'Speedway Country', 'OVALIA FM': 'OVALIA FM',
+  'Synthwave': 'Synthwave', 'Rock': 'Rock', 'Électro': 'Electro', 'Funk': 'Funk', 'Lo-fi': 'Lo-fi', 'Country': 'Country',
+  'Rotation du volant tactile': 'Touch wheel rotation', 'Angle à tourner (ou distance à glisser) pour braquer à fond': 'Angle to turn (or distance to slide) for full lock', '70°': '70°', '100°': '100°', '150°': '150°',
+  'Glissière': 'Slider', 'Volant : fais tourner ton doigt · Flèches : deux gros boutons · Glissière : fais glisser ton doigt vers la gauche ou la droite': 'Wheel: turn your finger around · Arrows: two big buttons · Slider: slide your finger left or right',
+  'Interrupteur général (téléphone ou manette, si l\'appareil le permet) ; intensité par type juste en dessous': 'Master switch (phone or gamepad, if the device supports it); strength per type just below',
+  'Musique générée dans le jeu, dans les menus (même station que la radio)': 'Music generated in the game, in the menus (same station as the radio)',
+  'Modifier ▸': 'Edit ▸', 'Par défaut': 'Default', '{n} tour': '{n} lap', 'Vitesse maxi': 'Top speed', 'Vitesse mini': 'Lowest speed', 'Plein gaz': 'Full throttle', 'Au freinage': 'Braking',
+  'COMMANDES TACTILES': 'TOUCH CONTROLS', 'DISPOSITION DE L\'AFFICHAGE': 'HUD LAYOUT', 'Disposition de l\'affichage': 'HUD layout', 'Disposition des commandes tactiles': 'Touch controls layout',
+  'Disposition personnalisée': 'Custom layout', 'Préréglages, ou déplace, masque et agrandis chaque élément du HUD': 'Presets, or move, hide and resize each HUD element',
+  'Déplace et agrandis le volant, les pédales et les boutons': 'Move and resize the wheel, pedals and buttons', 'AVG': 'FL', 'AVD': 'FR', 'ARG': 'RL', 'ARD': 'RR'
+});

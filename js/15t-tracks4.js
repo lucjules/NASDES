@@ -25,7 +25,7 @@
       if (car === Game.player) {
         if (typeof ChaseCam !== 'undefined') ChaseCam.shake = Math.max(ChaseCam.shake, 0.25 + k * 0.6);
         if (typeof Sound !== 'undefined' && Sound.thud) Sound.thud(4 + imp);
-        if (Game.rumble) Game.rumble(0.4 + k * 0.5, 120 + k * 120);
+        if (Game.rumble) Game.rumble('land', 0.4 + k * 0.6, 120 + k * 140);
       }
     }
   }

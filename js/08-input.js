@@ -7,7 +7,7 @@ const Input = (() => {
   const st = { throttle: 0, brake: 0, steer: 0, touch: false, pad: false, padName: '', tilt: false };
   /* calibrage (réglé par Game.applyOptions) : sens = amplitude de la direction · dead = zone morte autour du centre · ret = vitesse de retour au centre du clavier
      curve = finesse du clavier autour du centre (1 = linéaire) · speedK = le clavier devient plus progressif à haute vitesse */
-  const cfg = { sens: 1, dead: 0, ret: 1, curve: 1, speedK: 0, padK: 1, tilt: false, tiltRange: 0.6, tiltInv: false };
+  const cfg = { sens: 1, dead: 0, ret: 1, curve: 1, speedK: 0, padK: 1, tilt: false, tiltRange: 0.6, tiltInv: false, wheelMax: 1.75 };          // wheelMax : rotation du volant tactile pour braquer à fond (rad)
   /* touches : actions du jeu -> codes clavier. Les flèches restent toujours actives pour direction / gaz / frein ; une touche choisie dans le calibrage remplace les autres de l'action. */
   const DEFAULT_KEYS = { left: ['ArrowLeft', 'KeyA', 'KeyQ'], right: ['ArrowRight', 'KeyD'], gas: ['ArrowUp', 'KeyW', 'KeyZ'], brake: ['ArrowDown', 'KeyS', 'Space'],
     pit: ['KeyE'], cam: ['KeyC'], reset: ['KeyR'], pause: ['KeyP', 'Escape'], mirror: ['KeyM'], gearUp: ['KeyF', 'ShiftLeft', 'ShiftRight'], gearDown: ['KeyV', 'ControlLeft', 'ControlRight'] };
@@ -24,9 +24,8 @@ const Input = (() => {
     }
   }
   buildMap(null);
-  const WHEEL_MAX = 1.75;                // ≈ 100° de rotation pour la pleine direction
   let learnCb = null, learnPad = null, padPrev = [], padMemo = null, tiltZero = null, tiltRaw = 0, tiltVal = 0;
-  let kb = 0, wheel = 0, wheelPtr = -1, wheelLast = 0, wheelRect = null, gasPtr = -1, brkPtr = -1, lPtr = -1, rPtr = -1, speed = 0;
+  let kb = 0, wheel = 0, wheelPtr = -1, wheelLast = 0, wheelRect = null, slideX = 0, gasPtr = -1, brkPtr = -1, lPtr = -1, rPtr = -1, speed = 0;
   const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
   const handlers = {};
   const wheelEl = $('wheel'), wheelRot = $('wheelRot'), gasEl = $('btnGas'), brkEl = $('btnBrake'), lEl = $('btnL'), rEl = $('btnR');
@@ -61,12 +60,13 @@ const Input = (() => {
       e.preventDefault(); setTouch(true);
       wheelRect = wheelEl.getBoundingClientRect(); wheelPtr = e.pointerId;
       try { wheelEl.setPointerCapture(e.pointerId); } catch (_) {}
-      const a = angleOf(e); wheelLast = a == null ? 0 : a;
+      const a = angleOf(e); wheelLast = a == null ? 0 : a; slideX = e.clientX - wheel / cfg.wheelMax * wheelRect.width * 0.42;
     });
     wheelEl.addEventListener('pointermove', (e) => {
       if (e.pointerId !== wheelPtr) return;
+      if (document.body.classList.contains('slide')) { wheel = clamp((e.clientX - slideX) / (wheelRect.width * 0.42), -1, 1) * cfg.wheelMax; return; }          // glissière : le décalage horizontal du doigt fait la direction
       const a = angleOf(e); if (a == null) return;
-      wheel = clamp(wheel + normAngle(a - wheelLast), -WHEEL_MAX, WHEEL_MAX); wheelLast = a;
+      wheel = clamp(wheel + normAngle(a - wheelLast), -cfg.wheelMax, cfg.wheelMax); wheelLast = a;
     });
     const endWheel = (e) => { if (e.pointerId === wheelPtr) wheelPtr = -1; };
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((n) => wheelEl.addEventListener(n, endWheel));
@@ -173,7 +173,7 @@ const Input = (() => {
     kb += clamp(tgt - kb, -rate * dt, rate * dt);
     if (wheelPtr === -1 && wheel !== 0) { wheel *= Math.exp(-dt * 12); if (Math.abs(wheel) < 0.004) wheel = 0; }
     const kc = cfg.curve === 1 ? kb : Math.sign(kb) * Math.pow(Math.abs(kb), 1 + (cfg.curve - 1) * (1 + sp));
-    let s = clamp((kc - wheel / WHEEL_MAX) * cfg.sens, -1, 1);     // volant horaire = droite = steer négatif
+    let s = clamp((kc - wheel / cfg.wheelMax) * cfg.sens, -1, 1);     // volant horaire = droite = steer négatif
     if (cfg.dead > 0) { const a = Math.abs(s); s = a < cfg.dead ? 0 : Math.sign(s) * (a - cfg.dead) / (1 - cfg.dead); }
     const P = pollPad(), tl = updateTilt();
     if (Math.abs(P.steer) > Math.abs(s)) s = clamp(P.steer * cfg.sens, -1, 1);

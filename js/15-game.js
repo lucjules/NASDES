@@ -371,7 +371,7 @@ const Game = {
     const p = this.player;
     if (car === p) {
       ChaseCam.shake = Math.min(1.3, ChaseCam.shake + spd * 0.045); Sound.thud(spd); if (spd > 5) Sfx.crunch(spd);
-      if (this.profile.opt.vib && navigator.vibrate) { try { navigator.vibrate(Math.round(clamp(30 + spd * 6, 30, 220))); } catch (e) {} }
+      if (this.rumble) this.rumble('hit', clamp(spd / 25, 0.2, 1), Math.round(clamp(30 + spd * 6, 30, 220)));          // vibrations par type (15u-ui3.js)
       if (spd > 8) this.toast(done >= 25 ? 'GROS CHOC !' : 'CHOC !', 800);
     } else if (Math.hypot(car.x - p.x, car.z - p.z) < 40) { ChaseCam.shake = Math.min(1.3, ChaseCam.shake + Math.min(0.4, spd * 0.01)); Sound.thud(spd * 0.5); }
     if (car.out && !wasOut) this.carOut(car);
@@ -610,7 +610,7 @@ const Game = {
     Assist.level = o.assist; this.player.manual = o.gearbox === 1;
     Sound.setMix({ eng: VOLUMES[o.veng == null ? 3 : o.veng] / 1, fx: VOLUMES[o.vfx == null ? 3 : o.vfx], mus: VOLUMES[o.vmus == null ? 2 : o.vmus] });
     const B = document.body, st = document.documentElement.style;
-    B.classList.toggle('arrows', !!o.scheme); B.classList.toggle('lefty', !!o.hand); B.classList.toggle('autogas', !!o.autogas);
+    B.classList.toggle('arrows', o.scheme === 1); B.classList.toggle('slide', o.scheme === 2); IN.wheelMax = [1.22, 1.75, 2.62][o.wheelang == null ? 1 : o.wheelang]; B.classList.toggle('lefty', !!o.hand); B.classList.toggle('autogas', !!o.autogas);
     st.setProperty('--ts', TSIZES[o.tsize]); st.setProperty('--to', TOPACS[o.topac]); st.setProperty('--hs', HUDS[o.hud]);
     this.applyQuality(); this.applyLod(); Look.apply(this, this.lookLevel()); this.applyDraw();
     B.classList.toggle('showfps', !!o.showFps);
@@ -808,7 +808,7 @@ const Game = {
   showHow() { this.howOpen = true; this.renderHow(); $('howto').classList.add('on'); },
   renderHow() {
     const kv = (a, b) => '<div class="kv"><b>' + T(a) + '</b><span>' + b + '</span></div>', hd = (t, top) => '<h3' + (top ? ' style="margin-top:12px"' : '') + '>' + T(t) + '</h3>';
-    $('howL').innerHTML = hd('COMMANDES') + kv('Gaz', '↑ · Z · W') + kv('Frein / marche arrière', '↓ · S · ' + T('Espace')) + kv('Direction', '← → · Q D · A D') + kv('Stands', T('E (arrêt auto)')) + kv('Caméra', 'C') + kv('Replacer la voiture', 'R') + kv('Rétroviseur', 'M') + kv('Pause · réglages', 'P · ' + T('Échap')) + kv('Recommencer', T('Entrée')) +
+    $('howL').innerHTML = hd('COMMANDES') + kv('Gaz', '↑ · Z · W') + kv('Frein / marche arrière', '↓ · S · ' + T('Espace')) + kv('Direction', '← → · Q D · A D') + kv('Stands', T('E (arrêt auto)')) + kv('Caméra', 'C') + kv('Replacer la voiture', 'R') + kv('Rétroviseur', 'M') + kv('Station de radio', 'N') + kv('Pause · réglages', 'P · ' + T('Échap')) + kv('Recommencer', T('Entrée')) +
       hd('TACTILE', 1) + kv('Volant ou flèches', T('au choix dans RÉGLAGES · CALIBRAGE')) + kv('GAZ · FREIN', T('boutons à droite')) + kv('STANDS', T('au-dessus du frein')) +
       hd('MANETTE ET VOLANT DE JEU', 1) + kv('Direction', T('stick gauche ou volant')) + kv('GAZ · FREIN', T('gâchettes RT · LT ou pédales')) + kv('Touches', T('remappables dans le calibrage'));
     $('howR').innerHTML = hd('RÈGLES') + ['Course sur ovale, dans le sens inverse des aiguilles d\'une montre. À chaque arrivée : <b>gain de position</b>, <b>prime par dépassement</b> et <b>contrats de sponsors</b>, à dépenser au <b>garage</b>.',

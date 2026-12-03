@@ -704,3 +704,61 @@ body.replay #feHud,body.replay #driftHud,body.photo #feHud,body.photo #driftHud{
 .lvslot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:13px;font-weight:700}
 .lvslot .chips{margin:0}
 textarea.lvcode,input.lvcode{display:block;width:100%;box-sizing:border-box;margin:8px 0 4px;background:rgba(0,0,0,.35);color:#e8eef8;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:6px 8px;font:12px/1.3 ui-monospace,Menlo,Consolas,monospace;resize:vertical;user-select:text;-webkit-user-select:text}
+
+/* ---- OVALIA 3 lot 9 : disposition libre du HUD et du tactile, éditeur, télémétrie, radio musicale ---- */
+#hudFree,#touchFree{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none}
+#touchFree{opacity:var(--to,1)}
+#touchFree>*{pointer-events:auto}
+.lfree{margin:0!important}
+body:not(.layedit) .lhide{display:none!important}
+body.slide #wheel{width:clamp(170px,46vmin,290px);border-radius:999px;background:rgba(10,14,26,.22)}
+#nowPlay{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 150px * var(--hs,1));transform:translateX(-50%);display:none;align-items:baseline;gap:8px;padding:6px 12px;border-radius:12px;background:rgba(10,14,26,.84);border-left:4px solid #c99bff;font-size:12px;font-weight:700;z-index:4;cursor:pointer;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden}
+#nowPlay.on{display:flex}#nowPlay i{font-style:normal;color:#c99bff}#nowPlay b{color:#c99bff;letter-spacing:.06em;font-size:11px}#nowPlay span{overflow:hidden;text-overflow:ellipsis}
+body.inmenu #nowPlay,body.replay #nowPlay,body.photo #nowPlay,body.duo #nowPlay{display:none!important}
+/* éditeur de disposition */
+body.layedit #settings,body.layedit #pause,body.layedit #title,body.layedit #results,body.layedit #garage,body.layedit #hub,body.layedit #calib,body.layedit #howto,body.layedit #qualy,body.layedit #toast,body.layedit #banner{display:none!important}
+body.lay-hud #hud{visibility:visible!important;z-index:80}
+body.lay-hud #touch{visibility:hidden!important}
+body.lay-hud #delta,body.lay-hud #relative,body.lay-hud #mirror{display:block!important;z-index:81}
+body.lay-hud #tyres{display:grid!important;z-index:81}
+body.lay-hud #radio,body.lay-hud #cast,body.lay-hud #nowPlay{display:flex!important;z-index:81}
+body.lay-hud #minimap{display:block!important}
+body.lay-touch #touch{display:block!important;visibility:visible!important;z-index:80}
+body.lay-touch #hud{visibility:hidden!important}
+body.lay-touch #gearBtns{display:flex!important}
+body.layedit .lhide{opacity:.32}
+.layw{pointer-events:auto!important;cursor:move;outline:2px dashed rgba(255,210,63,.85);outline-offset:2px;touch-action:none}
+.layw.lsel{outline:3px solid #ffd23f}
+#layEd{position:fixed;top:0;left:0;right:0;bottom:0;z-index:90;pointer-events:none;display:none}
+#layEd.on{display:block}
+#layEd .leBar{pointer-events:auto;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(580px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:rgba(12,18,34,.95);border:2px solid rgba(255,255,255,.22);border-radius:14px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+#layEd .leBar.p1{top:10px;transform:translateX(-50%)}
+#layEd .leBar.p2{top:auto;bottom:10px;transform:translateX(-50%)}
+.leHead{display:flex;align-items:center;gap:10px;margin-bottom:4px}.leHead b{color:var(--accent);letter-spacing:.06em;font-size:14px}.leHead span{flex:1;font-size:12px;opacity:.8}
+.leRow{display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1px solid rgba(255,255,255,.08);flex-wrap:wrap}.leRow small{min-width:78px;font-size:11px;opacity:.75;font-weight:800;letter-spacing:.04em}
+.leRow .chip,.leHead .chip{padding:6px 9px;font-size:12px}
+#layEd .btns{margin-top:8px}#layEd .btns .btn{padding:9px}
+@media (max-height:460px){#layEd .leBar{padding:6px 10px}.leRow{padding:3px 0}.leHead span{display:none}}
+/* télémétrie */
+#telem{position:fixed;top:0;left:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,18,.82);padding:12px;z-index:40}
+#telem.on{display:flex}
+#telem .box{background:#0c1222;border:2px solid rgba(255,255,255,.2);border-radius:16px;padding:12px 14px;width:min(1100px,100%)!important;max-height:100%;display:flex;flex-direction:column;overflow:auto}
+#telem .gh{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+#telem h2{margin:0;font-size:clamp(20px,5vmin,30px);font-style:italic;letter-spacing:.06em;color:var(--accent)}
+#tmSub{font-size:12px;opacity:.8}
+.tmGrid{display:grid;grid-template-columns:150px minmax(0,1fr) 190px;gap:10px;margin-top:8px;min-height:0}
+#tmLaps{overflow:auto;max-height:min(56vh,380px);display:flex;flex-direction:column;gap:3px}
+.tmLap{position:relative;display:flex;gap:6px;align-items:center;padding:4px 6px 5px;border-radius:8px;background:rgba(255,255,255,.06);font-size:12px;font-weight:800;cursor:pointer;font-variant-numeric:tabular-nums;overflow:hidden;flex:none}
+.tmLap span{flex:1}.tmLap i{position:absolute;left:0;bottom:0;height:2px;background:rgba(255,210,63,.6)}
+.tmLap.on{background:rgba(255,210,63,.28)}.tmLap.best span{color:#c99bff}.tmLap.off{opacity:.45;cursor:default}
+.tmLap em{font-style:normal;font-size:9px;padding:0 4px;border-radius:4px;background:#e0b400;color:#111}.tmLap em.p{background:#5ec8ff}
+.tmMain{display:flex;flex-direction:column;gap:6px;min-width:0}
+#tmCmp{align-items:center}#tmCmp small{font-size:11px;opacity:.75;font-weight:800;margin-right:4px}#tmCmp .chip{padding:5px 8px;font-size:12px}#tmCmp .chip.dis{opacity:.35}
+#tmPlot{width:100%;height:clamp(170px,40vh,300px);background:rgba(255,255,255,.04);border-radius:10px;touch-action:none;display:block}
+#tmRead{font-size:12px;font-weight:700;min-height:16px}#tmRead .a{color:#ffd23f}#tmRead .b{color:#5ec8ff}
+.tmSide{display:flex;flex-direction:column;gap:6px;min-width:0}
+#tmMap{width:100%;height:150px;background:rgba(255,255,255,.04);border-radius:10px;display:block}
+#tmStats .kv{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:2px 0;border-bottom:1px solid rgba(255,255,255,.06)}#tmStats .kv b{opacity:.75;font-weight:700}
+#tmStats .gain{color:#38e07b}#tmStats .lose{color:#ff6b6b}
+@media (max-width:760px){.tmGrid{grid-template-columns:minmax(0,1fr)}#tmLaps{flex-direction:row;overflow-x:auto;max-height:none}.tmSide{flex-direction:row}#tmMap{width:150px;flex:none}#tmStats{flex:1}}
+@media (max-height:460px){#tmPlot{height:clamp(140px,50vh,240px)}#telem .box{padding:8px 10px}}
