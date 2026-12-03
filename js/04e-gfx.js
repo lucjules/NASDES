@@ -1,12 +1,13 @@
 'use strict';
 /* =====================================================================
-   4d. NIVEAUX GRAPHIQUES (OVALIA 2 · lot 5) : Auto, Bas, Moyen, Haut, Hyper, Hyper Max.
+   4d. NIVEAUX GRAPHIQUES (OVALIA 2 · lot 5) : Auto, Ultra bas, Bas, Moyen, Haut, Hyper, Hyper Max.
    Auto prend le niveau choisi par le test de performance du premier lancement (et adapte la résolution).
    Sur écran tactile, Hyper et Hyper Max sont masqués. Les voitures ont plusieurs niveaux de détail (formes arrondies).
    ===================================================================== */
-const GFX_NAMES = ['Auto', 'Bas', 'Moyen', 'Haut', 'Hyper', 'Hyper Max'];
-/* ce que fait chaque niveau (1 à 5) : résolution maximale, effets (Look), détail du décor, détail des voitures */
+const GFX_NAMES = ['Auto', 'Ultra bas', 'Bas', 'Moyen', 'Haut', 'Hyper', 'Hyper Max'];
+/* ce que fait chaque niveau (1 à 6) : résolution maximale, effets (Look), détail du décor, détail des voitures */
 const GFX_LV = [null,
+  { ratio: 0.6, look: 0, scen: -1, lod: 0, ultra: true },          // Ultra bas (OVALIA 3) : ni gradins, ni arbres, ni décor de lieu
   { ratio: 0.8, look: 0, scen: 0, lod: 0 },
   { ratio: 1.25, look: 1, scen: 1, lod: 1 },
   { ratio: 2, look: 2, scen: 2, lod: 2 },
@@ -17,10 +18,10 @@ const CarLOD = { lv: 2 };
 
 const Gfx = (() => {
   const touch = () => { try { if (typeof Input !== 'undefined' && Input.state && Input.state.touch) return true; return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } };
-  const maxLv = () => (touch() ? 3 : 5);
-  /* niveau effectif 1..5 d'après les options (0 = Auto : le test de performance, sinon Haut sur ordinateur, Moyen sur tactile) */
+  const maxLv = () => (touch() ? 4 : 6);
+  /* niveau effectif 1..6 d'après les options (0 = Auto : le test de performance, sinon Haut sur ordinateur, Moyen sur tactile) */
   function level(opt) {
-    const q = opt ? opt.quality | 0 : 0, auto = opt && opt.autoLv > 0 ? opt.autoLv : touch() ? 2 : 3;
+    const q = opt ? opt.quality | 0 : 0, auto = opt && opt.autoLv > 0 ? opt.autoLv : touch() ? 3 : 4;
     return clamp(q > 0 ? q : auto, 1, maxLv());
   }
   const conf = (opt) => GFX_LV[level(opt)];
@@ -32,10 +33,10 @@ const Gfx = (() => {
     try {
       R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); Look.apply(G, 2);
       for (let i = 0; i < 14; i++) { const t0 = performance.now(); R.render(G.scene, G.camera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i >= 3) times.push(performance.now() - t0); }
-    } catch (e) { return { lv: 2, ms: -1 }; }
+    } catch (e) { return { lv: 3, ms: -1 }; }
     finally { R.setPixelRatio(old.ratio); if (old.look >= 0) Look.apply(G, old.look); }
     times.sort((a, b) => a - b); const ms = times[times.length >> 1];
-    let lv = ms <= 4 ? 5 : ms <= 7 ? 4 : ms <= 13 ? 3 : ms <= 24 ? 2 : 1;
+    let lv = ms <= 4 ? 6 : ms <= 7 ? 5 : ms <= 13 ? 4 : ms <= 24 ? 3 : ms <= 45 ? 2 : 1;
     return { lv: Math.min(lv, maxLv()), ms: Math.round(ms * 10) / 10 };
   }
   return { level, conf, maxLv, touch, bench };

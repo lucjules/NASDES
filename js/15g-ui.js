@@ -25,6 +25,7 @@ const HudX = (() => {
     return t - (a[1] + (b[1] - a[1]) * f);
   }
   /* pneus : une seule usure par voiture dans la physique ; la répartition suit les charges réelles d'un ovale (avant droit le plus sollicité) */
+  const tzCol = (t) => (t < 70 ? '#4da3ff' : t < 85 ? '#38e07b' : t < 105 ? '#ffd23f' : '#ff5a5a');          // froid, bon, chaud, trop chaud
   function tyres(p) {
     const w = p.tire, tt = p.tt || 0, lat = clamp(p.aLat / 25, -1, 1), dir = Track.cornerRadius(p.pj.s, 0) === Infinity ? 0 : 1;
     return [['AVG', w * 0.88, tt - 4 + 6 * lat], ['AVD', Math.min(1, w * 1.16), tt + 6 + 6 * lat * dir], ['ARG', w * 0.84, tt - 6], ['ARD', Math.min(1, w * 1.08), tt + 2]];
@@ -46,7 +47,7 @@ const HudX = (() => {
     else { const t = (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(2); if (de._t !== t) { de._t = t; de.textContent = t; de.style.display = 'block'; de.style.color = d <= 0 ? UIC.good() : UIC.bad(); } }
     // 4 pneus
     const ty = $('tyres');
-    if (o.tyres) { ty.style.display = 'grid'; let h = ''; for (const [n, w, temp] of tyres(p)) h += '<div class="ty" style="border-color:' + UIC.lvl(w, 0.45, 0.75) + '"><b>' + T(n) + '</b><span>' + Math.round(w * 100) + '%</span>' + (Phys.temp ? '<em>' + Math.round(temp) + '°</em>' : '') + '</div>'; if (ty._h !== h) { ty._h = h; ty.innerHTML = h; } } else ty.style.display = 'none';
+    if (o.tyres) { ty.style.display = 'grid'; let h = ''; for (const [n, w, temp, zones, grain] of HudX.tyres(p)) h += '<div class="ty" style="border-color:' + UIC.lvl(w, 0.45, 0.75) + '"><b>' + T(n) + '</b><span>' + Math.round(w * 100) + '%</span>' + (Phys.temp ? '<em>' + Math.round(temp) + '°</em>' : '') + (zones ? '<i class="tz">' + zones.map((z) => '<u style="background:' + tzCol(z) + '"></u>').join('') + '</i>' + (grain > 0.15 ? '<small class="tg">' + T('grainage') + '</small>' : '') : '') + '</div>'; if (ty._h !== h) { ty._h = h; ty.innerHTML = h; } } else ty.style.display = 'none';
     // classement relatif : 2 devant, 2 derrière, écart en secondes
     const re = $('relative');
     if (o.relative && R.state !== 'menu') {

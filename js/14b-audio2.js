@@ -105,22 +105,123 @@ const Sfx = (() => {
   return { update, crunch, cheer, click, stat, reset() { side.clear(); swell = 0; pitStage = ''; } };
 })();
 
-/* ---------- musique de menus : boucle générative de 8 mesures (la mineur, 100 bpm), couches qui s'ajoutent ---------- */
+/* ---------- radio musicale (OVALIA 3 lot 9) : 6 styles générés dans le jeu, chansons de 24 mesures qui s'enchaînent ----------
+   Chaque chanson : progression d'accords du style, tonalité décalée, couches qui s'ajoutent pendant 8 mesures, pause des percussions
+   aux mesures 16-17. Les stations : un style chacune, ou « Mélange » qui change de style à chaque chanson. */
+const MUSIC_STATIONS = [
+  { name: 'Mélange', style: null }, { name: 'Néon FM', style: 'synth', tag: 'Synthwave' }, { name: 'Piston Rock', style: 'rock', tag: 'Rock' },
+  { name: 'Club Circuit', style: 'electro', tag: 'Électro' }, { name: 'Funk Garage', style: 'funk', tag: 'Funk' }, { name: 'Lo-fi Paddock', style: 'lofi', tag: 'Lo-fi' },
+  { name: 'Speedway Country', style: 'country', tag: 'Country' }
+];
 const Music = (() => {
-  const BPM = 100, BEAT = 60 / BPM, BAR = 4 * BEAT;
-  const PAD = [[57, 60, 64], [53, 57, 60], [52, 55, 60], [50, 55, 59]], ROOT = [45, 41, 48, 43];
-  const ARP = [[0, 2, 1, 2, 0, 2, 1, 2], [0, 1, 2, 1, 2, 1, 0, 1]];
-  /* programme une mesure (numéro absolu `bar`) à partir de t */
-  function bar(ctx, dest, t, bar) {
-    const k = bar % 8, ch = k >> 1, pad = PAD[ch], root = midiHz(ROOT[ch]);
-    Synth.pad(ctx, dest, t, pad.map((m) => midiHz(m)), BAR, 0.05);
-    for (let i = 0; i < 8; i++) Synth.note(ctx, dest, t + i * BEAT / 2, root * (i % 4 === 3 ? 2 : 1), BEAT * 0.45, 'sawtooth', 0.3, 320);                  // basse en croches
-    if (k >= 1) for (let i = 0; i < 8; i++) Synth.hat(ctx, dest, t + i * BEAT / 2, i % 2 ? 0.14 : 0.06);
-    if (k >= 2) { Synth.kick(ctx, dest, t, 0.8); Synth.kick(ctx, dest, t + 2 * BEAT, 0.7); if (k % 2) Synth.kick(ctx, dest, t + 2.5 * BEAT, 0.5); }
-    if (k >= 3) { Synth.snare(ctx, dest, t + BEAT, 0.22); Synth.snare(ctx, dest, t + 3 * BEAT, 0.22); }
-    if (k >= 4) { const pat = ARP[k % 2]; for (let i = 0; i < 8; i++) Synth.note(ctx, dest, t + i * BEAT / 2, midiHz(pad[pat[i]] + 12), BEAT * 0.6, 'triangle', 0.2, 2600); }
+  const m3 = (r) => [r, r + 3, r + 7], M3 = (r) => [r, r + 4, r + 7], m7 = (r) => [r, r + 3, r + 7, r + 10], M7 = (r) => [r, r + 4, r + 7, r + 11], d7 = (r) => [r, r + 4, r + 7, r + 10];
+  const f = midiHz, SONG = 24, TR = [0, 2, -3, 5, -2, 3];
+  const PENTA = [0, 3, 5, 7, 10, 12, 15], MAJP = [0, 2, 4, 7, 9, 12, 14];
+  /* saturation partagée par destination (guitare du rock) */
+  const distOf = new WeakMap();
+  function dist(ctx, dest) {
+    const m = distOf.get(dest); if (m && m.ctx === ctx) return m.node;
+    const sh = ctx.createWaveShaper(), n = 1024, cv = new Float32Array(n); for (let i = 0; i < n; i++) cv[i] = Math.tanh((i / (n - 1) * 2 - 1) * 5) * 0.8; sh.curve = cv;
+    const lp = ctx.createBiquadFilter(), g = ctx.createGain(); lp.type = 'lowpass'; lp.frequency.value = 2900; g.gain.value = 0.55; sh.connect(lp); lp.connect(g); g.connect(dest);
+    distOf.set(dest, { ctx, node: sh }); return sh;
   }
-  let ctxL = null, bus = null, nextT = 0, n = 0, last = -1;
+  const clap = (ctx, d, t, v) => { for (let j = 0; j < 3; j++) Synth.burst(ctx, d, t + j * 0.011, 0.08 + j * 0.03, 'bandpass', 1500, 1.1, v * (j === 2 ? 1 : 0.6)); };
+  const ohat = (ctx, d, t, v) => Synth.burst(ctx, d, t, 0.13, 'highpass', 6500, 0.7, v);
+  const crash = (ctx, d, t, v) => Synth.burst(ctx, d, t, 1.3, 'highpass', 5200, 0.5, v);
+  /* style : bpm, progressions (accords [basse midi, fonction]), jeu d'une mesure. L = couches (0 … 8), k = mesure dans la chanson, R = hasard de la chanson */
+  const STY = {
+    synth: { bpm: 100, progs: [[[45, m3], [41, M3], [48, M3], [43, M3]], [[38, m3], [46, M3], [41, M3], [48, M3]], [[40, m3], [48, M3], [43, M3], [38, M3]]],
+      play(ctx, d, t, B, L, c) {
+        Synth.pad(ctx, d, t, c.p.map(f), 4 * B, 0.05); const root = f(c.r);
+        for (let i = 0; i < 8; i++) Synth.note(ctx, d, t + i * B / 2, root * (i % 4 === 3 ? 2 : 1), B * 0.45, 'sawtooth', 0.3, 320);          // basse en croches
+        if (L >= 1) for (let i = 0; i < 8; i++) Synth.hat(ctx, d, t + i * B / 2, i % 2 ? 0.14 : 0.06);
+        if (L >= 2) { Synth.kick(ctx, d, t, 0.8); Synth.kick(ctx, d, t + 2 * B, 0.7); if (L % 2) Synth.kick(ctx, d, t + 2.5 * B, 0.5); }
+        if (L >= 3) { Synth.snare(ctx, d, t + B, 0.22); Synth.snare(ctx, d, t + 3 * B, 0.22); }
+        if (L >= 4) { const pat = [[0, 2, 1, 2, 0, 2, 1, 2], [0, 1, 2, 1, 2, 1, 0, 1]][L % 2]; for (let i = 0; i < 8; i++) Synth.note(ctx, d, t + i * B / 2, f(c.p[pat[i]] + 12), B * 0.6, 'triangle', 0.2, 2600); }
+      } },
+    rock: { bpm: 138, progs: [[[40, M3], [36, M3], [38, M3], [45, M3]], [[45, M3], [43, M3], [41, M3], [43, M3]], [[38, M3], [41, M3], [43, M3], [36, M3]]],
+      play(ctx, d, t, B, L, c, k, R) {
+        const g = dist(ctx, d), pw = [c.r + 12, c.r + 19, c.r + 24];
+        if (k % 2 === 0 && L >= 2) for (const m of pw) Synth.note(ctx, g, t, f(m), 1.9 * B, 'sawtooth', 0.1, 3200, 0.01);          // accord tenu
+        else for (let i = 0; i < 8; i++) for (const m of pw.slice(0, 2)) Synth.note(ctx, g, t + i * B / 2, f(m), B * 0.28, 'sawtooth', 0.09, 1500);          // croches étouffées
+        for (let i = 0; i < 8; i++) Synth.note(ctx, d, t + i * B / 2, f(c.r), B * 0.4, 'square', 0.16, 420);
+        if (L >= 1) for (let i = 0; i < 8; i++) Synth.hat(ctx, d, t + i * B / 2, i % 2 ? 0.07 : 0.12);
+        if (L >= 2) { Synth.kick(ctx, d, t, 0.9); Synth.kick(ctx, d, t + 2 * B, 0.8); Synth.kick(ctx, d, t + 2.5 * B, 0.6); }
+        if (L >= 3) { Synth.snare(ctx, d, t + B, 0.32); Synth.snare(ctx, d, t + 3 * B, 0.32); }
+        if (L >= 4 && k % 4 === 0) crash(ctx, d, t, 0.07);
+        if (L >= 6 && k % 4 >= 2) for (let i = 0; i < 8; i++) { if (R(k * 8 + i) < 0.25) continue; Synth.note(ctx, g, t + i * B / 2, f(c.r + 24 + PENTA[(R(k * 8 + i + 99) * 6) | 0]), B * 0.45, 'square', 0.06, 2600); }          // solo pentatonique
+      } },
+    electro: { bpm: 124, progs: [[[41, m3], [37, M3], [44, M3], [39, M3]], [[45, m3], [41, M3], [36, M3], [43, M3]], [[38, m3], [46, M3], [41, M3], [45, m3]]],
+      play(ctx, d, t, B, L, c, k, R) {
+        for (let i = 0; i < 4; i++) { Synth.kick(ctx, d, t + i * B, 0.85); Synth.note(ctx, d, t + (i + 0.5) * B, f(c.r + 12), B * 0.42, 'sawtooth', 0.26, 560); }          // 4 temps + basse à contretemps
+        if (L >= 1) for (let i = 0; i < 4; i++) ohat(ctx, d, t + (i + 0.5) * B, 0.1);
+        if (L >= 2) { clap(ctx, d, t + B, 0.16); clap(ctx, d, t + 3 * B, 0.16); }
+        if (L >= 3) for (const q of [0.75, 1.5, 2.75, 3.5]) for (const m of c.p) Synth.note(ctx, d, t + q * B, f(m + 12), 0.15, 'square', 0.04, 2300);          // accords piqués
+        if (L >= 4) for (let i = 0; i < 16; i++) Synth.hat(ctx, d, t + i * B / 4, i % 4 === 2 ? 0.06 : 0.025);
+        if (L >= 6) { const pat = [0, 1, 2, 1, 0, 2, 1, 2]; for (let i = 0; i < 16; i++) Synth.note(ctx, d, t + i * B / 4, f(c.p[pat[(i + k) % 8]] + 24), 0.12, 'triangle', 0.07, 4200); }
+      } },
+    funk: { bpm: 108, progs: [[[40, m7], [40, m7], [45, d7], [45, d7]], [[38, m7], [43, d7], [38, m7], [43, d7]], [[45, m7], [38, d7], [45, m7], [38, d7]]],
+      play(ctx, d, t, B, L, c, k, R) {
+        const BP = [[0, 0], [0.75, 0], [1.5, 12], [2, 10], [2.5, 7], [3.25, 12]];
+        for (const [q, n] of BP) Synth.note(ctx, d, t + q * B, f(c.r + n), B * 0.3, 'square', 0.22, 760);          // basse syncopée
+        if (L >= 1) { for (let i = 0; i < 16; i++) Synth.hat(ctx, d, t + i * B / 4, i % 4 === 2 ? 0.11 : i % 2 ? 0.035 : 0.07); for (const q of [0, 0.75, 2.5]) Synth.kick(ctx, d, t + q * B, 0.75); }
+        if (L >= 2) { Synth.snare(ctx, d, t + B, 0.26); Synth.snare(ctx, d, t + 3 * B, 0.26); Synth.snare(ctx, d, t + 1.75 * B, 0.05); Synth.snare(ctx, d, t + 3.25 * B, 0.05); }
+        if (L >= 3) for (const q of [0.5, 1.25, 2.5, 3, 3.75]) for (const m of c.p) Synth.note(ctx, d, t + q * B, f(m + 12), 0.08, 'square', 0.035, 2700);          // clavinet
+        if (L >= 5 && k % 2 === 1) for (const m of c.p) Synth.note(ctx, d, t + 3.5 * B, f(m + 12), B * 0.9, 'sawtooth', 0.06, 1900, 0.02);          // cuivres
+        if (L >= 7 && k % 4 < 2) for (let i = 0; i < 6; i++) Synth.note(ctx, d, t + (i * 0.5 + 0.25) * B, f(c.r + 24 + PENTA[(R(k * 6 + i) * 6) | 0]), B * 0.35, 'triangle', 0.09, 3200);
+      } },
+    lofi: { bpm: 78, progs: [[[41, M7], [40, m7], [38, m7], [36, M7]], [[38, m7], [43, d7], [36, M7], [45, m7]], [[39, M7], [38, m7], [36, m7], [46, M3]]],
+      play(ctx, d, t, B, L, c, k, R) {
+        const sw = B * 0.14;
+        Synth.pad(ctx, d, t, c.p.map(f), 4 * B, 0.03);
+        for (const q of [0, 1.5, 2.5]) c.p.forEach((m, j) => Synth.note(ctx, d, t + q * B + j * 0.025, f(m), B * 1.3, 'triangle', 0.07, 1700, 0.012));          // piano électrique égrené
+        Synth.note(ctx, d, t, f(c.r), B * 1.3, 'triangle', 0.3, 380); Synth.note(ctx, d, t + 2.5 * B, f(c.r + 7), B * 1.2, 'triangle', 0.24, 380);
+        if (L >= 1) { Synth.kick(ctx, d, t, 0.55); Synth.kick(ctx, d, t + 2.5 * B + sw, 0.45); for (let i = 0; i < 8; i++) Synth.hat(ctx, d, t + i * B / 2 + (i % 2 ? sw : 0), i % 2 ? 0.03 : 0.05); }
+        if (L >= 2) { Synth.snare(ctx, d, t + B, 0.11); Synth.snare(ctx, d, t + 3 * B, 0.11); }
+        for (let i = 0; i < 6; i++) Synth.burst(ctx, d, t + R(k * 13 + i) * 4 * B, 0.012, 'highpass', 3200, 0.6, 0.018);          // craquements du vinyle
+        if (L >= 5) for (let i = 0; i < 3; i++) { if (R(k * 3 + i + 50) < 0.3) continue; Synth.note(ctx, d, t + (i * 1.25 + 0.5) * B + sw, f(c.r + 24 + MAJP[(R(k * 3 + i) * 6) | 0]), B * 0.9, 'triangle', 0.08, 2500, 0.02); }
+      } },
+    country: { bpm: 150, progs: [[[43, M3], [36, M3], [43, M3], [38, M3]], [[38, M3], [43, M3], [45, M3], [38, M3]], [[45, M3], [38, M3], [40, M3], [45, M3]]],
+      play(ctx, d, t, B, L, c, k, R) {
+        Synth.note(ctx, d, t, f(c.r), B * 0.8, 'triangle', 0.34, 700); Synth.note(ctx, d, t + 2 * B, f(c.r - 5), B * 0.8, 'triangle', 0.3, 700);          // basse alternée fondamentale / quinte
+        for (const q of [1, 3]) { for (const m of c.p) Synth.note(ctx, d, t + q * B, f(m), 0.09, 'square', 0.035, 2100); Synth.hat(ctx, d, t + q * B, 0.08); }          // le « chick »
+        if (L >= 1) { Synth.kick(ctx, d, t, 0.5); Synth.kick(ctx, d, t + 2 * B, 0.45); }
+        if (L >= 2) for (let i = 0; i < 8; i++) Synth.burst(ctx, d, t + i * B / 2, 0.05, 'bandpass', 2800, 0.8, i % 2 ? 0.05 : 0.09);          // caisse claire « train »
+        if (L >= 3) { const roll = [0, 1, 2, 0, 1, 2, 0, 1]; for (let i = 0; i < 8; i++) Synth.note(ctx, d, t + i * B / 2, f(c.p[roll[i]] + 12), 0.2, 'triangle', 0.1, 5000); }          // banjo
+        if (L >= 6 && k % 4 < 2) { Synth.note(ctx, d, t, f(c.p[2] + 12), 2 * B, 'sawtooth', 0.06, 2400, 0.07); Synth.note(ctx, d, t + 2 * B, f(c.p[1] + 12 + (R(k) < 0.5 ? 0 : 2)), 2 * B, 'sawtooth', 0.06, 2400, 0.07); }          // violon
+      } }
+  };
+  const STYLE_IDS = Object.keys(STY);
+  const TITLES = {
+    synth: ['Néons du paddock', 'Nuit à 300', 'Ligne d\'arrivée', 'Rétroviseur', 'Aspiration', 'Horizon chrome'],
+    rock: ['Pied au plancher', 'Rupteur', 'Le mur du 4', 'Gomme brûlée', 'Drapeau noir', 'Tôle froissée'],
+    electro: ['Pit-lane 124', 'Télémétrie', 'Chicane', 'Feux rouges', 'Overdrive', 'Quatre roues'],
+    funk: ['Garage funky', 'Clé de 12', 'Cric hydraulique', 'Ravitaillement', 'Groove de stand', 'Boîte à gants'],
+    lofi: ['Pluie sur la piste', 'Tour de refroidissement', 'Café au paddock', 'Pneus tièdes', 'Après la course', 'Drapeau à damier'],
+    country: ['Ovale du dimanche', 'Poussière rouge', 'Camion de nuit', 'Banking du Sud', 'Bottes et pistons', 'Route des 500 tours']
+  };
+  const hash = (n) => { let x = (n * 2654435761) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0) / 4294967296; };
+  let station = 0, style = 'synth', song = 0, k = 0, title = TITLES.synth[0], onSong = null, ident = false;
+  const rnd = (i) => hash(song * 977 + i * 31 + 7);
+  function newSong(keep) {
+    song++; k = 0;
+    const S = MUSIC_STATIONS[station];
+    if (S.style) style = S.style; else if (!keep) style = STYLE_IDS[(STYLE_IDS.indexOf(style) + 1) % STYLE_IDS.length];
+    const L = TITLES[style]; title = L[(hash(song * 13 + 5) * L.length) | 0];
+    if (onSong) try { onSong(info()); } catch (e) {}
+  }
+  const info = () => ({ station, name: MUSIC_STATIONS[station].name, style, tag: (MUSIC_STATIONS.find((s) => s.style === style) || {}).tag, title });
+  /* programme la mesure suivante à partir de t ; renvoie sa durée */
+  function play(ctx, dest, t) {
+    if (k >= SONG) newSong(false);
+    const S = STY[style], B = 60 / S.bpm, prog = S.progs[song % S.progs.length], cc = prog[(k >> 1) & 3], tr = TR[song % TR.length];
+    const c = { r: cc[0] + tr, p: cc[1](cc[0] + 12 + tr) }, L = k === 16 || k === 17 ? 1 : Math.min(k, 8);
+    if (ident) { ident = false; identAt(ctx, dest, t); }
+    S.play(ctx, dest, t, B, L, c, k, rnd); k++; return 4 * B;
+  }
+  /* jingle de la station (au changement manuel) : balayage de bruit + trois notes */
+  function identAt(ctx, dest, t) { Synth.burst(ctx, dest, t, 0.3, 'bandpass', 1300, 3, 0.05); [76, 79, 84].forEach((m, i) => Synth.note(ctx, dest, t + 0.06 + i * 0.11, f(m), 0.35, 'triangle', 0.12, 4000)); }
+  let ctxL = null, bus = null, nextT = 0, last = -1, n = 0;
   function update(want, level) {                                        // appelé à chaque image ; want = faut-il de la musique maintenant
     const a = Sound.api(); if (!a) return;
     if (!bus || ctxL !== a.ctx) { ctxL = a.ctx; bus = ctxL.createGain(); bus.gain.value = 0; bus.connect(a.mus); nextT = 0; last = -1; }
@@ -128,11 +229,23 @@ const Music = (() => {
     if (target !== last) { bus.gain.setTargetAtTime(target, ctxL.currentTime, target ? 0.8 : 0.35); last = target; }
     if (target <= 0) { if (nextT) nextT = 0; return; }
     const now = ctxL.currentTime; if (!nextT || nextT < now) nextT = now + 0.08;
-    while (nextT < now + 1.4) { bar(ctxL, bus, nextT, n++); nextT += BAR; }
+    while (nextT < now + 1.4) { nextT += play(ctxL, bus, nextT); n++; }
   }
-  /* rendu hors ligne (tests) : nb mesures à partir de la mesure 0 */
-  function renderOffline(ctx, nb) { const g = ctx.createGain(); g.gain.value = 0.5; g.connect(ctx.destination); for (let i = 0; i < nb; i++) bar(ctx, g, i * BAR, i); }
-  return { update, renderOffline, BAR, bar, get active() { return last > 0; }, get bars() { return n; }, reset() { n = 0; nextT = 0; } };
+  /* change de station : la nouvelle chanson commence à la mesure suivante, avec le jingle */
+  function setStation(i) {
+    i = clamp(i | 0, 0, MUSIC_STATIONS.length - 1); if (i === station && k > 0) return info();
+    station = i; ident = true; k = SONG; const S = MUSIC_STATIONS[i]; if (S.style) style = S.style;
+    newSong(true); k = 0; return info();
+  }
+  /* rendu hors ligne (tests) : nb mesures d'un style donné (synthwave par défaut) */
+  function renderOffline(ctx, nb, sty) {
+    const g = ctx.createGain(); g.gain.value = 0.5; g.connect(ctx.destination);
+    const keep = [style, song, k]; style = sty || 'synth'; song = 0; k = 0; let t = 0;
+    for (let i = 0; i < nb; i++) t += play(ctx, g, t);
+    [style, song, k] = keep; return t;
+  }
+  return { update, renderOffline, setStation, STYLES: STYLE_IDS, get BAR() { return 240 / STY[style].bpm; }, get active() { return last > 0; }, get bars() { return n; }, get now() { return info(); },
+    set onSong(fn) { onSong = fn; }, get station() { return station; }, reset() { n = 0; nextT = 0; k = 0; } };
 })();
 
 /* ---------- parole : SpeechSynthesis si disponible (repli : texte seul) ---------- */

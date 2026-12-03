@@ -48,10 +48,10 @@ const AI = (() => {
   function speedLimit(car, latT) {
     const ai = car.ai, g = gripOf(car), s = car.pj.s;
     const k = (0.945 + 0.05 * ai.skill + 0.01 * ai.aggr) * CFG.ai.pace * Diff.pace * Meta.paceMul(ai, Game) * (T.dirt ? 0.93 : 1);        // terre battue : marge, la voiture glisse
-    let best = 1e9;
+    let best = 1e9; const rMin = (T.def && T.def.aiR) || 40;          // épingles et angles de rue (circuits OVALIA 3) : le vrai rayon compte
     for (let d = 0; d <= 260; d += 20) {
       const r = T.cornerRadius(s + d, latT); if (r === Infinity) continue;       // rayon réel du couloir : virage à gauche ou à droite
-      const lim = k * Math.sqrt(g * Math.max(40, r));
+      const lim = k * Math.sqrt(g * Math.max(rMin, r));
       best = Math.min(best, Math.sqrt(lim * lim + 2 * ABRAKE * (T.dirt ? 0.7 : 1) * d));
     }
     return best;

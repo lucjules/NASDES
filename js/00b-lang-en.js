@@ -1614,3 +1614,247 @@ Object.assign(I18N.en, {
 
 /* OVALIA 2 · lot 8 : trophées remis à jour */
 Object.assign(I18N.en, { "Ton pilote": "Your driver", "MANCHE SUIVANTE": "NEXT ROUND", "Être promu en carrière.": "Get promoted in a career.", "Atteindre la division Élite.": "Reach the Elite division.", "Remporter le titre en division Élite.": "Win the Elite division title." });
+
+/* OVALIA 3 · lot 1 : graphismes et performances */
+Object.assign(I18N.en, {
+"Ultra bas": "Ultra low", "Distance d'affichage": "Draw distance", "Plus courte : moins de décor au loin, plus fluide": "Shorter: less distant scenery, smoother",
+"Courte": "Short", "Moyenne": "Medium", "Longue": "Long", "Images par seconde": "Frames per second", "30 économise la batterie ; Illimité suit l'écran": "30 saves battery; Unlimited follows the screen",
+"Illimité": "Unlimited", "Économie de batterie": "Battery saver", "Course limitée à 30 images/s, menus à 15 images/s et en résolution réduite": "Race capped at 30 fps, menus at 15 fps and lower resolution",
+"Compteur d'images/s": "FPS counter", "Masqué": "Hidden", "Affiché": "Shown", "Flou de vitesse (Hyper)": "Motion blur (Hyper)", "Profondeur de champ (Hyper)": "Depth of field (Hyper)",
+"Le lointain est légèrement flou": "Distant things are slightly blurred", "Vignettage (Hyper)": "Vignette (Hyper)", "Étalonnage des couleurs (Hyper)": "Colour grading (Hyper)",
+"Le jeu rame : niveau graphique Auto abaissé à {l}": "The game is struggling: Auto graphics lowered to {l}", "Le jeu rame : essaie un niveau graphique plus bas (Réglages)": "The game is struggling: try a lower graphics level (Settings)"
+});
+
+/* OVALIA 3 · lot 2 : Grand Prix, endurance, départs */
+Object.assign(I18N.en, {
+"EN PLACE SUR LA GRILLE": "BACK ON THE GRID", "DRAPEAU BLEU": "BLUE FLAG", "Drapeau bleu : laisse passer {n}": "Blue flag: let {n} through",
+"Règle des deux gommes non respectée : un tour de pénalité": "Two-compound rule not respected: one lap penalty", "DRAPEAU VERT !": "GREEN FLAG!",
+"Relais : changement de pilote (+6 s)": "Stint change: driver swap (+6 s)", "Grand Prix": "Grand Prix", "Endurance": "Endurance",
+"Monoplaces de Grand Prix : départ arrêté, aileron mobile, deux gommes obligatoires.": "Grand Prix single-seaters: standing start, moveable rear wing, two compounds required.",
+"Monoplaces de Grand Prix : départ arrêté aux feux, aileron mobile, deux gommes obligatoires.": "Grand Prix single-seaters: standing start on the lights, moveable rear wing, two compounds required.",
+"Prototypes et GT sur la même piste : relais, nuit, trafic à gérer.": "Prototypes and GTs on the same track: stints, night, traffic to manage.",
+"Grand Prix de la Ville Lumière": "City Lights Grand Prix", "Grande Finale d'Endurance": "Endurance Grand Finale",
+"Finale de nuit en ville · points ×1,5": "Night finale in the city · points ×1.5", "Du soleil couchant à la nuit · points ×1,5 · relais": "From sunset into the night · points ×1.5 · stints",
+"Tour de formation": "Formation lap", "Un tour derrière la voiture de sécurité avant le départ, pour chauffer les pneus": "One lap behind the safety car before the start, to warm the tyres",
+"TOUR DE FORMATION": "FORMATION LAP", "TOUR DE LANCEMENT": "PACE LAP", "RETOUR SUR LA GRILLE": "BACK TO THE GRID", "DÉPART LANCÉ : EN DOUBLE FILE": "ROLLING START: DOUBLE FILE",
+"Titre national en GT": "National title in GT", "Titre national en Monoplaces": "National title in Single-seaters",
+"drapeau bleu ignoré": "blue flag ignored", "règle des deux gommes": "two-compound rule"
+});
+
+/* OVALIA 3 · lot 3 : règles et course */
+Object.assign(I18N.en, {
+"grainage": "graining", "DRAPEAU ROUGE": "RED FLAG", "Course interrompue : la piste est nettoyée, réparations autorisées": "Race stopped: the track is being cleared, repairs allowed",
+"REPRISE DERRIÈRE LA VOITURE DE SÉCURITÉ": "RESTART BEHIND THE SAFETY CAR", "Limites de piste : avertissement {n}/3": "Track limits: warning {n}/3",
+"Ordre d'équipe : {n} te laisse passer": "Team order: {n} lets you through", "Ordre d'équipe : laisse passer {n}": "Team order: let {n} through",
+"Gommes au prochain arrêt": "Tyres at the next stop", "Tour {n}/{m} : {t} · meilleur {b}": "Lap {n}/{m}: {t} · best {b}", "Q{s} : P{r}, QUALIFIÉ": "Q{s}: P{r}, THROUGH",
+"Séance : tour {n}/{m} · {t}": "Session: lap {n}/{m} · {t}", "meilleur {b}": "best {b}", "Élimination · Q{s} : {t}": "Knockout · Q{s}: {t}",
+"Merci, consigne respectée": "Thanks, order followed", "Consigne ignorée : ton écurie est mécontente": "Order ignored: your team is unhappy", "Calé ! Redémarrage…": "Stalled! Restarting…",
+"Trop de gaz : les roues patinent": "Too much throttle: wheelspin", "Bon départ !": "Good start!", "COURSE SPRINT": "SPRINT RACE", "COURSE PRINCIPALE": "FEATURE RACE",
+"IA adaptative : niveau des adversaires {d}": "Adaptive AI: opponent level {d}", "Gommes : {c}": "Tyres: {c}", "WEEK-END SPRINT": "SPRINT WEEKEND",
+"Course sprint courue : place à la course principale.": "Sprint race done: now the feature race.", "D'abord une course sprint (35 % de la distance, points ×0,35), puis la course principale.": "First a sprint race (35% distance, points ×0.35), then the feature race.",
+"Format des qualifications": "Qualifying format", "Un tour lancé · une séance de 3 tours (le meilleur compte) · élimination en 3 parties (Q1, Q2, Q3)": "One flying lap · a 3-lap session (best counts) · 3-part knockout (Q1, Q2, Q3)",
+"Un tour": "One lap", "Séance": "Session", "Élimination": "Knockout", "Drapeau rouge": "Red flag", "Après un gros accident, la course est interrompue puis reprend derrière la voiture de sécurité": "After a big crash the race is stopped, then restarts behind the safety car",
+"Limites de piste": "Track limits", "Circuits routiers : couper un virage = avertissement ; au 4e, pénalité": "Road courses: cutting a corner = warning; on the 4th, a penalty",
+"Lest des vainqueurs (carrière)": "Success ballast (career)", "10 kg par victoire de la saison, 50 kg au plus": "10 kg per win this season, 50 kg max",
+"Grille inversée (carrière)": "Reversed grid (career)", "Sans qualifications, les 8 premiers partent dans l'ordre inverse": "Without qualifying, the top 8 start in reverse order",
+"Ordres d'équipe (carrière)": "Team orders (career)", "Le mieux classé au championnat passe devant son coéquipier": "The better-placed driver in the championship goes ahead of the teammate",
+"IA adaptative": "Adaptive AI", "Après chaque course, le niveau des adversaires suit tes résultats": "After each race, the opponents' level follows your results",
+"Erreurs de l'IA": "AI mistakes", "Sorties de piste et accrochages entre adversaires": "Off-track moments and contact between opponents", "Rares": "Rare", "Normales": "Normal", "Fréquentes": "Frequent",
+"Embrayage au départ": "Clutch at the start", "Boîte manuelle, départ arrêté : dose les gaz aux feux (trop = patinage, pas assez = calage)": "Manual gearbox, standing start: balance the throttle at the lights (too much = wheelspin, too little = stall)",
+"limites de piste": "track limits"
+});
+
+/* OVALIA 3 · lot 4 : nouvelles catégories */
+Object.assign(I18N.en, {
+"Tour joker effectué": "Joker lap done", "Tour joker oublié : un tour de pénalité": "Joker lap missed: one lap penalty", "Batterie {e} % · attaques {a}": "Battery {e}% · attacks {a}",
+"MODE ATTAQUE {s} s": "ATTACK MODE {s} s", "MODE ATTAQUE": "ATTACK MODE", "DRIFT {p}": "DRIFT {p}", "Ta voiture est détruite": "Your car is wrecked", "{n} est détruite": "{n} is wrecked",
+"Dernier survivant : victoire !": "Last one standing: victory!", "Rallycross : prends une fois le tour joker (couloir intérieur balisé)": "Rallycross: take the joker lap once (the marked inside lane)",
+"Score de drift : {p} points, {r}": "Drift score: {p} points, {r}", "ATTAQUE": "ATTACK", "Catégories fun": "Fun categories", "Fermer": "Close",
+"Pelouse du Comté": "County Lawn", "Karting": "Karting", "Petits, légers et nerveux : la porte d'entrée de la course.": "Small, light and lively: the way into racing.",
+"Rallycross": "Rallycross", "Terre et asphalte mêlés, départs à 6, tour joker obligatoire.": "Mixed dirt and tarmac, 6-car starts, mandatory joker lap.", "Terre et asphalte, départs à 6, tour joker obligatoire.": "Dirt and tarmac, 6-car starts, mandatory joker lap.",
+"Formule électrique": "Electric formula", "Silencieuse et rapide : gère ta batterie, déclenche le mode attaque au bon moment.": "Silent and fast: manage your battery, fire attack mode at the right time.", "Gère ta batterie, déclenche le mode attaque au bon moment.": "Manage your battery, fire attack mode at the right time.",
+"Midgets": "Midgets", "Minuscules monoplaces de terre, très puissantes pour leur poids.": "Tiny dirt single-seaters, very powerful for their weight.",
+"Legends": "Legends", "Répliques de voitures des années 30 sur ovales courts : du contact et des sourires.": "1930s-style replicas on short ovals: contact and smiles.", "Répliques de voitures des années 30 sur ovales courts.": "1930s-style replicas on short ovals.",
+"Super-modifieds": "Super-modifieds", "Aileron géant décalé, moteur énorme : les plus folles des ovales.": "Giant offset wing, huge engine: the wildest cars on ovals.",
+"Drift": "Drift", "Ce qui compte, c'est la glisse : angle, vitesse, enchaînements. Le classement se fait aux points.": "What counts is the slide: angle, speed, flow. Results are on points.", "Classement aux points de glisse : angle, vitesse, enchaînements.": "Ranked on drift points: angle, speed, flow.",
+"Derby de démolition": "Demolition derby", "Sur le circuit en 8 : dégâts doublés, le dernier qui roule gagne.": "On the figure-eight: double damage, last car running wins.", "Dégâts doublés sur le circuit en 8 : le dernier qui roule gagne.": "Double damage on the figure-eight: last car running wins.",
+"Tondeuses à gazon": "Lawn mowers", "Des tondeuses autoportées, de l'herbe et beaucoup de sérieux.": "Ride-on mowers, grass and a lot of seriousness.", "Des tondeuses autoportées et beaucoup de sérieux.": "Ride-on mowers and a lot of seriousness.",
+"Camions monstres": "Monster trucks", "Roues géantes et bosses : ça saute et ça rebondit.": "Giant wheels and bumps: jumping and bouncing.",
+"E-Prix de la Ville Lumière": "City Lights E-Prix", "Drift Masters du Vallon": "Valley Drift Masters",
+"Karting · enchaînements serrés": "Karting · tight sequences", "Finale · points ×1,5 · tour joker": "Finale · points ×1.5 · joker lap", "Terre et asphalte · tour joker obligatoire": "Dirt and tarmac · mandatory joker lap",
+"Finale électrique de nuit · points ×1,5": "Electric night finale · points ×1.5", "Finale de drift · points ×1,5": "Drift finale · points ×1.5",
+"Courir une course de Late models": "Run a Late models race", "Monter sur un podium en Late models": "Finish on the podium in Late models", "Gagner une course de Sprint cars": "Win a Sprint cars race",
+"Finir dans les 5 premiers d'une saison de Modifieds": "Finish in the top 5 of a Modifieds season", "Monter sur un podium en GT": "Finish on the podium in GT", "Monter sur un podium en Monoplaces": "Finish on the podium in Single-seaters"
+});
+/* OVALIA 3 · lot 5 : personnalisation */
+Object.assign(I18N.en, {
+  'Trois zones': 'Three zones', 'Dégradé vertical': 'Vertical fade', 'Dégradé diagonal': 'Diagonal fade',
+  'ZONES ET DÉGRADÉS': 'ZONES AND FADES', 'AUTOCOLLANTS': 'STICKERS', 'MODÈLE DE JANTES ET PNEUS': 'RIM STYLE AND TYRES', 'NÉONS': 'NEONS', 'PHARES': 'HEADLIGHTS',
+  'CASQUE ET COMBINAISON': 'HELMET AND SUIT', 'NUMÉRO : POSITION ET STYLE': 'NUMBER: POSITION AND STYLE', 'SON DU MOTEUR': 'ENGINE SOUND', 'LIVRÉES ENREGISTRÉES': 'SAVED LIVERIES', 'CODE DE PARTAGE': 'SHARE CODE',
+  'Cinq branches': 'Five spokes', 'Multibranches': 'Multi-spoke', 'Pleine': 'Solid disc', 'Six doubles': 'Six twin spokes', 'Trois branches': 'Three spokes',
+  'Pneus noirs': 'Plain black', 'Lettres blanches': 'White letters', 'Lettres jaunes': 'Yellow letters', 'Flanc blanc': 'Whitewall',
+  'Blanc': 'White', 'Halogène jaune': 'Yellow halogen', 'Xénon bleuté': 'Bluish xenon', 'LED': 'LED', 'Ambre rétro': 'Retro amber', 'Couleur libre': 'Custom colour',
+  'Uni': 'Plain', 'Bande': 'Stripe', 'Bicolore': 'Two-tone', 'Visière cerclée': 'Ringed visor',
+  'Portières et toit': 'Doors and roof', 'Portières': 'Doors', 'Toit': 'Roof', 'Capot': 'Bonnet', 'Arrière': 'Rear',
+  'Contour fin': 'Thin outline', 'Contour épais': 'Thick outline', 'Sans contour': 'No outline', 'Ombre portée': 'Drop shadow',
+  'Standard': 'Standard', 'Grave': 'Deep', 'Rageur': 'Angry',
+  'Étoile': 'Star', 'Rond': 'Circle', 'Éclair': 'Lightning', 'Flamme': 'Flame', 'Cœur': 'Heart', 'Damier': 'Checkers', 'Couronne': 'Crown', 'Ailes': 'Wings',
+  'Zone 3 (bas de caisse)': 'Zone 3 (lower body)', 'Motifs « Trois zones », « Dégradé vertical » et « Dégradé diagonal » : carrosserie en haut, accent au milieu, zone 3 en bas.': '"Three zones", "Vertical fade" and "Diagonal fade" patterns: body colour on top, accent in the middle, zone 3 at the bottom.',
+  'Couleur': 'Colour', 'Retirer': 'Remove', 'Aucun': 'None', 'Néon': 'Neon', 'Casque': 'Helmet', 'Décor': 'Design', 'Combinaison': 'Suit',
+  'Jusqu\'à {n} autocollants sur la coque : capot, portières (des deux côtés), toit ou arrière. Flèches pour les déplacer, − et + pour la taille, ↻ pour tourner.': 'Up to {n} stickers on the body: bonnet, doors (both sides), roof or rear. Arrows move them, − and + change the size, ↻ rotates.',
+  'Jantes et lettrage visibles de près à partir du niveau Haut.': 'Rims and lettering show up close from the High level.',
+  'Lumière sous la voiture, surtout visible de nuit.': 'Light under the car, best seen at night.',
+  'Optiques, faisceaux et halos de nuit. Les feux arrière restent rouges.': 'Lenses, beams and night glow. Tail lights stay red.',
+  'Le pilote se voit à travers les vitres à partir du niveau Hyper.': 'The driver can be seen through the windows from the Hyper level.',
+  'Variante du son de ta voiture, dans toutes les catégories.': 'Sound variant for your car, in every category.',
+  'Catégorie : {k}': 'Category: {k}', 'Enregistrer': 'Save', 'Charger': 'Load', 'Emplacement {n}': 'Slot {n}', 'vide': 'empty',
+  'La livrée d\'une catégorie s\'applique toute seule quand tu cours dans cette catégorie. Ton numéro ne change pas.': 'A category livery is applied automatically whenever you race in that category. Your number stays the same.',
+  'Afficher et copier mon code': 'Show and copy my code', 'Mon code': 'My code', 'Colle un code OVL1:… ici': 'Paste an OVL1:… code here', 'Code à importer': 'Code to import', 'Importer la livrée': 'Import livery',
+  'Les éléments pas encore débloqués reviennent au réglage de base.': 'Items you have not unlocked yet fall back to the default.',
+  'Livrée enregistrée': 'Livery saved', 'Livrée chargée': 'Livery loaded', 'Code copié': 'Code copied', 'Code de livrée invalide': 'Invalid livery code', 'Livrée importée': 'Livery imported'
+});
+/* OVALIA 3 · lot 6 : circuits, 1re série */
+Object.assign(I18N.en, {
+  'Col des Aiguilles': 'Needles Pass', 'Quartier des Halles': 'Market Quarter', 'Cuvette de Granit': 'Granite Bowl', 'Lac Gelé': 'Frozen Lake', 'Viaduc des Gorges': 'Gorge Viaduct', 'Mirage': 'Mirage',
+  'Forêt des Brumes': 'Misty Forest', 'Docks du Levant': 'Levant Docks',
+  'Grand Prix du Col des Aiguilles': 'Needles Pass Grand Prix', 'Circuit des Halles': 'Market Quarter Circuit', 'Granite Bowl 250': 'Granite Bowl 250', 'Trophée du Lac Gelé': 'Frozen Lake Trophy',
+  'Mirage 300': 'Mirage 300', 'Docks du Levant GP': 'Levant Docks GP',
+  'Col de montagne · épingles, 45 m de dénivelé, air frais': 'Mountain pass · hairpins, 45 m of climb, cool air',
+  'Rues du centre-ville · murs tout près, chicane': 'Downtown streets · walls close by, chicane',
+  'Cuvette à 30° de dévers · tours de 20 s, contact garanti': 'Bowl banked at 30° · 20 s laps, contact guaranteed',
+  'Course sur glace · adhérence très faible, neige qui tombe': 'Ice racing · very low grip, falling snow',
+  'Deux tunnels et un viaduc au-dessus de la rivière': 'Two tunnels and a viaduct over the river',
+  'Désert brûlant · très longue ligne droite, pneus à surveiller': 'Scorching desert · very long straight, watch your tyres',
+  'Route étroite sous les arbres · bosses et racines': 'Narrow road under the trees · bumps and roots',
+  'Port industriel · conteneurs, grues et quais': 'Industrial port · containers, cranes and quays'
+});
+/* OVALIA 3 · lot 8 : 10 nouveaux circuits */
+Object.assign(I18N.en, {
+  'Port-Azur': 'Port-Azur', 'Boucle Sauvage': 'Wild Loop', 'Circuit des Peupliers': 'Poplars Circuit', 'Quadrilatère': 'Quadrangle', 'Mont-Belvédère': 'Mount Belvedere',
+  'Kartodrome des Tilleuls': 'Linden Kart Track', 'Carrière de Roche-Grise': 'Greyrock Quarry', 'Arène du Môle': 'Breakwater Arena', 'Arène de la Ferraille': 'Scrapyard Arena', 'Stade des Titans': 'Titans Stadium',
+  'Grand Prix de Port-Azur': 'Port-Azur Grand Prix', 'Les 3 Tours de la Boucle Sauvage': 'Wild Loop 3 Laps', 'Classique des Peupliers': 'Poplars Classic', 'Quadrilatère 500': 'Quadrangle 500',
+  'Mont-Belvédère 1000': 'Mount Belvedere 1000', 'Coupe des Tilleuls': 'Linden Cup', 'Rallycross de Roche-Grise': 'Greyrock Rallycross', 'Nuit du Môle': 'Breakwater Night', 'Derby de la Ferraille': 'Scrapyard Derby', 'Nuit des Titans': 'Night of the Titans',
+  'Ville au bord de l\'eau · murs partout, épingle, tunnel': 'Seaside town · walls everywhere, hairpin, tunnel',
+  '5,2 km en forêt · crêtes où l\'on décolle, virage relevé': '5.2 km of forest · crests where you take off, banked bend',
+  '6 km · lignes droites sans fin, chicanes, endurance': '6 km · endless straights, chicanes, endurance',
+  'Ovale rectangulaire · 4 virages plats, aspiration': 'Rectangular oval · 4 flat corners, slipstream',
+  'Montée de 46 m · sommet sinueux, longue descente': '46 m climb · twisty summit, long descent',
+  'Karting · virages serrés sous les arbres': 'Karting · tight corners under the trees',
+  'Carrière · terre et asphalte, saut, tour joker': 'Quarry · dirt and asphalt, jump, joker lap',
+  'Arène de drift · courbes longues, béton et conteneurs': 'Drift arena · long sweepers, concrete and containers',
+  'Arène en terre · casse autour, dernier qui roule': 'Dirt arena · scrapyard all around, last one rolling wins',
+  'Stade couvert de terre · deux sauts par tour': 'Dirt-covered stadium · two jumps per lap'
+});
+
+/* OVALIA 3 · lot 9 : interface et commandes */
+Object.assign(I18N.en, {
+  'Box ce tour, box !': 'Box this lap, box!', 'COMMENTAIRE': 'COMMENTARY', 'Quelle bagarre en tête !': 'What a fight for the lead!',
+  'Fais glisser un élément pour le déplacer ; touche-le pour le choisir.': 'Drag an element to move it; tap it to select it.',
+  'Préréglage': 'Preset', 'Affichés': 'Shown', 'Taille : {n}': 'Size: {n}', 'Remettre à sa place': 'Back to its spot', 'Taille': 'Size',
+  'Touche un élément pour changer sa taille.': 'Tap an element to change its size.', 'TOUT RÉINITIALISER': 'RESET ALL', 'TÉLÉMÉTRIE': 'TELEMETRY',
+  'Ton meilleur tour': 'Your best lap', 'Record de la course · {w}': 'Race fastest lap · {w}', 'Ton meilleur tour ({n})': 'Your best lap ({n})',
+  'Aucun tour complet enregistré.': 'No complete lap recorded.', 'T{n}': 'L{n}', 'record {t} ({w})': 'fastest lap {t} ({w})',
+  'Record de la course': 'Race fastest lap', 'Mon meilleur tour': 'My best lap', 'Tour précédent': 'Previous lap', 'Comparer avec': 'Compare with',
+  'Pas de tour complet à afficher.': 'No complete lap to show.', 'VITESSE': 'SPEED', 'ÉCART': 'GAP', 'ÉCART : choisis un tour à comparer': 'GAP: pick a lap to compare',
+  'GAZ · FREIN · RAPPORT': 'THROTTLE · BRAKE · GEAR', 'écart': 'gap', 'rapport {g}': 'gear {g}', 'Secteur {n}': 'Sector {n}', 'Radio : {s}': 'Radio: {s}',
+  'Vitesse et jauges': 'Speed and gauges', 'Tours et chronos': 'Laps and times', 'Radio musicale': 'Music radio', 'Rapports + / −': 'Gears + / −',
+  'Classique': 'Classic', 'Essentiel': 'Essential', 'Minimal': 'Minimal', 'Télé': 'TV',
+  'Vibrations : chocs': 'Vibration: impacts', 'Contacts, accidents, murs': 'Contact, crashes, walls', 'Vibrations : vibreurs et bas-côtés': 'Vibration: kerbs and verges',
+  'Vibrations : sauts': 'Vibration: jumps', 'Réception après un saut': 'Landing after a jump', 'Vibrations : rapports et rupteur': 'Vibration: gears and rev limiter',
+  'Petit à-coup à chaque rapport ; rupteur en boîte manuelle': 'Small kick on each shift; rev limiter with the manual gearbox', 'Vibrations : drapeaux et alertes': 'Vibration: flags and alerts',
+  'Coupées': 'Off', 'Faibles': 'Light', 'Fortes': 'Strong',
+  'Station de radio': 'Radio station', 'Musique générée dans le jeu · Mélange change de style à chaque morceau · touche N (ou toucher le titre) en course': 'Music generated in the game · Mix changes style with each song · N key (or tap the title) while racing',
+  'Mélange': 'Mix', 'Néon FM': 'Neon FM', 'Piston Rock': 'Piston Rock', 'Club Circuit': 'Club Circuit', 'Funk Garage': 'Funk Garage', 'Lo-fi Paddock': 'Lo-fi Paddock', 'Speedway Country': 'Speedway Country', 'OVALIA FM': 'OVALIA FM',
+  'Synthwave': 'Synthwave', 'Rock': 'Rock', 'Électro': 'Electro', 'Funk': 'Funk', 'Lo-fi': 'Lo-fi', 'Country': 'Country',
+  'Rotation du volant tactile': 'Touch wheel rotation', 'Angle à tourner (ou distance à glisser) pour braquer à fond': 'Angle to turn (or distance to slide) for full lock', '70°': '70°', '100°': '100°', '150°': '150°',
+  'Glissière': 'Slider', 'Volant : fais tourner ton doigt · Flèches : deux gros boutons · Glissière : fais glisser ton doigt vers la gauche ou la droite': 'Wheel: turn your finger around · Arrows: two big buttons · Slider: slide your finger left or right',
+  'Interrupteur général (téléphone ou manette, si l\'appareil le permet) ; intensité par type juste en dessous': 'Master switch (phone or gamepad, if the device supports it); strength per type just below',
+  'Musique générée dans le jeu, dans les menus (même station que la radio)': 'Music generated in the game, in the menus (same station as the radio)',
+  'Modifier ▸': 'Edit ▸', 'Par défaut': 'Default', '{n} tour': '{n} lap', 'Vitesse maxi': 'Top speed', 'Vitesse mini': 'Lowest speed', 'Plein gaz': 'Full throttle', 'Au freinage': 'Braking',
+  'COMMANDES TACTILES': 'TOUCH CONTROLS', 'DISPOSITION DE L\'AFFICHAGE': 'HUD LAYOUT', 'Disposition de l\'affichage': 'HUD layout', 'Disposition des commandes tactiles': 'Touch controls layout',
+  'Disposition personnalisée': 'Custom layout', 'Préréglages, ou déplace, masque et agrandis chaque élément du HUD': 'Presets, or move, hide and resize each HUD element',
+  'Déplace et agrandis le volant, les pédales et les boutons': 'Move and resize the wheel, pedals and buttons', 'AVG': 'FL', 'AVD': 'FR', 'ARG': 'RL', 'ARD': 'RR'
+});
+/* OVALIA 3 · lot 10 : carrière, 2e époque */
+Object.assign(I18N.en, {
+  'MANAGER · TON PILOTE': 'MANAGER · YOUR DRIVER', '{a} ans': '{a} years old', 'niveau {n}/100': 'level {n}/100', 'Salaire : {m} par course. En course, regarde en accéléré ou simule jusqu\'à l\'arrivée.': 'Salary: {m} per race. During the race, watch at higher speed or simulate to the finish.',
+  'CONFÉRENCE DE PRESSE': 'PRESS CONFERENCE', 'Sécher la conférence coûte un peu de réputation.': 'Skipping the conference costs a little reputation.', 'Y aller ▸': 'Go ▸',
+  'Les journalistes t\'attendent pour l\'ouverture de la saison.': 'The journalists are waiting for you at the season opener.', 'Mi-saison : les journalistes veulent ton avis.': 'Mid-season: the journalists want your view.', 'Avant la dernière manche, toute la presse est là.': 'Before the last round, the whole press is here.',
+  'RÉSEAU SOCIAL': 'SOCIAL NETWORK', 'Une publication par manche : plus de fans, parfois des effets de bord.': 'One post per round: more fans, sometimes side effects.',
+  'SÉRIE PARALLÈLE · {k}': 'SIDE SERIES · {k}', 'Manche {a} sur {b}. Une manche au plus entre deux courses du championnat.': 'Round {a} of {b}. At most one round between two championship races.', 'Courir ▸': 'Race ▸', 'Prochaine manche après ta course de championnat.': 'Next round after your championship race.',
+  'RUMEURS DU MERCATO': 'TRANSFER RUMOURS', '{d} courtisé par {t}': '{d} courted by {t}', 'plafond de la saison': 'season cap reached', 'pas assez d\'argent': 'not enough money',
+  'ARBRE TECHNOLOGIQUE · {k}': 'TECH TREE · {k}', 'Chaque catégorie a son arbre. Budget technique plafonné : {a} sur {b} dépensés cette saison.': 'Each category has its own tree. Capped tech budget: {a} of {b} spent this season.', '{n} pièces sur {m}': '{n} parts of {m}',
+  'SÉRIE PARALLÈLE': 'SIDE SERIES', 'Cours aussi dans une 2e catégorie pendant la saison : {n} manches, avec des primes au classement final. Il faut la licence de la catégorie.': 'Also race in a second category during the season: {n} rounds, with prize money for the final standings. You need the category licence.',
+  'terminée : {r}': 'finished: {r}', 'Courir la manche ▸': 'Race the round ▸', 'Aucune catégorie accessible : passe des licences à l\'école ou débloque d\'autres catégories.': 'No category available: earn licences at the school or unlock other categories.',
+  'Trop tard pour cette saison : il faut au moins {n} manches restantes.': 'Too late this season: at least {n} rounds must remain.', 'PALMARÈS DES SÉRIES': 'SERIES RECORD', 'abandonnée': 'abandoned',
+  'FORME PHYSIQUE': 'FITNESS', '{a} ans · forme {f} %': '{a} years old · fitness {f}%', 'Après 32 ans, la forme baisse chaque saison : accélération et adhérence un peu moins bonnes. La préparation physique en rend une partie.': 'After 32, fitness drops every season: slightly less acceleration and grip. Physical training gives part of it back.',
+  'Préparation faite cette saison': 'Training done this season', 'Préparation physique · {m}': 'Physical training · {m}', 'LA RELÈVE': 'THE NEXT GENERATION',
+  'Ton pilote entre au Hall of Fame et la carrière continue : même écurie, même argent, mêmes voitures.': 'Your driver enters the Hall of Fame and the career goes on: same team, same money, same cars.',
+  'Nom du jeune pilote': 'Young driver\'s name', 'Laisse vide pour un nom tiré au sort': 'Leave empty for a random name', 'Passer le relais': 'Hand over', 'Confirmer : passer le relais': 'Confirm: hand over', 'Devenir manager': 'Become manager', 'Confirmer : devenir manager': 'Confirm: become manager',
+  'Pour raccrocher pour de bon : onglet Pilote, puis Retraite.': 'To retire for good: Driver tab, then Retirement.', 'TON PILOTE': 'YOUR DRIVER', 'Niveau {n}/100 · potentiel {p}/100 · {w} victoires, {t} titres': 'Level {n}/100 · potential {p}/100 · {w} wins, {t} titles',
+  'RECRUTEMENT': 'RECRUITMENT', 'Change de pilote avant la première manche de la saison.': 'Change driver before the first round of the season.', '{a} ans · potentiel {p}/100 · {t} · salaire {m}': '{a} years old · potential {p}/100 · {t} · salary {m}', 'Engager': 'Hire',
+  'DYNASTIE': 'DYNASTY', 'Saisons {a} à {b} · {t} titres · {w} victoires': 'Seasons {a} to {b} · {t} titles · {w} wins', 'Rien à signaler.': 'Nothing to report.',
+  'Prochaine publication après ta prochaine course.': 'Next post after your next race.', 'Le fil se remplit après ta première course.': 'The feed fills up after your first race.',
+  'MERCATO': 'TRANSFER WINDOW', 'En fin de saison, les meilleurs pilotes des petites écuries partent vers les grosses. Les rumeurs tombent à mi-saison.': 'At the end of the season, the best drivers of small teams move to the big ones. Rumours come out at mid-season.',
+  'RUMEURS': 'RUMOURS', 'Aucun transfert pour l\'instant.': 'No transfer yet.', 'FIN DE SAISON {s}': 'END OF SEASON {s}', 'trophées': 'trophies', 'points de prestige': 'prestige points', 'Série {k}': '{k} series',
+  'TITRES DE CETTE CARRIÈRE': 'TITLES OF THIS CAREER', 'Ta première coupe t\'attend au bout d\'une saison.': 'Your first cup is waiting at the end of a season.', 'MANAGER': 'MANAGER', 'Simuler ⏩': 'Simulate ⏩', 'Salaire du pilote': 'Driver salary',
+  'Rôle': 'Role', 'Manager': 'Manager', 'manager': 'manager', 'Tu diriges l\'écurie : un pilote engagé conduit, tu choisis la stratégie et tu regardes (ou simules) la course.': 'You run the team: a hired driver races, you choose the strategy and watch (or simulate) the race.', 'Tu pilotes toi-même ta voiture.': 'You drive your car yourself.',
+  'Pièce développée : {n}': 'Part developed: {n}', 'Impossible pour l\'instant': 'Not possible right now', 'Publication virale !': 'Viral post!', 'Inscrit en {k}': 'Entered in {k}', 'Forme +8 %': 'Fitness +8%', '{d} est ton nouveau pilote': '{d} is your new driver', 'VITRINE': 'TROPHY CABINET',
+  'Technique': 'Tech', 'Série parallèle': 'Side series', 'Forme et relève': 'Fitness and succession', 'Vitrine': 'Trophy cabinet', 'Réseau': 'Social',
+  'Aérodynamique': 'Aerodynamics', 'Châssis': 'Chassis', 'Signature': 'Signature', 'Sur la piste': 'On track', 'Carrière': 'Career', 'Gestion': 'Management', 'Médias et fans': 'Media and fans', 'Collection': 'Collection',
+  'Ambitieux': 'Ambitious', 'Esquive': 'Dodge', 'Préservation': 'Conserve', 'Attaque': 'Attack', 'Plus agressif, pneus plus sollicités': 'More aggressive, harder on the tyres', 'Course équilibrée': 'Balanced race', 'Économise pneus et carburant, moins de risques': 'Saves tyres and fuel, fewer risks',
+  /* sponsors des familles de catégories */
+  'Big Lap Cola': 'Big Lap Cola', 'Ironwood Outils': 'Ironwood Tools', 'Route 66 Diner': 'Route 66 Diner', 'Thunder Batteries': 'Thunder Batteries', 'Eagle Assurances': 'Eagle Insurance', 'Banque du Comté': 'County Bank',
+  'Mud Monster': 'Mud Monster', 'Graviers Leduc': 'Leduc Gravel', 'Ranch Énergie': 'Ranch Energy', 'Dusty Boots': 'Dusty Boots', 'Tracteurs Morvan': 'Morvan Tractors', 'Off-Road Radio': 'Off-Road Radio',
+  'Lumen Horlogerie': 'Lumen Watches', 'Aerys Technologies': 'Aerys Technologies', 'Carbone & Fils': 'Carbon & Sons', 'Riviera Lunettes': 'Riviera Eyewear', 'Helix Cloud': 'Helix Cloud', 'Maison Aubert': 'Maison Aubert',
+  'Kart\'Up': 'Kart\'Up', 'Mini Bolide': 'Mini Racer', 'Gaufres Zoom': 'Zoom Waffles', 'Casques Pixel': 'Pixel Helmets', 'Vélocité Jouets': 'Velocity Toys', 'Club Junior': 'Junior Club',
+  'Smoke Garage': 'Smoke Garage', 'Néon Tokyo': 'Neon Tokyo', 'Pneus Sideways': 'Sideways Tyres', 'Kaze Audio': 'Kaze Audio', 'Burnout Energy': 'Burnout Energy', 'Street Angle': 'Street Angle',
+  /* rivaux */
+  'Roi du mur': 'King of the wall', 'Vétéran des ovales : il frotte, il pousse et ne lâche rien dans le dernier tour.': 'Oval veteran: he rubs, he pushes and gives nothing away on the last lap.',
+  'Casse-cou de la terre': 'Dirt daredevil', 'Toujours en glisse, toujours à la limite : il préfère sortir que freiner.': 'Always sliding, always on the limit: he would rather crash than brake.',
+  'Pilote d\'usine': 'Factory driver', 'Méthodique, redoutable sous la pluie : chaque erreur de ta part, il la voit.': 'Methodical, fearsome in the rain: he sees every mistake you make.',
+  'Jeune prodige': 'Young prodigy', 'Le plus jeune du plateau, et déjà les trajectoires d\'un champion.': 'The youngest on the grid, already with a champion\'s lines.',
+  'Showman': 'Showman', 'Le public l\'adore : chaque virage est un spectacle, chaque duel un défi.': 'The crowd loves him: every corner is a show, every duel a challenge.',
+  'Au prochain ovale, je te colle au mur. Promis.': 'Next oval, I\'m putting you in the wall. Promise.', 'J\'espère que tu aimes manger de la terre.': 'Hope you like eating dirt.',
+  'Les chiffres ne mentent pas : je suis plus rapide que toi dans le deuxième secteur.': 'Numbers don\'t lie: I\'m faster than you in sector two.', 'Même mon petit frère freine plus tard que toi.': 'Even my little brother brakes later than you.', 'Ton angle ? Timide. Le mien ? Légendaire.': 'Your angle? Shy. Mine? Legendary.',
+  /* arbre technologique */
+  'Cartographie moteur': 'Engine mapping', '+0,4 % de vitesse de pointe': '+0.4% top speed', 'Admission optimisée': 'Optimised intake', '+1,5 % d\'accélération': '+1.5% acceleration', 'Bloc allégé': 'Lightened block', '+0,4 % de vitesse de pointe, +1 % d\'accélération': '+0.4% top speed, +1% acceleration',
+  'Déflecteurs': 'Deflectors', '+0,8 % d\'adhérence': '+0.8% grip', 'Fond plat': 'Flat floor', '+0,8 % d\'adhérence, +1 % de freinage': '+0.8% grip, +1% braking', 'Aspiration travaillée': 'Tuned slipstream', '+5 % d\'effet d\'aspiration': '+5% slipstream effect',
+  'Suspensions revues': 'Revised suspension', '−4 % d\'usure des pneus': '−4% tyre wear', 'Freins carbone': 'Carbon brakes', '+2 % de freinage': '+2% braking', 'Renforts de coque': 'Shell reinforcements', '−8 % de dégâts': '−8% damage',
+  'Pistolets pneumatiques': 'Air guns', 'Arrêts 5 % plus courts': 'Stops 5% shorter', 'Logiciel de stratégie': 'Strategy software', '−4 % de consommation': '−4% fuel use', 'Équipe d\'élite': 'Elite crew', 'Arrêts encore 5 % plus courts': 'Stops another 5% shorter',
+  'Carrosserie asymétrique': 'Offset body', '+1 % d\'adhérence, +0,3 % de vitesse de pointe': '+1% grip, +0.3% top speed', 'Suspension longue course': 'Long-travel suspension', '+1,5 % d\'adhérence en glisse': '+1.5% grip while sliding',
+  'Aéro active': 'Active aero', '+0,6 % de vitesse de pointe, +0,8 % d\'adhérence': '+0.6% top speed, +0.8% grip', 'Châssis flex': 'Flex chassis', '+2 % d\'accélération, +0,6 % d\'adhérence': '+2% acceleration, +0.6% grip', 'Angle extrême': 'Extreme angle', '+1,2 % d\'adhérence, −3 % d\'usure des pneus': '+1.2% grip, −3% tyre wear',
+  /* presse et réseau */
+  'Quel est ton objectif cette saison en {k} ?': 'What is your goal this season in {k}?', 'Apprendre et progresser, course après course.': 'Learn and improve, race after race.', 'Le titre. Rien d\'autre.': 'The title. Nothing else.', 'On verra bien, la saison est longue.': 'We\'ll see, the season is long.',
+  '{team} te donne-t-elle les moyens de gagner ?': 'Does {team} give you what it takes to win?', 'L\'équipe fait un travail énorme, je leur dois tout.': 'The team is doing a huge job, I owe them everything.', 'Il nous manque encore de la vitesse : il faut investir.': 'We still lack speed: we need to invest.', 'Je ne parle pas de ça en public.': 'I don\'t talk about that in public.',
+  '{rv} dit que tu n\'es pas au niveau. Ta réponse ?': '{rv} says you are not good enough. Your answer?', 'Chacun son avis. Je réponds sur la piste.': 'Everyone has an opinion. I answer on track.', 'Qu\'il regarde mon aileron arrière : il le connaît bien.': 'Let him look at my rear wing: he knows it well.', 'Je ne l\'ai pas entendu, désolé.': 'I didn\'t hear him, sorry.',
+  'Les rumeurs du mercato t\'envoient ailleurs. Vrai ?': 'Transfer rumours send you elsewhere. True?', 'Je suis bien ici et je me concentre sur la course.': 'I\'m happy here and focused on racing.', 'Si une grande écurie appelle, j\'écouterai.': 'If a big team calls, I\'ll listen.', 'Pas de commentaire.': 'No comment.',
+  'Comment abordes-tu la dernière manche ?': 'How do you approach the last round?', 'Comme une course normale, sans pression.': 'Like a normal race, no pressure.', 'Je vais tout donner, quitte à tout perdre.': 'I\'ll give everything, even if I lose it all.', 'Je préfère ne pas y penser.': 'I\'d rather not think about it.',
+  'Que penses-tu du niveau du plateau en {k} ?': 'What do you think of the {k} field?', 'Très relevé : c\'est une chance de courir ici.': 'Very strong: it\'s a privilege to race here.', 'Ils sont bons, mais je suis meilleur.': 'They are good, but I\'m better.', 'Question suivante ?': 'Next question?',
+  'Remercier les fans': 'Thank the fans', 'Merci à tous pour le soutien, on continue !': 'Thanks everyone for the support, we keep going!', 'Chambrer le rival': 'Tease the rival', '{rv}, je t\'attends à la prochaine.': '{rv}, see you at the next one.',
+  'Mettre le sponsor en avant': 'Promote the sponsor', 'Grosse semaine avec {b} : rendez-vous à la prochaine course 👀': 'Big week with {b}: see you at the next race 👀',
+  'Abandon de {n} à {v}.': '{n} retires at {v}.', 'Pas de chance aujourd\'hui. Reviens plus fort !': 'No luck today. Come back stronger!', '{n} s\'impose à {v} ! Quelle course.': '{n} wins at {v}! What a race.', 'INCROYABLE {n} !!! 🏆': 'INCREDIBLE {n} !!! 🏆',
+  'Podium pour {n} à {v}.': 'Podium for {n} at {v}.', 'Encore le podium ! On y croit pour le titre.': 'Podium again! We believe in the title.', 'Course correcte de {n}, mais on attend mieux.': 'Decent race from {n}, but we expect more.', 'Week-end à oublier pour {n}…': 'A weekend to forget for {n}…',
+  'Conférence de presse : {n} s\'est exprimé avant la course.': 'Press conference: {n} spoke before the race.', 'OFFICIEL : {d} quitte {a} pour {b}.': 'OFFICIAL: {d} leaves {a} for {b}.', '{n} champion ! Une saison de patron.': '{n} champion! A dominant season.',
+  'RUMEUR : {t} s\'intéresse de près à {d}.': 'RUMOUR: {t} is keeping a close eye on {d}.', '{n} remporte aussi la série {k} !': '{n} also wins the {k} series!', '{n} a séché la conférence de presse.': '{n} skipped the press conference.',
+  /* messages */
+  '{n} pilotes changent d\'écurie. Tous les détails dans Classements, onglet Mercato.': '{n} drivers change teams. All the details in Standings, Transfer window tab.', 'Nouveau coéquipier': 'New teammate', 'Départ d\'un coéquipier': 'Teammate leaving',
+  '{d} rejoint l\'écurie la saison prochaine.': '{d} joins the team next season.', '{d} quitte l\'écurie.': '{d} leaves the team.', 'Forme physique': 'Fitness', 'Ta forme baisse avec l\'âge ({f} %). Pense à la préparation physique, ou à passer le relais.': 'Your fitness drops with age ({f}%). Think about physical training, or handing over.',
+  'Agent': 'Agent', 'Recrutement': 'Recruitment', 'Trois pilotes sont libres pour la saison prochaine : onglet Pilote, Forme et relève.': 'Three drivers are free for next season: Driver tab, Fitness and succession.',
+  'Fin de la série': 'End of the series', 'Tu termines {r} de la série {k} : prime de {m}.': 'You finish {r} in the {k} series: prize of {m}.', 'Inscription à la série': 'Series entry', 'Te voilà engagé en {k} : {n} manches à courir entre tes courses de championnat.': 'You are entered in {k}: {n} rounds to race between your championship races.',
+  'Ton pilote': 'Your driver', '{d} pilotera pour toi. Tu peux changer de pilote avant la première manche : onglet Pilote, Forme et relève.': '{d} will drive for you. You can change driver before the first round: Driver tab, Fitness and succession.',
+  'La relève': 'Next generation', '{n} prend le volant. {o} entre au Hall of Fame avec {p} points.': '{n} takes the wheel. {o} enters the Hall of Fame with {p} points.', 'Nouveau rôle': 'New role', '{o} raccroche le casque et dirige désormais l\'écurie. {d} prend le volant.': '{o} hangs up the helmet and now runs the team. {d} takes the wheel.',
+  /* trophées */
+  'Cinquante victoires': 'Fifty wins', 'Gagner 50 courses au total.': 'Win 50 races in total.', 'Centurion': 'Centurion', 'Gagner 100 courses au total.': 'Win 100 races in total.', 'Abonné au podium': 'Podium regular', 'Monter 50 fois sur le podium.': 'Finish on the podium 50 times.',
+  'Cent départs': 'A hundred starts', 'Prendre 100 départs.': 'Start 100 races.', 'Marathonien': 'Marathoner', 'Prendre 250 départs.': 'Start 250 races.', 'Mille tours': 'A thousand laps', 'Rouler 1 000 tours au total.': 'Drive 1,000 laps in total.',
+  'Mille dépassements': 'A thousand passes', 'Doubler 1 000 voitures au total.': 'Pass 1,000 cars in total.', 'Série de trois': 'Hat-trick', 'Gagner 3 courses de carrière d\'affilée.': 'Win 3 career races in a row.', 'Domination': 'Domination', 'Gagner au moins la moitié des manches d\'une saison.': 'Win at least half the rounds of a season.',
+  'Pilier du paddock': 'Paddock pillar', 'Terminer 10 saisons dans une carrière.': 'Complete 10 seasons in one career.', 'Une vie de course': 'A racing life', 'Terminer 20 saisons dans une carrière.': 'Complete 20 seasons in one career.',
+  'Triple couronne': 'Triple crown', 'Remporter 3 titres dans une carrière.': 'Win 3 titles in one career.', 'Règne': 'Reign', 'Remporter 5 titres dans une carrière.': 'Win 5 titles in one career.', 'Être champion à 23 ans ou moins.': 'Be champion at 23 or younger.',
+  'Toujours là': 'Still here', 'Prendre un départ à 40 ans ou plus.': 'Start a race at 40 or older.', 'Passage de témoin': 'Passing the torch', 'Confier le volant à la relève.': 'Hand the wheel to the next generation.', 'Dynastie': 'Dynasty', 'Atteindre la 3e génération de pilotes dans une carrière.': 'Reach the third generation of drivers in one career.',
+  'Globe-trotter': 'Globetrotter', 'Courir pour 3 écuries différentes.': 'Race for 3 different teams.', 'Touche-à-tout': 'Jack of all trades', 'Courir dans 3 catégories dans une carrière.': 'Race in 3 categories in one career.', 'Sans frontières': 'No borders', 'Gagner dans 3 catégories différentes.': 'Win in 3 different categories.',
+  'Double casquette': 'Two hats', 'Remporter une série parallèle.': 'Win a side series.', 'Doublé': 'Double', 'Être champion de ta catégorie et de la série parallèle la même saison.': 'Win your category and the side series in the same season.',
+  'Patron': 'Boss', 'Fonder ta propre écurie.': 'Found your own team.', 'Millionnaire': 'Millionaire', 'Avoir 1 000 000 en caisse.': 'Have 1,000,000 in the bank.', 'Laboratoire': 'Laboratory', 'Terminer l\'arbre technologique d\'une catégorie.': 'Complete a category\'s tech tree.',
+  'Gestion au cordeau': 'Tight budgeting', 'Utiliser au moins 90 % du budget technique plafonné d\'une saison.': 'Use at least 90% of a season\'s capped tech budget.', 'Coach gagnant': 'Winning coach', 'Gagner une course en mode manager.': 'Win a race in manager mode.', 'Manager champion': 'Champion manager', 'Remporter un titre en mode manager.': 'Win a title in manager mode.',
+  'Star montante': 'Rising star', 'Atteindre 10 000 fans.': 'Reach 10,000 fans.', 'Idole': 'Idol', 'Atteindre 100 000 fans.': 'Reach 100,000 fans.', 'Phénomène': 'Phenomenon', 'Atteindre 1 000 000 de fans.': 'Reach 1,000,000 fans.',
+  'Bon client': 'Media darling', 'Répondre à 10 conférences de presse.': 'Answer 10 press conferences.', 'Viral': 'Viral', 'Publier un message qui fait le tour du web.': 'Publish a post that goes around the web.'
+});

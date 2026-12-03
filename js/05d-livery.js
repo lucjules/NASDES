@@ -7,7 +7,8 @@ const LIVERY = {
   PATTERNS: [
     { id: 'none', name: 'Uni', need: null }, { id: 'stripe', name: 'Bandes de course', need: null }, { id: 'half', name: 'Bicolore', need: null },
     { id: 'fade', name: 'Dégradé', need: 'first_finish' }, { id: 'flame', name: 'Flammes', need: 'first_win' }, { id: 'bolt', name: 'Éclair', need: 'rain_win' },
-    { id: 'chevron', name: 'Chevrons', need: 'podium10' }, { id: 'checker', name: 'Damier', need: 'wins5' }, { id: 'side', name: 'Flancs', need: 'promo1' }
+    { id: 'chevron', name: 'Chevrons', need: 'podium10' }, { id: 'checker', name: 'Damier', need: 'wins5' }, { id: 'side', name: 'Flancs', need: 'promo1' },
+    { id: 'zones3', name: 'Trois zones', need: null }, { id: 'fadeV', name: 'Dégradé vertical', need: null }, { id: 'fadeD', name: 'Dégradé diagonal', need: null }
   ],
   FONTS: [{ name: 'Course', f: 'italic 900 64px "Arial Black",Impact,Arial,sans-serif', need: null }, { name: 'Étroite', f: '900 70px Impact,"Arial Narrow",sans-serif', need: null },
     { name: 'Rétro', f: 'bold 68px Georgia,"Times New Roman",serif', need: 'medal_gold' }, { name: 'Pochoir', f: 'bold 66px "Courier New",monospace', need: 'medals6' }],
@@ -16,6 +17,9 @@ const LIVERY = {
   WINGS: [{ name: 'Standard', need: null }, { name: 'Bas', need: null }, { name: 'Haut', need: 'medal_gold' }, { name: 'Aucun', need: 'champion' }],
   BRANDS: ['NITROX', 'VOLTA', 'NORDIK', 'KESTREL', 'TURBO', 'APEX', 'ORBIT', 'ZEPHYR'], BCOL: ['#e63946', '#1d6fd8', '#2a9d5c', '#f4b400', '#ff7a1a', '#7b4dd6', '#0ea5e9', '#111827']
 };
+let CUR_LV = null;          // livrée du joueur pendant la construction de sa carrosserie (zone 3, jantes, casque : voir 15q-custom.js)
+const helmCol = (acc) => (CUR_LV && CUR_LV.hc1 >= 0 ? rgb(CUR_LV.hc1) : acc);          // casque des cockpits ouverts
+const suitCol = (def) => (CUR_LV ? rgb(CUR_LV.suit >= 0 ? CUR_LV.suit : CUR_LV._body) : def);          // combinaison
 const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 /* fonction de couleur de la caisse selon le motif ; (cx,cy,cz) centre du triangle, (nx,ny,nz) normale */
 function bodyColorFn(pat, body, acc, dark, yLo, yMid) {
@@ -23,8 +27,11 @@ function bodyColorFn(pat, body, acc, dark, yLo, yMid) {
   const base = (cx, cy, cz, nx, ny, nz) => (ny < -0.5 ? dark : Math.abs(nx) > 0.5 && cy < yLo ? dark : nz > 0.5 && cy < yLo + 0.1 ? dark : null);
   return (cx, cy, cz, nx, ny, nz) => {
     const b = base(cx, cy, cz, nx, ny, nz); if (b) return b;
-    const top = ny > 0.5, side = Math.abs(nx) > 0.5;
+    const top = ny > 0.5, side = Math.abs(nx) > 0.5, z3 = CUR_LV && CUR_LV.z3 >= 0 ? rgb(CUR_LV.z3) : mix3(body, dark, 0.55);
     switch (pat) {
+      case 'zones3': return top ? body : cy > yMid ? acc : z3;          // toit et capot · bande haute · bas de caisse
+      case 'fadeV': { const t = smooth01((yMid + 0.45 - cy) / 0.6); return t < 0.5 ? mix3(body, acc, t * 2) : mix3(acc, z3, t * 2 - 1); }
+      case 'fadeD': return mix3(body, acc, smooth01((cz * 0.55 - cy * 1.1 + 1.6) / 3.0));
       case 'none': return body;
       case 'half': return cz > 0.1 ? body : acc;
       case 'fade': return mix3(body, acc, smooth01((-cz + 1.6) / 3.6));

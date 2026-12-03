@@ -87,8 +87,8 @@ function contentBody(kind, bodyHex, accentHex, lv) {
   };
   const head = (x, y, z, s, always) => {          // casque : toujours visible dans un cockpit ouvert
     if (!always) { if (typeof helmet === 'function') helmet(B, x, y, z, s, acc); return; }
-    const H = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y, z));
-    B.addGeo(new THREE.SphereGeometry(0.16, CarLOD.lv >= 2 ? 10 : 6, CarLOD.lv >= 2 ? 8 : 4), H, (cx, cy, cz, nx, ny, nz) => (nz > 0.45 && Math.abs(ny) < 0.45 ? dark : acc), 0);
+    const hcol = helmCol(acc), H = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y, z));
+    B.addGeo(new THREE.SphereGeometry(0.16, CarLOD.lv >= 2 ? 10 : 6, CarLOD.lv >= 2 ? 8 : 4), H, (cx, cy, cz, nx, ny, nz) => (nz > 0.45 && Math.abs(ny) < 0.45 ? dark : hcol), 0);
   };
   const cab = (ny) => (ny > 0.6 ? body : ny < -0.5 ? dark : glass);
   if (kind === 'late') {                                         // late model : caisse en coin, nez bas, grand becquet plat
@@ -149,7 +149,7 @@ const NEW_BODIES = { late: { sx: 0.96, y: 0.48, top: 1.22 }, sprint: { sx: 0.51,
 
 /* ---------- décor propre à chaque lieu (appelé par buildWorld après le décor commun) ---------- */
 function buildTheme(B, S, parent) {
-  const th = Track.def.theme; if (!th) return;
+  const th = Track.def.theme; if (!th || S.level < 0) return;          // Ultra bas : pas de décor de lieu
   const { N, ds, pt, E, M, standTiers } = S, LV = S.level == null ? 2 : S.level, rnd = (i, k) => hash2(i, k);
   const PT = CFG.pit, pitMid = (PT.entryS + PT.exitS) / 2, pitHalf = Math.abs(PT.exitS - PT.entryS) / 2, nearPit = (s, m) => Math.abs(Track.wrapDelta(s, pitMid)) < pitHalf + m;
   const BOX = new THREE.BoxGeometry(1, 1, 1), CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 10), CONE = new THREE.ConeGeometry(0.5, 1, 8), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), SC = new THREE.Vector3();
@@ -240,7 +240,9 @@ function buildTheme(B, S, parent) {
 function liftWorld(parent) {
   const pj = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 }, HW = Track.HW, T = new THREE.Matrix4();
   const fall = (lat) => { const a = Math.abs(lat) - (HW + 14); return a <= 0 ? 1 : 1 - smooth01(a / 90); };
-  const lift = (x, z) => { Track.project(x, z, pj, pj.s); return Track.elevAt(pj.s) * fall(pj.lat); };
+  const cache = new Map(), at = (ix, iz) => { const key = ix * 100003 + iz; let v = cache.get(key); if (v === undefined) { Track.project(ix * 2, iz * 2, pj, pj.s); v = Track.elevAt(pj.s) * fall(pj.lat); cache.set(key, v); } return v; };
+  const lift = (x, z) => { const gx = x * 0.5, gz = z * 0.5, ix = Math.floor(gx), iz = Math.floor(gz), fx = gx - ix, fz = gz - iz;          // grille de 2 m, interpolée (pas de marches)
+    return (at(ix, iz) * (1 - fx) + at(ix + 1, iz) * fx) * (1 - fz) + (at(ix, iz + 1) * (1 - fx) + at(ix + 1, iz + 1) * fx) * fz; };
   parent.traverse((o) => {
     if (!o.isMesh || !o.geometry || o.userData.noLift) return;
     const g = o.geometry;

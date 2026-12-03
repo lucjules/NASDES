@@ -45,12 +45,16 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:var(--ui
 #pitBar{height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin-top:3px;overflow:hidden;display:none}
 #pitBar i{display:block;height:100%;width:0;background:#38e07b}
 #fps{position:fixed;left:8px;bottom:4px;font:11px/1 monospace;opacity:.55;pointer-events:none;display:none}
-body.debug #fps{display:block}
+body.debug #fps,body.showfps #fps{display:block}
 
 #banner{position:fixed;top:22%;left:0;right:0;text-align:center;font-weight:900;font-style:italic;font-size:clamp(54px,18vmin,150px);
   letter-spacing:.04em;pointer-events:none;text-shadow:0 4px 14px rgba(0,0,0,.6);opacity:0;transition:opacity .15s}
 #banner.on{opacity:1}
 #banner.yel{color:#ffd23f}#banner.go{color:#38e07b}#banner.red{color:#ff5a5a}#banner.fin{color:#ffd23f}
+#banner.blue{color:#4da3ff}#banner.lights{font-style:normal;letter-spacing:.12em;font-size:clamp(40px,11vmin,96px)}          /* OVALIA 3 : drapeau bleu, feux de départ */
+#drsTag{position:fixed;left:50%;bottom:calc(118px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font:800 15px/1 'Barlow Condensed',sans-serif;letter-spacing:.08em;padding:5px 10px;border-radius:6px;background:rgba(11,16,32,.75);color:#7a8399;border:1px solid #25304f;pointer-events:none;z-index:5}
+#drsTag.on{color:#0b1020;background:#38e07b;border-color:#38e07b}
+body.replay #drsTag,body.photo #drsTag{display:none}
 #results,#garage,#settings,#howto,#hub,#newc,#season,#calib,#slots,#setup,#panel,#story{position:fixed;top:0;left:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,18,.72);padding:16px}
 #results.on,#garage.on,#settings.on,#howto.on,#hub.on,#newc.on,#season.on,#calib.on,#slots.on,#setup.on,#panel.on,#story.on{display:flex}
 #results .box,#garage .box,#settings .box,#howto .box,#hub .box,#newc .box,#season .box,#calib .box,#slots .box,#setup .box,#panel .box,#story .box{background:rgba(12,18,34,.94);border:2px solid rgba(255,255,255,.2);border-radius:16px;padding:16px 18px;width:min(460px,100%);max-height:100%;display:flex;flex-direction:column}
@@ -673,3 +677,118 @@ body.cb1 .btn{background:var(--y)}
 @media (max-width:760px){.ncgrid,.hcols{grid-template-columns:minmax(0,1fr)}#ncCats{grid-template-columns:repeat(2,minmax(0,1fr))}.hmodels{grid-template-columns:minmax(0,1fr)}.ncgrid{overflow-y:auto}.ncmain,.ncside{overflow:visible}}
 .hcard .row2{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14.5px}
 .hcard .row2 em{font-style:normal;font-weight:700}
+
+/* OVALIA 3 · lot 3 : zones de température des pneus, choix des gommes en roulant */
+.ty .tz{display:flex;gap:2px;margin-top:3px}.ty .tz u{flex:1;height:4px;border-radius:2px;text-decoration:none}.ty .tg{display:block;font-size:10px;color:#ffd23f}
+#pitPick{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;background:rgba(11,16,32,.86);border:1px solid #25304f;border-radius:12px;padding:8px 10px;z-index:6;max-width:calc(100vw - 32px)}
+#pitPick[hidden]{display:none}#pitPick b{font:600 13px/1.2 Barlow,sans-serif;color:#a7b1cc;width:100%;text-align:center}
+#pitPick button{font:600 14px/1 Barlow,sans-serif;color:#eef2ff;background:#131a30;border:1px solid #25304f;border-radius:8px;padding:8px 10px;min-height:40px;cursor:pointer}#pitPick button.on{background:#ffd23f;color:#0b1020;border-color:#ffd23f}#pitPick kbd{font:inherit;opacity:.6;margin-right:5px}
+body.replay #pitPick,body.photo #pitPick{display:none}
+
+/* OVALIA 3 · lot 4 : batterie (formule électrique), points de drift, menu coulissant des catégories fun */
+#feHud{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:rgba(11,16,32,.8);border:1px solid #25304f;border-radius:10px;padding:6px 8px 6px 12px;font:600 14px/1 Barlow,sans-serif;color:#eef2ff;z-index:5}
+#feHud[hidden],#driftHud[hidden]{display:none}#feHud.low span{color:#ff5a5a}#feHud.atk{border-color:#4da3ff}
+#feHud button{font:800 14px/1 'Barlow Condensed',sans-serif;letter-spacing:.06em;background:#4da3ff;color:#0b1020;border:0;border-radius:7px;padding:8px 10px;min-height:36px;cursor:pointer}
+#driftHud{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);font:800 italic 28px/1 'Barlow Condensed',sans-serif;color:#f15bb5;text-shadow:0 3px 10px rgba(0,0,0,.6);pointer-events:none;z-index:5}
+#driftHud.hot{color:#ffd23f}
+body.replay #feHud,body.replay #driftHud,body.photo #feHud,body.photo #driftHud{display:none}
+.qcat.funbtn{border-style:dashed}
+.fundrawer{position:fixed;top:0;right:0;bottom:0;width:min(360px,88vw);background:#0f152a;border-left:1px solid #25304f;box-shadow:-12px 0 30px rgba(0,0,0,.45);padding:calc(18px + env(safe-area-inset-top,0px)) 16px 16px;display:flex;flex-direction:column;gap:10px;transform:translateX(105%);transition:transform .25s ease;z-index:40;overflow-y:auto}
+.fundrawer.open{transform:none}.fundrawer .fdh{display:flex;justify-content:space-between;align-items:center}.fundrawer .fdh b{font:800 22px/1 'Barlow Condensed',sans-serif}
+.fundrawer .qcat{display:block;text-align:left;padding:12px}.fundrawer .qcat b{display:block;font-size:16px}.fundrawer .qcat small{display:block;color:#a7b1cc;font-size:13px;margin-top:3px;white-space:normal}
+@media (prefers-reduced-motion:reduce){.fundrawer{transition:none}}
+/* personnalisation (OVALIA 3 · lot 5) */
+.stkedit{border-left:3px solid rgba(255,255,255,.18);padding-left:8px;margin:6px 0}
+.stkdot,.lvdot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:2px solid rgba(255,255,255,.35)}
+.lvdot{width:14px;height:14px;border-width:3px}
+.lvslot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:13px;font-weight:700}
+.lvslot .chips{margin:0}
+textarea.lvcode,input.lvcode{display:block;width:100%;box-sizing:border-box;margin:8px 0 4px;background:rgba(0,0,0,.35);color:#e8eef8;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:6px 8px;font:12px/1.3 ui-monospace,Menlo,Consolas,monospace;resize:vertical;user-select:text;-webkit-user-select:text}
+
+/* ---- OVALIA 3 lot 9 : disposition libre du HUD et du tactile, éditeur, télémétrie, radio musicale ---- */
+#hudFree,#touchFree{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none}
+#touchFree{opacity:var(--to,1)}
+#touchFree>*{pointer-events:auto}
+.lfree{margin:0!important}
+body:not(.layedit) .lhide{display:none!important}
+body.slide #wheel{width:clamp(170px,46vmin,290px);border-radius:999px;background:rgba(10,14,26,.22)}
+#nowPlay{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 150px * var(--hs,1));transform:translateX(-50%);display:none;align-items:baseline;gap:8px;padding:6px 12px;border-radius:12px;background:rgba(10,14,26,.84);border-left:4px solid #c99bff;font-size:12px;font-weight:700;z-index:4;cursor:pointer;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden}
+#nowPlay.on{display:flex}#nowPlay i{font-style:normal;color:#c99bff}#nowPlay b{color:#c99bff;letter-spacing:.06em;font-size:11px}#nowPlay span{overflow:hidden;text-overflow:ellipsis}
+body.inmenu #nowPlay,body.replay #nowPlay,body.photo #nowPlay,body.duo #nowPlay{display:none!important}
+/* éditeur de disposition */
+body.layedit #settings,body.layedit #pause,body.layedit #title,body.layedit #results,body.layedit #garage,body.layedit #hub,body.layedit #calib,body.layedit #howto,body.layedit #qualy,body.layedit #toast,body.layedit #banner{display:none!important}
+body.lay-hud #hud{visibility:visible!important;z-index:80}
+body.lay-hud #touch{visibility:hidden!important}
+body.lay-hud #delta,body.lay-hud #relative,body.lay-hud #mirror{display:block!important;z-index:81}
+body.lay-hud #tyres{display:grid!important;z-index:81}
+body.lay-hud #radio,body.lay-hud #cast,body.lay-hud #nowPlay{display:flex!important;z-index:81}
+body.lay-hud #minimap{display:block!important}
+body.lay-touch #touch{display:block!important;visibility:visible!important;z-index:80}
+body.lay-touch #hud{visibility:hidden!important}
+body.lay-touch #gearBtns{display:flex!important}
+body.layedit .lhide{opacity:.32}
+.layw{pointer-events:auto!important;cursor:move;outline:2px dashed rgba(255,210,63,.85);outline-offset:2px;touch-action:none}
+.layw.lsel{outline:3px solid #ffd23f}
+#layEd{position:fixed;top:0;left:0;right:0;bottom:0;z-index:90;pointer-events:none;display:none}
+#layEd.on{display:block}
+#layEd .leBar{pointer-events:auto;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(580px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:rgba(12,18,34,.95);border:2px solid rgba(255,255,255,.22);border-radius:14px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+#layEd .leBar.p1{top:10px;transform:translateX(-50%)}
+#layEd .leBar.p2{top:auto;bottom:10px;transform:translateX(-50%)}
+.leHead{display:flex;align-items:center;gap:10px;margin-bottom:4px}.leHead b{color:var(--accent);letter-spacing:.06em;font-size:14px}.leHead span{flex:1;font-size:12px;opacity:.8}
+.leRow{display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1px solid rgba(255,255,255,.08);flex-wrap:wrap}.leRow small{min-width:78px;font-size:11px;opacity:.75;font-weight:800;letter-spacing:.04em}
+.leRow .chip,.leHead .chip{padding:6px 9px;font-size:12px}
+#layEd .btns{margin-top:8px}#layEd .btns .btn{padding:9px}
+@media (max-height:460px){#layEd .leBar{padding:6px 10px}.leRow{padding:3px 0}.leHead span{display:none}}
+/* télémétrie */
+#telem{position:fixed;top:0;left:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,18,.82);padding:12px;z-index:40}
+#telem.on{display:flex}
+#telem .box{background:#0c1222;border:2px solid rgba(255,255,255,.2);border-radius:16px;padding:12px 14px;width:min(1100px,100%)!important;max-height:100%;display:flex;flex-direction:column;overflow:auto}
+#telem .gh{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+#telem h2{margin:0;font-size:clamp(20px,5vmin,30px);font-style:italic;letter-spacing:.06em;color:var(--accent)}
+#tmSub{font-size:12px;opacity:.8}
+.tmGrid{display:grid;grid-template-columns:150px minmax(0,1fr) 190px;gap:10px;margin-top:8px;min-height:0}
+#tmLaps{overflow:auto;max-height:min(56vh,380px);display:flex;flex-direction:column;gap:3px}
+.tmLap{position:relative;display:flex;gap:6px;align-items:center;padding:4px 6px 5px;border-radius:8px;background:rgba(255,255,255,.06);font-size:12px;font-weight:800;cursor:pointer;font-variant-numeric:tabular-nums;overflow:hidden;flex:none}
+.tmLap span{flex:1}.tmLap i{position:absolute;left:0;bottom:0;height:2px;background:rgba(255,210,63,.6)}
+.tmLap.on{background:rgba(255,210,63,.28)}.tmLap.best span{color:#c99bff}.tmLap.off{opacity:.45;cursor:default}
+.tmLap em{font-style:normal;font-size:9px;padding:0 4px;border-radius:4px;background:#e0b400;color:#111}.tmLap em.p{background:#5ec8ff}
+.tmMain{display:flex;flex-direction:column;gap:6px;min-width:0}
+#tmCmp{align-items:center}#tmCmp small{font-size:11px;opacity:.75;font-weight:800;margin-right:4px}#tmCmp .chip{padding:5px 8px;font-size:12px}#tmCmp .chip.dis{opacity:.35}
+#tmPlot{width:100%;height:clamp(170px,40vh,300px);background:rgba(255,255,255,.04);border-radius:10px;touch-action:none;display:block}
+#tmRead{font-size:12px;font-weight:700;min-height:16px}#tmRead .a{color:#ffd23f}#tmRead .b{color:#5ec8ff}
+.tmSide{display:flex;flex-direction:column;gap:6px;min-width:0}
+#tmMap{width:100%;height:150px;background:rgba(255,255,255,.04);border-radius:10px;display:block}
+#tmStats .kv{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:2px 0;border-bottom:1px solid rgba(255,255,255,.06)}#tmStats .kv b{opacity:.75;font-weight:700}
+#tmStats .gain{color:#38e07b}#tmStats .lose{color:#ff6b6b}
+@media (max-width:760px){.tmGrid{grid-template-columns:minmax(0,1fr)}#tmLaps{flex-direction:row;overflow-x:auto;max-height:none}.tmSide{flex-direction:row}#tmMap{width:150px;flex:none}#tmStats{flex:1}}
+@media (max-height:460px){#tmPlot{height:clamp(140px,50vh,240px)}#telem .box{padding:8px 10px}}
+/* ---------- OVALIA 3 · lot 10 : carrière, 2e époque ---------- */
+.hcard h4{margin:12px 0 6px;font:800 12px var(--fd);letter-spacing:.1em;opacity:.8}
+.bar2.warn i{background:#ffb020}
+.qinput{font:inherit;font-size:14px;font-weight:700;padding:7px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;-webkit-user-select:text;user-select:text;min-width:0;flex:1 1 160px}
+.techg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.tcol{display:flex;flex-direction:column;gap:6px}.tcol h4,.tsig{margin:4px 0 2px}
+.tnode{position:relative;padding:8px 9px 8px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:12px;line-height:1.3;min-height:64px}
+.tnode b{display:block;font-size:13px}.tnode small{display:block;opacity:.75}.tnode em{display:block;margin-top:4px;font-style:normal;font-weight:800;color:#ffd23f}
+.tnode.ok{cursor:pointer;border-color:#ffd23f}.tnode.ok:hover{background:rgba(255,210,63,.1)}
+.tnode.own{border-color:#38e07b;background:rgba(56,224,123,.1)}.tnode.own em{color:#38e07b}
+.tnode.lock,.tnode.cap,.tnode.cash{opacity:.55}.tnode em svg{width:13px;height:13px;vertical-align:-2px;fill:currentColor}.tnode.lock em{color:var(--mute)}
+.shelf>.note{grid-column:1/-1}
+@media (max-width:640px){.techg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.feed{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.post{padding:9px 12px;border-radius:12px;background:var(--surf);border:1px solid var(--line);border-left:4px solid #4db5ff}
+.post.press{border-left-color:#ffd23f}.post.rival{border-left-color:#ff5a5a}.post.you{border-left-color:#38e07b}.post.team{border-left-color:#c084fc}
+.post .ph{display:flex;justify-content:space-between;gap:8px;font-size:12px}.post .ph small{opacity:.6}
+.post .pt{font-size:14px;line-height:1.4;margin:3px 0}.post .pl{font-size:11.5px;opacity:.65}
+.mrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:5px 0;border-bottom:1px solid var(--line);font-size:13.5px}.mrow b{min-width:130px}
+.vit .vhead{display:flex;gap:28px;flex-wrap:wrap}.vit .vhead b{font:800 30px var(--fd)}.vit .vhead small{display:block;font-size:11px;letter-spacing:.08em;opacity:.7}
+.vfam{margin:14px 0 6px;font:800 13px var(--fd);letter-spacing:.12em}.vfam small{opacity:.6;font-size:11px}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:10px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.07));border-bottom:4px solid rgba(255,255,255,.14)}
+.tro{--tc:#cd7f32;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:8px 6px;border-radius:10px;font-size:11.5px;line-height:1.25}
+.tro.t2{--tc:#c9d1dc}.tro.t3{--tc:#ffd23f}.tro.t4{--tc:#9fe7ff}
+.tro i{width:38px;height:38px;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--tc) 55%,transparent))}.tro i svg{width:100%;height:100%;fill:var(--tc)}
+.tro b{font-size:12.5px}.tro small{opacity:.7}
+.tro.lock i{filter:none}.tro.lock i svg{fill:rgba(255,255,255,.16)}.tro.lock b{opacity:.55}.tro.lock small{opacity:.45}
+#mgrBar{display:none;position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);padding:8px 12px;border-radius:14px;background:rgba(10,14,26,.82);border:1px solid rgba(255,255,255,.18);font-size:12.5px;backdrop-filter:blur(6px)}
+#mgrBar>b{font:800 13px var(--fd);letter-spacing:.12em;color:#ffd23f}#mgrBar .qchips{margin:0}
+body.mgrrace #mgrBar{display:flex}body.mgrrace #touch{display:none}body.inmenu #mgrBar,body.layedit #mgrBar{display:none}

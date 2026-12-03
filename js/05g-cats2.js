@@ -1,0 +1,156 @@
+'use strict';
+/* =====================================================================
+   5h. NOUVELLES CATÉGORIES (OVALIA 3 · lot 4) : Karting, Rallycross, Formule électrique, Midgets, Legends, Super-modifieds, Drift
+   et les catégories « fun » (derby de démolition, tondeuses à gazon, camions monstres), avec leurs silhouettes et leurs pistes.
+   ===================================================================== */
+Object.assign(TRACKS, {
+  kart1: { id: 'kart1', name: 'Kart Arena', width: 12, bankDeg: 0, bankRamp: 1, apron: 2, apronOuter: 2, wallGap: 3, infield: 12, lapEst: 40, speedGoal: 30, noLake: true, theme: 'kart',
+    segs: [['S', 225], ['A', 90, 21, 0], ['S', 113.97], ['A', 90, 27, 0], ['S', 109.506], ['A', -40, 21, 0], ['A', 80, 21, 0], ['A', -40, 21, 0], ['S', 45], ['A', 90, 18, 0], ['S', 75], ['A', -60, 22.5, 0], ['A', 60, 22.5, 0], ['A', 90, 30, 0]] },
+  rx1: { id: 'rx1', name: 'Rallycross Park', width: 14, bankDeg: 0, bankRamp: 1, apron: 9, apronOuter: 3, wallGap: 3, infield: 16, lapEst: 44, speedGoal: 42, noLake: true, theme: 'rx',
+    mixed: [[0.3, 0.78]], joker: { u0: 0.12, u1: 0.22 }, bumps: [[0.45, 0.14], [0.6, 0.18]],
+    segs: [['S', 250], ['A', 120, 35, 0], ['S', 235.566], ['A', -60, 40, 0], ['A', 180, 30, 0], ['S', 299.075], ['A', 120, 45, 0]] },
+  lawn: { id: 'lawn', name: 'Pelouse du Comté', width: 10, bankDeg: 0, bankRamp: 1, apron: 2, apronOuter: 2, wallGap: 2, infield: 10, lapEst: 22, speedGoal: 18, surface: 'dirt', gripK: 0.8, asph: [0x4f9a3e, 0x4a9339], noLake: true, theme: 'fair',
+    segs: [['S', 90], ['A', 180, 28, 0], ['S', 90], ['A', 180, 28, 0]] }
+});
+TRACK_ORDER.push('kart1', 'rx1', 'lawn');
+/* surface mixte (rallycross) : portions de terre, en fraction du tour depuis la ligne */
+Track.dirtAt = (s) => { const m = Track.def && Track.def.mixed; if (!m) return !!Track.dirt; const u = Track.wrap(s) / Track.total; return m.some(([a, b]) => u >= a && u <= b); };
+
+DISCIPLINES.push(
+  { id: 'kart', name: 'Karting', desc: 'Petits, légers et nerveux : la porte d\'entrée de la course.', tracks: ['kart1', 'paper', 'fnight', 'roads'], body: 'kart', field: 12,
+    k: { vMax: 0.45, accel: 1.0, grip: 1.35, brake: 1.3, mass: -900, draft: 0.3, wear: 0.8 } },
+  { id: 'rx', name: 'Rallycross', desc: 'Terre et asphalte mêlés, départs à 6, tour joker obligatoire.', tracks: ['rx1', 'dirt', 'eight', 'dirtlong'], body: 'rx', start: 'standing', field: 6, joker: true,
+    k: { vMax: 0.86, accel: 1.4, grip: 1.05, brake: 1.15, mass: -200, draft: 0.4, wear: 1.1, dirt: 1.3 } },
+  { id: 'fe', name: 'Formule électrique', desc: 'Silencieuse et rapide : gère ta batterie, déclenche le mode attaque au bon moment.', tracks: ['city', 'roads', 'rovalin', 'corniche'], body: 'fe', start: 'standing', energy: true,
+    k: { vMax: 1.12, accel: 1.35, grip: 1.4, brake: 1.45, mass: -350, draft: 0.7, wear: 0.9 } },
+  { id: 'midget', name: 'Midgets', desc: 'Minuscules monoplaces de terre, très puissantes pour leur poids.', tracks: ['dirt', 'dirtlong', 'short', 'fnight'], body: 'midget', field: 16,
+    k: { vMax: 0.82, accel: 1.3, grip: 1.1, brake: 1.0, mass: -550, draft: 0.5, wear: 1.1, dirt: 1.25 } },
+  { id: 'legends', name: 'Legends', desc: 'Répliques de voitures des années 30 sur ovales courts : du contact et des sourires.', tracks: ['short', 'fnight', 'paper', 'oldcon'], body: 'legends',
+    k: { vMax: 0.8, accel: 0.95, grip: 0.95, brake: 0.9, mass: -350, draft: 0.9, wear: 1.0 } },
+  { id: 'smod', name: 'Super-modifieds', desc: 'Aileron géant décalé, moteur énorme : les plus folles des ovales.', tracks: ['short', 'inter', 'oldcon', 'fnight'], body: 'smod',
+    k: { vMax: 1.05, accel: 1.4, grip: 1.2, brake: 1.05, mass: -500, draft: 0.6, wear: 1.2 } },
+  { id: 'drift', name: 'Drift', desc: 'Ce qui compte, c\'est la glisse : angle, vitesse, enchaînements. Le classement se fait aux points.', tracks: ['roads', 'vallon', 'road', 'city', 'corniche'], body: 'drift', start: 'standing', scoring: 'drift',
+    k: { vMax: 0.95, accel: 1.2, grip: 0.82, brake: 1.1, mass: -150, draft: 0.6, wear: 1.5 } },
+  { id: 'derby', name: 'Derby de démolition', desc: 'Sur le circuit en 8 : dégâts doublés, le dernier qui roule gagne.', tracks: ['eight', 'lawn', 'dirt'], body: 'derby', fun: true, dmgK: 2.2, field: 14,
+    k: { vMax: 0.7, accel: 0.85, grip: 0.9, brake: 0.9, mass: 300, draft: 1, wear: 1 } },
+  { id: 'mower', name: 'Tondeuses à gazon', desc: 'Des tondeuses autoportées, de l\'herbe et beaucoup de sérieux.', tracks: ['lawn', 'short', 'kart1'], body: 'mower', fun: true, field: 12,
+    k: { vMax: 0.3, accel: 0.55, grip: 1.0, brake: 0.9, mass: -900, draft: 0.2, wear: 0.5 } },
+  { id: 'monster', name: 'Camions monstres', desc: 'Roues géantes et bosses : ça saute et ça rebondit.', tracks: ['dirtlong', 'dirt', 'eight', 'rx1'], body: 'monster', fun: true, field: 10,
+    k: { vMax: 0.78, accel: 0.95, grip: 0.95, brake: 0.85, mass: 1200, draft: 0.3, wear: 0.8, dirt: 1.25 } }
+);
+for (const D of DISCIPLINES) DISC[D.id] = D;
+
+CFG.career.venues.push(
+  { id: 'kartcup', name: 'Kart Arena Cup', track: 'kart1', laps: 12, sky: 'day', weather: { rainP: 0.2, windMax: 3, temp: 22 }, grip: 1, wear: 1, mist: 1, pay: 1, pts: 1, note: 'Karting · enchaînements serrés' },
+  { id: 'fkart', name: 'Kart Grand Final', track: 'kart1', laps: 16, sky: 'dusk', weather: { rainP: 0.2, windMax: 3, temp: 21 }, grip: 1, wear: 1.1, mist: 1.1, pay: 1.4, pts: 1.5, note: 'Finale · points ×1,5' },
+  { id: 'rxpark', name: 'Rallycross Park', track: 'rx1', laps: 6, sky: 'grey', weather: { rainP: 0.4, windMax: 5, temp: 15 }, grip: 1, wear: 1, mist: 1.1, pay: 1, pts: 1, note: 'Terre et asphalte · tour joker obligatoire' },
+  { id: 'frx', name: 'Rallycross Supercup', track: 'rx1', laps: 8, sky: 'dusk', weather: { rainP: 0.4, windMax: 5, temp: 14 }, grip: 1, wear: 1.1, mist: 1.1, pay: 1.4, pts: 1.5, note: 'Finale · points ×1,5 · tour joker' },
+  { id: 'ffe', name: 'E-Prix de la Ville Lumière', track: 'city', laps: 10, sky: 'night', weather: { rainP: 0.2, windMax: 3, temp: 20 }, grip: 1, wear: 1, mist: 1, pay: 1.4, pts: 1.5, note: 'Finale électrique de nuit · points ×1,5', tone: 'night' },
+  { id: 'fdrift', name: 'Drift Masters du Vallon', track: 'vallon', laps: 4, sky: 'golden', weather: { rainP: 0.1, windMax: 3, temp: 23 }, grip: 1, wear: 1, mist: 1, pay: 1.4, pts: 1.5, note: 'Finale de drift · points ×1,5' }
+);
+
+/* ---------- silhouettes ---------- */
+function cats2Body(kind, bodyHex, accentHex, lv) {
+  lv = lv || {};
+  const body = rgb(bodyHex), acc = rgb(accentHex), dark = [0.07, 0.08, 0.1], glass = [0.13, 0.19, 0.27], tire = [0.05, 0.05, 0.06], flank = [0.1, 0.1, 0.12], chrome = [0.82, 0.84, 0.88], skin = [0.93, 0.76, 0.62];
+  const hub = lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : [0.62, 0.65, 0.7], B = new GeoBuilder(), M = new THREE.Matrix4(), S = new THREE.Matrix4(), LITE = [1, 0.95, 0.7], TAIL = [1, 0.15, 0.15];
+  const box = (w, h, l, x, y, z, col, mask, part) => B.addGeo(mask ? lodBox(w, h, l, 'shell', 0.1) : new THREE.BoxGeometry(w, h, l), M.makeTranslation(x, y, z), typeof col === 'function' ? col : () => col, mask ? 1 : 0, part);
+  const wheel = (x, z, r, w) => {
+    S.makeScale(w / 0.34, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x, r, z)); B.addGeo(wheelG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0);
+    const rx = x + Math.sign(x) * (w / 2 - 0.1); S.makeScale(1, r / 0.33, r / 0.33).premultiply(M.makeTranslation(rx, r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0);
+    rimSpokes(B, M, rx + Math.sign(x) * 0.185, r, z, r * 0.6, hub); WHEEL_LOG.push({ x: rx + Math.sign(x) * 0.16, y: r, z, r: r * 0.52 });
+  };
+  const head = (x, y, z, s) => { const hcol = helmCol(acc), H = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y, z)); B.addGeo(new THREE.SphereGeometry(0.16, CarLOD.lv >= 2 ? 10 : 6, CarLOD.lv >= 2 ? 8 : 4), H, (cx, cy, cz, nx, ny, nz) => (nz > 0.45 && Math.abs(ny) < 0.45 ? dark : hcol), 0); };
+  const side = (a, b) => bodyColorFn(lv.pat || 'stripe', body, acc, dark, a, b);
+  const shell = (w, h, l, x, y, z, r, col, kind2, fn) => { const g = lodBox(w, h, l, kind2 || 'body', r); if (fn) deform(g, fn); B.addGeo(g, M.makeTranslation(x, y, z), col); };
+  if (kind === 'kart') {                                          // kart : châssis bas, nez, pontons, pilote assis à l'air libre
+    box(1.3, 0.08, 2.6, 0, 0.14, 0, dark, 0);
+    shell(1.0, 0.28, 0.7, 0, 0.32, 1.15, 0.1, () => body, 'shell'); box(1.4, 0.22, 0.25, 0, 0.24, 1.45, acc, 0, 2);
+    for (const sx of [-1, 1]) { box(0.28, 0.24, 1.0, sx * 0.72, 0.3, -0.05, side(0.2, 0.32), 1); wheel(sx * 0.75, 0.95, 0.24, 0.26); wheel(sx * 0.78, -0.95, 0.27, 0.34); }
+    box(0.5, 0.45, 0.45, 0, 0.45, -0.45, dark, 0); box(0.46, 0.5, 0.36, 0, 0.75, -0.3, suitCol(acc), 0); box(0.36, 0.06, 0.06, 0, 0.75, 0.15, dark, 0);       // siège, buste, volant
+    box(1.3, 0.2, 0.18, 0, 0.3, -1.38, dark, 0, 1); head(0, 1.13, -0.28, 1);
+  } else if (kind === 'rx') {                                     // rallycross : petite traction haute, grand becquet, bavettes
+    shell(1.88, 0.68, 4.0, 0, 0.66, 0, 0.2, side(0.48, 0.7), 'body', (p) => { if (p.z > 1.0) { const t = Math.min((p.z - 1) / 1.0, 1); p.y -= (p.y > 0 ? 0.16 : 0) * t; } });
+    shell(1.55, 0.56, 2.0, 0, 1.28, -0.45, 0.14, (cx, cy, cz, nx, ny) => (ny > 0.6 ? body : ny < -0.5 ? dark : glass), 'cab', (p) => { if (p.y > 0) { p.x *= 0.85; if (p.z > 0) p.z -= 0.55 * (p.z / 1.0); } });
+    box(1.6, 0.06, 0.5, 0, 1.6, -1.5, acc, 0, 1); for (const sx of [-1, 1]) box(0.05, 0.25, 0.5, sx * 0.8, 1.5, -1.5, acc, 0, 1);
+    box(0.5, 0.12, 0.5, 0, 1.6, 0.2, dark, 0); box(1.9, 0.1, 0.3, 0, 0.25, 2.05, dark, 0, 2);
+    for (const sx of [-1, 1]) { wheel(sx * 0.84, 1.3, 0.34, 0.34); wheel(sx * 0.84, -1.25, 0.34, 0.34); box(0.36, 0.35, 0.04, sx * 0.84, 0.28, -1.72, dark, 0); box(0.2, 0.1, 0.1, sx * 0.82, 1.05, 0.35, dark, 0, sx > 0 ? 3 : 4); box(0.3, 0.14, 0.06, sx * 0.6, 0.72, 2.02, LITE, 0); box(0.3, 0.12, 0.06, sx * 0.62, 0.86, -2.02, TAIL, 0); }
+    helmet(B, 0.35, 1.2, -0.45, 1, acc);
+  } else if (kind === 'fe') {                                     // formule électrique : nez bas, roues arrière carénées, aileron arrière bas
+    shell(0.8, 0.42, 4.6, 0, 0.36, 0.1, 0.16, side(0.26, 0.42), 'body', (p) => { if (p.z > 0.4) { const t = Math.min((p.z - 0.4) / 1.9, 1); p.y -= (p.y > 0 ? 0.18 : -0.06) * t; p.x *= 1 - 0.55 * t; } });
+    for (const sx of [-1, 1]) { box(0.5, 0.32, 1.7, sx * 0.62, 0.32, -0.5, (cx, cy, cz, nx, ny) => (ny > 0.5 ? body : ny < -0.5 ? dark : acc), 1); box(0.2, 0.5, 1.0, sx * 1.12, 0.38, -1.55, acc, 0, 1); }
+    box(0.44, 0.05, 0.75, 0, 0.6, -0.05, dark, 0); for (const sx of [-1, 1]) box(0.05, 0.05, 0.6, sx * 0.24, 0.86, 0.02, dark, 0); box(0.5, 0.05, 0.05, 0, 0.87, -0.28, dark, 0);
+    box(2.0, 0.04, 0.4, 0, 0.1, 2.3, acc, 0, 2); box(1.9, 0.05, 0.35, 0, 0.8, -2.25, acc, 0, 1);
+    for (const sx of [-1, 1]) { wheel(sx * 0.95, 1.65, 0.33, 0.36); wheel(sx * 0.92, -1.55, 0.35, 0.42); }
+    head(0, 0.72, -0.15, 0.88);
+  } else if (kind === 'midget') {                                 // midget : toute petite monoplace de terre avec arceau
+    box(0.8, 0.5, 2.6, 0, 0.6, 0, side(0.5, 0.68), 1); box(0.6, 0.3, 0.6, 0, 0.55, 1.5, body, 1);
+    for (const sx of [-1, 1]) for (const sz of [0.2, -0.55]) box(0.05, 0.6, 0.05, sx * 0.38, 1.15, sz, dark, 0); box(0.84, 0.05, 0.85, 0, 1.45, -0.17, body, 0);
+    for (const sx of [-1, 1]) { wheel(sx * 0.78, 1.1, 0.3, 0.26); wheel(sx * 0.82, -1.0, 0.4, 0.42); box(0.06, 0.06, 1.1, sx * 0.78, 0.4, 0.05, chrome, 0); }
+    box(0.5, 0.2, 0.4, 0, 0.6, -1.4, dark, 0, 1); head(0, 1.05, -0.2, 0.95);
+  } else if (kind === 'legends') {                                // legends : petit coupé des années 30, ailes rondes, calandre chromée
+    shell(1.4, 0.6, 3.4, 0, 0.62, 0, 0.26, side(0.5, 0.66), 'body');
+    shell(1.15, 0.6, 1.3, 0, 1.2, -0.35, 0.16, (cx, cy, cz, nx, ny) => (ny > 0.6 ? body : ny < -0.5 ? dark : glass), 'cab');
+    for (const sx of [-1, 1]) for (const sz of [1.1, -1.1]) { const g = lodBox(0.42, 0.34, 1.0, 'shell', 0.16); B.addGeo(g, M.makeTranslation(sx * 0.78, 0.72, sz), () => acc, 1); }
+    box(0.7, 0.4, 0.06, 0, 0.66, 1.72, chrome, 0, 2);
+    for (const sx of [-1, 1]) { wheel(sx * 0.78, 1.1, 0.3, 0.28); wheel(sx * 0.78, -1.1, 0.3, 0.3); box(0.22, 0.22, 0.06, sx * 0.45, 0.85, 1.72, LITE, 0); box(0.14, 0.1, 0.05, sx * 0.55, 0.7, -1.72, TAIL, 0); }
+    helmet(B, 0.28, 1.15, -0.35, 0.95, acc);
+  } else if (kind === 'smod') {                                   // super-modified : aileron géant décalé à gauche, moteur à l'air
+    box(1.0, 0.55, 3.6, 0, 0.62, -0.1, side(0.55, 0.72), 1); box(0.7, 0.32, 0.7, 0, 0.52, 1.85, body, 1);
+    box(0.5, 0.35, 0.9, 0.0, 1.05, 0.9, dark, 0); for (const sx of [-1, 1]) box(0.08, 0.08, 0.7, sx * 0.32, 1.2, 0.85, chrome, 0);
+    box(1.9, 0.06, 1.7, -0.35, 2.15, -0.6, acc, 0, 1); for (const sx of [-1, 1]) box(0.05, 0.9, 1.7, -0.35 + sx * 0.95, 1.75, -0.6, acc, 0, 1);
+    for (const sx of [-1, 1]) { wheel(sx * 0.86, 1.4, 0.36, 0.3); wheel(sx * 0.92, -1.45, 0.44, 0.5); }
+    head(0, 1.15, -0.55, 1);
+  } else if (kind === 'drift') {                                  // drift : coupé large, ailes élargies, grand aileron
+    shell(1.86, 0.56, 4.4, 0, 0.54, 0, 0.16, side(0.36, 0.56), 'body', (p) => { if (p.z > 1.2) { const t = Math.min((p.z - 1.2) / 1.0, 1); p.y -= (p.y > 0 ? 0.14 : 0) * t; } });
+    shell(1.45, 0.48, 2.0, 0, 1.05, -0.3, 0.14, (cx, cy, cz, nx, ny) => (ny > 0.6 ? body : ny < -0.5 ? dark : glass), 'cab', (p) => { if (p.y > 0) { p.x *= 0.82; if (p.z > 0) p.z -= 0.55 * (p.z / 1.0); else p.z += 0.3 * (-p.z / 1.0); } });
+    for (const sx of [-1, 1]) for (const sz of [1.35, -1.35]) box(0.2, 0.32, 1.1, sx * 0.98, 0.6, sz, acc, 1);
+    box(1.9, 0.06, 0.4, 0, 1.25, -2.05, acc, 0, 1); for (const sx of [-1, 1]) box(0.05, 0.4, 0.12, sx * 0.55, 1.05, -2.0, dark, 0, 1);
+    box(1.9, 0.06, 0.3, 0, 0.18, 2.2, dark, 0, 2);
+    for (const sx of [-1, 1]) { wheel(sx * 0.9, 1.35, 0.33, 0.36); wheel(sx * 0.9, -1.35, 0.33, 0.4); box(0.2, 0.1, 0.1, sx * 0.85, 0.95, 0.4, dark, 0, sx > 0 ? 3 : 4); box(0.4, 0.08, 0.06, sx * 0.6, 0.55, 2.2, LITE, 0); box(0.42, 0.1, 0.06, sx * 0.6, 0.66, -2.2, TAIL, 0); }
+    helmet(B, 0.35, 1.0, -0.3, 0.95, acc);
+  } else if (kind === 'derby') {                                  // derby : grosse berline cabossée, vitres retirées, pare-chocs renforcés
+    shell(2.0, 0.72, 5.0, 0, 0.62, 0, 0.12, side(0.4, 0.66), 'body', (p) => { const h = hash2(Math.round(p.x * 7 + 50), Math.round(p.z * 5 + p.y * 9 + 50)); if (p.y > 0 || Math.abs(p.x) > 0.9) { p.y -= h * 0.08; p.x *= 1 - h * 0.04; } });
+    shell(1.7, 0.6, 2.4, 0, 1.25, -0.3, 0.1, (cx, cy, cz, nx, ny) => (ny > 0.6 ? body : dark), 'cab');
+    box(2.1, 0.3, 0.3, 0, 0.45, 2.55, chrome, 0, 2); box(2.1, 0.3, 0.3, 0, 0.45, -2.55, chrome, 0);
+    for (const sx of [-1, 1]) { wheel(sx * 0.92, 1.6, 0.34, 0.32); wheel(sx * 0.92, -1.6, 0.34, 0.32); box(0.3, 0.2, 0.05, sx * 0.62, 0.72, 2.51, LITE, 0); }
+    helmet(B, 0.42, 1.2, -0.3, 1, acc);
+  } else if (kind === 'mower') {                                  // tondeuse autoportée : capot, siège, pilote, plateau de coupe
+    shell(1.0, 0.55, 1.3, 0, 0.62, 0.55, 0.14, side(0.5, 0.72), 'body');
+    box(1.4, 0.16, 1.0, 0, 0.22, 0.1, dark, 0); box(0.7, 0.18, 0.6, 0, 0.7, -0.5, dark, 0); box(0.7, 0.6, 0.1, 0, 1.0, -0.78, dark, 0);
+    box(0.5, 0.55, 0.36, 0, 1.12, -0.5, acc, 0); B.addGeo(new THREE.CylinderGeometry(0.17, 0.17, 0.04, 12).rotateX(-0.9), M.makeTranslation(0, 1.08, 0.05), () => dark, 0);
+    for (const sx of [-1, 1]) { wheel(sx * 0.48, 0.75, 0.2, 0.18); wheel(sx * 0.56, -0.55, 0.34, 0.3); }
+    const H = new THREE.Matrix4().makeTranslation(0, 1.55, -0.48); B.addGeo(new THREE.SphereGeometry(0.15, 8, 6), H, () => skin, 0); box(0.36, 0.1, 0.36, 0, 1.68, -0.48, acc, 0);      // visage et casquette
+  } else {                                                        // camion monstre : roues géantes, châssis haut, pick-up perché
+    for (const sx of [-1, 1]) for (const sz of [1.6, -1.6]) wheel(sx * 1.3, sz, 0.95, 0.8);
+    box(1.6, 0.25, 4.2, 0, 1.15, 0, dark, 0); for (const sx of [-1, 1]) for (const sz of [1.6, -1.6]) box(0.12, 0.9, 0.12, sx * 0.7, 1.55, sz, chrome, 0);
+    shell(2.3, 0.8, 4.6, 0, 2.15, 0, 0.18, side(1.95, 2.3), 'body');
+    shell(1.9, 0.72, 1.6, 0, 2.9, 0.15, 0.14, (cx, cy, cz, nx, ny, nz) => (ny > 0.6 ? body : nz > 0.5 || Math.abs(nx) > 0.5 ? glass : dark), 'cab');
+    box(2.2, 0.1, 0.4, 0, 2.55, -2.35, acc, 0, 1); for (const sx of [-1, 1]) { box(0.3, 0.16, 0.06, sx * 0.7, 2.25, 2.32, LITE, 0); box(0.4, 0.14, 0.06, sx * 0.8, 2.3, -2.32, TAIL, 0); }
+    helmet(B, 0.4, 2.85, 0.15, 1, acc);
+  }
+  return B.build();
+}
+Object.assign(NEW_BODIES, { kart: { sx: 0.86, y: 0.3, top: 0.47 }, rx: { sx: 0.95, y: 0.62, top: 1.57 }, fe: { sx: 0.4, y: 0.4, top: 0.62 }, midget: { sx: 0.41, y: 0.62, top: 1.48 }, legends: { sx: 0.71, y: 0.6, top: 1.51 }, smod: { sx: 0.51, y: 0.64, top: 2.19 }, drift: { sx: 0.94, y: 0.52, top: 1.3 }, derby: { sx: 1.01, y: 0.62, top: 1.56 }, mower: { sx: 0.51, y: 0.62, top: 0.9 }, monster: { sx: 1.16, y: 2.1, top: 3.27 } });
+{
+  const K2 = ['kart', 'rx', 'fe', 'midget', 'legends', 'smod', 'drift', 'derby', 'mower', 'monster'];
+  const bb = buildBody; buildBody = function (kind, bodyHex, accentHex, lv) { return K2.includes(kind) ? cats2Body(kind, bodyHex, accentHex, lv) : bb(kind, bodyHex, accentHex, lv); };
+}
+
+/* ---------- décor : karting (piles de pneus), rallycross (balisage du tour joker) ---------- */
+{
+  const bt = buildTheme; buildTheme = function (B, S, parent) {
+    const th = Track.def.theme; if (th !== 'kart' && th !== 'rx') return bt(B, S, parent);
+    if (S.level < 0) return;
+    const { N, ds, pt, M } = S, TY = rgb(0x1a1c20), TYW = rgb(0xe8e8e8), CONE = rgb(0xff7a1a), WH = rgb(0xf2f4f7), cyl = new THREE.CylinderGeometry(0.36, 0.36, 0.27, 8), cone = new THREE.ConeGeometry(0.22, 0.6, 8);
+    if (th === 'kart') {
+      for (let i = 0; i < N; i += Math.max(1, Math.round(3 / ds))) for (const lat of [Track.HW + 1.6, -(Track.HW + 1.6)]) { const p = pt(i, lat, 0); for (let h = 0; h < 2; h++) B.addGeo(cyl, M.makeTranslation(p[0], 0.14 + h * 0.27, p[2]), (cx, cy, cz, nx, ny) => (h === 1 && ny > 0.5 ? (((i / 4) | 0) & 1 ? TYW : rgb(0xd62839)) : TY), 0); }
+      return;
+    }
+    const J = Track.def.joker; if (!J) return;
+    const s0 = J.u0 * Track.total, s1 = J.u1 * Track.total, f = {};
+    for (let s = s0; s <= s1; s += 6) { Track.frame(s, f); for (const lat of [Track.HW + 0.9, Track.HW + 8.2]) B.addGeo(cone, M.makeTranslation(f.x + f.lx * lat, 0.3, f.z + f.lz * lat), () => CONE, 0); }
+    Track.frame(s0 - 8, f); const lat = Track.HW + 4.5; B.addGeo(new THREE.BoxGeometry(0.2, 2.2, 0.2), M.makeTranslation(f.x + f.lx * lat, 1.1, f.z + f.lz * lat), () => WH, 0);
+    B.addGeo(new THREE.BoxGeometry(2.6, 1.0, 0.1), M.makeTranslation(f.x + f.lx * lat, 2.5, f.z + f.lz * lat), () => CONE, 0);
+  };
+}

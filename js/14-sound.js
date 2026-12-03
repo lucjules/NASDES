@@ -5,7 +5,11 @@
 const Sound = (() => {
   let ctx = null, master = null, eng = null, skid = null, rumble = null, noise = null, ok = true, vol = 0.6, held = false, lastThud = 0, buses = null, mix = { eng: 1, fx: 1, mus: 0.6 }, prevThr = 0, prevGear = 0, popT = 0;
   /* profils moteur par silhouette : ralenti (Hz), plage, filtre, grain */
-  const PROF = { stock: { b: 38, s: 205, f0: 300, fs: 1500, w: 0.5 }, truck: { b: 30, s: 150, f0: 230, fs: 1000, w: 0.7 }, mod: { b: 46, s: 255, f0: 420, fs: 1900, w: 0.6 }, vintage: { b: 32, s: 168, f0: 240, fs: 900, w: 0.8 }, hyper: { b: 62, s: 380, f0: 650, fs: 2700, w: 0.25 } };
+  const PROF = { stock: { b: 38, s: 205, f0: 300, fs: 1500, w: 0.5 }, truck: { b: 30, s: 150, f0: 230, fs: 1000, w: 0.7 }, mod: { b: 46, s: 255, f0: 420, fs: 1900, w: 0.6 }, vintage: { b: 32, s: 168, f0: 240, fs: 900, w: 0.8 }, hyper: { b: 62, s: 380, f0: 650, fs: 2700, w: 0.25 },
+    late: { b: 44, s: 240, f0: 360, fs: 1700, w: 0.5 }, sprint: { b: 52, s: 300, f0: 480, fs: 2200, w: 0.7 }, indy: { b: 70, s: 420, f0: 700, fs: 2900, w: 0.3 }, gt: { b: 48, s: 300, f0: 500, fs: 2200, w: 0.4 },
+    f1: { b: 85, s: 560, f0: 900, fs: 3600, w: 0.2 }, proto: { b: 58, s: 360, f0: 560, fs: 2500, w: 0.35 }, kart: { b: 95, s: 520, f0: 1100, fs: 2400, w: 0.15 }, rx: { b: 50, s: 320, f0: 520, fs: 2300, w: 0.55 },
+    fe: { b: 160, s: 900, f0: 1800, fs: 2600, w: 0.02 }, midget: { b: 60, s: 360, f0: 560, fs: 2300, w: 0.6 }, legends: { b: 70, s: 330, f0: 600, fs: 1800, w: 0.4 }, smod: { b: 40, s: 280, f0: 420, fs: 2000, w: 0.75 },
+    drift: { b: 46, s: 330, f0: 520, fs: 2400, w: 0.45 }, derby: { b: 30, s: 170, f0: 220, fs: 900, w: 0.85 }, mower: { b: 70, s: 120, f0: 500, fs: 600, w: 0.3 }, monster: { b: 26, s: 150, f0: 200, fs: 900, w: 0.9 } };          // un moteur par catégorie (l'électrique siffle)
   function ensure() {
     if (ctx || !ok) return ctx;
     try {
@@ -34,9 +38,9 @@ const Sound = (() => {
   function update(p, cars, running, idle) {
     if (!live() || !eng) return;
     const t = ctx.currentTime, v = Math.hypot(p.vx, p.vz), thr = running ? p.thr : 0, P = PROF[p.kind] || PROF.stock, rpm = running ? clamp(p.rpm == null ? v / 75 : p.rpm, 0.12, 1.05) : 0.14;
-    const hz = P.b + P.s * rpm, limiter = running && rpm >= 0.995 && thr > 0.5;
-    eng.o1.frequency.setTargetAtTime(hz, t, 0.035); eng.o2.frequency.setTargetAtTime(hz * 0.5, t, 0.035); eng.o3.frequency.setTargetAtTime(hz * 2.01, t, 0.035); eng.g2.gain.setTargetAtTime(P.w, t, 0.2);
-    eng.f.frequency.setTargetAtTime(P.f0 + P.fs * rpm * (0.45 + 0.55 * thr), t, 0.05);
+    const sv = p.sndVar | 0, hz = (P.b + P.s * rpm) * (sv === 1 ? 0.8 : sv === 2 ? 1.17 : 1), limiter = running && rpm >= 0.995 && thr > 0.5;          // variante choisie dans la personnalisation : grave ou rageur
+    eng.o1.frequency.setTargetAtTime(hz, t, 0.035); eng.o2.frequency.setTargetAtTime(hz * 0.5, t, 0.035); eng.o3.frequency.setTargetAtTime(hz * 2.01, t, 0.035); eng.g2.gain.setTargetAtTime(P.w * (sv === 1 ? 1.6 : sv === 2 ? 0.7 : 1), t, 0.2);
+    eng.f.frequency.setTargetAtTime((P.f0 + P.fs * rpm * (0.45 + 0.55 * thr)) * (sv === 2 ? 1.3 : sv === 1 ? 0.85 : 1), t, 0.05);
     let gn = running ? 0.06 + 0.12 * thr + 0.05 * rpm : idle ? 0.045 : 0;
     if (limiter && Math.random() < 0.4) gn *= 0.25;                                     // rupteur : le moteur hache
     if (p.gear !== prevGear) { if (prevGear && running) { gn *= 0.3; shiftClick(p.gear > prevGear ? 1 : -1); } prevGear = p.gear; }        // passage de rapport : coupure brève
@@ -114,6 +118,16 @@ const SETTINGS = [
   { key: 'disc', g: 'race', only: 'quick', label: 'Discipline', hint: 'Chaque discipline a sa voiture et ses circuits (un circuit non autorisé est remplacé)', opts: ['Stock-car', 'Camions', 'Modifieds (terre)', 'Anciennes (années 70)', 'Hypercars'] },
   { key: 'track', g: 'race', only: 'quick', label: 'Circuit', hint: 'Forme du circuit de la course rapide (la durée de course reste la même)', opts: ['Short track', 'Ovale moyen', 'Superspeedway', 'Roval', 'Terre battue', 'Tri-ovale', 'Circuit en 8', 'Circuit routier'] },
   { key: 'laps', g: 'race', label: 'Durée de course', hint: 'En minutes, ou en % de la vraie distance (100 % ≈ 1 à 3 h) · course suivante', opts: ['5 min', '7 min', '10 min', '5 %', '10 %', '25 %', '50 %', '100 %'] },
+  { key: 'formation', g: 'race', label: 'Tour de formation', hint: 'Un tour derrière la voiture de sécurité avant le départ, pour chauffer les pneus', opts: ['Non', 'Oui'] },
+  { key: 'qualyFmt', g: 'race', label: 'Format des qualifications', hint: 'Un tour lancé · une séance de 3 tours (le meilleur compte) · élimination en 3 parties (Q1, Q2, Q3)', opts: ['Un tour', 'Séance', 'Élimination'] },
+  { key: 'redflag', g: 'race', label: 'Drapeau rouge', hint: 'Après un gros accident, la course est interrompue puis reprend derrière la voiture de sécurité', opts: ['Non', 'Oui'] },
+  { key: 'limits', g: 'race', label: 'Limites de piste', hint: 'Circuits routiers : couper un virage = avertissement ; au 4e, pénalité', opts: ['Non', 'Oui'] },
+  { key: 'ballast', g: 'race', label: 'Lest des vainqueurs (carrière)', hint: '10 kg par victoire de la saison, 50 kg au plus', opts: ['Non', 'Oui'] },
+  { key: 'revgrid', g: 'race', label: 'Grille inversée (carrière)', hint: 'Sans qualifications, les 8 premiers partent dans l\'ordre inverse', opts: ['Non', 'Oui'] },
+  { key: 'teamOrders', g: 'race', label: 'Ordres d\'équipe (carrière)', hint: 'Le mieux classé au championnat passe devant son coéquipier', opts: ['Non', 'Oui'] },
+  { key: 'aiAdapt', g: 'race', label: 'IA adaptative', hint: 'Après chaque course, le niveau des adversaires suit tes résultats', opts: ['Non', 'Oui'] },
+  { key: 'chaos', g: 'race', label: 'Erreurs de l\'IA', hint: 'Sorties de piste et accrochages entre adversaires', opts: ['Rares', 'Normales', 'Fréquentes'] },
+  { key: 'clutch', g: 'drive', label: 'Embrayage au départ', hint: 'Boîte manuelle, départ arrêté : dose les gaz aux feux (trop = patinage, pas assez = calage)', opts: ['Non', 'Oui'] },
   { key: 'qualy', g: 'race', label: 'Qualifications', hint: 'Un tour lancé seul en piste décide de la grille', opts: ['Non', 'Oui'] },
   { key: 'stages', g: 'race', label: 'Manches et prolongation', hint: 'Course en 3 manches (points au top 10), pas d\'arrivée sous drapeau jaune', opts: ['Non', 'Oui'] },
   { key: 'pitmode', g: 'assist', label: 'Arrêts aux stands', hint: 'Pilotés : tu entres dans la voie, limiteur (E), arrêt dans ta boîte · Automatiques : le pilote auto s\'en charge', opts: ['Automatiques', 'Pilotés'] },
@@ -129,6 +143,14 @@ const SETTINGS = [
   { key: 'units', g: 'view', label: 'Unités de vitesse', opts: ['km/h', 'mph'] },
   { key: 'hud', g: 'view', label: 'Taille de l\'affichage', opts: ['Petit', 'Normal', 'Grand'] },
   { key: 'quality', g: 'view', label: 'Qualité graphique', hint: 'Auto : le niveau proposé par le test de performance, avec une résolution qui s\'adapte. Hyper et Hyper Max : pour PC puissant.', opts: GFX_NAMES, maxFn: () => Gfx.maxLv() },
+  { key: 'draw', g: 'view', label: 'Distance d\'affichage', hint: 'Plus courte : moins de décor au loin, plus fluide', opts: ['Courte', 'Moyenne', 'Longue'] },
+  { key: 'fpsCap', g: 'view', label: 'Images par seconde', hint: '30 économise la batterie ; Illimité suit l\'écran', opts: ['30', '60', 'Illimité'] },
+  { key: 'battery', g: 'view', label: 'Économie de batterie', hint: 'Course limitée à 30 images/s, menus à 15 images/s et en résolution réduite', opts: ['Non', 'Oui'] },
+  { key: 'showFps', g: 'view', label: 'Compteur d\'images/s', opts: ['Masqué', 'Affiché'] },
+  { key: 'fxBlur', g: 'view', label: 'Flou de vitesse (Hyper)', opts: ['Non', 'Oui'] },
+  { key: 'fxDof', g: 'view', label: 'Profondeur de champ (Hyper)', hint: 'Le lointain est légèrement flou', opts: ['Non', 'Oui'] },
+  { key: 'fxVig', g: 'view', label: 'Vignettage (Hyper)', opts: ['Non', 'Oui'] },
+  { key: 'fxGrade', g: 'view', label: 'Étalonnage des couleurs (Hyper)', opts: ['Non', 'Oui'] },
   { key: 'vol', g: 'view', label: 'Son', opts: ['Coupé', '30 %', '60 %', '100 %'] },
   { key: 'veng', g: 'view', label: 'Volume du moteur', opts: ['Coupé', '30 %', '60 %', '100 %'] },
   { key: 'vfx', g: 'view', label: 'Volume des effets', opts: ['Coupé', '30 %', '60 %', '100 %'] },

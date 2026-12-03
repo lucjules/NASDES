@@ -4,8 +4,10 @@
    Tout est instancié : 3 appels de dessin au plus pour la nuit, 1 pour la pluie.
    ===================================================================== */
 const Night = (() => {
-  let on = false, lampGroup = null, cones = null, spot = null, spotTarget = null, nCones = 0;
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), E = new THREE.Euler();
+  let on = false, lampGroup = null, cones = null, spot = null, spotTarget = null, nCones = 0, halos = null, pool = [];
+  /* position des phares (repère de la voiture) selon la silhouette ; les monoplaces et sprint cars n'en ont pas */
+  const LAMPS = { stock: [0.6, 0.5, 2.43], truck: [0.62, 0.95, 2.8], mod: [0.35, 0.65, 1.95], vintage: [0.62, 0.6, 2.53], hyper: [0.6, 0.42, 2.47], late: [0.55, 0.4, 2.29], gt: [0.6, 0.45, 2.33], proto: [0.7, 0.55, 2.33], rx: [0.6, 0.72, 2.04], drift: [0.6, 0.55, 2.24], derby: [0.62, 0.72, 2.55], legends: [0.45, 0.85, 1.76], monster: [0.7, 2.25, 2.36] };
+  const CL = new THREE.Color(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), E = new THREE.Euler();
   const glowTex = (w, h, shape) => {                         // texture de lumière : disque doux (projecteur) ou faisceau (phares)
     const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
     if (shape === 'disc') { const r = g.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(255,236,190,1)'); r.addColorStop(0.45, 'rgba(255,226,160,.4)'); r.addColorStop(1, 'rgba(255,220,150,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); }
@@ -30,28 +32,45 @@ const Night = (() => {
   /* phares : un faisceau au sol par voiture (un seul objet instancié) + un vrai projecteur sur la voiture du joueur */
   function init(scene, count) {
     nCones = count;
-    cones = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glowTex(64, 128, 'beam'), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), count);
+    cones = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glowTex(64, 128, 'beam'), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }), count);
+    halos = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glowTex(64, 64, 'disc'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), count * 2);
+    halos.frustumCulled = false; halos.visible = false; halos.count = 0; scene.add(halos);
+    for (let i = 0; i < 5; i++) { const s = new THREE.SpotLight(0xfff2d0, 1.5 * LUX * 0.6, 120, 0.45, 0.7, 0); s.visible = false; s.target = new THREE.Object3D(); scene.add(s, s.target); pool.push(s); }      // Hyper : phares des adversaires proches
     cones.frustumCulled = false; cones.visible = false; cones.count = 0; scene.add(cones);
     spot = new THREE.SpotLight(0xfff2d0, 1.5 * LUX * 0.75, 170, 0.5, 0.7, 0); spot.visible = false; spotTarget = new THREE.Object3D(); spot.target = spotTarget; scene.add(spot); scene.add(spotTarget);
   }
   function apply(night) {
     on = !!night;
     if (lampGroup) lampGroup.visible = on;
-    if (cones) cones.visible = on;
-    if (spot) spot.visible = on && Game.profile && Gfx.level(Game.profile.opt) > 1;      // niveau Bas : pas de projecteur dynamique
+    if (cones) cones.visible = on; if (halos) halos.visible = on && Game.profile && Gfx.level(Game.profile.opt) >= 3;
+    const lv = Game.profile ? Gfx.level(Game.profile.opt) : 4, nPool = !on ? 0 : lv >= 6 ? 5 : lv >= 5 ? 3 : 0;
+    if (spot) spot.visible = on && lv >= 3;      // Moyen et plus : vrai projecteur sur ta voiture
+    pool.forEach((s, i) => { s.visible = i < nPool; });          // nombre fixe pendant la course (pas de recompilation des shaders)
   }
   function update(cars, player) {
     if (!on || !cones) return;
     let k = 0;
     for (const c of cars) {
-      if (c.gone || k >= nCones) continue;
+      if (c.gone || k >= nCones || !LAMPS[c.kind || 'stock']) continue;
       const sn = Math.sin(c.th), cs = Math.cos(c.th);
-      q.setFromEuler(E.set(-Math.PI / 2, 0, 0)); const qy = new THREE.Quaternion().setFromAxisAngle(Y, c.th); qy.multiply(q);
-      v3.set(c.x + sn * 16.5, c.y + 0.16, c.z + cs * 16.5); s3.set(12, 28, 1); m4.compose(v3, qy, s3); cones.setMatrixAt(k++, m4);
+      q.setFromEuler(E.set(Math.PI / 2, 0, 0)); const qy = new THREE.Quaternion().setFromAxisAngle(Y, c.th); qy.multiply(q);          // partie vive du faisceau contre la voiture, qui s'élargit et s'efface au loin
+      v3.set(c.x + sn * 16.5, c.y + 0.16, c.z + cs * 16.5); s3.set(12, 28, 1); m4.compose(v3, qy, s3); cones.setColorAt(k, CL.set(c.lampCol || 0xffffff)); cones.setMatrixAt(k++, m4);
     }
-    cones.count = k; cones.instanceMatrix.needsUpdate = true;
+    cones.count = k; cones.instanceMatrix.needsUpdate = true; if (cones.instanceColor) cones.instanceColor.needsUpdate = true;
+    if (halos && halos.visible) {          // halos sur les feux avant
+      let h = 0; const L = new THREE.Matrix4(), cam = Game.camera;
+      for (const c of cars) { const P = LAMPS[c.kind || 'stock']; if (!P || c.gone || !c.group.visible || h > 2 * nCones - 2) continue; c.pivot.updateMatrixWorld();
+        const sz = c === player ? 0.9 : 1.1; for (const sx of [-1, 1]) { L.makeTranslation(sx * P[0], P[1], P[2] + 0.04); m4.multiplyMatrices(c.pivot.matrixWorld, L); m4.scale(s3.set(sz, sz, 1)); halos.setMatrixAt(h, m4); halos.setColorAt(h, CL.set(c.lampCol || 0xfff4d6)); h++; } }
+      halos.count = h; halos.instanceMatrix.needsUpdate = true; if (halos.instanceColor) halos.instanceColor.needsUpdate = true; void cam;
+    }
+    const act = pool.filter((s) => s.visible);
+    if (act.length) {          // les adversaires les plus proches de ta voiture ont un vrai projecteur
+      const near = cars.filter((c) => c !== player && !c.gone && LAMPS[c.kind || 'stock']).map((c) => [c, (c.x - player.x) ** 2 + (c.z - player.z) ** 2]).sort((a, b) => a[1] - b[1]);
+      act.forEach((s, i) => { const c = near[i] && near[i][0]; if (!c) { s.intensity = 0; return; } s.intensity = 1.5 * LUX * 0.6; const sn = Math.sin(c.th), cs = Math.cos(c.th); s.position.set(c.x + sn * 1.5, c.y + 2.0, c.z + cs * 1.5); s.target.position.set(c.x + sn * 36, c.y, c.z + cs * 36); s.target.updateMatrixWorld(); });
+    }
     if (spot && spot.visible) {
       const sn = Math.sin(player.th), cs = Math.cos(player.th);
+      spot.color.setHex(player.lampCol || 0xfff2d0);          // couleur des phares choisie dans la personnalisation
       spot.position.set(player.x + sn * 1.5, player.y + 2.2, player.z + cs * 1.5); spotTarget.position.set(player.x + sn * 40, player.y, player.z + cs * 40); spotTarget.updateMatrixWorld();
     }
   }

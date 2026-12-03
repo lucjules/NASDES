@@ -236,7 +236,11 @@ const Game = {
   /* niveau de détail du décor : 0 léger · 1 moyen · 2 complet (Auto : moyen sur écran tactile) */
   /* rendu : 0 aucun effet · 1 grain des surfaces · 2 grain + ombres + reflets (Auto : 2 sur ordinateur, 1 sur écran tactile) */
   lookLevel() { return Gfx.conf(this.profile && this.profile.opt).look; },          // niveaux Bas → Hyper Max (04e-gfx.js)
-  sceneryLevel() { return Gfx.conf(this.profile && this.profile.opt).scen; },
+  sceneryLevel() { return Gfx.conf(this.profile && this.profile.opt).scen; },          // -1 : Ultra bas
+  /* distance d'affichage : plan lointain de la caméra, brouillard et ciel ramenés en dessous */
+  applyDraw() { const D = [900, 1800, 4500][this.profile.opt.draw == null ? 2 : this.profile.opt.draw]; this.drawFar = D; if (this.camera.far !== D) { this.camera.far = D; this.camera.updateProjectionMatrix(); } if (this.sky) this.sky.scale.setScalar(Math.min(1, D * 0.9 / 2600)); this._wlFirst = false; },
+  /* images/s maximales (0 = celles de l'écran) ; économie de batterie : 30 en course, 15 dans les menus */
+  frameCap() { const o = Save.opt; if (o.battery) return this.race && (this.race.state === 'menu' || this.overlayOpen()) ? 15 : 30; return [30, 60, 0][o.fpsCap == null ? 2 : o.fpsCap]; },
   /* détail des voitures : reconstruit les carrosseries quand il change */
   applyLod() {
     const l = Gfx.conf(this.profile && this.profile.opt).lod; if (l === CarLOD.lv) return; CarLOD.lv = l;
@@ -367,7 +371,7 @@ const Game = {
     const p = this.player;
     if (car === p) {
       ChaseCam.shake = Math.min(1.3, ChaseCam.shake + spd * 0.045); Sound.thud(spd); if (spd > 5) Sfx.crunch(spd);
-      if (this.profile.opt.vib && navigator.vibrate) { try { navigator.vibrate(Math.round(clamp(30 + spd * 6, 30, 220))); } catch (e) {} }
+      if (this.rumble) this.rumble('hit', clamp(spd / 25, 0.2, 1), Math.round(clamp(30 + spd * 6, 30, 220)));          // vibrations par type (15u-ui3.js)
       if (spd > 8) this.toast(done >= 25 ? 'GROS CHOC !' : 'CHOC !', 800);
     } else if (Math.hypot(car.x - p.x, car.z - p.z) < 40) { ChaseCam.shake = Math.min(1.3, ChaseCam.shake + Math.min(0.4, spd * 0.01)); Sound.thud(spd * 0.5); }
     if (car.out && !wasOut) this.carOut(car);
@@ -606,9 +610,10 @@ const Game = {
     Assist.level = o.assist; this.player.manual = o.gearbox === 1;
     Sound.setMix({ eng: VOLUMES[o.veng == null ? 3 : o.veng] / 1, fx: VOLUMES[o.vfx == null ? 3 : o.vfx], mus: VOLUMES[o.vmus == null ? 2 : o.vmus] });
     const B = document.body, st = document.documentElement.style;
-    B.classList.toggle('arrows', !!o.scheme); B.classList.toggle('lefty', !!o.hand); B.classList.toggle('autogas', !!o.autogas);
+    B.classList.toggle('arrows', o.scheme === 1); B.classList.toggle('slide', o.scheme === 2); IN.wheelMax = [1.22, 1.75, 2.62][o.wheelang == null ? 1 : o.wheelang]; B.classList.toggle('lefty', !!o.hand); B.classList.toggle('autogas', !!o.autogas);
     st.setProperty('--ts', TSIZES[o.tsize]); st.setProperty('--to', TOPACS[o.topac]); st.setProperty('--hs', HUDS[o.hud]);
-    this.applyQuality(); this.applyLod(); Look.apply(this, this.lookLevel());
+    this.applyQuality(); this.applyLod(); Look.apply(this, this.lookLevel()); this.applyDraw();
+    B.classList.toggle('showfps', !!o.showFps);
     B.classList.toggle('nomap', !o.map); B.classList.toggle('manual', o.gearbox === 1);
     for (let i = 0; i < 3; i++) { B.classList.toggle('cb' + i, (o.cb || 0) === i); B.classList.toggle('txt' + i, (o.txt || 0) === i); }
     B.classList.toggle('lessmotion', !!o.motion); B.classList.toggle('onehand', !!o.onehand && Input.state.touch); if (o.onehand && Input.state.touch) B.classList.add('autogas');
@@ -618,7 +623,7 @@ const Game = {
   weatherLook(dt) {
     const L = this.look; if (!L) return; const r = Weather.rain, w = Weather.wet, f = this.scene.fog;
     this._wl = (this._wl || 0) + dt; if (this._wl < 0.1 && !this._wlFirst) return; this._wl = 0; this._wlFirst = true;
-    this.scene.background.copy(L.bg).lerp(GREY, 0.55 * r); f.color.copy(this.scene.background); f.near = 700 * (1 - 0.55 * r) * (L.fog || 1); f.far = 2900 * (1 - 0.6 * r) * (L.fog || 1);          // brume légère à l'aube
+    this.scene.background.copy(L.bg).lerp(GREY, 0.55 * r); f.color.copy(this.scene.background); f.far = Math.min(2900 * (1 - 0.6 * r) * (L.fog || 1), (this.drawFar || 4500) * 0.92); f.near = Math.min(700 * (1 - 0.55 * r) * (L.fog || 1), f.far * 0.45);          // brume légère à l'aube
     this.hemi.intensity = L.hemi * (1 - 0.2 * r) * LUX; this.sun.intensity = L.sun * (1 - 0.65 * r) * LUX; this.sky.material.color.copy(L.tint).lerp(GREY, 0.45 * r);
     const wm = this.envGroup.children[0]; if (wm && wm.material) wm.material.color.setScalar(lin(1 - 0.22 * w));
   },
@@ -803,7 +808,7 @@ const Game = {
   showHow() { this.howOpen = true; this.renderHow(); $('howto').classList.add('on'); },
   renderHow() {
     const kv = (a, b) => '<div class="kv"><b>' + T(a) + '</b><span>' + b + '</span></div>', hd = (t, top) => '<h3' + (top ? ' style="margin-top:12px"' : '') + '>' + T(t) + '</h3>';
-    $('howL').innerHTML = hd('COMMANDES') + kv('Gaz', '↑ · Z · W') + kv('Frein / marche arrière', '↓ · S · ' + T('Espace')) + kv('Direction', '← → · Q D · A D') + kv('Stands', T('E (arrêt auto)')) + kv('Caméra', 'C') + kv('Replacer la voiture', 'R') + kv('Rétroviseur', 'M') + kv('Pause · réglages', 'P · ' + T('Échap')) + kv('Recommencer', T('Entrée')) +
+    $('howL').innerHTML = hd('COMMANDES') + kv('Gaz', '↑ · Z · W') + kv('Frein / marche arrière', '↓ · S · ' + T('Espace')) + kv('Direction', '← → · Q D · A D') + kv('Stands', T('E (arrêt auto)')) + kv('Caméra', 'C') + kv('Replacer la voiture', 'R') + kv('Rétroviseur', 'M') + kv('Station de radio', 'N') + kv('Pause · réglages', 'P · ' + T('Échap')) + kv('Recommencer', T('Entrée')) +
       hd('TACTILE', 1) + kv('Volant ou flèches', T('au choix dans RÉGLAGES · CALIBRAGE')) + kv('GAZ · FREIN', T('boutons à droite')) + kv('STANDS', T('au-dessus du frein')) +
       hd('MANETTE ET VOLANT DE JEU', 1) + kv('Direction', T('stick gauche ou volant')) + kv('GAZ · FREIN', T('gâchettes RT · LT ou pédales')) + kv('Touches', T('remappables dans le calibrage'));
     $('howR').innerHTML = hd('RÈGLES') + ['Course sur ovale, dans le sens inverse des aiguilles d\'une montre. À chaque arrivée : <b>gain de position</b>, <b>prime par dépassement</b> et <b>contrats de sponsors</b>, à dépenser au <b>garage</b>.',
@@ -1382,7 +1387,8 @@ const Game = {
     const P = this.perf; P.acc += rawDt; P.n++;
     if (P.acc < 1.5) return;
     this.fps = P.n / P.acc; P.acc = 0; P.n = 0;
-    if (document.body.classList.contains('debug')) $('fps').textContent = this.fps.toFixed(0) + ' fps · ' + T('échelle') + ' ' + P.ratio.toFixed(2);
+    if (document.body.classList.contains('debug') || document.body.classList.contains('showfps')) $('fps').textContent = this.fps.toFixed(0) + ' i/s · ' + T('échelle') + ' ' + P.ratio.toFixed(2);
+    this.perfWatch();
     if (!P.adaptive) return;
     let r = P.ratio;
     if (this.fps < 48 && r > P.min) { r = Math.max(P.min, r - 0.15); P.good = 0; }
