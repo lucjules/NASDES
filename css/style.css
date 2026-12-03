@@ -697,3 +697,10 @@ body.replay #feHud,body.replay #driftHud,body.photo #feHud,body.photo #driftHud{
 .fundrawer.open{transform:none}.fundrawer .fdh{display:flex;justify-content:space-between;align-items:center}.fundrawer .fdh b{font:800 22px/1 'Barlow Condensed',sans-serif}
 .fundrawer .qcat{display:block;text-align:left;padding:12px}.fundrawer .qcat b{display:block;font-size:16px}.fundrawer .qcat small{display:block;color:#a7b1cc;font-size:13px;margin-top:3px;white-space:normal}
 @media (prefers-reduced-motion:reduce){.fundrawer{transition:none}}
+/* personnalisation (OVALIA 3 · lot 5) */
+.stkedit{border-left:3px solid rgba(255,255,255,.18);padding-left:8px;margin:6px 0}
+.stkdot,.lvdot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:2px solid rgba(255,255,255,.35)}
+.lvdot{width:14px;height:14px;border-width:3px}
+.lvslot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:13px;font-weight:700}
+.lvslot .chips{margin:0}
+textarea.lvcode,input.lvcode{display:block;width:100%;box-sizing:border-box;margin:8px 0 4px;background:rgba(0,0,0,.35);color:#e8eef8;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:6px 8px;font:12px/1.3 ui-monospace,Menlo,Consolas,monospace;resize:vertical;user-select:text;-webkit-user-select:text}

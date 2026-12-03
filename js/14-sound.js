@@ -38,9 +38,9 @@ const Sound = (() => {
   function update(p, cars, running, idle) {
     if (!live() || !eng) return;
     const t = ctx.currentTime, v = Math.hypot(p.vx, p.vz), thr = running ? p.thr : 0, P = PROF[p.kind] || PROF.stock, rpm = running ? clamp(p.rpm == null ? v / 75 : p.rpm, 0.12, 1.05) : 0.14;
-    const hz = P.b + P.s * rpm, limiter = running && rpm >= 0.995 && thr > 0.5;
-    eng.o1.frequency.setTargetAtTime(hz, t, 0.035); eng.o2.frequency.setTargetAtTime(hz * 0.5, t, 0.035); eng.o3.frequency.setTargetAtTime(hz * 2.01, t, 0.035); eng.g2.gain.setTargetAtTime(P.w, t, 0.2);
-    eng.f.frequency.setTargetAtTime(P.f0 + P.fs * rpm * (0.45 + 0.55 * thr), t, 0.05);
+    const sv = p.sndVar | 0, hz = (P.b + P.s * rpm) * (sv === 1 ? 0.8 : sv === 2 ? 1.17 : 1), limiter = running && rpm >= 0.995 && thr > 0.5;          // variante choisie dans la personnalisation : grave ou rageur
+    eng.o1.frequency.setTargetAtTime(hz, t, 0.035); eng.o2.frequency.setTargetAtTime(hz * 0.5, t, 0.035); eng.o3.frequency.setTargetAtTime(hz * 2.01, t, 0.035); eng.g2.gain.setTargetAtTime(P.w * (sv === 1 ? 1.6 : sv === 2 ? 0.7 : 1), t, 0.2);
+    eng.f.frequency.setTargetAtTime((P.f0 + P.fs * rpm * (0.45 + 0.55 * thr)) * (sv === 2 ? 1.3 : sv === 1 ? 0.85 : 1), t, 0.05);
     let gn = running ? 0.06 + 0.12 * thr + 0.05 * rpm : idle ? 0.045 : 0;
     if (limiter && Math.random() < 0.4) gn *= 0.25;                                     // rupteur : le moteur hache
     if (p.gear !== prevGear) { if (prevGear && running) { gn *= 0.3; shiftClick(p.gear > prevGear ? 1 : -1); } prevGear = p.gear; }        // passage de rapport : coupure brève

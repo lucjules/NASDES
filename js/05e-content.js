@@ -87,8 +87,8 @@ function contentBody(kind, bodyHex, accentHex, lv) {
   };
   const head = (x, y, z, s, always) => {          // casque : toujours visible dans un cockpit ouvert
     if (!always) { if (typeof helmet === 'function') helmet(B, x, y, z, s, acc); return; }
-    const H = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y, z));
-    B.addGeo(new THREE.SphereGeometry(0.16, CarLOD.lv >= 2 ? 10 : 6, CarLOD.lv >= 2 ? 8 : 4), H, (cx, cy, cz, nx, ny, nz) => (nz > 0.45 && Math.abs(ny) < 0.45 ? dark : acc), 0);
+    const hcol = helmCol(acc), H = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y, z));
+    B.addGeo(new THREE.SphereGeometry(0.16, CarLOD.lv >= 2 ? 10 : 6, CarLOD.lv >= 2 ? 8 : 4), H, (cx, cy, cz, nx, ny, nz) => (nz > 0.45 && Math.abs(ny) < 0.45 ? dark : hcol), 0);
   };
   const cab = (ny) => (ny > 0.6 ? body : ny < -0.5 ? dark : glass);
   if (kind === 'late') {                                         // late model : caisse en coin, nez bas, grand becquet plat

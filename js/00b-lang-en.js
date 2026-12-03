@@ -1686,3 +1686,30 @@ Object.assign(I18N.en, {
 "Courir une course de Late models": "Run a Late models race", "Monter sur un podium en Late models": "Finish on the podium in Late models", "Gagner une course de Sprint cars": "Win a Sprint cars race",
 "Finir dans les 5 premiers d'une saison de Modifieds": "Finish in the top 5 of a Modifieds season", "Monter sur un podium en GT": "Finish on the podium in GT", "Monter sur un podium en Monoplaces": "Finish on the podium in Single-seaters"
 });
+/* OVALIA 3 · lot 5 : personnalisation */
+Object.assign(I18N.en, {
+  'Trois zones': 'Three zones', 'Dégradé vertical': 'Vertical fade', 'Dégradé diagonal': 'Diagonal fade',
+  'ZONES ET DÉGRADÉS': 'ZONES AND FADES', 'AUTOCOLLANTS': 'STICKERS', 'MODÈLE DE JANTES ET PNEUS': 'RIM STYLE AND TYRES', 'NÉONS': 'NEONS', 'PHARES': 'HEADLIGHTS',
+  'CASQUE ET COMBINAISON': 'HELMET AND SUIT', 'NUMÉRO : POSITION ET STYLE': 'NUMBER: POSITION AND STYLE', 'SON DU MOTEUR': 'ENGINE SOUND', 'LIVRÉES ENREGISTRÉES': 'SAVED LIVERIES', 'CODE DE PARTAGE': 'SHARE CODE',
+  'Cinq branches': 'Five spokes', 'Multibranches': 'Multi-spoke', 'Pleine': 'Solid disc', 'Six doubles': 'Six twin spokes', 'Trois branches': 'Three spokes',
+  'Pneus noirs': 'Plain black', 'Lettres blanches': 'White letters', 'Lettres jaunes': 'Yellow letters', 'Flanc blanc': 'Whitewall',
+  'Blanc': 'White', 'Halogène jaune': 'Yellow halogen', 'Xénon bleuté': 'Bluish xenon', 'LED': 'LED', 'Ambre rétro': 'Retro amber', 'Couleur libre': 'Custom colour',
+  'Uni': 'Plain', 'Bande': 'Stripe', 'Bicolore': 'Two-tone', 'Visière cerclée': 'Ringed visor',
+  'Portières et toit': 'Doors and roof', 'Portières': 'Doors', 'Toit': 'Roof', 'Capot': 'Bonnet', 'Arrière': 'Rear',
+  'Contour fin': 'Thin outline', 'Contour épais': 'Thick outline', 'Sans contour': 'No outline', 'Ombre portée': 'Drop shadow',
+  'Standard': 'Standard', 'Grave': 'Deep', 'Rageur': 'Angry',
+  'Étoile': 'Star', 'Rond': 'Circle', 'Éclair': 'Lightning', 'Flamme': 'Flame', 'Cœur': 'Heart', 'Damier': 'Checkers', 'Couronne': 'Crown', 'Ailes': 'Wings',
+  'Zone 3 (bas de caisse)': 'Zone 3 (lower body)', 'Motifs « Trois zones », « Dégradé vertical » et « Dégradé diagonal » : carrosserie en haut, accent au milieu, zone 3 en bas.': '"Three zones", "Vertical fade" and "Diagonal fade" patterns: body colour on top, accent in the middle, zone 3 at the bottom.',
+  'Couleur': 'Colour', 'Retirer': 'Remove', 'Aucun': 'None', 'Néon': 'Neon', 'Casque': 'Helmet', 'Décor': 'Design', 'Combinaison': 'Suit',
+  'Jusqu\'à {n} autocollants sur la coque : capot, portières (des deux côtés), toit ou arrière. Flèches pour les déplacer, − et + pour la taille, ↻ pour tourner.': 'Up to {n} stickers on the body: bonnet, doors (both sides), roof or rear. Arrows move them, − and + change the size, ↻ rotates.',
+  'Jantes et lettrage visibles de près à partir du niveau Haut.': 'Rims and lettering show up close from the High level.',
+  'Lumière sous la voiture, surtout visible de nuit.': 'Light under the car, best seen at night.',
+  'Optiques, faisceaux et halos de nuit. Les feux arrière restent rouges.': 'Lenses, beams and night glow. Tail lights stay red.',
+  'Le pilote se voit à travers les vitres à partir du niveau Hyper.': 'The driver can be seen through the windows from the Hyper level.',
+  'Variante du son de ta voiture, dans toutes les catégories.': 'Sound variant for your car, in every category.',
+  'Catégorie : {k}': 'Category: {k}', 'Enregistrer': 'Save', 'Charger': 'Load', 'Emplacement {n}': 'Slot {n}', 'vide': 'empty',
+  'La livrée d\'une catégorie s\'applique toute seule quand tu cours dans cette catégorie. Ton numéro ne change pas.': 'A category livery is applied automatically whenever you race in that category. Your number stays the same.',
+  'Afficher et copier mon code': 'Show and copy my code', 'Mon code': 'My code', 'Colle un code OVL1:… ici': 'Paste an OVL1:… code here', 'Code à importer': 'Code to import', 'Importer la livrée': 'Import livery',
+  'Les éléments pas encore débloqués reviennent au réglage de base.': 'Items you have not unlocked yet fall back to the default.',
+  'Livrée enregistrée': 'Livery saved', 'Livrée chargée': 'Livery loaded', 'Code copié': 'Code copied', 'Code de livrée invalide': 'Invalid livery code', 'Livrée importée': 'Livery imported'
+});
