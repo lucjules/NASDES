@@ -164,10 +164,10 @@ const DmgVis = (() => {
       if (car._sunk) { car.pivot.position.y = 0; car._sunk = false; }
       if (g) g.visible = false; car._flatW = null;
     }
-    // surchauffe : vapeur blanche par la calandre
+    // surchauffe : vapeur blanche au-dessus du moteur
     if ((car.heat || 0) > 122 && near && LV >= 1) {
       car._stA = (car._stA || 0) + dt * Math.min(10, (car.heat - 122) * 0.5);
-      while (car._stA >= 1) { car._stA -= 1; const sn = Math.sin(car.th), cs = Math.cos(car.th), b = bounds(car); FX.smoke(car.x + sn * (b.max.z - 0.3), car.y + 0.7, car.z + cs * (b.max.z - 0.3), car.vx * 0.9, 1.4, car.vz * 0.9, 0.3, 0.8, 0.92, 0.94, 0.96, 0.32); }
+      while (car._stA >= 1) { car._stA -= 1; const sn = Math.sin(car.th), cs = Math.cos(car.th), E = engineAt(car); FX.smoke(car.x + sn * E[2] + cs * E[0], car.y + E[1] - 0.1, car.z + cs * E[2] - sn * E[0], car.vx * 0.9, 1.4, car.vz * 0.9, 0.3, 0.8, 0.92, 0.94, 0.96, 0.32); }
     }
     void ZV;
   }

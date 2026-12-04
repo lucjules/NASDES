@@ -32,6 +32,12 @@ function deform(geo, fn) {   // déforme les sommets d'un BoxGeometry (fn modifi
 
 /* taille de chaque véhicule pour les chocs (m) : longueur, largeur, masse minimale (kg, pilote compris), mesurées sur sa silhouette.
    Avant, tous les véhicules avaient la boîte d'une voiture (4,8 × 1,96 m) : 30 karts sur une piste de 12 m se percutaient sans cesse. */
+/* emplacement du moteur (repère de la voiture : x vers la gauche, y vers le haut, z vers l'avant) : la fumée et le feu en sortent.
+   Moteur avant par défaut ; arrière ou central pour les monoplaces et les prototypes ; à droite du pilote sur un kart */
+const ENGINE_AT = { kart: [-0.37, 0.38, -0.35], mower: [0, 0.75, 0.55], f1: [0, 0.85, -1.3], indy: [0, 0.85, -1.3], fe: [0, 0.6, -1.1], hyper: [0, 0.95, -1.3], proto: [0, 0.95, -1.3],
+  monster: [0, 2.2, 1.3], sprint: [0, 1.05, 1.3], midget: [0, 0.95, 0.95], legends: [0, 0.95, 1.1], smod: [0, 1.05, 1.4], truck: [0, 1.3, 1.9] };
+const engineAt = (car) => ENGINE_AT[car.kind] || [0, 0.9, 1.7];
+let HEAD_LOG = null;          // position du casque du pilote, notée à la construction de la carrosserie (vue cockpit)
 const VEH_DIM = { kart: [1.85, 1.4, 150], mower: [2.05, 1.45, 220], midget: [3.3, 2.0, 450], legends: [3.5, 1.95, 550], smod: [4.0, 2.1, 650], rx: [4.2, 2.0, 1000], mod: [4.3, 2.2, 900], sprint: [4.3, 2.3, 600], monster: [5.1, 3.4, 2000] };
 /* marche arrière la plus rapide (m/s) : avant, 43 km/h pour tous ; un kart n'en a pas en vrai (le pilote pousse) : on garde un petit recul */
 const VEH_REV = { kart: 2.5, mower: 2.5, midget: 4, sprint: 4, smod: 4, monster: 5 };
@@ -76,7 +82,7 @@ function buildCarGeometry(bodyHex, accentHex, lv) {
   for (const sx of [-1, 1]) for (const sz of [1.5, -1.5]) {
     B.addGeo(wheelG(), M.makeTranslation(sx * 0.86, 0.33, sz), (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0);       // pneu rond (10 pans), flanc un peu plus clair
     B.addGeo(rimG(), M.makeTranslation(sx * 0.94, 0.33, sz), (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0);              // jante
-    rimSpokes(B, M, sx * 1.12, 0.33, sz, 0.2, hub); WHEEL_LOG.push({ x: sx * 1.1, y: 0.33, z: sz, r: 0.17 });          // Hyper : rayons ; position du disque de frein
+    rimSpokes(B, M, sx * 1.12, 0.33, sz, 0.2, hub); WHEEL_LOG.push({ x: sx * 1.1, y: 0.33, z: sz, r: 0.17, xi: sx * 0.69 });          // Hyper : rayons ; position du disque de frein
   }
   // aileron, lame avant, feux
   if (wg !== 3) B.addGeo(new THREE.BoxGeometry(1.8, 0.07, 0.42), M.makeTranslation(0, wy, -2.2), () => acc, 0, 1);       // pièce 1 : aileron
