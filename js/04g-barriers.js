@@ -117,7 +117,7 @@ const Cones = (() => {
       for (const car of cars) {
         if (car.gone) continue; const dx = c.x - car.x, dz = c.z - car.z; if (dx * dx + dz * dz > 2.9 * 2.9) continue;
         const sn = Math.sin(car.th), cs = Math.cos(car.th), fwd = dx * sn + dz * cs, side = dx * cs - dz * sn;
-        if (Math.abs(fwd) > CFG.car.length / 2 + 0.2 || Math.abs(side) > CFG.car.width / 2 + 0.2) continue;
+        if (Math.abs(fwd) > (car.hl || 2.4) + 0.2 || Math.abs(side) > (car.hw || 0.98) + 0.2) continue;
         const v = Math.hypot(car.vx, car.vz); if (v < 0.8 || c.fly) continue;
         // renversé : il part devant la voiture, tourne sur lui-même et retombe couché
         c.fly = true; c.down = true; c.vx = car.vx * 0.9 + (Math.random() - 0.5) * 3 + (side >= 0 ? cs : -cs) * 1.5; c.vz = car.vz * 0.9 + (Math.random() - 0.5) * 3 - (side >= 0 ? sn : -sn) * 1.5; c.vy = 1.5 + Math.min(5, v * 0.12); c.w = 6 + Math.random() * 8; c.ry = Math.atan2(c.vx, c.vz);

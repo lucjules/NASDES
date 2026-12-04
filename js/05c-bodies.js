@@ -21,7 +21,7 @@ const DISC = Object.fromEntries(DISCIPLINES.map((d) => [d.id, d]));
 function applyDiscipline(car, d) {
   const k = (d || DISCIPLINES[0]).k, P = car.P, dirt = Track.def && Track.def.surface === 'dirt';
   P.vMax *= k.vMax; P.accel *= k.accel; P.grip *= k.grip * (dirt && k.dirt ? k.dirt : 1); P.brake *= k.brake; P.wear *= k.wear; P.draftK = (P.draftK || 1) * k.draft;
-  car.mass = Math.max(700, (car.mass || CFG.car.mass) + k.mass); car.inertia = car.mass * (CFG.car.length ** 2 + CFG.car.width ** 2) / 12;
+  setVehDim(car, (d || DISCIPLINES[0]).body); car.mass = Math.max(car.minMass, (car.mass || CFG.car.mass) + k.mass); car.inertia = carInertia(car);         // taille et poids réels du véhicule
 }
 
 /* ---------- silhouettes : même découpage en pièces (1 aileron, 2 lame avant, 3-4 rétroviseurs), mêmes roues ---------- */
@@ -76,7 +76,7 @@ function buildBodyDecals(kind, num) {
 function rebuildCar(car, kind, lv) {
   const g = buildBody(kind, car.color, car.accent, lv); car.bodyMesh.geometry.dispose(); car.geo = g; car.bodyMesh.geometry = g;
   car.restPos = g.attributes.position.array.slice(); car.baseCol = g.attributes.color.array.slice(); car.dentAmt = new Float32Array(g.attributes.position.count);
-  car.decals.geometry.dispose(); car.decals.geometry = buildBodyDecals(kind, car.num); car.kind = kind || 'stock'; car.lost = 0; car.lod = CarLOD.lv;
+  car.decals.geometry.dispose(); car.decals.geometry = buildBodyDecals(kind, car.num); car.kind = kind || 'stock'; setVehDim(car, car.kind); { const bg = brakeGeoFor(car.kind); car.noBrakeLt = !bg; if (bg) car.brakeMesh.geometry = bg; } car.lost = 0; car.lod = CarLOD.lv;
   car.decals.material = lv && (lv.font || (lv.ncol != null && lv.ncol !== 0xffffff)) ? digitAtlas(lv.font | 0, lv.ncol == null ? 0xffffff : lv.ncol) : decalMat;
   car.livery = lv || null; setLogos(car, lv && lv.logo != null ? lv.logo : car.idx % 8);
 }

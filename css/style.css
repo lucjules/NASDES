@@ -867,3 +867,8 @@ body.duo3 .duohud,body.duo4 .duohud{font-size:12px;padding:4px 8px}
 /* bandeau de mise à jour (17-pwa.js) */
 #updBar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9999;background:var(--y,#ffd23f);color:#1a1300;font:700 15px var(--fb,sans-serif);padding:11px 18px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:pointer;max-width:92vw;text-align:center}
 @media (max-width:980px) and (min-width:621px){.doors{grid-template-columns:repeat(2,minmax(0,1fr))}.door{height:clamp(130px,26vmin,220px)}}
+/* Audit joueur (lot 1) : onglets de la course rapide sur leur propre ligne (avant : « Éditeur » passait à la ligne), longueur sous chaque circuit, bouton de départ sur une ligne */
+#quick .scrhead{flex-wrap:wrap}#quick .qtabs{margin-left:0;width:100%;order:3;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#quick .qtabs::-webkit-scrollbar{display:none}
+#quick .qtab{flex:1 1 auto;text-align:center}
+.qtrk span small{display:block;font-size:11.5px;font-weight:500;opacity:.65;margin-top:2px}
+.btn.qgo{white-space:nowrap}.btn.qgo small{font-size:.6em}

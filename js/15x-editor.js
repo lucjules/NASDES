@@ -442,12 +442,12 @@ Object.assign(Game, {
     if (k === 'edrel') return this.edMut((x) => { if (p[0] === 'seed') x.sd = 1 + Math.floor(Math.random() * 99998); else x.rel = +p[0]; });
   },
   /* les catégories « fun » et « joker » n'ont pas tes circuits : on repasse en Stock pour y courir */
-  edCatFor(id) { const q = quickCfg(), k = CAT[q.cat]; if (!k || !catPlayable(k) || !DISC[k.disc].tracks.includes(id)) q.cat = 'stock'; },
+  edCatFor(id) { const q = quickCfg(), k = CAT[q.cat]; if (!k || !catFree(k) || !DISC[k.disc].tracks.includes(id)) q.cat = 'stock'; },
   /* ESSAYER : contre-la-montre immédiat sur le circuit */
   edTry() {
     const c = this.edCur(); if (!c) return;
     const S = CE.solve(c); if (!S.ok || !TRACKS[c.id]) { this.toast(T(S.issues[0] || 'Le circuit n\'est pas valide'), 2600); return; }
-    let k = CAT[quickCfg().cat]; if (!catPlayable(k) || !DISC[k.disc].tracks.includes(c.id)) k = CAT.stock;
+    let k = CAT[quickCfg().cat]; if (!catFree(k) || !DISC[k.disc].tracks.includes(c.id)) k = CAT.stock;
     this.persist(); this.hideQuick(); Save.clearOver(); this._edBack = true; this.startTT(c.id, k.disc, k.id + ':' + c.id);
   }
 });

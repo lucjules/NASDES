@@ -208,7 +208,7 @@ const Game = {
       car.fuel = car === this.player ? FUEL.tank * this.playerSetup().fuel / 10 : FUEL.tank * (0.9 + 0.1 * this.rand()); car.fuelPerLap = 0; car.fuelAtLap = car.fuel;
       car.resetDamage(); car.pit = null; car.pitStops = 0; car.lastPitLap = -99; car.retired = false; car.place(s, lat);
       car.dist = s; car.prevS = car.pj.s; car.lapIdx = -1; car.lapStart = 0; car.lastLap = car.bestLap = NaN; car.lapNo = 1;
-      car.finished = false; car.finishPos = 0; car.finishTime = NaN; car.draft = 0; car.rank = k + 1;
+      car.finished = false; car.finishPos = 0; car.finishTime = NaN; car.finishDist = NaN; car.draft = 0; car.rank = k + 1;
       if (car === this.player) { car.ai = null; car.ctrl = this.playerCtrl; }
       else { AI.make(car, this.rng, lat, true); const r = this.rand(); car.ai.strat = r < 0.2 ? 'early' : r < 0.4 ? 'late' : r < 0.55 ? 'two' : r < 0.7 ? 'save' : 'std'; }   // stratégie de stands
     }
@@ -678,7 +678,7 @@ const Game = {
     car.P = { vMax: (B.vMax + E.engine.vMax * U.engine + dv.vMax + tb * 1.6) * KL.vMax, accel: (B.accel + E.engine.accel * U.engine + dv.accel) * KL.accel, grip: (B.grip + E.tires.grip * U.tires + dv.grip + tb * 0.5) * KL.grip, brake: (B.brake + E.tires.brake * U.tires + dv.brake) * KL.brake,
       wear: B.wear * (1 - E.tires.wear * U.tires - dv.wear) * KL.wear, armor: B.armor * (1 - E.body.armor * U.body - dv.armor) };
     car.P.draftK = 1; car.P.fuelK = 1; car.P.rainK = 0; car.P.restartK = 0; car.P.fragile = 1; car.P.heatAdd = 0;
-    car.mass = Career2.applyBranches(U, cr ? this.profile.br : ZERO_UP, car.P, CFG.car.mass + E.body.mass * U.body + KL.mass); if (cr) Career2.applySkills(cr, car.P); car.inertia = car.mass * (CFG.car.length ** 2 + CFG.car.width ** 2) / 12;
+    car.mass = Career2.applyBranches(U, cr ? this.profile.br : ZERO_UP, car.P, CFG.car.mass + E.body.mass * U.body + KL.mass); if (cr) Career2.applySkills(cr, car.P); setVehDim(car, this.curDisc ? this.curDisc.body : 'stock'); car.inertia = carInertia(car);
     if (car === this.player) car.S = Object.assign({}, this.playerSetup());
     if (this.curDisc) applyDiscipline(car, this.curDisc);
   },
@@ -1159,7 +1159,7 @@ const Game = {
         R.laps++; R.gwc = (R.gwc || 0) + 1; this.flagBanner = { txt: 'PROLONGATION', cls: 'yel', until: this.time + 2.5 }; this.toast('Prolongation : il faudra 2 tours en vert', 2600);
       }
       if (idx >= R.laps && !c.finished) {
-        c.finished = true; c.finishPos = ++R.finishCount; c.finishTime = tCross - R.greenTime;
+        c.finished = true; c.finishPos = ++R.finishCount; c.finishTime = tCross - R.greenTime; c.finishDist = c.dist;
         if (c === this.player) this.onPlayerFinish();
       }
     }
@@ -1244,8 +1244,15 @@ const Game = {
     if (c.gone || c.out) return T('ABD');
     if (c.finished) return c === lead ? T('FIN') : '+' + ((c.finishTime - lead.finishTime)).toFixed(1);
     if (c === lead) return T('LEADER');
+    // écart en secondes : distance de retard divisée par la vitesse moyenne réelle d'un tour (et non plus une vitesse fixe de 234 km/h, fausse pour un kart)
+    const R = this.race, lap = (x) => (x && isFinite(x.lastLap) && x.lastLap > 0 && x.lastLap < 1e6 ? x.lastLap : 0), v = Track.total / (lap(c) || lap(lead) || Track.def.lapEst || 40);
+    if (lead.finished) {          // le vainqueur a passé la ligne : temps déjà écoulé depuis son arrivée + ce qu'il reste à faire
+      const ref = isFinite(lead.finishDist) ? lead.finishDist : lead.dist, d = ref - c.dist;
+      if (d >= Track.total) return '+' + Math.floor(d / Track.total) + ' ' + T('T');
+      return '+' + Math.max(0, this.time - R.greenTime - lead.finishTime + Math.max(0, d) / v).toFixed(1);
+    }
     const d = lead.dist - c.dist;
-    return d >= Track.total ? '+' + Math.floor(d / Track.total) + ' ' + T('T') : '+' + (d / 65).toFixed(1);
+    return d >= Track.total ? '+' + Math.floor(d / Track.total) + ' ' + T('T') : '+' + (d / v).toFixed(1);
   },
   drawTower() {
     const o = this.order, p = this.player; let h = '';
@@ -1264,8 +1271,7 @@ const Game = {
       : T('Tu termines {r} sur {n} · temps {t}', { r: ord(p.rank), n: o.length, t: fmtTime(p.finishTime) });
     const row = (c) => '<div class="row' + (c === p ? ' me' : '') + '"><b>' + c.rank + '</b><i style="background:' + hex6(c.color) + '"></i><span>#' + c.num + ' ' + c.name + '</span><em>' +
       (c.finished ? (c === lead ? fmtTime(c.finishTime) : this.gapText(c)) : this.gapText(c)) + '</em></div>';
-    let h = ''; for (let i = 0; i < Math.min(10, o.length); i++) h += row(o[i]);
-    if (p.rank > 10) h += '<div class="gap">···</div>' + row(p);
+    let h = ''; for (let i = 0; i < o.length; i++) h += row(o[i]);          // tout le classement (la liste défile ; ta ligne reste visible)
     const l = $('resList'); if (l._h !== h) { l._h = h; l.innerHTML = h; }
     const r = this.report;
     if (r && r.special) {

@@ -31,7 +31,7 @@ const Starts = {
 function reDiscipline(c, from, to) {
   const a = from.k, b = to.k, P = c.P, dirt = Track.def && Track.def.surface === 'dirt', r = (x, y) => (x ? y / x : 1);
   P.vMax *= r(a.vMax, b.vMax); P.accel *= r(a.accel, b.accel); P.grip *= r(a.grip * (dirt && a.dirt ? a.dirt : 1), b.grip * (dirt && b.dirt ? b.dirt : 1)); P.brake *= r(a.brake, b.brake); P.wear *= r(a.wear, b.wear); P.draftK = (P.draftK || 1) * r(a.draft, b.draft);
-  c.mass = Math.max(700, c.mass + b.mass - a.mass); c.inertia = c.mass * (CFG.car.length ** 2 + CFG.car.width ** 2) / 12;
+  setVehDim(c, to.body); c.mass = Math.max(c.minMass, c.mass + b.mass - a.mass); c.inertia = carInertia(c);
 }
 
 Object.assign(Game, {
