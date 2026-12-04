@@ -475,7 +475,7 @@ const Game = {
         if (onTrack && c.stillT > 0.5 && !(c.out && c.stillT < 0.5)) blocking = true;
         // dépannage : épave hors d'usage immobile, voiture très abîmée ou bloquée trop longtemps (jamais le joueur valide)
         const stuck = c.stillT > 15 || (c.dmg >= 60 && c.stillT > 8);
-        if ((c.out && (c.stillT > 3 || c.outT > 8)) || (stuck && c !== this.player)) this.tow(c);
+        if ((c.out && (c.stillT > 3 || c.outT > 8)) || (stuck && c !== this.player && !c.pit)) this.tow(c);          // jamais une voiture en réparation à son stand
       }
     }
     if (R.flag === 'yellow') {

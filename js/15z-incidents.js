@@ -111,7 +111,7 @@ const Incidents = (() => {
       if (!z.end && (Math.floor(z.t) !== Math.floor(z.t - dt))) decide(G, z, prevIncident);          // une voiture immobilisée trop longtemps : on monte d'un cran
       // commissaires : jobs = épaves à dégager, débris à ramasser
       const jobs = [];
-      for (const c of z.cars) if (!c.gone && (c.out || ((c.stillT || 0) > 3 && c !== G.player) || (c === G.player && (c.stillT || 0) > 4 && onTrack(c)))) jobs.push({ car: c });
+      for (const c of z.cars) if (!c.gone && !c.pit && (c.out || ((c.stillT || 0) > 3 && c !== G.player) || (c === G.player && (c.stillT || 0) > 4 && onTrack(c)))) jobs.push({ car: c });
       for (const p of z.parts) if (p.on && p.zone === z) jobs.push({ part: p });
       for (const m of z.crew) work(G, z, m, jobs, dt);
       const busy = z.crew.some((m) => m.st !== 'home'), live = z.cars.some((c) => !c.gone && !c.out && (c.stillT || 0) > 1 && near(z, c.pj.s, 60)) || jobs.length > 0;
@@ -159,7 +159,7 @@ const Incidents = (() => {
       const j = jobs.find((q) => !z.crew.some((o) => o !== m && o.job && (o.job.car ? o.job.car === q.car : o.job.part === q.part)));
       if (j) { m.job = j; m.st = 'go'; }
     }
-    if (m.job && (m.job.car ? m.job.car.gone : !m.job.part.on || m.job.part.zone !== z)) { m.job = null; m.st = 'back'; }
+    if (m.job && (m.job.car ? m.job.car.gone || m.job.car.pit : !m.job.part.on || m.job.part.zone !== z)) { m.job = null; m.st = 'back'; }
     if (m.st === 'go' && m.job) { const o = m.job.car || m.job.part; const dx = o.x - m.x, dz = o.z - m.z, d = Math.hypot(dx, dz); m.tx = o.x - dx / (d || 1) * (m.job.car ? 2.6 : 0.6); m.tz = o.z - dz / (d || 1) * (m.job.car ? 2.6 : 0.6); }
     if (m.st === 'back') { m.tx = m.hx; m.tz = m.hz; }
     if (sp) {
@@ -174,7 +174,7 @@ const Incidents = (() => {
       if (j.part && m.t > 2.4) { Parts.remove(j.part); m.job = null; m.st = 'back'; }          // débris ramassé
       if (j.car && m.t > 5) {
         const c = j.car;
-        if (c.out || (c !== G.player && (c.stillT || 0) > 3)) G.tow(c);                           // épave évacuée (la dépanneuse / la grue)
+        if (!c.pit && (c.out || (c !== G.player && (c.stillT || 0) > 3))) G.tow(c);          // pas une voiture arrêtée à son stand                           // épave évacuée (la dépanneuse / la grue)
         m.job = null; m.st = 'back';
       }
     }
@@ -223,8 +223,8 @@ let prevIncident = null;
     if (z) Incidents.decide(this, z, prevIncident); else if (this.race.flag === 'yellow') prevIncident.call(this);
   };
   Rules.yellowPass = function (G2, dt) { Incidents.passCheck(G2, dt); };
-  const up = G.update; G.update = function (dt) { up.call(this, dt); try { Incidents.update(this, dt); } catch (e) { if (!this._incErr) { this._incErr = 1; console.warn(e); } } };
-  const sr = G.startRace; G.startRace = function (seed) { Incidents.clear(this); return sr.apply(this, arguments); };
+  const up = G.update; G.update = function (dt) { up.call(this, dt); try { Incidents.update(this, dt); if (!this.paused) Cones.update(dt, this.cars); } catch (e) { if (!this._incErr) { this._incErr = 1; console.warn(e); } } };          // cônes renversés (04g-barriers.js)
+  const sr = G.startRace; G.startRace = function (seed) { Incidents.clear(this); Cones.restore(); return sr.apply(this, arguments); };          // nouvelle course : cônes relevés
   /* bandeau du haut : jaune local près de soi, VSC */
   const hud = G.updateHud; G.updateHud = function (dt) {
     hud.call(this, dt); const R = this.race, p = this.player; if (!p || R.state !== 'green') return;
