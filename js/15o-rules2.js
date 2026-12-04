@@ -167,7 +167,7 @@ Rules.WHY.limits = 'limites de piste';
     if (!cr) this.sprintRun = false;
     if (this.sprintRun) this.flagBanner = { txt: T('COURSE SPRINT'), cls: 'fin', until: this.time + 2.4 };
     // lest des vainqueurs : 10 kg par victoire de la saison (50 kg au plus)
-    if (cr && Save.opt.ballast) for (const c of this.cars) { if (c.absent) continue; const w = (cr.table[c.id] && cr.table[c.id].w) || 0, kg = Math.min(50, 10 * w); if (kg) { c.mass += kg; c.inertia = c.mass * (CFG.car.length ** 2 + CFG.car.width ** 2) / 12; c.P.accel *= 1 - kg / 2400; } }
+    if (cr && Save.opt.ballast) for (const c of this.cars) { if (c.absent) continue; const w = (cr.table[c.id] && cr.table[c.id].w) || 0, kg = Math.min(50, 10 * w); if (kg) { c.mass += kg; c.inertia = carInertia(c); c.P.accel *= 1 - kg / 2400; } }
     // grille inversée partielle : les 8 premiers de la grille dans l'ordre inverse (sans qualifications)
     if (cr && Save.opt.revgrid && !this.special) { const grid = this.cars.filter((c) => !c.absent).sort((a, b) => a.rank - b.rank), head = grid.slice(0, 8).reverse(); Rules.regrid(this, head.concat(grid.slice(8))); this.gridSlots = this.cars.filter((c) => !c.absent).map((c) => ({ c, s: c.dist, lat: c.pj.lat, k: c.rank })); }
     for (const c of this.cars) { c.limitsN = 0; c.grain = 0; }

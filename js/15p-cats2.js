@@ -106,7 +106,7 @@ Object.assign(Game, {
   G.qCats = function (q) {
     const fun = CATEGORIES.filter((k) => k.fun);
     let h = CATEGORIES.filter((k) => !k.fun).map((k) => {
-      const ok = Save.unlocked(k.id), play = catPlayable(k), tip = !ok ? T(k.cond) : !play ? T('Arrive avec le nouveau contenu') : T(k.desc);
+      const ok = true, play = catFree(k), tip = !play ? T('Arrive avec le nouveau contenu') : T(k.desc);
       return '<div class="qcat' + (q.cat === k.id ? ' on' : '') + (play ? '' : ' off') + '"' + (play ? ' data-q="cat:' + k.id + '" role="button"' : ' aria-disabled="true"') + ' title="' + escH(tip) + '">' + (ok ? '' : ICON.lock) + escH(T(k.name)) + '</div>';
     }).join('');
     const onFun = fun.some((k) => k.id === q.cat);

@@ -23,7 +23,7 @@ const hex6 = (n) => '#' + n.toString(16).padStart(6, '0');
 const AIProg = { v: 0, g: 0, a: 0, b: 0, seed: 0, drivers: null, tr: null };   // seed ≠ 0 (carrière) : chaque pilote adverse garde le même niveau et la même agressivité toute la carrière   // les adversaires progressent d'une course à l'autre (fixé par Game.startRace)
 const AI = (() => {
   const T = Track, tmp = {};
-  const CAR_L = CFG.car.length, LANE_W = 3.2, ABRAKE = 12;
+  const LANE_W = 3.2, ABRAKE = 12;
   let LANE_MIN = -T.HW + 2.6, LANE_MAX = T.HW - 2.6;
   const sync = () => { LANE_MIN = -T.HW + 2.6; LANE_MAX = T.HW - 2.6; };      // à rappeler quand la largeur de piste change (Game.setTrack)
   const _aiPerf = { vMax: 0, accel: 0, grip: 0, brake: 0 };
@@ -92,7 +92,7 @@ const AI = (() => {
       const o = G.cars[i]; if (o === car || o.gone) continue;
       const ds = T.wrapDelta(o.pj.s, pj.s), dl = o.pj.lat - pj.lat, adl = Math.abs(dl);
       if (ds > 0 && ds < 320 && adl < LW) {
-        const gap = ds - CAR_L, clo = vsOwn - o.vs;
+        const gap = ds - car.hl - o.hl, clo = vsOwn - o.vs;
         if (ds < leadDs) { leadDs = ds; lead = o; }
         vLim = Math.min(vLim, o.vs + Math.sqrt(2 * 7 * Math.max(0, gap - gapDes)));        // je dois pouvoir m'arrêter derrière elle (7 m/s²)
         if (clo > (packK ? 0.8 : 0) && gap < clo * clo / (2 * 16) + (packK ? 1.4 : 2.5)) emergency = true;    // la distance de freinage fort dépasse l'écart
@@ -101,7 +101,7 @@ const AI = (() => {
       if (Math.abs(ds) < 7.5 && adl < 4.4) push -= (dl !== 0 ? Math.sign(dl) : (car.id & 1 ? 1 : -1)) * (4.4 - adl) * 0.55;   // laisser de la place côte à côte
     }
     if (lead && !yellow && (lead.id && car.id && Meta.teamOf(lead.id) === Meta.teamOf(car.id) || (ai.revenge > 0 && lead === G.player))) {     // coéquipier devant : on colle pour l'aspiration ; rancune : on lui colle au pare-chocs
-      const g2 = gapDes * (ai.revenge > 0 ? 0.35 : 0.6); if (g2 < gapDes) { vLim = Math.max(vLim, lead.vs + Math.sqrt(2 * 7 * Math.max(0, leadDs - CAR_L - g2))); gapDes = g2; }
+      const g2 = gapDes * (ai.revenge > 0 ? 0.35 : 0.6); if (g2 < gapDes) { vLim = Math.max(vLim, lead.vs + Math.sqrt(2 * 7 * Math.max(0, leadDs - car.hl - lead.hl - g2))); gapDes = g2; }
     }
     if (T.cross && !yellow && v > 8) for (const c of T.cross) {                    // circuit en 8 : celui qui arrive le premier au croisement passe
       for (const [mine, other] of [[c.sA, c.sB], [c.sB, c.sA]]) {
@@ -197,7 +197,7 @@ const AI = (() => {
     if (ai.backT > 0) {
       ai.backT -= dt; car.thr = 0; car.brk = 1;
       car.steer = ai.mode === 'pass' ? -ai.passSide : 0;       // en marche arrière le braquage est inversé
-    } else if (v < 1.5 && lead && leadDs - CAR_L < 3 && !ai.rec) {
+    } else if (v < 1.5 && lead && leadDs - car.hl - lead.hl < 3 && !ai.rec) {
       ai.stuckT += dt;
       if (ai.stuckT > 2.5) { ai.backT = 1.2 + 1.2 * G.rand(); ai.stuckT = 0; ai.cool = 0; }
     } else ai.stuckT = Math.max(0, ai.stuckT - dt);

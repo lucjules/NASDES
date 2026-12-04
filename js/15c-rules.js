@@ -254,7 +254,11 @@ const Qualy = {
       rows.push({ c, t: ref * (1 + 0.045 * (1 - sk)) / pace * (1 + (rng() - 0.5) * 0.006) });
     }
     rows.sort((a, b) => a.t - b.t);
-    if (skipped) { const r = rows.findIndex((o) => o.c === p); const me = rows.splice(r, 1)[0]; rows.splice(Math.min(rows.length, CFG.race.playerSlot), 0, me); }   // pas de chrono : place par défaut
+    if (skipped) {          // pas de chrono : en course rapide, la place choisie dans le menu ; sinon une place au milieu de la grille
+      const r = rows.findIndex((o) => o.c === p); const me = rows.splice(r, 1)[0], qs = G.mode === 'quick' && !G.special && Save.quick && Save.quick.last ? Save.quick.last.start | 0 : -1;
+      const slot = qs > 0 ? qs - 1 : qs === 0 ? rows.length : Math.round(CFG.race.playerSlot * (rows.length + 1) / 22);
+      rows.splice(Math.min(rows.length, Math.max(0, slot)), 0, me);
+    }
     G.qualyRes = rows.map((o, i) => ({ id: o.c.id, name: o.c.name, num: o.c.num, t: o.t, pos: i + 1 }));
     Rules.regrid(G, rows.map((o) => o.c));
     $('qualy').classList.remove('on'); this.showResults(G, skipped);
@@ -262,8 +266,7 @@ const Qualy = {
   showResults(G, skipped) {
     const p = G.player, rows = G.qualyRes, me = rows.find((r) => r.id === 0);
     let h = '<div class="qrow head"><b>' + T('GRILLE DE DÉPART') + '</b><span>' + (skipped ? T('qualifications passées') : T('ton temps : {t}', { t: fmtTime(me.t) })) + '</span></div>';
-    rows.slice(0, 12).forEach((r) => { h += '<div class="qrow' + (r.id === 0 ? ' me' : '') + '"><b>' + r.pos + '</b><span>#' + r.num + ' ' + (r.id === 0 ? T('Toi') : r.name) + '</span><em>' + (isFinite(r.t) ? fmtTime(r.t) : '—') + '</em></div>'; });
-    if (me.pos > 12) h += '<div class="qrow me"><b>' + me.pos + '</b><span>#' + p.num + ' ' + T('Toi') + '</span><em>' + (isFinite(me.t) ? fmtTime(me.t) : '—') + '</em></div>';
+    rows.forEach((r) => { h += '<div class="qrow' + (r.id === 0 ? ' me' : '') + '"><b>' + r.pos + '</b><span>#' + r.num + ' ' + (r.id === 0 ? T('Toi') : r.name) + '</span><em>' + (isFinite(r.t) ? fmtTime(r.t) : '—') + '</em></div>'; });          // toute la grille (la liste défile)
     $('qrList').innerHTML = h; $('qres').classList.add('on'); G.qresOpen = true;
   },
   go(G) { $('qres').classList.remove('on'); G.qresOpen = false; G.qualy = null; const R = G.race; R.state = 'grid'; R.t = 0; ChaseCam.snap(); }

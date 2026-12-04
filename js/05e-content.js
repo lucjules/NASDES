@@ -28,7 +28,7 @@ Object.assign(TRACKS, {
     segs: [['S', 420], ['A', 180, 140, 1], ['S', 420], ['A', 180, 140, 1]],
     bumps: [[0.18, 0.12], [0.26, 0.16], [0.34, 0.1], [0.61, 0.14], [0.69, 0.18], [0.77, 0.12], [0.92, 0.1]] },
   /* variantes */
-  rovalin: { id: 'rovalin', name: 'Roval intérieur', width: 22, bankDeg: 0, bankRamp: 1, apron: 5, apronOuter: 5, wallGap: 5, infield: 30, lapEst: 50, speedGoal: 64, noLake: true,
+  rovalin: { id: 'rovalin', aiR: 14, name: 'Roval intérieur', width: 22, bankDeg: 0, bankRamp: 1, apron: 5, apronOuter: 5, wallGap: 5, infield: 30, lapEst: 50, speedGoal: 64, noLake: true,
     segs: [['S', 520], ['A', 180, 170, 0], ['S', 120], ['A', 90, 40, 0], ['S', 110], ['A', -180, 35, 0], ['S', 110], ['A', 90, 40, 0], ['S', 250], ['A', 180, 170, 0]] },
   roads: { id: 'roads', name: 'Routier court', width: 18, bankDeg: 0, bankRamp: 1, apron: 5, apronOuter: 5, wallGap: 6, infield: 30, lapEst: 45.5, speedGoal: 60,
     segs: [['S', 600], ['A', 90, 50, 0], ['S', 210], ['A', 90, 70, 0], ['S', 410], ['A', -30, 60, 0], ['A', 60, 60, 0], ['A', -30, 60, 0], ['S', 100], ['A', 90, 40, 0], ['S', 200], ['A', 90, 90, 0]],
@@ -142,7 +142,10 @@ const NEW_BODIES = { late: { sx: 0.96, y: 0.48, top: 1.22 }, sprint: { sx: 0.51,
   const bd = buildBodyDecals; buildBodyDecals = function (kind, num) {
     const K = NEW_BODIES[kind]; if (!K) return bd(kind, num);
     const g = buildDecalGeometry(num), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), yy = p.getY(i); if (Math.abs(x) > 0.9) { p.setX(i, Math.sign(x) * K.sx); p.setY(i, yy - 0.52 + K.y); } else p.setY(i, K.top); }
+    const sc = K.sc || 1, ts = K.tsc || 1;                 // sc, tsc : échelle des numéros (côtés, dessus) ; tz : position du numéro du dessus (petits véhicules)
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), yy = p.getY(i), z = p.getZ(i);
+      if (Math.abs(x) > 0.9) { p.setX(i, Math.sign(x) * K.sx); p.setY(i, (yy - 0.52) * sc + K.y); if (sc !== 1) p.setZ(i, (z + 0.15) * sc - 0.15); }
+      else { p.setY(i, K.top); if (ts !== 1 || K.tz != null) { p.setX(i, x * ts); p.setZ(i, (z + 0.5) * ts + (K.tz != null ? K.tz : -0.5)); } } }
     p.needsUpdate = true; return g;
   };
 }

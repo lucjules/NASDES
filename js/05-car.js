@@ -30,8 +30,26 @@ function deform(geo, fn) {   // déforme les sommets d'un BoxGeometry (fn modifi
   return geo;
 }
 
+/* taille de chaque véhicule pour les chocs (m) : longueur, largeur, masse minimale (kg, pilote compris), mesurées sur sa silhouette.
+   Avant, tous les véhicules avaient la boîte d'une voiture (4,8 × 1,96 m) : 30 karts sur une piste de 12 m se percutaient sans cesse. */
+const VEH_DIM = { kart: [1.85, 1.4, 150], mower: [2.05, 1.45, 220], midget: [3.3, 2.0, 450], legends: [3.5, 1.95, 550], smod: [4.0, 2.1, 650], rx: [4.2, 2.0, 1000], mod: [4.3, 2.2, 900], sprint: [4.3, 2.3, 600], monster: [5.1, 3.4, 2000] };
+function setVehDim(car, kind) { const d = VEH_DIM[kind]; car.hl = (d ? d[0] : CFG.car.length) / 2; car.hw = (d ? d[1] : CFG.car.width) / 2; car.minMass = d ? d[2] : 700; }
+const carInertia = (car) => car.mass * ((car.hl || CFG.car.length / 2) ** 2 + (car.hw || CFG.car.width / 2) ** 2) / 3;      // rectangle plein : m·(L² + l²)/12
+
 const WHEEL_G = new THREE.CylinderGeometry(0.33, 0.33, 0.34, 10).rotateZ(Math.PI / 2), RIM_G = new THREE.CylinderGeometry(0.2, 0.2, 0.36, 8).rotateZ(Math.PI / 2), EXH_G = new THREE.CylinderGeometry(0.07, 0.07, 0.3, 6).rotateX(Math.PI / 2);
 const brakeMat = new THREE.MeshBasicMaterial({ color: 0xff3a30 }), brakeGeo = (() => { const B = new GeoBuilder(), M = new THREE.Matrix4(); for (const sx of [-1, 1]) B.addGeo(new THREE.BoxGeometry(0.46, 0.14, 0.05), M.makeTranslation(sx * 0.6, 0.62, -2.445), () => [1, 1, 1], 0); return B.build(); })();
+/* feux stop propres à chaque silhouette (x de chaque côté, hauteur, arrière, largeur, hauteur du feu), posés juste derrière ses feux arrière ;
+   null : pas de feux stop (kart, monoplaces, sprint, tondeuse…). Avant, tous les véhicules avaient ceux de la voiture de série, à 2,45 m derrière le centre. */
+const BRAKE_POS = { stock: [0.6, 0.62, -2.445, 0.46, 0.14], truck: [0.62, 1.05, -2.795, 0.4, 0.12], vintage: [0.62, 0.66, -2.545, 0.36, 0.12], hyper: [0.45, 0.55, -2.485, 0.8, 0.07],
+  late: [0.6, 0.6, -2.295, 0.36, 0.1], gt: [0.5, 0.58, -2.345, 0.6, 0.07], proto: [0.45, 0.62, -2.435, 0.7, 0.06], rx: [0.62, 0.86, -2.055, 0.3, 0.12], legends: [0.55, 0.7, -1.775, 0.14, 0.1],
+  drift: [0.6, 0.66, -2.235, 0.42, 0.1], monster: [0.8, 2.3, -2.355, 0.4, 0.14] };
+const _brakeG = {};
+function brakeGeoFor(kind) {
+  const k = kind || 'stock'; if (k === 'stock') return brakeGeo; if (k in _brakeG) return _brakeG[k];
+  const b = BRAKE_POS[k]; if (!b) return (_brakeG[k] = null);
+  const B = new GeoBuilder(), M = new THREE.Matrix4(); for (const sx of [-1, 1]) B.addGeo(new THREE.BoxGeometry(b[3], b[4], 0.05), M.makeTranslation(sx * b[0], b[1], b[2]), () => [1, 1, 1], 0);
+  return (_brakeG[k] = B.build());
+}
 function buildCarGeometry(bodyHex, accentHex, lv) {
   lv = lv || {};
   const body = rgb(bodyHex), acc = rgb(accentHex);
@@ -102,7 +120,7 @@ class Car {
     this.name = opts.name || 'Pilote'; this.color = opts.color || 0xffc400; this.accent = opts.accent || 0x111827;
     // état physique (repère monde, sol)
     this.x = 0; this.z = 0; this.th = 0; this.vx = 0; this.vz = 0; this.w = 0;
-    this.mass = CFG.car.mass; this.inertia = this.mass * (CFG.car.length ** 2 + CFG.car.width ** 2) / 12;
+    setVehDim(this, 'stock'); this.mass = CFG.car.mass; this.inertia = carInertia(this);
     // commandes (remplies par le contrôleur : joueur ou IA)
     this.thr = 0; this.brk = 0; this.steer = 0;     // steer : +1 = gauche
     this.ctrl = null;
@@ -299,7 +317,7 @@ function resolveContact(car, rx, rz, nx, nz, pen, e, mu, mat) {
 
 const _wp = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 };
 function collideWalls(car) {
-  const hl = CFG.car.length / 2, hw = CFG.car.width / 2;
+  const hl = car.hl, hw = car.hw;
   for (let it = 0; it < 3; it++) {
     const sinT = Math.sin(car.th), cosT = Math.cos(car.th);
     let worst = 0, nx = 0, nz = 0, rx = 0, rz = 0, mat = null;
@@ -324,11 +342,10 @@ function collideWalls(car) {
 }
 
 /* ---- collisions voiture / voiture : rectangles orientés (SAT) + impulsion avec masses et inerties ---- */
-const _hl = CFG.car.length / 2, _hw = CFG.car.width / 2;
 const _cc = { nx: 0, nz: 0, depth: 0, px: 0, pz: 0 };
 function inObb(px, pz, c, tol) {
   const dx = px - c.x, dz = pz - c.z, s = Math.sin(c.th), co = Math.cos(c.th);
-  return Math.abs(dx * s + dz * co) <= _hl + tol && Math.abs(dx * co - dz * s) <= _hw + tol;
+  return Math.abs(dx * s + dz * co) <= c.hl + tol && Math.abs(dx * co - dz * s) <= c.hw + tol;
 }
 /* teste a/b ; si elles se chevauchent : normale (de a vers b), profondeur et point de contact dans `o` */
 function obbContact(a, b, o) {
@@ -337,8 +354,8 @@ function obbContact(a, b, o) {
   let minPen = 1e9, bx = 0, bz = 0;
   for (let i = 0; i < 4; i++) {                       // axes : avant/gauche de a, avant/gauche de b
     const ax = i === 0 ? sa : i === 1 ? ca : i === 2 ? sb : cb, az = i === 0 ? ca : i === 1 ? -sa : i === 2 ? cb : -sb;
-    const ra = _hl * Math.abs(sa * ax + ca * az) + _hw * Math.abs(ca * ax - sa * az);
-    const rb = _hl * Math.abs(sb * ax + cb * az) + _hw * Math.abs(cb * ax - sb * az);
+    const ra = a.hl * Math.abs(sa * ax + ca * az) + a.hw * Math.abs(ca * ax - sa * az);
+    const rb = b.hl * Math.abs(sb * ax + cb * az) + b.hw * Math.abs(cb * ax - sb * az);
     const dist = dx * ax + dz * az, pen = ra + rb - Math.abs(dist);
     if (pen <= 0) return false;
     if (pen < minPen) { minPen = pen; bx = dist >= 0 ? ax : -ax; bz = dist >= 0 ? az : -az; }
@@ -348,7 +365,7 @@ function obbContact(a, b, o) {
   let sx = 0, sz = 0, n = 0;
   for (let k = 0; k < 8; k++) {
     const c = k < 4 ? a : b, other = k < 4 ? b : a, kk = k & 3, sn = c === a ? sa : sb, cs = c === a ? ca : cb;
-    const lx = (kk & 1) ? _hw : -_hw, lf = (kk & 2) ? _hl : -_hl;
+    const lx = (kk & 1) ? c.hw : -c.hw, lf = (kk & 2) ? c.hl : -c.hl;
     const px = c.x + lx * cs + lf * sn, pz = c.z - lx * sn + lf * cs;
     if (inObb(px, pz, other, 0.05)) { sx += px; sz += pz; n++; }
   }
@@ -405,7 +422,7 @@ function hitCar(car, amount, rx, rz, inx, inz) {
   if (car.hitCool > 0) amount *= CFG.damage.chain;   // une tôle déjà froissée dans la même seconde encaisse moins
   car.hitCool = 0.35;
   const lx = toLocalX(car, rx, rz), lz = toLocalZ(car, rx, rz);
-  const zone = Math.abs(lz) / _hl >= Math.abs(lx) / _hw ? (lz > 0 ? 'f' : 'r') : (lx > 0 ? 'l' : 'rt'); car.lastZone = zone;
+  const zone = Math.abs(lz) / car.hl >= Math.abs(lx) / car.hw ? (lz > 0 ? 'f' : 'r') : (lx > 0 ? 'l' : 'rt'); car.lastZone = zone;
   car.dz[zone] = Math.min(100, car.dz[zone] + amount);
   car.dmg = Math.min(100, car.dz.f + car.dz.r + car.dz.l + car.dz.rt);
   // la direction dérive vers le côté abîmé (arrière : plus faiblement)
@@ -471,7 +488,7 @@ function syncCar(car, dt, blobs) {
   if (!isFinite(car.vr)) car.vr = 0;
   car.visInit = true;
   car.y = Track.heightAt(pj.bank, pj.lat) + (Track.hasRelief ? Track.elevAt(pj.s) : 0);
-  car.brakeMesh.visible = car.brk > 0.15 && car.vf > 3;
+  car.brakeMesh.visible = car.brk > 0.15 && car.vf > 3 && !car.noBrakeLt;
   // tonneau (animation) ou voiture sur le toit ; en replay, valeurs enregistrées
   let roll = 0, lift = 0;
   if (car.ovRoll != null) { roll = car.ovRoll; lift = car.ovLift; }

@@ -304,7 +304,7 @@ Object.assign(Game, {
     if (C.run && C.run.r >= C.run.tracks.length) { C.run = null; this.persist(); this.renderQuick(); return; }
     if (!C.run) {
       const q = quickCfg(); if (C.sel.length < 2) { this.toast(T('Choisis au moins deux circuits'), 1800); return; }
-      if (!catPlayable(CAT[q.cat])) { this.toast(T('Catégorie verrouillée'), 1600); return; }
+      if (!catFree(CAT[q.cat])) { this.toast(T('Catégorie verrouillée'), 1600); return; }
       C.run = { cfg: Save.sanQCfg(JSON.parse(JSON.stringify(q))), tracks: C.sel.slice(), r: 0, pts: {}, wins: {}, names: {}, res: [], sys: C.pts, done: 0 };
     }
     this.persist(); this.hideQuick(); this.champRound();
@@ -353,7 +353,7 @@ Object.assign(Game, {
     if (k === 'ghdel') { GhostShare.list().splice(+v, 1); return redraw(); }
     if (k === 'ghuse') {
       const g = GhostShare.list()[+v]; if (!g) return;
-      if (!catPlayable(CAT[g.cat])) { this.toast(T('Catégorie verrouillée'), 1600); return; }
+      if (!catFree(CAT[g.cat])) { this.toast(T('Catégorie verrouillée'), 1600); return; }
       q.cat = g.cat; q.track = g.track; q.ghost = 2; this.qTab = 'tt'; return redraw();
     }
     return qa.call(this, a, el);
