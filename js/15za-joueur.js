@@ -88,3 +88,17 @@
   };
   window.addEventListener('keydown', (e) => { if (e.code === 'KeyH' && !e.repeat && !(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) showHelp(8); });
 }
+
+/* =====================================================================
+   Lot 3 · coincé contre une protection : un conseil à l'écran (une fois toutes les 20 s)
+   ===================================================================== */
+{
+  const G = Game; let stuck = 0, lastTip = -99;
+  const up = G.update; G.update = function (dt) {
+    up.call(this, dt); const p = this.player, R = this.race;
+    if (!p || R.state !== 'green' || p.pit || p.out || p.finished || p.ai) { stuck = 0; return; }
+    const v = Math.hypot(p.vx, p.vz);
+    stuck = (p.touchT > 0 && v < 1 && p.thr > 0.3) ? stuck + dt : Math.max(0, stuck - dt * 2);
+    if (stuck > 2.5 && this.time - lastTip > 20) { lastTip = this.time; stuck = 0; this.toast(T(document.body.classList.contains('touch') ? 'Coincé ? Garde le frein pour reculer, puis repars.' : 'Coincé ? Garde le frein pour reculer (ou R pour te replacer).'), 3200); }
+  };
+}
