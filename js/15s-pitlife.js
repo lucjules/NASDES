@@ -18,20 +18,22 @@ const Garages = (() => {
   const at = (s, lat, y) => V.set(base.x + base.ax * (s - base.s0) + base.lx * lat, y, base.z + base.az * (s - base.s0) + base.lz * lat);
   function build(parent, LV, MAX) {
     crew = null; screens = null; people = []; lv = LV; mx = MAX; cheer = [];
-    if (LV < 0 || !CFG.pit || !CFG.pit.count) return;
-    const PT = CFG.pit, gap = PT.gap, n = PT.count, L0 = 35.4, L1 = 39.4, H = 4.3, f = Track.frame(PT.stall0, {});
-    base = { s0: PT.stall0, x: f.x, z: f.z, ax: Math.sin(f.th), az: Math.cos(f.th), lx: f.lx, lz: f.lz, yaw: Math.atan2(f.lx, f.lz) };
+    base = null;
+    const PT = CFG.pit; if (LV < 0 || !PT.K || PT.none || !PitGarageDepth()) return;          // OVALIA 4 : garages seulement pour les stands permanents des circuits routiers
+    const gap = PT.gap, n = PT.count, L0 = PT.eqIn, L1 = L0 + PitGarageDepth(), H = 4.3, f = Track.frame(PT.stall0, {});
+    base = { s0: PT.stall0, x: f.x, z: f.z, ax: Math.sin(f.th), az: Math.cos(f.th), lx: f.lx, lz: f.lz, yaw: Math.atan2(f.lx, f.lz), L0, L1 };
     const B = new GeoBuilder(), BL = new GeoBuilder(), BOX = new THREE.BoxGeometry(1, 1, 1), CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
     const put = (g, s, lat, y, a, h, d, col, Bx, rot) => { Q.setFromAxisAngle(Y, base.yaw + (rot || 0)); M.compose(at(s, lat, y).clone(), Q, SC.set(a, h, d)); (Bx || B).addGeo(g, M, () => col, 0); };
+    const pp = (k, role, s, lat, y, a, h, d) => { Q.setFromAxisAngle(Y, base.yaw); M.compose(at(s, lat, y).clone(), Q, SC.set(a, h, d)); PitPaint.add(k, role, M); };          // aux couleurs de la voiture de la boîte (repeint au départ)
     const edge = PT.stall0 - gap / 2, mid = PT.stall0 + (n - 1) * gap / 2, WALL = rgb(0xb8bec8), WALL2 = rgb(0x9aa2ae), FLOOR = [rgb(0xc9ccd2), rgb(0xc2c5cb)], ROOF = rgb(0x39404f);
     put(BOX, mid, (L0 + L1) / 2, H + 0.2, n * gap + 0.6, 0.4, L1 - L0 + 0.6, ROOF);          // toit des boîtes
     for (let k = 0; k <= n; k++) put(BOX, edge + k * gap, (L0 + L1) / 2, H / 2, 0.24, H, L1 - L0, WALL2);          // cloisons
     for (let k = 0; k < n; k++) {
-      const sk = PT.stall0 + k * gap, idx = (k + 11) % n, LVY = idx === 0 ? [0xffc400, 0x161b2e] : LIVERIES[(idx - 1) % LIVERIES.length], col = rgb(LVY[0]), acc = rgb(LVY[1]);
+      const sk = PT.stall0 + k * gap;
       put(BOX, sk, (L0 + L1) / 2, 0.06, gap - 0.2, 0.12, L1 - L0, FLOOR[k & 1]);          // sol
       put(BOX, sk, L1 - 0.1, H / 2, gap - 0.2, H, 0.2, WALL);          // fond
-      put(BOX, sk, L1 - 0.24, 1.0, gap - 0.3, 0.5, 0.06, col);          // bandeau aux couleurs de l'équipe
-      put(BOX, sk, L0 + 0.1, H - 0.4, gap - 0.3, 0.8, 0.2, col); put(BOX, sk, L0 - 0.01, H - 0.4, gap * 0.45, 0.36, 0.04, acc);          // enseigne au-dessus de l'ouverture
+      pp(k, 0, sk, L1 - 0.24, 1.0, gap - 0.3, 0.5, 0.06);          // bandeau aux couleurs de l'équipe
+      pp(k, 0, sk, L0 + 0.1, H - 0.4, gap - 0.3, 0.8, 0.2); pp(k, 1, sk, L0 - 0.01, H - 0.4, gap * 0.45, 0.36, 0.04);          // enseigne au-dessus de l'ouverture
       if (LV >= 1) {          // outils et pneus
         put(BOX, sk - gap * 0.34, L1 - 0.6, 0.55, 1.1, 1.1, 0.55, rgb(0xc0392b)); put(BOX, sk - gap * 0.34, L1 - 0.6, 1.12, 1.12, 0.04, 0.57, rgb(0x2b2f36));
         for (let t = 0; t < 4; t++) put(CYL, sk + gap * 0.36, L1 - 0.7, 0.13 + t * 0.25, 0.66, 0.24, 0.66, rgb(0x1a1b1f));
@@ -39,7 +41,7 @@ const Garages = (() => {
       }
       if (LV >= 2) {          // établi, nez de rechange au mur, lampes au plafond
         put(BOX, sk, L1 - 0.55, 0.9, gap * 0.3, 0.08, 0.7, rgb(0x6c7380)); for (const d of [-1, 1]) put(BOX, sk + d * gap * 0.13, L1 - 0.55, 0.45, 0.08, 0.9, 0.6, rgb(0x4a5260));
-        put(BOX, sk - gap * 0.05, L1 - 0.3, 2.4, 1.6, 0.35, 0.22, acc);
+        pp(k, 1, sk - gap * 0.05, L1 - 0.3, 2.4, 1.6, 0.35, 0.22);
         put(BOX, sk, (L0 + L1) / 2, H - 0.12, gap * 0.6, 0.08, 0.3, [1, 0.97, 0.88], BL);
       }
       if (LV >= 3 && MAX) {          // moteur sur son chariot (la meuleuse travaille dessus)
@@ -56,17 +58,20 @@ const Garages = (() => {
     const per = LV <= 0 ? 0 : LV === 1 ? 1 : LV === 2 ? 2 : MAX ? 4 : 3;
     if (!per) return;
     for (let k = 0; k < n; k++) {
-      const sk = PT.stall0 + k * gap, idx = (k + 11) % n, LVY = idx === 0 ? [0xffc400, 0x161b2e] : LIVERIES[(idx - 1) % LIVERIES.length];
-      for (let r = 0; r < per; r++) people.push({ k, sk, role: [2, 0, 1, 3][r], shirt: LVY[0], ph: hash2(k, r) * 6.28, sp: 0.8 + hash2(r, k) * 0.5, gap });
+      const sk = PT.stall0 + k * gap;
+      for (let r = 0; r < per; r++) people.push({ k, sk, role: [2, 0, 1, 3][r], shirt: 0x2a7fd4, ph: hash2(k, r) * 6.28, sp: 0.8 + hash2(r, k) * 0.5, gap });
     }
     crew = PARTS.map((g, i) => { const im = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ color: 0xffffff }), people.length); im.frustumCulled = false; parent.add(im); return im; });
-    people.forEach((p, i) => { crew[0].setColorAt(i, C.setHex(0x1f2633)); crew[1].setColorAt(i, C.setHex(p.shirt)); crew[2].setColorAt(i, C.setHex(0xe8c4a0)); crew[3].setColorAt(i, C.setHex(p.shirt)); crew[4].setColorAt(i, C.setHex(p.shirt)); crew[5].setColorAt(i, C.setHex(0x16171b)); });
-    for (const im of crew) if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    const shirts = (by) => {          // tenues aux couleurs de la voiture de la boîte
+      people.forEach((p, i) => { const c = by && by[p.k]; p.shirt = c ? c.color : [0x2a7fd4, 0x5d6470][p.k & 1]; crew[0].setColorAt(i, C.setHex(0x1f2633)); crew[1].setColorAt(i, C.setHex(p.shirt)); crew[2].setColorAt(i, C.setHex(0xe8c4a0)); crew[3].setColorAt(i, C.setHex(p.shirt)); crew[4].setColorAt(i, C.setHex(p.shirt)); crew[5].setColorAt(i, C.setHex(0x16171b)); });
+      for (const im of crew) if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    };
+    shirts(null); PitPaint.hook(shirts);
     pose(0, true);
   }
   /* pose de chaque mécanicien ; t : temps ; static : Moyen (une seule pose) */
   function pose(t, still) {
-    if (!crew) return; const PT = CFG.pit, L0 = 35.4, L1 = 39.4;
+    if (!crew || !base) return; const PT = CFG.pit, L0 = base.L0, L1 = base.L1;
     for (let i = 0; i < people.length; i++) {
       const p = people[i], ph = p.ph, a = still ? 0 : t * p.sp + ph;
       let s = p.sk, lat = L0 + 0.7, face = Math.PI, bend = 0, armL = -0.15, armR = -0.15, drop = 0, carry = false, hop = 0;
@@ -91,13 +96,13 @@ const Garages = (() => {
     if (lv < 1 || !base) return; t += dt;
     const cam = G.camera, dx = cam.position.x - base.x, dz = cam.position.z - base.z; if (dx * dx + dz * dz > 330 * 330) return;          // loin des stands : rien à animer
     if (mx && G.cars) for (const c of G.cars) {          // l'équipe lève les bras quand sa voiture passe devant la boîte
-      if (!c || c.gone) continue; const k = Pit.stallOf(c), sk = CFG.pit.stall0 + k * CFG.pit.gap; if (Math.abs(Track.wrapDelta(c.pj.s, sk)) < 18 && Math.hypot(c.vx, c.vz) > 8) cheer[k] = t + 2.5;
+      if (!c || c.gone || c.pitStall == null) continue; const k = c.pitStall, sk = CFG.pit.stall0 + k * CFG.pit.gap; if (Math.abs(Track.wrapDelta(c.pj.s, sk)) < 18 && Math.hypot(c.vx, c.vz) > 8) cheer[k] = t + 2.5;
     }
     if (lv >= 2) pose(t, false);
     if (screens && mx && (scrT += dt) > 0.35) { scrT = 0; for (let k = 0; k < screens.count; k++) { const h = hash2(k, (t * 3) | 0); screens.setColorAt(k, C.setHex(h < 0.15 ? 0x30c070 : h < 0.25 ? 0xe0b030 : h < 0.6 ? 0x2a7fd4 : 0x1f5fa8)); } screens.instanceColor.needsUpdate = true; }
     if (mx && crew && (sparkA += dt) > 0.09) {          // meuleuse : gerbes d'étincelles (seulement près de la caméra)
       sparkA = 0;
-      for (const p of people) { if (p.role !== 3) continue; const q = at(p.sk + p.gap * 0.18, 39.4 - 1.5, 0.9); if ((q.x - cam.position.x) ** 2 + (q.z - cam.position.z) ** 2 > 90 * 90) continue; FX.sparks(q.x, q.y, q.z, base.lx * -3, base.lz * -3, 1); }
+      for (const p of people) { if (p.role !== 3) continue; const q = at(p.sk + p.gap * 0.18, base.L1 - 1.5, 0.9); if ((q.x - cam.position.x) ** 2 + (q.z - cam.position.z) ** 2 > 90 * 90) continue; FX.sparks(q.x, q.y, q.z, base.lx * -3, base.lz * -3, 1); }
     }
   }
   return { build, update, get people() { return people.length; } };
@@ -256,6 +261,7 @@ const Glow = (() => {
   buildWorld = function (parent) {
     const r = bw.apply(this, arguments);
     try { const G = typeof Game !== 'undefined' ? Game : null; Garages.build(parent, G ? G.sceneryLevel() : 2, G ? G.lookLevel() >= 4 : false); } catch (e) { console.warn(e); }
+    try { PitPaint.build(parent); PitPaint.paint(typeof Game !== 'undefined' ? Game : null); } catch (e) { console.warn(e); }          // couleurs des équipes (04f-pits.js)
     return r;
   };
   const sc = syncCar;
@@ -280,7 +286,7 @@ const Glow = (() => {
     try {
       const LK = this.lookLevel(); Scratch.U.uScrOn.value = LK >= 2 ? 1 : 0; Scratch.U.uRel.value = LK >= 4 ? 1 : 0;
       if (!added && this.scene) { this.scene.add(Glow.pts); added = true; }
-      Glow.update(dt); Garages.update(this, dt);
+      Glow.update(dt); Garages.update(this, dt); PitMarker.update(this, dt);
       if (LK >= 2 && (scrT += dt) > 0.25) {          // frottement prolongé contre le mur : le côté qui touche se raye
         scrT = 0; const cp = this.camera.position;
         for (const c of this.cars) { if (c.gone || c.scrapeSpd < 6 || (c.x - cp.x) ** 2 + (c.z - cp.z) ** 2 > 150 * 150) continue; const b = DmgVis.bounds(c), sd = c.pj.lat < 0 ? b.min.x : b.max.x; Scratch.add(c, sd, (Math.random() - 0.5) * 2.4, 6, 1.4); }

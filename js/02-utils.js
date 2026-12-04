@@ -32,8 +32,10 @@ function fmtTime(t) {
 /* Constructeur de géométrie : fusionne des triangles colorés (couleurs par sommet)
    en UNE géométrie => 1 seul appel de dessin pour tout le décor / toute une voiture. */
 class GeoBuilder {
+  /* GeoBuilder.zone : zone interdite pour tous les constructeurs pendant la pose du décor (les stands, 04-world.js) */
   constructor() { this.p = []; this.c = []; this.m = []; this.q = []; }      // q : identifiant de pièce détachable (0 = aucune)   // m : 1 = sommet qui peut se déformer (carrosserie), 0 = rigide (roues, feux)
   tri(a, b, c, col, hint) {
+    const sk = this.skip || GeoBuilder.zone; if (sk && sk((a[0] + b[0] + c[0]) / 3, (a[2] + b[2] + c[2]) / 3)) return;          // zone interdite (stands)
     if (hint) {   // oriente le triangle pour que sa face avant regarde dans la direction `hint`
       const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
       const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
@@ -48,6 +50,12 @@ class GeoBuilder {
   /* ajoute une THREE.BufferGeometry ; colorFn(cx,cy,cz,nx,ny,nz) -> [r,g,b] par triangle */
   addGeo(geo, matrix, colorFn, mask, part) {
     const mk = mask === undefined ? 1 : mask, pq = part || 0;
+    const skz = this.skip || GeoBuilder.zone;
+    if (skz) {          // petit objet dont le centre tombe dans la zone interdite : on ne le pose pas
+      if (!geo.boundingSphere) geo.computeBoundingSphere();
+      const bs = geo.boundingSphere, e = matrix.elements, sx = Math.hypot(e[0], e[1], e[2]), sz = Math.hypot(e[8], e[9], e[10]), r = bs.radius * Math.max(sx, sz);
+      if (r < 16) { const c = bs.center, x = e[0] * c.x + e[4] * c.y + e[8] * c.z + e[12], z = e[2] * c.x + e[6] * c.y + e[10] * c.z + e[14]; if (skz(x, z)) return; }
+    }
     const g = geo.index ? geo.toNonIndexed() : geo;
     const pa = g.attributes.position;
     const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], og = g.attributes.orig, ov = new THREE.Vector3(), ow = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];

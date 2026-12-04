@@ -6,7 +6,7 @@
    ===================================================================== */
 const HUB_TABS = [['next', 'Prochaine course'], ['car', 'Voiture'], ['team', 'Équipe et sponsors'], ['pilot', 'Pilote'], ['msgs', 'Messages'], ['stand', 'Classements']];
 const HUB_SUB = { team: [['team', 'Écurie'], ['mgmt', 'Développement'], ['sponsor', 'Sponsor']], pilot: [['driver', 'Pilote'], ['trophies', 'Trophées'], ['hall', 'Hall of Fame']], msgs: [['inbox', 'Messages'], ['journal', 'Journal']], stand: [['table', 'Championnat'], ['drivers', 'Pilotes'], ['legacy', 'Palmarès']] };
-const CAREER_RULES = [['full', 'Réalistes', 'Qualifications, voiture de sécurité, manches, stands pilotés, pénalités et pannes.'], ['simple', 'Simplifiées', 'Ni qualifications, ni drapeau jaune, ni manches ; arrêts automatiques ; ni pénalités, ni pannes.'], ['custom', 'Sur mesure', 'Chaque règle à la carte.']];
+const CAREER_RULES = [['full', 'Réalistes', 'Qualifications, voiture de sécurité, manches, stands pilotés, pénalités et pannes.'], ['simple', 'Simplifiées', 'Ni qualifications, ni drapeau jaune, ni manches ; stands pilotés (arrêt dans la boîte automatique) ; ni pénalités, ni pannes.'], ['custom', 'Sur mesure', 'Chaque règle à la carte.']];
 
 Object.assign(Game, {
   hubTab: 'next', hubSubTab: {}, nc: null, practice: false,

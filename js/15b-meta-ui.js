@@ -137,6 +137,7 @@ Object.assign(Game, {
     if (p._paintSig === sig) return; p._paintSig = sig;
     p.color = body; p.accent = acc; p.num = P.num; p.fxPal = null;
     rebuildCar(p, p.kind || 'stock', lv); if (Look.level >= 0) Look.reapply(this);
+    if (typeof PitPaint !== 'undefined') PitPaint.paint(this);          // la boîte du joueur prend sa nouvelle couleur
   },
 
   /* ---------- modes spéciaux ---------- */

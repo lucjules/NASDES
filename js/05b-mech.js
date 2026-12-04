@@ -47,7 +47,7 @@ const Parts = (() => {
   function spawn(car, id) {
     const p = L[k], i = k; k = (k + 1) % N;
     const sz = PART_SIZE[id], sn = Math.sin(car.th), cs = Math.cos(car.th), off = id === PART.wing ? -2.2 : id === PART.splitter ? 2.5 : 0.4;
-    Object.assign(p, { on: true, id, x: car.x + sn * off, y: car.y + 1, z: car.z + cs * off, vx: car.vx * 0.6 + (Math.random() - 0.5) * 6, vy: 2 + Math.random() * 4, vz: car.vz * 0.6 + (Math.random() - 0.5) * 6,
+    Object.assign(p, { on: true, zone: null, id, x: car.x + sn * off, y: car.y + 1, z: car.z + cs * off, vx: car.vx * 0.6 + (Math.random() - 0.5) * 6, vy: 2 + Math.random() * 4, vz: car.vz * 0.6 + (Math.random() - 0.5) * 6,
       r: Math.random() * 6, w: (Math.random() - 0.5) * 14, sx: sz[0], sy: sz[1], sz: sz[2], age: 0, rest: false, hits: 0 });
     mesh.setColorAt(i, C.setHex(id === PART.wing ? car.accent : id === PART.splitter ? 0x15171c : car.color)); mesh.instanceColor.needsUpdate = true;
   }
@@ -75,7 +75,10 @@ const Parts = (() => {
     mesh.instanceMatrix.needsUpdate = true;
   }
   function clear() { for (let i = 0; i < N; i++) { L[i].on = false; mesh.setMatrixAt(i, ZERO); } mesh.instanceMatrix.needsUpdate = true; }
-  return { spawn, update, clear, add: (scene) => scene.add(mesh), get count() { return L.filter((p) => p.on).length; } };
+  /* débris au repos (pour les commissaires, 15z-incidents.js) ; ramassage d'un débris */
+  function list() { return L.filter((p) => p.on); }
+  function remove(p) { const i = L.indexOf(p); if (i < 0) return; p.on = false; p.zone = null; mesh.setMatrixAt(i, ZERO); mesh.instanceMatrix.needsUpdate = true; }
+  return { spawn, update, clear, list, remove, add: (scene) => scene.add(mesh), get count() { return L.filter((p) => p.on).length; } };
 })();
 
 /* ---------- pannes et accidents spectaculaires ---------- */

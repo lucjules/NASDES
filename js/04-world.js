@@ -20,16 +20,6 @@ function makeBannerTexture() {
   const tex = srgbTex(new THREE.CanvasTexture(c)); tex.anisotropy = 4; return tex;
 }
 
-function makeSignTexture() {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 140;
-  const g = c.getContext('2d');
-  g.fillStyle = '#ffd23f'; g.fillRect(0, 0, 256, 140); g.strokeStyle = '#111'; g.lineWidth = 8; g.strokeRect(6, 6, 244, 128);
-  g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = '900 24px "Arial Black",Impact,Arial,sans-serif'; g.fillText('STANDS', 128, 30);
-  g.font = '900 78px "Arial Black",Impact,Arial,sans-serif'; g.fillText('80', 128, 88);
-  const t = srgbTex(new THREE.CanvasTexture(c)); t.anisotropy = 4; return t;
-}
-
 /* décor lié à la piste : tout est ajouté à `parent` (un THREE.Group) pour pouvoir être jeté et reconstruit quand on change de circuit */
 function buildWorld(parent) {
   const HW = Track.HW, B = new GeoBuilder(), LEVEL = typeof Game !== 'undefined' && Game.sceneryLevel ? Game.sceneryLevel() : 2; Game.worldLevel = LEVEL;
@@ -86,7 +76,7 @@ function buildWorld(parent) {
   const G1 = rgb(PAL.grass ? PAL.grass[0] : 0x3aa25b), G2 = rgb(PAL.grass ? PAL.grass[1] : 0x349655);
   strip(Track.apronLat, Track.infLat, 0, (i) => (BRG(i) ? null : ((i / 6) | 0) & 1 ? G1 : G2));
   // barrière intérieure rouge/blanc
-  wall(Track.infLat, () => 0, 0.9, -1, (i) => (BRG(i) ? null : ((i / 4) | 0) & 1 ? WHITE : rgb(0xd62839)));
+  wall(Track.infLat, () => 0, 0.9, -1, (i) => (BRG(i) || Track.innerAt(i * ds) !== Track.infLat || Track.innerAt((i + 1) * ds) !== Track.infLat ? null : ((i / 4) | 0) & 1 ? WHITE : rgb(0xd62839)));     // ouverte devant les stands (04f-pits.js)
   // mur extérieur : béton + panneaux sponsors, et sa tranche
   wall(Track.wallLat, outerH, 1.3, +1, (i) => {
     const k = (i / 10) | 0, inPanel = (i % 10) < 4;
@@ -123,37 +113,10 @@ function buildWorld(parent) {
 
   const M = new THREE.Matrix4();
 
-  // ---- complexe des stands : dalle bétonnée, voie, boîtes aux couleurs des équipes, bâtiment (côté intérieur de la ligne droite)
-  const PT = CFG.pit, WHITE2 = rgb(0xf2f4f7), YEL2 = rgb(0xffd23f);
-  const quadS = (sA, sB, latA, latB, y, col) => {          // quad exact entre deux abscisses (la ligne droite est rectiligne)
-    const a = Track.frame(sA, {}), b = Track.frame(sB, {});
-    B.quad([a.x + a.lx * latA, y, a.z + a.lz * latA], [a.x + a.lx * latB, y, a.z + a.lz * latB], [b.x + b.lx * latB, y, b.z + b.lz * latB], [b.x + b.lx * latA, y, b.z + b.lz * latA], col, UP);
-  };
-  const slabA = rgb(0x4d535e), slabB = rgb(0x484e59);
-  for (let sa = PT.entryS - 2, k = 0; sa < PT.exitS + 2; sa += 8, k++) quadS(sa, Math.min(sa + 8, PT.exitS + 2), Track.apronLat, PT.slabOut, 0.05, k & 1 ? slabA : slabB);
-  quadS(PT.laneStart, PT.laneEnd, Track.apronLat + 0.35, Track.apronLat + 0.65, 0.07, WHITE2);        // bord de voie côté piste
-  quadS(PT.laneStart, PT.laneEnd, 23.35, 23.65, 0.07, WHITE2);                                         // bord de voie côté boîtes
-  quadS(PT.laneStart - 0.5, PT.laneStart + 0.5, Track.apronLat, 23.5, 0.07, YEL2);                    // ligne d'entrée du limiteur
-  quadS(PT.laneEnd - 0.5, PT.laneEnd + 0.5, Track.apronLat, 23.5, 0.07, YEL2);                        // ligne de sortie du limiteur
-  const stallEdge = PT.stall0 - PT.gap / 2;
-  for (let k = 0; k <= PT.count; k++) quadS(stallEdge + k * PT.gap - 0.12, stallEdge + k * PT.gap + 0.12, 23.7, 31.6, 0.07, WHITE2);
-  quadS(stallEdge, stallEdge + PT.count * PT.gap, 31.5, 31.75, 0.07, WHITE2);
-  const poleG = new THREE.BoxGeometry(0.18, 4.4, 0.18), plateG = new THREE.BoxGeometry(1.5, 0.9, 0.12), cartG = new THREE.BoxGeometry(1.4, 0.9, 1.0);
-  for (let k = 0; k < PT.count; k++) {
-    const sk = PT.stall0 + k * PT.gap, idx = (k + 11) % PT.count;                 // la boîte k est celle de la voiture idx = (k+11) % 22
-    const L = idx === 0 ? [0xffc400, 0x161b2e] : LIVERIES[(idx - 1) % LIVERIES.length], col = rgb(L[0]), acc = rgb(L[1]);
-    const f = Track.frame(sk, {});
-    quadS(sk - 1.0, sk + 1.0, 29.9, 31.2, 0.08, col);                              // repère de la boîte
-    B.addGeo(poleG, M.makeTranslation(f.x + f.lx * 32.3, 2.2, f.z + f.lz * 32.3), () => col);
-    B.addGeo(plateG, M.makeTranslation(f.x + f.lx * 32.3, 4.4, f.z + f.lz * 32.3), () => col);
-    B.addGeo(cartG, M.makeTranslation(f.x + f.lx * 34.2, 0.5, f.z + f.lz * 34.2), () => acc);
-  }
-  const fc = Track.frame(PT.stall0 + (PT.count - 1) * PT.gap / 2, {}), bx = fc.x + fc.lx * 43, bz = fc.z + fc.lz * 43;
-  B.addGeo(new THREE.BoxGeometry(PT.count * PT.gap + 14, 5, 7), M.makeTranslation(bx, 2.5, bz), () => rgb(0x8d95a5));
-  B.addGeo(new THREE.BoxGeometry(PT.count * PT.gap + 16, 0.5, 8), M.makeTranslation(bx, 5.25, bz), () => rgb(0x2b3245));
-  B.addGeo(new THREE.BoxGeometry(PT.count * PT.gap + 12, 1.3, 0.3), M.makeTranslation(bx, 3.1, fc.z + fc.lz * 39.4), () => rgb(0x1c2a3a));
-  const fsg = Track.frame(PT.laneStart - 3, {}), sgx = fsg.x + fsg.lx * 25, sgz = fsg.z + fsg.lz * 25;   // panneau du limiteur, face aux voitures qui arrivent
-  for (const d of [-2, 2]) B.addGeo(new THREE.BoxGeometry(0.2, 3.4, 0.2), M.makeTranslation(sgx, 1.7, sgz + d), () => rgb(0x9aa3b2));
+  // ---- complexe des stands, adapté à la catégorie et à la place disponible (04f-pits.js)
+  const pitArea = buildPitArea(B, LEVEL, parent);
+  // ---- protections solides : pneus, paille, murs absorbants (04g-barriers.js)
+  Barriers.build(PitLayout.want.disc); buildBarriers(B, LEVEL); Cones.reset();
   // damier de la ligne d'arrivée
   const cw = (2 * HW) / 16;
   for (let c = 0; c < 16; c++) for (let r = 0; r < 2; r++) {
@@ -182,10 +145,12 @@ function buildWorld(parent) {
   }
 
   const SCN = { N, ds, pt, hh, E, lat0, tierD, tierH, standTiers, M, UP, strip, outerH, LX, LZ, level: LEVEL };
-  buildScenery(B, SCN, parent); if (typeof buildTheme === 'function') buildTheme(B, SCN, parent);          // décor commun, puis celui du lieu                // bandes de gomme, grillage, toits, arbres, panneaux, piles de pneus
+  GeoBuilder.zone = pitFootprint();                                                  // rien du décor (commun ou du lieu) dans les stands
+  try { buildScenery(B, SCN, parent); if (typeof buildTheme === 'function') buildTheme(B, SCN, parent); } finally { GeoBuilder.zone = null; }          // décor commun, puis celui du lieu                // bandes de gomme, grillage, toits, arbres, panneaux, piles de pneus
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const chunks = B.buildChunks(320), world = new THREE.Group();
-  for (const g of chunks) world.add(new THREE.Mesh(g, mat));                                                   // tuiles : seules celles qui sont à l'écran sont dessinées
+  for (const g of chunks) world.add(new THREE.Mesh(g, mat));
+  Cones.build(world);                                                                                           // cônes posés par le décor du lieu : ils se renversent                                                   // tuiles : seules celles qui sont à l'écran sont dessinées
   parent.add(world);
 
   // sol, lac de l'infield, bannière du portique
@@ -198,8 +163,7 @@ function buildWorld(parent) {
   }
   const banner = new THREE.Mesh(new THREE.PlaneGeometry(2 * (HW + 4), 1.4), new THREE.MeshBasicMaterial({ map: makeBannerTexture(), side: THREE.DoubleSide }));
   banner.rotation.y = -Math.PI / 2; banner.position.set(gp.x - 0.76, 9.3, gp.z); parent.add(banner);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.4), new THREE.MeshBasicMaterial({ map: makeSignTexture(), side: THREE.DoubleSide }));
-  sign.rotation.y = -Math.PI / 2; sign.position.set(sgx - 0.15, 3.3, sgz); parent.add(sign);
+  void pitArea;
 
   Night.attach(parent);                                                              // projecteurs de nuit (cachés le jour)
   if (crowd.length && typeof buildCrowd === 'function') parent.add(buildCrowd(crowd));
