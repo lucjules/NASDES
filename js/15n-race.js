@@ -4,6 +4,8 @@
    - départ lancé (ovales…) : un tour derrière la voiture de sécurité, drapeau vert sur la ligne ;
    - départ arrêté (Grand Prix, GT, Hypercars) : 5 feux rouges qui s'allument, extinction après un délai aléatoire ;
    - tour de formation en option (départ arrêté) : un tour derrière la voiture de sécurité, puis retour sur la grille ;
+   - OVALIA 4 : karting = départ lancé en file indienne, sans voiture de sécurité (le premier mène au pas, drapeau vert sur la ligne) ;
+     tondeuses, derby, camions monstres = départ arrêté au drapeau (le starter lève le drapeau, l'abaisse après un délai aléatoire) ;
    - Grand Prix : aileron mobile (moins d'une seconde derrière, en ligne droite, à partir du 3e tour), deux gommes obligatoires sur le sec ;
    - endurance : plateau multi-classes (prototypes et GT), relais (changement de pilote aux arrêts), drapeaux bleus.
    ===================================================================== */
@@ -12,8 +14,17 @@ const Starts = {
     const D = G.curDisc || DISC.stock, sp = G.special, normal = !sp && !G.practice && !(typeof Tuto !== 'undefined' && Tuto.on);
     if (!normal) return 'grid';
     const st = D.start || 'rolling';
+    if (st === 'single') return 'single';
+    if (st === 'flag') return 'flag';
     return st === 'standing' ? (Save.opt.formation ? 'formation' : 'standing') : (Save.opt.formation ? 'rollform' : 'rolling');
   },
+  arrested: (m) => m === 'standing' || m === 'formation' || m === 'flag',          // départ arrêté (feux ou drapeau)
+  /* karting : une seule file au centre de la piste, dans l'ordre de la grille */
+  singleFile(G) {
+    const g = G.cars.filter((c) => !c.absent).sort((a, b) => a.rank - b.rank), gap = Math.max(6, CFG.race.gridGap * 0.75);
+    g.forEach((c, k) => { const s0 = -(8 + gap * k); c.place(s0, 0); c.dist = s0; c.prevS = c.pj.s; if (c.ai) c.ai.lat = 0; });
+  },
+  SINGLE_V: 12.5,                                                                  // karting : allure du tour de lancement (45 km/h)
   lightsGo: (G) => 2 + 5 * 0.8 + 0.3 + G.rand() * 1.8                    // 5 feux à 0,8 s d'intervalle, puis extinction après un délai aléatoire
 };
 /* reclasse une voiture dans une autre discipline (plateau multi-classes) */
@@ -82,20 +93,22 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
       grid.slice(grid.length - n).forEach((c) => { if (c === this.player) return; c.cls = 1; if ((c.kind || 'stock') !== D2.body || c.lod !== CarLOD.lv) rebuildCar(c, D2.body); reDiscipline(c, D, D2); });
     }
     for (const c of this.cars) { c.compsUsed = new Set([c.comp]); c.drs = false; c.blueT = 0; c.blueHold = 0; c._twoChecked = false; }
+    if (this.startMode === 'single') Starts.singleFile(this);          // karting : une seule file, au centre de la piste
     this.gridSlots = this.cars.filter((c) => !c.absent).map((c) => ({ c, s: c.dist, lat: c.pj.lat, k: c.rank }));
-    if (this.startMode === 'standing' || this.startMode === 'formation') R.goTime = Starts.lightsGo(this);
-    if (this.startMode === 'rolling' || this.startMode === 'rollform') R.laps += 1;          // le tour de lancement ne compte pas
+    if (Starts.arrested(this.startMode)) R.goTime = Starts.lightsGo(this);
+    if (this.startMode === 'rolling' || this.startMode === 'rollform' || this.startMode === 'single') R.laps += 1;          // le tour de lancement ne compte pas
     const tag = $('drsTag'); if (tag) tag.hidden = !D.drs;
     return r;
   };
   const up = G.update; G.update = function (dt) {
     const R = this.race;
-    if (R.state === 'grid' && R.t + dt >= 2 && !R.startDone && this.startMode !== 'grid' && this.startMode !== 'standing') {          // avant que la grille ne passe au décompte
+    if (R.state === 'grid' && R.t + dt >= 2 && !R.startDone && this.startMode !== 'grid' && this.startMode !== 'standing' && this.startMode !== 'flag') {          // avant que la grille ne passe au décompte
       R.startDone = true; R.state = 'green'; R.greenTime = this.time; R.rolling = true;
       const form = this.startMode === 'formation' || this.startMode === 'rollform'; R.formation = this.startMode === 'formation';
       Rules.caution(this, form ? 'formation' : 'start'); this.stats.cautions = Math.max(0, this.stats.cautions - 1);
       const paceT = (this.startMode === 'rollform' ? 1.0 : 0.5) * Track.total / CFG.race.paceSpeed;          // la relance se prépare à mi-tour : environ un tour en tout R.flagT = CFG.race.cautionMin - paceT; R.clearT = 8;
       this.flagBanner = { txt: T(form ? 'TOUR DE FORMATION' : 'TOUR DE LANCEMENT'), cls: 'yel', until: this.time + 3 };
+      if (this.startMode === 'single') { PaceCar.hide(); R.cphase = 'restart'; R.restartT = Math.min(0, 62 - Track.total / Starts.SINGLE_V); R.single = true; { const ld = this.order.find((c) => !c.gone && !c.out); R.singleFrom = ld ? ld.dist : 0; } this.flagBanner = { txt: T('TOUR DE LANCEMENT : EN FILE INDIENNE'), cls: 'yel', until: this.time + 3 }; }          // karting : pas de voiture de sécurité
     }
     up.call(this, dt);
     if (R.state === 'green' || R.state === 'finished') this.raceAids(dt);
@@ -111,6 +124,8 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
     if (R.state === 'countdown' && (this.startMode === 'standing' || this.startMode === 'formation')) {
       const n = clamp(Math.floor((R.t - 2) / 0.8) + 1, 0, 5), txt = '●'.repeat(n) + '○'.repeat(5 - n);
       this.setBanner(txt, 'red lights'); if (this._lightN !== n) { this._lightN = n; if (n > 0) Sound.beep(440, 0.12, 0.22); }
+    } else if (R.state === 'countdown' && this.startMode === 'flag') {          // le starter lève le drapeau… et l'abaisse quand il veut
+      this.setBanner(T('DRAPEAU LEVÉ…'), 'yel'); if (this._lightN !== 9) { this._lightN = 9; Sound.beep(440, 0.12, 0.22); }
     } else this._lightN = -1;
     if (R.rolling && R.flag === 'yellow' && R.cphase && this.time - R.greenTime < 1.3) this.setBanner(T(R.formation || this.startMode === 'rollform' ? 'TOUR DE FORMATION' : 'TOUR DE LANCEMENT'), 'yel');
   };
@@ -120,6 +135,32 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
     if (R.formation) { R.cphase = ''; G2.endFormation(); return; }
     const start = R.cwhy === 'start' || R.cwhy === 'formation'; gf.call(this, G2);
     if (start) { G2.flagBanner = { txt: T('DRAPEAU VERT !'), cls: 'go', until: G2.time + 2 }; Sound.beep(920, 0.5, 0.3); R.rolling = false; }
+  };
+  /* après les qualifications, la grille est refaite en double file : en karting on la remet en file indienne */
+  const rg = Rules.regrid; Rules.regrid = function (G2, order) {
+    rg.call(this, G2, order);
+    if (Starts.mode(G2) === 'single') { Starts.singleFile(G2); G2.gridSlots = G2.cars.filter((c) => !c.absent).map((c) => ({ c, s: c.dist, lat: c.pj.lat, k: c.rank })); }
+  };
+  /* le drapeau vert ne tombe qu'après un vrai tour de lancement (le premier a presque bouclé le tour) */
+  const gfs = Rules.greenFlag; Rules.greenFlag = function (G2) {
+    const R = G2.race;
+    if (R.single && R.restartT <= 70) {
+      const ld = G2.order.find((c) => !c.gone && !c.out);
+      if (ld && R.singleFrom != null && ld.dist - R.singleFrom < Track.total * 0.75) return;
+    }
+    return gfs.call(this, G2);
+  };
+  /* karting : file indienne, le premier mène au pas (pas de voiture de sécurité) */
+  const ru = Rules.update; Rules.update = function (G2, dt) {
+    ru.call(this, G2, dt); const R = G2.race;
+    if (!R.single) return;
+    if (R.flag !== 'yellow' || !R.cphase) { R.single = false; return; }
+    const run = G2.order.filter((c) => !c.gone && !c.out && !c.pit);
+    run.forEach((c, i) => {          // chacun règle son allure sur le kart de devant (8 m d'écart) : on ne double pas pendant le tour de lancement
+      c.restartLat = 0; if (i === 0) { c.capV = Starts.SINGLE_V; return; }
+      const a = run[i - 1], gap = a.dist - c.dist, va = Math.hypot(a.vx, a.vz);
+      c.capV = gap < 6 ? Math.max(1, va - 3) : clamp(va + (gap - 9) * 0.5, 3, Starts.SINGLE_V * 1.35);
+    });
   };
   const br = Rules.beginRestart; Rules.beginRestart = function (G2) { br.call(this, G2); const R = G2.race; if (R.cwhy === 'start' || R.cwhy === 'formation') G2.flagBanner = { txt: T(R.formation ? 'RETOUR SUR LA GRILLE' : 'DÉPART LANCÉ : EN DOUBLE FILE'), cls: 'yel', until: G2.time + 2.4 }; };
   const ca = Rules.caution; Rules.caution = function (G2, why) {

@@ -275,7 +275,7 @@ function stepCar(car, h) {
 /* ---- contact avec une paroi : impulsion d'un corps rigide 2D (rebond + frottement + rotation) ----
    (rx,rz) : point de contact relatif au centre ; (nx,nz) : normale qui pointe vers la voiture.
    Convention : vitesse d'un point = v + ω·(rz, -rx) ; couple d'une impulsion J = rz·Jx - rx·Jz. */
-function resolveContact(car, rx, rz, nx, nz, pen, e, mu) {
+function resolveContact(car, rx, rz, nx, nz, pen, e, mu, mat) {
   car.x += nx * pen; car.z += nz * pen;
   const w = car.w;
   let cvx = car.vx + w * rz, cvz = car.vz - w * rx;
@@ -293,7 +293,7 @@ function resolveContact(car, rx, rz, nx, nz, pen, e, mu) {
   const jt = clamp(-vt / (invM + rt * rt * invI), -mu * j, mu * j);
   car.vx += jt * tx * invM; car.vz += jt * tz * invM; car.w += jt * rt * invI;
   if (-vn > car.impact) car.impact = -vn;
-  if (-vn > CFG.damage.free) Impacts.push({ a: car, b: null, vn: -vn, nx, nz, rx, rz, rbx: 0, rbz: 0 });
+  if (-vn > CFG.damage.free) Impacts.push({ a: car, b: null, vn: -vn, nx, nz, rx, rz, rbx: 0, rbz: 0, mat: mat || null });
   return -vn;
 }
 
@@ -302,19 +302,24 @@ function collideWalls(car) {
   const hl = CFG.car.length / 2, hw = CFG.car.width / 2;
   for (let it = 0; it < 3; it++) {
     const sinT = Math.sin(car.th), cosT = Math.cos(car.th);
-    let worst = 0, nx = 0, nz = 0, rx = 0, rz = 0;
+    let worst = 0, nx = 0, nz = 0, rx = 0, rz = 0, mat = null;
     for (let k = 0; k < 4; k++) {   // 4 coins du rectangle orienté
       const a = (k & 1) ? hw : -hw, b = (k & 2) ? hl : -hl;
       const cx = a * cosT + b * sinT, cz = -a * sinT + b * cosT;
       Track.project(car.x + cx, car.z + cz, _wp, car.pj.s);
       let pen = 0, sg = 0;
       if (Track.cross && Track.nearCross(_wp.s, 28)) continue;                     // circuit en 8 : pas de mur dans le croisement
-      if (_wp.lat < Track.wallLat) { pen = Track.wallLat - _wp.lat; sg = 1; }
-      else if (_wp.lat > Track.infLat) { pen = _wp.lat - Track.infLat; sg = -1; }
-      if (pen > worst) { worst = pen; nx = sg * _wp.lx; nz = sg * _wp.lz; rx = cx; rz = cz; }
+      // protections (04g-barriers.js) : mur, pneus, paille… ; côté intérieur, derrière les boîtes devant les stands (03b-pits.js)
+      const ol = Barriers.outer(_wp.s);
+      if (_wp.lat < ol) { pen = ol - _wp.lat; sg = 1; }
+      else { const il = Barriers.inner(_wp.s); if (_wp.lat > il) { pen = _wp.lat - il; sg = -1; } }
+      if (pen > worst) { worst = pen; nx = sg * _wp.lx; nz = sg * _wp.lz; rx = cx; rz = cz; mat = sg > 0 ? Barriers.outerMat(_wp.s) : Barriers.innerMat(_wp.s); }
     }
     if (worst <= 0) break;
-    resolveContact(car, rx, rz, nx, nz, worst, PH.wallE, PH.wallMu);
+    const m = mat || BARRIER_MATS.wall;
+    if (!m.hard) car.scrapeSoft = true;
+    const vIn = resolveContact(car, rx, rz, nx, nz, worst, m === BARRIER_MATS.wall ? PH.wallE : m.e, m === BARRIER_MATS.wall ? PH.wallMu : m.mu, m);
+    if (m.soak && vIn > 2) { const kk = 1 - m.soak * Math.min(1, vIn / 18); car.vx *= kk; car.vz *= kk; car.w *= kk; }          // pneus, paille : la protection s'écrase et freine la voiture
   }
 }
 

@@ -450,7 +450,7 @@ body.cb1 .btn{background:var(--y)}
 #title.on{display:flex}
 .tlogo .logo{font-size:clamp(56px,17vmin,128px);font-style:italic;letter-spacing:-.01em;line-height:.9;text-shadow:0 6px 30px rgba(0,0,0,.45)}
 .tlogo .tag{letter-spacing:0;text-transform:none;font-size:clamp(14px,2.6vmin,19px);font-weight:600;color:#dfe5f0;opacity:1;margin:8px 0 0;text-shadow:0 1px 3px rgba(0,0,0,.8),0 0 14px rgba(0,0,0,.5)}
-.doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,24px);margin-top:auto}
+.doors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,2vw,24px);margin-top:auto}
 .door{display:flex;flex-direction:column;height:clamp(150px,40vmin,300px);border-radius:14px;background:var(--surf);border:2px solid var(--line);overflow:hidden;cursor:pointer;transition:transform .15s ease,border-color .15s ease}
 .door:hover,.door:focus-visible{transform:translateY(-4px);border-color:var(--y)}
 .door.main{background:var(--y);border-color:var(--y);color:var(--yInk)}
@@ -863,3 +863,7 @@ body.duo3 .duohud,body.duo4 .duohud{font-size:12px;padding:4px 8px}
 @media (max-height:520px){
   #qkBody.ed .qprev.ed{display:flex;aspect-ratio:auto;height:96px}
 }
+
+/* bandeau de mise à jour (17-pwa.js) */
+#updBar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9999;background:var(--y,#ffd23f);color:#1a1300;font:700 15px var(--fb,sans-serif);padding:11px 18px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:pointer;max-width:92vw;text-align:center}
+@media (max-width:980px) and (min-width:621px){.doors{grid-template-columns:repeat(2,minmax(0,1fr))}.door{height:clamp(130px,26vmin,220px)}}

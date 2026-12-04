@@ -61,16 +61,26 @@ const Rules = {
     }
     G.fieldN = n;
   },
+  /* même calcul que setupField (et la limite de la catégorie, 15p), mais avant de charger le circuit : sert à dessiner le bon nombre de boîtes */
+  fieldSize(G, tid) {
+    const sp = G.special, len = G.cars.length;
+    let n = sp && sp.id === 'duo' && sp.n ? Math.min(sp.n, len) : sp && sp.id !== 'endu' ? Math.min(22, len) : Math.min(len, (G.mode === 'quick' && !sp && Save.quick.last.field) || FIELD[tid] || 22);
+    const D = G.curDisc; if (D && D.field && (!sp || sp.id === 'cup')) n = Math.min(n, D.field);
+    if (sp && sp.id === 'ta') n = 1;
+    return Math.max(1, n);
+  },
   laps(G, career) {
     const o = G.profile.opt, D = DIST[o.laps] || DIST[1], tdef = Track.def;
     if (career) return G.venue.laps;                                      // carrière : tours de la manche, selon la durée choisie à la création
     if (D.pct) return Math.max(3, Math.round((REAL_LAPS[Track.id] || 200) * D.pct / 100));
     return Math.max(3, Math.round(D.min * 60 / 42 * TRACKS.inter.lapEst / tdef.lapEst));        // ~42 s par tour sur l'ovale moyen (tours de chauffe et neutralisations compris)
   },
+  /* manches et prolongation : règles des séries de stock-cars (NASCAR) seulement ; ni en karting, ni en monoplace, ni en endurance */
+  stageSeries: (G) => /^(stock|truck|retro)$/.test((G.curDisc || DISC.stock).id),
   /* manches : fin des manches 1 et 2 à ~25 % et ~50 % de la distance */
   setupStages(G) {
     const R = G.race; R.stages = []; R.stageNo = 0; R.stagePts = {}; R.gwc = 0; R.cphase = ''; R.restartT = 0;
-    if (G.profile.opt.stages && !G.special && R.laps >= 8) R.stages = [Math.max(2, Math.round(R.laps * 0.25)), Math.max(4, Math.round(R.laps * 0.5))];
+    if (G.profile.opt.stages && !G.special && R.laps >= 8 && this.stageSeries(G)) R.stages = [Math.max(2, Math.round(R.laps * 0.25)), Math.max(4, Math.round(R.laps * 0.5))];
     for (const c of G.cars) { c.pen = null; c.warn = 0; c.capV = 0; c.restartLat = null; c.limiter = false; if (c.ai) c.ai.revenge = 0; }
     PaceCar.hide(); G.penLog = []; G._duel = false; R.restarts = 0;
   },
@@ -143,7 +153,8 @@ const Rules = {
       }
     }
     // passage sous la ligne jaune (joueur) : gagner une place en roulant sur l'accotement intérieur
-    if (Track.def.apron && !p.pit && p.pj.lat > Track.HW + 0.6 && Math.abs(p.vf) > 30) {
+    const pss = Track.sSigned(p.pj.s), nearPits = pss > PT.entryS - 60 && pss < PT.exitS + 40;          // en entrant ou en sortant des stands, on roule sous la ligne : pas de pénalité
+    if (Track.def.apron && !p.pit && !nearPits && p.pj.lat > Track.HW + 0.6 && Math.abs(p.vf) > 30) {
       if (p._apronRank == null) p._apronRank = p.rank;
       else if (p.rank < p._apronRank && !p.pen) { this.penalize(G, p, 'apron'); p._apronRank = p.rank; }
     } else p._apronRank = null;
@@ -277,16 +288,25 @@ const PitPlay = {
     if (lane && !p._inLane && G.profile.opt.assist >= 1) p.limiter = true;                 // aide : limiteur automatique en entrant dans la voie
     if (!inArea) p.limiter = false;
     p._inLane = lane;
-    // arrêt dans la boîte
-    const k = Pit.stallOf(p), sStall = Pit.stallS(k), d = sStall - ss;
+    // arrêt dans la boîte (zone commune : la place se réserve en entrant dans la voie, et se rend si on ressort sans s'arrêter)
+    if (PT.none) { G.boxDist = null; G.pitWait = false; return; }
+    let k = Pit.stallOf(p);
+    if (PT.pool && !p.pit) { if (lane) k = PitLayout.take(G, p); else if (!inArea && p.pitSpot != null) PitLayout.free(G, p); }
+    G.pitWait = k < 0;                                                                     // tout est pris : on attend dans la voie
+    const sStall = k < 0 ? G.pitHoldS(p) : Pit.stallS(k), d = sStall - ss;
     G.boxDist = inArea && !p.pit ? d : null;
-    if (inArea && !p.pit && Math.abs(d) < 3.2 && Math.abs(p.pj.lat - PT.stallLat) < 2.8 && Math.hypot(p.vx, p.vz) < 0.9) {
+    if (k >= 0 && lane && !p.pit && !p.pen && d < 22 && d > -1.5 && Math.hypot(p.vx, p.vz) < PT.limit + 5) {      // tu as conduit jusqu'à ta boîte : l'arrêt pile dedans est fait pour toi
+      p.pit = { stage: 'in', manual: true, assist: true, stall: k, sStall, t: 0, dur: 0, age: 0, lat0: p.pj.lat, takeS: ss, pass: false };
+      AI.make(p, G.rng, p.pj.lat, false); p.ai.skill = 0.9; p.ai.aggr = 0.3; p.ctrl = (cc, dt2) => AI.control(cc, dt2, G); G.pitReq = false; p.limiter = false;
+      return;
+    }
+    if (k >= 0 && inArea && !p.pit && Math.abs(d) < 3.2 && Math.abs(p.pj.lat - PT.stallLat) < 2.8 && Math.hypot(p.vx, p.vz) < 0.9) {
       p.pit = { stage: 'service', manual: true, stall: k, sStall, t: 0, dur: 0, age: 0, lat0: p.pj.lat, takeS: ss };
       p.pit.fuelAdd = G.fuelAdd(p); p.pit.dur = G.serviceTime(p); p.hold = true; G.pitReq = false;
       if (p.pen) p.pen.serving = true;
       PitGame.start(G);
     }
-    if (p.pit && p.pit.manual) { p.hold = p.pit.stage === 'service'; if (p.pit.stage !== 'service') PitGame.stop(); }
+    if (p.pit && p.pit.manual) { p.hold = p.pit.stage === 'service'; if (p.pit.stage === 'out') PitGame.stop(); }
   },
   /* limiteur : on coupe le gaz et on freine légèrement au-dessus de la limite */
   limit(p, out) {

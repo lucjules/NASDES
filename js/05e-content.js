@@ -165,6 +165,7 @@ function buildTheme(B, S, parent) {
         if (side === 0 && !free(i, 20)) continue;
         const h = 10 + rnd(i, 3 + side) * 34, w = 12 + rnd(i, 5 + side) * 10, d0 = 10 + rnd(i, 7 + side) * 8, p = side ? inner(i, 9 + d0 / 2) : outer(i, 6 + d0 / 2), r = yaw(i);
         if (side && Track.infLat + 9 + d0 > Track.HW + 120) continue;
+        if (GeoBuilder.zone && (GeoBuilder.zone(p[0], p[2]) || GeoBuilder.zone(p[0] + Math.sin(r) * d0 / 2, p[2] + Math.cos(r) * d0 / 2) || GeoBuilder.zone(p[0] - Math.sin(r) * d0 / 2, p[2] - Math.cos(r) * d0 / 2))) continue;          // pas d'immeuble sur les stands
         put(BOX, p[0], h / 2, p[2], w, h, d0, r, WALLS[(rnd(i, 9 + side) * 4) | 0]);
         if (LV >= 1) for (let fy = 3; fy < h - 2; fy += 3.2) for (let fx = -w / 2 + 2; fx < w / 2 - 1; fx += 2.6) if (rnd(i * 7 + fx * 3, fy * 5 + side) < 0.55) wins.push(p[0], fy, p[2], r, fx, side ? -1 : 1, d0);
         if (rnd(i, 11 + side) < 0.35) put(BOX, p[0], Math.min(h - 2, 8 + rnd(i, 13) * 6), p[2], w * 0.6, 1.2, d0 + 0.3, r, NEON[(rnd(i, 15 + side) * 4) | 0]);

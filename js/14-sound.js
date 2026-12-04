@@ -129,7 +129,7 @@ const SETTINGS = [
   { key: 'chaos', g: 'race', label: 'Erreurs de l\'IA', hint: 'Sorties de piste et accrochages entre adversaires', opts: ['Rares', 'Normales', 'Fréquentes'] },
   { key: 'clutch', g: 'drive', label: 'Embrayage au départ', hint: 'Boîte manuelle, départ arrêté : dose les gaz aux feux (trop = patinage, pas assez = calage)', opts: ['Non', 'Oui'] },
   { key: 'qualy', g: 'race', label: 'Qualifications', hint: 'Un tour lancé seul en piste décide de la grille', opts: ['Non', 'Oui'] },
-  { key: 'stages', g: 'race', label: 'Manches et prolongation', hint: 'Course en 3 manches (points au top 10), pas d\'arrivée sous drapeau jaune', opts: ['Non', 'Oui'] },
+  { key: 'stages', g: 'race', label: 'Manches et prolongation (stock-cars)', hint: 'Stock-cars : course en 3 manches (points au top 10), pas d\'arrivée sous drapeau jaune', opts: ['Non', 'Oui'] },
   { key: 'pitmode', g: 'assist', label: 'Arrêts aux stands', hint: 'Pilotés : tu entres dans la voie, limiteur (E), arrêt dans ta boîte · Automatiques : le pilote auto s\'en charge', opts: ['Automatiques', 'Pilotés'] },
   { key: 'pitgame', g: 'assist', label: 'Mini-jeu des mécanos', hint: 'Appuie (E / STANDS) quand le curseur est dans la zone verte pour gagner du temps', opts: ['Non', 'Oui'] },
   { key: 'dmg', g: 'race', label: 'Dégâts', hint: 'Réalisme des chocs', opts: ['Arcade', 'Réalistes', 'Extrêmes'] },

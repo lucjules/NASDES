@@ -10,8 +10,8 @@ const SETUP_BASE = setupDefaults();
 const QUICK_TABS = [['race', 'Course'], ['duo', 'À deux'], ['tt', 'Contre-la-montre'], ['daily', 'Défi du jour']];
 const QUICK_FIELDS = [0, 8, 12, 16, 22, 30];
 const QUICK_SKIES = [['day', 'Jour'], ['hot', 'Plein soleil'], ['dusk', 'Crépuscule'], ['night', 'Nuit'], ['grey', 'Couvert']];
-const QUICK_RULES = [['simple', 'Simple', 'Pas de qualifications, ni drapeau jaune, ni manches ; arrêts automatiques ; ni pénalités, ni pannes.'], ['full', 'Complet', 'Qualifications, voiture de sécurité, manches, stands pilotés, pénalités et pannes.'], ['custom', 'Personnalisé', 'Chaque règle à la carte.']];
-const QUICK_RULE_ROWS = [['qualy', 'Qualifications'], ['yellow', 'Drapeaux jaunes et voiture de sécurité'], ['stages', 'Manches et prolongation'], ['pitmode', 'Stands pilotés (limiteur, arrêt dans ta boîte)'], ['pitgame', 'Mini-jeu des mécanos'], ['pen', 'Pénalités'], ['fail', 'Pannes (crevaisons, casse moteur, surchauffe)']];
+const QUICK_RULES = [['simple', 'Simple', 'Pas de qualifications, ni drapeau jaune, ni manches ; stands pilotés (arrêt dans la boîte automatique) ; ni pénalités, ni pannes.'], ['full', 'Complet', 'Qualifications, voiture de sécurité, manches, stands pilotés, pénalités et pannes.'], ['custom', 'Personnalisé', 'Chaque règle à la carte.']];
+const QUICK_RULE_ROWS = [['qualy', 'Qualifications'], ['yellow', 'Drapeaux jaunes et voiture de sécurité'], ['stages', 'Manches et prolongation (stock-cars)'], ['pitmode', 'Stands pilotés (limiteur, arrêt dans ta boîte)'], ['pitgame', 'Mini-jeu des mécanos'], ['pen', 'Pénalités'], ['fail', 'Pannes (crevaisons, casse moteur, surchauffe)']];
 const DUO_AI = [[0, 'Aucun'], [1, 'Quelques-uns'], [2, 'Plateau complet']];
 
 /* ---------- rattrapage : un léger gain de vitesse quand tu es loin derrière, qui disparaît dans le top 5 ---------- */
@@ -177,12 +177,19 @@ Object.assign(Game, {
     return [L, R];
   },
   /* ---------- actions ---------- */
+  revealAdv() {                // options avancées ouvertes : on ne fait défiler que ce qu'il faut pour les voir (l'ancien « scrollIntoView start » envoyait le bloc tout en haut : la page sautait)
+    const a2 = document.querySelector('#qkBody .qadv'); if (!a2) return;
+    let sc = a2.parentElement; while (sc && !(/(auto|scroll)/.test(getComputedStyle(sc).overflowY) && sc.scrollHeight > sc.clientHeight + 2)) sc = sc.parentElement;
+    if (!sc) return;
+    const r = a2.getBoundingClientRect(), v = sc.getBoundingClientRect(), over = r.bottom - v.bottom + 12, room = r.top - v.top - 8;
+    if (over > 0 && room > 0) sc.scrollBy({ top: Math.min(over, room, 180), behavior: 'smooth' });      // au plus ~ une rangée d'options : pas de grand saut
+  },
   quickAct(a, el) {
     const q = quickCfg(), [k, v] = a.split(/:(.*)/);
     const redraw = () => { this.persist(); this.renderQuick(); };
     if (k === 'tab') { this.qTab = v; this.renderQuick(); return; }
     if (k === 'go') { this.quickGo(); return; }
-    if (k === 'adv') { this.qAdv = !this.qAdv; this.renderQuick(); if (this.qAdv) { const a2 = document.querySelector('#qkBody .qadv'); if (a2 && a2.scrollIntoView) a2.scrollIntoView({ block: 'start', behavior: 'smooth' }); } return; }
+    if (k === 'adv') { this.qAdv = !this.qAdv; this.renderQuick(); if (this.qAdv) this.revealAdv(); return; }
     if (k === 'cat') { if (!catPlayable(CAT[v])) return; q.cat = v; const D = DISC[CAT[v].disc]; if (!D.tracks.includes(q.track)) q.track = D.tracks[0]; return redraw(); }
     if (k === 'track') { q.track = v; return redraw(); }
     if (k === 'start') { const N = quickField(q), cur = q.start > 0 ? Math.min(q.start, N) : N, nx = clamp(cur + (+v), 1, N); q.start = nx === N ? 0 : nx; return redraw(); }

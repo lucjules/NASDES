@@ -73,16 +73,6 @@ function buildScenery(B, S, parent) {
       tree(p[0], p[2], sc * 0.9, hash2(i, 55));
     }
   }
-  // ---- piles de pneus derrière chaque boîte des stands
-  const tyreG = new THREE.CylinderGeometry(0.36, 0.36, 0.27, 8), TY = rgb(0x1a1c20), TYW = rgb(0xe8e8e8);
-  for (let k = 0; k < (LV <= 0 ? 0 : PT.count); k++) {
-    const sk = PT.stall0 + k * PT.gap, f = Track.frame(sk, {});
-    for (const ds2 of [-0.9, 0.9]) {
-      const fs = Track.frame(sk + ds2, {});
-      for (let h = 0; h < 3; h++) B.addGeo(tyreG, M.makeTranslation(fs.x + fs.lx * 36.4, 0.14 + h * 0.27, fs.z + fs.lz * 36.4), (cx, cy, cz, nx, ny) => (h === 2 && ny > 0.5 ? TYW : TY), 0);
-    }
-    void f;
-  }
   // ---- panneaux publicitaires hors de la piste : une seule texture, un seul maillage
   if (LV < 0) return;          // Ultra bas : pas de panneaux
   if (!_adTex) _adTex = makeAdAtlas();

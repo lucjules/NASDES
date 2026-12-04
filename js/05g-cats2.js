@@ -143,14 +143,13 @@ Object.assign(NEW_BODIES, { kart: { sx: 0.86, y: 0.3, top: 0.47 }, rx: { sx: 0.9
     const th = Track.def.theme; if (th !== 'kart' && th !== 'rx') return bt(B, S, parent);
     if (S.level < 0) return;
     const { N, ds, pt, M } = S, TY = rgb(0x1a1c20), TYW = rgb(0xe8e8e8), CONE = rgb(0xff7a1a), WH = rgb(0xf2f4f7), cyl = new THREE.CylinderGeometry(0.36, 0.36, 0.27, 8), cone = new THREE.ConeGeometry(0.22, 0.6, 8);
-    if (th === 'kart') {
-      for (let i = 0; i < N; i += Math.max(1, Math.round(3 / ds))) for (const lat of [Track.HW + 1.6, -(Track.HW + 1.6)]) { const p = pt(i, lat, 0); for (let h = 0; h < 2; h++) B.addGeo(cyl, M.makeTranslation(p[0], 0.14 + h * 0.27, p[2]), (cx, cy, cz, nx, ny) => (h === 1 && ny > 0.5 ? (((i / 4) | 0) & 1 ? TYW : rgb(0xd62839)) : TY), 0); }
-      return;
-    }
+    if (th === 'kart') return;                                                    // piles de pneus : solides, posées par 04g-barriers.js
     const J = Track.def.joker; if (!J) return;
-    const s0 = J.u0 * Track.total, s1 = J.u1 * Track.total, f = {};
-    for (let s = s0; s <= s1; s += 6) { Track.frame(s, f); for (const lat of [Track.HW + 0.9, Track.HW + 8.2]) B.addGeo(cone, M.makeTranslation(f.x + f.lx * lat, 0.3, f.z + f.lz * lat), () => CONE, 0); }
+    const s0 = J.u0 * Track.total, f = {};
+    Cones.joker();                                                                // cônes que l'on peut renverser (04g-barriers.js)
     Track.frame(s0 - 8, f); const lat = Track.HW + 4.5; B.addGeo(new THREE.BoxGeometry(0.2, 2.2, 0.2), M.makeTranslation(f.x + f.lx * lat, 1.1, f.z + f.lz * lat), () => WH, 0);
     B.addGeo(new THREE.BoxGeometry(2.6, 1.0, 0.1), M.makeTranslation(f.x + f.lx * lat, 2.5, f.z + f.lz * lat), () => CONE, 0);
   };
 }
+/* départs (OVALIA 4) : karting en file indienne, catégories de fête au drapeau */
+DISC.kart.start = 'single'; DISC.mower.start = 'flag'; DISC.derby.start = 'flag'; DISC.monster.start = 'flag';

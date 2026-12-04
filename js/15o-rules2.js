@@ -127,9 +127,9 @@ Rules.WHY.limits = 'limites de piste';
   const G = Game;
   /* drapeau rouge : après un gros accident, une fois par course */
   const inc = G.incident; G.incident = function () {
-    inc.call(this); const R = this.race;
+    inc.apply(this, arguments); const R = this.race;
     if (!Save.opt.redflag || this.noCautions || R.redDone || R.red || R.flag !== 'yellow' || R.formation) return;
-    const stopped = this.cars.filter((c) => !c.absent && !c.gone && (c.out || (c.stillT || 0) > 0.8) && (c.lapNo || 1) >= 1).length;
+    const stopped = this.cars.filter((c) => !c.absent && !c.gone && !c.pit && (c.out || (c.dmg >= 50 && (c.stillT || 0) > 0.8)) && Math.abs(c.pj.lat) < Track.HW + 3 && (c.lapNo || 1) >= 1).length;          // accidentées, sur la piste (pas les voitures arrêtées à leur stand ni celles qui freinent derrière)
     const ld = this.order.find((c) => !c.gone && !c.out); if (stopped >= 4 && ld && R.laps - ld.lapNo > 2) this.redFlag();
   };
   const up = G.update; G.update = function (dt) {
@@ -140,7 +140,7 @@ Rules.WHY.limits = 'limites de piste';
     const p = this.player;
     if (p._orderT > 0) { p._orderT -= dt; const m = p._orderFor; if (m && Track.wrapDelta(m.pj.s, p.pj.s) > 3) { p._orderT = 0; p._orderFor = null; this.toast(T('Merci, consigne respectée'), 1600); } else if (p._orderT <= 0 && cr) { cr.sat = Math.max(0, cr.sat - 6); this.toast(T('Consigne ignorée : ton écurie est mécontente'), 2400); p._orderFor = null; } }
     // départ arrêté avec embrayage (boîte manuelle) : trop de gaz = patinage, pas assez = calage
-    if (prev === 'countdown' && R.state === 'green' && (this.startMode === 'standing' || this.startMode === 'formation') && Save.opt.clutch && this.profile.opt.gearbox === 1) {
+    if (prev === 'countdown' && R.state === 'green' && Starts.arrested(this.startMode) && Save.opt.clutch && this.profile.opt.gearbox === 1) {
       const th = Input.state.throttle || 0;
       if (th < 0.15) { p.hold = true; p._stallT = 1.6; this.toast(T('Calé ! Redémarrage…'), 1600); }
       else if (th > 0.92) { p._spinT = 1.2; this.toast(T('Trop de gaz : les roues patinent'), 1400); }

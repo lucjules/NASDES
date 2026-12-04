@@ -264,7 +264,7 @@ Object.assign(THEMES3, {
     if (LV >= 1) { const f = Track.frame(segS(Track.def, 2, 0.5), {}), lat = -(-Track.wallLat + 34), x = f.x + f.lx * lat, z = f.z + f.lz * lat, r = Math.atan2(f.lx, f.lz);          // concasseur et tapis
       if (clear(x, z, 14)) { put(BOX, x, 7, z, 10, 14, 10, r, rgb(0x6c7380)); put3(c, CONE, x, 15.5, z, 8, 3, 8, Math.PI, r, 0, rgb(0x8a9099)); put3(c, BOX, x + Math.sin(r) * 18, 7, z + Math.cos(r) * 18, 1.4, 0.6, 30, -0.42, r, 0, rgb(0x2a3038)); } }
     const J = Track.def.joker; if (J) { const s0 = J.u0 * Track.total, s1 = J.u1 * Track.total, f = {};          // tour joker : couloir balisé
-      for (let s = s0; s <= s1; s += 6) { Track.frame(s, f); for (const lat of [Track.HW + 0.9, Track.HW + 8.2]) put(CONE, f.x + f.lx * lat, 0.3, f.z + f.lz * lat, 0.44, 0.6, 0.44, 0, CONEC); }
+      Cones.joker();                                                                                    // cônes que l'on peut renverser (04g-barriers.js)
       Track.frame(s0 - 8, f); const lat = Track.HW + 4.5; put(BOX, f.x + f.lx * lat, 1.1, f.z + f.lz * lat, 0.2, 2.2, 0.2, 0, rgb(0xf2f4f7)); put(BOX, f.x + f.lx * lat, 2.5, f.z + f.lz * lat, 2.6, 1.0, 0.1, Math.atan2(f.lx, f.lz) + Math.PI / 2, CONEC); }
     if (MAX) for (let k = 0; k < 16; k++) { const i = (k * 53 + 29) % N, p = (k & 1 ? inner : outer)(i, 6 + rnd(k, 9) * 6), s = 0.6 + rnd(k, 11); if (clear(p[0], p[2], 3)) put(DODE, p[0], s * 0.3, p[2], s, s * 0.7, s, rnd(k, 13) * 6, ST[k & 3]); }          // blocs éboulés
   },
@@ -277,9 +277,7 @@ Object.assign(THEMES3, {
     for (let i = 0; i < N; i += Math.max(1, Math.round(38 / ds))) { if (!free(i, 4)) continue; for (const side of [0, 1]) { const p = side ? inner(i, 4) : outer(i, 4); if (!clear(p[0], p[2], 3)) continue; put(CYL6, p[0], 10, p[2], 0.35, 20, 0.35, 0, rgb(0x8c939e)); put(BOX, p[0], 20.3, p[2], 2.4, 0.8, 1.4, yaw(i), rgb(0xf6f3dc)); } }
     if (LV >= 1) for (let i = 0; i < N; i += Math.max(1, Math.round(30 / ds))) { if (!free(i, 8) || rnd(i, 13) > 0.6) continue; const p = outer(i, 2.2); if (!clear(p[0], p[2], 1.5)) continue;          // panneaux graffés
       const a = GR[(rnd(i, 15) * 6) | 0], b = GR[(rnd(i, 17) * 6) | 0], k0 = rnd(i, 19) * 6; put(BOX, p[0], 2.2, p[2], 10, 4.4, 0.25, yaw(i) + Math.PI / 2, (cx, cy, cz) => (Math.sin(cx * 0.9 + cz * 0.9 + cy * 1.7 + k0) > 0.2 ? a : b)); }
-    const d = Track.def; for (let k = 0; k < d.segs.length; k++) { const q = d.segs[k]; if (q[0] !== 'A' || Math.abs(q[1]) < 60) continue;          // murs de pneus à l'extérieur des virages serrés
-      const [a, b] = segRange(k, 0.15, 0.85), f = {}; for (let s = a; s <= b; s += LV >= 2 ? 2.4 : 4.8) { Track.frame(s, f); const lat = q[1] > 0 ? Track.wallLat - 1.2 : Track.apronLat + 3;          // côté extérieur du virage
-        for (let h = 0; h < 3; h++) put(CYL, f.x + f.lx * lat, 0.18 + h * 0.34, f.z + f.lz * lat, 0.8, 0.34, 0.8, 0, h === 1 ? rgb(0xf2f4f7) : rgb(0x1a1c20)); } }
+    // murs de pneus des virages serrés : solides, posés par 04g-barriers.js
     { const f = Track.frame(Track.total * 0.5, {}), lat = Track.infLat + 30, x = f.x + f.lx * lat, z = f.z + f.lz * lat, r = Math.atan2(f.lx, f.lz);          // écran géant
       if (clear(x, z, 10)) { put(BOX, x, 9, z, 0.8, 18, 0.8, r, rgb(0x2a3038)); put(BOX, x, 16, z, 16, 9, 0.6, r + Math.PI / 2, (cx, cy, cz, nx, ny, nz) => (Math.abs(ny) > 0.5 || Math.abs(nx * Math.cos(r) - nz * Math.sin(r)) > 0.5 ? rgb(0x1a1c20) : rgb(0x3a86ff))); } }
     if (MAX) for (let k = 0; k < 8; k++) { const i = (k * 131 + 17) % N, p = inner(i, 10); if (!clear(p[0], p[2], 6)) continue; const r = yaw(i), col = GR[k % 6];          // tentes des équipes
