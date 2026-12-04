@@ -199,8 +199,8 @@ const Incidents = (() => {
     for (const c of G.cars) {
       if (c === p) continue;
       if (!legal(G, c) || Math.abs(Track.wrapDelta(c.pj.s, p.pj.s)) > 60) { prevRel.delete(c); continue; }
-      const rel = c.dist > p.dist ? 1 : -1, was = prevRel.get(c); prevRel.set(c, rel);
-      if (was === 1 && rel === -1 && !pend.some((q) => q.c === c)) { pend.push({ c, t: 0 }); G.toast(T('Dépassement sous drapeau jaune : rends la place à {n} !', { n: c.name }), 2400); }
+      const tol = R.rolling || R.cphase === 'restart' ? 7 : 2.5, was = prevRel.get(c), rel = c.dist > p.dist + tol ? 1 : c.dist < p.dist - tol ? -1 : was || (c.dist > p.dist ? 1 : -1); prevRel.set(c, rel);          // marge : rouler côte à côte (ou se ranger en double file) n'est pas doubler
+      if (was === 1 && rel === -1 && !pend.some((q) => q.c === c)) { pend.push({ c, t: 0 }); G.toast(T(R.rolling ? 'Dépassement interdit avant le départ : rends la place à {n} !' : 'Dépassement sous drapeau jaune : rends la place à {n} !', { n: c.name }), 2400); }
     }
     for (let i = pend.length - 1; i >= 0; i--) {          // chaque voiture doublée à tort : 6 s pour rendre la place
       const q = pend[i]; q.t += dt;

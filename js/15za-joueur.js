@@ -43,3 +43,48 @@
   const sp = G.setPause; G.setPause = function (p) { sp.call(this, p); if (p) sync(); };
   const dr = G.drawResults; G.drawResults = function () { dr.call(this); sync(); };
 }
+
+/* =====================================================================
+   Lot 2 · départs, qualifications, barre d'aide
+   - tour de lancement / de formation : bandeau « TOUR DE LANCEMENT », pas de « DRAPEAU JAUNE » ni de cadre jaune
+     (avant, le lancement passait par le même système qu'un accident) ;
+   - qualifications : « QUALIFICATIONS », tour de lancement puis tour chronométré, ton seul chrono dans le classement
+     (avant : « COURSE », « TOUR 1/10 » et tous les autres pilotes marqués « ABD ») ;
+   - la barre d'aide du clavier s'efface après 15 s de course ; elle revient en pause, ou avec la touche H.
+   ===================================================================== */
+{
+  const G = Game;
+  const setTxt = (id, v) => { const el = $(id); if (el && el._v !== v) { el._v = v; el.textContent = v; } };
+  const hud = G.updateHud; G.updateHud = function (dt) {
+    hud.call(this, dt); const R = this.race, Q = this.qualy;
+    const md = $('mode'), ff = $('flagFrame');
+    if (R.state === 'green' && R.rolling && R.flag === 'yellow') {                       // lancement : ce n'est pas un drapeau jaune
+      const single = this.startMode === 'single', ld = single ? this.order.find((c) => !c.gone && !c.out) : null, d = ld ? -Track.sSigned(ld.pj.s) : 0;
+      setTxt('mode', single && d > 0 && d < 160 ? T('DÉPART DANS {d} m', { d: Math.max(0, Math.round(d - 60)) }) : T(R.formation || this.startMode === 'rollform' ? 'TOUR DE FORMATION' : 'TOUR DE LANCEMENT'));
+      if (md) { md.classList.remove('yel'); md.classList.add('form'); } if (ff) ff.classList.remove('on');
+    } else if (md && md.classList.contains('form')) md.classList.remove('form');
+    if (R.state === 'qualy' && Q) {
+      setTxt('mode', T('QUALIFICATIONS'));
+      setTxt('lapNo', T(Q.phase === 'out' ? 'TOUR DE LANCEMENT' : Q.phase === 'lap' ? 'TOUR CHRONOMÉTRÉ' : 'QUALIFICATIONS'));
+      setTxt('lapCur', Q.phase === 'lap' ? fmtTime(Q.time) : '0:00.0'); setTxt('posN', 'Q'); setTxt('posT', '');
+      if (md) md.classList.remove('yel'); if (ff) ff.classList.remove('on');
+    }
+  };
+  const tw = G.drawTower; G.drawTower = function () {
+    const R = this.race, Q = this.qualy, p = this.player;
+    if (R.state !== 'qualy' || !Q) return tw.call(this);
+    const t = Q.phase === 'lap' ? fmtTime(Q.time) : Q.phase === 'out' ? T('lancement') : '—';
+    const h = '<div class="row"><b>Q</b><i style="background:#ffd23f"></i><span>' + T('QUALIFS') + '</span><em>' + T('seul en piste') + '</em></div>' +
+      '<div class="row me"><b>' + (p.rank || '–') + '</b><i style="background:' + hex6(p.color) + '"></i><span>' + p.tag + '</span><em>' + t + '</em></div>';
+    const el = $('tower'); if (el._h !== h) { el._h = h; el.innerHTML = h; }
+  };
+  /* barre d'aide */
+  let helpUntil = 0;
+  const showHelp = (s) => { helpUntil = performance.now() + s * 1000; document.body.classList.remove('helpoff'); };
+  const sr = G.startRace; G.startRace = function () { const r = sr.apply(this, arguments); showHelp(15); return r; };
+  const up = G.update; G.update = function (dt) {
+    up.call(this, dt);
+    const off = !this.paused && performance.now() > helpUntil; if (document.body.classList.contains('helpoff') !== off) document.body.classList.toggle('helpoff', off);
+  };
+  window.addEventListener('keydown', (e) => { if (e.code === 'KeyH' && !e.repeat && !(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) showHelp(8); });
+}
