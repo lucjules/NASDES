@@ -821,3 +821,45 @@ body.duo3 .duohud,body.duo4 .duohud{font-size:12px;padding:4px 8px}
 .stteaser{font-style:italic}
 #resGains .m3x{margin-top:8px}#resGains .g.me span{color:var(--y)}
 .qtab{padding:9px 11px}
+
+/* ===== OVALIA 3 · LOT 12 : éditeur de circuits ===== */
+.qprev.ed{height:auto;aspect-ratio:8/5;padding:4px}
+.edsvg{width:100%;height:100%;display:block}
+.edu{fill:none;stroke:var(--y);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.edcl{fill:none;stroke:#6c7ca3;stroke-width:4;stroke-dasharray:7 7;stroke-linecap:round;stroke-linejoin:round}
+.eds{fill:none;stroke:#fff;stroke-width:8;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.edl{fill:none;stroke:#fff;stroke-width:3.5}
+.edn circle{fill:#0e1427;stroke:var(--y);stroke-width:1.5}
+.edn text{fill:#fff;font:700 9px var(--ft,sans-serif);text-anchor:middle;pointer-events:none}
+.edn.on circle{fill:var(--y)}.edn.on text{fill:#141414}
+.qtrk.edk.bad{opacity:.5;border-style:dashed}
+.edlist{display:flex;flex-direction:column;gap:6px}
+.edp{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 8px;border-radius:10px;background:var(--surf);border:2px solid var(--line);cursor:pointer}
+.edp.on{border-color:var(--y)}
+.edp>em{font:800 13px var(--fd);font-style:normal;width:24px;height:24px;border-radius:999px;background:var(--surf2);display:grid;place-items:center;flex:none}
+.edp.on>em{background:var(--y);color:var(--yInk)}
+.edp>b{font:700 15px var(--fd);flex:1 1 140px;display:flex;align-items:center;gap:6px;min-width:0}
+.edp u,.edp s{text-decoration:none}
+.edturn{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--surf2);font-size:18px;cursor:pointer;flex:none}
+.edf{display:inline-flex;align-items:center;gap:3px}
+.edf s{min-width:60px;text-align:center;font:700 15px var(--fd)}
+.edp .qsb.sm{width:34px;height:34px;font-size:17px}
+.edt{display:inline-flex;gap:3px;margin-left:auto}
+.edadd{margin-top:8px}
+.edclose{margin-top:6px}.edclose.bad,.edissues{color:var(--bad)}
+.edissues{display:block!important;font-size:14px;font-weight:600}
+.edtools{margin-top:2px}
+.chip.warn{background:var(--bad);color:#fff;border-color:var(--bad)}
+.chip.off{opacity:.45;pointer-events:none}
+#qkBody.ed .qside{overflow-x:hidden}
+.qtrk[data-q^="track:usr"]::after{content:"✎";position:absolute;top:5px;right:8px;font-size:13px;color:var(--y)}
+@media (max-width:760px){
+  #qkBody.ed{grid-template-rows:auto minmax(0,1fr)}
+  #qkBody.ed .qside{order:-1;max-height:42vh}
+  #qkBody.ed .qprev.ed{display:flex;aspect-ratio:auto;height:clamp(96px,17vh,140px)}
+  #qkBody.ed .qpname{font-size:20px}
+  .edp>b{flex-basis:100%}.edt{margin-left:0}
+}
+@media (max-height:520px){
+  #qkBody.ed .qprev.ed{display:flex;aspect-ratio:auto;height:96px}
+}

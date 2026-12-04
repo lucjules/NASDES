@@ -42,7 +42,7 @@ const CareerLife = (() => {
     if (c.round % 3 !== 1 || c.round >= Career.races(c) - 1) return null;
     if (c.side && c.side.s === c.season && c.side.r === c.round) return c.side;
     const rng = mulberry32((c.seed * 31 + c.season * 977 + c.round * 13) | 0), D = catDisc(c);
-    c.side = { s: c.season, r: c.round, id: SIDE_POOL[Math.floor(rng() * SIDE_POOL.length)], track: D.tracks[Math.floor(rng() * D.tracks.length)], done: false, medal: 0 };
+    c.side = { s: c.season, r: c.round, id: SIDE_POOL[Math.floor(rng() * SIDE_POOL.length)], track: (D.base || D.tracks)[Math.floor(rng() * (D.base || D.tracks).length)], done: false, medal: 0 };
     return c.side;
   }
   const sidePrize = (c, medal) => Math.round([0, 700, 1400, 2400][medal] * ecoOf(c) * (CFG.career.divs[c.div] || CFG.career.divs[0]).pay * 2 / 50) * 50;

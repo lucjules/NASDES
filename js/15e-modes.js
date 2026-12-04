@@ -24,7 +24,7 @@ const Modes = (() => {
   const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
   /* défi du jour : tout est tiré d'une graine = la date */
   function daily(date) {
-    const rng = mulberry32((date || today()) * 2654435761 >>> 0), D = DISCIPLINES[Math.floor(rng() * DISCIPLINES.length)], track = D.tracks[Math.floor(rng() * D.tracks.length)];
+    const rng = mulberry32((date || today()) * 2654435761 >>> 0), D = DISCIPLINES[Math.floor(rng() * DISCIPLINES.length)], track = (D.base || D.tracks)[Math.floor(rng() * (D.base || D.tracks).length)];
     const kinds = ['rank', 'gain', 'passes'], kind = kinds[Math.floor(rng() * kinds.length)], grid = 6 + Math.floor(rng() * 12), weather = rng() < 0.25 ? 2 : rng() < 0.5 ? 1 : 0, laps = 4 + Math.floor(rng() * 4);
     return { date: date || today(), disc: D.id, track, kind, grid, weather, laps, sky: ['day', 'dusk', 'night', 'grey'][Math.floor(rng() * 4)] };
   }
@@ -33,7 +33,7 @@ const Modes = (() => {
   /* coupes : 5 manches sur les circuits de la discipline, points comme en carrière */
   const CUP_N = 5;
   function cupState(meta, disc) { meta.cups = meta.cups || {}; return meta.cups[disc] || (meta.cups[disc] = { r: 0, pts: {}, best: 0 }); }
-  const cupTrack = (disc, r) => { const t = DISC[disc].tracks; return t[r % t.length]; };
+  const cupTrack = (disc, r) => { const t = DISC[disc].base || DISC[disc].tracks; return t[r % t.length]; };
   /* préparation après la grille (positions, carburant, météo, dégâts) */
   function setup(G, sp) {
     const m = MODE2[sp.id], p = G.player, R = G.race;
@@ -157,7 +157,7 @@ const specialName = (id) => { const a = SPECIAL.find((q) => q.id === id) || MODE
       this.cupSel = this.cupSel || 'stock'; const S = Modes.cupState(m, this.cupSel);
       L.innerHTML = tabs + '<h3 class="sech">' + T('DISCIPLINE') + '</h3>' + DISCIPLINES.map((d) => '<div class="kcard' + (this.cupSel === d.id ? ' on' : '') + '" data-pn="cupd:' + d.id + '" role="button"><b>' + T(d.name) + '</b> <span style="float:right">' + medalRow(m.medals['cup:' + d.id] || 0) + '</span><span>' + T(d.desc) + '</span></div>').join('');
       const tab = Object.keys(S.pts).map((id) => ({ id: +id, p: S.pts[id] })).sort((a, b) => b.p - a.p).slice(0, 8);
-      R.innerHTML = '<div class="pcard"><h3>' + T('COUPE') + ' · ' + T(DISC[this.cupSel].name).toUpperCase() + '</h3><div class="note">' + T('{n} manches sur : {t}', { n: Modes.CUP_N, t: DISC[this.cupSel].tracks.map((t) => T(TRACKS[t].name)).join(', ') }) + '</div>' + (S.r ? '<div class="note">' + T('Manche {a}/{b}', { a: S.r + 1, b: Modes.CUP_N }) + '</div>' + tab.map((r, i) => '<div class="row2"><span>' + (i + 1) + '. ' + (r.id === 0 ? T('Toi') : this.cars[r.id].name) + '</span><em>' + r.p + '</em></div>').join('') : '') + '<div class="note">' + T('Or : vainqueur · Argent : podium · Bronze : top 8.') + '</div><div class="btn" data-pn="cupgo" role="button">' + T(S.r ? 'CONTINUER LA COUPE' : 'COMMENCER LA COUPE') + '</div>' + (S.r ? '<div class="btn small" data-pn="cupreset" role="button">' + T('ABANDONNER LA COUPE') + '</div>' : '') + '</div>';
+      R.innerHTML = '<div class="pcard"><h3>' + T('COUPE') + ' · ' + T(DISC[this.cupSel].name).toUpperCase() + '</h3><div class="note">' + T('{n} manches sur : {t}', { n: Modes.CUP_N, t: (DISC[this.cupSel].base || DISC[this.cupSel].tracks).map((t) => T(TRACKS[t].name)).join(', ') }) + '</div>' + (S.r ? '<div class="note">' + T('Manche {a}/{b}', { a: S.r + 1, b: Modes.CUP_N }) + '</div>' + tab.map((r, i) => '<div class="row2"><span>' + (i + 1) + '. ' + (r.id === 0 ? T('Toi') : this.cars[r.id].name) + '</span><em>' + r.p + '</em></div>').join('') : '') + '<div class="note">' + T('Or : vainqueur · Argent : podium · Bronze : top 8.') + '</div><div class="btn" data-pn="cupgo" role="button">' + T(S.r ? 'CONTINUER LA COUPE' : 'COMMENCER LA COUPE') + '</div>' + (S.r ? '<div class="btn small" data-pn="cupreset" role="button">' + T('ABANDONNER LA COUPE') + '</div>' : '') + '</div>';
     } else if (cat === 'duo') {
       L.innerHTML = tabs + '<div class="pcard"><h3>' + T('À DEUX SUR LE MÊME ÉCRAN') + '</h3><div class="note">' + T('Écran partagé en haut et en bas. Joueur 1 : Z Q S D / W A S D (ou manette 1). Joueur 2 : flèches (ou manette 2). Échap : pause.') + '</div>' + trackChips() + '</div>';
       R.innerHTML = '<div class="pcard"><div class="note">' + T('Course rapide à deux, contre l\'IA. Conseillé sur ordinateur ou tablette.') + '</div><div class="btn" data-pn="duogo" role="button">' + T('LANCER') + '</div></div>';

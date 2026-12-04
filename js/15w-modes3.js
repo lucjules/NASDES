@@ -62,7 +62,7 @@ const GhostShare = (() => {
   }
   function pick(cat, track) { let b = null; for (const x of list()) if (x.cat === cat && x.track === track && (!b || x.t < b.t)) b = x; return b; }
   function mine(cat, track) { const r = Save.quick.tt[cat + ':' + track]; return r && r.g && r.g.length >= 12 ? { cat, track, t: r.t, g: r.g } : null; }
-  return { encode, decode, add, pick, mine, list, MAX };
+  return { encode, decode, add, pick, mine, list, MAX, codec: { b64, unb64, putV, putS, sum } };          // le même codage sert aux codes de circuits (15x-editor.js)
 })();
 function ghSan(d) {
   if (!Array.isArray(d)) return [];
@@ -106,10 +106,10 @@ const Week = (() => {
   const pool = () => CATEGORIES.filter((k) => !k.fun && k.disc !== 'drift' && DISC[k.disc] && DISC[k.disc].tracks.length);
   function make(w) {
     w = w || id(); const rng = mulberry32((w * 2246822519) >>> 0), P = pool(), pk = (a) => a[Math.floor(rng() * a.length)]
-    const k0 = pk(P), t0 = pk(DISC[k0.disc].tracks);
-    const k1 = pk(P), t1 = pk(DISC[k1.disc].tracks);
+    const k0 = pk(P), t0 = pk(DISC[k0.disc].base || DISC[k0.disc].tracks);
+    const k1 = pk(P), t1 = pk(DISC[k1.disc].base || DISC[k1.disc].tracks);
     const c1 = { cat: k1.id, disc: k1.disc, track: t1, kind: pk(['rank', 'gain', 'passes']), grid: 6 + Math.floor(rng() * 12), weather: rng() < 0.25 ? 2 : rng() < 0.5 ? 1 : 0, sky: pk(['day', 'dusk', 'night', 'grey', 'hot']), laps: 4 + Math.floor(rng() * 4) };
-    const k2 = pk(P), t2 = pk(DISC[k2.disc].tracks), tw = pk(WEEK_TWISTS);
+    const k2 = pk(P), t2 = pk(DISC[k2.disc].base || DISC[k2.disc].tracks), tw = pk(WEEK_TWISTS);
     const c2 = Object.assign({ cat: k2.id, disc: k2.disc, track: t2, grid: 10, weather: 0, sky: 'day', laps: 4 + Math.floor(rng() * 3) }, tw);
     return { w, list: [{ i: 0, type: 'tt', name: 'Chrono de la semaine', cat: k0.id, disc: k0.disc, track: t0 }, Object.assign({ i: 1, type: 'race', name: 'Course de la semaine' }, c1), Object.assign({ i: 2, type: 'twist' }, c2)] };
   }

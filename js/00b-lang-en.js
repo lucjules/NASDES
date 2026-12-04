@@ -1921,3 +1921,32 @@ Object.assign(I18N.en, {
   "Téo part juste devant toi. C'est la dernière course de la saison.": "Téo starts right in front of you. It's the last race of the season.", "« Tu sais ce qu'il te reste à faire. »": "“You know what you have to do.”",
   "Sur le podium, Odile te serre dans ses bras. « Le kart de location, c'était il y a un an. Imagine la suite. » Fin de la première saison… pour l'instant.": "On the podium, Odile hugs you. “The rental kart was a year ago. Imagine what comes next.” End of the first season… for now."
 });
+
+/* OVALIA 3 · lot 12 : éditeur de circuits */
+Object.assign(I18N.en, {
+  "Éditeur": "Editor", "Éditeur de circuits": "Track editor",
+  "Assemble des droites et des virages : le jeu ferme la boucle tout seul et vérifie que le tracé ne se touche pas. Tes circuits servent ensuite en course rapide, à deux, en contre-la-montre et en championnat sur mesure.": "Put straights and corners together: the game closes the loop for you and checks that the layout never touches itself. Your tracks then work in quick race, two-player, time trial and custom championships.",
+  "Aperçu du circuit": "Track preview", "Ligne des stands": "Pit straight", "Ligne droite": "Straight", "Virage à gauche": "Left turn", "Virage à droite": "Right turn",
+  "Changer de sens": "Flip direction", "Monter": "Move up", "Descendre": "Move down", "Retirer cette pièce": "Remove this piece",
+  "Mes circuits": "My tracks", "Aucun circuit pour l'instant : pars d'un modèle ci-dessous.": "No track yet: start from a template below.", "Nouveau circuit": "New track",
+  "Championnat avec mes circuits": "Championship with my tracks", "Code de circuit": "Track code", "Copier le code du circuit": "Copy the track code",
+  "Choisis un modèle pour commencer": "Pick a template to start", "Chaque circuit peut être essayé tout de suite, partagé par un code texte et utilisé en course.": "Every track can be tried at once, shared as a text code and used in races.",
+  "ESSAYER": "TRY IT", "Nom et largeur": "Name and width", "Nom": "Name", "Nom du circuit": "Track name", "Largeur de la piste": "Track width", "Tracé": "Layout",
+  "Chicane": "Chicane", "Épingle": "Hairpin",
+  "Fermeture automatique : {n} pièce(s), {m} m. Elle se recalcule à chaque changement.": "Automatic closing: {n} piece(s), {m} m. It is recomputed after every change.", "Le tracé se referme déjà tout seul.": "The layout already closes by itself.",
+  "Lieu et surface": "Setting and surface", "Revêtement": "Surface", "Bordures": "Run-off", "Relief": "Terrain", "Autre relief": "Re-roll terrain",
+  "{n} virages": "{n} corners", "tour ≈ {t}": "lap ≈ {t}", "dénivelé {n} m": "{n} m of elevation",
+  "Le trait plein est ton tracé, le trait pointillé la fermeture automatique. Le trait blanc est la ligne d'arrivée.": "The solid line is your layout, the dashed line is the automatic closing. The white bar is the finish line.",
+  "Faire une course": "Race here", "Annuler": "Undo", "Dupliquer": "Duplicate", "Confirmer la suppression": "Confirm deletion", "Supprimer": "Delete",
+  "Code de circuit invalide": "Invalid track code", "Circuit importé : {n}": "Track imported: {n}", "Ce circuit sert à un championnat en cours": "This track is used by a championship in progress", "Circuit supprimé": "Track deleted",
+  "Le circuit n'est pas valide": "The track is not valid", "Il faut au moins deux circuits valides": "You need at least two valid tracks", "{n} pièces au maximum": "{n} pieces at most",
+  "Larges": "Wide", "Serrées": "Tight", "Asphalte": "Asphalt", "Glace": "Ice", "Plat": "Flat", "Léger": "Gentle", "Sinueux": "Twisty", "Vallonné": "Rolling", "Montagneux": "Mountainous",
+  "Campagne": "Countryside", "Collines": "Hills", "Bord de mer": "Seaside", "Montagne": "Mountain", "Désert": "Desert", "Forêt": "Forest", "Neige": "Snow", "Ville": "City", "Port": "Harbour", "Parc de karting": "Kart park",
+  "Ovale": "Oval", "Routier": "Road course", "Vide": "Blank",
+  "Ingénieur de piste": "Track engineer", "Dessiner un circuit valide dans l'éditeur.": "Draw a valid track in the editor.",
+  "Pilote d'essai": "Test driver", "Boucler un tour sur un circuit que tu as dessiné.": "Complete a lap on a track you designed.",
+  "Échange de plans": "Blueprint swap", "Importer le code d'un circuit reçu d'un ami.": "Import the code of a track received from a friend.",
+  "Impossible de fermer le circuit : il doit tourner de 360° à gauche au total. Ajoute des virages à gauche ou retire des virages à droite.": "The track cannot be closed: it must turn 360° to the left overall. Add left turns or remove right turns.",
+  "Le circuit est trop court (500 m au moins).": "The track is too short (500 m at least).", "Le circuit est trop long (15 km au plus).": "The track is too long (15 km at most).",
+  "Le tracé se touche ou se croise : écarte les parties qui se rapprochent, ou allège les virages.": "The layout touches or crosses itself: move the parts that come close, or ease the corners."
+});
