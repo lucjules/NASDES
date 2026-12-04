@@ -1173,6 +1173,7 @@ Object.assign(I18N.en, {
 "Les voitures juste devant et derrière toi, avec les écarts": "The cars just ahead and behind you, with gaps",
 "Mode daltonien": "Colour-blind mode",
 "Couleurs des drapeaux, jauges et indicateurs adaptées": "Adapted colours for flags, gauges and indicators",
+"Couleur {n}": "Colour {n}",
 "Rouge-vert": "Red-green",
 "Bleu-jaune": "Blue-yellow",
 "Taille du texte": "Text size",

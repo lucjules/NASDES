@@ -143,7 +143,7 @@ const Career2 = (() => {
   /* ---------- ta propre écurie (après un titre en division reine) ---------- */
   function canFound(c) { return !c.owner && c.totals.titles >= 1 && c.div === C.divs.length - 1; }
   function found(c, name, mateId) {
-    c.owner = { name: String(name || (nameOf(c) + ' Racing')).slice(0, 28), since: c.season, mate: mateId || 0, pts: 0 };
+    c.owner = { name: String(name || (nameOf(c) + ' Racing')).replace(/[<>"`]/g, '').slice(0, 28), since: c.season, mate: mateId || 0, pts: 0 };
     c.ownTr = clamp(c.tr[c.team] - 0.05, 0.3, 0.95); c.contractLeft = 0; c.salary = 0; c.offers = [];
     mail(c, 'Ton écurie', 'Bienvenue, patron', 'Ton écurie {n} est née. Tu paies le personnel et ton coéquipier, mais les gains et les sponsors sont pour toi.', { n: c.owner.name });
   }

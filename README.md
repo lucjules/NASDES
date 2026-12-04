@@ -77,6 +77,7 @@ Toutes les touches se remappent dans **Réglages → Commandes → Calibrage** ;
 ### Interface et accessibilité
 - **Flèches de l'observateur** (voiture à gauche / à droite), **delta** au meilleur tour en direct, **état des 4 pneus**, **classement relatif** (2 devant, 2 derrière), aides LÂCHE / FREINE **désactivées par défaut**.
 - **Modes daltoniens** (rouge-vert, bleu-jaune), **taille du texte**, **réduction des mouvements**, **jeu à une main**.
+- **Menus au clavier** : `Tab` / `Maj+Tab` parcourent les boutons, `Entrée` ou `Espace` les actionnent, un liseré jaune montre le focus (`js/15y-a11y.js`). Les boutons sont décrits pour les lecteurs d'écran (couleurs de la livrée, onglets…). Le zoom par pincement reste volontairement bloqué dans le jeu (commandes tactiles à plusieurs doigts) ; la taille de l'interface et du texte se règle dans **Réglages → Affichage**.
 
 ### Graphismes et personnalisation
 - **Six niveaux graphiques** : **Auto** (fixé par un test de performance au premier lancement, résolution adaptative), **Bas**, **Moyen**, **Haut**, **Hyper**, **Hyper Max** (ces deux derniers masqués sur écran tactile). Voitures aux **formes arrondies** avec 4 niveaux de détail.
@@ -116,6 +117,7 @@ Scripts classiques (pas de modules, pas de build) chargés dans l'ordre de `inde
 | `js/15e-modes.js`, `15f-duo.js`, `15g-ui.js`, `15h-menus.js`, `15i-quick.js`, `15j-career3.js`, `15k-careerlife.js`, `15l-ambiance.js` | scénarios, école, défi du jour, coupes ; écran partagé ; tutoriel, HUD avancé, accessibilité ; accueil, liste des carrières, réglages en groupes, vignettes ; écran de course rapide, rattrapage, voiture fantôme ; nouvelle carrière, QG en onglets, voitures, essais libres ; vie de carrière (licences, offres, épreuves annexes, coupe, objectifs) ; ambiance et rendu Hyper (heures, ciel, pluie, post-traitement, foule 3D, reflets) |
 | `js/05f-gp.js`, `05g-cats2.js`, `05h-tracks3.js`, `05i-tracks4.js`, `13f-career4.js`, `15m-perf.js` … `15w-modes3.js` | OVALIA 3 : Grand Prix et endurance, nouvelles catégories, 18 circuits de plus ; carrière 2e époque ; performances automatiques, départs et règles par discipline, personnalisation, sauts, HUD et commandes déplaçables, stands et dégâts, modes de jeu (championnat sur mesure, semaine, fantômes, histoire) |
 | `js/15x-editor.js` | éditeur de circuits : pièces, fermeture automatique (Dubins), contrôle des croisements, relief et décors, modèle de tour, enregistrement dans `TRACKS`, écran « Éditeur », code de partage `OVT1.` |
+| `js/15y-a11y.js` | accès au clavier et aux lecteurs d'écran : `Tab`, `Entrée`/`Espace` sur les boutons des menus, focus visible |
 | `fonts/` | polices Barlow et Barlow Condensed (licence OFL), incluses pour fonctionner hors ligne |
 | `js/16-main.js`, `17-pwa.js` | démarrage, installation PWA |
 
@@ -123,6 +125,9 @@ Scripts classiques (pas de modules, pas de build) chargés dans l'ordre de `inde
 
 ## Analyse joueur
 Voir [`docs/ANALYSE_JOUEUR.md`](docs/ANALYSE_JOUEUR.md) : public visé, sensation de conduite mesurée avec des pilotes simulés, rééquilibrage, aides, carrière.
+
+## Audit
+Voir [`docs/AUDIT.md`](docs/AUDIT.md) : audit complet (écrans sur 6 formats, défilement, accessibilité clavier, sécurité, hors ligne, 42 courses et 4 saisons simulées, sauvegardes hostiles), défauts corrigés et constats laissés ouverts.
 
 ## État de la vérification
 Testé en navigateur sans affichage (Chromium + Playwright, rendu logiciel) : fermeture et projection des 20 circuits, tours d'IA sur les 12 nouveaux (temps de référence calés), rendu comparé image par image entre Three.js r128 et r187, les 6 niveaux graphiques (dont le croisement du 8), courses complètes de l'IA sur tous les circuits et toutes les catégories, boîte manuelle et automatique, pannes et pièces détachées, aspiration (train de 4 voitures ≈ 2 % plus rapide qu'une voiture seule), voiture de sécurité → relance en double file → drapeau vert, manches, prolongation, pénalités, stands pilotés et mini-jeu, qualifications, carrière simulée sur 25 saisons (sauvegarde ≈ 10 Ko), tous les modes (médailles et licences), écran partagé, tutoriel, HUD avancé, accessibilité, livrée, rendu par niveau de qualité, bus de mixage, couverture de l'anglais, hors ligne, menus téléphone.
