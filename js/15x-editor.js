@@ -456,14 +456,23 @@ Object.assign(Game, {
 {
   const G = Game;
   const rq = G.renderQuick;
+  /* Cet enveloppeur est le plus extérieur : c'est lui qui garde le défilement. Chaque clic redessine tout l'écran
+     (innerHTML) : sans ça, les deux colonnes remontaient en haut à CHAQUE bouton (bug signalé : « les boutons
+     me replacent au début de la page »). On ne garde la position que si l'on reste sur le même onglet. */
   G.renderQuick = function () {
-    $('qkBody').classList.toggle('ed', this.qTab === 'edit');
-    if (this.qTab !== 'edit') { this.edState.on = false; return rq.call(this); }
-    const E = this.edState, tab = this.qTab, old = document.querySelector('#qkBody .qmain'), top = E.on && old ? old.scrollTop : 0, top2 = E.on && document.querySelector('#qkBody .qside') ? document.querySelector('#qkBody .qside').scrollTop : 0;
-    if (!this.edCur()) { const L = this.edList(); E.id = L.length ? L[0].id : ''; }
-    $('qkTabs').innerHTML = QUICK_TABS.map(([id, n]) => '<div class="qtab' + (id === tab ? ' on' : '') + '" data-q="tab:' + id + '" role="tab" aria-selected="' + (id === tab) + '">' + T(n) + '</div>').join('');
-    const x = this.quickEdit(); $('qkBody').innerHTML = '<div class="qmain">' + x[0] + '</div><div class="qside">' + x[1] + '</div>';
-    const m = document.querySelector('#qkBody .qmain'), s = document.querySelector('#qkBody .qside'); if (m) m.scrollTop = top; if (s) s.scrollTop = top2; E.on = true;
+    const body = $('qkBody'), cols = ['.qmain', '.qside'], same = this._qSeen === this.qTab && this.quickOpen;
+    const keep = cols.map((s) => { const e = same && body.querySelector(s); return e ? e.scrollTop : 0; });
+    body.classList.toggle('ed', this.qTab === 'edit');
+    if (this.qTab !== 'edit') { this.edState.on = false; rq.call(this); }
+    else {
+      const E = this.edState, tab = this.qTab;
+      if (!this.edCur()) { const L = this.edList(); E.id = L.length ? L[0].id : ''; }
+      $('qkTabs').innerHTML = QUICK_TABS.map(([id, n]) => '<div class="qtab' + (id === tab ? ' on' : '') + '" data-q="tab:' + id + '" role="tab" aria-selected="' + (id === tab) + '">' + T(n) + '</div>').join('');
+      const x = this.quickEdit(); body.innerHTML = '<div class="qmain">' + x[0] + '</div><div class="qside">' + x[1] + '</div>';
+      E.on = true;
+    }
+    cols.forEach((s, i) => { const e = keep[i] && body.querySelector(s); if (e) e.scrollTop = keep[i]; });
+    this._qSeen = this.qTab;
   };
   const qa = G.quickAct;
   G.quickAct = function (a, el) {
@@ -483,6 +492,7 @@ Object.assign(Game, {
       $('quick').addEventListener('change', (e) => { if (e.target.id === 'edName') { this.edRename(e.target.value); this.persist(); this.renderQuick(); } });
     }
     if (tab && tab !== 'edit') this._edBack = false;
+    if (!this.quickOpen) this._qSeen = '';        // écran fermé puis rouvert : on repart du haut
     return sq.call(this, tab);
   };
   /* après un essai : retour à l'éditeur ; un tour bouclé sur ton circuit donne un trophée */

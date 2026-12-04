@@ -39,7 +39,7 @@ const Save = (() => {
   let ok = true, box = null, draft = null, over = {};
   const num = (x, a, b, d) => (typeof x === 'number' && isFinite(x) ? clamp(Math.round(x * 1000) / 1000, a, b) : d);
   const int = (x, a, b, d) => Math.round(num(x, a, b, d));
-  const str = (x, n, d) => (typeof x === 'string' ? x.slice(0, n) : d);
+  const str = (x, n, d) => (typeof x === 'string' ? x.slice(0, n).replace(/[<>"`]/g, '') : d);      // pas de balises ni de guillemets dans les noms : plusieurs écrans les insèrent tels quels dans le HTML (audit : sauvegarde importée = injection possible)
   function sanGarage(o, d) {
     o.money = num(d.money, 0, 1e9, o.money); o.raceNo = int(d.raceNo, 1, 9999, 1);
     if (d.setup && typeof d.setup === 'object') for (const k in o.setup) o.setup[k] = k === 'comp' ? int(d.setup[k], 0, COMP.length - 1, 1) : k === 'fuel' ? int(d.setup[k], 1, 10, 10) : int(d.setup[k], -5, 5, 0);
