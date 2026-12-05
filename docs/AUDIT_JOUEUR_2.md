@@ -125,7 +125,7 @@ Toutes les pièces sont placées en mesurant la forme de chaque voiture (pas de 
 - **En Hyper Max** : 30 secondes de course conduite par l'IA dans chacune des 21 catégories, caméra derrière la voiture : les détails apparaissent sur les voitures proches, aucune erreur. (Une course complète en Hyper Max dans chaque catégorie prendrait des heures sur ma machine de test, qui dessine sans carte graphique.)
 - Le bouton REPLACER LA VOITURE : voiture envoyée dans l'herbe puis replacée au bord de la piste, à l'arrêt, dans 4 catégories.
 - Le téléphone : chaque écran (accueil, course rapide, carrières, QG, course dans plusieurs catégories, pause, podium, résultats, réglages, éditeur de disposition) sur deux tailles, et chaque nouveau bouton au doigt.
-- Hyper Max sur téléphone simulé : proposé dans les réglages, aucune erreur, pas de suréchantillonnage. Pause pendant les feux : rien ne bouge, puis le départ reprend normalement.
+- Hyper Max sur téléphone simulé : proposé dans les réglages, aucune erreur, pas de suréchantillonnage, détails des voitures seulement à moins de 35 m. Pause pendant les feux : rien ne bouge, puis le départ reprend normalement.
 - La fluidité : je n'ai mesuré aucune différence entre l'ancienne et la nouvelle version en Hyper Max (ma machine de test dessine sans carte graphique, donc les chiffres absolus ne veulent rien dire).
 - Les détails des voitures : les 21 catégories en mode photo, plusieurs angles (côté, roue, arrière), aucune erreur. Les tondeuses ont aussi l'écrou et le lettrage.
 - Anglais : tous les nouveaux textes sont traduits.
