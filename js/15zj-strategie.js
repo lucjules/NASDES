@@ -67,7 +67,7 @@ const Strat = {
   wearLapM: 0,
   wl(c, comp = c.comp) {
     const w = c.wearLap || 0, e = Strat.wearLapM * (COMP[comp] || COMP[1]).wear * (c.P && c.P.wear || 1);
-    return w > 0 && e > 0 ? clamp(w, e * 0.9, e * 1.35) : w;          // la même voiture n'use guère moins que le plateau ; elle peut user bien plus (pilotage, dégâts)
+    return e > 0 ? (w > 0 ? clamp(w, e * 0.9, e * 1.35) : e) : w;          // pas encore de mesure (neutralisations à répétition) : celle du plateau          // la même voiture n'use guère moins que le plateau ; elle peut user bien plus (pilotage, dégâts)
   },
   /* carburant pour finir : 6 % et un demi-tour de marge (une voiture peut consommer un peu plus que le plateau ; un relais qui demande
      un plein entier laissait des voitures en panne sèche dans le dernier tour) */
@@ -127,7 +127,7 @@ const Strat = {
   litres(G) { const pl = G.plan; return pl.litres == null ? Math.round(FUEL.tank / 2) : pl.litres; },
   /* usure par tour en Medium : mesurée sur la voiture, sinon celle du plateau (arrêt dès les premiers tours), sinon celle prévue */
   wmOf(G, c, comp) {
-    if (c.wearLap > 0 && COMP[comp] && comp !== 3) return Strat.wl(c, comp) / COMP[comp].wear;
+    const w = Strat.wl(c, comp); if (w > 0 && COMP[comp] && comp !== 3) return w / COMP[comp].wear;
     const a = G.cars.filter((o) => o.wearLap > 0 && COMP[o.comp] && o.comp !== 3).map((o) => o.wearLap / COMP[o.comp].wear).sort((x, y) => x - y);
     return a.length >= 3 ? a[a.length >> 1] : 0.65 * Math.max(1, RaceK.stints) / Math.max(1, G.race.laps);
   },
@@ -251,6 +251,11 @@ const Strat = {
       }
       if (c.wearLap && COMP[before] && COMP[c.comp] && before !== c.comp) c.wearLap *= COMP[c.comp].wear / COMP[before].wear;          // usure mesurée ramenée à la nouvelle gomme
       return;
+    }
+    if (c.ai && this.mgrRace && this.mgrRace() && this.plan && this.plan.comp !== 3 && Weather.wet <= 0.3) {          // course du manager (l'IA conduit ta voiture) : l'équipe choisit la gomme comme pour les autres, règle des deux gommes comprise
+      const D = this.curDisc, prev = c.compsUsed, need2 = D && D.twoComp && prev && prev.size === 1, f0 = c.fuel;          // (sinon, en Grand Prix, la voiture rentrait tous les 3 tours avec la même gomme)
+      c.fuel = Math.min(FUEL.tank, c.fuel + (c.pit && c.pit.fuelAdd || 0)); const k = Strat.pickNext(this, c, c.comp, need2 ? prev : null); c.fuel = f0;
+      if (k != null) { this.plan.comp = k; this.plan.tyres = 4; }
     }
     const pl = this.plan, add = c.pit && c.pit.fuelAdd || 0, crewK = 1 - CFG.eco.up.crew.repair * this.profile.up.crew;
     let ty = pl.tyres == null ? 4 : pl.tyres; const rmode = pl.rep | 0; if (c.flat && ty === 0) ty = 2;          // une crevaison : on change au moins le train touché
