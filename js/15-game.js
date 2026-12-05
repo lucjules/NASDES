@@ -141,7 +141,8 @@ const Game = {
       else { qT = performance.now(); q.textContent = T('CONFIRMER L\'ABANDON ?'); setTimeout(() => { if (qT && performance.now() - qT >= 2900) { q.textContent = T('ABANDONNER LA COURSE'); qT = 0; } }, 3000); }
     });
     document.addEventListener('visibilitychange', () => { if (document.hidden && !this.overlayOpen() && this.race.state !== 'menu') this.setPause(true); });
-    window.addEventListener('resize', () => this.resize());
+    const portraitPause = () => { if (Input.state.touch && innerHeight > innerWidth && !this.paused && this.race.state !== 'menu' && !document.body.classList.contains('inmenu') && !this.overlayOpen()) this.setPause(true); };          // téléphone tourné en vertical pendant la course : pause (un message demande de le tourner)
+    window.addEventListener('resize', () => { this.resize(); portraitPause(); });
     window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 200));
     if (/[?&]debug=1/.test(location.search)) document.body.classList.add('debug');
     if (/[?&]fixedres=1/.test(location.search)) this.perf.adaptive = false;

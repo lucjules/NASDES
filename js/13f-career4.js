@@ -259,6 +259,7 @@ const Career4 = (() => {
   function pressDue(c) {
     if (!c.started) return null; const n = Career.races(c);
     const w = c.round === 0 ? 'open' : c.round === Math.floor(n / 2) ? 'mid' : c.round === n - 1 && n > 2 ? 'final' : null;
+    if (w === 'open' && c.ez && c.season === 1) return null;          // un débutant : pas de conférence avant sa toute première course (le premier écran était trop chargé)
     if (!w || (c.press.s === c.season && c.press.done.includes(w))) return null;
     return w;
   }

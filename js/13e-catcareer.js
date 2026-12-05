@@ -36,10 +36,15 @@ const catDisc = (c) => DISC[(CAT[c && c.cat] || CAT.stock).disc] || DISC.stock;
 const CatCareer = (() => {
   /* ---------- saison ---------- */
   const races = (c) => { const base = (CAT_SEASON[c && c.cat] || CAT_SEASON.stock).races, L = SEASON_LEN[c && c.seasonLen != null ? c.seasonLen : 1] || SEASON_LEN[1]; return Math.max(5, base + L.d); };
+  const trackLen = (id) => { const d = TRACKS[id]; return d && d.segs ? d.segs.reduce((L, g) => L + (g[0] === 'S' ? g[1] : Math.abs(g[1]) * Math.PI / 180 * g[2]), 0) : 1e9; };          // longueur d'un tour (m)
   function venues(c) {
     const D = catDisc(c), N = races(c), fin = CFG.career.venues.find((v) => v.id === (CAT_SEASON[c.cat] || CAT_SEASON.stock).final) || CFG.career.venues.find((v) => v.id === 'final');
     const rng = mulberry32((c.seed + c.season * 7919 + c.div * 104729) | 0), pool = CFG.career.venues.filter((v) => !FINALS.includes(v.id) && D.tracks.includes(v.track));
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+    if (c.ez && c.season === 1 && pool.length > 1) {          // première saison : la manche 1 se court sur le circuit le plus court, pour apprendre (avant : parfois le Super-ovale géant de 4,6 km)
+      const ease = (v) => { const d = TRACKS[v.track] || {}; return Math.max(900, trackLen(v.track)) + ((d.bankDeg || 0) >= 20 ? 4000 : 0) + (v.pts > 1 ? 4000 : 0) + (v.sky === 'night' ? 300 : 0) + (v.grip < 1 ? 300 : 0); };          // court, mais ni cuvette très relevée ni manche spéciale
+      const k = pool.reduce((m, v, i) => (ease(v) < ease(pool[m]) ? i : m), 0), t = pool[0]; pool[0] = pool[k]; pool[k] = t;
+    }
     const out = []; for (let i = 0; i < N - 1; i++) out.push(pool[i % pool.length]);      // une saison longue repasse sur certains circuits
     out.push(D.tracks.includes(fin.track) ? fin : Object.assign({}, fin, { track: D.tracks[0] }));
     return out;

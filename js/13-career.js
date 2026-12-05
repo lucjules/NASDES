@@ -37,7 +37,7 @@ const Career = (() => {
     const d = Save.careerDefaults();
     if (o) { d.cat = o.cat || 'stock'; d.skill = o.skill != null ? o.skill : 50; d.seasonLen = o.seasonLen != null ? o.seasonLen : 1; d.raceLen = o.raceLen != null ? o.raceLen : 1; if (o.rules) d.rules = Save.sanRules(o.rules); d.phys = o.phys || 0; level = d.skill < 35 ? 0 : d.skill < 70 ? 1 : 2; }
     d.money = Math.round(CFG.eco.startMoney * ecoOf(d) / 50) * 50;          // tout le monde part fauché, à l'échelle de sa catégorie
-    d.started = true; d.level = level; d.seed = seed; d.table = emptyTable(); d.rival = pickRival(d, level);
+    d.ez = 1; d.started = true; d.level = level; d.seed = seed; d.table = emptyTable(); d.rival = pickRival(d, level);
     d.contract = pickContract(d, mulberry32(seed ^ 0x5bd1e995));
     d.coach = { adj: 0, form: [] };
     Meta.init(d);
