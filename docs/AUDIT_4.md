@@ -136,7 +136,7 @@ Ce qu'on retient :
 - **Le temps de référence est juste.** Hors derby, le tour médian est entre 0,85 et 1,09 fois le temps de référence (0,95 en moyenne). Hors derby, les courses qui vont au bout durent de 5 à 9 minutes. Les durées plus courtes du tableau sont celles des 6 courses arrêtées (point suivant).
 - **Les courses courtes ont une explication.** 6 courses se sont arrêtées sans arrivée, parce que la voiture du joueur a été détruite ou a abandonné. Dans mon banc de test, c'est l'IA qui la conduit. Dans le jeu, la course s'arrête alors et le classement s'affiche : c'est voulu.
 - **Le derby** dure 3 minutes au plus, c'est sa règle. Ses temps au tour ne servent à rien.
-- **Une course de Late models sur l'Ovale moyen ne s'est pas terminée** en 12 minutes : 19 voitures arrivées, 2 abandons, et la voiture du joueur toujours en course à la 20ᵉ place. Rejouée seule, la même course se termine normalement en 7 min 16 s, avec le joueur 8ᵉ. Je n'ai pas reproduit ce blocage.
+- **Une course de Late models sur l'Ovale moyen ne s'est pas terminée** en 12 minutes : 19 voitures arrivées, 2 abandons, et la voiture du joueur toujours en course à la 20ᵉ place. Je l'ai rejouée deux fois : seule, puis après les 16 mêmes courses dans la même page. Les deux fois, elle se termine normalement (en 7 min 16 s, puis 7 min 20 s, avec 22 voitures arrivées). Les courses ont une part de hasard, je n'ai donc pas pu revoir ce blocage. C'est sans doute le cas déjà vu au 3ᵉ audit : la voiture du joueur, conduite par l'IA de mon banc de test, reste coincée et ne repart pas. Dans le vrai jeu, tu la replaces (touche R, ou REPLACER LA VOITURE sur téléphone).
 
 ---
 
