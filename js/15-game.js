@@ -37,7 +37,7 @@ const Game = {
     const raw = { steer: 0, thr: 0, brk: 0 }, assisted = { steer: 0, thr: 0, brk: 0 };
     this.playerCtrl = (car, dt) => {
       const R = this.race;
-      if (R.state === 'menu' || R.state === 'grid' || R.state === 'countdown') { car.thr = 0; car.brk = 0; car.steer = 0; Assist.reset(); return; }   // départ verrouillé
+      if (R.state === 'menu' || R.state === 'grid' || R.state === 'countdown' || (R.state === 'qualy' && this.qualy && this.qualy.phase === 'over')) { car.thr = 0; car.brk = 0; car.steer = 0; Assist.reset(); return; }   // départ verrouillé (et pendant l'écran de la grille après les qualifications)
       const I = Input.state;
       raw.steer = I.steer; raw.brk = I.brake; raw.thr = (this.profile.opt.autogas || (this.profile.opt.onehand && I.touch)) && !I.brake ? 1 : I.throttle;
       Assist.apply(car, raw, dt || 1 / 60, assisted);
@@ -667,7 +667,7 @@ const Game = {
   applyQuality() {
     const P = this.perf, q = this.profile.opt.quality, dpr = window.devicePixelRatio || 1;
     P.adaptive = q === 0 && !/[?&]fixedres=1/.test(location.search);
-    const gc = Gfx.conf(this.profile.opt); P.max = gc.ss ? Math.min(dpr * gc.ss, 3) : Math.min(dpr, gc.ratio);       // Bas 0,8× · Moyen 1,25× · Haut et Hyper : jusqu'à 2× · Hyper Max : 1,5× l'écran (max 3×)
+    const gc = Gfx.conf(this.profile.opt); P.max = gc.ss && !Gfx.touch() ? Math.min(dpr * gc.ss, 3) : Math.min(dpr, gc.ratio);       // Bas 0,8× · Moyen 1,25× · Haut et Hyper : jusqu'à 2× · Hyper Max : 1,5× l'écran (max 3×, pas sur téléphone : son écran est déjà très fin)
     const r = q === 0 ? Math.min(P.ratio, P.max) : P.max;
     if (Math.abs(r - P.ratio) > 1e-3) { P.ratio = r; this.renderer.setPixelRatio(r); this.resize(); }
   },

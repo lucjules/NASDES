@@ -98,7 +98,7 @@ function cats2Body(kind, bodyHex, accentHex, lv) {
     helmet(B, 0.35, 1.2, -0.45, 1, acc);
   } else if (kind === 'fe') {                                     // formule électrique : nez bas, roues arrière carénées, aileron arrière bas
     shell(0.8, 0.42, 4.6, 0, 0.36, 0.1, 0.16, side(0.26, 0.42), 'body', (p) => { if (p.z > 0.4) { const t = Math.min((p.z - 0.4) / 1.9, 1); p.y -= (p.y > 0 ? 0.18 : -0.06) * t; p.x *= 1 - 0.55 * t; } });
-    for (const sx of [-1, 1]) { box(0.5, 0.32, 1.7, sx * 0.62, 0.32, -0.5, (cx, cy, cz, nx, ny) => (ny > 0.5 ? body : ny < -0.5 ? dark : acc), 1); box(0.2, 0.5, 1.0, sx * 1.12, 0.38, -1.55, acc, 0, 1); }
+    for (const sx of [-1, 1]) { box(0.5, 0.32, 1.7, sx * 0.62, 0.32, -0.5, (cx, cy, cz, nx, ny) => (ny > 0.5 ? body : ny < -0.5 ? dark : acc), 1); box(0.26, 0.5, 1.0, sx * 1.14, 0.38, -1.55, acc, 0, 1); }          // carénage un peu plus épais : les rayons de la jante arrière ne passent plus au travers (audit 2)
     box(0.44, 0.05, 0.75, 0, 0.6, -0.05, dark, 0); for (const sx of [-1, 1]) box(0.05, 0.05, 0.6, sx * 0.24, 0.86, 0.02, dark, 0); box(0.5, 0.05, 0.05, 0, 0.87, -0.28, dark, 0);
     box(2.0, 0.04, 0.4, 0, 0.1, 2.3, acc, 0, 2); box(1.9, 0.05, 0.35, 0, 0.8, -2.25, acc, 0, 1);
     for (const sx of [-1, 1]) { wheel(sx * 0.95, 1.65, 0.33, 0.36); wheel(sx * 0.92, -1.55, 0.35, 0.42); }

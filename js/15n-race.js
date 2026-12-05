@@ -107,7 +107,7 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
   const up = G.update; G.update = function (dt) {
     const R = this.race;
     if (R.state === 'grid' && R.t + dt >= 2 && !R.startDone && this.startMode !== 'grid' && this.startMode !== 'standing' && this.startMode !== 'flag') {          // avant que la grille ne passe au décompte
-      R.startDone = true; R.state = 'green'; R.greenTime = this.time; R.wxT0 = this.time; R.rolling = true;          // greenTime est remis au feu vert (Rules.greenFlag)
+      R.startDone = true; R.state = 'green'; R.greenTime = this.time; R.wxT0 = this.time; R.rolling = true; R.goTime = Math.min(R.goTime, R.t);          // greenTime est remis au feu vert (Rules.greenFlag) ; les IA suivent tout de suite (avant : 3 à 6 s sur place pendant que le joueur roulait déjà)
       for (const c of this.cars) if (!c.absent) c.startLane = c.pj.lat >= 0 ? 1 : -1;          // chacun garde la file de sa place de grille
       const form = this.startMode === 'formation' || this.startMode === 'rollform'; R.formation = this.startMode === 'formation';
       Rules.caution(this, form ? 'formation' : 'start'); this.stats.cautions = Math.max(0, this.stats.cautions - 1);
@@ -151,7 +151,8 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
   /* après les qualifications, la grille est refaite en double file : en karting on la remet en file indienne */
   const rg = Rules.regrid; Rules.regrid = function (G2, order) {
     rg.call(this, G2, order);
-    if (Starts.mode(G2) === 'single') { Starts.kartGrid(G2); G2.gridSlots = G2.cars.filter((c) => !c.absent).map((c) => ({ c, s: c.dist, lat: c.pj.lat, k: c.rank })); }
+    if (Starts.mode(G2) === 'single') Starts.kartGrid(G2);
+    G2.gridSlots = G2.cars.filter((c) => !c.absent).map((c) => ({ c, s: c.dist, lat: c.pj.lat, k: c.rank }));          // le tour de formation ramène chacun à sa place de qualification (avant : à la place d'avant les qualifs)
   };
   /* le drapeau vert ne tombe qu'après un vrai tour de lancement (le premier a presque bouclé le tour) */
   const gfs = Rules.greenFlag; Rules.greenFlag = function (G2) {

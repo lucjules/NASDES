@@ -269,7 +269,12 @@ const Qualy = {
     rows.forEach((r) => { h += '<div class="qrow' + (r.id === 0 ? ' me' : '') + '"><b>' + r.pos + '</b><span>#' + r.num + ' ' + (r.id === 0 ? T('Toi') : r.name) + '</span><em>' + (isFinite(r.t) ? fmtTime(r.t) : '—') + '</em></div>'; });          // toute la grille (la liste défile)
     $('qrList').innerHTML = h; $('qres').classList.add('on'); G.qresOpen = true;
   },
-  go(G) { $('qres').classList.remove('on'); G.qresOpen = false; G.qualy = null; const R = G.race; R.state = 'grid'; R.t = 0; ChaseCam.snap(); }
+  go(G) {
+    $('qres').classList.remove('on'); G.qresOpen = false; G.qualy = null; const R = G.race; R.state = 'grid'; R.t = 0;
+    // tout le monde à l'arrêt sur sa case (avant : les IA pouvaient partir pendant l'écran de la grille et arrivaient lancées aux feux)
+    for (const g of G.gridSlots || []) { const c = g.c; if (c.absent || c.gone) continue; c.place(g.s, g.lat); c.dist = g.s; c.prevS = c.pj.s; c.lapIdx = -1; c.lapStart = 0; c.lapNo = 1; }
+    G.updateRanking(); ChaseCam.snap();
+  }
 };
 
 /* replace la grille dans l'ordre donné (après les qualifications) */

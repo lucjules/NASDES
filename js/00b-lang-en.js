@@ -1600,7 +1600,7 @@ Object.assign(I18N.en, {
 /* OVALIA 2 · lot 5 : niveaux graphiques */
 Object.assign(I18N.en, {
 "Moyen": "Medium", "Hyper": "Hyper", "Hyper Max": "Hyper Max",
-"Auto : le niveau proposé par le test de performance, avec une résolution qui s'adapte. Hyper et Hyper Max : pour PC puissant.": "Auto: the level suggested by the performance test, with a resolution that adapts. Hyper and Hyper Max: for powerful PCs.",
+"Auto : le niveau proposé par le test de performance, avec une résolution qui s'adapte. Hyper et Hyper Max : pour PC puissant ou téléphone récent (il chauffe et la batterie baisse plus vite).": "Auto: the level suggested by the performance test, with a resolution that adapts. Hyper and Hyper Max: for powerful PCs or recent phones (the phone gets warmer and the battery drains faster).",
 "Test de performance": "Performance test",
 "Auto utilise le niveau {l}.": "Auto uses the {l} level.",
 "Mesure : {n} ms par image.": "Measured: {n} ms per frame.",
@@ -2097,4 +2097,16 @@ Object.assign(I18N.en, {
   "ÉDITEUR DE CIRCUITS": "TRACK EDITOR",
   "Il faut au moins 3 points.": "At least 3 points are needed.",
   "Le tracé fait un « 8 » : le jeu ne sait pas encore faire de croisement. Défais la boucle.": "The layout makes a figure 8: the game can't do crossings yet. Undo the loop."
+});
+/* audit joueur 2 : téléphone, catégories */
+Object.assign(I18N.en, {
+  "Pause, caméra, plein écran": "Pause, camera, full screen",
+  "Quitter le plein écran": "Exit full screen",
+  "PLEIN ÉCRAN": "FULL SCREEN",
+  "QUITTER LE PLEIN ÉCRAN": "EXIT FULL SCREEN",
+  "REPLACER LA VOITURE": "RESET THE CAR",
+  "Touche l'écran pour reprendre": "Tap the screen to resume",
+  "Sur téléphone, Hyper et Hyper Max font chauffer et vident la batterie plus vite. Si ça saccade, reviens à Haut.": "On a phone, Hyper and Hyper Max make it warm up and drain the battery faster. If it stutters, go back to High.",
+  "Monoplaces à l'américaine : très rapides sur ovales comme sur routiers, départ lancé derrière la voiture de sécurité, pas d'aileron mobile.": "American-style single-seaters: very fast on ovals and road courses, rolling start behind the safety car, no moveable wing.",
+  "Les monoplaces les plus pointues, seulement sur circuits routiers : départ arrêté aux feux, aileron mobile (DRS), deux gommes obligatoires.": "The most advanced single-seaters, on road courses only: standing start on the lights, moveable rear wing (DRS), two compounds required."
 });
