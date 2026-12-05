@@ -7,7 +7,7 @@ Comment je l'ai fait :
 - Je me suis arrêté à chaque fois que quelque chose gênait, surprenait ou faisait « pas fini ».
 - Pour chaque problème, j'ai cherché **pourquoi** il arrive, pour qu'on sache comment le corriger.
 
-Rien n'a été modifié dans le jeu. Les images sont dans `docs/audit-joueur/`.
+Pendant l'audit, rien n'a été modifié dans le jeu. Les images sont dans `docs/audit-joueur/`. Les corrections sont décrites dans la partie 7.
 
 Chaque problème a une importance :
 - **Gros** : ça gâche une partie ou ça casse ce que le joueur a choisi ;
@@ -312,3 +312,113 @@ Ce ne sont pas des erreurs. Ce sont des choses que les joueurs de jeux de course
 6. **Derby, drift, météo, endurance** (n° 36 à 39).
 7. **Nouvel éditeur 2D** (n° 40). C'est le plus gros chantier.
 8. **Petits détails des menus** (n° 41 à 45).
+
+---
+
+## 7. Ce qui a été corrigé
+
+Les 45 problèmes ont été corrigés dans l'ordre de la partie 6. Les idées de la partie 4 ont été faites aussi, sauf deux (voir plus bas). Les images « après » sont dans `docs/audit-joueur/apres/`.
+
+### Lot 1 — Course libre (n° 1 à 4, 10 à 12, 15, 17 à 21)
+
+| N° | Avant | Maintenant |
+|---|---|---|
+| 1 | 15 catégories sur 18 fermées | Toutes les catégories sont jouables en course rapide. La carrière reste le mode « sérieux ». |
+| 2 | 30 voitures annoncées, 12 en piste | Le nombre affiché est le vrai, « toi compris », avec le maximum de la catégorie. Jusqu'à 30 karts. |
+| 3 | Place de départ oubliée | Si tu passes les qualifications, tu pars à la place choisie. |
+| 4 | Menus pas clairs | « Nombre de voitures (toi compris) », durées en minutes, le titre suit l'onglet, l'éditeur a sa propre porte. |
+| 10 | Pas de bouton « Menu » | Bouton MENU à l'arrivée, RECOMMENCER et MENU PRINCIPAL dans la pause. |
+| 11, 12 | Écarts faux, 10 premiers seulement | Écarts calculés avec la vraie vitesse au tour ; tout le classement s'affiche. |
+| 15 | Marche arrière à 43 km/h pour tous | Chaque véhicule a la sienne (un kart recule à peine). |
+| 17 à 21 | Même taille et même poids pour tous, kart sans moteur et trop long, feux stop dans le vide | Taille et poids réels par véhicule (kart 1,85 m, 170 kg), nouveau kart avec son moteur, feux stop propres à chaque silhouette. |
+
+### Lot 2 — Départs (n° 5 à 9)
+
+| N° | Avant | Maintenant |
+|---|---|---|
+| 5 | Le départ lancé était traité comme un drapeau jaune | Bandeau « TOUR DE LANCEMENT », ni cadre jaune ni radio d'accident. |
+| 6 | Lancement karting long et en file | Deux par deux, environ 20 s, « DÉPART DANS … m ». |
+| 7 | Le lancement comptait dans le temps | Le chrono part au feu vert. |
+| 8 | Écran des qualifs trompeur | « QUALIFICATIONS », tour de lancement puis tour chronométré. |
+| 9 | Barre d'aide toujours là | Elle s'efface après 15 s ; touche H pour la revoir. |
+
+![Départ karting](audit-joueur/apres/depart-kart.jpg)
+
+### Lot 3 — Stands et sorties de piste (n° 13, 14, 16)
+
+- Sortie des stands en pente douce : plus de mur en travers, plus de téléport.
+- Une rangée de pneus (ou de bottes de paille, ou un muret) sépare la voie des stands de la piste.
+- Contre une protection, la voiture peut pivoter, et un conseil s'affiche pour reculer.
+
+![Sortie des stands en kart](audit-joueur/apres/stands-kart-exit.jpg)
+
+### Lot 4 — Véhicules (n° 22 à 24)
+
+- Les roues tournent et les roues avant braquent.
+- La fumée et le feu sortent du moteur, à l'avant, à l'arrière ou à côté du pilote.
+- Vue cockpit : volant qui tourne, gants, bras, tableau de bord.
+
+![Cockpit](audit-joueur/apres/cockpit-gp.jpg)
+
+### Lot 5 — Lumières et décor (n° 25 à 36)
+
+- Mâts posés au sol, taches de lumière et phares qui suivent les pentes et les virages relevés. Nuit plus sombre.
+- Ombres stables. Herbe avec des brins, bacs à gravier, montagnes enneigées, spectateurs qui bougent.
+- « Hyper Max » se voit vraiment : herbe en 3D au vent, drapeaux, flashs dans la foule.
+- Panneaux : dos gris. Plus de tribune coincée au Col. Rallycross en terre, ville avec trottoirs.
+- Piste plus fraîche la nuit et sous la pluie. « Pluie » : il pleut dès le départ.
+
+![Nuit en relief](audit-joueur/apres/nuit-relief-et-ovale.jpg)
+![Bas contre Hyper Max](audit-joueur/apres/herbe-bas-contre-hyper-max.jpg)
+
+### Lot 6 — Derby, drift, endurance (n° 37 à 39)
+
+- Derby : arène, 3 minutes au plus, les adversaires foncent sur les autres ; le dernier qui roule gagne.
+- Drift : l'adversaire glisse vraiment et marque ses points en direct ; arrivée en points.
+- Endurance : le soleil se couche et la nuit tombe avant l'arrivée.
+
+![Derby](audit-joueur/apres/derby-melee.jpg)
+![Drift](audit-joueur/apres/drift-tandem.jpg)
+
+### Lot 7 — Nouvel éditeur 2D (n° 40)
+
+- On dessine la boucle à la souris ou au doigt. Elle devient des points qu'on tire pour les déplacer.
+- Pour chaque virage : rayon, relèvement et hauteur.
+- Objets à poser et à faire tourner : tribunes, arbres, murs de pneus, panneaux, bâtiments. Ils sont construits en 3D.
+- On choisit la ligne droite des stands et leur côté (intérieur ou extérieur). Tribunes automatiques : oui ou non.
+- Zoom à la molette, aux boutons ou à deux doigts. Annuler. Code de partage. Les anciens circuits sont convertis.
+- Pendant un essai, la pause propose « Retour à l'éditeur ».
+
+![Dessin et points](audit-joueur/apres/editeur-dessin-et-points.jpg)
+![Objets et résultat en 3D](audit-joueur/apres/editeur-objets-et-3d.jpg)
+![Stands à l'extérieur](audit-joueur/apres/editeur-stands-exterieur.jpg)
+
+### Lot 8 — Menus et téléphone (n° 41 à 45)
+
+- Accueil : nouveau sous-titre. L'indication clavier dit « nouvelle carrière » s'il n'y en a pas, et disparaît sur écran tactile.
+- Carrière : la première course se fait sur un circuit court et simple. Une carte « Ta première course » explique quoi faire. Pas de conférence de presse avant. Les options de course sont repliées.
+- L'euro remplace le dollar : « 12 500 € ».
+- Téléphone : volant et pédales plus compacts. En vertical, un message demande de tourner le téléphone et la course se met en pause.
+
+![Première course](audit-joueur/apres/carriere-premiere-course.jpg)
+![Commandes avant / après](audit-joueur/apres/telephone-commandes-avant-apres.jpg)
+
+### Lot 9 — Idées de la partie 4
+
+- Traces de pneus quand les roues arrière glissent (et en drift).
+- Flammes d'échappement au lever de pied, avec de petites détonations.
+- Podium à l'arrivée : les trois premiers sur la boîte, caméra qui tourne, confettis.
+
+![Podium](audit-joueur/apres/podium.jpg)
+![Traces et flammes](audit-joueur/apres/traces-de-pneus-et-flammes.jpg)
+
+### Ce qui n'a pas été fait, et pourquoi
+
+- **Classements en ligne** : il faudrait un serveur pour garder les temps de tous les joueurs. Le jeu fonctionne sans serveur et hors ligne. À la place, on peut déjà s'échanger des codes : fantômes du contre-la-montre et circuits.
+- **Sons enregistrés** : il faudrait des enregistrements de vrais moteurs, avec le droit de les utiliser. Je ne peux ni enregistrer ni écouter. Les moteurs restent fabriqués par le jeu, chacun avec son propre son.
+
+### Vérification
+
+- Les 21 catégories ont été courues jusqu'au drapeau à damier, conduites par l'ordinateur : arrivée, podium et résultats, sans erreur.
+- Contre-la-montre, défi du jour, carrière, éditeur (dessin, essai, retour), téléphone en vertical et en horizontal.
+- Tout le jeu a été parcouru en anglais : les nouveaux textes sont traduits.
