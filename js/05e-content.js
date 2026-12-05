@@ -15,6 +15,7 @@ Object.assign(TRACKS, {
   dirtlong: { id: 'dirtlong', name: 'Terre longue', width: 22, bankDeg: 8, bankRamp: 60, apron: 3, apronOuter: 0, wallGap: 1, infield: 32, lapEst: 32, speedGoal: 47, surface: 'dirt', gripK: 0.68, theme: 'fair',
     segs: [['S', 330], ['A', 180, 110, 1], ['S', 330], ['A', 180, 110, 1]], bumps: [[0.3, 0.12], [0.33, 0.1], [0.78, 0.12], [0.81, 0.1]] },
   city: { id: 'city', name: 'Ville de nuit', width: 16, bankDeg: 0, bankRamp: 1, apron: 1.5, apronOuter: 1.5, wallGap: 1.5, infield: 4, lapEst: 46, speedGoal: 52, theme: 'city', asph: [0x30343b, 0x2d3138], noLake: true,
+    pal: { grass: [0x8e9298, 0x878b91], talus: 0x7a7e85, ground: 0x6c7077, hills: [0x7f8a98, 0x8994a2, 0x76818f, 0x919aa6], peaks: 0.45, trees: 'none' },          // trottoirs et places en béton, pas de pelouse (avant : un stade au milieu de l'herbe)
     segs: [['S', 400], ['A', 90, 45, 0], ['S', 160], ['A', 90, 42, 0], ['S', 110], ['A', -90, 42, 0], ['S', 150], ['A', 90, 42, 0], ['S', 214], ['A', 90, 45, 0], ['S', 386], ['A', 90, 50, 0]],
     hills: [[0.45, 2.5, 0.08]], bumps: [[0.36, 0.1], [0.62, 0.12]] },
   giant: { id: 'giant', name: 'Super-ovale géant', width: 28, bankDeg: 16, bankRamp: 260, apron: 4, apronOuter: 0, wallGap: 1, infield: 54, lapEst: 67, speedGoal: 82, theme: 'giant',
@@ -241,12 +242,21 @@ function buildTheme(B, S, parent) {
   };
 }
 /* tout le décor du circuit suit la hauteur de la piste (et retombe doucement au niveau du sol au loin) */
+let DECOR_LIFT = null;
+/* hauteur du décor posé au sol en (x, z) : 0 sans relief */
+function decorLift(x, z) { return Track.hasRelief && DECOR_LIFT && DECOR_LIFT.def === Track.def ? DECOR_LIFT.lift(x, z) : 0; }
 function liftWorld(parent) {
   const pj = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 }, HW = Track.HW, T = new THREE.Matrix4();
   const fall = (lat) => { const a = Math.abs(lat) - (HW + 14); return a <= 0 ? 1 : 1 - smooth01(a / 90); };
-  const cache = new Map(), at = (ix, iz) => { const key = ix * 100003 + iz; let v = cache.get(key); if (v === undefined) { Track.project(ix * 2, iz * 2, pj, pj.s); v = Track.elevAt(pj.s) * fall(pj.lat); cache.set(key, v); } return v; };
+  // loin de la piste, le décor se pose sur le vrai sol en relief (vallée, épingles) ; près de la piste, il suit la hauteur de la route
+  // (avant : tout suivait la route, et des tribunes ou des sapins flottaient à 10 m au-dessus du terrain)
+  const terr = typeof TERRAIN !== 'undefined' && TERRAIN && TERRAIN.def === Track.def;
+  const cache = new Map(), at = (ix, iz) => { const key = ix * 100003 + iz; let v = cache.get(key); if (v === undefined) { Track.project(ix * 2, iz * 2, pj, pj.s); v = Track.elevAt(pj.s) * fall(pj.lat);
+    if (terr) { const w = smooth01((Math.abs(pj.lat) - (HW + 10)) / 12); if (w > 0) v = v * (1 - w) + groundAt(ix * 2, iz * 2) * w; }
+    cache.set(key, v); } return v; };
   const lift = (x, z) => { const gx = x * 0.5, gz = z * 0.5, ix = Math.floor(gx), iz = Math.floor(gz), fx = gx - ix, fz = gz - iz;          // grille de 2 m, interpolée (pas de marches)
     return (at(ix, iz) * (1 - fx) + at(ix + 1, iz) * fx) * (1 - fz) + (at(ix, iz + 1) * (1 - fx) + at(ix + 1, iz + 1) * fx) * fz; };
+  DECOR_LIFT = { def: Track.def, lift };          // gardé pour le décor ajouté après coup (touffes d'herbe, drapeaux…)
   parent.traverse((o) => {
     if (!o.isMesh || !o.geometry || o.userData.noLift) return;
     const g = o.geometry;

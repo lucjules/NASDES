@@ -20,6 +20,51 @@ function makeBannerTexture() {
   const tex = srgbTex(new THREE.CanvasTexture(c)); tex.anisotropy = 4; return tex;
 }
 
+/* style du lieu : couleurs des murs, des barrières, des sièges et forme du toit des tribunes (avant : le même stade et les mêmes murs presque partout).
+   roof : 0 auvent plat incliné · 1 auvent courbe · 2 toit ondulé */
+const TRACK_STYLES = [
+  { wall: 0xc9ced6, inner: [0xf2f4f7, 0xd62839], roof: 0xc4c9d3, back: 0x2a3350, seat: [0x3a4460, 0x323b55], roof3: 0, pan: 0 },
+  { wall: 0xdfe3e8, inner: [0xf2f4f7, 0x2f6fd6], roof: 0x3d7fd9, back: 0x24324f, seat: [0x2c4f8a, 0x264676], roof3: 1, pan: 1 },
+  { wall: 0xd8d2c4, inner: [0xf2f4f7, 0x2e9e55], roof: 0xe9e6dc, back: 0x3d4a3a, seat: [0x2f5a3a, 0x284f33], roof3: 2, pan: 2 },
+  { wall: 0xb9bec6, inner: [0x222831, 0xf2c230], roof: 0x8a929e, back: 0x30343b, seat: [0x8a2f2f, 0x7a2828], roof3: 1, pan: 3 },
+  { wall: 0xe8e4da, inner: [0xf2f4f7, 0xf07a1e], roof: 0xf2efe8, back: 0x5a4a3e, seat: [0x6a4f8a, 0x5d4579], roof3: 0, pan: 4 },
+  { wall: 0xa9aeb6, inner: [0xf2f4f7, 0xd62839], roof: 0xb0423a, back: 0x3a2f2c, seat: [0x4a5060, 0x404656], roof3: 2, pan: 5 }
+];
+function trackStyle() { const id = (Track.def && Track.def.id) || ''; let h = 0; for (let k = 0; k < id.length; k++) h = (h * 31 + id.charCodeAt(k)) >>> 0; return TRACK_STYLES[h % TRACK_STYLES.length]; }
+/* spectateurs en aplats (Moyen, Haut) : chacun bondit à son rythme, plus fort quand la course s'anime (mêmes réglages que la foule 3D) */
+function crowdQuads(BC) {
+  const g = BC.build(), n = g.attributes.position.count, ph = new Float32Array(n);
+  for (let q = 0; q < n; q += 6) { const v = hash2(q / 6, 71); for (let k = 0; k < 6 && q + k < n; k++) ph[q + k] = v; }
+  g.setAttribute('ph', new THREE.BufferAttribute(ph, 1));
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true }); mat.userData.grain = true;
+  mat.onBeforeCompile = (sh) => {
+    if (typeof CROWD_U === 'undefined') return; sh.uniforms.uTime = CROWD_U.uTime; sh.uniforms.uCheer = CROWD_U.uCheer;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float ph; uniform float uTime; uniform float uCheer;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat up = max(0.0, sin(uTime * (2.0 + fract(ph * 7.3) * 3.0) + ph * 6.2832)); transformed.y += up * (0.1 + 0.22 * uCheer) * step(0.35, fract(ph * 13.1));');
+  };
+  const m = new THREE.Mesh(g, mat); m.receiveShadow = false; return m;
+}
+/* une montagne bas-poly irrégulière (base y = 0, sommet y = 1, rayon 1) : 9 côtés, 4 étages, arêtes et creux, sommet décalé ;
+   sharp = pic alpin, sinon colline arrondie. 8 variantes mises en cache */
+const MOUNT_GEO = {};
+function mountainGeo(v, sharp) {
+  const key = v + (sharp ? 's' : 'h'); if (MOUNT_GEO[key]) return MOUNT_GEO[key];
+  const S = 9, RINGS = [0, 0.22, 0.45, 0.7, 0.88], pos = [], idx = [], ox = (hash2(v, 41) - 0.5) * 0.3, oz = (hash2(v, 43) - 0.5) * 0.3;
+  for (let k = 0; k < RINGS.length; k++) {
+    const t = RINGS[k], base = sharp ? Math.pow(1 - t, 1.15) : Math.sqrt(Math.max(0, 1 - t * t)) * (1 - t * 0.35);
+    for (let j = 0; j < S; j++) {
+      const ang = (j / S) * Math.PI * 2 + (hash2(v * 13 + k, j) - 0.5) * 0.35, ridge = j & 1 ? 1.12 : 0.86, rr = base * (k ? ridge * (0.85 + hash2(v * 7 + k, j + 9) * 0.3) : 0.95 + hash2(v, j) * 0.1);
+      const y = k ? t * (sharp ? 0.92 + hash2(v * 3 + k, j) * 0.16 : 1) : 0;
+      pos.push(Math.cos(ang) * rr + ox * t, Math.min(y, 0.97), Math.sin(ang) * rr + oz * t);
+    }
+  }
+  pos.push(ox, 1, oz); const top = RINGS.length * S;
+  for (let k = 0; k < RINGS.length - 1; k++) for (let j = 0; j < S; j++) { const a = k * S + j, b = k * S + (j + 1) % S, c = (k + 1) * S + j, d = (k + 1) * S + (j + 1) % S; idx.push(a, c, b, b, c, d); }
+  for (let j = 0; j < S; j++) idx.push((RINGS.length - 1) * S + j, top, (RINGS.length - 1) * S + (j + 1) % S);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  return (MOUNT_GEO[key] = g);
+}
+
 /* décor lié à la piste : tout est ajouté à `parent` (un THREE.Group) pour pouvoir être jeté et reconstruit quand on change de circuit */
 function buildWorld(parent) {
   const HW = Track.HW, B = new GeoBuilder(), LEVEL = typeof Game !== 'undefined' && Game.sceneryLevel ? Game.sceneryLevel() : 2; Game.worldLevel = LEVEL;
@@ -63,24 +108,37 @@ function buildWorld(parent) {
   const DIRT = Track.dirt, A1 = rgb(Track.def.asph ? Track.def.asph[0] : DIRT ? 0x7a5333 : 0x3c424c), A2 = rgb(Track.def.asph ? Track.def.asph[1] : DIRT ? 0x744e30 : 0x383e48), D1 = rgb(0x7a5333), D2 = rgb(0x744e30), WHITE = rgb(0xf2f4f7), YELLOW = rgb(0xffd23f);
   const outerH = (i) => hh(i, -HW);
   // asphalte, bande plate jusqu'au mur, lignes
-  strip(-HW, HW, 0, (i) => (Track.def.mixed && Track.dirtAt(i * ds) ? (((i / 12) | 0) & 1 ? D1 : D2) : ((i / 12) | 0) & 1 ? A1 : A2));          // rallycross : portions de terre
-  const APR = rgb(PAL.apron || 0x59606c), AO = Track.def.apronOuter, G1o = rgb(PAL.grass ? PAL.grass[0] : 0x3aa25b), G2o = rgb(PAL.grass ? PAL.grass[1] : 0x349655);
+  // rallycross : portions de terre ; à la sortie de la terre, l'asphalte est sali par la terre projetée (avant : piste grise avec une simple tache de terre)
+  const MIX = !!Track.def.mixed, mixA = (i, a, b) => [lerp(a[0], b[0], i), lerp(a[1], b[1], i), lerp(a[2], b[2], i)];
+  const dirtK = (i) => { if (!MIX) return 0; const s = i * ds; if (Track.dirtAt(s)) return 1; let k = 0; for (let d = 4; d <= 36; d += 4) if (Track.dirtAt(s - d)) { k = Math.max(k, 0.55 * (1 - d / 40)); break; } return k; };
+  strip(-HW, HW, 0, (i) => { const a = ((i / 12) | 0) & 1 ? A1 : A2, d = ((i / 12) | 0) & 1 ? D1 : D2, k = dirtK(i); return k >= 1 ? d : k > 0 ? mixA(k, a, d) : a; });
+  const APR0 = rgb(PAL.apron || 0x59606c), DAP = rgb(0x8a6440), APRf = (i) => { const k = dirtK(i); return k >= 1 ? DAP : k > 0 ? mixA(k, APR0, DAP) : APR0; };          // bas-côtés en terre sur les portions de terre
+  const APR = APR0, AO = Track.def.apronOuter, G1o = rgb(PAL.grass ? PAL.grass[0] : 0x3aa25b), G2o = rgb(PAL.grass ? PAL.grass[1] : 0x349655);
   if (AO > 0) {                                                                  // bas-côté goudronné + ligne jaune + herbe jusqu'au mur, côté extérieur
-    strip(-HW - AO, -HW, 0, () => APR); strip(-HW - AO, -HW - AO + 0.5, 0.05, () => YELLOW);
+    strip(-HW - AO, -HW, 0, MIX ? APRf : () => APR); strip(-HW - AO, -HW - AO + 0.5, 0.05, () => YELLOW);
     strip(Track.wallLat, -HW - AO, 0, (i) => (BRG(i) ? rgb(0x8d929a) : ((i / 6) | 0) & 1 ? G1o : G2o));
   } else strip2(Track.wallLat, outerH, -HW, outerH, () => A1);
   if (!DIRT) { strip(-HW + 0.3, -HW + 0.9, 0.05, () => WHITE); strip(HW - 0.9, HW - 0.3, 0.05, () => WHITE); }
   // accotement intérieur + ligne jaune + herbe striée
-  strip(HW, Track.apronLat, 0, () => APR);
+  strip(HW, Track.apronLat, 0, MIX ? APRf : () => APR);
   strip(Track.apronLat - 0.5, Track.apronLat, 0.05, () => YELLOW);
   const G1 = rgb(PAL.grass ? PAL.grass[0] : 0x3aa25b), G2 = rgb(PAL.grass ? PAL.grass[1] : 0x349655);
   strip(Track.apronLat, Track.infLat, 0, (i) => (BRG(i) ? null : ((i / 6) | 0) & 1 ? G1 : G2));
+  if (Track.gravel && Track.gravel.length && LEVEL >= 0) {          // bacs à gravier à l'extérieur des virages (sable au désert)
+    const sand = Track.def.theme === 'desert', GV = sand ? [rgb(0xe3c995), rgb(0xdcc28d)] : [rgb(0xc4b9a2), rgb(0xbcb199)], EDGE = sand ? rgb(0xcfb27c) : rgb(0xa99c82);
+    for (const g of Track.gravel) {
+      const on = (i) => Track.wrap(i * ds - g[0]) <= g[1] - g[0] && Track.wrap((i + 1) * ds - g[0]) <= g[1] - g[0] && !Track.inPit(i * ds, (g[2] + g[3]) / 2) && !BRG(i);
+      strip(g[2], g[3], 0.03, (i) => (on(i) ? GV[(hash2(i, 5) * 2) | 0] : null));
+      strip(g[2] > 0 ? g[2] : g[3] - 0.35, g[2] > 0 ? g[2] + 0.35 : g[3], 0.04, (i) => (on(i) ? EDGE : null));          // bordure côté piste
+    }
+  }
   // barrière intérieure rouge/blanc
-  wall(Track.infLat, () => 0, 0.9, -1, (i) => (BRG(i) || Track.innerAt(i * ds) !== Track.infLat || Track.innerAt((i + 1) * ds) !== Track.infLat ? null : ((i / 4) | 0) & 1 ? WHITE : rgb(0xd62839)));     // ouverte devant les stands (04f-pits.js)
+  wall(Track.infLat, () => 0, 0.9, -1, (i) => (BRG(i) || Track.innerAt(i * ds) !== Track.infLat || Track.innerAt((i + 1) * ds) !== Track.infLat ? null : ((i / 4) | 0) & 1 ? rgb(trackStyle().inner[0]) : rgb(trackStyle().inner[1])));     // ouverte devant les stands (04f-pits.js)
   // mur extérieur : béton + panneaux sponsors, et sa tranche
+  const WALLC = rgb(trackStyle().wall);
   wall(Track.wallLat, outerH, 1.3, +1, (i) => {
     const k = (i / 10) | 0, inPanel = (i % 10) < 4;
-    return inPanel ? SPONSOR[k % SPONSOR.length] : rgb(0xc9ced6);
+    return inPanel ? SPONSOR[(k + trackStyle().pan) % SPONSOR.length] : WALLC;
   });
   strip2(Track.wallLat, (i) => outerH(i) + 1.3, Track.wallLat - 0.5, (i) => outerH(i) + 1.3, () => rgb(0x6c7380));
   // talus extérieur + pelouse
@@ -92,7 +150,7 @@ function buildWorld(parent) {
   const tierD = 1.8, tierH = 1.15, lat0 = E - 30;
   const FRONT_HALF = 240;
   const standTiers = (s) => { let n = 0; for (const z of Track.stands) if (Track.wrap(s - z[0]) <= z[1] - z[0]) n = Math.max(n, z[2]); return n; };      // zones de tribunes définies par la piste
-  const dark1 = rgb(0x3a4460), dark2 = rgb(0x323b55), crowd = [];
+  const STY = trackStyle(), dark1 = rgb(STY.seat[0]), dark2 = rgb(STY.seat[1]), crowd = [], BC = new GeoBuilder();          // BC : spectateurs (Moyen, Haut), un maillage à part qui bouge
   for (let i = 0; i < N; i++) {
     const tiers = standTiers(i * ds); if (!tiers || LEVEL < 0) continue;          // Ultra bas : pas de gradins
     const toTrack = [LX[i], 0, LZ[i]];
@@ -102,7 +160,8 @@ function buildWorld(parent) {
       if (LEVEL >= 3) for (let k = 0; k < 2; k++) { const hk = hash2(i * 2 + k, t * 3 + 5); if (hk < 0.12) continue; const q = ptf(i, (k + 0.5) / 2, la - 0.3, y0 + 0.45); crowd.push(q[0], q[1], q[2], Math.atan2(LX[i], LZ[i]), hk); }      // Hyper : foule en 3D (instanciée)
       for (let k = 0; k < (LEVEL >= 3 ? 0 : LEVEL === 2 ? 2 : LEVEL === 1 ? 1 : 0); k++) {                                           // spectateurs : un torse coloré par 1,25 m (quelques places vides)
         const nk = LEVEL === 2 ? 2 : 1, hk = hash2(i * 2 + k, t * 3 + 5), f0 = k / nk, f1 = (k + 1) / nk;
-        B.quad(ptf(i, f0, la, y0 + 0.45), ptf(i, f0, la, y1), ptf(i, f1, la, y1), ptf(i, f1, la, y0 + 0.45), hk < 0.14 ? (t & 1 ? dark1 : dark2) : CROWD[(hk * 977 | 0) % CROWD.length], toTrack);
+        if (hk < 0.14) B.quad(ptf(i, f0, la, y0 + 0.45), ptf(i, f0, la, y1), ptf(i, f1, la, y1), ptf(i, f1, la, y0 + 0.45), t & 1 ? dark1 : dark2, toTrack);
+        else BC.quad(ptf(i, f0, la, y0 + 0.45), ptf(i, f0, la, y1), ptf(i, f1, la, y1), ptf(i, f1, la, y0 + 0.45), CROWD[(hk * 977 | 0) % CROWD.length], toTrack);
       }
       const r1 = hash2(i, t * 2), r2 = hash2(i, t * 2 + 1);
       const empty = LEVEL === 0;          // Bas : gradins vides
@@ -111,6 +170,7 @@ function buildWorld(parent) {
     }
   }
 
+  if (BC.p.length) parent.add(crowdQuads(BC));          // les spectateurs se lèvent et sautent (avant : des blocs de couleur immobiles)
   const M = new THREE.Matrix4();
 
   // ---- complexe des stands, adapté à la catégorie et à la place disponible (04f-pits.js)
@@ -132,16 +192,16 @@ function buildWorld(parent) {
   const pil = new THREE.BoxGeometry(1.2, 8.5, 1.2), beam = new THREE.BoxGeometry(1.4, 1.6, 2 * (HW + 4) + 1.2);
   for (const sgn of [-1, 1]) B.addGeo(pil, M.makeTranslation(gp.x, 4.25, gp.z + sgn * (HW + 4)), () => rgb(0x9aa3b2));
   B.addGeo(beam, M.makeTranslation(gp.x, 9.3, gp.z), () => rgb(0x1a2036));
-  // collines en cônes bas-poly, loin (estompées par le brouillard)
-  const cone = new THREE.ConeGeometry(1, 1, 5, 1);
+  // montagnes et collines, loin (estompées par le brouillard) : des reliefs irréguliers à arêtes, plus des pyramides à 5 faces
+  // (sommet décalé, flancs creusés, épaulements) ; neige au-dessus d'une limite qui varie, rochers sur les pentes raides
   for (let i = 0; i < 40; i++) {
     const a = (i / 40) * TAU + hash2(i, 3) * 0.1, rad = 1250 + hash2(i, 5) * 500;
     const h = (70 + hash2(i, 7) * 130) * (PAL.peaks || 1), r = (150 + hash2(i, 9) * 200) * (PAL.mesa ? 0.7 : 1);
     const col = rgb((PAL.hills || [0x4a8f6a, 0x3f7f5f, 0x5a9a78, 0x35705a])[i & 3]);
     if (PAL.mesa) { B.addGeo(new THREE.CylinderGeometry(0.42, 0.5, 1, 7), new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * rad, h * 0.22 - 6, Math.sin(a) * rad), new THREE.Quaternion(), new THREE.Vector3(r, h * 0.45, r)), (cx, cy, cz, nx, ny) => (ny > 0.5 ? col : [col[0] * 0.86, col[1] * 0.8, col[2] * 0.78])); continue; }          // désert : buttes à sommet plat
-    if (PAL.snow) B.addGeo(cone, new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * rad, h * 0.82 - 6, Math.sin(a) * rad), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), hash2(i, 11) * 6), new THREE.Vector3(r * 0.37, h * 0.37, r * 0.37)), () => [0.95, 0.97, 1]);          // neiges éternelles
-    B.addGeo(cone, new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * rad, h / 2 - 6, Math.sin(a) * rad), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), hash2(i, 11) * 6),
-      new THREE.Vector3(r, h, r)), () => col);
+    const sharp = PAL.snow || (PAL.peaks || 1) >= 1.5, g = mountainGeo(i & 7, sharp), y0 = -6, snowY = y0 + h * (0.56 + hash2(i, 13) * 0.14), rock = [col[0] * 0.8, col[1] * 0.78, col[2] * 0.76];
+    B.addGeo(g, new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * rad, y0, Math.sin(a) * rad), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), hash2(i, 11) * 6), new THREE.Vector3(r, h, r)),
+      (cx, cy, cz, nx, ny) => { const k = 0.9 + 0.1 * ny; if (PAL.snow && cy > snowY - (1 - ny) * h * 0.08) return [0.93 * k + 0.05, 0.95 * k + 0.04, 0.99 * k]; if (sharp && ny < 0.55) return rock; return [col[0] * k, col[1] * k, col[2] * k]; });
   }
 
   const SCN = { N, ds, pt, hh, E, lat0, tierD, tierH, standTiers, M, UP, strip, outerH, LX, LZ, level: LEVEL };
@@ -161,8 +221,8 @@ function buildWorld(parent) {
     const lr = clamp(Track.R1 * 0.3, 22, 60), lake = new THREE.Mesh(new THREE.CircleGeometry(lr, 28), new THREE.MeshLambertMaterial({ color: 0x3b9ad9 }));
     lake.rotation.x = -Math.PI / 2; lake.scale.set(2.3, 1.0, 1); lake.position.set(0, -0.3, 0); parent.add(lake);
   }
-  const banner = new THREE.Mesh(new THREE.PlaneGeometry(2 * (HW + 4), 1.4), new THREE.MeshBasicMaterial({ map: makeBannerTexture(), side: THREE.DoubleSide }));
-  banner.rotation.y = -Math.PI / 2; banner.position.set(gp.x - 0.76, 9.3, gp.z); parent.add(banner);
+  const bnM = new THREE.MeshBasicMaterial({ map: makeBannerTexture() }), bnG = new THREE.PlaneGeometry(2 * (HW + 4), 1.4);
+  for (const sd of [-1, 1]) { const banner = new THREE.Mesh(bnG, bnM); banner.rotation.y = sd * Math.PI / 2; banner.position.set(gp.x - 0.76 + sd * 0.02, 9.3, gp.z); parent.add(banner); }          // une face par côté : lisible dans les deux sens
   void pitArea;
 
   Night.attach(parent);                                                              // projecteurs de nuit (cachés le jour)

@@ -7,6 +7,9 @@ const Night = (() => {
   let on = false, lampGroup = null, cones = null, spot = null, spotTarget = null, nCones = 0, halos = null, pool = [];
   /* position des phares (repère de la voiture) selon la silhouette ; les monoplaces et sprint cars n'en ont pas */
   const LAMPS = { stock: [0.6, 0.5, 2.43], truck: [0.62, 0.95, 2.8], mod: [0.35, 0.65, 1.95], vintage: [0.62, 0.6, 2.53], hyper: [0.6, 0.42, 2.47], late: [0.55, 0.4, 2.29], gt: [0.6, 0.45, 2.33], proto: [0.7, 0.55, 2.33], rx: [0.6, 0.72, 2.04], drift: [0.6, 0.55, 2.24], derby: [0.62, 0.72, 2.55], legends: [0.45, 0.85, 1.76], monster: [0.7, 2.25, 2.36] };
+  const PJ = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 }, QX = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
+  /* hauteur de la route en (x, z) : relief + virage relevé */
+  const surfY = (x, z, hint) => { Track.project(x, z, PJ, hint); return Track.heightAt(PJ.bank || 0, PJ.lat) + (Track.elevAt ? Track.elevAt(PJ.s) : 0); };
   const CL = new THREE.Color(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), E = new THREE.Euler();
   const glowTex = (w, h, shape) => {                         // texture de lumière : disque doux (projecteur) ou faisceau (phares)
     const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
@@ -14,19 +17,32 @@ const Night = (() => {
     else { const r = g.createLinearGradient(0, h, 0, 0); r.addColorStop(0, 'rgba(255,248,220,.95)'); r.addColorStop(0.5, 'rgba(255,240,200,.35)'); r.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = r; g.beginPath(); g.moveTo(w * 0.42, h); g.lineTo(w * 0.58, h); g.lineTo(w * 0.97, 0); g.lineTo(w * 0.03, 0); g.closePath(); g.fill(); }
     const t = srgbTex(new THREE.CanvasTexture(c)); return t;
   };
-  /* projecteurs : un mât tous les ~80 m à l'extérieur, une tache de lumière sur la piste ; ajouté au décor du circuit (jeté avec lui) */
+  /* projecteurs : un mât tous les ~80 m à l'extérieur, une tache de lumière sur la piste ; ajouté au décor du circuit (jeté avec lui).
+     Chaque mât est posé sur le vrai sol (relief, vallée) et la tache épouse la route : pente, virages relevés (avant : hauteur fixe,
+     mâts enterrés ou en l'air, taches coupées net sous la route) */
   function attach(parent) {
-    const T = Track, n = Math.max(8, Math.round(T.total / 80)), ds = T.total / n, f = {};
-    const poles = new THREE.InstancedMesh(new THREE.BoxGeometry(0.4, 16, 0.4), new THREE.MeshLambertMaterial({ color: 0x2b3245 }), n);
+    const T = Track, n = Math.max(8, Math.round(T.total / 80)), ds = T.total / n, f = {}, gnd = typeof groundAt === 'function' ? groundAt : () => 0;
+    const poles = new THREE.InstancedMesh(new THREE.BoxGeometry(0.4, 18, 0.4), new THREE.MeshLambertMaterial({ color: 0x2b3245 }), n);          // 2 m dans le sol : jamais en l'air
     const heads = new THREE.InstancedMesh(new THREE.BoxGeometry(2.4, 0.7, 1.3), new THREE.MeshBasicMaterial({ color: 0xfff3c8 }), n);
-    const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glowTex(128, 128, 'disc'), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), n);
     for (let i = 0; i < n; i++) {
-      T.frame(i * ds, f); const lo = T.wallLat - 3;                    // derrière le mur extérieur
-      m4.makeTranslation(f.x + f.lx * lo, 8, f.z + f.lz * lo); poles.setMatrixAt(i, m4);
-      m4.makeTranslation(f.x + f.lx * (lo + 2.5), 16.2, f.z + f.lz * (lo + 2.5)); heads.setMatrixAt(i, m4);
-      q.setFromEuler(E.set(-Math.PI / 2, 0, 0)); s3.set(70, 70, 1); v3.set(f.x + f.lx * 2, 0.13, f.z + f.lz * 2); m4.compose(v3, q, s3); pools.setMatrixAt(i, m4);
+      T.frame(i * ds, f); const lo = T.wallLat - 3, px = f.x + f.lx * lo, pz = f.z + f.lz * lo, y0 = gnd(px, pz);                    // derrière le mur extérieur
+      m4.makeTranslation(px, y0 + 7, pz); poles.setMatrixAt(i, m4);
+      m4.makeTranslation(f.x + f.lx * (lo + 2.5), y0 + 16.2, f.z + f.lz * (lo + 2.5)); heads.setMatrixAt(i, m4);
     }
-    poles.frustumCulled = heads.frustumCulled = pools.frustumCulled = false;
+    // taches : une bande qui suit la piste (21 × 11 points par tache), à 6 cm au-dessus de la surface réelle
+    const R = 20, C = 10, HW = T.HW, la = -(HW + 1.5), lb = HW + 3, RAD = 35, pos = [], uv = [], idx = [];
+    for (let i = 0; i < n; i++) {
+      const sc = i * ds, b = pos.length / 3;
+      for (let r = 0; r <= R; r++) {
+        const s = sc + (r / R - 0.5) * RAD * 2; T.frame(s, f); const el = T.elevAt ? T.elevAt(s) : 0;
+        for (let c = 0; c <= C; c++) { const lat = la + (lb - la) * c / C; pos.push(f.x + f.lx * lat, T.heightAt(f.bank || 0, lat) + el + 0.06, f.z + f.lz * lat); uv.push(0.5 + (s - sc) / (RAD * 2), 0.5 + (lat - 2) / (RAD * 2)); }
+      }
+      for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const a = b + r * (C + 1) + c, d = a + C + 1; idx.push(a, d, a + 1, a + 1, d, d + 1); }
+    }
+    const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); pg.setIndex(idx); pg.computeBoundingSphere();
+    const pools = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ map: glowTex(128, 128, 'disc'), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    poles.frustumCulled = heads.frustumCulled = false;
+    poles.userData.noLift = heads.userData.noLift = pools.userData.noLift = true;          // déjà à la bonne hauteur (le décor soulevé ne les touche plus)
     lampGroup = new THREE.Group(); lampGroup.add(heads, pools); lampGroup.visible = on; parent.add(poles, lampGroup);       // les mâts restent visibles le jour
   }
   /* phares : un faisceau au sol par voiture (un seul objet instancié) + un vrai projecteur sur la voiture du joueur */
@@ -52,9 +68,11 @@ const Night = (() => {
     let k = 0;
     for (const c of cars) {
       if (c.gone || k >= nCones || !LAMPS[c.kind || 'stock']) continue;
-      const sn = Math.sin(c.th), cs = Math.cos(c.th);
-      q.setFromEuler(E.set(Math.PI / 2, 0, 0)); const qy = new THREE.Quaternion().setFromAxisAngle(Y, c.th); qy.multiply(q);          // partie vive du faisceau contre la voiture, qui s'élargit et s'efface au loin
-      v3.set(c.x + sn * 16.5, c.y + 0.16, c.z + cs * 16.5); s3.set(12, 28, 1); m4.compose(v3, qy, s3); cones.setColorAt(k, CL.set(c.lampCol || 0xffffff)); cones.setMatrixAt(k++, m4);
+      const sn = Math.sin(c.th), cs = Math.cos(c.th), h = c.pj.s, px = c.x + sn * 16.5, pz = c.z + cs * 16.5;
+      // le faisceau épouse la route : pente (entre 4 et 29 m devant) et dévers (à 4 m de chaque côté) ; avant, il restait à plat et rentrait dans la montée
+      const pitch = Math.atan2(surfY(c.x + sn * 29, c.z + cs * 29, h) - surfY(c.x + sn * 4, c.z + cs * 4, h), 25), roll = Math.atan2(surfY(px + cs * 4, pz - sn * 4, h) - surfY(px - cs * 4, pz + sn * 4, h), 8);
+      q.setFromEuler(E.set(-pitch, c.th, roll, 'YXZ')); q.multiply(QX);          // partie vive du faisceau contre la voiture, qui s'élargit et s'efface au loin
+      v3.set(px, surfY(px, pz, h) + 0.16, pz); s3.set(12, 28, 1); m4.compose(v3, q, s3); cones.setColorAt(k, CL.set(c.lampCol || 0xffffff)); cones.setMatrixAt(k++, m4);
     }
     cones.count = k; cones.instanceMatrix.needsUpdate = true; if (cones.instanceColor) cones.instanceColor.needsUpdate = true;
     if (halos && halos.visible) {          // halos sur les feux avant
@@ -66,12 +84,12 @@ const Night = (() => {
     const act = pool.filter((s) => s.visible);
     if (act.length) {          // les adversaires les plus proches de ta voiture ont un vrai projecteur
       const near = cars.filter((c) => c !== player && !c.gone && LAMPS[c.kind || 'stock']).map((c) => [c, (c.x - player.x) ** 2 + (c.z - player.z) ** 2]).sort((a, b) => a[1] - b[1]);
-      act.forEach((s, i) => { const c = near[i] && near[i][0]; if (!c) { s.intensity = 0; return; } s.intensity = 1.5 * LUX * 0.6; const sn = Math.sin(c.th), cs = Math.cos(c.th); s.position.set(c.x + sn * 1.5, c.y + 2.0, c.z + cs * 1.5); s.target.position.set(c.x + sn * 36, c.y, c.z + cs * 36); s.target.updateMatrixWorld(); });
+      act.forEach((s, i) => { const c = near[i] && near[i][0]; if (!c) { s.intensity = 0; return; } s.intensity = 1.5 * LUX * 0.6; const sn = Math.sin(c.th), cs = Math.cos(c.th); s.position.set(c.x + sn * 1.5, c.y + 2.0, c.z + cs * 1.5); s.target.position.set(c.x + sn * 36, surfY(c.x + sn * 36, c.z + cs * 36, c.pj.s), c.z + cs * 36); s.target.updateMatrixWorld(); });
     }
     if (spot && spot.visible) {
       const sn = Math.sin(player.th), cs = Math.cos(player.th);
       spot.color.setHex(player.lampCol || 0xfff2d0);          // couleur des phares choisie dans la personnalisation
-      spot.position.set(player.x + sn * 1.5, player.y + 2.2, player.z + cs * 1.5); spotTarget.position.set(player.x + sn * 40, player.y, player.z + cs * 40); spotTarget.updateMatrixWorld();
+      spot.position.set(player.x + sn * 1.5, player.y + 2.2, player.z + cs * 1.5); spotTarget.position.set(player.x + sn * 40, surfY(player.x + sn * 40, player.z + cs * 40, player.pj.s), player.z + cs * 40); spotTarget.updateMatrixWorld();          // vise la route, même en pente
     }
   }
   return { attach, init, apply, update, get on() { return on; } };

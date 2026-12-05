@@ -659,7 +659,7 @@ const Game = {
   applyScene(id) {
     const k = CFG.career.skies[id] || CFG.career.skies.day;
     this.scene.background.setHex(k.bg); this.scene.fog.color.setHex(k.bg);
-    this.hemi.intensity = k.hemi * LUX; this.sun.intensity = k.sun * LUX; this.sun.color.setHex(k.sunCol); this.sky.material.color.setHex(k.tint); if (this.clouds) { this.clouds.material.color.setHex(k.tint); this.clouds.material.opacity = id === 'night' ? 0.35 : id === 'grey' ? 0.95 : 0.85; }
+    this.hemi.intensity = k.hemi * LUX; this.hemi.color.setHex(id === 'night' ? 0x9fb0e0 : 0xffffff); this.hemi.groundColor.setHex(id === 'night' ? 0x4a5a4a : 0x8ea083); this.sun.intensity = k.sun * LUX; this.sun.color.setHex(k.sunCol);          // nuit : lumière ambiante bleutée et faible this.sky.material.color.setHex(k.tint); if (this.clouds) { this.clouds.material.color.setHex(k.tint); this.clouds.material.opacity = id === 'night' ? 0.35 : id === 'grey' ? 0.95 : 0.85; }
     this.look = { bg: new THREE.Color(k.bg), tint: new THREE.Color(k.tint), hemi: k.hemi, sun: k.sun, fog: k.fog || 1, night: id === 'night' };
     Night.apply(id === 'night');
   },
@@ -1202,7 +1202,7 @@ const Game = {
       set('lapNo', T('TOUR {a}/{b}', { a: Math.min(p.lapNo, R.laps), b: R.laps }));
       set('lapCur', p.lapIdx >= 0 ? fmtTime(this.time - p.lapStart) : '0:00.0');   // le chrono part à la ligne
       set('lapLast', fmtTime(p.lastLap)); set('lapBest', fmtTime(p.bestLap));
-      set('surf', p.surface === 2 ? T('HORS PISTE') : p.surface === 1 ? T('ACCOTEMENT') : '');
+      set('surf', p.surface === 3 ? T('BAC À GRAVIER') : p.surface === 2 ? T('HORS PISTE') : p.surface === 1 ? T('ACCOTEMENT') : '');
       set('mode', R.flag === 'yellow' ? T('DRAPEAU JAUNE') : this.mode === 'career' ? T('S{s} · MANCHE {a}/{b}', { s: this.career.season, a: Math.min(this.rnd + 1, Career.races(this.career)), b: Career.races(this.career) }) : T('COURSE'));
       $('assistTag').classList.toggle('on', Assist.active > 0.3 && R.state === 'green');
       { let w = '', hard = false; const v = Math.hypot(p.vx, p.vz);

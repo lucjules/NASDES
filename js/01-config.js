@@ -93,7 +93,7 @@ const CFG = {
       dusk: { bg: 0xf0b48c, hemi: 0.66, sun: 0.5, sunCol: 0xffa860, tint: 0xffc59a },
       hot: { bg: 0xf9e4b0, hemi: 0.85, sun: 0.75, sunCol: 0xfff0c0, tint: 0xfff0c8 },
       grey: { bg: 0xb4c0ca, hemi: 0.78, sun: 0.22, sunCol: 0xe0e8f0, tint: 0xb4c0cc },
-      night: { bg: 0x1a2342, hemi: 0.62, sun: 0.28, sunCol: 0x8fa6ff, tint: 0x27325c }
+      night: { bg: 0x141c36, hemi: 0.4, sun: 0.15, sunCol: 0x8fa6ff, tint: 0x222c52, fog: 0.62 }          // vraie nuit : le décor s'assombrit, les projecteurs et les phares ressortent
     },
     ptsDnf: 4, pointsTop: 40,           // points : 1er 40, puis 37 − rang (2e 35 … 22e 15), abandon 4
     rivalPay: 500, seasonPay: 4500,     // prime pour avoir devancé le rival ; prime de fin de saison (1er) × gains de division, −15 % par place

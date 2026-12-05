@@ -41,14 +41,21 @@ function buildScenery(B, S, parent) {
     B.quad(pt(i, fl, a), pt(i + 1, fl, b), pt(i + 1, fl, b + 0.1), pt(i, fl, a + 0.1), RAIL, [-S.LX[i], 0, -S.LZ[i]]);
   }
   // ---- toits de tribunes : auvent incliné, sous-face sombre, mur du fond, piliers
-  const ROOF = rgb(0xc4c9d3), UNDER = rgb(0x262c3d), BACKW = rgb(0x2a3350), PIL = rgb(0x8a92a3), pilG = new THREE.BoxGeometry(0.4, 1, 0.4);
+  const STY = trackStyle(), ROOF = rgb(STY.roof), UNDER = rgb(0x262c3d), BACKW = rgb(STY.back), PIL = rgb(0x8a92a3), pilG = new THREE.BoxGeometry(0.4, 1, 0.4), RK = STY.roof3;
+  const wave = (i) => (RK === 2 ? 0.9 * (1 + Math.sin(i * 0.8)) : 0), ROOF2 = ROOF.map((v) => v * 0.82);
   for (let i = 0; i < N; i++) {
     const tiers = standTiers(i * ds); if (!tiers || LV < 0) continue;
-    const yf = tiers * tierH + 4.0, yb = yf + 1.3, la = lat0 + 2.5, lb = lat0 - tiers * tierD - 1.5;
-    B.quad(pt(i, la, yf), pt(i, lb, yb), pt(i + 1, lb, yb), pt(i + 1, la, yf), ROOF, UP);
-    B.quad(pt(i, la, yf - 0.15), pt(i + 1, la, yf - 0.15), pt(i + 1, lb, yb - 0.15), pt(i, lb, yb - 0.15), UNDER, [0, -1, 0]);
-    B.quad(pt(i, lb, 0), pt(i, lb, yb), pt(i + 1, lb, yb), pt(i + 1, lb, 0), BACKW, [S.LX[i], 0, S.LZ[i]]);
-    if (i % 8 === 0) { const p = pt(i, la, 0); B.addGeo(pilG, new THREE.Matrix4().compose(new THREE.Vector3(p[0], yf / 2, p[2]), new THREE.Quaternion(), new THREE.Vector3(1, yf, 1)), () => PIL, 0); }
+    const yf = tiers * tierH + 4.0, yb = yf + 1.3, la = lat0 + 2.5, lb = lat0 - tiers * tierD - 1.5, w0 = wave(i), w1 = wave(i + 1), rc = RK === 2 && ((i >> 1) & 1) ? ROOF2 : ROOF;
+    if (RK === 1) {          // auvent courbe : il se relève vers l'avant
+      const lm = la + (lb - la) * 0.35, ym = yf + 1.5;
+      B.quad(pt(i, la, yf + 0.9), pt(i, lm, ym), pt(i + 1, lm, ym), pt(i + 1, la, yf + 0.9), ROOF, UP); B.quad(pt(i, lm, ym), pt(i, lb, yb), pt(i + 1, lb, yb), pt(i + 1, lm, ym), ROOF2, UP);
+      B.quad(pt(i, la, yf + 0.75), pt(i + 1, la, yf + 0.75), pt(i + 1, lm, ym - 0.15), pt(i, lm, ym - 0.15), UNDER, [0, -1, 0]); B.quad(pt(i, lm, ym - 0.15), pt(i + 1, lm, ym - 0.15), pt(i + 1, lb, yb - 0.15), pt(i, lb, yb - 0.15), UNDER, [0, -1, 0]);
+    } else {
+      B.quad(pt(i, la, yf + w0), pt(i, lb, yb + w0 * 0.4), pt(i + 1, lb, yb + w1 * 0.4), pt(i + 1, la, yf + w1), rc, UP);
+      B.quad(pt(i, la, yf - 0.15 + w0), pt(i + 1, la, yf - 0.15 + w1), pt(i + 1, lb, yb - 0.15 + w1 * 0.4), pt(i, lb, yb - 0.15 + w0 * 0.4), UNDER, [0, -1, 0]);
+    }
+    B.quad(pt(i, lb, 0), pt(i, lb, yb + w0 * 0.4), pt(i + 1, lb, yb + w1 * 0.4), pt(i + 1, lb, 0), BACKW, [S.LX[i], 0, S.LZ[i]]);
+    if (i % 8 === 0) { const p = pt(i, la, 0), ph = yf + (RK === 1 ? 0.75 : w0); B.addGeo(pilG, new THREE.Matrix4().compose(new THREE.Vector3(p[0], ph / 2, p[2]), new THREE.Quaternion(), new THREE.Vector3(1, ph, 1)), () => PIL, 0); }
   }
   // ---- arbres : en bordure extérieure (hors tribunes) et le long de la barrière intérieure (loin des stands et du lac)
   const cone = new THREE.ConeGeometry(1, 1, 6, 1, true), trunk = new THREE.BoxGeometry(1, 1, 1), T4 = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), SC = new THREE.Vector3();
@@ -89,7 +96,7 @@ function buildScenery(B, S, parent) {
   }
   if (nAd) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-    parent.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: _adTex, side: THREE.DoubleSide })));
+    g.computeVertexNormals(); const back = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x7a828e, side: THREE.BackSide })); back.userData.noLift = true; parent.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: _adTex })), back);          // texte côté piste ; dos gris (avant : « XORTIN » vu de derrière)
   }
 }
 

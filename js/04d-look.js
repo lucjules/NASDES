@@ -14,12 +14,19 @@ const Look = (() => {
       sh.uniforms.uGrain = mat.userData.uGrain; sh.uniforms.uRelief = mat.userData.uRelief; sh.uniforms.uWet = WET.uWet; sh.uniforms.uWetR = WET.uWetR; sh.uniforms.uEnv = WET.uEnv;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(position, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uGrain; uniform float uRelief; uniform float uWet; uniform float uWetR; uniform samplerCube uEnv;\nfloat h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }\nfloat vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }')
-        .replace('#include <color_fragment>', '#include <color_fragment>\nif (uGrain > 0.0) { float g = h21(floor(vWP.xz * 6.0)) * 0.5 + vn(vWP.xz * 0.7) * 0.35 + vn(vWP.xz * 0.06) * 0.15; diffuseColor.rgb *= mix(1.0, 0.86 + 0.26 * g, min(uGrain, 1.0)); if (uGrain > 1.0) diffuseColor.rgb *= 0.94 + 0.12 * h21(floor(vWP.xz * 22.0)); }')
+        .replace('#include <color_fragment>', '#include <color_fragment>\nif (uGrain > 0.0) { float g = h21(floor(vWP.xz * 6.0)) * 0.5 + vn(vWP.xz * 0.7) * 0.35 + vn(vWP.xz * 0.06) * 0.15; diffuseColor.rgb *= mix(1.0, 0.86 + 0.26 * g, min(uGrain, 1.0)); if (uGrain > 1.0) diffuseColor.rgb *= 0.94 + 0.12 * h21(floor(vWP.xz * 22.0)); }\n' + GRASS)
         .replace('#include <normal_fragment_maps>', RELIEF)
         .replace('#include <opaque_fragment>', WETFX + '\n#include <opaque_fragment>');
     };
     mat.needsUpdate = true;
   }
+  /* herbe : touffes plus claires ou plus sombres, brins allongés près de la caméra, un peu de jaune par endroits (avant : un vert uni, sans relief ni brins).
+     Ne touche que les surfaces nettement vertes ; s'efface au loin pour ne pas scintiller. En Hyper Max, les brins sont plus marqués */
+  const GRASS = 'if (uGrain > 0.0) { float gm = clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) * 7.0 - 0.25, 0.0, 1.0); if (gm > 0.0) {\n' +
+    '  float dc = length(vWP - cameraPosition), fd = 1.0 - smoothstep(18.0, 95.0, dc), cl = vn(vWP.xz * 0.23 + 3.1), cl2 = vn(vWP.xz * 1.1 + 9.7);\n' +
+    '  vec2 bp = vec2(vWP.x * 11.0 + vn(vWP.xz * 1.7) * 5.0, vWP.z * 11.0 + vn(vWP.zx * 1.9) * 5.0); float bl = h21(floor(bp)) * 0.6 + vn(bp * 0.5) * 0.4;\n' +
+    '  float t = (cl - 0.5) * 0.26 + (cl2 - 0.5) * 0.12 + (bl - 0.5) * 0.34 * fd * min(uGrain, 1.3);\n' +
+    '  diffuseColor.rgb *= 1.0 + t * gm; diffuseColor.r += max(0.0, cl - 0.62) * 0.07 * gm; } }';
   /* Hyper Max : relief généré (granulat, fissures, gomme) en perturbant la normale d'après un bruit en coordonnées monde (pas de texture) */
   const RELIEF = '#include <normal_fragment_maps>\nif (uRelief > 0.0) { float hg = vn(vWP.xz * 9.0) * 0.55 + h21(floor(vWP.xz * 30.0)) * 0.3 + vn(vWP.xz * 2.2) * 0.15; float cr = 1.0 - abs(vn(vWP.xz * 0.45 + 7.0) * 2.0 - 1.0); hg -= smoothstep(0.965, 1.0, cr) * 0.5;\n  vec3 sp = -vViewPosition, dpx = dFdx(sp), dpy = dFdy(sp); float dhx = dFdx(hg), dhy = dFdy(hg); vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);\n  vec3 gr = sign(det) * (dhx * r1 + dhy * r2); normal = normalize(abs(det) * normal - uRelief * (1.0 - 0.75 * uWet) * 0.06 * gr); }';          // l'eau lisse le relief
   /* piste mouillée : tout le décor fonce un peu ; en Hyper Max, les surfaces horizontales grises (asphalte, béton) reflètent la scène (cube de reflets) */
@@ -51,11 +58,15 @@ const Look = (() => {
     G.blobs.visible = !shadowsOn;
     G.scene.traverse((o) => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; });
   }
-  /* le soleil suit le joueur pour que la carte d'ombres (petite) couvre la zone utile */
+  /* le soleil suit le joueur pour que la carte d'ombres (petite) couvre la zone utile ;
+     le centre avance par pas d'un texel de la carte d'ombres (dans le plan du soleil) : les bords des ombres ne « grouillent » plus en roulant */
+  const SD = new THREE.Vector3(250, -400, -180).normalize(), SX = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), SD.clone().negate()).normalize(), SY = new THREE.Vector3().crossVectors(SD.clone().negate(), SX), SC = new THREE.Vector3();
   function update(G) {
-    if (!shadowsOn) return; const p = G.player, sun = G.sun, cam = G.camera;
+    if (!shadowsOn) return; const p = G.player, sun = G.sun, cam = G.camera, c = sun.shadow.camera;
     const fx = cam.position.x + (p.x - cam.position.x) * 0.6, fz = cam.position.z + (p.z - cam.position.z) * 0.6;
-    sun.position.set(fx - 250, 400, fz + 180); sun.target.position.set(fx, 0, fz); sun.target.updateMatrixWorld();
+    const tx = (c.right - c.left) / sun.shadow.mapSize.x; SC.set(fx, 0, fz);
+    const u = SC.dot(SX), v = SC.dot(SY); SC.addScaledVector(SX, Math.round(u / tx) * tx - u).addScaledVector(SY, Math.round(v / tx) * tx - v);
+    sun.position.set(SC.x - 250, SC.y + 400, SC.z + 180); sun.target.position.copy(SC); sun.target.updateMatrixWorld();
   }
   const reapply = (G) => { const l = level; level = -1; apply(G, l); };
   return { apply, update, reapply, get level() { return level; }, get paint() { return paintStd; }, envMap };

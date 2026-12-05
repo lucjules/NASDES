@@ -364,7 +364,7 @@ const Telem = (() => {
     const p = this.player, R = this.race;
     if (p && !p.gone && (R.state === 'green' || R.state === 'finished')) {
       const v = Math.hypot(p.vx, p.vz);
-      if (p.surface >= 1 && v > 8 && !p.air) this.rumble('kerb', clamp(v / 60, 0.25, 1) * (p.surface === 2 ? 1 : 0.7), 60);
+      if (p.surface >= 1 && v > 8 && !p.air) this.rumble('kerb', clamp(v / 60, 0.25, 1) * (p.surface >= 2 ? 1 : 0.7), 60);
       if (p.gear && lastGear && p.gear !== lastGear) this.rumble('gear', 0.5, 35);
       else if (p.manual && p.rpm >= 1.02 && p.thr > 0.5) this.rumble('gear', 0.3, 30);
       lastGear = p.gear || 0;

@@ -227,8 +227,9 @@ function stepCar(car, h) {
   // surface sous la voiture, caractéristiques effectives
   let surf = Track.surfaceAt(pj.lat);
   if (surf === 2 && Track.inPit(pj.s, pj.lat)) surf = 0;     // dalle des stands
+  else if (surf === 2 && Track.gravelAt && Track.gravelAt(pj.s, pj.lat)) surf = 3;          // bac à gravier : on s'y enfonce et on ralentit fort
   car.surface = surf;
-  const gripK = surf === 0 ? 1 : surf === 1 ? PH.gripApron : PH.gripGrass;
+  const gripK = surf === 0 ? 1 : surf === 1 ? PH.gripApron : surf === 3 ? PH.gripGrass * 0.85 : PH.gripGrass;
   const pf = carPerf(car), vMax = pf.vMax, accel = pf.accel, grip = pf.grip * gripK;
 
   // --- longitudinal ---
@@ -248,7 +249,7 @@ function stepCar(car, h) {
   }
   const cap = car.capV || Caution.cap;
   if (cap > 0 && vf > cap + 1) vf = Math.max(cap + 1, vf - 9 * h);           // vitesse imposée sous neutralisation (voiture de sécurité)
-  if (surf === 2) { const d = Math.exp(-PH.grassDrag * h); vf *= d; vl *= d; }
+  if (surf >= 2) { const d = Math.exp(-PH.grassDrag * (surf === 3 ? 2.2 : 1) * h); vf *= d; vl *= d; }
   if (flip) { vf *= Math.exp(-0.9 * h); vl *= Math.exp(-0.7 * h); }               // tonneau : la voiture glisse et ralentit fort
 
   // --- direction : le taux de rotation visé est plafonné par l'adhérence (=> sous-virage, pas de tête-à-queue gratuit)

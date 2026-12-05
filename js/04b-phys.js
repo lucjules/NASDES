@@ -53,24 +53,27 @@ const Weather = {
   /* tire la météo d'une course : profile = { rainP, windMax, temp } ; opt = 0 sec · 1 variable · 2 pluie ; sky : 'night' refroidit, 'hot' chauffe */
   make(profile, opt, rng, sky) {
     const pr = Object.assign({ rainP: 0.3, windMax: 5, temp: 27 }, profile || {}), P = this.plan;
-    P.windMax = pr.windMax; P.tBase = pr.temp + (sky === 'night' ? -6 : sky === 'hot' ? 5 : sky === 'grey' ? -3 : 0) + Math.round((rng() - 0.5) * 4);
+    P.windMax = pr.windMax; P.tBase = pr.temp + (sky === 'night' ? -9 : sky === 'hot' ? 5 : sky === 'grey' ? -3 : sky === 'dusk' ? -3 : 0) + (opt === 2 ? -4 : 0) + Math.round((rng() - 0.5) * 4);
+    this.sun = sky === 'night' ? -1 : sky === 'hot' ? 12 : sky === 'grey' ? 2 : sky === 'dusk' ? 3 : opt === 2 ? 1 : 8;          // le soleil chauffe la piste : pas la nuit, peu sous les nuages ou la pluie
     const ang = rng() * TAU, spd = rng() * pr.windMax;
     this.windSpd = spd; this.windX = Math.cos(ang) * spd; this.windZ = Math.sin(ang) * spd;
     const wantRain = opt === 2 || (opt === 1 && rng() < pr.rainP);
     P.peak = 0.55 + 0.45 * rng(); P.rainAt = -1; P.rainEnd = -1;
-    if (wantRain) { P.rainAt = opt === 2 ? 4 + 25 * rng() : 40 + 140 * rng(); P.rainEnd = P.rainAt + (opt === 2 ? 1e6 : 90 + 150 * rng()); }
+    if (wantRain) { P.rainAt = opt === 2 ? 0 : 40 + 140 * rng(); P.rainEnd = P.rainAt + (opt === 2 ? 1e6 : 90 + 150 * rng()); }          // « Pluie » : il pleut dès le départ (avant : 4 à 29 s de sec)
     P.forecast = opt === 0 ? 0 : opt === 2 ? 1 : pr.rainP;           // probabilité annoncée
     this.reset(); return P;
   },
-  reset() { this.rain = 0; this.wet = 0; this.tAir = this.plan.tBase; this.tTrack = this.plan.tBase + this.sun; if (this.plan.rainAt >= 0 && this.plan.rainAt < 8) { this.rain = 0.2; this.wet = 0.25; } },
+  reset() { this.rain = 0; this.wet = 0; this.tAir = this.plan.tBase; if (this.plan.rainAt === 0) { this.rain = this.plan.peak; this.wet = Math.min(1, this.plan.peak * 1.15); } else if (this.plan.rainAt >= 0 && this.plan.rainAt < 8) { this.rain = 0.2; this.wet = 0.25; } this.tTrack = this.trackT(this.plan.tBase); },          // piste déjà mouillée sous la pluie
   update(dt, t) {                                                   // t : temps de course écoulé (s)
     const P = this.plan;
     const target = P.rainAt >= 0 && t >= P.rainAt && t < P.rainEnd ? P.peak : 0;
     this.rain += clamp(target - this.rain, -dt / 25, dt / 18);       // la pluie monte en ~18 s et retombe en ~25 s
     this.wet += this.rain > 0.08 ? (Math.min(1, this.rain * 1.15) - this.wet) * Math.min(1, dt / 16) : -dt / 120;   // la piste sèche en ~2 min
     this.wet = clamp(this.wet, 0, 1);
-    const tt = this.tAir + this.sun - 16 * this.wet; this.tTrack += (tt - this.tTrack) * Math.min(1, dt / 70);
+    const tt = this.trackT(this.tAir); this.tTrack += (tt - this.tTrack) * Math.min(1, dt / 70);
   },
+  /* piste : l'air + la chaleur du soleil ; mouillée, elle perd la chaleur du soleil et reste un peu sous l'air (avant : jusqu'à 16 °C sous l'air, -3 °C sous la pluie) */
+  trackT(air) { return air + this.sun * (1 - 0.8 * this.wet) - 3 * this.wet; },
   describe() {                                                      // résumé de la météo actuelle
     return { rain: this.rain, wet: this.wet, wind: this.windSpd, tTrack: Math.round(this.tTrack), tAir: Math.round(this.tAir) };
   }

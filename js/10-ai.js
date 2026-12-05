@@ -162,7 +162,7 @@ const AI = (() => {
 
     // ---- 3. quelle vitesse ?
     let vT = Math.min(vTop, speedLimit(car, ai.lat), vLim);
-    if (car.surface === 2) vT = Math.min(vT, 38);
+    if (car.surface >= 2) vT = Math.min(vT, car.surface === 3 ? 26 : 38);
     if (pit) vT = Math.min(vT, Pit.speedCap(pit, ss));                         // limiteur, arrêt dans la boîte
     if (car.finished) vT = Math.min(vT, 42);                                       // tour d'honneur
     if (emergency) { car.thr = 0; car.brk = 1; }
