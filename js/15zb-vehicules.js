@@ -27,7 +27,7 @@ const WheelRig = (() => {
     }
     return any ? { wi, W } : null;
   }
-  function drop(car) { if (car.wRig) { car.pivot.remove(car.wRig.mesh); car.wRig = null; } car.bodyMesh.visible = true; }
+  function drop(car) { if (car.wRig) { car.pivot.remove(car.wRig.mesh); car.wRig.mesh.skeleton.dispose(); car.wRig = null; } car.bodyMesh.visible = true; }          // audit 4 : le squelette garde une texture d'os sur la carte graphique ; sans dispose(), 14 à 16 textures de plus à chaque course
   function setup(car) {
     drop(car); car._wrGeo = car.geo;
     const t = tag(car); if (!t) return;

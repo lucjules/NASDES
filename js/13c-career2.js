@@ -61,8 +61,14 @@ const Career2 = (() => {
     return mass + m;
   }
   /* ---------- fans : grandissent avec les résultats, rapportent un peu d'argent à chaque course ---------- */
-  function addFans(c, k) { c.fans = Math.max(100, Math.round(c.fans * (1 + k.pct || 1) + (k.add || 0))); c.fansMax = Math.max(c.fansMax, c.fans); }
-  const merch = (c) => Math.round(c.fans * 0.02 / 10) * 10;
+  /* audit 4 : la hausse était un pourcentage sans limite (+6 % par podium, +12 % par victoire) : un bon pilote multipliait ses fans par 2,5 chaque saison
+     (90 millions après 10 saisons) et les produits dérivés (2 % des fans par course) rapportaient des millions. Plafond doux : la hausse ralentit en approchant de FANS_CAP. */
+  const FANS_CAP = 250000;
+  function addFans(c, k) {
+    const room = Math.max(0, 1 - c.fans / FANS_CAP), pct = k.pct || 0, add = k.add || 0;
+    c.fans = Math.max(100, Math.round(c.fans * (1 + (pct > 0 ? pct * room : pct)) + (add > 0 ? add * room : add))); c.fansMax = Math.max(c.fansMax, c.fans);
+  }
+  const merch = (c) => Math.round(Math.min(c.fans, FANS_CAP) * 0.02 / 10) * 10;          // aussi pour les carrières déjà au-delà du plafond
   /* ---------- expérience gagnée à chaque course ---------- */
   function gainXp(c, r) {
     const x = c.xp, add = { pass: r.passes * 6, tyre: r.finished ? r.laps * 2 : r.laps, restart: r.restarts * 14, rain: r.wet > 0.3 ? 60 : r.wet > 0.1 ? 20 : 0, tough: (r.out ? 0 : 30) + (r.dmg < 20 ? 30 : 0), fuel: r.sim ? r.laps * 2 : 0 };

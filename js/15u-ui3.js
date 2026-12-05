@@ -111,7 +111,7 @@ const Lay = (() => {
   /* ----- éditeur ----- */
   function sample(el, html) { if (el && !el.textContent.trim() && el.tagName !== 'CANVAS') { samples.push([el, el.innerHTML]); el.innerHTML = html; } }
   function fillSamples() {
-    sample($('tower'), [[1, 'BRV', '#e63946', 'TÊTE'], [2, 'LAU', '#2a9d8f', '+0.8'], [3, 'TOI', '#ffc400', '+1.4'], [4, 'MOR', '#457b9d', '+2.9']].map((r) => '<div class="row' + (r[1] === 'TOI' ? ' me' : '') + '"><b>' + r[0] + '</b><i style="background:' + r[2] + '"></i><span>' + T(r[1]) + '</span><em>' + T(r[3]) + '</em></div>').join(''));
+    sample($('tower'), [[1, 'BRV', '#e63946', 'LEADER'], [2, 'LAU', '#2a9d8f', '+0.8'], [3, 'TOI', '#ffc400', '+1.4'], [4, 'MOR', '#457b9d', '+2.9']].map((r) => '<div class="row' + (r[1] === 'TOI' ? ' me' : '') + '"><b>' + r[0] + '</b><i style="background:' + r[2] + '"></i><span>' + T(r[1]) + '</span><em>' + T(r[3]) + '</em></div>').join(''));
     sample($('wx'), T('SEC') + ' · 22 °C');
     sample($('delta'), '−0.42');
     sample($('tyres'), ['AVG', 'AVD', 'ARG', 'ARD'].map((k) => '<div class="ty"><b>' + T(k) + '</b>92%<em>88°</em></div>').join(''));
