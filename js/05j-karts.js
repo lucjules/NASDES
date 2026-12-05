@@ -1,7 +1,7 @@
 'use strict';
 /* =====================================================================
    KARTODROMES : cinq vrais circuits de karting (étroits, virages serrés de 9 à 14 m, pneus en bordure).
-   Avant, le championnat de karting envoyait les karts sur un ovale de 1,2 km, un ovale de nuit et un circuit routier de 2 km :
+   Avant, le championnat de karting envoyait les karts sur un ovale de 1,1 km, un ovale de nuit et un circuit routier de 2 km :
    des lignes droites interminables et aucun virage de kart. Il ne garde plus que des kartodromes (Kart Arena, Tilleuls et ceux-ci).
    Tracés dessinés comme dans l'éditeur 2D (boucle de points, virages tangents), lieux inventés.
    ===================================================================== */
@@ -27,7 +27,7 @@ for (const id of KART_TRACKS) {          // collines : positions données en seg
 }
 TRACK_ORDER.push(...KART_TRACKS);
 for (const [id, n] of [['kart3', 20], ['kart4', 20], ['kart5', 18], ['kart6', 22], ['kart7', 16]]) TRACKS[id].field = n;          // plateau par défaut (lu par FIELD, 15c-rules.js) : pistes de 9 à 11 m
-/* karting : uniquement des kartodromes (avant : + Trombone, ovale de nuit et circuit routier) ; tondeuses : plus d'ovale de 1,2 km goudronné */
+/* karting : uniquement des kartodromes (avant : + Trombone, ovale de nuit et circuit routier) ; tondeuses : plus d'ovale goudronné de 1,1 km */
 if (DISC.kart) DISC.kart.tracks = ['kart1', 'kart2', ...KART_TRACKS];
 if (DISC.mower) DISC.mower.tracks = DISC.mower.tracks.filter((t) => t !== 'short').concat(['kart3']);
 CFG.career.venues.push(
