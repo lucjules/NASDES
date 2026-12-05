@@ -77,12 +77,12 @@ const Strat = {
     let lead = 0;
     for (const c of G.cars) {
       if (c.absent || c.gone || c.out || c.finished) continue; lead = Math.max(lead, c.lapNo);
-      let e = C.s.get(c); if (!e) { e = { t: 0, w: 0, f: 0, tire: c.tire, fuel: c.fuel, comp: c.comp }; C.s.set(c, e); }
+      let e = C.s.get(c); if (!e) { e = { t: 0, w: 0, f: 0, d: 0, tire: c.tire, fuel: c.fuel, comp: c.comp, dist: c.dist || 0 }; C.s.set(c, e); }
       if (green && !c.pit && !c.fuelSave && c.lapNo >= 2 && c.comp === e.comp) {
-        const dW = c.tire - e.tire, dF = e.fuel - c.fuel;
-        if (dW >= 0 && dF >= 0) { e.t += dt; e.w += dW / COMP[c.comp].wear; e.f += dF; }
+        const dW = c.tire - e.tire, dF = e.fuel - c.fuel, dD = (c.dist || 0) - e.dist;
+        if (dW >= 0 && dF >= 0 && dD >= 0) { e.t += dt; e.w += dW / COMP[c.comp].wear; e.f += dF; e.d += dD; }
       }
-      e.tire = c.tire; e.fuel = c.fuel; e.comp = c.comp; ts.push(e.t);
+      e.tire = c.tire; e.fuel = c.fuel; e.comp = c.comp; e.dist = c.dist || 0; ts.push(e.t);
     }
     ts.sort((x, y) => x - y); const tm = ts.length ? ts[ts.length >> 1] : 0, L1 = lapRef(Track.def, G.curDisc);
     if (tm >= 1.2 * L1 || (lead >= 8 && tm >= 0.4 * L1) || lead >= 12) Strat.calApply(G);
@@ -92,7 +92,10 @@ const Strat = {
     const L = [...C.s.values()].filter((e) => e.t > 5); if (L.length < 3) return;
     const med = (f) => { const a = L.map(f).sort((x, y) => x - y); return a[a.length >> 1]; };
     const bl = G.cars.filter((c) => !c.absent && isFinite(c.bestLap) && c.bestLap > 0).map((c) => c.bestLap).sort((x, y) => x - y);
-    const n = Math.max(1, RaceK.stints), Ls = R.laps / n, lapT = bl.length >= 3 ? bl[bl.length >> 1] * 1.02 : lapRef(Track.def, G.curDisc) * 0.94, oldW = RaceK.wear, oldF = RaceK.fuel;
+    /* temps au tour au rythme de course : vitesse mesurée au vert (le meilleur tour ne suffit pas : si les premiers tours se courent sous drapeau jaune,
+       il vaut le double et toute l'échelle était fausse) */
+    const vg = med((e) => e.d / e.t), lapG = vg > 5 ? Track.total / vg : 0, lapB = bl.length >= 3 ? bl[bl.length >> 1] * 1.02 : 0;
+    const n = Math.max(1, RaceK.stints), Ls = R.laps / n, lapT = lapG || lapB || lapRef(Track.def, G.curDisc) * 0.94, oldW = RaceK.wear, oldF = RaceK.fuel;
     RaceK.raceSec = R.laps * lapT;
     /* ce qui reste à couvrir, à partir de la voiture médiane : carburant dans le réservoir + pleins prévus, pneus actuels + trains prévus */
     const live = G.cars.filter((c) => !c.absent && !c.gone && !c.out && !c.finished), mid = (f) => { const a = live.map(f).sort((x, y) => x - y); return a[a.length >> 1]; };

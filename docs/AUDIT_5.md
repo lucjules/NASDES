@@ -117,6 +117,8 @@ L'usure et la consommation sont réglées pour qu'un train de pneus Medium arriv
 
 Le calcul tient compte du départ, qui consomme beaucoup (près de 20 litres au premier tour en stock-car). Ça marche aussi sur les circuits de l'éditeur.
 
+Le rythme de course est mesuré lui aussi au vert, d'après la vitesse des voitures. Au début, j'utilisais le meilleur tour. Mais quand les premiers tours se couraient sous drapeau jaune, ce « meilleur tour » durait 60 secondes au lieu de 36. Tout le calcul était alors faussé : les voitures finissaient avec 45 litres de trop.
+
 Dans les options de course rapide, **Usure et carburant** propose :
 
 - **Réalistes** (par défaut) : ce qui est décrit ci-dessus ;
