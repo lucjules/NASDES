@@ -29,7 +29,7 @@ const Skid = (() => {
   function ground(x, z, hint) {
     Track.project(x, z, pj, hint);
     if (pj.lat < Track.wallLat + 0.3 || pj.lat > Track.apronLat) return null;
-    return Track.heightAt(pj.bank, pj.lat) + (Track.hasRelief ? Track.elevAt(pj.s) : 0) + 0.02;
+    return Track.heightAt(pj.bank, pj.lat) + (Track.hasRelief || Track.bridge ? Track.elevAt(pj.s) : 0) + 0.02;
   }
   function seg(a, b, w, r, g, bl, al) {
     const dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1, px = -dz / L * w / 2, pz = dx / L * w / 2, i = wr, o = i * 12, q = i * 16;

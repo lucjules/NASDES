@@ -248,6 +248,9 @@ body.calib #touch{visibility:visible!important}
 #pausePlan{margin-top:10px;width:min(430px,92vw);font-size:13px;letter-spacing:0;font-weight:600;font-style:normal;text-align:left}
 #pausePlan h3{margin:0 0 4px;font-size:12px;letter-spacing:.1em;opacity:.8}
 #pausePlan .pr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0}
+#pausePlan .pr .chips{flex-wrap:wrap;justify-content:flex-end}
+#pausePlan .pr .note{margin:0;text-align:right;max-width:66%}
+#pausePlan .pplanest{text-align:right;margin-top:6px;font-size:12px}
 #setup{z-index:12}#slots,#calib{z-index:11}
 
 /* ---- méta-carrière : panneau générique, récit, outils du QG, cartes ---- */

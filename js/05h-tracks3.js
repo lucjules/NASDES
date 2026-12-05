@@ -105,7 +105,7 @@ function groundAt(x, z) {
   }
   if (!Track.hasRelief) return 0;
   const pj = groundAt._pj || (groundAt._pj = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 }); Track.project(x, z, pj, pj.s);
-  const a = Math.abs(pj.lat) - (Track.HW + 14); return Track.elevAt(pj.s) * (a <= 0 ? 1 : 1 - smooth01(a / 90));
+  const a = Math.abs(pj.lat) - (Track.HW + 14); return Track.reliefAt(pj.s) * (a <= 0 ? 1 : 1 - smooth01(a / 90));
 }
 /* une tribune ne se construit que sur un terrain qui appartient à SA portion de piste : pas coincée entre deux bouts de route
    (avant, au Col, la tribune de la ligne droite arrière était posée entre l'aller et le retour de l'épingle : le sol sous elle
@@ -114,9 +114,9 @@ function standsClear(O) {
   const lat0 = O.wallLat - 30.5, pj = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 }, f = {}, out = [];
   for (const [a, b, t] of O.stands) {
     const l1 = lat0 + 2.5, l2 = lat0 - t * 1.8 - 6;
-    const ok = (s) => { const sw = ((s % O.total) + O.total) % O.total, e0 = O.hasRelief ? O.elevAt(sw) : 0; O.frame(sw, f);
+    const ok = (s) => { const sw = ((s % O.total) + O.total) % O.total, e0 = O.hasRelief || O.bridge ? O.elevAt(sw) : 0; O.frame(sw, f);
       for (let l = l1; l >= l2; l -= 3) { O.project(f.x + f.lx * l, f.z + f.lz * l, pj, sw); if (Math.abs(O.wrapDelta(pj.s, sw)) < 60) continue;
-        if (Math.abs(pj.lat) < O.HW + 12 || (O.hasRelief && Math.abs(O.elevAt(pj.s) - e0) > 1.5)) return false; }          // une autre route dessous, ou un sol à une autre hauteur
+        if (Math.abs(pj.lat) < O.HW + 12 || ((O.hasRelief || O.bridge) && Math.abs(O.elevAt(pj.s) - e0) > 1.5)) return false; }          // une autre route dessous, ou un sol à une autre hauteur
       return true; };
     let st = null; const mn = Math.min(30, b - a - 1);
     for (let s = a; s < b; s += 4) { const g = ok(s); if (g && st === null) st = s; if (!g && st !== null) { if (s - st >= mn) out.push([st, s, t]); st = null; } }

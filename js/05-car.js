@@ -290,7 +290,7 @@ function stepCar(car, h) {
     const C = COMP[car.comp | 0] || COMP[1], load = Math.min(Math.abs(car.aLat) / 24, 1.4);
     let wm = C.wear * Phys.wearK * (S ? (1 + 0.06 * S.camber * KS) * (1 - 0.05 * S.press * KS) * (1 + 0.02 * S.stiff * KS) : 1);
     if (car.comp === 3 && Weather.wet < 0.3) wm *= 2.2;                                                       // pneus pluie sur le sec : ils fondent
-    car.tire = Math.min(1, car.tire + CFG.tire.rate * (car.P.wear || 1) * Cond.wear * wm * (CFG.tire.base + Math.pow(load, 1.5) + 0.3 * brk) * h);
+    car.tire = Math.min(1, car.tire + CFG.tire.rate * RaceK.wear * (car.P.wear || 1) * Cond.wear * wm * (CFG.tire.base + Math.pow(load, 1.5) + 0.3 * brk) * h);
     if (Phys.temp) {                                                                                           // température : les virages et les freinages chauffent, l'air refroidit (plus quand c'est mouillé)
       const heat = (6 * Math.pow(load, 1.5) + 2.5 * brk) * (S ? 1 + 0.04 * S.press * KS + 0.02 * S.camber * KS : 1), cool = (car.tt - Weather.tTrack) * 0.045 * (0.4 + 0.6 * Math.min(sp / 70, 1)) * (1 + 1.4 * Weather.wet);
       car.tt = clamp(car.tt + (heat - cool) * h, 0, 160);
@@ -422,7 +422,7 @@ function collideCars(cars) {
       const b = cars[j]; if (b.gone) continue;
       const ds = Track.wrapDelta(a.pj.s, b.pj.s); if (ds > 7 || ds < -7) continue;
       const dl = a.pj.lat - b.pj.lat; if (dl > 5.4 || dl < -5.4) continue;
-      if (obbContact(a, b, _cc)) { resolveCars(a, b, _cc); Track.project(a.x, a.z, a.pj); Track.project(b.x, b.z, b.pj); }
+      if (obbContact(a, b, _cc)) { resolveCars(a, b, _cc); Track.project(a.x, a.z, a.pj, a.pj.s); Track.project(b.x, b.z, b.pj, b.pj.s); }          // en gardant sa branche (circuit en 8, pont)
     }
   }
 }
@@ -492,7 +492,7 @@ function syncCar(car, dt, blobs) {
   const pj = car.pj, onTrack = Math.abs(pj.lat) <= Track.HW;
   const tb = onTrack ? Math.tan(pj.bank) : 0;
   const sinT = Math.sin(car.th), cosT = Math.cos(car.th);
-  const sF = -tb * (pj.lx * sinT + pj.lz * cosT) + (Track.hasRelief ? Track.slopeAt(pj.s) * (pj.lx * cosT - pj.lz * sinT) : 0), sL = -tb * (pj.lx * cosT - pj.lz * sinT);          // relief : la voiture suit la pente
+  const sF = -tb * (pj.lx * sinT + pj.lz * cosT) + (Track.hasRelief || Track.bridge ? Track.slopeAt(pj.s) * (pj.lx * cosT - pj.lz * sinT) : 0), sL = -tb * (pj.lx * cosT - pj.lz * sinT);          // relief : la voiture suit la pente
   const tp = -Math.atan(sF), tr = Math.atan(sL);
   const k = car.visInit ? 1 - Math.exp(-dt * 10) : 1;
   car.vp += (tp - car.vp) * k; car.vr += (tr - car.vr) * k;
@@ -505,7 +505,7 @@ function syncCar(car, dt, blobs) {
   if (!isFinite(car.vp)) car.vp = 0;
   if (!isFinite(car.vr)) car.vr = 0;
   car.visInit = true;
-  car.y = Track.heightAt(pj.bank, pj.lat) + (Track.hasRelief ? Track.elevAt(pj.s) : 0);
+  car.y = Track.heightAt(pj.bank, pj.lat) + (Track.hasRelief || Track.bridge ? Track.elevAt(pj.s) : 0);
   car.brakeMesh.visible = car.brk > 0.15 && car.vf > 3 && !car.noBrakeLt;
   // tonneau (animation) ou voiture sur le toit ; en replay, valeurs enregistrées
   let roll = 0, lift = 0;

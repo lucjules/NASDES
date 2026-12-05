@@ -34,7 +34,7 @@ const Save = (() => {
   const SKIES = ['day', 'hot', 'dusk', 'night', 'grey'];
   const RULESETS = { simple: { qualy: 0, stages: 0, pitmode: 1, pitgame: 0, yellow: 0, pen: 0, fail: 0 }, full: { qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1 } };
   const QUICK_DEF = () => ({ cat: 'stock', track: 'inter', laps: 1, skill: 50, start: 0, field: 0, weather: 0, sky: 'day', dmg: 1, phys: 0, rules: 'simple',
-    qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1, assist: -1, autogas: -1, hint: -1, duoAi: 1, ghost: 1, duoN: 2 });
+    qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1, assist: -1, autogas: -1, hint: -1, duoAi: 1, ghost: 1, duoN: 2, wear: 0, mstop: 0, tyre: 0, stype: 0, aggr: 0 });
   const QK = ['skill', 'phys', 'weather', 'laps', 'dmg', 'qualy', 'stages', 'pitmode', 'pitgame'], QA = ['assist', 'autogas', 'hint'], QR = ['qualy', 'stages', 'pitmode', 'pitgame', 'yellow', 'pen', 'fail'];
   let ok = true, box = null, draft = null, over = {};
   const num = (x, a, b, d) => (typeof x === 'number' && isFinite(x) ? clamp(Math.round(x * 1000) / 1000, a, b) : d);
@@ -146,6 +146,8 @@ const Save = (() => {
     for (const k of QR) o[k] = int(d[k], 0, 1, 1);
     for (const k of QA) o[k] = int(d[k], -1, OPT_MAX[k], -1);
     o.duoAi = int(d.duoAi, 0, 2, 1); o.ghost = int(d.ghost, 0, 2, 1); o.duoN = int(d.duoN, 2, 4, 2);
+    o.wear = int(d.wear, 0, 2, 0); o.mstop = int(d.mstop, 0, 1, 0);          // usure et carburant, arrêt obligatoire (OVALIA 5)
+    o.tyre = int(d.tyre, 0, 3, 0); o.stype = int(d.stype, 0, 2, 0); o.aggr = int(d.aggr, 0, 2, 0);          // gommes au départ, type de départ, combativité des adversaires
     return o;
   }
   function sanQuick(d) {

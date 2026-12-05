@@ -81,18 +81,25 @@ const Track = (() => {
     // stands : principale devant les stands, petites tribunes à l'extérieur des virages à gauche banqués et au milieu de la ligne arrière
     O.stands = [[-Math.min(240, O.halfL - 20), Math.min(240, O.halfL - 20), 9]];
     for (const sg of segs) if (sg.t === 'A' && sg.banked) O.stands.push([sg.u0 - O.halfL + sg.len * 0.12, sg.u0 - O.halfL + sg.len * 0.88, 5]);
-    const back = segs.filter((q) => q.t === 'S')[1]; if (back && d.id !== 'roval' && !d.cross) O.stands.push([back.u0 - O.halfL + back.len * 0.3, back.u0 - O.halfL + back.len * 0.7, 5]);
+    const back = segs.filter((q) => q.t === 'S')[1]; if (back && d.id !== 'roval' && !d.cross && !d.bridge) O.stands.push([back.u0 - O.halfL + back.len * 0.3, back.u0 - O.halfL + back.len * 0.7, 5]);
     O.pit = makePit(O.L, R1); d.len = u;
-    O.gripK = d.gripK || 1; O.dirt = d.surface === 'dirt'; O.cross = null;
-    if (d.cross) {                                                                   // croisement : abscisses des deux passages au même point
-      const a = {}, b = {}, n = Math.ceil(u / 3); let best = null;
-      for (let i = 0; i < n; i++) { frame(i * 3, a); for (let j = i + 30; j < n; j++) { frame(j * 3, b); const dd = (a.x - b.x) ** 2 + (a.z - b.z) ** 2; if (dd < 9 && (!best || dd < best.d)) best = { d: dd, sA: i * 3, sB: j * 3, x: a.x, z: a.z }; } }
-      if (best) O.cross = [{ sA: wrapS(best.sA), sB: wrapS(best.sB), x: best.x, z: best.z }];
+    O.gripK = d.gripK || 1; O.dirt = d.surface === 'dirt'; O.cross = null; O.bridge = null;
+    if (d.cross || d.bridge) {                                                       // croisement : abscisses des deux passages au même point
+      const a = {}, b = {}, n = Math.ceil(u / 3); let best = null;          // (j < i + n - 30 : la fin du tour n'est pas un croisement avec son début)
+      for (let i = 0; i < n; i++) { frame(i * 3, a); for (let j = i + 30; j < Math.min(n, i + n - 30); j++) { frame(j * 3, b); const dd = (a.x - b.x) ** 2 + (a.z - b.z) ** 2; if (dd < 9 && (!best || dd < best.d)) best = { d: dd, sA: i * 3, sB: j * 3, x: a.x, z: a.z }; } }
+      if (best && d.bridge) {                                                        // pont (OVALIA 5) : une branche passe au-dessus de l'autre, plus de croisement à plat
+        const bd = d.bridge, upB = bd.up === 'B', fa = {}, fb = {}; frame(best.sA, fa); frame(best.sB, fb);
+        const ang = Math.abs(Math.asin(clamp(Math.sin(fa.th - fb.th), -1, 1)));
+        O.bridge = { sUp: wrapS(upB ? best.sB : best.sA), sLow: wrapS(upB ? best.sA : best.sB), x: best.x, z: best.z, H: bd.h || 8, flat: Math.max(bd.flat || 40, bridgeFlat(-O.wallLat, O.apronLat, ang)), ramp: bd.ramp || 120, ang };
+      } else if (best) O.cross = [{ sA: wrapS(best.sA), sB: wrapS(best.sB), x: best.x, z: best.z }];
     }
     Object.assign(CFG.pit, O.pit);
     buildElev(d);
     return O;
   }
+  /* partie plate d'un pont : assez longue pour enjamber la route du dessous et ses murs, même en biais (wo : mur extérieur, wi : bas-côté intérieur) */
+  function bridgeFlat(wo, wi, ang) { const sn = Math.max(0.35, Math.sin(ang)), tn = Math.max(0.37, Math.tan(ang)), Wc = wo + wi + 3.3, Wd = wo + wi + 0.9; return Math.ceil(0.5 * Wc / sn + 0.5 * Wd / tn + 6); }
+  O.bridgeFlat = bridgeFlat;
   /* relief (OVALIA 2) : collines douces (gaussiennes) et bosses courtes, en mètres selon s ; la ligne droite des stands reste plate */
   let EL = null, ELn = 0, BUMPS = [];
   function buildElev(d) {
@@ -107,6 +114,10 @@ const Track = (() => {
       h *= m; for (const b of BUMPS) { const dd = dist(i, b.s); if (dd < 4) h += b.a * 0.5 * (1 + Math.cos(Math.PI * dd / 4)); }
       EL[i] = h;
     }
+    if (O.bridge) {          // pont sur un circuit en relief : au croisement, les deux routes partent du même sol (le pont fait seul la différence de hauteur ; le décor posé d'après la carte du sol ne sait pas sur quelle branche il est)
+      const B = O.bridge, ix = (q) => Math.min(ELn, Math.max(0, Math.round(q))), hA = EL[ix(B.sUp)], hB = EL[ix(B.sLow)], mid = (hA + hB) / 2;
+      for (const [c, h0] of [[B.sUp, hA], [B.sLow, hB]]) for (let i = 0; i <= ELn; i++) { const dd = dist(i, c); if (dd >= 220) continue; const sw = i > T / 2 ? i - T : i; EL[i] += (mid - h0) * (1 - smooth01((dd - 50) / 170)) * smooth01((Math.abs(sw) - flat) / 140); }
+    }
   }
   /* profil [u, h] (u de 0 à 1 le long du tour, trié) : on passe d'un point au suivant en douceur (cosinus), en bouclant */
   function profAt(P, i, T) {
@@ -115,8 +126,18 @@ const Track = (() => {
     const a = P[k], b = P[(k + 1) % n], ua = a[0], ub = b[0] <= ua ? b[0] + 1 : b[0], uu = u < ua ? u + 1 : u;
     const f = clamp((uu - ua) / Math.max(1e-6, ub - ua), 0, 1); return a[1] + (b[1] - a[1]) * (1 - Math.cos(Math.PI * f)) / 2;
   }
-  O.elevAt = (s) => { if (!EL) return 0; const u = ((s % O.total) + O.total) % O.total, i = Math.floor(u), f = u - i; return EL[i] + (EL[Math.min(i + 1, ELn)] - EL[i]) * f; };
-  O.slopeAt = (s) => (EL ? (O.elevAt(s + 1.5) - O.elevAt(s - 1.5)) / 3 : 0);
+  O.reliefAt = (s) => { if (!EL) return 0; const u = ((s % O.total) + O.total) % O.total, i = Math.floor(u), f = u - i; return EL[i] + (EL[Math.min(i + 1, ELn)] - EL[i]) * f; };
+  /* pont : la branche du dessus monte en douceur (cosinus) sur `ramp` mètres, reste à H mètres sur ±flat autour du croisement, puis redescend */
+  O.bridgeLift = (s) => { const B = O.bridge; if (!B) return 0; const d = Math.abs(O.wrapDelta(s, B.sUp)); return d <= B.flat ? B.H : d >= B.flat + B.ramp ? 0 : B.H * 0.5 * (1 + Math.cos(Math.PI * (d - B.flat) / B.ramp)); };
+  O.elevAt = (s) => (EL ? O.reliefAt(s) : 0) + (O.bridge ? O.bridgeLift(s) : 0);
+  O.slopeAt = (s) => (EL || O.bridge ? (O.elevAt(s + 1.5) - O.elevAt(s - 1.5)) / 3 : 0);
+  /* le relief ou un pont : la hauteur de la route varie le long du tour */
+  O.raised = () => O.hasRelief || !!O.bridge;
+  /* hauteur du pont à poser directement par un constructeur, seulement là où le relevage d'après coup (bridgeLiftWorld) ne saurait pas choisir la branche */
+  O.bridgeY = (s, x, z) => { if (!O.bridge) return 0; const l = O.bridgeLift(s); return l > 0 && O.bridgeZone(x, z) ? l : 0; };
+  /* près du pont, là où les deux routes se superposent vues du ciel (rayon r en plus de la largeur des murs) */
+  /* (là où les deux bandes |écart| ≤ W se recoupent : un losange de demi-diagonale W / sin(angle / 2)) */
+  O.bridgeZone = (x, z, r) => { const B = O.bridge; if (!B) return false; const R = Math.max(-O.wallLat + 0.3, O.apronLat + 2) / Math.sin(Math.max(0.35, B.ang || 1.57) / 2) + 6 + (r || 0); return (x - B.x) * (x - B.x) + (z - B.z) * (z - B.z) < R * R; };
   O.bumpAt = (s) => { let m = 0; for (const b of BUMPS) { let x = Math.abs(s - b.s) % O.total; if (x > O.total / 2) x = O.total - x; if (x < 4) m = Math.max(m, b.a * (1 - x / 4)); } return m; };
   O.hasRelief = false;
 
@@ -145,7 +166,7 @@ const Track = (() => {
   const _e = { x: 0, z: 0, th: 0, lx: 0, lz: 0, bank: 0 };
   function project(x, z, o, hint) {
     let bd = 1e18, bt = 0, bsg = null;
-    const hu = O.cross && hint != null && isFinite(hint) ? ((hint + O.halfL) % O.total + O.total) % O.total : -1;     // circuit en 8 : on reste sur la branche où l'on était
+    const hu = (O.cross || O.bridge) && hint != null && isFinite(hint) ? ((hint + O.halfL) % O.total + O.total) % O.total : -1;     // circuit en 8 : on reste sur la branche où l'on était
     for (let i = 0; i < segs.length; i++) {
       const sg = segs[i]; let t, d2;
       if (hu >= 0) { let du = hu - sg.u0; if (du < 0) du += O.total; let de = sg.u0 + sg.len - hu; if (de < 0) de += O.total; if (du > sg.len + 150 && de > sg.len + 150) continue; }

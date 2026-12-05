@@ -22,6 +22,41 @@ const CE2 = (() => {
   const BORD = CE.BORD;
   const bordOf = (c) => BORD[c.bord] || BORD[0];
 
+  /* ---------- croisements (OVALIA 5) ---------- */
+  /* sens de la boucle d'un « 8 » qui porte la ligne des stands : +1 à gauche, -1 à droite (0 : croisement introuvable sur la boucle de points) */
+  function loopSign(V, ps, tau) {
+    const n = V.length, cr = (a, b, c2, d) => { const r = (b.x - a.x) * (d.z - c2.z) - (b.z - a.z) * (d.x - c2.x); if (Math.abs(r) < 1e-9) return false; const t = ((c2.x - a.x) * (d.z - c2.z) - (c2.z - a.z) * (d.x - c2.x)) / r, v = ((c2.x - a.x) * (b.z - a.z) - (c2.z - a.z) * (b.x - a.x)) / r; return t > 0 && t < 1 && v > 0 && v < 1; };
+    for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) {
+      if (i === 0 && j === n - 1) continue;
+      if (!cr(V[i], V[(i + 1) % n], V[j], V[(j + 1) % n])) continue;
+      let m = 0; const inA = ps > i && ps < j; for (let k = 0; k < n; k++) if ((k > i && k <= j) === inA) m += tau[k];
+      return Math.sign(m) || 1;
+    }
+    return 1;
+  }
+  /* croisements de l'axe tracé (points [x, z, s, …] tous les quelques mètres) : position, abscisses des deux passages, angle */
+  function crossings(P) {
+    const n = P.length, cell = 12, grid = new Map(), key = (i, j) => i * 73856093 ^ j * 19349663, out = [];
+    for (let k = 0; k < n - 1; k++) for (const q of [P[k], P[k + 1]]) { const id = key(Math.floor(q[0] / cell), Math.floor(q[1] / cell)); let a = grid.get(id); if (!a) grid.set(id, a = []); if (a[a.length - 1] !== k) a.push(k); }
+    const seen = new Set();
+    for (let k = 0; k < n - 1; k++) {
+      const A = P[k], Bq = P[k + 1], kx = Math.floor(A[0] / cell), kz = Math.floor(A[1] / cell);
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+        const arr = grid.get(key(kx + a, kz + b)); if (!arr) continue;
+        for (const m of arr) {
+          if (m <= k + 1 || (k === 0 && m >= n - 2) || seen.has(k * n + m)) continue; seen.add(k * n + m);
+          const C = P[m], D = P[m + 1], r = (Bq[0] - A[0]) * (D[1] - C[1]) - (Bq[1] - A[1]) * (D[0] - C[0]); if (Math.abs(r) < 1e-9) continue;
+          const t = ((C[0] - A[0]) * (D[1] - C[1]) - (C[1] - A[1]) * (D[0] - C[0])) / r, v = ((C[0] - A[0]) * (Bq[1] - A[1]) - (C[1] - A[1]) * (Bq[0] - A[0])) / r;
+          if (t < 0 || t > 1 || v < 0 || v > 1) continue;
+          const x = A[0] + (Bq[0] - A[0]) * t, z = A[1] + (Bq[1] - A[1]) * t;
+          if (out.some((o) => Math.hypot(o.x - x, o.z - z) < 15)) continue;
+          const a1 = Math.atan2(Bq[0] - A[0], Bq[1] - A[1]), a2 = Math.atan2(D[0] - C[0], D[1] - C[1]);
+          out.push({ x, z, u1: A[2] + (Bq[2] - A[2]) * t, u2: C[2] + (D[2] - C[2]) * v, ang: Math.abs(Math.asin(clamp(Math.sin(a1 - a2), -1, 1))) });
+        }
+      }
+    }
+    return out;
+  }
   /* ---------- géométrie : boucle de points → segments du moteur (droites et arcs tangents) ---------- */
   function fail(c, key, p) { return { ok: false, issues: [[key, p || {}]], warns: [], segs: [], total: 0, V: [], n: 0, pts: [] }; }
   function geo(c) {
@@ -32,10 +67,10 @@ const CE2 = (() => {
     let ps = V.findIndex((v) => v.k === c.ps); if (ps < 0) ps = 0;
     let th = [], tau = [];
     const turns = () => { th = []; tau = []; for (let i = 0; i < n; i++) { const a = V[i], b = V[(i + 1) % n]; th.push(Math.atan2(b.x - a.x, b.z - a.z)); } for (let i = 0; i < n; i++) tau.push(normAngle(th[i] - th[(i - 1 + n) % n])); };
-    turns(); const sum = tau.reduce((a, b) => a + b, 0);
-    if (Math.abs(Math.abs(sum) - 2 * Math.PI) > 0.2) return fail(c, 'Le tracé fait un « 8 » : le jeu ne sait pas encore faire de croisement. Défais la boucle.');
+    turns(); const sum = tau.reduce((a, b) => a + b, 0), eight = Math.abs(sum) < 0.2;          // « 8 » : les deux boucles tournent en sens contraire (OVALIA 5 : un pont au croisement)
+    if (!eight && Math.abs(Math.abs(sum) - 2 * Math.PI) > 0.2) return fail(c, 'Le tracé fait plusieurs boucles : un seul croisement (avec un pont) est possible. Défais une boucle.');
     const want = c.dir ? -1 : 1;          // stands à l'intérieur : la course tourne à gauche (sens inverse des aiguilles d'une montre) ; à l'extérieur : l'inverse
-    if (Math.sign(sum) !== want) { V.reverse(); ps = ((n - 2 - ps) % n + n) % n; turns(); }
+    if ((eight ? loopSign(V, ps, tau) : Math.sign(sum)) !== want) { V.reverse(); ps = ((n - 2 - ps) % n + n) % n; turns(); }
     const L = th.map((_, i) => { const a = V[i], b = V[(i + 1) % n]; return Math.hypot(b.x - a.x, b.z - a.z); });
     const R = new Array(n).fill(0), t = new Array(n).fill(0);
     for (let i = 0; i < n; i++) { const a = Math.abs(tau[i]); if (a < 0.5 * D2R) continue; R[i] = Math.max(rmin, V[i].r); t[i] = R[i] * Math.tan(Math.min(a, 178 * D2R) / 2); }
@@ -62,7 +97,23 @@ const CE2 = (() => {
     if (u < CE.LIM.total[0]) issues.push(['Le circuit est trop court (500 m au moins).']);
     if (u > CE.LIM.total[1]) issues.push(['Le circuit est trop long (15 km au plus).']);
     const B = bordOf(c);
-    if (!issues.length && !clearance(segs, W + B.inf + B.out + 6, HW + 78, segs[0][1])) issues.push(['Le tracé se touche ou se croise : écarte les parties qui se rapprochent, ou allège les virages.']);
+    // croisement (« 8 ») : un seul, assez franc, loin des stands ; la branche la plus éloignée des stands passe sur un pont
+    let bridge = null;
+    if (eight && !issues.length) {
+      const X = crossings(CE.trace(segs, 4).pts);
+      if (X.length !== 1) issues.push(['Le tracé se croise {n} fois : un seul croisement (avec un pont) est possible.', { n: X.length }]);
+      else {
+        const x = X[0], deg = Math.round(x.ang / D2R), pitL = segs[0][1], zone = (uu) => { const a = uu - (pitL + 110), b = (u - 40) - uu; return uu < pitL + 110 && uu > -1 ? 0 : Math.max(0, Math.min(a, b)); };
+        const up = zone(x.u1) >= zone(x.u2) ? x.u1 : x.u2, low = up === x.u1 ? x.u2 : x.u1, room = zone(up), flat = Math.max(34, Track.bridgeFlat(HW + B.out, HW + B.apron, x.ang)), ramp = Math.min(125, room - flat - 10);
+        const lowNeed = Math.round((HW + B.out + 8) / Math.max(0.35, Math.sin(x.ang)) + 46), apart = Math.min(Math.abs(x.u1 - x.u2), u - Math.abs(x.u1 - x.u2));
+        if (deg < 30) issues.push(['Le croisement est trop rasant ({n}°) : il faut 30° au moins pour y poser un pont.', { n: deg }]);
+        else if (ramp < 70) issues.push(['Le croisement est trop près de la ligne des stands : le pont a besoin de {n} m de route de chaque côté.', { n: flat + 80 }]);
+        else if (zone(low) < lowNeed) issues.push(['Le croisement est trop près de la ligne des stands : éloigne-le de {n} m au moins.', { n: lowNeed }]);
+        else if (apart < 2 * (flat + ramp) + 40) issues.push(['Les deux passages du croisement sont trop proches l\'un de l\'autre sur le tour : allonge une des boucles.']);
+        else { bridge = { uUp: up, uLow: low, flat, ramp: Math.round(ramp), deg }; warns.unshift(['Croisement à {n}° : un pont est construit, la branche la plus loin des stands passe dessus.', { n: deg }]); }
+      }
+    }
+    if (!issues.length && !clearance(segs, W + B.inf + B.out + 6, HW + 78, segs[0][1], bridge)) issues.push(['Le tracé se touche ou se croise : écarte les parties qui se rapprochent, ou allège les virages.']);
     // hauteurs : un point par virage (au sommet), la ligne des stands reste plate
     let prof = null;
     if (V.some((v) => v.h)) {
@@ -70,7 +121,7 @@ const CE2 = (() => {
       for (let i = 0; i < cor.length; i++) { const a = cor[i], b = cor[(i + 1) % cor.length], ds = ((b.s - a.s) % u + u) % u || u, dh = Math.abs(V[b.v].h - V[a.v].h); if (Math.PI / 2 * dh / ds > 0.16) warns.push(['Pente très raide entre les points {a} et {b}.', { a: V[a.v].k + 1, b: V[b.v].k + 1 }]); }
     }
     const P0 = { x: V[ps].x + Math.sin(th[ps]) * t[ps], z: V[ps].z + Math.cos(th[ps]) * t[ps] }, th0 = th[ps];
-    const S = { ok: !issues.length, issues, warns, segs, total: u, V, R, t, tau, th, L, Sx, ps, n, P0, th0, cor, prof, rmin };
+    const S = { ok: !issues.length, issues, warns, segs, total: u, V, R, t, tau, th, L, Sx, ps, n, P0, th0, cor, prof, rmin, bridge };
     S.pts = traceFrom(segs, P0, th0, Math.max(3, u / 900));
     return S;
   }
@@ -88,8 +139,10 @@ const CE2 = (() => {
   /* repère du plan → repère du moteur (départ de la ligne des stands à l'origine, cap est) */
   function toRaw(S, x, z) { const D = Math.PI / 2 - S.th0, vx = x - S.P0.x, vz = z - S.P0.z, c = Math.cos(D), s = Math.sin(D); return [vx * c + vz * s, -vx * s + vz * c]; }
   /* distance minimale entre deux parties éloignées du circuit (même règle que l'ancien éditeur) */
-  function clearance(segs, need, pitNeed, L1) {
+  function clearance(segs, need, pitNeed, L1, br) {
     const P = CE.trace(segs, 5).pts, n = P.length, tot = segs.reduce((a, s) => a + CE.segLenOf(s), 0), cell = Math.max(need, pitNeed), grid = new Map();
+    const rx = br ? need / Math.max(0.35, Math.sin(br.deg * D2R)) + 8 : 0, du = (a, b) => { const d = Math.abs(a - b) % tot; return Math.min(d, tot - d); };
+    const near = (a, b) => (du(a, br.uUp) < rx && du(b, br.uLow) < rx) || (du(a, br.uLow) < rx && du(b, br.uUp) < rx);
     const key = (i, j) => i * 73856093 ^ j * 19349663;
     for (let k = 0; k < n; k++) { const id = key(Math.floor(P[k][0] / cell), Math.floor(P[k][1] / cell)); let a = grid.get(id); if (!a) grid.set(id, a = []); a.push(k); }
     const gap = Math.max(60, need * 1.6), pitGap = 260;
@@ -101,6 +154,7 @@ const CE2 = (() => {
           if (j <= i) continue;
           const ds = Math.min(P[j][2] - P[i][2], tot - (P[j][2] - P[i][2])), pit = inPit || P[j][2] < L1 + 20 || P[j][2] > tot - 30;
           if (ds < (pit ? pitGap : gap)) continue;
+          if (br && near(P[i][2], P[j][2])) continue;          // le croisement lui-même (un pont)
           if (Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]) < (pit ? pitNeed : need)) return false;
         }
       }
@@ -162,6 +216,7 @@ const CE2 = (() => {
     d.cw = !!c.dir; d.noStands = c.st === 0;
     d.objs = (c.ob || []).map((o) => { const r = toRaw(S, o[1], o[2]); return [o[0], r[0], r[1], o[3] * D2R + D]; });
     d.dz = elevRange(d, S.total);
+    if (S.bridge) { const h = S.segs[0][1] / 2, w = (x) => ((x - h) % S.total + S.total) % S.total; d.bridge = { h: 8, flat: S.bridge.flat, ramp: S.bridge.ramp, up: w(S.bridge.uUp) < w(S.bridge.uLow) ? 'A' : 'B' }; }          // A : le passage qui vient en premier depuis la ligne
     return d;
   }
   function register(c) {
@@ -441,6 +496,14 @@ Object.assign(Game, {
       path(); g.setLineDash([6, 8]); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; g.stroke(); g.setLineDash([]);
       // relèvement : les virages relevés en orange
       for (const o of S.cor) { const bk = S.V[o.v].bk, sgOk = S.tau[o.v] > 0; if (!bk || !sgOk) continue; g.beginPath(); let first = true; for (const p of S.pts) { if (Math.abs(p[2] - o.s) < S.R[o.v] * Math.abs(S.tau[o.v]) / 2) { const q = P(p[0], p[1]); if (first) { g.moveTo(q[0], q[1]); first = false; } else g.lineTo(q[0], q[1]); } } g.strokeStyle = 'rgba(255,150,40,.85)'; g.lineWidth = Math.max(2, c.w * k * 0.35); g.stroke(); }
+      // pont (OVALIA 5) : la branche du dessus est redessinée par-dessus l'autre, bordée de béton, sur toute sa partie relevée
+      if (S.bridge && S.ok) {
+        const br = S.bridge, du = (x) => { const d = Math.abs(x - br.uUp) % S.total; return Math.min(d, S.total - d); }, R = br.flat + br.ramp, seg = () => { g.beginPath(); let first = true; for (const p of S.pts) { if (du(p[2]) > R) { first = true; continue; } const q = P(p[0], p[1]); if (first) { g.moveTo(q[0], q[1]); first = false; } else g.lineTo(q[0], q[1]); } };
+        g.lineCap = 'butt'; seg(); g.strokeStyle = '#c9ccd2'; g.lineWidth = Math.max(5, (c.w + 2 * Math.min(B.apron, 5) + 3) * k); g.stroke();
+        seg(); g.strokeStyle = '#3a3f48'; g.lineWidth = Math.max(3, c.w * k); g.stroke(); g.lineCap = 'round';
+        const m = S.pts.reduce((a, p) => (du(p[2]) < du(a[2]) ? p : a), S.pts[0]), q = P(m[0], m[1]);
+        g.font = 'bold 12px Barlow, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff'; g.fillText(T('PONT'), q[0], q[1] - Math.max(14, c.w * k));
+      }
       // stands : une bande à gauche du sens de la course (intérieur de la boucle) ou à droite (extérieur)
       const pit = S.segs[0][1], side = 1, lat = (c.w / 2 + 8) * side, thp = S.th0, lx = Math.cos(thp), lz = -Math.sin(thp), fx = Math.sin(thp), fz = Math.cos(thp);
       const a0 = 0.12 * pit, a1 = 0.88 * pit, p0 = P(S.P0.x + fx * a0 + lx * lat, S.P0.z + fz * a0 + lz * lat), p1 = P(S.P0.x + fx * a1 + lx * lat, S.P0.z + fz * a1 + lz * lat);

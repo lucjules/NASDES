@@ -20,6 +20,9 @@ const COMP = [
 ];
 /* carburant : réservoir (L), consommation à plein gaz et pleine vitesse (L/s), masse du litre (kg), durée de remplissage (s/L), prix du litre */
 const FUEL = { tank: 90, rate: 0.42, kg: 0.74, pitSec: 0.12, price: 3 };
+/* échelle de la course (OVALIA 5, 15zj-strategie.js) : usure des pneus et consommation suivent la durée de la course ;
+   noRefuel : pas de ravitaillement (Grand Prix, formules, ovales courts…) ; mstop : un arrêt obligatoire */
+const RaceK = { wear: 1, fuel: 1, stints: 1, raceSec: 0, mode: 0, noRefuel: false, mstop: false };
 
 /* réglages de la voiture : de −5 à +5, 0 = neutre (appui : 0 = neutre aussi). Sauvegardés par profil (course rapide / carrière). */
 const SETUP_DEF = [

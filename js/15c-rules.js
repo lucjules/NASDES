@@ -65,7 +65,7 @@ const PaceCar = (() => {
       else if (ss >= PT.laneStart && ss < PT.laneStart + 200) { hide(); return; }
     }
     Track.frame(Track.wrap(s), f); car.x = f.x + f.lx * lat; car.z = f.z + f.lz * lat; car.th = f.th; car.vx = Math.sin(f.th) * v; car.vz = Math.cos(f.th) * v; car.vf = v;
-    Track.project(car.x, car.z, car.pj); syncCar(car, dt, null);
+    Track.project(car.x, car.z, car.pj, Track.wrap(s)); syncCar(car, dt, null);
     const on = Math.floor(t * 4) % 2 === 0; lights.mA.color.setHex(on ? 0xffb020 : 0x553300); lights.mB.color.setHex(on ? 0x112244 : 0x2a7bff);
   }
   return { init, spawn, leave, hide, update, get state() { return state; }, get s() { return s; }, get car() { return car; } };

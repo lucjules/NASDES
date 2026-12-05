@@ -111,7 +111,7 @@ const Replay = (() => {
         c.aLong = clamp((vf - pv.v) / dt, -80, 80); c.brk = c.aLong < -7 ? 1 : 0; c.aLat = clamp(vf * w, -80, 80); c.vx = vx; c.vz = vz; c.vf = vf; pv.v = vf;
       } else if (jump) { c.vx = c.vz = c.vf = c.aLong = c.aLat = 0; pv.v = 0; c.visInit = false; }
       c.x = o1.x; c.z = o1.z; c.th = o1.th; pv.x = o1.x; pv.z = o1.z; pv.th = o1.th;
-      Track.project(c.x, c.z, c.pj);
+      Track.project(c.x, c.z, c.pj, jump ? undefined : c.pj.s);          // en gardant sa branche (circuit en 8, pont)
       if (!isFinite(c.aLong)) c.aLong = 0; if (!isFinite(c.aLat)) c.aLat = 0;
       c.gone = !o1.vis; { const f = clamp(P.t / STEP, 0, n - 1.001), i = Math.floor(f), a = f - i; c.ovRoll = lerp(get(i, c.idx, 4), get(i + 1, c.idx, 4), a); c.ovLift = lerp(get(i, c.idx, 5), get(i + 1, c.idx, 5), a); }
       syncCar(c, Math.max(dt, 1 / 60), G.blobs);
