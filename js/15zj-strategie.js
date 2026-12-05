@@ -104,8 +104,8 @@ const Strat = {
     if (oldW > 0 && dw > 1e-5) RaceK.wear = clamp(((stopsLeft + 1) * 0.65 - mid((c) => c.tire)) / (rem * dw), 0.06, 1.6);
     const df = med((e) => e.f / e.t) * lapT / Math.max(1e-6, oldF);
     if (Phys.fuel && oldF > 0 && df > 1e-3) {
-      const fl = live.map((c) => c.fuel).sort((x, y) => x - y), fuelHave = fl[fl.length >> 2] + (RaceK.noRefuel ? 0 : stopsLeft * FUEL.tank * 0.95);          // le quart le moins chargé du plateau
-      RaceK.fuel = clamp(fuelHave / (rem * df * 1.15), 0.03, 1.2);
+      const fl = live.map((c) => c.fuel).sort((x, y) => x - y), fuelHave = fl[fl.length >> 2] + (RaceK.noRefuel ? 0 : stopsLeft * FUEL.tank * 0.92);          // le quart le moins chargé du plateau
+      RaceK.fuel = clamp(fuelHave / (rem * df * 1.22), 0.03, 1.2);          // 22 % de marge : une vraie fenêtre d'arrêt (sinon chaque relais demande un plein entier, et le moindre écart coûte un arrêt de plus)
       Strat.perLap = df * RaceK.fuel;
     }
     for (const c of G.cars) { if (c.wearLap && oldW > 0) c.wearLap *= RaceK.wear / oldW; if (c.fuelPerLap && oldF > 0) c.fuelPerLap *= RaceK.fuel / oldF; }

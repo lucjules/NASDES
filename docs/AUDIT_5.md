@@ -119,6 +119,8 @@ Le calcul tient compte du départ, qui consomme beaucoup (près de 20 litres au 
 
 Le rythme de course est mesuré lui aussi au vert, d'après la vitesse des voitures. Au début, j'utilisais le meilleur tour. Mais quand les premiers tours se couraient sous drapeau jaune, ce « meilleur tour » durait 60 secondes au lieu de 36. Tout le calcul était alors faussé : les voitures finissaient avec 45 litres de trop.
 
+Le carburant garde environ 20 % de marge. Sans elle, en GT, chaque relais demandait un plein entier : le moindre écart de consommation coûtait un arrêt de plus, et la fenêtre d'arrêt ne durait qu'un tour. Avec cette marge, elle dure 2 à 3 tours, et chaque stratégie peut s'exprimer.
+
 Dans les options de course rapide, **Usure et carburant** propose :
 
 - **Réalistes** (par défaut) : ce qui est décrit ci-dessus ;
