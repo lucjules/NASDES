@@ -172,7 +172,7 @@ J'ai fait courir l'IA du jeu sur 5 courses types, avec les règles complètes, e
 
 | Course simulée | Arrêts prévus | Première version | Version finale |
 |---|---|---|---|
-| Stock-car, ovale moyen, 13 tours (8 min) | 1 | 47 arrêts pour 22 voitures, 9 voitures à 3 arrêts | ⟨STOCK⟩ |
+| Stock-car, ovale moyen, 13 tours (8 min) | 1 | 47 arrêts pour 22 voitures, 9 voitures à 3 arrêts | 28 arrêts : 16 voitures à 1 arrêt ; les 6 autres étaient d'abord rentrées pour des dégâts dans les 5 premiers tours |
 | GT, circuit routier long, 10 tours (12 min) | 1 | 32 arrêts, 11 voitures à 2 arrêts ; une autre fois, 3 pannes sèches | 26 arrêts : 18 voitures à 1 arrêt, 4 à 2 après une crevaison ou des dégâts, aucune panne sèche |
 | Prototypes, Sarthe, 10 tours (20 min) | 1 | 38 arrêts, 14 voitures à 2 arrêts | 26 arrêts : 19 voitures sur 22 à 1 arrêt ; les 3 autres après une crevaison ou un moteur qui chauffe |
 | Grand Prix, 20 tours (18 min), sans ravitaillement | 1 | 56 arrêts, jusqu'à 6 pour une voiture | 22 arrêts : 13 voitures à 1 arrêt, 3 abandons ; les arrêts en plus suivent tous une crevaison |
@@ -182,10 +182,10 @@ Dans la version finale :
 
 - **Plus aucun arrêt sans raison.** Chaque arrêt en plus du nombre prévu suit un incident : crevaison, dégâts, moteur qui chauffe.
 - **Les arrêts tombent dans la fenêtre**, à des tours différents selon la stratégie. En GT, par exemple, les arrêts prévus se font entre le 5e et le 6e tour.
-- **Sous drapeau jaune, les voitures dans leur fenêtre rentrent ensemble.** ⟨JAUNE⟩
+- **Sous drapeau jaune, les voitures dans leur fenêtre rentrent ensemble.** En stock-car, un drapeau jaune au 6e tour, en plein dans la fenêtre, fait rentrer 17 voitures au même tour, comme en vrai.
 - **L'arrêt obligatoire est étalé.** En Grand Prix, les adversaires le font chacun à leur tour, entre le 3e et le 5e tour. Une voiture qui a crevé au 1er tour a déjà changé ses pneus : son arrêt compte.
-- **Personne ne tombe en panne sèche.** À l'arrivée, il reste 9 à 14 litres dans les réservoirs.
-- **Les pneus restent sous la limite.** À l'arrivée, ils sont usés à 60–70 % en moyenne, jamais plus de 84 %.
+- **Personne ne tombe en panne sèche.** À l'arrivée, il reste 9 à 17 litres dans les réservoirs.
+- **Les pneus restent sous la limite.** À l'arrivée, ils sont usés à 54–70 % en moyenne, jamais plus de 84 %.
 - **Les gommes ont un sens.** En Grand Prix de 20 tours, la plupart finissent en Dures, car le dernier relais est long. Avec l'arrêt obligatoire dans une course de 7 tours, presque tous finissent en Tendres, car le dernier relais est court.
 
 ---
@@ -275,4 +275,5 @@ Tout a été testé dans le vrai jeu, dans Chromium sans affichage (rendu logici
 - **À la main** : la sensation des rampes du pont et de l'économie de carburant, sur de vrais appareils.
 - **L'équilibre** de la stratégie avec de vrais joueurs (mesuré ici seulement avec l'IA du jeu).
 - **Les carrières** : l'usure et la consommation « Réalistes » s'appliquent aussi en carrière. Les durées de course de carrière n'ont pas changé, donc le nombre d'arrêts y baisse surtout dans les courses courtes.
+- **Les incidents du 1er tour** : en Grand Prix surtout, l'IA crève ou s'abîme souvent dès le départ (4 crevaisons au 1er tour dans une course de 20 voitures). Ce sont maintenant les seuls arrêts « en trop », mais c'est le comportement de l'IA au départ, pas la stratégie : à revoir dans un prochain audit. De même, en prototypes, un moteur peut chauffer dès le 1er tour dans le peloton, et la voiture rentre nettoyer sa calandre.
 - **Les animations** ont été vérifiées sur des images fixes, à différents instants de l'arrêt. Elles n'ont pas été vérifiées en vidéo à 60 images par seconde.
