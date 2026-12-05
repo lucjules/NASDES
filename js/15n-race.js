@@ -143,7 +143,8 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
     if (start) {
       // le chrono, les tours et le temps de course partent maintenant : on retire le (ou les) tour(s) de lancement déjà bouclés
       const L = Track.total, ld = G2.order.find((c) => !c.gone && !c.out && !c.absent), k = ld ? Math.floor((ld.dist + 250) / L) : 0;
-      for (const c of G2.cars) { if (c.absent) continue; if (k > 0) c.dist -= k * L; c.lapIdx = Math.floor(c.dist / L); c.lapStart = G2.time; c.lastLap = c.bestLap = NaN; c.lapNo = Math.max(1, c.lapIdx + 1); c.fuelAtLap = c.fuel; }
+      for (const c of G2.cars) { if (c.absent) continue; if (k > 0) c.dist -= k * L; c.lapIdx = Math.floor(c.dist / L); c.lapStart = G2.time; c.lastLap = c.bestLap = NaN; c.lapNo = Math.max(1, c.lapIdx + 1); c.fuelAtLap = c.fuel;
+        c.lapPart = c.lapIdx >= 0; }          // vert donné après la ligne : le premier passage clôt un bout de tour, pas un tour (avant : « meilleur tour » de 7 s sur les 6 km des Peupliers)
       R.greenTime = G2.time; R.rolling = false; G2.player.boostT = 15;
       G2.flagBanner = { txt: T('DRAPEAU VERT !'), cls: 'go', until: G2.time + 2 }; Sound.beep(920, 0.5, 0.3);
     }

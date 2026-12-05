@@ -183,8 +183,8 @@ const Game = {
     const sky = this.raceSky();
     Weather.sun = { night: 0, grey: 3, day: 8, hot: 12, dusk: 5, dawn: 2, golden: 7 }[sky] || 8;
     Weather.make(career ? this.venue.weather : null, career ? 1 : this.dailyWeather != null ? this.dailyWeather : sp && MODE2[sp.id] && MODE2[sp.id].rain ? 2 : sp ? (sp.id === 'endu' ? 1 : 0) : this.profile.opt.weather, mulberry32(seed ^ 0x51ed270b), sky);
-    this.sponsors = career ? pickSponsors(this.profile.raceNo, mulberry32(seed ^ 0x9e3779b9), { lap: tdef.lapEst, speed: tdef.speedGoal }) : []; this.passes = 0; this.passCool = {}; this.ahead = null; this.report = null; this.raceSpent = 0;      // course rapide : à armes égales, sans argent ni contrats
-    R.laps = sp && sp.id === 'duo' ? Rules.laps(this, false) : sp ? (sp.id === 'ta' ? 5 : sp.id === 'start' ? 1 : Math.max(3, Math.round(10 * TRACKS.inter.lapEst / tdef.lapEst * (sp.id === 'endu' ? 3 : 1)))) : Rules.laps(this, career);      // même durée de course quel que soit le circuit                                // réglages du joueur (nombre de tours : pris en compte à chaque nouvelle course)
+    this.sponsors = career ? pickSponsors(this.profile.raceNo, mulberry32(seed ^ 0x9e3779b9), { lap: lapRef(tdef, D), speed: speedRef(tdef, D) }) : []; this.passes = 0; this.passCool = {}; this.ahead = null; this.report = null; this.raceSpent = 0;      // course rapide : à armes égales, sans argent ni contrats
+    R.laps = sp && sp.id === 'duo' ? Rules.laps(this, false) : sp ? (sp.id === 'ta' ? 5 : sp.id === 'start' ? 1 : Math.max(3, Math.round(10 * TRACKS.inter.lapEst / lapRef(tdef, D) * (sp.id === 'endu' ? 3 : 1)))) : Rules.laps(this, career);      // même durée de course quel que soit le circuit                                // réglages du joueur (nombre de tours : pris en compte à chaque nouvelle course)
     this.rnd = career ? this.career.round : 0; AIProg.seed = career ? this.career.seed : (sp ? 1234 : 0); AIProg.drivers = career ? this.career.drivers : null; AIProg.tr = career ? this.career.tr : null; AIProg.equal = !career;
     for (const c of this.cars) if (c.id > 0) { const D = career ? this.career.drivers[c.id] : null, L = LIVERIES[(c.id - 1) % LIVERIES.length]; c.name = D ? D.name : L[3]; c.tag = c.name.split(' ').pop().slice(0, 3).toUpperCase(); }      // en carrière, les pilotes ont leur propre nom (jeunes talents compris)
     { const pr = career ? Career.aiAge(this.career) : 0; AIProg.v = 0.22 * pr; AIProg.g = 0.07 * pr; AIProg.a = 0.145 * pr; AIProg.b = 0.05 * pr; }       // les adversaires progressent avec les courses
@@ -509,7 +509,7 @@ const Game = {
   /* carburant à ajouter à l'arrêt : le joueur suit son plan (auto = juste de quoi finir + marge), les adversaires toujours « auto » */
   fuelAdd(c) {
     if (!Phys.fuel) return 0;
-    const R = this.race, left = Math.max(0, R.laps - (c.lapNo - 1)), per = c.fuelPerLap || FUEL.rate * 0.8 * Track.def.lapEst, room = FUEL.tank - c.fuel;
+    const R = this.race, left = Math.max(0, R.laps - (c.lapNo - 1)), per = c.fuelPerLap || FUEL.rate * 0.8 * lapRef(Track.def, this.curDisc), room = FUEL.tank - c.fuel;
     const auto = Math.max(0, (left + 0.6) * per - c.fuel);
     if (c === this.player) { const f = this.plan.fuel; return clamp(f === 1 ? room : f === 2 ? Math.min(room, FUEL.tank / 2) : f === 3 ? 0 : auto, 0, room); }
     return clamp(auto, 0, room);
@@ -520,7 +520,7 @@ const Game = {
     if (c.flat && c.lapNo <= R.laps) return true;
     if (c.pen && c.lapNo <= R.laps && R.flag === 'green') return true;                                                  // pénalité : passage par les stands                                                                     // crevaison : on rentre tout de suite
     if (c.heat > 126 && c.lapNo - c.lastPitLap >= 2 && c.lapNo <= R.laps - 1) return true;                            // moteur qui chauffe : on nettoie la calandre
-    if (Phys.fuel && c.lapNo - c.lastPitLap >= 2) { const per = c.fuelPerLap || FUEL.rate * 0.8 * Track.def.lapEst, need = (Math.max(0, R.laps - (c.lapNo - 1)) + 0.4) * per; const st = c.ai.strat, mg = st === 'early' ? 2.2 : st === 'late' ? 1.12 : 1.35; if (c.fuel < per * mg && c.fuel < need) return true; }   // carburant : on rentre quand il n'y en a plus assez pour finir
+    if (Phys.fuel && c.lapNo - c.lastPitLap >= 2) { const per = c.fuelPerLap || FUEL.rate * 0.8 * lapRef(Track.def, this.curDisc), need = (Math.max(0, R.laps - (c.lapNo - 1)) + 0.4) * per; const st = c.ai.strat, mg = st === 'early' ? 2.2 : st === 'late' ? 1.12 : 1.35; if (c.fuel < per * mg && c.fuel < need) return true; }   // carburant : on rentre quand il n'y en a plus assez pour finir
     if (Weather.wet > 0.5 && c.comp !== 3 && c.lapNo - c.lastPitLap >= 2 && c.lapNo <= R.laps - 1) return true;          // piste détrempée : pneus pluie
     if (c.comp === 3 && Weather.wet < 0.12 && Weather.rain < 0.05 && c.lapNo - c.lastPitLap >= 2 && c.lapNo <= R.laps - 1) return true;          // piste sèche : retour aux slicks
     if (c.lapNo > R.laps || (c.lapNo > R.laps - 2 && c.dmg < 60)) return false;     // pas pour la dernière ligne droite (sauf voiture très abîmée)
@@ -942,7 +942,7 @@ const Game = {
     $('hubMoney').textContent = fmtMoney(cr.money);
     const tg = (t, cls) => '<span class="tg' + (cls ? ' ' + cls : '') + '">' + t + '</span>';
     const pct = (x) => (x >= 1 ? '+' : '−') + Math.round(Math.abs(x - 1) * 100) + ' %';
-    let tags = tg(T('{n} tours', { n: v.laps })) + tg('≈ ' + Math.round(v.laps * TRACKS[v.track].lapEst / 6) / 10 + ' min');
+    let tags = tg(T('{n} tours', { n: v.laps })) + tg('≈ ' + Math.round(v.laps * lapRef(v.track, cr.cat) / 6) / 10 + ' min');
     if (v.grip < 1) tags += tg(T('adhérence') + ' ' + pct(v.grip), v.tone || '');
     if (v.wear !== 1) tags += tg(T('usure') + ' ' + pct(v.wear), v.tone || '');
     if (v.pts > 1) tags += tg(T('points ×{n}', { n: String(v.pts).replace('.', ',') }), 'hot');
@@ -1148,13 +1148,13 @@ const Game = {
     const idx = Math.floor(c.dist / Track.total);
     if (idx > c.lapIdx) {
       const tCross = this.time - dt * (c.dist - idx * Track.total) / Math.max(1e-6, c.dist - prev);
-      if (idx >= 1) {
+      if (idx >= 1 && !c.lapPart) {          // (pas le bout de tour entre le drapeau vert d'un départ lancé et la ligne : 15n-race.js)
         c.lastLap = tCross - c.lapStart;
         if (!(c.bestLap <= c.lastLap)) c.bestLap = c.lastLap;
         if (c === this.player && !R.rolling) { this.onPlayerLap(idx, c.lastLap, c.rank); if (idx < R.laps) this.toast(T('Tour {n} : {t}', { n: idx, t: fmtTime(c.lastLap) }), 2200); }
       }
-      if (idx >= 1 && Phys.fuel) { const used = c.fuelAtLap - c.fuel; if (used > 0.8) c.fuelPerLap = c.fuelPerLap ? 0.6 * c.fuelPerLap + 0.4 * used : used; c.fuelAtLap = c.fuel; }
-      c.lapStart = tCross; c.lapIdx = idx;
+      if (idx >= 1 && Phys.fuel && !c.lapPart) { const used = c.fuelAtLap - c.fuel; if (used > 0.8) c.fuelPerLap = c.fuelPerLap ? 0.6 * c.fuelPerLap + 0.4 * used : used; c.fuelAtLap = c.fuel; }
+      c.lapStart = tCross; c.lapIdx = idx; c.lapPart = false;
       if (R.stages && R.stageNo < R.stages.length && idx >= R.stages[R.stageNo] && R.state === 'green') Rules.stageEnd(this, R.stageNo++);      // fin de manche (le premier à boucler ce tour est le leader)
       if (idx >= R.laps && !c.finished && R.flag === 'yellow' && R.cphase && R.finishCount === 0 && (R.gwc || 0) < 3 && this.profile.opt.stages !== 2 && Rules.stageSeries(this)) {      // pas d'arrivée sous neutralisation : prolongation
         R.laps++; R.gwc = (R.gwc || 0) + 1; this.flagBanner = { txt: 'PROLONGATION', cls: 'yel', until: this.time + 2.5 }; this.toast('Prolongation : il faudra 2 tours en vert', 2600);
@@ -1220,7 +1220,7 @@ const Game = {
       { const tf = $('tireFill'); tf.style.width = Math.round(p.tire * 100) + '%'; tf.style.background = UIC.lvl(p.tire, 0.45, 0.75); }
       { const e = this.liveEarned(); set('money', this.mode === 'career' ? fmtMoney(this.profile.money) + (e > 0 ? '  +' + fmtMoney(e) : '') : ''); }
       { const fe = $('fuel'); fe.style.display = Phys.fuel ? 'block' : 'none';
-        if (Phys.fuel) { const per = p.fuelPerLap || FUEL.rate * 0.8 * Track.def.lapEst, laps = p.fuel / per; set('fuelTxt', Math.round(p.fuel) + ' L · ' + T('{n} tours', { n: laps.toFixed(1) })); const ff = $('fuelFill'); ff.style.width = Math.round(p.fuel / FUEL.tank * 100) + '%'; ff.style.background = laps < 1.5 ? '#ff4545' : laps < 3 ? '#ffb020' : '#38e07b'; } }
+        if (Phys.fuel) { const per = p.fuelPerLap || FUEL.rate * 0.8 * lapRef(Track.def, this.curDisc), laps = p.fuel / per; set('fuelTxt', Math.round(p.fuel) + ' L · ' + T('{n} tours', { n: laps.toFixed(1) })); const ff = $('fuelFill'); ff.style.width = Math.round(p.fuel / FUEL.tank * 100) + '%'; ff.style.background = laps < 1.5 ? '#ff4545' : laps < 3 ? '#ffb020' : '#38e07b'; } }
       { const W = Weather, wx = W.rain > 0.08 ? T('PLUIE') + ' ' + Math.round(W.rain * 100) + ' %' : W.wet > 0.1 ? T('PISTE HUMIDE') : T('SEC');
         const hd = Weather.head(p), wind = W.windSpd >= 1 ? ' · ' + T('vent') + ' ' + Math.round(W.windSpd) + ' m/s ' + (hd > 1 ? '↓' : hd < -1 ? '↑' : '') : '';
         set('wx', wx + ' · ' + T('piste') + ' ' + Math.round(W.tTrack) + ' °C' + wind); }

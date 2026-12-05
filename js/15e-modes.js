@@ -44,7 +44,7 @@ const Modes = (() => {
     if (m.solo && !m.custom) for (const c of G.cars) if (c !== p) { c.gone = true; c.out = true; c.group.visible = false; }      // seul en piste
     if (m.grid) Modes.placeAt(G, p, Math.min(m.grid, G.order.length));
     if (m.dmg) { p.dz.f = m.dmg * 0.5; p.dz.r = m.dmg * 0.5; p.dmg = m.dmg; }
-    if (m.fuelLaps) { p.fuel = FUEL.rate * 0.8 * Track.def.lapEst * m.fuelLaps; p.fuelAtLap = p.fuel; }
+    if (m.fuelLaps) { p.fuel = FUEL.rate * 0.8 * lapRef(Track.def, Game.curDisc) * m.fuelLaps; p.fuelAtLap = p.fuel; }
     if (m.custom === 'brake') { for (const c of G.cars) if (c !== p) { c.gone = true; c.group.visible = false; } const s0 = -Track.halfL + 20, f = Track.frame(s0, {}); p.place(s0, 0); const v = p.P.vMax * 0.95; p.vx = Math.sin(f.th) * v; p.vz = Math.cos(f.th) * v; sp.target = s0 + Math.min(Track.halfL * 2 - 40, 30 + v * v / (2 * p.P.brake) + 40); Modes.marker(G, sp.target); R.laps = 99; }
     if (m.custom === 'draft') { const o = G.cars[1]; for (const c of G.cars) if (c !== p && c !== o) { c.gone = true; c.group.visible = false; } o.place(30, 0); p.place(10, 0); o.ai.skill = 0.92; R.laps = 99; sp.draftT = 0; sp.t = 0; }
     if (m.custom === 'pit') { for (const c of G.cars) if (c !== p) { c.gone = true; c.group.visible = false; } const PT = CFG.pit, s0 = PT.entryS - 160, f = Track.frame(s0, {}); p.place(s0, 2); const v = 40; p.vx = Math.sin(f.th) * v; p.vz = Math.cos(f.th) * v; sp.keep = G.profile.opt.pitmode; G.profile.opt.pitmode = 1; R.laps = 99; sp.t = 0; }

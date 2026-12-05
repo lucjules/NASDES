@@ -76,8 +76,8 @@ const quickCfg = () => Save.quick.last;
 /* nombre maximum de voitures pour une catégorie (rallycross : 6, comme en vrai ; karting : 30…) */
 const catMaxField = (cat) => { const k = CAT[cat], D = k && DISC[k.disc]; return Math.min(Game.cars.length || CFG.race.maxCars || 30, (D && D.field) || 30); };
 const quickField = (q) => Math.min(catMaxField(q.cat), q.field || FIELD[q.track] || 22);
-const quickLaps = (q) => { const D = DIST[q.laps] || DIST[1], d = TRACKS[q.track]; return D.pct ? Math.max(3, Math.round((REAL_LAPS[q.track] || 200) * D.pct / 100)) : Math.max(3, Math.round(D.min * 60 / 42 * TRACKS.inter.lapEst / d.lapEst)); };
-const quickMinutes = (q) => Math.max(1, Math.round(quickLaps(q) * TRACKS[q.track].lapEst * 1.1 / 60));
+const quickLaps = (q) => { const D = DIST[q.laps] || DIST[1], d = TRACKS[q.track]; return D.pct ? Math.max(3, Math.round((REAL_LAPS[q.track] || 200) * D.pct / 100)) : Math.max(3, Math.round(D.min * 60 / 42 * TRACKS.inter.lapEst / lapRef(d, q.cat))); };
+const quickMinutes = (q) => Math.max(1, Math.round(quickLaps(q) * lapRef(q.track, q.cat) * 1.1 / 60));
 const durLabel = (i) => { const L = SETTINGS.find((s) => s.key === 'laps'); return L && L.opts[i] != null ? T(L.opts[i]) : ''; };
 const catPlayable = (k) => !!(k && Save.unlocked(k.id) && k.disc && DISC[k.disc]);          // carrière : la catégorie doit être débloquée
 const catFree = (k) => !!(k && k.disc && DISC[k.disc]);          // course rapide, à deux, contre-la-montre, championnat, éditeur : tout est ouvert pour s'amuser
@@ -124,7 +124,7 @@ Object.assign(Game, {
         R = this.qSide(q, T('{k} · écran partagé à {n}', { k: T(CAT[q.cat].name), n: np }),
           '<div class="qnote">' + (np === 2 ? T('Joueur 1 : ZQSD / WASD ou 1re manette, en haut. Joueur 2 : flèches ou 2e manette, en bas.') : T('Joueur 1 : ZQSD / WASD ou 1re manette. Joueur 2 : flèches ou 2e manette. Joueur 3 : I J K L ou 3e manette.') + (np === 4 ? ' ' + T('Joueur 4 : pavé numérique 8 4 5 6 ou 4e manette.') : '') + ' ' + T('Avec des manettes, c\'est plus confortable.')) + (Input.state.touch ? '<br>' + (np === 2 ? T('Il faut un clavier ou deux manettes.') : T('Il faut un clavier ou des manettes.')) : '') + '</div>', np === 2 ? T('DÉPART À DEUX') : T('DÉPART À {n}', { n: np }), 'go');
       } else {
-        const key = q.cat + ':' + q.track, rec = Save.quick.tt[key], lapE = TRACKS[q.track].lapEst, md = this.root.meta.medals['ta:' + q.track] || 0;
+        const key = q.cat + ':' + q.track, rec = Save.quick.tt[key], lapE = lapRef(q.track, q.cat), md = this.root.meta.medals['ta:' + q.track] || 0;
         L += this.qSection(T('Voiture fantôme'), this.qChips('ghost', [[0, T('Non')], [1, T('Mon record')], [2, T('Reçu par code')]], q.ghost)) +
           '<div class="qnote">' + T('Seul en piste, 5 tours. Ton meilleur tour devient le record de ce circuit dans cette catégorie, et la voiture fantôme le rejoue.') + '</div>';
         R = this.qSide(q, rec ? T('Record : {t}', { t: fmtTime(rec.t) }) : T('Pas encore de record ici'),

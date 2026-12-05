@@ -5,6 +5,27 @@
    arrêts aux stands pilotés (limiteur, boîte, mini-jeu des mécanos), difficulté fine (0-100)
    ===================================================================== */
 const FIELD = { short: 16, inter: 22, super: 30, roval: 22, dirt: 16, tri: 26, eight: 18, road: 20 };            // nombre de voitures selon le circuit
+for (const id in TRACKS) if (TRACKS[id].field && FIELD[id] == null) FIELD[id] = TRACKS[id].field;          // plateau donné par le circuit lui-même (kartodromes, 05j-karts.js)
+/* allure de chaque discipline face au temps de référence d'un circuit (lapEst, réglé en stock-car ; ou pour la discipline lapCat, ≈ tour médian / 0,94) :
+   médiane de 194 courses simulées.
+   Avant, durées de course, minutes affichées et médailles du chrono prenaient le temps du stock-car pour toutes les catégories :
+   une course « 5 min » durait 4 min en Formule GP, l'or était donné en monoplace et inaccessible en tondeuse */
+const LAP_K = { stock: 1, gt: 0.96, gp: 0.85, hyper: 0.86, proto: 0.94, fe: 0.91, indy: 0.89, truck: 1.05, retro: 1.1, late: 1.04, legends: 1.12, smod: 0.99, dirt: 0.98,
+  midget: 1.04, sprint: 0.95, rx: 1.02, drift: 1.1, monster: 1.04, kart: 1.34, mower: 1.78, derby: 1.5 };
+/* temps au tour de référence du circuit t (id ou définition) pour la discipline ou la catégorie k (id, ou objet DISC) */
+function lapRef(t, k) {
+  const d = typeof t === 'string' ? TRACKS[t] : t; if (!d) return 40;
+  const id = k && typeof k === 'object' ? k.id : k, di = id && typeof CAT !== 'undefined' && CAT[id] ? CAT[id].disc : id;
+  return (d.lapEst || 40) * (LAP_K[di] || 1) / (LAP_K[d.lapCat] || 1);
+}
+/* vitesse de pointe atteignable face à la vitesse-objectif d'un circuit (speedGoal, réglée en stock-car) : même simulation */
+const SPD_K = { stock: 1, gt: 1.13, gp: 1.32, hyper: 1.24, proto: 1.16, fe: 1.22, indy: 1.14, truck: 0.95, retro: 0.86, late: 0.95, legends: 0.9, smod: 1, dirt: 1.11,
+  midget: 1.1, sprint: 1.22, rx: 1.17, drift: 1.07, monster: 1.17, kart: 0.56, mower: 0.37, derby: 0.8 };          // tondeuse : 2/3 de la pointe d'un kart (mesuré sur le même kartodrome)
+function speedRef(t, k) {
+  const d = typeof t === 'string' ? TRACKS[t] : t; if (!d) return 60;
+  const id = k && typeof k === 'object' ? k.id : k, di = id && typeof CAT !== 'undefined' && CAT[id] ? CAT[id].disc : id;
+  return (d.speedGoal || 60) * (SPD_K[di] || 1) / (SPD_K[d.lapCat] || 1);
+}
 const REAL_LAPS = { short: 400, inter: 267, super: 188, roval: 109 };   // tours d'une vraie course sur ce tracé (100 %)
 const DIST = [{ min: 5 }, { min: 7 }, { min: 10 }, { pct: 5 }, { pct: 10 }, { pct: 25 }, { pct: 50 }, { pct: 100 }];
 const CORE = 22;                                                       // titulaires (ids 0-21) ; les invités (22+) ne marquent pas de points au championnat
@@ -73,7 +94,7 @@ const Rules = {
     const o = G.profile.opt, D = DIST[o.laps] || DIST[1], tdef = Track.def;
     if (career) return G.venue.laps;                                      // carrière : tours de la manche, selon la durée choisie à la création
     if (D.pct) return Math.max(3, Math.round((REAL_LAPS[Track.id] || 200) * D.pct / 100));
-    return Math.max(3, Math.round(D.min * 60 / 42 * TRACKS.inter.lapEst / tdef.lapEst));        // ~42 s par tour sur l'ovale moyen (tours de chauffe et neutralisations compris)
+    return Math.max(3, Math.round(D.min * 60 / 42 * TRACKS.inter.lapEst / lapRef(tdef, G.curDisc)));        // ~42 s par tour sur l'ovale moyen (tours de chauffe et neutralisations compris)
   },
   /* manches et prolongation : règles des séries de stock-cars (NASCAR) seulement ; ni en karting, ni en monoplace, ni en endurance */
   stageSeries: (G) => /^(stock|truck|retro)$/.test((G.curDisc || DISC.stock).id),

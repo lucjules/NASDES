@@ -228,7 +228,7 @@ const SPECIAL = [
 ];
 /* médaille 0 aucune · 1 bronze · 2 argent · 3 or, d'après le résultat ; res : { best, rank, start } */
 function medalFor(mode, res) {
-  const L = Track.def.lapEst;
+  const L = typeof lapRef === 'function' ? lapRef(Track.def, typeof Game !== 'undefined' && Game.curDisc) : Track.def.lapEst;          // selon la catégorie (15c-rules.js)
   switch (mode) {
     case 'ta': return !isFinite(res.best) ? 0 : res.best <= L * 0.92 ? 3 : res.best <= L * 0.955 ? 2 : res.best <= L * 1.0 ? 1 : 0;
     case 'start': return res.out ? 0 : res.rank <= 4 ? 3 : res.rank <= 7 ? 2 : res.rank <= 11 ? 1 : 0;

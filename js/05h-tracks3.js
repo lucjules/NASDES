@@ -17,7 +17,7 @@ Object.assign(TRACKS, {
     pal: { grass: [0xa9adb3, 0xa2a6ac], talus: 0x8d9198, ground: 0x7d8189, hills: [0x8f9aa8, 0x99a3b0, 0x86919f, 0xa1aab6], peaks: 0.45, trees: 'none' },
     segs: [['S', 420], ['A', 90, 30, 0], ['S', 200], ['A', -90, 28, 0], ['S', 140], ['A', 90, 30, 0], ['S', 260], ['A', 90, 35, 0], ['S', 375.381], ['A', -25, 40, 0], ['A', 50, 40, 0], ['A', -25, 40, 0], ['S', 180], ['A', 90, 30, 0], ['S', 513], ['A', 90, 40, 0]],
     bumps: [[0.3, 0.07], [0.52, 0.09], [0.77, 0.07]] },
-  bowl: { id: 'bowl', name: 'Cuvette de Granit', width: 18, bankDeg: 30, bankRamp: 40, apron: 3, apronOuter: 0, wallGap: 1, infield: 26, lapEst: 21.5, speedGoal: 52, theme: 'bowl', bankBonus: 0.9,
+  bowl: { id: 'bowl', name: 'Cuvette de Granit', width: 18, bankDeg: 30, bankRamp: 40, apron: 3, apronOuter: 0, wallGap: 1, infield: 26, lapEst: 18.5, speedGoal: 52, theme: 'bowl', bankBonus: 0.9,
     segs: [['S', 200], ['A', 180, 75, 1], ['S', 200], ['A', 180, 75, 1]] },
   glace: { id: 'glace', aiR: 14, name: 'Lac Gelé', width: 16, bankDeg: 0, bankRamp: 1, apron: 3, apronOuter: 3, wallGap: 4, infield: 18, lapEst: 38.5, speedGoal: 46, theme: 'ice', noLake: true, surface: 'ice', gripK: 0.56, asph: [0xd5e2ee, 0xcbd9e6],
     pal: { grass: [0xeef3f8, 0xe5ecf3], apron: 0xb8c4d0, talus: 0xdfe8f0, ground: 0xe6edf4, hills: [0xdfe7ef, 0xcfd9e3, 0xe8eef4, 0xc5d0dc], peaks: 1.7, snow: true, trees: 'snow' },
@@ -27,7 +27,7 @@ Object.assign(TRACKS, {
     segs: [['S', 500], ['A', 75, 70, 0], ['S', 300], ['A', -60, 60, 0], ['S', 200], ['A', 120, 45, 0], ['S', 531.763], ['A', 105, 60, 0], ['S', 857.724], ['A', -30, 80, 0], ['A', 150, 55, 0]],
     tunnels: [[2, 0.12, 0.88], [4, 0.1, 0.9]], gorge: { seg: 6, f: 0.5, w: 70 }, hills: [[0.42, 17, 0.1], [0.2, 8, 0.05]], bumps: [[0.62, 0.1]] },
   desert: { id: 'desert', aiR: 14, name: 'Mirage', width: 18, bankDeg: 0, bankRamp: 1, apron: 5, apronOuter: 5, wallGap: 6, infield: 30, lapEst: 60.5, speedGoal: 68, theme: 'desert', noLake: true, terrain: true, asph: [0x48443f, 0x44403b],
-    pal: { grass: [0xd9b77f, 0xd2b078], talus: 0xc9a46a, ground: 0xd6b27a, hills: [0xb8693e, 0xc27a4a, 0xa95f38, 0xcc8a58], mesa: true, trees: 'none', rise: 10, rock: 0xc98f5c },
+    pal: { grass: [0xd9b77f, 0xd2b078], talus: 0xc9a46a, ground: 0xd6b27a, hills: [0xb8693e, 0xc27a4a, 0xa95f38, 0xcc8a58], mesa: true, trees: 'none', rise: 10, dunes: 9, rock: 0xc98f5c },
     segs: [['S', 800], ['A', 60, 120, 0], ['S', 300], ['A', 120, 60, 0], ['S', 786.296], ['A', -45, 100, 0], ['A', 90, 70, 0], ['S', 427.84], ['A', 135, 80, 0], ['S', 200]],
     hills: [[0.33, 5, 0.06], [0.62, 7, 0.07]], bumps: [[0.47, 0.12], [0.8, 0.1]] },
   foret: { id: 'foret', aiR: 14, name: 'Forêt des Brumes', width: 13, bankDeg: 0, bankRamp: 1, apron: 2, apronOuter: 2, wallGap: 3, infield: 14, lapEst: 44.5, speedGoal: 54, theme: 'forest', noLake: true, terrain: true,
@@ -94,6 +94,7 @@ function trackGorge(x, z) { return !!Feat.gorge && gorgeDist(x, z) < Feat.gorge.
 }
 
 /* ---------- terrain : grille en relief autour de la piste (même relief que le décor soulevé), vallée de la rivière ---------- */
+let FLAT_PADS = [];          // [x, z, rayon] : emplacements de gros objets du décor, où le sol en relief reste plat (pas de dune dessous)
 let TERRAIN = null;          // grille de hauteurs du dernier terrain construit (pour poser des objets sur le vrai sol)
 /* hauteur du sol en (x, z) : le terrain en relief s'il existe, sinon le relief de la piste qui retombe au loin */
 function groundAt(x, z) {
@@ -138,6 +139,14 @@ function gravelZones(O) {
   return out;
 }
 Track.gravelAt = (s, lat) => { const G = Track.gravel; if (!G || !G.length) return false; for (const g of G) if (lat > g[2] && lat < g[3] && Track.wrap(s - g[0]) <= g[1] - g[0]) return !Track.inPit(s, lat); return false; };
+/* dunes : crêtes ondulées poussées par le vent, pente douce au vent et face d'avalanche plus raide ; hauteur 0..1
+   (avant : des ellipses plates à 8 facettes, presque enterrées, qui faisaient des taches pâles sur le sable) */
+function duneAt(x, z) {
+  const u = x * 0.94 + z * 0.34, v = -x * 0.34 + z * 0.94;
+  const w = u / 80 + 0.38 * Math.sin(v * 0.0105) + 0.17 * Math.sin(v * 0.027 + 1.3), p = w - Math.floor(w);
+  const prof = p < 0.7 ? smooth01(p / 0.7) : 1 - smooth01((p - 0.7) / 0.3);
+  return prof * (0.5 + 0.5 * (0.5 + 0.5 * Math.sin(v * 0.0062 + Math.sin(u * 0.0041) * 2)));
+}
 function buildTerrain(parent, LV) {
   const d = Track.def, P = d.pal || {}, HW = Track.HW, o = {}, pj = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 };
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
@@ -146,6 +155,13 @@ function buildTerrain(parent, LV) {
   const nx = Math.ceil((x1 - x0) / cell), nz = Math.ceil((z1 - z0) / cell), W = nx + 1, n = W * (nz + 1);
   const H = new Float32Array(n), pos = new Float32Array(n * 3), col = new Float32Array(n * 3), rise = P.rise || 0, G = Feat.gorge, TN = Feat.tun;
   const fall = (lat) => { const a = Math.abs(lat) - (HW + 14); return a <= 0 ? 1 : 1 - smooth01(a / 90); };
+  // dunes : pas sous les tribunes (côté extérieur) ni sous les stands (côté intérieur), où le décor doit rester à plat
+  const DUNE = P.dunes || 0, PT = CFG.pit, pitMid = (PT.entryS + PT.exitS) / 2, pitHalf = Math.abs(PT.exitS - PT.entryS) / 2;
+  const duneMask = (s, lat, x, z) => { let m = 0, pm = 0;
+    for (const [px, pz, r] of FLAT_PADS) pm = Math.max(pm, 1 - smooth01((Math.hypot(x - px, z - pz) - r) / 30));
+    if (lat < 0) for (const [a, b] of Track.stands || []) { const d = Math.max(0, Track.wrapDelta(a, s), Track.wrapDelta(s, b)); m = Math.max(m, 1 - smooth01((d - 10) / 50)); }
+    else { const d = Math.max(0, Math.abs(Track.wrapDelta(s, pitMid)) - pitHalf); m = Math.max(m, 1 - smooth01((d - 30) / 60)); }
+    return Math.max(m * (1 - smooth01((Math.abs(lat) - (HW + 95)) / 40)), pm); };
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     const k = j * W + i, x = x0 + i * cell, z = z0 + j * cell; Track.project(x, z, pj, pj.s);
     const al = Math.abs(pj.lat); let h = Track.elevAt(pj.s) * fall(pj.lat);
@@ -154,6 +170,7 @@ function buildTerrain(parent, LV) {
       let tp = 0; for (const [a, b] of TN) { const ds = Math.max(0, Track.wrapDelta(a, pj.s), Track.wrapDelta(pj.s, b)); tp = Math.max(tp, 1 - smooth01(ds / 60)); }
       if (tp > 0) { const out = pj.lat > 0 ? pj.lat - Track.apronLat : Track.wallLat - pj.lat; h += tp * 30 * smooth01((out - 13) / 26) * (1 - smooth01((al - 220) / 140)) * (0.8 + 0.2 * Math.sin(pj.s * 0.03)); }
     }
+    if (DUNE) h += DUNE * duneAt(x, z) * smooth01((al - (HW + 26)) / 46) * (1 - duneMask(pj.s, pj.lat, x, z));          // dunes de sable (désert)
     if (G) { const gd = gorgeDist(x, z); if (gd < G.w) h = h * smooth01((gd - 18) / (G.w - 18)) - 1.4 * (1 - smooth01((gd - 14) / 10)); }          // vallée : le sol redescend vers la rivière
     if (i === 0 || j === 0 || i === nx || j === nz) h = -1.3;          // bord : rejoint le sol plat
     H[k] = h; pos[k * 3] = x; pos[k * 3 + 1] = h - 0.32; pos[k * 3 + 2] = z;
@@ -162,9 +179,11 @@ function buildTerrain(parent, LV) {
   const g1 = rgb(P.grass ? P.grass[0] : 0x3aa25b), g2 = rgb(P.grass ? P.grass[1] : 0x349655), rock = rgb(P.rock || 0x8a8478), snow = [0.94, 0.96, 0.99], snowL = P.snowLine || 1e9;
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     const k = j * W + i, hx = H[j * W + Math.min(i + 1, nx)] - H[j * W + Math.max(i - 1, 0)], hz = H[Math.min(j + 1, nz) * W + i] - H[Math.max(j - 1, 0) * W + i], sl = Math.hypot(hx, hz) / (2 * cell);
-    const nse = hash2(i, j), base = nse < 0.5 ? g1 : g2, t = smooth01((sl - 0.32) / 0.25); let c = [base[0] + (rock[0] - base[0]) * t, base[1] + (rock[1] - base[1]) * t, base[2] + (rock[2] - base[2]) * t];
+    const nse = hash2(i, j), base = nse < 0.5 ? g1 : g2, t = smooth01((sl - (DUNE ? 0.7 : 0.32)) / 0.25); let c = [base[0] + (rock[0] - base[0]) * t, base[1] + (rock[1] - base[1]) * t, base[2] + (rock[2] - base[2]) * t];
     if (H[k] > snowL + nse * 8) c = snow;
-    const sh = 0.9 + nse * 0.14; col[k * 3] = lin(c[0] * sh); col[k * 3 + 1] = lin(c[1] * sh); col[k * 3 + 2] = lin(c[2] * sh);
+    let sh = 0.9 + nse * 0.14;
+    if (DUNE) { const gu = (hx * 0.94 + hz * 0.34) / (2 * cell); sh *= 1 + clamp(gu * 0.5, -0.2, 0.06); }          // dunes : face sous le vent plus sombre, pente au vent un peu plus claire
+    col[k * 3] = lin(c[0] * sh); col[k * 3 + 1] = lin(c[1] * sh); col[k * 3 + 2] = lin(c[2] * sh);
   }
   const idx = new Uint32Array(nx * nz * 6); let q = 0;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * W + i, b = a + 1, c = a + W, e = c + 1; idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = b; idx[q++] = c; idx[q++] = e; }
@@ -189,8 +208,13 @@ function buildTerrain(parent, LV) {
     const free = (i, m) => !standTiers(i * ds) && !nearPit(i * ds, m || 30) && !trackTunnel(i * ds) && !trackBridge(i * ds);
     const clear = (x, z, m) => { const q = Track.project(x, z, {}); return Math.abs(q.lat) > Track.HW + (m || 8) && !trackGorge(x, z) && !(q.lat > 0 && q.lat < 62 && nearPit(q.s, 45)); };          // loin de la piste, de la rivière et du complexe des stands
     const B2 = new GeoBuilder();          // objets posés au sol réel (non soulevés avec la piste) : rivière, berges
-    const ctx = { B, B2, S, N, ds, pt, E, M, LV, MAX, rnd, put, yaw, step, outer, inner, free, clear, nearPit, standTiers, BOX, CYL, CONE, DODE, SPH, parent, wrapI };
-    fn(ctx);
+    const pad = (x, z, r) => FLAT_PADS.push([x, z, r]);
+    // emprise d'un objet de w (en travers de son axe) × d (le long de son axe) tourné de r : les 4 coins et le centre loin de la piste
+    // (avant : seul le centre était testé, et des entrepôts de 34 m débordaient sur la piste ou le mur)
+    const fits = (x, z, w, d, r, m) => { const cx = Math.cos(r) * w / 2, cz = -Math.sin(r) * w / 2, ex = Math.sin(r) * d / 2, ez = Math.cos(r) * d / 2;
+      return clear(x, z, m) && clear(x + cx + ex, z + cz + ez, m) && clear(x + cx - ex, z + cz - ez, m) && clear(x - cx + ex, z - cz + ez, m) && clear(x - cx - ex, z - cz - ez, m); };          // sol gardé à plat sous un gros objet (dunes : buildTerrain)
+    const ctx = { B, B2, S, N, ds, pt, E, M, LV, MAX, rnd, put, yaw, step, outer, inner, free, clear, nearPit, standTiers, BOX, CYL, CONE, DODE, SPH, parent, wrapI, pad, fits };
+    FLAT_PADS = []; fn(ctx);
     if (Feat.tun.length) buildTunnels(ctx);
     if (Feat.gorge) buildGorge(ctx);
     if (B2.p.length) { const m = new THREE.Mesh(B2.build(), new THREE.MeshLambertMaterial({ vertexColors: true })); m.userData.noLift = true; parent.add(m); }
@@ -307,9 +331,9 @@ const THEMES3 = {
   /* désert : dunes, cactus, rochers rouges, buissons secs, arche de pierre, poteaux télégraphiques, pompes à pétrole (Hyper Max) */
   desert(c) {
     const { N, LV, MAX, rnd, put, step, outer, inner, free, clear, BOX, CYL, SPH, DODE, yaw, ds } = c, SAND = [rgb(0xe0c08a), rgb(0xd8b47c), rgb(0xe6c996)], CACT = rgb(0x4f7a3a), RED = [rgb(0xb8693e), rgb(0xc27a4a), rgb(0xa95f38)];
-    for (let i = 0; i < N; i += step) for (const side of [0, 1]) {          // dunes
-      if (rnd(i, 3 + side) > 0.6) continue; const p = side ? inner(i, 20 + rnd(i, 5) * 80) : outer(i, 25 + rnd(i, 7) * 120), w = 14 + rnd(i, 9) * 30; if (!clear(p[0], p[2], w * 0.5)) continue;
-      put(SPH, p[0], -w * 0.12, p[2], w, w * 0.32, w * 1.6, rnd(i, 11) * 3, SAND[(rnd(i, 13) * 3) | 0]);
+    if (!Track.def.terrain) for (let i = 0; i < N; i += step) for (const side of [0, 1]) {          // dunes (sans sol en relief : petits tas de sable ; sinon les vraies dunes sont dans le terrain, buildTerrain)
+      if (rnd(i, 3 + side) > 0.6) continue; const p = side ? inner(i, 20 + rnd(i, 5) * 80) : outer(i, 25 + rnd(i, 7) * 120), w = 14 + rnd(i, 9) * 30; if (!clear(p[0], p[2], w * 0.8)) continue;
+      put(SPH, p[0], -w * 0.06, p[2], w, w * 0.32, w * 1.6, rnd(i, 11) * 3, SAND[(rnd(i, 13) * 3) | 0]);
     }
     const cactus = (x, z, h) => { put(CYL, x, h / 2, z, 0.7, h, 0.7, 0, CACT); put(SPH, x, h, z, 0.7, 0.6, 0.7, 0, CACT); if (LV >= 1) for (const s of [-1, 1]) { const ah = h * (0.35 + 0.2 * (s + 1) / 2); put(CYL, x + s * 0.9, ah, z, 0.5, 0.45, 0.5, 0, CACT); put(CYL, x + s * 1.2, ah + h * 0.15, z, 0.5, h * 0.32, 0.5, 0, CACT); put(SPH, x + s * 1.2, ah + h * 0.31, z, 0.5, 0.45, 0.5, 0, CACT); } };
     for (let i = 0; i < N; i += Math.max(1, (step / 2) | 0)) {
@@ -320,9 +344,9 @@ const THEMES3 = {
     for (let i = 0; i < N; i += Math.round(40 / ds)) { if (!free(i, 5)) continue; const p = outer(i, 14); put(CYL, p[0], 4.5, p[2], 0.25, 9, 0.25, 0, rgb(0x6b4a2b)); put(BOX, p[0], 8.4, p[2], 2.2, 0.18, 0.18, yaw(i), rgb(0x6b4a2b)); }          // poteaux télégraphiques
     { const f = Track.frame(Track.total * 0.55, {}), x = f.x - f.lx * (-Track.wallLat + 70), z = f.z - f.lz * (-Track.wallLat + 70), r = Math.atan2(f.lx, f.lz);          // arche de pierre
       const arch = new THREE.TorusGeometry(14, 3.2, 8, 20, Math.PI); c.M.compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r + Math.PI / 2), new THREE.Vector3(1, 1.15, 1)); c.B.addGeo(arch, c.M, () => RED[0], 0);
-      for (const s of [-1, 1]) put(BOX, x + Math.sin(r + Math.PI / 2) * s * 14, 1, z + Math.cos(r + Math.PI / 2) * s * 14, 7, 3, 7, r, RED[1]); }
+      for (const s of [-1, 1]) put(BOX, x + Math.sin(r + Math.PI / 2) * s * 14, 1, z + Math.cos(r + Math.PI / 2) * s * 14, 7, 3, 7, r, RED[1]); c.pad(x, z, 24); }
     if (MAX) for (let k = 0; k < 6; k++) {          // pompes à pétrole
-      const i = (k * 131 + 50) % N, p = inner(i, 30 + rnd(k, 41) * 30), r = rnd(k, 43) * 6; if (!clear(p[0], p[2], 8)) continue;
+      const i = (k * 131 + 50) % N, p = inner(i, 30 + rnd(k, 41) * 30), r = rnd(k, 43) * 6; if (!clear(p[0], p[2], 8)) continue; c.pad(p[0], p[2], 8);
       put(BOX, p[0], 0.3, p[2], 3, 0.6, 7, r, rgb(0x5a5f66)); put(BOX, p[0], 2.6, p[2], 0.5, 4.6, 0.5, r, rgb(0x2b2f36)); put(BOX, p[0], 4.9, p[2], 0.5, 0.7, 7.5, r + 0.15, rgb(0xd9a62e)); put(BOX, p[0] + Math.sin(r) * 3.6, 3.6, p[2] + Math.cos(r) * 3.6, 0.6, 2.2, 1.2, r, rgb(0xd9a62e));
     }
   },
@@ -345,12 +369,12 @@ const THEMES3 = {
   },
   /* port industriel : bassin et quai, navires, piles de conteneurs, portiques, entrepôts, bittes d'amarrage, phare */
   port(c) {
-    const { N, LV, MAX, rnd, put, step, outer, inner, free, clear, BOX, CYL, CONE, yaw, ds, parent } = c, CNT = [0xc0392b, 0x2471a3, 0x1e8449, 0xd68910, 0x7d3c98, 0x5d6d7e, 0xe67e22, 0x17a589].map(rgb);
-    const f = Track.frame(0, {}), dist = -Track.wallLat + 60;          // bassin le long de la ligne droite des stands, côté extérieur
+    const { N, LV, MAX, rnd, put, step, outer, inner, free, clear, fits, BOX, CYL, CONE, yaw, ds, parent } = c, CNT = [0xc0392b, 0x2471a3, 0x1e8449, 0xd68910, 0x7d3c98, 0x5d6d7e, 0xe67e22, 0x17a589].map(rgb);
+    const f = Track.frame(0, {}), dist = shoreDist(f, 60);          // bassin le long de la ligne droite des stands, côté extérieur, au-delà de toute la piste
     { const sea = new THREE.Mesh(new THREE.PlaneGeometry(4000, 1400), new THREE.MeshStandardMaterial({ color: 0x24506e, roughness: 0.2, metalness: 0.1 })); sea.rotation.x = -Math.PI / 2; sea.rotation.z = Math.atan2(-f.lz, f.lx) - Math.PI / 2;
-      sea.position.set(f.x - f.lx * (dist + 700), -0.5, f.z - f.lz * (dist + 700)); sea.userData.noLift = true; parent.add(sea); }
+      sea.position.set(f.x - f.lx * (dist + 700), -0.25, f.z - f.lz * (dist + 700)); sea.userData.noLift = true; parent.add(sea); }          // (avant : y -0,5, sous le sol à -0,4 : invisible, navires posés sur l'herbe)
     const r0 = Math.atan2(f.lx, f.lz), qx = f.x - f.lx * dist, qz = f.z - f.lz * dist;
-    put(BOX, qx, -0.3, qz, 2400, 1.6, 2.5, r0 + Math.PI / 2, rgb(0x6c7380));          // quai
+    put(BOX, qx, -0.3, qz, 2400, 1.6, 2.5, r0, rgb(0x6c7380));          // quai, le long de l'eau (avant : tourné de 90°, il traversait la piste)
     for (let k = -6; k <= 6; k++) { const a = Math.sin(r0 + Math.PI / 2), b = Math.cos(r0 + Math.PI / 2); put(CYL, qx + a * k * 24 + f.lx * 0.8, 0.8, qz + b * k * 24 + f.lz * 0.8, 0.5, 0.7, 0.5, 0, rgb(0x2b2f36)); }          // bittes
     for (let k = 0; k < (LV >= 2 ? 3 : 1); k++) {          // navires
       const o = (k - 1) * 220, a = Math.sin(r0 + Math.PI / 2), b = Math.cos(r0 + Math.PI / 2), x = qx - f.lx * 22 + a * o, z = qz - f.lz * 22 + b * o, L = 150 + k * 30;
@@ -365,8 +389,9 @@ const THEMES3 = {
     }
     for (let i = 0; i < N; i += step) for (const side of [0, 1]) {          // piles de conteneurs et entrepôts
       if (side === 0 && (Track.wrap(i * ds) < 420 || Track.wrap(i * ds) > Track.total - 420)) continue; if (!free(i, 20)) continue;
-      const p = side ? inner(i, 14 + rnd(i, 3) * 20) : outer(i, 14 + rnd(i, 5) * 25), r = yaw(i); if (!clear(p[0], p[2], 12)) continue;
-      if (rnd(i, 7 + side) < 0.35) { put(BOX, p[0], 6, p[2], 24, 12, 34, r, rgb(0x9aa3ad)); put(BOX, p[0], 12.6, p[2], 25, 1.2, 35, r, rgb(0x6c7380)); if (LV >= 2) for (let k = -2; k <= 2; k++) put(BOX, p[0] + Math.cos(r) * 12.1, 3, p[2] - Math.sin(r) * 12.1 + k * 0, 0.1, 5, 4, r, rgb(0x4a5260)); continue; }
+      const wh = rnd(i, 7 + side) < 0.35, p = side ? inner(i, (wh ? 21 : 14) + rnd(i, 3) * 20) : outer(i, (wh ? 21 : 14) + rnd(i, 5) * 25), r = yaw(i);
+      if (!(wh ? fits(p[0], p[2], 25, 35, r, 4) : fits(p[0] + Math.cos(r) * 2.6, p[2] - Math.sin(r) * 2.6, 8.5, 12.5, r, 4))) continue;
+      if (wh) { put(BOX, p[0], 6, p[2], 24, 12, 34, r, rgb(0x9aa3ad)); put(BOX, p[0], 12.6, p[2], 25, 1.2, 35, r, rgb(0x6c7380)); if (LV >= 2) for (let k = -2; k <= 2; k++) put(BOX, p[0] + Math.cos(r) * 12.1, 3, p[2] - Math.sin(r) * 12.1 + k * 0, 0.1, 5, 4, r, rgb(0x4a5260)); continue; }
       const hmax = 1 + ((rnd(i, 9) * (LV >= 2 ? 4 : 3)) | 0); for (let row = 0; row < 3; row++) for (let h = 0; h < hmax - (row === 2 ? 1 : 0); h++) put(BOX, p[0] + Math.cos(r) * row * 2.6, 1.3 + h * 2.6, p[2] - Math.sin(r) * row * 2.6, 2.45, 2.55, 12, r, CNT[((rnd(i * 7 + row, 11 + h) * CNT.length) | 0)]);
     }
     for (let i = 0; i < N; i += Math.round(45 / ds)) { if (!free(i, 4)) continue; const p = outer(i, 3); put(CYL, p[0], 9, p[2], 0.3, 18, 0.3, 0, rgb(0x8c939e)); put(BOX, p[0], 18.2, p[2], 2.2, 0.5, 1.2, yaw(i), rgb(0x2b2f36)); }          // mâts d'éclairage

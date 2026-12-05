@@ -227,7 +227,7 @@ function buildWorld(parent) {
 
   Night.attach(parent);                                                              // projecteurs de nuit (cachés le jour)
   if (crowd.length && typeof buildCrowd === 'function') parent.add(buildCrowd(crowd));
-  if (Track.hasRelief) liftWorld(parent);                                            // relief : tout le décor suit la hauteur de la piste
+  if (Track.hasRelief || hasTerrain()) liftWorld(parent);                            // relief (ou sol en relief autour d'une piste plate) : le décor suit la hauteur du sol
   return { world };
 }
 

@@ -4,12 +4,12 @@
    et les catégories « fun » (derby de démolition, tondeuses à gazon, camions monstres), avec leurs silhouettes et leurs pistes.
    ===================================================================== */
 Object.assign(TRACKS, {
-  kart1: { id: 'kart1', aiR: 14, name: 'Kart Arena', width: 12, bankDeg: 0, bankRamp: 1, apron: 2, apronOuter: 2, wallGap: 3, infield: 12, lapEst: 40, speedGoal: 30, noLake: true, theme: 'kart',
+  kart1: { id: 'kart1', aiR: 14, name: 'Kart Arena', width: 12, bankDeg: 0, bankRamp: 1, apron: 2, apronOuter: 2, wallGap: 3, infield: 12, lapEst: 29, lapCat: 'kart', speedGoal: 30, noLake: true, theme: 'kart',
     segs: [['S', 225], ['A', 90, 21, 0], ['S', 113.97], ['A', 90, 27, 0], ['S', 109.506], ['A', -40, 21, 0], ['A', 80, 21, 0], ['A', -40, 21, 0], ['S', 45], ['A', 90, 18, 0], ['S', 75], ['A', -60, 22.5, 0], ['A', 60, 22.5, 0], ['A', 90, 30, 0]] },
-  rx1: { id: 'rx1', aiR: 14, name: 'Rallycross Park', width: 14, bankDeg: 0, bankRamp: 1, apron: 9, apronOuter: 3, wallGap: 3, infield: 16, lapEst: 44, speedGoal: 42, noLake: true, theme: 'rx',
+  rx1: { id: 'rx1', aiR: 14, name: 'Rallycross Park', width: 14, bankDeg: 0, bankRamp: 1, apron: 9, apronOuter: 3, wallGap: 3, infield: 16, lapEst: 30, lapCat: 'rx', speedGoal: 42, noLake: true, theme: 'rx',
     mixed: [[0.3, 0.78]], joker: { u0: 0.12, u1: 0.22 }, bumps: [[0.45, 0.14], [0.6, 0.18]],
     segs: [['S', 250], ['A', 120, 35, 0], ['S', 235.566], ['A', -60, 40, 0], ['A', 180, 30, 0], ['S', 299.075], ['A', 120, 45, 0]] },
-  lawn: { id: 'lawn', aiR: 14, name: 'Pelouse du Comté', width: 10, bankDeg: 0, bankRamp: 1, apron: 2, apronOuter: 2, wallGap: 2, infield: 10, lapEst: 22, speedGoal: 18, surface: 'dirt', gripK: 0.8, asph: [0x4f9a3e, 0x4a9339], noLake: true, theme: 'fair',
+  lawn: { id: 'lawn', aiR: 14, name: 'Pelouse du Comté', width: 10, bankDeg: 0, bankRamp: 1, apron: 2, apronOuter: 2, wallGap: 2, infield: 10, lapEst: 18, lapCat: 'mower', speedGoal: 18, surface: 'dirt', gripK: 0.8, asph: [0x4f9a3e, 0x4a9339], noLake: true, theme: 'fair',
     segs: [['S', 90], ['A', 180, 28, 0], ['S', 90], ['A', 180, 28, 0]] }
 });
 TRACK_ORDER.push('kart1', 'rx1', 'lawn');
