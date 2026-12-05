@@ -498,7 +498,7 @@ const Game = {
     if (p.out || p.gone || this.race.state !== 'green') return;
     if (p.pit) { this.toast('Déjà aux stands', 900); return; }
     this.pitReq = !this.pitReq;
-    this.toast(this.pitReq ? 'Stand demandé : entrée en fin de virage 4' : 'Arrêt aux stands annulé', 1800);
+    this.toast(this.pitReq ? 'Stand demandé : le pilote auto entre au prochain passage devant les stands' : 'Arrêt aux stands annulé', 1800);          // audit 4 : avant « entrée en fin de virage 4 », faux hors des ovales
   },
   /* gommes d'un adversaire : pluie si la piste est mouillée, sinon un mélange tendre / medium / dure */
   aiComp() { if (Weather.wet > 0.3) return this.rand() < 0.85 ? 3 : 1; if (Weather.rain > 0.1 && this.rand() < 0.5) return 3; const r = this.rand(); return r < 0.25 ? 0 : r < 0.75 ? 1 : 2; },
@@ -1353,7 +1353,7 @@ const Game = {
     Post.render(this, this.scene, cam);          // Hyper : post-traitement (sinon rendu direct)
     const mw = this.mirrorWanted(); Mirror.set(mw);
     const el = $('mirror'); if (el._on !== mw) { el._on = mw; el.classList.toggle('on', mw); }
-    if (mw) { const r = el.getBoundingClientRect(); Mirror.render(this.renderer, this.scene, p, { left: r.left + 3, top: r.top + 3, width: r.width - 6, height: r.height - 6 }); }
+    if (mw) { const r = el.getBoundingClientRect(); if (r.width > 12 && r.height > 12) Mirror.render(this.renderer, this.scene, p, { left: r.left + 3, top: r.top + 3, width: r.width - 6, height: r.height - 6 }); }          // cadre masqué (pause, photo, podium) : rien à dessiner (avant : taille −6 px, avertissements WebGL et rendu inutile à chaque image)
     if (Photo.shot) Photo.save(this.renderer.domElement);
     const rs = $('results').classList.contains('on');
     { const o = this.profile.opt, menu = this.race.state === 'menu' || this.overlayOpen() || rs, race = !menu && (this.race.state === 'green' || this.race.state === 'grid' || this.race.state === 'countdown');

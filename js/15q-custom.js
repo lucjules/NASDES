@@ -7,7 +7,7 @@
    variantes du son moteur (14-sound.js). Seule la voiture du joueur est concernée : sa livrée porte la marque `cust`.
    ===================================================================== */
 const CUSTOM = {
-  RIMST: ['Cinq branches', 'Multibranches', 'Pleine', 'Six doubles', 'Trois branches'],
+  RIMST: ['Cinq branches', 'Multibranches', 'Disque plein', 'Six doubles', 'Trois branches'],          // pas « Pleine » : ce mot sert aussi à « Visibilité des commandes » (Full), une seule traduction par mot
   TYRE: ['Pneus noirs', 'Lettres blanches', 'Lettres jaunes', 'Flanc blanc'],
   NEON: [0x22e5ff, 0xff2bd6, 0x39ff6a, 0xff8a1a, 0x9b5cff, 0xff2a2a, 0x2a6bff, 0xffffff],
   LAMP: [{ name: 'Blanc', c: null }, { name: 'Halogène jaune', c: 0xffd27a }, { name: 'Xénon bleuté', c: 0xc9dcff }, { name: 'LED', c: 0xf0f6ff }, { name: 'Ambre rétro', c: 0xffad42 }, { name: 'Couleur libre', c: -1 }],
