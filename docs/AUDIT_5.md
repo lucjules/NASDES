@@ -168,7 +168,25 @@ Personne n'économise avant le calibrage. L'estimation de départ est prudente :
 
 ### 3.5 Résultats
 
-⟨RÉSULTATS⟩
+J'ai fait courir l'IA du jeu sur 5 courses types, avec les règles complètes, en lisant la raison de chaque arrêt. La première version de cette stratégie faisait encore beaucoup trop d'arrêts. Chaque défaut trouvé est corrigé (voir 3.1 à 3.4), puis j'ai refait toutes les courses avec la version finale.
+
+| Course simulée | Arrêts prévus | Première version | Version finale |
+|---|---|---|---|
+| Stock-car, ovale moyen, 13 tours (8 min) | 1 | 47 arrêts pour 22 voitures, 9 voitures à 3 arrêts | ⟨STOCK⟩ |
+| GT, circuit routier long, 10 tours (12 min) | 1 | 32 arrêts, 11 voitures à 2 arrêts ; une autre fois, 3 pannes sèches | 26 arrêts : 18 voitures à 1 arrêt, 4 à 2 après une crevaison ou des dégâts, aucune panne sèche |
+| Prototypes, Sarthe, 10 tours (20 min) | 1 | 38 arrêts, 14 voitures à 2 arrêts | 26 arrêts : 19 voitures sur 22 à 1 arrêt ; les 3 autres après une crevaison ou un moteur qui chauffe |
+| Grand Prix, 20 tours (18 min), sans ravitaillement | 1 | 56 arrêts, jusqu'à 6 pour une voiture | 22 arrêts : 13 voitures à 1 arrêt, 3 abandons ; les arrêts en plus suivent tous une crevaison |
+| Grand Prix, 7 tours, arrêt obligatoire | 1 (obligatoire) | 27 arrêts, 7 voitures à 2 arrêts | 24 arrêts : les 19 adversaires font leur arrêt, aucune pénalité ; les 4 arrêts en plus suivent une crevaison |
+
+Dans la version finale :
+
+- **Plus aucun arrêt sans raison.** Chaque arrêt en plus du nombre prévu suit un incident : crevaison, dégâts, moteur qui chauffe.
+- **Les arrêts tombent dans la fenêtre**, à des tours différents selon la stratégie. En GT, par exemple, les arrêts prévus se font entre le 5e et le 6e tour.
+- **Sous drapeau jaune, les voitures dans leur fenêtre rentrent ensemble.** ⟨JAUNE⟩
+- **L'arrêt obligatoire est étalé.** En Grand Prix, les adversaires le font chacun à leur tour, entre le 3e et le 5e tour. Une voiture qui a crevé au 1er tour a déjà changé ses pneus : son arrêt compte.
+- **Personne ne tombe en panne sèche.** À l'arrivée, il reste 9 à 14 litres dans les réservoirs.
+- **Les pneus restent sous la limite.** À l'arrivée, ils sont usés à 60–70 % en moyenne, jamais plus de 84 %.
+- **Les gommes ont un sens.** En Grand Prix de 20 tours, la plupart finissent en Dures, car le dernier relais est long. Avec l'arrêt obligatoire dans une course de 7 tours, presque tous finissent en Tendres, car le dernier relais est court.
 
 ---
 
