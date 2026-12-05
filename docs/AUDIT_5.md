@@ -145,6 +145,8 @@ Quand il ne reste plus assez de carburant pour finir, la voiture **lève le pied
 
 Avec ravitaillement, l'IA économise seulement dans les derniers tours, pour éviter un arrêt de plus.
 
+Personne n'économise avant le calibrage. L'estimation de départ est prudente : en Grand Prix, sans ravitaillement, des voitures levaient le pied dès le 2e tour alors qu'elles avaient assez de carburant. Et comme une voiture qui économise ne compte pas dans la mesure, le calibrage ne s'est jamais fait dans une course de 7 tours.
+
 ### 3.4 Les adversaires ont une vraie stratégie
 
 - **Ils rentrent pour leurs pneus et leur carburant, avec le moins d'arrêts possible.** Chaque voiture suit son usure et sa consommation par tour. Elle compte les arrêts qu'il lui faut encore d'ici l'arrivée. Pour les pneus, la limite est la même pour tout le monde : 86 % d'usure, car au-delà, la perte d'adhérence coûte plus cher qu'un arrêt.

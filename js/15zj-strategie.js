@@ -157,7 +157,7 @@ const Strat = {
   };
   { const st = stepCar; stepCar = function (car, h) { if (!car.fuelSave || !car.ai || car.pit) return st(car, h); const t = car.thr; car.thr = Math.min(t, 0.86); st(car, h); car.thr = t; }; }
   Strat.saveCheck = function (G2, c) {
-    const R = G2.race; if (!Phys.fuel || RaceK.fuel <= 0 || c.pit || c.finished || c.out) { c.fuelSave = false; return; }
+    const R = G2.race; if (!Phys.fuel || RaceK.fuel <= 0 || c.pit || c.finished || c.out || !Strat.cal.done) { c.fuelSave = false; return; }          // pas avant le calibrage : l'estimation de départ est prudente, et une voiture qui économise ne compte pas dans la mesure
     const per = Strat.lapFuel(G2, c), left = Math.max(0, R.laps - c.dist / Track.total), need = (left + 0.15) * per;
     if (!RaceK.noRefuel && c.ai && left > 2.5) { c.fuelSave = false; return; }          // avec ravitaillement : on rentre plutôt (sauf pour éviter un arrêt dans les derniers tours)
     const was = c.fuelSave; c.fuelSave = was ? c.fuel < need * 1.05 : c.fuel < need;
