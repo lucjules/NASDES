@@ -75,7 +75,7 @@ const AI = (() => {
     if (car.flip) { car.thr = 0; car.brk = 0; car.steer = 0; return; }
     const yellow = R.flag === 'yellow';
     const pf = carPerf(car, _aiPerf);
-    if (!car.finished && (R.state === 'menu' || R.state === 'grid' || R.state === 'countdown' || R.t < R.goTime + ai.react)) { car.thr = 0; car.brk = 0; car.steer = 0; return; }
+    if (!car.finished && (R.state === 'menu' || R.state === 'qualy' || R.state === 'grid' || R.state === 'countdown' || R.t < R.goTime + ai.react)) { car.thr = 0; car.brk = 0; car.steer = 0; return; }
     const vf = car.vf, v = Math.hypot(car.vx, car.vz), vsOwn = car.vs;   // vs : vitesse le long de la piste (une épave qui glisse de travers avance encore !)
     const pit = car.pit, ss = T.sSigned(pj.s);
     car.hold = false;

@@ -142,7 +142,7 @@ const SETTINGS = [
   { key: 'lang', g: 'view', label: 'Langue', hint: 'Auto suit la langue du navigateur', opts: ['Auto', 'Français', 'English'] },
   { key: 'units', g: 'view', label: 'Unités de vitesse', opts: ['km/h', 'mph'] },
   { key: 'hud', g: 'view', label: 'Taille de l\'affichage', opts: ['Petit', 'Normal', 'Grand'] },
-  { key: 'quality', g: 'view', label: 'Qualité graphique', hint: 'Auto : le niveau proposé par le test de performance, avec une résolution qui s\'adapte. Hyper et Hyper Max : pour PC puissant.', opts: GFX_NAMES, maxFn: () => Gfx.maxLv() },
+  { key: 'quality', g: 'view', label: 'Qualité graphique', hint: 'Auto : le niveau proposé par le test de performance, avec une résolution qui s\'adapte. Hyper et Hyper Max : pour PC puissant ou téléphone récent (il chauffe et la batterie baisse plus vite).', opts: GFX_NAMES, maxFn: () => Gfx.maxLv() },
   { key: 'draw', g: 'view', label: 'Distance d\'affichage', hint: 'Plus courte : moins de décor au loin, plus fluide', opts: ['Courte', 'Moyenne', 'Longue'] },
   { key: 'fpsCap', g: 'view', label: 'Images par seconde', hint: '30 économise la batterie ; Illimité suit l\'écran', opts: ['30', '60', 'Illimité'] },
   { key: 'battery', g: 'view', label: 'Économie de batterie', hint: 'Course limitée à 30 images/s, menus à 15 images/s et en résolution réduite', opts: ['Non', 'Oui'] },

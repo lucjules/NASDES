@@ -2,7 +2,8 @@
 /* =====================================================================
    4d. NIVEAUX GRAPHIQUES (OVALIA 2 · lot 5) : Auto, Ultra bas, Bas, Moyen, Haut, Hyper, Hyper Max.
    Auto prend le niveau choisi par le test de performance du premier lancement (et adapte la résolution).
-   Sur écran tactile, Hyper et Hyper Max sont masqués. Les voitures ont plusieurs niveaux de détail (formes arrondies).
+   Sur écran tactile, Hyper et Hyper Max se choisissent à la main (Auto ne les propose pas) : sans suréchantillonnage, pour ne pas faire chauffer le téléphone.
+   Les voitures ont plusieurs niveaux de détail (formes arrondies).
    ===================================================================== */
 const GFX_NAMES = ['Auto', 'Ultra bas', 'Bas', 'Moyen', 'Haut', 'Hyper', 'Hyper Max'];
 /* ce que fait chaque niveau (1 à 6) : résolution maximale, effets (Look), détail du décor, détail des voitures */
@@ -18,7 +19,7 @@ const CarLOD = { lv: 2 };
 
 const Gfx = (() => {
   const touch = () => { try { if (typeof Input !== 'undefined' && Input.state && Input.state.touch) return true; return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } };
-  const maxLv = () => (touch() ? 4 : 6);
+  const maxLv = () => 6, autoMax = () => (touch() ? 4 : 6);          // audit 2 : Hyper et Hyper Max aussi sur téléphone (avant : masqués) ; Auto reste prudent
   /* niveau effectif 1..6 d'après les options (0 = Auto : le test de performance, sinon Haut sur ordinateur, Moyen sur tactile) */
   function level(opt) {
     const q = opt ? opt.quality | 0 : 0, auto = opt && opt.autoLv > 0 ? opt.autoLv : touch() ? 3 : 4;
@@ -37,7 +38,7 @@ const Gfx = (() => {
     finally { R.setPixelRatio(old.ratio); if (old.look >= 0) Look.apply(G, old.look); }
     times.sort((a, b) => a - b); const ms = times[times.length >> 1];
     let lv = ms <= 4 ? 6 : ms <= 7 ? 5 : ms <= 13 ? 4 : ms <= 24 ? 3 : ms <= 45 ? 2 : 1;
-    return { lv: Math.min(lv, maxLv()), ms: Math.round(ms * 10) / 10 };
+    return { lv: Math.min(lv, autoMax()), ms: Math.round(ms * 10) / 10 };
   }
   return { level, conf, maxLv, touch, bench };
 })();

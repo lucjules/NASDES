@@ -952,3 +952,62 @@ body.touch #tKeys{visibility:hidden}
 #podList .pd i{width:10px;height:10px;border-radius:3px}#podList .pd.me span{color:var(--y)}
 #podGo{margin:0;min-height:44px;padding:0 18px}
 body.podium #hud,body.podium #touch,body.podium #results,body.podium #radio,body.podium #cast,body.podium #banner,body.podium #help,body.podium #mirror,body.podium #speedfx,body.podium #flagFrame,body.podium #cash,body.podium #nowPlay,body.podium #toast,body.podium #relative,body.podium #tyres,body.podium #minimap,body.podium #assistTag,body.podium #warn{visibility:hidden!important}
+
+/* ---- audit joueur 2 : téléphone (15zg-phone.js) ---- */
+#tBar{position:fixed;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:6}
+.tbb{width:40px;height:40px;border-radius:12px;background:rgba(10,14,26,.55);border:1.5px solid rgba(233,238,246,.45);display:flex;align-items:center;justify-content:center;touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tbb svg{width:22px;height:22px;fill:#e9eef6}
+.tbb svg.st{fill:none;stroke:#e9eef6;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.tbb:active{background:rgba(255,196,0,.4)}
+#tFs{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:3}
+body.layedit #tBar .tbb{pointer-events:none}
+#spdBox{position:relative}
+#spdSide{position:absolute;left:calc(100% + 8px);top:2px;width:max-content;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
+#spdSide.drsl{left:auto;right:calc(100% + 8px);align-items:flex-end}
+#spdSide>#drsTag{position:static;transform:none;font-size:14px;padding:4px 8px}
+#spdSide>#feHud{position:static;transform:none;padding:4px 10px;font-size:12px;line-height:1.25;max-width:136px}          /* le texte passe à la ligne plutôt que sous la barre de boutons (petits téléphones) */
+#spdSide>#driftHud{position:static;transform:none;font-size:22px;white-space:nowrap}
+@media (max-width:700px){#spdSide>#driftHud{font-size:18px}}
+#pedalRow{position:relative}
+#pedalRow>#btnAtk{position:absolute;right:0;bottom:calc(100% + 8px);width:clamp(76px,22vmin,130px);height:clamp(34px,10vmin,46px);font:800 15px/1 'Barlow Condensed',sans-serif;letter-spacing:.06em;background:rgba(77,163,255,.85);color:#0b1020;border:0;border-radius:12px;padding:0 8px}
+body.lefty #pedalRow>#btnAtk{right:auto;left:0}
+#pedalRow>#btnAtk[hidden]{display:none}
+body.touch #radio,body.touch #cast{width:min(44vw,420px)}
+body.touch #radio{top:calc(max(6px,env(safe-area-inset-top)) + 48px);bottom:auto}
+body.touch #cast{top:calc(max(6px,env(safe-area-inset-top)) + 82px);bottom:auto}
+body.touch #banner{top:30%}
+body.touch #nowPlay{top:auto;bottom:max(8px,env(safe-area-inset-bottom))}
+body.paused #tBar,body.paused #mirror,body.paused #radio,body.paused #cast,body.paused #nowPlay,body.paused #banner,body.paused #toast{display:none!important}
+#pause .pbtns{flex-wrap:wrap;justify-content:center;width:min(560px,94vw)}
+#pause .pbtns .btn{flex:1 1 28%}
+@media (max-height:460px){
+  #pause{justify-content:flex-start;overflow-y:auto;padding:10px 20px 16px;font-size:26px}
+  #pause small{margin-top:4px;font-size:12px}
+  #pause .pbtns{width:min(720px,96vw);margin-top:10px}
+  #pause .pbtns .btn{flex:1 1 22%;padding:9px 6px;font-size:13px}
+  #btnQuit{margin-top:12px;padding:8px 16px;font-size:13px}
+}
+@media (max-height:520px) and (orientation:landscape){
+  /* course rapide sur téléphone : deux colonnes (avant : sous 760 px de large, la carte DÉPART recouvrait presque toutes les options) */
+  #qkBody{grid-template-columns:minmax(0,1fr) minmax(0,236px);grid-template-rows:none}
+  #qkBody .qside{max-height:none}
+  #quick .scrhead{flex-wrap:nowrap}
+  #quick .qtabs{order:0;width:auto;min-width:0;flex:1 1 auto;margin-left:10px}
+  #quick .scrhead h2{white-space:nowrap}
+  /* carrières : tout l'écran défile (avant : le panneau des catégories cachait les carrières) */
+  #careers .scr{overflow-y:auto}
+  #crList{flex:none;overflow:visible}
+}
+.qcdesc{margin-top:8px;font-size:13.5px;line-height:1.35;color:var(--mute)}
+@media (max-height:460px){
+  /* podium sur téléphone : une barre fine en bas (avant : un grand panneau cachait les voitures sur les marches) */
+  #podBar.on{flex-wrap:nowrap;padding:6px 8px 6px 12px;gap:10px;bottom:max(8px,env(safe-area-inset-bottom))}
+  #podBar .pdh{display:none}
+  #podList{flex-wrap:nowrap;gap:10px}
+  #podList .pd{font-size:13px;white-space:nowrap}
+  #podGo{min-height:38px;padding:0 12px}
+}
+/* résultats, grille de départ : ni barre de boutons ni radio par-dessus (avant : pause / caméra et messages radio couvraient le tableau) */
+body.resopen #tBar,body.resopen #radio,body.resopen #cast,body.resopen #nowPlay,body.resopen #steerZone,body.resopen #pedalZone{display:none!important}
+/* menus : un message radio ou un commentaire de la course d'avant ne reste plus par-dessus l'accueil ou les réglages (l'éditeur de disposition garde ses exemples) */
+body.inmenu:not(.layedit) #radio,body.inmenu:not(.layedit) #cast{display:none!important}

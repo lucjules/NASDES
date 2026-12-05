@@ -105,7 +105,8 @@ Object.assign(Game, {
     let L = '', R = '';
     if (tab === 'daily') { const x = this.quickDaily(); L = x[0]; R = x[1]; }
     else {
-      L = this.qSection(T('Catégorie'), '<div class="qcats">' + this.qCats(q) + '</div>') + this.qSection(T('Circuit'), '<div class="qtracks">' + this.qTracks(q) + '</div>');
+      L = this.qSection(T('Catégorie'), '<div class="qcats">' + this.qCats(q) + '</div>' + (CAT[q.cat] && CATEGORIES.find((k) => k.id === q.cat) ? '<div class="qcdesc">' + escH(T(CATEGORIES.find((k) => k.id === q.cat).desc)) + '</div>' : ''))          // audit 2 : la description de la catégorie choisie est écrite (avant : seulement en info-bulle, invisible au doigt)
+         + this.qSection(T('Circuit'), '<div class="qtracks">' + this.qTracks(q) + '</div>');
       if (tab === 'race') {
         const N = quickField(q), st = q.start > 0 ? Math.min(q.start, N) : N;
         const withQ = q.rules === 'full' || (q.rules === 'custom' && q.qualy);
