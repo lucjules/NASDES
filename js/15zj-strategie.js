@@ -41,7 +41,7 @@ const Strat = {
   /* usure par tour (moyenne glissante), mise à jour quand la voiture boucle un tour */
   wearTrack(c) {
     if (c.lapNo < 2) { c._tw = null; return; }          // le 1er tour (départ, tours de formation) ne compte pas
-    const w = c._tw; if (!w || w.lap > c.lapNo || w.stops !== c.svcStops) { c._tw = { lap: c.lapNo, tire: c.tire, stops: c.svcStops }; return; }
+    const w = c._tw; if (!w || w.lap > c.lapNo || w.stops !== c.svcStops || (w.y && c.lapNo > w.lap)) { c._tw = { lap: c.lapNo, tire: c.tire, stops: c.svcStops }; return; }          // un tour neutralisé (on y use peu) ne compte pas
     if (c.lapNo > w.lap) { const d = (c.tire - w.tire) / (c.lapNo - w.lap); if (d >= 0) c.wearLap = c.wearLap ? 0.6 * c.wearLap + 0.4 * d : d; w.lap = c.lapNo; w.tire = c.tire; }
   },
   /* tours qui restent vraiment (la décision se prend en fin de tour, à l'entrée des stands : compter le tour en cours entier faisait rentrer
@@ -57,7 +57,7 @@ const Strat = {
       o.later = rem > E ? Math.ceil(rem * wm / TYRE_CAP - E) : 0; o.now = Math.ceil(left * wm / TYRE_CAP - E); o.tyre = o.later >= 1; if (o.tyre) o.reach = lc;
     }
     if (Phys.fuel && !RaceK.noRefuel && RaceK.fuel > 0) {
-      const per = Strat.lapFuel(G, c), need = (left + 0.35) * per, T0 = FUEL.tank * 0.97, a = Math.ceil(Math.max(0, need - c.fuel) / T0 - E), b = Math.ceil(need / T0 - E);
+      const per = Strat.lapFuel(G, c), need = Strat.fuelNeed(G, c, left), T0 = FUEL.tank * 0.98, a = Math.ceil(Math.max(0, need - c.fuel) / T0 - E), b = Math.ceil(need / T0 - E);
       o.later = Math.max(o.later, a); o.now = Math.max(o.now, b); o.fuel = a >= 1; if (o.fuel) o.reach = Math.min(o.reach, c.fuel / per - 0.35);
     }
     o.now = Math.max(1, o.now); return o;
@@ -67,8 +67,11 @@ const Strat = {
   wearLapM: 0,
   wl(c, comp = c.comp) {
     const w = c.wearLap || 0, e = Strat.wearLapM * (COMP[comp] || COMP[1]).wear * (c.P && c.P.wear || 1);
-    return w > 0 && e > 0 ? clamp(w, e * 0.7, e * 1.35) : w;
+    return w > 0 && e > 0 ? clamp(w, e * 0.9, e * 1.35) : w;          // la même voiture n'use guère moins que le plateau ; elle peut user bien plus (pilotage, dégâts)
   },
+  /* carburant pour finir : 6 % et un demi-tour de marge (une voiture peut consommer un peu plus que le plateau ; un relais qui demande
+     un plein entier laissait des voitures en panne sèche dans le dernier tour) */
+  fuelNeed(G, c, left) { return (left * 1.06 + 0.5) * Strat.lapFuel(G, c); },
   /* consommation par tour au rythme de course (calibrée au 2e tour ; avant : estimation) — un tour neutralisé ne la fait pas baisser */
   perLap: 0,
   lapFuel(G, c) { const k = c.P && c.P.fuelK || 1, est = (Strat.perLap || FUEL_LPS * RaceK.fuel * lapRef(Track.def, G.curDisc)) * k; return Math.max(est, Math.min(c.fuelPerLap || 0, est * 1.3)); },          // mesure de la voiture bornée : un tour anormal (départ) ne fausse pas tout
@@ -92,11 +95,12 @@ const Strat = {
       e.tire = c.tire; e.fuel = c.fuel; e.comp = c.comp; e.dist = c.dist || 0; ts.push(e.t);
     }
     ts.sort((x, y) => x - y); const tm = ts.length ? ts[ts.length >> 1] : 0, L1 = lapRef(Track.def, G.curDisc);
-    if (tm >= 1.2 * L1 || (lead >= 8 && tm >= 0.4 * L1) || lead >= 12) Strat.calApply(G);
+    const late = Math.min(8, Math.max(3, Math.ceil(R.laps * 0.45)));          // course courte : on calibre avant la mi-course, même avec peu de mesures
+    if (tm >= 1.2 * L1 || (lead >= late && tm >= 0.3 * L1) || lead >= Math.min(12, late + 2)) Strat.calApply(G);
   },
   calApply(G) {
     const C = Strat.cal, R = G.race; C.done = true;
-    const L = [...C.s.values()].filter((e) => e.t > 5); if (L.length < 3) return;
+    const L = [...C.s.values()].filter((e) => e.t > 2); if (L.length < 3) return;
     const med = (f) => { const a = L.map(f).sort((x, y) => x - y); return a[a.length >> 1]; };
     const bl = G.cars.filter((c) => !c.absent && isFinite(c.bestLap) && c.bestLap > 0).map((c) => c.bestLap).sort((x, y) => x - y);
     /* temps au tour au rythme de course : vitesse mesurée au vert (le meilleur tour ne suffit pas : si les premiers tours se courent sous drapeau jaune,
@@ -111,8 +115,10 @@ const Strat = {
     if (oldW > 0 && dw > 1e-5) { RaceK.wear = clamp(((stopsLeft + 1) * 0.65 - mid((c) => c.tire)) / (rem * dw), 0.06, 1.6); Strat.wearLapM = dw * RaceK.wear; }
     const df = med((e) => e.f / e.t) * lapT / Math.max(1e-6, oldF);
     if (Phys.fuel && oldF > 0 && df > 1e-3) {
-      const fl = live.map((c) => c.fuel).sort((x, y) => x - y), fuelHave = fl[fl.length >> 2] + (RaceK.noRefuel ? 0 : stopsLeft * FUEL.tank * 0.92);          // le quart le moins chargé du plateau
-      RaceK.fuel = clamp(fuelHave / (rem * df * 1.22), 0.03, 1.2);          // 22 % de marge : une vraie fenêtre d'arrêt (sinon chaque relais demande un plein entier, et le moindre écart coûte un arrêt de plus)
+      const fl = live.map((c) => c.fuel).sort((x, y) => x - y), F0 = fl[fl.length >> 2], sL = RaceK.noRefuel ? 0 : stopsLeft;          // le quart le moins chargé du plateau
+      /* chaque relais doit tenir dans un plein avec la marge de Strat.fuelNeed, et la fenêtre d'arrêt durer un tour et demi
+         (sinon un relais demandait un plein entier : le moindre écart coûtait un arrêt de plus, ou une panne sèche) */
+      RaceK.fuel = clamp((sL * FUEL.tank * 0.98 + 1.06 * F0) / ((1.06 * (rem + 1.5) + 2.04) * df), 0.03, 1.2);
       Strat.perLap = df * RaceK.fuel;
     }
     for (const c of G.cars) { if (c.wearLap && oldW > 0) c.wearLap *= RaceK.wear / oldW; if (c.fuelPerLap && oldF > 0) c.fuelPerLap *= RaceK.fuel / oldF; }
@@ -129,7 +135,7 @@ const Strat = {
      pour les pneus, on compte avec les Dures (après un arrêt imprévu dès le début, l'équipe peut viser l'arrivée sans autre arrêt) */
   stintsAfter(G, c, left, wm, fuel) {
     let n = Math.max(1, Math.ceil(left * wm * COMP[2].wear / TYRE_CAP - 1e-6));
-    if (Phys.fuel && !RaceK.noRefuel && RaceK.fuel > 0) n = Math.max(n, 1 + Math.ceil(Math.max(0, (left + 0.35) * Strat.lapFuel(G, c) - fuel) / (FUEL.tank * 0.97) - 1e-6));
+    if (Phys.fuel && !RaceK.noRefuel && RaceK.fuel > 0) n = Math.max(n, 1 + Math.ceil(Math.max(0, Strat.fuelNeed(G, c, left) - fuel) / (FUEL.tank * 0.98) - 1e-6));
     return n;
   },
   /* gomme pour le relais qui commence (pneus neufs, plein fait) : la plus tendre qui tiendra jusqu'au prochain arrêt nécessaire,
@@ -213,6 +219,7 @@ const Strat = {
   };
   /* carburant : plan du joueur au litre */
   const fa = G.fuelAdd; G.fuelAdd = function (c) {
+    if (c !== this.player && Phys.fuel && !RaceK.noRefuel) return clamp(Strat.fuelNeed(this, c, Strat.left(this, c)) + 0.4 * Strat.lapFuel(this, c) - c.fuel, 0, FUEL.tank - c.fuel);          // adversaires : de quoi finir, avec la marge
     if (c !== this.player || !Phys.fuel || RaceK.noRefuel) return Strat.withLapFuel(c, () => fa.call(this, c));
     const pl = this.plan, room = Math.max(0, FUEL.tank - c.fuel);
     if (pl.fuel === 2) return clamp(Strat.litres(this), 0, room);
@@ -262,6 +269,7 @@ const Strat = {
   const up = G.update; G.update = function (dt) {
     up.call(this, dt); const R = this.race;
     if (!Strat.cal.done) Strat.calStep(this, dt);
+    if (R.flag === 'yellow' || R.formation || R.rolling) for (const c of this.cars) if (c._tw) c._tw.y = true;
     if (R.state === 'green' && (this._fsT = (this._fsT || 0) + dt) > 0.5) { this._fsT = 0; for (const c of this.cars) if (!c.gone && !c.absent) Strat.saveCheck(this, c); }
     if (!RaceK.mstop || R.state !== 'green' || R.formation || R.laps < 4) return;
     for (const c of this.cars) {
@@ -315,7 +323,7 @@ const Strat = {
   const tt = G.twoTyres; G.twoTyres = function (c) {
     if (!tt.call(this, c) || (this.curDisc && this.curDisc.twoComp)) return false;          // en Grand Prix, on change toujours les 4 pneus
     const wl = Strat.wl(c); if (RaceK.wear <= 0 || !wl || !this.race) return true;
-    const left = Strat.left(this, c), wm = wl / (COMP[c.comp] || COMP[1]).wear, fuel = Math.min(FUEL.tank, Math.max(c.fuel, (left + 0.35) * Strat.lapFuel(this, c)));
+    const left = Strat.left(this, c), wm = wl / (COMP[c.comp] || COMP[1]).wear, fuel = Math.min(FUEL.tank, Math.max(c.fuel, Strat.fuelNeed(this, c, left)));
     return c.tire * 0.5 + wl * left / Strat.stintsAfter(this, c, left, wm, fuel) <= TYRE_CAP * 0.95;
   };
   const upP = G.updatePits; G.updatePits = function (dt) {
