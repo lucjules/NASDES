@@ -941,3 +941,14 @@ body.touch #tKeys{visibility:hidden}
 }
 @keyframes rhspin{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
 @media (prefers-reduced-motion:reduce){#rotHint .rhic{animation:none}}
+/* podium à l'arrivée : la scène 3D seule, une bande avec les trois premiers */
+#podBar{display:none}
+#podBar.on{display:flex;position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;align-items:center;gap:14px;padding:10px 12px 10px 18px;border-radius:16px;background:rgba(11,16,32,.86);border:1px solid var(--line);max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center}
+#podBar .pdh{font:900 24px var(--fd);letter-spacing:.03em;color:var(--y)}
+#podList{display:flex;gap:12px;flex-wrap:wrap}
+#podList .pd{display:flex;align-items:center;gap:6px;font-weight:800;font-size:15px}
+#podList .pd b{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#111;font-size:13px}
+#podList .p1 b{background:#ffd23f}#podList .p2 b{background:#cfd6e0}#podList .p3 b{background:#d68b4f}
+#podList .pd i{width:10px;height:10px;border-radius:3px}#podList .pd.me span{color:var(--y)}
+#podGo{margin:0;min-height:44px;padding:0 18px}
+body.podium #hud,body.podium #touch,body.podium #results,body.podium #radio,body.podium #cast,body.podium #banner,body.podium #help,body.podium #mirror,body.podium #speedfx,body.podium #flagFrame,body.podium #cash,body.podium #nowPlay,body.podium #toast,body.podium #relative,body.podium #tyres,body.podium #minimap,body.podium #assistTag,body.podium #warn{visibility:hidden!important}
