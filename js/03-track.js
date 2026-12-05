@@ -64,7 +64,7 @@ const Track = (() => {
       if (sd[0] === 'S') { segs.push({ t: 'S', len: sd[1], u0: u, x0: x, z0: z, th0: th, d: 0, R: Infinity, banked: false }); x += Math.sin(th) * sd[1]; z += Math.cos(th) * sd[1]; u += sd[1]; }
       else {
         const dir = sd[1] >= 0 ? 1 : -1, R = sd[2], len = Math.abs(sd[1]) * Math.PI / 180 * R, th1 = th + dir * Math.abs(sd[1]) * Math.PI / 180;
-        segs.push({ t: 'A', len, u0: u, x0: x, z0: z, th0: th, d: dir, R, banked: !!sd[3] && dir > 0 });
+        segs.push({ t: 'A', len, u0: u, x0: x, z0: z, th0: th, d: dir, R, banked: !!sd[3] && dir > 0, bk: sd[3] > 1 ? sd[3] * Math.PI / 180 : bankMax });          // sd[3] > 1 : relèvement propre à ce virage, en degrés (éditeur)
         x += -dir * R * (Math.cos(th1) - Math.cos(th)); z += dir * R * (Math.sin(th1) - Math.sin(th)); th = th1; u += len; if (!R1) R1 = R;
       }
     }
@@ -75,7 +75,7 @@ const Track = (() => {
     const cx = Math.round((xmin + xmax)) / 2, cz = Math.round((zmin + zmax)) / 2;        // centre de la boîte englobante arrondi au demi-mètre (les ovales symétriques retombent exactement sur 0)
     for (const sg of segs) { sg.x0 -= cx; sg.z0 -= cz; if (sg.t === 'A') { sg.cx = sg.x0 + Math.cos(sg.th0) * sg.R * sg.d; sg.cz = sg.z0 - Math.sin(sg.th0) * sg.R * sg.d; } }
     // dimensions publiques
-    O.def = d; O.id = d.id; O.W = W; O.HW = HW; O.bankMax = bankMax; O.R1 = R1;
+    O.def = d; O.id = d.id; O.W = W; O.HW = HW; O.bankMax = segs.reduce((m, q) => (q.banked ? Math.max(m, q.bk) : m), bankMax); O.R1 = R1; O.cx = cx; O.cz = cz;
     O.apronLat = HW + d.apron; O.wallLat = -(HW + d.wallGap + d.apronOuter); O.infLat = HW + d.infield; O.apronOuterLat = d.apronOuter ? -(HW + d.apronOuter) : -HW;
     O.L = d.segs[0][1]; O.R = R1; O.turnLen = Math.PI * R1;
     // stands : principale devant les stands, petites tribunes à l'extérieur des virages à gauche banqués et au milieu de la ligne arrière
@@ -96,16 +96,24 @@ const Track = (() => {
   /* relief (OVALIA 2) : collines douces (gaussiennes) et bosses courtes, en mètres selon s ; la ligne droite des stands reste plate */
   let EL = null, ELn = 0, BUMPS = [];
   function buildElev(d) {
-    const hills = d.hills || [], bumps = d.bumps || [], T = O.total; O.hasRelief = hills.length + bumps.length > 0; EL = null; BUMPS = [];
+    const hills = d.hills || [], bumps = d.bumps || [], prof = d.prof || [], T = O.total; O.hasRelief = hills.length + bumps.length + prof.length > 0; EL = null; BUMPS = [];
     if (!O.hasRelief) return;
     ELn = Math.ceil(T); EL = new Float32Array(ELn + 1); const flat = O.halfL + 25, dist = (a, b) => { let x = Math.abs(a - b) % T; return x > T / 2 ? T - x : x; };
     for (const [u, a] of bumps) { const s = u * T, sw = s > T / 2 ? s - T : s; if (Math.abs(sw) > flat) BUMPS.push({ s, a }); }
     for (let i = 0; i <= ELn; i++) {
       const sw = i > T / 2 ? i - T : i, m = smooth01((Math.abs(sw) - flat) / 140); let h = 0;
       for (const [u, hh, w] of hills) { const sg = w * T, dd = dist(i, u * T); h += hh * Math.exp(-0.5 * (dd / sg) * (dd / sg)); }
+      if (prof.length) h += profAt(prof, i, T);          // hauteur point par point (éditeur 2D)
       h *= m; for (const b of BUMPS) { const dd = dist(i, b.s); if (dd < 4) h += b.a * 0.5 * (1 + Math.cos(Math.PI * dd / 4)); }
       EL[i] = h;
     }
+  }
+  /* profil [u, h] (u de 0 à 1 le long du tour, trié) : on passe d'un point au suivant en douceur (cosinus), en bouclant */
+  function profAt(P, i, T) {
+    const u = i / T, n = P.length; if (n === 1) return P[0][1];
+    let k = n - 1; for (let j = 0; j < n; j++) if (P[j][0] <= u) k = j;
+    const a = P[k], b = P[(k + 1) % n], ua = a[0], ub = b[0] <= ua ? b[0] + 1 : b[0], uu = u < ua ? u + 1 : u;
+    const f = clamp((uu - ua) / Math.max(1e-6, ub - ua), 0, 1); return a[1] + (b[1] - a[1]) * (1 - Math.cos(Math.PI * f)) / 2;
   }
   O.elevAt = (s) => { if (!EL) return 0; const u = ((s % O.total) + O.total) % O.total, i = Math.floor(u), f = u - i; return EL[i] + (EL[Math.min(i + 1, ELn)] - EL[i]) * f; };
   O.slopeAt = (s) => (EL ? (O.elevAt(s + 1.5) - O.elevAt(s - 1.5)) / 3 : 0);
@@ -113,7 +121,7 @@ const Track = (() => {
   O.hasRelief = false;
 
   /* profil du devers le long d'un arc banqué */
-  const bankAt = (sg, t) => (sg.banked ? bankMax * smooth01(t / bankRamp) * smooth01((sg.len - t) / bankRamp) : 0);
+  const bankAt = (sg, t) => (sg.banked ? sg.bk * smooth01(t / bankRamp) * smooth01((sg.len - t) / bankRamp) : 0);
 
   function segAt(uu) {                                   // segment contenant l'abscisse curviligne uu ∈ [0, total)
     let lo = 0, hi = segs.length - 1;
