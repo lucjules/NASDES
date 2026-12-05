@@ -32,8 +32,18 @@ function deform(geo, fn) {   // déforme les sommets d'un BoxGeometry (fn modifi
 
 /* taille de chaque véhicule pour les chocs (m) : longueur, largeur, masse minimale (kg, pilote compris), mesurées sur sa silhouette.
    Avant, tous les véhicules avaient la boîte d'une voiture (4,8 × 1,96 m) : 30 karts sur une piste de 12 m se percutaient sans cesse. */
+/* emplacement du moteur (repère de la voiture : x vers la gauche, y vers le haut, z vers l'avant) : la fumée et le feu en sortent.
+   Moteur avant par défaut ; arrière ou central pour les monoplaces et les prototypes ; à droite du pilote sur un kart */
+const ENGINE_AT = { kart: [-0.37, 0.38, -0.35], mower: [0, 0.75, 0.55], f1: [0, 0.85, -1.3], indy: [0, 0.85, -1.3], fe: [0, 0.6, -1.1], hyper: [0, 0.95, -1.3], proto: [0, 0.95, -1.3],
+  monster: [0, 2.2, 1.3], sprint: [0, 1.05, 1.3], midget: [0, 0.95, 0.95], legends: [0, 0.95, 1.1], smod: [0, 1.05, 1.4], truck: [0, 1.3, 1.9] };
+const engineAt = (car) => ENGINE_AT[car.kind] || [0, 0.9, 1.7];
+let HEAD_LOG = null;          // position du casque du pilote, notée à la construction de la carrosserie (vue cockpit)
 const VEH_DIM = { kart: [1.85, 1.4, 150], mower: [2.05, 1.45, 220], midget: [3.3, 2.0, 450], legends: [3.5, 1.95, 550], smod: [4.0, 2.1, 650], rx: [4.2, 2.0, 1000], mod: [4.3, 2.2, 900], sprint: [4.3, 2.3, 600], monster: [5.1, 3.4, 2000] };
-function setVehDim(car, kind) { const d = VEH_DIM[kind]; car.hl = (d ? d[0] : CFG.car.length) / 2; car.hw = (d ? d[1] : CFG.car.width) / 2; car.minMass = d ? d[2] : 700; }
+/* marche arrière la plus rapide (m/s) : avant, 43 km/h pour tous ; un kart n'en a pas en vrai (le pilote pousse) : on garde un petit recul */
+const VEH_REV = { kart: 2.5, mower: 2.5, midget: 4, sprint: 4, smod: 4, monster: 5 };
+/* empattement (m) : un kart braque bien plus court qu'une voiture */
+const VEH_WB = { kart: 1.05, mower: 1.3, midget: 2.1, legends: 2.2, sprint: 2.3, smod: 2.6, rx: 2.55, mod: 2.7, monster: 3.2 };
+function setVehDim(car, kind) { const d = VEH_DIM[kind]; car.hl = (d ? d[0] : CFG.car.length) / 2; car.hw = (d ? d[1] : CFG.car.width) / 2; car.minMass = d ? d[2] : 700; car.revMax = VEH_REV[kind] || 7; car.wb = VEH_WB[kind] || CFG.car.wheelbase; }
 const carInertia = (car) => car.mass * ((car.hl || CFG.car.length / 2) ** 2 + (car.hw || CFG.car.width / 2) ** 2) / 3;      // rectangle plein : m·(L² + l²)/12
 
 const WHEEL_G = new THREE.CylinderGeometry(0.33, 0.33, 0.34, 10).rotateZ(Math.PI / 2), RIM_G = new THREE.CylinderGeometry(0.2, 0.2, 0.36, 8).rotateZ(Math.PI / 2), EXH_G = new THREE.CylinderGeometry(0.07, 0.07, 0.3, 6).rotateX(Math.PI / 2);
@@ -72,7 +82,7 @@ function buildCarGeometry(bodyHex, accentHex, lv) {
   for (const sx of [-1, 1]) for (const sz of [1.5, -1.5]) {
     B.addGeo(wheelG(), M.makeTranslation(sx * 0.86, 0.33, sz), (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0);       // pneu rond (10 pans), flanc un peu plus clair
     B.addGeo(rimG(), M.makeTranslation(sx * 0.94, 0.33, sz), (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0);              // jante
-    rimSpokes(B, M, sx * 1.12, 0.33, sz, 0.2, hub); WHEEL_LOG.push({ x: sx * 1.1, y: 0.33, z: sz, r: 0.17 });          // Hyper : rayons ; position du disque de frein
+    rimSpokes(B, M, sx * 1.12, 0.33, sz, 0.2, hub); WHEEL_LOG.push({ x: sx * 1.1, y: 0.33, z: sz, r: 0.17, xi: sx * 0.69 });          // Hyper : rayons ; position du disque de frein
   }
   // aileron, lame avant, feux
   if (wg !== 3) B.addGeo(new THREE.BoxGeometry(1.8, 0.07, 0.42), M.makeTranslation(0, wy, -2.2), () => acc, 0, 1);       // pièce 1 : aileron
@@ -217,8 +227,9 @@ function stepCar(car, h) {
   // surface sous la voiture, caractéristiques effectives
   let surf = Track.surfaceAt(pj.lat);
   if (surf === 2 && Track.inPit(pj.s, pj.lat)) surf = 0;     // dalle des stands
+  else if (surf === 2 && Track.gravelAt && Track.gravelAt(pj.s, pj.lat)) surf = 3;          // bac à gravier : on s'y enfonce et on ralentit fort
   car.surface = surf;
-  const gripK = surf === 0 ? 1 : surf === 1 ? PH.gripApron : PH.gripGrass;
+  const gripK = surf === 0 ? 1 : surf === 1 ? PH.gripApron : surf === 3 ? PH.gripGrass * 0.85 : PH.gripGrass;
   const pf = carPerf(car), vMax = pf.vMax, accel = pf.accel, grip = pf.grip * gripK;
 
   // --- longitudinal ---
@@ -234,16 +245,19 @@ function stepCar(car, h) {
   }
   if (brk > 0) {
     if (vf > 0.3) vf = Math.max(0, vf - pf.brake * brk * h);
-    else if (thr <= 0) vf = Math.max(-PH.revMax, vf - PH.revAccel * brk * h);   // marche arrière
+    else if (thr <= 0) vf = Math.max(-(car.revMax || PH.revMax), vf - PH.revAccel * brk * h);   // marche arrière (vitesse propre au véhicule)
   }
   const cap = car.capV || Caution.cap;
   if (cap > 0 && vf > cap + 1) vf = Math.max(cap + 1, vf - 9 * h);           // vitesse imposée sous neutralisation (voiture de sécurité)
-  if (surf === 2) { const d = Math.exp(-PH.grassDrag * h); vf *= d; vl *= d; }
+  if (surf >= 2) { const d = Math.exp(-PH.grassDrag * (surf === 3 ? 2.2 : 1) * h); vf *= d; vl *= d; }
   if (flip) { vf *= Math.exp(-0.9 * h); vl *= Math.exp(-0.7 * h); }               // tonneau : la voiture glisse et ralentit fort
 
   // --- direction : le taux de rotation visé est plafonné par l'adhérence (=> sous-virage, pas de tête-à-queue gratuit)
   const sp = Math.abs(vf);
-  const wGeom = sp * Math.tan(PH.maxSteer) / CFG.car.wheelbase * Math.sign(vf);
+  // nez contre une protection, gaz et volant : les roues avant font pivoter la voiture contre l'obstacle (avant, elle restait plantée)
+  if (car.touchT > 0) car.touchT -= h;
+  const spS = car.touchT > 0 && thr > 0.2 && sp < 2 ? Math.max(sp, 1.6 * thr) : sp;
+  const wGeom = spS * Math.tan(PH.maxSteer) / (car.wb || CFG.car.wheelbase) * (spS > sp ? 1 : Math.sign(vf));
   const S = car.S, KS = Phys.setupK, bal = S ? S.bal * KS : 0, bias = S ? S.bias * KS : 0, stiff = S ? S.stiff * KS : 0;
   const wCap = 1.1 * grip / Math.max(sp, 4) * (1 + 0.012 * bal) * (1 - 0.010 * Math.max(0, -bias) * brk);      // équilibre : sur-vireur = la voiture tourne plus volontiers
   const st = flip ? 0 : clamp(car.steer + car.pull, -1, 1);        // `pull` : la direction dérive après un choc
@@ -294,7 +308,7 @@ function stepCar(car, h) {
    (rx,rz) : point de contact relatif au centre ; (nx,nz) : normale qui pointe vers la voiture.
    Convention : vitesse d'un point = v + ω·(rz, -rx) ; couple d'une impulsion J = rz·Jx - rx·Jz. */
 function resolveContact(car, rx, rz, nx, nz, pen, e, mu, mat) {
-  car.x += nx * pen; car.z += nz * pen;
+  const pc = Math.min(pen, 0.5); car.x += nx * pc; car.z += nz * pc;          // au plus 50 cm par contact : une voiture trop enfoncée est repoussée en douceur, plus téléportée
   const w = car.w;
   let cvx = car.vx + w * rz, cvz = car.vz - w * rx;
   const vn = cvx * nx + cvz * nz;
@@ -331,12 +345,16 @@ function collideWalls(car) {
       const ol = Barriers.outer(_wp.s);
       if (_wp.lat < ol) { pen = ol - _wp.lat; sg = 1; }
       else { const il = Barriers.inner(_wp.s); if (_wp.lat > il) { pen = _wp.lat - il; sg = -1; } }
-      if (pen > worst) { worst = pen; nx = sg * _wp.lx; nz = sg * _wp.lz; rx = cx; rz = cz; mat = sg > 0 ? Barriers.outerMat(_wp.s) : Barriers.innerMat(_wp.s); }
+      let dm = null; const dv = Barriers.divider(_wp.s);          // séparation entre la piste et la voie des stands : on ne coupe plus de l'une à l'autre (sauf une voiture qui va s'arrêter et qu'un choc a laissée côté piste : elle ne reste pas bloquée)
+      if (dv === dv && !(car.pit && car.pit.stage === 'in' && car.pj.lat < dv)) { const DH = Barriers.dividerSpan().half; if (car.pj.lat < dv) { if (_wp.lat > dv - DH && _wp.lat - (dv - DH) > pen) { pen = _wp.lat - (dv - DH); sg = -1; dm = Barriers.dividerMat(); } } else if (_wp.lat < dv + DH && dv + DH - _wp.lat > pen) { pen = dv + DH - _wp.lat; sg = 1; dm = Barriers.dividerMat(); } }
+      if (pen > worst) { worst = pen; nx = sg * _wp.lx; nz = sg * _wp.lz; rx = cx; rz = cz; mat = dm || (sg > 0 ? Barriers.outerMat(_wp.s) : Barriers.innerMat(_wp.s)); }
     }
     if (worst <= 0) break;
+    car.touchT = 0.4;
     const m = mat || BARRIER_MATS.wall;
     if (!m.hard) car.scrapeSoft = true;
-    const vIn = resolveContact(car, rx, rz, nx, nz, worst, m === BARRIER_MATS.wall ? PH.wallE : m.e, m === BARRIER_MATS.wall ? PH.wallMu : m.mu, m);
+    const slow = car.thr > 0.2 && car.vx * car.vx + car.vz * car.vz < 6;          // presque arrêtée contre la protection, on remet les gaz : le nez glisse le long (sinon le frottement la bloquait sur place)
+    const vIn = resolveContact(car, rx, rz, nx, nz, worst, m === BARRIER_MATS.wall ? PH.wallE : m.e, (m === BARRIER_MATS.wall ? PH.wallMu : m.mu) * (slow ? 0.12 : 1), m);
     if (m.soak && vIn > 2) { const kk = 1 - m.soak * Math.min(1, vIn / 18); car.vx *= kk; car.vz *= kk; car.w *= kk; }          // pneus, paille : la protection s'écrase et freine la voiture
   }
 }

@@ -141,7 +141,8 @@ const Game = {
       else { qT = performance.now(); q.textContent = T('CONFIRMER L\'ABANDON ?'); setTimeout(() => { if (qT && performance.now() - qT >= 2900) { q.textContent = T('ABANDONNER LA COURSE'); qT = 0; } }, 3000); }
     });
     document.addEventListener('visibilitychange', () => { if (document.hidden && !this.overlayOpen() && this.race.state !== 'menu') this.setPause(true); });
-    window.addEventListener('resize', () => this.resize());
+    const portraitPause = () => { if (Input.state.touch && innerHeight > innerWidth && !this.paused && this.race.state !== 'menu' && !document.body.classList.contains('inmenu') && !this.overlayOpen()) this.setPause(true); };          // téléphone tourné en vertical pendant la course : pause (un message demande de le tourner)
+    window.addEventListener('resize', () => { this.resize(); portraitPause(); });
     window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 200));
     if (/[?&]debug=1/.test(location.search)) document.body.classList.add('debug');
     if (/[?&]fixedres=1/.test(location.search)) this.perf.adaptive = false;
@@ -166,7 +167,7 @@ const Game = {
   startRace(seed) {
     seed = seed == null ? (Math.random() * 2147483647) | 0 : seed;
     this.seed = seed; this.rng = mulberry32(seed);
-    const R = this.race; R.state = 'grid'; R.t = 0; R.finishCount = 0; R.endT = -1; R.greenTime = 0; R.flag = 'green'; R.flagT = R.clearT = R.noTrigT = 0;
+    const R = this.race; R.state = 'grid'; R.t = 0; R.finishCount = 0; R.endT = -1; R.greenTime = 0; R.wxT0 = null; R.rolling = false; R.flag = 'green'; R.flagT = R.clearT = R.noTrigT = 0;
     Caution.cap = 0; this.flagBanner = null; FX.clear(); Parts.clear(); this._cdN = -1; if (Replay.on.v) this.closeReplay(true); if (Photo.on) this.closePhoto(true);
     this.stats = { mistakes: 0, impacts: 0, heavy: 0, cautions: 0, tows: 0, outs: 0, pits: 0 }; this.pitReq = false; PitCrew.clear();
     $('results').classList.remove('on'); this.hideGarage();
@@ -325,7 +326,7 @@ const Game = {
     Input.setSpeed(Math.hypot(this.player.vx, this.player.vz)); Input.update(dt);
     if (this.calibOpen) this.updateCalib();
     this.updateDraft(dt);
-    if (R.state !== 'menu') { Weather.update(dt, R.state === 'green' ? this.time - R.greenTime : 0); for (const c of this.cars) if (!c.gone) this.fuelStep(c, dt); }
+    if (R.state !== 'menu') { Weather.update(dt, R.state === 'green' ? this.time - (R.wxT0 != null ? R.wxT0 : R.greenTime) : 0); for (const c of this.cars) if (!c.gone) this.fuelStep(c, dt); }
     for (const c of this.cars) { c.scrapeSpd = 0; c.scrapeSoft = false; c.hitCool = Math.max(0, c.hitCool - dt); if (!c.gone && c.ctrl) c.ctrl(c, dt); }
     Impacts.length = 0;
     const n = Math.max(1, Math.ceil(dt * PH.hz)), h = dt / n;
@@ -423,10 +424,10 @@ const Game = {
       const tot = c.dmg;
       if (tot < 18 && c.dz.f < 12) continue;
       c.smokeAcc += (tot < 40 ? 6 : tot < 65 ? 14 : tot < 90 ? 24 : 34) * dt;
-      const sn = Math.sin(c.th), cs = Math.cos(c.th), r = Math.random;
+      const sn = Math.sin(c.th), cs = Math.cos(c.th), r = Math.random, E = engineAt(c), sp = c.kind === 'kart' || c.kind === 'mower' ? 0.25 : 0.7;          // la fumée sort du moteur (avant, arrière ou à côté du pilote)
       while (c.smokeAcc >= 1) {
         c.smokeAcc -= 1;
-        const hx = c.x + sn * 1.7 + (r() - 0.5) * 0.7, hz = c.z + cs * 1.7 + (r() - 0.5) * 0.7, hy = c.y + 0.9;
+        const hx = c.x + sn * E[2] + cs * E[0] + (r() - 0.5) * sp, hz = c.z + cs * E[2] - sn * E[0] + (r() - 0.5) * sp, hy = c.y + E[1];
         if (tot >= 85 && r() < 0.3) FX.smoke(hx, hy, hz, c.vx * 0.9, 2.4, c.vz * 0.9, 0.55, 0.5, 1, 0.5 + 0.35 * r(), 0.1, 0.9);              // flammes
         else { const g = tot >= 60 ? 0.13 : 0.55; FX.smoke(hx, hy, hz, c.vx * 0.92 + (r() - 0.5), 1 + r(), c.vz * 0.92 + (r() - 0.5), 0.5 + 0.5 * tot / 100, 1.6 + r(), g, g, g, 0.6); }   // fumée
       }
@@ -659,7 +660,7 @@ const Game = {
   applyScene(id) {
     const k = CFG.career.skies[id] || CFG.career.skies.day;
     this.scene.background.setHex(k.bg); this.scene.fog.color.setHex(k.bg);
-    this.hemi.intensity = k.hemi * LUX; this.sun.intensity = k.sun * LUX; this.sun.color.setHex(k.sunCol); this.sky.material.color.setHex(k.tint); if (this.clouds) { this.clouds.material.color.setHex(k.tint); this.clouds.material.opacity = id === 'night' ? 0.35 : id === 'grey' ? 0.95 : 0.85; }
+    this.hemi.intensity = k.hemi * LUX; this.hemi.color.setHex(id === 'night' ? 0x9fb0e0 : 0xffffff); this.hemi.groundColor.setHex(id === 'night' ? 0x4a5a4a : 0x8ea083); this.sun.intensity = k.sun * LUX; this.sun.color.setHex(k.sunCol);          // nuit : lumière ambiante bleutée et faible this.sky.material.color.setHex(k.tint); if (this.clouds) { this.clouds.material.color.setHex(k.tint); this.clouds.material.opacity = id === 'night' ? 0.35 : id === 'grey' ? 0.95 : 0.85; }
     this.look = { bg: new THREE.Color(k.bg), tint: new THREE.Color(k.tint), hemi: k.hemi, sun: k.sun, fog: k.fog || 1, night: id === 'night' };
     Night.apply(id === 'night');
   },
@@ -1150,7 +1151,7 @@ const Game = {
       if (idx >= 1) {
         c.lastLap = tCross - c.lapStart;
         if (!(c.bestLap <= c.lastLap)) c.bestLap = c.lastLap;
-        if (c === this.player) { this.onPlayerLap(idx, c.lastLap, c.rank); if (idx < R.laps) this.toast(T('Tour {n} : {t}', { n: idx, t: fmtTime(c.lastLap) }), 2200); }
+        if (c === this.player && !R.rolling) { this.onPlayerLap(idx, c.lastLap, c.rank); if (idx < R.laps) this.toast(T('Tour {n} : {t}', { n: idx, t: fmtTime(c.lastLap) }), 2200); }
       }
       if (idx >= 1 && Phys.fuel) { const used = c.fuelAtLap - c.fuel; if (used > 0.8) c.fuelPerLap = c.fuelPerLap ? 0.6 * c.fuelPerLap + 0.4 * used : used; c.fuelAtLap = c.fuel; }
       c.lapStart = tCross; c.lapIdx = idx;
@@ -1196,13 +1197,13 @@ const Game = {
       const p = this.player, set = (id, v) => { const el = $(id); if (el._v !== v) { el._v = v; el.textContent = v; } };
       set('spd', String(this.speedOut(Math.hypot(p.vx, p.vz))));
       set('gearN', p.gear ? String(p.gear) : 'N'); { const rf = $('rpmFill'), w = Math.round(clamp(p.rpm || 0, 0, 1) * 100) + '%'; if (rf._w !== w) { rf._w = w; rf.style.width = w; rf.classList.toggle('red', (p.rpm || 0) > 0.95); } }
-      { const me = $('mech'); let t = '', cls = ''; if (p.flat) { t = T('CREVAISON'); cls = 'bad'; } else if (p.heat > 108) { t = T('MOTEUR {n} °C', { n: Math.round(p.heat) }); cls = p.heat > 122 ? 'bad' : 'warn'; } else if (p.lost & 2) t = T('AILERON PERDU'); else if (p.lost & 4) t = T('LAME AVANT PERDUE');
+      { const me = $('mech'); let t = '', cls = ''; if (p.flat) { t = T('CREVAISON'); cls = 'bad'; } else if (p.heat > 108) { t = T('MOTEUR {n} °C', { n: Math.round(p.heat) }); cls = p.heat > 122 ? 'bad' : 'warn'; } else if (p.lost & 2) t = T(partLost(p, 1)); else if (p.lost & 4) t = T(partLost(p, 2));
         if (me._t !== t) { me._t = t; me.textContent = t; me.className = cls; me.style.display = t ? 'block' : 'none'; } }
       set('posN', 'P' + p.rank); set('posT', '/' + N);
       set('lapNo', T('TOUR {a}/{b}', { a: Math.min(p.lapNo, R.laps), b: R.laps }));
       set('lapCur', p.lapIdx >= 0 ? fmtTime(this.time - p.lapStart) : '0:00.0');   // le chrono part à la ligne
       set('lapLast', fmtTime(p.lastLap)); set('lapBest', fmtTime(p.bestLap));
-      set('surf', p.surface === 2 ? T('HORS PISTE') : p.surface === 1 ? T('ACCOTEMENT') : '');
+      set('surf', p.surface === 3 ? T('BAC À GRAVIER') : p.surface === 2 ? T('HORS PISTE') : p.surface === 1 ? T('ACCOTEMENT') : '');
       set('mode', R.flag === 'yellow' ? T('DRAPEAU JAUNE') : this.mode === 'career' ? T('S{s} · MANCHE {a}/{b}', { s: this.career.season, a: Math.min(this.rnd + 1, Career.races(this.career)), b: Career.races(this.career) }) : T('COURSE'));
       $('assistTag').classList.toggle('on', Assist.active > 0.3 && R.state === 'green');
       { let w = '', hard = false; const v = Math.hypot(p.vx, p.vz);
@@ -1345,8 +1346,8 @@ const Game = {
     { const el = $('speedfx'), sf = this.profile.opt.sfx, v = Math.hypot(p.vx, p.vz), on = sf > 0 && !this.profile.opt.motion && !this.paused && !Photo.on && !Replay.on.v && ChaseCam.mode < 4 && (this.race.state === 'green' || this.race.state === 'finished') && !this.overlayOpen();
       const op = on ? clamp((v - 50) / 26, 0, 1) * (sf === 2 ? 0.55 : 0.3) : 0; if (Math.abs((el._op || 0) - op) > 0.01) { el._op = op; el.style.opacity = op.toFixed(2); }
       if (op > 0) el.style.transform = 'scale(' + (1 + Math.random() * 0.03).toFixed(3) + ') rotate(' + ((Math.random() - 0.5) * 2).toFixed(2) + 'deg)'; }
-    const hideBody = ChaseCam.mode === 3 && this.race.state !== 'menu' && !Photo.on && !Replay.on.v && !this.overlayOpen();       // cockpit : on est dans la voiture
-    if (hideBody && !p.gone) p.group.visible = false; else if (this._hid) p.group.visible = !p.gone;
+    const hideBody = ChaseCam.mode === 3 && this.race.state !== 'menu' && !Photo.on && !Replay.on.v && !this.overlayOpen();       // cockpit : on est dans la voiture, à la place du pilote
+    Cockpit.set(this, hideBody && !p.gone ? p : null);          // la voiture reste visible (capot, roues) ; volant, mains et tableau de bord (15zb-vehicules.js)
     this._hid = hideBody;
     if (Duo.on) { Duo.render(this); if (Photo.shot) Photo.save(this.renderer.domElement); return; }
     Post.render(this, this.scene, cam);          // Hyper : post-traitement (sinon rendu direct)

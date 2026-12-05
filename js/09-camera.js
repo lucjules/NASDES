@@ -23,10 +23,10 @@ const ChaseCam = {
     this.heading += normAngle(tgt - this.heading) * (1 - Math.exp(-dt * 6));
     const hx = Math.sin(this.heading), hz = Math.cos(this.heading);
     const M = this.modes[this.mode];
-    if (this.mode === 3) {       // cockpit : yeux du pilote, légèrement vers l'intérieur du virage ; la carrosserie du joueur est masquée (pare-brise propre)
-      const fx = Math.sin(car.th), fz = Math.cos(car.th);
-      this.pos.set(car.x + fx * 0.15, car.y + 1.12, car.z + fz * 0.15);
-      this.look.set(car.x + hx * 30, car.y + 1.0, car.z + hz * 30);
+    if (this.mode === 3) {       // cockpit : dans les yeux du pilote (position de son casque, propre à chaque véhicule), regard légèrement vers l'intérieur du virage
+      const fx = Math.sin(car.th), fz = Math.cos(car.th), h = car.head, ex = h ? h[0] : 0, ey = h ? h[1] + 0.06 : 1.12, ez = h ? h[2] + 0.12 : 0.15;
+      this.pos.set(car.x + fx * ez + fz * ex, car.y + ey, car.z + fz * ez - fx * ex);
+      this.look.set(car.x + hx * 30 + fz * ex, car.y + ey - 30 * Math.tan((typeof Cockpit !== 'undefined' ? Cockpit.down(car) : 3) * Math.PI / 180), car.z + hz * 30 - fx * ex);
     } else if (this.mode < 2) {
       const dist = M.dist + spd * 0.025, hgt = M.h + spd * 0.012;
       this.pos.x = car.x - hx * dist; this.pos.z = car.z - hz * dist;

@@ -79,6 +79,7 @@ function trackGorge(x, z) { return !!Feat.gorge && gorgeDist(x, z) < Feat.gorge.
       if (st != null) Feat.brg.push([st, Track.total]);
     }
     if (Feat.tun.length || Feat.brg.length) O.stands = O.stands.filter(([a, b]) => { for (let s = a - 20; s <= b + 20; s += 8) if (trackTunnel(s) || trackBridge(s)) return false; return true; });          // pas de tribune dans un tunnel ni sur le pont
+    O.stands = standsClear(O); O.gravel = gravelZones(O);
     return O;
   };
 }
@@ -93,6 +94,50 @@ function trackGorge(x, z) { return !!Feat.gorge && gorgeDist(x, z) < Feat.gorge.
 }
 
 /* ---------- terrain : grille en relief autour de la piste (même relief que le décor soulevé), vallée de la rivière ---------- */
+let TERRAIN = null;          // grille de hauteurs du dernier terrain construit (pour poser des objets sur le vrai sol)
+/* hauteur du sol en (x, z) : le terrain en relief s'il existe, sinon le relief de la piste qui retombe au loin */
+function groundAt(x, z) {
+  const T = TERRAIN;
+  if (T && T.def === Track.def) {
+    const gx = clamp((x - T.x0) / T.cell, 0, T.nx - 1e-6), gz = clamp((z - T.z0) / T.cell, 0, T.nz - 1e-6), i = Math.floor(gx), j = Math.floor(gz), fx = gx - i, fz = gz - j, H = T.H, W = T.W;
+    return (H[j * W + i] * (1 - fx) + H[j * W + i + 1] * fx) * (1 - fz) + (H[(j + 1) * W + i] * (1 - fx) + H[(j + 1) * W + i + 1] * fx) * fz - 0.32;
+  }
+  if (!Track.hasRelief) return 0;
+  const pj = groundAt._pj || (groundAt._pj = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 }); Track.project(x, z, pj, pj.s);
+  const a = Math.abs(pj.lat) - (Track.HW + 14); return Track.elevAt(pj.s) * (a <= 0 ? 1 : 1 - smooth01(a / 90));
+}
+/* une tribune ne se construit que sur un terrain qui appartient à SA portion de piste : pas coincée entre deux bouts de route
+   (avant, au Col, la tribune de la ligne droite arrière était posée entre l'aller et le retour de l'épingle : le sol sous elle
+   suivait l'autre route, 22 m plus bas, et son toit penchait comme une grande dalle grise qui flotte) */
+function standsClear(O) {
+  const lat0 = O.wallLat - 30.5, pj = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 }, f = {}, out = [];
+  for (const [a, b, t] of O.stands) {
+    const l1 = lat0 + 2.5, l2 = lat0 - t * 1.8 - 6;
+    const ok = (s) => { const sw = ((s % O.total) + O.total) % O.total, e0 = O.hasRelief ? O.elevAt(sw) : 0; O.frame(sw, f);
+      for (let l = l1; l >= l2; l -= 3) { O.project(f.x + f.lx * l, f.z + f.lz * l, pj, sw); if (Math.abs(O.wrapDelta(pj.s, sw)) < 60) continue;
+        if (Math.abs(pj.lat) < O.HW + 12 || (O.hasRelief && Math.abs(O.elevAt(pj.s) - e0) > 1.5)) return false; }          // une autre route dessous, ou un sol à une autre hauteur
+      return true; };
+    let st = null; const mn = Math.min(30, b - a - 1);
+    for (let s = a; s < b; s += 4) { const g = ok(s); if (g && st === null) st = s; if (!g && st !== null) { if (s - st >= mn) out.push([st, s, t]); st = null; } }
+    if (st !== null && b - st >= mn) out.push([st, b, t]);
+  }
+  return out;
+}
+/* bacs à gravier à l'extérieur des virages des circuits routiers (avant : de l'herbe partout, sans terre ni gravier) :
+   [s début, s fin, latéral min, latéral max]. Ils ralentissent fort (05-car.js : surface 3) */
+const GRAVEL_THEMES = new Set(['city', 'urban', 'port', 'riviera', 'driftzone', 'scrap', 'stadium', 'bowl', 'ice', 'quarry', 'rx', 'fair', 'old', 'friday', 'giant', 'town', 'ring', 'brick']);
+function gravelZones(O) {
+  const d = O.def, out = []; if (!d || !d.segs || d.bankDeg >= 3 || O.dirt || d.surface === 'ice' || d.mixed || O.cross || GRAVEL_THEMES.has(d.theme)) return out;
+  const AO = d.apronOuter || 0;
+  for (let k = 0; k < d.segs.length; k++) {
+    const g = d.segs[k]; if (g[0] !== 'A' || Math.abs(g[1]) < 30 || g[2] > 170) continue;
+    const s0 = segS(d, k, 0.3), s1 = segS(d, k, 1) + clamp(g[2] * 0.45, 14, 45);
+    if (g[1] > 0) { const a = O.wallLat + 0.6, b = -(O.HW + AO + 1.2); if (AO > 0 && b - a >= 2.5) out.push([s0, s1, a, b]); }          // (sans bas-côté extérieur, c'est un dégagement en asphalte)          // virage à gauche : l'extérieur est à droite (mur extérieur)
+    else { const a = O.apronLat + 1.2, b = Math.min(O.infLat - 0.8, a + 22); if (b - a >= 2.5) out.push([s0, s1, a, b]); }
+  }
+  return out;
+}
+Track.gravelAt = (s, lat) => { const G = Track.gravel; if (!G || !G.length) return false; for (const g of G) if (lat > g[2] && lat < g[3] && Track.wrap(s - g[0]) <= g[1] - g[0]) return !Track.inPit(s, lat); return false; };
 function buildTerrain(parent, LV) {
   const d = Track.def, P = d.pal || {}, HW = Track.HW, o = {}, pj = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 };
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
@@ -113,6 +158,7 @@ function buildTerrain(parent, LV) {
     if (i === 0 || j === 0 || i === nx || j === nz) h = -1.3;          // bord : rejoint le sol plat
     H[k] = h; pos[k * 3] = x; pos[k * 3 + 1] = h - 0.32; pos[k * 3 + 2] = z;
   }
+  TERRAIN = { def: Track.def, x0, z0, cell, W, nx, nz, H };
   const g1 = rgb(P.grass ? P.grass[0] : 0x3aa25b), g2 = rgb(P.grass ? P.grass[1] : 0x349655), rock = rgb(P.rock || 0x8a8478), snow = [0.94, 0.96, 0.99], snowL = P.snowLine || 1e9;
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     const k = j * W + i, hx = H[j * W + Math.min(i + 1, nx)] - H[j * W + Math.max(i - 1, 0)], hz = H[Math.min(j + 1, nz) * W + i] - H[Math.max(j - 1, 0) * W + i], sl = Math.hypot(hx, hz) / (2 * cell);

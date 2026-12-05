@@ -20,6 +20,8 @@ QUICK_SKIES.length = 0;
 QUICK_SKIES.push(['dawn', 'Aube'], ['day', 'Jour'], ['hot', 'Plein soleil'], ['golden', 'Fin d\'après-midi'], ['dusk', 'Crépuscule'], ['night', 'Nuit'], ['grey', 'Couvert']);
 /* une course longue (4 min et plus) qui part à l'aube ou en fin de journée voit le ciel changer */
 const SKY_PATH = { dawn: ['dawn', 'day'], golden: ['golden', 'dusk', 'night'], dusk: ['dusk', 'night'] };
+const SKY_SUN = (k) => (k === 'night' ? -1 : k === 'hot' ? 12 : k === 'grey' ? 2 : k === 'dusk' ? 3 : 8);          // mêmes valeurs que Weather.make
+const SKY_AIR = (k) => (k === 'night' ? -9 : k === 'hot' ? 5 : k === 'grey' || k === 'dusk' ? -3 : 0);
 
 /* ---------- foule en 3D (Hyper) : un spectateur par place, instancié, qui se lève quand ça bouge ---------- */
 const CROWD_U = { uTime: { value: 0 }, uCheer: { value: 0.35 } };
@@ -169,6 +171,10 @@ const Amb = (() => {
     const P = evo.path, x = clamp(u, 0, 1) * (P.length - 1), i = Math.min(P.length - 2, Math.floor(x)), f = x - i, a = CFG.career.skies[P[i]], b = CFG.career.skies[P[i + 1]], L = G.look; if (!L) return;
     L.bg.setHex(a.bg).lerp(C1.setHex(b.bg), f); L.tint.setHex(a.tint).lerp(C1.setHex(b.tint), f); L.hemi = lerp(a.hemi, b.hemi, f); L.sun = lerp(a.sun, b.sun, f); L.fog = lerp(a.fog || 1, b.fog || 1, f);
     G.sun.color.setHex(a.sunCol).lerp(C1.setHex(b.sunCol), f); if (G.clouds) G.clouds.material.color.copy(L.tint);
+    // l'air et la piste se refroidissent avec le ciel (avant : piste à 37 °C une fois la nuit tombée)
+    if (evo.sun0 == null) { evo.sun0 = Weather.sun; evo.air0 = Weather.tAir; }
+    Weather.sun = Math.max(-1, evo.sun0 + lerp(SKY_SUN(P[i]), SKY_SUN(P[i + 1]), f) - SKY_SUN(P[0]));
+    Weather.tAir = evo.air0 + lerp(SKY_AIR(P[i]), SKY_AIR(P[i + 1]), f) - SKY_AIR(P[0]);
     const night = P[i + 1] === 'night' ? f > 0.6 : P[i] === 'night'; if (night !== !!L.night) { L.night = night; Night.apply(night); if (night) G.toast(T('Les projecteurs s\'allument'), 1800); }
   }
   /* ---- trajectoire : position latérale moyenne des voitures, par tranche de 8 m ---- */
@@ -226,7 +232,7 @@ const Amb = (() => {
     if (pud && pud.material.envMap !== env) { pud.material.envMap = env; pud.material.needsUpdate = true; }
     WET.uEnv.value = on && cube ? cube.texture : null;
   }
-  /* ---- disques de frein qui rougissent (Hyper) ---- */
+  /* ---- disques de frein qui rougissent (Hyper) ; ceux des roues avant braquent avec elles (15zb-vehicules.js) ---- */
   function buildBrakes(G) {
     const n = G.cars.length * 4; heat = new Float32Array(G.cars.length);
     brakes = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 0.025, 18).rotateZ(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), n);
@@ -238,7 +244,7 @@ const Amb = (() => {
       const c = G.cars[i]; if (!c || c.absent || c.gone || !c.group.visible || !c.wheels) continue;
       const v = Math.abs(c.vf || 0), h = heat[i] = clamp(heat[i] + (c.brk > 0.2 ? c.brk * v / 55 * 1.4 : 0) * dt - (0.18 + v * 0.004) * dt, 0, 1); if (h < 0.04) continue;
       CC.setRGB(h, h * h * 0.42, h * h * h * h * 0.12); c.pivot.updateMatrixWorld();
-      for (const w of c.wheels) { if (k >= brakes.instanceMatrix.count) break; M5.makeScale(1, w.r, w.r).premultiply(M4.makeTranslation(w.x, w.y, w.z)).premultiply(c.pivot.matrixWorld); brakes.setMatrixAt(k, M5); brakes.setColorAt(k, CC); k++; }
+      for (const w of c.wheels) { if (k >= brakes.instanceMatrix.count) break; M5.makeScale(1, w.r, w.r).premultiply(M4.makeTranslation(w.x, w.y, w.z)); if (w.ry) M5.premultiply(M4.makeTranslation(-w.cx, 0, -w.z)).premultiply(M4.makeRotationY(w.ry)).premultiply(M4.makeTranslation(w.cx, 0, w.z)); M5.premultiply(c.pivot.matrixWorld); brakes.setMatrixAt(k, M5); brakes.setColorAt(k, CC); k++; }
     }
     brakes.count = k; if (k) { brakes.instanceMatrix.needsUpdate = true; if (brakes.instanceColor) brakes.instanceColor.needsUpdate = true; }
   }
@@ -254,7 +260,8 @@ const Amb = (() => {
   /* ---- branchements ---- */
   function onStart(G) {
     const sky = G.raceSky(), path = SKY_PATH[sky], dur = G.race.laps * (Track.def.lapEst || 30);
-    evo = path && dur >= 240 && !G.special && !G.practice && !(typeof Tuto !== 'undefined' && Tuto.on) ? { path, dur } : null; green = 0;
+    // le ciel évolue aussi en endurance et sur les manches courtes (avant : jamais sous 4 min, jamais en mode Endurance)
+    evo = path && dur >= 150 && (!G.special || G.special.id === 'endu') && !G.practice && !(typeof Tuto !== 'undefined' && Tuto.on) ? { path, dur } : null; green = 0;
     if (Track.id !== trackId || !bins || !strip || strip.parent !== G.envGroup) { trackId = Track.id; lineReset(); buildStrip(G); buildPuddles(G); }
     if (heat) heat.fill(0);
     fxK = Look.level >= 4 ? 2 : 1;
@@ -262,7 +269,10 @@ const Amb = (() => {
   }
   function update(G, dt) {
     frame++; const R = G.race, L = Look.level;
-    if (evo && R.state === 'green') { green += dt; skyBlend(G, green / evo.dur); }
+    if (evo && R.state === 'green') {          // avance selon le temps ou selon la distance du meneur (les voitures rapides finissaient avant la nuit) : la nuit tombe vers 85 % de la course
+      green += dt; let lead = 0; for (const c of G.cars) if (!c.absent && !c.gone && c.dist > lead) lead = c.dist;
+      skyBlend(G, Math.max(green / evo.dur, lead / Math.max(1, R.laps * Track.total) / 0.85));
+    }
     if (G.clouds) G.clouds.rotation.y += dt * (0.004 + (Weather.windSpd || 0) * 0.0012);          // les nuages dérivent
     CROWD_U.uTime.value += dt; CROWD_U.uCheer.value = R.state === 'finished' ? 1 : R.state === 'green' ? 0.45 : 0.25;
     const w = Weather.wet || 0; WET.uWet.value = w; WET.uWetR.value = L >= 4 ? w * 0.55 : 0;

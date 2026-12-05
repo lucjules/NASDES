@@ -109,7 +109,7 @@ const Rules = {
     R.cphase = 'restart'; R.restartT = 0; PaceCar.leave();
     G.flagBanner = { txt: 'RELANCE EN DOUBLE FILE', cls: 'yel', until: G.time + 2.4 };
     const run = G.order.filter((c) => !c.gone && !c.out && !c.pit), k = run.indexOf(G.player);
-    if (k >= 0) G.toast(T('Relance : file {f}, P{r}', { f: T(k % 2 === 0 ? 'intérieure' : 'extérieure'), r: k + 1 }), 2600);
+    if (k >= 0) G.toast(T(R.cwhy === 'start' || R.cwhy === 'formation' ? 'Départ lancé : file {f}, P{r}' : 'Relance : file {f}, P{r}', { f: T((G.player.startLane && R.rolling ? G.player.startLane > 0 : k % 2 === 0) ? 'intérieure' : 'extérieure'), r: k + 1 }), 2600);
   },
   greenFlag(G) {
     const R = G.race, ld = G.order.find((c) => !c.gone && !c.out);

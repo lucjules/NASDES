@@ -99,6 +99,7 @@ Object.assign(Game, {
     $('tQuickSub').textContent = T(TRACKS[tid].name) + ' · ' + T((CAT[q.cat] || CAT.stock).name) + (L ? ' · ' + T(L.opts[q.laps]) : '');
     $('tPlayArt').innerHTML = carArt(this); $('tQuickArt').innerHTML = trackSvg(tid);
     $('tOff').textContent = Save.ok ? T('Sauvegarde automatique') : T('Sauvegarde indisponible');
+    $('tKeys').textContent = c ? T('Entrée : reprendre la carrière') : T('Entrée : nouvelle carrière');          // avant : « reprendre la carrière » même sans carrière (caché sur écran tactile, voir style.css)
   },
   /* Entrée à l'accueil : reprend la dernière carrière, sinon ouvre la liste */
   titleEnter() { const c = Save.careers()[0]; if (c) this.openCareerId(c.id); else this.showCareers(); },

@@ -169,3 +169,13 @@ const Mech = (() => {
   }
   return { reset, perf, impact, runOver, step, puncture, blowEngine, detach, startFlip, get failOn() { return failOn; }, set failOn(v) { failOn = !!v; } };
 })();
+
+/* nom de la pièce perdue, selon le véhicule (n° 1 : à l'arrière ou sur le toit, n° 2 : à l'avant) : plus de « lame avant » sur un kart */
+const PART_LOST = {
+  _: ['AILERON PERDU', 'LAME AVANT PERDUE'], truck: ['AILERON PERDU', 'PARE-CHOCS AVANT PERDU'], vintage: ['BECQUET PERDU', 'PARE-CHOCS AVANT PERDU'],
+  mod: ['AILERON DE TOIT PERDU', 'BAVETTE AVANT PERDUE'], sprint: ['AILERON DE TOIT PERDU', 'AILERON AVANT PERDU'], smod: ['AILERON DE TOIT PERDU', 'PIÈCE AVANT PERDUE'],
+  f1: ['AILERON ARRIÈRE PERDU', 'AILERON AVANT PERDU'], indy: ['AILERON ARRIÈRE PERDU', 'AILERON AVANT PERDU'], fe: ['AILERON ARRIÈRE PERDU', 'AILERON AVANT PERDU'],
+  kart: ['PARE-CHOCS ARRIÈRE PERDU', 'CARÉNAGE AVANT PERDU'], midget: ['PARE-CHOCS ARRIÈRE PERDU', 'PIÈCE AVANT PERDUE'], legends: ['PIÈCE ARRIÈRE PERDUE', 'PARE-CHOCS AVANT PERDU'],
+  derby: ['PIÈCE ARRIÈRE PERDUE', 'PARE-CHOCS AVANT PERDU'], monster: ['AILERON PERDU', 'PIÈCE AVANT PERDUE'], mower: ['PIÈCE ARRIÈRE PERDUE', 'PIÈCE AVANT PERDUE'],
+};
+const partLost = (car, id) => (PART_LOST[car.kind] || PART_LOST._)[id === 1 ? 0 : 1];

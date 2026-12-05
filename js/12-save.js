@@ -2,7 +2,7 @@
 /* =====================================================================
    9a. SAUVEGARDE (localStorage, tolérante aux erreurs), PRIX, CONTRATS DE SPONSORS
    ===================================================================== */
-const fmtMoney = (n) => '$ ' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const fmtMoney = (n) => { const v = String(Math.round(n)); return I18N.lang === 'en' ? '€' + v.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : v.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + '\u00a0€'; };          // l'euro, pas le dollar (jeu en français) : « 12 500 € »
 const pct1 = (x) => x.toFixed(1).replace('.', ',');
 const upgradePrice = (cat, level) => Math.round(CFG.eco.up[cat].base * Math.pow(CFG.eco.up[cat].grow, level) / 50) * 50;   // prix du passage de `level` à `level + 1`
 
@@ -24,7 +24,7 @@ const Save = (() => {
   const garage = () => ({ money: CFG.eco.startMoney, up: { engine: 0, tires: 0, body: 0, crew: 0 }, br: { engine: 0, tires: 0, body: 0, crew: 0 }, setup: setupDefaults(), raceNo: 1, stats: { races: 0, wins: 0, podiums: 0, dnf: 0, passes: 0, earned: 0, bestLap: 0 } });
   const careerDefaults = () => { const o = careerBase(); o.cars = { std: { up: o.up, br: o.br } }; if (typeof CareerLife !== 'undefined') Object.assign(o, CareerLife.defaults()); if (typeof Career4 !== 'undefined') Object.assign(o, Career4.defaults()); return o; };
   const careerBase = () => Object.assign(garage(), typeof Career2 !== 'undefined' ? Career2.defaults() : {}, {
-    id: '', cat: 'stock', created: 0, played: 0, hall: [], skill: 50, seasonLen: 1, raceLen: 1, rules: sanRules(null), aids: { assist: -1, autogas: -1, hint: -1 }, car: 'std', owned: ['std'], cars: {}, debt: 0,
+    id: '', cat: 'stock', created: 0, played: 0, hall: [], skill: 50, seasonLen: 1, raceLen: 1, ez: 0, rules: sanRules(null), aids: { assist: -1, autogas: -1, hint: -1 }, car: 'std', owned: ['std'], cars: {}, debt: 0,
     started: false, level: 1, phys: 0, seed: 1, season: 1, div: 0, sid: 1, round: 0, rival: 1,
     table: {}, hist: [], contract: null, coach: { adj: 0, form: [] }, last: null, summary: null,
     drivers: {}, tr: TEAMS.map((t) => t.base), team: 1, contractLeft: 0, salary: 0, sat: 60, rep: 10, offers: [], news: [], legends: [], story: { seen: {}, log: [], pending: [] }, records: {}, totals: { races: 0, wins: 0, podiums: 0, dnf: 0, titles: 0, laps: 0 }, rd: { pts: 0, aero: 0, engine: 0, chassis: 0, focus: 'engine', budget: 1 }, staff: { eng: 0, tech: 0 } });
@@ -69,7 +69,7 @@ const Save = (() => {
     }
     sanMetaCareer(c, o); Career2.sanitize(c, o); o.hall = Career2.sanHall(c.hall);
     /* OVALIA 2 : règles et niveau propres à la carrière, voitures (améliorations par voiture), dette */
-    o.skill = int(c.skill, 0, 100, 50); o.seasonLen = int(c.seasonLen, 0, 2, 1); o.raceLen = int(c.raceLen, 0, 2, 1); o.rules = sanRules(c.rules); o.debt = int(c.debt, 0, 1e9, 0);
+    o.skill = int(c.skill, 0, 100, 50); o.seasonLen = int(c.seasonLen, 0, 2, 1); o.raceLen = int(c.raceLen, 0, 2, 1); o.ez = int(c.ez, 0, 1, 0); o.rules = sanRules(c.rules); o.debt = int(c.debt, 0, 1e9, 0);
     if (c.aids && typeof c.aids === 'object') for (const k of QA) o.aids[k] = int(c.aids[k], -1, OPT_MAX[k], -1);
     const MODELS = typeof CAR_MODELS !== 'undefined' ? CAR_MODELS.map((m) => m.id) : ['std'];
     o.owned = Array.isArray(c.owned) ? c.owned.filter((id, i, a) => MODELS.includes(id) && a.indexOf(id) === i) : ['std']; if (!o.owned.includes('std')) o.owned.unshift('std');

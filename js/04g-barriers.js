@@ -54,7 +54,7 @@ const Barriers = (() => {
     const d = Track.def, n = Math.max(8, Math.ceil(Track.total)), P = plan(d, disc), HW = Track.HW;
     Object.assign(R, { def: d, total: Track.total, n, disc, oLat: new Float32Array(n), oMat: new Uint8Array(n), iLat: new Float32Array(n), iMat: new Uint8Array(n), runs: [], plan: P });
     const M = (m) => BARRIER_LIST.indexOf(m);
-    const tyreR = new Float32Array(n), tyreS = new Int8Array(n);
+    const tyreR = new Float32Array(n), tyreS = new Int8Array(n), regL = new Float32Array(n), regM = new Uint8Array(n);
     if (P.cornerTyres) for (let k = 0; k < n; k++) { const t = turn(k + 0.5); if (t.r < P.cornerTyres) { tyreR[k] = 1; tyreS[k] = t.side; } }
     // un virage de quelques mètres ne fait pas un mur de pneus ; on prolonge un peu en sortie de virage (là où l'on tire tout droit)
     if (P.cornerTyres) { const ext = new Int8Array(n); for (let k = 0; k < n; k++) if (tyreR[k]) for (let j = 0; j <= 18; j++) { const q = (k + j) % n; if (!tyreR[q] && !ext[q]) ext[q] = tyreS[k]; } for (let k = 0; k < n; k++) if (ext[k] && !tyreR[k]) { tyreR[k] = 1; tyreS[k] = ext[k]; } }
@@ -68,6 +68,23 @@ const Barriers = (() => {
         else if (!pz && pitIn === Track.infLat) { iL = Track.infLat - 1.25; iM = M('tyre'); }                 // virage à droite : pneus devant la barrière intérieure
       }
       R.oLat[k] = oL; R.oMat[k] = oM; R.iLat[k] = iL; R.iMat[k] = iM;
+      // barrière intérieure « normale » (sans les stands) : sert aux biais d'entrée et de sortie
+      let rL = Track.infLat, rM = M(P.inner);
+      if (P.kartLine) { rL = HW + 1.6 - 0.42; rM = M('tyre'); } else if (P.hayLine) { rL = HW + 1.3 - 0.3; rM = M('hay'); } else if (tyreR[k] && tyreS[k] < 0) { rL = Track.infLat - 1.25; rM = M('tyre'); }
+      regL[k] = rL; regM[k] = rM;
+    }
+    // entrée et sortie des stands : la barrière intérieure rejoint la ligne du circuit en biais (avant : elle passait d'un coup
+    // de 18 m à 7 m, 12 m après la sortie, et éjectait le kart encore dans la voie) ; une ligne de pneus guide vers la piste
+    const PT = CFG.pit;
+    if (PT.K && !PT.none) {
+      const T = clamp(Track.HW * 3, 18, 40), wide = PT.laneOut + 1.2, tyre = M('tyre'), soft = (m) => (BARRIER_LIST[m] === 'hay' ? m : tyre);
+      for (let d = 0; d <= T; d += 0.5) {
+        const t = smooth01(d / T);
+        for (const s of [PT.exitS + d, PT.entryS - d]) {
+          const k = idx(s); if (!(regL[k] < wide)) continue;
+          R.iLat[k] = lerp(wide, regL[k], t); R.iMat[k] = soft(regM[k]);
+        }
+      }
     }
     // tronçons continus (pour le dessin)
     for (const side of [-1, 1]) {
@@ -88,7 +105,14 @@ const Barriers = (() => {
   function inner(s) { return ok() ? R.iLat[idx(s)] : (Track.innerAt ? Track.innerAt(s) : Track.infLat); }
   function outerMat(s) { return BARRIER_MATS[ok() ? BARRIER_LIST[R.oMat[idx(s)]] : 'wall']; }
   function innerMat(s) { return BARRIER_MATS[ok() ? BARRIER_LIST[R.iMat[idx(s)]] : 'wall']; }
-  return { build, outer, inner, outerMat, innerMat, plan, turn, get runs() { return R.runs; }, get data() { return R; } };
+  /* séparation entre la piste et la voie des stands (karting, tondeuses, circuits routiers et de ville), ouverte aux bretelles ; NaN : aucune */
+  const DIV_KINDS = { kart: 'tyre', mower: 'hay', garage: 'wall', street: 'wall' };
+  let dvC = null, dvA = NaN, dvB = NaN, dvL = NaN, dvKind = '';
+  function dividerSpan() { const PT = CFG.pit; if (PT.laneStart === dvA && PT.laneEnd === dvB && PT.laneIn === dvL && PT.kind === dvKind && !PT.none) return dvC; dvA = PT.laneStart; dvB = PT.laneEnd; dvL = PT.laneIn; dvKind = PT.kind; dvC = dividerCalc(); return dvC; }
+  function dividerCalc() { const PT = CFG.pit; if (!PT.K || PT.none || !DIV_KINDS[PT.kind] || PT.laneEnd - PT.laneStart < 25) return null; const mat = DIV_KINDS[PT.kind], half = mat === 'tyre' ? 0.42 : mat === 'hay' ? 0.3 : 0.2; return { s0: PT.laneStart + 10, s1: PT.laneEnd - 3, lat: PT.laneIn - 0.2 - half, half, mat }; }
+  function divider(s) { const d = dividerSpan(); if (!d) return NaN; const ss = Track.sSigned(s); return ss > d.s0 && ss < d.s1 ? d.lat : NaN; }
+  function dividerMat() { const d = dividerSpan(); return BARRIER_MATS[d ? d.mat : 'wall']; }
+  return { build, outer, inner, outerMat, innerMat, divider, dividerMat, dividerSpan, plan, turn, get runs() { return R.runs; }, get data() { return R; } };
 })();
 
 /* ---------- cônes que l'on peut renverser ---------- */
@@ -167,6 +191,18 @@ function buildBarriers(B, LEVEL) {
       const step = 1.15, c = r.lat - toTrack * 0.3;
       for (let s = r.s0; s < r.s1; s += step) { Track.frame(s, f); const yaw = Math.atan2(f.lx, f.lz) + Math.PI / 2, y0 = Track.heightAt(f.bank, c);
         for (let k = 0; k < (LEVEL >= 1 ? 2 : 1); k++) { const ds = k ? step / 2 : 0; Track.frame(s + ds, f); Qy.setFromAxisAngle(Y, yaw + (hash2(s | 0, k) - 0.5) * 0.12); Mx.compose(V.set(f.x + f.lx * c, y0 + 0.24 + k * 0.48, f.z + f.lz * c), Qy, S); B.addGeo(bale, Mx, (cx, cy, cz, nx, ny) => (ny > 0.5 ? HAY : HAYD)); } }
+    }
+  }
+  // séparation entre la piste et la voie des stands : piles de pneus (karting), bottes de paille (tondeuses), muret de béton (circuits)
+  const dv = Barriers.dividerSpan && Barriers.dividerSpan();
+  if (dv) {
+    const GR = rgb(0xc9ccd2), GRD = rgb(0x9a9ea6);
+    for (let s = dv.s0; s < dv.s1; s += dv.mat === 'wall' ? 2 : dv.mat === 'hay' ? 1.15 : 0.86) {
+      const sw = Track.wrap(s); Track.frame(sw, f); const x = f.x + f.lx * dv.lat, z = f.z + f.lz * dv.lat, y0 = Track.heightAt(f.bank, dv.lat);
+      if (dv.mat === 'tyre') { for (let k = 0; k < 2; k++) B.addGeo(cyl, Mx.makeTranslation(x, y0 + 0.15 + k * 0.3, z), (cx, cy, cz, nx, ny) => (k === 1 && ny > 0.5 ? (((s / 6) | 0) & 1 ? WH : RED) : TY)); }
+      else if (dv.mat === 'hay') { Qy.setFromAxisAngle(Y, Math.atan2(f.lx, f.lz) + Math.PI / 2); Mx.compose(V.set(x, y0 + 0.24, z), Qy, S); B.addGeo(bale, Mx, (cx, cy, cz, nx, ny) => (ny > 0.5 ? HAY : HAYD)); }
+      else { const s2 = Track.wrap(Math.min(dv.s1, s + 2)), a = dv.lat - dv.half, b = dv.lat + dv.half, H = 0.9, col = ((s / 8) | 0) & 1 ? GR : GRD;
+        B.quad(P(sw, a, 0), P(sw, a, H), P(s2, a, H), P(s2, a, 0), col, [-f.lx, 0, -f.lz]); B.quad(P(sw, a, H), P(sw, b, H), P(s2, b, H), P(s2, a, H), GR, [0, 1, 0]); B.quad(P(sw, b, 0), P(s2, b, 0), P(s2, b, H), P(sw, b, H), col, [f.lx, 0, f.lz]); }
     }
   }
 }

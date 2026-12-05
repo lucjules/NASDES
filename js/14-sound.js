@@ -96,8 +96,8 @@ const MiniMap = (() => {
     g.clearRect(0, 0, W, H);
     g.lineJoin = 'round'; g.beginPath();
     for (let i = 0; i <= pts.length; i++) { const q = pts[i % pts.length]; if (i) g.lineTo(X(q[0]), Z(q[1])); else g.moveTo(X(q[0]), Z(q[1])); }
-    g.lineWidth = 8 * dpr; g.strokeStyle = G.race.flag === 'yellow' ? '#a8872a' : '#4b525e'; g.stroke();
-    g.lineWidth = 5 * dpr; g.strokeStyle = G.race.flag === 'yellow' ? '#ffd23f' : '#767e8c'; g.stroke();
+    g.lineWidth = 8 * dpr; g.strokeStyle = G.race.flag === 'yellow' && !G.race.rolling ? '#a8872a' : '#4b525e'; g.stroke();
+    g.lineWidth = 5 * dpr; g.strokeStyle = G.race.flag === 'yellow' && !G.race.rolling ? '#ffd23f' : '#767e8c'; g.stroke();
     const f = {}; Track.frame(0, f); g.fillStyle = '#fff'; g.fillRect(X(f.x) - 1 * dpr, Z(f.z) - 5 * dpr, 2 * dpr, 10 * dpr);        // ligne d'arrivée
     for (const c of G.cars) {
       if (c.gone || c === G.player) continue;

@@ -338,10 +338,11 @@ const Chatter = (() => {
     if (tC > 0 && (tC -= dt) <= 0 && castEl) castEl.classList.remove('on');
     if (R.state === 'menu') return;
     if (R.state === 'grid' && !S.startSaid) { S.startSaid = true; radio('start', null, 2); cast('start', null, 0, 2); if (G.venue && G.venue.sky === 'night') setTimeout(() => cast('night', null, 1), 6000); }
-    if (R.state === 'green' && !S.goSaid) { S.goSaid = true; radio('go', null, 3); cast('go', { n: R.laps }, 1, 3); Sfx.cheer(); }
+    if (R.state === 'green' && !S.goSaid && !R.rolling) { S.goSaid = true; radio('go', null, 3); cast('go', { n: R.laps }, 1, 3); Sfx.cheer(); }
     if (R.state === 'finished') { if (!S.done) finish(G); return; }
     if (R.state !== 'green') return;
-    if (R.flag !== S.flag) { if (R.flag === 'yellow') { radio('yellow', null, 3); cast('yellow', null, 0, 3); } else if (S.flag === 'yellow') { radio('green', null, 3); cast('green', null, 1, 3); } S.flag = R.flag; }
+    if (R.rolling) S.flag = 'green';          // tour de lancement : ce n'est pas un drapeau jaune (ni la radio, ni le commentateur)
+    else if (R.flag !== S.flag) { if (R.flag === 'yellow') { radio('yellow', null, 3); cast('yellow', null, 0, 3); } else if (S.flag === 'yellow') { radio('green', null, 3); cast('green', null, 1, 3); } S.flag = R.flag; }
     // météo
     if (Weather.rain > 0.12 && !S.rain) { if (radio('rain', null, 2)) { S.rain = true; S.dry = false; cast('rain', null, 0, 2); } }
     if (Weather.wet > 0.65 && !S.rainHard) { if (radio('rainHard', null, 2)) { S.rainHard = true; cast('rainHard', null, 1, 2); } }

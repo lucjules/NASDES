@@ -56,7 +56,7 @@ Object.assign(Game, {
   },
   /* ---------- derby : voitures détruites, le dernier qui roule gagne ---------- */
   derbyStep() {
-    const D = this.curDisc, R = this.race; if (!D || !D.dmgK || R.state !== 'green') return;
+    const D = this.curDisc, R = this.race; if (!D || D.id !== 'derby' || R.state !== 'green') return;          // (dmgK seul ne suffit pas : les karts ont aussi des dégâts réduits)
     let alive = 0, last = null;
     for (const c of this.cars) { if (c.absent || c.gone) continue; if (!c.out && c.dmg >= 100) { c.out = true; c.retired = true; c.elim = ++this._elim; if (c === this.player) { this.toast(T('Ta voiture est détruite'), 2400); this.retirePlayer(); return; } else this.toast(T('{n} est détruite', { n: c.name }), 1400); } if (!c.out) { alive++; last = c; } }
     if (alive === 1 && last === this.player && !last.finished) { last.finished = true; last.finishPos = ++R.finishCount; last.finishTime = this.time - R.greenTime; this.toast(T('Dernier survivant : victoire !'), 2600); this.onPlayerFinish(); }
