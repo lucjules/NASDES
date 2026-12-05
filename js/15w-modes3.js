@@ -216,7 +216,7 @@ Object.assign(Game, {
     const W = Week.make(), st = Week.state(this.root.meta), sel = W.list[clamp(this.wkSel | 0, 0, 2)], wk = W.w % 100;
     let L = '<div class="qdaily"><div class="qh">' + T('Semaine {n}', { n: wk }) + '</div><p>' + T('Trois épreuves imposées, les mêmes pour tout le monde cette semaine. Elles changent chaque lundi. L\'or aux trois rapporte un trophée.') + '</p></div>';
     for (const c of W.list) {
-      const goal = c.type === 'tt' ? T('Meilleur tour · Or : {g} · Argent : {s} · Bronze : {b}', { g: fmtTime(TRACKS[c.track].lapEst * 0.92), s: fmtTime(TRACKS[c.track].lapEst * 0.955), b: fmtTime(TRACKS[c.track].lapEst) }) : m3Goal(c.kind, c.need);
+      const goal = c.type === 'tt' ? T('Meilleur tour · Or : {g} · Argent : {s} · Bronze : {b}', { g: fmtTime(lapRef(c.track, c.cat) * 0.92), s: fmtTime(lapRef(c.track, c.cat) * 0.955), b: fmtTime(lapRef(c.track, c.cat)) }) : m3Goal(c.kind, c.need);
       L += '<div class="wkcard' + (c === sel ? ' on' : '') + '" data-q="wksel:' + c.i + '" role="button"><div class="wkh"><b>' + (c.i + 1) + '. ' + escH(T(c.name)) + '</b>' + this.m3Dots(st.m[c.i]) + '</div>' + this.m3Tags(c) +
         (c.desc ? '<p>' + escH(T(c.desc)) + '</p>' : '') + '<p class="wkgoal">' + escH(goal) + '</p></div>';
     }
@@ -419,7 +419,7 @@ Object.assign(Game, {
     st.call(this);
     if (sp && sp.id === 'ta' && sp.week != null && this.report && this.report.special) {          // chrono de la semaine
       const W = Week.state(meta), best = isFinite(p.bestLap) ? p.bestLap : 0, c = Week.make(W.w).list[0];
-      if (best && c.track === sp.track) { W.n++; if (!W.tt || best < W.tt) W.tt = Math.round(best * 100) / 100; const m = m3Ttm(TRACKS[c.track].lapEst, W.tt); if (m > W.m[0]) { if (m === 3) W.g = (W.g || 0) + 1; W.m[0] = m; } }
+      if (best && c.track === sp.track) { W.n++; if (!W.tt || best < W.tt) W.tt = Math.round(best * 100) / 100; const m = m3Ttm(lapRef(c.track, c.cat), W.tt); if (m > W.m[0]) { if (m === 3) W.g = (W.g || 0) + 1; W.m[0] = m; } }
       this.report.special.week = { i: 0, name: c.name, m: W.m.slice() }; this.report.special.medal = W.m[0]; this.persist();
       if (ACH.find((x) => x.id === 'week_gold').ok(meta)) this.m3Award('week_gold');
     }

@@ -355,7 +355,7 @@ const Chatter = (() => {
     if (G.passes > S.passes) { if (S.t - S.passT > 40 && p.rank > 1) radio('gain', { n: p.rank }, 1); S.passT = S.t; S.passes = G.passes; }
     // carburant, pneus, dégâts
     if (Phys.fuel && !p.out) {
-      const per = p.fuelPerLap || FUEL.rate * 0.8 * Track.def.lapEst, laps = p.fuel / per, remain = R.laps - p.lapNo + 1;
+      const per = p.fuelPerLap || FUEL.rate * 0.8 * lapRef(Track.def, Game.curDisc), laps = p.fuel / per, remain = R.laps - p.lapNo + 1;
       if (!S.fuelLow && !S.fuelCrit && laps < 2.6 && laps < remain) { if (radio('fuelLow', { n: laps.toFixed(1) }, 2)) S.fuelLow = true; }
       if (!S.fuelCrit && laps < 1.1 && laps < remain) { if (radio('fuelCrit', null, 3)) S.fuelCrit = true; }
       if (S.fuelLow && laps > 4) { S.fuelLow = S.fuelCrit = false; }

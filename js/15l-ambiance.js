@@ -259,7 +259,7 @@ const Amb = (() => {
   }
   /* ---- branchements ---- */
   function onStart(G) {
-    const sky = G.raceSky(), path = SKY_PATH[sky], dur = G.race.laps * (Track.def.lapEst || 30);
+    const sky = G.raceSky(), path = SKY_PATH[sky], dur = G.race.laps * lapRef(Track.def, G.curDisc);
     // le ciel évolue aussi en endurance et sur les manches courtes (avant : jamais sous 4 min, jamais en mode Endurance)
     evo = path && dur >= 150 && (!G.special || G.special.id === 'endu') && !G.practice && !(typeof Tuto !== 'undefined' && Tuto.on) ? { path, dur } : null; green = 0;
     if (Track.id !== trackId || !bins || !strip || strip.parent !== G.envGroup) { trackId = Track.id; lineReset(); buildStrip(G); buildPuddles(G); }

@@ -2110,3 +2110,16 @@ Object.assign(I18N.en, {
   "Monoplaces à l'américaine : très rapides sur ovales comme sur routiers, départ lancé derrière la voiture de sécurité, pas d'aileron mobile.": "American-style single-seaters: very fast on ovals and road courses, rolling start behind the safety car, no moveable wing.",
   "Les monoplaces les plus pointues, seulement sur circuits routiers : départ arrêté aux feux, aileron mobile (DRS), deux gommes obligatoires.": "The most advanced single-seaters, on road courses only: standing start on the lights, moveable rear wing (DRS), two compounds required."
 });
+/* kartodromes, ovales de terre, rallycross, finales et réglages ajoutés par l'audit 3 */
+Object.assign(I18N.en, {
+  'Kartodrome des Vignes': 'Vineyard Kart Track', 'Kart-Plage des Mouettes': 'Seagull Beach Karting', 'Karting des Docks': 'Docks Karting', 'Circuit International de Valmont': 'Valmont International Kart Circuit',
+  'Kart sur glace du Lac Blanc': 'White Lake Ice Karting', 'Trophée des Vignes': 'Vineyard Trophy', 'Nocturne des Docks': 'Docks by Night', 'Open International de Valmont': 'Valmont International Open', 'Glace du Lac Blanc': 'White Lake Ice',
+  'Karting · bosses et virages en épingle entre les rangs de vigne': 'Karting · crests and hairpins between the vine rows', 'Karting au bord de la mer · longue ligne droite, palmiers': 'Seaside karting · long straight, palm trees',
+  'Karting de nuit · angles droits entre les conteneurs': 'Night karting · right angles between the containers', 'Karting · le grand tracé international, courbes rapides': 'Karting · the big international layout, fast sweepers',
+  'Karting sur glace · pneus cloutés, tout en glisse': 'Ice karting · studded tyres, all sideways',
+  'Bullring de Terre Rouge': 'Red Dirt Bullring', 'Ovale des Moissons': 'Harvest Oval', 'Rallycross des Pins': 'Pinewood Rallycross', "Rallycross du Val d'Ombre": 'Shadow Vale Rallycross',
+  'Nuit de Terre Rouge': 'Red Dirt Night', 'Classique des Moissons': 'Harvest Classic', 'Petit ovale de terre très relevé · glisses à pleine charge': 'Small, steeply banked dirt oval · flat-out slides',
+  'Grand ovale de terre entre les champs · poussière et ornières': 'Big dirt oval between the fields · dust and ruts', 'Forêt · terre et asphalte, saut, tour joker': 'Forest · dirt and asphalt, jump, joker lap',
+  'Terre et asphalte, saut, tour joker': 'Dirt and asphalt, jump, joker lap', 'Championnat des Ovales Courts': 'Short Track Championship', 'Finale GT Masters': 'GT Masters Final',
+  'Finale sous les projecteurs · points ×1,5': 'Final under the lights · points ×1.5'
+});

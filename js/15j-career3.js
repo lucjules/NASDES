@@ -84,7 +84,7 @@ Object.assign(Game, {
   hubNextHtml() {
     const cr = this.career, v = this.venue || Career.venue(cr), st = Career.standings(cr), rv = this.cars[cr.rival], me = cr.table[0], myRank = Career.rankOf(cr, 0), dv = CFG.career.divs[cr.div] || CFG.career.divs[0];
     const tg = (t, cls) => '<span class="tg' + (cls ? ' ' + cls : '') + '">' + t + '</span>', pct = (x) => (x >= 1 ? '+' : '−') + Math.round(Math.abs(x - 1) * 100) + ' %';
-    let tags = tg(T('{n} tours', { n: v.laps })) + tg('≈ ' + Math.round(v.laps * TRACKS[v.track].lapEst / 6) / 10 + ' min');
+    let tags = tg(T('{n} tours', { n: v.laps })) + tg('≈ ' + Math.round(v.laps * lapRef(v.track, cr.cat) / 6) / 10 + ' min');
     if (v.grip < 1) tags += tg(T('adhérence') + ' ' + pct(v.grip), v.tone || ''); if (v.wear !== 1) tags += tg(T('usure') + ' ' + pct(v.wear), v.tone || '');
     if (v.pts > 1) tags += tg(T('points ×{n}', { n: String(v.pts).replace('.', ',') }), 'hot');
     tags += tg(T(PHYS_MODES[cr.phys].name)) + tg(T('piste {n} °C', { n: Math.round(Weather.tTrack) }) + (Weather.windSpd >= 1 ? ' · ' + T('vent {n} m/s', { n: Math.round(Weather.windSpd) }) : ''));

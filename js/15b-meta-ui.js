@@ -102,7 +102,7 @@ Object.assign(Game, {
     }
   },
   specialGoal(id) {
-    const L = TRACKS[this.spTrack].lapEst;
+    const L = lapRef(this.spTrack, DISC[this.raceDiscId] ? this.raceDiscId : 'stock');
     return { ta: T('Or : meilleur tour sous {g} s · Argent : sous {s} s · Bronze : sous {b} s.', { g: (L * 0.92).toFixed(1), s: (L * 0.955).toFixed(1), b: L.toFixed(1) }),
       start: T('Or : être dans les 4 premiers à la fin du tour · Argent : 7 premiers · Bronze : 11 premiers.'), endu: T('Or : podium · Argent : top 8 · Bronze : finir la course.'), rev: T('Or : gagner · Argent : top 4 · Bronze : top 9.') }[id];
   },

@@ -10,7 +10,7 @@ Object.assign(TRACKS, {
   vallon: { id: 'vallon', name: 'Vallon', width: 16, bankDeg: 0, bankRamp: 1, apron: 4, apronOuter: 4, wallGap: 6, infield: 30, lapEst: 54, speedGoal: 60, theme: 'hills',
     segs: [['S', 520], ['A', 90, 60, 0], ['S', 150], ['A', -45, 90, 0], ['A', 75, 80, 0], ['S', 488.635], ['A', 120, 55, 0], ['S', 517.743], ['A', -60, 70, 0], ['A', 90, 60, 0], ['S', 150], ['A', 90, 100, 0]],
     hills: [[0.3, 7, 0.07], [0.48, 10, 0.06], [0.64, 5, 0.05], [0.8, 6, 0.06]], bumps: [[0.42, 0.18], [0.7, 0.15]] },
-  fnight: { id: 'fnight', name: 'Ovale sous projecteurs', width: 20, bankDeg: 10, bankRamp: 50, apron: 3, apronOuter: 0, wallGap: 1, infield: 30, lapEst: 28, speedGoal: 54, theme: 'friday',
+  fnight: { id: 'fnight', name: 'Ovale sous projecteurs', width: 20, bankDeg: 10, bankRamp: 50, apron: 3, apronOuter: 0, wallGap: 1, infield: 30, lapEst: 22.5, speedGoal: 54, theme: 'friday',
     segs: [['S', 240], ['A', 180, 80, 1], ['S', 240], ['A', 180, 80, 1]] },
   dirtlong: { id: 'dirtlong', name: 'Terre longue', width: 22, bankDeg: 8, bankRamp: 60, apron: 3, apronOuter: 0, wallGap: 1, infield: 32, lapEst: 32, speedGoal: 47, surface: 'dirt', gripK: 0.68, theme: 'fair',
     segs: [['S', 330], ['A', 180, 110, 1], ['S', 330], ['A', 180, 110, 1]], bumps: [[0.3, 0.12], [0.33, 0.1], [0.78, 0.12], [0.81, 0.1]] },
@@ -182,9 +182,10 @@ function buildTheme(B, S, parent) {
       parent.add(m);
     }
   } else if (th === 'sea') {                                     // mer le long de la grande ligne droite, plage, rochers, palmiers
-    const f = Track.frame(0, {}), dist = -Track.wallLat + 70, cx = f.x - f.lx * (dist + 3000), cz = f.z - f.lz * (dist + 3000);
+    const f = Track.frame(0, {}), dist = shoreDist(f, 70), cx = f.x - f.lx * (dist + 3000), cz = f.z - f.lz * (dist + 3000);
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 6000), new THREE.MeshStandardMaterial({ color: 0x1f6fa3, roughness: 0.18, metalness: 0.05 }));
-    sea.rotation.x = -Math.PI / 2; sea.rotation.z = Math.atan2(-f.lz, f.lx) - Math.PI / 2;          // grand côté le long de la ligne droite sea.position.set(cx, -0.25, cz); parent.add(sea);
+    sea.rotation.x = -Math.PI / 2; sea.rotation.z = Math.atan2(-f.lz, f.lx) - Math.PI / 2;          // grand côté le long de la ligne droite
+    sea.position.set(cx, -0.25, cz); sea.userData.noLift = true; parent.add(sea);          // (avant : cette ligne était restée dans le commentaire ci-dessus : pas de mer du tout)
     const sand = new THREE.Mesh(new THREE.PlaneGeometry(9000, 50), new THREE.MeshLambertMaterial({ color: 0xe8d6a8 })); sand.rotation.x = -Math.PI / 2; sand.rotation.z = sea.rotation.z;
     sand.position.set(f.x - f.lx * (dist + 20), -0.22, f.z - f.lz * (dist + 20)); parent.add(sand);
     const ROCK = [rgb(0x8a8378), rgb(0x9a9284), rgb(0x7b756c)], TRUNK = rgb(0x8b6a43), PALM = rgb(0x2f8f46), DODE = new THREE.DodecahedronGeometry(1, 0);
@@ -241,10 +242,20 @@ function buildTheme(B, S, parent) {
     }
   };
 }
+/* distance (vers l'extérieur de la ligne droite des stands) où poser un rivage : au-delà de TOUTE la piste, + marge.
+   Avant : mur + 70 m, et sur un tracé libre (éditeur) la mer pouvait recouvrir un autre bout de la piste */
+function shoreDist(f, margin) {
+  let d = -Track.wallLat; const o = {};
+  for (let s = 0; s < Track.total; s += 6) { Track.frame(s, o); d = Math.max(d, -((o.x - f.x) * f.lx + (o.z - f.z) * f.lz) - Track.wallLat); }
+  return d + margin;
+}
 /* tout le décor du circuit suit la hauteur de la piste (et retombe doucement au niveau du sol au loin) */
 let DECOR_LIFT = null;
 /* hauteur du décor posé au sol en (x, z) : 0 sans relief */
-function decorLift(x, z) { return Track.hasRelief && DECOR_LIFT && DECOR_LIFT.def === Track.def ? DECOR_LIFT.lift(x, z) : 0; }
+function decorLift(x, z) { return (Track.hasRelief || hasTerrain()) && DECOR_LIFT && DECOR_LIFT.def === Track.def ? DECOR_LIFT.lift(x, z) : 0; }
+/* sol en relief construit pour la piste en cours (désert, montagne, forêt… même avec un relief « Plat » dans l'éditeur) :
+   avant, sans relief de piste, le décor n'était jamais posé dessus (cactus et sapins enterrés dans les pentes) */
+function hasTerrain() { return typeof TERRAIN !== 'undefined' && !!TERRAIN && TERRAIN.def === Track.def; }
 function liftWorld(parent) {
   const pj = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 }, HW = Track.HW, T = new THREE.Matrix4();
   const fall = (lat) => { const a = Math.abs(lat) - (HW + 14); return a <= 0 ? 1 : 1 - smooth01(a / 90); };

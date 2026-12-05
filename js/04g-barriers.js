@@ -40,7 +40,7 @@ const Barriers = (() => {
   function plan(d, disc) {
     const th = d.theme || '', dirt = !!Track.dirt, bank = d.bankDeg > 0, road = !!(d.segs && d.segs.some((q) => q[0] === 'A' && q[1] < 0)) && !bank;
     const small = /^(kart|mower)$/.test(disc || '');
-    const P = { outer: 'wall', inner: road && !STREET.test(th) ? 'rail' : 'wall', kartLine: KART.test(th), hayLine: d.id === 'lawn', cornerTyres: 0 };
+    const P = { outer: 'wall', inner: road && !STREET.test(th) ? 'rail' : 'wall', kartLine: KART.test(th) || !!d.kart, hayLine: d.id === 'lawn', cornerTyres: 0 };
     if (bank && !dirt && !/^(scrap|stadium)$/.test(th)) P.outer = 'safer';                                   // ovale goudronné : murs absorbants
     if (th === 'driftzone') P.cornerTyres = 60;                                                               // arène de drift : pneus dans les virages serrés
     else if (road && !STREET.test(th) && d.apronOuter > 0 && d.wallGap >= 2) P.cornerTyres = 120;            // circuit routier : pneus devant les murs des virages
