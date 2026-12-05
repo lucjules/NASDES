@@ -23,7 +23,7 @@ const CATEGORIES = [
   { id: 'rx', name: 'Rallycross', disc: 'rx', open: false, eco: 0.9, col: '#7cb518', desc: 'Terre et asphalte, départs à 6, tour joker obligatoire.', cond: 'Finir dans les 5 premiers d\'une saison de Modifieds' },
   { id: 'drift', name: 'Drift', disc: 'drift', open: false, eco: 0.9, col: '#f15bb5', desc: 'Classement aux points de glisse : angle, vitesse, enchaînements.', cond: 'Monter sur un podium en GT' },
   { id: 'fe', name: 'Formule électrique', disc: 'fe', open: false, eco: 1.4, col: '#00bbf9', desc: 'Gère ta batterie, déclenche le mode attaque au bon moment.', cond: 'Monter sur un podium en Monoplaces' },
-  { id: 'derby', name: 'Derby de démolition', disc: 'derby', open: true, fun: true, eco: 0.3, col: '#8d99ae', desc: 'Dégâts doublés sur le circuit en 8 : le dernier qui roule gagne.' },
+  { id: 'derby', name: 'Derby de démolition', disc: 'derby', open: true, fun: true, eco: 0.3, col: '#8d99ae', desc: 'Une arène, 3 minutes au plus : percute les autres, le dernier qui roule gagne.' },
   { id: 'mower', name: 'Tondeuses à gazon', disc: 'mower', open: true, fun: true, eco: 0.3, col: '#55a630', desc: 'Des tondeuses autoportées et beaucoup de sérieux.' },
   { id: 'monster', name: 'Camions monstres', disc: 'monster', open: true, fun: true, eco: 0.3, col: '#ef476f', desc: 'Roues géantes et bosses : ça saute et ça rebondit.' },
 ];

@@ -31,7 +31,7 @@ DISCIPLINES.push(
     k: { vMax: 1.05, accel: 1.4, grip: 1.2, brake: 1.05, mass: -700, draft: 0.6, wear: 1.2 } },
   { id: 'drift', name: 'Drift', desc: 'Ce qui compte, c\'est la glisse : angle, vitesse, enchaînements. Le classement se fait aux points.', tracks: ['roads', 'vallon', 'road', 'city', 'corniche'], body: 'drift', start: 'standing', scoring: 'drift',
     k: { vMax: 0.95, accel: 1.2, grip: 0.82, brake: 1.1, mass: -150, draft: 0.6, wear: 1.5 } },
-  { id: 'derby', name: 'Derby de démolition', desc: 'Sur le circuit en 8 : dégâts doublés, le dernier qui roule gagne.', tracks: ['eight', 'lawn', 'dirt'], body: 'derby', fun: true, dmgK: 2.2, field: 20,
+  { id: 'derby', name: 'Derby de démolition', desc: 'Une arène, 3 minutes au plus : percute les autres, le dernier qui roule gagne.', tracks: ['eight', 'lawn', 'dirt'], body: 'derby', fun: true, dmgK: 2.2, field: 20,
     k: { vMax: 0.7, accel: 0.85, grip: 0.9, brake: 0.9, mass: 300, draft: 1, wear: 1 } },
   { id: 'mower', name: 'Tondeuses à gazon', desc: 'Des tondeuses autoportées, de l\'herbe et beaucoup de sérieux.', tracks: ['lawn', 'short', 'kart1'], body: 'mower', fun: true, field: 16,
     k: { vMax: 0.3, accel: 0.55, grip: 1.0, brake: 0.9, mass: -1240, draft: 0.2, wear: 0.5 } },
