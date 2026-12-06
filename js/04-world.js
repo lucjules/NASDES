@@ -73,9 +73,12 @@ function buildWorld(parent) {
   const o = {};
   for (let i = 0; i <= N; i++) { Track.frame(i * ds, o); X[i] = o.x; Z[i] = o.z; LX[i] = o.lx; LZ[i] = o.lz; BK[i] = o.bank; }
   const UP = [0, 1, 0];
-  const pt = (i, lat, y) => [X[i] + LX[i] * lat, y, Z[i] + LZ[i] * lat];
+  // pont (05l-ponts.js) : près du croisement, la branche du dessus est montée ici ; ailleurs, bridgeLiftWorld relève tout le décor après coup
+  const LF = new Float32Array(N + 1); if (Track.bridge) for (let i = 0; i <= N; i++) LF[i] = Track.bridgeLift(i * ds);
+  const pt = (i, lat, y) => { const x = X[i] + LX[i] * lat, z = Z[i] + LZ[i] * lat; return [x, LF[i] && Track.bridgeZone(x, z) ? y + LF[i] : y, z]; };
   const hh = (i, lat) => Track.heightAt(BK[i], lat);
-  const ptf = (i, f, lat, y) => [X[i] + (X[i + 1] - X[i]) * f + (LX[i] + (LX[i + 1] - LX[i]) * f) * lat, y, Z[i] + (Z[i + 1] - Z[i]) * f + (LZ[i] + (LZ[i + 1] - LZ[i]) * f) * lat];      // point intermédiaire entre deux échantillons
+  const ptf = (i, f, lat, y) => { const x = X[i] + (X[i + 1] - X[i]) * f + (LX[i] + (LX[i + 1] - LX[i]) * f) * lat, z = Z[i] + (Z[i + 1] - Z[i]) * f + (LZ[i] + (LZ[i + 1] - LZ[i]) * f) * lat, l = LF[i] + (LF[i + 1] - LF[i]) * f;
+    return [x, l && Track.bridgeZone(x, z) ? y + l : y, z]; };      // point intermédiaire entre deux échantillons
 
   /* ruban collé à la surface (suit le devers) entre deux écarts latéraux */
   const crossSkip = (i, latA, latB) => { if (!Track.cross) return false; const s = i * ds, road = Math.abs(latA) <= HW + 0.01 && Math.abs(latB) <= HW + 0.01; if (road) return Track.nearCross(s, HW + 3, 'B'); if (Track.nearCross(s, 36)) return true; const p = pt(i, (latA + latB) / 2, 0), q = pt(i, latA, 0), r = pt(i, latB, 0); return Track.onOtherRoad(p[0], p[2], s, 4) || Track.onOtherRoad(q[0], q[2], s, 4) || Track.onOtherRoad(r[0], r[2], s, 4); };
@@ -205,7 +208,8 @@ function buildWorld(parent) {
   }
 
   const SCN = { N, ds, pt, hh, E, lat0, tierD, tierH, standTiers, M, UP, strip, outerH, LX, LZ, level: LEVEL };
-  GeoBuilder.zone = pitFootprint();                                                  // rien du décor (commun ou du lieu) dans les stands
+  const pitZ = pitFootprint();
+  GeoBuilder.zone = Track.bridge ? (x, z) => Track.bridgeZone(x, z, 6) || (!!pitZ && pitZ(x, z)) : pitZ;          // rien du décor (commun ou du lieu) dans les stands, ni sous le pont
   try { buildScenery(B, SCN, parent); if (typeof buildTheme === 'function') buildTheme(B, SCN, parent); } finally { GeoBuilder.zone = null; }          // décor commun, puis celui du lieu                // bandes de gomme, grillage, toits, arbres, panneaux, piles de pneus
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const chunks = B.buildChunks(320), world = new THREE.Group();

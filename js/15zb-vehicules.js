@@ -94,6 +94,10 @@ const Cockpit = (() => {
   const dark = new THREE.MeshLambertMaterial({ color: 0x1a1c21 }), trim = new THREE.MeshLambertMaterial({ color: 0x3a3e47 }), glove = new THREE.MeshLambertMaterial({ color: 0x17181c });
   const BOX = new THREE.BoxGeometry(1, 1, 1), Y = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), W2 = new THREE.Vector3(), Q = new THREE.Quaternion();
   let car = null, kind = '', root = null, spin = null, gloves = [], arms = [], shoulders = [], cv = null, cx = null, tex = null, txt = '', on = false, near0 = 0;
+  /* audit 6 : l'habitacle a sa propre scène, dessinée par-dessus l'image (avant : volant, mains et planche de bord étaient
+     sous le capot de la carrosserie, donc invisibles ; on ne voyait qu'un bout de planche qui flottait à gauche) */
+  const cs = new THREE.Scene(), holder = new THREE.Group(), hemi = new THREE.HemisphereLight(0xffffff, 0x8ea083, 1), sunL = new THREE.DirectionalLight(0xffffff, 1);
+  holder.matrixAutoUpdate = false; cs.add(holder, hemi, sunL);
   const eye = (c) => { const h = c.head; return h ? [h[0], h[1] + 0.06, h[2] + 0.12] : [0, 1.12, 0.15]; };
   const box = (parent, w, h, d, x, y, z, m) => { const o = new THREE.Mesh(BOX, m); o.scale.set(w, h, d); o.position.set(x, y, z); parent.add(o); return o; };
   /* barre entre deux points (montant, bras) */
@@ -114,10 +118,10 @@ const Cockpit = (() => {
   function build(c) {
     clear(); car = c; kind = c.kind; if (NONE[kind]) return;
     const E = eye(c), closed = CLOSED[kind], hw = (c.hw || 1) * 0.8, acc = new THREE.MeshLambertMaterial({ color: c.accent != null ? c.accent : 0xffd23f });
-    root = new THREE.Group(); c.pivot.add(root); root.userData.acc = acc;
+    root = new THREE.Group(); holder.add(root); root.userData.acc = acc;
     // volant : incliné vers le pilote, il tourne avec la direction ; repère de couleur en haut
     const rr = closed ? 0.16 : 0.125, tilt = new THREE.Group(); root.add(tilt);
-    if (closed) tilt.position.set(E[0], E[1] - 0.34, E[2] + 0.66); else if (kind === 'kart') tilt.position.set(E[0], E[1] - 0.36, E[2] + 0.45); else tilt.position.set(E[0], E[1] - 0.17, E[2] + 0.38);          // monoplace : volant haut et proche (sinon caché dans la coque)
+    if (closed) tilt.position.set(E[0], E[1] - 0.34, E[2] + 0.66); else if (kind === 'kart') tilt.position.set(E[0], E[1] - 0.36, E[2] + 0.45); else tilt.position.set(E[0], E[1] - 0.23, E[2] + 0.42);          // monoplace : volant bas et proche (l'habitacle est dessiné par-dessus la coque)
     tilt.rotation.x = closed ? 0.5 : kind === 'kart' ? 0.7 : 0.25;
     spin = new THREE.Group(); tilt.add(spin);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.02, 6, 28), dark); spin.add(ring);
@@ -144,7 +148,7 @@ const Cockpit = (() => {
   function set(G, p) {
     const cam = G.camera;
     if (p) {
-      if (car !== p || kind !== p.kind || (root && root.parent !== p.pivot)) build(p);
+      if (car !== p || kind !== p.kind) build(p);
       if (!on) { on = true; near0 = cam.near; cam.near = 0.2; cam.updateProjectionMatrix(); }
       p.group.visible = !p.gone;
       if (p.decals) p.decals.visible = false; if (p.glassMesh) p.glassMesh.visible = false;
@@ -161,7 +165,17 @@ const Cockpit = (() => {
       if (root) root.visible = false;
     }
   }
+  /* dessin de l'habitacle par-dessus la scène (après le rendu principal, même caméra, même cadre) :
+     rien ne peut se trouver entre le pilote et son volant, donc on efface seulement la profondeur */
+  function overlay(G, cam) {
+    if (!on || !root || !car) return;
+    const r = G.renderer, ac = r.autoClear;
+    car.pivot.updateWorldMatrix(true, false); holder.matrix.copy(car.pivot.matrixWorld); holder.updateMatrixWorld(true);
+    if (G.hemi) { hemi.color.copy(G.hemi.color); hemi.groundColor.copy(G.hemi.groundColor); hemi.intensity = G.hemi.intensity; }
+    if (G.sun) { sunL.color.copy(G.sun.color); sunL.intensity = G.sun.intensity; sunL.position.copy(G.sun.position).sub(G.sun.target.position); }
+    r.autoClear = false; r.clearDepth(); r.render(cs, cam); r.autoClear = ac;
+  }
   /* regard vers le bas (degrés) : on voit son volant et l'avant du véhicule */
   const down = (c) => (c.kind === 'kart' ? 12 : CLOSED[c.kind] ? 4 : 7);
-  return { set, eye, clear, down };
+  return { set, eye, clear, down, overlay };
 })();

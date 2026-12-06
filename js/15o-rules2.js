@@ -24,16 +24,20 @@ Object.assign(Game, {
     this.flagBanner = { txt: T('REPRISE DERRIÈRE LA VOITURE DE SÉCURITÉ'), cls: 'yel', until: this.time + 2.6 }; ChaseCam.snap && ChaseCam.snap();
   },
   /* ---------- limites de piste (circuits routiers) ---------- */
-  trackLimits(dt) {
-    const p = this.player, R = this.race, o = Save.opt;
-    if (!o.limits || this.noPen || R.state !== 'green' || R.flag === 'yellow' || p.pit || p.out || !(Track.def.apronOuter > 0) || Track.dirt) { p._offT = 0; return; }
-    const off = Math.abs(p.pj.lat) > Track.HW + 1.1, v = Math.hypot(p.vx, p.vz), corner = isFinite(Track.cornerRadius(p.pj.s, 0));
-    if (off && v > 22 && corner) p._offT = (p._offT || 0) + dt;
-    else if (!off && p._offT > 0.3) {
-      p._offT = 0; p.limitsN = (p.limitsN || 0) + 1;
-      if (p.limitsN >= 4) { p.limitsN = 0; Rules.penalize(this, p, 'limits'); }
-      else this.toast(T('Limites de piste : avertissement {n}/3', { n: p.limitsN }), 2000);
-    } else if (!off) p._offT = 0;
+  trackLimits(dt) {          // audit 6 : la même règle pour les adversaires (avant : joueur seulement)
+    const R = this.race, o = Save.opt;
+    if (!o.limits || this.noPen || R.state !== 'green' || R.flag === 'yellow' || !(Track.def.apronOuter > 0) || Track.dirt) { for (const c of this.cars) c._offT = 0; return; }
+    for (const c of this.cars) {
+      if (c.gone || c.out || c.absent || c.pit || c.finished) { c._offT = 0; continue; }
+      const off = Math.abs(c.pj.lat) > Track.HW + 1.1;
+      if (off && (c._offT || 0) === 0 && (Math.hypot(c.vx, c.vz) <= 22 || !isFinite(Track.cornerRadius(c.pj.s, 0)))) continue;
+      if (off) c._offT = (c._offT || 0) + dt;
+      else if (c._offT > 0.3) {
+        c._offT = 0; c.limitsN = (c.limitsN || 0) + 1;
+        if (c.limitsN >= 4) { c.limitsN = 0; Rules.penalize(this, c, 'limits'); }
+        else if (c === this.player) this.toast(T('Limites de piste : avertissement {n}/3', { n: c.limitsN }), 2000);
+      } else c._offT = 0;
+    }
   },
   /* ---------- ordres d'équipe (carrière) ---------- */
   teamOrders(dt) {

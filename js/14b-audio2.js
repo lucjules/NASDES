@@ -351,11 +351,14 @@ const Chatter = (() => {
     const ld = leaders(G), L = ld[0];
     if (p.lapNo >= R.laps && !S.lastLap && R.t > 15) { S.lastLap = true; radio('lastLap', null, 3); if (L && ld[1]) cast('lastLap', { a: L.name, b: ld[1].name }, 0, 3); }
     else if (!S.half && L && L.lapNo > R.laps / 2 && R.laps >= 6) { S.half = true; cast('half', { a: L.name }, 1, 1); }
-    if (L) { if (S.lead >= 0 && L.id !== S.lead && S.t > 25) { if (L === p) radio('lead', null, 2); else cast('lead', { a: L.name }, null, 2); } S.lead = L.id; }
+    if (L) {          // audit 6 : le nouveau leader doit tenir 3 s avant d'être annoncé (peloton de super-ovale : des échanges à chaque ligne droite)
+      if (L.id !== S.leadC) { S.leadC = L.id; S.leadT = S.t; }
+      if (S.t - S.leadT >= 3 && L.id !== S.lead) { if (S.lead >= 0 && S.t > 25) { if (L === p) radio('lead', null, 2); else cast('lead', { a: L.name }, null, 2); } S.lead = L.id; }
+    }
     if (G.passes > S.passes) { if (S.t - S.passT > 40 && p.rank > 1) radio('gain', { n: p.rank }, 1); S.passT = S.t; S.passes = G.passes; }
     // carburant, pneus, dégâts
-    if (Phys.fuel && !p.out) {
-      const per = p.fuelPerLap || FUEL.rate * 0.8 * lapRef(Track.def, Game.curDisc), laps = p.fuel / per, remain = R.laps - p.lapNo + 1;
+    if (Phys.fuel && !p.out && RaceK.fuel > 0) {
+      const per = p.fuelPerLap || FUEL.rate * RaceK.fuel * 0.8 * lapRef(Track.def, Game.curDisc), laps = p.fuel / per, remain = R.laps - p.lapNo + 1;
       if (!S.fuelLow && !S.fuelCrit && laps < 2.6 && laps < remain) { if (radio('fuelLow', { n: laps.toFixed(1) }, 2)) S.fuelLow = true; }
       if (!S.fuelCrit && laps < 1.1 && laps < remain) { if (radio('fuelCrit', null, 3)) S.fuelCrit = true; }
       if (S.fuelLow && laps > 4) { S.fuelLow = S.fuelCrit = false; }

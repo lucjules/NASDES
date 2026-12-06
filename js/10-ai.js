@@ -23,7 +23,7 @@ const hex6 = (n) => '#' + n.toString(16).padStart(6, '0');
 const AIProg = { v: 0, g: 0, a: 0, b: 0, seed: 0, drivers: null, tr: null };   // seed ≠ 0 (carrière) : chaque pilote adverse garde le même niveau et la même agressivité toute la carrière   // les adversaires progressent d'une course à l'autre (fixé par Game.startRace)
 const AI = (() => {
   const T = Track, tmp = {};
-  const LANE_W = 3.2, ABRAKE = 12;
+  const LANE_W = 3.2;
   let LANE_MIN = -T.HW + 2.6, LANE_MAX = T.HW - 2.6;
   const sync = () => { LANE_MIN = -T.HW + 2.6; LANE_MAX = T.HW - 2.6; };      // à rappeler quand la largeur de piste change (Game.setTrack)
   const _aiPerf = { vMax: 0, accel: 0, grip: 0, brake: 0 };
@@ -46,13 +46,14 @@ const AI = (() => {
 
   /* vitesse max tenable d'ici ~260 m : limite d'adhérence dans chaque virage à venir, avec anticipation du freinage */
   function speedLimit(car, latT) {
-    const ai = car.ai, g = gripOf(car), s = car.pj.s;
-    const k = (0.945 + 0.05 * ai.skill + 0.01 * ai.aggr) * CFG.ai.pace * Diff.pace * Meta.paceMul(ai, Game) * (T.dirt ? 0.93 : 1);        // terre battue : marge, la voiture glisse
+    const ai = car.ai, g = gripOf(car), s = car.pj.s, ab = clamp(0.53 * _aiPerf.brake, 4, 16) * (T.dirt ? 0.88 : 1);     // freinage anticipé selon SA voiture et la piste (avant : 12 m/s² pour toutes, même une Grand Prix ou sous la pluie)
+    const k = (0.932 + 0.068 * ai.skill + 0.01 * ai.aggr) * CFG.ai.pace * Diff.pace * Meta.paceMul(ai, Game) * (T.dirt ? 0.93 : 1);        // terre battue : marge, la voiture glisse ; écart de rythme selon le talent élargi (audit 6 : 5 % -> 6,8 %)
     let best = 1e9; const rMin = (T.def && T.def.aiR) || 40;          // épingles et angles de rue (circuits OVALIA 3) : le vrai rayon compte
+    const a = car.P.aero || 0, g0 = a ? g / aeroF(a, car.vf) : g;          // appui : l'adhérence du virage dépend de la vitesse à laquelle on le prendra
     for (let d = 0; d <= 260; d += 20) {
       const r = T.cornerRadius(s + d, latT); if (r === Infinity) continue;       // rayon réel du couloir : virage à gauche ou à droite
-      const lim = k * Math.sqrt(g * Math.max(rMin, r));
-      best = Math.min(best, Math.sqrt(lim * lim + 2 * ABRAKE * (T.dirt ? 0.7 : 1) * d));
+      const lim = cornerSpeed(k, g0, a, Math.max(rMin, r));
+      best = Math.min(best, Math.sqrt(lim * lim + 2 * ab * d));
     }
     return best;
   }
@@ -87,6 +88,8 @@ const AI = (() => {
     const packK = v > 50 && !yellow ? (T.def.id === 'super' ? 1 : 0.5) : 0;            // à haute vitesse on colle au pare-chocs pour profiter de l'aspiration (peloton en superspeedway)
     ai.revenge = Math.max(0, (ai.revenge || 0) - dt);
     let gapDes = Math.max(lerp(3.5 + 7 * (1 - ai.aggr) + 0.05 * v, 2 + 4 * (1 - ai.aggr) + 0.02 * v, packK), yellow ? 11 : 0);   // sous drapeau jaune : on se tient à distance
+    const st0 = R.state === 'green' && !R.formation && !yellow && !car.finished ? Math.max(clamp(1 - (G.time - (R.greenTime || 0)) / 18, 0, 1), R.rsT ? 0.7 * clamp(1 - (G.time - R.rsT) / 20, 0, 1) : 0) : 0;   // départ : 18 s de prudence, le peloton s'étire avant de se battre (audit 6 : carnage au 1er tour) ; relance : 20 s, un peu moins (en super-ovale, la moitié des gros accidents suivaient une relance)
+    if (st0) gapDes += st0 * (2 + 3 * (1 - ai.aggr));
     const LW = laneWidth(v), POFF = clamp(3.4 + (v - 10) * 0.05, 3.4, 4.4);      // largeur de couloir et décalage de dépassement
     for (let i = 0; i < G.cars.length; i++) {
       const o = G.cars[i]; if (o === car || o.gone) continue;
@@ -95,7 +98,7 @@ const AI = (() => {
         const gap = ds - car.hl - o.hl, clo = vsOwn - o.vs;
         if (ds < leadDs) { leadDs = ds; lead = o; }
         vLim = Math.min(vLim, o.vs + Math.sqrt(2 * 7 * Math.max(0, gap - gapDes)));        // je dois pouvoir m'arrêter derrière elle (7 m/s²)
-        if (clo > (packK ? 0.8 : 0) && gap < clo * clo / (2 * 16) + (packK ? 1.4 : 2.5)) emergency = true;    // la distance de freinage fort dépasse l'écart
+        if (clo > (packK ? 0.8 : 0) && gap < clo * clo / (2 * 16) + (packK ? 1.4 : 2.5) + 2 * st0) emergency = true;    // la distance de freinage fort dépasse l'écart
         if (clo > 8) { const ttc = gap / clo; if (ttc < threatTtc) { threatTtc = ttc; threat = o; } }
       } else if (ds <= 0 && ds > -18 && adl < LW) { if (-ds < folDs) { folDs = -ds; fol = o; } }
       if (Math.abs(ds) < 7.5 && adl < 4.4) push -= (dl !== 0 ? Math.sign(dl) : (car.id & 1 ? 1 : -1)) * (4.4 - adl) * 0.55;   // laisser de la place côte à côte
@@ -124,7 +127,7 @@ const AI = (() => {
       else latT = clamp(tg.pj.lat + ai.passSide * POFF, LANE_MIN, LANE_MAX);    // on reste à côté jusqu'à être passé
     } else if ((lead && ai.cool <= 0 && !yellow) || hazard) {                 // pas de dépassement sous drapeau jaune (sauf pour éviter un danger)
       const tg = hazard ? threat : lead, tgDs = hazard ? 1e9 : leadDs;
-      const want = hazard || (tgDs < 28 + 16 * ai.aggr && (vTop > tg.vs + 0.7 || (car.draft > 0.25 && ai.aggr > 0.45)));
+      const want = hazard || (tgDs < 28 + 16 * ai.aggr && (vTop > tg.vs + 0.7 + 2.5 * st0 || (car.draft > 0.25 && ai.aggr > 0.45 && !st0)));
       if (want) {
         let bestSide = 0, bestScore = -1;
         for (const sd of [1, -1]) {                                                // gauche (intérieur) ou droite (extérieur)
@@ -137,7 +140,7 @@ const AI = (() => {
         else if (!hazard) ai.cool = 0.4;                                           // coincé : on réessaiera
       }
     }
-    if (!pit && ai.mode === 'follow' && fol && (ai.aggr > 0.35 || (ai.revenge > 0 && fol === G.player)) && ai.block <= 0 && ai.blockCool <= 0 && !yellow && folDs < 12 && fol.vs > vsOwn - 1.5 && G.rand() < (ai.revenge > 0 && fol === G.player ? 3 : 1) * dt) {
+    if (!pit && !st0 && ai.mode === 'follow' && fol && (ai.aggr > 0.35 || (ai.revenge > 0 && fol === G.player)) && ai.block <= 0 && ai.blockCool <= 0 && !yellow && folDs < 12 && fol.vs > vsOwn - 1.5 && G.rand() < (ai.revenge > 0 && fol === G.player ? 3 : 1) * dt) {
       ai.block = 1.4; ai.blockCool = 5 + 3 * G.rand();                             // on ferme la porte à celui qui nous colle
     }
     if (!pit && ai.block > 0) { ai.block -= dt; if (fol) latT = ai.baseLat + clamp(fol.pj.lat - ai.baseLat, -3, 3); }

@@ -232,7 +232,7 @@ function buildTheme(B, S, parent) {
   const st = stepCar;
   stepCar = function (car, h) {
     st(car, h);
-    if (!Track.hasRelief || car.hold || !car.pj) return;
+    if ((!Track.hasRelief && !Track.bridge) || car.hold || !car.pj) return;
     const sinT = Math.sin(car.th), cosT = Math.cos(car.th), pj = car.pj, dot = pj.lx * cosT - pj.lz * sinT, a = -9.81 * Track.slopeAt(pj.s) * dot;
     car.vx += a * sinT * h; car.vz += a * cosT * h;
     const b = Track.bumpAt(pj.s), v = Math.hypot(car.vx, car.vz);
@@ -262,7 +262,7 @@ function liftWorld(parent) {
   // loin de la piste, le décor se pose sur le vrai sol en relief (vallée, épingles) ; près de la piste, il suit la hauteur de la route
   // (avant : tout suivait la route, et des tribunes ou des sapins flottaient à 10 m au-dessus du terrain)
   const terr = typeof TERRAIN !== 'undefined' && TERRAIN && TERRAIN.def === Track.def;
-  const cache = new Map(), at = (ix, iz) => { const key = ix * 100003 + iz; let v = cache.get(key); if (v === undefined) { Track.project(ix * 2, iz * 2, pj, pj.s); v = Track.elevAt(pj.s) * fall(pj.lat);
+  const cache = new Map(), at = (ix, iz) => { const key = ix * 100003 + iz; let v = cache.get(key); if (v === undefined) { Track.project(ix * 2, iz * 2, pj, pj.s); v = Track.reliefAt(pj.s) * fall(pj.lat);          // le pont est monté à part (05l-ponts.js)
     if (terr) { const w = smooth01((Math.abs(pj.lat) - (HW + 10)) / 12); if (w > 0) v = v * (1 - w) + groundAt(ix * 2, iz * 2) * w; }
     cache.set(key, v); } return v; };
   const lift = (x, z) => { const gx = x * 0.5, gz = z * 0.5, ix = Math.floor(gx), iz = Math.floor(gz), fx = gx - ix, fz = gz - iz;          // grille de 2 m, interpolée (pas de marches)

@@ -169,14 +169,14 @@ const Cones = (() => {
 function buildBarriers(B, LEVEL) {
   const f = {}, TY = rgb(0x1a1c20), TYD = rgb(0x111214), RED = rgb(0xd62839), WH = rgb(0xf2f4f7), HAY = rgb(0xd9b55a), HAYD = rgb(0xb8933e), BELT = [rgb(0xd62839), rgb(0xf2f4f7)];
   const cyl = new THREE.CylinderGeometry(0.42, 0.42, 0.3, LEVEL >= 2 ? 10 : 7), bale = new THREE.BoxGeometry(1.1, 0.48, 0.55), Mx = new THREE.Matrix4(), Qy = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1), Y = new THREE.Vector3(0, 1, 0);
-  const P = (s, lat, y) => { Track.frame(s, f); return [f.x + f.lx * lat, y + Track.heightAt(f.bank, lat), f.z + f.lz * lat]; };
+  const P = (s, lat, y) => { Track.frame(s, f); const x = f.x + f.lx * lat, z = f.z + f.lz * lat; return [x, y + Track.heightAt(f.bank, lat) + Track.bridgeY(s, x, z), z]; };          // pont : voir 04-world.js
   const D = Barriers.data, kartish = D.plan && (D.plan.kartLine);
   for (const r of Barriers.runs) {
     const toTrack = r.side < 0 ? 1 : -1, back = r.lat - toTrack * (r.mat === 'hay' ? 0.6 : 0.84);          // face côté piste à r.lat ; épaisseur vers l'extérieur
     if (r.mat === 'tyre' && kartish) {
       // karting : vraies piles de pneus (2 de haut), bande rouge et blanche sur le dessus
       const step = 0.86;
-      for (let s = r.s0; s < r.s1; s += step) { const c = r.lat - toTrack * 0.42; Track.frame(s, f); const x = f.x + f.lx * c, z = f.z + f.lz * c, y0 = Track.heightAt(f.bank, c);
+      for (let s = r.s0; s < r.s1; s += step) { const c = r.lat - toTrack * 0.42; Track.frame(s, f); const x = f.x + f.lx * c, z = f.z + f.lz * c, y0 = Track.heightAt(f.bank, c) + Track.bridgeY(s, x, z);
         for (let k = 0; k < 2; k++) B.addGeo(cyl, Mx.makeTranslation(x, y0 + 0.15 + k * 0.3, z), (cx, cy, cz, nx, ny) => (k === 1 && ny > 0.5 ? (((s / 6) | 0) & 1 ? WH : RED) : TY)); }
     } else if (r.mat === 'tyre') {
       // mur de pneus (3 de haut, 2 rangées) recouvert d'une bande rouge et blanche, comme sur les grands circuits
@@ -189,7 +189,7 @@ function buildBarriers(B, LEVEL) {
     } else if (r.mat === 'hay') {
       // bottes de paille, deux rangs décalés
       const step = 1.15, c = r.lat - toTrack * 0.3;
-      for (let s = r.s0; s < r.s1; s += step) { Track.frame(s, f); const yaw = Math.atan2(f.lx, f.lz) + Math.PI / 2, y0 = Track.heightAt(f.bank, c);
+      for (let s = r.s0; s < r.s1; s += step) { Track.frame(s, f); const yaw = Math.atan2(f.lx, f.lz) + Math.PI / 2, y0 = Track.heightAt(f.bank, c) + Track.bridgeY(s, f.x + f.lx * c, f.z + f.lz * c);
         for (let k = 0; k < (LEVEL >= 1 ? 2 : 1); k++) { const ds = k ? step / 2 : 0; Track.frame(s + ds, f); Qy.setFromAxisAngle(Y, yaw + (hash2(s | 0, k) - 0.5) * 0.12); Mx.compose(V.set(f.x + f.lx * c, y0 + 0.24 + k * 0.48, f.z + f.lz * c), Qy, S); B.addGeo(bale, Mx, (cx, cy, cz, nx, ny) => (ny > 0.5 ? HAY : HAYD)); } }
     }
   }

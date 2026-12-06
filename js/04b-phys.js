@@ -14,12 +14,15 @@ function setPhysMode(m) { m = m === 1 ? 1 : 0; Object.assign(Phys, PHYS_MODES[m]
 /* gommes : adhérence, usure, perte d'adhérence sur piste mouillée (wet), facteur sur piste sèche (dry), température optimale (°C), prix du train */
 const COMP = [
   { id: 'soft', name: 'Tendres', letter: 'T', grip: 1.04, wear: 1.4, wet: 0.36, dry: 1, topt: 88, price: 180, col: '#ff5a5a' },
-  { id: 'med', name: 'Medium', letter: 'M', grip: 1, wear: 1, wet: 0.36, dry: 1, topt: 95, price: 80, col: '#ffd23f' },
+  { id: 'med', name: 'Moyennes', letter: 'M', grip: 1, wear: 1, wet: 0.36, dry: 1, topt: 95, price: 80, col: '#ffd23f' },
   { id: 'hard', name: 'Dures', letter: 'D', grip: 0.97, wear: 0.72, wet: 0.36, dry: 1, topt: 102, price: 0, col: '#f2f4f7' },
   { id: 'rain', name: 'Pluie', letter: 'P', grip: 0.95, wear: 1.2, wet: 0.03, dry: 0.86, topt: 78, price: 140, col: '#4db5ff' }
 ];
 /* carburant : réservoir (L), consommation à plein gaz et pleine vitesse (L/s), masse du litre (kg), durée de remplissage (s/L), prix du litre */
 const FUEL = { tank: 90, rate: 0.42, kg: 0.74, pitSec: 0.12, price: 3 };
+/* échelle de la course (OVALIA 5, 15zj-strategie.js) : usure des pneus et consommation suivent la durée de la course ;
+   noRefuel : pas de ravitaillement (Grand Prix, formules, ovales courts…) ; mstop : un arrêt obligatoire */
+const RaceK = { wear: 1, fuel: 1, stints: 1, raceSec: 0, mode: 0, noRefuel: false, mstop: false };
 
 /* réglages de la voiture : de −5 à +5, 0 = neutre (appui : 0 = neutre aussi). Sauvegardés par profil (course rapide / carrière). */
 const SETUP_DEF = [

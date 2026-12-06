@@ -13,19 +13,22 @@ const QUICK_TITLES = { race: 'COURSE RAPIDE', duo: 'À DEUX', tt: 'CONTRE-LA-MON
 const fmtKm = (m) => (Math.round(m / 10) / 100).toLocaleString(I18N.lang === 'en' ? 'en-GB' : 'fr-FR') + ' km';
 const QUICK_SKIES = [['day', 'Jour'], ['hot', 'Plein soleil'], ['dusk', 'Crépuscule'], ['night', 'Nuit'], ['grey', 'Couvert']];
 const QUICK_RULES = [['simple', 'Simple', 'Pas de qualifications, ni drapeau jaune, ni manches ; stands pilotés (arrêt dans la boîte automatique) ; ni pénalités, ni pannes.'], ['full', 'Complet', 'Qualifications, voiture de sécurité, manches, stands pilotés, pénalités et pannes.'], ['custom', 'Personnalisé', 'Chaque règle à la carte.']];
+const QUICK_WEAR = [[0, 'Réalistes', 'Les pneus et le plein durent selon la longueur de la course : 0 arrêt en course courte, 1 à 3 en course longue'], [1, 'Accélérés', 'Pneus et carburant s\'usent vite : beaucoup d\'arrêts, même en course courte'], [2, 'Désactivés', 'Ni usure des pneus ni consommation']];
 const QUICK_RULE_ROWS = [['qualy', 'Qualifications'], ['yellow', 'Drapeaux jaunes et voiture de sécurité'], ['stages', 'Manches et prolongation (stock-cars)'], ['pitmode', 'Stands pilotés (limiteur, arrêt dans ta boîte)'], ['pitgame', 'Mini-jeu des mécanos'], ['pen', 'Pénalités'], ['fail', 'Pannes (crevaisons, casse moteur, surchauffe)']];
 const DUO_AI = [[0, 'Aucun'], [1, 'Quelques-uns'], [2, 'Plateau complet']];
 
 /* ---------- rattrapage : un léger gain de vitesse quand tu es loin derrière, qui disparaît dans le top 5 ---------- */
 const CatchUp = {
   b: 0, base: null, MAX: 0.025,
-  reset(G) { this.b = 0; const P = G.player && G.player.P; this.base = P ? { vMax: P.vMax, accel: P.accel } : null; },
+  reset(G) { this.b = 0; this.show(false); const P = G.player && G.player.P; this.base = P ? { vMax: P.vMax, accel: P.accel } : null; },
+  show(on) { if (this._on === on) return; this._on = on; const el = document.getElementById('cuOn'); if (el) { el.hidden = !on; el.title = T('Rattrapage actif'); } },      // voyant ⇡ à côté de la place (audit 6 : le rattrapage n'est plus caché)
   update(G, dt) {
     const p = G.player, R = G.race; if (G.mode !== 'quick' || G.special || !this.base || !p.P) return;
     let tgt = 0;
-    if (R.state === 'green' && !p.finished && !p.out) { const n = G.fieldN || 22; tgt = this.MAX * clamp((p.rank - 5) / Math.max(1, n - 5), 0, 1); }
+    if (R.state === 'green' && !p.finished && !p.out && Save.quick.last.cu !== 0) { const n = G.fieldN || 22; tgt = this.MAX * clamp((p.rank - 5) / Math.max(1, n - 5), 0, 1); }      // option « Rattrapage » de la course rapide (audit 6)
     this.b += (tgt - this.b) * Math.min(1, dt * 0.4);
     p.P.vMax = this.base.vMax * (1 + this.b); p.P.accel = this.base.accel * (1 + this.b);
+    this.show(this.b > 0.004);
   }
 };
 
@@ -115,7 +118,7 @@ Object.assign(Game, {
           this.qSection(T('Place de départ'), '<div class="qstep"><div class="qsb" data-q="start:-1" role="button" aria-label="' + T('Partir plus loin devant') + '">−</div><b>' + ord(st) + (st === N ? ' · ' + T('dernier') : '') + '</b><div class="qsb" data-q="start:1" role="button" aria-label="' + T('Partir plus loin derrière') + '">+</div></div>' + (withQ ? '<div class="qnote">' + T('Avec les qualifications, ta place dépend de ton tour. Si tu les passes, tu pars à cette place.') + '</div>' : '')) + '</div>';
         L += this.qAdvanced(q);
         R = this.qSide(q, T('{k} · {n} voitures · environ {m} min', { k: T(CAT[q.cat].name), n: N, m: quickMinutes(q) }),
-          '<div class="qnote">' + T('Même voiture pour tout le monde. Parti au fond, tu profites d\'un léger rattrapage qui disparaît dans le top 5.') + '</div>', T('DÉPART'), 'go') + this.qFavs();
+          '<div class="qnote">' + T(q.cu === 0 ? 'Même voiture pour tout le monde. Rattrapage coupé : à armes égales.' : 'Même voiture pour tout le monde. Parti au fond, tu profites d\'un léger rattrapage qui disparaît dans le top 5.') + '</div>', T('DÉPART'), 'go') + this.qFavs();
       } else if (tab === 'duo') {
         L += '<div class="qrow3">' + this.qSection(T('Joueurs'), this.qChips('duoN', [[2, '2'], [3, '3'], [4, '4']], q.duoN || 2)) + this.qSection(T('Durée'), this.qChips('laps', SETTINGS.find((s) => s.key === 'laps').opts.map((o, i) => [i, T(o)]).slice(0, 5), q.laps)) +
           this.qSection(T('Adversaires'), this.qChips('duoAi', DUO_AI.map(([v, n]) => [v, T(n)]), q.duoAi)) +
@@ -157,10 +160,16 @@ Object.assign(Game, {
         row(T('Heure'), this.qChips('sky', QUICK_SKIES.map(([v, n]) => [v, T(n)]), q.sky)) +
         row(T('Dégâts'), this.qChips('dmg', DM.opts.map((o, i) => [i, T(o)]), q.dmg)) +
         row(T('Mode de conduite'), this.qChips('phys', PHYS_MODES.map((m, i) => [i, T(m.name)]), q.phys)) +
+        '<div class="srow"><div class="sl"><b>' + T('Usure et carburant') + '</b><small>' + T(QUICK_WEAR[q.wear | 0][2]) + '</small></div>' + this.qChips('wear', QUICK_WEAR.map(([v, n]) => [v, T(n)]), q.wear | 0) + '</div>' +
+        '<div class="srow"><div class="sl"><b>' + T('Gommes au départ') + '</b><small>' + T(q.tyre ? 'Tes pneus pour le premier relais' : 'Auto : les mieux adaptées à la longueur du premier relais') + '</small></div>' + this.qChips('tyre', [[0, T('Auto')], [1, T('Tendres')], [2, T('Moyennes')], [3, T('Dures')]], q.tyre | 0) + '</div>' +
+        '<div class="srow"><div class="sl"><b>' + T('Départ') + '</b><small>' + T(['Comme dans la vraie catégorie', 'Feux, voitures arrêtées sur la grille', 'Derrière la voiture de sécurité, en roulant'][q.stype | 0]) + '</small></div>' + this.qChips('stype', [[0, T('Selon la catégorie')], [1, T('Arrêté')], [2, T('Lancé')]], q.stype | 0) + '</div>' +
+        '<div class="srow"><div class="sl"><b>' + T('Combativité des adversaires') + '</b><small>' + T(['Comme leurs pilotes', 'Ils laissent de la place et prennent moins de risques', 'Ils attaquent, ferment la porte et se touchent plus'][q.aggr | 0]) + '</small></div>' + this.qChips('aggr', [[0, T('Normale')], [1, T('Calme')], [2, T('Agressive')]], q.aggr | 0) + '</div>' +
+        '<div class="srow"><div class="sl"><b>' + T('Arrêt obligatoire') + '</b><small>' + T('Au moins un arrêt avec changement de pneus, sinon un tour de pénalité') + '</small></div>' + this.qChips('mstop', [[0, T('Non')], [1, T('Oui')]], q.mstop | 0) + '</div>' +
         '<div class="srow"><div class="sl"><b>' + T('Règles') + '</b><small>' + T(rules[2]) + '</small></div>' + this.qChips('rules', QUICK_RULES.map(([v, n]) => [v, T(n)]), q.rules) + '</div>';
       if (q.rules === 'custom') h += QUICK_RULE_ROWS.map(([k, n]) => row(T(n), this.qChips('rule-' + k, [[0, T('Non')], [1, T('Oui')]], q[k]))).join('');
       h += '<h3 class="sech">' + T('AIDES POUR CETTE COURSE') + '</h3>';
       for (const k of ['assist', 'autogas', 'hint']) { const S = SETTINGS.find((s) => s.key === k); h += row(T(S.label), this.qChips('aid-' + k, [[-1, T('Comme dans Réglages')]].concat(S.opts.map((o, i) => [i, T(o)])), q[k])); }
+      h += '<div class="srow"><div class="sl"><b>' + T('Rattrapage') + '</b><small>' + T('Loin derrière, ta voiture gagne jusqu\'à 2,5 % de vitesse ; le gain disparaît dans le top 5. Un voyant ⇡ s\'affiche quand il agit.') + '</small></div>' + this.qChips('cu', [[0, T('Non')], [1, T('Oui')]], q.cu === 0 ? 0 : 1) + '</div>';
       h += '</div>';
     }
     return h + '</div>';
@@ -204,7 +213,7 @@ Object.assign(Game, {
     if (k === 'track') { q.track = v; return redraw(); }
     if (k === 'start') { const N = quickField(q), cur = q.start > 0 ? Math.min(q.start, N) : N, nx = clamp(cur + (+v), 1, N); q.start = nx === N ? 0 : nx; return redraw(); }
     if (k === 'sky' || k === 'rules') { q[k] = v; return redraw(); }
-    if (['laps', 'field', 'weather', 'dmg', 'phys', 'duoAi', 'ghost', 'duoN'].includes(k)) { q[k] = +v; if (k === 'field' && q.start > quickField(q)) q.start = 0; return redraw(); }
+    if (['laps', 'field', 'weather', 'dmg', 'phys', 'duoAi', 'ghost', 'duoN', 'wear', 'mstop', 'tyre', 'stype', 'aggr', 'cu'].includes(k)) { q[k] = +v; if (k === 'field' && q.start > quickField(q)) q.start = 0; return redraw(); }
     if (k.startsWith('rule-')) { q[k.slice(5)] = +v; return redraw(); }
     if (k.startsWith('aid-')) { q[k.slice(4)] = +v; return redraw(); }
     if (k === 'paint') { this.hideQuick(); this.openPanel('paint', () => this.showQuick()); return; }
