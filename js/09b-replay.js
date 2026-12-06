@@ -5,7 +5,7 @@
 
 /* ---------- rétroviseur : une vue arrière rendue dans une petite texture, puis affichée retournée comme dans un vrai miroir ---------- */
 const Mirror = (() => {
-  let rt = null, quadScene = null, quadCam = null, rear = null, on = false;
+  let rt = null, quadScene = null, quadCam = null, rear = null, on = false, odd = false;
   const W = 320, H = 96;
   function init() {
     rt = new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, colorSpace: THREE.SRGBColorSpace });
@@ -20,8 +20,13 @@ const Mirror = (() => {
     if (!rt) init();
     const sn = Math.sin(car.th), cs = Math.cos(car.th);
     rear.position.set(car.x - sn * 1.0, car.y + 1.5, car.z - cs * 1.0); rear.lookAt(car.x - sn * 60, car.y + 1.3, car.z - cs * 60);
-    const vis = car.group.visible; car.group.visible = false;                         // on ne voit pas sa propre carrosserie
-    renderer.setRenderTarget(rt); renderer.render(scene, rear); renderer.setRenderTarget(null); car.group.visible = vis;
+    /* audit 6 : la scène arrière est redessinée une image sur deux, sans recalculer les ombres (avant : toute la scène une 2e fois, ombres comprises) */
+    odd = !odd;
+    if (odd) {
+      const vis = car.group.visible, su = renderer.shadowMap.autoUpdate; car.group.visible = false;                         // on ne voit pas sa propre carrosserie
+      renderer.shadowMap.autoUpdate = false;
+      renderer.setRenderTarget(rt); renderer.render(scene, rear); renderer.setRenderTarget(null); car.group.visible = vis; renderer.shadowMap.autoUpdate = su;
+    }
     const sz = renderer.getSize(new THREE.Vector2()), cv = renderer.domElement.getBoundingClientRect();
     const vx = Math.round(rect.left - cv.left), vw = Math.round(rect.width), vh = Math.round(rect.height), vy = Math.round(sz.y - (rect.top - cv.top) - rect.height);
     const ac = renderer.autoClear; renderer.autoClear = false;
@@ -62,14 +67,14 @@ const BCam = {
 
 /* ---------- replay : on enregistre la position de chaque voiture 15 fois par seconde, puis on la rejoue (vitesse, caméras, réalisateur automatique) ---------- */
 const Replay = (() => {
-  const STEP = 1 / 15, NV = 6, CHUNK = 900, MAXN = 15 * 60 * 25;                  // 1 minute par bloc ; 25 minutes au maximum
+  const STEP = 1 / 15, NV = 6, CHUNK = 900, MAXN = 15 * 60 * 25;                  // 1 minute par bloc ; on garde les 25 dernières minutes (audit 6 : avant, plus rien après 25 min, donc pas l'arrivée des courses longues)
   let chunks = [], n = 0, ncars = 0, acc = 0, events = [], ev0 = 0, savedGone = [];
   const on = { v: false };
   const P = { t: 0, speed: 1, playing: true, cam: 0, focus: 0, fcar: null };
   const prev = [], o1 = {};
   function reset(cars) { chunks = []; n = 0; acc = 0; ncars = cars.length; events = []; ev0 = 0; on.v = false; for (let i = 0; i < ncars; i++) prev[i] = { x: 0, z: 0, th: 0, v: 0 }; }
   function put(cars) {
-    if (n >= MAXN) return;
+    if (n >= MAXN) { chunks.shift(); n -= CHUNK; const d = CHUNK * STEP; for (const e of events) e.t -= d; events = events.filter((e) => e.t >= 0); }          // la plus vieille minute s'en va
     const ci = (n / CHUNK) | 0; if (!chunks[ci]) chunks[ci] = new Float32Array(CHUNK * ncars * NV);
     const base = (n % CHUNK) * ncars * NV, ch = chunks[ci];
     for (let i = 0; i < ncars; i++) { const c = cars[i], o = base + i * NV; ch[o] = c.x; ch[o + 1] = c.z; ch[o + 2] = c.th; ch[o + 3] = c.gone ? 0 : 1; ch[o + 4] = c.visRoll || 0; ch[o + 5] = c.visLift || 0; }
@@ -80,7 +85,7 @@ const Replay = (() => {
     acc += dt; while (acc >= STEP) { acc -= STEP; put(cars); }
   }
   const now = () => n * STEP + acc;
-  function evt(e) { if (!on.v && ncars && events.length < 400) { e.t = now(); events.push(e); } }
+  function evt(e) { if (!on.v && ncars) { e.t = now(); events.push(e); if (events.length > 400) events.shift(); } }          // les 400 derniers événements
   function get(i, c, k) { const idx = clamp(i, 0, n - 1) | 0; return chunks[(idx / CHUNK) | 0][(idx % CHUNK) * ncars * NV + c * NV + k]; }
   function sample(c, t, out) {                                             // position interpolée de la voiture c à l'instant t (s)
     const f = clamp(t / STEP, 0, n - 1.001), i = Math.floor(f), a = f - i;

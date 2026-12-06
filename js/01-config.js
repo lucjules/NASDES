@@ -60,8 +60,8 @@ const CFG = {
     }
   },
   tire: { rate: 0.003, base: 0.35, gripLoss: 0.22, exp: 1.2 },   // usure/s = rate·(base + charge latérale^1,5 + freinage) ; perte d'adhérence = gripLoss·usure^exp
-  /* mode CARRIÈRE : saisons de 6 manches à 22 voitures, 4 divisions, classement aux points, contrat de saison, rival.
-     Une seule piste physique : les « circuits » diffèrent par la longueur de course, la lumière et les conditions (adhérence, usure des pneus, erreurs). */
+  /* mode CARRIÈRE : saisons de 12 manches (`races`), 3 divisions (`divs`), classement aux points, contrat de saison, rival.
+     Chaque manche se court sur un vrai circuit de la catégorie (voir Career.venues) ; la durée, la lumière et les conditions changent d'une manche à l'autre. */
   career: {
     races: 12,
     levels: [   // choisi à la création : aides de départ, ajustement de l'allure adverse (± en %), erreurs adverses, gains, dégâts
@@ -98,7 +98,7 @@ const CFG = {
     ptsDnf: 4, pointsTop: 40,           // points : 1er 40, puis 37 − rang (2e 35 … 22e 15), abandon 4
     rivalPay: 500, seasonPay: 4500,     // prime pour avoir devancé le rival ; prime de fin de saison (1er) × gains de division, −15 % par place
     contracts: [  // contrat principal de la saison
-      { id: 'top', make: (d) => { const n = [10, 8, 6, 5][d]; return { target: n, reward: 3500, text: 'Finir dans les ' + n + ' premiers du championnat' }; } },
+      { id: 'top', make: (d) => { const n = [10, 8, 6][d] || 6; return { target: n, reward: 3500, text: 'Finir dans les ' + n + ' premiers du championnat' }; } },
       { id: 'win', make: () => ({ target: 1, reward: 4500, text: 'Gagner au moins une course' }) },
       { id: 'podiums', make: (d) => { const n = d < 2 ? 2 : 3; return { target: n, reward: 5000, text: 'Monter ' + n + ' fois sur le podium' }; } },
       { id: 'clean', make: () => ({ target: 0, reward: 3000, text: 'Aucun abandon de toute la saison' }) },

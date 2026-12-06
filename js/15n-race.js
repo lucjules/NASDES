@@ -36,7 +36,7 @@ const Starts = {
 function reDiscipline(c, from, to) {
   const a = from.k, b = to.k, P = c.P, dirt = Track.def && Track.def.surface === 'dirt', r = (x, y) => (x ? y / x : 1);
   P.vMax *= r(a.vMax, b.vMax); P.accel *= r(a.accel, b.accel); P.grip *= r(a.grip * (dirt && a.dirt ? a.dirt : 1), b.grip * (dirt && b.dirt ? b.dirt : 1)); P.brake *= r(a.brake, b.brake); P.wear *= r(a.wear, b.wear); P.draftK = (P.draftK || 1) * r(a.draft, b.draft);
-  setVehDim(c, to.body); c.mass = Math.max(c.minMass, c.mass + b.mass - a.mass); c.inertia = carInertia(c);
+  setVehDim(c, to.body); c.mass = Math.max(c.minMass, c.mass + b.mass - a.mass); c.inertia = carInertia(c); P.aero = AERO_OF[to.id] != null ? AERO_OF[to.id] : P.aero;
 }
 
 Object.assign(Game, {
@@ -111,7 +111,7 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
       for (const c of this.cars) if (!c.absent) c.startLane = c.pj.lat >= 0 ? 1 : -1;          // chacun garde la file de sa place de grille
       const form = this.startMode === 'formation' || this.startMode === 'rollform'; R.formation = this.startMode === 'formation';
       Rules.caution(this, form ? 'formation' : 'start'); this.stats.cautions = Math.max(0, this.stats.cautions - 1);
-      const paceT = (this.startMode === 'rollform' ? 1.0 : 0.5) * Track.total / CFG.race.paceSpeed;          // la relance se prépare à mi-tour : environ un tour en tout
+      const paceT = Math.min(this.startMode === 'rollform' ? 25 : 12, (this.startMode === 'rollform' ? 1.0 : 0.5) * Track.total / CFG.race.paceSpeed);          // la relance se prépare à mi-tour, au plus 12 s (25 s avec formation) : audit 6, le lancement durait 70 à 110 s sur les grands circuits
       R.flagT = CFG.race.cautionMin - paceT; R.clearT = 8;          // (cette ligne était restée dans le commentaire : le lancement durait 35 s de plus)
       this.flagBanner = { txt: T(form ? 'TOUR DE FORMATION' : 'TOUR DE LANCEMENT'), cls: 'yel', until: this.time + 3 };
       if (this.startMode === 'single') { PaceCar.hide(); R.cphase = 'restart'; R.restartT = 0; R.single = true; this.flagBanner = { txt: T('LANCEMENT : DEUX PAR DEUX'), cls: 'yel', until: this.time + 3 }; }          // karting : pas de voiture de sécurité

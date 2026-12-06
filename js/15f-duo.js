@@ -3,20 +3,33 @@
    9h. ÉCRAN PARTAGÉ : 2 joueurs (haut / bas), 3 joueurs (un en haut, deux en bas) ou 4 joueurs (quatre quarts).
    Joueur 1 : ses touches habituelles ou la 1re manette · joueur 2 : flèches ou 2e manette ·
    joueur 3 : I J K L ou 3e manette · joueur 4 : pavé numérique 8 4 5 6 ou 4e manette.
+   Stands (audit 6 : avant, les joueurs 2 à 4 ne pouvaient pas s'arrêter, panne sèche assurée en course longue) :
+   joueur 2 : / ou Fin · joueur 3 : U · joueur 4 : 0 ou Entrée du pavé · manette : bouton Y. Arrêt automatique en cas de crevaison
+   ou quand le carburant ne tient plus un tour. Le pilote auto entre, s'arrête et ressort, puis rend le volant.
    ===================================================================== */
 const Duo = (() => {
   const KEYS = [null,
-    { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' },
-    { KeyI: 'up', KeyK: 'down', KeyJ: 'left', KeyL: 'right' },
-    { Numpad8: 'up', Numpad5: 'down', Numpad4: 'left', Numpad6: 'right', Numpad2: 'down' }];
+    { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Slash: 'pit', End: 'pit' },
+    { KeyI: 'up', KeyK: 'down', KeyJ: 'left', KeyL: 'right', KeyU: 'pit' },
+    { Numpad8: 'up', Numpad5: 'down', Numpad4: 'left', Numpad6: 'right', Numpad2: 'down', Numpad0: 'pit', NumpadEnter: 'pit' }];
   /* zones de l'écran (gauche, haut, largeur, hauteur en fractions) selon le nombre de joueurs */
   const RECTS = { 2: [[0, 0, 1, 0.5], [0, 0.5, 1, 0.5]], 3: [[0, 0, 1, 0.5], [0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]], 4: [[0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5], [0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]] };
   let on = false, n = 2, hudT = 0;
   const P = [];            // joueurs 2 à 4 : { car, cam, cc, keys, kb }
-  for (let i = 1; i <= 3; i++) P[i] = { car: null, cam: null, cc: null, keys: { up: false, down: false, left: false, right: false }, kb: 0 };
+  for (let i = 1; i <= 3; i++) P[i] = { car: null, cam: null, cc: null, keys: { up: false, down: false, left: false, right: false }, kb: 0, pitReq: false, padPit: false, autoWhy: '' };
+  /* demande d'arrêt d'un joueur (touche ou bouton Y) : un 2e appui annule */
+  function togglePit(i) {
+    const S = P[i], c = S.car, G = Game; if (!c || c.pit || c.out || c.finished || G.race.state !== 'green') return;
+    S.pitReq = !S.pitReq; S.autoWhy = '';
+    G.toast(S.pitReq ? T('Joueur {n} : stand demandé, le pilote auto entre au prochain passage', { n: i + 1 }) : T('Joueur {n} : arrêt annulé', { n: i + 1 }), 1800);
+  }
   function onKey(e) {
     if (!on) return;
-    for (let i = 1; i < n; i++) { const k = KEYS[i][e.code]; if (!k) continue; P[i].keys[k] = e.type === 'keydown'; e.preventDefault(); e.stopImmediatePropagation(); return; }      // ces touches appartiennent aux autres joueurs
+    for (let i = 1; i < n; i++) {
+      const k = KEYS[i][e.code]; if (!k) continue; e.preventDefault(); e.stopImmediatePropagation();      // ces touches appartiennent aux autres joueurs
+      if (k === 'pit') { if (e.type === 'keydown' && !e.repeat) togglePit(i); return; }
+      P[i].keys[k] = e.type === 'keydown'; return;
+    }
   }
   window.addEventListener('keydown', onKey, true); window.addEventListener('keyup', onKey, true);
   function pad(i) { try { const l = Array.from(navigator.getGamepads ? navigator.getGamepads() : []).filter(Boolean); return l[i] || null; } catch (e) { return null; } }
@@ -27,6 +40,7 @@ const Duo = (() => {
       const R = Game.race; if (R.state === 'menu' || R.state === 'grid' || R.state === 'countdown') { car.thr = car.brk = car.steer = 0; return; }
       const K = S.keys, tgt = (K.left ? 1 : 0) - (K.right ? 1 : 0), rate = tgt === 0 ? 6 : 3.2; S.kb += clamp(tgt - S.kb, -rate * dt, rate * dt);
       let st = S.kb, thr = K.up ? 1 : 0, brk = K.down ? 1 : 0; const g = pad(i);
+      if (g) { const y = !!(g.buttons[3] && g.buttons[3].pressed); if (y && !S.padPit) togglePit(i); S.padPit = y; }
       if (g) { const ax = g.axes[0] || 0; if (Math.abs(ax) > 0.12) st = -ax; const rt = g.buttons[7] ? g.buttons[7].value : 0, lt = g.buttons[6] ? g.buttons[6].value : 0; thr = Math.max(thr, rt, g.buttons[0] && g.buttons[0].pressed ? 1 : 0); brk = Math.max(brk, lt, g.buttons[1] && g.buttons[1].pressed ? 1 : 0); }
       const v = Math.hypot(car.vx, car.vz), tau = PH.steerTau + PH.steerTauV * clamp(v / 70, 0, 1);
       car.thr = thr; car.brk = brk; car.steer += (st - car.steer) * (1 - Math.exp(-(dt || 1 / 60) / tau));
@@ -35,7 +49,7 @@ const Duo = (() => {
   function attach(G) {
     for (let i = 1; i < n; i++) {
       const S = P[i], car = G.cars[i]; if (!car) continue;
-      S.car = car; car.ai = null; car.ctrl = ctrlFor(i); car.hold = false; car.absent = false; S.kb = 0; for (const k in S.keys) S.keys[k] = false;
+      S.car = car; car.ai = null; car.ctrl = ctrlFor(i); car._humanCtrl = null; car.hold = false; car.absent = false; S.kb = 0; S.pitReq = false; S.autoWhy = ''; for (const k in S.keys) S.keys[k] = false;
       car.name = T('Joueur {n}', { n: i + 1 }); car.tag = 'J' + (i + 1);
       if (!S.cam) { S.cam = new THREE.PerspectiveCamera(70, 1, 0.5, 4500); S.cc = Object.assign(Object.create(ChaseCam), { mode: 0, ready: false, heading: 0, pos: new THREE.Vector3(), look: new THREE.Vector3(), shake: 0, fovSm: 70 }); }
       S.cc.ready = false;
@@ -53,8 +67,21 @@ const Duo = (() => {
   }
   function stop(G) {
     if (!on) return; on = false; document.body.classList.remove('duo', 'duo3', 'duo4'); G.resize();
-    for (let i = 1; i <= 3; i++) { const c = P[i].car; if (c) { c.ctrl = (cc, dt) => AI.control(cc, dt, G); AI.make(c, G.rng, c.pj.lat, false); } P[i].car = null; }
+    for (let i = 1; i <= 3; i++) { const c = P[i].car; if (c) { c._humanCtrl = null; c.ctrl = (cc, dt) => AI.control(cc, dt, G); AI.make(c, G.rng, c.pj.lat, false); } P[i].car = null; P[i].pitReq = false; }
   }
+  /* arrêt voulu pour un joueur 2 à 4 : sa demande, ou automatique (crevaison, carburant pour moins d'un tour) */
+  function wantsPit(G, c) {
+    let i = 1; while (i < n && P[i].car !== c) i++; if (i >= n) return false;
+    const S = P[i], R = G.race; if (c.pit || c.finished || c.out || c.gone || R.state !== 'green') return false;
+    if (S.pitReq) return true;
+    let why = '';
+    if (c.flat && c.lapNo <= R.laps) why = T('crevaison');
+    else if (Phys.fuel && !RaceK.noRefuel && c.lapNo - (c.lastPitLap || 0) >= 1) { const per = c.fuelPerLap || FUEL.rate * RaceK.fuel * 0.8 * lapRef(Track.def, G.curDisc), need = (Math.max(0, R.laps - (c.dist || 0) / Track.total) + 0.3) * per; if (c.fuel < per * 1.15 && c.fuel < need) why = T('carburant'); }
+    if (why && S.autoWhy !== why) { S.autoWhy = why; G.toast(T('Joueur {n} : arrêt automatique ({w})', { n: i + 1, w: why }), 2200); }
+    return !!why;
+  }
+  function pitStarted(c) { for (let i = 1; i < n; i++) if (P[i].car === c) { P[i].pitReq = false; P[i].autoWhy = ''; } }
+  const pitAsked = (c) => { for (let i = 1; i < n; i++) if (P[i].car === c) return P[i].pitReq; return false; };
   /* étiquettes des joueurs dans le coin de leur zone */
   function layout() {
     const R = RECTS[n];
@@ -74,7 +101,7 @@ const Duo = (() => {
     if (!on) return;
     for (let i = 1; i < n; i++) if (P[i].car) P[i].cc.update(P[i].car, dt, P[i].cam);
     if ((hudT += dt) < 0.1) return; hudT = 0;
-    const N = G.fieldN || G.cars.length, line = (c, k) => T('J{n}', { n: k }) + ' · P' + c.rank + '/' + N + ' · ' + T('TOUR {a}/{b}', { a: Math.min(c.lapNo, G.race.laps), b: G.race.laps }) + ' · ' + G.speedOut(Math.hypot(c.vx, c.vz)) + ' ' + (G.profile.opt.units ? 'mph' : 'km/h');
+    const N = G.fieldN || G.cars.length, line = (c, k) => T('J{n}', { n: k }) + ' · P' + c.rank + '/' + N + ' · ' + T('TOUR {a}/{b}', { a: Math.min(c.lapNo, G.race.laps), b: G.race.laps }) + ' · ' + G.speedOut(Math.hypot(c.vx, c.vz)) + ' ' + (G.profile.opt.units ? 'mph' : 'km/h') + (c.pit ? ' · ' + T('STANDS') : k > 1 && pitAsked(c) ? ' · ' + T('Stand demandé') : '');
     $('duo1').textContent = line(G.player, 1);
     for (let i = 1; i < n; i++) { const el = $('duo' + (i + 1)); if (el && P[i].car) el.textContent = line(P[i].car, i + 1); }
   }
@@ -87,9 +114,10 @@ const Duo = (() => {
     for (let i = 0; i < n; i++) {
       const cam = i === 0 ? G.camera : P[i].cam; if (!cam) continue; const v = vp(R[i]);
       r.setViewport(v[0], v[1], v[2], v[3]); r.setScissor(v[0], v[1], v[2], v[3]); G.sky.position.copy(cam.position); r.render(G.scene, cam);
+      if (i === 0 && typeof Cockpit !== 'undefined') Cockpit.overlay(G, cam);          // J1 en vue cockpit : son habitacle
     }
     r.setScissorTest(false); r.setViewport(0, 0, sz.x, sz.y);
   }
   const players = () => { const a = []; for (let i = 1; i < n; i++) if (P[i].car) a.push(P[i].car); return a; };
-  return { start, stop, attach, update, render, players, get on() { return on; }, get n() { return n; }, get p2() { return P[1].car; } };
+  return { start, stop, attach, update, render, players, wantsPit, pitStarted, get on() { return on; }, get n() { return n; }, get p2() { return P[1].car; } };
 })();

@@ -140,7 +140,7 @@ const Career2 = (() => {
   const CHASE_AFTER = (c) => Career.races(c) - 3, CHASE_N = 8;
   function maybeChase(c) {
     if (c.div !== C.divs.length - 1 || c.round !== CHASE_AFTER(c) || c.chase.length) return null;
-    const st = Career.standings(c).slice(0, CHASE_N); c.chase = st.map((r) => r.id);
+    const st = Career.standings(c).filter((r) => r.p > 0).slice(0, CHASE_N); c.chase = st.map((r) => r.id);          // audit 6 : seulement des pilotes qui ont marqué (avant : en drift, des IA qui n'avaient jamais couru repartaient à 1000 pts)
     for (const r of st) c.table[r.id].p = 1000 + 10 * c.table[r.id].w;
     const inIt = c.chase.includes(0);
     mail(c, 'Direction de course', 'Phase finale', inIt ? 'Tu es qualifié pour la phase finale : les points repartent presque de zéro, tout se joue sur 3 manches.' : 'Tu n\'es pas qualifié pour la phase finale. Joue les trouble-fête !');

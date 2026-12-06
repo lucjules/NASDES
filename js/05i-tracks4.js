@@ -39,7 +39,7 @@ Object.assign(TRACKS, {
     segs: [['S', 200], ['A', -110, 41.239, 0], ['A', 76.733, 44.517, 0], ['S', 134.496], ['A', -162.639, 31.384, 0], ['S', 174.301], ['A', 97.209, 55.262, 0], ['A', -96.491, 58.768, 0], ['S', 218.999], ['A', -115.921, 42.485, 0], ['S', 185.008], ['A', -48.891, 50.033, 0], ['S', 40.976]] },
   derbyarena: { id: 'derbyarena', aiR: 30, name: 'Arène de la Ferraille', width: 18, bankDeg: 4, bankRamp: 30, apron: 3, apronOuter: 0, wallGap: 1, infield: 14, lapEst: 24.5, lapCat: 'derby', speedGoal: 30, surface: 'dirt', gripK: 0.72, noLake: true, theme: 'scrap',
     segs: [['S', 110], ['A', 180, 32, 1], ['S', 110], ['A', 180, 32, 1]] },
-  stadium: { id: 'stadium', name: 'Stade des Titans', width: 18, bankDeg: 0, bankRamp: 1, apron: 3, apronOuter: 0, wallGap: 1, infield: 16, lapEst: 20, lapCat: 'monster', speedGoal: 30, surface: 'dirt', gripK: 0.74, noLake: true, theme: 'stadium', jumps: true,
+  stadium: { id: 'stadium', name: 'Stade des Titans', width: 18, bankDeg: 0, bankRamp: 1, apron: 3, apronOuter: 0, wallGap: 1, infield: 16, lapEst: 21.5, lapCat: 'monster', speedGoal: 30, surface: 'dirt', gripK: 0.74, noLake: true, theme: 'stadium', jumps: true,
     hl: [[2, 0.3, 2.0, 7], [2, 0.7, 2.0, 7]],
     segs: [['S', 170], ['A', 180, 40, 0], ['S', 170], ['A', 180, 40, 0]] }
 });

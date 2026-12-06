@@ -66,7 +66,9 @@ const Incidents = (() => {
     if (G.noCautions || (G.special && G.special.id === 'tuto')) { z.flag = 'none'; return; }
     const grp = group(G), stoppedOn = z.cars.filter((c) => !c.gone && (c.out || (c.stillT || 0) > 1.5) && onTrack(c)).length;
     let want = 'local';
-    if (grp === 'oval') want = z.sev >= 1 || (z.kind === 'debris' && z.parts.some((p) => Math.abs(p.lat) < Track.HW + 0.5)) ? 'sc' : 'local';
+    /* ovale : voiture de sécurité pour un gros choc, une voiture qui ne repart pas ou des débris dans la trajectoire ; un accrochage ou un tête-à-queue
+       dont on repart = jaune local (audit 6 : avant, le moindre choc à 13 m/s neutralisait, et 41 à 80 % des courses se roulaient au pas) */
+    if (grp === 'oval') want = z.sev >= 2 || (stoppedOn >= 1 && z.t > 4) || (z.kind === 'debris' && z.parts.some((p) => Math.abs(p.lat) < Track.HW - 1.5)) ? 'sc' : 'local';
     else if (grp === 'road') want = z.sev >= 3 || stoppedOn >= 2 ? 'sc' : stoppedOn >= 1 && z.t > (z.sev >= 2 ? 5 : 8) ? 'vsc' : 'local';          // d'abord le jaune local : la VSC si la voiture ne repart pas
     if (R.flag === 'yellow') { if (want === 'sc' || z.flag === 'sc') prev.call(G); z.flag = want === 'sc' ? 'sc' : z.flag === 'none' ? 'local' : z.flag; return; }
     if (want === 'sc' && z.flag !== 'sc') {

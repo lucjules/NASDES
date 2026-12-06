@@ -87,7 +87,7 @@ function trackGorge(x, z) { return !!Feat.gorge && gorgeDist(x, z) < Feat.gorge.
 {
   const cp = carPerf;
   carPerf = function (car, out) {
-    const r = cp.apply(this, arguments), k = Track.def && Track.def.bankBonus;
+    const r = cp.apply(this, arguments), k = Track.def && (Track.def.bankBonus || (Track.def.bankDeg > 0 ? 0.6 : 0));          // audit 6 : le dévers aide sur tous les ovales (avant : seulement la Cuvette)
     if (k && car.pj && Math.abs(car.pj.lat) <= Track.HW) { const b = Math.abs(car.pj.bank || 0); if (b > 0.03) r.grip *= 1 + k * Math.tan(b); }
     return r;
   };

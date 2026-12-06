@@ -7,19 +7,22 @@ const DISCIPLINES = [
   { id: 'stock', name: 'Stock-car', desc: 'La catégorie reine : aspiration, pelotons serrés, ovales et circuits routiers.', tracks: ['short', 'inter', 'super', 'tri', 'roval', 'road', 'eight'], body: 'stock',
     k: { vMax: 1, accel: 1, grip: 1, brake: 1, mass: 0, draft: 1, wear: 1 } },
   { id: 'truck', name: 'Camions', desc: 'Lourds et larges : beaucoup d\'aspiration, bagarres au contact, freinages longs.', tracks: ['short', 'inter', 'tri', 'dirt', 'eight'], body: 'truck',
-    k: { vMax: 0.9, accel: 0.84, grip: 0.95, brake: 0.9, mass: 700, draft: 1.3, wear: 0.9 } },
+    k: { vMax: 0.9, accel: 0.72, grip: 0.85, brake: 0.85, mass: 700, draft: 1.3, wear: 0.9 } },
   { id: 'dirt', name: 'Modifieds (terre)', desc: 'Légères, roues apparentes, grand aileron : faites pour glisser sur la terre battue.', tracks: ['dirt', 'short', 'eight'], body: 'mod',
     k: { vMax: 0.84, accel: 1.12, grip: 1.12, brake: 1.05, mass: -450, draft: 0.55, wear: 1.1, dirt: 1.25 } },
   { id: 'retro', name: 'Anciennes (années 70)', desc: 'Moins d\'adhérence et de freins, du chrome et du caractère : il faut les piloter.', tracks: ['short', 'inter', 'super', 'tri', 'eight'], body: 'vintage',
-    k: { vMax: 0.88, accel: 0.86, grip: 0.86, brake: 0.78, mass: 150, draft: 1.1, wear: 1.15 } },
+    k: { vMax: 0.88, accel: 0.86, grip: 0.72, brake: 0.74, mass: 150, draft: 1.1, wear: 1.15 } },
   { id: 'hyper', name: 'Hypercars', desc: 'Très rapides, énormément d\'appui et de freinage : réservées aux circuits routiers et au roval.', tracks: ['road', 'roval'], body: 'hyper',
     k: { vMax: 1.22, accel: 1.45, grip: 1.45, brake: 1.6, mass: -350, draft: 0.5, wear: 1.2 } }
 ];
 const DISC = Object.fromEntries(DISCIPLINES.map((d) => [d.id, d]));
 
+/* appui aérodynamique par discipline (audit 6) : 0 = aucun ; les monoplaces et prototypes en ont beaucoup (voir aeroF, 05-car.js) */
+const AERO_OF = { gp: 0.45, hyper: 0.4, proto: 0.32, indy: 0.3, sprint: 0.2, fe: 0.18, gt: 0.15, smod: 0.12, dirt: 0.08, stock: 0.06, truck: 0.04, late: 0.04, midget: 0.04, rx: 0.04, drift: 0.03 };
 /* applique la discipline aux caractéristiques d'une voiture (après le calcul de base) */
 function applyDiscipline(car, d) {
   const k = (d || DISCIPLINES[0]).k, P = car.P, dirt = Track.def && Track.def.surface === 'dirt';
+  P.aero = AERO_OF[(d || DISCIPLINES[0]).id] || 0;
   P.vMax *= k.vMax; P.accel *= k.accel; P.grip *= k.grip * (dirt && k.dirt ? k.dirt : 1); P.brake *= k.brake; P.wear *= k.wear; P.draftK = (P.draftK || 1) * k.draft;
   setVehDim(car, (d || DISCIPLINES[0]).body); car.mass = Math.max(car.minMass, (car.mass || CFG.car.mass) + k.mass); car.inertia = carInertia(car);         // taille et poids réels du véhicule
 }

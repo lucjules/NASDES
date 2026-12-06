@@ -1,4 +1,6 @@
 'use strict';
+/* titre de chanson traduit, avec les guillemets de la langue (audit 6 : titres restés en français en anglais) */
+const songQ = (t) => (I18N.lang === 'en' ? '“' + T(t) + '”' : '« ' + T(t) + ' »');
 /* =====================================================================
    15u. OVALIA 3 · LOT 9 : INTERFACE ET COMMANDES
    - Vibrations réglables par type (chocs, vibreurs, sauts, rapports, alertes), téléphone et manette
@@ -118,7 +120,7 @@ const Lay = (() => {
     sample($('relative'), '<div>P2 · +0.8</div><div><b>P3 · ' + T('TOI') + '</b></div><div>P4 · −1.5</div>');
     sample($('radio'), '<b>' + T('RADIO') + '</b><span>' + T('Box ce tour, box !') + '</span>');
     sample($('cast'), '<b>' + T('COMMENTAIRE') + '</b><span>' + T('Quelle bagarre en tête !') + '</span>');
-    sample($('nowPlay'), '<i>♫</i><b>Néon FM</b><span>« Nuit à 300 »</span>');
+    sample($('nowPlay'), '<i>♫</i><b>Néon FM</b><span>' + songQ('Nuit à 300') + '</span>');
   }
   function open(G, mode) {
     ensureDom(); edit = { G, mode }; sel = null; samples = [];
@@ -384,7 +386,7 @@ const Telem = (() => {
   /* radio musicale : titre en cours, touche N, toucher le cartouche pour changer de station */
   G.showNowPlay = function (inf) {
     const el = $('nowPlay'); if (!el || !inf) return;
-    el.innerHTML = '<i>♫</i><b>' + T(inf.name === 'Mélange' ? 'OVALIA FM' : inf.name) + '</b><span>« ' + inf.title + ' » · ' + T(inf.tag || '') + '</span>';
+    el.innerHTML = '<i>♫</i><b>' + T(inf.name === 'Mélange' ? 'OVALIA FM' : inf.name) + '</b><span>' + songQ(inf.title) + ' · ' + T(inf.tag || '') + '</span>';
     el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 5000);
   };
   G.musicLive = function () { const R = this.race, o = this.profile.opt; return !!o.racemusic && R && R.state !== 'menu' && R.state !== 'finished' && !this.overlayOpen() && !this.paused && !Replay.on.v; };

@@ -31,6 +31,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:var(--ui
 @media (max-height:460px){#tower .row:nth-child(n+5){display:none}#tower .row.me{display:flex!important}#gaps{display:none!important}#spd{font-size:30px}}
 #pos{font-size:clamp(26px,7vmin,44px);font-style:italic;line-height:1}
 #pos small{font-size:.45em;opacity:.8}
+#cuOn{margin-left:.25em;color:#7fe08a}
 #lapBox{text-align:right;font-variant-numeric:tabular-nums}
 #mode{font-size:11px;letter-spacing:.12em;opacity:.75}
 #mode.yel{color:#ffd23f;opacity:1;font-weight:900}
@@ -1014,3 +1015,17 @@ body.paused #tBar,body.paused #mirror,body.paused #radio,body.paused #cast,body.
 body.resopen #tBar,body.resopen #radio,body.resopen #cast,body.resopen #nowPlay,body.resopen #steerZone,body.resopen #pedalZone{display:none!important}
 /* menus : un message radio ou un commentaire de la course d'avant ne reste plus par-dessus l'accueil ou les réglages (l'éditeur de disposition garde ses exemples) */
 body.inmenu:not(.layedit) #radio,body.inmenu:not(.layedit) #cast{display:none!important}
+/* Audit 6 : onglets de la course rapide visibles sur téléphone (avant : « Histoire », « Championnat »… sortaient de l'écran, sans barre de défilement) */
+@media (max-width:900px),(max-height:520px) and (orientation:landscape){
+  #quick .qtabs{flex-wrap:wrap;overflow:visible;gap:3px;padding:3px}
+  #quick .qtab{font-size:14px;padding:6px 8px;flex:1 1 auto}
+}
+/* Audit 6 : cibles tactiles du menu pause à 44 px au doigt (avant : 32 à 36 px) ; le panneau défile déjà */
+@media (pointer:coarse){
+  #pause .chip{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center}
+  #pause .btn,#btnQuit{min-height:44px;display:flex;align-items:center;justify-content:center}
+}
+/* Audit 6 : sur petit écran, les messages passent en bas, entre le volant et les pédales (avant : « Relance : file extérieure » recouvrait le classement et la ligne de pénalité) */
+@media (max-height:460px){
+  #toast{top:auto;bottom:calc(26% + env(safe-area-inset-bottom,0px));max-width:min(58vw,440px);white-space:normal;text-align:center;border-radius:14px}
+}

@@ -3,7 +3,7 @@
    8b. SON (WebAudio, 100 % procédural : aucun fichier) et MINI-CARTE
    ===================================================================== */
 const Sound = (() => {
-  let ctx = null, master = null, eng = null, skid = null, rumble = null, noise = null, ok = true, vol = 0.6, held = false, lastThud = 0, buses = null, mix = { eng: 1, fx: 1, mus: 0.6 }, prevThr = 0, prevGear = 0, popT = 0;
+  let ctx = null, master = null, eng = null, opp = null, skid = null, rumble = null, noise = null, ok = true, vol = 0.6, held = false, lastThud = 0, buses = null, mix = { eng: 1, fx: 1, mus: 0.6 }, prevThr = 0, prevGear = 0, popT = 0;
   /* profils moteur par silhouette : ralenti (Hz), plage, filtre, grain */
   const PROF = { stock: { b: 38, s: 205, f0: 300, fs: 1500, w: 0.5 }, truck: { b: 30, s: 150, f0: 230, fs: 1000, w: 0.7 }, mod: { b: 46, s: 255, f0: 420, fs: 1900, w: 0.6 }, vintage: { b: 32, s: 168, f0: 240, fs: 900, w: 0.8 }, hyper: { b: 62, s: 380, f0: 650, fs: 2700, w: 0.25 },
     late: { b: 44, s: 240, f0: 360, fs: 1700, w: 0.5 }, sprint: { b: 52, s: 300, f0: 480, fs: 2200, w: 0.7 }, indy: { b: 70, s: 420, f0: 700, fs: 2900, w: 0.3 }, gt: { b: 48, s: 300, f0: 500, fs: 2200, w: 0.4 },
@@ -20,6 +20,10 @@ const Sound = (() => {
       o1.type = 'sawtooth'; o2.type = 'square'; o3.type = 'sawtooth'; o3.detune.value = 9; f.type = 'lowpass'; f.frequency.value = 500; f.Q.value = 2.2; g.gain.value = 0;
       { const n = 256, cv = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; cv[i] = Math.tanh(2.2 * x) / Math.tanh(2.2); } ws.curve = cv; }
       const g2 = ctx.createGain(), g3 = ctx.createGain(); g2.gain.value = 0.55; g3.gain.value = 0.35; o1.connect(f); o2.connect(g2); g2.connect(f); o3.connect(g3); g3.connect(f); f.connect(ws); ws.connect(g); g.connect(buses.eng); o1.start(); o2.start(); o3.start(); eng = { o1, o2, o3, f, g, g2 };
+      /* audit 6 : moteur de la voiture la plus proche, à part, avec effet Doppler et placement gauche/droite (avant : un seul grondement pour tout le peloton) */
+      { const a1 = ctx.createOscillator(), a2 = ctx.createOscillator(), af = ctx.createBiquadFilter(), ag = ctx.createGain(), pn = ctx.createStereoPanner ? ctx.createStereoPanner() : null, h2 = ctx.createGain();
+        a1.type = 'sawtooth'; a2.type = 'square'; af.type = 'lowpass'; af.frequency.value = 900; af.Q.value = 1.4; ag.gain.value = 0; h2.gain.value = 0.5;
+        a1.connect(af); a2.connect(h2); h2.connect(af); af.connect(ag); if (pn) { ag.connect(pn); pn.connect(buses.eng); } else ag.connect(buses.eng); a1.start(); a2.start(); opp = { a1, a2, af, ag, pn, id: -1 }; }
       const n = ctx.sampleRate, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; noise = b;
       const mk = (type, freq, q) => { const src = ctx.createBufferSource(); src.buffer = noise; src.loop = true; const ff = ctx.createBiquadFilter(); ff.type = type; ff.frequency.value = freq; ff.Q.value = q; const gg = ctx.createGain(); gg.gain.value = 0; src.connect(ff); ff.connect(gg); gg.connect(master); src.start(); return { f: ff, g: gg }; };
       skid = mk('bandpass', 1400, 2); rumble = mk('lowpass', 220, 0.7); skid.g.disconnect(); skid.g.connect(buses.fx); rumble.g.disconnect(); rumble.g.connect(buses.fx);                    // dérapage / frottement, grondement du peloton
@@ -53,6 +57,18 @@ const Sound = (() => {
     let near = 0;
     for (const c of cars) if (c !== p && !c.gone) { const dx = c.x - p.x, dz = c.z - p.z, d2 = dx * dx + dz * dz; if (d2 < 3600) near += 1 - Math.sqrt(d2) / 60; }
     rumble.g.gain.setTargetAtTime(Math.min(0.1, near * 0.012) * clamp(v / 40, 0, 1), t, 0.2);
+    if (opp) {          // la voiture la plus proche (80 m) : sa note monte quand elle arrive, baisse quand elle s'éloigne
+      let best = null, bd = 6400; for (const c of cars) if (c !== p && !c.gone && !c.absent) { const dx = c.x - p.x, dz = c.z - p.z, d2 = dx * dx + dz * dz; if (d2 < bd) { bd = d2; best = c; } }
+      if (!best || !running) opp.ag.gain.setTargetAtTime(0, t, 0.15);
+      else {
+        const d = Math.max(1, Math.sqrt(bd)), dx = best.x - p.x, dz = best.z - p.z, vr = ((best.vx - p.vx) * dx + (best.vz - p.vz) * dz) / d, dop = 343 / clamp(343 + vr, 250, 450);
+        const Q = PROF[best.kind] || PROF.stock, r2 = clamp(best.rpm == null ? Math.hypot(best.vx, best.vz) / 75 : best.rpm, 0.12, 1.05), hz = (Q.b + Q.s * r2) * dop;
+        const tc = best.id !== opp.id ? 0.002 : 0.04; opp.id = best.id;
+        opp.a1.frequency.setTargetAtTime(hz, t, tc); opp.a2.frequency.setTargetAtTime(hz * 0.5, t, tc); opp.af.frequency.setTargetAtTime((Q.f0 + Q.fs * r2 * 0.7) * dop, t, 0.05);
+        opp.ag.gain.setTargetAtTime(0.07 * Math.pow(1 - d / 80, 2) * (0.4 + 0.6 * (best.thr || 0.7)), t, 0.08);
+        if (opp.pn) opp.pn.pan.setTargetAtTime(clamp((dx * Math.cos(p.th) - dz * Math.sin(p.th)) / d, -0.9, 0.9), t, 0.05);
+      }
+    }
   }
   function thud(vn) {                 // choc : souffle de bruit + coup sourd
     if (!live()) return; const t = ctx.currentTime; if (t - lastThud < 0.06) return; lastThud = t;
@@ -130,11 +146,11 @@ const SETTINGS = [
   { key: 'clutch', g: 'drive', label: 'Embrayage au départ', hint: 'Boîte manuelle, départ arrêté : dose les gaz aux feux (trop = patinage, pas assez = calage)', opts: ['Non', 'Oui'] },
   { key: 'qualy', g: 'race', label: 'Qualifications', hint: 'Un tour lancé seul en piste décide de la grille', opts: ['Non', 'Oui'] },
   { key: 'stages', g: 'race', label: 'Manches et prolongation (stock-cars)', hint: 'Stock-cars : course en 3 manches (points au top 10), pas d\'arrivée sous drapeau jaune', opts: ['Non', 'Oui'] },
-  { key: 'pitmode', g: 'assist', label: 'Arrêts aux stands', hint: 'Pilotés : tu entres dans la voie, limiteur (E), arrêt dans ta boîte · Automatiques : le pilote auto s\'en charge', opts: ['Automatiques', 'Pilotés'] },
+  { key: 'pitmode', g: 'assist', label: 'Arrêts aux stands', hint: 'Pilotés : tu entres dans la voie, limiteur (commande STANDS : E au clavier), arrêt dans ta boîte · Automatiques : le pilote auto s\'en charge', opts: ['Automatiques', 'Pilotés'] },
   { key: 'pitgame', g: 'assist', label: 'Mini-jeu des mécanos', hint: 'Appuie (E / STANDS) quand le curseur est dans la zone verte pour gagner du temps', opts: ['Non', 'Oui'] },
   { key: 'dmg', g: 'race', label: 'Dégâts', hint: 'Réalisme des chocs', opts: ['Arcade', 'Réalistes', 'Extrêmes'] },
   { key: 'coach', g: 'race', only: 'career', label: 'Adaptation automatique', hint: 'Les adversaires se durcissent ou s\'assouplissent un peu selon tes résultats (± 2 % max)', opts: ['Non', 'Oui'] },
-  { key: 'assist', g: 'assist', label: 'Aide à la conduite', hint: 'Légère : garde ton couloir quand tu lâches la direction, coupe le gaz avant un mur · Forte : quasi automatique', opts: ['Aucune', 'Légère', 'Forte'] },
+  { key: 'assist', g: 'assist', label: 'Aide à la conduite', hint: 'Légère : garde ton couloir quand tu lâches la direction, coupe le gaz avant un mur · Forte : quasi automatique · Les deux réduisent tes dégâts juste après le départ', opts: ['Aucune', 'Légère', 'Forte'] },
   { key: 'hint', g: 'assist', label: 'Conseils de pilotage', hint: 'Affiche LÂCHE / FREINE quand tu abordes un virage trop vite', opts: ['Non', 'Oui'] },
   { key: 'gearbox', g: 'assist', label: 'Boîte de vitesses', hint: 'Manuelle : F / Maj pour monter, V / Ctrl pour descendre (croix haut / bas à la manette, boutons + / − en tactile)', opts: ['Automatique', 'Manuelle'] },
   { key: 'sfx', g: 'view', label: 'Effets de vitesse', hint: 'Vibrations et traînées à haute vitesse', opts: ['Aucun', 'Légers', 'Forts'] },

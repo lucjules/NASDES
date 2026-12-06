@@ -11,13 +11,13 @@ const Save = (() => {
      les carrières forment une liste (autant qu'on veut) ; la course rapide garde sa propre mémoire.
      Nouvelle clé : les anciennes sauvegardes (profils v2) ne sont pas reprises. */
   const KEY = CFG.brand.key, MAX_CAREERS = 60;
-  const OPT_MAX = { laps: 7, dmg: 2, units: 1, quality: 6, autoLv: 6, qv: 3, draw: 2, fpsCap: 2, formation: 1, qualyFmt: 2, redflag: 1, limits: 1, ballast: 1, revgrid: 1, teamOrders: 1, aiAdapt: 1, chaos: 2, clutch: 1, battery: 1, showFps: 1, fxBlur: 1, fxDof: 1, fxVig: 1, fxGrade: 1, vol: 3, vib: 1, map: 1, cam: 5, mirror: 2, radio: 2, cast: 2, music: 1, gearbox: 1, sfx: 2, skill: 100, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,       // options : indices dans les listes du menu RÉGLAGES
+  const OPT_MAX = { laps: 7, dmg: 2, units: 1, quality: 6, autoLv: 6, autoTop: 6, qv: 3, draw: 2, fpsCap: 2, formation: 1, qualyFmt: 2, redflag: 1, limits: 1, ballast: 1, revgrid: 1, teamOrders: 1, aiAdapt: 1, chaos: 2, clutch: 1, battery: 1, showFps: 1, fxBlur: 1, fxDof: 1, fxVig: 1, fxGrade: 1, vol: 3, vib: 1, map: 1, cam: 5, mirror: 2, radio: 2, cast: 2, music: 1, gearbox: 1, sfx: 2, skill: 100, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,       // options : indices dans les listes du menu RÉGLAGES
     assist: 2, autogas: 1, hint: 1, sens: 4, dead: 3, ret: 2, kcurve: 2, scheme: 2, hand: 1, tsize: 3, topac: 2, hud: 2, coach: 1,
     lang: 2, tilt: 1, tiltk: 2, tiltinv: 1, padk: 2, phys: 1, track: TRACK_ORDER.length - 1, weather: 2, disc: DISCIPLINES.length - 1, spot: 1, delta: 1, tyres: 1, relative: 1, cb: 2, txt: 2, motion: 1, onehand: 1, veng: 3, vfx: 3, vmus: 3, vvoice: 3, vrate: 2, racemusic: 1,
     vibHit: 3, vibKerb: 3, vibLand: 3, vibGear: 3, vibAlert: 3, station: 6, wheelang: 2 };          // OVALIA 3 lot 9 : vibrations par type, station de radio, rotation du volant tactile
   const KEY_ACTIONS = ['left', 'right', 'gas', 'brake', 'pit', 'cam', 'reset', 'pause', 'mirror', 'gearUp', 'gearDown'];       // touches remappables
   const coarse = () => { try { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } };
-  const optDefaults = () => ({ laps: 1, dmg: 1, units: 0, quality: 0, autoLv: 0, qv: 3, draw: 2, fpsCap: 2, formation: 0, qualyFmt: 0, redflag: 1, limits: 1, ballast: 0, revgrid: 0, teamOrders: 1, aiAdapt: 0, chaos: 1, clutch: 0, battery: 0, showFps: 0, fxBlur: 1, fxDof: 1, fxVig: 1, fxGrade: 1, vol: 2, vib: 1, map: 1, cam: 0, mirror: 0, radio: 2, cast: 1, music: 1, gearbox: 0, sfx: 1, skill: 50, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,
+  const optDefaults = () => ({ laps: 1, dmg: 1, units: 0, quality: 0, autoLv: 0, autoTop: 0, qv: 3, draw: 2, fpsCap: 2, formation: 0, qualyFmt: 0, redflag: 1, limits: 1, ballast: 0, revgrid: 0, teamOrders: 1, aiAdapt: 0, chaos: 1, clutch: 0, battery: 0, showFps: 0, fxBlur: 1, fxDof: 1, fxVig: 1, fxGrade: 1, vol: 2, vib: 1, map: 1, cam: 0, mirror: 0, radio: 2, cast: 1, music: 1, gearbox: 0, sfx: 1, skill: 50, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,
     assist: coarse() ? 1 : 0, autogas: 0, hint: 0, sens: 2, dead: 0, ret: 1, kcurve: 0, scheme: 0, hand: 0, tsize: 1, topac: 1, hud: 1, coach: 1,
     lang: 0, tilt: 0, tiltk: 1, tiltinv: 0, padk: 1, phys: 0, track: 1, weather: 0, disc: 0, spot: 1, delta: 1, tyres: 0, relative: 1, cb: 0, txt: 0, motion: 0, onehand: 0, veng: 3, vfx: 3, vmus: 2, vvoice: 3, vrate: 1, racemusic: 0,
     vibHit: 2, vibKerb: 1, vibLand: 2, vibGear: 0, vibAlert: 1, station: 0, wheelang: 1 });
@@ -34,7 +34,7 @@ const Save = (() => {
   const SKIES = ['day', 'hot', 'dusk', 'night', 'grey'];
   const RULESETS = { simple: { qualy: 0, stages: 0, pitmode: 1, pitgame: 0, yellow: 0, pen: 0, fail: 0 }, full: { qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1 } };
   const QUICK_DEF = () => ({ cat: 'stock', track: 'inter', laps: 1, skill: 50, start: 0, field: 0, weather: 0, sky: 'day', dmg: 1, phys: 0, rules: 'simple',
-    qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1, assist: -1, autogas: -1, hint: -1, duoAi: 1, ghost: 1, duoN: 2, wear: 0, mstop: 0, tyre: 0, stype: 0, aggr: 0 });
+    qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1, assist: -1, autogas: -1, hint: -1, duoAi: 1, ghost: 1, duoN: 2, wear: 0, mstop: 0, tyre: 0, stype: 0, aggr: 0, cu: 1 });
   const QK = ['skill', 'phys', 'weather', 'laps', 'dmg', 'qualy', 'stages', 'pitmode', 'pitgame'], QA = ['assist', 'autogas', 'hint'], QR = ['qualy', 'stages', 'pitmode', 'pitgame', 'yellow', 'pen', 'fail'];
   let ok = true, box = null, draft = null, over = {};
   const num = (x, a, b, d) => (typeof x === 'number' && isFinite(x) ? clamp(Math.round(x * 1000) / 1000, a, b) : d);
@@ -55,6 +55,7 @@ const Save = (() => {
     o.started = c.started === true; o.level = int(c.level, 0, 2, 1); o.phys = int(c.phys, 0, 1, 0); o.seed = int(c.seed, 1, 2147483646, 1);
     o.season = int(c.season, 1, 999, 1); o.div = int(c.div, 0, CFG.career.divs.length - 1, 0); o.sid = int(c.sid, 1, 99, 1); o.round = int(c.round, 0, 39, 0);   // une saison terminée est toujours « fermée » (round remis à 0) : jamais 6/6 en attente
     o.rival = int(c.rival, 1, CFG.race.cars - 1, 1);
+    o.inRace = c.inRace && typeof c.inRace === 'object' ? { round: int(c.inRace.round, 0, 39, 0), spent: int(c.inRace.spent, 0, 1e8, 0) } : null;          // course de carrière en cours (audit 6 : un rechargement rend l'argent dépensé pendant la course)
     for (let id = 0; id < CFG.race.cars; id++) { const t = c.table && c.table[id]; o.table[id] = { p: int(t && t.p, 0, 99999, 0), w: int(t && t.w, 0, 99, 0), t: int(t && t.t, 0, 99, 0), d: int(t && t.d, 0, 99, 0) }; }
     if (Array.isArray(c.hist)) for (const h of c.hist.slice(-60)) if (h && typeof h === 'object') o.hist.push({ season: int(h.season, 1, 999, 1), div: int(h.div, 0, CFG.career.divs.length - 1, 0), rank: int(h.rank, 1, 99, 1), pts: int(h.pts, 0, 99999, 0), prize: int(h.prize, 0, 1e9, 0), res: h.res === 'promo' || h.res === 'releg' ? h.res : 'stay' });
     const k = c.contract;
@@ -146,7 +147,7 @@ const Save = (() => {
     for (const k of QR) o[k] = int(d[k], 0, 1, 1);
     for (const k of QA) o[k] = int(d[k], -1, OPT_MAX[k], -1);
     o.duoAi = int(d.duoAi, 0, 2, 1); o.ghost = int(d.ghost, 0, 2, 1); o.duoN = int(d.duoN, 2, 4, 2);
-    o.wear = int(d.wear, 0, 2, 0); o.mstop = int(d.mstop, 0, 1, 0);          // usure et carburant, arrêt obligatoire (OVALIA 5)
+    o.wear = int(d.wear, 0, 2, 0); o.mstop = int(d.mstop, 0, 1, 0); o.cu = int(d.cu, 0, 1, 1);          // usure et carburant, arrêt obligatoire (OVALIA 5)
     o.tyre = int(d.tyre, 0, 3, 0); o.stype = int(d.stype, 0, 2, 0); o.aggr = int(d.aggr, 0, 2, 0);          // gommes au départ, type de départ, combativité des adversaires
     return o;
   }
@@ -211,7 +212,21 @@ const Save = (() => {
     return b;
   }
   const newId = () => 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
-  function readBox() { const raw = window.localStorage.getItem(KEY); return raw != null ? sanBox(JSON.parse(raw)) : emptyBox(); }
+  /* lecture au lancement (audit 6) : une sauvegarde valide est d'abord copiée en secours ; une sauvegarde abîmée ou d'une ancienne version
+     n'est plus effacée en silence : elle est gardée à part, la copie de secours est rechargée si elle existe, et un message le dit (note) */
+  let note = '';
+  const BAK = KEY + '.secours', BROKEN = KEY + '.abimee', OLD = KEY + '.ancienne';
+  function readBox() {
+    const LS = window.localStorage, raw = LS.getItem(KEY); note = '';
+    if (raw == null) return emptyBox();
+    let d; try { d = JSON.parse(raw); } catch (e) { d = undefined; }
+    if (d && typeof d === 'object' && d.v === 3) { try { LS.setItem(BAK, raw); } catch (e) { /* stockage plein : pas de copie */ } return sanBox(d); }
+    const old = !!(d && typeof d === 'object' && (d.v === 1 || d.v === 2));
+    try { LS.setItem(old ? OLD : BROKEN, raw); } catch (e) { /* stockage plein */ }
+    let b = null; try { const r2 = LS.getItem(BAK), d2 = r2 && JSON.parse(r2); if (d2 && d2.v === 3) b = sanBox(d2); } catch (e) { b = null; }
+    note = (old ? 'old' : 'broken') + (b ? 'Bak' : '');
+    return b || emptyBox();
+  }
   const current = () => box.careers.find((c) => c.id === box.cur) || draft || (draft = careerDefaults());
   /* la « racine » vue par le jeu : la mémoire de course rapide (argent, garage), plus meta, career et opt communs */
   function root() {
@@ -240,7 +255,7 @@ const Save = (() => {
   function selectCareer(id) { const c = box.careers.find((x) => x.id === id); if (!c) return null; box.cur = id; draft = null; c.played = Date.now(); write(); return c; }
   function newDraft(cat) { box.cur = ''; draft = careerDefaults(); draft.cat = cat || 'stock'; return draft; }
   function deleteCareer(id) { const i = box.careers.findIndex((x) => x.id === id); if (i < 0) return false; box.careers.splice(i, 1); if (box.cur === id) { box.cur = ''; draft = null; } write(); return true; }
-  function wipe() { try { window.localStorage.removeItem(KEY); ok = true; } catch (e) { ok = false; } box = emptyBox(); draft = null; return root(); }
+  function wipe() { try { window.localStorage.removeItem(KEY); window.localStorage.removeItem(BAK); ok = true; } catch (e) { ok = false; } box = emptyBox(); draft = null; return root(); }
   /* catégories débloquées (communes à toutes les carrières) */
   const unlocked = (id) => box.meta.unlock.cats.includes(id);
   function unlockCat(id) { if (unlocked(id)) return false; box.meta.unlock.cats.push(id); write(); return true; }
@@ -257,7 +272,7 @@ const Save = (() => {
   /* compatibilité des tests : une « racine » complète (garage + meta + carrière) bornée */
   function sanitize(d) { const o = sanQuick(d); o.meta = sanMeta(d && d.meta); o.career = sanCareer(d && d.career); return o; }
   return { load, save, wipe, sanRules, ceff, careerOpt, sanQCfg, QUICK_DEF, RULESETS, SKIES, qeff, clearOver: () => { over = {}; }, get quick() { return box.quick; }, careers, selectCareer, newDraft, deleteCareer, unlocked, unlockCat, exportText, importText, sanitize, sanOpt, careerDefaults, OPT_MAX, KEY_ACTIONS, MAX_CAREERS,
-    get ok() { return ok; }, get opt() { return box.opt; }, get keys() { return box.keys; }, get pad() { return box.pad; }, get cur() { return box.cur; }, get count() { return box.careers.length; }, writeBox: write };
+    get ok() { return ok; }, get note() { return note; }, get opt() { return box.opt; }, get keys() { return box.keys; }, get pad() { return box.pad; }, get cur() { return box.cur; }, get count() { return box.careers.length; }, writeBox: write };
 })();
 
 const BRANDS = ['Volta Bank', 'NitroX', 'Delta Brasserie', 'Orbit Télécom', 'Kestrel Pneus', 'Apex Carburants', 'Nordik Assurances', 'Zénith Motors'];

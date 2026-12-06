@@ -85,7 +85,12 @@ const CE2 = (() => {
     const tight = []; for (let i = 0; i < n; i++) if (R[i] && R[i] < rmin - 0.5) tight.push(V[i].k + 1);
     if (tight.length) issues.push(['Virage trop serré au point {n} : écarte les points voisins ou adoucis l\'angle.', { n: tight.sort((a, b) => a - b).join(', ') }]);
     const pit = Math.max(0, Sx[ps]);
-    if (pit < 150) issues.push(['La ligne des stands est trop courte : il faut 150 m de ligne droite (elle en a {n}).', { n: Math.round(pit) }]);
+    if (pit < 150) {          // audit 6 : on dit comment corriger (avant : refus à 136 m sans piste pour s'en sortir)
+      let bi = ps; for (let i = 0; i < n; i++) if (Sx[i] > Sx[bi]) bi = i;
+      issues.push(['La ligne des stands est trop courte : il faut 150 m de ligne droite (elle en a {n}).', { n: Math.round(pit) }]);
+      if (Sx[bi] >= 150) issues.push(['Astuce : la ligne droite entre les points {a} et {b} fait {m} m, choisis-la pour les stands.', { a: V[bi].k + 1, b: V[(bi + 1) % n].k + 1, m: Math.round(Sx[bi]) }]);
+      else issues.push(['Astuce : écarte d\'environ {d} m les points {a} et {b}, ou adoucis les virages à leurs bouts.', { d: Math.ceil(150 - pit + 5), a: V[ps].k + 1, b: V[(ps + 1) % n].k + 1 }]);
+    }
     // segments, en partant du début de la ligne droite des stands
     const segs = [['S', Math.max(1, pit)]], cor = []; let u = segs[0][1];
     for (let k = 1; k <= n; k++) {

@@ -26,17 +26,17 @@ DISCIPLINES.push(
   { id: 'midget', name: 'Midgets', desc: 'Minuscules monoplaces de terre, très puissantes pour leur poids.', tracks: ['dirt', 'dirtlong', 'short', 'fnight'], body: 'midget', field: 24,
     k: { vMax: 0.82, accel: 1.3, grip: 1.1, brake: 1.0, mass: -1000, draft: 0.5, wear: 1.1, dirt: 1.25 } },
   { id: 'legends', name: 'Legends', desc: 'Répliques de voitures des années 30 sur ovales courts : du contact et des sourires.', tracks: ['short', 'fnight', 'paper', 'oldcon'], body: 'legends',
-    k: { vMax: 0.8, accel: 0.95, grip: 0.95, brake: 0.9, mass: -880, draft: 0.9, wear: 1.0 } },
+    k: { vMax: 0.62, accel: 0.95, grip: 0.95, brake: 0.9, mass: -880, draft: 0.9, wear: 1.0 } },
   { id: 'smod', name: 'Super-modifieds', desc: 'Aileron géant décalé, moteur énorme : les plus folles des ovales.', tracks: ['short', 'inter', 'oldcon', 'fnight'], body: 'smod',
     k: { vMax: 1.05, accel: 1.4, grip: 1.2, brake: 1.05, mass: -700, draft: 0.6, wear: 1.2 } },
   { id: 'drift', name: 'Drift', desc: 'Ce qui compte, c\'est la glisse : angle, vitesse, enchaînements. Le classement se fait aux points.', tracks: ['roads', 'vallon', 'road', 'city', 'corniche'], body: 'drift', start: 'standing', scoring: 'drift',
     k: { vMax: 0.95, accel: 1.2, grip: 0.82, brake: 1.1, mass: -150, draft: 0.6, wear: 1.5 } },
   { id: 'derby', name: 'Derby de démolition', desc: 'Une arène, 3 minutes au plus : percute les autres, le dernier qui roule gagne.', tracks: ['eight', 'lawn', 'dirt'], body: 'derby', fun: true, dmgK: 2.2, field: 20,
-    k: { vMax: 0.7, accel: 0.85, grip: 0.9, brake: 0.9, mass: 300, draft: 1, wear: 1 } },
+    k: { vMax: 0.7, accel: 0.6, grip: 0.9, brake: 0.9, mass: 300, draft: 1, wear: 1 } },
   { id: 'mower', name: 'Tondeuses à gazon', desc: 'Des tondeuses autoportées, de l\'herbe et beaucoup de sérieux.', tracks: ['lawn', 'short', 'kart1'], body: 'mower', fun: true, field: 16,
     k: { vMax: 0.3, accel: 0.55, grip: 1.0, brake: 0.9, mass: -1240, draft: 0.2, wear: 0.5 } },
   { id: 'monster', name: 'Camions monstres', desc: 'Roues géantes et bosses : ça saute et ça rebondit.', tracks: ['dirtlong', 'dirt', 'eight', 'rx1'], body: 'monster', fun: true, field: 12,
-    k: { vMax: 0.78, accel: 0.95, grip: 0.95, brake: 0.85, mass: 1200, draft: 0.3, wear: 0.8, dirt: 1.25 } }
+    k: { vMax: 0.5, accel: 0.8, grip: 0.95, brake: 0.85, mass: 1200, draft: 0.3, wear: 0.8, dirt: 1.25 } }
 );
 for (const D of DISCIPLINES) DISC[D.id] = D;
 

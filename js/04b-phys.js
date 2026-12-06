@@ -14,7 +14,7 @@ function setPhysMode(m) { m = m === 1 ? 1 : 0; Object.assign(Phys, PHYS_MODES[m]
 /* gommes : adhérence, usure, perte d'adhérence sur piste mouillée (wet), facteur sur piste sèche (dry), température optimale (°C), prix du train */
 const COMP = [
   { id: 'soft', name: 'Tendres', letter: 'T', grip: 1.04, wear: 1.4, wet: 0.36, dry: 1, topt: 88, price: 180, col: '#ff5a5a' },
-  { id: 'med', name: 'Medium', letter: 'M', grip: 1, wear: 1, wet: 0.36, dry: 1, topt: 95, price: 80, col: '#ffd23f' },
+  { id: 'med', name: 'Moyennes', letter: 'M', grip: 1, wear: 1, wet: 0.36, dry: 1, topt: 95, price: 80, col: '#ffd23f' },
   { id: 'hard', name: 'Dures', letter: 'D', grip: 0.97, wear: 0.72, wet: 0.36, dry: 1, topt: 102, price: 0, col: '#f2f4f7' },
   { id: 'rain', name: 'Pluie', letter: 'P', grip: 0.95, wear: 1.2, wet: 0.03, dry: 0.86, topt: 78, price: 140, col: '#4db5ff' }
 ];

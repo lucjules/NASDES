@@ -159,6 +159,28 @@ Voir [`docs/AUDIT_5.md`](docs/AUDIT_5.md) : audit par la simulation (stratégie,
 ## Audit 6
 Voir [`docs/AUDIT_6.md`](docs/AUDIT_6.md) : analyse de **tout** le jeu, sans correction (201 courses simulées, physique mesurée par catégorie, 6 carrières, éditeur, écran partagé, sauvegarde, interface FR/EN sur PC et téléphone, graphismes, son, code). Chaque problème a une gravité et une preuve. Les plus graves : les adversaires qui perdent du poids d'une course à l'autre, les drapeaux jaunes qui prennent jusqu'à 80 % de la course, le talent qui ne compte presque pas, le freinage identique sous la pluie, et les joueurs 2 à 4 de l'écran partagé qui ne peuvent pas s'arrêter aux stands.
 
+## Corrections de l'audit 6
+Voir [`docs/CORRECTIONS_6.md`](docs/CORRECTIONS_6.md) : les problèmes de l'audit 6 corrigés par ordre de gravité, chacun vérifié en course, avec les chiffres avant / après. Les principaux :
+- **neutralisations** : 58 → 19 sur 41 courses ;
+- **gros chocs au 1er tour** : 85 → 22 ;
+- **le talent compte** : lien niveau / place de −0,02 à 0,33 ;
+- **pénalités pour l'IA** : 0 → 58 ;
+- **masse** des adversaires remise à zéro à chaque course ;
+- **physique** :
+  - freinage selon la pluie, la surface et les pneus ;
+  - freiner fort réduit l'adhérence en virage ;
+  - appui aérodynamique, dévers sur tous les ovales, pentes ;
+- **courses qui se terminent** (temps limite après le vainqueur) ;
+- **arrêts aux stands** pour les joueurs 2 à 4 de l'écran partagé ;
+- **sauvegarde** avec copie de secours ;
+- **Entrée ×2** pour relancer ;
+- **vue cockpit** avec volant, mains et tableau de bord visibles ;
+- **niveau graphique 1** à 71 500 triangles ;
+- **son** : moteur avec effet Doppler pour la voiture la plus proche ;
+- **traductions** : 80 doublons retirés.
+
+Le rapport dit aussi ce qui n'est pas corrigé, et pourquoi.
+
 ## État de la vérification
 Testé en navigateur sans affichage (Chromium + Playwright, rendu logiciel) : fermeture et projection des 20 circuits, tours d'IA sur les 12 nouveaux (temps de référence calés), rendu comparé image par image entre Three.js r128 et r187, les 6 niveaux graphiques (dont le croisement du 8), courses complètes de l'IA sur tous les circuits et toutes les catégories, boîte manuelle et automatique, pannes et pièces détachées, aspiration (train de 4 voitures ≈ 2 % plus rapide qu'une voiture seule), voiture de sécurité → relance en double file → drapeau vert, manches, prolongation, pénalités, stands pilotés et mini-jeu, qualifications, carrière simulée sur 25 saisons (sauvegarde ≈ 10 Ko), tous les modes (médailles et licences), écran partagé, tutoriel, HUD avancé, accessibilité, livrée, rendu par niveau de qualité, bus de mixage, couverture de l'anglais, hors ligne, menus téléphone.
 

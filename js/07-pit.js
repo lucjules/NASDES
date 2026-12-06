@@ -154,9 +154,12 @@ const PitCrew = (() => {
     const c = cars[stall]; if (c && c._jk && c.pivot) { c.pivot.position.y = c._sunk ? -0.05 : 0; c._jk = false; } cars[stall] = null;
     dirty = true;
   }
+  /* audit 6 : on ne dessine que jusqu'à la dernière boîte occupée (avant : 240 mécaniciens invisibles, soit 47 000 triangles, même au niveau graphique le plus bas) */
+  const PER_INST = new Map([[torso, PER], [heads, PER], [legs, PER * 2], [arms, PER * 2], [wheels, NW], [props, NP], [discs, 1]]);
   function flush() {
     if (!dirty) return; dirty = false;
-    for (const im of ALL) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+    let top = -1; for (let k = MAXC - 1; k >= 0; k--) if (cars[k]) { top = k; break; }
+    for (const im of ALL) { im.count = (top + 1) * PER_INST.get(im); im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
   }
   function clear() { for (let k = 0; k < MAXC; k++) hide(k); flush(); }
   return { add(scene) { for (const im of ALL) scene.add(im); }, show, ready, hide, flush, clear, tyresOf: () => 4 };

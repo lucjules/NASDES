@@ -194,7 +194,7 @@ Object.assign(Game, {
     return '<div class="srow"><div class="sl"><b>' + T('Test de performance') + '</b><small>' + T('Auto utilise le niveau {l}.', { l: T(GFX_NAMES[lv]) }) + (b && b.ms > 0 ? ' ' + T('Mesure : {n} ms par image.', { n: String(b.ms).replace('.', I18N.lang === 'en' ? '.' : ',') }) : '') + '</small></div><div class="chips"><div class="chip" data-sa="bench" role="button">' + T('Relancer le test') + '</div></div></div>';
   },
   runBench(say) {
-    const b = this.benchRes = Gfx.bench(this); Save.opt.autoLv = b.lv; this.persist(); this.applyOptions();
+    const b = this.benchRes = Gfx.bench(this); Save.opt.autoLv = b.lv; Save.opt.autoTop = b.lv; this.persist(); this.applyOptions();          // autoTop : plafond pour remonter (15m-perf.js)
     if (say) this.toast(T('Niveau proposé : {l}', { l: T(GFX_NAMES[b.lv]) }), 2200);
     return b;
   },

@@ -189,6 +189,16 @@ const Impacts = [];              // chocs de l'image en cours, traités ensuite 
 /* caractéristiques EFFECTIVES : base × dégâts × aspiration.
    Avant : radiateur => vitesse max. Arrière : transmission => accélération. Côtés : suspension/pneus => adhérence. */
 const _perf = { vMax: 0, accel: 0, grip: 0, brake: 0 };
+/* appui aérodynamique (audit 6) : pour les voitures à ailerons, l'adhérence (virage et freinage) grandit avec le carré de la vitesse ;
+   neutre vers 145 km/h, plus faible dans les virages lents. a = coefficient de la discipline (AERO_OF, 05c-bodies.js) */
+const AERO_REF = 0.33;
+function aeroF(a, v) { if (!a) return 1; const x = Math.min(Math.abs(v), 91) / 70; return 1 + a * (x * x - AERO_REF); }
+/* vitesse de passage d'un virage de rayon r : adhérence g0 (hors appui) × marge kk ; avec appui, l'adhérence dépend de la vitesse elle-même */
+function cornerSpeed(kk, g0, a, r) {
+  const kr = kk * kk * r * g0; if (!a) return Math.sqrt(kr);
+  const vmax2 = kr * (1 + a * (1.69 - AERO_REF)), den = 1 - kr * a / 4900;
+  return Math.sqrt(den < 0.08 ? vmax2 : Math.min(kr * (1 - AERO_REF * a) / den, vmax2));
+}
 function carPerf(car, out) {
   out = out || _perf;
   const P = car.P, z = car.dz, dk = car.draft, tot = car.dmg / 100, f = z.f / 100, r = z.r / 100, s = clamp((z.l + z.rt) / 100, 0, 1);
@@ -204,13 +214,15 @@ function carPerf(car, out) {
   else if (Weather.wet > 0.015) { const w = Weather.wet * Phys.wetK; g *= 1 - C.wet * w; g *= 1 - Phys.aqua * 0.22 * w * clamp((v - 50) / 25, 0, 1); }   // slicks sous la pluie + aquaplaning à haute vitesse
   if (Phys.temp) g *= tireTempGrip(car);
   if (P.rainK) g *= 1 + P.rainK * Weather.wet;
+  if (P.aero) g *= aeroF(P.aero, v);          // appui aérodynamique (avant : aucun, l'adhérence était la même à 60 et à 340 km/h)
+  const gB = g;          // adhérence des pneus (gomme, pluie, température, appui) : elle limite aussi le freinage
   if (S) {
     g *= 1 + 0.018 * S.df * K * vr * vr + 0.008 * S.camber * K - 0.006 * S.press * K;
     vm *= 1 - 0.012 * S.df * K + 0.004 * S.press * K + 0.008 * S.gear * K; ac *= 1 - 0.025 * S.gear * K; br *= 1 + 0.010 * S.bias * K - 0.005 * S.camber * K;
   }
   if (Phys.fuel) { const fm = car.fuel * FUEL.kg / 1500; vm *= 1 - 0.08 * fm; ac *= 1 - 0.9 * fm; br *= 1 - 0.6 * fm; g *= 1 - 0.35 * fm; }
   vm *= 1 - 0.0045 * Phys.windK * Weather.head(car);
-  out.grip *= g * Track.gripK; out.vMax *= vm; out.accel *= ac; out.brake *= br * (Track.dirt ? 0.8 : 1);      // terre battue : moins d'adhérence et de freinage (l'IA et les aides le savent)
+  out.grip *= g * Track.gripK; out.vMax *= vm; out.accel *= ac; out.brake *= br * clamp(gB * (Track.dirt ? 0.8 : Track.gripK) * Cond.grip * (1 - CFG.tire.gripLoss * Math.pow(car.tire, CFG.tire.exp)), 0.25, 1.5);      // le freinage suit l'adhérence : pluie, glace, terre, pneus froids ou usés (avant : seule la terre battue comptait). L'IA et les aides le savent
   if (car.push || car.tail) out.vMax *= 1 + 0.028 * (car.push || 0) + 0.02 * Math.min(1, car.tail || 0);                                   // poussé par la voiture de derrière (poussette) : le duo va plus vite
   Mech.perf(car, out, vr);
   return out;
@@ -244,11 +256,12 @@ function stepCar(car, h) {
     vf = vf > 0 ? Math.max(0, vf - c) : Math.min(0, vf + c);
   }
   if (brk > 0) {
-    if (vf > 0.3) vf = Math.max(0, vf - pf.brake * brk * h);
+    if (vf > 0.3) vf = Math.max(0, vf - pf.brake * gripK * brk * h);          // sur l'herbe ou le gravier, on freine aussi mal qu'on tourne
     else if (thr <= 0) vf = Math.max(-(car.revMax || PH.revMax), vf - PH.revAccel * brk * h);   // marche arrière (vitesse propre au véhicule)
   }
   const cap = car.capV || Caution.cap;
   if (cap > 0 && vf > cap + 1) vf = Math.max(cap + 1, vf - 9 * h);           // vitesse imposée sous neutralisation (voiture de sécurité)
+  if ((Track.hasRelief || Track.bridge) && !car.hold) { const cr = Math.cos(car.th - pj.th); vf -= 9.81 * Track.slopeAt(pj.s) * cr * h; }          // pente (audit 6) : une montée freine, une descente lance la voiture (avant : décor seulement)
   if (surf >= 2) { const d = Math.exp(-PH.grassDrag * (surf === 3 ? 2.2 : 1) * h); vf *= d; vl *= d; }
   if (flip) { vf *= Math.exp(-0.9 * h); vl *= Math.exp(-0.7 * h); }               // tonneau : la voiture glisse et ralentit fort
 
@@ -275,7 +288,10 @@ function stepCar(car, h) {
   if (sl > 0) car.w *= Math.exp(-h * (0.4 + 0.5 * Math.min(sp / 30, 1)) * sl);
 
   // --- adhérence latérale : l'écart entre le cap et la trajectoire est « mangé » par les pneus (max = grip)
-  const dvMax = grip * h, dv = clamp(-vl, -dvMax, dvMax);
+  /* ellipse d'adhérence (audit 6) : en freinant fort, il reste moins d'adhérence pour tourner (74 à 100 %), la voiture élargit.
+     Le sens inverse (moins de freinage en plein virage) a été essayé puis retiré : l'IA ne le prévoyait pas et les accrochages
+     doublaient (karting : 38 contacts entre karts par course sans lui, 76 à 96 avec) */
+  const dvMax = grip * h * Math.sqrt(1 - 0.45 * brk * brk * (vf > 0.3 ? 1 : 0)), dv = clamp(-vl, -dvMax, dvMax);
   vl += dv;
   vf -= Math.abs(dv) * PH.scrub * Math.sign(vf);   // un virage serré coûte de la vitesse
 
