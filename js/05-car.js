@@ -104,15 +104,18 @@ function buildCarGeometry(bodyHex, accentHex, lv) {
   return B.build();
 }
 
-function buildDecalGeometry(num) {   // numéros sur les portières et le toit (3 quads, atlas partagé)
+const DECAL_DIV = 4;                 // audit 7 : chaque numéro est une grille 4 × 4 (25 sommets) pour épouser les bosses de la carrosserie
+function buildDecalGeometry(num) {   // numéros sur les portières et le toit (3 grilles, atlas partagé)
   num = clamp(num | 0, 0, 99);
   const col = num % 10, row = Math.floor(num / 10), u0 = col / 10, u1 = u0 + 0.1, v1 = 1 - row / 10, v0 = v1 - 0.1;
-  const pos = [], uv = [], idx = [];
+  const pos = [], uv = [], idx = [], D = DECAL_DIV;
   const quad = (c, r, u, sz) => {   // centre, vecteur droite, vecteur haut, taille
     const b = pos.length / 3, h = sz / 2;
-    for (const [a, bb, uu, vv] of [[-1, -1, u0, v0], [1, -1, u1, v0], [1, 1, u1, v1], [-1, 1, u0, v1]])
-      { pos.push(c[0] + r[0] * a * h + u[0] * bb * h, c[1] + r[1] * a * h + u[1] * bb * h, c[2] + r[2] * a * h + u[2] * bb * h); uv.push(uu, vv); }
-    idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    for (let j = 0; j <= D; j++) for (let i = 0; i <= D; i++) {
+      const a = i / D * 2 - 1, bb = j / D * 2 - 1;
+      pos.push(c[0] + r[0] * a * h + u[0] * bb * h, c[1] + r[1] * a * h + u[1] * bb * h, c[2] + r[2] * a * h + u[2] * bb * h); uv.push(u0 + (u1 - u0) * i / D, v0 + (v1 - v0) * j / D);
+    }
+    for (let j = 0; j < D; j++) for (let i = 0; i < D; i++) { const q = b + j * (D + 1) + i; idx.push(q, q + 1, q + D + 2, q, q + D + 2, q + D + 1); }
   };
   quad([0.99, 0.52, -0.15], [0, 0, -1], [0, 1, 0], 0.62);     // portière gauche
   quad([-0.99, 0.52, -0.15], [0, 0, 1], [0, 1, 0], 0.62);     // portière droite
@@ -176,7 +179,7 @@ class Car {
     this.outT = 0; this.stillT = 0; this.scrapeSpd = 0; this.smokeAcc = 0; this.pend.length = 0; this.dents = 0; this.hitCool = 0;
     const pa = this.geo.attributes.position, ca = this.geo.attributes.color;
     pa.array.set(this.restPos); ca.array.set(this.baseCol); this.dentAmt.fill(0);
-    pa.needsUpdate = ca.needsUpdate = true; this.geo.computeVertexNormals(); this.geo.computeBoundingSphere();
+    pa.needsUpdate = ca.needsUpdate = true; this.geo.computeVertexNormals(); this.geo.computeBoundingSphere(); overlayFollow(this);
     this.group.visible = true; this.decals.visible = true; Mech.reset(this);
   }
 }
@@ -438,6 +441,10 @@ function collideCars(cars) {
       const b = cars[j]; if (b.gone) continue;
       const ds = Track.wrapDelta(a.pj.s, b.pj.s); if (ds > 7 || ds < -7) continue;
       const dl = a.pj.lat - b.pj.lat; if (dl > 5.4 || dl < -5.4) continue;
+      if (a.ghostT > 0 || b.ghostT > 0) {          // voiture fantôme (juste remise en piste, touche R) : on se traverse ; le fantôme dure tant qu'elle touche une autre voiture
+        if (obbContact(a, b, _cc)) { if (a.ghostT > 0) a.ghostT = Math.max(a.ghostT, 0.25); if (b.ghostT > 0) b.ghostT = Math.max(b.ghostT, 0.25); }
+        continue;
+      }
       if (obbContact(a, b, _cc)) { resolveCars(a, b, _cc); Track.project(a.x, a.z, a.pj, a.pj.s); Track.project(b.x, b.z, b.pj, b.pj.s); }          // en gardant sa branche (circuit en 8, pont)
     }
   }
@@ -493,9 +500,46 @@ function dentCar(car, ev) {
   }
   pos.needsUpdate = true; col.needsUpdate = true; geo.computeVertexNormals(); geo.computeBoundingSphere();
 }
+/* décors posés sur la coque (numéros, logos, autocollants) : chaque sommet suit les sommets de carrosserie les plus proches.
+   Audit 7 : ils restaient à leur place quand la tôle s'enfonçait, et le numéro flottait au-dessus de la bosse (ou passait dessous). */
+const OVL_K = 4;
+function overlayBind(car, mesh) {
+  const g = mesh.geometry, sk = g.userData.skin; if (sk && sk.body === car.geo && sk.n === g.attributes.position.count) return sk;
+  const p = g.attributes.position, n = p.count, rest = p.array.slice(), id = new Int32Array(n * OVL_K), w = new Float32Array(n * OVL_K);
+  const R = car.restPos, mask = car.geo.userData.mask, nb = R.length / 3, bd = new Float32Array(OVL_K);
+  for (let i = 0; i < n; i++) {
+    const x = rest[i * 3], y = rest[i * 3 + 1], z = rest[i * 3 + 2]; bd.fill(1e9);
+    for (let j = 0; j < nb; j++) {
+      if (mask && mask[j] < 0.5) continue;
+      const dx = R[j * 3] - x, dy = R[j * 3 + 1] - y, dz = R[j * 3 + 2] - z, d = dx * dx + dy * dy + dz * dz;
+      if (d >= bd[OVL_K - 1]) continue;
+      let k = OVL_K - 1; while (k > 0 && bd[k - 1] > d) { bd[k] = bd[k - 1]; id[i * OVL_K + k] = id[i * OVL_K + k - 1]; k--; }
+      bd[k] = d; id[i * OVL_K + k] = j;
+    }
+    let s = 0; for (let k = 0; k < OVL_K; k++) { const ww = bd[k] < 0.36 ? 1 / (bd[k] + 0.004) : 0; w[i * OVL_K + k] = ww; s += ww; }          // à plus de 60 cm de la tôle : rien à suivre
+    for (let k = 0; k < OVL_K; k++) w[i * OVL_K + k] = s > 0 ? w[i * OVL_K + k] / s : 0;
+  }
+  return (g.userData.skin = { body: car.geo, n, rest, id, w });
+}
+function overlayFollow(car) {
+  const B = car.geo.attributes.position.array, R = car.restPos;
+  for (const m of [car.decals, car.logoMesh, car.stkMesh]) {
+    if (!m || !m.geometry || !m.geometry.attributes.position) continue;
+    const dented = car.dents > 0 || (m.geometry.userData.skin && m.geometry.userData.skin.moved);
+    if (!dented) continue;
+    const sk = overlayBind(car, m), a = m.geometry.attributes.position.array;
+    for (let i = 0; i < sk.n; i++) {
+      let dx = 0, dy = 0, dz = 0;
+      for (let k = 0; k < OVL_K; k++) { const ww = sk.w[i * OVL_K + k]; if (!ww) continue; const j = sk.id[i * OVL_K + k] * 3; dx += ww * (B[j] - R[j]); dy += ww * (B[j + 1] - R[j + 1]); dz += ww * (B[j + 2] - R[j + 2]); }
+      a[i * 3] = sk.rest[i * 3] + dx; a[i * 3 + 1] = sk.rest[i * 3 + 1] + dy; a[i * 3 + 2] = sk.rest[i * 3 + 2] + dz;
+    }
+    sk.moved = car.dents > 0; m.geometry.attributes.position.needsUpdate = true; m.geometry.computeBoundingSphere();
+  }
+}
 function flushDents(car, budget) {       // applique au plus `budget` déformations en attente ; renvoie le nombre appliqué
   let n = 0;
   while (n < budget && car.pend.length) { dentCar(car, car.pend.shift()); n++; }
+  if (n) overlayFollow(car);
   if (car.pend.length > 6) car.pend.length = 6;
   return n;
 }

@@ -56,7 +56,7 @@ const Parts = (() => {
     for (let i = 0; i < N; i++) {
       const p = L[i]; if (!p.on) continue;
       p.age += dt;
-      if (p.age > 120 || (yellow && p.age > 18)) { p.on = false; mesh.setMatrixAt(i, ZERO); continue; }       // nettoyée par les commissaires
+      if (p.age > 120 || (yellow && p.age > 18 && !(p.zone && p.zone !== -1))) { p.on = false; mesh.setMatrixAt(i, ZERO); continue; }       // hors piste, sous neutralisation : enlevée ; sur la piste, elle attend les commissaires (audit 7 : elle disparaissait sous leurs yeux)
       if (!p.rest) {
         p.vy -= 20 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.r += p.w * dt;
         Track.project(p.x, p.z, fp); const gy = Track.heightAt(fp.bank, fp.lat) + Track.elevAt(fp.s) + p.sy / 2;

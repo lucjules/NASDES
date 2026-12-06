@@ -424,7 +424,7 @@ Object.assign(I18N.en, {
 "Mode arcade : les réglages ont la moitié de leur effet.": "Arcade mode: setups have half their effect.",
 "Les changements sont conservés pour ce profil.": "Changes are kept for this profile.",
 "PLAN DU PROCHAIN ARRÊT": "NEXT PIT STOP PLAN",
-"Gommes": "Tyres",
+"Gommes": "Compound",
 "Auto": "Auto",
 "Plein": "Full",
 "½": "½",
@@ -2162,4 +2162,30 @@ Object.assign(I18N.en, {
   'Banking du Sud': 'Southern Banking',
   'Bottes et pistons': 'Boots and Pistons',
   'Route des 500 tours': 'The 500-Lap Road'
+});
+
+/* audit 7 : écran de chargement, feux libres, voiture de sécurité, plan d'arrêt */
+Object.assign(I18N.en, {
+  'FAUX DÉPART : PÉNALITÉ': 'JUMP START: PENALTY',
+  'Impossible dans la voie des stands': 'Not possible in the pit lane',
+  'Chargement de la course…': 'Loading the race…', 'Astuce': 'Tip',
+  'Échap ou P : pause et plan du prochain arrêt (pneus, carburant au litre, appui, pression).': 'Esc or P: pause and next pit stop plan (tyres, fuel by the litre, downforce, pressure).',
+  'E (ou STANDS) : demander un arrêt ; dans la voie, le limiteur se met avec la même touche.': 'E (or PIT): request a stop; in the pit lane, the same key turns on the limiter.',
+  'C : changer de caméra (poursuite, capot, cockpit, TV, hélicoptère).': 'C: change camera (chase, bonnet, cockpit, TV, helicopter).',
+  'Jaune local : ralentis et ne double pas dans le secteur ; les commissaires travaillent.': 'Local yellow: slow down and do not overtake in the sector; marshals are at work.',
+  'Sous voiture de sécurité, on garde sa place : dépasser coûte une pénalité.': 'Under the safety car, hold your position: overtaking costs a penalty.',
+  'En simulation, l\'essence pèse : un plein complet te rend plus lent dans les virages.': 'In simulation, fuel has weight: a full tank makes you slower in the corners.',
+  'Feux libres (Réglages, Course) : un départ anticipé se paie d\'un passage par les stands.': 'Free start lights (Settings, Race): jumping the start costs a drive-through.',
+  'Pneus froids après un arrêt : un tour pour les mettre en température.': 'Cold tyres after a stop: one lap to bring them up to temperature.',
+  'L\'aspiration : colle-toi derrière une voiture en ligne droite pour gagner de la vitesse.': 'Slipstream: tuck in behind a car on a straight to gain speed.',
+  'Entrée deux fois : recommencer la course en cours.': 'Enter twice: restart the current race.',
+  'FAUX DÉPART': 'JUMP START', 'Faux départ ! Passage par les stands à effectuer': 'Jump start! Drive-through penalty to serve', 'faux départ': 'jump start',
+  'Feux libres : attends l\'extinction des feux, un faux départ est pénalisé': 'Free start: wait for the lights to go out, a jump start is penalised',
+  'Feux au départ arrêté': 'Lights at standing starts',
+  'Bloqués : la voiture ne bouge pas avant l\'extinction des feux · Libres : tu peux partir trop tôt, mais un faux départ coûte un passage par les stands': 'Locked: the car cannot move before the lights go out · Free: you can go too early, but a jump start costs a drive-through',
+  'Bloqués': 'Locked', 'Libres (faux départ pénalisé)': 'Free (jump start penalised)',
+  'Pas de dépassement sous voiture de sécurité': 'No overtaking under the safety car',
+  'Sous neutralisation, ta voiture garde d\'elle-même ses distances avec celle de devant (les adversaires le font toujours)': 'Under caution, your car keeps its distance from the car ahead by itself (opponents always do)',
+  'ARRÊT EN COURS : MODIFIABLE': 'STOP IN PROGRESS: EDITABLE', 'réservoir {f} / {t} L': 'tank {f} / {t} L', '(place : {n} L)': '(room: {n} L)',
+  'réglage {a} → {b}': 'setting {a} → {b}', 'réglage actuel {a}': 'current setting {a}', 'réservoir plein': 'tank full', 'Arrêt : {s} s': 'Stop: {s} s'
 });

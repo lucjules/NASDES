@@ -22,6 +22,13 @@ function translateDom(root) {
     const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(o.fr), out = m[1] + T(m[2]) + m[3];
     n.nodeValue = out; o.shown = out; I18N.orig.set(n, o);
   }
+  /* audit 7 : étiquettes des boutons sans texte (Retour, Zoom…) lues par les lecteurs d'écran : traduites aussi (elles restaient en français) */
+  for (const el of (root || document.body).querySelectorAll('[aria-label]')) {
+    let fr = el.getAttribute('data-afr'); const cur = el.getAttribute('aria-label');
+    if (fr == null) { if (!I18N.en || !(cur in I18N.en)) continue; fr = cur; el.setAttribute('data-afr', fr); }
+    else if (cur !== fr && cur !== T(fr) && cur !== (I18N.en && I18N.en[fr])) { el.removeAttribute('data-afr'); continue; }          // réécrite depuis : on n'y touche plus
+    el.setAttribute('aria-label', T(fr));
+  }
 }
 function setLang(l) {
   I18N.lang = l === 'en' ? 'en' : 'fr'; if (I18N.lang === 'en' && !I18N.vals) I18N.vals = new Set(Object.values(I18N.en)); document.documentElement.lang = I18N.lang;

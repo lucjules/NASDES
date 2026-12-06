@@ -11,11 +11,12 @@ const FX = (() => {
   const P = [];
   for (let i = 0; i < N; i++) { P.push({ life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, wx: 0, wy: 0, wz: 0, sx: 1, sy: 1, sz: 1, rest: false, spark: i >= ND }); mesh.setMatrixAt(i, ZERO); mesh.setColorAt(i, col.setRGB(1, 1, 1)); }
   let di = 0, si = ND;
+  const HOLD_MAX = 150;          // au plus 2 min 30 sur la piste, si personne ne vient (course en drapeau vert sans incident)
   const _fp = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 };
   const rnd = Math.random;
 
   function put(p, x, y, z, vx, vy, vz, sx, sy, sz, life, rgbc, idx) {
-    p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz; p.sx = sx; p.sy = sy; p.sz = sz; p.life = life; p.max = life; p.rest = false;
+    p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz; p.sx = sx; p.sy = sy; p.sz = sz; p.life = life; p.max = life; p.rest = false; p.hold = false; p.holdT = 0; p.zone = null; p.push = 0;
     p.rx = rnd() * 6; p.ry = rnd() * 6; p.rz = rnd() * 6; p.wx = (rnd() - 0.5) * 18; p.wy = (rnd() - 0.5) * 18; p.wz = (rnd() - 0.5) * 18;
     mesh.setColorAt(idx, col.setRGB(rgbc[0], rgbc[1], rgbc[2], THREE.SRGBColorSpace));
     mesh.instanceColor.needsUpdate = true;
@@ -23,6 +24,7 @@ const FX = (() => {
   /* n morceaux de carrosserie autour de (x,y,z), lancés dans la direction (dx,dz) à ~speed m/s ; big : une pièce lourde (roue, capot) */
   function debris(x, y, z, vx, vz, dx, dz, speed, n, palette, big) {
     for (let k = 0; k < n; k++) {
+      let t = 0; while (P[di].hold && t++ < ND) di = (di + 1) % ND;          // audit 7 : un débris qui attend les commissaires n'est pas recyclé
       const p = P[di], idx = di; di = (di + 1) % ND;
       const sz = (big && k === 0) ? 0.55 : 0.12 + rnd() * 0.32, c = (big && k === 0) ? [0.06, 0.06, 0.07] : palette[(rnd() * palette.length) | 0];
       const sp = speed * (0.4 + rnd() * 0.8);
@@ -38,7 +40,13 @@ const FX = (() => {
   }
   function updPiece(p, i, dt) {
     if (p.life <= 0) return;
-    p.life -= dt;
+    if (p.hold) { p.holdT += dt; if (p.holdT > HOLD_MAX || !FXS.keep) { p.hold = false; p.life = Math.min(p.life, 6 + rnd() * 4); } }          // personne n'est venu (ou fin de course) : il finit par disparaître
+    if (p.push) {          // poussé par le balai vers le bord de la piste
+      const k = Math.min(1, dt * 1.6); p.x += p.pvx * k; p.z += p.pvz * k; p.pvx -= p.pvx * k; p.pvz -= p.pvz * k; p.ry += dt * 2;
+      Track.project(p.x, p.z, _fp); p.lat = _fp.lat; p.s = _fp.s; p.y = Track.heightAt(_fp.bank, _fp.lat) + Track.elevAt(_fp.s) + p.sy * 0.5;
+      if (p.pvx * p.pvx + p.pvz * p.pvz < 0.01) p.push = 0;
+    }
+    if (!p.hold) p.life -= dt;
     if (p.life <= 0) { mesh.setMatrixAt(i, ZERO); return; }
     if (!p.rest) {
       p.vy -= (p.spark ? 12 : 22) * dt;
@@ -51,7 +59,7 @@ const FX = (() => {
         if (p.y < gy) {
           p.y = gy;
           if (p.vy < -1.5) { p.vy *= -0.35; p.vx *= 0.72; p.vz *= 0.72; p.wx *= 0.6; p.wy *= 0.6; p.wz *= 0.6; }
-          else { p.vy = 0; const f = Math.exp(-3.5 * dt); p.vx *= f; p.vz *= f; p.wx *= f; p.wy *= f; p.wz *= f; if (p.vx * p.vx + p.vz * p.vz < 0.2) p.rest = true; }
+          else { p.vy = 0; const f = Math.exp(-3.5 * dt); p.vx *= f; p.vz *= f; p.wx *= f; p.wy *= f; p.wz *= f; if (p.vx * p.vx + p.vz * p.vz < 0.2) { p.rest = true; p.s = _fp.s; p.lat = _fp.lat; if (FXS.keep && Math.abs(_fp.lat) < Track.HW + 0.3) { p.hold = true; p.holdT = 0; } } }
         }
       }
     }
@@ -100,8 +108,23 @@ const FX = (() => {
     updSmoke(dt);
     smat.uniforms.uScale.value = pxHeight / (2 * Math.tan(camera.fov * Math.PI / 360));
   }
-  function clear() { for (let i = 0; i < N; i++) { P[i].life = 0; mesh.setMatrixAt(i, ZERO); } for (const s of SM) s.life = 0; mesh.instanceMatrix.needsUpdate = true; }
+  function clear() { for (let i = 0; i < N; i++) { P[i].life = 0; P[i].hold = false; P[i].push = 0; mesh.setMatrixAt(i, ZERO); } for (const s of SM) s.life = 0; mesh.instanceMatrix.needsUpdate = true; }
   function add(scene) { scene.add(mesh); scene.add(points); }
-  return { add, update, clear, debris, sparks, smoke };
+  /* audit 7 : débris restés sur la piste (pour les commissaires, 15z-incidents.js) et coup de balai vers le bord le plus proche */
+  function litter() { const out = []; for (let i = 0; i < ND; i++) { const p = P[i]; if (p.life > 0 && p.hold) out.push(p); } return out; }
+  function sweep(x, z, r, dt) {
+    let left = 0;
+    for (let i = 0; i < ND; i++) {
+      const p = P[i]; if (p.life <= 0 || !p.hold || (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z) > r * r) continue;
+      Track.frame(p.s, _fp); const side = p.lat >= 0 ? 1 : -1, inW = (Track.innerAt ? Track.innerAt(p.s) : Track.infLat) - 0.6, edge = side > 0 ? Math.min(inW, Track.HW + 1.6 + rnd() * 1.2) : Math.max(Track.wallLat + 0.5, -(Track.HW + 1.2 + rnd() * 0.6)), d = edge - p.lat;
+      if (Math.abs(d) < 0.15 || (side > 0 ? p.lat > Track.HW + 1.2 : p.lat < -(Track.HW + 0.9))) { p.hold = false; p.life = 30 + rnd() * 20; continue; }          // au bord : il y reste un moment
+      left++; if (p.push) continue;
+      const step = Math.sign(d) * Math.min(Math.abs(d), 0.8 + rnd() * 0.6);          // un coup de balai : 0,8 à 1,4 m vers le bord
+      p.pvx = _fp.lx * step; p.pvz = _fp.lz * step; p.push = 1; p.zone = p.zone || -2;
+    }
+    return left;
+  }
+  const FXS = { add, update, clear, debris, sparks, smoke, litter, sweep, keep: false };
+  return FXS;
 })();
 
