@@ -75,6 +75,7 @@ const AI = (() => {
     if (car.out || car.gone) { car.thr = 0; car.brk = 0; car.steer = 0; return; }
     if (car.flip) { car.thr = 0; car.brk = 0; car.steer = 0; return; }
     const yellow = R.flag === 'yellow';
+    const zy = !yellow && !!(car._yh || car._zcap);          // audit 7 : jaune local (dans le secteur, ou en file à son approche) : vitesse imposée, pas de dépassement
     const pf = carPerf(car, _aiPerf);
     if (!car.finished && (R.state === 'menu' || R.state === 'qualy' || R.state === 'grid' || R.state === 'countdown' || R.t < R.goTime + ai.react)) { car.thr = 0; car.brk = 0; car.steer = 0; return; }
     const vf = car.vf, v = Math.hypot(car.vx, car.vz), vsOwn = car.vs;   // vs : vitesse le long de la piste (une épave qui glisse de travers avance encore !)
@@ -117,15 +118,15 @@ const AI = (() => {
     // ---- 2. quelle ligne ?
     ai.cool = Math.max(0, ai.cool - dt); ai.blockCool = Math.max(0, ai.blockCool - dt);
     let latT = ai.baseLat + ai.wob * Math.sin(G.time * 0.35 + ai.ph);
-    const vTop = yellow ? Math.min(pf.vMax + 2, car.capV || CFG.race.paceSpeed) : pf.vMax + 2;      // une voiture abîmée ne peut plus aller aussi vite ; sous neutralisation, vitesse imposée
+    const vTop = yellow ? Math.min(pf.vMax + 2, car.capV || CFG.race.paceSpeed) : zy && car.capV ? Math.min(pf.vMax + 2, car.capV) : pf.vMax + 2;      // une voiture abîmée ne peut plus aller aussi vite ; sous neutralisation, vitesse imposée
     if (pit) latT = Pit.targetLat(pit, ss);                                   // aux stands : on suit la trajectoire de la voie
     else if (car.restartLat != null) latT = car.restartLat;                    // relance : file intérieure ou extérieure
     else if (ai.mode === 'pass') {
       ai.passT += dt;
       const tg = ai.passTarget, dsT = tg ? T.wrapDelta(tg.pj.s, pj.s) : -99;
-      if (!tg || dsT < -10 || ai.passT > 12) { ai.mode = 'follow'; ai.passTarget = null; ai.cool = 1.5 + 2 * G.rand(); }
+      if (!tg || dsT < -10 || ai.passT > 12 || (zy && !hazard)) { ai.mode = 'follow'; ai.passTarget = null; ai.cool = 1.5 + 2 * G.rand(); }
       else latT = clamp(tg.pj.lat + ai.passSide * POFF, LANE_MIN, LANE_MAX);    // on reste à côté jusqu'à être passé
-    } else if ((lead && ai.cool <= 0 && !yellow) || hazard) {                 // pas de dépassement sous drapeau jaune (sauf pour éviter un danger)
+    } else if ((lead && ai.cool <= 0 && !yellow && !zy) || hazard) {                 // pas de dépassement sous drapeau jaune (sauf pour éviter un danger)
       const tg = hazard ? threat : lead, tgDs = hazard ? 1e9 : leadDs;
       const want = hazard || (tgDs < 28 + 16 * ai.aggr && (vTop > tg.vs + 0.7 + 2.5 * st0 || (car.draft > 0.25 && ai.aggr > 0.45 && !st0)));
       if (want) {

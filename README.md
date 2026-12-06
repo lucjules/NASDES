@@ -181,6 +181,23 @@ Voir [`docs/CORRECTIONS_6.md`](docs/CORRECTIONS_6.md) : les problèmes de l'audi
 
 Le rapport dit aussi ce qui n'est pas corrigé, et pourquoi.
 
+## Audit 7
+Voir [`docs/AUDIT_7.md`](docs/AUDIT_7.md) : vérification de tous les petits détails (433 boutons cliqués en français et en anglais, caméras, replay, dégâts, podium, conduite au clavier, règles), puis correction de tout ce qui a été trouvé, avec les chiffres avant / après :
+- **numéro et logos** d'une voiture cabossée peints sur la coque : ils suivent la tôle (écart 0,26 m → 0,08 m) ;
+- **voitures abîmées visibles sur le podium** (avant, seuls le numéro et les logos flottaient) ;
+- **débris** : ils restent sur la piste, **secteur en jaune local** (règles complètes) et **commissaires qui balaient** les morceaux vers le bord, à l'abri du trafic (2,5 m au plus près d'une voiture, contre 0,57 m avant) ;
+- **plan d'arrêt dans la pause** : réservoir et place restante affichés, boutons en butée grisés, modifiable pendant l'arrêt ;
+- **écran de chargement** dès l'appui sur Jouer (circuit, catégorie, astuce) ; les feux attendent que la course soit affichée ;
+- **feux libres** au départ arrêté (option) : un faux départ coûte un passage par les stands ;
+- **pas de dépassement sous voiture de sécurité** (aide, activée par défaut) : 148 places échangées sur 4 courses → 0 ;
+- **jaune local** : les IA ne se doublent plus dans le secteur ni à son approche (6 dépassements → 0, contacts 38 → 2) ; pour le joueur, plus de faux « rends la place ! » en roulant côte à côte, et sortir du secteur n'efface plus la pénalité ;
+- **neutralisations** : un tonneau passe par les zones d'incident (avant : voiture de sécurité à chaque fois, même sur route), les accrochages ne s'additionnent plus pendant le balayage des débris, et la voiture de sécurité rentre dès que la piste est dégagée, sans attendre le retour des commissaires ;
+- **régie TV et replay** : la voiture filmée n'est presque plus cachée par le décor (jusqu'à 49 % du temps → 3 % au plus) ;
+- **touche R** : une voiture sortie est replacée au bord de la piste, pas en pleine trajectoire, et les autres la traversent pendant 3 s (0 choc sur 24 essais) ; R est refusée dans la voie des stands ;
+- **lecteurs d'écran** en anglais : étiquettes des boutons traduites.
+
+Rien de cassé : les 201 courses du jeu rejouées avant et après (règles complètes, IA partout), 0 erreur, autant de voitures à l'arrivée, 13 % de contacts entre voitures en moins.
+
 ## État de la vérification
 Testé en navigateur sans affichage (Chromium + Playwright, rendu logiciel) : fermeture et projection des 20 circuits, tours d'IA sur les 12 nouveaux (temps de référence calés), rendu comparé image par image entre Three.js r128 et r187, les 6 niveaux graphiques (dont le croisement du 8), courses complètes de l'IA sur tous les circuits et toutes les catégories, boîte manuelle et automatique, pannes et pièces détachées, aspiration (train de 4 voitures ≈ 2 % plus rapide qu'une voiture seule), voiture de sécurité → relance en double file → drapeau vert, manches, prolongation, pénalités, stands pilotés et mini-jeu, qualifications, carrière simulée sur 25 saisons (sauvegarde ≈ 10 Ko), tous les modes (médailles et licences), écran partagé, tutoriel, HUD avancé, accessibilité, livrée, rendu par niveau de qualité, bus de mixage, couverture de l'anglais, hors ligne, menus téléphone.
 

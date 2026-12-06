@@ -287,19 +287,26 @@ const Strat = {
     const pl = this.plan, c = this.player; if (pl.tyres == null) Object.assign(pl, { tyres: 4, rep: 0, litres: Math.round(FUEL.tank / 2) });
     const ch = (key, i, label, on, extra) => '<div class="chip' + (on ? ' on' : '') + '" data-pl="' + key + ':' + i + '" role="button"' + (extra || '') + '>' + label + '</div>';
     const sg = (d) => (d > 0 ? '+' + d : d < 0 ? '−' + (-d) : '0');
-    let h = '<h3>' + T('PLAN DU PROCHAIN ARRÊT') + '</h3>';
+    const inStop = !!(c && c.pit && (c.pit.stage === 'service' || c.pit.stage === 'in'));          // audit 7 : pendant l'arrêt, on règle CET arrêt
+    let h = '<h3>' + T(inStop ? 'ARRÊT EN COURS : MODIFIABLE' : 'PLAN DU PROCHAIN ARRÊT') + '</h3>';
     h += '<div class="pr"><span>' + T('Pneus') + '</span><span class="chips">' + [[4, '4 neufs'], [2, '2 neufs'], [0, 'Aucun']].map(([v, n]) => ch('tyres', v, T(n), pl.tyres === v)).join('') + '</span></div>';
     if (pl.tyres === 4) h += '<div class="pr"><span>' + T('Gommes') + '</span><span class="chips">' + COMP.map((k, i) => ch('comp', i, T(k.name), pl.comp === i)).join('') + '</span></div>';
-    if (Phys.fuel && !RaceK.noRefuel) h += '<div class="pr"><span>' + T('Carburant') + '</span><span class="chips">' + ch('fuel', 0, T('Auto'), pl.fuel === 0) + ch('fuel', 1, T('Plein'), pl.fuel === 1) +
-      ch('lit', -5, '−', false, ' aria-label="' + T('5 litres de moins') + '"') + ch('fuel', 2, T('+{n} L', { n: Strat.litres(this) }), pl.fuel === 2) + ch('lit', 5, '+', false, ' aria-label="' + T('5 litres de plus') + '"') + ch('fuel', 3, T('Aucun'), pl.fuel === 3) + '</span></div>';
+    if (Phys.fuel && !RaceK.noRefuel) {
+      /* audit 7 : le réservoir est affiché ; réservoir plein, « + » ne pouvait rien ajouter et rien ne le disait (« les boutons ne marchent pas ») */
+      const room = c ? Math.max(0, Math.round(FUEL.tank - c.fuel)) : FUEL.tank, lit = Strat.litres(this);
+      h += '<div class="pr"><span>' + T('Carburant') + '<small class="plnote">' + T('réservoir {f} / {t} L', { f: c ? Math.round(c.fuel) : FUEL.tank, t: FUEL.tank }) + '</small></span><span class="chips">' + ch('fuel', 0, T('Auto'), pl.fuel === 0) + ch('fuel', 1, T('Plein'), pl.fuel === 1) +
+        ch('lit', -5, '−', false, ' aria-label="' + T('5 litres de moins') + '"' + (lit <= 5 ? ' aria-disabled="true"' : '')) + ch('fuel', 2, T('+{n} L', { n: lit }) + (pl.fuel === 2 && lit > room ? ' <i class="plmax">' + T('(place : {n} L)', { n: room }) + '</i>' : ''), pl.fuel === 2) + ch('lit', 5, '+', false, ' aria-label="' + T('5 litres de plus') + '"' + (lit >= FUEL.tank ? ' aria-disabled="true"' : '')) + ch('fuel', 3, T('Aucun'), pl.fuel === 3) + '</span></div>';
+    }
     else if (Phys.fuel && RaceK.fuel > 0) h += '<div class="pr"><span>' + T('Carburant') + '</span><span class="note">' + T('Pas de ravitaillement dans cette catégorie : on part avec de quoi finir') + '</span></div>';
     h += '<div class="pr"><span>' + T('Réparations') + '</span><span class="chips">' + [[0, 'Complètes'], [1, 'Rapides'], [2, 'Aucune']].map(([v, n]) => ch('rep', v, T(n), (pl.rep | 0) === v)).join('') + '</span></div>';
-    h += '<div class="pr"><span>' + T('Appui') + '</span><span class="chips">' + [-2, -1, 0, 1, 2].map((d) => ch('df', d, sg(d), (pl.df | 0) === d)).join('') + '</span></div>';
-    h += '<div class="pr"><span>' + T('Pression') + '</span><span class="chips">' + [-2, -1, 0, 1, 2].map((d) => ch('press', d, sg(d), (pl.press | 0) === d)).join('') + '</span></div>';
+    /* appui et pression : changement par rapport au réglage actuel (affiché), borné de −5 à +5 */
+    const cur = (k) => (c && c.S ? c.S[k] | 0 : 0), nowTo = (k) => { const a = cur(k), b = clamp(a + (pl[k] | 0), -5, 5); return '<small class="plnote">' + (b !== a ? T('réglage {a} → {b}', { a: sg(a), b: sg(b) }) : T('réglage actuel {a}', { a: sg(a) })) + '</small>'; };
+    h += '<div class="pr"><span>' + T('Appui') + nowTo('df') + '</span><span class="chips">' + [-2, -1, 0, 1, 2].map((d) => ch('df', d, sg(d), (pl.df | 0) === d)).join('') + '</span></div>';
+    h += '<div class="pr"><span>' + T('Pression') + nowTo('press') + '</span><span class="chips">' + [-2, -1, 0, 1, 2].map((d) => ch('press', d, sg(d), (pl.press | 0) === d)).join('') + '</span></div>';
     if (c && this.race && this.race.state !== 'menu') {
       const add = this.fuelAdd(c), t = this.planTime(c, add), cost = this.mode === 'career' ? (() => { const ty = c.flat && !pl.tyres ? 2 : pl.tyres, fx = (pl.rep | 0) === 0 ? c.dmg : (pl.rep | 0) === 1 ? c.dmg * 0.6 : 0; return Math.round((fx * CFG.eco.repairPerPct + CFG.eco.tireChange * ty / 4) * (1 - CFG.eco.up.crew.repair * this.profile.up.crew)) + Math.round(COMP[ty === 4 ? pl.comp : c.comp].price * ty / 4) + Math.round(add * FUEL.price); })() : 0;
       const bits = [T('Arrêt estimé : {s} s', { s: (Math.round(t * 10) / 10).toLocaleString(I18N.lang === 'en' ? 'en-GB' : 'fr-FR') })];
-      if (add > 0.5) bits.push(T('+{n} L', { n: Math.round(add) }));
+      if (add > 0.5) bits.push(T('+{n} L', { n: Math.round(add) })); else if (Phys.fuel && !RaceK.noRefuel && pl.fuel !== 3 && FUEL.tank - c.fuel < 1) bits.push(T('réservoir plein'));
       if (cost > 0) bits.push(T('coût {m}', { m: fmtMoney(cost) }));
       if (RaceK.mstop && !c.svcStops) bits.push(T('arrêt obligatoire à faire'));
       h += '<div class="note pplanest">' + bits.join(' · ') + '</div>';
@@ -340,6 +347,9 @@ const Strat = {
     const [k, v] = a.split(':'), pl = this.plan;
     if (k === 'lit') { pl.litres = clamp(Strat.litres(this) + (+v), 5, FUEL.tank); pl.fuel = 2; }
     else if (k in pl || k === 'tyres' || k === 'rep') pl[k] = +v;
+    /* audit 7 : changé pendant l'arrêt (pause dans la boîte) : le carburant et la durée sont recalculés (avant, seuls l'appui et la pression comptaient) */
+    const c = this.player, p = c && c.pit;
+    if (p && (p.stage === 'service' || p.stage === 'in') && p.dur != null) { const t = p.stage === 'service' ? p.t || 0 : 0; p.fuelAdd = this.fuelAdd(c); p.dur = Math.max(t + 0.3, this.serviceTime(c)); }
     this.renderPausePlan();
   };
 }

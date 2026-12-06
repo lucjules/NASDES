@@ -610,7 +610,7 @@ const Game = {
           if (p.jamT > 12) { c.lastPitLap = c.lapNo; this.leavePit(c, false); continue; }
           if ((spd < 0.8 && Math.abs(c.pj.lat - PT.stallLat) < 3.5 && d < 3 && d > -4) || p.waitT > 3) {
             p.stage = 'service'; p.t = 0; p.fuelAdd = this.fuelAdd(c); p.dur = this.serviceTime(c);
-            if (c === this.player) { this.toast(T('Réparation : {s} s', { s: Math.round(p.dur) }), 1500); PitGame.start(this); }
+            if (c === this.player) { this.toast(T(c.dmg > 3 ? 'Réparation : {s} s' : 'Arrêt : {s} s', { s: Math.round(p.dur) }), 1500); PitGame.start(this); }          // audit 7 : « Réparation » s'affichait même sans aucun dégât
           } else if (ss > p.sStall + 25) p.stage = 'out';                       // boîte manquée : on repart sans service
         } else if (p.stage === 'service') {
           p.t += dt; PitCrew.show(p.stall, c, p.t);
@@ -1054,16 +1054,7 @@ const Game = {
     else if (k in S) S[k] = clamp(S[k] + +v, -5, 5);
     this.applyUpgrades(this.player); this.persist(); this.renderSetup();
   },
-  /* plan du prochain arrêt : gommes, carburant, petits ajustements (modifiable en pause) */
-  renderPausePlan() {
-    const pl = this.plan, ch = (key, i, label, on) => '<div class="chip' + (on ? ' on' : '') + '" data-pl="' + key + ':' + i + '" role="button">' + label + '</div>';
-    let h = '<h3>' + T('PLAN DU PROCHAIN ARRÊT') + '</h3><div class="pr"><span>' + T('Gommes') + '</span><span class="chips">' + COMP.map((c, i) => ch('comp', i, T(c.name), pl.comp === i)).join('') + '</span></div>';
-    if (Phys.fuel) h += '<div class="pr"><span>' + T('Carburant') + '</span><span class="chips">' + ['Auto', 'Plein', '½', 'Aucun'].map((n, i) => ch('fuel', i, T(n), pl.fuel === i)).join('') + '</span></div>';
-    h += '<div class="pr"><span>' + T('Appui') + '</span><span class="chips">' + [-1, 0, 1].map((d) => ch('df', d, d > 0 ? '+' : d < 0 ? '−' : '0', pl.df === d)).join('') + '</span></div>';
-    h += '<div class="pr"><span>' + T('Pression') + '</span><span class="chips">' + [-1, 0, 1].map((d) => ch('press', d, d > 0 ? '+' : d < 0 ? '−' : '0', pl.press === d)).join('') + '</span></div>';
-    $('pausePlan').innerHTML = h;
-  },
-  planAct(a) { const [k, v] = a.split(':'); if (k in this.plan) { this.plan[k] = +v; this.renderPausePlan(); } },
+  /* plan du prochain arrêt (pause) : renderPausePlan et planAct sont dans 15zj-strategie.js (audit 7 : l'ancienne version, remplacée, est retirée) */
 
   /* ---------- garage ---------- */
   buy(cat) {
@@ -1365,7 +1356,7 @@ const Game = {
   /* pannes et accidents spectaculaires : messages, radio, caméra */
   onMech(car, kind) {
     const p = this.player, me = car === p;
-    if (kind === 'flip') { if (me) { ChaseCam.shake = 1.3; this.toast(T('TONNEAU !'), 1500); } else if (Math.hypot(car.x - p.x, car.z - p.z) < 120) this.toast(T('#{n} {name} part en tonneau !', { n: car.num, name: car.name }), 1600); this.incident(); }
+    if (kind === 'flip') { if (me) { ChaseCam.shake = 1.3; this.toast(T('TONNEAU !'), 1500); } else if (Math.hypot(car.x - p.x, car.z - p.z) < 120) this.toast(T('#{n} {name} part en tonneau !', { n: car.num, name: car.name }), 1600); this.incident(car, 'crash', 24); }          // audit 7 : un tonneau passe par les zones d'incident (gros choc : voiture de sécurité sur ovale, jaune local puis VSC sur route) ; avant, il appelait toujours la voiture de sécurité, sans zone ni commissaires
     else if (kind === 'flat') { if (me) { this.toast(T('CREVAISON !'), 1800); this.pitReq = this.pitReq || !!this.profile.opt.autopitflat; } }
     else if (kind === 'engine') { if (me) this.toast(T('CASSE MOTEUR !'), 2500); else this.toast(T('#{n} {name} : casse moteur', { n: car.num, name: car.name }), 1800); FX.smoke(car.x, car.y + 1, car.z, car.vx * 0.5, 2, car.vz * 0.5, 1.4, 3, 0.85, 0.85, 0.9, 0.8); }
     if (typeof Chatter !== 'undefined' && Chatter.mech) Chatter.mech(this, car, kind);

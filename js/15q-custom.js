@@ -125,9 +125,9 @@ function custAtlas(font, col, out, sh) {
   return (_custAtl[key] = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
 }
 function decalPos(car, npos) {          // 1 : portières seules · 2 : toit seul (les carrés retirés sont réduits à un point)
-  const p = car.decals.geometry.attributes.position; if (!npos || p.count !== 12) return;
-  for (const b of npos === 1 ? [8] : [0, 4]) for (let k = 1; k < 4; k++) p.setXYZ(b + k, p.getX(b), p.getY(b), p.getZ(b));
-  p.needsUpdate = true;
+  const p = car.decals.geometry.attributes.position, V = p.count / 3; if (!npos || p.count % 3) return;          // 3 grilles de V sommets (05-car.js, audit 7)
+  for (const q of npos === 1 ? [2] : [0, 1]) { const b = q * V; for (let k = 1; k < V; k++) p.setXYZ(b + k, p.getX(b), p.getY(b), p.getZ(b)); }
+  p.needsUpdate = true; car.decals.geometry.userData.skin = null;
 }
 
 /* ---------- autocollants : atlas de 8 formes blanches, teintées par sommet, posées sur la coque par lancer de rayons ---------- */

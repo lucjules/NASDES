@@ -142,7 +142,13 @@ const Podium = (() => {
       if (slots[i]) { scene.remove(slots[i]); slots[i] = null; }
       const c = top3[i]; if (!c || !c.group) continue;
       const m = c.group.clone(true); m.position.set(X[i], H[i], 0.3); m.rotation.set(0, i === 1 ? 0.75 : i === 2 ? -0.75 : 0.45, 0); m.visible = true;
-      m.traverse((o) => { if (o.isLight) o.visible = false; });          // phares (projecteurs) : inutiles ici
+      m.traverse((o) => {
+        if (o.isLight) o.visible = false;          // phares (projecteurs) : inutiles ici
+        /* audit 7 : une voiture proche de la caméra est dessinée par un maillage à squelette (roues qui tournent, 15zb-vehicules.js) ;
+           sa copie gardait les os de l'original, restés sur la piste : on ne voyait que les numéros et les logos flotter. On remet la carrosserie simple. */
+        else if (o.isSkinnedMesh) o.visible = false;
+        else if (o.isMesh && o.geometry === c.geo) o.visible = true;
+      });
       scene.add(m); slots[i] = m;
     }
     for (let i = 0; i < cv.length; i++) dropConfetti(i, true);
