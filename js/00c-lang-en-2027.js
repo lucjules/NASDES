@@ -27,5 +27,10 @@ Object.assign(I18N.en, {
 "Arcade : réglages doux, ni carburant ni température des pneus · Simulation : tout est pris en compte · Réaliste : la simulation avec les performances de la vraie catégorie": "Arcade: gentle setups, no fuel or tyre temperature · Simulation: everything is modelled · Realistic: simulation with the real category's performance",
 "La simulation, avec la vitesse, les freins et l'adhérence de la vraie catégorie. Le dévers des ovales porte la voiture.": "Simulation with the speed, brakes and grip of the real category. Oval banking holds the car.",
 "Mode réaliste : les réglages ont leur plein effet.": "Realistic mode: setups have their full effect.",
-"rattrapage actif": "catch-up on"
+"rattrapage actif": "catch-up on",
+/* lot 3 · rendu 2027 */
+"Rendu 2027": "2027 rendering",
+"Ciel calculé (soleil, nuages, étoiles), soleil à la bonne hauteur selon l'heure, courbe de tons, reflets du vrai ciel et vernis sur les carrosseries. Non : l'ancien rendu.": "Computed sky (sun, clouds, stars), sun at the right height for the time of day, tone curve, reflections of the real sky and clear coat on the bodywork. No: the original rendering.",
+"Halo des lumières (Hyper)": "Light glow (Hyper)",
+"Un léger halo autour du soleil, des reflets et des phares (avec le Rendu 2027).": "A soft glow around the sun, reflections and headlights (with 2027 rendering)."
 });

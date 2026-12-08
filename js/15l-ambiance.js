@@ -89,7 +89,8 @@ function splitGlass(car) {
 const Post = (() => {
   let rt = null, w = 0, h = 0, ms = -1, mat = null, scene = null, cam = null;
   const V2 = new THREE.Vector2(), PV = new THREE.Vector3();
-  const FS = '#include <packing>\nuniform sampler2D tColor; uniform sampler2D tDepth; uniform float uNear; uniform float uFar; uniform float uSpeed; uniform float uFocus; uniform float uDof; uniform float uVig; uniform float uSat; uniform float uCon; uniform float uWarm; uniform vec2 uRes; varying vec2 vUv;\n' +
+  const FS = '#include <packing>\nuniform sampler2D tColor; uniform sampler2D tDepth; uniform float uNear; uniform float uFar; uniform float uSpeed; uniform float uFocus; uniform float uDof; uniform float uVig; uniform float uSat; uniform float uCon; uniform float uWarm; uniform vec2 uRes; uniform sampler2D tBloom; uniform float uBloom; uniform float uTone; uniform float uExpo; uniform float uAO; uniform float uFoc; varying vec2 vUv;\n' +
+    'vec3 nTone(vec3 c) { float x = min(c.r, min(c.g, c.b)); float o = x < 0.08 ? x - 6.25 * x * x : 0.04; c -= o; float pk = max(c.r, max(c.g, c.b)); if (pk < 0.76) return c; float np = 1.0 - 0.0576 / (pk - 0.52); c *= np / pk; float g = 1.0 - 1.0 / (0.15 * (pk - np) + 1.0); return mix(c, vec3(np), g); }\n' +
     'float vzAt(vec2 uv) { return -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, uNear, uFar); }\n' +
     'void main() {\n vec2 uv = vUv; vec3 c = texture2D(tColor, uv).rgb;\n' +
     ' vec2 d = uv - vec2(0.5, 0.56); float mb = uSpeed * smoothstep(0.1, 0.6, length(d));\n' +
@@ -97,6 +98,13 @@ const Post = (() => {
     ' if (uDof > 0.0) { float z = vzAt(uv); float coc = clamp((z - uFocus) / (uFocus * 9.0), 0.0, 1.0) * uDof; if (coc > 0.04) { vec2 px = coc * 2.4 / uRes; vec3 a = c;\n' +
     '  a += texture2D(tColor, uv + vec2(1.0, 0.0) * px).rgb + texture2D(tColor, uv + vec2(-1.0, 0.0) * px).rgb + texture2D(tColor, uv + vec2(0.0, 1.0) * px).rgb + texture2D(tColor, uv + vec2(0.0, -1.0) * px).rgb;\n' +
     '  a += texture2D(tColor, uv + vec2(0.7, 0.7) * px).rgb + texture2D(tColor, uv + vec2(-0.7, 0.7) * px).rgb + texture2D(tColor, uv + vec2(0.7, -0.7) * px).rgb + texture2D(tColor, uv + vec2(-0.7, -0.7) * px).rgb; c = a / 9.0; } }\n' +
+    ' if (uAO > 0.0) { float z = vzAt(uv); if (z < 120.0) { float rp = clamp(0.4 * uFoc / z, 2.0, 24.0), occ = 0.0, ws = 0.0, rg = 0.5 + z * 0.015;\n' +
+    '  for (int i = 0; i < 8; i++) { float a = float(i) * 0.3927 + 0.2; vec2 o = vec2(cos(a), sin(a)) * rp / uRes;\n' +
+    '   for (int j = 1; j <= 2; j++) { vec2 oo = o * float(j) * 0.5; float za = vzAt(uv + oo), zb = vzAt(uv - oo);\n' +
+    '    float w = (1.0 - smoothstep(rg * 0.5, rg, abs(z - za))) * (1.0 - smoothstep(rg * 0.5, rg, abs(z - zb)));\n' +
+    '    occ += max(0.0, (z / za + z / zb) * 0.5 - 1.0) * z * w; ws += 1.0; } }\n' +
+    '  c *= 1.0 - clamp(occ / ws / 0.12, 0.0, 1.0) * uAO * (1.0 - smoothstep(60.0, 120.0, z)); } }\n' +
+    ' if (uBloom > 0.0) c += texture2D(tBloom, uv).rgb * uBloom;\n if (uTone > 0.5) c = nTone(c * uExpo);\n' +
     ' float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = max(mix(vec3(l), c, uSat), 0.0);\n' +
     ' vec3 p = sqrt(c); p = mix(p, p * p * (3.0 - 2.0 * p), uCon); c = p * p;\n' +
     ' c *= vec3(1.0 + uWarm, 1.0 + uWarm * 0.3, 1.0 - uWarm);\n' +
@@ -104,11 +112,31 @@ const Post = (() => {
     ' gl_FragColor = vec4(c, 1.0);\n #include <colorspace_fragment>\n}';
   function init() {
     mat = new THREE.ShaderMaterial({
-      uniforms: { tColor: { value: null }, tDepth: { value: null }, uNear: { value: 0.5 }, uFar: { value: 4500 }, uSpeed: { value: 0 }, uFocus: { value: 10 }, uDof: { value: 0 }, uVig: { value: 0.32 }, uSat: { value: 1.08 }, uCon: { value: 0.16 }, uWarm: { value: 0.015 }, uRes: { value: new THREE.Vector2(1, 1) } },
-      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: FS, depthTest: false, depthWrite: false
+      uniforms: { tColor: { value: null }, tDepth: { value: null }, uNear: { value: 0.5 }, uFar: { value: 4500 }, uSpeed: { value: 0 }, uFocus: { value: 10 }, uDof: { value: 0 }, uVig: { value: 0.32 }, uSat: { value: 1.08 }, uCon: { value: 0.16 }, uWarm: { value: 0.015 }, uRes: { value: new THREE.Vector2(1, 1) }, tBloom: { value: null }, uBloom: { value: 0 }, uTone: { value: 0 }, uExpo: { value: 1 }, uAO: { value: 0 }, uFoc: { value: 600 } },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: FS, depthTest: false, depthWrite: false, toneMapped: false
     });
     scene = new THREE.Scene(); cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); q.frustumCulled = false; scene.add(q);
   }
+  /* Rendu 2027 : halo autour des lumières fortes (ce qui dépasse le blanc avant la courbe de tons), calculé au quart de la taille */
+  let bA = null, bB = null, bq = null, bScene = null, mBright = null, mBlur = null;
+  const BVS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+  function bloomInit() {
+    mBright = new THREE.ShaderMaterial({ uniforms: { tColor: { value: null }, uThr: { value: 1.3 }, uPx: { value: new THREE.Vector2() } }, vertexShader: BVS, depthTest: false, depthWrite: false, toneMapped: false,
+      fragmentShader: 'uniform sampler2D tColor; uniform float uThr; uniform vec2 uPx; varying vec2 vUv;\nvec3 bp(vec2 o) { vec3 c = texture2D(tColor, vUv + o * uPx).rgb; float l = max(c.r, max(c.g, c.b)); return c * smoothstep(uThr, uThr * 1.8, l); }\nvoid main() { vec3 c = bp(vec2(-1.5)) + bp(vec2(1.5, -1.5)) + bp(vec2(-1.5, 1.5)) + bp(vec2(1.5)); gl_FragColor = vec4(min(c * 0.25, vec3(16.0)), 1.0); }' });
+    mBlur = new THREE.ShaderMaterial({ uniforms: { tSrc: { value: null }, uDir: { value: new THREE.Vector2() } }, vertexShader: BVS, depthTest: false, depthWrite: false, toneMapped: false,
+      fragmentShader: 'uniform sampler2D tSrc; uniform vec2 uDir; varying vec2 vUv;\nvoid main() { vec3 c = texture2D(tSrc, vUv).rgb * 0.227 + (texture2D(tSrc, vUv + uDir * 1.385).rgb + texture2D(tSrc, vUv - uDir * 1.385).rgb) * 0.316 + (texture2D(tSrc, vUv + uDir * 3.231).rgb + texture2D(tSrc, vUv - uDir * 3.231).rgb) * 0.07; gl_FragColor = vec4(c, 1.0); }' });
+    bScene = new THREE.Scene(); bq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mBright); bq.frustumCulled = false; bScene.add(bq);
+  }
+  function bloom(R) {
+    if (!mBright) bloomInit();
+    const bw = Math.max(1, w >> 2), bh = Math.max(1, h >> 2), B = mBlur.uniforms;
+    if (!bA || bA.width !== bw || bA.height !== bh) { if (bA) { bA.dispose(); bB.dispose(); } const o = { type: THREE.HalfFloatType, depthBuffer: false }; bA = new THREE.WebGLRenderTarget(bw, bh, o); bB = new THREE.WebGLRenderTarget(bw, bh, o); }
+    bq.material = mBright; mBright.uniforms.tColor.value = rt.texture; mBright.uniforms.uPx.value.set(1 / w, 1 / h); R.setRenderTarget(bA); R.render(bScene, cam);
+    bq.material = mBlur;
+    for (const k of [1, 2.2]) { B.tSrc.value = bA.texture; B.uDir.value.set(k / bw, 0); R.setRenderTarget(bB); R.render(bScene, cam); B.tSrc.value = bB.texture; B.uDir.value.set(0, k / bh); R.setRenderTarget(bA); R.render(bScene, cam); }
+    return bA.texture;
+  }
+  const GRADE = { day: [0.012, 1.08, 0.16], hot: [0.03, 1.1, 0.2], golden: [0.05, 1.1, 0.17], dusk: [0.045, 1.06, 0.15], dawn: [0.02, 1.02, 0.13], grey: [-0.012, 0.9, 0.1], night: [-0.02, 0.96, 0.18] };          // chaleur, saturation, contraste
   const wanted = (G) => Look.level >= 3 && !Duo.on;
   function render(G, sc, camera) {
     const R = G.renderer; if (!wanted(G)) { R.render(sc, camera); return; }
@@ -125,7 +153,11 @@ const Post = (() => {
     U.uSpeed.value = calm || !o.fxBlur ? 0 : clamp((Math.hypot(p.vx, p.vz) - 45) / 40, 0, 1) * (o.sfx === 2 ? 0.045 : 0.025);
     U.uFocus.value = Math.max(6, camera.position.distanceTo(PV.set(p.x, p.y + 0.8, p.z)) * 2.2); U.uDof.value = !o.fxDof ? 0 : chase && racing && !o.motion ? 1 : Photo.on ? 0.6 : 0;          // chaque effet a son réglage
     U.uVig.value = !o.fxVig ? 0 : Look.level >= 4 ? 0.36 : 0.3; U.uWarm.value = !o.fxGrade ? 0 : G.look && G.look.night ? -0.01 : 0.015; U.uSat.value = o.fxGrade ? 1.08 : 1; U.uCon.value = o.fxGrade ? 0.16 : 0;
-    R.setRenderTarget(rt); R.render(sc, camera); R.setRenderTarget(null); R.render(scene, cam);
+    const r2 = typeof R2 !== 'undefined' && R2.on(G), nt = G.look && G.look.nt != null ? G.look.nt : G.look && G.look.night ? 1 : 0;          // Rendu 2027 : courbe de tons et halo des lumières
+    U.uTone.value = r2 ? 1 : 0; U.uExpo.value = r2 ? R.toneMappingExposure : 1; U.uBloom.value = r2 && o.fxBloom !== 0 ? 0.12 + 0.1 * nt : 0;
+    U.uAO.value = r2 ? (Look.level >= 4 ? 0.62 : 0.5) : 0; U.uFoc.value = 0.5 * h / Math.tan(camera.fov * Math.PI / 360);          // ombrage d'ambiance : recoins, dessous des voitures, pied des murs
+    if (r2 && o.fxGrade) { const g = GRADE[G.look && G.look.nt > 0.5 ? 'night' : G.look && G.look.id] || GRADE.day; U.uWarm.value = g[0]; U.uSat.value = g[1]; U.uCon.value = g[2]; }          // étalonnage propre à chaque heure
+    R.setRenderTarget(rt); R.render(sc, camera); if (U.uBloom.value > 0) U.tBloom.value = bloom(R); R.setRenderTarget(null); R.render(scene, cam);
   }
   return { render, wanted };
 })();
@@ -170,6 +202,7 @@ const Amb = (() => {
   function skyBlend(G, u) {
     const P = evo.path, x = clamp(u, 0, 1) * (P.length - 1), i = Math.min(P.length - 2, Math.floor(x)), f = x - i, a = CFG.career.skies[P[i]], b = CFG.career.skies[P[i + 1]], L = G.look; if (!L) return;
     L.bg.setHex(a.bg).lerp(C1.setHex(b.bg), f); L.tint.setHex(a.tint).lerp(C1.setHex(b.tint), f); L.hemi = lerp(a.hemi, b.hemi, f); L.sun = lerp(a.sun, b.sun, f); L.fog = lerp(a.fog || 1, b.fog || 1, f);
+    if (a.el != null && b.el != null) { L.el = lerp(a.el, b.el, f); L.az = lerp(a.az, b.az, f); L.nt = lerp(a.nt || 0, b.nt || 0, f); L.cov = lerp(a.cov, b.cov, f); }          // Rendu 2027 : le soleil descend avec le ciel (15zm-rendu2.js)
     G.sun.color.setHex(a.sunCol).lerp(C1.setHex(b.sunCol), f); if (G.clouds) G.clouds.material.color.copy(L.tint);
     // l'air et la piste se refroidissent avec le ciel (avant : piste à 37 °C une fois la nuit tombée)
     if (evo.sun0 == null) { evo.sun0 = Weather.sun; evo.air0 = Weather.tAir; }

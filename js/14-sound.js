@@ -167,6 +167,8 @@ const SETTINGS = [
   { key: 'fxDof', g: 'view', label: 'Profondeur de champ (Hyper)', hint: 'Le lointain est légèrement flou', opts: ['Non', 'Oui'] },
   { key: 'fxVig', g: 'view', label: 'Vignettage (Hyper)', opts: ['Non', 'Oui'] },
   { key: 'fxGrade', g: 'view', label: 'Étalonnage des couleurs (Hyper)', opts: ['Non', 'Oui'] },
+  { key: 'fxBloom', g: 'view', label: 'Halo des lumières (Hyper)', hint: 'Un léger halo autour du soleil, des reflets et des phares (avec le Rendu 2027).', opts: ['Non', 'Oui'] },
+  { key: 'r2', g: 'view', label: 'Rendu 2027', hint: 'Ciel calculé (soleil, nuages, étoiles), soleil à la bonne hauteur selon l\'heure, courbe de tons, reflets du vrai ciel et vernis sur les carrosseries. Non : l\'ancien rendu.', opts: ['Non', 'Oui'] },
   { key: 'vol', g: 'view', label: 'Son', opts: ['Coupé', '30 %', '60 %', '100 %'] },
   { key: 'veng', g: 'view', label: 'Volume du moteur', opts: ['Coupé', '30 %', '60 %', '100 %'] },
   { key: 'vfx', g: 'view', label: 'Volume des effets', opts: ['Coupé', '30 %', '60 %', '100 %'] },

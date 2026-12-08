@@ -151,7 +151,7 @@ function buildTerrain(parent, LV) {
   const d = Track.def, P = d.pal || {}, HW = Track.HW, o = {}, pj = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 };
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
   for (let s = 0; s < Track.total; s += 8) { Track.frame(s, o); x0 = Math.min(x0, o.x); x1 = Math.max(x1, o.x); z0 = Math.min(z0, o.z); z1 = Math.max(z1, o.z); }
-  const MG = 340, cell = LV >= 3 ? 8 : LV >= 2 ? 11 : 16; x0 -= MG; x1 += MG; z0 -= MG; z1 += MG;
+  const MG = 340, cell = LV >= 3 ? 8 : LV >= 2 ? 11 : LV >= 0 ? 16 : 22;          // Ultra bas : mailles de 22 m (plan 2027, lot 3 : budget de 70 000 triangles) x0 -= MG; x1 += MG; z0 -= MG; z1 += MG;
   const nx = Math.ceil((x1 - x0) / cell), nz = Math.ceil((z1 - z0) / cell), W = nx + 1, n = W * (nz + 1);
   const H = new Float32Array(n), pos = new Float32Array(n * 3), col = new Float32Array(n * 3), rise = P.rise || 0, G = Feat.gorge, TN = Feat.tun;
   const fall = (lat) => { const a = Math.abs(lat) - (HW + 14); return a <= 0 ? 1 : 1 - smooth01(a / 90); };

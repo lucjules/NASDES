@@ -6,7 +6,7 @@
    ===================================================================== */
 const WET = { uWet: { value: 0 }, uWetR: { value: 0 }, uEnv: { value: null } };          // humidité de la piste et reflets (partagés par les matériaux du décor)
 const Look = (() => {
-  let level = -1, env = null, paintStd = null, shadowsOn = false;
+  let level = -1, env = null, envBase = null, paintStd = null, shadowsOn = false;
   /* grain : bruit en coordonnées monde dans le shader des matériaux du décor (pas de coordonnées de texture nécessaires) */
   function grain(mat) {
     if (mat.userData.grain) return; mat.userData.grain = true; mat.userData.uGrain = { value: 1 }; mat.userData.uRelief = { value: 0 };
@@ -34,14 +34,14 @@ const Look = (() => {
     '  if (uWetR > 0.0) { vec3 wn = inverseTransformDirection(normalize(vNormal), viewMatrix); float up = smoothstep(0.82, 0.97, wn.y) * (1.0 - clamp(sat * 5.0, 0.0, 1.0)); if (up > 0.0) { vec3 rv = reflect(normalize(vWP - cameraPosition), wn); vec3 rc = textureCube(uEnv, rv).rgb; float fr = 0.25 + 0.75 * pow(1.0 - max(dot(-normalize(vWP - cameraPosition), wn), 0.0), 4.0); outgoingLight = mix(outgoingLight, rc, up * uWetR * fr); } } }';
   /* carte d'environnement : ciel en dégradé + sol vert, filtrée pour des reflets doux */
   function envMap(renderer) {
-    if (env) return env;
+    if (env) return env; if (envBase) { env = envBase; return env; }
     const sc = new THREE.Scene(), g = new THREE.SphereGeometry(50, 24, 12), cols = [], p = g.attributes.position;
     for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 50; const c = y > 0 ? new THREE.Color(0xcfe9f7).lerp(new THREE.Color(0x4a9be0), Math.pow(y, 0.6)) : new THREE.Color(0x3a8f4f).lerp(new THREE.Color(0x24502e), -y); cols.push(c.r, c.g, c.b); }
     g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
     sc.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
     const sun = new THREE.Mesh(new THREE.SphereGeometry(4, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff6dd })); sun.position.set(-25, 38, 18); sc.add(sun);
-    try { const pm = new THREE.PMREMGenerator(renderer); env = pm.fromScene(sc, 0.03).texture; pm.dispose(); } catch (e) { env = null; }
-    return env;
+    if (!envBase) { try { const pm = new THREE.PMREMGenerator(renderer); envBase = pm.fromScene(sc, 0.03).texture; pm.dispose(); } catch (e) { envBase = null; } }
+    env = envBase; return env;
   }
   /* applique le niveau : l = 0, 1, 2 */
   function apply(G, l) {
@@ -53,7 +53,8 @@ const Look = (() => {
     R.shadowMap.enabled = shadowsOn; R.shadowMap.type = THREE.PCFShadowMap; sun.castShadow = shadowsOn;
     if (shadowsOn) { const ms = l >= 4 ? 4096 : l >= 3 ? 2048 : 1024, ext = l >= 3 ? 115 : 70; if (sun.shadow.mapSize.x !== ms && sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.mapSize.set(ms, ms); const c = sun.shadow.camera; c.left = c.bottom = -ext; c.right = c.top = ext; c.near = 10; c.far = 700; c.updateProjectionMatrix(); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.04; if (!sun.target.parent) G.scene.add(sun.target); }
     // reflets de la peinture (qualité haute)
-    if (l >= 2 && !paintStd) { paintStd = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.28, roughness: 0.36, envMap: envMap(R), envMapIntensity: 0.9 }); }
+    if (l >= 2 && !paintStd) { paintStd = new THREE.MeshPhysicalMaterial({ vertexColors: true, metalness: 0.28, roughness: 0.36, envMap: envMap(R), envMapIntensity: 0.9 }); }
+    if (paintStd) { const cc = l >= 2 && G.profile && G.profile.opt && G.profile.opt.r2 !== 0 ? 1 : 0; if (paintStd.clearcoat !== cc) { paintStd.clearcoat = cc; paintStd.clearcoatRoughness = 0.05; paintStd.metalness = cc ? 0.2 : 0.28; paintStd.roughness = cc ? 0.44 : 0.36; } }          // Rendu 2027 : vernis sur la peinture (couche brillante par-dessus une base plus douce)
     for (const c of G.cars.concat(PaceCar.car ? [PaceCar.car] : [])) { c.bodyMesh.material = l >= 2 && paintStd ? paintStd : carMat; c.bodyMesh.castShadow = shadowsOn; }
     G.blobs.visible = !shadowsOn;
     G.scene.traverse((o) => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; });
@@ -61,13 +62,22 @@ const Look = (() => {
   /* le soleil suit le joueur pour que la carte d'ombres (petite) couvre la zone utile ;
      le centre avance par pas d'un texel de la carte d'ombres (dans le plan du soleil) : les bords des ombres ne « grouillent » plus en roulant */
   const SD = new THREE.Vector3(250, -400, -180).normalize(), SX = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), SD.clone().negate()).normalize(), SY = new THREE.Vector3().crossVectors(SD.clone().negate(), SX), SC = new THREE.Vector3();
+  const SOFF0 = new THREE.Vector3(-250, 400, 180), SOFF = SOFF0.clone(), UPV = new THREE.Vector3(0, 1, 0);
+  /* direction du soleil (Rendu 2027 : selon l'heure de la manche) ; null : la direction d'origine */
+  function setSun(G, d) {
+    if (d) SOFF.copy(d).normalize().multiplyScalar(SOFF0.length()); else SOFF.copy(SOFF0);
+    SD.copy(SOFF).negate().normalize(); SX.crossVectors(UPV, SOFF).normalize(); SY.crossVectors(SOFF, SX).normalize();
+    if (G && G.sun && !shadowsOn) { G.sun.position.copy(G.sun.target.position).add(SOFF); G.sun.updateMatrixWorld(); }
+  }
+  /* reflets : une autre carte d'environnement (Rendu 2027 : le ciel de la manche) ; null : le ciel fixe d'origine */
+  function setEnv(t) { env = t || envBase; }
   function update(G) {
     if (!shadowsOn) return; const p = G.player, sun = G.sun, cam = G.camera, c = sun.shadow.camera;
     const fx = cam.position.x + (p.x - cam.position.x) * 0.6, fz = cam.position.z + (p.z - cam.position.z) * 0.6;
     const tx = (c.right - c.left) / sun.shadow.mapSize.x; SC.set(fx, 0, fz);
     const u = SC.dot(SX), v = SC.dot(SY); SC.addScaledVector(SX, Math.round(u / tx) * tx - u).addScaledVector(SY, Math.round(v / tx) * tx - v);
-    sun.position.set(SC.x - 250, SC.y + 400, SC.z + 180); sun.target.position.copy(SC); sun.target.updateMatrixWorld();
+    sun.position.set(SC.x + SOFF.x, SC.y + SOFF.y, SC.z + SOFF.z); sun.target.position.copy(SC); sun.target.updateMatrixWorld();
   }
   const reapply = (G) => { const l = level; level = -1; apply(G, l); };
-  return { apply, update, reapply, get level() { return level; }, get paint() { return paintStd; }, envMap };
+  return { apply, update, reapply, setSun, setEnv, get level() { return level; }, get paint() { return paintStd; }, envMap };
 })();
