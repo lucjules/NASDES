@@ -169,6 +169,7 @@ class Car {
     const f = Track.frame(s, {}); this.pj.s = Track.wrap(s);
     this.x = f.x + f.lx * lat; this.z = f.z + f.lz * lat; this.th = f.th;
     this.vx = this.vz = this.w = 0; this.thr = this.brk = this.steer = 0; this.impact = 0;
+    this.vf = this.vl = this.vs = this.aLong = this.aLat = 0;          // plan 2027, lot 2 : sinon l'IA et l'usure des pneus lisaient au départ la vitesse de la course précédente
     Track.project(this.x, this.z, this.pj, this.pj.s);
     this.prevS = this.pj.s; this.visInit = false;
     return this;

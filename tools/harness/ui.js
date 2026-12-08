@@ -20,18 +20,26 @@ async function clickKey(page, key) {
   }, [key]).then(async (xy) => { if (!xy) return false; await page.mouse.click(xy[0], xy[1]); return true; });
 }
 (async () => {
-  const br = await L.browser(), storage = saveFile ? { 'ovalia.save.v3': fs.readFileSync(saveFile, 'utf8') } : { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 1, qv: 3 }, meta: { tuto: 1 } }) };
+  let br = await L.browser(); const storage = saveFile ? { 'ovalia.save.v3': fs.readFileSync(saveFile, 'utf8') } : { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 1, qv: 3 }, meta: { tuto: 1 } }) };
   const opts = { locale: lang === 'en' ? 'en-US' : 'fr-FR', storage, viewport: mobile ? { width: 844, height: 390 } : { width: 1280, height: 720 }, touch: mobile, mobile };
   let clicks = 0, errors = [], unnamed = new Set();
   async function run(path) {
-    const { ctx, page, errs } = await L.open(br, 'fixedres=1', opts);
-    await page.waitForTimeout(400);
-    for (const k of path) { const ok = await clickKey(page, k); clicks++; if (!ok) { await ctx.close(); return null; } await page.waitForTimeout(250); }
-    const list = await page.evaluate(LIST);
-    for (const b of list) if (!b.name) unnamed.add(path.concat(b.k).join(' > '));
-    if (errs.length) errors.push({ path: path.join(' > '), errs: errs.slice(0, 3) });
-    await ctx.close();
-    return list;
+    let ctx = null, errs = [];
+    try {
+      const o = await L.open(br, 'fixedres=1', opts); ctx = o.ctx; errs = o.errs; const page = o.page;
+      await page.waitForTimeout(400);
+      for (const k of path) { const ok = await clickKey(page, k); clicks++; if (!ok) { await ctx.close(); return null; } await page.waitForTimeout(250); }
+      const list = await page.evaluate(LIST);
+      for (const b of list) if (!b.name) unnamed.add(path.concat(b.k).join(' > '));
+      if (errs.length) errors.push({ path: path.join(' > '), errs: errs.slice(0, 3) });
+      await ctx.close();
+      return list;
+    } catch (e) {          // la page s'est fermée (ou le navigateur a planté) pendant ce chemin : on le note et on continue
+      errors.push({ path: path.join(' > '), errs: ['page fermée : ' + String(e && e.message || e).split('\n')[0]].concat(errs.slice(0, 2)) });
+      try { if (ctx) await ctx.close(); } catch (e2) { /* déjà fermée */ }
+      if (!br.isConnected()) br = await L.browser();
+      return null;
+    }
   }
   const top = await run([]);
   console.log('Accueil : ' + top.length + ' boutons');

@@ -148,7 +148,7 @@ Object.assign(Game, {
   qAdvanced(q) {
     const W = SETTINGS.find((s) => s.key === 'weather'), DM = SETTINGS.find((s) => s.key === 'dmg'), rules = QUICK_RULES.find((r) => r[0] === q.rules) || QUICK_RULES[0];
     const N = quickField(q), sky = QUICK_SKIES.find((s) => s[0] === q.sky) || QUICK_SKIES[0];
-    const sum = T('{n} voitures', { n: N }) + ' · ' + T(W.opts[q.weather]) + ', ' + T(sky[1]).toLowerCase() + ' · ' + T('dégâts {d}', { d: T(DM.opts[q.dmg]).toLowerCase() }) + ' · ' + T(PHYS_MODES[q.phys].name) + ' · ' + T('règles : {r}', { r: T(rules[1]).toLowerCase() });
+    const sum = T('{n} voitures', { n: N }) + ' · ' + T(W.opts[q.weather]) + ', ' + T(sky[1]).toLowerCase() + ' · ' + T('dégâts {d}', { d: T(DM.opts[q.dmg]).toLowerCase() }) + ' · ' + T(PHYS_MODES[q.phys].name) + ' · ' + T('règles : {r}', { r: T(rules[1]).toLowerCase() }) + (q.cu ? ' · ' + T('rattrapage actif') : '');          // plan 2027, lot 2 : le coup de pouce se voit dans le résumé
     let h = '<div class="qadv' + (this.qAdv ? ' open' : '') + '"><div class="qadvh" data-q="adv" role="button" aria-expanded="' + this.qAdv + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><b>' + T('Options avancées') + '</b><span>' + escH(sum) + '</span></div>';
     if (this.qAdv) {
       const row = (lab, body) => '<div class="srow"><div class="sl"><b>' + lab + '</b></div>' + body + '</div>';

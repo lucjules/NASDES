@@ -47,8 +47,8 @@ const Parts = (() => {
   function spawn(car, id) {
     const p = L[k], i = k; k = (k + 1) % N;
     const sz = PART_SIZE[id], sn = Math.sin(car.th), cs = Math.cos(car.th), off = id === PART.wing ? -2.2 : id === PART.splitter ? 2.5 : 0.4;
-    Object.assign(p, { on: true, zone: null, id, x: car.x + sn * off, y: car.y + 1, z: car.z + cs * off, vx: car.vx * 0.6 + (Math.random() - 0.5) * 6, vy: 2 + Math.random() * 4, vz: car.vz * 0.6 + (Math.random() - 0.5) * 6,
-      r: Math.random() * 6, w: (Math.random() - 0.5) * 14, sx: sz[0], sy: sz[1], sz: sz[2], age: 0, rest: false, hits: 0 });
+    Object.assign(p, { on: true, zone: null, id, x: car.x + sn * off, y: car.y + 1, z: car.z + cs * off, vx: car.vx * 0.6 + (Game.srand() - 0.5) * 6, vy: 2 + Game.srand() * 4, vz: car.vz * 0.6 + (Game.srand() - 0.5) * 6,
+      r: Game.srand() * 6, w: (Game.srand() - 0.5) * 14, sx: sz[0], sy: sz[1], sz: sz[2], age: 0, rest: false, hits: 0 });
     mesh.setColorAt(i, C.setHex(id === PART.wing ? car.accent : id === PART.splitter ? 0x15171c : car.color)); mesh.instanceColor.needsUpdate = true;
   }
   /* physique simple + contact avec les voitures (un morceau percuté repart, la voiture peut crever ou boucher sa calandre) */
@@ -67,14 +67,14 @@ const Parts = (() => {
         if (c.gone || c.flip) continue;
         const dx = c.x - p.x, dz = c.z - p.z; if (dx * dx + dz * dz > 2.2 * 2.2) continue;
         const v = Math.hypot(c.vx, c.vz); if (v < 8 || p.hits > 3) continue;
-        p.hits++; p.rest = false; p.vx = c.vx * 1.1 + (Math.random() - 0.5) * 8; p.vz = c.vz * 1.1 + (Math.random() - 0.5) * 8; p.vy = 3 + Math.random() * 4; p.w = (Math.random() - 0.5) * 20;
+        p.hits++; p.rest = false; p.vx = c.vx * 1.1 + (Game.srand() - 0.5) * 8; p.vz = c.vz * 1.1 + (Game.srand() - 0.5) * 8; p.vy = 3 + Game.srand() * 4; p.w = (Game.srand() - 0.5) * 20;
         Mech.runOver(c, p);
       }
       E.set(0, p.r, p.rest ? 0 : p.r * 0.6); Q.setFromEuler(E); M.compose(V.set(p.x, p.y, p.z), Q, S.set(p.sx, p.sy, p.sz)); mesh.setMatrixAt(i, M);
     }
     mesh.instanceMatrix.needsUpdate = true;
   }
-  function clear() { for (let i = 0; i < N; i++) { L[i].on = false; mesh.setMatrixAt(i, ZERO); } mesh.instanceMatrix.needsUpdate = true; }
+  function clear() { k = 0; for (let i = 0; i < N; i++) { L[i].on = false; mesh.setMatrixAt(i, ZERO); } mesh.instanceMatrix.needsUpdate = true; }          // k = 0 : les pièces reprennent les mêmes cases à chaque course (même graine = même course)
   /* débris au repos (pour les commissaires, 15z-incidents.js) ; ramassage d'un débris */
   function list() { return L.filter((p) => p.on); }
   function remove(p) { const i = L.indexOf(p); if (i < 0) return; p.on = false; p.zone = null; mesh.setMatrixAt(i, ZERO); mesh.instanceMatrix.needsUpdate = true; }
@@ -83,7 +83,7 @@ const Parts = (() => {
 
 /* ---------- pannes et accidents spectaculaires ---------- */
 const Mech = (() => {
-  const rnd = Math.random;
+  const rnd = () => Game.srand();          // pannes et accidents : hasard de la graine de course (plan 2027, lot 2)
   /* masque une pièce de la carrosserie (les sommets marqués avec cet identifiant sont repliés sur eux-mêmes) */
   function hidePart(car, id) {
     if (car.lost & (1 << id)) return false;
@@ -103,7 +103,7 @@ const Mech = (() => {
     if (car.heat > 118) out.vMax *= 1 - Math.min(0.14, 0.011 * (car.heat - 118));
     if (car.flip) { out.grip *= 0.18; out.accel = 0; }
   }
-  const sim = () => Phys.mode === 1;
+  const sim = () => Phys.sim;
   let failOn = true;                     // pannes (crevaisons, casse moteur, surchauffe) : désactivables en course rapide
   function puncture(car, why) {
     if (!failOn || car.flat || car.gone || car.out) return false;

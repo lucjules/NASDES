@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 'use strict';
 /* Petit serveur statique pour les bancs de test (aucune dépendance).
-   Usage : node tools/harness/serve.js [port]   (8765 par défaut) — sert la racine du dépôt. */
+   Usage : node tools/harness/serve.js [port]   (8765 par défaut) — sert la racine du dépôt,
+   ou le dossier OVALIA_ROOT s'il est donné (ex. une copie d'une version antérieure, pour comparer avant / après). */
 const http = require('http'), fs = require('fs'), path = require('path');
-const root = path.join(__dirname, '..', '..'), port = +process.argv[2] || 8765;
+const root = path.resolve(process.env.OVALIA_ROOT || path.join(__dirname, '..', '..')), port = +process.argv[2] || 8765;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.ovm': 'application/octet-stream', '.bin': 'application/octet-stream' };
 function start(p, cb) {

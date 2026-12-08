@@ -9,6 +9,7 @@ const Game = {
   profile: null, root: null, career: null, mode: 'quick', venue: null, panelOpen: false, storyOpen: false, hubOpen: false, newcOpen: false, seasonOpen: false, calibOpen: false, careersOpen: false, setupOpen: false, ncPhys: 0, plan: { comp: 1, fuel: 0, df: 0, press: 0 }, ncLevel: 1, calibBack: null, sponsors: [], passes: 0, passCool: {}, ahead: null, report: null, raceSpent: 0, garageOpen: false, titleOpen: false, settingsOpen: false, howOpen: false,
   perf: { acc: 0, n: 0, good: 0, ratio: 1, min: 0.55, max: 1, adaptive: true },
   rand() { return this.rng(); },
+  srand() { return this.simRng ? this.simRng() : Math.random(); },          // hasard de la simulation (pannes, débris, cônes, commissaires, mini-jeu des stands) : sa propre suite, tirée de la graine (plan 2027, lot 2)
 
   init() {
     try {
@@ -167,7 +168,8 @@ const Game = {
   /* (re)lance une course : grille à 2 de front, joueur en milieu de grille, adversaires tirés au sort */
   startRace(seed) {
     seed = seed == null ? (Math.random() * 2147483647) | 0 : seed;
-    this.seed = seed; this.rng = mulberry32(seed);
+    this.seed = seed; this.rng = mulberry32(seed); this.simRng = mulberry32(((seed ^ 0x5bd1e995) >>> 0) || 1);
+    { const off = this.time; this.time = 0; this.time0 = 0; if (this._raisedAt != null) this._raisedAt -= off; this._blueShown = 0; this._rkT = -9; this._aidT = 0; this._fsT = 0; }          // l'horloge de jeu repart de 0 à chaque course : avec la même graine, les mêmes calculs donnent les mêmes arrondis (plan 2027, lot 2)
     const R = this.race; R.state = 'grid'; R.t = 0; R.finishCount = 0; R.endT = -1; R.waitT = 0; R.greenTime = 0; R.wxT0 = null; R.rolling = false; R.flag = 'green'; R.flagT = R.clearT = R.noTrigT = 0;
     Caution.cap = 0; this.flagBanner = null; FX.clear(); Parts.clear(); this._cdN = -1; if (Replay.on.v) this.closeReplay(true); if (Photo.on) this.closePhoto(true);
     this.stats = { mistakes: 0, impacts: 0, heavy: 0, cautions: 0, tows: 0, outs: 0, pits: 0 }; this.pitReq = false; PitCrew.clear();
@@ -807,7 +809,7 @@ const Game = {
   checkTrophies(cs, rank, out, p) {
     const meta = this.root.meta, career = this.mode === 'career', cr = this.career, rep = { rank, out, passes: this.passes, career: cs };
     Ach.count(meta, rep, p);
-    const x = { rep, dmg: p.dmg, start: this.startRank || 99, wet: this.maxWet || 0, sky: this.venue ? this.venue.sky : 'day', sim: Phys.mode === 1, promoLevel: career ? cr.div : 0,
+    const x = { rep, dmg: p.dmg, start: this.startRank || 99, wet: this.maxWet || 0, sky: this.venue ? this.venue.sky : 'day', sim: !!Phys.sim, promoLevel: career ? cr.div : 0,
       champion: !!(cs && cs.summary && cs.summary.rank === 1), seasonsDone: career ? cr.hist.length : 0, teamChange: false, maxed: Meta.upgradesMaxed(this.profile.up), gold: false };
     for (const a of Ach.check(meta, x)) { this.toast(T('Trophée : {n}', { n: T(a.name) }), 3600); this.cashPop('🏆 ' + T(a.name)); }
   },
@@ -930,7 +932,7 @@ const Game = {
   renderNewc() {
     let h = ''; CFG.career.levels.forEach((L, i) => { h += '<div class="opt' + (this.ncLevel === i ? ' on' : '') + '" data-v="' + i + '" role="button"><b>' + T(L.name) + '</b><span>' + T(L.hint) + '</span></div>'; });
     $('ncLevels').innerHTML = h; if (!this._ncDrawn) { this._ncDrawn = true; this.renderDriverForm(); }
-    $('ncPhys').innerHTML = PHYS_MODES.map((m, i) => '<div class="opt' + (this.ncPhys === i ? ' on' : '') + '" data-p="' + i + '" role="button"><b>' + T(m.name) + '</b><span>' + T(i ? 'Température des pneus, carburant et arrêts de ravitaillement, réglages complets. Plus exigeant.' : 'Réglages doux, ni carburant ni température des pneus. Idéal pour débuter.') + '</span></div>').join('');
+    $('ncPhys').innerHTML = PHYS_MODES.map((m, i) => '<div class="opt' + (this.ncPhys === i ? ' on' : '') + '" data-p="' + i + '" role="button"><b>' + T(m.name) + '</b><span>' + T(i === 2 ? 'La simulation, avec la vitesse, les freins et l\'adhérence de la vraie catégorie. Le dévers des ovales porte la voiture.' : i ? 'Température des pneus, carburant et arrêts de ravitaillement, réglages complets. Plus exigeant.' : 'Réglages doux, ni carburant ni température des pneus. Idéal pour débuter.') + '</span></div>').join('');
   },
   startNewCareer() {
     const lv = this.ncLevel, L = CFG.career.levels[lv], o = Save.opt;
@@ -1036,7 +1038,7 @@ const Game = {
   },
   renderSetup() {
     const S = this.profile.setup, fx = this.setupEffects(), sg = (x, d) => (x > 0 ? '+' : '') + x.toFixed(d).replace('.', ',');
-    $('suSub').textContent = T(Phys.mode ? 'Mode simulation : les réglages ont leur plein effet.' : 'Mode arcade : les réglages ont la moitié de leur effet.') + ' ' + T('Les changements sont conservés pour ce profil.');
+    $('suSub').textContent = T(Phys.real ? 'Mode réaliste : les réglages ont leur plein effet.' : Phys.mode ? 'Mode simulation : les réglages ont leur plein effet.' : 'Mode arcade : les réglages ont la moitié de leur effet.') + ' ' + T('Les changements sont conservés pour ce profil.');
     let h = '<div class="pre">' + SETUP_PRESETS.map((p) => '<div class="comp" data-su="preset:' + p.id + '" role="button">' + T(p.name) + '</div>').join('') + '</div>';
     for (const d of SETUP_DEF) h += '<div class="stp"><div class="sl"><b>' + T(d.label) + '</b><small>' + T(d.hint) + '</small></div><div class="pm' + (S[d.key] <= -5 ? ' no' : '') + '" data-su="' + d.key + ':-1" role="button">−</div><div class="val">' + (S[d.key] > 0 ? '+' : '') + S[d.key] + '</div><div class="pm' + (S[d.key] >= 5 ? ' no' : '') + '" data-su="' + d.key + ':1" role="button">+</div></div>';
     h += '<h3 class="sech">' + T('GOMMES DE DÉPART') + '</h3><div class="pre">' + COMP.map((c, i) => '<div class="comp' + (S.comp === i ? ' on' : '') + '" data-su="comp:' + i + '" role="button"><i style="background:' + c.col + '"></i>' + T(c.name) + '</div>').join('') + '</div>';

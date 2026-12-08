@@ -189,7 +189,7 @@ const Incidents = (() => {
       if (grp.length >= 4 || grp.some((o) => o.sx >= 0.5) || zNear) {
         let z = zNear; if (!z) { z = report(G, { pj: { s: p.s, lat: p.lat }, absent: false }, 'litter', 0); if (!z) continue; decide(G, z, prevIncident); }
         for (const o of grp) o.zone = z; z.litter = true; z.calm = 0;
-      } else if (p.holdT > 4) { p.hold = false; p.life = Math.min(p.life, 6 + Math.random() * 4); }
+      } else if (p.holdT > 4) { p.hold = false; p.life = Math.min(p.life, 6 + Game.srand() * 4); }
     }
   }
   /* tas de débris d'une zone (rayon 4 m), au plus 4 */

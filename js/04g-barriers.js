@@ -144,7 +144,7 @@ const Cones = (() => {
         if (Math.abs(fwd) > (car.hl || 2.4) + 0.2 || Math.abs(side) > (car.hw || 0.98) + 0.2) continue;
         const v = Math.hypot(car.vx, car.vz); if (v < 0.8 || c.fly) continue;
         // renversé : il part devant la voiture, tourne sur lui-même et retombe couché
-        c.fly = true; c.down = true; c.vx = car.vx * 0.9 + (Math.random() - 0.5) * 3 + (side >= 0 ? cs : -cs) * 1.5; c.vz = car.vz * 0.9 + (Math.random() - 0.5) * 3 - (side >= 0 ? sn : -sn) * 1.5; c.vy = 1.5 + Math.min(5, v * 0.12); c.w = 6 + Math.random() * 8; c.ry = Math.atan2(c.vx, c.vz);
+        c.fly = true; c.down = true; c.vx = car.vx * 0.9 + (Game.srand() - 0.5) * 3 + (side >= 0 ? cs : -cs) * 1.5; c.vz = car.vz * 0.9 + (Game.srand() - 0.5) * 3 - (side >= 0 ? sn : -sn) * 1.5; c.vy = 1.5 + Math.min(5, v * 0.12); c.w = 6 + Game.srand() * 8; c.ry = Math.atan2(c.vx, c.vz);
         car.vx *= 0.997; car.vz *= 0.997;                                                                      // un cône ne pèse rien : à peine un frein
         if (car === Game.player && v > 4) Sound.beep && Sound.beep(260, 0.05, 0.08);
       }

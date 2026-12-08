@@ -129,7 +129,7 @@ const MiniMap = (() => {
 const SKILL_PRESETS = [[10, 'Débutant'], [30, 'Amateur'], [50, 'Pro'], [70, 'Expert'], [90, 'Légende']];      // niveau des adversaires (0-100)
 const SETTINGS = [
   { key: 'skill', g: 'race', only: 'quick', type: 'range', label: 'Niveau des adversaires', hint: 'De 0 (débutant) à 100 (légende) : allure, erreurs et gains', opts: SKILL_PRESETS },
-  { key: 'phys', g: 'race', only: 'quick', label: 'Mode de conduite', hint: 'Arcade : réglages doux, ni carburant ni température des pneus · Simulation : tout est pris en compte', opts: ['Arcade', 'Simulation'] },
+  { key: 'phys', g: 'race', only: 'quick', label: 'Mode de conduite', hint: 'Arcade : réglages doux, ni carburant ni température des pneus · Simulation : tout est pris en compte · Réaliste : la simulation avec les performances de la vraie catégorie', opts: ['Arcade', 'Simulation', 'Réaliste'] },
   { key: 'weather', g: 'race', only: 'quick', label: 'Météo', hint: 'Variable : la pluie peut arriver en cours de course', opts: ['Sec', 'Variable', 'Pluie'] },
   { key: 'disc', g: 'race', only: 'quick', label: 'Discipline', hint: 'Chaque discipline a sa voiture et ses circuits (un circuit non autorisé est remplacé)', opts: ['Stock-car', 'Camions', 'Modifieds (terre)', 'Anciennes (années 70)', 'Hypercars'] },
   { key: 'track', g: 'race', only: 'quick', label: 'Circuit', hint: 'Forme du circuit de la course rapide (la durée de course reste la même)', opts: ['Short track', 'Ovale moyen', 'Superspeedway', 'Roval', 'Terre battue', 'Tri-ovale', 'Circuit en 8', 'Circuit routier'] },

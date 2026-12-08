@@ -37,6 +37,7 @@ const AI = (() => {
     const tb = DRV && AIProg.tr ? AIProg.tr[Meta.teamOf(car.id)] - 0.6 : 0;      // force de l'écurie du pilote
     if (perf && AIProg.equal) { const B = CFG.carBase; car.P.vMax = B.vMax; car.P.grip = B.grip; car.P.accel = B.accel; car.P.brake = B.brake; }      // hors carrière : même voiture pour tous, seul le pilotage diffère
     else if (perf) { car.P.vMax = 74 + 3 * skill + AIProg.v + tb * 1.6; car.P.grip = 23.2 + 1.2 * skill + AIProg.g + tb * 0.5; car.P.accel = 10.3 + 1.0 * skill + AIProg.a; car.P.brake = 22 + 3 * skill + AIProg.b; }
+    if (perf) { car.P.wear = CFG.carBase.wear; car.P.draftK = 1; car.P.armor = CFG.carBase.armor; }          // plan 2027, lot 2 : remis à la base à chaque course (avant, ils se multipliaient d'une course à l'autre : en GT usure ×1,05 et aspiration ×0,7, en karting dégâts ×0,5 à chaque nouvelle course)
     car.ai = {
       skill, trait: DRV ? DRV.trait : null, car, aggr: clamp((DRV ? DRV.aggr : 0.2 + 0.75 * (AIProg.seed ? Career.aggrOf(AIProg.seed, car.id) : ar)) + (DRV ? TRAITS[DRV.trait].aggr : 0), 0.05, 1), baseLat: clamp(gridLat + (rng() - 0.5) * 2, LANE_MIN, LANE_MAX), lat: car.pj.lat,
       wob: 0.5 + rng() * 0.8, ph: rng() * 6.283, mode: 'follow', cool: 7, block: 0, blockCool: 8 + rng() * 4,
@@ -49,10 +50,10 @@ const AI = (() => {
     const ai = car.ai, g = gripOf(car), s = car.pj.s, ab = clamp(0.53 * _aiPerf.brake, 4, 16) * (T.dirt ? 0.88 : 1);     // freinage anticipé selon SA voiture et la piste (avant : 12 m/s² pour toutes, même une Grand Prix ou sous la pluie)
     const k = (0.932 + 0.068 * ai.skill + 0.01 * ai.aggr) * CFG.ai.pace * Diff.pace * Meta.paceMul(ai, Game) * (T.dirt ? 0.93 : 1);        // terre battue : marge, la voiture glisse ; écart de rythme selon le talent élargi (audit 6 : 5 % -> 6,8 %)
     let best = 1e9; const rMin = (T.def && T.def.aiR) || 40;          // épingles et angles de rue (circuits OVALIA 3) : le vrai rayon compte
-    const a = car.P.aero || 0, g0 = a ? g / aeroF(a, car.vf) : g;          // appui : l'adhérence du virage dépend de la vitesse à laquelle on le prendra
+    const a = car.P.aero || 0, gf = g / (_aiPerf.bankK || 1), g0 = a ? gf / aeroF(a, car.vf) : gf, rb = Phys.real;          // appui : l'adhérence du virage dépend de la vitesse à laquelle on le prendra ; dévers (Réaliste) : celui du virage visé, pas celui d'ici
     for (let d = 0; d <= 260; d += 20) {
       const r = T.cornerRadius(s + d, latT); if (r === Infinity) continue;       // rayon réel du couloir : virage à gauche ou à droite
-      const lim = cornerSpeed(k, g0, a, Math.max(rMin, r));
+      const lim = cornerSpeed(k, rb ? g0 * Real.bankAt(g0, s + d) : g0, a, Math.max(rMin, r));
       best = Math.min(best, Math.sqrt(lim * lim + 2 * ab * d));
     }
     return best;
@@ -117,7 +118,7 @@ const AI = (() => {
 
     // ---- 2. quelle ligne ?
     ai.cool = Math.max(0, ai.cool - dt); ai.blockCool = Math.max(0, ai.blockCool - dt);
-    let latT = ai.baseLat + ai.wob * Math.sin(G.time * 0.35 + ai.ph);
+    let latT = ai.baseLat + ai.wob * Math.sin((G.time - (G.time0 || 0)) * 0.35 + ai.ph);
     const vTop = yellow ? Math.min(pf.vMax + 2, car.capV || CFG.race.paceSpeed) : zy && car.capV ? Math.min(pf.vMax + 2, car.capV) : pf.vMax + 2;      // une voiture abîmée ne peut plus aller aussi vite ; sous neutralisation, vitesse imposée
     if (pit) latT = Pit.targetLat(pit, ss);                                   // aux stands : on suit la trajectoire de la voie
     else if (car.restartLat != null) latT = car.restartLat;                    // relance : file intérieure ou extérieure

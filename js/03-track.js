@@ -204,6 +204,7 @@ const Track = (() => {
   /* rayon effectif du virage à l'abscisse s pour un couloir d'écart lat (Infinity en ligne droite) : un virage à gauche raccourcit le rayon à l'intérieur (lat > 0), un virage à droite l'allonge */
   O.cornerRadius = (s, lat) => { let uu = (s + O.halfL) % O.total; if (uu < 0) uu += O.total; const sg = segAt(uu); return sg.t === 'S' ? Infinity : sg.R - sg.d * lat; };
   O.radiusAt = (s) => O.cornerRadius(s, 0);
+  O.bankAtS = (s) => { let uu = (s + O.halfL) % O.total; if (uu < 0) uu += O.total; const sg = segAt(uu); return sg.t === 'S' ? 0 : bankAt(sg, uu - sg.u0); };          // dévers à l'abscisse s (plan 2027 : mode Réaliste)
   O.wrapDelta = (a, b) => { let d = a - b; if (d > O.total / 2) d -= O.total; else if (d < -O.total / 2) d += O.total; return d; };
   O.frame = frame; O.project = project; O.configure = configure;
   return O;

@@ -21,5 +21,11 @@ Object.assign(I18N.en, {
 "Aucune saison pour l'instant": "No season yet",
 "ANCIENS CHAPITRES": "ORIGINAL CHAPTERS",
 "Les 8 chapitres d'origine : du kart de location à la finale, avec Odile et Téo.": "The 8 original chapters: from a rental kart to the final, with Odile and Téo.",
-"{n} / {t} chapitres débloqués": "{n} / {t} chapters unlocked"
+"{n} / {t} chapitres débloqués": "{n} / {t} chapters unlocked",
+/* lot 2 · réalisme */
+"Réaliste": "Realistic",
+"Arcade : réglages doux, ni carburant ni température des pneus · Simulation : tout est pris en compte · Réaliste : la simulation avec les performances de la vraie catégorie": "Arcade: gentle setups, no fuel or tyre temperature · Simulation: everything is modelled · Realistic: simulation with the real category's performance",
+"La simulation, avec la vitesse, les freins et l'adhérence de la vraie catégorie. Le dévers des ovales porte la voiture.": "Simulation with the speed, brakes and grip of the real category. Oval banking holds the car.",
+"Mode réaliste : les réglages ont leur plein effet.": "Realistic mode: setups have their full effect.",
+"rattrapage actif": "catch-up on"
 });

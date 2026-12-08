@@ -131,12 +131,13 @@ Scripts classiques (pas de modules, pas de build) chargés dans l'ordre de `inde
 | `js/04g-barriers.js` | protections solides et leurs matériaux (béton, mur absorbant, rail, pneus, paille), cônes que l'on renverse |
 | `js/15z-incidents.js` | incidents : zones de drapeau jaune local, voiture de sécurité virtuelle, commissaires, dépassements sous jaune |
 | `js/05l-ponts.js` | ponts : circuit Saut-de-Mouton, tablier, culées, garde-corps, décor relevé autour du pont, voie du dessous dégagée |
+| `js/05m-reel.js` | plan 2027 · réalisme : **fiches de réalité** des 21 catégories (vitesse, accélération, freinage, adhérence, masse, taille) et mode de conduite **Réaliste** (les voitures prennent ces valeurs ; le dévers porte la voiture) |
 | `js/15zj-strategie.js` | stratégie : usure et carburant à l'échelle de la course (calibrage au 2e tour), pas de ravitaillement selon la série, arrêts et gommes des adversaires, économie de carburant, plan d'arrêt précis du joueur, arrêt obligatoire, type de départ et combativité en course rapide |
 | `js/15y-a11y.js` | accès au clavier et aux lecteurs d'écran : `Tab`, `Entrée`/`Espace` sur les boutons des menus, focus visible |
 | `fonts/` | polices Barlow et Barlow Condensed (licence OFL), incluses pour fonctionner hors ligne |
 | `js/00c-lang-en-2027.js` | traductions anglaises des textes ajoutés par le plan 2027 |
 | `js/15zl-accueil.js` | plan 2027 · navigation : porte **Histoire**, hub Histoire, **Saison personnalisée** (les carrières), **Anciens chapitres** |
-| `tools/harness/` | banc d'essai sans affichage (captures, courses en pilote automatique, parcours de l'interface) ; voir son README |
+| `tools/harness/` | banc d'essai sans affichage (captures, courses en pilote automatique, parcours de l'interface, banc de réalité, « même graine = même course ») ; voir son README |
 | `js/16-main.js`, `17-pwa.js` | démarrage, installation PWA |
 
 `window.NASDES` expose les modules à la console (`NASDES.CFG`, `NASDES.Game`, `NASDES.Rules`, `NASDES.Career2`…).
@@ -205,6 +206,7 @@ Rien de cassé : les 201 courses du jeu rejouées avant et après (règles compl
 Le plan est dans [`docs/plan/`](docs/plan/README.md) ; chaque lot a son rapport dans [`docs/lots/`](docs/lots/) (ce qui a été fait, les chiffres, et ce qui ne l'a pas été, avec la raison).
 - **Lot 0 · outillage** ([rapport](docs/lots/L0-outillage.md)) : banc d'essai dans `tools/harness/` (captures et statistiques de rendu par niveau, courses complètes en pilote automatique, parcours de tous les boutons) et mesures de départ.
 - **Lot 1 · navigation** ([rapport](docs/lots/L1-navigation.md)) : porte **Histoire** sur l'accueil et son hub ; les carrières y deviennent **Saison personnalisée** (« ne compte pas dans ton histoire », mais une vraie carrière) ; l'ancienne histoire en 8 chapitres devient **Anciens chapitres** dans le hub (elle quitte Course rapide).
+- **Lot 2 · réalisme** ([rapport](docs/lots/L2-realisme.md), [banc de réalité](docs/lots/L2-banc-realite.md)) : fiches de réalité des 21 catégories ; troisième mode de conduite **Réaliste** (vitesse, freinage, adhérence et masse de la vraie catégorie pour tout le plateau, le dévers porte la voiture) : 0 catégorie à plus de 10 % de sa fiche (21 sur 21 en Arcade) ; **même graine = même course** (10 sur 10, contre 0 sur 4 avant), ce qui a fait trouver et corriger des IA qui s'usaient de plus en plus vite course après course ; rattrapage de Course rapide coupé par défaut et affiché quand il est actif.
 
 ## État de la vérification
 Testé en navigateur sans affichage (Chromium + Playwright, rendu logiciel) : fermeture et projection des 20 circuits, tours d'IA sur les 12 nouveaux (temps de référence calés), rendu comparé image par image entre Three.js r128 et r187, les 6 niveaux graphiques (dont le croisement du 8), courses complètes de l'IA sur tous les circuits et toutes les catégories, boîte manuelle et automatique, pannes et pièces détachées, aspiration (train de 4 voitures ≈ 2 % plus rapide qu'une voiture seule), voiture de sécurité → relance en double file → drapeau vert, manches, prolongation, pénalités, stands pilotés et mini-jeu, qualifications, carrière simulée sur 25 saisons (sauvegarde ≈ 10 Ko), tous les modes (médailles et licences), écran partagé, tutoriel, HUD avancé, accessibilité, livrée, rendu par niveau de qualité, bus de mixage, couverture de l'anglais, hors ligne, menus téléphone.

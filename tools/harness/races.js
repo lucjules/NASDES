@@ -15,17 +15,17 @@ const out = arg('out', ''), max = +arg('max', 40), laps = +arg('laps', 3), seeds
   outer: for (let s = 1; s <= seeds; s++) for (const [disc, tid] of jobs) {
     if (n++ >= max) break outer;
     const e0 = errs.length;
-    const r = await page.evaluate(([disc, tid, seed, laps, maxSec]) => {
-      const G = NASDES.Game, AI = NASDES.AI; let err = null;
+    const r = await page.evaluate(([disc, tid, seed, laps, maxSec, phys]) => {
+      const G = NASDES.Game, AI = NASDES.AI; let err = null; G.profile.opt.phys = phys;          // course rapide : le mode de conduite est celui de la course rapide
       try {
         G.raceDiscId = disc; G.trackOverride = tid; G.player._autoOn = false; G.startRace(seed); G.race.laps = laps;
         G.player._autoOn = true; AI.make(G.player, G.rng, 0, false); const auto = (c, d) => AI.control(c, d, G); G.player.ctrl = auto; G.playerCtrl = auto;
         const dt = 1 / 60; let i = 0;
         for (; i < maxSec * 60; i++) { G.update(dt); if (G.player.finished || G.player.out || (G.race.state === 'finished' && G.race.endT > 3)) break; if (i % 600 === 0) G.render(); }
         const p = G.player, act = G.cars.filter((c) => !c.absent), fin = act.filter((c) => c.finished);
-        return { disc, tid, seed, t: +G.race.t.toFixed(1), state: G.race.state, finished: !!p.finished, pos: p.finishPos || p.rank, best: +((p.bestLap || 0).toFixed(2)), cars: act.length, fin: fin.length, outs: act.filter((c) => c.out).length, caut: G.stats.cautions, err };
+        return { disc, tid, seed, phys: NASDES.Phys.mode, t: +G.race.t.toFixed(1), state: G.race.state, finished: !!p.finished, pos: p.finishPos || p.rank, best: +((p.bestLap || 0).toFixed(2)), cars: act.length, fin: fin.length, outs: act.filter((c) => c.out).length, caut: G.stats.cautions, err };
       } catch (e) { return { disc, tid, seed, err: String(e && e.stack || e).split('\n').slice(0, 4).join(' | ') }; }
-    }, [disc, tid, s, laps, maxSec]);
+    }, [disc, tid, s, laps, maxSec, phys]);
     r.pageErrs = errs.slice(e0);
     res.push(r);
     console.log([r.disc, r.tid, 's' + r.seed, r.finished ? 'fini P' + r.pos : 'NON FINI (' + r.state + ')', 'meilleur ' + r.best, 'abandons ' + r.outs, r.err || '', r.pageErrs.length ? 'ERR ' + r.pageErrs[0] : ''].join(' · '));
