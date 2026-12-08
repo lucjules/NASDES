@@ -52,6 +52,7 @@ const Save = (() => {
     sanGarage(o, c);
     o.id = /^[a-z0-9]{4,24}$/.test(c.id) ? c.id : ''; o.cat = typeof CATEGORIES !== 'undefined' && CATEGORIES.some((k) => k.id === c.cat) ? c.cat : 'stock';
     o.created = num(c.created, 0, 1e14, 0); o.played = num(c.played, 0, 1e14, 0);
+    o.storyKey = typeof c.storyKey === 'string' && /^(s1|s2|s3|ice)$/.test(c.storyKey) ? c.storyKey : ''; o.storySlot = o.storyKey && typeof c.storySlot === 'string' && /^h[a-z0-9]{4,24}$/.test(c.storySlot) ? c.storySlot : ''; if (!o.storySlot) o.storyKey = '';          // plan 2027, lot 6 : saison d'une histoire (15zq-histoire.js)
     o.started = c.started === true; o.level = int(c.level, 0, 2, 1); o.phys = int(c.phys, 0, 2, 0); o.seed = int(c.seed, 1, 2147483646, 1);
     o.season = int(c.season, 1, 999, 1); o.div = int(c.div, 0, CFG.career.divs.length - 1, 0); o.sid = int(c.sid, 1, 99, 1); o.round = int(c.round, 0, 39, 0);   // une saison terminée est toujours « fermée » (round remis à 0) : jamais 6/6 en attente
     o.rival = int(c.rival, 1, CFG.race.cars - 1, 1);
@@ -116,6 +117,7 @@ const Save = (() => {
     if (typeof modes3San === 'function') modes3San(m, o);          // défis de la semaine, championnat sur mesure, mode histoire (15w-modes3.js)
     if (typeof laySan === 'function') o.lay = laySan(m.lay);          // disposition du HUD et des commandes tactiles (15u-ui3.js)
     o.klass = int(m.klass, 0, CAR_CLASSES.length - 1, 0); o.tuto = m.tuto ? 1 : 0;
+    o.sflags = {}; if (m.sflags && typeof m.sflags === 'object') for (const k of Object.keys(m.sflags).slice(0, 120)) if (/^[a-z0-9_]{2,20}$/.test(k) && m.sflags[k]) o.sflags[k] = 1;          // trophées d'histoire (lot 6)
     if (m.cs && typeof m.cs === 'object') for (const k of Object.keys(m.cs).slice(0, 40)) { const s = m.cs[k]; if (!/^[a-z]{2,8}$/.test(k) || !s || typeof s !== 'object') continue; o.cs[k] = { races: int(s.races, 0, 1e6, 0), wins: int(s.wins, 0, 1e6, 0), podiums: int(s.podiums, 0, 1e6, 0), natWins: int(s.natWins, 0, 1e6, 0), roadWins: int(s.roadWins, 0, 1e6, 0), best: int(s.best, 1, 99, 99), titles: [0, 1, 2].map((i) => int(Array.isArray(s.titles) ? s.titles[i] : 0, 0, 999, 0)) }; }
     if (m.unlock && typeof m.unlock === 'object' && Array.isArray(m.unlock.cats)) for (const id of m.unlock.cats) if (typeof CATEGORIES !== 'undefined' && CATEGORIES.some((k) => k.id === id) && !o.unlock.cats.includes(id)) o.unlock.cats.push(id);
     if (m.cups && typeof m.cups === 'object') { o.cups = {}; for (const d of DISCIPLINES) { const c = m.cups[d.id]; if (c && typeof c === 'object') { const pts = {}; if (c.pts && typeof c.pts === 'object') for (const id of Object.keys(c.pts).slice(0, 40)) pts[int(+id, 0, 99, 0)] = int(c.pts[id], 0, 99999, 0); o.cups[d.id] = { r: int(c.r, 0, 5, 0), pts, best: int(c.best, 0, 3, 0) }; } } }
@@ -202,13 +204,14 @@ const Save = (() => {
     ownKeys() { return Reflect.ownKeys(box.opt); },
     getOwnPropertyDescriptor(_, k) { return k in box.opt ? { value: this.get(_, k), enumerable: true, configurable: true, writable: true } : undefined; }
   });
-  const emptyBox = () => ({ v: 3, opt: optDefaults(), keys: {}, pad: {}, meta: metaDefaults(), quick: sanQuick(null), careers: [], cur: '' });
+  const emptyBox = () => ({ v: 3, opt: optDefaults(), keys: {}, pad: {}, meta: metaDefaults(), quick: sanQuick(null), careers: [], cur: '', stories: [] });
   function sanBox(d) {
     const b = emptyBox(); if (!d || typeof d !== 'object' || d.v !== 3) return b;
     b.opt = sanOpt(d.opt); b.keys = sanKeys(d.keys); b.pad = sanPad(d.pad); b.meta = sanMeta(d.meta); b.quick = sanQuick(d.quick);
     const seen = {};
     if (Array.isArray(d.careers)) for (const c of d.careers.slice(0, MAX_CAREERS)) { const o = sanCareer(c); if (!o.started) continue; if (!o.id || seen[o.id]) o.id = newId(); seen[o.id] = 1; b.careers.push(o); }
     b.cur = b.careers.some((c) => c.id === d.cur) ? d.cur : '';
+    b.stories = typeof histSan === 'function' ? histSan(d.stories) : [];          // emplacements d'histoire (lot 6, 15zq-histoire.js)
     return b;
   }
   const newId = () => 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
@@ -272,7 +275,7 @@ const Save = (() => {
   /* compatibilité des tests : une « racine » complète (garage + meta + carrière) bornée */
   function sanitize(d) { const o = sanQuick(d); o.meta = sanMeta(d && d.meta); o.career = sanCareer(d && d.career); return o; }
   return { load, save, wipe, sanRules, ceff, careerOpt, sanQCfg, QUICK_DEF, RULESETS, SKIES, qeff, clearOver: () => { over = {}; }, get quick() { return box.quick; }, careers, selectCareer, newDraft, deleteCareer, unlocked, unlockCat, exportText, importText, sanitize, sanOpt, careerDefaults, OPT_MAX, KEY_ACTIONS, MAX_CAREERS,
-    get ok() { return ok; }, get note() { return note; }, get opt() { return box.opt; }, get keys() { return box.keys; }, get pad() { return box.pad; }, get cur() { return box.cur; }, get count() { return box.careers.length; }, writeBox: write };
+    get ok() { return ok; }, get note() { return note; }, get stories() { return box.stories || (box.stories = []); }, get opt() { return box.opt; }, get keys() { return box.keys; }, get pad() { return box.pad; }, get cur() { return box.cur; }, get count() { return box.careers.length; }, writeBox: write };
 })();
 
 const BRANDS = ['Volta Bank', 'NitroX', 'Delta Brasserie', 'Orbit Télécom', 'Kestrel Pneus', 'Apex Carburants', 'Nordik Assurances', 'Zénith Motors'];
