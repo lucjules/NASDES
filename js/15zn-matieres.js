@@ -1,0 +1,182 @@
+'use strict';
+/* =====================================================================
+   15zn. MATIÈRES ET ÉTAT DE LA PISTE (plan 2027, lot 4)
+   1. Matières : une texture de détail calculée une fois par la carte graphique au premier affichage (rien à télécharger),
+      répétable sans raccord, lue en coordonnées du monde par le shader du décor (MATFX dans 04d-look.js) :
+        R : granulats de l'asphalte (cailloux, joints)       G : mottes (terre, sable, herbe rase)
+        B : taches et fissures (béton, murs, rochers)        A : brins d'herbe
+      Le shader reconnaît la matière à sa couleur et mêle deux lectures tournées l'une par rapport à l'autre :
+      aucun motif ne se répète à vue. Moyen et plus, avec le Rendu 2027 ; relief éclairé par le soleil en Haut et plus.
+   2. État de la piste : une carte par circuit, dans les coordonnées de la piste (distance × position en travers) :
+        gomme : la trajectoire est déjà marquée au départ (essais), elle fonce et accroche plus à mesure que les voitures passent ;
+        gravillons : rejetés à l'extérieur des virages, à côté de la trajectoire ; les voitures qui y roulent les balaient.
+      La même carte sert à l'image et à la physique : la gomme donne jusqu'à 3 % d'adhérence (sur le sec ; sous la pluie, la
+      trajectoire gommée glisse au contraire), les gravillons en retirent jusqu'à 6 %. Toutes les voitures, IA comprises.
+      Elle repart de l'état « après les essais » à chaque course. La physique est la même à tous les niveaux graphiques.
+   ===================================================================== */
+const Mat = (() => {
+  let rt = null;
+  const GEN = 'varying vec2 vUv;\n' +
+    'float hp(vec2 i, vec2 P, float s) { i = mod(i, P); return fract(sin(dot(i + s * 1.618, vec2(127.1, 311.7))) * 43758.5453); }\n' +
+    'float vnP(vec2 p, vec2 P, float s) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hp(i, P, s), hp(i + vec2(1.0, 0.0), P, s), f.x), mix(hp(i + vec2(0.0, 1.0), P, s), hp(i + vec2(1.0, 1.0), P, s), f.x), f.y); }\n' +
+    'float fbmP(vec2 u, vec2 P, float s, int oct) { float a = 0.5, sum = 0.0, n = 0.0; for (int o = 0; o < 6; o++) { if (o >= oct) break; sum += a * vnP(u * P, P, s + float(o) * 7.0); n += a; P *= 2.0; a *= 0.5; } return sum / n; }\n' +
+    'vec2 worley(vec2 u, float C, float s) { vec2 p = u * C, i = floor(p), f = fract(p); float d1 = 9.0, d2 = 9.0, id = 0.0;\n' +
+    ' for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)), c = i + g; vec2 o = vec2(hp(c, vec2(C), s), hp(c, vec2(C), s + 13.0)); vec2 r = g + o - f; float d = dot(r, r);\n' +
+    '  if (d < d1) { d2 = d1; d1 = d; id = hp(c, vec2(C), s + 29.0); } else if (d < d2) d2 = d; }\n' +
+    ' return vec2(sqrt(d2) - sqrt(d1), id); }\n' +
+    'void main() {\n vec2 u = vUv;\n' +
+    ' vec2 w = worley(u, 72.0, 1.0); float st = smoothstep(0.03, 0.14, w.x);\n' +
+    ' vec2 w2 = worley(u, 190.0, 5.0); float st2 = smoothstep(0.03, 0.12, w2.x);\n' +
+    ' float R = 0.42 + 0.34 * (w.y - 0.5) * st - 0.22 * (1.0 - st) + 0.14 * (w2.y - 0.5) * st2 - 0.08 * (1.0 - st2) + 0.12 * (fbmP(u, vec2(96.0), 3.0, 3) - 0.5);\n' +
+    ' float G = fbmP(u, vec2(6.0), 11.0, 6);\n' +
+    ' float rid = 1.0 - abs(2.0 * fbmP(u, vec2(4.0), 23.0, 5) - 1.0);\n' +
+    ' float B = 0.25 + 0.6 * fbmP(u, vec2(3.0), 17.0, 5) + 0.15 * fbmP(u, vec2(48.0), 19.0, 3) - 0.22 * smoothstep(0.975, 0.995, rid);\n' +
+    ' float A = 0.55 * vnP(u * vec2(150.0, 22.0), vec2(150.0, 22.0), 31.0) + 0.45 * vnP(u * vec2(22.0, 150.0), vec2(22.0, 150.0), 37.0);\n' +
+    ' A = 0.7 * A + 0.3 * fbmP(u, vec2(40.0), 41.0, 3);\n' +
+    ' gl_FragColor = vec4(clamp(vec4(R, G, B, A), 0.0, 1.0));\n}';
+  /* la texture est calculée une seule fois, au premier besoin ; sa moyenne (par canal) sert de point neutre au shader :
+     au loin, quand la texture se fond en sa moyenne, la couleur du décor est exactement celle d'avant */
+  function texture(renderer) {
+    if (rt) return rt.texture;
+    const N = Gfx.touch() ? 512 : 1024;
+    rt = new THREE.WebGLRenderTarget(N, N, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
+    rt.texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 1);
+    const m = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: GEN, depthTest: false, depthWrite: false, toneMapped: false });
+    const sc = new THREE.Scene(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); q.frustumCulled = false; sc.add(q);
+    const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), old = renderer.getRenderTarget();
+    renderer.setRenderTarget(rt); renderer.render(sc, cam);
+    try {          // moyenne de chaque canal (une ligne sur 8)
+      const px = new Uint8Array(N * 4), sum = [0, 0, 0, 0]; let n = 0;
+      for (let y = 0; y < N; y += 8) { renderer.readRenderTargetPixels(rt, 0, y, N, 1, px); for (let i = 0; i < N * 4; i += 4) { for (let k = 0; k < 4; k++) sum[k] += px[i + k]; n++; } }
+      if (n) MATU.uMatMean.value.set(sum[0] / n / 255, sum[1] / n / 255, sum[2] / n / 255, sum[3] / n / 255);
+    } catch (e) { /* lecture impossible : valeurs par défaut */ }
+    renderer.setRenderTarget(old);
+    m.dispose(); q.geometry.dispose();
+    return rt.texture;
+  }
+  /* appelé par Look.apply à chaque changement de niveau ou du réglage Rendu 2027 */
+  function apply(G, l) {
+    const on = l >= 1 && !!(G.profile && G.profile.opt && G.profile.opt.r2 !== 0);
+    MATU.uMat.value = on ? 1 : 0; MATU.uMatRel.value = on && l >= 2 ? (l >= 4 ? 1 : 0.7) : 0;
+    if (on && !MATU.tMat.value) MATU.tMat.value = texture(G.renderer);
+  }
+  return { apply, texture };
+})();
+
+const TrackState = (() => {
+  const NL = 16;                       // cases en travers de la piste
+  let ns = 0, ds = 2, hw = 6, cw = 0.75, Rb = null, Mb = null, K = null, tex = null, mesh = null, key = '', dirty = false, upT = 0;
+  const F = {}, Fa = {}, Fb = {};
+  /* lissage circulaire (moyenne glissante sur ±h cases) */
+  function box(A, h) {
+    const n = A.length, out = new Float32Array(n); h = Math.max(1, Math.round(h)); let acc = 0;
+    for (let j = -h; j <= h; j++) acc += A[((j % n) + n) % n];
+    for (let i = 0; i < n; i++) { out[i] = acc / (2 * h + 1); acc += A[(i + h + 1) % n] - A[((i - h) % n + n) % n]; }
+    return out;
+  }
+  /* courbure vers la gauche (1/m) et trajectoire de référence : à l'extérieur avant le virage, à la corde au milieu, à l'extérieur en sortie */
+  function geometry() {
+    K = new Float32Array(ns); const h = 4;
+    for (let i = 0; i < ns; i++) {
+      const s = i * ds; Track.frame(s, F); Track.frame(s + h, Fa); Track.frame(s - h, Fb);
+      K[i] = ((Fa.x - 2 * F.x + Fb.x) * F.lx + (Fa.z - 2 * F.z + Fb.z) * F.lz) / (h * h);
+    }
+    const Kn = box(box(K, 15 / ds), 15 / ds), Kw = box(box(K, 60 / ds), 60 / ds), L = new Float32Array(ns);
+    for (let i = 0; i < ns; i++) L[i] = clamp((1.5 * Kn[i] - Kw[i]) / Math.max(Math.abs(Kn[i]), Math.abs(Kw[i]), 1 / 300), -1, 1);
+    const line = box(L, 8 / ds); for (let i = 0; i < ns; i++) line[i] *= Math.max(0, hw - 1.5);
+    K = Kn; return line;
+  }
+  /* état « après les essais » : trajectoire gommée (plus dans les virages), gravillons à l'extérieur des virages et le long des bords */
+  function reset(G) {
+    const T = Track.total; ds = Math.max(2, T / 2048); ns = Math.max(8, Math.ceil(T / ds)); ds = T / ns; hw = Track.HW; cw = 2 * hw / NL;
+    Rb = new Float32Array(ns * NL); Mb = new Float32Array(ns * NL);
+    const line = geometry();
+    for (let i = 0; i < ns; i++) {
+      const c = clamp(Math.abs(K[i]) * 140, 0, 1), out = K[i] >= 0 ? -1 : 1;
+      for (let j = 0; j < NL; j++) {
+        const lat = -hw + (j + 0.5) * cw, d = lat - line[i], k = i * NL + j;
+        Rb[k] = 0.06 + 0.42 * (0.65 + 0.35 * c) * Math.exp(-(d * d) / (1.3 * 1.3));
+        Mb[k] = 0.3 * c * clamp((out * d - 2.4) / 2.2, 0, 1) + 0.12 * clamp(1 - (hw - Math.abs(lat)) / 1.2, 0, 1);
+      }
+    }
+    if (!tex || tex.image.height !== ns) { if (tex) tex.dispose(); tex = new THREE.DataTexture(new Uint8Array(NL * ns * 4), NL, ns, THREE.RGBAFormat); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.RepeatWrapping; }
+    upload(); key = Track.id + ':' + T;
+    buildMesh(G);
+  }
+  function upload() {
+    const D = tex.image.data;
+    for (let k = 0; k < ns * NL; k++) { D[k * 4] = Rb[k] * 255; D[k * 4 + 1] = Mb[k] * 255; D[k * 4 + 2] = 0; D[k * 4 + 3] = 255; }
+    tex.needsUpdate = true; dirty = false;
+  }
+  /* image : un ruban sur toute la largeur de la piste, qui multiplie la couleur du revêtement (gomme : plus sombre ; gravillons : grains sombres) */
+  const VS = 'varying vec2 vUv; varying vec3 vWP; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vWP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
+  const FS = 'uniform sampler2D tState; uniform float uSrgb; uniform float uWet; varying vec2 vUv; varying vec3 vWP;\n' +
+    'float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }\n' +
+    'void main() { vec4 st = texture2D(tState, vUv); float d = length(vWP - cameraPosition), fade = 1.0 - smoothstep(160.0, 320.0, d);\n' +
+    ' float gr = smoothstep(0.62, 0.92, h21(floor(vWP.xz * 11.0))) * smoothstep(0.04, 0.45, st.g) * (1.0 - smoothstep(20.0, 70.0, d));\n' +
+    ' float f = 1.0 - (0.42 * st.r * (1.0 - 0.4 * uWet) + 0.1 * st.g + 0.4 * gr) * fade;\n' +
+    ' f = mix(f, pow(f, 1.0 / 2.2), uSrgb); gl_FragColor = vec4(vec3(f), 1.0); }';
+  let mat = null;
+  function buildMesh(G) {
+    if (mesh) { if (mesh.parent) mesh.parent.remove(mesh); mesh.geometry.dispose(); }
+    if (!mat) mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { tState: { value: tex }, uSrgb: { value: 1 }, uWet: { value: 0 } }, transparent: true, depthWrite: false, fog: false, toneMapped: false,
+      blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendEquation: THREE.AddEquation, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+    mat.uniforms.tState.value = tex;
+    const T = Track.total, step = Math.max(4, ds), nr = Math.ceil(T / step), C = 5, pos = new Float32Array((nr + 1) * C * 3), uv = new Float32Array((nr + 1) * C * 2), idx = [];
+    for (let i = 0; i <= nr; i++) {
+      const s = (i / nr) * T; Track.frame(s, F); const y0 = Track.elevAt(s);
+      for (let j = 0; j < C; j++) {
+        const lat = -hw + (2 * hw * j) / (C - 1), o = i * C + j;
+        pos[o * 3] = F.x + F.lx * lat; pos[o * 3 + 1] = Track.heightAt(F.bank || 0, lat) + y0 + 0.03; pos[o * 3 + 2] = F.z + F.lz * lat;
+        uv[o * 2] = j / (C - 1); uv[o * 2 + 1] = s / T;
+      }
+    }
+    for (let i = 0; i < nr; i++) for (let j = 0; j < C - 1; j++) { const a = i * C + j, b = a + 1, c = a + C, d = c + 1; idx.push(a, c, b, b, c, d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
+    mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.visible = false; mesh.name = 'trackState'; G.envGroup.add(mesh);
+  }
+  const at = (s, lat) => { const i = ((Math.floor(s / ds) % ns) + ns) % ns, j = clamp(Math.floor((lat + hw) / cw), 0, NL - 1); return i * NL + j; };
+  /* simulation : chaque voiture gomme sa trajectoire, balaie les gravillons sous ses roues et en rejette à l'extérieur des virages */
+  function step(G, dt) {
+    if (!Rb || G.race.state === 'menu') return;
+    for (const c of G.cars) {
+      if (!c || c.absent || c.gone || c.out || !c.pj) continue;
+      const v = Math.abs(c.vf || 0), lat = c.pj.lat; if (v < 3 || Math.abs(lat) > hw) continue;
+      const pass = v * dt / ds, i = ((Math.floor(c.pj.s / ds) % ns) + ns) % ns, u = (lat + hw) / cw - 0.5, j0 = Math.floor(u), fr = u - j0;
+      for (let q = 0; q < 2; q++) {
+        const j = j0 + q; if (j < 0 || j >= NL) continue; const w = q ? fr : 1 - fr, k = i * NL + j;
+        Rb[k] += 0.003 * pass * w * (1 - Rb[k]); Mb[k] -= 0.03 * pass * w * Mb[k];
+      }
+      const a = v * v * Math.abs(K[i]);          // accélération latérale : les pneus s'usent et rejettent des gravillons vers l'extérieur
+      if (a > 4) { const jm = Math.floor((lat + (K[i] >= 0 ? -2.4 : 2.4) + hw) / cw); if (jm >= 0 && jm < NL) { const k = i * NL + jm; Mb[k] += 0.0035 * pass * Math.min(1, a / 12) * (1 - Mb[k]); } }
+      dirty = true;
+    }
+  }
+  /* adhérence au point (s, lat) : multiplie celle des pneus ; sur la terre, la trajectoire tassée n'accroche pas plus */
+  function gripAt(s, lat) {
+    if (!Rb || Math.abs(lat) > hw) return 1; const k = at(s, lat), w = Weather.wet || 0;
+    return 1 + (Track.dirt ? 0 : 0.03 * Rb[k] * (1 - 2 * clamp(w * 2, 0, 1))) - 0.06 * Mb[k];
+  }
+  function frame(G, dt) {
+    if (!mesh) return; const on = Look.level >= 1 && !!(G.profile && G.profile.opt && G.profile.opt.r2 !== 0) && G.race.state !== 'menu';
+    if (on && mesh.parent !== G.envGroup) G.envGroup.add(mesh);          // décor reconstruit après le départ
+    mesh.visible = on; if (!on) return;
+    mat.uniforms.uSrgb.value = Post.wanted(G) ? 0 : 1; mat.uniforms.uWet.value = Weather.wet || 0;
+    if (dirty && (upT += dt) > 1) { upT = 0; upload(); }
+  }
+  return { reset, step, gripAt, frame, get key() { return key; }, get mesh() { return mesh; }, cell: (s, lat) => (Rb ? [Rb[at(s, lat)], Mb[at(s, lat)]] : null) };
+})();
+
+/* ---------- branchements ---------- */
+{
+  const G = Game;
+  const oldStart = G.startRace;
+  G.startRace = function () { const r = oldStart.apply(this, arguments); try { TrackState.reset(this); } catch (e) { console.error(e); } return r; };
+  const oldUpdate = G.update;
+  G.update = function (dt) { const r = oldUpdate.apply(this, arguments); if (!Replay.on.v) TrackState.step(this, dt); return r; };
+  const oldRender = G.render;
+  let last = 0;
+  G.render = function () { const now = performance.now() / 1000, d = last ? Math.min(0.1, now - last) : 0; last = now; TrackState.frame(this, this.paused ? 0 : d); return oldRender.apply(this, arguments); };
+  const cp = carPerf;
+  carPerf = function (car, out) { const o = cp(car, out); if (car.pj) o.grip *= TrackState.gripAt(car.pj.s, car.pj.lat); return o; };
+}
