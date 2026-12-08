@@ -20,7 +20,7 @@ function hash2(a, b) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 /* valeurs actives des réglages du joueur (calculées par Game.applyOptions) */
-const Diff = { pace: 1, mist: 1, prog: 1, pay: 1, dmg: 1 };
+const Diff = { pace: 1, mist: 1, prog: 1, pay: 1, dmg: 1, line: 0.7 };          // line (lot 7) : fidélité des adversaires à la ligne de course et engagement au freinage
 /* conditions de piste de la manche en cours (carrière) : adhérence, usure des pneus, erreurs des adversaires, gains, points */
 const Cond = { grip: 1, wear: 1, mist: 1, pay: 1, pts: 1 };
 function fmtTime(t) {

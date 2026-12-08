@@ -337,7 +337,7 @@ const Amb = (() => {
   /* Hyper Max : particules doublées */
   const sp = FX.sparks, db = FX.debris, sm = FX.smoke;
   FX.sparks = (x, y, z, vx, vz, n) => sp(x, y, z, vx, vz, Math.round(n * Amb.fxK));
-  FX.debris = (x, y, z, vx, vz, dx, dz, speed, n, pal, big) => db(x, y, z, vx, vz, dx, dz, speed, Math.round(n * Amb.fxK), pal, big);
+  FX.debris = (x, y, z, vx, vz, dx, dz, speed, n, pal, big) => { db(x, y, z, vx, vz, dx, dz, speed, n, pal, big); const more = Math.round(n * Amb.fxK) - n; if (more > 0) db(x, y, z, vx, vz, dx, dz, speed, more, pal, false, true); };          // lot 7 : les morceaux en plus (niveaux Haut et plus) ne restent pas sur la piste : même course quel que soit le niveau graphique
   FX.smoke = (x, y, z, vx, vy, vz, size, life, r, g, b, a) => { sm(x, y, z, vx, vy, vz, size, life, r, g, b, a); if (Amb.fxK > 1) sm(x + (Math.random() - 0.5) * 0.6, y + 0.2, z + (Math.random() - 0.5) * 0.6, vx * 0.9, vy * 1.2, vz * 0.9, size * 0.8, life * 1.2, r, g, b, a * 0.7); };
   /* voiture remise en état : plus de salissures */
   const pl = Car.prototype.place; Car.prototype.place = function (s, lat) { const r = pl.call(this, s, lat); this.dirt = 0; this.dirtAp = 0; return r; };

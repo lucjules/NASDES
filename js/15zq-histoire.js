@@ -528,7 +528,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     if (sp.id !== 'hist') return msu.call(this, Gm, sp);
     const d = sp.cfg, R = Gm.race, p = Gm.player, st = Hist.get(sp.sid), D = HIST_DIFF[st ? st.diff : 1];
     R.laps = d.laps; setPhysMode(D.phys);
-    { const dk = diffFromSkill(clamp(d.skill + D.skill, 5, 95)); Diff.pace = dk.pace; Diff.mist = dk.mist; }
+    { const dk = diffFromSkill(clamp(d.skill + D.skill, 5, 95)); Diff.pace = dk.pace; Diff.mist = dk.mist; Diff.line = dk.line; }
     for (const c of Gm.cars) if (c !== p && c.idx >= d.field && !c.absent) { c.gone = true; c.out = true; c.absent = true; c.group.visible = false; }
     Gm.fieldN = d.field;
     if (d.kind === 'tuto') { Rules.regrid(Gm, [p]); Gm.updateRanking(); return; }

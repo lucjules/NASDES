@@ -21,7 +21,7 @@ const Save = (() => {
     assist: coarse() ? 1 : 0, autogas: 0, hint: 0, sens: 2, dead: 0, ret: 1, kcurve: 0, scheme: 0, hand: 0, tsize: 1, topac: 1, hud: 1, coach: 1,
     lang: 0, tilt: 0, tiltk: 1, tiltinv: 0, padk: 1, phys: 0, track: 1, weather: 0, disc: 0, spot: 1, delta: 1, tyres: 0, relative: 1, cb: 0, txt: 0, motion: 0, onehand: 0, veng: 3, vfx: 3, vmus: 2, vvoice: 3, vrate: 1, racemusic: 0,
     vibHit: 2, vibKerb: 1, vibLand: 2, vibGear: 0, vibAlert: 1, station: 0, wheelang: 1, startLock: 0, scHold: 1 });
-  const garage = () => ({ money: CFG.eco.startMoney, up: { engine: 0, tires: 0, body: 0, crew: 0 }, br: { engine: 0, tires: 0, body: 0, crew: 0 }, setup: setupDefaults(), raceNo: 1, stats: { races: 0, wins: 0, podiums: 0, dnf: 0, passes: 0, earned: 0, bestLap: 0 } });
+  const garage = () => ({ money: CFG.eco.startMoney, up: { engine: 0, tires: 0, body: 0, crew: 0 }, br: { engine: 0, tires: 0, body: 0, crew: 0 }, setup: setupDefaults(), setups: {}, raceNo: 1, stats: { races: 0, wins: 0, podiums: 0, dnf: 0, passes: 0, earned: 0, bestLap: 0 } });
   const careerDefaults = () => { const o = careerBase(); o.cars = { std: { up: o.up, br: o.br } }; if (typeof CareerLife !== 'undefined') Object.assign(o, CareerLife.defaults()); if (typeof Career4 !== 'undefined') Object.assign(o, Career4.defaults()); return o; };
   const careerBase = () => Object.assign(garage(), typeof Career2 !== 'undefined' ? Career2.defaults() : {}, {
     id: '', cat: 'stock', created: 0, played: 0, hall: [], skill: 50, seasonLen: 1, raceLen: 1, ez: 0, rules: sanRules(null), aids: { assist: -1, autogas: -1, hint: -1 }, car: 'std', owned: ['std'], cars: {}, debt: 0,
@@ -42,7 +42,9 @@ const Save = (() => {
   const str = (x, n, d) => (typeof x === 'string' ? x.slice(0, n).replace(/[<>"`]/g, '') : d);      // pas de balises ni de guillemets dans les noms : plusieurs écrans les insèrent tels quels dans le HTML (audit : sauvegarde importée = injection possible)
   function sanGarage(o, d) {
     o.money = num(d.money, 0, 1e9, o.money); o.raceNo = int(d.raceNo, 1, 9999, 1);
-    if (d.setup && typeof d.setup === 'object') for (const k in o.setup) o.setup[k] = k === 'comp' ? int(d.setup[k], 0, COMP.length - 1, 1) : k === 'fuel' ? int(d.setup[k], 1, 10, 10) : int(d.setup[k], -5, 5, 0);
+    const sanSet = (src, dst) => { for (const k in dst) dst[k] = k === 'comp' ? int(src[k], 0, COMP.length - 1, 1) : k === 'fuel' ? int(src[k], 1, 10, 10) : int(src[k], -5, 5, 0); return dst; };
+    if (d.setup && typeof d.setup === 'object') sanSet(d.setup, o.setup);
+    if (d.setups && typeof d.setups === 'object') { let n = 0; for (const t in d.setups) if (TRACKS[t] && d.setups[t] && typeof d.setups[t] === 'object' && n++ < 120) o.setups[t] = sanSet(d.setups[t], setupDefaults()); }          // lot 7 : un réglage par circuit (ingénieur)
     for (const k of ['engine', 'tires', 'body', 'crew']) { o.up[k] = int(d.up && d.up[k], 0, CFG.eco.maxLevel, 0); o.br[k] = int(d.br && d.br[k], 0, 2, 0); if (o.up[k] < 3) o.br[k] = o.up[k] === 2 ? o.br[k] : 0; }
     if (d.stats && typeof d.stats === 'object') for (const k in o.stats) o.stats[k] = num(d.stats[k], 0, 1e9, 0);
   }

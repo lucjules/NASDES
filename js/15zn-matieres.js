@@ -91,6 +91,7 @@ const TrackState = (() => {
     const T = Track.total; ds = Math.max(2, T / 2048); ns = Math.max(8, Math.ceil(T / ds)); ds = T / ns; hw = Track.HW; cw = 2 * hw / NL;
     Rb = new Float32Array(ns * NL); Mb = new Float32Array(ns * NL);
     const line = geometry();
+    if (typeof Line !== 'undefined') { Line.ensure(); for (let i = 0; i < ns; i++) line[i] = Line.latAt(i * ds); }          // lot 7 : la gomme suit la vraie ligne de course
     for (let i = 0; i < ns; i++) {
       const c = clamp(Math.abs(K[i]) * 140, 0, 1), out = K[i] >= 0 ? -1 : 1;
       for (let j = 0; j < NL; j++) {
