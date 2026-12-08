@@ -1,5 +1,7 @@
 # Plan d'évolution d'OVALIA : histoire, réalisme, graphismes
 
+> **Version détaillée (v3) : voir [`plan/README.md`](plan/README.md)** (8 documents : navigation, histoire, réalisme, graphismes, voitures, circuits, interface / son / caméras, feuille de route en 17 lots). Ce fichier-ci reste la **version courte**. En cas de désaccord entre les deux, **la v3 fait foi**. Changement notable de la v3 : le point D2 ci-dessous est remplacé (graphismes : bien meilleurs partout, assets fabriqués par mes soins, aucune obligation de fournir quoi que ce soit) et l'endurance devient une bifurcation de la voie Vitesse.
+
 > **Base de ce plan.** Écrit à partir de la documentation seulement (`README.md` et les 11 fichiers de `docs/`). Le code n'a pas été ouvert. Tout ce qui dépend du code est marqué **« à confirmer en phase 0 »**. Les chiffres cités viennent des audits ; les valeurs « réelles » qui ne sont pas dans les audits sont marquées **« à sourcer »**.
 >
 > **Objectif demandé.** (1) Un mode Histoire qui a sa propre porte et qui contient les carrières ; (2) tout plus fidèle à la réalité ; (3) des graphismes qui sortent du look « arcade », sans que le propriétaire ait quoi que ce soit à fournir.
