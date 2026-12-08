@@ -7,7 +7,7 @@ Jeu de course sur ovale (style NASCAR), jouable au clavier, à la manette, au vo
 ## Lancer
 - **En local** : ouvre `index.html` dans un navigateur récent (ça marche aussi depuis le disque, sans serveur).
 - **En ligne gratuitement** : voir [`docs/PUBLIER.md`](docs/PUBLIER.md) (GitHub Pages, Netlify, itch.io…). Servi en HTTPS, le jeu s'installe sur l'écran d'accueil et fonctionne hors ligne.
-- L'accueil a **trois portes** : **Carrières**, **Course rapide**, **Réglages**. Entrée reprend la dernière carrière.
+- L'accueil a **quatre portes** : **Histoire**, **Course rapide**, **Éditeur**, **Réglages**. Les carrières sont dans **Histoire** (bouton **Saison personnalisée**). Entrée reprend la dernière partie.
 - Au **premier lancement**, un **tutoriel guidé** (5 étapes, ~2 minutes) est proposé ; il se rejoue depuis **Réglages → Général**.
 
 ## Commandes
@@ -134,6 +134,9 @@ Scripts classiques (pas de modules, pas de build) chargés dans l'ordre de `inde
 | `js/15zj-strategie.js` | stratégie : usure et carburant à l'échelle de la course (calibrage au 2e tour), pas de ravitaillement selon la série, arrêts et gommes des adversaires, économie de carburant, plan d'arrêt précis du joueur, arrêt obligatoire, type de départ et combativité en course rapide |
 | `js/15y-a11y.js` | accès au clavier et aux lecteurs d'écran : `Tab`, `Entrée`/`Espace` sur les boutons des menus, focus visible |
 | `fonts/` | polices Barlow et Barlow Condensed (licence OFL), incluses pour fonctionner hors ligne |
+| `js/00c-lang-en-2027.js` | traductions anglaises des textes ajoutés par le plan 2027 |
+| `js/15zl-accueil.js` | plan 2027 · navigation : porte **Histoire**, hub Histoire, **Saison personnalisée** (les carrières), **Anciens chapitres** |
+| `tools/harness/` | banc d'essai sans affichage (captures, courses en pilote automatique, parcours de l'interface) ; voir son README |
 | `js/16-main.js`, `17-pwa.js` | démarrage, installation PWA |
 
 `window.NASDES` expose les modules à la console (`NASDES.CFG`, `NASDES.Game`, `NASDES.Rules`, `NASDES.Career2`…).
@@ -197,6 +200,11 @@ Voir [`docs/AUDIT_7.md`](docs/AUDIT_7.md) : vérification de tous les petits dé
 - **lecteurs d'écran** en anglais : étiquettes des boutons traduites.
 
 Rien de cassé : les 201 courses du jeu rejouées avant et après (règles complètes, IA partout), 0 erreur, autant de voitures à l'arrivée, 13 % de contacts entre voitures en moins.
+
+## OVALIA 2027 · plan d'évolution
+Le plan est dans [`docs/plan/`](docs/plan/README.md) ; chaque lot a son rapport dans [`docs/lots/`](docs/lots/) (ce qui a été fait, les chiffres, et ce qui ne l'a pas été, avec la raison).
+- **Lot 0 · outillage** ([rapport](docs/lots/L0-outillage.md)) : banc d'essai dans `tools/harness/` (captures et statistiques de rendu par niveau, courses complètes en pilote automatique, parcours de tous les boutons) et mesures de départ.
+- **Lot 1 · navigation** ([rapport](docs/lots/L1-navigation.md)) : porte **Histoire** sur l'accueil et son hub ; les carrières y deviennent **Saison personnalisée** (« ne compte pas dans ton histoire », mais une vraie carrière) ; l'ancienne histoire en 8 chapitres devient **Anciens chapitres** dans le hub (elle quitte Course rapide).
 
 ## État de la vérification
 Testé en navigateur sans affichage (Chromium + Playwright, rendu logiciel) : fermeture et projection des 20 circuits, tours d'IA sur les 12 nouveaux (temps de référence calés), rendu comparé image par image entre Three.js r128 et r187, les 6 niveaux graphiques (dont le croisement du 8), courses complètes de l'IA sur tous les circuits et toutes les catégories, boîte manuelle et automatique, pannes et pièces détachées, aspiration (train de 4 voitures ≈ 2 % plus rapide qu'une voiture seule), voiture de sécurité → relance en double file → drapeau vert, manches, prolongation, pénalités, stands pilotés et mini-jeu, qualifications, carrière simulée sur 25 saisons (sauvegarde ≈ 10 Ko), tous les modes (médailles et licences), écran partagé, tutoriel, HUD avancé, accessibilité, livrée, rendu par niveau de qualité, bus de mixage, couverture de l'anglais, hors ligne, menus téléphone.

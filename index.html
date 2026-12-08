@@ -82,7 +82,8 @@
   <div class="rotnote" aria-hidden="true">↻ Tourne ton téléphone : le jeu se joue à l'horizontale.</div>
   <div class="tlogo"><div class="logo" role="heading" aria-level="1">OVALIA</div><div class="tag">Ovales, circuits, karting, rallycross et drift · arcade ou simulation</div></div>
   <div class="doors">
-    <div class="door main" id="tPlay" role="button"><div class="dart" id="tPlayArt"></div><div class="dtxt"><b>CARRIÈRES</b><span id="tPlaySub"></span><small id="tPlaySub2"></small></div></div>
+    <div class="door main" id="tStory" role="button"><div class="dart story" id="tStoryArt"><svg viewBox="0 0 64 40" aria-hidden="true"><path class="road" d="M2 38C18 30 24 22 30 14S44 4 62 3"/><path class="flag" d="M46 2v14M46 3h10v6H46"/></svg></div><div class="dtxt"><b>HISTOIRE</b><span id="tStorySub">Du kart de location au sommet</span><small id="tStorySub2">Ton parcours, saison après saison</small></div></div>
+    <div class="door legacy" id="tPlay" role="button" aria-hidden="true"><div class="dart" id="tPlayArt"></div><div class="dtxt"><b>CARRIÈRES</b><span id="tPlaySub"></span><small id="tPlaySub2"></small></div></div>
     <div class="door" id="tQuick" role="button"><div class="dart" id="tQuickArt"></div><div class="dtxt"><b>COURSE RAPIDE</b><span id="tQuickSub"></span><small>Une course tout de suite, à armes égales</small></div></div>
     <div class="door" id="tEditor" role="button"><div class="dart gear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16.5c-1.6 0-2.5-1.3-2.5-3V9c0-2.2 1.8-4 4-4h8.5c2.2 0 4 1.8 4 4v1.2"/><path d="M5 16.5h6"/><path d="M14.5 19.5l1-3.4 5-5a1.4 1.4 0 0 1 2 2l-5 5z"/></svg></div><div class="dtxt"><b>ÉDITEUR</b><span>Crée tes propres circuits</span><small>Essaie-les, partage-les, cours dessus</small></div></div>
     <div class="door" id="tSettings" role="button"><div class="dart gear"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></div><div class="dtxt"><b>RÉGLAGES</b><span>Commandes, graphismes, son</span><small>Accessibilité, comment jouer</small></div></div>
@@ -106,9 +107,15 @@
 </div></div>
 
 <div id="careers"><div class="scr">
-  <div class="scrhead"><div class="back" id="crBack" role="button" aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></div><h2>CARRIÈRES</h2><span class="hsub" id="crCount"></span></div>
+  <div class="scrhead"><div class="back" id="crBack" role="button" aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></div><h2>SAISON PERSONNALISÉE</h2><span class="hsub" id="crCount"></span></div>
+  <div class="cbanner" role="note">Saison personnalisée · ne compte pas dans ton histoire</div>
   <div id="crList"></div>
   <div id="crCats"></div>
+</div></div>
+
+<div id="storyHub" role="dialog" aria-label="Histoire"><div class="scr">
+  <div class="scrhead"><div class="back" id="shBack" role="button" aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></div><h2>HISTOIRE</h2><span class="hsub" id="shSub"></span></div>
+  <div id="shBody"></div>
 </div></div>
 
 <div id="hub"><div class="scr">
@@ -196,6 +203,7 @@
 <script src="vendor/three.min.js"></script>
 <script src="js/00-i18n.js"></script>
 <script src="js/00b-lang-en.js"></script>
+<script src="js/00c-lang-en-2027.js"></script>
 <script src="js/01-config.js"></script>
 <script src="js/02-utils.js"></script>
 <script src="js/03-track.js"></script>
@@ -272,6 +280,7 @@
 <script src="js/15zh-details.js"></script>
 <script src="js/15zj-strategie.js"></script>
 <script src="js/15zk-finitions.js"></script>
+<script src="js/15zl-accueil.js"></script>
 <script src="js/16-main.js"></script>
 <script src="js/17-pwa.js"></script>
 </body>
