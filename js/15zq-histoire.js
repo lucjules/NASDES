@@ -318,7 +318,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     box.querySelector('.hsat').textContent = T(place(at));
     if (c.fx) SC.fxs.push(c.fx);
     const who = c.w ? (c.w === 'hero' ? { n: SC.st.name, r: '' } : W(c.w)) : null;
-    box.classList.toggle('narr', !who); box.classList.toggle('bilan', !!c.bilan);
+    box.classList.toggle('narr', !who); box.classList.toggle('bilan', !!c.bilan); box.classList.toggle('asking', !!c.ask);
     box.querySelector('.hspor').innerHTML = who ? portrait(c.w) : '';
     box.querySelector('.hswho b').textContent = who ? T(who.n) : '';
     box.querySelector('.hswho small').textContent = who && who.r ? T(who.r) : '';
@@ -387,7 +387,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     for (const st of L) {
       const done = st.stage === 'wait', lic = st.lic ? T('licence {l}', { l: LIC_NAMES[st.lic] }) : T('sans licence');
       h += '<div class="shcard hslot' + (done ? ' hdone' : '') + '"><div class="hsl"><div class="hsav">' + portrait('hero') + '</div><div><b>' + escH(st.name) + '</b><span>' + escH(Hist.where(st)) + '</span>' +
-        '<small>' + escH(T(HIST_DIFF[st.diff].n)) + ' · ' + escH(lic) + ' · ' + T('réputation {n}', { n: st.rep }) + ' · ' + T('{n} victoires', { n: st.wins }) + '</small></div></div>' +
+        '<small>' + escH(T(HIST_DIFF[st.diff].n)) + ' · ' + escH(lic) + ' · ' + T('réputation {n}', { n: st.rep }) + ' · ' + (st.wins === 1 ? T('1 victoire') : T('{n} victoires', { n: st.wins })) + '</small></div></div>' +
         '<div class="shrow"><div class="btn' + (done ? ' alt' : '') + '" data-sh="h:go:' + st.id + '" role="button">' + T(done ? 'REVOIR LA FIN DE L\'ACTE 1' : 'CONTINUER') + '</div><div class="chip danger" data-sh="h:del:' + st.id + '" role="button">' + T('Supprimer') + '</div></div></div>';
     }
     if (L.length < HIST_MAX) h += '<div class="shcard" data-sh="h:new" role="button"><b>' + T('NOUVELLE HISTOIRE') + '</b><span>' + T('Repartir du kart de location, avec un autre pilote ou une autre difficulté.') + '</span><small>' + T('Emplacement {a}/{b} libre', { a: L.length + 1, b: HIST_MAX }) + '</small></div>';
@@ -590,9 +590,10 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
       if (!H.go) { H.go = 1; Gm.histRadio('sam', Gm._hPact ? HIST_RADIO.pact : HIST_RADIO.go[H.n % HIST_RADIO.go.length]); }
       if (p.lapNo === R.laps && R.laps > 1 && !H.last) { H.last = 1; Gm.histRadio('sam', HIST_RADIO.lastLap[H.n % 2]); }
       const P = Gm._hPact, teo = Gm.cars[HIST_TEO];
-      if (P && teo && !teo.out && !teo.gone && !P.broke) {          // pacte : un dépassement sur Téo avant le dernier tour, tenu 1,5 s, le rompt
-        const ahead = p.rank < teo.rank;
+      if (P && teo && !teo.out && !teo.gone && !P.broke && Gm.time - R.greenTime > 8) {          // pacte : dépasser Téo avant le dernier tour, et rester devant 1,5 s, le rompt
+        const ahead = p.rank < teo.rank, vt = Math.hypot(teo.vx, teo.vz), vp = Math.hypot(p.vx, p.vz);
         if (!ahead) { P.behind = true; P.t = 0; }
+        else if (P.behind && (teo.pit || vt < 0.8 * vp)) { P.behind = false; P.t = 0; }          // Téo arrêté, ralenti ou au stand : le passer n'est pas une attaque
         else if (P.behind && p.lapNo < R.laps) { P.t = (P.t || 0) + dt; if (P.t > 1.5) P.broke = true; }
       }
     }
@@ -681,7 +682,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     const row = (a, b, cls) => '<div class="row2' + (cls ? ' ' + cls : '') + '"><span>' + a + '</span><em>' + b + '</em></div>';
     let h = '<h3>' + T('BILAN · {t}', { t: T(e.S.t).toUpperCase() }) + '</h3>' + row(T('Classement final'), (e.r.rank ? ord(e.r.rank) : '—') + ' · ' + T('{n} pts', { n: e.pts || 0 }));
     h += row(T('Victoires · podiums'), e.r.w + ' · ' + e.r.pod) + row(T('Devant Téo'), T('{n} manches sur {t}', { n: e.r.teo, t: e.S.cal.length }));
-    for (const alt of e.chk.alts) for (const x of alt) h += row((x.ok ? '✓ ' : '✗ ') + escH(x.t), x.v, x.ok ? 'ok' : 'no');
+    e.chk.alts.forEach((alt, i) => { if (i) h += '<div class="hor">' + T('ou') + '</div>'; for (const x of alt) h += row((x.ok ? '✓ ' : '✗ ') + escH(x.t), x.v, x.ok ? 'ok' : 'no'); });
     h += row(T('Réputation'), st.rep + ' (' + (e.dr >= 0 ? '+' : '') + e.dr + ')');
     h += '<div class="note">' + T(e.outcome === 'ok' ? (e.S.goals ? 'Objectif rempli.' : 'Coupe terminée.') : e.outcome === 'fail' ? 'Objectif manqué : saison de rebond, avec un objectif plus doux.' : 'Objectif manqué, mais l\'histoire continue.') + '</div>';
     return h;
@@ -690,7 +691,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
   G.histCard = function (st, cr) {
     const S = HIST_SEASONS[cr.storyKey], g = Hist.goals(st, cr.storyKey), chk = Hist.check(g, Hist.live(st, cr)), b = Hist.bonus(st, cr.storyKey);
     let h = '<div class="hcard hstory"><h3>' + T('HISTOIRE · {t}', { t: T(S.t).toUpperCase() }) + (st.att ? ' · ' + T('REBOND') : '') + '</h3>';
-    if (g) { h += '<div class="note">' + T('Objectif : {g}.', { g: Hist.goalsText(g) }) + '</div>'; for (const alt of chk.alts) for (const x of alt) h += '<div class="wkstep"><b>' + (x.ok ? '✓' : '') + '</b><div><span>' + escH(x.t) + '</span><small>' + x.v + '</small></div></div>'; }
+    if (g) { h += '<div class="note">' + T('Objectif : {g}.', { g: Hist.goalsText(g) }) + '</div>'; chk.alts.forEach((alt, i) => { if (i) h += '<div class="hor">' + T('ou') + '</div>'; for (const x of alt) h += '<div class="wkstep"><b>' + (x.ok ? '✓' : '') + '</b><div><span>' + escH(x.t) + '</span><small>' + x.v + '</small></div></div>'; }); }
     else h += '<div class="note">' + T('Coupe facultative : rien à perdre, tout à apprendre.') + '</div>';
     const tags = [st.lic ? T('licence {l}', { l: LIC_NAMES[st.lic] }) : T('sans licence'), T('réputation {n}', { n: st.rep }), T('Téo : respect {a}, rivalité {b}', { a: st.rel.teo, b: st.rel.riv }), 'Odile ' + (st.rel.odile > 0 ? '+' : '') + st.rel.odile];
     if (b.grip) tags.push(T('conseil d\'Odile : +0,5 % d\'adhérence')); if (b.accel) tags.push(T('relances : +{n} % d\'accélération', { n: String(Math.round(b.accel * 1000) / 10).replace('.', I18N.lang === 'en' ? '.' : ',') }));

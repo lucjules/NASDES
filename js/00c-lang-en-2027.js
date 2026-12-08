@@ -79,5 +79,7 @@ Object.assign(I18N.en, {
 "relances : +{n} % d'accélération": "corner exits: +{n}% acceleration",
 "Boulangerie Fournier : 200 € par course finie": "Fournier Bakery: €200 per finished race",
 "Garage du Pont : pneus offerts": "Garage du Pont: free tyres",
-"{n} · {a} ans · manche {r}/{t}": "{n} · age {a} · round {r}/{t}"
+"{n} · {a} ans · manche {r}/{t}": "{n} · age {a} · round {r}/{t}",
+"ou": "or",
+"1 victoire": "1 win"
 });
