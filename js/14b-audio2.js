@@ -281,6 +281,7 @@ const Chatter = (() => {
   const RADIO = {
     start: ['Feu vert imminent. Reste propre dans le premier virage.'], go: ['C\'est parti ! Garde ton couloir.', 'Go go go ! Reste lucide dans le peloton.'],
     spotL: ['Voiture à gauche !'], spotR: ['Voiture à droite !'], spotB: ['Voitures des deux côtés, reste droit !'],
+    spotIn: ['À l\'intérieur !', 'Voiture en bas !'], spotOut: ['À l\'extérieur !', 'Voiture en haut !'], spot3: ['Trois de front, tu es au milieu !'], spotClear: ['Dégagé !', 'C\'est libre.'],          // lot 8 : spotter de l'ovale
     yellow: ['Drapeau jaune. Ralentis et reste en file.'], green: ['Drapeau vert, on repart !'],
     fuelLow: ['Carburant : {n} tours restants. Pense aux stands.'], fuelCrit: ['Réservoir presque vide ! Rentre aux stands maintenant !'],
     tyres: ['Les pneus sont usés ({n} %). Un arrêt serait bien.'], rain: ['La pluie arrive. Prudence dans les virages !'], rainHard: ['Piste très glissante. Reste fluide, pas de geste brusque.'], dry: ['La piste sèche. Tu peux attaquer à nouveau.'],
@@ -375,7 +376,9 @@ const Chatter = (() => {
       const sn = Math.sin(p.th), cs = Math.cos(p.th); let l = false, r = false;
       for (const c of G.cars) { if (c === p || c.gone) continue; const rx = c.x - p.x, rz = c.z - p.z, fwd = rx * sn + rz * cs; if (Math.abs(fwd) > 6.5) continue; const lat = rx * cs - rz * sn; if (Math.abs(lat) < 1.2 || Math.abs(lat) > 5) continue; if (lat > 0) l = true; else r = true; }
       const k = l && r ? 'B' : l ? 'L' : r ? 'R' : ''; S.spotAcc = k && k === S.spotK ? S.spotAcc + dt : 0; S.spotK = k;
-      if (k && S.spotAcc > 0.4 && S.t - S.spot[k] > 9) { if (radio(k === 'B' ? 'spotB' : k === 'L' ? 'spotL' : 'spotR', null, 2)) S.spot[k] = S.t; }
+      const ov = Line.ovalish();          // lot 8 : sur un ovale (virages à gauche), gauche = intérieur ; appels toutes les 4 s au plus, et « dégagé » quand la voiture est passée
+      if (k && S.spotAcc > 0.4 && S.t - S.spot[k] > (ov ? 4 : 9)) { if (radio(ov ? (k === 'B' ? 'spot3' : k === 'L' ? 'spotIn' : 'spotOut') : k === 'B' ? 'spotB' : k === 'L' ? 'spotL' : 'spotR', null, 2)) { S.spot[k] = S.t; S.spotCall = ov ? 1 : 0; } }
+      if (k) S.spotClr = 0; else if (S.spotCall && (S.spotClr = (S.spotClr || 0) + dt) > 0.6 && radio('spotClear', null, 2)) S.spotCall = 0;
     }
     // carrière : le rival est tout près
     if (G.mode === 'career' && G.career && S.t - S.rivalT > 70) {

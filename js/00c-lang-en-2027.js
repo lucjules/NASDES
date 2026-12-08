@@ -108,5 +108,18 @@ Object.assign(I18N.en, {
 "Défenseur": "Defender",
 "Ferme la porte d'un seul geste, dur à passer": "Closes the door with a single move, hard to pass",
 "Bon départ": "Fast starter",
-"Réagit vite aux feux et gagne des places au premier tour": "Quick off the lights, gains places on the first lap"
+"Réagit vite aux feux et gagne des places au premier tour": "Quick off the lights, gains places on the first lap",
+/* lot 8 · voie Ovale : spotter et voiture repêchée */
+"À l'intérieur !": "Inside!",
+"Voiture en bas !": "Car low!",
+"À l'extérieur !": "Outside!",
+"Voiture en haut !": "Car high!",
+"Trois de front, tu es au milieu !": "Three wide, you're in the middle!",
+"Dégagé !": "Clear!",
+"C'est libre.": "You're clear.",
+"Voiture repêchée : tu récupères ton tour": "Free pass: you get your lap back",
+"Voiture repêchée : {n} récupère son tour": "Free pass: {n} gets their lap back",
+"équipe": "team",
+"Devant {r}": "Ahead of {r}",
+"L'épilogue (ton écurie, la relève, le Hall of Fame) arrive dans une prochaine version. Ton histoire est sauvegardée là où elle s'arrête.": "The epilogue (your own team, the next generation, the Hall of Fame) is coming in a future version. Your story is saved where it stops."
 });

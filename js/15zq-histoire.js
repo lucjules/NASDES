@@ -13,13 +13,17 @@
      course, carte d'histoire du QG, prologue (deux courses spéciales « hist » aux Tilleuls), gala et « À suivre ».
    Aucune mesure physique nouvelle : les courses sont celles du jeu.
    ===================================================================== */
-const HIST_MAX = 3, HIST_TEO = 1, HIST_ORDER = ['pro', 's1', 's2', 'ice', 's3', 'gala', 'wait'];
+const HIST_MAX = 3, HIST_TEO = 1, HIST_ORDER = ['pro', 's1', 's2', 'ice', 's3', 'gala', 'wait', 'fork'];          // les voies (15zt…) ajoutent leurs étapes
 const HIST_PRO = [
   { kind: 'tuto', track: 'kart2', laps: 3, field: 1, sky: 'dawn', skill: 20 },
   { kind: 'mini', track: 'kart2', laps: 5, field: 7, sky: 'day', skill: 25 }
 ];
-const histDefaults = () => ({ id: '', name: '', num: 24, diff: 1, created: 0, played: 0, stage: 'pro', pro: 0, att: 0, cid: '', rep: 10, rel: { teo: 0, riv: 0, odile: 0, sam: 0 }, lic: 0, pact: -1, ice: -1,
-  flags: {}, seen: {}, cur: { n: 0, teo: 0, w: 0, pod: 0 }, hist: [], wins: 0 });
+/* rel : Téo (respect −3..3, rivalité 0..6), Odile, Sam ; lot 8 : Marcel, Vic, Nils et l'équipe (−3..3). path : '' (acte 1), 'O' (ovale), 'V' (vitesse).
+   team : l'écurie choisie parmi les offres (HIST_TEAMS). */
+let HIST_PATH_ACH = null;          // trophée posé au choix d'une voie (15zt : { O: 'h_oval' })
+const HIST_REL = { teo: [-3, 3], riv: [0, 6], odile: [-3, 3], sam: [-3, 3], marcel: [-3, 3], vic: [-3, 3], nils: [-3, 3], team: [-3, 3] };
+const histDefaults = () => ({ id: '', name: '', num: 24, diff: 1, created: 0, played: 0, stage: 'pro', pro: 0, att: 0, cid: '', rep: 10, rel: { teo: 0, riv: 0, odile: 0, sam: 0, marcel: 0, vic: 0, nils: 0, team: 0 }, lic: 0, pact: -1, ice: -1,
+  flags: {}, seen: {}, cur: { n: 0, teo: 0, w: 0, pod: 0 }, hist: [], wins: 0, path: '', team: '' });
 
 /* ---------- sauvegarde : tout est borné et typé (appelé par sanBox) ---------- */
 function histSan(arr) {
@@ -35,11 +39,13 @@ function histSan(arr) {
     o.stage = HIST_ORDER.includes(d.stage) ? d.stage : 'pro'; o.pro = int(d.pro, 0, 2, 0); o.att = int(d.att, 0, 1, 0);
     o.cid = typeof d.cid === 'string' && /^[a-z0-9]{4,24}$/.test(d.cid) ? d.cid : '';
     o.rep = int(d.rep, 0, 100, 10); o.lic = int(d.lic, 0, 3, 0); o.pact = int(d.pact, -1, 2, -1); o.ice = int(d.ice, -1, 1, -1); o.wins = int(d.wins, 0, 999, 0);
-    if (d.rel && typeof d.rel === 'object') { o.rel.teo = int(d.rel.teo, -3, 3, 0); o.rel.riv = int(d.rel.riv, 0, 6, 0); o.rel.odile = int(d.rel.odile, -3, 3, 0); o.rel.sam = int(d.rel.sam, -3, 3, 0); }
-    if (d.flags && typeof d.flags === 'object') for (const k of Object.keys(d.flags).slice(0, 60)) if (/^[a-z0-9_]{1,16}$/.test(k) && d.flags[k]) o.flags[k] = 1;
-    if (d.seen && typeof d.seen === 'object') for (const k of Object.keys(d.seen).slice(0, 200)) if (/^[a-z0-9_:]{1,28}$/.test(k) && d.seen[k]) o.seen[k] = 1;
+    if (d.rel && typeof d.rel === 'object') for (const k in HIST_REL) o.rel[k] = int(d.rel[k], HIST_REL[k][0], HIST_REL[k][1], 0);
+    if (d.flags && typeof d.flags === 'object') for (const k of Object.keys(d.flags).slice(0, 200)) if (/^[a-z0-9_]{1,16}$/.test(k) && d.flags[k]) o.flags[k] = 1;          // lot 8 : 200 (avant 60 : l'acte 1 en pose déjà une soixantaine)
+    if (d.seen && typeof d.seen === 'object') for (const k of Object.keys(d.seen).slice(0, 400)) if (/^[a-z0-9_:]{1,28}$/.test(k) && d.seen[k]) o.seen[k] = 1;
     if (d.cur && typeof d.cur === 'object') for (const k in o.cur) o.cur[k] = int(d.cur[k], 0, 99, 0);
-    if (Array.isArray(d.hist)) o.hist = d.hist.slice(-12).filter((h) => h && typeof h === 'object' && HIST_SEASONS[h.k]).map((h) => ({ k: h.k, att: int(h.att, 0, 1, 0), rank: int(h.rank, 0, 40, 0), pts: int(h.pts, 0, 9999, 0), w: int(h.w, 0, 40, 0), pod: int(h.pod, 0, 40, 0), teo: int(h.teo, 0, 40, 0), ok: h.ok ? 1 : 0, title: h.title ? 1 : 0 }));
+    o.path = d.path === 'O' || d.path === 'V' ? d.path : '';
+    o.team = typeof d.team === 'string' && typeof HIST_TEAMS !== 'undefined' && HIST_TEAMS[d.team] ? d.team : '';
+    if (Array.isArray(d.hist)) o.hist = d.hist.slice(-30).filter((h) => h && typeof h === 'object' && HIST_SEASONS[h.k]).map((h) => ({ k: h.k, att: int(h.att, 0, 1, 0), rank: int(h.rank, 0, 40, 0), pts: int(h.pts, 0, 9999, 0), w: int(h.w, 0, 40, 0), pod: int(h.pod, 0, 40, 0), teo: int(h.teo, 0, 40, 0), ok: h.ok ? 1 : 0, title: h.title ? 1 : 0 }));
     out.push(o);
   }
   return out;
@@ -48,7 +54,10 @@ function histSan(arr) {
 /* ---------- moteur ---------- */
 const Hist = (() => {
   const TEO_SK = { s1: 0.86, s2: 0.88, ice: 0.82, s3: 0.9 };
-  const REL = { teo: [-3, 3], riv: [0, 6], odile: [-3, 3], sam: [-3, 3] };
+  const REL = HIST_REL;
+  /* le rival d'une saison : Téo (acte 1) ou celui que la saison nomme (S.rival : clé de HIST_WHO, niveau, relation) */
+  const rivalOf = (S) => (S && S.rival ? S.rival : { w: 'teo', rk: 'teo' });
+  const rivalName = (S) => { const R = rivalOf(S), w = HIST_WHO[R.w]; return w ? w.n : 'Téo Brandt'; };
   const list = () => Save.stories;
   const get = (id) => list().find((s) => s.id === id) || null;
   const ofCareer = (c) => (c && c.storySlot && HIST_SEASONS[c.storyKey] ? get(c.storySlot) : null);
@@ -77,24 +86,27 @@ const Hist = (() => {
     if (st.att > 0 && st.diff === 0) g = g.map((alt) => alt.map(([k, n]) => [k, k === 'rank' ? Math.min(S.field, n + 2) : Math.max(1, n - 1)]));          // rebond en Découverte : encore un cran plus doux
     return g;
   }
-  function condTxt(c) {
+  function condTxt(c, S) {
     const [k, n] = c;
     if (k === 'rank') return n === 1 ? T(HIST_GOALTXT.rank[1]) : T(HIST_GOALTXT.rank[0], { n });
-    const X = k === 'wins' ? HIST_RACES : HIST_TIMES; return T(HIST_GOALTXT[k][0], { x: T(X[Math.min(n, X.length - 1)]) });
+    const X = k === 'wins' ? HIST_RACES : HIST_TIMES, x = T(X[Math.min(n, X.length - 1)]);
+    if (k === 'teo' && rivalOf(S).w !== 'teo' && HIST_GOALTXT.riv) return T(HIST_GOALTXT.riv[0], { r: rivalName(S), x });          // lot 8 : battre le rival de la saison
+    return T(HIST_GOALTXT[k][0], { x });
   }
-  const goalsText = (g) => (g ? g.map((alt) => alt.map(condTxt).join(T(HIST_GOALTXT.and))).join(T(HIST_GOALTXT.or)) : '');
+  const goalsText = (g, S) => (g ? g.map((alt) => alt.map((c) => condTxt(c, S)).join(T(HIST_GOALTXT.and))).join(T(HIST_GOALTXT.or)) : '');
   const condOk = ([k, n], r) => (k === 'rank' ? r.rank > 0 && r.rank <= n : k === 'teo' ? r.teo >= n : k === 'wins' ? r.w >= n : k === 'pods' ? r.pod >= n : false);
   const condVal = ([k, n], r) => (k === 'rank' ? (r.rank ? ord(r.rank) : '—') + ' / ' + ord(n) : (k === 'teo' ? r.teo : k === 'wins' ? r.w : r.pod) + ' / ' + n);
-  function check(g, r) { if (!g) return { ok: true, alts: [] }; const alts = g.map((alt) => alt.map((c) => ({ c, ok: condOk(c, r), t: condTxt(c), v: condVal(c, r) }))); return { ok: alts.some((a) => a.every((x) => x.ok)), alts }; }
+  function check(g, r, S) { if (!g) return { ok: true, alts: [] }; const alts = g.map((alt) => alt.map((c) => ({ c, ok: condOk(c, r), t: condTxt(c, S), v: condVal(c, r) }))); return { ok: alts.some((a) => a.every((x) => x.ok)), alts }; }
   const live = (st, cr) => ({ rank: cr && cr.round > 0 ? Career.rankOf(cr, 0) : 0, teo: st.cur.teo, w: st.cur.w, pod: st.cur.pod });
 
   /* ----- scènes ----- */
   const seenKey = (st, s) => (s.again ? s.id + ':' + st.stage + ':' + st.att : s.id);
   const scene = (id) => HIST_SCENES.find((s) => s.id === id) || null;
-  const due = (st, on, r) => HIST_SCENES.filter((s) => (s.k === st.stage || (s.k === '*' && /^s[123]$/.test(st.stage))) && s.on === on && (s.r == null || s.r === r) && !st.seen[seenKey(st, s)] && (!s.if || s.if(st)));
+  const stageOk = (s, st) => s.k === st.stage || (s.k === '*' && /^s[123]$/.test(st.stage)) || (s.k === '*o' && HIST_SEASONS[st.stage] && HIST_SEASONS[st.stage].path === 'O');          // '*' : saisons de karting ; '*o' : saisons de la voie Ovale
+  const due = (st, on, r) => HIST_SCENES.filter((s) => stageOk(s, st) && s.on === on && (s.r == null || s.r === r) && !st.seen[seenKey(st, s)] && (!s.if || s.if(st)));
   function params(st) {
-    const g = goals(st), last = st.hist[st.hist.length - 1];
-    return { name: st.name, goals: goalsText(g), rank: last && last.rank ? ord(last.rank) : '—', wins: st.wins, tw: st.wins === 0 ? T('aucune victoire') : st.wins === 1 ? T('une victoire') : T('{n} victoires', { n: st.wins }) };
+    const g = goals(st), last = st.hist[st.hist.length - 1], S = HIST_SEASONS[st.stage], tm = typeof HIST_TEAMS !== 'undefined' && HIST_TEAMS[st.team];
+    return { name: st.name, goals: goalsText(g, S), riv: rivalName(S), team: tm ? T(tm.n) : '', rank: last && last.rank ? ord(last.rank) : '—', wins: st.wins, tw: st.wins === 0 ? T('aucune victoire') : st.wins === 1 ? T('une victoire') : T('{n} victoires', { n: st.wins }) };
   }
   function award(id) {
     const m = Game.root && Game.root.meta; if (!m) return; m.sflags = m.sflags || {}; if (m.sflags[id]) return;
@@ -111,6 +123,10 @@ const Hist = (() => {
     for (const k in fx) {
       const v = fx[k];
       if (REL[k]) st.rel[k] = clamp((st.rel[k] || 0) + v, REL[k][0], REL[k][1]);
+      else if (k === 'path') { st.path = v; if (HIST_PATH_ACH && HIST_PATH_ACH[v]) award(HIST_PATH_ACH[v]); }
+      else if (k === 'join') { if (typeof HIST_TEAMS !== 'undefined' && HIST_TEAMS[v]) { if (st.team && v !== st.team) st.rel.team = 0; st.team = v; } }          // nouvelle écurie : la relation avec l'équipe repart de zéro
+      else if (k === 'money') { const cr = careerOf(st); if (cr) cr.money += Math.round(v * HIST_DIFF[st.diff].pay / 10) * 10; }
+      else if (k === 'award') award(v);
       else if (k === 'rep') st.rep = clamp(st.rep + v, 0, 100);
       else if (k === 'flag') for (const f of [].concat(v)) st.flags[f] = 1;
       else if (k === 'lic') { if (v > st.lic) { st.lic = v; award(['', 'h_licC', 'h_licB', 'h_licA'][v]); } }
@@ -134,28 +150,35 @@ const Hist = (() => {
   /* ----- saisons ----- */
   function venue(key, id) {
     const V = HIST_VEN[id], S = HIST_SEASONS[key], sec = S.sec * (V.fin ? 1.3 : 1);
-    return { id: 'h_' + id, hv: id, name: T(V.name), track: V.track, laps: Math.max(3, Math.round(sec / lapRef(V.track, 'kart'))), sky: V.sky, weather: V.weather, grip: V.grip || 1, wear: V.wear || 1, mist: 1, pay: V.fin ? 1.3 : 1, pts: V.fin ? 1.5 : 1, note: V.note, tone: V.tone || '' };
+    return { id: 'h_' + id, hv: id, name: T(V.name), track: V.track, laps: V.laps || Math.max(3, Math.round(sec / lapRef(V.track, S.cat || 'kart'))), sky: V.sky, weather: V.weather, grip: V.grip || 1, wear: V.wear || 1, mist: 1, pay: V.fin ? 1.3 : 1, pts: V.fin ? 1.5 : 1, note: V.note, tone: V.tone || '' };
   }
   function makeCareer(st, key) {
-    const S = HIST_SEASONS[key], D = HIST_DIFF[st.diff], sk = clamp(S.skill + D.skill - (st.att ? 5 : 0), 5, 95);
-    const rules = { rules: 'custom', qualy: S.qualy, stages: 0, pitmode: 1, pitgame: 0, yellow: 1, pen: 1, fail: 0, dmg: 1 };
-    const c = Career.start(1, hashStr(st.id + ':' + key + ':' + st.att), { cat: 'kart', skill: sk, seasonLen: 1, raceLen: 1, rules, phys: D.phys });
-    c.storySlot = st.id; c.storyKey = key; c.ez = 0; c.contract = null; c.money = Math.round(S.money * D.pay / 50) * 50;
+    const S = HIST_SEASONS[key], D = HIST_DIFF[st.diff], sk = clamp(S.skill + D.skill - (st.att ? 5 : 0), 5, 95), R = rivalOf(S);
+    const rules = { rules: 'custom', qualy: S.qualy, stages: S.stages || 0, pitmode: 1, pitgame: 0, yellow: 1, pen: 1, fail: 0, dmg: 1 };
+    const tm = typeof HIST_TEAMS !== 'undefined' && S.path ? HIST_TEAMS[st.team] : null;          // voies : l'écurie choisie aux offres (voiture, budget)
+    const c = Career.start(1, hashStr(st.id + ':' + key + ':' + st.att), { cat: S.cat || 'kart', skill: sk, seasonLen: 1, raceLen: 1, rules, phys: D.phys });
+    c.storySlot = st.id; c.storyKey = key; c.ez = 0; c.contract = null; c.money = Math.round(S.money * (tm ? tm.money || 1 : 1) * D.pay / 50) * 50;
+    if (S.div) { c.div = S.div; c.sid = 1; }
     if (st.diff === 0) c.aids.assist = 2; else if (st.diff === 2) { c.aids.assist = 0; c.aids.hint = 0; }
-    c.rival = HIST_TEO; const dr = c.drivers[HIST_TEO]; if (dr) Object.assign(dr, { name: 'Téo Brandt', skill: TEO_SK[key] || 0.86, pot: 0.95, trait: 'fra', aggr: 0.5 });
+    c.rival = HIST_TEO; const dr = c.drivers[HIST_TEO]; if (dr) Object.assign(dr, R.w === 'teo' ? { name: 'Téo Brandt', skill: TEO_SK[key] || 0.86, pot: 0.95, trait: 'fra', aggr: 0.5 } : { name: rivalName(S), skill: R.sk || 0.88, pot: 0.95, trait: R.trait || 'agg', aggr: R.aggr != null ? R.aggr : 0.55 });
     c.driver = Object.assign({}, c.driver || {}, { name: st.name, num: st.num });
     if (key === 's3') { if (st.flags.car_sprint) setCar(c, 'sprint'); else if (st.flags.car_muscle) setCar(c, 'muscle'); }
+    if (tm && tm.car && tm.car !== 'std') setCar(c, tm.car);
+    if (S.achIn) award(S.achIn);          // trophée à l'entrée d'une étape (15zt : « Marche franchie »)
     mail(c, key);
     return c;
   }
   /* bonus des choix de la saison (conseil d'Odile ou de Sam, entraînement) : petits et visibles dans la carte du QG */
   function bonus(st, key) {
-    return { grip: key === 's1' && st.flags.tip_odile ? 0.005 : 0, accel: (key === 's1' && st.flags.tip_sam ? 0.01 : 0) + (st.flags['form_' + key] ? 0.005 : 0) };
+    const b = { grip: key === 's1' && st.flags.tip_odile ? 0.005 : 0, accel: (key === 's1' && st.flags.tip_sam ? 0.01 : 0) + (st.flags['form_' + key] ? 0.005 : 0), tags: [] };
+    const S = HIST_SEASONS[key];
+    for (const x of (S && S.bonus) || []) if (st.flags[x.f]) { b.grip += x.grip || 0; b.accel += x.accel || 0; if (x.tag) b.tags.push(x.tag); }          // lot 8 : conseils et choix propres à une saison (S.bonus)
+    return b;
   }
   /* après une manche de la saison d'histoire : compteurs, réputation, trophées, sponsor */
   function afterRace(cr, cs, v) {
     const st = ofCareer(cr); if (!st || !cs) return null;
-    const out = !cs.rank, rank = cs.rank, C = st.cur, key = cr.storyKey, L = { s1: 0, s2: 1, ice: 0, s3: 2 }[key] || 0, x = { dr: 0, spon: 0 };
+    const out = !cs.rank, rank = cs.rank, C = st.cur, key = cr.storyKey, S = HIST_SEASONS[key], L = S && S.lv != null ? S.lv : { s1: 0, s2: 1, ice: 0, s3: 2 }[key] || 0, x = { dr: 0, spon: 0 };
     C.n++; if (!out && rank === 1) { C.w++; st.wins++; } if (!out && rank <= 3) C.pod++; if (cs.beat) C.teo++;
     let dr = 0; if (!out && rank === 1) dr = 3 + L; else if (!out && rank <= 3) dr = 1 + (L > 0 ? 1 : 0); else if (out) dr = -1;
     if (key === 'ice') dr = Math.round(dr / 2);
@@ -163,21 +186,24 @@ const Hist = (() => {
     if (!out && rank === 1 && v && v.sky === 'night') award('h_night');
     if (!out && rank === 1 && key === 'ice') award('h_ice');
     if (st.flags.sp_pain && /^s[23]$/.test(key) && !out) { x.spon = Math.round(200 * HIST_DIFF[st.diff].pay / 10) * 10; cr.money += x.spon; }
+    for (const sp of (S && S.spon) || []) if (st.flags[sp.f] && !out) { const v = Math.round(sp.pay * HIST_DIFF[st.diff].pay / 10) * 10; x.spon += v; x.sponN = sp.n; cr.money += v; }          // lot 8 : sponsors des voies
     st.played = Date.now();
     return x;
   }
   /* bilan d'une saison terminée (cr.summary posé par Career.endSeason) : rien n'est appliqué ici */
   function endOf(st, cr) {
     const key = cr.storyKey, S = HIST_SEASONS[key], sm = cr.summary || { rank: 0, pts: 0 };
-    const r = { rank: sm.rank, teo: st.cur.teo, w: st.cur.w, pod: st.cur.pod }, g = goals(st, key), chk = check(g, r), title = sm.rank === 1;
+    const r = { rank: sm.rank, teo: st.cur.teo, w: st.cur.w, pod: st.cur.pod }, g = goals(st, key), chk = check(g, r, S), title = sm.rank === 1;
     const outcome = !S.goals || chk.ok ? 'ok' : st.att < 1 ? 'fail' : 'forced';          // une seule saison de rebond, puis l'histoire avance
     const dr = S.goals ? (outcome === 'ok' ? 5 + (title ? 5 : 0) : outcome === 'fail' ? -5 : 0) : 2;
     return { key, S, r, pts: sm.pts, g, chk, title, outcome, dr, next: outcome === 'fail' ? key : S.next };
   }
   function commitEnd(st, cr, e) {
-    st.hist.push({ k: e.key, att: st.att, rank: e.r.rank, pts: e.pts || 0, w: e.r.w, pod: e.r.pod, teo: e.r.teo, ok: e.outcome !== 'fail' && e.chk.ok ? 1 : 0, title: e.title ? 1 : 0 }); while (st.hist.length > 12) st.hist.shift();
+    st.hist.push({ k: e.key, att: st.att, rank: e.r.rank, pts: e.pts || 0, w: e.r.w, pod: e.r.pod, teo: e.r.teo, ok: e.outcome !== 'fail' && e.chk.ok ? 1 : 0, title: e.title ? 1 : 0 }); while (st.hist.length > 30) st.hist.shift();          // lot 8 : toute la carrière (acte 1 + une voie), comme la sauvegarde
     st.rep = clamp(st.rep + e.dr, 0, 100);
-    if (e.title) { st.flags['t_' + e.key] = 1; const a = { s1: 'h_club', s2: 'h_reg', s3: 'h_nat' }[e.key]; if (a) award(a); }
+    if (e.title) { st.flags['t_' + e.key] = 1; const a = { s1: 'h_club', s2: 'h_reg', s3: 'h_nat' }[e.key] || e.S.ach; if (a) award(a); }
+    if (st.att > 0 && e.chk.ok && e.S.goals) award('h_rebond');          // lot 8 : objectif rempli après une saison de rebond (trophée « Rebond »)
+    if (e.S.onEnd) e.S.onEnd(st, e);
     st.cur = { n: 0, teo: 0, w: 0, pod: 0 };
     if (cr) { cr.summary = null; Save.deleteCareer(cr.id); } st.cid = '';
     if (e.outcome === 'fail') st.att = 1; else st.att = 0;
@@ -191,7 +217,7 @@ const Hist = (() => {
     if (S && cr) return T(S.t) + (st.att ? ' · ' + T('saison de rebond') : '') + ' · ' + T('manche {a}/{b}', { a: Math.min(cr.round + 1, S.cal.length), b: S.cal.length });
     return T(HIST_STAGES[st.stage] || '');
   }
-  return { list, get, ofCareer, season, careerOf, create, remove, goals, goalsText, check, live, scene, due, params, award, applyFx, commit, autoPlay, venue, makeCareer, bonus, afterRace, endOf, commitEnd, where, hashStr,
+  return { list, get, ofCareer, season, careerOf, create, remove, goals, goalsText, check, live, scene, due, params, award, applyFx, commit, autoPlay, venue, makeCareer, bonus, afterRace, endOf, commitEnd, where, hashStr, rivalOf, rivalName, setCar,
     get auto() { return auto; }, set auto(v) { auto = v; } };
 })();
 
@@ -277,8 +303,8 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     maison: '<path d="M520 160h560v460H520z" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="22"/><path d="M800 160v460M520 390h560" stroke="rgba(0,0,0,.3)" stroke-width="12"/><path d="M0 900V720h1600v180z"/><path d="M1180 720V520h40v200zM1150 520h100l-30-90h-40z" opacity=".8"/>',
     gala: '<path d="M0 0h220q-40 450 40 900H0zM1600 0h-220q40 450-40 900h260z"/><path d="M800 0v120" stroke="rgba(0,0,0,.4)" stroke-width="6"/><g fill="rgba(255,236,170,.28)"><circle cx="800" cy="150" r="34"/><circle cx="740" cy="140" r="20"/><circle cx="860" cy="140" r="20"/><circle cx="700" cy="120" r="12"/><circle cx="900" cy="120" r="12"/></g><path d="M0 900V760h1600v140z"/>'
   };
-  const decor = (at) => '<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="rgba(0,0,0,.28)">' + (DECOR[at] || '') + '</g></svg>';
-  const place = (at) => (at === 'maison' ? HIST_WHO.fam.n : at === 'gala' ? HIST_STAGES.gala : HIST_VEN[at] ? HIST_VEN[at].name : '');
+  const decor = (at) => '<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="rgba(0,0,0,.28)">' + (DECOR[at] || (typeof HIST_DECOR2 !== 'undefined' && HIST_DECOR2[at]) || '') + '</g></svg>';          // lot 8 : décors des voies (HIST_DECOR2)
+  const place = (at) => (at === 'maison' ? HIST_WHO.fam.n : at === 'gala' ? HIST_STAGES.gala : typeof HIST_PLACES !== 'undefined' && HIST_PLACES[at] ? HIST_PLACES[at] : HIST_VEN[at] ? HIST_VEN[at].name : '');
   const portrait = (k) => '<svg viewBox="0 0 100 120" aria-hidden="true">' + (k === 'hero' ? heroFace() : W(k) ? face(W(k).f) : '') + '</svg>';
 
   /* ----- lecteur de scènes ----- */
@@ -385,10 +411,10 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
       T('Trois saisons de karting, puis un choix qui décide de ta carrière : l\'ovale ou la vitesse.') + '</span><small>' + T('Commencer une histoire ▸') + '</small></div></div>';
     let h = '';
     for (const st of L) {
-      const done = st.stage === 'wait', lic = st.lic ? T('licence {l}', { l: LIC_NAMES[st.lic] }) : T('sans licence');
+      const done = st.stage === 'owait', lic = st.lic ? T('licence {l}', { l: LIC_NAMES[st.lic] }) : T('sans licence');
       h += '<div class="shcard hslot' + (done ? ' hdone' : '') + '"><div class="hsl"><div class="hsav">' + portrait('hero') + '</div><div><b>' + escH(st.name) + '</b><span>' + escH(Hist.where(st)) + '</span>' +
         '<small>' + escH(T(HIST_DIFF[st.diff].n)) + ' · ' + escH(lic) + ' · ' + T('réputation {n}', { n: st.rep }) + ' · ' + (st.wins === 1 ? T('1 victoire') : T('{n} victoires', { n: st.wins })) + '</small></div></div>' +
-        '<div class="shrow"><div class="btn' + (done ? ' alt' : '') + '" data-sh="h:go:' + st.id + '" role="button">' + T(done ? 'REVOIR LA FIN DE L\'ACTE 1' : 'CONTINUER') + '</div><div class="chip danger" data-sh="h:del:' + st.id + '" role="button">' + T('Supprimer') + '</div></div></div>';
+        '<div class="shrow"><div class="btn' + (done ? ' alt' : '') + '" data-sh="h:go:' + st.id + '" role="button">' + T(done ? 'REVOIR LA FIN' : 'CONTINUER') + '</div><div class="chip danger" data-sh="h:del:' + st.id + '" role="button">' + T('Supprimer') + '</div></div></div>';
     }
     if (L.length < HIST_MAX) h += '<div class="shcard" data-sh="h:new" role="button"><b>' + T('NOUVELLE HISTOIRE') + '</b><span>' + T('Repartir du kart de location, avec un autre pilote ou une autre difficulté.') + '</span><small>' + T('Emplacement {a}/{b} libre', { a: L.length + 1, b: HIST_MAX }) + '</small></div>';
     return h;
@@ -409,7 +435,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
   };
   const lp = G.lastPlay;
   G.lastPlay = function () {
-    const A = lp.call(this), s = Hist.list().filter((x) => x.stage !== 'wait').sort((a, b) => b.played - a.played)[0], B = s ? { k: 'story', id: s.id, at: s.played || 0 } : null;
+    const A = lp.call(this), s = Hist.list().filter((x) => x.stage !== 'owait').sort((a, b) => b.played - a.played)[0], B = s ? { k: 'story', id: s.id, at: s.played || 0 } : null;
     return !A ? B : !B ? A : (B.at >= A.at ? B : A);
   };
 
@@ -447,7 +473,10 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     const st = Hist.get(id); if (!st) { this.showStory(); return; }
     st.played = Date.now(); this.root.meta.paint.num = st.num; this.applyPaint && this.applyPaint(); this.persist();
     if (st.stage === 'pro') return this.histPro(st);
-    if (st.stage === 'gala' || st.stage === 'wait') return this.histGala(st);
+    if (st.stage === 'gala') return this.histGala(st);
+    if (st.stage === 'wait' || st.stage === 'fork') return this.histFork(st);          // lot 8 : l'embranchement (avant : « À suivre »)
+    if (st.stage === 'ofin') return this.histFinal(st);
+    if (st.stage === 'owait') return this.histEnd(st);
     if (st.stage === 'ice' && st.ice !== 1) return this.histAdvance(st, 'ice');
     const cr = Hist.careerOf(st);
     if (!cr || cr.storyKey !== st.stage) return this.histSeason(st, st.stage);          // saison perdue (sauvegarde abîmée) : elle repart, jamais d'impasse
@@ -470,6 +499,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
   };
   /* résultat d'une course du prologue (appelé au règlement ; le pilote simulé l'appelle directement) */
   Hist.proResult = function (st, k, res) {
+    const D = HIST_PRO[k]; if (D && D.result) { D.result(st, res || {}); st.played = Date.now(); return; }          // lot 8 : course finale d'une voie
     if (k === 1) { if (res && res.beat) st.flags.p_beat = 1; else delete st.flags.p_beat; }
     st.pro = Math.max(st.pro, k + 1); st.played = Date.now();
   };
@@ -488,24 +518,43 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
       st.stage = 's3'; return this.histSeason(st, 's3');
     }
     if (key === 'gala') return this.histGala(st);
+    if (key === 'ofin') return this.histFinal(st);
     return this.histSeason(st, key);
   };
   G.histGala = function (st) {
-    const end = () => { st.stage = 'wait'; this.persist(); this.histWait(st); };
+    const end = () => { st.stage = 'fork'; this.persist(); this.histFork(st); };
     if (st.stage === 'gala' || !st.seen.gala) { st.stage = 'gala'; this.persist(); return this.histPlay(st, Hist.scene('gala'), end); }
     end();
   };
-  /* « À suivre » : l'acte 1 s'arrête après le gala, jusqu'à l'embranchement (lot 10) */
-  G.histWait = function (st) {
-    const S = { id: '', at: 'gala', cards: [{ bilan: this.histRecap(st) }, { t: T('La suite de ton histoire, l\'embranchement entre l\'ovale et la vitesse, arrive dans une prochaine version. Ton histoire est sauvegardée là où elle s\'arrête.') }] };
+  /* l'embranchement (lot 8 : version courte, la question d'Odile ; les deux séances et la tendance arrivent au lot 10) */
+  G.histFork = function (st) {
+    const back = () => { if (this.mode === 'career') this.setMode('quick'); this.showStory(); };
+    st.stage = 'fork';
+    this.histPlay(st, Hist.scene('fork'), () => {
+      const nx = st.path && HIST_PATHS[st.path];
+      if (!nx) { this.persist(); return back(); }          // voie pas encore ouverte : l'histoire attend à l'embranchement
+      st.att = 0; this.persist(); this.histAdvance(st, nx);
+    });
+  };
+  /* la course finale d'une voie (course spéciale, comme le prologue), puis la fin */
+  G.histFinal = function (st) {
+    const F = HIST_FINAL[st.path]; st.stage = 'ofin'; if (!F) { st.stage = 'owait'; return this.histEnd(st); }
+    if (!st.flags.f_done) { const go = () => this.histRace(st, F.k); return st.seen[F.pre] ? go() : this.histPlay(st, Hist.scene(F.pre), go); }
+    this.histPlay(st, Hist.scene(F.post), () => { st.stage = 'owait'; this.persist(); this.histEnd(st); });
+  };
+  /* fin d'une voie : le récapitulatif, puis l'attente de l'épilogue */
+  G.histEnd = function (st) {
+    const S = { id: '', at: 'gala', cards: [{ bilan: this.histRecap(st) }, { t: T('L\'épilogue (ton écurie, la relève, le Hall of Fame) arrive dans une prochaine version. Ton histoire est sauvegardée là où elle s\'arrête.') }] };
     this.histPlay(st, S, () => { if (this.mode === 'career') this.setMode('quick'); this.showStory(); });
   };
+  G.histWait = G.histFork;
   G.histRecap = function (st) {
     const row = (a, b) => '<div class="row2"><span>' + a + '</span><em>' + b + '</em></div>';
-    let h = '<h3>' + T('ACTE 1 · LE KARTING') + '</h3>';
+    let h = '<h3>' + T(st.path === 'O' ? 'TON HISTOIRE · LA VOIE OVALE' : 'ACTE 1 · LE KARTING') + '</h3>';
     for (const x of st.hist) h += row(escH(T(HIST_SEASONS[x.k].t)) + (x.att ? ' · ' + T('rebond') : ''), x.rank ? ord(x.rank) + (x.title ? ' ★' : '') + ' · ' + T('{n} vict.', { n: x.w }) : '—');
     h += row(T('Licence'), st.lic ? LIC_NAMES[st.lic] : '—') + row(T('Réputation'), st.rep) + row(T('Victoires'), st.wins);
     h += row('Téo Brandt', T('respect {a} · rivalité {b}', { a: st.rel.teo, b: st.rel.riv })) + row('Odile Marchal', (st.rel.odile > 0 ? '+' : '') + st.rel.odile);
+    if (st.path === 'O') for (const k of ['marcel', 'vic', 'nils']) h += row(HIST_WHO[k].n, (st.rel[k] > 0 ? '+' : '') + st.rel[k]);
     return h;
   };
 
@@ -516,8 +565,8 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     if (mode !== 'hist') return ss.call(this, mode, trackId, extra);
     const k = clamp(extra | 0, 0, HIST_PRO.length - 1), d = HIST_PRO[k], sid = this.special && this.special.sid;
     this.endSpecial(); this.cupDisc = null;
-    this.special = { id: 'hist', track: d.track, disc: 'kart', cfg: d, idx: k, sky: d.sky, sid: sid || (Hist.list()[0] || {}).id };
-    this.setMode('quick'); this.trackOverride = d.track; this.raceDiscId = 'kart'; this.dailyWeather = 0; this.hideTitle();
+    this.special = { id: 'hist', track: d.track, disc: d.disc || 'kart', cfg: d, idx: k, sky: d.sky, sid: sid || (Hist.list()[0] || {}).id };
+    this.setMode('quick'); this.trackOverride = d.track; this.raceDiscId = d.disc || 'kart'; this.dailyWeather = 0; this.hideTitle();
     this._hp = { k: 0, st: {}, lap: 1, grass: -99, said: {} };
     this.startRace(); const R = this.race; R.state = 'grid'; R.t = 0; this.hideGarage();
   };
@@ -527,11 +576,12 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
   Modes.setup = function (Gm, sp) {
     if (sp.id !== 'hist') return msu.call(this, Gm, sp);
     const d = sp.cfg, R = Gm.race, p = Gm.player, st = Hist.get(sp.sid), D = HIST_DIFF[st ? st.diff : 1];
-    R.laps = d.laps; setPhysMode(D.phys);
+    R.laps = d.laps || Math.max(3, Math.round(d.sec / lapRef(Track.def, d.disc || 'kart'))); setPhysMode(D.phys);
     { const dk = diffFromSkill(clamp(d.skill + D.skill, 5, 95)); Diff.pace = dk.pace; Diff.mist = dk.mist; Diff.line = dk.line; }
     for (const c of Gm.cars) if (c !== p && c.idx >= d.field && !c.absent) { c.gone = true; c.out = true; c.absent = true; c.group.visible = false; }
     Gm.fieldN = d.field;
     if (d.kind === 'tuto') { Rules.regrid(Gm, [p]); Gm.updateRanking(); return; }
+    if (d.setup) return d.setup(Gm, st, p);          // lot 8 : course finale d'une voie (15zt)
     const teo = Gm.cars[HIST_TEO], rest = Gm.cars.filter((c) => c !== p && c !== teo && !c.absent);
     for (const c of rest) if (c.ai) c.ai.skill = 0.22 + 0.3 * Career.skillOf(7, c.id);
     if (teo && teo.ai) { teo.name = 'Téo Brandt'; teo.tag = 'BRA'; teo.ai.skill = 0.94; teo.ai.aggr = st ? clamp(0.4 + 0.05 * st.rel.riv, 0.1, 0.8) : 0.45; }
@@ -541,8 +591,8 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
   G.settleSpecial = function () {
     const sp = this.special; if (!sp || sp.id !== 'hist') return sts.call(this);
     const p = this.player, out = p.out, rank = out ? 0 : (p.finishPos || p.rank), teo = this.cars[HIST_TEO], st = Hist.get(sp.sid);
-    const beat = sp.idx === 1 && !out && !!teo && (teo.out || !teo.finished || rank < (teo.finishPos || teo.rank));
-    if (st) { Hist.proResult(st, sp.idx, { beat }); this.persist(); }
+    const beat = sp.idx >= 1 && !out && !!teo && (teo.out || !teo.finished || rank < (teo.finishPos || teo.rank));
+    if (st) { Hist.proResult(st, sp.idx, { beat, rank, out, teo: !!teo && !out && (teo.out || !teo.finished || rank < (teo.finishPos || teo.rank)) }); this.persist(); }
     this.report = { special: { id: 'hist', hist: { k: sp.idx, rank, beat, best: p.bestLap }, medal: 0, rank, out, res: null }, rank, out, retired: p.retired, payPos: 0, passes: this.passes, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: this.raceSpent, money: this.profile.money };
   };
   const drr = G.drawResults;
@@ -551,10 +601,11 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     let h = '';
     if (r.special && r.special.hist) {
       const x = r.special.hist; $('againTxt').textContent = T('RECOMMENCER'); $('btnGarage').textContent = T('CONTINUER L\'HISTOIRE');
-      h = '<div class="g"><span>' + T('Prologue · {t}', { t: T(x.k === 0 ? 'trois tours aux Tilleuls' : 'la mini-course') }) + '</span><em>' + (x.k === 1 ? (x.rank ? ord(x.rank) : T('abandon')) : (isFinite(x.best) ? x.best.toFixed(2) + ' s' : '')) + '</em></div>' +
-        (x.k === 1 ? '<div class="note">' + T(x.beat ? 'Tu as fini devant Téo.' : 'Téo a fini devant toi.') + '</div>' : '');
+      const D = HIST_PRO[x.k] || {};
+      h = '<div class="g"><span>' + (D.t ? T(D.t) : T('Prologue · {t}', { t: T(x.k === 0 ? 'trois tours aux Tilleuls' : 'la mini-course') })) + '</span><em>' + (x.k >= 1 ? (x.rank ? ord(x.rank) : T('abandon')) : (isFinite(x.best) ? x.best.toFixed(2) + ' s' : '')) + '</em></div>' +
+        (x.k >= 1 ? '<div class="note">' + T(x.beat ? 'Tu as fini devant Téo.' : 'Téo a fini devant toi.') + '</div>' : '');
     } else if (r.career && this.mode === 'career') {
-      const st = Hist.ofCareer(this.career); if (st) h = '<div class="g"><span>' + T('Téo Brandt') + '</span><em>' + (r.career.rivalRank ? ord(r.career.rivalRank) : T('abandon')) + (r.career.beat ? ' · ' + T('battu') : '') + '</em></div>' + (r.hist && r.hist.spon ? '<div class="g"><span>' + T('Boulangerie Fournier') + '</span><em>+' + fmtMoney(r.hist.spon) + '</em></div>' : '') + (r.hist && r.hist.dr ? '<div class="note">' + T('Réputation {d}', { d: (r.hist.dr > 0 ? '+' : '') + r.hist.dr }) + '</div>' : '');
+      const st = Hist.ofCareer(this.career); if (st) h = '<div class="g"><span>' + escH(Hist.rivalName(Hist.season(this.career))) + '</span><em>' + (r.career.rivalRank ? ord(r.career.rivalRank) : T('abandon')) + (r.career.beat ? ' · ' + T('battu') : '') + '</em></div>' + (r.hist && r.hist.spon ? '<div class="g"><span>' + escH(r.hist.sponN ? T(r.hist.sponN) : T('Boulangerie Fournier')) + '</span><em>+' + fmtMoney(r.hist.spon) + '</em></div>' : '') + (r.hist && r.hist.dr ? '<div class="note">' + T('Réputation {d}', { d: (r.hist.dr > 0 ? '+' : '') + r.hist.dr }) + '</div>' : '');
     }
     let b = rg.querySelector('.hx'); if (!h) { if (b) b.remove(); return; }
     if (!b || b._h !== h) { if (b) b.remove(); rg.insertAdjacentHTML('beforeend', '<div class="m3x hx"></div>'); b = rg.querySelector('.hx'); b.innerHTML = h; b._h = h; }
@@ -587,8 +638,9 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     }
     if (!sp && Gm.mode === 'career' && Gm._hr) {
       const H = Gm._hr;
-      if (!H.go) { H.go = 1; Gm.histRadio('sam', Gm._hPact ? HIST_RADIO.pact : HIST_RADIO.go[H.n % HIST_RADIO.go.length]); }
-      if (p.lapNo === R.laps && R.laps > 1 && !H.last) { H.last = 1; Gm.histRadio('sam', HIST_RADIO.lastLap[H.n % 2]); }
+      const RO = H.o ? HIST_RADIO_O : HIST_RADIO;          // voies : la radio de l'ovale (15zt)
+      if (!H.go) { H.go = 1; Gm.histRadio('sam', Gm._hPact ? HIST_RADIO.pact : RO.go[H.n % RO.go.length]); }
+      if (p.lapNo === R.laps && R.laps > 1 && !H.last) { H.last = 1; Gm.histRadio('sam', RO.lastLap[H.n % 2]); }
       const P = Gm._hPact, teo = Gm.cars[HIST_TEO];
       if (P && teo && !teo.out && !teo.gone && !P.broke && Gm.time - R.greenTime > 8) {          // pacte : dépasser Téo avant le dernier tour, et rester devant 1,5 s, le rompt
         const ahead = p.rank < teo.rank, vt = Math.hypot(teo.vx, teo.vz), vp = Math.hypot(p.vx, p.vz);
@@ -605,9 +657,9 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
   G.startRace = function (seed) {
     const r = sr.apply(this, arguments);
     if (!isStory()) { this._hr = null; this._hPact = null; return r; }
-    const st = Hist.ofCareer(this.career), teo = this.cars[HIST_TEO];
-    if (teo && teo.ai && !teo.absent) teo.ai.aggr = clamp(teo.ai.aggr + 0.04 * st.rel.riv - 0.03 * st.rel.teo, 0.05, 1);
-    this._hr = { n: this.career.round + st.att, go: 0, last: 0 }; this._hPact = null;
+    const st = Hist.ofCareer(this.career), teo = this.cars[HIST_TEO], RV = Hist.rivalOf(Hist.season(this.career));
+    if (teo && teo.ai && !teo.absent) teo.ai.aggr = RV.w === 'teo' ? clamp(teo.ai.aggr + 0.04 * st.rel.riv - 0.03 * st.rel.teo, 0.05, 1) : clamp(teo.ai.aggr - 0.06 * (st.rel[RV.rk] || 0), 0.05, 1);          // le rival de la saison : plus correct quand vous vous respectez
+    this._hr = { n: this.career.round + st.att, go: 0, last: 0, o: (Hist.season(this.career) || {}).path === 'O' && typeof HIST_RADIO_O !== 'undefined' }; this._hPact = null;
     return r;
   };
   const br = G.beginRace;
@@ -674,14 +726,17 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
       const cards = [{ bilan: this.histBilan(st, e) }].concat(e.title && E.title ? E.title : [], E[e.outcome] || E.ok || []);
       this.histPlay(st, { id: '', at: HIST_VEN[S.cal[S.cal.length - 1]].at, cards }, () => {
         if (e.key === 'ice') st.flags.ice_done = 1;
-        const nx = Hist.commitEnd(st, cr, e); this.persist(); this.histAdvance(st, nx);
+        const go = () => { const nx = Hist.commitEnd(st, cr, e); this.persist(); this.histAdvance(st, nx); };
+        const off = e.outcome !== 'fail' && Hist.offers ? Hist.offers(st, e) : null;          // lot 8 : les offres d'écuries pour l'étape suivante (voies)
+        if (off) this.histPlay(st, off, () => { if (Hist.renew && Hist.renew(st, e)) e.next = e.key; go(); }); else go();
       });
     });
   };
   G.histBilan = function (st, e) {
     const row = (a, b, cls) => '<div class="row2' + (cls ? ' ' + cls : '') + '"><span>' + a + '</span><em>' + b + '</em></div>';
     let h = '<h3>' + T('BILAN · {t}', { t: T(e.S.t).toUpperCase() }) + '</h3>' + row(T('Classement final'), (e.r.rank ? ord(e.r.rank) : '—') + ' · ' + T('{n} pts', { n: e.pts || 0 }));
-    h += row(T('Victoires · podiums'), e.r.w + ' · ' + e.r.pod) + row(T('Devant Téo'), T('{n} manches sur {t}', { n: e.r.teo, t: e.S.cal.length }));
+    const rv = Hist.rivalOf(e.S).w === 'teo' ? T('Devant Téo') : T('Devant {r}', { r: Hist.rivalName(e.S) });
+    h += row(T('Victoires · podiums'), e.r.w + ' · ' + e.r.pod) + row(rv, T('{n} manches sur {t}', { n: e.r.teo, t: e.S.cal.length }));
     e.chk.alts.forEach((alt, i) => { if (i) h += '<div class="hor">' + T('ou') + '</div>'; for (const x of alt) h += row((x.ok ? '✓ ' : '✗ ') + escH(x.t), x.v, x.ok ? 'ok' : 'no'); });
     h += row(T('Réputation'), st.rep + ' (' + (e.dr >= 0 ? '+' : '') + e.dr + ')');
     h += '<div class="note">' + T(e.outcome === 'ok' ? (e.S.goals ? 'Objectif rempli.' : 'Coupe terminée.') : e.outcome === 'fail' ? 'Objectif manqué : saison de rebond, avec un objectif plus doux.' : 'Objectif manqué, mais l\'histoire continue.') + '</div>';
@@ -689,12 +744,15 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
   };
   /* carte d'histoire du QG */
   G.histCard = function (st, cr) {
-    const S = HIST_SEASONS[cr.storyKey], g = Hist.goals(st, cr.storyKey), chk = Hist.check(g, Hist.live(st, cr)), b = Hist.bonus(st, cr.storyKey);
+    const S = HIST_SEASONS[cr.storyKey], g = Hist.goals(st, cr.storyKey), chk = Hist.check(g, Hist.live(st, cr), S), b = Hist.bonus(st, cr.storyKey);
     let h = '<div class="hcard hstory"><h3>' + T('HISTOIRE · {t}', { t: T(S.t).toUpperCase() }) + (st.att ? ' · ' + T('REBOND') : '') + '</h3>';
-    if (g) { h += '<div class="note">' + T('Objectif : {g}.', { g: Hist.goalsText(g) }) + '</div>'; chk.alts.forEach((alt, i) => { if (i) h += '<div class="hor">' + T('ou') + '</div>'; for (const x of alt) h += '<div class="wkstep"><b>' + (x.ok ? '✓' : '') + '</b><div><span>' + escH(x.t) + '</span><small>' + x.v + '</small></div></div>'; }); }
+    if (g) { h += '<div class="note">' + T('Objectif : {g}.', { g: Hist.goalsText(g, S) }) + '</div>'; chk.alts.forEach((alt, i) => { if (i) h += '<div class="hor">' + T('ou') + '</div>'; for (const x of alt) h += '<div class="wkstep"><b>' + (x.ok ? '✓' : '') + '</b><div><span>' + escH(x.t) + '</span><small>' + x.v + '</small></div></div>'; }); }
     else h += '<div class="note">' + T('Coupe facultative : rien à perdre, tout à apprendre.') + '</div>';
-    const tags = [st.lic ? T('licence {l}', { l: LIC_NAMES[st.lic] }) : T('sans licence'), T('réputation {n}', { n: st.rep }), T('Téo : respect {a}, rivalité {b}', { a: st.rel.teo, b: st.rel.riv }), 'Odile ' + (st.rel.odile > 0 ? '+' : '') + st.rel.odile];
-    if (b.grip) tags.push(T('conseil d\'Odile : +0,5 % d\'adhérence')); if (b.accel) tags.push(T('relances : +{n} % d\'accélération', { n: String(Math.round(b.accel * 1000) / 10).replace('.', I18N.lang === 'en' ? '.' : ',') }));
+    const sg = (k) => (k === 'team' ? T('équipe') : HIST_WHO[k] ? HIST_WHO[k].n.split(' ')[0] : k) + ' ' + (st.rel[k] > 0 ? '+' : '') + (st.rel[k] || 0);          // relation avec l'équipe (lot 8) : pas un personnage
+    const tags = S.path ? [typeof HIST_TEAMS !== 'undefined' && HIST_TEAMS[st.team] ? T(HIST_TEAMS[st.team].n) : '', T('réputation {n}', { n: st.rep })].concat((S.rels || ['marcel']).map(sg)).filter(Boolean)
+      : [st.lic ? T('licence {l}', { l: LIC_NAMES[st.lic] }) : T('sans licence'), T('réputation {n}', { n: st.rep }), T('Téo : respect {a}, rivalité {b}', { a: st.rel.teo, b: st.rel.riv }), 'Odile ' + (st.rel.odile > 0 ? '+' : '') + st.rel.odile];
+    for (const t of b.tags || []) tags.push(T(t));
+    if (b.grip && cr.storyKey === 's1') tags.push(T('conseil d\'Odile : +0,5 % d\'adhérence')); if (b.accel && !S.path) tags.push(T('relances : +{n} % d\'accélération', { n: String(Math.round(b.accel * 1000) / 10).replace('.', I18N.lang === 'en' ? '.' : ',') }));
     if (st.flags.sp_pain && /^s[23]$/.test(cr.storyKey)) tags.push(T('Boulangerie Fournier : 200 € par course finie')); if (st.flags.sp_garage && /^s[23]$/.test(cr.storyKey)) tags.push(T('Garage du Pont : pneus offerts'));
     return h + '<div class="tags">' + tags.map((t) => '<span class="tg">' + escH(t) + '</span>').join('') + '</div></div>';
   };
