@@ -1,0 +1,20 @@
+#!/usr/bin/env node
+'use strict';
+/* Petit serveur statique pour les bancs de test (aucune dépendance).
+   Usage : node tools/harness/serve.js [port]   (8765 par défaut) — sert la racine du dépôt. */
+const http = require('http'), fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..', '..'), port = +process.argv[2] || 8765;
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.ovm': 'application/octet-stream', '.bin': 'application/octet-stream' };
+function start(p, cb) {
+  const srv = http.createServer((req, res) => {
+    let u = decodeURIComponent(req.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html';
+    const f = path.normalize(path.join(root, u));
+    if (!f.startsWith(root)) { res.writeHead(403); return res.end(); }
+    fs.readFile(f, (e, b) => { if (e) { res.writeHead(404); return res.end('404'); } res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(b); });
+  });
+  srv.listen(p == null ? port : p, '127.0.0.1', () => cb && cb(srv));
+  return srv;
+}
+module.exports = { start, root };
+if (require.main === module) start(port, () => console.log('http://127.0.0.1:' + port + '/'));

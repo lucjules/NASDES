@@ -1,0 +1,38 @@
+#!/usr/bin/env node
+'use strict';
+/* Banc de courses : pour chaque discipline et chacun de ses circuits, une course complète en pilote automatique
+   (simulation à pas fixe, sans attendre l'affichage). Compte les erreurs, les arrivées, les abandons et les temps au tour.
+   Usage : node tools/harness/races.js [--out=races.json] [--max=40] [--laps=3] [--seeds=1] [--disc=stock,kart] [--phys=0]
+   Sert de banc de non-régression (« 201 courses » des audits : --seeds=… pour monter en nombre). */
+const L = require('./lib.js'), fs = require('fs');
+const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
+const out = arg('out', ''), max = +arg('max', 40), laps = +arg('laps', 3), seeds = +arg('seeds', 1), only = arg('disc', ''), phys = +arg('phys', 0), maxSec = +arg('secmax', 900);
+(async () => {
+  const br = await L.browser(), storage = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 1, qv: 3, phys } }) };
+  const { page, errs } = await L.open(br, 'menu=0&fixedres=1&seed=1', { storage });
+  const jobs = await page.evaluate(([only]) => { const out = []; for (const d of NASDES.DISCIPLINES) { if (only && !only.split(',').includes(d.id)) continue; for (const t of d.tracks) if (NASDES.TRACKS[t]) out.push([d.id, t]); } return out; }, [only]);
+  const res = []; let n = 0;
+  outer: for (let s = 1; s <= seeds; s++) for (const [disc, tid] of jobs) {
+    if (n++ >= max) break outer;
+    const e0 = errs.length;
+    const r = await page.evaluate(([disc, tid, seed, laps, maxSec]) => {
+      const G = NASDES.Game, AI = NASDES.AI; let err = null;
+      try {
+        G.raceDiscId = disc; G.trackOverride = tid; G.player._autoOn = false; G.startRace(seed); G.race.laps = laps;
+        G.player._autoOn = true; AI.make(G.player, G.rng, 0, false); const auto = (c, d) => AI.control(c, d, G); G.player.ctrl = auto; G.playerCtrl = auto;
+        const dt = 1 / 60; let i = 0;
+        for (; i < maxSec * 60; i++) { G.update(dt); if (G.player.finished || G.player.out || (G.race.state === 'finished' && G.race.endT > 3)) break; if (i % 600 === 0) G.render(); }
+        const p = G.player, act = G.cars.filter((c) => !c.absent), fin = act.filter((c) => c.finished);
+        return { disc, tid, seed, t: +G.race.t.toFixed(1), state: G.race.state, finished: !!p.finished, pos: p.finishPos || p.rank, best: +((p.bestLap || 0).toFixed(2)), cars: act.length, fin: fin.length, outs: act.filter((c) => c.out).length, caut: G.stats.cautions, err };
+      } catch (e) { return { disc, tid, seed, err: String(e && e.stack || e).split('\n').slice(0, 4).join(' | ') }; }
+    }, [disc, tid, s, laps, maxSec]);
+    r.pageErrs = errs.slice(e0);
+    res.push(r);
+    console.log([r.disc, r.tid, 's' + r.seed, r.finished ? 'fini P' + r.pos : 'NON FINI (' + r.state + ')', 'meilleur ' + r.best, 'abandons ' + r.outs, r.err || '', r.pageErrs.length ? 'ERR ' + r.pageErrs[0] : ''].join(' · '));
+  }
+  const bad = res.filter((r) => r.err || r.pageErrs.length), unfinished = res.filter((r) => !r.finished && !r.err);
+  console.log('\n' + res.length + ' courses · erreurs : ' + bad.length + ' · non finies : ' + unfinished.length);
+  if (out) fs.writeFileSync(out, JSON.stringify(res, null, 1));
+  await br.close(); L.close();
+  process.exit(bad.length ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(2); });
