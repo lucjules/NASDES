@@ -1,6 +1,6 @@
 # Plan d'évolution détaillé (v3) : OVALIA
 
-> **Statut** : plan, aucune ligne de code modifiée. Écrit le 8 décembre 2026 à partir de la documentation seulement (`README.md`, `docs/*.md`). Version courte : [`../PLAN_EVOLUTION.md`](../PLAN_EVOLUTION.md).
+> **Statut** : plan, aucune ligne de code modifiée. Documents 01 à 08 écrits le 8 décembre 2026 à partir de la documentation ; **document 09 écrit après lecture du code** (il corrige les points où la documentation et le code divergeaient). Version courte : [`../PLAN_EVOLUTION.md`](../PLAN_EVOLUTION.md).
 >
 > **Voix du document** : « **Je veux** » = ce que je décide d'obtenir. Le propriétaire n'a rien à fournir ni à décider, sauf les points marqués **[À TOI]**.
 
@@ -16,13 +16,14 @@
 | [`06-circuits.md`](06-circuits.md) | Les décors, puis tous les circuits un par un |
 | [`07-interface-son-camera.md`](07-interface-son-camera.md) | HUD, menus, habillage télé, caméras, replay, mode photo, son, musique |
 | [`08-feuille-de-route.md`](08-feuille-de-route.md) | Les 17 lots dans l'ordre, tâches, critères de réussite, risques |
+| [`09-carte-du-code.md`](09-carte-du-code.md) | **Où se fait chaque chose dans le code** (fichiers, fonctions, lignes) et **la méthode** pour chaque élément du plan ; réponses aux **[À CONFIRMER]** ; pièges connus ; fichiers touchés par lot |
 
 ## Étiquettes utilisées
 
 | Étiquette | Sens |
 |---|---|
 | **[DOC]** | Fait attesté par la documentation du projet |
-| **[À CONFIRMER]** | Dépend du code : à vérifier au lot 0 |
+| **[À CONFIRMER]** | Dépend du code : à vérifier au lot 0. **La plupart ont déjà reçu une réponse** par lecture du code : voir `09-carte-du-code.md` §1.2 |
 | **[À SOURCER]** | Valeur réelle (automobile) à recouper avec une source publique avant de l'inscrire dans une fiche |
 | **[À TOI]** | Seule décision ou validation qui te revient |
 

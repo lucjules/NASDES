@@ -62,7 +62,7 @@
 **Objectif** : porte **Histoire**, bouton **Saison personnalisée**, Course rapide à 7 onglets (`01-navigation.md`).
 
 **Tâches**
-- [ ] Accueil à 3 portes ; Entrée = « dernière partie jouée ».
+- [ ] Accueil à 4 portes (Histoire, Course rapide, Éditeur, Réglages : l'Éditeur existe déjà) ; Entrée = « dernière partie jouée ».
 - [ ] Hub Histoire avec cartes (vides tant que l'histoire n'existe pas : message « arrive bientôt »).
 - [ ] Saison personnalisée : migration des carrières en « Mes saisons », bandeau permanent.
 - [ ] Retrait de l'onglet Histoire de Course rapide ; titre par onglet ; indicateur de défilement.

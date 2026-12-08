@@ -16,7 +16,7 @@ Une région fictive, des lieux déjà dans le jeu :
 
 | Lieu | Rôle dans l'histoire |
 |---|---|
-| **Kartodrome des Tilleuls** | Là où tout commence. Club, gérant, premiers amis. |
+| **Kartodrome des Tilleuls** | Là où tout commence. Club d'Odile Marchal, premiers amis. (L'histoire actuelle commence à Kart Arena, `kart1` : le prologue peut garder ce lieu, voir `09-carte-du-code.md` §B.) |
 | **Valmont** | La ville du grand kartodrome international : la finale nationale. |
 | **Les Vignes, la Plage des Mouettes, les Docks** | Les manches régionales, à l'aube, au vent, de nuit. |
 | **Lac Blanc** | La coupe d'hiver sur glace. |
@@ -33,8 +33,8 @@ Les marques, équipes, sponsors et médias sont **inventés** (D8, D14).
 | Personnage | Rôle | Voix | Arc |
 |---|---|---|---|
 | **Le pilote** | Toi. Aucun genre imposé. | Peu de lignes ; les choix parlent. | Apprendre, choisir, tenir. |
-| **Téo Brandt** | Rival, déjà dans le jeu. Fils du gérant d'un kartodrome. Technique impeccable, fragile sous la pression. | Vif, sûr de lui, jamais méchant. | De la rivalité au respect. Prend **l'autre voie** que toi. |
-| **Gaston Perrin** | Gérant du kartodrome des Tilleuls. Premier mentor. | Bourru, drôle, direct. | Reste le point d'attache. Pose la question de l'embranchement. |
+| **Téo Brandt** | Rival, **déjà dans le jeu** (chapitres 2 à 8 actuels). **Fils du concessionnaire** : voiture neuve, camion-atelier, trois mécaniciens. Technique impeccable, fragile sous la pression. | Vif, sûr de lui, jamais méchant. | De la rivalité au respect. Prend **l'autre voie** que toi. |
+| **Odile Marchal** | **Déjà dans le jeu** (chapitre 1 de l'histoire actuelle, `js/15w-modes3.js`) : femme en bleu de travail qui chronomètre les karts de location ; ancienne préparatrice de voitures de course. Premier mentor. | Bourrue, drôle, directe. | Reste le point d'attache. Pose la question de l'embranchement. |
 | **Marcel Aubry** | Ancien champion de short track, mécanicien. Représente l'ovale. | Lent, chaleureux, anecdotes. | Te prend dans son garage si tu choisis l'ovale. |
 | **Inès Rocher** | Ingénieure de monoplaces. Représente la vitesse. | Précise, sèche, bienveillante. | Te prend dans son équipe si tu choisis la vitesse. |
 | **Sam** | Ton mécanicien puis ton ingénieur de piste, tout au long. | Calme, ironique. | Voix de la radio de course et des réglages. Reste dans ton écurie à la fin. |
@@ -66,12 +66,12 @@ Les marques, équipes, sponsors et médias sont **inventés** (D8, D14).
 | # | Scène | Contenu |
 |---|---|---|
 | 1 | Carte | *« Samedi, neuf heures quarante. Les grilles des Tilleuls s'ouvrent. Tu as douze ans, un casque trop grand et l'impression que tout le monde te regarde. »* |
-| 2 | Dialogue (Gaston) | *« Mentonnière serrée. Le kart ne fait pas de miracles : il fait ce que tu lui demandes. Tu me fais trois tours, sans te presser. »* |
-| 3 | **Jeu** | Trois tours d'apprentissage : gaz, frein, direction, trajectoire. Les 5 étapes du tutoriel actuel sont **dedans**, sans fenêtre de texte : des consignes courtes de Gaston à la radio. |
+| 2 | Dialogue (Odile) | *« Mentonnière serrée. Le kart ne fait pas de miracles : il fait ce que tu lui demandes. Tu me fais trois tours, sans te presser. »* |
+| 3 | **Jeu** | Trois tours d'apprentissage : gaz, frein, direction, trajectoire. Les 5 étapes du tutoriel actuel sont **dedans**, sans fenêtre de texte : des consignes courtes d'Odile à la radio. |
 | 4 | Dialogue (Téo) | *« T'inquiète, on tourne tous en rond au début. Moi, j'ai commencé à six ans. »* |
-| 5 | **Choix** | A. *« Moi, j'ai l'intention de gagner. »* (Téo : +1 rivalité) B. *« On verra ça sur la piste. »* (Téo : +1 respect) C. *« Six ans ? Tu devais pas toucher les pédales. »* (humour : Téo +1 rivalité, Gaston +1) |
+| 5 | **Choix** | A. *« Moi, j'ai l'intention de gagner. »* (Téo : +1 rivalité) B. *« On verra ça sur la piste. »* (Téo : +1 respect) C. *« Six ans ? Tu devais pas toucher les pédales. »* (humour : Téo +1 rivalité, Odile +1) |
 | 6 | **Jeu** | Mini-course de 5 tours contre 6 karts : Téo gagne, quoi que tu fasses (script d'IA). Tu termines 2e à 4e. |
-| 7 | Carte | Gaston : *« Il y a un championnat de club cet hiver. Ça coûte vingt euros la manche. Demande à tes parents. »* |
+| 7 | Carte | Odile : *« Il y a un championnat de club cet hiver. Ça coûte vingt euros la manche. Demande à tes parents. »* |
 
 **Pourquoi un script ?** Pour que Téo existe comme rival dès la première minute. Le joueur peut le battre dans le prologue, mais le jeu **lui donne une raison de revenir** (un tour rapide de Téo en dernier tour).
 
@@ -89,9 +89,9 @@ Les marques, équipes, sponsors et médias sont **inventés** (D8, D14).
 | **Épreuve annexe** (toutes les 3 manches) | Contre-la-montre aux Tilleuls ; départ ; grille inversée. |
 
 **Scènes**
-- **Avant M1** : Sam te montre comment lire le chronomètre. *Choix* : demander conseil à Gaston ou à Sam (aide : +petit bonus de réglages, ou +petit bonus de départ).
+- **Avant M1** : Sam te montre comment lire le chronomètre. *Choix* : demander conseil à Odile ou à Sam (aide : +petit bonus de réglages, ou +petit bonus de départ).
 - **Après M3** : Téo t'invite à dîner chez lui. *Choix* : accepter (relations +1) ou refuser pour t'entraîner (+1 forme).
-- **Avant la finale** : ta famille hésite à payer la dernière manche. *Choix* : t'engager à payer en lavant les karts (gain : pas d'effet immédiat, scène plus tard) ou demander un prêt de Gaston (mentor +1, dette de 0).
+- **Avant la finale** : ta famille hésite à payer la dernière manche. *Choix* : t'engager à payer en lavant les karts (gain : pas d'effet immédiat, scène plus tard) ou demander un prêt à Odile (mentor +1, dette de 0).
 
 ### S2 · Championnat régional (âge 13)
 
@@ -130,7 +130,7 @@ Les marques, équipes, sponsors et médias sont **inventés** (D8, D14).
 **Scènes**
 - **Avant M3 (nuit)** : Sam te montre à lire la piste dans la lumière des projecteurs. Apprentissage de la visibilité (repères de freinage).
 - **Après M5** : si **Alliance** en S2, Téo vient demander de l'aide pour une manche : *« Tu me dois bien une aspiration. »* *Choix* : l'aider (lui + la relation, toi : −1 place possible) ou refuser (relation −1, tu gagnes la liberté).
-- **Interlude glace** : Gaston te prête son vieux casque : *« Il a connu quatre champions et deux murs. »*
+- **Interlude glace** : Odile te prête son vieux casque : *« Il a connu quatre champions et deux murs. »*
 - **Avant M10** : Marcel et Inès sont tous deux dans les tribunes. Tu les vois, sans savoir qui ils sont. (Les deux scènes de l'embranchement les présentent.)
 
 ### Interludes facultatifs (acte 1)
@@ -193,23 +193,23 @@ Chiffres déjà mesurés par le jeu ou facilement mesurables **[À CONFIRMER]**.
 
 ### 6.6 Le gala (la question)
 
-Lieu : salle des fêtes de Valmont, remise des prix. Gaston monte sur la scène.
+Lieu : salle des fêtes de Valmont, remise des prix. Odile monte sur la scène.
 
 **Version indirecte (par défaut)**
-> **Gaston** — *« Trois ans que je te regarde tourner. Les gens diront que l'un tourne en rond et que l'autre va vite. Ils ont tort sur les deux. Alors dis-moi seulement : qu'est-ce qui te donne des frissons ? »*
+> **Odile** — *« Trois ans que je te regarde tourner. Les gens diront que l'un tourne en rond et que l'autre va vite. Ils ont tort sur les deux. Alors dis-moi seulement : qu'est-ce qui te donne des frissons ? »*
 >
 > **Carte A** — *« Être à vingt centimètres du pare-chocs de trente voitures, pendant des heures, et me battre roue contre roue. »* **→ Voie Ovale**
 >
 > **Carte B** — *« Être seul face au chrono, à la limite, dans un virage que personne ne prend aussi vite que moi. »* **→ Voie Vitesse**
 
 **Version directe (ta formulation)**
-> **Gaston** — *« Question simple. Tu préfères aller en rond… ou aller vite ? »*
+> **Odile** — *« Question simple. Tu préfères aller en rond… ou aller vite ? »*
 
 **Je recommande la version indirecte** (« pas direct mais clair »), mais les deux textes sont écrits et un réglage de l'**option développeur** permet de choisir. **[À TOI]** : le texte final.
 
 ### 6.7 La confirmation
 
-Gaston : *« Tu es sûr ? Tu peux changer plus tard. Une équipe d'une autre catégorie te contactera si tu lui plais. Ça te coûtera une saison de rebond, c'est tout. »* **Oui / Je réfléchis.**
+Odile : *« Tu es sûr ? Tu peux changer plus tard. Une équipe d'une autre catégorie te contactera si tu lui plais. Ça te coûtera une saison de rebond, c'est tout. »* **Oui / Je réfléchis.**
 
 Le jeu enregistre **un point de reprise** juste avant ce choix (D5, voir §8.4).
 
@@ -311,7 +311,7 @@ Famille (S1, S2), puis sponsors et équipes. Les prix s'échelonnent par catégo
 
 ## 9. Épilogue et après
 
-- **Titre** de la voie : scène de remise, 4 cartes, retrouvailles avec Gaston, Téo, Marcel / Inès.
+- **Titre** de la voie : scène de remise, 4 cartes, retrouvailles avec Odile, Téo, Marcel / Inès.
 - **Choix** : **continuer** (saison suivante, forme physique qui baisse après 32 ans [DOC]), **fonder ton écurie** [DOC], **prendre ta retraite**.
 - **Relève** [DOC] : un jeune entre dans ton écurie ; tu joues ses premières saisons en **mode manager** [DOC]. Ou on rejoue l'**embranchement** (bouton « Revivre l'embranchement », voir `01-navigation.md` §2) pour tester l'autre voie.
 - **Hall of Fame** [DOC] : fiche de l'histoire (parcours, voie, titres, rivalités).

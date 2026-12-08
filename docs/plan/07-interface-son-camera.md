@@ -136,7 +136,7 @@ Tous les sons sont **générés** (WebAudio) [DOC] : pas d'échantillons à four
 - **Ingénieur / spotter** [DOC : radio et commentateurs] : phrases courtes, **mise en tonalité par situation** (calme, tendu, urgent).
 - **Spotter d'ovale** : *« Libre à l'intérieur… voiture à l'extérieur… trois de front… »*.
 - **Appels de stratégie** : *« Fenêtre d'arrêt ouverte dans 3 tours. Pluie dans 8 minutes. »*
-- **Histoire** : voix de Sam, Gaston, Marcel, Inès pendant la course.
+- **Histoire** : voix de Sam, Odile, Marcel, Inès pendant la course.
 - Voix : **synthèse du navigateur** [DOC : la qualité varie]. Je veux une **voix de secours** (bip et texte) si aucune voix de qualité n'est disponible.
 
 ### 4.6 Musique

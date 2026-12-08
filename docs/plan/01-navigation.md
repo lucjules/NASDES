@@ -1,11 +1,11 @@
 # 01 · Navigation, écrans et sauvegarde
 
-> Base : README (« L'accueil a trois portes : Carrières, Course rapide, Réglages. Entrée reprend la dernière carrière. »), `AUDIT_4.md` §interface, `AUDIT_JOUEUR.md`, `AUDIT_7.md` (433 boutons). Tout ce qui touche au code est **[À CONFIRMER]** au lot 0.
+> Base : README (« L'accueil a trois portes… »), `AUDIT_4.md` §interface, `AUDIT_JOUEUR.md`, `AUDIT_7.md` (433 boutons). **Correction par le code** : l'accueil a en réalité **quatre portes** (Carrières `#tPlay`, Course rapide `#tQuick`, Éditeur `#tEditor`, Réglages `#tSettings` ; `index.html:85-88`) et Course rapide a **8 onglets** (Course, À deux, Contre-la-montre, Défi du jour, Défis de la semaine, Championnat, Histoire, Éditeur ; `js/15i-quick.js:10`, `js/15w-modes3.js:7`, `js/15x-editor.js:291`). La carte du code est dans `09-carte-du-code.md`.
 
 ## 1. L'accueil
 
 ### Ce que je veux
-- **Trois portes** : **Histoire** (en premier, la plus grande), **Course rapide**, **Réglages**.
+- **Quatre portes** : **Histoire** (en premier, la plus grande), **Course rapide**, **Éditeur** (déjà présent aujourd'hui, on le garde), **Réglages**.
 - **Fond vivant** : un paddock rendu par le moteur du jeu (lumière de fin d'après-midi, voiture du joueur dans **sa livrée**, mécaniciens qui travaillent, drapeaux qui bougent). Il change selon la dernière partie : un kart devant un kartodrome si on est en karting, une monoplace au crépuscule si on est en Grand Prix. Un seul décor est chargé à la fois (budget mémoire).
 - **Carte « Continuer »** en haut à droite : *« Histoire · Saison 2 · Manche 4 sur 8 · 3e · Prochain : Docks, de nuit »*. **Entrée** fait ce que la carte annonce.
 - **Entrée reprend la dernière partie jouée**, histoire ou saison personnalisée (aujourd'hui : « la dernière carrière »).
