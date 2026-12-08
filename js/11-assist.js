@@ -13,10 +13,10 @@ const Assist = (() => {
   let lane = 0, laneOn = false, level = 0, act = 0, sMem = 0;
   /* vitesse maximale tenable d'ici 260 m dans le couloir latT (limite d'adhérence × k, avec anticipation du freinage) */
   function limitAhead(car, grip, latT, k) {
-    const s = car.pj.s, a = car.P.aero || 0, g0 = a ? grip / aeroF(a, car.vf) : grip; let best = 1e9;          // appui : adhérence à la vitesse du virage
+    const s = car.pj.s, a = car.P.aero || 0, gf = grip / (_p.bankK || 1), g0 = a ? gf / aeroF(a, car.vf) : gf, rb = Phys.real; let best = 1e9;          // appui : adhérence à la vitesse du virage ; dévers du virage visé (mode Réaliste)
     for (let d = 0; d <= 260; d += 20) {
       const r = T.cornerRadius(s + d, latT); if (r === Infinity) continue;
-      const lim = cornerSpeed(k, g0, a, Math.max(40, r));
+      const lim = cornerSpeed(k, rb ? g0 * Real.bankAt(g0, s + d) : g0, a, Math.max(40, r));
       best = Math.min(best, Math.sqrt(lim * lim + 2 * 10 * d));
     }
     return best;

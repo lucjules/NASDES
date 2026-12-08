@@ -61,12 +61,39 @@ function buildScenery(B, S, parent) {
   const cone = new THREE.ConeGeometry(1, 1, 6, 1, true), trunk = new THREE.BoxGeometry(1, 1, 1), T4 = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), SC = new THREE.Vector3();
   const onRoad = (x, z) => { const q = Track.project(x, z, {}); return Math.abs(q.lat) < Track.HW + 10; };
   const TS = (Track.def.pal || {}).trees;          // arbres du lieu : 'none' (désert, ville, port), 'snow' (sapins enneigés)
+  /* plan 2027, lot 4 : 6 espèces (pin, sapin, feuillu, peuplier, bouleau, buisson) au lieu d'un seul sapin, chacune tournée et teintée
+     à sa façon ; le feuillage s'assombrit vers le bas et dessous (lumière filtrée), comme un vrai arbre. Moins de pièces en Moyen et Bas */
+  const RICH = LV >= 2, ico = new THREE.IcosahedronGeometry(1, 0), oct = new THREE.OctahedronGeometry(1, 0), lump = RICH ? ico : oct, YAX = new THREE.Vector3(0, 1, 0);
+  const BIRCH = rgb(0xd8d2c2), LIGHT = rgb(0x6f9f4a);
+  const leaf = (col, y0, H) => (cx, cy, cz, nx, ny) => { const k = (0.68 + 0.34 * clamp((cy - y0) / H, 0, 1)) * (ny < -0.25 ? 0.72 : 1); return [col[0] * k, col[1] * k, col[2] * k]; };
+  const put = (g, x, y, z, sx, sy, sz, fn) => B.addGeo(g, T4.compose(V.set(x, y, z), Q, SC.set(sx, sy, sz)), fn, 0);
   function tree(x, z, sc, h) {
     if (TS === 'none' || onRoad(x, z) || (typeof trackGorge === 'function' && trackGorge(x, z))) return;
-    const col = TS === 'snow' && h > 0.35 ? [0.93, 0.96, 1] : GREENS[(h * 977 | 0) % GREENS.length];
-    B.addGeo(trunk, T4.compose(V.set(x, 1.0 * sc, z), Q, SC.set(0.5 * sc, 2.0 * sc, 0.5 * sc)), () => TRUNK, 0);
-    const lv = [[2.3, 3.2, 3.0], [1.8, 2.8, 4.9], [1.25, 2.4, 6.6]];
-    for (const [r, hh2, y] of lv) B.addGeo(cone, T4.compose(V.set(x, (y - 0.4) * sc, z), Q, SC.set(r * sc, hh2 * sc, r * sc)), (cx, cy, cz, nx, ny) => (ny > 0.5 ? col : [col[0] * 0.82, col[1] * 0.82, col[2] * 0.82]), 0);
+    const id = (h * 1000) | 0, snowy = TS === 'snow', sp = snowy ? 0 : Math.floor(hash2(id, 7) * 6), j = 0.86 + hash2(id, 11) * 0.26, yel = hash2(id, 13) * 0.1;
+    const g0 = GREENS[(h * 977 | 0) % GREENS.length], col = snowy && h > 0.35 ? [0.93, 0.96, 1] : [g0[0] * j + yel * 0.6, g0[1] * j + yel * 0.3, g0[2] * j];
+    Q.setFromAxisAngle(YAX, hash2(id, 17) * 6.283);
+    const ox = (k) => (hash2(id, 20 + k) - 0.5), trunk2 = (w, hh, c) => put(trunk, x, hh / 2 * sc, z, w * sc, hh * sc, w * sc, () => c);
+    if (sp <= 1) {          // pin (3 étages) ou sapin (plus étroit, plus haut, 4 étages en Haut)
+      trunk2(0.5, 2.0, TRUNK);
+      const lv = sp === 0 ? [[2.3, 3.2, 3.0], [1.8, 2.8, 4.9], [1.25, 2.4, 6.6]] : (RICH ? [[1.75, 3.0, 3.2], [1.4, 2.7, 5.0], [1.05, 2.4, 6.7], [0.7, 2.0, 8.2]] : [[1.7, 3.2, 3.3], [1.25, 2.9, 5.5], [0.8, 2.4, 7.6]]);
+      const top = (lv[lv.length - 1][2] + 0.8) * sc;
+      for (const [r, hh2, y] of lv) put(cone, x, (y - 0.4) * sc, z, r * sc, hh2 * sc, r * sc, snowy ? (cx, cy, cz, nx, ny) => (ny > 0.5 ? col : [col[0] * 0.82, col[1] * 0.82, col[2] * 0.82]) : leaf(col, 1.2 * sc, top - 1.2 * sc));
+    } else if (sp === 2) {          // feuillu : un houppier en plusieurs masses
+      trunk2(0.55, 3.4, TRUNK); const f = leaf(col, 2.4 * sc, 5.2 * sc);
+      put(lump, x, 5.0 * sc, z, 2.6 * sc, 2.2 * sc, 2.6 * sc, f);
+      put(lump, x + ox(0) * 2.4 * sc, 6.3 * sc, z + ox(1) * 2.4 * sc, 1.9 * sc, 1.7 * sc, 1.9 * sc, f);
+      if (RICH) put(lump, x + ox(2) * 3 * sc, 4.4 * sc, z + ox(3) * 3 * sc, 1.7 * sc, 1.5 * sc, 1.7 * sc, f);
+    } else if (sp === 3) {          // peuplier : haut et étroit
+      trunk2(0.45, 2.4, TRUNK); put(lump, x, 6.2 * sc, z, 1.35 * sc, 4.6 * sc, 1.35 * sc, leaf(col, 1.8 * sc, 9 * sc));
+    } else if (sp === 4) {          // bouleau : tronc clair, feuillage plus tendre
+      trunk2(0.32, 4.6, BIRCH); const c2 = [LIGHT[0] * j, LIGHT[1] * j, LIGHT[2] * j], f = leaf(c2, 3.2 * sc, 3.8 * sc);
+      put(lump, x, 5.2 * sc, z, 1.7 * sc, 2.0 * sc, 1.7 * sc, f);
+      if (RICH) put(lump, x + ox(4) * 1.8 * sc, 6.4 * sc, z + ox(5) * 1.8 * sc, 1.2 * sc, 1.3 * sc, 1.2 * sc, f);
+    } else {          // buisson : bas, sans tronc
+      const f = leaf(col, 0, 2.4 * sc);
+      put(lump, x, 0.9 * sc, z, 1.7 * sc, 1.2 * sc, 1.7 * sc, f); put(lump, x + ox(6) * 2.2 * sc, 0.8 * sc, z + ox(7) * 2.2 * sc, 1.3 * sc, 1.0 * sc, 1.3 * sc, f);
+    }
+    Q.identity();
   }
   const lr = clamp(Track.R1 * 0.3, 22, 60), noLake = Track.def.id === 'roval', pitMid = (PT.entryS + PT.exitS) / 2, pitHalf = Math.abs(PT.exitS - PT.entryS) / 2;
   const nearPit = (s, m) => Math.abs(Track.wrapDelta(s, pitMid)) < pitHalf + m;

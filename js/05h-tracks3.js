@@ -151,7 +151,7 @@ function buildTerrain(parent, LV) {
   const d = Track.def, P = d.pal || {}, HW = Track.HW, o = {}, pj = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 };
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
   for (let s = 0; s < Track.total; s += 8) { Track.frame(s, o); x0 = Math.min(x0, o.x); x1 = Math.max(x1, o.x); z0 = Math.min(z0, o.z); z1 = Math.max(z1, o.z); }
-  const MG = 340, cell = LV >= 3 ? 8 : LV >= 2 ? 11 : 16; x0 -= MG; x1 += MG; z0 -= MG; z1 += MG;
+  const MG = 340, cell = LV >= 3 ? 8 : LV >= 2 ? 11 : LV >= 0 ? 16 : 22;          // Ultra bas : mailles de 22 m (plan 2027, lot 3 : budget de 70 000 triangles) x0 -= MG; x1 += MG; z0 -= MG; z1 += MG;
   const nx = Math.ceil((x1 - x0) / cell), nz = Math.ceil((z1 - z0) / cell), W = nx + 1, n = W * (nz + 1);
   const H = new Float32Array(n), pos = new Float32Array(n * 3), col = new Float32Array(n * 3), rise = P.rise || 0, G = Feat.gorge, TN = Feat.tun;
   const fall = (lat) => { const a = Math.abs(lat) - (HW + 14); return a <= 0 ? 1 : 1 - smooth01(a / 90); };
@@ -176,10 +176,13 @@ function buildTerrain(parent, LV) {
     H[k] = h; pos[k * 3] = x; pos[k * 3 + 1] = h - 0.32; pos[k * 3 + 2] = z;
   }
   TERRAIN = { def: Track.def, x0, z0, cell, W, nx, nz, H };
-  const g1 = rgb(P.grass ? P.grass[0] : 0x3aa25b), g2 = rgb(P.grass ? P.grass[1] : 0x349655), rock = rgb(P.rock || 0x8a8478), snow = [0.94, 0.96, 0.99], snowL = P.snowLine || 1e9;
+  const g1 = rgb(P.grass ? P.grass[0] : 0x3aa25b), g2 = rgb(P.grass ? P.grass[1] : 0x349655), rock = rgb(P.rock || 0x8a8478), snow = [0.94, 0.96, 0.99], snowL = P.snowLine || 1e9, EARTH = rgb(0x6e5a40);
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     const k = j * W + i, hx = H[j * W + Math.min(i + 1, nx)] - H[j * W + Math.max(i - 1, 0)], hz = H[Math.min(j + 1, nz) * W + i] - H[Math.max(j - 1, 0) * W + i], sl = Math.hypot(hx, hz) / (2 * cell);
-    const nse = hash2(i, j), base = nse < 0.5 ? g1 : g2, t = smooth01((sl - (DUNE ? 0.7 : 0.32)) / 0.25); let c = [base[0] + (rock[0] - base[0]) * t, base[1] + (rock[1] - base[1]) * t, base[2] + (rock[2] - base[2]) * t];
+    // plan 2027, lot 4 : la limite herbe / roche ondule (avant : une courbe de niveau de pente nette) et une bande de terre nue fait la transition
+    const xw = x0 + i * cell, zw = z0 + j * cell, nn = Math.sin(xw * 0.013 + Math.sin(zw * 0.011) * 1.7) * Math.cos(zw * 0.009 - xw * 0.004), th0 = (DUNE ? 0.7 : 0.32) + nn * 0.08;
+    const nse = hash2(i, j), base = nse < 0.5 ? g1 : g2, t = smooth01((sl - th0) / 0.25), te = DUNE ? 0 : smooth01((sl - th0 + 0.12) / 0.12) * (1 - t) * 0.5;
+    let c = [base[0] + (EARTH[0] - base[0]) * te, base[1] + (EARTH[1] - base[1]) * te, base[2] + (EARTH[2] - base[2]) * te]; c = [c[0] + (rock[0] - c[0]) * t, c[1] + (rock[1] - c[1]) * t, c[2] + (rock[2] - c[2]) * t];
     if (H[k] > snowL + nse * 8) c = snow;
     let sh = 0.9 + nse * 0.14;
     if (DUNE) { const gu = (hx * 0.94 + hz * 0.34) / (2 * cell); sh *= 1 + clamp(gu * 0.5, -0.2, 0.06); }          // dunes : face sous le vent plus sombre, pente au vent un peu plus claire
@@ -220,14 +223,15 @@ function buildTerrain(parent, LV) {
     if (B2.p.length) { const m = new THREE.Mesh(B2.build(), new THREE.MeshLambertMaterial({ vertexColors: true })); m.userData.noLift = true; parent.add(m); }
   };
 }
-/* arbres réutilisables : sapin (3 étages), feuillu (boule), sapin enneigé */
+/* arbres réutilisables : sapin (3 étages), feuillu (boule), sapin enneigé ; le feuillage s'assombrit vers le bas et dessous (plan 2027, lot 4) */
+const leafShade = (col, y0, H) => (cx, cy, cz, nx, ny) => { const k = (0.7 + 0.32 * clamp((cy - y0) / H, 0, 1)) * (ny < -0.25 ? 0.74 : 1); return [col[0] * k, col[1] * k, col[2] * k]; };
 function pineAt(c, x, z, h, col, snowy) {
   const { put, CYL, CONE } = c; put(CYL, x, h * 0.12, z, h * 0.06, h * 0.24, h * 0.06, 0, [0.42, 0.29, 0.18]);
-  for (let k = 0; k < (c.LV >= 2 ? 3 : 2); k++) { const r = h * (0.32 - k * 0.08), y = h * (0.34 + k * 0.22); put(CONE, x, y, z, r * 2, h * 0.36, r * 2, k, snowy && k === 2 ? [0.94, 0.96, 1] : snowy ? (cx, cy, cz, nx, ny) => (ny > 0.55 ? [0.92, 0.95, 1] : col) : col); }
+  for (let k = 0; k < (c.LV >= 2 ? 3 : 2); k++) { const r = h * (0.32 - k * 0.08), y = h * (0.34 + k * 0.22); put(CONE, x, y, z, r * 2, h * 0.36, r * 2, k, snowy && k === 2 ? [0.94, 0.96, 1] : snowy ? (cx, cy, cz, nx, ny) => (ny > 0.55 ? [0.92, 0.95, 1] : col) : leafShade(col, h * 0.2, h * 0.8)); }
 }
 function leafyAt(c, x, z, h, col) {
   const { put, CYL, SPH } = c; put(CYL, x, h * 0.25, z, h * 0.07, h * 0.5, h * 0.07, 0, [0.4, 0.3, 0.2]);
-  put(SPH, x, h * 0.68, z, h * 0.62, h * 0.55, h * 0.62, 0, col); if (c.LV >= 2) put(SPH, x + h * 0.14, h * 0.82, z - h * 0.1, h * 0.4, h * 0.36, h * 0.4, 0, col.map((v) => v * 1.08));
+  put(SPH, x, h * 0.68, z, h * 0.62, h * 0.55, h * 0.62, 0, leafShade(col, h * 0.42, h * 0.55)); if (c.LV >= 2) put(SPH, x + h * 0.14, h * 0.82, z - h * 0.1, h * 0.4, h * 0.36, h * 0.4, 0, leafShade(col.map((v) => v * 1.08), h * 0.42, h * 0.55));
 }
 const THEMES3 = {
   /* col de montagne : sapins serrés, rochers, chalets, bornes rouges et blanches aux épingles, vaches au pré (Hyper Max), téléphérique */

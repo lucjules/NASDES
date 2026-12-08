@@ -129,7 +129,7 @@ const MiniMap = (() => {
 const SKILL_PRESETS = [[10, 'Débutant'], [30, 'Amateur'], [50, 'Pro'], [70, 'Expert'], [90, 'Légende']];      // niveau des adversaires (0-100)
 const SETTINGS = [
   { key: 'skill', g: 'race', only: 'quick', type: 'range', label: 'Niveau des adversaires', hint: 'De 0 (débutant) à 100 (légende) : allure, erreurs et gains', opts: SKILL_PRESETS },
-  { key: 'phys', g: 'race', only: 'quick', label: 'Mode de conduite', hint: 'Arcade : réglages doux, ni carburant ni température des pneus · Simulation : tout est pris en compte', opts: ['Arcade', 'Simulation'] },
+  { key: 'phys', g: 'race', only: 'quick', label: 'Mode de conduite', hint: 'Arcade : réglages doux, ni carburant ni température des pneus · Simulation : tout est pris en compte · Réaliste : la simulation avec les performances de la vraie catégorie', opts: ['Arcade', 'Simulation', 'Réaliste'] },
   { key: 'weather', g: 'race', only: 'quick', label: 'Météo', hint: 'Variable : la pluie peut arriver en cours de course', opts: ['Sec', 'Variable', 'Pluie'] },
   { key: 'disc', g: 'race', only: 'quick', label: 'Discipline', hint: 'Chaque discipline a sa voiture et ses circuits (un circuit non autorisé est remplacé)', opts: ['Stock-car', 'Camions', 'Modifieds (terre)', 'Anciennes (années 70)', 'Hypercars'] },
   { key: 'track', g: 'race', only: 'quick', label: 'Circuit', hint: 'Forme du circuit de la course rapide (la durée de course reste la même)', opts: ['Short track', 'Ovale moyen', 'Superspeedway', 'Roval', 'Terre battue', 'Tri-ovale', 'Circuit en 8', 'Circuit routier'] },
@@ -167,6 +167,8 @@ const SETTINGS = [
   { key: 'fxDof', g: 'view', label: 'Profondeur de champ (Hyper)', hint: 'Le lointain est légèrement flou', opts: ['Non', 'Oui'] },
   { key: 'fxVig', g: 'view', label: 'Vignettage (Hyper)', opts: ['Non', 'Oui'] },
   { key: 'fxGrade', g: 'view', label: 'Étalonnage des couleurs (Hyper)', opts: ['Non', 'Oui'] },
+  { key: 'fxBloom', g: 'view', label: 'Halo des lumières (Hyper)', hint: 'Un léger halo autour du soleil, des reflets et des phares (avec le Rendu 2027).', opts: ['Non', 'Oui'] },
+  { key: 'r2', g: 'view', label: 'Rendu 2027', hint: 'Ciel calculé (soleil, nuages, étoiles), soleil à la bonne hauteur selon l\'heure, courbe de tons, reflets du vrai ciel et vernis sur les carrosseries. Non : l\'ancien rendu.', opts: ['Non', 'Oui'] },
   { key: 'vol', g: 'view', label: 'Son', opts: ['Coupé', '30 %', '60 %', '100 %'] },
   { key: 'veng', g: 'view', label: 'Volume du moteur', opts: ['Coupé', '30 %', '60 %', '100 %'] },
   { key: 'vfx', g: 'view', label: 'Volume des effets', opts: ['Coupé', '30 %', '60 %', '100 %'] },

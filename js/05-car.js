@@ -169,6 +169,7 @@ class Car {
     const f = Track.frame(s, {}); this.pj.s = Track.wrap(s);
     this.x = f.x + f.lx * lat; this.z = f.z + f.lz * lat; this.th = f.th;
     this.vx = this.vz = this.w = 0; this.thr = this.brk = this.steer = 0; this.impact = 0;
+    this.vf = this.vl = this.vs = this.aLong = this.aLat = 0;          // plan 2027, lot 2 : sinon l'IA et l'usure des pneus lisaient au départ la vitesse de la course précédente
     Track.project(this.x, this.z, this.pj, this.pj.s);
     this.prevS = this.pj.s; this.visInit = false;
     return this;
@@ -274,7 +275,7 @@ function stepCar(car, h) {
   if (car.touchT > 0) car.touchT -= h;
   const spS = car.touchT > 0 && thr > 0.2 && sp < 2 ? Math.max(sp, 1.6 * thr) : sp;
   const wGeom = spS * Math.tan(PH.maxSteer) / (car.wb || CFG.car.wheelbase) * (spS > sp ? 1 : Math.sign(vf));
-  const S = car.S, KS = Phys.setupK, bal = S ? S.bal * KS : 0, bias = S ? S.bias * KS : 0, stiff = S ? S.stiff * KS : 0;
+  const S = car.S, KS = Phys.setupK, bal = (S ? S.bal * KS : 0) + (car.kBal || 0), bias = (S ? S.bias * KS : 0) + (car.kBias || 0), stiff = S ? S.stiff * KS : 0;      // kBal / kBias : propres au kart (15zo-karting.js)
   const wCap = 1.1 * grip / Math.max(sp, 4) * (1 + 0.012 * bal) * (1 - 0.010 * Math.max(0, -bias) * brk);      // équilibre : sur-vireur = la voiture tourne plus volontiers
   const st = flip ? 0 : clamp(car.steer + car.pull, -1, 1);        // `pull` : la direction dérive après un choc
   const shaped = Math.sign(st) * Math.pow(Math.abs(st), 1.25);
@@ -296,7 +297,7 @@ function stepCar(car, h) {
      doublaient (karting : 38 contacts entre karts par course sans lui, 76 à 96 avec) */
   const dvMax = grip * h * Math.sqrt(1 - 0.45 * brk * brk * (vf > 0.3 ? 1 : 0)), dv = clamp(-vl, -dvMax, dvMax);
   vl += dv;
-  vf -= Math.abs(dv) * PH.scrub * Math.sign(vf);   // un virage serré coûte de la vitesse
+  vf -= Math.abs(dv) * PH.scrub * (car.kScrub || 1) * Math.sign(vf);   // un virage serré coûte de la vitesse (kart : plus, tant que l'essieu rigide frotte)
 
   // --- intégration ---
   car.vx = vf * sinT + vl * cosT;

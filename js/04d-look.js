@@ -5,17 +5,18 @@
    Niveau 0 : rien · 1 : grain · 2 : grain + ombres + reflets
    ===================================================================== */
 const WET = { uWet: { value: 0 }, uWetR: { value: 0 }, uEnv: { value: null } };          // humidité de la piste et reflets (partagés par les matériaux du décor)
+const MATU = { uMat: { value: 0 }, uMatRel: { value: 0 }, tMat: { value: null }, uMatMean: { value: new THREE.Vector4(0.42, 0.5, 0.5, 0.5) } };          // matières (plan 2027, lot 4 : 15zn-matieres.js)
 const Look = (() => {
-  let level = -1, env = null, paintStd = null, shadowsOn = false;
+  let level = -1, env = null, envBase = null, paintStd = null, shadowsOn = false;
   /* grain : bruit en coordonnées monde dans le shader des matériaux du décor (pas de coordonnées de texture nécessaires) */
   function grain(mat) {
     if (mat.userData.grain) return; mat.userData.grain = true; mat.userData.uGrain = { value: 1 }; mat.userData.uRelief = { value: 0 };
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uGrain = mat.userData.uGrain; sh.uniforms.uRelief = mat.userData.uRelief; sh.uniforms.uWet = WET.uWet; sh.uniforms.uWetR = WET.uWetR; sh.uniforms.uEnv = WET.uEnv;
+      sh.uniforms.uGrain = mat.userData.uGrain; sh.uniforms.uRelief = mat.userData.uRelief; sh.uniforms.uWet = WET.uWet; sh.uniforms.uWetR = WET.uWetR; sh.uniforms.uEnv = WET.uEnv; sh.uniforms.uMat = MATU.uMat; sh.uniforms.uMatRel = MATU.uMatRel; sh.uniforms.tMat = MATU.tMat; sh.uniforms.uMatMean = MATU.uMatMean;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(position, 1.0)).xyz;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uGrain; uniform float uRelief; uniform float uWet; uniform float uWetR; uniform samplerCube uEnv;\nfloat h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }\nfloat vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }')
-        .replace('#include <color_fragment>', '#include <color_fragment>\nif (uGrain > 0.0) { float g = h21(floor(vWP.xz * 6.0)) * 0.5 + vn(vWP.xz * 0.7) * 0.35 + vn(vWP.xz * 0.06) * 0.15; diffuseColor.rgb *= mix(1.0, 0.86 + 0.26 * g, min(uGrain, 1.0)); if (uGrain > 1.0) diffuseColor.rgb *= 0.94 + 0.12 * h21(floor(vWP.xz * 22.0)); }\n' + GRASS)
-        .replace('#include <normal_fragment_maps>', RELIEF)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uGrain; uniform float uRelief; uniform float uWet; uniform float uWetR; uniform samplerCube uEnv; uniform float uMat; uniform float uMatRel; uniform sampler2D tMat; uniform vec4 uMatMean; float mH;\nfloat h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }\nfloat vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }')
+        .replace('#include <color_fragment>', '#include <color_fragment>\nif (uGrain > 0.0 && uMat < 0.5) { float g = h21(floor(vWP.xz * 6.0)) * 0.5 + vn(vWP.xz * 0.7) * 0.35 + vn(vWP.xz * 0.06) * 0.15; diffuseColor.rgb *= mix(1.0, 0.86 + 0.26 * g, min(uGrain, 1.0)); if (uGrain > 1.0) diffuseColor.rgb *= 0.94 + 0.12 * h21(floor(vWP.xz * 22.0)); }\n' + GRASS + MATFX)
+        .replace('#include <normal_fragment_maps>', RELIEF + MATREL)
         .replace('#include <opaque_fragment>', WETFX + '\n#include <opaque_fragment>');
     };
     mat.needsUpdate = true;
@@ -30,18 +31,43 @@ const Look = (() => {
   /* Hyper Max : relief généré (granulat, fissures, gomme) en perturbant la normale d'après un bruit en coordonnées monde (pas de texture) */
   const RELIEF = '#include <normal_fragment_maps>\nif (uRelief > 0.0) { float hg = vn(vWP.xz * 9.0) * 0.55 + h21(floor(vWP.xz * 30.0)) * 0.3 + vn(vWP.xz * 2.2) * 0.15; float cr = 1.0 - abs(vn(vWP.xz * 0.45 + 7.0) * 2.0 - 1.0); hg -= smoothstep(0.965, 1.0, cr) * 0.5;\n  vec3 sp = -vViewPosition, dpx = dFdx(sp), dpy = dFdy(sp); float dhx = dFdx(hg), dhy = dFdy(hg); vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);\n  vec3 gr = sign(det) * (dhx * r1 + dhy * r2); normal = normalize(abs(det) * normal - uRelief * (1.0 - 0.75 * uWet) * 0.06 * gr); }';          // l'eau lisse le relief
   /* piste mouillée : tout le décor fonce un peu ; en Hyper Max, les surfaces horizontales grises (asphalte, béton) reflètent la scène (cube de reflets) */
+  /* matières (Rendu 2027, Moyen et plus ; 15zn-matieres.js) : la matière se reconnaît à sa couleur (vert : herbe ; chaud : terre, sable ;
+     gris sombre : asphalte ; gris clair : béton, murs, rochers, neige ; les peintures vives ne sont pas touchées).
+     Texture de détail lue en coordonnées du monde : vue de dessus pour le sol, de côté pour les murs ; deux lectures tournées l'une par
+     rapport à l'autre, mêlées selon un motif de 20 m, pour qu'aucune répétition ne se voie ; taches de 40 m (réparations, usure).
+     Herbe : un peu moins saturée, plaques plus sèches, bandes de tonte sur le plat. (les pentes rocheuses du terrain sont posées à sa construction, 05h-tracks3.js). mH : relief de la matière (lu plus bas, en Haut et plus) */
+  const MATFX = '\nmH = 0.0;\nif (uMat > 0.0) {\n' +
+    '  vec3 mc = diffuseColor.rgb; float mx = max(mc.r, max(mc.g, mc.b)), mn = min(mc.r, min(mc.g, mc.b)), msat = (mx - mn) / max(mx, 1e-3), mlum = dot(mc, vec3(0.2126, 0.7152, 0.0722));\n' +
+    '  vec3 mwn = inverseTransformDirection(normalize(vNormal), viewMatrix); float mup = abs(mwn.y), mtop = smoothstep(0.55, 0.8, mup), mdc = length(vWP - cameraPosition), mnear = 1.0 - smoothstep(90.0, 260.0, mdc);\n' +
+    '  float wG = clamp((mc.g - max(mc.r, mc.b)) / max(mx, 1e-3) * 4.0 - 0.3, 0.0, 1.0);\n' +
+    '  float wD = clamp((mc.r - mc.b) / max(mx, 1e-3) * 2.2 - 0.6, 0.0, 1.0) * (1.0 - wG) * smoothstep(0.2, 0.35, mc.g / max(mc.r, 1e-3)) * (1.0 - smoothstep(0.35, 0.55, mlum) * smoothstep(0.8, 0.9, msat));\n' +
+    '  float wGr = (1.0 - wG) * (1.0 - wD) * (1.0 - smoothstep(0.45, 0.7, msat)), wA = wGr * (1.0 - smoothstep(0.09, 0.16, mlum)), wC = wGr - wA;\n' +
+    '  vec2 mP = vWP.xz, mS = mix(vWP.xy, vWP.zy, step(abs(mwn.z), abs(mwn.x)));\n' +
+    '  float mwb = smoothstep(0.3, 0.7, vn(mP * 0.05 + 17.0));\n' +
+    '  vec4 ta = texture2D(tMat, mP * 0.5), tb = texture2D(tMat, vec2(0.8253 * mP.x - 0.5646 * mP.y, 0.5646 * mP.x + 0.8253 * mP.y) * 0.4262 + 0.37);\n' +
+    '  vec4 tt = uMatMean + (mix(ta, tb, mwb) - uMatMean) / sqrt(mwb * mwb + (1.0 - mwb) * (1.0 - mwb));\n' +
+    '  vec4 mt = mix(texture2D(tMat, mS * 0.5 + 0.5), tt, mtop) - uMatMean; float mbig = texture2D(tMat, mP * 0.026 + 0.11).g - uMatMean.g;\n' +
+    '  float bl = 1.0 - smoothstep(12.0, 60.0, mdc);\n' +
+    '  float mk = 1.0 + wA * (0.75 * mt.r + 0.3 * mt.b + 0.45 * mbig) + wC * (0.45 * mt.b + 0.06 * mt.r + 0.25 * mbig) + wD * (0.85 * mt.g + 0.5 * mt.r + 0.3 * mbig) + wG * (0.6 * mt.a * bl * mtop + 0.7 * mt.g);\n' +
+    '  float mmow = smoothstep(-0.25, 0.25, sin(dot(vWP.xz, vec2(0.6, 0.8)) * 0.42)) - 0.5;\n' +
+    '  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(mlum) * vec3(1.08, 1.0, 0.72), wG * (0.16 + 0.3 * smoothstep(0.04, 0.2, mbig)));\n' +
+    '  diffuseColor.rgb *= mix(1.0, max(mk, 0.25), mnear) * (1.0 + wG * (0.9 * mbig + 0.3 * mmow * smoothstep(0.96, 0.995, mup)));\n' +
+    '  mH = (wA * 0.006 * mt.r + wC * 0.008 * mt.b + wD * 0.02 * mt.g + wG * 0.012 * mt.a * mtop) * (1.0 - smoothstep(25.0, 70.0, mdc));\n' +
+    '}';
+  const MATREL = '\nif (uMatRel > 0.0 && uMat > 0.0) { vec3 msp = -vViewPosition, mpx = dFdx(msp), mpy = dFdy(msp); float mhx = dFdx(mH), mhy = dFdy(mH); vec3 mr1 = cross(mpy, normal), mr2 = cross(normal, mpx); float mdet = dot(mpx, mr1);\n' +
+    '  vec3 mgr = sign(mdet) * (mhx * mr1 + mhy * mr2); normal = normalize(abs(mdet) * normal - uMatRel * (1.0 - 0.7 * uWet) * mgr); }';
   const WETFX = 'if (uWet > 0.0) { float sat = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); outgoingLight *= 1.0 - 0.28 * uWet * (1.0 - 0.6 * clamp(sat * 4.0, 0.0, 1.0));\n' +
     '  if (uWetR > 0.0) { vec3 wn = inverseTransformDirection(normalize(vNormal), viewMatrix); float up = smoothstep(0.82, 0.97, wn.y) * (1.0 - clamp(sat * 5.0, 0.0, 1.0)); if (up > 0.0) { vec3 rv = reflect(normalize(vWP - cameraPosition), wn); vec3 rc = textureCube(uEnv, rv).rgb; float fr = 0.25 + 0.75 * pow(1.0 - max(dot(-normalize(vWP - cameraPosition), wn), 0.0), 4.0); outgoingLight = mix(outgoingLight, rc, up * uWetR * fr); } } }';
   /* carte d'environnement : ciel en dégradé + sol vert, filtrée pour des reflets doux */
   function envMap(renderer) {
-    if (env) return env;
+    if (env) return env; if (envBase) { env = envBase; return env; }
     const sc = new THREE.Scene(), g = new THREE.SphereGeometry(50, 24, 12), cols = [], p = g.attributes.position;
     for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 50; const c = y > 0 ? new THREE.Color(0xcfe9f7).lerp(new THREE.Color(0x4a9be0), Math.pow(y, 0.6)) : new THREE.Color(0x3a8f4f).lerp(new THREE.Color(0x24502e), -y); cols.push(c.r, c.g, c.b); }
     g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
     sc.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
     const sun = new THREE.Mesh(new THREE.SphereGeometry(4, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff6dd })); sun.position.set(-25, 38, 18); sc.add(sun);
-    try { const pm = new THREE.PMREMGenerator(renderer); env = pm.fromScene(sc, 0.03).texture; pm.dispose(); } catch (e) { env = null; }
-    return env;
+    if (!envBase) { try { const pm = new THREE.PMREMGenerator(renderer); envBase = pm.fromScene(sc, 0.03).texture; pm.dispose(); } catch (e) { envBase = null; } }
+    env = envBase; return env;
   }
   /* applique le niveau : l = 0, 1, 2 */
   function apply(G, l) {
@@ -53,21 +79,32 @@ const Look = (() => {
     R.shadowMap.enabled = shadowsOn; R.shadowMap.type = THREE.PCFShadowMap; sun.castShadow = shadowsOn;
     if (shadowsOn) { const ms = l >= 4 ? 4096 : l >= 3 ? 2048 : 1024, ext = l >= 3 ? 115 : 70; if (sun.shadow.mapSize.x !== ms && sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.mapSize.set(ms, ms); const c = sun.shadow.camera; c.left = c.bottom = -ext; c.right = c.top = ext; c.near = 10; c.far = 700; c.updateProjectionMatrix(); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.04; if (!sun.target.parent) G.scene.add(sun.target); }
     // reflets de la peinture (qualité haute)
-    if (l >= 2 && !paintStd) { paintStd = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.28, roughness: 0.36, envMap: envMap(R), envMapIntensity: 0.9 }); }
+    if (l >= 2 && !paintStd) { paintStd = new THREE.MeshPhysicalMaterial({ vertexColors: true, metalness: 0.28, roughness: 0.36, envMap: envMap(R), envMapIntensity: 0.9 }); }
+    if (paintStd) { const cc = l >= 2 && G.profile && G.profile.opt && G.profile.opt.r2 !== 0 ? 1 : 0; if (paintStd.clearcoat !== cc) { paintStd.clearcoat = cc; paintStd.clearcoatRoughness = 0.05; paintStd.metalness = cc ? 0.2 : 0.28; paintStd.roughness = cc ? 0.44 : 0.36; } }          // Rendu 2027 : vernis sur la peinture (couche brillante par-dessus une base plus douce)
     for (const c of G.cars.concat(PaceCar.car ? [PaceCar.car] : [])) { c.bodyMesh.material = l >= 2 && paintStd ? paintStd : carMat; c.bodyMesh.castShadow = shadowsOn; }
     G.blobs.visible = !shadowsOn;
+    if (typeof Mat !== 'undefined') Mat.apply(G, l);          // matières du décor (15zn-matieres.js)
     G.scene.traverse((o) => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; });
   }
   /* le soleil suit le joueur pour que la carte d'ombres (petite) couvre la zone utile ;
      le centre avance par pas d'un texel de la carte d'ombres (dans le plan du soleil) : les bords des ombres ne « grouillent » plus en roulant */
   const SD = new THREE.Vector3(250, -400, -180).normalize(), SX = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), SD.clone().negate()).normalize(), SY = new THREE.Vector3().crossVectors(SD.clone().negate(), SX), SC = new THREE.Vector3();
+  const SOFF0 = new THREE.Vector3(-250, 400, 180), SOFF = SOFF0.clone(), UPV = new THREE.Vector3(0, 1, 0);
+  /* direction du soleil (Rendu 2027 : selon l'heure de la manche) ; null : la direction d'origine */
+  function setSun(G, d) {
+    if (d) SOFF.copy(d).normalize().multiplyScalar(SOFF0.length()); else SOFF.copy(SOFF0);
+    SD.copy(SOFF).negate().normalize(); SX.crossVectors(UPV, SOFF).normalize(); SY.crossVectors(SOFF, SX).normalize();
+    if (G && G.sun && !shadowsOn) { G.sun.position.copy(G.sun.target.position).add(SOFF); G.sun.updateMatrixWorld(); }
+  }
+  /* reflets : une autre carte d'environnement (Rendu 2027 : le ciel de la manche) ; null : le ciel fixe d'origine */
+  function setEnv(t) { env = t || envBase; }
   function update(G) {
     if (!shadowsOn) return; const p = G.player, sun = G.sun, cam = G.camera, c = sun.shadow.camera;
     const fx = cam.position.x + (p.x - cam.position.x) * 0.6, fz = cam.position.z + (p.z - cam.position.z) * 0.6;
     const tx = (c.right - c.left) / sun.shadow.mapSize.x; SC.set(fx, 0, fz);
     const u = SC.dot(SX), v = SC.dot(SY); SC.addScaledVector(SX, Math.round(u / tx) * tx - u).addScaledVector(SY, Math.round(v / tx) * tx - v);
-    sun.position.set(SC.x - 250, SC.y + 400, SC.z + 180); sun.target.position.copy(SC); sun.target.updateMatrixWorld();
+    sun.position.set(SC.x + SOFF.x, SC.y + SOFF.y, SC.z + SOFF.z); sun.target.position.copy(SC); sun.target.updateMatrixWorld();
   }
   const reapply = (G) => { const l = level; level = -1; apply(G, l); };
-  return { apply, update, reapply, get level() { return level; }, get paint() { return paintStd; }, envMap };
+  return { apply, update, reapply, setSun, setEnv, get level() { return level; }, get paint() { return paintStd; }, envMap };
 })();

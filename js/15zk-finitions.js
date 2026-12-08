@@ -229,6 +229,7 @@ const Loader = (() => {
     const c = this.player, R = this.race; if (!c || c.gone || c.out || Replay.on.v) return;
     if (!(R.state === 'green' || R.state === 'qualy' || R.state === 'finished')) return;          // sur la grille : rien à replacer
     if (c.pit || Track.inPit(c.pj.s, c.pj.lat)) { this.toast(T('Impossible dans la voie des stands'), 1400); return; }
+    if (c._rT != null && c._rT > this.time) c._rT = null;          // l'horloge repart de 0 à chaque course
     if (this.time - (c._rT == null ? -9 : c._rT) < 3) return;
     c._rT = this.time;
     const e = Math.max(1.5, Track.HW - 1.8), side = c.pj.lat >= 0 ? 1 : -1, lat = Math.abs(c.pj.lat) > e - 2 ? side * e : c.pj.lat;

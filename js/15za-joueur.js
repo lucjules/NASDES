@@ -99,6 +99,6 @@
     if (!p || R.state !== 'green' || p.pit || p.out || p.finished || p.ai) { stuck = 0; return; }
     const v = Math.hypot(p.vx, p.vz);
     stuck = (p.touchT > 0 && v < 1 && p.thr > 0.3) ? stuck + dt : Math.max(0, stuck - dt * 2);
-    if (stuck > 2.5 && this.time - lastTip > 20) { lastTip = this.time; stuck = 0; this.toast(T(document.body.classList.contains('touch') ? 'Coincé ? Garde le frein pour reculer, puis repars.' : 'Coincé ? Garde le frein pour reculer (ou R pour te replacer).'), 3200); }
+    if (stuck > 2.5 && (this.time - lastTip > 20 || this.time < lastTip)) { lastTip = this.time; stuck = 0; this.toast(T(document.body.classList.contains('touch') ? 'Coincé ? Garde le frein pour reculer, puis repars.' : 'Coincé ? Garde le frein pour reculer (ou R pour te replacer).'), 3200); }
   };
 }

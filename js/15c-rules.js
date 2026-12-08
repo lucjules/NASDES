@@ -279,7 +279,7 @@ const Qualy = {
   reference(G) {
     const key = Track.id + ':' + Phys.mode; if (this.ref[key]) return this.ref[key];
     const c = G.cars[1], keep = { gone: c.gone, visible: c.group.visible };
-    c.gone = false; c.capV = 0; c.resetDamage(); AI.make(c, G.rng, 0, false); c.ai.skill = 1; c.ai.aggr = 0.5; c.ai.react = 0; c.fuel = FUEL.tank * 0.5; c.tire = 0; c.comp = 1; c.tt = COMP[1].topt;
+    c.gone = false; c.capV = 0; c.resetDamage(); AI.make(c, mulberry32(0x7e57), 0, false);          // sa propre graine : ce calcul (fait une fois par circuit) ne doit pas décaler le hasard de la course (plan 2027, lot 2) c.ai.skill = 1; c.ai.aggr = 0.5; c.ai.react = 0; c.fuel = FUEL.tank * 0.5; c.tire = 0; c.comp = 1; c.tt = COMP[1].topt;
     const s0 = Track.wrap(-Track.total * 0.35), f = Track.frame(s0, {}); c.place(s0, 0); c.dist = s0 - Track.total; c.prevS = c.pj.s;
     const v0 = c.P.vMax * 0.6; c.vx = Math.sin(f.th) * v0; c.vz = Math.cos(f.th) * v0;
     const R = G.race, st = R.state, rt = R.t, gt = R.goTime; R.state = 'green'; R.t = 999; let t0 = -1, t = 0, h = 1 / 120;
@@ -379,7 +379,7 @@ const PitGame = {
   STEPS: ['Cric', 'Roues', 'Carburant', 'Départ'],
   start(G) {
     if (!G.profile.opt.pitgame) return;
-    this.on = true; this.step = 0; this.x = 0; this.dir = 1; this.res = []; this.zone = 0.38 + Math.random() * 0.24; this.w = G.player.P.pitZone || 1;
+    this.on = true; this.step = 0; this.x = 0; this.dir = 1; this.res = []; this.zone = 0.38 + Game.srand() * 0.24; this.w = G.player.P.pitZone || 1;
     $('pitgame').classList.add('on'); this.render();
   },
   stop() { if (!this.on) return; this.on = false; $('pitgame').classList.remove('on'); },
@@ -395,7 +395,7 @@ const PitGame = {
     p.pit.dur = Math.max(1.2, p.pit.dur + dt); this.res.push(r); this.step++;
     G.toast(r === 2 ? 'Parfait ! −0,6 s' : r === 1 ? 'Bien −0,2 s' : 'Raté +0,5 s', 800);
     if (this.step >= this.STEPS.length) { this.stop(); return true; }
-    this.zone = 0.3 + Math.random() * 0.4; this.render(); return true;
+    this.zone = 0.3 + Game.srand() * 0.4; this.render(); return true;
   },
   render() {
     const b = $('pgCursor'), z = $('pgZone'), s = $('pgStep');

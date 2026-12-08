@@ -34,9 +34,11 @@ const Starts = {
 };
 /* reclasse une voiture dans une autre discipline (plateau multi-classes) */
 function reDiscipline(c, from, to) {
-  const a = from.k, b = to.k, P = c.P, dirt = Track.def && Track.def.surface === 'dirt', r = (x, y) => (x ? y / x : 1);
+  const a = from.k, b = to.k, P = c.P, dirt = Track.def && Track.def.surface === 'dirt', r = (x, y) => (x ? y / x : 1), real = !!c.realOf;
+  if (real) Real.apply(c, from, -1);          // mode Réaliste (plan 2027, lot 2) : on retire la fiche de la classe d'origine…
   P.vMax *= r(a.vMax, b.vMax); P.accel *= r(a.accel, b.accel); P.grip *= r(a.grip * (dirt && a.dirt ? a.dirt : 1), b.grip * (dirt && b.dirt ? b.dirt : 1)); P.brake *= r(a.brake, b.brake); P.wear *= r(a.wear, b.wear); P.draftK = (P.draftK || 1) * r(a.draft, b.draft);
   setVehDim(c, to.body); c.mass = Math.max(c.minMass, c.mass + b.mass - a.mass); c.inertia = carInertia(c); P.aero = AERO_OF[to.id] != null ? AERO_OF[to.id] : P.aero;
+  if (real) Real.apply(c, to);          // … et on pose celle de la nouvelle
 }
 
 Object.assign(Game, {

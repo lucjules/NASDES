@@ -5,11 +5,13 @@
 /* Deux modes de conduite. setupK : poids des réglages de la voiture · temp : température des pneus · fuel : consommation de carburant (et masse)
    wetK : effet de la piste mouillée · aqua : aquaplaning · windK : effet du vent. L'arcade garde tout, en plus doux, sans température ni carburant. */
 const PHYS_MODES = [
-  { name: 'Arcade', setupK: 0.5, temp: false, fuel: false, wetK: 0.7, aqua: 0.5, windK: 0.5, wearK: 1 },
-  { name: 'Simulation', setupK: 1, temp: true, fuel: true, wetK: 1, aqua: 1, windK: 1, wearK: 1.12 }
+  { name: 'Arcade', setupK: 0.5, temp: false, fuel: false, wetK: 0.7, aqua: 0.5, windK: 0.5, wearK: 1, sim: false, real: false },
+  { name: 'Simulation', setupK: 1, temp: true, fuel: true, wetK: 1, aqua: 1, windK: 1, wearK: 1.12, sim: true, real: false },
+  /* plan 2027, lot 2 : Simulation + performances de la vraie catégorie (fiches de réalité, 05m-reel.js) et dévers qui porte la voiture */
+  { name: 'Réaliste', setupK: 1, temp: true, fuel: true, wetK: 1, aqua: 1, windK: 1, wearK: 1.12, sim: true, real: true }
 ];
 const Phys = Object.assign({ mode: 0 }, PHYS_MODES[0]);           // paramètres actifs (fixés par Game.applyOptions)
-function setPhysMode(m) { m = m === 1 ? 1 : 0; Object.assign(Phys, PHYS_MODES[m], { mode: m }); }
+function setPhysMode(m) { m = m === 1 || m === 2 ? m : 0; Object.assign(Phys, PHYS_MODES[m], { mode: m }); }
 
 /* gommes : adhérence, usure, perte d'adhérence sur piste mouillée (wet), facteur sur piste sèche (dry), température optimale (°C), prix du train */
 const COMP = [

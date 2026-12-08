@@ -7,7 +7,7 @@ Jeu de course sur ovale (style NASCAR), jouable au clavier, à la manette, au vo
 ## Lancer
 - **En local** : ouvre `index.html` dans un navigateur récent (ça marche aussi depuis le disque, sans serveur).
 - **En ligne gratuitement** : voir [`docs/PUBLIER.md`](docs/PUBLIER.md) (GitHub Pages, Netlify, itch.io…). Servi en HTTPS, le jeu s'installe sur l'écran d'accueil et fonctionne hors ligne.
-- L'accueil a **trois portes** : **Carrières**, **Course rapide**, **Réglages**. Entrée reprend la dernière carrière.
+- L'accueil a **quatre portes** : **Histoire**, **Course rapide**, **Éditeur**, **Réglages**. Les carrières sont dans **Histoire** (bouton **Saison personnalisée**). Entrée reprend la dernière partie.
 - Au **premier lancement**, un **tutoriel guidé** (5 étapes, ~2 minutes) est proposé ; il se rejoue depuis **Réglages → Général**.
 
 ## Commandes
@@ -131,9 +131,16 @@ Scripts classiques (pas de modules, pas de build) chargés dans l'ordre de `inde
 | `js/04g-barriers.js` | protections solides et leurs matériaux (béton, mur absorbant, rail, pneus, paille), cônes que l'on renverse |
 | `js/15z-incidents.js` | incidents : zones de drapeau jaune local, voiture de sécurité virtuelle, commissaires, dépassements sous jaune |
 | `js/05l-ponts.js` | ponts : circuit Saut-de-Mouton, tablier, culées, garde-corps, décor relevé autour du pont, voie du dessous dégagée |
+| `js/05m-reel.js` | plan 2027 · réalisme : **fiches de réalité** des 21 catégories (vitesse, accélération, freinage, adhérence, masse, taille) et mode de conduite **Réaliste** (les voitures prennent ces valeurs ; le dévers porte la voiture) |
 | `js/15zj-strategie.js` | stratégie : usure et carburant à l'échelle de la course (calibrage au 2e tour), pas de ravitaillement selon la série, arrêts et gommes des adversaires, économie de carburant, plan d'arrêt précis du joueur, arrêt obligatoire, type de départ et combativité en course rapide |
 | `js/15y-a11y.js` | accès au clavier et aux lecteurs d'écran : `Tab`, `Entrée`/`Espace` sur les boutons des menus, focus visible |
 | `fonts/` | polices Barlow et Barlow Condensed (licence OFL), incluses pour fonctionner hors ligne |
+| `js/00c-lang-en-2027.js` | traductions anglaises des textes ajoutés par le plan 2027 |
+| `js/15zl-accueil.js` | plan 2027 · navigation : porte **Histoire**, hub Histoire, **Saison personnalisée** (les carrières), **Anciens chapitres** |
+| `js/15zm-rendu2.js` | plan 2027 · **Rendu 2027** : ciel calculé (nuages, soleil, étoiles, lune), soleil à la hauteur de l'heure, courbe de tons, reflets du vrai ciel, vernis, ombres selon le ciel ; réglage pour revenir à l'ancien rendu |
+| `js/15zn-matieres.js` | plan 2027 · **matières** (texture de détail calculée par la carte graphique : asphalte, béton, terre, herbe, sans répétition visible) et **état de la piste** (gomme sur la trajectoire, gravillons à l'extérieur des virages, liés à l'adhérence de toutes les voitures) |
+| `js/15zo-karting.js` | plan 2027 · **karting complet** : le kart refait (châssis en tubes, carénages arrondis, moteur, pot, pilote articulé), sa conduite (essieu rigide, roue arrière intérieure qui se lève, freins arrière, poids du pilote), le son du moteur 2 temps, le décor des 7 kartodromes (paddock, tente, tableau des temps, fanions, parents) |
+| `tools/harness/` | banc d'essai sans affichage (captures, courses en pilote automatique, parcours de l'interface, banc de réalité, « même graine = même course ») ; voir son README |
 | `js/16-main.js`, `17-pwa.js` | démarrage, installation PWA |
 
 `window.NASDES` expose les modules à la console (`NASDES.CFG`, `NASDES.Game`, `NASDES.Rules`, `NASDES.Career2`…).
@@ -197,6 +204,15 @@ Voir [`docs/AUDIT_7.md`](docs/AUDIT_7.md) : vérification de tous les petits dé
 - **lecteurs d'écran** en anglais : étiquettes des boutons traduites.
 
 Rien de cassé : les 201 courses du jeu rejouées avant et après (règles complètes, IA partout), 0 erreur, autant de voitures à l'arrivée, 13 % de contacts entre voitures en moins.
+
+## OVALIA 2027 · plan d'évolution
+Le plan est dans [`docs/plan/`](docs/plan/README.md) ; chaque lot a son rapport dans [`docs/lots/`](docs/lots/) (ce qui a été fait, les chiffres, et ce qui ne l'a pas été, avec la raison).
+- **Lot 0 · outillage** ([rapport](docs/lots/L0-outillage.md)) : banc d'essai dans `tools/harness/` (captures et statistiques de rendu par niveau, courses complètes en pilote automatique, parcours de tous les boutons) et mesures de départ.
+- **Lot 1 · navigation** ([rapport](docs/lots/L1-navigation.md)) : porte **Histoire** sur l'accueil et son hub ; les carrières y deviennent **Saison personnalisée** (« ne compte pas dans ton histoire », mais une vraie carrière) ; l'ancienne histoire en 8 chapitres devient **Anciens chapitres** dans le hub (elle quitte Course rapide).
+- **Lot 2 · réalisme** ([rapport](docs/lots/L2-realisme.md), [banc de réalité](docs/lots/L2-banc-realite.md)) : fiches de réalité des 21 catégories ; troisième mode de conduite **Réaliste** (vitesse, freinage, adhérence et masse de la vraie catégorie pour tout le plateau, le dévers porte la voiture) : 0 catégorie à plus de 10 % de sa fiche (21 sur 21 en Arcade) ; **même graine = même course** (10 sur 10, contre 0 sur 4 avant), ce qui a fait trouver et corriger des IA qui s'usaient de plus en plus vite course après course ; rattrapage de Course rapide coupé par défaut et affiché quand il est actif.
+- **Lot 3 · rendu** ([rapport](docs/lots/L3-rendu.md)) : **Rendu 2027** pour tout le jeu, sans fichier à télécharger : vrai ciel (nuages qui dérivent, soleil et halo, étoiles et lune), soleil à la bonne hauteur selon l'heure (ombres longues au crépuscule, lumière de lune la nuit), courbe de tons, reflets du ciel de la manche et vernis sur les carrosseries (Haut et plus), ombrage d'ambiance, halo des lumières et étalonnage par heure (Hyper et plus) ; réglage « Rendu 2027 » pour comparer avec l'ancien ; Ultra bas sous 70 000 triangles partout (piles de pneus des kartings allégées à l'image identique).
+- **Lot 4 · matières et état de la piste** ([rapport](docs/lots/L4-matieres.md)) : asphalte à granulats, béton taché, terre en mottes, herbe moins saturée avec plaques sèches et bandes de tonte, relief éclairé en Haut et plus, plus aucun grain « en carrés » ; trajectoire gommée qui fonce au fil des tours et gravillons à l'extérieur des virages, qui changent vraiment l'adhérence (+3 % au plus sur la gomme, −6 % dans les gravillons, la gomme glisse sous la pluie) ; 6 espèces d'arbres au feuillage ombré ; limite herbe / roche naturelle sur les reliefs.
+- **Lot 5 · karting complet** ([rapport](docs/lots/L5-karting.md)) : nouveau kart en tubes et carénages arrondis avec moteur, radiateur, pot de détente et pilote articulé (moins de triangles que l'ancien à chaque niveau) ; conduite de kart (l'essieu rigide frotte dans les courbes moyennes, la roue arrière intérieure se lève et se voit au-delà d'environ 1,1 g, les freins arrière seuls font partir l'arrière en courbe, le poids du pilote compte au-delà du lest) ; moteur 2 temps (sifflement, râpe, claquements au lever de pied) ; décor des 7 kartodromes (rambarde des parents, fanions, tableau des temps, tente de départ, paddock de camionnettes et d'auvents, et un décor propre à chacun : vignes, cabines de plage, bureau en conteneurs, portique de départ et podium, chalet).
 
 ## État de la vérification
 Testé en navigateur sans affichage (Chromium + Playwright, rendu logiciel) : fermeture et projection des 20 circuits, tours d'IA sur les 12 nouveaux (temps de référence calés), rendu comparé image par image entre Three.js r128 et r187, les 6 niveaux graphiques (dont le croisement du 8), courses complètes de l'IA sur tous les circuits et toutes les catégories, boîte manuelle et automatique, pannes et pièces détachées, aspiration (train de 4 voitures ≈ 2 % plus rapide qu'une voiture seule), voiture de sécurité → relance en double file → drapeau vert, manches, prolongation, pénalités, stands pilotés et mini-jeu, qualifications, carrière simulée sur 25 saisons (sauvegarde ≈ 10 Ko), tous les modes (médailles et licences), écran partagé, tutoriel, HUD avancé, accessibilité, livrée, rendu par niveau de qualité, bus de mixage, couverture de l'anglais, hors ligne, menus téléphone.

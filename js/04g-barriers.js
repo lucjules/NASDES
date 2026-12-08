@@ -144,7 +144,7 @@ const Cones = (() => {
         if (Math.abs(fwd) > (car.hl || 2.4) + 0.2 || Math.abs(side) > (car.hw || 0.98) + 0.2) continue;
         const v = Math.hypot(car.vx, car.vz); if (v < 0.8 || c.fly) continue;
         // renversé : il part devant la voiture, tourne sur lui-même et retombe couché
-        c.fly = true; c.down = true; c.vx = car.vx * 0.9 + (Math.random() - 0.5) * 3 + (side >= 0 ? cs : -cs) * 1.5; c.vz = car.vz * 0.9 + (Math.random() - 0.5) * 3 - (side >= 0 ? sn : -sn) * 1.5; c.vy = 1.5 + Math.min(5, v * 0.12); c.w = 6 + Math.random() * 8; c.ry = Math.atan2(c.vx, c.vz);
+        c.fly = true; c.down = true; c.vx = car.vx * 0.9 + (Game.srand() - 0.5) * 3 + (side >= 0 ? cs : -cs) * 1.5; c.vz = car.vz * 0.9 + (Game.srand() - 0.5) * 3 - (side >= 0 ? sn : -sn) * 1.5; c.vy = 1.5 + Math.min(5, v * 0.12); c.w = 6 + Game.srand() * 8; c.ry = Math.atan2(c.vx, c.vz);
         car.vx *= 0.997; car.vz *= 0.997;                                                                      // un cône ne pèse rien : à peine un frein
         if (car === Game.player && v > 4) Sound.beep && Sound.beep(260, 0.05, 0.08);
       }
@@ -168,19 +168,23 @@ const Cones = (() => {
 /* ---------- dessin des pneus et de la paille (le béton et la barrière intérieure sont dessinés par 04-world.js) ---------- */
 function buildBarriers(B, LEVEL) {
   const f = {}, TY = rgb(0x1a1c20), TYD = rgb(0x111214), RED = rgb(0xd62839), WH = rgb(0xf2f4f7), HAY = rgb(0xd9b55a), HAYD = rgb(0xb8933e), BELT = [rgb(0xd62839), rgb(0xf2f4f7)];
-  const cyl = new THREE.CylinderGeometry(0.42, 0.42, 0.3, LEVEL >= 2 ? 10 : 7), bale = new THREE.BoxGeometry(1.1, 0.48, 0.55), Mx = new THREE.Matrix4(), Qy = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1), Y = new THREE.Vector3(0, 1, 0);
+  // pile de 2 pneus = un seul cylindre ouvert + le dessus (plan 2027, lot 3) : le dessous et le contact entre les deux pneus ne se voient jamais ;
+  // avant : 2 cylindres fermés, 56 triangles par pile en Ultra bas (115 000 sur un kartodrome), maintenant 21, à l'image identique.
+  // En Ultra bas, les bordures de karting deviennent un muret continu de même hauteur (6 triangles tous les 2 m au lieu de 50)
+  const segs = LEVEL >= 2 ? 10 : 7, cyl = new THREE.CylinderGeometry(0.42, 0.42, 0.6, segs, 1, true).toNonIndexed(), cap = new THREE.CircleGeometry(0.42, segs).rotateX(-Math.PI / 2).translate(0, 0.3, 0).toNonIndexed(), bale = new THREE.BoxGeometry(1.1, 0.48, 0.55), Mx = new THREE.Matrix4(), Qy = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1), Y = new THREE.Vector3(0, 1, 0);
   const P = (s, lat, y) => { Track.frame(s, f); const x = f.x + f.lx * lat, z = f.z + f.lz * lat; return [x, y + Track.heightAt(f.bank, lat) + Track.bridgeY(s, x, z), z]; };          // pont : voir 04-world.js
+  const tyreStack = (x, y0, z, top) => { Mx.makeTranslation(x, y0 + 0.3, z); B.addGeo(cyl, Mx, () => TY); B.addGeo(cap, Mx, () => top); };
   const D = Barriers.data, kartish = D.plan && (D.plan.kartLine);
   for (const r of Barriers.runs) {
     const toTrack = r.side < 0 ? 1 : -1, back = r.lat - toTrack * (r.mat === 'hay' ? 0.6 : 0.84);          // face côté piste à r.lat ; épaisseur vers l'extérieur
-    if (r.mat === 'tyre' && kartish) {
+    if (r.mat === 'tyre' && kartish && LEVEL >= 0) {
       // karting : vraies piles de pneus (2 de haut), bande rouge et blanche sur le dessus
       const step = 0.86;
       for (let s = r.s0; s < r.s1; s += step) { const c = r.lat - toTrack * 0.42; Track.frame(s, f); const x = f.x + f.lx * c, z = f.z + f.lz * c, y0 = Track.heightAt(f.bank, c) + Track.bridgeY(s, x, z);
-        for (let k = 0; k < 2; k++) B.addGeo(cyl, Mx.makeTranslation(x, y0 + 0.15 + k * 0.3, z), (cx, cy, cz, nx, ny) => (k === 1 && ny > 0.5 ? (((s / 6) | 0) & 1 ? WH : RED) : TY)); }
+        tyreStack(x, y0, z, ((s / 6) | 0) & 1 ? WH : RED); }
     } else if (r.mat === 'tyre') {
       // mur de pneus (3 de haut, 2 rangées) recouvert d'une bande rouge et blanche, comme sur les grands circuits
-      const H = 1.0;
+      const H = kartish ? 0.6 : 1.0;          // Ultra bas au karting : muret à la hauteur des piles de 2 pneus
       for (let s = r.s0; s < r.s1; s += 2) { const s2 = Math.min(r.s1, s + 2), col = BELT[((s / 4) | 0) & 1]; Track.frame(s, f); const nf = [f.lx * toTrack, 0, f.lz * toTrack], nb = [-nf[0], 0, -nf[2]];
         B.quad(P(s, r.lat, 0), P(s, r.lat, H), P(s2, r.lat, H), P(s2, r.lat, 0), col, nf);
         B.quad(P(s, r.lat, H), P(s, back, H), P(s2, back, H), P(s2, r.lat, H), TYD, [0, 1, 0]);
@@ -199,7 +203,7 @@ function buildBarriers(B, LEVEL) {
     const GR = rgb(0xc9ccd2), GRD = rgb(0x9a9ea6);
     for (let s = dv.s0; s < dv.s1; s += dv.mat === 'wall' ? 2 : dv.mat === 'hay' ? 1.15 : 0.86) {
       const sw = Track.wrap(s); Track.frame(sw, f); const x = f.x + f.lx * dv.lat, z = f.z + f.lz * dv.lat, y0 = Track.heightAt(f.bank, dv.lat);
-      if (dv.mat === 'tyre') { for (let k = 0; k < 2; k++) B.addGeo(cyl, Mx.makeTranslation(x, y0 + 0.15 + k * 0.3, z), (cx, cy, cz, nx, ny) => (k === 1 && ny > 0.5 ? (((s / 6) | 0) & 1 ? WH : RED) : TY)); }
+      if (dv.mat === 'tyre') tyreStack(x, y0, z, ((s / 6) | 0) & 1 ? WH : RED);
       else if (dv.mat === 'hay') { Qy.setFromAxisAngle(Y, Math.atan2(f.lx, f.lz) + Math.PI / 2); Mx.compose(V.set(x, y0 + 0.24, z), Qy, S); B.addGeo(bale, Mx, (cx, cy, cz, nx, ny) => (ny > 0.5 ? HAY : HAYD)); }
       else { const s2 = Track.wrap(Math.min(dv.s1, s + 2)), a = dv.lat - dv.half, b = dv.lat + dv.half, H = 0.9, col = ((s / 8) | 0) & 1 ? GR : GRD;
         B.quad(P(sw, a, 0), P(sw, a, H), P(s2, a, H), P(s2, a, 0), col, [-f.lx, 0, -f.lz]); B.quad(P(sw, a, H), P(sw, b, H), P(s2, b, H), P(s2, a, H), GR, [0, 1, 0]); B.quad(P(sw, b, 0), P(s2, b, 0), P(s2, b, H), P(sw, b, H), col, [f.lx, 0, f.lz]); }
