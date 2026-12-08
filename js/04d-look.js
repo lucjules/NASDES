@@ -44,11 +44,11 @@ const Look = (() => {
     '  float wGr = (1.0 - wG) * (1.0 - wD) * (1.0 - smoothstep(0.45, 0.7, msat)), wA = wGr * (1.0 - smoothstep(0.09, 0.16, mlum)), wC = wGr - wA;\n' +
     '  vec2 mP = vWP.xz, mS = mix(vWP.xy, vWP.zy, step(abs(mwn.z), abs(mwn.x)));\n' +
     '  float mwb = smoothstep(0.3, 0.7, vn(mP * 0.05 + 17.0));\n' +
-    '  vec4 ta = texture2D(tMat, mP * 0.25), tb = texture2D(tMat, vec2(0.8253 * mP.x - 0.5646 * mP.y, 0.5646 * mP.x + 0.8253 * mP.y) * 0.2131 + 0.37);\n' +
+    '  vec4 ta = texture2D(tMat, mP * 0.5), tb = texture2D(tMat, vec2(0.8253 * mP.x - 0.5646 * mP.y, 0.5646 * mP.x + 0.8253 * mP.y) * 0.4262 + 0.37);\n' +
     '  vec4 tt = uMatMean + (mix(ta, tb, mwb) - uMatMean) / sqrt(mwb * mwb + (1.0 - mwb) * (1.0 - mwb));\n' +
-    '  vec4 mt = mix(texture2D(tMat, mS * 0.25 + 0.5), tt, mtop) - uMatMean; float mbig = texture2D(tMat, mP * 0.026 + 0.11).g - uMatMean.g;\n' +
+    '  vec4 mt = mix(texture2D(tMat, mS * 0.5 + 0.5), tt, mtop) - uMatMean; float mbig = texture2D(tMat, mP * 0.026 + 0.11).g - uMatMean.g;\n' +
     '  float bl = 1.0 - smoothstep(12.0, 60.0, mdc);\n' +
-    '  float mk = 1.0 + wA * (1.1 * mt.r + 0.35 * mt.b + 0.45 * mbig) + wC * (0.45 * mt.b + 0.06 * mt.r + 0.25 * mbig) + wD * (0.85 * mt.g + 0.5 * mt.r + 0.3 * mbig) + wG * (0.6 * mt.a * bl * mtop + 0.7 * mt.g);\n' +
+    '  float mk = 1.0 + wA * (0.75 * mt.r + 0.3 * mt.b + 0.45 * mbig) + wC * (0.45 * mt.b + 0.06 * mt.r + 0.25 * mbig) + wD * (0.85 * mt.g + 0.5 * mt.r + 0.3 * mbig) + wG * (0.6 * mt.a * bl * mtop + 0.7 * mt.g);\n' +
     '  float mmow = smoothstep(-0.25, 0.25, sin(dot(vWP.xz, vec2(0.6, 0.8)) * 0.42)) - 0.5;\n' +
     '  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(mlum) * vec3(1.08, 1.0, 0.72), wG * (0.16 + 0.3 * smoothstep(0.04, 0.2, mbig)));\n' +
     '  diffuseColor.rgb *= mix(1.0, max(mk, 0.25), mnear) * (1.0 + wG * (0.9 * mbig + 0.3 * mmow * smoothstep(0.96, 0.995, mup)));\n' +
