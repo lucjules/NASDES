@@ -152,7 +152,12 @@ Banc `tools/harness/story.js` (nouveau), plus des contrôles en vraies courses ;
   Le facteur de rythme des adversaires passe de 0,926 (Découverte) à 0,950 (Exigeant) au club, de 0,950 à 0,977 au
   national : environ 2,5 % d'écart, soit environ 1 s au tour aux Tilleuls. Une seule course par case : à lire comme un
   ordre de grandeur.
-RACES
+- **Rien de cassé ailleurs** : le banc des 40 courses (`races.js`, 3 tours, IA seule, graine 1) sur le code du lot 6 :
+  0 erreur, 0 course non finie, **38 sur 40 identiques** au lot 5 ; `truck:eight` varie d'une exécution à l'autre
+  depuis le lot 2 ; `stock:mont` différait au premier passage (19e au lieu de 18e), mais **rejouée** avec les 21 autres
+  courses « stock » sur le code du lot 5 puis du lot 6, elle est identique (21 sur 21) : c'est une variation d'une
+  exécution à l'autre, pas un effet du lot. Reproductibilité (`determinism.js`, 10 courses jouées deux fois) :
+  **10 identiques sur 10**.
 
 ## Ce que je n'ai pas fait, et pourquoi
 - **L'embranchement et la suite** (ovale ou vitesse, actes 2 et 3) : ce sont les lots 8 à 11 ; l'acte 1 s'arrête sur
