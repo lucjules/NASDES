@@ -104,7 +104,55 @@ appartient) et `storyKey` (s1, s2, ice, s3) ; elle n'apparaît pas dans « Saiso
 résumé est rangé dans l'histoire et la carrière est supprimée : une histoire n'occupe jamais plus d'une place.
 
 ## Vérifié
-BENCH
+Banc `tools/harness/story.js` (nouveau), plus des contrôles en vraies courses ; tout en navigateur sans affichage.
+- **Textes** : 233 phrases de l'histoire, **toutes avec leur anglais** ; 24 scènes, 127 cartes et choix ; carte la
+  plus longue : 161 caractères (158 en anglais) ; les 68 textes d'écran du moteur sont traduits. Contrôle automatique :
+  aucun accord de genre pour le pilote (« seul », « prêt », « content », « déçu », « championne »…), aucun nom de
+  marque, de série, de circuit ou de pilote réels.
+- **Pilote simulé** (l'acte 1 joué de bout en bout ; manches simulées par les mêmes fonctions que le vrai règlement,
+  choix tirés au sort ; 3 difficultés × 3 niveaux de pilote) : **9 parcours sur 9 arrivent à « À suivre »**, 0 erreur,
+  0 saison orpheline dans la liste des carrières, licence A à la fin, hub Histoire rouvert, trophées identiques aux
+  drapeaux posés. Parcours (saison : place finale, ★ titre, ✗ objectif manqué, +1 saison de rebond) :
+  | Difficulté · niveau | Manches | Parcours | Réputation | Victoires | Trophées |
+  |---|---|---|---|---|---|
+  | Découverte · 0,3 | 47 | s1 7✗ · s1+1 8✗ · s2 11✗ · s2+1 12✗ · s3 17✗ · s3+1 12✗ | 0 | 0 | 4 |
+  | Découverte · 0,62 | 44 | s1 5 · s2 10✗ · s2+1 4✗ · glace 8 · s3 9✗ · s3+1 6✗ | 14 | 0 | 5 |
+  | Découverte · 0,95 | 26 | s1 2 · s2 1★ · glace 1★ · s3 1★ | 100 | 15 | 9 |
+  | Normal · 0,3 | 47 | s1 6✗ · s1+1 8✗ · s2 15✗ · s2+1 11✗ · s3 12✗ · s3+1 17✗ | 0 | 0 | 4 |
+  | Normal · 0,62 | 50 | s1 3✗ · s1+1 7 · s2 5✗ · s2+1 5✗ · glace 3 · s3 8✗ · s3+1 6✗ | 13 | 1 | 6 |
+  | Normal · 0,95 | 23 | s1 4 · s2 1★ · s3 2 | 96 | 13 | 6 |
+  | Exigeant · 0,3 | 47 | s1 7✗ · s1+1 6✗ · s2 14✗ · s2+1 12✗ · s3 12✗ · s3+1 14✗ | 0 | 0 | 6 |
+  | Exigeant · 0,62 | 50 | s1 4✗ · s1+1 4✗ · s2 4✗ · s2+1 7✗ · glace 4 · s3 8✗ · s3+1 5✗ | 0 | 0 | 6 |
+  | Exigeant · 0,95 | 36 | s1 1★ · s2 1★ · glace 1★ · s3 7✗ · s3+1 1★ | 100 | 25 | 10 |
+
+  Les niveaux du pilote simulé ne sont pas ceux d'un joueur (les manches sont tirées au sort à partir d'un niveau) :
+  ce tableau vérifie que **toutes les branches** (réussite, titre, rebond, objectif manqué deux fois, glace acceptée ou
+  refusée) mènent au bout, pas la difficulté. Avant de limiter le rebond à une saison, un pilote faible jouait
+  **71 manches** (chaque saison trois fois) ; c'est maintenant 47 au plus.
+- **Rechargement** : la partie rechargée dans une page neuve après **chaque** manche (50 rechargements, de la Coupe
+  du club à « À suivre ») : **0 différence** d'état (étape, rebond, réputation, licence, relations, choix, scènes vues,
+  résultats, manche et points de la saison en cours, argent).
+- **Lecteur de scènes sur 6 formats** (1920×1080, 1280×720, 1024×768, téléphone couché 844×390, téléphone debout
+  390×844, très large 2560×1080) × 3 cartes (texte long, choix, bilan) : la boîte reste dans l'écran et le texte ne
+  déborde jamais ; texte de 16 px (téléphone) à 22 px, bilan en 15 px.
+- **En vraies courses** (pilote automatique) : prologue complet (trois tours seul : 3 tours, meilleur tour 41,7 s ;
+  mini-course : 7 karts, 5 tours), première manche de la Coupe du club (12 karts, 4 tours, licence C à la scène
+  suivante) ; finale régionale avec la scène de grille minutée, le pacte accepté au clavier (touche 1), la course
+  avec qualifications, puis la vraie fin de saison (scènes, bilan, objectif manqué → saison de rebond créée) ; hub et
+  QG en anglais ; Échap ferme la création sans fermer le hub ; **0 erreur**.
+- **Temps au tour des adversaires** (une vraie course par saison et par difficulté, meilleurs tours en secondes ;
+  la difficulté change à la fois le rythme des adversaires et le mode de conduite, donc ces temps se comparent à
+  **ton** temps dans la même difficulté) :
+  | Saison (circuit) | Difficulté | Meilleur tour du plateau | Téo | Médiane | Dernier |
+  |---|---|---|---|---|---|
+  | Coupe du club (Les Tilleuls) | Découverte / Normal / Exigeant | 40,04 / 41,37 / 43,40 | 42,20 / 41,70 / 43,67 | 41,82 / 42,12 / 44,66 | 42,45 / 43,04 / 45,92 |
+  | Régional (Les Vignes) | Découverte / Normal / Exigeant | 33,18 / 33,74 / 33,63 | 33,70 / 33,74 / 33,63 | 33,98 / 34,58 / 34,90 | 35,36 / 36,52 / 38,56 |
+  | National (Valmont) | Découverte / Normal / Exigeant | 36,69 / 36,66 / 37,12 | 37,09 / 36,74 / 37,21 | 37,50 / 37,59 / 37,76 | 38,06 / 38,44 / 38,53 |
+
+  Le facteur de rythme des adversaires passe de 0,926 (Découverte) à 0,950 (Exigeant) au club, de 0,950 à 0,977 au
+  national : environ 2,5 % d'écart, soit environ 1 s au tour aux Tilleuls. Une seule course par case : à lire comme un
+  ordre de grandeur.
+RACES
 
 ## Ce que je n'ai pas fait, et pourquoi
 - **L'embranchement et la suite** (ovale ou vitesse, actes 2 et 3) : ce sont les lots 8 à 11 ; l'acte 1 s'arrête sur
