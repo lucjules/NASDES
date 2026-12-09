@@ -30,7 +30,7 @@ async function sim(page, sec, opt) {
   opt = opt || {};
   return page.evaluate(([sec, dt, drawEvery, auto]) => {
     const G = window.NASDES.Game, AI = window.NASDES.AI || window.AI;
-    if (auto && G.player && !G.player._autoOn) { G.player._autoOn = true; AI.make(G.player, G.rng, 0, false); G.player.ctrl = (c, d) => AI.control(c, d, G); G.playerCtrl = G.player.ctrl; }
+    if (auto && G.player && !G.player._autoOn) { G.player._autoOn = true; AI.make(G.player, G.rng, 0, false); G.player.ctrl = (c, d) => { if (!c.ai) AI.make(c, G.rng, c.pj.lat, false); return AI.control(c, d, G); }; G.playerCtrl = G.player.ctrl; }
     const n = Math.round(sec / dt); let err = null;
     for (let i = 0; i < n; i++) {
       try { if (!G.paused) G.update(dt); if (drawEvery && i % drawEvery === 0) G.render(); } catch (e) { err = String(e && e.stack || e).split('\n').slice(0, 4).join(' | '); break; }

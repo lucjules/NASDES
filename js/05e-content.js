@@ -126,14 +126,15 @@ function contentBody(kind, bodyHex, accentHex, lv) {
     for (const sx of [-1, 1]) { wheel(sx * 0.92, 1.55, 0.31, 0.34); wheel(sx * 0.92, -1.45, 0.34, 0.42); box(0.12, 0.07, 0.08, sx * 0.42, 0.78, 0.25, dark, 0, sx > 0 ? 3 : 4); }
     head(0, 0.8, -0.25, 0.9, true);
   } else {                                                       // GT : large et basse, cabine fuyante, aileron sur mâts
-    let g = lodBox(2.0, 0.52, 4.6, 'body', 0.22);
+    // lot 11 (plan 2027) : à la fiche (4,60 × 2,04 m, empattement 2,70 m) ; avant, roues 10 cm hors de la caisse et empattement de 2,90 m
+    let g = lodBox(2.0, 0.52, 4.5, 'body', 0.22);
     deform(g, (p) => { if (p.z > 1.1) { const t = Math.min((p.z - 1.1) / 1.2, 1); p.y -= (p.y > 0 ? 0.18 : 0) * t; } if (p.z < -1.8 && p.y > 0) p.y -= 0.05 * Math.min((-1.8 - p.z) / 0.5, 1); });
     B.addGeo(g, M.makeTranslation(0, 0.44, 0), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.3, 0.5));
     g = lodBox(1.4, 0.42, 2.1, 'cab', 0.16); deform(g, (p) => { if (p.y > 0) { p.x *= 0.78; if (p.z > 0) p.z -= 0.6 * (p.z / 1.05); else p.z += 0.55 * (-p.z / 1.05); } });
     B.addGeo(g, M.makeTranslation(0, 0.88, -0.2), (cx, cy, cz, nx, ny) => (ny > 0.65 ? body : ny < -0.5 ? dark : glass));
-    box(1.8, 0.05, 0.4, 0, 1.14, -2.15, acc, 0, 1); for (const sx of [-1, 1]) box(0.05, 0.36, 0.12, sx * 0.5, 0.94, -2.1, dark, 0, 1);
-    box(2.05, 0.04, 0.4, 0, 0.12, 2.35, dark, 0, 2);
-    for (const sx of [-1, 1]) { wheel(sx * 0.88, 1.45, 0.34, 0.36); wheel(sx * 0.88, -1.45, 0.35, 0.4); box(0.18, 0.1, 0.1, sx * 0.85, 0.85, 0.5, dark, 0, sx > 0 ? 3 : 4); box(0.42, 0.08, 0.06, sx * 0.6, 0.45, 2.3, [0.9, 0.95, 1], 0); box(0.6, 0.07, 0.06, sx * 0.5, 0.58, -2.31, TAIL, 0); }
+    box(1.8, 0.05, 0.4, 0, 1.14, -2.0, acc, 0, 1); for (const sx of [-1, 1]) box(0.05, 0.36, 0.12, sx * 0.5, 0.94, -1.95, dark, 0, 1);
+    box(1.96, 0.04, 0.3, 0, 0.12, 2.1, dark, 0, 2);
+    for (const sx of [-1, 1]) { wheel(sx * 0.79, 1.35, 0.34, 0.36, 1); wheel(sx * 0.775, -1.35, 0.35, 0.4, 1); box(0.18, 0.1, 0.1, sx * 0.85, 0.85, 0.5, dark, 0, sx > 0 ? 3 : 4); box(0.42, 0.08, 0.06, sx * 0.6, 0.45, 2.22, [0.9, 0.95, 1], 0); box(0.6, 0.07, 0.06, sx * 0.5, 0.58, -2.24, TAIL, 0); }
     head(0.32, 0.86, -0.25, 0.9, false);
   }
   return B.build();

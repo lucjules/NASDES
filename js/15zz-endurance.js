@@ -1,0 +1,196 @@
+'use strict';
+/* =====================================================================
+   15zz. ENDURANCE (plan 2027, lot 11 ; plan 05-voitures.md §3.17-3.18, 02-histoire.md §7.3)
+   - GT, prototype et hypercar à la taille de leur fiche (modèles : 05e-content.js, 05f-gp.js, 05c-bodies.js) et avec
+     leur empattement réel (rayon de braquage).
+   - Le format d'endurance, pour les manches de la voie Endurance de l'histoire (lieu avec `endu`) et sa course finale
+     (HIST_PRO[k].endu) ; la voie elle-même est dans 15zza-voie-endurance.js :
+       · relais de pilotes : la course est coupée en relais (endu.st, par exemple ['me', 'mate', 'me']). À la fin de son
+         relais, le joueur doit s'arrêter : le stand est demandé tout seul, et deux tours de retard donnent une pénalité
+         « temps de conduite dépassé ». Pendant le relais du coéquipier, l'IA conduit la voiture (au niveau du
+         coéquipier) ; on regarde en ×1, ×2, ×4, ou on passe directement au relais suivant. Le coéquipier rentre à la
+         fin de son relais et rend le volant. Les adversaires s'arrêtent aux mêmes moments (à un tour près) ;
+       · le temps de conduite de chacun, affiché pendant la course et à l'arrivée ;
+       · un plateau à plusieurs classes (endu.classes : [{ disc, share }], de la plus rapide à la plus lente) : les
+         classes plus lentes partent en fond de grille, les drapeaux bleus viennent de 15n ; à l'arrivée, la place dans
+         la classe du joueur ;
+       · un cycle jour-nuit accéléré : endu.start (heure du départ) et endu.hours (heures représentées par la course).
+         Le ciel suit l'heure de la course (Amb.setPath, 15l), heure par heure : jour, fin d'après-midi, crépuscule,
+         nuit, aube. Une horloge s'affiche.
+   ===================================================================== */
+Object.assign(VEH_DIM, { gt: [4.6, 2.04, 700], proto: [4.75, 1.9, 700], hyper: [5.0, 2.0, 700] });
+Object.assign(VEH_WB, { gt: 2.7, proto: 3.0, hyper: 3.05 });
+Rules.WHY.relay = 'temps de conduite dépassé';
+
+const ENDU_CLS = { hyper: 'Hypercar', proto: 'Prototype', gt: 'GT' };
+/* heure de la journée → ciel */
+const enduSky = (h) => { h = ((h % 24) + 24) % 24; return h >= 7 && h < 17 ? 'day' : h >= 17 && h < 19 ? 'golden' : h >= 19 && h < 21 ? 'dusk' : h >= 5 && h < 7 ? 'dawn' : 'night'; };
+const enduClock = (h) => { h = ((h % 24) + 24) % 24; const m = Math.floor(h * 60 + 1e-6); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+
+const Endu = (() => {
+  const G = Game;
+  let E = null, bar = null, clk = null;
+  /* réglage de la course : lieu d'histoire (venue.endu) ; Endu.force(cfg) pour la course suivante (bancs d'essai) */
+  let forced = null;
+  function cfgOf(Gm) {
+    const f = forced; forced = null; if (f) return f;
+    if (Gm.practice || (typeof Tuto !== 'undefined' && Tuto.on) || (typeof Duo !== 'undefined' && Duo.on) || (Gm.mgrRace && Gm.mgrDrv && Gm.mgrDrv())) return null;
+    const sp = Gm.special; if (sp && sp.id === 'hist') return (sp.cfg && sp.cfg.endu) || null;          // course finale de la voie (HIST_PRO[k].endu, 15zza)
+    return (Gm.mode === 'career' && !sp && Gm.venue && Gm.venue.endu) || null;
+  }
+  /* plateau à plusieurs classes : les plus lentes en fond de grille (le joueur garde la sienne) */
+  function classes(Gm, list) {
+    const D = Gm.curDisc, grid = Gm.cars.filter((c) => !c.absent).sort((a, b) => a.rank - b.rank);
+    let end = grid.length;
+    for (let k = list.length - 1; k >= 0; k--) {
+      const D2 = DISC[list[k].disc], n = Math.round(grid.length * list[k].share); if (!D2) continue;
+      for (const c of grid.slice(Math.max(1, end - n), end)) { if (c === Gm.player) continue; c.cls = k + 1; if ((c.kind || 'stock') !== D2.body || c.lod !== CarLOD.lv) rebuildCar(c, D2.body); reDiscipline(c, D, D2); }
+      end = Math.max(1, end - n);
+    }
+  }
+  function start(Gm) {
+    E = null; document.body.classList.remove('endurace', 'endumate');
+    const cfg = cfgOf(Gm); if (!cfg) return;
+    const R = Gm.race, st = (cfg.st || ['me', 'mate', 'me']).slice(), n = st.length, b = [];
+    for (let k = 1; k < n; k++) { const x = Math.max(2, Math.round(k * R.laps / n), (b[b.length - 1] || 0) + 1); if (x <= R.laps - 2) b.push(x); }          // fin de relais : jamais au 1er tour (le départ), au plus tard à l'avant-dernier (deux tours pour rentrer)
+    if (b.length < n - 1) st.length = b.length + 1;          // course trop courte : moins de relais
+    for (const c of Gm.cars) c.eSt = 0;
+    E = { cfg, st, b, k: 0, drv: st[0], asked: false, pen: false, toMate: false, time: { me: 0, mate: 0 }, spd: 1, n: 0, mate: cfg.mate || 'Noa Lemaire', mk: cfg.mk || 0.86, cls: ENDU_CLS[Gm.curDisc && Gm.curDisc.id] || '' };
+    if (cfg.classes && !(Gm.curDisc && Gm.curDisc.multi)) classes(Gm, cfg.classes);
+    if (Gm.curDisc && Gm.curDisc.multi) E.cls = ENDU_CLS[Gm.curDisc.body] || E.cls;
+    if (!Gm.cars.some((c) => !c.absent && c.cls)) E.cls = '';          // une seule classe : la place dans la classe est la place tout court
+    if (cfg.hours && typeof Amb !== 'undefined' && Amb.setPath) {          // le ciel heure par heure, sur toute la course
+      const steps = clamp(Math.round(cfg.hours), 2, 24), P = [];
+      for (let i = 0; i <= steps; i++) P.push(enduSky(cfg.start + cfg.hours * i / steps));
+      Amb.setPath(Gm, P, 1);
+    }
+    document.body.classList.add('endurace');
+    paint(Gm);
+  }
+  const progress = (Gm) => (typeof Amb !== 'undefined' && Amb.progress ? Amb.progress(Gm) : 0);
+  const mmss = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  /* horloge, relais en cours, temps de conduite ; barre du relais du coéquipier */
+  function paint(Gm) {
+    if (!E) return;
+    if (!clk) { clk = document.createElement('div'); clk.id = 'enduClock'; clk.setAttribute('aria-live', 'off'); document.body.appendChild(clk); }
+    const p = Gm.player, bk = E.b[E.k], parts = [];
+    if (E.cfg.hours) parts.push('<b>' + enduClock(E.cfg.start + E.cfg.hours * progress(Gm)) + '</b>');
+    parts.push(T('Relais {a}/{b}', { a: E.k + 1, b: E.st.length }) + ' · ' + (E.drv === 'me' ? T('toi') : escH(E.mate)));
+    if (bk != null && E.drv === 'me' && !E.skip) parts.push(T('box au tour {n}', { n: bk }));
+    if (E.cls && p.clsRank) parts.push(T('{c} : P{r}', { c: T(E.cls), r: p.clsRank }));
+    const h = parts.join(' · '); if (clk._h !== h) { clk._h = h; clk.innerHTML = h; }
+    if (!bar) {
+      bar = document.createElement('div'); bar.id = 'enduBar'; document.body.appendChild(bar);
+      bar.addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-en]') : null; if (!c || !E) return; e.preventDefault(); E.spd = +c.dataset.en; bar._h = ''; paint(Game); });
+    }
+    if (E.drv === 'mate') {
+      const ch = (v, t) => '<div class="chip' + (E.spd === v ? ' on' : '') + '" data-en="' + v + '" role="button">' + t + '</div>';
+      const R = Gm.race, hb = '<b>' + T('RELAIS DE {n}', { n: escH(E.mate).toUpperCase() }) + '</b><span>' + T('tour {a}/{b}', { a: Math.min(p.lapNo, R.laps), b: R.laps }) + (bk != null ? ' · ' + T('rend le volant au tour {n}', { n: bk }) : '') + '</span><div class="qchips">' + ch(1, '×1') + ch(2, '×2') + ch(4, '×4') + (bk != null ? ch(99, T('Jusqu\'à ton relais ⏩')) : ch(99, T('Jusqu\'à l\'arrivée ⏩'))) + '</div>';
+      if (bar._h !== hb) { bar._h = hb; bar.innerHTML = hb; }
+    }
+  }
+  /* à chaque pas : temps de conduite, relais à demander, pénalité de retard, arrêt du coéquipier, place dans la classe */
+  function tick(Gm, dt) {
+    const R = Gm.race, p = Gm.player; if (!E || R.state !== 'green' || p.finished || p.out) return;
+    E.time[E.drv] += dt;
+    const bk = E.b[E.k];
+    if (bk != null && !p.pit) {
+      if (E.drv === 'me') {
+        if (E.skip) return;
+        if (p.lapNo >= R.laps && !Gm.noPen) {          // dernier tour et relais toujours pas fait : un tour de pénalité par relais manqué (sinon rouler seul faisait gagner les arrêts)
+          E.skip = E.b.length - E.k; p.dist -= Track.total * E.skip; if (p.pen && p.pen.why === 'relay') p.pen = null; Gm.pitReq = false;
+          Gm.penLog.push({ id: p.id, why: 'relay' }); Gm.flagBanner = { txt: 'PÉNALITÉ', cls: 'red', until: Gm.time + 2.2 };
+          Gm.toast(E.skip > 1 ? T('Relais non faits : {n} tours de pénalité', { n: E.skip }) : T('Relais non fait : un tour de pénalité'), 3400); paint(Gm); return;
+        }
+        if (p.lapNo >= bk && !Gm.pitReq && E.askLap !== p.lapNo) {          // demandé à chaque tour tant que l'arrêt n'a pas eu lieu (une demande perdue au départ lancé restait sans suite)
+          E.askLap = p.lapNo; Gm.pitReq = true; Gm.toast(E.asked ? T('Relais : rentre au stand à ce tour') : T('Fin de ton relais : box à ce tour, {n} prend le volant', { n: E.mate }), 3200); E.asked = true;
+        }
+        if (p.lapNo >= bk + 2 && !E.pen) { E.pen = true; Rules.penalize(Gm, p, 'relay'); }
+      } else if (p.lapNo >= bk) {
+        const PT = CFG.pit, ss = Track.sSigned(p.pj.s);
+        if (!PT.none && ss >= PT.takeS && ss < PT.takeS + 70) Gm.startPit(p, ss);
+      }
+    }
+  }
+  function ranks(Gm) {
+    const p = Gm.player; if (!E || !E.cls) return;
+    let r = 1; for (const c of Gm.cars) if (c !== p && !c.absent && (c.cls || 0) === (p.cls || 0) && c.rank < p.rank) r++;
+    p.clsRank = r;
+  }
+
+  /* ---------- branchements ---------- */
+  const sr = G.startRace; G.startRace = function () { const r = sr.apply(this, arguments); try { start(this); } catch (e) { E = null; console.warn(e); } return r; };
+  const ini = G.init; G.init = function () {
+    const ok = ini.apply(this, arguments); if (!this.player) return ok;
+    const pc = this.playerCtrl, self = this;
+    this.playerCtrl = (car, dt) => {          // relais du coéquipier : l'IA conduit la voiture du joueur (et la sort des stands quand il prend le volant)
+      if (!E || car.finished || !(E.drv === 'mate' || (E.toMate && car.pit && car.pit.stage === 'out'))) return pc(car, dt);
+      if (!car.ai) { AI.make(car, self.rng, car.pj.lat, false); car.ai.skill = E.mk; car.ai.aggr = 0.35; }
+      return AI.control(car, dt, self);
+    };
+    this.player.ctrl = this.playerCtrl;
+    return ok;
+  };
+  const up = G.update; G.update = function (dt) {
+    if (!E) return up.call(this, dt);
+    const R = this.race, p = this.player, mate = E.drv === 'mate' && R.state === 'green' && !p.finished && !p.out;
+    document.body.classList.toggle('endumate', mate);
+    if (mate) p.manual = false;
+    if (mate && E.spd === 99) {          // jusqu'au relais suivant (ou à l'arrivée) : autant de pas que possible pendant ~24 ms
+      const t0 = performance.now(); let n = 0;
+      do { up.call(this, 0.05); tick(this, 0.05); n++; } while (n < 600 && performance.now() - t0 < 24 && E && E.drv === 'mate' && this.race.state === 'green' && !this.player.finished);
+    } else for (let i = 0, k = mate ? E.spd : 1; i < k; i++) { up.call(this, dt); tick(this, dt); }
+    if (!E) return;
+    this._enduT = (this._enduT || 0) - dt; if (this._enduT <= 0) { this._enduT = 0.25; ranks(this); paint(this); }
+  };
+  /* le changement de pilote se fait à l'arrêt (un vrai arrêt, pas un passage de pénalité) à la fin d'un relais */
+  const lp = G.leavePit; G.leavePit = function (c, done) {
+    if (E && c !== this.player && done && c.pit && !c.pit.pass) c.eSt = (c.eSt || 0) + 1;          // relais des adversaires : leurs vrais arrêts (pitStops compte aussi les passages de pénalité, qui faisaient sauter un relais)
+    if (!E || c !== this.player || !c.pit) return lp.apply(this, arguments);
+    const change = !!done && !c.pit.pass && !E.skip && E.k < E.b.length && c.lapNo >= E.b[E.k] - 1;
+    let nx = E.drv;
+    if (change) { E.k++; nx = E.st[E.k] || E.drv; }
+    if (nx !== E.drv || E.drv === 'mate') c.pit.manual = true;          // le message du relais remplace « Sortie des stands : à toi ! » (et le coéquipier qui purge une pénalité garde le volant)
+    const r = lp.apply(this, arguments);
+    E.toMate = false;
+    if (change) {
+      E.asked = false; E.askLap = -1; E.pen = false; E.n++;
+      if (nx !== E.drv) { E.drv = nx; if (nx === 'mate') { c.ai = null; E.spd = 1; this.toast(T('Relais : {n} prend le volant', { n: E.mate }), 2600); } else { E.spd = 1; this.toast(T('Relais : à toi ! Relais {a}/{b}', { a: E.k + 1, b: E.st.length }), 2600); } }
+      if (bar) bar._h = ''; paint(this);
+    }
+    return r;
+  };
+  /* temps du changement de pilote : 6 s à chaque relais (joueur : le pilote change ; adversaires : l'arrêt de la fin d'un relais).
+     Les prototypes ont déjà 6 s après 4 tours ou plus (15n) : on ne les compte pas deux fois. */
+  const relayStop = (Gm, c) => {
+    if (!E || !c.pit || c.pit.pass) return false;
+    if (c === Gm.player) return !E.skip && E.k < E.b.length && c.lapNo >= E.b[E.k] - 1 && (E.st[E.k + 1] || E.drv) !== E.drv;
+    const k = c.eSt || 0; return k < E.b.length && c.lapNo >= E.b[k] - 1;
+  };
+  const sv = G.serviceTime; G.serviceTime = function (c) {
+    let t = sv.call(this, c); const D = this.curDisc;
+    if (!relayStop(this, c)) return t;
+    if (c === this.player && E.drv === 'me') { E.toMate = true; c.pit.assist = false; }          // le coéquipier ressort la voiture
+    if (!(D && D.relay && c.lapNo - c.lastPitLap >= 4)) { t += 6; if (c === this.player) this.toast(T('Relais : changement de pilote (+6 s)'), 2200); }          // (sinon 15n l'a déjà annoncé)
+    return t;
+  };
+  /* les adversaires changent aussi de pilote : un arrêt par relais, à un tour près */
+  const aw = G.aiWantsPit; G.aiWantsPit = function (c) {
+    if (aw.call(this, c)) return true;
+    if (!E || c === this.player || !c.ai || c.pit || c.finished || c.out || c.gone) return false;
+    const k = c.eSt || 0, bk = E.b[k]; if (bk == null) return false;
+    return c.lapNo >= bk + (c.idx % 3) - 1 && c.lapNo > c.lastPitLap && c.lapNo < this.race.laps;          // (le tour compte déjà en sortant des stands : un tour d'écart suffit)
+  };
+  /* arrivée : place dans la classe, relais et temps de conduite */
+  const drr = G.drawResults; G.drawResults = function () {
+    drr.call(this); const rg = $('resGains'); if (!E || !rg) return;
+    const p = this.player, g = (a, b) => '<div class="g"><span>' + a + '</span><em>' + b + '</em></div>';
+    let h = '<h3 style="margin-top:12px">' + T('ENDURANCE') + '</h3>';
+    if (E.cls && p.clsRank) h += g(T('Place dans la classe {c}', { c: T(E.cls) }), ord(p.clsRank));
+    h += g(T('Relais faits'), E.n + ' / ' + (E.st.length - 1)) + (E.skip ? g(T('Relais manqués'), E.skip > 1 ? T('{n} tours de pénalité', { n: E.skip }) : T('un tour de pénalité')) : '') + g(T('Temps de conduite · toi'), mmss(E.time.me)) + g(T('Temps de conduite · {n}', { n: escH(E.mate) }), mmss(E.time.mate));
+    let b = rg.querySelector('.enx'); if (!b) { rg.insertAdjacentHTML('beforeend', '<div class="enx"></div>'); b = rg.querySelector('.enx'); }
+    if (b._h !== h) { b._h = h; b.innerHTML = h; }
+  };
+  const sm = G.setMode; if (sm) G.setMode = function () { const r = sm.apply(this, arguments); if (this.race && this.race.state === 'menu') { E = null; document.body.classList.remove('endurace', 'endumate'); } return r; };
+  return { get on() { return E; }, force(cfg) { forced = cfg || null; }, enduSky };
+})();

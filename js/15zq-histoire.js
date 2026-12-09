@@ -51,7 +51,7 @@ function histSan(arr) {
     if (d.flags && typeof d.flags === 'object') for (const k of Object.keys(d.flags).slice(0, 200)) if (/^[a-z0-9_]{1,16}$/.test(k) && d.flags[k]) o.flags[k] = 1;          // lot 8 : 200 (avant 60 : l'acte 1 en pose déjà une soixantaine)
     if (d.seen && typeof d.seen === 'object') for (const k of Object.keys(d.seen).slice(0, 400)) if (/^[a-z0-9_:]{1,28}$/.test(k) && d.seen[k]) o.seen[k] = 1;
     if (d.cur && typeof d.cur === 'object') for (const k in o.cur) o.cur[k] = int(d.cur[k], 0, 99, 0);
-    o.path = d.path === 'O' || d.path === 'V' ? d.path : '';
+    o.path = d.path === 'O' || d.path === 'V' || d.path === 'E' ? d.path : '';          // lot 11 : la voie Endurance
     o.team = typeof d.team === 'string' && typeof HIST_TEAMS !== 'undefined' && HIST_TEAMS[d.team] ? d.team : '';
     if (d.tend && typeof d.tend === 'object') o.tend = { o: int(d.tend.o, 0, 99, 0), v: int(d.tend.v, 0, 99, 0) };
     if (d.ses && typeof d.ses === 'object') for (const k in HIST_SES) if (typeof d.ses[k] === 'number') o.ses[k] = int(d.ses[k], HIST_SES[k][0], HIST_SES[k][1], 0);
@@ -162,7 +162,7 @@ const Hist = (() => {
   /* ----- saisons ----- */
   function venue(key, id) {
     const V = HIST_VEN[id], S = HIST_SEASONS[key], sec = S.sec * (V.fin ? 1.3 : 1);
-    return { id: 'h_' + id, hv: id, name: T(V.name), track: V.track, laps: V.laps || Math.max(3, Math.round(sec / lapRef(V.track, S.cat || 'kart'))), sky: V.sky, weather: V.weather, grip: V.grip || 1, wear: V.wear || 1, mist: 1, pay: V.fin ? 1.3 : 1, pts: V.fin ? 1.5 : 1, note: V.note, tone: V.tone || '' };
+    return { id: 'h_' + id, hv: id, name: T(V.name), track: V.track, laps: V.laps || Math.max(3, Math.round(sec / lapRef(V.track, S.cat || 'kart'))), sky: V.sky, weather: V.weather, grip: V.grip || 1, wear: V.wear || 1, mist: 1, pay: V.fin ? 1.3 : 1, pts: V.fin ? 1.5 : 1, note: V.note, tone: V.tone || '', endu: V.endu || null };
   }
   function makeCareer(st, key) {
     const S = HIST_SEASONS[key], D = HIST_DIFF[st.diff], sk = clamp(S.skill + D.skill - (st.att ? 5 : 0), 5, 95), R = rivalOf(S);

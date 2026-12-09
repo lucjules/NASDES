@@ -208,7 +208,8 @@ const Amb = (() => {
     if (evo.sun0 == null) { evo.sun0 = Weather.sun; evo.air0 = Weather.tAir; }
     Weather.sun = Math.max(-1, evo.sun0 + lerp(SKY_SUN(P[i]), SKY_SUN(P[i + 1]), f) - SKY_SUN(P[0]));
     Weather.tAir = evo.air0 + lerp(SKY_AIR(P[i]), SKY_AIR(P[i + 1]), f) - SKY_AIR(P[0]);
-    const night = P[i + 1] === 'night' ? f > 0.6 : P[i] === 'night'; if (night !== !!L.night) { L.night = night; Night.apply(night); if (night) G.toast(T('Les projecteurs s\'allument'), 1800); }
+    const night = P[i] === 'night' ? P[i + 1] === 'night' || f < 0.4 : P[i + 1] === 'night' && f > 0.6;          // lot 11 : plusieurs heures de nuit de suite (avant : les projecteurs s'éteignaient au début de chaque tranche), et l'aube les éteint
+    if (night !== !!L.night) { L.night = night; Night.apply(night); G.toast(night ? T('Les projecteurs s\'allument') : T('Le jour se lève : les projecteurs s\'éteignent'), 1800); }
   }
   /* ---- trajectoire : position latérale moyenne des voitures, par tranche de 8 m ---- */
   function lineReset() { const n = Math.max(8, Math.ceil(Track.total / 8)); bins = { n, sum: new Float32Array(n), cnt: new Float32Array(n) }; }
@@ -304,7 +305,7 @@ const Amb = (() => {
     frame++; const R = G.race, L = Look.level;
     if (evo && R.state === 'green') {          // avance selon le temps ou selon la distance du meneur (les voitures rapides finissaient avant la nuit) : la nuit tombe vers 85 % de la course
       green += dt; let lead = 0; for (const c of G.cars) if (!c.absent && !c.gone && c.dist > lead) lead = c.dist;
-      skyBlend(G, Math.max(green / evo.dur, lead / Math.max(1, R.laps * Track.total) / 0.85));
+      skyBlend(G, Math.max(green / evo.dur, lead / Math.max(1, R.laps * Track.total) / (evo.k || 0.85)));          // k : part de la course où le ciel arrive au bout de son chemin (endurance, lot 11 : 1)
     }
     if (G.clouds) G.clouds.rotation.y += dt * (0.004 + (Weather.windSpd || 0) * 0.0012);          // les nuages dérivent
     CROWD_U.uTime.value += dt; CROWD_U.uCheer.value = R.state === 'finished' ? 1 : R.state === 'green' ? 0.45 : 0.25;
@@ -326,7 +327,10 @@ const Amb = (() => {
     if (L >= 2 && (R.state === 'green' || R.state === 'caution')) wearUpdate(G, dt);
     Drops.update(G, dt);
   }
-  return { onStart, update, get fxK() { return fxK; }, skyBlend };
+  /* lot 11 (plan 2027) : chemin du ciel imposé (endurance : le jour, la nuit puis l'aube, en temps accéléré), parcouru sur toute la course */
+  function setPath(G, path, k) { if (!path || path.length < 2) return; evo = { path, dur: Math.max(150, G.race.laps * lapRef(Track.def, G.curDisc)), k: k || 1 }; green = 0; skyBlend(G, 0); }
+  const progress = (G) => { if (!evo) return 0; let lead = 0; for (const c of G.cars) if (!c.absent && !c.gone && c.dist > lead) lead = c.dist; return clamp(Math.max(green / evo.dur, lead / Math.max(1, G.race.laps * Track.total) / (evo.k || 0.85)), 0, 1); };
+  return { onStart, update, setPath, progress, get fxK() { return fxK; }, skyBlend };
 })();
 
 /* ---------- branchements ---------- */

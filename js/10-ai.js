@@ -228,7 +228,7 @@ const AI = (() => {
     if (emergency) { car.thr = 0; car.brk = 1; }
     else if (pit) {                                                            // aux stands : régulation fine (limiteur, arrêt pile dans la boîte)
       car.thr = clamp((vT - v) * 0.8, 0, 1); car.brk = clamp((v - vT) * 0.6, 0, 1);
-      if (pit.stage === 'in' && pit.sStall - ss < 0.4) { car.thr = 0; car.brk = v > 0.3 ? 1 : 0; }   // jamais de frein à l'arrêt : ce serait la marche arrière
+      if (pit.stage === 'in' && !pit.pass && pit.sStall - ss < 0.4) { car.thr = 0; car.brk = v > 0.3 ? 1 : 0; }   // jamais de frein à l'arrêt : ce serait la marche arrière (lot 11 : pas pour un passage de pénalité, qui s'arrêtait 8 m après sa boîte et attendait 12 s le garde-fou)
     }
     else {
       car.thr = clamp(1 + (vT - v) * 0.6, 0, 1); car.brk = v > vT + 2 ? clamp((v - vT - 2) / 5, 0, 1) : 0;
