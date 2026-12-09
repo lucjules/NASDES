@@ -3,8 +3,9 @@
    15zt. HISTOIRE · LA VOIE OVALE (plan 2027, lot 8) : DONNÉES (et leurs petites fonctions de règles), lues par le
    moteur 15zq-histoire.js. Chapitres A1 (Legends), A2 (Late models), A4 (Camions), A5 (Stock-car : Régionale, Nationale,
    Élite avec phase finale), puis la course finale (Coupe des Champions au Super-ovale géant, de nuit) ; A3 (la saison de
-   terre) est au lot 10, entre A2 et A4. L'embranchement est ici dans sa version courte (la question d'Odile) ; les
-   deux séances, la tendance et le réveil de Téo sont au lot 10.
+   terre) est au lot 10, entre A2 et A4. L'embranchement est ici dans sa version courte (la question d'Odile : ovale
+   avec Marcel, ou vitesse avec Inès, la voie Vitesse étant dans 15zv) ; les deux séances, la tendance et le réveil de
+   Téo sont au lot 10.
    Mêmes règles d'écriture que l'acte 1 (15zp) : HT('français', 'english'), tutoiement, phrases courtes, aucun accord
    de genre pour le pilote, aucune marque, série, circuit ou pilote réels (contrôle : tools/harness/story.js).
    ===================================================================== */
@@ -101,8 +102,10 @@ Object.assign(HIST_SEASONS, {
     goals: [[[['rank', 8]]], [[['rank', 5]]], [[['rank', 1]]]], next: 'ofin' }
 });
 HIST_ORDER.push('a1', 'a2', 'a4', 'a5r', 'a5n', 'a5e', 'ofin', 'owait');
-const HIST_PATHS = { O: 'a1' };          // première étape de chaque voie (la voie Vitesse : lot 9)
-const HIST_FINAL = { O: { k: 2, pre: 'ofin_a', post: 'ofin_b' } };
+const HIST_PATHS = { O: 'a1' };          // première étape de chaque voie (la voie Vitesse : 15zv)
+/* fin de chaque voie : course finale (HIST_PRO[k]), scènes avant et après, étapes de la course (fin) et de l'attente de
+   l'épilogue (end), titre et relations du récapitulatif */
+const HIST_FINAL = { O: { k: 2, pre: 'ofin_a', post: 'ofin_b', fin: 'ofin', end: 'owait', title: HT('TON HISTOIRE · LA VOIE OVALE', 'YOUR STORY · THE OVAL PATH'), rels: ['marcel', 'vic', 'nils'] } };
 HIST_PATH_ACH = { O: 'h_oval' };
 Object.assign(HIST_STAGES, {
   fork: HT('L\'embranchement', 'The crossroads'), a1: HIST_SEASONS.a1.t, a2: HIST_SEASONS.a2.t, a4: HIST_SEASONS.a4.t, a5r: HIST_SEASONS.a5r.t, a5n: HIST_SEASONS.a5n.t, a5e: HIST_SEASONS.a5e.t,
@@ -128,7 +131,7 @@ HIST_PRO[2] = {
 };
 
 /* ---------- radio de Marcel et de Sam pendant les manches de la voie ---------- */
-const HIST_RADIO_O = {
+const HIST_RADIO_O = HIST_RADIO_PATH.O = {
   go: [HT('Garde ta ligne au premier virage. Les pressés finissent dans le mur.', 'Hold your line into turn one. The impatient ones end up in the wall.'), HT('Le haut de la piste va se salir. Reste en bas tant que tu peux.', 'The top of the track will get dirty. Stay low as long as you can.'), HT('Pense aux pneus. Le dernier quart de la course se gagne avec eux.', 'Think about the tyres. The last quarter of the race is won with them.')],
   lastLap: [HT('Dernier tour. Pare-chocs, oui. Bêtise, non.', 'Last lap. Bumpers, yes. Stupidity, no.'), HT('Dernier tour. Regarde devant, jamais derrière.', 'Last lap. Look ahead, never behind.')]
 };
@@ -146,9 +149,9 @@ HIST_SCENES.push(
       { t: HT('L\'ovale, avec Marcel.', 'Ovals, with Marcel.'), fx: { path: 'O', marcel: 1, join: 'aubry' }, then: [
         { w: 'odile', t: HT('Bien. Marcel est un vieux grincheux. Tu vas l\'adorer.', 'Good. Marcel is an old grump. You\'ll love him.') },
         { w: 'marcel', at: 'garage', t: HT('Le garage ouvre à sept heures. Le café est mauvais, mais il est chaud.', 'The garage opens at seven. The coffee is bad, but it\'s hot.') }] },
-      { t: HT('La vitesse, avec Inès.', 'Speed, with Inès.'), fx: { flag: 'want_v' }, then: [
-        { w: 'ines', t: HT('Mon équipe prépare sa saison. Je vous rappelle au printemps.', 'My team is preparing its season. I\'ll call you in the spring.') },
-        { t: HT('La voie Vitesse n\'est pas encore ouverte dans cette version du jeu. Ton histoire t\'attend ici : tu pourras choisir à nouveau.', 'The Speed path isn\'t open yet in this version of the game. Your story waits here: you can choose again.') }] },
+      { t: HT('La vitesse, avec Inès.', 'Speed, with Inès.'), fx: { path: 'V', ines: 1, join: 'rocher' }, then: [
+        { w: 'odile', t: HT('Bien. Inès parle peu. Écoute-la quand même : chez elle, chaque mot sert.', 'Good. Inès doesn\'t say much. Listen anyway: with her, every word counts.') },
+        { w: 'ines', at: 'paddock', t: HT('Lundi, à l\'atelier. On commence par le siège : il sera moulé sur toi. Le reste, on le règle au dixième.', 'Monday, at the workshop. We start with the seat: it gets moulded to you. The rest we tune to the tenth.') }] },
       { t: HT('Pas encore. Je réfléchis.', 'Not yet. I\'m thinking.'), then: [{ w: 'odile', t: HT('Prends ton temps. Les lettres ne vont pas s\'envoler.', 'Take your time. The letters won\'t fly away.') }] }
     ] }
   ] },
@@ -348,37 +351,37 @@ HIST_SCENES.push(
 Object.assign(HIST_END, {
   a1: {
     ok: [{ w: 'marcel', t: HT('{rank} au championnat. Objectif rempli. Tu as appris à lire la poussière. L\'an prochain, on passe aux choses lourdes.', '{rank} in the championship. Target met. You\'ve learned to read the dust. Next year, we move to the heavy stuff.') }],
-    title: [{ t: HT('Champion des Ovales Courts. Le trophée est une roue de Legends peinte en or. Marcel la visse au mur du garage.', 'Short Oval Champion. The trophy is a Legends wheel painted gold. Marcel screws it to the garage wall.') }, { w: 'vic', t: HT('Vingt ans que je cours ici. De tous les gamins du karting, tu es la première personne qui reste. Bravo.', 'Twenty years racing here. You\'re the first karting kid who stayed. Well done.') }],
+    title: [{ t: HT('Titre des Ovales Courts. Le trophée est une roue de Legends peinte en or. Marcel la visse au mur du garage.', 'Short Oval Champion. The trophy is a Legends wheel painted gold. Marcel screws it to the garage wall.') }, { w: 'vic', t: HT('Vingt ans que je cours ici. De tous les gamins du karting, tu es la première personne qui reste. Bravo.', 'Twenty years racing here. You\'re the first karting kid who stayed. Well done.') }],
     fail: [{ w: 'marcel', t: HT('Pas cette fois. On refait une saison en Legends. Les ovales courts, ça s\'apprend en tournant.', 'Not this time. Another season in Legends. Short ovals are learned by lapping them.') }],
     forced: [{ w: 'marcel', t: HT('Tu n\'as pas rempli l\'objectif, mais tu as progressé. Les late models te prendront quand même.', 'You didn\'t meet the target, but you got better. Late models will take you anyway.') }]
   },
   a2: {
     ok: [{ w: 'marcel', t: HT('{rank} en late models, et une victoire. Les grandes équipes commencent à appeler Claire.', '{rank} in late models, with a win. The big teams are starting to call Claire.') }],
-    title: [{ t: HT('Champion des Late models. Vic Lacombe vient serrer la main de Marcel. Ils ne s\'étaient pas parlé depuis douze ans.', 'Late Model Champion. Vic Lacombe comes to shake Marcel\'s hand. They hadn\'t spoken in twelve years.') }],
+    title: [{ t: HT('Titre des Late models. Vic Lacombe vient serrer la main de Marcel. Ils ne s\'étaient pas parlé depuis douze ans.', 'Late Model Champion. Vic Lacombe comes to shake Marcel\'s hand. They hadn\'t spoken in twelve years.') }],
     fail: [{ w: 'marcel', t: HT('Encore une saison en late models. Cette fois, c\'est toi qui pousses aux relances.', 'Another season in late models. This time, you do the pushing on restarts.') }],
     forced: [{ w: 'claire', t: HT('Pas d\'objectif rempli, mais une équipe de camions veut quand même te voir. Ils aiment ton courage.', 'No target met, but a truck team still wants to see you. They like your nerve.') }]
   },
   a4: {
     ok: [{ w: 'sam', t: HT('{rank} chez les camions. Une tonne et demie, et tu les as fait danser. La stock-car t\'attend.', '{rank} in trucks. A tonne and a half, and you made them dance. The stock car is waiting.') }],
-    title: [{ t: HT('Champion des Camions. On te remet un trophée en forme de calandre. Il est plus lourd que toi.', 'Truck Champion. They hand you a trophy shaped like a grille. It\'s heavier than you are.') }],
+    title: [{ t: HT('Titre des Camions. On te remet un trophée en forme de calandre. Il est plus lourd que toi.', 'Truck Champion. They hand you a trophy shaped like a grille. It\'s heavier than you are.') }],
     fail: [{ w: 'sam', t: HT('Une saison de plus en camion. On a compris la voiture. Maintenant, on va la faire gagner.', 'One more season in trucks. We understand the vehicle now. Now we make it win.') }],
     forced: [{ w: 'claire', t: HT('L\'objectif n\'y est pas, mais une écurie de stock-car prend le pari. Ne la fais pas regretter.', 'The target wasn\'t met, but a stock car team is taking the bet. Don\'t make them regret it.') }]
   },
   a5r: {
     ok: [{ w: 'claire', t: HT('{rank} en Régionale. Montée en Nationale. Les contrats ont un zéro de plus.', '{rank} in the Regional. Promoted to National. The contracts have an extra zero.') }],
-    title: [{ t: HT('Champion de la Régionale. Ton numéro est peint sur le mur du garage, sous la roue dorée.', 'Regional Champion. Your number is painted on the garage wall, under the golden wheel.') }],
+    title: [{ t: HT('Titre de la Régionale. Ton numéro est peint sur le mur du garage, sous la roue dorée.', 'Regional Champion. Your number is painted on the garage wall, under the golden wheel.') }],
     fail: [{ w: 'marcel', t: HT('La Régionale encore une fois. Ce n\'est pas grave : les meilleurs y passent deux ans.', 'The Regional once more. It\'s fine: the best spend two years there.') }],
     forced: [{ w: 'claire', t: HT('Pas dans les premiers, mais la Nationale a une place libre. Je l\'ai prise pour toi.', 'Not in the top, but the National has a spare seat. I took it for you.') }]
   },
   a5n: {
     ok: [{ w: 'claire', t: HT('{rank} en Nationale. L\'Élite, c\'est la saison prochaine. Achète un costume pour les photos.', '{rank} in the National. The Elite is next season. Buy a suit for the photos.') }],
-    title: [{ t: HT('Champion de la Nationale. Nils Ferrand te serre la main sans un mot. Pour lui, c\'est un discours.', 'National Champion. Nils Ferrand shakes your hand without a word. For him, that\'s a speech.') }],
+    title: [{ t: HT('Titre de la Nationale. Nils Ferrand te serre la main sans un mot. Pour lui, c\'est un discours.', 'National Champion. Nils Ferrand shakes your hand without a word. For him, that\'s a speech.') }],
     fail: [{ w: 'marcel', t: HT('On refait la Nationale. L\'Élite ne s\'envolera pas.', 'We run the National again. The Elite isn\'t going anywhere.') }],
     forced: [{ w: 'claire', t: HT('L\'Élite te fait une place. Pas parce que tu as gagné, parce que les gens viennent te voir.', 'The Elite is making room for you. Not because you won, because people come to watch you.') }]
   },
   a5e: {
     ok: [{ w: 'marcel', t: HT('{rank} en Élite. Dans les meilleurs, dans la catégorie reine. Je n\'ai rien d\'autre à t\'apprendre. Enfin, presque.', '{rank} in the Elite. Among the best, in the top category. I have nothing left to teach you. Well, almost.') }],
-    title: [{ t: HT('Champion de l\'Élite. Le titre de la phase finale. Marcel pleure, et dit que c\'est la fumée des pneus.', 'Elite Champion. The playoff title. Marcel cries, and says it\'s the tyre smoke.') }],
+    title: [{ t: HT('Titre de l\'Élite, celui de la phase finale. Marcel pleure, et dit que c\'est la fumée des pneus.', 'Elite Champion. The playoff title. Marcel cries, and says it\'s the tyre smoke.') }],
     fail: [{ w: 'marcel', t: HT('L\'Élite, c\'est dur. On recommence la saison. Cette fois, tu sais où sont les murs.', 'The Elite is hard. We run the season again. This time you know where the walls are.') }],
     forced: [{ w: 'claire', t: HT('Pas d\'objectif, mais une invitation : la Coupe des Champions. Les organisateurs te veulent sur la grille.', 'No target met, but an invitation: the Champions\' Cup. The organisers want you on the grid.') }]
   }

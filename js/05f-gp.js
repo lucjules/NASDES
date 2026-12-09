@@ -50,7 +50,7 @@ function gpBody(kind, bodyHex, accentHex, lv) {
     B.addGeo(g, M.makeTranslation(0, gp ? 0.74 : 0.7, gp ? -1.15 : -0.95), () => body);                         // prise d'air au-dessus du pilote, capot moteur
     box(0.44, 0.05, 0.75, 0, 0.6, -0.05, dark, 0);                                                              // ouverture du cockpit
     for (const sx of [-1, 1]) box(0.05, 0.05, 0.62, sx * 0.24, 0.86, 0.02, dark, 0); box(0.05, 0.3, 0.05, 0, 0.72, 0.34, dark, 0); box(0.5, 0.05, 0.05, 0, 0.87, -0.29, dark, 0);      // arceau de protection
-    if (gp) {          // aileron avant à deux éléments sur toute la largeur ; aileron arrière à deux éléments (le volet du haut s'ouvre : 15zw)
+    if (gp) {          // aileron avant à deux éléments sur toute la largeur ; aileron arrière à deux éléments (le volet du haut ne bouge pas encore : l'aileron mobile agit sur la vitesse, 15n-race.js)
       box(1.95, 0.04, 0.42, 0, 0.1, 2.6, acc, 0, 2); box(1.85, 0.04, 0.22, 0, 0.17, 2.46, acc, 0, 2); for (const sx of [-1, 1]) box(0.04, 0.22, 0.5, sx * 0.955, 0.18, 2.56, dark, 0, 2);
       box(1.0, 0.05, 0.38, 0, 0.78, -2.6, acc, 0, 1); box(0.96, 0.04, 0.2, 0, 0.9, -2.55, acc, 0, 1); for (const sx of [-1, 1]) box(0.04, 0.44, 0.56, sx * 0.52, 0.76, -2.53, acc, 0, 1);
       for (const sx of [-1, 1]) { wheel(sx * 0.8, zF, 0.36, 0.305, 1); wheel(sx * 0.76, zR, 0.36, 0.405, 1); box(0.12, 0.07, 0.08, sx * 0.4, 0.74, 0.22, dark, 0, sx > 0 ? 3 : 4); }

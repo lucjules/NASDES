@@ -31,7 +31,7 @@ Hist.offers = function (st, e) {
     const tm = HIST_TEAMS[id]; if (!tm || st.rep < tm.rep || (id === st.team && O.teams.includes('_stay'))) continue;
     asks.push({ t: T(OFF_TXT.team, { n: T(tm.n), c: T(HIST_CARNAME[tm.car] || HIST_CARNAME.std), b: budget(tm) }), fx: { join: id }, then: [{ w: 'claire', t: T(OFF_TXT.okJoin) }] });
   }
-  if (O.renew && e.outcome === 'ok' && !st.flags['rn_' + e.key]) asks.push({ t: T(OFF_TXT.renew, { t: T(e.S.t) }), fx: { flag: ['renew', 'rn_' + e.key] }, then: [{ w: 'marcel', t: T(OFF_TXT.okRenew) }] });
+  if (O.renew && e.outcome === 'ok' && !st.flags['rn_' + e.key]) asks.push({ t: T(OFF_TXT.renew, { t: T(e.S.t) }), fx: { flag: ['renew', 'rn_' + e.key] }, then: [{ w: e.S.path === 'V' ? 'ines' : 'marcel', t: T(OFF_TXT.okRenew) }] });          // lot 9 : Inès sur la voie Vitesse
   if (asks.length < 2) { if (asks.length === 1 && asks[0].fx) Hist.applyFx(st, asks[0].fx); return null; }          // une seule possibilité : pas de question
   return { id: '', at: 'bureau', cards: [{ w: 'claire', t: T(OFF_TXT.intro) }, { w: 'hero', ask: asks }] };
 };
