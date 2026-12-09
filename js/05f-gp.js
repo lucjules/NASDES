@@ -61,20 +61,21 @@ function gpBody(kind, bodyHex, accentHex, lv) {
     }
     head(0, 0.72, -0.18, 0.88);
   } else {                                                        // prototype d'endurance : très bas, ailes au-dessus des roues, bulle de cockpit, aileron sur dérive
-    let g = lodBox(2.0, 0.42, 4.8, 'body', 0.24);
+    // lot 11 (plan 2027) : à la fiche (4,75 × 1,90 m, empattement 3,00 m) ; avant, 2 m de caisse et des roues qui dépassaient
+    let g = lodBox(1.86, 0.42, 4.72, 'body', 0.24);
     deform(g, (p) => { if (p.z > 1.2) { const t = Math.min((p.z - 1.2) / 1.2, 1); p.y -= (p.y > 0 ? 0.16 : 0) * t; } if (Math.abs(p.x) < 0.55 && p.y > 0 && Math.abs(p.z) < 1.4) p.y -= 0.06; });
     B.addGeo(g, M.makeTranslation(0, 0.36, 0), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.26, 0.42));
-    for (const sx of [-1, 1]) for (const sz of [1.5, -1.5]) { g = lodBox(0.6, 0.26, 1.2, 'shell', 0.12); B.addGeo(g, M.makeTranslation(sx * 0.7, 0.62, sz), (cx, cy, cz, nx, ny) => (ny > 0.5 ? body : ny < -0.5 ? dark : acc), 1); }
+    for (const sx of [-1, 1]) for (const sz of [1.5, -1.5]) { g = lodBox(0.6, 0.26, 1.2, 'shell', 0.12); B.addGeo(g, M.makeTranslation(sx * 0.62, 0.62, sz), (cx, cy, cz, nx, ny) => (ny > 0.5 ? body : ny < -0.5 ? dark : acc), 1); }
     g = lodBox(1.05, 0.44, 1.9, 'cab', 0.18); deform(g, (p) => { if (p.y > 0) { p.x *= 0.76; if (p.z > 0) p.z -= 0.55 * (p.z / 0.95); else p.z += 0.4 * (-p.z / 0.95); } });
     B.addGeo(g, M.makeTranslation(0, 0.74, -0.15), (cx, cy, cz, nx, ny) => (ny > 0.65 ? body : ny < -0.5 ? dark : glass));
-    box(0.05, 0.42, 1.5, 0, 0.82, -1.55, body, 0, 1); box(1.9, 0.05, 0.45, 0, 1.06, -2.25, acc, 0, 1); for (const sx of [-1, 1]) box(0.04, 0.4, 0.55, sx * 0.95, 0.9, -2.25, acc, 0, 1);
-    box(2.05, 0.04, 0.4, 0, 0.1, 2.35, dark, 0, 2);
-    for (const sx of [-1, 1]) { wheel(sx * 0.82, 1.5, 0.34, 0.34); wheel(sx * 0.82, -1.5, 0.35, 0.38); box(0.16, 0.08, 0.1, sx * 0.55, 0.92, 0.35, dark, 0, sx > 0 ? 3 : 4); box(0.4, 0.07, 0.06, sx * 0.7, 0.55, 2.3, [0.9, 0.95, 1], 0); box(0.7, 0.06, 0.06, sx * 0.45, 0.62, -2.41, [1, 0.12, 0.12], 0); }
+    box(0.05, 0.42, 1.5, 0, 0.82, -1.55, body, 0, 1); box(1.8, 0.05, 0.45, 0, 1.06, -2.1, acc, 0, 1); for (const sx of [-1, 1]) box(0.04, 0.4, 0.55, sx * 0.9, 0.9, -2.1, acc, 0, 1);
+    box(1.84, 0.04, 0.3, 0, 0.1, 2.2, dark, 0, 2);
+    for (const sx of [-1, 1]) { wheel(sx * 0.73, 1.5, 0.34, 0.34, 1); wheel(sx * 0.71, -1.5, 0.35, 0.38, 1); box(0.16, 0.08, 0.1, sx * 0.55, 0.92, 0.35, dark, 0, sx > 0 ? 3 : 4); box(0.4, 0.07, 0.06, sx * 0.64, 0.55, 2.28, [0.9, 0.95, 1], 0); box(0.7, 0.06, 0.06, sx * 0.45, 0.62, -2.33, [1, 0.12, 0.12], 0); }
     helmet(B, 0.25, 0.76, -0.15, 0.85, acc);
   }
   return B.build();
 }
-Object.assign(NEW_BODIES, { f1: { sx: 0.4, y: 0.4, top: 0.62 }, fr: { sx: 0.36, y: 0.4, top: 0.6 }, proto: { sx: 1.01, y: 0.42, top: 0.98 } });
+Object.assign(NEW_BODIES, { f1: { sx: 0.4, y: 0.4, top: 0.62 }, fr: { sx: 0.36, y: 0.4, top: 0.6 }, proto: { sx: 0.94, y: 0.42, top: 0.98 } });
 {
   const bb = buildBody; buildBody = function (kind, bodyHex, accentHex, lv) { return kind === 'f1' || kind === 'fr' || kind === 'proto' ? gpBody(kind, bodyHex, accentHex, lv) : bb(kind, bodyHex, accentHex, lv); };
 }

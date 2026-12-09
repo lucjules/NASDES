@@ -1142,3 +1142,10 @@ body.inmenu #hradio{display:none}
 .hsask .btn{display:flex;align-items:center}
 .hor{font:800 12px var(--fd);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);text-align:center;padding:6px 0 2px}
 .shcard .shrow{align-items:center}
+/* lot 11 : endurance, horloge de course et barre du relais du coéquipier */
+#enduClock{display:none;position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:29;padding:5px 12px;border-radius:12px;background:rgba(10,14,26,.72);border:1px solid rgba(255,255,255,.16);font-size:12px;white-space:nowrap;pointer-events:none}
+#enduClock b{font:800 13px var(--fd);letter-spacing:.06em;color:#ffd23f;margin-right:2px}
+#enduBar{display:none;position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);padding:8px 12px;border-radius:14px;background:rgba(10,14,26,.82);border:1px solid rgba(255,255,255,.18);font-size:12.5px;backdrop-filter:blur(6px)}
+#enduBar>b{font:800 13px var(--fd);letter-spacing:.12em;color:#7fd8ff}#enduBar .qchips{margin:0}
+body.endurace #enduClock{display:block}body.endumate #enduBar{display:flex}body.endumate #touch{display:none}
+body.inmenu #enduClock,body.inmenu #enduBar,body.layedit #enduClock,body.layedit #enduBar,body.photo #enduClock,body.photo #enduBar,body.replay #enduClock,body.replay #enduBar,#results.on~#enduClock,#results.on~#enduBar,body.paused #enduBar{display:none}
