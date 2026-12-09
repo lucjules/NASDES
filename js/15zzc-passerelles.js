@@ -27,10 +27,10 @@ Object.assign(HIST_PLACES, { hangar: HT('Le hangar d\'Armand', 'Armand\'s hangar
 
 /* ---------- manches ---------- */
 Object.assign(HIST_VEN, {
-  i_road: { track: 'road', at: 'paddock', name: HT('Circuit routier', 'Road course'), sky: 'day', weather: { rainP: 0.2, windMax: 4, temp: 22 }, note: HT('Premier routier · à gauche, à droite, et de vrais freinages', 'First road course · left, right, and real braking') },
+  i_road: { track: 'road', at: 'paddock', name: HT('Circuit des Collines', 'Hills Circuit'), sky: 'day', weather: { rainP: 0.2, windMax: 4, temp: 22 }, note: HT('Premier routier · à gauche, à droite, et de vrais freinages', 'First road course · left, right, and real braking') },
   i_giant: { track: 'giant', at: 'speedway', name: HT('Super-ovale géant', 'Giant superspeedway'), sky: 'day', weather: { rainP: 0.1, windMax: 6, temp: 27 }, note: HT('À fond tout le tour · la vitesse se garde, elle ne se gagne pas', 'Flat out all the way round · speed is kept, not gained') },
   f_indy: { track: 'giant', at: 'speedway', fin: 1, name: HT('Finale des Monoplaces d\'ovale', 'Oval single-seater final'), sky: 'golden', weather: { rainP: 0.05, windMax: 5, temp: 25 }, note: HT('Finale · départ lancé · points ×1,5', 'Final · rolling start · points ×1.5') },
-  r_short: { track: 'short', at: 'hangar', name: HT('Short track d\'hiver', 'Winter short track'), sky: 'grey', weather: { rainP: 0.1, windMax: 3, temp: 6 }, note: HT('Course unique · pneus étroits, freins qui chauffent', 'One race only · narrow tyres, brakes that fade') },
+  r_short: { track: 'short', at: 'hangar', name: HT('Pré-Fleuri, en hiver', 'Pré-Fleuri, in winter'), sky: 'grey', weather: { rainP: 0.1, windMax: 3, temp: 6 }, note: HT('Course unique · pneus étroits, freins qui chauffent', 'One race only · narrow tyres, brakes that fade') },
   r_eight: { track: 'eight', at: 'hangar', name: HT('Le Huit, de nuit', 'The Figure Eight, at night'), sky: 'night', tone: 'night', weather: { rainP: 0.1, windMax: 2, temp: 9 }, note: HT('Course unique · le croisement, à chaque tour', 'One race only · the crossing, every lap') }
 });
 

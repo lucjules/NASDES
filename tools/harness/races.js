@@ -2,15 +2,15 @@
 'use strict';
 /* Banc de courses : pour chaque discipline et chacun de ses circuits, une course complète en pilote automatique
    (simulation à pas fixe, sans attendre l'affichage). Compte les erreurs, les arrivées, les abandons et les temps au tour.
-   Usage : node tools/harness/races.js [--out=races.json] [--max=40] [--laps=3] [--seeds=1] [--disc=stock,kart] [--phys=0]
+   Usage : node tools/harness/races.js [--out=races.json] [--max=40] [--laps=3] [--seeds=1] [--disc=stock,kart] [--phys=0] [--one=1]
    Sert de banc de non-régression (« 201 courses » des audits : --seeds=… pour monter en nombre). */
 const L = require('./lib.js'), fs = require('fs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
-const out = arg('out', ''), max = +arg('max', 40), laps = +arg('laps', 3), seeds = +arg('seeds', 1), only = arg('disc', ''), phys = +arg('phys', 0), maxSec = +arg('secmax', 900);
+const out = arg('out', ''), max = +arg('max', 40), laps = +arg('laps', 3), seeds = +arg('seeds', 1), only = arg('disc', ''), phys = +arg('phys', 0), maxSec = +arg('secmax', 900), one = +arg('one', 0);
 (async () => {
   const br = await L.browser(), storage = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 1, qv: 3, phys } }) };
   const { page, errs } = await L.open(br, 'menu=0&fixedres=1&seed=1', { storage });
-  const jobs = await page.evaluate(([only]) => { const out = []; for (const d of NASDES.DISCIPLINES) { if (only && !only.split(',').includes(d.id)) continue; for (const t of d.tracks) if (NASDES.TRACKS[t]) out.push([d.id, t]); } return out; }, [only]);
+  const jobs = await page.evaluate(([only, one]) => { const out = []; for (const d of NASDES.DISCIPLINES) { if (only && !only.split(',').includes(d.id)) continue; let k = 0; for (const t of d.tracks) if (NASDES.TRACKS[t] && !(one && k++)) out.push([d.id, t]); } return out; }, [only, one]);          // --one=1 : le premier circuit de chaque catégorie
   const res = []; let n = 0;
   outer: for (let s = 1; s <= seeds; s++) for (const [disc, tid] of jobs) {
     if (n++ >= max) break outer;
@@ -19,7 +19,7 @@ const out = arg('out', ''), max = +arg('max', 40), laps = +arg('laps', 3), seeds
       const G = NASDES.Game, AI = NASDES.AI; let err = null; G.profile.opt.phys = phys;          // course rapide : le mode de conduite est celui de la course rapide
       try {
         G.raceDiscId = disc; G.trackOverride = tid; G.player._autoOn = false; G.startRace(seed); G.race.laps = laps;
-        G.player._autoOn = true; AI.make(G.player, G.rng, 0, false); const auto = (c, d) => { if (!c.ai) AI.make(c, G.rng, c.pj ? c.pj.lat : 0, false); return AI.control(c, d, G); };          // lot 12 : le derby peut retirer l'IA du joueur (comme lib.js) G.player.ctrl = auto; G.playerCtrl = auto;
+        G.player._autoOn = true; AI.make(G.player, G.rng, 0, false); const auto = (c, d) => { if (!c.ai) AI.make(c, G.rng, c.pj ? c.pj.lat : 0, false); return AI.control(c, d, G); }; G.player.ctrl = auto; G.playerCtrl = auto;          // lot 12 : le derby peut retirer l'IA du joueur (comme lib.js)
         const dt = 1 / 60; let i = 0;
         for (; i < maxSec * 60; i++) { G.update(dt); if (G.player.finished || G.player.out || (G.race.state === 'finished' && G.race.endT > 3)) break; if (i % 600 === 0) G.render(); }
         const p = G.player, act = G.cars.filter((c) => !c.absent), fin = act.filter((c) => c.finished);
