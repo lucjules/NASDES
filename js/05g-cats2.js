@@ -109,12 +109,13 @@ function cats2Body(kind, bodyHex, accentHex, lv) {
     for (const sx of [-1, 1]) { wheel(sx * 0.78, 1.1, 0.3, 0.26); wheel(sx * 0.82, -1.0, 0.4, 0.42); box(0.06, 0.06, 1.1, sx * 0.78, 0.4, 0.05, chrome, 0); }
     box(0.5, 0.2, 0.4, 0, 0.6, -1.4, dark, 0, 1); head(0, 1.05, -0.2, 0.95);
   } else if (kind === 'legends') {                                // legends : petit coupé des années 30, ailes rondes, calandre chromée
-    shell(1.4, 0.6, 3.4, 0, 0.62, 0, 0.26, side(0.5, 0.66), 'body');
-    shell(1.15, 0.6, 1.3, 0, 1.2, -0.35, 0.16, (cx, cy, cz, nx, ny) => (ny > 0.6 ? body : ny < -0.5 ? dark : glass), 'cab');
-    for (const sx of [-1, 1]) for (const sz of [1.1, -1.1]) { const g = lodBox(0.42, 0.34, 1.0, 'shell', 0.16); B.addGeo(g, M.makeTranslation(sx * 0.78, 0.72, sz), () => acc, 1); }
-    box(0.7, 0.4, 0.06, 0, 0.66, 1.72, chrome, 0, 2);
-    for (const sx of [-1, 1]) { wheel(sx * 0.78, 1.1, 0.3, 0.28); wheel(sx * 0.78, -1.1, 0.3, 0.3); box(0.22, 0.22, 0.06, sx * 0.45, 0.85, 1.72, LITE, 0); box(0.14, 0.1, 0.05, sx * 0.55, 0.7, -1.72, TAIL, 0); }
-    helmet(B, 0.28, 1.15, -0.35, 0.95, acc);
+    /* lot 8 : à la taille de la fiche (3,4 × 1,55 m, 05m-reel.js) ; avant : 3,50 × 2,07 m (caisse de 1,40 m, ailes et jantes au-delà) */
+    shell(1.1, 0.6, 3.3, 0, 0.62, 0, 0.24, side(0.5, 0.66), 'body');
+    shell(0.92, 0.6, 1.3, 0, 1.2, -0.35, 0.14, (cx, cy, cz, nx, ny) => (ny > 0.6 ? body : ny < -0.5 ? dark : glass), 'cab');
+    for (const sx of [-1, 1]) for (const sz of [1.1, -1.1]) { const g = lodBox(0.36, 0.34, 1.0, 'shell', 0.15); B.addGeo(g, M.makeTranslation(sx * 0.56, 0.72, sz), () => acc, 1); }
+    box(0.62, 0.4, 0.06, 0, 0.66, 1.66, chrome, 0, 2);
+    for (const sx of [-1, 1]) { wheel(sx * 0.55, 1.1, 0.3, 0.22); wheel(sx * 0.55, -1.1, 0.3, 0.24); box(0.2, 0.2, 0.06, sx * 0.36, 0.85, 1.66, LITE, 0); box(0.12, 0.1, 0.05, sx * 0.4, 0.7, -1.66, TAIL, 0); }
+    helmet(B, 0.2, 1.15, -0.35, 0.95, acc);
   } else if (kind === 'smod') {                                   // super-modified : aileron géant décalé à gauche, moteur à l'air
     box(1.0, 0.55, 3.6, 0, 0.62, -0.1, side(0.55, 0.72), 1); box(0.7, 0.32, 0.7, 0, 0.52, 1.85, body, 1);
     box(0.5, 0.35, 0.9, 0.0, 1.05, 0.9, dark, 0); for (const sx of [-1, 1]) box(0.08, 0.08, 0.7, sx * 0.32, 1.2, 0.85, chrome, 0);
@@ -151,7 +152,7 @@ function cats2Body(kind, bodyHex, accentHex, lv) {
   }
   return B.build();
 }
-Object.assign(NEW_BODIES, { kart: { sx: 0.565, y: 0.15, top: 0.21, sc: 0.2, tz: 0.72, tsc: 0.3 }, rx: { sx: 0.95, y: 0.62, top: 1.57 }, fe: { sx: 0.4, y: 0.4, top: 0.62 }, midget: { sx: 0.41, y: 0.62, top: 1.48 }, legends: { sx: 0.71, y: 0.6, top: 1.51 }, smod: { sx: 0.51, y: 0.64, top: 2.19 }, drift: { sx: 0.94, y: 0.52, top: 1.3 }, derby: { sx: 1.01, y: 0.62, top: 1.56 }, mower: { sx: 0.51, y: 0.62, top: 0.9 }, monster: { sx: 1.16, y: 2.1, top: 3.27 } });
+Object.assign(NEW_BODIES, { kart: { sx: 0.565, y: 0.15, top: 0.21, sc: 0.2, tz: 0.72, tsc: 0.3 }, rx: { sx: 0.95, y: 0.62, top: 1.57 }, fe: { sx: 0.4, y: 0.4, top: 0.62 }, midget: { sx: 0.41, y: 0.62, top: 1.48 }, legends: { sx: 0.56, y: 0.6, top: 1.51 }, smod: { sx: 0.51, y: 0.64, top: 2.19 }, drift: { sx: 0.94, y: 0.52, top: 1.3 }, derby: { sx: 1.01, y: 0.62, top: 1.56 }, mower: { sx: 0.51, y: 0.62, top: 0.9 }, monster: { sx: 1.16, y: 2.1, top: 3.27 } });
 {
   const K2 = ['kart', 'rx', 'fe', 'midget', 'legends', 'smod', 'drift', 'derby', 'mower', 'monster'];
   const bb = buildBody; buildBody = function (kind, bodyHex, accentHex, lv) { return K2.includes(kind) ? cats2Body(kind, bodyHex, accentHex, lv) : bb(kind, bodyHex, accentHex, lv); };

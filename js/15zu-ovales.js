@@ -70,3 +70,41 @@ Rules.freePass = function (G) {
     return brs.apply(this, arguments);
   };
 })();
+
+/* ---------- voitures de l'ovale à la taille de leur fiche (05m-reel.js) ----------
+   Taille physique (choc, ombre, inertie) : longueur × largeur de la fiche ; la masse minimale ne change pas.
+   Modèles : le stock-car (5,25 m) et le camion (5,65 m) étaient trop longs ; la carrosserie est raccourcie le long de
+   l'axe, les roues gardent leur forme ronde (elles glissent avec leur moyeu) et l'empattement suit. Les numéros, logos,
+   feux stop et phares suivent le même facteur. La Legends est reconstruite à sa largeur (05g-cats2.js). */
+Object.assign(VEH_DIM, { stock: [4.93, 1.97, 700], truck: [5.3, 2.03, 700], late: [4.8, 1.9, 700], legends: [3.4, 1.55, 550] });
+const FIT_Z = { stock: 4.93 / 5.25, truck: 5.3 / 5.65 };
+for (const k in FIT_Z) if (BRAKE_POS[k]) BRAKE_POS[k][2] *= FIT_Z[k];
+(() => {
+  /* raccourcit une carrosserie : les triangles d'une roue (dans son cylindre, hors caisse déformable) sont translatés avec le
+     moyeu, tous les autres sont mis à l'échelle ; les repères des roues et du casque suivent */
+  function fit(g, k, wl) {
+    const P = g.attributes.position, mk = g.userData.mask;
+    const W = wl.map((w) => { const sx = Math.sign(w.x) || 1, xi = Math.abs(w.xi != null ? w.xi : w.x - sx * 0.45), xo = Math.abs(w.x) + 0.12, R = (w.tr || w.y) * 1.05 + 0.03; return { sx, lo: Math.min(xi, xo) - 0.05, hi: Math.max(xi, xo), cy: w.y, cz: w.z, R2: R * R }; });
+    for (let t = 0; t < P.count; t += 3) {
+      let wk = null;
+      if (!mk || mk[t] < 0.5) for (const q of W) {
+        let ok = true;
+        for (let v = 0; v < 3 && ok; v++) { const x = P.getX(t + v), y = P.getY(t + v), z = P.getZ(t + v), ax = Math.abs(x); if ((x >= 0 ? 1 : -1) !== q.sx || ax < q.lo || ax > q.hi || (y - q.cy) ** 2 + (z - q.cz) ** 2 > q.R2) ok = false; }
+        if (ok) { wk = q; break; }
+      }
+      for (let v = 0; v < 3; v++) { const z = P.getZ(t + v); P.setZ(t + v, wk ? z + wk.cz * (k - 1) : z * k); }
+    }
+    P.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere();
+    for (const w of wl) w.z *= k;
+  }
+  const bb = buildBody;
+  buildBody = function (kind) {
+    const k = FIT_Z[kind || 'stock'], n0 = WHEEL_LOG.length, g = bb.apply(this, arguments);
+    if (k && g && g.attributes && g.attributes.position) { fit(g, k, WHEEL_LOG.slice(n0)); if (HEAD_LOG) HEAD_LOG = [HEAD_LOG[0], HEAD_LOG[1], HEAD_LOG[2] * k]; }
+    return g;
+  };
+  const bd = buildBodyDecals;
+  buildBodyDecals = function (kind) { const g = bd.apply(this, arguments), k = FIT_Z[kind || 'stock']; if (k && g) g.scale(1, 1, k); return g; };
+  const lg = LOGOS.geometry;
+  LOGOS.geometry = function (brand, kind) { const g = lg.apply(this, arguments), k = FIT_Z[kind || 'stock']; if (k && g) g.scale(1, 1, k); return g; };
+})();

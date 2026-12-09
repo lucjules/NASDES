@@ -54,7 +54,7 @@ const Save = (() => {
     sanGarage(o, c);
     o.id = /^[a-z0-9]{4,24}$/.test(c.id) ? c.id : ''; o.cat = typeof CATEGORIES !== 'undefined' && CATEGORIES.some((k) => k.id === c.cat) ? c.cat : 'stock';
     o.created = num(c.created, 0, 1e14, 0); o.played = num(c.played, 0, 1e14, 0);
-    o.storyKey = typeof c.storyKey === 'string' && /^(s1|s2|s3|ice)$/.test(c.storyKey) ? c.storyKey : ''; o.storySlot = o.storyKey && typeof c.storySlot === 'string' && /^h[a-z0-9]{4,24}$/.test(c.storySlot) ? c.storySlot : ''; if (!o.storySlot) o.storyKey = '';          // plan 2027, lot 6 : saison d'une histoire (15zq-histoire.js)
+    o.storyKey = typeof c.storyKey === 'string' && /^[a-z][a-z0-9]{0,3}$/.test(c.storyKey) ? c.storyKey : ''; o.storySlot = o.storyKey && typeof c.storySlot === 'string' && /^h[a-z0-9]{4,24}$/.test(c.storySlot) ? c.storySlot : ''; if (!o.storySlot) o.storyKey = '';          // plan 2027, lot 6 : saison d'une histoire (15zq-histoire.js)          // lot 8 : toutes les étapes des voies (a1, a5r…) ; la clé est vérifiée ensuite contre HIST_SEASONS (15zq)
     o.started = c.started === true; o.level = int(c.level, 0, 2, 1); o.phys = int(c.phys, 0, 2, 0); o.seed = int(c.seed, 1, 2147483646, 1);
     o.season = int(c.season, 1, 999, 1); o.div = int(c.div, 0, CFG.career.divs.length - 1, 0); o.sid = int(c.sid, 1, 99, 1); o.round = int(c.round, 0, 39, 0);   // une saison terminée est toujours « fermée » (round remis à 0) : jamais 6/6 en attente
     o.rival = int(c.rival, 1, CFG.race.cars - 1, 1);

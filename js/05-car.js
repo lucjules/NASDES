@@ -51,7 +51,7 @@ const brakeMat = new THREE.MeshBasicMaterial({ color: 0xff3a30 }), brakeGeo = ((
 /* feux stop propres à chaque silhouette (x de chaque côté, hauteur, arrière, largeur, hauteur du feu), posés juste derrière ses feux arrière ;
    null : pas de feux stop (kart, monoplaces, sprint, tondeuse…). Avant, tous les véhicules avaient ceux de la voiture de série, à 2,45 m derrière le centre. */
 const BRAKE_POS = { stock: [0.6, 0.62, -2.445, 0.46, 0.14], truck: [0.62, 1.05, -2.795, 0.4, 0.12], vintage: [0.62, 0.66, -2.545, 0.36, 0.12], hyper: [0.45, 0.55, -2.485, 0.8, 0.07],
-  late: [0.6, 0.6, -2.295, 0.36, 0.1], gt: [0.5, 0.58, -2.345, 0.6, 0.07], proto: [0.45, 0.62, -2.435, 0.7, 0.06], rx: [0.62, 0.86, -2.055, 0.3, 0.12], legends: [0.55, 0.7, -1.775, 0.14, 0.1],
+  late: [0.6, 0.6, -2.295, 0.36, 0.1], gt: [0.5, 0.58, -2.345, 0.6, 0.07], proto: [0.45, 0.62, -2.435, 0.7, 0.06], rx: [0.62, 0.86, -2.055, 0.3, 0.12], legends: [0.4, 0.7, -1.715, 0.12, 0.1],
   drift: [0.6, 0.66, -2.235, 0.42, 0.1], monster: [0.8, 2.3, -2.355, 0.4, 0.14] };
 const _brakeG = {};
 function brakeGeoFor(kind) {
