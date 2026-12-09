@@ -105,7 +105,8 @@ HIST_PRO[5] = {
   /* écran d'arrivée d'une séance : ce que la séance mesure (pas de victoire à aller chercher) */
   const drr = G.drawResults;
   G.drawResults = function () {
-    drr.call(this); const r = this.report, x = r && r.special && r.special.hist, D = x && HIST_PRO[x.k]; if (!D || D.kind !== 'session') return;
+    drr.call(this); const r = this.report, x = r && r.special && r.special.hist, D = x && HIST_PRO[x.k], rg0 = $('resGains');
+    if (!D || D.kind !== 'session') { if (rg0) for (const el of rg0.children) el.style.display = ''; return; }          // ce qu'une séance a masqué revient pour les autres courses
     const st = Hist.get(this.special && this.special.sid), s = (st && st.ses) || {}, g = (a, b) => '<div class="g"><span>' + a + '</span><em>' + b + '</em></div>';
     let h = '<div class="g"><span>' + T(D.t) + '</span><em></em></div>';
     if (x.k === 4) h += g(T('Meilleur tour'), s.vb ? fmtTime(s.vb / 100) : '—') + g(T('Trouvé depuis le premier tour lancé'), secTxt(s.vg)) + g(T('Écart moyen entre les tours'), secTxt(s.vs)) + '<div class="note">' + T('Ni classement ni points : Inès regarde le chrono et la régularité.') + '</div>';
