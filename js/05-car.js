@@ -38,11 +38,11 @@ const ENGINE_AT = { kart: [-0.37, 0.38, -0.35], mower: [0, 0.75, 0.55], f1: [0, 
   monster: [0, 2.2, 1.3], sprint: [0, 1.05, 1.3], midget: [0, 0.95, 0.95], legends: [0, 0.95, 1.1], smod: [0, 1.05, 1.4], truck: [0, 1.3, 1.9] };
 const engineAt = (car) => ENGINE_AT[car.kind] || [0, 0.9, 1.7];
 let HEAD_LOG = null;          // position du casque du pilote, notée à la construction de la carrosserie (vue cockpit)
-const VEH_DIM = { kart: [1.85, 1.4, 150], mower: [2.05, 1.45, 220], midget: [3.3, 2.0, 450], legends: [3.5, 1.95, 550], smod: [4.0, 2.1, 650], rx: [4.2, 2.0, 1000], mod: [4.3, 2.2, 900], sprint: [4.3, 2.3, 600], monster: [5.1, 3.4, 2000] };
+const VEH_DIM = { kart: [1.85, 1.4, 150], mower: [2.05, 1.45, 220], midget: [3.3, 1.9, 450], legends: [3.5, 1.95, 550], smod: [4.0, 2.1, 650], rx: [4.2, 2.0, 1000], mod: [4.3, 2.2, 900], sprint: [4.3, 2.3, 600], monster: [5.1, 3.4, 2000] };
 /* marche arrière la plus rapide (m/s) : avant, 43 km/h pour tous ; un kart n'en a pas en vrai (le pilote pousse) : on garde un petit recul */
 const VEH_REV = { kart: 2.5, mower: 2.5, midget: 4, sprint: 4, smod: 4, monster: 5 };
 /* empattement (m) : un kart braque bien plus court qu'une voiture */
-const VEH_WB = { kart: 1.05, mower: 1.3, midget: 2.1, legends: 2.2, sprint: 2.3, smod: 2.6, rx: 2.55, mod: 2.7, monster: 3.2 };
+const VEH_WB = { kart: 1.05, mower: 1.3, midget: 2.1, legends: 2.2, sprint: 2.2, smod: 2.6, rx: 2.55, mod: 2.7, monster: 3.2 };
 function setVehDim(car, kind) { const d = VEH_DIM[kind]; car.hl = (d ? d[0] : CFG.car.length) / 2; car.hw = (d ? d[1] : CFG.car.width) / 2; car.minMass = d ? d[2] : 700; car.revMax = VEH_REV[kind] || 7; car.wb = VEH_WB[kind] || CFG.car.wheelbase; }
 const carInertia = (car) => car.mass * ((car.hl || CFG.car.length / 2) ** 2 + (car.hw || CFG.car.width / 2) ** 2) / 3;      // rectangle plein : m·(L² + l²)/12
 

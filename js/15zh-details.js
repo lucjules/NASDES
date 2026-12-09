@@ -22,7 +22,7 @@ const CarDetail = (() => {
   const DIFF = new Set(['f1', 'fr', 'indy', 'fe', 'proto', 'hyper', 'gt']);
   const ANT = new Set(['stock', 'late', 'gt', 'truck', 'rx', 'drift', 'derby', 'legends', 'mod']);
   const NOEXH = new Set(['fe', 'kart', 'mower']), REAR = new Set(['f1', 'fr', 'indy', 'hyper', 'proto']);
-  const NOHOOK = new Set(['f1', 'fr', 'indy', 'fe', 'kart', 'mower', 'sprint', 'midget', 'smod']);
+  const NOHOOK = new Set(['f1', 'fr', 'indy', 'fe', 'kart', 'mower', 'sprint', 'midget', 'smod', 'mod']);          // lot 10 : pas de crochet sur un modifié de terre (il dépassait de 13 cm à l'arrière)
   const NOBRK = new Set(['kart', 'mower']);
   const MAT = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.45, roughness: 0.4 });
   const RAIN = new THREE.MeshBasicMaterial({ color: 0xff2418, toneMapped: false });

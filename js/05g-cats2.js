@@ -109,10 +109,11 @@ function cats2Body(kind, bodyHex, accentHex, lv) {
     for (const sx of [-1, 1]) { wheel(sx * 0.675, 1.62, 0.33, 0.27, 1); wheel(sx * 0.66, -1.35, 0.34, 0.3, 1); }
     head(0, 0.72, -0.15, 0.88);
   } else if (kind === 'midget') {                                 // midget : toute petite monoplace de terre avec arceau
-    box(0.8, 0.5, 2.6, 0, 0.6, 0, side(0.5, 0.68), 1); box(0.6, 0.3, 0.6, 0, 0.55, 1.5, body, 1);
+    /* lot 10 : à la taille de la fiche (3,3 × 1,9 m, empattement 2,1 m ; 05m-reel.js) ; avant : 3,40 × 2,27 m, roues arrière et jantes au-delà */
+    box(0.8, 0.5, 2.6, 0, 0.6, 0, side(0.5, 0.68), 1); box(0.6, 0.3, 0.5, 0, 0.55, 1.5, body, 1);
     for (const sx of [-1, 1]) for (const sz of [0.2, -0.55]) box(0.05, 0.6, 0.05, sx * 0.38, 1.15, sz, dark, 0); box(0.84, 0.05, 0.85, 0, 1.45, -0.17, body, 0);
-    for (const sx of [-1, 1]) { wheel(sx * 0.78, 1.1, 0.3, 0.26); wheel(sx * 0.82, -1.0, 0.4, 0.42); box(0.06, 0.06, 1.1, sx * 0.78, 0.4, 0.05, chrome, 0); }
-    box(0.5, 0.2, 0.4, 0, 0.6, -1.4, dark, 0, 1); head(0, 1.05, -0.2, 0.95);
+    for (const sx of [-1, 1]) { wheel(sx * 0.7, 1.1, 0.3, 0.26, 1); wheel(sx * 0.7, -1.0, 0.4, 0.42, 1); box(0.06, 0.06, 1.1, sx * 0.62, 0.4, 0.05, chrome, 0); }
+    box(0.5, 0.2, 0.3, 0, 0.6, -1.4, dark, 0, 1); head(0, 1.05, -0.2, 0.95);
   } else if (kind === 'legends') {                                // legends : petit coupé des années 30, ailes rondes, calandre chromée
     /* lot 8 : à la taille de la fiche (3,4 × 1,55 m, 05m-reel.js) ; avant : 3,50 × 2,07 m (caisse de 1,40 m, ailes et jantes au-delà) */
     shell(1.1, 0.6, 3.3, 0, 0.62, 0, 0.24, side(0.5, 0.66), 'body');
@@ -122,10 +123,11 @@ function cats2Body(kind, bodyHex, accentHex, lv) {
     for (const sx of [-1, 1]) { wheel(sx * 0.55, 1.1, 0.3, 0.22); wheel(sx * 0.55, -1.1, 0.3, 0.24); box(0.2, 0.2, 0.06, sx * 0.36, 0.85, 1.66, LITE, 0); box(0.12, 0.1, 0.05, sx * 0.4, 0.7, -1.66, TAIL, 0); }
     helmet(B, 0.2, 1.15, -0.35, 0.95, acc);
   } else if (kind === 'smod') {                                   // super-modified : aileron géant décalé à gauche, moteur à l'air
-    box(1.0, 0.55, 3.6, 0, 0.62, -0.1, side(0.55, 0.72), 1); box(0.7, 0.32, 0.7, 0, 0.52, 1.85, body, 1);
+    /* lot 10 : à la taille de la fiche (4,0 × 2,1 m, empattement 2,6 m ; 05m-reel.js) ; avant : 4,10 × 2,60 m (aileron de 1,9 m décalé de 35 cm, jantes hors des pneus) */
+    box(1.0, 0.55, 3.5, 0, 0.62, -0.05, side(0.55, 0.72), 1); box(0.7, 0.32, 0.7, 0, 0.52, 1.75, body, 1);
     box(0.5, 0.35, 0.9, 0.0, 1.05, 0.9, dark, 0); for (const sx of [-1, 1]) box(0.08, 0.08, 0.7, sx * 0.32, 1.2, 0.85, chrome, 0);
-    box(1.9, 0.06, 1.7, -0.35, 2.15, -0.6, acc, 0, 1); for (const sx of [-1, 1]) box(0.05, 0.9, 1.7, -0.35 + sx * 0.95, 1.75, -0.6, acc, 0, 1);
-    for (const sx of [-1, 1]) { wheel(sx * 0.86, 1.4, 0.36, 0.3); wheel(sx * 0.92, -1.45, 0.44, 0.5); }
+    box(1.5, 0.06, 1.7, -0.25, 2.15, -0.6, acc, 0, 1); for (const sx of [-1, 1]) box(0.05, 0.9, 1.7, -0.25 + sx * 0.75, 1.75, -0.6, acc, 0, 1);
+    for (const sx of [-1, 1]) { wheel(sx * 0.84, 1.25, 0.36, 0.3, 1); wheel(sx * 0.76, -1.35, 0.44, 0.5, 1); }
     head(0, 1.15, -0.55, 1);
   } else if (kind === 'drift') {                                  // drift : coupé large, ailes élargies, grand aileron
     shell(1.86, 0.56, 4.4, 0, 0.54, 0, 0.16, side(0.36, 0.56), 'body', (p) => { if (p.z > 1.2) { const t = Math.min((p.z - 1.2) / 1.0, 1); p.y -= (p.y > 0 ? 0.14 : 0) * t; } });

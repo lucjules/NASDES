@@ -81,9 +81,9 @@ function contentBody(kind, bodyHex, accentHex, lv) {
   const hub = lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : [0.62, 0.65, 0.7], LITE = [1, 0.95, 0.7], TAIL = [1, 0.15, 0.15];
   const B = new GeoBuilder(), M = new THREE.Matrix4(), S = new THREE.Matrix4();
   const box = (w, h, l, x, y, z, col, mask, part) => B.addGeo(mask ? lodBox(w, h, l, 'shell', 0.1) : new THREE.BoxGeometry(w, h, l), M.makeTranslation(x, y, z), typeof col === 'function' ? col : () => col, mask ? 1 : 0, part);
-  const wheel = (x, z, r, w) => {
+  const wheel = (x, z, r, w, fl) => {          // fl (lot 10) : jante presque à fleur du pneu (2 cm au lieu de 8), comme les monoplaces du lot 9
     S.makeScale(w / 0.34, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x, r, z)); B.addGeo(wheelG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0);
-    const rx = x + Math.sign(x) * (w / 2 - 0.1); S.makeScale(1, r / 0.33, r / 0.33).premultiply(M.makeTranslation(rx, r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0);
+    const rx = x + Math.sign(x) * (w / 2 - (fl ? 0.16 : 0.1)); S.makeScale(1, r / 0.33, r / 0.33).premultiply(M.makeTranslation(rx, r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0);
     if (typeof rimSpokes === 'function') { rimSpokes(B, M, rx + Math.sign(x) * 0.185, r, z, r * 0.6, hub); WHEEL_LOG.push({ x: rx + Math.sign(x) * 0.16, y: r, z, r: r * 0.52, xi: x - Math.sign(x) * w / 2 }); }
   };
   const head = (x, y, z, s, always) => { HEAD_LOG = [x, y, z];          // casque : toujours visible dans un cockpit ouvert
@@ -103,13 +103,14 @@ function contentBody(kind, bodyHex, accentHex, lv) {
     for (const sx of [-1, 1]) { wheel(sx * 0.84, 1.42, 0.32, 0.32); wheel(sx * 0.84, -1.42, 0.32, 0.34); box(0.2, 0.1, 0.1, sx * 0.8, 0.95, 0.12, dark, 0, sx > 0 ? 3 : 4); box(0.3, 0.1, 0.06, sx * 0.55, 0.4, 2.26, LITE, 0); box(0.36, 0.1, 0.06, sx * 0.6, 0.6, -2.26, TAIL, 0); }
     head(0.32, 0.97, -0.45, 1, false);
   } else if (kind === 'sprint') {                                // sprint car : caisse étroite, cockpit ouvert en cage, aileron géant
+    /* lot 10 : à la taille de la fiche (4,3 × 2,3 m, empattement 2,2 m ; 05m-reel.js) ; avant : 4,40 × 2,61 m, empattement 2,8 m, jantes hors des pneus */
     box(1.0, 0.55, 3.0, 0, 0.75, -0.25, bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.62, 0.8), 1);
     box(0.7, 0.36, 0.9, 0, 0.62, 1.65, body, 1);
     box(0.98, 0.05, 1.0, 0, 1.58, -0.5, body, 0);                                                     // toit de la cage
     for (const sx of [-1, 1]) for (const sz of [0, -1]) box(0.05, 0.55, 0.05, sx * 0.46, 1.3, -0.02 + sz * 0.96, dark, 0);
     box(1.75, 0.06, 1.75, 0, 2.2, -0.45, acc, 0, 1); for (const sx of [-1, 1]) box(0.05, 0.95, 1.75, sx * 0.88, 1.8, -0.45, acc, 0, 1);
-    box(1.1, 0.04, 0.5, 0, 1.06, 1.95, acc, 0, 2); for (const sx of [-1, 1]) box(0.04, 0.25, 0.5, sx * 0.55, 0.95, 1.95, acc, 0, 2);
-    for (const sx of [-1, 1]) { wheel(sx * 0.84, 1.35, 0.36, 0.3); wheel(sx * 0.92, -1.45, 0.47, 0.52); box(0.08, 0.08, 1.5, sx * 0.88, 0.45, 0.0, chrome, 0); }
+    box(1.1, 0.04, 0.5, 0, 1.06, 1.85, acc, 0, 2); for (const sx of [-1, 1]) box(0.04, 0.25, 0.5, sx * 0.55, 0.95, 1.85, acc, 0, 2);
+    for (const sx of [-1, 1]) { wheel(sx * 0.84, 1.1, 0.36, 0.3, 1); wheel(sx * 0.845, -1.1, 0.47, 0.52, 1); box(0.08, 0.08, 1.2, sx * 0.86, 0.45, 0.0, chrome, 0); }
     box(0.4, 0.3, 0.6, 0, 0.95, -1.9, dark, 0);                                                        // réservoir arrière
     head(0, 1.2, -0.45, 1, true);
   } else if (kind === 'indy') {                                  // monoplace : nez effilé, pontons, roues découvertes, ailerons

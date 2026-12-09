@@ -348,7 +348,7 @@ const histDirect = () => !!(Save.opt && Save.opt.galaQ);
     ] },
     { id: 'ses_vb_b', k: 'inv', on: 'x', at: 'ovale', cards: [
       { t: HT('Marcel descend de la tribune, de la poussière sur les mains.', 'Marcel comes down from the stand, dust on his hands.') },
-      { if: (st) => !!(st.ses && st.ses.of) && st.ses.ol >= 1 && st.ses.og >= 1, w: 'marcel', t: HT('Tu as perdu {olost} au premier tour et tu en as repris {ogain}. C\'est ça, l\'ovale : personne ne t\'attend.', 'You lost {olost} on the first lap and took back {ogain}. That\'s ovals: nobody waits for you.') },
+      { if: (st) => !!(st.ses && st.ses.of) && st.ses.ol >= 1 && st.ses.og >= 1, w: 'marcel', t: HT('Au premier tour, tu as perdu {olost}. Ensuite, tu as repris {ogain}. C\'est ça, l\'ovale : personne ne t\'attend.', 'On the first lap, you lost {olost}. Then you took back {ogain}. That\'s ovals: nobody waits for you.') },
       { if: (st) => !!(st.ses && st.ses.of) && !(st.ses.ol >= 1) && st.ses.og >= 1, w: 'marcel', t: HT('Tu as gagné {ogain} depuis le fond. Personne ne t\'a fait de cadeau, et tu n\'en as fait à personne.', 'You gained {ogain} from the back. Nobody gave you anything, and you gave nothing away.') },
       { if: (st) => !!(st.ses && st.ses.of) && !(st.ses.og >= 1), w: 'marcel', t: HT('Arrivée {ofin}. Ce soir, l\'objectif, c\'était de finir. L\'ovale, ça s\'apprend en tournant.', 'Finished {ofin}. Tonight the target was to finish. Ovals are learned by lapping them.') },
       { if: (st) => !(st.ses && st.ses.of), w: 'marcel', t: HT('Pas de drapeau à damier ce soir. Ça arrive à tout le monde, une fois. L\'important, c\'est de revenir.', 'No chequered flag tonight. It happens to everyone, once. What matters is coming back.') },
