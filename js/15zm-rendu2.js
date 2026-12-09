@@ -134,7 +134,7 @@ const R2 = (() => {
     sunDir(Math.max(4, s.el), s.az, LD); const mk = smoothstep(0.35, 0.65, nt); LD.lerp(MOON, mk).normalize();
     if (LD.distanceToSquared(LD0) > 2e-5) { LD0.copy(LD); Look.setSun(G, LD); }          // par pas d'un quart de degré : les ombres ne frémissent pas quand le ciel évolue
     // courbe de tons : rendu direct (la passe d'image d'Hyper l'applique elle-même), un peu plus d'exposition la nuit
-    R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1 + 0.18 * nt;
+    R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = (1 + 0.18 * nt) * (G._eye || 1);          // _eye : adaptation de l'œil dans les tunnels (15r)
     if (G.sun.shadow) { G.sun.shadow.intensity = 1 - 0.55 * smoothstep(0.55, 0.95, cov) - 0.25 * rain - 0.3 * nt; G.sun.shadow.radius = lv >= 3 ? 2.2 : 1.4; }
     // reflets : refaits au départ, quand le ciel a changé, et au plus toutes les 4 s
     if (lv >= 2) {

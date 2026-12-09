@@ -37,12 +37,12 @@ Object.assign(VEH_WB, { f1: 3.6, fe: 2.97, fr: 2.75 });
    dangereux, dépassement sous drapeau jaune), cumulables. Elles se purgent à l'arrêt suivant (la voiture attend avant
    le travail des mécaniciens) ; celles qui restent à l'arrivée s'ajoutent au temps, et le classement en tient compte. */
 const SEC_PEN = new Set(['gp', 'freg', 'fe']);
-const SEC_OF = { speed: 5, limits: 5, apron: 5, yellow: 10, contact: 10 };
+const SEC_OF = { speed: 5, limits: 5, apron: 5, jump: 5, blue: 5, yellow: 10, contact: 10 };
 const secPen = (G) => !!(G.curDisc && SEC_PEN.has(G.curDisc.id));
 {
   const pz = Rules.penalize; Rules.penalize = function (G, car, why) {
     if (!secPen(G)) return pz.call(this, G, car, why);
-    if (G.noPen || G.derby || G.race.state !== 'green') return;
+    if ((G.noPen && why !== 'jump') || G.derby || G.race.state !== 'green') return;          // faux départ : puni même en règles simplifiées (15zk), ici en secondes et une seule fois
     const s = SEC_OF[why] || 5; car.penS = (car.penS || 0) + s; car.penTot = (car.penTot || 0) + s;
     G.penLog.push({ id: car.id, why, s });
     if (car === G.player) {

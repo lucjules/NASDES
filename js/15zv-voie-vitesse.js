@@ -19,7 +19,7 @@ Object.assign(HIST_WHO, {
 HIST_WHO.ines.r = HT('Rocher Racing, ingénieure de monoplaces', 'Rocher Racing, single-seater engineer');
 
 /* ---------- décors des scènes de la voie (silhouettes, comme 15zq et 15zt) ---------- */
-Object.assign(HIST_AT, { paddock: ['#1d2733', '#9aa9ba'], ville: ['#06081a', '#2e3570'], port: ['#0b1830', '#b8704a'] });
+Object.assign(HIST_AT, { paddock: ['#1d2733', '#9aa9ba'], ville: ['#06081a', '#2e3570'], port: ['#081026', '#56383a'] });
 Object.assign(HIST_DECOR2, {
   paddock: '<path d="M0 640V300h1600v340z"/><path d="M80 640V420h260v220zM420 640V420h260v220zM760 640V420h260v220zM1100 640V420h260v220z"/><path d="M0 900V820h1600v80z"/><path d="M0 760h1600v40H0z"/><path d="M1450 300V110h16v190z"/><path d="M1370 110h180v44h-180z"/><circle cx="1400" cy="132" r="11"/><circle cx="1440" cy="132" r="11"/><circle cx="1480" cy="132" r="11"/><circle cx="1520" cy="132" r="11"/>',
   ville: '<path d="M0 620V380H120V300H210V420H320V260H460V460H550V340H670V280H770V460H900V300H1010V460H1130V220H1260V460H1380V360H1480V300H1600V620z"/><path d="M0 900V790h1600v110z"/><path d="M0 760h1600v30H0zM0 700h1600v14H0z"/><path d="M100 700V600M300 700V600M500 700V600M700 700V600M900 700V600M1100 700V600M1300 700V600M1500 700V600" stroke="rgba(0,0,0,.4)" stroke-width="6"/><path d="M260 700V470h10v230zM900 700V470h10v230zM270 470h60v10h-60zM910 470h60v10h-60z"/>',

@@ -132,6 +132,7 @@ Object.assign(I18N.en, {
 "Pénalité de {s} s ({w}) : purgée au prochain arrêt, sinon ajoutée à ton temps": "{s} s penalty ({w}): served at your next stop, otherwise added to your time",
 "Pénalité de {s} s purgée pendant l'arrêt": "{s} s penalty served during the stop",
 "{s} s de pénalité ajoutées à ton temps": "{s} s penalty added to your time",
+"Faux départ ! {s} s de pénalité": "Jump start! {s} s penalty",
 "Parc fermé : réglages figés jusqu'à l'arrivée (seul l'appui change aux arrêts)": "Parc fermé: setup frozen until the finish (only downforce changes at stops)",
 "Pénalité de {s} secondes. On la purge au prochain arrêt, sinon elle s'ajoute à ton temps.": "{s} second penalty. We serve it at the next stop, otherwise it's added to your time.",
 "{s} secondes de pénalité. Garde de la marge sur celui de derrière.": "{s} seconds of penalty. Keep a gap to the car behind.",

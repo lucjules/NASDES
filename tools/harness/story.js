@@ -18,7 +18,8 @@
       après la 12e manche), le spotter de l'ovale (messages entendus dans un peloton de short track).
    6. Formats de la vitesse, en vraie course : le Grand Prix de Port-Azur (grille, noms, plateau, radio d'Inès), la
       phase finale générique des carrières qui ne se déclenche plus dans une saison d'histoire (Élite du stock-car et du
-      Grand Prix) mais toujours dans une carrière normale, les pénalités en secondes (ajoutées au temps de course).
+      Grand Prix) mais toujours dans une carrière normale, les pénalités en secondes (ajoutées au temps de course), le faux
+      départ (une seule pénalité, en secondes).
    Usage : node tools/harness/story.js [--out=/tmp/story] [--skip=pilot,reload,formats,oval,speed] [--paths=O,V] */
 const fs = require('fs'), path = require('path');
 const L = require('./lib.js');
@@ -348,6 +349,23 @@ async function speed(br) {
     if (r.err) fail('pénalités : ' + r.err);
     if (errs.length) fail('erreurs : ' + errs.slice(0, 3).join(' / '));
     await ctx.close();
+  }
+  /* d. faux départ : en monoplace, une seule pénalité, en secondes (avant : 5 s ET un passage par les stands), même en
+     règles simplifiées ; ailleurs, le passage par les stands reste */
+  {
+    const out = [], errs = [];
+    for (const [disc, noPen] of [['gp', false], ['freg', true], ['rx', false]]) {
+      const { page, errs: e, ctx } = await L.open(br, '', { storage: SAVE0 });
+      await page.evaluate(([disc, noPen]) => { const G = window.NASDES.Game; G.raceDiscId = disc; G.trackOverride = 'roads'; G.startRace(77); G.noPen = noPen; G.player._jump = true; }, [disc, noPen]);
+      const r = await L.sim(page, 15);
+      out.push(await page.evaluate((disc) => { const G = window.NASDES.Game, p = G.player; return { disc, st: G.race.state, s: p.penTot || 0, pit: p.pen ? p.pen.why : '-' }; }, disc));
+      if (r.err) fail('faux départ : ' + r.err);
+      errs.push(...e); await ctx.close();
+    }
+    console.log('  faux départ : ' + out.map((o) => o.disc + ' ' + o.s + ' s, stands ' + o.pit + ' (' + o.st + ')').join(' · '));
+    const [g, f, x] = out;
+    if (g.s !== 5 || g.pit !== '-' || f.s !== 5 || f.pit !== '-' || x.s !== 0 || x.pit !== 'jump') fail('faux départ : une seule pénalité attendue');
+    if (errs.length) fail('erreurs : ' + errs.slice(0, 3).join(' / '));
   }
 }
 
