@@ -281,6 +281,7 @@ const Chatter = (() => {
   const RADIO = {
     start: ['Feu vert imminent. Reste propre dans le premier virage.'], go: ['C\'est parti ! Garde ton couloir.', 'Go go go ! Reste lucide dans le peloton.'],
     spotL: ['Voiture à gauche !'], spotR: ['Voiture à droite !'], spotB: ['Voitures des deux côtés, reste droit !'],
+    spotIn: ['À l\'intérieur !', 'Voiture en bas !'], spotOut: ['À l\'extérieur !', 'Voiture en haut !'], spot3: ['Trois de front, tu es au milieu !'], spotClear: ['Dégagé !', 'C\'est libre.'],          // lot 8 : spotter de l'ovale
     yellow: ['Drapeau jaune. Ralentis et reste en file.'], green: ['Drapeau vert, on repart !'],
     fuelLow: ['Carburant : {n} tours restants. Pense aux stands.'], fuelCrit: ['Réservoir presque vide ! Rentre aux stands maintenant !'],
     tyres: ['Les pneus sont usés ({n} %). Un arrêt serait bien.'], rain: ['La pluie arrive. Prudence dans les virages !'], rainHard: ['Piste très glissante. Reste fluide, pas de geste brusque.'], dry: ['La piste sèche. Tu peux attaquer à nouveau.'],
@@ -289,7 +290,7 @@ const Chatter = (() => {
     pitIn: ['Entre aux stands, on t\'attend.'], pitOut: ['Bon arrêt. Sors proprement, attention au trafic.'],
     win: ['VICTOIRE ! Magnifique, bravo à toute l\'équipe !'], podium: ['Podium ! Superbe course.'], fin: ['Course terminée, P{n}. On analysera ça.'], out: ['Course terminée pour toi. On fera mieux la prochaine fois.'],
     rival: ['Ton rival {n} est juste {d} toi.'],
-    stage: ['Fin de la manche {n} : P{r}, +{p} points.'], penalty: ['Pénalité ! Passe par les stands dans les 3 tours.'], warn: ['Attention : la direction de course t\'a à l\'œil après ce contact.'],
+    stage: ['Fin de la manche {n} : P{r}, +{p} points.'], penalty: ['Pénalité ! Passe par les stands dans les 3 tours.'], penSec: ['Pénalité de {s} secondes. On la purge au prochain arrêt, sinon elle s\'ajoute à ton temps.', '{s} secondes de pénalité. Garde de la marge sur celui de derrière.'], warn: ['Attention : la direction de course t\'a à l\'œil après ce contact.'],
     flat: ['Crevaison ! Rentre aux stands, doucement.'], heat: ['Le moteur chauffe ({n} °C) : sors de l\'aspiration pour le refroidir.'], engine: ['Le moteur a lâché… c\'est fini pour aujourd\'hui.'], flip: ['Tu as fait un tonneau ! Tu m\'entends ?'], parts: ['Tu as perdu une pièce : la voiture va manquer d\'appui.']
   };
   const CAST = {
@@ -375,7 +376,9 @@ const Chatter = (() => {
       const sn = Math.sin(p.th), cs = Math.cos(p.th); let l = false, r = false;
       for (const c of G.cars) { if (c === p || c.gone) continue; const rx = c.x - p.x, rz = c.z - p.z, fwd = rx * sn + rz * cs; if (Math.abs(fwd) > 6.5) continue; const lat = rx * cs - rz * sn; if (Math.abs(lat) < 1.2 || Math.abs(lat) > 5) continue; if (lat > 0) l = true; else r = true; }
       const k = l && r ? 'B' : l ? 'L' : r ? 'R' : ''; S.spotAcc = k && k === S.spotK ? S.spotAcc + dt : 0; S.spotK = k;
-      if (k && S.spotAcc > 0.4 && S.t - S.spot[k] > 9) { if (radio(k === 'B' ? 'spotB' : k === 'L' ? 'spotL' : 'spotR', null, 2)) S.spot[k] = S.t; }
+      const ov = Line.ovalish();          // lot 8 : sur un ovale (virages à gauche), gauche = intérieur ; appels toutes les 4 s au plus, et « dégagé » quand la voiture est passée
+      if (k && S.spotAcc > 0.4 && S.t - S.spot[k] > (ov ? 4 : 9)) { if (radio(ov ? (k === 'B' ? 'spot3' : k === 'L' ? 'spotIn' : 'spotOut') : k === 'B' ? 'spotB' : k === 'L' ? 'spotL' : 'spotR', null, 2)) { S.spot[k] = S.t; S.spotCall = ov ? 1 : 0; } }
+      if (k) S.spotClr = 0; else if (S.spotCall && (S.spotClr = (S.spotClr || 0) + dt) > 0.6 && radio('spotClear', null, 2)) S.spotCall = 0;
     }
     // carrière : le rival est tout près
     if (G.mode === 'career' && G.career && S.t - S.rivalT > 70) {
@@ -389,7 +392,7 @@ const Chatter = (() => {
     else if (S.t - S.crashT > 10) { S.crashT = S.t; cast('crash', { a: ev.a.name }, null, 2); }
   }
   function stage(G, k, win, pts) { const r = G.order.filter((c) => !c.out).indexOf(G.player) + 1; radio('stage', { n: k + 1, r, p: pts }, 3); if (win) cast('stage', { a: win === G.player ? T('Toi') : win.name, n: k + 1 }, null, 3); }
-  function penalty(G, car, why) { radio(why === 'warn' ? 'warn' : 'penalty', null, 3); }
+  function penalty(G, car, why, sec) { radio(why === 'warn' ? 'warn' : sec ? 'penSec' : 'penalty', sec ? { s: sec } : null, 3); }          // sec (lot 9) : pénalité en secondes
   function mech(G, car, kind) {               // panne ou accident spectaculaire
     if (!S) return; const me = car === G.player;
     if (me) radio(kind === 'flat' ? 'flat' : kind === 'engine' ? 'engine' : 'flip', null, 3);

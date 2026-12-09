@@ -91,6 +91,7 @@ const TrackState = (() => {
     const T = Track.total; ds = Math.max(2, T / 2048); ns = Math.max(8, Math.ceil(T / ds)); ds = T / ns; hw = Track.HW; cw = 2 * hw / NL;
     Rb = new Float32Array(ns * NL); Mb = new Float32Array(ns * NL);
     const line = geometry();
+    if (typeof Line !== 'undefined') { Line.ensure(); for (let i = 0; i < ns; i++) line[i] = Line.latAt(i * ds); }          // lot 7 : la gomme suit la vraie ligne de course
     for (let i = 0; i < ns; i++) {
       const c = clamp(Math.abs(K[i]) * 140, 0, 1), out = K[i] >= 0 ? -1 : 1;
       for (let j = 0; j < NL; j++) {
@@ -164,7 +165,10 @@ const TrackState = (() => {
     mat.uniforms.uSrgb.value = Post.wanted(G) ? 0 : 1; mat.uniforms.uWet.value = Weather.wet || 0;
     if (dirty && (upT += dt) > 1) { upT = 0; upload(); }
   }
-  return { reset, step, gripAt, frame, get key() { return key; }, get mesh() { return mesh; }, cell: (s, lat) => (Rb ? [Rb[at(s, lat)], Mb[at(s, lat)]] : null) };
+  /* lot 10 : état gardé d'une course à l'autre de la même soirée (soirée de terre, 15zx : manches, repêchage, finale A) */
+  const snap = () => (Rb ? { key, Rb: Rb.slice(), Mb: Mb.slice() } : null);
+  function load(sv) { if (!sv || !Rb || sv.key !== key || sv.Rb.length !== Rb.length) return false; Rb.set(sv.Rb); Mb.set(sv.Mb); upload(); return true; }
+  return { reset, step, gripAt, frame, snap, load, get key() { return key; }, get mesh() { return mesh; }, cell: (s, lat) => (Rb ? [Rb[at(s, lat)], Mb[at(s, lat)]] : null) };
 })();
 
 /* ---------- branchements ---------- */

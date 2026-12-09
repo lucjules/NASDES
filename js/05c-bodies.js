@@ -33,7 +33,7 @@ function buildBody(kind, bodyHex, accentHex, lv) {
   if (!kind || kind === 'stock') return buildCarGeometry(bodyHex, accentHex, lv);
   const body = rgb(bodyHex), acc = rgb(accentHex), dark = [0.07, 0.08, 0.1], glass = [0.13, 0.19, 0.27], tire = [0.05, 0.05, 0.06], hub = lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : [0.62, 0.65, 0.7], chrome = [0.82, 0.84, 0.88], flank = [0.1, 0.1, 0.12];
   const B = new GeoBuilder(), M = new THREE.Matrix4(), S = new THREE.Matrix4(), box = (w, h, l, x, y, z, col, mask, part) => B.addGeo(mask ? lodBox(w, h, l, 'shell', 0.12) : new THREE.BoxGeometry(w, h, l), M.makeTranslation(x, y, z), typeof col === 'function' ? col : () => col, mask ? 1 : 0, part);
-  const wheel = (x, z, r, w) => { S.makeScale(w / 0.34, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x, r, z)); B.addGeo(wheelG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0); S.makeScale(1, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x + Math.sign(x) * (w / 2 - 0.1), r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0); const rx = x + Math.sign(x) * (w / 2 - 0.1); rimSpokes(B, M, rx + Math.sign(x) * 0.185, r, z, r * 0.6, hub); WHEEL_LOG.push({ x: rx + Math.sign(x) * 0.16, y: r, z, r: r * 0.52, xi: x - Math.sign(x) * w / 2 }); };
+  const wheel = (x, z, r, w, fl) => { S.makeScale(w / 0.34, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x, r, z)); B.addGeo(wheelG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0); S.makeScale(1, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x + Math.sign(x) * (w / 2 - (fl ? 0.16 : 0.1)), r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0); const rx = x + Math.sign(x) * (w / 2 - (fl ? 0.16 : 0.1)); rimSpokes(B, M, rx + Math.sign(x) * 0.185, r, z, r * 0.6, hub); WHEEL_LOG.push({ x: rx + Math.sign(x) * 0.16, y: r, z, r: r * 0.52, xi: x - Math.sign(x) * w / 2 }); };
   const side = bodyColorFn(lv.pat || 'stripe', body, acc, dark, kind === 'truck' ? 0.6 : kind === 'hyper' ? 0.3 : 0.45, kind === 'truck' ? 0.9 : kind === 'hyper' ? 0.5 : 0.66);
   if (kind === 'truck') {
     box(2.04, 0.95, 5.5, 0, 0.78, 0, side, 1);                                           // châssis + benne
@@ -42,10 +42,11 @@ function buildBody(kind, bodyHex, accentHex, lv) {
     box(1.95, 0.1, 0.4, 0, 1.36, -2.6, acc, 0, 1); helmet(B, 0.4, 1.62, 0.55, 1, acc);
     for (const sx of [-1, 1]) { wheel(sx * 0.9, 1.7, 0.42, 0.4); wheel(sx * 0.9, -1.75, 0.42, 0.4); box(0.24, 0.14, 0.1, sx * 1.08, 1.7, 1.3, dark, 0, sx > 0 ? 3 : 4); box(0.36, 0.14, 0.06, sx * 0.62, 0.95, 2.79, [1, 0.95, 0.7], 0); box(0.4, 0.12, 0.06, sx * 0.62, 1.05, -2.76, [1, 0.15, 0.15], 0); }
   } else if (kind === 'mod') {
-    box(1.25, 0.5, 4.0, 0, 0.62, -0.1, side, 1);                                         // caisse étroite
+    /* lot 10 : à la taille de la fiche (4,3 × 2,2 m, empattement 2,7 m ; 05m-reel.js) ; avant : 4,43 × 2,65 m, roues trop écartées et jantes hors des pneus */
+    box(1.16, 0.5, 3.9, 0, 0.62, -0.05, side, 1);                                        // caisse étroite (finit 10 cm plus tôt : les échappements du niveau 6 dépassent derrière)
     box(1.0, 0.5, 1.2, 0, 1.1, -0.5, (cx, cy, cz, nx, ny) => (ny > 0.6 ? body : glass), 1);
     box(1.7, 0.06, 1.8, 0, 1.95, -0.6, acc, 0, 1); helmet(B, 0, 1.08, -0.45, 1, acc);       // grand aileron de toit
-    for (const sx of [-1, 1]) { box(0.06, 0.9, 1.5, sx * 0.82, 1.55, -0.6, acc, 0, 1); wheel(sx * 1.02, 1.45, 0.36, 0.36); wheel(sx * 0.95, -1.5, 0.4, 0.46); box(0.2, 0.1, 0.1, sx * 0.62, 1.05, 0.3, dark, 0, sx > 0 ? 3 : 4); }
+    for (const sx of [-1, 1]) { box(0.06, 0.9, 1.5, sx * 0.82, 1.55, -0.6, acc, 0, 1); wheel(sx * 0.88, 1.35, 0.36, 0.36, 1); wheel(sx * 0.83, -1.35, 0.4, 0.46, 1); box(0.2, 0.1, 0.1, sx * 0.62, 1.05, 0.3, dark, 0, sx > 0 ? 3 : 4); }
     box(1.3, 0.05, 0.3, 0, 0.32, 2.05, dark, 0, 2); box(0.3, 0.1, 0.06, 0.35, 0.65, 1.93, [1, 0.95, 0.7], 0); box(0.3, 0.1, 0.06, -0.35, 0.65, 1.93, [1, 0.95, 0.7], 0);
   } else if (kind === 'vintage') {
     let g = lodBox(1.92, 0.62, 5.0, 'body', 0.2);

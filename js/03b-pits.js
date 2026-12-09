@@ -38,7 +38,7 @@ const PitLayout = (() => {
       case 'mower': return 'mower';
       case 'derby': return 'derby';
       case 'monster': return 'monster';
-      case 'gp': case 'fe': case 'gt': case 'proto': case 'hyper': return street ? 'street' : 'garage';
+      case 'gp': case 'freg': case 'fe': case 'gt': case 'proto': case 'hyper': return street ? 'street' : 'garage';
       case 'indy': return street ? 'street' : road ? 'garage' : 'oval';
       case 'stock': case 'truck': case 'retro': return street ? 'street' : road ? 'garage' : 'oval';
       case 'late': case 'legends': case 'midget': case 'sprint': case 'dirt': case 'smod': case 'rx': case 'drift': return 'short';

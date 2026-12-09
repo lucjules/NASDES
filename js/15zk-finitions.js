@@ -161,7 +161,7 @@ const Loader = (() => {
         if (car._gx == null) { car._gx = car.x; car._gz = car.z; }
         const st = R.state; R.state = 'green'; try { pc(car, dt); } finally { R.state = st; }          // les commandes passent : rien ne retient la voiture au feu rouge
         if (!car._jump && Math.hypot(car.x - car._gx, car.z - car._gz) > 0.9) {
-          car._jump = true; car._jumpT = self.time; self.flagBanner = { txt: T('FAUX DÉPART'), cls: 'red', until: self.time + 2.4 }; self.toast(T('Faux départ ! Passage par les stands à effectuer'), 3000);
+          car._jump = true; car._jumpT = self.time; self.flagBanner = { txt: T('FAUX DÉPART'), cls: 'red', until: self.time + 2.4 }; self.toast(typeof secPen === 'function' && secPen(self) ? T('Faux départ ! {s} s de pénalité', { s: SEC_OF.jump }) : T('Faux départ ! Passage par les stands à effectuer'), 3000);          // lot 9 : en monoplace, pénalité en secondes
         }
         return;
       }
@@ -257,7 +257,7 @@ const Loader = (() => {
     if (R.state !== 'grid') this._fsSaid = false;
     if (prev !== 'green' && R.state === 'green' && p && p._jump) {
       p._jump = false; Rules.penalize(this, p, 'jump'); this.flagBanner = { txt: T('FAUX DÉPART : PÉNALITÉ'), cls: 'red', until: this.time + 4 };          // visible juste après « GO ! »
-      if (!p.pen) { p.pen = { why: 'jump', by: p.lapNo + 3, serving: false }; this.penLog.push({ id: p.id, why: 'jump' }); this.toast(T('Pénalité ({w}) : passage par les stands dans les 3 tours', { w: T(Rules.WHY.jump) }), 3400); }          // même en règles simplifiées : c'est le principe de l'option
+      if (!p.pen && !(typeof secPen === 'function' && secPen(this))) { p.pen = { why: 'jump', by: p.lapNo + 3, serving: false }; this.penLog.push({ id: p.id, why: 'jump' }); this.toast(T('Pénalité ({w}) : passage par les stands dans les 3 tours', { w: T(Rules.WHY.jump) }), 3400); }          // même en règles simplifiées : c'est le principe de l'option
     }
   };
 

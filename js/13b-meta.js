@@ -10,7 +10,10 @@ const TRAITS = {
   rain: { name: 'Roi de la pluie', desc: 'Plus rapide sous la pluie', aggr: 0, mist: 1 },
   oval: { name: 'Spécialiste des ovales', desc: 'Excellent sur short track et superspeedway', aggr: 0, mist: 1 },
   fin: { name: 'Finisseur', desc: 'Accélère en fin de course', aggr: 0.05, mist: 1 },
-  fra: { name: 'Fragile', desc: 'Plus d\'erreurs sous pression', aggr: 0, mist: 1.4 }
+  fra: { name: 'Fragile', desc: 'Plus d\'erreurs sous pression', aggr: 0, mist: 1.4 },
+  /* lot 7 */
+  def: { name: 'Défenseur', desc: 'Ferme la porte d\'un seul geste, dur à passer', aggr: 0.05, mist: 0.9 },
+  start: { name: 'Bon départ', desc: 'Réagit vite aux feux et gagne des places au premier tour', aggr: 0.05, mist: 1 }
 };
 const TRAIT_IDS = Object.keys(TRAITS);
 const FIRST_NAMES = ['Léo', 'Maya', 'Noah', 'Inès', 'Liam', 'Zoé', 'Hugo', 'Lena', 'Ravi', 'Aiko', 'Tom', 'Sara', 'Elias', 'Nora', 'Mateo', 'Yuna', 'Jonas', 'Alba', 'Kenji', 'Lou', 'Omar', 'Ida', 'Théo', 'Mila'];

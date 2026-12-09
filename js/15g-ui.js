@@ -83,7 +83,7 @@ const Tuto = (() => {
     const v = Math.max(25, Math.hypot(p.vx, p.vz) * 0.9); o.place(p.pj.s + 20, clamp(p.pj.lat, -3, 3));
     o.vx = Math.sin(o.th) * v; o.vz = Math.cos(o.th) * v; o.gone = o.out = false; o.group.visible = true;
     o.dist = p.dist + 20; o.prevS = o.pj.s; o.lapIdx = Math.floor(o.dist / Track.total);
-    if (o.ai) { o.ai.baseLat = o.ai.lat = o.pj.lat; o.ai.wob = 0; o.ai.aggr = 0; o.ai.mode = 'follow'; }      // ligne stable, facile à suivre
+    if (o.ai) { o.ai.baseLat = o.ai.lat = o.pj.lat; o.ai.wob = 0; o.ai.aggr = 0; o.ai.mode = 'follow'; o.ai.noLine = true; o.ai.lw = 0; }      // ligne stable, facile à suivre (sans ligne de course : elle reste dans son couloir)
   }
   let on = false, k = 0, st = {}, wait = 0;
   function start(G) {

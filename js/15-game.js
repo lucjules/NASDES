@@ -382,7 +382,7 @@ const Game = {
     const wx = car.x + rx, wz = car.z + rz, spd = ev.vn;
     if (done > 0.3) {
       const n = Math.min(14, Math.round(done * 0.5 + (spd > 10 ? 2 : 0)));
-      const a = Math.random() * 6.283;
+      const a = (FX.rand ? FX.rand() : Math.random()) * 6.283;          // lot 7 : direction des débris tirée de la graine (ils restent sur la piste et décident des drapeaux)
       FX.debris(wx, car.y, wz, car.vx, car.vz, Math.cos(a), Math.sin(a), spd * 0.55 + 3, n, this.palette(car), done >= 28 || spd >= 22);
     }
     const p = this.player;
@@ -638,11 +638,11 @@ const Game = {
     if (this.mode === 'career') {
       const cr = this.career, dv = C.divs[cr.div] || C.divs[0], v = Career.venue(cr), dk = diffFromSkill(cr.skill);
       this.venue = v;
-      Diff.pace = dv.pace * dk.pace; Diff.mist = dv.mist * dk.mist * v.mist; Diff.prog = 1; Diff.pay = dv.pay * dk.pay * v.pay * ecoOf(cr);         // division × niveau choisi × manche × échelle de la catégorie
+      Diff.line = dk.line; Diff.pace = dv.pace * dk.pace; Diff.mist = dv.mist * dk.mist * v.mist; Diff.prog = 1; Diff.pay = dv.pay * dk.pay * v.pay * ecoOf(cr);         // division × niveau choisi × manche × échelle de la catégorie
       Cond.grip = v.grip; Cond.wear = v.wear; Cond.mist = v.mist; Cond.pay = v.pay; Cond.pts = v.pts;
     } else {
       this.venue = null;
-      const dk = diffFromSkill(o.skill == null ? [25, 50, 75][o.diff] : o.skill); Diff.pace = dk.pace; Diff.mist = dk.mist; Diff.prog = dk.prog; Diff.pay = dk.pay;
+      const dk = diffFromSkill(o.skill == null ? [25, 50, 75][o.diff] : o.skill); Diff.pace = dk.pace; Diff.mist = dk.mist; Diff.prog = dk.prog; Diff.pay = dk.pay; Diff.line = dk.line;
       Cond.grip = Cond.wear = Cond.mist = Cond.pay = Cond.pts = 1;
     }
     Diff.dmg = CFG.dmgLevels[o.dmg];

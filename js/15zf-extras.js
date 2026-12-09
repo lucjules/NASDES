@@ -72,7 +72,7 @@ const Skid = (() => {
 /* ---------- flammes d'échappement au lever de pied ---------- */
 const Backfire = (() => {
   const NONE = new Set(['kart', 'mower', 'fe']);
-  const REAR = new Set(['f1', 'indy', 'hyper', 'proto', 'gp']);          // échappement central et haut (monoplaces, prototypes)
+  const REAR = new Set(['f1', 'fr', 'indy', 'hyper', 'proto', 'gp']);          // échappement central et haut (monoplaces, prototypes)
   function update(G, dt) {
     const cp = G.camera.position, rnd = Math.random;
     for (const c of G.cars) {

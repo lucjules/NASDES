@@ -48,7 +48,7 @@ const STAGE_PTS = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
 function diffFromSkill(sk) {
   const D = CFG.diff, k = clamp(sk, 0, 100) / 25 - 1, i = clamp(Math.floor(k), 0, 1), f = k - i;      // k : -1..3
   const a = D[i], b = D[i + 1], L = (x, y) => x + (y - x) * f;
-  return { pace: clamp(L(a.pace, b.pace), 0.93, 1.05), mist: clamp(L(a.mist, b.mist), 0.2, 2.6), prog: clamp(L(a.prog, b.prog), 0, 2), pay: clamp(L(a.pay, b.pay), 0.6, 1.6) };
+  return { pace: clamp(L(a.pace, b.pace), 0.93, 1.05), mist: clamp(L(a.mist, b.mist), 0.2, 2.6), prog: clamp(L(a.prog, b.prog), 0, 2), pay: clamp(L(a.pay, b.pay), 0.6, 1.6), line: clamp(L(a.line, b.line), 0.2, 1) };
 }
 
 /* ---------- voiture de sécurité ---------- */
@@ -148,7 +148,7 @@ const Rules = {
     else if (k >= 0) G.toast(T(R.cwhy === 'start' || R.cwhy === 'formation' ? 'Départ lancé : file {f}, P{r}' : 'Relance : file {f}, P{r}', { f: T((G.player.startLane && R.rolling ? G.player.startLane > 0 : k % 2 === 0) ? 'intérieure' : 'extérieure'), r: k + 1 }), 2600);
   },
   /* audit 6 : Grand Prix, formule électrique, endurance et GT relancent en file indienne derrière la voiture de sécurité (le départ lancé reste en double file) */
-  singleFile(G) { const R = G.race, D = G.curDisc; return !!D && /^(gp|fe|proto|hyper|gt)$/.test(D.id) && R.cwhy !== 'start' && R.cwhy !== 'formation'; },
+  singleFile(G) { const R = G.race, D = G.curDisc; return !!D && /^(gp|freg|fe|proto|hyper|gt)$/.test(D.id) && R.cwhy !== 'start' && R.cwhy !== 'formation'; },
   greenFlag(G) {
     const R = G.race, ld = G.order.find((c) => !c.gone && !c.out);
     R.cphase = ''; PaceCar.hide(); R.rsT = G.time;          // heure de la relance : l'IA reste prudente quelques secondes (10-ai.js)
@@ -277,18 +277,20 @@ const Qualy = {
   },
   /* temps de référence : une IA à 100 % seule sur la piste, simulée une fois (≈ 50 ms) */
   reference(G) {
-    const key = Track.id + ':' + Phys.mode; if (this.ref[key]) return this.ref[key];
+    const key = Track.id + ':' + Phys.mode + ':' + (G.curDisc ? G.curDisc.id : '') + ':' + Diff.line.toFixed(2); if (this.ref[key]) return this.ref[key];          // lot 7 : la catégorie et le niveau comptent (avant : un stock-car servait de référence au Grand Prix sur le même circuit)
     const c = G.cars[1], keep = { gone: c.gone, visible: c.group.visible };
-    c.gone = false; c.capV = 0; c.resetDamage(); AI.make(c, mulberry32(0x7e57), 0, false);          // sa propre graine : ce calcul (fait une fois par circuit) ne doit pas décaler le hasard de la course (plan 2027, lot 2) c.ai.skill = 1; c.ai.aggr = 0.5; c.ai.react = 0; c.fuel = FUEL.tank * 0.5; c.tire = 0; c.comp = 1; c.tt = COMP[1].topt;
+    c.gone = false; c.capV = 0; c.resetDamage(); AI.make(c, mulberry32(0x7e57), 0, false); c.ai.skill = 1; c.ai.lineK = 1; c.ai.lOff = 0; c.ai.aggr = 0.5; c.ai.react = 0; c.fuel = FUEL.tank * 0.5; c.tire = 0; c.comp = 1; c.tt = COMP[1].topt;          // sa propre graine : ce calcul (fait une fois par circuit) ne doit pas décaler le hasard de la course (plan 2027, lot 2) ; lot 7 : ces réglages étaient tombés dans ce commentaire depuis le lot 2
     const s0 = Track.wrap(-Track.total * 0.35), f = Track.frame(s0, {}); c.place(s0, 0); c.dist = s0 - Track.total; c.prevS = c.pj.s;
     const v0 = c.P.vMax * 0.6; c.vx = Math.sin(f.th) * v0; c.vz = Math.cos(f.th) * v0;
-    const R = G.race, st = R.state, rt = R.t, gt = R.goTime; R.state = 'green'; R.t = 999; let t0 = -1, t = 0, h = 1 / 120;
+    const R = G.race, st = R.state, rt = R.t, gt = R.goTime, gT = R.greenTime, rs = R.rsT; R.state = 'green'; R.t = 999; R.greenTime = G.time - 100; R.rsT = 0; let t0 = -1, t = 0, h = 1 / 120;          // lot 7 : pas de « prudence du départ » pour ce tour lancé (sinon la ligne de course est ignorée)
+    const others = G.cars.filter((o) => o !== c && !o.gone); for (const o of others) o.gone = true; const mist0 = Diff.mist; Diff.mist = 0;          // lot 7 : seule en piste (avant, les voitures de la grille lui barraient la route : en karting, 98 s pour un tour de 42 s)
     for (let i = 0; i < 120 * 200 && c.dist < Track.total; i++) {
       if (i % 4 === 0) AI.control(c, h * 4, G);
       stepCar(c, h); c.dist += Track.wrapDelta(c.pj.s, c.prevS); c.prevS = c.pj.s; t += h;
       if (t0 < 0 && c.dist >= 0) t0 = t;
     }
-    R.state = st; R.t = rt; R.goTime = gt;
+    for (const o of others) o.gone = false; Diff.mist = mist0;          // pas d'erreur de pilotage dans un tour de référence (ni de tirage au sort : le hasard de la course reste intact)
+    R.state = st; R.t = rt; R.goTime = gt; R.greenTime = gT; R.rsT = rs;
     const ref = t0 >= 0 ? t - t0 : Track.def.lapEst; c.gone = keep.gone; c.group.visible = keep.visible; c.resetDamage();
     this.ref[key] = ref; return ref;
   },
