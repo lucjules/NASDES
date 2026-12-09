@@ -121,5 +121,18 @@ Object.assign(I18N.en, {
 "Voiture repêchée : {n} récupère son tour": "Free pass: {n} gets their lap back",
 "équipe": "team",
 "Devant {r}": "Ahead of {r}",
-"L'épilogue (ton écurie, la relève, le Hall of Fame) arrive dans une prochaine version. Ton histoire est sauvegardée là où elle s'arrête.": "The epilogue (your own team, the next generation, the Hall of Fame) is coming in a future version. Your story is saved where it stops."
+"L'épilogue (ton écurie, la relève, le Hall of Fame) arrive dans une prochaine version. Ton histoire est sauvegardée là où elle s'arrête.": "The epilogue (your own team, the next generation, the Hall of Fame) is coming in a future version. Your story is saved where it stops.",
+/* lot 9 · monoplaces */
+"Formule régionale": "Regional formula",
+"La petite sœur du Grand Prix : moins de puissance et d'appui, pas d'aileron mobile, une seule gomme.": "The Grand Prix car's little sister: less power and downforce, no moving wing, a single tyre compound.",
+"La première marche des monoplaces : circuits routiers et rues, départ arrêté aux feux.": "The first step in single-seaters: road and street circuits, standing starts at the lights.",
+"Finale régionale des monoplaces": "Regional single-seater final",
+"Finale au bord de la mer · points ×1,5": "Seaside final · points ×1.5",
+"+{s} S": "+{s} S",
+"Pénalité de {s} s ({w}) : purgée au prochain arrêt, sinon ajoutée à ton temps": "{s} s penalty ({w}): served at your next stop, otherwise added to your time",
+"Pénalité de {s} s purgée pendant l'arrêt": "{s} s penalty served during the stop",
+"{s} s de pénalité ajoutées à ton temps": "{s} s penalty added to your time",
+"Parc fermé : réglages figés jusqu'à l'arrivée (seul l'appui change aux arrêts)": "Parc fermé: setup frozen until the finish (only downforce changes at stops)",
+"Pénalité de {s} secondes. On la purge au prochain arrêt, sinon elle s'ajoute à ton temps.": "{s} second penalty. We serve it at the next stop, otherwise it's added to your time.",
+"{s} secondes de pénalité. Garde de la marge sur celui de derrière.": "{s} seconds of penalty. Keep a gap to the car behind.",
 });

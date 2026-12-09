@@ -148,7 +148,7 @@ const Rules = {
     else if (k >= 0) G.toast(T(R.cwhy === 'start' || R.cwhy === 'formation' ? 'Départ lancé : file {f}, P{r}' : 'Relance : file {f}, P{r}', { f: T((G.player.startLane && R.rolling ? G.player.startLane > 0 : k % 2 === 0) ? 'intérieure' : 'extérieure'), r: k + 1 }), 2600);
   },
   /* audit 6 : Grand Prix, formule électrique, endurance et GT relancent en file indienne derrière la voiture de sécurité (le départ lancé reste en double file) */
-  singleFile(G) { const R = G.race, D = G.curDisc; return !!D && /^(gp|fe|proto|hyper|gt)$/.test(D.id) && R.cwhy !== 'start' && R.cwhy !== 'formation'; },
+  singleFile(G) { const R = G.race, D = G.curDisc; return !!D && /^(gp|freg|fe|proto|hyper|gt)$/.test(D.id) && R.cwhy !== 'start' && R.cwhy !== 'formation'; },
   greenFlag(G) {
     const R = G.race, ld = G.order.find((c) => !c.gone && !c.out);
     R.cphase = ''; PaceCar.hide(); R.rsT = G.time;          // heure de la relance : l'IA reste prudente quelques secondes (10-ai.js)

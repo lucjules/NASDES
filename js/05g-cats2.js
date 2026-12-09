@@ -55,9 +55,9 @@ function cats2Body(kind, bodyHex, accentHex, lv) {
   const body = rgb(bodyHex), acc = rgb(accentHex), dark = [0.07, 0.08, 0.1], glass = [0.13, 0.19, 0.27], tire = [0.05, 0.05, 0.06], flank = [0.1, 0.1, 0.12], chrome = [0.82, 0.84, 0.88], skin = [0.93, 0.76, 0.62];
   const hub = lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : [0.62, 0.65, 0.7], B = new GeoBuilder(), M = new THREE.Matrix4(), S = new THREE.Matrix4(), LITE = [1, 0.95, 0.7], TAIL = [1, 0.15, 0.15];
   const box = (w, h, l, x, y, z, col, mask, part) => B.addGeo(mask ? lodBox(w, h, l, 'shell', 0.1) : new THREE.BoxGeometry(w, h, l), M.makeTranslation(x, y, z), typeof col === 'function' ? col : () => col, mask ? 1 : 0, part);
-  const wheel = (x, z, r, w) => {
+  const wheel = (x, z, r, w, fl) => {          // fl (lot 9) : jante presque à fleur du pneu (2 cm au lieu de 8), pour les monoplaces à leur largeur réelle
     S.makeScale(w / 0.34, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x, r, z)); B.addGeo(wheelG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0);
-    const rx = x + Math.sign(x) * (w / 2 - 0.1); S.makeScale(1, r / 0.33, r / 0.33).premultiply(M.makeTranslation(rx, r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0);
+    const rx = x + Math.sign(x) * (w / 2 - (fl ? 0.16 : 0.1)); S.makeScale(1, r / 0.33, r / 0.33).premultiply(M.makeTranslation(rx, r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0);
     rimSpokes(B, M, rx + Math.sign(x) * 0.185, r, z, r * 0.6, hub); WHEEL_LOG.push({ x: rx + Math.sign(x) * 0.16, y: r, z, r: r * 0.52, xi: x - Math.sign(x) * w / 2 });
   };
   const head = (x, y, z, s) => { HEAD_LOG = [x, y, z]; const hcol = helmCol(acc), H = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y, z)); B.addGeo(new THREE.SphereGeometry(0.16, CarLOD.lv >= 2 ? 10 : 6, CarLOD.lv >= 2 ? 8 : 4), H, (cx, cy, cz, nx, ny, nz) => (nz > 0.45 && Math.abs(ny) < 0.45 ? dark : hcol), 0); };
@@ -96,12 +96,17 @@ function cats2Body(kind, bodyHex, accentHex, lv) {
     box(0.5, 0.12, 0.5, 0, 1.6, 0.2, dark, 0); box(1.9, 0.1, 0.3, 0, 0.25, 2.05, dark, 0, 2);
     for (const sx of [-1, 1]) { wheel(sx * 0.84, 1.3, 0.34, 0.34); wheel(sx * 0.84, -1.25, 0.34, 0.34); box(0.36, 0.35, 0.04, sx * 0.84, 0.28, -1.72, dark, 0); box(0.2, 0.1, 0.1, sx * 0.82, 1.05, 0.35, dark, 0, sx > 0 ? 3 : 4); box(0.3, 0.14, 0.06, sx * 0.6, 0.72, 2.02, LITE, 0); box(0.3, 0.12, 0.06, sx * 0.62, 0.86, -2.02, TAIL, 0); }
     helmet(B, 0.35, 1.2, -0.45, 1, acc);
-  } else if (kind === 'fe') {                                     // formule électrique : nez bas, roues arrière carénées, aileron arrière bas
-    shell(0.8, 0.42, 4.6, 0, 0.36, 0.1, 0.16, side(0.26, 0.42), 'body', (p) => { if (p.z > 0.4) { const t = Math.min((p.z - 0.4) / 1.9, 1); p.y -= (p.y > 0 ? 0.18 : -0.06) * t; p.x *= 1 - 0.55 * t; } });
-    for (const sx of [-1, 1]) { box(0.5, 0.32, 1.7, sx * 0.62, 0.32, -0.5, (cx, cy, cz, nx, ny) => (ny > 0.5 ? body : ny < -0.5 ? dark : acc), 1); box(0.26, 0.5, 1.0, sx * 1.14, 0.38, -1.55, acc, 0, 1); }          // carénage un peu plus épais : les rayons de la jante arrière ne passent plus au travers (audit 2)
+  } else if (kind === 'fe') {                                     // formule électrique : nez bas, ailes au-dessus des roues arrière, aileron arrière bas
+    /* lot 9 : à la taille de la fiche (5,0 × 1,7 m, empattement 2,97 m ; 05m-reel.js) ; avant : 4,92 × 2,54 m, carénages hors des roues */
+    shell(0.78, 0.42, 4.7, 0, 0.36, 0.1, 0.16, side(0.26, 0.42), 'body', (p) => { if (p.z > 0.4) { const t = Math.min((p.z - 0.4) / 1.95, 1); p.y -= (p.y > 0 ? 0.18 : -0.06) * t; p.x *= 1 - 0.55 * t; } if (p.z < -1.3) { const t = Math.min((-p.z - 1.3) / 1.05, 1); p.x *= 1 - 0.3 * t; } });
+    for (const sx of [-1, 1]) {
+      box(0.42, 0.3, 1.5, sx * 0.52, 0.32, -0.35, (cx, cy, cz, nx, ny) => (ny > 0.5 ? body : ny < -0.5 ? dark : acc), 1);          // pontons
+      box(0.3, 0.06, 0.86, sx * 0.66, 0.74, -1.4, acc, 0, 1); box(0.3, 0.26, 0.06, sx * 0.66, 0.6, -1.83, acc, 0, 1);              // aile au-dessus de la roue arrière, qui retombe derrière
+    }
     box(0.44, 0.05, 0.75, 0, 0.6, -0.05, dark, 0); for (const sx of [-1, 1]) box(0.05, 0.05, 0.6, sx * 0.24, 0.86, 0.02, dark, 0); box(0.5, 0.05, 0.05, 0, 0.87, -0.28, dark, 0);
-    box(2.0, 0.04, 0.4, 0, 0.1, 2.3, acc, 0, 2); box(1.9, 0.05, 0.35, 0, 0.8, -2.25, acc, 0, 1);
-    for (const sx of [-1, 1]) { wheel(sx * 0.95, 1.65, 0.33, 0.36); wheel(sx * 0.92, -1.55, 0.35, 0.42); }
+    box(1.6, 0.04, 0.4, 0, 0.1, 2.35, acc, 0, 2); for (const sx of [-1, 1]) box(0.04, 0.16, 0.42, sx * 0.8, 0.14, 2.33, dark, 0, 2);
+    box(1.2, 0.05, 0.32, 0, 0.82, -2.32, acc, 0, 1); for (const sx of [-1, 1]) box(0.04, 0.3, 0.4, sx * 0.6, 0.74, -2.3, acc, 0, 1);
+    for (const sx of [-1, 1]) { wheel(sx * 0.675, 1.62, 0.33, 0.27, 1); wheel(sx * 0.66, -1.35, 0.34, 0.3, 1); }
     head(0, 0.72, -0.15, 0.88);
   } else if (kind === 'midget') {                                 // midget : toute petite monoplace de terre avec arceau
     box(0.8, 0.5, 2.6, 0, 0.6, 0, side(0.5, 0.68), 1); box(0.6, 0.3, 0.6, 0, 0.55, 1.5, body, 1);
