@@ -235,8 +235,8 @@ HIST_SCENES.push(
 
   /* ===== A4 · Camions ===== */
   { id: 'a4_new', k: 'a4', on: 'pre', r: 1, at: 'garage', cards: [
-    { t: HT('Dix-huit ans. Le camion pèse deux tonnes, il a une benne couverte et un aileron en lame. De l\'intérieur, on dirait un salon qui fait trois cents chevaux de trop.', 'Eighteen. The truck weighs two tonnes, with a covered bed and a blade spoiler. From inside, it feels like a living room with three hundred horsepower too many.') },
-    { w: 'sam', t: HT('Je suis ton ingénieur, maintenant. Officiellement. J\'ai même un casque radio neuf. Deux tonnes : freine plus tôt que tu ne crois, et laisse-le rouler.', 'I\'m your race engineer now. Officially. I even have a new headset. Two tonnes: brake earlier than you think, and let it roll.') },
+    { t: HT('Dix-huit ans. Le camion pèse une tonne et demie, il a une benne couverte et un aileron en lame. De l\'intérieur, on dirait un salon qui fait trois cents chevaux de trop.', 'Eighteen. The truck weighs a tonne and a half, with a covered bed and a blade spoiler. From inside, it feels like a living room with three hundred horsepower too many.') },
+    { w: 'sam', t: HT('Je suis ton ingénieur, maintenant. Officiellement. J\'ai même un casque radio neuf. Une tonne et demie : freine plus tôt que tu ne crois, et laisse-le rouler.', 'I\'m your race engineer now. Officially. I even have a new headset. A tonne and a half: brake earlier than you think, and let it roll.') },
     { w: 'nils', t: HT('Nils Ferrand. Mon grand-père a gagné ici, mon père aussi. Toi, tu viens du kart, c\'est ça ? C\'est mignon.', 'Nils Ferrand. My grandfather won here, my father too. You came from karting, right? That\'s cute.') },
     { w: 'hero', ask: [
       { t: HT('Et toi, tu viens de ta famille.', 'And you came from your family.'), fx: { nils: -1, riv: 0, flag: 'nils_cheek' }, then: [{ w: 'nils', t: HT('Exact. Et ma famille gagne.', 'Exactly. And my family wins.') }] },
@@ -267,7 +267,7 @@ HIST_SCENES.push(
 
   /* ===== A5 · Stock-car ===== */
   { id: 'a5r_new', k: 'a5r', on: 'pre', r: 1, at: 'garage', cards: [
-    { t: HT('Vingt ans. La stock-car : cinq mètres, un V8 qui vibre jusque dans les dents, des sponsors partout et un numéro sur le toit.', 'Twenty. The stock car: five metres, a V8 that vibrates into your teeth, sponsors everywhere and a number on the roof.') },
+    { t: HT('Vingt ans. La stock-car : presque cinq mètres, un V8 qui vibre jusque dans les dents, des sponsors partout et un numéro sur le toit.', 'Twenty. The stock car: almost five metres, a V8 that vibrates into your teeth, sponsors everywhere and a number on the roof.') },
     { if: (st) => st.team === 'aubry', w: 'marcel', t: HT('Je n\'avais plus construit de stock-car depuis trente ans. Elle est un peu vieille école. Moi aussi.', 'I hadn\'t built a stock car in thirty years. She\'s a bit old school. So am I.') },
     { if: (st) => st.team === 'varenne', w: 'helene', t: HT('Hélène Varenne. Ici, on gagne proprement ou on ne gagne pas. La voiture est en ordre, l\'équipe aussi. Et toi ?', 'Hélène Varenne. Here, we win clean or we don\'t win. The car is ready, the team too. Are you?') },
     { w: 'sam', t: HT('Les courses sont coupées en manches : des points aux dix premiers à chaque fin de manche. Même une mauvaise course peut rapporter.', 'Races are split into stages: points for the top ten at the end of each stage. Even a bad race can pay.') },
@@ -359,7 +359,7 @@ Object.assign(HIST_END, {
     forced: [{ w: 'claire', t: HT('Pas d\'objectif rempli, mais une équipe de camions veut quand même te voir. Ils aiment ton courage.', 'No target met, but a truck team still wants to see you. They like your nerve.') }]
   },
   a4: {
-    ok: [{ w: 'sam', t: HT('{rank} chez les camions. Deux tonnes, et tu les as fait danser. La stock-car t\'attend.', '{rank} in trucks. Two tonnes, and you made them dance. The stock car is waiting.') }],
+    ok: [{ w: 'sam', t: HT('{rank} chez les camions. Une tonne et demie, et tu les as fait danser. La stock-car t\'attend.', '{rank} in trucks. A tonne and a half, and you made them dance. The stock car is waiting.') }],
     title: [{ t: HT('Champion des Camions. On te remet un trophée en forme de calandre. Il est plus lourd que toi.', 'Truck Champion. They hand you a trophy shaped like a grille. It\'s heavier than you are.') }],
     fail: [{ w: 'sam', t: HT('Une saison de plus en camion. On a compris la voiture. Maintenant, on va la faire gagner.', 'One more season in trucks. We understand the vehicle now. Now we make it win.') }],
     forced: [{ w: 'claire', t: HT('L\'objectif n\'y est pas, mais une écurie de stock-car prend le pari. Ne la fais pas regretter.', 'The target wasn\'t met, but a stock car team is taking the bet. Don\'t make them regret it.') }]
@@ -388,7 +388,7 @@ Object.assign(HIST_END, {
 Object.assign(HIST_MAIL, {
   a1: ['Marcel Aubry', HT('Ovales courts', 'Short ovals'), HT('Dix manches en Legends, finale de nuit à Vieux béton. Rendez-vous au garage à sept heures. Apporte des gants.', 'Ten rounds in Legends, night final at Old Concrete. Garage at seven. Bring gloves.')],
   a2: ['Claire Dumas', HT('Late models', 'Late models'), HT('Dix manches, des ovales plus grands, des voitures plus lourdes. Les relances se gagnent au pare-chocs.', 'Ten rounds, bigger ovals, heavier cars. Restarts are won with the bumper.')],
-  a4: ['Sam', HT('Camions', 'Trucks'), HT('Douze manches, deux au Superspeedway. Deux tonnes : freine tôt, sors fort, et reste dans l\'aspiration.', 'Twelve rounds, two at the Superspeedway. Two tonnes: brake early, exit hard, stay in the draft.')],
+  a4: ['Sam', HT('Camions', 'Trucks'), HT('Douze manches, deux au Superspeedway. Une tonne et demie : freine tôt, sors fort, et reste dans l\'aspiration.', 'Twelve rounds, two at the Superspeedway. A tonne and a half: brake early, exit hard, stay in the draft.')],
   a5r: ['Claire Dumas', HT('Stock-car · Régionale', 'Stock car · Regional'), HT('Douze manches, courses en manches avec points. Les premiers montent en Nationale.', 'Twelve rounds, stage racing with points. The top finishers move up to National.')],
   a5n: ['Claire Dumas', HT('Stock-car · Nationale', 'Stock car · National'), HT('Quatorze manches. Les premiers montent en Élite. Les sponsors regardent.', 'Fourteen rounds. The top finishers move up to the Elite. Sponsors are watching.')],
   a5e: ['Claire Dumas', HT('Stock-car · Élite', 'Stock car · Elite'), HT('Seize manches, phase finale après la douzième : huit pilotes, mille points chacun, dix de plus par victoire.', 'Sixteen rounds, playoffs after the twelfth: eight drivers, a thousand points each, ten more per win.')]
