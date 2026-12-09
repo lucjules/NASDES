@@ -200,4 +200,5 @@ Object.assign(I18N.en, {
 "Relais manqués": "Missed handovers",
 "{n} tours de pénalité": "{n} penalty laps",
 "un tour de pénalité": "one penalty lap",
+"JUGES": "JUDGES",
 });

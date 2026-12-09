@@ -30,10 +30,10 @@
 const fs = require('fs'), path = require('path');
 const L = require('./lib.js');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
-const OUT = arg('out', ''), SKIP = arg('skip', '').split(','), PATHS = arg('paths', 'O,V,E').split(','), RUNS = +arg('runs', 9);          // --runs=1 : une seule partie par voie (Normal, 0,62)
-const END = { O: 'owait', V: 'vwait', E: 'ewait' };
-const PATH_ACH = { O: ['h_oval', 'h_steps'], V: ['h_speed'], E: ['h_speed', 'h_endu', 'h_clock'] }, PATH_SEASONS = { O: ['a1', 'a2', 'a3', 'a4', 'a5r', 'a5n', 'a5e'], V: ['b1', 'b2a', 'b3r', 'b3n', 'b3e'], E: ['b1', 'c1', 'c1b', 'c2', 'c3'] };
-const PATH_NOT = { O: ['h_speed', 'h_endu', 'h_clock'], V: ['h_oval', 'h_steps', 'h_endu', 'h_clock'], E: ['h_oval', 'h_steps', 'h_attack', 'h_gp'] };          // lot 11 : trophées qu'une voie ne doit pas donner (la voie Endurance passe par B1 : « Goût de la vitesse »)
+const OUT = arg('out', ''), SKIP = arg('skip', '').split(','), PATHS = arg('paths', 'O,V,E,I').split(','), RUNS = +arg('runs', 9);          // --runs=1 : une seule partie par voie (Normal, 0,62)
+const END = { O: 'owait', V: 'vwait', E: 'ewait', I: 'vwait' };          // lot 12 : I = voie Ovale, puis la passerelle de la monoplace d'ovale vers la voie Vitesse
+const PATH_ACH = { O: ['h_oval', 'h_steps'], V: ['h_speed'], E: ['h_speed', 'h_endu', 'h_clock'], I: ['h_oval', 'h_speed', 'h_bridge'] }, PATH_SEASONS = { O: ['a1', 'a2', 'a3', 'a4', 'a5r', 'a5n', 'a5e'], V: ['b1', 'b2a', 'b3r', 'b3n', 'b3e'], E: ['b1', 'c1', 'c1b', 'c2', 'c3'], I: ['a1', 'a2', 'bi', 'b2a', 'b3r', 'b3n', 'b3e'] };
+const PATH_NOT = { O: ['h_speed', 'h_endu', 'h_clock', 'h_bridge'], V: ['h_oval', 'h_steps', 'h_endu', 'h_clock', 'h_bridge'], E: ['h_oval', 'h_steps', 'h_attack', 'h_gp', 'h_bridge'], I: ['h_steps', 'h_endu', 'h_clock', 'h_window'] };          // lot 11 : trophées qu'une voie ne doit pas donner (la voie Endurance passe par B1 : « Goût de la vitesse »)
 const ROOT = process.env.OVALIA_ROOT || path.join(__dirname, '..', '..');
 const SAVE0 = { 'ovalia.save.v3': JSON.stringify({ v: 3, meta: { tuto: 1 } }) };
 let fails = 0; const fail = (m) => { fails++; console.log('  ÉCHEC : ' + m); };
@@ -56,7 +56,7 @@ const BRANDS = /\b(NASCAR|IndyCar|Indy ?500|Formula ?1|Formule ?1|F1|F2|F3|Dayto
 async function texts(br) {
   console.log('1. Textes');
   const rd = (f) => fs.readFileSync(path.join(ROOT, 'js', f), 'utf8');
-  const data = ['15zp-histoire-acte1.js', '15zt-voie-ovale.js', '15zu-ovales.js', '15zv-voie-vitesse.js', '15zx-terre.js', '15zy-embranchement.js', '15zza-voie-endurance.js'].map(rd).join('\n'), eng = ['15zq-histoire.js', '15zu-ovales.js', '15zx-terre.js', '15zy-embranchement.js', '15zz-endurance.js', '15zza-voie-endurance.js'].map(rd).join('\n');
+  const data = ['15zp-histoire-acte1.js', '15zt-voie-ovale.js', '15zu-ovales.js', '15zv-voie-vitesse.js', '15zx-terre.js', '15zy-embranchement.js', '15zza-voie-endurance.js', '15zzc-passerelles.js'].map(rd).join('\n'), eng = ['15zq-histoire.js', '15zu-ovales.js', '15zx-terre.js', '15zy-embranchement.js', '15zz-endurance.js', '15zza-voie-endurance.js', '15zzc-passerelles.js'].map(rd).join('\n');
   const pairs = htPairs(data), noEn = pairs.filter((p) => p[1] == null && !/^[A-ZÉ][\w ]*$/.test(p[0]));
   console.log('  phrases HT : ' + pairs.length + ', sans anglais : ' + noEn.length);
   for (const p of noEn) fail('pas d\'anglais : ' + p[0].slice(0, 60));
@@ -110,6 +110,10 @@ const PAGE_FNS = () => {
         const h = s.cards.find((c) => c.ask), want = window.__want === 'E', idx = h.ask.findIndex((a) => !!(a.fx && a.fx.path === 'E')), alt = h.ask.map((a, j) => j).filter((j) => j !== idx);
         let first = true; return ap.call(this, st, s, () => { if (first) { first = false; const j = want ? idx : alt[Math.floor(rng() * alt.length)]; return (j + 0.5) / h.ask.length; } return rng(); });
       }
+      if (s && s.poff) {          // lot 12 : la passerelle (fin des Late models) : prise par la voie I, refusée par les autres
+        const h = s.cards.find((c) => c.ask), idx = h.ask.findIndex((a) => !!(a.fx && a.fx.path === 'V')), alt = h.ask.map((a, j) => j).filter((j) => j !== idx);
+        let first = true; return ap.call(this, st, s, () => { if (first) { first = false; const j = window.__indy ? idx : alt[Math.floor(rng() * alt.length)]; return (j + 0.5) / h.ask.length; } return rng(); });
+      }
       if (!s || s.id !== 'fork' || !window.__want) return ap.call(this, st, s, rng);
       let n = 0; const i = window.__want === 'O' ? 0 : 1;
       return ap.call(this, st, s, () => { n++; if (n === 1) return (i + 0.5) / 2; if (n === 2) { if (window.__wait && !st.flags.fork_wait) return 0.75; return 0.25; } return rng(); });
@@ -122,6 +126,7 @@ const PAGE_FNS = () => {
     if (/^[ove]wait$/.test(st.stage)) return st.stage;
     if (st.stage === 'fork' && !st.path) { for (let i = 0; i < 40 && !st.path; i++) G.continueStory(st.id); if (!st.path) return 'fork'; }          // l'embranchement : la voie voulue (window.__want)
     if (/^[ove]wait$/.test(st.stage)) return st.stage;
+    if (window.__indy && st.path === 'O' && !window.__tset) { window.__tset = 1; st.tend = { o: 2, v: 5 }; }          // lot 12 : voie I : la tendance penche un peu vers la vitesse (la passerelle est proposée)
     const cr = G.career; if (G.mode !== 'career' || !cr || cr.storySlot !== st.id) return 'nocareer:' + st.stage;
     G.histSimRound(k, H.auto); G.careerContinue(false);
     if (st.stage === 'fork' && !st.path) for (let i = 0; i < 40 && !st.path; i++) G.continueStory(st.id);          // embranchement juste après le gala
@@ -132,14 +137,14 @@ const PAGE_FNS = () => {
 async function pilot(br) {
   const rows = [];
   for (const P of PATHS) {
-  console.log('2. Pilote simulé, voie ' + ({ O: 'Ovale', V: 'Vitesse', E: 'Endurance' }[P]) + ' (3 difficultés × 3 niveaux)');
+  console.log('2. Pilote simulé, voie ' + ({ O: 'Ovale', V: 'Vitesse', E: 'Endurance', I: 'Ovale puis passerelle vers la Vitesse' }[P]) + ' (3 difficultés × 3 niveaux)');
   let run = 0;
   for (const diff of [0, 1, 2]) for (const k of [0.3, 0.62, 0.95]) {
     if (RUNS < 9 && !(diff === 1 && k === 0.62)) continue;
     const inv = (run + (P === 'V' ? 2 : P === 'E' ? 1 : 0)) % 4, wait = run % 3 === 1; run++;          // lot 10 : les quatre réponses aux invitations, et « Je réfléchis » une partie sur trois
     const { page, errs, ctx } = await L.open(br, '', { storage: SAVE0 });
-    await page.evaluate(PAGE_FNS); await page.evaluate(([p, i, w]) => { window.__want = p; window.__inv = i; window.__wait = w; }, [P, inv, wait]);
-    const seed = 1000 + diff * 10 + Math.round(k * 100) + (P === 'V' ? 500 : P === 'E' ? 700 : 0);
+    await page.evaluate(PAGE_FNS); await page.evaluate(([p, i, w]) => { window.__want = p === 'I' ? 'O' : p; window.__indy = p === 'I'; window.__inv = i; window.__wait = w; }, [P, inv, wait]);
+    const seed = 1000 + diff * 10 + Math.round(k * 100) + (P === 'V' ? 500 : P === 'E' ? 700 : P === 'I' ? 900 : 0);
     await page.evaluate(([d, s]) => window.__start(d, s), [diff, seed]);
     let stage = '', n = 0;
     for (; n < 400; n++) { stage = await page.evaluate(([k, s]) => window.__round(k, s), [k, seed]); if (stage === END[P] || stage === 'fork' || stage.startsWith('nocareer')) break; }
@@ -153,9 +158,9 @@ async function pilot(br) {
       if (wait !== F.includes('fork_wait')) fail('« Je réfléchis » : ' + F.includes('fork_wait') + ', attendu ' + wait);
       if (!F.includes('fork_ok') || !end.st.tend) fail('confirmation ou tendance absente');
       console.log('    invitations ' + inv + (wait ? ' · « Je réfléchis » puis « Oui »' : '') + ' · tendance o ' + end.st.tend.o + ' / v ' + end.st.tend.v + ' · séances ' + JSON.stringify(end.st.ses)); }
-    console.log('  diff ' + diff + ' · niveau ' + k + ' : ' + n + ' manches · ' + path + ' · réputation ' + end.st.rep + ' · victoires ' + end.st.wins + ' · Téo ' + end.st.rel.teo + '/' + end.st.rel.riv + (P === 'V' ? ' · Inès ' + end.st.rel.ines : '') + ' · écurie ' + end.st.team + ' · trophées ' + end.ach.length);
+    console.log('  diff ' + diff + ' · niveau ' + k + ' : ' + n + ' manches · ' + path + ' · réputation ' + end.st.rep + ' · victoires ' + end.st.wins + ' · Téo ' + end.st.rel.teo + '/' + end.st.rel.riv + (P === 'V' || P === 'I' ? ' · Inès ' + end.st.rel.ines : '') + ' · écurie ' + end.st.team + ' · trophées ' + end.ach.length);
     if (stage !== END[P]) fail('voie ' + P + ' diff ' + diff + ' niveau ' + k + ' : arrêt à « ' + stage + ' »');
-    if (end.st.path !== P || !end.st.flags.includes('f_done')) fail('voie ' + P + ' : chemin ' + end.st.path + ', course finale ' + end.st.flags.includes('f_done'));
+    if (end.st.path !== (P === 'I' ? 'V' : P) || !end.st.flags.includes('f_done')) fail('voie ' + P + ' : chemin ' + end.st.path + ', course finale ' + end.st.flags.includes('f_done'));
     for (const a of PATH_ACH[P]) if (!end.ach.includes(a)) fail('trophée absent : ' + a);
     for (const a of PATH_NOT[P]) if (end.ach.includes(a)) fail('trophée de l\'autre voie : ' + a);
     for (const k of PATH_SEASONS[P]) if (!end.st.hist.some((h) => h.k === k)) fail('saison absente de l\'historique : ' + k);
@@ -179,7 +184,7 @@ async function reload(br) {
 async function reload1(br, P) {
   console.log('3. Rechargement après chaque manche, voie ' + P + ' (Normal, niveau 0,62)');
   let { page, errs, ctx } = await L.open(br, '', { storage: SAVE0 }), n = 0, bad = 0, stage = '';
-  await page.evaluate(PAGE_FNS); await page.evaluate((p) => { window.__want = p; }, P);
+  await page.evaluate(PAGE_FNS); await page.evaluate((p) => { window.__want = p === 'I' ? 'O' : p; window.__indy = p === 'I'; }, P);
   const id = await page.evaluate(() => window.__start(1, 77));
   for (; n < 300; n++) {
     stage = await page.evaluate(() => window.__round(0.62, 77 + Date.now() % 1000));
@@ -188,7 +193,7 @@ async function reload1(br, P) {
     if (errs.length) break;
     await ctx.close();
     ({ page, errs, ctx } = await L.open(br, '', { storage: store }));
-    await page.evaluate(PAGE_FNS); await page.evaluate((p) => { window.__want = p; }, P);
+    await page.evaluate(PAGE_FNS); await page.evaluate((p) => { window.__want = p === 'I' ? 'O' : p; window.__indy = p === 'I'; }, P);
     const after = await page.evaluate((id) => { window.NASDES.Hist.auto = window.__mk(5); window.NASDES.Game.continueStory(id); return window.__state(); }, id);
     if (before !== after) { bad++; if (bad < 4) fail('état différent après rechargement (manche ' + (n + 1) + ') :\n    avant ' + before + '\n    après ' + after); }
   }

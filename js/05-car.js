@@ -35,7 +35,7 @@ function deform(geo, fn) {   // déforme les sommets d'un BoxGeometry (fn modifi
 /* emplacement du moteur (repère de la voiture : x vers la gauche, y vers le haut, z vers l'avant) : la fumée et le feu en sortent.
    Moteur avant par défaut ; arrière ou central pour les monoplaces et les prototypes ; à droite du pilote sur un kart */
 const ENGINE_AT = { kart: [-0.37, 0.38, -0.35], mower: [0, 0.75, 0.55], f1: [0, 0.85, -1.3], fr: [0, 0.8, -1.05], indy: [0, 0.85, -1.3], fe: [0, 0.6, -1.1], hyper: [0, 0.95, -1.3], proto: [0, 0.95, -1.3],
-  monster: [0, 2.2, 1.3], sprint: [0, 1.05, 1.3], midget: [0, 0.95, 0.95], legends: [0, 0.95, 1.1], smod: [0, 1.05, 1.4], truck: [0, 1.3, 1.9] };
+  monster: [0, 2.1, 1.3], sprint: [0, 1.05, 1.3], midget: [0, 0.95, 0.95], legends: [0, 0.95, 1.1], smod: [0, 1.05, 1.4], truck: [0, 1.3, 1.9] };
 const engineAt = (car) => ENGINE_AT[car.kind] || [0, 0.9, 1.7];
 let HEAD_LOG = null;          // position du casque du pilote, notée à la construction de la carrosserie (vue cockpit)
 const VEH_DIM = { kart: [1.85, 1.4, 150], mower: [2.05, 1.45, 220], midget: [3.3, 1.9, 450], legends: [3.5, 1.95, 550], smod: [4.0, 2.1, 650], rx: [4.2, 2.0, 1000], mod: [4.3, 2.2, 900], sprint: [4.3, 2.3, 600], monster: [5.1, 3.4, 2000] };
@@ -52,7 +52,7 @@ const brakeMat = new THREE.MeshBasicMaterial({ color: 0xff3a30 }), brakeGeo = ((
    null : pas de feux stop (kart, monoplaces, sprint, tondeuse…). Avant, tous les véhicules avaient ceux de la voiture de série, à 2,45 m derrière le centre. */
 const BRAKE_POS = { stock: [0.6, 0.62, -2.445, 0.46, 0.14], truck: [0.62, 1.05, -2.795, 0.4, 0.12], vintage: [0.62, 0.66, -2.545, 0.36, 0.12], hyper: [0.45, 0.55, -2.485, 0.8, 0.07],
   late: [0.6, 0.6, -2.295, 0.36, 0.1], gt: [0.5, 0.58, -2.345, 0.6, 0.07], proto: [0.45, 0.62, -2.435, 0.7, 0.06], rx: [0.62, 0.86, -2.055, 0.3, 0.12], legends: [0.4, 0.7, -1.715, 0.12, 0.1],
-  drift: [0.6, 0.66, -2.235, 0.42, 0.1], monster: [0.8, 2.3, -2.355, 0.4, 0.14] };
+  drift: [0.6, 0.66, -2.195, 0.42, 0.1], monster: [0.8, 2.2, -2.555, 0.4, 0.14] };          // lot 12 : drift et monstre à leur fiche (feux arrière déplacés)
 const _brakeG = {};
 function brakeGeoFor(kind) {
   const k = kind || 'stock'; if (k === 'stock') return brakeGeo; if (k in _brakeG) return _brakeG[k];

@@ -33,7 +33,7 @@ function buildBody(kind, bodyHex, accentHex, lv) {
   if (!kind || kind === 'stock') return buildCarGeometry(bodyHex, accentHex, lv);
   const body = rgb(bodyHex), acc = rgb(accentHex), dark = [0.07, 0.08, 0.1], glass = [0.13, 0.19, 0.27], tire = [0.05, 0.05, 0.06], hub = lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : [0.62, 0.65, 0.7], chrome = [0.82, 0.84, 0.88], flank = [0.1, 0.1, 0.12];
   const B = new GeoBuilder(), M = new THREE.Matrix4(), S = new THREE.Matrix4(), box = (w, h, l, x, y, z, col, mask, part) => B.addGeo(mask ? lodBox(w, h, l, 'shell', 0.12) : new THREE.BoxGeometry(w, h, l), M.makeTranslation(x, y, z), typeof col === 'function' ? col : () => col, mask ? 1 : 0, part);
-  const wheel = (x, z, r, w, fl) => { S.makeScale(w / 0.34, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x, r, z)); B.addGeo(wheelG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0); S.makeScale(1, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x + Math.sign(x) * (w / 2 - (fl ? 0.16 : 0.1)), r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0); const rx = x + Math.sign(x) * (w / 2 - (fl ? 0.16 : 0.1)); rimSpokes(B, M, rx + Math.sign(x) * 0.185, r, z, r * 0.6, hub); WHEEL_LOG.push({ x: rx + Math.sign(x) * 0.16, y: r, z, r: r * 0.52, xi: x - Math.sign(x) * w / 2 }); };
+  const wheel = (x, z, r, w, fl) => { S.makeScale(w / 0.34, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x, r, z)); B.addGeo(wheelG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0); S.makeScale(1, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x + Math.sign(x) * (w / 2 - (fl ? 0.16 : 0.1)), r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0); const rx = x + Math.sign(x) * (w / 2 - (fl ? 0.16 : 0.1)); rimSpokes(B, M, rx + Math.sign(x) * 0.185, r, z, r * 0.6, hub); WHEEL_LOG.push({ x: rx + Math.sign(x) * 0.16, y: r, z, r: r * 0.52, xi: x - Math.sign(x) * w / 2, fl: !!fl }); };
   const side = bodyColorFn(lv.pat || 'stripe', body, acc, dark, kind === 'truck' ? 0.6 : kind === 'hyper' ? 0.3 : 0.45, kind === 'truck' ? 0.9 : kind === 'hyper' ? 0.5 : 0.66);
   if (kind === 'truck') {
     box(2.04, 0.95, 5.5, 0, 0.78, 0, side, 1);                                           // châssis + benne
@@ -49,14 +49,16 @@ function buildBody(kind, bodyHex, accentHex, lv) {
     for (const sx of [-1, 1]) { box(0.06, 0.9, 1.5, sx * 0.82, 1.55, -0.6, acc, 0, 1); wheel(sx * 0.88, 1.35, 0.36, 0.36, 1); wheel(sx * 0.83, -1.35, 0.4, 0.46, 1); box(0.2, 0.1, 0.1, sx * 0.62, 1.05, 0.3, dark, 0, sx > 0 ? 3 : 4); }
     box(1.3, 0.05, 0.3, 0, 0.32, 2.05, dark, 0, 2); box(0.3, 0.1, 0.06, 0.35, 0.65, 1.93, [1, 0.95, 0.7], 0); box(0.3, 0.1, 0.06, -0.35, 0.65, 1.93, [1, 0.95, 0.7], 0);
   } else if (kind === 'vintage') {
+    /* lot 12 (plan 2027) : à la fiche (5,4 × 2,0 m ; empattement 2,9 m, celui de la physique) ; avant : 5,28 × 2,24 m, jantes hors des pneus,
+       empattement de 3,1 m. Pneus plus étroits (30 cm), comme les pneus diagonaux de l'époque. */
     let g = lodBox(1.92, 0.62, 5.0, 'body', 0.2);
     deform(g, (p) => { const r = Math.min(1, Math.abs(p.z) / 2.5); p.y -= (p.y > 0 ? 0.12 : 0) * r * r; p.x *= 1 - 0.06 * r * r; if (p.y > 0) p.x *= 0.96; });
     B.addGeo(g, M.makeTranslation(0, 0.53, 0), side);
     g = lodBox(1.6, 0.52, 2.0, 'cab', 0.14); deform(g, (p) => { if (p.y > 0) { p.x *= 0.82; if (p.z > 0) p.z -= 0.35 * (p.z / 1.0); else p.z += 0.2 * (-p.z / 1.0); } });
     B.addGeo(g, M.makeTranslation(0, 1.09, -0.3), (cx, cy, cz, nx, ny) => (ny > 0.6 ? acc : ny < -0.5 ? dark : glass));
-    box(2.0, 0.16, 0.18, 0, 0.36, 2.55, chrome, 0, 2); box(2.0, 0.16, 0.18, 0, 0.36, -2.55, chrome, 0);
+    box(2.0, 0.16, 0.18, 0, 0.36, 2.61, chrome, 0, 2); box(2.0, 0.16, 0.18, 0, 0.36, -2.61, chrome, 0);
     box(1.7, 0.06, 0.25, 0, 0.88, -2.35, acc, 0, 1); helmet(B, 0.35, 1.04, -0.3, 1, acc);
-    for (const sx of [-1, 1]) { wheel(sx * 0.88, 1.55, 0.34, 0.32); wheel(sx * 0.88, -1.55, 0.34, 0.32); box(0.2, 0.12, 0.1, sx * 0.86, 0.98, 0.35, chrome, 0, sx > 0 ? 3 : 4); box(0.3, 0.3, 0.05, sx * 0.62, 0.6, 2.51, [1, 0.95, 0.7], 0); box(0.36, 0.12, 0.05, sx * 0.62, 0.66, -2.52, [1, 0.15, 0.15], 0); }
+    for (const sx of [-1, 1]) { wheel(sx * 0.8, 1.45, 0.34, 0.3, 1); wheel(sx * 0.8, -1.45, 0.34, 0.3, 1); box(0.2, 0.12, 0.1, sx * 0.86, 0.98, 0.35, chrome, 0, sx > 0 ? 3 : 4); box(0.3, 0.3, 0.05, sx * 0.62, 0.6, 2.51, [1, 0.95, 0.7], 0); box(0.36, 0.12, 0.05, sx * 0.62, 0.66, -2.52, [1, 0.15, 0.15], 0); }
   } else if (kind === 'hyper') {                                // lot 11 (plan 2027) : à la fiche (5,00 × 2,00 m) ; avant, roues 11 cm hors de la caisse
     let g = lodBox(1.96, 0.46, 4.9, 'body', 0.2);
     deform(g, (p) => { if (p.z > 1.0) { const t = Math.min((p.z - 1.0) / 1.45, 1); p.y -= (p.y > 0 ? 0.26 : 0) * t; } if (p.y > 0 && Math.abs(p.x) > 0.6) p.y -= 0.08; });

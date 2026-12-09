@@ -58,7 +58,7 @@ function cats2Body(kind, bodyHex, accentHex, lv) {
   const wheel = (x, z, r, w, fl) => {          // fl (lot 9) : jante presque à fleur du pneu (2 cm au lieu de 8), pour les monoplaces à leur largeur réelle
     S.makeScale(w / 0.34, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x, r, z)); B.addGeo(wheelG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0);
     const rx = x + Math.sign(x) * (w / 2 - (fl ? 0.16 : 0.1)); S.makeScale(1, r / 0.33, r / 0.33).premultiply(M.makeTranslation(rx, r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0);
-    rimSpokes(B, M, rx + Math.sign(x) * 0.185, r, z, r * 0.6, hub); WHEEL_LOG.push({ x: rx + Math.sign(x) * 0.16, y: r, z, r: r * 0.52, xi: x - Math.sign(x) * w / 2 });
+    rimSpokes(B, M, rx + Math.sign(x) * 0.185, r, z, r * 0.6, hub); WHEEL_LOG.push({ x: rx + Math.sign(x) * 0.16, y: r, z, r: r * 0.52, xi: x - Math.sign(x) * w / 2, fl: !!fl });
   };
   const head = (x, y, z, s) => { HEAD_LOG = [x, y, z]; const hcol = helmCol(acc), H = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y, z)); B.addGeo(new THREE.SphereGeometry(0.16, CarLOD.lv >= 2 ? 10 : 6, CarLOD.lv >= 2 ? 8 : 4), H, (cx, cy, cz, nx, ny, nz) => (nz > 0.45 && Math.abs(ny) < 0.45 ? dark : hcol), 0); };
   const side = (a, b) => bodyColorFn(lv.pat || 'stripe', body, acc, dark, a, b);
@@ -90,11 +90,15 @@ function cats2Body(kind, bodyHex, accentHex, lv) {
     B.addGeo(new THREE.CylinderGeometry(0.035, 0.035, 0.36, 8).rotateX(Math.PI / 2), M.makeTranslation(-0.38, 0.44, -0.6), () => steel, 0);   // tube d'échappement
     B.addGeo(new THREE.CylinderGeometry(0.075, 0.075, 0.42, 10).rotateZ(Math.PI / 2), M.makeTranslation(-0.2, 0.44, -0.78), () => steel, 0);  // silencieux
   } else if (kind === 'rx') {                                     // rallycross : petite traction haute, grand becquet, bavettes
+    /* lot 12 (plan 2027) : à la fiche (4,2 × 1,9 m, empattement 2,55 m ; 05m-reel.js) ; avant : 4,25 × 2,18 m, jantes hors des pneus.
+       Ajouts du plan (05-voitures §3.6) : protège-fond sous l'avant, rampe de quatre phares sur le capot. */
     shell(1.88, 0.68, 4.0, 0, 0.66, 0, 0.2, side(0.48, 0.7), 'body', (p) => { if (p.z > 1.0) { const t = Math.min((p.z - 1) / 1.0, 1); p.y -= (p.y > 0 ? 0.16 : 0) * t; } });
     shell(1.55, 0.56, 2.0, 0, 1.28, -0.45, 0.14, (cx, cy, cz, nx, ny) => (ny > 0.6 ? body : ny < -0.5 ? dark : glass), 'cab', (p) => { if (p.y > 0) { p.x *= 0.85; if (p.z > 0) p.z -= 0.55 * (p.z / 1.0); } });
     box(1.6, 0.06, 0.5, 0, 1.6, -1.5, acc, 0, 1); for (const sx of [-1, 1]) box(0.05, 0.25, 0.5, sx * 0.8, 1.5, -1.5, acc, 0, 1);
-    box(0.5, 0.12, 0.5, 0, 1.6, 0.2, dark, 0); box(1.9, 0.1, 0.3, 0, 0.25, 2.05, dark, 0, 2);
-    for (const sx of [-1, 1]) { wheel(sx * 0.84, 1.3, 0.34, 0.34); wheel(sx * 0.84, -1.25, 0.34, 0.34); box(0.36, 0.35, 0.04, sx * 0.84, 0.28, -1.72, dark, 0); box(0.2, 0.1, 0.1, sx * 0.82, 1.05, 0.35, dark, 0, sx > 0 ? 3 : 4); box(0.3, 0.14, 0.06, sx * 0.6, 0.72, 2.02, LITE, 0); box(0.3, 0.12, 0.06, sx * 0.62, 0.86, -2.02, TAIL, 0); }
+    box(0.5, 0.12, 0.5, 0, 1.6, 0.2, dark, 0); box(1.84, 0.1, 0.3, 0, 0.25, 2.0, dark, 0, 2);
+    box(1.3, 0.05, 0.8, 0, 0.13, 1.55, [0.45, 0.47, 0.5], 0);                                          // protège-fond
+    box(0.86, 0.16, 0.1, 0, 0.98, 1.55, dark, 0); for (let k = 0; k < 4; k++) box(0.16, 0.12, 0.03, -0.3 + k * 0.2, 0.98, 1.61, LITE, 0);   // rampe de phares
+    for (const sx of [-1, 1]) { wheel(sx * 0.735, 1.3, 0.34, 0.34, 1); wheel(sx * 0.735, -1.25, 0.34, 0.34, 1); box(0.36, 0.35, 0.04, sx * 0.735, 0.28, -1.72, dark, 0); box(0.2, 0.1, 0.1, sx * 0.82, 1.05, 0.35, dark, 0, sx > 0 ? 3 : 4); box(0.3, 0.14, 0.06, sx * 0.6, 0.72, 2.02, LITE, 0); box(0.3, 0.12, 0.06, sx * 0.62, 0.86, -2.02, TAIL, 0); }
     helmet(B, 0.35, 1.2, -0.45, 1, acc);
   } else if (kind === 'fe') {                                     // formule électrique : nez bas, ailes au-dessus des roues arrière, aileron arrière bas
     /* lot 9 : à la taille de la fiche (5,0 × 1,7 m, empattement 2,97 m ; 05m-reel.js) ; avant : 4,92 × 2,54 m, carénages hors des roues */
@@ -130,36 +134,46 @@ function cats2Body(kind, bodyHex, accentHex, lv) {
     for (const sx of [-1, 1]) { wheel(sx * 0.84, 1.25, 0.36, 0.3, 1); wheel(sx * 0.76, -1.35, 0.44, 0.5, 1); }
     head(0, 1.15, -0.55, 1);
   } else if (kind === 'drift') {                                  // drift : coupé large, ailes élargies, grand aileron
-    shell(1.86, 0.56, 4.4, 0, 0.54, 0, 0.16, side(0.36, 0.56), 'body', (p) => { if (p.z > 1.2) { const t = Math.min((p.z - 1.2) / 1.0, 1); p.y -= (p.y > 0 ? 0.14 : 0) * t; } });
+    /* lot 12 (plan 2027) : à la fiche (4,5 × 1,95 m, empattement 2,65 m) ; avant : 4,60 × 2,36 m, élargisseurs et jantes 20 cm au-delà de la caisse */
+    shell(1.8, 0.56, 4.3, 0, 0.54, 0, 0.16, side(0.36, 0.56), 'body', (p) => { if (p.z > 1.15) { const t = Math.min((p.z - 1.15) / 1.0, 1); p.y -= (p.y > 0 ? 0.14 : 0) * t; } });
     shell(1.45, 0.48, 2.0, 0, 1.05, -0.3, 0.14, (cx, cy, cz, nx, ny) => (ny > 0.6 ? body : ny < -0.5 ? dark : glass), 'cab', (p) => { if (p.y > 0) { p.x *= 0.82; if (p.z > 0) p.z -= 0.55 * (p.z / 1.0); else p.z += 0.3 * (-p.z / 1.0); } });
-    for (const sx of [-1, 1]) for (const sz of [1.35, -1.35]) box(0.2, 0.32, 1.1, sx * 0.98, 0.6, sz, acc, 1);
-    box(1.9, 0.06, 0.4, 0, 1.25, -2.05, acc, 0, 1); for (const sx of [-1, 1]) box(0.05, 0.4, 0.12, sx * 0.55, 1.05, -2.0, dark, 0, 1);
-    box(1.9, 0.06, 0.3, 0, 0.18, 2.2, dark, 0, 2);
-    for (const sx of [-1, 1]) { wheel(sx * 0.9, 1.35, 0.33, 0.36); wheel(sx * 0.9, -1.35, 0.33, 0.4); box(0.2, 0.1, 0.1, sx * 0.85, 0.95, 0.4, dark, 0, sx > 0 ? 3 : 4); box(0.4, 0.08, 0.06, sx * 0.6, 0.55, 2.2, LITE, 0); box(0.42, 0.1, 0.06, sx * 0.6, 0.66, -2.2, TAIL, 0); }
+    for (const sx of [-1, 1]) for (const sz of [1.325, -1.325]) box(0.16, 0.32, 1.1, sx * 0.895, 0.6, sz, acc, 1);
+    box(1.8, 0.06, 0.4, 0, 1.25, -2.0, acc, 0, 1); for (const sx of [-1, 1]) box(0.05, 0.4, 0.12, sx * 0.55, 1.05, -1.95, dark, 0, 1);
+    box(1.8, 0.06, 0.3, 0, 0.18, 2.14, dark, 0, 2);
+    for (const sx of [-1, 1]) { wheel(sx * 0.76, 1.325, 0.33, 0.34, 1); wheel(sx * 0.74, -1.325, 0.33, 0.38, 1); box(0.2, 0.1, 0.1, sx * 0.83, 0.95, 0.4, dark, 0, sx > 0 ? 3 : 4); box(0.4, 0.08, 0.06, sx * 0.6, 0.55, 2.15, LITE, 0); box(0.42, 0.1, 0.06, sx * 0.6, 0.66, -2.16, TAIL, 0); }
     helmet(B, 0.35, 1.0, -0.3, 0.95, acc);
   } else if (kind === 'derby') {                                  // derby : grosse berline cabossée, vitres retirées, pare-chocs renforcés
     shell(2.0, 0.72, 5.0, 0, 0.62, 0, 0.12, side(0.4, 0.66), 'body', (p) => { const h = hash2(Math.round(p.x * 7 + 50), Math.round(p.z * 5 + p.y * 9 + 50)); if (p.y > 0 || Math.abs(p.x) > 0.9) { p.y -= h * 0.08; p.x *= 1 - h * 0.04; } });
     shell(1.7, 0.6, 2.4, 0, 1.25, -0.3, 0.1, (cx, cy, cz, nx, ny) => (ny > 0.6 ? body : dark), 'cab');
-    box(2.1, 0.3, 0.3, 0, 0.45, 2.55, chrome, 0, 2); box(2.1, 0.3, 0.3, 0, 0.45, -2.55, chrome, 0);
-    for (const sx of [-1, 1]) { wheel(sx * 0.92, 1.6, 0.34, 0.32); wheel(sx * 0.92, -1.6, 0.34, 0.32); box(0.3, 0.2, 0.05, sx * 0.62, 0.72, 2.51, LITE, 0); }
+    /* lot 12 (plan 2027) : à la fiche (5,5 × 2,0 m, empattement 3,05 m) ; avant : 5,40 × 2,32 m, pare-chocs de 2,1 m et jantes hors des pneus */
+    box(2.0, 0.3, 0.3, 0, 0.45, 2.6, chrome, 0, 2); box(2.0, 0.3, 0.3, 0, 0.45, -2.6, chrome, 0);
+    for (const sx of [-1, 1]) { wheel(sx * 0.79, 1.52, 0.34, 0.32, 1); wheel(sx * 0.79, -1.52, 0.34, 0.32, 1); box(0.3, 0.2, 0.05, sx * 0.62, 0.72, 2.51, LITE, 0); }
     helmet(B, 0.42, 1.2, -0.3, 1, acc);
   } else if (kind === 'mower') {                                  // tondeuse autoportée : capot, siège, pilote, plateau de coupe
-    shell(1.0, 0.55, 1.3, 0, 0.62, 0.55, 0.14, side(0.5, 0.72), 'body');
-    box(1.4, 0.16, 1.0, 0, 0.22, 0.1, dark, 0); box(0.7, 0.18, 0.6, 0, 0.7, -0.5, dark, 0); box(0.7, 0.6, 0.1, 0, 1.0, -0.78, dark, 0);
+    /* lot 12 (plan 2027) : à la fiche (2,05 × 1,25 m) ; avant : 2,10 × 1,58 m (plateau de 1,4 m, jantes hors des pneus).
+       Ajouts du plan (05-voitures §3.2) : carter de tonte rond entre les essieux, arceau derrière le siège, échappement vertical. */
+    shell(1.0, 0.55, 1.3, 0, 0.62, 0.52, 0.14, side(0.5, 0.72), 'body');
+    B.addGeo(new THREE.CylinderGeometry(0.6, 0.6, 0.14, CarLOD.lv >= 2 ? 24 : 12).scale(1, 1, 0.62), M.makeTranslation(0, 0.2, 0.16), () => body, 0);          // carter de tonte
+    box(0.56, 0.18, 0.6, 0, 0.7, -0.5, dark, 0); box(0.56, 0.6, 0.1, 0, 1.0, -0.78, dark, 0);
+    for (const sx of [-1, 1]) box(0.05, 1.0, 0.05, sx * 0.33, 1.1, -0.86, chrome, 0); box(0.71, 0.05, 0.05, 0, 1.6, -0.86, chrome, 0);   // arceau
+    B.addGeo(new THREE.CylinderGeometry(0.035, 0.035, 0.42, 8), M.makeTranslation(0.34, 1.05, 0.25), () => chrome, 0);                                        // échappement vertical
     box(0.5, 0.55, 0.36, 0, 1.12, -0.5, acc, 0); B.addGeo(new THREE.CylinderGeometry(0.17, 0.17, 0.04, 12).rotateX(-0.9), M.makeTranslation(0, 1.08, 0.05), () => dark, 0);
-    for (const sx of [-1, 1]) { wheel(sx * 0.48, 0.75, 0.2, 0.18); wheel(sx * 0.56, -0.55, 0.34, 0.3); }
+    for (const sx of [-1, 1]) { wheel(sx * 0.43, 0.75, 0.2, 0.18); wheel(sx * 0.43, -0.55, 0.34, 0.3, 1); }
     const H = new THREE.Matrix4().makeTranslation(0, 1.55, -0.48); B.addGeo(new THREE.SphereGeometry(0.15, 8, 6), H, () => skin, 0); HEAD_LOG = [0, 1.55, -0.48]; box(0.36, 0.1, 0.36, 0, 1.68, -0.48, acc, 0);      // visage et casquette
   } else {                                                        // camion monstre : roues géantes, châssis haut, pick-up perché
-    for (const sx of [-1, 1]) for (const sz of [1.6, -1.6]) wheel(sx * 1.3, sz, 0.95, 0.8);
-    box(1.6, 0.25, 4.2, 0, 1.15, 0, dark, 0); for (const sx of [-1, 1]) for (const sz of [1.6, -1.6]) box(0.12, 0.9, 0.12, sx * 0.7, 1.55, sz, chrome, 0);
-    shell(2.3, 0.8, 4.6, 0, 2.15, 0, 0.18, side(1.95, 2.3), 'body');
-    shell(1.9, 0.72, 1.6, 0, 2.9, 0.15, 0.14, (cx, cy, cz, nx, ny, nz) => (ny > 0.6 ? body : nz > 0.5 || Math.abs(nx) > 0.5 ? glass : dark), 'cab');
-    box(2.2, 0.1, 0.4, 0, 2.55, -2.35, acc, 0, 1); for (const sx of [-1, 1]) { box(0.3, 0.16, 0.06, sx * 0.7, 2.25, 2.32, LITE, 0); box(0.4, 0.14, 0.06, sx * 0.8, 2.3, -2.32, TAIL, 0); }
-    helmet(B, 0.4, 2.85, 0.15, 1, acc);
+    /* lot 12 (plan 2027) : à la fiche (5,2 × 3,7 m, pneus de 1,7 m, empattement 3,3 m) ; avant : 5,10 × 3,56 m, pneus de 1,9 m de 80 cm de large.
+       Pneus de 1,0 m de large (un pneu de camion monstre fait environ 1,1 m) ; tout le haut descend de 10 cm avec eux. */
+    for (const sx of [-1, 1]) for (const sz of [1.65, -1.65]) wheel(sx * 1.305, sz, 0.85, 1.0, 1);
+    box(1.6, 0.25, 4.2, 0, 1.05, 0, dark, 0); for (const sx of [-1, 1]) for (const sz of [1.65, -1.65]) box(0.12, 0.9, 0.12, sx * 0.7, 1.45, sz, chrome, 0);
+    shell(2.3, 0.8, 5.0, 0, 2.05, 0, 0.18, side(1.85, 2.2), 'body');
+    shell(1.9, 0.72, 1.6, 0, 2.8, 0.15, 0.14, (cx, cy, cz, nx, ny, nz) => (ny > 0.6 ? body : nz > 0.5 || Math.abs(nx) > 0.5 ? glass : dark), 'cab');
+    box(2.2, 0.1, 0.4, 0, 2.45, -2.4, acc, 0, 1); box(1.8, 0.16, 0.1, 0, 1.75, 2.55, chrome, 0, 2);
+    for (const sx of [-1, 1]) { box(0.3, 0.16, 0.06, sx * 0.7, 2.15, 2.52, LITE, 0); box(0.4, 0.14, 0.06, sx * 0.8, 2.2, -2.52, TAIL, 0); }
+    helmet(B, 0.4, 2.75, 0.15, 1, acc);
   }
   return B.build();
 }
-Object.assign(NEW_BODIES, { kart: { sx: 0.565, y: 0.15, top: 0.21, sc: 0.2, tz: 0.72, tsc: 0.3 }, rx: { sx: 0.95, y: 0.62, top: 1.57 }, fe: { sx: 0.4, y: 0.4, top: 0.62 }, midget: { sx: 0.41, y: 0.62, top: 1.48 }, legends: { sx: 0.56, y: 0.6, top: 1.51 }, smod: { sx: 0.51, y: 0.64, top: 2.19 }, drift: { sx: 0.94, y: 0.52, top: 1.3 }, derby: { sx: 1.01, y: 0.62, top: 1.56 }, mower: { sx: 0.51, y: 0.62, top: 0.9 }, monster: { sx: 1.16, y: 2.1, top: 3.27 } });
+Object.assign(NEW_BODIES, { kart: { sx: 0.565, y: 0.15, top: 0.21, sc: 0.2, tz: 0.72, tsc: 0.3 }, rx: { sx: 0.95, y: 0.62, top: 1.57 }, fe: { sx: 0.4, y: 0.4, top: 0.62 }, midget: { sx: 0.41, y: 0.62, top: 1.48 }, legends: { sx: 0.56, y: 0.6, top: 1.51 }, smod: { sx: 0.51, y: 0.64, top: 2.19 }, drift: { sx: 0.91, y: 0.52, top: 1.3 }, derby: { sx: 1.01, y: 0.62, top: 1.56 }, mower: { sx: 0.51, y: 0.62, top: 0.9 }, monster: { sx: 1.16, y: 2.0, top: 3.17 } });
 {
   const K2 = ['kart', 'rx', 'fe', 'midget', 'legends', 'smod', 'drift', 'derby', 'mower', 'monster'];
   const bb = buildBody; buildBody = function (kind, bodyHex, accentHex, lv) { return K2.includes(kind) ? cats2Body(kind, bodyHex, accentHex, lv) : bb(kind, bodyHex, accentHex, lv); };

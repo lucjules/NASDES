@@ -19,7 +19,7 @@ const out = arg('out', ''), max = +arg('max', 40), laps = +arg('laps', 3), seeds
       const G = NASDES.Game, AI = NASDES.AI; let err = null; G.profile.opt.phys = phys;          // course rapide : le mode de conduite est celui de la course rapide
       try {
         G.raceDiscId = disc; G.trackOverride = tid; G.player._autoOn = false; G.startRace(seed); G.race.laps = laps;
-        G.player._autoOn = true; AI.make(G.player, G.rng, 0, false); const auto = (c, d) => AI.control(c, d, G); G.player.ctrl = auto; G.playerCtrl = auto;
+        G.player._autoOn = true; AI.make(G.player, G.rng, 0, false); const auto = (c, d) => { if (!c.ai) AI.make(c, G.rng, c.pj ? c.pj.lat : 0, false); return AI.control(c, d, G); };          // lot 12 : le derby peut retirer l'IA du joueur (comme lib.js) G.player.ctrl = auto; G.playerCtrl = auto;
         const dt = 1 / 60; let i = 0;
         for (; i < maxSec * 60; i++) { G.update(dt); if (G.player.finished || G.player.out || (G.race.state === 'finished' && G.race.endT > 3)) break; if (i % 600 === 0) G.render(); }
         const p = G.player, act = G.cars.filter((c) => !c.absent), fin = act.filter((c) => c.finished);

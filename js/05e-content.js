@@ -84,7 +84,7 @@ function contentBody(kind, bodyHex, accentHex, lv) {
   const wheel = (x, z, r, w, fl) => {          // fl (lot 10) : jante presque à fleur du pneu (2 cm au lieu de 8), comme les monoplaces du lot 9
     S.makeScale(w / 0.34, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x, r, z)); B.addGeo(wheelG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0);
     const rx = x + Math.sign(x) * (w / 2 - (fl ? 0.16 : 0.1)); S.makeScale(1, r / 0.33, r / 0.33).premultiply(M.makeTranslation(rx, r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0);
-    if (typeof rimSpokes === 'function') { rimSpokes(B, M, rx + Math.sign(x) * 0.185, r, z, r * 0.6, hub); WHEEL_LOG.push({ x: rx + Math.sign(x) * 0.16, y: r, z, r: r * 0.52, xi: x - Math.sign(x) * w / 2 }); }
+    if (typeof rimSpokes === 'function') { rimSpokes(B, M, rx + Math.sign(x) * 0.185, r, z, r * 0.6, hub); WHEEL_LOG.push({ x: rx + Math.sign(x) * 0.16, y: r, z, r: r * 0.52, xi: x - Math.sign(x) * w / 2, fl: !!fl }); }
   };
   const head = (x, y, z, s, always) => { HEAD_LOG = [x, y, z];          // casque : toujours visible dans un cockpit ouvert
     if (!always) { if (typeof helmet === 'function') helmet(B, x, y, z, s, acc); return; }
@@ -114,16 +114,17 @@ function contentBody(kind, bodyHex, accentHex, lv) {
     box(0.4, 0.3, 0.6, 0, 0.95, -1.9, dark, 0);                                                        // réservoir arrière
     head(0, 1.2, -0.45, 1, true);
   } else if (kind === 'indy') {                                  // monoplace : nez effilé, pontons, roues découvertes, ailerons
+    /* lot 12 (plan 2027) : à la fiche (5,2 × 1,97 m, empattement 3,0 m) ; avant : 5,13 × 2,42 m, jantes hors des pneus et pontons dans les roues arrière */
     let g = lodBox(0.82, 0.5, 4.4, 'body', 0.18);
     deform(g, (p) => { if (p.z > 0.5) { const t = Math.min((p.z - 0.5) / 1.7, 1); p.y -= (p.y > 0 ? 0.2 : -0.06) * t; p.x *= 1 - 0.55 * t; } });
     B.addGeo(g, M.makeTranslation(0, 0.42, 0.1), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.3, 0.5));
-    for (const sx of [-1, 1]) box(0.55, 0.38, 1.8, sx * 0.64, 0.36, -0.6, (cx, cy, cz, nx, ny) => (ny > 0.5 ? body : ny < -0.5 ? dark : acc), 1);
+    for (const sx of [-1, 1]) box(0.4, 0.38, 1.2, sx * 0.56, 0.36, -0.35, (cx, cy, cz, nx, ny) => (ny > 0.5 ? body : ny < -0.5 ? dark : acc), 1);
     g = lodBox(0.6, 0.5, 1.6, 'cab', 0.14); deform(g, (p) => { if (p.y > 0) p.x *= 0.7; if (p.z > 0 && p.y > 0) p.y -= 0.2 * (p.z / 0.8); });
     B.addGeo(g, M.makeTranslation(0, 0.78, -1.2), () => body);
     box(0.48, 0.05, 0.8, 0, 0.68, -0.15, dark, 0);
-    box(1.9, 0.05, 0.45, 0, 0.12, 2.35, acc, 0, 2); for (const sx of [-1, 1]) box(0.04, 0.2, 0.5, sx * 0.95, 0.2, 2.35, acc, 0, 2);
-    box(1.2, 0.05, 0.45, 0, 1.02, -2.25, acc, 0, 1); for (const sx of [-1, 1]) box(0.04, 0.42, 0.55, sx * 0.6, 0.84, -2.25, acc, 0, 1);
-    for (const sx of [-1, 1]) { wheel(sx * 0.92, 1.55, 0.31, 0.34); wheel(sx * 0.92, -1.45, 0.34, 0.42); box(0.12, 0.07, 0.08, sx * 0.42, 0.78, 0.25, dark, 0, sx > 0 ? 3 : 4); }
+    box(1.9, 0.05, 0.45, 0, 0.12, 2.39, acc, 0, 2); for (const sx of [-1, 1]) box(0.04, 0.2, 0.5, sx * 0.95, 0.2, 2.39, acc, 0, 2);
+    box(1.2, 0.05, 0.45, 0, 1.02, -2.29, acc, 0, 1); for (const sx of [-1, 1]) box(0.04, 0.42, 0.55, sx * 0.6, 0.84, -2.29, acc, 0, 1);
+    for (const sx of [-1, 1]) { wheel(sx * 0.77, 1.55, 0.31, 0.34, 1); wheel(sx * 0.73, -1.45, 0.34, 0.42, 1); box(0.12, 0.07, 0.08, sx * 0.42, 0.78, 0.25, dark, 0, sx > 0 ? 3 : 4); }
     head(0, 0.8, -0.25, 0.9, true);
   } else {                                                       // GT : large et basse, cabine fuyante, aileron sur mâts
     // lot 11 (plan 2027) : à la fiche (4,60 × 2,04 m, empattement 2,70 m) ; avant, roues 10 cm hors de la caisse et empattement de 2,90 m

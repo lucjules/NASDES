@@ -66,6 +66,8 @@ const CarDetail = (() => {
       }
       /* flanc du pneu : la jante dépasse de 8 cm (6 cm devant le repère de la roue) ; roues de kart : le repère est sur le flanc.
          Avant (audit 2) : flanc cherché dans la forme, il se trompait sur la tondeuse (lettrage qui flottait à côté de la roue avant) et le kart (lettrage caché dans le pneu). */
+      /* lot 12 : roue à jante affleurante (fl) : le repère est déjà sur le flanc ; avant, la bande de couleur de la gomme et le lettrage
+         se posaient 6 cm à l'intérieur du pneu et ne se voyaient pas (monoplaces, GT, prototypes, voitures du lot 12) */
       /* roue carénée (Formule électrique à l'arrière…) : un pan de carrosserie passe devant le moyeu, côté extérieur */
       let cover = false;
       for (let i = 0; i + 2 < n && !cover; i += 3) {          // un pan plat au-delà des rayons de la jante (qui dépassent de 4,5 cm)
@@ -73,7 +75,7 @@ const CarDetail = (() => {
         for (let j = i; j < i + 3; j++) { const ax = P[j * 3] * sx, y = P[j * 3 + 1], z = P[j * 3 + 2]; lo = Math.min(lo, ax); hi = Math.max(hi, ax); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
         cover = lo > ax0 + 0.05 && hi - lo < 0.05 && lo < ax0 + 0.3 && y0 < w.y && y1 > w.y && z0 < w.z && z1 > w.z;
       }
-      return { k, w, sx, tr, xi, cover, outer: w.tr ? ax0 : ax0 - 0.06, edge, cx: ((w.xi != null ? w.xi : w.x - sx * 0.45) + w.x) / 2 };
+      return { k, w, sx, tr, xi, cover, outer: w.tr || w.fl ? ax0 : ax0 - 0.06, edge, cx: ((w.xi != null ? w.xi : w.x - sx * 0.45) + w.x) / 2 };
     });
     return { minZ, maxZ, rearAt, frontAt, bot, roof: [ry, rz], hwR, W };
   }
@@ -133,7 +135,8 @@ const CarDetail = (() => {
         cylX(Bs, rd * 0.45, 0.006, dx(sx * (rf + 0.007)), 0, 0, [0.2, 0.2, 0.22], 12);          // cloche
         for (let k = 0; k < 10; k++) { const a = k * TAU / 10; cylX(Bs, rd * 0.055, 0.004, dx(sx * (rf + 0.008)), Math.cos(a) * rd * 0.74, Math.sin(a) * rd * 0.74, [0.04, 0.04, 0.05], 6); }      // perçages
       }
-      cylX(Bs, Math.max(0.035, tr * 0.13), 0.05, dx(sx * (face + 0.04)), 0, 0, COMPRING.has(kind) ? [0.85, 0.66, 0.16] : CHROME, 6);           // écrou central
+      /* lot 12 : écrou central rentré de 2 cm (il dépassait les rayons de 2 cm et élargissait de 4 cm les voitures vues de près) */
+      cylX(Bs, Math.max(0.035, tr * 0.13), 0.05, dx(sx * (face + 0.02)), 0, 0, COMPRING.has(kind) ? [0.85, 0.66, 0.16] : CHROME, 6);           // écrou central
       if (!cust.tyre) {          // la livrée du joueur peut déjà avoir son lettrage de pneus
         if (COMPRING.has(kind)) ring(Bs, tr * 0.7, tr * 0.8, dx(sx * (q.outer + 0.004)), sx, ringCol);
         else for (const a0 of [0.3, 0.3 + Math.PI]) ring(Bs, tr * 0.72, tr * 0.8, dx(sx * (q.outer + 0.004)), sx, ringCol, a0, 1.1);          // lettrage

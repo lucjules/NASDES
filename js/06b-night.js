@@ -7,7 +7,7 @@ const Night = (() => {
   let on = false, lampGroup = null, cones = null, spot = null, spotTarget = null, nCones = 0, halos = null, pool = [];
   /* position des phares (repère de la voiture) selon la silhouette ; les monoplaces et sprint cars n'en ont pas */
   /* lot 8 : phares du stock-car et du camion avancés de 6 % de moins (carrosseries raccourcies, 15zu-ovales.js) ; Legends reconstruite (05g-cats2.js) */
-  const LAMPS = { stock: [0.6, 0.5, 2.28], truck: [0.62, 0.95, 2.63], mod: [0.35, 0.65, 1.95], vintage: [0.62, 0.6, 2.53], hyper: [0.6, 0.42, 2.47], late: [0.55, 0.4, 2.29], gt: [0.6, 0.45, 2.33], proto: [0.7, 0.55, 2.33], rx: [0.6, 0.72, 2.04], drift: [0.6, 0.55, 2.24], derby: [0.62, 0.72, 2.55], legends: [0.36, 0.85, 1.7], monster: [0.7, 2.25, 2.36] };
+  const LAMPS = { stock: [0.6, 0.5, 2.28], truck: [0.62, 0.95, 2.63], mod: [0.35, 0.65, 1.95], vintage: [0.62, 0.6, 2.53], hyper: [0.6, 0.42, 2.47], late: [0.55, 0.4, 2.29], gt: [0.6, 0.45, 2.33], proto: [0.7, 0.55, 2.33], rx: [0.6, 0.72, 2.04], drift: [0.6, 0.55, 2.19], derby: [0.62, 0.72, 2.55], legends: [0.36, 0.85, 1.7], monster: [0.7, 2.15, 2.56] };          // lot 12 : drift et monstre à leur fiche (phares déplacés)
   const PJ = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 }, QX = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
   /* hauteur de la route en (x, z) : relief + virage relevé */
   const surfY = (x, z, hint) => { Track.project(x, z, PJ, hint); return Track.heightAt(PJ.bank || 0, PJ.lat) + (Track.elevAt ? Track.elevAt(PJ.s) : 0); };
