@@ -165,7 +165,10 @@ const TrackState = (() => {
     mat.uniforms.uSrgb.value = Post.wanted(G) ? 0 : 1; mat.uniforms.uWet.value = Weather.wet || 0;
     if (dirty && (upT += dt) > 1) { upT = 0; upload(); }
   }
-  return { reset, step, gripAt, frame, get key() { return key; }, get mesh() { return mesh; }, cell: (s, lat) => (Rb ? [Rb[at(s, lat)], Mb[at(s, lat)]] : null) };
+  /* lot 10 : état gardé d'une course à l'autre de la même soirée (soirée de terre, 15zx : manches, repêchage, finale A) */
+  const snap = () => (Rb ? { key, Rb: Rb.slice(), Mb: Mb.slice() } : null);
+  function load(sv) { if (!sv || !Rb || sv.key !== key || sv.Rb.length !== Rb.length) return false; Rb.set(sv.Rb); Mb.set(sv.Mb); upload(); return true; }
+  return { reset, step, gripAt, frame, snap, load, get key() { return key; }, get mesh() { return mesh; }, cell: (s, lat) => (Rb ? [Rb[at(s, lat)], Mb[at(s, lat)]] : null) };
 })();
 
 /* ---------- branchements ---------- */

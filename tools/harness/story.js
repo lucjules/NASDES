@@ -1,7 +1,7 @@
 'use strict';
-/* Banc de l'Histoire (lot 6 du plan 2027 ; lot 8 : la voie Ovale ; lot 9 : la voie Vitesse).
-   1. Textes : chaque phrase des fichiers de données (15zp acte 1, 15zt voie Ovale, 15zu formats, 15zv voie Vitesse) a son anglais ;
-      chaque texte d'écran du moteur (15zq, 15zu) est traduit ;
+/* Banc de l'Histoire (lot 6 du plan 2027 ; lot 8 : la voie Ovale ; lot 9 : la voie Vitesse ; lot 10 : la terre et l'embranchement complet).
+   1. Textes : chaque phrase des fichiers de données (15zp acte 1, 15zt voie Ovale, 15zu formats, 15zv voie Vitesse,
+      15zx terre, 15zy embranchement) a son anglais ; chaque texte d'écran du moteur (15zq, 15zu, 15zx, 15zy) est traduit ;
       longueur des cartes ; aucun accord de genre pour le pilote ; aucun nom de marque, de série ou de pilote réels.
    2. Pilote simulé : l'acte 1 puis la voie Ovale joués de bout en bout (prologue, saisons, rebonds, glace, gala,
       embranchement, Legends, Late models, Camions, Stock-car Régionale, Nationale et Élite, offres d'écuries, course
@@ -20,13 +20,19 @@
       phase finale générique des carrières qui ne se déclenche plus dans une saison d'histoire (Élite du stock-car et du
       Grand Prix) mais toujours dans une carrière normale, les pénalités en secondes (ajoutées au temps de course), le faux
       départ (une seule pénalité, en secondes).
-   Usage : node tools/harness/story.js [--out=/tmp/story] [--skip=pilot,reload,formats,oval,speed] [--paths=O,V] */
+   Au point 2, chaque partie répond autrement aux invitations (les deux séances dans un ordre ou dans l'autre, une seule)
+   et une sur trois répond d'abord « Je réfléchis » à Odile.
+   7. L'embranchement : le point de reprise (deux touches, la saison en cours effacée, l'autre voie choisie malgré une
+      tendance contraire), la question directe, « Je réfléchis » puis « Oui », la copie gardée après rechargement.
+   8. Les deux séances en vraies courses (Vallon seul, Vieux béton à 16 depuis la 13e place : radio, écran d'arrivée,
+      chiffres, scène suivante) et une soirée de terre (abandon en manche et au repêchage, finale A en fond de grille).
+   Usage : node tools/harness/story.js [--out=/tmp/story] [--skip=pilot,reload,formats,oval,speed,fork,sessions] [--paths=O,V] [--runs=1] */
 const fs = require('fs'), path = require('path');
 const L = require('./lib.js');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
-const OUT = arg('out', ''), SKIP = arg('skip', '').split(','), PATHS = arg('paths', 'O,V').split(',');
+const OUT = arg('out', ''), SKIP = arg('skip', '').split(','), PATHS = arg('paths', 'O,V').split(','), RUNS = +arg('runs', 9);          // --runs=1 : une seule partie par voie (Normal, 0,62)
 const END = { O: 'owait', V: 'vwait' };
-const PATH_ACH = { O: ['h_oval', 'h_steps'], V: ['h_speed'] }, PATH_SEASONS = { O: ['a1', 'a2', 'a4', 'a5r', 'a5n', 'a5e'], V: ['b1', 'b2a', 'b3r', 'b3n', 'b3e'] };
+const PATH_ACH = { O: ['h_oval', 'h_steps'], V: ['h_speed'] }, PATH_SEASONS = { O: ['a1', 'a2', 'a3', 'a4', 'a5r', 'a5n', 'a5e'], V: ['b1', 'b2a', 'b3r', 'b3n', 'b3e'] };
 const ROOT = process.env.OVALIA_ROOT || path.join(__dirname, '..', '..');
 const SAVE0 = { 'ovalia.save.v3': JSON.stringify({ v: 3, meta: { tuto: 1 } }) };
 let fails = 0; const fail = (m) => { fails++; console.log('  ÉCHEC : ' + m); };
@@ -49,7 +55,7 @@ const BRANDS = /\b(NASCAR|IndyCar|Indy ?500|Formula ?1|Formule ?1|F1|F2|F3|Dayto
 async function texts(br) {
   console.log('1. Textes');
   const rd = (f) => fs.readFileSync(path.join(ROOT, 'js', f), 'utf8');
-  const data = ['15zp-histoire-acte1.js', '15zt-voie-ovale.js', '15zu-ovales.js', '15zv-voie-vitesse.js'].map(rd).join('\n'), eng = ['15zq-histoire.js', '15zu-ovales.js'].map(rd).join('\n');
+  const data = ['15zp-histoire-acte1.js', '15zt-voie-ovale.js', '15zu-ovales.js', '15zv-voie-vitesse.js', '15zx-terre.js', '15zy-embranchement.js'].map(rd).join('\n'), eng = ['15zq-histoire.js', '15zu-ovales.js', '15zx-terre.js', '15zy-embranchement.js'].map(rd).join('\n');
   const pairs = htPairs(data), noEn = pairs.filter((p) => p[1] == null && !/^[A-ZÉ][\w ]*$/.test(p[0]));
   console.log('  phrases HT : ' + pairs.length + ', sans anglais : ' + noEn.length);
   for (const p of noEn) fail('pas d\'anglais : ' + p[0].slice(0, 60));
@@ -83,7 +89,7 @@ const PAGE_FNS = () => {
   window.__state = () => {
     const H = window.NASDES.Hist, G = window.NASDES.Game, st = H.list()[0]; if (!st) return null;
     const cr = H.careerOf(st);
-    return JSON.stringify({ stage: st.stage, att: st.att, pro: st.pro, rep: st.rep, lic: st.lic, wins: st.wins, rel: st.rel, cur: st.cur, flags: Object.keys(st.flags).sort(), path: st.path, team: st.team, seen: Object.keys(st.seen).length, hist: st.hist, round: cr ? cr.round : -1, key: cr ? cr.storyKey : '', pts: cr ? cr.table[0].p : -1, money: cr ? cr.money : -1 });
+    return JSON.stringify({ stage: st.stage, att: st.att, pro: st.pro, rep: st.rep, lic: st.lic, wins: st.wins, rel: st.rel, cur: st.cur, flags: Object.keys(st.flags).sort(), path: st.path, team: st.team, tend: st.tend, ses: st.ses, fork: !!st.fork, seen: Object.keys(st.seen).length, hist: st.hist, round: cr ? cr.round : -1, key: cr ? cr.storyKey : '', pts: cr ? cr.table[0].p : -1, money: cr ? cr.money : -1 });
   };
   /* prologue joué sans course 3D, puis départ de la Coupe du club */
   window.__start = (diff, seed) => {
@@ -94,13 +100,14 @@ const PAGE_FNS = () => {
   };
   /* course finale d'une voie : réglée sans 3D par le pilote simulé (la vraie course est essayée au point 5) */
   { const G = window.NASDES.Game, H = window.NASDES.Hist; G.histRace = function (st, k) { const r = H.auto || Math.random, out = r() < 0.05; H.proResult(st, k, { rank: out ? 0 : 1 + Math.floor(r() * 8), out, teo: !out && r() < 0.5 }); this.persist(); this.continueStory(st.id); }; }
-  /* l'embranchement : le pilote simulé prend la voie voulue (window.__want), les autres choix restent tirés au sort */
+  /* l'embranchement : le pilote simulé prend la voie voulue (window.__want) ; window.__wait : répond d'abord « Je réfléchis » (une fois) ;
+     les invitations : window.__inv (0 Vallon puis Vieux béton, 1 l'inverse, 2 Vallon seul, 3 Vieux béton seul) ; les autres choix restent tirés au sort */
   { const H = window.NASDES.Hist, ap = H.autoPlay;
     H.autoPlay = function (st, s, rng) {
+      if (s && s.id === 'inv' && window.__inv != null) { let first = true; return ap.call(this, st, s, () => { if (first) { first = false; return (window.__inv + 0.5) / 4; } return rng(); }); }
       if (!s || s.id !== 'fork' || !window.__want) return ap.call(this, st, s, rng);
-      const ask = (s.cards.find((c) => c.ask) || {}).ask || [], i = ask.findIndex((a) => a.fx && a.fx.path === window.__want);
-      let first = true; const r = () => { if (first && i >= 0) { first = false; return (i + 0.5) / ask.length; } return rng(); };
-      return ap.call(this, st, s, r);
+      let n = 0; const i = window.__want === 'O' ? 0 : 1;
+      return ap.call(this, st, s, () => { n++; if (n === 1) return (i + 0.5) / 2; if (n === 2) { if (window.__wait && !st.flags.fork_wait) return 0.75; return 0.25; } return rng(); });
     };
   }
   /* une manche ; renvoie l'étape atteinte */
@@ -121,16 +128,26 @@ async function pilot(br) {
   const rows = [];
   for (const P of PATHS) {
   console.log('2. Pilote simulé, voie ' + (P === 'O' ? 'Ovale' : 'Vitesse') + ' (3 difficultés × 3 niveaux)');
+  let run = 0;
   for (const diff of [0, 1, 2]) for (const k of [0.3, 0.62, 0.95]) {
+    if (RUNS < 9 && !(diff === 1 && k === 0.62)) continue;
+    const inv = (run + (P === 'V' ? 2 : 0)) % 4, wait = run % 3 === 1; run++;          // lot 10 : les quatre réponses aux invitations, et « Je réfléchis » une partie sur trois
     const { page, errs, ctx } = await L.open(br, '', { storage: SAVE0 });
-    await page.evaluate(PAGE_FNS); await page.evaluate((p) => { window.__want = p; }, P);
+    await page.evaluate(PAGE_FNS); await page.evaluate(([p, i, w]) => { window.__want = p; window.__inv = i; window.__wait = w; }, [P, inv, wait]);
     const seed = 1000 + diff * 10 + Math.round(k * 100) + (P === 'V' ? 500 : 0);
     await page.evaluate(([d, s]) => window.__start(d, s), [diff, seed]);
     let stage = '', n = 0;
     for (; n < 400; n++) { stage = await page.evaluate(([k, s]) => window.__round(k, s), [k, seed]); if (stage === END[P] || stage === 'fork' || stage.startsWith('nocareer')) break; }
     const end = await page.evaluate(() => { const H = window.NASDES.Hist, st = H.list()[0], m = window.NASDES.Game.root.meta; return { st: JSON.parse(window.__state()), orphans: Save.careers().filter((c) => c.storySlot).length, sflags: Object.keys(m.sflags || {}).sort(), ach: Object.keys(m.ach || {}).filter((x) => x.startsWith('h_')).sort(), menu: window.NASDES.Game.storyHubOpen }; });
     const path = end.st.hist.map((h) => h.k + (h.att ? '+' + h.att : '') + ':' + (h.rank || '—') + (h.title ? '★' : '') + (h.ok ? '' : '✗')).join(' ');
-    rows.push({ P, diff, k, rounds: n, path, rep: end.st.rep, wins: end.st.wins, lic: end.st.lic, rel: end.st.rel, ach: end.ach, team: end.st.team });
+    rows.push({ P, diff, k, rounds: n, path, rep: end.st.rep, wins: end.st.wins, lic: end.st.lic, rel: end.st.rel, ach: end.ach, team: end.st.team, inv, wait, tend: end.st.tend, ses: end.st.ses });
+    { const F = end.st.flags, want = [['inv_v1', 'ses_val', 'ses_vb'], ['inv_o1', 'ses_val', 'ses_vb'], ['inv_v', 'ses_val'], ['inv_o', 'ses_vb']][inv], no = inv === 2 ? 'ses_vb' : inv === 3 ? 'ses_val' : '';
+      for (const f of want) if (!F.includes(f)) fail('invitations ' + inv + ' : drapeau absent ' + f);
+      if (no && F.includes(no)) fail('invitations ' + inv + ' : séance non choisie jouée (' + no + ')');
+      if ((inv < 2) !== end.ach.includes('h_two')) fail('trophée « Les deux séances » : ' + end.ach.includes('h_two') + ' pour les invitations ' + inv);
+      if (wait !== F.includes('fork_wait')) fail('« Je réfléchis » : ' + F.includes('fork_wait') + ', attendu ' + wait);
+      if (!F.includes('fork_ok') || !end.st.tend) fail('confirmation ou tendance absente');
+      console.log('    invitations ' + inv + (wait ? ' · « Je réfléchis » puis « Oui »' : '') + ' · tendance o ' + end.st.tend.o + ' / v ' + end.st.tend.v + ' · séances ' + JSON.stringify(end.st.ses)); }
     console.log('  diff ' + diff + ' · niveau ' + k + ' : ' + n + ' manches · ' + path + ' · réputation ' + end.st.rep + ' · victoires ' + end.st.wins + ' · Téo ' + end.st.rel.teo + '/' + end.st.rel.riv + (P === 'V' ? ' · Inès ' + end.st.rel.ines : '') + ' · écurie ' + end.st.team + ' · trophées ' + end.ach.length);
     if (stage !== END[P]) fail('voie ' + P + ' diff ' + diff + ' niveau ' + k + ' : arrêt à « ' + stage + ' »');
     if (end.st.path !== P || !end.st.flags.includes('f_done')) fail('voie ' + P + ' : chemin ' + end.st.path + ', course finale ' + end.st.flags.includes('f_done'));
@@ -369,6 +386,107 @@ async function speed(br) {
   }
 }
 
+/* ---------- 7. l'embranchement (lot 10) : point de reprise, tendance, question directe, vraies séances, soirée de terre ---------- */
+async function fork(br) {
+  console.log('7. Embranchement : point de reprise, tendance, question directe');
+  let { page, errs, ctx } = await L.open(br, '', { storage: SAVE0 });
+  await page.evaluate(PAGE_FNS);
+  const r = await page.evaluate(() => {
+    const H = window.NASDES.Hist, G = window.NASDES.Game, out = {}, mails = (c) => (c ? c.inbox.filter((m) => m.from === 'Téo Brandt').map((m) => m.body) : []);
+    const look = (st) => ({ stage: st.stage, path: st.path, team: st.team, fork: !!st.fork, key: (H.careerOf(st) || {}).storyKey || '', n: Save.careers().filter((c) => c.storySlot === st.id).length, chip: G.storyCards().includes('h:fork:' + st.id), teo: mails(H.careerOf(st)) });
+    window.__want = 'O'; window.__inv = 1;
+    const id = window.__start(1, 4242), st = H.get(id); H.auto = window.__mk(9);
+    st.stage = 's3'; G.histAdvance(st, 'inv');          // l'acte 1 est réglé ailleurs (point 2) : on part des invitations
+    out.a = look(st); out.dev = SETTINGS.find((x) => x.key === 'galaQ').g;
+    /* revenir à la question : deux touches ; la tendance (copie d'avant la question) penche nettement vers l'ovale, le choix va à la vitesse */
+    st.fork.tend = { o: 40, v: 0 }; window.__want = 'V';
+    const el = document.createElement('div'); G.storyAct('h:fork:' + id, el); out.one = look(st); G.storyAct('h:fork:' + id, el);
+    out.b = look(st); out.lean = H.tend(st).lean;
+    /* la question directe (réglage développeur) */
+    Save.opt.galaQ = 1; const vis = (s) => s.cards.filter((c) => c.ask && (!c.if || c.if(st))).map((c) => c.ask.map((a) => a.t));
+    out.direct = vis(H.scene('fork'))[0]; Save.opt.galaQ = 0; out.indirect = vis(H.scene('fork'))[0];
+    window.__want = 'O'; window.__wait = true; G.storyAct('h:fork:' + id, el); G.storyAct('h:fork:' + id, el);
+    out.c = look(st); out.wait = !!st.flags.fork_wait;
+    for (let i = 0; i < 3 && !st.path; i++) G.continueStory(id);
+    out.d = look(st);
+    return out;
+  });
+  const f = (x) => x.stage + ' · voie ' + (x.path || '—') + ' · écurie ' + (x.team || '—') + ' · saison ' + (x.key || '—') + ' · ' + x.n + ' carrière(s) · reprise ' + (x.chip ? 'proposée' : 'non') + (x.teo.length ? ' · Téo : « ' + x.teo[0].slice(0, 50) + '… »' : '');
+  console.log('  après le gala : ' + f(r.a) + ' · réglage galaQ dans le groupe « ' + r.dev + ' »');
+  console.log('  une touche : ' + f(r.one));
+  console.log('  deux touches, tendance ovale, réponse vitesse : ' + f(r.b) + ' · tendance ' + r.lean);
+  console.log('  question indirecte : ' + r.indirect.join(' / ') + ' · directe : ' + r.direct.join(' / '));
+  console.log('  « Je réfléchis » : ' + f(r.c) + ' · puis « Oui » : ' + f(r.d));
+  if (r.a.path !== 'O' || r.a.key !== 'a1' || r.a.n !== 1 || !r.a.fork || !r.a.chip || r.a.teo.length !== 1 || r.dev !== 'dev') fail('après le gala');
+  if (r.one.key !== 'a1' || r.one.path !== 'O') fail('une seule touche a suffi à revenir');
+  if (r.b.path !== 'V' || r.b.key !== 'b1' || r.b.team !== 'rocher' || r.b.n !== 1 || r.lean !== 'O' || !r.b.chip || r.b.teo.length !== 1) fail('retour à la question, puis la voie Vitesse malgré la tendance');
+  if (r.direct[0] !== 'En rond. Avec trente voitures autour.' || r.indirect[0] === r.direct[0]) fail('question directe');
+  if (r.c.stage !== 'fork' || r.c.path || r.c.n !== 0 || !r.wait) fail('« Je réfléchis »');
+  if (r.d.path !== 'O' || r.d.key !== 'a1' || r.d.n !== 1) fail('« Oui » après « Je réfléchis »');
+  /* le point de reprise survit au rechargement */
+  const store = await page.evaluate(() => ({ 'ovalia.save.v3': localStorage.getItem('ovalia.save.v3') }));
+  if (errs.length) fail('erreurs : ' + errs.slice(0, 3).join(' / '));
+  await ctx.close();
+  ({ page, errs, ctx } = await L.open(br, '', { storage: store }));
+  const z = await page.evaluate(() => { const st = window.NASDES.Hist.list()[0]; return { fork: !!st.fork, fs: st.fork && st.fork.stage, fp: st.fork && st.fork.path, can: window.NASDES.Hist.canRewind(st), tend: st.tend }; });
+  console.log('  après rechargement : copie ' + (z.fork ? z.fs + ', voie « ' + z.fp + ' »' : 'ABSENTE') + ' · reprise ' + (z.can ? 'possible' : 'impossible') + ' · tendance ' + JSON.stringify(z.tend));
+  if (!z.fork || z.fs !== 'fork' || z.fp || !z.can) fail('point de reprise perdu au rechargement');
+  if (errs.length) fail('erreurs : ' + errs.slice(0, 3).join(' / '));
+  await ctx.close();
+}
+async function sessions(br) {
+  console.log('8. Les deux séances (vraies courses) et une soirée de terre');
+  for (const [inv, k] of [['inv_v', 4], ['inv_o', 5]]) {
+    const { page, errs, ctx } = await L.open(br, '', { storage: SAVE0 });
+    const r0 = await page.evaluate(([inv, k]) => {
+      const H = window.NASDES.Hist, G = window.NASDES.Game, st = H.create({ name: 'Banc', num: 7, diff: 1 });
+      window.__radio = []; const hr = G.histRadio; G.histRadio = function (w, t) { window.__radio.push(w + ' : ' + T(t)); return hr.apply(this, arguments); };
+      st.stage = 'inv'; st.flags[inv] = 1; st.seen.inv = 1; st.seen[k === 4 ? 'ses_val_a' : 'ses_vb_a'] = 1; G.histInv(st);
+      return { sp: G.special && G.special.idx, track: Track.id, disc: G.curDisc && G.curDisc.id, n: G.cars.filter((c) => !c.absent).length, rank: G.player.rank, sky: G.raceSky(), laps: G.race.laps, brandt: G.cars.filter((c) => /Brandt/.test(c.name)).length };
+    }, [inv, k]);
+    let r; for (let i = 0; i < 40; i++) { r = await L.sim(page, 20, { drawEvery: 0 }); if (r.err || r.state === 'finished') break; }
+    const x = await page.evaluate(() => { const G = window.NASDES.Game; G.drawResults(); const st = window.NASDES.Hist.list()[0], g = document.getElementById('resGains').innerText.replace(/\n/g, ' | '); G.resultsBack(); return { ses: st.ses, tend: st.tend, flags: Object.keys(st.flags), gains: g, radio: window.__radio, scene: document.getElementById('hscene').classList.contains('on') ? (window.NASDES.Hist.list()[0].stage + ' · ' + document.getElementById('hscene').innerText.replace(/\s+/g, ' ')) : '' }; });
+    console.log('  ' + (k === 4 ? 'Vallon' : 'Vieux béton') + ' : ' + r0.track + ' · ' + r0.disc + ' · ' + r0.n + ' voiture(s) · départ P' + r0.rank + ' · ' + r0.laps + ' tours · ciel ' + r0.sky + ' · ' + r.state + ' · séance ' + JSON.stringify(x.ses) + ' · tendance ' + JSON.stringify(x.tend));
+    console.log('    écran : ' + x.gains.slice(0, 220));
+    for (const l of x.radio) console.log('    radio · ' + l);
+    console.log('    scène suivante : « ' + x.scene.slice(0, 80) + ' »');
+    if (r0.sp !== k || r.state !== 'finished' || r.err) fail('séance ' + k + ' : ' + (r.err || r.state));
+    if (k === 4 && (r0.track !== 'vallon' || r0.disc !== 'freg' || r0.n !== 1 || x.ses.vn !== 8 || !(x.ses.vb > 0) || !x.flags.includes('ses_val') || !/Meilleur tour/.test(x.gains))) fail('séance de Vallon');
+    if (k === 5 && (r0.track !== 'oldcon' || r0.disc !== 'legends' || r0.n !== 16 || r0.rank !== 13 || r0.sky !== 'night' || x.ses.os !== 13 || !x.flags.includes('ses_vb') || !/Places perdues/.test(x.gains))) fail('séance de Vieux béton');
+    if (r0.brandt) fail('un « Brandt » dans le peloton');
+    if (x.radio.length < 2) fail('radio de la séance ' + k + ' : ' + x.radio.length);
+    if (!x.scene) fail('pas de scène après la séance ' + k);
+    if (errs.length) fail('erreurs : ' + errs.slice(0, 3).join(' / '));
+    await ctx.close();
+  }
+  /* soirée de terre : abandon en manche et au repêchage, départ provisoire en fond de finale A, finale courue */
+  {
+    const { page, errs, ctx } = await L.open(br, '', { storage: SAVE0 });
+    await page.evaluate(() => {
+      const H = window.NASDES.Hist, G = window.NASDES.Game, st = H.create({ name: 'Banc', num: 7, diff: 1 });
+      st.path = 'O'; st.team = 'fontanel'; st.flags.a3_mod = 1; st.stage = 'a3';
+      for (const s of HIST_SCENES) if (s.k === 'a3') st.seen[s.id] = 1;
+      G.histSeason(st, 'a3');
+    });
+    const ph = [];
+    for (let i = 0; i < 3; i++) {
+      const b = await page.evaluate(() => { const G = window.NASDES.Game; if (G.race.state === 'menu') G.beginRace(); G.player._autoOn = false; return { ph: G._dn && G._dn.ph, n: G.cars.filter((c) => !c.absent).length, laps: G.race.laps, rank: G.player.rank }; });
+      if (i < 2) { await L.sim(page, 30, { drawEvery: 0 }); await page.evaluate(() => { const G = window.NASDES.Game; if (G._dn && G._dn.ph !== 'main') G.retirePlayer(); }); }
+      let r; for (let j = 0; j < 40; j++) { r = await L.sim(page, 20, { drawEvery: 0 }); if (r.err || r.state === 'finished') break; }
+      const c = await page.evaluate(() => { const G = window.NASDES.Game, d = G.report && G.report.dirt; return { d: d && { pos: d.pos, n: d.n, next: d.next, prov: d.prov }, round: G.career.round }; });
+      ph.push(b.ph + ' ' + b.n + ' voitures, ' + b.laps + ' tours, départ P' + b.rank + ' → ' + r.state + (c.d ? ', ' + c.d.pos + '/' + c.d.n + ' → ' + c.d.next + (c.d.prov ? ' (provisoire)' : '') : ', manche ' + c.round));
+      if (r.err) { fail('soirée de terre : ' + r.err); break; }
+      if (c.d) await page.evaluate(() => window.NASDES.Game.onAgain()); else break;
+    }
+    const t = await page.evaluate(() => { const G = window.NASDES.Game, cr = G.career, D = G._dn; return { round: cr.round, main: D && D.main.length, dnq: D && D.dnq.length, scored: Object.keys(cr.table).filter((id) => cr.table[id].p > 0).length }; });
+    for (const x of ph) console.log('  ' + x);
+    console.log('  après la soirée : manche ' + t.round + ' enregistrée, finale A ' + t.main + ' voitures, non qualifiés ' + t.dnq + ', pilotes avec des points ' + t.scored);
+    if (ph.length !== 3 || t.round !== 1 || t.scored > t.main) fail('soirée de terre');
+    if (errs.length) fail('erreurs : ' + errs.slice(0, 3).join(' / '));
+    await ctx.close();
+  }
+}
+
 (async () => {
   if (OUT) fs.mkdirSync(OUT, { recursive: true });
   const br = await L.browser(), t0 = Date.now();
@@ -378,6 +496,8 @@ async function speed(br) {
   if (!SKIP.includes('formats')) await formats(br);
   if (!SKIP.includes('oval')) await oval(br);
   if (!SKIP.includes('speed')) await speed(br);
+  if (!SKIP.includes('fork')) await fork(br);
+  if (!SKIP.includes('sessions')) await sessions(br);
   await br.close(); L.close();
   console.log((fails ? fails + ' échec(s)' : 'Tout est bon') + ' · ' + Math.round((Date.now() - t0) / 1000) + ' s');
   process.exit(fails ? 1 : 0);

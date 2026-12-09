@@ -7,8 +7,9 @@
    ===================================================================== */
 const LIVERIES = [   // [carrosserie, accent, numéro, nom] — pilotes fictifs
   [0xd62828, 0xffffff, 3, 'Dalton'], [0x1d4ed8, 0xffd23f, 5, 'Reyes'], [0x0f9d58, 0xffffff, 7, 'Voss'], [0xf97316, 0x111827, 8, 'Keller'],
-  [0x7c3aed, 0xfde047, 9, 'Moreau'], [0xe11d48, 0x111827, 11, 'Tanaka'], [0xffffff, 0xd62828, 12, 'Brandt'], [0x111827, 0xf97316, 14, 'Okafor'],
+  [0x7c3aed, 0xfde047, 9, 'Moreau'], [0xe11d48, 0x111827, 11, 'Tanaka'], [0xffffff, 0xd62828, 12, 'Brunel'], [0x111827, 0xf97316, 14, 'Okafor'],
   [0x06b6d4, 0xffffff, 17, 'Lindqvist'], [0x84cc16, 0x111827, 18, 'Rossi'], [0xec4899, 0xffffff, 19, 'Navarro'], [0x2563eb, 0xffffff, 20, 'Kowalski'],
+  // lot 10 (plan 2027) : le n° 12 s'appelait Brandt, comme Téo Brandt, le rival de l'histoire ; il devient Brunel
   [0x16a34a, 0xfde047, 21, 'Sutter'], [0xdc2626, 0xfde047, 22, 'Marchetti'], [0x9333ea, 0xffffff, 23, 'Hollis'], [0xf59e0b, 0x1e293b, 38, 'Durand'],
   [0x0ea5e9, 0xf97316, 42, 'Petrov'], [0xb91c1c, 0xffffff, 43, 'Quinn'], [0x14b8a6, 0x111827, 48, 'Ibarra'], [0x64748b, 0xfde047, 77, 'Fontaine'],
   [0x1e3a8a, 0xef4444, 88, 'Whitaker'],

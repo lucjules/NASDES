@@ -26,8 +26,12 @@ const HIST_REL = { teo: [-3, 3], riv: [0, 6], odile: [-3, 3], sam: [-3, 3], marc
 /* fin d'une voie (lot 9) : HIST_FINAL[voie] (15zt, 15zv) donne l'étape de la course finale (fin) et celle de l'attente de
    l'épilogue (end) ; renvoie 'fin', 'end' ou '' pour une étape */
 const histFinKind = (stage) => { if (typeof HIST_FINAL === 'undefined') return ''; for (const p in HIST_FINAL) { if (HIST_FINAL[p].fin === stage) return 'fin'; if (HIST_FINAL[p].end === stage) return 'end'; } return ''; };
-const histDefaults = () => ({ id: '', name: '', num: 24, diff: 1, created: 0, played: 0, stage: 'pro', pro: 0, att: 0, cid: '', rep: 10, rel: { teo: 0, riv: 0, odile: 0, sam: 0, marcel: 0, vic: 0, nils: 0, team: 0, ines: 0 }, lic: 0, pact: -1, ice: -1,
-  flags: {}, seen: {}, cur: { n: 0, teo: 0, w: 0, pod: 0 }, hist: [], wins: 0, path: '', team: '' });
+/* lot 10 : les relations suivent HIST_REL (les voies y ajoutent leurs personnages) ; tend : la « tendance » de l'embranchement
+   (plan §6.5 : o vers l'ovale, v vers la vitesse) ; ses : les chiffres des deux séances d'essai (15zy) ; fork : l'histoire telle
+   qu'elle était juste avant la question du gala (point de reprise, plan §6.7) */
+const HIST_SES = { vg: [0, 999], vs: [0, 9999], vb: [0, 99999], vn: [0, 20], og: [-30, 30], ol: [0, 30], of: [0, 30], os: [0, 30] };
+const histDefaults = () => ({ id: '', name: '', num: 24, diff: 1, created: 0, played: 0, stage: 'pro', pro: 0, att: 0, cid: '', rep: 10, rel: Object.fromEntries(Object.keys(HIST_REL).map((k) => [k, 0])), lic: 0, pact: -1, ice: -1,
+  flags: {}, seen: {}, cur: { n: 0, teo: 0, w: 0, pod: 0 }, hist: [], wins: 0, path: '', team: '', tend: { o: 0, v: 0 }, ses: {}, fork: null });
 
 /* ---------- sauvegarde : tout est borné et typé (appelé par sanBox) ---------- */
 function histSan(arr) {
@@ -49,6 +53,9 @@ function histSan(arr) {
     if (d.cur && typeof d.cur === 'object') for (const k in o.cur) o.cur[k] = int(d.cur[k], 0, 99, 0);
     o.path = d.path === 'O' || d.path === 'V' ? d.path : '';
     o.team = typeof d.team === 'string' && typeof HIST_TEAMS !== 'undefined' && HIST_TEAMS[d.team] ? d.team : '';
+    if (d.tend && typeof d.tend === 'object') o.tend = { o: int(d.tend.o, 0, 99, 0), v: int(d.tend.v, 0, 99, 0) };
+    if (d.ses && typeof d.ses === 'object') for (const k in HIST_SES) if (typeof d.ses[k] === 'number') o.ses[k] = int(d.ses[k], HIST_SES[k][0], HIST_SES[k][1], 0);
+    if (d.fork && typeof d.fork === 'object' && !d.fork.fork) { const f = histSan([Object.assign({}, d.fork, { id: o.id })])[0]; if (f && f.stage === 'fork' && !f.path && !f.cid) o.fork = f; }          // lot 10 : point de reprise de l'embranchement
     if (Array.isArray(d.hist)) o.hist = d.hist.slice(-30).filter((h) => h && typeof h === 'object' && HIST_SEASONS[h.k]).map((h) => ({ k: h.k, att: int(h.att, 0, 1, 0), rank: int(h.rank, 0, 40, 0), pts: int(h.pts, 0, 9999, 0), w: int(h.w, 0, 40, 0), pod: int(h.pod, 0, 40, 0), teo: int(h.teo, 0, 40, 0), ok: h.ok ? 1 : 0, title: h.title ? 1 : 0 }));
     out.push(o);
   }
@@ -141,6 +148,7 @@ const Hist = (() => {
       else if (k === 'ice') st.ice = v;
       else if (k === 'car') { st.flags['car_' + v] = 1; const cr = careerOf(st); if (cr) setCar(cr, v); }
       else if (k === 'mail') { const cr = careerOf(st); mail(cr, 'marcel'); mail(cr, 'ines'); }
+      else if (k === 'to' || k === 'tv') { const t = st.tend || (st.tend = { o: 0, v: 0 }), q = k === 'to' ? 'o' : 'v'; t[q] = clamp((t[q] || 0) + v, 0, 99); }          // lot 10 : signaux de la tendance (plan §6.5)
     }
   }
   /* une scène jouée : ses effets (cartes affichées et choix faits) s'appliquent d'un bloc à la fin, puis elle est notée vue */
