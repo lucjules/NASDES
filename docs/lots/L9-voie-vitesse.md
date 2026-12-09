@@ -116,7 +116,8 @@ vitesse, aucun trophée de la voie Ovale, aucune saison orpheline, licence A).
   passage par les stands** ; en Formule régionale en règles simplifiées, un passage par les stands au lieu des
   secondes. Après correction : **5 s seulement** dans les deux cas, et en rallycross le passage par les stands reste.
   Le banc fait maintenant ce contrôle à chaque passage.
-- Tout le banc des formats : **tout est bon** (127 s).
+- Tout le banc des formats : **tout est bon** (127 s ; repassé sur la version finale avec les scènes et le faux départ :
+  tout est bon, 259 s).
 
 ### Ponts et tunnels
 - **En course** : sur les 28 courses du lot, 5 se courent sur un circuit à pont ou à tunnel (Grand Prix au Viaduc, à
@@ -130,6 +131,8 @@ vitesse, aucun trophée de la voie Ovale, aucune saison orpheline, licence A).
     nuit paraît plus noire (**0,85**), puis revient à 0,98 en 2,4 s ;
   - **sous la pluie** : la pluie s'efface sous la voûte (opacité 1 → 0) et revient à la sortie.
   Hors des circuits à tunnel, rien ne change (exposition 1).
+- **Voûte** : sous le tunnel, la lumière renvoyée vient du bitume ; la voûte passe d'un vert olive (41, 51, 20) à un
+  gris-brun sombre (25, 20, 9), mesuré au même endroit de l'image.
 
 ### Les voitures
 Longueur × largeur mesurées sur le modèle 3D (boîte englobante), avant et après.
@@ -166,6 +169,11 @@ de la fiche, comme voulu pour ces deux modes depuis le lot 2.
 - **Empattement** (rayon de braquage) : en tour seul, de −0,5 à +0,5 %. Grand Prix : Riviera 55,80 → 55,52 s, routier
   court 34,52 → 34,62 s, Vallon identique. Formule électrique : ville 45,62 → 45,73 s, routier court 42,44 → 42,66 s,
   Corniche 60,91 → 60,98 s.
+- **Version finale** (tunnels, faux départ) : les 28 courses repassées : **0 erreur, 0 course non finie, 27 sur 28
+  identiques au centième**. La 28e (Grand Prix au Viaduc) donne 59,69 s au lieu de 56,54 s, mais ce n'est pas ce lot :
+  courue seule dans une page neuve, elle fait 58,93 s avant comme après. Enchaînée après d'autres courses dans la même
+  page, elle donne tantôt 56,54 s, tantôt 59,69 s, **sur la même version**, selon la charge de la machine (mesuré deux
+  fois de suite sur la version d'avant : 59,69 puis 56,54). Voir « Ce que je n'ai pas fait ».
 - **La Formule régionale est plus lente que la Grand Prix, comme en vrai** : en Réaliste et en tour seul, Vallon
   55,86 s contre 44,99 (+24 %), routier court 45,54 contre 34,62 (+31,5 %) ; en Arcade, 42,10 contre 36,94 et 32,61
   contre 29,04. En course (4 tours), ses meilleurs tours : Vallon 64,17 s, routier court 53,90, Corniche 74,05, Pont
@@ -210,6 +218,11 @@ voiture du joueur). Sur le même circuit, elle coûte autant que la Grand Prix (
   électrique d'avant étaient trapues, avec de gros pontons carrés et un aileron arrière plus large que la caisse. Après,
   elles sont plus longues et plus fines, avec des pontons étroits et des ailerons à la largeur de la voiture. De profil,
   l'empattement plus long écarte les roues avant des roues arrière. La Formule régionale est plus courte et plus simple.
+- **Tunnel de Port-Azur en Hyper Max**, de jour sous la pluie : à l'entrée, tunnel sombre aux parois de béton, lampes
+  jaunes sous la voûte, file de voitures vers la bouche claire ; une seconde et demie plus tard, l'image s'est
+  éclaircie ; à la sortie, ciel et chaussée mouillée très clairs, palmiers et immeubles du port ; deux secondes plus
+  tard, l'image est revenue à la normale. De nuit (niveau 2), le tunnel est orangé sous ses lampes, et le port bleu
+  nuit à la sortie.
 - **Grille de départ en Hyper Max** : sur la même grille, avant puis après, la monoplace du joueur rétrécit nettement
   et les voitures de devant s'alignent en file plus fine ; le reste de l'image ne change pas. À Urbain, reflet blanc sur
   la voiture du joueur (voir la grille de qualité).
@@ -236,7 +249,7 @@ voiture du joueur). Sur le même circuit, elle coûte autant que la Grand Prix (
 - `js/15zt-voie-ovale.js` : l'option « La vitesse, avec Inès » ouverte (l. 152), `HIST_FINAL.O` complété, bilans
   « Titre de… ».
 - `js/15zu-ovales.js` : la saison renouvelée est annoncée par Inès sur la voie Vitesse.
-- `js/15r-tracks3.js` (l. 16-45) : lumière des tunnels selon la profondeur, adaptation de l'œil (`Game._eye`), lampes de
+- `js/15r-tracks3.js` (l. 16-46) : lumière des tunnels selon la profondeur, adaptation de l'œil (`Game._eye`), lampes de
   nuit, pluie arrêtée sous la voûte ; `js/15zm-rendu2.js` (l. 137) : l'exposition suit `Game._eye` ;
   `js/15l-ambiance.js` (gouttes sur l'objectif) : pas de nouvelles gouttes sous un tunnel.
 - `js/15zk-finitions.js` (l. 164 et 260) : le faux départ en monoplace donne une pénalité en secondes, pas un passage
@@ -281,6 +294,12 @@ voiture du joueur). Sur le même circuit, elle coûte autant que la Grand Prix (
   les stands, ligne jaune), mesurées par le banc. Le dépassement sous drapeau jaune et le faux départ restent
   surveillés pour le joueur seul : une IA ne double pas sous drapeau jaune et ne part pas avant les feux. Le rapport du
   lot 7 l'avait renvoyé ici.
+- **Courses enchaînées pas tout à fait reproductibles** : trouvé en vérifiant ce lot, et déjà là avant. Une course
+  seule, avec la même graine, redonne toujours le même résultat ; mais après d'autres courses dans la même page, le
+  résultat peut dépendre de la charge de la machine (Grand Prix au Viaduc : 56,54 ou 59,69 s). Quelque chose qui suit
+  le temps réel, et non le temps de la course, touche donc la simulation ; je n'ai pas trouvé quoi (ce n'est ni la
+  carte d'état de la piste, ni les tirages au hasard des dégâts). C'est noté pour l'audit final (lot 16) ; d'ici là,
+  les comparaisons avant / après se font aussi course par course, dans une page neuve.
 - **Son dans les tunnels** (écho du moteur) : c'est le lot 14 (son).
 - **Tunnels : la lumière est commune à toute la scène.** Quand la caméra est au fond du tunnel, ce qu'on voit du dehors
   par la bouche est aussi assombri (et teinté d'orangé la nuit). Il faudrait une lumière propre au tunnel, ou des ombres
