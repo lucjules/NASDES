@@ -171,7 +171,7 @@ const Hist = (() => {
     const c = Career.start(1, hashStr(st.id + ':' + key + ':' + st.att), { cat: S.cat || 'kart', skill: sk, seasonLen: 1, raceLen: 1, rules, phys: D.phys });
     c.storySlot = st.id; c.storyKey = key; c.ez = 0; c.contract = null; c.money = Math.round(S.money * (tm ? tm.money || 1 : 1) * D.pay / 50) * 50;
     if (S.div) { c.div = S.div; c.sid = 1; }
-    if (st.diff === 0) c.aids.assist = 2; else if (st.diff === 2) { c.aids.assist = 0; c.aids.hint = 0; }
+    /* aides à la conduite : plus imposées par la difficulté — réglage modifiable partout */
     c.rival = HIST_TEO; const dr = c.drivers[HIST_TEO]; if (dr) Object.assign(dr, R.w === 'teo' ? { name: 'Téo Brandt', skill: R.sk || TEO_SK[key] || 0.86, pot: 0.95, trait: 'fra', aggr: R.aggr != null ? R.aggr : 0.5 } : { name: rivalName(S), skill: R.sk || 0.88, pot: 0.95, trait: R.trait || 'agg', aggr: R.aggr != null ? R.aggr : 0.55 });
     c.driver = Object.assign({}, c.driver || {}, { name: st.name, num: st.num });
     if (key === 's3') { if (st.flags.car_sprint) setCar(c, 'sprint'); else if (st.flags.car_muscle) setCar(c, 'muscle'); }
