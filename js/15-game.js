@@ -170,7 +170,7 @@ const Game = {
     seed = seed == null ? (Math.random() * 2147483647) | 0 : seed;
     this.seed = seed; this.rng = mulberry32(seed); this.simRng = mulberry32(((seed ^ 0x5bd1e995) >>> 0) || 1);
     { const off = this.time; this.time = 0; this.time0 = 0; if (this._raisedAt != null) this._raisedAt -= off; this._blueShown = 0; this._rkT = -9; this._aidT = 0; this._fsT = 0; }          // l'horloge de jeu repart de 0 à chaque course : avec la même graine, les mêmes calculs donnent les mêmes arrondis (plan 2027, lot 2)
-    const R = this.race; R.state = 'grid'; R.t = 0; R.finishCount = 0; R.endT = -1; R.waitT = 0; R.greenTime = 0; R.wxT0 = null; R.rolling = false; R.flag = 'green'; R.flagT = R.clearT = R.noTrigT = 0;
+    const R = this.race; R.state = 'grid'; R.t = 0; R.finishCount = 0; R.endT = -1; R.waitT = 0; R.greenTime = 0; R.wxT0 = null; R.rolling = false; R.gridSet = false; R.flag = 'green'; R.flagT = R.clearT = R.noTrigT = 0;
     Caution.cap = 0; this.flagBanner = null; FX.clear(); Parts.clear(); this._cdN = -1; if (Replay.on.v) this.closeReplay(true); if (Photo.on) this.closePhoto(true);
     this.stats = { mistakes: 0, impacts: 0, heavy: 0, cautions: 0, tows: 0, outs: 0, pits: 0 }; this.pitReq = false; PitCrew.clear();
     $('results').classList.remove('on'); this.hideGarage();
@@ -212,6 +212,7 @@ const Game = {
       car.fuel = car === this.player ? FUEL.tank * this.playerSetup().fuel / 10 : FUEL.tank * (0.9 + 0.1 * this.rand()); car.fuelPerLap = 0; car.fuelAtLap = car.fuel;
       car.resetDamage(); car.pit = null; car.pitStops = 0; car.lastPitLap = -99; car.retired = false; car.place(s, lat);
       car.dist = s; car.prevS = car.pj.s; car.lapIdx = -1; car.lapStart = 0; car.lastLap = car.bestLap = NaN; car.lapNo = 1;
+      car.secIdx = Math.floor(s * 3 / Track.total); car.secOk = false; car.secStart = 0; car.secLast = [NaN, NaN, NaN]; car.secBest = [NaN, NaN, NaN]; car.grid = 0;          // R1 : temps des 3 secteurs, place de départ
       car.finished = false; car.finishPos = 0; car.finishTime = NaN; car.finishDist = NaN; car.draft = 0; car.rank = k + 1;
       if (car === this.player) { car.ai = null; car.ctrl = this.playerCtrl; }
       else { AI.make(car, this.rng, lat, true); const r = this.rand(); car.ai.strat = r < 0.2 ? 'early' : r < 0.4 ? 'late' : r < 0.55 ? 'two' : r < 0.7 ? 'save' : 'std'; }   // stratégie de stands
@@ -272,7 +273,7 @@ const Game = {
   replacePlayer() {          // touche R : remet la voiture sur la piste (voie centrale), à l'arrêt
     const c = this.player; c.place(c.pj.s, clamp(c.pj.lat, -6, 6)); c.draft = 0; ChaseCam.snap();
   },
-  setPause(p) { this.paused = p; $('pause').classList.toggle('on', p); { const q = $('qualy'); if (q) q.style.visibility = p ? 'hidden' : ''; } if (p) this.renderPauseObj(); Sound.hold(p); },      // le bandeau des qualifications passait sur le menu pause (audit 6)
+  setPause(p) { this.paused = p; $('pause').classList.toggle('on', p); if (p) $('standings').classList.remove('on'); { const q = $('qualy'); if (q) q.style.visibility = p ? 'hidden' : ''; } if (p) this.renderPauseObj(); Sound.hold(p); },      // le bandeau des qualifications passait sur le menu pause (audit 6)
   renderPauseObj() {
     let h = this.sponsors.length ? '<h3>' + T('CONTRATS EN COURS') + '</h3>' : '';      // pas de titre sans contrat (course rapide)
     for (const o of this.sponsors) {
@@ -1165,6 +1166,14 @@ const Game = {
     const R = this.race, prev = c.dist;
     if (R.state === 'qualy') { c.dist += Track.wrapDelta(c.pj.s, c.prevS); c.prevS = c.pj.s; return; }
     c.dist += Track.wrapDelta(c.pj.s, c.prevS); c.prevS = c.pj.s;
+    if (c.secLast) {          // R1 : secteurs = tiers de la distance du tour ; un secteur n'est chronométré que d'un bout à l'autre, en course lancée
+      const sec = Math.floor(c.dist * 3 / Track.total);
+      if (sec !== c.secIdx) {
+        const fw = sec === c.secIdx + 1, tc = fw ? this.time - dt * (c.dist - sec * Track.total / 3) / Math.max(1e-6, c.dist - prev) : this.time;
+        if (fw && c.secOk && !R.rolling && !c.lapPart) { const k = ((sec - 1) % 3 + 3) % 3, v = tc - c.secStart; c.secLast[k] = v; if (!(c.secBest[k] <= v)) c.secBest[k] = v; }
+        c.secStart = tc; c.secOk = fw; c.secIdx = sec;
+      }
+    }
     const idx = Math.floor(c.dist / Track.total);
     if (idx > c.lapIdx) {
       const tCross = this.time - dt * (c.dist - idx * Track.total) / Math.max(1e-6, c.dist - prev);
@@ -1265,6 +1274,7 @@ const Game = {
       const f = $('dmgFill'); f.style.width = Math.round(p.dmg) + '%'; f.style.background = UIC.lvl(p.dmg, 35, 70);
     }
     if (this.towerT >= 0.25) { this.towerT = 0; this.drawTower(); }
+    Classement.tick(this, dt);          // classement plein écran (Tab / L3 maintenus), bascule de l'écart (G / R3)
     if (R.state === 'finished' && this.resT >= 0.4) { this.resT = 0; this.drawResults(); }
   },
 
@@ -1284,15 +1294,7 @@ const Game = {
     const d = lead.dist - c.dist;
     return d >= Track.total ? '+' + Math.floor(d / Track.total) + ' ' + T('T') : '+' + (d / v).toFixed(1);
   },
-  drawTower() {
-    const o = this.order, p = this.player; let h = '';
-    const rv = this.mode === 'career' ? this.career.rival : -1;
-    const row = (c) => '<div class="row' + (c === p ? ' me' : '') + '"><b>' + c.rank + '</b><i style="background:' + hex6(c.color) + '"></i><span>' + (c.id === rv ? '★ ' : '') + c.tag + '</span><em>' + this.gapText(c) + '</em></div>';
-    for (let i = 0; i < Math.min(7, o.length); i++) h += row(o[i]);
-    { const r = rv >= 0 ? this.cars[rv] : null; if (r && r.rank > 7 && r !== p) h += '<div class="gap"></div>' + row(r); }
-    if (p.rank > 7) h += '<div class="gap"></div>' + row(p);
-    const t = $('tower'); if (t._h !== h) { t._h = h; t.innerHTML = h; }
-  },
+  drawTower() { Classement.tower(this); },          // refonte R1 : tous les pilotes, écart ou intervalle, gomme, arrêts, état (js/15zzb-classement.js)
   drawResults() {
     const o = this.order, p = this.player, R = this.race, lead = o[0];
     $('resTitle').textContent = T(p.out ? 'ABANDON' : p.rank === 1 ? 'VICTOIRE !' : 'ARRIVÉE');

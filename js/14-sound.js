@@ -184,6 +184,8 @@ const SETTINGS = [
   { key: 'spot', g: 'view', label: 'Flèches de l\'observateur', hint: 'Indique une voiture à ta hauteur sur les bords de l\'écran', opts: ['Non', 'Oui'] },
   { key: 'delta', g: 'view', label: 'Delta au meilleur tour', hint: 'Avance ou retard en direct sur ton meilleur tour', opts: ['Non', 'Oui'] },
   { key: 'tyres', g: 'view', label: 'État des 4 pneus', hint: 'Usure (et température en simulation) de chaque pneu', opts: ['Non', 'Oui'] },
+  { key: 'tower', g: 'view', label: 'Tour de classement', hint: 'Complet : tous les pilotes (resserré autour de toi si la place manque). Compact : le haut du classement et ta place', opts: ['Complet', 'Compact'] },
+  { key: 'twGap', g: 'view', label: 'Écarts du classement', hint: 'Au leader, ou avec la voiture de devant (touche G, bouton R3 de la manette)', opts: ['Au leader', 'Intervalle'] },
   { key: 'relative', g: 'view', label: 'Classement relatif', hint: 'Les voitures juste devant et derrière toi, avec les écarts', opts: ['Non', 'Oui'] },
   { key: 'cb', g: 'acc', label: 'Mode daltonien', hint: 'Couleurs des drapeaux, jauges et indicateurs adaptées', opts: ['Non', 'Rouge-vert', 'Bleu-jaune'] },
   { key: 'txt', g: 'acc', label: 'Taille du texte', hint: 'Menus et affichage en course', opts: ['100 %', '115 %', '130 %'] },

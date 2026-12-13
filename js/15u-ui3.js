@@ -41,12 +41,13 @@ const HUD_W = [
   { id: 'mirror', name: 'Rétroviseur' }, { id: 'radio', name: 'Radio d\'équipe' }, { id: 'cast', name: 'Commentateurs' }, { id: 'nowPlay', name: 'Radio musicale' }
 ];
 const TOUCH_W = [{ id: 'steerZone', name: 'Direction' }, { id: 'btnPit', name: 'Stands', box: 1 }, { id: 'gearBtns', name: 'Rapports + / −', box: 1 }, { id: 'btnBrake', name: 'Frein', box: 1 }, { id: 'btnGas', name: 'Gaz', box: 1 }];
-const HUD_PRESETS = [
-  { id: 'std', name: 'Classique', hide: [], opt: { map: 1, delta: 1, tyres: 0, relative: 1 }, pos: {} },
-  { id: 'ess', name: 'Essentiel', hide: ['wx', 'cast'], opt: { map: 1, delta: 1, tyres: 0, relative: 0 }, pos: {} },
-  { id: 'min', name: 'Minimal', hide: ['tower', 'wx', 'cast'], opt: { map: 0, delta: 0, tyres: 0, relative: 0 }, pos: {} },
-  { id: 'tv', name: 'Télé', hide: [], opt: { map: 1, delta: 1, tyres: 0, relative: 0 }, pos: { tower: [0.008, 0.02], spdBox: [0.5, 0.985], radio: [0.5, 0.02], cast: [0.5, 0.11] } },
-  { id: 'full', name: 'Complet', hide: [], opt: { map: 1, delta: 1, tyres: 1, relative: 1 }, pos: {} }
+const HUD_PRESETS = [          // refonte R1 : chaque préréglage règle aussi la tour de classement (tower : 0 complète, 1 compacte ; twGap : 0 écart au leader, 1 intervalle)
+  { id: 'std', name: 'Classique', hide: [], opt: { map: 1, delta: 1, tyres: 0, relative: 1, tower: 0, twGap: 0 }, pos: {} },
+  { id: 'ess', name: 'Essentiel', hide: ['wx', 'cast'], opt: { map: 1, delta: 1, tyres: 0, relative: 0, tower: 1, twGap: 0 }, pos: {} },
+  { id: 'min', name: 'Minimal', hide: ['tower', 'wx', 'cast'], opt: { map: 0, delta: 0, tyres: 0, relative: 1, tower: 1, twGap: 0 }, pos: {} },
+  { id: 'tv', name: 'Télé', hide: [], opt: { map: 1, delta: 1, tyres: 0, relative: 0, tower: 0, twGap: 1 }, pos: { tower: [0.008, 0.02], spdBox: [0.5, 0.985], radio: [0.5, 0.02], cast: [0.5, 0.11] } },
+  { id: 'oval', name: 'Ovale', hide: ['wx'], opt: { map: 1, delta: 0, tyres: 0, relative: 1, tower: 0, twGap: 0 }, pos: {} },
+  { id: 'full', name: 'Complet', hide: [], opt: { map: 1, delta: 1, tyres: 1, relative: 1, tower: 0, twGap: 0 }, pos: {} }
 ];
 /* sauvegarde (appelé par 12-save.js) : positions en fractions de l'écran, tailles en indices, éléments masqués */
 function laySan(d) {
@@ -108,7 +109,7 @@ const Lay = (() => {
   function preset(G, id) {
     const P = HUD_PRESETS.find((p) => p.id === id); if (!P) return; const L = data(G).hud;
     L.p = id; L.hide = {}; for (const h of P.hide) L.hide[h] = 1; L.pos = JSON.parse(JSON.stringify(P.pos)); L.sz = {};
-    Object.assign(G.profile.opt, P.opt); G.applyOptions(); apply(G); G.persist();
+    Object.assign(G.profile.opt, P.opt); G.applyOptions(); apply(G); Classement.refit(); G.towerT = 9; G.persist();
   }
   /* ----- éditeur ----- */
   function sample(el, html) { if (el && !el.textContent.trim() && el.tagName !== 'CANVAS') { samples.push([el, el.innerHTML]); el.innerHTML = html; } }

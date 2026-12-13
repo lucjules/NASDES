@@ -70,14 +70,7 @@
       if (md) md.classList.remove('yel'); if (ff) ff.classList.remove('on');
     }
   };
-  const tw = G.drawTower; G.drawTower = function () {
-    const R = this.race, Q = this.qualy, p = this.player;
-    if (R.state !== 'qualy' || !Q) return tw.call(this);
-    const t = Q.phase === 'lap' ? fmtTime(Q.time) : Q.phase === 'out' ? T('lancement') : '—';
-    const h = '<div class="row"><b>Q</b><i style="background:#ffd23f"></i><span>' + T('QUALIFS') + '</span><em>' + T('seul en piste') + '</em></div>' +
-      '<div class="row me"><b>' + (p.rank || '–') + '</b><i style="background:' + hex6(p.color) + '"></i><span>' + p.tag + '</span><em>' + t + '</em></div>';
-    const el = $('tower'); if (el._h !== h) { el._h = h; el.innerHTML = h; }
-  };
+  /* (le classement des qualifications est dessiné par Classement.tower, js/15zzb-classement.js : refonte R1) */
   /* barre d'aide */
   let helpUntil = 0;
   const showHelp = (s) => { helpUntil = performance.now() + s * 1000; document.body.classList.remove('helpoff'); };
