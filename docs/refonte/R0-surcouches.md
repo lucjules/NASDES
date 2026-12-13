@@ -4,7 +4,7 @@ Relevé par ast-grep (`G.$M = function($$$A){$$$B}`) des surcouches des méthode
 
 Les lignes suivent l’ordre de chargement de `index.html` : chaque surcouche appelle la précédente, donc **la dernière de la liste s’exécute en premier** (elle enveloppe toutes les autres).
 
-Règle d’attribution : `updateHud`/`drawTower` → R1 ; `drawResults`/`resultsBack` → R9 ; `render` → R12 ; sinon le lot du thème du fichier (règles → R4, carrière → R5, histoire → R6, menus et modes → R7, décor et rendu → R12…).
+Règle d’attribution (corrigée en R1) : `drawTower` → R1 ; `updateHud` selon ce qu’affiche la surcouche ; `drawResults`/`resultsBack` → R9 ; `render` → R12 ; sinon le lot du thème du fichier (règles → R4, carrière → R5, histoire → R6, menus et modes → R7, décor et rendu → R12…).
 
 ## `startRace` · 27 surcouches
 
@@ -19,14 +19,14 @@ Règle d’attribution : `updateHud`/`drawTower` → R1 ; `drawResults`/`results
 | `js/15q-custom.js:310` | livrée enregistrée pour la catégorie : appliquée au départ de chaque course de cette catégorie | R4 |
 | `js/15r-tracks3.js:24` | — | R14 |
 | `js/15s-pitlife.js:297` | — | R2 |
-| `js/15u-ui3.js:360` | — | R1 |
+| `js/15u-ui3.js:360` | — | R7 |
 | `js/15x-editor.js:507` | la course rapide choisit son circuit par un rang dans TRACK_ORDER : un circuit dessiné n'y figure pas, on le p | R7 |
 | `js/15z-incidents.js:332` | nouvelle course : cônes relevés | R4 |
 | `js/15za-joueur.js:84` | barre d'aide | R7 |
 | `js/15zd-modes.js:136` | ================= branchements communs ================= | R7 |
 | `js/15zd-modes.js:170` | l'ancien calcul (points tirés au hasard) est sauté | R7 |
 | `js/15zf-extras.js:190` | nouvelle course : traces effacées, podium refermé | R9 |
-| `js/15zg-phone.js:129` | — | R1 |
+| `js/15zg-phone.js:129` | — | R7 |
 | `js/15zj-strategie.js:180` | départ : échelle de la course, compteurs d'arrêts, carburant de départ sans ravitaillement | R2 |
 | `js/15zk-finitions.js:67` | — | R8 |
 | `js/15zl-accueil.js:80` | — | R7 |
@@ -48,7 +48,7 @@ Règle d’attribution : `updateHud`/`drawTower` → R1 ; `drawResults`/`results
 | `js/15o-rules2.js:139` | accidentées, sur la piste (pas les voitures arrêtées à leur stand ni celles qui freinent derrière) | R4 |
 | `js/15p-cats2.js:86` | — | R14 |
 | `js/15s-pitlife.js:284` | — | R2 |
-| `js/15u-ui3.js:363` | vibrations : vibreurs et bas-côtés, rapports et rupteur, drapeaux ; disposition recalée de temps en temps (les | R1 |
+| `js/15u-ui3.js:363` | vibrations : vibreurs et bas-côtés, rapports et rupteur, drapeaux ; disposition recalée de temps en temps (les | R7 |
 | `js/15v-career4.js:201` | — | R5 |
 | `js/15z-incidents.js:331` | cônes renversés (04g-barriers.js) | R4 |
 | `js/15za-joueur.js:85` | — | R7 |
@@ -65,19 +65,19 @@ Règle d’attribution : `updateHud`/`drawTower` → R1 ; `drawResults`/`results
 
 | Fichier:ligne | Ce qu’elle fait (commentaire) | Lot |
 |---|---|---|
-| `js/15n-race.js:130` | départ arrêté : 5 feux rouges | R1 |
-| `js/15z-incidents.js:334` | bandeau du haut : jaune local près de soi, VSC | R1 |
-| `js/15za-joueur.js:58` | — | R1 |
-| `js/15zd-modes.js:172` | derby : l'affichage montre les survivants et le temps restant à la place des tours | R1 |
-| `js/15zf-extras.js:194` | podium : trois secondes après ton arrivée, à la place du tableau (qui s'affiche ensuite) | R1 |
-| `js/15zg-phone.js:122` | — | R1 |
-| `js/15zk-finitions.js:174` | le bandeau des feux passait devant celui du faux départ : on le montre 1,6 s, puis les feux reviennent | R1 |
+| `js/15n-race.js:130` | départ arrêté : 5 feux rouges | R8 |
+| `js/15z-incidents.js:334` | bandeau du haut : jaune local près de soi, VSC | R8 |
+| `js/15za-joueur.js:58` | bandeaux du tour de formation et des qualifications | R8 |
+| `js/15zd-modes.js:172` | derby : l'affichage montre les survivants et le temps restant à la place des tours | R14 |
+| `js/15zf-extras.js:194` | podium : trois secondes après ton arrivée, à la place du tableau (qui s'affiche ensuite) | R9 |
+| `js/15zg-phone.js:122` | — | R7 |
+| `js/15zk-finitions.js:174` | le bandeau des feux passait devant celui du faux départ : on le montre 1,6 s, puis les feux reviennent | R8 |
 
 ## `drawTower` · 1 surcouche
 
 | Fichier:ligne | Ce qu’elle fait (commentaire) | Lot |
 |---|---|---|
-| `js/15za-joueur.js:73` | — | R1 |
+| `js/15za-joueur.js:73` | classement des qualifications | **absorbée en R1** (`js/15zzb-classement.js`) |
 
 ## `drawResults` · 11 surcouches
 
@@ -143,6 +143,6 @@ Règle d’attribution : `updateHud`/`drawTower` → R1 ; `drawResults`/`results
 
 ## Bilan
 
-90 surcouches sur 9 méthodes. Par lot : R1 11 · R2 4 · R3 2 · R4 11 · R5 5 · R6 5 · R7 13 · R8 2 · R9 19 · R12 12 · R13 1 · R14 5.
+90 surcouches sur 9 méthodes. Par lot : R1 1 (absorbée) · R2 4 · R3 2 · R4 11 · R5 5 · R6 5 · R7 17 · R8 6 · R9 20 · R12 12 · R13 1 · R14 6.
 
-Le lot R1 commence par `drawTower` et les 7 surcouches de `updateHud`.
+Correction faite pendant R1 : les 7 surcouches de `updateHud` ne touchent pas au classement (feux, bandeaux, podium, derby, téléphone) ; elles vont aux lots de leur thème (R7, R8, R9, R14), de même que les surcouches de `15u-ui3.js` (disposition du HUD, vibrations) et de `15zg-phone.js`. R1 a absorbé la seule surcouche de `drawTower` : la méthode n'en a plus aucune.

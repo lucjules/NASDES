@@ -1,0 +1,78 @@
+actif ms/frame 5.14
+WALL ms/frame 5.08 échantillons 304855
+TOP FONCTIONS (temps propre)
+11.1% project 03-track.js:167
+8.1% matchMedia (natif):0
+4.1% updateMatrixWorld three.min.js:2
+2.4% gg three.min.js:4226
+2.3% evalSeg 03-track.js:152
+2.3% p three.min.js:4175
+2.2% (garbage collector) (natif):0
+2.0% uniformMatrix4fv (natif):0
+1.9% Qd.renderBufferDirect three.min.js:4226
+1.8% bindVertexArray (natif):0
+1.6% control 10-ai.js:106
+1.6% Ue three.min.js:4124
+1.3% update 15-game.js:325
+1.2% AI.control 15zd-modes.js:49
+1.2% _ three.min.js:4175
+1.1% syncCar 15s-pitlife.js:268
+1.1% multiplyMatrices three.min.js:2
+1.0% d three.min.js:3824
+1.0% Wr three.min.js:4226
+1.0% Jh three.min.js:4226
+1.0% stepCar 05-car.js:235
+0.9% touch 04e-gfx.js:21
+0.9% gl three.min.js:4226
+0.9% get level 04d-look.js:109
+0.9% bufferSubData (natif):0
+0.8% updateHud 15-game.js:1211
+0.8% upload three.min.js:4124
+0.7% setValue three.min.js:4124
+0.7% a three.min.js:4078
+0.7% y three.min.js:4202
+0.7% carPerf 05-car.js:206
+0.7% o three.min.js:3824
+0.6% drawElements (natif):0
+0.6% useProgram (natif):0
+0.6% syncCar 05-car.js:551
+0.6% stepCar 15t-tracks4.js:12
+0.6% stepCar 05e-content.js:235
+0.6% at three.min.js:4202
+0.6% Qd.render three.min.js:4226
+0.5% i three.min.js:3824
+0.5% texSubImage2D (natif):0
+0.5% rf three.min.js:4226
+0.5% r three.min.js:4226
+0.5% get 12-save.js:189
+0.5% frame 03-track.js:163
+0.5% speedLimit 10-ai.js:57
+0.5% getRGB three.min.js:2
+0.5% f three.min.js:3824
+0.4% uniform1f (natif):0
+0.4% O.wrapDelta 03-track.js:209
+0.4% updateDraft 15-game.js:300
+0.4% aiWantsPit 15-game.js:529
+0.4% invert three.min.js:2
+0.4% intersectsObject three.min.js:2
+0.4% h three.min.js:4175
+0.4% l three.min.js:4175
+0.4% Ne three.min.js:4124
+0.4% applyMatrix4 three.min.js:2
+0.4% Cy three.min.js:4124
+0.4% step 05b-mech.js:13
+TOP FICHIERS
+37.8% three.min.js
+20.6% (natif)
+14.7% 03-track.js
+4.7% 15-game.js
+2.9% 05-car.js
+2.2% 15s-pitlife.js
+2.2% 10-ai.js
+1.7% 15zd-modes.js
+1.2% 15z-incidents.js
+1.0% 04e-gfx.js
+0.9% 04d-look.js
+0.7% 15t-tracks4.js
+0.6% 15zn-matieres.js
+0.6% 05e-content.js
