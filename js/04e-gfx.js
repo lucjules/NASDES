@@ -18,7 +18,17 @@ const GFX_LV = [null,
 const CarLOD = { lv: 2 };
 
 const Gfx = (() => {
-  const touch = () => { try { if (typeof Input !== 'undefined' && Input.state && Input.state.touch) return true; return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } };
+  /* refonte R0 : la requête « pointeur grossier » est lue une fois puis suivie par son événement `change`
+     (avant : un appel à matchMedia par voiture et par image depuis Details.step, ~10 % du temps CPU d'une image) */
+  let coarse = null;
+  const coarseNow = () => {
+    if (coarse === null) {
+      coarse = false;
+      try { if (window.matchMedia) { const q = matchMedia('(pointer: coarse)'); coarse = !!q.matches; const f = (e) => { coarse = !!e.matches; }; if (q.addEventListener) q.addEventListener('change', f); else if (q.addListener) q.addListener(f); } } catch (e) { coarse = false; }
+    }
+    return coarse;
+  };
+  const touch = () => { try { if (typeof Input !== 'undefined' && Input.state && Input.state.touch) return true; return coarseNow(); } catch (e) { return false; } };
   const maxLv = () => 6, autoMax = () => (touch() ? 4 : 6);          // audit 2 : Hyper et Hyper Max aussi sur téléphone (avant : masqués) ; Auto reste prudent
   /* niveau effectif 1..6 d'après les options (0 = Auto : le test de performance, sinon Haut sur ordinateur, Moyen sur tactile) */
   function level(opt) {

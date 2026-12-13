@@ -48,6 +48,40 @@ const Save = (() => {
     for (const k of ['engine', 'tires', 'body', 'crew']) { o.up[k] = int(d.up && d.up[k], 0, CFG.eco.maxLevel, 0); o.br[k] = int(d.br && d.br[k], 0, 2, 0); if (o.up[k] < 3) o.br[k] = o.up[k] === 2 ? o.br[k] : 0; }
     if (d.stats && typeof d.stats === 'object') for (const k in o.stats) o.stats[k] = num(d.stats[k], 0, 1e9, 0);
   }
+  /* ---------- REFONTE R0 · SAUVEGARDE v4 ----------
+     Deux blocs neufs, prêts pour la refonte (docs/PLAN_REFONTE.md) ; aucun champ v3 n'est retiré ni modifié.
+     - carrière.dc (carrière pilote, lot R5) : équipe, contrat, statut, reconnaissance par équipe, points de développement,
+       programmes d'essais faits, statistiques par saison, et `legacy` : ce qu'était la carrière avant la refonte
+       (propriétaire d'écurie, mode manager, saison d'histoire), pour la conversion du lot R5.
+     - box.garage (garage, lot R11) : éléments cosmétiques possédés, équipés, codes de livrée enregistrés.
+     Une sauvegarde v3 est convertie à la lecture ; sa copie brute est gardée une fois pour toutes sous KEY + '.v3'. */
+  const SAVE_V = 4, GARAGE_SLOTS = ['livery', 'rims', 'helmet', 'suit', 'gloves', 'number', 'font'];
+  function sanDc(c, o) {
+    const NT = typeof TEAMS !== 'undefined' ? TEAMS.length : 10, d = c && c.dc && typeof c.dc === 'object' ? c.dc : null;
+    if (!d) {                          // v3 -> v4 : déduit de la carrière existante
+      const base = Math.round(clamp(o.rep, 0, 100) * 0.5), recog = []; for (let i = 0; i < NT; i++) recog.push(base);
+      recog[o.team] = Math.round(clamp((o.rep + o.sat) / 2, 0, 100));
+      return { team: o.team, years: o.contractLeft, salary: o.salary, status: 1, recog, dev: { pts: 0, spent: 0 }, progs: {}, seasons: [],
+        legacy: { owner: o.owner ? { name: o.owner.name, since: o.owner.since, mate: o.owner.mate } : null, mgr: !!o.mgr, story: o.storySlot || '', from: 3 } };
+    }
+    const lg = d.legacy && typeof d.legacy === 'object' ? d.legacy : {};
+    const own = lg.owner && typeof lg.owner === 'object' ? { name: str(lg.owner.name, 28, 'Racing'), since: int(lg.owner.since, 1, 999, 1), mate: int(lg.owner.mate, 0, CFG.race.cars - 1, 0) } : null;
+    const recog = []; for (let i = 0; i < NT; i++) recog.push(int(Array.isArray(d.recog) ? d.recog[i] : 0, 0, 100, 0));
+    const progs = {}; if (d.progs && typeof d.progs === 'object') for (const k of Object.keys(d.progs).slice(0, 40)) if (/^[a-z0-9_]{1,24}$/.test(k)) progs[k] = int(d.progs[k], 0, 9999, 0);
+    const seasons = Array.isArray(d.seasons) ? d.seasons.slice(-60).filter((x) => x && typeof x === 'object').map((x) => ({ season: int(x.season, 1, 999, 1), cat: str(x.cat, 12, ''), team: int(x.team, 0, NT - 1, 0),
+      races: int(x.races, 0, 99, 0), wins: int(x.wins, 0, 99, 0), pods: int(x.pods, 0, 99, 0), poles: int(x.poles, 0, 99, 0), rank: int(x.rank, 0, 99, 0), pts: int(x.pts, 0, 99999, 0) })) : [];
+    return { team: int(d.team, 0, NT - 1, o.team), years: int(d.years, 0, 5, 0), salary: int(d.salary, 0, 1e7, 0), status: int(d.status, 1, 2, 1), recog,
+      dev: { pts: int(d.dev && d.dev.pts, 0, 1e6, 0), spent: int(d.dev && d.dev.spent, 0, 1e7, 0) }, progs, seasons,
+      legacy: { owner: own, mgr: lg.mgr === true, story: typeof lg.story === 'string' && /^h[a-z0-9]{4,24}$/.test(lg.story) ? lg.story : '', from: int(lg.from, 3, SAVE_V, SAVE_V) } };
+  }
+  function sanGarage4(g) {
+    const o = { own: [], equip: {}, codes: [] }; if (!g || typeof g !== 'object') return o;
+    const ID = /^[a-z0-9_]{1,32}$/;
+    if (Array.isArray(g.own)) o.own = g.own.filter((x, i, a) => typeof x === 'string' && ID.test(x) && a.indexOf(x) === i).slice(0, 600);
+    if (g.equip && typeof g.equip === 'object') for (const k of GARAGE_SLOTS) if (typeof g.equip[k] === 'string' && ID.test(g.equip[k])) o.equip[k] = g.equip[k];
+    if (Array.isArray(g.codes)) o.codes = g.codes.filter((x) => x && typeof x === 'object' && typeof x.code === 'string' && /^[A-Za-z0-9+/=_-]{1,600}$/.test(x.code)).slice(0, 30).map((x) => ({ name: str(x.name, 24, ''), code: x.code }));
+    return o;
+  }
   function sanCareer(c) {          // la carrière est la partie la plus fragile : tout est borné et typé
     const o = careerDefaults();
     if (!c || typeof c !== 'object') return o;
@@ -83,6 +117,7 @@ const Save = (() => {
     o.up = o.cars[o.car].up; o.br = o.cars[o.car].br;                  // améliorations de la voiture choisie (même objet)
     if (typeof CareerLife !== 'undefined') CareerLife.sanitize(c, o);      // vie de carrière : école, offres, épreuves annexes, objectifs
     if (typeof Career4 !== 'undefined') Career4.sanitize(c, o);            // 2e époque : technique, réseau, presse, mercato, relève, manager, série parallèle
+    o.dc = sanDc(c, o);                                                   // refonte R0 : bloc de la carrière pilote (v4)
     return o;
   }
   function sanMetaCareer(c, o) {       // pilotes, écuries, histoire, palmarès, développement : tout est borné
@@ -206,29 +241,34 @@ const Save = (() => {
     ownKeys() { return Reflect.ownKeys(box.opt); },
     getOwnPropertyDescriptor(_, k) { return k in box.opt ? { value: this.get(_, k), enumerable: true, configurable: true, writable: true } : undefined; }
   });
-  const emptyBox = () => ({ v: 3, opt: optDefaults(), keys: {}, pad: {}, meta: metaDefaults(), quick: sanQuick(null), careers: [], cur: '', stories: [] });
+  const emptyBox = () => ({ v: SAVE_V, opt: optDefaults(), keys: {}, pad: {}, meta: metaDefaults(), quick: sanQuick(null), careers: [], cur: '', stories: [], garage: sanGarage4(null) });
+  const known = (d) => !!(d && typeof d === 'object' && (d.v === 3 || d.v === SAVE_V));          // v3 : convertie à la lecture
   function sanBox(d) {
-    const b = emptyBox(); if (!d || typeof d !== 'object' || d.v !== 3) return b;
+    const b = emptyBox(); if (!known(d)) return b;
     b.opt = sanOpt(d.opt); b.keys = sanKeys(d.keys); b.pad = sanPad(d.pad); b.meta = sanMeta(d.meta); b.quick = sanQuick(d.quick);
     const seen = {};
     if (Array.isArray(d.careers)) for (const c of d.careers.slice(0, MAX_CAREERS)) { const o = sanCareer(c); if (!o.started) continue; if (!o.id || seen[o.id]) o.id = newId(); seen[o.id] = 1; b.careers.push(o); }
     b.cur = b.careers.some((c) => c.id === d.cur) ? d.cur : '';
     b.stories = typeof histSan === 'function' ? histSan(d.stories) : [];          // emplacements d'histoire (lot 6, 15zq-histoire.js)
+    b.garage = sanGarage4(d.garage);                                              // refonte R0 : garage (v4)
     return b;
   }
   const newId = () => 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
   /* lecture au lancement (audit 6) : une sauvegarde valide est d'abord copiée en secours ; une sauvegarde abîmée ou d'une ancienne version
      n'est plus effacée en silence : elle est gardée à part, la copie de secours est rechargée si elle existe, et un message le dit (note) */
   let note = '';
-  const BAK = KEY + '.secours', BROKEN = KEY + '.abimee', OLD = KEY + '.ancienne';
+  const BAK = KEY + '.secours', BROKEN = KEY + '.abimee', OLD = KEY + '.ancienne', V3 = KEY + '.v3';
   function readBox() {
     const LS = window.localStorage, raw = LS.getItem(KEY); note = '';
     if (raw == null) return emptyBox();
     let d; try { d = JSON.parse(raw); } catch (e) { d = undefined; }
-    if (d && typeof d === 'object' && d.v === 3) { try { LS.setItem(BAK, raw); } catch (e) { /* stockage plein : pas de copie */ } return sanBox(d); }
+    if (known(d)) {
+      if (d.v === 3) { try { if (LS.getItem(V3) == null) LS.setItem(V3, raw); } catch (e) { /* stockage plein */ } }          // refonte R0 : copie brute de la v3, jamais écrasée
+      try { LS.setItem(BAK, raw); } catch (e) { /* stockage plein : pas de copie */ } return sanBox(d);
+    }
     const old = !!(d && typeof d === 'object' && (d.v === 1 || d.v === 2));
     try { LS.setItem(old ? OLD : BROKEN, raw); } catch (e) { /* stockage plein */ }
-    let b = null; try { const r2 = LS.getItem(BAK), d2 = r2 && JSON.parse(r2); if (d2 && d2.v === 3) b = sanBox(d2); } catch (e) { b = null; }
+    let b = null; try { const r2 = LS.getItem(BAK), d2 = r2 && JSON.parse(r2); if (known(d2)) b = sanBox(d2); } catch (e) { b = null; }
     note = (old ? 'old' : 'broken') + (b ? 'Bak' : '');
     return b || emptyBox();
   }
@@ -270,13 +310,13 @@ const Save = (() => {
     try {
       if (typeof text !== 'string' || text.length > 4e6) return { ok: false, error: 'size' };
       let d = JSON.parse(text); if (d && d.data && typeof d.data === 'object') d = d.data;
-      if (!d || d.v !== 3) return { ok: false, error: d && (d.v === 1 || d.v === 2) ? 'old' : 'format' };
+      if (!known(d)) return { ok: false, error: d && (d.v === 1 || d.v === 2) ? 'old' : 'format' };
       box = sanBox(d); draft = null; write(); return { ok: true };
     } catch (e) { return { ok: false, error: 'json' }; }
   }
   /* compatibilité des tests : une « racine » complète (garage + meta + carrière) bornée */
   function sanitize(d) { const o = sanQuick(d); o.meta = sanMeta(d && d.meta); o.career = sanCareer(d && d.career); return o; }
-  return { load, save, wipe, sanRules, ceff, careerOpt, sanQCfg, QUICK_DEF, RULESETS, SKIES, qeff, clearOver: () => { over = {}; }, get quick() { return box.quick; }, careers, selectCareer, newDraft, deleteCareer, unlocked, unlockCat, exportText, importText, sanitize, sanOpt, careerDefaults, OPT_MAX, KEY_ACTIONS, MAX_CAREERS,
+  return { SAVE_V, get garage() { return box.garage; }, load, save, wipe, sanRules, ceff, careerOpt, sanQCfg, QUICK_DEF, RULESETS, SKIES, qeff, clearOver: () => { over = {}; }, get quick() { return box.quick; }, careers, selectCareer, newDraft, deleteCareer, unlocked, unlockCat, exportText, importText, sanitize, sanOpt, careerDefaults, OPT_MAX, KEY_ACTIONS, MAX_CAREERS,
     get ok() { return ok; }, get note() { return note; }, get stories() { return box.stories || (box.stories = []); }, get opt() { return box.opt; }, get keys() { return box.keys; }, get pad() { return box.pad; }, get cur() { return box.cur; }, get count() { return box.careers.length; }, writeBox: write };
 })();
 

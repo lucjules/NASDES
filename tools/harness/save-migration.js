@@ -1,0 +1,62 @@
+#!/usr/bin/env node
+'use strict';
+/* Banc de migration de sauvegarde (refonte R0) : chaque sauvegarde de test (v3, tools/harness/fixtures/saves-v3) est chargée
+   par la version actuelle du jeu. Vérifie :
+   1. aucune erreur de page, aucune note de sauvegarde abîmée ;
+   2. sans perte : la sauvegarde convertie, une fois retirés les blocs neufs (v, careers[].dc, garage), est IDENTIQUE à la v3 nettoyée
+      par l'ancienne version (champ par champ) ;
+   3. la copie brute de la v3 est gardée sous la clé « .v3 » ;
+   4. idempotence : exporter puis réimporter la v4 redonne exactement la même v4 ;
+   5. les blocs neufs sont remplis (dc.team = team, legacy.owner / mgr / story selon la carrière).
+   La référence « v3 nettoyée » est produite par l'ANCIENNE version (elle arrondit et complète certains champs à la lecture) :
+     OVALIA_ROOT=/copie/v3 node tools/harness/save-migration.js --mkref     (écrit <dir>/ref/<nom>.json)
+   Puis, avec la version actuelle : node tools/harness/save-migration.js [--dir=…]   Code de sortie 1 au moindre écart. */
+const L = require('./lib.js'), fs = require('fs'), path = require('path');
+const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
+const dir = arg('dir', path.join(__dirname, 'fixtures', 'saves-v3')), KEY = 'ovalia.save.v3', mkref = process.argv.includes('--mkref');
+const diff = (a, b, p, out) => {
+  if (out.length > 8) return out;
+  if (typeof a !== typeof b || Array.isArray(a) !== Array.isArray(b) || (a === null) !== (b === null)) { out.push(p + ' : ' + JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); return out; }
+  if (a && typeof a === 'object') { for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) diff(a[k], b[k], p + '.' + k, out); return out; }
+  if (!Object.is(a, b)) out.push(p + ' : ' + JSON.stringify(a) + ' ≠ ' + JSON.stringify(b));
+  return out;
+};
+(async () => {
+  const br = await L.browser(); let bad = 0;
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) {
+    const raw = fs.readFileSync(path.join(dir, f), 'utf8');
+    const { ctx, page, errs } = await L.open(br, 'menu=0&fixedres=1&seed=1', { storage: { [KEY]: raw } });
+    if (mkref) {
+      const ref = await page.evaluate(() => JSON.parse(Save.exportText()).data);
+      fs.mkdirSync(path.join(dir, 'ref'), { recursive: true }); fs.writeFileSync(path.join(dir, 'ref', f), JSON.stringify(ref));
+      console.log(f, 'référence écrite', errs.length ? '· erreurs : ' + errs.slice(0, 2).join(' ; ') : ''); await ctx.close(); continue;
+    }
+    const v3ref = JSON.parse(fs.readFileSync(path.join(dir, 'ref', f), 'utf8'));
+    const r = await page.evaluate((k) => {
+      const ex = JSON.parse(Save.exportText()).data, bak = localStorage.getItem(k + '.v3');
+      const re = Save.importText(Save.exportText()), ex2 = JSON.parse(Save.exportText()).data;
+      return { ex, bak, re, ex2, note: typeof Save.note === 'function' ? Save.note() : '' };
+    }, KEY);
+    const pb = [];
+    if (errs.length) pb.push('erreurs de page : ' + errs.slice(0, 2).join(' ; '));
+    if (r.ex.v !== 4) pb.push('version ' + r.ex.v);
+    if (r.bak !== raw) pb.push('copie .v3 absente ou différente');
+    if (!r.re.ok) pb.push('réimport refusé : ' + r.re.error);
+    pb.push(...diff(r.ex, r.ex2, 'idempotence', []));
+    const strip = JSON.parse(JSON.stringify(r.ex)); delete strip.garage; strip.v = 3; for (const c of strip.careers) delete c.dc;
+    /* la v3 de référence : la même sauvegarde lue puis exportée par l'ancienne version */
+    pb.push(...diff(strip, v3ref, 'sans perte', []));
+    for (const c of r.ex.careers) {
+      const dc = c.dc; if (!dc) { pb.push('carrière sans dc'); continue; }
+      if (dc.team !== c.team) pb.push('dc.team ' + dc.team + ' ≠ team ' + c.team);
+      if (!!dc.legacy.owner !== !!c.owner) pb.push('legacy.owner faux');
+      if (dc.legacy.mgr !== !!c.mgr) pb.push('legacy.mgr faux');
+      if (dc.legacy.story !== (c.storySlot || '')) pb.push('legacy.story faux');
+    }
+    const c0 = r.ex.careers[0];
+    console.log(f.padEnd(15), pb.length ? 'ÉCHEC\n    ' + pb.join('\n    ') : 'ok', '·', r.ex.careers.length, 'carrière(s)', c0 ? '· dc ' + JSON.stringify({ team: c0.dc.team, years: c0.dc.years, recog: c0.dc.recog[c0.dc.team], legacy: c0.dc.legacy }) : '');
+    if (pb.length) bad++;
+    await ctx.close();
+  }
+  await br.close(); console.log(bad ? bad + ' sauvegarde(s) en échec' : 'toutes les sauvegardes passent'); process.exit(bad ? 1 : 0);
+})();

@@ -1,0 +1,148 @@
+# R0 · Cartographie des surcouches à absorber
+
+Relevé par ast-grep (`G.$M = function($$$A){$$$B}`) des surcouches des méthodes de `Game` que la refonte va réécrire. Pour chacune : le fichier et la ligne, le commentaire le plus proche (ce qu’elle fait, d’après son auteur ; « — » quand il n’y en a pas), et le lot qui doit l’**absorber** : réécrire son effet dans le nouveau code, puis la supprimer.
+
+Les lignes suivent l’ordre de chargement de `index.html` : chaque surcouche appelle la précédente, donc **la dernière de la liste s’exécute en premier** (elle enveloppe toutes les autres).
+
+Règle d’attribution : `updateHud`/`drawTower` → R1 ; `drawResults`/`resultsBack` → R9 ; `render` → R12 ; sinon le lot du thème du fichier (règles → R4, carrière → R5, histoire → R6, menus et modes → R7, décor et rendu → R12…).
+
+## `startRace` · 27 surcouches
+
+| Fichier:ligne | Ce qu’elle fait (commentaire) | Lot |
+|---|---|---|
+| `js/15i-quick.js:268` | — | R7 |
+| `js/15k-careerlife.js:198` | épreuves annexes et coupe : avec la discipline de la catégorie de la carrière | R5 |
+| `js/15l-ambiance.js:339` | ---------- branchements ---------- | R12 |
+| `js/15n-race.js:93` | ---------- branchements ---------- | R4 |
+| `js/15o-rules2.js:169` | — | R4 |
+| `js/15p-cats2.js:74` | — | R14 |
+| `js/15q-custom.js:310` | livrée enregistrée pour la catégorie : appliquée au départ de chaque course de cette catégorie | R4 |
+| `js/15r-tracks3.js:24` | — | R14 |
+| `js/15s-pitlife.js:297` | — | R2 |
+| `js/15u-ui3.js:360` | — | R1 |
+| `js/15x-editor.js:507` | la course rapide choisit son circuit par un rang dans TRACK_ORDER : un circuit dessiné n'y figure pas, on le p | R7 |
+| `js/15z-incidents.js:332` | nouvelle course : cônes relevés | R4 |
+| `js/15za-joueur.js:84` | barre d'aide | R7 |
+| `js/15zd-modes.js:136` | ================= branchements communs ================= | R7 |
+| `js/15zd-modes.js:170` | l'ancien calcul (points tirés au hasard) est sauté | R7 |
+| `js/15zf-extras.js:190` | nouvelle course : traces effacées, podium refermé | R9 |
+| `js/15zg-phone.js:129` | — | R1 |
+| `js/15zj-strategie.js:180` | départ : échelle de la course, compteurs d'arrêts, carburant de départ sans ravitaillement | R2 |
+| `js/15zk-finitions.js:67` | — | R8 |
+| `js/15zl-accueil.js:80` | — | R7 |
+| `js/15zn-matieres.js:178` | — | R12 |
+| `js/15zq-histoire.js:680` | ----- saisons d'histoire dans les carrières ----- | R6 |
+| `js/15zr-physique2.js:55` | — | R13 |
+| `js/15zs-ingenieur.js:76` | une clé par course : le relevé repart à zéro | R3 |
+| `js/15zx-terre.js:145` | — | R14 |
+| `js/15zy-embranchement.js:133` | — | R6 |
+| `js/15zz-endurance.js:122` | ---------- branchements ---------- | R4 |
+
+## `update` · 18 surcouches
+
+| Fichier:ligne | Ce qu’elle fait (commentaire) | Lot |
+|---|---|---|
+| `js/15i-quick.js:267` | ---------- branchements ---------- | R7 |
+| `js/15l-ambiance.js:340` | — | R12 |
+| `js/15n-race.js:109` | — | R4 |
+| `js/15o-rules2.js:139` | accidentées, sur la piste (pas les voitures arrêtées à leur stand ni celles qui freinent derrière) | R4 |
+| `js/15p-cats2.js:86` | — | R14 |
+| `js/15s-pitlife.js:284` | — | R2 |
+| `js/15u-ui3.js:363` | vibrations : vibreurs et bas-côtés, rapports et rupteur, drapeaux ; disposition recalée de temps en temps (les | R1 |
+| `js/15v-career4.js:201` | — | R5 |
+| `js/15z-incidents.js:331` | cônes renversés (04g-barriers.js) | R4 |
+| `js/15za-joueur.js:85` | — | R7 |
+| `js/15za-joueur.js:97` | — | R7 |
+| `js/15zc-decor.js:135` | — | R12 |
+| `js/15zd-modes.js:143` | — | R7 |
+| `js/15zj-strategie.js:274` | arrêt obligatoire (course rapide) : vérifié en entrant dans le dernier tour, comme la règle des deux gommes | R2 |
+| `js/15zk-finitions.js:248` | ---------- chaque image ---------- | R8 |
+| `js/15zn-matieres.js:180` | — | R12 |
+| `js/15zs-ingenieur.js:73` | relevé seulement | R3 |
+| `js/15zz-endurance.js:134` | — | R4 |
+
+## `updateHud` · 7 surcouches
+
+| Fichier:ligne | Ce qu’elle fait (commentaire) | Lot |
+|---|---|---|
+| `js/15n-race.js:130` | départ arrêté : 5 feux rouges | R1 |
+| `js/15z-incidents.js:334` | bandeau du haut : jaune local près de soi, VSC | R1 |
+| `js/15za-joueur.js:58` | — | R1 |
+| `js/15zd-modes.js:172` | derby : l'affichage montre les survivants et le temps restant à la place des tours | R1 |
+| `js/15zf-extras.js:194` | podium : trois secondes après ton arrivée, à la place du tableau (qui s'affiche ensuite) | R1 |
+| `js/15zg-phone.js:122` | — | R1 |
+| `js/15zk-finitions.js:174` | le bandeau des feux passait devant celui du faux départ : on le montre 1,6 s, puis les feux reviennent | R1 |
+
+## `drawTower` · 1 surcouche
+
+| Fichier:ligne | Ce qu’elle fait (commentaire) | Lot |
+|---|---|---|
+| `js/15za-joueur.js:73` | — | R1 |
+
+## `drawResults` · 11 surcouches
+
+| Fichier:ligne | Ce qu’elle fait (commentaire) | Lot |
+|---|---|---|
+| `js/15i-quick.js:273` | — | R9 |
+| `js/15j-career3.js:157` | — | R9 |
+| `js/15k-careerlife.js:172` | — | R9 |
+| `js/15v-career4.js:269` | — | R9 |
+| `js/15w-modes3.js:449` | résultats : lignes en plus (championnat, semaine, histoire) | R9 |
+| `js/15za-joueur.js:44` | — | R9 |
+| `js/15zd-modes.js:191` | écran d'arrivée : des points (drift) ou des dégâts (derby) pour tout le monde, pas un temps pour le premier | R9 |
+| `js/15zq-histoire.js:617` | — | R9 |
+| `js/15zx-terre.js:171` | — | R9 |
+| `js/15zy-embranchement.js:107` | écran d'arrivée d'une séance : ce que la séance mesure (pas de victoire à aller chercher) | R9 |
+| `js/15zz-endurance.js:185` | arrivée : place dans la classe, relais et temps de conduite | R9 |
+
+## `resultsBack` · 7 surcouches
+
+| Fichier:ligne | Ce qu’elle fait (commentaire) | Lot |
+|---|---|---|
+| `js/15j-career3.js:163` | — | R9 |
+| `js/15k-careerlife.js:177` | — | R9 |
+| `js/15w-modes3.js:479` | — | R9 |
+| `js/15x-editor.js:500` | après un essai : retour à l'éditeur ; un tour bouclé sur ton circuit donne un trophée | R9 |
+| `js/15ze-editor2.js:858` | après un essai : retour au nouvel éditeur | R9 |
+| `js/15zq-histoire.js:634` | — | R9 |
+| `js/15zx-terre.js:191` | — | R9 |
+
+## `render` · 7 surcouches
+
+| Fichier:ligne | Ce qu’elle fait (commentaire) | Lot |
+|---|---|---|
+| `js/15zc-decor.js:140` | — | R12 |
+| `js/15ze-editor2.js:838` | écran opaque : inutile de dessiner la scène dessous | R12 |
+| `js/15zf-extras.js:203` | — | R12 |
+| `js/15zk-finitions.js:75` | — | R12 |
+| `js/15zl-accueil.js:77` | — | R12 |
+| `js/15zm-rendu2.js:168` | chaque image | R12 |
+| `js/15zn-matieres.js:183` | — | R12 |
+
+## `settle` · 6 surcouches
+
+| Fichier:ligne | Ce qu’elle fait (commentaire) | Lot |
+|---|---|---|
+| `js/15j-career3.js:148` | ---------- branchements ---------- | R5 |
+| `js/15k-careerlife.js:190` | — | R5 |
+| `js/15o-rules2.js:182` | IA adaptative : après chaque course, le niveau des adversaires suit tes résultats | R4 |
+| `js/15v-career4.js:264` | résultat de course en mode manager : salaire du pilote | R5 |
+| `js/15zq-histoire.js:702` | — | R6 |
+| `js/15zx-terre.js:155` | fin d'une manche ou du repêchage : pas de points ni d'argent ; la suite de la soirée | R14 |
+
+## `onPlayerLap` · 6 surcouches
+
+| Fichier:ligne | Ce qu’elle fait (commentaire) | Lot |
+|---|---|---|
+| `js/15i-quick.js:269` | — | R7 |
+| `js/15n-race.js:192` | pas de « tour » pendant le lancement | R4 |
+| `js/15w-modes3.js:443` | fantôme reçu battu | R7 |
+| `js/15x-editor.js:512` | — | R7 |
+| `js/15zy-embranchement.js:98` | — | R6 |
+| `js/15zy-embranchement.js:148` | — | R6 |
+
+## Bilan
+
+90 surcouches sur 9 méthodes. Par lot : R1 11 · R2 4 · R3 2 · R4 11 · R5 5 · R6 5 · R7 13 · R8 2 · R9 19 · R12 12 · R13 1 · R14 5.
+
+Le lot R1 commence par `drawTower` et les 7 surcouches de `updateHud`.
