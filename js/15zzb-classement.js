@@ -12,7 +12,7 @@
 const Classement = (() => {
   const PURPLE = '#c77dff';
   const LETTER_EN = { soft: 'S', med: 'M', hard: 'H', rain: 'W' };
-  let held = false, padHeld = false, pinned = false, padR3 = false, fullT = 9, fitN = 99, fitT = -1e9, fitDirty = true;
+  let held = false, padHeld = false, padL3 = false, l3T = 0, pinned = false, padR3 = false, fullT = 9, fitN = 99, fitT = -1e9, fitDirty = true;
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
   const put = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };
   const lapOf = (x) => (x && isFinite(x.lastLap) && x.lastLap > 0 && x.lastLap < 1e6 ? x.lastLap : 0);
@@ -168,7 +168,9 @@ const Classement = (() => {
     const g = typeof Input !== 'undefined' && Input.firstPad ? Input.firstPad() : null;
     if (g) {
       const b = (i) => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5));
-      padHeld = b(10); const r3 = b(11); if (r3 && !padR3 && inRace(G) && !special(G)) setGap(G); padR3 = r3;
+      const l3 = b(10); if (l3 && !padL3) l3T = 0;          // L3 : bref = écran multifonction (R2), maintenu 0,3 s = classement plein écran
+      if (l3) { l3T += dt; padHeld = l3T >= 0.3; } else { if (padL3 && l3T < 0.3 && inRace(G) && typeof MFD !== 'undefined') MFD.toggle(G); padHeld = false; } padL3 = l3;
+      const r3 = b(11); if (r3 && !padR3 && inRace(G) && !special(G)) setGap(G); padR3 = r3;
     } else padHeld = false;
     const el = $('standings'); if (!el) return;
     const on = wanted(G);

@@ -203,6 +203,22 @@ function cornerSpeed(kk, g0, a, r) {
   const vmax2 = kr * (1 + a * (1.69 - AERO_REF)), den = 1 - kr * a / 4900;
   return Math.sqrt(den < 0.08 ? vmax2 : Math.min(kr * (1 - AERO_REF * a) / den, vmax2));
 }
+/* refonte R2 · groupe propulseur, réglé depuis l'écran multifonction (15zzc-mfd.js) ; par défaut tout est neutre (facteur 1) :
+   mode moteur (0 économie, 1 normal, 2 puissance), mélange (0 pauvre, 1 standard, 2 riche) : [vitesse max, accélération, consommation] ;
+   déploiement hybride en Grand Prix et Hypercars (car.ers = batterie 0–100) : 0 récupération (pas d'assistance), 1 équilibré (neutre),
+   2 dépassement (plus de poussée, batterie vidée ~2,7 fois plus vite) ; batterie vide = pas d'assistance. */
+const HYBRID = new Set(['gp', 'hyper']);
+const PU = {
+  ENG: [[0.985, 0.96, 0.93], [1, 1, 1], [1.012, 1.03, 1.08]],
+  MIX: [[0.99, 0.97, 0.85], [1, 1, 1], [1.005, 1.015, 1.12]],
+  fuelK(car) { return PU.ENG[car.eng == null ? 1 : car.eng][2] * PU.MIX[car.mix == null ? 1 : car.mix][2]; },
+  perf(car, out) {
+    const e = car.eng, m = car.mix;
+    if (e != null && e !== 1) { const k = PU.ENG[e]; out.vMax *= k[0]; out.accel *= k[1]; }
+    if (m != null && m !== 1) { const k = PU.MIX[m]; out.vMax *= k[0]; out.accel *= k[1]; }
+    if (car.ers != null) { const d = car.ersMode == null ? 1 : car.ersMode; if (car.ers <= 0 || d === 0) { out.vMax *= 0.985; out.accel *= 0.94; } else if (d === 2) { out.vMax *= 1.015; out.accel *= 1.06; } }
+  }
+};
 function carPerf(car, out) {
   out = out || _perf;
   const P = car.P, z = car.dz, dk = car.draft, tot = car.dmg / 100, f = z.f / 100, r = z.r / 100, s = clamp((z.l + z.rt) / 100, 0, 1);
@@ -228,7 +244,7 @@ function carPerf(car, out) {
   vm *= 1 - 0.0045 * Phys.windK * Weather.head(car);
   out.grip *= g * Track.gripK; out.vMax *= vm; out.accel *= ac; out.brake *= br * clamp(gB * (Track.dirt ? 0.8 : Track.gripK) * Cond.grip * (1 - CFG.tire.gripLoss * Math.pow(car.tire, CFG.tire.exp)), 0.25, 1.5);      // le freinage suit l'adhérence : pluie, glace, terre, pneus froids ou usés (avant : seule la terre battue comptait). L'IA et les aides le savent
   if (car.push || car.tail) out.vMax *= 1 + 0.028 * (car.push || 0) + 0.02 * Math.min(1, car.tail || 0);                                   // poussé par la voiture de derrière (poussette) : le duo va plus vite
-  Mech.perf(car, out, vr);
+  Mech.perf(car, out, vr); PU.perf(car, out);
   return out;
 }
 

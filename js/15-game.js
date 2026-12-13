@@ -273,7 +273,7 @@ const Game = {
   replacePlayer() {          // touche R : remet la voiture sur la piste (voie centrale), à l'arrêt
     const c = this.player; c.place(c.pj.s, clamp(c.pj.lat, -6, 6)); c.draft = 0; ChaseCam.snap();
   },
-  setPause(p) { this.paused = p; $('pause').classList.toggle('on', p); if (p) $('standings').classList.remove('on'); { const q = $('qualy'); if (q) q.style.visibility = p ? 'hidden' : ''; } if (p) this.renderPauseObj(); Sound.hold(p); },      // le bandeau des qualifications passait sur le menu pause (audit 6)
+  setPause(p) { this.paused = p; $('pause').classList.toggle('on', p); if (p) { $('standings').classList.remove('on'); MFD.close(this); } { const q = $('qualy'); if (q) q.style.visibility = p ? 'hidden' : ''; } if (p) this.renderPauseObj(); Sound.hold(p); },      // le bandeau des qualifications passait sur le menu pause (audit 6)
   renderPauseObj() {
     let h = this.sponsors.length ? '<h3>' + T('CONTRATS EN COURS') + '</h3>' : '';      // pas de titre sans contrat (course rapide)
     for (const o of this.sponsors) {
@@ -517,7 +517,7 @@ const Game = {
   aiComp() { if (Weather.wet > 0.3) return this.rand() < 0.85 ? 3 : 1; if (Weather.rain > 0.1 && this.rand() < 0.5) return 3; const r = this.rand(); return r < 0.25 ? 0 : r < 0.75 ? 1 : 2; },
   fuelStep(c, dt) {            // consommation : plein gaz et pleine vitesse = FUEL.rate L/s
     if (!Phys.fuel || c.out || (c.pit && c.pit.stage === 'service')) return;
-    const v = Math.hypot(c.vx, c.vz); c.fuel = Math.max(0, c.fuel - FUEL.rate * RaceK.fuel * (c.P.fuelK || 1) * (0.35 + 0.65 * c.thr) * (0.5 + 0.5 * Math.min(v / 70, 1)) * dt);
+    const v = Math.hypot(c.vx, c.vz); c.fuel = Math.max(0, c.fuel - FUEL.rate * RaceK.fuel * (c.P.fuelK || 1) * PU.fuelK(c) * (0.35 + 0.65 * c.thr) * (0.5 + 0.5 * Math.min(v / 70, 1)) * dt);
   },
   /* carburant à ajouter à l'arrêt : le joueur suit son plan (auto = juste de quoi finir + marge), les adversaires toujours « auto » */
   fuelAdd(c) {
@@ -1274,7 +1274,8 @@ const Game = {
       const f = $('dmgFill'); f.style.width = Math.round(p.dmg) + '%'; f.style.background = UIC.lvl(p.dmg, 35, 70);
     }
     if (this.towerT >= 0.25) { this.towerT = 0; this.drawTower(); }
-    Classement.tick(this, dt);          // classement plein écran (Tab / L3 maintenus), bascule de l'écart (G / R3)
+    Classement.tick(this, dt);
+    MFD.tick(this, dt);          // écran multifonction (refonte R2)          // classement plein écran (Tab / L3 maintenus), bascule de l'écart (G / R3)
     if (R.state === 'finished' && this.resT >= 0.4) { this.resT = 0; this.drawResults(); }
   },
 

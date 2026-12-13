@@ -65,7 +65,7 @@ body.debug #fps,body.showfps #fps{display:block}
 #banner.yel{color:#ffd23f}#banner.go{color:#38e07b}#banner.red{color:#ff5a5a}#banner.fin{color:#ffd23f}
 #banner.blue{color:#4da3ff}#banner.lights{font-style:normal;letter-spacing:.12em;font-size:clamp(40px,11vmin,96px)}          /* OVALIA 3 : drapeau bleu, feux de départ */
 #drsTag{position:fixed;left:50%;bottom:calc(118px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font:800 15px/1 'Barlow Condensed',sans-serif;letter-spacing:.08em;padding:5px 10px;border-radius:6px;background:rgba(11,16,32,.75);color:#7a8399;border:1px solid #25304f;pointer-events:none;z-index:5}
-#drsTag.on{color:#0b1020;background:#38e07b;border-color:#38e07b}
+#drsTag.on{color:#0b1020;background:#38e07b;border-color:#38e07b}#drsTag.ok{color:#38e07b;border-color:#38e07b}
 body.replay #drsTag,body.photo #drsTag{display:none}
 #results,#garage,#settings,#howto,#hub,#newc,#season,#calib,#slots,#setup,#panel,#story{position:fixed;top:0;left:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,18,.72);padding:16px}
 #results.on,#garage.on,#settings.on,#howto.on,#hub.on,#newc.on,#season.on,#calib.on,#slots.on,#setup.on,#panel.on,#story.on{display:flex}
@@ -719,7 +719,7 @@ body.replay #pitPick,body.photo #pitPick{display:none}
 
 /* OVALIA 3 · lot 4 : batterie (formule électrique), points de drift, menu coulissant des catégories fun */
 #feHud{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:rgba(11,16,32,.8);border:1px solid #25304f;border-radius:10px;padding:6px 8px 6px 12px;font:600 14px/1 Barlow,sans-serif;color:#eef2ff;z-index:5}
-#feHud[hidden],#driftHud[hidden]{display:none}#feHud.low span{color:#ff5a5a}#feHud.atk{border-color:#4da3ff}
+#feHud[hidden],#driftHud[hidden]{display:none}#feHud.hyb button{display:none}#feHud.low span{color:#ff5a5a}#feHud.atk{border-color:#4da3ff}
 #feHud button{font:800 14px/1 'Barlow Condensed',sans-serif;letter-spacing:.06em;background:#4da3ff;color:#0b1020;border:0;border-radius:7px;padding:8px 10px;min-height:36px;cursor:pointer}
 #driftHud{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);font:800 italic 28px/1 'Barlow Condensed',sans-serif;color:#f15bb5;text-shadow:0 3px 10px rgba(0,0,0,.6);pointer-events:none;z-index:5}
 #driftHud.hot{color:#ffd23f}
@@ -1173,3 +1173,30 @@ body.inmenu #hradio{display:none}
 #enduBar>b{font:800 13px var(--fd);letter-spacing:.12em;color:#7fd8ff}#enduBar .qchips{margin:0}
 body.endurace #enduClock{display:block}body.endumate #enduBar{display:flex}body.endumate #touch{display:none}
 body.inmenu #enduClock,body.inmenu #enduBar,body.layedit #enduClock,body.layedit #enduBar,body.photo #enduClock,body.photo #enduBar,body.replay #enduClock,body.replay #enduBar,#results.on~#enduClock,#results.on~#enduBar,body.paused #enduBar{display:none}
+/* refonte R2 · écran multifonction */
+#mfd{display:none;position:fixed;right:max(12px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:8;width:min(380px,46vw);max-height:86vh;overflow:hidden;display:none;flex-direction:column;background:rgba(10,14,26,.93);border:1px solid rgba(255,255,255,.16);border-radius:12px;font-size:clamp(11px,1.6vh,13px);font-weight:700;font-variant-numeric:tabular-nums;pointer-events:auto;box-shadow:0 8px 28px rgba(0,0,0,.45)}
+#mfd.on{display:flex}
+#mfd .mh{display:flex;border-bottom:1px solid rgba(255,255,255,.12)}
+#mfd .tab{flex:1;text-align:center;padding:7px 4px;font-size:.82em;letter-spacing:.08em;opacity:.55;cursor:pointer;white-space:nowrap}
+#mfd .tab.on{opacity:1;color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
+#mfd .mb{padding:6px 10px;overflow:hidden}
+#mfd .mr{display:flex;align-items:center;gap:6px;padding:3px 6px;margin:0 -6px;border-radius:6px;line-height:1.5}
+#mfd .mr span{flex:1;opacity:.85}
+#mfd .mr em{font-style:normal;min-width:7.5em;text-align:center;white-space:nowrap}
+#mfd .mr b{width:1.4em;text-align:center;opacity:.35;cursor:pointer}
+#mfd .mr.sel{background:rgba(255,210,63,.18)}#mfd .mr.sel b{opacity:1;color:var(--accent)}
+#mfd .mhint{font-size:.82em;opacity:.65;padding:2px 0 4px}
+#mfd .ms{font-size:.78em;letter-spacing:.08em;opacity:.6;padding:7px 0 2px}
+#mfd .mi{display:flex;justify-content:space-between;gap:10px;line-height:1.5}
+#mfd .mi span{opacity:.75}#mfd .mi b{text-align:right}
+#mfd .mi.on b{color:var(--accent)}#mfd .mi.warn b{color:#ff6b6b}#mfd .mi.ok b{color:#38e07b}
+#mfd .mp{font-style:normal;display:inline-block;width:1.4em;text-align:center;border:1px solid rgba(255,255,255,.35);border-radius:4px}#mfd .mp.on{border-color:var(--accent);color:var(--accent)}
+#mfd .mc{display:inline-block;width:.7em;height:.7em;border-radius:50%;margin-right:5px;vertical-align:-1px}
+#mfd .mg{display:inline-block;width:70px;height:7px;border-radius:4px;background:rgba(255,255,255,.15);vertical-align:1px;overflow:hidden}#mfd .mg i{display:block;height:100%;background:#38e07b}
+#mfd .mt{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:2px 0}
+#mfd .mt div{display:flex;flex-direction:column;align-items:center;border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:2px 0}#mfd .mt div.warn{border-color:#ff6b6b}
+#mfd .mt small{font-size:.75em;opacity:.65}#mfd .mt em{font-style:normal;opacity:.8;font-size:.9em}
+#mfd .mf{font-size:.75em;opacity:.55;text-align:center;padding:5px 8px;border-top:1px solid rgba(255,255,255,.1)}
+body.mfd #relative{display:none!important}
+body.replay #mfd,body.photo #mfd{display:none!important}
+body.mfd #minimap{visibility:hidden}
