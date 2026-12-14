@@ -84,7 +84,7 @@ function contentBody(kind, bodyHex, accentHex, lv) {
   const wheel = (x, z, r, w, fl) => {          // fl (lot 10) : jante presque à fleur du pneu (2 cm au lieu de 8), comme les monoplaces du lot 9
     S.makeScale(w / 0.34, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x, r, z)); B.addGeo(wheelG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0);
     const rx = x + Math.sign(x) * (w / 2 - (fl ? 0.16 : 0.1)); S.makeScale(1, r / 0.33, r / 0.33).premultiply(M.makeTranslation(rx, r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0);
-    if (typeof rimSpokes === 'function') { rimSpokes(B, M, rx + Math.sign(x) * 0.185, r, z, r * 0.6, hub); WHEEL_LOG.push({ x: rx + Math.sign(x) * 0.16, y: r, z, r: r * 0.52, xi: x - Math.sign(x) * w / 2 }); }
+    if (typeof rimSpokes === 'function') { rimSpokes(B, M, rx + Math.sign(x) * 0.185, r, z, r * 0.6, hub); WHEEL_LOG.push({ x: rx + Math.sign(x) * 0.16, y: r, z, r: r * 0.52, xi: x - Math.sign(x) * w / 2 }); } CarFinish.tyreBand(B, x + Math.sign(x) * w / 2, r, z);
   };
   const head = (x, y, z, s, always) => { HEAD_LOG = [x, y, z];          // casque : toujours visible dans un cockpit ouvert
     if (!always) { if (typeof helmet === 'function') helmet(B, x, y, z, s, acc); return; }
@@ -121,8 +121,21 @@ function contentBody(kind, bodyHex, accentHex, lv) {
     g = lodBox(0.6, 0.5, 1.6, 'cab', 0.14); deform(g, (p) => { if (p.y > 0) p.x *= 0.7; if (p.z > 0 && p.y > 0) p.y -= 0.2 * (p.z / 0.8); });
     B.addGeo(g, M.makeTranslation(0, 0.78, -1.2), () => body);
     box(0.48, 0.05, 0.8, 0, 0.68, -0.15, dark, 0);
-    box(1.9, 0.05, 0.45, 0, 0.12, 2.35, acc, 0, 2); for (const sx of [-1, 1]) box(0.04, 0.2, 0.5, sx * 0.95, 0.2, 2.35, acc, 0, 2);
-    box(1.2, 0.05, 0.45, 0, 1.02, -2.25, acc, 0, 1); for (const sx of [-1, 1]) box(0.04, 0.42, 0.55, sx * 0.6, 0.84, -2.25, acc, 0, 1);
+    if (CarLOD.lv < 1) { box(1.9, 0.05, 0.45, 0, 0.12, 2.35, acc, 0, 2); box(1.2, 0.05, 0.45, 0, 1.02, -2.25, acc, 0, 1); }
+    else {          // R12 : écran de protection (vitre bombée dans un cadre), ailerons profilés, fond plat, protections des roues arrière, suspensions
+      const sg = new THREE.BoxGeometry(0.6, 0.012, 0.46, 6, 1, 3), sp = sg.attributes.position; for (let i = 0; i < sp.count; i++) { const x = sp.getX(i); sp.setY(i, sp.getY(i) - 0.5 * x * x); }
+      B.addGeo(sg, new THREE.Matrix4().makeTranslation(0, 0.86, 0.16).multiply(new THREE.Matrix4().makeRotationX(0.85)), () => glass, 0);
+      CarFinish.tube(B, [[-0.29, 0.69, 0.33], [-0.2, 1.0, 0.0], [0, 1.03, -0.05], [0.2, 1.0, 0.0], [0.29, 0.69, 0.33]], 0.022, dark); CarFinish.tube(B, [[0, 0.66, 0.42], [0, 0.85, 0.2], [0, 1.03, -0.05]], 0.018, dark);
+      CarFinish.wing(B, 1.9, 0.45, 0.045, 0, 0.12, 2.35, 0.05, acc, 2); for (const sx of [-1, 1]) CarFinish.wing(B, 0.6, 0.16, 0.03, sx * 0.62, 0.17, 2.22, 0.35, acc, 2);
+      CarFinish.wing(B, 1.2, 0.42, 0.05, 0, 1.02, -2.27, 0.12, acc, 1); CarFinish.wing(B, 1.16, 0.15, 0.03, 0, 1.1, -2.14, 0.5, dark, 1); box(0.05, 0.36, 0.1, 0, 0.84, -2.2, dark, 0, 1);
+      box(1.3, 0.025, 2.6, 0, 0.08, -0.4, dark, 0);
+      for (const sx of [-1, 1]) {
+        box(0.2, 0.26, 0.42, sx * 0.92, 0.3, -1.98, dark, 0);
+        for (const [zz, ww] of [[1.55, 0.75], [-1.45, 0.7]]) { CarFinish.bar(B, [sx * 0.24, 0.44, zz + 0.14], [sx * ww, 0.42, zz], 0.026, dark); CarFinish.bar(B, [sx * 0.24, 0.44, zz - 0.14], [sx * ww, 0.42, zz], 0.026, dark); CarFinish.bar(B, [sx * 0.24, 0.28, zz + 0.15], [sx * ww, 0.24, zz], 0.026, dark); CarFinish.bar(B, [sx * 0.24, 0.28, zz - 0.15], [sx * ww, 0.24, zz], 0.026, dark); }
+      }
+    }
+    for (const sx of [-1, 1]) box(0.04, 0.2, 0.5, sx * 0.95, 0.2, 2.35, acc, 0, 2);
+    for (const sx of [-1, 1]) box(0.04, 0.42, 0.55, sx * 0.6, 0.84, -2.25, acc, 0, 1);
     for (const sx of [-1, 1]) { wheel(sx * 0.92, 1.55, 0.31, 0.34); wheel(sx * 0.92, -1.45, 0.34, 0.42); box(0.12, 0.07, 0.08, sx * 0.42, 0.78, 0.25, dark, 0, sx > 0 ? 3 : 4); }
     head(0, 0.8, -0.25, 0.9, true);
   } else {                                                       // GT : large et basse, cabine fuyante, aileron sur mâts
@@ -132,7 +145,15 @@ function contentBody(kind, bodyHex, accentHex, lv) {
     B.addGeo(g, M.makeTranslation(0, 0.44, 0), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.3, 0.5));
     g = lodBox(1.4, 0.42, 2.1, 'cab', 0.16); deform(g, (p) => { if (p.y > 0) { p.x *= 0.78; if (p.z > 0) p.z -= 0.6 * (p.z / 1.05); else p.z += 0.55 * (-p.z / 1.05); } });
     B.addGeo(g, M.makeTranslation(0, 0.88, -0.2), (cx, cy, cz, nx, ny) => (ny > 0.65 ? body : ny < -0.5 ? dark : glass));
-    box(1.8, 0.05, 0.4, 0, 1.14, -2.0, acc, 0, 1); for (const sx of [-1, 1]) box(0.05, 0.36, 0.12, sx * 0.5, 0.94, -1.95, dark, 0, 1);
+    if (CarLOD.lv < 1) box(1.8, 0.05, 0.4, 0, 1.14, -2.0, acc, 0, 1);
+    else {          // R12 : aileron profilé sur mâts en col de cygne, dérives, ailes élargies, ailettes de plongée, ouïes du capot, diffuseur
+      CarFinish.wing(B, 1.8, 0.38, 0.05, 0, 1.14, -2.02, 0.12, acc, 1); for (const sx of [-1, 1]) box(0.03, 0.22, 0.44, sx * 0.91, 1.12, -2.02, dark, 0, 1);
+      for (const sx of [-1, 1]) { box(0.06, 0.05, 0.3, sx * 0.5, 1.2, -1.9, dark, 0, 1);
+        for (const zz of [1.35, -1.35]) { const g2 = CarFinish.rbox(0.32, 0.24, 1.0, 0.1); deform(g2, (p) => { if (p.y < 0) p.x *= 0.7; }); B.addGeo(g2, M.makeTranslation(sx * 0.86, 0.6, zz), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.3, 0.5), 1); }
+        box(0.24, 0.014, 0.12, sx * 0.86, 0.34, 2.02, dark, 0, 2); for (let k = 0; k < 3; k++) box(0.34, 0.01, 0.03, sx * 0.42, 0.665 - k * 0.012, 1.45 - k * 0.09, dark, 0); }
+      for (let k = -2; k <= 2; k++) box(0.016, 0.14, 0.36, k * 0.3, 0.2, -2.1, dark, 0);
+    }
+    for (const sx of [-1, 1]) box(0.05, 0.36, 0.12, sx * 0.5, 0.94, -1.95, dark, 0, 1);
     box(1.96, 0.04, 0.3, 0, 0.12, 2.1, dark, 0, 2);
     for (const sx of [-1, 1]) { wheel(sx * 0.79, 1.35, 0.34, 0.36, 1); wheel(sx * 0.775, -1.35, 0.35, 0.4, 1); box(0.18, 0.1, 0.1, sx * 0.85, 0.85, 0.5, dark, 0, sx > 0 ? 3 : 4); box(0.42, 0.08, 0.06, sx * 0.6, 0.45, 2.22, [0.9, 0.95, 1], 0); box(0.6, 0.07, 0.06, sx * 0.5, 0.58, -2.24, TAIL, 0); }
     head(0.32, 0.86, -0.25, 0.9, false);

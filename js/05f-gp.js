@@ -27,7 +27,7 @@ function gpBody(kind, bodyHex, accentHex, lv) {
   const wheel = (x, z, r, w, fl) => {          // fl (lot 9) : jante presque à fleur du pneu (2 cm au lieu de 8), pour les monoplaces à leur largeur réelle
     S.makeScale(w / 0.34, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x, r, z)); B.addGeo(wheelG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0);
     const rx = x + Math.sign(x) * (w / 2 - (fl ? 0.16 : 0.1)); S.makeScale(1, r / 0.33, r / 0.33).premultiply(M.makeTranslation(rx, r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0);
-    rimSpokes(B, M, rx + Math.sign(x) * 0.185, r, z, r * 0.6, hub); WHEEL_LOG.push({ x: rx + Math.sign(x) * 0.16, y: r, z, r: r * 0.52, xi: x - Math.sign(x) * w / 2 });
+    rimSpokes(B, M, rx + Math.sign(x) * 0.185, r, z, r * 0.6, hub); WHEEL_LOG.push({ x: rx + Math.sign(x) * 0.16, y: r, z, r: r * 0.52, xi: x - Math.sign(x) * w / 2 }); CarFinish.tyreBand(B, x + Math.sign(x) * w / 2, r, z);
   };
   const head = (x, y, z, s) => { HEAD_LOG = [x, y, z]; const hcol = helmCol(acc), H = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y, z)); B.addGeo(new THREE.SphereGeometry(0.16, CarLOD.lv >= 2 ? 10 : 6, CarLOD.lv >= 2 ? 8 : 4), H, (cx, cy, cz, nx, ny, nz) => (nz > 0.45 && Math.abs(ny) < 0.45 ? dark : hcol), 0); };
   if (kind === 'f1' || kind === 'fr') {
@@ -44,18 +44,41 @@ function gpBody(kind, bodyHex, accentHex, lv) {
     for (const sx of [-1, 1]) {          // pontons : creusés vers le bas, fuyants vers l'arrière (ils passent devant les roues arrière)
       g = lodBox(gp ? 0.5 : 0.42, gp ? 0.34 : 0.3, gp ? 1.9 : 1.5, 'shell', 0.12);
       deform(g, (p) => { if (p.y < 0) p.x *= 0.75; if (p.z < -0.3) { const t = Math.min((-p.z - 0.3) / 0.65, 1); p.y *= 1 - 0.25 * t; p.x = p.x * (1 - 0.45 * t) - sx * 0.1 * t; } });
-      B.addGeo(g, M.makeTranslation(sx * (gp ? 0.6 : 0.52), 0.32, gp ? -0.35 : -0.3), (cx, cy, cz, nx, ny) => (ny > 0.5 ? body : ny < -0.5 ? dark : acc), 1);
+      B.addGeo(g, M.makeTranslation(sx * (gp ? 0.6 : 0.52), 0.32, gp ? -0.35 : -0.3), (cx, cy, cz, nx, ny, nz) => (nz > 0.7 && CarLOD.lv >= 1 ? dark : ny > 0.5 ? body : ny < -0.5 ? dark : acc), 1);          // R12 : entrée des radiateurs
     }
     g = lodBox(gp ? 0.42 : 0.36, gp ? 0.42 : 0.36, gp ? 1.7 : 1.3, 'cab', 0.12); deform(g, (p) => { if (p.y > 0) p.x *= 0.7; if (p.z > 0 && p.y > 0) p.y -= 0.25 * (p.z / 0.75); if (p.z < -0.3) p.y *= 0.85; });
     B.addGeo(g, M.makeTranslation(0, gp ? 0.74 : 0.7, gp ? -1.15 : -0.95), () => body);                         // prise d'air au-dessus du pilote, capot moteur
     box(0.44, 0.05, 0.75, 0, 0.6, -0.05, dark, 0);                                                              // ouverture du cockpit
-    for (const sx of [-1, 1]) box(0.05, 0.05, 0.62, sx * 0.24, 0.86, 0.02, dark, 0); box(0.05, 0.3, 0.05, 0, 0.72, 0.34, dark, 0); box(0.5, 0.05, 0.05, 0, 0.87, -0.29, dark, 0);      // arceau de protection
+    if (CarLOD.lv < 1) { for (const sx of [-1, 1]) box(0.05, 0.05, 0.62, sx * 0.24, 0.86, 0.02, dark, 0); box(0.05, 0.3, 0.05, 0, 0.72, 0.34, dark, 0); box(0.5, 0.05, 0.05, 0, 0.87, -0.29, dark, 0); }      // arceau de protection
+    else {          // R12 : halo en tube (pilier central devant le pilote, boucle au-dessus du cockpit, fixations derrière lui)
+      const hy = gp ? 0 : -0.02;
+      CarFinish.tube(B, [[0, 0.55 + hy, 0.52], [0, 0.74 + hy, 0.42], [0, 0.88 + hy, 0.3]], 0.028, dark);
+      for (const sx of [-1, 1]) CarFinish.tube(B, [[0, 0.88 + hy, 0.3], [sx * 0.16, 0.9 + hy, 0.2], [sx * 0.245, 0.89 + hy, 0.0], [sx * 0.255, 0.86 + hy, -0.2], [sx * 0.24, 0.62 + hy, -0.36]], 0.03, dark);
+      CarFinish.wing(B, 0.44, 0.34, 0.03, 0, 0.11, 2.3, 0, dark);          // dessous du nez
+      box(gp ? 1.42 : 1.26, 0.025, gp ? 2.7 : 2.2, 0, 0.075, -0.35, dark, 0); for (const sx of [-1, 1]) box(0.02, 0.07, gp ? 2.4 : 1.9, sx * (gp ? 0.71 : 0.63), 0.11, -0.35, dark, 0);          // fond plat et ses bords
+      const zf = gp ? 1.85 : 1.4, zr = gp ? -1.75 : -1.35, wf = gp ? 0.645 : 0.655, wr = gp ? 0.555 : 0.565;          // suspensions : triangles avant et arrière, biellette
+      for (const sx of [-1, 1]) {
+        for (const [y0, y1, dz] of [[0.44, 0.44, 0.14], [0.3, 0.26, 0.16]]) { CarFinish.bar(B, [sx * 0.2, y0, zf + dz], [sx * wf, y1, zf], 0.026, dark); CarFinish.bar(B, [sx * 0.2, y0, zf - dz], [sx * wf, y1, zf], 0.026, dark); }
+        CarFinish.bar(B, [sx * 0.2, 0.52, zf - 0.05], [sx * wf, 0.3, zf], 0.022, dark);
+        for (const [y0, y1, dz] of [[0.5, 0.48, 0.14], [0.3, 0.26, 0.16]]) { CarFinish.bar(B, [sx * 0.26, y0, zr + dz], [sx * wr, y1, zr], 0.026, dark); CarFinish.bar(B, [sx * 0.26, y0, zr - dz], [sx * wr, y1, zr], 0.026, dark); }
+      }
+      B.addGeo(CarFinish.rbox(0.24, 0.2, 0.36, 0.07), M.makeTranslation(0, 0.9, -0.52), (cx, cy, cz, nx, ny, nz) => (nz > 0.6 ? dark : body), 1);          // prise d'air au-dessus de la tête du pilote
+      box(0.13, 0.035, 0.07, 0, 1.015, -0.58, acc, 0);          // caméra embarquée
+      box(0.02, 0.2, 0.86, 0, 0.94, -1.72, body, 0);          // dérive sur le capot moteur
+    }
     if (gp) {          // aileron avant à deux éléments sur toute la largeur ; aileron arrière à deux éléments (le volet du haut ne bouge pas encore : l'aileron mobile agit sur la vitesse, 15n-race.js)
-      box(1.95, 0.04, 0.42, 0, 0.1, 2.6, acc, 0, 2); box(1.85, 0.04, 0.22, 0, 0.17, 2.46, acc, 0, 2); for (const sx of [-1, 1]) box(0.04, 0.22, 0.5, sx * 0.955, 0.18, 2.56, dark, 0, 2);
-      box(1.0, 0.05, 0.38, 0, 0.78, -2.6, acc, 0, 1); box(0.96, 0.04, 0.2, 0, 0.9, -2.55, acc, 0, 1); for (const sx of [-1, 1]) box(0.04, 0.44, 0.56, sx * 0.52, 0.76, -2.53, acc, 0, 1);
+      if (CarLOD.lv < 1) { box(1.95, 0.04, 0.42, 0, 0.1, 2.6, acc, 0, 2); box(1.85, 0.04, 0.22, 0, 0.17, 2.46, acc, 0, 2); }
+      else {          // R12 : aileron avant à 4 éléments profilés qui remontent vers les dérives ; aileron arrière : plan principal, volet mobile, petit aileron bas
+        CarFinish.wing(B, 1.95, 0.42, 0.04, 0, 0.1, 2.6, 0.05, acc, 2);
+        for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) CarFinish.wing(B, 0.66 - k * 0.04, 0.2 - k * 0.035, 0.03, sx * (0.6 + k * 0.02), 0.15 + k * 0.045, 2.46 - k * 0.09, 0.22 + k * 0.2, k === 2 ? dark : acc, 2);
+      }
+      for (const sx of [-1, 1]) box(0.04, 0.22, 0.5, sx * 0.955, 0.18, 2.56, dark, 0, 2);
+      if (CarLOD.lv < 1) { box(1.0, 0.05, 0.38, 0, 0.78, -2.6, acc, 0, 1); box(0.96, 0.04, 0.2, 0, 0.9, -2.55, acc, 0, 1); }
+      else { CarFinish.wing(B, 1.0, 0.36, 0.045, 0, 0.79, -2.62, 0.14, acc, 1); CarFinish.wing(B, 0.98, 0.2, 0.03, 0, 0.92, -2.5, 0.55, acc, 1); CarFinish.wing(B, 0.72, 0.17, 0.03, 0, 0.42, -2.52, 0.25, dark, 1); box(0.04, 0.42, 0.1, 0, 0.58, -2.5, dark, 0, 1); }
+      for (const sx of [-1, 1]) box(0.04, 0.44, 0.56, sx * 0.52, 0.76, -2.53, acc, 0, 1);
       for (const sx of [-1, 1]) { wheel(sx * 0.8, zF, 0.36, 0.305, 1); wheel(sx * 0.76, zR, 0.36, 0.405, 1); box(0.12, 0.07, 0.08, sx * 0.4, 0.74, 0.22, dark, 0, sx > 0 ? 3 : 4); }
     } else {          // Formule régionale : un seul élément devant et derrière, plus étroits que les voies
-      box(1.62, 0.04, 0.36, 0, 0.1, 2.24, acc, 0, 2); box(1.5, 0.03, 0.14, 0, 0.15, 2.12, acc, 0, 2); for (const sx of [-1, 1]) box(0.04, 0.18, 0.4, sx * 0.81, 0.16, 2.22, dark, 0, 2);
+      if (CarLOD.lv < 1) { box(1.62, 0.04, 0.36, 0, 0.1, 2.24, acc, 0, 2); box(1.5, 0.03, 0.14, 0, 0.15, 2.12, acc, 0, 2); } else { CarFinish.wing(B, 1.62, 0.36, 0.04, 0, 0.1, 2.24, 0.05, acc, 2); CarFinish.wing(B, 1.5, 0.15, 0.03, 0, 0.16, 2.1, 0.3, acc, 2); } for (const sx of [-1, 1]) box(0.04, 0.18, 0.4, sx * 0.81, 0.16, 2.22, dark, 0, 2);
       box(0.9, 0.05, 0.32, 0, 0.8, -2.18, acc, 0, 1); for (const sx of [-1, 1]) box(0.04, 0.36, 0.46, sx * 0.47, 0.74, -2.15, acc, 0, 1); box(0.05, 0.3, 0.05, 0, 0.6, -2.12, dark, 0, 1);
       for (const sx of [-1, 1]) { wheel(sx * 0.77, zF, 0.28, 0.23, 1); wheel(sx * 0.725, zR, 0.29, 0.32, 1); box(0.1, 0.06, 0.07, sx * 0.38, 0.72, 0.2, dark, 0, sx > 0 ? 3 : 4); }
     }
@@ -68,9 +91,16 @@ function gpBody(kind, bodyHex, accentHex, lv) {
     for (const sx of [-1, 1]) for (const sz of [1.5, -1.5]) { g = lodBox(0.6, 0.26, 1.2, 'shell', 0.12); B.addGeo(g, M.makeTranslation(sx * 0.62, 0.62, sz), (cx, cy, cz, nx, ny) => (ny > 0.5 ? body : ny < -0.5 ? dark : acc), 1); }
     g = lodBox(1.05, 0.44, 1.9, 'cab', 0.18); deform(g, (p) => { if (p.y > 0) { p.x *= 0.76; if (p.z > 0) p.z -= 0.55 * (p.z / 0.95); else p.z += 0.4 * (-p.z / 0.95); } });
     B.addGeo(g, M.makeTranslation(0, 0.74, -0.15), (cx, cy, cz, nx, ny) => (ny > 0.65 ? body : ny < -0.5 ? dark : glass));
-    box(0.05, 0.42, 1.5, 0, 0.82, -1.55, body, 0, 1); box(1.8, 0.05, 0.45, 0, 1.06, -2.1, acc, 0, 1); for (const sx of [-1, 1]) box(0.04, 0.4, 0.55, sx * 0.9, 0.9, -2.1, acc, 0, 1);
+    box(0.05, 0.42, 1.5, 0, 0.82, -1.55, body, 0, 1);
+    if (CarLOD.lv < 1) box(1.8, 0.05, 0.45, 0, 1.06, -2.1, acc, 0, 1); else { CarFinish.wing(B, 1.8, 0.42, 0.05, 0, 1.05, -2.12, 0.12, acc, 1); CarFinish.wing(B, 1.76, 0.16, 0.03, 0, 1.13, -2.0, 0.5, dark, 1); }
+    for (const sx of [-1, 1]) box(0.04, 0.4, 0.55, sx * 0.9, 0.9, -2.1, acc, 0, 1);
     box(1.84, 0.04, 0.3, 0, 0.1, 2.2, dark, 0, 2);
-    for (const sx of [-1, 1]) { wheel(sx * 0.73, 1.5, 0.34, 0.34, 1); wheel(sx * 0.71, -1.5, 0.35, 0.38, 1); box(0.16, 0.08, 0.1, sx * 0.55, 0.92, 0.35, dark, 0, sx > 0 ? 3 : 4); box(0.4, 0.07, 0.06, sx * 0.64, 0.55, 2.28, [0.9, 0.95, 1], 0); box(0.7, 0.06, 0.06, sx * 0.45, 0.62, -2.33, [1, 0.12, 0.12], 0); }
+    for (const sx of [-1, 1]) { wheel(sx * 0.73, 1.5, 0.34, 0.34, 1); wheel(sx * 0.71, -1.5, 0.35, 0.38, 1); box(0.16, 0.08, 0.1, sx * 0.55, 0.92, 0.35, dark, 0, sx > 0 ? 3 : 4); box(0.4, 0.07, 0.06, sx * 0.64, 0.55, 2.28, [0.9, 0.95, 1], 0); if (CarLOD.lv < 1) box(0.7, 0.06, 0.06, sx * 0.45, 0.62, -2.33, [1, 0.12, 0.12], 0); }
+    if (CarLOD.lv >= 1) {          // R12 : bandeau de feux arrière sur toute la largeur, feux de jour verticaux, ailettes de plongée, ouïes des ailes, diffuseur
+      box(1.62, 0.035, 0.04, 0, 0.62, -2.35, [1, 0.12, 0.12], 0);
+      for (const sx of [-1, 1]) { box(0.035, 0.13, 0.03, sx * 0.78, 0.5, 2.27, [0.9, 0.95, 1], 0); box(0.2, 0.014, 0.13, sx * 0.84, 0.36, 2.08, dark, 0, 2); for (let k = 0; k < 4; k++) box(0.42, 0.01, 0.028, sx * 0.62, 0.755, 1.12 + k * 0.07, dark, 0); }
+      for (let k = -2; k <= 2; k++) box(0.016, 0.16, 0.42, k * 0.26, 0.2, -2.2, dark, 0);
+    }
     helmet(B, 0.25, 0.76, -0.15, 0.85, acc);
   }
   return B.build();

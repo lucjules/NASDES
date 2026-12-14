@@ -79,9 +79,10 @@ const Look = (() => {
     R.shadowMap.enabled = shadowsOn; R.shadowMap.type = THREE.PCFShadowMap; sun.castShadow = shadowsOn;
     if (shadowsOn) { const ms = l >= 4 ? 4096 : l >= 3 ? 2048 : 1024, ext = l >= 3 ? 115 : 70; if (sun.shadow.mapSize.x !== ms && sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.mapSize.set(ms, ms); const c = sun.shadow.camera; c.left = c.bottom = -ext; c.right = c.top = ext; c.near = 10; c.far = 700; c.updateProjectionMatrix(); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.04; if (!sun.target.parent) G.scene.add(sun.target); }
     // reflets de la peinture (qualité haute)
-    if (l >= 2 && !paintStd) { paintStd = new THREE.MeshPhysicalMaterial({ vertexColors: true, metalness: 0.28, roughness: 0.36, envMap: envMap(R), envMapIntensity: 0.9 }); }
+    if (l >= 2 && !paintStd) { paintStd = CarFinish.patch(new THREE.MeshPhysicalMaterial({ vertexColors: true, metalness: 0.28, roughness: 0.36, envMap: envMap(R), envMapIntensity: 0.9 })); }          // R12 : matières par sommet (05n-finition.js)
     if (paintStd) { const cc = l >= 2 && G.profile && G.profile.opt && G.profile.opt.r2 !== 0 ? 1 : 0; if (paintStd.clearcoat !== cc) { paintStd.clearcoat = cc; paintStd.clearcoatRoughness = 0.05; paintStd.metalness = cc ? 0.2 : 0.28; paintStd.roughness = cc ? 0.44 : 0.36; } }          // Rendu 2027 : vernis sur la peinture (couche brillante par-dessus une base plus douce)
-    for (const c of G.cars.concat(PaceCar.car ? [PaceCar.car] : [])) { c.bodyMesh.material = l >= 2 && paintStd ? paintStd : carMat; c.bodyMesh.castShadow = shadowsOn; }
+    const cm = l >= 2 && paintStd ? paintStd : l >= 1 ? CarFinish.midMat(R) : carMat; CarFinish.env(env || envMap(R));          // R12 : Moyen a la peinture à reflets
+    for (const c of G.cars.concat(PaceCar.car ? [PaceCar.car] : [])) { c.bodyMesh.material = cm; c.bodyMesh.castShadow = shadowsOn; }
     G.blobs.visible = !shadowsOn;
     if (typeof Mat !== 'undefined') Mat.apply(G, l);          // matières du décor (15zn-matieres.js)
     G.scene.traverse((o) => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; });
@@ -97,7 +98,7 @@ const Look = (() => {
     if (G && G.sun && !shadowsOn) { G.sun.position.copy(G.sun.target.position).add(SOFF); G.sun.updateMatrixWorld(); }
   }
   /* reflets : une autre carte d'environnement (Rendu 2027 : le ciel de la manche) ; null : le ciel fixe d'origine */
-  function setEnv(t) { env = t || envBase; }
+  function setEnv(t) { env = t || envBase; if (typeof CarFinish !== 'undefined') CarFinish.env(env); }
   function update(G) {
     if (!shadowsOn) return; const p = G.player, sun = G.sun, cam = G.camera, c = sun.shadow.camera;
     const fx = cam.position.x + (p.x - cam.position.x) * 0.6, fz = cam.position.z + (p.z - cam.position.z) * 0.6;

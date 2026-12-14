@@ -68,13 +68,14 @@ const GLASS_MAT = new THREE.MeshStandardMaterial({ color: 0x2a3a4c, roughness: 0
 function splitGlass(car) {
   if (car.glassMesh) { car.pivot.remove(car.glassMesh); car.glassMesh.geometry.dispose(); car.glassMesh = null; }
   if (CarLOD.lv < 3) return;
-  const g = car.bodyMesh.geometry, P = g.attributes.position.array, Cc = g.attributes.color.array, mk = g.userData.mask, pq = g.userData.part, n = P.length / 9;
+  const g = car.bodyMesh.geometry, P = g.attributes.position.array, Cc = g.attributes.color.array, mk = g.userData.mask, pq = g.userData.part, n = P.length / 9, A = g.attributes.aMtl ? g.attributes.aMtl.array : null, kept = new Int32Array(n + 1);
   const isG = (o) => { for (let k = 0; k < 3; k++) { const b = o + k * 3; if (Math.abs(Cc[b] - GLASS_LIN[0]) > 2e-3 || Math.abs(Cc[b + 1] - GLASS_LIN[1]) > 2e-3 || Math.abs(Cc[b + 2] - GLASS_LIN[2]) > 2e-3) return false; } return true; };
-  const bp = [], bc = [], bm = [], bq = [], gp = [];
-  for (let t = 0; t < n; t++) { const o = t * 9; if (isG(o)) { for (let k = 0; k < 9; k++) gp.push(P[o + k]); continue; } for (let k = 0; k < 9; k++) { bp.push(P[o + k]); bc.push(Cc[o + k]); } for (let k = 0; k < 3; k++) { bm.push(mk ? mk[t * 3 + k] : 1); bq.push(pq ? pq[t * 3 + k] : 0); } }
+  const bp = [], bc = [], bm = [], bq = [], gp = [], ba = [];
+  for (let t = 0; t < n; t++) { const o = t * 9; kept[t + 1] = kept[t]; if (isG(o)) { for (let k = 0; k < 9; k++) gp.push(P[o + k]); continue; } kept[t + 1]++; for (let k = 0; k < 9; k++) { bp.push(P[o + k]); bc.push(Cc[o + k]); } for (let k = 0; k < 3; k++) { bm.push(mk ? mk[t * 3 + k] : 1); bq.push(pq ? pq[t * 3 + k] : 0); if (A) ba.push(A[t * 3 + k]); } }
   if (!gp.length) return;
   const nb = new THREE.BufferGeometry(); nb.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3)); nb.setAttribute('color', new THREE.Float32BufferAttribute(bc, 3)); nb.computeVertexNormals();
   nb.userData.mask = new Float32Array(bm); nb.userData.part = new Uint8Array(bq);
+  if (A) { nb.setAttribute('aMtl', new THREE.Float32BufferAttribute(ba, 1)); if (g.userData.bands) nb.userData.bands = g.userData.bands.map(([s, c]) => [kept[s / 3] * 3, c]); CarFinish.prep(nb); }          // R12 : matières, bandes des pneus, normales lissées
   g.dispose(); car.geo = nb; car.bodyMesh.geometry = nb;
   car.restPos = nb.attributes.position.array.slice(); car.baseCol = nb.attributes.color.array.slice(); car.dentAmt = new Float32Array(nb.attributes.position.count);
   const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3)); gg.computeVertexNormals();

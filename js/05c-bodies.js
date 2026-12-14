@@ -33,12 +33,22 @@ function buildBody(kind, bodyHex, accentHex, lv) {
   if (!kind || kind === 'stock') return buildCarGeometry(bodyHex, accentHex, lv);
   const body = rgb(bodyHex), acc = rgb(accentHex), dark = [0.07, 0.08, 0.1], glass = [0.13, 0.19, 0.27], tire = [0.05, 0.05, 0.06], hub = lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : [0.62, 0.65, 0.7], chrome = [0.82, 0.84, 0.88], flank = [0.1, 0.1, 0.12];
   const B = new GeoBuilder(), M = new THREE.Matrix4(), S = new THREE.Matrix4(), box = (w, h, l, x, y, z, col, mask, part) => B.addGeo(mask ? lodBox(w, h, l, 'shell', 0.12) : new THREE.BoxGeometry(w, h, l), M.makeTranslation(x, y, z), typeof col === 'function' ? col : () => col, mask ? 1 : 0, part);
-  const wheel = (x, z, r, w, fl) => { S.makeScale(w / 0.34, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x, r, z)); B.addGeo(wheelG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0); S.makeScale(1, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x + Math.sign(x) * (w / 2 - (fl ? 0.16 : 0.1)), r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0); const rx = x + Math.sign(x) * (w / 2 - (fl ? 0.16 : 0.1)); rimSpokes(B, M, rx + Math.sign(x) * 0.185, r, z, r * 0.6, hub); WHEEL_LOG.push({ x: rx + Math.sign(x) * 0.16, y: r, z, r: r * 0.52, xi: x - Math.sign(x) * w / 2 }); };
+  const wheel = (x, z, r, w, fl) => { S.makeScale(w / 0.34, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x, r, z)); B.addGeo(wheelG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0); S.makeScale(1, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x + Math.sign(x) * (w / 2 - (fl ? 0.16 : 0.1)), r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0); const rx = x + Math.sign(x) * (w / 2 - (fl ? 0.16 : 0.1)); rimSpokes(B, M, rx + Math.sign(x) * 0.185, r, z, r * 0.6, hub); WHEEL_LOG.push({ x: rx + Math.sign(x) * 0.16, y: r, z, r: r * 0.52, xi: x - Math.sign(x) * w / 2 }); CarFinish.tyreBand(B, x + Math.sign(x) * w / 2, r, z); };
   const side = bodyColorFn(lv.pat || 'stripe', body, acc, dark, kind === 'truck' ? 0.6 : kind === 'hyper' ? 0.3 : 0.45, kind === 'truck' ? 0.9 : kind === 'hyper' ? 0.5 : 0.66);
   if (kind === 'truck') {
     box(2.04, 0.95, 5.5, 0, 0.78, 0, side, 1);                                           // châssis + benne
-    box(1.96, 0.85, 1.9, 0, 1.68, 0.55, (cx, cy, cz, nx, ny, nz) => (ny > 0.6 ? body : nz > 0.5 || Math.abs(nx) > 0.5 ? glass : dark), 1);   // cabine
+    if (CarLOD.lv < 1) box(1.96, 0.85, 1.9, 0, 1.68, 0.55, (cx, cy, cz, nx, ny, nz) => (ny > 0.6 ? body : nz > 0.5 || Math.abs(nx) > 0.5 ? glass : dark), 1);   // cabine
+    else {          // R12 : cabine au pare-brise incliné, vitres en haut seulement, portières et montants à la couleur de la caisse
+      const g = lodBox(1.96, 0.85, 1.9, 'cab', 0.12); deform(g, (p) => { if (p.y > 0) { p.x *= 0.95; if (p.z > 0) p.z -= 0.42 * (p.y / 0.425) * (p.z / 0.95); } });
+      B.addGeo(g, M.makeTranslation(0, 1.68, 0.55), (cx, cy, cz, nx, ny, nz) => (ny > 0.6 ? body : cy > 1.62 && (nz > 0.35 || (Math.abs(nx) > 0.5 && cz < 1.2 && cz > -0.2)) ? glass : ny < -0.5 ? dark : body), 1);
+    }
     box(1.9, 0.5, 0.06, 0, 0.75, 2.76, dark, 0); box(1.9, 0.12, 0.3, 0, 0.3, 2.7, dark, 0, 2);
+    if (CarLOD.lv >= 1) {          // R12 : calandre chromée, pare-chocs, couvre-benne et hayon, ailes élargies, montants de pare-brise, déflecteur
+      for (let k = 0; k < 4; k++) box(1.3, 0.035, 0.03, 0, 0.6 + k * 0.1, 2.79, chrome, 0);
+      box(2.0, 0.16, 0.12, 0, 0.42, 2.8, dark, 0, 2); box(1.96, 0.02, 2.2, 0, 1.265, -1.45, dark, 0); box(1.96, 0.5, 0.03, 0, 1.0, -2.765, side, 0);
+      for (const sx of [-1, 1]) { for (const zz of [1.7, -1.75]) box(0.12, 0.14, 1.1, sx * 1.04, 0.86, zz, dark, 0); box(0.06, 0.8, 0.06, sx * 0.95, 1.68, 1.47, dark, 0); }
+      box(1.7, 0.04, 0.3, 0, 2.12, 0.0, dark, 0);
+    }
     box(1.95, 0.1, 0.4, 0, 1.36, -2.6, acc, 0, 1); helmet(B, 0.4, 1.62, 0.55, 1, acc);
     for (const sx of [-1, 1]) { wheel(sx * 0.9, 1.7, 0.42, 0.4); wheel(sx * 0.9, -1.75, 0.42, 0.4); box(0.24, 0.14, 0.1, sx * 1.08, 1.7, 1.3, dark, 0, sx > 0 ? 3 : 4); box(0.36, 0.14, 0.06, sx * 0.62, 0.95, 2.79, [1, 0.95, 0.7], 0); box(0.4, 0.12, 0.06, sx * 0.62, 1.05, -2.76, [1, 0.15, 0.15], 0); }
   } else if (kind === 'mod') {
@@ -78,7 +88,8 @@ function buildBodyDecals(kind, num) {
 }
 /* reconstruit la carrosserie d'une voiture (changement de discipline ou de peinture) */
 function rebuildCar(car, kind, lv) {
-  const g = buildBody(kind, car.color, car.accent, lv); car.bodyMesh.geometry.dispose(); car.geo = g; car.bodyMesh.geometry = g;
+  CarFinish.begin(kind, car.comp); let g; try { g = buildBody(kind, car.color, car.accent, lv); } finally { CarFinish.end(); }          // R12 : matières des sommets, bande des pneus
+  CarFinish.prep(g); car._bandComp = car.comp; car.bodyMesh.geometry.dispose(); car.geo = g; car.bodyMesh.geometry = g;
   car.restPos = g.attributes.position.array.slice(); car.baseCol = g.attributes.color.array.slice(); car.dentAmt = new Float32Array(g.attributes.position.count);
   car.decals.geometry.dispose(); car.decals.geometry = buildBodyDecals(kind, car.num); car.kind = kind || 'stock'; setVehDim(car, car.kind); { const bg = brakeGeoFor(car.kind); car.noBrakeLt = !bg; if (bg) car.brakeMesh.geometry = bg; } car.lost = 0; car.lod = CarLOD.lv;
   car.decals.material = lv && (lv.font || (lv.ncol != null && lv.ncol !== 0xffffff)) ? digitAtlas(lv.font | 0, lv.ncol == null ? 0xffffff : lv.ncol) : decalMat;
