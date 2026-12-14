@@ -1,0 +1,12 @@
+A. Célébrations d'arrivée et résultats (en)
+  Grand Prix               20 voitures · célébration « podium » (PODIUM) · passée à l'Entrée (264 ms) · résultats : 20 lignes, en-tête, meilleur tour marqué, 19 places gagnées ou perdues · DRIVER OF THE DAY · #42 Petrov · started 8th, finished 5th (+3 places)
+  Karting                  22 voitures · célébration « podium » (PODIUM) · passée au bouton A (365 ms) · résultats : 22 lignes, en-tête, meilleur tour marqué, 20 places gagnées ou perdues · DRIVER OF THE DAY · #19 Navarro · started 13th, finished 9th (+4 places)
+  Stock-car                16 voitures · célébration « lane » (VICTORY LANE) · passée à l'Entrée (600 ms) · résultats : 16 lignes, en-tête, meilleur tour marqué, 11 places gagnées ou perdues · DRIVER OF THE DAY · #22 Marchetti · started 14th, finished 9th (+5 places)
+  Terre (sprint cars)      16 voitures · célébration « lane » (VICTORY LANE) · passée au bouton A (462 ms) · résultats : 16 lignes, en-tête, meilleur tour marqué, 12 places gagnées ou perdues · DRIVER OF THE DAY · #14 Okafor · started 8th, finished 4th (+4 places)
+  Monoplaces d'ovale       30 voitures · célébration « bell » (THE WINNER'S BELL) · passée à l'Entrée (253 ms) · résultats : 30 lignes, en-tête, 30 places gagnées ou perdues · DRIVER OF THE DAY · #9 Moreau · started 21st, finished 11th (+10 places)
+  Endurance (3 classes)    20 voitures · célébration « classes » (PODIUM · PROTOTYPE) · passée au bouton A (399 ms) · résultats : 20 lignes, en-tête, meilleur tour marqué, 16 places gagnées ou perdues · DRIVER OF THE DAY · #24 You · started 19th, finished 11th (+8 places)
+  Derby                    18 voitures · célébration « wreck » (KING OF THE SCRAPHEAP) · passée à l'Entrée (260 ms) · résultats : 18 lignes, en-tête
+  Tondeuses                16 voitures · célébration « hay » (LAWN TROPHY) · passée au bouton A (419 ms) · résultats : 16 lignes, en-tête, meilleur tour marqué, 14 places gagnées ou perdues · DRIVER OF THE DAY · #14 Okafor · started 8th, finished 4th (+4 places)
+  Monster trucks           12 voitures · célébration « crush » (KING OF THE PILE) · passée à l'Entrée (242 ms) · résultats : 12 lignes, en-tête, meilleur tour marqué, 9 places gagnées ou perdues · DRIVER OF THE DAY · #3 Dalton · started 12th, finished 5th (+7 places)
+  styles : podium (gp, kart) · lane (stock, dirt) · bell (indy) · classes (endu) · wreck (derby) · hay (mower) · crush (monster)
+TOUT PASSE · 97 s
