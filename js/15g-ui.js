@@ -48,13 +48,10 @@ const HudX = (() => {
     // 4 pneus
     const ty = $('tyres');
     if (o.tyres) { ty.style.display = 'grid'; let h = ''; for (const [n, w, temp, zones, grain] of HudX.tyres(p)) h += '<div class="ty" style="border-color:' + UIC.lvl(w, 0.45, 0.75) + '"><b>' + T(n) + '</b><span>' + Math.round(w * 100) + '%</span>' + (Phys.temp ? '<em>' + Math.round(temp) + '°</em>' : '') + (zones ? '<i class="tz">' + zones.map((z) => '<u style="background:' + tzCol(z) + '"></u>').join('') + '</i>' + (grain > 0.15 ? '<small class="tg">' + T('grainage') + '</small>' : '') : '') + '</div>'; if (ty._h !== h) { ty._h = h; ty.innerHTML = h; } } else ty.style.display = 'none';
-    // classement relatif : 2 devant, 2 derrière, écart en secondes
+    // classement relatif : 3 devant, 3 derrière dans l'ordre de la piste (refonte R1, js/15zzb-classement.js)
     const re = $('relative');
-    if (o.relative && R.state !== 'menu') {
-      const ord = G.order.filter((c) => !c.gone), i = ord.indexOf(p); let h = '';
-      for (let k = Math.max(0, i - 2); k <= Math.min(ord.length - 1, i + 2); k++) { const c = ord[k], gap = c === p ? 0 : (c.dist - p.dist) / Math.max(20, Math.hypot(p.vx, p.vz)); h += '<div class="rl' + (c === p ? ' me' : '') + '"><b>' + (k + 1) + '</b><span>' + (c === p ? T('TOI') : c.tag) + '</span><em>' + (c === p ? '' : (gap > 0 ? '+' : '−') + Math.abs(gap).toFixed(1)) + '</em></div>'; }
-      re.style.display = 'block'; if (re._h !== h) { re._h = h; re.innerHTML = h; }
-    } else re.style.display = 'none';
+    if (o.relative && R.state !== 'menu' && R.state !== 'qualy') { re.style.display = 'block'; Classement.relative(G, re); }
+    else re.style.display = 'none';
   }
   return { update, reset, tyres };
 })();

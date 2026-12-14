@@ -11,16 +11,16 @@ const Save = (() => {
      les carrières forment une liste (autant qu'on veut) ; la course rapide garde sa propre mémoire.
      Nouvelle clé : les anciennes sauvegardes (profils v2) ne sont pas reprises. */
   const KEY = CFG.brand.key, MAX_CAREERS = 60;
-  const OPT_MAX = { laps: 7, dmg: 2, units: 1, quality: 6, autoLv: 6, autoTop: 6, qv: 3, draw: 2, fpsCap: 2, formation: 1, qualyFmt: 2, redflag: 1, limits: 1, ballast: 1, revgrid: 1, teamOrders: 1, aiAdapt: 1, chaos: 2, clutch: 1, battery: 1, showFps: 1, fxBlur: 1, fxDof: 1, fxVig: 1, fxGrade: 1, fxBloom: 1, r2: 1, vol: 3, vib: 1, map: 1, cam: 5, mirror: 2, radio: 2, cast: 2, music: 1, gearbox: 1, sfx: 2, skill: 100, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,       // options : indices dans les listes du menu RÉGLAGES
+  const OPT_MAX = { laps: 7, dmg: 2, units: 1, quality: 6, autoLv: 6, autoTop: 6, qv: 3, draw: 2, fpsCap: 2, formation: 1, qualyFmt: 3, redflag: 1, limits: 1, ballast: 1, revgrid: 1, teamOrders: 1, aiAdapt: 1, chaos: 2, clutch: 1, battery: 1, showFps: 1, fxBlur: 1, fxDof: 1, fxVig: 1, fxGrade: 1, fxBloom: 1, r2: 1, vol: 3, vib: 1, map: 1, cam: 5, mirror: 2, radio: 2, cast: 2, chat: 2, music: 1, gearbox: 1, sfx: 2, skill: 100, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,       // options : indices dans les listes du menu RÉGLAGES
     assist: 2, autogas: 1, hint: 1, sens: 4, dead: 3, ret: 2, kcurve: 2, scheme: 2, hand: 1, tsize: 3, topac: 2, hud: 2, coach: 1,
-    lang: 2, tilt: 1, tiltk: 2, tiltinv: 1, padk: 2, phys: 2, track: TRACK_ORDER.length - 1, weather: 2, disc: DISCIPLINES.length - 1, spot: 1, delta: 1, tyres: 1, relative: 1, cb: 2, txt: 2, motion: 1, onehand: 1, veng: 3, vfx: 3, vmus: 3, vvoice: 3, vrate: 2, racemusic: 1,
-    vibHit: 3, vibKerb: 3, vibLand: 3, vibGear: 3, vibAlert: 3, station: 6, wheelang: 2, startLock: 1, scHold: 1, galaQ: 1 };          // audit 7 : feux libres au départ arrêté, pas de dépassement sous voiture de sécurité          // OVALIA 3 lot 9 : vibrations par type, station de radio, rotation du volant tactile
+    lang: 2, tilt: 1, tiltk: 2, tiltinv: 1, padk: 2, phys: 2, track: TRACK_ORDER.length - 1, weather: 2, disc: DISCIPLINES.length - 1, spot: 1, delta: 1, tyres: 1, relative: 1, tower: 1, twGap: 1, cb: 2, txt: 2, motion: 1, onehand: 1, veng: 3, vfx: 3, vmus: 3, vvoice: 3, vrate: 2, racemusic: 1,
+    vibHit: 3, vibKerb: 3, vibLand: 3, vibGear: 3, vibAlert: 3, station: 6, wheelang: 2, startLock: 1, scHold: 1, galaQ: 1, tvintro: 2, tvgfx: 1, tvcam: 2 };          // audit 7 : feux libres au départ arrêté, pas de dépassement sous voiture de sécurité          // OVALIA 3 lot 9 : vibrations par type, station de radio, rotation du volant tactile
   const KEY_ACTIONS = ['left', 'right', 'gas', 'brake', 'pit', 'cam', 'reset', 'pause', 'mirror', 'gearUp', 'gearDown'];       // touches remappables
   const coarse = () => { try { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } };
-  const optDefaults = () => ({ laps: 1, dmg: 1, units: 0, quality: 0, autoLv: 0, autoTop: 0, qv: 3, draw: 2, fpsCap: 2, formation: 0, qualyFmt: 0, redflag: 1, limits: 1, ballast: 0, revgrid: 0, teamOrders: 1, aiAdapt: 0, chaos: 1, clutch: 0, battery: 0, showFps: 0, fxBlur: 1, fxDof: 1, fxVig: 1, fxGrade: 1, fxBloom: 1, r2: 1, vol: 2, vib: 1, map: 1, cam: 0, mirror: 0, radio: 2, cast: 1, music: 1, gearbox: 0, sfx: 1, skill: 50, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,
+  const optDefaults = () => ({ laps: 1, dmg: 1, units: 0, quality: 0, autoLv: 0, autoTop: 0, qv: 3, draw: 2, fpsCap: 2, formation: 0, qualyFmt: 0, redflag: 1, limits: 1, ballast: 0, revgrid: 0, teamOrders: 1, aiAdapt: 0, chaos: 1, clutch: 0, battery: 0, showFps: 0, fxBlur: 1, fxDof: 1, fxVig: 1, fxGrade: 1, fxBloom: 1, r2: 1, vol: 2, vib: 1, map: 1, cam: 0, mirror: 0, radio: 2, cast: 1, chat: 2, music: 1, gearbox: 0, sfx: 1, skill: 50, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,
     assist: coarse() ? 1 : 0, autogas: 0, hint: 0, sens: 2, dead: 0, ret: 1, kcurve: 0, scheme: 0, hand: 0, tsize: 1, topac: 1, hud: 1, coach: 1,
-    lang: 0, tilt: 0, tiltk: 1, tiltinv: 0, padk: 1, phys: 0, track: 1, weather: 0, disc: 0, spot: 1, delta: 1, tyres: 0, relative: 1, cb: 0, txt: 0, motion: 0, onehand: 0, veng: 3, vfx: 3, vmus: 2, vvoice: 3, vrate: 1, racemusic: 0,
-    vibHit: 2, vibKerb: 1, vibLand: 2, vibGear: 0, vibAlert: 1, station: 0, wheelang: 1, startLock: 0, scHold: 1, galaQ: 0 });          // lot 10 (plan 2027) : galaQ, question du gala (réglage développeur, ?debug=1)
+    lang: 0, tilt: 0, tiltk: 1, tiltinv: 0, padk: 1, phys: 0, track: 1, weather: 0, disc: 0, spot: 1, delta: 1, tyres: 0, relative: 1, tower: 0, twGap: 0, cb: 0, txt: 0, motion: 0, onehand: 0, veng: 3, vfx: 3, vmus: 2, vvoice: 3, vrate: 1, racemusic: 0,
+    vibHit: 2, vibKerb: 1, vibLand: 2, vibGear: 0, vibAlert: 1, station: 0, wheelang: 1, startLock: 0, scHold: 1, galaQ: 0, tvintro: 2, tvgfx: 1, tvcam: 0 });          // lot 10 (plan 2027) : galaQ, question du gala (réglage développeur, ?debug=1)
   const garage = () => ({ money: CFG.eco.startMoney, up: { engine: 0, tires: 0, body: 0, crew: 0 }, br: { engine: 0, tires: 0, body: 0, crew: 0 }, setup: setupDefaults(), setups: {}, raceNo: 1, stats: { races: 0, wins: 0, podiums: 0, dnf: 0, passes: 0, earned: 0, bestLap: 0 } });
   const careerDefaults = () => { const o = careerBase(); o.cars = { std: { up: o.up, br: o.br } }; if (typeof CareerLife !== 'undefined') Object.assign(o, CareerLife.defaults()); if (typeof Career4 !== 'undefined') Object.assign(o, Career4.defaults()); return o; };
   const careerBase = () => Object.assign(garage(), typeof Career2 !== 'undefined' ? Career2.defaults() : {}, {
@@ -48,13 +48,52 @@ const Save = (() => {
     for (const k of ['engine', 'tires', 'body', 'crew']) { o.up[k] = int(d.up && d.up[k], 0, CFG.eco.maxLevel, 0); o.br[k] = int(d.br && d.br[k], 0, 2, 0); if (o.up[k] < 3) o.br[k] = o.up[k] === 2 ? o.br[k] : 0; }
     if (d.stats && typeof d.stats === 'object') for (const k in o.stats) o.stats[k] = num(d.stats[k], 0, 1e9, 0);
   }
+  /* ---------- REFONTE R0 · SAUVEGARDE v4 ----------
+     Deux blocs neufs, prêts pour la refonte (docs/PLAN_REFONTE.md) ; aucun champ v3 n'est retiré ni modifié.
+     - carrière.dc (carrière pilote, lot R5) : équipe, contrat, statut, reconnaissance par équipe, points de développement,
+       programmes d'essais faits, statistiques par saison, et `legacy` : ce qu'était la carrière avant la refonte
+       (propriétaire d'écurie, mode manager, saison d'histoire), pour la conversion du lot R5.
+     - box.garage (garage, lot R11) : éléments cosmétiques possédés, équipés, codes de livrée enregistrés.
+     Une sauvegarde v3 est convertie à la lecture ; sa copie brute est gardée une fois pour toutes sous KEY + '.v3'. */
+  const SAVE_V = 6, GARAGE_SLOTS = ['livery', 'rims', 'helmet', 'suit', 'gloves', 'number', 'font'];
+  function sanDc(c, o) {
+    const NT = typeof TEAMS !== 'undefined' ? TEAMS.length : 10, d = c && c.dc && typeof c.dc === 'object' ? c.dc : null;
+    if (!d) {                          // v3 -> v4 : déduit de la carrière existante
+      const base = Math.round(clamp(o.rep, 0, 100) * 0.5), recog = []; for (let i = 0; i < NT; i++) recog.push(base);
+      recog[o.team] = Math.round(clamp((o.rep + o.sat) / 2, 0, 100));
+      return { team: o.team, years: o.contractLeft, salary: o.salary, status: 1, recog, dev: { pts: 0, spent: 0 }, progs: {}, seasons: [],
+        legacy: { owner: o.owner ? { name: o.owner.name, since: o.owner.since, mate: o.owner.mate } : null, mgr: !!o.mgr, story: o.storySlot || '', from: 3 }, goal: null, h2h: null, ladder: '', poles: null };
+    }
+    const lg = d.legacy && typeof d.legacy === 'object' ? d.legacy : {};
+    const own = lg.owner && typeof lg.owner === 'object' ? { name: str(lg.owner.name, 28, 'Racing'), since: int(lg.owner.since, 1, 999, 1), mate: int(lg.owner.mate, 0, CFG.race.cars - 1, 0) } : null;
+    const recog = []; for (let i = 0; i < NT; i++) recog.push(int(Array.isArray(d.recog) ? d.recog[i] : 0, 0, 100, 0));
+    const progs = {}; if (d.progs && typeof d.progs === 'object') for (const k of Object.keys(d.progs).slice(0, 40)) if (/^[a-z0-9_]{1,24}$/.test(k)) progs[k] = int(d.progs[k], 0, 9999, 0);
+    const seasons = Array.isArray(d.seasons) ? d.seasons.slice(-60).filter((x) => x && typeof x === 'object').map((x) => ({ season: int(x.season, 1, 999, 1), cat: str(x.cat, 12, ''), team: int(x.team, 0, NT - 1, 0),
+      races: int(x.races, 0, 99, 0), wins: int(x.wins, 0, 99, 0), pods: int(x.pods, 0, 99, 0), poles: int(x.poles, 0, 99, 0), rank: int(x.rank, 0, 99, 0), pts: int(x.pts, 0, 99999, 0) })) : [];
+    return { team: int(d.team, 0, NT - 1, o.team), years: int(d.years, 0, 5, 0), salary: int(d.salary, 0, 1e7, 0), status: int(d.status, 1, 2, 1), recog,
+      dev: { pts: int(d.dev && d.dev.pts, 0, 1e6, 0), spent: int(d.dev && d.dev.spent, 0, 1e7, 0) }, progs, seasons,
+      legacy: { owner: own, mgr: lg.mgr === true, story: typeof lg.story === 'string' && /^h[a-z0-9]{4,24}$/.test(lg.story) ? lg.story : '', from: int(lg.from, 3, SAVE_V, SAVE_V) },
+      /* R5 : objectif d'écurie, duel avec le coéquipier, filière, poles de la saison */
+      goal: d.goal && typeof d.goal === 'object' && ['top', 'beat', 'win', 'pods'].includes(d.goal.id) ? { id: d.goal.id, n: int(d.goal.n, 1, 30, 1) } : null,
+      h2h: d.h2h && typeof d.h2h === 'object' ? { s: int(d.h2h.s, 1, 999, 1), q: [0, 1].map((i) => int(Array.isArray(d.h2h.q) ? d.h2h.q[i] : 0, 0, 99, 0)), r: [0, 1].map((i) => int(Array.isArray(d.h2h.r) ? d.h2h.r[i] : 0, 0, 99, 0)) } : null,
+      ladder: ['mono', 'ovale', 'endu', 'terre', 'libre'].includes(d.ladder) ? d.ladder : '', poles: d.poles && typeof d.poles === 'object' ? { s: int(d.poles.s, 1, 999, 1), n: int(d.poles.n, 0, 99, 0) } : null };
+  }
+  function sanGarage4(g) {
+    const o = { own: [], equip: {}, codes: [], credits: 0 }; if (!g || typeof g !== 'object') return o;
+    const ID = /^[a-z0-9_]{1,32}$/;
+    o.credits = int(g.credits, 0, 1e7, 0);          // R5 : crédits cosmétiques (argent des anciennes carrières converti)
+    if (Array.isArray(g.own)) o.own = g.own.filter((x, i, a) => typeof x === 'string' && ID.test(x) && a.indexOf(x) === i).slice(0, 600);
+    if (g.equip && typeof g.equip === 'object') for (const k of GARAGE_SLOTS) if (typeof g.equip[k] === 'string' && ID.test(g.equip[k])) o.equip[k] = g.equip[k];
+    if (Array.isArray(g.codes)) o.codes = g.codes.filter((x) => x && typeof x === 'object' && typeof x.code === 'string' && /^[A-Za-z0-9+/=_-]{1,600}$/.test(x.code)).slice(0, 30).map((x) => ({ name: str(x.name, 24, ''), code: x.code }));
+    return o;
+  }
   function sanCareer(c) {          // la carrière est la partie la plus fragile : tout est borné et typé
     const o = careerDefaults();
     if (!c || typeof c !== 'object') return o;
     sanGarage(o, c);
     o.id = /^[a-z0-9]{4,24}$/.test(c.id) ? c.id : ''; o.cat = typeof CATEGORIES !== 'undefined' && CATEGORIES.some((k) => k.id === c.cat) ? c.cat : 'stock';
     o.created = num(c.created, 0, 1e14, 0); o.played = num(c.played, 0, 1e14, 0);
-    o.storyKey = typeof c.storyKey === 'string' && /^[a-z][a-z0-9]{0,3}$/.test(c.storyKey) ? c.storyKey : ''; o.storySlot = o.storyKey && typeof c.storySlot === 'string' && /^h[a-z0-9]{4,24}$/.test(c.storySlot) ? c.storySlot : ''; if (!o.storySlot) o.storyKey = '';          // plan 2027, lot 6 : saison d'une histoire (15zq-histoire.js)          // lot 8 : toutes les étapes des voies (a1, a5r…) ; la clé est vérifiée ensuite contre HIST_SEASONS (15zq)
+    { const k = typeof c.storyKey === 'string' && /^[a-z][a-z0-9]{0,3}$/.test(c.storyKey) ? c.storyKey : '', sl = k && typeof c.storySlot === 'string' && /^h[a-z0-9]{4,24}$/.test(c.storySlot) ? c.storySlot : ''; if (sl) { o.storyKey = k; o.storySlot = sl; } }          // R6 : lus seulement pour la migration v6 (sanBox les retire)          // plan 2027, lot 6 : saison d'une histoire (15zq-histoire.js)          // lot 8 : toutes les étapes des voies (a1, a5r…) ; la clé est vérifiée ensuite contre HIST_SEASONS (15zq)
     o.started = c.started === true; o.level = int(c.level, 0, 2, 1); o.phys = int(c.phys, 0, 2, 0); o.seed = int(c.seed, 1, 2147483646, 1);
     o.season = int(c.season, 1, 999, 1); o.div = int(c.div, 0, CFG.career.divs.length - 1, 0); o.sid = int(c.sid, 1, 99, 1); o.round = int(c.round, 0, 39, 0);   // une saison terminée est toujours « fermée » (round remis à 0) : jamais 6/6 en attente
     o.rival = int(c.rival, 1, CFG.race.cars - 1, 1);
@@ -83,6 +122,10 @@ const Save = (() => {
     o.up = o.cars[o.car].up; o.br = o.cars[o.car].br;                  // améliorations de la voiture choisie (même objet)
     if (typeof CareerLife !== 'undefined') CareerLife.sanitize(c, o);      // vie de carrière : école, offres, épreuves annexes, objectifs
     if (typeof Career4 !== 'undefined') Career4.sanitize(c, o);            // 2e époque : technique, réseau, presse, mercato, relève, manager, série parallèle
+    o.dc = sanDc(c, o);                                                   // refonte R0 : bloc de la carrière pilote (v4)
+    o.wk = typeof Weekend !== 'undefined' ? Weekend.san(c.wk) : null;          // refonte R4 : le week-end en cours (séances faites, grille, pénalités, parc fermé)
+    o.rc = typeof Recit !== 'undefined' && c.rc ? Recit.san(c.rc, o.id) : null;          // refonte R6 : le récit de la carrière (scènes de l'histoire, relations, choix)
+    o.rr = Array.isArray(c.rr) ? c.rr.slice(0, 60).map((x) => [int(Array.isArray(x) ? x[0] : 0, 0, 99, 0), int(Array.isArray(x) ? x[1] : 0, 0, 9999, 0)]) : [];          // refonte R7 : résultat (place, points) de chaque manche de la saison
     return o;
   }
   function sanMetaCareer(c, o) {       // pilotes, écuries, histoire, palmarès, développement : tout est borné
@@ -206,29 +249,51 @@ const Save = (() => {
     ownKeys() { return Reflect.ownKeys(box.opt); },
     getOwnPropertyDescriptor(_, k) { return k in box.opt ? { value: this.get(_, k), enumerable: true, configurable: true, writable: true } : undefined; }
   });
-  const emptyBox = () => ({ v: 3, opt: optDefaults(), keys: {}, pad: {}, meta: metaDefaults(), quick: sanQuick(null), careers: [], cur: '', stories: [] });
+  const emptyBox = () => ({ v: SAVE_V, opt: optDefaults(), keys: {}, pad: {}, meta: metaDefaults(), quick: sanQuick(null), careers: [], cur: '', stories: [], garage: sanGarage4(null) });
+  const known = (d) => !!(d && typeof d === 'object' && (d.v === 3 || d.v === 4 || d.v === 5 || d.v === SAVE_V));          // v3, v4 : converties à la lecture
   function sanBox(d) {
-    const b = emptyBox(); if (!d || typeof d !== 'object' || d.v !== 3) return b;
+    const b = emptyBox(); if (!known(d)) return b;
     b.opt = sanOpt(d.opt); b.keys = sanKeys(d.keys); b.pad = sanPad(d.pad); b.meta = sanMeta(d.meta); b.quick = sanQuick(d.quick);
     const seen = {};
     if (Array.isArray(d.careers)) for (const c of d.careers.slice(0, MAX_CAREERS)) { const o = sanCareer(c); if (!o.started) continue; if (!o.id || seen[o.id]) o.id = newId(); seen[o.id] = 1; b.careers.push(o); }
     b.cur = b.careers.some((c) => c.id === d.cur) ? d.cur : '';
     b.stories = typeof histSan === 'function' ? histSan(d.stories) : [];          // emplacements d'histoire (lot 6, 15zq-histoire.js)
+    b.garage = sanGarage4(d.garage);                                              // refonte R0 : garage (v4)
+    if ((d.v | 0) < 5 && typeof Pilote !== 'undefined') for (const o of b.careers) b.garage.credits += Pilote.migrate(o);          // refonte R5 : carrières de pilote ; l'argent devient réputation et crédits cosmétiques
+    /* refonte R6 : plus de mode Histoire à part. Chaque histoire devient une carrière de pilote (sa saison en cours, ou une carrière
+       neuve dans la catégorie de l'étape suivante) qui garde le récit : relations, drapeaux des choix, scènes vues, licence, réputation */
+    if ((d.v | 0) < 6 && typeof Recit !== 'undefined') {
+      for (const st of b.stories) {
+        const r = Recit.fromStory(st, b.careers); if (!r) continue; const c = r.c;
+        if (r.made) { c.id = newId() + b.careers.length; c.created = c.played = st.played || Date.now(); b.careers.unshift(c); c.rc.cid = c.id; }
+        if (typeof Pilote !== 'undefined') { if (!c.dc || !c.dc.goal) { delete c.dc; Pilote.init(c); } b.garage.credits += Pilote.migrate(c); }
+        if (c.dc && c.dc.legacy) c.dc.legacy.story = st.id;          // l'histoire d'où vient la carrière
+        c.rc = Recit.san(c.rc, c.id);
+        if (!b.cur || b.cur === c.id) b.cur = c.id;
+      }
+      if (b.careers.length > MAX_CAREERS) b.careers.length = MAX_CAREERS;
+      b.careers = b.careers.map((c) => Object.assign(sanCareer(c), { id: c.id }));          // ordre des champs stable : un export puis un import redonnent la même sauvegarde
+    }
+    for (const c of b.careers) { delete c.storySlot; delete c.storyKey; }
+    b.stories = [];          // R6 : plus d'emplacements d'histoire
     return b;
   }
   const newId = () => 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
   /* lecture au lancement (audit 6) : une sauvegarde valide est d'abord copiée en secours ; une sauvegarde abîmée ou d'une ancienne version
      n'est plus effacée en silence : elle est gardée à part, la copie de secours est rechargée si elle existe, et un message le dit (note) */
   let note = '';
-  const BAK = KEY + '.secours', BROKEN = KEY + '.abimee', OLD = KEY + '.ancienne';
+  const BAK = KEY + '.secours', BROKEN = KEY + '.abimee', OLD = KEY + '.ancienne', V3 = KEY + '.v3';
   function readBox() {
     const LS = window.localStorage, raw = LS.getItem(KEY); note = '';
     if (raw == null) return emptyBox();
     let d; try { d = JSON.parse(raw); } catch (e) { d = undefined; }
-    if (d && typeof d === 'object' && d.v === 3) { try { LS.setItem(BAK, raw); } catch (e) { /* stockage plein : pas de copie */ } return sanBox(d); }
+    if (known(d)) {
+      if (d.v === 3 || d.v === 4 || d.v === 5) { const K = d.v === 3 ? V3 : KEY + '.v' + d.v; try { if (LS.getItem(K) == null) LS.setItem(K, raw); } catch (e) { /* stockage plein */ } }          // copie brute de l'ancienne version (v3 : R0, v4 : R5), jamais écrasée          // refonte R0 : copie brute de la v3, jamais écrasée
+      try { LS.setItem(BAK, raw); } catch (e) { /* stockage plein : pas de copie */ } return sanBox(d);
+    }
     const old = !!(d && typeof d === 'object' && (d.v === 1 || d.v === 2));
     try { LS.setItem(old ? OLD : BROKEN, raw); } catch (e) { /* stockage plein */ }
-    let b = null; try { const r2 = LS.getItem(BAK), d2 = r2 && JSON.parse(r2); if (d2 && d2.v === 3) b = sanBox(d2); } catch (e) { b = null; }
+    let b = null; try { const r2 = LS.getItem(BAK), d2 = r2 && JSON.parse(r2); if (known(d2)) b = sanBox(d2); } catch (e) { b = null; }
     note = (old ? 'old' : 'broken') + (b ? 'Bak' : '');
     return b || emptyBox();
   }
@@ -270,13 +335,13 @@ const Save = (() => {
     try {
       if (typeof text !== 'string' || text.length > 4e6) return { ok: false, error: 'size' };
       let d = JSON.parse(text); if (d && d.data && typeof d.data === 'object') d = d.data;
-      if (!d || d.v !== 3) return { ok: false, error: d && (d.v === 1 || d.v === 2) ? 'old' : 'format' };
+      if (!known(d)) return { ok: false, error: d && (d.v === 1 || d.v === 2) ? 'old' : 'format' };
       box = sanBox(d); draft = null; write(); return { ok: true };
     } catch (e) { return { ok: false, error: 'json' }; }
   }
   /* compatibilité des tests : une « racine » complète (garage + meta + carrière) bornée */
   function sanitize(d) { const o = sanQuick(d); o.meta = sanMeta(d && d.meta); o.career = sanCareer(d && d.career); return o; }
-  return { load, save, wipe, sanRules, ceff, careerOpt, sanQCfg, QUICK_DEF, RULESETS, SKIES, qeff, clearOver: () => { over = {}; }, get quick() { return box.quick; }, careers, selectCareer, newDraft, deleteCareer, unlocked, unlockCat, exportText, importText, sanitize, sanOpt, careerDefaults, OPT_MAX, KEY_ACTIONS, MAX_CAREERS,
+  return { SAVE_V, get garage() { return box.garage; }, load, save, wipe, sanRules, ceff, careerOpt, sanQCfg, QUICK_DEF, RULESETS, SKIES, qeff, clearOver: () => { over = {}; }, get quick() { return box.quick; }, careers, selectCareer, newDraft, deleteCareer, unlocked, unlockCat, exportText, importText, sanitize, sanOpt, careerDefaults, OPT_MAX, KEY_ACTIONS, MAX_CAREERS,
     get ok() { return ok; }, get note() { return note; }, get stories() { return box.stories || (box.stories = []); }, get opt() { return box.opt; }, get keys() { return box.keys; }, get pad() { return box.pad; }, get cur() { return box.cur; }, get count() { return box.careers.length; }, writeBox: write };
 })();
 

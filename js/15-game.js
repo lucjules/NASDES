@@ -70,6 +70,8 @@ const Game = {
     Input.on('mirror', () => this.toggleMirror());
     Input.on('gearUp', () => this.shiftGear(1)); Input.on('gearDown', () => this.shiftGear(-1));
     Input.on('restart', () => this.onEnter());
+    if (typeof Nav !== 'undefined') Nav.init();          // R7 : navigation des menus au clavier et à la manette (15zzg-nav.js)
+    Tele.init();          // R8 : avant-course télé passable d'un appui (15zzh-tele.js)
     Input.on('pit', () => this.togglePit());
     Input.on('pause', () => {
       if (Photo.on) return this.closePhoto();
@@ -91,7 +93,8 @@ const Game = {
     $('btnGarage').addEventListener('pointerdown', (e) => { e.preventDefault(); this.resultsBack(); });
     $('gUp').addEventListener('pointerdown', (e) => { const x = e.target.closest ? e.target.closest('[data-brx]') : null; if (x) { e.preventDefault(); this.resetBranch(x.dataset.brx); return; } const b = e.target.closest ? e.target.closest('.buy') : null; if (b && !b.classList.contains('max')) { e.preventDefault(); this.buy(b.dataset.cat, b.dataset.br); } });
     const tap = (id, fn) => $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
-    tap('tPlay', () => this.showCareers()); tap('crBack', () => { this.hideCareers(); this.showTitle(); });
+    tap('tCont', () => this.titleEnter()); tap('tStory', () => this.showCareers()); tap('crBack', () => { this.hideCareers(); this.showTitle(); });          // R7 : accueil en tuiles
+    tap('tTT', () => this.showQuick('tt')); tap('tChal', () => this.showQuick('daily')); tap('tGar', () => this.openPanel('paint'));
     $('crList').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-cr]') : null; if (!c) return; e.preventDefault(); e.stopPropagation(); this.careerAct(c.dataset.cr, c.dataset.id, c); });
     tap('tQuick', () => this.showQuick()); tap('qkBack', () => { this.hideQuick(); this.showTitle(); });
     $('quick').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-q]') : null; if (!c) return; e.preventDefault(); this.quickAct(c.dataset.q, c); });
@@ -167,10 +170,17 @@ const Game = {
 
   /* (re)lance une course : grille à 2 de front, joueur en milieu de grille, adversaires tirés au sort */
   startRace(seed) {
+    this.loaderStart();          // R8 : écran de chargement (ancienne surcouche de 15zk-finitions.js)
+    this.extrasStart();          // R9 : traces effacées, podium refermé (15zf-extras.js, ancienne surcouche)
+    this._driftDone = false;          // R7 : anciennes surcouches de 15zd-modes.js (score de drift) et 15x-editor.js (circuit dessiné en course rapide)
+    if (this.mode === 'quick' && !this.trackOverride) { const t = Save.quick.last.track; if (TRACKS[t] && TRACKS[t].user) this.trackOverride = t; }
+    Eng.raceStart(this);          // R3 : ancienne surcouche de 15zs-ingenieur.js (réglage mémorisé en carrière, clé de course)
+    if (this.careerSide && this.careerSide.disc && this.special) this.raceDiscId = this.careerSide.disc;          // R5 : ancienne surcouche de 15k-careerlife.js (épreuves annexes et coupe : discipline de la catégorie de la carrière)
+    Incidents.clear(this); Cones.restore(); this.catLivery();          // R4 : anciennes surcouches de 15z-incidents.js (cônes relevés) et 15q-custom.js (livrée de la catégorie)
     seed = seed == null ? (Math.random() * 2147483647) | 0 : seed;
     this.seed = seed; this.rng = mulberry32(seed); this.simRng = mulberry32(((seed ^ 0x5bd1e995) >>> 0) || 1);
     { const off = this.time; this.time = 0; this.time0 = 0; if (this._raisedAt != null) this._raisedAt -= off; this._blueShown = 0; this._rkT = -9; this._aidT = 0; this._fsT = 0; }          // l'horloge de jeu repart de 0 à chaque course : avec la même graine, les mêmes calculs donnent les mêmes arrondis (plan 2027, lot 2)
-    const R = this.race; R.state = 'grid'; R.t = 0; R.finishCount = 0; R.endT = -1; R.waitT = 0; R.greenTime = 0; R.wxT0 = null; R.rolling = false; R.flag = 'green'; R.flagT = R.clearT = R.noTrigT = 0;
+    const R = this.race; R.state = 'grid'; R.t = 0; R.finishCount = 0; R.endT = -1; R.waitT = 0; R.greenTime = 0; R.wxT0 = null; R.rolling = false; R.gridSet = false; R.flag = 'green'; R.flagT = R.clearT = R.noTrigT = 0;
     Caution.cap = 0; this.flagBanner = null; FX.clear(); Parts.clear(); this._cdN = -1; if (Replay.on.v) this.closeReplay(true); if (Photo.on) this.closePhoto(true);
     this.stats = { mistakes: 0, impacts: 0, heavy: 0, cautions: 0, tows: 0, outs: 0, pits: 0 }; this.pitReq = false; PitCrew.clear();
     $('results').classList.remove('on'); this.hideGarage();
@@ -187,6 +197,8 @@ const Game = {
     Weather.sun = { night: 0, grey: 3, day: 8, hot: 12, dusk: 5, dawn: 2, golden: 7 }[sky] || 8;
     Weather.make(career ? this.venue.weather : null, career ? 1 : this.dailyWeather != null ? this.dailyWeather : sp && MODE2[sp.id] && MODE2[sp.id].rain ? 2 : sp ? (sp.id === 'endu' ? 1 : 0) : this.profile.opt.weather, mulberry32(seed ^ 0x51ed270b), sky);
     this.sponsors = career ? pickSponsors(this.profile.raceNo, mulberry32(seed ^ 0x9e3779b9), { lap: lapRef(tdef, D), speed: speedRef(tdef, D) }) : []; this.passes = 0; this.passCool = {}; this.ahead = null; this.report = null; this.raceSpent = 0; if (career && this.career) this.career.inRace = { round: this.career.round | 0, spent: 0 };      // course rapide : à armes égales, sans argent ni contrats
+    this.wkRun = career && !sp ? Weekend.runSes(this.career) : null;          // R4 : la course du week-end qui se prépare (sprint, course, duels)
+    this._hr = null; this._hPact = null;          // R6 : radio et pacte du récit, posés par recitRace
     R.laps = sp && sp.id === 'duo' ? Rules.laps(this, false) : sp ? (sp.id === 'ta' ? 5 : sp.id === 'start' ? 1 : Math.max(3, Math.round(10 * TRACKS.inter.lapEst / lapRef(tdef, D) * (sp.id === 'endu' ? 3 : 1)))) : Rules.laps(this, career);      // même durée de course quel que soit le circuit                                // réglages du joueur (nombre de tours : pris en compte à chaque nouvelle course)
     this.rnd = career ? this.career.round : 0; AIProg.seed = career ? this.career.seed : (sp ? 1234 : 0); AIProg.drivers = career ? this.career.drivers : null; AIProg.tr = career ? this.career.tr : null; AIProg.equal = !career;
     for (const c of this.cars) if (c.id > 0) { const D = career ? this.career.drivers[c.id] : null, L = LIVERIES[(c.id - 1) % LIVERIES.length]; c.name = D ? D.name : L[3]; c.tag = c.name.split(' ').pop().slice(0, 3).toUpperCase(); }      // en carrière, les pilotes ont leur propre nom (jeunes talents compris)
@@ -196,7 +208,7 @@ const Game = {
     if (sp && sp.id === 'rev') {                                                                                // grille inversée : les plus rapides partent derrière, le joueur au fond
       const ais = act.filter((c) => c !== this.player).sort((a, b) => Career.skillOf(1234, a.id) - Career.skillOf(1234, b.id));
       gridCars = ais.slice(0, act.length - 2); gridCars.push(...ais.slice(act.length - 2)); gridCars.splice(act.length - 2, 0, this.player);
-    } else if (career) { gridCars = Career.grid(this.career, this.rng).map((id) => this.cars[id]).filter((c) => c && !c.absent); for (const c of act) if (!gridCars.includes(c)) gridCars.push(c); }                      // carrière : départ selon le classement du championnat
+    } else if (career) { const ids0 = Career.grid(this.career, this.rng), ids = Weekend.on(this.career) ? Weekend.gridIds(this.career, ids0) : ids0; gridCars = ids.map((id) => this.cars[id]).filter((c) => c && !c.absent); for (const c of act) if (!gridCars.includes(c)) gridCars.push(c); }          // carrière : départ selon le classement ; R4 : ou la grille du week-end (qualifications, manches, pénalités)                      // carrière : départ selon le classement du championnat
     else {
       const ais = act.filter((c) => c !== this.player);
       for (let i = ais.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); const t = ais[i]; ais[i] = ais[j]; ais[j] = t; }
@@ -212,6 +224,7 @@ const Game = {
       car.fuel = car === this.player ? FUEL.tank * this.playerSetup().fuel / 10 : FUEL.tank * (0.9 + 0.1 * this.rand()); car.fuelPerLap = 0; car.fuelAtLap = car.fuel;
       car.resetDamage(); car.pit = null; car.pitStops = 0; car.lastPitLap = -99; car.retired = false; car.place(s, lat);
       car.dist = s; car.prevS = car.pj.s; car.lapIdx = -1; car.lapStart = 0; car.lastLap = car.bestLap = NaN; car.lapNo = 1;
+      car.secIdx = Math.floor(s * 3 / Track.total); car.secOk = false; car.secStart = 0; car.secLast = [NaN, NaN, NaN]; car.secBest = [NaN, NaN, NaN]; car.grid = 0;          // R1 : temps des 3 secteurs, place de départ
       car.finished = false; car.finishPos = 0; car.finishTime = NaN; car.finishDist = NaN; car.draft = 0; car.rank = k + 1;
       if (car === this.player) { car.ai = null; car.ctrl = this.playerCtrl; }
       else { AI.make(car, this.rng, lat, true); const r = this.rand(); car.ai.strat = r < 0.2 ? 'early' : r < 0.4 ? 'late' : r < 0.55 ? 'two' : r < 0.7 ? 'save' : 'std'; }   // stratégie de stands
@@ -231,10 +244,17 @@ const Game = {
     this.player.topSpeed = 0; this.maxWet = 0; this.startRank = this.player.rank;
     if (sp && sp.id === 'ta') { for (const c of this.cars) if (c !== this.player) { c.gone = true; c.out = true; c.absent = true; c.group.visible = false; } this.fieldN = 1; this.updateRanking(); }       // contre-la-montre : seul sur la piste (les autres ne comptent pas)       // contre-la-montre : seul sur la piste
     PitLayout.assign(this); PitPaint.paint(this);                                                            // boîtes : une par voiture (le joueur au milieu), ou zone commune si la place manque ; couleurs des vraies voitures
+    this.stratPlan = null;          // R3 : le plan A/B/C choisi au MFD ne vaut que pour cette course
     this.plan = { comp: Weather.plan.rainAt >= 0 && Weather.plan.rainAt < 8 ? 3 : 1, fuel: 0, df: 0, press: 0 };            // plan du prochain arrêt aux stands (réglable en pause)
     this.updateRanking();
     ChaseCam.snap();
     this.hudT = this.towerT = 9;
+    /* R7 et R8 : anciennes surcouches, dans leur ordre : 15i-quick.js (rattrapage), 15n-race.js (type de départ, multi-classes, DRS),
+       15o-rules2.js (lest, grille inversée, drapeau rouge), 15u-ui3.js (télémétrie, vibrations), 15za-joueur.js (barre d'aide),
+       15zd-modes.js (derby, drift), 15zg-phone.js (DRS sur le côté), 15zk-finitions.js (faux départ, chargement), 15zz-endurance.js (relais) */
+    CatchUp.reset(this); this.raceStartSetup(); this.rulesStart(); Telem.reset(this); Telem.hide(); Rumble.reset(); this.showHelp(15); this.modesStart(); this.phoneStart();
+    this.finStart(); this.enduStart();
+    Tele.skip(); Tele.reset();          // R8 : nouvelle course : plus d'avant-course ni de bandeau en cours
   },
   /* ambiance de la course : manche de carrière, heure choisie en course rapide, défi du jour */
   raceSky() {
@@ -272,7 +292,7 @@ const Game = {
   replacePlayer() {          // touche R : remet la voiture sur la piste (voie centrale), à l'arrêt
     const c = this.player; c.place(c.pj.s, clamp(c.pj.lat, -6, 6)); c.draft = 0; ChaseCam.snap();
   },
-  setPause(p) { this.paused = p; $('pause').classList.toggle('on', p); { const q = $('qualy'); if (q) q.style.visibility = p ? 'hidden' : ''; } if (p) this.renderPauseObj(); Sound.hold(p); },      // le bandeau des qualifications passait sur le menu pause (audit 6)
+  setPause(p) { this.paused = p; $('pause').classList.toggle('on', p); if (p) { $('standings').classList.remove('on'); MFD.close(this); } { const q = $('qualy'); if (q) q.style.visibility = p ? 'hidden' : ''; } if (p) this.renderPauseObj(); Sound.hold(p); },      // le bandeau des qualifications passait sur le menu pause (audit 6)
   renderPauseObj() {
     let h = this.sponsors.length ? '<h3>' + T('CONTRATS EN COURS') + '</h3>' : '';      // pas de titre sans contrat (course rapide)
     for (const o of this.sponsors) {
@@ -322,12 +342,19 @@ const Game = {
   },
 
   /* une image de simulation (dt en secondes) */
-  update(dt) {
+  /* R8 : un appel par image (16-main.js). Relais d'endurance : plusieurs pas quand le coéquipier roule en accéléré (15zz-endurance.js) */
+  update(dt) { if (!this.enduUpdate(dt)) this.frameStep(dt); },
+  /* un pas : rien pendant l'écran de chargement (15zk-finitions.js), puis le pas, puis les finitions (feux libres, faux départ, jaune tenu) */
+  frameStep(dt) { if (this.loadFrame()) return; const prev = this.race.state; this.step(dt); this.finAfter(prev, dt); },
+  /* le pas de course (des surcouches des lots 3 à 6 l'enveloppent encore : ambiance, catégories, stands, décor, détails, stratégie, matières) :
+     départ lancé (15n-race.js), simulation, systèmes (R7), aides de course (15n), règles (15o-rules2.js), incidents (15z-incidents.js) */
+  step(dt) { const prev = this.race.state; this.racePre(dt); this.simStep(dt); this.tickSystems(dt); this.racePost(dt); this.rulesPost(prev, dt); this.incStep(dt); },
+  simStep(dt) {
     if (Replay.on.v) {                                                    // replay : la simulation est figée, on ne fait que rejouer les positions enregistrées
       Input.update(dt); Replay.update(dt, this); FX.update(dt, this.camera, this.renderer.domElement.height); this.updateReplayUi(dt); return;
     }
     this.time += dt;
-    const R = this.race; if (R.state !== 'menu') R.t += dt;
+    const R = this.race; if (R.state !== 'menu' && !this.intro) R.t += dt;          // R8 : la grille attend la fin de l'avant-course télé
     if (R.state === 'grid' && R.t >= 2) R.state = 'countdown';
     if (R.state === 'countdown' && R.t >= R.goTime) { R.state = 'green'; R.greenTime = this.time; this.player.boostT = 15; }
     Input.setSpeed(Math.hypot(this.player.vx, this.player.vz)); Input.update(dt);
@@ -360,13 +387,16 @@ const Game = {
       R.waitT = (R.waitT || 0) + dt; const w = this.cars.find((c) => c.finishPos === 1), best = w && isFinite(w.bestLap) ? w.bestLap : lapRef(Track.def, this.curDisc);
       if (R.waitT > Math.max(45, 1.5 * best + 20)) this.onTimeLimit();
     }
-    ChaseCam.update(p, dt, this.camera); Look.update(this); Duo.update(this, dt); Modes.update(this, dt); HudX.update(this, dt); Tuto.update(this, dt);
+    ChaseCam.update(Tele.subject(this), dt, this.camera); Look.update(this); Duo.update(this, dt); Modes.update(this, dt); HudX.update(this, dt); Tuto.update(this, dt);
     FX.update(dt, this.camera, this.renderer.domElement.height);
     this.sky.position.copy(this.camera.position);
     this.weatherLook(dt); Night.update(this.cars, this.player); Rain.update(this.camera, Weather.rain, dt);
-    Sound.update(p, this.cars, R.state === 'green' || R.state === 'finished' || R.state === 'qualy', R.state === 'grid' || R.state === 'countdown'); Sfx.update(this, dt); Chatter.update(this, dt);
+    Sound.update(p, this.cars, R.state === 'green' || R.state === 'finished' || R.state === 'qualy', R.state === 'grid' || R.state === 'countdown'); Sfx.update(this, dt); Chatter.update(this, dt); Radio.update(this, dt); try { Eng.step(this, dt); } catch (e) { /* relevé de l'ingénieur seulement */ }
     this.updateHud(dt);
   },
+  /* R7 : ce que les surcouches de update faisaient après chaque pas (rattrapage, fantôme, vibrations, barre d'aide, conseil quand
+     on est coincé, IA du drift), y compris pendant un replay comme avant */
+  tickSystems(dt) { CatchUp.update(this, dt); Ghost.update(this, dt); this.rumbleTick(dt); this.helpTick(); this.stuckTick(dt); this.driftTick(dt); Tele.tick(this, dt); },          // R8 : avant-course, habillage et caméra télé
 
   /* ---------- accidents : chocs, dégâts, effets, drapeau jaune ---------- */
   palette(c) {
@@ -516,7 +546,7 @@ const Game = {
   aiComp() { if (Weather.wet > 0.3) return this.rand() < 0.85 ? 3 : 1; if (Weather.rain > 0.1 && this.rand() < 0.5) return 3; const r = this.rand(); return r < 0.25 ? 0 : r < 0.75 ? 1 : 2; },
   fuelStep(c, dt) {            // consommation : plein gaz et pleine vitesse = FUEL.rate L/s
     if (!Phys.fuel || c.out || (c.pit && c.pit.stage === 'service')) return;
-    const v = Math.hypot(c.vx, c.vz); c.fuel = Math.max(0, c.fuel - FUEL.rate * RaceK.fuel * (c.P.fuelK || 1) * (0.35 + 0.65 * c.thr) * (0.5 + 0.5 * Math.min(v / 70, 1)) * dt);
+    const v = Math.hypot(c.vx, c.vz); c.fuel = Math.max(0, c.fuel - FUEL.rate * RaceK.fuel * (c.P.fuelK || 1) * PU.fuelK(c) * (0.35 + 0.65 * c.thr) * (0.5 + 0.5 * Math.min(v / 70, 1)) * dt);
   },
   /* carburant à ajouter à l'arrêt : le joueur suit son plan (auto = juste de quoi finir + marge), les adversaires toujours « auto » */
   fuelAdd(c) {
@@ -740,11 +770,16 @@ const Game = {
     }
   },
   onPlayerLap(idx, lapTime, rank) {     // passage de ligne du joueur
+    if (this.race.rolling) return;          // R8 : pas de « tour » pendant le lancement (ancienne surcouche de 15n-race.js)
     for (const o of this.sponsors) {
       if (o.done || o.kind !== 'live') continue;
       if (o.id === 'lap' && lapTime < o.target) this.completeObj(o);
       else if (o.id === 'led' && rank === 1) this.completeObj(o);
     }
+    /* R7 : anciennes surcouches de 15i-quick.js (record), 15w-modes3.js (fantôme reçu battu), 15x-editor.js (tour sur un circuit dessiné) */
+    if (idx >= 1 && Ghost.lap(this, lapTime)) this.toast(T('Nouveau record : {t}', { t: fmtTime(lapTime) }), 2400);
+    const gr = Ghost.rival; if (gr && idx >= 1 && isFinite(lapTime) && lapTime < gr.t && !this._ghBeat) { this._ghBeat = 1; this.toast(T('Fantôme de {n} battu !', { n: gr.name || T('Anonyme') }), 2600); this.m3Award('ghost_beat'); }
+    if (idx >= 1 && isFinite(lapTime) && Track.def && Track.def.user) this.m3Award('ed_lap');
   },
   endCheck(o) {
     const p = this.player, ok = !p.out && p.finished;
@@ -758,8 +793,13 @@ const Game = {
     return false;
   },
   /* règlement de la course : gain de position + dépassements + contrats ; mise à jour des statistiques ; sauvegarde */
-  settle() {
+  settle() { this.champSnap(); this.settleRace(); this.aiAdapt(); },          // R8 : puis l'IA adaptative (15o-rules2.js, ancienne surcouche) ; R9 : classement du championnat relevé avant la manche
+  settleRace() {
     if (this.report) return;
+    if (this.practice) {          // R5 : ancienne surcouche de 15j-career3.js · essais libres : programme d'essais → points de développement
+      const cr = this.mode === 'career' && this.career, laps = Math.max(0, this.player.lapIdx | 0), dev = cr ? Pilote.practice(cr, laps, Pilote.progOf(cr)) : 0;
+      this.report = { practice: true, rank: 1, out: false, best: this.player.bestLap, total: 0, sponsors: [], money: this.profile.money, dev, laps }; if (cr) this.persist(); return;
+    }
     if (this.special) { this.settleSpecial(); return; }
     if (this.mode !== 'career') { this.settleQuick(); return; }
     const p = this.player, E = CFG.eco, pr = this.profile, out = p.out;
@@ -775,16 +815,23 @@ const Game = {
     if (this.mode === 'career') {                                // points, classement, rival, adaptation du niveau, fin de saison éventuelle
       const cr = this.career, v = this.venue, CC = CFG.career; cr.inRace = null;          // la manche est jouée : plus rien à rendre
       this.updateRanking();
-      const core = this.order.filter((c) => cr.table[c.id]); cs = Career.record(cr, core, v);
+      const core = this.order.filter((c) => cr.table[c.id]), wkOn = Weekend.on(cr), kind = wkOn && this.wkRun && this.wkRun.k === 'sprint' ? 'sprint' : 'race', wkI = this.wkRun ? this.wkRun.i : -1;
+      if (wkOn) Weekend.beforeRecord(this, cr, kind);          // R4 : moteur cassé → pénalité de grille à la manche suivante
+      cs = Career.record(cr, core, v, kind);
+      if (wkOn) Weekend.afterRecord(this, cr, cs, kind, wkI);          // sprint fait ; séances d'après la course (freestyle)
+      if (kind === 'race') cs.pil = Pilote.afterRace(cr, core, cs.rank, out);          // R5 : duel avec le coéquipier, reconnaissance des écuries
       { const sp = this.race.stagePts || {}; for (const id in sp) if (cr.table[id]) cr.table[id].p += sp[id]; cs.stagePts = sp[0] || 0; }
       if (!out && (!cs.rivalRank || cs.rank < cs.rivalRank)) rivalPay = Math.round(CC.rivalPay * Diff.pay / 10) * 10;
       cs.beat = rivalPay > 0; cs.venue = v.name; cs.coach = Career.coach(cr, cs.rank, !!pr.opt.coach);
       cs.meta = Meta.recordRace(cr, core, v, cs.rank, out, cs.beat);                  // salaire, personnel, R&D, record du circuit, statistiques
-      { const gr = Meta.grudgeRival(cr); if (gr) { cr.rival = gr; cs.grudge = gr; } }       // un pilote qui t'a beaucoup percuté devient ton rival
+      { const gr = Recit.act1(cr) ? 0 : Meta.grudgeRival(cr); if (gr) { cr.rival = gr; cs.grudge = gr; } }       // un pilote qui t'a beaucoup percuté devient ton rival (pas pendant le karting du récit : le rival, c'est Téo)
       cs.rival = this.cars[cr.rival].name;
+      if (kind === 'race') cs.rc = Recit.afterRace(cr, cs, { night: v.sky === 'night' || this.raceSky() === 'night', pact: this._hPact });          // R6 : récit de carrière (manches de l'histoire, pacte, jalons)
+      this._hPact = null;
       { const R2 = this.race, x = Career2.afterRace(cr, { rank: cs.rank, out, passes: this.passes, laps: Math.min(p.lapNo, R2.laps), finished: !out, restarts: R2.restarts || 0, wet: this.maxWet || 0, dmg: p.dmg, sim: !!Phys.fuel, flip: !!p.roof, rivalAhead: cs.rivalAhead, rivalName: cs.rival });
         cs.merch = x.merch; cs.xp = x.xp; cs.spon = cr.contract && cr.contract.per || 0; cs.mate = Career2.mateSalary(cr); cs.chase = Career2.maybeChase(cr);
         this._iv = { rank: cs.rank, out, rivalName: cs.rival, rivalClose: !!(cs.rivalRank && cs.rank && Math.abs(cs.rivalRank - cs.rank) <= 2 && cr.heat >= 1) }; }
+      if (Recit.act1(cr)) this._iv = null;          // R6 : pas de conférence de presse à 12 ans
       cr.last = { rank: cs.rank, pts: cs.pts, venue: v.name };
     }
     const extra = cs ? (cs.merch || 0) + (cs.spon || 0) - (cs.mate || 0) : 0;
@@ -803,6 +850,18 @@ const Game = {
     this.checkTrophies(cs, rank, out, p);
     this.persist();
     this.report = { career: cs, rivalPay, rank, out, retired: p.retired, payPos, passes: this.passes, passPay, sponsors: this.sponsors.map((o) => ({ brand: o.brand, text: o.text, reward: o.reward, done: o.done })), sponsorPay, total, spent: this.raceSpent, money: pr.money };
+    this.careerAfter();
+  },
+  /* R5 : anciennes surcouches de 15j-career3.js (catégories débloquées) et 15k-careerlife.js (catégories courues, objectifs de carrière) */
+  careerAfter() {
+    const cr = this.career;
+    for (const id of CatCareer.checkUnlocks(this.root.meta)) {             // une catégorie s'ouvre (pour toutes les carrières)
+      const k = CAT[id]; this.toast(T('Catégorie débloquée : {k}', { k: T(k.name) }), 3200);
+      Career2.mail(cr, 'OVALIA', 'Catégorie débloquée', '{k} est ouverte : tu peux y lancer une nouvelle carrière.', { k: T(k.name) });
+    }
+    if (!cr.catsRun.includes(cr.cat)) cr.catsRun.push(cr.cat);
+    for (const g of CareerLife.goals(cr)) { this.toast(T('Objectif atteint : {g}', { g: T(g.text) }), 3000); Career2.mail(cr, 'OVALIA', 'Objectif atteint', '{g} : +{n} fans.', { g: T(g.text), n: fmtInt(g.fans) }); }
+    this.persist();
   },
 
   /* trophées : compteurs puis conditions ; chaque nouveau trophée est annoncé */
@@ -951,7 +1010,7 @@ const Game = {
     if (cr.summary) { this.showSeason(); return; }
     this.startRace(this.raceSeed()); this.race.state = 'menu';
     this.renderHub(); this.hubOpen = true; $('hub').classList.add('on'); this.syncMenu();
-    this.storyChain({}, () => {});                           // prologue, rival, choix de sponsor...
+    this.storyChain({}, () => this.recitHub());                           // prologue, rival, choix de sponsor... puis les scènes du récit (R6)
   },
   hideHub() { this.hubOpen = false; $('hub').classList.remove('on'); this.syncMenu(); },
   renderHub() {
@@ -1062,6 +1121,7 @@ const Game = {
   buy(cat) {
     const pr = this.profile, lvl = pr.up[cat];
     if (lvl >= CFG.eco.maxLevel) return false;
+    if (this.mode === 'career' && Pilote.on(this.career)) { this.toast(T('Ton écurie développe la voiture : dépense tes points de développement dans l\'arbre technique'), 2600); return false; }          // R5 : le pilote n'achète plus d'améliorations
     const price = this.upPrice(cat, lvl);
     if (pr.money < price) { this.toast(T('Pas assez d\'argent : il manque {m}', { m: fmtMoney(price - pr.money) }), 1800); return false; }
     pr.money -= price; pr.up[cat] = lvl + 1; this.applyUpgrades(this.player); this.persist(); this.renderGarage();
@@ -1100,12 +1160,23 @@ const Game = {
   beginRace() {                // DÉMARRER : la grille est déjà en place (menu) ; sinon on prépare une nouvelle course
     this.hideGarage(); this.hideHub();
     const R = this.race;
-    if (R.state === 'menu') { R.state = 'grid'; R.t = 0; } else if (this.mode === 'career') { this.enterHub(); return; } else this.startRace();
-    if (this.profile.opt.qualy && !this.special && R.state === 'grid') Qualy.start(this);           // qualifications : un tour lancé avant le départ
+    if (R.state === 'menu' && this.mode === 'career' && !this.special && !this._rcGrid && Recit.due(this.career, 'grid', this.career.round + 1).length) {          // R6 : scènes de grille du récit, puis la course
+      this._rcGrid = 1; return this.recitPlayDue('grid', this.career.round + 1, () => { this.persist(); this.beginRace(); });
+    }
+    this._rcGrid = 0;
+    if (R.state === 'menu') { R.state = 'grid'; R.t = 0; if (this.mode === 'career' && !this.special) this.recitRace(); } else if (this.mode === 'career') { this.enterHub(); return; } else this.startRace();
+    const wk = this.mode === 'career' && !this.special && R.state === 'grid' && Weekend.on(this.career);          // R4 : séances du week-end avant la course (passées, simulées ou jouées)
+    const q = wk ? Weekend.go(this) : this.profile.opt.qualy && !this.special && R.state === 'grid';
+    if (q) Qualy.start(this);           // qualifications au format de la série (carrière) ou du réglage (course rapide)
+    else if (R.state === 'grid') Tele.want(this);          // R8 : avant-course télé (sinon après les qualifications, Qualy.go)
+    if (wk && this.wkRun && this.wkRun.k === 'sprint') this.flagBanner = { txt: T('COURSE SPRINT'), cls: 'fin', until: this.time + 2.4 };
   },
   onStart() { if (this.mode === 'career') { this.hideGarage(); this.enterHub(); } else this.beginRace(); },        // bouton du garage : en carrière, retour au QG
-  onAgain() { if (this.special) { const s = this.special; if (s.id === 'duo') { Duo.start(this, s.track, s.disc, s.ai, s.pl); return; } this.startSpecial(s.id, s.track, s.disc); } else if (this.mode === 'career') this.careerContinue(false); else this.beginRace(); },                  // bouton des résultats
+  onAgain() {                  // bouton principal des résultats (R9 : les cas des modules, autrefois 6 surcouches, dans l'ordre où elles s'appliquaient)
+    if (this.againDirt() || this.againHist() || this.againModes() || this.againPar() || this.againSide() || this.againPractice()) return;
+    if (this.special) { const s = this.special; if (s.id === 'duo') { Duo.start(this, s.track, s.disc, s.ai, s.pl); return; } this.startSpecial(s.id, s.track, s.disc); } else if (this.mode === 'career') this.careerContinue(false); else this.beginRace(); },                  // bouton des résultats
   onEnter() {                  // Entrée : démarrer (menu / garage / résultats) ou recommencer la course en cours
+    if (Podium.on) { Podium.end(); return; }          // R9 : passe la célébration (ancienne surcouche de 15zf-extras.js)
     if (Replay.on.v || Photo.on) return;
     if (this.qresOpen) { Qualy.go(this); return; }
     if (this.settingsOpen || this.howOpen || this.calibOpen) return;
@@ -1165,6 +1236,14 @@ const Game = {
     const R = this.race, prev = c.dist;
     if (R.state === 'qualy') { c.dist += Track.wrapDelta(c.pj.s, c.prevS); c.prevS = c.pj.s; return; }
     c.dist += Track.wrapDelta(c.pj.s, c.prevS); c.prevS = c.pj.s;
+    if (c.secLast) {          // R1 : secteurs = tiers de la distance du tour ; un secteur n'est chronométré que d'un bout à l'autre, en course lancée
+      const sec = Math.floor(c.dist * 3 / Track.total);
+      if (sec !== c.secIdx) {
+        const fw = sec === c.secIdx + 1, tc = fw ? this.time - dt * (c.dist - sec * Track.total / 3) / Math.max(1e-6, c.dist - prev) : this.time;
+        if (fw && c.secOk && !R.rolling && !c.lapPart) { const k = ((sec - 1) % 3 + 3) % 3, v = tc - c.secStart; c.secLast[k] = v; if (!(c.secBest[k] <= v)) c.secBest[k] = v; }
+        c.secStart = tc; c.secOk = fw; c.secIdx = sec;
+      }
+    }
     const idx = Math.floor(c.dist / Track.total);
     if (idx > c.lapIdx) {
       const tCross = this.time - dt * (c.dist - idx * Track.total) / Math.max(1e-6, c.dist - prev);
@@ -1209,6 +1288,7 @@ const Game = {
   },
 
   updateHud(dt) {
+    this.podiumTick(dt);          // R9 : célébration d'arrivée, préparée pendant la course (15zf-extras.js, ancienne surcouche)
     const R = this.race, N = this.fieldN || this.cars.length;
     // bannière : décompte / départ / arrivée
     if (R.state === 'grid') this.setBanner('PRÊT', '');
@@ -1265,7 +1345,13 @@ const Game = {
       const f = $('dmgFill'); f.style.width = Math.round(p.dmg) + '%'; f.style.background = UIC.lvl(p.dmg, 35, 70);
     }
     if (this.towerT >= 0.25) { this.towerT = 0; this.drawTower(); }
+    Classement.tick(this, dt);
+    MFD.tick(this, dt);          // écran multifonction (refonte R2)          // classement plein écran (Tab / L3 maintenus), bascule de l'écart (G / R3)
     if (R.state === 'finished' && this.resT >= 0.4) { this.resT = 0; this.drawResults(); }
+    /* R8 : anciennes surcouches : feux du départ arrêté (15n-race.js), jaune local et VSC (15z-incidents.js), bandeaux du lancement et des
+       qualifications (15za-joueur.js), faux départ (15zk-finitions.js) ; R7 : commandes tactiles (15zg-phone.js) */
+    this.lightsHud(); this.incHud(); this.formHud(); this.jumpHud();
+    this.phoneHudTick(dt);
   },
 
   /* texte d'écart : retard sur le leader en secondes (~65 m/s), tours de retard, arrivée */
@@ -1284,25 +1370,14 @@ const Game = {
     const d = lead.dist - c.dist;
     return d >= Track.total ? '+' + Math.floor(d / Track.total) + ' ' + T('T') : '+' + (d / v).toFixed(1);
   },
-  drawTower() {
-    const o = this.order, p = this.player; let h = '';
-    const rv = this.mode === 'career' ? this.career.rival : -1;
-    const row = (c) => '<div class="row' + (c === p ? ' me' : '') + '"><b>' + c.rank + '</b><i style="background:' + hex6(c.color) + '"></i><span>' + (c.id === rv ? '★ ' : '') + c.tag + '</span><em>' + this.gapText(c) + '</em></div>';
-    for (let i = 0; i < Math.min(7, o.length); i++) h += row(o[i]);
-    { const r = rv >= 0 ? this.cars[rv] : null; if (r && r.rank > 7 && r !== p) h += '<div class="gap"></div>' + row(r); }
-    if (p.rank > 7) h += '<div class="gap"></div>' + row(p);
-    const t = $('tower'); if (t._h !== h) { t._h = h; t.innerHTML = h; }
-  },
+  drawTower() { Classement.tower(this); },          // refonte R1 : tous les pilotes, écart ou intervalle, gomme, arrêts, état (js/15zzb-classement.js)
   drawResults() {
     const o = this.order, p = this.player, R = this.race, lead = o[0];
     $('resTitle').textContent = T(p.out ? 'ABANDON' : p.rank === 1 ? 'VICTOIRE !' : 'ARRIVÉE');
     $('againTxt').textContent = T(this.mode === 'career' ? 'CONTINUER' : 'COURSE SUIVANTE');
     $('resSub').textContent = p.out ? T(p.retired ? 'Abandon volontaire' : 'Voiture trop abîmée (dégâts 100 %)') + ' · ' + T('tour {a}/{b}', { a: Math.min(p.lapNo, R.laps), b: R.laps })
       : T('Tu termines {r} sur {n} · temps {t}', { r: ord(p.rank), n: o.length, t: fmtTime(p.finishTime) });
-    const row = (c) => '<div class="row' + (c === p ? ' me' : '') + '"><b>' + c.rank + '</b><i style="background:' + hex6(c.color) + '"></i><span>#' + c.num + ' ' + c.name + '</span><em>' +
-      (c.finished ? (c === lead ? fmtTime(c.finishTime) : this.gapText(c)) : this.gapText(c)) + '</em></div>';
-    let h = ''; for (let i = 0; i < o.length; i++) h += row(o[i]);          // tout le classement (la liste défile ; ta ligne reste visible)
-    const l = $('resList'); if (l._h !== h) { l._h = h; l.innerHTML = h; }
+    this.resTable();          // R9 : tout le classement, façon télé (la liste défile ; ta ligne reste visible)
     const r = this.report;
     if (r && r.special) {
       const s = r.special, nm = specialName(s.id); $('againTxt').textContent = T('REJOUER'); $('btnGarage').textContent = T('MODES');
@@ -1342,6 +1417,53 @@ const Game = {
       }
       const rg = $('resGains'); if (rg._h !== gh) { rg._h = gh; rg.innerHTML = gh; }
     }
+    /* R9 : ce que chaque module ajoute (autrefois 10 surcouches), dans l'ordre où elles s'appliquaient */
+    this.resQuick(); this.resPractice(); this.resSide(); this.resPar(); this.resModes(); this.resSync(); this.resScore(); this.resHist(); this.resDirt(); this.resEndu();
+    this.resDod();
+  },
+  /* R9 : classement façon télé : places gagnées depuis la grille, écart (ou score), meilleur tour (le plus rapide en violet),
+     et en carrière les points de la manche et la place au championnat avec sa flèche */
+  resTable() {
+    const o = this.order, p = this.player, lead = o[0], score = this.scoreRace(), ch = this.resChamp();
+    let fl = Infinity; for (const c of o) if (c.bestLap > 0 && c.bestLap < fl) fl = c.bestLap;
+    this._dod = this.dodPick();
+    const mv = (c) => { if (score || !(c.grid > 0) || c.out) return '<s class="mv"></s>'; const d = c.grid - c.rank; return '<s class="mv ' + (d > 0 ? 'up' : d < 0 ? 'dn' : 'eq') + '">' + (d > 0 ? '▲' + d : d < 0 ? '▼' + (-d) : '–') + '</s>'; };
+    const val = (c) => (!score && c.finished && c === lead ? fmtTime(c.finishTime) : this.gapText(c));
+    let h = '<div class="row rhead"><b>' + T('P') + '</b><s class="mv"></s><i></i><span>' + T('Pilote') + '</span><em>' + T(score ? 'Score' : 'Écart') + '</em><u class="bl">' + T('Meilleur tour') + '</u>' + (ch ? '<small class="pt">' + T('Pts') + '</small><small class="ch">' + T('Champ.') + '</small>' : '') + '</div>';
+    for (const c of o) {
+      const best = c.bestLap > 0 && isFinite(c.bestLap), f = best && c.bestLap === fl;
+      h += '<div class="row' + (c === p ? ' me' : '') + (c === this._dod ? ' dodr' : '') + '"><b>' + c.rank + '</b>' + mv(c) + '<i style="background:' + hex6(c.color) + '"></i><span>#' + c.num + ' ' + c.name + '</span><em>' + val(c) + '</em><u class="bl' + (f ? ' fl' : '') + '">' + (best ? fmtTime(c.bestLap) : '—') + '</u>' + (ch ? ch.cell(c) : '') + '</div>';
+    }
+    const l = $('resList'); if (l._h !== h) { l._h = h; l.innerHTML = h; }
+  },
+  /* championnat de la carrière : le classement juste avant la manche (relevé par Game.settle) comparé au classement après */
+  champSnap() {
+    this._ch0 = null; this._ch1 = null;
+    const cr = this.mode === 'career' && !this.special && !this.practice && this.career; if (!cr || !cr.table) return;
+    const p = {}, r = {}; Career.standings(cr).forEach((x, i) => { p[x.id] = x.p; r[x.id] = i + 1; });
+    this._ch0 = { p, r };
+  },
+  resChamp() {
+    const s = this._ch0, cr = this.career; if (!s || !cr || !cr.table || this.mode !== 'career') return null;
+    if (!this._ch1) { const r = {}, d = {}; let any = false; Career.standings(cr).forEach((x, i) => { r[x.id] = i + 1; d[x.id] = x.p - (s.p[x.id] || 0); if (d[x.id]) any = true; }); this._ch1 = { r, d, any }; }
+    const A = this._ch1; if (!A.any) return null;          // manche sans points (manche qualificative, soirée de terre…) : pas de colonnes
+    return { cell: (c) => { const d = A.d[c.id] || 0, r0 = s.r[c.id], r1 = A.r[c.id], m = r0 && r1 ? r0 - r1 : 0;
+      return '<small class="pt">' + (d > 0 ? '+' + d : '') + '</small><small class="ch">' + (r1 ? r1 + (m > 0 ? ' <s class="up">▲' + m + '</s>' : m < 0 ? ' <s class="dn">▼' + (-m) + '</s>' : '') : '') + '</small>'; } };
+  },
+  /* pilote du jour : le plus de places gagnées depuis la grille (au moins 2), sinon le vainqueur */
+  dodPick() {
+    if (this.scoreRace()) return null;
+    let best = null, bg = 1;
+    for (const c of this.order) { if (c.absent || c.out || !(c.grid > 0)) continue; const g = c.grid - c.rank; if (g > bg) { best = c; bg = g; } }
+    return best || this.order.find((c) => !c.out && !c.absent) || null;
+  },
+  resDod() {
+    const rg = $('resGains'), c = this._dod; if (!rg) return;
+    let b = rg.querySelector('.dod');
+    if (!c || (this.report && (this.report.practice || this.report.dirt))) { if (b) b.remove(); return; }
+    const g = c.grid > 0 ? c.grid - c.rank : 0, h = '<small>' + T('PILOTE DU JOUR') + '</small><b><i style="background:' + hex6(c.color) + '"></i>#' + c.num + ' ' + escH(c.name) + '</b><span>' + (g >= 2 ? T('parti {a}, arrivé {b} ({g} places)', { a: ord(c.grid), b: ord(c.rank), g: '+' + g }) : T('vainqueur de la course')) + '</span>';
+    if (!b) { rg.insertAdjacentHTML('afterbegin', '<div class="dod"></div>'); b = rg.querySelector('.dod'); }
+    if (b._h !== h) { b._h = h; b.innerHTML = h; }
   },
 
   /* ---------- rétroviseur, replay, photo ---------- */
@@ -1379,7 +1501,7 @@ const Game = {
     Cockpit.set(this, hideBody && !p.gone ? p : null);          // la voiture reste visible (capot, roues) ; volant, mains et tableau de bord (15zb-vehicules.js)
     this._hid = hideBody;
     if (Duo.on) { Duo.render(this); if (Photo.shot) Photo.save(this.renderer.domElement); return; }
-    Post.render(this, this.scene, cam);          // Hyper : post-traitement (sinon rendu direct)
+    if (!(this.titleOpen && Showroom.render(this))) Post.render(this, this.scene, cam);          // Hyper : post-traitement (sinon rendu direct) ; R7 : à l'accueil, la voiture dans son garage (15zl-accueil.js)
     Cockpit.overlay(this, cam);          // vue cockpit : volant, mains et planche de bord par-dessus l'image
     const mw = this.mirrorWanted(); Mirror.set(mw);
     const el = $('mirror'); if (el._on !== mw) { el._on = mw; el.classList.toggle('on', mw); }

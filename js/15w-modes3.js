@@ -4,7 +4,7 @@
    par code, mode histoire en chapitres. (L'écran partagé à 3 ou 4 joueurs est dans 15f-duo.js.)
    Tout passe par l'écran Course rapide, qui gagne trois onglets.
    ===================================================================== */
-QUICK_TABS.push(['week', 'Défis de la semaine'], ['champ', 'Championnat'], ['story', 'Histoire']);
+QUICK_TABS.push(['week', 'Défis de la semaine'], ['champ', 'Championnat'], ['story', 'Anciens chapitres']);          // R6 : l'histoire en 8 chapitres d'origine
 MODE2.week = { id: 'week', name: 'Défi de la semaine' }; MODE2.story = { id: 'story', name: 'Histoire' };      // noms affichés aux résultats
 
 /* ---------- petits contrôles des données sauvegardées ---------- */
@@ -323,6 +323,7 @@ Object.assign(Game, {
       if (tab === 'tt') { const q = quickCfg(), m = document.querySelector('#qkBody .qmain'); if (m) m.insertAdjacentHTML('beforeend', this.ghostBox(q.cat, q.track)); }
       return;
     }
+    { const tt = $('qkTitle'); if (tt) tt.textContent = T(QUICK_TITLES[tab] || 'COURSE RAPIDE'); }
     $('qkTabs').innerHTML = QUICK_TABS.map(([id, n]) => '<div class="qtab' + (id === tab ? ' on' : '') + '" data-q="tab:' + id + '" role="tab" aria-selected="' + (id === tab) + '">' + T(n) + '</div>').join('');
     const x = tab === 'week' ? this.quickWeek() : tab === 'champ' ? this.quickChamp() : this.quickStory();
     $('qkBody').innerHTML = '<div class="qmain">' + x[0] + '</div><div class="qside">' + x[1] + '</div>';
@@ -438,16 +439,9 @@ Object.assign(Game, {
     this.report.champ = { round: run.r, n: run.tracks.length, me, done, table: tab.slice(0, 8).map((x) => ({ name: x.name, p: x.p, me: x.id === 0 })) };
     this.persist();
   };
-  /* fantôme reçu battu */
-  const pl = G.onPlayerLap;
-  G.onPlayerLap = function (idx, lapTime, rank) {
-    pl.call(this, idx, lapTime, rank);
-    const r = Ghost.rival; if (r && idx >= 1 && isFinite(lapTime) && lapTime < r.t && !this._ghBeat) { this._ghBeat = 1; this.toast(T('Fantôme de {n} battu !', { n: r.name || T('Anonyme') }), 2600); this.m3Award('ghost_beat'); }
-  };
+  /* fantôme reçu battu : dans Game.onPlayerLap (R7) */
   /* résultats : lignes en plus (championnat, semaine, histoire) */
-  const dr = G.drawResults;
-  G.drawResults = function () {
-    dr.call(this);
+  G.resModes = function () {          // R9 : appelé par Game.drawResults
     const r = this.report, rg = $('resGains'); if (!r || !rg) return;
     let h = '';
     if (r.champ) {
@@ -467,24 +461,23 @@ Object.assign(Game, {
     if (!box || box._h !== h) { if (box) box.remove(); rg.insertAdjacentHTML('beforeend', '<div class="m3x"></div>'); box = rg.querySelector('.m3x'); box.innerHTML = h; box._h = h; }
   };
   /* boutons des résultats : rejouer / retour au bon onglet */
-  const oa = G.onAgain;
-  G.onAgain = function () {
+  G.againModes = function () {          // R9 : appelé par Game.onAgain
     const s = this.special;
-    if (!s && this.champRun && this.mode === 'quick') { const C = champState(this.root.meta); if (C.run && C.run.r < C.run.tracks.length) { this.champRound(); return; } this.showQuick('champ'); return; }
-    if (s && s.id === 'ta' && s.gk) { this.startTT(s.track, s.disc, s.gk, s.week); return; }
-    if (s && (s.id === 'week' || s.id === 'story')) { this.startSpecial(s.id, null, s.idx); return; }
-    return oa.call(this);
+    if (!s && this.champRun && this.mode === 'quick') { const C = champState(this.root.meta); if (C.run && C.run.r < C.run.tracks.length) { this.champRound(); return true; } this.showQuick('champ'); return true; }
+    if (s && s.id === 'ta' && s.gk) { this.startTT(s.track, s.disc, s.gk, s.week); return true; }
+    if (s && (s.id === 'week' || s.id === 'story')) { this.startSpecial(s.id, null, s.idx); return true; }
+    return false;
   };
-  const rb = G.resultsBack;
-  G.resultsBack = function () {
+  /* R9 : appelé par Game.resultsBack */
+  G.backModes = function () {
     const sp = this.special;
-    if (!sp && this.champRun && this.mode === 'quick') { $('results').classList.remove('on'); this.showQuick('champ'); return; }
-    if (sp && (sp.id === 'week' || (sp.id === 'ta' && sp.week != null))) { $('results').classList.remove('on'); this.showQuick('week'); return; }
+    if (!sp && this.champRun && this.mode === 'quick') { $('results').classList.remove('on'); this.showQuick('champ'); return true; }
+    if (sp && (sp.id === 'week' || (sp.id === 'ta' && sp.week != null))) { $('results').classList.remove('on'); this.showQuick('week'); return true; }
     if (sp && sp.id === 'story') {
       const s = this.report && this.report.special && this.report.special.story; $('results').classList.remove('on');
-      if (s && s.pass) { if (s.opened && !s.last) this.stSel = s.i + 1; this.showQuick('story'); const c = CHAPTERS[s.i]; this.m3Pop(T('Chapitre {n}', { n: s.i + 1 }) + ' · ' + T(c.t), [T(c.out)], [['ok', T('CONTINUER')]], () => this.renderQuick()); return; }
-      this.showQuick('story'); return;
+      if (s && s.pass) { if (s.opened && !s.last) this.stSel = s.i + 1; this.showQuick('story'); const c = CHAPTERS[s.i]; this.m3Pop(T('Chapitre {n}', { n: s.i + 1 }) + ' · ' + T(c.t), [T(c.out)], [['ok', T('CONTINUER')]], () => this.renderQuick()); return true; }
+      this.showQuick('story'); return true;
     }
-    return rb.call(this);
+    return false;
   };
 }

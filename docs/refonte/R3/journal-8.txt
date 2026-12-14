@@ -1,0 +1,62 @@
+0.0 R start · Feu vert imminent. Reste propre dans le premier virage.
+3.6 C start · Les voitures sont sur la grille, le départ est imminent !
+7.5 R qGap · P20. Devant, Sutter : 0.0 s.
+22.5 R qTyres · Pneus (Moyennes), 0 tour(s) : 2 % d'usure. Cœur à 68 °C, idéal 95 °C. Ils sont en bon état.
+33.3 R go · C'est parti ! Garde ton couloir.
+35.5 C go · Feu vert ! C'est parti pour 30 tours !
+38.1 R qWeather · Pas de pluie prévue avant l'arrivée. Air 27 °C, piste 35 °C.
+52.5 R qPlan · Prochain arrêt au tour 11, en Tendres. Puis 1 autre(s) arrêt(s). Carburant : marge de -15.7 tour(s) à l'arrivée.
+67.5 R qMate · Pas de coéquipier dans cette course.
+73.0 C lead · Changement de leader : Lindqvist passe devant.
+82.5 R qDmg · Aucun dégât : la voiture est saine.
+96.7 R blue · Drapeau bleu : laisse passer Lindqvist.
+100.0 R qGap · P20. Devant, Hollis : 30.6 s.
+106.2 R spotOut · À l'extérieur !
+108.7 R blue · Drapeau bleu : laisse passer Reyes.
+112.5 R qTyres · Pneus (Moyennes), 1 tour(s) : 11 % d'usure. Cœur à 61 °C, idéal 95 °C. Ils sont en bon état.
+114.2 R spotIn · À l'intérieur !
+117.2 C lead · Changement de leader : Voss passe devant.
+127.5 R qWeather · Pas de pluie prévue avant l'arrivée. Air 27 °C, piste 35 °C.
+136.7 R wreck · Accident devant ! Voiture arrêtée à droite.
+139.6 C crash · Gros accrochage pour Voss ! Ça risque de faire un drapeau jaune.
+140.4 R wreck · Accident devant ! Voiture arrêtée à droite.
+143.3 C lead · Durand prend la tête de la course !
+143.9 R blue · Drapeau bleu : laisse passer Lindqvist.
+147.1 R wreck · Accident devant ! Voiture arrêtée à droite.
+150.6 R qPlan · Prochain arrêt au tour 11, en Tendres. Puis 1 autre(s) arrêt(s). Carburant : marge de +4.1 tour(s) à l'arrivée.
+158.1 R qMate · Pas de coéquipier dans cette course.
+162.6 R blue · Drapeau bleu : laisse passer Kowalski.
+172.5 R qDmg · Aucun dégât : la voiture est saine.
+177.4 R wreck · Attention, voiture arrêtée devant, à droite !
+182.7 C crash · Gros accrochage pour Voss ! Ça risque de faire un drapeau jaune.
+186.8 R blue · Drapeau bleu : laisse passer Durand.
+189.9 R qGap · P19. Devant, Quinn : 27.6 s. Derrière, Voss : 0.8 s.
+196.6 R spotOut · Voiture en haut !
+198.6 R spotClear · Dégagé !
+200.2 R blue · Drapeau bleu : laisse passer Navarro.
+203.3 R qTyres · Pneus (Moyennes), 4 tour(s) : 15 % d'usure. Cœur à 62 °C, idéal 95 °C. Ils sont en bon état.
+212.2 R blue · Drapeau bleu : laisse passer Tanaka.
+215.8 R wreck · Attention, voiture arrêtée devant, à gauche !
+219.4 R qWeather · Pas de pluie prévue avant l'arrivée. Air 27 °C, piste 35 °C.
+219.7 R spotOut · Voiture en haut !
+221.7 R spotClear · C'est libre.
+224.4 R blue · Drapeau bleu : laisse passer Petrov.
+232.5 R qPlan · Prochain arrêt au tour 11, en Tendres. Puis 1 autre(s) arrêt(s). Carburant : marge de +5.6 tour(s) à l'arrivée.
+238.8 R blue · Drapeau bleu : laisse passer Ibarra.
+247.5 R qMate · Pas de coéquipier dans cette course.
+256.3 R wreck · Accident devant ! Voiture arrêtée à droite.
+260.1 R blue · Drapeau bleu : laisse passer Kowalski.
+263.4 R qDmg · Aucun dégât : la voiture est saine.
+277.5 R blue · Drapeau bleu : laisse passer Durand.
+280.6 R qGap · P19. Devant, Brunel : 20.2 s.
+288.1 R wreck · Accident devant ! Voiture arrêtée à droite.
+291.6 R blue · Drapeau bleu : laisse passer Okafor.
+294.7 R qTyres · Pneus (Moyennes), 6 tour(s) : 19 % d'usure. Cœur à 63 °C, idéal 95 °C. Ils sont en bon état.
+304.1 R blue · Drapeau bleu : laisse passer Quinn.
+307.5 R qWeather · Pas de pluie prévue avant l'arrivée. Air 27 °C, piste 35 °C.
+312.3 R spotIn · À l'intérieur !
+314.2 R spotClear · C'est libre.
+316.2 R blue · Drapeau bleu : laisse passer Lindqvist.
+319.4 R wreck · Attention, voiture arrêtée devant, à droite !
+323.1 R qPlan · Prochain arrêt au tour 11, en Tendres. Puis 1 autre(s) arrêt(s). Carburant : marge de +6.2 tour(s) à l'arrivée.
+328.2 R blue · Drapeau bleu : laisse passer Reyes.

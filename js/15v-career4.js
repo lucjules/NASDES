@@ -42,11 +42,11 @@ Object.assign(Game, {
     const cr = this.career, k = CAT[cr.cat], cap = Career4.techCap(cr), sp = Career4.spent(cr), own = Career4.owned(cr);
     const nodeH = (id) => {
       const n = Career4.node(cr, id), st = Career4.techState(cr, id), cost = Career4.techCost(cr, n);
-      const tail = st === 'own' ? '✓' : st === 'lock' ? ICON.lock : fmtMoney(cost);
-      const why = st === 'cap' ? T('plafond de la saison') : st === 'cash' ? T('pas assez d\'argent') : '';
+      const pil = Pilote.on(cr), tail = st === 'own' ? '✓' : st === 'lock' ? ICON.lock : pil ? T('{n} pts', { n: cost }) : fmtMoney(cost);          // R5 : points de développement
+      const why = st === 'cap' ? T('plafond de la saison') : st === 'cash' ? T(pil ? 'pas assez de points de développement' : 'pas assez d\'argent') : '';
       return '<div class="tnode ' + st + '"' + (st === 'ok' ? ' data-hx="tech:' + id + '" role="button"' : '') + '><b>' + escH(T(n.name)) + '</b><small>' + escH(T(n.hint)) + (why ? ' · ' + why : '') + '</small><em>' + tail + '</em></div>';
     };
-    let h = '<div class="hcard"><h3>' + T('ARBRE TECHNOLOGIQUE · {k}', { k: T(k.name).toUpperCase() }) + '</h3><div class="note">' + T('Chaque catégorie a son arbre. Budget technique plafonné : {a} sur {b} dépensés cette saison.', { a: fmtMoney(sp), b: fmtMoney(cap) }) + '</div><div class="bar2"><i style="width:' + Math.round(100 * Math.min(1, sp / cap)) + '%"></i></div>' +
+    let h = '<div class="hcard"><h3>' + T('ARBRE TECHNOLOGIQUE · {k}', { k: T(k.name).toUpperCase() }) + '</h3><div class="note">' + (Pilote.on(cr) ? T('Ton écurie développe la voiture avec tes points de développement (essais libres) : {p} disponibles. Plafond de la saison : {a} sur {b}.', { p: Pilote.dcOf(cr).dev.pts, a: sp, b: cap }) : T('Chaque catégorie a son arbre. Budget technique plafonné : {a} sur {b} dépensés cette saison.', { a: fmtMoney(sp), b: fmtMoney(cap) })) + '</div><div class="bar2"><i style="width:' + Math.round(100 * Math.min(1, sp / cap)) + '%"></i></div>' +
       '<div class="note">' + T('{n} pièces sur {m}', { n: own.length, m: TECH.length }) + '</div><div class="techg">';
     for (let b = 0; b < 4; b++) h += '<div class="tcol"><h4>' + T(TECH_BR[b]) + '</h4>' + TECH.filter((n) => n.br === b).map((n) => nodeH(n.id)).join('') + '</div>';
     return h + '</div><h4 class="tsig">' + T(TECH_BR[4]) + '</h4>' + nodeH('sig') + '</div>';
@@ -77,7 +77,7 @@ Object.assign(Game, {
         const ask = this._c4Ask;
         h += '<div class="hcard"><h3>' + T('LA RELÈVE') + '</h3><div class="note">' + T('Ton pilote entre au Hall of Fame et la carrière continue : même écurie, même argent, mêmes voitures.') + '</div>' +
           '<div class="srow"><div class="sl"><b>' + T('Nom du jeune pilote') + '</b><small>' + T('Laisse vide pour un nom tiré au sort') + '</small></div><input id="c4Name" class="qinput" maxlength="20" autocomplete="off"></div>' +
-          '<div class="qchips">' + chip('relay', T(ask === 'relay' ? 'Confirmer : passer le relais' : 'Passer le relais'), ask === 'relay') + chip('tomgr', T(ask === 'tomgr' ? 'Confirmer : devenir manager' : 'Devenir manager'), ask === 'tomgr') + '</div>' +
+          '<div class="qchips">' + chip('relay', T(ask === 'relay' ? 'Confirmer : passer le relais' : 'Passer le relais'), ask === 'relay') + (Pilote.on(cr) ? '' : chip('tomgr', T(ask === 'tomgr' ? 'Confirmer : devenir manager' : 'Devenir manager'), ask === 'tomgr')) + '</div>' +
           '<div class="note">' + T('Pour raccrocher pour de bon : onglet Pilote, puis Retraite.') + '</div></div>';
       }
     } else {
@@ -170,11 +170,7 @@ Object.assign(Game, {
 /* ---------- branchements ---------- */
 {
   const G = Game;
-  HUB_SUB.team = [['team', 'Écurie'], ['tech', 'Technique'], ['par', 'Série parallèle'], ['xcat', 'Autres catégories'], ['mgmt', 'Développement'], ['sponsor', 'Sponsor']];
-  HUB_SUB.pilot = [['driver', 'Pilote'], ['form', 'Forme et relève'], ['school', 'École'], ['goals', 'Objectifs'], ['trophies', 'Vitrine'], ['hall', 'Hall of Fame']];
-  HUB_SUB.msgs = [['inbox', 'Messages'], ['social', 'Réseau'], ['journal', 'Journal']];
-  HUB_SUB.stand = [['table', 'Championnat'], ['drivers', 'Pilotes'], ['mercato', 'Mercato'], ['legacy', 'Palmarès']];
-  const MINE = { team: ['tech', 'par'], pilot: ['form', 'trophies'], msgs: ['social'], stand: ['mercato'] };
+  const MINE = { car: ['tech'], team: ['par'], pilot: ['form', 'trophies'], msgs: ['social'], stand: ['mercato'] };
 
   /* le jeu : pilote engagé au volant (mode manager), nom affiché, barre du manager */
   const ini = G.init; G.init = function () {
@@ -198,22 +194,7 @@ Object.assign(Game, {
     });
     return ok;
   };
-  const up = G.update; G.update = function (dt) {
-    const mg = this.mgrRace();
-    if (mg !== !!this._mgrOn) { this._mgrOn = mg; document.body.classList.toggle('mgrrace', mg); if (mg) this.renderMgrBar(); else this.mgrSpd = 1; }
-    if (!mg) return up.call(this, dt);
-    const p = this.player; p.manual = false;
-    if (p.ai && this.race.state === 'green') this.mgrPit();
-    this._mgrT = (this._mgrT || 0) - dt;
-    if (this._mgrT <= 0) { this._mgrT = 0.4; const el = $('mgrInfo'), R = this.race; if (el) el.textContent = this.mgrDrv().name + ' · P' + (p.rank || '–') + ' · ' + T('tour {a}/{b}', { a: Math.min(p.lapNo, R.laps), b: R.laps }); }
-    if (this.mgrSpd === 99) {                          // simulation : autant de pas que possible pendant ~24 ms, sans affichage intermédiaire
-      const t0 = performance.now(); let n = 0;
-      do { up.call(this, 0.05); n++; } while (n < 600 && performance.now() - t0 < 24 && this.mgrRace());
-      return;
-    }
-    for (let i = 0; i < this.mgrSpd; i++) up.call(this, dt);
-  };
-  /* le mini-jeu des mécanos n'a pas de sens quand on ne pilote pas */
+  /* R6 : la surcouche Game.update de la course du manager est retirée (plus de mode manager depuis R5 : Pilote.migrate met c.mgr à null) */
   const pgs = PitGame.start; PitGame.start = function (g) { if (g && g.mgrRace && g.mgrRace()) return; return pgs.call(this, g); };
 
   /* voiture du joueur : arbre technologique, forme physique, consigne du manager */
@@ -260,15 +241,9 @@ Object.assign(Game, {
     if (!c.gen || c.gen < 2) return rt.call(this, c, meta);
     const e = Career4.hallEntry(c); meta.hall = (meta.hall || []).concat([e]).sort((a, b) => b.legacy - a.legacy).slice(0, 12); c.retired = true; c.started = false; return e;
   };
-  /* résultat de course en mode manager : salaire du pilote */
-  const st = G.settle; G.settle = function () {
-    const had = !!this.report; st.call(this);
-    if (had || this.mode !== 'career' || this.special || this.practice || !this.career || !this.career.mgr || !this.report) return;
-    const cr = this.career, w = Career4.drvWage(cr, cr.mgr.drv); cr.money -= w; this.report.mgrWage = w; this.report.money = cr.money; this.persist();
-  };
-  const dr = G.drawResults; G.drawResults = function () {
-    dr.call(this); const r = this.report; if (!r) return;
-    if (r.mgrWage) { const rg = $('resGains'); if (!rg.querySelector('.mwage')) rg.insertAdjacentHTML('beforeend', '<div class="g mwage"><span>' + T('Salaire du pilote') + '</span><em>−' + fmtMoney(r.mgrWage) + '</em></div>'); }
+  /* R6 : la surcouche Game.settle (salaire du pilote du manager) est retirée */
+  G.resPar = function () {          // R9 : appelé par Game.drawResults
+    const r = this.report; if (!r) return;
     if (this.careerSide && this.careerSide.kind === 'par') $('againTxt').textContent = T('RETOUR AU QG');
   };
   /* série parallèle : lancement, résultat, retour */
@@ -290,7 +265,7 @@ Object.assign(Game, {
     } else if (r && !r.out && r.rank && r.rank <= 3) Career2.addFans(cr, { pct: 0.01 });
     this.persist(); this.c4Trophies();
   };
-  const ag = G.onAgain; G.onAgain = function () { if (this.careerSide && this.careerSide.kind === 'par') { this.sideBack(); return; } ag.call(this); };
+  G.againPar = function () { if (!(this.careerSide && this.careerSide.kind === 'par')) return false; this.sideBack(); return true; };          // R9 : appelé par Game.onAgain
   /* la course commence sans passer par la conférence : un peu de réputation en moins */
   const bg = G.beginRace; G.beginRace = function () {
     const cr = this.mode === 'career' && !this.special && !this.practice && this.career;
@@ -301,17 +276,21 @@ Object.assign(Game, {
   /* nouvelle carrière : rôle Pilote ou Manager ; rival au profil de la catégorie */
   const rn = G.renderNewc; G.renderNewc = function () {
     rn.call(this); const n = this.nc; if (!n) return; const role = n.role || 'drv';
-    $('ncOpts').insertAdjacentHTML('afterbegin', '<div class="qsec"><div class="qh">' + T('Rôle') + '</div><div class="qchips">' + [['drv', T('Pilote')], ['mgr', T('Manager')]].map(([v, t]) => '<div class="chip' + (v === role ? ' on' : '') + '" data-nc="role:' + v + '" role="button">' + t + '</div>').join('') + '</div><div class="qnote">' + T(role === 'mgr' ? 'Tu diriges l\'écurie : un pilote engagé conduit, tu choisis la stratégie et tu regardes (ou simules) la course.' : 'Tu pilotes toi-même ta voiture.') + '</div></div>');
+    /* R5 : plus de rôle de manager ; la filière de la catégorie choisie et le point d'entrée que permet la difficulté */
+    const L = Pilote.ladderOf(n.cat || 'stock'), tier = Pilote.tierOf(n.cat || 'stock'), lv = (n.skill == null ? 50 : n.skill) < 35 ? 0 : (n.skill == null ? 50 : n.skill) < 70 ? 1 : 2, ok = Pilote.entryOk(n.cat || 'stock', lv);
+    $('ncOpts').insertAdjacentHTML('afterbegin', '<div class="qsec"><div class="qh">' + T('Filière') + '</div><div class="note">' + (L.flat ? T('Discipline à part : pas de catégorie au-dessus.') : L.cats.map((k, i) => (i === tier ? '<b>' : '') + escH(T(CAT[k].name)) + (i === tier ? '</b>' : '')).join(' → ')) + (ok ? '' : '<br><span class="neg">' + T('Entrée trop haute pour ce niveau de difficulté : commence plus bas dans la filière, ou monte la difficulté.') + '</span>') + '</div></div>');
   };
   const na = G.newcAct; G.newcAct = function (a) {
-    if (a.startsWith('role:')) { this.nc.role = a.slice(5) === 'mgr' ? 'mgr' : 'drv'; this.readDriverForm(); this.renderNewc(); return; }
+    if (a.startsWith('role:')) return;          // R5 : rôle de manager retiré
     return na.call(this, a);
   };
   const sn = G.startNewCareer; G.startNewCareer = function () {
-    const role = this.nc && this.nc.role; sn.call(this);
+    const role = this.nc && this.nc.role, n = this.nc;
+    if (n && n.cat) { const sk = n.skill == null ? 50 : n.skill, lv = sk < 35 ? 0 : sk < 70 ? 1 : 2; if (!Pilote.entryOk(n.cat, lv)) { this.toast(T('Entrée trop haute pour ce niveau de difficulté'), 2400); return; } }          // R5 : point d'entrée dans la filière
+    sn.call(this);
     const cr = this.career; if (!cr || !cr.started || !cr.feed) return;
     Career4.startRival(cr); if (cr.contract) cr.contract.brand = Career4.brandFor(cr, mulberry32((cr.seed + 7) | 0));
-    if (role === 'mgr') { Career4.toManager(cr); cr.mgr.cand = Career4.candidates(cr); Career2.mail(cr, 'Agent', 'Ton pilote', '{d} pilotera pour toi. Tu peux changer de pilote avant la première manche : onglet Pilote, Forme et relève.', { d: cr.mgr.drv.name }); }
+    if (role === 'mgr' && !Pilote.on(cr)) { Career4.toManager(cr); cr.mgr.cand = Career4.candidates(cr); Career2.mail(cr, 'Agent', 'Ton pilote', '{d} pilotera pour toi. Tu peux changer de pilote avant la première manche : onglet Pilote, Forme et relève.', { d: cr.mgr.drv.name }); }
     this.persist(); if (this.hubOpen) this.renderHub();
   };
 
@@ -348,6 +327,7 @@ Object.assign(Game, {
     if (k === 'train') { if (Career4.train(cr)) done(T('Forme +8 %')); else this.toast(T('Pas assez d\'argent'), 1600); return; }
     if (k === 'hire') { const c = cr.mgr && cr.mgr.cand[+v]; if (c && cr.round === 0) { const s = cr.mgr.strat; Career4.hire(cr, c); cr.mgr.strat = s; done(T('{d} est ton nouveau pilote', { d: c.name })); } return; }
     if (k === 'mstrat') { if (cr.mgr) { cr.mgr.strat = clamp(+v, 0, 2); done(); } return; }
+    if (k === 'tomgr' && Pilote.on(cr)) return;          // R5 : plus de mode manager en carrière de pilote
     if (k === 'relay' || k === 'tomgr') {
       if (this._c4Ask !== k) { this._c4Ask = k; this.renderHub(); clearTimeout(this._c4AskT); this._c4AskT = setTimeout(() => { this._c4Ask = null; }, 4000); return; }
       this._c4Ask = null; const nm = $('c4Name') ? $('c4Name').value : '';

@@ -305,12 +305,10 @@ function tintLamps(car, hex) {
     return Object.assign(lv, { cust: 1, z3: n(P.z3, -1), rimSt: P.rimSt | 0, tyre: P.tyre | 0, neon: n(P.neon, -1), lamp: P.lamp | 0, lampC: n(P.lampC, 0xffffff), hc1: n(P.hc1, -1), hc2: n(P.hc2, -1), hpat: P.hpat | 0, suit: n(P.suit, -1),
       npos: P.npos | 0, nout: P.nout | 0, nsh: P.nsh | 0, snd: P.snd | 0, stk: (P.stk || []).map((s) => Object.assign({}, s)) });
   };
-  /* livrée enregistrée pour la catégorie : appliquée au départ de chaque course de cette catégorie */
-  const sr = G.startRace;
-  G.startRace = function () {
+  /* livrée enregistrée pour la catégorie : appliquée au départ de chaque course de cette catégorie (R4 : appelée au début de Game.startRace) */
+  G.catLivery = function () {
     const m = this.root && this.root.meta, c = m && m.livs && m.livs.cat ? m.livs.cat[this.custCat()] : null;
     if (c && !this.special) Object.assign(m.paint, sanePaint(c, m));
-    return sr.apply(this, arguments);
   };
   /* une retouche faite dans le panneau met aussi à jour la livrée enregistrée de la catégorie en cours (sinon elle l'écraserait au départ suivant) */
   const ap = G.applyPaint;

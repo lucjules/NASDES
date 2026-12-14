@@ -1,0 +1,64 @@
+R8 · bancs de non-régression (instantané du code R8, comparé à R7)
+
+--- journal (les deux lignes « tele » à 12:24 : erreur de syntaxe dans le banc, corrigée puis relancé à part : voir tele-fr.txt et tele-en.txt)
+[12:16:51] debut
+[12:21:54] races 0
+[12:24:06] determinism 0
+[12:24:14] real 0
+[12:24:14] fin
+[12:24:14] tele fr 1
+[12:24:14] tele en 1
+[12:36:03] weekend 0
+[12:39:57] pilote 0
+[12:43:10] recit 0
+[12:43:39] savemig 0
+[12:44:26] nav fr 0
+[12:45:13] nav en 0
+[13:00:49] ui fr 0
+[13:00:49] TOUTFINI
+
+--- races.js
+40 courses · erreurs : 0 · non finies : 0
+races.json : identique à R7 octet pour octet
+
+--- determinism.js (passe de la chaîne)
+stock · short : identiques · durée 85.32 / 85.32 s
+stock · road : identiques · durée 137.95 / 137.95 s
+truck · dirt : identiques · durée 103.50 / 103.50 s
+gt · col : identiques · durée 131.03 / 131.03 s
+gp · riviera : identiques · durée 135.58 / 135.58 s
+kart · kart2 : identiques · durée 121.42 / 121.42 s
+proto · sarthe : identiques · durée 226.63 / 226.63 s
+rx · rx2 : identiques · durée 83.08 / 83.08 s
+derby · derbyarena : identiques · durée 189.33 / 189.33 s
+indy · super : DIFFÉRENTES (dès 100 s) · durée 119.98 / 119.98 s
+
+9 identiques, 1 différentes
+  → voir determinisme-indy.txt : 1 écart sur 3 passes complètes du code R8
+
+--- real-bench.js
+
+Réaliste : 0 discipline(s) avec un écart > 10 %
+Dimensions hors ±10 % : retro (L -11 %, l -2 %), derby (L -13 %, l -2 %), mower (L 0 %, l 16 %)
+real.json : identique à R7
+
+--- weekend
+TOUT PASSE · 709 s
+
+--- pilote
+TOUT PASSE · 233 s
+
+--- recit
+TOUT PASSE · 193 s
+
+--- savemig
+toutes les sauvegardes passent
+
+--- nav-fr
+TOUT PASSE · 47 s
+
+--- nav-en
+TOUT PASSE · 47 s
+
+--- ui-fr
+Clics : 457 · chemins en erreur : 0 · boutons sans nom : 0

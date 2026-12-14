@@ -117,7 +117,7 @@ const Hist = (() => {
   const due = (st, on, r) => HIST_SCENES.filter((s) => stageOk(s, st) && s.on === on && (s.r == null || s.r === r) && !st.seen[seenKey(st, s)] && (!s.if || s.if(st)));
   function params(st) {
     const g = goals(st), last = st.hist[st.hist.length - 1], S = HIST_SEASONS[st.stage], tm = typeof HIST_TEAMS !== 'undefined' && HIST_TEAMS[st.team];
-    return { name: st.name, goals: goalsText(g, S), riv: rivalName(S), team: tm ? T(tm.n) : '', rank: last && last.rank ? ord(last.rank) : '—', wins: st.wins, tw: st.wins === 0 ? T('aucune victoire') : st.wins === 1 ? T('une victoire') : T('{n} victoires', { n: st.wins }) };
+    return { name: st.name, goals: goalsText(g, S), riv: rivalName(S), team: tm ? T(tm.n) : (() => { const c = careerOf(st); return c && TEAMS[c.team] ? T(TEAMS[c.team].name) : ''; })(), rank: last && last.rank ? ord(last.rank) : '—', wins: st.wins, tw: st.wins === 0 ? T('aucune victoire') : st.wins === 1 ? T('une victoire') : T('{n} victoires', { n: st.wins }) };
   }
   function award(id) {
     const m = Game.root && Game.root.meta; if (!m) return; m.sflags = m.sflags || {}; if (m.sflags[id]) return;
@@ -330,15 +330,12 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     document.body.insertAdjacentHTML('beforeend',
       '<div id="hscene" role="dialog" aria-modal="true" aria-label="' + T('Histoire') + '"><div class="hsdec"></div><div class="hsat"></div><div class="hsbox"><div class="hspor"></div><div class="hsmain"><div class="hswho"><b></b><small></small></div><div class="hstext" aria-live="polite"></div><div class="hsask"></div>' +
       '<div class="hsfoot"><span class="hsdots"></span><span class="hsnext"></span></div><div class="hstimer"><i></i></div></div></div></div>' +
-      '<div id="hradio" aria-live="polite"><div class="hrpor"></div><div><b></b><span></span></div></div>' +
-      '<div id="hnew" role="dialog" aria-modal="true" aria-label="' + T('Nouvelle histoire') + '"><div class="scr"><div class="scrhead"><div class="back" id="hnBack" role="button" aria-label="' + T('Retour') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></div><h2>' + T('NOUVELLE HISTOIRE') + '</h2></div><div id="hnBody"></div></div></div>');
+      '<div id="hradio" aria-live="polite"><div class="hrpor"></div><div><b></b><span></span></div></div>');
     const box = $('hscene');
     box.addEventListener('pointerdown', (e) => {
       const b = e.target.closest ? e.target.closest('[data-hc]') : null; e.preventDefault(); e.stopPropagation();
       if (b) pick(+b.dataset.hc); else next();
     });
-    $('hnBack').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); G.histNewClose(); });
-    $('hnBody').addEventListener('pointerdown', (e) => { const b = e.target.closest ? e.target.closest('[data-hn]') : null; if (!b) return; e.preventDefault(); G.histNewAct(b.dataset.hn); });
     document.addEventListener('keydown', (e) => {
       if (!SC) return;
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); next(); }
@@ -419,71 +416,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     el.classList.add('on'); clearTimeout(rT); rT = setTimeout(() => el.classList.remove('on'), 5200);
   };
 
-  /* ----- hub Histoire : emplacements ----- */
-  const HELMET = '<svg viewBox="0 0 64 40" aria-hidden="true"><path class="road" d="M2 38C18 30 24 22 30 14S44 4 62 3"/><path class="flag" d="M46 2v14M46 3h10v6H46"/></svg>';
-  G.storyCards = function () {
-    const L = Hist.list().slice().sort((a, b) => b.played - a.played);
-    if (!L.length) return '<div class="shcard shmain" data-sh="h:new" role="button"><div class="shart">' + HELMET + '</div><div class="shtxt"><b>' + T('MON HISTOIRE') + '</b><span>' +
-      T('Trois saisons de karting, puis un choix qui décide de ta carrière : l\'ovale ou la vitesse.') + '</span><small>' + T('Commencer une histoire ▸') + '</small></div></div>';
-    let h = '';
-    for (const st of L) {
-      const done = histFinKind(st.stage) === 'end', lic = st.lic ? T('licence {l}', { l: LIC_NAMES[st.lic] }) : T('sans licence');
-      h += '<div class="shcard hslot' + (done ? ' hdone' : '') + '"><div class="hsl"><div class="hsav">' + portrait('hero') + '</div><div><b>' + escH(st.name) + '</b><span>' + escH(Hist.where(st)) + '</span>' +
-        '<small>' + escH(T(HIST_DIFF[st.diff].n)) + ' · ' + escH(lic) + ' · ' + T('réputation {n}', { n: st.rep }) + ' · ' + (st.wins === 1 ? T('1 victoire') : T('{n} victoires', { n: st.wins })) + '</small></div></div>' +
-        '<div class="shrow"><div class="btn' + (done ? ' alt' : '') + '" data-sh="h:go:' + st.id + '" role="button">' + T(done ? 'REVOIR LA FIN' : 'CONTINUER') + '</div><div class="chip danger" data-sh="h:del:' + st.id + '" role="button">' + T('Supprimer') + '</div></div></div>';
-    }
-    if (L.length < HIST_MAX) h += '<div class="shcard" data-sh="h:new" role="button"><b>' + T('NOUVELLE HISTOIRE') + '</b><span>' + T('Repartir du kart de location, avec un autre pilote ou une autre difficulté.') + '</span><small>' + T('Emplacement {a}/{b} libre', { a: L.length + 1, b: HIST_MAX }) + '</small></div>';
-    return h;
-  };
-  G.storySub = function () { const n = Hist.list().length; return n ? T('{a}/{b} histoires', { a: n, b: HIST_MAX }) : ''; };
-  G.storyDoorSub = function () { const st = Hist.list().slice().sort((a, b) => b.played - a.played)[0]; return st ? st.name + ' · ' + Hist.where(st) : T('Du kart de location au sommet'); };
-  const sa = G.storyAct;
-  G.storyAct = function (k, el) {
-    if (!k.startsWith('h:')) return sa.call(this, k, el);
-    const [, a, id] = k.split(':');
-    if (a === 'new') { this.histNewOpen(); return; }
-    if (a === 'go') { this.continueStory(id); return; }
-    if (a === 'del') {
-      if (el._t && performance.now() - el._t < 3000) { Hist.remove(id); this.toast(T('Histoire supprimée'), 1600); this.renderStory(); return; }
-      el._t = performance.now(); el.classList.add('ask'); this.toast(T('Toucher encore pour supprimer cette histoire'), 2200);
-      setTimeout(() => { if (el.isConnected) { el._t = 0; el.classList.remove('ask'); } }, 3000);
-    }
-  };
-  const lp = G.lastPlay;
-  G.lastPlay = function () {
-    const A = lp.call(this), s = Hist.list().filter((x) => histFinKind(x.stage) !== 'end').sort((a, b) => b.played - a.played)[0], B = s ? { k: 'story', id: s.id, at: s.played || 0 } : null;
-    return !A ? B : !B ? A : (B.at >= A.at ? B : A);
-  };
-
-  /* ----- création ----- */
-  let NW = null;
-  G.histNewOpen = function () {
-    if (Hist.list().length >= HIST_MAX) { this.toast(T('Trois histoires au plus : supprimes-en une pour en commencer une autre.'), 2600); return; }
-    ensureDom(); const P = this.root.meta.paint, n = Save.careers()[0];
-    NW = { name: (n && n.driver && n.driver.name) || '', num: P.num | 0, diff: 1 }; this.histNewRender(); $('hnew').classList.add('on'); this.histNewOn = true; this.storyOpen = true;          // storyOpen : Échap ferme la création, pas le hub en dessous
-    setTimeout(() => { const i = $('hnName'); if (i && !Input.state.touch) i.focus(); }, 50);
-  };
-  G.histNewClose = function () { this.histNewOn = false; if (!SC) this.storyOpen = false; NW = null; const el = $('hnew'); if (el) el.classList.remove('on'); };
-  G.histNewRender = function () {
-    const d = NW.diff;
-    $('hnBody').innerHTML = '<div class="hngrid"><div class="hcard"><h3>' + T('TON PILOTE') + '</h3><div class="hnhero">' + portrait('hero') + '</div>' +
-      '<label class="hnf"><span>' + T('Nom') + '</span><input id="hnName" maxlength="16" autocomplete="off" spellcheck="false" value="' + escH(NW.name) + '" placeholder="' + T('Ton nom de pilote') + '"></label>' +
-      '<label class="hnf"><span>' + T('Numéro') + '</span><input id="hnNum" type="number" min="0" max="99" inputmode="numeric" value="' + NW.num + '"></label>' +
-      '<div class="note">' + T('Le casque et la combinaison prennent les couleurs de ta livrée (Personnaliser, sur l\'accueil).') + '</div></div>' +
-      '<div class="hcard"><h3>' + T('DIFFICULTÉ') + '</h3>' + HIST_DIFF.map((x, i) => '<div class="hndiff' + (i === d ? ' on' : '') + '" data-hn="diff:' + i + '" role="button"><b>' + escH(T(x.n)) + '</b><span>' + escH(T(x.d)) + '</span></div>').join('') +
-      '<div class="note">' + T('L\'histoire commence par un samedi matin au karting des Tilleuls : trois tours, puis une mini-course.') + '</div>' +
-      '<div class="btn qgo" data-hn="go" role="button">' + T('COMMENCER L\'HISTOIRE') + '</div></div></div>';
-  };
-  const readForm = () => { const a = $('hnName'), b = $('hnNum'); if (a) NW.name = a.value.slice(0, 16); if (b) NW.num = clamp(parseInt(b.value, 10) || 0, 0, 99); };
-  G.histNewAct = function (a) {
-    if (!NW) return; readForm();
-    if (a.startsWith('diff:')) { NW.diff = clamp(+a.slice(5), 0, 2); this.histNewRender(); return; }
-    if (a === 'go') {
-      const st = Hist.create({ name: NW.name || T('Pilote'), num: NW.num, diff: NW.diff }); if (!st) return;
-      this.root.meta.paint.num = st.num; this.applyPaint && this.applyPaint(); this.histNewClose(); this.persist(); this.continueStory(st.id);
-    }
-  };
-
+  /* R6 : le hub Histoire (emplacements) et la création d'une histoire sont retirés : l'histoire se joue dans la carrière (13h-recit.js) */
   /* ----- reprendre une histoire là où elle en est ----- */
   G.continueStory = function (id) {
     const st = Hist.get(id); if (!st) { this.showStory(); return; }
@@ -613,9 +546,8 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     if (st) { Hist.proResult(st, sp.idx, { beat, rank, out, teo: !!teo && !out && (teo.out || !teo.finished || rank < (teo.finishPos || teo.rank)) }); this.persist(); }
     this.report = { special: { id: 'hist', hist: { k: sp.idx, rank, beat, best: p.bestLap }, medal: 0, rank, out, res: null }, rank, out, retired: p.retired, payPos: 0, passes: this.passes, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: this.raceSpent, money: this.profile.money };
   };
-  const drr = G.drawResults;
-  G.drawResults = function () {
-    drr.call(this); const r = this.report, rg = $('resGains'); if (!r || !rg) return;
+  G.resHist = function () {          // R9 : appelé par Game.drawResults
+    const r = this.report, rg = $('resGains'); if (!r || !rg) return;
     let h = '';
     if (r.special && r.special.hist) {
       const x = r.special.hist; $('againTxt').textContent = T('RECOMMENCER'); $('btnGarage').textContent = T('CONTINUER L\'HISTOIRE');
@@ -628,13 +560,11 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     let b = rg.querySelector('.hx'); if (!h) { if (b) b.remove(); return; }
     if (!b || b._h !== h) { if (b) b.remove(); rg.insertAdjacentHTML('beforeend', '<div class="m3x hx"></div>'); b = rg.querySelector('.hx'); b.innerHTML = h; b._h = h; }
   };
-  const oa = G.onAgain;
-  G.onAgain = function () { const s = this.special; if (s && s.id === 'hist') { const sid = s.sid; this.startSpecial('hist', null, s.idx); if (this.special) this.special.sid = sid; return; } return oa.call(this); };
-  const rb = G.resultsBack;
-  G.resultsBack = function () {
-    const s = this.special; if (!s || s.id !== 'hist') return rb.call(this);
+  G.againHist = function () { const s = this.special; if (!(s && s.id === 'hist')) return false; const sid = s.sid; this.startSpecial('hist', null, s.idx); if (this.special) this.special.sid = sid; return true; };          // R9 : appelé par Game.onAgain
+  G.backHist = function () {          // R9 : appelé par Game.resultsBack
+    const s = this.special; if (!s || s.id !== 'hist') return false;
     $('results').classList.remove('on'); const sid = s.sid; this.endSpecial(); this.race.state = 'menu';
-    this.continueStory(sid);
+    this.continueStory(sid); return true;
   };
   /* radio pendant les courses : consignes d'Odile au prologue, quelques mots de Sam en saison */
   const mup = Modes.update;
@@ -664,7 +594,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
       const RO = H.o || HIST_RADIO;          // voies : la radio de la voie (HIST_RADIO_PATH : 15zt, 15zv)
       if (!H.go) { H.go = 1; Gm.histRadio('sam', Gm._hPact ? HIST_RADIO.pact : RO.go[H.n % RO.go.length]); }
       if (p.lapNo === R.laps && R.laps > 1 && !H.last) { H.last = 1; Gm.histRadio('sam', RO.lastLap[H.n % 2]); }
-      const P = Gm._hPact, teo = Gm.cars[HIST_TEO];
+      const P = Gm._hPact, teo = Gm.cars[P && P.id != null ? P.id : HIST_TEO];          // R6 : Téo est le rival de la carrière
       if (P && teo && !teo.out && !teo.gone && !P.broke && Gm.time - R.greenTime > 8) {          // pacte : dépasser Téo avant le dernier tour, et rester devant 1,5 s, le rompt
         const ahead = p.rank < teo.rank, vt = Math.hypot(teo.vx, teo.vz), vp = Math.hypot(p.vx, p.vz);
         if (!ahead) { P.behind = true; P.t = 0; }
@@ -676,37 +606,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
 
   /* ----- saisons d'histoire dans les carrières ----- */
   const isStory = () => G.mode === 'career' && !G.special && !!Hist.ofCareer(G.career);
-  const sr = G.startRace;
-  G.startRace = function (seed) {
-    const r = sr.apply(this, arguments);
-    if (!isStory()) { this._hr = null; this._hPact = null; return r; }
-    const st = Hist.ofCareer(this.career), teo = this.cars[HIST_TEO], RV = Hist.rivalOf(Hist.season(this.career));
-    if (teo && teo.ai && !teo.absent) teo.ai.aggr = RV.w === 'teo' ? clamp(teo.ai.aggr + 0.04 * st.rel.riv - 0.03 * st.rel.teo, 0.05, 1) : clamp(teo.ai.aggr - 0.06 * (st.rel[RV.rk] || 0), 0.05, 1);          // le rival de la saison : plus correct quand vous vous respectez
-    this._hr = { n: this.career.round + st.att, go: 0, last: 0, o: (() => { const S = Hist.season(this.career) || {}; return S.radio || HIST_RADIO_PATH[S.path] || null; })() };          // radio de la saison (S.radio), sinon de la voie this._hPact = null;
-    return r;
-  };
-  const br = G.beginRace;
-  G.beginRace = function () {
-    if (!isStory() || this.race.state !== 'menu') return br.apply(this, arguments);
-    const st = Hist.ofCareer(this.career), cr = this.career, r = cr.round + 1;
-    const go = () => {
-      const fin = cr.storyKey === 's2' && r === HIST_SEASONS.s2.cal.length && st.pact === 1, teo = this.cars[HIST_TEO];
-      this._hPact = fin ? { behind: false, broke: false, t: 0 } : null;
-      if (fin && teo && teo.ai) { teo.ai.aggr = 0.05; teo.ai.revenge = 0; }
-      return br.apply(this);
-    };
-    if (Hist.due(st, 'grid', r).length) { this.hideHub(); return this.histPlayDue(st, 'grid', r, go); }
-    return go();
-  };
-  const stl = G.settle;
-  G.settle = function () {
-    const story = isStory() && !this.report; stl.apply(this, arguments);
-    if (!story || !this.report || !this.report.career) return;
-    const cr = this.career, st = Hist.ofCareer(cr); this._iv = null;          // pas de conférence de presse à 12 ans
-    this.report.hist = Hist.afterRace(cr, this.report.career, this.venue);
-    if (this._hPact) { if (this._hPact.broke) { st.flags.pact_ko = 1; Hist.award('h_stab'); } else { st.flags.pact_ok = 1; Hist.award('h_pact'); } this._hPact = null; }
-    this.persist();
-  };
+  /* R6 : les surcouches startRace, beginRace et settle des saisons d'histoire sont absorbées (Game.recitRace, Game.settle) */
   /* banc (tools/harness/story.js) : une manche simulée, sans course 3D, par les mêmes fonctions que le vrai règlement
      (scènes de grille, Career.record, Hist.afterRace, pacte, fin de saison). k : niveau du pilote simulé (0-1), rng : tirage.
      Sert à vérifier l'enchaînement de l'histoire, pas l'équilibre des courses. */
@@ -798,12 +698,12 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
   };
 
   /* ----- clavier, Échap, menus ----- */
-  const oe = G.onEnter; G.onEnter = function () { if (SC || this.histNewOn) return; return oe.apply(this, arguments); };
-  const ov = G.overlayOpen; G.overlayOpen = function () { return !!SC || !!this.histNewOn || ov.call(this); };
+  const oe = G.onEnter; G.onEnter = function () { if (SC) return; return oe.apply(this, arguments); };
+  const ov = G.overlayOpen; G.overlayOpen = function () { return !!SC || ov.call(this); };
   const inOn = Input.on;
   Input.on = function (n, f) {
-    if (n === 'pause') { const f0 = f; f = () => { if (SC) return; if (G.histNewOn) { G.histNewClose(); return; } return f0(); }; }
+    if (n === 'pause') { const f0 = f; f = () => { if (SC) return; return f0(); }; }
     return inOn.call(this, n, f);
   };
-  const rl = G.relang; G.relang = function () { rl.call(this); if (SC) show(); if (this.histNewOn && NW) { readForm(); this.histNewRender(); } };
+  const rl = G.relang; G.relang = function () { rl.call(this); if (SC) show(); };
 })();

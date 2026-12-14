@@ -63,23 +63,21 @@ const Eng = (() => {
   /* carrière : le circuit de la prochaine manche (celui dont on règle la voiture) */
   function nextTrack(G) { try { return G.mode === 'career' && G.career ? Career.venue(G.career).track : null; } catch (e) { return null; } }
   const dk = (k, d) => T(((SETUP_DEF.find((x) => x.key === k) || {}).label) || k) + ' ' + (d > 0 ? '+' : '−') + Math.abs(d);
-  return { step, advice, SIMPLE, simpleVal, simpleMove, nextTrack, dk, get tel() { return tel; } };
+  /* au départ de chaque course : une clé par course (le relevé repart à zéro) ; en carrière, réglage mémorisé pour ce circuit (sinon le réglage actuel devient le sien) */
+  function raceStart(G) {
+    if (G.mode === 'career' && G.profile && G.career) {
+      const pr = G.profile, tr = nextTrack(G); pr.setups = pr.setups || {};
+      if (tr) { if (pr.setups[tr]) Object.assign(pr.setup, pr.setups[tr]); else pr.setups[tr] = Object.assign({}, pr.setup); }
+    }
+    G.raceKey = (G.raceKey || 0) + 1;
+  }
+  return { step, raceStart, advice, SIMPLE, simpleVal, simpleMove, nextTrack, dk, get tel() { return tel; } };
 })();
 
 /* ---------- branchements ---------- */
 {
   const G = Game;
-  const ou = G.update;
-  G.update = function (dt) { const r = ou.apply(this, arguments); try { Eng.step(this, dt); } catch (e) { /* relevé seulement */ } return r; };
-  // une clé par course : le relevé repart à zéro
-  const sr = G.startRace;
-  G.startRace = function () {
-    if (this.mode === 'career' && this.profile && this.career) {          // réglage mémorisé pour ce circuit (sinon le réglage actuel devient le sien)
-      const pr = this.profile, tr = Eng.nextTrack(this); pr.setups = pr.setups || {};
-      if (tr) { if (pr.setups[tr]) Object.assign(pr.setup, pr.setups[tr]); else pr.setups[tr] = Object.assign({}, pr.setup); }
-    }
-    this.raceKey = (this.raceKey || 0) + 1; return sr.apply(this, arguments);
-  };
+  // R3 : les deux surcouches de ce fichier sont résorbées dans 15-game.js : Eng.step dans Game.update, Eng.raceStart dans Game.startRace
   const rs = G.renderSetup;
   G.renderSetup = function () {
     const r = rs.apply(this, arguments), S = this.profile.setup, tr = Eng.nextTrack(this);

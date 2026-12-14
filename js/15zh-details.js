@@ -185,5 +185,5 @@ const CarDetail = (() => {
     try { const G = Game; CarDetail.step(car, G.camera ? G.camera.position : null); }
     catch (e) { if (!syncCar._derr) { syncCar._derr = 1; console.warn(e); } }
   };
-  const up = Game.update; Game.update = function (dt) { CarDetail.frame(dt); return up.apply(this, arguments); };
+  const up = Game.step; Game.step = function (dt) { CarDetail.frame(dt); return up.apply(this, arguments); };
 }

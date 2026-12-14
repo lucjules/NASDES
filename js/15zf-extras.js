@@ -5,7 +5,7 @@
      être remplacée par de nouvelles (réserve circulaire). Avant : les glissades ne laissaient qu'un son et de la fumée.
    - Flammes : au lever de pied à haute vitesse, quelques flammes sortent de l'échappement (pas sur kart, tondeuse ni électrique),
      avec de petites détonations pour ta voiture.
-   - Podium : à l'arrivée, les trois premiers montent sur la boîte, la caméra tourne autour, des confettis tombent.
+   - Podium : à l'arrivée, une célébration propre à chaque famille de séries (R9 : voir plus bas), la caméra tourne autour.
      « Résultats ▸ », Entrée ou Échap passent directement au tableau des résultats.
    ===================================================================== */
 const Skid = (() => {
@@ -97,20 +97,62 @@ const Backfire = (() => {
   return { update };
 })();
 
-/* ---------- podium à l'arrivée ---------- */
+/* ---------- podium et célébrations à l'arrivée ----------
+   R9 : une célébration par famille de séries, toujours passable (Entrée, Échap, Espace, bouton A, « Résultats ▸ ») :
+   - podium à 3 marches, trophées et champagne (Grand Prix, GT, prototypes, karting, rallycross, électriques…) ;
+   - burnout puis allée de la victoire, confettis (stock-cars, camions, terre) ;
+   - monoplaces d'ovale : la cloche du vainqueur et sa couronne de lauriers (tradition inventée pour le jeu) ;
+   - endurance à plusieurs classes : un podium par classe ;
+   - derby : le survivant sur le tas de ferraille, gerbes d'étincelles ; tondeuses : bottes de foin et pluie d'herbe ;
+     monster trucks : le vainqueur cabré sur les voitures écrasées, feu d'artifice.
+   La scène est préparée pendant la course, en plusieurs images (construction, programmes, premier dessin) :
+   plus d'image figée au moment où elle s'ouvre (avant : 270 ms environ). */
+const PODIUM_FAM = { stock: 'lane', truck: 'lane', late: 'lane', legends: 'lane', smod: 'lane', retro: 'lane', dirt: 'lane', sprint: 'lane', midget: 'lane', indy: 'bell', derby: 'wreck', mower: 'hay', monster: 'crush' };
 const Podium = (() => {
-  let scene = null, cam = null, slots = [], conf = null, cv = [], t = 0, on = false, G0 = null;
-  const H = [1.7, 1.2, 0.85], X = [0, -5.8, 5.8], COLS = ['#ffd23f', '#cfd6e0', '#d68b4f'];
-  const numTex = (n, colr) => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.fillStyle = colr; g.fillRect(0, 0, 256, 128); g.fillStyle = 'rgba(0,0,0,.72)'; g.font = '900 96px "Arial Black",Impact,Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), 128, 70); return srgbTex(new THREE.CanvasTexture(c)); };
+  let scene = null, cam = null, t = 0, on = false, G0 = null, style = 'podium', TT = 10, top = [], meIn = false, cls = null, clsI = -1, prep = 0, signLang = '';
+  const slots = [null, null, null], grp = {}, prepMs = [], SG = ['podium', 'lane', 'bell', 'wreck', 'hay', 'crush'];          // SG : un décor par style
+  const H = [1.7, 1.2, 0.85], X = [0, -5.8, 5.8], COLS = ['#ffd23f', '#cfd6e0', '#d68b4f'], CUP = [0xf2c037, 0xd3dae4, 0xc98a4a];
+  const R = Math.random;
+  const numTex = (n, colr) => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.fillStyle = colr; g.fillRect(0, 0, 256, 128); g.fillStyle = 'rgba(0,0,0,.72)'; g.font = '900 96px "Arial Black",Impact,Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), 128, 70); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx; };
+  const lam = (c, o) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, o || {}));
+  const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  /* trophée : socle, pied, coupe, deux anses */
+  function cup(col, s) {
+    const g = new THREE.Group(), m = lam(col, { emissive: col, emissiveIntensity: 0.18 });
+    const base = box(0.7, 0.18, 0.7, lam(0x222833)); base.position.y = 0.09; g.add(base);
+    const pts = [[0, 0.18], [0.2, 0.18], [0.07, 0.3], [0.06, 0.62], [0.16, 0.7], [0.36, 0.92], [0.42, 1.3], [0.38, 1.3], [0.3, 0.98], [0, 0.9]].map(([x, y]) => new THREE.Vector2(x, y));
+    g.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 20), m));
+    for (const sx of [-1, 1]) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 6, 12, Math.PI), m); h.position.set(sx * 0.4, 1.08, 0); h.rotation.z = sx > 0 ? -Math.PI / 2 : Math.PI / 2; g.add(h); }
+    g.scale.setScalar(s); return g;
+  }
+  function softTex() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
+  function signTex(txt) {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const g = c.getContext('2d');
+    g.fillStyle = '#0d1426'; g.fillRect(0, 0, 1024, 128); g.fillStyle = '#ffd23f'; g.fillRect(0, 0, 1024, 10); g.fillRect(0, 118, 1024, 10);
+    g.font = '900 64px "Arial Black",Impact,Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(txt, 512, 66);
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx;
+  }
+  /* particules : confettis, champagne, étincelles, feu d'artifice (petits rectangles) ; fumée (taches douces tournées vers la caméra) */
+  const NP = 900, NS = 90, P = [], S = [];
+  let fx = null, smk = null, pi = 0, si = 0;
+  const cc = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1);
+  function spawn(k, x, y, z, vx, vy, vz, life, w, col, g) { const p = P[pi]; pi = (pi + 1) % NP; Object.assign(p, { k, x, y, z, vx, vy, vz, life, max: life, w, g: g == null ? 9 : g, ph: R() * 6, r: R() * 6, rw: 2 + R() * 5 }); fx.setColorAt(p.i, cc.setHex(col)); }
+  function puff(x, y, z) { const s = S[si]; si = (si + 1) % NS; Object.assign(s, { x, y, z, life: 1.6 + R() * 0.6, max: 2, sz: 0.8 + R() * 0.6, vy: 0.8 + R() * 0.6, vx: (R() - 0.5) * 1.2, vz: (R() - 0.5) * 1.2 }); }
+  const PAL = [0xffd23f, 0xff4d6d, 0x4db5ff, 0x38e07b, 0xffffff, 0xc99bff, 0xff9f1c], GOLD = [0xffd23f, 0xfff1b0, 0xffffff, 0xf2c037], GRASS = [0x3f9e3a, 0x6cc24a, 0x2f7d32, 0x9ad65c, 0xd9e86a];
+  const pick = (a) => a[Math.floor(R() * a.length)];
+  const confetti = (pal, n) => { for (let i = 0; i < n; i++) spawn('c', (R() - 0.5) * 22, 9 + R() * 9, (R() - 0.5) * 9 + 1, 0, -(1.6 + R() * 1.6), 0, 9, 0.2, pick(pal), 0); };
+  const spray = (x, y, z, d) => { for (let i = 0; i < 2; i++) spawn('b', x, y, z, d * (1.2 + R() * 2.4) + (R() - 0.5), 4 + R() * 3, (R() - 0.5) * 2.4 + 1.2, 1.5, 0.09, pick([0xfff6d5, 0xffe9a8, 0xffffff]), 7); };
+  const sparks = (x, y, z) => { for (let i = 0; i < 3; i++) spawn('b', x, y, z, (R() - 0.5) * 6, 3 + R() * 6, (R() - 0.5) * 6, 0.75, 0.07, pick([0xffb020, 0xffe066, 0xff7a1a]), 12); };
+  const burst = (x, y, z) => { const col = pick([0xff4d6d, 0x4db5ff, 0x38e07b, 0xffd23f, 0xc99bff]); for (let i = 0; i < 70; i++) { const a = R() * Math.PI * 2, b = Math.acos(2 * R() - 1), v = 5 + R() * 2; spawn('b', x, y, z, Math.sin(b) * Math.cos(a) * v, Math.cos(b) * v, Math.sin(b) * Math.sin(a) * v, 1.7, 0.14, R() < 0.2 ? 0xffffff : col, 2.5); } };
+
   function build() {
     scene = new THREE.Scene();
     cam = new THREE.PerspectiveCamera(42, 16 / 9, 0.5, 400);
     scene.add(new THREE.HemisphereLight(0xe8f0ff, 0x3b3426, 0.95));
     const sun = new THREE.DirectionalLight(0xffffff, 0.8); sun.position.set(8, 14, 12); scene.add(sun);
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(60, 48).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x3b414c })); scene.add(ground);
-    const lines = new THREE.Mesh(new THREE.RingGeometry(13.5, 14, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd23f })); lines.position.y = 0.01; scene.add(lines);
+    scene.add(new THREE.Mesh(new THREE.CircleGeometry(60, 48).rotateX(-Math.PI / 2), lam(0x3b414c)));
     // fond : mur de stand et bandeau de sponsors
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(44, 9, 0.6), new THREE.MeshLambertMaterial({ color: 0x1c2740 })); wall.position.set(0, 4.5, -9); scene.add(wall);
+    const wall = box(44, 9, 0.6, lam(0x1c2740)); wall.position.set(0, 4.5, -9); scene.add(wall);
     if (typeof makeAdAtlas === 'function') {
       if (!_adTex) _adTex = makeAdAtlas();
       for (let k = 0; k < 6; k++) {
@@ -119,90 +161,250 @@ const Podium = (() => {
         const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: _adTex })); m.position.set(-17.5 + k * 7, 6.4, -8.68); scene.add(m);
       }
     }
+    const mk = (k) => { const g = new THREE.Group(); g.visible = false; scene.add(g); grp[k] = g; return g; };
+    /* podium à 3 marches et trophées (aussi pour l'endurance, une classe après l'autre) */
+    const pod = mk('podium');
     const arch = new THREE.Mesh(new THREE.BoxGeometry(20, 1.4, 0.3), new THREE.MeshBasicMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 72; const g = c.getContext('2d'); for (let i = 0; i < 64; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) & 1 ? '#111' : '#fff'; g.fillRect(i * 16, j * 18, 16, 18); } g.fillStyle = 'rgba(11,16,32,.85)'; g.fillRect(352, 0, 320, 72); g.fillStyle = '#ffd23f'; g.font = 'italic 900 52px "Arial Black",Impact,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PODIUM', 512, 38); return srgbTex(new THREE.CanvasTexture(c)); })() }));
-    arch.position.set(0, 3.2, -8.6); scene.add(arch);
+    arch.position.set(0, 3.2, -8.6); pod.add(arch);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(13.5, 14, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd23f })); ring.position.y = 0.01; pod.add(ring);
     for (let i = 0; i < 3; i++) {
-      const tx = numTex(i + 1, COLS[i]), side = new THREE.MeshLambertMaterial({ color: new THREE.Color(COLS[i]) }), front = new THREE.MeshLambertMaterial({ map: tx });
-      const b = new THREE.Mesh(new THREE.BoxGeometry(5.6, H[i], 6), [side, side, side, side, front, side]); b.position.set(X[i], H[i] / 2, 0); scene.add(b);
-      slots.push(null);
+      const side = lam(new THREE.Color(COLS[i])), front = new THREE.MeshLambertMaterial({ map: numTex(i + 1, COLS[i]) });
+      const b = new THREE.Mesh(new THREE.BoxGeometry(5.6, H[i], 6), [side, side, side, side, front, side]); b.position.set(X[i], H[i] / 2, 0); pod.add(b);
+      const c = cup(CUP[i], 1.1 - i * 0.12); c.position.set(X[i] + (i === 2 ? -1.9 : 1.9), H[i], 2.3); pod.add(c);
     }
-    // confettis : petits rectangles colorés qui tombent en tournant
-    const NC = 320; conf = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.2, 0.12), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), NC); conf.frustumCulled = false;
-    const PAL = [0xffd23f, 0xff4d6d, 0x4db5ff, 0x38e07b, 0xffffff, 0xc99bff, 0xff9f1c], cc = new THREE.Color();
-    for (let i = 0; i < NC; i++) { conf.setColorAt(i, cc.setHex(PAL[i % PAL.length])); cv.push({ x: 0, y: -10, z: 0, vy: 0, ph: 0, w: 0, r: 0 }); }
-    scene.add(conf);
+    /* allée de la victoire : plateau à damier, portique, traces du burnout */
+    const lane = mk('lane');
+    const ck = document.createElement('canvas'); ck.width = ck.height = 128; { const g = ck.getContext('2d'); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { g.fillStyle = (i + j) % 2 ? '#1b2233' : '#e9edf5'; g.fillRect(i * 16, j * 16, 16, 16); } }
+    const ckt = new THREE.CanvasTexture(ck); ckt.wrapS = ckt.wrapT = THREE.RepeatWrapping; ckt.repeat.set(4, 3);
+    const plat = box(12, 0.35, 8, [lam(0x2a3246), lam(0x2a3246), new THREE.MeshLambertMaterial({ map: ckt }), lam(0x2a3246), lam(0xffd23f), lam(0x2a3246)]); plat.position.set(0, 0.175, -2.5); lane.add(plat);
+    for (const sx of [-1, 1]) { const post = box(0.5, 6, 0.5, lam(0xffd23f)); post.position.set(sx * 6.5, 3, -6); lane.add(post); }
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(13.6, 1.7, 0.4), new THREE.MeshBasicMaterial({ color: 0xffffff })); sign.position.set(0, 6.2, -6); lane.add(sign); grp.sign = sign;
+    const donut = new THREE.Mesh(new THREE.RingGeometry(2.0, 2.9, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0 })); donut.position.set(0, 0.02, 5); lane.add(donut); grp.donut = donut;
+    const big = cup(CUP[0], 1.9); big.position.set(4.2, 0.35, -2.5); lane.add(big); grp.bigCup = big;
+    /* cloche du vainqueur (monoplaces d'ovale) : plateau tournant, portique doré, cloche, couronne de lauriers */
+    const bell = mk('bell');
+    const tt = new THREE.Mesh(new THREE.CylinderGeometry(4, 4.2, 0.4, 40), lam(0x232a3a)); tt.position.y = 0.2; bell.add(tt);
+    const tr = new THREE.Mesh(new THREE.TorusGeometry(4.1, 0.08, 6, 48).rotateX(Math.PI / 2), lam(0xffd23f)); tr.position.y = 0.41; bell.add(tr);
+    for (const sx of [-1, 1]) { const post = box(0.45, 8, 0.45, lam(0xf2c037)); post.position.set(sx * 5, 4, -2.5); bell.add(post); }
+    const beam = box(10.5, 0.5, 0.5, lam(0xf2c037)); beam.position.set(0, 8, -2.5); bell.add(beam);
+    const bpiv = new THREE.Group(); bpiv.position.set(0, 7.75, -2.5); bell.add(bpiv); grp.bellPiv = bpiv;
+    const bpts = [[0, 0], [0.25, -0.05], [0.42, -0.5], [0.55, -1.1], [0.85, -1.45], [0.8, -1.5], [0, -1.35]].map(([x, y]) => new THREE.Vector2(x, y));
+    const bm = new THREE.Mesh(new THREE.LatheGeometry(bpts, 24), lam(0xf2c037, { emissive: 0x6b4a00, emissiveIntensity: 0.35, side: THREE.DoubleSide })); bpiv.add(bm);
+    const wr = new THREE.Group(); const leaf = lam(0x2f7d32);
+    wr.add(new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.2, 8, 28).rotateX(Math.PI / 2), leaf));
+    const flw = [lam(0xff4d6d), lam(0xffd23f)];
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, f = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), flw[i % 2]); f.position.set(Math.cos(a) * 0.95, 0.18, Math.sin(a) * 0.95); wr.add(f); }
+    bell.add(wr); grp.wreath = wr;
+    /* derby : tas de ferraille */
+    const wreck = mk('wreck'), rust = [lam(0x7a4a2a), lam(0x5b5f66), lam(0x8a8f96), lam(0x6b3b22), lam(0x45505e)];
+    [[-3.2, 0.5, 0.4], [-1.05, 0.5, -0.3], [1.1, 0.5, 0.35], [3.25, 0.5, -0.2], [-2.1, 1.45, 0], [2.1, 1.45, 0.1], [0, 2.3, 0]].forEach(([x, y, z], i) => {
+      const w = box(4.2, 0.95, 1.9, rust[i % rust.length]); w.position.set(x, y, z); w.rotation.set((R() - 0.5) * 0.25, Math.PI / 2 + (R() - 0.5) * 0.5, (R() - 0.5) * 0.3); wreck.add(w);
+    });
+    /* tondeuses : bottes de foin en podium */
+    const hay = mk('hay'), hm = lam(0xd9b44a), hm2 = lam(0xb8902e);
+    const bale = (x, y, z) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.5, 14).rotateX(Math.PI / 2), [hm, hm2, hm2]); b.position.set(x, y, z); hay.add(b); };
+    for (const x of [-1.15, 0, 1.15]) { bale(x, 0.55, 0); bale(x, 1.65, 0); }
+    for (const x of [-1.15, 0, 1.15]) { bale(x - 4.6, 0.55, 0.4); bale(x + 4.6, 0.55, 0.4); }
+    for (let i = 0; i < 3; i++) { const c = cup(CUP[i], 0.75); c.position.set([0, -4.6, 4.6][i] + 1.3, [2.2, 1.1, 1.1][i], 1.2); hay.add(c); }
+    /* monster trucks : voitures écrasées */
+    const crush = mk('crush'), cm = [lam(0xc23b3b), lam(0x2f6fb5), lam(0x2e8b57), lam(0xd9a400), lam(0x7d7d7d)];
+    [[-2.3, 0.3, 0], [0, 0.3, 0.15], [2.3, 0.3, -0.1], [-1.15, 0.85, 0], [1.15, 0.85, 0.05]].forEach(([x, y, z], i) => { const w = box(2.1, 0.5, 4.4, cm[i]); w.position.set(x, y, z); w.rotation.z = (R() - 0.5) * 0.12; crush.add(w); });
+    /* particules */
+    fx = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), NP); fx.frustumCulled = false;
+    for (let i = 0; i < NP; i++) { P.push({ i, k: '', life: 0, max: 1, x: 0, y: -50, z: 0, vx: 0, vy: 0, vz: 0, w: 0.1, g: 0, ph: 0, r: 0, rw: 0 }); fx.setColorAt(i, cc.setHex(0xffffff)); fx.setMatrixAt(i, _m.makeTranslation(0, -50, 0)); }
+    smk = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: softTex(), transparent: true, depthWrite: false, color: 0xd6d6d6, opacity: 0.55 }), NS); smk.frustumCulled = false;
+    for (let i = 0; i < NS; i++) { S.push({ life: 0, max: 1, x: 0, y: -50, z: 0, sz: 1, vy: 0, vx: 0, vz: 0 }); smk.setMatrixAt(i, _m.makeTranslation(0, -50, 0)); }
+    scene.add(fx); scene.add(smk);
   }
-  const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1);
-  function dropConfetti(i, top) { const c = cv[i]; c.x = (Math.random() - 0.5) * 22; c.y = top ? 9 + Math.random() * 9 : -10; c.z = (Math.random() - 0.5) * 9 + 1; c.vy = 1.6 + Math.random() * 1.6; c.ph = Math.random() * 6; c.w = 2 + Math.random() * 5; c.r = Math.random() * 6; }
-  function start(G, top3, meIn) {
-    if (!scene) build();
-    G0 = G; t = 0; on = true;
-    if (typeof Cockpit !== 'undefined') Cockpit.set(G, null);          // vue cockpit : la carrosserie du joueur redevient entière avant d'être copiée
-    for (let i = 0; i < 3; i++) {
-      if (slots[i]) { scene.remove(slots[i]); slots[i] = null; }
-      const c = top3[i]; if (!c || !c.group) continue;
-      const m = c.group.clone(true); m.position.set(X[i], H[i], 0.3); m.rotation.set(0, i === 1 ? 0.75 : i === 2 ? -0.75 : 0.45, 0); m.visible = true;
-      m.traverse((o) => {
-        if (o.isLight) o.visible = false;          // phares (projecteurs) : inutiles ici
-        /* audit 7 : une voiture proche de la caméra est dessinée par un maillage à squelette (roues qui tournent, 15zb-vehicules.js) ;
-           sa copie gardait les os de l'original, restés sur la piste : on ne voyait que les numéros et les logos flotter. On remet la carrosserie simple. */
-        else if (o.isSkinnedMesh) o.visible = false;
-        else if (o.isMesh && o.geometry === c.geo) o.visible = true;
-      });
-      scene.add(m); slots[i] = m;
+  /* préparation pendant la course, par petites étapes espacées (Game.podiumTick) : d'abord la construction, puis chaque sorte de
+     matériau (décors, particules, carrosseries du plateau) est compilée et dessinée seule, une fois, dans un coin de 2 × 2 pixels.
+     Le premier dessin d'un programme coûte cher (surtout sans carte graphique) : une sorte par quart de seconde, jamais tout à la fois. */
+  let items = null, ps = null; const doneK = new Set(), doneS = new Set();
+  const kindOf = (c) => (c.kind || '') + ':' + c.lod;
+  const OBC = THREE.Material.prototype.onBeforeCompile;
+  const sigOf = (o, m) => [m.type, !!m.map, !!m.emissiveMap, !!m.normalMap, !!m.alphaMap, m.alphaTest > 0, m.transparent, m.side, m.vertexColors, m.flatShading, !!o.isInstancedMesh, !!o.instanceColor, m.onBeforeCompile !== OBC ? m.uuid : '', m.defines ? JSON.stringify(m.defines) : ''].join('|');
+  function gather(root) {
+    root.traverse((o) => {
+      if (!o.isMesh || o.isSkinnedMesh) return;
+      for (let v = o; v; v = v.parent) if (!v.visible) return;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) { const k = sigOf(o, m); if (!doneS.has(k)) { doneS.add(k); items.push({ o }); } }
+    });
+  }
+  function pending(G) { if (!items || prep <= items.length) return true; for (const c of G.cars) if (!c.absent && c.group && !doneK.has(kindOf(c))) return true; return false; }
+  function prepStep(G) {
+    const t0 = performance.now(), Rr = G.renderer;
+    if (prep === 0) {
+      build(); items = [];
+      ps = new THREE.Scene(); ps.add(new THREE.HemisphereLight(0xe8f0ff, 0x3b3426, 0.95)); const l = new THREE.DirectionalLight(0xffffff, 0.8); l.position.set(8, 14, 12); ps.add(l);
+      for (const k of SG) grp[k].visible = true; gather(scene); for (const k of SG) grp[k].visible = false;
+    } else {
+      if (prep > items.length) { const c = G.cars.find((x) => !x.absent && x.group && !doneK.has(kindOf(x))); if (!c) return; doneK.add(kindOf(c)); const n0 = items.length; gather(carCopy(c)); if (items.length === n0) { prepMs.push(Math.round(performance.now() - t0)); return; } }
+      const src = items[prep - 1].o, m = src.clone(false);
+      m.position.set(0, 2, 0); m.rotation.set(0, 0, 0); m.scale.setScalar(1); if (m.isInstancedMesh) m.count = 1; m.frustumCulled = false; ps.add(m);
+      cam.aspect = G.camera.aspect || 16 / 9; cam.updateProjectionMatrix(); cam.position.set(0, 4, 14); cam.lookAt(0, 2, 0);
+      Rr.compile(ps, cam);
+      const sz = Rr.getSize(new THREE.Vector2()); Rr.setViewport(0, 0, 2, 2); Rr.setScissor(0, 0, 2, 2); Rr.setScissorTest(true); Rr.render(ps, cam); Rr.setScissorTest(false); Rr.setViewport(0, 0, sz.x, sz.y);
+      ps.remove(m);
     }
-    for (let i = 0; i < cv.length; i++) dropConfetti(i, true);
+    prepMs.push(Math.round(performance.now() - t0)); prep++;
+  }
+  /* copie d'une voiture pour la scène (même géométrie, mêmes matériaux) */
+  function carCopy(c) {
+    const m = c.group.clone(true); m.visible = true;
+    m.traverse((o) => {
+      if (o.isLight) o.visible = false;          // phares (projecteurs) : inutiles ici
+      /* audit 7 : une voiture proche de la caméra est dessinée par un maillage à squelette (roues qui tournent, 15zb-vehicules.js) ;
+         sa copie gardait les os de l'original, restés sur la piste : on ne voyait que les numéros et les logos flotter. On remet la carrosserie simple. */
+      else if (o.isSkinnedMesh) o.visible = false;
+      else if (o.isMesh && o.geometry === c.geo) o.visible = true;
+    });
+    return m;
+  }
+  function seat(i, c, x, y, z, ry, rx) {
+    if (slots[i]) { scene.remove(slots[i]); slots[i] = null; }
+    if (!c || !c.group) return;
+    const m = carCopy(c); m.position.set(x, y, z); m.rotation.set(rx || 0, ry, 0); scene.add(m); slots[i] = m;
+  }
+  /* familles : le style de célébration de la course */
+  function styleOf(G) {
+    const E = typeof Endu !== 'undefined' && Endu.on;
+    if (E && E.cls) { const ks = new Set(G.order.filter((c) => !c.gone && !c.absent).map((c) => c.cls || 0)); if (ks.size > 1) return 'classes'; }
+    return PODIUM_FAM[G.curDisc && G.curDisc.id] || 'podium';
+  }
+  function clsName(G, k) {
+    const E = typeof Endu !== 'undefined' && Endu.on, list = E && E.cfg && E.cfg.classes || [], d = k === 0 ? G.curDisc && G.curDisc.id : list[k - 1] && list[k - 1].disc;
+    const N = typeof ENDU_CLS !== 'undefined' ? ENDU_CLS : {}; return T(N[d] || (DISC[d] && DISC[d].name) || 'Classe {n}', { n: k + 1 });
+  }
+  const TITLE = { lane: 'ALLÉE DE LA VICTOIRE', bell: 'LA CLOCHE DU VAINQUEUR', wreck: 'ROI DE LA FERRAILLE', hay: 'TROPHÉE DE LA PELOUSE', crush: 'ROI DU TAS' };
+  function bar(G, list, title) {
+    const name = (c) => (c ? '#' + c.num + ' ' + escH(c.name) : '—');
+    $('podTitle').textContent = title;
+    $('podList').innerHTML = list.map((c, i) => (c ? '<div class="pd p' + (i + 1) + (c === G.player ? ' me' : '') + '"><b>' + (i + 1) + '</b><i style="background:' + hex6(c.color) + '"></i><span>' + name(c) + '</span></div>' : '')).join('');
+  }
+  function podiumSeats(list) { for (let i = 0; i < 3; i++) seat(i, list[i], X[i], H[i], 0.3, i === 1 ? 0.75 : i === 2 ? -0.75 : 0.45); }
+  function showClass(G, i) {
+    clsI = i; const k = cls[i]; podiumSeats(k.top);
+    bar(G, k.top, T('PODIUM · {c}', { c: k.name.toUpperCase() }));
+  }
+  function start(G, top3, me) {
+    for (let i = 0; i < 40 && pending(G); i++) prepStep(G);          // pas préparée pendant la course (course très courte, banc) : tout de suite
+    G0 = G; t = 0; on = true; top = top3; meIn = me; style = styleOf(G); cls = null; clsI = -1; TT = 10;
+    if (typeof Cockpit !== 'undefined') Cockpit.set(G, null);          // vue cockpit : la carrosserie du joueur redevient entière avant d'être copiée
+    for (const k of SG) grp[k].visible = false;
+    for (const p of P) { p.life = 0; p.y = -50; } for (const s of S) { s.life = 0; s.y = -50; }
+    const g = style === 'classes' ? 'podium' : style; grp[g].visible = true;
+    if (style === 'podium') podiumSeats(top3);
+    else if (style === 'classes') {
+      const by = {}; for (const c of G.order) { if (c.gone || c.absent) continue; const k = c.cls || 0; (by[k] = by[k] || []).push(c); }
+      cls = Object.keys(by).map(Number).sort((a, b) => a - b).map((k) => ({ k, name: clsName(G, k), top: by[k].slice(0, 3) }));
+      TT = Math.max(10, cls.length * 3.6 + 0.6); showClass(G, 0);
+    } else if (style === 'lane') {
+      seat(0, top3[0], 0, 0, 5, 0); seat(1, top3[1], -7.5, 0, -0.5, 0.5); seat(2, top3[2], 7.5, 0, -0.5, -0.5);
+      const lang = (G.profile && G.profile.opt && G.profile.opt.lang) + ''; if (signLang !== lang) { signLang = lang; grp.sign.material.map = signTex(T('ALLÉE DE LA VICTOIRE')); grp.sign.material.needsUpdate = true; }
+      grp.donut.material.opacity = 0; grp.bigCup.position.y = -3;
+    } else if (style === 'bell') {
+      seat(0, top3[0], 0, 0.4, 0, 0.4); seat(1, top3[1], -8, 0, 2.5, 0.9); seat(2, top3[2], 8, 0, 2.5, -0.9);
+      grp.wreath.position.set(0, 10, 0); grp.bellPiv.rotation.z = 0;
+    } else if (style === 'wreck') { seat(0, top3[0], 0, 2.78, 0, 0.5); seat(1, top3[1], -7.5, 0, 2.5, 0.8); seat(2, top3[2], 7.5, 0, 2.5, -0.8); }
+    else if (style === 'hay') { seat(0, top3[0], 0, 2.2, 0, 0.5); seat(1, top3[1], -4.6, 1.1, 0.4, 0.8); seat(2, top3[2], 4.6, 1.1, 0.4, -0.8); }
+    else if (style === 'crush') { seat(0, top3[0], 0, 1.1, 0, 0.5, -0.32); seat(1, top3[1], -8.5, 0, 2.5, 0.8); seat(2, top3[2], 8.5, 0, 2.5, -0.8); }
+    if (style !== 'classes') bar(G, top3, style === 'podium' ? (me ? T('TU ES SUR LE PODIUM !') : T('PODIUM')) : T(TITLE[style]));
+    if (style === 'podium' || style === 'classes' || style === 'hay') confetti(style === 'hay' ? GRASS : PAL, 260);
     const bg = G.scene.background; scene.background = bg && bg.isColor ? bg.clone() : new THREE.Color(0x7fb0e0);
     document.body.classList.add('podium');
-    const bar = $('podBar'), name = (c) => (c ? '#' + c.num + ' ' + escH(c.name) : '—');
-    $('podTitle').textContent = meIn ? T('TU ES SUR LE PODIUM !') : T('PODIUM');
-    $('podList').innerHTML = top3.map((c, i) => '<div class="pd p' + (i + 1) + (c === G.player ? ' me' : '') + '"><b>' + (i + 1) + '</b><i style="background:' + hex6(c.color) + '"></i><span>' + name(c) + '</span></div>').join('');
     $('podGo').textContent = T('RÉSULTATS ▸');
-    bar.classList.add('on');
-    if (meIn) Sound.chime();
+    $('podBar').classList.add('on');
+    if (me) Sound.chime();
   }
   function end() {
     if (!on) return; on = false; document.body.classList.remove('podium'); $('podBar').classList.remove('on');
     for (let i = 0; i < 3; i++) if (slots[i]) { scene.remove(slots[i]); slots[i] = null; }
   }
+  const ease = (k) => 1 - (1 - k) * (1 - k);
   function update(dt) {
-    if (!on) return; t += dt; if (t > 10) { end(); return; }
-    for (let i = 0; i < cv.length; i++) {
-      const c = cv[i]; c.y -= c.vy * dt; c.r += c.w * dt; c.ph += dt * 2;
-      if (c.y < 0.05) { if (t < 6) dropConfetti(i, true); else c.y = -10; }
-      _p.set(c.x + Math.sin(c.ph) * 0.4, c.y, c.z + Math.cos(c.ph * 0.7) * 0.3); _e.set(c.r, c.r * 0.7, c.r * 0.3); _q.setFromEuler(_e); _m.compose(_p, _q, _s); conf.setMatrixAt(i, _m);
+    if (!on) return; const t0 = t; t += dt; if (t > TT) { end(); return; }
+    const at = (x) => t0 < x && t >= x, s0 = slots[0];
+    /* chorégraphie de chaque style */
+    if (style === 'podium' || style === 'classes') {
+      let lt = t;
+      if (style === 'classes') { const i = Math.min(cls.length - 1, Math.floor(t / 3.6)); if (i !== clsI) { showClass(G0, i); confetti(PAL, 90); } lt = t - i * 3.6; }
+      if (lt > 0.8 && lt < (style === 'classes' ? 3 : 5)) for (let i = 0; i < 3; i++) if (slots[i] && R() < dt * 30) spray(X[i] + (i === 2 ? -0.6 : 0.6), H[i] + 1.7, 0.6, i === 2 ? -1 : i === 1 ? 1 : (R() < 0.5 ? -1 : 1));
+      if (t < 6 && R() < dt * 25) confetti(PAL, 2);
+    } else if (style === 'lane') {
+      if (s0) {
+        if (t < 3.6) { const w = 2.5 + t * 1.6; s0.rotation.y += w * dt; const a = s0.rotation.y, rx = s0.position.x - Math.sin(a) * 1.8, rz = s0.position.z - Math.cos(a) * 1.8; if (R() < dt * 34) puff(rx, 0.4, rz); grp.donut.material.opacity = Math.min(0.75, t * 0.25); }
+        else { const k = ease(Math.min(1, (t - 3.6) / 1.1)); s0.position.set(0, 0.35 * k, 5 - 7.5 * k); s0.rotation.y += (0.45 + Math.PI * 2 * Math.ceil(s0.rotation.y / (Math.PI * 2)) - s0.rotation.y) * Math.min(1, dt * 3); }
+      }
+      if (t > 4.4) grp.bigCup.position.y = Math.min(0.35, -3 + (t - 4.4) * 4);
+      if (at(4.2)) confetti(PAL, 220);
+      if (t > 4.2 && t < 9 && R() < dt * 25) confetti(PAL, 2);
+    } else if (style === 'bell') {
+      if (s0) s0.rotation.y += dt * 0.45;
+      const sw = t > 1.4 && t < 4.6 ? Math.sin((t - 1.4) * 7) * 0.45 * Math.min(1, (4.6 - t)) : 0; grp.bellPiv.rotation.z = sw;
+      for (const x of [1.6, 2.3, 3.0]) if (at(x)) { if (Sound.beep) { Sound.beep(784, 0.9, 0.2); Sound.beep(1568, 0.6, 0.08); } }
+      grp.wreath.position.y = t < 2.8 ? 10 : Math.max(1.85, 10 - (t - 2.8) * 7); grp.wreath.rotation.y = t * 0.45;
+      if (s0) { grp.wreath.position.x = s0.position.x; grp.wreath.position.z = s0.position.z; }
+      if (at(3.9)) confetti(GOLD, 240);
+      if (t > 3.9 && t < 8 && R() < dt * 25) confetti(GOLD, 2);
+    } else if (style === 'wreck') {
+      if (t > 0.5 && t < 7) { sparks(-2.4, 0.6, 1.4); sparks(2.4, 0.6, 1.4); if (R() < dt * 6) sparks((R() - 0.5) * 7, 1.5, 1); }
+      for (const x of [2, 3.5, 5]) if (at(x)) burst((R() - 0.5) * 16, 13 + R() * 4, -4);
+    } else if (style === 'hay') {
+      if (t < 7 && R() < dt * 30) confetti(GRASS, 3);
+    } else if (style === 'crush') {
+      if (s0) s0.rotation.x = -0.32 + Math.sin(t * 2.2) * 0.05;
+      for (const x of [1, 1.8, 2.6, 3.4, 4.5, 5.5, 6.6]) if (at(x)) burst((R() - 0.5) * 20, 14 + R() * 5, -5 - R() * 3);
     }
-    conf.instanceMatrix.needsUpdate = true;
+    /* particules */
+    for (const p of P) {
+      if (p.life <= 0) continue; p.life -= dt;
+      if (p.k === 'c') { p.y += p.vy * dt; p.ph += dt * 2; p.r += p.rw * dt; if (p.y < 0.05) p.life = 0; _p.set(p.x + Math.sin(p.ph) * 0.4, p.y, p.z + Math.cos(p.ph * 0.7) * 0.3); _s.set(p.w, p.w * 0.6, 1); }
+      else { p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.r += p.rw * dt; if (p.y < 0.03) p.life = 0; const k = Math.max(0.2, p.life / p.max); _p.set(p.x, p.y, p.z); _s.set(p.w * k, p.w * k, 1); }
+      if (p.life <= 0) { _p.set(0, -50, 0); }
+      _e.set(p.r, p.r * 0.7, p.r * 0.3); _q.setFromEuler(_e); _m.compose(_p, _q, _s); fx.setMatrixAt(p.i, _m);
+    }
+    fx.instanceMatrix.needsUpdate = true; if (fx.instanceColor) fx.instanceColor.needsUpdate = true;
+    for (let i = 0; i < NS; i++) {
+      const s = S[i]; if (s.life > 0) { s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.sz += dt * 1.6; }
+      _p.set(s.x, s.life > 0 ? s.y : -50, s.z); _s.set(s.sz, s.sz, 1); _m.compose(_p, cam.quaternion, _s); smk.setMatrixAt(i, _m);
+    }
+    smk.instanceMatrix.needsUpdate = true;
   }
+  /* caméra : autour de la scène ; le burnout est filmé de plus près */
   function render(G) {
-    const R = G.renderer, a = G.camera.aspect || 16 / 9, k = Math.min(1, t / 4), e = 1 - (1 - k) * (1 - k), ang = 0.55 - 0.7 * e + Math.sin(t * 0.35) * 0.05, rad = 25 - 8 * e + (a < 1.2 ? 9 : 0);
-    cam.aspect = a; cam.updateProjectionMatrix(); cam.position.set(Math.sin(ang) * rad, 6.5 - 2.4 * e, Math.cos(ang) * rad); cam.lookAt(0, 2.3, 0);
-    R.render(scene, cam);
+    const Rr = G.renderer, a = G.camera.aspect || 16 / 9, k = Math.min(1, t / 4), e = ease(k);
+    let ty = 2.3, tz = 0, rad = 25 - 8 * e, hy = 6.5 - 2.4 * e, ang = 0.55 - 0.7 * e + Math.sin(t * 0.35) * 0.05;
+    if (style === 'lane') { const b = t < 3.6; ty = b ? 1 : 1.6; tz = b ? 5 : -1.5; rad = b ? 15 : 19 - 3 * ease(Math.min(1, (t - 3.6) / 2)); hy = b ? 4.5 : 5.5; ang = b ? 0.9 - t * 0.25 : 0.35 + Math.sin(t * 0.3) * 0.1; }
+    else if (style === 'bell') { ty = 3.2; rad = 21 - 4 * e; hy = 5.5; ang = 0.6 - 0.5 * e + Math.sin(t * 0.3) * 0.08; }
+    else if (style === 'wreck') { ty = 2.8; rad = 24 - 6 * e; }
+    else if (style === 'hay') { ty = 1.6; rad = 18 - 4 * e; hy = 5 - 1.5 * e; }
+    else if (style === 'crush') { ty = 2.6; rad = 28 - 6 * e; hy = 6.5 - 1.5 * e; }
+    if (a < 1.2) rad += 9;
+    cam.aspect = a; cam.updateProjectionMatrix(); cam.position.set(Math.sin(ang) * rad, hy, tz + Math.cos(ang) * rad); cam.lookAt(0, ty, tz);
+    Rr.render(scene, cam);
   }
-  return { start, end, update, render, get on() { return on; } };
+  return { start, end, update, render, prepStep, get on() { return on; }, get style() { return style; }, get t() { return t; }, pending, get prepMs() { return prepMs.slice(); } };
 })();
 
 {
   const G = Game;
   // traces et flammes : après la fumée de chaque image
   const es = G.emitSmoke; G.emitSmoke = function (dt) { const r = es.apply(this, arguments); Skid.update(this); Backfire.update(this, dt); return r; };
-  // nouvelle course : traces effacées, podium refermé
-  const sr = G.startRace; G.startRace = function () { Podium.end(); this._podDone = false; Skid.clear(); return sr.apply(this, arguments); };
   const or = G.openReplay; if (or) G.openReplay = function () { Skid.clear(); return or.apply(this, arguments); };
-  // podium : trois secondes après ton arrivée, à la place du tableau (qui s'affiche ensuite)
+  /* R9 : nouvelle course (traces effacées, podium refermé) dans Game.startRace ; podium à l'arrivée dans Game.updateHud ; Entrée dans Game.onEnter */
+  G.extrasStart = function () { Podium.end(); this._podDone = false; this._podPrepT = 0; Skid.clear(); };
   const podOk = (g) => { const sp = g.special; return !Duo.on && !(g.career && g.career.mgr && g.mode === 'career') && (!sp || sp.id === 'endu' || sp.id === 'derby') && (g.fieldN || g.cars.length) >= 3 && !g.practice; };
-  const uh = G.updateHud; G.updateHud = function (dt) {
+  /* podium : trois secondes après ton arrivée, à la place du tableau (qui s'affiche ensuite) ; la scène se prépare pendant la course */
+  G.podiumTick = function (dt) {
     const R = this.race;
+    if (R.state === 'green' && !Replay.on.v && this.time - (R.greenTime || 0) > 4 && this.time - (this._podPrepT || 0) > 0.25) { this._podPrepT = this.time; if (podOk(this) && Podium.pending(this)) Podium.prepStep(this); }          // au plus une étape par quart de seconde
     if (R.state === 'finished' && R.endT > 2.6 && !this._podDone && !Replay.on.v && !this.garageOpen) {
       this._podDone = true;
       if (podOk(this)) { const top = this.order.filter((c) => !c.gone).slice(0, 3); if (top.length === 3) Podium.start(this, top, top.includes(this.player)); }
     }
     Podium.update(dt);
-    return uh.apply(this, arguments);
   };
   const rd = G.render; G.render = function () { if (Podium.on && !this.cedOpen) { Podium.render(this); return; } return rd.apply(this, arguments); };
-  const oe = G.onEnter; G.onEnter = function () { if (Podium.on) { Podium.end(); return; } return oe.apply(this, arguments); };
   window.addEventListener('keydown', (e) => { if (Podium.on && (e.code === 'Escape' || e.code === 'Space')) { e.preventDefault(); e.stopPropagation(); Podium.end(); } }, true);
   const go = $('podGo'); if (go) go.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); Podium.end(); });
-  const gh = G.goHome; if (gh) G.goHome = function () { Podium.end(); return gh.apply(this, arguments); };
 }

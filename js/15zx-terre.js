@@ -167,9 +167,8 @@ const DirtNight = (() => {
     this.report = { dirt: { ph, pos, n: order.length, next: D.ph, inA: D.main.includes(0) && !D.prov, prov: D.prov, grid: D.ph === 'main' ? D.main.indexOf(0) + 1 : 0, mainN: D.ph === 'main' ? D.main.length : 0 },
       rank: p.out ? 0 : pos, out: p.out, retired: p.retired, payPos: 0, passes: this.passes, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: this.raceSpent, money: this.profile.money };
   };
-  const dr = G.drawResults;
-  G.drawResults = function () {
-    dr.call(this); const r = this.report; if (!r || !r.dirt) return;
+  G.resDirt = function () {          // R9 : appelé par Game.drawResults
+    const r = this.report; if (!r || !r.dirt) return;
     const x = r.dirt, D = this._dn, nm = (id) => (id === 0 ? T('Toi') : this.cars[id] ? this.cars[id].name : '#' + id);
     $('resTitle').textContent = label(x.ph);
     $('resSub').textContent = x.ph === 'heat' ? (x.next === 'main' ? T('{r} de ta manche : place en finale A', { r: ord(x.pos) }) : T('{r} de ta manche : direction le repêchage', { r: ord(x.pos) }))
@@ -185,10 +184,8 @@ const DirtNight = (() => {
   };
   /* bouton principal : la course suivante de la soirée ; l'autre : le QG (la soirée reprend au même point) */
   G.dirtGo = function () { $('results').classList.remove('on'); this.hideHub(); this.startRace(this.raceSeed()); this.race.state = 'menu'; this.beginRace(); };
-  const oa = G.onAgain;
-  G.onAgain = function () { const r = this.report; if (r && r.dirt && this.mode === 'career') return this.dirtGo(); return oa.apply(this, arguments); };
-  const rb = G.resultsBack;
-  G.resultsBack = function () { const r = this.report; if (r && r.dirt && this.mode === 'career') { $('results').classList.remove('on'); return this.enterHub(); } return rb.apply(this, arguments); };
+  G.againDirt = function () { const r = this.report; if (!(r && r.dirt && this.mode === 'career')) return false; this.dirtGo(); return true; };          // R9 : appelé par Game.onAgain
+  G.backDirt = function () { const r = this.report; if (!(r && r.dirt && this.mode === 'career')) return false; $('results').classList.remove('on'); this.enterHub(); return true; };          // R9 : appelé par Game.resultsBack
   /* QG : la course qui vient dans la soirée */
   const rh = G.renderHub;
   G.renderHub = function () {

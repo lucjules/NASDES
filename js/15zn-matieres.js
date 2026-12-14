@@ -176,8 +176,8 @@ const TrackState = (() => {
   const G = Game;
   const oldStart = G.startRace;
   G.startRace = function () { const r = oldStart.apply(this, arguments); try { TrackState.reset(this); } catch (e) { console.error(e); } return r; };
-  const oldUpdate = G.update;
-  G.update = function (dt) { const r = oldUpdate.apply(this, arguments); if (!Replay.on.v) TrackState.step(this, dt); return r; };
+  const oldUpdate = G.step;
+  G.step = function (dt) { const r = oldUpdate.apply(this, arguments); if (!Replay.on.v) TrackState.step(this, dt); return r; };
   const oldRender = G.render;
   let last = 0;
   G.render = function () { const now = performance.now() / 1000, d = last ? Math.min(0.1, now - last) : 0; last = now; TrackState.frame(this, this.paused ? 0 : d); return oldRender.apply(this, arguments); };

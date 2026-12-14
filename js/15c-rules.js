@@ -105,12 +105,12 @@ const Rules = {
   },
   laps(G, career) {
     const o = G.profile.opt, D = DIST[o.laps] || DIST[1], tdef = Track.def;
-    if (career) return G.venue.laps;                                      // carrière : tours de la manche, selon la durée choisie à la création
+    if (career) { const w = G.wkRun; return w && w.dist ? Math.max(3, Math.round(G.venue.laps * w.dist)) : G.venue.laps; }          // carrière : tours de la manche ; R4 : course sprint plus courte (distance du format de la série)
     if (D.pct) return Math.max(3, Math.round((REAL_LAPS[Track.id] || 200) * D.pct / 100));
     return Math.max(3, Math.round(D.min * 60 / 42 * TRACKS.inter.lapEst / lapRef(tdef, G.curDisc)));        // ~42 s par tour sur l'ovale moyen (tours de chauffe et neutralisations compris)
   },
   /* manches et prolongation : règles des séries de stock-cars (NASCAR) seulement ; ni en karting, ni en monoplace, ni en endurance */
-  stageSeries: (G) => /^(stock|truck|retro)$/.test((G.curDisc || DISC.stock).id),
+  stageSeries: (G) => !!Weekend.fmtOf((G.curDisc || DISC.stock).id).stages,          // R4 : lu dans le tableau des formats (15zze-weekend.js)
   /* manches : fin des manches 1 et 2 à ~25 % et ~50 % de la distance */
   setupStages(G) {
     const R = G.race; R.stages = []; R.stageNo = 0; R.stagePts = {}; R.gwc = 0; R.cphase = ''; R.restartT = 0; R.rsT = 0;
@@ -250,6 +250,13 @@ const Rules = {
 /* ---------- qualifications : un tour lancé, seul en piste ---------- */
 const Qualy = {
   ref: {},                       // temps de référence par circuit (meilleure IA seule), mesuré une fois
+  /* R4 · format : 0 un tour · 1 séance de 3 tours · 2 élimination Q1/Q2/Q3. Carrière : celui de la séance du week-end (format de la série) ;
+     course rapide : le réglage, dont 3 = « format de la série » */
+  fmt(G) {
+    const cr = G.mode === 'career' && !G.special ? G.career : null;
+    if (cr && Weekend.on(cr)) { const s = G.wkQ != null ? Weekend.prog(cr)[G.wkQ] : null; return Math.max(0, s ? Weekend.QFMT[s.f] : Weekend.qualyFmt(cr.cat)); }
+    const o = Save.opt.qualyFmt || 0; return o === 3 ? Math.max(0, Weekend.qualyFmt(G.curDisc ? G.curDisc.id : 'stock')) : o;
+  },
   start(G) {
     const R = G.race, p = G.player; R.state = 'qualy'; R.t = 0;
     G.qualy = { phase: 'out', t: 0, time: 0, saved: G.cars.map((c) => c.gone), keep: { fuel: p.fuel, tire: p.tire, tt: p.tt } };
@@ -315,6 +322,7 @@ const Qualy = {
     $('qualy').classList.remove('on'); this.showResults(G, skipped);
   },
   showResults(G, skipped) {
+    if (G.wkQ != null && G.mode === 'career') Weekend.afterQualy(G);          // R4 : grille du week-end (manches simulées ensuite, pénalités)
     const p = G.player, rows = G.qualyRes, me = rows.find((r) => r.id === 0);
     let h = '<div class="qrow head"><b>' + T('GRILLE DE DÉPART') + '</b><span>' + (skipped ? T('qualifications passées') : T('ton temps : {t}', { t: fmtTime(me.t) })) + '</span></div>';
     rows.forEach((r) => { h += '<div class="qrow' + (r.id === 0 ? ' me' : '') + '"><b>' + r.pos + '</b><span>#' + r.num + ' ' + (r.id === 0 ? T('Toi') : r.name) + '</span><em>' + (isFinite(r.t) ? fmtTime(r.t) : '—') + '</em></div>'; });          // toute la grille (la liste défile)
@@ -325,6 +333,7 @@ const Qualy = {
     // tout le monde à l'arrêt sur sa case (avant : les IA pouvaient partir pendant l'écran de la grille et arrivaient lancées aux feux)
     for (const g of G.gridSlots || []) { const c = g.c; if (c.absent || c.gone) continue; c.place(g.s, g.lat); c.dist = g.s; c.prevS = c.pj.s; c.lapIdx = -1; c.lapStart = 0; c.lapNo = 1; }
     G.updateRanking(); ChaseCam.snap();
+    if (typeof Tele !== 'undefined') Tele.want(G);          // R8 : avant-course télé, la grille des qualifications
   }
 };
 
@@ -335,6 +344,8 @@ Rules.regrid = function (G, order) {
     car.place(s, lat); car.dist = s; car.prevS = car.pj.s; car.lapIdx = -1; car.lapStart = 0; car.lapNo = 1; car.rank = k + 1; car.draft = 0;
     if (car !== G.player) { const keep = car.ai; AI.make(car, G.rng, lat, true); if (keep) { car.ai.strat = keep.strat; } }
   });
+  if (Starts.mode(G) === 'single') Starts.kartGrid(G);            // karting : en file indienne (ancienne surcouche de 15n-race.js)
+  G.gridSlots = G.cars.filter((c) => !c.absent).map((c) => ({ c, s: c.dist, lat: c.pj.lat, k: c.rank }));          // le tour de formation ramène chacun à sa place de qualification
   G.updateRanking(); G.startRank = G.player.rank;
 };
 

@@ -140,6 +140,7 @@ const Career2 = (() => {
   const CHASE_AFTER = (c) => Career.races(c) - 3, CHASE_N = 8;
   function maybeChase(c) {
     if (c.div !== C.divs.length - 1 || c.round !== CHASE_AFTER(c) || c.chase.length) return null;
+    if (typeof Weekend !== 'undefined' && !Weekend.fmtOf(c.cat).playoffs) return null;          // R4 : seulement les séries qui en ont une (stock-cars, camions)
     const st = Career.standings(c).filter((r) => r.p > 0).slice(0, CHASE_N); c.chase = st.map((r) => r.id);          // audit 6 : seulement des pilotes qui ont marqué (avant : en drift, des IA qui n'avaient jamais couru repartaient à 1000 pts)
     for (const r of st) c.table[r.id].p = 1000 + 10 * c.table[r.id].w;
     const inIt = c.chase.includes(0);
@@ -147,7 +148,7 @@ const Career2 = (() => {
     return { inIt };
   }
   /* ---------- ta propre écurie (après un titre en division reine) ---------- */
-  function canFound(c) { return !c.owner && c.totals.titles >= 1 && c.div === C.divs.length - 1; }
+  function canFound(c) { return !Pilote.on(c) && !c.owner &&          /* R5 : plus d'écurie à soi en carrière de pilote */ c.totals.titles >= 1 && c.div === C.divs.length - 1; }
   function found(c, name, mateId) {
     c.owner = { name: String(name || (nameOf(c) + ' Racing')).replace(/[<>"`]/g, '').slice(0, 28), since: c.season, mate: mateId || 0, pts: 0 };
     c.ownTr = clamp(c.tr[c.team] - 0.05, 0.3, 0.95); c.contractLeft = 0; c.salary = 0; c.offers = [];

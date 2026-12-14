@@ -1,0 +1,6 @@
+carriere.json   ok · 1 carrière(s) · dc {"team":1,"years":2,"recog":34,"legacy":{"owner":null,"mgr":false,"story":"","from":3}}
+histoire.json   ok · 1 carrière(s) · dc {"team":1,"years":2,"recog":35,"legacy":{"owner":null,"mgr":false,"story":"hmxmav7aae8a9","from":3}}
+manager.json    ok · 1 carrière(s) · dc {"team":1,"years":2,"recog":35,"legacy":{"owner":null,"mgr":true,"story":"","from":3}}
+patron.json     ok · 1 carrière(s) · dc {"team":1,"years":2,"recog":35,"legacy":{"owner":{"name":"Equipe Test","since":4,"mate":3},"mgr":false,"story":"","from":3}}
+reglages.json   ok · 0 carrière(s) 
+toutes les sauvegardes passent

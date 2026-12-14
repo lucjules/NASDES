@@ -280,8 +280,8 @@ const Glow = (() => {
     return r;
   };
   let scrT = 0, added = false;
-  const up = G.update;
-  G.update = function (dt) {
+  const up = G.step;
+  G.step = function (dt) {
     up.call(this, dt);
     try {
       const LK = this.lookLevel(); Scratch.U.uScrOn.value = LK >= 2 ? 1 : 0; Scratch.U.uRel.value = LK >= 4 ? 1 : 0;

@@ -1,0 +1,46 @@
+0.0 R start · Feu vert imminent. Reste propre dans le premier virage.
+3.6 C start · Les voitures sont sur la grille, le départ est imminent !
+6.4 R go · Go go go ! Reste lucide dans le peloton.
+9.2 C go · Feu vert ! C'est parti pour 6 tours !
+11.7 R pitWin · Fenêtre d'arrêt ouverte : on vise le tour 3, en Moyennes.
+12.5 R spotL · Voiture à gauche !
+14.5 R spotClear · Dégagé !
+16.0 R spotL · Voiture à gauche !
+19.6 R spotB · Voitures des deux côtés, reste droit !
+22.8 R spotR · Voiture à droite !
+24.8 R qTyres · Pneus (Moyennes), 0 tour(s) : 3 % d'usure. Cœur à 69 °C, idéal 95 °C. Ils sont en bon état.
+26.0 R spotClear · Dégagé !
+31.1 R spotR · Voiture à droite !
+34.4 R spotB · Voitures des deux côtés, reste droit !
+37.6 R qWeather · Pas de pluie prévue avant l'arrivée. Air 29 °C, piste 37 °C.
+39.5 R spotR · Voiture à droite !
+41.6 R spotClear · C'est libre.
+52.5 R qPlan · Plan A. Prochain arrêt au tour 3, en Moyennes. Carburant : marge de +2.0 tour(s) à l'arrivée.
+64.0 C crash · Gros accrochage pour Voss ! Ça risque de faire un drapeau jaune.
+66.8 R spotR · Voiture à droite !
+68.9 R qMate · Pas de coéquipier dans cette course.
+69.9 R spotR · Voiture à droite !
+74.7 R spotClear · C'est libre.
+78.6 R spotR · Voiture à droite !
+80.6 R spotClear · C'est libre.
+82.5 R qDmg · Aucun dégât : la voiture est saine.
+97.5 R qGap · P7. Devant, Navarro : 0.7 s. Derrière, Brunel : 0.8 s.
+109.1 R spotR · Voiture à droite !
+112.5 R qTyres · Pneus (Moyennes), 1 tour(s) : 19 % d'usure. Cœur à 98 °C, idéal 95 °C. Ils sont en bon état.
+117.4 R spotClear · C'est libre.
+119.1 R spotR · Voiture à droite !
+123.5 R spotClear · Dégagé !
+127.4 R boxNow · Box, box ! Rentre aux stands à la fin de ce tour.
+131.2 R qWeather · Pas de pluie prévue avant l'arrivée. Air 29 °C, piste 37 °C.
+142.5 R qPlan · Plan A. Prochain arrêt au tour 3, en Moyennes. Carburant : marge de +3.1 tour(s) à l'arrivée.
+157.5 R qMate · Pas de coéquipier dans cette course.
+160.0 C crash · Gros accrochage pour Moreau ! Ça risque de faire un drapeau jaune.
+164.9 C half · Mi-course. Marchetti est toujours devant, mais rien n'est joué.
+172.5 R qDmg · Aucun dégât : la voiture est saine.
+187.5 R qGap · P4. Devant, Okafor : 11.1 s. Derrière, Navarro : 2.1 s.
+192.0 C crash · Gros accrochage pour Tanaka ! Ça risque de faire un drapeau jaune.
+202.5 R qTyres · Pneus (Moyennes), 3 tour(s) : 35 % d'usure. Cœur à 89 °C, idéal 95 °C. Ils sont en bon état.
+208.3 C crash · Gros accrochage pour Voss ! Ça risque de faire un drapeau jaune.
+217.5 R qWeather · Pas de pluie prévue avant l'arrivée. Air 29 °C, piste 37 °C.
+232.5 R qPlan · Plan A. Prochain arrêt au tour 3, en Moyennes. Carburant : marge de +4.1 tour(s) à l'arrivée.
+247.5 R qMate · Pas de coéquipier dans cette course.

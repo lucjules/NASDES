@@ -25,8 +25,29 @@ Object.assign(Game, {
     }
   },
   /* ---------- batterie et mode attaque (formule électrique) ---------- */
+  /* refonte R2 · hybride (Grand Prix, Hypercars) : récupération au freinage, déploiement selon le mode (05-car.js, PU) ;
+     calibré sur des tours mesurés (≈ 240 à 300 de freinage × vitesse par tour, 24 à 38 s de plein gaz) : le mode équilibré tient la batterie
+     à peu près stable sur un tour. Les adversaires suivent la même règle : dépassement à moins d'une seconde derrière une voiture, récupération
+     quand la batterie est presque vide. */
+  ersStep(dt) {
+    const R = this.race, yellow = R.flag === 'yellow';
+    for (const c of this.cars) {
+      if (c.gone || c.out || c.absent || c.ers == null) continue;
+      if (c.ai && !yellow) {
+        if (c.ers < 12) c.ersMode = 0; else if (c.ersMode === 0 && c.ers > 45) c.ersMode = 1;
+        if (c.ersMode !== 0) c.ersMode = c.ers > 30 && c._ahead && !c.pit ? 2 : 1;          // _ahead : voiture suivie de près (aspiration, updateDraft)
+      }
+      const m = c.ersMode == null ? 1 : c.ersMode, v = Math.hypot(c.vx, c.vz);
+      const gain = dt * (c.brk || 0) * v * 0.115 * (m === 0 ? 1.3 : 1), use = yellow || c.pit ? 0 : dt * (c.thr || 0) * (m === 0 ? 0 : m === 2 ? 2.6 : 0.95);
+      c.ers = clamp(c.ers + gain - use, 0, 100);
+    }
+    const el = $('feHud'), p = this.player;
+    if (el && p.ers != null) { const txt = T('Hybride {e} % · {m}', { e: Math.round(p.ers), m: T(['RÉCUPÉRATION', 'ÉQUILIBRÉ', 'DÉPASSEMENT'][p.ersMode == null ? 1 : p.ersMode]) }); if (el._t !== txt) { el._t = txt; el.firstChild.textContent = txt; } el.classList.toggle('low', p.ers < 10); el.classList.toggle('atk', p.ersMode === 2); }
+  },
   energyStep(dt) {
-    const D = this.curDisc, R = this.race; if (!D || !D.energy || R.state !== 'green') return;
+    const D = this.curDisc, R = this.race; if (!D || R.state !== 'green') return;
+    if (HYBRID.has(D.id)) this.ersStep(dt);
+    if (!D.energy) return;
     for (const c of this.cars) {
       if (c.gone || c.out || c.absent || c.energy == null) continue;
       const v = Math.hypot(c.vx, c.vz), vm = Math.max(1, c.P.vMax), yellow = R.flag === 'yellow';
@@ -75,15 +96,15 @@ Object.assign(Game, {
     const r = sr.call(this, seed), D = this.curDisc || DISC.stock, R = this.race; this._elim = 0;
     for (const c of this.cars) {
       c.jokerDone = false; c._jokerPen = false; c._inJ = false; c.jokerLap = 2 + Math.floor(this.rand() * Math.max(1, R.laps - 3));
-      c.energy = D.energy ? 100 : null; c.eRate = D.energy ? 100 / Math.max(30, R.laps * (Track.def.lapEst || 40) * 0.72) * 1.05 : 0; c.attacks = D.energy ? 2 : 0; c.attackT = 0; c.attackLap = Math.max(2, Math.round(R.laps * (0.3 + 0.4 * this.rand())));
+      c.energy = D.energy ? 100 : null; c.ers = HYBRID.has(D.id) ? 80 : null; c.ersMode = 1; c.eng = 1; c.mix = 1; c.eRate = D.energy ? 100 / Math.max(30, R.laps * (Track.def.lapEst || 40) * 0.72) * 1.05 : 0; c.attacks = D.energy ? 2 : 0; c.attackT = 0; c.attackLap = Math.max(2, Math.round(R.laps * (0.3 + 0.4 * this.rand())));
       c.driftPts = 0; c.elim = 0; if (D.dmgK && c.P) c.P.armor = (c.P.armor || 1) * D.dmgK;
     }
     Object.assign(DriftScore, { combo: 1, t: 0, calm: 0, pts: 0 });
-    const fe = $('feHud'), dh = $('driftHud'); if (fe) fe.hidden = !D.energy; if (dh) dh.hidden = D.scoring !== 'drift';
+    const fe = $('feHud'), dh = $('driftHud'); if (fe) { fe.hidden = !D.energy && !HYBRID.has(D.id); fe.classList.toggle('hyb', !D.energy); fe._t = ''; } if (dh) dh.hidden = D.scoring !== 'drift';
     if (D.joker && this.player) this.toast(T('Rallycross : prends une fois le tour joker (couloir intérieur balisé)'), 3400);
     return r;
   };
-  const up = G.update; G.update = function (dt) { up.call(this, dt); this.jokerStep(dt); this.energyStep(dt); this.driftStep(dt); this.derbyStep(); };
+  const up = G.step; G.step = function (dt) { up.call(this, dt); this.jokerStep(dt); this.energyStep(dt); this.driftStep(dt); this.derbyStep(); };
   /* mode attaque : un peu plus de puissance pendant 45 s */
   const cp = carPerf; carPerf = function (car, out) { const o = cp(car, out); if (car.attackT > 0) { o.vMax *= 1.06; o.accel *= 1.08; } if (Track.def && Track.def.mixed && car.pj && Track.dirtAt(car.pj.s)) { o.grip *= 0.76 * ((Game.curDisc && Game.curDisc.k.dirt) || 1); o.brake *= 0.85; } return o; };
   /* drift : classement aux points quand tu passes la ligne d'arrivée */

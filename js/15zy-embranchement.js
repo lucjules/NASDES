@@ -90,31 +90,7 @@ HIST_PRO[5] = {
     if (ses.og >= 3) Hist.applyFx(st, { to: 1 });         // a remonté le peloton
   }
 };
-/* données de la séance en cours : tours lancés (Vallon), place à la fin du premier tour (Vieux béton) */
-{
-  const G = Game;
-  const ses = (Gm) => { const sp = Gm.special; return sp && sp.id === 'hist' && HIST_PRO[sp.idx] && HIST_PRO[sp.idx].kind === 'session' ? Gm._ses : null; };
-  const opl = G.onPlayerLap;
-  G.onPlayerLap = function (idx, lapTime, rank) { const S = ses(this); if (S) { if (idx === 1) S.l1 = rank; if (idx >= 2 && S.k === 4) S.laps.push(lapTime); } return opl.apply(this, arguments); };
-  const pr = Hist.proResult;
-  Hist.proResult = function (st, k, res) {
-    const D = HIST_PRO[k], S = Game._ses;
-    if (D && D.kind === 'session' && S && S.k === k && Game.special && Game.special.idx === k) { res = Object.assign({}, res, { laps: S.laps.slice(), start: S.start, l1: S.l1 || S.start }); Game._ses = null; }
-    return pr.call(this, st, k, res);
-  };
-  /* écran d'arrivée d'une séance : ce que la séance mesure (pas de victoire à aller chercher) */
-  const drr = G.drawResults;
-  G.drawResults = function () {
-    drr.call(this); const r = this.report, x = r && r.special && r.special.hist, D = x && HIST_PRO[x.k], rg0 = $('resGains');
-    if (!D || D.kind !== 'session') { if (rg0) for (const el of rg0.children) el.style.display = ''; return; }          // ce qu'une séance a masqué revient pour les autres courses
-    const st = Hist.get(this.special && this.special.sid), s = (st && st.ses) || {}, g = (a, b) => '<div class="g"><span>' + a + '</span><em>' + b + '</em></div>';
-    let h = '<div class="g"><span>' + T(D.t) + '</span><em></em></div>';
-    if (x.k === 4) h += g(T('Meilleur tour'), s.vb ? fmtTime(s.vb / 100) : '—') + g(T('Trouvé depuis le premier tour lancé'), secTxt(s.vg)) + g(T('Écart moyen entre les tours'), secTxt(s.vs)) + '<div class="note">' + T('Ni classement ni points : Inès regarde le chrono et la régularité.') + '</div>';
-    else h += g(T('Départ · arrivée'), ord(s.os || 13) + ' · ' + (s.of ? ord(s.of) : T('abandon'))) + g(T('Places perdues au premier tour'), String(s.ol || 0)) + g(T('Places reprises ensuite'), String(Math.max(0, s.og || 0))) + '<div class="note">' + T('L\'objectif était de finir. Le reste, c\'est pour Marcel.') + '</div>';
-    const rg = $('resGains'), b = rg && rg.querySelector('.hx'); if (b && b._h2 !== h) { b._h2 = h; b.innerHTML = h; }
-    if (rg) for (const el of rg.children) if (el.tagName !== 'H3' && !el.classList.contains('hx')) el.style.display = 'none';          // ni médaille ni position : une séance ne se gagne pas
-  };
-}
+/* R6 : les données des deux séances d'essai (courses spéciales du mode Histoire) ne sont plus relevées : le mode est fondu dans la carrière */
 const secTxt = (cs) => (cs == null ? '—' : I18N.lang === 'en' ? (cs / 100).toFixed(2) + ' s' : (cs / 100).toFixed(2).replace('.', ',') + ' s');
 /* textes des scènes : chiffres des séances */
 {
@@ -125,43 +101,8 @@ const secTxt = (cs) => (cs == null ? '—' : I18N.lang === 'en' ? (cs / 100).toF
   };
 }
 
-/* ---------- la tendance pendant l'acte 1 : mesurée en course, sans rien afficher ---------- */
-{
-  const G = Game;
-  const act1 = (Gm) => { if (Gm.mode !== 'career' || Gm.special || Gm.practice) return null; const st = Hist.ofCareer(Gm.career), S = st && Hist.season(Gm.career); return st && S && !S.path ? st : null; };
-  const sr = G.startRace;
-  G.startRace = function () { const r = sr.apply(this, arguments); this._td = act1(this) ? { pack: 0, light: 0, laps: [] } : null; return r; };
-  const dp = G.detectPasses;
-  G.detectPasses = function () {
-    const n0 = this.passes, r = dp.apply(this, arguments), T0 = this._td; if (!T0 || this.passes <= n0) return r;
-    const p = this.player; let k = 0; for (const c of this.cars) if (c !== p && !c.gone && !c.out && !c.absent && Math.abs(c.dist - p.dist) < 30) k++;
-    if (k >= 2) T0.pack += this.passes - n0;          // dépassement dans un groupe de 3 voitures ou plus
-    return r;
-  };
-  const pi = G.processImpacts;
-  G.processImpacts = function () {          // contact léger : un choc entre voitures sous 4 m/s ; un même contact sur plusieurs images ne compte qu'une fois (1 s)
-    const T0 = this._td, p = this.player;
-    if (T0 && this.time - (T0.lt || -9) > 1) for (const ev of Impacts) if (ev.b && (ev.a === p || ev.b === p) && ev.vn < 4) { T0.light++; T0.lt = this.time; break; }
-    return pi.apply(this, arguments);
-  };
-  const opl = G.onPlayerLap;
-  G.onPlayerLap = function (idx, lapTime) { const T0 = this._td; if (T0 && idx >= 2 && this.race.flag === 'green' && !this.player.pit && isFinite(lapTime)) T0.laps.push(lapTime); return opl.apply(this, arguments); };
-  const sp = G.startPractice;
-  if (sp) G.startPractice = function () {          // essais libres facultatifs roulés (une fois par manche)
-    const st = act1(this); if (st && this._tdPr !== this.career.id + ':' + this.career.round) { this._tdPr = this.career.id + ':' + this.career.round; Hist.applyFx(st, { tv: 1 }); this.persist(); }
-    return sp.apply(this, arguments);
-  };
-  const ar = Hist.afterRace;
-  Hist.afterRace = function (cr, cs) {
-    const x = ar.apply(this, arguments), st = Hist.ofCareer(cr), T0 = Game._td, S = Hist.season(cr);
-    if (!st || !T0 || !S || S.path || Game.career !== cr) return x;
-    const L = T0.laps, m = L.length ? L.reduce((a, b) => a + b, 0) / L.length : 0, cv = L.length >= 3 && m > 0 ? Math.sqrt(L.reduce((a, b) => a + (b - m) * (b - m), 0) / L.length) / m : 1;
-    const fx = { to: (T0.pack >= 2 ? 1 : 0) + (T0.light >= 3 && cs && cs.rank ? 1 : 0), tv: cv < 0.012 ? 1 : 0 };
-    if (fx.to || fx.tv) Hist.applyFx(st, fx);
-    Game._td = null;
-    return x;
-  };
-}
+/* R6 : la tendance n'est plus mesurée en course (surcouches startRace, onPlayerLap, detectPasses, processImpacts, startPractice retirées) :
+   dans la carrière, c'est la catégorie où l'on monte qui choisit la voie */
 
 /* ---------- les invitations et les séances ---------- */
 {
@@ -211,20 +152,7 @@ const secTxt = (cs) => (cs == null ? '—' : I18N.lang === 'en' ? (cs / 100).toF
     Object.assign(st, JSON.parse(JSON.stringify(f)), keep, { fork: f, played: Date.now(), cid: '', stage: 'fork', path: '' });
     return true;
   };
-  const scd = G.storyCards;
-  G.storyCards = function () {
-    let h = scd.apply(this, arguments);
-    for (const st of Hist.list()) if (Hist.canRewind(st)) h = h.replace('<div class="chip danger" data-sh="h:del:' + st.id + '"', '<div class="chip" data-sh="h:fork:' + st.id + '" role="button">' + T('Revenir à la question du gala') + '</div><div class="chip danger" data-sh="h:del:' + st.id + '"');
-    return h;
-  };
-  const sa = G.storyAct;
-  G.storyAct = function (k, el) {
-    if (!k.startsWith('h:fork:')) return sa.apply(this, arguments);
-    const st = Hist.get(k.slice(7)); if (!st) return;
-    if (el._t && performance.now() - el._t < 3000) { if (Hist.rewind(st)) { this.persist(); this.toast(T('Retour à la question du gala'), 1600); this.continueStory(st.id); } return; }
-    el._t = performance.now(); el.classList.add('ask'); this.toast(T('Toucher encore : la saison en cours sera effacée'), 2200);
-    setTimeout(() => { if (el.isConnected) { el._t = 0; el.classList.remove('ask'); } }, 3000);
-  };
+  /* R6 : le bouton « Revenir à la question du gala » des emplacements d'histoire est retiré avec le hub Histoire (surcouches storyCards, storyAct) */
   /* message de Téo dans la boîte du QG, à la première saison de la voie */
   const mk = Hist.makeCareer;
   Hist.makeCareer = function (st, key) {
@@ -256,7 +184,7 @@ function histTeoWake(st) {
 }
 
 /* ---------- réglage développeur : la question du gala (indirecte par défaut, directe) ---------- */
-SETTINGS.push({ key: 'galaQ', g: /[?&]debug=1/.test(location.search) ? 'gen' : 'dev', label: 'Question du gala (développeur)', hint: 'Histoire : la question d\'Odile au gala, indirecte (par défaut) ou directe', opts: ['Indirecte', 'Directe'] });
+SETTINGS.push({ key: 'galaQ', g: /[?&]debug=1/.test(location.search) ? 'hud' : 'dev', label: 'Question du gala (développeur)', hint: 'Histoire : la question d\'Odile au gala, indirecte (par défaut) ou directe', opts: ['Indirecte', 'Directe'] });
 const histDirect = () => !!(Save.opt && Save.opt.galaQ);
 
 /* ---------- scènes ---------- */

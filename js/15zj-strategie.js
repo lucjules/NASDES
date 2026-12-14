@@ -271,7 +271,7 @@ const Strat = {
     const paid = this.spend(cost); this.toast(paid > 0 ? T('Arrêt terminé · −{m}', { m: fmtMoney(paid) }) : T('Arrêt terminé'), 2400);
   };
   /* arrêt obligatoire (course rapide) : vérifié en entrant dans le dernier tour, comme la règle des deux gommes */
-  const up = G.update; G.update = function (dt) {
+  const up = G.step; G.step = function (dt) {
     up.call(this, dt); const R = this.race;
     if (!Strat.cal.done) Strat.calStep(this, dt);
     if (R.flag === 'yellow' || R.formation || R.rolling) for (const c of this.cars) if (c._tw) c._tw.y = true;

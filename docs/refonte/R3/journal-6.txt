@@ -1,0 +1,36 @@
+0.0 C start · The cars are on the grid, the start is imminent!
+7.5 R qGap · P19. Ahead, Reyes: 0.1 s. Behind, Moreau: 0.1 s.
+22.5 R qTyres · Tyres (Medium), 0 lap(s): 2% worn. Core at 72 °C, ideal 95 °C. They're in good shape.
+37.5 R qWeather · No rain expected before the flag. Air 28 °C, track 36 °C.
+42.0 R go · Here we go! Hold your line.
+44.0 C go · Green flag! It's 8 laps to go!
+46.5 R spot3 · Three wide, you're in the middle!
+50.0 R spotOut · Car high!
+52.5 R qPlan · We go to the end without stopping. Fuel: +1.7 lap(s) of margin at the flag.
+58.8 R spotClear · Clear!
+62.3 C lead · Lead change: Dalton goes to the front.
+67.5 R qMate · No teammate in this race.
+73.4 C lead · Lead change: Rossi goes to the front.
+82.5 R qDmg · No damage: the car is fine.
+90.2 R spotIn · Car low!
+93.3 R spotClear · Clear!
+97.5 R qGap · P16. Ahead, Reyes: 0.1 s. Behind, Durand: 0.0 s.
+104.5 R spotOut · Car high!
+107.8 R spotClear · You're clear.
+112.5 R qTyres · Tyres (Medium), 2 lap(s): 14% worn. Core at 86 °C, ideal 95 °C. They're in good shape.
+116.4 R spotOut · Outside!
+119.0 R spotClear · You're clear.
+122.0 R spotOut · Outside!
+125.0 R spotClear · You're clear.
+127.5 R qWeather · No rain expected before the flag. Air 28 °C, track 36 °C.
+142.0 R spotOut · Outside!
+143.5 R qPlan · We go to the end without stopping. Fuel: +1.4 lap(s) of margin at the flag.
+151.7 C lead · Rossi takes the lead of the race!
+157.5 R qMate · No teammate in this race.
+160.7 R spotClear · You're clear.
+168.4 R spotIn · Inside!
+171.2 R spotClear · Clear!
+172.7 R crash · Are you OK? Answer if you can hear me!
+175.9 R dmg2 · Heavy damage! Avoid any contact now.
+178.3 C half · Halfway. Rossi is still in front, but nothing is decided.
+178.9 R out · Your race is over. We'll do better next time.

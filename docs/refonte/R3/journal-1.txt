@@ -1,0 +1,36 @@
+0.0 R start · Feu vert imminent. Reste propre dans le premier virage.
+3.6 C start · Les voitures sont sur la grille, le départ est imminent !
+7.5 R qGap · P20. Devant, Tanaka : 0.0 s.
+22.5 R qTyres · Pneus (Moyennes), 0 tour(s) : 3 % d'usure. Cœur à 81 °C, idéal 95 °C. Ils sont en bon état.
+28.2 C lead · Changement de leader : Kowalski passe devant.
+33.2 R go · C'est parti ! Garde ton couloir.
+35.4 C go · Feu vert ! C'est parti pour 30 tours !
+38.1 R qWeather · Pas de pluie prévue avant l'arrivée. Air 27 °C, piste 35 °C.
+41.6 R spotOut · Voiture en haut !
+46.9 R spotClear · Dégagé !
+47.7 C lead · Lindqvist prend la tête de la course !
+49.0 R spotOut · À l'extérieur !
+50.9 R spot3 · Trois de front, tu es au milieu !
+53.8 R qPlan · Prochain arrêt au tour 11, en Tendres. Puis 1 autre(s) arrêt(s). Carburant : marge de -15.7 tour(s) à l'arrivée.
+55.1 R spotOut · Voiture en haut !
+57.0 R spotClear · Dégagé !
+59.5 C lead · Changement de leader : Lindqvist passe devant.
+67.5 R qMate · Pas de coéquipier dans cette course.
+76.3 C lead · Dalton prend la tête de la course !
+82.5 R qDmg · Dégâts 2 % : avant 0 %, arrière 0 %, gauche 0 %, droite 1 %.
+91.6 R spot3 · Trois de front, tu es au milieu !
+97.5 R qGap · P16. Devant, Sutter : 0.3 s. Derrière, Tanaka : 0.5 s.
+104.6 R spotIn · À l'intérieur !
+106.4 R spotClear · C'est libre.
+112.5 R qTyres · Pneus (Moyennes), 2 tour(s) : 15 % d'usure. Cœur à 97 °C, idéal 95 °C. Ils sont en bon état.
+127.5 R qWeather · Pas de pluie prévue avant l'arrivée. Air 27 °C, piste 35 °C.
+142.5 R qPlan · Prochain arrêt au tour 11, en Tendres. Puis 1 autre(s) arrêt(s). Carburant : marge de -1.1 tour(s) à l'arrivée.
+147.1 R spotOut · À l'extérieur !
+148.9 R spotClear · Dégagé !
+153.5 R spotOut · À l'extérieur !
+155.7 R spotClear · Dégagé !
+157.5 R qMate · Pas de coéquipier dans cette course.
+164.9 R spotOut · À l'extérieur !
+168.5 R spotClear · C'est libre.
+172.5 R qDmg · Dégâts 6 % : avant 0 %, arrière 0 %, gauche 0 %, droite 5 %.
+187.5 R qGap · P14. Devant, Sutter : 0.4 s. Derrière, Rossi : 0.3 s.

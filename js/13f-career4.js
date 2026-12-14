@@ -126,8 +126,9 @@ const Career4 = (() => {
   /* ---------- arbre technologique (par catégorie) et budget plafonné (par catégorie et par saison) ---------- */
   const node = (c, id) => { const n = TECH.find((t) => t.id === id); if (!n || id !== 'sig') return n; const s = TECH_SIG[fam(c)]; return Object.assign({}, n, { name: s.name, hint: s.hint, fx: s.fx }); };
   const owned = (c, cat) => (c.tech[cat || c.cat] || []);
-  const techCost = (c, n) => round50(2000 * n.t * pay(c) * ecoOf(c));
-  const techCap = (c) => round50(8000 * pay(c) * ecoOf(c) * (1 + 0.15 * c.div));
+  /* R5 : en carrière de pilote, l'écurie développe avec les points de développement gagnés aux essais (le pilote ne paie plus) */
+  const techCost = (c, n) => (Pilote.on(c) ? 12 * n.t : round50(2000 * n.t * pay(c) * ecoOf(c)));
+  const techCap = (c) => (Pilote.on(c) ? 60 + 20 * c.div : round50(8000 * pay(c) * ecoOf(c) * (1 + 0.15 * c.div)));
   const spent = (c) => (c.techSp.s === c.season ? c.techSp.m[c.cat] || 0 : 0);
   function techState(c, id) {          // 'own' · 'ok' (achetable) · 'lock' (pré-requis) · 'cap' (budget de la saison atteint) · 'cash'
     const n = node(c, id), have = owned(c);
@@ -136,14 +137,14 @@ const Career4 = (() => {
     if (!req.every((r) => have.includes(r))) return 'lock';
     const k = techCost(c, n);
     if (spent(c) + k > techCap(c)) return 'cap';
-    if (c.money < k) return 'cash';
+    if ((Pilote.on(c) ? Pilote.dcOf(c).dev.pts : c.money) < k) return 'cash';
     return 'ok';
   }
   function buyTech(c, id) {
     if (techState(c, id) !== 'ok') return false;
     const k = techCost(c, node(c, id));
     if (c.techSp.s !== c.season) c.techSp = { s: c.season, m: {} };
-    c.money -= k; c.techSp.m[c.cat] = (c.techSp.m[c.cat] || 0) + k;
+    if (Pilote.on(c)) { const dv = Pilote.dcOf(c).dev; dv.pts -= k; dv.spent += k; } else c.money -= k; c.techSp.m[c.cat] = (c.techSp.m[c.cat] || 0) + k;
     (c.tech[c.cat] = c.tech[c.cat] || []).push(id);
     if (c.techSp.m[c.cat] >= techCap(c) * 0.9) c.techCapHit = true;
     return true;
@@ -158,7 +159,7 @@ const Career4 = (() => {
   /* ---------- forme physique : baisse avec l'âge, entretenue par la préparation ---------- */
   const fitMalus = (c) => (100 - (c.fit == null ? 100 : c.fit)) / 100;
   const trainCost = (c) => round50(1500 * pay(c) * ecoOf(c));
-  function train(c) { if (c.trained === c.season || c.money < trainCost(c)) return false; c.money -= trainCost(c); c.trained = c.season; c.fit = Math.min(100, c.fit + 8); return true; }
+  function train(c) { if (c.trained === c.season || (!Pilote.on(c) && c.money < trainCost(c))) return false; if (!Pilote.on(c)) c.money -= trainCost(c);          /* R5 : préparation physique payée par l'écurie */ c.trained = c.season; c.fit = Math.min(100, c.fit + 8); return true; }
   function age(c, rng) {               // appelé en fin de saison (l'âge est déjà augmenté)
     if (c.age > 32) c.fit = clamp(c.fit - (c.age - 32) * 1.5 - 2 - rng() * 2, 20, 100);
     else c.fit = Math.min(100, c.fit + 10);

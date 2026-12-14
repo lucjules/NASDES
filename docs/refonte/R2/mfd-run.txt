@@ -1,0 +1,43 @@
+Grand Prix : {"zones":[{"a":1900,"b":2420,"d":1750,"len":520},{"a":2660,"b":225,"d":2510,"len":490},{"a":1160,"b":1440,"d":1010,"len":280}],"total":2925,"lap":6,"open":1249,"ai":1249,"me":0,"bad":0,"modes":[0,21160,5240],"ers":[28.1,100]}
+ok    zones d'aileron mobile : 3
+ok    aileron ouvert pendant la course (IA 1249, joueur 0 relevés)
+ok    aileron ouvert seulement en zone, après détection < 1 s, dès le tour 3
+ok    hybride : batterie dans [0, 100], l'IA équilibre et dépasse (et récupère si la batterie passe sous 12 %) [0,21160,5240]
+effets : {"eng0":{"v":0.985,"a":0.96,"f":0.93},"eng2":{"v":1.012,"a":1.03,"f":1.08},"mix0":{"v":0.99,"a":0.97,"f":0.85},"mix2":{"v":1.005,"a":1.015,"f":1.12},"ersMode0":{"v":0.985,"a":0.94,"f":1},"ersMode2":{"v":1.015,"a":1.06,"f":1},"ersEmpty":{"v":0.985,"a":0.94}}
+ok    mode moteur : puissance plus rapide et plus gourmand, préservation l'inverse
+ok    mélange : pauvre −15 % de carburant, riche +12 %
+ok    hybride : dépassement pousse plus, récupération et batterie vide moins
+plans : [{"n":3,"laps":[9,16,24],"comps":[1,1,2],"litres":[]},{"n":4,"laps":[9,15,20,26],"comps":[0,0,0,0],"litres":[]},{"n":5,"laps":[9,13,18,22,27],"comps":[0,0,0,0,0],"litres":[]}] arrêt : {"loss":18.782236357044056,"svc":5.114294510896876,"pos":10}
+ok    plans A/B/C : 3 plans, A a le moins d'arrêts
+ok    arrêt maintenant : 18.8 s perdues, ressortie P10 (P5 avant)
+ok    Grand Prix : aucune erreur de page
+ok    U : écran multifonction ouvert (1 · STRATÉGIE2 · MOTEUR3 · VOITURE)
+  page 1 · Plan de l'ingénieur : — → A → A → A
+  page 1 · Arrêt ce tour : NON → DEMANDÉ → NON → NON
+  page 1 · Pneus : 4 neufs → 2 neufs → 4 neufs → 4 neufs
+  page 1 · Gomme : Dures → Pluie → Dures → Moyennes
+  page 1 · Réparations : Complètes → Rapides → Complètes → Complètes
+  page 1 · Appui (à l'arrêt) : 0 → +1 → 0 → −1
+  page 1 · Pression (à l'arrêt) : 0 → +1 → 0 → −1
+  page 2 · Mode moteur : Normal → Puissance → Normal → Préservation
+  page 2 · Mélange carburant : Standard → Riche → Standard → Pauvre
+  page 2 · Déploiement hybride : Équilibré → Dépassement → Équilibré → Récupération
+  page 3 · Répartition de freinage : 0 (base) → +1 (arrière) → 0 (base) → −1 (avant)
+ok    clavier : les 11 lignes se règlent avec J / L
+ok    O : page suivante (1 · STRATÉGIE)
+ok    U : fermé
+manette : {"tapOpen":true,"sel":"Pression (à l'arrêt)","gearSame":true,"steer":0,"pageAfterRB":"2 · MOTEUR","pageAfterLB":"1 · STRATÉGIE","camSame":true,"tapClose":true,"steerClosed":1,"held":true,"heldOff":true}
+ok    L3 bref : ouvre puis ferme l'écran multifonction
+ok    croix ← : ne dirige pas quand l'écran est ouvert, dirige quand il est fermé
+ok    RB / LB : page suivante / précédente
+ok    L3 maintenu : classement plein écran (et pas l'écran multifonction)
+ok    pause : l'écran multifonction se ferme
+ok    clavier / manette : aucune erreur de page
+Formule électrique : {"rows":["Mode attaque"],"a0":2,"a1":1,"t":44.7}
+ok    Formule électrique : mode attaque déclenché depuis l'écran
+ok    Formule électrique : aucune erreur de page
+Stock-car (anglais) : {"head":"1 · STRATEGY2 · ENGINE3 · CAR","txt":"Engineer's plan‹A›Pit this lap‹NO›Tyres‹4 new›Tyre‹Medium›Fuel‹By the litre›Litres to add‹+90 L›Repairs‹Full›Downforce (at the stop)‹0›Pressure (at the stop)‹0›","missing":[]}
+ok    anglais : en-têtes traduits, aucune clé manquante
+ok    Stock-car : aucune erreur de page
+
+Tous les contrôles passent

@@ -1,109 +1,70 @@
 'use strict';
 /* =====================================================================
-   15zl. NAVIGATION 2027 (plan, lot 1) : l'accueil a une porte HISTOIRE ; les carrières déménagent dans le hub Histoire
-   sous le nom « Saison personnalisée » (elles ne comptent pas dans l'histoire, mais restent de vraies carrières) ;
-   l'ancienne histoire en 8 chapitres (Course rapide › Histoire) devient « Anciens chapitres », dans le hub.
-   Rien n'est supprimé : les écrans de carrière et de chapitres sont les mêmes, seule leur porte d'entrée change.
-   Le hub reçoit plus tard (lot 6, 15zn-histoire-ecrans.js) les emplacements d'histoire : Game.storyCards() les dessine.
+   15zl. ACCUEIL · le garage éclairé (refonte R7)
+   Derrière les tuiles de l'accueil, ta voiture (celle de la dernière carrière ou de la course rapide, avec sa livrée)
+   tourne lentement dans un box de garage : sol clair et brillant, murs sombres, néons au plafond, servantes d'outils,
+   pile de pneus, marquage au sol. Petite scène à part, dessinée à la place de la scène de course tant que l'accueil
+   est ouvert (Game.render) : l'accueil s'ouvre sans attendre le circuit et coûte moins cher à dessiner.
+   R6 : l'ancienne navigation du hub Histoire est retirée ; R7 : plus aucune surcouche dans ce fichier.
    ===================================================================== */
-{ const i = QUICK_TABS.findIndex((t) => t[0] === 'story'); if (i >= 0) QUICK_TABS.splice(i, 1); }          // Course rapide : 7 onglets
-QUICK_TITLES.story = 'ANCIENS CHAPITRES';
-
-(() => {
-  const G = Game;
-  const HELMET = '<svg viewBox="0 0 64 40" aria-hidden="true"><path class="road" d="M2 38C18 30 24 22 30 14S44 4 62 3"/><path class="flag" d="M46 2v14M46 3h10v6H46"/></svg>';
-  const chaptersDone = () => { const s = G.root.meta.story; return s ? Math.min(s.u || 0, CHAPTERS.length) : 0; };
-  const customList = () => Save.careers().filter((c) => !c.storySlot);          // les carrières-filles de l'histoire (lot 6, champ `storySlot` ; `story` et `hist` sont déjà pris : journal et palmarès d'une carrière) n'apparaissent pas ici
-
-  Object.assign(G, {
-    storyHubOpen: false,
-    /* ---------- hub Histoire ---------- */
-    showStory() {
-      this.endSpecial(); this.hideTitle(); this.hideCareers(); this.hideQuick(); if (this.hideNewc) this.hideNewc(); if (this.hideHub) this.hideHub();
-      $('results').classList.remove('on'); this.storyHubOpen = true; this.syncMenu(); this.renderStory(); $('storyHub').classList.add('on');
-    },
-    hideStory() { if (!this.storyHubOpen) return; this.storyHubOpen = false; $('storyHub').classList.remove('on'); this.syncMenu(); },
-    /* cartes d'histoire : remplacées au lot 6 par les vrais emplacements */
-    storyCards() {
-      return '<div class="shcard shmain off" role="note"><div class="shart">' + HELMET + '</div><div class="shtxt"><b>' + T('MON HISTOIRE') + '</b><span>' +
-        T('Trois saisons de karting, puis un choix qui décide de ta carrière : l\'ovale ou la vitesse.') + '</span><small>' + T('Arrive bientôt') + '</small></div></div>';
-    },
-    renderStory() {
-      const n = customList().length, done = chaptersDone();
-      const custom = '<div class="shcard" data-sh="custom" role="button"><b>' + T('SAISON PERSONNALISÉE') + '</b><span>' + T('Une saison à part, dans la catégorie de ton choix. Elle ne compte pas dans ton histoire.') + '</span><small>' +
-        (n ? (n > 1 ? T('{n} saisons en cours', { n }) : T('1 saison en cours')) : T('Aucune saison pour l\'instant')) + '</small></div>';
-      const old = '<div class="shcard" data-sh="chapters" role="button"><b>' + T('ANCIENS CHAPITRES') + '</b><span>' + T('Les 8 chapitres d\'origine : du kart de location à la finale, avec Odile et Téo.') + '</span><small>' +
-        T('{n} / {t} chapitres débloqués', { n: done, t: CHAPTERS.length }) + '</small></div>';
-      $('shBody').innerHTML = '<div class="shgrid"><div class="shstories">' + this.storyCards() + '</div><div class="shside">' + custom + old + '</div></div>';
-      $('shSub').textContent = this.storySub ? this.storySub() : '';
-    },
-    storyAct(k, el) {
-      if (k === 'custom') { this.hideStory(); this._fromHub = true; this.showCareers(); return; }
-      if (k === 'chapters') { this.hideStory(); this.showQuick('story'); return; }
-    },
-    /* Entrée sur l'accueil : la dernière partie (lot 6 : l'histoire si c'est elle) */
-    lastPlay() { const c = customList()[0]; return c ? { k: 'custom', id: c.id, at: c.played || 0 } : null; }
-  });
-
-  /* ---------- accueil ---------- */
-  const sti = G.showTitleInfo;
-  G.showTitleInfo = function () {
-    sti.call(this);
-    const art = $('tStoryArt'); if (art && !art.firstElementChild) art.innerHTML = HELMET;
-    const L = this.lastPlay();
-    $('tStorySub').textContent = this.storyDoorSub ? this.storyDoorSub() : T('Du kart de location au sommet');
-    $('tStorySub2').textContent = T('Et tes saisons personnalisées');
-    $('tKeys').textContent = L ? T('Entrée : continuer') : T('Entrée : Histoire');
-  };
-  const te = G.titleEnter;
-  G.titleEnter = function () {
-    const L = this.lastPlay();
-    if (L && L.k === 'custom') { this._fromHub = true; return this.openCareerId(L.id); }
-    if (L && L.k === 'story' && this.continueStory) return this.continueStory(L.id);
-    return this.showStory();
-  };
-  /* retour : la liste des saisons personnalisées et les anciens chapitres reviennent au hub, d'où ils viennent */
-  const st = G.showTitle;
-  G.showTitle = function () {
-    if (this._fromHub) { this._fromHub = false; return this.showStory(); }
-    return st.call(this);
-  };
-  const sq = G.showQuick;
-  G.showQuick = function (tab) { const r = sq.call(this, tab); $('quick').classList.toggle('chapters', this.qTab === 'story'); if (this.qTab === 'story') $('qkTitle').textContent = T('ANCIENS CHAPITRES'); return r; };
-  const rq = G.renderQuick;
-  G.renderQuick = function () { const r = rq.apply(this, arguments); $('quick').classList.toggle('chapters', this.qTab === 'story'); if (this.qTab === 'story') $('qkTitle').textContent = T('ANCIENS CHAPITRES'); return r; };
-  const ov = G.overlayOpen; G.overlayOpen = function () { return this.storyHubOpen || ov.call(this); };
-  const sm = G.syncMenu; G.syncMenu = function () { sm.call(this); if (this.storyHubOpen) document.body.classList.add('inmenu'); };
-  const rd = G.render; G.render = function () { if (this.storyHubOpen) return; return rd.call(this); };
-  const rl = G.relang; G.relang = function () { rl.call(this); if (this.storyHubOpen) this.renderStory(); };
-  const oe = G.onEnter; G.onEnter = function () { if (this.storyHubOpen) return; return oe.call(this); };
-  const ss = G.startRace; G.startRace = function (seed) { this.hideStory(); return ss.call(this, seed); };
-  const rc = G.renderCareers;
-  G.renderCareers = function () {
-    rc.call(this);
-    for (const el of document.querySelectorAll('#crList .ccard[data-id]')) { const c = Save.careers().find((x) => x.id === el.dataset.id); if (c && c.storySlot) el.remove(); }      // les saisons de l'histoire restent dans l'histoire
-    const n = customList().length;
-    $('crCount').textContent = n ? (n > 1 ? T('{n} saisons en cours', { n }) : T('1 saison en cours')) : T('Aucune saison pour l\'instant');
-  };
-
-  /* Échap / bouton Retour de la manette : un étage de plus dans l'échelle de retour */
-  const inOn = Input.on;
-  Input.on = function (n, f) {
-    if (n === 'pause') { const f0 = f; f = () => { if (G.storyHubOpen && !G.storyOpen) { G.hideStory(); return G.showTitle(); } if (G.quickOpen && G.qTab === 'story') { G.hideQuick(); return G.showStory(); } return f0(); }; }
-    return inOn.call(this, n, f);
-  };
-
-  const ini = G.init;
-  G.init = function () {
-    const r = ini.apply(this, arguments);
-    const tap = (id, fn) => { const el = $(id); if (el) el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); }); };
-    /* boutons existants dont le retour change : on remplace leur nœud (cela retire l'ancien écouteur) */
-    const rebind = (id, fn) => { const el = $(id); if (!el) return; const n = el.cloneNode(true); el.replaceWith(n); tap(id, fn); };
-    tap('tStory', () => this.showStory());
-    tap('shBack', () => { this.hideStory(); this.showTitle(); });
-    rebind('crBack', () => { this.hideCareers(); this._fromHub = false; this.showStory(); });
-    rebind('qkBack', () => { const ch = this.qTab === 'story'; this.hideQuick(); if (ch) { this.qTab = 'race'; this.showStory(); } else this.showTitle(); });
-    $('shBody').addEventListener('pointerdown', (e) => { const b = e.target.closest ? e.target.closest('[data-sh]') : null; if (!b || b.classList.contains('off')) return; e.preventDefault(); this.storyAct(b.dataset.sh, b); });
-    return r;
-  };
+const Showroom = (() => {
+  let sc = null, cam = null, car = null, sig = '', spin = 0, last = 0;
+  const lam = (c, e) => new THREE.MeshLambertMaterial({ color: c, emissive: e || 0x000000 });
+  function build() {
+    sc = new THREE.Scene(); sc.background = new THREE.Color(0x0a0e1a); sc.fog = new THREE.Fog(0x0a0e1a, 24, 60);
+    cam = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 120);
+    sc.add(new THREE.HemisphereLight(0xc8d4f0, 0x1a1d26, 0.55 * LUX));
+    const key = new THREE.DirectionalLight(0xfff4e0, 0.9 * LUX); key.position.set(-5, 10, 7); sc.add(key);
+    const rim = new THREE.DirectionalLight(0x6fa8ff, 0.45 * LUX); rim.position.set(6, 4, -8); sc.add(rim);
+    const warm = new THREE.PointLight(0xffc870, 1.2 * LUX, 14, 2); warm.position.set(0, 4.2, 2.5); sc.add(warm);
+    /* sol : béton peint clair, marquage jaune du box */
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), lam(0x3a4152)); floor.rotation.x = -Math.PI / 2; sc.add(floor);
+    const pad = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 11), lam(0x566078)); pad.rotation.x = -Math.PI / 2; pad.position.y = 0.005; sc.add(pad);
+    for (const x of [-3.8, 3.8]) { const l = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 11), lam(0xffc400, 0x3a2c00)); l.rotation.x = -Math.PI / 2; l.position.set(x, 0.01, 0); sc.add(l); }
+    /* murs du box : fond et côtés, plinthe sombre */
+    const wall = lam(0x2b3552);
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(22, 9), wall); back.position.set(0, 4.5, -7); sc.add(back);
+    for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(16, 9), wall); w.rotation.y = -s * Math.PI / 2; w.position.set(s * 9, 4.5, 0); sc.add(w); }
+    const band = new THREE.Mesh(new THREE.PlaneGeometry(22, 0.3), lam(0xffc400, 0x2a2000)); band.position.set(0, 1.4, -6.98); sc.add(band);
+    /* néons du plafond */
+    for (const z of [-3, 0.5, 4]) { const n = new THREE.Mesh(new THREE.BoxGeometry(5, 0.08, 0.22), new THREE.MeshBasicMaterial({ color: 0xf4f7ff })); n.position.set(0, 7.2, z); sc.add(n); }
+    /* servantes d'outils rouges, pile de pneus, cric */
+    for (const x of [-6.6, -4.9]) { const t = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.1, 0.7), lam(0xb3262c)); t.position.set(x, 0.55, -6.5); sc.add(t); const top = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.06, 0.72), lam(0x9aa3b5)); top.position.set(x, 1.13, -6.5); sc.add(top); }
+    const tire = new THREE.CylinderGeometry(0.42, 0.42, 0.3, 18), rub = lam(0x15171c);
+    for (let i = 0; i < 4; i++) { const t = new THREE.Mesh(tire, rub); t.position.set(6.2, 0.15 + i * 0.31, -5.6); sc.add(t); }
+    for (let i = 0; i < 3; i++) { const t = new THREE.Mesh(tire, rub); t.position.set(7.1, 0.15 + i * 0.31, -4.6); sc.add(t); }
+    for (const x of [-6, -2, 2, 6]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 4.2), new THREE.MeshBasicMaterial({ color: 0xdfe8ff })); p.position.set(x, 4.3, -6.96); sc.add(p); }          // panneaux lumineux du fond
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.1), new THREE.MeshBasicMaterial({ color: 0x141a2c })); sign.position.set(0, 5.6, -6.95); sc.add(sign);
+  }
+  /* la voiture du joueur, copiée (géométrie et livrée partagées) ; recopiée quand la livrée ou le véhicule change */
+  function syncCar(G) {
+    const p = G.player; if (!p || !p.group) return;
+    const s = (G._paintSig || '') + '|' + (p.kind || 'stock') + '|' + p.num;
+    if (car && s === sig) return;
+    if (car) sc.remove(car);
+    sig = s; car = p.group.clone(true); car.position.set(0, 0, 0); car.rotation.set(0, 0, 0);
+    car.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } if (o === p.brakeMesh) o.visible = false; });
+    if (car.children[0]) car.children[0].rotation.set(0, 0, 0);
+    sc.add(car); car.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(car), c = box.getCenter(new THREE.Vector3());
+    car.position.set(-c.x, -box.min.y + 0.02, -c.z); car.userData.L = Math.max(2.5, box.getSize(new THREE.Vector3()).length());
+  }
+  /* dessine le garage à la place de la scène de course ; vrai si dessiné */
+  function render(G) {
+    if (!G.titleOpen || !G.renderer) return false;
+    if (!sc) build();
+    syncCar(G);
+    const R = G.renderer, now = performance.now(), dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
+    const reduce = G.profile && G.profile.opt && G.profile.opt.motion;
+    spin += dt * (reduce ? 0 : 0.18);
+    const L = car ? car.userData.L : 4.5, a = 0.65 + 0.35 * Math.sin(spin), r = L * 1.75 + 3;          // va-et-vient lent, toujours de trois quarts avant
+    const size = R.getSize(new THREE.Vector2()), asp = size.x / Math.max(1, size.y), wide = asp >= 1.2;
+    cam.aspect = asp; cam.position.set(Math.sin(a) * r, 1.6 + L * 0.2, Math.cos(a) * r);
+    cam.lookAt(0, 0.7, 0); cam.fov = wide ? 32 : 46;
+    if (wide) cam.setViewOffset(size.x, size.y, -size.x * 0.16, size.y * 0.1, size.x, size.y); else cam.clearViewOffset();          // la voiture à droite, au-dessus des tuiles
+    cam.updateProjectionMatrix();
+    const sh = R.shadowMap.enabled; R.shadowMap.enabled = false; R.setRenderTarget(null); R.render(sc, cam); R.shadowMap.enabled = sh;
+    return true;
+  }
+  return { render, get scene() { return sc; } };
 })();

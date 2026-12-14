@@ -74,6 +74,7 @@ const Track = (() => {
     for (let s = 0; s < u; s += 1) { frameRaw(s, tmp); xmin = Math.min(xmin, tmp.x); xmax = Math.max(xmax, tmp.x); zmin = Math.min(zmin, tmp.z); zmax = Math.max(zmax, tmp.z); }
     const cx = Math.round((xmin + xmax)) / 2, cz = Math.round((zmin + zmax)) / 2;        // centre de la boîte englobante arrondi au demi-mètre (les ovales symétriques retombent exactement sur 0)
     for (const sg of segs) { sg.x0 -= cx; sg.z0 -= cz; if (sg.t === 'A') { sg.cx = sg.x0 + Math.cos(sg.th0) * sg.R * sg.d; sg.cz = sg.z0 - Math.sin(sg.th0) * sg.R * sg.d; } }
+    segBoxes();
     // dimensions publiques
     O.def = d; O.id = d.id; O.W = W; O.HW = HW; O.bankMax = segs.reduce((m, q) => (q.banked ? Math.max(m, q.bk) : m), bankMax); O.R1 = R1; O.cx = cx; O.cz = cz;
     O.apronLat = HW + d.apron; O.wallLat = -(HW + d.wallGap + d.apronOuter); O.infLat = HW + d.infield; O.apronOuterLat = d.apronOuter ? -(HW + d.apronOuter) : -HW;
@@ -162,11 +163,68 @@ const Track = (() => {
   /* abscisse s -> point de l'axe : o.{x,z,th,lx,lz,bank} (lx,lz = vecteur unitaire vers la gauche) */
   function frame(s, o) { let uu = (s + O.halfL) % O.total; if (uu < 0) uu += O.total; const sg = segAt(uu); return evalSeg(sg, uu - sg.u0, o); }
 
-  /* position monde -> coordonnées piste : o.{s,lat,th,lx,lz,bank} (segment le plus proche) */
-  const _e = { x: 0, z: 0, th: 0, lx: 0, lz: 0, bank: 0 };
+  /* position monde -> coordonnées piste : o.{s,lat,th,lx,lz,bank} (segment le plus proche)
+     Refonte R0 : même résultat, au bit près, que l'ancienne boucle sur tous les segments (gardée en `projectRef` pour les tests),
+     mais on commence par le segment de l'indice `hint` (là où était la voiture) et on saute les segments dont la boîte englobante
+     est déjà plus loin que le meilleur candidat. Égalité de distance : le segment de plus petit indice gagne, comme avant. */
+  const _e = { x: 0, z: 0, th: 0, lx: 0, lz: 0, bank: 0 }, _e2 = { x: 0, z: 0, th: 0, lx: 0, lz: 0, bank: 0 };
+  /* boîte englobante de chaque segment, élargie d'une marge (arcs échantillonnés tous les 2° + flèche maximale) */
+  function segBoxes() {
+    const p = {};
+    segs.forEach((sg, i) => { sg.i = i; });
+    for (const sg of segs) {
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      const n = sg.t === 'S' ? 1 : Math.max(1, Math.ceil(sg.len / sg.R / (Math.PI / 90)));
+      for (let k = 0; k <= n; k++) { evalSeg(sg, sg.len * k / n, p); if (p.x < x0) x0 = p.x; if (p.x > x1) x1 = p.x; if (p.z < z0) z0 = p.z; if (p.z > z1) z1 = p.z; }
+      const m = 0.01 + (sg.t === 'S' ? 0 : sg.R * (1 - Math.cos(sg.len / sg.R / n / 2)));
+      sg.bx0 = x0 - m; sg.bx1 = x1 + m; sg.bz0 = z0 - m; sg.bz1 = z1 + m;
+    }
+  }
+  let _t = 0, _hu = -1;
+  /* filtre des circuits en 8 / à pont (inchangé) : true si le segment est loin de la branche de l'indice */
+  function farFromHint(sg) { let du = _hu - sg.u0; if (du < 0) du += O.total; let de = sg.u0 + sg.len - _hu; if (de < 0) de += O.total; return du > sg.len + 150 && de > sg.len + 150; }
+  /* distance² exacte du point au segment (mêmes calculs que l'ancienne boucle) ; t dans _t ; pour un arc, le point est dans `e` */
+  function segD2(sg, x, z, e) {
+    if (sg.t === 'S') {
+      let t = (x - sg.x0) * Math.sin(sg.th0) + (z - sg.z0) * Math.cos(sg.th0); t = t < 0 ? 0 : t > sg.len ? sg.len : t; _t = t;
+      const px = sg.x0 + Math.sin(sg.th0) * t, pz = sg.z0 + Math.cos(sg.th0) * t; return (x - px) * (x - px) + (z - pz) * (z - pz);
+    }
+    const vx = x - sg.cx, vz = z - sg.cz, thp = sg.d > 0 ? Math.atan2(vz, -vx) : Math.atan2(-vz, vx);          // cap dont la radiale passe par le point
+    let ph = sg.d > 0 ? norm2pi(thp - sg.th0) : norm2pi(sg.th0 - thp); const max = sg.len / sg.R;
+    if (ph > max) ph = ph - max < TAU - ph ? max : 0;                                                           // hors de l'arc : extrémité la plus proche
+    const t = ph * sg.R; _t = t; evalSeg(sg, t, e); return (x - e.x) * (x - e.x) + (z - e.z) * (z - e.z);
+  }
+  function finish(x, z, o, bsg, bt, e) {
+    o.lat = (x - e.x) * e.lx + (z - e.z) * e.lz; o.th = e.th; o.lx = e.lx; o.lz = e.lz; o.bank = e.bank;
+    let s = bsg.u0 + bt - O.halfL; s %= O.total; if (s < 0) s += O.total; o.s = s;
+    return o;
+  }
   function project(x, z, o, hint) {
+    const okHint = hint != null && isFinite(hint);
+    _hu = (O.cross || O.bridge) && okHint ? ((hint + O.halfL) % O.total + O.total) % O.total : -1;     // circuit en 8 : on reste sur la branche où l'on était
+    let bd = 1e18, bt = 0, bi = -1, be = _e, se = _e2;          // be : point de l'arc retenu ; se : brouillon
+    if (okHint) {                                                // 1) segment de l'indice : une bonne borne tout de suite
+      let uu = (hint + O.halfL) % O.total; if (uu < 0) uu += O.total;
+      const sg = segAt(uu), i = sg.i;
+      if (_hu < 0 || !farFromHint(sg)) { bd = segD2(sg, x, z, be); bt = _t; bi = i; }
+    }
+    for (let i = 0; i < segs.length; i++) {                      // 2) les autres, en sautant ceux dont la boîte est trop loin
+      if (i === bi) continue;
+      const sg = segs[i];
+      if (_hu >= 0 && farFromHint(sg)) continue;
+      const dx = x < sg.bx0 ? sg.bx0 - x : x > sg.bx1 ? x - sg.bx1 : 0, dz = z < sg.bz0 ? sg.bz0 - z : z > sg.bz1 ? z - sg.bz1 : 0;
+      if (dx * dx + dz * dz > bd) continue;
+      const d2 = segD2(sg, x, z, se);
+      if (d2 < bd || (d2 === bd && i < bi)) { bd = d2; bt = _t; bi = i; const tmp = be; be = se; se = tmp; }
+    }
+    const bsg = segs[bi];
+    if (bsg.t === 'S') evalSeg(bsg, bt, be);                    // arc : `be` contient déjà evalSeg(bsg, bt)
+    return finish(x, z, o, bsg, bt, be);
+  }
+  /* ancienne version, gardée telle quelle pour vérifier l'égalité (tools/harness, refonte R0) */
+  function projectRef(x, z, o, hint) {
     let bd = 1e18, bt = 0, bsg = null;
-    const hu = (O.cross || O.bridge) && hint != null && isFinite(hint) ? ((hint + O.halfL) % O.total + O.total) % O.total : -1;     // circuit en 8 : on reste sur la branche où l'on était
+    const hu = (O.cross || O.bridge) && hint != null && isFinite(hint) ? ((hint + O.halfL) % O.total + O.total) % O.total : -1;
     for (let i = 0; i < segs.length; i++) {
       const sg = segs[i]; let t, d2;
       if (hu >= 0) { let du = hu - sg.u0; if (du < 0) du += O.total; let de = sg.u0 + sg.len - hu; if (de < 0) de += O.total; if (du > sg.len + 150 && de > sg.len + 150) continue; }
@@ -174,17 +232,15 @@ const Track = (() => {
         t = (x - sg.x0) * Math.sin(sg.th0) + (z - sg.z0) * Math.cos(sg.th0); t = t < 0 ? 0 : t > sg.len ? sg.len : t;
         const px = sg.x0 + Math.sin(sg.th0) * t, pz = sg.z0 + Math.cos(sg.th0) * t; d2 = (x - px) * (x - px) + (z - pz) * (z - pz);
       } else {
-        const vx = x - sg.cx, vz = z - sg.cz, thp = sg.d > 0 ? Math.atan2(vz, -vx) : Math.atan2(-vz, vx);          // cap dont la radiale passe par le point
+        const vx = x - sg.cx, vz = z - sg.cz, thp = sg.d > 0 ? Math.atan2(vz, -vx) : Math.atan2(-vz, vx);
         let ph = sg.d > 0 ? norm2pi(thp - sg.th0) : norm2pi(sg.th0 - thp); const max = sg.len / sg.R;
-        if (ph > max) ph = ph - max < TAU - ph ? max : 0;                                                           // hors de l'arc : extrémité la plus proche
-        t = ph * sg.R; evalSeg(sg, t, _e); d2 = (x - _e.x) * (x - _e.x) + (z - _e.z) * (z - _e.z);
+        if (ph > max) ph = ph - max < TAU - ph ? max : 0;
+        t = ph * sg.R; evalSeg(sg, t, _e2); d2 = (x - _e2.x) * (x - _e2.x) + (z - _e2.z) * (z - _e2.z);
       }
       if (d2 < bd) { bd = d2; bt = t; bsg = sg; }
     }
-    evalSeg(bsg, bt, _e);
-    o.lat = (x - _e.x) * _e.lx + (z - _e.z) * _e.lz; o.th = _e.th; o.lx = _e.lx; o.lz = _e.lz; o.bank = _e.bank;
-    let s = bsg.u0 + bt - O.halfL; s %= O.total; if (s < 0) s += O.total; o.s = s;
-    return o;
+    evalSeg(bsg, bt, _e2);
+    return finish(x, z, o, bsg, bt, _e2);
   }
 
   /* hauteur du revêtement : pivot sur le bord intérieur (y = 0), l'extérieur monte avec le devers */
@@ -207,7 +263,7 @@ const Track = (() => {
   O.curvAt = (s) => { let uu = (s + O.halfL) % O.total; if (uu < 0) uu += O.total; const sg = segAt(uu); return sg.t === 'S' ? 0 : sg.d / sg.R; };          // courbure signée de l'axe (1/m, > 0 = à gauche ; lot 7)
   O.bankAtS = (s) => { let uu = (s + O.halfL) % O.total; if (uu < 0) uu += O.total; const sg = segAt(uu); return sg.t === 'S' ? 0 : bankAt(sg, uu - sg.u0); };          // dévers à l'abscisse s (plan 2027 : mode Réaliste)
   O.wrapDelta = (a, b) => { let d = a - b; if (d > O.total / 2) d -= O.total; else if (d < -O.total / 2) d += O.total; return d; };
-  O.frame = frame; O.project = project; O.configure = configure;
+  O.frame = frame; O.project = project; O.projectRef = projectRef; O.configure = configure;
   return O;
 })();
 Track.configure(TRACKS.inter);
