@@ -1,0 +1,17 @@
+Déterminisme « indy · super » : passes ciblées (seule) puis bancs complets (10 courses dans la même page)
+r8a = absorption des surcouches sans le module télé ; r8snap = code R8 complet
+
+r8a #1 : indy · super : identiques · durée 120.67 / 120.67 s
+r8snap #1 : indy · super : identiques · durée 120.67 / 120.67 s
+r8a #2 : indy · super : identiques · durée 120.67 / 120.67 s
+r8snap #2 : indy · super : identiques · durée 120.67 / 120.67 s
+r8a #3 : indy · super : identiques · durée 120.67 / 120.67 s
+r8snap #3 : indy · super : identiques · durée 120.67 / 120.67 s
+r8a full #1 : indy · super : identiques · durée 119.98 / 119.98 s 10 identiques, 0 différentes 
+r8snap full #1 : indy · super : identiques · durée 119.98 / 119.98 s 10 identiques, 0 différentes 
+r8a full #2 : indy · super : identiques · durée 119.98 / 119.98 s 10 identiques, 0 différentes 
+r8snap full #2 : indy · super : identiques · durée 119.98 / 119.98 s 10 identiques, 0 différentes 
+
+Passe complète de la chaîne R8 (même code r8snap, machine chargée par d'autres bancs en parallèle) :
+indy · super : DIFFÉRENTES (dès 100 s) · durée 119.98 / 119.98 s
+9 identiques, 1 différentes
