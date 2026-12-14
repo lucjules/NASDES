@@ -546,9 +546,8 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     if (st) { Hist.proResult(st, sp.idx, { beat, rank, out, teo: !!teo && !out && (teo.out || !teo.finished || rank < (teo.finishPos || teo.rank)) }); this.persist(); }
     this.report = { special: { id: 'hist', hist: { k: sp.idx, rank, beat, best: p.bestLap }, medal: 0, rank, out, res: null }, rank, out, retired: p.retired, payPos: 0, passes: this.passes, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: this.raceSpent, money: this.profile.money };
   };
-  const drr = G.drawResults;
-  G.drawResults = function () {
-    drr.call(this); const r = this.report, rg = $('resGains'); if (!r || !rg) return;
+  G.resHist = function () {          // R9 : appelé par Game.drawResults
+    const r = this.report, rg = $('resGains'); if (!r || !rg) return;
     let h = '';
     if (r.special && r.special.hist) {
       const x = r.special.hist; $('againTxt').textContent = T('RECOMMENCER'); $('btnGarage').textContent = T('CONTINUER L\'HISTOIRE');
@@ -561,13 +560,11 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     let b = rg.querySelector('.hx'); if (!h) { if (b) b.remove(); return; }
     if (!b || b._h !== h) { if (b) b.remove(); rg.insertAdjacentHTML('beforeend', '<div class="m3x hx"></div>'); b = rg.querySelector('.hx'); b.innerHTML = h; b._h = h; }
   };
-  const oa = G.onAgain;
-  G.onAgain = function () { const s = this.special; if (s && s.id === 'hist') { const sid = s.sid; this.startSpecial('hist', null, s.idx); if (this.special) this.special.sid = sid; return; } return oa.call(this); };
-  const rb = G.resultsBack;
-  G.resultsBack = function () {
-    const s = this.special; if (!s || s.id !== 'hist') return rb.call(this);
+  G.againHist = function () { const s = this.special; if (!(s && s.id === 'hist')) return false; const sid = s.sid; this.startSpecial('hist', null, s.idx); if (this.special) this.special.sid = sid; return true; };          // R9 : appelé par Game.onAgain
+  G.backHist = function () {          // R9 : appelé par Game.resultsBack
+    const s = this.special; if (!s || s.id !== 'hist') return false;
     $('results').classList.remove('on'); const sid = s.sid; this.endSpecial(); this.race.state = 'menu';
-    this.continueStory(sid);
+    this.continueStory(sid); return true;
   };
   /* radio pendant les courses : consignes d'Odile au prologue, quelques mots de Sam en saison */
   const mup = Modes.update;

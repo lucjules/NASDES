@@ -185,8 +185,8 @@ const Endu = (() => {
     return c.lapNo >= bk + (c.idx % 3) - 1 && c.lapNo > c.lastPitLap && c.lapNo < this.race.laps;          // (le tour compte déjà en sortant des stands : un tour d'écart suffit)
   };
   /* arrivée : place dans la classe, relais et temps de conduite */
-  const drr = G.drawResults; G.drawResults = function () {
-    drr.call(this); const rg = $('resGains'); if (!E || !rg) return;
+  G.resEndu = function () {          // R9 : appelé par Game.drawResults
+    const rg = $('resGains'); if (!E || !rg) return;
     const p = this.player, g = (a, b) => '<div class="g"><span>' + a + '</span><em>' + b + '</em></div>';
     let h = '<h3 style="margin-top:12px">' + T('ENDURANCE') + '</h3>';
     if (E.cls && p.clsRank) h += g(T('Place dans la classe {c}', { c: T(E.cls) }), ord(p.clsRank));

@@ -167,17 +167,17 @@ Object.assign(Game, {
     else if (cs.kind === 'cup' && r && r.cup && r.cup.done) { const m = Math.round([0, 6000, 3500, 2000, 1000][Math.min(4, r.cup.me || 4)] * ecoOf(cr) / 50) * 50; cr.money += m; cr.cupOffer = null; cr.cup = null; Career2.mail(cr, 'Coupe d\'intersaison', 'Fin de la coupe', 'Tu termines {r} de la coupe : prime de {m}.', { r: ord(r.cup.me), m: fmtMoney(m) }); if (r) r.careerPrize = m; }
     this.persist();
   };
-  const dr = G.drawResults; G.drawResults = function () {
-    dr.call(this); const r = this.report; if (!this.careerSide || !r || !r.special) return;
+  G.resSide = function () {          // R9 : appelé par Game.drawResults
+    const r = this.report; if (!this.careerSide || !r || !r.special) return;
     $('btnGarage').textContent = T('RETOUR AU QG'); $('againTxt').textContent = this.careerSide.kind !== 'cup' ? T('REJOUER') : r.special.cup && !r.special.cup.done ? T('MANCHE SUIVANTE') : T('RETOUR AU QG');
     const rg = $('resGains'); if (r.special.careerPrize && !rg.querySelector('.cprize')) rg.insertAdjacentHTML('beforeend', '<div class="g tot cprize"><span>' + T('Prix (carrière)') + '</span><em>+' + fmtMoney(r.special.careerPrize) + '</em></div>');
   };
-  const rb = G.resultsBack; G.resultsBack = function () { if (this.careerSide) { this.sideBack(); return; } rb.call(this); };
-  const ag = G.onAgain; G.onAgain = function () {
+  G.backSide = function () { if (!this.careerSide) return false; this.sideBack(); return true; };          // R9 : appelé par Game.resultsBack
+  G.againSide = function () {          // R9 : appelé par Game.onAgain
     const cs = this.careerSide, cr = this.root.career;
-    if (cs && cs.kind === 'event') { this.sideBack(); return; }
-    if (cs && cs.kind === 'cup') { if (cr && cr.cupOffer) { $('results').classList.remove('on'); this.endSpecial(); this.startSide('cup', 'cup', null, cs.disc); } else this.sideBack(); return; }          // manche suivante de la coupe de la carrière
-    ag.call(this);
+    if (cs && cs.kind === 'event') { this.sideBack(); return true; }
+    if (cs && cs.kind === 'cup') { if (cr && cr.cupOffer) { $('results').classList.remove('on'); this.endSpecial(); this.startSide('cup', 'cup', null, cs.disc); } else this.sideBack(); return true; }          // manche suivante de la coupe de la carrière
+    return false;
   };
   /* fin de saison : offres d'autres catégories, coupe d'intersaison ; après chaque course : objectifs */
   const es = Career.endSeason; Career.endSeason = function (d) {

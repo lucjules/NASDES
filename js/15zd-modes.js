@@ -185,12 +185,10 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
     if (R.state === 'green' && R.flag !== 'yellow') set('mode', T('DERBY'));
   };
   /* écran d'arrivée : des points (drift) ou des dégâts (derby) pour tout le monde, pas un temps pour le premier */
-  const dres = G.drawResults; G.drawResults = function () {
-    dres.apply(this, arguments);
+  G.scoreRace = function () { return !!this.derby || isDrift(this); };          // R9 : le classement des résultats montre le score (Game.resTable)
+  G.resScore = function () {          // R9 : appelé par Game.drawResults
     const dr = isDrift(this); if (!this.derby && !dr) return;
     const o = this.order, p = this.player;
-    const row = (c) => '<div class="row' + (c === p ? ' me' : '') + '"><b>' + c.rank + '</b><i style="background:' + hex6(c.color) + '"></i><span>#' + c.num + ' ' + c.name + '</span><em>' + this.gapText(c) + '</em></div>';
-    let h = ''; for (const c of o) h += row(c); const l = $('resList'); if (l && l._h !== h) { l._h = h; l.innerHTML = h; }
     if (this.derby) { const ti = $('resTitle'); if (ti) ti.textContent = T(p.rank === 1 ? 'VICTOIRE !' : 'FIN DU DERBY'); }
     const sub = $('resSub'); if (!sub) return;
     sub.textContent = dr ? T('Tu termines {r} sur {n} · {p} points', { r: ord(p.rank), n: o.length, p: fmtInt(drPts(this, p)) })

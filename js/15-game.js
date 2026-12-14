@@ -171,6 +171,7 @@ const Game = {
   /* (re)lance une course : grille à 2 de front, joueur en milieu de grille, adversaires tirés au sort */
   startRace(seed) {
     this.loaderStart();          // R8 : écran de chargement (ancienne surcouche de 15zk-finitions.js)
+    this.extrasStart();          // R9 : traces effacées, podium refermé (15zf-extras.js, ancienne surcouche)
     this._driftDone = false;          // R7 : anciennes surcouches de 15zd-modes.js (score de drift) et 15x-editor.js (circuit dessiné en course rapide)
     if (this.mode === 'quick' && !this.trackOverride) { const t = Save.quick.last.track; if (TRACKS[t] && TRACKS[t].user) this.trackOverride = t; }
     Eng.raceStart(this);          // R3 : ancienne surcouche de 15zs-ingenieur.js (réglage mémorisé en carrière, clé de course)
@@ -792,7 +793,7 @@ const Game = {
     return false;
   },
   /* règlement de la course : gain de position + dépassements + contrats ; mise à jour des statistiques ; sauvegarde */
-  settle() { this.settleRace(); this.aiAdapt(); },          // R8 : puis l'IA adaptative (15o-rules2.js, ancienne surcouche)
+  settle() { this.champSnap(); this.settleRace(); this.aiAdapt(); },          // R8 : puis l'IA adaptative (15o-rules2.js, ancienne surcouche) ; R9 : classement du championnat relevé avant la manche
   settleRace() {
     if (this.report) return;
     if (this.practice) {          // R5 : ancienne surcouche de 15j-career3.js · essais libres : programme d'essais → points de développement
@@ -1171,8 +1172,11 @@ const Game = {
     if (wk && this.wkRun && this.wkRun.k === 'sprint') this.flagBanner = { txt: T('COURSE SPRINT'), cls: 'fin', until: this.time + 2.4 };
   },
   onStart() { if (this.mode === 'career') { this.hideGarage(); this.enterHub(); } else this.beginRace(); },        // bouton du garage : en carrière, retour au QG
-  onAgain() { if (this.special) { const s = this.special; if (s.id === 'duo') { Duo.start(this, s.track, s.disc, s.ai, s.pl); return; } this.startSpecial(s.id, s.track, s.disc); } else if (this.mode === 'career') this.careerContinue(false); else this.beginRace(); },                  // bouton des résultats
+  onAgain() {                  // bouton principal des résultats (R9 : les cas des modules, autrefois 6 surcouches, dans l'ordre où elles s'appliquaient)
+    if (this.againDirt() || this.againHist() || this.againModes() || this.againPar() || this.againSide() || this.againPractice()) return;
+    if (this.special) { const s = this.special; if (s.id === 'duo') { Duo.start(this, s.track, s.disc, s.ai, s.pl); return; } this.startSpecial(s.id, s.track, s.disc); } else if (this.mode === 'career') this.careerContinue(false); else this.beginRace(); },                  // bouton des résultats
   onEnter() {                  // Entrée : démarrer (menu / garage / résultats) ou recommencer la course en cours
+    if (Podium.on) { Podium.end(); return; }          // R9 : passe la célébration (ancienne surcouche de 15zf-extras.js)
     if (Replay.on.v || Photo.on) return;
     if (this.qresOpen) { Qualy.go(this); return; }
     if (this.settingsOpen || this.howOpen || this.calibOpen) return;
@@ -1284,6 +1288,7 @@ const Game = {
   },
 
   updateHud(dt) {
+    this.podiumTick(dt);          // R9 : célébration d'arrivée, préparée pendant la course (15zf-extras.js, ancienne surcouche)
     const R = this.race, N = this.fieldN || this.cars.length;
     // bannière : décompte / départ / arrivée
     if (R.state === 'grid') this.setBanner('PRÊT', '');
@@ -1372,10 +1377,7 @@ const Game = {
     $('againTxt').textContent = T(this.mode === 'career' ? 'CONTINUER' : 'COURSE SUIVANTE');
     $('resSub').textContent = p.out ? T(p.retired ? 'Abandon volontaire' : 'Voiture trop abîmée (dégâts 100 %)') + ' · ' + T('tour {a}/{b}', { a: Math.min(p.lapNo, R.laps), b: R.laps })
       : T('Tu termines {r} sur {n} · temps {t}', { r: ord(p.rank), n: o.length, t: fmtTime(p.finishTime) });
-    const row = (c) => '<div class="row' + (c === p ? ' me' : '') + '"><b>' + c.rank + '</b><i style="background:' + hex6(c.color) + '"></i><span>#' + c.num + ' ' + c.name + '</span><em>' +
-      (c.finished ? (c === lead ? fmtTime(c.finishTime) : this.gapText(c)) : this.gapText(c)) + '</em></div>';
-    let h = ''; for (let i = 0; i < o.length; i++) h += row(o[i]);          // tout le classement (la liste défile ; ta ligne reste visible)
-    const l = $('resList'); if (l._h !== h) { l._h = h; l.innerHTML = h; }
+    this.resTable();          // R9 : tout le classement, façon télé (la liste défile ; ta ligne reste visible)
     const r = this.report;
     if (r && r.special) {
       const s = r.special, nm = specialName(s.id); $('againTxt').textContent = T('REJOUER'); $('btnGarage').textContent = T('MODES');
@@ -1415,6 +1417,53 @@ const Game = {
       }
       const rg = $('resGains'); if (rg._h !== gh) { rg._h = gh; rg.innerHTML = gh; }
     }
+    /* R9 : ce que chaque module ajoute (autrefois 10 surcouches), dans l'ordre où elles s'appliquaient */
+    this.resQuick(); this.resPractice(); this.resSide(); this.resPar(); this.resModes(); this.resSync(); this.resScore(); this.resHist(); this.resDirt(); this.resEndu();
+    this.resDod();
+  },
+  /* R9 : classement façon télé : places gagnées depuis la grille, écart (ou score), meilleur tour (le plus rapide en violet),
+     et en carrière les points de la manche et la place au championnat avec sa flèche */
+  resTable() {
+    const o = this.order, p = this.player, lead = o[0], score = this.scoreRace(), ch = this.resChamp();
+    let fl = Infinity; for (const c of o) if (c.bestLap > 0 && c.bestLap < fl) fl = c.bestLap;
+    this._dod = this.dodPick();
+    const mv = (c) => { if (score || !(c.grid > 0) || c.out) return '<s class="mv"></s>'; const d = c.grid - c.rank; return '<s class="mv ' + (d > 0 ? 'up' : d < 0 ? 'dn' : 'eq') + '">' + (d > 0 ? '▲' + d : d < 0 ? '▼' + (-d) : '–') + '</s>'; };
+    const val = (c) => (!score && c.finished && c === lead ? fmtTime(c.finishTime) : this.gapText(c));
+    let h = '<div class="row rhead"><b>' + T('P') + '</b><s class="mv"></s><i></i><span>' + T('Pilote') + '</span><em>' + T(score ? 'Score' : 'Écart') + '</em><u class="bl">' + T('Meilleur tour') + '</u>' + (ch ? '<small class="pt">' + T('Pts') + '</small><small class="ch">' + T('Champ.') + '</small>' : '') + '</div>';
+    for (const c of o) {
+      const best = c.bestLap > 0 && isFinite(c.bestLap), f = best && c.bestLap === fl;
+      h += '<div class="row' + (c === p ? ' me' : '') + (c === this._dod ? ' dodr' : '') + '"><b>' + c.rank + '</b>' + mv(c) + '<i style="background:' + hex6(c.color) + '"></i><span>#' + c.num + ' ' + c.name + '</span><em>' + val(c) + '</em><u class="bl' + (f ? ' fl' : '') + '">' + (best ? fmtTime(c.bestLap) : '—') + '</u>' + (ch ? ch.cell(c) : '') + '</div>';
+    }
+    const l = $('resList'); if (l._h !== h) { l._h = h; l.innerHTML = h; }
+  },
+  /* championnat de la carrière : le classement juste avant la manche (relevé par Game.settle) comparé au classement après */
+  champSnap() {
+    this._ch0 = null; this._ch1 = null;
+    const cr = this.mode === 'career' && !this.special && !this.practice && this.career; if (!cr || !cr.table) return;
+    const p = {}, r = {}; Career.standings(cr).forEach((x, i) => { p[x.id] = x.p; r[x.id] = i + 1; });
+    this._ch0 = { p, r };
+  },
+  resChamp() {
+    const s = this._ch0, cr = this.career; if (!s || !cr || !cr.table || this.mode !== 'career') return null;
+    if (!this._ch1) { const r = {}, d = {}; let any = false; Career.standings(cr).forEach((x, i) => { r[x.id] = i + 1; d[x.id] = x.p - (s.p[x.id] || 0); if (d[x.id]) any = true; }); this._ch1 = { r, d, any }; }
+    const A = this._ch1; if (!A.any) return null;          // manche sans points (manche qualificative, soirée de terre…) : pas de colonnes
+    return { cell: (c) => { const d = A.d[c.id] || 0, r0 = s.r[c.id], r1 = A.r[c.id], m = r0 && r1 ? r0 - r1 : 0;
+      return '<small class="pt">' + (d > 0 ? '+' + d : '') + '</small><small class="ch">' + (r1 ? r1 + (m > 0 ? ' <s class="up">▲' + m + '</s>' : m < 0 ? ' <s class="dn">▼' + (-m) + '</s>' : '') : '') + '</small>'; } };
+  },
+  /* pilote du jour : le plus de places gagnées depuis la grille (au moins 2), sinon le vainqueur */
+  dodPick() {
+    if (this.scoreRace()) return null;
+    let best = null, bg = 1;
+    for (const c of this.order) { if (c.absent || c.out || !(c.grid > 0)) continue; const g = c.grid - c.rank; if (g > bg) { best = c; bg = g; } }
+    return best || this.order.find((c) => !c.out && !c.absent) || null;
+  },
+  resDod() {
+    const rg = $('resGains'), c = this._dod; if (!rg) return;
+    let b = rg.querySelector('.dod');
+    if (!c || (this.report && (this.report.practice || this.report.dirt))) { if (b) b.remove(); return; }
+    const g = c.grid > 0 ? c.grid - c.rank : 0, h = '<small>' + T('PILOTE DU JOUR') + '</small><b><i style="background:' + hex6(c.color) + '"></i>#' + c.num + ' ' + escH(c.name) + '</b><span>' + (g >= 2 ? T('parti {a}, arrivé {b} ({g} places)', { a: ord(c.grid), b: ord(c.rank), g: '+' + g }) : T('vainqueur de la course')) + '</span>';
+    if (!b) { rg.insertAdjacentHTML('afterbegin', '<div class="dod"></div>'); b = rg.querySelector('.dod'); }
+    if (b._h !== h) { b._h = h; b.innerHTML = h; }
   },
 
   /* ---------- rétroviseur, replay, photo ---------- */

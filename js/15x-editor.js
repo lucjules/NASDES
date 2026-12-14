@@ -495,13 +495,7 @@ Object.assign(Game, {
     if (!this.quickOpen) this._qSeen = '';        // écran fermé puis rouvert : on repart du haut
     return sq.call(this, tab);
   };
-  /* après un essai : retour à l'éditeur ; un tour bouclé sur ton circuit donne un trophée */
-  const rb = G.resultsBack;
-  G.resultsBack = function () {
-    const sp = this.special;
-    if (this._edBack && sp && sp.id === 'ta' && TRACKS[sp.track] && TRACKS[sp.track].user) { $('results').classList.remove('on'); this.edState.id = sp.track; this.showQuick('edit'); return; }
-    return rb.call(this);
-  };
+  /* R9 : le retour à l'éditeur après un essai est dans Game.backEditor (15ze-editor2.js) ; cette surcouche, masquée par celle du nouvel éditeur, est retirée */
   /* R7 : le circuit dessiné imposé en course rapide (il n'est pas dans TRACK_ORDER) et le succès « tour sur un circuit dessiné »
      sont dans Game.startRace et Game.onPlayerLap */
 }

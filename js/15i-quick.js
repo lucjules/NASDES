@@ -252,7 +252,9 @@ Object.assign(Game, {
     this.report = { quick: true, rank, out, retired: p.retired, start: this.startRank, passes: this.passes, best: p.bestLap, vmax: p.topSpeed || 0, n: this.fieldN || this.order.length,
       payPos: 0, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: 0, money: pr.money, rivalPay: 0 };
   },
+  /* bouton « retour » des résultats (R9 : les cas particuliers des modules, autrefois 7 surcouches, dans l'ordre où elles s'appliquaient) */
   resultsBack() {
+    if (this.backDirt() || this.backHist() || this.backEditor() || this.backModes() || this.backSide() || this.backPractice()) return;
     $('results').classList.remove('on');
     if (this.mode === 'career' && !this.special) { this.careerContinue(true); return; }
     const sp = this.special, tab = !sp ? 'race' : sp.id === 'duo' ? 'duo' : sp.id === 'ta' ? 'tt' : sp.id === 'daily' ? 'daily' : null;
@@ -265,8 +267,8 @@ Object.assign(Game, {
 {
   const G = Game;
   /* R7 : rattrapage, fantôme et record du tour sont appelés par Game.startRace, Game.tickSystems et Game.onPlayerLap */
-  const dr = G.drawResults; G.drawResults = function () {
-    dr.call(this); const r = this.report; if (!r || this.mode === 'career') return;
+  G.resQuick = function () {          // R9 : appelé par Game.drawResults
+    const r = this.report; if (!r || this.mode === 'career') return;
     $('btnGarage').textContent = T('COURSE RAPIDE');
     if (!r.quick) return;
     $('againTxt').textContent = T('REJOUER');

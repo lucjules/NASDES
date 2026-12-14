@@ -242,8 +242,8 @@ Object.assign(Game, {
     const e = Career4.hallEntry(c); meta.hall = (meta.hall || []).concat([e]).sort((a, b) => b.legacy - a.legacy).slice(0, 12); c.retired = true; c.started = false; return e;
   };
   /* R6 : la surcouche Game.settle (salaire du pilote du manager) est retirée */
-  const dr = G.drawResults; G.drawResults = function () {
-    dr.call(this); const r = this.report; if (!r) return;
+  G.resPar = function () {          // R9 : appelé par Game.drawResults
+    const r = this.report; if (!r) return;
     if (this.careerSide && this.careerSide.kind === 'par') $('againTxt').textContent = T('RETOUR AU QG');
   };
   /* série parallèle : lancement, résultat, retour */
@@ -265,7 +265,7 @@ Object.assign(Game, {
     } else if (r && !r.out && r.rank && r.rank <= 3) Career2.addFans(cr, { pct: 0.01 });
     this.persist(); this.c4Trophies();
   };
-  const ag = G.onAgain; G.onAgain = function () { if (this.careerSide && this.careerSide.kind === 'par') { this.sideBack(); return; } ag.call(this); };
+  G.againPar = function () { if (!(this.careerSide && this.careerSide.kind === 'par')) return false; this.sideBack(); return true; };          // R9 : appelé par Game.onAgain
   /* la course commence sans passer par la conférence : un peu de réputation en moins */
   const bg = G.beginRace; G.beginRace = function () {
     const cr = this.mode === 'career' && !this.special && !this.practice && this.career;

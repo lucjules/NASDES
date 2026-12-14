@@ -180,14 +180,14 @@ Object.assign(Game, {
 /* ---------- branchements ---------- */
 {
   const G = Game;
-  const dr = G.drawResults; G.drawResults = function () {
-    dr.call(this); const r = this.report; if (!r || !r.practice) return;
+  G.resPractice = function () {          // R9 : appelé par Game.drawResults
+    const r = this.report; if (!r || !r.practice) return;
     $('resTitle').textContent = T('ESSAIS LIBRES'); $('resSub').textContent = isFinite(r.best) ? T('Meilleur tour : {t}', { t: fmtTime(r.best) }) : T('Pas de tour complet');
     $('againTxt').textContent = T('ROULER ENCORE'); $('btnGarage').textContent = T('RETOUR AU QG');
     const rg = $('resGains'), h = '<h3>' + T('ESSAIS LIBRES') + '</h3><div class="note">' + T('Ni points ni argent : seulement des repères pour la course.') + '</div>' + (r.dev ? '<div class="note">' + T('Programme d\'essais : +{n} points de développement pour ton écurie', { n: r.dev }) + '</div>' : ''); if (rg._h !== h) { rg._h = h; rg.innerHTML = h; }
   };
-  const rb = G.resultsBack; G.resultsBack = function () { if (this.practice) { this.endPractice(); return; } rb.call(this); };
-  const ag = G.onAgain; G.onAgain = function () { if (this.practice) { $('results').classList.remove('on'); this.startPractice(); return; } ag.call(this); };
+  G.backPractice = function () { if (!this.practice) return false; this.endPractice(); return true; };          // R9 : appelé par Game.resultsBack
+  G.againPractice = function () { if (!this.practice) return false; $('results').classList.remove('on'); this.startPractice(); return true; };          // R9 : appelé par Game.onAgain
   const rp = G.retirePlayer; G.retirePlayer = function () { if (this.practice) { this.endPractice(); return; } rp.call(this); };
   const eh = G.enterHub; G.enterHub = function () { this.practice = false; return eh.call(this); };
   const hh = G.hideHub; G.hideHub = function () { this.panelHome(); return hh.call(this); };

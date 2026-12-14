@@ -855,10 +855,10 @@ Object.assign(Game, {
   const this_ = G;
   const se = G.showEditor; G.showEditor = function () { wire(); return se.apply(this, arguments); };
   // après un essai : retour au nouvel éditeur
-  const rb = G.resultsBack; G.resultsBack = function () {
+  G.backEditor = function () {          // R9 : appelé par Game.resultsBack
     const sp = this.special;
-    if (this._edBack && sp && sp.id === 'ta' && TRACKS[sp.track] && TRACKS[sp.track].user) { $('results').classList.remove('on'); this.showEditor(sp.track); return; }
-    return rb.apply(this, arguments);
+    if (!(this._edBack && sp && sp.id === 'ta' && TRACKS[sp.track] && TRACKS[sp.track].user)) return false;
+    $('results').classList.remove('on'); this.showEditor(sp.track); return true;
   };
   // pendant un essai : « RETOUR À L'ÉDITEUR » dans le menu pause (avant : il fallait repasser par l'accueil)
   const edTest = () => { const sp = G.special; return !!(G._edBack && sp && sp.id === 'ta' && TRACKS[sp.track] && TRACKS[sp.track].user); };

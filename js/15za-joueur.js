@@ -11,6 +11,7 @@
 
   /* retour à l'accueil, sans compter d'abandon : la course est simplement laissée */
   G.goHome = function () {
+    Podium.end();          // R9 : la célébration se referme (ancienne surcouche de 15zf-extras.js)
     $('results').classList.remove('on'); $('qres').classList.remove('on'); $('qualy').classList.remove('on'); this.qresOpen = false; this.qualy = null;
     if (this.paused) this.setPause(false);
     if (typeof Ghost !== 'undefined') Ghost.hide();
@@ -41,7 +42,7 @@
     if (q) q.style.display = cm || G.race.state === 'grid' || G.race.state === 'green' || G.race.state === 'qualy' ? '' : 'none';
   };
   const sp = G.setPause; G.setPause = function (p) { sp.call(this, p); if (p) sync(); };
-  const dr = G.drawResults; G.drawResults = function () { dr.call(this); sync(); };
+  G.resSync = function () { sync(); };          // R9 : appelé par Game.drawResults
 }
 
 /* =====================================================================
