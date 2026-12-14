@@ -148,7 +148,8 @@ const Meta = (() => {
 
 /* ---------- histoire : séquences racontées au QG ; chaque séquence a une condition, un titre, un texte (avec paramètres) et parfois un choix ---------- */
 const STORY = [
-  { id: 'prologue', when: (c, x) => c.totals.races === 0 && c.round === 0 && c.season === 1, title: 'Prologue', text: 'Tu arrives en {div} avec une voiture d\'occasion, le soutien de {team} et un rêve : gagner. Les autres pilotes ne te feront aucun cadeau.', p: (c) => ({ div: T(C_.divs[c.div].name), team: T(TEAMS[c.team].name) }) },
+  { id: 'prologue', when: (c, x) => c.totals.races === 0 && c.round === 0 && c.season === 1 && !(c.rc && c.cat === 'kart'),          /* R6 : en karting, le prologue du récit (aux Tilleuls) le remplace */
+    title: 'Prologue', text: 'Tu arrives en {div} avec une voiture d\'occasion, le soutien de {team} et un rêve : gagner. Les autres pilotes ne te feront aucun cadeau.', p: (c) => ({ div: T(C_.divs[c.div].name), team: T(TEAMS[c.team].name) }) },
   { id: 'rival_intro', when: (c, x) => c.season === 1 && c.round === 0 && c.story.seen.prologue, title: 'Un visage familier', text: '{rival} a déjà couru ici. Les mécanos disent que c\'est le pilote à battre cette saison. Finis devant lui et les sponsors te remarqueront.', p: (c) => ({ rival: c.drivers[c.rival].name }) },
   { id: 'first_race', when: (c, x) => x.last && c.totals.races === 1, title: 'Premier week-end', text: 'Ton premier week-end de course est terminé : {r}. Les ingénieurs ont déjà de quoi travailler. Le plus dur, c\'est la régularité.', p: (c, x) => ({ r: x.last.out ? T('un abandon') : ord(x.last.rank) }) },
   { id: 'first_podium', when: (c, x) => x.last && !x.last.out && x.last.rank <= 3 && c.totals.podiums === 1, title: 'Sur le podium', text: 'Premier podium ! La foule te réclame au micro. {rival} t\'a regardé monter sur le podium sans un mot.', p: (c) => ({ rival: c.drivers[c.rival].name }) },

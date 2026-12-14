@@ -29,13 +29,13 @@ Règle d’attribution (corrigée en R1) : `drawTower` → R1 ; `updateHud` selo
 | `js/15zg-phone.js:129` | — | R7 |
 | `js/15zj-strategie.js:180` | départ : échelle de la course, compteurs d'arrêts, carburant de départ sans ravitaillement | R2 |
 | `js/15zk-finitions.js:67` | — | R8 |
-| `js/15zl-accueil.js:80` | — | R7 |
+| `js/15zl-accueil.js:80` | — | **retirée en R6** (le hub Histoire n'existe plus) |
 | `js/15zn-matieres.js:178` | — | R12 |
-| `js/15zq-histoire.js:680` | ----- saisons d'histoire dans les carrières ----- | R6 |
+| `js/15zq-histoire.js:680` | ----- saisons d'histoire dans les carrières ----- | **absorbée en R6** (`Game.recitRace`, appelé par `Game.beginRace` et `Game.wkSimRace`) |
 | `js/15zr-physique2.js:55` | — | R13 |
 | `js/15zs-ingenieur.js:76` | une clé par course : le relevé repart à zéro | **absorbée en R3** (`Eng.raceStart`, appelé par `Game.startRace`) |
 | `js/15zx-terre.js:145` | — | R14 |
-| `js/15zy-embranchement.js:133` | — | R6 |
+| `js/15zy-embranchement.js:133` | — | **retirée en R6** (tendance de l'acte 1 : la voie suit la catégorie où l'on monte) |
 | `js/15zz-endurance.js:122` | ---------- branchements ---------- | R8 (reportée de R4 : déroulé de course, pas le week-end) |
 
 ## `update` · 18 surcouches
@@ -49,7 +49,7 @@ Règle d’attribution (corrigée en R1) : `drawTower` → R1 ; `updateHud` selo
 | `js/15p-cats2.js:86` | — | R14 |
 | `js/15s-pitlife.js:284` | — | R2 |
 | `js/15u-ui3.js:363` | vibrations : vibreurs et bas-côtés, rapports et rupteur, drapeaux ; disposition recalée de temps en temps (les | R7 |
-| `js/15v-career4.js:201` | — | R6 (mode manager : ne reste que pour les carrières de l'histoire) |
+| `js/15v-career4.js:201` | — | **retirée en R6** (plus de mode manager) |
 | `js/15z-incidents.js:331` | cônes renversés (04g-barriers.js) | R8 (reportée de R4 : déroulé de course, pas le week-end) |
 | `js/15za-joueur.js:85` | — | R7 |
 | `js/15za-joueur.js:97` | — | R7 |
@@ -126,8 +126,8 @@ Règle d’attribution (corrigée en R1) : `drawTower` → R1 ; `updateHud` selo
 | `js/15j-career3.js:148` | ---------- branchements ---------- | **absorbée en R5** (`Game.settle` : essais libres ; `Game.careerAfter` : catégories débloquées) |
 | `js/15k-careerlife.js:190` | — | **absorbée en R5** (`Game.careerAfter` : catégories courues, objectifs) |
 | `js/15o-rules2.js:182` | IA adaptative : après chaque course, le niveau des adversaires suit tes résultats | R8 (reportée de R4 : déroulé de course, pas le week-end) |
-| `js/15v-career4.js:264` | résultat de course en mode manager : salaire du pilote | R6 (mode manager : ne reste que pour les carrières de l'histoire) |
-| `js/15zq-histoire.js:702` | — | R6 |
+| `js/15v-career4.js:264` | résultat de course en mode manager : salaire du pilote | **retirée en R6** (plus de mode manager) |
+| `js/15zq-histoire.js:702` | — | **absorbée en R6** (`Game.settle` appelle `Recit.afterRace`) |
 | `js/15zx-terre.js:155` | fin d'une manche ou du repêchage : pas de points ni d'argent ; la suite de la soirée | R14 |
 
 ## `onPlayerLap` · 6 surcouches
@@ -138,8 +138,8 @@ Règle d’attribution (corrigée en R1) : `drawTower` → R1 ; `updateHud` selo
 | `js/15n-race.js:192` | pas de « tour » pendant le lancement | R8 (reportée de R4 : déroulé de course, pas le week-end) |
 | `js/15w-modes3.js:443` | fantôme reçu battu | R7 |
 | `js/15x-editor.js:512` | — | R7 |
-| `js/15zy-embranchement.js:98` | — | R6 |
-| `js/15zy-embranchement.js:148` | — | R6 |
+| `js/15zy-embranchement.js:98` | — | **retirée en R6** (séances d'essai de l'embranchement : plus de mode Histoire à part) |
+| `js/15zy-embranchement.js:148` | — | **retirée en R6** (tendance de l'acte 1) |
 
 ## Bilan
 
@@ -150,3 +150,5 @@ Correction faite pendant R1 : les 7 surcouches de `updateHud` ne touchent pas au
 Bilan après R4 : R4 2 absorbées (`15q-custom.js:310`, `15z-incidents.js:332`), 9 reportées en R8 (elles règlent la course elle-même : drapeau bleu, incidents, IA adaptative, endurance). R8 passe à 15.
 
 Bilan après R5 : R5 3 absorbées (`15j-career3.js:148`, `15k-careerlife.js:190` et `:198`) ; les 2 surcouches du mode manager (`15v-career4.js:201` et `:264`) passent en R6, car le mode manager n'existe plus en carrière de pilote et ne sert plus qu'aux carrières de l'histoire. R6 passe à 7.
+
+Bilan après R6 : les 7 surcouches de R6 sont absorbées ou retirées (`15zq-histoire.js:680` et `:702` → `Game.recitRace` et `Game.settle` ; `15zy-embranchement.js:98`, `:133`, `:148` retirées avec la tendance et les séances du mode Histoire ; `15v-career4.js:201` et `:264` retirées avec le mode manager), plus `15zl-accueil.js:80` (prévue en R7) retirée avec le hub Histoire. Hors des 9 méthodes suivies, R6 retire aussi les surcouches `beginRace` de `15zq-histoire.js`, `drawResults` / `onPlayerLap` / `detectPasses` / `processImpacts` / `startPractice` de `15zy-embranchement.js`, `storyCards` / `storyAct` (rembobinage du gala) et toute l'ancienne navigation du hub Histoire de `15zl-accueil.js`. R7 passe à 16.

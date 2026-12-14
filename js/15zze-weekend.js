@@ -324,11 +324,11 @@ Object.assign(Game, {
     const cr = this.career; if (!cr || !Weekend.on(cr)) return;
     Weekend.simUpTo(this, i);
     this.startRace(this.raceSeed()); this.race.state = 'menu';          // la grille et la distance de la prochaine course suivent le week-end
-    if (Weekend.isMain(cr, i) && !Weekend.isLast(cr)) { this.wkSimRace(); return; }
+    if (Weekend.isMain(cr, i) && !Weekend.isLast(cr)) { if (Recit.due(cr, 'grid', cr.round + 1).length) { this.hideHub(); this.recitPlayDue('grid', cr.round + 1, () => this.wkSimRace()); } else this.wkSimRace(); return; }          // R6 : les scènes de grille du récit d'abord
     this.persist(); this.renderHub();
   },
   wkSimRace() {
-    const cr = this.career, R = this.race, p = this.player; this.hideHub();
+    const cr = this.career, R = this.race, p = this.player; this.hideHub(); this.recitRace();          // R6 : pacte et rival du récit, comme une course jouée
     const F = Weekend.fieldOf(this).sort((a, b) => a.car.rank - b.car.rank), i = this.wkRun ? this.wkRun.i : 0, rng = Weekend.rngOf(cr, i), ref = Weekend.refOf(this);
     const res = Weekend.simRace(cr.cat, F, ref, R.laps, rng), gp = Weekend.fmtOf(cr.cat).gridPen; let fin = 0;
     for (const o of res) {

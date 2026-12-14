@@ -198,22 +198,7 @@ Object.assign(Game, {
     });
     return ok;
   };
-  const up = G.update; G.update = function (dt) {
-    const mg = this.mgrRace();
-    if (mg !== !!this._mgrOn) { this._mgrOn = mg; document.body.classList.toggle('mgrrace', mg); if (mg) this.renderMgrBar(); else this.mgrSpd = 1; }
-    if (!mg) return up.call(this, dt);
-    const p = this.player; p.manual = false;
-    if (p.ai && this.race.state === 'green') this.mgrPit();
-    this._mgrT = (this._mgrT || 0) - dt;
-    if (this._mgrT <= 0) { this._mgrT = 0.4; const el = $('mgrInfo'), R = this.race; if (el) el.textContent = this.mgrDrv().name + ' · P' + (p.rank || '–') + ' · ' + T('tour {a}/{b}', { a: Math.min(p.lapNo, R.laps), b: R.laps }); }
-    if (this.mgrSpd === 99) {                          // simulation : autant de pas que possible pendant ~24 ms, sans affichage intermédiaire
-      const t0 = performance.now(); let n = 0;
-      do { up.call(this, 0.05); n++; } while (n < 600 && performance.now() - t0 < 24 && this.mgrRace());
-      return;
-    }
-    for (let i = 0; i < this.mgrSpd; i++) up.call(this, dt);
-  };
-  /* le mini-jeu des mécanos n'a pas de sens quand on ne pilote pas */
+  /* R6 : la surcouche Game.update de la course du manager est retirée (plus de mode manager depuis R5 : Pilote.migrate met c.mgr à null) */
   const pgs = PitGame.start; PitGame.start = function (g) { if (g && g.mgrRace && g.mgrRace()) return; return pgs.call(this, g); };
 
   /* voiture du joueur : arbre technologique, forme physique, consigne du manager */
@@ -260,15 +245,9 @@ Object.assign(Game, {
     if (!c.gen || c.gen < 2) return rt.call(this, c, meta);
     const e = Career4.hallEntry(c); meta.hall = (meta.hall || []).concat([e]).sort((a, b) => b.legacy - a.legacy).slice(0, 12); c.retired = true; c.started = false; return e;
   };
-  /* résultat de course en mode manager : salaire du pilote */
-  const st = G.settle; G.settle = function () {
-    const had = !!this.report; st.call(this);
-    if (had || this.mode !== 'career' || this.special || this.practice || !this.career || !this.career.mgr || !this.report) return;
-    const cr = this.career, w = Career4.drvWage(cr, cr.mgr.drv); cr.money -= w; this.report.mgrWage = w; this.report.money = cr.money; this.persist();
-  };
+  /* R6 : la surcouche Game.settle (salaire du pilote du manager) est retirée */
   const dr = G.drawResults; G.drawResults = function () {
     dr.call(this); const r = this.report; if (!r) return;
-    if (r.mgrWage) { const rg = $('resGains'); if (!rg.querySelector('.mwage')) rg.insertAdjacentHTML('beforeend', '<div class="g mwage"><span>' + T('Salaire du pilote') + '</span><em>−' + fmtMoney(r.mgrWage) + '</em></div>'); }
     if (this.careerSide && this.careerSide.kind === 'par') $('againTxt').textContent = T('RETOUR AU QG');
   };
   /* série parallèle : lancement, résultat, retour */

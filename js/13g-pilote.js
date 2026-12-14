@@ -127,8 +127,14 @@ const Pilote = (() => {
     sm.offerUp = offers.some((o) => o.cat && o.cat === up);
   }
   /* signer une offre : écurie, durée, salaire, statut, objectif ; une offre d'une autre catégorie fait changer de catégorie */
+  /* une offre de la catégorie cat (R6 : le gala de l'acte 1 ouvre la vitesse et l'ovale) : l'écurie qui te reconnaît le plus */
+  function offerFor(c, cat, kind) {
+    const d = dcOf(c), rng = mulberry32(((c.seed ^ (c.season * 7919) ^ cat.length * 131) >>> 0) || 1), t = TEAMS.map((q, i) => i).sort((a, b) => d.recog[b] - d.recog[a])[kind === 'recitO' ? 1 : 0];
+    return { team: t, years: 2, salary: Math.round(salaryFor(c, t, 2) * 1.4 / 10) * 10, bonus: 0, renew: false, status: 2, goal: goalFor(c, t, 2, rng), cat, kind: kind || 'promo' };
+  }
   function accept(c, o) {
     const d = dcOf(c), change = o.team !== d.team || !!o.cat;
+    if (typeof Recit !== 'undefined') Recit.onMove(c, o, change);          // R6 : la voie de l'histoire suit la filière
     d.team = c.team = o.team; d.years = c.contractLeft = o.years; d.salary = c.salary = o.salary; d.status = o.status || 2; d.goal = o.goal || null;
     if (change) { c.sat = 55; d.recog[o.team] = Math.max(d.recog[o.team], 40); }
     if (o.cat && o.cat !== c.cat && CAT[o.cat]) moveCat(c, o.cat);
@@ -158,5 +164,5 @@ const Pilote = (() => {
     d.legacy.from = Math.min(d.legacy.from || 5, 4);
     return credits;
   }
-  return { LADDERS, PROGS, GOALS, progOf, ladderOf, tierOf, nextCat, maxEntry, entryOk, on, teamOf, mateOf, salaryFor, goalFor, goalText, goalOk, goalProgress, init, dcOf, h2hOf, afterQualy, afterRace, practice, endSeason, accept, moveCat, migrate };
+  return { LADDERS, PROGS, GOALS, offerFor, progOf, ladderOf, tierOf, nextCat, maxEntry, entryOk, on, teamOf, mateOf, salaryFor, goalFor, goalText, goalOk, goalProgress, init, dcOf, h2hOf, afterQualy, afterRace, practice, endSeason, accept, moveCat, migrate };
 })();

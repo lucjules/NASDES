@@ -42,6 +42,7 @@ const Career = (() => {
     d.coach = { adj: 0, form: [] };
     Meta.init(d);
     Pilote.init(d);          // R5 : contrat de pilote, reconnaissance des écuries, filière (bloc dc)
+    Recit.init(d);          // R6 : le récit de la carrière (scènes de l'histoire, jalons)
     return d;
   }
   /* classement de départ : par points, ou au hasard (joueur au milieu) avant la première manche */
@@ -117,6 +118,7 @@ const Career = (() => {
     d.hist.push({ season: d.season, div: d.div, rank, pts: me.p, prize: prize + reward + promo, res }); while (d.hist.length > 60) d.hist.shift();
     const newsK = Meta.endSeason(d, st, rank, res === 'promo');
     if (Pilote.on(d)) Pilote.endSeason(d, summary);          // R5 : statut, objectif d'écurie, reconnaissance, offres (dont la catégorie au-dessus)
+    Recit.endSeason(d, summary);          // R6 : bilan de la saison d'histoire, scènes d'après la finale, gala
     const near = st[rank > 1 ? rank - 2 : 1]; d.rival = near && near.id !== 0 ? near.id : (d.rival || 1);   // nouveau rival : celui qui vient de te devancer (ou le dauphin si tu as gagné)
     d.sid = nd === d.div ? d.sid + 1 : 1; d.div = nd; d.season++; d.round = 0; d.table = emptyTable(); d.last = null;
     if (res !== 'stay') d.coach.adj = Math.round(d.coach.adj * 500) / 1000;

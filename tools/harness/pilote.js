@@ -6,8 +6,8 @@
       contrat ; duel avec le coéquipier compté à chaque course ; points de développement gagnés aux essais et dépensés dans l'arbre
       technique de l'écurie ; pas d'écurie à soi ni de mode manager ; pilote fort : offre de la catégorie au-dessus en 1 ou 2 saisons.
    B. Migration des 5 sauvegardes de test : v3 (tools/harness/fixtures/saves-v3) et v4 (fixtures/saves-v4, produites par la version R4)
-      lues par la version actuelle : v5, propriétaire → pilote sous contrat de son ancienne écurie, manager → pilote, argent → réputation et
-      crédits cosmétiques, dette effacée, carrière d'histoire intacte, export puis import identiques.
+      lues par la version actuelle (v6 depuis R6), propriétaire → pilote sous contrat de son ancienne écurie, manager → pilote, argent → réputation et
+      crédits cosmétiques, dette effacée, carrière d'histoire → carrière pilote avec son récit (R6), export puis import identiques.
    Usage : node tools/harness/pilote.js [--skip=A,B] [--cats=kart,late,gt,midget] [--out=journal.txt]
            OVALIA_ROOT=/copie/R4 node tools/harness/pilote.js --mkv4      (écrit fixtures/saves-v4 à partir des v3) */
 const fs = require('fs'), path = require('path');
@@ -79,27 +79,28 @@ async function readSaves(br, dir) {
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) {
     const raw = fs.readFileSync(path.join(dir, f), 'utf8');
     const { ctx, page, errs } = await L.open(br, 'menu=0&fixedres=1&seed=1', { storage: { [KEY]: raw } });
-    const r = await page.evaluate(() => { const ex = JSON.parse(Save.exportText()).data, re = Save.importText(Save.exportText()), ex2 = JSON.parse(Save.exportText()).data; return { ex, re, ex2 }; });
+    const r = await page.evaluate(() => { const ex = JSON.parse(Save.exportText()).data, re = Save.importText(Save.exportText()), ex2 = JSON.parse(Save.exportText()).data; return { ex, re, ex2, V: Save.SAVE_V }; });
     out[f] = { raw: JSON.parse(raw), r, errs }; await ctx.close();
   }
   return out;
 }
 async function partB(br) {
-  say('B. Migration des 5 sauvegardes de test (v3 et v4 → v5)');
+  say('B. Migration des 5 sauvegardes de test (v3 et v4 → version actuelle)');
   for (const v of ['v3', 'v4']) {
     const dir = path.join(FIX, 'saves-' + v); if (!fs.existsSync(dir)) { fail('pas de sauvegardes ' + v + ' (' + dir + ')'); continue; }
     const all = await readSaves(br, dir);
     for (const f in all) {
       const { raw, r, errs } = all[f], ex = r.ex, pb = [];
       if (errs.length) pb.push('erreurs de page : ' + errs.slice(0, 2).join(' ; '));
-      if (ex.v !== 5) pb.push('version ' + ex.v);
+      if (ex.v !== r.V) pb.push('version ' + ex.v + ' (attendu ' + r.V + ')');
       if (!r.re.ok) pb.push('réimport refusé');
       if (JSON.stringify(ex) !== JSON.stringify(r.ex2)) pb.push('export puis import différents');
       const rawCareers = raw.careers || [], credits0 = ex.garage.credits;
       const desc = [];
       for (const c of ex.careers) {
-        const o = rawCareers.find((x) => x.id === c.id) || {}, story = !!c.storyKey, d = c.dc;
-        if (story) { if ((c.money | 0) !== (o.money | 0)) pb.push('carrière d\'histoire modifiée (argent)'); desc.push('histoire intacte'); continue; }
+        const o = rawCareers.find((x) => x.id === c.id) || {}, story = !!o.storyKey, d = c.dc;
+        if (c.storyKey || c.storySlot) pb.push('carrière d\'histoire encore séparée');          // R6 : l'histoire est fondue dans la carrière (récit c.rc)
+        if (story) { if (!c.rc || !d || !d.goal) pb.push('carrière d\'histoire non convertie (récit ou contrat absent)'); desc.push('histoire → carrière pilote avec récit (étape ' + (c.rc && Object.keys(c.rc.flags).filter((k) => /^d_/.test(k)).join(',') || '—') + ')'); continue; }
         if (c.owner) pb.push('propriétaire encore là'); if (c.mgr) pb.push('manager encore là'); if (c.money || c.debt) pb.push('argent ' + c.money + ' / dette ' + c.debt);
         if (o.owner && (!d.legacy.owner || d.team !== c.team || d.status !== 1)) pb.push('propriétaire mal converti');
         if (o.mgr && !d.legacy.mgr) pb.push('manager mal converti');
@@ -107,7 +108,8 @@ async function partB(br) {
         if (!d.goal || !d.ladder) pb.push('objectif ou filière absents');
         desc.push(c.cat + (o.owner ? ' · ex-patron → pilote 1er de ' + c.team : '') + (o.mgr ? ' · ex-manager → pilote' : '') + ' · argent ' + (o.money | 0) + ' → réputation ' + Math.round(o.rep || 0) + '→' + Math.round(c.rep));
       }
-      if (credits0 <= 0 && rawCareers.some((c) => !c.storyKey && (c.money | 0) > 0)) pb.push('pas de crédits cosmétiques');
+      if (credits0 <= 0 && rawCareers.some((c) => (c.money | 0) > 0)) pb.push('pas de crédits cosmétiques');
+      if ((ex.stories || []).length) pb.push('emplacements d\'histoire encore là');
       say('  ' + (v + ' ' + f).padEnd(20) + (pb.length ? 'ÉCHEC' : 'ok') + ' · ' + ex.careers.length + ' carrière(s) · crédits ' + credits0 + (desc.length ? ' · ' + desc.join(' ; ') : ''));
       for (const p of pb) fail(v + ' ' + f + ' : ' + p);
     }

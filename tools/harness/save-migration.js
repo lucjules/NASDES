@@ -7,7 +7,8 @@
       par l'ancienne version (champ par champ) ;
    3. la copie brute de la v3 est gardée sous la clé « .v3 » ;
    4. idempotence : exporter puis réimporter la sauvegarde convertie redonne exactement la même (v4 en R0, v5 depuis R5 :
-      propriétaire, manager, argent, dette, réputation, salaire, contrat et écurie des carrières non-histoire sont convertis exprès) ;
+      propriétaire, manager, argent, dette, réputation, salaire, contrat et écurie des carrières sont convertis exprès ; v6 depuis R6 : les
+      emplacements d'histoire disparaissent, leurs carrières gardent le récit dans c.rc) ;
    5. les blocs neufs sont remplis (dc.team = team, legacy.owner / mgr / story selon la carrière).
    La référence « v3 nettoyée » est produite par l'ANCIENNE version (elle arrondit et complète certains champs à la lecture) :
      OVALIA_ROOT=/copie/v3 node tools/harness/save-migration.js --mkref     (écrit <dir>/ref/<nom>.json)
@@ -44,12 +45,14 @@ const diff = (a, b, p, out) => {
     if (r.bak !== raw) pb.push('copie .v3 absente ou différente');
     if (!r.re.ok) pb.push('réimport refusé : ' + r.re.error);
     pb.push(...diff(r.ex, r.ex2, 'idempotence', []));
-    const strip = JSON.parse(JSON.stringify(r.ex)); delete strip.garage; strip.v = 3; for (const c of strip.careers) { delete c.dc; delete c.wk; }          // R4 : week-end en cours (wk), bloc neuf
+    const strip = JSON.parse(JSON.stringify(r.ex)); delete strip.garage; strip.v = 3; for (const c of strip.careers) { delete c.dc; delete c.wk; delete c.rc; }          // R4 : week-end en cours (wk), R6 : récit (rc), blocs neufs
     /* options ajoutées depuis la référence (R1 : tour, écarts ; R3 : radio) : valeurs par défaut, absentes de la v3 */
     for (const k of Object.keys(strip.opt || {})) if (v3ref.opt && !(k in v3ref.opt)) delete strip.opt[k];
     /* R5 : les carrières (hors histoire) deviennent des carrières de pilote ; ces champs changent exprès (vérifiés par tools/harness/pilote.js) */
     const CONV = ['owner', 'mgr', 'money', 'debt', 'rep', 'salary', 'contractLeft', 'team'], ref = JSON.parse(JSON.stringify(v3ref));
-    for (const [i, c] of strip.careers.entries()) if (c.started && !c.storyKey) for (const k of CONV) { delete c[k]; if (ref.careers && ref.careers[i]) delete ref.careers[i][k]; }
+    for (const [i, c] of strip.careers.entries()) if (c.started) for (const k of CONV) { delete c[k]; if (ref.careers && ref.careers[i]) delete ref.careers[i][k]; }
+    /* R6 : plus d'emplacements d'histoire ; leurs carrières deviennent des carrières de pilote avec récit (vérifié par tools/harness/recit.js) */
+    delete strip.stories; delete ref.stories; for (const c of ref.careers || []) { delete c.storySlot; delete c.storyKey; }
     /* la v3 de référence : la même sauvegarde lue puis exportée par l'ancienne version */
     pb.push(...diff(strip, ref, 'sans perte', []));
     for (const [i, c] of r.ex.careers.entries()) {
@@ -57,7 +60,8 @@ const diff = (a, b, p, out) => {
       if (dc.team !== c.team) pb.push('dc.team ' + dc.team + ' ≠ team ' + c.team);
       if (!!dc.legacy.owner !== !!o.owner) pb.push('legacy.owner faux');
       if (dc.legacy.mgr !== !!o.mgr) pb.push('legacy.mgr faux');
-      if (dc.legacy.story !== (c.storySlot || '')) pb.push('legacy.story faux');
+      if (dc.legacy.story !== (o.storySlot || '')) pb.push('legacy.story faux');
+      if (o.storyKey && !c.rc) pb.push('carrière d\'histoire sans récit');
     }
     const c0 = r.ex.careers[0];
     console.log(f.padEnd(15), pb.length ? 'ÉCHEC\n    ' + pb.join('\n    ') : 'ok', '·', r.ex.careers.length, 'carrière(s)', c0 ? '· dc ' + JSON.stringify({ team: c0.dc.team, years: c0.dc.years, recog: c0.dc.recog[c0.dc.team], legacy: c0.dc.legacy }) : '');

@@ -30,7 +30,11 @@
 const fs = require('fs'), path = require('path');
 const L = require('./lib.js');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
-const OUT = arg('out', ''), SKIP = arg('skip', '').split(','), PATHS = arg('paths', 'O,V,E').split(','), RUNS = +arg('runs', 9);          // --runs=1 : une seule partie par voie (Normal, 0,62)
+/* R6 : le mode Histoire à part n'existe plus (13h-recit.js : l'histoire est fondue dans la carrière, banc tools/harness/recit.js).
+   Les parties 2, 3, 5 à 8 font jouer l'ancien moteur des saisons d'histoire (Hist.create, Game.histSimRound, emplacements), qui
+   n'est plus atteignable depuis le jeu : elles ne tournent plus par défaut (--skip= vide pour les relancer, pour mémoire jusqu'au
+   retrait du code mort, R16). Par défaut : 1. textes et 4. lisibilité du lecteur de scènes, qui sert toujours au récit. */
+const OUT = arg('out', ''), SKIP = arg('skip', 'pilot,reload,oval,speed,fork,sessions,endu').split(','), PATHS = arg('paths', 'O,V,E').split(','), RUNS = +arg('runs', 9);          // --runs=1 : une seule partie par voie (Normal, 0,62)
 const END = { O: 'owait', V: 'vwait', E: 'ewait' };
 const PATH_ACH = { O: ['h_oval', 'h_steps'], V: ['h_speed'], E: ['h_speed', 'h_endu', 'h_clock'] }, PATH_SEASONS = { O: ['a1', 'a2', 'a3', 'a4', 'a5r', 'a5n', 'a5e'], V: ['b1', 'b2a', 'b3r', 'b3n', 'b3e'], E: ['b1', 'c1', 'c1b', 'c2', 'c3'] };
 const PATH_NOT = { O: ['h_speed', 'h_endu', 'h_clock'], V: ['h_oval', 'h_steps', 'h_endu', 'h_clock'], E: ['h_oval', 'h_steps', 'h_attack', 'h_gp'] };          // lot 11 : trophées qu'une voie ne doit pas donner (la voie Endurance passe par B1 : « Goût de la vitesse »)
