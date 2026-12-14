@@ -1,0 +1,53 @@
+R12 · bancs de non-régression (instantané du code R12, commit fe2f366, comparé à R11)
+
+--- journal
+[22:30:39] debut
+[22:34:14] races 0
+[22:35:59] determinism 0
+[22:36:05] real 0
+[22:36:05] fin
+[22:36:28] savemig 0
+[22:37:08] nav fr 0
+[22:37:48] nav en 0
+[22:57:15] ui fr 0
+[22:57:15] TOUTFINI
+
+--- races.js
+40 courses · erreurs : 0 · non finies : 0
+races.json : identique à R11 octet pour octet
+
+--- determinism.js
+stock · short : identiques · durée 85.32 / 85.32 s
+stock · road : identiques · durée 137.95 / 137.95 s
+truck · dirt : identiques · durée 103.50 / 103.50 s
+gt · col : identiques · durée 131.03 / 131.03 s
+gp · riviera : identiques · durée 135.58 / 135.58 s
+kart · kart2 : identiques · durée 121.42 / 121.42 s
+proto · sarthe : identiques · durée 226.63 / 226.63 s
+rx · rx2 : identiques · durée 83.08 / 83.08 s
+derby · derbyarena : identiques · durée 189.33 / 189.33 s
+indy · super : identiques · durée 119.98 / 119.98 s
+10 identiques, 0 différentes
+
+--- real-bench.js
+Réaliste : 0 discipline(s) avec un écart > 10 %
+Dimensions hors ±10 % : retro (L -11 %, l -2 %), derby (L -13 %, l -2 %), mower (L 0 %, l 16 %)
+real.json : identique à R11
+
+--- savemig
+carriere.json   ok · 1 carrière(s) · dc {"team":1,"years":2,"recog":34,"legacy":{"owner":null,"mgr":false,"story":"","from":3}}
+histoire.json   ok · 1 carrière(s) · dc {"team":1,"years":2,"recog":35,"legacy":{"owner":null,"mgr":false,"story":"hmxmav7aae8a9","from":4}}
+manager.json    ok · 1 carrière(s) · dc {"team":1,"years":2,"recog":35,"legacy":{"owner":null,"mgr":true,"story":"","from":3}}
+patron.json     ok · 1 carrière(s) · dc {"team":1,"years":2,"recog":35,"legacy":{"owner":{"name":"Equipe Test","since":4,"mate":3},"mgr":false,"story":"","from":3}}
+reglages.json   ok · 0 carrière(s) 
+toutes les sauvegardes passent
+
+--- nav-fr
+TOUT PASSE · 40 s
+
+--- nav-en
+TOUT PASSE · 40 s
+
+--- ui fr
+Clics : 425 · chemins en erreur : 0 · boutons sans nom : 0
+(R11 : 425 clics, 0 chemin en erreur, 0 bouton sans nom)
