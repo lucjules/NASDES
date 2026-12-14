@@ -244,6 +244,8 @@ const Weekend = (() => {
     }
     w.done.push(i);
     if (s.k === 'q' && fmtOf(cr.cat).parc) w.parc = 1;
+    if (s.k === 'fp') { w.res[i] = 0; w.dev = (w.dev || 0) + Pilote.practice(cr, 0, Pilote.progOf(cr), true); }          // R5 : essais passés, peu de points de développement
+    if (s.k === 'q') Pilote.afterQualy(cr, order.findIndex((f) => f.id === 0) + 1, order.findIndex((f) => f.id === Pilote.mateOf(cr)) + 1);
     if (!order) return 0;
     w.grid = order.map((f) => f.id); w.res[i] = order.findIndex((f) => f.id === 0) + 1; return w.res[i];
   }
@@ -277,6 +279,7 @@ const Weekend = (() => {
   function afterQualy(G) {
     const cr = G.career, w = state(cr), i = G.wkQ; G.wkQ = null; if (i == null || w.done.includes(i)) return;
     w.done.push(i); w.grid = G.qualyRes.map((r) => r.id); w.res[i] = G.qualyRes.findIndex((r) => r.id === 0) + 1;
+    Pilote.afterQualy(cr, w.res[i], G.qualyRes.findIndex((r) => r.id === Pilote.mateOf(cr)) + 1);          // R5 : duel de qualifications avec le coéquipier, poles
     if (fmtOf(cr.cat).parc) w.parc = 1;
     const r = runIdx(cr); for (let j = nextIdx(cr), k = 0; j < r && k < 20; j = nextIdx(cr), k++) simSession(G, j);
     const before = G.qualyRes.slice(), t = new Map(before.map((o) => [o.id, o.t])), ids = gridIds(cr, w.grid);

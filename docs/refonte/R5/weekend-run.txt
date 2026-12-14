@@ -1,0 +1,75 @@
+A. Tableau des formats (22 disciplines, week-ends simulés)
+  gp       fp q:ko sprint q:ko race         (+ sprint) points distribués : 137 · vérifiés : 21
+  freg     fp q:sess sprint race            (+ sprint) points distribués : 140 · vérifiés : 22
+  fe       fp q:grp race                               points distribués : 101 · vérifiés : 20
+  gt       fp q:sess sprint race            (+ sprint) points distribués : 202 · vérifiés : 21
+  proto    fp q:sess race                              points distribués : 101 · vérifiés : 20
+  hyper    fp q:sess sprint race            (+ sprint) points distribués : 202 · vérifiés : 21
+  indy     fp q:two sprint race             (+ sprint) points distribués : 505 · vérifiés : 44
+  stock    fp q:two race                               points distribués : 675 · vérifiés : 44
+  truck    fp q:two race                               points distribués : 675 · vérifiés : 44
+  retro    fp q:one race                               points distribués : 675 · vérifiés : 44
+  late     fp q:one heats race                         points distribués : 565 · vérifiés : 44
+  legends  fp heats race                               points distribués : 565 · vérifiés : 44
+  kart     fp q:sess heats prefinal race               points distribués : 140 · vérifiés : 30
+  mower    fp heats race                               points distribués : 140 · vérifiés : 30
+  dirt     fp q:one heats lcq race                     points distribués : 706 · vérifiés : 44
+  sprint   fp q:one heats lcq race                     points distribués : 706 · vérifiés : 44
+  midget   fp q:one heats lcq race                     points distribués : 706 · vérifiés : 44
+  smod     fp heats lcq race                           points distribués : 706 · vérifiés : 44
+  rx       fp heats prefinal race                      points distribués : 133 · vérifiés : 20
+  drift    fp dq duels                                 points distribués : 980 · vérifiés : 32
+  derby    survival race                               points distribués : 230 · vérifiés : 40
+  monster  fp heats race freestyle                     points distribués : 165 · vérifiés : 29
+  élimination Q1/Q2/Q3 (voitures → Q2/Q3) : 16→13/10 20→15/10 22→16/10 24→17/10 26→18/10 30→20/10
+  manches sprint (saison de 12) : gp 3,7,11 · gt 3,7,11 · hyper 3,7,11 · indy 3,7,11 · stock —
+B. Week-end joué en pilote automatique (essais 1 tour, qualifications au format de la série, sprint, course raccourcie)
+  kart     [fp q:sess heats prefinal race] essais ok 37 s · race (qualif. format 1, P2, 91 s) : P11, 5 pts, 22 voitures, 0 ab.
+  freg     [fp q:sess sprint race] essais ok 61 s · sprint (qualif. format 1, P5, 165 s) : P1, 10 pts, 22 voitures, 0 ab. · race : P1, 25 pts, 22 voitures, 0 ab.
+  late     [fp q:one heats race] essais ok 35 s · race (qualif. format 0, P3, 34 s) : P11, 26 pts, 22 voitures, 0 ab.
+  stock    [fp q:two race] essais ok 35 s · race (qualif. format 0, P5, 34 s) : P14, 23 pts, 22 voitures, 0 ab.
+  mod      [fp q:one heats lcq race] essais ok 27 s · race (qualif. format 0, P6, 25 s) : P2, 56 pts, 18 voitures, 0 ab.
+  truck    [fp q:two race] essais ok 38 s · race (qualif. format 0, P5, 38 s) : P22, 15 pts, 22 voitures, 0 ab.
+  retro    [fp q:one race] essais ok 39 s · race (qualif. format 0, P3, 40 s) : P22, 15 pts, 22 voitures, 0 ab.
+  sprint   [fp q:one heats lcq race] essais ok 30 s · race (qualif. format 0, P9, 29 s) : P3, 52 pts, 16 voitures, 0 ab.
+  gt       [fp q:sess sprint race] essais ok 54 s · sprint (qualif. format 1, P1, 136 s) : P1, 25 pts, 22 voitures, 0 ab. · race : P1, 25 pts, 22 voitures, 0 ab.
+  endu     [fp q:sess race] essais ok 42 s · race (qualif. format 1, P1, 109 s) : P1, 25 pts, 22 voitures, 0 ab.
+  indy     [fp q:two sprint race] essais ok 37 s · sprint (qualif. format 0, P1, 37 s) : P1, 8 pts, 22 voitures, 0 ab. · race : P1, 50 pts, 22 voitures, 0 ab.
+  gp       [fp q:ko sprint q:ko race] essais ok 49 s · sprint (qualif. format 2, P1, 115 s) : P1, 8 pts, 22 voitures, 0 ab. · race (qualif. format 2, P1, 116 s) : P1, 25 pts, 22 voitures, 0 ab.
+  hyper    [fp q:sess sprint race] essais ok 66 s · sprint (qualif. format 1, P10, 184 s) : P1, 25 pts, 22 voitures, 0 ab. · race : P1, 25 pts, 22 voitures, 0 ab.
+  legends  [fp heats race] essais ok 38 s · race : P22, 15 pts, 22 voitures, 0 ab.
+  midget   [fp q:one heats lcq race] essais ok 31 s · race (qualif. format 0, P8, 30 s) : P9, 36 pts, 16 voitures, 0 ab.
+  smod     [fp heats lcq race] essais ok 29 s · race : P1, 60 pts, 16 voitures, 0 ab.
+  rx       [fp heats prefinal race] essais ok 64 s · race : P1, 30 pts, 6 voitures, 0 ab.
+  drift    [fp dq duels] essais ok 50 s · duels : P2, 88 pts, 2 voitures, 0 ab.
+  fe       [fp q:grp race] essais ok 44 s · race (qualif. format 1, P1, 110 s) : P1, 25 pts, 22 voitures, 0 ab.
+  derby    [survival race] race : P19, 2 pts, 20 voitures, 0 ab.
+  mower    [fp heats race] essais ok 50 s · race : P16, 0 pts, 16 voitures, 0 ab.
+  monster  [fp heats race freestyle] essais ok 43 s · race : P6, 19 pts, 6 voitures, 0 ab., freestyle 45
+  freg     [course rapide] qualifications format 1 (qres), course terminée · discipline freg
+C. Week-end simulé depuis le QG (boutons « Simuler »), rechargement
+  kart     fp · q P6 · heats P5 · prefinal P6 → course simulée (6 tours) : P5, 1 ab., 140 pts distribués · sauvegarde identique
+  freg     fp · q P8 · sprint P1 · sprint 39 pts → course simulée (4 tours) : P7, 0 ab., 101 pts distribués · sauvegarde identique
+  late     fp · q P5 · heats P5 → course simulée (10 tours) : P6, 0 ab., 460 pts distribués · sauvegarde identique
+  stock    fp · q P5 → course simulée (8 tours) : P5, 0 ab., 565 pts distribués · sauvegarde identique
+  mod      fp · q P2 · heats P2 · lcq P2 → course simulée (10 tours) : P2, 2 ab., 616 pts distribués · sauvegarde identique
+  truck    fp · q P5 → course simulée (17 tours) : P5, 0 ab., 565 pts distribués · sauvegarde identique
+  retro    fp · q P5 → course simulée (5 tours) : P5, 0 ab., 565 pts distribués · sauvegarde identique
+  sprint   fp · q P3 · heats P2 · lcq P2 → course simulée (14 tours) : P2, 1 ab., 654 pts distribués · sauvegarde identique
+  gt       fp · q P9 · sprint P20 · sprint 101 pts → course simulée (4 tours) : P7, 1 ab., 101 pts distribués · sauvegarde identique
+  endu     fp · q P8 → course simulée (6 tours) : P7, 1 ab., 101 pts distribués · sauvegarde identique
+  indy     fp · q P7 · sprint P6 · sprint 36 pts → course simulée (4 tours) : P6, 1 ab., 452 pts distribués · sauvegarde identique
+  gp       fp · q P8 · sprint P8 · q P8 · sprint 36 pts → course simulée (6 tours) : P6, 3 ab., 101 pts distribués · sauvegarde identique
+  hyper    fp · q P4 · sprint P4 · sprint 101 pts → course simulée (6 tours) : P3, 1 ab., 101 pts distribués · sauvegarde identique
+  legends  fp · heats P10 → course simulée (11 tours) : P7, 1 ab., 460 pts distribués · sauvegarde identique
+  midget   fp · q P3 · heats P3 · lcq P3 → course simulée (14 tours) : P3, 1 ab., 654 pts distribués · sauvegarde identique
+  smod     fp · heats P10 · lcq P10 → course simulée (6 tours) : P8, 0 ab., 706 pts distribués · sauvegarde identique
+  rx       fp · heats P3 · prefinal P3 → course simulée (4 tours) : P3, 0 ab., 113 pts distribués · sauvegarde identique
+  drift    fp · dq P1 → course simulée (4 tours) : P1, 0 ab., 188 pts distribués · sauvegarde identique
+  fe       fp · q P7 → course simulée (5 tours) : P7, 2 ab., 101 pts distribués · sauvegarde identique
+  derby    survival P7 → course simulée (8 tours) : Pab., 9 ab., 220 pts distribués · sauvegarde identique
+  mower    fp · heats P5 → course simulée (6 tours) : P4, 0 ab., 140 pts distribués · sauvegarde identique
+  monster  fp · heats P6 → course simulée (4 tours) : P5, 1 ab., 165 pts distribués (dont freestyle 55) · sauvegarde identique
+D. Pénalité de grille et parc fermé (Grand Prix)
+  parc fermé après les qualifications : oui, réglages bloqués · casse moteur → pénalité 5 places → manche suivante : qualifié P15, parti P19 (pénalité gardée par la sauvegarde : 5)
+TOUT PASSE · 421 s

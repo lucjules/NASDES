@@ -187,14 +187,5 @@ Object.assign(Game, {
     if (sm.rank <= 8) d.cupOffer = { s: d.season, disc: catDisc(d).id, on: false };
     return sm;
   };
-  const st = G.settle; G.settle = function () {
-    st.call(this);
-    if (this.mode !== 'career' || this.special || this.practice || !this.career) return;
-    const cr = this.career; if (!cr.catsRun.includes(cr.cat)) cr.catsRun.push(cr.cat);
-    for (const g of CareerLife.goals(cr)) { this.toast(T('Objectif atteint : {g}', { g: T(g.text) }), 3000); Career2.mail(cr, 'OVALIA', 'Objectif atteint', '{g} : +{n} fans.', { g: T(g.text), n: fmtInt(g.fans) }); }
-    this.persist();
-  };
-  /* épreuves annexes et coupe : avec la discipline de la catégorie de la carrière */
-  const sr = G.startRace; G.startRace = function (seed) { if (this.careerSide && this.careerSide.disc && this.special) this.raceDiscId = this.careerSide.disc; return sr.call(this, seed); };
   const bg = G.beginRace; G.beginRace = function () { const cr = this.mode === 'career' && this.career; if (cr && cr.round === 0 && cr.cupOffer) { cr.cupOffer = null; cr.cup = null; } return bg.call(this); };      // la saison commence : la coupe d'intersaison est close
 }

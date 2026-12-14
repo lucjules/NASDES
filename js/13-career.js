@@ -41,6 +41,7 @@ const Career = (() => {
     d.contract = pickContract(d, mulberry32(seed ^ 0x5bd1e995));
     d.coach = { adj: 0, form: [] };
     Meta.init(d);
+    Pilote.init(d);          // R5 : contrat de pilote, reconnaissance des écuries, filière (bloc dc)
     return d;
   }
   /* classement de départ : par points, ou au hasard (joueur au milieu) avant la première manche */
@@ -115,6 +116,7 @@ const Career = (() => {
     d.money += prize + reward + promo; if (broke) { d.money -= Math.min(d.money, d.debt); d.debt = 0; }      // les primes de fin de saison épongent la dette ; le reste est effacé
     d.hist.push({ season: d.season, div: d.div, rank, pts: me.p, prize: prize + reward + promo, res }); while (d.hist.length > 60) d.hist.shift();
     const newsK = Meta.endSeason(d, st, rank, res === 'promo');
+    if (Pilote.on(d)) Pilote.endSeason(d, summary);          // R5 : statut, objectif d'écurie, reconnaissance, offres (dont la catégorie au-dessus)
     const near = st[rank > 1 ? rank - 2 : 1]; d.rival = near && near.id !== 0 ? near.id : (d.rival || 1);   // nouveau rival : celui qui vient de te devancer (ou le dauphin si tu as gagné)
     d.sid = nd === d.div ? d.sid + 1 : 1; d.div = nd; d.season++; d.round = 0; d.table = emptyTable(); d.last = null;
     if (res !== 'stay') d.coach.adj = Math.round(d.coach.adj * 500) / 1000;

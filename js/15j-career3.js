@@ -106,6 +106,7 @@ Object.assign(Game, {
     let R = '<div class="hcard"><h3>' + T('CONTRATS DE LA MANCHE') + '</h3>' + this.sponsors.map((o) => '<div class="sp t' + o.tier + '"><div><b>' + o.brand + '</b><span>' + o.text + '</span></div><em>+' + fmtMoney(o.reward) + '</em></div>').join('') + '</div>';
     if (cr.contract) R += '<div class="hcard"><h3>' + T('CONTRAT DE SAISON') + '</h3><div class="sp t2"><div><b>' + T(cr.contract.brand) + '</b><span>' + cr.contract.text + ' · ' + Career.contractProgress(cr) + '</span></div><em>+' + fmtMoney(cr.contract.reward) + '</em></div></div>';
     if (rv) R += '<div class="hcard"><h3>' + T('RIVAL') + '</h3><div><b style="color:#ff8a8a">★ #' + rv.num + ' ' + rv.name + '</b> · ' + T('{p} pts (toi : {m})', { p: cr.table[rv.id].p, m: me.p }) + '</div></div>';
+    if (Pilote.on(cr)) R = this.pilotCards() + R;          // R5 : contrat de pilote, coéquipier, filière, développement
     R += '<div class="hcard"><h3>' + T('CHAMPIONNAT') + '</h3><div class="hubstand">' + this.standRows(st, cr, dv, 8) + '</div></div>';
     if (cr.last) R += '<div class="note">' + T('Dernière manche : {r} · +{p} pts ({v})', { r: cr.last.rank ? ord(cr.last.rank) : T('abandon'), p: cr.last.pts, v: cr.last.venue }) + '</div>';
     return '<div class="hcols"><div class="hcol">' + L + '</div><div class="hcol">' + R + '</div></div>';
@@ -149,20 +150,11 @@ Object.assign(Game, {
 /* ---------- branchements ---------- */
 {
   const G = Game;
-  const st = G.settle; G.settle = function () {
-    if (this.practice) { if (!this.report) this.report = { practice: true, rank: 1, out: false, best: this.player.bestLap, total: 0, sponsors: [], money: this.profile.money }; return; }
-    st.call(this);
-    if (this.mode !== 'career' || this.special) return;
-    for (const id of CatCareer.checkUnlocks(this.root.meta)) {             // une catégorie s'ouvre (pour toutes les carrières)
-      const k = CAT[id]; this.toast(T('Catégorie débloquée : {k}', { k: T(k.name) }), 3200);
-      Career2.mail(this.career, 'OVALIA', 'Catégorie débloquée', '{k} est ouverte : tu peux y lancer une nouvelle carrière.', { k: T(k.name) }); this.persist();
-    }
-  };
   const dr = G.drawResults; G.drawResults = function () {
     dr.call(this); const r = this.report; if (!r || !r.practice) return;
     $('resTitle').textContent = T('ESSAIS LIBRES'); $('resSub').textContent = isFinite(r.best) ? T('Meilleur tour : {t}', { t: fmtTime(r.best) }) : T('Pas de tour complet');
     $('againTxt').textContent = T('ROULER ENCORE'); $('btnGarage').textContent = T('RETOUR AU QG');
-    const rg = $('resGains'), h = '<h3>' + T('ESSAIS LIBRES') + '</h3><div class="note">' + T('Ni points ni argent : seulement des repères pour la course.') + '</div>'; if (rg._h !== h) { rg._h = h; rg.innerHTML = h; }
+    const rg = $('resGains'), h = '<h3>' + T('ESSAIS LIBRES') + '</h3><div class="note">' + T('Ni points ni argent : seulement des repères pour la course.') + '</div>' + (r.dev ? '<div class="note">' + T('Programme d\'essais : +{n} points de développement pour ton écurie', { n: r.dev }) + '</div>' : ''); if (rg._h !== h) { rg._h = h; rg.innerHTML = h; }
   };
   const rb = G.resultsBack; G.resultsBack = function () { if (this.practice) { this.endPractice(); return; } rb.call(this); };
   const ag = G.onAgain; G.onAgain = function () { if (this.practice) { $('results').classList.remove('on'); this.startPractice(); return; } ag.call(this); };

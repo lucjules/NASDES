@@ -43,13 +43,13 @@ Object.assign(Game, {
     if (!cr || !Save.opt.teamOrders || cr.owner || R.state !== 'green' || R.flag === 'yellow' || this._toT > 0) return;
     const mates = this.cars.filter((c) => c !== p && !c.absent && !c.out && !c.gone && c.ai && Meta.teamOf(c.id) === cr.team); if (!mates.length) return;
     for (const m of mates) {
-      const ds = Track.wrapDelta(m.pj.s, p.pj.s), myRank = Career.rankOf(cr, 0), hisRank = Career.rankOf(cr, m.id);
-      if (ds > 4 && ds < 40 && myRank < hisRank && R.laps - p.lapNo > 2) {          // le coéquipier, devant et moins bien classé au championnat, te laisse passer
+      const ds = Track.wrapDelta(m.pj.s, p.pj.s), myRank = Career.rankOf(cr, 0), hisRank = Career.rankOf(cr, m.id), st = Pilote.on(cr) ? Pilote.dcOf(cr).status : 0;          // R5 : statut de 1er ou 2e pilote
+      if (ds > 4 && ds < 40 && (st === 1 || (st !== 2 && myRank < hisRank) || (st === 2 && myRank < hisRank && m.id !== Pilote.mateOf(cr))) && R.laps - p.lapNo > 2) {          // le coéquipier, devant et moins bien classé au championnat, te laisse passer
         m.blueT = 6; m.restartLat = clamp(m.pj.lat + (p.pj.lat >= m.pj.lat ? -3.2 : 3.2), -Track.HW + 1.5, Track.HW - 1.5); this._toT = 25;
         this.toast(T('Ordre d\'équipe : {n} te laisse passer', { n: m.name }), 2600);
         return;
       }
-      if (ds < -4 && ds > -40 && myRank > hisRank && R.laps - p.lapNo > 2) {          // il est mieux classé et juste derrière : on te demande de le laisser passer
+      if (ds < -4 && ds > -40 && st !== 1 && (myRank > hisRank || (st === 2 && m.id === Pilote.mateOf(cr))) && R.laps - p.lapNo > 2) {          // il est mieux classé et juste derrière : on te demande de le laisser passer
         this._toT = 30; p._orderFor = m; p._orderT = 12; this.toast(T('Ordre d\'équipe : laisse passer {n}', { n: m.name }), 3000);
         return;
       }

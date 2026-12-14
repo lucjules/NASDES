@@ -113,6 +113,7 @@ const Meta = (() => {
   }
   function acceptOffer(c, idx) {
     const o = c.offers[idx]; if (!o) return false;
+    if (Pilote.on(c)) return Pilote.accept(c, o);          // R5 : statut, objectif, changement de catégorie
     const change = o.team !== c.team; c.team = o.team; c.contractLeft = o.years; c.salary = o.salary; c.money += o.bonus; if (change) c.sat = 55;
     c.offers = []; return change;
   }
@@ -126,8 +127,8 @@ const Meta = (() => {
     let best = null; for (const x of order) if (isFinite(x.bestLap) && (!best || x.bestLap < best.bestLap)) best = x;
     if (best) { const rec = c.records[Track.id]; R.fast = { t: best.bestLap, who: best.id === 0 ? 0 : best.id }; if (!rec || best.bestLap < rec.t) { c.records[Track.id] = { t: Math.round(best.bestLap * 100) / 100, who: best.id === 0 ? '' : c.drivers[best.id].name, you: best.id === 0, season: c.season }; R.record = best.id === 0; } }
     // salaire de l'écurie, personnel, R&D
-    R.salary = c.salary; R.wages = (c.staff.eng + c.staff.tech) * 180; c.money += R.salary - R.wages;
-    const cost = RD_BUDGET[c.rd.budget] * C.divs[c.div].pay * ecoOf(c); let bud = c.rd.budget;
+    R.salary = c.salary; R.wages = Pilote.on(c) ? 0 : (c.staff.eng + c.staff.tech) * 180;          /* R5 : l'écurie paie son personnel */ c.money += R.salary - R.wages;
+    const cost = Pilote.on(c) ? 0 : RD_BUDGET[c.rd.budget] * C.divs[c.div].pay * ecoOf(c); let bud = c.rd.budget;          // R5 : la R&D est payée par l'écurie
     if (cost > c.money) { bud = 0; c.rd.budget = 0; } else c.money -= cost;
     R.rdCost = bud ? Math.round(cost) : 0; R.rdGain = Math.round(10 * (1 + 0.25 * c.staff.tech) * [0, 1, 2, 3.5][bud]);
     c.rd.pts += R.rdGain; const f = c.rd.focus;

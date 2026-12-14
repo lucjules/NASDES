@@ -55,14 +55,14 @@ const Save = (() => {
        (propriétaire d'écurie, mode manager, saison d'histoire), pour la conversion du lot R5.
      - box.garage (garage, lot R11) : éléments cosmétiques possédés, équipés, codes de livrée enregistrés.
      Une sauvegarde v3 est convertie à la lecture ; sa copie brute est gardée une fois pour toutes sous KEY + '.v3'. */
-  const SAVE_V = 4, GARAGE_SLOTS = ['livery', 'rims', 'helmet', 'suit', 'gloves', 'number', 'font'];
+  const SAVE_V = 5, GARAGE_SLOTS = ['livery', 'rims', 'helmet', 'suit', 'gloves', 'number', 'font'];
   function sanDc(c, o) {
     const NT = typeof TEAMS !== 'undefined' ? TEAMS.length : 10, d = c && c.dc && typeof c.dc === 'object' ? c.dc : null;
     if (!d) {                          // v3 -> v4 : déduit de la carrière existante
       const base = Math.round(clamp(o.rep, 0, 100) * 0.5), recog = []; for (let i = 0; i < NT; i++) recog.push(base);
       recog[o.team] = Math.round(clamp((o.rep + o.sat) / 2, 0, 100));
       return { team: o.team, years: o.contractLeft, salary: o.salary, status: 1, recog, dev: { pts: 0, spent: 0 }, progs: {}, seasons: [],
-        legacy: { owner: o.owner ? { name: o.owner.name, since: o.owner.since, mate: o.owner.mate } : null, mgr: !!o.mgr, story: o.storySlot || '', from: 3 } };
+        legacy: { owner: o.owner ? { name: o.owner.name, since: o.owner.since, mate: o.owner.mate } : null, mgr: !!o.mgr, story: o.storySlot || '', from: 3 }, goal: null, h2h: null, ladder: '', poles: null };
     }
     const lg = d.legacy && typeof d.legacy === 'object' ? d.legacy : {};
     const own = lg.owner && typeof lg.owner === 'object' ? { name: str(lg.owner.name, 28, 'Racing'), since: int(lg.owner.since, 1, 999, 1), mate: int(lg.owner.mate, 0, CFG.race.cars - 1, 0) } : null;
@@ -72,11 +72,16 @@ const Save = (() => {
       races: int(x.races, 0, 99, 0), wins: int(x.wins, 0, 99, 0), pods: int(x.pods, 0, 99, 0), poles: int(x.poles, 0, 99, 0), rank: int(x.rank, 0, 99, 0), pts: int(x.pts, 0, 99999, 0) })) : [];
     return { team: int(d.team, 0, NT - 1, o.team), years: int(d.years, 0, 5, 0), salary: int(d.salary, 0, 1e7, 0), status: int(d.status, 1, 2, 1), recog,
       dev: { pts: int(d.dev && d.dev.pts, 0, 1e6, 0), spent: int(d.dev && d.dev.spent, 0, 1e7, 0) }, progs, seasons,
-      legacy: { owner: own, mgr: lg.mgr === true, story: typeof lg.story === 'string' && /^h[a-z0-9]{4,24}$/.test(lg.story) ? lg.story : '', from: int(lg.from, 3, SAVE_V, SAVE_V) } };
+      legacy: { owner: own, mgr: lg.mgr === true, story: typeof lg.story === 'string' && /^h[a-z0-9]{4,24}$/.test(lg.story) ? lg.story : '', from: int(lg.from, 3, SAVE_V, SAVE_V) },
+      /* R5 : objectif d'écurie, duel avec le coéquipier, filière, poles de la saison */
+      goal: d.goal && typeof d.goal === 'object' && ['top', 'beat', 'win', 'pods'].includes(d.goal.id) ? { id: d.goal.id, n: int(d.goal.n, 1, 30, 1) } : null,
+      h2h: d.h2h && typeof d.h2h === 'object' ? { s: int(d.h2h.s, 1, 999, 1), q: [0, 1].map((i) => int(Array.isArray(d.h2h.q) ? d.h2h.q[i] : 0, 0, 99, 0)), r: [0, 1].map((i) => int(Array.isArray(d.h2h.r) ? d.h2h.r[i] : 0, 0, 99, 0)) } : null,
+      ladder: ['mono', 'ovale', 'endu', 'terre', 'libre'].includes(d.ladder) ? d.ladder : '', poles: d.poles && typeof d.poles === 'object' ? { s: int(d.poles.s, 1, 999, 1), n: int(d.poles.n, 0, 99, 0) } : null };
   }
   function sanGarage4(g) {
-    const o = { own: [], equip: {}, codes: [] }; if (!g || typeof g !== 'object') return o;
+    const o = { own: [], equip: {}, codes: [], credits: 0 }; if (!g || typeof g !== 'object') return o;
     const ID = /^[a-z0-9_]{1,32}$/;
+    o.credits = int(g.credits, 0, 1e7, 0);          // R5 : crédits cosmétiques (argent des anciennes carrières converti)
     if (Array.isArray(g.own)) o.own = g.own.filter((x, i, a) => typeof x === 'string' && ID.test(x) && a.indexOf(x) === i).slice(0, 600);
     if (g.equip && typeof g.equip === 'object') for (const k of GARAGE_SLOTS) if (typeof g.equip[k] === 'string' && ID.test(g.equip[k])) o.equip[k] = g.equip[k];
     if (Array.isArray(g.codes)) o.codes = g.codes.filter((x) => x && typeof x === 'object' && typeof x.code === 'string' && /^[A-Za-z0-9+/=_-]{1,600}$/.test(x.code)).slice(0, 30).map((x) => ({ name: str(x.name, 24, ''), code: x.code }));
@@ -243,7 +248,7 @@ const Save = (() => {
     getOwnPropertyDescriptor(_, k) { return k in box.opt ? { value: this.get(_, k), enumerable: true, configurable: true, writable: true } : undefined; }
   });
   const emptyBox = () => ({ v: SAVE_V, opt: optDefaults(), keys: {}, pad: {}, meta: metaDefaults(), quick: sanQuick(null), careers: [], cur: '', stories: [], garage: sanGarage4(null) });
-  const known = (d) => !!(d && typeof d === 'object' && (d.v === 3 || d.v === SAVE_V));          // v3 : convertie à la lecture
+  const known = (d) => !!(d && typeof d === 'object' && (d.v === 3 || d.v === 4 || d.v === SAVE_V));          // v3, v4 : converties à la lecture
   function sanBox(d) {
     const b = emptyBox(); if (!known(d)) return b;
     b.opt = sanOpt(d.opt); b.keys = sanKeys(d.keys); b.pad = sanPad(d.pad); b.meta = sanMeta(d.meta); b.quick = sanQuick(d.quick);
@@ -252,6 +257,7 @@ const Save = (() => {
     b.cur = b.careers.some((c) => c.id === d.cur) ? d.cur : '';
     b.stories = typeof histSan === 'function' ? histSan(d.stories) : [];          // emplacements d'histoire (lot 6, 15zq-histoire.js)
     b.garage = sanGarage4(d.garage);                                              // refonte R0 : garage (v4)
+    if ((d.v | 0) < 5 && typeof Pilote !== 'undefined') for (const o of b.careers) b.garage.credits += Pilote.migrate(o);          // refonte R5 : carrières de pilote ; l'argent devient réputation et crédits cosmétiques
     return b;
   }
   const newId = () => 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
@@ -264,7 +270,7 @@ const Save = (() => {
     if (raw == null) return emptyBox();
     let d; try { d = JSON.parse(raw); } catch (e) { d = undefined; }
     if (known(d)) {
-      if (d.v === 3) { try { if (LS.getItem(V3) == null) LS.setItem(V3, raw); } catch (e) { /* stockage plein */ } }          // refonte R0 : copie brute de la v3, jamais écrasée
+      if (d.v === 3 || d.v === 4) { const K = d.v === 3 ? V3 : KEY + '.v4'; try { if (LS.getItem(K) == null) LS.setItem(K, raw); } catch (e) { /* stockage plein */ } }          // copie brute de l'ancienne version (v3 : R0, v4 : R5), jamais écrasée          // refonte R0 : copie brute de la v3, jamais écrasée
       try { LS.setItem(BAK, raw); } catch (e) { /* stockage plein : pas de copie */ } return sanBox(d);
     }
     const old = !!(d && typeof d === 'object' && (d.v === 1 || d.v === 2));

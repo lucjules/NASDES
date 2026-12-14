@@ -11,7 +11,7 @@ Règle d’attribution (corrigée en R1) : `drawTower` → R1 ; `updateHud` selo
 | Fichier:ligne | Ce qu’elle fait (commentaire) | Lot |
 |---|---|---|
 | `js/15i-quick.js:268` | — | R7 |
-| `js/15k-careerlife.js:198` | épreuves annexes et coupe : avec la discipline de la catégorie de la carrière | R5 |
+| `js/15k-careerlife.js:198` | épreuves annexes et coupe : avec la discipline de la catégorie de la carrière | **absorbée en R5** (`Game.startRace`) |
 | `js/15l-ambiance.js:339` | ---------- branchements ---------- | R12 |
 | `js/15n-race.js:93` | ---------- branchements ---------- | R8 (reportée de R4 : déroulé de course, pas le week-end) |
 | `js/15o-rules2.js:169` | — | R8 (reportée de R4 : déroulé de course, pas le week-end) |
@@ -49,7 +49,7 @@ Règle d’attribution (corrigée en R1) : `drawTower` → R1 ; `updateHud` selo
 | `js/15p-cats2.js:86` | — | R14 |
 | `js/15s-pitlife.js:284` | — | R2 |
 | `js/15u-ui3.js:363` | vibrations : vibreurs et bas-côtés, rapports et rupteur, drapeaux ; disposition recalée de temps en temps (les | R7 |
-| `js/15v-career4.js:201` | — | R5 |
+| `js/15v-career4.js:201` | — | R6 (mode manager : ne reste que pour les carrières de l'histoire) |
 | `js/15z-incidents.js:331` | cônes renversés (04g-barriers.js) | R8 (reportée de R4 : déroulé de course, pas le week-end) |
 | `js/15za-joueur.js:85` | — | R7 |
 | `js/15za-joueur.js:97` | — | R7 |
@@ -123,10 +123,10 @@ Règle d’attribution (corrigée en R1) : `drawTower` → R1 ; `updateHud` selo
 
 | Fichier:ligne | Ce qu’elle fait (commentaire) | Lot |
 |---|---|---|
-| `js/15j-career3.js:148` | ---------- branchements ---------- | R5 |
-| `js/15k-careerlife.js:190` | — | R5 |
+| `js/15j-career3.js:148` | ---------- branchements ---------- | **absorbée en R5** (`Game.settle` : essais libres ; `Game.careerAfter` : catégories débloquées) |
+| `js/15k-careerlife.js:190` | — | **absorbée en R5** (`Game.careerAfter` : catégories courues, objectifs) |
 | `js/15o-rules2.js:182` | IA adaptative : après chaque course, le niveau des adversaires suit tes résultats | R8 (reportée de R4 : déroulé de course, pas le week-end) |
-| `js/15v-career4.js:264` | résultat de course en mode manager : salaire du pilote | R5 |
+| `js/15v-career4.js:264` | résultat de course en mode manager : salaire du pilote | R6 (mode manager : ne reste que pour les carrières de l'histoire) |
 | `js/15zq-histoire.js:702` | — | R6 |
 | `js/15zx-terre.js:155` | fin d'une manche ou du repêchage : pas de points ni d'argent ; la suite de la soirée | R14 |
 
@@ -148,3 +148,5 @@ Règle d’attribution (corrigée en R1) : `drawTower` → R1 ; `updateHud` selo
 Correction faite pendant R1 : les 7 surcouches de `updateHud` ne touchent pas au classement (feux, bandeaux, podium, derby, téléphone) ; elles vont aux lots de leur thème (R7, R8, R9, R14), de même que les surcouches de `15u-ui3.js` (disposition du HUD, vibrations) et de `15zg-phone.js`. R1 a absorbé la seule surcouche de `drawTower` : la méthode n'en a plus aucune.
 
 Bilan après R4 : R4 2 absorbées (`15q-custom.js:310`, `15z-incidents.js:332`), 9 reportées en R8 (elles règlent la course elle-même : drapeau bleu, incidents, IA adaptative, endurance). R8 passe à 15.
+
+Bilan après R5 : R5 3 absorbées (`15j-career3.js:148`, `15k-careerlife.js:190` et `:198`) ; les 2 surcouches du mode manager (`15v-career4.js:201` et `:264`) passent en R6, car le mode manager n'existe plus en carrière de pilote et ne sert plus qu'aux carrières de l'histoire. R6 passe à 7.

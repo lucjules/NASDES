@@ -1,0 +1,162 @@
+'use strict';
+/* =====================================================================
+   Refonte R5 · Carrière pilote (logique pure, sans DOM)
+   Tu es pilote, pas patron : une écurie t'engage (durée, salaire, statut de 1er ou 2e pilote, objectifs), tu te mesures à ton
+   coéquipier, tes résultats te font reconnaître par les écuries (académies), tes essais rapportent des points de développement
+   que l'écurie dépense dans son arbre technique (13f-career4.js) ; une bonne saison ouvre une offre de la catégorie au-dessus,
+   dans la filière choisie (monoplaces, ovale, endurance, terre).
+   Retirés des carrières (hors Histoire) : propriétaire d'écurie, mode manager, achat de voitures, dépenses de course et dette.
+   Les gains (salaire, primes) restent comptés comme une statistique.
+   Le bloc de sauvegarde est `dc` (12-save.js, sanDc) ; la migration v5 convertit les anciennes carrières (migrate).
+   Noms d'écuries, de séries et de pilotes : inventés.
+   ===================================================================== */
+const Pilote = (() => {
+  const NC = CFG.race.cars, C = CFG.career;
+  /* ---------- filières : de la catégorie d'entrée à la catégorie reine ---------- */
+  const LADDERS = [
+    { id: 'mono', name: 'Monoplaces', cats: ['kart', 'freg', 'fe', 'gp'], alt: { fe: ['indy'] } },
+    { id: 'ovale', name: 'Ovale', cats: ['late', 'truck', 'stock'], alt: { stock: ['retro'] } },
+    { id: 'endu', name: 'Endurance', cats: ['gt', 'endu', 'hyper'], alt: {} },
+    { id: 'terre', name: 'Terre', cats: ['midget', 'mod', 'sprint'], alt: { sprint: ['smod'] } },
+    { id: 'libre', name: 'Disciplines à part', cats: ['indy', 'retro', 'legends', 'smod', 'rx', 'drift', 'derby', 'mower', 'monster'], alt: {}, flat: true }
+  ];
+  const ladderOf = (cat) => LADDERS.find((L) => !L.flat && L.cats.includes(cat)) || LADDERS[LADDERS.length - 1];
+  const tierOf = (cat) => { const L = ladderOf(cat); return L.flat ? 0 : L.cats.indexOf(cat); };
+  const nextCat = (cat) => { const L = ladderOf(cat); if (L.flat) return null; return L.cats[L.cats.indexOf(cat) + 1] || null; };
+  /* point d'entrée selon la difficulté : débutant jusqu'au 2e échelon de la filière, normal jusqu'au 3e, expert partout */
+  const maxEntry = (level) => (level | 0) + 1;
+  const entryOk = (cat, level) => tierOf(cat) <= maxEntry(level);
+  const on = (c) => !!c && !c.storyKey;
+  /* ---------- écuries, coéquipier, objectifs ---------- */
+  const teamOf = (id) => (id - 1) % TEAMS.length;
+  const mateOf = (c) => { const t = c.dc ? c.dc.team : c.team; return t + 1 < NC ? t + 1 : 0; };          // le premier pilote IA de ton écurie
+  const salaryFor = (c, t, status) => Math.round((350 + 2000 * c.tr[t]) * (C.divs[c.div] || C.divs[0]).pay * ecoOf(c) * (status === 1 ? 1.3 : 1) / 10) * 10;
+  const GOALS = {
+    top: { t: 'Finir dans les {n} premiers du championnat' }, beat: { t: 'Finir devant ton coéquipier au championnat' },
+    win: { t: 'Gagner au moins {n} course(s)' }, pods: { t: 'Monter {n} fois sur le podium' }
+  };
+  /* objectif d'écurie : les grosses écuries demandent plus ; un 2e pilote doit surtout battre son coéquipier */
+  function goalFor(c, t, status, rng) {
+    const tr = c.tr[t], top = Math.max(1, Math.min(18, Math.round(20 - tr * 22)));
+    if (status === 2 && rng() < 0.5) return { id: 'beat', n: 1 };
+    if (tr > 0.75 && rng() < 0.4) return { id: 'win', n: 1 };
+    if (tr > 0.6 && rng() < 0.4) return { id: 'pods', n: Math.max(1, Math.round((tr - 0.5) * 8)) };
+    return { id: 'top', n: top };
+  }
+  const goalText = (g) => (g && GOALS[g.id] ? T(GOALS[g.id].t, { n: g.n }) : '');
+  function goalOk(c, g, rank) {
+    if (!g) return false; const me = c.table[0], m = c.table[mateOf(c)] || { p: 0 };
+    return g.id === 'top' ? rank <= g.n : g.id === 'beat' ? me.p > m.p : g.id === 'win' ? me.w >= g.n : g.id === 'pods' ? me.t >= g.n : false;
+  }
+  function goalProgress(c) {
+    const d = c.dc, g = d && d.goal; if (!g) return ''; const me = c.table[0], m = c.table[mateOf(c)] || { p: 0 }, rank = Career.rankOf(c, 0);
+    return g.id === 'top' ? T('{r}e actuellement', { r: rank }) : g.id === 'beat' ? T('{a} pts contre {b}', { a: me.p, b: m.p }) : g.id === 'win' ? me.w + ' / ' + g.n : me.t + ' / ' + g.n;
+  }
+  /* ---------- bloc dc d'une carrière neuve ---------- */
+  function init(c) {
+    const rng = mulberry32((c.seed ^ 0x2545f491) >>> 0 || 1), recog = TEAMS.map(() => 10);
+    const status = c.level === 2 ? 1 : 2;
+    recog[c.team] = 35;
+    c.dc = { team: c.team, years: c.contractLeft || 2, salary: salaryFor(c, c.team, status), status, recog, dev: { pts: 0, spent: 0 }, progs: {}, seasons: [],
+      legacy: { owner: null, mgr: false, story: c.storySlot || '', from: Save.SAVE_V }, goal: goalFor(c, c.team, status, rng), h2h: { s: c.season, q: [0, 0], r: [0, 0] }, ladder: ladderOf(c.cat).id };
+    c.salary = c.dc.salary; c.contractLeft = c.dc.years;
+    return c.dc;
+  }
+  const dcOf = (c) => c.dc || init(c);
+  const h2hOf = (c) => { const d = dcOf(c); if (!d.h2h || d.h2h.s !== c.season) d.h2h = { s: c.season, q: [0, 0], r: [0, 0] }; return d.h2h; };
+  /* ---------- après une séance ---------- */
+  function afterQualy(c, myPos, matePos) {
+    if (!on(c) || !myPos) return; const d = dcOf(c), h = h2hOf(c);
+    if (myPos === 1) d.poles = { s: c.season, n: (d.poles && d.poles.s === c.season ? d.poles.n : 0) + 1 };
+    if (matePos) h.q[myPos < matePos ? 0 : 1]++;
+  }
+  /* course : duel avec le coéquipier, reconnaissance de ton écurie (et un peu des autres quand tu brilles) */
+  function afterRace(c, order, rank, out) {
+    if (!on(c)) return null; const d = dcOf(c), h = h2hOf(c), mid = mateOf(c), fin = order.filter((o) => !o.out);
+    const mr = fin.findIndex((o) => o.id === mid) + 1, my = out ? 0 : rank;
+    if (my || mr) h.r[my && (!mr || my < mr) ? 0 : 1]++;
+    const n = Math.max(1, order.length), z = my ? (n + 1 - my) / n : 0;
+    d.recog[d.team] = clamp(d.recog[d.team] + Math.round((z - 0.45) * 6), 0, 100);
+    if (my && my <= 3) TEAMS.forEach((t, i) => { if (i !== d.team) d.recog[i] = clamp(d.recog[i] + (my === 1 ? 2 : 1), 0, 100); });
+    return { mate: mr, beatMate: !!(my && (!mr || my < mr)) };
+  }
+  /* essais libres : un programme de travail rapporte des points de développement à ton écurie */
+  const PROGS = { aero: 'Aérodynamique', moteur: 'Moteur', pneus: 'Pneus et tenue de route', setup: 'Réglages de course' };
+  const progOf = (c) => Object.keys(PROGS)[(c.round + c.season) % 4];          // programme des essais de la manche
+  function practice(c, laps, prog, sim) {
+    if (!on(c)) return 0; const d = dcOf(c), k = prog && PROGS[prog] ? prog : 'setup';
+    const pts = sim ? 4 : Math.min(30, 6 + 4 * Math.max(0, laps | 0));
+    d.dev.pts += pts; d.progs[k] = (d.progs[k] || 0) + Math.max(1, laps | 0);
+    return pts;
+  }
+  /* ---------- fin de saison : bilan, statut, reconnaissance, offres ---------- */
+  function endSeason(c, sm) {
+    if (!on(c)) return; const d = dcOf(c), rank = sm.rank, h = h2hOf(c), rng = mulberry32(((c.seed ^ (c.season * 104729)) >>> 0) || 1);
+    const me = c.table[0];          // appelé par Career.endSeason avant la remise à zéro du classement
+    d.seasons.push({ season: sm.season, cat: c.cat, team: d.team, races: Career.races(c), wins: me.w, pods: me.t, poles: d.poles && d.poles.s === c.season ? d.poles.n : 0, rank, pts: sm.pts });
+    while (d.seasons.length > 60) d.seasons.shift();
+    const gOk = goalOk(c, d.goal, rank);
+    sm.goal = d.goal ? { id: d.goal.id, n: d.goal.n, ok: !!gOk } : null;
+    d.recog[d.team] = clamp(d.recog[d.team] + (gOk ? 15 : -10), 0, 100);
+    const vis = Math.round((NC + 1 - rank) / NC * 12) - 3; TEAMS.forEach((t, i) => { if (i !== d.team) d.recog[i] = clamp(d.recog[i] + vis, 0, 100); });
+    // statut : battre son coéquipier en course (et en qualifications) fait passer 1er pilote ; être dominé fait redescendre
+    const wonH2h = h.r[0] + h.q[0] * 0.5 > h.r[1] + h.q[1] * 0.5;
+    sm.h2h = { q: h.q.slice(), r: h.r.slice() }; sm.status0 = d.status;
+    if (wonH2h && d.status === 2) d.status = 1; else if (!wonH2h && d.status === 1 && h.r[1] >= h.r[0] + 2) d.status = 2;
+    sm.status = d.status;
+    d.years = Math.max(0, d.years - 1); c.contractLeft = d.years;
+    // filière : une bonne saison ouvre la catégorie au-dessus
+    const up = nextCat(c.cat), good = rank <= 2 || (c.div === C.divs.length - 1 && rank <= 3);
+    const offers = [];
+    const pick = (t, status, cat, kind) => {
+      const yrs = 1 + Math.floor(rng() * 3), sal = salaryFor(c, t, status) * (cat && cat !== c.cat ? 1.4 : 1);
+      offers.push({ team: t, years: yrs, salary: Math.round(sal / 10) * 10, bonus: 0, renew: t === d.team && !cat, status, goal: goalFor(c, t, status, rng), cat: cat || '', kind: kind || '' });
+    };
+    if (up && good && CAT[up]) {
+      const byRec = TEAMS.map((t, i) => i).sort((a, b) => d.recog[b] - d.recog[a]);
+      pick(byRec[0], 2, up, d.recog[byRec[0]] >= 70 ? 'academy' : 'promo');
+    }
+    for (const alt of (ladderOf(c.cat).alt[c.cat] || [])) if (good && CAT[alt] && rng() < 0.6) pick(Math.floor(rng() * TEAMS.length), 2, alt, 'alt');
+    if (d.years <= 0 || c.sat < 25 || rank <= 3) {
+      const level = clamp((NC - rank) / (NC - 1) * 0.6 + d.recog.reduce((a, b) => a + b, 0) / TEAMS.length / 100 * 0.4, 0, 1), target = 0.25 + 0.7 * level;
+      const cand = TEAMS.map((t, i) => ({ i, k: Math.abs(c.tr[i] - target) - d.recog[i] / 400 })).filter((o) => o.i !== d.team).sort((a, b) => a.k - b.k);
+      for (const o of cand.slice(0, 2)) pick(o.i, d.recog[o.i] >= 60 && c.tr[o.i] < 0.6 ? 1 : 2, '', d.recog[o.i] >= 70 ? 'academy' : '');
+      if (c.sat >= 25) pick(d.team, d.status, '', 'renew');
+    }
+    c.offers = offers.slice(0, 4);
+    sm.offerUp = offers.some((o) => o.cat && o.cat === up);
+  }
+  /* signer une offre : écurie, durée, salaire, statut, objectif ; une offre d'une autre catégorie fait changer de catégorie */
+  function accept(c, o) {
+    const d = dcOf(c), change = o.team !== d.team || !!o.cat;
+    d.team = c.team = o.team; d.years = c.contractLeft = o.years; d.salary = c.salary = o.salary; d.status = o.status || 2; d.goal = o.goal || null;
+    if (change) { c.sat = 55; d.recog[o.team] = Math.max(d.recog[o.team], 40); }
+    if (o.cat && o.cat !== c.cat && CAT[o.cat]) moveCat(c, o.cat);
+    d.h2h = { s: c.season, q: [0, 0], r: [0, 0] };
+    c.offers = []; return change;
+  }
+  /* changement de catégorie (filière) : nouvelle saison en division Régionale, classement vierge, voiture de base */
+  function moveCat(c, cat) {
+    c.cat = cat; c.div = 0; c.sid = 1; c.round = 0; c.table = Career.emptyTable(); c.chase = []; c.wk = null;
+    if (typeof CatCareer !== 'undefined' && CatCareer.modelOk && typeof CARMODEL !== 'undefined' && CARMODEL[c.car] && !CatCareer.modelOk(c, CARMODEL[c.car])) c.car = 'std';
+    dcOf(c).ladder = ladderOf(cat).id;
+    c.contract = Career.pickContract(c, mulberry32(((c.seed + c.season * 53) >>> 0) || 1));
+  }
+  /* ---------- migration v5 : les anciennes carrières deviennent des carrières de pilote ----------
+     propriétaire → pilote sous contrat de son ancienne écurie (devenue une écurie IA) ; mode manager → le pilote reprend le volant ;
+     argent → réputation (et crédits cosmétiques du garage, comptés par le jeu) ; dette effacée. Renvoie les crédits. */
+  function migrate(o) {
+    if (!o.started || o.storyKey) return 0;
+    const d = o.dc, money = Math.max(0, o.money | 0), eco = Math.max(0.2, ecoOf(o)), credits = Math.floor(money / (500 * eco));
+    if (o.owner) { d.legacy.owner = d.legacy.owner || { name: o.owner.name, since: o.owner.since, mate: o.owner.mate }; o.owner = null; d.team = o.team; d.status = 1; d.years = Math.max(d.years, 2); }
+    if (o.mgr) { d.legacy.mgr = true; o.mgr = null; }
+    o.rep = clamp((o.rep || 0) + Math.min(25, money / (4000 * eco)), 0, 100);
+    o.money = 0; o.debt = 0; o.salary = d.salary; o.contractLeft = d.years; o.team = d.team;
+    if (!d.goal) d.goal = { id: 'top', n: 10 };
+    if (!d.ladder) d.ladder = ladderOf(o.cat).id;
+    if (!d.h2h) d.h2h = { s: o.season || 1, q: [0, 0], r: [0, 0] }; if (!d.poles) d.poles = null;
+    d.legacy.from = Math.min(d.legacy.from || 5, 4);
+    return credits;
+  }
+  return { LADDERS, PROGS, GOALS, progOf, ladderOf, tierOf, nextCat, maxEntry, entryOk, on, teamOf, mateOf, salaryFor, goalFor, goalText, goalOk, goalProgress, init, dcOf, h2hOf, afterQualy, afterRace, practice, endSeason, accept, moveCat, migrate };
+})();

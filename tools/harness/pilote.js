@@ -1,0 +1,141 @@
+'use strict';
+/* Banc de la carrière pilote (refonte R5, js/13g-pilote.js).
+   A. Carrières de 5 saisons simulées par le jeu lui-même (QG : séances simulées, course simulée, règlement, fin de saison, offres),
+      sans 3D jouée : un pilote fort (forme au maximum) qui accepte les offres de la catégorie au-dessus, un pilote moyen qui reste.
+      Vérifie : aucune erreur ; 5 saisons au bilan (dc.seasons) ; aucune dépense ni dette ; contrat renouvelé ou nouveau chaque fin de
+      contrat ; duel avec le coéquipier compté à chaque course ; points de développement gagnés aux essais et dépensés dans l'arbre
+      technique de l'écurie ; pas d'écurie à soi ni de mode manager ; pilote fort : offre de la catégorie au-dessus en 1 ou 2 saisons.
+   B. Migration des 5 sauvegardes de test : v3 (tools/harness/fixtures/saves-v3) et v4 (fixtures/saves-v4, produites par la version R4)
+      lues par la version actuelle : v5, propriétaire → pilote sous contrat de son ancienne écurie, manager → pilote, argent → réputation et
+      crédits cosmétiques, dette effacée, carrière d'histoire intacte, export puis import identiques.
+   Usage : node tools/harness/pilote.js [--skip=A,B] [--cats=kart,late,gt,midget] [--out=journal.txt]
+           OVALIA_ROOT=/copie/R4 node tools/harness/pilote.js --mkv4      (écrit fixtures/saves-v4 à partir des v3) */
+const fs = require('fs'), path = require('path');
+const L = require('./lib.js');
+const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
+const SKIP = arg('skip', '').split(','), OUT = arg('out', ''), KEY = 'ovalia.save.v3';
+const FIX = path.join(__dirname, 'fixtures');
+let fails = 0; const log = []; const say = (m) => { console.log(m); log.push(m); }; const fail = (m) => { fails++; say('  ÉCHEC : ' + m); };
+const SAVE0 = { [KEY]: JSON.stringify({ v: 3, meta: { tuto: 1 } }) };
+
+/* ---------- A. carrières de 5 saisons ---------- */
+async function partA(br, cats) {
+  say('A. Carrières de 5 saisons simulées (pilote fort qui monte, pilote moyen qui reste)');
+  for (const cat of cats) for (const kind of ['fort', 'moyen']) {
+    const { page, errs, ctx } = await L.open(br, '', { storage: SAVE0 });
+    const r = await page.evaluate(([cat, kind]) => {
+      const G = NASDES.Game, c0 = Career.start(1, 2024 + cat.length * 13 + (kind === 'fort' ? 1 : 2), { cat, skill: 50, seasonLen: 0, raceLen: 0 }); G.root.career = c0; G.linkCareer();
+      const cr = G.career, out = { seasons: [], cats: [cat], errs: [], firstUp: 0, hasUp: !!Pilote.nextCat(cat), h2hOk: true, spent: 0, money0: 0, debt: 0, canFound: false, owner: false, mgr: false, techBought: 0, fpDev: 0 };
+      let guard = 0;
+      while (cr.season <= 5 && guard++ < 200) {
+        try {
+          G.enterHub(); if (cr.summary) { G.hideSeason(); continue; }
+          cr.coach.form = kind === 'fort' ? [1, 1, 1] : [0.5, 0.45, 0.55];          // forme du pilote simulé
+          const P = Weekend.prog(cr), main = Weekend.mainIdx(P), races0 = cr.totals.races, h0 = Pilote.h2hOf(cr), hs = h0.r[0] + h0.r[1], s0 = cr.season, dev0 = Pilote.dcOf(cr).dev.pts;
+          Weekend.simUpTo(G, main); out.fpDev += Pilote.dcOf(cr).dev.pts - dev0;
+          G.startRace(G.raceSeed()); G.race.state = 'menu'; G.wkSimRace();
+          document.getElementById('results').classList.remove('on');
+          const h1 = cr.season === s0 ? Pilote.h2hOf(cr) : null; if (h1 && h1.r[0] + h1.r[1] !== hs + 1 && G.report.career.rank) out.h2hOk = false;
+          if (cr.debt) out.debt = cr.debt; if (G.report.career.costTotal) out.spent += G.report.career.costTotal;
+          for (const id of TECH.map((n) => n.id)) if (Career4.techState(cr, id) === 'ok' && Career4.buyTech(cr, id)) out.techBought++;          // l'écurie développe la voiture
+          if (Career2.canFound(cr)) out.canFound = true;
+          if (cr.summary) {
+            const sm = cr.summary, d = Pilote.dcOf(cr), up = Pilote.nextCat(cr.cat);
+            const s = { season: sm.season, cat: cr.cat, div: sm.div, rank: sm.rank, pts: sm.pts, status: sm.status, h2h: sm.h2h, goal: sm.goal, offers: cr.offers.map((o) => (o.cat ? o.cat + ':' : '') + TEAMS[o.team].name.split(' ')[0] + (o.status === 1 ? '(1er)' : '(2e)') + (o.kind ? '[' + o.kind + ']' : '')), years: d.years };
+            let pick = -1;
+            if (kind === 'fort') pick = cr.offers.findIndex((o) => o.cat && o.cat === up);
+            if (pick < 0 && (d.years <= 0 || kind === 'fort')) pick = cr.offers.findIndex((o) => o.renew); if (pick < 0 && d.years <= 0) pick = cr.offers.length ? 0 : -1;
+            if (pick >= 0) { const o = cr.offers[pick]; s.signed = (o.cat || cr.cat) + ' · ' + TEAMS[o.team].name + ' · ' + o.years + ' an(s) · ' + (o.status === 1 ? '1er' : '2e'); Meta.acceptOffer(cr, pick); if (o.cat && o.cat !== s.cat) { out.cats.push(o.cat); if (!out.firstUp) out.firstUp = sm.season; } }
+            else cr.offers = [];
+            s.yearsAfter = Pilote.dcOf(cr).years; out.seasons.push(s); G.hideSeason();
+          }
+        } catch (e) { out.errs.push(String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')); break; }
+      }
+      const d = Pilote.dcOf(cr);
+      Object.assign(out, { dcSeasons: d.seasons.length, money: cr.money, owner: !!cr.owner, mgr: !!cr.mgr, dev: d.dev, recog: d.recog.slice(), team: d.team, status: d.status, totals: cr.totals,
+        saved: JSON.stringify(Save.sanitize({ career: JSON.parse(JSON.stringify(cr)) }).career.dc) === JSON.stringify(Save.sanitize({ career: Save.sanitize({ career: JSON.parse(JSON.stringify(cr)) }).career }).career.dc) });
+      return out;
+    }, [cat, kind]);
+    say('  ' + (cat + ' · ' + kind).padEnd(15) + ' filière ' + r.cats.join(' → ') + ' · ' + r.seasons.map((s) => 'S' + s.season + ' ' + s.cat + ' ' + ['Rég', 'Nat', 'Éli'][s.div] + ' P' + s.rank + (s.signed ? ' [' + s.signed + ']' : '')).join(' · '));
+    say('    duel coéquipier S1 : qualif ' + (r.seasons[0] ? r.seasons[0].h2h.q.join('-') + ', courses ' + r.seasons[0].h2h.r.join('-') + ', statut ' + r.seasons[0].status : '?') + ' · dév. gagnés ' + r.fpDev + ' pts, dépensés ' + r.dev.spent + ' (' + r.techBought + ' pièces) · victoires ' + r.totals.wins + ' · gains ' + r.money + ' · dépenses ' + r.spent);
+    if (r.errs.length) fail(cat + ' ' + kind + ' : ' + r.errs[0]);
+    if (errs.length) fail(cat + ' ' + kind + ' : erreurs de page ' + errs.slice(0, 2).join(' / '));
+    if (r.seasons.length < 5 || r.dcSeasons < 5) fail(cat + ' ' + kind + ' : ' + r.seasons.length + ' saisons seulement');
+    if (r.spent || r.debt) fail(cat + ' ' + kind + ' : dépenses ' + r.spent + ', dette ' + r.debt);
+    if (!r.h2hOk) fail(cat + ' ' + kind + ' : duel avec le coéquipier mal compté');
+    if (r.canFound || r.owner || r.mgr) fail(cat + ' ' + kind + ' : écurie à soi ou manager encore possible');
+    if (!r.fpDev || !r.dev.spent) fail(cat + ' ' + kind + ' : points de développement non gagnés ou non dépensés');
+    if (!r.saved) fail(cat + ' ' + kind + ' : bloc dc changé par la sauvegarde');
+    for (const s of r.seasons) if (s.years <= 0 && !s.signed) fail(cat + ' ' + kind + ' : fin de contrat sans nouveau contrat (saison ' + s.season + ')');
+    if (kind === 'fort' && r.cats.length > 1 && !(r.firstUp >= 1 && r.firstUp <= 2)) fail(cat + ' fort : première montée à la saison ' + r.firstUp + ' (attendu 1 ou 2)');
+    if (kind === 'fort' && r.hasUp && r.cats.length === 1) fail(cat + ' fort : jamais d\'offre de la catégorie au-dessus');
+    await ctx.close();
+  }
+}
+
+/* ---------- B. migration des sauvegardes de test ---------- */
+async function readSaves(br, dir) {
+  const out = {};
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) {
+    const raw = fs.readFileSync(path.join(dir, f), 'utf8');
+    const { ctx, page, errs } = await L.open(br, 'menu=0&fixedres=1&seed=1', { storage: { [KEY]: raw } });
+    const r = await page.evaluate(() => { const ex = JSON.parse(Save.exportText()).data, re = Save.importText(Save.exportText()), ex2 = JSON.parse(Save.exportText()).data; return { ex, re, ex2 }; });
+    out[f] = { raw: JSON.parse(raw), r, errs }; await ctx.close();
+  }
+  return out;
+}
+async function partB(br) {
+  say('B. Migration des 5 sauvegardes de test (v3 et v4 → v5)');
+  for (const v of ['v3', 'v4']) {
+    const dir = path.join(FIX, 'saves-' + v); if (!fs.existsSync(dir)) { fail('pas de sauvegardes ' + v + ' (' + dir + ')'); continue; }
+    const all = await readSaves(br, dir);
+    for (const f in all) {
+      const { raw, r, errs } = all[f], ex = r.ex, pb = [];
+      if (errs.length) pb.push('erreurs de page : ' + errs.slice(0, 2).join(' ; '));
+      if (ex.v !== 5) pb.push('version ' + ex.v);
+      if (!r.re.ok) pb.push('réimport refusé');
+      if (JSON.stringify(ex) !== JSON.stringify(r.ex2)) pb.push('export puis import différents');
+      const rawCareers = raw.careers || [], credits0 = ex.garage.credits;
+      const desc = [];
+      for (const c of ex.careers) {
+        const o = rawCareers.find((x) => x.id === c.id) || {}, story = !!c.storyKey, d = c.dc;
+        if (story) { if ((c.money | 0) !== (o.money | 0)) pb.push('carrière d\'histoire modifiée (argent)'); desc.push('histoire intacte'); continue; }
+        if (c.owner) pb.push('propriétaire encore là'); if (c.mgr) pb.push('manager encore là'); if (c.money || c.debt) pb.push('argent ' + c.money + ' / dette ' + c.debt);
+        if (o.owner && (!d.legacy.owner || d.team !== c.team || d.status !== 1)) pb.push('propriétaire mal converti');
+        if (o.mgr && !d.legacy.mgr) pb.push('manager mal converti');
+        if (c.rep < Math.min(100, o.rep || 0) - 0.01) pb.push('réputation en baisse ' + o.rep + ' → ' + c.rep);
+        if (!d.goal || !d.ladder) pb.push('objectif ou filière absents');
+        desc.push(c.cat + (o.owner ? ' · ex-patron → pilote 1er de ' + c.team : '') + (o.mgr ? ' · ex-manager → pilote' : '') + ' · argent ' + (o.money | 0) + ' → réputation ' + Math.round(o.rep || 0) + '→' + Math.round(c.rep));
+      }
+      if (credits0 <= 0 && rawCareers.some((c) => !c.storyKey && (c.money | 0) > 0)) pb.push('pas de crédits cosmétiques');
+      say('  ' + (v + ' ' + f).padEnd(20) + (pb.length ? 'ÉCHEC' : 'ok') + ' · ' + ex.careers.length + ' carrière(s) · crédits ' + credits0 + (desc.length ? ' · ' + desc.join(' ; ') : ''));
+      for (const p of pb) fail(v + ' ' + f + ' : ' + p);
+    }
+  }
+}
+const CATE = {};          // multiplicateur économique par catégorie (lu dans la page au démarrage du banc B)
+
+async function mkv4(br) {
+  const dir = path.join(FIX, 'saves-v3'), outDir = path.join(FIX, 'saves-v4'); fs.mkdirSync(outDir, { recursive: true });
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) {
+    const raw = fs.readFileSync(path.join(dir, f), 'utf8');
+    const { ctx, page } = await L.open(br, 'menu=0&fixedres=1&seed=1', { storage: { [KEY]: raw } });
+    const v4 = await page.evaluate(() => JSON.parse(Save.exportText()).data);
+    if (v4.v !== 4) throw new Error('la version servie n\'écrit pas de v4 (' + v4.v + ')');
+    fs.writeFileSync(path.join(outDir, f), JSON.stringify(v4)); console.log(f, '→ v4'); await ctx.close();
+  }
+}
+
+(async () => {
+  const br = await L.browser(), t0 = Date.now();
+  try {
+    if (process.argv.includes('--mkv4')) { await mkv4(br); await br.close(); L.close(); return; }
+    { const { page, ctx } = await L.open(br, '', { storage: SAVE0 }); Object.assign(CATE, await page.evaluate(() => Object.fromEntries(CATEGORIES.map((k) => [k.id, k.eco || 1])))); await ctx.close(); }
+    const cats = arg('cats', 'kart,late,gt,midget,rx').split(',');
+    if (!SKIP.includes('A')) await partA(br, cats);
+    if (!SKIP.includes('B')) await partB(br);
+  } catch (e) { fail('banc : ' + (e && e.stack || e)); }
+  say((fails ? fails + ' ÉCHEC(S)' : 'TOUT PASSE') + ' · ' + Math.round((Date.now() - t0) / 1000) + ' s');
+  if (OUT) fs.writeFileSync(OUT, log.join('\n') + '\n');
+  await br.close(); L.close(); process.exit(fails ? 1 : 0);
+})();

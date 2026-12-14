@@ -168,6 +168,7 @@ const Game = {
   /* (re)lance une course : grille à 2 de front, joueur en milieu de grille, adversaires tirés au sort */
   startRace(seed) {
     Eng.raceStart(this);          // R3 : ancienne surcouche de 15zs-ingenieur.js (réglage mémorisé en carrière, clé de course)
+    if (this.careerSide && this.careerSide.disc && this.special) this.raceDiscId = this.careerSide.disc;          // R5 : ancienne surcouche de 15k-careerlife.js (épreuves annexes et coupe : discipline de la catégorie de la carrière)
     Incidents.clear(this); Cones.restore(); this.catLivery();          // R4 : anciennes surcouches de 15z-incidents.js (cônes relevés) et 15q-custom.js (livrée de la catégorie)
     seed = seed == null ? (Math.random() * 2147483647) | 0 : seed;
     this.seed = seed; this.rng = mulberry32(seed); this.simRng = mulberry32(((seed ^ 0x5bd1e995) >>> 0) || 1);
@@ -765,6 +766,10 @@ const Game = {
   /* règlement de la course : gain de position + dépassements + contrats ; mise à jour des statistiques ; sauvegarde */
   settle() {
     if (this.report) return;
+    if (this.practice) {          // R5 : ancienne surcouche de 15j-career3.js · essais libres : programme d'essais → points de développement
+      const cr = this.mode === 'career' && this.career, laps = Math.max(0, this.player.lapIdx | 0), dev = cr ? Pilote.practice(cr, laps, Pilote.progOf(cr)) : 0;
+      this.report = { practice: true, rank: 1, out: false, best: this.player.bestLap, total: 0, sponsors: [], money: this.profile.money, dev, laps }; if (cr) this.persist(); return;
+    }
     if (this.special) { this.settleSpecial(); return; }
     if (this.mode !== 'career') { this.settleQuick(); return; }
     const p = this.player, E = CFG.eco, pr = this.profile, out = p.out;
@@ -784,6 +789,7 @@ const Game = {
       if (wkOn) Weekend.beforeRecord(this, cr, kind);          // R4 : moteur cassé → pénalité de grille à la manche suivante
       cs = Career.record(cr, core, v, kind);
       if (wkOn) Weekend.afterRecord(this, cr, cs, kind, wkI);          // sprint fait ; séances d'après la course (freestyle)
+      if (kind === 'race') cs.pil = Pilote.afterRace(cr, core, cs.rank, out);          // R5 : duel avec le coéquipier, reconnaissance des écuries
       { const sp = this.race.stagePts || {}; for (const id in sp) if (cr.table[id]) cr.table[id].p += sp[id]; cs.stagePts = sp[0] || 0; }
       if (!out && (!cs.rivalRank || cs.rank < cs.rivalRank)) rivalPay = Math.round(CC.rivalPay * Diff.pay / 10) * 10;
       cs.beat = rivalPay > 0; cs.venue = v.name; cs.coach = Career.coach(cr, cs.rank, !!pr.opt.coach);
@@ -811,6 +817,18 @@ const Game = {
     this.checkTrophies(cs, rank, out, p);
     this.persist();
     this.report = { career: cs, rivalPay, rank, out, retired: p.retired, payPos, passes: this.passes, passPay, sponsors: this.sponsors.map((o) => ({ brand: o.brand, text: o.text, reward: o.reward, done: o.done })), sponsorPay, total, spent: this.raceSpent, money: pr.money };
+    this.careerAfter();
+  },
+  /* R5 : anciennes surcouches de 15j-career3.js (catégories débloquées) et 15k-careerlife.js (catégories courues, objectifs de carrière) */
+  careerAfter() {
+    const cr = this.career;
+    for (const id of CatCareer.checkUnlocks(this.root.meta)) {             // une catégorie s'ouvre (pour toutes les carrières)
+      const k = CAT[id]; this.toast(T('Catégorie débloquée : {k}', { k: T(k.name) }), 3200);
+      Career2.mail(cr, 'OVALIA', 'Catégorie débloquée', '{k} est ouverte : tu peux y lancer une nouvelle carrière.', { k: T(k.name) });
+    }
+    if (!cr.catsRun.includes(cr.cat)) cr.catsRun.push(cr.cat);
+    for (const g of CareerLife.goals(cr)) { this.toast(T('Objectif atteint : {g}', { g: T(g.text) }), 3000); Career2.mail(cr, 'OVALIA', 'Objectif atteint', '{g} : +{n} fans.', { g: T(g.text), n: fmtInt(g.fans) }); }
+    this.persist();
   },
 
   /* trophées : compteurs puis conditions ; chaque nouveau trophée est annoncé */
@@ -1070,6 +1088,7 @@ const Game = {
   buy(cat) {
     const pr = this.profile, lvl = pr.up[cat];
     if (lvl >= CFG.eco.maxLevel) return false;
+    if (this.mode === 'career' && Pilote.on(this.career)) { this.toast(T('Ton écurie développe la voiture : dépense tes points de développement dans l\'arbre technique'), 2600); return false; }          // R5 : le pilote n'achète plus d'améliorations
     const price = this.upPrice(cat, lvl);
     if (pr.money < price) { this.toast(T('Pas assez d\'argent : il manque {m}', { m: fmtMoney(price - pr.money) }), 1800); return false; }
     pr.money -= price; pr.up[cat] = lvl + 1; this.applyUpgrades(this.player); this.persist(); this.renderGarage();

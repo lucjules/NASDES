@@ -1,0 +1,97 @@
+1. Textes
+  phrases HT : 1168, sans anglais : 0
+  scènes : 105, cartes et choix : 672, carte la plus longue : 187 caractères (anglais 171)
+  textes d'écran du moteur : 126, non traduits : 0
+2. Pilote simulé, voie Ovale (3 difficultés × 3 niveaux)
+    invitations 0 · tendance o 5 / v 3 · séances {"vg":55,"vs":103,"vb":5490,"vn":8,"og":5,"ol":0,"of":8,"os":13}
+  diff 1 · niveau 0.62 : 200 manches · s1:7✗ s1+1:9✗ s2:3✗ s2+1:3 ice:4 s3:9✗ s3+1:6✗ a1:3 a2:3✗ a2+1:8✗ a3:5✗ a3+1:3 a4:13✗ a4+1:7✗ a5r:5✗ a5r+1:11✗ a5n:7✗ a5n+1:13✗ a5e:8✗ a5e+1:8 · réputation 12 · victoires 0 · Téo 1/5 · écurie aubry · trophées 10
+2. Pilote simulé, voie Vitesse (3 difficultés × 3 niveaux)
+    invitations 2 · tendance o 0 / v 6 · séances {"vg":43,"vs":94,"vb":5403,"vn":8}
+  diff 1 · niveau 0.62 : 158 manches · s1:5✗ s1+1:7✗ s2:6✗ s2+1:6✗ ice:5 s3:11✗ s3+1:14✗ b1:5✗ b1+1:7✗ b2a:10✗ b2a+1:9✗ b3r:9✗ b3r+1:8✗ b3n:9✗ b3n+1:5 b3e:5 · réputation 16 · victoires 0 · Téo 3/3 · Inès 3 · écurie rocher · trophées 6
+2. Pilote simulé, voie Endurance (3 difficultés × 3 niveaux)
+    invitations 1 · tendance o 4 / v 2 · séances {"vg":27,"vs":64,"vb":5337,"vn":8,"og":4,"ol":0,"of":7,"os":13}
+  diff 1 · niveau 0.62 : 118 manches · s1:6✗ s1+1:9✗ s2:4✗ s2+1:11✗ ice:1★ s3:7✗ s3+1:8✗ b1:6✗ b1+1:5 c1:7✗ c1+1:6 c1b:8✗ c1b+1:8✗ c2:8✗ c2+1:11✗ c3:6✗ c3+1:11✗ · réputation 0 · victoires 2 · Téo 1/6 · écurie arbelot · trophées 12
+3. Rechargement après chaque manche, voie O (Normal, niveau 0,62)
+  210 rechargements, 0 différence(s), étape finale : owait
+3. Rechargement après chaque manche, voie V (Normal, niveau 0,62)
+3. Rechargement après chaque manche, voie V (Normal, niveau 0,62)
+  160 rechargements, 0 différence(s), étape finale : vwait
+3. Rechargement après chaque manche, voie E (Normal, niveau 0,62)
+  113 rechargements, 0 différence(s), étape finale : ewait
+Tout est bon · 1408 s
+4. Lisibilité du lecteur de scènes
+  1920×1080 long : dans l'écran, sans débordement, texte 22 px
+  1920×1080 ask : dans l'écran, sans débordement, texte 22 px
+  1920×1080 bilan : dans l'écran, sans débordement, texte 15 px
+  1280×720 long : dans l'écran, sans débordement, texte 20.88 px
+  1280×720 ask : dans l'écran, sans débordement, texte 20.88 px
+  1280×720 bilan : dans l'écran, sans débordement, texte 15 px
+  1024×768 long : dans l'écran, sans débordement, texte 22 px
+  1024×768 ask : dans l'écran, sans débordement, texte 22 px
+  1024×768 bilan : dans l'écran, sans débordement, texte 15 px
+  844×390 long : dans l'écran, sans débordement, texte 16 px
+  844×390 ask : dans l'écran, sans débordement, texte 16 px
+  844×390 bilan : dans l'écran, sans débordement, texte 15 px
+  390×844 long : dans l'écran, sans débordement, texte 16 px
+  390×844 ask : dans l'écran, sans débordement, texte 16 px
+  390×844 bilan : dans l'écran, sans débordement, texte 15 px
+  2560×1080 long : dans l'écran, sans débordement, texte 22 px
+  2560×1080 ask : dans l'écran, sans débordement, texte 22 px
+  2560×1080 bilan : dans l'écran, sans débordement, texte 15 px
+5. Formats de l'ovale (vraies courses)
+  Coupe des Champions : giant · stock · 22 voitures · 9 tours · ciel night · Téo Brandt, Nils Ferrand · après 40 s : green, P5
+  voiture repêchée : voiture 3 · 2297 m rendus (tour 2297 m) · 1 repêchage · 90 s après : tour 3, dernier tour 33.99 s
+  phase finale : après la manche 12, les 8 premiers 1060=1060 1030=1030 1020=1020 1010=1010 1000=1000 1000=1000 1000=1000 1000=1000 · leader 1163 pts après 15 manches · bilan de saison : P5
+  spotter : 0 intérieur, 1 extérieur, 0 trois de front, 1 dégagé, 0 gauche/droite (attendu 0 sur ovale) en 150 s
+6. Formats de la vitesse (vraies courses)
+  Grand Prix de Port-Azur : riviera · gp · 20 voitures · 10 tours · ciel night · Téo Brandt, Yanis Delorme · après 200 s : green, tour 4, P1
+    radio · ines : Pneus froids, murs proches. Le premier tour, on le finit.
+    radio · ines : Aileron mobile ouvert à partir de maintenant. Téo freine tard partout. À la sortie des virages lents, il patine. Sois là.
+  phase finale générique · a5e (division 2, après la manche 13) : aucune, points gardés · même carrière hors histoire : déclenchée (attendu)
+  phase finale générique · b3e (division 2, après la manche 13) : aucune, points gardés · même carrière hors histoire : aucune (attendu)
+  pénalités : contact 10 s, limites 5 s · à l'arrivée : 22 classés, ajoutées au temps 10 s et 5 s, ordre juste
+  faux départ : gp 5 s, stands - (green) · freg 5 s, stands - (green) · rx 0 s, stands jump (green)
+7. Embranchement : point de reprise, tendance, question directe
+  après le gala : a1 · voie O · écurie aubry · saison a1 · 1 carrière(s) · reprise proposée · Téo : « Mon père m'a trouvé un volant en monoplace. Bonne … » · réglage galaQ dans le groupe « dev »
+  une touche : a1 · voie O · écurie aubry · saison a1 · 1 carrière(s) · reprise proposée · Téo : « Mon père m'a trouvé un volant en monoplace. Bonne … »
+  deux touches, tendance ovale, réponse vitesse : b1 · voie V · écurie rocher · saison b1 · 1 carrière(s) · reprise proposée · Téo : « Mon père dit que c'est une bonne nouvelle, qu'on v… » · tendance O
+  question indirecte : Roue contre roue, à vingt centimètres de trente pare-chocs. / Le chrono, la limite, un virage que personne ne prend aussi vite. · directe : En rond. Avec trente voitures autour. / Vite. Avec le chrono pour témoin.
+  « Je réfléchis » : fork · voie — · écurie — · saison — · 0 carrière(s) · reprise non · puis « Oui » : a1 · voie O · écurie aubry · saison a1 · 1 carrière(s) · reprise proposée · Téo : « Mon père m'a trouvé un volant en monoplace. Bonne … »
+  après rechargement : copie fork, voie «  » · reprise possible · tendance {"o":40,"v":0}
+8. Les deux séances (vraies courses) et une soirée de terre
+  Vallon : vallon · freg · 1 voiture(s) · départ P1 · 9 tours · ciel day · finished · séance {"vg":0,"vs":84,"vb":4217,"vn":8} · tendance {"o":0,"v":0}
+    écran : HISTOIREPosition1erEssai à Vallon · Formule régionaleMeilleur tour0:42.2Trouvé depuis le premier tour lancé0,00 sÉcart moyen entre les tours0,84 sNi classement ni points : Inès regarde le chrono et la régularité.
+    radio · ines : Tour lancé. À partir de maintenant, tout compte.
+    radio · ines : Plus tard au freinage. Non, tu fermes trop vite.
+    radio · sam : Les pneus sont à température. Tu peux attaquer.
+    radio · ines : Même tour, encore. C'est la régularité que je regarde.
+    radio · ines : Dernier tour lancé. Fais-le comme le précédent.
+    scène suivante : « inv · LE PADDOCK 1 / 5 Toucher pour continuer ▸ »
+  Vieux béton : oldcon · legends · 16 voiture(s) · départ P13 · 12 tours · ciel night · finished · séance {"og":0,"ol":3,"of":16,"os":13} · tendance {"o":1,"v":0}
+    écran : HISTOIRE | Soirée à Vieux béton · Legends | Départ · arrivée | 13e · 16e | Places perdues au premier tour | 3 | Places reprises ensuite | 0 | L'objectif était de finir. Le reste, c'est pour Marcel.
+    radio · marcel : Libre à l'intérieur… ne ferme pas la porte… voiture à l'extérieur.
+    radio · marcel : Le pare-chocs sert à pousser, pas à démolir.
+    radio · marcel : Mi-course. Regarde la poussière : là où elle est grise, ça glisse.
+    radio · marcel : Dernier tour. Personne ne t'attendra.
+    scène suivante : « inv · OVALE COURT, DE NUIT 1 / 4 Toucher pour continuer ▸ »
+  heat 8 voitures, 4 tours, départ P1 → finished, 8/8 → lcq
+  lcq 6 voitures, 4 tours, départ P5 → finished, 6/6 → main (provisoire)
+  main 15 voitures, 12 tours, départ P15 → finished, manche 1
+  après la soirée : manche 1 enregistrée, finale A 15 voitures, non qualifiés 1, pilotes avec des points 15
+9. Endurance (vraies courses)
+  24 Heures des Peupliers : sarthe · hyper · 22 voitures {"0:hyper":7,"1:proto":7,"2:gt":8} · 17 tours (environ 1711 s) · relais me,mate,me, changements aux tours 6,11 · Viktor Halden, Téo Brandt
+    60 s · tour 1 · relais 1 (me) · 15:47 jour · arrêts 0 · essence 80.3 · pneus 0.054 · dégâts 0 · hyper
+    661 s · tour 7 · relais 2 (mate) · 00:15 nuit · arrêts 1 · essence 84.2 · pneus 0.097 · dégâts 0 · hyper
+    1235 s · tour 12 · relais 3 (me) · 08:15 jour · arrêts 2 · essence 85.1 · pneus 0.079 · dégâts 0 · hyper
+  arrivée : finished · 1776 s de course · P1 (classe P1) · relais faits 2 · temps de conduite toi 1170 s, Noa 584 s · tranches de nuit 5, de jour 16 · 63 s de calcul
+  écran d'arrivée : ENDURANCEPlace dans la classe Hypercar1erRelais faits2 / 2Temps de conduite · toi19:30Temps de conduite · Noa Lemaire9:44
+    radio · sam : Quinze heures. Vingt-quatre heures devant nous, en accéléré. Le premier relais est à toi.
+    radio · berenice : Les GT sont lentes dans les virages rapides. Attends la ligne droite pour les doubler.
+    radio · sam : Noa roule bien. La nuit est là. Garde tes yeux au repos pour ton relais.
+    radio · berenice : Dernier tour. Le soleil s'est couché, puis levé, pendant ta course. Ramène-la.
+  Prototypes, course de nuit : ring (p_night) · 6 tours · départ 20 h, 4 h en accéléré · ciel dusk · {"0:proto":12,"1:gt":10} · scène de grille jouée
+    30 s · tour 1 · relais 1 (me) · 20:10 jour · arrêts 0 · essence 88.2 · pneus 0.036 · dégâts 0 · proto
+    271 s · tour 3 · relais 2 (mate) · 21:36 nuit · arrêts 1 · essence 88.4 · pneus 0.017 · dégâts 0 · proto
+    536 s · tour 5 · relais 3 (me) · 23:12 nuit · arrêts 2 · essence 67.4 · pneus 0.058 · dégâts 0 · proto
+  arrivée : finished · P10 (classe P10) · relais faits 2 · nuit 13 tranches sur 16 · 36 s de calcul
+Tout est bon · 532 s

@@ -1,0 +1,33 @@
+A. Carrières de 5 saisons simulées (pilote fort qui monte, pilote moyen qui reste)
+  kart · fort     filière kart → freg → fe → gp · S1 kart Rég P4 · S2 kart Nat P1 [freg · Volta Motorsport · 1 an(s) · 2e] · S3 freg Rég P1 [fe · Volta Motorsport · 2 an(s) · 2e] · S4 fe Rég P1 [gp · Volta Motorsport · 3 an(s) · 2e] · S5 gp Rég P1 [gp · Volta Motorsport · 2 an(s) · 1er]
+    duel coéquipier S1 : qualif 2-3, courses 3-2, statut 1 · dév. gagnés 120 pts, dépensés 120 (10 pièces) · victoires 27 · gains 358960 · dépenses 0
+  kart · moyen    filière kart · S1 kart Rég P5 · S2 kart Nat P3 [kart · Volta Motorsport · 1 an(s) · 1er] · S3 kart Éli P3 [kart · Volta Motorsport · 1 an(s) · 1er] · S4 kart Éli P3 [kart · Volta Motorsport · 1 an(s) · 1er] · S5 kart Éli P4 [kart · Volta Motorsport · 2 an(s) · 1er]
+    duel coéquipier S1 : qualif 0-5, courses 1-4, statut 2 · dév. gagnés 100 pts, dépensés 96 (6 pièces) · victoires 0 · gains 55610 · dépenses 0
+  late · fort     filière late → truck → stock · S1 late Rég P3 [late · Volta Motorsport · 2 an(s) · 2e] · S2 late Nat P1 [truck · Volta Motorsport · 1 an(s) · 2e] · S3 truck Rég P1 [stock · Volta Motorsport · 2 an(s) · 2e] · S4 stock Rég P1 [stock · Volta Motorsport · 1 an(s) · 1er] · S5 stock Nat P1 [stock · Volta Motorsport · 2 an(s) · 1er]
+    duel coéquipier S1 : qualif 3-3, courses 2-3, statut 2 · dév. gagnés 136 pts, dépensés 120 (10 pièces) · victoires 29 · gains 324840 · dépenses 0
+  late · moyen    filière late · S1 late Rég P3 · S2 late Nat P4 [late · Volta Motorsport · 1 an(s) · 1er] · S3 late Éli P6 [late · Volta Motorsport · 2 an(s) · 1er] · S4 late Éli P3 · S5 late Éli P3 [late · Volta Motorsport · 2 an(s) · 1er]
+    duel coéquipier S1 : qualif 0-6, courses 1-5, statut 2 · dév. gagnés 120 pts, dépensés 120 (7 pièces) · victoires 0 · gains 110850 · dépenses 0
+  gt · fort       filière gt → endu → hyper · S1 gt Rég P2 [endu · Volta Motorsport · 2 an(s) · 2e] · S2 endu Rég P1 [hyper · Volta Motorsport · 1 an(s) · 2e] · S3 hyper Rég P1 [hyper · Volta Motorsport · 2 an(s) · 1er] · S4 hyper Nat P1 [hyper · Volta Motorsport · 2 an(s) · 1er] · S5 hyper Éli P1 [hyper · Volta Motorsport · 2 an(s) · 1er]
+    duel coéquipier S1 : qualif 6-0, courses 5-1, statut 1 · dév. gagnés 104 pts, dépensés 84 (7 pièces) · victoires 22 · gains 690120 · dépenses 0
+  gt · moyen      filière gt · S1 gt Rég P4 · S2 gt Nat P3 [gt · Volta Motorsport · 2 an(s) · 1er] · S3 gt Éli P4 · S4 gt Éli P3 [gt · Volta Motorsport · 2 an(s) · 1er] · S5 gt Éli P4
+    duel coéquipier S1 : qualif 6-0, courses 6-0, statut 1 · dév. gagnés 120 pts, dépensés 120 (7 pièces) · victoires 0 · gains 392660 · dépenses 0
+  midget · fort   filière midget → mod → sprint · S1 midget Rég P2 [mod · Volta Motorsport · 3 an(s) · 2e] · S2 mod Rég P3 [mod · Volta Motorsport · 1 an(s) · 1er] · S3 mod Nat P1 [sprint · Volta Motorsport · 2 an(s) · 2e] · S4 sprint Rég P2 [sprint · Volta Motorsport · 2 an(s) · 1er] · S5 sprint Nat P1 [sprint · Volta Motorsport · 2 an(s) · 1er]
+    duel coéquipier S1 : qualif 6-0, courses 5-1, statut 1 · dév. gagnés 120 pts, dépensés 120 (10 pièces) · victoires 23 · gains 175750 · dépenses 0
+  midget · moyen  filière midget · S1 midget Rég P3 · S2 midget Nat P4 [midget · Volta Motorsport · 1 an(s) · 1er] · S3 midget Éli P3 [midget · Volta Motorsport · 3 an(s) · 1er] · S4 midget Éli P1 · S5 midget Éli P1
+    duel coéquipier S1 : qualif 0-6, courses 0-6, statut 2 · dév. gagnés 120 pts, dépensés 120 (7 pièces) · victoires 1 · gains 151990 · dépenses 0
+  rx · fort       filière rx · S1 rx Rég P1 [rx · Volta Motorsport · 3 an(s) · 1er] · S2 rx Nat P1 [rx · Volta Motorsport · 1 an(s) · 1er] · S3 rx Éli P1 [rx · Volta Motorsport · 2 an(s) · 1er] · S4 rx Éli P3 [rx · Volta Motorsport · 2 an(s) · 1er] · S5 rx Éli P1 [rx · Volta Motorsport · 2 an(s) · 1er]
+    duel coéquipier S1 : qualif 0-0, courses 5-0, statut 1 · dév. gagnés 100 pts, dépensés 96 (6 pièces) · victoires 20 · gains 231580 · dépenses 0
+  rx · moyen      filière rx · S1 rx Rég P1 · S2 rx Nat P1 [rx · Volta Motorsport · 2 an(s) · 1er] · S3 rx Éli P1 · S4 rx Éli P1 [rx · Volta Motorsport · 1 an(s) · 1er] · S5 rx Éli P1 [rx · Volta Motorsport · 1 an(s) · 1er]
+    duel coéquipier S1 : qualif 0-0, courses 5-0, statut 1 · dév. gagnés 100 pts, dépensés 96 (6 pièces) · victoires 21 · gains 235750 · dépenses 0
+B. Migration des 5 sauvegardes de test (v3 et v4 → v5)
+  v3 carriere.json    ok · 1 carrière(s) · crédits 5 · stock · argent 2500 → réputation 9→10
+  v3 histoire.json    ok · 1 carrière(s) · crédits 0 · histoire intacte
+  v3 manager.json     ok · 1 carrière(s) · crédits 5 · gt · ex-manager → pilote · argent 3250 → réputation 10→11
+  v3 patron.json      ok · 1 carrière(s) · crédits 500 · stock · ex-patron → pilote 1er de 1 · argent 250000 → réputation 10→35
+  v3 reglages.json    ok · 0 carrière(s) · crédits 0
+  v4 carriere.json    ok · 1 carrière(s) · crédits 5 · stock · argent 2500 → réputation 9→10
+  v4 histoire.json    ok · 1 carrière(s) · crédits 0 · histoire intacte
+  v4 manager.json     ok · 1 carrière(s) · crédits 5 · gt · ex-manager → pilote · argent 3250 → réputation 10→11
+  v4 patron.json      ok · 1 carrière(s) · crédits 500 · stock · ex-patron → pilote 1er de 1 · argent 250000 → réputation 10→35
+  v4 reglages.json    ok · 0 carrière(s) · crédits 0
+TOUT PASSE · 192 s
