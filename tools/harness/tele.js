@@ -44,7 +44,7 @@ async function partA(br, D) {
     if (!s.intro) break;
     if (!seen.includes(s.k)) {
       seen.push(s.k);
-      if (SHOTS) { const w = s.k === 'grid' ? 3.5 : 0.6; await step(page, w); sec += w;          // la grille se remplit rangée par rangée : capture à mi-plan await page.evaluate(() => NASDES.Game.render()); await page.screenshot({ path: path.join(SHOTS, 'avant-course-' + D.id + '-' + s.k + '.jpg'), type: 'jpeg', quality: 80 }); }
+      if (SHOTS) { const w = s.k === 'grid' ? 3.5 : 0.6; await step(page, w); sec += w; /* la grille se remplit rangée par rangée : capture à mi-plan */ await page.evaluate(() => NASDES.Game.render()); await page.screenshot({ path: path.join(SHOTS, 'avant-course-' + D.id + '-' + s.k + '.jpg'), type: 'jpeg', quality: 80 }); }
     }
     if (Math.abs(s.px - s0.px) + Math.abs(s.pz - s0.pz) > 0.05) moved = true;
     if (s.Rt > 0) rt = true;
