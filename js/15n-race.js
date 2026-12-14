@@ -186,12 +186,6 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
       G2.flagBanner = { txt: T('DRAPEAU VERT !'), cls: 'go', until: G2.time + 2 }; Sound.beep(920, 0.5, 0.3);
     }
   };
-  /* après les qualifications, la grille est refaite en double file : en karting on la remet en file indienne */
-  const rg = Rules.regrid; Rules.regrid = function (G2, order) {
-    rg.call(this, G2, order);
-    if (Starts.mode(G2) === 'single') Starts.kartGrid(G2);
-    G2.gridSlots = G2.cars.filter((c) => !c.absent).map((c) => ({ c, s: c.dist, lat: c.pj.lat, k: c.rank }));          // le tour de formation ramène chacun à sa place de qualification (avant : à la place d'avant les qualifs)
-  };
   /* le drapeau vert ne tombe qu'après un vrai tour de lancement (le premier a presque bouclé le tour) */
   const gfs = Rules.greenFlag; Rules.greenFlag = function (G2) {
     const R = G2.race;

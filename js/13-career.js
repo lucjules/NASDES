@@ -52,21 +52,24 @@ const Career = (() => {
     }
     return standings(d).map((r) => r.id);
   }
-  /* enregistre le résultat d'une manche : `order` = voitures classées (joueur compris) ; renvoie le résumé pour l'écran de résultats */
-  function record(d, order, v) {
-    const wasZero = standings(d).every((r) => r.p === 0), before0 = rankOf(d, 0), fin = order.filter((c) => !c.out), rk = {};
-    fin.forEach((c, i) => { rk[c.id] = i + 1; });
+  /* enregistre le résultat d'une manche : `order` = voitures classées (joueur compris) ; renvoie le résumé pour l'écran de résultats
+     R4 : barème de la série (Weekend.points, 15zze-weekend.js) ; kind 'sprint' : barème du sprint, ni victoire ni podium comptés, la manche
+     n'avance pas. Abandons : 0 point, ou classés après les arrivants (stock-cars, Indy, terre, derby). Carrières de l'Histoire : ancien barème. */
+  function record(d, order, v, kind) {
+    const wasZero = standings(d).every((r) => r.p === 0), before0 = rankOf(d, 0), fin = order.filter((c) => !c.out), rk = {}, all = {};
+    fin.forEach((c, i) => { rk[c.id] = i + 1; }); order.forEach((c, i) => { all[c.id] = c.out ? fin.length + order.slice(0, i).filter((o) => o.out).length + 1 : rk[c.id]; });
+    const sprint = kind === 'sprint', wk = typeof Weekend !== 'undefined' && Weekend.on(d), mult = sprint ? 1 : (v && v.pts) || 1;
     let mine = 0, rivalPts = 0, rivalRank = 0;
     for (const c of order) {
-      const out = !!c.out, r = d.table[c.id], pts = racePoints(rk[c.id], out, v.pts);
-      r.p += pts; if (!out && rk[c.id] === 1) r.w++; if (!out && rk[c.id] <= 3) r.t++; if (out) r.d++;
+      const out = !!c.out, r = d.table[c.id], pts = wk ? Math.round(Weekend.points(d.cat, sprint ? 'sprint' : 'race', all[c.id], out) * mult) : racePoints(rk[c.id], out, sprint ? mult * 0.35 : mult);
+      r.p += pts; if (!sprint) { if (!out && rk[c.id] === 1) r.w++; if (!out && rk[c.id] <= 3) r.t++; if (out) r.d++; }
       if (c.id === 0) mine = pts;
       if (c.id === d.rival) { rivalPts = pts; rivalRank = out ? 0 : rk[c.id]; }
     }
-    d.round = Math.min(races(d), d.round + 1);
+    if (!sprint) d.round = Math.min(races(d), d.round + 1);
     const me = order.find((c) => c.id === 0), myRank = me && !me.out ? rk[0] : 0;
     const after = rankOf(d, 0);
-    return { rank: myRank, pts: mine, before: wasZero ? after : before0, after, rivalPts, rivalRank, rivalAhead: !!(rivalRank && (!myRank || rivalRank < myRank)), done: d.round >= races(d) };
+    return { rank: myRank, pts: mine, before: wasZero ? after : before0, after, rivalPts, rivalRank, rivalAhead: !!(rivalRank && (!myRank || rivalRank < myRank)), done: !sprint && d.round >= races(d), sprint };
   }
   /* adaptation automatique : une bonne série durcit légèrement les adversaires, une mauvaise série les assouplit */
   function coach(d, rank, enabled) {

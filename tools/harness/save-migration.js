@@ -3,7 +3,7 @@
 /* Banc de migration de sauvegarde (refonte R0) : chaque sauvegarde de test (v3, tools/harness/fixtures/saves-v3) est chargée
    par la version actuelle du jeu. Vérifie :
    1. aucune erreur de page, aucune note de sauvegarde abîmée ;
-   2. sans perte : la sauvegarde convertie, une fois retirés les blocs neufs (v, careers[].dc, garage), est IDENTIQUE à la v3 nettoyée
+   2. sans perte : la sauvegarde convertie, une fois retirés les blocs neufs (v, careers[].dc, careers[].wk, garage), est IDENTIQUE à la v3 nettoyée
       par l'ancienne version (champ par champ) ;
    3. la copie brute de la v3 est gardée sous la clé « .v3 » ;
    4. idempotence : exporter puis réimporter la v4 redonne exactement la même v4 ;
@@ -43,7 +43,7 @@ const diff = (a, b, p, out) => {
     if (r.bak !== raw) pb.push('copie .v3 absente ou différente');
     if (!r.re.ok) pb.push('réimport refusé : ' + r.re.error);
     pb.push(...diff(r.ex, r.ex2, 'idempotence', []));
-    const strip = JSON.parse(JSON.stringify(r.ex)); delete strip.garage; strip.v = 3; for (const c of strip.careers) delete c.dc;
+    const strip = JSON.parse(JSON.stringify(r.ex)); delete strip.garage; strip.v = 3; for (const c of strip.careers) { delete c.dc; delete c.wk; }          // R4 : week-end en cours (wk), bloc neuf
     /* la v3 de référence : la même sauvegarde lue puis exportée par l'ancienne version */
     pb.push(...diff(strip, v3ref, 'sans perte', []));
     for (const c of r.ex.careers) {

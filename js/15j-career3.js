@@ -66,7 +66,7 @@ Object.assign(Game, {
     $('hubMoney').innerHTML = fmtMoney(cr.money) + (cr.debt ? '<small class="neg">' + T('dette {m}', { m: fmtMoney(cr.debt) }) + '</small>' : '');
     const n = Career2.unread(cr);
     $('hubTabs').innerHTML = HUB_TABS.map(([id, t]) => '<div class="qtab' + (id === this.hubTab ? ' on' : '') + '" data-ht="' + id + '" role="tab">' + T(t) + (id === 'msgs' && n ? ' <i class="nbadge">' + n + '</i>' : '') + '</div>').join('');
-    $('hubGo').firstChild.textContent = T(cr.round === 0 ? 'LANCER LA SAISON' : 'COURSE') + ' ';
+    $('hubGo').firstChild.textContent = T(cr.round === 0 && !(cr.wk && cr.wk.done.length) ? 'LANCER LA SAISON' : Weekend.on(cr) ? Weekend.goLabel(cr) : 'COURSE') + ' ';          // R4 : course sprint, course ou duels
     const tab = this.hubTab;
     this.panelHome();
     if (tab === 'next') $('hubBody').innerHTML = this.hubNextHtml();
@@ -92,15 +92,16 @@ Object.assign(Game, {
     const S = this.profile.setup, chip = (key, val, cur, t) => '<div class="chip' + (val === cur ? ' on' : '') + '" data-hx="' + key + ':' + val + '" role="button">' + t + '</div>';
     const qualy = Save.ceff(cr, 'qualy'), aid = (k) => { const SS = SETTINGS.find((s) => s.key === k); return '<div class="srow"><div class="sl"><b>' + T(SS.label) + '</b></div><div class="qchips">' + chip('aid-' + k, -1, cr.aids[k], T('Comme dans Réglages')) + SS.opts.map((o, i) => chip('aid-' + k, i, cr.aids[k], T(o))).join('') + '</div></div>'; };
     let L = '<div class="hcard"><div class="hvenue">' + trackSvg(v.track, 'trk') + '<div><div class="qpname">' + escH(v.name) + '</div><div class="qpsub">' + escH(T(TRACKS[v.track].name) + ' · ' + Math.round(TRACKS[v.track].len / 10) / 100 + ' km') + '</div></div></div><div class="tags">' + tags + '</div>' +
-      (v.note ? '<div class="note">' + escH(T(v.note)) + '</div>' : '') + '<div class="note">' + (cr.round === 0 ? T('Départ : tirage au sort') : T('Départ : classement du championnat ({n})', { n: ord(myRank) })) + '</div></div>';
+      (v.note ? '<div class="note">' + escH(T(v.note)) + '</div>' : '') + '<div class="note">' + (Weekend.on(cr) && cr.wk && cr.wk.grid && cr.wk.r === cr.round && cr.wk.s === cr.season ? T('Départ : {n} (grille du week-end)', { n: ord(this.player.rank) }) : cr.round === 0 ? T('Départ : tirage au sort') : T('Départ : classement du championnat ({n})', { n: ord(myRank) })) + '</div></div>';
     if (cr.ez && cr.season === 1 && cr.round === 0) L = '<div class="hcard hwelcome"><h3>' + T('TA PREMIÈRE COURSE') + '</h3><div class="note">' + T('Pour bien commencer : fais quelques tours en essais libres pour découvrir le circuit, puis lance la course. Les réglages, les gommes et les contrats peuvent attendre.') + '</div></div>' + L;
-    L += '<div class="hcard"><h3>' + T('LE WEEK-END') + '</h3>' +
-      '<div class="wkstep"><b>1</b><div><span>' + T('Essais libres') + '</span><small>' + T('Facultatif : 5 tours seul en piste pour apprendre le circuit.') + '</small></div><div class="chip" data-hx="practice" role="button">' + T('Rouler ▸') + '</div></div>' +
-      '<div class="wkstep"><b>2</b><div><span>' + T('Réglages de la voiture') + '</span><small>' + T('Aéro, pressions, rapports… pour ce circuit.') + '</small></div><div class="chip" data-hx="setup" role="button">' + T('Ouvrir ▸') + '</div></div>' +
-      '<div class="wkstep"><b>3</b><div><span>' + T('Stratégie') + '</span><small>' + T('Gommes au départ') + '</small></div><div class="qchips">' + COMP.map((c, i) => chip('comp', i, S.comp, T(c.name))).join('') + '</div></div>' +
-      (Phys.fuel || cr.phys ? '<div class="wkstep"><b></b><div><span></span><small>' + T('Carburant au départ') + '</small></div><div class="qchips">' + [4, 6, 8, 10].map((f) => chip('fuel', f, S.fuel, f * 10 + ' %')).join('') + '</div></div>' : '') +
-      '<div class="wkstep"><b>4</b><div><span>' + T('Qualifications') + '</span><small>' + T(qualy ? 'Un tour lancé avant la course : il fixe ta place sur la grille.' : 'Pas de qualifications avec tes règles : grille selon le championnat.') + '</small></div></div>' +
-      '<div class="wkstep"><b>5</b><div><span>' + T('Course') + '</span><small>' + T('{n} tours', { n: v.laps }) + '</small></div></div></div>';
+    const fuelRow = Phys.fuel || cr.phys ? '<div class="wkstep"><b></b><div><span></span><small>' + T('Carburant au départ') + '</small></div><div class="qchips">' + [4, 6, 8, 10].map((f) => chip('fuel', f, S.fuel, f * 10 + ' %')).join('') + '</div></div>' : '';
+    const prep = '<div class="wkstep"><b>·</b><div><span>' + T('Réglages de la voiture') + '</span><small>' + T('Aéro, pressions, rapports… pour ce circuit.') + '</small></div><div class="chip" data-hx="setup" role="button">' + T('Ouvrir ▸') + '</div></div>' +
+      '<div class="wkstep"><b>·</b><div><span>' + T('Stratégie') + '</span><small>' + T('Gommes au départ') + '</small></div><div class="qchips">' + COMP.map((c, i) => chip('comp', i, S.comp, T(c.name))).join('') + '</div></div>' + fuelRow;
+    if (Weekend.on(cr)) L += this.wkCardHtml().replace(/<\/div>$/, prep + '</div>');          // R4 : programme du week-end au format de la série
+    else L += '<div class="hcard"><h3>' + T('LE WEEK-END') + '</h3>' +
+      '<div class="wkstep"><b>1</b><div><span>' + T('Essais libres') + '</span><small>' + T('Facultatif : 5 tours seul en piste pour apprendre le circuit.') + '</small></div><div class="chip" data-hx="practice" role="button">' + T('Rouler ▸') + '</div></div>' + prep +
+      '<div class="wkstep"><b>2</b><div><span>' + T('Qualifications') + '</span><small>' + T(qualy ? 'Un tour lancé avant la course : il fixe ta place sur la grille.' : 'Pas de qualifications avec tes règles : grille selon le championnat.') + '</small></div></div>' +
+      '<div class="wkstep"><b>3</b><div><span>' + T('Course') + '</span><small>' + T('{n} tours', { n: v.laps }) + '</small></div></div></div>';
     L += '<details class="hcard hfold"' + (this.hubFold ? ' open' : '') + '><summary><h3>' + T('POUR CETTE COURSE') + '</h3><small>' + T('Niveau des adversaires, aides, caméra') + '</small></summary><div class="srow"><div class="sl"><b>' + T('Niveau des adversaires') + ' : <span id="hubSkillV">' + cr.skill + ' · ' + skillName(cr.skill) + '</span></b><small>' + T('Plus dur, plus de gains ; plus facile, moins.') + '</small></div><input type="range" id="hubSkill" class="qrange" min="0" max="100" step="1" value="' + cr.skill + '" aria-label="' + T('Niveau des adversaires') + '"></div>' + aid('assist') + aid('autogas') + aid('hint') + (() => { const SS = SETTINGS.find((s) => s.key === 'cam'); return '<div class="srow"><div class="sl"><b>' + T('Caméra') + '</b><small>' + T('Ton réglage habituel ; C pour en changer en course.') + '</small></div><div class="qchips">' + SS.opts.map((o, i) => chip('cam', i, Save.opt.cam, T(o))).join('') + '</div></div>'; })() + '</details>';          // replié par défaut : le premier écran était trop chargé
     let R = '<div class="hcard"><h3>' + T('CONTRATS DE LA MANCHE') + '</h3>' + this.sponsors.map((o) => '<div class="sp t' + o.tier + '"><div><b>' + o.brand + '</b><span>' + o.text + '</span></div><em>+' + fmtMoney(o.reward) + '</em></div>').join('') + '</div>';
     if (cr.contract) R += '<div class="hcard"><h3>' + T('CONTRAT DE SAISON') + '</h3><div class="sp t2"><div><b>' + T(cr.contract.brand) + '</b><span>' + cr.contract.text + ' · ' + Career.contractProgress(cr) + '</span></div><em>+' + fmtMoney(cr.contract.reward) + '</em></div></div>';
@@ -124,6 +125,9 @@ Object.assign(Game, {
   hubAct(a, el) {
     const cr = this.career, [k, v] = a.split(/:(.*)/), S = this.profile.setup;
     if (k === 'practice') { this.startPractice(); return; }
+    if (k === 'wkfp') { Weekend.state(cr).done.push(+v); this.persist(); this.startPractice(); return; }          // R4 : essais libres du week-end
+    if (k === 'wksim') { this.wkSim(+v); return; }
+    if (k === 'setup' && Weekend.on(cr) && Weekend.state(cr).parc) { this.toast(T('Parc fermé : réglages bloqués jusqu\'à la course'), 2200); return; }
     if (k === 'setup') { this.showSetup(); return; }
     if (k === 'garage') { this.hideHub(); this.showGarage(); return; }
     if (k === 'paint') { this.openPanel('paint', () => this.renderHub()); return; }

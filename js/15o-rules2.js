@@ -6,8 +6,6 @@
    embrayage au départ arrêté (option, boîte manuelle) · ordres d'équipe · IA adaptative · erreurs de l'IA réglables ·
    pneus détaillés en Simulation (3 zones de température, grainage).
    ===================================================================== */
-const SPRINT_CATS = ['gp', 'gt', 'indy', 'hyper'];
-const isSprintRound = (c) => !!c && SPRINT_CATS.includes(c.cat) && c.round % 4 === 2 && c.round < Career.races(c) - 1;
 
 Object.assign(Game, {
   /* ---------- drapeau rouge : gros accident (4 voitures arrêtées ou plus) ---------- */
@@ -78,7 +76,7 @@ Rules.WHY.limits = 'limites de piste';
     for (const c of G.cars) { if (c.absent || c === G.player || Q.saved[c.idx]) continue; const sk = c.ai ? c.ai.skill : 0.6, pace = Diff.pace * (c.ai && c.ai.pace ? c.ai.pace : 1); m.set(c, ref * (1 + 0.045 * (1 - sk)) / pace * (1 + (rng() - 0.5) * 0.01) * (1 - 0.002 * stage)); }
     return (Q.ko[stage] = m);
   };
-  const cutoffs = (n) => { const out1 = Math.max(1, Math.floor(n * 0.27)), out2 = Math.max(1, Math.floor(n * 0.27)); return { q2: n - out1, q3: n - out1 - out2 }; };
+  const cutoffs = (n) => Weekend.cutoffs(n);          // R4 : une seule règle (15zze-weekend.js)
   /* rang du joueur dans la partie : parmi ceux encore en lice */
   function koPlace(G, stage, myT) {
     const Q = G.qualy, all = [...koTimes(G, 1).keys()], n = all.length + 1, cut = cutoffs(n);
@@ -89,7 +87,7 @@ Rules.WHY.limits = 'limites de piste';
     return { rank, size, through: rank <= keep };
   }
   Qualy.update = function (G, dt) {
-    const Q = G.qualy, p = G.player; if (!Q) return; const fmt = Save.opt.qualyFmt || 0;
+    const Q = G.qualy, p = G.player; if (!Q) return; const fmt = Qualy.fmt(G);
     Q.t += dt; const d = p.dist, v = Math.max(1, Math.hypot(p.vx, p.vz));
     if (Q.phase === 'out' && d >= 0) { Q.phase = 'lap'; Q.t0 = G.time; Q.n = 0; Q.best = Infinity; Q.stage = 1; Q.stageT = {}; }
     else if (Q.phase === 'lap') {
@@ -109,12 +107,12 @@ Rules.WHY.limits = 'limites de piste';
     this.render(G);
   };
   const rd = Qualy.render; Qualy.render = function (G) {
-    const Q = G.qualy, fmt = Save.opt.qualyFmt || 0; if (!Q || Q.phase !== 'lap' || !fmt) return rd.call(this, G);
+    const Q = G.qualy, fmt = Qualy.fmt(G); if (!Q || Q.phase !== 'lap' || !fmt) return rd.call(this, G);
     const el = $('qyTxt'), txt = fmt === 1 ? T('Séance : tour {n}/{m} · {t}', { n: Q.n + 1, m: N_SESSION, t: fmtTime(Q.time) }) + (isFinite(Q.best) ? ' · ' + T('meilleur {b}', { b: fmtTime(Q.best) }) : '') : T('Élimination · Q{s} : {t}', { s: Q.stage, t: fmtTime(Q.time) });
     if (el._t !== txt) { el._t = txt; el.textContent = txt; }
   };
   const fin = Qualy.finish; Qualy.finish = function (G, skipped) {
-    const Q = G.qualy, fmt = Save.opt.qualyFmt || 0; if (!Q || Q.phase === 'over' || fmt !== 2 || skipped || !Q.stageT || !Q.stageT[1]) return fin.call(this, G, skipped);
+    const Q = G.qualy, fmt = Qualy.fmt(G); if (!Q || Q.phase === 'over' || fmt !== 2 || skipped || !Q.stageT || !Q.stageT[1]) return fin.call(this, G, skipped);
     Q.phase = 'over'; const p = G.player;
     G.cars.forEach((c, i) => { c.gone = Q.saved[i]; c.group.visible = !c.gone; }); Object.assign(p, Q.keep); p.resetDamage();
     const all = [...koTimes(G, 1).keys(), p], n = all.length, cut = cutoffs(n), tOf = (c, s) => (c === p ? (Q.stageT[s] != null ? Q.stageT[s] : Infinity) : koTimes(G, s).get(c));
@@ -155,21 +153,9 @@ Rules.WHY.limits = 'limites de piste';
     this.pitPicker();
   };
   /* qualifications au choix : la grille arrive des formats 1 et 2 par la même fonction */
-  /* week-end sprint (carrière) : course courte (35 % de la distance), points ×0,35, la manche n'avance pas */
-  const lp = Rules.laps; Rules.laps = function (G2, career) { const l = lp.call(this, G2, career); return career && G2.sprintRun ? Math.max(3, Math.round(l * 0.35)) : l; };
-  const rec = Career.record; Career.record = function (d, order, v) {
-    if (!Game.sprintRun) return rec.call(this, d, order, v);
-    const r = rec.call(this, d, order, Object.assign({}, v, { pts: v.pts * 0.35 })); d.round = Math.max(0, d.round - 1); d.sprintDone = { s: d.season, r: d.round }; r.done = false; r.sprint = true; return r;
-  };
-  const bg = G.beginRace; G.beginRace = function () {
-    const cr = this.mode === 'career' && this.career;
-    this.sprintRun = !!(cr && isSprintRound(cr) && !(cr.sprintDone && cr.sprintDone.s === cr.season && cr.sprintDone.r === cr.round));
-    return bg.call(this);
-  };
+  /* week-end sprint : R4, moteur du week-end (15zze-weekend.js) ; les surcouches Rules.laps, Career.record et beginRace sont retirées */
   const sr = G.startRace; G.startRace = function (seed) {
     const r = sr.call(this, seed), cr = this.mode === 'career' && this.career;
-    if (!cr) this.sprintRun = false;
-    if (this.sprintRun) this.flagBanner = { txt: T('COURSE SPRINT'), cls: 'fin', until: this.time + 2.4 };
     // lest des vainqueurs : 10 kg par victoire de la saison (50 kg au plus)
     if (cr && Save.opt.ballast) for (const c of this.cars) { if (c.absent) continue; const w = (cr.table[c.id] && cr.table[c.id].w) || 0, kg = Math.min(50, 10 * w); if (kg) { c.mass += kg; c.inertia = carInertia(c); c.P.accel *= 1 - kg / 2400; } }
     // grille inversée partielle : les 8 premiers de la grille dans l'ordre inverse (sans qualifications)
@@ -205,17 +191,5 @@ Rules.WHY.limits = 'limites de piste';
     st(car, h); if (!Phys.mode || car !== (typeof Game !== 'undefined' && Game.player)) return;
     const comp = COMP[car.comp] || COMP[1], cold = (car.tt || 0) < (comp.topt || 90) - 14, slide = Math.abs(car.vl || 0) > 1.6 || Math.abs(car.aLat || 0) > 18;
     car.grain = clamp((car.grain || 0) + (cold && slide ? 0.05 * h : -0.012 * h), 0, 1);           // le grainage disparaît en roulant proprement
-  };
-}
-
-/* ---------- QG : week-end sprint ---------- */
-{
-  const lc = Game.lifeCards; Game.lifeCards = function () {
-    const cr = this.career, sp = isSprintRound(cr), done = sp && cr.sprintDone && cr.sprintDone.s === cr.season && cr.sprintDone.r === cr.round;
-    return (sp ? '<div class="hcard"><h3>' + T('WEEK-END SPRINT') + '</h3><div class="note">' + T(done ? 'Course sprint courue : place à la course principale.' : 'D\'abord une course sprint (35 % de la distance, points ×0,35), puis la course principale.') + '</div></div>' : '') + lc.call(this);
-  };
-  const rh = Game.renderHub; Game.renderHub = function () {
-    rh.call(this); const cr = this.career; if (!cr || !isSprintRound(cr)) return;
-    const done = cr.sprintDone && cr.sprintDone.s === cr.season && cr.sprintDone.r === cr.round; $('hubGo').firstChild.textContent = T(done ? 'COURSE PRINCIPALE' : 'COURSE SPRINT') + ' ';
   };
 }

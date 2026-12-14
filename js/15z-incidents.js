@@ -329,7 +329,7 @@ let prevIncident = null;
   };
   Rules.yellowPass = function (G2, dt) { Incidents.passCheck(G2, dt); };
   const up = G.update; G.update = function (dt) { up.call(this, dt); try { Incidents.update(this, dt); if (!this.paused) Cones.update(dt, this.cars); } catch (e) { if (!this._incErr) { this._incErr = 1; console.warn(e); } } };          // cônes renversés (04g-barriers.js)
-  const sr = G.startRace; G.startRace = function (seed) { Incidents.clear(this); Cones.restore(); return sr.apply(this, arguments); };          // nouvelle course : cônes relevés
+  /* nouvelle course : incidents effacés, cônes relevés (R4 : au début de Game.startRace) */
   /* bandeau du haut : jaune local près de soi, VSC */
   const hud = G.updateHud; G.updateHud = function (dt) {
     hud.call(this, dt); const R = this.race, p = this.player; if (!p || R.state !== 'green') return;

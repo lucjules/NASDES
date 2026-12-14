@@ -18,7 +18,7 @@
       après la 12e manche), le spotter de l'ovale (messages entendus dans un peloton de short track).
    6. Formats de la vitesse, en vraie course : le Grand Prix de Port-Azur (grille, noms, plateau, radio d'Inès), la
       phase finale générique des carrières qui ne se déclenche plus dans une saison d'histoire (Élite du stock-car et du
-      Grand Prix) mais toujours dans une carrière normale, les pénalités en secondes (ajoutées au temps de course), le faux
+      Grand Prix) mais toujours dans une carrière normale de stock-car (R4 : plus en Grand Prix, format de la série), les pénalités en secondes (ajoutées au temps de course), le faux
       départ (une seule pénalité, en secondes).
    Au point 2, chaque partie répond autrement aux invitations (les deux séances dans un ordre ou dans l'autre, une seule)
    et une sur trois répond d'abord « Je réfléchis » à Odile.
@@ -341,13 +341,13 @@ async function speed(br) {
         const ch = Career2.maybeChase(cr);
         out[key] = { round: cr.round, div: cr.div, chase: ch, kept: before === JSON.stringify(Career.standings(cr).slice(0, 8).map((x) => x.p)) };
         const c2 = JSON.parse(JSON.stringify(cr)); delete c2.storySlot; delete c2.storyKey; c2.chase = []; c2.round = Career.races(c2) - 3;
-        out[key].normal = !!Career2.maybeChase(c2);
+        out[key].normal = !!Career2.maybeChase(c2); out[key].want = !!Weekend.fmtOf(c2.cat).playoffs;          // R4 : phase finale seulement pour les séries qui en ont une (stock-cars), plus en Grand Prix
         H.remove(st.id);
       }
       return out;
     });
-    for (const k in r) console.log('  phase finale générique · ' + k + ' (division ' + r[k].div + ', après la manche ' + r[k].round + ') : ' + (r[k].chase ? 'DÉCLENCHÉE' : 'aucune') + ', points ' + (r[k].kept ? 'gardés' : 'CHANGÉS') + ' · même carrière hors histoire : ' + (r[k].normal ? 'déclenchée' : 'AUCUNE'));
-    for (const k in r) if (r[k].chase || !r[k].kept || !r[k].normal) fail('phase finale générique · ' + k);
+    for (const k in r) console.log('  phase finale générique · ' + k + ' (division ' + r[k].div + ', après la manche ' + r[k].round + ') : ' + (r[k].chase ? 'DÉCLENCHÉE' : 'aucune') + ', points ' + (r[k].kept ? 'gardés' : 'CHANGÉS') + ' · même carrière hors histoire : ' + (r[k].normal ? 'déclenchée' : 'aucune') + (r[k].normal === r[k].want ? ' (attendu)' : ' (ATTENDU : ' + (r[k].want ? 'déclenchée' : 'aucune') + ')'));
+    for (const k in r) if (r[k].chase || !r[k].kept || r[k].normal !== r[k].want) fail('phase finale générique · ' + k);
     if (errs.length) fail('erreurs : ' + errs.slice(0, 3).join(' / '));
     await ctx.close();
   }
