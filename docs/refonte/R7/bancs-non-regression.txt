@@ -13,6 +13,9 @@ R7 · bancs de non-régression (instantané du commit R7, comparé à R6)
 [11:54:25] nav fr 0
 [11:55:00] nav en 0
 [12:11:46] ui fr 0
+[12:34:25] ui en 0
+[12:47:09] ui mob 0
+[12:47:09] TOUTFINI
 
 --- races.js
 40 courses · erreurs : 0 · non finies : 0
@@ -54,4 +57,7 @@ toutes les sauvegardes passent
 TOUT PASSE · 35 s
 TOUT PASSE · 34 s
 
---- ui.js : voir ui-fr.txt, ui-en.txt, ui-mobile.txt
+--- ui.js
+fr : Clics : 457 · chemins en erreur : 0 · boutons sans nom : 0
+en : Clics : 461 · chemins en erreur : 0 · boutons sans nom : 0
+mob : Clics : 292 · chemins en erreur : 0 · boutons sans nom : 0
