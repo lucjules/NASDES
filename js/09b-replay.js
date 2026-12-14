@@ -68,16 +68,16 @@ const BCam = {
 /* ---------- replay : on enregistre la position de chaque voiture 15 fois par seconde, puis on la rejoue (vitesse, caméras, réalisateur automatique) ---------- */
 const Replay = (() => {
   const STEP = 1 / 15, NV = 6, CHUNK = 900, MAXN = 15 * 60 * 25;                  // 1 minute par bloc ; on garde les 25 dernières minutes (audit 6 : avant, plus rien après 25 min, donc pas l'arrivée des courses longues)
-  let chunks = [], n = 0, ncars = 0, acc = 0, events = [], ev0 = 0, savedGone = [];
+  let chunks = [], n = 0, ncars = 0, acc = 0, events = [], ev0 = 0, savedGone = [], base = 0;          // R10 : base = secondes déjà sorties du tampon (les temps forts gardent un temps absolu)
   const on = { v: false };
-  const P = { t: 0, speed: 1, playing: true, cam: 0, focus: 0, fcar: null };
+  const P = { t: 0, speed: 1, playing: true, cam: 0, focus: 0, fcar: null, clips: null, ci: 0, done: false, keep: false };          // R10 : clips = suite d'extraits (résumé, ralenti instantané)
   const prev = [], o1 = {};
-  function reset(cars) { chunks = []; n = 0; acc = 0; ncars = cars.length; events = []; ev0 = 0; on.v = false; for (let i = 0; i < ncars; i++) prev[i] = { x: 0, z: 0, th: 0, v: 0 }; }
+  function reset(cars) { chunks = []; n = 0; acc = 0; base = 0; ncars = cars.length; events = []; ev0 = 0; on.v = false; for (let i = 0; i < ncars; i++) prev[i] = { x: 0, z: 0, th: 0, v: 0 }; }
   function put(cars) {
-    if (n >= MAXN) { chunks.shift(); n -= CHUNK; const d = CHUNK * STEP; for (const e of events) e.t -= d; events = events.filter((e) => e.t >= 0); }          // la plus vieille minute s'en va
+    if (n >= MAXN) { chunks.shift(); n -= CHUNK; const d = CHUNK * STEP; base += d; for (const e of events) e.t -= d; events = events.filter((e) => e.t >= 0); }          // la plus vieille minute s'en va
     const ci = (n / CHUNK) | 0; if (!chunks[ci]) chunks[ci] = new Float32Array(CHUNK * ncars * NV);
-    const base = (n % CHUNK) * ncars * NV, ch = chunks[ci];
-    for (let i = 0; i < ncars; i++) { const c = cars[i], o = base + i * NV; ch[o] = c.x; ch[o + 1] = c.z; ch[o + 2] = c.th; ch[o + 3] = c.gone ? 0 : 1; ch[o + 4] = c.visRoll || 0; ch[o + 5] = c.visLift || 0; }
+    const o0 = (n % CHUNK) * ncars * NV, ch = chunks[ci];
+    for (let i = 0; i < ncars; i++) { const c = cars[i], o = o0 + i * NV; ch[o] = c.x; ch[o + 1] = c.z; ch[o + 2] = c.th; ch[o + 3] = c.gone ? 0 : 1; ch[o + 4] = c.visRoll || 0; ch[o + 5] = c.visLift || 0; }
     n++;
   }
   function record(dt, cars) {                                              // appelé à chaque image de simulation de la course
@@ -95,16 +95,21 @@ const Replay = (() => {
   }
   const length = () => Math.max(0, (n - 1) * STEP);
   const available = () => n >= 30;
-  function start(G) {
+  /* clips (R10) : [{ t0, t1, sp, cam: 'tv' | 'chase' | 'heli', focus }] en temps du tampon ; sans clips, le replay complet */
+  function start(G, clips, keep) {          // keep : ralenti instantané en pleine course, les débris restent (ils décident des drapeaux)
     if (!available()) return false;
-    on.v = true; P.t = 0; P.speed = 1; P.playing = true; P.cam = 0; P.focus = G.player.idx;
+    on.v = true; P.t = 0; P.speed = 1; P.playing = true; P.cam = 0; P.focus = G.player.idx; P.clips = clips && clips.length ? clips : null; P.ci = 0; P.done = false; P.keep = !!keep;
     savedGone = G.cars.map((c) => c.gone);
-    FX.clear(); seek(0, G); return true;
+    if (!keep) FX.clear(); if (P.clips) clipGo(G, 0); else seek(0, G); return true;
+  }
+  function clipGo(G, i) {
+    const c = P.clips[i]; if (!c) return; P.ci = i; P.speed = c.sp || 1; P.playing = true; P.done = false;
+    if (c.focus != null && G.cars[c.focus]) P.focus = c.focus; seek(c.t0, G);
   }
   function stop(G) {
-    if (!on.v) return; on.v = false;
+    if (!on.v) return; on.v = false; P.clips = null; P.done = false;
     G.cars.forEach((c, i) => { c.gone = savedGone[i]; c.group.visible = !c.gone; c.ovRoll = c.ovLift = null; });
-    FX.clear(); if (G.camera) { G.camera.fov = 70; G.camera.updateProjectionMatrix(); }
+    if (!P.keep) FX.clear(); P.keep = false; if (G.camera) { G.camera.fov = 70; G.camera.updateProjectionMatrix(); }
   }
   function seek(t, G) { P.t = clamp(t, 0, length()); ev0 = events.findIndex((e) => e.t >= P.t); if (ev0 < 0) ev0 = events.length; place(G, 0, true); direct(G); }
   /* place les voitures à l'instant courant ; dt > 0 : on en déduit vitesse et accélérations (pour le roulis / cabrage de la caisse) */
@@ -131,7 +136,9 @@ const Replay = (() => {
   /* caméra du replay : 0 = réalisateur automatique, 1 = poursuite, 2 = TV, 3 = hélico */
   function direct(G) {
     const cam = G.camera; let fc = G.cars[P.focus] || G.player;
-    if (P.cam === 0) {
+    const cl = P.clips && P.cam === 0 ? P.clips[P.ci] : null;
+    if (cl) { if (cl.cam === 'heli') BCam.heli(fc, cam, P.t); else if (cl.cam === 'chase') chase(fc, cam); else BCam.tv(fc, cam); }
+    else if (P.cam === 0) {
       let hit = null; for (const e of events) { if (e.vn >= 9 && Math.abs(e.t - P.t) < 2.2) { hit = e; break; } }
       if (hit && G.cars[hit.id]) fc = G.cars[hit.id];
       const phase = Math.floor(P.t / 8) % 3;                                // alternance de plans : TV, poursuite, hélico
@@ -141,13 +148,16 @@ const Replay = (() => {
   }
   function update(dt, G) {
     if (P.playing) {
-      const step = dt * P.speed; P.t += step; if (P.t >= length()) { P.t = length(); P.playing = false; }
+      const step = dt * P.speed; P.t += step; if (P.t >= length()) { P.t = length(); P.playing = false; P.done = true; }
+      const cl = P.clips && P.clips[P.ci];
+      if (cl && P.t >= cl.t1) { if (P.ci + 1 < P.clips.length) { clipGo(G, P.ci + 1); direct(G); return; } P.t = cl.t1; P.playing = false; P.done = true; }
       place(G, step, false);
-      while (ev0 < events.length && events[ev0].t <= P.t) { const e = events[ev0++]; if (P.t - e.t < 0.4) FX.sparks(e.x, 0.6, e.z, e.vx, e.vz, Math.min(14, Math.round(e.vn))); }
+      while (ev0 < events.length && events[ev0].t <= P.t) { const e = events[ev0++]; if (P.t - e.t < 0.4 && !P.keep) FX.sparks(e.x, 0.6, e.z, e.vx, e.vz, Math.min(14, Math.round(e.vn))); }
     }
     direct(G);
   }
-  return { on, P, STEP, reset, record, evt, start, stop, seek, update, available, now, get n() { return n; }, get length() { return length(); }, get events() { return events; } };
+  const bytes = () => chunks.reduce((a, c) => a + (c ? c.byteLength : 0), 0);          // R10 : mémoire du tampon, bornée à MAXN images (25 min)
+  return { on, P, STEP, MAXN, reset, record, evt, start, stop, seek, update, available, now, clipGo, get abs() { return base + now(); }, get base() { return base; }, get bytes() { return bytes(); }, get cap() { return MAXN * ncars * NV * 4; }, get n() { return n; }, get length() { return length(); }, get events() { return events; } };
 })();
 
 /* ---------- mode photo : caméra libre en orbite autour d'une voiture, capture en PNG ---------- */

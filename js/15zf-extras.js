@@ -390,7 +390,7 @@ const Podium = (() => {
   const G = Game;
   // traces et flammes : après la fumée de chaque image
   const es = G.emitSmoke; G.emitSmoke = function (dt) { const r = es.apply(this, arguments); Skid.update(this); Backfire.update(this, dt); return r; };
-  const or = G.openReplay; if (or) G.openReplay = function () { Skid.clear(); return or.apply(this, arguments); };
+  /* R10 : la surcouche de openReplay (traces effacées) est absorbée par Game.openReplay */
   /* R9 : nouvelle course (traces effacées, podium refermé) dans Game.startRace ; podium à l'arrivée dans Game.updateHud ; Entrée dans Game.onEnter */
   G.extrasStart = function () { Podium.end(); this._podDone = false; this._podPrepT = 0; Skid.clear(); };
   const podOk = (g) => { const sp = g.special; return !Duo.on && !(g.career && g.career.mgr && g.mode === 'career') && (!sp || sp.id === 'endu' || sp.id === 'derby') && (g.fieldN || g.cars.length) >= 3 && !g.practice; };

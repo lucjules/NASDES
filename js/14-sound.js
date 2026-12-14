@@ -192,6 +192,7 @@ const SETTINGS = [
   { key: 'tvintro', g: 'hud', label: 'Avant-course télé', hint: 'Survol du circuit, météo, grille, moteurs : passable d\'un appui', opts: ['Non', 'Court', 'Complet'] },
   { key: 'tvgfx', g: 'hud', label: 'Habillage télé', hint: 'Bandeaux en course : bagarres, meilleur tour, pénalités, arrêts, drapeaux', opts: ['Non', 'Oui'] },
   { key: 'tvcam', g: 'hud', label: 'Caméra télé', hint: 'La caméra de retransmission pendant les neutralisations, ou toute la course', opts: ['Non', 'Neutralisations', 'Toujours'] },
+  { key: 'irep', g: 'hud', label: 'Ralenti sous neutralisation', hint: 'Après un accident, la neutralisation propose de le revoir au ralenti (T ou bouton Vue) ; la course attend', opts: ['Non', 'Proposé', 'Automatique'] },
   { key: 'cb', g: 'acc', label: 'Mode daltonien', hint: 'Couleurs des drapeaux, jauges et indicateurs adaptées', opts: ['Non', 'Rouge-vert', 'Bleu-jaune'] },
   { key: 'txt', g: 'acc', label: 'Taille du texte', hint: 'Menus et affichage en course', opts: ['100 %', '115 %', '130 %'] },
   { key: 'motion', g: 'acc', label: 'Réduire les mouvements', hint: 'Pas de tremblements de caméra, de traînées ni de flashs', opts: ['Non', 'Oui'] },
