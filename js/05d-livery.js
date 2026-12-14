@@ -11,7 +11,8 @@ const LIVERY = {
     { id: 'zones3', name: 'Trois zones', need: null }, { id: 'fadeV', name: 'Dégradé vertical', need: null }, { id: 'fadeD', name: 'Dégradé diagonal', need: null }
   ],
   FONTS: [{ name: 'Course', f: 'italic 900 64px "Arial Black",Impact,Arial,sans-serif', need: null }, { name: 'Étroite', f: '900 70px Impact,"Arial Narrow",sans-serif', need: null },
-    { name: 'Rétro', f: 'bold 68px Georgia,"Times New Roman",serif', need: 'medal_gold' }, { name: 'Pochoir', f: 'bold 66px "Courier New",monospace', need: 'medals6' }],
+    { name: 'Rétro', f: 'bold 68px Georgia,"Times New Roman",serif', need: 'medal_gold' }, { name: 'Pochoir', f: 'bold 66px "Courier New",monospace', need: 'medals6' },
+    { name: 'Arrondie', f: 'bold 68px "Trebuchet MS",Verdana,sans-serif', need: 'sim_win' }, { name: 'Bloc', f: '900 74px "Arial Black",Arial,sans-serif', need: 'lic_a' }],          // R11 : deux polices de plus, gagnées en carrière
   NUMCOL: [0xffffff, 0x111827, 0xffd23f, 0xd62828, 0x1d4ed8, 0x16a34a],
   RIMS: [0x9ea3ad, 0x1b1d22, 0xd4a017, 0xf2f4f7, -1],                 // -1 : couleur d'accent
   WINGS: [{ name: 'Standard', need: null }, { name: 'Bas', need: null }, { name: 'Haut', need: 'medal_gold' }, { name: 'Aucun', need: 'champion' }],

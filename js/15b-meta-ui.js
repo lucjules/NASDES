@@ -32,10 +32,13 @@ Object.assign(Game, {
 
   /* ---------- panneaux ---------- */
   openPanel(kind, then) {
-    this.panelKind = kind; this.panelThen = then || null; this.panelOpen = true; $('panel').classList.add('on'); this.renderPanel();
+    this.panelKind = kind; this.panelThen = then || null; this.panelOpen = true; $('panel').classList.add('on');
+    document.body.classList.toggle('garage3d', kind === 'paint'); if (kind === 'paint') { Garage.view('all'); this.applyPaint(); }          // R11 : garage 3D, ta propre livrée (pas celle du règlement)
+    this.renderPanel();
   },
   closePanel() {
-    this.panelOpen = false; $('panel').classList.remove('on'); const f = this.panelThen; this.panelThen = null;
+    const g3 = this.panelKind === 'paint';
+    this.panelOpen = false; $('panel').classList.remove('on'); document.body.classList.remove('garage3d'); if (g3) this.applyPaint(); const f = this.panelThen; this.panelThen = null;
     if (this.garageOpen) this.renderGarage(); if (f) f(); else if (this.hubOpen) this.renderHub();
   },
   renderPanel() {
@@ -113,6 +116,7 @@ Object.assign(Game, {
       '<div class="note" style="margin:0">' + T(TRAITS[d.trait].name) + ' · ' + T(TRAITS[d.trait].desc) + ' · ' + T('{w} victoires, {t} titre(s)', { w: d.wins, t: d.titles }) + ' · ' + T('classé {r}', { r: ord(st) }) + '</div></div>';
   },
   panelAct(a) {
+    if (/^g3\./.test(a)) { Garage.act(this, a); return; }          // R11 : commandes du garage 3D
     const cr = this.career, m = this.root.meta, [k, v] = a.split(':');
     if (k === 'accept') { const changed = Meta.acceptOffer(cr, +v); if (changed) { m.ach.team_change = 1; this.toast(T('Contrat signé : {t}', { t: T(TEAMS[cr.team].name) }), 2400); } this.applyUpgrades(this.player); this.persist(); this.closePanel(); return; }
     if (k === 'focus') cr.rd.focus = v;
@@ -133,7 +137,7 @@ Object.assign(Game, {
 
   /* ---------- peinture de la voiture du joueur ---------- */
   applyPaint() {
-    const m = this.root.meta, p = this.player, P = m.paint, body = P.bc >= 0 ? P.bc : PAINTS[P.c].c, acc = P.ac >= 0 ? P.ac : ACCENTS[P.a], lv = this.playerLivery(), sig = JSON.stringify(lv) + body + ':' + acc + ':' + P.num + ':' + (p.kind || 'stock') + ':' + CarLOD.lv;
+    const m = this.root.meta, p = this.player, P = m.paint, lv = this.playerLivery(), Rl = Garage.rules(this, lv, null, null, false), body = Rl.body, acc = Rl.acc, sig = JSON.stringify(lv) + body + ':' + acc + ':' + P.num + ':' + (p.kind || 'stock') + ':' + CarLOD.lv;
     if (p._paintSig === sig) return; p._paintSig = sig;
     p.color = body; p.accent = acc; p.num = P.num; p.fxPal = null;
     rebuildCar(p, p.kind || 'stock', lv); if (Look.level >= 0) Look.reapply(this);

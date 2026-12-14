@@ -71,6 +71,7 @@ const Game = {
     Input.on('gearUp', () => this.shiftGear(1)); Input.on('gearDown', () => this.shiftGear(-1));
     Input.on('restart', () => this.onEnter());
     if (typeof Nav !== 'undefined') Nav.init();          // R7 : navigation des menus au clavier et à la manette (15zzg-nav.js)
+    Garage.init(this);          // R11 : garage 3D (15zzj-garage.js)
     Moments.init();          // R10 : temps forts, ralenti instantané (15zzi-temps-forts.js)
     Tele.init();          // R8 : avant-course télé passable d'un appui (15zzh-tele.js)
     Input.on('pit', () => this.togglePit());
@@ -1518,7 +1519,7 @@ const Game = {
     Cockpit.set(this, hideBody && !p.gone ? p : null);          // la voiture reste visible (capot, roues) ; volant, mains et tableau de bord (15zb-vehicules.js)
     this._hid = hideBody;
     if (Duo.on) { Duo.render(this); if (Photo.shot) Photo.save(this.renderer.domElement); return; }
-    if (!(this.titleOpen && Showroom.render(this))) Post.render(this, this.scene, cam);          // Hyper : post-traitement (sinon rendu direct) ; R7 : à l'accueil, la voiture dans son garage (15zl-accueil.js)
+    if (!Showroom.render(this)) Post.render(this, this.scene, cam);          // Hyper : post-traitement (sinon rendu direct) ; R7 : à l'accueil, la voiture dans son garage (15zl-accueil.js)
     Cockpit.overlay(this, cam);          // vue cockpit : volant, mains et planche de bord par-dessus l'image
     const mw = this.mirrorWanted(); Mirror.set(mw);
     const el = $('mirror'); if (el._on !== mw) { el._on = mw; el.classList.toggle('on', mw); }

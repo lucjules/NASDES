@@ -1271,3 +1271,15 @@ body.replay #hlAsk,body.photo #hlAsk,body.inmenu #hlAsk{display:none!important}
 #resGains .hlr em{font-style:normal;opacity:.6;font-variant-numeric:tabular-nums}#resGains .hlr b{font-size:12px;white-space:nowrap}#resGains .hlr span{opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #resGains .hlr.k-crash b,#resGains .hlr.k-contact b{color:#ff7a7c}#resGains .hlr.k-lead b{color:var(--y,#ffd23f)}#resGains .hlr.k-record b,#resGains .hlr.k-fl b{color:#c08bff}
 body.replay #tvg,body.replay #tvPit,body.replay #tvFlag{display:none!important}
+/* R11 · garage 3D : le panneau Personnaliser à gauche, ta voiture dans le box à droite (en haut sur téléphone) */
+body.garage3d #title,body.garage3d #quick,body.garage3d #careers,body.garage3d #hub,body.garage3d #garage,body.garage3d #hud,body.garage3d #touch,body.garage3d #tBar,body.garage3d #relative,body.garage3d #standings{visibility:hidden}
+body.garage3d #panel{background:linear-gradient(90deg,rgba(7,11,22,.94) 0,rgba(7,11,22,.75) 34%,rgba(7,11,22,0) 52%);justify-content:flex-start;cursor:grab}
+body.garage3d #panel .box{width:min(460px,46vw);cursor:auto}
+@media (max-aspect-ratio:6/5){body.garage3d #panel{background:linear-gradient(180deg,rgba(7,11,22,0) 0,rgba(7,11,22,0) 30%,rgba(7,11,22,.94) 42%);align-items:flex-end;justify-content:center}body.garage3d #panel .box{width:100%;max-height:62%}}
+.pcard.g3 .chips{display:flex;gap:6px;flex-wrap:wrap}.pcard.g3 .chip{min-width:40px;text-align:center}
+.pcard.coll .collbar{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin:2px 0 8px}.pcard.coll .collbar i{display:block;height:100%;background:#2fbf71}
+.pcard.coll .collrow{display:grid;grid-template-columns:1fr auto;gap:0 8px;font-size:12px;line-height:18px;padding:3px 0;border-top:1px solid rgba(255,255,255,.06)}
+.pcard.coll .collrow em{font-style:normal;font-weight:800}.pcard.coll .collrow span{grid-column:1/-1;opacity:.75;font-size:11px}.pcard.coll .collrow span.all{color:#2fbf71;opacity:1}
+.pcard.coll .collrow small{opacity:.7}
+.pcard.rules{border-left:3px solid #f5b301}
+.chip.lock{opacity:.5;background:rgba(255,255,255,.05)}
