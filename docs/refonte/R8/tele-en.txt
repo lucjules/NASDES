@@ -1,0 +1,13 @@
+A. Avant-course (en)
+  Stock-car (ovale) (short, départ rolling) : fly → wx → grid → eng · 21.5 s au plus · grille immobile, chrono arrêté, puis départ (t 3.633 s)
+    passée d'un appui : Entrée (385 ms) · bouton A (359 ms) · toucher (171 ms)
+  Hypercars (départ arrêté) (ring, départ standing) : fly → wx → grid → me · 20.5 s au plus · grille immobile, chrono arrêté, puis départ (t 3.683 s)
+    passée d'un appui : Entrée (180 ms) · bouton A (432 ms) · toucher (234 ms)
+  Karting (kart1, départ single) : fly → wx → grid → me · 20.5 s au plus · grille immobile, chrono arrêté, puis départ (t 3.533 s)
+    passée d'un appui : Entrée (143 ms) · bouton A (334 ms) · toucher (113 ms)
+B. Habillage en course
+  ÉCHEC : exception : page.evaluate: Target page, context or browser has been closed
+    at Object.sim (/tmp/claude-0/s/091439829256/scratchpad/r8snap/tools/harness/lib.js:32:15)
+    at partB (/tmp/claude-0/s/091439829256/scratchpad/r8snap/tools/harness/tele.js:83:13)
+    at async /tmp/claude-0/s/091439829256/scratchpad/r8snap/tools/harness/tele.js:163:88
+1 ÉCHEC(S) · 141 s

@@ -131,13 +131,24 @@ const Tele = (() => {
   /* rectangles à ne pas couvrir : la colonne et la fenêtre relative */
   function keepOut() { const r = []; for (const id of ['tower', 'relative']) { const e = $id(id); if (!e) continue; const b = e.getBoundingClientRect(); if (b.width > 2 && b.height > 2 && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none') r.push(b); } return r; }
   const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-  function place(el) {
-    const K = keepOut(); el.style.top = ''; el.style.bottom = ''; el.style.left = '';
-    const W = innerWidth, Hh = innerHeight, w = el.offsetWidth, h = el.offsetHeight;
-    const spots = [[W / 2 - w / 2, Hh * 0.74 - h], [W / 2 - w / 2, Hh * 0.17], [W / 2 - w / 2, Hh * 0.6 - h]];
-    for (const [x, y] of spots) { const r = { left: x, right: x + w, top: y, bottom: y + h }; if (!K.some((k) => hit(r, k))) { el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(y) + 'px'; return true; } }
-    /* rien de libre au centre : à droite de la colonne, en haut */
-    const tw = K[0]; el.style.left = Math.round(tw ? tw.right + 12 : 12) + 'px'; el.style.top = Math.round(Hh * 0.17) + 'px'; return false;
+  /* place un bandeau hors de la colonne et de la fenêtre relative (et de l'autre bandeau affiché) ; s'il n'y a aucune place libre, il reste caché plutôt que de les masquer */
+  function place(el, other) {
+    const K = keepOut(), A = other && other.classList.contains('on') && other.style.visibility !== 'hidden' ? K.concat([other.getBoundingClientRect()]) : K;
+    el.style.top = ''; el.style.bottom = ''; el.style.left = ''; el.style.visibility = '';
+    const W = innerWidth, Hh = innerHeight, w = el.offsetWidth, h = el.offsetHeight, tw = K[0];
+    const spots = [[W / 2 - w / 2, Hh * 0.74 - h], [W / 2 - w / 2, Hh * 0.17], [W / 2 - w / 2, Hh * 0.6 - h], [tw ? tw.right + 12 : 12, Hh * 0.17], [tw ? tw.right + 12 : 12, Hh * 0.74 - h]];
+    for (const [x, y] of spots) {
+      if (x < 0 || x + w > W) continue;
+      const r = { left: x, right: x + w, top: y, bottom: y + h };
+      if (!A.some((k) => hit(r, k))) { el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(y) + 'px'; return true; }
+    }
+    el.style.visibility = 'hidden'; return false;
+  }
+  /* la colonne ou la fenêtre relative a pu changer de taille depuis : on revérifie */
+  function keepClear(el, other) {
+    if (!el || !el.classList.contains('on')) return;
+    const b = el.getBoundingClientRect();
+    if (el.style.visibility === 'hidden' || keepOut().some((k) => hit(b, k))) place(el, other);
   }
   function battle(G) {
     const o = G.order, v = vRef(G), n = Math.min(o.length, 14); let best = null;
@@ -179,13 +190,14 @@ const Tele = (() => {
       if (H.pit) {
         const tt = (H.pit.end || G.time) - H.pit.t0;
         pitEl.innerHTML = '<u>' + T('ARRÊT AU STAND') + '</u><b>' + dec(tt, 1) + ' s</b>';
-        if (!pitEl.classList.contains('on')) { pitEl.className = 'on'; place(pitEl); }
+        if (!pitEl.classList.contains('on')) { pitEl.className = 'on'; place(pitEl, box); }
         if (H.pit.end && G.time - H.pit.end > 3.5) { H.pit = null; pitEl.className = ''; }
       }
+      keepClear(box, pitEl); keepClear(pitEl, box);
     }
     /* le bandeau en cours, puis le suivant */
     if (H.cur) { H.cur.left -= dt; if (H.cur.left <= 0) { H.cur = null; box.className = ''; } }
-    if (!H.cur && H.q.length) { H.cur = H.q.shift(); H.cur.left = H.cur.dur; box.innerHTML = H.cur.html; box.className = 'on k-' + H.cur.k; place(box); }
+    if (!H.cur && H.q.length) { H.cur = H.q.shift(); H.cur.left = H.cur.dur; box.innerHTML = H.cur.html; box.className = 'on k-' + H.cur.k; place(box, pitEl); }
   }
 
   /* ===================== CAMÉRA TÉLÉ ===================== */
