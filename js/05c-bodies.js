@@ -46,7 +46,7 @@ function buildBody(kind, bodyHex, accentHex, lv) {
     if (CarLOD.lv >= 1) {          // R12 : calandre chromée, pare-chocs, couvre-benne et hayon, ailes élargies, montants de pare-brise, déflecteur
       for (let k = 0; k < 4; k++) box(1.3, 0.035, 0.03, 0, 0.6 + k * 0.1, 2.79, chrome, 0);
       box(2.0, 0.16, 0.12, 0, 0.42, 2.8, dark, 0, 2); box(1.96, 0.02, 2.2, 0, 1.265, -1.45, dark, 0); box(1.96, 0.5, 0.03, 0, 1.0, -2.765, side, 0);
-      for (const sx of [-1, 1]) { for (const zz of [1.7, -1.75]) box(0.12, 0.14, 1.1, sx * 1.04, 0.86, zz, dark, 0); box(0.06, 0.8, 0.06, sx * 0.95, 1.68, 1.47, dark, 0); }
+      for (const sx of [-1, 1]) { for (const zz of [1.7, -1.75]) box(0.12, 0.14, 1.1, sx * 1.04, 0.86, zz, dark, 0); CarFinish.bar(B, [sx * 0.94, 1.64, 1.51], [sx * 0.92, 2.08, 1.08], 0.06, dark, 0); }          // montant le long du pare-brise incliné (avant : un poteau droit qui le dépassait)
       box(1.7, 0.04, 0.3, 0, 2.12, 0.0, dark, 0);
     }
     box(1.95, 0.1, 0.4, 0, 1.36, -2.6, acc, 0, 1); helmet(B, 0.4, 1.62, 0.55, 1, acc);

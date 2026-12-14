@@ -162,7 +162,7 @@ function buildWorld(parent) {
       const la = lat0 - t * tierD, lb = la - tierD, mid = la - tierD / 2, y0 = t * tierH, y1 = y0 + tierH;
       B.quad(pt(i, la, y0), pt(i, la, y0 + 0.45), pt(i + 1, la, y0 + 0.45), pt(i + 1, la, y0), t & 1 ? dark1 : dark2, toTrack);
       if (LEVEL >= 3) for (let k = 0; k < 2; k++) { const hk = hash2(i * 2 + k, t * 3 + 5); if (hk < 0.12) continue; const q = ptf(i, (k + 0.5) / 2, la - 0.3, y0 + 0.45); crowd.push(q[0], q[1], q[2], Math.atan2(LX[i], LZ[i]), hk); }      // Hyper : foule en 3D (instanciée)
-      const nk = LEVEL >= 3 ? 0 : LEVEL === 2 ? 4 : LEVEL === 1 ? 2 : 0;          // R12 : spectateurs avec un torse et une tête (avant : un aplat de couleur par place), plus serrés
+      const nk = LEVEL >= 3 ? 0 : LEVEL === 2 ? 4 : LEVEL === 1 ? 3 : 0;          // R12 : spectateurs avec un torse et une tête (avant : un aplat de couleur par place), plus serrés
       for (let k = 0; k < nk; k++) {
         const hk = hash2(i * 4 + k, t * 3 + 5), fc = (k + 0.5 + (hash2(i * 4 + k, t + 9) - 0.5) * 0.3) / nk, tw = (0.19 + hk * 0.05) / ds, hw = 0.1 / ds, yb = y0 + 0.45, yt = yb + 0.44 + hk * 0.06, sk = CROWD_SKIN[(hk * 331 | 0) % 3];
         if (hk < 0.16) continue;          // place vide
