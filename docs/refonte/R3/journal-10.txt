@@ -1,0 +1,29 @@
+0.0 R start · Feu vert imminent. Reste propre dans le premier virage.
+3.6 C start · Les voitures sont sur la grille, le départ est imminent !
+7.5 R qGap · P19. Devant, Navarro : 0.2 s. Derrière, Moreau : 0.0 s.
+22.5 R qTyres · Pneus (Moyennes), 0 tour(s) : 3 % d'usure. Cœur à 78 °C, idéal 95 °C. Ils sont en bon état.
+31.7 R go · C'est parti ! Garde ton couloir.
+33.9 C go · Feu vert ! C'est parti pour 10 tours !
+37.5 R qWeather · Pas de pluie prévue avant l'arrivée. Air 28 °C, piste 36 °C.
+39.1 R spotIn · À l'intérieur !
+41.0 R spotClear · C'est libre.
+52.5 R qPlan · On va au bout sans s'arrêter. Carburant : marge de +6.9 tour(s) à l'arrivée.
+67.5 R qMate · Pas de coéquipier dans cette course.
+82.5 R qDmg · Aucun dégât : la voiture est saine.
+97.5 R qGap · P19. Devant, Okafor : 0.6 s. Derrière, Moreau : 1.6 s.
+101.2 C crash · Gros accrochage pour Marchetti ! Ça risque de faire un drapeau jaune.
+102.9 R wreck · Accident devant ! Voiture arrêtée à droite.
+106.4 R spotOut · Voiture en haut !
+108.4 R spotClear · Dégagé !
+111.4 R spotOut · Voiture en haut !
+113.4 R spotClear · Dégagé !
+114.9 R qTyres · Pneus (Moyennes), 2 tour(s) : 16 % d'usure. Cœur à 88 °C, idéal 95 °C. Ils sont en bon état.
+127.5 R qWeather · Pas de pluie prévue avant l'arrivée. Air 28 °C, piste 36 °C.
+131.1 R wreck · Accident devant ! Voiture arrêtée à droite.
+134.0 C crash · Gros accrochage pour Brunel ! Ça risque de faire un drapeau jaune.
+138.8 R spotOut · À l'extérieur !
+140.6 R warn · Attention : la direction de course t'a à l'œil après ce contact.
+145.3 R qPlan · On va au bout sans s'arrêter. Carburant : marge de +3.7 tour(s) à l'arrivée.
+157.3 R parts · Tu as perdu une pièce : la voiture va manquer d'appui.
+161.4 R qMate · Pas de coéquipier dans cette course.
+172.5 R qDmg · Dégâts 20 % : avant 9 %, arrière 11 %, gauche 0 %, droite 0 %. Aileron arrière perdu.

@@ -105,6 +105,7 @@ Object.assign(Game, {
       // drapeaux bleus : une voiture plus rapide (autre classe, ou qui prend un tour) arrive juste derrière
       let blue = null;
       if (green && !c.pit) for (const b of live) { if (b === c || b.pit) continue; const gap = Track.wrapDelta(c.pj.s, b.pj.s); if (gap > 1 && gap < 32 && ((b.cls || 0) < (c.cls || 0) || b.dist > c.dist + Track.total * 0.5)) { blue = b; break; } }
+      c.blueBy = blue;          // R3 : l'observateur annonce le drapeau bleu au joueur (15zzd-radio.js), même en pilote automatique
       if (c.ai) {
         if (blue) { c.blueT = 1.6; c.restartLat = clamp(c.pj.lat + (blue.pj.lat >= c.pj.lat ? -3.2 : 3.2), -Track.HW + 1.5, Track.HW - 1.5); }
         else if (c.blueT > 0) { c.blueT -= step; if (c.blueT <= 0 && R.flag !== 'yellow') c.restartLat = null; }

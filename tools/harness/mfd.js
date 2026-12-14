@@ -10,7 +10,7 @@
    - aileron mobile : ouvert seulement dans une zone, après une détection à moins d'une seconde, à partir du tour 3, pour l'IA comme pour le joueur ;
    - hybride : batterie bornée, l'IA utilise les trois modes ;
    - plans de l'ingénieur : A = le moins d'arrêts, l'application règle le plan d'arrêt ; temps perdu et place estimée plausibles ;
-   - aucune erreur de page ; captures des 3 pages (Grand Prix), de la page moteur en Formule électrique et de la page stratégie en Stock-car. */
+   - aucune erreur de page ; captures des 4 pages (Grand Prix ; la 4e, RADIO, depuis R3), de la page moteur en Formule électrique et de la page stratégie en Stock-car. */
 const L = require('./lib.js'), fs = require('fs'), path = require('path');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const out = arg('out', 'mfd-out');
@@ -102,7 +102,7 @@ const step = (page, n, dt) => page.evaluate(([n, dt]) => { const G = NASDES.Game
   }
   for (const r of rowsAll) console.log('  page ' + r.pg + ' · ' + r.lab + ' : ' + r.vals);
   ok(rowsAll.length >= 10 && rowsAll.every((r) => r.moved), 'clavier : les ' + rowsAll.length + ' lignes se règlent avec J / L' + (rowsAll.some((r) => !r.moved) ? ' (immobiles : ' + rowsAll.filter((r) => !r.moved).map((r) => r.lab).join(', ') + ')' : ''));
-  await page.keyboard.press('KeyO'); st = await page.evaluate(() => document.querySelector('#mfd .tab.on').textContent); ok(/^1/.test(st), 'O : page suivante (' + st + ')');
+  await page.keyboard.press('KeyO'); st = await page.evaluate(() => document.querySelector('#mfd .tab.on').textContent); ok(/^4/.test(st), 'O : page suivante, après la page 3 (' + st + ')');
   await page.keyboard.press('KeyU'); ok(!(await page.evaluate(() => document.getElementById('mfd').classList.contains('on'))), 'U : fermé');
 
   /* manette : L3 bref / maintenu, croix et LB/RB capturés */
@@ -123,14 +123,15 @@ const step = (page, n, dt) => page.evaluate(([n, dt]) => { const G = NASDES.Game
   console.log('manette :', JSON.stringify(pad));
   ok(pad.tapOpen && pad.tapClose, 'L3 bref : ouvre puis ferme l\'écran multifonction');
   ok(pad.steer === 0 && pad.steerClosed !== 0, 'croix ← : ne dirige pas quand l\'écran est ouvert, dirige quand il est fermé');
-  ok(/^2/.test(pad.pageAfterRB) && /^1/.test(pad.pageAfterLB), 'RB / LB : page suivante / précédente');
+  ok(/^1/.test(pad.pageAfterRB) && /^4/.test(pad.pageAfterLB), 'RB / LB : page suivante / précédente');
   ok(pad.held && pad.heldOff, 'L3 maintenu : classement plein écran (et pas l\'écran multifonction)');
   /* pause : ferme */
   await page.keyboard.press('KeyU'); await page.evaluate(() => NASDES.Game.setPause(true));
   ok(!(await page.evaluate(() => MFD.open)), 'pause : l\'écran multifonction se ferme'); await page.evaluate(() => NASDES.Game.setPause(false));
   /* captures des trois pages */
   await page.keyboard.press('KeyU');
-  for (const pg of [1, 2, 3]) { await page.keyboard.press('Digit' + pg); await page.evaluate(() => { const G = NASDES.Game; G.update(0.3); G.render(); }); await page.screenshot({ path: path.join(out, 'gp-page' + pg + '.png') }); }
+  for (const pg of [1, 2, 3, 4]) { if (pg === 4) await page.evaluate(() => { MFD.nav(NASDES.Game, 'up'); }); await page.keyboard.press('Digit' + pg); if (pg === 4) await page.keyboard.press('KeyL'); await page.evaluate(() => { const G = NASDES.Game; G.update(0.3); G.render(); }); await page.screenshot({ path: path.join(out, 'gp-page' + pg + '.png') }); }
+  { const q = await page.evaluate(() => Chatter.journal.filter((e) => /^q/.test(e.key)).map((e) => e.key + ':' + e.ev)); ok(q.some((x) => /:post$/.test(x)), 'page 4 · RADIO : L pose la question choisie à l\'ingénieur (R3) ' + JSON.stringify(q.slice(0, 2))); }
   ok(errs.length === 0, 'clavier / manette : aucune erreur de page' + (errs.length ? ' : ' + errs[0] : ''));
   await ctx.close();
 

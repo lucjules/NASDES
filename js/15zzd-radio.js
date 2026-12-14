@@ -1,0 +1,189 @@
+'use strict';
+/* =====================================================================
+   Refonte R3 · Radio : l'observateur et l'ingénieur
+   - observateur (spotter), pour toutes les séries : voiture à gauche / à droite (à l'intérieur / à l'extérieur sur un ovale), des deux côtés
+     (trois de front), « dégagé », voiture arrêtée devant, drapeau bleu. Les côtés se lisent sur la piste (abscisse s, écart latéral lat > 0 = gauche),
+     plus en direction de la voiture : en virage, la voiture d'à côté reste « à côté » ;
+   - ingénieur : questions posées depuis le MFD (page 4 · RADIO) : écart devant et derrière, pneus, météo à venir, plan de stratégie,
+     coéquipier, dégâts ; écart annoncé à chaque tour sur demande ; fenêtre d'arrêt et « box » d'après le plan (G.stratPlan, ou le plan A
+     relevé au départ) ; alerte de surchauffe des pneus ;
+   - tout passe par la file d'attente de Chatter (14b-audio2.js) : une seule voix à la fois, priorités, durée de validité et condition
+     revérifiée au moment de parler (un message devenu faux n'est jamais dit). Niveau de bavardage : option « chat ».
+   ===================================================================== */
+const Radio = (() => {
+  Object.assign(Chatter.RADIO, {
+    wreck: ['Accident devant ! Voiture arrêtée {w}.', 'Attention, voiture arrêtée devant, {w} !'],
+    blue: ['Drapeau bleu : laisse passer {n}.'],
+    pitWin: ['Fenêtre d\'arrêt ouverte : on vise le tour {l}, en {c}.'],
+    boxNow: ['Box, box ! Rentre aux stands à la fin de ce tour.'],
+    tyreHot: ['Les pneus surchauffent ({t} °C) : ménage-les en sortie de virage.']
+  });
+  const QUESTIONS = [
+    { k: 'qGap', label: 'Écart devant et derrière' }, { k: 'qTyres', label: 'État des pneus' }, { k: 'qWeather', label: 'Météo à venir' },
+    { k: 'qPlan', label: 'Plan de stratégie' }, { k: 'qMate', label: 'Rythme du coéquipier' }, { k: 'qDmg', label: 'Dégâts' }
+  ];
+  const LEVELS = ['Silencieux', 'Essentiel', 'Complet'];
+  const OVL = 5.0, LAT0 = 1.5, LAT1 = 5.4;            // chevauchement : moins d'une longueur de voiture, à côté (pas devant ni derrière)
+  let S = null, gapEach = false, answer = '';
+  const fresh = () => ({ cs: Chatter.state, k: '', kT: 0, said: '', sayT: {}, clrT: 0, wreck: new Map(), blueT: -99, plan: null, planStops: 0, winFor: null, boxFor: null, hotT: 0, hot: false, hotSaid: -99, lap: 0 });
+  const lapOk = (c) => (c && isFinite(c.lastLap) && c.lastLap > 0 && c.lastLap < 1e5 ? c.lastLap : 0);
+  const lapT = (G, c) => lapOk(c) || lapRef(Track.def, G.curDisc);
+  const vRef = (G, c) => Track.total / lapT(G, c);
+  const compName = (k) => T((COMP[k] || COMP[1]).name);
+  const live = (c) => c && !c.gone && !c.absent && !c.finished && !c.pit;
+  const level = () => { const l = Game.profile.opt.chat; return l == null ? 2 : l; };
+
+  /* ---------- observateur ---------- */
+  function sideK(G) {
+    const p = G.player; let l = false, r = false;
+    for (const c of G.cars) {
+      if (c === p || !live(c)) continue;
+      const ds = Track.wrapDelta(c.pj.s, p.pj.s); if (Math.abs(ds) > OVL) continue;
+      const dl = c.pj.lat - p.pj.lat, a = Math.abs(dl); if (a < LAT0 || a > LAT1) continue;
+      if (dl > 0) l = true; else r = true;
+    }
+    return l && r ? 'B' : l ? 'L' : r ? 'R' : '';
+  }
+  const slow = (c) => Math.hypot(c.vx, c.vz) < 7;
+  const aheadBy = (G, c) => Track.wrapDelta(c.pj.s, G.player.pj.s);
+  function spotter(G, dt) {
+    const p = G.player, ov = Line.ovalish(), go = Math.hypot(p.vx, p.vz) > 12 && !p.pit && !p.out && !p.finished;
+    const k = go ? sideK(G) : '';
+    if (k !== S.k) { S.k = k; S.kT = 0; } else S.kT += dt;
+    if (k && S.kT >= 0.25 && k !== S.said && S.t - (S.sayT[k] || -99) > 3) {
+      const key = ov ? (k === 'B' ? 'spot3' : k === 'L' ? 'spotIn' : 'spotOut') : k === 'B' ? 'spotB' : k === 'L' ? 'spotL' : 'spotR';
+      Chatter.radio(key, null, 3, { ttl: 1.2, still: () => sideK(G) === k, fact: { side: k }, onShow: () => { S.said = k; } }); S.sayT[k] = S.t;          // « dégagé » seulement après un appel vraiment dit
+    }
+    if (!k && S.said && S.kT >= 0.5) { Chatter.radio('spotClear', null, 3, { ttl: 1.5, still: () => sideK(G) === '', fact: { side: '' } }); S.said = ''; }
+    // voiture arrêtée devant (après le départ : sur la grille, tout le monde est à l'arrêt)
+    const R = G.race;
+    if (go && G.time - R.greenTime > 15) {
+      for (const c of G.cars) {
+        if (c === p || !live(c) || !slow(c)) continue;
+        const ds = aheadBy(G, c); if (ds < 30 || ds > 350 || S.t - (S.wreck.get(c) || -99) < 30) continue;
+        S.wreck.set(c, S.t);
+        const w = T(c.pj.lat > 2.2 ? 'à gauche' : c.pj.lat < -2.2 ? 'à droite' : 'au milieu de la piste');
+        Chatter.radio('wreck', { w }, 3, { ttl: 3, still: () => live(c) && slow(c) && aheadBy(G, c) > 10 && aheadBy(G, c) < 400, fact: { idx: c.idx } });
+        break;
+      }
+    }
+    // drapeau bleu (15n-race.js : p.blueBy, la voiture qui prend un tour ou d'une classe plus rapide)
+    if (p.blueBy && S.t - S.blueT > 12) { const b = p.blueBy; S.blueT = S.t; Chatter.radio('blue', { n: b.name }, 3, { ttl: 3, still: () => p.blueBy === b, fact: { idx: b.idx } }); }
+  }
+
+  /* ---------- ingénieur : stratégie, alertes ---------- */
+  function planOf(G) { return G.stratPlan || S.plan; }
+  function engineer(G, dt) {
+    const p = G.player, R = G.race;
+    if (!S.plan && R.laps >= 6) { try { const L = MFD.plans(G, p); S.plan = L[0] ? { laps: L[0].laps.slice(), comps: L[0].comps.slice() } : { laps: [], comps: [] }; } catch (e) { S.plan = { laps: [], comps: [] }; } S.planStops = p.pitStops; }
+    if (S.plan && p.pitStops !== S.planStops) { S.planStops = p.pitStops; S.plan.laps.shift(); S.plan.comps.shift(); }
+    const P = planOf(G), nx = P && P.laps && P.laps.length ? P.laps[0] : null;
+    if (nx != null && !p.pit && !p.finished && nx < R.laps) {
+      if (S.winFor !== nx && p.lapNo >= nx - 2 && p.lapNo < nx) { S.winFor = nx; Chatter.radio('pitWin', { l: nx, c: compName(P.comps[0]) }, 2, { ttl: 10, still: () => planOf(G) && planOf(G).laps[0] === nx && !p.pit && p.lapNo < nx, fact: { lap: nx } }); }
+      if (S.boxFor !== nx && p.lapNo === nx && !G.pitReq) { S.boxFor = nx; Chatter.radio('boxNow', null, 3, { ttl: 8, still: () => p.lapNo === nx && !p.pit && planOf(G) && planOf(G).laps[0] === nx, fact: { lap: nx } }); }
+    }
+    if (Phys.temp && !p.pit) {
+      const top = (COMP[p.comp] || COMP[1]).topt;
+      S.hotT = p.tt > top + 14 ? S.hotT + dt : 0;
+      if (S.hotT > 3 && !S.hot && S.t - S.hotSaid > 60) { S.hot = true; S.hotSaid = S.t; Chatter.radio('tyreHot', { t: Math.round(p.tt) }, 2, { ttl: 8, still: () => p.tt > top + 10, fact: { top } }); }
+      else if (S.hot && p.tt < top + 6) S.hot = false;
+    }
+    if (p.lapNo !== S.lap) { const was = S.lap; S.lap = p.lapNo; if (gapEach && was && p.lapNo > was && !p.finished && !p.out) ask(G, 'gapLap'); }
+  }
+
+  /* ---------- réponses ---------- */
+  function gaps(G) {
+    const p = G.player, o = G.order, a = p.rank > 1 ? o[p.rank - 2] : null, b = o[p.rank] || null, v = vRef(G, p);
+    return { n: p.rank, a, b, ga: a ? (a.dist - p.dist) / v : 0, gb: b && !b.gone ? (p.dist - b.dist) / v : 0, lt: lapT(G, p) };
+  }
+  const gtxt = (g, lt) => (g >= lt * 0.98 ? T('un tour ou plus') : T('{g} s', { g: g.toFixed(1) }));
+  function text(G, k) {
+    const p = G.player, R = G.race, D = G.curDisc || {};
+    if (k === 'qGap' || k === 'gapLap') {
+      const g = gaps(G); let t = T('P{n}.', { n: g.n });
+      t += ' ' + (g.a ? T('Devant, {x} : {g}.', { x: g.a.name, g: gtxt(g.ga, g.lt) }) : T('Tu mènes la course.'));
+      if (g.b && !g.b.gone) t += ' ' + T('Derrière, {x} : {g}.', { x: g.b.name, g: gtxt(g.gb, g.lt) });
+      return { t, fact: { a: g.a ? g.a.idx : -1, b: g.b ? g.b.idx : -1, ga: g.ga, gb: g.gb } };
+    }
+    if (k === 'qTyres') {
+      const w = p.tire || 0, n = Math.max(0, (p.lapNo || 1) - Math.max(1, p.lastPitLap || 1));
+      let t = T('Pneus ({c}), {n} tour(s) : {w} % d\'usure.', { c: compName(p.comp), n, w: Math.round(w * 100) });
+      if (Phys.temp) t += ' ' + T('Cœur à {t} °C, idéal {o} °C.', { t: Math.round(p.tt || 0), o: (COMP[p.comp] || COMP[1]).topt });
+      t += ' ' + T(w > 0.7 ? 'Il faut s\'arrêter bientôt.' : w > 0.45 ? 'Ils tiendront encore quelques tours.' : 'Ils sont en bon état.');
+      return { t, fact: { w } };
+    }
+    if (k === 'qWeather') {
+      const P = Weather.plan, rt = R.state === 'green' ? G.time - (R.wxT0 != null ? R.wxT0 : R.greenTime) : 0, lt = lapT(G, p), inL = (s) => Math.max(1, Math.round(s / lt));
+      const left = Math.max(0, R.laps - p.lapNo + 1) * lt; let t;
+      if (Weather.rain > 0.08) t = P.rainEnd > rt && P.rainEnd - rt < left ? T('Il pleut. L\'averse devrait cesser dans environ {n} tour(s).', { n: inL(P.rainEnd - rt) }) : T('Il pleut, et ça va durer jusqu\'au bout.');
+      else if (P.rainAt > rt && P.rainAt - rt < left) t = T('Pluie attendue dans environ {n} tour(s). Prépare-toi à passer en pneus pluie.', { n: inL(P.rainAt - rt) });
+      else if (Weather.wet > 0.2) t = T('La pluie a cessé : la piste sèche ({w} % d\'humidité).', { w: Math.round(Weather.wet * 100) });
+      else t = T('Pas de pluie prévue avant l\'arrivée.');
+      return { t: t + ' ' + T('Air {a} °C, piste {p} °C.', { a: Math.round(Weather.tAir), p: Math.round(Weather.tTrack) }), fact: { rainAt: P.rainAt, rt } };
+    }
+    if (k === 'qPlan') {
+      const P = planOf(G); let t;
+      if (!P || !P.laps) t = T('Pas de plan d\'arrêt pour cette course.');
+      else if (!P.laps.length) t = T('On va au bout sans s\'arrêter.');
+      else t = T('Prochain arrêt au tour {l}, en {c}.', { l: P.laps[0], c: compName(P.comps[0]) }) + (P.laps.length > 1 ? ' ' + T('Puis {n} autre(s) arrêt(s).', { n: P.laps.length - 1 }) : '');
+      if (G.stratPlan) t = T('Plan {p}.', { p: 'ABC'[G.stratPlan.i] || 'A' }) + ' ' + t;
+      if (Phys.fuel && RaceK.fuel > 0 && !D.energy) { const per = Strat.lapFuel(G, p), m = (per > 0 ? p.fuel / per : 99) - Strat.left(G, p); t += ' ' + T('Carburant : marge de {m} tour(s) à l\'arrivée.', { m: (m >= 0 ? '+' : '') + m.toFixed(1) }); }
+      return { t, fact: { lap: P && P.laps && P.laps.length ? P.laps[0] : null } };
+    }
+    if (k === 'qMate') {
+      const cr = G.mode === 'career' && G.career, team = cr ? cr.team : null;
+      const m = team == null ? null : G.cars.find((c) => c !== p && !c.gone && !c.absent && Meta.teamOf(c.id) === team);
+      if (!m) return { t: T('Pas de coéquipier dans cette course.'), fact: { idx: -1 } };
+      let t = T('{n} est P{r}.', { n: m.name, r: m.rank });
+      if (lapOk(m)) t += ' ' + T('Son dernier tour : {a}.', { a: fmtTime(m.lastLap) });
+      if (lapOk(p)) t += ' ' + T('Le tien : {b}.', { b: fmtTime(p.lastLap) });
+      const d = (m.dist - p.dist) / vRef(G, p); t += ' ' + T(d >= 0 ? 'Il est {g} s devant toi.' : 'Il est {g} s derrière toi.', { g: Math.abs(d).toFixed(1) });
+      return { t, fact: { idx: m.idx } };
+    }
+    if (k === 'qDmg') {
+      const z = p.dz || {}, lost = p.lost || 0, r = (v) => Math.round(v || 0);
+      if ((p.dmg || 0) < 1 && !lost && !p.flat && Math.abs(p.pull || 0) < 0.02) return { t: T('Aucun dégât : la voiture est saine.'), fact: { dmg: p.dmg || 0 } };
+      let t = T('Dégâts {n} % : avant {f} %, arrière {r} %, gauche {l} %, droite {d} %.', { n: r(p.dmg), f: r(z.f), r: r(z.r), l: r(z.l), d: r(z.rt) });
+      if (lost & (1 << PART.wing)) t += ' ' + T('Aileron arrière perdu.');
+      if (lost & (1 << PART.splitter)) t += ' ' + T('Lame avant perdue.');
+      if (p.flat) t += ' ' + T('Crevaison !');
+      if (Math.abs(p.pull || 0) >= 0.02) t += ' ' + T(p.pull > 0 ? 'La voiture tire à gauche.' : 'La voiture tire à droite.');
+      if ((p.dmg || 0) >= 35) t += ' ' + T('On répare au prochain arrêt.');
+      return { t, fact: { dmg: p.dmg || 0 } };
+    }
+    return null;
+  }
+  function ask(G, k) {
+    if (!G.player || !S) return false;
+    if (Chatter.queue.some((q) => q.key === k)) return false;
+    const r = text(G, k); if (!r) return false; answer = r.t;
+    return Chatter.radio(k, null, 2, { ask: true, text: r.t, ttl: 10, fact: r.fact, make: () => { const x = text(G, k); if (x) answer = x.t; return x; } });
+  }
+
+  /* ---------- page 4 du MFD ---------- */
+  function rows(G) {
+    const out = QUESTIONS.map((q) => ({ label: T(q.label), val: T('Demander'), dec: () => ask(G, q.k), inc: () => ask(G, q.k), hint: T('← ou → : poser la question à l\'ingénieur') }));
+    out.push({ label: T('Écart à chaque tour'), val: T(gapEach ? 'OUI' : 'NON'), dec: () => { gapEach = false; }, inc: () => { gapEach = true; }, hint: T('L\'ingénieur annonce ta place et les écarts en passant la ligne') });
+    const lv = level(), set = (v) => () => { Game.profile.opt.chat = clamp(v, 0, 2); if (Game.persist) Game.persist(); };
+    out.push({ label: T('Bavardage radio'), val: T(LEVELS[lv]), dec: set(lv - 1), inc: set(lv + 1), hint: T('Silencieux : seulement tes questions · Essentiel : observateur, drapeaux, stands, alertes · Complet : tout') });
+    return out;
+  }
+  function info(G) {
+    const line = (a, b) => '<div class="mi"><span>' + a + '</span><b>' + b + '</b></div>', esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+    let h = '';
+    if (answer) h += '<div class="ms">' + T('DERNIÈRE RÉPONSE') + '</div><div class="mq">' + esc(answer) + '</div>';
+    const J = Chatter.journal.filter((e) => e.ev === 'show' && e.ch === 'R').slice(-4).reverse();
+    if (J.length) h += '<div class="ms">' + T('RADIO') + '</div>' + J.map((e) => line(fmtTime(e.t), esc(e.text))).join('');
+    if (!Game.profile.opt.radio) h += line(T('Radio d\'équipe'), T('coupée dans les réglages'));
+    return h;
+  }
+
+  /* chaque image (Game.update, juste après Chatter.update) */
+  function update(G, dt) {
+    if (!S || S.cs !== Chatter.state) { S = fresh(); answer = ''; }
+    S.t = Chatter.state ? Chatter.state.t : 0;
+    const R = G.race; if (R.state !== 'green' || R.rolling || G.special || G.derby) { S.k = ''; S.said = ''; return; }
+    spotter(G, dt); engineer(G, dt);
+  }
+  return { update, ask, rows, info, sideK, text, QUESTIONS, get gapEach() { return gapEach; }, set gapEach(v) { gapEach = !!v; }, get plan() { return S && planOf(Game); } };
+})();

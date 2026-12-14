@@ -1,0 +1,35 @@
+0.0 R start · Green flag is coming. Keep it clean in the first corner.
+3.7 C start · The cars are on the grid, the start is imminent!
+7.5 R qGap · P19. Ahead, Kowalski: 0.1 s. Behind, Navarro: 0.1 s.
+22.5 R qTyres · Tyres (Medium), 0 lap(s): 2% worn. Core at 66 °C, ideal 95 °C. They're in good shape.
+37.5 R qWeather · No rain expected before the flag. Air 28 °C, track 36 °C.
+42.0 R go · Go go go! Stay sharp in the pack.
+44.3 C go · Green flag! It's 8 laps to go!
+52.5 R qPlan · Next stop on lap 5, on Soft. Fuel: -1.6 lap(s) of margin at the flag.
+59.6 R spotOut · Outside!
+63.3 C lead · Marchetti takes the lead of the race!
+64.0 R spotClear · You're clear.
+67.5 R qMate · No teammate in this race.
+72.2 R spotIn · Inside!
+78.9 R spotClear · Clear!
+80.7 R gapLap · P16. Ahead, Sutter: 0.1 s. Behind, Kowalski: 0.1 s.
+84.7 R qDmg · No damage: the car is fine.
+97.5 R qGap · P15. Ahead, Voss: 0.4 s. Behind, Sutter: 0.2 s.
+112.5 R qTyres · Tyres (Medium), 1 lap(s): 15% worn. Core at 69 °C, ideal 95 °C. They're in good shape.
+115.6 R spotIn · Inside!
+121.5 R spotClear · You're clear.
+123.0 C lead · Lead change: Ibarra goes to the front.
+127.5 R qWeather · No rain expected before the flag. Air 28 °C, track 36 °C.
+127.7 R spotIn · Inside!
+133.5 R pitWin · Pit window open: we're targeting lap 5, on Soft.
+136.7 C lead · Moreau takes the lead of the race!
+137.5 R spotClear · Clear!
+139.0 R gapLap · P14. Ahead, Quinn: 0.6 s. Behind, Voss: 0.2 s.
+142.6 R qPlan · Next stop on lap 5, on Soft. Fuel: -2.9 lap(s) of margin at the flag.
+157.5 R qMate · No teammate in this race.
+172.5 R qDmg · No damage: the car is fine.
+174.5 C lead · Moreau takes the lead of the race!
+178.3 R spotOut · Car high!
+184.5 R spotClear · Clear!
+186.0 R gapLap · P13. Ahead, Okafor: 0.8 s. Behind, Quinn: 0.1 s.
+189.8 R qGap · P13. Ahead, Okafor: 0.8 s. Behind, Quinn: 0.1 s.

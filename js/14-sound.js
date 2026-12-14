@@ -177,6 +177,7 @@ const SETTINGS = [
   { key: 'vrate', g: 'view', label: 'Débit des voix', opts: ['Posé', 'Normal', 'Rapide'] },
   { key: 'racemusic', g: 'view', label: 'Musique pendant la course', opts: ['Non', 'Oui'] },
   { key: 'radio', g: 'view', label: 'Radio d\'équipe', hint: 'Texte seul : messages à l\'écran · Texte + voix : lus à voix haute si le navigateur propose une voix', opts: ['Coupée', 'Texte', 'Texte + voix'] },
+  { key: 'chat', g: 'view', label: 'Bavardage radio', hint: 'Silencieux : seulement les réponses à tes questions (écran multifonction, page Radio) · Essentiel : observateur, drapeaux, stands, alertes · Complet : tout', opts: ['Silencieux', 'Essentiel', 'Complet'] },          // R3
   { key: 'cast', g: 'view', label: 'Commentateurs', hint: 'Même principe que la radio : commentaires de la course à l\'écran, avec ou sans voix', opts: ['Coupés', 'Texte', 'Texte + voix'] },
   { key: 'music', g: 'view', label: 'Musique des menus', hint: 'Musique générée dans le jeu, uniquement dans les menus', opts: ['Non', 'Oui'] },
   { key: 'vib', g: 'view', label: 'Vibrations', hint: 'Sur les chocs (si l\'appareil le permet)', opts: ['Non', 'Oui'] },

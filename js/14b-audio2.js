@@ -102,7 +102,15 @@ const Sfx = (() => {
   const crunch = (vn) => { if (A && Sound.live()) stat.crunch++, FxSound.crunch(A.ctx, A.fx, A.ctx.currentTime, clamp(vn / 20, 0.2, 1)); };
   const cheer = () => { if (A && Sound.live()) { stat.cheer++; FxSound.cheer(A.ctx, A.fx, A.ctx.currentTime); swell = 1; } };
   const click = () => { if (A && Sound.live()) stat.click++, FxSound.radioClick(A.ctx, A.fx, A.ctx.currentTime); };
-  return { update, crunch, cheer, click, stat, reset() { side.clear(); swell = 0; pitStage = ''; } };
+  /* R3 · souffle de radio pendant qu'une voix de l'équipe parle : bruit filtré dans la bande d'un talkie (la voix de synthèse du navigateur
+     ne passe pas par le WebAudio et ne peut donc pas être filtrée elle-même ; le souffle et les deux déclics donnent l'effet « radio ») */
+  let airN = null;
+  function air(on) {
+    if (!A) return; const ctx = A.ctx;
+    if (!airN) { const s = ctx.createBufferSource(); s.buffer = noiseOf(ctx); s.loop = true; const hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); hp.type = 'highpass'; hp.frequency.value = 900; lp.type = 'lowpass'; lp.frequency.value = 3200; g.gain.value = 0; s.connect(hp); hp.connect(lp); lp.connect(g); g.connect(A.fx); s.start(); airN = g; }
+    airN.gain.setTargetAtTime(on && Sound.live() ? 0.022 : 0, ctx.currentTime, on ? 0.03 : 0.08); stat.air = (stat.air || 0) + (on ? 1 : 0);
+  }
+  return { update, crunch, cheer, click, air, stat, reset() { side.clear(); swell = 0; pitStage = ''; } };
 })();
 
 /* ---------- radio musicale (OVALIA 3 lot 9) : 6 styles générés dans le jeu, chansons de 24 mesures qui s'enchaînent ----------
@@ -257,19 +265,23 @@ const Voice = (() => {
   const LANG = { fr: 'fr-FR', en: 'en-US' };
   const score = (v) => (/natural|neural|online|premium|enhanced|wavenet|siri/i.test(v.name) ? 6 : 0) + (/google|microsoft|apple|amélie|thomas|audrey/i.test(v.name) ? 2 : 0) - (/espeak|compact|robot/i.test(v.name) ? 8 : 0) + (v.localService === false ? 1 : 0);
   function pick(lang, who) { const l = voices.filter((v) => v.lang && v.lang.toLowerCase().indexOf(lang.slice(0, 2)) === 0).sort((a, b) => score(b) - score(a)); return l.length ? l[Math.min(who, l.length - 1) % l.length] : null; }
+  const vol = () => { const o = Game.profile ? Game.profile.opt : {}; return [0, 0.35, 0.7, 1][o.vvoice == null ? 3 : o.vvoice]; };
+  const stat = { said: 0, cut: 0, overlap: 0 };          // R3 : « overlap » = une voix lancée alors qu'une autre parlait encore (doit rester à 0)
   return {
-    get ok() { return ok && (voices.length > 0 || load() > 0); }, reload: load,
-    busy() { try { return ok && speechSynthesis.speaking; } catch (e) { return false; } },
-    cancel() { if (ok) { try { speechSynthesis.cancel(); } catch (e) {} } },
+    get ok() { return ok && (voices.length > 0 || load() > 0); }, reload: load, stat,
+    /* une voix peut-elle parler maintenant (navigateur, voix installée, volume) ? */
+    can() { return ok && (voices.length > 0 || load() > 0) && Sound.volume > 0 && vol() > 0; },
+    busy() { try { return ok && (speechSynthesis.speaking || speechSynthesis.pending); } catch (e) { return false; } },
+    cancel() { if (ok) { try { if (speechSynthesis.speaking) stat.cut++; speechSynthesis.cancel(); } catch (e) {} } },
+    /* R3 : la file d'attente (Chatter) ne lance une voix que si la précédente est finie ; force = couper la voix en cours d'abord */
     say(text, who, pitch, rate, force) {
-      if (!ok || (!voices.length && !load()) || Sound.volume <= 0) return false;
+      if (!this.can()) return false;
       try {
-        if (speechSynthesis.speaking) { if (!force) return false; speechSynthesis.cancel(); }
-        const lg = LANG[I18N.lang] || 'fr-FR', u = new SpeechSynthesisUtterance(text), v = pick(lg, who);
-        const o = Game.profile ? Game.profile.opt : {}, vv = [0, 0.35, 0.7, 1][o.vvoice == null ? 3 : o.vvoice], rk = [0.88, 1, 1.12][o.vrate == null ? 1 : o.vrate];
-        if (vv <= 0) return false;
-        u.lang = lg; if (v) u.voice = v; u.pitch = pitch || 1; u.rate = (rate || 1) * rk; u.volume = clamp(Sound.volume * 1.1 * vv, 0.05, 1);
-        speechSynthesis.speak(u); return true;
+        if (this.busy()) { if (!force) return false; this.cancel(); }
+        if (this.busy()) stat.overlap++;
+        const lg = LANG[I18N.lang] || 'fr-FR', u = new SpeechSynthesisUtterance(text), v = pick(lg, who), o = Game.profile ? Game.profile.opt : {}, rk = [0.88, 1, 1.12][o.vrate == null ? 1 : o.vrate];
+        u.lang = lg; if (v) u.voice = v; u.pitch = pitch || 1; u.rate = (rate || 1) * rk; u.volume = clamp(Sound.volume * 1.1 * vol(), 0.05, 1);
+        speechSynthesis.speak(u); stat.said++; return true;
       } catch (e) { return false; }
     }
   };
@@ -303,47 +315,87 @@ const Chatter = (() => {
     win: ['{a} remporte la course !'], win2: ['Quelle performance. {b} termine deuxième.']
   };
   const NAMES = ['Marc', 'Julie'];
-  let S = null, radioEl = null, castEl = null, tR = 0, tC = 0, lastR = -99, lastC = -99; const LOG = [];       // LOG : derniers messages affichés (utile pour les tests)
+  /* R3 · niveau de bavardage (option « chat » : 0 silencieux · 1 essentiel · 2 complet). Un message de niveau 2 ne passe qu'en « complet » ;
+     en « silencieux », seules les réponses à tes questions (MFD, page Radio) passent. Clés absentes : niveau 2. */
+  const LEVEL = { go: 1, yellow: 1, green: 1, fuelLow: 1, fuelCrit: 1, lastLap: 1, dmg2: 1, crash: 1, penalty: 1, penSec: 1, warn: 1, flat: 1, engine: 1, flip: 1, win: 1, podium: 1, fin: 1, out: 1,
+    spotL: 1, spotR: 1, spotB: 1, spotIn: 1, spotOut: 1, spot3: 1, spotClear: 1, wreck: 1, blue: 1, pitWin: 1, boxNow: 1, tyreHot: 1 };
+  /* R3 · file d'attente : une seule voix à la fois, un seul message par encadré (radio, commentateurs).
+     post() met en file ; pump() (chaque image) affiche le suivant quand l'encadré et la voix sont libres.
+     Priorité 3 : passe devant et coupe un message de priorité plus basse ; 2 : attend son tour ; 1 : bavardage, abandonné si la radio a parlé il y a moins de 12 s.
+     Chaque message a une durée de validité (ttl) et peut avoir une condition (still) revérifiée au moment de le dire : un message périmé n'est jamais dit. */
+  let S = null, radioEl = null, castEl = null; const LOG = [], JOURNAL = [], Q = [], cur = { R: null, C: null }; let voiced = null, audit = null;
+  const last = { R: -99, C: -99 };
   const pick = (a) => a[(Math.random() * a.length) | 0];
   const opt = () => Game.profile.opt;
-  function show(el, who, text, ms) { el.querySelector('b').textContent = who; el.querySelector('span').textContent = text; el.classList.add('on'); return ms; }
-  /* priorité : 3 coupe tout, 2 passe devant un message récent, 1 attend son tour */
-  function radio(key, par, prio) {
-    const o = opt().radio; if (!o || !S) return true; prio = prio || 1; const gap = prio >= 3 ? 0 : prio === 2 ? 3 : 12;
-    if (S.t - lastR < gap) return false; lastR = S.t;
-    const text = T(pick(RADIO[key]), par); if (!radioEl) radioEl = $('radio');
-    LOG.push('R:' + text); if (LOG.length > 300) LOG.shift();
-    tR = show(radioEl, T('RADIO'), text, 0) + 1 + Math.min(7, 2.6 + text.length * 0.05); Sfx.click();
-    if (o === 2) Voice.say(text, 0, 1, 1.02, prio >= 2);
-    return true;
+  const chanOpt = (ch) => (ch === 'R' ? opt().radio : opt().cast) | 0;
+  const level = () => { const l = opt().chat; return l == null ? 2 : l; };
+  const elOf = (ch) => (ch === 'R' ? radioEl || (radioEl = $('radio')) : castEl || (castEl = $('cast')));
+  function jlog(ev, it) { JOURNAL.push({ t: +S.t.toFixed(2), ev, ch: it.ch, key: it.key, prio: it.prio, text: it.text }); if (JOURNAL.length > 4000) JOURNAL.shift(); }
+  function post(ch, key, par, prio, o) {
+    o = o || {}; if (!S || !chanOpt(ch)) return true; prio = prio || 1;
+    if (ch === 'R' && !o.ask && (LEVEL[key] || 2) > level()) return true;                       // coupé par le niveau de bavardage : considéré comme traité
+    if (prio < 3 && !o.wait && S.t - last[ch] < (ch === 'C' ? 9 : prio === 1 ? 12 : 0)) return false;      // bavardage trop rapproché : l'appelant réessaiera
+    if (!o.ask && (Q.some((q) => q.ch === ch && q.key === key) || (cur[ch] && cur[ch].key === key && S.t - cur[ch].t0 < 3))) return true;   // déjà en file ou à l'instant
+    const tab = ch === 'R' ? RADIO : CAST, text = o.text || T(pick(tab[key] || [key]), par);
+    const it = { ch, key, text, prio, born: S.t, ttl: o.ttl || (prio >= 3 ? 6 : 14), still: o.still || null, who: o.who | 0, pitch: o.pitch || 1, rate: o.rate || 1.02, ask: !!o.ask, fact: o.fact || null, onShow: o.onShow || null, make: o.make || null };
+    Q.push(it); Q.sort((a, b) => b.prio - a.prio || (a.ch === b.ch ? 0 : a.ch === 'R' ? -1 : 1) || a.born - b.born);
+    while (Q.length > 6) jlog('drop', Q.pop());
+    jlog('post', it); pump(); return true;
   }
-  function cast(key, par, who, prio) {
-    const o = opt().cast; if (!o || !S) return true; prio = prio || 1; const gap = prio >= 3 ? 0 : 9;
-    if (S.t - lastC < gap) return false; lastC = S.t;
-    const text = T(pick(CAST[key]), par); if (!castEl) castEl = $('cast'); who = who == null ? S.who++ % 2 : who;
-    LOG.push('C:' + text); if (LOG.length > 300) LOG.shift();
-    tC = show(castEl, T(NAMES[who]), text, 0) + 1 + Math.min(8, 3 + text.length * 0.05);
-    if (o === 2) Voice.say(text, 1 + who, who ? 1.05 : 0.95, 1.0, prio >= 2);
-    return true;
+  function end(ch, how) {
+    const it = cur[ch]; if (!it) return; cur[ch] = null; const el = elOf(ch); if (el) el.classList.remove('on');
+    if (voiced === it) { voiced = null; if (how === 'cut') Voice.cancel(); if (Sfx.air) Sfx.air(false); if (ch === 'R') Sfx.click(); }
+    jlog(how || 'end', it);
   }
+  function show(it) {
+    if (it.make) { const r = it.make(); if (r) { it.text = r.t; it.fact = r.fact; } }          // réponse calculée au moment de la dire, pas au moment de la question
+    const el = elOf(it.ch); cur[it.ch] = it; it.t0 = S.t; last[it.ch] = S.t;
+    if (el) { el.querySelector('b').textContent = it.ch === 'R' ? T('RADIO') : T(NAMES[it.who % 2]); el.querySelector('span').textContent = it.text; el.classList.add('on'); }
+    it.until = S.t + 1 + Math.min(it.ch === 'R' ? 7 : 8, (it.ch === 'R' ? 2.6 : 3) + it.text.length * 0.05);
+    LOG.push(it.ch + ':' + it.text); if (LOG.length > 300) LOG.shift();
+    if (it.ch === 'R') Sfx.click();
+    if (chanOpt(it.ch) === 2 && Voice.say(it.text, it.ch === 'R' ? 0 : 1 + it.who, it.pitch, it.rate)) { voiced = it; it.vEnd = null; it.until = S.t + 16; if (it.ch === 'R' && Sfx.air) Sfx.air(true); }
+    if (it.onShow) it.onShow();
+    jlog('show', it); if (audit) try { audit(it); } catch (e) { /* banc seulement */ }
+  }
+  const valid = (it) => S.t - it.born <= it.ttl && (!it.still || it.still());
+  function pump() {
+    if (!S) return;
+    for (const ch of ['R', 'C']) {
+      const it = cur[ch]; if (!it) continue;
+      if (voiced === it && it.vEnd == null && S.t - it.t0 > 0.4 && !Voice.busy()) { it.vEnd = S.t; it.until = Math.max(it.t0 + 1.5, S.t + 0.6); voiced = null; if (Sfx.air) Sfx.air(false); if (ch === 'R') Sfx.click(); }
+      if (S.t >= it.until) end(ch, voiced === it ? 'cut' : 'end');
+    }
+    for (let i = 0; i < Q.length; i++) {
+      const it = Q[i];
+      if (!valid(it)) { Q.splice(i--, 1); jlog('drop', it); continue; }
+      const c = cur[it.ch], vo = chanOpt(it.ch) === 2 && Voice.can();
+      if (c && !(it.prio >= 3 && c.prio < 3)) continue;                                         // l'encadré est pris
+      if (vo && voiced && voiced !== c && !(it.prio >= 3 && voiced.prio < 3 && !(it.ch === 'C' && voiced.ch === 'R'))) continue;   // une autre voix parle encore (les commentateurs ne coupent jamais la radio)
+      if (c) end(it.ch, 'cut');
+      if (vo && voiced) end(voiced.ch, 'cut');
+      Q.splice(i--, 1); show(it);
+    }
+  }
+  function radio(key, par, prio, o) { return post('R', key, par, prio, o); }
+  function cast(key, par, who, prio) { return post('C', key, par, prio, { who: who == null ? S.who++ % 2 : who, pitch: who ? 1.05 : 0.95, rate: 1 }); }
   function reset() {
-    S = { t: 0, who: 0, startSaid: false, goSaid: false, flag: 'green', rain: false, rainHard: false, dry: false, lastLap: false, half: false, lead: -1, fuelLow: false, fuelCrit: false, tyres: false, dmg1: false, dmg2: false, pitStage: '', passes: 0, passT: -99, spot: { L: -99, R: -99, B: -99 }, spotAcc: 0, spotK: '', rivalT: -99, crashT: -99, done: false };
-    lastR = lastC = -99; tR = tC = 0; Voice.cancel(); Sfx.reset();
-    if (!radioEl) radioEl = $('radio'); if (!castEl) castEl = $('cast'); if (radioEl) radioEl.classList.remove('on'); if (castEl) castEl.classList.remove('on');
+    S = { t: 0, who: 0, startSaid: false, goSaid: false, flag: 'green', rain: false, rainHard: false, dry: false, lastLap: false, half: false, lead: -1, fuelLow: false, fuelCrit: false, tyres: false, dmg1: false, dmg2: false, pitStage: '', passes: 0, passT: -99, rivalT: -99, crashT: -99, done: false };
+    Q.length = 0; JOURNAL.length = 0; cur.R = cur.C = null; voiced = null; last.R = last.C = -99; Voice.cancel(); Sfx.reset(); if (Sfx.air) Sfx.air(false);
+    for (const ch of ['R', 'C']) { const el = elOf(ch); if (el) el.classList.remove('on'); }
   }
   function leaders(G) { const o = G.cars.filter((c) => !c.gone).sort((a, b) => a.rank - b.rank); return o; }
   function update(G, dt) {
     if (!S) reset();
     S.t += dt; const R = G.race, p = G.player;
-    if (tR > 0 && (tR -= dt) <= 0 && radioEl) radioEl.classList.remove('on');
-    if (tC > 0 && (tC -= dt) <= 0 && castEl) castEl.classList.remove('on');
+    pump();
     if (R.state === 'menu') return;
-    if (R.state === 'grid' && !S.startSaid) { S.startSaid = true; radio('start', null, 2); cast('start', null, 0, 2); if (G.venue && G.venue.sky === 'night') setTimeout(() => cast('night', null, 1), 6000); }
+    if (R.state === 'grid' && !S.startSaid) { S.startSaid = true; radio('start', null, 2); cast('start', null, 0, 2); if (G.venue && G.venue.sky === 'night') post('C', 'night', null, 2, { who: 1, pitch: 1.05, rate: 1, wait: true }); }
     if (R.state === 'green' && !S.goSaid && !R.rolling) { S.goSaid = true; radio('go', null, 3); cast('go', { n: R.laps }, 1, 3); Sfx.cheer(); }
     if (R.state === 'finished') { if (!S.done) finish(G); return; }
     if (R.state !== 'green') return;
     if (R.rolling) S.flag = 'green';          // tour de lancement : ce n'est pas un drapeau jaune (ni la radio, ni le commentateur)
-    else if (R.flag !== S.flag) { if (R.flag === 'yellow') { radio('yellow', null, 3); cast('yellow', null, 0, 3); } else if (S.flag === 'yellow') { radio('green', null, 3); cast('green', null, 1, 3); } S.flag = R.flag; }
+    else if (R.flag !== S.flag) { if (R.flag === 'yellow') { radio('yellow', null, 3, { still: () => G.race.flag === 'yellow' }); cast('yellow', null, 0, 3); } else if (S.flag === 'yellow') { radio('green', null, 3, { still: () => G.race.flag !== 'yellow' }); cast('green', null, 1, 3); } S.flag = R.flag; }
     // météo
     if (Weather.rain > 0.12 && !S.rain) { if (radio('rain', null, 2)) { S.rain = true; S.dry = false; cast('rain', null, 0, 2); } }
     if (Weather.wet > 0.65 && !S.rainHard) { if (radio('rainHard', null, 2)) { S.rainHard = true; cast('rainHard', null, 1, 2); } }
@@ -354,35 +406,28 @@ const Chatter = (() => {
     else if (!S.half && L && L.lapNo > R.laps / 2 && R.laps >= 6) { S.half = true; cast('half', { a: L.name }, 1, 1); }
     if (L) {          // audit 6 : le nouveau leader doit tenir 3 s avant d'être annoncé (peloton de super-ovale : des échanges à chaque ligne droite)
       if (L.id !== S.leadC) { S.leadC = L.id; S.leadT = S.t; }
-      if (S.t - S.leadT >= 3 && L.id !== S.lead) { if (S.lead >= 0 && S.t > 25) { if (L === p) radio('lead', null, 2); else cast('lead', { a: L.name }, null, 2); } S.lead = L.id; }
+      if (S.t - S.leadT >= 3 && L.id !== S.lead) { if (S.lead >= 0 && S.t > 25) { if (L === p) radio('lead', null, 2, { still: () => p.rank === 1 }); else cast('lead', { a: L.name }, null, 2); } S.lead = L.id; }
     }
-    if (G.passes > S.passes) { if (S.t - S.passT > 40 && p.rank > 1) radio('gain', { n: p.rank }, 1); S.passT = S.t; S.passes = G.passes; }
+    if (G.passes > S.passes) { if (S.t - S.passT > 40 && p.rank > 1) { const n = p.rank; radio('gain', { n }, 1, { ttl: 4, still: () => p.rank === n }); } S.passT = S.t; S.passes = G.passes; }
     // carburant, pneus, dégâts
     if (Phys.fuel && !p.out && RaceK.fuel > 0) {
-      const per = p.fuelPerLap || FUEL.rate * RaceK.fuel * 0.8 * lapRef(Track.def, Game.curDisc), laps = p.fuel / per, remain = R.laps - p.lapNo + 1;
-      if (!S.fuelLow && !S.fuelCrit && laps < 2.6 && laps < remain) { if (radio('fuelLow', { n: laps.toFixed(1) }, 2)) S.fuelLow = true; }
+      const per = Strat.lapFuel(G, p), laps = p.fuel / per,          // R3 : même estimation que l'écran multifonction (mesure bornée, 15zj)
+            remain = R.laps - p.lapNo + 1;
+      if (!S.fuelLow && !S.fuelCrit && laps < 2.6 && laps < remain) { if (radio('fuelLow', { n: laps.toFixed(1) }, 2, { ttl: 8 })) S.fuelLow = true; }
       if (!S.fuelCrit && laps < 1.1 && laps < remain) { if (radio('fuelCrit', null, 3)) S.fuelCrit = true; }
       if (S.fuelLow && laps > 4) { S.fuelLow = S.fuelCrit = false; }
     }
-    if (p.tire > 0.72 && !S.tyres) { if (radio('tyres', { n: Math.round(p.tire * 100) }, 2)) S.tyres = true; } else if (S.tyres && p.tire < 0.3) S.tyres = false;
+    if (p.tire > 0.72 && !S.tyres) { if (radio('tyres', { n: Math.round(p.tire * 100) }, 2, { still: () => !p.pit })) S.tyres = true; } else if (S.tyres && p.tire < 0.3) S.tyres = false;
     if (p.dmg >= 35 && !S.dmg1) { if (radio('dmg1', { n: Math.round(p.dmg) }, 2)) S.dmg1 = true; }
     if (p.dmg >= 70 && !S.dmg2) { if (radio('dmg2', null, 3)) S.dmg2 = true; }
-    if (p.heat > 116 && !S.heat) { if (radio('heat', { n: Math.round(p.heat) }, 2)) S.heat = true; } else if (S.heat && p.heat < 104) S.heat = false;
+    if (p.heat > 116 && !S.heat) { if (radio('heat', { n: Math.round(p.heat) }, 2, { still: () => p.heat > 110 })) S.heat = true; } else if (S.heat && p.heat < 104) S.heat = false;
     if ((p.lost & 6) && !S.parts) { if (radio('parts', null, 1)) S.parts = true; }
     // stands
-    const st = p.pit ? p.pit.stage : ''; if (st !== S.pitStage) { if (st === 'in') radio('pitIn', null, 2); else if (!st && S.pitStage) { radio('pitOut', null, 2); S.tyres = false; } S.pitStage = st; }
-    // observateur : voitures à portée sur les côtés
-    if (!p.out && Math.hypot(p.vx, p.vz) > 20) {
-      const sn = Math.sin(p.th), cs = Math.cos(p.th); let l = false, r = false;
-      for (const c of G.cars) { if (c === p || c.gone) continue; const rx = c.x - p.x, rz = c.z - p.z, fwd = rx * sn + rz * cs; if (Math.abs(fwd) > 6.5) continue; const lat = rx * cs - rz * sn; if (Math.abs(lat) < 1.2 || Math.abs(lat) > 5) continue; if (lat > 0) l = true; else r = true; }
-      const k = l && r ? 'B' : l ? 'L' : r ? 'R' : ''; S.spotAcc = k && k === S.spotK ? S.spotAcc + dt : 0; S.spotK = k;
-      const ov = Line.ovalish();          // lot 8 : sur un ovale (virages à gauche), gauche = intérieur ; appels toutes les 4 s au plus, et « dégagé » quand la voiture est passée
-      if (k && S.spotAcc > 0.4 && S.t - S.spot[k] > (ov ? 4 : 9)) { if (radio(ov ? (k === 'B' ? 'spot3' : k === 'L' ? 'spotIn' : 'spotOut') : k === 'B' ? 'spotB' : k === 'L' ? 'spotL' : 'spotR', null, 2)) { S.spot[k] = S.t; S.spotCall = ov ? 1 : 0; } }
-      if (k) S.spotClr = 0; else if (S.spotCall && (S.spotClr = (S.spotClr || 0) + dt) > 0.6 && radio('spotClear', null, 2)) S.spotCall = 0;
-    }
+    const st = p.pit ? p.pit.stage : ''; if (st !== S.pitStage) { if (st === 'in') radio('pitIn', null, 2, { ttl: 5 }); else if (!st && S.pitStage) { radio('pitOut', null, 2, { ttl: 5 }); S.tyres = false; } S.pitStage = st; }
+    // l'observateur (voitures sur les côtés, accident devant, drapeau bleu) est dans Radio (15zzd-radio.js, R3), pour toutes les séries
     // carrière : le rival est tout près
     if (G.mode === 'career' && G.career && S.t - S.rivalT > 70) {
-      const rv = G.cars[G.career.rival]; if (rv && !rv.gone) { const ds = Track.wrapDelta(rv.pj.s, p.pj.s); if (Math.abs(ds) < 22 && Math.abs(rv.pj.lat - p.pj.lat) < 9) { S.rivalT = S.t; radio('rival', { n: rv.name, d: T(ds > 0 ? 'devant' : 'derrière') }, 1); } }
+      const rv = G.cars[G.career.rival]; if (rv && !rv.gone) { const ds = Track.wrapDelta(rv.pj.s, p.pj.s); if (Math.abs(ds) < 22 && Math.abs(rv.pj.lat - p.pj.lat) < 9) { S.rivalT = S.t; radio('rival', { n: rv.name, d: T(ds > 0 ? 'devant' : 'derrière') }, 1, { ttl: 4 }); } }
     }
   }
   function impact(G, ev) {                    // appelé pour chaque choc : accrochage de pilotes IA ou du joueur
@@ -399,10 +444,11 @@ const Chatter = (() => {
     else if (kind === 'flip' || kind === 'engine') cast(kind, { a: car.name }, null, 2);
   }
   function finish(G) {
-    S.done = true; const p = G.player, R = G.race, win = G.cars.find((c) => c.finishPos === 1), sec = G.cars.find((c) => c.finishPos === 2);
+    S.done = true; const p = G.player, win = G.cars.find((c) => c.finishPos === 1), sec = G.cars.find((c) => c.finishPos === 2);
+    Q.length = 0;                             // la course est finie : ce qui attendait n'a plus de sens
     if (p.out) radio('out', null, 3); else { const pos = p.finishPos || p.rank; radio(pos === 1 ? 'win' : pos <= 3 ? 'podium' : 'fin', { n: pos }, 3); }
-    if (win) { cast('win', { a: win.name }, 0, 3); if (sec) setTimeout(() => cast('win2', { b: sec.name }, 1, 3), 4500); }
+    if (win) { cast('win', { a: win.name }, 0, 3); if (sec) cast('win2', { b: sec.name }, 1, 3); }
     Sfx.cheer();
   }
-  return { reset, update, impact, finish, mech, stage, penalty, RADIO, CAST, log: LOG, get state() { return S; } };
+  return { reset, update, impact, finish, mech, stage, penalty, post, radio, RADIO, CAST, LEVEL, log: LOG, journal: JOURNAL, get queue() { return Q; }, get state() { return S; }, set audit(f) { audit = f; } };
 })();

@@ -1,7 +1,7 @@
 'use strict';
 /* =====================================================================
    Refonte R2 · Écran multifonction (MFD), ouvert en course sans lâcher le volant
-   - clavier : U ouvre / ferme ; I et K choisissent la ligne ; J et L règlent ; O change de page (1, 2, 3 : page directe) ;
+   - clavier : U ouvre / ferme ; I et K choisissent la ligne ; J et L règlent ; O change de page (1 à 4 : page directe) ;
    - manette : L3 appuyé brièvement ouvre / ferme (L3 maintenu : classement plein écran, 15zzb) ; la croix choisit (↑ ↓) et règle (← →),
      LB / RB changent de page : tant que l'écran est ouvert, ces boutons ne dirigent plus la voiture ni ne passent les rapports ;
    - souris / doigt : onglets, flèches ‹ ›.
@@ -9,14 +9,15 @@
    1. Stratégie et arrêts : plans A / B / C de l'ingénieur (nombre d'arrêts, tours, gommes, carburant), plan du prochain arrêt
       (le même que celui du menu pause : G.plan / G.planAct, 15zj-strategie.js), fenêtre d'arrêt, durée et place estimée à la sortie ;
    2. Moteur et énergie : mode moteur, mélange, déploiement hybride (Grand Prix, Hypercars), mode attaque (Formule électrique), aileron mobile ;
-   3. État de la voiture : 4 pneus (usure, température de surface et de cœur, pression), dégâts par zone, moteur, répartition de freinage.
+   3. État de la voiture : 4 pneus (usure, température de surface et de cœur, pression), dégâts par zone, moteur, répartition de freinage ;
+   4. Radio (R3, 15zzd-radio.js) : questions à l'ingénieur, écart à chaque tour, niveau de bavardage.
    Les effets sont dans la physique (05-car.js : PU ; 05b-mech.js : chauffe ; 15-game.js : consommation ; 15p-cats2.js : hybride ;
    15n-race.js : aileron mobile par zones) et s'appliquent aussi aux adversaires.
    ===================================================================== */
 const MFD = (() => {
-  const PAGES = ['STRATÉGIE', 'MOTEUR', 'VOITURE'];
+  const PAGES = ['STRATÉGIE', 'MOTEUR', 'VOITURE', 'RADIO'];
   const PAD_CAP = new Set([4, 5, 12, 13, 14, 15]);
-  let open = false, page = 0, sel = [0, 0, 0], drawT = 9, prevPad = {}, lastStops = -1;
+  let open = false, page = 0, sel = [0, 0, 0, 0], drawT = 9, prevPad = {};
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
   const sg = (d) => (d > 0 ? '+' + d : d < 0 ? '−' + (-d) : '0');
   const pct = (x) => Math.round(clamp(x, 0, 1) * 100) + ' %';
@@ -55,14 +56,16 @@ const MFD = (() => {
   }
   function applyPlan(G, i) {
     const c = G.player, L = plans(G, c), p = L[i]; if (!p) return;
-    G.stratPlan = { i, n: p.n, laps: p.laps.slice(), comps: p.comps.slice(), litres: p.litres.slice() }; lastStops = c.pitStops;
+    G.stratPlan = { i, n: p.n, laps: p.laps.slice(), comps: p.comps.slice(), litres: p.litres.slice(), stops: c.pitStops };
     if (p.n) { G.plan.tyres = 4; G.plan.comp = p.comps[0]; if (p.litres.length && Phys.fuel && !RaceK.noRefuel) { G.plan.fuel = 2; G.plan.litres = clamp(p.litres[0], 5, FUEL.tank); } }
     if (G.toast) G.toast(T('Plan {p} : {t}', { p: 'ABC'[i], t: planText(p) }), 2400);
   }
   /* après un arrêt : le plan suivi passe au relais suivant */
   function follow(G) {
-    const c = G.player, P = G.stratPlan; if (!P || c.pitStops === lastStops) return;
-    lastStops = c.pitStops; P.laps.shift(); P.comps.shift(); P.litres.shift(); P.n = P.laps.length;
+    const c = G.player, P = G.stratPlan; if (!P) return;
+    if (P.stops == null) P.stops = c.pitStops;          // R3 : le compteur d'arrêts est porté par le plan (un plan posé d'ailleurs n'est pas décalé à tort)
+    if (c.pitStops === P.stops) return;
+    P.stops = c.pitStops; P.laps.shift(); P.comps.shift(); (P.litres || []).shift(); P.n = P.laps.length;
     if (P.n) { G.plan.tyres = 4; G.plan.comp = P.comps[0]; if (P.litres.length && Phys.fuel && !RaceK.noRefuel) { G.plan.fuel = 2; G.plan.litres = clamp(P.litres[0], 5, FUEL.tank); } }
   }
   /* temps perdu par un arrêt maintenant, et place estimée à la sortie */
@@ -100,6 +103,8 @@ const MFD = (() => {
       if (!D.energy && Phys.fuel && RaceK.fuel > 0) rows.push(opt(T('Mélange carburant'), ['Pauvre', 'Standard', 'Riche'], c.mix == null ? 1 : c.mix, (i) => { c.mix = i; }, T('Pauvre : 15 % de carburant en moins, un peu moins de puissance')));
       if (c.ers != null) rows.push(opt(T('Déploiement hybride'), ['Récupération', 'Équilibré', 'Dépassement'], c.ersMode == null ? 1 : c.ersMode, (i) => { c.ersMode = i; }, T('Dépassement : plus de poussée, la batterie se vide vite')));
       if (D.energy) rows.push({ label: T('Mode attaque'), val: c.attackT > 0 ? T('ACTIF {s} s', { s: Math.ceil(c.attackT) }) : T('{n} restant(s)', { n: c.attacks | 0 }), dec: () => {}, inc: () => G.attack(), hint: T('→ : déclencher (45 s de puissance en plus)') });
+    } else if (pg === 3) {
+      return Radio.rows(G);
     } else if (pg === 2) {
       if (c.S) rows.push({ label: T('Répartition de freinage'), val: sg(c.S.bias | 0) + ' ' + T(c.S.bias > 0 ? '(arrière)' : c.S.bias < 0 ? '(avant)' : '(base)'), dec: () => { c.S.bias = clamp((c.S.bias | 0) - 1, -5, 5); }, inc: () => { c.S.bias = clamp((c.S.bias | 0) + 1, -5, 5); }, hint: T('Vers l\'arrière : plus de freinage, voiture plus instable') });
     }
@@ -132,6 +137,8 @@ const MFD = (() => {
         h += line(T('Aileron mobile'), st, c.drs ? 'ok' : ''); h += line(T('Zones'), String(z.length));
       }
       if (Phys.sim) h += line(T('Température moteur'), Math.round(c.heat || 88) + ' °C', (c.heat || 0) > 118 ? 'warn' : '');
+    } else if (pg === 3) {
+      h += Radio.info(G);
     } else {
       const ty = typeof HudX !== 'undefined' && HudX.tyres ? HudX.tyres(c) : [];
       h += '<div class="ms">' + T('PNEUS (USURE)') + ' · ' + compName(c.comp) + ' · ' + T('{n} tours', { n: Math.max(0, (c.lapNo || 1) - Math.max(1, c.lastPitLap)) }) + (c.S ? ' · ' + T('pression {p}', { p: sg(c.S.press | 0) }) : '') + '</div><div class="mt">';
@@ -193,7 +200,7 @@ const MFD = (() => {
     if (e.code === 'KeyU' && !e.repeat) { if (open || inRace(G)) { e.preventDefault(); setOpen(G, !open); } return; }
     if (!open) return;
     if (KEYS[e.code]) { e.preventDefault(); nav(G, KEYS[e.code]); return; }
-    const d = /^Digit([1-3])$/.exec(e.code); if (d && !e.repeat) { e.preventDefault(); page = +d[1] - 1; drawT = 9; draw(G); }
+    const d = /^Digit([1-4])$/.exec(e.code); if (d && !e.repeat) { e.preventDefault(); page = +d[1] - 1; drawT = 9; draw(G); }
   }, true);
   document.addEventListener('pointerdown', (e) => {
     const t = e.target && e.target.closest ? e.target.closest('#mfd [data-mf]') : null; if (!t || !open) return;
@@ -204,5 +211,5 @@ const MFD = (() => {
   Input.setCapture((i) => open && PAD_CAP.has(i));
   const el = document.createElement('div'); el.id = 'mfd'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'MFD'); document.body.appendChild(el);
 
-  return { tick, plans, exitEst, toggle: (G) => setOpen(G, !open), close: (G) => setOpen(G, false), nav, get open() { return open; }, set page(v) { page = clamp(v | 0, 0, 2); } };
+  return { tick, plans, exitEst, toggle: (G) => setOpen(G, !open), close: (G) => setOpen(G, false), nav, get open() { return open; }, set page(v) { page = clamp(v | 0, 0, PAGES.length - 1); } };
 })();

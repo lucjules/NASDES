@@ -1189,6 +1189,7 @@ body.inmenu #enduClock,body.inmenu #enduBar,body.layedit #enduClock,body.layedit
 #mfd .ms{font-size:.78em;letter-spacing:.08em;opacity:.6;padding:7px 0 2px}
 #mfd .mi{display:flex;justify-content:space-between;gap:10px;line-height:1.5}
 #mfd .mi span{opacity:.75}#mfd .mi b{text-align:right}
+#mfd .mq{font-weight:600;line-height:1.35;padding:2px 0 4px;color:#ffe08a}          /* R3 : dernière réponse de l'ingénieur */
 #mfd .mi.on b{color:var(--accent)}#mfd .mi.warn b{color:#ff6b6b}#mfd .mi.ok b{color:#38e07b}
 #mfd .mp{font-style:normal;display:inline-block;width:1.4em;text-align:center;border:1px solid rgba(255,255,255,.35);border-radius:4px}#mfd .mp.on{border-color:var(--accent);color:var(--accent)}
 #mfd .mc{display:inline-block;width:.7em;height:.7em;border-radius:50%;margin-right:5px;vertical-align:-1px}

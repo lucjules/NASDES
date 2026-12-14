@@ -33,7 +33,7 @@ Règle d’attribution (corrigée en R1) : `drawTower` → R1 ; `updateHud` selo
 | `js/15zn-matieres.js:178` | — | R12 |
 | `js/15zq-histoire.js:680` | ----- saisons d'histoire dans les carrières ----- | R6 |
 | `js/15zr-physique2.js:55` | — | R13 |
-| `js/15zs-ingenieur.js:76` | une clé par course : le relevé repart à zéro | R3 |
+| `js/15zs-ingenieur.js:76` | une clé par course : le relevé repart à zéro | **absorbée en R3** (`Eng.raceStart`, appelé par `Game.startRace`) |
 | `js/15zx-terre.js:145` | — | R14 |
 | `js/15zy-embranchement.js:133` | — | R6 |
 | `js/15zz-endurance.js:122` | ---------- branchements ---------- | R4 |
@@ -58,7 +58,7 @@ Règle d’attribution (corrigée en R1) : `drawTower` → R1 ; `updateHud` selo
 | `js/15zj-strategie.js:274` | arrêt obligatoire (course rapide) : vérifié en entrant dans le dernier tour, comme la règle des deux gommes | R2 |
 | `js/15zk-finitions.js:248` | ---------- chaque image ---------- | R8 |
 | `js/15zn-matieres.js:180` | — | R12 |
-| `js/15zs-ingenieur.js:73` | relevé seulement | R3 |
+| `js/15zs-ingenieur.js:73` | relevé seulement | **absorbée en R3** (`Eng.step`, appelé par `Game.update`) |
 | `js/15zz-endurance.js:134` | — | R4 |
 
 ## `updateHud` · 7 surcouches
@@ -143,6 +143,6 @@ Règle d’attribution (corrigée en R1) : `drawTower` → R1 ; `updateHud` selo
 
 ## Bilan
 
-90 surcouches sur 9 méthodes. Par lot : R1 1 (absorbée) · R2 4 · R3 2 · R4 11 · R5 5 · R6 5 · R7 17 · R8 6 · R9 20 · R12 12 · R13 1 · R14 6.
+90 surcouches sur 9 méthodes. Par lot : R1 1 (absorbée) · R2 4 · R3 2 (absorbées) · R4 11 · R5 5 · R6 5 · R7 17 · R8 6 · R9 20 · R12 12 · R13 1 · R14 6.
 
 Correction faite pendant R1 : les 7 surcouches de `updateHud` ne touchent pas au classement (feux, bandeaux, podium, derby, téléphone) ; elles vont aux lots de leur thème (R7, R8, R9, R14), de même que les surcouches de `15u-ui3.js` (disposition du HUD, vibrations) et de `15zg-phone.js`. R1 a absorbé la seule surcouche de `drawTower` : la méthode n'en a plus aucune.
