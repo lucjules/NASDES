@@ -170,11 +170,7 @@ Object.assign(Game, {
 /* ---------- branchements ---------- */
 {
   const G = Game;
-  HUB_SUB.team = [['team', 'Écurie'], ['tech', 'Technique'], ['par', 'Série parallèle'], ['xcat', 'Autres catégories'], ['mgmt', 'Développement'], ['sponsor', 'Sponsor']];
-  HUB_SUB.pilot = [['driver', 'Pilote'], ['form', 'Forme et relève'], ['school', 'École'], ['goals', 'Objectifs'], ['trophies', 'Vitrine'], ['hall', 'Hall of Fame']];
-  HUB_SUB.msgs = [['inbox', 'Messages'], ['social', 'Réseau'], ['journal', 'Journal']];
-  HUB_SUB.stand = [['table', 'Championnat'], ['drivers', 'Pilotes'], ['mercato', 'Mercato'], ['legacy', 'Palmarès']];
-  const MINE = { team: ['tech', 'par'], pilot: ['form', 'trophies'], msgs: ['social'], stand: ['mercato'] };
+  const MINE = { car: ['tech'], team: ['par'], pilot: ['form', 'trophies'], msgs: ['social'], stand: ['mercato'] };
 
   /* le jeu : pilote engagé au volant (mode manager), nom affiché, barre du manager */
   const ini = G.init; G.init = function () {

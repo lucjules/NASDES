@@ -502,12 +502,6 @@ Object.assign(Game, {
     if (this._edBack && sp && sp.id === 'ta' && TRACKS[sp.track] && TRACKS[sp.track].user) { $('results').classList.remove('on'); this.edState.id = sp.track; this.showQuick('edit'); return; }
     return rb.call(this);
   };
-  /* la course rapide choisit son circuit par un rang dans TRACK_ORDER : un circuit dessiné n'y figure pas, on le passe donc par le circuit imposé */
-  const sr = G.startRace;
-  G.startRace = function () {
-    if (this.mode === 'quick' && !this.trackOverride) { const t = Save.quick.last.track; if (TRACKS[t] && TRACKS[t].user) this.trackOverride = t; }
-    return sr.apply(this, arguments);
-  };
-  const pl = G.onPlayerLap;
-  G.onPlayerLap = function (idx, lapTime, rank) { pl.call(this, idx, lapTime, rank); if (idx >= 1 && isFinite(lapTime) && Track.def && Track.def.user) this.m3Award('ed_lap'); };
+  /* R7 : le circuit dessiné imposé en course rapide (il n'est pas dans TRACK_ORDER) et le succès « tour sur un circuit dessiné »
+     sont dans Game.startRace et Game.onPlayerLap */
 }

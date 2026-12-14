@@ -67,42 +67,57 @@ const Thumb = (() => {
 })();
 const carArt = (G) => { const u = Thumb.car(G); return u ? '<img class="carimg" src="' + u + '" alt="">' : ''; };
 
-/* ---------- réglages : 5 groupes ; les options de course sont à part ---------- */
+/* ---------- réglages : 6 groupes (R7) ; les options de course sont à part ---------- */
 const SET_GROUPS = [
+  { id: 'hud', name: 'Affichage', desc: 'Langue, unités, écran de course, sauvegarde' },
   { id: 'ctrl', name: 'Commandes', desc: 'Touches, manette, volant, tactile' },
-  { id: 'gfx', name: 'Graphismes et son', desc: 'Qualité, effets, volumes, radio' },
-  { id: 'hud', name: 'Affichage', desc: 'Écran de course, accessibilité' },
-  { id: 'drive', name: 'Pilotage', desc: 'Aides par défaut, boîte, caméra' },
-  { id: 'gen', name: 'Général', desc: 'Langue, unités, sauvegarde, aide' }
+  { id: 'snd', name: 'Son', desc: 'Volumes, musique, radio, commentaires' },
+  { id: 'gfx', name: 'Graphismes', desc: 'Qualité, effets, images par seconde' },
+  { id: 'drive', name: 'Aides', desc: 'Aides au pilotage, boîte, caméra, tutoriel' },
+  { id: 'acc', name: 'Accessibilité', desc: 'Couleurs, taille du texte, mouvements, une main' }
 ];
 const SET_REGROUP = {
   race: ['skill', 'phys', 'weather', 'disc', 'track', 'laps', 'formation', 'qualy', 'qualyFmt', 'redflag', 'limits', 'ballast', 'revgrid', 'teamOrders', 'aiAdapt', 'chaos', 'stages', 'dmg', 'coach'],
   drive: ['pitmode', 'pitgame', 'assist', 'hint', 'gearbox', 'clutch', 'autogas', 'cam', 'mirror'],
-  gfx: ['quality', 'r2', 'draw', 'fpsCap', 'battery', 'showFps', 'fxBlur', 'fxDof', 'fxVig', 'fxGrade', 'fxBloom', 'sfx', 'vol', 'veng', 'vfx', 'vmus', 'vvoice', 'vrate', 'racemusic', 'radio', 'chat', 'cast', 'music'],
-  hud: ['hud', 'map', 'tower', 'twGap', 'spot', 'delta', 'tyres', 'relative', 'cb', 'txt', 'motion', 'onehand'],
-  gen: ['lang', 'units'],
+  gfx: ['quality', 'r2', 'draw', 'fpsCap', 'battery', 'showFps', 'fxBlur', 'fxDof', 'fxVig', 'fxGrade', 'fxBloom'],
+  snd: ['sfx', 'vol', 'veng', 'vfx', 'vmus', 'vvoice', 'vrate', 'racemusic', 'station', 'radio', 'chat', 'cast', 'music'],
+  hud: ['lang', 'units', 'hud', 'map', 'tower', 'twGap', 'spot', 'delta', 'tyres', 'relative'],
+  acc: ['cb', 'txt', 'motion', 'onehand'],
   ctrl: ['vib']
 };
 for (const g in SET_REGROUP) for (const k of SET_REGROUP[g]) { const S = SETTINGS.find((x) => x.key === k); if (S) S.g = g; }
 
 Object.assign(Game, {
-  setGroup: 'gfx', setView: 'all',
+  setGroup: 'hud', setView: 'all',
   /* ---------- accueil ---------- */
+  /* R7 : accueil façon jeu de course récent : « Continuer » d'abord (la dernière carrière, où elle en est, la prochaine course),
+     puis 6 tuiles (Carrière, Course rapide, Contre-la-montre, Défis, Garage, Réglages) ; ta voiture dans un garage éclairé
+     derrière (Showroom, 15zl-accueil.js) */
   showTitleInfo() {
-    const list = Save.careers(), c = list[0], C = CFG.career, o = this.root.opt;
+    const list = Save.careers(), c = list[0], C = CFG.career;
+    const art = $('tStoryArt'); if (art && !art.firstElementChild) art.innerHTML = '<svg viewBox="0 0 64 40"><path class="road" d="M2 38C18 30 24 22 30 14S44 4 62 3"/><path class="flag" d="M46 2v14M46 3h10v6H46"/></svg>';
     if (c) {
-      const who = '#' + (c.driver && c.driver.num != null ? c.driver.num : 24) + ' ' + (c.driver && c.driver.name ? c.driver.name : T('Toi'));
-      $('tPlaySub').textContent = T('Reprendre : {w} · {k} · saison {s}', { w: who, k: T((CAT[c.cat] || CAT.stock).name), s: c.season });
-      $('tPlaySub2').textContent = list.length > 1 ? T('{n} carrières en cours', { n: list.length }) : T('1 carrière en cours');
-    } else { $('tPlaySub').textContent = T('Nouvelle carrière : saisons, championnat, rival'); $('tPlaySub2').textContent = T('Choisis ta catégorie et ton pilote'); }
-    const q = Save.quick.last, tid = q.track, L = SETTINGS.find((s) => s.key === 'laps');
+      const who = '#' + (c.driver && c.driver.num != null ? c.driver.num : 24) + ' ' + (c.driver && c.driver.name ? c.driver.name : T('Toi')), k = T((CAT[c.cat] || CAT.stock).name), dv = C.divs[c.div] || C.divs[0];
+      let rank = ''; try { if (c.round > 0) rank = ord(Career.rankOf(c, 0)); } catch (e) {}
+      $('tContK').textContent = T('CONTINUER'); $('tContName').textContent = who + ' · ' + k;
+      $('tContSub').textContent = c.summary ? T('Saison {s} · bilan de la saison', { s: c.season }) : T('Saison {s} · {d} · manche {a}/{b}', { s: c.season, d: T(dv.name), a: Math.min(c.round + 1, Career.races(c)), b: Career.races(c) }) + (rank ? ' · ' + T('{r} au championnat', { r: rank }) : '');
+      let nx = ''; try { if (!c.summary) nx = T('Prochaine course : {v}', { v: Career.venue(c).name }); } catch (e) {}
+      const st = c.rc && typeof HIST_SEASONS !== 'undefined' ? HIST_SEASONS[Recit.stageOf(c)] : null;
+      $('tContNext').textContent = nx + (st ? ' · ' + T('Récit : {t}', { t: T(st.t) }) : '');
+      $('tCont').setAttribute('aria-label', T('Continuer') + ' : ' + who);
+      $('tStorySub').textContent = list.length > 1 ? T('{n} carrières en cours', { n: list.length }) : T('1 carrière en cours');
+    } else {
+      $('tContK').textContent = T('NOUVELLE CARRIÈRE'); $('tContName').textContent = T('Du kart au sommet'); $('tContSub').textContent = T('Choisis ta catégorie et ton pilote'); $('tContNext').textContent = T('Ton histoire, saison après saison');
+      $('tCont').setAttribute('aria-label', T('Nouvelle carrière')); $('tStorySub').textContent = T('Nouvelle carrière : saisons, championnat, rival');
+    }
+    const q = Save.quick.last, tid = q.track, L = SETTINGS.find((x) => x.key === 'laps');
     $('tQuickSub').textContent = T(TRACKS[tid].name) + ' · ' + T((CAT[q.cat] || CAT.stock).name) + (L ? ' · ' + T(L.opts[q.laps]) : '');
-    $('tPlayArt').innerHTML = carArt(this); $('tQuickArt').innerHTML = trackSvg(tid);
+    $('tQuickArt').innerHTML = trackSvg(tid);
     $('tOff').textContent = Save.ok ? T('Sauvegarde automatique') : T('Sauvegarde indisponible');
-    $('tKeys').textContent = c ? T('Entrée : reprendre la carrière') : T('Entrée : nouvelle carrière');          // avant : « reprendre la carrière » même sans carrière (caché sur écran tactile, voir style.css)
+    $('tKeys').textContent = c ? T('Entrée : reprendre la carrière') : T('Entrée : nouvelle carrière');
   },
-  /* Entrée à l'accueil : reprend la dernière carrière, sinon ouvre la liste */
-  titleEnter() { const c = Save.careers()[0]; if (c) this.openCareerId(c.id); else this.showCareers(); },
+  /* Entrée à l'accueil (et la tuile « Continuer ») : reprend la dernière carrière, sinon une nouvelle */
+  titleEnter() { const c = Save.careers()[0]; if (c) this.openCareerId(c.id); else this.careerAct('new'); },
   /* ---------- liste des carrières ---------- */
   showCareers() {
     this.endSpecial(); this.hideTitle(); this.hideNewc(); this.hideHub();
@@ -160,16 +175,19 @@ Object.assign(Game, {
     let h = '';
     if (race) h = '<div class="note lead">' + T(this.mode === 'career' ? 'Ces options s\'appliquent à tes courses de carrière.' : 'Ces options s\'appliquent à la course rapide.') + '</div>' + this.optRows(['race']);
     else if (this.setGroup === 'ctrl') h = '<div class="srow"><div class="sl"><b>' + T('Calibrage des commandes') + '</b><small>' + T('Sensibilité, zone morte, touches, manette, volant, commandes tactiles — avec un test en direct') + '</small></div><div class="chips"><div class="chip on" data-sa="calib" role="button">' + T('Ouvrir ▸') + '</div></div></div>' + this.optRows(['ctrl']);
-    else if (this.setGroup === 'gen') {
-      h = this.optRows(['gen']);
-      if (document.fullscreenEnabled || document.webkitFullscreenEnabled) h += '<div class="srow"><div class="sl"><b>' + T('Plein écran') + '</b></div><div class="chips"><div class="chip" data-sa="fs" role="button">' + T('Basculer') + '</div></div></div>';
+    else if (this.setGroup === 'hud') {
+      h = this.optRows(['hud']);
       h += '<h3 class="sech">' + T('SAUVEGARDE') + '</h3>' +
         '<div class="srow"><div class="sl"><b>' + T('Exporter ou importer') + '</b><small>' + T('Exporter pour garder une copie ou changer d\'appareil ; importer pour restaurer.') + '</small></div><div class="chips"><div class="chip" data-sa="export" role="button">' + T('Exporter') + '</div><div class="chip" data-sa="import" role="button">' + T('Importer') + '</div></div></div>' +
-        '<textarea id="slText" rows="2" spellcheck="false" placeholder="' + T('Colle ici une sauvegarde puis touche Importer (sinon un fichier sera demandé)') + '"></textarea><div class="note" id="slMsg"></div>' +
-        '<div class="srow"><div class="sl"><b>' + T('Tout effacer') + '</b><small>' + T('Carrières, trophées, livrée et réglages : repartir de zéro.') + '</small></div><div class="chips"><div class="chip danger" data-sa="wipe" role="button">' + T('Effacer') + '</div></div></div>' +
-        '<h3 class="sech">' + T('AIDE') + '</h3>' +
+        '<textarea id="slText" rows="2" spellcheck="false" aria-label="' + T('Sauvegarde') + '" placeholder="' + T('Colle ici une sauvegarde puis touche Importer (sinon un fichier sera demandé)') + '"></textarea><div class="note" id="slMsg"></div>' +
+        '<div class="srow"><div class="sl"><b>' + T('Tout effacer') + '</b><small>' + T('Carrières, trophées, livrée et réglages : repartir de zéro.') + '</small></div><div class="chips"><div class="chip danger" data-sa="wipe" role="button">' + T('Effacer') + '</div></div></div>';
+    } else if (this.setGroup === 'drive') {
+      h = this.optRows(['drive']) + '<h3 class="sech">' + T('AIDE') + '</h3>' +
         '<div class="srow"><div class="sl"><b>' + T('Comment jouer') + '</b><small>' + T('Commandes, règles de course, stands, carrière') + '</small></div><div class="chips"><div class="chip" data-sa="how" role="button">' + T('Ouvrir ▸') + '</div><div class="chip" data-sa="tuto" role="button">' + T('Tutoriel ▸') + '</div></div></div>';
-    } else h = this.optRows([this.setGroup]) + (this.setGroup === 'gfx' ? this.benchRow() : '');
+    } else if (this.setGroup === 'gfx') {
+      h = this.optRows(['gfx']) + this.benchRow();
+      if (document.fullscreenEnabled || document.webkitFullscreenEnabled) h += '<div class="srow"><div class="sl"><b>' + T('Plein écran') + '</b></div><div class="chips"><div class="chip" data-sa="fs" role="button">' + T('Basculer') + '</div></div></div>';
+    } else h = this.optRows([this.setGroup]);
     $('setRows').innerHTML = h;
     $('setNote').textContent = Save.ok ? T('Les réglages sont enregistrés automatiquement.') : T('Sauvegarde indisponible : les réglages seront perdus à la fermeture.');
   },

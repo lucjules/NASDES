@@ -100,8 +100,8 @@ const Input = (() => {
   const padOut = { steer: 0, gas: 0, brake: 0, any: false };
   const BTN = { gas: [0, 7], brake: [1, 2, 6], pit: 3, cam: 5, reset: 4, pause: 9, mirror: 8, gearUp: 12, gearDown: 13 };
   const pressed = (g, i) => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5));
-  let capture = null;          // refonte R2 : boutons pris par l'écran multifonction quand il est ouvert (croix, LB / RB) : capture(i) → vrai
-  const free = (g, i) => pressed(g, i) && !(capture && capture(i));
+  const captures = [];          // refonte R2 : boutons pris par l'écran multifonction quand il est ouvert (croix, LB / RB) ; R7 : et par la navigation des menus. capture(i) → vrai
+  const free = (g, i) => pressed(g, i) && !captures.some((c) => c(i));
   function pollPad() {
     const g = firstPad(); padOut.steer = padOut.gas = padOut.brake = 0; padOut.any = false;
     if (!g) { if (st.pad) st.pad = false; return padOut; }
@@ -185,6 +185,6 @@ const Input = (() => {
     st.brake = keys.down || brkPtr !== -1 ? 1 : P.brake;
     if (st.touch && !document.body.classList.contains('arrows')) wheelRot.style.transform = 'rotate(' + (wheel * 57.2958).toFixed(1) + 'deg)';
   }
-  return { state: st, cfg, init, update, setSpeed: (v) => { speed = v; }, on: (n, f) => { handlers[n] = f; }, setKeys, actionOf: (c) => MAP[c] || null, learnKey, learnAxis, cancelLearn, keyName, setTilt, recenterTilt, padMap, DEFAULT_KEYS, firstPad, isWheel, setCapture: (f) => { capture = f; }, get padOut() { return padOut; }, get tiltValue() { return tiltVal; } };
+  return { state: st, cfg, init, update, setSpeed: (v) => { speed = v; }, on: (n, f) => { handlers[n] = f; }, setKeys, actionOf: (c) => MAP[c] || null, learnKey, learnAxis, cancelLearn, keyName, setTilt, recenterTilt, padMap, DEFAULT_KEYS, firstPad, isWheel, setCapture: (f) => { captures.push(f); }, get learning() { return !!learnCb || !!learnPad; }, get padOut() { return padOut; }, get tiltValue() { return tiltVal; } };
 })();
 

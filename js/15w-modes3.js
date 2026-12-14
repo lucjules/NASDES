@@ -4,7 +4,7 @@
    par code, mode histoire en chapitres. (L'écran partagé à 3 ou 4 joueurs est dans 15f-duo.js.)
    Tout passe par l'écran Course rapide, qui gagne trois onglets.
    ===================================================================== */
-QUICK_TABS.push(['week', 'Défis de la semaine'], ['champ', 'Championnat'], ['story', 'Histoire']);
+QUICK_TABS.push(['week', 'Défis de la semaine'], ['champ', 'Championnat'], ['story', 'Anciens chapitres']);          // R6 : l'histoire en 8 chapitres d'origine
 MODE2.week = { id: 'week', name: 'Défi de la semaine' }; MODE2.story = { id: 'story', name: 'Histoire' };      // noms affichés aux résultats
 
 /* ---------- petits contrôles des données sauvegardées ---------- */
@@ -323,6 +323,7 @@ Object.assign(Game, {
       if (tab === 'tt') { const q = quickCfg(), m = document.querySelector('#qkBody .qmain'); if (m) m.insertAdjacentHTML('beforeend', this.ghostBox(q.cat, q.track)); }
       return;
     }
+    { const tt = $('qkTitle'); if (tt) tt.textContent = T(QUICK_TITLES[tab] || 'COURSE RAPIDE'); }
     $('qkTabs').innerHTML = QUICK_TABS.map(([id, n]) => '<div class="qtab' + (id === tab ? ' on' : '') + '" data-q="tab:' + id + '" role="tab" aria-selected="' + (id === tab) + '">' + T(n) + '</div>').join('');
     const x = tab === 'week' ? this.quickWeek() : tab === 'champ' ? this.quickChamp() : this.quickStory();
     $('qkBody').innerHTML = '<div class="qmain">' + x[0] + '</div><div class="qside">' + x[1] + '</div>';
@@ -438,12 +439,7 @@ Object.assign(Game, {
     this.report.champ = { round: run.r, n: run.tracks.length, me, done, table: tab.slice(0, 8).map((x) => ({ name: x.name, p: x.p, me: x.id === 0 })) };
     this.persist();
   };
-  /* fantôme reçu battu */
-  const pl = G.onPlayerLap;
-  G.onPlayerLap = function (idx, lapTime, rank) {
-    pl.call(this, idx, lapTime, rank);
-    const r = Ghost.rival; if (r && idx >= 1 && isFinite(lapTime) && lapTime < r.t && !this._ghBeat) { this._ghBeat = 1; this.toast(T('Fantôme de {n} battu !', { n: r.name || T('Anonyme') }), 2600); this.m3Award('ghost_beat'); }
-  };
+  /* fantôme reçu battu : dans Game.onPlayerLap (R7) */
   /* résultats : lignes en plus (championnat, semaine, histoire) */
   const dr = G.drawResults;
   G.drawResults = function () {

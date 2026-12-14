@@ -133,15 +133,13 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
   };
   const drPts = (g, c) => (c === g.player ? Math.round(DriftScore.pts) : c.driftPts || 0);
   /* ================= branchements communs ================= */
-  const sr = G.startRace; G.startRace = function (seed) {
-    const r = sr.apply(this, arguments);
+  /* R7 : appelés par Game.startRace et Game.tickSystems (avant : surcouches) */
+  G.modesStart = function () {
     this.derby = isDerby(this) ? { elim: 0, done: false } : null;
     for (const c of this.cars) { c.driftVis = 0; c.dS = null; c.driftPts = 0; c.elim = 0; c._idle = null; c.derbyOut = false; if (c.ai) c.ai.derby = null; }
     if (this.derby) this.toast(T('Derby : percute les autres ! Le dernier qui roule gagne (3 min au plus)'), 3800);
-    return r;
   };
-  const up = G.update; G.update = function (dt) {
-    up.call(this, dt);
+  G.driftTick = function (dt) {
     if (isDrift(this) && (this.race.state === 'green' || this.race.state === 'finished')) for (const c of this.cars) if (c.ai && !c.absent && !c.gone && c !== this.player) driftAI(c, dt);
   };
   const gt = G.gapText; G.gapText = function (c) {
@@ -167,7 +165,6 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
     const s0 = D.scoring; D.scoring = null;          // l'ancien calcul (points tirés au hasard) est sauté
     try { return pf.call(this); } finally { D.scoring = s0; }
   };
-  const sr2 = G.startRace; G.startRace = function () { this._driftDone = false; return sr2.apply(this, arguments); };
   /* derby : l'affichage montre les survivants et le temps restant à la place des tours */
   const hud = G.updateHud; G.updateHud = function (dt) {
     hud.call(this, dt); const Dz = this.derby, R = this.race, dr = isDrift(this);

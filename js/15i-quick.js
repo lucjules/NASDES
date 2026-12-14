@@ -9,7 +9,7 @@ const ZERO_UP = { engine: 0, tires: 0, body: 0, crew: 0 };
 const SETUP_BASE = setupDefaults();
 const QUICK_TABS = [['race', 'Course'], ['duo', 'À deux'], ['tt', 'Contre-la-montre'], ['daily', 'Défi du jour']];
 const QUICK_FIELDS = [0, 8, 12, 16, 22, 30];
-const QUICK_TITLES = { race: 'COURSE RAPIDE', duo: 'À DEUX', tt: 'CONTRE-LA-MONTRE', daily: 'DÉFI DU JOUR', week: 'DÉFIS DE LA SEMAINE', champ: 'CHAMPIONNAT', story: 'HISTOIRE', edit: 'ÉDITEUR DE CIRCUITS' };
+const QUICK_TITLES = { race: 'COURSE RAPIDE', duo: 'À DEUX', tt: 'CONTRE-LA-MONTRE', daily: 'DÉFI DU JOUR', week: 'DÉFIS DE LA SEMAINE', champ: 'CHAMPIONNAT', story: 'ANCIENS CHAPITRES', edit: 'ÉDITEUR DE CIRCUITS' };
 const fmtKm = (m) => (Math.round(m / 10) / 100).toLocaleString(I18N.lang === 'en' ? 'en-GB' : 'fr-FR') + ' km';
 const QUICK_SKIES = [['day', 'Jour'], ['hot', 'Plein soleil'], ['dusk', 'Crépuscule'], ['night', 'Nuit'], ['grey', 'Couvert']];
 const QUICK_RULES = [['simple', 'Simple', 'Pas de qualifications, ni drapeau jaune, ni manches ; stands pilotés (arrêt dans la boîte automatique) ; ni pénalités, ni pannes.'], ['full', 'Complet', 'Qualifications, voiture de sécurité, manches, stands pilotés, pénalités et pannes.'], ['custom', 'Personnalisé', 'Chaque règle à la carte.']];
@@ -264,12 +264,7 @@ Object.assign(Game, {
 /* ---------- branchements ---------- */
 {
   const G = Game;
-  const up = G.update; G.update = function (dt) { up.call(this, dt); CatchUp.update(this, dt); Ghost.update(this, dt); };
-  const sr = G.startRace; G.startRace = function (seed) { sr.call(this, seed); CatchUp.reset(this); };
-  const pl = G.onPlayerLap; G.onPlayerLap = function (idx, lapTime, rank) {
-    pl.call(this, idx, lapTime, rank);
-    if (idx >= 1 && Ghost.lap(this, lapTime)) this.toast(T('Nouveau record : {t}', { t: fmtTime(lapTime) }), 2400);
-  };
+  /* R7 : rattrapage, fantôme et record du tour sont appelés par Game.startRace, Game.tickSystems et Game.onPlayerLap */
   const dr = G.drawResults; G.drawResults = function () {
     dr.call(this); const r = this.report; if (!r || this.mode === 'career') return;
     $('btnGarage').textContent = T('COURSE RAPIDE');

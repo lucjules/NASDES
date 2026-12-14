@@ -81,14 +81,16 @@
 <div id="title">
   <div class="rotnote" aria-hidden="true">↻ Tourne ton téléphone : le jeu se joue à l'horizontale.</div>
   <div class="tlogo"><div class="logo" role="heading" aria-level="1">OVALIA</div><div class="tag">Ovales, circuits, karting, rallycross et drift · arcade ou simulation</div></div>
-  <div class="doors">
-    <div class="door main" id="tStory" role="button"><div class="dart story" id="tStoryArt"><svg viewBox="0 0 64 40" aria-hidden="true"><path class="road" d="M2 38C18 30 24 22 30 14S44 4 62 3"/><path class="flag" d="M46 2v14M46 3h10v6H46"/></svg></div><div class="dtxt"><b>CARRIÈRE</b><span id="tStorySub">Du kart au sommet</span><small id="tStorySub2">Ton histoire, saison après saison</small></div></div>
-    <div class="door legacy" id="tPlay" role="button" aria-hidden="true"><div class="dart" id="tPlayArt"></div><div class="dtxt"><b>CARRIÈRES</b><span id="tPlaySub"></span><small id="tPlaySub2"></small></div></div>
-    <div class="door" id="tQuick" role="button"><div class="dart" id="tQuickArt"></div><div class="dtxt"><b>COURSE RAPIDE</b><span id="tQuickSub"></span><small>Une course tout de suite, à armes égales</small></div></div>
-    <div class="door" id="tEditor" role="button"><div class="dart gear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16.5c-1.6 0-2.5-1.3-2.5-3V9c0-2.2 1.8-4 4-4h8.5c2.2 0 4 1.8 4 4v1.2"/><path d="M5 16.5h6"/><path d="M14.5 19.5l1-3.4 5-5a1.4 1.4 0 0 1 2 2l-5 5z"/></svg></div><div class="dtxt"><b>ÉDITEUR</b><span>Crée tes propres circuits</span><small>Essaie-les, partage-les, cours dessus</small></div></div>
-    <div class="door" id="tSettings" role="button"><div class="dart gear"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></div><div class="dtxt"><b>RÉGLAGES</b><span>Commandes, graphismes, son</span><small>Accessibilité, comment jouer</small></div></div>
+  <div class="tcont" id="tCont" role="button" aria-label="Continuer"><small id="tContK">CONTINUER</small><b id="tContName">CARRIÈRE</b><span id="tContSub"></span><span class="tcnext" id="tContNext"></span><em class="tcgo" aria-hidden="true">▸</em></div>
+  <div class="tiles">
+    <div class="tile main" id="tStory" role="button"><i class="tic" id="tStoryArt" aria-hidden="true"></i><b>CARRIÈRE</b><span id="tStorySub">Du kart au sommet</span></div>
+    <div class="tile" id="tQuick" role="button"><i class="tic" id="tQuickArt" aria-hidden="true"></i><b>COURSE RAPIDE</b><span id="tQuickSub"></span></div>
+    <div class="tile" id="tTT" role="button"><i class="tic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></i><b>CONTRE-LA-MONTRE</b><span>Bats ton meilleur tour</span></div>
+    <div class="tile" id="tChal" role="button"><i class="tic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4v17M5 4h12l-2 4 2 4H5"/></svg></i><b>DÉFIS</b><span>Défi du jour, défis de la semaine</span></div>
+    <div class="tile" id="tGar" role="button"><i class="tic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6v10H3z"/><path d="M7 20v-6h10v6"/></svg></i><b>GARAGE</b><span>Peinture, livrée, numéro</span></div>
+    <div class="tile" id="tSettings" role="button"><i class="tic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></i><b>RÉGLAGES</b><span>Affichage, commandes, son, graphismes, aides, accessibilité</span></div>
   </div>
-  <div class="tfoot"><span id="tKeys">Entrée : nouvelle carrière</span><span id="tOff"></span></div>
+  <div class="tfoot"><span class="tlink" id="tEditor" role="button">Éditeur de circuits</span><span id="tKeys">Entrée : nouvelle carrière</span><span id="tOff"></span></div>
 </div>
 
 <div id="quick"><div class="scr">
@@ -162,7 +164,7 @@
 <div id="results"><div class="box wide">
   <h2 id="resTitle">ARRIVÉE</h2><div id="resSub"></div>
   <div class="cols"><div id="resGains"></div><div id="resList"></div></div>
-  <div class="btns"><div class="btn alt" id="btnReplay" role="button">REPLAY</div><div class="btn alt" id="btnGarage" role="button">GARAGE</div><div class="btn" id="btnAgain" role="button"><span id="againTxt">COURSE SUIVANTE</span> <small>(Entrée)</small></div></div>
+  <div class="btns"><div class="btn alt" id="btnReplay" role="button">REPLAY</div><div class="btn alt" id="btnGarage" role="button" data-nav="back">GARAGE</div><div class="btn" id="btnAgain" role="button"><span id="againTxt">COURSE SUIVANTE</span> <small>(Entrée)</small></div></div>
 </div></div>
 
 <div id="garage"><div class="box wide">
@@ -300,6 +302,7 @@
 <script src="js/15zzd-radio.js"></script>
 <script src="js/15zze-weekend.js"></script>
 <script src="js/15zzf-pilote.js"></script>
+<script src="js/15zzg-nav.js"></script>
 <script src="js/16-main.js"></script>
 <script src="js/17-pwa.js"></script>
 </body>

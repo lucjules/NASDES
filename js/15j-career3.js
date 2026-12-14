@@ -4,8 +4,16 @@
    niveau, longueurs, règles), QG en six onglets, onglet Voiture (modèles, améliorations), week-end de course
    (essais libres, réglages, stratégie, aides pour la course), cadenas qui s'ouvrent.
    ===================================================================== */
-const HUB_TABS = [['next', 'Prochaine course'], ['car', 'Voiture'], ['team', 'Équipe et sponsors'], ['pilot', 'Pilote'], ['msgs', 'Messages'], ['stand', 'Classements']];
-const HUB_SUB = { team: [['team', 'Écurie'], ['mgmt', 'Développement'], ['sponsor', 'Sponsor']], pilot: [['driver', 'Pilote'], ['trophies', 'Trophées'], ['hall', 'Hall of Fame']], msgs: [['inbox', 'Messages'], ['journal', 'Journal']], stand: [['table', 'Championnat'], ['drivers', 'Pilotes'], ['legacy', 'Palmarès']] };
+/* R7 : QG façon jeu de course récent : prochain week-end, calendrier, développement, contrat et reconnaissance, messages,
+   classements, statistiques ; LB / RB (Q / E) passent d'un onglet à l'autre (15zzg-nav.js) */
+const HUB_TABS = [['next', 'Prochain week-end'], ['cal', 'Calendrier'], ['car', 'Développement'], ['team', 'Contrat'], ['msgs', 'Messages'], ['stand', 'Classements'], ['pilot', 'Statistiques']];
+const HUB_SUB = {          // R7 : la liste complète ici (avant : remplacée par 15k-careerlife.js puis 15v-career4.js)
+  car: [['car', 'Voiture'], ['mgmt', 'Recherche et développement'], ['tech', 'Technique']],
+  team: [['contract', 'Contrat et reconnaissance'], ['team', 'Écurie'], ['xcat', 'Autres catégories'], ['par', 'Série parallèle'], ['sponsor', 'Sponsor']],
+  pilot: [['driver', 'Pilote'], ['form', 'Forme et relève'], ['goals', 'Objectifs'], ['school', 'École'], ['trophies', 'Vitrine'], ['hall', 'Hall of Fame']],
+  msgs: [['inbox', 'Messages'], ['social', 'Réseau'], ['journal', 'Journal']],
+  stand: [['table', 'Championnat'], ['drivers', 'Pilotes'], ['mercato', 'Mercato'], ['legacy', 'Palmarès']]
+};
 const CAREER_RULES = [['full', 'Réalistes', 'Qualifications, voiture de sécurité, manches, stands pilotés, pénalités et pannes.'], ['simple', 'Simplifiées', 'Ni qualifications, ni drapeau jaune, ni manches ; stands pilotés (arrêt dans la boîte automatique) ; ni pénalités, ni pannes.'], ['custom', 'Sur mesure', 'Chaque règle à la carte.']];
 
 Object.assign(Game, {
@@ -70,11 +78,13 @@ Object.assign(Game, {
     const tab = this.hubTab;
     this.panelHome();
     if (tab === 'next') $('hubBody').innerHTML = this.hubNextHtml();
-    else if (tab === 'car') $('hubBody').innerHTML = this.hubCarHtml();
+    else if (tab === 'cal') $('hubBody').innerHTML = this.hubCalHtml();
     else {
-      const subs = HUB_SUB[tab], cur = this.hubSubTab[tab] || subs[0][0];
+      const subs = HUB_SUB[tab], cur = subs.some((x) => x[0] === this.hubSubTab[tab]) ? this.hubSubTab[tab] : subs[0][0];
       $('hubBody').innerHTML = '<div class="hsubs">' + subs.map(([id, t]) => '<div class="chip' + (id === cur ? ' on' : '') + '" data-hs="' + tab + ':' + id + '" role="button">' + T(t) + '</div>').join('') + '</div><div id="hubPanel"></div>';
-      if (cur === 'table') $('hubPanel').innerHTML = '<div class="hubstand">' + this.standRows(Career.standings(cr), cr, dv) + '<div class="note">' + T('▲ Montée : {a} · ▼ Descente : {b}', { a: dv.promote ? T('{n} premiers', { n: dv.promote }) : T('aucune (division reine)'), b: dv.relegate ? T('{n} derniers', { n: dv.relegate }) : T('aucune') }) + '</div></div>';
+      if (cur === 'car') $('hubPanel').innerHTML = this.hubCarHtml();
+      else if (cur === 'contract') $('hubPanel').innerHTML = '<div class="hcols"><div class="hcol">' + (Pilote.on(cr) ? this.pilotCards() : '') + '</div><div class="hcol">' + this.hubContractSide() + '</div></div>';
+      else if (cur === 'table') $('hubPanel').innerHTML = '<div class="hubstand">' + this.standRows(Career.standings(cr), cr, dv) + '<div class="note">' + T('▲ Montée : {a} · ▼ Descente : {b}', { a: dv.promote ? T('{n} premiers', { n: dv.promote }) : T('aucune (division reine)'), b: dv.relegate ? T('{n} derniers', { n: dv.relegate }) : T('aucune') }) + '</div></div>';
       else { const box = $('panel').querySelector('.box'); $('hubPanel').appendChild(box); box.classList.add('inline'); this.panelKind = cur; this.renderPanel(); if (cur === 'inbox') this.syncInboxBadge(); }
     }
   },
@@ -110,6 +120,26 @@ Object.assign(Game, {
     R += '<div class="hcard"><h3>' + T('CHAMPIONNAT') + '</h3><div class="hubstand">' + this.standRows(st, cr, dv, 8) + '</div></div>';
     if (cr.last) R += '<div class="note">' + T('Dernière manche : {r} · +{p} pts ({v})', { r: cr.last.rank ? ord(cr.last.rank) : T('abandon'), p: cr.last.pts, v: cr.last.venue }) + '</div>';
     return '<div class="hcols"><div class="hcol">' + L + '</div><div class="hcol">' + R + '</div></div>';
+  },
+  /* R7 : calendrier de la saison : manches faites (place, points), la prochaine, les suivantes */
+  hubCalHtml() {
+    const cr = this.career, V = CatCareer.venues(cr), n = Career.races(cr), rr = cr.rr || [];
+    const rows = V.slice(0, n).map((v, i) => {
+      const done = i < cr.round, next = i === cr.round && !cr.summary, r = rr[i], T0 = TRACKS[v.track];
+      const res = done ? (r ? (r[0] ? ord(r[0]) : T('abandon')) + ' · +' + r[1] + ' ' + T('pts') : '✓') : next ? T('prochaine') : '';
+      return '<div class="calrow' + (done ? ' done' : '') + (next ? ' next' : '') + '"><b>' + (i + 1) + '</b>' + trackSvg(v.track, 'trk') + '<div><span>' + escH(v.name) + '</span><small>' + escH(T0 ? T(T0.name) : '') + (v.pts > 1 ? ' · ' + T('points ×{n}', { n: String(v.pts).replace('.', ',') }) : '') + (v.sky === 'night' ? ' · ' + T('de nuit') : '') + '</small></div><em>' + res + '</em></div>';
+    }).join('');
+    const me = cr.table[0], rk = cr.round > 0 ? ord(Career.rankOf(cr, 0)) : '—';
+    return '<div class="hcols"><div class="hcol"><div class="hcard"><h3>' + T('CALENDRIER · SAISON {s}', { s: cr.season }) + '</h3><div class="callist">' + rows + '</div></div></div><div class="hcol"><div class="hcard"><h3>' + T('LA SAISON') + '</h3>' +
+      '<div class="row2"><span>' + T('Manches') + '</span><em>' + Math.min(cr.round, n) + ' / ' + n + '</em></div><div class="row2"><span>' + T('Championnat') + '</span><em>' + rk + ' · ' + me.p + ' ' + T('pts') + '</em></div><div class="row2"><span>' + T('Victoires · podiums') + '</span><em>' + me.w + ' · ' + me.t + '</em></div></div></div></div>';
+  },
+  /* onglet Contrat : à côté du contrat de pilote, les contrats de sponsors et le rival */
+  hubContractSide() {
+    const cr = this.career, rv = this.cars[cr.rival], me = cr.table[0];
+    let R = '';
+    if (cr.contract) R += '<div class="hcard"><h3>' + T('CONTRAT DE SAISON') + '</h3><div class="sp t2"><div><b>' + T(cr.contract.brand) + '</b><span>' + cr.contract.text + ' · ' + Career.contractProgress(cr) + '</span></div><em>+' + fmtMoney(cr.contract.reward) + '</em></div></div>';
+    if (rv) R += '<div class="hcard"><h3>' + T('RIVAL') + '</h3><div><b style="color:#ff8a8a">★ #' + rv.num + ' ' + rv.name + '</b> · ' + T('{p} pts (toi : {m})', { p: cr.table[rv.id].p, m: me.p }) + '</div></div>';
+    return R;
   },
   hubCarHtml() {
     const cr = this.career, K = CAR_CLASSES, E = CFG.eco;

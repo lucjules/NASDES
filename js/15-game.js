@@ -70,6 +70,7 @@ const Game = {
     Input.on('mirror', () => this.toggleMirror());
     Input.on('gearUp', () => this.shiftGear(1)); Input.on('gearDown', () => this.shiftGear(-1));
     Input.on('restart', () => this.onEnter());
+    if (typeof Nav !== 'undefined') Nav.init();          // R7 : navigation des menus au clavier et à la manette (15zzg-nav.js)
     Input.on('pit', () => this.togglePit());
     Input.on('pause', () => {
       if (Photo.on) return this.closePhoto();
@@ -91,7 +92,8 @@ const Game = {
     $('btnGarage').addEventListener('pointerdown', (e) => { e.preventDefault(); this.resultsBack(); });
     $('gUp').addEventListener('pointerdown', (e) => { const x = e.target.closest ? e.target.closest('[data-brx]') : null; if (x) { e.preventDefault(); this.resetBranch(x.dataset.brx); return; } const b = e.target.closest ? e.target.closest('.buy') : null; if (b && !b.classList.contains('max')) { e.preventDefault(); this.buy(b.dataset.cat, b.dataset.br); } });
     const tap = (id, fn) => $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
-    tap('tPlay', () => this.showCareers()); tap('crBack', () => { this.hideCareers(); this.showTitle(); });
+    tap('tCont', () => this.titleEnter()); tap('tStory', () => this.showCareers()); tap('crBack', () => { this.hideCareers(); this.showTitle(); });          // R7 : accueil en tuiles
+    tap('tTT', () => this.showQuick('tt')); tap('tChal', () => this.showQuick('daily')); tap('tGar', () => this.openPanel('paint'));
     $('crList').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-cr]') : null; if (!c) return; e.preventDefault(); e.stopPropagation(); this.careerAct(c.dataset.cr, c.dataset.id, c); });
     tap('tQuick', () => this.showQuick()); tap('qkBack', () => { this.hideQuick(); this.showTitle(); });
     $('quick').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-q]') : null; if (!c) return; e.preventDefault(); this.quickAct(c.dataset.q, c); });
@@ -167,6 +169,8 @@ const Game = {
 
   /* (re)lance une course : grille à 2 de front, joueur en milieu de grille, adversaires tirés au sort */
   startRace(seed) {
+    this._driftDone = false;          // R7 : anciennes surcouches de 15zd-modes.js (score de drift) et 15x-editor.js (circuit dessiné en course rapide)
+    if (this.mode === 'quick' && !this.trackOverride) { const t = Save.quick.last.track; if (TRACKS[t] && TRACKS[t].user) this.trackOverride = t; }
     Eng.raceStart(this);          // R3 : ancienne surcouche de 15zs-ingenieur.js (réglage mémorisé en carrière, clé de course)
     if (this.careerSide && this.careerSide.disc && this.special) this.raceDiscId = this.careerSide.disc;          // R5 : ancienne surcouche de 15k-careerlife.js (épreuves annexes et coupe : discipline de la catégorie de la carrière)
     Incidents.clear(this); Cones.restore(); this.catLivery();          // R4 : anciennes surcouches de 15z-incidents.js (cônes relevés) et 15q-custom.js (livrée de la catégorie)
@@ -242,6 +246,9 @@ const Game = {
     this.updateRanking();
     ChaseCam.snap();
     this.hudT = this.towerT = 9;
+    /* R7 : anciennes surcouches de 15i-quick.js (rattrapage), 15u-ui3.js (télémétrie, vibrations), 15za-joueur.js (barre d'aide),
+       15zd-modes.js (derby, drift) et 15zg-phone.js (DRS sur le côté) */
+    CatchUp.reset(this); Telem.reset(this); Telem.hide(); Rumble.reset(); this.showHelp(15); this.modesStart(); this.phoneStart();
   },
   /* ambiance de la course : manche de carrière, heure choisie en course rapide, défi du jour */
   raceSky() {
@@ -331,7 +338,7 @@ const Game = {
   /* une image de simulation (dt en secondes) */
   update(dt) {
     if (Replay.on.v) {                                                    // replay : la simulation est figée, on ne fait que rejouer les positions enregistrées
-      Input.update(dt); Replay.update(dt, this); FX.update(dt, this.camera, this.renderer.domElement.height); this.updateReplayUi(dt); return;
+      Input.update(dt); Replay.update(dt, this); FX.update(dt, this.camera, this.renderer.domElement.height); this.updateReplayUi(dt); this.tickSystems(dt); return;
     }
     this.time += dt;
     const R = this.race; if (R.state !== 'menu') R.t += dt;
@@ -373,7 +380,11 @@ const Game = {
     this.weatherLook(dt); Night.update(this.cars, this.player); Rain.update(this.camera, Weather.rain, dt);
     Sound.update(p, this.cars, R.state === 'green' || R.state === 'finished' || R.state === 'qualy', R.state === 'grid' || R.state === 'countdown'); Sfx.update(this, dt); Chatter.update(this, dt); Radio.update(this, dt); try { Eng.step(this, dt); } catch (e) { /* relevé de l'ingénieur seulement */ }
     this.updateHud(dt);
+    this.tickSystems(dt);
   },
+  /* R7 : ce que les surcouches de update faisaient après chaque pas (rattrapage, fantôme, vibrations, barre d'aide, conseil quand
+     on est coincé, IA du drift), y compris pendant un replay comme avant */
+  tickSystems(dt) { CatchUp.update(this, dt); Ghost.update(this, dt); this.rumbleTick(dt); this.helpTick(); this.stuckTick(dt); this.driftTick(dt); },
 
   /* ---------- accidents : chocs, dégâts, effets, drapeau jaune ---------- */
   palette(c) {
@@ -752,6 +763,10 @@ const Game = {
       if (o.id === 'lap' && lapTime < o.target) this.completeObj(o);
       else if (o.id === 'led' && rank === 1) this.completeObj(o);
     }
+    /* R7 : anciennes surcouches de 15i-quick.js (record), 15w-modes3.js (fantôme reçu battu), 15x-editor.js (tour sur un circuit dessiné) */
+    if (idx >= 1 && Ghost.lap(this, lapTime)) this.toast(T('Nouveau record : {t}', { t: fmtTime(lapTime) }), 2400);
+    const gr = Ghost.rival; if (gr && idx >= 1 && isFinite(lapTime) && lapTime < gr.t && !this._ghBeat) { this._ghBeat = 1; this.toast(T('Fantôme de {n} battu !', { n: gr.name || T('Anonyme') }), 2600); this.m3Award('ghost_beat'); }
+    if (idx >= 1 && isFinite(lapTime) && Track.def && Track.def.user) this.m3Award('ed_lap');
   },
   endCheck(o) {
     const p = this.player, ok = !p.out && p.finished;
@@ -1314,6 +1329,7 @@ const Game = {
     Classement.tick(this, dt);
     MFD.tick(this, dt);          // écran multifonction (refonte R2)          // classement plein écran (Tab / L3 maintenus), bascule de l'écart (G / R3)
     if (R.state === 'finished' && this.resT >= 0.4) { this.resT = 0; this.drawResults(); }
+    this.phoneHudTick(dt);          // R7 : ancienne surcouche de 15zg-phone.js (commandes tactiles sous le classement, panneau du côté)
   },
 
   /* texte d'écart : retard sur le leader en secondes (~65 m/s), tours de retard, arrivée */
@@ -1419,7 +1435,7 @@ const Game = {
     Cockpit.set(this, hideBody && !p.gone ? p : null);          // la voiture reste visible (capot, roues) ; volant, mains et tableau de bord (15zb-vehicules.js)
     this._hid = hideBody;
     if (Duo.on) { Duo.render(this); if (Photo.shot) Photo.save(this.renderer.domElement); return; }
-    Post.render(this, this.scene, cam);          // Hyper : post-traitement (sinon rendu direct)
+    if (!(this.titleOpen && Showroom.render(this))) Post.render(this, this.scene, cam);          // Hyper : post-traitement (sinon rendu direct) ; R7 : à l'accueil, la voiture dans son garage (15zl-accueil.js)
     Cockpit.overlay(this, cam);          // vue cockpit : volant, mains et planche de bord par-dessus l'image
     const mw = this.mirrorWanted(); Mirror.set(mw);
     const el = $('mirror'); if (el._on !== mw) { el._on = mw; el.classList.toggle('on', mw); }

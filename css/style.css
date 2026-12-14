@@ -482,21 +482,7 @@ body.cb1 .btn{background:var(--y)}
 #title.on{display:flex}
 .tlogo .logo{font-size:clamp(56px,17vmin,128px);font-style:italic;letter-spacing:-.01em;line-height:.9;text-shadow:0 6px 30px rgba(0,0,0,.45)}
 .tlogo .tag{letter-spacing:0;text-transform:none;font-size:clamp(14px,2.6vmin,19px);font-weight:600;color:#dfe5f0;opacity:1;margin:8px 0 0;text-shadow:0 1px 3px rgba(0,0,0,.8),0 0 14px rgba(0,0,0,.5)}
-.doors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,2vw,24px);margin-top:auto}
-.door{display:flex;flex-direction:column;height:clamp(150px,40vmin,300px);border-radius:14px;background:var(--surf);border:2px solid var(--line);overflow:hidden;cursor:pointer;transition:transform .15s ease,border-color .15s ease}
-.door:hover,.door:focus-visible{transform:translateY(-4px);border-color:var(--y)}
-.door.main{background:var(--y);border-color:var(--y);color:var(--yInk)}
-.dart{flex:1 1 auto;min-height:0;position:relative;background:var(--surf2);display:flex;align-items:center;justify-content:center;overflow:hidden}
-.door.main .dart{background:#f5c400}
-.dart .carimg{width:min(100%,330px);height:auto;max-height:100%;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(0,0,0,.35))}
-.dart .trk{width:min(78%,240px);height:auto;max-height:86%}
 .trk path{fill:none;stroke:#3a4766;stroke-width:9;stroke-linejoin:round}
-.dart.gear svg{width:min(34%,96px);height:auto;fill:none;stroke:#3a4766;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.dtxt{padding:clamp(10px,2vmin,18px) clamp(14px,2vw,22px) clamp(12px,2.2vmin,20px);display:flex;flex-direction:column;gap:2px}
-.dtxt b{font-family:var(--fd);font-weight:800;font-size:clamp(26px,5.6vmin,40px);line-height:1}
-.dtxt span{font-size:clamp(13px,2.3vmin,16px);font-weight:600;margin-top:4px}
-.dtxt small{font-size:clamp(12px,2.1vmin,15px);color:var(--mute)}
-.door.main .dtxt small{color:#3b3000}
 .tfoot{display:flex;justify-content:space-between;gap:12px;margin-top:clamp(10px,2vmin,22px);font-size:14px;color:var(--mute2);opacity:1;letter-spacing:0}
 
 /* ---------- liste des carrières ---------- */
@@ -545,8 +531,6 @@ body.cb1 .btn{background:var(--y)}
 
 /* ---------- petits écrans (téléphone en paysage) ---------- */
 @media (max-height:520px){
-  .door{height:clamp(120px,46vmin,200px)}
-  .dtxt small{display:none}
   .tfoot{display:none}
   .ccard{min-height:230px}.cart{height:110px}.cname{font-size:22px}
   .sgrp{padding:8px 12px}.sgrp span{display:none}.sgrp b{font-size:19px}
@@ -554,8 +538,6 @@ body.cb1 .btn{background:var(--y)}
   .scrhead h2{font-size:30px}.back{width:42px;height:42px}
 }
 @media (max-width:620px){
-  .doors{grid-template-columns:minmax(0,1fr);gap:8px}
-  .door{flex-direction:row;height:auto;min-height:84px}.dart{flex:0 0 34%}.dtxt small{display:none}
   .setgrid{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
   #setNav{flex-direction:row;overflow-x:auto;overflow-y:hidden;flex:none}.sgrp{flex:none}.sgrp span{display:none}
   .hsub{display:none}
@@ -898,7 +880,6 @@ body.duo3 .duohud,body.duo4 .duohud{font-size:12px;padding:4px 8px}
 
 /* bandeau de mise à jour (17-pwa.js) */
 #updBar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9999;background:var(--y,#ffd23f);color:#1a1300;font:700 15px var(--fb,sans-serif);padding:11px 18px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:pointer;max-width:92vw;text-align:center}
-@media (max-width:980px) and (min-width:621px){.doors{grid-template-columns:repeat(2,minmax(0,1fr))}.door{height:clamp(130px,26vmin,220px)}}
 /* Audit joueur (lot 1) : onglets de la course rapide sur leur propre ligne (avant : « Éditeur » passait à la ligne), longueur sous chaque circuit, bouton de départ sur une ligne */
 #quick .scrhead{flex-wrap:wrap}#quick .qtabs{margin-left:0;width:100%;order:3;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#quick .qtabs::-webkit-scrollbar{display:none}
 #quick .qtab{flex:1 1 auto;text-align:center}
@@ -1074,13 +1055,7 @@ body.inmenu:not(.layedit) #radio,body.inmenu:not(.layedit) #cast{display:none!im
 @media (prefers-reduced-motion:reduce){#raceLoad .rlSpin,#raceLoad .rlBar i{animation-duration:2.4s}}
 
 /* ---------- 2027 · lot 1 : porte Histoire, hub Histoire, saison personnalisée (15zl-accueil.js) ---------- */
-.door.legacy{display:none}
-.dart.story{background:#f5c400}
-.dart.story svg{width:min(70%,240px);height:auto;max-height:80%;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.dart.story .road{stroke:#141414;stroke-width:4.2}
-.dart.story .flag{stroke:#141414;stroke-width:2.2;fill:rgba(20,20,20,.15)}
 .cbanner{flex:none;padding:8px 14px;border-radius:10px;background:rgba(255,210,63,.12);border:1px solid rgba(255,210,63,.45);color:var(--y);font-weight:600;font-size:14px}
-#quick.chapters #qkTabs{display:none}
 .btn.qgo{flex-wrap:wrap;row-gap:0;line-height:1.05;text-align:center}.btn.qgo small{font-size:.6em;white-space:nowrap}
 
 /* ---------- 2027 · lot 6 : Histoire (15zq-histoire.js) : lecteur de scènes, portraits, radio, création, emplacements ---------- */
@@ -1162,3 +1137,53 @@ body.inmenu #enduClock,body.inmenu #enduBar,body.layedit #enduClock,body.layedit
 body.mfd #relative{display:none!important}
 body.replay #mfd,body.photo #mfd{display:none!important}
 body.mfd #minimap{visibility:hidden}
+/* refonte R7 : navigation au clavier et à la manette (15zzg-nav.js) : bouton choisi, rappel des commandes, transitions courtes */
+.navf{outline:3px solid var(--y)!important;outline-offset:3px;box-shadow:0 0 0 6px rgba(255,210,63,.18)!important;position:relative;z-index:1}
+.navf:focus{outline:3px solid var(--y)!important}
+[role=button]:focus:not(.navf),[role=tab]:focus:not(.navf){outline:none}
+#navHints{position:fixed;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:none;gap:18px;align-items:center;padding:6px 14px;border-radius:999px;background:rgba(8,12,24,.82);border:1px solid var(--line);font:600 13px/1 Barlow,sans-serif;color:var(--mute);pointer-events:none;white-space:nowrap}
+#navHints.on{display:flex}
+#navHints span{display:inline-flex;align-items:center;gap:5px}
+#navHints kbd{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:5px;border:1px solid #3a4666;background:#141b30;color:var(--ink);font:700 11px var(--fd)}
+#navHints .pb{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 4px;border-radius:10px;font:800 11px var(--fd);font-style:normal;color:#0b1020}
+#navHints .pb-a{background:#3ddc84}#navHints .pb-b{background:#ff5a5f}#navHints .pb-s{background:#c9d2e6;border-radius:5px}
+@keyframes scrIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#title.on .tiles,#title.on .tcont,#quick.on .scr,#careers.on .scr,#hub.on .scr,#settings.on .scr,#newc.on .scr,#garage.on .scr,#panel.on .box,#story.on .box,#results.on .box{animation:scrIn .16s ease-out}
+@media (prefers-reduced-motion:reduce){#title.on .tiles,#title.on .tcont,#quick.on .scr,#careers.on .scr,#hub.on .scr,#settings.on .scr,#newc.on .scr,#garage.on .scr,#panel.on .box,#story.on .box,#results.on .box{animation:none}}
+/* refonte R7 : accueil en tuiles ; la voiture tourne dans son garage, derrière (Showroom) */
+#title{background:linear-gradient(180deg,rgba(10,14,26,.35),rgba(10,14,26,0) 30%,rgba(10,14,26,0) 52%,rgba(10,14,26,.88))}
+.tcont{position:relative;margin-top:auto;align-self:flex-start;min-width:min(100%,520px);max-width:min(100%,680px);display:flex;flex-direction:column;gap:3px;padding:14px 56px 14px 20px;border-radius:14px;background:var(--y);color:var(--yInk);cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:transform .15s ease}
+.tcont:hover{transform:translateY(-3px)}
+.tcont small{font:800 13px var(--fd);letter-spacing:.16em}
+.tcont b{font:800 clamp(24px,4.6vmin,36px)/1.02 var(--fd)}
+.tcont span{font-size:clamp(13px,2.2vmin,16px);font-weight:600}
+.tcont .tcnext{font-weight:500;color:#3b3000}
+.tcont .tcnext:empty{display:none}
+.tcont .tcgo{position:absolute;right:18px;top:50%;transform:translateY(-50%);font:800 30px var(--fd);font-style:normal}
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(8px,1.4vw,16px);margin-top:clamp(10px,2vmin,18px)}
+.tile{display:flex;flex-direction:column;gap:3px;min-height:clamp(96px,19vmin,150px);padding:clamp(10px,1.8vmin,16px);border-radius:12px;background:rgba(19,26,44,.92);border:2px solid var(--line);cursor:pointer;transition:transform .15s ease,border-color .15s ease;backdrop-filter:blur(4px)}
+.tile:hover{transform:translateY(-3px);border-color:var(--y)}
+.tile .tic{flex:1 1 auto;min-height:0;display:flex;align-items:center;font-style:normal}
+.tile .tic svg{width:clamp(28px,5.4vmin,44px);height:auto;max-height:100%;fill:none;stroke:#8ea0c8;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tile .tic .trk{width:clamp(48px,10vmin,84px);height:auto}
+.tile.main{border-color:rgba(255,210,63,.7)}
+.tile.main .tic svg .road{stroke:var(--y);stroke-width:4}.tile.main .tic svg .flag{stroke:var(--y);stroke-width:2.2}
+.tile b{font:800 clamp(15px,2.7vmin,21px)/1.05 var(--fd)}
+.tile span{font-size:clamp(11px,1.8vmin,13px);color:var(--mute);line-height:1.25}
+.tlink{cursor:pointer;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+@media (max-width:980px) and (min-width:621px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+body.dev-kb #tKeys,body.dev-pad #tKeys{visibility:hidden}
+/* R7 : calendrier de la saison dans le QG */
+.callist{display:flex;flex-direction:column}
+.calrow{display:flex;align-items:center;gap:12px;padding:7px 4px;border-bottom:1px solid var(--line)}
+.calrow:last-child{border-bottom:0}
+.calrow>b{width:26px;height:26px;flex:none;border-radius:50%;background:var(--surf2);display:flex;align-items:center;justify-content:center;font:800 14px var(--fd)}
+.calrow .trk{width:56px;height:34px;flex:none}.calrow .trk path{stroke:var(--mute);stroke-width:8}
+.calrow>div{flex:1;min-width:0}.calrow span{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.calrow small{display:block;font-size:13px;color:var(--mute)}
+.calrow em{font-style:normal;font-weight:700;white-space:nowrap}
+.calrow.done{opacity:.72}.calrow.done>b{background:var(--ok,#3fbf6f);color:#08121f}
+.calrow.next{background:var(--surf2);border-radius:10px;border-bottom-color:transparent}.calrow.next>b{background:var(--y);color:#08121f}.calrow.next .trk path{stroke:var(--y)}.calrow.next em{color:var(--y)}
+#garage.on .box{animation:scrIn .16s ease-out}
+@media (prefers-reduced-motion:reduce){#garage.on .box{animation:none}}
+/* R7 : place réservée au rappel des commandes (clavier, manette) en bas des écrans de menu */
+body.dev-kb .scr,body.dev-pad .scr{padding-bottom:40px}

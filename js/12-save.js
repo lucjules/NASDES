@@ -123,8 +123,9 @@ const Save = (() => {
     if (typeof CareerLife !== 'undefined') CareerLife.sanitize(c, o);      // vie de carrière : école, offres, épreuves annexes, objectifs
     if (typeof Career4 !== 'undefined') Career4.sanitize(c, o);            // 2e époque : technique, réseau, presse, mercato, relève, manager, série parallèle
     o.dc = sanDc(c, o);                                                   // refonte R0 : bloc de la carrière pilote (v4)
-    o.wk = typeof Weekend !== 'undefined' ? Weekend.san(c.wk) : null;
-    o.rc = typeof Recit !== 'undefined' && c.rc ? Recit.san(c.rc, o.id) : null;          // refonte R6 : le récit de la carrière (scènes de l'histoire, relations, choix)          // refonte R4 : le week-end en cours (séances faites, grille, pénalités, parc fermé)
+    o.wk = typeof Weekend !== 'undefined' ? Weekend.san(c.wk) : null;          // refonte R4 : le week-end en cours (séances faites, grille, pénalités, parc fermé)
+    o.rc = typeof Recit !== 'undefined' && c.rc ? Recit.san(c.rc, o.id) : null;          // refonte R6 : le récit de la carrière (scènes de l'histoire, relations, choix)
+    o.rr = Array.isArray(c.rr) ? c.rr.slice(0, 60).map((x) => [int(Array.isArray(x) ? x[0] : 0, 0, 99, 0), int(Array.isArray(x) ? x[1] : 0, 0, 9999, 0)]) : [];          // refonte R7 : résultat (place, points) de chaque manche de la saison
     return o;
   }
   function sanMetaCareer(c, o) {       // pilotes, écuries, histoire, palmarès, développement : tout est borné
@@ -271,6 +272,7 @@ const Save = (() => {
         if (!b.cur || b.cur === c.id) b.cur = c.id;
       }
       if (b.careers.length > MAX_CAREERS) b.careers.length = MAX_CAREERS;
+      b.careers = b.careers.map((c) => Object.assign(sanCareer(c), { id: c.id }));          // ordre des champs stable : un export puis un import redonnent la même sauvegarde
     }
     for (const c of b.careers) { delete c.storySlot; delete c.storyKey; }
     b.stories = [];          // R6 : plus d'emplacements d'histoire

@@ -135,8 +135,6 @@ Object.assign(Game, {
 /* ---------- branchements ---------- */
 {
   const G = Game;
-  HUB_SUB.pilot = [['driver', 'Pilote'], ['school', 'École'], ['goals', 'Objectifs'], ['trophies', 'Trophées'], ['hall', 'Hall of Fame']];
-  HUB_SUB.team = [['team', 'Écurie'], ['xcat', 'Autres catégories'], ['mgmt', 'Développement'], ['sponsor', 'Sponsor']];
   const rh = G.renderHub; G.renderHub = function () {
     const tab = this.hubTab, sub = this.hubSubTab[tab];
     const custom = (tab === 'pilot' && (sub === 'school' || sub === 'goals')) || (tab === 'team' && sub === 'xcat');

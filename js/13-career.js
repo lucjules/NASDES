@@ -68,8 +68,8 @@ const Career = (() => {
       if (c.id === 0) mine = pts;
       if (c.id === d.rival) { rivalPts = pts; rivalRank = out ? 0 : rk[c.id]; }
     }
-    if (!sprint) d.round = Math.min(races(d), d.round + 1);
     const me = order.find((c) => c.id === 0), myRank = me && !me.out ? rk[0] : 0;
+    if (!sprint) { d.rr = (d.rr || []).slice(0, d.round).concat([[myRank, mine]]); d.round = Math.min(races(d), d.round + 1); }          // R7 : résultat de chaque manche de la saison (calendrier du QG)
     const after = rankOf(d, 0);
     return { rank: myRank, pts: mine, before: wasZero ? after : before0, after, rivalPts, rivalRank, rivalAhead: !!(rivalRank && (!myRank || rivalRank < myRank)), done: !sprint && d.round >= races(d), sprint };
   }
@@ -120,7 +120,7 @@ const Career = (() => {
     if (Pilote.on(d)) Pilote.endSeason(d, summary);          // R5 : statut, objectif d'écurie, reconnaissance, offres (dont la catégorie au-dessus)
     Recit.endSeason(d, summary);          // R6 : bilan de la saison d'histoire, scènes d'après la finale, gala
     const near = st[rank > 1 ? rank - 2 : 1]; d.rival = near && near.id !== 0 ? near.id : (d.rival || 1);   // nouveau rival : celui qui vient de te devancer (ou le dauphin si tu as gagné)
-    d.sid = nd === d.div ? d.sid + 1 : 1; d.div = nd; d.season++; d.round = 0; d.table = emptyTable(); d.last = null;
+    d.sid = nd === d.div ? d.sid + 1 : 1; d.div = nd; d.season++; d.round = 0; d.table = emptyTable(); d.last = null; d.rr = [];
     if (res !== 'stay') d.coach.adj = Math.round(d.coach.adj * 500) / 1000;
     d.contract = pickContract(d, mulberry32((d.seed + d.season * 31) | 0));
     d.summary = summary;

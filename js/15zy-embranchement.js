@@ -184,7 +184,7 @@ function histTeoWake(st) {
 }
 
 /* ---------- réglage développeur : la question du gala (indirecte par défaut, directe) ---------- */
-SETTINGS.push({ key: 'galaQ', g: /[?&]debug=1/.test(location.search) ? 'gen' : 'dev', label: 'Question du gala (développeur)', hint: 'Histoire : la question d\'Odile au gala, indirecte (par défaut) ou directe', opts: ['Indirecte', 'Directe'] });
+SETTINGS.push({ key: 'galaQ', g: /[?&]debug=1/.test(location.search) ? 'hud' : 'dev', label: 'Question du gala (développeur)', hint: 'Histoire : la question d\'Odile au gala, indirecte (par défaut) ou directe', opts: ['Indirecte', 'Directe'] });
 const histDirect = () => !!(Save.opt && Save.opt.galaQ);
 
 /* ---------- scènes ---------- */

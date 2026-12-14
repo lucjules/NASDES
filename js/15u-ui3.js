@@ -357,13 +357,11 @@ const Telem = (() => {
   /* télémétrie : enregistrement à chaque pas de chaque voiture */
   const pg = G.progress;
   G.progress = function (c, dt) { const li = c.lapIdx; const r = pg.apply(this, arguments); Telem.rec(this, c, li); return r; };
-  const sr = G.startRace;
-  G.startRace = function () { const r = sr.apply(this, arguments); Telem.reset(this); Telem.hide(); Rumble.reset(); return r; };
+  /* R7 : remise à zéro de la télémétrie et des vibrations dans Game.startRace */
   /* vibrations : vibreurs et bas-côtés, rapports et rupteur, drapeaux ; disposition recalée de temps en temps (les panneaux changent de taille) */
-  const up = G.update; let lastGear = 0, lastBanner = null, layT = 0;
-  G.update = function (dt) {
-    const r = up.apply(this, arguments);
-    if (Replay.on.v) return r;
+  let lastGear = 0, lastBanner = null, layT = 0;
+  G.rumbleTick = function (dt) {          // R7 : appelé par Game.tickSystems (avant : surcouche de update)
+    if (Replay.on.v) return;
     const p = this.player, R = this.race;
     if (p && !p.gone && (R.state === 'green' || R.state === 'finished')) {
       const v = Math.hypot(p.vx, p.vz);
@@ -374,7 +372,6 @@ const Telem = (() => {
     } else lastGear = 0;
     if (this.flagBanner && this.flagBanner !== lastBanner) { lastBanner = this.flagBanner; if (R.state !== 'menu') this.rumble('alert', 0.8, 220); }
     layT -= dt; if (layT <= 0) { layT = 0.3; if (!Lay.editing && Lay.anyFree(this)) Lay.apply(this); }
-    return r;
   };
   /* options : station de radio et disposition */
   const ao = G.applyOptions;

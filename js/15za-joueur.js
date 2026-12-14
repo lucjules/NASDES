@@ -74,11 +74,9 @@
   /* barre d'aide */
   let helpUntil = 0;
   const showHelp = (s) => { helpUntil = performance.now() + s * 1000; document.body.classList.remove('helpoff'); };
-  const sr = G.startRace; G.startRace = function () { const r = sr.apply(this, arguments); showHelp(15); return r; };
-  const up = G.update; G.update = function (dt) {
-    up.call(this, dt);
-    const off = !this.paused && performance.now() > helpUntil; if (document.body.classList.contains('helpoff') !== off) document.body.classList.toggle('helpoff', off);
-  };
+  /* R7 : appelés par Game.startRace et Game.tickSystems (avant : surcouches) */
+  G.showHelp = showHelp;
+  G.helpTick = function () { const off = !this.paused && performance.now() > helpUntil; if (document.body.classList.contains('helpoff') !== off) document.body.classList.toggle('helpoff', off); };
   window.addEventListener('keydown', (e) => { if (e.code === 'KeyH' && !e.repeat && !(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) showHelp(8); });
 }
 
@@ -87,8 +85,8 @@
    ===================================================================== */
 {
   const G = Game; let stuck = 0, lastTip = -99;
-  const up = G.update; G.update = function (dt) {
-    up.call(this, dt); const p = this.player, R = this.race;
+  G.stuckTick = function (dt) {          // R7 : appelé par Game.tickSystems
+    const p = this.player, R = this.race;
     if (!p || R.state !== 'green' || p.pit || p.out || p.finished || p.ai) { stuck = 0; return; }
     const v = Math.hypot(p.vx, p.vz);
     stuck = (p.touchT > 0 && v < 1 && p.thr > 0.3) ? stuck + dt : Math.max(0, stuck - dt * 2);
