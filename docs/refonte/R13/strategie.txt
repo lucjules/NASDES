@@ -1,0 +1,40 @@
+Sondes de stratégie du lot R13 (courses de 10 minutes à deux relais, 20 voitures ; script de banc, sortie brute JSON par course)
+Champs : laps tours, pits arrêts, mist erreurs (mk : par sorte), ai.dive plongeons, ai.xo croisements, ai.block défenses (blockIn : intérieur), ai.coast lever de pied (voitures-s), ai.uc undercuts tentés, ai.cover undercuts couverts, strat stratégies tirées, fe batteries à l'arrivée (min, max), fuelOut pannes sèches, outs abandons
+
+1. Mode Arcade, graine 777, code R13
+gt:road {"laps":9,"t":479,"state":"finished","stints":2,"pits":19,"mist":5,"mk":{"lock":1,"late":3,"wide":1,"spin":0},"ai":{"dive":131,"xo":7,"block":25,"blockIn":6,"coast":0,"uc":7,"cover":1},"strat":{"two":4,"std":5,"save":2,"late":5,"early":3},"pitLog":38,"pitY":0,"fe":null,"fuelOut":0,"outs":0,"err":null}
+gp:riviera {"laps":9,"t":497,"state":"finished","stints":2,"pits":21,"mist":9,"mk":{"lock":3,"late":2,"wide":4,"spin":0},"ai":{"dive":496,"xo":5,"block":46,"blockIn":30,"coast":0,"uc":1,"cover":1},"strat":{"std":8,"two":4,"early":6,"late":1,"save":2},"pitLog":42,"pitY":0,"fe":null,"fuelOut":0,"outs":0,"err":null}
+fe:city {"laps":12,"t":464,"state":"finished","stints":2,"pits":22,"mist":12,"mk":{"lock":2,"late":5,"wide":4,"spin":1},"ai":{"dive":331,"xo":4,"block":43,"blockIn":19,"coast":0,"uc":8,"cover":1},"strat":{"std":8,"two":4,"early":6,"late":1,"save":2},"pitLog":44,"pitY":0,"fe":[73,80],"fuelOut":0,"outs":0,"err":null}
+stock:inter {"laps":14,"t":503,"state":"finished","stints":2,"pits":21,"mist":12,"mk":{"lock":2,"late":4,"wide":6,"spin":0},"ai":{"dive":0,"xo":9,"block":8,"blockIn":0,"coast":0,"uc":10,"cover":6},"strat":{"std":8,"two":4,"early":6,"late":1,"save":2},"pitLog":42,"pitY":0,"fe":null,"fuelOut":0,"outs":0,"err":null}
+erreurs de page 0 
+
+2. Mode Simulation (carburant), graines 777 à 779
+2a. Avant : code R12
+avant 777 stock:inter {"laps":14,"t":381,"state":"finished","stints":2,"pits":31,"mist":1,"mk":{"lock":0,"wide":0,"spin":1},"ai":{},"strat":{"std":8,"two":4,"early":6,"late":1,"save":2},"pitLog":62,"pitY":0,"fe":null,"fuelOut":1,"outs":1,"err":null}
+avant 777 gt:road {"laps":9,"t":388,"state":"finished","stints":2,"pits":19,"mist":0,"mk":{},"ai":{},"strat":{"two":4,"std":5,"save":2,"late":5,"early":3},"pitLog":42,"pitY":0,"fe":null,"fuelOut":2,"outs":1,"err":null}
+avant 777 erreurs de page 0 
+avant 778 stock:inter {"laps":14,"t":389,"state":"finished","stints":2,"pits":28,"mist":0,"mk":{},"ai":{},"strat":{"two":3,"early":5,"save":2,"std":8,"late":3},"pitLog":58,"pitY":0,"fe":null,"fuelOut":2,"outs":1,"err":null}
+avant 778 gt:road {"laps":9,"t":383,"state":"finished","stints":2,"pits":20,"mist":1,"mk":{"lock":0,"wide":0,"spin":1},"ai":{},"strat":{"early":7,"std":4,"two":1,"late":5,"save":2},"pitLog":40,"pitY":0,"fe":null,"fuelOut":1,"outs":2,"err":null}
+avant 778 erreurs de page 0 
+avant 779 stock:inter {"laps":14,"t":377,"state":"finished","stints":2,"pits":27,"mist":0,"mk":{},"ai":{},"strat":{"late":3,"save":4,"std":9,"early":2,"two":3},"pitLog":54,"pitY":0,"fe":null,"fuelOut":1,"outs":1,"err":null}
+avant 779 gt:road {"laps":9,"t":386,"state":"finished","stints":2,"pits":20,"mist":0,"mk":{},"ai":{},"strat":{"std":8,"early":4,"late":4,"save":2,"two":1},"pitLog":40,"pitY":0,"fe":null,"fuelOut":1,"outs":2,"err":null}
+avant 779 erreurs de page 0 
+2b. Après : code R13
+apres 777 stock:inter {"laps":14,"t":389,"state":"finished","stints":2,"pits":31,"mist":9,"mk":{"lock":1,"late":4,"wide":3,"spin":1},"ai":{"dive":0,"xo":8,"block":11,"blockIn":0,"coast":9.950000000000074,"uc":10,"cover":5},"strat":{"std":8,"two":4,"early":6,"late":1,"save":2},"pitLog":62,"pitY":0,"fe":null,"fuelOut":1,"outs":4,"err":null}
+apres 777 gt:road {"laps":9,"t":393,"state":"finished","stints":2,"pits":19,"mist":8,"mk":{"lock":2,"late":2,"wide":3,"spin":1},"ai":{"dive":116,"xo":7,"block":16,"blockIn":2,"coast":117.19999999999463,"uc":1,"cover":1},"strat":{"two":4,"std":5,"save":2,"late":5,"early":3},"pitLog":38,"pitY":0,"fe":null,"fuelOut":1,"outs":1,"err":null}
+apres 777 erreurs de page 0 
+apres 778 stock:inter {"laps":14,"t":410,"state":"finished","stints":2,"pits":33,"mist":11,"mk":{"lock":2,"late":4,"wide":5,"spin":0},"ai":{"dive":0,"xo":8,"block":7,"blockIn":0,"coast":9.300000000000042,"uc":13,"cover":7},"strat":{"two":3,"early":5,"save":2,"std":8,"late":3},"pitLog":66,"pitY":0,"fe":null,"fuelOut":1,"outs":1,"err":null}
+apres 778 gt:road {"laps":9,"t":383,"state":"finished","stints":2,"pits":19,"mist":11,"mk":{"lock":1,"late":4,"wide":5,"spin":1},"ai":{"dive":173,"xo":9,"block":36,"blockIn":7,"coast":107.26666666666186,"uc":2,"cover":0},"strat":{"early":7,"std":4,"two":1,"late":5,"save":2},"pitLog":38,"pitY":0,"fe":null,"fuelOut":1,"outs":1,"err":null}
+apres 778 erreurs de page 0 
+apres 779 stock:inter {"laps":14,"t":408,"state":"finished","stints":2,"pits":25,"mist":5,"mk":{"lock":3,"late":0,"wide":1,"spin":1},"ai":{"dive":0,"xo":6,"block":16,"blockIn":0,"coast":29.816666666666254,"uc":7,"cover":1},"strat":{"late":3,"save":4,"std":9,"early":2,"two":3},"pitLog":50,"pitY":0,"fe":null,"fuelOut":1,"outs":1,"err":null}
+apres 779 gt:road {"laps":9,"t":391,"state":"finished","stints":2,"pits":19,"mist":5,"mk":{"lock":3,"late":0,"wide":2,"spin":0},"ai":{"dive":180,"xo":9,"block":42,"blockIn":17,"coast":122.78333333332765,"uc":3,"cover":1},"strat":{"std":8,"early":4,"late":4,"save":2,"two":1},"pitLog":38,"pitY":0,"fe":null,"fuelOut":1,"outs":1,"err":null}
+apres 779 erreurs de page 0 
+
+3. Formule électrique, city, graine 777 : batterie de toutes les IA mise en retard sur son plan à mi-course
+3a. Première version de R13 (plan par tour entier), retard 4 %
+fe:city distance 1 graine 777 retard 4 % {"laps":8,"t":317,"state":"finished","coastBefore":0,"coast":49.6,"capVs":363,"eMin":27,"eMax":34,"empty":0,"fin":14,"n":21} erreurs de page 0
+3b. Version finale (plan suivant la distance, plafond à 8 points sous le plan)
+fe:city distance 1 graine 777 retard 4 % {"laps":8,"t":317,"state":"finished","coastBefore":0,"coast":49.6,"capVs":0,"eMin":27,"eMax":34,"empty":0,"fin":14,"n":21} erreurs de page 0
+fe:city distance 1 graine 777 retard 6 % {"laps":8,"t":315,"state":"finished","coastBefore":0,"coast":101.2,"capVs":0,"eMin":26,"eMax":33,"empty":0,"fin":10,"n":21} erreurs de page 0
+fe:city distance 1 graine 777 retard 10 % {"laps":8,"t":317,"state":"finished","coastBefore":0,"coast":237.5,"capVs":135.4,"eMin":22,"eMax":29,"empty":0,"fin":13,"n":21} erreurs de page 0
+Champs : coast lever de pied, capVs plafond de vitesse (voitures-s), eMin/eMax batterie à l'arrivée (%), empty batteries vides
