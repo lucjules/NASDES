@@ -34,13 +34,13 @@ function solo([d, t, sk, skill, phys]) {
   let t0 = -1, t1 = -1, tt = 0, off = 0; const h = 1 / 120;
   for (let i = 0; i < 120 * 400 && c.dist < 2 * N.Track.total; i++) {
     if (i % 4 === 0) AI.control(c, h * 4, G);
-    N.stepCar(c, h); c.dist += N.Track.wrapDelta(c.pj.s, c.prevS); c.prevS = c.pj.s; tt += h; if (c.surface >= 2) off += h;
+    N.stepCar(c, h); c.dist += N.Track.wrapDelta(c.pj.s, c.prevS); c.prevS = c.pj.s; tt += h; if (c.surface >= 2 && c.dist >= 0) off += h;          // hors piste compté sur les 2 tours lancés, pas pendant l'élan
     if (t0 < 0 && c.dist >= 0) t0 = tt; if (t1 < 0 && c.dist >= N.Track.total) t1 = tt;
   }
   const lap = t1 > 0 && t0 >= 0 ? t1 - t0 : NaN;
   let opt = NaN;
   if (typeof Line !== 'undefined') { const p = N.carPerf(c), a = c.P.aero || 0, g = AI.gripOf(c) / (a ? aeroF(a, c.vf) : 1); opt = Line.lapTime({ vMax: p.vMax, accel: p.accel, brake: p.brake, grip: g, aero: a }, 'line', 1); }          // adhérence sans l'appui du moment : lapTime l'applique à chaque vitesse
-  return { lap, opt, off: +off.toFixed(1), aero: c.P.aero || 0 };
+  return { lap, opt, off: +(off / 2).toFixed(1), aero: c.P.aero || 0 };
 }
 
 /* une course : relevés chaque seconde */
@@ -75,7 +75,7 @@ function race([d, t, sec, phys, seed, p2]) {
   const n = fin.length, rs = fin.map((c, i) => [c.ai.skill, i]); const bySkill = rs.slice().sort((a, b) => b[0] - a[0]); const rk = new Map(bySkill.map((x, i) => [x, i]));
   let d2 = 0; for (const x of rs) d2 += (x[1] - rk.get(x)) ** 2; const rho = n > 2 ? 1 - 6 * d2 / (n * (n * n - 1)) : NaN;
   const bl = G.cars.filter((c) => !c.absent && isFinite(c.bestLap)).map((c) => c.bestLap).sort((a, b) => a - b);
-  return { M, rho: +rho.toFixed(2), med: bl.length ? +bl[bl.length >> 1].toFixed(2) : NaN, best: bl.length ? +bl[0].toFixed(2) : NaN, mist: G.stats.mistakes, order: fin.map((c) => c.id).join(','), dist: fin.map((c) => Math.round(c.dist)).join(','), laps: G.player.lapNo };
+  return { M, rho: +rho.toFixed(2), med: bl.length ? +bl[bl.length >> 1].toFixed(2) : NaN, best: bl.length ? +bl[0].toFixed(2) : NaN, mist: G.stats.mistakes, mk: G.stats.mk || {}, ais: G.stats.ai || {}, order: fin.map((c) => c.id).join(','), dist: fin.map((c) => Math.round(c.dist)).join(','), laps: G.player.lapNo };
 }
 
 (async () => {
@@ -83,7 +83,7 @@ function race([d, t, sec, phys, seed, p2]) {
   const { page, errs } = await L.open(br, 'menu=0&fixedres=1', { storage: STORE });
   say('Banc de l\'IA · mode physique ' + phys + ' · ' + (process.env.OVALIA_ROOT || 'copie de travail'));
   if (!skip.includes('solo')) {
-    say('1. Tour lancé seul (temps · écart à l\'optimal calculé · secondes hors piste)');
+    say('1. Tour lancé seul (temps · écart à l\'optimal calculé · secondes hors piste par tour, moyenne des 2 tours après l\'élan)');
     for (const [d, t] of pairs) {
       const row = [];
       for (const sk of levels) for (const skill of [1, 0.5]) {
@@ -97,18 +97,26 @@ function race([d, t, sec, phys, seed, p2]) {
     say('2. Course de ' + sec + ' s (graines ' + seeds.join(', ') + ' : moyennes par course)');
     say('  | course | méd. meilleurs tours | meilleur | contacts (≥10 m/s) | murs | hors piste (s) | dépassements | trains (voit.-s) | talent/place ρ | erreurs | tours |');
     say('  |---|---|---|---|---|---|---|---|---|---|---|');
-    const tot = { cc: 0, ccHard: 0, wall: 0, off: 0, passes: 0, train: 0, rho: 0, mist: 0, n: 0 };
+    const tot = { cc: 0, ccHard: 0, wall: 0, off: 0, passes: 0, train: 0, rho: 0, mist: 0, n: 0 }, BH = [], RH = [];
     for (const [d, t] of pairs) {
-      const A = { med: 0, best: 0, cc: 0, ccHard: 0, wall: 0, off: 0, passes: 0, train: 0, rho: 0, mist: 0, laps: 0, err: '' }; let n = 0;
+      const A = { med: 0, best: 0, cc: 0, ccHard: 0, wall: 0, off: 0, passes: 0, train: 0, rho: 0, mist: 0, laps: 0, err: '' }, B = {}, rhos = []; let n = 0;
       for (const sd of seeds) {
         const r = await page.evaluate(race, [d, t, sec, phys, sd, P2]); n++;
-        A.med += r.med; A.best += r.best; A.cc += r.M.cc; A.ccHard += r.M.ccHard; A.wall += r.M.wall; A.off += r.M.off; A.passes += r.M.passes; A.train += r.M.train; A.rho += r.rho; A.mist += r.mist; A.laps += r.laps; if (r.M.err) A.err = r.M.err;
+        A.med += r.med; A.best += r.best; A.cc += r.M.cc; A.ccHard += r.M.ccHard; A.wall += r.M.wall; A.off += r.M.off; A.passes += r.M.passes; A.train += r.M.train; A.rho += r.rho; rhos.push(r.rho.toFixed(2)); A.mist += r.mist; A.laps += r.laps; if (r.M.err) A.err = r.M.err;
+        for (const [k, v] of Object.entries(Object.assign({}, r.mk, r.ais))) B[k] = (B[k] || 0) + v;
       }
+      BH.push([d + ':' + t, B, n]); RH.push(d + ':' + t + ' ' + (A.rho / n).toFixed(3) + ' (' + rhos.join(' ') + ')');
       const f = (x, k) => (x / n).toFixed(k);
       say('  | ' + d + ':' + t + ' | ' + f(A.med, 2) + ' | ' + f(A.best, 2) + ' | ' + f(A.cc, 1) + ' (' + f(A.ccHard, 1) + ') | ' + f(A.wall, 1) + ' | ' + f(A.off, 0) + ' | ' + f(A.passes, 0) + ' | ' + f(A.train, 0) + ' | ' + f(A.rho, 2) + ' | ' + f(A.mist, 1) + ' | ' + f(A.laps, 1) + (A.err ? ' | ERREUR ' + A.err : '') + ' |');
       for (const k of ['cc', 'ccHard', 'wall', 'off', 'passes', 'train', 'rho', 'mist']) tot[k] += A[k] / n; tot.n++;
     }
     say('  | **moyenne** | | | ' + (tot.cc / tot.n).toFixed(1) + ' (' + (tot.ccHard / tot.n).toFixed(1) + ') | ' + (tot.wall / tot.n).toFixed(1) + ' | ' + (tot.off / tot.n).toFixed(0) + ' | ' + (tot.passes / tot.n).toFixed(0) + ' | ' + (tot.train / tot.n).toFixed(0) + ' | ' + (tot.rho / tot.n).toFixed(2) + ' | ' + (tot.mist / tot.n).toFixed(1) + ' | |');
+    /* refonte R13 : comportements relevés par l'IA pendant ces courses (moyennes par course) */
+    say('  Comportements (moyennes par course) :');
+    say('  | course | blocages de roue | freinages trop tardifs | sorties larges | tête-à-queue | plongeons | croisements | défenses (dont intérieur) | lever de pied (s) |');
+    say('  |---|---|---|---|---|---|---|---|---|');
+    for (const [nm, B, n] of BH) { const g = (k, d) => ((B[k] || 0) / n).toFixed(d || 1); say('  | ' + nm + ' | ' + g('lock') + ' | ' + g('late') + ' | ' + g('wide') + ' | ' + g('spin') + ' | ' + g('dive') + ' | ' + g('xo') + ' | ' + g('block') + ' (' + g('blockIn') + ') | ' + g('coast', 0) + ' |'); }
+    say('  ρ talent/place, moyenne exacte (graine par graine) : ' + RH.join(' · '));
   }
   if (!skip.includes('det')) {
     say('3. Même graine, deux fois (60 s)');

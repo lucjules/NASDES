@@ -182,7 +182,7 @@ const Strat = {
     try {
       Strat.compute(this); Strat.cal = { done: false, s: new Map(), res: null }; Strat.perLap = 0; Strat.wearLapM = 0;
       for (const c of this.cars) {
-        c.svcStops = 0; c.wearLap = 0; c._tw = null; c._mstopChecked = false; c.fuelSave = false; c._fsWarn = false;
+        c.svcStops = 0; c.wearLap = 0; c._tw = null; c._mstopChecked = false; c.fuelSave = false; c._fsWarn = false; c._cov = c._covN = c._ucLap = null;
         if (Phys.fuel && RaceK.fuel > 0 && (RaceK.noRefuel || (RaceK.stints === 1 && c !== this.player))) { c.fuel = Math.max(c.fuel, Strat.need(c, RaceK.raceSec)); c.fuelAtLap = c.fuel; }
         else if (Phys.fuel && RaceK.fuel > 0 && c !== this.player) { c.fuel = FUEL.tank; c.fuelAtLap = c.fuel; }          // plusieurs relais avec ravitaillement : les adversaires partent le plein fait          // sans ravitaillement (ou course d'un seul relais) : de quoi finir
       }
@@ -214,8 +214,19 @@ const Strat = {
     /* dans la fenêtre : sous neutralisation, l'arrêt coûte peu ; au vert, chaque écurie choisit son moment (tôt : dès l'ouverture, tard : au bout) */
     let w = c._win; if (!w || w.k !== (c.svcStops | 0)) w = c._win = { k: c.svcStops | 0, r0: o.reach };
     if (yellow) return left >= 3 && c.lapNo - c.lastPitLap >= 3 && (c.tire > 0.2 || c.fuel < FUEL.tank * 0.75);
+    /* refonte R13 · undercut et overcut. Celui qui me suit à moins de 2,5 s vient de rentrer pour me passer au jeu des arrêts :
+       je couvre au tour suivant (dans ma fenêtre). Les stratégies « tard » et « économie » laissent faire et jouent l'overcut.
+       Cette fonction est appelée à chaque image : on ne marque qu'une fois, quand l'autre s'engage vraiment dans l'entrée des stands */
+    if (c._cov != null && c.lapNo >= c._cov && c.lapNo - c._cov <= 1 && c.ai.strat !== 'late' && c.ai.strat !== 'save') { if (c._covN !== c._cov) { c._covN = c._cov; AI.aiSt(this).cover++; } return true; }
     const f = (STRAT_WIN[c.ai.strat] ?? 0.5) + 0.16 * (((c.idx * 37) % 10) / 9 - 0.5);
-    return (w.r0 - o.reach) / Math.max(0.1, w.r0 - 1.1) >= f;
+    const go = (w.r0 - o.reach) / Math.max(0.1, w.r0 - 1.1) >= f;
+    const PT = CFG.pit, ss = Track.sSigned(c.pj.s);
+    if (go && c._ucLap !== c.lapNo && ss >= PT.takeS && ss < PT.takeS + 70) {          // je m'engage : la voiture devant moi (à moins de 2,5 s) le verra
+      c._ucLap = c.lapNo; const v = Math.max(15, Math.hypot(c.vx, c.vz)); let tg = null, best = 2.5 * v;
+      for (const o of this.cars) { if (o === c || !o.ai || o === this.player || o.pit || o.out || o.gone || o.finished || o.absent) continue; const d = o.dist - c.dist; if (d > 0 && d < best) { best = d; tg = o; } }
+      if (tg) { tg._cov = tg.lapNo; AI.aiSt(this).uc++; }
+    }
+    return go;
   };
   /* carburant : plan du joueur au litre */
   const fa = G.fuelAdd; G.fuelAdd = function (c) {

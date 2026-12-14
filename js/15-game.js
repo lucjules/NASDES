@@ -232,8 +232,8 @@ const Game = {
       if (car === this.player) { car.ai = null; car.ctrl = this.playerCtrl; }
       else { AI.make(car, this.rng, lat, true); const r = this.rand(); car.ai.strat = r < 0.2 ? 'early' : r < 0.4 ? 'late' : r < 0.55 ? 'two' : r < 0.7 ? 'save' : 'std'; }   // stratégie de stands
     }
-    if (!career && !sp) {          // course rapide : la grille suit le niveau des pilotes, comme après des qualifications (audit 6 : grille au hasard, le talent ne comptait presque pas)
-      const ais = gridCars.filter((c) => c !== this.player && c.ai), sk = ais.map((c) => [c.ai.skill + 0.3 * this.rand(), c.ai.skill]).sort((a, b) => b[0] - a[0]);
+    if (!career && !sp) {          // course rapide : la grille suit le niveau des pilotes, comme après des qualifications (audit 6 : grille au hasard, le talent ne comptait presque pas) ; R13 : aléa 0,45 au lieu de 0,3 (grille corrélée à 0,94 au talent : une course propre de 3 tours finissait presque dans l'ordre du talent)
+      const ais = gridCars.filter((c) => c !== this.player && c.ai), sk = ais.map((c) => [c.ai.skill + 0.45 * this.rand(), c.ai.skill]).sort((a, b) => b[0] - a[0]);
       ais.forEach((c, i) => { c.ai.skill = sk[i][1]; });
     }
     Rules.setupStages(this); HudX.reset();
@@ -464,6 +464,7 @@ const Game = {
       if (dc < 110 && spd > 18) {                                           // fumée de pneus en glissade, gerbes d'eau sur piste mouillée
         const sn = Math.sin(c.th), cs = Math.cos(c.th), slide = Math.abs(c.vl) - 4.5;
         if (slide > 0) { c.tsAcc = (c.tsAcc || 0) + Math.min(34, slide * 6) * dt; while (c.tsAcc >= 1) { c.tsAcc -= 1; const sd = rnd() < 0.5 ? 0.86 : -0.86; FX.smoke(c.x - sn * 1.5 + cs * sd, c.y + 0.25, c.z - cs * 1.5 - sn * sd, c.vx * 0.5, 0.5 + rnd() * 0.5, c.vz * 0.5, 0.6, 1.1 + rnd() * 0.5, 0.92, 0.92, 0.94, 0.4); } }
+        if (c.lockT > 0) { c.lkAcc = (c.lkAcc || 0) + 24 * dt; while (c.lkAcc >= 1) { c.lkAcc -= 1; const sd = rnd() < 0.5 ? 0.8 : -0.8; FX.smoke(c.x + sn * 1.4 + cs * sd, c.y + 0.25, c.z + cs * 1.4 - sn * sd, c.vx * 0.6, 0.4 + rnd() * 0.4, c.vz * 0.6, 0.5, 0.9 + rnd() * 0.4, 0.95, 0.95, 0.96, 0.45); } }          // refonte R13 : roues avant bloquées (erreur de l'IA, 10-ai.js)
         if (Track.dirt && spd > 14 && dc < 90) { c.duAcc = (c.duAcc || 0) + (6 + spd * 0.25 + Math.abs(c.vl) * 1.5) * dt; while (c.duAcc >= 1) { c.duAcc -= 1; FX.smoke(c.x - sn * 2.2 + (rnd() - 0.5) * 1.8, c.y + 0.3, c.z - cs * 2.2 + (rnd() - 0.5) * 1.8, c.vx * 0.3, 0.6 + rnd() * 0.6, c.vz * 0.3, 0.9, 1.2 + rnd() * 0.6, 0.62, 0.48, 0.34, 0.32); } }
         if (wet > 0.25 && spd > 28 && dc < 85) { c.spAcc = (c.spAcc || 0) + wet * Math.min(1, spd / 70) * 14 * dt; while (c.spAcc >= 1) { c.spAcc -= 1; FX.smoke(c.x - sn * 2.5 + (rnd() - 0.5) * 1.6, c.y + 0.35, c.z - cs * 2.5 + (rnd() - 0.5) * 1.6, c.vx * 0.35, 0.8 + rnd() * 0.6, c.vz * 0.35, 0.7, 0.8 + rnd() * 0.4, 0.82, 0.87, 0.92, 0.2 + 0.18 * wet); } }
       }

@@ -620,4 +620,6 @@ Object.assign(I18N.en, {
   "Gants dorés": "Gold gloves",
   "Arrondie": "Rounded",
   "Bloc": "Block",
+  "Irrégulier": "Inconsistent",
+  "Un tour éclair, le suivant moins : rythme en dents de scie": "One lightning lap, a slower one next: a see-saw pace",
 });

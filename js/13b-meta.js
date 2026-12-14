@@ -13,7 +13,9 @@ const TRAITS = {
   fra: { name: 'Fragile', desc: 'Plus d\'erreurs sous pression', aggr: 0, mist: 1.4 },
   /* lot 7 */
   def: { name: 'Défenseur', desc: 'Ferme la porte d\'un seul geste, dur à passer', aggr: 0.05, mist: 0.9 },
-  start: { name: 'Bon départ', desc: 'Réagit vite aux feux et gagne des places au premier tour', aggr: 0.05, mist: 1 }
+  start: { name: 'Bon départ', desc: 'Réagit vite aux feux et gagne des places au premier tour', aggr: 0.05, mist: 1 },
+  /* refonte R13 : le rythme varie nettement d'un tour à l'autre (10-ai.js, lapK) */
+  irr: { name: 'Irrégulier', desc: 'Un tour éclair, le suivant moins : rythme en dents de scie', aggr: 0.05, mist: 1.3 }
 };
 const TRAIT_IDS = Object.keys(TRAITS);
 const FIRST_NAMES = ['Léo', 'Maya', 'Noah', 'Inès', 'Liam', 'Zoé', 'Hugo', 'Lena', 'Ravi', 'Aiko', 'Tom', 'Sara', 'Elias', 'Nora', 'Mateo', 'Yuna', 'Jonas', 'Alba', 'Kenji', 'Lou', 'Omar', 'Ida', 'Théo', 'Mila'];

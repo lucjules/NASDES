@@ -156,7 +156,13 @@ const KartDyn = (() => {
 
 {
   const cp = carPerf;
-  carPerf = function (car, out) { const o = cp.apply(this, arguments); if (car.kind === 'kart') KartDyn.perf(car, o); return o; };
+  /* les voitures sont réutilisées d'une course à l'autre : hors kart, on efface les réglages du kart (sinon une GT courue
+     après un kart garderait des freins arrière seuls et le frottement de l'essieu) */
+  carPerf = function (car, out) {
+    const o = cp.apply(this, arguments);
+    if (car.kind === 'kart') KartDyn.perf(car, o); else if (car.kBias != null) { car.kBal = car.kLift = 0; car.kScrub = 1; car.kBias = null; }
+    return o;
+  };
   const sc = syncCar;
   syncCar = function (car) { const r = sc.apply(this, arguments); if (car.kind === 'kart') KartDyn.pose(car); else if (car._kPose) { car.pivot.position.x = car.pivot.position.y = 0; car._kPose = false; } return r; };
 }
