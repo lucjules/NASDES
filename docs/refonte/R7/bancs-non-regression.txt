@@ -1,0 +1,57 @@
+R7 · bancs de non-régression (instantané du commit R7, comparé à R6)
+
+--- journal
+[11:37:32] debut
+[11:40:38] races 0
+[11:42:00] determinism 0
+[11:42:05] real 0
+[11:42:05] fin
+[11:48:13] weekend 0
+[11:50:57] pilote 0
+[11:53:29] recit 0
+[11:53:50] savemig 0
+[11:54:25] nav fr 0
+[11:55:00] nav en 0
+[12:11:46] ui fr 0
+
+--- races.js
+40 courses · erreurs : 0 · non finies : 0
+races.json : identique à R6 octet pour octet
+
+--- determinism.js
+stock · short : identiques · durée 85.32 / 85.32 s
+stock · road : identiques · durée 137.95 / 137.95 s
+truck · dirt : identiques · durée 103.50 / 103.50 s
+gt · col : identiques · durée 131.03 / 131.03 s
+gp · riviera : identiques · durée 135.58 / 135.58 s
+kart · kart2 : identiques · durée 121.42 / 121.42 s
+proto · sarthe : identiques · durée 226.63 / 226.63 s
+rx · rx2 : identiques · durée 83.08 / 83.08 s
+derby · derbyarena : identiques · durée 189.33 / 189.33 s
+indy · super : identiques · durée 119.98 / 119.98 s
+
+10 identiques, 0 différentes
+
+--- real-bench.js
+
+Réaliste : 0 discipline(s) avec un écart > 10 %
+Dimensions hors ±10 % : retro (L -11 %, l -2 %), derby (L -13 %, l -2 %), mower (L 0 %, l 16 %)
+real.json : identique à R6
+
+--- weekend
+TOUT PASSE · 367 s
+
+--- pilote
+TOUT PASSE · 165 s
+
+--- recit
+TOUT PASSE · 151 s
+
+--- savemig
+toutes les sauvegardes passent
+
+--- nav.js : voir nav-fr.txt et nav-en.txt
+TOUT PASSE · 35 s
+TOUT PASSE · 34 s
+
+--- ui.js : voir ui-fr.txt, ui-en.txt, ui-mobile.txt

@@ -119,7 +119,7 @@ const Endu = (() => {
   }
 
   /* ---------- branchements ---------- */
-  const sr = G.startRace; G.startRace = function () { const r = sr.apply(this, arguments); try { start(this); } catch (e) { E = null; console.warn(e); } return r; };
+  G.enduStart = function () { try { start(this); } catch (e) { E = null; console.warn(e); } };          // R8 : appelé par Game.startRace
   const ini = G.init; G.init = function () {
     const ok = ini.apply(this, arguments); if (!this.player) return ok;
     const pc = this.playerCtrl, self = this;
@@ -131,17 +131,20 @@ const Endu = (() => {
     this.player.ctrl = this.playerCtrl;
     return ok;
   };
-  const up = G.update; G.update = function (dt) {
-    if (!E) return up.call(this, dt);
+  /* R8 : appelé par Game.update ; faux sans endurance en cours (un seul pas, Game.frameStep). Pendant le relais du coéquipier en accéléré,
+     plusieurs pas par image */
+  G.enduUpdate = function (dt) {
+    if (!E) return false;
     const R = this.race, p = this.player, mate = E.drv === 'mate' && R.state === 'green' && !p.finished && !p.out;
     document.body.classList.toggle('endumate', mate);
     if (mate) p.manual = false;
     if (mate && E.spd === 99) {          // jusqu'au relais suivant (ou à l'arrivée) : autant de pas que possible pendant ~24 ms
       const t0 = performance.now(); let n = 0;
-      do { up.call(this, 0.05); tick(this, 0.05); n++; } while (n < 600 && performance.now() - t0 < 24 && E && E.drv === 'mate' && this.race.state === 'green' && !this.player.finished);
-    } else for (let i = 0, k = mate ? E.spd : 1; i < k; i++) { up.call(this, dt); tick(this, dt); }
-    if (!E) return;
+      do { this.frameStep(0.05); tick(this, 0.05); n++; } while (n < 600 && performance.now() - t0 < 24 && E && E.drv === 'mate' && this.race.state === 'green' && !this.player.finished);
+    } else for (let i = 0, k = mate ? E.spd : 1; i < k; i++) { this.frameStep(dt); tick(this, dt); }
+    if (!E) return true;
     this._enduT = (this._enduT || 0) - dt; if (this._enduT <= 0) { this._enduT = 0.25; ranks(this); paint(this); }
+    return true;
   };
   /* le changement de pilote se fait à l'arrêt (un vrai arrêt, pas un passage de pénalité) à la fin d'un relais */
   const lp = G.leavePit; G.leavePit = function (c, done) {

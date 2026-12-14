@@ -125,8 +125,9 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
 /* ---------- branchements ---------- */
 {
   const G = Game;
-  const sr = G.startRace; G.startRace = function (seed) {
-    const r = sr.call(this, seed), R = this.race, D = this.curDisc || DISC.stock;
+  /* R8 : les anciennes surcouches de startRace, update, updateHud et onPlayerLap sont des méthodes appelées par le cœur (15-game.js) */
+  G.raceStartSetup = function () {
+    const R = this.race, D = this.curDisc || DISC.stock;
     this.startMode = Starts.mode(this); R.startDone = false; R.formation = false; R.rolling = false;
     // plateau multi-classes : l'arrière de la grille court dans la classe plus lente
     for (const c of this.cars) c.cls = 0;
@@ -139,9 +140,9 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
     this.gridSlots = this.cars.filter((c) => !c.absent).map((c) => ({ c, s: c.dist, lat: c.pj.lat, k: c.rank }));
     if (Starts.arrested(this.startMode)) R.goTime = Starts.lightsGo(this);
     const tag = $('drsTag'); if (tag) tag.hidden = !D.drs;
-    return r;
   };
-  const up = G.update; G.update = function (dt) {
+  /* départ lancé : la grille part derrière la voiture de sécurité (ou deux par deux en karting), avant que la grille ne passe au décompte */
+  G.racePre = function (dt) {
     const R = this.race;
     if (R.state === 'grid' && R.t + dt >= 2 && !R.startDone && this.startMode !== 'grid' && this.startMode !== 'standing' && this.startMode !== 'flag') {          // avant que la grille ne passe au décompte
       R.startDone = true; R.state = 'green'; R.greenTime = this.time; R.wxT0 = this.time; R.rolling = true; R.goTime = Math.min(R.goTime, R.t);          // greenTime est remis au feu vert (Rules.greenFlag) ; les IA suivent tout de suite (avant : 3 à 6 s sur place pendant que le joueur roulait déjà)
@@ -153,7 +154,10 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
       this.flagBanner = { txt: T(form ? 'TOUR DE FORMATION' : 'TOUR DE LANCEMENT'), cls: 'yel', until: this.time + 3 };
       if (this.startMode === 'single') { PaceCar.hide(); R.cphase = 'restart'; R.restartT = 0; R.single = true; this.flagBanner = { txt: T('LANCEMENT : DEUX PAR DEUX'), cls: 'yel', until: this.time + 3 }; }          // karting : pas de voiture de sécurité
     }
-    up.call(this, dt);
+  };
+  /* aides de course (DRS, drapeaux bleus) et règle des deux gommes */
+  G.racePost = function (dt) {
+    const R = this.race;
     if (R.state === 'green' || R.state === 'finished') this.raceAids(dt);
     // Grand Prix : règle des deux gommes (sur le sec), vérifiée en entrant dans le dernier tour
     const D = this.curDisc; if (D && D.twoComp && R.state === 'green' && R.laps >= 6 && Weather.wet < 0.3 && !R.formation) for (const c of this.cars) {
@@ -162,8 +166,8 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
     }
   };
   /* départ arrêté : 5 feux rouges */
-  const hud = G.updateHud; G.updateHud = function (dt) {
-    hud.call(this, dt); const R = this.race;
+  G.lightsHud = function () {
+    const R = this.race;
     if (R.state === 'countdown' && (this.startMode === 'standing' || this.startMode === 'formation')) {
       const n = clamp(Math.floor((R.t - 2) / 0.8) + 1, 0, 5), txt = '●'.repeat(n) + '○'.repeat(5 - n);
       this.setBanner(txt, 'red lights'); if (this._lightN !== n) { this._lightN = n; if (n > 0) Sound.beep(440, 0.12, 0.22); }
@@ -218,7 +222,7 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
   };
   const pen = Rules.penalize; Rules.penalize = function (G2, car, why) { if (G2.race.formation) return; return pen.call(this, G2, car, why === 'yellow' && G2.race.rolling ? 'start' : why); };
   Rules.WHY.start = 'dépassement avant le départ';
-  const opl = G.onPlayerLap; G.onPlayerLap = function () { if (this.race.rolling) return; return opl.apply(this, arguments); };          // pas de « tour » pendant le lancement
+  /* pas de « tour » pendant le lancement : au début de Game.onPlayerLap (R8) */
   /* gommes utilisées (deux gommes), arrêts : l'IA de Grand Prix change de gomme, relais en endurance */
   const rp = G.repair; G.repair = function (c) {
     rp.call(this, c); const D = this.curDisc;

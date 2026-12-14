@@ -88,7 +88,7 @@ const Classement = (() => {
   /* ---------- tour de classement ---------- */
   function row(G, o, i, M, iv, rv) {
     const c = o[i], p = G.player, [sc, st] = status(c, M.fl), dd = c.grid ? c.grid - c.rank : 0;
-    const cls = 'row' + (c === p ? ' me' : '') + (sc === 'ab' ? ' ab' : '') + (c === M.fl ? ' fl' : '');
+    const cls = 'row' + (c === p ? ' me' : '') + (sc === 'ab' ? ' ab' : '') + (c === M.fl ? ' fl' : '') + (G.tvBattle && G.tvBattle.ids.includes(c.id) ? ' tvb' : '');          // R8 : la bagarre filmée
     const cp = COMP[c.comp] || COMP[1];
     return '<div class="' + cls + '"><b>' + c.rank + '</b>' +
       '<small class="d' + (dd > 0 ? ' up">▲' + dd : dd < 0 ? ' dn">▼' + (-dd) : '">') + '</small>' +

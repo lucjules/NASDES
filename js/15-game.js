@@ -71,6 +71,7 @@ const Game = {
     Input.on('gearUp', () => this.shiftGear(1)); Input.on('gearDown', () => this.shiftGear(-1));
     Input.on('restart', () => this.onEnter());
     if (typeof Nav !== 'undefined') Nav.init();          // R7 : navigation des menus au clavier et à la manette (15zzg-nav.js)
+    Tele.init();          // R8 : avant-course télé passable d'un appui (15zzh-tele.js)
     Input.on('pit', () => this.togglePit());
     Input.on('pause', () => {
       if (Photo.on) return this.closePhoto();
@@ -169,6 +170,7 @@ const Game = {
 
   /* (re)lance une course : grille à 2 de front, joueur en milieu de grille, adversaires tirés au sort */
   startRace(seed) {
+    this.loaderStart();          // R8 : écran de chargement (ancienne surcouche de 15zk-finitions.js)
     this._driftDone = false;          // R7 : anciennes surcouches de 15zd-modes.js (score de drift) et 15x-editor.js (circuit dessiné en course rapide)
     if (this.mode === 'quick' && !this.trackOverride) { const t = Save.quick.last.track; if (TRACKS[t] && TRACKS[t].user) this.trackOverride = t; }
     Eng.raceStart(this);          // R3 : ancienne surcouche de 15zs-ingenieur.js (réglage mémorisé en carrière, clé de course)
@@ -246,9 +248,12 @@ const Game = {
     this.updateRanking();
     ChaseCam.snap();
     this.hudT = this.towerT = 9;
-    /* R7 : anciennes surcouches de 15i-quick.js (rattrapage), 15u-ui3.js (télémétrie, vibrations), 15za-joueur.js (barre d'aide),
-       15zd-modes.js (derby, drift) et 15zg-phone.js (DRS sur le côté) */
-    CatchUp.reset(this); Telem.reset(this); Telem.hide(); Rumble.reset(); this.showHelp(15); this.modesStart(); this.phoneStart();
+    /* R7 et R8 : anciennes surcouches, dans leur ordre : 15i-quick.js (rattrapage), 15n-race.js (type de départ, multi-classes, DRS),
+       15o-rules2.js (lest, grille inversée, drapeau rouge), 15u-ui3.js (télémétrie, vibrations), 15za-joueur.js (barre d'aide),
+       15zd-modes.js (derby, drift), 15zg-phone.js (DRS sur le côté), 15zk-finitions.js (faux départ, chargement), 15zz-endurance.js (relais) */
+    CatchUp.reset(this); this.raceStartSetup(); this.rulesStart(); Telem.reset(this); Telem.hide(); Rumble.reset(); this.showHelp(15); this.modesStart(); this.phoneStart();
+    this.finStart(); this.enduStart();
+    Tele.skip(); Tele.reset();          // R8 : nouvelle course : plus d'avant-course ni de bandeau en cours
   },
   /* ambiance de la course : manche de carrière, heure choisie en course rapide, défi du jour */
   raceSky() {
@@ -336,12 +341,19 @@ const Game = {
   },
 
   /* une image de simulation (dt en secondes) */
-  update(dt) {
+  /* R8 : un appel par image (16-main.js). Relais d'endurance : plusieurs pas quand le coéquipier roule en accéléré (15zz-endurance.js) */
+  update(dt) { if (!this.enduUpdate(dt)) this.frameStep(dt); },
+  /* un pas : rien pendant l'écran de chargement (15zk-finitions.js), puis le pas, puis les finitions (feux libres, faux départ, jaune tenu) */
+  frameStep(dt) { if (this.loadFrame()) return; const prev = this.race.state; this.step(dt); this.finAfter(prev, dt); },
+  /* le pas de course (des surcouches des lots 3 à 6 l'enveloppent encore : ambiance, catégories, stands, décor, détails, stratégie, matières) :
+     départ lancé (15n-race.js), simulation, systèmes (R7), aides de course (15n), règles (15o-rules2.js), incidents (15z-incidents.js) */
+  step(dt) { const prev = this.race.state; this.racePre(dt); this.simStep(dt); this.tickSystems(dt); this.racePost(dt); this.rulesPost(prev, dt); this.incStep(dt); },
+  simStep(dt) {
     if (Replay.on.v) {                                                    // replay : la simulation est figée, on ne fait que rejouer les positions enregistrées
-      Input.update(dt); Replay.update(dt, this); FX.update(dt, this.camera, this.renderer.domElement.height); this.updateReplayUi(dt); this.tickSystems(dt); return;
+      Input.update(dt); Replay.update(dt, this); FX.update(dt, this.camera, this.renderer.domElement.height); this.updateReplayUi(dt); return;
     }
     this.time += dt;
-    const R = this.race; if (R.state !== 'menu') R.t += dt;
+    const R = this.race; if (R.state !== 'menu' && !this.intro) R.t += dt;          // R8 : la grille attend la fin de l'avant-course télé
     if (R.state === 'grid' && R.t >= 2) R.state = 'countdown';
     if (R.state === 'countdown' && R.t >= R.goTime) { R.state = 'green'; R.greenTime = this.time; this.player.boostT = 15; }
     Input.setSpeed(Math.hypot(this.player.vx, this.player.vz)); Input.update(dt);
@@ -374,17 +386,16 @@ const Game = {
       R.waitT = (R.waitT || 0) + dt; const w = this.cars.find((c) => c.finishPos === 1), best = w && isFinite(w.bestLap) ? w.bestLap : lapRef(Track.def, this.curDisc);
       if (R.waitT > Math.max(45, 1.5 * best + 20)) this.onTimeLimit();
     }
-    ChaseCam.update(p, dt, this.camera); Look.update(this); Duo.update(this, dt); Modes.update(this, dt); HudX.update(this, dt); Tuto.update(this, dt);
+    ChaseCam.update(Tele.subject(this), dt, this.camera); Look.update(this); Duo.update(this, dt); Modes.update(this, dt); HudX.update(this, dt); Tuto.update(this, dt);
     FX.update(dt, this.camera, this.renderer.domElement.height);
     this.sky.position.copy(this.camera.position);
     this.weatherLook(dt); Night.update(this.cars, this.player); Rain.update(this.camera, Weather.rain, dt);
     Sound.update(p, this.cars, R.state === 'green' || R.state === 'finished' || R.state === 'qualy', R.state === 'grid' || R.state === 'countdown'); Sfx.update(this, dt); Chatter.update(this, dt); Radio.update(this, dt); try { Eng.step(this, dt); } catch (e) { /* relevé de l'ingénieur seulement */ }
     this.updateHud(dt);
-    this.tickSystems(dt);
   },
   /* R7 : ce que les surcouches de update faisaient après chaque pas (rattrapage, fantôme, vibrations, barre d'aide, conseil quand
      on est coincé, IA du drift), y compris pendant un replay comme avant */
-  tickSystems(dt) { CatchUp.update(this, dt); Ghost.update(this, dt); this.rumbleTick(dt); this.helpTick(); this.stuckTick(dt); this.driftTick(dt); },
+  tickSystems(dt) { CatchUp.update(this, dt); Ghost.update(this, dt); this.rumbleTick(dt); this.helpTick(); this.stuckTick(dt); this.driftTick(dt); Tele.tick(this, dt); },          // R8 : avant-course, habillage et caméra télé
 
   /* ---------- accidents : chocs, dégâts, effets, drapeau jaune ---------- */
   palette(c) {
@@ -758,6 +769,7 @@ const Game = {
     }
   },
   onPlayerLap(idx, lapTime, rank) {     // passage de ligne du joueur
+    if (this.race.rolling) return;          // R8 : pas de « tour » pendant le lancement (ancienne surcouche de 15n-race.js)
     for (const o of this.sponsors) {
       if (o.done || o.kind !== 'live') continue;
       if (o.id === 'lap' && lapTime < o.target) this.completeObj(o);
@@ -780,7 +792,8 @@ const Game = {
     return false;
   },
   /* règlement de la course : gain de position + dépassements + contrats ; mise à jour des statistiques ; sauvegarde */
-  settle() {
+  settle() { this.settleRace(); this.aiAdapt(); },          // R8 : puis l'IA adaptative (15o-rules2.js, ancienne surcouche)
+  settleRace() {
     if (this.report) return;
     if (this.practice) {          // R5 : ancienne surcouche de 15j-career3.js · essais libres : programme d'essais → points de développement
       const cr = this.mode === 'career' && this.career, laps = Math.max(0, this.player.lapIdx | 0), dev = cr ? Pilote.practice(cr, laps, Pilote.progOf(cr)) : 0;
@@ -1154,6 +1167,7 @@ const Game = {
     const wk = this.mode === 'career' && !this.special && R.state === 'grid' && Weekend.on(this.career);          // R4 : séances du week-end avant la course (passées, simulées ou jouées)
     const q = wk ? Weekend.go(this) : this.profile.opt.qualy && !this.special && R.state === 'grid';
     if (q) Qualy.start(this);           // qualifications au format de la série (carrière) ou du réglage (course rapide)
+    else if (R.state === 'grid') Tele.want(this);          // R8 : avant-course télé (sinon après les qualifications, Qualy.go)
     if (wk && this.wkRun && this.wkRun.k === 'sprint') this.flagBanner = { txt: T('COURSE SPRINT'), cls: 'fin', until: this.time + 2.4 };
   },
   onStart() { if (this.mode === 'career') { this.hideGarage(); this.enterHub(); } else this.beginRace(); },        // bouton du garage : en carrière, retour au QG
@@ -1329,7 +1343,10 @@ const Game = {
     Classement.tick(this, dt);
     MFD.tick(this, dt);          // écran multifonction (refonte R2)          // classement plein écran (Tab / L3 maintenus), bascule de l'écart (G / R3)
     if (R.state === 'finished' && this.resT >= 0.4) { this.resT = 0; this.drawResults(); }
-    this.phoneHudTick(dt);          // R7 : ancienne surcouche de 15zg-phone.js (commandes tactiles sous le classement, panneau du côté)
+    /* R8 : anciennes surcouches : feux du départ arrêté (15n-race.js), jaune local et VSC (15z-incidents.js), bandeaux du lancement et des
+       qualifications (15za-joueur.js), faux départ (15zk-finitions.js) ; R7 : commandes tactiles (15zg-phone.js) */
+    this.lightsHud(); this.incHud(); this.formHud(); this.jumpHud();
+    this.phoneHudTick(dt);
   },
 
   /* texte d'écart : retard sur le leader en secondes (~65 m/s), tours de retard, arrivée */

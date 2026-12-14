@@ -337,7 +337,7 @@ const Amb = (() => {
 {
   const G = Game;
   const sr = G.startRace; G.startRace = function (seed) { const r = sr.call(this, seed); try { Amb.onStart(this); } catch (e) { console.warn(e); } for (const c of this.cars) { if (c.dirt) { c.dirt = 0; c.dirtAp = 0; } } return r; };
-  const up = G.update; G.update = function (dt) { up.call(this, dt); try { Amb.update(this, dt); } catch (e) { if (!this._ambErr) { this._ambErr = 1; console.warn(e); } } };
+  const up = G.step; G.step = function (dt) { up.call(this, dt); try { Amb.update(this, dt); } catch (e) { if (!this._ambErr) { this._ambErr = 1; console.warn(e); } } };
   /* Hyper Max : particules doublées */
   const sp = FX.sparks, db = FX.debris, sm = FX.smoke;
   FX.sparks = (x, y, z, vx, vz, n) => sp(x, y, z, vx, vz, Math.round(n * Amb.fxK));

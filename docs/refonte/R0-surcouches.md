@@ -13,8 +13,8 @@ Règle d’attribution (corrigée en R1) : `drawTower` → R1 ; `updateHud` selo
 | `js/15i-quick.js:268` | — | **absorbée en R7** (`Game.startRace`) |
 | `js/15k-careerlife.js:198` | épreuves annexes et coupe : avec la discipline de la catégorie de la carrière | **absorbée en R5** (`Game.startRace`) |
 | `js/15l-ambiance.js:339` | ---------- branchements ---------- | R12 |
-| `js/15n-race.js:93` | ---------- branchements ---------- | R8 (reportée de R4 : déroulé de course, pas le week-end) |
-| `js/15o-rules2.js:169` | — | R8 (reportée de R4 : déroulé de course, pas le week-end) |
+| `js/15n-race.js:93` | ---------- branchements ---------- | **absorbée en R8** (`Game.raceStartSetup`, appelé par `Game.startRace`) |
+| `js/15o-rules2.js:169` | — | **absorbée en R8** (`Game.rulesStart`, appelé par `Game.startRace`) |
 | `js/15p-cats2.js:74` | — | R14 |
 | `js/15q-custom.js:310` | livrée enregistrée pour la catégorie : appliquée au départ de chaque course de cette catégorie | **absorbée en R4** (`Game.catLivery`, appelé par `Game.startRace`) |
 | `js/15r-tracks3.js:24` | — | R14 |
@@ -28,7 +28,7 @@ Règle d’attribution (corrigée en R1) : `drawTower` → R1 ; `updateHud` selo
 | `js/15zf-extras.js:190` | nouvelle course : traces effacées, podium refermé | R9 |
 | `js/15zg-phone.js:129` | — | **absorbée en R7** (`Game.phoneStart`, appelé par `Game.startRace`) |
 | `js/15zj-strategie.js:180` | départ : échelle de la course, compteurs d'arrêts, carburant de départ sans ravitaillement | R2 |
-| `js/15zk-finitions.js:67` | — | R8 |
+| `js/15zk-finitions.js:67` | — | **absorbée en R8** (`Game.loaderStart` et `Game.finStart`, appelés au début et à la fin de `Game.startRace`) |
 | `js/15zl-accueil.js:80` | — | **retirée en R6** (le hub Histoire n'existe plus) |
 | `js/15zn-matieres.js:178` | — | R12 |
 | `js/15zq-histoire.js:680` | ----- saisons d'histoire dans les carrières ----- | **absorbée en R6** (`Game.recitRace`, appelé par `Game.beginRace` et `Game.wkSimRace`) |
@@ -36,7 +36,7 @@ Règle d’attribution (corrigée en R1) : `drawTower` → R1 ; `updateHud` selo
 | `js/15zs-ingenieur.js:76` | une clé par course : le relevé repart à zéro | **absorbée en R3** (`Eng.raceStart`, appelé par `Game.startRace`) |
 | `js/15zx-terre.js:145` | — | R14 |
 | `js/15zy-embranchement.js:133` | — | **retirée en R6** (tendance de l'acte 1 : la voie suit la catégorie où l'on monte) |
-| `js/15zz-endurance.js:122` | ---------- branchements ---------- | R8 (reportée de R4 : déroulé de course, pas le week-end) |
+| `js/15zz-endurance.js:122` | ---------- branchements ---------- | **absorbée en R8** (`Game.enduStart`, appelé par `Game.startRace`) |
 
 ## `update` · 18 surcouches
 
@@ -44,34 +44,34 @@ Règle d’attribution (corrigée en R1) : `drawTower` → R1 ; `updateHud` selo
 |---|---|---|
 | `js/15i-quick.js:267` | ---------- branchements ---------- | **absorbée en R7** (`Game.tickSystems`, appelé par `Game.update`) |
 | `js/15l-ambiance.js:340` | — | R12 |
-| `js/15n-race.js:109` | — | R8 (reportée de R4 : déroulé de course, pas le week-end) |
-| `js/15o-rules2.js:139` | accidentées, sur la piste (pas les voitures arrêtées à leur stand ni celles qui freinent derrière) | R8 (reportée de R4 : déroulé de course, pas le week-end) |
+| `js/15n-race.js:109` | — | **absorbée en R8** (`Game.racePre` et `Game.racePost`, appelés par `Game.step`) |
+| `js/15o-rules2.js:139` | accidentées, sur la piste (pas les voitures arrêtées à leur stand ni celles qui freinent derrière) | **absorbée en R8** (`Game.rulesPost`, appelé par `Game.step`) |
 | `js/15p-cats2.js:86` | — | R14 |
 | `js/15s-pitlife.js:284` | — | R2 |
 | `js/15u-ui3.js:363` | vibrations : vibreurs et bas-côtés, rapports et rupteur, drapeaux ; disposition recalée de temps en temps (les | **absorbée en R7** (`Game.rumbleTick`, appelé par `Game.tickSystems`) |
 | `js/15v-career4.js:201` | — | **retirée en R6** (plus de mode manager) |
-| `js/15z-incidents.js:331` | cônes renversés (04g-barriers.js) | R8 (reportée de R4 : déroulé de course, pas le week-end) |
+| `js/15z-incidents.js:331` | cônes renversés (04g-barriers.js) | **absorbée en R8** (`Game.incStep`, appelé par `Game.step`) |
 | `js/15za-joueur.js:85` | — | **absorbée en R7** (`Game.helpTick`, appelé par `Game.tickSystems`) |
 | `js/15za-joueur.js:97` | — | **absorbée en R7** (`Game.stuckTick`, appelé par `Game.tickSystems`) |
 | `js/15zc-decor.js:135` | — | R12 |
 | `js/15zd-modes.js:143` | — | **absorbée en R7** (`Game.driftTick`, appelé par `Game.tickSystems`) |
 | `js/15zj-strategie.js:274` | arrêt obligatoire (course rapide) : vérifié en entrant dans le dernier tour, comme la règle des deux gommes | R2 |
-| `js/15zk-finitions.js:248` | ---------- chaque image ---------- | R8 |
+| `js/15zk-finitions.js:248` | ---------- chaque image ---------- | **absorbée en R8** (`Game.loadFrame` et `Game.finAfter`, appelés par `Game.frameStep`) |
 | `js/15zn-matieres.js:180` | — | R12 |
 | `js/15zs-ingenieur.js:73` | relevé seulement | **absorbée en R3** (`Eng.step`, appelé par `Game.update`) |
-| `js/15zz-endurance.js:134` | — | R8 (reportée de R4 : déroulé de course, pas le week-end) |
+| `js/15zz-endurance.js:134` | — | **absorbée en R8** (`Game.enduUpdate`, appelé par `Game.update` (relais du coéquipier : plusieurs `Game.frameStep` par image)) |
 
 ## `updateHud` · 7 surcouches
 
 | Fichier:ligne | Ce qu’elle fait (commentaire) | Lot |
 |---|---|---|
-| `js/15n-race.js:130` | départ arrêté : 5 feux rouges | R8 |
-| `js/15z-incidents.js:334` | bandeau du haut : jaune local près de soi, VSC | R8 |
-| `js/15za-joueur.js:58` | bandeaux du tour de formation et des qualifications | R8 |
+| `js/15n-race.js:130` | départ arrêté : 5 feux rouges | **absorbée en R8** (`Game.lightsHud`, appelé par `Game.updateHud`) |
+| `js/15z-incidents.js:334` | bandeau du haut : jaune local près de soi, VSC | **absorbée en R8** (`Game.incHud`, appelé par `Game.updateHud`) |
+| `js/15za-joueur.js:58` | bandeaux du tour de formation et des qualifications | **absorbée en R8** (`Game.formHud`, appelé par `Game.updateHud`) |
 | `js/15zd-modes.js:172` | derby : l'affichage montre les survivants et le temps restant à la place des tours | R14 |
 | `js/15zf-extras.js:194` | podium : trois secondes après ton arrivée, à la place du tableau (qui s'affiche ensuite) | R9 |
 | `js/15zg-phone.js:122` | — | **absorbée en R7** (`Game.phoneHudTick`, appelé par `Game.updateHud`) |
-| `js/15zk-finitions.js:174` | le bandeau des feux passait devant celui du faux départ : on le montre 1,6 s, puis les feux reviennent | R8 |
+| `js/15zk-finitions.js:174` | le bandeau des feux passait devant celui du faux départ : on le montre 1,6 s, puis les feux reviennent | **absorbée en R8** (`Game.jumpHud`, appelé par `Game.updateHud`) |
 
 ## `drawTower` · 1 surcouche
 
@@ -125,7 +125,7 @@ Règle d’attribution (corrigée en R1) : `drawTower` → R1 ; `updateHud` selo
 |---|---|---|
 | `js/15j-career3.js:148` | ---------- branchements ---------- | **absorbée en R5** (`Game.settle` : essais libres ; `Game.careerAfter` : catégories débloquées) |
 | `js/15k-careerlife.js:190` | — | **absorbée en R5** (`Game.careerAfter` : catégories courues, objectifs) |
-| `js/15o-rules2.js:182` | IA adaptative : après chaque course, le niveau des adversaires suit tes résultats | R8 (reportée de R4 : déroulé de course, pas le week-end) |
+| `js/15o-rules2.js:182` | IA adaptative : après chaque course, le niveau des adversaires suit tes résultats | **absorbée en R8** (`Game.aiAdapt`, appelé par `Game.settle` après `Game.settleRace`) |
 | `js/15v-career4.js:264` | résultat de course en mode manager : salaire du pilote | **retirée en R6** (plus de mode manager) |
 | `js/15zq-histoire.js:702` | — | **absorbée en R6** (`Game.settle` appelle `Recit.afterRace`) |
 | `js/15zx-terre.js:155` | fin d'une manche ou du repêchage : pas de points ni d'argent ; la suite de la soirée | R14 |
@@ -135,7 +135,7 @@ Règle d’attribution (corrigée en R1) : `drawTower` → R1 ; `updateHud` selo
 | Fichier:ligne | Ce qu’elle fait (commentaire) | Lot |
 |---|---|---|
 | `js/15i-quick.js:269` | — | **absorbée en R7** (`Game.onPlayerLap`) |
-| `js/15n-race.js:192` | pas de « tour » pendant le lancement | R8 (reportée de R4 : déroulé de course, pas le week-end) |
+| `js/15n-race.js:192` | pas de « tour » pendant le lancement | **absorbée en R8** (au début de `Game.onPlayerLap`) |
 | `js/15w-modes3.js:443` | fantôme reçu battu | **absorbée en R7** (`Game.onPlayerLap`) |
 | `js/15x-editor.js:512` | — | **absorbée en R7** (`Game.onPlayerLap`) |
 | `js/15zy-embranchement.js:98` | — | **retirée en R6** (séances d'essai de l'embranchement : plus de mode Histoire à part) |
@@ -155,3 +155,5 @@ Bilan après R6 : les 7 surcouches de R6 sont absorbées ou retirées (`15zq-his
 
 
 Bilan après R7 : les 16 surcouches de R7 sont absorbées. `startRace` appelle lui-même le rattrapage, la télémétrie, les vibrations, la barre d'aide, le derby et le drift, ainsi que le DRS du téléphone. Le circuit dessiné et la remise à zéro du drift sont faits au début de `startRace`. `update` appelle `Game.tickSystems` à la fin de chaque pas (et pendant un replay, comme avant). `onPlayerLap` donne le record, le fantôme battu et le succès du circuit dessiné. `updateHud` appelle le rangement des commandes tactiles. Les listes de sous-onglets du QG ne sont plus remplacées par `15k-careerlife.js` puis `15v-career4.js` : une seule liste, dans `15j-career3.js`. En avance sur R12, la surcouche de `render` de l'accueil (`15zl-accueil.js:77`) est absorbée aussi : `Game.render` appelle `Showroom.render`. Aucune nouvelle surcouche : la navigation des menus (`15zzg-nav.js`) et l'accueil (`15zl-accueil.js`, `Showroom`) n'en posent pas.
+
+Bilan après R8 : les 15 surcouches de R8 sont absorbées. Elles comprennent les 9 reportées de R4. `Game.update` ne fait plus que le relais d'endurance (`Game.enduUpdate`) puis `Game.frameStep`. `frameStep` s'occupe de l'écran de chargement et des finitions. Il appelle `Game.step`, qui enchaîne le départ lancé, `Game.simStep` (l'ancien corps de `update`), `Game.tickSystems`, les aides de course, les règles et les incidents. Les 7 surcouches de `update` qui restent, attribuées à d'autres lots (`15l`, `15p`, `15s`, `15zc`, `15zh`, `15zj`, `15zn`), enveloppent maintenant `Game.step`. `Game.settle` appelle `Game.settleRace` puis l'IA adaptative. Les 40 courses de `races.js` sont identiques octet pour octet à R7. Le module télé (`15zzh-tele.js`) ne pose aucune surcouche : le cœur l'appelle (`Tele.tick` dans `tickSystems`, `Tele.want` dans `beginRace` et `Qualy.go`, `Tele.subject` pour la caméra).

@@ -26,7 +26,7 @@ async function st(page) {
     const on = (i) => { const e = document.getElementById(i); return !!(e && e.classList.contains('on')); };
     const c = Nav.cur;
     return { title: !!Game.titleOpen, careers: on('careers'), quick: on('quick'), hub: !!Game.hubOpen, panel: on('panel'), settings: on('settings'), garage: on('garage'), pause: !!Game.paused, results: on('results'), ced: !!Game.cedOpen,
-      state: Game.state, menu: Nav.menuOn(), cur: c ? (c.id ? '#' + c.id : (c.dataset.g ? 'g:' + c.dataset.g : c.dataset.ht ? 'ht:' + c.dataset.ht : c.className)) : '', navf: !!document.querySelector('.navf'),
+      state: Game.race.state, menu: Nav.menuOn(), cur: c ? (c.id ? '#' + c.id : (c.dataset.g ? 'g:' + c.dataset.g : c.dataset.ht ? 'ht:' + c.dataset.ht : c.className)) : '', navf: !!document.querySelector('.navf'),
       hints: (document.getElementById('navHints') || {}).innerHTML || '', hon: document.getElementById('navHints').classList.contains('on'), dev: Nav.dev, hubTab: Game.hubTab, setGroup: Game.setGroup };
   });
 }
@@ -97,12 +97,18 @@ async function partA(br) {
   await key('Escape'); if (!(await until(page, () => Game.titleOpen))) fail('réglages : Échap ne revient pas à l\'accueil');
   /* course rapide : lancer, pause, abandon, retour */
   await reach(page, '#tQuick', key); await key('Enter'); await until(page, () => Game.quickOpen);
+  for (let i = 0; i < 8 && (await page.evaluate(() => Game.qTab)) !== 'race'; i++) { await key('KeyE'); await page.waitForTimeout(150); }          // l'onglet Course (le contre-la-montre a pu rester choisi)
+  if ((await page.evaluate(() => Game.qTab)) !== 'race') fail('course rapide : onglet Course jamais atteint avec Q / E');
   if (!(await reach(page, '#qkBody .qgo', key))) fail('course rapide : bouton de départ jamais atteint');
   else {
     await key('Enter');
-    const go = await until(page, () => Game.state !== 'menu' && !Game.quickOpen && !Game.titleOpen, 15000);
+    const go = await until(page, () => !Game.quickOpen && !Game.titleOpen && Game.race.state !== 'menu', 15000);
     if (!go) fail('course rapide : Entrée sur le départ ne lance pas la course');
     else {
+      /* R8 : l'avant-course télé se passe d'un appui sur Entrée */
+      await page.waitForTimeout(600);
+      const tv = await page.evaluate(() => typeof Tele !== 'undefined' && Tele.on);
+      if (tv) { await key('Enter'); await page.waitForTimeout(200); if (await page.evaluate(() => Tele.on)) fail('course rapide : Entrée ne passe pas l\'avant-course télé'); }
       await page.waitForTimeout(1500);
       const inRace = await page.evaluate(() => Nav.menuOn());
       if (inRace) fail('course : la navigation des menus reste active en course');
@@ -117,7 +123,7 @@ async function partA(br) {
         const bk = await until(page, () => Game.titleOpen || Game.quickOpen, 6000);
         s = await st(page);
         if (!bk) fail('résultats : Échap ne revient pas aux menus');
-        say('  course rapide : lancée à l\'Entrée, pause à Échap, abandon (2 × Entrée), résultats, Échap → ' + (s.quick ? 'course rapide' : s.title ? 'accueil' : '?'));
+        say('  course rapide : lancée à l\'Entrée' + (tv ? ', avant-course passée à l\'Entrée' : '') + ', pause à Échap, abandon (2 × Entrée), résultats, Échap → ' + (s.quick ? 'course rapide' : s.title ? 'accueil' : '?'));
         if (s.quick) { await key('Escape'); await until(page, () => Game.titleOpen); }
       }
     }

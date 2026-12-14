@@ -134,9 +134,9 @@ Rules.WHY.limits = 'limites de piste';
     const stopped = this.cars.filter((c) => !c.absent && !c.gone && !c.pit && (c.out || (c.dmg >= 50 && (c.stillT || 0) > 0.8)) && Math.abs(c.pj.lat) < Track.HW + 3 && (c.lapNo || 1) >= 1).length;          // accidentées, sur la piste (pas les voitures arrêtées à leur stand ni celles qui freinent derrière)
     const ld = this.order.find((c) => !c.gone && !c.out); if (stopped >= 4 && ld && R.laps - ld.lapNo > 2) this.redFlag();
   };
-  const up = G.update; G.update = function (dt) {
-    const R = this.race, prev = R.state, cr = this.mode === 'career' && this.career;
-    up.call(this, dt);
+  /* R8 : appelé par Game.step après le pas de simulation (avant : surcouche de update) ; prev : l'état de la course avant le pas */
+  G.rulesPost = function (prev, dt) {
+    const R = this.race, cr = this.mode === 'career' && this.career;
     if (R.red) { R.redT += dt; for (const c of this.cars) if (!c.gone && !c.out) c.capV = 6; if (R.redT > 2.6) this.redFlagResume(); }
     if (R.state === 'green') { this.trackLimits(dt); this.teamOrders(dt); }
     const p = this.player;
@@ -154,19 +154,18 @@ Rules.WHY.limits = 'limites de piste';
   };
   /* qualifications au choix : la grille arrive des formats 1 et 2 par la même fonction */
   /* week-end sprint : R4, moteur du week-end (15zze-weekend.js) ; les surcouches Rules.laps, Career.record et beginRace sont retirées */
-  const sr = G.startRace; G.startRace = function (seed) {
-    const r = sr.call(this, seed), cr = this.mode === 'career' && this.career;
+  G.rulesStart = function () {          // R8 : appelé par Game.startRace
+    const cr = this.mode === 'career' && this.career;
     // lest des vainqueurs : 10 kg par victoire de la saison (50 kg au plus)
     if (cr && Save.opt.ballast) for (const c of this.cars) { if (c.absent) continue; const w = (cr.table[c.id] && cr.table[c.id].w) || 0, kg = Math.min(50, 10 * w); if (kg) { c.mass += kg; c.inertia = carInertia(c); c.P.accel *= 1 - kg / 2400; } }
     // grille inversée partielle : les 8 premiers de la grille dans l'ordre inverse (sans qualifications)
     if (cr && Save.opt.revgrid && !this.special) { const grid = this.cars.filter((c) => !c.absent).sort((a, b) => a.rank - b.rank), head = grid.slice(0, 8).reverse(); Rules.regrid(this, head.concat(grid.slice(8))); this.gridSlots = this.cars.filter((c) => !c.absent).map((c) => ({ c, s: c.dist, lat: c.pj.lat, k: c.rank })); }
     for (const c of this.cars) { c.limitsN = 0; c.grain = 0; }
     this.race.redDone = false; this.race.red = false;
-    return r;
   };
   /* IA adaptative : après chaque course, le niveau des adversaires suit tes résultats */
-  const st = G.settle; G.settle = function () {
-    st.call(this); const p = this.player, R = this.race;
+  G.aiAdapt = function () {          // R8 : appelé par Game.settle
+    const p = this.player, R = this.race;
     if (!Save.opt.aiAdapt || this.special || this.practice || !this.report || this.report.practice) return;
     const n = this.fieldN || 22, rank = p.out ? n : (p.finishPos || p.rank), d = rank <= 3 ? 3 : rank > n * 0.66 ? -3 : 0; if (!d) return;
     if (this.mode === 'career' && this.career) this.career.skill = clamp(this.career.skill + d, 0, 100); else if (Save.quick && Save.quick.last) Save.quick.last.skill = clamp(Save.quick.last.skill + d, 0, 100);

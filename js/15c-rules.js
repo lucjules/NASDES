@@ -333,6 +333,7 @@ const Qualy = {
     // tout le monde à l'arrêt sur sa case (avant : les IA pouvaient partir pendant l'écran de la grille et arrivaient lancées aux feux)
     for (const g of G.gridSlots || []) { const c = g.c; if (c.absent || c.gone) continue; c.place(g.s, g.lat); c.dist = g.s; c.prevS = c.pj.s; c.lapIdx = -1; c.lapStart = 0; c.lapNo = 1; }
     G.updateRanking(); ChaseCam.snap();
+    if (typeof Tele !== 'undefined') Tele.want(G);          // R8 : avant-course télé, la grille des qualifications
   }
 };
 

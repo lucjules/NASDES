@@ -104,7 +104,7 @@ Object.assign(Game, {
     if (D.joker && this.player) this.toast(T('Rallycross : prends une fois le tour joker (couloir intérieur balisé)'), 3400);
     return r;
   };
-  const up = G.update; G.update = function (dt) { up.call(this, dt); this.jokerStep(dt); this.energyStep(dt); this.driftStep(dt); this.derbyStep(); };
+  const up = G.step; G.step = function (dt) { up.call(this, dt); this.jokerStep(dt); this.energyStep(dt); this.driftStep(dt); this.derbyStep(); };
   /* mode attaque : un peu plus de puissance pendant 45 s */
   const cp = carPerf; carPerf = function (car, out) { const o = cp(car, out); if (car.attackT > 0) { o.vMax *= 1.06; o.accel *= 1.08; } if (Track.def && Track.def.mixed && car.pj && Track.dirtAt(car.pj.s)) { o.grip *= 0.76 * ((Game.curDisc && Game.curDisc.k.dirt) || 1); o.brake *= 0.85; } return o; };
   /* drift : classement aux points quand tu passes la ligne d'arrivée */

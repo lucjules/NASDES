@@ -55,8 +55,8 @@
 {
   const G = Game;
   const setTxt = (id, v) => { const el = $(id); if (el && el._v !== v) { el._v = v; el.textContent = v; } };
-  const hud = G.updateHud; G.updateHud = function (dt) {
-    hud.call(this, dt); const R = this.race, Q = this.qualy;
+  G.formHud = function () {          // R8 : appelé par Game.updateHud
+    const R = this.race, Q = this.qualy;
     const md = $('mode'), ff = $('flagFrame');
     if (R.state === 'green' && R.rolling && R.flag === 'yellow') {                       // lancement : ce n'est pas un drapeau jaune
       const single = this.startMode === 'single', ld = single ? this.order.find((c) => !c.gone && !c.out) : null, d = ld ? -Track.sSigned(ld.pj.s) : 0;

@@ -188,6 +188,10 @@ const SETTINGS = [
   { key: 'tower', g: 'view', label: 'Tour de classement', hint: 'Complet : tous les pilotes (resserré autour de toi si la place manque). Compact : le haut du classement et ta place', opts: ['Complet', 'Compact'] },
   { key: 'twGap', g: 'view', label: 'Écarts du classement', hint: 'Au leader, ou avec la voiture de devant (touche G, bouton R3 de la manette)', opts: ['Au leader', 'Intervalle'] },
   { key: 'relative', g: 'view', label: 'Classement relatif', hint: 'Les voitures juste devant et derrière toi, avec les écarts', opts: ['Non', 'Oui'] },
+  /* R8 : retransmission télé (15zzh-tele.js) */
+  { key: 'tvintro', g: 'hud', label: 'Avant-course télé', hint: 'Survol du circuit, météo, grille, moteurs : passable d\'un appui', opts: ['Non', 'Court', 'Complet'] },
+  { key: 'tvgfx', g: 'hud', label: 'Habillage télé', hint: 'Bandeaux en course : bagarres, meilleur tour, pénalités, arrêts, drapeaux', opts: ['Non', 'Oui'] },
+  { key: 'tvcam', g: 'hud', label: 'Caméra télé', hint: 'La caméra de retransmission pendant les neutralisations, ou toute la course', opts: ['Non', 'Neutralisations', 'Toujours'] },
   { key: 'cb', g: 'acc', label: 'Mode daltonien', hint: 'Couleurs des drapeaux, jauges et indicateurs adaptées', opts: ['Non', 'Rouge-vert', 'Bleu-jaune'] },
   { key: 'txt', g: 'acc', label: 'Taille du texte', hint: 'Menus et affichage en course', opts: ['100 %', '115 %', '130 %'] },
   { key: 'motion', g: 'acc', label: 'Réduire les mouvements', hint: 'Pas de tremblements de caméra, de traînées ni de flashs', opts: ['Non', 'Oui'] },
