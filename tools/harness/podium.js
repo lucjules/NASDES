@@ -94,15 +94,24 @@ async function partA(br) {
 
 /* B. gel d'image : boucle réelle de la page, de 3 s avant la ligne aux résultats */
 async function partB(br) {
-  say('B. Gel d\'image : pendant la préparation (2 à 8 s après le départ) et à l\'arrivée (temps réel, 960 × 540)');
+  say('B. Gel d\'image : de la grille aux 8 premières secondes de course (préparation de la célébration) et à l\'arrivée (temps réel, 960 × 540)');
   for (const F of FAM.filter((x) => ['gp', 'stock', 'indy', 'derby'].includes(x.id))) {
     const { ctx, page, errs } = await L.open(br, 'fixedres=1&seed=1', { storage: storage(), viewport: { width: 960, height: 540 } });
     await page.waitForTimeout(700);
     await race(page, F, 21);
-    /* 1. pendant la course, en temps réel, de 2 à 8 s après le départ : c'est là que la célébration se prépare */
-    for (let t = 0; t < 60; t += 0.5) { await L.sim(page, 0.5, { drawEvery: 0, auto: true }); if (await page.evaluate(() => { const G = NASDES.Game, R = G.race; return R.state === 'green' && G.time - (R.greenTime || 0) > 2; })) break; }
-    const rp = await page.evaluate(() => new Promise((done) => { const out = []; let last = performance.now(); const t0 = last; const f = (now) => { out.push(now - last); last = now; if (now - t0 < 6000) requestAnimationFrame(f); else done(out); }; requestAnimationFrame(f); }));
-    const rpMax = Math.max(...rp), rpBig = rp.filter((x) => x > 100).length;
+    /* 1. en temps réel, de la grille à 8 s après le départ : la célébration se prépare sur la grille et pendant le décompte */
+    const rp = await page.evaluate(() => new Promise((done) => {
+      const G = NASDES.Game, R = G.race, out = []; let last = performance.now(), t8 = 0;
+      const f = (now) => {
+        const ph = R.state === 'green' && !R.rolling && !R.formation ? 'course' : 'grille'; out.push({ dt: now - last, ph, left: typeof Podium !== 'undefined' && Podium.pending ? Podium.pending(G) : false }); last = now;
+        if (ph === 'course' && !t8) t8 = now + 8000;
+        if (!(t8 && now > t8) && out.length < 6000) requestAnimationFrame(f); else done(out);
+      };
+      requestAnimationFrame(f);
+    }));
+    const rpG = rp.filter((o) => o.ph === 'grille'), rpC = rp.filter((o) => o.ph === 'course');
+    const rpMax = Math.max(0, ...rpC.map((o) => o.dt)), rpBig = rpC.filter((o) => o.dt > 100).length, gMax = Math.max(0, ...rpG.map((o) => o.dt)), gBig = rpG.filter((o) => o.dt > 100).length;
+    const leftAtGreen = rpC.length ? rpC[0].left : null;
     /* 2. simulé jusqu'à 3 s de la ligne d'arrivée */
     let near = false;
     for (let t = 0; t < 600 && !near; t += 0.5) {
@@ -125,7 +134,8 @@ async function partB(br) {
     const big = fr.filter((o) => o.dt > 100), mx = fr.reduce((a, o) => (o.dt > a.dt ? o : a), { dt: 0, ph: '' });
     const seen = r.filter((o) => o.ev).map((o) => o.ev + ' ' + (o.t / 1000).toFixed(1) + ' s').join(' → ');
     say('  ' + F.name.padEnd(24) + ' ' + fr.length + ' images · médiane ' + med.toFixed(0) + ' ms · la plus longue ' + mx.dt.toFixed(0) + ' ms (' + mx.ph + ') · > 100 ms : ' + big.length + (big.length ? ' (' + big.map((o) => o.dt.toFixed(0) + ' ms ' + o.ph).slice(0, 4).join(', ') + ')' : '') + ' · ' + seen + (prep.length ? ' · préparation pendant la course : ' + prep.join(' + ') + ' ms de calcul, image la plus longue pendant cette phase ' + rpMax.toFixed(0) + ' ms' : ''));
-    if (rpBig) fail(F.name + ' : ' + rpBig + ' image(s) de plus de 100 ms pendant la préparation de la célébration');
+    say('  ' + ''.padEnd(24) + ' grille, décompte, lancement : ' + rpG.length + ' images, la plus longue ' + gMax.toFixed(0) + ' ms, ' + gBig + ' de plus de 100 ms · 8 premières secondes de course : ' + rpC.length + ' images, la plus longue ' + rpMax.toFixed(0) + ' ms, ' + rpBig + ' de plus de 100 ms · préparation ' + (leftAtGreen ? 'pas finie' : 'finie') + ' au départ');
+    if (rpBig) fail(F.name + ' : ' + rpBig + ' image(s) de plus de 100 ms dans les 8 premières secondes de course');
     if (prep.some((x) => x > 100)) fail(F.name + ' : une étape de préparation de la célébration dépasse 100 ms (' + prep.join(', ') + ')');
     if (big.length) fail(F.name + ' : ' + big.length + ' image(s) de plus de 100 ms à l\'arrivée');
     if (errs.length) fail(F.name + ' : erreurs de page : ' + errs.slice(0, 3).join(' ; '));

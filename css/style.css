@@ -1248,4 +1248,4 @@ body.podium #feHud,body.podium #tvg,body.podium #tvPit,body.podium #tvFlag,body.
 #resList .row span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #resList .rhead u.bl,#resList .rhead em,#resList .rhead small{font-size:10px}
 /* R9 · l'écran de résultats passe devant l'habillage de course : bandeaux télé et écarts relatifs ne débordent plus dessus (téléphone) */
-body:has(#results.on) #tvg,body:has(#results.on) #tvPit,body:has(#results.on) #tvFlag,body:has(#results.on) #relative{visibility:hidden!important}
+body.resopen #tvg,body.resopen #tvPit,body.resopen #tvFlag,body.resopen #relative{visibility:hidden!important}

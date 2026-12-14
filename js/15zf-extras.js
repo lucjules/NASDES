@@ -395,9 +395,14 @@ const Podium = (() => {
   G.extrasStart = function () { Podium.end(); this._podDone = false; this._podPrepT = 0; Skid.clear(); };
   const podOk = (g) => { const sp = g.special; return !Duo.on && !(g.career && g.career.mgr && g.mode === 'career') && (!sp || sp.id === 'endu' || sp.id === 'derby') && (g.fieldN || g.cars.length) >= 3 && !g.practice; };
   /* podium : trois secondes après ton arrivée, à la place du tableau (qui s'affiche ensuite) ; la scène se prépare pendant la course */
+  G.podiumPrepAll = function () { let n = 0; while (podOk(this) && Podium.pending(this) && n++ < 80) Podium.prepStep(this); };          // tout d'un coup, caché par l'écran de chargement (15zk-finitions.js)
   G.podiumTick = function (dt) {
     const R = this.race;
-    if (R.state === 'green' && !Replay.on.v && this.time - (R.greenTime || 0) > 4 && this.time - (this._podPrepT || 0) > 0.25) { this._podPrepT = this.time; if (podOk(this) && Podium.pending(this)) Podium.prepStep(this); }          // au plus une étape par quart de seconde
+    { const ro = $('results').classList.contains('on'); if (ro !== this._resOn) { this._resOn = ro; document.body.classList.toggle('resopen', ro); } }          // l'écran de résultats passe devant l'habillage (une classe : un sélecteur :has recalculait le style de toute la page à chaque image)
+    /* préparation : derrière l'écran de chargement quand il y en a un (podiumPrepAll), sinon sur la grille et pendant le décompte,
+       et pendant le tour de lancement, une étape par quart de seconde ; ce qui reste au départ se fait après les 4 premières secondes de course */
+    const pre = R.state === 'grid' || R.state === 'countdown' || (R.state === 'green' && (R.rolling || R.formation));
+    if ((pre || (R.state === 'green' && this.time - (R.greenTime || 0) > 4)) && !Replay.on.v && this.time - (this._podPrepT || 0) > 0.25) { this._podPrepT = this.time; if (podOk(this) && Podium.pending(this)) Podium.prepStep(this); }
     if (R.state === 'finished' && R.endT > 2.6 && !this._podDone && !Replay.on.v && !this.garageOpen) {
       this._podDone = true;
       if (podOk(this)) { const top = this.order.filter((c) => !c.gone).slice(0, 3); if (top.length === 3) Podium.start(this, top, top.includes(this.player)); }
