@@ -13,15 +13,15 @@ Règle d’attribution (corrigée en R1) : `drawTower` → R1 ; `updateHud` selo
 | `js/15i-quick.js:268` | — | R7 |
 | `js/15k-careerlife.js:198` | épreuves annexes et coupe : avec la discipline de la catégorie de la carrière | R5 |
 | `js/15l-ambiance.js:339` | ---------- branchements ---------- | R12 |
-| `js/15n-race.js:93` | ---------- branchements ---------- | R4 |
-| `js/15o-rules2.js:169` | — | R4 |
+| `js/15n-race.js:93` | ---------- branchements ---------- | R8 (reportée de R4 : déroulé de course, pas le week-end) |
+| `js/15o-rules2.js:169` | — | R8 (reportée de R4 : déroulé de course, pas le week-end) |
 | `js/15p-cats2.js:74` | — | R14 |
-| `js/15q-custom.js:310` | livrée enregistrée pour la catégorie : appliquée au départ de chaque course de cette catégorie | R4 |
+| `js/15q-custom.js:310` | livrée enregistrée pour la catégorie : appliquée au départ de chaque course de cette catégorie | **absorbée en R4** (`Game.catLivery`, appelé par `Game.startRace`) |
 | `js/15r-tracks3.js:24` | — | R14 |
 | `js/15s-pitlife.js:297` | — | R2 |
 | `js/15u-ui3.js:360` | — | R7 |
 | `js/15x-editor.js:507` | la course rapide choisit son circuit par un rang dans TRACK_ORDER : un circuit dessiné n'y figure pas, on le p | R7 |
-| `js/15z-incidents.js:332` | nouvelle course : cônes relevés | R4 |
+| `js/15z-incidents.js:332` | nouvelle course : cônes relevés | **absorbée en R4** (`Cones.restore`, appelé par `Game.startRace`) |
 | `js/15za-joueur.js:84` | barre d'aide | R7 |
 | `js/15zd-modes.js:136` | ================= branchements communs ================= | R7 |
 | `js/15zd-modes.js:170` | l'ancien calcul (points tirés au hasard) est sauté | R7 |
@@ -36,7 +36,7 @@ Règle d’attribution (corrigée en R1) : `drawTower` → R1 ; `updateHud` selo
 | `js/15zs-ingenieur.js:76` | une clé par course : le relevé repart à zéro | **absorbée en R3** (`Eng.raceStart`, appelé par `Game.startRace`) |
 | `js/15zx-terre.js:145` | — | R14 |
 | `js/15zy-embranchement.js:133` | — | R6 |
-| `js/15zz-endurance.js:122` | ---------- branchements ---------- | R4 |
+| `js/15zz-endurance.js:122` | ---------- branchements ---------- | R8 (reportée de R4 : déroulé de course, pas le week-end) |
 
 ## `update` · 18 surcouches
 
@@ -44,13 +44,13 @@ Règle d’attribution (corrigée en R1) : `drawTower` → R1 ; `updateHud` selo
 |---|---|---|
 | `js/15i-quick.js:267` | ---------- branchements ---------- | R7 |
 | `js/15l-ambiance.js:340` | — | R12 |
-| `js/15n-race.js:109` | — | R4 |
-| `js/15o-rules2.js:139` | accidentées, sur la piste (pas les voitures arrêtées à leur stand ni celles qui freinent derrière) | R4 |
+| `js/15n-race.js:109` | — | R8 (reportée de R4 : déroulé de course, pas le week-end) |
+| `js/15o-rules2.js:139` | accidentées, sur la piste (pas les voitures arrêtées à leur stand ni celles qui freinent derrière) | R8 (reportée de R4 : déroulé de course, pas le week-end) |
 | `js/15p-cats2.js:86` | — | R14 |
 | `js/15s-pitlife.js:284` | — | R2 |
 | `js/15u-ui3.js:363` | vibrations : vibreurs et bas-côtés, rapports et rupteur, drapeaux ; disposition recalée de temps en temps (les | R7 |
 | `js/15v-career4.js:201` | — | R5 |
-| `js/15z-incidents.js:331` | cônes renversés (04g-barriers.js) | R4 |
+| `js/15z-incidents.js:331` | cônes renversés (04g-barriers.js) | R8 (reportée de R4 : déroulé de course, pas le week-end) |
 | `js/15za-joueur.js:85` | — | R7 |
 | `js/15za-joueur.js:97` | — | R7 |
 | `js/15zc-decor.js:135` | — | R12 |
@@ -59,7 +59,7 @@ Règle d’attribution (corrigée en R1) : `drawTower` → R1 ; `updateHud` selo
 | `js/15zk-finitions.js:248` | ---------- chaque image ---------- | R8 |
 | `js/15zn-matieres.js:180` | — | R12 |
 | `js/15zs-ingenieur.js:73` | relevé seulement | **absorbée en R3** (`Eng.step`, appelé par `Game.update`) |
-| `js/15zz-endurance.js:134` | — | R4 |
+| `js/15zz-endurance.js:134` | — | R8 (reportée de R4 : déroulé de course, pas le week-end) |
 
 ## `updateHud` · 7 surcouches
 
@@ -125,7 +125,7 @@ Règle d’attribution (corrigée en R1) : `drawTower` → R1 ; `updateHud` selo
 |---|---|---|
 | `js/15j-career3.js:148` | ---------- branchements ---------- | R5 |
 | `js/15k-careerlife.js:190` | — | R5 |
-| `js/15o-rules2.js:182` | IA adaptative : après chaque course, le niveau des adversaires suit tes résultats | R4 |
+| `js/15o-rules2.js:182` | IA adaptative : après chaque course, le niveau des adversaires suit tes résultats | R8 (reportée de R4 : déroulé de course, pas le week-end) |
 | `js/15v-career4.js:264` | résultat de course en mode manager : salaire du pilote | R5 |
 | `js/15zq-histoire.js:702` | — | R6 |
 | `js/15zx-terre.js:155` | fin d'une manche ou du repêchage : pas de points ni d'argent ; la suite de la soirée | R14 |
@@ -135,7 +135,7 @@ Règle d’attribution (corrigée en R1) : `drawTower` → R1 ; `updateHud` selo
 | Fichier:ligne | Ce qu’elle fait (commentaire) | Lot |
 |---|---|---|
 | `js/15i-quick.js:269` | — | R7 |
-| `js/15n-race.js:192` | pas de « tour » pendant le lancement | R4 |
+| `js/15n-race.js:192` | pas de « tour » pendant le lancement | R8 (reportée de R4 : déroulé de course, pas le week-end) |
 | `js/15w-modes3.js:443` | fantôme reçu battu | R7 |
 | `js/15x-editor.js:512` | — | R7 |
 | `js/15zy-embranchement.js:98` | — | R6 |
@@ -146,3 +146,5 @@ Règle d’attribution (corrigée en R1) : `drawTower` → R1 ; `updateHud` selo
 90 surcouches sur 9 méthodes. Par lot : R1 1 (absorbée) · R2 4 · R3 2 (absorbées) · R4 11 · R5 5 · R6 5 · R7 17 · R8 6 · R9 20 · R12 12 · R13 1 · R14 6.
 
 Correction faite pendant R1 : les 7 surcouches de `updateHud` ne touchent pas au classement (feux, bandeaux, podium, derby, téléphone) ; elles vont aux lots de leur thème (R7, R8, R9, R14), de même que les surcouches de `15u-ui3.js` (disposition du HUD, vibrations) et de `15zg-phone.js`. R1 a absorbé la seule surcouche de `drawTower` : la méthode n'en a plus aucune.
+
+Bilan après R4 : R4 2 absorbées (`15q-custom.js:310`, `15z-incidents.js:332`), 9 reportées en R8 (elles règlent la course elle-même : drapeau bleu, incidents, IA adaptative, endurance). R8 passe à 15.
