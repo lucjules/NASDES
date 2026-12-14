@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* Banc de rendu (refonte R12) : pour chaque (discipline, niveau graphique), une course démarre, l'IA pilote quelques secondes, puis :
-   - mesure sur 60 images (update + render, sans attendre la carte graphique) : appels de dessin de TOUTES les passes (instrumentation WebGL,
+   - mesure sur 60 images (update + render, chacune après avoir vidé la file de la carte graphique, hors chronomètre) : appels de dessin de TOUTES les passes (instrumentation WebGL,
      voir docs/OUTILS.md ; renderer.info ne voit que la dernière passe aux niveaux 5-6), triangles dessinés, temps CPU par image (médiane) ;
    - capture « course » (caméra de jeu) et capture « gros plan » (mode photo, trois quarts avant, sans interface).
    Usage : node tools/harness/rendu.js --out=dossier [--tag=avant] [--levels=3,4,6] [--discs=gp:road,stock:short,…] [--frames=60] [--noshots]
@@ -32,9 +32,13 @@ const GLC = () => {
     const st = await page.evaluate(([disc, tid]) => { const G = NASDES.Game; G.raceDiscId = disc; G.trackOverride = tid; G.startRace(3); return G.race.state; }, [disc, tid]);
     const r = await L.sim(page, sec, { drawEvery: 0 });
     const m = await page.evaluate((n) => {
-      const G = NASDES.Game, C = window.__GLC, ms = [], calls = [], tri = [];
-      for (let i = 0; i < 10; i++) { G.update(1 / 60); G.render(); }          // chauffe (programmes compilés, tampons créés)
-      for (let i = 0; i < n; i++) { const c0 = C.calls, t0 = C.tri, a = performance.now(); G.update(1 / 60); G.render(); ms.push(performance.now() - a); calls.push(C.calls - c0); tri.push(C.tri - t0); }
+      const G = NASDES.Game, C = window.__GLC, ms = [], calls = [], tri = [], gl = G.renderer.getContext(), px = new Uint8Array(4);
+      /* le rendu logiciel prend du retard : sans attente, les images s'empilent, les appels WebGL finissent par bloquer (temps faussés)
+         et la page suivante ne se charge plus. On vide la file avant chaque image mesurée, hors chronomètre */
+      const sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      for (let i = 0; i < 10; i++) { G.update(1 / 60); G.render(); sync(); }          // chauffe (programmes compilés, tampons créés)
+      for (let i = 0; i < n; i++) { sync(); const c0 = C.calls, t0 = C.tri, a = performance.now(); G.update(1 / 60); G.render(); ms.push(performance.now() - a); calls.push(C.calls - c0); tri.push(C.tri - t0); }
+      sync();
       const med = (v) => { const s = v.slice().sort((x, y) => x - y); return s[s.length >> 1]; };
       return { ms: +med(ms).toFixed(2), calls: med(calls), callsMax: Math.max(...calls), tri: Math.round(med(tri)), lvl: G.profile.opt.quality, body: G.player.kind, cars: G.cars.filter((c) => !c.absent).length };
     }, frames);
