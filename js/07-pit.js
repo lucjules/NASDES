@@ -8,18 +8,16 @@ const PitCrew = (() => {
      sortent la vieille roue et posent la neuve (4, 2 ou 0 selon le plan), ravitailleur et son tuyau (seulement là où l'on ravitaille ;
      sinon il nettoie la calandre), sucette levée au départ (rouge → vert). Silhouettes articulées : jambes, bras, buste, casque.
      Nombre de mécaniciens selon le type de stands (2 en karting, 8 aux garages), boîtes jusqu'à 30. */
-  const PT = CFG.pit, PER = 8, MAXC = CFG.race.maxCars, N = MAXC * PER, NP = 11, NW = 8;
+  const PT = CFG.pit, PER = 8, MAXC = CFG.race.maxCars, NP = 15, NW = 8;
   const ZERO = new THREE.Matrix4().makeScale(0, 0, 0), ZAX = new THREE.Vector3(0, 0, 1), YAX = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
   const mk = (geo, n) => { const im = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0xffffff }), n); im.frustumCulled = false; for (let i = 0; i < n; i++) { im.setMatrixAt(i, ZERO); im.setColorAt(i, col.setRGB(1, 1, 1)); } return im; };
-  const torso = mk(new THREE.BoxGeometry(0.46, 0.6, 0.28).translate(0, 0.3, 0), N);
-  const heads = mk(new THREE.SphereGeometry(0.155, 10, 8), N);
-  const legs = mk(new THREE.BoxGeometry(0.17, 0.86, 0.2).translate(0, -0.43, 0), N * 2);
-  const arms = mk(new THREE.BoxGeometry(0.12, 0.6, 0.13).translate(0, -0.3, 0), N * 2);
+  /* les mécaniciens eux-mêmes : personnages articulés communs (06c-figures.js), à partir de FB */
+  const FB = Fig.RANGES.pit[0];
   const wheels = mk(new THREE.CylinderGeometry(0.33, 0.33, 0.26, 14).rotateZ(Math.PI / 2), MAXC * NW);          // roues portées (vieille et neuve)
-  const props = mk(new THREE.BoxGeometry(1, 1, 1), MAXC * NP);                                                 // leviers de cric et crics (0–3), tuyau (4–5), pistolets (6–9), manche de la sucette (10)
+  const props = mk(new THREE.BoxGeometry(1, 1, 1), MAXC * NP);                                                 // leviers de cric et crics (0–3), tuyau (4–5), pistolets (6–9), manche de la sucette (10), ailerons changés (11–14 : vieux et neuf, avant puis arrière)
   const discs = mk(new THREE.CylinderGeometry(0.28, 0.28, 0.04, 18).rotateX(Math.PI / 2), MAXC);               // panneau de la sucette
-  const ALL = [torso, heads, legs, arms, wheels, props, discs];
-  const mB = new THREE.Matrix4(), mT = new THREE.Matrix4(), mX = new THREE.Matrix4(), mO = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), v2 = new THREE.Vector3(), sc = new THREE.Vector3(), fr = {};
+  const ALL = [wheels, props, discs];
+  const mX = new THREE.Matrix4(), mO = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), v2 = new THREE.Vector3(), sc = new THREE.Vector3(), fr = {};
   const cars = new Array(MAXC).fill(null);
   /* [rôle, avant/arrière, côté muret (+1) ou côté voie (−1)] — les premiers servent d'abord :
      0 changeur de roue · 1 cric · 2 ravitailleur (ou nettoyeur) · 3 sucette */
@@ -27,16 +25,13 @@ const PitCrew = (() => {
   const ss = smooth01;
   let dirty = true;
   /* silhouette : hanche en (x, y, z), orientation, buste penché, jambes et bras (angles autour de l'axe des épaules) */
-  function pose(i, x, y, z, yaw, hip, lean, lL, lR, aL, aR, suit, helm) {
-    mB.makeRotationY(yaw).setPosition(x, y + hip, z);
-    mT.multiplyMatrices(mB, mX.makeRotationX(lean)); torso.setMatrixAt(i, mT); torso.setColorAt(i, col.setHex(suit));
-    mO.multiplyMatrices(mT, mX.makeTranslation(0, 0.76, 0)); heads.setMatrixAt(i, mO); heads.setColorAt(i, col.setHex(helm));
-    mO.multiplyMatrices(mT, mX.makeRotationX(aL).setPosition(0.29, 0.55, 0)); arms.setMatrixAt(i * 2, mO); arms.setColorAt(i * 2, col.setHex(suit));
-    mO.multiplyMatrices(mT, mX.makeRotationX(aR).setPosition(-0.29, 0.55, 0)); arms.setMatrixAt(i * 2 + 1, mO); arms.setColorAt(i * 2 + 1, col.setHex(suit));
-    mO.multiplyMatrices(mB, mX.makeRotationX(lL).setPosition(0.1, 0, 0)); legs.setMatrixAt(i * 2, mO); legs.setColorAt(i * 2, col.setHex(0x23262d));
-    mO.multiplyMatrices(mB, mX.makeRotationX(lR).setPosition(-0.1, 0, 0)); legs.setMatrixAt(i * 2 + 1, mO); legs.setColorAt(i * 2 + 1, col.setHex(0x23262d));
+  const PO = {};
+  function pose(i, x, y, z, yaw, hip, lean, lL, lR, aL, aR, suit, helm, kL, kR, eL, eR) {
+    PO.x = x; PO.y = y; PO.z = z; PO.yaw = yaw; PO.hip = hip; PO.lean = lean; PO.lL = lL; PO.lR = lR; PO.aL = aL; PO.aR = aR; PO.suit = suit; PO.pants = suit === 0xd9dde3 ? suit : dark(suit); PO.helm = helm;
+    PO.kL = kL; PO.kR = kR; PO.eL = eL; PO.eR = eR; PO.skin = undefined; Fig.set(FB + i, PO);
   }
-  function off(i) { torso.setMatrixAt(i, ZERO); heads.setMatrixAt(i, ZERO); arms.setMatrixAt(i * 2, ZERO); arms.setMatrixAt(i * 2 + 1, ZERO); legs.setMatrixAt(i * 2, ZERO); legs.setMatrixAt(i * 2 + 1, ZERO); }
+  const darkC = new THREE.Color(), dark = (hex) => darkC.setHex(hex).multiplyScalar(0.55).getHex();          // pantalon de la combinaison : la couleur de l'équipe, plus sombre
+  function off(i) { Fig.off(FB + i); }
   function stick(im, i, ax, ay, az, bx, by, bz, t, hex) {
     v.set(bx - ax, by - ay, bz - az); const len = v.length(); if (len < 1e-3) { im.setMatrixAt(i, ZERO); return; }
     q.setFromUnitVectors(ZAX, v.multiplyScalar(1 / len)); mO.compose(v2.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2), q, sc.set(t, t, len)); im.setMatrixAt(i, mO); im.setColorAt(i, col.setHex(hex));
@@ -140,8 +135,67 @@ const PitCrew = (() => {
         q.setFromAxisAngle(YAX, f.th); mO.compose(v2.set(dX, dY, dZ), q, sc.set(1, 1, 1)); discs.setMatrixAt(stall, mO); discs.setColorAt(stall, col.setHex(up > 0.4 ? 0x3fd46a : 0xe23b3b));
       }
     }
+    if (!wait) swap(car, p, t, D, t1, n, X, Z, gy, hl, wallDl, f.th, suit, helm, pi, yawTo, stall);
     if (!wait && car.pivot) { car.pivot.position.y = Math.max(car._sunk ? -0.05 : 0, 0.075 * wk * lift); car._jk = lift > 0; }
     dirty = true;
+  }
+  /* changement de pièces (05o-pieces.js) : aileron, lame ou pare-chocs trop abîmé ou perdu. Après les roues, un changeur dévisse la pièce
+     abîmée et l'emporte vers le muret ; un autre attendait au muret avec la neuve : il l'apporte, la pose, et les deux la fixent à genoux.
+     La vraie pièce de la voiture disparaît quand on la retire et revient, neuve, quand on la pose (la même que celle qui était portée). */
+  function boxAt(k, x, y, z, yaw, b, hex) { q.setFromAxisAngle(YAX, yaw); mO.compose(v2.set(x, y, z), q, sc.set(b.sx, b.sy, b.sz)); props.setMatrixAt(k, mO); props.setColorAt(k, col.setHex(hex)); }
+  function swap(car, p, t, D, t1, n, X, Z, gy, hl, wallDl, th, suit, helm, pi, yawTo, stall) {
+    const chg = PitCrew.partsOf(car); if (!chg.length) return;
+    const ta = Math.min(t1 + 0.35, D * 0.45), tb = Math.max(ta + 1.2, D - 0.45), W = p.wing || (p.wing = {});
+    for (const which of ['fw', 'rw']) {
+      if (!chg.includes(which)) continue;
+      const sS = which === 'fw' ? 1 : -1, id = which === 'fw' ? PART.splitter : PART.wing, B = Pieces.partBox(car, id); if (!B) continue;
+      const st = W[which] || (W[which] = { had: !(car.lost & (1 << id)), off: false, fit: false }), hex = car.color != null ? car.color : 0xdddddd;
+      const jA = which === 'fw' ? 0 : 1, one = n < 6, jB = one ? jA : jA + 4, iA = stall * PER + jA, iB = stall * PER + jB;
+      if (jA >= n) continue;
+      const u = clamp((t - ta) / (tb - ta), 0, 1), ds0 = B.cz, py = gy + B.cy, R = (tt, a) => RUN(tt * 13, a);
+      const side = Math.max(0.55, B.sx * 0.5 + 0.35), nose = [ds0 + sS * 0.15, side], drop = [sS * (hl + 0.4), wallDl - 0.35], pick = [sS * (hl + 1.1), wallDl - 0.25];
+      const lerp2 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k)];
+      const near = (pt) => [X(pt[0], pt[1]), Z(pt[0], pt[1])];
+      /* phases : seul, le même mécanicien enchaîne retrait (0 à 0,45) et pose (0,5 à 1) ; à deux, ils travaillent en même temps */
+      const uA = one ? clamp(u / 0.45, 0, 1) : clamp(u / 0.5, 0, 1), uB = one ? clamp((u - 0.5) / 0.5, 0, 1) : clamp((u - 0.25) / 0.75, 0, 1);
+      if (t < ta) {          // pendant les roues : la pièce neuve attend contre le muret
+        const [x, z] = near(pick); boxAt(pi + 12, x, gy + 0.05 + B.sy / 2, z, th, B, hex); continue;
+      }
+      // retrait : à genoux devant la pièce (0–0,3), il la soulève et l'emporte (0,3–0,75), la pose au sol près du muret
+      if (st.had && (!one || u < 0.5)) {
+        if (uA >= 0.3 && !st.off) { st.off = true; Mech.hidePart(car, id); }
+        let pos, carry = 0, kneel = 0;
+        if (uA < 0.3) { pos = nose; kneel = ss(uA / 0.1); }
+        else if (uA < 0.75) { pos = lerp2(nose, drop, ss((uA - 0.3) / 0.45)); carry = 1; }
+        else pos = drop;
+        const [x, z] = near(pos), yaw = carry ? yawTo(x, z, ...near(drop)) : yawTo(x, z, X(ds0, 0), Z(ds0, 0)), G4 = R(t, carry ? 0.6 : 0);
+        if (kneel) pose(iA, x, gy, z, yaw, 0.86 - 0.3 * kneel, 0.35 * kneel, -0.95 * kneel, 0.9 * kneel, -1.25, -1.15, suit, helm);
+        else pose(iA, x, gy, z, yaw, 0.86, carry ? 0.12 : 0.05, G4[0], G4[1], carry ? -1.05 : G4[2], carry ? -1.05 : G4[3], suit, helm, undefined, undefined, carry ? 0.9 : undefined, carry ? 0.9 : undefined);
+        if (st.off) {          // la vieille pièce : dans les mains, puis au sol
+          if (uA < 0.75) boxAt(pi + 11, x + Math.sin(yaw) * 0.42, gy + 0.98, z + Math.cos(yaw) * 0.42, yaw, B, hex);
+          else { const [dx, dz] = near(drop); boxAt(pi + 11, dx, gy + 0.05 + B.sy / 2, dz, th + 0.3, B, 0x5a5e66); }
+        }
+      } else if (st.off) { const [dx, dz] = near(drop); boxAt(pi + 11, dx, gy + 0.05 + B.sy / 2, dz, th + 0.3, B, 0x5a5e66); }
+      // pose : il prend la neuve au muret (0–0,2), l'apporte (0,2–0,55), la présente et l'emboîte (0,55–0,75), puis la fixe à genoux
+      if (one && u < 0.5) { if (!st.fit) { const [x, z] = near(pick); boxAt(pi + 12, x, gy + 0.05 + B.sy / 2, z, th, B, hex); } continue; }
+      if (uB >= 0.72 && !st.fit) { st.fit = true; Pieces.restorePart(car, id); }
+      let pos, carry = 0, kneel = 0, lower = 0;
+      if (uB < 0.2) { pos = pick; carry = ss(uB / 0.2); }
+      else if (uB < 0.55) { pos = lerp2(pick, nose, ss((uB - 0.2) / 0.35)); carry = 1; }
+      else if (uB < 0.75) { pos = nose; lower = ss((uB - 0.55) / 0.2); }
+      else { pos = nose; kneel = 1; }
+      const [x, z] = near(pos), walking = uB > 0.2 && uB < 0.55, yaw = walking ? yawTo(x, z, ...near(nose)) : yawTo(x, z, X(ds0, 0), Z(ds0, 0)), G4 = R(t + 0.4, walking ? 0.6 : 0);
+      if (kneel) pose(iB, x, gy, z, yaw, 0.56, 0.35, -0.95, 0.9, -1.3 + 0.12 * Math.sin(t * 9), -1.15, suit, helm);
+      else pose(iB, x, gy, z, yaw, 0.86 - 0.22 * lower, 0.1 + 0.45 * lower, G4[0], G4[1], -1.05 + 0.1 * lower, -1.05 + 0.1 * lower, suit, helm, undefined, undefined, 0.9 - 0.5 * lower, 0.9 - 0.5 * lower);
+      if (!st.fit) {          // la neuve : dans les mains, puis descendue à sa place
+        const hx = x + Math.sin(yaw) * 0.42, hz = z + Math.cos(yaw) * 0.42, cx = X(ds0, 0), cz = Z(ds0, 0);
+        if (carry < 1 && uB < 0.2) { const [wx, wz] = near(pick); boxAt(pi + 12, lerp(wx, hx, carry), lerp(gy + 0.05 + B.sy / 2, gy + 0.98, carry), lerp(wz, hz, carry), lerp(th, yaw, carry), B, hex); }
+        else boxAt(pi + 12, lerp(hx, cx, lower), lerp(gy + 0.98, py, lower), lerp(hz, cz, lower), lerp(yaw, th, lower), B, hex);
+      }
+      if (!one && st.had && u >= 0.5 && jA < n) {          // le premier revient aider à fixer, de l'autre côté
+        const [x2, z2] = near([nose[0], -nose[1]]); pose(iA, x2, gy, z2, yawTo(x2, z2, X(ds0, 0), Z(ds0, 0)), 0.56, 0.35, -0.95, 0.9, -1.2, -1.3 + 0.12 * Math.sin(t * 9 + 1), suit, helm);
+      }
+    }
   }
   function show(stall, car, t) { draw(stall, car, Math.max(0, t), 0); }
   function ready(stall, car, d) { draw(stall, car, -1, d); }
@@ -155,14 +209,15 @@ const PitCrew = (() => {
     dirty = true;
   }
   /* audit 6 : on ne dessine que jusqu'à la dernière boîte occupée (avant : 240 mécaniciens invisibles, soit 47 000 triangles, même au niveau graphique le plus bas) */
-  const PER_INST = new Map([[torso, PER], [heads, PER], [legs, PER * 2], [arms, PER * 2], [wheels, NW], [props, NP], [discs, 1]]);
+  const PER_INST = new Map([[wheels, NW], [props, NP], [discs, 1]]);
   function flush() {
+    Fig.flush();
     if (!dirty) return; dirty = false;
     let top = -1; for (let k = MAXC - 1; k >= 0; k--) if (cars[k]) { top = k; break; }
     for (const im of ALL) { im.count = (top + 1) * PER_INST.get(im); im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
   }
   function clear() { for (let k = 0; k < MAXC; k++) hide(k); flush(); }
-  return { add(scene) { for (const im of ALL) scene.add(im); }, show, ready, hide, flush, clear, tyresOf: () => 4 };
+  return { add(scene) { for (const im of ALL) scene.add(im); Fig.add(scene); }, show, ready, hide, flush, clear, tyresOf: () => 4, partsOf: (car) => Pieces.toChange(car) };
 })();
 
 /* trajectoire dans la voie des stands, en (abscisse signée ss, écart latéral) : bretelle d'entrée, voie, approche de la boîte, sortie */

@@ -393,7 +393,7 @@ Object.assign(Game, {
       Rules.regrid(Gm, ord);
       rv.name = d.rival; rv.tag = d.rival.split(' ').pop().slice(0, 3).toUpperCase(); if (rv.ai) { rv.ai.skill = Math.max(rv.ai.skill || 0, 0.8 + 0.02 * (d.i || 0)); rv.ai.aggr = Math.max(rv.ai.aggr || 0, 0.6); } sp.rv = rv.id;
     } else Modes.placeAt(Gm, p, d.grid || 10);
-    if (d.dmg) { p.dz.f = d.dmg * 0.5; p.dz.r = d.dmg * 0.5; p.dmg = d.dmg; }
+    if (d.dmg) { p.dz.f = d.dmg * 0.5; p.dz.r = d.dmg * 0.5; p.dmg = d.dmg; Pieces.preset(p, d.dmg); }
   };
   /* résultat : médailles de la semaine, progression de l'histoire, trophées */
   const st = G.settleSpecial;

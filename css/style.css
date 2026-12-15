@@ -387,6 +387,23 @@ body.duo #stage::after{content:'';position:fixed;left:0;right:0;top:calc(50% - 2
 #tyres{display:none;position:fixed;left:12px;bottom:calc(150px + env(safe-area-inset-bottom,0px));grid-template-columns:repeat(2,52px);gap:4px;z-index:3;pointer-events:none}
 #tyres .ty{border:3px solid #38e07b;border-radius:8px;background:rgba(10,14,26,.75);padding:2px 4px;font-size:10px;font-weight:800;display:flex;flex-direction:column;align-items:center;line-height:1.15}
 #tyres .ty b{opacity:.7;font-size:9px;letter-spacing:.08em}#tyres .ty em{font-style:normal;opacity:.8}
+/* schéma de la voiture (15zzm-schema.js) : vue de dessus, pièces colorées selon leur état */
+#carMap{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:66px;z-index:3;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:5px 4px 4px;border-radius:10px;background:rgba(10,14,26,.62);opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s;visibility:hidden}
+#carMap.on{opacity:1;transform:none;visibility:visible}
+#carMap svg{width:56px;height:112px;display:block;overflow:visible}
+#carMap svg rect{stroke:rgba(5,8,16,.85);stroke-width:.8;transition:fill .25s}
+#carMap svg rect[data-t]{fill:#141821;stroke-width:2.2}
+#carMap svg .cm-cab{fill:#0b0f19;stroke:rgba(255,255,255,.25)}
+#carMap svg .cm-shell{fill:#1a2030;stroke:rgba(255,255,255,.3)}
+#carMap svg rect[data-p="floor"]{fill-opacity:.42;stroke:none}
+#carMap svg rect.lost{stroke:#ff4545;stroke-dasharray:2 1.5;fill-opacity:.4}
+#carMap svg rect.hit{animation:cmHit .3s steps(2) 4}
+#carMap svg rect.flat{animation:cmHit .5s steps(2) infinite}
+@keyframes cmHit{50%{fill:#fff;stroke:#fff}}
+#carMap span{font-size:8px;font-weight:800;letter-spacing:.04em;line-height:1.1;text-align:center;max-width:110px;white-space:normal;text-shadow:0 1px 2px #000}
+#carMap span:empty{display:none}
+body.touch #carMap{bottom:calc(46vh)}body.touch #carMap.withTy{left:128px}
 #relative{display:none;position:fixed;right:12px;bottom:calc(150px + env(safe-area-inset-bottom,0px));min-width:130px;background:rgba(10,14,26,.75);border-radius:10px;padding:4px 6px;font-size:12px;font-weight:800;z-index:3;pointer-events:none}
 .rl{display:flex;gap:6px}.rl b{width:1.6em;text-align:right;opacity:.75}.rl span{flex:1}.rl em{font-style:normal;font-variant-numeric:tabular-nums}.rl.me{color:var(--accent)}
 .rl.up span,.rl.up b{color:#ff6b6b}.rl.dn span,.rl.dn b{color:#6fb6ff}.rl small{font-size:9px;opacity:.75}
@@ -405,7 +422,7 @@ body.duo #stage::after{content:'';position:fixed;left:0;right:0;top:calc(50% - 2
 body.touch #tyres{bottom:calc(46vh)}body.touch #relative{display:none!important}
 #tuto{position:fixed;top:calc(64px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(560px,92vw);display:none;flex-direction:column;align-items:center;gap:6px;padding:12px 16px;border-radius:14px;background:rgba(10,14,26,.9);border:2px solid var(--accent);z-index:7;text-align:center;font-weight:800}
 #tuto.on{display:flex}#tuto b{color:var(--accent);letter-spacing:.1em;font-size:12px}#tuto span{font-size:16px}#tuto .btn{margin:2px 0 0}
-body.replay .spot,body.photo .spot,body.duo .spot,body.replay #delta,body.photo #delta,body.duo #delta,body.replay #tyres,body.photo #tyres,body.duo #tyres,body.replay #relative,body.photo #relative,body.duo #relative{display:none!important}
+body.replay .spot,body.photo .spot,body.duo .spot,body.replay #delta,body.photo #delta,body.duo #delta,body.replay #tyres,body.photo #tyres,body.duo #tyres,body.replay #carMap,body.photo #carMap,body.duo #carMap,body.replay #relative,body.photo #relative,body.duo #relative{display:none!important}
 /* daltonisme : vert -> bleu, rouge -> orange (rouge-vert) ; vert/jaune conservés, magenta pour l'alerte (bleu-jaune) */
 body.cb1 #banner.go{color:#4da3ff}body.cb1 #banner.red{color:#e07b00}body.cb1 .st.up{box-shadow:inset 3px 0 #4da3ff}body.cb1 .st.dn{box-shadow:inset 3px 0 #e07b00}body.cb1 .btn{background:#2f7fd6}body.cb1 #pgZone{background:linear-gradient(90deg,rgba(255,210,63,.3),rgba(77,163,255,.9) 30%,rgba(77,163,255,.9) 70%,rgba(255,210,63,.3))}
 body.cb1 #mech.bad,body.cb1 #warn.hard{background:rgba(224,123,0,.95)}body.cb1 #rpmFill{background:linear-gradient(90deg,#4da3ff,#ffd23f 75%,#e07b00)}
@@ -735,6 +752,7 @@ body.lay-hud #hud{visibility:visible!important;z-index:80}
 body.lay-hud #touch{visibility:hidden!important}
 body.lay-hud #delta,body.lay-hud #relative,body.lay-hud #mirror{display:block!important;z-index:81}
 body.lay-hud #tyres{display:grid!important;z-index:81}
+body.lay-hud #carMap{opacity:1;visibility:visible;transform:none;z-index:81}
 body.lay-hud #radio,body.lay-hud #cast,body.lay-hud #nowPlay{display:flex!important;z-index:81}
 body.lay-hud #minimap{display:block!important}
 body.lay-touch #touch{display:block!important;visibility:visible!important;z-index:80}
@@ -964,7 +982,7 @@ body.touch #tKeys{visibility:hidden}
 #podList .p1 b{background:#ffd23f}#podList .p2 b{background:#cfd6e0}#podList .p3 b{background:#d68b4f}
 #podList .pd i{width:10px;height:10px;border-radius:3px}#podList .pd.me span{color:var(--y)}
 #podGo{margin:0;min-height:44px;padding:0 18px}
-body.podium #hud,body.podium #touch,body.podium #results,body.podium #radio,body.podium #cast,body.podium #banner,body.podium #help,body.podium #mirror,body.podium #speedfx,body.podium #flagFrame,body.podium #cash,body.podium #nowPlay,body.podium #toast,body.podium #relative,body.podium #tyres,body.podium #minimap,body.podium #assistTag,body.podium #warn{visibility:hidden!important}
+body.podium #hud,body.podium #touch,body.podium #results,body.podium #radio,body.podium #cast,body.podium #banner,body.podium #help,body.podium #mirror,body.podium #speedfx,body.podium #flagFrame,body.podium #cash,body.podium #nowPlay,body.podium #toast,body.podium #relative,body.podium #tyres,body.podium #carMap,body.podium #minimap,body.podium #assistTag,body.podium #warn{visibility:hidden!important}
 
 /* ---- audit joueur 2 : téléphone (15zg-phone.js) ---- */
 #tBar{position:fixed;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:6}
@@ -1188,7 +1206,7 @@ body.dev-kb #tKeys,body.dev-pad #tKeys{visibility:hidden}
 /* R7 : place réservée au rappel des commandes (clavier, manette) en bas des écrans de menu */
 body.dev-kb .scr,body.dev-pad .scr{padding-bottom:40px}
 /* ---------- R8 : avant-course télé et habillage de retransmission ---------- */
-body.tvintro #hud,body.tvintro #relative,body.tvintro #delta,body.tvintro #tyres,body.tvintro .spot,body.tvintro #banner,body.tvintro #mirror,body.tvintro #touch,body.tvintro #flagFrame,body.tvintro #help,body.tvintro #cuOn{visibility:hidden}
+body.tvintro #hud,body.tvintro #relative,body.tvintro #delta,body.tvintro #tyres,body.tvintro #carMap,body.tvintro .spot,body.tvintro #banner,body.tvintro #mirror,body.tvintro #touch,body.tvintro #flagFrame,body.tvintro #help,body.tvintro #cuOn{visibility:hidden}
 #tvIntro{position:fixed;inset:0;z-index:40;display:none;pointer-events:auto;background:linear-gradient(180deg,rgba(4,8,18,.0) 55%,rgba(4,8,18,.55))}
 #tvIntro.on{display:block}
 #tvIntro .tvcard{position:absolute;left:max(24px,4vw);bottom:max(76px,12vh);max-width:min(560px,86vw);padding:14px 20px 16px;border-left:6px solid var(--y);background:linear-gradient(90deg,rgba(6,10,22,.92),rgba(6,10,22,.72));border-radius:4px 12px 12px 4px;color:#fff;animation:tvIn .35s ease-out}
@@ -1318,3 +1336,29 @@ body.flashback #replay{display:none!important}
 body.lessmotion #fback .fbFx,body.lessmotion #fback .fbIc{animation:none}
 #fback .fbOut{display:none;position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 46px);left:0;right:0;text-align:center;font-weight:900;letter-spacing:.12em;color:#ff6b6b;text-shadow:0 1px 4px #000;font-size:clamp(14px,3vmin,20px)}
 #fback.out .fbOut{display:block}
+
+/* zones tactiles libres (15zzo-zones.js) */
+#tzLayer{display:none;position:fixed;inset:0;z-index:1;touch-action:none}
+body.tzones #tzLayer{display:block}
+body.tzones #steerZone,body.tzones #pedalZone{display:none!important}
+#tzLayer .tz{position:absolute;box-sizing:border-box;border:2px dashed rgba(255,255,255,calc(var(--tzA,.1) * 3));background:rgba(255,255,255,var(--tzA,.1));border-radius:14px;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#tzLayer .tz b{font-size:clamp(14px,3.4vmin,26px);font-weight:900;letter-spacing:.06em;color:rgba(255,255,255,calc(var(--tzA,.1) * 4.5));text-shadow:0 1px 3px rgba(0,0,0,.5)}
+#tzLayer .tz.on{background:rgba(255,255,255,calc(var(--tzA,.1) * 2.4));border-style:solid}
+#tzLayer .tz-brake,#tzEd .tz-brake,#tzLayer .tz-brakeL,#tzLayer .tz-brakeR{background:rgba(255,80,80,var(--tzA,.1))}
+#tzLayer .tz-gas,#tzLayer .tz-gasL,#tzLayer .tz-gasR{background:rgba(80,230,140,var(--tzA,.1))}
+#tzEd{display:none;position:fixed;inset:0;z-index:95;background:rgba(6,9,18,.72);touch-action:none;user-select:none;-webkit-user-select:none}
+#tzEd.on{display:block}
+#tzEd .tzArea{position:absolute;inset:0}
+#tzEd .tze{position:absolute;box-sizing:border-box;border:2px solid rgba(255,255,255,.55);background:rgba(120,150,210,.22);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff;cursor:move;overflow:hidden}
+#tzEd .tze b{font-size:13px;font-weight:900;text-align:center;padding:0 4px}#tzEd .tze small{font-size:11px;opacity:.8}
+#tzEd .tze.sel{border-color:#ffd23f;box-shadow:0 0 0 2px #ffd23f inset;z-index:2}
+#tzEd .tz-brake,#tzEd .tz-brakeL,#tzEd .tz-brakeR{background:rgba(255,80,80,.28)}#tzEd .tz-gas,#tzEd .tz-gasL,#tzEd .tz-gasR{background:rgba(80,230,140,.26)}
+#tzEd .tzh{position:absolute;right:0;bottom:0;width:30px;height:30px;background:linear-gradient(135deg,transparent 50%,#ffd23f 50%);border-radius:0 0 10px 0;cursor:nwse-resize}
+#tzEd .tzBar{position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);width:min(96vw,980px);max-height:46vh;overflow:auto;background:rgba(10,14,26,.94);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:8px 10px;z-index:5;display:flex;flex-direction:column;gap:6px}
+#tzEd .tzRow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#tzEd .tzRow>b{font-size:13px;letter-spacing:.08em;margin-right:auto}
+#tzEd .tzRow>small{font-size:11px;opacity:.75;margin-right:4px}
+#tzEd .tzNote{font-size:11px;color:#ffd23f}
+#tzEd .chip{font-size:12px;padding:5px 10px}
+#tzEd.drag .tzBar{opacity:.12;pointer-events:none}
+body.tzones #hud *{pointer-events:none!important}

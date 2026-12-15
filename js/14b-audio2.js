@@ -421,7 +421,7 @@ const Chatter = (() => {
     if (p.dmg >= 35 && !S.dmg1) { if (radio('dmg1', { n: Math.round(p.dmg) }, 2)) S.dmg1 = true; }
     if (p.dmg >= 70 && !S.dmg2) { if (radio('dmg2', null, 3)) S.dmg2 = true; }
     if (p.heat > 116 && !S.heat) { if (radio('heat', { n: Math.round(p.heat) }, 2, { still: () => p.heat > 110 })) S.heat = true; } else if (S.heat && p.heat < 104) S.heat = false;
-    if ((p.lost & 6) && !S.parts) { if (radio('parts', null, 1)) S.parts = true; }
+    if ((p.lost & 6) && !S.parts && !p.pit) { if (radio('parts', null, 1)) S.parts = true; }
     // stands
     const st = p.pit ? p.pit.stage : ''; if (st !== S.pitStage) { if (st === 'in') radio('pitIn', null, 2, { ttl: 5 }); else if (!st && S.pitStage) { radio('pitOut', null, 2, { ttl: 5 }); S.tyres = false; } S.pitStage = st; }
     // l'observateur (voitures sur les côtés, accident devant, drapeau bleu) est dans Radio (15zzd-radio.js, R3), pour toutes les séries
