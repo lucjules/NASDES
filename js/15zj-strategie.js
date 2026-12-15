@@ -15,7 +15,7 @@
      appui et pression de −2 à +2, avec la durée et le coût estimés ;
    · option « arrêt obligatoire » en course rapide (un tour de pénalité sinon).
    ===================================================================== */
-const REFUEL_DISC = new Set(['stock', 'truck', 'indy', 'gt', 'proto', 'hyper']);          // séries où l'on ravitaille en course (comme en vrai)
+const REFUEL_DISC = new Set(['stock', 'truck', 'retro', 'indy', 'gt', 'proto', 'hyper']);          // séries où l'on ravitaille en course (comme en vrai ; R14 : les anciennes aussi, aux bidons, comme dans les années 1970)
 const TYRE_CAP = 0.86;          // usure maximale d'un train : au-delà, la perte d'adhérence coûte plus qu'un arrêt
 const STRAT_WIN = { early: 0, two: 0.3, std: 0.5, save: 0.8, late: 0.88 };          // moment de l'arrêt dans la fenêtre : 0 dès qu'elle s'ouvre (« undercut »), 1 au dernier moment (« overcut »)
 const STRAT_MARGIN = { early: 0.97, two: 0.95, std: 0.88, late: 0.82, save: 0.75 };          // part du train qu'on accepte d'user au relais suivant (choix de la gomme)
@@ -177,8 +177,7 @@ const Strat = {
     if (c === G2.player && c.fuelSave && !was && !c._fsWarn) { c._fsWarn = true; G2.toast(T('Carburant juste : lève le pied avant les freinages pour finir'), 3200); }
   };
   /* départ : échelle de la course, compteurs d'arrêts, carburant de départ sans ravitaillement */
-  const sr = G.startRace; G.startRace = function () {
-    const r = sr.apply(this, arguments);
+  G.stratStart = function () {          // refonte R14 : appelé par Game.startRace (ancienne surcouche)
     try {
       Strat.compute(this); Strat.cal = { done: false, s: new Map(), res: null }; Strat.perLap = 0; Strat.wearLapM = 0;
       for (const c of this.cars) {
@@ -197,7 +196,6 @@ const Strat = {
       }
       if (this.plan) { Object.assign(this.plan, { tyres: 4, rep: 0, litres: Math.round(FUEL.tank / 2) }); const k = this.plan.comp !== 3 && this.player ? Strat.pick({ idx: 3 }, Math.min(S, RaceK.raceSec - S)) : null; if (k != null && RaceK.stints > 1) this.plan.comp = k; }
     } catch (e) { console.warn(e); }
-    return r;
   };
   /* adversaires : pneus, neutralisations, arrêt obligatoire */
   const ap = G.aiWantsPit; G.aiWantsPit = function (c) {
@@ -282,8 +280,8 @@ const Strat = {
     const paid = this.spend(cost); this.toast(paid > 0 ? T('Arrêt terminé · −{m}', { m: fmtMoney(paid) }) : T('Arrêt terminé'), 2400);
   };
   /* arrêt obligatoire (course rapide) : vérifié en entrant dans le dernier tour, comme la règle des deux gommes */
-  const up = G.step; G.step = function (dt) {
-    up.call(this, dt); const R = this.race;
+  G.stratStep = function (dt) {          // refonte R14 : appelé par Game.step (ancienne surcouche)
+    const R = this.race;
     if (!Strat.cal.done) Strat.calStep(this, dt);
     if (R.flag === 'yellow' || R.formation || R.rolling) for (const c of this.cars) if (c._tw) c._tw.y = true;
     if (R.state === 'green' && (this._fsT = (this._fsT || 0) + dt) > 0.5) { this._fsT = 0; for (const c of this.cars) if (!c.gone && !c.absent) Strat.saveCheck(this, c); }

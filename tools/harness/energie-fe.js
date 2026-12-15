@@ -18,7 +18,7 @@ const dist = +(process.argv[2] || 1), seed = +(process.argv[3] || 777), def = +(
         hit = true; before = (G.stats.ai || {}).coast || 0;
         for (const c of G.cars) if (!c.absent && c.energy != null && c !== G.player) { const need = 100 * Math.max(0, 1 - c.dist / (R.laps * Track.total)); c.energy = Math.max(0, need - def); }
       }
-      if (hit && i % 6 === 0) for (const c of G.cars) if (c.capV > 0 && c !== G.player) cap += 0.1;
+      if (hit && i % 6 === 0) for (const c of G.cars) if ((c.eCap > 0 || c.capV > 0) && c !== G.player) cap += 0.1;          // R14 : vitesse visée (eCap) ou bridage
     }
     const ai = G.cars.filter((c) => !c.absent && c.energy != null && c !== G.player);
     return { laps: R.laps, t: Math.round(i / 60), state: R.state, coastBefore: before, coast: +(((G.stats.ai || {}).coast || 0) - before).toFixed(1), capVs: +cap.toFixed(1), eMin: Math.round(Math.min(...ai.map((c) => c.energy))), eMax: Math.round(Math.max(...ai.map((c) => c.energy))), empty: ai.filter((c) => c.energy <= 0.5).length, fin: ai.filter((c) => c.finished).length, n: ai.length };

@@ -622,4 +622,6 @@ Object.assign(I18N.en, {
   "Bloc": "Block",
   "Irrégulier": "Inconsistent",
   "Un tour éclair, le suivant moins : rythme en dents de scie": "One lightning lap, a slower one next: a see-saw pace",
+  "Pénalité de {s} s ({w}) : ajoutée à ton temps": "{s} s penalty ({w}): added to your time",
+  "{d} sur le plan": "{d} vs plan",
 });

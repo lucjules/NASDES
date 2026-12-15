@@ -35,7 +35,8 @@ const Tele = (() => {
   }
   /* les plans : [début, fin, nom] (secondes) */
   function plan(G) {
-    const full = opt().tvintro === 2, oval = ovalTrack() && !(G.startMode === 'standing' || G.startMode === 'formation' || G.startMode === 'single' || G.startMode === 'flag');
+    const D = G.curDisc || DISC.stock, us = typeof US_SERIES !== 'undefined' ? US_SERIES.has(D.id) : ovalTrack();          // R14 : « start your engines » dans les séries américaines, sur tous leurs circuits (avant : sur les tracés ovales, quelle que soit la série)
+    const full = opt().tvintro === 2, oval = us && !(G.startMode === 'standing' || G.startMode === 'formation' || G.startMode === 'single' || G.startMode === 'flag');
     const S = []; let t = 0; const add = (k, d) => { S.push([t, t + d, k]); t += d; };
     if (full) { add('fly', 6); add('wx', 4); add('grid', 8); } else { add('wx', 3.5); add('grid', 5); }
     if (oval) add('eng', full ? 3.5 : 2.5); else add('me', full ? 2.5 : 1.5);

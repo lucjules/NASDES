@@ -31,7 +31,7 @@ const REF = {
 const SPEC = {
   gp: ['gp', 'sprint8', 0, 0, 'fp q:ko race'], freg: ['gp', 'freg', 0, 0, 'fp q:sess sprint race'], fe: ['gp', null, 0, 0, 'fp q:grp race'], gt: ['gp', 'gp', 0, 0, 'fp q:sess race'],
   proto: ['gp', null, 0, 0, 'fp q:sess race'], hyper: ['gp', 'gp', 0, 0, 'fp q:sess race'], indy: ['indy', 'sprint8', 1, 0, 'fp q:two race'],
-  stock: ['cup', null, 1, 1, 'fp q:two race'], truck: ['cup', null, 1, 1, 'fp q:two race'], retro: ['cup', null, 1, 1, 'fp q:one race'], late: ['cup', null, 1, 0, 'fp q:one heats race'],
+  stock: ['cup', null, 1, 1, 'fp q:two race'], truck: ['cup', null, 1, 1, 'fp q:two race'], retro: ['cup', null, 1, 0, 'fp q:one race'] /* R14 : pas de manches pour les anciennes */, late: ['cup', null, 1, 0, 'fp q:one heats race'],
   legends: ['cup', null, 1, 0, 'fp heats race'], kart: ['kart', null, 0, 0, 'fp q:sess heats prefinal race'], mower: ['kart', null, 0, 0, 'fp heats race'],
   dirt: ['dirt', null, 1, 0, 'fp q:one heats lcq race'], sprint: ['dirt', null, 1, 0, 'fp q:one heats lcq race'], midget: ['dirt', null, 1, 0, 'fp q:one heats lcq race'], smod: ['dirt', null, 1, 0, 'fp heats lcq race'],
   rx: ['rx', null, 0, 0, 'fp heats prefinal race'], drift: ['drift', null, 0, 0, 'fp dq duels'], derby: ['derby', null, 1, 0, 'survival race'], monster: ['monster', null, 0, 0, 'fp heats race freestyle']

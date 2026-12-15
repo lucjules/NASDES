@@ -174,10 +174,8 @@ const TrackState = (() => {
 /* ---------- branchements ---------- */
 {
   const G = Game;
-  const oldStart = G.startRace;
-  G.startRace = function () { const r = oldStart.apply(this, arguments); try { TrackState.reset(this); } catch (e) { console.error(e); } return r; };
-  const oldUpdate = G.step;
-  G.step = function (dt) { const r = oldUpdate.apply(this, arguments); if (!Replay.on.v) TrackState.step(this, dt); return r; };
+  G.trackStateStart = function () { try { TrackState.reset(this); } catch (e) { console.error(e); } };          // refonte R14 : appelé par Game.startRace (ancienne surcouche)
+  G.trackStateStep = function (dt) { if (!Replay.on.v) TrackState.step(this, dt); };          // refonte R14 : appelé par Game.step (ancienne surcouche)
   const oldRender = G.render;
   let last = 0;
   G.render = function () { const now = performance.now() / 1000, d = last ? Math.min(0.1, now - last) : 0; last = now; TrackState.frame(this, this.paused ? 0 : d); return oldRender.apply(this, arguments); };

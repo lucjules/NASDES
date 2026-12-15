@@ -7,6 +7,34 @@
    écran Course rapide : les catégories fun dans un menu coulissant.
    ===================================================================== */
 const DriftScore = { combo: 1, t: 0, calm: 0, pts: 0 };
+/* refonte R14 · budget d'énergie de la formule électrique. Comme en vrai, la batterie ne suffit pas à faire toute la course à fond :
+   en Simulation et en Réaliste, il manque 5 % (lever de pied avant les freinages, comme les pilotes de la série) ; en Arcade, il en
+   reste 3 %. La consommation d'un tour à fond est calculée sur le profil de vitesse de la ligne (Line.lapTime) : plein gaz en
+   accélération et en pointe, entretien en virage, récupération au freinage. La récupération suit la décélération (pédale × force
+   des freins) et vaut au plus 1,7 fois la consommation à fond (600 kW contre 350 kW pour la 3e génération) ; elle baisse aux
+   faibles vitesses. FE_FIT : ce que consomme vraiment, à fond, une course de l'IA rapporté à ce profil idéal, mesuré par circuit
+   et par mode (tools/harness/batterie-fe.js --plein, médiane des voitures arrivées) ; ailleurs, la moyenne du mode.
+   Avant : consommation calée sur le temps au tour estimé du circuit et récupération selon le temps passé sur la pédale ; à fond, une
+   course n'usait que 26 à 69 % de la batterie (Arcade, Simulation), et 5 % en Réaliste, où les freins, moins forts, restent
+   appuyés plus longtemps : personne n'avait jamais à économiser. */
+const FE_NEED = [0.97, 1.05, 1.05], FE_RES = 3, FE_REGEN = 1.7;          // FE_RES : l'IA vise d'arriver avec 3 % de réserve (10-ai.js)
+const FE_FIT = { city: [0.733, 0.75, 0.866], roads: [0.761, 0.746, 0.787], rovalin: [0.859, 0.676, 0.818], corniche: [0.855, 0.849, 0.809] }, FE_FIT0 = [0.802, 0.755, 0.82];
+const FE_BREF = 29, feRegen = (dec, v, vm) => FE_REGEN * clamp(dec / FE_BREF, 0, 1) * Math.min(1, 2 * v / vm);          // récupération selon la décélération demandée (pédale × force des freins), pleine à 29 m/s² (les freins de la Simulation)
+function feRate(G, laps) {
+  const c = G.cars.find((x) => !x.absent && x !== G.player) || G.player, p = carPerf(c), a = (c.P && c.P.aero) || 0;
+  const P = { vMax: p.vMax, accel: p.accel, brake: p.brake, grip: (AI.gripOf ? AI.gripOf(c) : p.grip) / (a ? aeroF(a, c.vf || 0) : 1), aero: a }, o = {};
+  let use = 0, back = 0;
+  if (typeof Line !== 'undefined' && (Line.ensure(), Line.ready) && Line.lapTime(P, 'line', 1, o) > 0 && o.V) {
+    const V = o.V, n = V.length, ds = o.ds, vm = P.vMax;
+    for (let i = 0; i < n; i++) {
+      const v0 = Math.max(1, V[i]), v1 = Math.max(1, V[(i + 1) % n]), v = (v0 + v1) / 2, dt = ds / v;
+      if (v1 < v0 - 0.01) back += dt * feRegen((v0 * v0 - v1 * v1) / (2 * ds), v, vm);
+      else use += dt * (v1 > v0 + 0.01 || v >= 0.985 * vm ? 1 : 0.55) * (0.35 + 0.65 * v / vm);
+    }
+  }
+  const net = (use - back) * (FE_FIT[Track.id] || FE_FIT0)[Phys.mode | 0];
+  return net > 1 ? 100 * FE_NEED[Phys.mode | 0] / (Math.max(1, laps) * net) : 100 / Math.max(30, laps * (Track.def.lapEst || 40) * 0.72) * 1.05;          // sans ligne de course (cas limite) : l'ancien calcul
+}
 
 Object.assign(Game, {
   funOpen: false,
@@ -49,17 +77,23 @@ Object.assign(Game, {
     if (HYBRID.has(D.id)) this.ersStep(dt);
     if (!D.energy) return;
     for (const c of this.cars) {
-      if (c.gone || c.out || c.absent || c.energy == null) continue;
+      if (c.gone || c.out || c.absent || c.energy == null || c.finished) continue;          // R14 : la batterie s'arrête à l'arrivée (avant : le tour de décélération la vidait, et la voiture rentrait au ralenti au milieu de celles qui finissaient)
       const v = Math.hypot(c.vx, c.vz), vm = Math.max(1, c.P.vMax), yellow = R.flag === 'yellow';
-      c.energy = clamp(c.energy - dt * c.eRate * (yellow ? 0.25 : (c.thr || 0) * (0.35 + 0.65 * v / vm)) + dt * (c.brk || 0) * v * 0.012, 0, 100);
+      c.energy = clamp(c.energy - dt * c.eRate * ((yellow ? 0.25 : (c.thr || 0) * (0.35 + 0.65 * v / vm)) - feRegen((c.brk || 0) * (c.P.brake || FE_BREF), v, vm)), 0, 100);          // R14 : récupération proportionnelle à la consommation (avant : dt × freinage × v × 0,012)
       if (c.attackT > 0) c.attackT -= dt;
-      if (c.ai && !yellow) {          // l'IA lève le pied si elle consomme trop, et déclenche son mode attaque à mi-course
-        const need = 100 * clamp(1 - c.dist / Math.max(1, R.laps * Track.total), 0, 1); c.capV = c.energy < need - 8 ? vm * 0.93 : 0;          // refonte R13 : d'abord lever le pied avant les freinages (10-ai.js, même plan : la distance parcourue) ; ce plafond ne sert plus qu'en dernier recours, 8 points sous le plan (avant : plan au tour entier, d'où un plafond dès le début de chaque tour)
-        if (c.attacks > 0 && c.lapNo >= c.attackLap && !(c.attackT > 0)) { c.attacks--; c.attackT = 45; c.attackLap = c.lapNo + 3; }
+      if (c.ai) {          // l'IA lève le pied si elle consomme trop, et déclenche son mode attaque à mi-course
+        /* R14 : quand lever le pied avant les freinages ne suffit pas (circuit sans gros freinage, comme le rovalin : rien à y gagner),
+           l'IA vise une vitesse de pointe plus basse, 15 % de moins à 4 points de retard, 25 % à 8 points, et dose l'accélérateur pour la tenir
+           (10-ai.js, eCap). Avant : un bridage de la vitesse (capV) à 8 points de retard ; l'IA restait pied au plancher contre le
+           bridage, consommait presque autant, plus longtemps, et ce calcul effaçait à chaque image les autres bridages (zones jaunes) */
+        const d = 100 * clamp(1 - c.dist / Math.max(1, R.laps * Track.total), 0, 1) + FE_RES - c.energy, k = yellow ? 0 : clamp(d / 4, 0, 1); c.eCap = k > 0 ? vm * (1 - 0.15 * k - 0.1 * clamp((d - 4) / 4, 0, 1)) : 0;
+        if (!yellow && c.attacks > 0 && c.lapNo >= c.attackLap && !(c.attackT > 0)) { c.attacks--; c.attackT = 45; c.attackLap = c.lapNo + 3; }
       }
-      if (c.energy <= 0 && !yellow) c.capV = vm * 0.55;
+      if (c.energy <= 0 && !yellow) { c.capV = vm * 0.55; c.eOut = true; } else if (c.eOut && c.energy > 1) { c.eOut = false; if (c.capV === vm * 0.55) c.capV = 0; }          // batterie vide : la voiture se traîne (la récupération peut la relancer)
     }
-    const el = $('feHud'), p = this.player; if (el && p.energy != null) { const txt = T('Batterie {e} % · attaques {a}', { e: Math.round(p.energy), a: p.attacks }) + (p.attackT > 0 ? ' · ' + T('MODE ATTAQUE {s} s', { s: Math.ceil(p.attackT) }) : ''); if (el._t !== txt) { el._t = txt; el.firstChild.textContent = txt; } el.classList.toggle('low', p.energy < 15); el.classList.toggle('atk', p.attackT > 0); }
+    const el = $('feHud'), p = this.player; if (el && p.energy != null) {
+      const dv = Math.round(p.energy - 100 * clamp(1 - p.dist / Math.max(1, R.laps * Track.total), 0, 1));          // R14 : écart au plan (énergie qui reste contre distance qui reste), comme l'écran des pilotes de la série
+      const txt = T('Batterie {e} % · attaques {a}', { e: Math.round(p.energy), a: p.attacks }) + (p.dist > 0 ? ' · ' + T('{d} sur le plan', { d: (dv < 0 ? '−' : '+') + Math.abs(dv) }) : '') + (p.attackT > 0 ? ' · ' + T('MODE ATTAQUE {s} s', { s: Math.ceil(p.attackT) }) : ''); if (el._t !== txt) { el._t = txt; el.firstChild.textContent = txt; } el.classList.toggle('low', p.energy < 15); el.classList.toggle('atk', p.attackT > 0); }
   },
   attack() {
     const p = this.player, D = this.curDisc; if (!D || !D.energy || this.race.state !== 'green' || !(p.attacks > 0) || p.attackT > 0) return;
@@ -92,19 +126,19 @@ Object.assign(Game, {
     let n = 0; for (const c of G2.cars) { if (c.absent) continue; n++; if (n > D.field && c !== G2.player) { c.absent = true; c.gone = true; c.out = true; c.group.visible = false; c.pit = null; } }
     G2.fieldN = Math.min(G2.fieldN, D.field);
   };
-  const sr = G.startRace; G.startRace = function (seed) {
-    const r = sr.call(this, seed), D = this.curDisc || DISC.stock, R = this.race; this._elim = 0;
+  G.catsStart = function () {          // refonte R14 : appelé par Game.startRace (ancienne surcouche)
+    const D = this.curDisc || DISC.stock, R = this.race; this._elim = 0;
+    const eRate = D.energy ? feRate(this, R.laps) : 0;          // R14 : budget d'énergie calculé sur le circuit (voir feRate)
     for (const c of this.cars) {
       c.jokerDone = false; c._jokerPen = false; c._inJ = false; c.jokerLap = 2 + Math.floor(this.rand() * Math.max(1, R.laps - 3));
-      c.energy = D.energy ? 100 : null; c.ers = HYBRID.has(D.id) ? 80 : null; c.ersMode = 1; c.eng = 1; c.mix = 1; c.eRate = D.energy ? 100 / Math.max(30, R.laps * (Track.def.lapEst || 40) * 0.72) * 1.05 : 0; c.attacks = D.energy ? 2 : 0; c.attackT = 0; c.attackLap = Math.max(2, Math.round(R.laps * (0.3 + 0.4 * this.rand())));
+      c.energy = D.energy ? 100 : null; c.ers = HYBRID.has(D.id) ? 80 : null; c.ersMode = 1; c.eng = 1; c.mix = 1; c.eRate = eRate; c.eCap = 0; c.eOut = false; c.attacks = D.energy ? 2 : 0; c.attackT = 0; c.attackLap = Math.max(2, Math.round(R.laps * (0.3 + 0.4 * this.rand())));
       c.driftPts = 0; c.elim = 0; if (D.dmgK && c.P) c.P.armor = (c.P.armor || 1) * D.dmgK;
     }
     Object.assign(DriftScore, { combo: 1, t: 0, calm: 0, pts: 0 });
     const fe = $('feHud'), dh = $('driftHud'); if (fe) { fe.hidden = !D.energy && !HYBRID.has(D.id); fe.classList.toggle('hyb', !D.energy); fe._t = ''; } if (dh) dh.hidden = D.scoring !== 'drift';
     if (D.joker && this.player) this.toast(T('Rallycross : prends une fois le tour joker (couloir intérieur balisé)'), 3400);
-    return r;
   };
-  const up = G.step; G.step = function (dt) { up.call(this, dt); this.jokerStep(dt); this.energyStep(dt); this.driftStep(dt); this.derbyStep(); };
+  G.catsStep = function (dt) { this.jokerStep(dt); this.energyStep(dt); this.driftStep(dt); this.derbyStep(); };          // refonte R14 : appelé par Game.step (ancienne surcouche)
   /* mode attaque : un peu plus de puissance pendant 45 s */
   const cp = carPerf; carPerf = function (car, out) { const o = cp(car, out); if (car.attackT > 0) { o.vMax *= 1.06; o.accel *= 1.08; } if (Track.def && Track.def.mixed && car.pj && Track.dirtAt(car.pj.s)) { o.grip *= 0.76 * ((Game.curDisc && Game.curDisc.k.dirt) || 1); o.brake *= 0.85; } return o; };
   /* drift : classement aux points quand tu passes la ligne d'arrivée */

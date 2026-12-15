@@ -132,8 +132,7 @@ if (typeof CROWD_U !== 'undefined') CROWD_U.uFlash = { value: 0 };
 
 {
   const G = Game;
-  const up = G.step; G.step = function (dt) {
-    up.call(this, dt);
+  G.decorStep = function (dt) {          // refonte R14 : appelé par Game.step (ancienne surcouche)
     Decor.U.uTime.value += dt;
     if (typeof CROWD_U !== 'undefined' && CROWD_U.uFlash) { const R = this.race; CROWD_U.uFlash.value = Look.level >= 4 ? (R.state === 'green' ? 1 : R.state === 'finished' ? 2.5 : 0.4) : 0; }
   };

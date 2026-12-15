@@ -23,6 +23,10 @@ const Incidents = (() => {
   function group(G) {
     const D = G.curDisc || DISC.stock, d = Track.def || {};
     if (LOCAL.test(D.id)) return 'local';
+    /* refonte R14 : le règlement suit la série, pas la forme du circuit. Séries américaines : neutralisation complète, même sur un
+       circuit routier (pas de voiture de sécurité virtuelle) ; séries FIA : jaune local, VSC, voiture de sécurité, même sur un ovale.
+       Avant : choisi d'après le tracé (un stock-car au roval avait une VSC, un Grand Prix sur un tracé relevé une neutralisation). */
+    if (typeof US_SERIES !== 'undefined') return US_SERIES.has(D.id) ? 'oval' : 'road';
     const road = !!(d.segs && d.segs.some((s) => s[0] === 'A' && s[1] < 0)) && !(d.bankDeg > 0);
     return road ? 'road' : 'oval';
   }

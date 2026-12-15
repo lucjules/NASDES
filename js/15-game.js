@@ -173,6 +173,9 @@ const Game = {
 
   /* (re)lance une course : grille à 2 de front, joueur en milieu de grille, adversaires tirés au sort */
   startRace(seed) {
+    /* refonte R14 : les 10 dernières surcouches de startRace sont absorbées, dans leur ordre d'exécution. Avant la course : pénalités
+       en secondes remises à zéro (15zw-monoplaces.js), état des voitures d'une course à l'autre (15zr-physique2.js), tunnels (15r-tracks3.js) */
+    this.penReset(); this.carReset(); this.tunReset();
     this.loaderStart();          // R8 : écran de chargement (ancienne surcouche de 15zk-finitions.js)
     this.extrasStart();          // R9 : traces effacées, podium refermé (15zf-extras.js, ancienne surcouche)
     this._driftDone = false;          // R7 : anciennes surcouches de 15zd-modes.js (score de drift) et 15x-editor.js (circuit dessiné en course rapide)
@@ -258,6 +261,10 @@ const Game = {
     CatchUp.reset(this); this.raceStartSetup(); this.rulesStart(); Telem.reset(this); Telem.hide(); Rumble.reset(); this.showHelp(15); this.modesStart(); this.phoneStart();
     this.finStart(); this.enduStart();
     Tele.skip(); Tele.reset();          // R8 : nouvelle course : plus d'avant-course ni de bandeau en cours
+    /* refonte R14 : suite des anciennes surcouches, dans leur ordre : ambiance (15l-ambiance.js), règles des catégories (15p-cats2.js),
+       éclats et rayures (15s-pitlife.js), sauts (15t-tracks4.js), stratégie (15zj-strategie.js), état de la piste (15zn-matieres.js),
+       position de départ pour la physique et débris (15zr-physique2.js), soirée de terre (15zx-terre.js) */
+    this.ambStart(); this.catsStart(); this.pitlifeStart(); this.airStart(); this.stratStart(); this.trackStateStart(); this.physStart(); this.dirtStart();
   },
   /* ambiance de la course : manche de carrière, heure choisie en course rapide, défi du jour */
   raceSky() {
@@ -351,7 +358,13 @@ const Game = {
   frameStep(dt) { if (this.loadFrame()) return; const prev = this.race.state; this.step(dt); this.finAfter(prev, dt); },
   /* le pas de course (des surcouches des lots 3 à 6 l'enveloppent encore : ambiance, catégories, stands, décor, détails, stratégie, matières) :
      départ lancé (15n-race.js), simulation, systèmes (R7), aides de course (15n), règles (15o-rules2.js), incidents (15z-incidents.js) */
-  step(dt) { const prev = this.race.state; this.racePre(dt); this.simStep(dt); this.tickSystems(dt); this.racePost(dt); this.rulesPost(prev, dt); this.incStep(dt); },
+  step(dt) {
+    CarDetail.frame(dt);          // refonte R14 : anciennes surcouches de step, absorbées dans leur ordre : détails des voitures (15zh-details.js), avant l'image
+    const prev = this.race.state; this.racePre(dt); this.simStep(dt); this.tickSystems(dt); this.racePost(dt); this.rulesPost(prev, dt); this.incStep(dt);
+    /* puis ambiance (15l-ambiance.js), règles des catégories (15p-cats2.js), éclats et rayures (15s-pitlife.js), décor (15zc-decor.js),
+       stratégie (15zj-strategie.js), état de la piste (15zn-matieres.js) */
+    this.ambStep(dt); this.catsStep(dt); this.pitlifeStep(dt); this.decorStep(dt); this.stratStep(dt); this.trackStateStep(dt);
+  },
   simStep(dt) {
     if (Replay.on.v) {                                                    // replay : la simulation est figée, on ne fait que rejouer les positions enregistrées
       Input.update(dt); Replay.update(dt, this); if (!Replay.P.keep) FX.update(dt, this.camera, this.renderer.domElement.height); this.updateReplayUi(dt); Moments.capTick(this);
@@ -799,7 +812,7 @@ const Game = {
     return false;
   },
   /* règlement de la course : gain de position + dépassements + contrats ; mise à jour des statistiques ; sauvegarde */
-  settle() { this.champSnap(); this.settleRace(); this.aiAdapt(); },          // R8 : puis l'IA adaptative (15o-rules2.js, ancienne surcouche) ; R9 : classement du championnat relevé avant la manche
+  settle() { if (this.dirtSettle()) return; this.champSnap(); this.settleRace(); this.aiAdapt(); },          // R14 : fin d'une manche ou du repêchage de la soirée de terre (15zx-terre.js, ancienne surcouche)          // R8 : puis l'IA adaptative (15o-rules2.js, ancienne surcouche) ; R9 : classement du championnat relevé avant la manche
   settleRace() {
     if (this.report) return;
     if (this.practice) {          // R5 : ancienne surcouche de 15j-career3.js · essais libres : programme d'essais → points de développement
@@ -1358,6 +1371,7 @@ const Game = {
        qualifications (15za-joueur.js), faux départ (15zk-finitions.js) ; R7 : commandes tactiles (15zg-phone.js) */
     this.lightsHud(); this.incHud(); this.formHud(); this.jumpHud();
     this.phoneHudTick(dt);
+    this.scoreHud(dt);          // R14 : derby (survivants, temps restant) et drift (écarts en points) : 15zd-modes.js, ancienne surcouche
   },
 
   /* texte d'écart : retard sur le leader en secondes (~65 m/s), tours de retard, arrivée */

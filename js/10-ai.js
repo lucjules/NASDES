@@ -279,8 +279,9 @@ const AI = (() => {
        AVANT le freinage et on laisse rouler (lift and coast), comme un vrai pilote ; avant : gaz plafonnés à 95 % partout */
     if (!yellow && !pit && !car.finished && !emergency) {
       let sv = ai.strat === 'save' && Phys.fuel ? 0.45 : 0;
-      if (car.energy != null && R.laps > 0) { const need = 100 * clamp(1 - car.dist / (R.laps * T.total), 0, 1); sv = Math.max(sv, clamp((need - car.energy - 1) * 0.15, 0, 1)); }          // batterie : en retard de plus de 1 % sur la distance parcourue ; à fond au-delà de 7,7 %
+      if (car.energy != null && R.laps > 0) { const need = 100 * clamp(1 - car.dist / (R.laps * T.total), 0, 1) + FE_RES; sv = Math.max(sv, clamp((need - car.energy) * 0.3, 0, 1)); }          // batterie (R14) : le plan garde FE_RES % de réserve pour l'arrivée ; à fond dès 3,3 % de retard (avant : rien sous 1 % de retard, à fond à 7,7 % ; le retard qui restait à l'arrivée vidait la batterie dans le dernier tour)
       if (sv > 0 && ai.vcD > 0 && ai.vcL > 0) { const aC = (ai.abUsed || 8) * (1 - 0.75 * sv); if (v > Math.sqrt(ai.vcL * ai.vcL + 2 * aC * ai.vcD)) { car.thr = 0; aiSt(G).coast += dt; } }
+      if (car.eCap > 0 && v > car.eCap - 3) car.thr = Math.min(car.thr, clamp((car.eCap - v) / 3, 0, 1));          // R14 : vitesse de pointe visée pour tenir la batterie (15p-cats2.js) : on dose l'accélérateur
     }
     { const slip = Math.abs(car.vl || 0) / (v + 3); if (slip > 0.05 && v > 12 && !pit) car.thr = Math.min(car.thr, clamp(1 - (slip - 0.05) * 14, 0, 1)); }          // lot 7 : la voiture glisse, on lève le pied (rattraper la glissade plutôt que l'aggraver)
 

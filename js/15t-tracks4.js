@@ -50,6 +50,5 @@
     if (car.landT > 0) { car.landT -= dt; car.pivot.position.y = -0.12 * Math.sin(Math.max(0, car.landT) / 0.25 * Math.PI); }          // la suspension s'écrase à la réception
     car._gy = g;
   };
-  const sr = Game.startRace;
-  Game.startRace = function () { const r = sr.apply(this, arguments); for (const c of this.cars || []) { c.air = null; c._gy = null; c._vyG = null; c.landT = 0; } return r; };
+  Game.airStart = function () { for (const c of this.cars || []) { c.air = null; c._gy = null; c._vyG = null; c.landT = 0; } };          // refonte R14 : appelé par Game.startRace (ancienne surcouche)
 }

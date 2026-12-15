@@ -46,7 +46,7 @@ const Weekend = (() => {
     indy: { pts: 'indy', dnf: 'class', ses: [fp(2), q('two'), RACE], sprint: { every: 4, at: 2, ses: [fp(1), q('two'), run('sprint', { pts: 'sprint8', dist: 0.35 }), RACE] } },
     stock: { pts: 'cup', dnf: 'class', stages: true, playoffs: true, ses: [fp(1), q('two'), RACE] },
     truck: { pts: 'cup', dnf: 'class', stages: true, playoffs: true, ses: [fp(1), q('two'), RACE] },
-    retro: { pts: 'cup', dnf: 'class', stages: true, ses: [fp(1), q('one'), RACE] },
+    retro: { pts: 'cup', dnf: 'class', ses: [fp(1), q('one'), RACE] },          // R14 : pas de manches à points (elles datent de 2017)
     late: { pts: 'cup', dnf: 'class', ses: [fp(1), q('one'), run('heats', { n: 2 }), RACE] },
     legends: { pts: 'cup', dnf: 'class', ses: [fp(1), run('heats', { n: 2 }), RACE] },
     kart: { pts: 'kart', dnf: 0, ses: [fp(1), q('sess'), run('heats', { n: 3 }), run('prefinal', { dist: 0.5 }), RACE] },

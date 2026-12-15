@@ -300,9 +300,7 @@ const Glow = (() => {
     return r;
   };
   let scrT = 0, added = false;
-  const up = G.step;
-  G.step = function (dt) {
-    up.call(this, dt);
+  G.pitlifeStep = function (dt) {          // refonte R14 : appelé par Game.step (ancienne surcouche)
     try {
       const LK = this.lookLevel(); Scratch.U.uScrOn.value = LK >= 2 ? 1 : 0; Scratch.U.uRel.value = LK >= 4 ? 1 : 0;
       if (!added && this.scene) { this.scene.add(Glow.pts); added = true; }
@@ -313,8 +311,7 @@ const Glow = (() => {
       }
     } catch (e) { if (!this._pl7Err) { this._pl7Err = 1; console.warn(e); } }
   };
-  const sr = G.startRace;
-  G.startRace = function () { const r = sr.apply(this, arguments); Glow.clear(); for (const c of this.cars || []) { DmgVis.reset(c); Scratch.reset(c); } return r; };
+  G.pitlifeStart = function () { Glow.clear(); for (const c of this.cars || []) { DmgVis.reset(c); Scratch.reset(c); } };          // refonte R14 : appelé par Game.startRace (ancienne surcouche)
   /* Hyper et Hyper Max : chaque gerbe d'étincelles s'accompagne de points lumineux */
   const sp = FX.sparks;
   FX.sparks = function (x, y, z, vx, vz, n) { sp.apply(this, arguments); const L = G.lookLevel ? G.lookLevel() : 0; if (L >= 3) Glow.spawn(x, y, z, vx, vz, Math.round(n * (L >= 4 ? 3 : 1.5))); };
