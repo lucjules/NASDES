@@ -22,7 +22,7 @@ async function open(br, q, opts) {
   const page = await ctx.newPage(), errs = [];
   page.on('pageerror', (e) => errs.push('pageerror: ' + (e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e)));
   page.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 300)); });
-  await page.goto('http://127.0.0.1:' + p + '/index.html' + (q ? '?' + q : ''), { waitUntil: 'load' });
+  await page.goto('http://127.0.0.1:' + p + '/index.html' + (q ? '?' + q : ''), { waitUntil: 'load', timeout: opts.timeout || 30000 });          // R15 : opts.timeout (le niveau Hyper Max charge lentement en rendu logiciel)
   await page.waitForFunction(() => window.NASDES && window.NASDES.Game && window.NASDES.Game.cars && window.NASDES.Game.cars.length > 0, null, { timeout: 60000 });
   return { ctx, page, errs };
 }

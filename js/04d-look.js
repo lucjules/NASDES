@@ -107,5 +107,13 @@ const Look = (() => {
     sun.position.set(SC.x + SOFF.x, SC.y + SOFF.y, SC.z + SOFF.z); sun.target.position.copy(SC); sun.target.updateMatrixWorld();
   }
   const reapply = (G) => { const l = level; level = -1; apply(G, l); };
-  return { apply, update, reapply, setSun, setEnv, get level() { return level; }, get paint() { return paintStd; }, envMap };
+  /* refonte R15 : après une perte du contexte WebGL, la carte d'environnement (calculée sur la carte graphique) est vide : on la refait
+     et on la remet partout où l'ancienne servait */
+  function regen(G) {
+    if (!envBase) return; const old = envBase, cur = env; envBase = null; env = null; envMap(G.renderer); if (cur && cur !== old) env = cur;
+    if (paintStd && paintStd.envMap === old) { paintStd.envMap = envBase; paintStd.needsUpdate = true; }
+    G.scene.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) if (m.envMap === old) { m.envMap = envBase; m.needsUpdate = true; } });
+    if (typeof CarFinish !== 'undefined') CarFinish.env(env); old.dispose();
+  }
+  return { apply, update, reapply, regen, setSun, setEnv, get level() { return level; }, get paint() { return paintStd; }, envMap };
 })();

@@ -1283,3 +1283,6 @@ body.garage3d #panel .box{width:min(460px,46vw);cursor:auto}
 .pcard.coll .collrow small{opacity:.7}
 .pcard.rules{border-left:3px solid #f5b301}
 .chip.lock{opacity:.5;background:rgba(255,255,255,.05)}
+/* ---------- refonte R15 : contexte WebGL perdu (15zzk-robustesse.js) ---------- */
+#glLost{position:fixed;inset:0;z-index:240;background:rgba(8,12,24,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px}
+#glLost[hidden]{display:none}#glLost .glic{font-size:56px;line-height:1;color:var(--y)}#glLost b{font:800 26px var(--fd);letter-spacing:.02em}#glLost span{color:var(--mute);font-size:15px;max-width:420px}

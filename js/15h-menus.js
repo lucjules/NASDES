@@ -37,7 +37,7 @@ const escH = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '
 const Thumb = (() => {
   const cache = {}, W = 520, H = 230; let sc = null, cam = null, rt = null;
   function car(G) {
-    const p = G.player; if (!p || !G.renderer) return '';
+    const p = G.player; if (!p || !G.renderer || GLGuard.lost) return '';          // refonte R15 : contexte WebGL perdu, la vignette serait vide (et gardée)
     const sig = (p._paintSig || '') + '|' + (p.kind || 'stock');
     if (cache[sig]) return cache[sig];
     try {

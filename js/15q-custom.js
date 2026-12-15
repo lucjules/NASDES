@@ -151,7 +151,7 @@ function custAtlas(font, col, out, sh) {
     if (out < 2) { g.lineWidth = lw; g.strokeStyle = dark ? '#f4f4f4' : '#0a0d14'; g.strokeText(t, x, y); }
     g.fillStyle = hex6(col); g.fillText(t, x, y);
   }
-  const t = srgbTex(new THREE.CanvasTexture(c)); t.anisotropy = 4;
+  const t = AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
   return (_custAtl[key] = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
 }
 function decalPos(car, npos) {          // 1 : portières seules · 2 : toit seul (les carrés retirés sont réduits à un point)
@@ -177,7 +177,7 @@ const STICKERS = (() => {
     draw(6, () => { for (const [a, b] of [[-50, 40], [-54, -30], [-26, 0], [0, -46], [26, 0], [54, -30], [50, 40]]) g.lineTo(a, b); });
     draw(7, () => { g.moveTo(-6, 12); g.bezierCurveTo(-30, -30, -50, -34, -60, -26); g.lineTo(-44, -16); g.lineTo(-56, -6); g.lineTo(-38, 0); g.lineTo(-48, 12); g.lineTo(-24, 14); g.lineTo(-6, 30);
       g.lineTo(6, 30); g.lineTo(24, 14); g.lineTo(48, 12); g.lineTo(38, 0); g.lineTo(56, -6); g.lineTo(44, -16); g.lineTo(60, -26); g.bezierCurveTo(50, -34, 30, -30, 6, 12); });
-    const t = srgbTex(new THREE.CanvasTexture(c)); t.anisotropy = 4;
+    const t = AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
     return (mat = new THREE.MeshBasicMaterial({ map: t, vertexColors: true, transparent: true, alphaTest: 0.3, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
   }
   /* rayon vertical (axe y) ou latéral (axe x) contre la coque (masque 1, hors ailerons et rétroviseurs) : valeur la plus « extérieure » */

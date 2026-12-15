@@ -736,6 +736,7 @@ const Game = {
     const gc = Gfx.conf(this.profile.opt); P.max = gc.ss && !Gfx.touch() ? Math.min(dpr * gc.ss, 3) : Math.min(dpr, gc.ratio);       // Bas 0,8× · Moyen 1,25× · Haut et Hyper : jusqu'à 2× · Hyper Max : 1,5× l'écran (max 3×, pas sur téléphone : son écran est déjà très fin)
     const r = q === 0 ? Math.min(P.ratio, P.max) : P.max;
     if (Math.abs(r - P.ratio) > 1e-3) { P.ratio = r; this.renderer.setPixelRatio(r); this.resize(); }
+    { const caps = this.renderer.capabilities; AnisoTex.level(Math.min(gc.aniso || 4, caps.getMaxAnisotropy ? caps.getMaxAnisotropy() : 1)); }          // refonte R15
   },
   speedOut(v) { return Math.round(v * (this.profile.opt.units ? 2.23694 : 3.6)); },
   payScale() { return this.race.laps * Track.def.lapEst / 355 * Diff.pay; },          // 355 s = 10 tours de l'ovale moyen : les gains suivent la durée de la course
@@ -1534,6 +1535,7 @@ const Game = {
     Cockpit.set(this, hideBody && !p.gone ? p : null);          // la voiture reste visible (capot, roues) ; volant, mains et tableau de bord (15zb-vehicules.js)
     this._hid = hideBody;
     if (Duo.on) { Duo.render(this); if (Photo.shot) Photo.save(this.renderer.domElement); return; }
+    CarFar.apply(this, cam);          // refonte R15 : budgets des niveaux bas (15zzk-robustesse.js)
     if (!Showroom.render(this)) Post.render(this, this.scene, cam);          // Hyper : post-traitement (sinon rendu direct) ; R7 : à l'accueil, la voiture dans son garage (15zl-accueil.js)
     Cockpit.overlay(this, cam);          // vue cockpit : volant, mains et planche de bord par-dessus l'image
     const mw = this.mirrorWanted(); Mirror.set(mw);
@@ -1629,7 +1631,7 @@ const Game = {
     const P = this.perf; P.acc += rawDt; P.n++;
     if (P.acc < 1.5) return;
     this.fps = P.n / P.acc; P.acc = 0; P.n = 0;
-    if (document.body.classList.contains('debug') || document.body.classList.contains('showfps')) $('fps').textContent = this.fps.toFixed(0) + ' i/s · ' + T('échelle') + ' ' + P.ratio.toFixed(2);
+    if (document.body.classList.contains('debug') || document.body.classList.contains('showfps')) $('fps').textContent = this.fps.toFixed(0) + ' i/s · ' + T('échelle') + ' ' + P.ratio.toFixed(2) + GpuTime.label();          // refonte R15 : temps GPU (15zzk-robustesse.js)
     this.perfWatch();
     if (!P.adaptive) return;
     let r = P.ratio;

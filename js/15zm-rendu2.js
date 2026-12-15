@@ -145,7 +145,10 @@ const R2 = (() => {
   }
   /* nouvelle manche : refaire les reflets tout de suite */
   function scene() { envKey = null; envAt = -99; }
-  return { frame, scene, on, get mat() { return mat; }, sunDir, U };
+  /* refonte R15 : après une perte du contexte WebGL, les reflets sont refaits tout de suite (même en pause : sinon l'image d'après
+     la restauration montrerait des voitures sans reflets) ; le prochain calcul ordinaire vient 4 s plus tard */
+  function rebuild(G) { envKey = null; envAt = performance.now() / 1000; if (wasOn && Look.level >= 2) { lastLook = Look.level; envBuild(G); } }
+  return { frame, scene, rebuild, on, get mat() { return mat; }, sunDir, U };
 })();
 
 /* ---------- branchements ---------- */

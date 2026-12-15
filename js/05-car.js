@@ -11,7 +11,7 @@ const DIGITS = (() => {   // atlas 10x10 des numéros 0-99, généré par canvas
     const cx = (n % 10) * cell + cell / 2, cy = Math.floor(n / 10) * cell + cell / 2 + 3;
     g.strokeText(String(n), cx, cy); g.fillText(String(n), cx, cy);
   }
-  const tex = srgbTex(new THREE.CanvasTexture(c)); tex.anisotropy = 4; return tex;
+  return AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
 })();
 const decalMat = new THREE.MeshBasicMaterial({ map: DIGITS, transparent: true, alphaTest: 0.35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 const carMat = new THREE.MeshLambertMaterial({ vertexColors: true });

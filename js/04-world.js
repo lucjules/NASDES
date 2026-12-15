@@ -18,7 +18,7 @@ function makeBannerTexture() {
   g.fillStyle = '#ffd23f'; g.font = 'italic 900 78px "Arial Black",Impact,Arial,sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(CFG.brand.name + '  SPEEDWAY', 512, 68);
-  const tex = srgbTex(new THREE.CanvasTexture(c)); tex.anisotropy = 4; return tex;
+  return AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
 }
 
 /* style du lieu : couleurs des murs, des barrières, des sièges et forme du toit des tribunes (avant : le même stade et les mêmes murs presque partout).
@@ -221,7 +221,9 @@ function buildWorld(parent) {
   parent.add(world);
 
   // sol, lac de l'infield, bannière du portique
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), new THREE.MeshLambertMaterial({ color: PAL.ground || 0x3a9b57 }));
+  /* refonte R15 : sol découpé en 16 × 16 (avant : deux triangles de 9 km) ; un triangle aussi grand, coupé par le plan proche, perdait en précision
+     de profondeur sur certains pilotes graphiques (rendu logiciel, vieux mobiles) et le sol passait par-dessus la piste en Ultra bas */
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000, 16, 16), new THREE.MeshLambertMaterial({ color: PAL.ground || 0x3a9b57 }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = Track.def.terrain ? -1.6 : -0.4; parent.add(ground);
   if (Track.def.terrain && typeof buildTerrain === 'function') buildTerrain(parent, LEVEL);          // sol en relief autour de la piste (OVALIA 3)   // bien sous la piste : pas de z-fighting
   if (Track.def.id !== 'roval' && !Track.def.noLake && Track.def.id !== 'road') {                                                       // lac de l'infield, proportionné à la piste

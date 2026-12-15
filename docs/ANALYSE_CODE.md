@@ -451,12 +451,14 @@ Matériaux : le décor et les voitures utilisent **`MeshLambertMaterial` avec co
 |---|---|---|
 | `devicePixelRatio` | `init`, `applyQuality`, `Gfx.bench`, minimap, graphiques | définit la résolution interne (écrans « retina » ×2 ou ×3), **plafonnée à 2** |
 | Écran tactile (`pointer: coarse` / `Input.state.touch`) | `Gfx.touch()` | téléphone : niveau Auto limité à **Haut (4)**, texture de matières 512², détail des voitures réduit à < 35 m (`15zh`), pas de suréchantillonnage |
-| `renderer.capabilities.getMaxAnisotropy()` | `Mat.texture` | filtrage anisotrope jusqu'à ×8 pour la texture de matières |
+| `renderer.capabilities.getMaxAnisotropy()` | `Game.applyQuality`, `AnisoTex` (`02-utils.js`) | filtrage anisotrope selon le niveau (`GFX_LV[n].aniso` : 1, 2, 4, 8, 16, 16), borné par la carte ; appliqué à toutes les textures dessinées et à la texture de matières (refonte R15 ; avant : 4 partout, 8 pour les matières) |
+| Évènements `webglcontextlost` / `webglcontextrestored` | `GLGuard` (`15zzk-robustesse.js`) | perte du contexte : pause et message ; retour : les textures calculées par la carte (reflets, matières, cube de reflets) sont refaites (refonte R15) |
+| Extension `EXT_disjoint_timer_query_webgl2` | `GpuTime` (`15zzk-robustesse.js`) | temps GPU de chaque image, affiché avec F3 (développement) ; « GPU — » sans l'extension |
 | `renderer.getContext()` + `gl.readPixels` | `Gfx.bench` | **chronomètre réel** de la GPU (voir ci-dessous) |
 | Échec du `new WebGLRenderer` | `init` | message d'erreur, arrêt propre |
 | Échec de `PMREMGenerator` | `Look`, `R2` | repli silencieux sur le ciel fixe |
 
-**Ce que le code ne regarde pas** (constat, sans jugement) : il ne lit ni le nom de la carte (`WEBGL_debug_renderer_info`), ni la liste des extensions, ni la mémoire vidéo ; il ne gère pas de `webglcontextlost` ; il n'utilise pas WebGPU. L'adaptation à la machine se fait **uniquement par mesure du temps d'image**.
+**Ce que le code ne regarde pas** (constat, sans jugement) : il ne lit ni le nom de la carte (`WEBGL_debug_renderer_info`), ni la liste des extensions (sauf celle du minutage, en développement), ni la mémoire vidéo ; il n'utilise pas WebGPU. L'adaptation à la machine se fait **uniquement par mesure du temps d'image**.
 
 ### Le test de performance (`Gfx.bench`, `04e-gfx.js`)
 
@@ -506,7 +508,7 @@ Mesures (même scène, ovale « inter », 22 voitures, passe d'ombres incluse) :
 | 5 Hyper | 181 | **1 140 000** | 33 | 59 |
 | 6 Hyper Max | 217 | 1 149 000 | 35 | 61 |
 
-Lecture : les **appels de dessin restent bas** (120 à 220) grâce à la fusion de géométrie ; le saut de **Haut à Hyper** (×5 en triangles) vient de la foule 3D, du décor dense et du décor qui **projette aussi des ombres** (il est dessiné deux fois). Les triangles par niveau de détail des voitures : `LOD_SEG` (4 niveaux de subdivision) et `WHEEL_LOD` / `RIM_LOD` (de 8 à 20 pans).
+Lecture : les **appels de dessin restent bas** (120 à 220) grâce à la fusion de géométrie ; le saut de **Haut à Hyper** (×5 en triangles) vient de la foule 3D, du décor dense et du décor qui **projette aussi des ombres** (il est dessiné deux fois). Refonte R15 : la foule 3D est coupée en morceaux de 150 m, et seuls les morceaux visibles, ou dans la zone des ombres, sont dessinés. Les mesures à 30 voitures, toutes passes comprises, et les budgets par niveau sont dans `docs/plan/04-graphismes.md` et `docs/refonte/R15.md`. Les triangles par niveau de détail des voitures : `LOD_SEG` (4 niveaux de subdivision) et `WHEEL_LOD` / `RIM_LOD` (de 8 à 20 pans).
 
 Temps CPU mesurés sur la machine de test (niveau Haut) : `Game.update` ≈ 1,9 ms, partie CPU de `Game.render` ≈ 2,0 ms. Construction du décor d'un circuit : 90 à 270 ms (ovale 177 ms, circuit routier 269 ms) — c'est la raison de l'écran de chargement (11.8).
 

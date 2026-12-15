@@ -375,7 +375,7 @@ const THEMES3 = {
   port(c) {
     const { N, LV, MAX, rnd, put, step, outer, inner, free, clear, fits, BOX, CYL, CONE, yaw, ds, parent } = c, CNT = [0xc0392b, 0x2471a3, 0x1e8449, 0xd68910, 0x7d3c98, 0x5d6d7e, 0xe67e22, 0x17a589].map(rgb);
     const f = Track.frame(0, {}), dist = shoreDist(f, 60);          // bassin le long de la ligne droite des stands, côté extérieur, au-delà de toute la piste
-    { const sea = new THREE.Mesh(new THREE.PlaneGeometry(4000, 1400), new THREE.MeshStandardMaterial({ color: 0x24506e, roughness: 0.2, metalness: 0.1 })); sea.rotation.x = -Math.PI / 2; sea.rotation.z = Math.atan2(-f.lz, f.lx) - Math.PI / 2;
+    { const sea = new THREE.Mesh(new THREE.PlaneGeometry(4000, 1400, 8, 3), new THREE.MeshStandardMaterial({ color: 0x24506e, roughness: 0.2, metalness: 0.1 })); sea.rotation.x = -Math.PI / 2; sea.rotation.z = Math.atan2(-f.lz, f.lx) - Math.PI / 2;
       sea.position.set(f.x - f.lx * (dist + 700), -0.25, f.z - f.lz * (dist + 700)); sea.userData.noLift = true; parent.add(sea); }          // (avant : y -0,5, sous le sol à -0,4 : invisible, navires posés sur l'herbe)
     const r0 = Math.atan2(f.lx, f.lz), qx = f.x - f.lx * dist, qz = f.z - f.lz * dist;
     put(BOX, qx, -0.3, qz, 2400, 1.6, 2.5, r0, rgb(0x6c7380));          // quai, le long de l'eau (avant : tourné de 90°, il traversait la piste)

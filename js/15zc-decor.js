@@ -120,8 +120,8 @@ if (typeof CROWD_U !== 'undefined') CROWD_U.uFlash = { value: 0 };
 {
   const bc = typeof buildCrowd === 'function' ? buildCrowd : null;
   if (bc) buildCrowd = function (arr) {
-    const m = bc(arr), ob = m.material.onBeforeCompile;
-    m.material.onBeforeCompile = (sh) => {
+    const m = bc(arr), mat = m.userData.mat || m.material, ob = mat.onBeforeCompile;          // refonte R15 : un groupe de morceaux qui partagent la matière
+    mat.onBeforeCompile = (sh) => {
       ob(sh); sh.uniforms.uFlash = CROWD_U.uFlash;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFlash;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING_COLOR\nif (uFlash > 0.0) { float fh = fract(sin(dot(vec3(instanceMatrix[3].xz, floor(uTime * 5.0)), vec3(12.9898, 78.233, 37.719))) * 43758.5453); if (fh > 1.0 - 0.004 * uFlash && position.y > 0.6) vColor.xyz = vec3(9.0); }\n#endif');

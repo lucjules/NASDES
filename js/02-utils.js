@@ -13,6 +13,13 @@ const S2L = new Float32Array(1025); for (let i = 0; i <= 1024; i++) { const x = 
 const lin = (x) => S2L[Math.round(clamp(x, 0, 1) * 1024)];
 const linArr = (a) => { const o = new Float32Array(a.length); for (let i = 0; i < a.length; i++) o[i] = lin(a[i]); return o; };
 const srgbTex = (t) => { t.colorSpace = THREE.SRGBColorSpace; return t; };          // textures dessinées (canvas) : couleurs sRGB
+/* refonte R15 : anisotropie des textures dessinées selon le niveau graphique (avant : 4 partout) ; Game.applyQuality la règle (GFX_LV.aniso) */
+const AnisoTex = (() => {
+  const set = new Set(); let n = 4;
+  const add = (t) => { t.anisotropy = n; set.add(t); t.addEventListener('dispose', () => set.delete(t)); return t; };          // une texture jetée (livrée d'une voiture remplacée) sort du registre
+  const level = (k) => { k = Math.max(1, k | 0); if (k === n) return; n = k; for (const t of set) { t.anisotropy = n; t.needsUpdate = true; } };
+  return { add, level, get n() { return n; }, get count() { return set.size; } };
+})();
 const LUX = Math.PI;          // les lumières n'ont plus le facteur π implicite de l'ancien moteur
 function hash2(a, b) {
   let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0;

@@ -207,10 +207,10 @@ function buildTheme(B, S, parent) {
     }
   } else if (th === 'sea') {                                     // mer le long de la grande ligne droite, plage, rochers, palmiers
     const f = Track.frame(0, {}), dist = shoreDist(f, 70), cx = f.x - f.lx * (dist + 3000), cz = f.z - f.lz * (dist + 3000);
-    const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 6000), new THREE.MeshStandardMaterial({ color: 0x1f6fa3, roughness: 0.18, metalness: 0.05 }));
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 6000, 16, 12), new THREE.MeshStandardMaterial({ color: 0x1f6fa3, roughness: 0.18, metalness: 0.05 }));
     sea.rotation.x = -Math.PI / 2; sea.rotation.z = Math.atan2(-f.lz, f.lx) - Math.PI / 2;          // grand côté le long de la ligne droite
     sea.position.set(cx, -0.25, cz); sea.userData.noLift = true; parent.add(sea);          // (avant : cette ligne était restée dans le commentaire ci-dessus : pas de mer du tout)
-    const sand = new THREE.Mesh(new THREE.PlaneGeometry(9000, 50), new THREE.MeshLambertMaterial({ color: 0xe8d6a8 })); sand.rotation.x = -Math.PI / 2; sand.rotation.z = sea.rotation.z;
+    const sand = new THREE.Mesh(new THREE.PlaneGeometry(9000, 50, 16, 1), new THREE.MeshLambertMaterial({ color: 0xe8d6a8 })); sand.rotation.x = -Math.PI / 2; sand.rotation.z = sea.rotation.z;
     sand.position.set(f.x - f.lx * (dist + 20), -0.22, f.z - f.lz * (dist + 20)); parent.add(sand);
     const ROCK = [rgb(0x8a8378), rgb(0x9a9284), rgb(0x7b756c)], TRUNK = rgb(0x8b6a43), PALM = rgb(0x2f8f46), DODE = new THREE.DodecahedronGeometry(1, 0);
     for (let i = 0; i < N; i += step) {

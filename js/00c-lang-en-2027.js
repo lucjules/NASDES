@@ -624,4 +624,6 @@ Object.assign(I18N.en, {
   "Un tour éclair, le suivant moins : rythme en dents de scie": "One lightning lap, a slower one next: a see-saw pace",
   "Pénalité de {s} s ({w}) : ajoutée à ton temps": "{s} s penalty ({w}): added to your time",
   "{d} sur le plan": "{d} vs plan",
+  "Affichage interrompu": "Display interrupted",
+  "La carte graphique s'est réinitialisée. La course est en pause ; l'image revient d'elle-même dans un instant. Sinon, recharge la page.": "The graphics card was reset. The race is paused; the picture will come back by itself in a moment. If it doesn't, reload the page.",
 });

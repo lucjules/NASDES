@@ -67,15 +67,18 @@ const BCam = {
 
 /* ---------- replay : on enregistre la position de chaque voiture 15 fois par seconde, puis on la rejoue (vitesse, caméras, réalisateur automatique) ---------- */
 const Replay = (() => {
-  const STEP = 1 / 15, NV = 6, CHUNK = 900, MAXN = 15 * 60 * 25;                  // 1 minute par bloc ; on garde les 25 dernières minutes (audit 6 : avant, plus rien après 25 min, donc pas l'arrivée des courses longues)
+  const STEP = 1 / 15, NV = 6, CHUNK = 900, MAXMIN = 25;                  // 1 minute par bloc ; on garde au plus les 25 dernières minutes (audit 6 : avant, plus rien après 25 min, donc pas l'arrivée des courses longues)
+  /* refonte R15 : plafond en octets (16 Mo, 8 Mo sur téléphone) : avec un grand plateau, on garde moins de minutes ; le bloc qui sort est réutilisé (avant : un nouveau bloc chaque minute) */
+  const CAP = () => (Gfx.touch() ? 8 : 16) * 1048576;
+  let MAXN = CHUNK * MAXMIN, spare = null;
   let chunks = [], n = 0, ncars = 0, acc = 0, events = [], ev0 = 0, savedGone = [], base = 0;          // R10 : base = secondes déjà sorties du tampon (les temps forts gardent un temps absolu)
   const on = { v: false };
   const P = { t: 0, speed: 1, playing: true, cam: 0, focus: 0, fcar: null, clips: null, ci: 0, done: false, keep: false };          // R10 : clips = suite d'extraits (résumé, ralenti instantané)
   const prev = [], o1 = {};
-  function reset(cars) { chunks = []; n = 0; acc = 0; base = 0; ncars = cars.length; events = []; ev0 = 0; on.v = false; for (let i = 0; i < ncars; i++) prev[i] = { x: 0, z: 0, th: 0, v: 0 }; }
+  function reset(cars) { chunks = []; spare = null; n = 0; acc = 0; base = 0; ncars = cars.length; MAXN = CHUNK * clamp(Math.floor(CAP() / (CHUNK * Math.max(1, ncars) * NV * 4)), 5, MAXMIN); events = []; ev0 = 0; on.v = false; for (let i = 0; i < ncars; i++) prev[i] = { x: 0, z: 0, th: 0, v: 0 }; }
   function put(cars) {
-    if (n >= MAXN) { chunks.shift(); n -= CHUNK; const d = CHUNK * STEP; base += d; for (const e of events) e.t -= d; events = events.filter((e) => e.t >= 0); }          // la plus vieille minute s'en va
-    const ci = (n / CHUNK) | 0; if (!chunks[ci]) chunks[ci] = new Float32Array(CHUNK * ncars * NV);
+    if (n >= MAXN) { spare = chunks.shift(); n -= CHUNK; const d = CHUNK * STEP; base += d; for (const e of events) e.t -= d; events = events.filter((e) => e.t >= 0); }          // la plus vieille minute s'en va
+    const ci = (n / CHUNK) | 0; if (!chunks[ci]) { const sz = CHUNK * ncars * NV; chunks[ci] = spare && spare.length === sz ? spare : new Float32Array(sz); spare = null; }
     const o0 = (n % CHUNK) * ncars * NV, ch = chunks[ci];
     for (let i = 0; i < ncars; i++) { const c = cars[i], o = o0 + i * NV; ch[o] = c.x; ch[o + 1] = c.z; ch[o + 2] = c.th; ch[o + 3] = c.gone ? 0 : 1; ch[o + 4] = c.visRoll || 0; ch[o + 5] = c.visLift || 0; }
     n++;
@@ -156,8 +159,9 @@ const Replay = (() => {
     }
     direct(G);
   }
-  const bytes = () => chunks.reduce((a, c) => a + (c ? c.byteLength : 0), 0);          // R10 : mémoire du tampon, bornée à MAXN images (25 min)
-  return { on, P, STEP, MAXN, reset, record, evt, start, stop, seek, update, available, now, clipGo, get abs() { return base + now(); }, get base() { return base; }, get bytes() { return bytes(); }, get cap() { return MAXN * ncars * NV * 4; }, get n() { return n; }, get length() { return length(); }, get events() { return events; } };
+  const bytes = () => chunks.reduce((a, c) => a + (c ? c.byteLength : 0), 0) + (spare ? spare.byteLength : 0);          // R10 : mémoire du tampon, bornée à MAXN images (25 min au plus ; R15 : et au plafond en octets)
+  const mem = () => ({ bytes: bytes(), cap: MAXN * ncars * NV * 4, budget: CAP(), minutes: n * STEP / 60, maxMin: MAXN / CHUNK, events: events.length });          // refonte R15 : banc tools/harness/memoire.js
+  return { on, P, STEP, get MAXN() { return MAXN; }, mem, reset, record, evt, start, stop, seek, update, available, now, clipGo, get abs() { return base + now(); }, get base() { return base; }, get bytes() { return bytes(); }, get cap() { return MAXN * ncars * NV * 4; }, get n() { return n; }, get length() { return length(); }, get events() { return events; } };
 })();
 
 /* ---------- mode photo : caméra libre en orbite autour d'une voiture, capture en PNG ---------- */
