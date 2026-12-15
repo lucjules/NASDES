@@ -1,0 +1,60 @@
+R11 · bancs de non-régression (instantané du code R11, comparé à R10)
+
+--- journal
+[17:54:55] debut
+[17:55:53] garage fr 0
+[17:56:28] garage en 0
+[17:56:28] debut
+[18:01:03] races 0
+[18:03:10] determinism 0
+[18:03:17] real 0
+[18:03:17] fin
+[18:03:44] savemig 1  (banc à corriger : voir plus bas ; repassé : 0)
+[18:04:28] nav fr 0
+[18:05:13] nav en 0
+[18:20:34] ui fr 0
+[18:20:34] TOUTFINI
+
+--- races.js
+40 courses · erreurs : 0 · non finies : 0
+races.json : identique à R10 octet pour octet
+
+--- determinism.js
+stock · short : identiques · durée 85.32 / 85.32 s
+stock · road : identiques · durée 137.95 / 137.95 s
+truck · dirt : identiques · durée 103.50 / 103.50 s
+gt · col : identiques · durée 131.03 / 131.03 s
+gp · riviera : identiques · durée 135.58 / 135.58 s
+kart · kart2 : identiques · durée 121.42 / 121.42 s
+proto · sarthe : identiques · durée 226.63 / 226.63 s
+rx · rx2 : identiques · durée 83.08 / 83.08 s
+derby · derbyarena : identiques · durée 189.33 / 189.33 s
+indy · super : identiques · durée 119.98 / 119.98 s
+10 identiques, 0 différentes
+
+--- real-bench.js
+Réaliste : 0 discipline(s) avec un écart > 10 %
+Dimensions hors ±10 % : retro (L -11 %, l -2 %), derby (L -13 %, l -2 %), mower (L 0 %, l 16 %)
+real.json : identique à R10
+
+--- garage fr / en
+fr : TOUT PASSE (A à E) · en : TOUT PASSE (A à D) · détail : garage-fr.txt, garage-en.txt
+
+--- savemig (après correction du banc : gants glv = -1 et gst = 0 ajoutés à leur valeur par défaut, absents de la v3 de référence)
+carriere.json   ok · 1 carrière(s) · dc {"team":1,"years":2,"recog":34,"legacy":{"owner":null,"mgr":false,"story":"","from":3}}
+histoire.json   ok · 1 carrière(s) · dc {"team":1,"years":2,"recog":35,"legacy":{"owner":null,"mgr":false,"story":"hmxmav7aae8a9","from":4}}
+manager.json    ok · 1 carrière(s) · dc {"team":1,"years":2,"recog":35,"legacy":{"owner":null,"mgr":true,"story":"","from":3}}
+patron.json     ok · 1 carrière(s) · dc {"team":1,"years":2,"recog":35,"legacy":{"owner":{"name":"Equipe Test","since":4,"mate":3},"mgr":false,"story":"","from":3}}
+reglages.json   ok · 0 carrière(s) 
+toutes les sauvegardes passent
+
+--- nav-fr
+TOUT PASSE · 44 s
+
+--- nav-en
+TOUT PASSE · 45 s
+
+--- ui fr
+ #tGar~1 → 52 boutons
+Clics : 425 · chemins en erreur : 0 · boutons sans nom : 0
+(R10 : 457 clics, #tGar → 68 boutons. Le panneau Personnaliser a maintenant 133 boutons au lieu de 119, mais la carte de collection allonge la colonne de droite : 52 sont visibles sans défiler au lieu de 68. Le banc ne clique que les boutons visibles.)

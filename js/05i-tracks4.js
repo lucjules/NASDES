@@ -130,7 +130,7 @@ Object.assign(THEMES3, {
     const { N, LV, MAX, rnd, put, outer, inner, free, clear, BOX, CYL, SPH, CONE, yaw, ds, parent, B2, S } = c, SEA = Feat4.sea;
     const WALL = [0xf3e6cf, 0xe8c9a0, 0xf2d4c2, 0xdfe7ea, 0xf5efe3, 0xe9b98f, 0xf0dcb4].map(rgb), ROOF = [rgb(0xb5562e), rgb(0xa84d2a)], WIN = rgb(0x2f3a48), SHUT = [0x2f7a5a, 0x2a5f8f, 0x8f3a2a].map(rgb);
     const land = (p, m) => seaDist(p[0], p[2]) < SEA.d0 - (m || 6);
-    { const g = new THREE.PlaneGeometry(4000, 4000), sea = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x2b7ea6, roughness: 0.16, metalness: 0.08 }));          // la mer
+    { const g = new THREE.PlaneGeometry(4000, 4000, 8, 8), sea = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x2b7ea6, roughness: 0.16, metalness: 0.08 }));          // la mer
       sea.rotation.x = -Math.PI / 2; sea.position.set(SEA.x + SEA.nx * (SEA.d0 + 1998), -0.55, SEA.z + SEA.nz * (SEA.d0 + 1998)); sea.rotation.z = Math.atan2(-SEA.nz, SEA.nx); sea.userData.noLift = true; parent.add(sea); }
     const tx = -SEA.nz, tz = SEA.nx, ry = Math.atan2(SEA.nx, SEA.nz), qx = SEA.x + SEA.nx * (SEA.d0 + 1), qz = SEA.z + SEA.nz * (SEA.d0 + 1);
     put(BOX, qx, -0.2, qz, 900, 1.7, 3, ry, rgb(0xd8cfbf), B2);          // quai

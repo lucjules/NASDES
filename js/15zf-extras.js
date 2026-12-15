@@ -9,22 +9,22 @@
      « Résultats ▸ », Entrée ou Échap passent directement au tableau des résultats.
    ===================================================================== */
 const Skid = (() => {
-  const N = 1800;                              // segments en réserve (2 par roue et par mètre de glissade, environ)
-  let mesh = null, pos, col, wr = 0, lo = 1e9, hi = -1;
+  const N = 1800, N_LOW = 600;                 // segments en réserve (2 par roue et par mètre de glissade, environ) ; refonte R15 : 600 en Ultra bas et Bas
+  let mesh = null, pos, col, wr = 0, lo = 1e9, hi = -1, cap = N, used = 0;          // used : segments déjà écrits (seuls ceux-là sont dessinés ; avant, les 1 800 l'étaient dès le départ)
   const pj = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 };
   function init(scene) {
     if (mesh) { if (!mesh.parent) scene.add(mesh); return; }
     const geo = new THREE.BufferGeometry(); pos = new Float32Array(N * 12); col = new Float32Array(N * 16);
     const ind = new Uint16Array(N * 6);
     for (let i = 0; i < N; i++) { const v = i * 4, k = i * 6; ind[k] = v; ind[k + 1] = v + 1; ind[k + 2] = v + 2; ind[k + 3] = v + 2; ind[k + 4] = v + 1; ind[k + 5] = v + 3; }
-    geo.setIndex(new THREE.BufferAttribute(ind, 1));
+    geo.setIndex(new THREE.BufferAttribute(ind, 1)); geo.setDrawRange(0, 0); used = 0;
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
     geo.setAttribute('color', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage));
-    mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));          // refonte R15 : une passe (traces à plat : l'ordre des deux faces ne compte pas ; avant : deux appels)
     mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.name = 'skidMarks'; mesh.userData.noLift = true;
     scene.add(mesh);
   }
-  function clear() { if (!mesh) return; col.fill(0); wr = 0; lo = 0; hi = N - 1; }
+  function clear() { if (!mesh) return; col.fill(0); wr = 0; lo = 0; hi = N - 1; used = 0; mesh.geometry.setDrawRange(0, 0); }
   /* hauteur du sol sous un point de la piste (relèvement, relief) ; null hors de l'asphalte et des bas-côtés */
   function ground(x, z, hint) {
     Track.project(x, z, pj, hint);
@@ -36,10 +36,11 @@ const Skid = (() => {
     pos[o] = a.x + px; pos[o + 1] = a.y; pos[o + 2] = a.z + pz; pos[o + 3] = a.x - px; pos[o + 4] = a.y; pos[o + 5] = a.z - pz;
     pos[o + 6] = b.x + px; pos[o + 7] = b.y; pos[o + 8] = b.z + pz; pos[o + 9] = b.x - px; pos[o + 10] = b.y; pos[o + 11] = b.z - pz;
     for (let k = 0; k < 4; k++) { col[q + k * 4] = r; col[q + k * 4 + 1] = g; col[q + k * 4 + 2] = bl; col[q + k * 4 + 3] = k < 2 ? a.a : al; }
-    lo = Math.min(lo, i); hi = Math.max(hi, i); wr = (wr + 1) % N;
+    lo = Math.min(lo, i); hi = Math.max(hi, i); wr = (wr + 1) % cap; if (i + 1 > used) { used = i + 1; mesh.geometry.setDrawRange(0, used * 6); }
   }
   function update(G) {
     if (!mesh) init(G.scene);
+    { const c2 = CarLOD.lv <= 0 ? N_LOW : N; if (c2 !== cap) { cap = c2; if (wr >= cap) wr = 0; if (used > cap) { used = cap; mesh.geometry.setDrawRange(0, used * 6); } } }          // refonte R15 : budget des niveaux bas
     const cp = G.camera.position, dirt = Track.dirt, wet = Weather.wet;
     for (const c of G.cars) {
       if (c.gone) { c._sk = null; continue; }
@@ -390,14 +391,19 @@ const Podium = (() => {
   const G = Game;
   // traces et flammes : après la fumée de chaque image
   const es = G.emitSmoke; G.emitSmoke = function (dt) { const r = es.apply(this, arguments); Skid.update(this); Backfire.update(this, dt); return r; };
-  const or = G.openReplay; if (or) G.openReplay = function () { Skid.clear(); return or.apply(this, arguments); };
+  /* R10 : la surcouche de openReplay (traces effacées) est absorbée par Game.openReplay */
   /* R9 : nouvelle course (traces effacées, podium refermé) dans Game.startRace ; podium à l'arrivée dans Game.updateHud ; Entrée dans Game.onEnter */
   G.extrasStart = function () { Podium.end(); this._podDone = false; this._podPrepT = 0; Skid.clear(); };
   const podOk = (g) => { const sp = g.special; return !Duo.on && !(g.career && g.career.mgr && g.mode === 'career') && (!sp || sp.id === 'endu' || sp.id === 'derby') && (g.fieldN || g.cars.length) >= 3 && !g.practice; };
   /* podium : trois secondes après ton arrivée, à la place du tableau (qui s'affiche ensuite) ; la scène se prépare pendant la course */
+  G.podiumPrepAll = function () { let n = 0; while (podOk(this) && Podium.pending(this) && n++ < 80) Podium.prepStep(this); };          // tout d'un coup, caché par l'écran de chargement (15zk-finitions.js)
   G.podiumTick = function (dt) {
     const R = this.race;
-    if (R.state === 'green' && !Replay.on.v && this.time - (R.greenTime || 0) > 4 && this.time - (this._podPrepT || 0) > 0.25) { this._podPrepT = this.time; if (podOk(this) && Podium.pending(this)) Podium.prepStep(this); }          // au plus une étape par quart de seconde
+    { const ro = $('results').classList.contains('on'); if (ro !== this._resOn) { this._resOn = ro; document.body.classList.toggle('resopen', ro); } }          // l'écran de résultats passe devant l'habillage (une classe : un sélecteur :has recalculait le style de toute la page à chaque image)
+    /* préparation : derrière l'écran de chargement quand il y en a un (podiumPrepAll), sinon sur la grille et pendant le décompte,
+       et pendant le tour de lancement, une étape par quart de seconde ; ce qui reste au départ se fait après les 4 premières secondes de course */
+    const pre = R.state === 'grid' || R.state === 'countdown' || (R.state === 'green' && (R.rolling || R.formation));
+    if ((pre || (R.state === 'green' && this.time - (R.greenTime || 0) > 4)) && !Replay.on.v && this.time - (this._podPrepT || 0) > 0.25) { this._podPrepT = this.time; if (podOk(this) && Podium.pending(this)) Podium.prepStep(this); }
     if (R.state === 'finished' && R.endT > 2.6 && !this._podDone && !Replay.on.v && !this.garageOpen) {
       this._podDone = true;
       if (podOk(this)) { const top = this.order.filter((c) => !c.gone).slice(0, 3); if (top.length === 3) Podium.start(this, top, top.includes(this.player)); }

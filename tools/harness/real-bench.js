@@ -3,10 +3,11 @@
 /* Banc de réalité (plan 2027, lot 2) : pour chaque discipline et chaque mode de conduite, mesure la vraie voiture du joueur
    en course (carPerf du jeu, piste sèche, pneus à température, sans vent ni aspiration) et compare à la fiche REAL (05m-reel.js).
    Mesures : vitesse de pointe, temps de 0 à v, distance d'arrêt depuis v, adhérence latérale (sans dévers), masse, taille.
-   Usage : node tools/harness/real-bench.js [--modes=0,1,2] [--disc=stock,kart] [--out=real.json] [--md=real.md] */
+   Usage : node tools/harness/real-bench.js [--modes=0,1,2] [--disc=stock,kart] [--tol=5] [--out=real.json] [--md=real.md] */
 const L = require('./lib.js'), fs = require('fs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const modes = arg('modes', '0,1,2').split(',').map(Number), only = arg('disc', ''), out = arg('out', ''), md = arg('md', '');
+const TOL = +arg('tol', 5);          // refonte R14 : écart toléré 5 % (avant : 10 %) ; seul le mode Réaliste est tenu aux fiches, Arcade et Simulation sont des réglages de jeu
 (async () => {
   const br = await L.browser();
   const { page, errs } = await L.open(br, 'menu=0&fixedres=1&seed=1', { storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 1, qv: 3 } }) } });
@@ -49,9 +50,9 @@ const modes = arg('modes', '0,1,2').split(',').map(Number), only = arg('disc', '
     lines.push('| ' + r.disc + ' | ' + MODE[r.mode] + ' | ' + c(r.me.v, r.R.v, 0, 'v') + ' | ' + c(r.me.acc, r.R.acc[1], 1, 'acc') + ' (0-' + r.R.acc[0] + ') | ' + c(r.me.brk, r.R.brk[1], 0, 'brk') + ' (' + r.R.brk[0] + '-0) | ' + c(r.me.g, r.R.g, 2, 'g') + ' | ' + c(r.me.m, r.R.m, 0, 'm') + ' | ' + f(r.me.L, 2) + ' × ' + f(r.me.l, 2) + ' / ' + r.R.L + ' × ' + r.R.l + ' | ' + w[0] + ' ' + w[1].toFixed(0) + ' % |');
   }
   console.log(lines.join('\n'));
-  for (const m in worst) { const bad = worst[m].filter((x) => Math.abs(x.e) > 10); console.log('\n' + MODE[m] + ' : ' + bad.length + ' discipline(s) avec un écart > 10 %' + (bad.length ? ' : ' + bad.map((x) => x.disc + ' (' + x.k + ' ' + x.e.toFixed(0) + ' %)').join(', ') : '')); }
-  const dimsBad = (worst[modes[0]] || []).filter((x) => Math.abs(x.dims[0]) > 10 || Math.abs(x.dims[1]) > 10);
-  console.log('Dimensions hors ±10 % : ' + (dimsBad.length ? dimsBad.map((x) => x.disc + ' (L ' + x.dims[0].toFixed(0) + ' %, l ' + x.dims[1].toFixed(0) + ' %)').join(', ') : 'aucune'));
+  for (const m in worst) { const bad = worst[m].filter((x) => Math.abs(x.e) > TOL); console.log('\n' + MODE[m] + ' : ' + bad.length + ' discipline(s) avec un écart > ' + TOL + ' %' + (bad.length ? ' : ' + bad.map((x) => x.disc + ' (' + x.k + ' ' + x.e.toFixed(0) + ' %)').join(', ') : '')); }
+  const dimsBad = (worst[modes[0]] || []).filter((x) => Math.abs(x.dims[0]) > TOL || Math.abs(x.dims[1]) > TOL);
+  console.log('Dimensions hors ±' + TOL + ' % : ' + (dimsBad.length ? dimsBad.map((x) => x.disc + ' (L ' + x.dims[0].toFixed(0) + ' %, l ' + x.dims[1].toFixed(0) + ' %)').join(', ') : 'aucune'));
   if (errs.length) console.log('ERREURS', errs);
   if (out) fs.writeFileSync(out, JSON.stringify(rows, null, 1));
   if (md) fs.writeFileSync(md, lines.join('\n') + '\n');

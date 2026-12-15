@@ -1,0 +1,30 @@
+Bancs de non-régression du lot R13 · instantané du code R13 final (commit 19d659b), comparé au code R12 (commit fe2f366)
+Sorties brutes : races.log, determinism.log, determinism-long.log, real.log, savemig.log, nav-fr.log, nav-en.log, ui-fr.log
+
+races.js (40 courses, 3 tours, pilote automatique)
+  40 courses · erreurs : 0 · non finies : 0 · abandons : 0 (R12 : 0)
+  races.json : différent de R12 sur les 40 courses (temps au tour, places) ; attendu, l'IA conduit autrement
+
+determinism.js (10 courses jouées deux fois dans la même page)
+  10 identiques, 0 différentes
+  (première chaîne, avant le correctif du frein de parking : 9 identiques, 1 différente, « indy · super »)
+
+determinism.js --laps=5 (fe:city, gt:road, stock:inter, gp:riviera, indy:super, proto:sarthe)
+  6 identiques, 0 différentes (de 198 à 525 s de course)
+
+ai-bench.js, partie 3 (même graine jouée deux fois, 5 courses)
+  5 identiques, 0 différentes
+
+real-bench.js (modes Arcade, Simulation, Réaliste ; tolérance 10 % de l'époque)
+  real.json identique à celui du code R12, octet pour octet : les performances des voitures ne changent pas
+  Réaliste : 0 discipline avec un écart > 10 % ; dimensions hors ±10 % : retro, derby, mower (corrigées en R14)
+
+save-migration.js
+  toutes les sauvegardes passent
+
+nav.js (clavier et manette)
+  français : TOUT PASSE · 40 s
+  anglais  : TOUT PASSE · 40 s
+
+ui.js (français)
+  Clics : 425 · chemins en erreur : 0 · boutons sans nom : 0

@@ -35,7 +35,7 @@ const Kart2 = (() => {
       S.makeScale(w / 0.34, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x, r, z)); B.addGeo(wheelG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0);
       S.makeScale(w / 0.36, r * 0.62 / 0.2, r * 0.62 / 0.2).premultiply(M.makeTranslation(x, r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && L < 3 ? hub : dark), 0);
       if (L >= 2) { const sx = Math.sign(x); B.addGeo(new THREE.CylinderGeometry(r * 0.28, r * 0.28, 0.05, seg).rotateZ(Math.PI / 2), M.makeTranslation(x + sx * (w / 2 - 0.02), r, z), () => alu, 0); }
-      WHEEL_LOG.push({ x: x + Math.sign(x) * w * 0.5, y: r, z, r: r * 0.5, w, tr: r, xi: x - Math.sign(x) * w * 0.5 });
+      WHEEL_LOG.push({ x: x + Math.sign(x) * w * 0.5, y: r, z, r: r * 0.5, w, tr: r, xi: x - Math.sign(x) * w * 0.5 }); CarFinish.tyreBand(B, x + Math.sign(x) * w * 0.5, r, z);
     };
     // --- châssis en tubes (32 mm), plancher, essieux
     for (const sx of [-1, 1]) {
@@ -156,7 +156,13 @@ const KartDyn = (() => {
 
 {
   const cp = carPerf;
-  carPerf = function (car, out) { const o = cp.apply(this, arguments); if (car.kind === 'kart') KartDyn.perf(car, o); return o; };
+  /* les voitures sont réutilisées d'une course à l'autre : hors kart, on efface les réglages du kart (sinon une GT courue
+     après un kart garderait des freins arrière seuls et le frottement de l'essieu) */
+  carPerf = function (car, out) {
+    const o = cp.apply(this, arguments);
+    if (car.kind === 'kart') KartDyn.perf(car, o); else if (car.kBias != null) { car.kBal = car.kLift = 0; car.kScrub = 1; car.kBias = null; }
+    return o;
+  };
   const sc = syncCar;
   syncCar = function (car) { const r = sc.apply(this, arguments); if (car.kind === 'kart') KartDyn.pose(car); else if (car._kPose) { car.pivot.position.x = car.pivot.position.y = 0; car._kPose = false; } return r; };
 }

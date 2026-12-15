@@ -31,7 +31,7 @@ const SETUP_DEF = [
   { key: 'df', label: 'Appui aérodynamique', hint: 'Plus d\'appui : adhérence en virage, mais moins de vitesse de pointe' },
   { key: 'press', label: 'Pression des pneus', hint: 'Haute : moins d\'usure et de traînée, moins d\'adhérence ; basse : l\'inverse' },
   { key: 'camber', label: 'Carrossage', hint: 'Plus de carrossage : adhérence en virage, mais usure et chauffe en plus' },
-  { key: 'bal', label: 'Équilibre', hint: 'Sous-vireur (−) : stable ; sur-vireur (+) : vif mais la voiture décroche plus tôt' },
+  { key: 'bal', label: 'Équilibre', hint: 'Sous-vireur (−) : stable ; survireur (+) : vif mais la voiture décroche plus tôt' },
   { key: 'stiff', label: 'Raideur de suspension', hint: 'Raide : réponse plus vive, usure plus forte ; souple : plus de confort' },
   { key: 'bias', label: 'Répartition des freins', hint: 'Vers l\'arrière (+) : plus de freinage mais voiture instable' },
   { key: 'gear', label: 'Rapports de boîte', hint: 'Longs (+) : vitesse de pointe ; courts (−) : accélération' }

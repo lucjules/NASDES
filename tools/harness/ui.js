@@ -2,6 +2,8 @@
 'use strict';
 /* Banc d'interface (méthode de l'audit 7) : depuis l'accueil, clique chaque bouton visible, puis chaque bouton de l'écran obtenu
    (profondeur 2, la page est rechargée avant chaque chemin). Relève les erreurs JavaScript et les boutons sans nom accessible.
+   En anglais, relève aussi les textes sans traduction rencontrés (I18N.missing, refonte R16). Avec --mobile=1 (téléphone en paysage,
+   écran tactile), chaque bouton est touché (touchscreen.tap) et non cliqué à la souris (refonte R16).
    Usage : node tools/harness/ui.js [--lang=fr|en] [--depth=2] [--mobile=1] [--save=fichier.json (sauvegarde à charger)] */
 const L = require('./lib.js'), fs = require('fs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
@@ -17,12 +19,12 @@ async function clickKey(page, key) {
     const els = [...document.querySelectorAll('[role=button],[role=tab],button,.btn')].filter(vis), seen = {};
     for (const e of els) { const txt = (e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40); const base = e.id ? '#' + e.id : txt; const k = base + '~' + (seen[base] = (seen[base] || 0) + 1); if (k === key) { e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; } }
     return null;
-  }, [key]).then(async (xy) => { if (!xy) return false; await page.mouse.click(xy[0], xy[1]); return true; });
+  }, [key]).then(async (xy) => { if (!xy) return false; if (mobile) await page.touchscreen.tap(xy[0], xy[1]); else await page.mouse.click(xy[0], xy[1]); return true; });          // R16 : au téléphone, un vrai appui tactile
 }
 (async () => {
   let br = await L.browser(); const storage = saveFile ? { 'ovalia.save.v3': fs.readFileSync(saveFile, 'utf8') } : { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 1, qv: 3 }, meta: { tuto: 1 } }) };
   const opts = { locale: lang === 'en' ? 'en-US' : 'fr-FR', storage, viewport: mobile ? { width: 844, height: 390 } : { width: 1280, height: 720 }, touch: mobile, mobile };
-  let clicks = 0, errors = [], unnamed = new Set();
+  let clicks = 0, errors = [], unnamed = new Set(); const missing = new Map();
   async function run(path) {
     let ctx = null, errs = [];
     try {
@@ -31,6 +33,7 @@ async function clickKey(page, key) {
       for (const k of path) { const ok = await clickKey(page, k); clicks++; if (!ok) { await ctx.close(); return null; } await page.waitForTimeout(250); }
       const list = await page.evaluate(LIST);
       for (const b of list) if (!b.name) unnamed.add(path.concat(b.k).join(' > '));
+      for (const m of await page.evaluate(() => (typeof I18N !== 'undefined' && I18N.missing ? [...I18N.missing] : []))) if (!missing.has(m)) missing.set(m, path.join(' > ') || 'accueil');
       if (errs.length) errors.push({ path: path.join(' > '), errs: errs.slice(0, 3) });
       await ctx.close();
       return list;
@@ -51,6 +54,7 @@ async function clickKey(page, key) {
   console.log('\nClics : ' + clicks + ' · chemins en erreur : ' + errors.length + ' · boutons sans nom : ' + unnamed.size);
   for (const e of errors.slice(0, 20)) console.log('ERREUR', e.path, '→', e.errs[0]);
   for (const u of [...unnamed].slice(0, 10)) console.log('SANS NOM', u);
+  if (lang === 'en') { console.log('Textes sans traduction : ' + missing.size); for (const [m, w] of [...missing].slice(0, 40)) console.log('SANS TRADUCTION', JSON.stringify(m.slice(0, 100)), '←', w); }
   await br.close(); L.close();
   process.exit(errors.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

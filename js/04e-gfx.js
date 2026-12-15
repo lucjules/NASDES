@@ -6,14 +6,15 @@
    Les voitures ont plusieurs niveaux de détail (formes arrondies).
    ===================================================================== */
 const GFX_NAMES = ['Auto', 'Ultra bas', 'Bas', 'Moyen', 'Haut', 'Hyper', 'Hyper Max'];
-/* ce que fait chaque niveau (1 à 6) : résolution maximale, effets (Look), détail du décor, détail des voitures */
+/* ce que fait chaque niveau (1 à 6) : résolution maximale, effets (Look), détail du décor, détail des voitures ;
+   aniso (refonte R15) : filtrage anisotrope des textures, borné par la carte graphique (avant : 4 à tous les niveaux) */
 const GFX_LV = [null,
-  { ratio: 0.6, look: 0, scen: -1, lod: 0, ultra: true },          // Ultra bas (OVALIA 3) : ni gradins, ni arbres, ni décor de lieu
-  { ratio: 0.8, look: 0, scen: 0, lod: 0 },
-  { ratio: 1.25, look: 1, scen: 1, lod: 1 },
-  { ratio: 2, look: 2, scen: 2, lod: 2 },
-  { ratio: 2, look: 3, scen: 3, lod: 3 },
-  { ratio: 2, look: 4, scen: 3, lod: 3, ss: 1.5 }          // Hyper Max : suréchantillonnage (image ultra nette)
+  { ratio: 0.6, look: 0, scen: -1, lod: 0, ultra: true, aniso: 1 },          // Ultra bas (OVALIA 3) : ni gradins, ni arbres, ni décor de lieu
+  { ratio: 0.8, look: 0, scen: 0, lod: 0, aniso: 2 },
+  { ratio: 1.25, look: 1, scen: 1, lod: 1, aniso: 4 },
+  { ratio: 2, look: 2, scen: 2, lod: 2, aniso: 8 },
+  { ratio: 2, look: 3, scen: 3, lod: 3, aniso: 16 },
+  { ratio: 2, look: 4, scen: 3, lod: 3, ss: 1.5, aniso: 16 }          // Hyper Max : suréchantillonnage (image ultra nette)
 ];
 const CarLOD = { lv: 2 };
 

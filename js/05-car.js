@@ -11,7 +11,7 @@ const DIGITS = (() => {   // atlas 10x10 des numéros 0-99, généré par canvas
     const cx = (n % 10) * cell + cell / 2, cy = Math.floor(n / 10) * cell + cell / 2 + 3;
     g.strokeText(String(n), cx, cy); g.fillText(String(n), cx, cy);
   }
-  const tex = srgbTex(new THREE.CanvasTexture(c)); tex.anisotropy = 4; return tex;
+  return AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
 })();
 const decalMat = new THREE.MeshBasicMaterial({ map: DIGITS, transparent: true, alphaTest: 0.35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 const carMat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -38,11 +38,15 @@ const ENGINE_AT = { kart: [-0.37, 0.38, -0.35], mower: [0, 0.75, 0.55], f1: [0, 
   monster: [0, 2.2, 1.3], sprint: [0, 1.05, 1.3], midget: [0, 0.95, 0.95], legends: [0, 0.95, 1.1], smod: [0, 1.05, 1.4], truck: [0, 1.3, 1.9] };
 const engineAt = (car) => ENGINE_AT[car.kind] || [0, 0.9, 1.7];
 let HEAD_LOG = null;          // position du casque du pilote, notée à la construction de la carrosserie (vue cockpit)
-const VEH_DIM = { kart: [1.85, 1.4, 150], mower: [2.05, 1.45, 220], midget: [3.3, 1.9, 450], legends: [3.5, 1.95, 550], smod: [4.0, 2.1, 650], rx: [4.2, 2.0, 1000], mod: [4.3, 2.2, 900], sprint: [4.3, 2.3, 600], monster: [5.1, 3.4, 2000] };
+/* longueur, largeur (m) de la boîte de collision, masse minimale (kg). Refonte R14 : boîtes aux dimensions des fiches REAL (05m-reel.js) ;
+   avant, la berline d'époque, la monoplace d'ovale, la voiture de drift et celle du derby prenaient la boîte par défaut (4,80 × 1,96 m) */
+const VEH_DIM = { kart: [1.85, 1.4, 150], mower: [2.05, 1.25, 220], midget: [3.05, 1.65, 420], legends: [3.5, 1.95, 550], smod: [4.0, 2.1, 650], rx: [4.2, 1.9, 1000], mod: [4.3, 2.2, 900], sprint: [4.3, 1.96, 600], monster: [5.2, 3.6, 2000],
+  vintage: [5.4, 2.0, 700], indy: [5.2, 1.97, 700], drift: [4.5, 1.95, 700], derby: [5.5, 2.0, 700] };
 /* marche arrière la plus rapide (m/s) : avant, 43 km/h pour tous ; un kart n'en a pas en vrai (le pilote pousse) : on garde un petit recul */
 const VEH_REV = { kart: 2.5, mower: 2.5, midget: 4, sprint: 4, smod: 4, monster: 5 };
 /* empattement (m) : un kart braque bien plus court qu'une voiture */
-const VEH_WB = { kart: 1.05, mower: 1.3, midget: 2.1, legends: 2.2, sprint: 2.2, smod: 2.6, rx: 2.55, mod: 2.7, monster: 3.2 };
+const VEH_WB = { kart: 1.05, mower: 1.3, midget: 1.9, legends: 1.85, sprint: 2.2,          // R14 : midget 76 pouces au plus, legends 73 pouces (avant 2,1 et 2,2 m)
+  smod: 2.6, rx: 2.55, mod: 2.7, monster: 3.2 };
 function setVehDim(car, kind) { const d = VEH_DIM[kind]; car.hl = (d ? d[0] : CFG.car.length) / 2; car.hw = (d ? d[1] : CFG.car.width) / 2; car.minMass = d ? d[2] : 700; car.revMax = VEH_REV[kind] || 7; car.wb = VEH_WB[kind] || CFG.car.wheelbase; }
 const carInertia = (car) => car.mass * ((car.hl || CFG.car.length / 2) ** 2 + (car.hw || CFG.car.width / 2) ** 2) / 3;      // rectangle plein : m·(L² + l²)/12
 
@@ -80,9 +84,9 @@ function buildCarGeometry(bodyHex, accentHex, lv) {
   // roues + enjoliveurs
   const flank = [0.1, 0.1, 0.12];
   for (const sx of [-1, 1]) for (const sz of [1.5, -1.5]) {
-    B.addGeo(wheelG(), M.makeTranslation(sx * 0.86, 0.33, sz), (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0);       // pneu rond (10 pans), flanc un peu plus clair
-    B.addGeo(rimG(), M.makeTranslation(sx * 0.94, 0.33, sz), (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0);              // jante
-    rimSpokes(B, M, sx * 1.12, 0.33, sz, 0.2, hub); WHEEL_LOG.push({ x: sx * 1.1, y: 0.33, z: sz, r: 0.17, xi: sx * 0.69 });          // Hyper : rayons ; position du disque de frein
+    B.addGeo(wheelG(), M.makeTranslation(sx * 0.86, 0.33, sz), (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0);       // pneu rond (10 pans), flanc un peu plus clair ; R14 : jante au ras du pneu (avant : 9 cm en dehors), 2,08 m hors tout
+    B.addGeo(rimG(), M.makeTranslation(sx * 0.86, 0.33, sz), (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0);              // jante
+    rimSpokes(B, M, sx * 1.045, 0.33, sz, 0.2, hub); WHEEL_LOG.push({ x: sx * 1.02, y: 0.33, z: sz, r: 0.17, xi: sx * 0.69 }); CarFinish.tyreBand(B, sx * 1.03, 0.33, sz);          // Hyper : rayons ; position du disque de frein
   }
   // aileron, lame avant, feux
   if (wg !== 3) B.addGeo(new THREE.BoxGeometry(1.8, 0.07, 0.42), M.makeTranslation(0, wy, -2.2), () => acc, 0, 1);       // pièce 1 : aileron
@@ -100,6 +104,14 @@ function buildCarGeometry(bodyHex, accentHex, lv) {
   }
   B.addGeo(new THREE.BoxGeometry(0.5, 0.05, 0.7), M.makeTranslation(0, 0.76, 1.5), () => dark, 0);
   B.addGeo(new THREE.BoxGeometry(0.9, 0.04, 0.16), M.makeTranslation(0, 1.36, 0.28), () => acc, 0);          // petit déflecteur de toit
+  if (CarLOD.lv >= 1) {          // R12 : calandre, diffuseur à ailettes, volets de toit, montants de pare-brise, filet de fenêtre côté pilote, écrous centraux
+    B.addGeo(new THREE.BoxGeometry(1.0, 0.14, 0.03), M.makeTranslation(0, 0.37, 2.43), () => dark, 0, 2);
+    for (let k = -2; k <= 2; k++) B.addGeo(new THREE.BoxGeometry(0.018, 0.14, 0.4), M.makeTranslation(k * 0.32, 0.25, -2.25), () => dark, 0);
+    for (const sx of [-1, 1]) B.addGeo(new THREE.BoxGeometry(0.42, 0.008, 0.26), M.makeTranslation(sx * 0.2, 1.312, -0.62), () => dark, 0);
+    for (const sx of [-1, 1]) CarFinish.bar(B, [sx * 0.78, 0.84, 0.72], [sx * 0.625, 1.29, 0.17], 0.045, dark);
+    for (let k = 0; k < 5; k++) CarFinish.bar(B, [0.79, 0.9, -0.1 - k * 0.16], [0.675, 1.22, -0.1 - k * 0.16], 0.012, dark);
+    CarFinish.bar(B, [0.74, 1.06, -0.06], [0.74, 1.06, -0.78], 0.012, dark);
+  }
   helmet(B, 0.36, 1.03, -0.3, 1, acc);                                                                         // Hyper : pilote casqué (vu à travers les vitres)
   return B.build();
 }
@@ -156,7 +168,7 @@ class Car {
     this.y = 0; this.vp = 0; this.vr = 0; this.dp = 0; this.dr = 0; this.visInit = false;
     this.group = new THREE.Group(); this.group.rotation.order = 'YXZ';
     this.pivot = new THREE.Group(); this.pivot.rotation.order = 'YXZ'; this.group.add(this.pivot);
-    this.geo = buildCarGeometry(this.color, this.accent);
+    CarFinish.begin('stock', this.comp); try { this.geo = CarFinish.prep(buildCarGeometry(this.color, this.accent)); } finally { CarFinish.end(); }
     this.restPos = this.geo.attributes.position.array.slice(); this.baseCol = this.geo.attributes.color.array.slice();
     this.dentAmt = new Float32Array(this.geo.attributes.position.count);
     this.bodyMesh = new THREE.Mesh(this.geo, carMat);
@@ -180,7 +192,7 @@ class Car {
     this.outT = 0; this.stillT = 0; this.scrapeSpd = 0; this.smokeAcc = 0; this.pend.length = 0; this.dents = 0; this.hitCool = 0;
     const pa = this.geo.attributes.position, ca = this.geo.attributes.color;
     pa.array.set(this.restPos); ca.array.set(this.baseCol); this.dentAmt.fill(0);
-    pa.needsUpdate = ca.needsUpdate = true; this.geo.computeVertexNormals(); this.geo.computeBoundingSphere(); overlayFollow(this);
+    pa.needsUpdate = ca.needsUpdate = true; CarFinish.normals(this.geo); this.geo.computeBoundingSphere(); overlayFollow(this);
     this.group.visible = true; this.decals.visible = true; Mech.reset(this);
   }
 }
@@ -495,7 +507,7 @@ function hitCar(car, amount, rx, rz, inx, inz) {
    puis noircis (suie) avec des éraflures de métal nu */
 function dentCar(car, ev) {
   const geo = car.geo, pos = geo.attributes.position, col = geo.attributes.color, mask = geo.userData.mask, dent = car.dentAmt;
-  const arr = pos.array, ca = col.array;
+  const arr = pos.array, ca = col.array, mv = car._mv && car._mv.length === pos.count ? car._mv.fill(0) : (car._mv = new Uint8Array(pos.count));          // R12 : sommets déplacés (normales refaites autour d'eux seulement)
   const sig = 0.6 + 0.8 * Math.min(1, ev.amt / 40), inv = 1 / (2 * sig * sig), mag = ev.amt * 0.021;
   const dl = Math.hypot(ev.dx, ev.dz) || 1, dx = ev.dx / dl, dz = ev.dz / dl, tx = -dz, tz = dx;
   for (let i = 0, n = pos.count; i < n; i++) {
@@ -503,6 +515,7 @@ function dentCar(car, ev) {
     const x = arr[i * 3], y = arr[i * 3 + 1], z = arr[i * 3 + 2];
     const d2 = (x - ev.lx) * (x - ev.lx) + (z - ev.lz) * (z - ev.lz) + (y - 0.6) * (y - 0.6) * 0.35;
     const w = Math.exp(-d2 * inv); if (w < 0.03) continue;
+    mv[i] = 1;
     // même valeurs pour les sommets confondus (sinon le maillage se déchire) : le hasard dépend de la position, pas de l'indice
     const qx = (x * 37) | 0, qz = ((z * 37) | 0) ^ ((y * 91) | 0) ^ (ev.seq * 131);
     const jit = 0.5 + hash2(qx, qz), side = hash2(qz, qx + 7) - 0.5;
@@ -515,7 +528,7 @@ function dentCar(car, ev) {
     ca[i * 3] *= 1 - k; ca[i * 3 + 1] *= 1 - k * 1.05; ca[i * 3 + 2] *= 1 - k * 1.1;
     if (w > 0.4 && jit > 1.15) { const m = 0.55 * w; ca[i * 3] += (0.6 - ca[i * 3]) * m; ca[i * 3 + 1] += (0.6 - ca[i * 3 + 1]) * m; ca[i * 3 + 2] += (0.62 - ca[i * 3 + 2]) * m; }   // métal nu
   }
-  pos.needsUpdate = true; col.needsUpdate = true; geo.computeVertexNormals(); geo.computeBoundingSphere();
+  pos.needsUpdate = true; col.needsUpdate = true; CarFinish.normals(geo, mv); geo.computeBoundingSphere();          // R12 : normales lissées (mêmes groupes de sommets)
 }
 /* décors posés sur la coque (numéros, logos, autocollants) : chaque sommet suit les sommets de carrosserie les plus proches.
    Audit 7 : ils restaient à leur place quand la tôle s'enfonçait, et le numéro flottait au-dessus de la bosse (ou passait dessous). */
@@ -594,5 +607,6 @@ function syncCar(car, dt, blobs) {
   car.group.rotation.set(car.vp, car.th, car.vr + roll);
   car.pivot.rotation.set(car.dp, 0, car.dr);
   if (blobs) { car.group.updateMatrixWorld(true); _bm.multiplyMatrices(car.group.matrixWorld, _bl); blobs.setMatrixAt(car.idx, _bm); }
+  if (car._bandComp !== car.comp) CarFinish.band(car);          // R12 : la bande des pneus suit la gomme montée
 }
 

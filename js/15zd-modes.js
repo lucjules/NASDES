@@ -166,8 +166,8 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
     try { return pf.call(this); } finally { D.scoring = s0; }
   };
   /* derby : l'affichage montre les survivants et le temps restant à la place des tours */
-  const hud = G.updateHud; G.updateHud = function (dt) {
-    hud.call(this, dt); const Dz = this.derby, R = this.race, dr = isDrift(this);
+  G.scoreHud = function () {          // refonte R14 : appelé à la fin de Game.updateHud (ancienne surcouche)
+    const Dz = this.derby, R = this.race, dr = isDrift(this);
     const set = (id, v) => { const el = $(id); if (el && el._v !== v) { el._v = v; el.textContent = v; } };
     if (Dz || dr) {          // pas d'écarts en secondes : en drift, l'écart en points ; en derby, rien (le classement montre les dégâts)
       const re = $('relative'); if (re) re.style.display = 'none';

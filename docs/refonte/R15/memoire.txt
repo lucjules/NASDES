@@ -1,0 +1,26 @@
+Banc de mémoire · tools/harness/memoire.js · endurance, circuit sarthe, 30 voitures, 60 min en pilote automatique
+Toutes les 10 min : ramasse-miettes forcé, puis tas JavaScript, tampon du replay, temps forts, géométries, textures, programmes.
+
+=================== Après R15 ===================
+  0 min · tas 18.9 Mo · replay 0.6 Mo, 0.1 min gardées · temps forts 0 · pénalités 0 · géométries 121 · textures 28 · programmes 33 · course green, 0.1 min, tour 1
+ 10 min · tas 21.4 Mo · replay 6.8 Mo, 10.1 min gardées · temps forts 139 · pénalités 0 · géométries 212 · textures 35 · programmes 34 · course green, 10.1 min, tour 6
+ 20 min · tas 21.5 Mo · replay 13.0 Mo, 20.1 min gardées · temps forts 139 · pénalités 0 · géométries 212 · textures 35 · programmes 34 · course green, 20.1 min, tour 13
+ 30 min · tas 21.4 Mo · replay 15.4 Mo, 24.1 min gardées · temps forts 139 · pénalités 0 · géométries 212 · textures 35 · programmes 34 · course green, 30.1 min, tour 19
+ 40 min · tas 21.4 Mo · replay 15.4 Mo, 24.1 min gardées · temps forts 139 · pénalités 0 · géométries 212 · textures 35 · programmes 34 · course green, 40.1 min, tour 25
+ 50 min · tas 21.4 Mo · replay 15.4 Mo, 24.1 min gardées · temps forts 139 · pénalités 0 · géométries 212 · textures 35 · programmes 34 · course green, 50.1 min, tour 31
+ 60 min · tas 21.4 Mo · replay 15.4 Mo, 24.1 min gardées · temps forts 139 · pénalités 0 · géométries 212 · textures 35 · programmes 34 · course green, 60.2 min, tour 38
+
+croissance du tas de 30 à 60 min : 0.0 Mo (seuil 3 Mo) · replay 15.4 Mo pour un plafond de 15.4 Mo
+MÉMOIRE BORNÉE
+
+=================== Avant R15 (code R14 : pas de Replay.mem, d'où « replay — ») ===================
+  0 min · tas 19.4 Mo · replay — · temps forts 0 · pénalités 0 · géométries 121 · textures 28 · programmes 33 · course green, 0.1 min, tour 1
+ 10 min · tas 21.4 Mo · replay — · temps forts 139 · pénalités 0 · géométries 212 · textures 35 · programmes 34 · course green, 10.1 min, tour 6
+ 20 min · tas 21.6 Mo · replay — · temps forts 139 · pénalités 0 · géométries 212 · textures 35 · programmes 34 · course green, 20.1 min, tour 13
+ 30 min · tas 21.4 Mo · replay — · temps forts 139 · pénalités 0 · géométries 212 · textures 35 · programmes 34 · course green, 30.1 min, tour 19
+ 40 min · tas 21.4 Mo · replay — · temps forts 139 · pénalités 0 · géométries 212 · textures 35 · programmes 34 · course green, 40.1 min, tour 25
+ 50 min · tas 21.4 Mo · replay — · temps forts 139 · pénalités 0 · géométries 212 · textures 35 · programmes 34 · course green, 50.1 min, tour 31
+ 60 min · tas 21.4 Mo · replay — · temps forts 139 · pénalités 0 · géométries 212 · textures 35 · programmes 34 · course green, 60.2 min, tour 38
+
+croissance du tas de 30 à 60 min : 0.0 Mo (seuil 3 Mo) · replay —
+MÉMOIRE BORNÉE

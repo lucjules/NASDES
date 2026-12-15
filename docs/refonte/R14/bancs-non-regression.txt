@@ -1,0 +1,167 @@
+Bancs de non-régression · instantané du code R14 final
+
+=================== races.js (40 courses, 3 tours) ===================
+stock · desert · s1 · fini P21 · meilleur 56.15 · abandons 0 ·  · 
+stock · brique · s1 · fini P18 · meilleur 54.43 · abandons 0 ·  · 
+stock · mont · s1 · fini P15 · meilleur 94.06 · abandons 0 ·  · 
+stock · pont · s1 · fini P16 · meilleur 69.77 · abandons 0 ·  · 
+truck · short · s1 · fini P11 · meilleur 24.38 · abandons 0 ·  · 
+truck · inter · s1 · fini P17 · meilleur 36.64 · abandons 0 ·  · 
+truck · tri · s1 · fini P14 · meilleur 52.22 · abandons 0 ·  · 
+truck · dirt · s1 · fini P14 · meilleur 30.12 · abandons 0 ·  · 
+truck · eight · s1 · fini P13 · meilleur 53.61 · abandons 0 ·  · 
+truck · fnight · s1 · fini P17 · meilleur 22.75 · abandons 0 ·  · 
+truck · paper · s1 · fini P14 · meilleur 27.14 · abandons 0 ·  · 
+truck · interc · s1 · fini P16 · meilleur 40.8 · abandons 0 ·  · 
+truck · dirtlong · s1 · fini P17 · meilleur 33.76 · abandons 0 ·  · 
+truck · bowl · s1 · fini P18 · meilleur 19.53 · abandons 0 ·  · 
+truck · brique · s1 · fini P19 · meilleur 60.69 · abandons 0 ·  · 
+truck · dirt4 · s1 · fini P18 · meilleur 37.46 · abandons 0 ·  · 
+dirt · dirt · s1 · fini P14 · meilleur 24.6 · abandons 0 ·  · 
+dirt · dirtlong · s1 · fini P15 · meilleur 27.52 · abandons 0 ·  · 
+dirt · dirt3 · s1 · fini P11 · meilleur 16.98 · abandons 0 ·  · 
+dirt · dirt4 · s1 · fini P17 · meilleur 30.93 · abandons 0 ·  · 
+retro · short · s1 · fini P15 · meilleur 26.72 · abandons 0 ·  · 
+retro · inter · s1 · fini P16 · meilleur 39.54 · abandons 0 ·  · 
+retro · super · s1 · fini P30 · meilleur 59.45 · abandons 0 ·  · 
+
+40 courses · erreurs : 0 · non finies : 0
+
+=================== determinism.js ===================
+stock · short : identiques · durée 84.82 / 84.82 s
+stock · road : identiques · durée 137.62 / 137.62 s
+truck · dirt : identiques · durée 103.12 / 103.12 s
+gt · col : identiques · durée 131.88 / 131.88 s
+gp · riviera : identiques · durée 124.17 / 124.17 s
+kart · kart2 : identiques · durée 123.15 / 123.15 s
+proto · sarthe : identiques · durée 225.33 / 225.33 s
+rx · rx2 : identiques · durée 83.58 / 83.58 s
+derby · derbyarena : identiques · durée 115.12 / 115.12 s
+indy · super : identiques · durée 119.87 / 119.87 s
+
+10 identiques, 0 différentes
+
+=================== real-bench.js (3 modes, tolérance 5 %) ===================
+
+Arcade : 22 discipline(s) avec un écart > 5 % : stock (g 63 %), truck (g 49 %), dirt (g 117 %), retro (g 72 %), hyper (g 70 %), late (g 79 %), sprint (g 89 %), indy (g 53 %), gt (g 75 %), gp (g 60 %), proto (g 72 %), kart (g 55 %), rx (g 92 %), fe (g 92 %), midget (g 95 %), legends (g 106 %), smod (g 76 %), drift (g 62 %), derby (g 187 %), mower (g 212 %), monster (g 175 %), freg (g 91 %)
+
+Simulation : 22 discipline(s) avec un écart > 5 % : stock (g 61 %), truck (g 47 %), dirt (g 114 %), retro (g 69 %), hyper (g 67 %), late (g 77 %), sprint (g 86 %), indy (g 51 %), gt (g 72 %), gp (g 58 %), proto (g 70 %), kart (g 52 %), rx (g 89 %), fe (g 89 %), midget (g 92 %), legends (g 103 %), smod (g 73 %), drift (g 60 %), derby (g 182 %), mower (g 207 %), monster (g 171 %), freg (g 88 %)
+
+Réaliste : 0 discipline(s) avec un écart > 5 %
+Dimensions hors ±5 % : aucune
+
+=================== weekend.js (parties A à D) ===================
+  kart     fp · q P6 · heats P5 · prefinal P6 → course simulée (6 tours) : P5, 1 ab., 140 pts distribués · sauvegarde identique
+  freg     fp · q P8 · sprint P1 · sprint 39 pts → course simulée (4 tours) : P7, 0 ab., 101 pts distribués · sauvegarde identique
+  late     fp · q P5 · heats P5 → course simulée (10 tours) : P6, 0 ab., 460 pts distribués · sauvegarde identique
+  stock    fp · q P5 → course simulée (8 tours) : P5, 0 ab., 565 pts distribués · sauvegarde identique
+  mod      fp · q P2 · heats P2 · lcq P2 → course simulée (10 tours) : P2, 2 ab., 616 pts distribués · sauvegarde identique
+  truck    fp · q P5 → course simulée (17 tours) : P5, 0 ab., 565 pts distribués · sauvegarde identique
+  retro    fp · q P5 → course simulée (5 tours) : P5, 0 ab., 565 pts distribués · sauvegarde identique
+  sprint   fp · q P3 · heats P2 · lcq P2 → course simulée (14 tours) : P2, 1 ab., 654 pts distribués · sauvegarde identique
+  gt       fp · q P9 · sprint P20 · sprint 101 pts → course simulée (4 tours) : P7, 1 ab., 101 pts distribués · sauvegarde identique
+  endu     fp · q P8 → course simulée (6 tours) : P7, 1 ab., 101 pts distribués · sauvegarde identique
+  indy     fp · q P7 · sprint P6 · sprint 36 pts → course simulée (4 tours) : P6, 1 ab., 452 pts distribués · sauvegarde identique
+  gp       fp · q P8 · sprint P8 · q P8 · sprint 36 pts → course simulée (6 tours) : P6, 3 ab., 101 pts distribués · sauvegarde identique
+  hyper    fp · q P4 · sprint P4 · sprint 101 pts → course simulée (6 tours) : P3, 1 ab., 101 pts distribués · sauvegarde identique
+  legends  fp · heats P10 → course simulée (11 tours) : P7, 1 ab., 460 pts distribués · sauvegarde identique
+  midget   fp · q P3 · heats P3 · lcq P3 → course simulée (14 tours) : P3, 1 ab., 654 pts distribués · sauvegarde identique
+  smod     fp · heats P10 · lcq P10 → course simulée (6 tours) : P9, 0 ab., 706 pts distribués · sauvegarde identique
+  rx       fp · heats P3 · prefinal P3 → course simulée (4 tours) : P3, 0 ab., 113 pts distribués · sauvegarde identique
+  drift    fp · dq P1 → course simulée (4 tours) : P1, 0 ab., 188 pts distribués · sauvegarde identique
+  fe       fp · q P7 → course simulée (5 tours) : P7, 2 ab., 101 pts distribués · sauvegarde identique
+  derby    survival P7 → course simulée (8 tours) : Pab., 9 ab., 220 pts distribués · sauvegarde identique
+  mower    fp · heats P5 → course simulée (6 tours) : P4, 0 ab., 140 pts distribués · sauvegarde identique
+  monster  fp · heats P6 → course simulée (4 tours) : P5, 1 ab., 165 pts distribués (dont freestyle 55) · sauvegarde identique
+D. Pénalité de grille et parc fermé (Grand Prix)
+  parc fermé après les qualifications : oui, réglages bloqués · casse moteur → pénalité 5 places → manche suivante : qualifié P15, parti P19 (pénalité gardée par la sauvegarde : 5)
+TOUT PASSE · 526 s
+
+=================== fiches.js ===================
+stock · short rolling/oval · roval rolling/oval
+truck · short rolling/oval · eight rolling/oval
+dirt · dirt rolling/oval
+retro · short rolling/oval · eight rolling/oval
+hyper · road rolling/road · ring rolling/road
+late · short rolling/oval
+sprint · dirt rolling/oval
+indy · inter rolling/oval · road rolling/oval
+gt · road standing/road · ring standing/road
+gp · road standing/road · ring standing/road
+proto · road rolling/road · ring rolling/road
+kart · kart1 single/local
+rx · rx1 standing/local
+fe · urbain standing/road
+midget · dirt rolling/oval
+legends · short rolling/oval
+smod · short rolling/oval
+drift · roads standing/local · glace standing/local
+derby · eight flag/local · lawn flag/local
+mower · lawn flag/local · kart1 flag/local
+monster · dirtlong flag/local · rx1 flag/local
+freg · vallon standing/road
+
+Bilan : 313 points conformes, 9 écarts assumés, 0 à corriger · erreurs de page : 0
+
+=================== save-migration.js ===================
+carriere.json   ok · 1 carrière(s) · dc {"team":1,"years":2,"recog":34,"legacy":{"owner":null,"mgr":false,"story":"","from":3}}
+histoire.json   ok · 1 carrière(s) · dc {"team":1,"years":2,"recog":35,"legacy":{"owner":null,"mgr":false,"story":"hmxmav7aae8a9","from":4}}
+manager.json    ok · 1 carrière(s) · dc {"team":1,"years":2,"recog":35,"legacy":{"owner":null,"mgr":true,"story":"","from":3}}
+patron.json     ok · 1 carrière(s) · dc {"team":1,"years":2,"recog":35,"legacy":{"owner":{"name":"Equipe Test","since":4,"mate":3},"mgr":false,"story":"","from":3}}
+reglages.json   ok · 0 carrière(s) 
+toutes les sauvegardes passent
+
+=================== nav.js --lang=fr (1er passage, avec 3 autres bancs en parallèle) ===================
+A. Clavier seul (fr)
+  accueil : focus sur « Continuer », contour visible, rappel « ↑ ↓ ← → Se déplacer Entrée Choisir »
+  tuiles ouvertes au clavier puis refermées par Échap : Story ↩ · Quick ↩ · TT ↩ · Chal ↩ · Gar ↩ · Settings ↩ · Editor ↩
+  réglages : Affichage (17) · Commandes (11) · Son (12) · Graphismes (14) · Aides (11) · Accessibilité (3) · option « Rouge-vert » choisie à l'Entrée
+  course rapide : lancée à l'Entrée, avant-course passée à l'Entrée, pause à Échap, abandon (2 × Entrée), résultats, Échap → course rapide
+  ÉCHEC : QG : E × 7 ne revient pas au premier onglet (pilot)
+  ÉCHEC : QG : Q ne recule pas d'un onglet
+  QG : Prochain week-end → Prochain week-end → Calendrier → Développement → Contrat → Messages → Classements (E), Q recule · Contrat : 5 / 5 sous-onglets aux flèches
+B. Manette simulée (fr)
+  rappel : « ✚ Se déplacer A Choisir B Retour » · focus #tCont
+  QG : RB next → cal → car, LB → cal
+2 ÉCHEC(S) · 42 s
+
+=================== nav.js --lang=fr (relancé seul) ===================
+A. Clavier seul (fr)
+  accueil : focus sur « Continuer », contour visible, rappel « ↑ ↓ ← → Se déplacer Entrée Choisir »
+  tuiles ouvertes au clavier puis refermées par Échap : Story ↩ · Quick ↩ · TT ↩ · Chal ↩ · Gar ↩ · Settings ↩ · Editor ↩
+  réglages : Affichage (17) · Commandes (11) · Son (12) · Graphismes (14) · Aides (11) · Accessibilité (3) · option « Rouge-vert » choisie à l'Entrée
+  course rapide : lancée à l'Entrée, avant-course passée à l'Entrée, pause à Échap, abandon (2 × Entrée), résultats, Échap → course rapide
+  QG : Prochain week-end → Calendrier → Développement → Contrat → Messages → Classements → Statistiques (E), Q recule · Contrat : 5 / 5 sous-onglets aux flèches
+B. Manette simulée (fr)
+  rappel : « ✚ Se déplacer A Choisir B Retour » · focus #tCont
+  QG : RB next → cal → car, LB → cal
+TOUT PASSE · 44 s
+
+=================== nav.js --lang=en ===================
+A. Clavier seul (en)
+  accueil : focus sur « Continuer », contour visible, rappel « ↑ ↓ ← → Move Enter Select »
+  tuiles ouvertes au clavier puis refermées par Échap : Story ↩ · Quick ↩ · TT ↩ · Chal ↩ · Gar ↩ · Settings ↩ · Editor ↩
+  réglages : Display (17) · Controls (11) · Sound (12) · Graphics (14) · Assists (11) · Accessibility (3) · option « Red-green » choisie à l'Entrée
+  course rapide : lancée à l'Entrée, avant-course passée à l'Entrée, pause à Échap, abandon (2 × Entrée), résultats, Échap → course rapide
+  QG : Next weekend → Calendar → Development → Contract → Messages → Standings → Statistics (E), Q recule · Contrat : 5 / 5 sous-onglets aux flèches
+B. Manette simulée (en)
+  rappel : « ✚ Move A Select B Back » · focus #tCont
+  QG : RB next → cal → car, LB → cal
+TOUT PASSE · 42 s
+
+=================== ui.js --lang=fr ===================
+Accueil : 9 boutons
+ #tCont~1 → 11 boutons
+ #tStory~1 → 2 boutons
+ #tQuick~1 → 43 boutons
+ #tTT~1 → 42 boutons
+ #tChal~1 → 10 boutons
+ #tGar~1 → 52 boutons
+ #tSettings~1 → 34 boutons
+ #tEditor~1 → 14 boutons
+ #tFs~1 → 9 boutons
+
+Clics : 425 · chemins en erreur : 0 · boutons sans nom : 0
+
+=================== races.js : comparaison ===================
+races.json identique octet pour octet à celui de l'instantané A (avant l'absorption des surcouches et avant la batterie) : la Formule électrique n'est pas dans les 40 courses du banc ; ses mesures sont dans batterie-fe.txt

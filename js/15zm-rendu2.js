@@ -106,7 +106,9 @@ const R2 = (() => {
     envMat.uniforms.uEnv.value = 1; envMat.uniforms.uOct.value = 3;
     try {
       if (!pm) pm = new THREE.PMREMGenerator(R);
-      const rt = pm.fromScene(envScene, 0, 0.1, 100); const old = envRT; envRT = rt; Look.setEnv(rt.texture); if (old) old.dispose();
+      const rt = pm.fromScene(envScene, 0, 0.1, 100); const old = envRT; envRT = rt; Look.setEnv(rt.texture);
+      Amb.envRefresh(G);          // refonte R16 : peinture, vitrage et flaques passent au nouveau reflet avant que l'ancien soit libéré (jeu en pause : Amb.update ne le fait pas ; avant, les voitures restaient sombres après une perte du contexte)
+      if (old) old.dispose();
     } catch (e) { Look.setEnv(null); }
   }
   /* chaque image : couleurs et soleil du ciel, lumière, courbe de tons */
@@ -145,7 +147,10 @@ const R2 = (() => {
   }
   /* nouvelle manche : refaire les reflets tout de suite */
   function scene() { envKey = null; envAt = -99; }
-  return { frame, scene, on, get mat() { return mat; }, sunDir, U };
+  /* refonte R15 : après une perte du contexte WebGL, les reflets sont refaits tout de suite (même en pause : sinon l'image d'après
+     la restauration montrerait des voitures sans reflets) ; le prochain calcul ordinaire vient 4 s plus tard */
+  function rebuild(G) { envKey = null; envAt = performance.now() / 1000; if (wasOn && Look.level >= 2) { lastLook = Look.level; envBuild(G); } }
+  return { frame, scene, rebuild, on, get mat() { return mat; }, sunDir, U };
 })();
 
 /* ---------- branchements ---------- */

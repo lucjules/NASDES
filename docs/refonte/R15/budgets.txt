@@ -1,0 +1,49 @@
+Banc des budgets par niveau · tools/harness/rendu.js --budget --cars=30 --noshots
+30 voitures, 20 s de course, puis 60 images mesurées. Appels : médiane (max = pire image), toutes passes. Triangles : médiane. Mémoire de la carte graphique : textures + tampons de rendu + image affichée.
+Budgets (triangles, appels, Mo) : Ultra bas 70 000 / 120 / 60 · Bas 150 000 / 140 / 100 · Moyen 300 000 / 180 / 160 · Haut 600 000 / 250 / 260 · Hyper 1 200 000 / 350 / 400 · Hyper Max 2 500 000 / 500 / 600
+
+=================== Après R15 (code final, 4 circuits) ===================
+gp     road    L1 appels   97 (max 98) triangles    62471 CPU 7.7 ms mémoire GPU 28.3 Mo (textures 20.7, tampons 0, écran 7.6) aniso 1 30 voitures f1 DANS LE BUDGET
+stock  short   L1 appels   95 (max 105) triangles    47767 CPU 4.7 ms mémoire GPU 28.5 Mo (textures 20.9, tampons 0, écran 7.6) aniso 1 30 voitures stock DANS LE BUDGET
+proto  roadl   L1 appels   90 (max 100) triangles    64937 CPU 4.2 ms mémoire GPU 28.3 Mo (textures 20.7, tampons 0, écran 7.6) aniso 1 30 voitures proto DANS LE BUDGET
+indy   super   L1 appels   89 (max 90) triangles    61733 CPU 4.5 ms mémoire GPU 28.3 Mo (textures 20.7, tampons 0, écran 7.6) aniso 1 30 voitures indy DANS LE BUDGET
+gp     road    L2 appels  103 (max 104) triangles    80373 CPU 5.4 ms mémoire GPU 34.2 Mo (textures 20.7, tampons 0, écran 13.5) aniso 2 30 voitures f1 DANS LE BUDGET
+stock  short   L2 appels  103 (max 113) triangles    61509 CPU 5.7 ms mémoire GPU 34.4 Mo (textures 20.9, tampons 0, écran 13.5) aniso 2 30 voitures stock DANS LE BUDGET
+proto  roadl   L2 appels   95 (max 105) triangles    72810 CPU 4.4 ms mémoire GPU 34.2 Mo (textures 20.7, tampons 0, écran 13.5) aniso 2 30 voitures proto DANS LE BUDGET
+indy   super   L2 appels   93 (max 94) triangles    83413 CPU 4.8 ms mémoire GPU 34.2 Mo (textures 20.7, tampons 0, écran 13.5) aniso 2 30 voitures indy DANS LE BUDGET
+gp     road    L3 appels  131 (max 132) triangles   208167 CPU 7.7 ms mémoire GPU 47.2 Mo (textures 26.1, tampons 0, écran 21.1) aniso 4 30 voitures f1 DANS LE BUDGET
+stock  short   L3 appels  146 (max 156) triangles   130268 CPU 6.4 ms mémoire GPU 47.4 Mo (textures 26.3, tampons 0, écran 21.1) aniso 4 30 voitures stock DANS LE BUDGET
+proto  roadl   L3 appels  124 (max 134) triangles   207969 CPU 6.5 ms mémoire GPU 47.3 Mo (textures 26.2, tampons 0, écran 21.1) aniso 4 30 voitures proto DANS LE BUDGET
+indy   super   L3 appels  115 (max 116) triangles   224881 CPU 5.5 ms mémoire GPU 47.3 Mo (textures 26.2, tampons 0, écran 21.1) aniso 4 30 voitures indy DANS LE BUDGET
+gp     road    L4 appels  156 (max 157) triangles   510769 CPU 9.5 ms mémoire GPU 64.7 Mo (textures 42.1, tampons 1.5, écran 21.1) aniso 8 30 voitures f1 DANS LE BUDGET
+stock  short   L4 appels  169 (max 179) triangles   248500 CPU 6.1 ms mémoire GPU 64.9 Mo (textures 42.3, tampons 1.5, écran 21.1) aniso 8 30 voitures stock DANS LE BUDGET
+proto  roadl   L4 appels  146 (max 156) triangles   453350 CPU 10 ms mémoire GPU 64.7 Mo (textures 42.1, tampons 1.5, écran 21.1) aniso 8 30 voitures proto DANS LE BUDGET
+indy   super   L4 appels  138 (max 139) triangles   460223 CPU 7.4 ms mémoire GPU 64.7 Mo (textures 42.1, tampons 1.5, écran 21.1) aniso 8 30 voitures indy DANS LE BUDGET
+gp     road    L5 appels  186 (max 187) triangles  1155122 CPU 7.4 ms mémoire GPU 100.1 Mo (textures 77.5, tampons 1.5, écran 21.1) aniso 16 30 voitures f1 DANS LE BUDGET
+stock  short   L5 appels  225 (max 235) triangles   632497 CPU 8.1 ms mémoire GPU 100.3 Mo (textures 77.7, tampons 1.5, écran 21.1) aniso 16 30 voitures stock DANS LE BUDGET
+proto  roadl   L5 appels  202 (max 212) triangles  1084596 CPU 6.8 ms mémoire GPU 100.2 Mo (textures 77.6, tampons 1.5, écran 21.1) aniso 16 30 voitures proto DANS LE BUDGET
+indy   super   L5 appels  199 (max 199) triangles  1048730 CPU 7.2 ms mémoire GPU 100.2 Mo (textures 77.6, tampons 1.5, écran 21.1) aniso 16 30 voitures indy DANS LE BUDGET
+gp     road    L6 appels  370 (max 461) triangles  1620625 CPU 16.1 ms mémoire GPU 341.3 Mo (textures 197, tampons 96.8, écran 47.5) aniso 16 30 voitures f1 DANS LE BUDGET
+stock  short   L6 appels  389 (max 472) triangles   832036 CPU 8.6 ms mémoire GPU 341.2 Mo (textures 197, tampons 96.8, écran 47.5) aniso 16 30 voitures stock DANS LE BUDGET
+proto  roadl   L6 appels  390 (max 453) triangles  1542608 CPU 9.2 ms mémoire GPU 341.3 Mo (textures 197, tampons 96.8, écran 47.5) aniso 16 30 voitures proto DANS LE BUDGET
+indy   super   L6 appels  387 (max 448) triangles  1394629 CPU 6.9 ms mémoire GPU 341.3 Mo (textures 197, tampons 96.8, écran 47.5) aniso 16 30 voitures indy DANS LE BUDGET
+
+=================== Avant R15 (code R14, 3 circuits ; « aniso null » : pas de registre AnisoTex, 4 partout) ===================
+gp     road    L1 appels  121 (max 122) triangles    71369 CPU 7.2 ms mémoire GPU 28.3 Mo (textures 20.7, tampons 0, écran 7.6) aniso null 30 voitures f1 HORS BUDGET : triangles, appels
+stock  short   L1 appels  144 (max 154) triangles    56905 CPU 4.7 ms mémoire GPU 28.5 Mo (textures 20.9, tampons 0, écran 7.6) aniso null 30 voitures stock HORS BUDGET : appels
+proto  roadl   L1 appels  114 (max 124) triangles    73835 CPU 6.9 ms mémoire GPU 28.3 Mo (textures 20.7, tampons 0, écran 7.6) aniso null 30 voitures proto HORS BUDGET : triangles, appels
+gp     road    L2 appels  124 (max 125) triangles    88983 CPU 6.2 ms mémoire GPU 34.2 Mo (textures 20.7, tampons 0, écran 13.5) aniso null 30 voitures f1 DANS LE BUDGET
+stock  short   L2 appels  144 (max 154) triangles    70239 CPU 6.9 ms mémoire GPU 34.4 Mo (textures 20.9, tampons 0, écran 13.5) aniso null 30 voitures stock HORS BUDGET : appels
+proto  roadl   L2 appels  116 (max 126) triangles    81420 CPU 6.2 ms mémoire GPU 34.2 Mo (textures 20.7, tampons 0, écran 13.5) aniso null 30 voitures proto DANS LE BUDGET
+gp     road    L3 appels  132 (max 133) triangles   214857 CPU 8.3 ms mémoire GPU 47.2 Mo (textures 26.1, tampons 0, écran 21.1) aniso null 30 voitures f1 DANS LE BUDGET
+stock  short   L3 appels  147 (max 157) triangles   136958 CPU 6.9 ms mémoire GPU 47.4 Mo (textures 26.3, tampons 0, écran 21.1) aniso null 30 voitures stock DANS LE BUDGET
+proto  roadl   L3 appels  125 (max 135) triangles   214659 CPU 8.1 ms mémoire GPU 47.3 Mo (textures 26.2, tampons 0, écran 21.1) aniso null 30 voitures proto DANS LE BUDGET
+gp     road    L4 appels  157 (max 158) triangles   517459 CPU 9.2 ms mémoire GPU 64.7 Mo (textures 42.1, tampons 1.5, écran 21.1) aniso null 30 voitures f1 DANS LE BUDGET
+stock  short   L4 appels  170 (max 180) triangles   255190 CPU 8.7 ms mémoire GPU 64.9 Mo (textures 42.3, tampons 1.5, écran 21.1) aniso null 30 voitures stock DANS LE BUDGET
+proto  roadl   L4 appels  147 (max 157) triangles   460040 CPU 8.6 ms mémoire GPU 64.7 Mo (textures 42.1, tampons 1.5, écran 21.1) aniso null 30 voitures proto DANS LE BUDGET
+gp     road    L5 appels  175 (max 176) triangles  1247940 CPU 9.7 ms mémoire GPU 100.1 Mo (textures 77.5, tampons 1.5, écran 21.1) aniso null 30 voitures f1 HORS BUDGET : triangles
+stock  short   L5 appels  218 (max 228) triangles   812009 CPU 8.2 ms mémoire GPU 100.3 Mo (textures 77.7, tampons 1.5, écran 21.1) aniso null 30 voitures stock DANS LE BUDGET
+proto  roadl   L5 appels  198 (max 208) triangles  1208382 CPU 7.3 ms mémoire GPU 100.2 Mo (textures 77.6, tampons 1.5, écran 21.1) aniso null 30 voitures proto HORS BUDGET : triangles
+gp     road    L6 appels  294 (max 1049) triangles  1350697 CPU 15 ms mémoire GPU 341.3 Mo (textures 197, tampons 96.8, écran 47.5) aniso null 30 voitures f1 HORS BUDGET : appels
+stock  short   L6 appels  315 (max 1068) triangles   859650 CPU 7.7 ms mémoire GPU 341.2 Mo (textures 197, tampons 96.8, écran 47.5) aniso null 30 voitures stock HORS BUDGET : appels
+proto  roadl   L6 appels  297 (max 1091) triangles  1291650 CPU 7.8 ms mémoire GPU 341.3 Mo (textures 197, tampons 96.8, écran 47.5) aniso null 30 voitures proto HORS BUDGET : appels

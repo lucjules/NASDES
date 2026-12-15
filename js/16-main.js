@@ -1,6 +1,7 @@
 'use strict';
 /* démarrage : initialisation du jeu, boucle principale, accès console / tests */
 const gameReady = Game.init();
+if (gameReady) GLGuard.install(Game);          // refonte R15 : perte du contexte WebGL (15zzk-robustesse.js)
 let last = performance.now(), running = true;
 function frame(now) {
   if (!running || !gameReady) return;
@@ -9,7 +10,7 @@ function frame(now) {
   const raw = Math.min((now - last) / 1000, 0.25); last = now;
   try {
     if (!Game.paused && raw > 1e-4) Game.update(Math.min(raw, 0.05));
-    Game.render();
+    GpuTime.begin(Game.renderer); Game.render(); GpuTime.end();          // refonte R15 : temps GPU en développement (F3)
     Game.adapt(raw);
   } catch (err) { running = false; console.error(err); fatal(T('Erreur : ') + err.message); }
 }

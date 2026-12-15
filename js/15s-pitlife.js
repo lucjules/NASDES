@@ -22,7 +22,7 @@ const Garages = (() => {
     const PT = CFG.pit; if (LV < 0 || !PT.K || PT.none || !PitGarageDepth()) return;          // OVALIA 4 : garages seulement pour les stands permanents des circuits routiers
     const gap = PT.gap, n = PT.count, L0 = PT.eqIn, L1 = L0 + PitGarageDepth(), H = 4.3, f = Track.frame(PT.stall0, {});
     base = { s0: PT.stall0, x: f.x, z: f.z, ax: Math.sin(f.th), az: Math.cos(f.th), lx: f.lx, lz: f.lz, yaw: Math.atan2(f.lx, f.lz), L0, L1 };
-    const B = new GeoBuilder(), BL = new GeoBuilder(), BOX = new THREE.BoxGeometry(1, 1, 1), CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
+    const B = new GeoBuilder(), BL = new GeoBuilder(), BOX = new THREE.BoxGeometry(1, 1, 1), CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 12), CYLX = new THREE.CylinderGeometry(0.5, 0.5, 1, 14).rotateZ(Math.PI / 2);
     const put = (g, s, lat, y, a, h, d, col, Bx, rot) => { Q.setFromAxisAngle(Y, base.yaw + (rot || 0)); M.compose(at(s, lat, y).clone(), Q, SC.set(a, h, d)); (Bx || B).addGeo(g, M, () => col, 0); };
     const pp = (k, role, s, lat, y, a, h, d) => { Q.setFromAxisAngle(Y, base.yaw); M.compose(at(s, lat, y).clone(), Q, SC.set(a, h, d)); PitPaint.add(k, role, M); };          // aux couleurs de la voiture de la boîte (repeint au départ)
     const edge = PT.stall0 - gap / 2, mid = PT.stall0 + (n - 1) * gap / 2, WALL = rgb(0xb8bec8), WALL2 = rgb(0x9aa2ae), FLOOR = [rgb(0xc9ccd2), rgb(0xc2c5cb)], ROOF = rgb(0x39404f);
@@ -43,6 +43,26 @@ const Garages = (() => {
         put(BOX, sk, L1 - 0.55, 0.9, gap * 0.3, 0.08, 0.7, rgb(0x6c7380)); for (const d of [-1, 1]) put(BOX, sk + d * gap * 0.13, L1 - 0.55, 0.45, 0.08, 0.9, 0.6, rgb(0x4a5260));
         pp(k, 1, sk - gap * 0.05, L1 - 0.3, 2.4, 1.6, 0.35, 0.22);
         put(BOX, sk, (L0 + L1) / 2, H - 0.12, gap * 0.6, 0.08, 0.3, [1, 0.97, 0.88], BL);
+      }
+      const D = L1 - L0, CMP = [rgb(0xff5a5a), rgb(0xffd23f), rgb(0xf2f4f7)];
+      if (LV >= 1) {          // R12 : panneaux d'équipe sur les cloisons, armoires, emplacement de la voiture tracé au sol, bande de gomme sur les piles de pneus
+        for (const sd of [-1, 1]) pp(k, 0, sk + sd * (gap / 2 - 0.135), L0 + D * 0.5, 2.75, 0.03, 1.1, D * 0.62);
+        const ca = L0 + D * 0.32, cb = L1 - 0.35;
+        if (cb - ca > 1) { const cs = sk - gap / 2 + 0.42; put(BOX, cs, (ca + cb) / 2, 0.5, 0.56, 1.0, cb - ca, rgb(0x2f343d)); put(BOX, cs, (ca + cb) / 2, 1.02, 0.62, 0.04, cb - ca + 0.04, rgb(0x9aa2ae)); pp(k, 1, cs + 0.285, (ca + cb) / 2, 0.86, 0.01, 0.07, cb - ca - 0.1); }
+        if (D > 6.2) { const lc = L0 + 3.1, W = rgb(0xf2f4f7); for (const d of [-1, 1]) { put(BOX, sk + d * 1.15, lc, 0.125, 0.07, 0.01, 5.5, W); put(BOX, sk, lc + d * 2.72, 0.125, 2.37, 0.01, 0.07, W); } }
+        for (const lt of [L1 - 0.7, L1 - 1.5]) { const y = lt === L1 - 0.7 ? 1.12 : 0.87; put(CYL, sk + gap * 0.36, lt, y, 0.5, 0.012, 0.5, CMP[(k + (lt === L1 - 0.7 ? 0 : 1)) % 3]); put(CYL, sk + gap * 0.36, lt, y + 0.004, 0.34, 0.012, 0.34, rgb(0x2b2d33)); }
+      }
+      if (LV >= 2) {          // R12 : rack de pneus sous couvertures chauffantes (bande à la couleur du mélange), portique à l'entrée avec écran et flexibles
+        const ra = L0 + D * 0.36, rb = L1 - 2.3, rs = sk + gap / 2 - 0.5, nt = Math.floor((rb - ra) / 0.72);
+        if (nt >= 2) {
+          for (const y of [0.06, 0.86]) put(BOX, rs, (ra + rb) / 2, y, 0.62, 0.05, rb - ra, rgb(0x6c7380));
+          for (const l of [ra, rb]) put(BOX, rs, l, 0.8, 0.06, 1.6, 0.06, rgb(0x6c7380));
+          for (let r = 0; r < 2; r++) for (let i = 0; i < nt; i++) { const l = ra + 0.36 + i * 0.72, y = 0.43 + r * 0.8; put(CYLX, rs, l, y, 0.3, 0.68, 0.68, rgb(0x2b3140)); put(CYLX, rs, l, y, 0.07, 0.7, 0.7, CMP[(r + (k & 1)) % 3]); }
+        }
+        put(BOX, sk, L0 + 0.9, H - 0.7, gap - 0.45, 0.12, 0.3, rgb(0x4a5260));
+        put(BOX, sk + gap * 0.2, L0 + 0.9, H - 1.15, 0.08, 0.8, 0.08, rgb(0x2b2f36)); put(BOX, sk + gap * 0.2, L0 + 0.9, H - 1.6, 0.8, 0.5, 0.08, rgb(0x1f2329));
+        put(BOX, sk + gap * 0.2, L0 + 0.855, H - 1.6, 0.7, 0.4, 0.01, rgb(0x2a7fd4), BL);
+        for (const d of [-0.4, -0.35]) put(BOX, sk + gap * d, L0 + 0.9, H - 1.75, 0.035, 1.9, 0.035, rgb(d < -0.38 ? 0xd62839 : 0x1a1b1f));
       }
       if (LV >= 3 && MAX) {          // moteur sur son chariot (la meuleuse travaille dessus)
         put(BOX, sk + gap * 0.18, L1 - 1.4, 0.45, 0.9, 0.5, 0.7, rgb(0x5d6470)); put(BOX, sk + gap * 0.18, L1 - 1.4, 0.95, 0.7, 0.5, 0.55, rgb(0x8c939e));
@@ -280,9 +300,7 @@ const Glow = (() => {
     return r;
   };
   let scrT = 0, added = false;
-  const up = G.step;
-  G.step = function (dt) {
-    up.call(this, dt);
+  G.pitlifeStep = function (dt) {          // refonte R14 : appelé par Game.step (ancienne surcouche)
     try {
       const LK = this.lookLevel(); Scratch.U.uScrOn.value = LK >= 2 ? 1 : 0; Scratch.U.uRel.value = LK >= 4 ? 1 : 0;
       if (!added && this.scene) { this.scene.add(Glow.pts); added = true; }
@@ -293,8 +311,7 @@ const Glow = (() => {
       }
     } catch (e) { if (!this._pl7Err) { this._pl7Err = 1; console.warn(e); } }
   };
-  const sr = G.startRace;
-  G.startRace = function () { const r = sr.apply(this, arguments); Glow.clear(); for (const c of this.cars || []) { DmgVis.reset(c); Scratch.reset(c); } return r; };
+  G.pitlifeStart = function () { Glow.clear(); for (const c of this.cars || []) { DmgVis.reset(c); Scratch.reset(c); } };          // refonte R14 : appelé par Game.startRace (ancienne surcouche)
   /* Hyper et Hyper Max : chaque gerbe d'étincelles s'accompagne de points lumineux */
   const sp = FX.sparks;
   FX.sparks = function (x, y, z, vx, vz, n) { sp.apply(this, arguments); const L = G.lookLevel ? G.lookLevel() : 0; if (L >= 3) Glow.spawn(x, y, z, vx, vz, Math.round(n * (L >= 4 ? 3 : 1.5))); };

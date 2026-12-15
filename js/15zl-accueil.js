@@ -39,11 +39,15 @@ const Showroom = (() => {
   /* la voiture du joueur, copiée (géométrie et livrée partagées) ; recopiée quand la livrée ou le véhicule change */
   function syncCar(G) {
     const p = G.player; if (!p || !p.group) return;
-    const s = (G._paintSig || '') + '|' + (p.kind || 'stock') + '|' + p.num;
+    const s = (p._paintSig || '') + '|' + (p.kind || 'stock') + '|' + p.num;
     if (car && s === sig) return;
     if (car) sc.remove(car);
     sig = s; car = p.group.clone(true); car.position.set(0, 0, 0); car.rotation.set(0, 0, 0);
     car.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } if (o === p.brakeMesh) o.visible = false; });
+    /* R11 : une carrosserie à squelette (roues qui braquent, WheelRig) clonée garde les os de la voiture de course et se dessinerait là-bas :
+       on remontre la carrosserie simple qu'elle remplace */
+    const sk = []; car.traverse((o) => { if (o.isSkinnedMesh) sk.push(o); });
+    for (const s of sk) { s.visible = false; const n = s.geometry.attributes.position.count; car.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && !o.visible && o.geometry.attributes.position && o.geometry.attributes.position.count === n) o.visible = true; }); }
     if (car.children[0]) car.children[0].rotation.set(0, 0, 0);
     sc.add(car); car.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(car), c = box.getCenter(new THREE.Vector3());
@@ -51,7 +55,7 @@ const Showroom = (() => {
   }
   /* dessine le garage à la place de la scène de course ; vrai si dessiné */
   function render(G) {
-    if (!G.titleOpen || !G.renderer) return false;
+    if (!(G.titleOpen || Garage.on(G)) || !G.renderer) return false;          // R11 : aussi derrière le garage (panneau Personnaliser)
     if (!sc) build();
     syncCar(G);
     const R = G.renderer, now = performance.now(), dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
@@ -59,10 +63,11 @@ const Showroom = (() => {
     spin += dt * (reduce ? 0 : 0.18);
     const L = car ? car.userData.L : 4.5, a = 0.65 + 0.35 * Math.sin(spin), r = L * 1.75 + 3;          // va-et-vient lent, toujours de trois quarts avant
     const size = R.getSize(new THREE.Vector2()), asp = size.x / Math.max(1, size.y), wide = asp >= 1.2;
+    if (Garage.on(G)) Garage.camera(cam, L, size, dt, reduce); else {
     cam.aspect = asp; cam.position.set(Math.sin(a) * r, 1.6 + L * 0.2, Math.cos(a) * r);
     cam.lookAt(0, 0.7, 0); cam.fov = wide ? 32 : 46;
     if (wide) cam.setViewOffset(size.x, size.y, -size.x * 0.16, size.y * 0.1, size.x, size.y); else cam.clearViewOffset();          // la voiture à droite, au-dessus des tuiles
-    cam.updateProjectionMatrix();
+    cam.updateProjectionMatrix(); }
     const sh = R.shadowMap.enabled; R.shadowMap.enabled = false; R.setRenderTarget(null); R.render(sc, cam); R.shadowMap.enabled = sh;
     return true;
   }

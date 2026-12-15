@@ -2,7 +2,7 @@
 
 Document de **compréhension** (pas un audit : rien n'est jugé ni corrigé ici). Il explique comment le jeu est assemblé, ce que fait chaque grande fonction ou constante, et — pour le visuel — ce qui est chargé, par quoi, et comment la carte graphique est prise en compte.
 
-Méthode : lecture du code (99 fichiers JS, `index.html`, `css/style.css`, `sw.js`, `tools/`) et **mesures dans un vrai Chromium** (WebGL 2, Three.js r187) en lançant le jeu et en interrogeant `renderer.info`. Les chiffres de rendu viennent de ces mesures ; ceux de temps CPU sont des ordres de grandeur pour la machine de test (pas pour la vôtre).
+Méthode : lecture du code (99 fichiers JS à l'origine, 112 après la refonte 2027, `index.html`, `css/style.css`, `sw.js`, `tools/`) et **mesures dans un vrai Chromium** (WebGL 2, Three.js r187) en lançant le jeu et en interrogeant `renderer.info`. Les chiffres de rendu viennent de ces mesures ; ceux de temps CPU sont des ordres de grandeur pour la machine de test (pas pour la vôtre).
 
 Repères de lecture : `fichier.js` = fichier dans `js/` · `Objet.méthode()` = fonction · *italique* = ce que j'ai constaté sans que le code le dise explicitement.
 
@@ -74,6 +74,15 @@ Quelques fichiers (`15b`, `15d`, `15h`, `15i`, `15j`…) utilisent plutôt `Obje
 
 Ce que cela implique pour la lecture : pour savoir ce que fait réellement `Game.startRace()`, il ne suffit pas de lire `15-game.js:169` ; il faut parcourir les 26 autres définitions (l'outil `graphify` du projet sert précisément à retrouver ces liens).
 
+**État après la refonte 2027 (lots R0 à R16).** Le tableau ci-dessus est celui d'avant la refonte. Les 90 surcouches des 9 méthodes du cœur de la course ont été relevées en R0 (`docs/refonte/R0-surcouches.md`), puis absorbées ou retirées lot par lot, dans leur ordre d'exécution : chaque méthode appelle elle-même, nommément, ce que ses surcouches faisaient (par exemple `this.penReset(); this.carReset(); this.tunReset();` au début de `Game.startRace`). Mesure faite en R16 :
+
+| Méthode | Couches avant la refonte | Après R16 |
+|---|---|---|
+| `Game.startRace`, `Game.update`, `Game.updateHud`, `Game.drawResults`, `Game.settle`, `Game.resultsBack`, `Game.onPlayerLap`, `Game.onAgain` | 27, 18, 7, 11, 6, 7, 6, 6 | **0** |
+| `Game.render` | 7 | 6 (décor, éditeur, extras, finitions, Rendu 2027, matières ; voir §11.6) |
+
+Il reste environ 125 surcouches sur 73 méthodes secondaires (menus de la carrière, modes, stands, éditeur) ; la règle du projet est de ne plus en ajouter.
+
 ### 1.3 Exposition pour les tests
 
 `16-main.js` termine en publiant `window.NASDES = { … }` : 89 objets internes (`Game`, `Track`, `Phys`, `Save`, `THREE`…) pour la console, les tests et les outils de `tools/harness/`. C'est aussi ce qui m'a permis de mesurer le rendu.
@@ -81,7 +90,7 @@ Ce que cela implique pour la lecture : pour savoir ce que fait réellement `Game
 ### 1.4 Les trois dossiers « hors jeu »
 
 - `docs/` — audits, plans, captures (documentation, pas chargée).
-- `tools/harness/` — scripts Node de test : `ai-bench` (courses entières avec pilote auto), `real-bench` (« banc de réalité »), `determinism`, `inventory`, `races`, `shots` (captures), `story`, `ui`, `serve` (petit serveur), `lib` (utilitaires communs).
+- `tools/harness/` — scripts Node de test : `ai-bench` (courses entières avec pilote auto), `real-bench` (« banc de réalité »), `determinism`, `inventory`, `races`, `shots` (captures), `story`, `ui`, `serve` (petit serveur), `lib` (utilitaires communs). La refonte 2027 en a ajouté un par lot ou presque (classement, écran multifonction, radio, week-end, carrière pilote, récit, navigation, télé, podium, temps forts, garage, stratégie, fiches des disciplines, rendu, perte du contexte, mémoire, captures des 22 disciplines) : la liste à jour, avec un exemple pour chacun, est dans `tools/harness/README.md`.
 - `tools/sw-version.js` — calcule l'empreinte SHA-1 de tous les fichiers du cache et réécrit `VERSION` dans `sw.js` (§9.3).
 
 ---
@@ -127,6 +136,14 @@ Ce que cela implique pour la lecture : pour savoir ce que fait réellement `Game
 
 ### 2.4 `Game.update(dt)` : ce qui se passe à chaque image (ordre du code)
 
+Depuis la refonte (R8 à R16), `Game.update` n'a plus de surcouche ; la chaîne se lit dans `15-game.js` :
+
+- `Game.update(dt)` : ouvre le ralenti instantané demandé à la manette (`Moments.openDue`, R16 : entre deux pas, comme la touche T) ; pendant ce ralenti, la course attend (`simStep` ne fait que rejouer) ; sinon le relais d'endurance (`enduUpdate`, plusieurs pas quand le coéquipier conduit en accéléré) ou `frameStep`.
+- `frameStep(dt)` : `loadFrame` (le décompte attend la fin du chargement), `step(dt)`, puis `finAfter` (voitures retenues sous drapeau jaune, fantômes).
+- `step(dt)` : `CarDetail.frame`, `racePre` (départ lancé), **`simStep`** (ci-dessous), `tickSystems` (rattrapage, fantôme, vibrations, aide, voiture coincée, drift, télé, temps forts et proposition de ralenti), `racePost` (aides de course), `rulesPost` (drapeau rouge, règles), `incStep` (incidents, cônes), puis `ambStep`, `catsStep`, `pitlifeStep`, `decorStep`, `stratStep`, `trackStateStep`.
+
+`simStep(dt)`, dans l'ordre :
+
 1. **Replay actif** : la simulation est figée, on ne rejoue que les positions enregistrées.
 2. `time += dt` ; machine à états de la course : `menu → grid (2 s) → countdown (jusqu'à goTime = 5 s) → green → finished` (+ `qualy`).
 3. `Input.update`, `updateDraft` (aspiration).
@@ -135,14 +152,13 @@ Ce que cela implique pour la lecture : pour savoir ce que fait réellement `Game
 6. **Physique** : `n = ceil(dt·PH.hz)` sous-pas (`PH.hz = 120` → 2 sous-pas à 60 i/s), et à chaque sous-pas `stepCar()` pour chaque voiture, puis `collideCars()` (voiture/voiture).
 7. `progress()` (tours, secteurs, arrivée), `Mech.step` (pannes), `Parts.update` (pièces détachées).
 8. `updateRanking`, `detectPasses` (dépassements = argent), `trackObjectives` (objectifs de sponsors).
-9. `processImpacts` (dégâts), `updateCaution` (drapeaux jaunes, voiture de sécurité), `Rules.update`, `Qualy.update`, `PitPlay/PitGame`, `updatePits`, `emitSmoke`.
+9. `processImpacts` (dégâts), `updateCaution` (drapeaux jaunes, voiture de sécurité), `Rules.update`, `Rules.yellowPass`, `Qualy.update`, `PitPlay/PitGame`, `updatePits`, `emitSmoke`.
 10. **Déformations de carrosserie** : au plus **4 par image** (`flushDents`), le joueur d'abord (coût CPU).
 11. `syncCar` pour chaque voiture : copie l'état physique vers les objets 3D.
-12. `Replay.record` (enregistrement pour le replay).
-13. Caméra (`ChaseCam.update`), `Look.update` (soleil qui suit le joueur pour les ombres), modes (`Duo`, `Modes`, `HudX`, `Tuto`), `FX.update`, ciel, `weatherLook`, `Night.update`, `Rain.update`.
-14. Son (`Sound.update`, `Sfx.update`, `Chatter.update`) et `updateHud`.
+12. `Replay.record` (enregistrement pour le replay), meilleure vitesse, et le temps laissé au joueur une fois le vainqueur arrivé (`onTimeLimit`).
+13. Caméra (`ChaseCam.update`, sur la voiture que choisit `Tele.subject`), `Look.update` (soleil qui suit le joueur pour les ombres), modes (`Duo`, `Modes`, `HudX`, `Tuto`), `FX.update`, ciel, `weatherLook`, `Night.update`, `Rain.update`.
+14. Son (`Sound.update`, `Sfx.update`, `Chatter.update`), radio (`Radio.update`), ingénieur (`Eng.step`) et `updateHud`.
 
-Les 17 autres couches de `update` s'ajoutent **autour** de ce bloc (avant ou après selon le fichier).
 
 ---
 
@@ -451,12 +467,14 @@ Matériaux : le décor et les voitures utilisent **`MeshLambertMaterial` avec co
 |---|---|---|
 | `devicePixelRatio` | `init`, `applyQuality`, `Gfx.bench`, minimap, graphiques | définit la résolution interne (écrans « retina » ×2 ou ×3), **plafonnée à 2** |
 | Écran tactile (`pointer: coarse` / `Input.state.touch`) | `Gfx.touch()` | téléphone : niveau Auto limité à **Haut (4)**, texture de matières 512², détail des voitures réduit à < 35 m (`15zh`), pas de suréchantillonnage |
-| `renderer.capabilities.getMaxAnisotropy()` | `Mat.texture` | filtrage anisotrope jusqu'à ×8 pour la texture de matières |
+| `renderer.capabilities.getMaxAnisotropy()` | `Game.applyQuality`, `AnisoTex` (`02-utils.js`) | filtrage anisotrope selon le niveau (`GFX_LV[n].aniso` : 1, 2, 4, 8, 16, 16), borné par la carte ; appliqué à toutes les textures dessinées et à la texture de matières (refonte R15 ; avant : 4 partout, 8 pour les matières) |
+| Évènements `webglcontextlost` / `webglcontextrestored` | `GLGuard` (`15zzk-robustesse.js`) | perte du contexte : pause et message ; retour : les textures calculées par la carte (reflets, matières, cube de reflets) sont refaites (refonte R15) ; quand `R2` refait le reflet du ciel, la peinture, le vitrage et les flaques passent au nouveau avant que l'ancien soit libéré (`Amb.envRefresh`, R16) |
+| Extension `EXT_disjoint_timer_query_webgl2` | `GpuTime` (`15zzk-robustesse.js`) | temps GPU de chaque image, affiché avec F3 (développement) ; « GPU — » sans l'extension |
 | `renderer.getContext()` + `gl.readPixels` | `Gfx.bench` | **chronomètre réel** de la GPU (voir ci-dessous) |
 | Échec du `new WebGLRenderer` | `init` | message d'erreur, arrêt propre |
 | Échec de `PMREMGenerator` | `Look`, `R2` | repli silencieux sur le ciel fixe |
 
-**Ce que le code ne regarde pas** (constat, sans jugement) : il ne lit ni le nom de la carte (`WEBGL_debug_renderer_info`), ni la liste des extensions, ni la mémoire vidéo ; il ne gère pas de `webglcontextlost` ; il n'utilise pas WebGPU. L'adaptation à la machine se fait **uniquement par mesure du temps d'image**.
+**Ce que le code ne regarde pas** (constat, sans jugement) : il ne lit ni le nom de la carte (`WEBGL_debug_renderer_info`), ni la liste des extensions (sauf celle du minutage, en développement), ni la mémoire vidéo ; il n'utilise pas WebGPU. L'adaptation à la machine se fait **uniquement par mesure du temps d'image**.
 
 ### Le test de performance (`Gfx.bench`, `04e-gfx.js`)
 
@@ -506,7 +524,7 @@ Mesures (même scène, ovale « inter », 22 voitures, passe d'ombres incluse) :
 | 5 Hyper | 181 | **1 140 000** | 33 | 59 |
 | 6 Hyper Max | 217 | 1 149 000 | 35 | 61 |
 
-Lecture : les **appels de dessin restent bas** (120 à 220) grâce à la fusion de géométrie ; le saut de **Haut à Hyper** (×5 en triangles) vient de la foule 3D, du décor dense et du décor qui **projette aussi des ombres** (il est dessiné deux fois). Les triangles par niveau de détail des voitures : `LOD_SEG` (4 niveaux de subdivision) et `WHEEL_LOD` / `RIM_LOD` (de 8 à 20 pans).
+Lecture : les **appels de dessin restent bas** (120 à 220) grâce à la fusion de géométrie ; le saut de **Haut à Hyper** (×5 en triangles) vient de la foule 3D, du décor dense et du décor qui **projette aussi des ombres** (il est dessiné deux fois). Refonte R15 : la foule 3D est coupée en morceaux de 150 m, et seuls les morceaux visibles, ou dans la zone des ombres, sont dessinés. Les mesures à 30 voitures, toutes passes comprises, et les budgets par niveau sont dans `docs/plan/04-graphismes.md` et `docs/refonte/R15.md`. Les triangles par niveau de détail des voitures : `LOD_SEG` (4 niveaux de subdivision) et `WHEEL_LOD` / `RIM_LOD` (de 8 à 20 pans).
 
 Temps CPU mesurés sur la machine de test (niveau Haut) : `Game.update` ≈ 1,9 ms, partie CPU de `Game.render` ≈ 2,0 ms. Construction du décor d'un circuit : 90 à 270 ms (ovale 177 ms, circuit routier 269 ms) — c'est la raison de l'écran de chargement (11.8).
 
@@ -618,6 +636,17 @@ Le **ciel évolue pendant une longue course** (jour → dorée → crépuscule �
 | Éditeur de circuits | `15x-editor.js`, `15ze-editor2.js` |
 | Son | `14-sound.js`, `14b-audio2.js` |
 | Mode hors ligne | `sw.js`, `17-pwa.js`, `tools/sw-version.js` |
+| Accueil (refonte R7) | `15zl-accueil.js` |
+| Classement en course, fenêtre relative (R1) | `15zzb-classement.js` |
+| Écran multifonction (R2) | `15zzc-mfd.js` |
+| Radio de l'ingénieur (R3) | `15zzd-radio.js` |
+| Format des week-ends (R4) | `15zze-weekend.js` |
+| Carrière pilote et son récit (R5, R6) | `13g-pilote.js`, `15zzf-pilote.js`, `13h-recit.js` |
+| Navigation au clavier et à la manette (R7) | `15zzg-nav.js` |
+| Retransmission télé : avant-course, bandeaux, caméra (R8) | `15zzh-tele.js` |
+| Temps forts, ralenti instantané (R10) | `15zzi-temps-forts.js`, `09b-replay.js` |
+| Garage 3D, codes de livrée (R11) | `15zzj-garage.js` |
+| Perte du contexte WebGL, temps GPU (R15) | `15zzk-robustesse.js` |
 
 ### 12.2 Les objets globaux les plus utiles à connaître
 

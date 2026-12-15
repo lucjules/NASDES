@@ -37,8 +37,8 @@ const escH = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '
 const Thumb = (() => {
   const cache = {}, W = 520, H = 230; let sc = null, cam = null, rt = null;
   function car(G) {
-    const p = G.player; if (!p || !G.renderer) return '';
-    const sig = (G._paintSig || '') + '|' + (p.kind || 'stock');
+    const p = G.player; if (!p || !G.renderer || GLGuard.lost) return '';          // refonte R15 : contexte WebGL perdu, la vignette serait vide (et gardée)
+    const sig = (p._paintSig || '') + '|' + (p.kind || 'stock');
     if (cache[sig]) return cache[sig];
     try {
       const R = G.renderer;
@@ -49,6 +49,7 @@ const Thumb = (() => {
       }
       const g = p.group.clone(true); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0);
       g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } if (o === p.brakeMesh) o.visible = false; });
+      { const sk = []; g.traverse((o) => { if (o.isSkinnedMesh) sk.push(o); }); for (const s of sk) { s.visible = false; const n = s.geometry.attributes.position.count; g.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && !o.visible && o.geometry.attributes.position && o.geometry.attributes.position.count === n) o.visible = true; }); } }          // R11 : carrosserie à squelette (WheelRig) : ses os restent sur la voiture de course, on montre la carrosserie simple
       if (g.children[0]) g.children[0].rotation.set(0, 0, 0);
       sc.add(g); g.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(g), c = box.getCenter(new THREE.Vector3()), L = box.getSize(new THREE.Vector3()).length();
@@ -81,7 +82,7 @@ const SET_REGROUP = {
   drive: ['pitmode', 'pitgame', 'assist', 'hint', 'gearbox', 'clutch', 'autogas', 'cam', 'mirror'],
   gfx: ['quality', 'r2', 'draw', 'fpsCap', 'battery', 'showFps', 'fxBlur', 'fxDof', 'fxVig', 'fxGrade', 'fxBloom'],
   snd: ['sfx', 'vol', 'veng', 'vfx', 'vmus', 'vvoice', 'vrate', 'racemusic', 'station', 'radio', 'chat', 'cast', 'music'],
-  hud: ['lang', 'units', 'hud', 'map', 'tower', 'twGap', 'spot', 'delta', 'tyres', 'relative', 'tvintro', 'tvgfx', 'tvcam'],
+  hud: ['lang', 'units', 'hud', 'map', 'tower', 'twGap', 'spot', 'delta', 'tyres', 'relative', 'tvintro', 'tvgfx', 'tvcam', 'irep'],
   acc: ['cb', 'txt', 'motion', 'onehand'],
   ctrl: ['vib']
 };

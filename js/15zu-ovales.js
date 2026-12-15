@@ -76,7 +76,7 @@ Rules.freePass = function (G) {
    Modèles : le stock-car (5,25 m) et le camion (5,65 m) étaient trop longs ; la carrosserie est raccourcie le long de
    l'axe, les roues gardent leur forme ronde (elles glissent avec leur moyeu) et l'empattement suit. Les numéros, logos,
    feux stop et phares suivent le même facteur. La Legends est reconstruite à sa largeur (05g-cats2.js). */
-Object.assign(VEH_DIM, { stock: [4.93, 1.97, 700], truck: [5.3, 2.03, 700], late: [4.8, 1.9, 700], legends: [3.4, 1.55, 550] });
+Object.assign(VEH_DIM, { stock: [4.93, 1.97, 700], truck: [5.3, 2.03, 700], late: [4.8, 1.9, 700], legends: [3.2, 1.55, 550] });          // R14 : legends 3,20 m (10 pieds 6 pouces ; avant 3,40 m)
 const FIT_Z = { stock: 4.93 / 5.25, truck: 5.3 / 5.65 };
 for (const k in FIT_Z) if (BRAKE_POS[k]) BRAKE_POS[k][2] *= FIT_Z[k];
 (() => {

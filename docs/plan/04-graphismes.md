@@ -167,14 +167,16 @@ Effets existants [DOC : étincelles, débris, fumée, vapeur] **refondus** sur u
 (Les niveaux d'une voiture : voir `05-voitures.md` §2.)
 
 ### Budgets visés (30 voitures, circuit chargé)
-| Niveau | Triangles | Appels de dessin | Mémoire de textures | Remarque |
-|---|---|---|---|---|
-| Ultra bas | ≤ 70 000 | ≤ 120 | ≤ 60 Mo | Le budget actuel de 71 500 est conservé [DOC] |
-| Bas | ≤ 150 000 | ≤ 140 | ≤ 100 Mo | |
-| Moyen | ≤ 300 000 | ≤ 180 | ≤ 160 Mo | |
-| Haut | ≤ 600 000 | ≤ 250 | ≤ 260 Mo | Actuel : 317 000 [DOC] |
-| Hyper | ≤ 1 200 000 | ≤ 350 | ≤ 400 Mo | |
-| Hyper Max | ≤ 2 500 000 | ≤ 500 | ≤ 600 Mo | PC avec carte graphique |
+Revus en R15, après R12. Les budgets ne changent pas. La mémoire compte désormais toute la mémoire de la carte graphique : textures, tampons de rendu et image affichée. Les appels de dessin sont ceux de la pire image, toutes passes comprises (ombres, reflets, post-traitement). Les triangles sont la médiane des images. Mesures : `tools/harness/rendu.js --budget --cars=30`, détail dans `docs/refonte/R15.md`.
+
+| Niveau | Triangles | Appels de dessin | Mémoire de la carte graphique | Mesuré en R15 (pire de 4 circuits) | Remarque |
+|---|---|---|---|---|---|
+| Ultra bas | ≤ 70 000 | ≤ 120 | ≤ 60 Mo | 64 937 · 105 · 28,5 Mo | Le budget de 71 500 est conservé [DOC] ; Super-ovale : 61 733 triangles |
+| Bas | ≤ 150 000 | ≤ 140 | ≤ 100 Mo | 83 413 · 113 · 34,4 Mo | |
+| Moyen | ≤ 300 000 | ≤ 180 | ≤ 160 Mo | 224 881 · 156 · 47,4 Mo | |
+| Haut | ≤ 600 000 | ≤ 250 | ≤ 260 Mo | 510 769 · 179 · 64,9 Mo | Au moment du plan : 317 000 [DOC] |
+| Hyper | ≤ 1 200 000 | ≤ 350 | ≤ 400 Mo | 1 155 122 · 235 · 100,3 Mo | |
+| Hyper Max | ≤ 2 500 000 | ≤ 500 | ≤ 600 Mo | 1 620 625 · 472 · 341,3 Mo | PC avec carte graphique |
 
 **[À CONFIRMER sur de vrais appareils]** : mes mesures se font en rendu logiciel. Elles donnent des **comptes** (triangles, appels, mémoire) fiables et des **temps** faux. Le niveau Auto décide sur l'appareil réel.
 

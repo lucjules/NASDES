@@ -990,7 +990,7 @@ body.touch #radio{top:calc(max(6px,env(safe-area-inset-top)) + 48px);bottom:auto
 body.touch #cast{top:calc(max(6px,env(safe-area-inset-top)) + 82px);bottom:auto}
 body.touch #banner{top:30%}
 body.touch #nowPlay{top:auto;bottom:max(8px,env(safe-area-inset-bottom))}
-body.paused #tBar,body.paused #mirror,body.paused #radio,body.paused #cast,body.paused #nowPlay,body.paused #banner,body.paused #toast{display:none!important}
+body.paused #tBar,body.paused #mirror,body.paused #radio,body.paused #cast,body.paused #nowPlay,body.paused #banner,body.paused #toast,body.paused #feHud,body.paused #driftHud{display:none!important}          /* refonte R16 : la pastille hybride, de batterie ou de drift touchait le titre PAUSE */
 #pause .pbtns{flex-wrap:wrap;justify-content:center;width:min(560px,94vw)}
 #pause .pbtns .btn{flex:1 1 28%}
 @media (max-height:460px){
@@ -1210,7 +1210,7 @@ body.tvintro #hud,body.tvintro #relative,body.tvintro #delta,body.tvintro #tyres
 #tvIntro .tvskip{position:absolute;right:max(20px,3vw);bottom:max(14px,3vh);padding:6px 12px;border-radius:999px;background:rgba(6,10,22,.8);color:#dfe5f3;font-size:13px;display:flex;gap:6px;align-items:center}
 #tvIntro .tvskip kbd{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:5px;border:1px solid #3a4666;background:#141b30;font:700 11px var(--fd)}
 #tvIntro .tvskip .pb{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:10px;background:#3ddc84;color:#0b1020;font:800 11px var(--fd);font-style:normal}
-@keyframes tvIn{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+@keyframes tvIn{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}          /* 18 px : Tele.place (15zzh-tele.js, SLIDE) en tient compte pour ne pas mordre la colonne */
 #tvg,#tvPit,#tvFlag{position:fixed;z-index:24;display:none;pointer-events:none;color:#fff;font-size:15px;white-space:nowrap}
 #tvg.on,#tvPit.on,#tvFlag.on{display:flex}
 #tvg{align-items:center;gap:8px;padding:0 16px 0 0;max-width:min(760px,92vw);overflow:hidden;background:linear-gradient(90deg,rgba(6,10,22,.93),rgba(6,10,22,.78));border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.35);animation:tvIn .3s ease-out}
@@ -1248,4 +1248,41 @@ body.podium #feHud,body.podium #tvg,body.podium #tvPit,body.podium #tvFlag,body.
 #resList .row span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #resList .rhead u.bl,#resList .rhead em,#resList .rhead small{font-size:10px}
 /* R9 · l'écran de résultats passe devant l'habillage de course : bandeaux télé et écarts relatifs ne débordent plus dessus (téléphone) */
-body:has(#results.on) #tvg,body:has(#results.on) #tvPit,body:has(#results.on) #tvFlag,body:has(#results.on) #relative{visibility:hidden!important}
+body.resopen #tvg,body.resopen #tvPit,body.resopen #tvFlag,body.resopen #relative,body.resopen #feHud{visibility:hidden!important}
+/* ---------- R10 · temps forts : bandeau du résumé et du ralenti, proposition de ralenti, carte des résultats ---------- */
+#hlCap{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));z-index:24;display:none;align-items:center;gap:8px;padding:0 16px 0 0;max-width:min(760px,94vw);overflow:hidden;white-space:nowrap;color:#fff;font-size:15px;pointer-events:none;background:linear-gradient(90deg,rgba(6,10,22,.93),rgba(6,10,22,.78));border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.35);animation:tvIn .3s ease-out}
+#hlCap.on{display:flex}
+#hlCap s{text-decoration:none;align-self:stretch;display:flex;align-items:center;padding:7px 10px;font:800 12px var(--fd);letter-spacing:.08em;background:#0b1020;color:var(--y,#ffd23f)}
+#hlCap u{text-decoration:none;align-self:stretch;display:flex;align-items:center;padding:7px 12px;font:800 14px var(--fd);letter-spacing:.04em;background:var(--y);color:#0b1020}
+#hlCap u.pen{background:#ff4d4f;color:#fff}#hlCap u.fl{background:#a14dff;color:#fff}#hlCap u.chk{background:#fff;color:#0b1020}#hlCap u.bat{background:#ff8a00;color:#0b1020}
+#hlCap i{width:4px;height:16px;border-radius:2px;display:inline-block;vertical-align:-2px;margin-right:2px}#hlCap small{font-weight:800;opacity:.75;margin-right:2px}#hlCap em{font-style:normal;opacity:.7}#hlCap b{font-variant-numeric:tabular-nums}
+body:not(.replay) #hlCap,body.photo #hlCap{display:none!important}
+body.replay #navHints{display:none!important}          /* R10 : le rappel des commandes recouvrait la barre du replay */
+body.summary #rpSeek,body.summary #rpSpeed,body.irq #rpSeek,body.irq #rpSpeed,body.irq #rpPrev,body.irq #rpNext,body.irq #rpCam{display:none}
+#hlAsk{position:fixed;right:max(14px,env(safe-area-inset-right));top:38%;z-index:25;display:none;align-items:center;gap:10px;padding:0 12px 0 0;color:#fff;font-size:14px;background:rgba(6,10,22,.9);border:1px solid rgba(255,210,63,.55);border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.4);cursor:pointer;animation:tvIn .3s ease-out}
+#hlAsk.on{display:flex}#hlAsk u{text-decoration:none;align-self:stretch;display:flex;align-items:center;padding:8px 10px;font:800 13px var(--fd);letter-spacing:.06em;background:#ff4d4f;color:#fff;border-radius:5px 0 0 5px}
+#hlAsk b{font:800 12px var(--fd);letter-spacing:.06em;color:#0b1020;background:var(--y,#ffd23f);padding:4px 8px;border-radius:4px}
+body.replay #hlAsk,body.photo #hlAsk,body.inmenu #hlAsk{display:none!important}
+#resGains .hl{display:flex;flex-direction:column;gap:3px;padding:8px 10px;margin:10px 0 0;border-left:4px solid #ff4d4f;background:rgba(255,77,79,.08);border-radius:4px 8px 8px 4px}
+#resGains .hl small{font:800 11px var(--fd,inherit);letter-spacing:.1em;color:#ff7a7c}
+#resGains .hl .hlgo{align-self:flex-start;margin:2px 0 4px}
+#resGains .hlr{display:grid;grid-template-columns:44px auto 1fr;gap:8px;align-items:baseline;padding:3px 6px;border-radius:4px;cursor:pointer;font-size:12px}
+#resGains .hlr:hover,#resGains .hlr:focus,#resGains .hlr.navf{background:rgba(255,255,255,.08)}
+#resGains .hlr em{font-style:normal;opacity:.6;font-variant-numeric:tabular-nums}#resGains .hlr b{font-size:12px;white-space:nowrap}#resGains .hlr span{opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#resGains .hlr.k-crash b,#resGains .hlr.k-contact b{color:#ff7a7c}#resGains .hlr.k-lead b{color:var(--y,#ffd23f)}#resGains .hlr.k-record b,#resGains .hlr.k-fl b{color:#c08bff}
+body.replay #tvg,body.replay #tvPit,body.replay #tvFlag{display:none!important}
+/* R11 · garage 3D : le panneau Personnaliser à gauche, ta voiture dans le box à droite (en haut sur téléphone) */
+body.garage3d #title,body.garage3d #quick,body.garage3d #careers,body.garage3d #hub,body.garage3d #garage,body.garage3d #hud,body.garage3d #touch,body.garage3d #tBar,body.garage3d #relative,body.garage3d #standings{visibility:hidden}
+body.garage3d #panel{background:linear-gradient(90deg,rgba(7,11,22,.94) 0,rgba(7,11,22,.75) 34%,rgba(7,11,22,0) 52%);justify-content:flex-start;cursor:grab}
+body.garage3d #panel .box{width:min(460px,46vw);cursor:auto}
+@media (max-aspect-ratio:6/5){body.garage3d #panel{background:linear-gradient(180deg,rgba(7,11,22,0) 0,rgba(7,11,22,0) 30%,rgba(7,11,22,.94) 42%);align-items:flex-end;justify-content:center}body.garage3d #panel .box{width:100%;max-height:62%}}
+.pcard.g3 .chips{display:flex;gap:6px;flex-wrap:wrap}.pcard.g3 .chip{min-width:40px;text-align:center}
+.pcard.coll .collbar{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin:2px 0 8px}.pcard.coll .collbar i{display:block;height:100%;background:#2fbf71}
+.pcard.coll .collrow{display:grid;grid-template-columns:1fr auto;gap:0 8px;font-size:12px;line-height:18px;padding:3px 0;border-top:1px solid rgba(255,255,255,.06)}
+.pcard.coll .collrow em{font-style:normal;font-weight:800}.pcard.coll .collrow span{grid-column:1/-1;opacity:.75;font-size:11px}.pcard.coll .collrow span.all{color:#2fbf71;opacity:1}
+.pcard.coll .collrow small{opacity:.7}
+.pcard.rules{border-left:3px solid #f5b301}
+.chip.lock{opacity:.5;background:rgba(255,255,255,.05)}
+/* ---------- refonte R15 : contexte WebGL perdu (15zzk-robustesse.js) ---------- */
+#glLost{position:fixed;inset:0;z-index:240;background:rgba(8,12,24,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px}
+#glLost[hidden]{display:none}#glLost .glic{font-size:56px;line-height:1;color:var(--y)}#glLost b{font:800 26px var(--fd);letter-spacing:.02em}#glLost span{color:var(--mute);font-size:15px;max-width:420px}

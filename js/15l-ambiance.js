@@ -25,7 +25,7 @@ const SKY_AIR = (k) => (k === 'night' ? -9 : k === 'hot' ? 5 : k === 'grey' || k
 
 /* ---------- foule en 3D (Hyper) : un spectateur par place, instancié, qui se lève quand ça bouge ---------- */
 const CROWD_U = { uTime: { value: 0 }, uCheer: { value: 0.35 } };
-let CROWD_GEO = null;
+let CROWD_GEO = null, CROWD_GRP = null;          // CROWD_GRP : la foule du circuit courant (cachée dans le cube de reflets)
 function buildCrowd(arr) {
   if (!CROWD_GEO) {
     const B = new GeoBuilder(), M = new THREE.Matrix4(), skin = [[0.93, 0.76, 0.62], [0.78, 0.57, 0.42], [0.55, 0.38, 0.26]];
@@ -42,14 +42,24 @@ function buildCrowd(arr) {
       .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nvColor.xyz = color.xyz * mix(vec3(1.0), instanceColor.xyz, cmask);\n#endif')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat ph = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.23; float up = max(0.0, sin(uTime * (2.0 + fract(ph) * 3.0) + ph * 6.0));\ntransformed.y += up * 0.14 * uCheer; if (cmask > 0.5 && position.y > 0.4 && abs(position.x) > 0.2) transformed.y += up * uCheer * 0.3;');
   };
-  const m = new THREE.InstancedMesh(CROWD_GEO, mat, n), T = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
+  /* refonte R15 : la foule est coupée en morceaux de 150 m de côté. D'un seul tenant, sa sphère englobante couvrait tout le circuit :
+     les 3 448 spectateurs du circuit routier passaient en entier dans la carte des ombres (115 m autour du joueur) et à l'écran,
+     même hors de vue (193 000 triangles par passe en Hyper). Les morceaux partagent la forme et la matière. */
+  const T = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
   const shirts = [0xd83a3a, 0x2f6fd6, 0xf2c230, 0xffffff, 0x2e9e55, 0xf07a1e, 0x8a4fd0, 0x222831, 0x18a8b8, 0xe85d9a];
-  for (let i = 0; i < n; i++) {
-    const o = i * 5, h = arr[o + 4], sc = 0.92 + ((h * 7919) % 1) * 0.16;
-    Q.setFromAxisAngle(Y, arr[o + 3] + (((h * 3571) % 1) - 0.5) * 0.5); T.compose(P.set(arr[o], arr[o + 1], arr[o + 2]), Q, S.set(sc, sc, sc)); m.setMatrixAt(i, T);
-    m.setColorAt(i, C.setHex(shirts[Math.floor(((h * 104729) % 1) * shirts.length)]));
+  const CELL = 150, cells = new Map();
+  for (let i = 0; i < n; i++) { const k = Math.floor(arr[i * 5] / CELL) + ',' + Math.floor(arr[i * 5 + 2] / CELL); let c = cells.get(k); if (!c) cells.set(k, (c = [])); c.push(i); }
+  const grp = new THREE.Group(); grp.name = 'foule3D'; grp.userData.mat = mat;
+  for (const idx of cells.values()) {
+    const m = new THREE.InstancedMesh(CROWD_GEO, mat, idx.length);
+    idx.forEach((i, j) => {
+      const o = i * 5, h = arr[o + 4], sc = 0.92 + ((h * 7919) % 1) * 0.16;
+      Q.setFromAxisAngle(Y, arr[o + 3] + (((h * 3571) % 1) - 0.5) * 0.5); T.compose(P.set(arr[o], arr[o + 1], arr[o + 2]), Q, S.set(sc, sc, sc)); m.setMatrixAt(j, T);
+      m.setColorAt(j, C.setHex(shirts[Math.floor(((h * 104729) % 1) * shirts.length)]));
+    });
+    m.castShadow = false; m.receiveShadow = false; grp.add(m);
   }
-  m.castShadow = false; m.receiveShadow = false; return m;
+  CROWD_GRP = grp; return grp;
 }
 
 /* ---------- jantes à rayons, pilote casqué (niveau de détail 3) et position des roues (disques de frein) ---------- */
@@ -68,13 +78,14 @@ const GLASS_MAT = new THREE.MeshStandardMaterial({ color: 0x2a3a4c, roughness: 0
 function splitGlass(car) {
   if (car.glassMesh) { car.pivot.remove(car.glassMesh); car.glassMesh.geometry.dispose(); car.glassMesh = null; }
   if (CarLOD.lv < 3) return;
-  const g = car.bodyMesh.geometry, P = g.attributes.position.array, Cc = g.attributes.color.array, mk = g.userData.mask, pq = g.userData.part, n = P.length / 9;
+  const g = car.bodyMesh.geometry, P = g.attributes.position.array, Cc = g.attributes.color.array, mk = g.userData.mask, pq = g.userData.part, n = P.length / 9, A = g.attributes.aMtl ? g.attributes.aMtl.array : null, kept = new Int32Array(n + 1);
   const isG = (o) => { for (let k = 0; k < 3; k++) { const b = o + k * 3; if (Math.abs(Cc[b] - GLASS_LIN[0]) > 2e-3 || Math.abs(Cc[b + 1] - GLASS_LIN[1]) > 2e-3 || Math.abs(Cc[b + 2] - GLASS_LIN[2]) > 2e-3) return false; } return true; };
-  const bp = [], bc = [], bm = [], bq = [], gp = [];
-  for (let t = 0; t < n; t++) { const o = t * 9; if (isG(o)) { for (let k = 0; k < 9; k++) gp.push(P[o + k]); continue; } for (let k = 0; k < 9; k++) { bp.push(P[o + k]); bc.push(Cc[o + k]); } for (let k = 0; k < 3; k++) { bm.push(mk ? mk[t * 3 + k] : 1); bq.push(pq ? pq[t * 3 + k] : 0); } }
+  const bp = [], bc = [], bm = [], bq = [], gp = [], ba = [];
+  for (let t = 0; t < n; t++) { const o = t * 9; kept[t + 1] = kept[t]; if (isG(o)) { for (let k = 0; k < 9; k++) gp.push(P[o + k]); continue; } kept[t + 1]++; for (let k = 0; k < 9; k++) { bp.push(P[o + k]); bc.push(Cc[o + k]); } for (let k = 0; k < 3; k++) { bm.push(mk ? mk[t * 3 + k] : 1); bq.push(pq ? pq[t * 3 + k] : 0); if (A) ba.push(A[t * 3 + k]); } }
   if (!gp.length) return;
   const nb = new THREE.BufferGeometry(); nb.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3)); nb.setAttribute('color', new THREE.Float32BufferAttribute(bc, 3)); nb.computeVertexNormals();
   nb.userData.mask = new Float32Array(bm); nb.userData.part = new Uint8Array(bq);
+  if (A) { nb.setAttribute('aMtl', new THREE.Float32BufferAttribute(ba, 1)); if (g.userData.bands) nb.userData.bands = g.userData.bands.map(([s, c]) => [kept[s / 3] * 3, c]); CarFinish.prep(nb); }          // R12 : matières, bandes des pneus, normales lissées
   g.dispose(); car.geo = nb; car.bodyMesh.geometry = nb;
   car.restPos = nb.attributes.position.array.slice(); car.baseCol = nb.attributes.color.array.slice(); car.dentAmt = new Float32Array(nb.attributes.position.count);
   const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3)); gg.computeVertexNormals();
@@ -195,7 +206,7 @@ const Drops = (() => {
 
 /* ---------- l'ambiance de la course ---------- */
 const Amb = (() => {
-  let evo = null, green = 0, trackId = null, bins = null, strip = null, stripT = 0, pud = null, cube = null, cubeCam = null, cubeN = 0, brakes = null, heat = null, rr = 0, fxK = 1, frame = 0;
+  let evo = null, green = 0, trackId = null, bins = null, strip = null, stripT = 0, pud = null, cube = null, cubeCam = null, cubeN = 0, pmrem = null, pmRT = null, brakes = null, heat = null, rr = 0, fxK = 1, frame = 0;
   const C1 = new THREE.Color(), F = {}, M4 = new THREE.Matrix4(), M5 = new THREE.Matrix4(), CC = new THREE.Color(), V = new THREE.Vector3(), Vn = new THREE.Vector3(), Vt = new THREE.Vector3(), Vl = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3();
   const surfY = (f, lat, s) => Track.heightAt(f.bank || 0, lat) + (s != null ? Track.elevAt(s) : 0);
   /* ---- ciel qui évolue ---- */
@@ -252,15 +263,34 @@ const Amb = (() => {
     G.envGroup.add(pud);
   }
   /* ---- reflets en temps réel (Hyper Max) : un cube de reflets autour de la voiture du joueur ---- */
-  function cubeUpdate(G) {
-    if (!cube) { cube = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); cubeCam = new THREE.CubeCamera(1, 1600, cube); }
-    if ((cubeN = (cubeN + 1) % 5) !== 0) return; const p = G.player, vis = p.group.visible;
+  /* refonte R15 : une face du cube par image, à tour de rôle (le cube entier est refait toutes les 6 images) ; avant, les 6 faces et le
+     prétraitement des reflets tombaient sur la même image, une image sur 5 : 940 appels de dessin au lieu de 260, un à-coup régulier.
+     all : les 6 faces d'un coup (création du cube, retour du contexte WebGL) */
+  function cubeFace(R, scene, f) {
+    if (cubeCam.coordinateSystem !== R.coordinateSystem) { cubeCam.coordinateSystem = R.coordinateSystem; cubeCam.updateCoordinateSystem(); }
+    const old = R.getRenderTarget(), oF = R.getActiveCubeFace(), oM = R.getActiveMipmapLevel(), tex = cube.texture, au = tex.mipmapsAutoUpdate;
+    tex.mipmapsAutoUpdate = f === 5 && au;          // niveaux de détail refaits après la dernière face seulement
+    R.setRenderTarget(cube, f, 0); R.render(scene, cubeCam.children[f]); R.setRenderTarget(old, oF, oM);
+    tex.mipmapsAutoUpdate = au; if (f === 5) cubePM(R);
+  }
+  /* préfiltrage des reflets (PMREM), fait ici après la dernière face, et non plus laissé à three.js : il le faisait au premier dessin qui
+     lisait le cube, et quand ce dessin était celui d'une face du cube suivant (simulation sans image entre deux pas), le préfiltrage
+     était faux */
+  function cubePM(R) { if (!pmrem) pmrem = new THREE.PMREMGenerator(R); const old = R.getRenderTarget(), oF = R.getActiveCubeFace(), oM = R.getActiveMipmapLevel(); pmRT = pmrem.fromCubemap(cube.texture, pmRT); R.setRenderTarget(old, oF, oM); }
+  function cubeUpdate(G, all) {
+    if (!cube) { cube = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); cubeCam = new THREE.CubeCamera(1, 1600, cube); all = true; }
+    const p = G.player, vis = p.group.visible;
     p.group.visible = false; if (strip) strip.visible = false; const env = WET.uEnv.value; WET.uEnv.value = null;          // le cube ne doit pas s'échantillonner lui-même
-    cubeCam.position.set(p.x, (p.y || 0) + 1.1, p.z); cubeCam.update(G.renderer, G.scene); p.group.visible = vis; WET.uEnv.value = env;
-    cube.texture.needsPMREMUpdate = true;
+    /* refonte R15 : ni la foule 3D ni les voitures à plus de 35 m dans le cube (128 pixels par face : une dizaine de pixels chacune).
+       Avec 30 voitures, la face tournée vers le peloton faisait jusqu'à 300 appels de dessin, 11 par voiture */
+    const hid = [], cg = CROWD_GRP && CROWD_GRP.visible ? CROWD_GRP : null; if (cg) cg.visible = false;
+    for (const c of G.cars) { if (c === p || !c.group.visible) continue; const dx = c.x - p.x, dz = c.z - p.z; if (dx * dx + dz * dz > 35 * 35) { c.group.visible = false; hid.push(c); } }
+    cubeCam.position.set(p.x, (p.y || 0) + 1.1, p.z); cubeCam.updateMatrixWorld();
+    if (all) { cubeCam.update(G.renderer, G.scene); cubePM(G.renderer); cubeN = 0; } else { cubeFace(G.renderer, G.scene, cubeN); cubeN = (cubeN + 1) % 6; }
+    p.group.visible = vis; WET.uEnv.value = env; if (cg) cg.visible = true; for (const c of hid) c.group.visible = true;
   }
   function envSet(G, on) {
-    const pm = Look.paint, env = on && cube ? cube.texture : Look.envMap(G.renderer);
+    const pm = Look.paint, env = on && cube && pmRT ? pmRT.texture : Look.envMap(G.renderer);          // reflets préfiltrés du cube (cubePM)
     if (pm && pm.envMap !== env) { pm.envMap = env; pm.needsUpdate = true; }
     if (GLASS_MAT.envMap !== env) { GLASS_MAT.envMap = env; GLASS_MAT.needsUpdate = true; }
     if (pud && pud.material.envMap !== env) { pud.material.envMap = env; pud.material.needsUpdate = true; }
@@ -330,14 +360,18 @@ const Amb = (() => {
   /* lot 11 (plan 2027) : chemin du ciel imposé (endurance : le jour, la nuit puis l'aube, en temps accéléré), parcouru sur toute la course */
   function setPath(G, path, k) { if (!path || path.length < 2) return; evo = { path, dur: Math.max(150, G.race.laps * lapRef(Track.def, G.curDisc)), k: k || 1 }; green = 0; skyBlend(G, 0); }
   const progress = (G) => { if (!evo) return 0; let lead = 0; for (const c of G.cars) if (!c.absent && !c.gone && c.dist > lead) lead = c.dist; return clamp(Math.max(green / evo.dur, lead / Math.max(1, G.race.laps * Track.total) / (evo.k || 0.85)), 0, 1); };
-  return { onStart, update, setPath, progress, get fxK() { return fxK; }, skyBlend };
+  /* refonte R15 : après une perte du contexte WebGL, remettre tout de suite les reflets sur la peinture, le vitrage et les flaques
+     (Hyper Max : le cube de reflets est recalculé), sans attendre l'image de simulation suivante (rien ne bouge en pause) */
+  function envSync(G) { const on = Look.level >= 4 && G.race.state !== 'menu' && !Duo.on; if (on && cube) cubeUpdate(G, true); envSet(G, on); }
+  function envRefresh(G) { const R = G.race; envSet(G, Look.level >= 4 && !!R && R.state !== 'menu' && !Duo.on); }          // refonte R16 : le reflet du ciel vient d'être refait (15zm-rendu2.js), sans refaire le cube
+  return { onStart, update, setPath, progress, envSync, envRefresh, get fxK() { return fxK; }, skyBlend };
 })();
 
 /* ---------- branchements ---------- */
 {
   const G = Game;
-  const sr = G.startRace; G.startRace = function (seed) { const r = sr.call(this, seed); try { Amb.onStart(this); } catch (e) { console.warn(e); } for (const c of this.cars) { if (c.dirt) { c.dirt = 0; c.dirtAp = 0; } } return r; };
-  const up = G.step; G.step = function (dt) { up.call(this, dt); try { Amb.update(this, dt); } catch (e) { if (!this._ambErr) { this._ambErr = 1; console.warn(e); } } };
+  G.ambStart = function () { try { Amb.onStart(this); } catch (e) { console.warn(e); } for (const c of this.cars) { if (c.dirt) { c.dirt = 0; c.dirtAp = 0; } } };          // refonte R14 : appelé par Game.startRace (ancienne surcouche)
+  G.ambStep = function (dt) { try { Amb.update(this, dt); } catch (e) { if (!this._ambErr) { this._ambErr = 1; console.warn(e); } } };          // refonte R14 : appelé par Game.step (ancienne surcouche)
   /* Hyper Max : particules doublées */
   const sp = FX.sparks, db = FX.debris, sm = FX.smoke;
   FX.sparks = (x, y, z, vx, vz, n) => sp(x, y, z, vx, vz, Math.round(n * Amb.fxK));

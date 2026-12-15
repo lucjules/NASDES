@@ -71,6 +71,8 @@ const Game = {
     Input.on('gearUp', () => this.shiftGear(1)); Input.on('gearDown', () => this.shiftGear(-1));
     Input.on('restart', () => this.onEnter());
     if (typeof Nav !== 'undefined') Nav.init();          // R7 : navigation des menus au clavier et à la manette (15zzg-nav.js)
+    Garage.init(this);          // R11 : garage 3D (15zzj-garage.js)
+    Moments.init();          // R10 : temps forts, ralenti instantané (15zzi-temps-forts.js)
     Tele.init();          // R8 : avant-course télé passable d'un appui (15zzh-tele.js)
     Input.on('pit', () => this.togglePit());
     Input.on('pause', () => {
@@ -125,6 +127,7 @@ const Game = {
     tap('btnReplay', () => this.openReplay()); tap('btnPausePhoto', () => this.openPhoto(this.player));
     tap('rpPlay', () => this.replayPlay()); tap('rpSpeed', () => this.replaySpeed()); tap('rpCam', () => this.replayCam()); tap('rpPrev', () => this.replayFocus(-1)); tap('rpNext', () => this.replayFocus(1));
     tap('rpPhoto', () => this.openPhoto(Replay.P.fcar || this.player)); tap('rpClose', () => this.closeReplay());
+    $('resGains').addEventListener('pointerdown', (e) => { const x = e.target.closest ? e.target.closest('[data-hl]') : null; if (!x) return; e.preventDefault(); e.stopPropagation(); if (x.dataset.hl === 'sum') this.openSummary(); else this.openMoment(x.dataset.hl); });          // R10 : résumé et temps forts
     tap('phPrev', () => this.photoTarget(-1)); tap('phNext', () => this.photoTarget(1)); tap('phShot', () => { Photo.shot = true; }); tap('phClose', () => this.closePhoto());
     { const sk = $('rpSeek'); sk.addEventListener('pointerdown', () => { this._seeking = true; }); sk.addEventListener('pointerup', () => { this._seeking = false; }); sk.addEventListener('change', () => { this._seeking = false; });
       sk.addEventListener('input', () => Replay.seek(sk.value / 1000 * Replay.length, this));
@@ -170,6 +173,9 @@ const Game = {
 
   /* (re)lance une course : grille à 2 de front, joueur en milieu de grille, adversaires tirés au sort */
   startRace(seed) {
+    /* refonte R14 : les 10 dernières surcouches de startRace sont absorbées, dans leur ordre d'exécution. Avant la course : pénalités
+       en secondes remises à zéro (15zw-monoplaces.js), état des voitures d'une course à l'autre (15zr-physique2.js), tunnels (15r-tracks3.js) */
+    this.penReset(); this.carReset(); this.tunReset();
     this.loaderStart();          // R8 : écran de chargement (ancienne surcouche de 15zk-finitions.js)
     this.extrasStart();          // R9 : traces effacées, podium refermé (15zf-extras.js, ancienne surcouche)
     this._driftDone = false;          // R7 : anciennes surcouches de 15zd-modes.js (score de drift) et 15x-editor.js (circuit dessiné en course rapide)
@@ -184,7 +190,7 @@ const Game = {
     Caution.cap = 0; this.flagBanner = null; FX.clear(); Parts.clear(); this._cdN = -1; if (Replay.on.v) this.closeReplay(true); if (Photo.on) this.closePhoto(true);
     this.stats = { mistakes: 0, impacts: 0, heavy: 0, cautions: 0, tows: 0, outs: 0, pits: 0 }; this.pitReq = false; PitCrew.clear();
     $('results').classList.remove('on'); this.hideGarage();
-    this.applyOptions(); const career = this.mode === 'career'; this.gridMode = this.mode; Replay.reset(this.cars); Chatter.reset();
+    this.applyOptions(); const career = this.mode === 'career'; this.gridMode = this.mode; Replay.reset(this.cars); Moments.reset(this); Chatter.reset();
     const sp = this.special;
     if (sp && (sp.id === 'endu' || (MODE2[sp.id] && MODE2[sp.id].sim))) setPhysMode(1); else if (sp && sp.id !== 'duo') setPhysMode(0);
     const D = this.curDisc = career ? catDisc(this.career) : sp && !this.raceDiscId ? DISC.stock : DISC[this.raceDiscId] || DISCIPLINES[this.profile.opt.disc] || DISC.stock;      // carrière : la discipline de sa catégorie
@@ -222,15 +228,15 @@ const Game = {
       const s = -(8 + CFG.race.gridGap * Math.floor(k / 2)), lat = k % 2 === 0 ? 4 : -4;
       car.comp = car === this.player ? this.playerSetup().comp : this.aiComp(); car.tt = COMP[car.comp].topt - 22 + 6 * this.rand(); car.tire = 0;
       car.fuel = car === this.player ? FUEL.tank * this.playerSetup().fuel / 10 : FUEL.tank * (0.9 + 0.1 * this.rand()); car.fuelPerLap = 0; car.fuelAtLap = car.fuel;
-      car.resetDamage(); car.pit = null; car.pitStops = 0; car.lastPitLap = -99; car.retired = false; car.place(s, lat);
+      car.resetDamage(); car.pit = null; car.hold = false; car.lockT = 0; car.pitStops = 0; car.lastPitLap = -99; car.retired = false; car.place(s, lat);          // refonte R13 : frein de parking (hold) remis à zéro : une voiture encore arrêtée aux stands à la fin d'une course partait freinée à la suivante (même graine, course différente)
       car.dist = s; car.prevS = car.pj.s; car.lapIdx = -1; car.lapStart = 0; car.lastLap = car.bestLap = NaN; car.lapNo = 1;
       car.secIdx = Math.floor(s * 3 / Track.total); car.secOk = false; car.secStart = 0; car.secLast = [NaN, NaN, NaN]; car.secBest = [NaN, NaN, NaN]; car.grid = 0;          // R1 : temps des 3 secteurs, place de départ
       car.finished = false; car.finishPos = 0; car.finishTime = NaN; car.finishDist = NaN; car.draft = 0; car.rank = k + 1;
       if (car === this.player) { car.ai = null; car.ctrl = this.playerCtrl; }
       else { AI.make(car, this.rng, lat, true); const r = this.rand(); car.ai.strat = r < 0.2 ? 'early' : r < 0.4 ? 'late' : r < 0.55 ? 'two' : r < 0.7 ? 'save' : 'std'; }   // stratégie de stands
     }
-    if (!career && !sp) {          // course rapide : la grille suit le niveau des pilotes, comme après des qualifications (audit 6 : grille au hasard, le talent ne comptait presque pas)
-      const ais = gridCars.filter((c) => c !== this.player && c.ai), sk = ais.map((c) => [c.ai.skill + 0.3 * this.rand(), c.ai.skill]).sort((a, b) => b[0] - a[0]);
+    if (!career && !sp) {          // course rapide : la grille suit le niveau des pilotes, comme après des qualifications (audit 6 : grille au hasard, le talent ne comptait presque pas) ; R13 : aléa 0,45 au lieu de 0,3 (grille corrélée à 0,94 au talent : une course propre de 3 tours finissait presque dans l'ordre du talent)
+      const ais = gridCars.filter((c) => c !== this.player && c.ai), sk = ais.map((c) => [c.ai.skill + 0.45 * this.rand(), c.ai.skill]).sort((a, b) => b[0] - a[0]);
       ais.forEach((c, i) => { c.ai.skill = sk[i][1]; });
     }
     Rules.setupStages(this); HudX.reset();
@@ -255,6 +261,10 @@ const Game = {
     CatchUp.reset(this); this.raceStartSetup(); this.rulesStart(); Telem.reset(this); Telem.hide(); Rumble.reset(); this.showHelp(15); this.modesStart(); this.phoneStart();
     this.finStart(); this.enduStart();
     Tele.skip(); Tele.reset();          // R8 : nouvelle course : plus d'avant-course ni de bandeau en cours
+    /* refonte R14 : suite des anciennes surcouches, dans leur ordre : ambiance (15l-ambiance.js), règles des catégories (15p-cats2.js),
+       éclats et rayures (15s-pitlife.js), sauts (15t-tracks4.js), stratégie (15zj-strategie.js), état de la piste (15zn-matieres.js),
+       position de départ pour la physique et débris (15zr-physique2.js), soirée de terre (15zx-terre.js) */
+    this.ambStart(); this.catsStart(); this.pitlifeStart(); this.airStart(); this.stratStart(); this.trackStateStart(); this.physStart(); this.dirtStart();
   },
   /* ambiance de la course : manche de carrière, heure choisie en course rapide, défi du jour */
   raceSky() {
@@ -343,15 +353,23 @@ const Game = {
 
   /* une image de simulation (dt en secondes) */
   /* R8 : un appel par image (16-main.js). Relais d'endurance : plusieurs pas quand le coéquipier roule en accéléré (15zz-endurance.js) */
-  update(dt) { if (!this.enduUpdate(dt)) this.frameStep(dt); },
+  update(dt) { Moments.openDue(this); if (Replay.on.v && Replay.P.keep) return this.simStep(dt); if (!this.enduUpdate(dt)) this.frameStep(dt); },          // R10 : pendant le ralenti instantané, la course attend (rien d'autre ne tourne) ; R16 : le ralenti demandé à la manette s'ouvre ici, entre deux pas
   /* un pas : rien pendant l'écran de chargement (15zk-finitions.js), puis le pas, puis les finitions (feux libres, faux départ, jaune tenu) */
   frameStep(dt) { if (this.loadFrame()) return; const prev = this.race.state; this.step(dt); this.finAfter(prev, dt); },
   /* le pas de course (des surcouches des lots 3 à 6 l'enveloppent encore : ambiance, catégories, stands, décor, détails, stratégie, matières) :
      départ lancé (15n-race.js), simulation, systèmes (R7), aides de course (15n), règles (15o-rules2.js), incidents (15z-incidents.js) */
-  step(dt) { const prev = this.race.state; this.racePre(dt); this.simStep(dt); this.tickSystems(dt); this.racePost(dt); this.rulesPost(prev, dt); this.incStep(dt); },
+  step(dt) {
+    CarDetail.frame(dt);          // refonte R14 : anciennes surcouches de step, absorbées dans leur ordre : détails des voitures (15zh-details.js), avant l'image
+    const prev = this.race.state; this.racePre(dt); this.simStep(dt); this.tickSystems(dt); this.racePost(dt); this.rulesPost(prev, dt); this.incStep(dt);
+    /* puis ambiance (15l-ambiance.js), règles des catégories (15p-cats2.js), éclats et rayures (15s-pitlife.js), décor (15zc-decor.js),
+       stratégie (15zj-strategie.js), état de la piste (15zn-matieres.js) */
+    this.ambStep(dt); this.catsStep(dt); this.pitlifeStep(dt); this.decorStep(dt); this.stratStep(dt); this.trackStateStep(dt);
+  },
   simStep(dt) {
     if (Replay.on.v) {                                                    // replay : la simulation est figée, on ne fait que rejouer les positions enregistrées
-      Input.update(dt); Replay.update(dt, this); FX.update(dt, this.camera, this.renderer.domElement.height); this.updateReplayUi(dt); return;
+      Input.update(dt); Replay.update(dt, this); if (!Replay.P.keep) FX.update(dt, this.camera, this.renderer.domElement.height); this.updateReplayUi(dt); Moments.capTick(this);
+      if (Replay.P.clips && Replay.P.done) { this._rpEnd = (this._rpEnd || 0) + dt; if (this._rpEnd > 1.2) this.closeReplay(); } else this._rpEnd = 0;          // R10 : fin du résumé ou du ralenti
+      return;
     }
     this.time += dt;
     const R = this.race; if (R.state !== 'menu' && !this.intro) R.t += dt;          // R8 : la grille attend la fin de l'avant-course télé
@@ -396,7 +414,7 @@ const Game = {
   },
   /* R7 : ce que les surcouches de update faisaient après chaque pas (rattrapage, fantôme, vibrations, barre d'aide, conseil quand
      on est coincé, IA du drift), y compris pendant un replay comme avant */
-  tickSystems(dt) { CatchUp.update(this, dt); Ghost.update(this, dt); this.rumbleTick(dt); this.helpTick(); this.stuckTick(dt); this.driftTick(dt); Tele.tick(this, dt); },          // R8 : avant-course, habillage et caméra télé
+  tickSystems(dt) { CatchUp.update(this, dt); Ghost.update(this, dt); this.rumbleTick(dt); this.helpTick(); this.stuckTick(dt); this.driftTick(dt); Tele.tick(this, dt); Moments.tick(this, dt); Moments.askTick(this, dt); },          // R10 : temps forts, ralenti instantané (15zzi-temps-forts.js)          // R8 : avant-course, habillage et caméra télé
 
   /* ---------- accidents : chocs, dégâts, effets, drapeau jaune ---------- */
   palette(c) {
@@ -426,7 +444,7 @@ const Game = {
   processImpacts(dt) {
     const st = this.stats;
     for (const ev of Impacts) {
-      st.impacts++; Chatter.impact(this, ev); if (ev.vn >= 4) Replay.evt({ id: ev.a.idx, x: ev.a.x + ev.rx, z: ev.a.z + ev.rz, vx: ev.a.vx, vz: ev.a.vz, vn: ev.vn });
+      st.impacts++; Chatter.impact(this, ev); if (ev.vn >= 4) Replay.evt({ id: ev.a.idx, x: ev.a.x + ev.rx, z: ev.a.z + ev.rz, vx: ev.a.vx, vz: ev.a.vz, vn: ev.vn }); Moments.hit(this, ev);
       const base = damageFor(ev.vn);
       if (ev.b) {
         const ma = ev.a.mass, mb = ev.b.mass;
@@ -459,6 +477,7 @@ const Game = {
       if (dc < 110 && spd > 18) {                                           // fumée de pneus en glissade, gerbes d'eau sur piste mouillée
         const sn = Math.sin(c.th), cs = Math.cos(c.th), slide = Math.abs(c.vl) - 4.5;
         if (slide > 0) { c.tsAcc = (c.tsAcc || 0) + Math.min(34, slide * 6) * dt; while (c.tsAcc >= 1) { c.tsAcc -= 1; const sd = rnd() < 0.5 ? 0.86 : -0.86; FX.smoke(c.x - sn * 1.5 + cs * sd, c.y + 0.25, c.z - cs * 1.5 - sn * sd, c.vx * 0.5, 0.5 + rnd() * 0.5, c.vz * 0.5, 0.6, 1.1 + rnd() * 0.5, 0.92, 0.92, 0.94, 0.4); } }
+        if (c.lockT > 0) { c.lkAcc = (c.lkAcc || 0) + 24 * dt; while (c.lkAcc >= 1) { c.lkAcc -= 1; const sd = rnd() < 0.5 ? 0.8 : -0.8; FX.smoke(c.x + sn * 1.4 + cs * sd, c.y + 0.25, c.z + cs * 1.4 - sn * sd, c.vx * 0.6, 0.4 + rnd() * 0.4, c.vz * 0.6, 0.5, 0.9 + rnd() * 0.4, 0.95, 0.95, 0.96, 0.45); } }          // refonte R13 : roues avant bloquées (erreur de l'IA, 10-ai.js)
         if (Track.dirt && spd > 14 && dc < 90) { c.duAcc = (c.duAcc || 0) + (6 + spd * 0.25 + Math.abs(c.vl) * 1.5) * dt; while (c.duAcc >= 1) { c.duAcc -= 1; FX.smoke(c.x - sn * 2.2 + (rnd() - 0.5) * 1.8, c.y + 0.3, c.z - cs * 2.2 + (rnd() - 0.5) * 1.8, c.vx * 0.3, 0.6 + rnd() * 0.6, c.vz * 0.3, 0.9, 1.2 + rnd() * 0.6, 0.62, 0.48, 0.34, 0.32); } }
         if (wet > 0.25 && spd > 28 && dc < 85) { c.spAcc = (c.spAcc || 0) + wet * Math.min(1, spd / 70) * 14 * dt; while (c.spAcc >= 1) { c.spAcc -= 1; FX.smoke(c.x - sn * 2.5 + (rnd() - 0.5) * 1.6, c.y + 0.35, c.z - cs * 2.5 + (rnd() - 0.5) * 1.6, c.vx * 0.35, 0.8 + rnd() * 0.6, c.vz * 0.35, 0.7, 0.8 + rnd() * 0.4, 0.82, 0.87, 0.92, 0.2 + 0.18 * wet); } }
       }
@@ -478,7 +497,7 @@ const Game = {
     this.stats.outs++;
     if (car !== this.player) this.toast(T('#{n} {name} : voiture hors d\'usage', { n: car.num, name: car.name }), 1800);
     else this.toast('VOITURE HORS D\'USAGE', 2500);
-    this.incident(car, 'out');
+    Moments.crash(this, car, 'out'); this.incident(car, 'out');
   },
   incident() {
     const R = this.race; if (this.noCautions) return;                     // course rapide en règles simples : pas de voiture de sécurité
@@ -717,6 +736,7 @@ const Game = {
     const gc = Gfx.conf(this.profile.opt); P.max = gc.ss && !Gfx.touch() ? Math.min(dpr * gc.ss, 3) : Math.min(dpr, gc.ratio);       // Bas 0,8× · Moyen 1,25× · Haut et Hyper : jusqu'à 2× · Hyper Max : 1,5× l'écran (max 3×, pas sur téléphone : son écran est déjà très fin)
     const r = q === 0 ? Math.min(P.ratio, P.max) : P.max;
     if (Math.abs(r - P.ratio) > 1e-3) { P.ratio = r; this.renderer.setPixelRatio(r); this.resize(); }
+    { const caps = this.renderer.capabilities; AnisoTex.level(Math.min(gc.aniso || 4, caps.getMaxAnisotropy ? caps.getMaxAnisotropy() : 1)); }          // refonte R15
   },
   speedOut(v) { return Math.round(v * (this.profile.opt.units ? 2.23694 : 3.6)); },
   payScale() { return this.race.laps * Track.def.lapEst / 355 * Diff.pay; },          // 355 s = 10 tours de l'ovale moyen : les gains suivent la durée de la course
@@ -777,7 +797,7 @@ const Game = {
       else if (o.id === 'led' && rank === 1) this.completeObj(o);
     }
     /* R7 : anciennes surcouches de 15i-quick.js (record), 15w-modes3.js (fantôme reçu battu), 15x-editor.js (tour sur un circuit dessiné) */
-    if (idx >= 1 && Ghost.lap(this, lapTime)) this.toast(T('Nouveau record : {t}', { t: fmtTime(lapTime) }), 2400);
+    if (idx >= 1 && Ghost.lap(this, lapTime)) { this.toast(T('Nouveau record : {t}', { t: fmtTime(lapTime) }), 2400); Moments.record(this, lapTime); }
     const gr = Ghost.rival; if (gr && idx >= 1 && isFinite(lapTime) && lapTime < gr.t && !this._ghBeat) { this._ghBeat = 1; this.toast(T('Fantôme de {n} battu !', { n: gr.name || T('Anonyme') }), 2600); this.m3Award('ghost_beat'); }
     if (idx >= 1 && isFinite(lapTime) && Track.def && Track.def.user) this.m3Award('ed_lap');
   },
@@ -793,7 +813,7 @@ const Game = {
     return false;
   },
   /* règlement de la course : gain de position + dépassements + contrats ; mise à jour des statistiques ; sauvegarde */
-  settle() { this.champSnap(); this.settleRace(); this.aiAdapt(); },          // R8 : puis l'IA adaptative (15o-rules2.js, ancienne surcouche) ; R9 : classement du championnat relevé avant la manche
+  settle() { if (this.dirtSettle()) return; this.champSnap(); this.settleRace(); this.aiAdapt(); },          // R14 : fin d'une manche ou du repêchage de la soirée de terre (15zx-terre.js, ancienne surcouche)          // R8 : puis l'IA adaptative (15o-rules2.js, ancienne surcouche) ; R9 : classement du championnat relevé avant la manche
   settleRace() {
     if (this.report) return;
     if (this.practice) {          // R5 : ancienne surcouche de 15j-career3.js · essais libres : programme d'essais → points de développement
@@ -917,7 +937,7 @@ const Game = {
     const kv = (a, b) => '<div class="kv"><b>' + T(a) + '</b><span>' + b + '</span></div>', hd = (t, top) => '<h3' + (top ? ' style="margin-top:12px"' : '') + '>' + T(t) + '</h3>';
     $('howL').innerHTML = hd('COMMANDES') + kv('Gaz', '↑ · Z · W') + kv('Frein / marche arrière', '↓ · S · ' + T('Espace')) + kv('Direction', '← → · Q D · A D') + kv('Stands', T('E (arrêt auto)')) + kv('Caméra', 'C') + kv('Replacer la voiture', 'R') + kv('Rétroviseur', 'M') + kv('Station de radio', 'N') + kv('Pause · réglages', 'P · ' + T('Échap')) + kv('Recommencer', T('Entrée')) +
       hd('TACTILE', 1) + kv('Volant ou flèches', T('au choix dans RÉGLAGES · CALIBRAGE')) + kv('GAZ · FREIN', T('boutons à droite')) + kv('STANDS', T('au-dessus du frein')) +
-      hd('MANETTE ET VOLANT DE JEU', 1) + kv('Direction', T('stick gauche ou volant')) + kv('GAZ · FREIN', T('gâchettes RT · LT ou pédales')) + kv('Touches', T('remappables dans le calibrage'));
+      hd('MANETTE ET VOLANT DE JEU', 1) + kv('Direction', T('stick gauche ou volant')) + kv('GAZ · FREIN', T('gâchettes RT · LT ou pédales')) + kv('Touches', T('réassignables dans le calibrage'));
     $('howR').innerHTML = hd('RÈGLES') + ['Course sur ovale, dans le sens inverse des aiguilles d\'une montre. À chaque arrivée : <b>gain de position</b>, <b>prime par dépassement</b> et <b>contrats de sponsors</b>, à dépenser au <b>garage</b>.',
       '<b>Sillage</b> : roule juste derrière une voiture pour gagner de la vitesse en ligne droite (mais perdre de l\'appui en virage).',
       '<b>Drapeau jaune</b> après un accident : allure limitée, dépassements interdits, épaves évacuées.',
@@ -1352,6 +1372,7 @@ const Game = {
        qualifications (15za-joueur.js), faux départ (15zk-finitions.js) ; R7 : commandes tactiles (15zg-phone.js) */
     this.lightsHud(); this.incHud(); this.formHud(); this.jumpHud();
     this.phoneHudTick(dt);
+    this.scoreHud(dt);          // R14 : derby (survivants, temps restant) et drift (écarts en points) : 15zd-modes.js, ancienne surcouche
   },
 
   /* texte d'écart : retard sur le leader en secondes (~65 m/s), tours de retard, arrivée */
@@ -1419,7 +1440,7 @@ const Game = {
     }
     /* R9 : ce que chaque module ajoute (autrefois 10 surcouches), dans l'ordre où elles s'appliquaient */
     this.resQuick(); this.resPractice(); this.resSide(); this.resPar(); this.resModes(); this.resSync(); this.resScore(); this.resHist(); this.resDirt(); this.resEndu();
-    this.resDod();
+    this.resDod(); this.resHl();
   },
   /* R9 : classement façon télé : places gagnées depuis la grille, écart (ou score), meilleur tour (le plus rapide en violet),
      et en carrière les points de la manche et la place au championnat avec sa flèche */
@@ -1465,6 +1486,18 @@ const Game = {
     if (!b) { rg.insertAdjacentHTML('afterbegin', '<div class="dod"></div>'); b = rg.querySelector('.dod'); }
     if (b._h !== h) { b._h = h; b.innerHTML = h; }
   },
+  /* R10 : les temps forts de la course (15zzi-temps-forts.js) : le résumé télé, puis chaque temps fort, rejoué d'un appui */
+  resHl() {
+    const rg = $('resGains'); if (!rg) return; let b = rg.querySelector('.hl');
+    const L = Moments.top(5);
+    if (!Replay.available() || (this.report && this.report.practice) || (!L.length && Replay.length < 20)) { if (b) b.remove(); return; }
+    const key = Moments.count + ':' + Replay.length.toFixed(1);
+    if (this._hlKey !== key) { this._hlKey = key; this._hlDur = Moments.plan(this).reduce((a, c) => a + (c.t1 - c.t0) / c.sp, 0); }
+    const h = '<small>' + T('TEMPS FORTS') + '</small><div class="btn sm hlgo" role="button" data-hl="sum">▶ ' + T('RÉSUMÉ') + ' · ' + Math.round(this._hlDur) + ' s</div>'
+      + L.map((m) => { const l = Moments.line(this, m); return '<div class="hlr k-' + m.k + '" role="button" data-hl="' + m.id + '"><em>' + l.at + '</em><b>' + escH(l.what) + '</b><span>' + escH(l.who) + '</span></div>'; }).join('');
+    if (!b) { rg.insertAdjacentHTML('beforeend', '<div class="hl"></div>'); b = rg.querySelector('.hl'); }
+    if (b._h !== h) { b._h = h; b.innerHTML = h; }
+  },
 
   /* ---------- rétroviseur, replay, photo ---------- */
   mirrorWanted() {
@@ -1480,6 +1513,7 @@ const Game = {
   /* pannes et accidents spectaculaires : messages, radio, caméra */
   onMech(car, kind) {
     const p = this.player, me = car === p;
+    if (kind === 'flip') Moments.crash(this, car, 'flip');
     if (kind === 'flip') { if (me) { ChaseCam.shake = 1.3; this.toast(T('TONNEAU !'), 1500); } else if (Math.hypot(car.x - p.x, car.z - p.z) < 120) this.toast(T('#{n} {name} part en tonneau !', { n: car.num, name: car.name }), 1600); this.incident(car, 'crash', 24); }          // audit 7 : un tonneau passe par les zones d'incident (gros choc : voiture de sécurité sur ovale, jaune local puis VSC sur route) ; avant, il appelait toujours la voiture de sécurité, sans zone ni commissaires
     else if (kind === 'flat') { if (me) { this.toast(T('CREVAISON !'), 1800); this.pitReq = this.pitReq || !!this.profile.opt.autopitflat; } }
     else if (kind === 'engine') { if (me) this.toast(T('CASSE MOTEUR !'), 2500); else this.toast(T('#{n} {name} : casse moteur', { n: car.num, name: car.name }), 1800); FX.smoke(car.x, car.y + 1, car.z, car.vx * 0.5, 2, car.vz * 0.5, 1.4, 3, 0.85, 0.85, 0.9, 0.8); }
@@ -1501,7 +1535,8 @@ const Game = {
     Cockpit.set(this, hideBody && !p.gone ? p : null);          // la voiture reste visible (capot, roues) ; volant, mains et tableau de bord (15zb-vehicules.js)
     this._hid = hideBody;
     if (Duo.on) { Duo.render(this); if (Photo.shot) Photo.save(this.renderer.domElement); return; }
-    if (!(this.titleOpen && Showroom.render(this))) Post.render(this, this.scene, cam);          // Hyper : post-traitement (sinon rendu direct) ; R7 : à l'accueil, la voiture dans son garage (15zl-accueil.js)
+    CarFar.apply(this, cam);          // refonte R15 : budgets des niveaux bas (15zzk-robustesse.js)
+    if (!Showroom.render(this)) Post.render(this, this.scene, cam);          // Hyper : post-traitement (sinon rendu direct) ; R7 : à l'accueil, la voiture dans son garage (15zl-accueil.js)
     Cockpit.overlay(this, cam);          // vue cockpit : volant, mains et planche de bord par-dessus l'image
     const mw = this.mirrorWanted(); Mirror.set(mw);
     const el = $('mirror'); if (el._on !== mw) { el._on = mw; el.classList.toggle('on', mw); }
@@ -1512,25 +1547,45 @@ const Game = {
       Music.update(!Replay.on.v && !Photo.on && !this.paused && ((menu && !!o.music) || (race && !!o.racemusic)), menu ? 0.55 : 0.3); }
   },
 
-  openReplay() {
-    if (!Replay.available() || Replay.on.v) return;
-    $('results').classList.remove('on');
+  /* replay : complet (clips absent), résumé (R10 : clips de Moments.plan) ou ralenti instantané en pleine course (how = 'irq' :
+     l'état de chaque voiture est mis de côté puis rendu tel quel, la course reprend exactement où elle s'était arrêtée) */
+  openReplay(clips, how) {
+    if (!Replay.available() || Replay.on.v) return false;
+    const irq = how === 'irq';
+    if (!irq) { $('results').classList.remove('on'); if (typeof Skid !== 'undefined') Skid.clear(); }          // R10 : ancienne surcouche de 15zf-extras.js (traces de pneus effacées)
     this._rpOrder = this.cars.slice().sort((a, b) => a.rank - b.rank);
-    if (!Replay.start(this)) { $('results').classList.add('on'); return; }
-    document.body.classList.add('replay'); $('replay').classList.add('on'); Sound.hold(true); this._rpT = 0; this.updateReplayUi(1, true);
+    this._irq = irq ? this.carSnap() : null;
+    if (!Replay.start(this, clips, irq)) { this._irq = null; if (!irq) $('results').classList.add('on'); return false; }
+    document.body.classList.add('replay'); document.body.classList.toggle('summary', !!clips); document.body.classList.toggle('irq', irq);
+    $('replay').classList.add('on'); Sound.hold(true); this._rpT = 0; this._rpEnd = 0; this.updateReplayUi(1, true); return true;
+  },
+  openSummary() { return this.openReplay(Moments.plan(this)); },
+  /* un temps fort de la liste des résultats : le replay complet, caméra de bord de piste, quelques secondes avant */
+  openMoment(id) {
+    const m = Moments.list.find((x) => x.id === +id); if (!m || !this.openReplay()) return;
+    const P = Replay.P; P.focus = m.a; P.cam = 2; Replay.seek(m.t - Replay.base - Moments.WIN[m.k][0], this); this.updateReplayUi(1, true);
+  },
+  carSnap() {
+    return this.cars.map((c) => { const o = {}; for (const k in c) { const v = c[k]; if (v === null || typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string') o[k] = v; } o.pj$ = Object.assign({}, c.pj); return o; });
+  },
+  carRestore(S) {
+    this.cars.forEach((c, i) => { const o = S[i]; if (!o) return; for (const k in o) if (k !== 'pj$') { try { c[k] = o[k]; } catch (e) {} } Object.assign(c.pj, o.pj$); c.group.visible = !c.gone; });          // la prochaine image recale les carrosseries
   },
   closeReplay(silent) {
     if (!Replay.on.v) return;
     if (Photo.on) this.closePhoto(true);
-    Replay.seek(Replay.length, this);                                       // les voitures retrouvent leur position finale
-    Replay.stop(this); document.body.classList.remove('replay'); $('replay').classList.remove('on'); Sound.hold(this.paused);
+    const irq = this._irq; this._irq = null;
+    if (!irq) Replay.seek(Replay.length, this);                             // les voitures retrouvent leur position finale
+    Replay.stop(this); if (irq) this.carRestore(irq);                        // ralenti instantané : exactement l'état d'avant
+    document.body.classList.remove('replay', 'summary', 'irq'); $('replay').classList.remove('on'); Sound.hold(this.paused); Moments.capTick(this);
     ChaseCam.snap(); ChaseCam.update(this.player, 0.016, this.camera);
     if (!silent && this.race.state === 'finished') $('results').classList.add('on');
   },
-  replayPlay() { const P = Replay.P; if (!P.playing && P.t >= Replay.length - 0.01) Replay.seek(0, this); P.playing = !P.playing; this.updateReplayUi(1, true); },
+  replayPlay() { const P = Replay.P; if (P.clips && P.done) { Replay.clipGo(this, 0); this.updateReplayUi(1, true); return; } if (!P.playing && P.t >= Replay.length - 0.01) Replay.seek(0, this); P.playing = !P.playing; this.updateReplayUi(1, true); },
   replaySpeed() { const S = [0.25, 0.5, 1, 2, 4], P = Replay.P, i = S.indexOf(P.speed); P.speed = S[(i + 1) % S.length]; this.updateReplayUi(1, true); },
   replayCam() { const P = Replay.P; P.cam = (P.cam + 1) % 4; this.updateReplayUi(1, true); Replay.seek(P.t, this); },
   replayFocus(d) {
+    if (Replay.P.clips) { const P = Replay.P; Replay.clipGo(this, clamp(P.ci + d, 0, P.clips.length - 1)); this._rpEnd = 0; this.updateReplayUi(1, true); return; }          // R10 : résumé, extrait précédent / suivant
     const o = this._rpOrder, P = Replay.P; let i = o.findIndex((c) => c.idx === P.focus); i = (i + d + o.length) % o.length; P.focus = o[i].idx; if (P.cam === 0) P.cam = 1;
     this.updateReplayUi(1, true); Replay.seek(P.t, this);
   },
@@ -1540,7 +1595,9 @@ const Game = {
     if (!this._seeking) { const v = String(Math.round(P.t / Math.max(0.001, L) * 1000)); if ($('rpSeek').value !== v) $('rpSeek').value = v; }
     set('rpPlay', P.playing ? T('PAUSER') : T('LECTURE')); set('rpSpeed', (P.speed < 1 ? P.speed : P.speed.toFixed(0)) + '×');
     set('rpCam', T('CAMÉRA : {n}', { n: T(['AUTO', 'POURSUITE', 'TV', 'HÉLICO'][P.cam]) }));
-    const f = P.fcar || this.player; set('rpInfo', ' · ' + fmtTime(P.t) + ' / ' + fmtTime(L) + ' · #' + f.num + ' ' + f.name);
+    const f = P.fcar || this.player;
+    if (P.clips) set('rpInfo', ' · ' + (P.keep ? T('RALENTI') : T('RÉSUMÉ') + ' ' + (P.ci + 1) + '/' + P.clips.length) + ' · #' + f.num + ' ' + f.name);
+    else set('rpInfo', ' · ' + fmtTime(P.t) + ' / ' + fmtTime(L) + ' · #' + f.num + ' ' + f.name);
   },
 
   openPhoto(car) {
@@ -1574,7 +1631,7 @@ const Game = {
     const P = this.perf; P.acc += rawDt; P.n++;
     if (P.acc < 1.5) return;
     this.fps = P.n / P.acc; P.acc = 0; P.n = 0;
-    if (document.body.classList.contains('debug') || document.body.classList.contains('showfps')) $('fps').textContent = this.fps.toFixed(0) + ' i/s · ' + T('échelle') + ' ' + P.ratio.toFixed(2);
+    if (document.body.classList.contains('debug') || document.body.classList.contains('showfps')) $('fps').textContent = this.fps.toFixed(0) + ' i/s · ' + T('échelle') + ' ' + P.ratio.toFixed(2) + GpuTime.label();          // refonte R15 : temps GPU (15zzk-robustesse.js)
     this.perfWatch();
     if (!P.adaptive) return;
     let r = P.ratio;

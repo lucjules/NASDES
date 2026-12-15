@@ -37,10 +37,16 @@ const Mat = (() => {
   /* la texture est calculée une seule fois, au premier besoin ; sa moyenne (par canal) sert de point neutre au shader :
      au loin, quand la texture se fond en sa moyenne, la couleur du décor est exactement celle d'avant */
   function texture(renderer) {
-    if (rt) return rt.texture;
+    if (rt && rt.texture.anisotropy === AnisoTex.n) return rt.texture;
+    if (rt) rt.dispose();          // refonte R15 : autre niveau, autre filtrage (réglé à la création de la cible)
     const N = Gfx.touch() ? 512 : 1024;
     rt = new THREE.WebGLRenderTarget(N, N, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
-    rt.texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 1);
+    rt.texture.anisotropy = AnisoTex.n;          // refonte R15 : selon le niveau (avant : 8 au plus, à tous les niveaux)
+    draw(renderer); return rt.texture;
+  }
+  /* calcul de la texture sur la carte graphique ; refonte R15 : refait après une perte du contexte (regen) */
+  function draw(renderer) {
+    const N = rt.width;
     const m = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: GEN, depthTest: false, depthWrite: false, toneMapped: false });
     const sc = new THREE.Scene(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); q.frustumCulled = false; sc.add(q);
     const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), old = renderer.getRenderTarget();
@@ -52,15 +58,15 @@ const Mat = (() => {
     } catch (e) { /* lecture impossible : valeurs par défaut */ }
     renderer.setRenderTarget(old);
     m.dispose(); q.geometry.dispose();
-    return rt.texture;
   }
+  const regen = (renderer) => { if (rt) draw(renderer); };
   /* appelé par Look.apply à chaque changement de niveau ou du réglage Rendu 2027 */
   function apply(G, l) {
     const on = l >= 1 && !!(G.profile && G.profile.opt && G.profile.opt.r2 !== 0);
     MATU.uMat.value = on ? 1 : 0; MATU.uMatRel.value = on && l >= 2 ? (l >= 4 ? 1 : 0.7) : 0;
-    if (on && !MATU.tMat.value) MATU.tMat.value = texture(G.renderer);
+    if (on && (!MATU.tMat.value || MATU.tMat.value.anisotropy !== AnisoTex.n)) MATU.tMat.value = texture(G.renderer);
   }
-  return { apply, texture };
+  return { apply, texture, regen };
 })();
 
 const TrackState = (() => {
@@ -174,10 +180,8 @@ const TrackState = (() => {
 /* ---------- branchements ---------- */
 {
   const G = Game;
-  const oldStart = G.startRace;
-  G.startRace = function () { const r = oldStart.apply(this, arguments); try { TrackState.reset(this); } catch (e) { console.error(e); } return r; };
-  const oldUpdate = G.step;
-  G.step = function (dt) { const r = oldUpdate.apply(this, arguments); if (!Replay.on.v) TrackState.step(this, dt); return r; };
+  G.trackStateStart = function () { try { TrackState.reset(this); } catch (e) { console.error(e); } };          // refonte R14 : appelé par Game.startRace (ancienne surcouche)
+  G.trackStateStep = function (dt) { if (!Replay.on.v) TrackState.step(this, dt); };          // refonte R14 : appelé par Game.step (ancienne surcouche)
   const oldRender = G.render;
   let last = 0;
   G.render = function () { const now = performance.now() / 1000, d = last ? Math.min(0.1, now - last) : 0; last = now; TrackState.frame(this, this.paused ? 0 : d); return oldRender.apply(this, arguments); };

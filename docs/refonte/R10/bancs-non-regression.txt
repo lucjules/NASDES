@@ -1,0 +1,53 @@
+R10 · bancs de non-régression (instantané du code R10 sans R11, comparé à R9)
+
+--- journal
+[17:14:14] debut
+[17:18:39] races 0
+[17:20:35] determinism 0
+[17:20:42] real 0
+[17:20:42] fin
+[17:20:56] debut
+[17:24:47] tf fr 0
+[17:25:09] tf en 0
+[17:25:34] savemig 0
+[17:26:17] nav fr 0
+[17:26:59] nav en 0
+[17:43:03] ui fr 0
+[17:43:03] TOUTFINI
+
+--- races.js
+40 courses · erreurs : 0 · non finies : 0
+races.json : identique à R9 octet pour octet
+
+--- determinism.js
+stock · short : identiques · durée 85.32 / 85.32 s
+stock · road : identiques · durée 137.95 / 137.95 s
+truck · dirt : identiques · durée 103.50 / 103.50 s
+gt · col : identiques · durée 131.03 / 131.03 s
+gp · riviera : identiques · durée 135.58 / 135.58 s
+kart · kart2 : identiques · durée 121.42 / 121.42 s
+proto · sarthe : identiques · durée 226.63 / 226.63 s
+rx · rx2 : identiques · durée 83.08 / 83.08 s
+derby · derbyarena : identiques · durée 189.33 / 189.33 s
+indy · super : identiques · durée 119.98 / 119.98 s
+10 identiques, 0 différentes
+
+--- real-bench.js
+Réaliste : 0 discipline(s) avec un écart > 10 %
+Dimensions hors ±10 % : retro (L -11 %, l -2 %), derby (L -13 %, l -2 %), mower (L 0 %, l 16 %)
+real.json : identique à R9
+
+--- temps-forts fr / en
+(détail : temps-forts-fr.txt, temps-forts-en.txt)
+
+--- savemig
+toutes les sauvegardes passent
+
+--- nav-fr
+TOUT PASSE · 42 s
+
+--- nav-en
+TOUT PASSE · 42 s
+
+--- ui fr
+Clics : 457 · chemins en erreur : 0 · boutons sans nom : 0

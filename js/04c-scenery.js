@@ -15,7 +15,7 @@ function makeAdAtlas() {
     g.fillStyle = '#fff'; g.font = 'italic 900 70px "Arial Black",Impact,Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(AD_NAMES[k], x + 256, y + 84);
     g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 8; g.strokeRect(x + 4, y + 4, 504, 152);
   }
-  const t = srgbTex(new THREE.CanvasTexture(c)); t.anisotropy = 4; return t;
+  return AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
 }
 let _adTex = null;
 
