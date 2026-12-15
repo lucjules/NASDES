@@ -10,7 +10,7 @@
    ===================================================================== */
 const Skid = (() => {
   const N = 1800, N_LOW = 600;                 // segments en réserve (2 par roue et par mètre de glissade, environ) ; refonte R15 : 600 en Ultra bas et Bas
-  let mesh = null, pos, col, wr = 0, lo = 1e9, hi = -1, cap = N, used = 0;          // used : segments déjà écrits (seuls ceux-là sont dessinés ; avant, les 1 800 l'étaient dès le départ)
+  let mesh = null, pos, col, wr = 0, lo = 1e9, hi = -1, cap = N, used = 0, tw = 0;          // tw : segments écrits depuis le départ (flashback)          // used : segments déjà écrits (seuls ceux-là sont dessinés ; avant, les 1 800 l'étaient dès le départ)
   const pj = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 };
   function init(scene) {
     if (mesh) { if (!mesh.parent) scene.add(mesh); return; }
@@ -24,7 +24,13 @@ const Skid = (() => {
     mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.name = 'skidMarks'; mesh.userData.noLift = true;
     scene.add(mesh);
   }
-  function clear() { if (!mesh) return; col.fill(0); wr = 0; lo = 0; hi = N - 1; used = 0; mesh.geometry.setDrawRange(0, 0); }
+  function clear() { tw = 0; if (!mesh) return; col.fill(0); wr = 0; lo = 0; hi = N - 1; used = 0; mesh.geometry.setDrawRange(0, 0); }
+  /* flashback (15zzl-flashback.js) : les traces laissées après l'instant choisi s'effacent */
+  function fbLoad(t0) {
+    const k = Math.min(Math.max(0, tw - t0), cap); tw = t0; if (!mesh || !k) return;
+    for (let j = 1; j <= k; j++) { const q = ((wr - j + cap) % cap) * 16; for (let v = 0; v < 4; v++) col[q + v * 4 + 3] = 0; }
+    wr = (wr - k + cap) % cap; lo = 0; hi = cap - 1;
+  }
   /* hauteur du sol sous un point de la piste (relèvement, relief) ; null hors de l'asphalte et des bas-côtés */
   function ground(x, z, hint) {
     Track.project(x, z, pj, hint);
@@ -36,7 +42,7 @@ const Skid = (() => {
     pos[o] = a.x + px; pos[o + 1] = a.y; pos[o + 2] = a.z + pz; pos[o + 3] = a.x - px; pos[o + 4] = a.y; pos[o + 5] = a.z - pz;
     pos[o + 6] = b.x + px; pos[o + 7] = b.y; pos[o + 8] = b.z + pz; pos[o + 9] = b.x - px; pos[o + 10] = b.y; pos[o + 11] = b.z - pz;
     for (let k = 0; k < 4; k++) { col[q + k * 4] = r; col[q + k * 4 + 1] = g; col[q + k * 4 + 2] = bl; col[q + k * 4 + 3] = k < 2 ? a.a : al; }
-    lo = Math.min(lo, i); hi = Math.max(hi, i); wr = (wr + 1) % cap; if (i + 1 > used) { used = i + 1; mesh.geometry.setDrawRange(0, used * 6); }
+    lo = Math.min(lo, i); hi = Math.max(hi, i); wr = (wr + 1) % cap; tw++; if (i + 1 > used) { used = i + 1; mesh.geometry.setDrawRange(0, used * 6); }
   }
   function update(G) {
     if (!mesh) init(G.scene);
@@ -67,7 +73,7 @@ const Skid = (() => {
       P.needsUpdate = true; C.needsUpdate = true; lo = 1e9; hi = -1;
     }
   }
-  return { init, clear, update, get mesh() { return mesh; } };
+  return { init, clear, update, get mesh() { return mesh; }, fbSnap: () => tw, fbLoad };
 })();
 
 /* ---------- flammes d'échappement au lever de pied ---------- */

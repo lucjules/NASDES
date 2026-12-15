@@ -137,7 +137,7 @@ const Endu = (() => {
     if (!E) return false;
     const R = this.race, p = this.player, mate = E.drv === 'mate' && R.state === 'green' && !p.finished && !p.out;
     document.body.classList.toggle('endumate', mate);
-    if (mate) p.manual = false;
+    p.manual = mate ? false : this.profile.opt.gearbox === 1;          // le coéquipier roule en boîte auto ; au retour du joueur, sa boîte (avant : restait automatique jusqu'à la fin)
     if (mate && E.spd === 99) {          // jusqu'au relais suivant (ou à l'arrivée) : autant de pas que possible pendant ~24 ms
       const t0 = performance.now(); let n = 0;
       do { this.frameStep(0.05); tick(this, 0.05); n++; } while (n < 600 && performance.now() - t0 < 24 && E && E.drv === 'mate' && this.race.state === 'green' && !this.player.finished);

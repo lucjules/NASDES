@@ -34,7 +34,7 @@ Object.assign(I18N.en, {
 "ABD": "DNF",
 "FIN": "FIN",
 "T": "L",
-"Flèches ou ZQSD / WASD · E stands · C caméra · M rétroviseur · R replacer · P pause · Entrée ×2 rejouer · H aide": "Arrows or WASD · E pit · C camera · M mirror · R reset · P pause · Enter ×2 restart · H help",
+"Flèches ou ZQSD / WASD · E stands · C caméra · M rétroviseur · R replacer · B flashback · P pause · Entrée ×2 rejouer · H aide": "Arrows or WASD · E pit · C camera · M mirror · R reset · B flashback · P pause · Enter ×2 restart · H help",
 "Accident ! Allure réduite, dépassements interdits": "Crash! Reduced speed, no passing",
 "VOITURE HORS D'USAGE": "CAR DESTROYED",
 "#{n} {name} : voiture hors d'usage": "#{n} {name}: car destroyed",

@@ -203,6 +203,9 @@ const Lay = (() => {
 const Telem = (() => {
   let N = 0, LEN = 0, cur = new Map(), laps = [], fast = null, ok = false, view = null;
   const MAXTR = 80;
+  /* flashback (15zzl-flashback.js) ; lapsBefore : tour de chaque voiture avant le retour en arrière */
+  const fbSnap = () => ({ n: laps.length, fast });
+  function fbLoad(v, ctx) { if (laps.length > v.n) laps.length = v.n; fast = v.fast; for (const c of [...cur.keys()]) if (!ctx || ctx.lapsBefore.get(c) !== c.lapIdx) cur.delete(c); }
   function reset(G) { LEN = Track.total || 0; N = LEN ? clamp(Math.round(LEN / 8), 80, 720) : 0; cur = new Map(); laps = []; fast = null; ok = N > 0; void G; }
   function mk(me) { const a = () => new Float32Array(N).fill(NaN); return { spd: a(), thr: me ? a() : null, brk: me ? a() : null, gear: me ? new Int8Array(N) : null, yel: false, pit: false }; }
   function fill(arr) {          // trous (voiture rapide, image sautée) : interpolation circulaire
@@ -348,7 +351,7 @@ const Telem = (() => {
     const s0 = mapPts[0]; g.fillStyle = '#fff'; g.fillRect(X(s0[0]) - 2, Z(s0[1]) - 2, 4, 4);
     if (ci >= 0) { const p = mapPts[ci]; g.fillStyle = '#ffd23f'; g.strokeStyle = '#111'; g.lineWidth = 1.5; g.beginPath(); g.arc(X(p[0]), Z(p[1]), 5, 0, 6.2832); g.fill(); g.stroke(); }
   }
-  return { reset, rec, show, hide, get open() { return !!view; }, get laps() { return laps; }, get fast() { return fast; }, get N() { return N; }, bestOf, cum };
+  return { reset, rec, show, hide, get open() { return !!view; }, get laps() { return laps; }, get fast() { return fast; }, get N() { return N; }, bestOf, cum, fbSnap, fbLoad };
 })();
 
 /* ---------- branchements dans le jeu ---------- */

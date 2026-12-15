@@ -14,17 +14,17 @@ const Save = (() => {
   const OPT_MAX = { laps: 7, dmg: 2, units: 1, quality: 6, autoLv: 6, autoTop: 6, qv: 3, draw: 2, fpsCap: 2, formation: 1, qualyFmt: 3, redflag: 1, limits: 1, ballast: 1, revgrid: 1, teamOrders: 1, aiAdapt: 1, chaos: 2, clutch: 1, battery: 1, showFps: 1, fxBlur: 1, fxDof: 1, fxVig: 1, fxGrade: 1, fxBloom: 1, r2: 1, vol: 3, vib: 1, map: 1, cam: 5, mirror: 2, radio: 2, cast: 2, chat: 2, music: 1, gearbox: 1, sfx: 2, skill: 100, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,       // options : indices dans les listes du menu RÉGLAGES
     assist: 2, autogas: 1, hint: 1, sens: 4, dead: 3, ret: 2, kcurve: 2, scheme: 2, hand: 1, tsize: 3, topac: 2, hud: 2, coach: 1,
     lang: 2, tilt: 1, tiltk: 2, tiltinv: 1, padk: 2, phys: 2, track: TRACK_ORDER.length - 1, weather: 2, disc: DISCIPLINES.length - 1, spot: 1, delta: 1, tyres: 1, relative: 1, tower: 1, twGap: 1, cb: 2, txt: 2, motion: 1, onehand: 1, veng: 3, vfx: 3, vmus: 3, vvoice: 3, vrate: 2, racemusic: 1,
-    vibHit: 3, vibKerb: 3, vibLand: 3, vibGear: 3, vibAlert: 3, station: 6, wheelang: 2, startLock: 1, scHold: 1, galaQ: 1, tvintro: 2, tvgfx: 1, tvcam: 2, irep: 2 };          // audit 7 : feux libres au départ arrêté, pas de dépassement sous voiture de sécurité          // OVALIA 3 lot 9 : vibrations par type, station de radio, rotation du volant tactile
-  const KEY_ACTIONS = ['left', 'right', 'gas', 'brake', 'pit', 'cam', 'reset', 'pause', 'mirror', 'gearUp', 'gearDown'];       // touches remappables
+    vibHit: 3, vibKerb: 3, vibLand: 3, vibGear: 3, vibAlert: 3, station: 6, wheelang: 2, startLock: 1, scHold: 1, galaQ: 1, tvintro: 2, tvgfx: 1, tvcam: 2, irep: 2, flash: 5 };          // audit 7 : feux libres au départ arrêté, pas de dépassement sous voiture de sécurité          // OVALIA 3 lot 9 : vibrations par type, station de radio, rotation du volant tactile
+  const KEY_ACTIONS = ['left', 'right', 'gas', 'brake', 'pit', 'cam', 'reset', 'pause', 'mirror', 'gearUp', 'gearDown', 'flash'];       // touches remappables
   const coarse = () => { try { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } };
   const optDefaults = () => ({ laps: 1, dmg: 1, units: 0, quality: 0, autoLv: 0, autoTop: 0, qv: 3, draw: 2, fpsCap: 2, formation: 0, qualyFmt: 0, redflag: 1, limits: 1, ballast: 0, revgrid: 0, teamOrders: 1, aiAdapt: 0, chaos: 1, clutch: 0, battery: 0, showFps: 0, fxBlur: 1, fxDof: 1, fxVig: 1, fxGrade: 1, fxBloom: 1, r2: 1, vol: 2, vib: 1, map: 1, cam: 0, mirror: 0, radio: 2, cast: 1, chat: 2, music: 1, gearbox: 0, sfx: 1, skill: 50, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,
     assist: coarse() ? 1 : 0, autogas: 0, hint: 0, sens: 2, dead: 0, ret: 1, kcurve: 0, scheme: 0, hand: 0, tsize: 1, topac: 1, hud: 1, coach: 1,
     lang: 0, tilt: 0, tiltk: 1, tiltinv: 0, padk: 1, phys: 0, track: 1, weather: 0, disc: 0, spot: 1, delta: 1, tyres: 0, relative: 1, tower: 0, twGap: 0, cb: 0, txt: 0, motion: 0, onehand: 0, veng: 3, vfx: 3, vmus: 2, vvoice: 3, vrate: 1, racemusic: 0,
-    vibHit: 2, vibKerb: 1, vibLand: 2, vibGear: 0, vibAlert: 1, station: 0, wheelang: 1, startLock: 0, scHold: 1, galaQ: 0, tvintro: 2, tvgfx: 1, tvcam: 0, irep: 1 });          // lot 10 (plan 2027) : galaQ, question du gala (réglage développeur, ?debug=1)
+    vibHit: 2, vibKerb: 1, vibLand: 2, vibGear: 0, vibAlert: 1, station: 0, wheelang: 1, startLock: 0, scHold: 1, galaQ: 0, tvintro: 2, tvgfx: 1, tvcam: 0, irep: 1, flash: 5 });          // lot 10 (plan 2027) : galaQ, question du gala (réglage développeur, ?debug=1)
   const garage = () => ({ money: CFG.eco.startMoney, up: { engine: 0, tires: 0, body: 0, crew: 0 }, br: { engine: 0, tires: 0, body: 0, crew: 0 }, setup: setupDefaults(), setups: {}, raceNo: 1, stats: { races: 0, wins: 0, podiums: 0, dnf: 0, passes: 0, earned: 0, bestLap: 0 } });
   const careerDefaults = () => { const o = careerBase(); o.cars = { std: { up: o.up, br: o.br } }; if (typeof CareerLife !== 'undefined') Object.assign(o, CareerLife.defaults()); if (typeof Career4 !== 'undefined') Object.assign(o, Career4.defaults()); return o; };
   const careerBase = () => Object.assign(garage(), typeof Career2 !== 'undefined' ? Career2.defaults() : {}, {
-    id: '', cat: 'stock', created: 0, played: 0, hall: [], skill: 50, seasonLen: 1, raceLen: 1, ez: 0, rules: sanRules(null), aids: { assist: -1, autogas: -1, hint: -1 }, car: 'std', owned: ['std'], cars: {}, debt: 0,
+    id: '', cat: 'stock', created: 0, played: 0, hall: [], skill: 50, seasonLen: 1, raceLen: 1, ez: 0, rules: sanRules(null), aids: { assist: -1, autogas: -1, hint: -1 }, aidsV: 1, car: 'std', owned: ['std'], cars: {}, debt: 0,
     started: false, level: 1, phys: 0, seed: 1, season: 1, div: 0, sid: 1, round: 0, rival: 1,
     table: {}, hist: [], contract: null, coach: { adj: 0, form: [] }, last: null, summary: null,
     drivers: {}, tr: TEAMS.map((t) => t.base), team: 1, contractLeft: 0, salary: 0, sat: 60, rep: 10, offers: [], news: [], legends: [], story: { seen: {}, log: [], pending: [] }, records: {}, totals: { races: 0, wins: 0, podiums: 0, dnf: 0, titles: 0, laps: 0 }, rd: { pts: 0, aero: 0, engine: 0, chassis: 0, focus: 'engine', budget: 1 }, staff: { eng: 0, tech: 0 } });
@@ -114,6 +114,7 @@ const Save = (() => {
     /* OVALIA 2 : règles et niveau propres à la carrière, voitures (améliorations par voiture), dette */
     o.skill = int(c.skill, 0, 100, 50); o.seasonLen = int(c.seasonLen, 0, 2, 1); o.raceLen = int(c.raceLen, 0, 2, 1); o.ez = int(c.ez, 0, 1, 0); o.rules = sanRules(c.rules); o.debt = int(c.debt, 0, 1e9, 0);
     if (c.aids && typeof c.aids === 'object') for (const k of QA) o.aids[k] = int(c.aids[k], -1, OPT_MAX[k], -1);
+    o.aidsV = c.aidsV === 1 ? 1 : 0;          // 0 : carrière d'avant la correction des aides d'histoire (voir sanBox)
     const MODELS = typeof CAR_MODELS !== 'undefined' ? CAR_MODELS.map((m) => m.id) : ['std'];
     o.owned = Array.isArray(c.owned) ? c.owned.filter((id, i, a) => MODELS.includes(id) && a.indexOf(id) === i) : ['std']; if (!o.owned.includes('std')) o.owned.unshift('std');
     if (c.cars && typeof c.cars === 'object') for (const id of MODELS) { const x = c.cars[id]; if (x && typeof x === 'object') { const g = garage(); sanGarage(g, { up: x.up, br: x.br }); o.cars[id] = { up: g.up, br: g.br }; } }
@@ -226,6 +227,21 @@ const Save = (() => {
       getOwnPropertyDescriptor(_, k) { return k in box.opt ? { value: this.get(_, k), enumerable: true, configurable: true, writable: true } : undefined; }
     });
   }
+  /* choix du joueur dans RÉGLAGES (Game.setOpt). Les vues careerOpt / qopt servent aussi aux modes qui forcent une règle le temps
+     d'une session (over) ; un choix du joueur, lui, doit rester : écrit là où le mode en cours le relit, et gardé.
+     - aides (QA) : réglage commun ; la carrière ou la course rapide en cours suit à nouveau RÉGLAGES (avant : une aide propre
+       au mode, ou imposée par une ancienne difficulté d'histoire, l'emportait et le choix restait sans effet) ;
+     - règles (QR) : règles de la carrière ou de la course rapide, passées en « Sur mesure » (avant : oubliées à la session suivante).
+     c : la carrière en cours, ou null (accueil, course rapide et autres modes). Rend false si la clé n'est pas concernée. */
+  function setUser(c, k, v) {
+    if (QA.includes(k)) { box.opt[k] = v; if (c) { if (c.aids) c.aids[k] = -1; } else box.quick.last[k] = -1; return true; }
+    if (QR.includes(k)) {
+      const r = c ? (c.rules || (c.rules = sanRules(null))) : box.quick.last, P = RULESETS[r.rules];
+      if (r.rules !== 'custom') { if (P) for (const x of QR) if (x in P) r[x] = P[x]; r.rules = 'custom'; }
+      r[k] = v; delete over[k]; return true;
+    }
+    return false;
+  }
   const qeff = (k) => { const q = box.quick.last; if (k in over) return over[k]; return q.rules !== 'custom' && RULESETS[q.rules] && k in RULESETS[q.rules] ? RULESETS[q.rules][k] : q[k]; };
   /* les options vues pendant une course rapide : réglages communs, sauf les options de course prises dans sa configuration */
   const qopt = new Proxy({}, {
@@ -276,6 +292,15 @@ const Save = (() => {
     }
     for (const c of b.careers) { delete c.storySlot; delete c.storyKey; }
     b.stories = [];          // R6 : plus d'emplacements d'histoire
+    /* histoires commencées avant que la difficulté cesse d'imposer les aides : Découverte gardait l'aide « Forte », Exigeant ni aide
+       ni conseils, et RÉGLAGES restait sans effet. Ces carrières suivent de nouveau RÉGLAGES (une seule fois : aidsV). */
+    for (const c of b.careers) {
+      if (c.aidsV) continue; c.aidsV = 1;
+      const story = !!(c.dc && c.dc.legacy && c.dc.legacy.story) || !!(c.rc && typeof c.rc.id === 'string' && !/^hr/.test(c.rc.id));          // venue d'une histoire (Recit.init nomme ses récits « hr… »)
+      const df = story && c.rc ? c.rc.diff : -1;
+      if (df === 0 && c.aids.assist === 2) c.aids.assist = -1;
+      if (df === 2) { if (c.aids.assist === 0) c.aids.assist = -1; if (c.aids.hint === 0) c.aids.hint = -1; }
+    }
     return b;
   }
   const newId = () => 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
@@ -341,7 +366,7 @@ const Save = (() => {
   }
   /* compatibilité des tests : une « racine » complète (garage + meta + carrière) bornée */
   function sanitize(d) { const o = sanQuick(d); o.meta = sanMeta(d && d.meta); o.career = sanCareer(d && d.career); return o; }
-  return { SAVE_V, get garage() { return box.garage; }, load, save, wipe, sanRules, ceff, careerOpt, sanQCfg, QUICK_DEF, RULESETS, SKIES, qeff, clearOver: () => { over = {}; }, get quick() { return box.quick; }, careers, selectCareer, newDraft, deleteCareer, unlocked, unlockCat, exportText, importText, sanitize, sanOpt, careerDefaults, OPT_MAX, KEY_ACTIONS, MAX_CAREERS,
+  return { SAVE_V, get garage() { return box.garage; }, load, save, wipe, sanRules, ceff, careerOpt, sanQCfg, QUICK_DEF, RULESETS, SKIES, qeff, clearOver: (k) => { if (k) delete over[k]; else over = {}; }, setUser, get quick() { return box.quick; }, careers, selectCareer, newDraft, deleteCareer, unlocked, unlockCat, exportText, importText, sanitize, sanOpt, careerDefaults, OPT_MAX, KEY_ACTIONS, MAX_CAREERS,
     get ok() { return ok; }, get note() { return note; }, get stories() { return box.stories || (box.stories = []); }, get opt() { return box.opt; }, get keys() { return box.keys; }, get pad() { return box.pad; }, get cur() { return box.cur; }, get count() { return box.careers.length; }, writeBox: write };
 })();
 

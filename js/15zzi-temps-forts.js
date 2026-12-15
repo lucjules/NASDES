@@ -36,6 +36,9 @@ const Moments = (() => {
     if (L.length > MAX) { let k = -1; for (let i = 0; i < L.length; i++) if (!MUST[L[i].k] && (k < 0 || L[i].sc < L[k].sc)) k = i; L.splice(k >= 0 ? k : 0, 1); }          // le moins intéressant s'en va, jamais un obligatoire
     return m;
   }
+  /* flashback (15zzl-flashback.js) : les temps forts d'après l'instant choisi disparaissent ; la question du ralenti se referme */
+  const fbState = () => ({ L, prev, leader, scanT, finN, best, started, nid, passCool, hitCool, asked, flagWas });
+  function fbSet(o) { L = o.L; leader = o.leader; scanT = o.scanT; finN = o.finN; best = o.best; started = o.started; nid = o.nid; asked = o.asked; flagWas = o.flagWas; ask = null; due = false; showAsk(null); cap(null); }
   function reset() {
     L = []; prev.clear(); passCool.clear(); hitCool.clear(); leader = -1; scanT = 0; finN = 0; best = Infinity; started = false; nid = 0;
     ask = null; asked = new Set(); flagWas = false; padWas = false; due = false; showAsk(null); cap(null);
@@ -257,5 +260,5 @@ const Moments = (() => {
       e.preventDefault(); go(Game);
     });
   }
-  return { init, reset, tick, hit, crash, record, plan, covered, capTick, askTick, openDue, label, line, top, WIN, MUST, get list() { return L; }, get asking() { return ask; }, get count() { return L.length; } };
+  return { init, reset, tick, hit, crash, record, plan, covered, capTick, askTick, openDue, label, line, top, WIN, MUST, get list() { return L; }, get asking() { return ask; }, get count() { return L.length; }, fbState, fbSet };
 })();

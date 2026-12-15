@@ -81,7 +81,8 @@ const PaceCar = (() => {
     Track.project(car.x, car.z, car.pj, Track.wrap(s)); syncCar(car, dt, null);
     const on = Math.floor(t * 4) % 2 === 0; lights.mA.color.setHex(on ? 0xffb020 : 0x553300); lights.mB.color.setHex(on ? 0x112244 : 0x2a7bff);
   }
-  return { init, spawn, leave, hide, update, get state() { return state; }, get s() { return s; }, get car() { return car; } };
+  return { init, spawn, leave, hide, update, get state() { return state; }, get s() { return s; }, get car() { return car; },
+    fbState: () => ({ state, s, lat, t }), fbSet(o) { state = o.state; s = o.s; lat = o.lat; t = o.t; if (car) { car.group.visible = state !== 'off'; car.visInit = false; } } };          // flashback (15zzl-flashback.js)
 })();
 
 /* ---------- règles : extension de Game ---------- */
