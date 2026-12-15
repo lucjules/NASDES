@@ -80,7 +80,7 @@ const Modes = (() => {
     }
   }
   function end(G, res) {
-    const sp = G.special; sp.res = res; hideMarker(); if (sp.keep != null) { G.profile.opt.pitmode = sp.keep; sp.keep = null; }
+    const sp = G.special; sp.res = res; hideMarker(); if (sp.keep != null) { Save.clearOver('pitmode'); sp.keep = null; }          // fin de la leçon des stands : la règle forcée est rendue (avant : recopiée et laissée en place pour les autres modes)
     const R = G.race; R.state = 'finished'; R.endT = 0; G.settle();
   }
   /* médaille d'une épreuve (appelée par settleSpecial) */
@@ -176,5 +176,5 @@ const specialName = (id) => { const a = SPECIAL.find((q) => q.id === id) || MODE
     return pa.call(this, a);
   };
   const es = G.endSpecial;
-  G.endSpecial = function () { if (this.special && this.special.keep != null) this.profile.opt.pitmode = this.special.keep; Modes.hideMarker(); this.raceDiscId = null; this.dailyWeather = null; return es.call(this); };
+  G.endSpecial = function () { if (this.special && this.special.keep != null) { Save.clearOver('pitmode'); this.special.keep = null; } Modes.hideMarker(); this.raceDiscId = null; this.dailyWeather = null; return es.call(this); };
 })();

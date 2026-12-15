@@ -928,7 +928,8 @@ const Game = {
   },
   setOpt(k, v) {
     if (!(k in Save.OPT_MAX)) return;
-    this.profile.opt[k] = clamp(Math.round(v), 0, Save.OPT_MAX[k]);
+    v = clamp(Math.round(v), 0, Save.OPT_MAX[k]);
+    if (!Save.setUser(this.profile !== this.root ? this.profile : null, k, v)) this.profile.opt[k] = v;          // aides et règles : là où le mode les relit, et gardées (12-save.js)
     this.applyOptions(); Sound.setVolume(VOLUMES[this.profile.opt.vol]); this.persist();
     if (this.settingsOpen) this.renderSettings(); if (this.calibOpen) this.renderCalib();
   },
