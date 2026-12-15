@@ -990,7 +990,7 @@ body.touch #radio{top:calc(max(6px,env(safe-area-inset-top)) + 48px);bottom:auto
 body.touch #cast{top:calc(max(6px,env(safe-area-inset-top)) + 82px);bottom:auto}
 body.touch #banner{top:30%}
 body.touch #nowPlay{top:auto;bottom:max(8px,env(safe-area-inset-bottom))}
-body.paused #tBar,body.paused #mirror,body.paused #radio,body.paused #cast,body.paused #nowPlay,body.paused #banner,body.paused #toast{display:none!important}
+body.paused #tBar,body.paused #mirror,body.paused #radio,body.paused #cast,body.paused #nowPlay,body.paused #banner,body.paused #toast,body.paused #feHud,body.paused #driftHud{display:none!important}          /* refonte R16 : la pastille hybride, de batterie ou de drift touchait le titre PAUSE */
 #pause .pbtns{flex-wrap:wrap;justify-content:center;width:min(560px,94vw)}
 #pause .pbtns .btn{flex:1 1 28%}
 @media (max-height:460px){
@@ -1210,7 +1210,7 @@ body.tvintro #hud,body.tvintro #relative,body.tvintro #delta,body.tvintro #tyres
 #tvIntro .tvskip{position:absolute;right:max(20px,3vw);bottom:max(14px,3vh);padding:6px 12px;border-radius:999px;background:rgba(6,10,22,.8);color:#dfe5f3;font-size:13px;display:flex;gap:6px;align-items:center}
 #tvIntro .tvskip kbd{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:5px;border:1px solid #3a4666;background:#141b30;font:700 11px var(--fd)}
 #tvIntro .tvskip .pb{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:10px;background:#3ddc84;color:#0b1020;font:800 11px var(--fd);font-style:normal}
-@keyframes tvIn{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+@keyframes tvIn{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}          /* 18 px : Tele.place (15zzh-tele.js, SLIDE) en tient compte pour ne pas mordre la colonne */
 #tvg,#tvPit,#tvFlag{position:fixed;z-index:24;display:none;pointer-events:none;color:#fff;font-size:15px;white-space:nowrap}
 #tvg.on,#tvPit.on,#tvFlag.on{display:flex}
 #tvg{align-items:center;gap:8px;padding:0 16px 0 0;max-width:min(760px,92vw);overflow:hidden;background:linear-gradient(90deg,rgba(6,10,22,.93),rgba(6,10,22,.78));border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.35);animation:tvIn .3s ease-out}

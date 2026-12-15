@@ -4,8 +4,8 @@
    quelques secondes, puis le jeu est mis en pause et :
    1. image A (canvas, rendu en pause), puis image A2 rendue de nouveau, sans perte : le bruit de fond du rendu ;
    2. perte du contexte (extension WEBGL_lose_context), attente, restauration, attente ;
-   3. image B, rendue après la restauration, dans le même état.
-   La perte est « sans image fausse » quand B ne s'écarte pas plus de A que A2 (écart moyen par canal ≤ seuil, pixels très différents ≤ seuil).
+   3. image B, rendue après la restauration, dans le même état ; puis (refonte R16) une autre 4,5 s plus tard, jeu toujours en pause.
+   La perte est « sans image fausse » quand B (et l'image 4,5 s plus tard) ne s'écarte pas plus de A que A2 (écart moyen par canal ≤ seuil, pixels très différents ≤ seuil).
    Vérifie aussi : pause du jeu pendant la perte, message à l'écran, reprise de la course, aucune erreur de page.
    Usage : node tools/harness/contexte.js [--levels=3,4,6] [--discs=gp:road,stock:short,…] [--out=dossier] [--seuil=1.5] */
 const L = require('./lib.js'), fs = require('fs'), path = require('path');
@@ -48,17 +48,20 @@ const levels = arg('levels', '3,4,6').split(',').map(Number), discs = arg('discs
       return { ok: gotLost && gotBack, gotLost, gotBack, shown, paused, hidden, err, stillLost: gl.isContextLost() };
     }, FIGER);
     const B = lost.ok ? await grab() : null;
+    /* refonte R16 : encore une image 4,5 s plus tard, jeu toujours en pause : le reflet du ciel est refait au plus toutes les 4 s (15zm-rendu2.js),
+       et la peinture des voitures doit suivre (avant R16, elle gardait le reflet libéré et devenait sombre) */
+    await page.waitForTimeout(4500); const B4 = lost.ok ? await grab() : null;
     /* reprise de la course */
     await page.evaluate(() => { window.NASDES.Game.paused = false; });
     const run = await L.sim(page, 3, { drawEvery: 10 });
     const diff = (P, Q) => { let s = 0, big = 0; const n = P.d.length / 4; for (let i = 0; i < P.d.length; i += 4) { const e = (Math.abs(P.d[i] - Q.d[i]) + Math.abs(P.d[i + 1] - Q.d[i + 1]) + Math.abs(P.d[i + 2] - Q.d[i + 2])) / 3; s += e; if (e > 40) big++; } return { mean: s / n, big: 100 * big / n }; };
-    const base = diff(A, A2), after = B ? diff(A, B) : null;
-    const okImg = !!after && after.mean <= Math.max(SEUIL, base.mean * 2 + 0.5) && after.big <= Math.max(0.5, base.big * 2 + 0.2);
+    const base = diff(A, A2), after = B ? diff(A, B) : null, later = B4 ? diff(A, B4) : null;
+    const near = (x) => !!x && x.mean <= Math.max(SEUIL, base.mean * 2 + 0.5) && x.big <= Math.max(0.5, base.big * 2 + 0.2), okImg = near(after) && near(later);
     const ok = lost.ok && okImg && lost.shown && lost.paused && lost.hidden && !run.err && !errs.length;
     if (!ok) bad++;
-    const line = `${disc}:${tid} niveau ${lv} · bruit ${base.mean.toFixed(2)} (${base.big.toFixed(2)} %) · après restauration ${after ? after.mean.toFixed(2) + ' (' + after.big.toFixed(2) + ' %)' : '—'} · message ${lost.shown ? 'oui' : 'non'} · pause ${lost.paused ? 'oui' : 'non'} · reprise ${run.err ? 'ERREUR ' + run.err : 't=' + run.t + ' s'}${lost.why ? ' · ' + lost.why : ''}${lost.ok === false && !lost.why ? ' · événements : perte ' + (lost.gotLost ? 'oui' : 'non') + ', retour ' + (lost.gotBack ? 'oui' : 'non') + ' (erreur GL ' + lost.err + ', encore perdu ' + lost.stillLost + ')' : ''}${errs.length ? ' · erreurs : ' + errs.slice(0, 2).join(' | ') : ''} → ${ok ? 'ok' : 'ÉCHEC'}`;
+    const line = `${disc}:${tid} niveau ${lv} · bruit ${base.mean.toFixed(2)} (${base.big.toFixed(2)} %) · après restauration ${after ? after.mean.toFixed(2) + ' (' + after.big.toFixed(2) + ' %)' : '—'} · 4,5 s plus tard ${later ? later.mean.toFixed(2) + ' (' + later.big.toFixed(2) + ' %)' : '—'} · message ${lost.shown ? 'oui' : 'non'} · pause ${lost.paused ? 'oui' : 'non'} · reprise ${run.err ? 'ERREUR ' + run.err : 't=' + run.t + ' s'}${lost.why ? ' · ' + lost.why : ''}${lost.ok === false && !lost.why ? ' · événements : perte ' + (lost.gotLost ? 'oui' : 'non') + ', retour ' + (lost.gotBack ? 'oui' : 'non') + ' (erreur GL ' + lost.err + ', encore perdu ' + lost.stillLost + ')' : ''}${errs.length ? ' · erreurs : ' + errs.slice(0, 2).join(' | ') : ''} → ${ok ? 'ok' : 'ÉCHEC'}`;
     const mv = B ? Math.hypot(B.cam[0] - A.cam[0], B.cam[1] - A.cam[1], B.cam[2] - A.cam[2]) : 0;          // la caméra n'a pas bougé : même état, même vue
-    console.log(line + (mv > 0.01 || process.env.CTX_DIAG ? ` · caméra déplacée de ${mv.toFixed(2)} m (état ${A.st} → ${B && B.st}, t ${A.t.toFixed(2)} → ${B && B.t.toFixed(2)})` : '')); rows.push({ disc, tid, lv, base, after, lost, ok, mv });
+    console.log(line + (mv > 0.01 || process.env.CTX_DIAG ? ` · caméra déplacée de ${mv.toFixed(2)} m (état ${A.st} → ${B && B.st}, t ${A.t.toFixed(2)} → ${B && B.t.toFixed(2)})` : '')); rows.push({ disc, tid, lv, base, after, later, lost, ok, mv });
     if (out) for (const [k, I] of [['a', A], ['b', B]]) if (I) fs.writeFileSync(path.join(out, `${disc}-${tid}-${lv}-${k}.jpg`), Buffer.from(I.url.split(',')[1], 'base64'));
     await ctx.close();
   }

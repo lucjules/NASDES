@@ -363,7 +363,8 @@ const Amb = (() => {
   /* refonte R15 : après une perte du contexte WebGL, remettre tout de suite les reflets sur la peinture, le vitrage et les flaques
      (Hyper Max : le cube de reflets est recalculé), sans attendre l'image de simulation suivante (rien ne bouge en pause) */
   function envSync(G) { const on = Look.level >= 4 && G.race.state !== 'menu' && !Duo.on; if (on && cube) cubeUpdate(G, true); envSet(G, on); }
-  return { onStart, update, setPath, progress, envSync, get fxK() { return fxK; }, skyBlend };
+  function envRefresh(G) { const R = G.race; envSet(G, Look.level >= 4 && !!R && R.state !== 'menu' && !Duo.on); }          // refonte R16 : le reflet du ciel vient d'être refait (15zm-rendu2.js), sans refaire le cube
+  return { onStart, update, setPath, progress, envSync, envRefresh, get fxK() { return fxK; }, skyBlend };
 })();
 
 /* ---------- branchements ---------- */

@@ -373,7 +373,7 @@ Object.assign(I18N.en, {
   "Qualifications sprint": "Sprint qualifying",
   "Qualifications et hyperpole": "Qualifying and hyperpole",
   "Course sprint": "Sprint race",
-  "Préfinale": "Prefinal",
+  "Préfinale": "Pre-final",
   "Demi-finales": "Semi-finals",
   "Manches qualificatives": "Heat races",
   "Manches qualificatives (4)": "Qualifying heats (4)",
@@ -539,7 +539,7 @@ Object.assign(I18N.en, {
   "Habillage télé": "TV graphics",
   "Bandeaux en course : bagarres, meilleur tour, pénalités, arrêts, drapeaux": "In-race banners: battles, fastest lap, penalties, stops, flags",
   "Caméra télé": "TV camera",
-  "La caméra de retransmission pendant les neutralisations, ou toute la course": "The broadcast camera under neutralisations, or for the whole race",
+  "La caméra de retransmission pendant les neutralisations, ou toute la course": "The broadcast camera during caution periods, or for the whole race",
   "Court": "Short",
   "Neutralisations": "Neutralisations",
   "Toujours": "Always",
@@ -626,4 +626,5 @@ Object.assign(I18N.en, {
   "{d} sur le plan": "{d} vs plan",
   "Affichage interrompu": "Display interrupted",
   "La carte graphique s'est réinitialisée. La course est en pause ; l'image revient d'elle-même dans un instant. Sinon, recharge la page.": "The graphics card was reset. The race is paused; the picture will come back by itself in a moment. If it doesn't, reload the page.",
+  "Boulangerie Fournier": "Fournier Bakery",
 });

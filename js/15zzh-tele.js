@@ -132,15 +132,16 @@ const Tele = (() => {
   /* rectangles à ne pas couvrir : la colonne et la fenêtre relative */
   function keepOut() { const r = []; for (const id of ['tower', 'relative']) { const e = $id(id); if (!e) continue; const b = e.getBoundingClientRect(); if (b.width > 2 && b.height > 2 && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none') r.push(b); } return r; }
   const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  const SLIDE = 18;          // le glissement de l'animation tvIn (css/style.css : translateX(-18px))
   /* place un bandeau hors de la colonne et de la fenêtre relative (et de l'autre bandeau affiché) ; s'il n'y a aucune place libre, il reste caché plutôt que de les masquer */
   function place(el, other) {
     const K = keepOut(), A = other && other.classList.contains('on') && other.style.visibility !== 'hidden' ? K.concat([other.getBoundingClientRect()]) : K;
     el.style.top = ''; el.style.bottom = ''; el.style.left = ''; el.style.visibility = '';
     const W = innerWidth, Hh = innerHeight, w = el.offsetWidth, h = el.offsetHeight, tw = K[0];
-    const spots = [[W / 2 - w / 2, Hh * 0.74 - h], [W / 2 - w / 2, Hh * 0.17], [W / 2 - w / 2, Hh * 0.6 - h], [tw ? tw.right + 12 : 12, Hh * 0.17], [tw ? tw.right + 12 : 12, Hh * 0.74 - h]];
+    const spots = [[W / 2 - w / 2, Hh * 0.74 - h], [W / 2 - w / 2, Hh * 0.17], [W / 2 - w / 2, Hh * 0.6 - h], [tw ? tw.right + 24 : 12, Hh * 0.17], [tw ? tw.right + 24 : 12, Hh * 0.74 - h]];
     for (const [x, y] of spots) {
       if (x < 0 || x + w > W) continue;
-      const r = { left: x, right: x + w, top: y, bottom: y + h };
+      const r = { left: x - SLIDE, right: x + w, top: y, bottom: y + h };          // refonte R16 : le bandeau entre en glissant de la gauche (tvIn) ; il ne doit pas mordre la colonne pendant ce temps
       if (!A.some((k) => hit(r, k))) { el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(y) + 'px'; return true; }
     }
     el.style.visibility = 'hidden'; return false;

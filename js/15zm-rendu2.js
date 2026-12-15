@@ -106,7 +106,9 @@ const R2 = (() => {
     envMat.uniforms.uEnv.value = 1; envMat.uniforms.uOct.value = 3;
     try {
       if (!pm) pm = new THREE.PMREMGenerator(R);
-      const rt = pm.fromScene(envScene, 0, 0.1, 100); const old = envRT; envRT = rt; Look.setEnv(rt.texture); if (old) old.dispose();
+      const rt = pm.fromScene(envScene, 0, 0.1, 100); const old = envRT; envRT = rt; Look.setEnv(rt.texture);
+      Amb.envRefresh(G);          // refonte R16 : peinture, vitrage et flaques passent au nouveau reflet avant que l'ancien soit libéré (jeu en pause : Amb.update ne le fait pas ; avant, les voitures restaient sombres après une perte du contexte)
+      if (old) old.dispose();
     } catch (e) { Look.setEnv(null); }
   }
   /* chaque image : couleurs et soleil du ciel, lumière, courbe de tons */

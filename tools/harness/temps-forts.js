@@ -6,7 +6,8 @@
       puis vérifie que le résumé (Moments.plan) les montre tous, et qu'il dure de 30 à 60 s.
    B. Le résumé joué d'un bout à l'autre depuis l'écran de résultats (bouton RÉSUMÉ), extrait suivant, mode photo, Échap ;
       un temps fort de la liste rejoué dans le replay complet.
-   C. Mémoire du replay : mesurée après chaque course, puis 30 min enregistrées pour 40 voitures (le tampon s'arrête à 25 min).
+   C. Mémoire du replay : mesurée après chaque course, puis 30 min enregistrées pour 40 voitures (le tampon s'arrête à 25 min,
+      ou plus tôt sous le plafond en octets de R15 : 19 min pour 40 voitures sur ordinateur).
    D. Ralenti instantané : accident provoqué sur ovale, neutralisation, proposition, T (puis bouton Vue de la manette) ;
       la course attend, puis reprend exactement où elle était (état des voitures identique) et l'arrivée est la même
       qu'une course sans ralenti.
@@ -168,14 +169,15 @@ async function partC(br) {
     const G = NASDES.Game, cars = []; for (let i = 0; i < 40; i++) cars.push({ x: i, z: -i, th: 0.1 * i, gone: false, visRoll: 0, visLift: 0 });
     Replay.reset(cars); const out = []; const fps = 15, t0 = performance.now();
     for (let mn = 1; mn <= 30; mn++) { for (let k = 0; k < 60 * fps; k++) Replay.record(1 / fps, cars); if (mn % 5 === 0 || mn === 1) out.push({ mn, mb: +(Replay.bytes / 1048576).toFixed(2), len: +(Replay.length / 60).toFixed(1), base: +(Replay.base / 60).toFixed(1) }); }
-    const r = { out, cap: +(Replay.cap / 1048576).toFixed(2), ms: Math.round(performance.now() - t0), heap: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null };
+    const M = Replay.mem(), r = { out, cap: +(Replay.cap / 1048576).toFixed(2), maxMin: M.maxMin, budget: +(M.budget / 1048576).toFixed(0), ms: Math.round(performance.now() - t0), heap: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null };
     Replay.reset(G.cars); return r;
   });
   say('  40 voitures, 30 min enregistrées (15 images/s) : ' + m.out.map((o) => o.mn + ' min → ' + o.mb + ' Mo (tampon ' + o.len + ' min, début à ' + o.base + ' min)').join(' · '));
-  say('  plafond ' + m.cap + ' Mo (25 min × 40 voitures × 6 valeurs × 4 octets) · enregistrement des 30 min : ' + m.ms + ' ms' + (m.heap != null ? ' · tas JS ' + m.heap + ' Mo' : ''));
+  say('  plafond ' + m.cap + ' Mo (' + m.maxMin + ' min × 40 voitures × 6 valeurs × 4 octets ; 25 min au plus, et ' + m.budget + ' Mo au plus depuis R15) · enregistrement des 30 min : ' + m.ms + ' ms' + (m.heap != null ? ' · tas JS ' + m.heap + ' Mo' : ''));
   const last = m.out[m.out.length - 1];
   if (last.mb > m.cap + 0.01) fail('C : mémoire ' + last.mb + ' Mo au-delà du plafond ' + m.cap + ' Mo');
-  if (Math.abs(last.len - 25) > 0.1 || Math.abs(last.base - 5) > 0.1) fail('C : tampon de ' + last.len + ' min, début à ' + last.base + ' min (attendu 25 et 5)');
+  /* refonte R16 : la durée gardée suit le plafond (25 min, ou moins avec un grand plateau : plafond en octets de R15) */
+  if (m.maxMin > 25 || Math.abs(last.len - m.maxMin) > 0.1 || Math.abs(last.base - (30 - m.maxMin)) > 0.1) fail('C : tampon de ' + last.len + ' min, début à ' + last.base + ' min (attendu ' + m.maxMin + ' et ' + (30 - m.maxMin) + ')');
   await ctx.close();
 }
 

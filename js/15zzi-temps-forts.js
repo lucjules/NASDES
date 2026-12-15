@@ -22,7 +22,7 @@ const Moments = (() => {
   const WIN = { start: [0.5, 5.5], finish: [4, 2], lead: [3, 1.5], crash: [2.5, 3], pass: [2.5, 1.5], contact: [2, 2], close: [3.5, 1.5], record: [4, 1], fl: [4, 1] };
   let L = [], prev = new Map(), leader = -1, scanT = 0, finN = 0, best = Infinity, started = false, nid = 0;
   const passCool = new Map(), hitCool = new Map();
-  let ask = null, asked = new Set(), flagWas = false, askEl = null, capEl = null, padWas = false, capKey = '', hold = false;          // hold : bouton Vue encore enfoncé après l'appui (il ne doit pas basculer le rétroviseur)
+  let ask = null, asked = new Set(), flagWas = false, askEl = null, capEl = null, padWas = false, capKey = '', hold = false, due = false;          // hold : bouton Vue encore enfoncé après l'appui (il ne doit pas basculer le rétroviseur)
   const live = (c) => c && !c.absent && !c.gone;
   const now = () => Replay.abs;
   const fr = () => typeof I18N === 'undefined' || I18N.lang !== 'en';
@@ -38,7 +38,7 @@ const Moments = (() => {
   }
   function reset() {
     L = []; prev.clear(); passCool.clear(); hitCool.clear(); leader = -1; scanT = 0; finN = 0; best = Infinity; started = false; nid = 0;
-    ask = null; asked = new Set(); flagWas = false; padWas = false; showAsk(null); cap(null);
+    ask = null; asked = new Set(); flagWas = false; padWas = false; due = false; showAsk(null); cap(null);
   }
 
   /* ---------- détection ---------- */
@@ -237,9 +237,13 @@ const Moments = (() => {
     if (ask && (G.time > ask.until || !fl || G.paused || G.overlayOpen())) { ask = null; showAsk(null); }
     /* bouton Vue de la manette (pris à l'écran du rétroviseur tant que la proposition est affichée) */
     const g = Input.firstPad && Input.firstPad(), b = !!(ask && g && g.buttons[8] && g.buttons[8].pressed);
-    if (b && !padWas) { hold = true; go(G); } padWas = b;
+    if (b && !padWas) { hold = true; due = true; } padWas = b;          // refonte R16 : ouvert au début du pas suivant (openDue), comme la touche T, pas au milieu de celui-ci
     if (hold && !(g && g.buttons[8] && g.buttons[8].pressed)) hold = false;
   }
+  /* refonte R16 : la manette est lue pendant le pas de course ; le ralenti demandé au bouton Vue s'ouvre au début du pas suivant
+     (Game.update), entre deux pas comme à la touche T. Avant, la fin du pas (règles, incidents, stratégie…) tournait ralenti ouvert,
+     et la course ne reprenait pas exactement où elle était (banc temps-forts.js, partie D) */
+  function openDue(G) { if (due) { due = false; go(G); } }
   function go(G) {
     if (!ask) return; const m = ask.m; ask = null; showAsk(null);
     const c = clipOf(G, m, 1); c.sp = 0.5; c.cam = 'tv';
@@ -253,5 +257,5 @@ const Moments = (() => {
       e.preventDefault(); go(Game);
     });
   }
-  return { init, reset, tick, hit, crash, record, plan, covered, capTick, askTick, label, line, top, WIN, MUST, get list() { return L; }, get asking() { return ask; }, get count() { return L.length; } };
+  return { init, reset, tick, hit, crash, record, plan, covered, capTick, askTick, openDue, label, line, top, WIN, MUST, get list() { return L; }, get asking() { return ask; }, get count() { return L.length; } };
 })();
