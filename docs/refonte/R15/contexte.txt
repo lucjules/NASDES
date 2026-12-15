@@ -1,0 +1,85 @@
+Banc de perte du contexte WebGL · tools/harness/contexte.js
+4 disciplines × 6 niveaux graphiques ; image A avant la perte, image B après le retour, même instant de la course, même caméra.
+Écart moyen sur 255 (et part des pixels qui changent de plus de 8), comparé au bruit de deux images A prises de suite.
+
+=================== Après R15 (code final) ===================
+gp:road niveau 1 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · message oui · pause oui · reprise t=9.1 s → ok
+stock:short niveau 1 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · message oui · pause oui · reprise t=9.1 s → ok
+fe:city niveau 1 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · message oui · pause oui · reprise t=9.1 s → ok
+kart:kart1 niveau 1 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · message oui · pause oui · reprise t=9.1 s → ok
+gp:road niveau 2 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · message oui · pause oui · reprise t=9.1 s → ok
+stock:short niveau 2 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · message oui · pause oui · reprise t=9.1 s → ok
+fe:city niveau 2 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · message oui · pause oui · reprise t=9.1 s → ok
+kart:kart1 niveau 2 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · message oui · pause oui · reprise t=9.1 s → ok
+gp:road niveau 3 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+stock:short niveau 3 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+fe:city niveau 3 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+kart:kart1 niveau 3 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+gp:road niveau 4 · bruit 0.00 (0.00 %) · après restauration 0.01 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+stock:short niveau 4 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+fe:city niveau 4 · bruit 0.00 (0.00 %) · après restauration 0.01 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+kart:kart1 niveau 4 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+gp:road niveau 5 · bruit 0.00 (0.00 %) · après restauration 0.01 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+stock:short niveau 5 · bruit 0.00 (0.00 %) · après restauration 0.01 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+fe:city niveau 5 · bruit 0.00 (0.00 %) · après restauration 0.01 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+kart:kart1 niveau 5 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+gp:road niveau 6 · bruit 0.00 (0.00 %) · après restauration 0.02 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+stock:short niveau 6 · bruit 0.00 (0.00 %) · après restauration 0.09 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+fe:city niveau 6 · bruit 0.00 (0.00 %) · après restauration 0.01 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+kart:kart1 niveau 6 · bruit 0.00 (0.00 %) · après restauration 0.01 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+
+TOUT PASSE sur 24
+
+=================== Avant R15 (code R14), boucle figée par le banc (--figer) : comparaison de l'image seule ===================
+(le code R14 ne met pas la course en pause : sans --figer, la course continue pendant la perte, voir plus bas)
+gp:road niveau 1 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · message non · pause non · reprise t=9.1 s → ÉCHEC
+stock:short niveau 1 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · message non · pause non · reprise t=9.1 s → ÉCHEC
+fe:city niveau 1 · bruit 0.00 (0.00 %) · après restauration 0.01 (0.00 %) · message non · pause non · reprise t=9.1 s → ÉCHEC
+kart:kart1 niveau 1 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · message non · pause non · reprise t=9.1 s → ÉCHEC
+gp:road niveau 2 · bruit 0.00 (0.00 %) · après restauration 0.01 (0.00 %) · message non · pause non · reprise t=9.1 s → ÉCHEC
+stock:short niveau 2 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · message non · pause non · reprise t=9.1 s → ÉCHEC
+fe:city niveau 2 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · message non · pause non · reprise t=9.1 s → ÉCHEC
+kart:kart1 niveau 2 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · message non · pause non · reprise t=9.1 s → ÉCHEC
+gp:road niveau 3 · bruit 0.00 (0.00 %) · après restauration 22.02 (16.09 %) · message non · pause non · reprise t=9.2 s → ÉCHEC
+stock:short niveau 3 · bruit 0.00 (0.00 %) · après restauration 23.03 (10.19 %) · message non · pause non · reprise t=9.2 s → ÉCHEC
+fe:city niveau 3 · bruit 0.00 (0.00 %) · après restauration 17.12 (11.08 %) · message non · pause non · reprise t=9.2 s → ÉCHEC
+kart:kart1 niveau 3 · bruit 0.00 (0.00 %) · après restauration 22.01 (17.93 %) · message non · pause non · reprise t=9.2 s → ÉCHEC
+gp:road niveau 4 · bruit 0.00 (0.00 %) · après restauration 22.68 (17.59 %) · message non · pause non · reprise t=9.2 s → ÉCHEC
+stock:short niveau 4 · bruit 0.00 (0.00 %) · après restauration 23.57 (11.22 %) · message non · pause non · reprise t=9.2 s → ÉCHEC
+fe:city niveau 4 · bruit 0.00 (0.00 %) · après restauration 17.80 (12.19 %) · message non · pause non · reprise t=9.2 s → ÉCHEC
+kart:kart1 niveau 4 · bruit 0.00 (0.00 %) · après restauration 22.55 (18.29 %) · message non · pause non · reprise t=9.2 s → ÉCHEC
+gp:road niveau 5 · bruit 0.00 (0.00 %) · après restauration 20.90 (18.27 %) · message non · pause non · reprise t=9.2 s → ÉCHEC
+stock:short niveau 5 · bruit 0.00 (0.00 %) · après restauration 21.83 (10.97 %) · message non · pause non · reprise t=9.2 s → ÉCHEC
+fe:city niveau 5 · bruit 0.00 (0.00 %) · après restauration 16.62 (13.72 %) · message non · pause non · reprise t=9.2 s → ÉCHEC
+kart:kart1 niveau 5 · bruit 0.00 (0.00 %) · après restauration 20.98 (19.40 %) · message non · pause non · reprise t=9.2 s → ÉCHEC
+gp:road niveau 6 · bruit 0.00 (0.00 %) · après restauration 20.55 (17.57 %) · message non · pause non · reprise t=9.2 s → ÉCHEC
+stock:short niveau 6 · bruit 0.00 (0.00 %) · après restauration 21.98 (11.81 %) · message non · pause non · reprise t=9.2 s → ÉCHEC
+fe:city niveau 6 · bruit 0.00 (0.00 %) · après restauration 16.82 (13.79 %) · message non · pause non · reprise t=9.2 s → ÉCHEC
+kart:kart1 niveau 6 · bruit 0.00 (0.00 %) · après restauration 19.25 (17.59 %) · message non · pause non · reprise t=9.2 s → ÉCHEC
+
+24 cas en échec sur 24
+
+=================== Avant R15 (code R14), sans --figer ===================
+(la course continue : la caméra a avancé entre A et B ; les niveaux 6 du stock-car, de la Formule électrique et du karting manquent : page trop lente à charger, avant l'option timeout du banc)
+gp:road niveau 1 · bruit 0.00 (0.00 %) · après restauration 0.66 (0.48 %) · message non · pause non · reprise t=9.7 s → ÉCHEC
+stock:short niveau 1 · bruit 0.00 (0.00 %) · après restauration 23.22 (18.82 %) · message non · pause non · reprise t=9.8 s → ÉCHEC · caméra déplacée de 23.11 m (état green → green, t 6.08 → 6.70)
+fe:city niveau 1 · bruit 0.00 (0.00 %) · après restauration 0.01 (0.00 %) · message non · pause non · reprise t=9.7 s → ÉCHEC
+kart:kart1 niveau 1 · bruit 0.00 (0.00 %) · après restauration 20.91 (17.92 %) · message non · pause non · reprise t=9.7 s → ÉCHEC · caméra déplacée de 9.86 m (état green → green, t 6.08 → 6.65)
+gp:road niveau 2 · bruit 0.00 (0.00 %) · après restauration 0.68 (0.60 %) · message non · pause non · reprise t=9.8 s → ÉCHEC
+stock:short niveau 2 · bruit 0.00 (0.00 %) · après restauration 27.13 (20.31 %) · message non · pause non · reprise t=9.7 s → ÉCHEC · caméra déplacée de 21.09 m (état green → green, t 6.08 → 6.65)
+fe:city niveau 2 · bruit 0.00 (0.00 %) · après restauration 0.02 (0.01 %) · message non · pause non · reprise t=9.7 s → ÉCHEC
+kart:kart1 niveau 2 · bruit 0.00 (0.00 %) · après restauration 23.38 (19.81 %) · message non · pause non · reprise t=9.8 s → ÉCHEC · caméra déplacée de 10.65 m (état green → green, t 6.10 → 6.72)
+gp:road niveau 3 · bruit 0.00 (0.00 %) · après restauration 22.56 (16.77 %) · message non · pause non · reprise t=9.7 s → ÉCHEC · caméra déplacée de 0.01 m (état countdown → green, t 6.10 → 6.67)
+stock:short niveau 3 · bruit 0.00 (0.00 %) · après restauration 47.45 (32.32 %) · message non · pause non · reprise t=9.8 s → ÉCHEC · caméra déplacée de 23.21 m (état green → green, t 6.10 → 6.72)
+fe:city niveau 3 · bruit 0.00 (0.00 %) · après restauration 17.30 (11.21 %) · message non · pause non · reprise t=9.8 s → ÉCHEC
+kart:kart1 niveau 3 · bruit 0.00 (0.00 %) · après restauration 37.99 (31.63 %) · message non · pause non · reprise t=9.7 s → ÉCHEC · caméra déplacée de 9.86 m (état green → green, t 6.10 → 6.67)
+gp:road niveau 4 · bruit 0.00 (0.00 %) · après restauration 23.08 (18.06 %) · message non · pause non · reprise t=9.7 s → ÉCHEC
+stock:short niveau 4 · bruit 0.00 (0.00 %) · après restauration 47.71 (32.88 %) · message non · pause non · reprise t=9.7 s → ÉCHEC · caméra déplacée de 19.85 m (état green → green, t 6.10 → 6.63)
+fe:city niveau 4 · bruit 0.00 (0.00 %) · après restauration 18.05 (12.38 %) · message non · pause non · reprise t=9.8 s → ÉCHEC
+kart:kart1 niveau 4 · bruit 0.00 (0.00 %) · après restauration 39.90 (32.53 %) · message non · pause non · reprise t=9.7 s → ÉCHEC · caméra déplacée de 10.38 m (état green → green, t 6.10 → 6.70)
+gp:road niveau 5 · bruit 0.00 (0.00 %) · après restauration 23.30 (20.39 %) · message non · pause non · reprise t=9.8 s → ÉCHEC
+stock:short niveau 5 · bruit 0.00 (0.00 %) · après restauration 47.60 (29.10 %) · message non · pause non · reprise t=9.7 s → ÉCHEC · caméra déplacée de 21.86 m (état green → green, t 6.10 → 6.68)
+fe:city niveau 5 · bruit 0.00 (0.00 %) · après restauration 16.81 (13.90 %) · message non · pause non · reprise t=9.7 s → ÉCHEC
+kart:kart1 niveau 5 · bruit 0.00 (0.00 %) · après restauration 39.81 (32.71 %) · message non · pause non · reprise t=9.8 s → ÉCHEC · caméra déplacée de 10.38 m (état green → green, t 6.10 → 6.70)
+gp:road niveau 6 · bruit 0.00 (0.00 %) · après restauration 22.12 (18.58 %) · message non · pause non · reprise t=9.7 s → ÉCHEC
+(arrêt du banc : chargement de la page suivante plus long que 30 s, avant l'option timeout de lib.js)

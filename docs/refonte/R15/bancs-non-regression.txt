@@ -1,0 +1,115 @@
+Bancs de non-régression · instantané du code R15 final
+
+=================== races.js (40 courses, 3 tours) ===================
+stock · short · s1 · fini P13 · meilleur 22.56 · abandons 0 ·  · 
+stock · inter · s1 · fini P13 · meilleur 33.05 · abandons 0 ·  · 
+stock · super · s1 · fini P29 · meilleur 52.48 · abandons 0 ·  · 
+stock · tri · s1 · fini P22 · meilleur 46.64 · abandons 0 ·  · 
+stock · roval · s1 · fini P17 · meilleur 35.27 · abandons 0 ·  · 
+stock · road · s1 · fini P14 · meilleur 58.86 · abandons 0 ·  · 
+stock · eight · s1 · fini P10 · meilleur 47.93 · abandons 0 ·  · 
+stock · fnight · s1 · fini P19 · meilleur 20.73 · abandons 0 ·  · 
+stock · paper · s1 · fini P21 · meilleur 24.45 · abandons 0 ·  · 
+stock · oldcon · s1 · fini P20 · meilleur 28.38 · abandons 0 ·  · 
+stock · giant · s1 · fini P22 · meilleur 62.89 · abandons 0 ·  · 
+stock · interc · s1 · fini P13 · meilleur 36.8 · abandons 0 ·  · 
+stock · rovalin · s1 · fini P15 · meilleur 47.27 · abandons 0 ·  · 
+stock · roads · s1 · fini P16 · meilleur 43.16 · abandons 0 ·  · 
+stock · roadl · s1 · fini P14 · meilleur 70.85 · abandons 0 ·  · 
+stock · vallon · s1 · fini P16 · meilleur 51.44 · abandons 0 ·  · 
+stock · bowl · s1 · fini P19 · meilleur 17.79 · abandons 0 ·  · 
+stock · desert · s1 · fini P21 · meilleur 56.15 · abandons 0 ·  · 
+stock · brique · s1 · fini P18 · meilleur 54.43 · abandons 0 ·  · 
+stock · mont · s1 · fini P15 · meilleur 94.06 · abandons 0 ·  · 
+stock · pont · s1 · fini P16 · meilleur 69.77 · abandons 0 ·  · 
+truck · short · s1 · fini P11 · meilleur 24.38 · abandons 0 ·  · 
+truck · inter · s1 · fini P17 · meilleur 36.64 · abandons 0 ·  · 
+truck · tri · s1 · fini P14 · meilleur 52.22 · abandons 0 ·  · 
+truck · dirt · s1 · fini P14 · meilleur 30.12 · abandons 0 ·  · 
+truck · eight · s1 · fini P13 · meilleur 53.61 · abandons 0 ·  · 
+truck · fnight · s1 · fini P17 · meilleur 22.75 · abandons 0 ·  · 
+truck · paper · s1 · fini P14 · meilleur 27.14 · abandons 0 ·  · 
+truck · interc · s1 · fini P16 · meilleur 40.8 · abandons 0 ·  · 
+truck · dirtlong · s1 · fini P17 · meilleur 33.76 · abandons 0 ·  · 
+truck · bowl · s1 · fini P18 · meilleur 19.53 · abandons 0 ·  · 
+truck · brique · s1 · fini P19 · meilleur 60.69 · abandons 0 ·  · 
+truck · dirt4 · s1 · fini P18 · meilleur 37.46 · abandons 0 ·  · 
+dirt · dirt · s1 · fini P14 · meilleur 24.6 · abandons 0 ·  · 
+dirt · dirtlong · s1 · fini P15 · meilleur 27.52 · abandons 0 ·  · 
+dirt · dirt3 · s1 · fini P11 · meilleur 16.98 · abandons 0 ·  · 
+dirt · dirt4 · s1 · fini P17 · meilleur 30.93 · abandons 0 ·  · 
+retro · short · s1 · fini P15 · meilleur 26.72 · abandons 0 ·  · 
+retro · inter · s1 · fini P16 · meilleur 39.54 · abandons 0 ·  · 
+retro · super · s1 · fini P30 · meilleur 59.45 · abandons 0 ·  · 
+
+40 courses · erreurs : 0 · non finies : 0
+(fichier de sortie identique octet pour octet à celui de R14)
+
+=================== determinism.js ===================
+stock · short : identiques · durée 84.82 / 84.82 s
+stock · road : identiques · durée 137.62 / 137.62 s
+truck · dirt : identiques · durée 103.12 / 103.12 s
+gt · col : identiques · durée 131.88 / 131.88 s
+gp · riviera : identiques · durée 124.17 / 124.17 s
+kart · kart2 : identiques · durée 123.15 / 123.15 s
+proto · sarthe : identiques · durée 225.33 / 225.33 s
+rx · rx2 : identiques · durée 83.58 / 83.58 s
+derby · derbyarena : identiques · durée 115.12 / 115.12 s
+indy · super : identiques · durée 119.87 / 119.87 s
+
+10 identiques, 0 différentes
+
+=================== save-migration.js ===================
+carriere.json   ok · 1 carrière(s) · dc {"team":1,"years":2,"recog":34,"legacy":{"owner":null,"mgr":false,"story":"","from":3}}
+histoire.json   ok · 1 carrière(s) · dc {"team":1,"years":2,"recog":35,"legacy":{"owner":null,"mgr":false,"story":"hmxmav7aae8a9","from":4}}
+manager.json    ok · 1 carrière(s) · dc {"team":1,"years":2,"recog":35,"legacy":{"owner":null,"mgr":true,"story":"","from":3}}
+patron.json     ok · 1 carrière(s) · dc {"team":1,"years":2,"recog":35,"legacy":{"owner":{"name":"Equipe Test","since":4,"mate":3},"mgr":false,"story":"","from":3}}
+reglages.json   ok · 0 carrière(s) 
+toutes les sauvegardes passent
+
+=================== nav.js --lang=fr ===================
+A. Clavier seul (fr)
+  accueil : focus sur « Continuer », contour visible, rappel « ↑ ↓ ← → Se déplacer Entrée Choisir »
+  tuiles ouvertes au clavier puis refermées par Échap : Story ↩ · Quick ↩ · TT ↩ · Chal ↩ · Gar ↩ · Settings ↩ · Editor ↩
+  réglages : Affichage (17) · Commandes (11) · Son (12) · Graphismes (14) · Aides (11) · Accessibilité (3) · option « Rouge-vert » choisie à l'Entrée
+  course rapide : lancée à l'Entrée, avant-course passée à l'Entrée, pause à Échap, abandon (2 × Entrée), résultats, Échap → course rapide
+  QG : Prochain week-end → Calendrier → Développement → Contrat → Messages → Classements → Statistiques (E), Q recule · Contrat : 5 / 5 sous-onglets aux flèches
+B. Manette simulée (fr)
+  rappel : « ✚ Se déplacer A Choisir B Retour » · focus #tCont
+  QG : RB next → cal → car, LB → cal
+TOUT PASSE · 50 s
+
+=================== nav.js --lang=en ===================
+A. Clavier seul (en)
+  accueil : focus sur « Continuer », contour visible, rappel « ↑ ↓ ← → Move Enter Select »
+  tuiles ouvertes au clavier puis refermées par Échap : Story ↩ · Quick ↩ · TT ↩ · Chal ↩ · Gar ↩ · Settings ↩ · Editor ↩
+  réglages : Display (17) · Controls (11) · Sound (12) · Graphics (14) · Assists (11) · Accessibility (3) · option « Red-green » choisie à l'Entrée
+  course rapide : lancée à l'Entrée, avant-course passée à l'Entrée, pause à Échap, abandon (2 × Entrée), résultats, Échap → course rapide
+  QG : Next weekend → Calendar → Development → Contract → Messages → Standings → Statistics (E), Q recule · Contrat : 5 / 5 sous-onglets aux flèches
+B. Manette simulée (en)
+  rappel : « ✚ Move A Select B Back » · focus #tCont
+  QG : RB next → cal → car, LB → cal
+TOUT PASSE · 45 s
+
+=================== ui.js --lang=fr ===================
+Accueil : 9 boutons
+ #tCont~1 → 11 boutons
+ #tStory~1 → 2 boutons
+ #tQuick~1 → 43 boutons
+ #tTT~1 → 42 boutons
+ #tChal~1 → 10 boutons
+ #tGar~1 → 52 boutons
+ #tSettings~1 → 34 boutons
+ #tEditor~1 → 14 boutons
+ #tFs~1 → 9 boutons
+
+Clics : 425 · chemins en erreur : 0 · boutons sans nom : 0
+
+=================== contexte.js (voir contexte.txt) ===================
+TOUT PASSE sur 24
+
+=================== rendu.js --budget --cars=30 (voir budgets.txt) ===================
+24 mesures sur 24 dans le budget
+
+=================== memoire.js (voir memoire.txt) ===================
+MÉMOIRE BORNÉE
