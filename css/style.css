@@ -1286,3 +1286,35 @@ body.garage3d #panel .box{width:min(460px,46vw);cursor:auto}
 /* ---------- refonte R15 : contexte WebGL perdu (15zzk-robustesse.js) ---------- */
 #glLost{position:fixed;inset:0;z-index:240;background:rgba(8,12,24,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px}
 #glLost[hidden]{display:none}#glLost .glic{font-size:56px;line-height:1;color:var(--y)}#glLost b{font:800 26px var(--fd);letter-spacing:.02em}#glLost span{color:var(--mute);font-size:15px;max-width:420px}
+
+/* ---------- flashback (15zzl-flashback.js) : image désaturée et lignes de bande vidéo pendant le retour en arrière ---------- */
+body.flashback #stage canvas{filter:saturate(.22) contrast(1.1) brightness(.94)}
+#fback{position:fixed;inset:0;display:none;z-index:9;pointer-events:none;font-style:normal}
+#fback.on{display:block}
+#fback .fbFx{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,rgba(40,130,210,.10) 40%,rgba(4,14,40,.6) 100%);animation:fbRoll 1.2s linear infinite}
+@keyframes fbRoll{from{background-position:0 0,0 0}to{background-position:0 30px,0 0}}
+#fback .fbTop{position:absolute;top:max(12px,env(safe-area-inset-top));left:0;right:0;display:flex;align-items:center;justify-content:center;gap:12px;text-shadow:0 1px 4px #000;font-weight:800;letter-spacing:.05em;font-size:15px}
+#fback .fbTop b{color:#7fd3ff;font-style:italic;font-size:clamp(22px,4.6vmin,34px);letter-spacing:.14em}
+#fback .fbIc{display:inline-block;font-size:clamp(22px,4.6vmin,34px);color:#7fd3ff;animation:fbSpin 1s linear infinite reverse}
+@keyframes fbSpin{to{transform:rotate(360deg)}}
+#fback .fbPanel{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:8px;padding:10px 12px max(12px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(5,8,18,.85) 40%);pointer-events:auto}
+#fback .fbBar{display:flex;gap:8px;align-items:center;justify-content:center}
+#fback .fbBar .btn{margin:0;min-width:52px;user-select:none;-webkit-user-select:none;touch-action:none}
+#fback #fbGo{background:#2a9fd8;min-width:min(220px,44vw)}
+#fback .fbTrack{position:relative;flex:1 1 200px;max-width:620px;display:flex;align-items:center}
+#fback .fbTrack input{width:100%;accent-color:#7fd3ff}
+#fbTicks{position:absolute;left:8px;right:8px;top:-4px;height:6px;pointer-events:none}
+#fbTicks i{position:absolute;top:0;width:2px;height:6px;background:rgba(127,211,255,.6);transform:translateX(-1px)}
+#fback .fbHelp{text-align:center;font-size:12px;opacity:.75;font-weight:600;letter-spacing:.02em}
+body.flashback #replay{display:none!important}
+.fbFlash{position:fixed;inset:0;z-index:30;pointer-events:none;background:radial-gradient(circle,rgba(190,235,255,.85),rgba(120,200,255,.35) 60%,transparent);animation:fbFlash .65s ease-out forwards}
+@keyframes fbFlash{from{opacity:1}to{opacity:0}}
+#tBar #btnFlash{display:none;position:relative;border-color:rgba(127,211,255,.85);background:rgba(20,60,110,.62)}
+#tBar #btnFlash.on{display:flex}
+#tBar #btnFlash svg.st{stroke:#e8f6ff}
+#btnFlash[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;right:-6px;bottom:-5px;min-width:16px;height:16px;padding:0 3px;border-radius:8px;background:#2a9fd8;color:#fff;font-size:11px;font-weight:900;line-height:16px;text-align:center}
+#btnPauseFlash.off{opacity:.45}
+@media (prefers-reduced-motion:reduce){#fback .fbFx,#fback .fbIc{animation:none}}
+body.lessmotion #fback .fbFx,body.lessmotion #fback .fbIc{animation:none}
+#fback .fbOut{display:none;position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 46px);left:0;right:0;text-align:center;font-weight:900;letter-spacing:.12em;color:#ff6b6b;text-shadow:0 1px 4px #000;font-size:clamp(14px,3vmin,20px)}
+#fback.out .fbOut{display:block}

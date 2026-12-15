@@ -265,6 +265,7 @@ const Game = {
        éclats et rayures (15s-pitlife.js), sauts (15t-tracks4.js), stratégie (15zj-strategie.js), état de la piste (15zn-matieres.js),
        position de départ pour la physique et débris (15zr-physique2.js), soirée de terre (15zx-terre.js) */
     this.ambStart(); this.catsStart(); this.pitlifeStart(); this.airStart(); this.stratStart(); this.trackStateStart(); this.physStart(); this.dirtStart();
+    Flashback.reset();          // flashback : rien à rembobiner au départ, compteur remis à zéro (15zzl-flashback.js)
   },
   /* ambiance de la course : manche de carrière, heure choisie en course rapide, défi du jour */
   raceSky() {
@@ -353,9 +354,9 @@ const Game = {
 
   /* une image de simulation (dt en secondes) */
   /* R8 : un appel par image (16-main.js). Relais d'endurance : plusieurs pas quand le coéquipier roule en accéléré (15zz-endurance.js) */
-  update(dt) { Moments.openDue(this); if (Replay.on.v && Replay.P.keep) return this.simStep(dt); if (!this.enduUpdate(dt)) this.frameStep(dt); },          // R10 : pendant le ralenti instantané, la course attend (rien d'autre ne tourne) ; R16 : le ralenti demandé à la manette s'ouvre ici, entre deux pas
+  update(dt) { if (Flashback.on) return Flashback.frame(dt); Moments.openDue(this); if (Replay.on.v && Replay.P.keep) return this.simStep(dt); if (!this.enduUpdate(dt)) this.frameStep(dt); },          // R10 : pendant le ralenti instantané, la course attend (rien d'autre ne tourne) ; R16 : le ralenti demandé à la manette s'ouvre ici, entre deux pas
   /* un pas : rien pendant l'écran de chargement (15zk-finitions.js), puis le pas, puis les finitions (feux libres, faux départ, jaune tenu) */
-  frameStep(dt) { if (this.loadFrame()) return; const prev = this.race.state; this.step(dt); this.finAfter(prev, dt); },
+  frameStep(dt) { if (this.loadFrame()) return; const prev = this.race.state; this.step(dt); this.finAfter(prev, dt); Flashback.record(dt); },          // flashback : l'état est copié après le pas complet (15zzl-flashback.js)
   /* le pas de course (des surcouches des lots 3 à 6 l'enveloppent encore : ambiance, catégories, stands, décor, détails, stratégie, matières) :
      départ lancé (15n-race.js), simulation, systèmes (R7), aides de course (15n), règles (15o-rules2.js), incidents (15z-incidents.js) */
   step(dt) {
@@ -545,7 +546,7 @@ const Game = {
       if ((R.flagT > cMin && R.clearT > 8) || R.flagT > CFG.race.cautionMax) { if (R.cphase === 'pace') Rules.beginRestart(this); else if (!R.cphase) this.clearYellow(); }
     }
     const p = this.player;
-    if (p.out && R.state === 'green' && (p.stillT > 2 || p.outT > 4)) this.onPlayerOut();
+    if (p.out && R.state === 'green' && (p.stillT > 2 || p.outT > 4) && !Flashback.offerOut()) this.onPlayerOut();          // voiture hors course : un flashback est proposé d'abord (15zzl-flashback.js)
     if (Phys.fuel && p.fuel <= 0 && !p.out && !p.pit && R.state === 'green' && p.stillT > 6) { this.toast('PANNE SÈCHE', 2500); this.retirePlayer(); }      // plus d'essence : abandon
   },
   /* ---------- stands : demande, entrée, réparation, sortie ---------- */
@@ -935,7 +936,7 @@ const Game = {
   showHow() { this.howOpen = true; this.renderHow(); $('howto').classList.add('on'); },
   renderHow() {
     const kv = (a, b) => '<div class="kv"><b>' + T(a) + '</b><span>' + b + '</span></div>', hd = (t, top) => '<h3' + (top ? ' style="margin-top:12px"' : '') + '>' + T(t) + '</h3>';
-    $('howL').innerHTML = hd('COMMANDES') + kv('Gaz', '↑ · Z · W') + kv('Frein / marche arrière', '↓ · S · ' + T('Espace')) + kv('Direction', '← → · Q D · A D') + kv('Stands', T('E (arrêt auto)')) + kv('Caméra', 'C') + kv('Replacer la voiture', 'R') + kv('Rétroviseur', 'M') + kv('Station de radio', 'N') + kv('Pause · réglages', 'P · ' + T('Échap')) + kv('Recommencer', T('Entrée')) +
+    $('howL').innerHTML = hd('COMMANDES') + kv('Gaz', '↑ · Z · W') + kv('Frein / marche arrière', '↓ · S · ' + T('Espace')) + kv('Direction', '← → · Q D · A D') + kv('Stands', T('E (arrêt auto)')) + kv('Caméra', 'C') + kv('Replacer la voiture', 'R') + kv('Flashback', 'B') + kv('Rétroviseur', 'M') + kv('Station de radio', 'N') + kv('Pause · réglages', 'P · ' + T('Échap')) + kv('Recommencer', T('Entrée')) +
       hd('TACTILE', 1) + kv('Volant ou flèches', T('au choix dans RÉGLAGES · CALIBRAGE')) + kv('GAZ · FREIN', T('boutons à droite')) + kv('STANDS', T('au-dessus du frein')) +
       hd('MANETTE ET VOLANT DE JEU', 1) + kv('Direction', T('stick gauche ou volant')) + kv('GAZ · FREIN', T('gâchettes RT · LT ou pédales')) + kv('Touches', T('réassignables dans le calibrage'));
     $('howR').innerHTML = hd('RÈGLES') + ['Course sur ovale, dans le sens inverse des aiguilles d\'une montre. À chaque arrivée : <b>gain de position</b>, <b>prime par dépassement</b> et <b>contrats de sponsors</b>, à dépenser au <b>garage</b>.',
@@ -952,7 +953,7 @@ const Game = {
   /* calibrage : les commandes tactiles restent visibles au-dessus du panneau ; la barre montre ce que le jeu reçoit réellement */
   renderCalib() {
     const touch = Input.state.touch, pad = Input.state.pad, keyLab = (c) => ({ ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Space: T('Espace'), Escape: T('Échap'), Enter: T('Entrée') }[c] || String(c).replace(/^Key|^Digit/, ''));
-    const NAMES = { left: 'Gauche', right: 'Droite', gas: 'Gaz', brake: 'Frein / marche arrière', pit: 'Stands', cam: 'Caméra', reset: 'Replacer la voiture', pause: 'Pause', mirror: 'Rétroviseur', gearUp: 'Monter un rapport', gearDown: 'Descendre un rapport' };
+    const NAMES = { left: 'Gauche', right: 'Droite', gas: 'Gaz', brake: 'Frein / marche arrière', pit: 'Stands', cam: 'Caméra', reset: 'Replacer la voiture', pause: 'Pause', mirror: 'Rétroviseur', gearUp: 'Monter un rapport', gearDown: 'Descendre un rapport', flash: 'Flashback' };
     let h = this.optRows(['ctrl']);
     if (!touch) {
       h += '<h3 class="sech">' + T('TOUCHES DU CLAVIER') + '</h3>';

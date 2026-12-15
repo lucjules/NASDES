@@ -60,6 +60,7 @@ const BCam = {
     if (Math.abs(cam.fov - fov) > 0.15) { cam.fov = fov; cam.updateProjectionMatrix(); }
   },
   heli(car, cam, t) {
+    if (cam.userData.tvNear) { cam.near = 0.5; cam.userData.tvNear = false; cam.updateProjectionMatrix(); }          // plan proche laissé par la caméra TV (voir Replay, poursuite)
     const a = t * 0.2, r = 66; cam.position.set(car.x + Math.cos(a) * r, car.y + 52, car.z + Math.sin(a) * r); cam.lookAt(car.x + car.vx * 0.2, car.y, car.z + car.vz * 0.2);
     if (Math.abs(cam.fov - 50) > 0.15) { cam.fov = 50; cam.updateProjectionMatrix(); }
   }
@@ -119,7 +120,7 @@ const Replay = (() => {
   function place(G, dt, jump) {
     for (const c of G.cars) {
       sample(c.idx, P.t, o1); const pv = prev[c.idx];
-      if (dt > 1e-4 && !jump) {
+      if (Math.abs(dt) > 1e-4 && !jump) {          // dt < 0 : lecture à l'envers (flashback, 15zzl-flashback.js)
         const vx = (o1.x - pv.x) / dt, vz = (o1.z - pv.z) / dt, w = normAngle(o1.th - pv.th) / dt, sn = Math.sin(o1.th), cs = Math.cos(o1.th), vf = vx * sn + vz * cs;
         c.aLong = clamp((vf - pv.v) / dt, -80, 80); c.brk = c.aLong < -7 ? 1 : 0; c.aLat = clamp(vf * w, -80, 80); c.vx = vx; c.vz = vz; c.vf = vf; pv.v = vf;
       } else if (jump) { c.vx = c.vz = c.vf = c.aLong = c.aLat = 0; pv.v = 0; c.visInit = false; }
@@ -127,11 +128,12 @@ const Replay = (() => {
       Track.project(c.x, c.z, c.pj, jump ? undefined : c.pj.s);          // en gardant sa branche (circuit en 8, pont)
       if (!isFinite(c.aLong)) c.aLong = 0; if (!isFinite(c.aLat)) c.aLat = 0;
       c.gone = !o1.vis; { const f = clamp(P.t / STEP, 0, n - 1.001), i = Math.floor(f), a = f - i; c.ovRoll = lerp(get(i, c.idx, 4), get(i + 1, c.idx, 4), a); c.ovLift = lerp(get(i, c.idx, 5), get(i + 1, c.idx, 5), a); }
-      syncCar(c, Math.max(dt, 1 / 60), G.blobs);
+      syncCar(c, Math.max(Math.abs(dt), 1 / 60), G.blobs);
     }
     G.blobs.count = G.cars.length; G.blobs.instanceMatrix.needsUpdate = true;
   }
   const chase = (car, cam) => {
+    if (cam.userData.tvNear) { cam.near = 0.5; cam.userData.tvNear = false; cam.updateProjectionMatrix(); }          // la caméra TV éloigne le plan proche (jusqu'à 12 m) : en poursuite, le sol devant l'objectif disparaissait
     const hx = Math.sin(car.th), hz = Math.cos(car.th), spd = Math.hypot(car.vx, car.vz), dist = 9.5 + spd * 0.02;
     cam.position.set(car.x - hx * dist, car.y + 3.6, car.z - hz * dist); cam.lookAt(car.x + hx * 14, car.y + 1.1, car.z + hz * 14);
     if (Math.abs(cam.fov - 66) > 0.15) { cam.fov = 66; cam.updateProjectionMatrix(); }
@@ -159,9 +161,17 @@ const Replay = (() => {
     }
     direct(G);
   }
+  /* flashback (15zzl-flashback.js) : scrub = aller à l'instant t en douceur (vitesses déduites, dans les deux sens) ;
+     fbSnap / fbLoad = le tampon revient à l'instant choisi (images et événements d'après oubliés) */
+  function scrub(t, G) { const t0 = P.t; P.t = clamp(t, 0, length()); place(G, P.t - t0, false); direct(G); }
+  const fbSnap = () => ({ a: Math.round(base / STEP) + n, acc });
+  function fbLoad(v) {
+    const k = v.a - Math.round(base / STEP); if (k < 1 || k > n) return false;
+    n = k; acc = v.acc; const t = now(); events = events.filter((e) => e.t <= t); ev0 = 0; return true;
+  }
   const bytes = () => chunks.reduce((a, c) => a + (c ? c.byteLength : 0), 0) + (spare ? spare.byteLength : 0);          // R10 : mémoire du tampon, bornée à MAXN images (25 min au plus ; R15 : et au plafond en octets)
   const mem = () => ({ bytes: bytes(), cap: MAXN * ncars * NV * 4, budget: CAP(), minutes: n * STEP / 60, maxMin: MAXN / CHUNK, events: events.length });          // refonte R15 : banc tools/harness/memoire.js
-  return { on, P, STEP, get MAXN() { return MAXN; }, mem, reset, record, evt, start, stop, seek, update, available, now, clipGo, get abs() { return base + now(); }, get base() { return base; }, get bytes() { return bytes(); }, get cap() { return MAXN * ncars * NV * 4; }, get n() { return n; }, get length() { return length(); }, get events() { return events; } };
+  return { on, P, STEP, get MAXN() { return MAXN; }, mem, reset, record, evt, start, stop, seek, update, available, now, clipGo, get abs() { return base + now(); }, get base() { return base; }, get bytes() { return bytes(); }, get cap() { return MAXN * ncars * NV * 4; }, get n() { return n; }, get length() { return length(); }, get events() { return events; }, scrub, fbSnap, fbLoad };
 })();
 
 /* ---------- mode photo : caméra libre en orbite autour d'une voiture, capture en PNG ---------- */

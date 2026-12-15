@@ -53,7 +53,10 @@ const HudX = (() => {
     if (o.relative && R.state !== 'menu' && R.state !== 'qualy') { re.style.display = 'block'; Classement.relative(G, re); }
     else re.style.display = 'none';
   }
-  return { update, reset, tyres };
+  /* flashback (15zzl-flashback.js) : le tour en cours garde les points d'avant l'instant choisi */
+  const fbSnap = () => ({ lapRef, lapCur, n: lapCur.length, lastIdx });
+  function fbLoad(v) { lapRef = v.lapRef; lapCur = v.lapCur; if (lapCur.length > v.n) lapCur.length = v.n; lastIdx = v.lastIdx; }
+  return { update, reset, tyres, fbSnap, fbLoad };
 })();
 
 /* commande « stands » selon l'appareil (audit 6 : « limiteur (E) » s'affichait aussi sur téléphone et à la manette) */

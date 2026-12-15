@@ -189,7 +189,7 @@ class Car {
   /* remet la carrosserie et la mécanique à neuf */
   resetDamage() {
     this.dz.f = this.dz.r = this.dz.l = this.dz.rt = 0; this.dmg = 0; this.pull = 0; this.out = false; this.gone = false;
-    this.outT = 0; this.stillT = 0; this.scrapeSpd = 0; this.smokeAcc = 0; this.pend.length = 0; this.dents = 0; this.hitCool = 0;
+    this.outT = 0; this.stillT = 0; this.scrapeSpd = 0; this.smokeAcc = 0; this.pend.length = 0; this.dents = 0; this.hitCool = 0; this._dlog = []; this._slog = [];
     const pa = this.geo.attributes.position, ca = this.geo.attributes.color;
     pa.array.set(this.restPos); ca.array.set(this.baseCol); this.dentAmt.fill(0);
     pa.needsUpdate = ca.needsUpdate = true; CarFinish.normals(this.geo); this.geo.computeBoundingSphere(); overlayFollow(this);
@@ -506,6 +506,7 @@ function hitCar(car, amount, rx, rz, inx, inz) {
 /* déforme la carrosserie : les sommets près de l'impact sont repoussés vers l'intérieur, écrasés, froissés dans tous les sens,
    puis noircis (suie) avec des éraflures de métal nu */
 function dentCar(car, ev) {
+  if (car._dlog) car._dlog.push(ev);          // flashback (15zzl-flashback.js) : bosses dans l'ordre, pour reconstruire la tôle
   const geo = car.geo, pos = geo.attributes.position, col = geo.attributes.color, mask = geo.userData.mask, dent = car.dentAmt;
   const arr = pos.array, ca = col.array, mv = car._mv && car._mv.length === pos.count ? car._mv.fill(0) : (car._mv = new Uint8Array(pos.count));          // R12 : sommets déplacés (normales refaites autour d'eux seulement)
   const sig = 0.6 + 0.8 * Math.min(1, ev.amt / 40), inv = 1 / (2 * sig * sig), mag = ev.amt * 0.021;

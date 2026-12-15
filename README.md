@@ -19,6 +19,7 @@ Jeu de course sur ovale (style NASCAR), jouable au clavier, à la manette, au vo
 | Rapport + / − (boîte manuelle) | `F` `Maj` · `V` `Ctrl` | croix haut / bas | boutons + − |
 | Caméra · rétroviseur | `C` · `M` | RB · Retour | — |
 | Replacer · pause | `R` · `P` `Échap` | LB · Start | — |
+| Flashback (revenir quelques secondes en arrière) | `B` | Start › FLASHBACK | bouton ⟲ en haut |
 | Écran multifonction (stratégie, énergie, état, radio) | `U` ouvre · `I` `K` ligne · `J` `L` régler · `O` ou `1` à `4` page | L3 bref · croix · LB / RB | onglets et flèches de l'écran |
 | Classement complet (tant que la touche est tenue) | `Tab` | L3 maintenu | — |
 
@@ -32,6 +33,7 @@ Toutes les touches se remappent dans **Réglages → Commandes → Calibrage** ;
 - **Aspiration plus forte**, **trains de voitures** plus rapides qu'une voiture seule, **poussette** (pare-chocs contre pare-chocs).
 - **Boîte automatique** ou **manuelle** (4 rapports, rupteur, temps de passage).
 - **Pannes** : crevaisons, surchauffe, casse moteur. **Dégâts** : aileron, becquet et rétroviseurs qui se détachent (débris sur la piste), **tonneaux et envols** dans les gros chocs.
+- **Flashbacks**, comme dans les jeux de F1 : après une erreur, la course se rembobine (jusqu'à 15 s), on choisit l'instant à la barre et on repart de là, voiture réparée, adversaires, débris, drapeaux et chronos remis comme ils étaient. Touche `B`, bouton FLASHBACK de la pause ou ⟲ au doigt ; une voiture hors course se voit proposer un flashback avant l'abandon. Nombre par course dans **Réglages › Aides** (désactivés, 1, 3, 5, 10 ou illimités). Pas de flashback en contre-la-montre, à deux sur un écran, en qualifications ni pendant le tutoriel.
 
 ### Règles de course
 - **Qualifications sur un tour** (option) avant chaque course.
@@ -169,6 +171,7 @@ Scripts classiques (pas de modules, pas de build) chargés dans l'ordre de `inde
 | `js/15zzi-temps-forts.js` | refonte R10 · temps forts détectés en course, ralenti instantané sous neutralisation, résumé télé de 30 à 60 s |
 | `js/15zzj-garage.js` | refonte R11 · garage 3D, collection, codes de livrée `OVL2`, règlement des livrées |
 | `js/15zzk-robustesse.js` | refonte R15 · perte du contexte WebGL (pause, message, textures refaites), temps GPU en développement, pièces des voitures lointaines aux niveaux bas |
+| `js/15zzl-flashback.js` | **flashbacks** : instantanés de la course toutes les 0,25 s (15 s gardées), écran de rembobinage, reprise à l'instant choisi |
 | `tools/harness/` | banc d'essai sans affichage (captures, courses en pilote automatique, parcours de l'interface, banc de réalité, « même graine = même course », banc de l'histoire) ; voir son README |
 | `js/16-main.js`, `17-pwa.js` | démarrage, installation PWA |
 

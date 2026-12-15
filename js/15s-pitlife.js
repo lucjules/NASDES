@@ -211,6 +211,7 @@ const Scratch = (() => {
   }
   /* rayures autour d'un point local (lx, lz), allongées dans le sens de la voiture */
   function add(car, lx, lz, amt, len) {
+    if (car._slog) car._slog.push([lx, lz, amt, len]);          // flashback (15zzl-flashback.js) : rayures dans l'ordre
     const a = ensure(car); if (!a) return; const P = car.geo.attributes.position.array, mk = car.geo.userData.mask, A = a.array, L = len || Math.min(1.3, 0.5 + amt * 0.03), k = Math.min(0.5, 0.12 + amt * 0.02);
     for (let i = 0, n = a.count; i < n; i++) {
       if (mk && mk[i] < 0.5) continue; const dx = P[i * 3] - lx, dz = P[i * 3 + 2] - lz, y = P[i * 3 + 1];

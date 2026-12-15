@@ -317,7 +317,8 @@ const Incidents = (() => {
       else if (q.t > 6) { pend.splice(i, 1); Rules.penalize(G, p, 'yellow'); pend.length = 0; break; }   // une seule pénalité à la fois
     }
   }
-  return { clearFor, report, decide, update, passCheck, group, zoneAt, clear, get zones() { return zones; }, get vsc() { return vsc; } };
+  return { clearFor, report, decide, update, passCheck, group, zoneAt, clear, get zones() { return zones; }, get vsc() { return vsc; },
+    fbState: () => ({ zones, vsc, scanT, prevRel, pend }), fbSet(o) { vsc = o.vsc; scanT = o.scanT; } };          // flashback (15zzl-flashback.js)
 })();
 let prevIncident = null;
 

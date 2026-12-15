@@ -126,7 +126,19 @@ const FX = (() => {
     }
     return left;
   }
-  const FXS = { add, update, clear, debris, sparks, smoke, litter, sweep, keep: false, seed(s) { drnd = s ? mulberry32(s) : rnd; }, rand() { return drnd(); } };
+  /* flashback (15zzl-flashback.js) : seuls les débris vivants sont copiés (avec leur couleur) ; au retour, le reste s'éteint */
+  function fbSnap() {
+    const L = [], ca = mesh.instanceColor ? mesh.instanceColor.array : null;
+    for (let i = 0; i < ND; i++) { const p = P[i]; if (p.life > 0) L.push(i, Object.assign({}, p), ca ? [ca[i * 3], ca[i * 3 + 1], ca[i * 3 + 2]] : null); }
+    return { di, L };
+  }
+  function fbLoad(s) {
+    for (let i = 0; i < N; i++) { const p = P[i]; p.life = 0; p.hold = false; p.push = 0; p.zone = null; mesh.setMatrixAt(i, ZERO); }
+    const ca = mesh.instanceColor ? mesh.instanceColor.array : null;
+    for (let j = 0; j < s.L.length; j += 3) { const i = s.L[j], c = s.L[j + 2]; Object.assign(P[i], s.L[j + 1]); if (ca && c) { ca[i * 3] = c[0]; ca[i * 3 + 1] = c[1]; ca[i * 3 + 2] = c[2]; } updPiece(P[i], i, 0); }
+    di = s.di | 0; si = ND; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }
+  const FXS = { add, update, clear, debris, sparks, smoke, litter, sweep, keep: false, seed(s) { drnd = s ? mulberry32(s) : rnd; }, rand() { return drnd(); }, fbSnap, fbLoad, piece: (i) => P[i] };
   return FXS;
 })();
 

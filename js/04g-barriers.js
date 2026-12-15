@@ -162,7 +162,7 @@ const Cones = (() => {
     const J = Track.def.joker; if (!J) return; const s0 = J.u0 * Track.total, s1 = J.u1 * Track.total, f = {};
     for (let s = s0; s <= s1; s += 6) { Track.frame(s, f); for (const lat of [Track.HW + 0.9, Track.HW + 8.2]) add(f.x + f.lx * lat, f.z + f.lz * lat, (Track.elevAt ? Track.elevAt(s) : 0) + Track.heightAt(f.bank, lat)); }
   }
-  return { reset, add, build, restore, update, joker, get list() { return L; } };
+  return { reset, add, build, restore, update, joker, get list() { return L; }, fbState: () => ({ L }), fbSet() { dirty = true; draw(); } };          // flashback (15zzl-flashback.js)
 })();
 
 /* ---------- dessin des pneus et de la paille (le béton et la barrière intérieure sont dessinés par 04-world.js) ---------- */
