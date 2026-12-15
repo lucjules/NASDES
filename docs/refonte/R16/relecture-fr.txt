@@ -1,0 +1,174 @@
+Relecture du français · refonte R16
+Les 3 338 textes du jeu qui ont une traduction (clés de js/00b-lang-en.js et js/00c-lang-en-2027.js), passés au dictionnaire
+français (pyspellchecker). Mots inconnus du dictionnaire, par nombre de textes où ils paraissent, avec un exemple.
+Tri à la main : noms propres (pilotes, écuries, circuits, sponsors), jargon des courses (roval, superspeedway, rupteur, limiteur…),
+anglicismes voulus (paddock, mercato, Hall of Fame) et élisions coupées par l'outil (jusqu', aujourd'). Aucune faute restante.
+Corrigé pendant R16 : « sur-vireur » → « survireur », « remappables » → « réassignables ».
+
+  12 odile                  Au bord de la piste, une femme en bleu de travail chronomètre tout le monde. Elle s'appell
+  12 monoplaces             Monoplaces
+  12 jusqu                  Gain de position jusqu'à {a} · {b} par dépassement · réparations et pneus aux stands payan
+  12 hyper                  Hyper
+   9 téo                    Dans les stands, un garçon au casque doré te dévisage. « Tu as eu de la chance. La semaine
+   9 pts                    {p} pts (toi : {m})
+   9 aujourd                Le moteur a lâché… c'est fini pour aujourd'hui.
+   8 limiteur               C'est reparti : sors des stands au limiteur
+   7 roval                  Roval
+   7 rallycross             Ovales, circuits, karting, rallycross et drift · arcade ou simulation
+   7 fame                   Mettre fin à ta carrière : ton bilan entre au Hall of Fame, tes déblocages sont conservés.
+   6 late                   Late models
+   6 drift                  Ovales, circuits, karting, rallycross et drift · arcade ou simulation
+   5 échap                  Échap
+   5 superspeedway          Superspeedway
+   5 paddock                Cinq saisons de course. Tu es devenu une figure du paddock : les jeunes viennent te demand
+   5 models                 Late models
+   5 max                    Vitesse max {v} km/h · accélération +{a} %
+   4 track                  Short track
+   4 rupteur                Vibrations : rapports et rupteur
+   4 modifieds              Modifieds (terre)
+   3 mercato                Mercato
+   3 cœur                   Cœur
+   3 brandt                 Dans les stands, un garçon au casque doré te dévisage. « Tu as eu de la chance. La semaine
+   3 aéro                   Aéro
+   2 volta                  Volta Bank
+   2 vict                   vict.
+   2 valmont                Circuit International de Valmont
+   2 three                  Impossible de charger Three.js (vendor/three.min.js). Vérifie que le dossier du jeu est co
+   2 tab                    Classement complet (Tab)
+   2 racing                 Apex Racing
+   2 quelqu                 « Colle-toi derrière quelqu'un, attends, puis déboîte au dernier moment. »
+   2 orbit                  Orbit Télécom
+   2 nordik                 Nordik Assurances
+   2 niv                    Niv. {l}/{m}
+   2 neutralisations        La caméra de retransmission pendant les neutralisations, ou toute la course
+   2 mini-jeu               Mini-jeu plus facile, réparations moins chères
+   2 mini                   Vitesse mini
+   2 masters                Drift Masters du Vallon
+   2 lo-fi                  Lo-fi Paddock
+   2 kestrel                Kestrel Pneus
+   2 kartodrome             Kartodrome des Tilleuls
+   2 funk                   Funk Garage
+   2 fournier               Boulangerie Fournier : 200 € par course finie
+   2 dévers                 Cuvette à 30° de dévers · tours de 20 s, contact garanti
+   2 dénivelé               Col de montagne · épingles, 45 m de dénivelé, air frais
+   2 country                Speedway Country
+   2 classic                Coastal Classic 300
+   2 autoportées            Des tondeuses autoportées, de l'herbe et beaucoup de sérieux.
+   2 apex                   Apex Carburants
+   2 adaptative             IA adaptative : niveau des adversaires {d}
+   1 œil                    Attention : la direction de course t'a à l'œil après ce contact.
+   1 électro                Électro
+   1 xénon                  Xénon bleuté
+   1 works                  Zénith Works
+   1 webgl                  WebGL n'est pas disponible sur cet appareil / navigateur.
+   1 web                    Publier un message qui fait le tour du web.
+   1 vignettage             Vignettage (Hyper)
+   1 vendor                 Impossible de charger Three.js (vendor/three.min.js). Vérifie que le dossier du jeu est co
+   1 ultra                  Ultra bas
+   1 télécom                Orbit Télécom
+   1 tri-oval               Tri-Oval 500
+   1 tokyo                  Néon Tokyo
+   1 thunder                Thunder Batteries
+   1 team                   Nordik Team
+   1 sœur                   La petite sœur du Grand Prix : moins de puissance et d'appui, pas d'aileron mobile, une se
+   1 synthwave              Synthwave
+   1 super-modifieds        Super-modifieds
+   1 street                 Street Angle
+   1 speedway               Speedway Country
+   1 sous-vireur            Sous-vireur (−) : stable ; survireur (+) : vif mais la voiture décroche plus tôt
+   1 smoke                  Smoke Garage
+   1 sideways               Pneus Sideways
+   1 showman                Showman
+   1 sam                    Réglages de Sam appliqués
+   1 réassignables          réassignables dans le calibrage
+   1 road                   Road Course Classic
+   1 riviera                Riviera Lunettes
+   1 retente                Pas de médaille : retente ta chance.
+   1 remontada              Remontada
+   1 recalcule              Fermeture automatique : {n} pièce(s), {m} m. Elle se recalcule à chaque changement.
+   1 qualif                 Qualif
+   1 préréglages            Préréglages, ou déplace, masque et agrandis chaque élément du HUD
+   1 préréglage             Préréglage
+   1 préfinale              Préfinale
+   1 pro                    Pro
+   1 prioriser              prioriser
+   1 pit-lane               Pit-lane 124
+   1 park                   Rallycross Park
+   1 overdrive              Overdrive
+   1 open                   Open International de Valmont
+   1 off-road               Off-Road Radio
+   1 nitrox                 NitroX
+   1 nights                 City Roval Nights
+   1 night                  Ville Lumière Night GP
+   1 multifonction          Silencieux : seulement les réponses à tes questions (écran multifonction, page Radio) · Es
+   1 multibranches          Multibranches
+   1 mud                    Mud Monster
+   1 mountain               Mountain 200
+   1 motorsport             Volta Motorsport
+   1 motors                 Zénith Motors
+   1 morvan                 Tracteurs Morvan
+   1 monster                Mud Monster
+   1 modified               Une modified prêtée pour un soir, sur un ovale de terre.
+   1 model                  La vieille late model d'Odile tousse, mais elle roule.
+   1 mini-course            L'histoire commence par un samedi matin au karting des Tilleuls : trois tours, puis une mi
+   1 mini-carte             Mini-carte
+   1 midgets                Midgets
+   1 medium                 Medium
+   1 maxi                   Vitesse maxi
+   1 marchal                Au bord de la piste, une femme en bleu de travail chronomètre tout le monde. Elle s'appell
+   1 marcel                 L'objectif était de finir. Le reste, c'est pour Marcel.
+   1 marathonien            Marathonien
+   1 manœuvres              {rv} devrait regarder ses rétroviseurs, pas mes manœuvres.
+   1 maj                    Manuelle : F / Maj pour monter, V / Ctrl pour descendre (croix haut / bas à la manette, bo
+   1 lumen                  Lumen Horlogerie
+   1 lou                    Lou Mercier, du journal. Trois mots pour ta première victoire ?
+   1 lettrage               Jantes et lettrage visibles de près à partir du niveau Haut.
+   1 legends                Legends
+   1 leduc                  Graviers Leduc
+   1 lap                    Big Lap Cola
+   1 kaze                   Kaze Audio
+   1 julie                  Julie
+   1 ironwood               Ironwood Outils
+   1 inès                   Ni classement ni points : Inès regarde le chrono et la régularité.
+   1 intersaison            Coupe d'intersaison
+   1 infield                Un ovale avec des virages en plus, dans l'infield.
+   1 hélico                 Hélico
+   1 hyperpole              Qualifications et hyperpole
+   1 hypercars              Hypercars
+   1 hypercar               Hypercar
+   1 hills                  Vallon Hills GP
+   1 helix                  Helix Cloud
+   1 halogène               Halogène jaune
+   1 groove                 Groove de stand
+   1 funky                  Garage funky
+   1 fun                    Catégories fun
+   1 freestyle              Freestyle noté
+   1 flex                   Châssis flex
+   1 flashs                 Pas de tremblements de caméra, de traînées ni de flashs
+   1 energy                 Burnout Energy
+   1 elite                  Delta Elite
+   1 eagle                  Eagle Assurances
+   1 e-prix                 E-Prix de la Ville Lumière
+   1 dépasseur              Dépasseur
+   1 dusty                  Dusty Boots
+   1 donne-t-elle           {team} te donne-t-elle les moyens de gagner ?
+   1 diner                  Route 66 Diner
+   1 desert                 Desert 500
+   1 ctrl                   Manuelle : F / Maj pour monter, V / Ctrl pour descendre (croix haut / bas à la manette, bo
+   1 courtisé               {d} courtisé par {t}
+   1 coastal                Coastal Classic 300
+   1 coach                  Coach gagnant
+   1 cloud                  Helix Cloud
+   1 city                   City Roval Nights
+   1 centurion              Centurion
+   1 burnout                Burnout Energy
+   1 bullring               Bullring de Terre Rouge
+   1 bowl                   Granite Bowl 250
+   1 big                    Big Lap Cola
+   1 banking                Banking du Sud
+   1 bank                   Volta Bank
+   1 audio                  Kaze Audio
+   1 aubert                 Maison Aubert
+   1 arena                  Kart Arena
+   1 allemagne              Allemagne
+   1 aerys                  Aerys Technologies

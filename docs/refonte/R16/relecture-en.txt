@@ -1,0 +1,109 @@
+Relecture de l'anglais · refonte R16
+Les 3 338 traductions du jeu (valeurs de js/00b-lang-en.js et js/00c-lang-en-2027.js), passées au dictionnaire anglais
+(pyspellchecker, américain). Mots inconnus du dictionnaire, par nombre de textes, avec un exemple.
+Tri à la main : orthographe britannique, voulue et constante (tyres, colour, favourite, kerbs, chequered, programme, -ise),
+noms propres, jargon des courses (downforce, single-seaters, parc fermé, hyperpole), contractions coupées par l'outil (isn't, didn't).
+Aucune faute restante. Corrigé pendant R16 : « Prefinal » → « Pre-final », « under neutralisations » → « during caution periods »,
+« remappable » → « reassignable » ; ajouté : « Boulangerie Fournier » (seul texte affiché sans traduction trouvé par la relecture).
+
+  39 tyres                  Scorching track · fragile tyres · short race
+  17 gamepad                Gamepad / wheel sensitivity
+  14 karting                Ovals, road courses, karting, rallycross and drift · arcade or simulation
+  12 odile                  By the track, a woman in overalls is timing everyone. Her name is Odile Marchal. She used 
+  12 downforce              Aerodynamic downforce
+  10 prix                   Legend Grand Prix
+   9 téo                    In the pits, a boy with a gold helmet stares at you. “You got lucky. Next week I'll be in 
+   9 pts                    {p} pts (you: {m})
+   8 single-seaters         Grand Prix single-seaters: standing start, moveable rear wing, two compounds required.
+   7 roval                  Roval
+   7 rallycross             Ovals, road courses, karting, rallycross and drift · arcade or simulation
+   6 tech                   Each category has its own tree. Capped tech budget: {a} of {b} spent this season.
+   6 colours                Adapted colours for flags, gauges and indicators
+   6 colour                 Colour {n}
+   5 esc                    Esc
+   4 superspeedway          Superspeedway
+   4 parc                   Parc fermé: setup frozen until the finish (only downforce changes at stops)
+   4 modifieds              Modifieds (dirt)
+   4 fermé                  Parc fermé: setup frozen until the finish (only downforce changes at stops)
+   4 favourite              Save as favourite
+   3 tri-oval               Tri-oval
+   3 litres                 5 litres less
+   3 gamepads               You need a keyboard or two gamepads.
+   3 fps                    Auto adapts the resolution to hold 60 fps
+   3 chequered              The chequered flag is yours. Your first career win at {venue}. The sponsors are already ca
+   2 wheelspin              Too much throttle: wheelspin
+   2 valmont                Valmont International Kart Circuit
+   2 superoval              Giant superoval
+   2 rumours                At the end of the season, the best drivers of small teams move to the big ones. Rumours co
+   2 right-handers          City at night · right-handers, heavy braking
+   2 resize                 Presets, or move, hide and resize each HUD element
+   2 pre-race               Pre-race
+   2 port-azur              Port-Azur
+   2 penalised              Free start: wait for the lights to go out, a jump start is penalised
+   2 nordik                 Nordik Insurance
+   2 neighbouring           Actual radius: {n} m (the neighbouring points are too close for a wider one).
+   2 lvl                    Lvl {l}/{m}
+   2 lo-fi                  Lo-fi Paddock
+   2 litre                  Esc or P: pause and next pit stop plan (tyres, fuel by the litre, downforce, pressure).
+   2 isn                    I wanted to win. A podium isn't enough.
+   2 harbour                Harbour roval · sea wind, chicanes
+   2 greyrock               Greyrock Quarry
+   2 fullscreen             Fullscreen
+   2 fournier               Fournier Bakery: €200 per finished race
+   2 favour                 Lead driver: the team gives you priority (team orders in your favour).
+   2 centre                 Ignores small movements around the centre
+   1 webgl                  WebGL is not available on this device / browser.
+   1 wasn                   The car wasn't good enough today.
+   1 understeers            It understeers: {p}% of cornering time at full lock.
+   1 understeer             Understeer (−): stable; oversteer (+): sharp but the car breaks away sooner
+   1 tilleuls               The story starts on a Saturday morning at Les Tilleuls kart track: three laps, then a mini
+   1 telecom                Orbit Telecom
+   1 synthwave              Synthwave
+   1 superspeedways         Excellent on short tracks and superspeedways
+   1 super-modifieds        Super-modifieds
+   1 single-seater          Regional single-seater final
+   1 recognised             If your wheel is not recognised: pick an axis, then move it fully
+   1 reassignable           reassignable in calibration
+   1 programme              Test programme: +{n} development points for your team
+   1 prioritise             prioritise
+   1 pre-final              Pre-final
+   1 pont                   Garage du Pont: free tyres
+   1 pcs                    Auto: the level suggested by the performance test, with a resolution that adapts. Hyper an
+   1 overtaker              Overtaker
+   1 optimised              Optimised intake
+   1 numpad                 Player 4: numpad 8 4 5 6 or 4th gamepad.
+   1 nitrox                 NitroX
+   1 neutralised            Yellow flag, the race is neutralised.
+   1 neutralisations        Neutralisations
+   1 neons                  Paddock Neons
+   1 multi-spoke            Multi-spoke
+   1 motorsport             Volta Motorsport
+   1 morvan                 Morvan Tractors
+   1 mercier                Lou Mercier, from the paper. Three words for your first win?
+   1 marchal                By the track, a woman in overalls is timing everyone. Her name is Odile Marchal. She used 
+   1 maison                 Maison Aubert
+   1 leduc                  Leduc Gravel
+   1 kerbs                  Vibration: kerbs and verges
+   1 kaze                   Kaze Audio
+   1 ivoire                 Côte d'Ivoire
+   1 inès                   No standings, no points: Inès looks at the clock and the consistency.
+   1 hyperpole              Qualifying and hyperpole
+   1 hypercars              Hypercars
+   1 hypercar               Hypercar
+   1 hasn                   It hasn't sunk in yet.
+   1 gts                    Prototypes and GTs on the same track: stints, night, traffic to manage.
+   1 graining               graining
+   1 glovebox               Glovebox
+   1 eyewear                Riviera Eyewear
+   1 e-prix                 City Lights E-Prix
+   1 doesn                  The graphics card was reset. The race is paused; the picture will come back by itself in a
+   1 didn                   I didn't hear him, sorry.
+   1 côte                   Côte d'Ivoire
+   1 customise              Your helmet and race suit use your livery colours (Customise, on the home screen).
+   1 ctrl                   Manual: F / Shift to shift up, V / Ctrl to shift down (D-pad up / down on a gamepad, + / −
+   1 colour-blind           Colour-blind mode
+   1 autosave               Autosave on
+   1 aubert                 Maison Aubert
+   1 analysing              We're analysing what happened. Rest up, the next round comes fast.
+   1 analyse                Race over, P{n}. We'll analyse it.
+   1 aerys                  Aerys Technologies
