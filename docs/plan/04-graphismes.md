@@ -178,6 +178,17 @@ Revus en R15, après R12. Les budgets ne changent pas. La mémoire compte désor
 | Hyper | ≤ 1 200 000 | ≤ 350 | ≤ 400 Mo | 1 155 122 · 235 · 100,3 Mo | |
 | Hyper Max | ≤ 2 500 000 | ≤ 500 | ≤ 600 Mo | 1 620 625 · 472 · 341,3 Mo | PC avec carte graphique |
 
+**Mesures après la passe « niveaux plus économes, Hyper Max enrichi »** (2 circuits : Grand Prix routier et stock-car court, 30 voitures, pire des deux) :
+
+| Niveau | Avant | Après | Ce qui a changé |
+|---|---|---|---|
+| Moyen | 242 145 · 154 | 240 801 · 126 | numéros et logos masqués au-delà de 85 m |
+| Haut | 557 077 · 177 | 453 195 · 147 | voitures à plus de 45 m : ombre simple au sol ; numéros au-delà de 120 m |
+| Hyper | 1 213 760 · 233 (hors budget) | 897 820 · 204 | ombre réelle jusqu'à 60 m ; la foule ne projette plus d'ombre |
+| Hyper Max | 1 762 561 · 468 | 1 934 329 · 456 | voitures au niveau de détail 4, ombres réelles jusqu'à 90 m, reflets de la scène sur la piste mouillée, rayons du soleil, air chaud (échappements, piste au loin) |
+
+(triangles · appels de dessin de la pire image ; mémoire inchangée.) Code : `js/15zzp-ombres.js` (ombres), `CarFar` dans `js/15zzk-robustesse.js` (numéros), `Post` dans `js/15l-ambiance.js` (effets d'Hyper Max, compilés seulement à ce niveau).
+
 **[À CONFIRMER sur de vrais appareils]** : mes mesures se font en rendu logiciel. Elles donnent des **comptes** (triangles, appels, mémoire) fiables et des **temps** faux. Le niveau Auto décide sur l'appareil réel.
 
 ## 5. L'atelier : comment je fabrique les assets sans que tu aies rien à fournir

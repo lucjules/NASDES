@@ -130,7 +130,7 @@ const CarFinish = (() => {
   }
   /* petite boîte arrondie peu subdivisée (ailes élargies, prises d'air) : déformable aux chocs mais légère */
   function rbox(w, h, l, r) {
-    const L = CarLOD.lv, sg = [[1, 1, 1], [3, 2, 4], [4, 2, 6], [5, 3, 8]][L], g = new THREE.BoxGeometry(w, h, l, sg[0], sg[1], sg[2]);
+    const L = Math.min(3, CarLOD.lv), sg = [[1, 1, 1], [3, 2, 4], [4, 2, 6], [5, 3, 8]][L], g = new THREE.BoxGeometry(w, h, l, sg[0], sg[1], sg[2]);
     g.setAttribute('orig', g.attributes.position.clone()); return L > 0 && r > 0 ? roundGeo(g, w / 2, h / 2, l / 2, r) : g;
   }
   /* barre droite entre deux points (suspensions, mâts) */

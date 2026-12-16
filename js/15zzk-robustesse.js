@@ -69,9 +69,12 @@ const GpuTime = (() => {
 const CarFar = (() => {
   let was = false;
   function apply(G, cam) {
-    const on = CarLOD.lv <= 0 && !(typeof Duo !== 'undefined' && Duo.on);
+    const on = !(typeof Duo !== 'undefined' && Duo.on) && !(typeof Photo !== 'undefined' && Photo.on);
     if (!on && !was) return; was = on;
-    const cx = cam.position.x, cz = cam.position.z, FAR2 = Gfx.conf(G.profile.opt).ultra ? 40 * 40 : 55 * 55;          // Ultra bas : 40 m
+    /* niveaux de détail 1 et plus : numéros, logos et autocollants s'effacent aussi au loin, là où ils ne font que quelques pixels
+       (avant : jusqu'à 3 appels de dessin par voiture, même à l'autre bout du circuit) */
+    const gc = Gfx.conf(G.profile.opt), F = gc.ultra ? 40 : CarLOD.lv <= 0 ? 55 : CarLOD.lv === 1 ? 85 : CarLOD.lv === 2 ? 120 : Look.level >= 4 ? 190 : 150;
+    const cx = cam.position.x, cz = cam.position.z, FAR2 = F * F;          // Ultra bas : 40 m
     for (const c of G.cars) {
       if (c === G.player || c.absent) continue;          // le joueur : ses numéros dépendent aussi de la vue cockpit (15zb-vehicules.js) ; absente : cachée par les règles
       const vis = !(on && (c.x - cx) * (c.x - cx) + (c.z - cz) * (c.z - cz) > FAR2);
