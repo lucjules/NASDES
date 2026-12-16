@@ -13,7 +13,10 @@ const Game = {
 
   init() {
     try {
-      this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      /* Ultra bas : pas d'anticrénelage sur l'image (environ un quart du temps de dessin en moins) ; il ne se choisit qu'à la création
+         du contexte, donc d'après le niveau enregistré (15zzq-ultrabas.js prévient quand un changement attend le prochain lancement) */
+      let aa = true; try { Save.load(); aa = !Gfx.conf(Save.opt).ultra; } catch (e) { aa = true; }
+      this.renderer = new THREE.WebGLRenderer({ antialias: aa, powerPreference: 'high-performance' });
     } catch (err) { fatal("WebGL n'est pas disponible sur cet appareil / navigateur."); return false; }
     this.perf.max = this.perf.ratio = Math.min(window.devicePixelRatio || 1, 2);
     this.renderer.setPixelRatio(this.perf.ratio);
@@ -467,7 +470,7 @@ const Game = {
       if (c.gone || c.scrapeSpd < 6) continue;
       const soft = c.scrapeSoft;                                                // contre des pneus ou de la paille : ni étincelles, presque pas d'usure
       if (!soft && Math.random() < Math.min(1, c.scrapeSpd * 0.012) * dt * 60 * 0.5) FX.sparks(c.x + Math.sin(c.th) * 0.5, c.y + 0.3, c.z + Math.cos(c.th) * 0.5, c.vx, c.vz, 2);
-      if (c.scrapeSpd > 8) { const d = c.scrapeSpd * CFG.damage.scrape * dt * (c.P.armor || 1) * (soft ? 0.25 : 1); c.dz.f += d * 0.25; c.dz.l += d * 0.25; c.dz.rt += d * 0.25; c.dz.r += d * 0.25; c.dmg = Math.min(100, c.dz.f + c.dz.r + c.dz.l + c.dz.rt); }
+      if (c.scrapeSpd > 8) { const d = c.scrapeSpd * CFG.damage.scrape * dt * (c.P.armor || 1) * (soft ? 0.25 : 1); c.dz.f += d * 0.25; c.dz.l += d * 0.25; c.dz.rt += d * 0.25; c.dz.r += d * 0.25; c.dmg = Math.min(100, c.dz.f + c.dz.r + c.dz.l + c.dz.rt); Pieces.scrape(c, d); }
     }
   },
   emitSmoke(dt) {
@@ -482,15 +485,29 @@ const Game = {
         if (Track.dirt && spd > 14 && dc < 90) { c.duAcc = (c.duAcc || 0) + (6 + spd * 0.25 + Math.abs(c.vl) * 1.5) * dt; while (c.duAcc >= 1) { c.duAcc -= 1; FX.smoke(c.x - sn * 2.2 + (rnd() - 0.5) * 1.8, c.y + 0.3, c.z - cs * 2.2 + (rnd() - 0.5) * 1.8, c.vx * 0.3, 0.6 + rnd() * 0.6, c.vz * 0.3, 0.9, 1.2 + rnd() * 0.6, 0.62, 0.48, 0.34, 0.32); } }
         if (wet > 0.25 && spd > 28 && dc < 85) { c.spAcc = (c.spAcc || 0) + wet * Math.min(1, spd / 70) * 14 * dt; while (c.spAcc >= 1) { c.spAcc -= 1; FX.smoke(c.x - sn * 2.5 + (rnd() - 0.5) * 1.6, c.y + 0.35, c.z - cs * 2.5 + (rnd() - 0.5) * 1.6, c.vx * 0.35, 0.8 + rnd() * 0.6, c.vz * 0.35, 0.7, 0.8 + rnd() * 0.4, 0.82, 0.87, 0.92, 0.2 + 0.18 * wet); } }
       }
-      const tot = c.dmg;
-      if (tot < 18 && c.dz.f < 12) continue;
-      c.smokeAcc += (tot < 40 ? 6 : tot < 65 ? 14 : tot < 90 ? 24 : 34) * dt;
-      const sn = Math.sin(c.th), cs = Math.cos(c.th), r = Math.random, E = engineAt(c), sp = c.kind === 'kart' || c.kind === 'mower' ? 0.25 : 0.7;          // la fumée sort du moteur (avant, arrière ou à côté du pilote)
-      while (c.smokeAcc >= 1) {
-        c.smokeAcc -= 1;
-        const hx = c.x + sn * E[2] + cs * E[0] + (r() - 0.5) * sp, hz = c.z + cs * E[2] - sn * E[0] + (r() - 0.5) * sp, hy = c.y + E[1];
-        if (tot >= 85 && r() < 0.3) FX.smoke(hx, hy, hz, c.vx * 0.9, 2.4, c.vz * 0.9, 0.55, 0.5, 1, 0.5 + 0.35 * r(), 0.1, 0.9);              // flammes
-        else { const g = tot >= 60 ? 0.13 : 0.55; FX.smoke(hx, hy, hz, c.vx * 0.92 + (r() - 0.5), 1 + r(), c.vz * 0.92 + (r() - 0.5), 0.5 + 0.5 * tot / 100, 1.6 + r(), g, g, g, 0.6); }   // fumée
+      /* fumée des dégâts : seulement quand le moteur ou ses radiateurs sont touchés (05o-pieces.js). Avant, elle suivait le total des dégâts :
+         un choc à l'arrière faisait fumer un moteur placé à l'avant */
+      const Q = c.pz; if (!Q) continue;
+      const e = Q.eng, k = Q.cool;
+      if (e < 15 && k < 28) continue;
+      const sn = Math.sin(c.th), cs = Math.cos(c.th), r = Math.random, sp = c.kind === 'kart' || c.kind === 'mower' ? 0.25 : 0.7;
+      if (e >= 15) {          // moteur : fumée grise puis noire, flammes quand il est presque détruit
+        c.smokeAcc += (e < 40 ? 5 : e < 65 ? 12 : e < 90 ? 22 : 32) * dt;
+        const E = engineAt(c);
+        while (c.smokeAcc >= 1) {
+          c.smokeAcc -= 1;
+          const hx = c.x + sn * E[2] + cs * E[0] + (r() - 0.5) * sp, hz = c.z + cs * E[2] - sn * E[0] + (r() - 0.5) * sp, hy = c.y + E[1];
+          if (e >= 80 && r() < 0.3) FX.smoke(hx, hy, hz, c.vx * 0.9, 2.4, c.vz * 0.9, 0.55, 0.5, 1, 0.5 + 0.35 * r(), 0.1, 0.9);              // flammes
+          else { const g = e >= 60 ? 0.13 : 0.5; FX.smoke(hx, hy, hz, c.vx * 0.92 + (r() - 0.5), 1 + r(), c.vz * 0.92 + (r() - 0.5), 0.45 + 0.5 * e / 100, 1.6 + r(), g, g, g, 0.6); }
+        }
+      }
+      if (k >= 28) {          // radiateurs percés : vapeur blanche là où ils sont (calandre, pontons d'une monoplace)
+        c.stmAcc = (c.stmAcc || 0) + (k < 60 ? 4 : 9) * dt;
+        const pts = Pieces.layout(c).cool, y = c.y + Math.min(0.9, engineAt(c)[1]);
+        while (c.stmAcc >= 1) {
+          c.stmAcc -= 1; const P = pts[(r() * pts.length) | 0];
+          FX.smoke(c.x + sn * P[1] + cs * P[0] + (r() - 0.5) * 0.4, y, c.z + cs * P[1] - sn * P[0] + (r() - 0.5) * 0.4, c.vx * 0.9, 1.2 + r() * 0.6, c.vz * 0.9, 0.35, 0.9 + r() * 0.4, 0.93, 0.94, 0.96, 0.4);
+        }
       }
     }
   },
@@ -1327,7 +1344,7 @@ const Game = {
       const p = this.player, set = (id, v) => { const el = $(id); if (el._v !== v) { el._v = v; el.textContent = v; } };
       set('spd', String(this.speedOut(Math.hypot(p.vx, p.vz))));
       set('gearN', p.gear ? String(p.gear) : 'N'); { const rf = $('rpmFill'), w = Math.round(clamp(p.rpm || 0, 0, 1) * 100) + '%'; if (rf._w !== w) { rf._w = w; rf.style.width = w; rf.classList.toggle('red', (p.rpm || 0) > 0.95); } }
-      { const me = $('mech'); let t = '', cls = ''; if (p.flat) { t = T('CREVAISON'); cls = 'bad'; } else if (p.heat > 108) { t = T('MOTEUR {n} °C', { n: Math.round(p.heat) }); cls = p.heat > 122 ? 'bad' : 'warn'; } else if (p.lost & 2) t = T(partLost(p, 1)); else if (p.lost & 4) t = T(partLost(p, 2));
+      { const me = $('mech'); let t = '', cls = ''; if (p.flat) { t = T('CREVAISON'); cls = 'bad'; } else if (p.heat > 108) { t = T('MOTEUR {n} °C', { n: Math.round(p.heat) }); cls = p.heat > 122 ? 'bad' : 'warn'; } else if (p.pit && p.pit.wing) t = ''; else if (p.lost & 2) t = T(partLost(p, 1)); else if (p.lost & 4) t = T(partLost(p, 2));
         if (me._t !== t) { me._t = t; me.textContent = t; me.className = cls; me.style.display = t ? 'block' : 'none'; } }
       { if (p.rank !== this._rkC) { this._rkC = p.rank; this._rkT = this.time; } if (this._rkS == null || this.time - this._rkT >= 0.6 || R.state !== 'green' || p.finished) this._rkS = p.rank; }          // audit 6 : la place affichée attend 0,6 s de stabilité (avant : elle clignotait dans les pelotons)
       set('posN', 'P' + this._rkS); set('posT', '/' + N);

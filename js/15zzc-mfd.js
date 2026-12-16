@@ -146,9 +146,14 @@ const MFD = (() => {
       h += '</div>' + (Phys.temp ? line(T('Cœur des pneus'), Math.round(c.tt || 0) + ' °C · ' + T('idéal {t} °C', { t: (COMP[c.comp] || COMP[1]).topt })) : '');
       const z = c.dz || {}, lost = c.lost || 0, dm = (v) => Math.round(v || 0) + ' %';
       h += '<div class="ms">' + T('DÉGÂTS') + ' · ' + dm(c.dmg) + '</div>';
-      h += line(T('Avant (aileron, lame)'), dm(z.f) + (lost & (1 << PART.splitter) ? ' · ' + T('lame perdue') : ''), z.f > 25 || lost & (1 << PART.splitter) ? 'warn' : '');
-      h += line(T('Arrière (aileron)'), dm(z.r) + (lost & (1 << PART.wing) ? ' · ' + T('aileron perdu') : ''), z.r > 25 || lost & (1 << PART.wing) ? 'warn' : '');
-      h += line(T('Côté gauche'), dm(z.l), z.l > 25 ? 'warn' : '') + line(T('Côté droit'), dm(z.rt), z.rt > 25 ? 'warn' : '');
+      /* pièce par pièce (05o-pieces.js) : l'avant, l'arrière et le moteur toujours, les autres dès qu'elles sont touchées */
+      const Q = c.pz || Pieces.ZERO;
+      for (const k of PIECES) {
+        const v = Q[k], gone = (k === 'fw' && lost & (1 << PART.splitter)) || (k === 'rw' && lost & (1 << PART.wing));
+        if (v < 5 && !gone && k !== 'fw' && k !== 'rw' && k !== 'eng') continue;
+        h += line(T(pieceName(c, k)), gone ? T('perdu') : dm(v), v > 25 || gone ? 'warn' : '');
+      }
+      void z;
       h += line(T('Suspension, alignement'), Math.abs(c.pull || 0) < 0.02 ? T('alignée') : T(c.pull > 0 ? 'tire à gauche' : 'tire à droite'), Math.abs(c.pull || 0) >= 0.02 ? 'warn' : '');
       if (c.flat) h += line(T('Crevaison'), T('OUI'), 'warn');
       if (Phys.sim) h += line(T('Moteur'), Math.round(c.heat || 88) + ' °C' + ((c.grille || 0) > 0.05 ? ' · ' + T('calandre {p}', { p: pct(c.grille) }) : ''), (c.heat || 0) > 118 ? 'warn' : '');

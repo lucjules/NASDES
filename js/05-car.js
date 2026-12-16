@@ -193,7 +193,7 @@ class Car {
     const pa = this.geo.attributes.position, ca = this.geo.attributes.color;
     pa.array.set(this.restPos); ca.array.set(this.baseCol); this.dentAmt.fill(0);
     pa.needsUpdate = ca.needsUpdate = true; CarFinish.normals(this.geo); this.geo.computeBoundingSphere(); overlayFollow(this);
-    this.group.visible = true; this.decals.visible = true; Mech.reset(this);
+    this.group.visible = true; this.decals.visible = true; Mech.reset(this); Pieces.reset(this);
   }
 }
 
@@ -233,11 +233,14 @@ const PU = {
 };
 function carPerf(car, out) {
   out = out || _perf;
-  const P = car.P, z = car.dz, dk = car.draft, tot = car.dmg / 100, f = z.f / 100, r = z.r / 100, s = clamp((z.l + z.rt) / 100, 0, 1);
+  const P = car.P, dk = car.draft, tot = car.dmg / 100, Q = car.pz || Pieces.ZERO;
+  /* chaque pièce a son effet (05o-pieces.js) : moteur → vitesse de pointe, boîte → reprises, suspensions et pontons → adhérence.
+     Avant, un choc à l'avant coûtait 30 % de vitesse de pointe même quand le moteur était à l'arrière */
+  const eng = Q.eng / 100, gbx = Q.gbx / 100, aero = (Q.fw + Q.rw) / 200, fl = Q.floor / 100, sus = (Q.sFL + Q.sFR + Q.sRL + Q.sRR) / 400, sd = (Q.sideL + Q.sideR) / 200;
   const dK = P.draftK || 1;
-  out.vMax = P.vMax * clamp(1 - 0.30 * f - 0.10 * r - 0.20 * tot, 0.4, 1) * (1 + PH.draftV * dk * dK);
-  out.accel = P.accel * clamp(1 - 0.30 * r - 0.15 * f - 0.15 * tot, 0.35, 1) * (1 + PH.draftA * dk) * (car.boostT > 0 ? 1 + (P.restartK || 0) : 1);
-  out.grip = P.grip * clamp(1 - 0.30 * s - 0.10 * f - 0.05 * tot, 0.55, 1) * (1 - PH.draftGrip * dk) * (1 - CFG.tire.gripLoss * Math.pow(car.tire, CFG.tire.exp)) * Cond.grip;
+  out.vMax = P.vMax * clamp(1 - 0.24 * eng - 0.05 * aero - 0.05 * fl - 0.04 * sd - 0.12 * tot, 0.4, 1) * (1 + PH.draftV * dk * dK);
+  out.accel = P.accel * clamp(1 - 0.22 * gbx - 0.14 * eng - 0.10 * tot, 0.35, 1) * (1 + PH.draftA * dk) * (car.boostT > 0 ? 1 + (P.restartK || 0) : 1);
+  out.grip = P.grip * clamp(1 - 0.24 * sus - 0.08 * fl - 0.10 * sd - 0.05 * tot, 0.55, 1) * (1 - PH.draftGrip * dk) * (1 - CFG.tire.gripLoss * Math.pow(car.tire, CFG.tire.exp)) * Cond.grip;
   out.brake = P.brake * clamp(1 - 0.25 * tot, 0.6, 1);
   // --- gommes, météo, réglages de la voiture, carburant, vent
   const v = Math.abs(car.vf), vr = Math.min(v / 70, 1.3), C = COMP[car.comp | 0] || COMP[1], S = car.S, K = Phys.setupK;
@@ -499,6 +502,7 @@ function hitCar(car, amount, rx, rz, inx, inz) {
   const side = zone === 'l' ? 1 : zone === 'rt' ? -1 : (lx >= 0 ? 1 : -1) * (zone === 'r' ? 0.6 : 1);
   car.pull = clamp(car.pull + side * amount * 0.0035, -0.22, 0.22);
   car.pend.push({ lx, lz, dx: toLocalX(car, inx, inz), dz: toLocalZ(car, inx, inz), amt: amount, seq: car.dents++ });
+  Pieces.hit(car, amount, lx, lz);          // pièces touchées selon le point d'impact (05o-pieces.js)
   if (car.dmg >= 100) car.out = true;
   return amount;
 }

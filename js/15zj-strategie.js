@@ -271,7 +271,7 @@ const Strat = {
     const fixed = rmode === 0 ? c.dmg : rmode === 1 ? c.dmg * 0.6 : 0, comp = ty === 4 ? pl.comp : c.comp;
     const cost = Math.round((fixed * CFG.eco.repairPerPct + CFG.eco.tireChange * ty / 4) * crewK) + Math.round(COMP[comp].price * ty / 4) + Math.round(add * FUEL.price);
     if (rmode === 0) c.resetDamage();
-    else { if (rmode === 1) { const k = 0.4; c.dz.f *= k; c.dz.r *= k; c.dz.l *= k; c.dz.rt *= k; c.dmg *= k; c.pull *= k; } Mech.reset(c); if (typeof DmgVis !== 'undefined') DmgVis.reset(c); }          // rapides : 60 % des dégâts ; aucune : la carrosserie reste comme elle est
+    else { if (rmode === 1) { const k = 0.4, sw = Pieces.toChange(c); c.dz.f *= k; c.dz.r *= k; c.dz.l *= k; c.dz.rt *= k; c.dmg *= k; c.pull *= k; Pieces.scale(c, k); for (const q of sw) c.pz[q] = 0; } Mech.reset(c); if (typeof DmgVis !== 'undefined') DmgVis.reset(c); }          // rapides : 60 % des dégâts ; aucune : la carrosserie reste comme elle est
     if (ty === 4) { c.tire = 0; c.comp = pl.comp; c.tt = COMP[c.comp].topt - 22; } else if (ty === 2) { c.tire *= 0.5; c.tt = Math.max(c.tt - 8, COMP[c.comp].topt - 25); }
     if (!RaceK.noRefuel) { c.fuel = Math.min(FUEL.tank, c.fuel + add); c.fuelAtLap = c.fuel; }
     if (c.S) { c.S.df = clamp(c.S.df + (pl.df | 0), -5, 5); c.S.press = clamp(c.S.press + (pl.press | 0), -5, 5); } pl.df = pl.press = 0;

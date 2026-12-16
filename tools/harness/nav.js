@@ -139,6 +139,7 @@ async function partA(br) {
   let n = 0; while (n++ < 12 && !(await p2.evaluate(() => Game.hubOpen))) { await p2.waitForTimeout(500); await k2('Enter'); }
   if (!(await p2.evaluate(() => Game.hubOpen))) fail('QG : « Continuer » au clavier n\'ouvre pas le QG');
   else {
+    await until(p2, () => { const l = document.getElementById('raceLoad'); return !l || !l.classList.contains('on'); });          // attendre la fin de l'écran de chargement : Q / E y sont ignorés (en Ultra bas le QG répond plus tôt)
     const tabs = await p2.evaluate(() => [...document.querySelectorAll('#hubTabs [data-ht]')].map((e) => e.dataset.ht));
     if (tabs.length !== 7) fail('QG : ' + tabs.length + ' onglets (attendu 7)');
     const seen = [];

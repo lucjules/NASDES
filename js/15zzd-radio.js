@@ -143,7 +143,10 @@ const Radio = (() => {
     if (k === 'qDmg') {
       const z = p.dz || {}, lost = p.lost || 0, r = (v) => Math.round(v || 0);
       if ((p.dmg || 0) < 1 && !lost && !p.flat && Math.abs(p.pull || 0) < 0.02) return { t: T('Aucun dégât : la voiture est saine.'), fact: { dmg: p.dmg || 0 } };
-      let t = T('Dégâts {n} % : avant {f} %, arrière {r} %, gauche {l} %, droite {d} %.', { n: r(p.dmg), f: r(z.f), r: r(z.r), l: r(z.l), d: r(z.rt) });
+      /* les pièces les plus touchées (05o-pieces.js), et l'état du moteur, qui décide de la fumée et de la vitesse */
+      const Q = p.pz || Pieces.ZERO, top = PIECES.filter((k) => Q[k] >= 5).sort((a, b) => Q[b] - Q[a]).slice(0, 3);
+      let t = top.length ? T('Dégâts {n} % : {list}.', { n: r(p.dmg), list: top.map((k) => T(pieceName(p, k)).toLowerCase() + ' ' + r(Q[k]) + ' %').join(', ') }) : T('Dégâts {n} %.', { n: r(p.dmg) });
+      if (Q.eng < 5) t += ' ' + T('Le moteur est intact.'); void z;
       if (lost & (1 << PART.wing)) t += ' ' + T('Aileron arrière perdu.');
       if (lost & (1 << PART.splitter)) t += ' ' + T('Lame avant perdue.');
       if (p.flat) t += ' ' + T('Crevaison !');

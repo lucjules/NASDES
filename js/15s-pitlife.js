@@ -13,10 +13,10 @@
 const Garages = (() => {
   let crew = null, people = [], lv = -1, mx = false, base = null, screens = null, stallCar = [], cheer = [];
   const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), M3 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1), SC = new THREE.Vector3(), C = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
-  const geoOf = (sx, sy, sz, ty) => new THREE.BoxGeometry(sx, sy, sz).translate(0, ty, 0);
-  const PARTS = [geoOf(0.36, 0.8, 0.24, 0.4), geoOf(0.48, 0.62, 0.28, 0.31), geoOf(0.26, 0.28, 0.26, 0.14), geoOf(0.13, 0.58, 0.13, -0.29), geoOf(0.13, 0.58, 0.13, -0.29), new THREE.CylinderGeometry(0.33, 0.33, 0.24, 12).rotateZ(Math.PI / 2)];          // jambes, torse, tête, bras, bras, pneu porté
+  const TYRE = new THREE.CylinderGeometry(0.33, 0.33, 0.24, 12).rotateZ(Math.PI / 2);          // pneu porté
   const at = (s, lat, y) => V.set(base.x + base.ax * (s - base.s0) + base.lx * lat, y, base.z + base.az * (s - base.s0) + base.lz * lat);
   function build(parent, LV, MAX) {
+    for (let i = 0; i < people.length; i++) Fig.off(Fig.RANGES.garage[0] + i);          // garages du circuit précédent
     crew = null; screens = null; people = []; lv = LV; mx = MAX; cheer = [];
     base = null;
     const PT = CFG.pit; if (LV < 0 || !PT.K || PT.none || !PitGarageDepth()) return;          // OVALIA 4 : garages seulement pour les stands permanents des circuits routiers
@@ -81,35 +81,36 @@ const Garages = (() => {
       const sk = PT.stall0 + k * gap;
       for (let r = 0; r < per; r++) people.push({ k, sk, role: [2, 0, 1, 3][r], shirt: 0x2a7fd4, ph: hash2(k, r) * 6.28, sp: 0.8 + hash2(r, k) * 0.5, gap });
     }
-    crew = PARTS.map((g, i) => { const im = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ color: 0xffffff }), people.length); im.frustumCulled = false; parent.add(im); return im; });
+    if (people.length > Fig.RANGES.garage[1]) people.length = Fig.RANGES.garage[1];
+    /* les mécaniciens sont des personnages articulés communs (06c-figures.js) ; seul le pneu porté reste ici */
+    crew = new THREE.InstancedMesh(TYRE, new THREE.MeshLambertMaterial({ color: 0x16171b }), people.length); crew.frustumCulled = false; parent.add(crew);
+    for (let i = 0; i < people.length; i++) crew.setMatrixAt(i, M3.makeScale(0, 0, 0));
     const shirts = (by) => {          // tenues aux couleurs de la voiture de la boîte
-      people.forEach((p, i) => { const c = by && by[p.k]; p.shirt = c ? c.color : [0x2a7fd4, 0x5d6470][p.k & 1]; crew[0].setColorAt(i, C.setHex(0x1f2633)); crew[1].setColorAt(i, C.setHex(p.shirt)); crew[2].setColorAt(i, C.setHex(0xe8c4a0)); crew[3].setColorAt(i, C.setHex(p.shirt)); crew[4].setColorAt(i, C.setHex(p.shirt)); crew[5].setColorAt(i, C.setHex(0x16171b)); });
-      for (const im of crew) if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      people.forEach((p) => { const c = by && by[p.k]; p.shirt = c ? c.color : [0x2a7fd4, 0x5d6470][p.k & 1]; });
+      pose(t, lv < 2);
     };
     shirts(null); PitPaint.hook(shirts);
-    pose(0, true);
   }
   /* pose de chaque mécanicien ; t : temps ; static : Moyen (une seule pose) */
+  const FO = {}, GB = Fig.RANGES.garage[0], NOWHERE = new THREE.Matrix4().makeScale(0, 0, 0);
   function pose(t, still) {
-    if (!crew || !base) return; const PT = CFG.pit, L0 = base.L0, L1 = base.L1;
+    if (!crew || !base) return; const L0 = base.L0, L1 = base.L1;
     for (let i = 0; i < people.length; i++) {
       const p = people[i], ph = p.ph, a = still ? 0 : t * p.sp + ph;
-      let s = p.sk, lat = L0 + 0.7, face = Math.PI, bend = 0, armL = -0.15, armR = -0.15, drop = 0, carry = false, hop = 0;
-      if (p.role === 0) { s = p.sk - p.gap * 0.05; lat = L1 - 1.25; face = 0; armL = -1.1 + (still ? 0 : Math.sin(a * 5) * 0.25); armR = -1.2 + (still ? 0 : Math.sin(a * 5 + 1.7) * 0.3); bend = 0.25; }          // établi
-      else if (p.role === 1) { const w = still ? 0 : Math.sin(a * 0.6); s = p.sk + w * p.gap * 0.28; lat = L0 + 1.5; face = Math.cos(a * 0.6) >= 0 ? Math.PI / 2 : -Math.PI / 2; const st = still ? 0 : Math.sin(a * 7); armL = st * 0.5; armR = -st * 0.5; carry = mx; if (carry) { armL = armR = -0.9; } hop = Math.abs(st) * 0.04; }          // porte des pneus
-      else if (p.role === 2) { s = p.sk - p.gap * 0.22; armL = armR = -0.55; face = Math.PI + (still ? 0 : Math.sin(a * 0.3) * 0.35); if (cheer[p.k] > t) { armL = armR = -2.8 + Math.sin(t * 9 + ph) * 0.25; hop = Math.abs(Math.sin(t * 7 + ph)) * 0.18; face = Math.PI; } }          // surveille la voie, applaudit sa voiture
-      else { s = p.sk + p.gap * 0.18; lat = L1 - 2.05; face = 0; drop = 0.38; bend = 0.5; armL = -1.3 + (still ? 0 : Math.sin(a * 11) * 0.12); armR = -1.0; }          // meuleuse, accroupi
-      Q.setFromAxisAngle(Y, base.yaw + face); M.compose(at(s, lat, hop).clone(), Q, S1);
-      M2.copy(M).multiply(M3.makeScale(1, 1 - drop / 0.8, 1)); crew[0].setMatrixAt(i, M2);
-      const torso = M2.copy(M).multiply(M3.makeTranslation(0, 0.8 - drop, 0)).multiply(M3.makeRotationX(bend)).clone();
-      crew[1].setMatrixAt(i, torso);
-      M2.copy(torso).multiply(M3.makeTranslation(0, 0.64, 0)); crew[2].setMatrixAt(i, M2);
-      M2.copy(torso).multiply(M3.makeTranslation(0.31, 0.58, 0)).multiply(M3.makeRotationX(armL)); crew[3].setMatrixAt(i, M2);
-      M2.copy(torso).multiply(M3.makeTranslation(-0.31, 0.58, 0)).multiply(M3.makeRotationX(armR)); crew[4].setMatrixAt(i, M2);
-      if (carry) { M2.copy(torso).multiply(M3.makeTranslation(0, 0.25, 0.42)); crew[5].setMatrixAt(i, M2); } else crew[5].setMatrixAt(i, M3.makeScale(0, 0, 0));
+      let s = p.sk, lat = L0 + 0.7, face = Math.PI, bend = 0, armL = -0.15, armR = -0.15, drop = 0, carry = false, hop = 0, lL = 0, lR = 0, eL, eR, hat = -1, capC = 0x1f2633;          // casquette sombre (celle du chef de boîte aux couleurs de l'équipe)
+      if (p.role === 0) { s = p.sk - p.gap * 0.05; lat = L1 - 1.25; face = 0; armL = -1.1 + (still ? 0 : Math.sin(a * 5) * 0.25); armR = -1.2 + (still ? 0 : Math.sin(a * 5 + 1.7) * 0.3); bend = 0.25; eL = 0.7; eR = 0.8; lL = -0.05; lR = 0.12; }          // établi
+      else if (p.role === 1) {          // va et vient dans la boîte (en Hyper Max, un pneu dans les bras)
+        const w = still ? 0 : Math.sin(a * 0.6); s = p.sk + w * p.gap * 0.28; lat = L0 + 1.5; face = Math.cos(a * 0.6) >= 0 ? Math.PI / 2 : -Math.PI / 2;
+        const g = Fig.gait(still ? 0 : a * 7, still ? 0 : 0.55); lL = g.lL; lR = g.lR; armL = g.aL; armR = g.aR; hop = g.bob; carry = mx; if (carry) { armL = armR = -0.95; eL = eR = 0.9; }
+      }
+      else if (p.role === 2) { s = p.sk - p.gap * 0.22; armL = armR = -0.35; eL = eR = 1.5; capC = p.shirt; face = Math.PI + (still ? 0 : Math.sin(a * 0.3) * 0.35); lL = 0.05; lR = -0.05; if (cheer[p.k] > t) { armL = armR = -2.8 + Math.sin(t * 9 + ph) * 0.25; eL = eR = 0.15; hop = Math.abs(Math.sin(t * 7 + ph)) * 0.18; face = Math.PI; } }          // surveille la voie (bras croisés), applaudit sa voiture
+      else { s = p.sk + p.gap * 0.18; lat = L1 - 2.05; face = 0; drop = 0.36; bend = 0.45; lL = -1.25; lR = -0.7; armL = -1.3 + (still ? 0 : Math.sin(a * 11) * 0.12); armR = -1.0; eL = 0.5; eR = 0.6; }          // meuleuse, accroupi
+      const P = at(s, lat, hop), yaw = base.yaw + face;
+      FO.x = P.x; FO.y = P.y; FO.z = P.z; FO.yaw = yaw; FO.hip = 0.86 - drop; FO.lean = bend; FO.lL = lL; FO.lR = lR; FO.kL = undefined; FO.kR = undefined; FO.aL = armL; FO.aR = armR; FO.eL = eL; FO.eR = eR;
+      FO.suit = p.shirt; FO.pants = 0x1f2633; FO.helm = hat; FO.capCol = capC; FO.skin = undefined; Fig.set(GB + i, FO);
+      if (carry) { Q.setFromAxisAngle(Y, yaw); M.compose(V.set(P.x + Math.sin(yaw) * 0.4, P.y + 0.86 - drop + 0.42, P.z + Math.cos(yaw) * 0.4), Q, S1); crew.setMatrixAt(i, M); } else crew.setMatrixAt(i, NOWHERE);
     }
-    for (const im of crew) im.instanceMatrix.needsUpdate = true;
-    void PT;
+    crew.instanceMatrix.needsUpdate = true; Fig.flush();
   }
   let t = 0, sparkA = 0, scrT = 0;
   function update(G, dt) {

@@ -18,7 +18,7 @@ const Kart2 = (() => {
   /* le kart (mêmes conventions que les autres silhouettes : +z vers l'avant, +x à gauche, sol à y = 0) */
   function body(bodyHex, accentHex, lv) {
     lv = lv || {};
-    const L = CarLOD.lv, seg = [4, 4, 6, 8][L], ls = [4, 6, 8, 10][L], cs = [1, 1, 2, 2][L], B = new GeoBuilder();
+    const L = Math.min(3, CarLOD.lv), seg = [4, 4, 6, 8][L], ls = [4, 6, 8, 10][L], cs = [1, 1, 2, 2][L], B = new GeoBuilder();
     const bodyC = rgb(bodyHex), acc = rgb(accentHex), dark = [0.07, 0.08, 0.1], tire = [0.05, 0.05, 0.06], flank = [0.1, 0.1, 0.12];
     const steel = lv.chassis != null ? rgb(lv.chassis) : [0.66, 0.68, 0.72], alu = [0.74, 0.76, 0.8], seatC = [0.09, 0.1, 0.13], glove = [0.12, 0.12, 0.14];
     const hub = lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : [0.8, 0.82, 0.86], suit = suitCol(bodyC), suitD = mix3(bodyC, [1, 1, 1], 0.12), suitC = CUR_LV ? suit : suitD, hcol = helmCol(mix3(acc, [1, 1, 1], 0.3));
