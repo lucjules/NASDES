@@ -23,7 +23,7 @@ Jeu de course sur ovale (style NASCAR), jouable au clavier, à la manette, au vo
 | Écran multifonction (stratégie, énergie, état, radio) | `U` ouvre · `I` `K` ligne · `J` `L` régler · `O` ou `1` à `4` page | L3 bref · croix · LB / RB | onglets et flèches de l'écran |
 | Classement complet (tant que la touche est tenue) | `Tab` | L3 maintenu | — |
 
-Toutes les touches se remappent dans **Réglages → Commandes → Calibrage** ; sensibilité, zone morte, retour au centre, taille et visibilité des commandes, gaucher, taille de l'affichage y sont réglables avec un test en direct. Volants de jeu : l'axe de direction et les pédales se calibrent d'un geste. **À deux** (écran partagé) : le joueur 1 garde `ZQSD`/`WASD`, le joueur 2 prend les **flèches** ou la **2e manette**.
+Toutes les touches se remappent dans **Réglages → Commandes → Calibrage** ; sensibilité, zone morte, retour au centre, taille et visibilité des commandes, gaucher, taille de l'affichage y sont réglables avec un test en direct. Volants de jeu : l'axe de direction et les pédales se calibrent d'un geste. **Volant à la souris** (Réglages → Commandes, sur ordinateur) : en course, un clic prend la souris, glisser à gauche ou à droite tourne le volant, qui reste où on le laisse ; clic du milieu pour le remettre droit, clics gauche / droit pour gaz / frein en option, Échap rend la souris (et met en pause). **À deux** (écran partagé) : le joueur 1 garde `ZQSD`/`WASD`, le joueur 2 prend les **flèches** ou la **2e manette**.
 
 ## Le jeu
 ### Conduite
