@@ -60,7 +60,7 @@ async function partA(br) {
   if (s.cur !== '#tCont' || !s.navf) fail('accueil : premier appui → ' + s.cur + (s.navf ? '' : ' (contour absent)'));
   if (!s.hon || !/kbd/.test(s.hints)) fail('accueil : rappel des commandes au clavier absent');
   say('  accueil : focus sur « Continuer », contour visible, rappel « ' + s.hints.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() + ' »');
-  const TILES = [['#tStory', 'careers'], ['#tQuick', 'quick'], ['#tTT', 'quick'], ['#tChal', 'quick'], ['#tGar', 'panel'], ['#tSettings', 'settings'], ['#tEditor', 'ced']];
+  const TILES = [['#tStory', 'careers'], ['#tQuick', 'quick'], ['#tTT', 'quick'], ['#tChal', 'quick'], ['#tOnline', 'quick'], ['#tGar', 'panel'], ['#tSettings', 'settings'], ['#tEditor', 'ced']];
   const got = [];
   for (const [sel, scr] of TILES) {
     if (!(await reach(page, sel, key))) { fail(sel + ' : jamais atteint aux flèches'); continue; }

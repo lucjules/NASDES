@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' https://vakhnbmqnwvkekwuntbz.supabase.co wss://vakhnbmqnwvkekwuntbz.supabase.co; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
 <meta name="description" content="OVALIA — course sur ovale en 3D : carrière sur des dizaines de saisons, simulation ou arcade, jouable au clavier, à la manette et au tactile.">
@@ -88,6 +88,7 @@
     <div class="tile" id="tQuick" role="button"><i class="tic" id="tQuickArt" aria-hidden="true"></i><b>COURSE RAPIDE</b><span id="tQuickSub"></span></div>
     <div class="tile" id="tTT" role="button"><i class="tic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></i><b>CONTRE-LA-MONTRE</b><span>Bats ton meilleur tour</span></div>
     <div class="tile" id="tChal" role="button"><i class="tic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4v17M5 4h12l-2 4 2 4H5"/></svg></i><b>DÉFIS</b><span>Défi du jour, défis de la semaine</span></div>
+    <div class="tile" id="tOnline" role="button"><i class="tic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg></i><b>EN LIGNE</b><span>Amis, classements, sauvegarde</span></div>
     <div class="tile" id="tGar" role="button"><i class="tic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6v10H3z"/><path d="M7 20v-6h10v6"/></svg></i><b>GARAGE</b><span>Peinture, livrée, numéro</span></div>
     <div class="tile" id="tSettings" role="button"><i class="tic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></i><b>RÉGLAGES</b><span>Affichage, commandes, son, graphismes, aides, accessibilité</span></div>
   </div>
@@ -318,6 +319,10 @@
 <script src="js/15zzp-ombres.js"></script>
 <script src="js/15zzq-ultrabas.js"></script>
 <script src="js/15zzr-souris.js"></script>
+<script src="js/15zzs-enligne.js"></script>
+<script src="js/15zzt-classements.js"></script>
+<script src="js/15zzu-reseau.js"></script>
+<script src="js/15zzv-salon.js"></script>
 <script src="js/16-main.js"></script>
 <script src="js/17-pwa.js"></script>
 </body>

@@ -29,7 +29,7 @@ const Tele = (() => {
   const ovalTrack = () => { const d = Track.def; if (!d || !d.segs) return false; const A = d.segs.filter((s) => s[0] === 'A'); return A.length > 0 && A.every((s) => s[3] === A[0][3]) && d.segs.every((s) => s[0] === 'S' || s[0] === 'A'); };
   function eligible(G) {
     const o = opt(), R = G.race;
-    if (!o.tvintro || Replay.on.v || G.practice || G.qualy || R.state !== 'grid') return false;
+    if (!o.tvintro || Replay.on.v || G.practice || G.qualy || G.netRun || R.state !== 'grid') return false;          // course en ligne : départ commun, pas d'avant-course
     const sp = G.special; if (sp && (sp.id === 'ta' || sp.id === 'duo')) return false;          // contre-la-montre, duo : pas de grille à montrer
     return G.cars.filter((c) => !c.absent).length > 1;
   }

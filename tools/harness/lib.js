@@ -6,7 +6,7 @@ const { start } = require('./serve.js');
 let srv = null, port = 0;
 async function server() {
   if (srv) return port;
-  await new Promise((ok) => { srv = start(0, (s) => { port = s.address().port; ok(); }); });
+  await new Promise((ok) => { srv = start(0, (s) => { port = s.address().port; ok(); }, require('./faux-serveur.js').hook); });          // + faux serveur en ligne (?online=local)
   return port;
 }
 async function browser() {
