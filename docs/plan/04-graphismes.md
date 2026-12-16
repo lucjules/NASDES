@@ -187,7 +187,16 @@ Revus en R15, après R12. Les budgets ne changent pas. La mémoire compte désor
 | Hyper | 1 213 760 · 233 (hors budget) | 897 820 · 204 | ombre réelle jusqu'à 60 m ; la foule ne projette plus d'ombre |
 | Hyper Max | 1 762 561 · 468 | 1 934 329 · 456 | voitures au niveau de détail 4, ombres réelles jusqu'à 90 m, reflets de la scène sur la piste mouillée, rayons du soleil, air chaud (échappements, piste au loin) |
 
-(triangles · appels de dessin de la pire image ; mémoire inchangée.) Code : `js/15zzp-ombres.js` (ombres), `CarFar` dans `js/15zzk-robustesse.js` (numéros), `Post` dans `js/15l-ambiance.js` (effets d'Hyper Max, compilés seulement à ce niveau).
+(triangles · appels de dessin de la pire image ; mémoire inchangée.)
+
+**Ultra bas au strict nécessaire** (`js/15zzq-ultrabas.js`) : temps de dessin d'une image en rendu logiciel (768 × 432, 30 voitures), avant → après :
+
+| Circuit | Jour | Nuit |
+|---|---|---|
+| Grand Prix routier | 25,9 → 11,4 ms | 32,7 → 11,7 ms |
+| Stock-car court | 27,2 → 11,9 ms | 35,7 → 11,1 ms |
+
+Ce qui compte : le ciel devient une couleur unie (la grande sphère du ciel coûtait environ 40 % de l'image), pas d'anticrénelage (environ 25 %, choisi à la création du contexte, donc au lancement du jeu), et la nuit une lumière constante remplace les taches de lumière et les faisceaux des phares (des surfaces transparentes qui se superposent, environ 15 %). Essayé sans effet notable : enlever la couleur des bâtiments (elle ne coûte rien), raccourcir la distance de vue (le brouillard cache déjà le lointain). Essayé et écarté : le décor sans éclairage (environ 15 % de moins, mais tout devient plat et illisible), une résolution plus basse (l'image devient floue ; le niveau Auto baisse déjà la résolution si besoin). Code : `js/15zzp-ombres.js` (ombres), `CarFar` dans `js/15zzk-robustesse.js` (numéros), `Post` dans `js/15l-ambiance.js` (effets d'Hyper Max, compilés seulement à ce niveau).
 
 **[À CONFIRMER sur de vrais appareils]** : mes mesures se font en rendu logiciel. Elles donnent des **comptes** (triangles, appels, mémoire) fiables et des **temps** faux. Le niveau Auto décide sur l'appareil réel.
 

@@ -13,7 +13,10 @@ const Game = {
 
   init() {
     try {
-      this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      /* Ultra bas : pas d'anticrénelage sur l'image (environ un quart du temps de dessin en moins) ; il ne se choisit qu'à la création
+         du contexte, donc d'après le niveau enregistré (15zzq-ultrabas.js prévient quand un changement attend le prochain lancement) */
+      let aa = true; try { Save.load(); aa = !Gfx.conf(Save.opt).ultra; } catch (e) { aa = true; }
+      this.renderer = new THREE.WebGLRenderer({ antialias: aa, powerPreference: 'high-performance' });
     } catch (err) { fatal("WebGL n'est pas disponible sur cet appareil / navigateur."); return false; }
     this.perf.max = this.perf.ratio = Math.min(window.devicePixelRatio || 1, 2);
     this.renderer.setPixelRatio(this.perf.ratio);
