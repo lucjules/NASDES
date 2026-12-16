@@ -297,7 +297,7 @@ const Flashback = (() => {
     }
     const tb = $('tBar');          // barre du haut en course au doigt (pause, caméra, plein écran)
     if (tb && !btn) {
-      btn = document.createElement('div'); btn.id = 'btnFlash'; btn.className = 'tbb'; btn.setAttribute('role', 'button'); btn.setAttribute('aria-label', T('Flashback'));
+      btn = document.createElement('div'); btn.id = 'btnFlash'; btn.className = 'tbb'; btn.setAttribute('role', 'button'); btn.dataset.lab = 'Flashback'; btn.setAttribute('aria-label', T('Flashback'));          // data-lab : la barre retraduit ses boutons à chaque changement de réglage (15zg-phone.js)
       btn.innerHTML = '<svg class="st" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 13a7.5 7.5 0 1 0 2.2-6.3"/><path d="M4.5 3.5v4.4h4.4"/><path d="M12 8.5v4l2.8 1.8"/></svg>';
       btn.addEventListener('pointerdown', (e) => { if (document.body.classList.contains('layedit')) return; e.preventDefault(); e.stopPropagation(); open(); });
       tb.insertBefore(btn, $('tbCam') ? $('tbCam').nextSibling : null);

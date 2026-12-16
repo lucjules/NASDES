@@ -31,13 +31,13 @@ const tzSan = (a) => {
   }
   return out;
 };
-{ const ls = laySan; laySan = function (d) { const o = ls(d); o.tz = tzSan(d && d.tz); return o; }; }          // sauvegarde : avec la disposition des commandes (12-save.js)
+{ const ls = laySan; laySan = function (d) { const o = ls(d); if (d && Array.isArray(d.tz)) o.tz = tzSan(d.tz); return o; }; }          // sauvegarde : avec la disposition des commandes (12-save.js) ; rien d'ajouté à celles qui n'ont pas de zones
 
 const TZones = (() => {
   const G = Game, IN = Input, Z = IN.zone, act = (id) => TZ_ACTIONS.find((k) => k.id === id) || TZ_ACTIONS[0];
   let layer = null, ed = null, sel = -1, drag = null, work = null, mini = false;
   const ptr = new Map();          // doigt → zone
-  const list = () => { const L = Lay.data(G); if (!Array.isArray(L.tz)) L.tz = []; return L.tz; };
+  const list = () => { const L = Lay.data(G); return Array.isArray(L.tz) ? L.tz : []; };          // lecture seule : la sauvegarde ne reçoit des zones qu'au premier usage
   const on = () => !!(G.profile && G.profile.opt.scheme === 3);
   /* ---------- en course ---------- */
   function mount() {
