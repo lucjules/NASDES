@@ -127,6 +127,7 @@ const Flashback = (() => {
     const R = G.race, sp = G.special;
     if (!limit()) return 'Flashbacks désactivés (Réglages › Aides)';
     if (sp && sp.id === 'ta') return 'Pas de flashback en contre-la-montre';
+    if (G.netRun) return 'Pas de flashback en course en ligne';
     if ((typeof Duo !== 'undefined' && Duo.on) || (sp && sp.id === 'duo')) return 'Pas de flashback à plusieurs sur un écran';
     if (typeof Tuto !== 'undefined' && Tuto.on) return 'Pas de flashback pendant le tutoriel';
     if (R.state !== 'green' || G.qualy || G.player.finished || G.player.gone) return 'Flashback possible seulement en course';
@@ -283,7 +284,7 @@ const Flashback = (() => {
 
   /* ---------- boutons : pause (manette, souris) et ⟲ en course (tactile) ---------- */
   function sync() {
-    const r = G.race, show = !!limit() && r.state === 'green' && !G.qualy && !(G.player && G.player.finished) && !(G.special && (G.special.id === 'ta' || G.special.id === 'duo')) && !(typeof Duo !== 'undefined' && Duo.on);
+    const r = G.race, show = !!limit() && !G.netRun && r.state === 'green' && !G.qualy && !(G.player && G.player.finished) && !(G.special && (G.special.id === 'ta' || G.special.id === 'duo')) && !(typeof Duo !== 'undefined' && Duo.on);
     const n = left(), lab = T('FLASHBACK') + (n === Infinity ? '' : ' (' + n + ')');
     if (pbtn) { pbtn.style.display = show ? '' : 'none'; if (pbtn._v !== lab) { pbtn._v = lab; pbtn.textContent = lab; } pbtn.classList.toggle('off', !n || !ring.length); }
     if (btn) { const v = show && n > 0; if (btn._on !== v) { btn._on = v; btn.classList.toggle('on', v); } const c = n === Infinity ? '' : String(n); if (btn._c !== c) { btn._c = c; btn.dataset.n = c; } }

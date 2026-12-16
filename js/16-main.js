@@ -9,7 +9,7 @@ function frame(now) {
   const cap = Game.frameCap(); if (cap && now - last < 1000 / cap - 3) return;          // limite d'images/s (réglage, économie de batterie)
   const raw = Math.min((now - last) / 1000, 0.25); last = now;
   try {
-    if (!Game.paused && raw > 1e-4) Game.update(Math.min(raw, 0.05));
+    if ((!Game.paused || Game.runPaused) && raw > 1e-4) Game.update(Math.min(raw, 0.05));          // runPaused : course en ligne, la course continue pendant la pause (15zzv-salon.js)
     GpuTime.begin(Game.renderer); Game.render(); GpuTime.end();          // refonte R15 : temps GPU en développement (F3)
     Game.adapt(raw);
   } catch (err) { running = false; console.error(err); fatal(T('Erreur : ') + err.message); }

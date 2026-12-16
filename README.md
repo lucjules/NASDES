@@ -82,7 +82,7 @@ Toutes les touches se remappent dans **Réglages → Commandes → Calibrage** ;
 - **Long terme** : **prendre ta retraite** et entrer au **Hall of Fame**. Toujours : divisions, récit, pilotes à personnalité qui vieillissent, écuries et contrats, palmarès, trophées.
 
 ### Course rapide
-- Un écran, sept onglets : **Course**, **À deux** (écran partagé, jusqu'à 4 sur PC), **Contre-la-montre**, **Défi du jour**, **Défis de la semaine**, **Championnat**, **Anciens chapitres** (l'histoire en 8 chapitres d'origine). L'**éditeur** a son lien sur l'accueil.
+- Un écran, huit onglets : **Course**, **À deux** (écran partagé, jusqu'à 4 sur PC), **Contre-la-montre**, **Défi du jour**, **Défis de la semaine**, **Championnat**, **Anciens chapitres** (l'histoire en 8 chapitres d'origine), **En ligne**. L'**éditeur** a son lien sur l'accueil.
 - **À armes égales** : tout le monde a la même voiture ; ni argent, ni améliorations, ni contrats — seulement ta livrée. Tu pars **dernier** (ou à la place choisie) et un **léger rattrapage** t'aide quand tu es loin derrière ; il disparaît dans le top 5.
 - Sur l'écran : catégorie (les catégories verrouillées gardent leur cadenas), circuit, durée, **niveau des IA de 0 à 100**, place de départ ; **options avancées** : nombre d'adversaires, météo, heure (jour, plein soleil, crépuscule, nuit, couvert), dégâts, arcade/simulation, **règles Simple / Complet / Personnalisé** (qualifications, drapeaux jaunes, manches, stands pilotés, mini-jeu, pénalités, pannes) et **aides pour cette course**.
 - **OVALIA 5 · stratégie** (options avancées) : **usure et carburant** Réalistes (les pneus et le plein durent selon la longueur de la course : pas d'arrêt obligé en course courte, 1 à 3 en course longue ; calés automatiquement au 2e tour), Accélérés ou Désactivés ; **gommes au départ** ; **type de départ** (selon la catégorie, arrêté, lancé) ; **combativité des adversaires** (normale, calme, agressive) ; **arrêt obligatoire** (sinon un tour de pénalité). Pas de ravitaillement en Grand Prix, karting et dans les séries qui l'interdisent : on part avec de quoi finir, et on économise le carburant s'il le faut.
@@ -90,6 +90,13 @@ Toutes les touches se remappent dans **Réglages → Commandes → Calibrage** ;
 - La dernière configuration est mémorisée ; jusqu'à 8 **favoris**.
 - **Contre-la-montre** : record par circuit et par catégorie, **voiture fantôme** de ton meilleur tour.
 - Les défis, scénarios et coupes sont dans l'onglet Défi du jour ; l'école de pilotage est dans la carrière (QG › Statistiques).
+
+### En ligne
+- Tuile **EN LIGNE** sur l'accueil. Un **pilote en ligne** : un pseudo, et un **code personnel** pour le retrouver (avec sa partie) sur un autre appareil. Rien n'est envoyé avant de l'avoir créé ; le jeu reste entièrement jouable sans Internet.
+- **Course entre amis** : un salon et son code de 6 caractères, jusqu'à 8 pilotes, l'IA complète la grille. L'hôte choisit la catégorie, le circuit, la durée, le nombre et le niveau des IA, la météo, l'heure, les dégâts, le mode de conduite. Départ arrêté commun, même voiture pour tous ; la pause ne fige pas la course (l'IA conduit). Un joueur qui part ou l'hôte qui se déconnecte : l'IA reprend les voitures et la course continue.
+- **Championnat en ligne** en 3 ou 5 manches (points façon F1, circuits enchaînés), **salons publics** listés en direct et **partie rapide**.
+- **Classements du monde** au contre-la-montre et aux défis de la semaine, **fantômes** des meilleurs pilotes à télécharger, **sauvegarde en ligne** (envoi automatique après chaque course en option, conflit entre deux appareils signalé).
+- Même projet Supabase que Trackigami, sans rien en commun (tout est préfixé `ovalia_`). Détails, sécurité et limites : [`supabase/EN-LIGNE.md`](supabase/EN-LIGNE.md).
 
 ### Interface et accessibilité
 - **Flèches de l'observateur** (voiture à gauche / à droite ; à la radio sur ovale : « à l'intérieur », « à l'extérieur », « trois de front », « dégagé »), **delta** au meilleur tour en direct, **état des 4 pneus**, **classement relatif** (2 devant, 2 derrière), aides LÂCHE / FREINE **désactivées par défaut**.
@@ -112,7 +119,7 @@ Toutes les touches se remappent dans **Réglages → Commandes → Calibrage** ;
 Un seul joueur, **autant de carrières qu'on veut** (liste avec la catégorie, la saison, la manche et le classement). Réglages, trophées, livrée et **catégories débloquées** sont communs à toutes les carrières. Export / import (texte) dans **Réglages → Général**, tolérance aux données corrompues et au stockage bloqué. Les sauvegardes de la première version d'OVALIA ne sont pas reprises.
 
 ## Paramètres d'URL (utiles pour tester)
-`?menu=0` démarrer la course directement · `?track=short|inter|…|vallon|city|corniche` (identifiants de `TRACKS`) · `?seed=7` course reproductible · `?debug=1` (ou `F3`) fps, et dans Réglages > Général le réglage développeur « Question du gala » (version directe de la question d'Odile) · `?fixedres=1` désactive la résolution adaptative · `?touch=1` force l'interface tactile.
+`?menu=0` démarrer la course directement · `?track=short|inter|…|vallon|city|corniche` (identifiants de `TRACKS`) · `?seed=7` course reproductible · `?debug=1` (ou `F3`) fps, et dans Réglages > Général le réglage développeur « Question du gala » (version directe de la question d'Odile) · `?fixedres=1` désactive la résolution adaptative · `?touch=1` force l'interface tactile · `?online=off` coupe le jeu en ligne · `?online=local` utilise le faux serveur des bancs · `?net=local` met en relation des onglets du même navigateur, sans serveur.
 
 ## Organisation du code
 Scripts classiques (pas de modules, pas de build) chargés dans l'ordre de `index.html` ; ils partagent la portée globale. `sw.js` liste les fichiers mis en cache : **tout nouveau fichier `js/…` doit y être ajouté**.
@@ -173,6 +180,11 @@ Scripts classiques (pas de modules, pas de build) chargés dans l'ordre de `inde
 | `js/15zzj-garage.js` | refonte R11 · garage 3D, collection, codes de livrée `OVL2`, règlement des livrées |
 | `js/15zzk-robustesse.js` | refonte R15 · perte du contexte WebGL (pause, message, textures refaites), temps GPU en développement, pièces des voitures lointaines aux niveaux bas |
 | `js/15zzl-flashback.js` | **flashbacks** : instantanés de la course toutes les 0,25 s (15 s gardées), écran de rembobinage, reprise à l'instant choisi |
+| `js/15zzs-enligne.js` | **en ligne** · pilote (pseudo, code personnel), appels à la base, sauvegarde en ligne, onglet « En ligne » |
+| `js/15zzt-classements.js` | en ligne · classements du monde (contre-la-montre, défis de la semaine), fantômes partagés, envois mis en file sans connexion |
+| `js/15zzu-reseau.js` | en ligne · mise en relation (Supabase Realtime ou onglets locaux), liaisons directes WebRTC, codage des positions, interpolation |
+| `js/15zzv-salon.js` | en ligne · salons, course entre amis, championnat en ligne, salons publics, partie rapide |
+| `supabase/` | script de la base du jeu en ligne (`ovalia-1-en-ligne.sql`) et sa documentation (`EN-LIGNE.md`) |
 | `tools/harness/` | banc d'essai sans affichage (captures, courses en pilote automatique, parcours de l'interface, banc de réalité, « même graine = même course », banc de l'histoire) ; voir son README |
 | `js/16-main.js`, `17-pwa.js` | démarrage, installation PWA |
 

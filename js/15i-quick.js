@@ -66,8 +66,8 @@ const Ghost = (() => {
   function lap(G, lapTime) {
     if (!on(G) || !isFinite(lapTime) || rec.length < 60) return false;
     if (lapTime >= best) return false;
-    best = lapTime; if (!rival) ghost = rec.slice(); const T2 = Save.quick.tt;
-    T2[key] = { t: Math.round(lapTime * 100) / 100, g: ghost };
+    best = lapTime; const own = rec.slice(); if (!rival) ghost = own; const T2 = Save.quick.tt;
+    T2[key] = { t: Math.round(lapTime * 100) / 100, g: own };          // le record garde TON tour (avant : face à un fantôme reçu, c'était le tour de l'autre qui était gardé)
     const ks = Object.keys(T2); if (ks.length > 12) delete T2[ks.find((k2) => k2 !== key)];
     G.persist(); return true;
   }
