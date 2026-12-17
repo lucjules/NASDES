@@ -94,7 +94,7 @@ function contentBody(kind, bodyHex, accentHex, lv) {
   const cab = (ny) => (ny > 0.6 ? body : ny < -0.5 ? dark : glass);
   if (kind === 'late') {                                         // late model : caisse en coin, nez bas, grand becquet plat
     let g = lodBox(1.9, 0.56, 4.5, 'body', 0.14);
-    deform(g, (p) => { if (p.z > 0.8) { const t = Math.min((p.z - 0.8) / 1.45, 1); p.y -= (p.y > 0 ? 0.22 : 0.02) * t; } if (p.z < -1.5 && p.y > 0) p.y += 0.06 * Math.min((-1.5 - p.z) / 0.75, 1); });
+    deform(g, (p) => { if (p.z > 0.8) { const t = Math.min((p.z - 0.8) / 1.45, 1); p.y -= yDrop(p.y, 0.28, 0.22, 0.02) * t; } if (p.z < -1.5 && p.y > 0) p.y += 0.06 * Math.min((-1.5 - p.z) / 0.75, 1); });
     B.addGeo(g, M.makeTranslation(0, 0.48, 0), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.36, 0.56));
     g = lodBox(1.45, 0.46, 1.9, 'cab', 0.12); deform(g, (p) => { if (p.y > 0) { p.x *= 0.8; if (p.z > 0) p.z -= 0.55 * (p.z / 0.95); else p.z += 0.15 * (-p.z / 0.95); } });
     B.addGeo(g, M.makeTranslation(0, 0.98, -0.45), (cx, cy, cz, nx, ny) => cab(ny));
@@ -115,15 +115,17 @@ function contentBody(kind, bodyHex, accentHex, lv) {
     head(0, 1.2, -0.45, 1, true);
   } else if (kind === 'indy') {                                  // monoplace : nez effilé, pontons, roues découvertes, ailerons
     let g = lodBox(0.82, 0.5, 4.4, 'body', 0.18);
-    deform(g, (p) => { if (p.z > 0.5) { const t = Math.min((p.z - 0.5) / 1.7, 1); p.y -= (p.y > 0 ? 0.2 : -0.06) * t; p.x *= 1 - 0.55 * t; } });
+    deform(g, (p) => { if (p.z > 0.5) { const t = Math.min((p.z - 0.5) / 1.7, 1); p.y -= yDrop(p.y, 0.25, 0.2, -0.06) * t; p.x *= 1 - 0.55 * t; } });
     B.addGeo(g, M.makeTranslation(0, 0.42, 0.1), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.3, 0.5));
     for (const sx of [-1, 1]) box(0.55, 0.38, 1.8, sx * 0.64, 0.36, -0.6, (cx, cy, cz, nx, ny) => (ny > 0.5 ? body : ny < -0.5 ? dark : acc), 1);
-    g = lodBox(0.6, 0.5, 1.6, 'cab', 0.14); deform(g, (p) => { if (p.y > 0) p.x *= 0.7; if (p.z > 0 && p.y > 0) p.y -= 0.2 * (p.z / 0.8); });
+    g = lodBox(0.6, 0.5, 1.6, 'cab', 0.14); deform(g, (p) => { if (p.y > 0) p.x *= 0.7; if (p.z > 0) p.y -= yDrop(p.y, 0.25, 0.2, 0) * (p.z / 0.8); });
     B.addGeo(g, M.makeTranslation(0, 0.78, -1.2), () => body);
     box(0.48, 0.05, 0.8, 0, 0.68, -0.15, dark, 0);
     if (CarLOD.lv < 1) { box(1.9, 0.05, 0.45, 0, 0.12, 2.35, acc, 0, 2); box(1.2, 0.05, 0.45, 0, 1.02, -2.25, acc, 0, 1); }
     else {          // R12 : écran de protection (vitre bombée dans un cadre), ailerons profilés, fond plat, protections des roues arrière, suspensions
-      const sg = new THREE.BoxGeometry(0.6, 0.012, 0.46, 6, 1, 3), sp = sg.attributes.position; for (let i = 0; i < sp.count; i++) { const x = sp.getX(i); sp.setY(i, sp.getY(i) - 0.5 * x * x); }
+      /* écran : une seule face, tournée vers l'extérieur ; vu des yeux du pilote, elle est invisible (avant : plaque épaisse,
+         opaque en dessous du niveau Hyper, qui bouchait toute la vue cockpit) */
+      const sg = new THREE.PlaneGeometry(0.6, 0.46, 6, 3).rotateX(-Math.PI / 2), sp = sg.attributes.position; for (let i = 0; i < sp.count; i++) { const x = sp.getX(i); sp.setY(i, sp.getY(i) - 0.5 * x * x); }
       B.addGeo(sg, new THREE.Matrix4().makeTranslation(0, 0.86, 0.16).multiply(new THREE.Matrix4().makeRotationX(0.85)), () => glass, 0);
       CarFinish.tube(B, [[-0.29, 0.69, 0.33], [-0.2, 1.0, 0.0], [0, 1.03, -0.05], [0.2, 1.0, 0.0], [0.29, 0.69, 0.33]], 0.022, dark); CarFinish.tube(B, [[0, 0.66, 0.42], [0, 0.85, 0.2], [0, 1.03, -0.05]], 0.018, dark);
       CarFinish.wing(B, 1.9, 0.45, 0.045, 0, 0.12, 2.35, 0.05, acc, 2); for (const sx of [-1, 1]) CarFinish.wing(B, 0.6, 0.16, 0.03, sx * 0.62, 0.17, 2.22, 0.35, acc, 2);
@@ -142,7 +144,7 @@ function contentBody(kind, bodyHex, accentHex, lv) {
   } else {                                                       // GT : large et basse, cabine fuyante, aileron sur mâts
     // lot 11 (plan 2027) : à la fiche (4,60 × 2,04 m, empattement 2,70 m) ; avant, roues 10 cm hors de la caisse et empattement de 2,90 m
     let g = lodBox(2.0, 0.52, 4.5, 'body', 0.22);
-    deform(g, (p) => { if (p.z > 1.1) { const t = Math.min((p.z - 1.1) / 1.2, 1); p.y -= (p.y > 0 ? 0.18 : 0) * t; } if (p.z < -1.8 && p.y > 0) p.y -= 0.05 * Math.min((-1.8 - p.z) / 0.5, 1); });
+    deform(g, (p) => { if (p.z > 1.1) { const t = Math.min((p.z - 1.1) / 1.2, 1); p.y -= yDrop(p.y, 0.26, 0.18, 0) * t; } if (p.z < -1.8) p.y -= yDrop(p.y, 0.26, 0.05, 0) * Math.min((-1.8 - p.z) / 0.5, 1); });
     B.addGeo(g, M.makeTranslation(0, 0.44, 0), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.3, 0.5));
     g = lodBox(1.4, 0.42, 2.1, 'cab', 0.16); deform(g, (p) => { if (p.y > 0) { p.x *= 0.78; if (p.z > 0) p.z -= 0.6 * (p.z / 1.05); else p.z += 0.55 * (-p.z / 1.05); } });
     B.addGeo(g, M.makeTranslation(0, 0.88, -0.2), (cx, cy, cz, nx, ny) => (ny > 0.65 ? body : ny < -0.5 ? dark : glass));
@@ -156,7 +158,7 @@ function contentBody(kind, bodyHex, accentHex, lv) {
     }
     for (const sx of [-1, 1]) box(0.05, 0.36, 0.12, sx * 0.5, 0.94, -1.95, dark, 0, 1);
     box(1.96, 0.04, 0.3, 0, 0.12, 2.1, dark, 0, 2);
-    for (const sx of [-1, 1]) { wheel(sx * 0.79, 1.35, 0.34, 0.36, 1); wheel(sx * 0.775, -1.35, 0.35, 0.4, 1); box(0.18, 0.1, 0.1, sx * 0.85, 0.85, 0.5, dark, 0, sx > 0 ? 3 : 4); box(0.42, 0.08, 0.06, sx * 0.6, 0.45, 2.22, [0.9, 0.95, 1], 0); box(0.6, 0.07, 0.06, sx * 0.5, 0.58, -2.24, TAIL, 0); }
+    for (const sx of [-1, 1]) { wheel(sx * 0.79, 1.35, 0.34, 0.36, 1); wheel(sx * 0.775, -1.35, 0.35, 0.4, 1); box(0.18, 0.1, 0.1, sx * 0.85, 0.85, 0.5, dark, 0, sx > 0 ? 3 : 4); box(0.42, 0.08, 0.06, sx * 0.6, 0.45, 2.235, [0.9, 0.95, 1], 0); box(0.6, 0.07, 0.06, sx * 0.5, 0.58, -2.24, TAIL, 0); }
     head(0.32, 0.86, -0.25, 0.9, false);
   }
   return B.build();
@@ -181,7 +183,11 @@ function buildTheme(B, S, parent) {
   const { N, ds, pt, E, M, standTiers } = S, LV = S.level == null ? 2 : S.level, rnd = (i, k) => hash2(i, k);
   const PT = CFG.pit, pitMid = (PT.entryS + PT.exitS) / 2, pitHalf = Math.abs(PT.exitS - PT.entryS) / 2, nearPit = (s, m) => Math.abs(Track.wrapDelta(s, pitMid)) < pitHalf + m;
   const BOX = new THREE.BoxGeometry(1, 1, 1), CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 10), CONE = new THREE.ConeGeometry(0.5, 1, 8), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), SC = new THREE.Vector3();
-  const put = (g, x, y, z, sx, sy, sz, rot, col) => { Q.setFromAxisAngle(Y, rot || 0); M.compose(P.set(x, y, z), Q, SC.set(sx, sy, sz)); B.addGeo(g, M, typeof col === 'function' ? col : () => col, 0); };
+  /* un objet du décor posé pour une portion peut tomber sur la chaussée d'une autre (circuit qui passe sur lui-même, épingles) :
+     avant, des sapins se dressaient au milieu de la route du Saut-de-Mouton. Un objet bas (moins de 5 m) dont le centre tombe sur
+     une piste n'est pas posé */
+  const PJ5 = { s: 0, lat: 0 }, nearRoad = (x, z, m) => { Track.project(x, z, PJ5); return Math.abs(PJ5.lat) < Track.HW + m; };
+  const put = (g, x, y, z, sx, sy, sz, rot, col) => { if (y - sy / 2 < 5 && nearRoad(x, z, 0.5)) return; Q.setFromAxisAngle(Y, rot || 0); M.compose(P.set(x, y, z), Q, SC.set(sx, sy, sz)); B.addGeo(g, M, typeof col === 'function' ? col : () => col, 0); };
   const yaw = (i) => Math.atan2(S.LX[i], S.LZ[i]);
   const step = Math.max(1, Math.round((LV === 0 ? 60 : 30) / ds)), outer = (i, d) => pt(i, E - d, 0), inner = (i, d) => pt(i, Track.infLat + d, 0);
   const free = (i, m) => !standTiers(i * ds) && !nearPit(i * ds, m || 30);
@@ -199,7 +205,10 @@ function buildTheme(B, S, parent) {
         if (rnd(i, 11 + side) < 0.35) put(BOX, p[0], Math.min(h - 2, 8 + rnd(i, 13) * 6), p[2], w * 0.6, 1.2, d0 + 0.3, r, NEON[(rnd(i, 15 + side) * 4) | 0]);
       }
     }
-    for (let i = 0; i < N; i += 2) { const p = pt(i, Track.infLat + 0.35, 0); put(BOX, p[0], 0.5, p[2], 0.6, 1.0, ds * 2.05, yaw(i) + Math.PI / 2, ((i / 6) | 0) & 1 ? rgb(0xc9ced6) : rgb(0xb3b9c2)); }
+    /* blocs de béton le long de l'intérieur, sauf là où un mur de pneus (04g-barriers.js) est déjà posé : les deux se traversaient,
+       leurs dessus à la même hauteur */
+    const tyreIn = (s) => typeof Barriers !== 'undefined' && Barriers.runs && Barriers.runs.some((r) => r.side > 0 && Math.abs(r.lat - Track.infLat) < 2.5 && Track.wrap(s - r.s0) <= Track.wrap(r.s1 - r.s0));
+    for (let i = 0; i < N; i += 2) { if (tyreIn(i * ds) || tyreIn((i + 2) * ds)) continue; const p = pt(i, Track.infLat + 0.45, 0); const cA = ((i / 6) | 0) & 1, cB = (((i + 2) / 6) | 0) & 1, hb = 1.0 + 0.02 * cA; put(BOX, p[0], 0.5, p[2], 0.6, hb, ds * (cA === cB ? 2.05 : 2.0), yaw(i) + Math.PI / 2, cA ? rgb(0xc9ced6) : rgb(0xb3b9c2)); }          // deux teintes : pas de recouvrement, et l'une dépasse de 1 cm en haut et en bas (sur le pont, le dessous se voit aussi)
     if (wins.length) {                                          // fenêtres : un maillage sans éclairage (elles brillent la nuit)
       const n = wins.length / 7, m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.4, 1.6), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }), n), T = new THREE.Matrix4(), C = new THREE.Color(), off = new THREE.Vector3();
       for (let k = 0; k < n; k++) { const o = k * 7, r = wins[o + 3]; off.set(wins[o + 4], 0, wins[o + 5] * (wins[o + 6] / 2 + 0.05)).applyAxisAngle(Y, r); Q.setFromAxisAngle(Y, r); T.compose(P.set(wins[o] + off.x, wins[o + 1], wins[o + 2] + off.z), Q, SC.set(1, 1, 1)); m.setMatrixAt(k, T); m.setColorAt(k, C.setRGB(WIN[0] * (0.7 + hash2(k, 3) * 0.3), WIN[1] * (0.7 + hash2(k, 5) * 0.3), WIN[2], THREE.SRGBColorSpace)); }
@@ -220,7 +229,7 @@ function buildTheme(B, S, parent) {
   } else if (th === 'hills') {                                   // collines : sapins serrés, clôtures de prés
     const PINE = [rgb(0x24683c), rgb(0x2c7444), rgb(0x1f5c35)], TRUNK = rgb(0x6b4b2f), FENCE = rgb(0xa58a63);
     for (let i = 0; i < N; i += Math.max(1, (step / 2) | 0)) {
-      for (const side of [0, 1]) { if (rnd(i, 41 + side) > 0.7) continue; const p = side ? inner(i, 12 + rnd(i, 43) * 50) : outer(i, 14 + rnd(i, 45) * 70), h = 7 + rnd(i, 47 + side) * 9; put(CYL, p[0], 1, p[2], 0.5, 2, 0.5, 0, TRUNK); put(CONE, p[0], 2 + h / 2, p[2], h * 0.45, h, h * 0.45, 0, PINE[(rnd(i, 49) * 3) | 0]); }
+      for (const side of [0, 1]) { if (rnd(i, 41 + side) > 0.7) continue; const p = side ? inner(i, 12 + rnd(i, 43) * 50) : outer(i, 14 + rnd(i, 45) * 70), h = 7 + rnd(i, 47 + side) * 9; if (nearRoad(p[0], p[2], 1 + h * 0.23)) continue; put(CYL, p[0], 1, p[2], 0.5, 2, 0.5, 0, TRUNK); put(CONE, p[0], 2 + h / 2, p[2], h * 0.45, h, h * 0.45, 0, PINE[(rnd(i, 49) * 3) | 0]); }          // ni le tronc ni les branches sur une autre portion de piste
       if (i % (step * 2) === 0 && free(i)) { const p = outer(i, 9); put(BOX, p[0], 0.7, p[2], 0.12, 1.4, ds * step * 2, yaw(i) + Math.PI / 2, FENCE); }
     }
   } else if (th === 'fair') {                                    // foire de comté : granges rouges, bottes de foin, grande roue
@@ -286,8 +295,11 @@ function liftWorld(parent) {
   // loin de la piste, le décor se pose sur le vrai sol en relief (vallée, épingles) ; près de la piste, il suit la hauteur de la route
   // (avant : tout suivait la route, et des tribunes ou des sapins flottaient à 10 m au-dessus du terrain)
   const terr = typeof TERRAIN !== 'undefined' && TERRAIN && TERRAIN.def === Track.def;
+  /* les stands restent à la hauteur de la piste : avant, le sol des boxes descendait vers le terrain (jusqu'à 24 cm au désert),
+     les voitures arrêtées y flottaient et les marquages passaient sous l'asphalte */
+  const pitZone = terr && typeof pitFootprint === 'function' ? pitFootprint() : null;
   const cache = new Map(), at = (ix, iz) => { const key = ix * 100003 + iz; let v = cache.get(key); if (v === undefined) { Track.project(ix * 2, iz * 2, pj, pj.s); v = Track.reliefAt(pj.s) * fall(pj.lat);          // le pont est monté à part (05l-ponts.js)
-    if (terr) { const w = smooth01((Math.abs(pj.lat) - (HW + 10)) / 12); if (w > 0) v = v * (1 - w) + groundAt(ix * 2, iz * 2) * w; }
+    if (terr && !(pitZone && pitZone(ix * 2, iz * 2))) { const w = smooth01((Math.abs(pj.lat) - (HW + 10)) / 12); if (w > 0) v = v * (1 - w) + groundAt(ix * 2, iz * 2) * w; }
     cache.set(key, v); } return v; };
   const lift = (x, z) => { const gx = x * 0.5, gz = z * 0.5, ix = Math.floor(gx), iz = Math.floor(gz), fx = gx - ix, fz = gz - iz;          // grille de 2 m, interpolée (pas de marches)
     return (at(ix, iz) * (1 - fx) + at(ix + 1, iz) * fx) * (1 - fz) + (at(ix, iz + 1) * (1 - fx) + at(ix + 1, iz + 1) * fx) * fz; };

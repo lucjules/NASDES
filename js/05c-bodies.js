@@ -65,7 +65,7 @@ function buildBody(kind, bodyHex, accentHex, lv) {
     box(1.3, 0.05, 0.3, 0, 0.32, 2.05, dark, 0, 2); box(0.3, 0.1, 0.06, 0.35, 0.65, 1.93, [1, 0.95, 0.7], 0); box(0.3, 0.1, 0.06, -0.35, 0.65, 1.93, [1, 0.95, 0.7], 0);
   } else if (kind === 'vintage') {
     let g = lodBox(1.92, 0.62, 5.0, 'body', 0.2);
-    deform(g, (p) => { const r = Math.min(1, Math.abs(p.z) / 2.5); p.y -= (p.y > 0 ? 0.12 : 0) * r * r; p.x *= 1 - 0.06 * r * r; if (p.y > 0) p.x *= 0.96; });
+    deform(g, (p) => { const r = Math.min(1, Math.abs(p.z) / 2.5); p.y -= yDrop(p.y, 0.31, 0.12, 0) * r * r; p.x *= 1 - 0.06 * r * r; if (p.y > 0) p.x *= 0.96; });
     B.addGeo(g, M.makeTranslation(0, 0.53, 0), side);
     g = lodBox(1.6, 0.52, 2.0, 'cab', 0.14); deform(g, (p) => { if (p.y > 0) { p.x *= 0.82; if (p.z > 0) p.z -= 0.35 * (p.z / 1.0); else p.z += 0.2 * (-p.z / 1.0); } });
     B.addGeo(g, M.makeTranslation(0, 1.09, -0.3), (cx, cy, cz, nx, ny) => (ny > 0.6 ? acc : ny < -0.5 ? dark : glass));
@@ -74,12 +74,12 @@ function buildBody(kind, bodyHex, accentHex, lv) {
     for (const sx of [-1, 1]) { wheel(sx * 0.88, 1.55, 0.34, 0.32); wheel(sx * 0.88, -1.55, 0.34, 0.32); box(0.2, 0.12, 0.1, sx * 0.86, 0.98, 0.35, chrome, 0, sx > 0 ? 3 : 4); box(0.3, 0.3, 0.05, sx * 0.62, 0.6, 2.51, [1, 0.95, 0.7], 0); box(0.36, 0.12, 0.05, sx * 0.62, 0.66, -2.52, [1, 0.15, 0.15], 0); }
   } else if (kind === 'hyper') {                                // lot 11 (plan 2027) : à la fiche (5,00 × 2,00 m) ; avant, roues 11 cm hors de la caisse
     let g = lodBox(1.96, 0.46, 4.9, 'body', 0.2);
-    deform(g, (p) => { if (p.z > 1.0) { const t = Math.min((p.z - 1.0) / 1.45, 1); p.y -= (p.y > 0 ? 0.26 : 0) * t; } if (p.y > 0 && Math.abs(p.x) > 0.6) p.y -= 0.08; });
+    deform(g, (p) => { if (p.z > 1.0) { const t = Math.min((p.z - 1.0) / 1.45, 1); p.y -= yDrop(p.y, 0.23, 0.26, 0) * t; } if (Math.abs(p.x) > 0.6) p.y -= yDrop(p.y, 0.23, 0.08, 0) * clamp((Math.abs(p.x) - 0.6) / 0.08, 0, 1); });
     B.addGeo(g, M.makeTranslation(0, 0.4, 0), side);
     g = lodBox(1.1, 0.42, 1.7, 'cab', 0.16); deform(g, (p) => { if (p.y > 0) { p.x *= 0.75; if (p.z > 0) p.z -= 0.5 * (p.z / 0.85); } });
     B.addGeo(g, M.makeTranslation(0, 0.82, -0.2), (cx, cy, cz, nx, ny) => (ny > 0.65 ? body : ny < -0.5 ? dark : glass));
     box(1.88, 0.06, 0.5, 0, 1.22, -2.15, acc, 0, 1); for (const sx of [-1, 1]) { box(0.05, 0.4, 0.6, sx * 0.94, 1.06, -2.15, acc, 0, 1); box(0.06, 0.55, 0.08, sx * 0.45, 0.92, -2.15, dark, 0, 1); }
-    box(1.94, 0.05, 0.3, 0, 0.14, 2.3, dark, 0, 2); helmet(B, 0, 0.82, -0.2, 0.85, acc);
+    box(1.94, 0.05, 0.3, 0, 0.14, 2.32, dark, 0, 2); helmet(B, 0, 0.82, -0.2, 0.85, acc);          // lame avant : 2 cm devant la caisse (avant : sa face avant affleurait celle de la caisse)
     for (const sx of [-1, 1]) { wheel(sx * 0.77, 1.5, 0.34, 0.36, 1); wheel(sx * 0.74, -1.55, 0.35, 0.42, 1); box(0.2, 0.08, 0.12, sx * 0.62, 0.92, 0.6, dark, 0, sx > 0 ? 3 : 4); box(0.5, 0.06, 0.05, sx * 0.6, 0.42, 2.4, [0.9, 0.95, 1], 0); box(0.8, 0.07, 0.05, sx * 0.45, 0.55, -2.42, [1, 0.12, 0.12], 0); }
   }
   return B.build();

@@ -34,8 +34,9 @@ const ChaseCam = {
       this.look.set(car.x + hx * M.ahead, car.y + 1.1, car.z + hz * M.ahead);
     } else {
       const fx = Math.sin(car.th), fz = Math.cos(car.th);
-      this.pos.set(car.x + fx * 0.7, car.y + 1.35, car.z + fz * 0.7);
-      this.look.set(car.x + hx * 30, car.y + 1.0, car.z + hz * 30);
+      const hy = typeof Cockpit !== 'undefined' ? Cockpit.hood(car) : 1.35;          // au-dessus de la caisse, même sur un camion monstre (15zb-vehicules.js)
+      this.pos.set(car.x + fx * 0.7, car.y + hy, car.z + fz * 0.7);
+      this.look.set(car.x + hx * 30, car.y + hy - 0.35, car.z + hz * 30);
     }
     this.shake = Math.max(0, this.shake - dt * 2.5);
     const sfx = Game.profile && !Game.profile.opt.motion ? [0, 0.022, 0.045][Game.profile.opt.sfx] || 0 : 0, vib = sfx * fast * fast * (this.mode >= 2 ? 0.6 : 1);     // vibration de la caisse à haute vitesse
@@ -44,7 +45,8 @@ const ChaseCam = {
     if (this.shake > 0.001) cam.position.set(this.pos.x + (Math.random() - 0.5) * this.shake, this.pos.y + (Math.random() - 0.5) * this.shake, this.pos.z + (Math.random() - 0.5) * this.shake);
     cam.lookAt(this.look);
     // champ de vision : élargi avec la vitesse, corrigé selon le format (portrait téléphone / paysage)
-    const hfov = (this.mode >= 2 ? 96 : 84) + fast * (12 + (Game.profile ? [0, 4, 8][Game.profile.opt.sfx] || 0 : 0));
+    /* cockpit : champ plus serré (82° à l'arrêt, 96° au plus vite) ; avant : 96 à 116°, effet « fish-eye » et bords du halo tranchés par le plan de coupe proche */
+    const sfxF = Game.profile ? [0, 4, 8][Game.profile.opt.sfx] || 0 : 0, hfov = this.mode === 3 ? 82 + fast * (8 + sfxF * 0.75) : (this.mode >= 2 ? 96 : 84) + fast * (12 + sfxF);
     const asp = cam.aspect, vfov = clamp(2 * Math.atan(Math.tan(hfov * Math.PI / 360) / asp) * 180 / Math.PI, 52, 105);
     this.fovSm += (vfov - this.fovSm) * (1 - Math.exp(-dt * 5));
     if (Math.abs(cam.fov - this.fovSm) > 0.05) { cam.fov = this.fovSm; cam.updateProjectionMatrix(); }
