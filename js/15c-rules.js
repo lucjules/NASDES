@@ -248,87 +248,36 @@ const Rules = {
   }
 };
 
-/* ---------- qualifications : un tour lancé, seul en piste ---------- */
+/* ---------- qualifications : temps de référence et mise en grille ----------
+   La séance elle-même (Q1, Q2, Q3… au format de chaque série, chrono, secteurs, écran des résultats) : js/15zzy-qualifs.js */
 const Qualy = {
   ref: {},                       // temps de référence par circuit (meilleure IA seule), mesuré une fois
-  /* R4 · format : 0 un tour · 1 séance de 3 tours · 2 élimination Q1/Q2/Q3. Carrière : celui de la séance du week-end (format de la série) ;
-     course rapide : le réglage, dont 3 = « format de la série » */
-  fmt(G) {
-    const cr = G.mode === 'career' && !G.special ? G.career : null;
-    if (cr && Weekend.on(cr)) { const s = G.wkQ != null ? Weekend.prog(cr)[G.wkQ] : null; return Math.max(0, s ? Weekend.QFMT[s.f] : Weekend.qualyFmt(cr.cat)); }
-    const o = Save.opt.qualyFmt || 0; return o === 3 ? Math.max(0, Weekend.qualyFmt(G.curDisc ? G.curDisc.id : 'stock')) : o;
-  },
-  start(G) {
-    const R = G.race, p = G.player; R.state = 'qualy'; R.t = 0;
-    G.qualy = { phase: 'out', t: 0, time: 0, saved: G.cars.map((c) => c.gone), keep: { fuel: p.fuel, tire: p.tire, tt: p.tt } };
-    for (const c of G.cars) if (c !== p) { c.gone = true; c.group.visible = false; }
-    const s0 = Track.wrap(-Track.total * 0.35), f = Track.frame(s0, {});
-    p.place(s0, 2); p.dist = s0 - Track.total; p.prevS = p.pj.s; p.lapIdx = -1;
-    const v0 = p.P.vMax * 0.6; p.vx = Math.sin(f.th) * v0; p.vz = Math.cos(f.th) * v0;
-    $('qualy').classList.add('on'); this.render(G);
-    G.flagBanner = { txt: 'QUALIFICATIONS', cls: 'fin', until: G.time + 2 };
-    ChaseCam.snap();
-  },
-  update(G, dt) {
-    const Q = G.qualy, p = G.player; if (!Q) return;
-    Q.t += dt;
-    const d = p.dist;
-    if (Q.phase === 'out' && d >= 0) { Q.phase = 'lap'; Q.t0 = G.time; }
-    else if (Q.phase === 'lap') { Q.time = G.time - Q.t0; if (d >= Track.total) { Q.phase = 'done'; Q.time = G.time - Q.t0 - (d - Track.total) / Math.max(1, Math.hypot(p.vx, p.vz)); this.finish(G, false); return; } }
-    if (Q.t > 240) this.finish(G, true);
-    this.render(G);
-  },
-  render(G) {
-    const Q = G.qualy; if (!Q) return; const el = $('qyTxt');
-    const txt = Q.phase === 'out' ? T('Tour de lancement : prends de l\'élan !') : Q.phase === 'lap' ? T('Tour chronométré : {t}', { t: fmtTime(Q.time) }) : '';
-    if (el._t !== txt) { el._t = txt; el.textContent = txt; }
-  },
+  sec: {},                       // et la part de chaque secteur dans ce tour (3 tiers de la distance)
+  key: '',
   /* temps de référence : une IA à 100 % seule sur la piste, simulée une fois (≈ 50 ms) */
   reference(G) {
-    const key = Track.id + ':' + Phys.mode + ':' + (G.curDisc ? G.curDisc.id : '') + ':' + Diff.line.toFixed(2); if (this.ref[key]) return this.ref[key];          // lot 7 : la catégorie et le niveau comptent (avant : un stock-car servait de référence au Grand Prix sur le même circuit)
+    const key = Track.id + ':' + Phys.mode + ':' + (G.curDisc ? G.curDisc.id : '') + ':' + Diff.line.toFixed(2); this.key = key; if (this.ref[key]) return this.ref[key];          // lot 7 : la catégorie et le niveau comptent (avant : un stock-car servait de référence au Grand Prix sur le même circuit)
     const c = G.cars[1], keep = { gone: c.gone, visible: c.group.visible };
     c.gone = false; c.capV = 0; c.resetDamage(); AI.make(c, mulberry32(0x7e57), 0, false); c.ai.skill = 1; c.ai.lineK = 1; c.ai.lOff = 0; c.ai.aggr = 0.5; c.ai.react = 0; c.fuel = FUEL.tank * 0.5; c.tire = 0; c.comp = 1; c.tt = COMP[1].topt;          // sa propre graine : ce calcul (fait une fois par circuit) ne doit pas décaler le hasard de la course (plan 2027, lot 2) ; lot 7 : ces réglages étaient tombés dans ce commentaire depuis le lot 2
     const s0 = Track.wrap(-Track.total * 0.35), f = Track.frame(s0, {}); c.place(s0, 0); c.dist = s0 - Track.total; c.prevS = c.pj.s;
     const v0 = c.P.vMax * 0.6; c.vx = Math.sin(f.th) * v0; c.vz = Math.cos(f.th) * v0;
-    const R = G.race, st = R.state, rt = R.t, gt = R.goTime, gT = R.greenTime, rs = R.rsT; R.state = 'green'; R.t = 999; R.greenTime = G.time - 100; R.rsT = 0; let t0 = -1, t = 0, h = 1 / 120;          // lot 7 : pas de « prudence du départ » pour ce tour lancé (sinon la ligne de course est ignorée)
+    const R = G.race, st = R.state, rt = R.t, gt = R.goTime, gT = R.greenTime, rs = R.rsT; R.state = 'green'; R.t = 999; R.greenTime = G.time - 100; R.rsT = 0; let t0 = -1, t = 0, h = 1 / 120; const sx = [];          // lot 7 : pas de « prudence du départ » pour ce tour lancé (sinon la ligne de course est ignorée)
     const others = G.cars.filter((o) => o !== c && !o.gone); for (const o of others) o.gone = true; const mist0 = Diff.mist; Diff.mist = 0;          // lot 7 : seule en piste (avant, les voitures de la grille lui barraient la route : en karting, 98 s pour un tour de 42 s)
     for (let i = 0; i < 120 * 200 && c.dist < Track.total; i++) {
       if (i % 4 === 0) AI.control(c, h * 4, G);
       stepCar(c, h); c.dist += Track.wrapDelta(c.pj.s, c.prevS); c.prevS = c.pj.s; t += h;
       if (t0 < 0 && c.dist >= 0) t0 = t;
+      if (t0 >= 0 && sx.length < 2 && c.dist >= (sx.length + 1) * Track.total / 3) sx.push(t - t0);          // passages aux secteurs 2 et 3
     }
     for (const o of others) o.gone = false; Diff.mist = mist0;          // pas d'erreur de pilotage dans un tour de référence (ni de tirage au sort : le hasard de la course reste intact)
     R.state = st; R.t = rt; R.goTime = gt; R.greenTime = gT; R.rsT = rs;
     const ref = t0 >= 0 ? t - t0 : Track.def.lapEst; c.gone = keep.gone; c.group.visible = keep.visible; c.resetDamage();
+    const fr = ref > 0 && sx.length === 2 ? [sx[0] / ref, (sx[1] - sx[0]) / ref, (ref - sx[1]) / ref] : null;
+    this.sec[key] = fr && fr.every((x) => x > 0.12 && x < 0.6) ? fr : [1 / 3, 1 / 3, 1 / 3];
     this.ref[key] = ref; return ref;
   },
-  finish(G, skipped) {
-    const Q = G.qualy; if (!Q || Q.phase === 'over') return; Q.phase = 'over';
-    const p = G.player, rows = [], ref = this.reference(G), rng = mulberry32((G.seed || 1) ^ 0x2f6b);
-    G.cars.forEach((c, i) => { c.gone = Q.saved[i]; c.group.visible = !c.gone; }); Object.assign(p, Q.keep); p.resetDamage();
-    for (const c of G.cars) {
-      if (c.absent || c.gone) continue;
-      if (c === p) { rows.push({ c, t: skipped ? Infinity : Q.time }); continue; }
-      const sk = c.ai ? c.ai.skill : 0.6, pace = Diff.pace * (c.ai && c.ai.pace ? c.ai.pace : 1);
-      rows.push({ c, t: ref * (1 + 0.045 * (1 - sk)) / pace * (1 + (rng() - 0.5) * 0.006) });
-    }
-    rows.sort((a, b) => a.t - b.t);
-    if (skipped) {          // pas de chrono : en course rapide, la place choisie dans le menu ; sinon une place au milieu de la grille
-      const r = rows.findIndex((o) => o.c === p); const me = rows.splice(r, 1)[0], qs = G.mode === 'quick' && !G.special && Save.quick && Save.quick.last ? Save.quick.last.start | 0 : -1;
-      const slot = qs > 0 ? qs - 1 : qs === 0 ? rows.length : Math.round(CFG.race.playerSlot * (rows.length + 1) / 22);
-      rows.splice(Math.min(rows.length, Math.max(0, slot)), 0, me);
-    }
-    G.qualyRes = rows.map((o, i) => ({ id: o.c.id, name: o.c.name, num: o.c.num, t: o.t, pos: i + 1 }));
-    Rules.regrid(G, rows.map((o) => o.c));
-    $('qualy').classList.remove('on'); this.showResults(G, skipped);
-  },
-  showResults(G, skipped) {
-    if (G.wkQ != null && G.mode === 'career') Weekend.afterQualy(G);          // R4 : grille du week-end (manches simulées ensuite, pénalités)
-    const p = G.player, rows = G.qualyRes, me = rows.find((r) => r.id === 0);
-    let h = '<div class="qrow head"><b>' + T('GRILLE DE DÉPART') + '</b><span>' + (skipped ? T('qualifications passées') : T('ton temps : {t}', { t: fmtTime(me.t) })) + '</span></div>';
-    rows.forEach((r) => { h += '<div class="qrow' + (r.id === 0 ? ' me' : '') + '"><b>' + r.pos + '</b><span>#' + r.num + ' ' + (r.id === 0 ? T('Toi') : r.name) + '</span><em>' + (isFinite(r.t) ? fmtTime(r.t) : '—') + '</em></div>'; });          // toute la grille (la liste défile)
-    $('qrList').innerHTML = h; $('qres').classList.add('on'); G.qresOpen = true;
-  },
+  /* part de chaque secteur dans un tour de référence (somme 1) */
+  split(G) { this.reference(G); return this.sec[this.key] || [1 / 3, 1 / 3, 1 / 3]; },
   go(G) {
     $('qres').classList.remove('on'); G.qresOpen = false; G.qualy = null; const R = G.race; R.state = 'grid'; R.t = 0;
     // tout le monde à l'arrêt sur sa case (avant : les IA pouvaient partir pendant l'écran de la grille et arrivaient lancées aux feux)

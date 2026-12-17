@@ -64,10 +64,9 @@
       setTxt('mode', single && d > 0 && d < 160 ? T('DÉPART DANS {d} m', { d: Math.max(0, Math.round(d - 60)) }) : T(R.formation || this.startMode === 'rollform' ? 'TOUR DE FORMATION' : 'TOUR DE LANCEMENT'));
       if (md) { md.classList.remove('yel'); md.classList.add('form'); } if (ff) ff.classList.remove('on');
     } else if (md && md.classList.contains('form')) md.classList.remove('form');
-    if (R.state === 'qualy' && Q) {
-      setTxt('mode', T('QUALIFICATIONS'));
-      setTxt('lapNo', T(Q.phase === 'out' ? 'TOUR DE LANCEMENT' : Q.phase === 'lap' ? 'TOUR CHRONOMÉTRÉ' : 'QUALIFICATIONS'));
-      setTxt('lapCur', Q.phase === 'lap' ? fmtTime(Q.time) : '0:00.0'); setTxt('posN', 'Q'); setTxt('posT', '');
+    if (R.state === 'qualy' && Q && Q.me) {          // partie (Q1, Q2…), tour de sortie ou chronométré, place provisoire (js/15zzy-qualifs.js)
+      const h = Qualy.hud(this);
+      setTxt('mode', h.mode); setTxt('lapNo', h.lap); setTxt('lapCur', h.cur); setTxt('posN', h.pos); setTxt('posT', h.of);
       if (md) md.classList.remove('yel'); if (ff) ff.classList.remove('on');
     }
   };

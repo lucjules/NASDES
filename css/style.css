@@ -345,6 +345,41 @@ body.replay #speedfx,body.photo #speedfx{display:none}
 #qres h2{margin:0 0 8px;font-style:italic;color:var(--accent)}#qrList{overflow:auto;min-height:0}
 .qrow{display:flex;gap:10px;align-items:center;padding:4px 6px;border-radius:8px;font-size:14px}.qrow b{width:1.8em;text-align:right}.qrow span{flex:1}.qrow em{font-style:normal;opacity:.85;font-variant-numeric:tabular-nums}
 .qrow.head{justify-content:space-between;font-size:13px;opacity:.9}.qrow.head span{text-align:right}.qrow.me{background:rgba(255,196,0,.22)}
+/* qualifications en direct, façon télé (js/15zzy-qualifs.js) : bandeau, secteurs, tour de classement, écran des éliminés, résultats */
+#qualy{flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 16px);row-gap:5px;gap:8px;padding:5px 6px 5px 6px}
+#qualy #qySeg{background:var(--accent);color:#0b1020;padding:2px 9px;border-radius:7px;letter-spacing:.04em}
+#qyClock{min-width:3.1em;text-align:center;font-variant-numeric:tabular-nums;font-size:16px}#qyClock.end{color:#ff5a5f}
+#qyTxt{min-width:5.4em;font-variant-numeric:tabular-nums;font-weight:700}
+#qySec{display:flex;gap:3px}
+#qySec i{font-style:normal;min-width:5.2em;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.1);font-size:12px;text-align:center;font-variant-numeric:tabular-nums;opacity:.8}
+#qySec i.ob,#qySec i.pb,#qySec i.sl,#qySec i.bad{opacity:1;color:#fff}
+#qySec i.ob{background:#8e3fd8}#qySec i.pb{background:#1f9d55}#qySec i.sl{background:#c8343b}#qySec i.bad{background:#555b66;text-decoration:line-through}
+#qySec i.run{opacity:1;box-shadow:inset 0 -3px 0 #ffd23f}
+#qyDelta{min-width:6.6em;text-align:center;font-variant-numeric:tabular-nums;font-size:13px}#qyDelta.g{color:#38e07b}#qyDelta.r{color:#ff6b6b}
+body.touch #qualy{top:calc(50px + env(safe-area-inset-top,0px));gap:6px;padding:4px 5px}          /* sous les boutons pause, caméra, plein écran */
+body.touch #qyTxt{display:none}body.touch #qyClock{font-size:14px;min-width:2.8em}body.touch #qyDelta{min-width:5.4em;font-size:12px}
+body.touch #qySec i{min-width:3.9em;font-size:11px;padding:2px 3px}
+#tower .hd.qh{font-size:11px;opacity:1;letter-spacing:.06em;pointer-events:none}#tower .hd.qh span{background:var(--accent);color:#0b1020;border-radius:4px;padding:0 5px;font-weight:900}#tower .hd.qh b{font-variant-numeric:tabular-nums}
+#tower .row.q .rn{width:8px;font-size:8px;color:#ffd23f;text-align:center}
+#tower .row.q.ko{box-shadow:inset 3px 0 0 #ff5a5f;background:rgba(255,90,95,.14)}
+#tower .row.q.el{opacity:.45}
+#tower .row.q.pb em{color:#38e07b;opacity:1}#tower .row.q.ob em{color:#c77dff;opacity:1}
+#tower .row.q.pb{background:rgba(56,224,123,.14)}#tower .row.q.ob{background:rgba(199,125,255,.2)}
+#tower .cut{height:2px;background:#ff5a5f;margin:2px 0}
+#tower .elh{font-size:9px;letter-spacing:.1em;opacity:.6;margin-top:3px}
+#qBreak{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:none;z-index:7;width:min(400px,92vw);max-height:62vh;overflow:auto;background:rgba(10,14,26,.93);border:2px solid rgba(255,255,255,.18);border-radius:14px;padding:12px 14px;font-weight:700}
+#qBreak.on{display:block}
+body.touch #qBreak{top:calc(94px + env(safe-area-inset-top,0px));max-height:calc(100vh - 104px);padding:9px 12px}
+#qBreak h3{margin:0 0 4px;font-style:italic;color:var(--accent);letter-spacing:.06em}
+#qBreak p{margin:0 0 8px}#qBreak p.ok{color:#38e07b}#qBreak p.ko{color:#ff6b6b}
+#qBreak .qrow{font-size:13px;padding:2px 6px}
+#qBreak .bar{height:3px;border-radius:2px;background:rgba(255,255,255,.12);margin:8px 0}#qBreak .bar i{display:block;height:100%;background:var(--accent);border-radius:2px}
+#qBreak .btn{margin:0 auto;display:block;width:max-content}
+#qres .qnote{margin:4px 0 8px;padding:7px 9px;border-radius:9px;background:rgba(255,138,0,.16);border:1px solid rgba(255,138,0,.5);font-size:13px;line-height:1.35}
+#qres .qsep{font-size:11px;letter-spacing:.08em;opacity:.65;margin:8px 6px 2px;text-transform:uppercase}
+#qres .qrow .gp{min-width:4.2em;text-align:right;opacity:.7;font-variant-numeric:tabular-nums}
+#qres .qrow .gr{min-width:4.6em;text-align:right;color:#ffb347;font-weight:700}
+#qres .qrow.pole em{color:#c77dff;opacity:1}
 #pitgame{position:fixed;left:50%;top:22%;transform:translateX(-50%);width:min(420px,86vw);display:none;flex-direction:column;align-items:center;gap:6px;padding:10px 14px;border-radius:14px;background:rgba(10,14,26,.88);z-index:6;font-weight:800}
 #pitgame.on{display:flex}#pitgame small{opacity:.75;font-weight:600}
 #pgBar{position:relative;width:100%;height:18px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}

@@ -97,15 +97,26 @@ const Classement = (() => {
       (M.tyres ? '<small class="y" style="color:' + cp.col + '">' + letter(c) + '<sub>' + tyreAge(c) + '</sub></small><small class="s">' + (c.pitStops || '') + '</small>' : '') +
       '<small class="x ' + sc + '">' + st + '</small></div>';
   }
-  function qualyHtml(G) {
-    const Q = G.qualy, p = G.player;
-    const t = Q.phase === 'lap' ? fmtTime(Q.time) : Q.phase === 'out' ? T('lancement') : '—';
-    return '<div class="row"><b>Q</b><i style="background:#ffd23f"></i><span>' + T('QUALIFS') + '</span><em>' + T('seul en piste') + '</em></div>' +
-      '<div class="row me"><b>' + (p.rank || '–') + '</b><i style="background:' + hex6(p.color) + '"></i><span>' + esc(p.tag) + '</span><em>' + t + '</em></div>';
+  /* qualifications, façon télé (Qualy.board, js/15zzy-qualifs.js) : la partie en cours (chrono, ligne d'élimination, tour lancé en cours ●,
+     amélioration en vert, meilleur temps en violet), puis les éliminés en gris */
+  function qualyHtml(G, el) {
+    const B = Qualy.board(G), p = G.player; if (!B) return '';
+    const n = B.rows.length, pi = B.rows.findIndex((r) => r.c === p), idx = pick(n, rowsFit(G, el), pi, -1);
+    let h = '<div class="hd qh"><span>' + esc(B.name) + '</span><b>' + B.clock + '</b></div>', prev = -1, elSaid = false;
+    for (const i of idx) {
+      const r = B.rows[i], c = r.c;
+      if (i > prev + 1) h += '<div class="gap"></div>';
+      else if (B.keep && i === B.keep && !r.el) h += '<div class="cut"></div>';
+      if (r.el && !elSaid) { elSaid = true; h += '<div class="elh">' + T('ÉLIMINÉS') + '</div>'; }
+      h += '<div class="row q' + (c === p ? ' me' : '') + (r.ko ? ' ko' : '') + (r.el ? ' el' : '') + (r.fl ? ' ' + r.fl : '') + '"><b>' + r.pos + '</b><i style="background:' + hex6(c.color) + '"></i>' +
+        '<small class="n">' + c.num + '</small><span>' + esc(c.tag) + '</span><small class="rn">' + (r.run ? '●' : '') + '</small><em>' + r.txt + '</em></div>';
+      prev = i;
+    }
+    return h;
   }
   function tower(G) {
     const R = G.race, el = $('tower'); if (!el) return;
-    if (R.state === 'qualy' && G.qualy) { el.classList.remove('nt'); put(el, qualyHtml(G)); return; }
+    if (R.state === 'qualy' && G.qualy) { el.classList.add('nt'); put(el, qualyHtml(G, el)); return; }
     if (!R.gridSet && R.state !== 'menu') { for (const c of G.order) c.grid = c.rank; R.gridSet = true; }        // place de départ (après les qualifications, le cas échéant)
     const o = G.order, n = o.length, p = G.player, rv = G.mode === 'career' && G.career ? G.career.rival : -1, iv = ivOn(G), M = marks(G, o);
     let max = rowsFit(G, el); if (G.profile.opt.tower === 1) max = Math.min(max, 8);

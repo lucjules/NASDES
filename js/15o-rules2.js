@@ -1,7 +1,7 @@
 'use strict';
 /* =====================================================================
    9q. RÈGLES ET COURSE (OVALIA 3 · lot 3)
-   drapeau rouge · limites de piste · qualifications au choix (un tour, séance de 3 tours, élimination en 3 parties) ·
+   drapeau rouge · limites de piste · (qualifications au choix : js/15zzy-qualifs.js) ·
    week-end sprint (carrière) · lest des vainqueurs et grille inversée (options) · gommes choisies à l'approche des stands ·
    embrayage au départ arrêté (option, boîte manuelle) · ordres d'équipe · IA adaptative · erreurs de l'IA réglables ·
    pneus détaillés en Simulation (3 zones de température, grainage).
@@ -67,62 +67,7 @@ Object.assign(Game, {
 });
 Rules.WHY.limits = 'limites de piste';
 
-/* ---------- qualifications au choix ---------- */
-{
-  const N_SESSION = 3;
-  const koTimes = (G, stage) => {           // temps des IA pour une partie d'élimination (bruit propre à la partie)
-    const Q = G.qualy; Q.ko = Q.ko || {}; if (Q.ko[stage]) return Q.ko[stage];
-    const ref = Qualy.reference(G), rng = mulberry32(((G.seed || 1) ^ 0x2f6b) + stage * 7919), m = new Map();
-    for (const c of G.cars) { if (c.absent || c === G.player || Q.saved[c.idx]) continue; const sk = c.ai ? c.ai.skill : 0.6, pace = Diff.pace * (c.ai && c.ai.pace ? c.ai.pace : 1); m.set(c, ref * (1 + 0.045 * (1 - sk)) / pace * (1 + (rng() - 0.5) * 0.01) * (1 - 0.002 * stage)); }
-    return (Q.ko[stage] = m);
-  };
-  const cutoffs = (n) => Weekend.cutoffs(n);          // R4 : une seule règle (15zze-weekend.js)
-  /* rang du joueur dans la partie : parmi ceux encore en lice */
-  function koPlace(G, stage, myT) {
-    const Q = G.qualy, all = [...koTimes(G, 1).keys()], n = all.length + 1, cut = cutoffs(n);
-    let pool = all;
-    for (let s = 1; s < stage; s++) { const tm = koTimes(G, s), keep = s === 1 ? cut.q2 : cut.q3; pool = [...pool, G.player].sort((a, b) => (a === G.player ? Q.stageT[s] : tm.get(a)) - (b === G.player ? Q.stageT[s] : tm.get(b))).slice(0, keep).filter((c) => c !== G.player); }
-    const tm = koTimes(G, stage), rank = pool.filter((c) => tm.get(c) < myT).length + 1, size = pool.length + 1;
-    const keep = stage === 1 ? cut.q2 : stage === 2 ? cut.q3 : size;
-    return { rank, size, through: rank <= keep };
-  }
-  Qualy.update = function (G, dt) {
-    const Q = G.qualy, p = G.player; if (!Q) return; const fmt = Qualy.fmt(G);
-    Q.t += dt; const d = p.dist, v = Math.max(1, Math.hypot(p.vx, p.vz));
-    if (Q.phase === 'out' && d >= 0) { Q.phase = 'lap'; Q.t0 = G.time; Q.n = 0; Q.best = Infinity; Q.stage = 1; Q.stageT = {}; }
-    else if (Q.phase === 'lap') {
-      Q.time = G.time - Q.t0;
-      if (d >= (Q.n + 1) * Track.total) {
-        const over = (d - (Q.n + 1) * Track.total) / v, lap = G.time - Q.t0 - over; Q.n++; Q.best = Math.min(Q.best, lap); Q.t0 = G.time - over;
-        if (fmt === 0 || (fmt === 1 && Q.n >= N_SESSION)) { Q.phase = 'done'; Q.time = Q.best; this.finish(G, false); return; }
-        if (fmt === 1) G.toast(T('Tour {n}/{m} : {t} · meilleur {b}', { n: Q.n, m: N_SESSION, t: fmtTime(lap), b: fmtTime(Q.best) }), 2400);
-        if (fmt === 2) {
-          Q.stageT[Q.stage] = lap; const k = koPlace(G, Q.stage, lap);
-          if (!k.through || Q.stage === 3) { Q.phase = 'done'; Q.time = lap; this.finish(G, false); return; }
-          G.flagBanner = { txt: T('Q{s} : P{r}, QUALIFIÉ', { s: Q.stage, r: k.rank }), cls: 'go', until: G.time + 2.2 }; Q.stage++; Q.best = Infinity;
-        }
-      }
-    }
-    if (Q.t > (fmt === 0 ? 240 : 600)) this.finish(G, true);
-    this.render(G);
-  };
-  const rd = Qualy.render; Qualy.render = function (G) {
-    const Q = G.qualy, fmt = Qualy.fmt(G); if (!Q || Q.phase !== 'lap' || !fmt) return rd.call(this, G);
-    const el = $('qyTxt'), txt = fmt === 1 ? T('Séance : tour {n}/{m} · {t}', { n: Q.n + 1, m: N_SESSION, t: fmtTime(Q.time) }) + (isFinite(Q.best) ? ' · ' + T('meilleur {b}', { b: fmtTime(Q.best) }) : '') : T('Élimination · Q{s} : {t}', { s: Q.stage, t: fmtTime(Q.time) });
-    if (el._t !== txt) { el._t = txt; el.textContent = txt; }
-  };
-  const fin = Qualy.finish; Qualy.finish = function (G, skipped) {
-    const Q = G.qualy, fmt = Qualy.fmt(G); if (!Q || Q.phase === 'over' || fmt !== 2 || skipped || !Q.stageT || !Q.stageT[1]) return fin.call(this, G, skipped);
-    Q.phase = 'over'; const p = G.player;
-    G.cars.forEach((c, i) => { c.gone = Q.saved[i]; c.group.visible = !c.gone; }); Object.assign(p, Q.keep); p.resetDamage();
-    const all = [...koTimes(G, 1).keys(), p], n = all.length, cut = cutoffs(n), tOf = (c, s) => (c === p ? (Q.stageT[s] != null ? Q.stageT[s] : Infinity) : koTimes(G, s).get(c));
-    const s1 = all.slice().sort((a, b) => tOf(a, 1) - tOf(b, 1)), pool2 = s1.slice(0, cut.q2), out1 = s1.slice(cut.q2);
-    const s2 = pool2.slice().sort((a, b) => tOf(a, 2) - tOf(b, 2)), pool3 = s2.slice(0, cut.q3), out2 = s2.slice(cut.q3);
-    const s3 = pool3.slice().sort((a, b) => tOf(a, 3) - tOf(b, 3)), rows = [...s3.map((c) => ({ c, t: tOf(c, 3) })), ...out2.map((c) => ({ c, t: tOf(c, 2) })), ...out1.map((c) => ({ c, t: tOf(c, 1) }))];
-    G.qualyRes = rows.map((o, i) => ({ id: o.c.id, name: o.c.name, num: o.c.num, t: o.t, pos: i + 1 }));
-    Rules.regrid(G, rows.map((o) => o.c)); $('qualy').classList.remove('on'); this.showResults(G, false);
-  };
-}
+/* (qualifications au choix, séance de 3 tours et élimination : remplacées par la séance en direct, js/15zzy-qualifs.js) */
 
 /* ---------- branchements ---------- */
 {
@@ -152,7 +97,6 @@ Rules.WHY.limits = 'limites de piste';
     if (p._spinT > 0) { p._spinT -= dt; const k = Math.exp(-1.6 * dt); p.vx *= k; p.vz *= k; }
     this.pitPicker();
   };
-  /* qualifications au choix : la grille arrive des formats 1 et 2 par la même fonction */
   /* week-end sprint : R4, moteur du week-end (15zze-weekend.js) ; les surcouches Rules.laps, Career.record et beginRace sont retirées */
   G.rulesStart = function () {          // R8 : appelé par Game.startRace
     const cr = this.mode === 'career' && this.career;

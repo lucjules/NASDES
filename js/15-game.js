@@ -41,7 +41,7 @@ const Game = {
     const raw = { steer: 0, thr: 0, brk: 0 }, assisted = { steer: 0, thr: 0, brk: 0 };
     this.playerCtrl = (car, dt) => {
       const R = this.race;
-      if (R.state === 'menu' || R.state === 'grid' || R.state === 'countdown' || (R.state === 'qualy' && this.qualy && this.qualy.phase === 'over')) { car.thr = 0; car.brk = 0; car.steer = 0; Assist.reset(); return; }   // départ verrouillé (et pendant l'écran de la grille après les qualifications)
+      if (R.state === 'menu' || R.state === 'grid' || R.state === 'countdown' || (R.state === 'qualy' && this.qualy && (this.qualy.phase === 'over' || this.qualy.phase === 'break'))) { car.thr = 0; car.brk = 0; car.steer = 0; Assist.reset(); return; }   // départ verrouillé (et pendant l'écran de la grille après les qualifications)
       const I = Input.state;
       raw.steer = I.steer; raw.brk = I.brake; raw.thr = (this.profile.opt.autogas || (this.profile.opt.onehand && I.touch)) && !I.brake ? 1 : I.throttle;
       Assist.apply(car, raw, dt || 1 / 60, assisted);

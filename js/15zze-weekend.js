@@ -31,29 +31,29 @@ const Weekend = (() => {
   };
   /* ---------- séances ---------- */
   const fp = (n) => ({ k: 'fp', n: n || 1 });
-  const q = (f, o) => Object.assign({ k: 'q', f }, o || {});        // f : one (un tour) · two (deux rondes, ovale) · sess (séance) · grp (groupes) · ko (Q1 Q2 Q3)
+  const q = (f, o) => Object.assign({ k: 'q', f }, o || {});        // f : format des qualifications (QPLAN plus bas) : ko (Q1 Q2 Q3) · fast (Q1, Fast 12, Fast 6) · hp (Q1 puis hyperpole) · two (deux manches d'un tour) · one (un tour)
   const run = (k, o) => Object.assign({ k }, o || {});              // sprint · prefinal · race (jouables) ; heats · lcq · duels · survival · freestyle (simulées)
   const RACE = run('race');
   /* ---------- formats par discipline ---------- */
   const FORMATS = {
     gp: { pts: 'gp', dnf: 0, parc: true, twoComp: true, gridPen: true, ses: [fp(3), q('ko'), RACE],
       sprint: { every: 4, at: 2, ses: [fp(1), q('ko', { tag: 'sq' }), run('sprint', { pts: 'sprint8', dist: 0.33 }), q('ko'), RACE] } },
-    freg: { pts: 'gp', dnf: 0, parc: true, ses: [fp(1), q('sess'), run('sprint', { pts: 'freg', dist: 0.6, rev: 10 }), RACE] },
-    fe: { pts: 'gp', dnf: 0, parc: true, ses: [fp(2), q('grp'), RACE] },
-    gt: { pts: 'gp', dnf: 0, ses: [fp(2), q('sess'), RACE], sprint: { every: 4, at: 2, ses: [fp(1), q('sess'), run('sprint', { pts: 'gp', dist: 0.5 }), RACE] } },
-    proto: { pts: 'gp', dnf: 0, endu: true, ses: [fp(2), q('sess'), RACE] },
-    hyper: { pts: 'gp', dnf: 0, endu: true, ses: [fp(3), q('sess', { tag: 'hp' }), RACE], sprint: { every: 4, at: 2, ses: [fp(1), q('sess'), run('sprint', { pts: 'gp', dist: 0.5 }), RACE] } },
-    indy: { pts: 'indy', dnf: 'class', ses: [fp(2), q('two'), RACE], sprint: { every: 4, at: 2, ses: [fp(1), q('two'), run('sprint', { pts: 'sprint8', dist: 0.35 }), RACE] } },
+    freg: { pts: 'gp', dnf: 0, parc: true, ses: [fp(1), q('ko'), run('sprint', { pts: 'freg', dist: 0.6, rev: 10 }), RACE] },
+    fe: { pts: 'gp', dnf: 0, parc: true, ses: [fp(2), q('ko'), RACE] },
+    gt: { pts: 'gp', dnf: 0, ses: [fp(2), q('hp'), RACE], sprint: { every: 4, at: 2, ses: [fp(1), q('hp'), run('sprint', { pts: 'gp', dist: 0.5 }), RACE] } },
+    proto: { pts: 'gp', dnf: 0, endu: true, ses: [fp(2), q('hp'), RACE] },
+    hyper: { pts: 'gp', dnf: 0, endu: true, ses: [fp(3), q('hp', { tag: 'hp' }), RACE], sprint: { every: 4, at: 2, ses: [fp(1), q('hp'), run('sprint', { pts: 'gp', dist: 0.5 }), RACE] } },
+    indy: { pts: 'indy', dnf: 'class', ses: [fp(2), q('fast'), RACE], sprint: { every: 4, at: 2, ses: [fp(1), q('fast'), run('sprint', { pts: 'sprint8', dist: 0.35 }), RACE] } },
     stock: { pts: 'cup', dnf: 'class', stages: true, playoffs: true, ses: [fp(1), q('two'), RACE] },
     truck: { pts: 'cup', dnf: 'class', stages: true, playoffs: true, ses: [fp(1), q('two'), RACE] },
-    retro: { pts: 'cup', dnf: 'class', ses: [fp(1), q('one'), RACE] },          // R14 : pas de manches à points (elles datent de 2017)
-    late: { pts: 'cup', dnf: 'class', ses: [fp(1), q('one'), run('heats', { n: 2 }), RACE] },
+    retro: { pts: 'cup', dnf: 'class', ses: [fp(1), q('two'), RACE] },          // R14 : pas de manches à points (elles datent de 2017)
+    late: { pts: 'cup', dnf: 'class', ses: [fp(1), q('two'), run('heats', { n: 2 }), RACE] },
     legends: { pts: 'cup', dnf: 'class', ses: [fp(1), run('heats', { n: 2 }), RACE] },
-    kart: { pts: 'kart', dnf: 0, ses: [fp(1), q('sess'), run('heats', { n: 3 }), run('prefinal', { dist: 0.5 }), RACE] },
+    kart: { pts: 'kart', dnf: 0, ses: [fp(1), q('ko'), run('heats', { n: 3 }), run('prefinal', { dist: 0.5 }), RACE] },
     mower: { pts: 'kart', dnf: 0, ses: [fp(1), run('heats', { n: 2 }), RACE] },
-    dirt: { pts: 'dirt', dnf: 'class', ses: [fp(1), q('one'), run('heats', { n: 3 }), run('lcq', { keep: 4 }), RACE] },
-    sprint: { pts: 'dirt', dnf: 'class', ses: [fp(1), q('one'), run('heats', { n: 3 }), run('lcq', { keep: 4 }), RACE] },
-    midget: { pts: 'dirt', dnf: 'class', ses: [fp(1), q('one'), run('heats', { n: 3 }), run('lcq', { keep: 4 }), RACE] },
+    dirt: { pts: 'dirt', dnf: 'class', ses: [fp(1), q('two'), run('heats', { n: 3 }), run('lcq', { keep: 4 }), RACE] },
+    sprint: { pts: 'dirt', dnf: 'class', ses: [fp(1), q('two'), run('heats', { n: 3 }), run('lcq', { keep: 4 }), RACE] },
+    midget: { pts: 'dirt', dnf: 'class', ses: [fp(1), q('two'), run('heats', { n: 3 }), run('lcq', { keep: 4 }), RACE] },
     smod: { pts: 'dirt', dnf: 'class', ses: [fp(1), run('heats', { n: 3 }), run('lcq', { keep: 4 }), RACE] },
     rx: { pts: 'rx', dnf: 0, ses: [fp(1), run('heats', { n: 4, tag: 'rxq' }), run('prefinal', { dist: 0.6, tag: 'semi' }), RACE] },
     drift: { pts: 'drift', dnf: 0, ses: [fp(1), run('dq'), run('duels')] },
@@ -66,9 +66,12 @@ const Weekend = (() => {
   /* week-end sprint : une manche sur quatre (la 3e, la 7e…), jamais la dernière */
   const isSprint = (cat, round, nRounds) => { const f = fmtOf(cat); return !!(f.sprint && round % f.sprint.every === f.sprint.at && (nRounds == null || round < nRounds - 1)); };
   function program(cat, round, nRounds) { const f = fmtOf(cat), sp = isSprint(cat, round, nRounds); return (sp ? f.sprint.ses : f.ses).map((s, i) => Object.assign({ i, sprintWk: sp }, s)); }
-  /* format des qualifications pour Qualy (15c-rules.js, 15o-rules2.js) : 0 un tour · 1 séance de 3 tours · 2 élimination Q1/Q2/Q3 */
-  const QFMT = { one: 0, two: 0, sess: 1, grp: 1, ko: 2 };
-  function qualyFmt(cat) { const s = fmtOf(cat).ses.find((x) => x.k === 'q'); return s ? QFMT[s.f] : -1; }
+  /* format des qualifications (la séance en direct : js/15zzy-qualifs.js ; simulée : simQualy) : les parties, dans l'ordre ; QLAPS : tours
+     chronométrés par partie (0 : autant que le chrono le permet ; ovales et terre : un seul, seul en piste) */
+  const QPLAN = { ko: ['Q1', 'Q2', 'Q3'], fast: ['Q1', 'FAST 12', 'FAST 6'], hp: ['Q1', 'HYPERPOLE'], two: ['MANCHE 1', 'MANCHE 2'], one: ['TOUR LANCÉ'] };
+  const QLAPS = { two: 1, one: 1 };
+  const qCode = (f) => (QPLAN[f] ? f : f === 'sess' || f === 'grp' ? 'ko' : 'one');          // anciens codes (séance, groupes) : élimination
+  function qualyCode(cat) { const s = fmtOf(cat).ses.find((x) => x.k === 'q'); return s ? s.f : null; }
   /* points d'une place : kind = race · sprint · stage ; les abandons : 0, ou classés après les arrivants selon la série */
   function points(cat, kind, rank, out) {
     const f = fmtOf(cat), sp = kind === 'sprint' ? (f.sprint && f.sprint.ses.find((s) => s.k === 'sprint') || f.ses.find((s) => s.k === 'sprint') || {}).pts : null;
@@ -80,27 +83,25 @@ const Weekend = (() => {
   /* seuils de l'élimination en 3 parties (15o-rules2.js lit cette règle) : 10 voitures en Q3, les autres éliminées à parts égales en Q1 et Q2
      (20 → 15/10, 22 → 16/10) ; petit plateau : 27 % éliminés à chaque partie */
   const cutoffs = (n) => { if (n >= 14) { const o = Math.floor((n - 10) / 2); return { q2: n - o, q3: 10 }; } const o1 = Math.max(1, Math.floor(n * 0.27)); return { q2: n - o1, q3: n - 2 * o1 }; };
+  /* qualifiés de chaque partie (sauf la dernière) pour un plateau de n voitures : Fast 12 et Fast 6 (IndyCar), 10 en hyperpole et en 2e manche ;
+     petit plateau : à peu près la moitié, puis le quart */
+  function qKeeps(f, n) {
+    const c = qCode(f);
+    if (c === 'ko') { const k = cutoffs(n); return [k.q2, k.q3]; }
+    if (c === 'fast') return n >= 18 ? [12, 6] : [Math.max(3, Math.round(n * 0.6)), Math.max(2, Math.round(n * 0.3))];
+    if (c === 'hp' || c === 'two') return [n >= 14 ? 10 : Math.max(2, Math.round(n / 2))];
+    return [];
+  }
 
   /* ---------- simulation ---------- *
      field : [{ id, sk (0..1), pace (≈1), aggr (0..1) }] ; ref : temps d'un tour de référence (s) ; rng : tirage déterministe */
   const lapOf = (c, ref, rng, spread) => ref * (1 + 0.045 * (1 - c.sk)) / (c.pace || 1) * (1 + (rng() - 0.5) * (spread || 0.006));
   const byT = (a, b) => a.t - b.t;
-  function simQualy(f, field, ref, rng) {
-    const one = (c) => ({ c, t: lapOf(c, ref, rng) });
-    if (f === 'one') return field.map(one).sort(byT);
-    if (f === 'sess') return field.map((c) => ({ c, t: Math.min(lapOf(c, ref, rng), lapOf(c, ref, rng), lapOf(c, ref, rng)) })).sort(byT);
-    if (f === 'two') {          // ovale : tout le monde un tour, les 10 meilleurs repartent pour une 2e ronde qui fixe les 10 premières places
-      const r1 = field.map(one).sort(byT), top = r1.slice(0, Math.min(10, r1.length)).map((o) => one(o.c)).sort(byT);
-      return top.concat(r1.slice(top.length));
-    }
-    if (f === 'grp') {          // deux groupes ; les 4 meilleurs de chaque groupe en duels (on garde le meilleur temps du duel)
-      const A = [], B = []; field.forEach((c, i) => (i % 2 ? B : A).push(one(c))); A.sort(byT); B.sort(byT);
-      const k = Math.min(4, A.length, B.length), duel = A.slice(0, k).concat(B.slice(0, k)).map((o) => ({ c: o.c, t: Math.min(o.t, lapOf(o.c, ref, rng)) })).sort(byT);
-      const rest = A.slice(k).concat(B.slice(k)).sort(byT); return duel.concat(rest);
-    }
-    // ko : Q1 tout le monde, Q2 et Q3 les rescapés ; la grille : Q3, puis les éliminés de Q2, puis ceux de Q1
-    const n = field.length, cut = cutoffs(n), s1 = field.map(one).sort(byT), s2 = s1.slice(0, cut.q2).map((o) => one(o.c)).sort(byT), s3 = s2.slice(0, cut.q3).map((o) => one(o.c)).sort(byT);
-    return s3.concat(s2.slice(cut.q3), s1.slice(cut.q2));
+  function simQualy(f, field, ref, rng) {          // toutes les parties : chacun garde son meilleur tour de la partie ; la grille : la dernière partie, puis les éliminés (les plus tardifs d'abord)
+    const c = qCode(f), runs = QLAPS[c] || 2, best = (x) => { let t = Infinity; for (let k = 0; k < runs; k++) t = Math.min(t, lapOf(x, ref, rng)); return { c: x, t }; };
+    let pool = field.map(best).sort(byT); const out = [];
+    for (const k of qKeeps(c, field.length)) { if (!(k >= 1 && k < pool.length)) break; out.unshift(pool.slice(k)); pool = pool.slice(0, k).map((o) => best(o.c)).sort(byT); }
+    return pool.concat(...out);
   }
   /* une course : temps total = tours × tour + écarts du départ ; abandon possible (taux par discipline) */
   const DNF = { derby: 0.5, monster: 0.12, rx: 0.08, drift: 0, kart: 0.05, mower: 0.05, dirt: 0.08, sprint: 0.1, midget: 0.08, smod: 0.08 };
@@ -182,7 +183,7 @@ const Weekend = (() => {
   /* noms des séances (affichage) */
   const NAMES = { fp: 'Essais libres', q: 'Qualifications', sq: 'Qualifications sprint', hp: 'Qualifications et hyperpole', sprint: 'Course sprint', prefinal: 'Préfinale', semi: 'Demi-finales', race: 'Course',
     heats: 'Manches qualificatives', rxq: 'Manches qualificatives (4)', mrace: 'Courses à élimination', lcq: 'Repêchage', dq: 'Qualifications notées', duels: 'Duels', survival: 'Manches de survie', freestyle: 'Freestyle noté' };
-  const QNAMES = { one: 'un tour lancé', two: 'deux rondes (les 10 meilleurs en 2e ronde)', sess: 'séance, meilleur tour', grp: 'deux groupes puis duels', ko: 'élimination Q1, Q2, Q3' };
+  const QNAMES = { one: 'un tour lancé', two: 'deux manches d\'un tour (les 10 meilleurs en 2e manche)', hp: 'Q1 puis hyperpole (les 10 meilleurs)', fast: 'Q1, Fast 12 puis Fast 6', ko: 'élimination Q1, Q2, Q3', sess: 'élimination Q1, Q2, Q3', grp: 'élimination Q1, Q2, Q3' };
   const name = (s) => T(NAMES[s.tag] || NAMES[s.k] || s.k) + (s.k === 'fp' && s.n > 1 ? ' (' + s.n + ')' : '');
   /* jouables au volant : essais, qualifications, course sprint, course (et les duels du drift, joués comme la course) ; le reste est simulé */
   const playable = (s) => s.k === 'fp' || s.k === 'q' || !!RUN[s.k];
@@ -277,15 +278,18 @@ const Weekend = (() => {
   }
   /* après les qualifications jouées (Qualy.showResults) : la grille est gardée, les manches suivantes simulées, les pénalités appliquées */
   function afterQualy(G) {
-    const cr = G.career, w = state(cr), i = G.wkQ; G.wkQ = null; if (i == null || w.done.includes(i)) return;
+    const cr = G.career, w = state(cr), i = G.wkQ, f = fmtOf(cr.cat); G.wkQ = null; if (i == null || w.done.includes(i)) return;
     w.done.push(i); w.grid = G.qualyRes.map((r) => r.id); w.res[i] = G.qualyRes.findIndex((r) => r.id === 0) + 1;
     Pilote.afterQualy(cr, w.res[i], G.qualyRes.findIndex((r) => r.id === Pilote.mateOf(cr)) + 1);          // R5 : duel de qualifications avec le coéquipier, poles
     if (fmtOf(cr.cat).parc) w.parc = 1;
     const r = runIdx(cr); for (let j = nextIdx(cr), k = 0; j < r && k < 20; j = nextIdx(cr), k++) simSession(G, j);
-    const before = G.qualyRes.slice(), t = new Map(before.map((o) => [o.id, o.t])), ids = gridIds(cr, w.grid);
+    const ids = gridIds(cr, w.grid), s = prog(cr)[r];
     applyGrid(G);
-    G.qualyRes = ids.map((id, k) => { const c = G.cars[id]; return { id, name: c.name, num: c.num, t: t.has(id) ? t.get(id) : Infinity, pos: k + 1 }; });
-    if (w.pen[0] && prog(cr)[r] && prog(cr)[r].k === 'race') G.toast(T('Pénalité : {n} places sur la grille (moteur changé)', { n: w.pen[0] }), 3000);
+    /* le classement des qualifications reste tel quel (avant : il était remplacé par la grille de la course, inversée pour le sprint de la
+       formule régionale, avec les temps des qualifications : le plus rapide paraissait 10e) ; la grille et son explication à part */
+    G.qualyGrid = ids;
+    G.qualyNote = s && s.rev ? T('{s} : les {n} premiers des qualifications partent dans l\'ordre inverse.', { s: name(s), n: s.rev }) : s && s.k === 'race' && f.gridPen && Object.keys(w.pen).some((id) => w.pen[id] > 0) ? T('Pénalités de grille (moteurs changés) appliquées.') : '';
+    if (w.pen[0] && s && s.k === 'race') G.toast(T('Pénalité : {n} places sur la grille (moteur changé)', { n: w.pen[0] }), 3000);
   }
   /* avant Career.record : moteurs cassés → pénalité de grille à la manche suivante (séries qui en ont) */
   function beforeRecord(G, cr, kind) {
@@ -313,7 +317,7 @@ const Weekend = (() => {
     const res = {}; if (w.res && typeof w.res === 'object') for (const k of Object.keys(w.res).slice(0, 12)) res[I(+k, 0, 11)] = I(w.res[k], 0, 99);
     return { s: I(w.s, 1, 999), r: I(w.r, 0, 39), done: (ids(w.done) || []).filter((x) => x < 12), res, grid: ids(w.grid), pen: pen(w.pen), nextPen: pen(w.nextPen), parc: w.parc ? 1 : 0 };
   }
-  return { FORMATS, BAREMES, QFMT, discOf, fmtOf, isSprint, program, qualyFmt, points, cutoffs, simulate, simQualy, simRace, simHeats, simDuels, applyGridPen, name, QNAMES, NAMES, playable,
+  return { FORMATS, BAREMES, QPLAN, QLAPS, qCode, qKeeps, discOf, fmtOf, isSprint, program, qualyCode, points, cutoffs, simulate, simQualy, simRace, simHeats, simDuels, applyGridPen, name, QNAMES, NAMES, playable,
     on, prog, state, refOf, rngOf, nextIdx, runIdx, runSes, mainIdx, isMain, isLast, qBefore, fieldOf, simSession, simUpTo, gridIds, applyGrid, go, afterQualy, beforeRecord, afterRecord, goLabel, san };
 })();
 
