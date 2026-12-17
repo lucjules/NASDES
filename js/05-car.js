@@ -29,13 +29,17 @@ function deform(geo, fn) {   // déforme les sommets d'un BoxGeometry (fn modifi
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); fn(v); p.setXYZ(i, v.x, v.y, v.z); }
   return geo;
 }
+/* abaissement d'une boîte en dégradé sur sa hauteur (hh : demi-hauteur) : `top` en haut, `bot` en bas.
+   Avant, un saut à mi-hauteur (« p.y > 0 ? a : b ») faisait descendre les sommets du haut sous ceux du milieu dès que la boîte
+   était subdivisée (niveaux Bas à Hyper Max) : le flanc se repliait sur lui-même, deux couches de couleurs au même endroit. */
+const yDrop = (y, hh, top, bot) => (bot || 0) + (top - (bot || 0)) * clamp((y + hh) / (2 * hh), 0, 1);
 
 /* taille de chaque véhicule pour les chocs (m) : longueur, largeur, masse minimale (kg, pilote compris), mesurées sur sa silhouette.
    Avant, tous les véhicules avaient la boîte d'une voiture (4,8 × 1,96 m) : 30 karts sur une piste de 12 m se percutaient sans cesse. */
 /* emplacement du moteur (repère de la voiture : x vers la gauche, y vers le haut, z vers l'avant) : la fumée et le feu en sortent.
    Moteur avant par défaut ; arrière ou central pour les monoplaces et les prototypes ; à droite du pilote sur un kart */
 const ENGINE_AT = { kart: [-0.37, 0.38, -0.35], mower: [0, 0.75, 0.55], f1: [0, 0.85, -1.3], fr: [0, 0.8, -1.05], indy: [0, 0.85, -1.3], fe: [0, 0.6, -1.1], hyper: [0, 0.95, -1.3], proto: [0, 0.95, -1.3],
-  monster: [0, 2.2, 1.3], sprint: [0, 1.05, 1.3], midget: [0, 0.95, 0.95], legends: [0, 0.95, 1.1], smod: [0, 1.05, 1.4], truck: [0, 1.3, 1.9] };
+  monster: [0, 2.2, 1.3], sprint: [0, 1.05, 1.3], midget: [0, 0.95, 0.95], legends: [0, 0.95, 1.1], smod: [-0.3, 0.87, 1.4], truck: [0, 1.3, 1.9] };
 const engineAt = (car) => ENGINE_AT[car.kind] || [0, 0.9, 1.7];
 let HEAD_LOG = null;          // position du casque du pilote, notée à la construction de la carrosserie (vue cockpit)
 /* longueur, largeur (m) de la boîte de collision, masse minimale (kg). Refonte R14 : boîtes aux dimensions des fiches REAL (05m-reel.js) ;
@@ -73,8 +77,8 @@ function buildCarGeometry(bodyHex, accentHex, lv) {
   // caisse (assez de subdivisions pour la déformer aux chocs, étape c)
   let g = lodBox(1.96, 0.62, 4.8, 'body', 0.16);          // formes arrondies selon le niveau de détail
   deform(g, (p) => {
-    if (p.z > 1.0) { const t = Math.min((p.z - 1.0) / 1.4, 1); p.y -= (p.y > 0 ? 0.2 : 0.04) * t; p.x *= 1 - 0.07 * t; }
-    else if (p.z < -1.5) { const t = Math.min((-1.5 - p.z) / 0.9, 1); if (p.y > 0) p.y -= 0.1 * t; p.x *= 1 - 0.05 * t; }
+    if (p.z > 1.0) { const t = Math.min((p.z - 1.0) / 1.4, 1); p.y -= yDrop(p.y, 0.31, 0.2, 0.04) * t; p.x *= 1 - 0.07 * t; }
+    else if (p.z < -1.5) { const t = Math.min((-1.5 - p.z) / 0.9, 1); p.y -= yDrop(p.y, 0.31, 0.1, 0) * t; p.x *= 1 - 0.05 * t; }
   });
   B.addGeo(g, M.makeTranslation(0, 0.51, 0), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.4, 0.61));
   // habitacle

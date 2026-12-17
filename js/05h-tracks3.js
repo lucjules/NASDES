@@ -175,6 +175,14 @@ function buildTerrain(parent, LV) {
     if (i === 0 || j === 0 || i === nx || j === nz) h = -1.3;          // bord : rejoint le sol plat
     H[k] = h; pos[k * 3] = x; pos[k * 3 + 1] = h - 0.32; pos[k * 3 + 2] = z;
   }
+  /* nulle part le sol ne passe au-dessus de la route : entre deux branches d'une épingle en pente, plus proches qu'une maille, un
+     triangle allait d'un sommet à la hauteur de la branche du haut jusque sur le bord de la branche du bas (Port-Azur : 40 cm de
+     terrain sur l'asphalte). Les sommets du triangle qui couvre chaque point de la route sont redescendus sous elle */
+  for (let s = 0; s < Track.total; s += 2) { Track.frame(s, o); const e0 = Track.elevAt(s);
+    for (let k = 0; k <= 6; k++) { const lat = -HW - 0.5 + (2 * HW + 1) * k / 6, x = o.x + o.lx * lat, z = o.z + o.lz * lat, lim = e0 + Track.heightAt(o.bank || 0, lat) + 0.27;
+      const gx = (x - x0) / cell, gz = (z - z0) / cell, i = Math.floor(gx), j = Math.floor(gz); if (i < 0 || j < 0 || i >= nx || j >= nz) continue;
+      const fx = gx - i, fz = gz - j, a = j * W + i, tri = fx + fz <= 1 ? [a, a + 1, a + W] : [a + 1, a + W, a + W + 1];
+      for (const t of tri) if (H[t] > lim) { H[t] = lim; pos[t * 3 + 1] = lim - 0.32; } } }
   TERRAIN = { def: Track.def, x0, z0, cell, W, nx, nz, H };
   const g1 = rgb(P.grass ? P.grass[0] : 0x3aa25b), g2 = rgb(P.grass ? P.grass[1] : 0x349655), rock = rgb(P.rock || 0x8a8478), snow = [0.94, 0.96, 0.99], snowL = P.snowLine || 1e9, EARTH = rgb(0x6e5a40);
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
@@ -247,13 +255,15 @@ const THEMES3 = {
     }
     const hp = (Track.def.hp || [[3, 0.5], [5, 0.5]]).map(([k, f]) => Math.round(((segS(Track.def, k, f) % Track.total + Track.total) % Track.total) / ds));          // épingles : bornes, chalet, spectateurs
     for (const i0 of hp) {
-      for (let k = -14; k <= 14; k += 2) { const p = outer(i0 + k, -1.2); put(BOX, p[0], 0.5, p[2], 0.35, 1.0, 0.35, 0, ((k / 2) & 1) ? rgb(0xffffff) : rgb(0xd62839)); }
+      for (let k = -14; k <= 14; k += 2) { const p = outer(i0 + k, -1.2); put(BOX, p[0], 0.575, p[2], 0.35, 1.15, 0.35, 0, ((k / 2) & 1) ? rgb(0xffffff) : rgb(0xd62839)); }          // 15 cm plus hautes que le mur de pneus de l'épingle (avant : même hauteur, dessus mélangés)
       const q = outer(i0, 26), r = yaw(c.wrapI(i0)); if (clear(q[0], q[2], 10)) { put(BOX, q[0], 2.6, q[2], 10, 5.2, 8, r, rgb(0x8b5a34)); put(BOX, q[0], 0.9, q[2], 10.2, 1.8, 8.2, r, rgb(0xd8d2c4)); put(CONE, q[0], 6.6, q[2], 15, 3.4, 11, r + Math.PI / 4, rgb(0x5a4a3e));
         for (const s of [-1, 1]) put(BOX, q[0] + Math.cos(r) * s * 2.5, 3.2, q[2] - Math.sin(r) * s * 2.5, 1.2, 1.0, 8.3, r, rgb(0xf2ede2)); }
-      if (LV >= 2) for (let k = -8; k <= 8; k += 2) { const p = outer(i0 + k, 2.5 + rnd(i0 + k, 31) * 2); put(BOX, p[0], 0.9, p[2], 0.5, 1.8, 0.4, 0, [rgb(0xd83a3a), rgb(0x2f6fd6), rgb(0xf2c230), rgb(0xffffff)][(rnd(i0 + k, 33) * 4) | 0]); }
+      if (LV >= 2) for (let k = -8; k <= 8; k += 2) { const p = outer(i0 + k, 2.5 + rnd(i0 + k, 31) * 2); if (Math.abs(Track.project(p[0], p[2], {}).lat) < Track.HW + 1) continue; put(BOX, p[0], 0.9, p[2], 0.5, 1.8, 0.4, 0, [rgb(0xd83a3a), rgb(0x2f6fd6), rgb(0xf2c230), rgb(0xffffff)][(rnd(i0 + k, 33) * 4) | 0]); }          // spectateurs : pas sur l'autre branche de l'épingle
     }
-    if (LV >= 2) {          // téléphérique : pylônes et câble au-dessus de la vallée
-      const a = inner(Math.round(N * 0.18), 60), b = outer(Math.round(N * 0.18), 140); for (const p of [a, b]) { put(BOX, p[0], 14, p[2], 1.2, 28, 1.2, 0, rgb(0x9aa3b2)); put(BOX, p[0], 28, p[2], 6, 0.6, 1.0, 0, rgb(0x9aa3b2)); }
+    let a = null, b = null;          // téléphérique : ses deux pylônes loin de toute route (avant, l'un tombait sur le bord de la route du dessus)
+    for (let t = 0; t < 16 && !a; t++) { const i = Math.round(N * (0.18 + 0.03 * t)) % N, A = inner(i, 60), Bp = outer(i, 140); if (clear(A[0], A[2], 6) && clear(Bp[0], Bp[2], 6)) { a = A; b = Bp; } }
+    if (LV >= 2 && a) {          // téléphérique : pylônes et câble au-dessus de la vallée
+      for (const p of [a, b]) { put(BOX, p[0], 14, p[2], 1.2, 28, 1.2, 0, rgb(0x9aa3b2)); put(BOX, p[0], 28, p[2], 6, 0.6, 1.0, 0, rgb(0x9aa3b2)); }
       const dx = b[0] - a[0], dz = b[2] - a[2], L = Math.hypot(dx, dz), r = Math.atan2(dx, dz); put(BOX, (a[0] + b[0]) / 2, 27.4, (a[2] + b[2]) / 2, 0.08, 0.08, L, r, rgb(0x30343b));
       put(BOX, a[0] + dx * 0.4, 24.5, a[2] + dz * 0.4, 2.2, 2.4, 2.8, r, rgb(0xd62839)); put(BOX, a[0] + dx * 0.4, 26.4, a[2] + dz * 0.4, 0.1, 1.6, 0.1, 0, rgb(0x30343b));
     }
@@ -268,7 +278,7 @@ const THEMES3 = {
     const { N, LV, MAX, rnd, put, step, outer, inner, free, clear, BOX, CYL, SPH, CONE, yaw, ds, parent } = c, WALLS = [0xc9b7a0, 0xb8664a, 0xd8cfc0, 0x9aa0a8, 0xe2d3b5, 0x8e6e5a].map(rgb), AWN = [0xd62839, 0x2f6fd6, 0x2e9e55, 0xf2c230, 0x8a4fd0].map(rgb), GLASS = rgb(0x2a3a4c);
     for (let i = 0; i < N; i += step) for (const side of [0, 1]) {
       if (!free(i, 18)) continue;
-      const h = 12 + rnd(i, 3 + side) * 22, w = 13 + rnd(i, 5 + side) * 9, d0 = 10 + rnd(i, 7 + side) * 8, p = side ? inner(i, 4 + d0 / 2) : outer(i, 5 + d0 / 2), r = yaw(i);
+      const h = 12 + rnd(i, 3 + side) * 22, w = 13 + rnd(i, 5 + side) * 9, d0 = 10 + rnd(i, 7 + side) * 8, p = side ? inner(i, 4.3 + d0 / 2) : outer(i, 5.3 + d0 / 2), r = yaw(i);          // façade 30 cm derrière les panneaux publicitaires (avant : dans leur plan)
       if (!clear(p[0], p[2], d0 / 2 + 3)) continue;
       const wc = WALLS[(rnd(i, 9 + side) * WALLS.length) | 0]; put(BOX, p[0], h / 2, p[2], w, h, d0, r, wc); put(BOX, p[0], h + 0.4, p[2], w + 0.4, 0.8, d0 + 0.4, r, wc.map((v) => v * 0.8));
       const fs = side ? -1 : 1, nx = Math.sin(r) * fs, nz = Math.cos(r) * fs, tx = Math.cos(r), tz = -Math.sin(r), off = d0 / 2 + 0.06;          // façade côté piste (normale n, le long de la rue t)
@@ -391,10 +401,14 @@ const THEMES3 = {
       for (const [u, v] of [[-8, -10], [8, -10], [-8, 10], [8, 10]]) put(BOX, x + a * u + f.lx * v * 0, 20, z + b * u + f.lz * v, 1.4, 40, 1.4, r0, col);
       put(BOX, x - f.lx * 15, 40, z - f.lz * 15, 4, 3, 70, r0, col); put(BOX, x, 44, z, 17, 6, 6, r0, rgb(0xe8e8ee));
     }
+    /* emprises déjà posées (cercle autour de chaque pile ou entrepôt) : dans les virages, deux piles voisines tombaient l'une dans l'autre,
+       deux conteneurs de couleurs différentes au même endroit */
+    const YARD = [], yardFree = (x, z, rr) => YARD.every((q) => Math.hypot(q[0] - x, q[1] - z) > q[2] + rr);
     for (let i = 0; i < N; i += step) for (const side of [0, 1]) {          // piles de conteneurs et entrepôts
       if (side === 0 && (Track.wrap(i * ds) < 420 || Track.wrap(i * ds) > Track.total - 420)) continue; if (!free(i, 20)) continue;
       const wh = rnd(i, 7 + side) < 0.35, p = side ? inner(i, (wh ? 21 : 14) + rnd(i, 3) * 20) : outer(i, (wh ? 21 : 14) + rnd(i, 5) * 25), r = yaw(i);
       if (!(wh ? fits(p[0], p[2], 25, 35, r, 4) : fits(p[0] + Math.cos(r) * 2.6, p[2] - Math.sin(r) * 2.6, 8.5, 12.5, r, 4))) continue;
+      { const cx = wh ? p[0] : p[0] + Math.cos(r) * 2.6, cz = wh ? p[2] : p[2] - Math.sin(r) * 2.6, rr = wh ? 21.6 : 7.6; if (!yardFree(cx, cz, rr)) continue; YARD.push([cx, cz, rr]); }
       if (wh) { put(BOX, p[0], 6, p[2], 24, 12, 34, r, rgb(0x9aa3ad)); put(BOX, p[0], 12.6, p[2], 25, 1.2, 35, r, rgb(0x6c7380)); if (LV >= 2) for (let k = -2; k <= 2; k++) put(BOX, p[0] + Math.cos(r) * 12.1, 3, p[2] - Math.sin(r) * 12.1 + k * 0, 0.1, 5, 4, r, rgb(0x4a5260)); continue; }
       const hmax = 1 + ((rnd(i, 9) * (LV >= 2 ? 4 : 3)) | 0); for (let row = 0; row < 3; row++) for (let h = 0; h < hmax - (row === 2 ? 1 : 0); h++) put(BOX, p[0] + Math.cos(r) * row * 2.6, 1.3 + h * 2.6, p[2] - Math.sin(r) * row * 2.6, 2.45, 2.55, 12, r, CNT[((rnd(i * 7 + row, 11 + h) * CNT.length) | 0)]);
     }
@@ -424,7 +438,7 @@ function buildTunnels(c) {
     for (const [ie, sg] of [[i0, -1], [(i0 + n) % N, 1]]) {          // portails : cadre de pierre
       const a = pt(ie, latL + 1.2, 0), b = pt(ie, latR - 1.2, 0), r = c.yaw(ie);
       put(BOX, a[0], H / 2, a[2], 2.4, H + 1, 1.2, r, rgb(0xcfc8b8)); put(BOX, b[0], H / 2, b[2], 2.4, H + 1, 1.2, r, rgb(0xcfc8b8));
-      const m = pt(ie, (latL + latR) / 2, 0); put(BOX, m[0], H + 1.2, m[2], 1.2, 2.4, Math.abs(latL - latR) + 5, r + Math.PI / 2 * 0, rgb(0xcfc8b8)); void sg;
+      const m = pt(ie, (latL + latR) / 2, 0); put(BOX, m[0], H + 1.18, m[2], 1.2, 2.4, Math.abs(latL - latR) + 5, r + Math.PI / 2 * 0, rgb(0xcfc8b8)); void sg;
     }
   }
 }

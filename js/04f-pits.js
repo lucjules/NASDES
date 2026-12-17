@@ -156,7 +156,7 @@ function buildPitArea(B, LEVEL, parent) {
   const deepAt = (s) => (s > a && s < b ? PT.slabOut : Math.min(ramp, PT.laneOut + 1.2));
 
   // ---- dalle (béton, terre battue pour le derby et les monstres), bords de voie, lignes du limiteur
-  band(PT.entryS - 2, PT.exitS + 2, apr, deepAt, 0.05, (i) => SL[((i / 2) | 0) & 1], 4);
+  band(PT.entryS - 2, PT.exitS + 2, apr, deepAt, 0.055, (i) => SL[((i / 2) | 0) & 1], 4);          // 5 mm au-dessus de la ligne jaune du bas-côté, qu'elle recouvre à l'entrée et à la sortie
   band(PT.laneStart, PT.laneEnd, PT.laneIn - 0.15, PT.laneIn + 0.15, 0.07, WHITE);                       // bord de voie côté piste
   band(PT.entryS, PT.laneStart, apr + 0.2, apr + 0.5, 0.07, WHITE); band(PT.laneEnd, PT.exitS, apr + 0.2, apr + 0.5, 0.07, WHITE);   // lignes d'entrée et de sortie (on ne les coupe pas)
   band(Math.max(PT.laneStart, a), Math.min(PT.laneEnd, b), PT.boxIn - 0.12, PT.boxIn + 0.12, 0.07, WHITE);   // voie rapide / boîtes
@@ -170,10 +170,19 @@ function buildPitArea(B, LEVEL, parent) {
   for (let k = 0; k < PT.count; k++) { const sk = PT.stall0 + k * PT.gap; paint(k, 0, sk, PT.boxOut - 0.75, 0.085, Math.min(PT.gap * 0.7, 4.2), 0.03, 0.9); }
 
   // ---- barrière des bretelles (là où la voie passe derrière l'ancienne barrière), fermetures aux deux bouts
-  const wallSeg = (s0, s1, lat, h, colFn) => { const n = Math.max(1, Math.ceil((s1 - s0) / 2.5)); for (let i = 0; i < n; i++) { const sa = s0 + (s1 - s0) * i / n, sb = s0 + (s1 - s0) * (i + 1) / n; put(BOX, (sa + sb) / 2, lat + 0.15, h / 2, sb - sa + 0.05, h, 0.3, colFn(i)); } };
+  /* longueur de chaque bloc mesurée à sa place (dans un virage, à l'intérieur, 2,5 m de piste font moins de 2,5 m de mur : les blocs
+     se chevauchaient de 60 cm, rouge dans blanc, en rayures qui bougent) ; 5 cm de recouvrement seulement entre blocs de même couleur */
+  const fA = {}, fB = {}, segLen = (sa, sb, lat) => { Track.frame(sa, fA); Track.frame(sb, fB); return Math.hypot(fB.x + fB.lx * lat - fA.x - fA.lx * lat, fB.z + fB.lz * lat - fA.z - fA.lz * lat); };
+  /* dans une épingle serrée, le muret passe de l'autre côté du centre du virage et revient sur lui-même : un bloc dont le milieu tombe
+     dans un bloc déjà posé (autre que son voisin) est sauté */
+  const WS = [], inWS = (x, z, skip) => WS.some((b, k) => k !== skip && Math.abs((x - b[0]) * b[2] + (z - b[1]) * b[3]) < b[4] + 0.1 && Math.abs(-(x - b[0]) * b[3] + (z - b[1]) * b[2]) < 0.3);
+  const wallSeg = (s0, s1, lat, h, colFn) => { const n = Math.max(1, Math.ceil((s1 - s0) / 2.5)); let last = -1; for (let i = 0; i < n; i++) { const sa = s0 + (s1 - s0) * i / n, sb = s0 + (s1 - s0) * (i + 1) / n, c = colFn(i), ov = i + 1 < n && colFn(i + 1) === c ? 0.05 : 0, L = segLen(sa, sb, lat + 0.15) + ov;
+    const ax = fA.x + fA.lx * (lat + 0.15), az = fA.z + fA.lz * (lat + 0.15), bx = fB.x + fB.lx * (lat + 0.15), bz = fB.z + fB.lz * (lat + 0.15), cx = (ax + bx) / 2, cz = (az + bz) / 2, dl = Math.hypot(bx - ax, bz - az) || 1;
+    if (inWS(cx, cz, last)) continue; const ux = (bx - ax) / dl, uz = (bz - az) / dl; WS.push([cx, cz, ux, uz, L / 2]); last = WS.length - 1;
+    Q.setFromAxisAngle(Y, Math.atan2(-uz, ux)); const hb = h + 0.01 * (((i / 2) | 0) & 1); M.compose(V.set(cx + ux * ov / 2, hb / 2, cz + uz * ov / 2), Q, SC.set(L, hb, 0.3)); B.addGeo(BOX, M, () => c, 0); } };          // un groupe sur deux 1 cm plus haut (leurs coins se recouvrent dans les virages) ; posé sur la corde (au milieu de l'arc, il débordait sur son voisin là où la piste se met à tourner)
   const rw = (i) => (((i / 2) | 0) & 1 ? WHITE : RED);
   if (Math.abs(ramp - Track.infLat) > 0.3) { wallSeg(PT.entryS - 1, a, ramp, 0.9, rw); wallSeg(b, PT.exitS + 1, ramp, 0.9, rw); }
-  const cap = (s, l0, l1, h) => { if (Math.abs(l1 - l0) < 0.2) return; put(BOX, s, (l0 + l1) / 2, h / 2, 0.3, h, Math.abs(l1 - l0) + 0.3, rgb(0xc9ced6)); };
+  const cap = (s, l0, l1, h) => { if (Math.abs(l1 - l0) < 0.2) return; put(BOX, s, (l0 + l1) / 2, (h + 0.02) / 2, 0.34, h + 0.02, Math.abs(l1 - l0) + 0.3, rgb(0xc9ced6)); };          // 2 cm plus haute que le muret qu'elle ferme, et 4 cm plus épaisse (en ville, le bout d'un mur de pneus touchait sa face)
   cap(a, PT.eqIn, ramp, 0.9); cap(b, PT.eqIn, ramp, 0.9);
   cap(PT.entryS - 1, Track.infLat, ramp, 0.9); cap(PT.exitS + 1, Track.infLat, ramp, 0.9);
 
@@ -193,7 +202,7 @@ function buildPitArea(B, LEVEL, parent) {
     if (rich) for (let s = fa, i = 0; s < fb; s += 2.5, i++) put(BOX, s + 1.2, fl + 0.3, 0.88, 1.2, 0.55, 0.6, rgb(0xd2b055));
   } else if (kind === 'derby' || kind === 'monster') {                                   // blocs de béton (jersey), plus hauts pour les monstres
     const h = kind === 'monster' ? 1.25 : 0.9;
-    for (let s = fa, i = 0; s < fb; s += 3.05, i++) { put(BOX, s + 1.5, fl + 0.32, h / 2, 3, h, 0.64, rgb(0xb9bdc4)); if (i & 1) put(BOX, s + 1.5, fl + 0.005, h * 0.6, 2.4, 0.18, 0.02, YEL); }
+    for (let s = fa, i = 0; s < fb; s += 3.05, i++) { put(BOX, s + 1.5, fl + 0.32, h / 2, 3, h, 0.64, rgb(0xb9bdc4)); if (i & 1) put(BOX, s + 1.5, fl - 0.01, h * 0.6, 2.4, 0.18, 0.02, YEL); }          // bande jaune 2 cm devant le bloc (avant : 5 mm)
   } else if (LV < 0 || !PitGarageDepth()) {                                              // garages en Ultra bas (ou trop peu profonds) : un simple bloc
     put(BOX, (fa + fb) / 2, (PT.eqIn + Math.max(PT.eqOut, PT.bldOut)) / 2, 2.2, fb - fa, 4.4, Math.max(PT.eqOut, PT.bldOut) - PT.eqIn, rgb(0x8d95a5));
   }
@@ -222,7 +231,7 @@ function buildPitArea(B, LEVEL, parent) {
       if (rich) { put(BOX, sk - gap * 0.3, e0 + 0.4, 0.3, 0.3, 0.45, 0.2, rgb(0xd63a2a)); if (h < 0.5) put(BOX, sk + gap * 0.1, e0 + 0.5, 0.3, 1.1, 0.35, 0.6, rgb(0x2f8f46)); }   // bidon, brouette
     } else if (kind === 'derby') {
       if (rich && (k % 3 === 0)) for (let i = 0; i < 4; i++) put(BOX, sk + (hash2(k, i) - 0.5) * gap, e0 + 0.6 + hash2(i, k) * Math.max(0.2, eqD - 1.4), 0.3 + i * 0.25, 1.4 + hash2(k + i, 3), 0.5, 0.9, rgb([0x7a4b2a, 0x5d636d, 0x8a3b2a, 0x4a4e57][i]), hash2(k, i + 9) * 3);   // tas de ferraille
-      paint(k, 0, sk, e0 + 0.4, 0.75, 0.9, 1.5, 0.08); put(BOX, sk, e0 + 0.4, 0.75, 0.08, 1.5, 0.08, rgb(0x6d737c));          // panneau d'équipe
+      paint(k, 0, sk, e0 + 0.6, 0.75, 0.9, 1.5, 0.08); put(BOX, sk, e0 + 0.6, 0.75, 0.08, 1.5, 0.08, rgb(0x6d737c));          // panneau d'équipe, derrière les blocs de béton (avant : planté dedans)
       if (rich) tyres(sk + gap * 0.3, e0 + 0.8, 3, 0.36);
     } else if (kind === 'monster') {
       if (rich) { tyres(sk - gap * 0.25, e0 + 1.1, 2, 0.85, 0x3a3c42); }

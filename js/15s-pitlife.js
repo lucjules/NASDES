@@ -30,7 +30,7 @@ const Garages = (() => {
     for (let k = 0; k <= n; k++) put(BOX, edge + k * gap, (L0 + L1) / 2, H / 2, 0.24, H, L1 - L0, WALL2);          // cloisons
     for (let k = 0; k < n; k++) {
       const sk = PT.stall0 + k * gap;
-      put(BOX, sk, (L0 + L1) / 2, 0.06, gap - 0.2, 0.12, L1 - L0, FLOOR[k & 1]);          // sol
+      put(BOX, sk, (L0 + L1 - 0.2) / 2, 0.06, gap - 0.2, 0.12, L1 - L0 - 0.2, FLOOR[k & 1]);          // sol, jusqu'au mur du fond (avant : il le traversait, deux faces au même endroit derrière les boîtes)
       put(BOX, sk, L1 - 0.1, H / 2, gap - 0.2, H, 0.2, WALL);          // fond
       pp(k, 0, sk, L1 - 0.24, 1.0, gap - 0.3, 0.5, 0.06);          // bandeau aux couleurs de l'équipe
       pp(k, 0, sk, L0 + 0.1, H - 0.4, gap - 0.3, 0.8, 0.2); pp(k, 1, sk, L0 - 0.01, H - 0.4, gap * 0.45, 0.36, 0.04);          // enseigne au-dessus de l'ouverture

@@ -73,7 +73,7 @@ const WheelRig = (() => {
 {
   /* la tête du pilote, notée à chaque construction (helmet est aussi utilisé par les silhouettes à cockpit ouvert) */
   const hm = helmet; helmet = function (B, x, y, z) { HEAD_LOG = [x, y, z]; return hm.apply(this, arguments); };
-  const rb = rebuildCar; rebuildCar = function (car) { HEAD_LOG = null; const r = rb.apply(this, arguments); car.head = HEAD_LOG; car._wrGeo = null; if (car.wRig) WheelRig.drop(car); return r; };
+  const rb = rebuildCar; rebuildCar = function (car) { HEAD_LOG = null; const r = rb.apply(this, arguments); car.head = HEAD_LOG; car._wrGeo = null; car._hoodY = null; if (car.wRig) WheelRig.drop(car); return r; };
   const sc = syncCar;
   syncCar = function (car, dt) {
     sc.apply(this, arguments);
@@ -86,12 +86,12 @@ const WheelRig = (() => {
    Vue cockpit (touche C) : avant, toute la voiture du joueur était cachée et l'écran était vide.
    Maintenant : les yeux à la place du casque, la voiture reste visible (capot, nez, roues avant qui braquent),
    avec un volant qui tourne, des gants, des bras, et un tableau de bord (compte-tours, vitesse, rapport).
-   Voitures fermées : montants de pare-brise et haut du pare-brise.
+   Voitures fermées : montants, haut du pare-brise, pavillon et bas des vitres.
    ===================================================================== */
 const Cockpit = (() => {
   const CLOSED = { stock: 1, late: 1, gt: 1, hyper: 1, proto: 1, vintage: 1, truck: 1, legends: 1, derby: 1, drift: 1, rx: 1, monster: 1, mod: 1 };
   const NONE = {};
-  const dark = new THREE.MeshLambertMaterial({ color: 0x1a1c21 }), trim = new THREE.MeshLambertMaterial({ color: 0x3a3e47 }), glove = new THREE.MeshLambertMaterial({ color: 0x17181c });
+  const dark = new THREE.MeshLambertMaterial({ color: 0x1a1c21 }), trim = new THREE.MeshLambertMaterial({ color: 0x3a3e47 }), glove = new THREE.MeshLambertMaterial({ color: 0x17181c }), roof = new THREE.MeshLambertMaterial({ color: 0x2a2d34 });
   const BOX = new THREE.BoxGeometry(1, 1, 1), Y = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), W2 = new THREE.Vector3(), Q = new THREE.Quaternion();
   let car = null, kind = '', root = null, spin = null, gloves = [], arms = [], shoulders = [], cv = null, cx = null, tex = null, txt = '', on = false, near0 = 0;
   /* audit 6 : l'habitacle a sa propre scène, dessinée par-dessus l'image (avant : volant, mains et planche de bord étaient
@@ -137,9 +137,17 @@ const Cockpit = (() => {
       box(root, hw * 1.9, 0.1, 0.55, 0, E[1] - 0.41, E[2] + 1.0, dark);                                     // planche de bord
       box(root, 0.42, 0.13, 0.16, E[0], E[1] - 0.31, E[2] + 0.9, dark);                                     // bloc des compteurs
       const s = screen(); s.scale.set(0.3, 0.1, 1); s.position.set(E[0], E[1] - 0.3, E[2] + 0.818); s.rotation.y = Math.PI; root.add(s);
-      for (const sd of [1, -1]) bar(box(root, 1, 1, 1, 0, 0, 0, dark), new THREE.Vector3(sd * hw * 1.18, E[1] - 0.36, E[2] + 1.15), new THREE.Vector3(sd * hw * 1.06, E[1] + 0.3, E[2] + 0.42), 0.045);   // montants
-      box(root, hw * 2.1, 0.07, 0.14, 0, E[1] + 0.31, E[2] + 0.42, dark);                                   // haut du pare-brise
-      box(root, 0.2, 0.055, 0.02, 0, E[1] + 0.24, E[2] + 0.4, trim);                                        // rétroviseur intérieur
+      /* pavillon, haut du pare-brise et montants : la caisse vue de l'intérieur n'existe pas (ses faces regardent dehors), on
+         voyait donc le ciel à travers le toit et le haut du pare-brise flottait hors de l'écran (31 cm au-dessus des yeux) */
+      const yt = E[1] + 0.17, zt = E[2] + 0.55;
+      for (const sd of [1, -1]) {
+        bar(box(root, 1, 1, 1, 0, 0, 0, dark), new THREE.Vector3(sd * hw * 1.18, E[1] - 0.36, E[2] + 1.15), new THREE.Vector3(sd * hw * 1.06, yt, zt), 0.05);   // montants de pare-brise
+        bar(box(root, 1, 1, 1, 0, 0, 0, dark), new THREE.Vector3(sd * hw * 1.2, E[1] - 0.3, E[2] + 1.05), new THREE.Vector3(sd * hw * 1.2, E[1] - 0.3, E[2] - 0.6), 0.07);   // bas des vitres de portière
+        bar(box(root, 1, 1, 1, 0, 0, 0, dark), new THREE.Vector3(sd * hw * 1.2, E[1] - 0.3, E[2] - 0.45), new THREE.Vector3(sd * hw * 1.1, yt, E[2] - 0.35), 0.09);   // montant central, juste derrière le pilote
+      }
+      box(root, hw * 2.1, 0.06, 0.12, 0, yt, zt, dark);                                                     // haut du pare-brise
+      box(root, hw * 2.3, 0.04, 1.6, 0, yt + 0.03, zt - 0.86, roof);                                        // pavillon
+      box(root, 0.2, 0.05, 0.02, 0, yt - 0.06, zt - 0.03, trim);                                            // rétroviseur intérieur
     }
     root.visible = false;
   }
@@ -177,5 +185,19 @@ const Cockpit = (() => {
   }
   /* regard vers le bas (degrés) : on voit son volant et l'avant du véhicule */
   const down = (c) => (c.kind === 'kart' ? 12 : CLOSED[c.kind] ? 4 : 7);
-  return { set, eye, clear, down, overlay };
+  /* vue Capot : hauteur de la caméra, 70 cm devant le centre. 1,35 m convient à presque tout ; un véhicule plus haut à cet endroit
+     (camion monstre, camion de course) avait la caméra dans son châssis ou sa cabine : on voyait l'intérieur noir des pièces.
+     La caméra passe alors 12 cm au-dessus de la caisse (mesuré une fois par construction de la voiture) */
+  const RC = new THREE.Raycaster(), RO = new THREE.Vector3(), RD = new THREE.Vector3(), RI = new THREE.Matrix4();
+  function hood(c) {
+    if (c._hoodY != null) return c._hoodY;
+    let top = 0; c.pivot.updateWorldMatrix(true, true); RI.copy(c.pivot.matrixWorld).invert();
+    for (const x of [-0.3, 0, 0.3]) {
+      RO.set(x, 9, 0.7).applyMatrix4(c.pivot.matrixWorld); RD.set(0, -1, 0).transformDirection(c.pivot.matrixWorld); RC.set(RO, RD);
+      const h = RC.intersectObject(c.pivot, true).find((i) => i.object.isMesh && i.object.visible && !(i.object.material && i.object.material.transparent));
+      if (h) top = Math.max(top, h.point.applyMatrix4(RI).y);
+    }
+    return (c._hoodY = Math.max(1.35, top + 0.12));
+  }
+  return { set, eye, clear, down, overlay, hood };
 })();

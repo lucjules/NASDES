@@ -158,7 +158,7 @@ Object.assign(THEMES3, {
         const r = yaw(i0), cream = rgb(0xf4ead2); put(BOX, x, 7, z, 40, 14, 22, r, cream); put(BOX, x, 14.6, z, 42, 1.2, 23, r, rgb(0xe2d3b0)); put(SPH, x, 15, z, 11, 9, 11, 0, rgb(0x6f9a8a));
         for (const e of [-1, 1]) { const ex = x + Math.sin(r + Math.PI / 2) * e * 17, ez = z + Math.cos(r + Math.PI / 2) * e * 17; put(CYL, ex, 10, ez, 4, 20, 4, 0, cream); put(CONE, ex, 21.5, ez, 4.6, 3, 4.6, 0, rgb(0x6f9a8a)); }
         if (LV >= 1) for (let k = -4; k <= 4; k++) put(CYL, x + Math.sin(r + Math.PI / 2) * k * 4 - f.lx * sg * 11.5, 4.5, z + Math.cos(r + Math.PI / 2) * k * 4 - f.lz * sg * 11.5, 0.9, 9, 0.9, 0, rgb(0xfbf6ea));
-        const gx = x - f.lx * sg * 18, gz = z - f.lz * sg * 18; put(CYL, gx, 0.35, gz, 8, 0.7, 8, 0, rgb(0xe6dcc8)); put(CYL, gx, 0.5, gz, 7, 0.4, 7, 0, rgb(0x5aa8d0)); if (LV >= 2) put(CYL, gx, 1.6, gz, 0.5, 2.4, 0.5, 0, rgb(0xe6dcc8));
+        const gx = x - f.lx * sg * 18, gz = z - f.lz * sg * 18; put(CYL, gx, 0.35, gz, 8, 0.7, 8, 0, rgb(0xe6dcc8)); put(CYL, gx, 0.52, gz, 7, 0.4, 7, 0, rgb(0x5aa8d0));          // eau 2 cm au-dessus de la margelle (avant : à la même hauteur, l'eau et la pierre se mélangeaient) if (LV >= 2) put(CYL, gx, 1.6, gz, 0.5, 2.4, 0.5, 0, rgb(0xe6dcc8));
         break; }
     }
     if (MAX) for (let k = 0; k < 24; k++) { const i = (k * 61 + 17) % N; if (!inSeg(i * ds, pR.slice(0, 2))) continue; const p = (k & 1 ? inner : outer)(i, 7 + rnd(k, 31) * 4); if (!clear(p[0], p[2], 5)) continue;          // parasols du front de mer
@@ -270,10 +270,14 @@ Object.assign(THEMES3, {
   },
   /* Arène du Môle : conteneurs empilés, mâts d'éclairage, panneaux graffés, murs de pneus dans les virages, écran géant */
   driftzone(c) {
+    /* conteneurs : la 2e rangée est posée à côté de la 1re, dans le sens de leur largeur (avant : dans le sens de leur longueur, les deux
+       rangées se recouvraient sur 9 m, deux couleurs dans le même mur) */
     const { N, LV, MAX, rnd, put, inner, outer, clear, free, BOX, CYL, yaw, ds } = c, CNT = [0xc0392b, 0x2471a3, 0x1e8449, 0xd68910, 0x7d3c98, 0x5d6d7e, 0xe67e22, 0x17a589].map(rgb), GR = [0xff006e, 0x3a86ff, 0xffbe0b, 0x8338ec, 0x06d6a0, 0xfb5607].map(rgb);
+    const YARD = [];          // emprise de chaque pile (cercle) : deux piles voisines ne tombent plus l'une dans l'autre dans les virages
     for (let i = 0; i < N; i += Math.max(1, Math.round([40, 26, 18, 14][LV] / ds))) for (const side of [0, 1]) { if (!free(i, 14)) continue;
       const p = side ? inner(i, 12 + rnd(i, 3) * 10) : outer(i, 12 + rnd(i, 5) * 10), r = yaw(i); if (!clear(p[0], p[2], 10)) continue;
-      const hm = 1 + ((rnd(i, 9) * (LV >= 2 ? 3 : 2)) | 0); for (let row = 0; row < 2; row++) for (let h = 0; h < hm - row; h++) put(BOX, p[0] + Math.cos(r) * row * 2.6, 1.3 + h * 2.6, p[2] - Math.sin(r) * row * 2.6, 12, 2.55, 2.45, r, CNT[((rnd(i * 7 + row, 11 + h) * CNT.length) | 0)]); }
+      { const cx = p[0] + Math.sin(r) * 1.3, cz = p[2] + Math.cos(r) * 1.3; if (YARD.some((q) => Math.hypot(q[0] - cx, q[1] - cz) < 13)) continue; YARD.push([cx, cz]); }
+      const hm = 1 + ((rnd(i, 9) * (LV >= 2 ? 3 : 2)) | 0); for (let row = 0; row < 2; row++) for (let h = 0; h < hm - row; h++) put(BOX, p[0] + Math.sin(r) * row * 2.6, 1.3 + h * 2.6, p[2] + Math.cos(r) * row * 2.6, 12, 2.55, 2.45, r, CNT[((rnd(i * 7 + row, 11 + h) * CNT.length) | 0)]); }
     for (let i = 0; i < N; i += Math.max(1, Math.round(38 / ds))) { if (!free(i, 4)) continue; for (const side of [0, 1]) { const p = side ? inner(i, 4) : outer(i, 4); if (!clear(p[0], p[2], 3)) continue; put(CYL6, p[0], 10, p[2], 0.35, 20, 0.35, 0, rgb(0x8c939e)); put(BOX, p[0], 20.3, p[2], 2.4, 0.8, 1.4, yaw(i), rgb(0xf6f3dc)); } }
     if (LV >= 1) for (let i = 0; i < N; i += Math.max(1, Math.round(30 / ds))) { if (!free(i, 8) || rnd(i, 13) > 0.6) continue; const p = outer(i, 2.2); if (!clear(p[0], p[2], 1.5)) continue;          // panneaux graffés
       const a = GR[(rnd(i, 15) * 6) | 0], b = GR[(rnd(i, 17) * 6) | 0], k0 = rnd(i, 19) * 6; put(BOX, p[0], 2.2, p[2], 10, 4.4, 0.25, yaw(i) + Math.PI / 2, (cx, cy, cz) => (Math.sin(cx * 0.9 + cz * 0.9 + cy * 1.7 + k0) > 0.2 ? a : b)); }

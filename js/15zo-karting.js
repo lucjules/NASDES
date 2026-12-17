@@ -33,8 +33,8 @@ const Kart2 = (() => {
     const shell = (w, h, l, x, y, z, r, col, fn, part) => { const g = rbox(w, h, l, r); if (fn) deform(g, fn); B.addGeo(g, M.makeTranslation(x, y, z), typeof col === 'function' ? col : () => col, 1, part); };
     const kw = (x, z, r, w) => {          // roue de kart : jante aussi large que le pneu, moyeu ; notée pour les roues qui tournent et braquent
       S.makeScale(w / 0.34, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x, r, z)); B.addGeo(wheelG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0);
-      S.makeScale(w / 0.36, r * 0.62 / 0.2, r * 0.62 / 0.2).premultiply(M.makeTranslation(x, r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && L < 3 ? hub : dark), 0);
-      if (L >= 2) { const sx = Math.sign(x); B.addGeo(new THREE.CylinderGeometry(r * 0.28, r * 0.28, 0.05, seg).rotateZ(Math.PI / 2), M.makeTranslation(x + sx * (w / 2 - 0.02), r, z), () => alu, 0); }
+      S.makeScale((w + 0.008) / 0.36, r * 0.62 / 0.2, r * 0.62 / 0.2).premultiply(M.makeTranslation(x, r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && L < 3 ? hub : dark), 0);          // la jante dépasse de 4 mm (avant : face à face avec le flanc, les deux couleurs se battaient)
+      if (L >= 2) { const sx = Math.sign(x); B.addGeo(new THREE.CylinderGeometry(r * 0.28, r * 0.28, 0.05, seg).rotateZ(Math.PI / 2), M.makeTranslation(x + sx * (w / 2 - 0.01), r, z), () => alu, 0); }
       WHEEL_LOG.push({ x: x + Math.sign(x) * w * 0.5, y: r, z, r: r * 0.5, w, tr: r, xi: x - Math.sign(x) * w * 0.5 }); CarFinish.tyreBand(B, x + Math.sign(x) * w * 0.5, r, z);
     };
     // --- châssis en tubes (32 mm), plancher, essieux
@@ -119,7 +119,7 @@ const Kart2 = (() => {
 const KartDyn = (() => {
   const MIN = 175, BASE = 105, REF = 177;          // poids minimum, kart sans pilote, référence (pilote de 72 kg)
   function driverKg(car) {
-    if (car === Game.player) return Game.profile && Game.profile.kartKg ? clamp(Game.profile.kartKg, 45, 110) : 72;
+    if (car === Game.player) return Game.profile && Game.profile.kartKg ? clamp(Game.profile.kartKg, 45, 110) : 70;          // 70 kg : kart + pilote au poids minimum, comme la plupart des adversaires (avant 72 : 2 kg de trop, 1 % de reprises en moins)
     const nm = car.name || String(car.idx); if (car._kgName === nm) return car._kg;
     let h = 2166136261; for (let i = 0; i < nm.length; i++) { h ^= nm.charCodeAt(i); h = Math.imul(h, 16777619); }
     car._kgName = nm; car._kg = 58 + ((h >>> 0) % 23);          // 58 à 80 kg

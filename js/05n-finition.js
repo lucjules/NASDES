@@ -70,8 +70,8 @@ const CarFinish = (() => {
 
   /* ---- matériau : chaque matière règle sa rugosité, son côté métal, son vernis ; le carbone a sa trame ; les feux éclairent ---- */
   const PARS_V = 'attribute float aMtl; varying float vMtl; varying vec3 vCfP;', PARS_F = 'varying float vMtl; varying vec3 vCfP;';
-  const COLOR = 'if (vMtl > 1.5 && vMtl < 2.5) { vec2 cq = vec2(vCfP.x * 0.8 + vCfP.z, vCfP.y + vCfP.z * 0.35 - vCfP.x * 0.6) * 90.0; float cw = fwidth(cq.x) + fwidth(cq.y), ck = 1.0 - smoothstep(0.4, 1.3, cw);\n'
-    + '  float tw = step(2.0, mod(floor(cq.x) + floor(cq.y), 4.0)); diffuseColor.rgb *= 1.0 + (tw - 0.5) * 0.9 * ck; }';          // sergé 2/2 de 1 cm environ, estompé au loin (pas de moiré)
+  const COLOR = 'if (vMtl > 1.5 && vMtl < 2.5) { vec2 cq = vec2(vCfP.x * 0.8 + vCfP.z, vCfP.y + vCfP.z * 0.35 - vCfP.x * 0.6) * 90.0; float cw = fwidth(cq.x) + fwidth(cq.y), ck = 1.0 - smoothstep(0.25, 0.9, cw);\n'
+    + '  float tw = step(2.0, mod(floor(cq.x) + floor(cq.y), 4.0)); diffuseColor.rgb *= 1.0 + (tw - 0.5) * 0.36 * ck; }';          // sergé 2/2 de 1 cm environ, estompé au loin (pas de moiré) ; trame discrète (avant : contraste 0,9, de grands triangles noirs vus de près)
   const ROUGH = 'if (vMtl > 0.5) roughnessFactor = vMtl < 1.5 ? 0.88 : vMtl < 2.5 ? 0.32 : vMtl < 3.5 ? 0.04 : vMtl < 4.5 ? 0.18 : 0.3;';
   const METAL = 'if (vMtl > 0.5) metalnessFactor = vMtl > 3.5 && vMtl < 4.5 ? 1.0 : vMtl > 1.5 && vMtl < 2.5 ? 0.2 : 0.0;';
   const COAT = '#ifdef USE_CLEARCOAT\nif (vMtl > 0.5 && vMtl < 1.5) material.clearcoat = 0.0; else if (vMtl > 1.5 && vMtl < 3.5) material.clearcoat = 1.0;\n#endif';
@@ -86,7 +86,7 @@ const CarFinish = (() => {
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + ROUGH).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + METAL)
         .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n' + COAT).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + GLOW);
     };
-    mat.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '|cf1'; };
+    mat.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '|cf2'; };
     mat.needsUpdate = true; return mat;
   }
   /* Moyen : peinture à reflets sans vernis (le vernis et les ombres restent à Haut et plus) */
@@ -128,6 +128,19 @@ const CarFinish = (() => {
     const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2]))), lv = CarLOD.lv;
     B.addGeo(new THREE.TubeGeometry(c, lv >= 3 ? 14 : lv >= 2 ? 10 : 6, rad, lv >= 3 ? 8 : lv >= 2 ? 6 : 4, false), M.identity(), () => col, 0, part || 0);
   }
+  /* halo des monoplaces (Grand Prix, Formule régionale, Formule électrique) : la même forme à tous les niveaux de détail
+     (avant : arceau en boîtes en Bas, tube à 4 pans en Moyen, et pas de pilier sur la Formule électrique).
+     Pilier devant le pilote, boucle au-dessus du cockpit, pieds derrière ses épaules. Dessiné assez haut et assez large pour
+     que, depuis les yeux du pilote (casque en z = -0,18 + dz), aucune partie visible ne passe à moins de 25 cm devant lui :
+     avant, la boucle frôlait la visière et le plan de coupe proche de la caméra la tranchait (on voyait à travers).
+     Titane mat (matière métal, sans trame de carbone). */
+  const HALO = [0.12, 0.13, 0.15];
+  function halo(B, hy, dz) {
+    const lv = CarLOD.lv, tb = [8, 12, 16, 20, 24][Math.min(4, lv)], rd = [6, 8, 10, 12, 12][Math.min(4, lv)], y = hy || 0, z = dz || 0;
+    const run = (pts, r) => { const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[1] + y, p[2] + z))); B.addGeo(new THREE.TubeGeometry(c, tb, r, rd, false), M.identity(), () => HALO, 0); };
+    run([[0, 0.54, 0.67], [0, 0.79, 0.5], [0, 0.93, 0.36]], 0.03);          // pilier central
+    for (const sx of [-1, 1]) run([[0, 0.93, 0.36], [sx * 0.2, 0.955, 0.27], [sx * 0.3, 0.94, 0.06], [sx * 0.31, 0.9, -0.16], [sx * 0.28, 0.78, -0.33], [sx * 0.25, 0.56, -0.43]], 0.032);
+  }
   /* petite boîte arrondie peu subdivisée (ailes élargies, prises d'air) : déformable aux chocs mais légère */
   function rbox(w, h, l, r) {
     const L = Math.min(3, CarLOD.lv), sg = [[1, 1, 1], [3, 2, 4], [4, 2, 6], [5, 3, 8]][L], g = new THREE.BoxGeometry(w, h, l, sg[0], sg[1], sg[2]);
@@ -148,5 +161,5 @@ const CarFinish = (() => {
   /* voiture en construction (rebuildCar) : sa discipline et sa gomme, pour la bande des pneus */
   function begin(kind, comp) { cur = { kind: kind || 'stock', comp: comp | 0 }; GeoBuilder.tagMat = true; }
   function end() { cur = null; GeoBuilder.tagMat = false; }
-  return { prep, normals, patch, midMat, env, tyreBand, band, tube, bar, wing, rbox, begin, end, get cur() { return cur; } };
+  return { prep, normals, patch, midMat, env, tyreBand, band, tube, halo, bar, wing, rbox, begin, end, get cur() { return cur; } };
 })();

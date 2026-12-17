@@ -129,12 +129,17 @@ const TrackState = (() => {
     if (!mat) mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { tState: { value: tex }, uSrgb: { value: 1 }, uWet: { value: 0 } }, transparent: true, depthWrite: false, fog: false, toneMapped: false,
       blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendEquation: THREE.AddEquation, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
     mat.uniforms.tState.value = tex;
-    const T = Track.total, step = Math.max(4, ds), nr = Math.ceil(T / step), C = 5, pos = new Float32Array((nr + 1) * C * 3), uv = new Float32Array((nr + 1) * C * 2), idx = [];
+    /* mêmes rangées que l'asphalte (04-world.js, un pas de 2,5 m) et, sur une piste relevée, assez de colonnes pour rester à plat
+       là où l'inclinaison change : avant (pas de 4 m, 4 colonnes), la couche passait par endroits sous l'asphalte ou sous les
+       traces de gomme (jusqu'à 20 cm dans la Cuvette), et la gomme disparaissait par triangles */
+    const T = Track.total, nr = Math.round(T / 2.5), F2 = {}; let tw = 0;
+    for (let i = 0; i < nr; i++) { Track.frame((i / nr) * T, F); Track.frame(((i + 1) / nr) * T, F2); tw = Math.max(tw, Math.abs(Math.tan(F.bank || 0) - Math.tan(F2.bank || 0)) * 2 * hw / 4); }
+    const C = 1 + Math.min(32, Math.max(4, Math.ceil(tw / 0.003))), pos = new Float32Array((nr + 1) * C * 3), uv = new Float32Array((nr + 1) * C * 2), idx = [];
     for (let i = 0; i <= nr; i++) {
       const s = (i / nr) * T; Track.frame(s, F); const y0 = Track.elevAt(s);
       for (let j = 0; j < C; j++) {
         const lat = -hw + (2 * hw * j) / (C - 1), o = i * C + j;
-        pos[o * 3] = F.x + F.lx * lat; pos[o * 3 + 1] = Track.heightAt(F.bank || 0, lat) + y0 + 0.03; pos[o * 3 + 2] = F.z + F.lz * lat;
+        pos[o * 3] = F.x + F.lx * lat; pos[o * 3 + 1] = Track.heightAt(F.bank || 0, lat) + y0 + 0.04;          // au-dessus des traces de gomme du décor (3 cm), sous les lignes blanches (5 cm) pos[o * 3 + 2] = F.z + F.lz * lat;
         uv[o * 2] = j / (C - 1); uv[o * 2 + 1] = s / T;
       }
     }

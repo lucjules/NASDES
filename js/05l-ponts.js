@@ -113,8 +113,8 @@ const Bridge = (() => {
       const s0 = Track.wrap(br.sUp + d), s1 = Track.wrap(br.sUp + d + step), h0 = Track.elevAt(s0), h1 = Track.elevAt(s1);
       if (h0 < 0.05 && h1 < 0.05) continue;
       const op = inOpen(d + step / 2), b0 = op ? h0 - thick : Y0(s0), b1 = op ? h1 - thick : Y0(s1), panel = ((d / 6) | 0) & 1 ? CON : COND;
-      G.quad(P(s0, outL, b0), P(s1, outL, b1), P(s1, outL, h1 + 1.3), P(s0, outL, h0 + 1.3), op ? FAS : panel, nrm(s0, -1));
-      G.quad(P(s0, outL, h0 + 1.3), P(s1, outL, h1 + 1.3), P(s1, Track.wallLat, h1 + 1.3), P(s0, Track.wallLat, h0 + 1.3), CAP, [0, 1, 0]);
+      G.quad(P(s0, outL, b0), P(s1, outL, b1), P(s1, outL, h1 + 1.31), P(s0, outL, h0 + 1.31), op ? FAS : panel, nrm(s0, -1));
+      G.quad(P(s0, outL, h0 + 1.31), P(s1, outL, h1 + 1.31), P(s1, Track.wallLat, h1 + 1.31), P(s0, Track.wallLat, h0 + 1.31), CAP, [0, 1, 0]);          // 1 cm au-dessus du dessus du mur extérieur (04-world.js), qui passe au même endroit
       if (op) {
         G.quad(P(s0, outL - 0.01, h0 - 0.55), P(s1, outL - 0.01, h1 - 0.55), P(s1, outL - 0.01, h1 - 0.3), P(s0, outL - 0.01, h0 - 0.3), STRIPE, nrm(s0, -1));
         G.quad(P(s0, outL, b0), P(s1, outL, b1), P(s1, inB, b1), P(s0, inB, b0), UNDER, [0, -1, 0]);

@@ -38,8 +38,8 @@ function gpBody(kind, bodyHex, accentHex, lv) {
     const gp = kind === 'f1', L = gp ? 5.2 : 4.5, zF = gp ? 1.85 : 1.4, zR = gp ? -1.75 : -1.35;
     let g = lodBox(gp ? 0.78 : 0.7, gp ? 0.44 : 0.42, L, 'body', 0.16);
     deform(g, (p) => {
-      if (p.z > 0.4) { const t = Math.min((p.z - 0.4) / (L / 2 - 0.4), 1); p.y -= (p.y > 0 ? 0.2 : -0.08) * t; p.x *= 1 - 0.62 * t; }          // nez effilé et bas
-      if (p.z < -1.2) { const t = Math.min((-p.z - 1.2) / (L / 2 - 1.2), 1); p.x *= 1 - 0.35 * t; if (p.y > 0) p.y -= 0.1 * t; }          // arrière resserré entre les roues
+      if (p.z > 0.4) { const t = Math.min((p.z - 0.4) / (L / 2 - 0.4), 1); p.y -= yDrop(p.y, gp ? 0.22 : 0.21, 0.2, -0.08) * t; p.x *= 1 - 0.62 * t; }          // nez effilé et bas
+      if (p.z < -1.2) { const t = Math.min((-p.z - 1.2) / (L / 2 - 1.2), 1); p.x *= 1 - 0.35 * t; p.y -= yDrop(p.y, gp ? 0.22 : 0.21, 0.1, 0) * t; }          // arrière resserré entre les roues
     });
     B.addGeo(g, M.makeTranslation(0, 0.36, 0.05), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.26, 0.42));
     for (const sx of [-1, 1]) {          // pontons : creusés vers le bas, fuyants vers l'arrière (ils passent devant les roues arrière)
@@ -47,14 +47,11 @@ function gpBody(kind, bodyHex, accentHex, lv) {
       deform(g, (p) => { if (p.y < 0) p.x *= 0.75; if (p.z < -0.3) { const t = Math.min((-p.z - 0.3) / 0.65, 1); p.y *= 1 - 0.25 * t; p.x = p.x * (1 - 0.45 * t) - sx * 0.1 * t; } });
       B.addGeo(g, M.makeTranslation(sx * (gp ? 0.6 : 0.52), 0.32, gp ? -0.35 : -0.3), (cx, cy, cz, nx, ny, nz) => (nz > 0.7 && CarLOD.lv >= 1 ? dark : ny > 0.5 ? body : ny < -0.5 ? dark : acc), 1);          // R12 : entrée des radiateurs
     }
-    g = lodBox(gp ? 0.42 : 0.36, gp ? 0.42 : 0.36, gp ? 1.7 : 1.3, 'cab', 0.12); deform(g, (p) => { if (p.y > 0) p.x *= 0.7; if (p.z > 0 && p.y > 0) p.y -= 0.25 * (p.z / 0.75); if (p.z < -0.3) p.y *= 0.85; });
+    g = lodBox(gp ? 0.42 : 0.36, gp ? 0.42 : 0.36, gp ? 1.7 : 1.3, 'cab', 0.12); deform(g, (p) => { if (p.y > 0) p.x *= 0.7; if (p.z > 0) p.y -= yDrop(p.y, gp ? 0.21 : 0.18, 0.25, 0) * (p.z / 0.75); if (p.z < -0.3) p.y *= 0.85; });
     B.addGeo(g, M.makeTranslation(0, gp ? 0.74 : 0.7, gp ? -1.15 : -0.95), () => body);                         // prise d'air au-dessus du pilote, capot moteur
     box(0.44, 0.05, 0.75, 0, 0.6, -0.05, dark, 0);                                                              // ouverture du cockpit
-    if (CarLOD.lv < 1) { for (const sx of [-1, 1]) box(0.05, 0.05, 0.62, sx * 0.24, 0.86, 0.02, dark, 0); box(0.05, 0.3, 0.05, 0, 0.72, 0.34, dark, 0); box(0.5, 0.05, 0.05, 0, 0.87, -0.29, dark, 0); }      // arceau de protection
-    else {          // R12 : halo en tube (pilier central devant le pilote, boucle au-dessus du cockpit, fixations derrière lui)
-      const hy = gp ? 0 : -0.02;
-      CarFinish.tube(B, [[0, 0.55 + hy, 0.52], [0, 0.74 + hy, 0.42], [0, 0.88 + hy, 0.3]], 0.028, dark);
-      for (const sx of [-1, 1]) CarFinish.tube(B, [[0, 0.88 + hy, 0.3], [sx * 0.16, 0.9 + hy, 0.2], [sx * 0.245, 0.89 + hy, 0.0], [sx * 0.255, 0.86 + hy, -0.2], [sx * 0.24, 0.62 + hy, -0.36]], 0.03, dark);
+    CarFinish.halo(B, gp ? 0 : -0.02, 0);          // halo : même forme à tous les niveaux (05n-finition.js)
+    if (CarLOD.lv >= 1) {
       CarFinish.wing(B, 0.44, 0.34, 0.03, 0, 0.11, 2.3, 0, dark);          // dessous du nez
       box(gp ? 1.42 : 1.26, 0.025, gp ? 2.7 : 2.2, 0, 0.075, -0.35, dark, 0); for (const sx of [-1, 1]) box(0.02, 0.07, gp ? 2.4 : 1.9, sx * (gp ? 0.71 : 0.63), 0.11, -0.35, dark, 0);          // fond plat et ses bords
       const zf = gp ? 1.85 : 1.4, zr = gp ? -1.75 : -1.35, wf = gp ? 0.645 : 0.655, wr = gp ? 0.555 : 0.565;          // suspensions : triangles avant et arrière, biellette
@@ -87,7 +84,7 @@ function gpBody(kind, bodyHex, accentHex, lv) {
   } else {                                                        // prototype d'endurance : très bas, ailes au-dessus des roues, bulle de cockpit, aileron sur dérive
     // lot 11 (plan 2027) : à la fiche (4,75 × 1,90 m, empattement 3,00 m) ; avant, 2 m de caisse et des roues qui dépassaient
     let g = lodBox(1.86, 0.42, 4.72, 'body', 0.24);
-    deform(g, (p) => { if (p.z > 1.2) { const t = Math.min((p.z - 1.2) / 1.2, 1); p.y -= (p.y > 0 ? 0.16 : 0) * t; } if (Math.abs(p.x) < 0.55 && p.y > 0 && Math.abs(p.z) < 1.4) p.y -= 0.06; });
+    deform(g, (p) => { if (p.z > 1.2) { const t = Math.min((p.z - 1.2) / 1.2, 1); p.y -= yDrop(p.y, 0.21, 0.16, 0) * t; } if (Math.abs(p.x) < 0.55 && p.y > 0 && Math.abs(p.z) < 1.4) p.y -= 0.06; });
     B.addGeo(g, M.makeTranslation(0, 0.36, 0), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.26, 0.42));
     for (const sx of [-1, 1]) for (const sz of [1.5, -1.5]) { g = lodBox(0.6, 0.26, 1.2, 'shell', 0.12); B.addGeo(g, M.makeTranslation(sx * 0.62, 0.62, sz), (cx, cy, cz, nx, ny) => (ny > 0.5 ? body : ny < -0.5 ? dark : acc), 1); }
     g = lodBox(1.05, 0.44, 1.9, 'cab', 0.18); deform(g, (p) => { if (p.y > 0) { p.x *= 0.76; if (p.z > 0) p.z -= 0.55 * (p.z / 0.95); else p.z += 0.4 * (-p.z / 0.95); } });
