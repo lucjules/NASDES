@@ -144,7 +144,7 @@ Object.assign(Game, {
   /* drift : classement aux points quand tu passes la ligne d'arrivée */
   const pf = G.onPlayerFinish; G.onPlayerFinish = function () {
     const D = this.curDisc, R = this.race;
-    if (D && D.scoring === 'drift') {
+    if (D && D.scoring === 'drift' && !this._driftSkip) {          // _driftSkip : nouveau calcul fait (15zd-modes.js)
       const rng = mulberry32((this.seed || 1) ^ 0xd21f7), rows = this.cars.filter((c) => !c.absent && !c.gone).map((c) => ({ c, pts: c === this.player ? (c.driftPts || 0) : Math.round(R.laps * Track.total * (0.35 + 0.5 * (c.ai ? c.ai.skill : 0.6)) * (0.75 + 0.5 * rng()) * 0.55) }));
       rows.sort((a, b) => b.pts - a.pts); R.finishCount = 0;
       rows.forEach((o, i) => { o.c.driftPts = o.pts; o.c.finished = true; o.c.finishPos = i + 1; o.c.finishTime = this.time - R.greenTime; R.finishCount++; });

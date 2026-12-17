@@ -162,8 +162,8 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
     rows.forEach((o, i) => { o.c.driftPts = o.pts; o.c.finished = true; o.c.finishPos = i + 1; o.c.finishTime = this.time - R.greenTime; R.finishCount++; });
     this.player.driftPts = rows.find((o) => o.c === this.player).pts;
     const me = rows.findIndex((o) => o.c === this.player) + 1; this.toast(T('Score de drift : {p} points, {r}', { p: fmtInt(this.player.driftPts), r: ord(me) }), 3600);
-    const s0 = D.scoring; D.scoring = null;          // l'ancien calcul (points tirés au hasard) est sauté
-    try { return pf.call(this); } finally { D.scoring = s0; }
+    this._driftSkip = true;          // l'ancien calcul (points tirés au hasard) est sauté ; avant : la table des disciplines était modifiée le temps
+    try { return pf.call(this); } finally { this._driftSkip = false; }          // de l'appel, et le gardien anti-triche (envoi du résultat) y voyait une retouche
   };
   /* derby : l'affichage montre les survivants et le temps restant à la place des tours */
   G.scoreHud = function () {          // refonte R14 : appelé à la fin de Game.updateHud (ancienne surcouche)
