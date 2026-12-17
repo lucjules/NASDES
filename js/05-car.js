@@ -511,61 +511,119 @@ function hitCar(car, amount, rx, rz, inx, inz) {
   return amount;
 }
 
-/* déforme la carrosserie : les sommets près de l'impact sont repoussés vers l'intérieur, écrasés, froissés dans tous les sens,
-   puis noircis (suie) avec des éraflures de métal nu */
+/* champ de déformation d'un choc : le même pour TOUTE la voiture (tôle, ailerons, suspensions, halo, vitres, roues).
+   Avant, seule la tôle bougeait : après quelques gros chocs, ailerons, roues, rétroviseurs et vitres restaient à leur place
+   à côté d'une caisse enfoncée de 50 cm (« des pièces qui volent »). Le froissé dépend seulement de la position (bruit lissé
+   à mailles de 12 cm) : deux points confondus de la tôle et des vitres bougent exactement pareil ; les pièces rigides plient
+   avec le même champ, sans le froissé (quelques centimètres d'écart au plus avec la tôle qui les porte), rien ne se détache. */
+const DentField = (() => {
+  const C = 1 / 0.12;
+  const h = (i, j, k, s) => hash2((i * 73856093) ^ (k * 19349663) ^ s, (j * 83492791) ^ (s * 31));
+  function vn(x, y, z, s) {          // bruit de valeur lissé, entre 0 et 1
+    x *= C; y *= C; z *= C;
+    const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z);
+    let u = x - i, v = y - j, w = z - k; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); w = w * w * (3 - 2 * w);
+    const a = h(i, j, k, s), b = h(i + 1, j, k, s), c = h(i, j + 1, k, s), d = h(i + 1, j + 1, k, s), e = h(i, j, k + 1, s), f = h(i + 1, j, k + 1, s), g = h(i, j + 1, k + 1, s), q = h(i + 1, j + 1, k + 1, s);
+    const x0 = a + (b - a) * u, x1 = c + (d - c) * u, x2 = e + (f - e) * u, x3 = g + (q - g) * u, y0 = x0 + (x1 - x0) * v, y1 = x2 + (x3 - x2) * v;
+    return y0 + (y1 - y0) * w;
+  }
+  function pre(ev) {
+    const sig = 0.6 + 0.8 * Math.min(1, ev.amt / 40), dl = Math.hypot(ev.dx, ev.dz) || 1, dx = ev.dx / dl, dz = ev.dz / dl;
+    return { lx: ev.lx, lz: ev.lz, inv: 1 / (2 * sig * sig), mag: ev.amt * 0.021, amt: ev.amt, dx, dz, tx: -dz, tz: dx, s: (ev.seq * 131) | 0, w: 0, jit: 1, ox: 0, oy: 0, oz: 0 };
+  }
+  /* point (x, y, z) ; dent[di] : enfoncement déjà subi (plafonné à 85 cm). Écrit E.w (poids), E.jit (froissé), E.ox/oy/oz (déplacement) ; false : trop loin.
+     smooth : true pour une pièce rigide peu découpée (aileron, bras, barre, roue) : elle plie sans se froisser (froissée, elle partait en
+     grands éclats pointus) ; un nombre entre 0 et 1 pour la tôle autour d'un point de fixation (15zzyb-chassis.js) : de moins en moins froissée */
+  function at(x, y, z, dent, di, E, smooth) {
+    const d2 = (x - E.lx) * (x - E.lx) + (z - E.lz) * (z - E.lz) + (y - 0.6) * (y - 0.6) * 0.35, w = Math.exp(-d2 * E.inv);
+    if (w < 0.03) return false;
+    const r = smooth === true ? 1 : +smooth || 0;          // r : 1 lisse, 0 froissé, entre les deux près d'un point de fixation
+    const jit = r >= 1 ? 1 : 1 + (Math.min(1.6, Math.max(0.4, 1 + (vn(x, y, z, E.s) - 0.5) * 1.8)) - 1) * (1 - r), side = r >= 1 ? 0 : Math.min(0.55, Math.max(-0.55, (vn(z + 3.1, x - 1.7, y + 0.4, E.s ^ 0x5bd1) - 0.5) * 1.8)) * (1 - r);
+    E.w = w; E.jit = jit; E.ox = E.oy = E.oz = 0;
+    const room = 0.85 - dent[di];
+    if (room > 0) {
+      const disp = Math.min(room, E.mag * w * jit); E.ox = E.dx * disp + E.tx * disp * side * 0.9; E.oz = E.dz * disp + E.tz * disp * side * 0.9; dent[di] += disp;
+      /* affaissement : pas là où les roues portent la voiture (à moins de 55 cm d'une roue : la fusée restait collée à la roue qui, elle,
+         ne s'enfonce pas), et jamais sous la piste */
+      let sag = 1; const S = E.sup; if (S) { let m = 0.3025; for (let k = 0; k < S.length; k += 2) { const a = x - S[k], b = z - S[k + 1], d = a * a + b * b; if (d < m) m = d; } if (m < 0.3025) sag = Math.sqrt(m) / 0.55; }
+      E.oy = Math.max(-disp * 0.45 * sag, Math.min(0, 0.02 - y));
+    }
+    return true;
+  }
+  return { vn, pre, at };
+})();
+/* déforme la voiture : les sommets près de l'impact sont repoussés vers l'intérieur, écrasés, froissés dans tous les sens,
+   puis noircis (suie) avec des éraflures de métal nu. Toute la voiture suit le même champ (DentField) ; roues et casque
+   bougent d'un bloc (ils restent ronds), vitres comprises (15zzyb-chassis.js) ; une pièce arrachée (repliée sur elle-même) ne bouge plus. */
 function dentCar(car, ev) {
   if (car._dlog) car._dlog.push(ev);          // flashback (15zzl-flashback.js) : bosses dans l'ordre, pour reconstruire la tôle
-  const geo = car.geo, pos = geo.attributes.position, col = geo.attributes.color, mask = geo.userData.mask, dent = car.dentAmt;
+  const K = typeof Chassis !== 'undefined' ? Chassis.prep(car) : null;          // blocs rigides, état des vitres (avant d'appliquer le choc)
+  const geo = car.geo, pos = geo.attributes.position, col = geo.attributes.color, mask = geo.userData.mask, part = geo.userData.part, dent = car.dentAmt, blk = K ? K.id : null, lost = car.lost | 0;
   const arr = pos.array, ca = col.array, mv = car._mv && car._mv.length === pos.count ? car._mv.fill(0) : (car._mv = new Uint8Array(pos.count));          // R12 : sommets déplacés (normales refaites autour d'eux seulement)
-  const sig = 0.6 + 0.8 * Math.min(1, ev.amt / 40), inv = 1 / (2 * sig * sig), mag = ev.amt * 0.021;
-  const dl = Math.hypot(ev.dx, ev.dz) || 1, dx = ev.dx / dl, dz = ev.dz / dl, tx = -dz, tz = dx;
+  const E = DentField.pre(ev);
+  if (car.wheels && car.wheels.length) { const W = car.wheels, S = car._sup && car._sup.length === W.length * 2 ? car._sup : (car._sup = new Float32Array(W.length * 2)); for (let k = 0; k < W.length; k++) { S[k * 2] = W[k].x; S[k * 2 + 1] = W[k].z; } E.sup = S; }          // roues : appuis (pas d'affaissement)
   for (let i = 0, n = pos.count; i < n; i++) {
-    if (mask[i] < 0.5) continue;
-    const x = arr[i * 3], y = arr[i * 3 + 1], z = arr[i * 3 + 2];
-    const d2 = (x - ev.lx) * (x - ev.lx) + (z - ev.lz) * (z - ev.lz) + (y - 0.6) * (y - 0.6) * 0.35;
-    const w = Math.exp(-d2 * inv); if (w < 0.03) continue;
-    mv[i] = 1;
-    // même valeurs pour les sommets confondus (sinon le maillage se déchire) : le hasard dépend de la position, pas de l'indice
-    const qx = (x * 37) | 0, qz = ((z * 37) | 0) ^ ((y * 91) | 0) ^ (ev.seq * 131);
-    const jit = 0.5 + hash2(qx, qz), side = hash2(qz, qx + 7) - 0.5;
-    const room = 0.85 - dent[i];
-    if (room > 0) {
-      const disp = Math.min(room, mag * w * jit);
-      arr[i * 3] += dx * disp + tx * disp * side * 0.9; arr[i * 3 + 2] += dz * disp + tz * disp * side * 0.9; arr[i * 3 + 1] -= disp * 0.45; dent[i] += disp;
-    }
-    const k = Math.min(0.7, w * ev.amt * 0.016);
-    ca[i * 3] *= 1 - k; ca[i * 3 + 1] *= 1 - k * 1.05; ca[i * 3 + 2] *= 1 - k * 1.1;
-    if (w > 0.4 && jit > 1.15) { const m = 0.55 * w; ca[i * 3] += (0.6 - ca[i * 3]) * m; ca[i * 3 + 1] += (0.6 - ca[i * 3 + 1]) * m; ca[i * 3 + 2] += (0.62 - ca[i * 3 + 2]) * m; }   // métal nu
+    const rigid = mask[i] < 0.5;
+    if (rigid && (!blk || blk[i] >= 0 || (part && part[i] && (lost >> part[i]) & 1))) continue;          // roue, casque : d'un bloc plus bas (15zzyb-chassis.js) ; pièce arrachée : rien
+    const o = i * 3;
+    if (!DentField.at(arr[o], arr[o + 1], arr[o + 2], dent, i, E, rigid || (K ? K.rho[i] : 0))) continue;
+    mv[i] = 1; arr[o] += E.ox; arr[o + 1] += E.oy; arr[o + 2] += E.oz;
+    const w = E.w, k = Math.min(0.7, w * ev.amt * 0.016);
+    ca[o] *= 1 - k; ca[o + 1] *= 1 - k * 1.05; ca[o + 2] *= 1 - k * 1.1;
+    if (w > 0.4 && E.jit > 1.15) { const m = 0.55 * w; ca[o] += (0.6 - ca[o]) * m; ca[o + 1] += (0.6 - ca[o + 1]) * m; ca[o + 2] += (0.62 - ca[o + 2]) * m; }   // métal nu
   }
+  if (K) Chassis.after(car, K, E, mv);
+  car.dentN = (car.dentN | 0) + 1;
   pos.needsUpdate = true; col.needsUpdate = true; CarFinish.normals(geo, mv); geo.computeBoundingSphere();          // R12 : normales lissées (mêmes groupes de sommets)
 }
 /* décors posés sur la coque (numéros, logos, autocollants) : chaque sommet suit les sommets de carrosserie les plus proches.
    Audit 7 : ils restaient à leur place quand la tôle s'enfonçait, et le numéro flottait au-dessus de la bosse (ou passait dessous). */
 const OVL_K = 4;
+/* sommets de tôle au repos rangés dans une grille (mailles de 15 cm) : la recherche des plus proches ne parcourt plus toute la caisse */
+function overlayGrid(car) {
+  const g = car.geo, G0 = g.userData.ovlG; if (G0 && G0.rp === car.restPos) return G0;
+  const R = car.restPos, mask = g.userData.mask, part = g.userData.part, nb = R.length / 3, C = 0.15, map = new Map();
+  for (let j = 0; j < nb; j++) {
+    if ((mask && mask[j] < 0.5) || (part && part[j])) continue;          // pas sur une pièce détachable (un aileron arraché se replie sur lui-même)
+    const key = ((Math.floor(R[j * 3] / C) + 512) * 1024 + Math.floor(R[j * 3 + 1] / C) + 512) * 1024 + Math.floor(R[j * 3 + 2] / C) + 512;
+    const l = map.get(key); if (l) l.push(j); else map.set(key, [j]);
+  }
+  return (g.userData.ovlG = { rp: R, map, C });
+}
 function overlayBind(car, mesh) {
   const g = mesh.geometry, sk = g.userData.skin; if (sk && sk.body === car.geo && sk.n === g.attributes.position.count) return sk;
   const p = g.attributes.position, n = p.count, rest = p.array.slice(), id = new Int32Array(n * OVL_K), w = new Float32Array(n * OVL_K);
-  const R = car.restPos, mask = car.geo.userData.mask, nb = R.length / 3, bd = new Float32Array(OVL_K);
+  const R = car.restPos, GR = overlayGrid(car), C = GR.C, bd = new Float32Array(OVL_K);
   for (let i = 0; i < n; i++) {
-    const x = rest[i * 3], y = rest[i * 3 + 1], z = rest[i * 3 + 2]; bd.fill(1e9);
-    for (let j = 0; j < nb; j++) {
-      if (mask && mask[j] < 0.5) continue;
-      const dx = R[j * 3] - x, dy = R[j * 3 + 1] - y, dz = R[j * 3 + 2] - z, d = dx * dx + dy * dy + dz * dz;
-      if (d >= bd[OVL_K - 1]) continue;
-      let k = OVL_K - 1; while (k > 0 && bd[k - 1] > d) { bd[k] = bd[k - 1]; id[i * OVL_K + k] = id[i * OVL_K + k - 1]; k--; }
-      bd[k] = d; id[i * OVL_K + k] = j;
+    const x = rest[i * 3], y = rest[i * 3 + 1], z = rest[i * 3 + 2], cx = Math.floor(x / C), cy = Math.floor(y / C), cz = Math.floor(z / C); bd.fill(1e9);
+    for (const rr of [1, 4]) {          // les mailles voisines d'abord ; plus loin (jusqu'à 60 cm) seulement si ça ne suffit pas
+      if (rr > 1 && bd[OVL_K - 1] <= C * C) break;
+      for (let a = -rr; a <= rr; a++) for (let b = -rr; b <= rr; b++) for (let c = -rr; c <= rr; c++) {
+        if (rr > 1 && Math.abs(a) <= 1 && Math.abs(b) <= 1 && Math.abs(c) <= 1) continue;          // déjà vues
+        const l = GR.map.get(((cx + a + 512) * 1024 + cy + b + 512) * 1024 + cz + c + 512); if (!l) continue;
+        for (const j of l) {
+          const dx = R[j * 3] - x, dy = R[j * 3 + 1] - y, dz = R[j * 3 + 2] - z, d = dx * dx + dy * dy + dz * dz;
+          if (d >= bd[OVL_K - 1]) continue;
+          let k = OVL_K - 1; while (k > 0 && bd[k - 1] > d) { bd[k] = bd[k - 1]; id[i * OVL_K + k] = id[i * OVL_K + k - 1]; k--; }
+          bd[k] = d; id[i * OVL_K + k] = j;
+        }
+      }
     }
     let s = 0; for (let k = 0; k < OVL_K; k++) { const ww = bd[k] < 0.36 ? 1 / (bd[k] + 0.004) : 0; w[i * OVL_K + k] = ww; s += ww; }          // à plus de 60 cm de la tôle : rien à suivre
     for (let k = 0; k < OVL_K; k++) w[i * OVL_K + k] = s > 0 ? w[i * OVL_K + k] / s : 0;
   }
   return (g.userData.skin = { body: car.geo, n, rest, id, w });
 }
+/* décors et pièces posées à part sur la caisse : numéros, logos, autocollants, feux stop, détails Hyper Max (échappements, crochets,
+   antenne, diffuseur, feu de pluie) ; les vitres suivent le champ des chocs directement (15zzyb-chassis.js) */
 function overlayFollow(car) {
-  const B = car.geo.attributes.position.array, R = car.restPos;
-  for (const m of [car.decals, car.logoMesh, car.stkMesh]) {
+  if (typeof Chassis !== 'undefined') Chassis.sync(car);
+  const B = car.geo.attributes.position.array, R = car.restPos, D = car.det;
+  for (const m of [car.decals, car.logoMesh, car.stkMesh, car.brakeMesh, D && D.body, D && D.rain]) {
     if (!m || !m.geometry || !m.geometry.attributes.position) continue;
     const dented = car.dents > 0 || (m.geometry.userData.skin && m.geometry.userData.skin.moved);
     if (!dented) continue;
+    if (m === car.brakeMesh && !m.geometry.userData.own) { const c = m.geometry.clone(); c.userData = { own: 1 }; m.geometry = c; }          // feux stop : forme partagée par toute la discipline, copiée pour cette voiture
     const sk = overlayBind(car, m), a = m.geometry.attributes.position.array;
     for (let i = 0; i < sk.n; i++) {
       let dx = 0, dy = 0, dz = 0;

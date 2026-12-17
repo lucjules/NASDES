@@ -3,6 +3,7 @@
      /sb/rest/v1/rpc/<fonction>      base en mémoire, mêmes règles que supabase/ovalia-1-en-ligne.sql et ovalia-2-comptes.sql (sans les limites de débit) ;
      /sb/realtime/v1/websocket       Realtime minimal : protocole Phoenix 1.0.0 en JSON (jonction, présence avec phx_ref, diffusion, battements) ;
      /sb/__reset, /sb/__db           remise à zéro et lecture de la base (pour les vérifications des bancs).
+     /sb/__lag?pres=ms               présence du canal des salons publics retardée (Realtime lent), 0 pour revenir à la normale.
    C'est une MODÉLISATION : elle suit ce que le jeu attend ; l'essai sur le vrai serveur reste à faire (supabase/EN-LIGNE.md). */
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 
@@ -11,6 +12,44 @@ const REFS = new Map();
 {
   const sql = fs.readFileSync(path.join(__dirname, '..', '..', 'supabase', 'ovalia-1-en-ligne.sql'), 'utf8'), re = /\('([a-z0-9_]+:[a-z0-9_]+)',(\d+)\)/g;
   let m; while ((m = re.exec(sql))) REFS.set(m[1], +m[2]);
+}
+/* planchers, pointe et longueur (supabase/ovalia-3-anti-triche.sql) : { min, vmax, len } par tableau */
+const FLOOR = new Map();
+{
+  const sql = fs.readFileSync(path.join(__dirname, '..', '..', 'supabase', 'ovalia-3-anti-triche.sql'), 'utf8'), re = /\('([a-z0-9_]+:[a-z0-9_]+)',(\d+),([\d.]+),(\d+)\)/g;
+  let m; while ((m = re.exec(sql))) FLOOR.set(m[1], { min: +m[2], vmax: +m[3], len: +m[4] });
+}
+/* copie de public.ovalia_ghost_ok : le fantôme est-il celui d'un vrai tour de ce temps-là, sur ce circuit ? */
+function ghostOk(code, cat, track, tMs, vmax, len) {
+  if (typeof code !== 'string' || code.length > 40000 || !/^OVG1\.[A-Za-z0-9_-]+$/.test(code)) return false;
+  const s = code.slice(5); if (s.length % 4 === 1) return false;
+  const b = Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'), 'base64'), e = b.length - 2; if (e < 8) return false;
+  let h = 7; for (let k = 0; k < e; k++) h = (h * 31 + b[k]) % 65521;
+  if (b[e] !== (h >> 8) || b[e + 1] !== (h & 255)) return false;
+  let i = 0;
+  const vint = () => { let v = 0, m = 1, x; do { if (i >= e || m > 4398046511104) return null; x = b[i++]; v += (x % 128) * m; m *= 128; } while (x >= 128); return v; };
+  const str = () => { const n = vint(); if (n == null || n > 96 || i + n > e) return null; const t = b.slice(i, i + n).toString('utf8'); i += n; return t; };
+  if (vint() !== 1) return false;
+  if (str() !== cat || str() !== track) return false;
+  const tc = vint(); if (tc == null || Math.abs(tc * 10 - tMs) > 20) return false;
+  if (str() == null) return false;
+  const n = vint(), T = tMs / 1000; if (n == null || n < 2 || n > 1000) return false;
+  if (n > Math.floor(T / 0.12) + 3 || n < Math.min(990, Math.floor(T / 0.12 * 0.5))) return false;
+  const p = [0, 0, 0, 0, 0, 0], cum = [0]; let px = 0, pz = 0, x0 = 0, z0 = 0;
+  for (let k = 1; k <= n; k++) {
+    for (let q = 0; q < 6; q++) { const u = vint(); if (u == null) return false; p[q] += u % 2 ? -(u + 1) / 2 : u / 2; if (Math.abs(p[q]) > 2e6) return false; }
+    if (k === 1) { x0 = p[0]; z0 = p[2]; }
+    else {
+      const d = Math.hypot(p[0] - px, p[2] - pz) / 20;
+      if (vmax > 0 && d > vmax * 0.25 + 3) return false;
+      cum[k - 1] = cum[k - 2] + d;
+      if (vmax > 0 && k > 10 && cum[k - 1] - cum[k - 11] > vmax * 1.1 * 1.2 + 2) return false;
+    }
+    px = p[0]; pz = p[2];
+  }
+  if (i !== e) return false;
+  if (n < 990 && len > 0) { if (Math.hypot(px - x0, pz - z0) / 20 > Math.max(40, vmax * 0.4)) return false; if (cum[n - 1] < 0.75 * len) return false; }
+  return true;
 }
 let db;
 function reset() { db = { players: new Map(), bySecret: new Map(), sessions: new Map(), names: new Map(), times: new Map(), weeks: new Map(), saves: new Map(), friends: new Map(), inbox: [], mailN: 0, calls: [] }; }
@@ -166,8 +205,10 @@ const RPC = {
     const pid = who(p_secret), m = /^(?:tt|wk:([0-9]{6})):([a-z0-9_]{1,24}):([a-z0-9_]{1,24})$/.exec(p_board || '');
     if (!m) raise('board'); if (m[1] && !weekOk(+m[1])) raise('week');
     const ref = REFS.get(m[2] + ':' + m[3]); if (!ref) raise('board');
-    if (!Number.isInteger(p_t_ms) || p_t_ms < Math.max(5000, Math.round(ref * 0.55)) || p_t_ms > 900000) raise('time');
-    let g = p_ghost == null ? null : String(p_ghost); if (g && (g.length > 40000 || !/^OVG1\.[A-Za-z0-9_-]+$/.test(g))) g = null;
+    const F = FLOOR.get(m[2] + ':' + m[3]) || { min: Math.round(ref * 0.55), vmax: 0, len: 0 };
+    if (!Number.isInteger(p_t_ms) || p_t_ms < Math.max(5000, F.min) || p_t_ms > 900000) raise('time');
+    const g = p_ghost == null ? null : String(p_ghost);
+    if ((g != null || p_board.startsWith('tt:')) && !ghostOk(g, m[2], m[3], p_t_ms, F.vmax, F.len)) raise('ghost');
     if (!db.times.has(p_board)) db.times.set(p_board, new Map());
     const T = db.times.get(p_board), old = T.get(pid), better = !old || p_t_ms < old.t;
     if (better) {
@@ -229,14 +270,15 @@ function rest(req, res, fn) {
 
 /* ---------- Realtime minimal (WebSocket écrit à la main) ---------- */
 const topics = new Map();          // topic → Map(conn → { key, meta, ref })
-let refN = 0;
+let refN = 0, presLag = 0;          // presLag : présence du canal des salons publics retardée (ms), comme un Realtime lent à la propager (/sb/__lag?pres=…)
+const lagged = (topic, fn) => { if (presLag && /LOBBY/.test(topic)) setTimeout(fn, presLag); else fn(); };
 function wsSend(c, o) { if (c.closed) return; const p = Buffer.from(JSON.stringify(o)); let h; if (p.length < 126) h = Buffer.from([0x81, p.length]); else if (p.length < 65536) { h = Buffer.alloc(4); h[0] = 0x81; h[1] = 126; h.writeUInt16BE(p.length, 2); } else { h = Buffer.alloc(10); h[0] = 0x81; h[1] = 127; h.writeBigUInt64BE(BigInt(p.length), 2); } try { c.sock.write(Buffer.concat([h, p])); } catch (e) { /* fermé */ } }
 function presenceOf(topic) { const o = {}; for (const [, e] of topics.get(topic) || []) if (e.meta) (o[e.key] = o[e.key] || { metas: [] }).metas.push({ ...e.meta, phx_ref: e.ref }); return o; }
 function toOthers(topic, from, msg) { for (const [c] of topics.get(topic) || []) if (c !== from) wsSend(c, msg); }
 function toAll(topic, msg) { for (const [c] of topics.get(topic) || []) wsSend(c, msg); }
 function leaveTopic(c, topic) {
   const T = topics.get(topic); if (!T || !T.has(c)) return; const e = T.get(c); T.delete(c);
-  if (e.meta) toAll(topic, { topic, event: 'presence_diff', payload: { joins: {}, leaves: { [e.key]: { metas: [{ ...e.meta, phx_ref: e.ref }] } } }, ref: null });
+  if (e.meta) { const msg = { topic, event: 'presence_diff', payload: { joins: {}, leaves: { [e.key]: { metas: [{ ...e.meta, phx_ref: e.ref }] } } }, ref: null }; lagged(topic, () => toAll(topic, msg)); }
   if (!T.size) topics.delete(topic);
 }
 function onMsg(c, m) {
@@ -247,14 +289,16 @@ function onMsg(c, m) {
     if (!topics.has(topic)) topics.set(topic, new Map());
     topics.get(topic).set(c, { key, meta: null, ref: null }); c.topics.add(topic);
     wsSend(c, { topic, event: 'phx_reply', payload: { status: 'ok', response: {} }, ref });
-    setTimeout(() => wsSend(c, { topic, event: 'presence_state', payload: presenceOf(topic), ref: null }), 20);
+    const st = presLag && /LOBBY/.test(topic) ? {} : presenceOf(topic);          // présence lente : la liste des présents arrive vide
+    setTimeout(() => wsSend(c, { topic, event: 'presence_state', payload: st, ref: null }), 20);
     return;
   }
   const T = topics.get(topic); if (!T || !T.has(c)) return;
   if (event === 'phx_leave') { leaveTopic(c, topic); c.topics.delete(topic); wsSend(c, { topic, event: 'phx_reply', payload: { status: 'ok', response: {} }, ref }); return; }
   if (event === 'presence' && payload && payload.event === 'track') {
     const e = T.get(c), old = e.meta ? { ...e.meta, phx_ref: e.ref } : null; e.meta = payload.payload || {}; e.ref = 'r' + (++refN);
-    toAll(topic, { topic, event: 'presence_diff', payload: { joins: { [e.key]: { metas: [{ ...e.meta, phx_ref: e.ref, ...(old ? { phx_ref_prev: old.phx_ref } : {}) }] } }, leaves: old ? { [e.key]: { metas: [old] } } : {} }, ref: null });
+    const msg = { topic, event: 'presence_diff', payload: { joins: { [e.key]: { metas: [{ ...e.meta, phx_ref: e.ref, ...(old ? { phx_ref_prev: old.phx_ref } : {}) }] } }, leaves: old ? { [e.key]: { metas: [old] } } : {} }, ref: null };
+    lagged(topic, () => toAll(topic, msg));
     return;
   }
   if (event === 'broadcast') { toOthers(topic, c, { topic, event: 'broadcast', payload, ref: null }); return; }
@@ -289,6 +333,7 @@ const hook = {
   request(req, res) {
     if (!req.url.startsWith('/sb/')) return false;
     if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return true; }
+    if (req.url.startsWith('/sb/__lag')) { const m = /pres=(\d+)/.exec(req.url); presLag = m ? +m[1] : 0; res.writeHead(200); res.end('ok'); return true; }
     if (req.url === '/sb/__reset') { reset(); module.exports.down = false; res.writeHead(200); res.end('ok'); return true; }
     if (req.url === '/sb/__db') {
       const o = { players: [...db.players.values()], times: Object.fromEntries([...db.times].map(([b, m]) => [b, [...m].map(([p, x]) => ({ p, t: x.t, g: !!x.ghost }))])), weeks: Object.fromEntries([...db.weeks].map(([w, m]) => [w, [...m.values()]])), saves: [...db.saves].map(([p, s]) => ({ p, rev: s.rev, len: s.data.length, label: s.label })), sessions: db.sessions.size, friends: [...db.friends.values()], inbox: db.inbox, calls: db.calls, topics: [...topics].map(([t, m]) => [t, [...m.values()].map((e) => e.key)]) };

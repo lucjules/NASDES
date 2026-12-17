@@ -2189,3 +2189,19 @@ Object.assign(I18N.en, {
   'ARRÊT EN COURS : MODIFIABLE': 'STOP IN PROGRESS: EDITABLE', 'réservoir {f} / {t} L': 'tank {f} / {t} L', '(place : {n} L)': '(room: {n} L)',
   'réglage {a} → {b}': 'setting {a} → {b}', 'réglage actuel {a}': 'current setting {a}', 'réservoir plein': 'tank full', 'Arrêt : {s} s': 'Stop: {s} s'
 });
+/* qualifications en direct, façon télé (js/15zzy-qualifs.js) */
+Object.assign(I18N.en, {
+  'CLASSEMENT': 'STANDINGS', 'RÉSULTATS': 'RESULTS', 'TOUR ANNULÉ': 'LAP DELETED', 'TOUR DE SORTIE': 'OUT LAP', 'Tour de sortie': 'Out lap', 'AU STAND': 'IN THE PITS', 'Au stand': 'In the pits',
+  'dernier tour': 'final lap', 'sans temps': 'no time', 'ÉLIMINÉS': 'KNOCKED OUT', 'Éliminés': 'Knocked out', 'grille': 'grid', 'Tu pars P{n}.': 'You start P{n}.',
+  'TOUR LANCÉ': 'FLYING LAP', 'MANCHE 1': 'ROUND 1', 'MANCHE 2': 'ROUND 2', 'HYPERPOLE': 'HYPERPOLE', 'FAST 12': 'FAST 12', 'FAST 6': 'FAST 6',
+  'Tour annulé : limites de piste ({t})': 'Lap deleted: track limits ({t})', 'Limites de piste : ce tour ne comptera pas': 'Track limits: this lap will not count',
+  'MEILLEUR TEMPS': 'FASTEST TIME', '{t} : pas d\'amélioration': '{t}: no improvement',
+  '{t} · P{n} : provisoirement qualifié pour la {s}': '{t} · P{n}: provisionally through to {s}', '{t} · P{n} : dans la zone d\'élimination (les {k} premiers passent)': '{t} · P{n}: in the drop zone (top {k} go through)',
+  'ta place : P{n} · {t}': 'your result: P{n} · {t}', 'La grille de la course n\'est pas l\'ordre des qualifications.': 'The race grid is not the qualifying order.',
+  'Éliminés en {s}': 'Knocked out in {s}', 'FIN DE {s}': 'END OF {s}', 'Éliminé en {s} · P{n}': 'Knocked out in {s} · P{n}', 'Qualifié pour la {s} · P{n}': 'Through to {s} · P{n}', '{s} : EN PISTE': '{s}: ON TRACK',
+  '{s} : les {n} premiers des qualifications partent dans l\'ordre inverse.': '{s}: the top {n} from qualifying start in reverse order.', 'Pénalités de grille (moteurs changés) appliquées.': 'Grid penalties (engine changes) applied.',
+  'un tour lancé': 'one flying lap', 'élimination Q1, Q2, Q3': 'knockout Q1, Q2, Q3', 'deux manches d\'un tour (les 10 meilleurs en 2e manche)': 'two single-lap rounds (top 10 go to round 2)',
+  'Q1 puis hyperpole (les 10 meilleurs)': 'Q1 then Hyperpole (top 10)', 'Q1, Fast 12 puis Fast 6': 'Q1, Fast 12 then Fast 6', 'Deux manches': 'Two rounds',
+  'Course rapide. Un tour lancé · deux manches d\'un tour (les 10 meilleurs en 2e manche) · élimination en direct Q1, Q2, Q3 · celui de la série choisie (Q1/Q2/Q3, Fast 12 et Fast 6, hyperpole, manches…). En carrière, toujours celui de la série.':
+    'Quick race. One flying lap · two single-lap rounds (top 10 go to round 2) · live knockout Q1, Q2, Q3 · the chosen series\' own format (Q1/Q2/Q3, Fast 12 and Fast 6, Hyperpole, rounds…). In career, always the series\' format.'
+});

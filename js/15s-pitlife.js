@@ -133,7 +133,18 @@ const Garages = (() => {
 const DmgVis = (() => {
   const BUMP = new THREE.BoxGeometry(1, 1, 1).translate(0.5, 0, 0), SHRED = new THREE.BoxGeometry(0.06, 0.035, 0.26), shredMat = new THREE.MeshLambertMaterial({ color: 0x15161a });
   const W = new THREE.Vector3(), ZV = new THREE.Vector3();
-  function bounds(car) { if (car._bbGeo !== car.geo) { car.geo.computeBoundingBox(); car._bb = car.geo.boundingBox.clone(); car._bbGeo = car.geo; } return car._bb; }
+  /* boîte de la voiture TELLE QU'ELLE EST (avant : calculée une fois, le pare-chocs pendait en l'air devant un avant enfoncé) ;
+     sans les pièces arrachées (repliées sous la voiture, elles faisaient descendre le pare-chocs sous la piste) */
+  function bounds(car) {
+    const key = (car.dentN | 0) + ':' + (car.lost | 0) + ':' + car.dents;
+    if (car._bbGeo !== car.geo || car._bbKey !== key) {
+      const P = car.geo.attributes.position.array, pt = car.geo.userData.part, lost = car.lost | 0, b = car._bb || (car._bb = new THREE.Box3()); b.makeEmpty();
+      for (let i = 0, n = P.length / 3; i < n; i++) { if (pt && pt[i] && (lost >> pt[i]) & 1) continue; W.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); b.expandByPoint(W); }
+      if (b.isEmpty()) b.set(ZV.set(-1, 0, -2.4), W.set(1, 1.2, 2.4));
+      car._bbGeo = car.geo; car._bbKey = key;
+    }
+    return car._bb;
+  }
   function bumper(car, end) {
     const key = end > 0 ? '_bmpF' : '_bmpR'; let m = car[key];
     if (!m || m.parent !== car.pivot) { m = new THREE.Mesh(BUMP, new THREE.MeshLambertMaterial({ color: car.color })); m.visible = false; m.userData.side = Math.random() < 0.5 ? -1 : 1; car.pivot.add(m); car[key] = m; }
@@ -146,8 +157,9 @@ const DmgVis = (() => {
   function wheelOf(car) {
     const ws = car.wheels && car.wheels.length ? car.wheels : null, sd = car.pull >= 0 ? 1 : -1, fr = Math.random() < 0.5 ? 1 : -1;
     if (!ws) { const b = bounds(car); return { x: sd * (b.max.x - 0.15), y: 0.33, z: fr > 0 ? b.max.z - 0.9 : b.min.z + 0.9 }; }
-    let best = ws[0], bs = -1e9; for (const w of ws) { const sc = Math.sign(w.x) * sd * 2 + Math.sign(w.z) * fr; if (sc > bs) { bs = sc; best = w; } }
-    return { x: best.x - Math.sign(best.x) * 0.12, y: best.y, z: best.z };
+    let best = ws[0], bs = -1e9, bk = 0; ws.forEach((w, k) => { const sc = Math.sign(w.x) * sd * 2 + Math.sign(w.z) * fr; if (sc > bs) { bs = sc; best = w; bk = k; } });
+    const o = typeof Chassis !== 'undefined' ? Chassis.off(car, bk) : [0, 0, 0];          // roue déplacée par un choc (15zzyb-chassis.js)
+    return { x: best.x - Math.sign(best.x) * 0.12 + o[0], y: best.y + o[1], z: best.z + o[2] };
   }
   /* appelé après syncCar : la voiture est posée, on ajoute ce qui pend, ce qui traîne et ce qui fume */
   function step(car, dt, LV, LK, cam) {

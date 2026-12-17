@@ -2,7 +2,7 @@
 /* Banc du week-end (refonte R4) : le format réel de chaque série (js/15zze-weekend.js).
    A. Tableau des formats, sans 3D : pour chacune des 22 disciplines, un week-end simulé (Weekend.simulate, 22 voitures, plusieurs
       graines, manche normale et manche sprint) ; les points de chaque voiture sont recomptés avec les barèmes de RÉFÉRENCE écrits
-      ci-dessous (indépendants du jeu) ; seuils de l'élimination Q1/Q2/Q3, deux rondes de l'ovale, manches de sprint (une sur quatre,
+      ci-dessous (indépendants du jeu) ; seuils de l'élimination Q1/Q2/Q3, deux manches de l'ovale, manches de sprint (une sur quatre,
       jamais la dernière), abandons classés ou non, programme attendu de chaque série.
    B. Week-end joué en pilote automatique, une carrière par catégorie (22) : essais (1 tour), qualifications au format de la série,
       course sprint quand la manche en a une, course (raccourcie) ; aucune erreur ; points du championnat = barème de la série
@@ -29,11 +29,11 @@ const REF = {
 };
 /* série → barème de course, barème du sprint, abandons classés, manches, programme attendu (manche normale) */
 const SPEC = {
-  gp: ['gp', 'sprint8', 0, 0, 'fp q:ko race'], freg: ['gp', 'freg', 0, 0, 'fp q:sess sprint race'], fe: ['gp', null, 0, 0, 'fp q:grp race'], gt: ['gp', 'gp', 0, 0, 'fp q:sess race'],
-  proto: ['gp', null, 0, 0, 'fp q:sess race'], hyper: ['gp', 'gp', 0, 0, 'fp q:sess race'], indy: ['indy', 'sprint8', 1, 0, 'fp q:two race'],
-  stock: ['cup', null, 1, 1, 'fp q:two race'], truck: ['cup', null, 1, 1, 'fp q:two race'], retro: ['cup', null, 1, 0, 'fp q:one race'] /* R14 : pas de manches pour les anciennes */, late: ['cup', null, 1, 0, 'fp q:one heats race'],
-  legends: ['cup', null, 1, 0, 'fp heats race'], kart: ['kart', null, 0, 0, 'fp q:sess heats prefinal race'], mower: ['kart', null, 0, 0, 'fp heats race'],
-  dirt: ['dirt', null, 1, 0, 'fp q:one heats lcq race'], sprint: ['dirt', null, 1, 0, 'fp q:one heats lcq race'], midget: ['dirt', null, 1, 0, 'fp q:one heats lcq race'], smod: ['dirt', null, 1, 0, 'fp heats lcq race'],
+  gp: ['gp', 'sprint8', 0, 0, 'fp q:ko race'], freg: ['gp', 'freg', 0, 0, 'fp q:ko sprint race'], fe: ['gp', null, 0, 0, 'fp q:ko race'], gt: ['gp', 'gp', 0, 0, 'fp q:hp race'],
+  proto: ['gp', null, 0, 0, 'fp q:hp race'], hyper: ['gp', 'gp', 0, 0, 'fp q:hp race'], indy: ['indy', 'sprint8', 1, 0, 'fp q:fast race'],
+  stock: ['cup', null, 1, 1, 'fp q:two race'], truck: ['cup', null, 1, 1, 'fp q:two race'], retro: ['cup', null, 1, 0, 'fp q:two race'] /* R14 : pas de manches pour les anciennes */, late: ['cup', null, 1, 0, 'fp q:two heats race'],
+  legends: ['cup', null, 1, 0, 'fp heats race'], kart: ['kart', null, 0, 0, 'fp q:ko heats prefinal race'], mower: ['kart', null, 0, 0, 'fp heats race'],
+  dirt: ['dirt', null, 1, 0, 'fp q:two heats lcq race'], sprint: ['dirt', null, 1, 0, 'fp q:two heats lcq race'], midget: ['dirt', null, 1, 0, 'fp q:two heats lcq race'], smod: ['dirt', null, 1, 0, 'fp heats lcq race'],
   rx: ['rx', null, 0, 0, 'fp heats prefinal race'], drift: ['drift', null, 0, 0, 'fp dq duels'], derby: ['derby', null, 1, 0, 'survival race'], monster: ['monster', null, 0, 0, 'fp heats race freestyle']
 };
 const CAT2DISC = { mod: 'dirt', endu: 'proto' };
@@ -89,7 +89,7 @@ async function partA(br) {
   for (const [n, c] of r._cut) if (c.q2 !== WANT[n][0] || c.q3 !== WANT[n][1]) fail('seuils de l\'élimination pour ' + n + ' : ' + c.q2 + '/' + c.q3);
   say('  manches sprint (saison de 12) : ' + r._sprintRounds.map(([c, a]) => c + ' ' + (a.length ? a.map((k) => k + 1).join(',') : '—')).join(' · '));
   for (const [c, a] of r._sprintRounds) { const want = c === 'stock' ? [] : [2, 6, 10]; if (a.join() !== want.join()) fail('manches sprint ' + c + ' : ' + a.join()); }
-  if (r._two !== 22) fail('deux rondes : grille de ' + r._two);
+  if (r._two !== 22) fail('deux manches : grille de ' + r._two);
   if (errs.length) fail('erreurs : ' + errs.slice(0, 3).join(' / '));
   await ctx.close();
 }
@@ -155,7 +155,7 @@ async function partB(br, cats) {
         const ses = Weekend.runSes(cr); if (!ses) break; main = Weekend.isMain(cr, ses.i);
         const before = W.snap(cr), round0 = cr.round; G.beginRace();
         let q = null;
-        if (G.race.state === 'qualy') { const fmt = Qualy.fmt(G), x = W.run(700); q = { fmt, t: Math.round(x.t), ok: x.phase === 'qres', my: G.qualyRes && (G.qualyRes.find((o) => o.id === 0) || {}).pos }; if (x.err) return { err: x.err, steps }; if (G.qresOpen) Qualy.go(G); }
+        if (G.race.state === 'qualy') { const fmt = Qualy.code(G), x = W.run(1500); q = { fmt, t: Math.round(x.t), ok: x.phase === 'qres', my: G.qualyRes && (G.qualyRes.find((o) => o.id === 0) || {}).pos }; if (x.err) return { err: x.err, steps }; if (G.qresOpen) Qualy.go(G); }
         const kind = ses.k === 'sprint' ? 'sprint' : 'race', laps0 = G.race.laps, x = W.run(1500, kind === 'sprint' ? 2 : 3);
         if (x.err) return { err: x.err, steps };
         if (!G.report || !G.report.career) return { err: 'pas de résultat (' + x.phase + ', ' + x.t + ' s)', steps };
@@ -183,19 +183,19 @@ async function partB(br, cats) {
     if (errs.length) fail(cat + ' : erreurs ' + errs.slice(0, 3).join(' / '));
     await ctx.close();
   }
-  // Formule régionale : course rapide, qualifications « format de la série » (séance de 3 tours)
+  // Formule régionale : course rapide, qualifications « format de la série » (élimination Q1, Q2, Q3)
   {
     const { page, errs, ctx } = await L.open(br, '', { storage: SAVE0 });
     await page.evaluate(PAGE_FNS);
     const r = await page.evaluate(() => {
       const G = NASDES.Game, i = DISCIPLINES.findIndex((d) => d.id === 'freg'); Save.opt.qualyFmt = 3; G.profile.opt.qualy = 1; G.profile.opt.disc = i; G.profile.opt.track = TRACK_ORDER.indexOf(DISCIPLINES[i].tracks[0]);
-      G.setMode('quick'); G.startRace(4242); G.race.state = 'grid'; Qualy.start(G); const fmt = Qualy.fmt(G);
+      G.setMode('quick'); G.startRace(4242); G.race.state = 'grid'; Qualy.start(G); const fmt = Qualy.code(G);
       G.player.ctrl = window.__wk.auto;
-      const x = window.__wk.run(700); if (G.qresOpen) Qualy.go(G); const y = window.__wk.run(900, 2);
+      const x = window.__wk.run(1500); if (G.qresOpen) Qualy.go(G); const y = window.__wk.run(900, 2);
       return { fmt, q: x.phase, err: x.err || y.err, rep: !!G.report, disc: G.curDisc.id };
     });
     say('  freg     [course rapide] qualifications format ' + r.fmt + ' (' + r.q + '), course ' + (r.rep ? 'terminée' : 'NON TERMINÉE') + ' · discipline ' + r.disc);
-    if (r.err) fail('freg : ' + r.err); if (r.fmt !== 1) fail('freg : format de qualifications ' + r.fmt + ' (attendu 1, séance)'); if (!r.rep) fail('freg : course non terminée');
+    if (r.err) fail('freg : ' + r.err); if (r.fmt !== 'ko') fail('freg : format de qualifications ' + r.fmt + ' (attendu ko, Q1 Q2 Q3)'); if (!r.rep) fail('freg : course non terminée');
     if (errs.length) fail('freg : erreurs ' + errs.slice(0, 3).join(' / '));
     await ctx.close();
   }

@@ -41,7 +41,7 @@ const Game = {
     const raw = { steer: 0, thr: 0, brk: 0 }, assisted = { steer: 0, thr: 0, brk: 0 };
     this.playerCtrl = (car, dt) => {
       const R = this.race;
-      if (R.state === 'menu' || R.state === 'grid' || R.state === 'countdown' || (R.state === 'qualy' && this.qualy && this.qualy.phase === 'over')) { car.thr = 0; car.brk = 0; car.steer = 0; Assist.reset(); return; }   // départ verrouillé (et pendant l'écran de la grille après les qualifications)
+      if (R.state === 'menu' || R.state === 'grid' || R.state === 'countdown' || (R.state === 'qualy' && this.qualy && (this.qualy.phase === 'over' || this.qualy.phase === 'break'))) { car.thr = 0; car.brk = 0; car.steer = 0; Assist.reset(); return; }   // départ verrouillé (et pendant l'écran de la grille après les qualifications)
       const I = Input.state;
       raw.steer = I.steer; raw.brk = I.brake; raw.thr = (this.profile.opt.autogas || (this.profile.opt.onehand && I.touch)) && !I.brake ? 1 : I.throttle;
       Assist.apply(car, raw, dt || 1 / 60, assisted);
@@ -400,7 +400,8 @@ const Game = {
     PitPlay.update(this, dt); PitGame.update(this, dt);
     this.updatePits(dt);
     this.emitSmoke(dt);
-    let dentBudget = 4;                                                    // au plus 4 déformations de carrosserie par image (le joueur d'abord)
+    const gn = this.player && this.player.geo ? this.player.geo.attributes.position.count : 8000;
+    let dentBudget = Math.max(1, Math.min(4, Math.round(60000 / gn)));          // au plus 4 déformations de carrosserie par image (le joueur d'abord) ; 2 pour les carrosseries les plus fines (Hyper Max : toute la voiture plie, 2 à 4 ms par choc)
     dentBudget -= flushDents(this.player, dentBudget);
     for (const c of this.cars) { if (c !== this.player && c.pend.length) dentBudget -= flushDents(c, dentBudget); syncCar(c, dt, this.blobs); }
     this.blobs.count = this.cars.length; this.blobs.instanceMatrix.needsUpdate = true;

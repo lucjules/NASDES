@@ -87,7 +87,7 @@ Object.assign(NetRoom, {
   Lobby.quick = async function () {
     if (R0.on || R0.busy) return;
     R0.busy = 'find'; Online.msg = null; R0.redraw();
-    try { if (!this.watch) { await this.start(); await new Promise((r) => setTimeout(r, 1200)); } } finally { R0.busy = ''; }
+    try { if (!this.watch) { await this.start(); await new Promise((r) => setTimeout(r, 900)); } } finally { R0.busy = ''; }          // les hôtes répondent à la demande en moins d'une seconde
     const free = this.rooms().filter((m) => m.s === 'lobby' && m.p < m.m);
     if (free.length) R0.join(free[0].c); else R0.create(true);
   };
@@ -115,7 +115,7 @@ const IC = {
 Object.assign(M2S, {
   /* le menu Multijoueur */
   multi: {
-    open(G) { if (Online.ready()) Social.loadFriends(G); },          // (les salons publics ne sont écoutés que dans leur liste ou pour la partie rapide)
+    open(G) { if (Online.ready()) Social.loadFriends(G); if (Online.cfg && !Lobby.watch && !Lobby.watching) Lobby.start(); },          // salons publics écoutés ici aussi : le nombre de salons ouverts se tient à jour seul
     render(G) {
       const O = Online, on = !!O.cfg, nPub = Lobby.rooms().filter((m) => m.s === 'lobby' && m.p < m.m).length, fon = Social.online();
       const head = m2Head(T('MULTIJOUEUR'), on && O.me && Social.news.on ? '<span class="m2live"><i></i>' + T(Social.news.on > 1 ? '{n} amis en ligne' : '{n} ami en ligne', { n: Social.news.on }) + '</span>' : '');
@@ -161,7 +161,7 @@ Object.assign(M2S, {
       else if (!rooms.length) L += '<div class="m2card"><p>' + T('Aucun salon public pour l\'instant. La partie rapide en ouvre un, où d\'autres pourront te rejoindre.') + '</p><div class="qchips">' + m2Btn('pquick', T('Partie rapide'), 'on') + '</div></div>';
       else L += '<div class="m2pubs">' + rooms.slice(0, 24).map((m) => '<div class="m2pub">' + trackSvg(m.t) + '<div class="m2fn"><b>' + escH(T(TRACKS[m.t].name)) + '</b><span>' + escH(T(CAT[m.k].name)) + ' · ' + T('salon de {n}', { n: escH(m.n) }) + '</span></div><em>' + m.p + '/' + m.m + '</em>' +
         (m.s === 'lobby' && m.p < m.m ? m2Btn('pjoin:' + m.c, T('Rejoindre'), 'on') : '<span class="m2st">' + (m.s === 'race' ? T('en course') : T('complet')) + '</span>') + '</div>').join('') + '</div>';
-      return m2Head(T('SALONS PUBLICS'), '<div class="m2hr">' + m2Btn('pref', '↻ ' + T('Actualiser')) + m2Btn('pnew', T('Créer un salon public'), 'on') + '</div>') + '<div class="m2body">' + L + '</div>';
+      return m2Head(T('SALONS PUBLICS'), '<div class="m2hr">' + (Lobby.watch ? '<span class="m2live"><i></i>' + T('En direct') + '</span>' : '') + m2Btn('pref', '↻ ' + T('Actualiser')) + m2Btn('pnew', T('Créer un salon public'), 'on') + '</div>') + '<div class="m2body">' + L + '</div>';
     },
     act(G, k, v) {
       if (k === 'pref') { Lobby.stop(); Lobby.start(); G.m2Redraw(); return; }
@@ -428,7 +428,7 @@ Object.assign(I18N.en, {
   'À DEUX SUR CET ÉCRAN': 'TWO ON THIS SCREEN', 'Écran partagé, deux manettes ou clavier + manette': 'Split screen, two pads or keyboard + pad',
   'AMIS EN LIGNE': 'FRIENDS ONLINE', 'Tous': 'All', 'Crée ton compte pour ajouter des amis et les inviter en un clic.': 'Create your account to add friends and invite them in one click.',
   'Aucun ami en ligne pour l\'instant.': 'No friend online right now.', 'REJOINDRE AVEC UN CODE': 'JOIN WITH A CODE', 'EX. K7PQ2M': 'E.G. K7PQ2M', 'Entrer': 'Enter',
-  'salon de {n}': '{n}\'s room', 'complet': 'full', 'Actualiser': 'Refresh',
+  'salon de {n}': '{n}\'s room', 'complet': 'full', 'Actualiser': 'Refresh', 'En direct': 'Live',
   'SALON': 'ROOM', 'Connexion au salon {c}…': 'Connecting to room {c}…', 'Ouverture du salon…': 'Opening the room…', 'Tu n\'es dans aucun salon.': 'You are not in a room.', 'Retour au multijoueur': 'Back to multiplayer',
   'SALON DE {n}': '{n}\'S ROOM', 'Code': 'Code', 'Copier le lien': 'Copy link', 'Qui peut entrer': 'Who can join', 'Avec le code': 'With the code', 'Public': 'Public',
   'Toi': 'You', 'Hôte': 'Host', 'HÔTE': 'HOST', 'Prêt': 'Ready', 'Pas prêt': 'Not ready', 'Retirer {n} du salon': 'Remove {n} from the room', 'Inviter un ami': 'Invite a friend', 'Place libre': 'Free spot',

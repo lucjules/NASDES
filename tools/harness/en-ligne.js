@@ -28,6 +28,12 @@ const body = (X) => X.page.evaluate(() => document.querySelector('#qkBody').inne
 const miss = async (X) => { if (lang !== 'en' || X.dead) return; for (const m of await X.page.evaluate(() => [...I18N.missing])) missing.add(m); };
 const autoPilot = (X) => X.page.evaluate(() => { const G = Game; G.playerCtrl = (c, d) => { if (!c.ai) AI.make(c, G.rng, c.pj.lat, false); return AI.control(c, d, G); }; });
 
+/* un tour de contre-la-montre envoyé directement, avec un fantôme vraisemblable (un rond de 2,3 km : la base relit les fantômes) */
+const sendLap = (X, t) => X.page.evaluate((t) => {
+  const n = Math.floor(t / 0.12), R = 2300 / (2 * Math.PI), g = [];
+  for (let k = 0; k < n; k++) { const a = 2 * Math.PI * k / n; g.push(Math.round(R * Math.cos(a) * 20), 0, Math.round(R * Math.sin(a) * 20), 0, Math.round(a * 1000), 0); }
+  return Online.rpc('ovalia_submit_time', { p_secret: Online.me.s, p_board: 'tt:stock:inter', p_t_ms: Math.round(t * 1000), p_ghost: GhostShare.encode({ cat: 'stock', track: 'inter', t, name: Online.me.name, g }) });
+}, t);
 const db = async (port) => (await fetch('http://127.0.0.1:' + port + '/sb/__db')).json();
 const m2Msg = (X) => X.page.evaluate(() => { const e = document.querySelector('#m2 .olmsg'); return e ? e.textContent : ''; });
 
@@ -153,8 +159,7 @@ async function amis(br, port) {
   const C = await L.open(br, Q + '&room=' + code, OPTS);
   ok(await A.page.waitForFunction(() => NetRoom.list.length === 3, null, { timeout: 20000 }).then(() => true, () => false), 'un lien ?room=CODE fait entrer dans le salon');
   /* « X a battu ton temps » */
-  await A.page.evaluate(() => Online.rpc('ovalia_submit_time', { p_secret: Online.me.s, p_board: 'tt:stock:inter', p_t_ms: 41000, p_ghost: null }));
-  await B.page.evaluate(() => Online.rpc('ovalia_submit_time', { p_secret: Online.me.s, p_board: 'tt:stock:inter', p_t_ms: 40000, p_ghost: null }));
+  await sendLap(A, 41); await sendLap(B, 40);
   await A.page.evaluate(() => Game.showM2('friends')); await sleep(700);
   ok(/Bob/.test(await A.page.evaluate(() => [...document.querySelectorAll('.m2msg')].map((e) => e.innerText).join(' | '))) && !!(await A.page.$('[data-m^="ghost:"]')), 'message : Bob a battu ton temps (avec son fantôme)');
   for (const X of [A, B, C]) await miss(X);

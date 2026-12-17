@@ -4,7 +4,7 @@
    Seulement en Hyper Max, et seulement pour les voitures à moins de 60 m de la caméra (35 m sur téléphone) :
    - roues : disque de frein percé, étrier peint (couleur d'accent de la voiture), écrou central ; les pièces des roues avant braquent,
      le disque et l'écrou tournent avec la roue (la bande ou le lettrage du pneu est dans la carrosserie, 05n-finition.js) ;
-   - suspensions apparentes (triangles et biellette) sur les voitures à roues découvertes qui n'ont pas déjà les leurs, calculées d'après la carrosserie ;
+   - (les suspensions apparentes sont maintenant dans la carrosserie, à tous les niveaux : 15zzyb-chassis.js) ;
    - sorties d'échappement (au même endroit que les flammes de 15zf-extras.js), crochets de remorquage rouges,
      antenne sur le toit des voitures fermées, diffuseur à ailettes (monoplaces, hypercars ; prototypes et GT ont le leur),
      feu de pluie rouge qui clignote sous la pluie (monoplaces).
@@ -15,7 +15,6 @@
    ===================================================================== */
 const CarDetail = (() => {
   const NEAR = 60, NEAR_TOUCH = 35;          // téléphone : moins de voitures détaillées à la fois
-  const OPEN = new Set(['fe', 'sprint', 'midget', 'smod']);          // roues découvertes : suspensions apparentes (Grand Prix, Formule régionale et Indy ont déjà les leurs dans la carrosserie : avant, deux jeux de bras se croisaient)
   const RAINL = new Set(['f1', 'fr', 'indy', 'fe']);                                     // feu de pluie
   const COMPRING = new Set(['f1', 'fr', 'indy', 'fe']);                                  // monoplaces : écrou central doré
   const DIFF = new Set(['f1', 'fr', 'indy', 'fe', 'hyper']);          // prototypes et GT ont déjà leur diffuseur (avant : deux jeux d'ailettes l'un dans l'autre)
@@ -25,8 +24,8 @@ const CarDetail = (() => {
   const NOBRK = new Set(['kart', 'mower']);
   const MAT = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.45, roughness: 0.4 });
   const RAIN = new THREE.MeshBasicMaterial({ color: 0xff2418, toneMapped: false });
-  const M = new THREE.Matrix4(), R = new THREE.Matrix4(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), Q = new THREE.Quaternion(), ONE = new THREE.Vector3(1, 1, 1);
-  const CARBON = [0.08, 0.08, 0.09], STEEL = [0.34, 0.34, 0.36], DISC = [0.56, 0.56, 0.6], CHROME = [0.72, 0.72, 0.76], HOT = [0.42, 0.36, 0.46], RED = [0.86, 0.08, 0.06];
+  const M = new THREE.Matrix4(), R = new THREE.Matrix4();
+  const CARBON = [0.08, 0.08, 0.09], DISC = [0.56, 0.56, 0.6], CHROME = [0.72, 0.72, 0.76], HOT = [0.42, 0.36, 0.46], RED = [0.86, 0.08, 0.06];
   const on = () => typeof Look !== 'undefined' && Look.level >= 4 && CarLOD.lv >= 3;
   const hexArr = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
 
@@ -36,14 +35,10 @@ const CarDetail = (() => {
   const cylX = (B, r, len, x, y, z, col, seg) => { M.makeTranslation(x, y, z); add(B, new THREE.CylinderGeometry(r, r, len, seg || 16).rotateZ(Math.PI / 2), col); };
   const cylZ = (B, r, len, x, y, z, col) => { M.makeTranslation(x, y, z); add(B, new THREE.CylinderGeometry(r, r, len, 12).rotateX(Math.PI / 2), col); };
   const cylY = (B, r, len, x, y, z, col) => { M.makeTranslation(x, y + len / 2, z); add(B, new THREE.CylinderGeometry(r * 0.6, r, len, 6), col); };
-  const bar = (B, a, b, t, col) => {
-    V1.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const L = V1.length(); if (L < 0.02) return;
-    Q.setFromUnitVectors(Y, V1.normalize()); M.compose(V2.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), Q, ONE); add(B, new THREE.BoxGeometry(t, L, t), col);
-  };
 
   /* ---- lecture de la silhouette : arrière, avant, toit, largeur, flancs des pneus, bord de la caisse près de chaque roue ---- */
   function analyse(car) {
-    const g = car.geo, P = g.attributes.position.array, mk = g.userData.mask, n = P.length / 3;
+    const g = car.geo, P0 = g.attributes.position.array, P = car.restPos && car.restPos.length === P0.length ? car.restPos : P0, mk = g.userData.mask, n = P.length / 3;          // forme au repos : les pièces suivent ensuite la tôle (overlayFollow)
     let minZ = 1e9, maxZ = -1e9;
     for (let i = 0; i < n; i++) { const z = P[i * 3 + 2]; if (z < minZ) minZ = z; if (z > maxZ) maxZ = z; }
     const near = (x, y, d, f, body) => { let m = null; for (let i = 0; i < n; i++) { if ((!body || !mk || mk[i]) && Math.abs(P[i * 3] - x) < d && Math.abs(P[i * 3 + 1] - y) < d) { const z = P[i * 3 + 2]; if (m == null || f(z, m)) m = z; } } return m; };
@@ -55,12 +50,6 @@ const CarDetail = (() => {
     let hwR = 0.3; for (let i = 0; i < n; i++) if (P[i * 3 + 2] < minZ + 0.35 && P[i * 3 + 1] < 0.45 && (!mk || mk[i])) hwR = Math.max(hwR, Math.abs(P[i * 3]));
     const W = (car.wheels || []).map((w, k) => {
       const sx = Math.sign(w.x) || 1, tr = w.tr || w.y, xi = Math.abs(w.xi != null ? w.xi : w.x - sx * 0.45), ax0 = Math.abs(w.x);
-      let edge = 0;
-      for (let i = 0; i < n; i++) {
-        const x = P[i * 3]; if ((x > 0 ? 1 : -1) !== sx) continue;
-        const y = P[i * 3 + 1], z = P[i * 3 + 2], ax = Math.abs(x), m = mk ? mk[i] : 1;
-        if (m && Math.abs(z - w.z) < 0.35 && y > w.y - 0.25 && y < w.y + 0.3 && ax < xi) edge = Math.max(edge, ax);
-      }
       /* flanc du pneu : la jante dépasse de 8 cm (6 cm devant le repère de la roue) ; roues de kart : le repère est sur le flanc.
          Avant (audit 2) : flanc cherché dans la forme, il se trompait sur la tondeuse (lettrage qui flottait à côté de la roue avant) et le kart (lettrage caché dans le pneu). */
       /* roue carénée (Formule électrique à l'arrière…) : un pan de carrosserie passe devant le moyeu, côté extérieur */
@@ -70,7 +59,7 @@ const CarDetail = (() => {
         for (let j = i; j < i + 3; j++) { const ax = P[j * 3] * sx, y = P[j * 3 + 1], z = P[j * 3 + 2]; lo = Math.min(lo, ax); hi = Math.max(hi, ax); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
         cover = lo > ax0 + 0.05 && hi - lo < 0.05 && lo < ax0 + 0.3 && y0 < w.y && y1 > w.y && z0 < w.z && z1 > w.z;
       }
-      return { k, w, sx, tr, xi, cover, outer: w.tr ? ax0 : ax0 - 0.06, edge, cx: ((w.xi != null ? w.xi : w.x - sx * 0.45) + w.x) / 2 };
+      return { k, w, sx, tr, xi, cover, outer: w.tr ? ax0 : ax0 - 0.06, cx: ((w.xi != null ? w.xi : w.x - sx * 0.45) + w.x) / 2 };
     });
     const topAt = (x, z, d) => { let m = null; for (let i = 0; i < n; i++) if ((!mk || mk[i]) && Math.abs(P[i * 3] - x) < 0.08 && Math.abs(P[i * 3 + 2] - z) < 0.08 && P[i * 3 + 1] < d + 0.05) m = m == null ? P[i * 3 + 1] : Math.max(m, P[i * 3 + 1]); return m == null ? d : m; };
     return { minZ, maxZ, rearAt, frontAt, topAt, bot, roof: [ry, rz], hwR, W };
@@ -80,14 +69,6 @@ const CarDetail = (() => {
     const A = analyse(car), kind = car.kind || 'stock', root = new THREE.Group(); root.name = 'carDetail';
     const B = new GeoBuilder(), acc = hexArr(car.accent == null ? 0xd62839 : car.accent), lum = 0.3 * acc[0] + 0.59 * acc[1] + 0.11 * acc[2];
     const cal = lum > 0.22 ? acc : RED;
-    /* suspensions (roues découvertes) */
-    if (OPEN.has(kind)) for (const q of A.W) {
-      const { w, sx, xi } = q, e = Math.max(q.edge, 0.12); if (xi - e < 0.12) continue;
-      const up = [sx * (xi - 0.05), w.y + 0.1, w.z], lo = [sx * (xi - 0.05), w.y - 0.06, w.z];
-      for (const dz of [0.24, -0.24]) { bar(B, [sx * e, w.y + 0.1, w.z + dz], up, 0.032, CARBON); bar(B, [sx * e, w.y - 0.05, w.z + dz], lo, 0.034, CARBON); }
-      bar(B, lo, [sx * Math.max(0.1, e * 0.7), w.y + 0.24, w.z - 0.06], 0.026, CARBON);          // biellette
-      box(B, 0.05, 0.22, 0.07, sx * (xi - 0.04), w.y + 0.02, w.z, STEEL);                     // porte-moyeu
-    }
     /* échappements */
     if (!NOEXH.has(kind)) {
       const E = typeof engineAt === 'function' ? engineAt(car) : [0, 0.9, 1.7];
@@ -108,12 +89,12 @@ const CarDetail = (() => {
       box(B, wd, 0.1, 0.02, 0, yd + 0.01, zr - 0.006, CARBON);          // plaque 1,6 cm derrière la caisse (avant : sa face arrière affleurait celle de la caisse)
       for (let k = 0; k < 5; k++) box(B, 0.016, 0.1, 0.16, (k - 2) * wd / 5, yd, zr + 0.02, CARBON, 0.25);          // ailettes qui remontent vers l'arrière
     }
-    const bg = B.build(); if (bg.attributes.position && bg.attributes.position.count) root.add(new THREE.Mesh(bg, MAT)); else bg.dispose();          // karts, tondeuses : pas de pièce de caisse
+    const bg = B.build(); let body = null; if (bg.attributes.position && bg.attributes.position.count) root.add(body = new THREE.Mesh(bg, MAT)); else bg.dispose();          // karts, tondeuses : pas de pièce de caisse
     /* feu de pluie */
     let rain = null;
     if (RAINL.has(kind)) {
       const E = NOEXH.has(kind) ? [0, 0.6, 0] : engineAt(car), y = (NOEXH.has(kind) ? 0.42 : Math.max(0.45, E[1] * 0.75)) + 0.14, z = A.rearAt(0, y);
-      rain = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.05, 0.03), RAIN); rain.position.set(0, y, z - 0.02); rain.visible = false; root.add(rain);
+      rain = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.05, 0.03).translate(0, y, z - 0.02), RAIN); rain.visible = false; root.add(rain);          // position dans la forme : il suit la tôle (overlayFollow)
     }
     /* roues */
     const lc = car.geo.userData.cust, cust = { rim: !!(lc && lc.rimSt === 2), tyre: !!(lc && lc.tyre) };          // jante pleine choisie par le joueur : pas de frein visible
@@ -139,11 +120,12 @@ const CarDetail = (() => {
         M.makeTranslation(dx(sx * (rf + 0.0145)), Math.cos(a) * rd * 0.8, -Math.sin(a) * rd * 0.8).multiply(R.makeRotationX(-a)); add(Bc, new THREE.BoxGeometry(0.013, rd * 0.36, rd * 0.78), cal);          // devant le disque (avant : collé à sa face, les deux couleurs se mélangeaient)
         g.add(new THREE.Mesh(Bc.build(), MAT));
       }
-      wh.push({ k: q.k, g, spin, src: w });
+      wh.push({ k: q.k, g, spin, src: w, bx: q.cx, by: w.y, bz: w.z });
     }
     for (const o of root.children) { o.castShadow = false; o.receiveShadow = false; }
     car.pivot.add(root);
-    car.det = { root, wh, rain, geo: car.geo, lv: CarLOD.lv };
+    car.det = { root, wh, rain, body, geo: car.geo, lv: CarLOD.lv };
+    if (car.dents > 0) overlayFollow(car);          // voiture déjà abîmée : échappements, crochets, diffuseur, feu de pluie à la place de la tôle
   }
   function drop(car) {
     const D = car.det; if (!D) return; car.pivot.remove(D.root);
@@ -160,7 +142,10 @@ const CarDetail = (() => {
     if (!car.det) { if (budget <= 0) return; budget--; build(car); }
     const D = car.det; D.root.visible = true;
     const bones = car.wRig && car.wRig.mesh.visible ? car.wRig.bones : null;
-    for (const w of D.wh) { w.g.rotation.y = w.src.ry || 0; if (bones && bones[w.k + 1]) w.spin.rotation.x = bones[w.k + 1].rotation.x; }
+    for (const w of D.wh) {
+      w.g.rotation.y = w.src.ry || 0; if (bones && bones[w.k + 1]) w.spin.rotation.x = bones[w.k + 1].rotation.x;
+      const o = Chassis.off(car, w.k); w.g.position.set(w.bx + o[0], w.by + o[1], w.bz + o[2]);          // disque et étrier suivent la roue déplacée par un choc
+    }
     if (D.rain) D.rain.visible = (Weather.wet > 0.25 || Weather.rain > 0.15) && blink < 0.3;
   }
   return { step, drop, frame, get on() { return on(); } };

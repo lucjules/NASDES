@@ -52,6 +52,7 @@ const Boards = {
         } catch (e) {
           if (e.code === 'net' || e.code === 'rate' || e.code === 'server') throw e;          // on réessaiera plus tard
           if (Q.b[b] === o) delete Q.b[b]; this.saveQ();          // refusé pour de bon (circuit sans tableau, semaine finie…) : on n'insiste pas
+          if (e.code === 'time' || e.code === 'ghost') Gm.toast(Online.say(e), 2600);          // temps impossible ou tour truqué (supabase/ovalia-3-anti-triche.sql)
         }
       }
       for (const w of Object.keys(Q.w)) {

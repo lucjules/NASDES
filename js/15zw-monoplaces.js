@@ -75,9 +75,7 @@ const secPen = (G) => !!(G.curDisc && SEC_PEN.has(G.curDisc.id));
   Game.penReset = function () { for (const c of this.cars) { c.penS = 0; c.penTot = 0; c.penAdded = 0; } };          // refonte R14 : appelé au début de Game.startRace (ancienne surcouche)
   /* parc fermé : les qualifications et la course se suivent sans passage au garage ; on le dit, et seul l'appui se
      règle encore aux arrêts (comme l'aileron avant) */
-  const qf = Qualy.finish; Qualy.finish = function (G, skipped) {
-    const r = qf.call(this, G, skipped);
-    if (secPen(G) && !skipped) G.toast(T('Parc fermé : réglages figés jusqu\'à l\'arrivée (seul l\'appui change aux arrêts)'), 3400);
-    return r;
+  Qualy.parcFerme = function (G) {          // appelé à la fin de la séance (js/15zzy-qualifs.js)
+    if (secPen(G)) G.toast(T('Parc fermé : réglages figés jusqu\'à l\'arrivée (seul l\'appui change aux arrêts)'), 3400);
   };
 }
