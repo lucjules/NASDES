@@ -12,7 +12,13 @@
       jeu modifié avant d'entrer (refusé à l'entrée) ; voiture modifiée au salon avant le départ (empreinte) ; tricheur qui a
       coupé la protection et envoie de fausses empreintes (l'arbitre le voit se téléporter) ; hôte tricheur (vu par l'invitée,
       course non valable chez elle) ; contre-la-montre avec une voiture modifiée (record pas envoyé).
-   Usage : node tools/harness/anti-triche.js [--skip=A,B,C] [--sec=90] [--cats=gp:mont,...] [--bcats=gt:road,...] [--ch=vmax,grip,...] [--v=1]
+   D. hors ligne (gardien permanent) : on joue honnêtement partout (course rapide Arcade et Réaliste sous la pluie, carrière,
+      contre-la-montre, défi de la semaine, histoire, écran partagé, menus, réglages, garage) sans que rien ne soit signalé ; puis
+      des retouches à la console hors de toute course en ligne : fonction de la simulation, table des disciplines, gommes,
+      physique (annulées, session marquée : ni record, ni salon, ni sauvegarde en ligne) ; contre-la-montre avec une voiture
+      modifiée (remise d'origine, tentative pas comptée) ; défi de la semaine idem (pas de médaille) ; contre-la-montre sur une
+      machine lente (processeur ×4) et ralenti « fait main » : le temps de jeu suit le temps réel.
+   Usage : node tools/harness/anti-triche.js [--skip=A,B,C,D] [--sec=90] [--cats=gp:mont,...] [--bcats=gt:road,...] [--ch=vmax,grip,...] [--v=1]
    (--v : ratios relevés pour chaque triche). Code de sortie 1 au premier échec. */
 const L = require('./lib.js');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
@@ -235,10 +241,99 @@ async function enLigne(br) {
   await T1.ctx.close();
 }
 
+/* ---------- D. hors ligne : le gardien permanent ---------- */
+const settle = (X) => X.page.waitForFunction(() => Arbitre.slog && Game.cars && Game.cars.length, null, { timeout: 20000 }).then(() => X.page.waitForTimeout(400));
+async function horsLigne(br) {
+  /* 1. honnête partout : rien ne doit être signalé */
+  const H = await L.open(br, Q, OPTS); await settle(H);
+  const hon = await H.page.evaluate(async () => {
+    const G = Game, out = [], run = (sec) => { for (let i = 0; i < sec * 60; i++) { if (G.race.laps < 50 && G.race.state !== 'finished') G.race.laps = 99; G.update(1 / 60); } };
+    const auto = () => { G.playerCtrl = (c, d) => { if (!c.ai) AI.make(c, G.rng, c.pj.lat, false); return AI.control(c, d, G); }; G.player.ctrl = G.playerCtrl; };
+    const step = (name, f) => { try { f(); } catch (e) { out.push(name + ' : ' + String(e && e.message || e).slice(0, 120)); } const d = Arbitre.watch(G); if (d) out.push(name + ' → ' + d); };
+    await Online.register('Hugo');
+    step('course rapide GP Arcade', () => { Object.assign(Save.quick.last, { cat: 'gp', track: 'mont', phys: 0, weather: 0, laps: 3 }); G.hideQuick(); G.setMode('quick'); G.trackOverride = null; G.raceDiscId = null; G.startRace(7); G.race.state = 'menu'; G.beginRace(); auto(); run(25); });
+    step('course rapide stock Réaliste pluie', () => { setPhysMode(2); Object.assign(Save.quick.last, { cat: 'stock', track: 'inter', phys: 2, weather: 3, laps: 3 }); G.setMode('quick'); G.startRace(8); G.race.state = 'menu'; G.beginRace(); auto(); run(20); setPhysMode(0); });
+    step('options et réglages', () => { G.applyUpgrades(G.player); G.applyOptions(); if (G.renderSetup) try { G.renderSetup(); } catch (e) { /* écran absent */ } });
+    step('contre-la-montre', () => { G.startTT('road', 'gt', 'gt:road'); auto(); run(70); });
+    step('défi de la semaine', () => { G.startSpecial('week', null, 1); auto(); run(20); });
+    step('histoire', () => { G.startSpecial('story', null, 0); auto(); run(10); });
+    step('carrière', () => { if (G.newCareer) G.newCareer(); G.setMode('career'); G.startRace(9); G.race.state = 'menu'; G.beginRace(); auto(); run(15); });
+    step('écran partagé', () => { if (G.startDuo) G.startDuo(); run(5); });
+    step('menus', () => { G.showTitle(); G.showM2 && G.showM2('multi'); G.hideM2 && G.hideM2(); G.showQuick('tt'); G.hideQuick(); });
+    await new Promise((r) => setTimeout(r, 2500));          // le relevé périodique passe aussi
+    const d = await Online.rpc('ovalia_board', { p_board: 'tt:gt:road', p_limit: 10, p_secret: Online.me.s });
+    return { out, dirty: Arbitre.dirty, slog: Arbitre.slog, sent: !!(d && d.me), best: Save.quick.tt['gt:road'] ? Save.quick.tt['gt:road'].t : 0 };
+  });
+  ok(!hon.dirty && !hon.out.length, 'jeu honnête dans tous les modes : rien de signalé' + (hon.out.length || hon.dirty ? ' · ' + JSON.stringify(hon) : ''));
+  ok(hon.sent, 'contre-la-montre honnête : le record part bien au classement du monde (' + hon.best.toFixed(2) + ' s)');
+  ok(!H.errs.length, 'aucune erreur de page' + (H.errs.length ? ' : ' + H.errs.slice(0, 2).join(' / ') : ''));
+  await H.ctx.close();
+
+  /* 2. retouches à la console hors ligne : annulées, session marquée, plus rien ne part */
+  for (const [k, name] of [['fn', 'fonction de la simulation (stepCar)'], ['disc', 'table des disciplines (adhérence du Grand Prix ×1,5)'], ['comp', 'gommes (adhérence ×1,3)'], ['phys', 'physique (pas d\'aquaplanage)'], ['track', 'circuit raccourci']]) {
+    const X = await L.open(br, Q, OPTS); await settle(X);
+    const r = await X.page.evaluate(async (k) => {
+      await Online.register('Zed' + Math.floor(Math.random() * 1e6));
+      const G = Game; Object.assign(Save.quick.last, { cat: 'gp', track: 'mont', phys: 0 }); G.setMode('quick'); G.startRace(3); G.race.state = 'menu'; G.beginRace();
+      for (let i = 0; i < 120; i++) G.update(1 / 60);
+      let back;
+      if (k === 'fn') { const o = stepCar; stepCar = function (c, h) { return o(c, h); }; back = () => stepCar === o; }          // eslint-disable-line no-global-assign
+      else if (k === 'disc') { const o = DISC.gp.grip; DISC.gp.grip *= 1.5; back = () => DISC.gp.grip === o; }
+      else if (k === 'comp') { const o = COMP[0].grip; COMP[0].grip *= 1.3; back = () => COMP[0].grip === o; }
+      else if (k === 'phys') { const o = Phys.aqua; Phys.aqua = 0; back = () => Phys.aqua === o; }
+      else { const o = JSON.stringify(TRACKS.road); TRACKS.road.len = 10; back = () => JSON.stringify(TRACKS.road) === o; }
+      await new Promise((ok) => setTimeout(ok, 2300));          // le relevé périodique (chaque seconde, tables toutes les 2 s)
+      const restored = back(), dirty = Arbitre.dirty;
+      G.startTT('road', 'gt', 'gt:road'); Save.quick.tt['gt:road'] = { t: 40, g: new Array(1200).fill(0) }; G.olRecord(40);
+      const d = await Online.rpc('ovalia_board', { p_board: 'tt:gt:road', p_limit: 10, p_secret: Online.me.s }), queued = Object.keys(Boards.loadQ().b).length + (d && d.me ? 1 : 0);
+      let push = ''; try { await Online.push(); push = 'envoyée'; } catch (e) { push = e.code; }
+      Game.showTitle(); await NetRoom.create(false); const room = NetRoom.on;
+      return { restored, dirty, queued, push, room, msg: Online.msg ? Online.msg.t : '' };
+    }, k);
+    ok(r.restored && /\S/.test(r.dirty) && r.queued === 0 && r.push === 'mod' && !r.room, name + ' : annulé, rien ne part en ligne ' + JSON.stringify(r));
+    await X.ctx.close();
+  }
+
+  /* 3. contre-la-montre : voiture modifiée en route (remise d'origine, tentative pas comptée) ; défi de la semaine : pas de médaille */
+  const Y = await L.open(br, Q, OPTS); await settle(Y);
+  const tt = await Y.page.evaluate(async () => {
+    await Online.register('Yan'); const G = Game, run = (sec) => { for (let i = 0; i < sec * 60; i++) G.update(1 / 60); };
+    G.startTT('road', 'gt', 'gt:road'); G.playerCtrl = (c, d) => { if (!c.ai) AI.make(c, G.rng, c.pj.lat, false); return AI.control(c, d, G); }; G.player.ctrl = G.playerCtrl;
+    run(5); const g0 = G.player.P.grip; G.player.P.grip *= 1.5; run(1);
+    const restored = Math.abs(G.player.P.grip - g0) < 1e-9, bad = Arbitre.soloBad;
+    Save.quick.tt['gt:road'] = { t: 40, g: new Array(1200).fill(0) }; G.olRecord(40);
+    const queued = Object.keys(Boards.loadQ().b).length;
+    G.startSpecial('week', null, 1); G.player.ctrl = G.playerCtrl; run(3); G.player.P.vMax *= 1.4; run(1);
+    const W = Week.state(G.root.meta), m0 = W.m.slice(); G.player.finished = true; G.player.finishPos = 1; G.player.rank = 1; G.settleSpecial();
+    return { restored, bad, queued, dirty: Arbitre.dirty, medal: G.report && G.report.special ? G.report.special.medal : -1, same: JSON.stringify(W.m) === JSON.stringify(m0) };
+  });
+  ok(tt.restored && tt.bad === 'car' && tt.queued === 0 && !tt.dirty, 'contre-la-montre : voiture modifiée en route, remise d\'origine, tentative pas comptée ' + JSON.stringify(tt));
+  ok(tt.medal === 0 && tt.same, 'défi de la semaine : voiture modifiée, pas de médaille');
+  await Y.ctx.close();
+
+  /* 4. contre-la-montre sur une machine lente, puis ralenti « fait main » : le temps de jeu suit le temps réel */
+  const Z = await L.open(br, Q, Object.assign({}, OPTS, { viewport: { width: 960, height: 540 } })); await settle(Z);
+  const cdp = await Z.ctx.newCDPSession(Z.page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await Z.page.evaluate(() => { const G = Game; G.startTT('road', 'gt', 'gt:road'); G.playerCtrl = (c, d) => { if (!c.ai) AI.make(c, G.rng, c.pj.lat, false); return AI.control(c, d, G); }; G.player.ctrl = G.playerCtrl; });
+  await Z.page.waitForFunction(() => Game.race.state === 'green', null, { timeout: 60000 });
+  const sp = await Z.page.evaluate(() => new Promise((ok) => { const G = Game, s0 = G.time, w0 = performance.now(); let n = 0; const f = () => { n++; if (performance.now() - w0 < 8000) requestAnimationFrame(f); else ok({ ratio: (G.time - s0) / ((performance.now() - w0) / 1000), fps: n / 8 }); }; requestAnimationFrame(f); }));
+  ok(sp.ratio > 0.9 && sp.ratio < 1.1, 'machine lente (' + sp.fps.toFixed(0) + ' images/s) : temps de jeu / temps réel = ' + sp.ratio.toFixed(2));
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  const sl = await Z.page.evaluate(() => new Promise((ok) => {
+    const G = Game, s0 = G.time, w0 = performance.now();
+    const iv = setInterval(() => { G.paused = !G.paused; }, 9);          // pause une image sur deux, sans passer par le menu : ralenti ×0,5
+    setTimeout(() => { clearInterval(iv); G.paused = false; ok({ ratio: (G.time - s0) / ((performance.now() - w0) / 1000), dirty: Arbitre.dirty }); }, 6000);
+  }));
+  ok(sl.ratio > 0.9, 'ralenti « fait main » au contre-la-montre : neutralisé (temps de jeu / temps réel = ' + sl.ratio.toFixed(2) + ')');
+  ok(!Z.errs.length, 'aucune erreur de page' + (Z.errs.length ? ' : ' + Z.errs.slice(0, 2).join(' / ') : ''));
+  await Z.ctx.close();
+}
+
 (async () => {
   const br = await L.browser();
   try { if (!(skip.includes('A') && skip.includes('B'))) await bancs(br); } catch (e) { ok(false, 'bancs : ' + (e && e.message ? e.message.split('\n')[0] : e)); }
   if (!skip.includes('C')) { console.log('— C. en ligne : vrais salons, tricheries à la console'); try { await enLigne(br); } catch (e) { ok(false, 'en ligne : ' + (e && e.message ? e.message.split('\n')[0] : e)); } }
+  if (!skip.includes('D')) { console.log('— D. hors ligne : le gardien permanent'); try { await horsLigne(br); } catch (e) { ok(false, 'hors ligne : ' + (e && e.message ? e.message.split('\n')[0] : e)); } }
   console.log(fails ? fails + ' échec(s)' : 'Tout est bon');
   await br.close(); L.close(); process.exit(fails ? 1 : 0);
 })();

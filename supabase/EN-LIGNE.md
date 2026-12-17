@@ -16,7 +16,7 @@ Les **comptes d'OVALIA sont à part** : pas de Supabase Auth, aucun lien avec le
 | **Fantômes** des meilleurs pilotes, téléchargés en un appui | classement du contre-la-montre | `js/15zzt-classements.js` |
 | **Course entre amis** : un salon avec un code de 6 caractères (ou un lien), jusqu'à 8 pilotes avec couleur et numéro, discussion (messages rapides ; texte libre dans les salons privés), « je suis prêt », l'IA complète la grille, l'hôte choisit tout, REVANCHE en un appui | Accueil › MULTIJOUEUR | `js/15zzv-salon.js`, `js/15zzx-menus.js` |
 | **Championnat en ligne** en 3 ou 5 manches (barème F1, circuits enchaînés) | réglage « Format » du salon | `js/15zzv-salon.js` |
-| **Salons publics** (liste en direct) et **partie rapide** (rejoint un salon public libre, sinon en ouvre un) | Accueil › MULTIJOUEUR | `js/15zzv-salon.js`, `js/15zzx-menus.js` |
+| **Salons publics** (liste en direct : un salon créé, passé en public, rempli ou fermé apparaît ou change en une ou deux secondes chez ceux qui regardent, sans rien toucher) et **partie rapide** (rejoint un salon public libre, sinon en ouvre un) | Accueil › MULTIJOUEUR | `js/15zzv-salon.js`, `js/15zzx-menus.js` |
 
 ## La base (`ovalia-1-en-ligne.sql`)
 
@@ -80,7 +80,14 @@ Trois protections, qui se complètent :
 Sanction : le tricheur est **DSQ** chez tous (tour des positions, classement, résultats, discussion), sans place ni points de
 championnat, **exclu du salon** et ne peut pas y revenir (ni sous le même pseudo). Un **hôte** qui triche ne peut pas être exclu
 (c'est son salon) : chez chaque invité, il est classé DSQ et la course est déclarée non valable.
-Version du jeu en ligne : 2 (les deux versions ne se mélangent pas).
+Version du jeu en ligne : 3 (départ à l'heure commune, salons publics annoncés en direct ; les versions ne se mélangent pas).
+
+**Gardien permanent** (hors ligne aussi, dans tous les modes) : une fois le jeu chargé, les fonctions de la simulation et toutes
+les tables qui font la performance d'une voiture (réglages, catégories, modèles, gommes, moteurs, circuits…) sont relevées et
+revérifiées chaque seconde et avant tout envoi. Une retouche est annulée et la session est marquée : plus rien ne part en ligne
+(records, défis de la semaine, sauvegarde, salons) jusqu'au rechargement. Au contre-la-montre et aux défis de la semaine, la
+voiture et la physique relevées au départ en plus : une voiture modifiée est remise d'origine et le tour ne compte pas ; le
+temps de jeu suit le temps réel, un jeu accéléré ou ralenti se voit.
 
 Banc : `node tools/harness/anti-triche.js` (A : courses honnêtes dans toutes les catégories, personne n'est puni ; B : six
 tricheries simulées, toutes prises ; C : vrais salons à trois navigateurs, tricheries à la console). Au contre-la-montre, un
@@ -93,6 +100,10 @@ record fait avec une voiture ou un jeu modifiés en cours de route n'est pas env
   en base pendant une course.
 - L'**hôte** fait rouler l'IA et arbitre : arrivées, classement final, points du championnat. Chacun pilote **sa** voiture chez
   lui ; les autres voitures sont affichées 0,1 s en arrière, lissées (20 positions par seconde).
+- **Départ synchronisé** : chaque joueur mesure l'écart entre son horloge et celle de l'hôte (aller-retour des messages, la
+  mesure la plus rapide gagne) ; l'hôte annonce une heure de départ commune quand tout le monde a chargé la course, et chacun
+  lance ses feux à cette heure-là. Un joueur qui charge plus lentement rattrape le temps perdu (la simulation avance plus vite
+  le temps de revenir à l'heure), personne ne part en retard.
 - Règles d'une course en ligne : départ arrêté commun (les feux s'éteignent en même temps pour tous), pas de drapeau jaune,
   de pénalités ni de pannes, pas de flashback, pas d'avant-course télé ; même voiture pour tous, pas de rattrapage.
 - La pause ne fige pas la course : l'IA conduit pendant la pause, et la course continue quand l'onglet est caché.

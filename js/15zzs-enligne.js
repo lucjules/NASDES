@@ -18,7 +18,7 @@ const ONLINE_CFG = (() => {
 
 const ONLINE_ERR = {
   off: 'Le jeu en ligne est coupé.', net: 'Pas de connexion : réessaie un peu plus tard.', rate: 'Trop de demandes : réessaie dans un moment.',
-  secret: 'Code personnel invalide : vérifie les lettres.', unknown: 'Ce code ne correspond à aucun pilote.',
+  mod: 'Jeu modifié : recharge la page pour rejouer en ligne.', secret: 'Code personnel invalide : vérifie les lettres.', unknown: 'Ce code ne correspond à aucun pilote.',
   name: 'Pseudo refusé : de 2 à 20 lettres, chiffres, espaces, points ou tirets.', 'name-taken': 'Ce pseudo est déjà pris : essaie une variante.',
   board: 'Pas de classement pour ce circuit.', week: 'Cette semaine est terminée.', time: 'Temps refusé.', ghost: 'Temps refusé : le tour enregistré ne tient pas debout.', medals: 'Médailles refusées.',
   size: 'Ta partie est trop grosse pour être envoyée.', full: 'Plus de place en ligne pour le moment.', format: 'Sauvegarde en ligne illisible.',

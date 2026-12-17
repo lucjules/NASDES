@@ -11,7 +11,8 @@ const WheelRig = (() => {
   /* repère les triangles qui appartiennent à chaque roue (pneu, jante, rayons : pièces rigides dans le cylindre de la roue) */
   function tag(car) {
     const g = car.geo, ws = car.wheels; if (!g || !ws || !ws.length) return null;
-    const P = g.attributes.position.array, mk = g.userData.mask, n = P.length / 9, wi = new Uint16Array(P.length / 3);
+    const P0 = g.attributes.position.array, P = car.restPos && car.restPos.length === P0.length ? car.restPos : P0;          // forme au repos : une roue déplacée par un choc reste reconnue (15zzyb-chassis.js)
+    const mk = g.userData.mask, n = P.length / 9, wi = new Uint16Array(P.length / 3);
     const W = ws.map((w) => {
       const sg = Math.sign(w.x) || 1, xi = w.xi != null ? w.xi : w.x - sg * 0.45, xo = w.x + sg * 0.08;
       return { lo: Math.min(xi, xo) - 0.03, hi: Math.max(xi, xo) + 0.03, cx: (xi + w.x) / 2, cy: w.y, cz: w.z, R: (w.tr || w.y) * 1.05 + 0.02, w };
@@ -66,8 +67,18 @@ const WheelRig = (() => {
       b.rotation.x = (b.rotation.x + d / r) % (Math.PI * 2);
       b.rotation.y = q.front ? ang : 0; q.w.ry = b.rotation.y;
     }
+    place(car);
   }
-  return { step, drop, setup };
+  /* roue déplacée par un choc (15zzyb-chassis.js) : elle tourne et braque autour de son nouveau moyeu. Aussi appelé avant chaque
+     rendu : un flashback ou une remise à neuf en pause changent la tôle sans faire avancer la course */
+  function place(car) {
+    const R = car.wRig; if (!R || typeof Chassis === 'undefined') return;
+    for (let k = 0; k < R.W.length; k++) {
+      const q = R.W[k], b = R.bones[k + 1], o = Chassis.off(car, k), x = q.cx + o[0], y = q.cy + o[1], z = q.cz + o[2];
+      if (b.position.x !== x || b.position.y !== y || b.position.z !== z) { b.position.set(x, y, z); R.mesh.skeleton.boneInverses[k + 1].makeTranslation(-x, -y, -z); }
+    }
+  }
+  return { step, drop, setup, place };
 })();
 
 {

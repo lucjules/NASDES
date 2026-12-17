@@ -62,6 +62,8 @@ const Arbitre = (() => {
   /* les fonctions dont dépend la course (relevées au départ : une fonction remplacée ensuite est remise) */
   const FNS = () => [[window, 'stepCar'], [window, 'carPerf'], [window, 'collideCars'], [window, 'tireTempGrip'], [window, 'aeroF'], [window, 'syncCar'],
     [Game, 'update'], [Game, 'simStep'], [Game, 'progress'], [Game, 'updateRanking'], [Game, 'updateDraft'], [Game, 'carOut'], [Game, 'tow'], [Game, 'replacePlayer'],
+    [Game, 'frameStep'], [Game, 'step'], [Game, 'loadFrame'], [Game, 'racePre'], [Game, 'racePost'], [Game, 'tickSystems'], [Game, 'onPlayerLap'], [Game, 'olRecord'], [Game, 'olWeek'], [Game, 'settleSpecial'], [Game, 'setPause'],
+    [typeof Boards !== 'undefined' ? Boards : null, 'queueTime'], [typeof Boards !== 'undefined' ? Boards : null, 'queueWeek'], [typeof Boards !== 'undefined' ? Boards : null, 'flush'], [Online, 'rpc'], [Online, 'push'], [NetRoom, 'create'], [NetRoom, 'join'],
     [Track, 'project'], [Track, 'surfaceAt'], [Track, 'wrapDelta'], [Track, 'wrap'], [Track, 'slopeAt'], [Track, 'inPit'], [Track, 'gravelAt'],
     [PU, 'perf'], [Mech, 'perf'], [Mech, 'step'], [Pieces, 'perf'], [Gearbox, 'step'], [AI, 'control'], [CatchUp, 'update'],
     [NetRace, 'pre'], [NetRace, 'post'], [NetRace, 'onState'], [NetRace, 'onFin'], [NetRace, 'onEnd'], [NetRace, 'hostEnd'], [NetCodec, 'encode'], [NetCodec, 'decode'],
@@ -368,13 +370,128 @@ const Arbitre = (() => {
     if (hbAcc >= 2) { hbAcc = 0; sendHb(G); silence(G); }
   }
 
-  /* contre-la-montre (classement du monde) : même relevé au départ ; un record n'est envoyé que si rien n'a bougé depuis */
-  let solo = null;
-  function soloArm(G) { solo = { fns: FNS().map(([o, k]) => [o, k, o[k]]), sig: sigOf([G.player]), ph: JSON.stringify(Phys) }; }
-  function soloOk(G) { return !!solo && solo.fns.every((f) => f[0][f[1]] === f[2]) && sigOf([G.player]) === solo.sig && JSON.stringify(Phys) === solo.ph; }
+  /* ---------- 5. gardien permanent : la même vigilance hors des courses en ligne ----------
+     Une fois le jeu chargé, on relève les fonctions de la simulation et toutes les tables qui font la performance d'une voiture
+     (réglages, catégories, modèles, gommes, moteurs, fiches de réalité, circuits…) ; c'est revérifié chaque seconde et juste avant
+     tout envoi en ligne. Une retouche est annulée et la session est marquée : plus rien ne part en ligne (records, défis de la
+     semaine, sauvegarde, salons) jusqu'au rechargement du jeu.
+     Contre-la-montre et défis de la semaine : en plus, la voiture et la physique relevées au départ ; une voiture modifiée est
+     remise d'origine et le tour ne compte pas. Au contre-la-montre, le temps de jeu suit le temps réel (une machine lente ne roule
+     plus au ralenti, ce qui facilitait le tour) et un jeu accéléré ou ralenti se voit. */
+  const JS = JSON.stringify, SI = window.setInterval.bind(window);          // relevés au chargement : une console ne peut plus les remplacer pour nous
+  const tget = (f) => { try { const v = f(); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } };
+  const TBL = () => ({ CFG: tget(() => CFG), COMP: tget(() => COMP), PU: tget(() => PU), PHYS_MODES: tget(() => PHYS_MODES), DISC: tget(() => DISC), CAT: tget(() => CAT), CARMODEL: tget(() => CARMODEL),
+    CAR_CLASSES: tget(() => CAR_CLASSES), PIECES: tget(() => PIECES), BRANCHES: tget(() => BRANCHES), AERO_OF: tget(() => AERO_OF), GEARS: tget(() => GEARS), FUEL: tget(() => FUEL), REAL: tget(() => REAL),
+    REAL_LAPS: tget(() => REAL_LAPS), VEH_DIM: tget(() => VEH_DIM), VEH_REV: tget(() => VEH_REV), VEH_WB: tget(() => VEH_WB), SETUP_DEF: tget(() => SETUP_DEF), SETUP_PRESETS: tget(() => SETUP_PRESETS),
+    SKILLS: tget(() => SKILLS), STAFF: tget(() => STAFF), TECH: tget(() => TECH), TECH_BR: tget(() => TECH_BR), ZERO_UP: tget(() => ZERO_UP), SPD_K: tget(() => SPD_K), LAP_K: tget(() => LAP_K), TRAITS: tget(() => TRAITS),
+    TEAMS: tget(() => TEAMS), STRAT_MARGIN: tget(() => STRAT_MARGIN), KCURVES: tget(() => KCURVES), TRACKS: tget(() => TRACKS) });
+  /* ce qui bouge pour de vrai pendant une partie n'est pas relevé : stands du circuit en cours (CFG.pit), listes de circuits (circuits
+     du joueur), circuits du joueur eux-mêmes, caches (« _… », tableaux de nombres) */
+  const SKIPK = new Set(['pit', 'tracks']);
+  const skip = (k, v) => typeof v === 'function' || SKIPK.has(k) || (typeof k === 'string' && k.charAt(0) === '_') || (v && typeof v === 'object' && (ArrayBuffer.isView(v) || v.user || v.isObject3D || v.isMaterial || v.isBufferGeometry || v.isTexture || v instanceof Map || v instanceof Set));
+  const jsX = (v) => JS(v, (k, x) => (k !== '' && skip(k, x) ? undefined : x));
+  const copyX = (v) => (Array.isArray(v) ? v.map((x, i) => (skip(i, x) ? null : copyX(x))) : v && typeof v === 'object' ? Object.keys(v).reduce((o, k) => { if (!skip(k, v[k])) o[k] = copyX(v[k]); return o; }, {}) : v);
+  function putX(dst, src) {
+    if (!dst || typeof dst !== 'object' || !src || typeof src !== 'object') return;
+    for (const k of Object.keys(dst)) if (!(k in src) && !skip(k, dst[k])) delete dst[k];
+    for (const k of Object.keys(src)) { if (skip(k, dst[k])) continue; const v = src[k]; if (v && typeof v === 'object' && dst[k] && typeof dst[k] === 'object') putX(dst[k], v); else dst[k] = v; }
+    if (Array.isArray(dst) && Array.isArray(src)) dst.length = src.length;
+  }
+  let S0 = null, dirty = '', solo = null, toldT = -99;
+  const slog = [];
+  function seal() {
+    if (S0) return;
+    const t = {}; for (const [n, o] of Object.entries(TBL())) if (o) t[n] = { s: jsX(o), c: copyX(o) };
+    S0 = { fns: FNS().map(([o, k]) => [o, k, o[k]]), t, pm: copy(PHYS_MODES), n: 0 };
+    SI(() => { try { watch(Game, (++S0.n & 1) === 0); } catch (e) { /* */ } }, 1000);
+  }
+  /* session marquée : on le dit une fois, on quitte le salon (hors course : en course, l'arbitre s'en charge) */
+  function taint(G, k) {
+    if (slog.length < 12) slog.push({ k, t: +(clk() - t0).toFixed(1) });
+    if (dirty) return; dirty = k;
+    try { console.error('[anti-triche] jeu modifié (' + k + ') : plus rien n\'est envoyé en ligne jusqu\'au rechargement'); } catch (e) { /* */ }
+    try { G.toast(T('Modification du jeu détectée : annulée. Plus rien ne part en ligne (records, défis, sauvegarde, salons) jusqu\'au rechargement du jeu.'), 5200); } catch (e) { /* */ }
+    try { Online.msg = { t: T('Jeu modifié : recharge la page pour rejouer en ligne.'), bad: true }; } catch (e) { /* */ }
+    try { if (NetRoom.on && !NetRace.live) { NetRoom.leave(); Online.msg = { t: T('Jeu modifié : recharge la page pour rejouer en ligne.'), bad: true }; } } catch (e) { /* */ }
+  }
+  /* la physique active doit être l'un des trois modes, tel quel */
+  function physOk() {
+    const m = Phys.mode, p = S0.pm[m]; if (!p) return false;
+    const ks = Object.keys(Phys); if (ks.length !== Object.keys(p).length + 1) return false;
+    for (const k of ks) if (k !== 'mode' && JS(Phys[k]) !== JS(p[k])) return false;
+    return true;
+  }
+  function watch(G, heavy) {
+    if (!S0) return dirty;
+    for (const f of S0.fns) if (f[0][f[1]] !== f[2]) { try { f[0][f[1]] = f[2]; } catch (e) { /* */ } taint(G, 'fn:' + f[1]); }
+    if (!physOk()) { const m = S0.pm[Phys.mode] ? Phys.mode : 0; for (const k of Object.keys(Phys)) delete Phys[k]; Object.assign(Phys, { mode: m }, copy(S0.pm[m])); taint(G, 'phys'); }
+    if (heavy !== false) for (const [n, o] of Object.entries(TBL())) { const e = S0.t[n]; if (!e || !o) continue; if (jsX(o) !== e.s) { putX(o, copyX(e.c)); taint(G, 'tbl:' + n); } }
+    return dirty;
+  }
+  /* contre-la-montre et défis de la semaine : relevé au départ de la tentative */
+  function soloArm(G) {
+    const p = G.player; if (!p || !p.P) return;
+    solo = { sp: G.special, fns: FNS().map(([o, k]) => [o, k, o[k]]), sig: sigOf([p]), ph: JS(Phys), d: [p, copy(p.P), p.mass, p.inertia, p.hl, p.hw, p.wb, p.revMax], mono: null,
+      bad: '', acc: 0, ta: !!(G.special && G.special.id === 'ta'), rl: 0, lag: 0, w: 0, s: 0, drop: 0, nf: 0, ns: 0, np: 0 };
+  }
+  /* la tentative ne compte plus : dit une fois toutes les 6 s au plus */
+  function voidRun(G, k) {
+    if (!solo) return; if (!solo.bad) solo.bad = k;
+    const t = clk(); if (t - toldT > 6) { toldT = t; try { G.toast(T('Voiture ou physique modifiée pendant la tentative : remise d\'origine. Cette tentative ne compte pas.'), 3600); } catch (e) { /* */ } }
+  }
+  /* à chaque image d'une tentative (adv : temps de jeu écoulé pendant l'image) */
+  function soloTick(G, adv) {
+    const sp = G.special;
+    if (!sp || (sp.id !== 'ta' && sp.id !== 'week')) { solo = null; return; }
+    if (!solo || solo.sp !== sp) soloArm(G);
+    const S = solo; if (!S) return;
+    for (const f of S.fns) if (f[0][f[1]] !== f[2]) { try { f[0][f[1]] = f[2]; } catch (e) { /* */ } voidRun(G, 'fn:' + f[1]); taint(G, 'fn:' + f[1]); }
+    S.acc += Math.max(0, adv);
+    if (S.acc >= 0.25) {
+      S.acc = 0;
+      const [c, P, m, i, hl, hw, wb, rv] = S.d;
+      if (c === G.player && sigOf([c]) !== S.sig) { if (!c.P || typeof c.P !== 'object') c.P = {}; put(c.P, P); c.mass = m; c.inertia = i; c.hl = hl; c.hw = hw; c.wb = wb; c.revMax = rv; if (sigOf([c]) !== S.sig) S.sig = sigOf([c]); voidRun(G, 'car'); }
+      if (JS(Phys) !== S.ph) voidRun(G, 'phys');          // mode de physique changé en route (ou retouché : le gardien s'en occupe)
+      /* contre-la-montre : pas de réparation, de plein ni de pneus neufs hors des stands */
+      const p = G.player;
+      if (S.ta && p) {
+        const M = S.mono || (S.mono = { dmg: p.dmg, fuel: p.fuel, tire: p.tire });
+        if (p.pit || (Track.inPit && Track.inPit(p.pj.s, p.pj.lat))) { M.dmg = p.dmg; M.fuel = p.fuel; M.tire = p.tire; }
+        else { let b = ''; if (p.dmg < M.dmg - 1e-6) { p.dmg = M.dmg; b = 'dmg'; } else M.dmg = p.dmg; if (p.fuel > M.fuel + 0.05) { p.fuel = M.fuel; b = 'fuel'; } else M.fuel = p.fuel; if (p.tire < M.tire - 1e-4) { p.tire = M.tire; b = 'tire'; } else M.tire = p.tire; if (b) voidRun(G, b); }
+      }
+    }
+    if (!S.ta) return;
+    /* contre-la-montre : temps de jeu calé sur le temps réel ; jeu accéléré ou ralenti repéré (fenêtres de 6 s, deux de suite) */
+    const R = G.race, live = R.state === 'green' && !Replay.on.v && !(typeof Flashback !== 'undefined' && Flashback.on) && !G.intro;          // (en pause, la boucle du jeu n'appelle plus rien : un appel quand même est compté)
+    const t = clk(), gap = S.rl ? t - S.rl : 0; S.rl = t;
+    if (!live || !gap || gap > 2) return;          // reprise après une pause (menu) ou un onglet caché : rien à rattraper
+    S.lag += gap - adv; S.w += gap; S.s += adv;
+    if (S.lag > 0.5) { S.drop += S.lag - 0.5; S.lag = 0.5; }
+    if (S.lag < -0.5) S.lag = -0.5;
+    G._soloCU = true;
+    try { for (let k = 0; k < 8 && S.lag > 0.02 && solo === S; k++) { const h = Math.min(0.05, S.lag), t1 = G.time; G.frameStep(h); const d = G.time - t1; if (!d) break; S.lag -= d; S.s += d; } } finally { G._soloCU = false; }
+    if (S.w >= 6) {
+      const fast = S.s / S.w, slow = (S.s + S.drop) / S.w;
+      S.nf = fast > 1.25 ? S.nf + 1 : 0; S.ns = slow < 0.8 ? S.ns + 1 : 0;
+      if (S.nf >= 2) { voidRun(G, 'rate'); taint(G, 'rate'); S.nf = 0; }
+      if (S.ns >= 2) { voidRun(G, 'slow'); taint(G, 'slow'); S.ns = 0; }
+      if (S.np > 4) voidRun(G, 'pause');          // pause sur pause en roulant : un ralenti déguisé
+      S.w = S.s = S.drop = 0; S.np = 0;
+    }
+  }
+  /* le menu pause (ou un onglet caché) : le temps passé n'est pas à rattraper */
+  function soloRest(p) { if (!solo) return; solo.rl = 0; if (p) solo.np++; }
+  /* un record ou une médaille peut partir : jeu intact, et pour une tentative, voiture et physique inchangées depuis le départ */
+  function soloOk(G) {
+    watch(G);
+    if (dirty) return false;
+    if (!G.special || (G.special.id !== 'ta' && G.special.id !== 'week')) return true;
+    return !!solo && solo.sp === G.special && !solo.bad && solo.fns.every((f) => f[0][f[1]] === f[2]) && sigOf([G.player]) === solo.sig && JS(Phys) === solo.ph;
+  }
 
   return Object.freeze({
-    K, why, feed, onHb, disq, mark, begin, arm, stop, post, check, sendHb, benchArm, benchStep, soloArm, soloOk, base,
+    K, why, feed, onHb, disq, mark, begin, arm, stop, post, check, sendHb, benchArm, benchStep, soloArm, soloOk, soloTick, soloRest, base, seal, watch,
+    get dirty() { return dirty; }, get slog() { return slog.slice(); }, get soloBad() { return solo ? solo.bad : ''; },
     get on() { return on; }, get hostBad() { return hostBad; }, get spec() { return mySpec; }, get hits() { return V.hits; }, get log() { return log.slice(); },
     get watched() { return [...W.keys()]; }, get optLap() { return optLap; },
     state(g) { const w = W.get(g); return w ? { dsq: w.dsq, sc: w.sc.map((x) => x[1] + ':' + x[2]), n: w.buf.length, opt: w.opt, mx: w.mx, apx: APX.length } : null; }
@@ -457,12 +574,44 @@ const Arbitre = (() => {
     } catch (e) { /* affichage seulement */ }
     return r;
   };
+  /* ---------- gardien permanent (5.) : relevé une fois le jeu chargé, puis à chaque image et chaque seconde ---------- */
+  window.addEventListener('load', () => setTimeout(() => { try { Arbitre.seal(); } catch (e) { console.error(e); } }, 0));
+  const gup = G.update;
+  G.update = function (dt) {
+    const t1 = this.time, r = gup.apply(this, arguments);
+    if (!this._soloCU && !this._netCU) { try { Arbitre.soloTick(this, this.time - t1); } catch (e) { oops('soloTick', e); } }
+    return r;
+  };
+  const spz = G.setPause; G.setPause = function (p) { try { Arbitre.soloRest(p); } catch (e) { /* */ } return spz.apply(this, arguments); };
+  document.addEventListener('visibilitychange', () => { try { Arbitre.soloRest(false); } catch (e) { /* */ } });
   /* contre-la-montre : relevé au départ, record refusé chez soi si la voiture ou le jeu ont été modifiés depuis */
   const stt = G.startTT; G.startTT = function () { const r = stt.apply(this, arguments); try { Arbitre.soloArm(this); } catch (e) { oops('solo', e); } return r; };
   const orc = G.olRecord;
   G.olRecord = function (lapTime) {
-    if (this.special && this.special.id === 'ta' && Online.me && !Arbitre.soloOk(this)) { this.toast(T('Record non envoyé au classement du monde : jeu modifié pendant le contre-la-montre.'), 3200); return; }
+    if (this.special && this.special.id === 'ta' && Online.me && !Arbitre.soloOk(this)) { this.toast(T(Arbitre.dirty ? 'Record non envoyé : jeu modifié. Recharge la page pour rejouer en ligne.' : 'Record non envoyé au classement du monde : jeu modifié pendant le contre-la-montre.'), 3200); return; }
     return orc.apply(this, arguments);
+  };
+  /* rien ne part en ligne d'une session modifiée, ni d'une tentative dont la voiture a changé */
+  const qt = Boards.queueTime; Boards.queueTime = function () { if (!Arbitre.soloOk(Game)) return; return qt.apply(this, arguments); };
+  const qw = Boards.queueWeek; Boards.queueWeek = function () { if (Arbitre.watch(Game)) return; return qw.apply(this, arguments); };
+  const fl = Boards.flush; Boards.flush = function () { if (Arbitre.watch(Game)) return Promise.resolve(); return fl.apply(this, arguments); };
+  const ow = G.olWeek; G.olWeek = function () { if (Arbitre.watch(this)) return; return ow.apply(this, arguments); };
+  const pu = Online.push; Online.push = async function () { if (Arbitre.watch(Game)) throw this.err('mod'); return pu.apply(this, arguments); };
+  const nc = R0.create; R0.create = function () { if (Arbitre.watch(Game)) { this.say(T('Jeu modifié : recharge la page pour rejouer en ligne.'), true); return Promise.resolve(); } return nc.apply(this, arguments); };
+  const nj = R0.join; R0.join = function () { if (Arbitre.watch(Game)) { this.say(T('Jeu modifié : recharge la page pour rejouer en ligne.'), true); return Promise.resolve(); } return nj.apply(this, arguments); };
+  const ns = NetRace.stop; NetRace.stop = function () { const r = ns.apply(this, arguments); if (Arbitre.dirty && R0.on) { R0.leave(); Online.msg = { t: T('Jeu modifié : recharge la page pour rejouer en ligne.'), bad: true }; } return r; };
+  /* défis de la semaine : une tentative modifiée ne donne ni médaille ni chrono */
+  const ssp = G.settleSpecial;
+  G.settleSpecial = function () {
+    const sp = this.special, wk = sp && (sp.id === 'week' || (sp.id === 'ta' && sp.week != null));
+    if (!wk || Arbitre.soloOk(this)) return ssp.apply(this, arguments);
+    const W = Week.state(this.root.meta), bak = JSON.parse(JSON.stringify({ m: W.m, tt: W.tt || 0, g: W.g || 0 })), aw = this.m3Award;
+    this.m3Award = function (id) { if (/^week/.test(id)) return; return aw.apply(this, arguments); };
+    try { return ssp.apply(this, arguments); } finally {
+      this.m3Award = aw; W.m = bak.m; W.tt = bak.tt; W.g = bak.g;
+      if (this.report && this.report.special) { this.report.special.medal = 0; if (this.report.special.week) this.report.special.week.m = W.m.slice(); }
+      this.persist(); this.toast(T('Défi non compté : jeu ou voiture modifiés pendant la tentative.'), 3400);
+    }
   };
   /* filet : le verrou est aussi contrôlé hors de la simulation (si la boucle de course était remplacée) */
   setInterval(() => { if (Arbitre.on) { try { Arbitre.check(Game, true); } catch (e) { /* */ } } }, 1000);
@@ -478,5 +627,10 @@ Object.assign(I18N.en, {
   '🚫 Disqualifié : {w}. Triche détectée.': '🚫 Disqualified: {w}. Cheating detected.', '🚫 {n} disqualifié : {w}': '🚫 {n} disqualified: {w}',
   'Ce salon t\'a exclu : triche détectée.': 'This room banned you: cheating detected.', 'Exclu du salon : triche détectée.': 'Removed from the room: cheating detected.',
   'Record non envoyé au classement du monde : jeu modifié pendant le contre-la-montre.': 'Record not sent to the world leaderboard: game modified during the time trial.',
+  'Record non envoyé : jeu modifié. Recharge la page pour rejouer en ligne.': 'Record not sent: game modified. Reload the page to play online again.',
+  'Modification du jeu détectée : annulée. Plus rien ne part en ligne (records, défis, sauvegarde, salons) jusqu\'au rechargement du jeu.': 'Game modification detected: undone. Nothing goes online (records, challenges, save, rooms) until the game is reloaded.',
+  'Jeu modifié : recharge la page pour rejouer en ligne.': 'Game modified: reload the page to play online again.',
+  'Voiture ou physique modifiée pendant la tentative : remise d\'origine. Cette tentative ne compte pas.': 'Car or physics changed during the attempt: restored. This attempt does not count.',
+  'Défi non compté : jeu ou voiture modifiés pendant la tentative.': 'Challenge not counted: game or car modified during the attempt.',
   'DSQ': 'DSQ', 'DISQUALIFIÉ': 'DISQUALIFIED', 'L\'hôte a triché ({w}) : cette course ne compte pas. Il est classé DSQ.': 'The host cheated ({w}): this race does not count. They are classified DSQ.'
 });

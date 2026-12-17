@@ -58,7 +58,7 @@ const NetRoom = {
     const ps = [...this.peers.values()].map((P) => P.p).concat(this.hostPeer ? [this.hostPeer] : []), sig = this.sig;
     const cut = () => { for (const p of ps) { try { p.close('leave'); } catch (e) { /* */ } } if (sig) { try { sig.leave(); } catch (e) { /* */ } } };
     if (later) setTimeout(cut, 250); else cut();
-    clearInterval(this._ping); clearTimeout(this._sigRe); clearTimeout(this._joinTmo); Lobby.unannounce();
+    clearInterval(this._ping); clearInterval(this._cs); clearTimeout(this._sigRe); clearTimeout(this._joinTmo); Lobby.unannounce(); NetClock.reset();
     Object.assign(this, { on: false, host: false, code: '', self: '', sig: null, hostId: '', hostPeer: null, st: 'idle', cfg: null, champ: null, pub: false, ready: false, list: [], busy: '' });
     this.peers = new Map();
   },
@@ -124,6 +124,7 @@ const NetRoom = {
     if (!P.hi) return;
     if (m.t === 'rdy') { P.ready = !!m.r; this.sendRoom(); return; }
     if (m.t === 'po' && isFinite(m.a)) { P.ping = Math.round(clamp((netNow() - m.a) * 1000, 0, 9999)); return; }
+    if (m.t === 'cs' && isFinite(m.a)) { P.p.send({ t: 'cs', a: +m.a, h: netNow() }); return; }          // mesure d'horloge de l'invité
     if (m.t === 'ld') { P.loaded = true; NetRace.checkGo(); return; }
     if (m.t === 'quit') { NetRace.humanLeft(P); return; }
   },
@@ -184,10 +185,14 @@ const NetRoom = {
       this.st = m.st === 'race' ? 'race' : 'lobby'; this.cfg = this.cfgSan(m.cfg); this.pub = !!m.pub;
       this.list = Array.isArray(m.pl) ? m.pl.slice(0, ROOM_MAX).map((x) => ({ id: String(x.id).slice(0, 40), n: netNameSan(x.n), h: x.h ? 1 : 0, r: x.r ? 1 : 0, ping: clamp(x.ping | 0, 0, 9999) })) : [];
       this.champ = m.champ && Array.isArray(m.champ.tracks) ? { tracks: m.champ.tracks.filter((t) => TRACKS[t]).slice(0, 5), r: clamp(m.champ.r | 0, 0, 5), table: Array.isArray(m.champ.table) ? m.champ.table.slice(0, 12).map((x) => ({ n: netNameSan(x.n), p: clamp(x.p | 0, 0, 9999), me: x.k === 'h:' + this.self })) : [] } : null;
-      if (first) { this.sig.track({ h: 0, n: netName(), v: NET_VER, in: 1 }); Game.toast(T('Tu es dans le salon {c}', { c: this.code }), 1800); }
+      if (first) {
+        this.sig.track({ h: 0, n: netName(), v: NET_VER, in: 1 }); Game.toast(T('Tu es dans le salon {c}', { c: this.code }), 1800);
+        NetClock.reset(); NetClock.burst(); clearInterval(this._cs); this._cs = setInterval(() => NetClock.ping(), 2000);          // horloge de l'hôte, pour partir au même instant
+      }
       this.redraw(); return;
     }
     if (m.t === 'pi') { if (this.hostPeer) this.hostPeer.send({ t: 'po', a: m.a }); return; }
+    if (m.t === 'cs') { NetClock.got(m); return; }
     if (m.t === 'start') {
       const G = Game;
       if (!G.netRun && ['grid', 'countdown', 'green', 'qualy'].includes(G.race.state)) {          // en pleine course hors ligne : on ne l'interrompt pas, l'IA prend ta place là-bas
@@ -195,7 +200,7 @@ const NetRoom = {
       }
       NetRace.begin(G, m); return;
     }
-    if (m.t === 'go') { NetRace.release(Game); return; }
+    if (m.t === 'go') { NetRace.go(Game, m); return; }
     if (m.t === 'fin') { NetRace.onFin(Game, m); return; }
     if (m.t === 'end') { NetRace.onEnd(Game, m); return; }
     if (m.t === 'bye') { this.byeWhy = m.why; return; }
@@ -215,39 +220,102 @@ const NetRoom = {
   }
 };
 
+/* ---------- horloge commune : l'heure de l'hôte vue d'un invité, par allers-retours (on garde le plus rapide des 12 derniers) ---------- */
+const NetClock = {
+  off: 0, n: 0, S: [],
+  reset() { this.off = 0; this.n = 0; this.S = []; },
+  local(h) { return h - this.off; },          // heure de l'hôte → heure d'ici
+  ping() { const P = NetRoom.hostPeer; if (P && P.open) P.send({ t: 'cs', a: netNow() }); },
+  burst() { for (let i = 0; i < 6; i++) setTimeout(() => this.ping(), i * 120); },
+  got(m) {
+    const b = netNow(), a = +m.a, h = +m.h; if (!isFinite(a) || !isFinite(h)) return;
+    const rtt = b - a; if (rtt < 0 || rtt > 5) return;
+    this.S.push({ rtt, off: h - (a + b) / 2 }); if (this.S.length > 12) this.S.shift();
+    let best = this.S[0]; for (const x of this.S) if (x.rtt < best.rtt) best = x;
+    this.off = best.off; this.n++;
+  }
+};
+
 /* championnat en ligne : points par clé (« h:id » pour un humain, « a:n° » pour l'IA) */
 function champNetTable(C) { return Object.keys(C.pts).map((k) => ({ k, n: C.names[k] || '?', p: C.pts[k], w: C.wins[k] || 0 })).sort((a, b) => b.p - a.p || b.w - a.w); }
 
-/* ---------- salons publics : annoncés dans un canal commun, listés sans y apparaître ---------- */
+/* ---------- salons publics : annoncés dans un canal commun, listés sans y apparaître ----------
+   Deux sources, réunies par code de salon : la présence du canal (lente à se propager, mais sûre) et des annonces directes
+   (« up » toutes les 5 s et à chaque changement, « down » en fermant), qui arrivent en moins d'une seconde.
+   Qui ouvre la liste demande « who » : les hôtes répondent aussitôt. La liste se tient à jour seule tant qu'elle est à l'écran. */
 const Lobby = {
-  sig: null, watch: null, list: new Map(), watching: false,
+  sig: null, watch: null, list: new Map(), bc: new Map(), gone: new Map(), watching: false, _sig: '',
   meta() { const R = NetRoom; return { c: R.code, n: netName(), k: R.cfg.cat, t: R.cfg.track, p: R.humans(), m: ROOM_MAX, s: R.st === 'race' ? 'race' : 'lobby', v: NET_VER }; },
   async announce(force) {
     const R = NetRoom; if (!R.on || !R.host || !R.pub) return;
-    if (this.sig && !force) { this.sig.track(this.meta()); return; }
+    if (this.sig && !force) { const m = this.meta(); this.sig.track(m); this.shout(m); return; }
     if (this._ann) return; this._ann = true;
     const sig = netSignal(LOBBY_TOPIC, R.self);
-    try { await sig.join(this.meta()); } catch (e) { this._ann = false; return; }
+    try { await sig.join(this.meta()); } catch (e) { this._ann = false; clearTimeout(this._annRe); this._annRe = setTimeout(() => this.announce(), 5000); return; }
     this._ann = false;
     if (!R.on || !R.pub) { sig.leave(); return; }
     if (this.sig) this.sig.leave(); this.sig = sig;
-    sig.on('closed', () => { if (this.sig === sig) { this.sig = null; setTimeout(() => this.announce(), 4000); } });
+    sig.on('closed', () => { if (this.sig === sig) { this.sig = null; clearInterval(this._keep); setTimeout(() => this.announce(), 4000); } });
+    sig.on('lobby', (p) => { if (p && p.k === 'who' && this.sig === sig) { clearTimeout(this._whoT); this._whoT = setTimeout(() => this.shout(null, true), 30 + Math.random() * 300); } });          // quelqu'un ouvre la liste : on se présente
+    this.shout(null, true);
+    clearInterval(this._keep); this._keep = setInterval(() => this.shout(null, true), 5000);
   },
-  unannounce() { if (this.sig) { this.sig.leave(); this.sig = null; } },
-  ok(m) { return m && typeof m === 'object' && roomCodeOk(m.c) && m.v === NET_VER && CAT[m.k] && TRACKS[m.t] && Number.isInteger(m.p) && m.p >= 1 && m.p <= ROOM_MAX; },
+  /* annonce directe (au plus une par seconde, la dernière n'est jamais perdue) */
+  shout(m, now) {
+    const R = NetRoom; if (!this.sig || !R.on || !R.host || !R.pub) return;
+    const t = netNow();
+    if (!now && t - (this._lastShout || 0) < 0.9) { clearTimeout(this._shT); this._shT = setTimeout(() => this.shout(), 950); return; }
+    this._lastShout = t; this.sig.bcast({ k: 'up', id: R.self, m: m || this.meta() });
+  },
+  unannounce() {
+    clearInterval(this._keep); clearTimeout(this._whoT); clearTimeout(this._shT); clearTimeout(this._annRe);
+    const s = this.sig; if (!s) return; this.sig = null;
+    try { s.bcast({ k: 'down', id: NetRoom.self }); } catch (e) { /* */ }
+    setTimeout(() => s.leave(), 200);          // le temps que l'annonce de fermeture parte
+  },
+  ok(m) { return m && typeof m === 'object' && roomCodeOk(m.c) && m.v === NET_VER && CAT[m.k] && TRACKS[m.t] && typeof m.n === 'string' && m.n.length <= 40 && Number.isInteger(m.p) && m.p >= 1 && m.p <= ROOM_MAX && m.m === ROOM_MAX && (m.s === 'lobby' || m.s === 'race'); },
+  /* la liste sert-elle encore ? (écrans Multijoueur et Salons publics, onglet En ligne, partie rapide en recherche) */
+  needed() { const G = Game; return !!((G.m2Open && (G.m2Scr === 'multi' || G.m2Scr === 'pubs')) || (G.quickOpen && G.qTab === 'online' && !NetRoom.on) || NetRoom.busy === 'find'); },
   async start() {
     if (this.watch || this.watching || !Online.cfg) return; this.watching = true;
     const sig = netSignal(LOBBY_TOPIC, netId(), true);
-    const upd = () => { this.list = new Map([...sig.peers].filter(([, m]) => this.ok(m)).slice(0, 40)); if (!NetRoom.on) NetRoom.redraw(); };
-    sig.on('join', upd); sig.on('leave', upd); sig.on('meta', upd); sig.on('closed', () => { if (this.watch === sig) { this.watch = null; this.list = new Map(); } });
-    try { await sig.join(null); } catch (e) { this.watching = false; return; }
-    this.watching = false; this.watch = sig; upd();
-    clearTimeout(this._stopT); this._stopT = setTimeout(() => this.stop(), 180000);          // trois minutes, puis on ferme (rouvert en revenant sur l'onglet)
+    sig.on('join', () => this.refresh()); sig.on('meta', () => this.refresh());
+    sig.on('leave', (k) => { this.bc.delete(k); this.refresh(); });
+    sig.on('lobby', (p) => this.heard(p));
+    sig.on('closed', () => { if (this.watch !== sig) return; this.watch = null; this.refresh(); setTimeout(() => { if (!this.watch && this.needed()) this.start(); }, 2000); });          // coupure : on se reconnecte tant que la liste est à l'écran
+    try { await sig.join(null); } catch (e) { this.watching = false; this.refresh(); clearTimeout(this._re); this._re = setTimeout(() => { if (!this.watch && this.needed()) this.start(); }, 5000); return; }
+    this.watching = false; this.watch = sig;
+    if (!this.needed() && !this._quick) { this.stop(); return; }
+    sig.bcast({ k: 'who' });
+    this.refresh();
+    clearInterval(this._hk); this._hk = setInterval(() => this.house(), 2000); this._idle = 0;
   },
-  stop() { clearTimeout(this._stopT); if (this.watch) { this.watch.leave(); this.watch = null; } this.list = new Map(); },
+  heard(p) {
+    if (!p || typeof p !== 'object' || typeof p.id !== 'string' || !p.id || p.id.length > 64) return;
+    if (p.k === 'up' && this.ok(p.m)) { this.gone.delete(p.id); this.bc.set(p.id, { m: p.m, t: netNow() }); this.refresh(); }
+    else if (p.k === 'down') { this.bc.delete(p.id); this.gone.set(p.id, netNow()); this.refresh(); }          // fermé ou repassé en privé : retiré tout de suite (la présence suit plus tard)
+  },
+  /* toutes les 2 s : annonces trop vieilles retirées ; plus personne ne regarde depuis 30 s : on se déconnecte */
+  house() {
+    const t = netNow();
+    for (const [k, e] of this.bc) if (t - e.t > 16) this.bc.delete(k);
+    for (const [k, g] of this.gone) if (t - g > 30) this.gone.delete(k);
+    if (this.needed()) this._idle = 0; else if (!this._idle) this._idle = t; else if (t - this._idle > 30) { this.stop(); return; }
+    this.refresh();
+  },
+  refresh() {
+    const L = new Map(), W = this.watch;
+    if (W) for (const [k, m] of W.peers) if (this.ok(m) && !this.gone.has(k)) L.set(m.c, m);
+    for (const [k, e] of this.bc) if (!this.gone.has(k)) L.set(e.m.c, e.m);          // l'annonce directe est la plus fraîche
+    this.list = new Map([...L].slice(0, 40));
+    const sg = JSON.stringify([...this.list.values()]) + (W ? 1 : 0) + (this.watching ? 1 : 0);
+    if (sg !== this._sig) { this._sig = sg; if (!NetRoom.on) NetRoom.redraw(); else if (Game.m2Open && Game.m2Scr === 'multi') Game.m2Redraw(); }
+  },
+  stop() { clearInterval(this._hk); clearTimeout(this._re); if (this.watch) { this.watch.leave(); this.watch = null; } this.list = new Map(); this.bc = new Map(); this.gone = new Map(); this._sig = ''; },
   rooms() { return [...this.list.values()].filter((m) => !NetRoom.on || m.c !== NetRoom.code).sort((a, b) => (a.s === 'lobby' ? 0 : 1) - (b.s === 'lobby' ? 0 : 1) || b.p - a.p); },
   async quick() {
-    if (!this.watch) { await this.start(); await new Promise((r) => setTimeout(r, 1200)); }
+    this._quick = true;
+    try { if (!this.watch) { await this.start(); await new Promise((r) => setTimeout(r, 900)); } } finally { this._quick = false; }
     const free = this.rooms().filter((m) => m.s === 'lobby' && m.p < m.m);
     if (free.length) { NetRoom.join(free[0].c); return; }
     NetRoom.create(true);
@@ -255,8 +323,12 @@ const Lobby = {
 };
 
 /* ---------- la course en ligne ---------- */
+/* départ commun : chacun charge la piste, puis le fait savoir une fois l'image fluide (« ld ») ; quand tout le monde est prêt (40 s au plus),
+   l'hôte fixe l'heure du départ sur SON horloge (« go », un peu dans le futur) ; chacun la convertit avec l'horloge commune et lance le décompte
+   à cet instant. Jusqu'au feu vert, le décompte suit l'horloge (pas les images) ; ensuite, la course reste calée sur le temps réel :
+   une machine qui rame fait plusieurs pas par image au lieu de rouler au ralenti. */
 const NetRace = {
-  live: false, released: false, myG: 0, tr: new Map(), hum: {}, sendAcc: 0, loadedSent: false, goT: 0, endSent: false, finSent: new Set(), ended: false,
+  live: false, released: false, myG: 0, tr: new Map(), hum: {}, sendAcc: 0, loadedSent: false, goT: 0, endSent: false, finSent: new Set(), ended: false, goAt: 0, lock: null,
   loc(g) { return g === this.myG ? 0 : g === 0 ? this.myG : g; },
   glob(L) { return this.loc(L); },          // (l'échange est symétrique)
   /* départ : même graine, mêmes réglages ; host : la grille est calculée ici puis envoyée */
@@ -266,7 +338,8 @@ const NetRace = {
     const H = Object.keys(hum).length, myG = clamp(m.you | 0, 0, 63);
     const q = Save.sanQCfg(Object.assign(Save.QUICK_DEF(), { cat: cfg.cat, track: netTracks(cfg.cat).includes(m.track) ? m.track : cfg.track, laps: cfg.laps, skill: cfg.skill, weather: cfg.weather, sky: cfg.sky, dmg: cfg.dmg, phys: cfg.phys,
       field: clamp(H + cfg.ai, 1, catMaxField(cfg.cat)), rules: 'simple', start: 0, assist: -1, autogas: -1, hint: -1, cu: 0, wear: 0, mstop: 0, tyre: 0, stype: 1, aggr: 0 }));
-    Object.assign(this, { live: true, released: false, myG, tr: new Map(), hum, sendAcc: 0, loadedSent: false, goT: 0, endSent: false, finSent: new Set(), ended: false, waitT: 0, left: null, champRes: null });
+    Object.assign(this, { live: true, released: false, myG, tr: new Map(), hum, sendAcc: 0, loadedSent: false, goT: 0, endSent: false, finSent: new Set(), ended: false, waitT: 0, left: null, champRes: null, goAt: 0, lock: null, ldN: 0, ldT0: netNow(), lastPre: 0 });
+    if (!host) NetClock.burst();          // horloge fraîche juste avant le départ
     R0.st = 'race';
     if (!G._qBak) G._qBak = Save.quick.last;
     Save.quick.last = q; Save.clearOver();
@@ -323,15 +396,28 @@ const NetRace = {
     const seed = (Math.random() * 2147483647) | 0, base = { t: 'start', seed, cfg: R0.cfg, track, hum };
     const grid = this.begin(G, Object.assign({ you: 0 }, base));
     for (const P of ps) P.p.send(Object.assign({ you: P.g, grid }, base));
-    this.goT = netNow() + 15;          // au plus 15 s d'attente des retardataires
+    this.goT = netNow() + 40;          // au plus 40 s d'attente des retardataires (téléphone lent à charger la piste)
     R0.sendRoom();
   },
+  /* hôte : tout le monde a chargé (ou on n'attend plus) → heure du départ, assez loin pour que le message arrive partout avant */
   checkGo() {
-    if (!this.live || this.released || !NetRoom.host || !this.loadedSent) return;
+    if (!this.live || this.released || this.goAt || !NetRoom.host || !this.loadedSent) return;
     const ps = [...NetRoom.peers.values()].filter((P) => P.g > 0 && P.p.open);
-    if (ps.every((P) => P.loaded) || netNow() > this.goT) { for (const P of ps) P.p.send({ t: 'go' }); this.release(Game); }
+    if (ps.every((P) => P.loaded) || netNow() > this.goT) {
+      const worst = ps.reduce((a, P) => Math.max(a, P.ping | 0), 0) / 1000, at = netNow() + clamp(0.5 + worst * 1.5, 0.6, 2.5);
+      for (const P of ps) P.p.send({ t: 'go', at });
+      this.goAt = at;
+    }
   },
-  release(G) { if (!this.live || this.released) return; this.released = true; G.flagBanner = null; },
+  /* invité : l'heure du départ, convertie à son horloge (sans mesure d'horloge : tout de suite) */
+  go(G, m) {
+    if (!this.live || this.released || this.goAt) return;
+    const at = +m.at, now = netNow();
+    this.goAt = NetClock.n && isFinite(at) ? clamp(NetClock.local(at), now - 30, now + 5) : now;
+  },
+  /* pilotes qui chargent encore (affichés chez l'hôte) */
+  waitingFor() { return NetRoom.host ? [...NetRoom.peers.values()].filter((P) => P.g > 0 && P.p.open && !P.loaded).map((P) => P.n) : []; },
+  release(G) { if (!this.live || this.released) return; this.released = true; G.flagBanner = null; this.lock = { w: netNow(), s: G.time }; },
   /* positions reçues */
   onState(P, buf) {
     if (!this.live) return;
@@ -342,14 +428,21 @@ const NetRace = {
   },
   /* avant chaque pas : position des marionnettes (interpolée), départ commun */
   pre(G, dt) {
-    const R = G.race;
-    if (!this.released && (R.state === 'grid' || R.state === 'countdown')) {
-      if (R.state === 'grid') R.t = Math.min(R.t, 1.0);
-      if (!this.loadedSent) { this.loadedSent = true; if (!NetRoom.host && NetRoom.hostPeer) NetRoom.hostPeer.send({ t: 'ld' }); }
-      if (NetRoom.host) this.checkGo();
-      if (!G.flagBanner || G.flagBanner.net) G.flagBanner = { txt: T('EN ATTENTE DES PILOTES'), cls: 'yel', until: G.time + 0.6, net: 1 };
+    const R = G.race, now = netNow(), pre = R.state === 'grid' || R.state === 'countdown';
+    if (!this.released && pre) {
+      if (this.goAt && now >= this.goAt) this.release(G);          // l'heure du départ commun est arrivée
+      else {
+        if (R.state === 'grid') R.t = Math.min(R.t, 1.0);
+        /* « chargé » : une douzaine d'images fluides (la première image, qui prépare tout l'affichage, est longue), 10 s au plus */
+        this.ldN++; const smooth = this.lastPre && now - this.lastPre < 0.1; this.lastPre = now;
+        if (!this.loadedSent && ((this.ldN >= 12 && smooth) || now - this.ldT0 > 10)) { this.loadedSent = true; if (!NetRoom.host && NetRoom.hostPeer) NetRoom.hostPeer.send({ t: 'ld' }); }
+        if (NetRoom.host) this.checkGo();
+        const w = this.goAt ? [] : this.waitingFor(), txt = w.length && now - this.ldT0 > 4 ? T('EN ATTENTE : {n}', { n: w.slice(0, 3).join(', ') + (w.length > 3 ? '…' : '') }) : T('EN ATTENTE DES PILOTES');
+        if (!G.flagBanner || G.flagBanner.net) G.flagBanner = { txt, cls: 'yel', until: G.time + 0.6, net: 1 };
+      }
     }
-    const now = netNow();
+    /* jusqu'au feu vert, le décompte suit l'horloge commune (le pas ajoute dt juste après) */
+    if (this.released && this.goAt && pre) R.t = Math.max(1.0, 1.0 + (now - this.goAt) - dt);
     for (const c of G.cars) {
       if (!c.net || c.absent) continue;
       c.ctrl = null;
@@ -449,7 +542,7 @@ const NetRace = {
   /* l'hôte est parti pendant la course : l'IA reprend toutes les marionnettes, la course se finit ici */
   orphan(G) {
     for (const c of G.cars) if (c.net && !c.absent) { c.net = 0; c._ns = null; AI.make(c, G.rng, c.pj.lat, false); c.ctrl = (cc, dt) => AI.control(cc, dt, G); }
-    this.released = true; this.ended = true; this.tr = new Map();
+    this.released = true; this.ended = true; this.tr = new Map(); this.lock = null;
     G.toast(T('L\'hôte s\'est déconnecté : l\'IA reprend les voitures, la course continue.'), 3600);
   },
   /* fin de la course chez soi (retour au salon ou au menu) */
@@ -459,7 +552,7 @@ const NetRace = {
     if (R0.on && R0.host && !this.endSent && G.race.state !== 'menu') this.hostEnd(G);
     if (R0.on && !R0.host && R0.hostPeer && !this.ended) R0.hostPeer.send({ t: 'quit' });
     for (const c of G.cars) { if (c.net) { c.net = 0; c._ns = null; c.ctrl = (cc, dt) => AI.control(cc, dt, G); } }
-    Object.assign(this, { live: false, released: false, tr: new Map(), left: null });
+    Object.assign(this, { live: false, released: false, tr: new Map(), left: null, goAt: 0, lock: null });
     G.netRun = false; G.runPaused = false; NetTick.stop(); try { Podium.end(); } catch (e) { /* */ }
     if (G._qBak) { Save.quick.last = G._qBak; G._qBak = null; }
     if (R0.on) { R0.st = 'lobby'; if (R0.host) R0.sendRoom(); }
@@ -592,6 +685,17 @@ Online.enter.olRoom = 'oljoin';
   /* niveau de l'IA du salon (curseur) */
   $('quick').addEventListener('input', (e) => { if (e.target.id === 'olRoom') { NetRoom.draft = e.target.value; return; } if (e.target.id !== 'olSkill' || !NetRoom.cfg) return; NetRoom.cfg.skill = clamp(+e.target.value | 0, 0, 100); const b = $('olSkillV'); if (b) b.textContent = NetRoom.cfg.skill + ' · ' + skillName(NetRoom.cfg.skill); });
   $('quick').addEventListener('change', (e) => { if (e.target.id === 'olSkill' && NetRoom.on && NetRoom.host) NetRoom.sendRoom(); });
+  /* course en ligne : le temps de course suit le temps réel (une machine lente fait plusieurs pas par image, 4 au plus ; au-delà d'une demi-seconde de retard, le reste est perdu) */
+  const gu = G.update;
+  G.update = function (dt) {
+    gu.call(this, dt);
+    const N = NetRace, L = N.lock;
+    if (!N.live || !L || this._netCU || Flashback.on || Replay.on.v) return;
+    let lag = (netNow() - L.w) - (this.time - L.s);
+    if (lag > 0.5) { L.w += lag - 0.5; lag = 0.5; } else if (lag < -0.5) { L.w += lag + 0.5; lag = -0.5; }
+    this._netCU = true;
+    try { for (let k = 0; k < 4 && lag > 0.02 && N.lock === L; k++) { const h = Math.min(0.05, lag), t0 = this.time; this.frameStep(h); if (this.time === t0) break; lag -= this.time - t0; } } finally { this._netCU = false; }
+  };
   /* pas : marionnettes avant, envoi après */
   const ss = G.simStep;
   G.simStep = function (dt) { const on = NetRace.live && !Replay.on.v; if (on) NetRace.pre(this, dt); ss.call(this, dt); if (on) NetRace.post(this, dt); };
@@ -671,7 +775,7 @@ Object.assign(I18N.en, {
   'L\'hôte t\'a retiré du salon.': 'The host removed you from the room.', 'Salon complet.': 'Room full.',
   'L\'hôte a une autre version du jeu : mettez-vous à jour tous les deux.': 'The host has another version of the game: both of you should update.',
   'Connexion impossible avec l\'hôte (réseau trop fermé ?). Essayez un autre réseau, ou l\'un de vous crée le salon.': 'Cannot connect to the host (network too strict?). Try another network, or let the other one create the room.',
-  'L\'hôte a fermé le salon.': 'The host closed the room.', 'EN ATTENTE DES PILOTES': 'WAITING FOR DRIVERS', 'L\'IA reprend la voiture de {n}': 'AI takes over {n}\'s car',
+  'L\'hôte a fermé le salon.': 'The host closed the room.', 'EN ATTENTE DES PILOTES': 'WAITING FOR DRIVERS', 'EN ATTENTE : {n}': 'WAITING FOR: {n}', 'L\'IA reprend la voiture de {n}': 'AI takes over {n}\'s car',
   'L\'hôte s\'est déconnecté : l\'IA reprend les voitures, la course continue.': 'The host disconnected: AI takes over the cars, the race goes on.',
   'Crée un salon et donne son code à tes amis, ou entre le leur. L\'hôte choisit la course ; l\'IA complète le plateau.': 'Create a room and give its code to your friends, or enter theirs. The host picks the race; AI fills the field.',
   'Créer un salon': 'Create a room', 'Code du salon': 'Room code', 'Rejoindre': 'Join', 'Salons publics': 'Public rooms', 'Recherche des salons…': 'Looking for rooms…',

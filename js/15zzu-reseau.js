@@ -9,7 +9,7 @@
    ===================================================================================================================== */
 const NET_LOCAL = /[?&]net=local\b/.test(location.search);
 const NET_ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }];
-const NET_VER = 2;
+const NET_VER = 3;          // 3 : départ à l'heure commune, salons publics annoncés en direct
 
 class NetEmitter {
   constructor() { this._h = new Map(); }
@@ -66,7 +66,7 @@ class SupaSignal extends NetEmitter {
     else if (m.event === 'presence_diff') this._diff(p);
     else if (m.event === 'broadcast' && p.event === 'signal' && p.payload && typeof p.payload === 'object') {
       const s = p.payload; if (s.to === this.selfId && typeof s.from === 'string' && s.from !== this.selfId && s.from.length < 64) this.emit('signal', s.from, s.data);
-    }
+    } else if (m.event === 'broadcast' && p.event === 'lobby' && p.payload && typeof p.payload === 'object') this.emit('lobby', p.payload);          // salons publics : annonces directes (plus rapides que la présence)
   }
   _state(st) {
     const prev = this.pres; this.pres = new Map();
@@ -100,6 +100,7 @@ class SupaSignal extends NetEmitter {
   }
   track(meta) { this.meta = meta; if (!this.observe) this._send(this.topic, 'presence', { type: 'presence', event: 'track', payload: meta }); }
   send(to, data) { return this._send(this.topic, 'broadcast', { type: 'broadcast', event: 'signal', payload: { from: this.selfId, to, data } }); }
+  bcast(payload) { return this._send(this.topic, 'broadcast', { type: 'broadcast', event: 'lobby', payload }); }          // à tous ceux qui écoutent le canal
   _stop() { clearInterval(this.hb); clearTimeout(this._hbWait); this.hb = this._hbWait = null; this._hbRef = null; }
   leave() {
     if (this.ended) return; this.ended = true; this._stop();
@@ -121,10 +122,12 @@ class LocalSignal extends NetEmitter {
     else if (m.k === 'meta') this._set(m.id, m.meta);
     else if (m.k === 'bye') { if (this.peers.delete(m.id)) this.emit('leave', m.id); }
     else if (m.k === 'signal' && m.to === this.selfId) this.emit('signal', m.id, m.data);
+    else if (m.k === 'bc' && m.p && typeof m.p === 'object') this.emit('lobby', m.p);
   }
   _set(id, meta) { const had = this.peers.has(id); this.peers.set(id, meta); this.emit(had ? 'meta' : 'join', id, meta); }
   track(meta) { this.meta = meta; if (!this.observe) this._post({ k: 'meta', id: this.selfId, meta }); }
   send(to, data) { return this._post({ k: 'signal', id: this.selfId, to, data }); }
+  bcast(p) { return this._post({ k: 'bc', id: this.selfId, p }); }
   leave() { if (this.ended) return; if (!this.observe) this._post({ k: 'bye', id: this.selfId }); this.ended = true; try { this.bc.close(); } catch (e) { /* déjà fermé */ } }
   /* essai : coupure brutale (les autres le voient partir, lui perd la signalisation) */
   cut() { this._post({ k: 'bye', id: this.selfId }); this.ended = true; try { this.bc.close(); } catch (e) { /* */ } this.emit('closed', 'cut'); }
