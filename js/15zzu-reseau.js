@@ -9,7 +9,7 @@
    ===================================================================================================================== */
 const NET_LOCAL = /[?&]net=local\b/.test(location.search);
 const NET_ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }];
-const NET_VER = 1;
+const NET_VER = 2;
 
 class NetEmitter {
   constructor() { this._h = new Map(); }

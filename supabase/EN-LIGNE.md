@@ -45,6 +45,47 @@ Déjà appliqué au projet (migrations `ovalia_2_comptes` et `ovalia_2b_register
   le code du salon n'est montré qu'aux amis).
 - Toujours aucune table lisible directement : tout passe par des fonctions `ovalia_*`.
 
+## Anti-triche des classements (`ovalia-3-anti-triche.sql`)
+
+Déjà appliqué au projet (migrations `ovalia_3_anti_triche_planchers` et `ovalia_3_anti_triche_fantomes`). À passer après
+l'étape 2 ; rejouable.
+
+- Chaque tableau a un **plancher** calculé par le jeu (`node tools/harness/planchers.js`) : 85 % du tour parfait de la ligne
+  idéale, voiture dans ses meilleurs réglages, au niveau de physique le plus rapide. Plus vite, c'est physiquement impossible :
+  refusé (`ovalia:time`). Avant, seul « 55 % du temps de référence » était refusé.
+- Chaque temps du contre-la-montre doit venir avec **son fantôme**, et la base le relit (`ovalia_ghost_ok`) : somme de
+  contrôle, catégorie et circuit, temps annoncé, un relevé toutes les 0,12 s, vitesse sur chaque tranche de 1,2 s (au plus
+  1,1 × la pointe la plus favorable de la catégorie), pas de saut, tour bouclé, longueur du tour plausible. Sinon : refusé
+  (`ovalia:ghost`). Au chrono de la semaine, le fantôme reste facultatif mais il est vérifié s'il est là.
+- Les fonctions de lecture des fantômes ne sont pas appelables de l'extérieur.
+
+## Anti-triche des courses en ligne (`js/15zzz-arbitre.js`)
+
+Trois protections, qui se complètent :
+
+1. **Verrou** (chez chaque joueur) : au départ, le jeu relève sa voiture, ses réglages physiques et les fonctions dont dépend la
+   course (pilotage, physique, réseau, horloges). Une modification à la console pendant la course est **annulée** aussitôt et
+   **signalée** ; dégâts réparés, carburant ajouté, pneus neufs hors des stands : pareil. Un jeu accéléré chez soi aussi.
+2. **Empreintes** : en entrant dans un salon, le jeu envoie l'empreinte de ses réglages (un jeu pas à jour ou modifié est
+   refusé : « mettez-vous à jour »). En course, toutes les 2 s, chacun envoie l'empreinte de sa voiture et de sa physique, et ce
+   que son verrou a vu.
+   Une voiture différente de celle de l'hôte (modifiée avant le départ) est disqualifiée ; plus d'empreinte alors que les
+   positions arrivent, c'est la protection coupée : disqualifié aussi.
+3. **Arbitre** (chez l'hôte, pour chaque invité ; chez chaque invité, pour l'hôte) : chaque position reçue est comparée à ce que
+   la voiture peut faire au mieux (meilleurs réglages, aspiration, gommes, batterie) : vitesse, avance sur la piste (raccourcis,
+   jeu accéléré), accélération, adhérence en virage (vitesse au sommet de chaque virage serré), téléportation, horloge de
+   l'envoyeur, temps au tour. Les seuils viennent de centaines de courses d'IA dans toutes les catégories (Arcade, Réaliste,
+   pluie), avec de la marge ; une faute isolée ne suffit pas, il en faut plusieurs en une minute.
+
+Sanction : le tricheur est **DSQ** chez tous (tour des positions, classement, résultats, discussion), sans place ni points de
+championnat, **exclu du salon** et ne peut pas y revenir (ni sous le même pseudo). Un **hôte** qui triche ne peut pas être exclu
+(c'est son salon) : chez chaque invité, il est classé DSQ et la course est déclarée non valable.
+Version du jeu en ligne : 2 (les deux versions ne se mélangent pas).
+
+Banc : `node tools/harness/anti-triche.js` (A : courses honnêtes dans toutes les catégories, personne n'est puni ; B : six
+tricheries simulées, toutes prises ; C : vrais salons à trois navigateurs, tricheries à la console). Au contre-la-montre, un
+record fait avec une voiture ou un jeu modifiés en cours de route n'est pas envoyé au classement du monde.
+
 ## La course entre amis
 
 - Les messages entre joueurs passent **directement d'un navigateur à l'autre** (WebRTC). Supabase ne sert qu'à se trouver
@@ -59,8 +100,12 @@ Déjà appliqué au projet (migrations `ovalia_2_comptes` et `ovalia_2b_register
 
 ## Limites connues
 
-- Les temps des classements sont **annoncés par le jeu** : la base refuse les temps impossibles (plus rapides que 55 % du
-  temps de référence) et les cadences anormales, mais un tricheur déterminé peut envoyer un faux temps plausible.
+- Les temps des classements sont **annoncés par le jeu** : la base refuse les temps physiquement impossibles et les fantômes
+  qui ne tiennent pas debout, mais un tricheur très déterminé peut encore fabriquer un tour plausible (un peu meilleur que le
+  sien, avec un fantôme cohérent). Les médailles des défis de la semaine ne sont pas vérifiées.
+- En course, tout ce qui tourne dans le navigateur d'un joueur peut, en théorie, être contourné ; c'est pourquoi l'arbitre
+  juge aussi ce que la voiture **fait** (positions reçues), pas seulement ce que le jeu dit. Une triche discrète qui ne donne
+  presque rien (quelques pour cent, sur une voiture qui n'atteint pas sa pointe) peut passer sous les seuils.
 - La mise en relation n'utilise que des serveurs STUN publics (Google, Cloudflare) : deux joueurs derrière des réseaux très
   fermés (certains réseaux d'entreprise ou mobiles) peuvent ne pas réussir à se connecter. Le jeu le dit et propose d'essayer un
   autre réseau ou d'inverser l'hôte. Un serveur TURN réglerait ce cas.

@@ -20,7 +20,7 @@ const ONLINE_ERR = {
   off: 'Le jeu en ligne est coupé.', net: 'Pas de connexion : réessaie un peu plus tard.', rate: 'Trop de demandes : réessaie dans un moment.',
   secret: 'Code personnel invalide : vérifie les lettres.', unknown: 'Ce code ne correspond à aucun pilote.',
   name: 'Pseudo refusé : de 2 à 20 lettres, chiffres, espaces, points ou tirets.', 'name-taken': 'Ce pseudo est déjà pris : essaie une variante.',
-  board: 'Pas de classement pour ce circuit.', week: 'Cette semaine est terminée.', time: 'Temps refusé.', medals: 'Médailles refusées.',
+  board: 'Pas de classement pour ce circuit.', week: 'Cette semaine est terminée.', time: 'Temps refusé.', ghost: 'Temps refusé : le tour enregistré ne tient pas debout.', medals: 'Médailles refusées.',
   size: 'Ta partie est trop grosse pour être envoyée.', full: 'Plus de place en ligne pour le moment.', format: 'Sauvegarde en ligne illisible.',
   server: 'Le serveur ne répond pas comme prévu : réessaie plus tard.'
 };
@@ -301,7 +301,7 @@ Object.assign(I18N.en, {
   'Trop de demandes : réessaie dans un moment.': 'Too many requests: try again in a moment.', 'Code personnel invalide : vérifie les lettres.': 'Invalid personal code: check the letters.',
   'Ce code ne correspond à aucun pilote.': 'This code matches no driver.', 'Pseudo refusé : de 2 à 20 lettres, chiffres, espaces, points ou tirets.': 'Name refused: 2 to 20 letters, digits, spaces, dots or dashes.',
   'Ce pseudo est déjà pris : essaie une variante.': 'This name is taken: try a variant.', 'Pas de classement pour ce circuit.': 'No leaderboard for this track.',
-  'Cette semaine est terminée.': 'This week is over.', 'Temps refusé.': 'Time refused.', 'Médailles refusées.': 'Medals refused.',
+  'Cette semaine est terminée.': 'This week is over.', 'Temps refusé.': 'Time refused.', 'Temps refusé : le tour enregistré ne tient pas debout.': 'Time refused: the recorded lap does not add up.', 'Médailles refusées.': 'Medals refused.',
   'Ta partie est trop grosse pour être envoyée.': 'Your game is too big to upload.', 'Plus de place en ligne pour le moment.': 'No room left online for now.',
   'Sauvegarde en ligne illisible.': 'Online save unreadable.', 'Le serveur ne répond pas comme prévu : réessaie plus tard.': 'The server did not answer as expected: try again later.',
   'Aucune carrière': 'No career', '{n} carrière': '{n} career', '{n} carrières': '{n} careers', 'saison {s}': 'season {s}',

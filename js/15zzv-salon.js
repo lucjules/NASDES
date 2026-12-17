@@ -163,7 +163,7 @@ const NetRoom = {
       if (from !== this.hostId || !this.on || this.sig !== sig) return;
       if (!this.hostPeer) {
         const p = this.hostPeer = new NetPeer(sig, from, false);
-        p.on('open', () => { p.send({ t: 'hi', n: netName(), v: NET_VER, paint: netPaint(Game) }); });
+        p.on('open', () => { p.send({ t: 'hi', n: netName(), v: NET_VER, paint: netPaint(Game), b: typeof Arbitre !== 'undefined' ? Arbitre.base() : '' }); });          // b : empreinte des réglages du jeu (15zzz-arbitre.js)
         p.on('msg', (m) => this.guestMsg(m));
         p.on('state', (b) => NetRace.onState(null, b));
         p.on('close', (why) => this.hostGone(why));
@@ -404,12 +404,13 @@ const NetRace = {
     if (this.endSent) return; this.endSent = true;
     G.updateRanking();
     const act = G.cars.filter((c) => !c.absent), fin = act.filter((c) => c.finished).sort((a, b) => a.finishPos - b.finishPos), rest = act.filter((c) => !c.finished).sort((a, b) => a.rank - b.rank);
-    const ord = fin.concat(rest), res = ord.map((c, i) => ({ g: this.glob(c.idx), pos: i + 1, out: c.out && !c.finished ? 1 : 0 }));
+    const ord = fin.concat(rest), res = ord.map((c, i) => ({ g: this.glob(c.idx), pos: i + 1, out: c.out && !c.finished ? 1 : 0, dsq: c.dsq ? 1 : 0 }));
     const C = NetRoom.champ;
     if (C && C.r < C.tracks.length) {
       const fin2 = ord.filter((c) => !(c.out && !c.finished));
       for (const c of ord) {
         const g = this.glob(c.idx), h = this.hum[g], key = h ? 'h:' + h.id : 'a:' + c.idx, k = fin2.indexOf(c) + 1;
+        if (c.dsq) { delete C.pts[key]; delete C.wins[key]; delete C.names[key]; continue; }          // disqualifié pour triche : sorti du championnat (15zzz-arbitre.js)
         C.pts[key] = (C.pts[key] || 0) + champPts('f1', k || 99, !k); if (k === 1) C.wins[key] = (C.wins[key] || 0) + 1; C.names[key] = h ? h.n : c.name;
       }
       C.r++;

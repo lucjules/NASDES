@@ -27,6 +27,7 @@ const Classement = (() => {
   /* intervalle avec la voiture classée juste devant (o[i - 1]) */
   function interval(G, o, i) {
     const c = o[i], a = o[i - 1], L = Track.total, R = G.race;
+    if (c.dsq) return T('DSQ');
     if (c.gone || c.out) return T('ABD');
     if (!a) return G.gapText(c);
     if (c.finished) return '+' + Math.max(0, c.finishTime - a.finishTime).toFixed(1);
@@ -53,6 +54,7 @@ const Classement = (() => {
   }
   /* état : abandon > aux stands > pénalité > meilleur tour */
   function status(c, fl) {
+    if (c.dsq) return ['ab', T('DSQ')];
     if (c.gone || c.out) return ['ab', T('ABD')];
     if (c.pit) return ['pit', T('STAND')];
     if (c.pen) return ['pen', c.pen.serving ? T('PÉN.') : '⚠'];
