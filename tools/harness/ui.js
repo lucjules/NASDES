@@ -28,7 +28,7 @@ async function clickKey(page, key) {
   async function run(path) {
     let ctx = null, errs = [];
     try {
-      const o = await L.open(br, 'fixedres=1', opts); ctx = o.ctx; errs = o.errs; const page = o.page;
+      const o = await L.open(br, 'fixedres=1&online=local', opts); ctx = o.ctx; errs = o.errs; const page = o.page;
       await page.waitForTimeout(400);
       for (const k of path) { const ok = await clickKey(page, k); clicks++; if (!ok) { await ctx.close(); return null; } await page.waitForTimeout(250); }
       const list = await page.evaluate(LIST);

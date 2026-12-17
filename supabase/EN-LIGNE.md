@@ -2,19 +2,21 @@
 
 Le jeu en ligne d'OVALIA utilise **le même projet Supabase que Trackigami**, mais n'a **rien en commun** avec lui :
 toutes les tables et fonctions commencent par `ovalia_`, et rien de Trackigami n'est lu ni modifié.
-Le jeu reste **entièrement jouable sans Internet** : l'onglet « En ligne » dit simplement que la connexion manque.
+Le jeu reste **entièrement jouable sans Internet** : le menu Multijoueur dit simplement que la connexion manque.
+Les **comptes d'OVALIA sont à part** : pas de Supabase Auth, aucun lien avec les comptes de Trackigami.
 
 ## Ce que le joueur a
 
 | Quoi | Où dans le jeu | Fichier |
 |---|---|---|
-| **Pilote en ligne** : un pseudo, un code personnel pour le retrouver sur un autre appareil, « tout effacer en ligne » | Accueil › EN LIGNE | `js/15zzs-enligne.js` |
-| **Sauvegarde en ligne** : envoyer / récupérer toute la partie, conflit entre deux appareils, envoi automatique après chaque course | Accueil › EN LIGNE | `js/15zzs-enligne.js` |
+| **Compte** : pseudo + mot de passe, code de secours (mot de passe oublié), plusieurs appareils, déconnexion, suppression ; ou **invité** (un simple pseudo sur l'appareil) | premier lancement (« Bienvenue »), puis la pastille du pilote en haut de l'accueil | `js/15zzw-comptes.js` |
+| **Sauvegarde en ligne** : envoyer / récupérer toute la partie, conflit entre deux appareils, envoi automatique après chaque course | Mon compte | `js/15zzs-enligne.js`, `js/15zzw-comptes.js` |
+| **Amis et messages** : demande d'ami par pseudo, qui est en ligne (menu, course, salon), invitations à un salon, « X a battu ton temps » | boutons Amis et Messages en haut de l'accueil, bandeau d'invitation | `js/15zzw-comptes.js` |
 | **Classements du monde** au contre-la-montre (par catégorie et circuit) et aux défis de la semaine (médailles, chrono de la semaine) | onglets Contre-la-montre et Défis de la semaine | `js/15zzt-classements.js` |
 | **Fantômes** des meilleurs pilotes, téléchargés en un appui | classement du contre-la-montre | `js/15zzt-classements.js` |
-| **Course entre amis** : un salon avec un code de 6 caractères, jusqu'à 8 pilotes, l'IA complète la grille, l'hôte choisit tout | Accueil › EN LIGNE | `js/15zzv-salon.js` |
+| **Course entre amis** : un salon avec un code de 6 caractères (ou un lien), jusqu'à 8 pilotes avec couleur et numéro, discussion (messages rapides ; texte libre dans les salons privés), « je suis prêt », l'IA complète la grille, l'hôte choisit tout, REVANCHE en un appui | Accueil › MULTIJOUEUR | `js/15zzv-salon.js`, `js/15zzx-menus.js` |
 | **Championnat en ligne** en 3 ou 5 manches (barème F1, circuits enchaînés) | réglage « Format » du salon | `js/15zzv-salon.js` |
-| **Salons publics** (liste en direct) et **partie rapide** (rejoint un salon public libre, sinon en ouvre un) | Accueil › EN LIGNE | `js/15zzv-salon.js` |
+| **Salons publics** (liste en direct) et **partie rapide** (rejoint un salon public libre, sinon en ouvre un) | Accueil › MULTIJOUEUR | `js/15zzv-salon.js`, `js/15zzx-menus.js` |
 
 ## La base (`ovalia-1-en-ligne.sql`)
 
@@ -28,6 +30,20 @@ Déjà appliqué au projet (migration `ovalia_1_en_ligne`). Rejouable sans risqu
 - Un pilote est identifié par un **code secret** de 26 caractères (130 bits) tiré au hasard par le jeu ; la base n'en garde
   que l'empreinte SHA-256. Le jeu n'a que la clé publique (« publishable ») du projet, jamais la clé de service.
 - Plafonds : cadence par pilote et globale, taille des fantômes (40 000 caractères) et des sauvegardes, place totale occupée.
+
+## Comptes et amis (`ovalia-2-comptes.sql`)
+
+Déjà appliqué au projet (migrations `ovalia_2_comptes` et `ovalia_2b_register_sessions`). À passer après l'étape 1 ; rejouable.
+
+- Un pilote de l'étape 1 devient un **compte** quand il reçoit un mot de passe (bcrypt) ; son pseudo sert d'identifiant.
+  Les anciens pilotes gardent tout (temps, fantômes, sauvegarde) et peuvent ajouter un mot de passe depuis Mon compte.
+- Chaque appareil connecté a **son propre jeton** (table `ovalia_sessions`, empreinte seulement) : se déconnecter n'efface que
+  celui de l'appareil. Le **code de secours** (16 caractères, montré une seule fois) remplace un mot de passe oublié.
+- 10 essais faux de suite : compte bloqué 15 minutes. Ces erreurs sont rendues (`{ "err": … }`) au lieu d'être levées, pour que
+  le compteur d'essais ne soit pas annulé.
+- Amis (`ovalia_friends`, 200 au plus), messages (`ovalia_inbox`, les 100 derniers), présence (le jeu se signale chaque minute ;
+  le code du salon n'est montré qu'aux amis).
+- Toujours aucune table lisible directement : tout passe par des fonctions `ovalia_*`.
 
 ## La course entre amis
 
@@ -55,11 +71,12 @@ Déjà appliqué au projet (migration `ovalia_1_en_ligne`). Rejouable sans risqu
 
 Le banc `tools/harness/en-ligne.js` fait tout tourner contre `tools/harness/faux-serveur.js` (copie en mémoire des fonctions
 de la base et petit serveur Realtime), avec trois navigateurs : pilote et sauvegarde, classements et fantômes, salon public,
-partie rapide, championnat en 3 manches, pause, départ d'un joueur, perte de l'hôte.
+partie rapide, championnat en 3 manches, revanche, pause, départ d'un joueur, perte de l'hôte ; comptes (création, connexion sur
+un 2e appareil, code de secours, blocage après 10 essais, déconnexion, suppression) et amis (demande, présence, invitation).
 
 ```
 node tools/harness/en-ligne.js
-node tools/harness/en-ligne.js --lang=en --skip=classements
+node tools/harness/en-ligne.js --lang=en --skip=classements,course
 ```
 
 Paramètres d'adresse : `?online=local` (faux serveur du banc), `?online=off` (jeu en ligne coupé),
@@ -68,6 +85,12 @@ Paramètres d'adresse : `?online=local` (faux serveur du banc), `?online=off` (j
 ## Tout retirer
 
 ```sql
+drop function if exists public.ovalia_account_create, public.ovalia_account_delete, public.ovalia_card, public.ovalia_fail,
+  public.ovalia_friend_add, public.ovalia_friend_answer, public.ovalia_friend_del, public.ovalia_friend_of, public.ovalia_friends,
+  public.ovalia_inbox_get, public.ovalia_invite, public.ovalia_login, public.ovalia_logout, public.ovalia_mail,
+  public.ovalia_name_free, public.ovalia_pass_ok, public.ovalia_pass_set, public.ovalia_ping, public.ovalia_rescue,
+  public.ovalia_rescue_hash, public.ovalia_rescue_make, public.ovalia_rescue_new, public.ovalia_session_add;
+drop table if exists public.ovalia_inbox, public.ovalia_friends, public.ovalia_sessions;
 drop function if exists public.ovalia_register, public.ovalia_me, public.ovalia_forget, public.ovalia_submit_time,
   public.ovalia_board, public.ovalia_ghost, public.ovalia_week_board, public.ovalia_week_submit, public.ovalia_save_put,
   public.ovalia_save_get, public.ovalia_week_now, public.ovalia_week_ok, public.ovalia_rank_of, public.ovalia_name_ok,

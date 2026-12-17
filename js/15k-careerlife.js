@@ -142,6 +142,7 @@ Object.assign(Game, {
     else rh.call(this);
     if (custom) {
       document.querySelectorAll('#hubBody .hsubs .chip').forEach((c) => c.classList.toggle('on', c.dataset.hs === tab + ':' + sub));
+      this.panelHome();          // le premier sous-onglet a pu loger le panneau commun ici : on le remet à sa place avant d'écraser (sinon il est détruit et les panneaux suivants ne s'ouvrent plus)
       $('hubPanel').innerHTML = sub === 'school' ? this.schoolHtml() : sub === 'goals' ? this.goalsHtml() : (this.crossHtml() || '<div class="hcard"><div class="note">' + T('Pas d\'offre d\'une autre catégorie : elles arrivent après une bonne saison (podium du championnat ou montée).') + '</div></div>');
     }
     if (tab === 'next') { const col = document.querySelector('#hubBody .hcol'); if (col) col.insertAdjacentHTML('beforeend', this.lifeCards() + (this.career.xoffers.length ? this.crossHtml() : '')); }

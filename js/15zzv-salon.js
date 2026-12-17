@@ -14,7 +14,7 @@
 const ROOM_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', ROOM_MAX = 8, NET_HZ = 20, NET_DELAY = 0.1, LOBBY_TOPIC = 'ovalia-room-LOBBY';
 const netId = (n) => { const b = new Uint8Array(n || 10); crypto.getRandomValues(b); let s = ''; for (const x of b) s += ROOM_ABC[x & 31]; return s; };
 const netNow = () => performance.now() / 1000;
-const netName = () => (Online.me ? Online.me.name : T('Pilote'));
+const netName = () => (Online.me && Online.me.name) || (Online.guest && Online.guest.name) || T('Pilote');          // pilote en ligne, sinon pseudo d'invité (15zzw-comptes.js)
 const roomCodeOk = (c) => /^[A-HJ-NP-Z2-9]{6}$/.test(c);
 const roomCodeIn = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 /* circuits possibles en ligne : ceux du jeu (un circuit dessiné dans l'éditeur n'existe que chez celui qui l'a fait) */
@@ -238,7 +238,7 @@ const Lobby = {
   async start() {
     if (this.watch || this.watching || !Online.cfg) return; this.watching = true;
     const sig = netSignal(LOBBY_TOPIC, netId(), true);
-    const upd = () => { this.list = new Map([...sig.peers].filter(([, m]) => this.ok(m)).slice(0, 40)); if (Game.quickOpen && Game.qTab === 'online' && !NetRoom.on) NetRoom.redraw(); };
+    const upd = () => { this.list = new Map([...sig.peers].filter(([, m]) => this.ok(m)).slice(0, 40)); if (!NetRoom.on) NetRoom.redraw(); };
     sig.on('join', upd); sig.on('leave', upd); sig.on('meta', upd); sig.on('closed', () => { if (this.watch === sig) { this.watch = null; this.list = new Map(); } });
     try { await sig.join(null); } catch (e) { this.watching = false; return; }
     this.watching = false; this.watch = sig; upd();

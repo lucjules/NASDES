@@ -72,7 +72,7 @@ Object.assign(Game, {
       const f = Math.round(cr.fit), tc = Career4.trainCost(cr);
       h += '<div class="hcard"><h3>' + T('FORME PHYSIQUE') + '</h3><div>' + T('{a} ans · forme {f} %', { a: cr.age, f }) + '</div><div class="bar2' + (f < 75 ? ' warn' : '') + '"><i style="width:' + f + '%"></i></div>' +
         '<div class="note">' + T('Après 32 ans, la forme baisse chaque saison : accélération et adhérence un peu moins bonnes. La préparation physique en rend une partie.') + '</div>' +
-        '<div class="qchips">' + (cr.trained === cr.season ? '<span class="tg">' + T('Préparation faite cette saison') + '</span>' : chip('train', T('Préparation physique · {m}', { m: fmtMoney(tc) }), true)) + '</div></div>';
+        '<div class="qchips">' + (cr.trained === cr.season ? '<span class="tg">' + T('Préparation faite cette saison') + '</span>' : chip('train', Pilote.on(cr) ? T('Préparation physique · payée par ton écurie') : T('Préparation physique · {m}', { m: fmtMoney(tc) }), true)) + '</div></div>';
       if (Career2.canRetire(cr)) {
         const ask = this._c4Ask;
         h += '<div class="hcard"><h3>' + T('LA RELÈVE') + '</h3><div class="note">' + T('Ton pilote entre au Hall of Fame et la carrière continue : même écurie, même argent, mêmes voitures.') + '</div>' +
@@ -302,6 +302,7 @@ Object.assign(Game, {
     if (!cr || !cr.feed) return;
     if (custom) {
       document.querySelectorAll('#hubBody .hsubs .chip').forEach((c) => c.classList.toggle('on', c.dataset.hs === tab + ':' + sub));
+      this.panelHome();          // le premier sous-onglet a pu loger le panneau commun ici : on le remet à sa place avant d'écraser (sinon il est détruit et les panneaux suivants ne s'ouvrent plus)
       $('hubPanel').innerHTML = sub === 'tech' ? this.c4TechHtml() : sub === 'par' ? this.c4ParHtml() : sub === 'form' ? this.c4FormHtml() : sub === 'social' ? this.c4SocialHtml() : sub === 'mercato' ? this.c4MercatoHtml() : this.vitrineHtml();
     }
     if (tab === 'next') {

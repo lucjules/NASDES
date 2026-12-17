@@ -1160,7 +1160,7 @@ const Game = {
   buy(cat) {
     const pr = this.profile, lvl = pr.up[cat];
     if (lvl >= CFG.eco.maxLevel) return false;
-    if (this.mode === 'career' && Pilote.on(this.career)) { this.toast(T('Ton écurie développe la voiture : dépense tes points de développement dans l\'arbre technique'), 2600); return false; }          // R5 : le pilote n'achète plus d'améliorations
+    /* le pilote sous contrat paie lui-même les améliorations de sa voiture (« les améliorations restent à ta charge ») ; l'arbre technique de l'écurie, lui, avance avec les points de développement */
     const price = this.upPrice(cat, lvl);
     if (pr.money < price) { this.toast(T('Pas assez d\'argent : il manque {m}', { m: fmtMoney(price - pr.money) }), 1800); return false; }
     pr.money -= price; pr.up[cat] = lvl + 1; this.applyUpgrades(this.player); this.persist(); this.renderGarage();
