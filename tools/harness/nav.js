@@ -32,6 +32,7 @@ async function st(page) {
 }
 /* amène le focus sur l'élément (sélecteur) en appuyant sur les flèches (ou la croix) dans sa direction */
 async function reach(page, sel, press) {
+  await page.evaluate(() => { window.__reachSeen = new Map(); });
   for (let i = 0; i < 40; i++) {
     const d = await page.evaluate((sel) => {
       const t = document.querySelector(sel); if (!t) return 'absent';
@@ -39,6 +40,9 @@ async function reach(page, sel, press) {
       if (!c || !c.isConnected) return 'ArrowDown';
       const a = c.getBoundingClientRect(), b = t.getBoundingClientRect();
       const dx = (b.left + b.width / 2) - (a.left + a.width / 2), dy = (b.top + b.height / 2) - (a.top + a.height / 2);
+      const n = (window.__reachSeen.get(c) || 0) + 1; window.__reachSeen.set(c, n);
+      /* va-et-vient entre deux puces d'une grille (→ remonte d'une rangée, ↓ redescend) : on insiste dans l'axe vertical */
+      if (n > 2 && Math.abs(dy) > 8) return dy > 0 ? 'ArrowDown' : 'ArrowUp';
       if (Math.abs(dy) > Math.max(8, Math.min(a.height, b.height) / 2) && (Math.abs(dy) >= Math.abs(dx) * 0.5 || Math.abs(dx) < 8)) return dy > 0 ? 'ArrowDown' : 'ArrowUp';
       return dx > 0 ? 'ArrowRight' : 'ArrowLeft';
     }, sel);
@@ -60,19 +64,27 @@ async function partA(br) {
   if (s.cur !== '#tCont' || !s.navf) fail('accueil : premier appui → ' + s.cur + (s.navf ? '' : ' (contour absent)'));
   if (!s.hon || !/kbd/.test(s.hints)) fail('accueil : rappel des commandes au clavier absent');
   say('  accueil : focus sur « Continuer », contour visible, rappel « ' + s.hints.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() + ' »');
-  const TILES = [['#tStory', 'careers'], ['#tQuick', 'quick'], ['#tTT', 'quick'], ['#tChal', 'quick'], ['#tOnline', 'quick'], ['#tGar', 'panel'], ['#tSettings', 'settings'], ['#tEditor', 'ced']];
+  /* accueil : 4 tuiles et l'éditeur ; « Jouer seul » : ses 5 tuiles et les anciens chapitres (Échap ramène à ce menu) */
+  const TILES = [['#tSolo', 'solo'], ['#tMulti', 'm2'], ['#tGar', 'panel'], ['#tSettings', 'settings'], ['#tEditor', 'ced']];
+  const SOLO = [['#tStory', 'careers'], ['#tQuick', 'quick'], ['#tTT', 'quick'], ['#tChal', 'quick'], ['#tChamp', 'quick'], ['#tOld', 'quick']];
   const got = [];
-  for (const [sel, scr] of TILES) {
-    if (!(await reach(page, sel, key))) { fail(sel + ' : jamais atteint aux flèches'); continue; }
-    await key('Enter');
-    const open = await until(page, new Function('return ' + (scr === 'ced' ? '!!Game.cedOpen' : 'document.getElementById("' + scr + '").classList.contains("on")')));
-    if (!open) { fail(sel + ' : Entrée n\'ouvre pas ' + scr); continue; }
-    await page.waitForTimeout(250); await key('Escape');
-    const back = await until(page, () => Game.titleOpen && !Game.cedOpen);
-    if (!back) { fail(sel + ' : Échap ne revient pas à l\'accueil'); await page.evaluate(() => { Game.cedOpen && Game.closeEditor && Game.closeEditor(); }); }
-    got.push(sel.slice(2) + (back ? ' ↩' : ''));
-    await page.waitForTimeout(150);
-  }
+  const tiles = async (list, home, homeName) => {
+    for (const [sel, scr] of list) {
+      if (!(await reach(page, sel, key))) { fail(sel + ' : jamais atteint aux flèches'); continue; }
+      await key('Enter');
+      const open = await until(page, new Function('return ' + (scr === 'ced' ? '!!Game.cedOpen' : 'document.getElementById("' + scr + '").classList.contains("on")')));
+      if (!open) { fail(sel + ' : Entrée n\'ouvre pas ' + scr); continue; }
+      await page.waitForTimeout(250); await key('Escape');
+      const back = await until(page, home);
+      if (!back) { fail(sel + ' : Échap ne revient pas à ' + homeName); await page.evaluate(() => { Game.cedOpen && Game.closeEditor && Game.closeEditor(); }); }
+      got.push(sel.slice(2) + (back ? ' ↩' : ''));
+      await page.waitForTimeout(150);
+    }
+  };
+  await tiles(TILES, () => Game.titleOpen && !Game.cedOpen && !Game.soloOpen && !Game.m2Open, 'l\'accueil');
+  await reach(page, '#tSolo', key); await key('Enter'); await until(page, () => Game.soloOpen);
+  await tiles(SOLO, () => Game.soloOpen && !Game.quickOpen && !Game.careersOpen, '« Jouer seul »');
+  await key('Escape'); if (!(await until(page, () => Game.titleOpen && !Game.soloOpen))) fail('« Jouer seul » : Échap ne revient pas à l\'accueil');
   say('  tuiles ouvertes au clavier puis refermées par Échap : ' + got.join(' · '));
   /* réglages : 6 groupes */
   await reach(page, '#tSettings', key); await key('Enter'); await until(page, () => Game.settingsOpen);
@@ -96,6 +108,7 @@ async function partA(br) {
   say('  réglages : ' + vis.join(' · ') + (chg ? ' · option « ' + chg + ' » choisie à l\'Entrée' : ''));
   await key('Escape'); if (!(await until(page, () => Game.titleOpen))) fail('réglages : Échap ne revient pas à l\'accueil');
   /* course rapide : lancer, pause, abandon, retour */
+  await reach(page, '#tSolo', key); await key('Enter'); await until(page, () => Game.soloOpen);
   await reach(page, '#tQuick', key); await key('Enter'); await until(page, () => Game.quickOpen);
   for (let i = 0; i < 8 && (await page.evaluate(() => Game.qTab)) !== 'race'; i++) { await key('KeyE'); await page.waitForTimeout(150); }          // l'onglet Course (le contre-la-montre a pu rester choisi)
   if ((await page.evaluate(() => Game.qTab)) !== 'race') fail('course rapide : onglet Course jamais atteint avec Q / E');
@@ -120,11 +133,12 @@ async function partA(br) {
         const res = await until(page, () => document.getElementById('results').classList.contains('on'), 20000);
         if (!res) fail('pause : l\'abandon au clavier n\'amène pas aux résultats');
         await page.waitForTimeout(300); await key('Escape');
-        const bk = await until(page, () => Game.titleOpen || Game.quickOpen, 6000);
+        const bk = await until(page, () => Game.titleOpen || Game.quickOpen || Game.soloOpen, 6000);
         s = await st(page);
         if (!bk) fail('résultats : Échap ne revient pas aux menus');
         say('  course rapide : lancée à l\'Entrée' + (tv ? ', avant-course passée à l\'Entrée' : '') + ', pause à Échap, abandon (2 × Entrée), résultats, Échap → ' + (s.quick ? 'course rapide' : s.title ? 'accueil' : '?'));
-        if (s.quick) { await key('Escape'); await until(page, () => Game.titleOpen); }
+        if (s.quick) { await key('Escape'); await until(page, () => Game.soloOpen); }
+        if (await page.evaluate(() => Game.soloOpen)) { await key('Escape'); await until(page, () => Game.titleOpen); }
       }
     }
   }

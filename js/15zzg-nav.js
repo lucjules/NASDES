@@ -186,6 +186,6 @@ const Nav = (() => {
     setInterval(hints, 400);
     raf = requestAnimationFrame(pad);
   }
-  return { init, move, activate, back, tab, cands, menuOn, setDev, get cur() { return cur; }, get dev() { return dev; } };
+  return { init, move, activate, back, tab, cands, menuOn, setDev, focus, get cur() { return cur; }, get dev() { return dev; } };
 })();
 

@@ -1,6 +1,6 @@
 'use strict';
 /* Faux serveur « en ligne » des bancs de test (aucune dépendance). Le jeu s'y branche avec ?online=local :
-     /sb/rest/v1/rpc/<fonction>      base en mémoire, mêmes règles que supabase/ovalia-1-en-ligne.sql (sans les limites de débit) ;
+     /sb/rest/v1/rpc/<fonction>      base en mémoire, mêmes règles que supabase/ovalia-1-en-ligne.sql et ovalia-2-comptes.sql (sans les limites de débit) ;
      /sb/realtime/v1/websocket       Realtime minimal : protocole Phoenix 1.0.0 en JSON (jonction, présence avec phx_ref, diffusion, battements) ;
      /sb/__reset, /sb/__db           remise à zéro et lecture de la base (pour les vérifications des bancs).
    C'est une MODÉLISATION : elle suit ce que le jeu attend ; l'essai sur le vrai serveur reste à faire (supabase/EN-LIGNE.md). */
@@ -13,7 +13,7 @@ const REFS = new Map();
   let m; while ((m = re.exec(sql))) REFS.set(m[1], +m[2]);
 }
 let db;
-function reset() { db = { players: new Map(), bySecret: new Map(), names: new Map(), times: new Map(), weeks: new Map(), saves: new Map(), calls: [] }; }
+function reset() { db = { players: new Map(), bySecret: new Map(), sessions: new Map(), names: new Map(), times: new Map(), weeks: new Map(), saves: new Map(), friends: new Map(), inbox: [], mailN: 0, calls: [] }; }
 reset();
 class Raise extends Error {}
 const raise = (c) => { throw new Raise('ovalia:' + c); };
@@ -24,7 +24,22 @@ const isoWeek = (d) => {
 };
 const weekOk = (w) => { const n = Date.now(); return [isoWeek(new Date(n)), isoWeek(new Date(n - 7 * 864e5)), isoWeek(new Date(n + 7 * 864e5))].includes(w); };
 const hashOk = (s) => { if (typeof s !== 'string' || !/^[A-Z2-7]{26}$/.test(s)) raise('secret'); return s; };
-const who = (s) => { hashOk(s); const id = db.bySecret.get(s); if (!id) raise('unknown'); return id; };
+const who = (s) => { hashOk(s); const id = db.bySecret.get(s) || db.sessions.get(s); if (!id) raise('unknown'); return id; };
+/* comptes (étape 2) : mot de passe et code de secours gardés en empreinte ; 10 essais faux : 15 min de blocage */
+const sha = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
+const passOk = (p) => { if (typeof p !== 'string' || p.length < 6 || p.length > 72) raise('pass'); return p; };
+const RESC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const rescueMake = () => { const b = crypto.randomBytes(16); let s = ''; for (const x of b) s += RESC[x & 31]; return s; };
+const rescueNorm = (c) => { const s = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return /^[A-HJ-NP-Z2-9]{16}$/.test(s) ? s : null; };
+const byName = (n) => db.names.get(String(n || '').replace(/\s+/g, ' ').trim().toLowerCase());
+const fail = (p) => { if ((p.fail | 0) >= 9) { p.fail = 0; p.until = Date.now() + 15 * 60000; } else p.fail = (p.fail | 0) + 1; };
+const locked = (p) => p.until && p.until > Date.now();
+const card = (id) => { const p = db.players.get(id), sv = db.saves.get(id); return { id, name: p.name, acc: !!p.pass, save: sv ? { rev: sv.rev, at: iso(sv.at), label: sv.label } : null }; };
+const sessionAdd = (id, s) => { hashOk(s); if (db.bySecret.has(s)) raise('secret'); db.sessions.set(s, id); };
+const fkey = (a, b) => a + '|' + b;
+const friendRow = (x, y) => db.friends.get(fkey(x, y)) || db.friends.get(fkey(y, x)) || null;
+const mail = (to, src, kind, data) => { db.inbox.push({ id: ++db.mailN, player: to, src, kind, data: data || {}, at: now(), read: false }); };
+const onl = (p) => !!(p.stAt && p.stAt > Date.now() - 150000);
 const nameOk = (n) => { const s = String(n == null ? '' : n).replace(/\s+/g, ' ').trim(); if (!/^[0-9A-Za-zÀ-ÖØ-öø-ÿ][0-9A-Za-zÀ-ÖØ-öø-ÿ ._'-]{1,19}$/.test(s)) raise('name'); return s; };
 const sortedTimes = (b) => [...(db.times.get(b) || new Map()).entries()].map(([p, o]) => ({ p, ...o })).sort((a, c) => a.t - c.t || a.at - c.at);
 const rankOf = (b, pid) => { const i = sortedTimes(b).findIndex((o) => o.p === pid); return i < 0 ? null : i + 1; };
@@ -32,24 +47,120 @@ const weekRows = (w) => [...(db.weeks.get(w) || new Map()).entries()].map(([p, o
 let clock = 0; const now = () => Math.max(++clock, Date.now() * 1000 + (clock % 1000));
 const iso = (us) => new Date(Math.floor(us / 1000)).toISOString();
 
+function drop(id) {
+  const p = db.players.get(id); db.players.delete(id); db.names.delete(p.name.toLowerCase()); db.saves.delete(id);
+  for (const [s, v] of [...db.bySecret]) if (v === id) db.bySecret.delete(s);
+  for (const [s, v] of [...db.sessions]) if (v === id) db.sessions.delete(s);
+  for (const m of db.times.values()) m.delete(id); for (const m of db.weeks.values()) m.delete(id);
+  for (const [k, f] of [...db.friends]) if (f.a === id || f.b === id) db.friends.delete(k);
+  db.inbox = db.inbox.filter((m) => m.player !== id && m.src !== id);
+}
 const RPC = {
   ovalia_week_now: () => isoWeek(new Date()),
   ovalia_register({ p_secret, p_name }) {
-    const s = hashOk(p_secret), n = nameOk(p_name), lo = n.toLowerCase(); let id = db.bySecret.get(s);
+    const s = hashOk(p_secret), n = nameOk(p_name), lo = n.toLowerCase(); let id = db.bySecret.get(s) || db.sessions.get(s);
     const owner = db.names.get(lo); if (owner && owner !== id) raise('name-taken');
     if (!id) { id = crypto.randomUUID(); db.players.set(id, { id, name: n }); db.bySecret.set(s, id); }
     else { const old = db.players.get(id); db.names.delete(old.name.toLowerCase()); old.name = n; }
     db.names.set(lo, id); return { id, name: n };
   },
-  ovalia_me({ p_secret }) {
-    const id = who(p_secret), p = db.players.get(id), sv = db.saves.get(id);
-    return { id, name: p.name, save: sv ? { rev: sv.rev, at: iso(sv.at), label: sv.label } : null };
-  },
+  ovalia_me({ p_secret }) { return card(who(p_secret)); },
   ovalia_forget({ p_secret }) {
-    const id = who(p_secret), p = db.players.get(id);
-    db.players.delete(id); db.bySecret.delete(p_secret); db.names.delete(p.name.toLowerCase()); db.saves.delete(id);
-    for (const m of db.times.values()) m.delete(id); for (const m of db.weeks.values()) m.delete(id);
+    const id = who(p_secret); if (db.players.get(id).pass) raise('need-pass');
+    drop(id); return true;
+  },
+  /* ---------- étape 2 : comptes ---------- */
+  ovalia_name_free({ p_name }) { return !db.names.has(nameOk(p_name).toLowerCase()); },
+  ovalia_account_create({ p_secret, p_name, p_pass }) {
+    const s = hashOk(p_secret), n = nameOk(p_name); passOk(p_pass);
+    let id = db.bySecret.get(s) || db.sessions.get(s);
+    if (id && db.players.get(id).pass) raise('has-pass');
+    const owner = db.names.get(n.toLowerCase()); if (owner && owner !== id) raise('name-taken');
+    if (!id) { id = crypto.randomUUID(); db.players.set(id, { id, name: n }); db.bySecret.set(s, id); }
+    const p = db.players.get(id); db.names.delete(p.name.toLowerCase()); p.name = n; db.names.set(n.toLowerCase(), id);
+    const code = rescueMake(); p.pass = sha(p_pass); p.rescue = sha(code); p.fail = 0; p.until = 0;
+    return Object.assign(card(id), { rescue: code });
+  },
+  ovalia_login({ p_secret, p_name, p_pass }) {
+    hashOk(p_secret); const id = byName(p_name), p = id && db.players.get(id);
+    if (!p || !p.pass) return { err: 'login' };
+    if (locked(p)) return { err: 'locked' };
+    if (typeof p_pass !== 'string' || sha(p_pass) !== p.pass) { fail(p); return { err: 'login' }; }
+    p.fail = 0; p.until = 0; sessionAdd(id, p_secret); return card(id);
+  },
+  ovalia_rescue({ p_secret, p_name, p_code, p_pass }) {
+    hashOk(p_secret); passOk(p_pass); const id = byName(p_name), p = id && db.players.get(id), c = rescueNorm(p_code);
+    if (!p || !p.rescue) return { err: 'rescue' };
+    if (locked(p)) return { err: 'locked' };
+    if (!c || sha(c) !== p.rescue) { fail(p); return { err: 'rescue' }; }
+    const code = rescueMake(); p.pass = sha(p_pass); p.rescue = sha(code); p.fail = 0; p.until = 0; sessionAdd(id, p_secret);
+    return Object.assign(card(id), { rescue: code });
+  },
+  ovalia_pass_set({ p_secret, p_old, p_new }) {
+    const id = who(p_secret), p = db.players.get(id); passOk(p_new); if (!p.pass) raise('no-pass');
+    if (locked(p)) return { err: 'locked' };
+    if (typeof p_old !== 'string' || sha(p_old) !== p.pass) { fail(p); return { err: 'pass-wrong' }; }
+    p.pass = sha(p_new); p.fail = 0; return { ok: true };
+  },
+  ovalia_rescue_new({ p_secret, p_pass }) {
+    const id = who(p_secret), p = db.players.get(id); if (!p.pass) raise('no-pass');
+    if (locked(p)) return { err: 'locked' };
+    if (typeof p_pass !== 'string' || sha(p_pass) !== p.pass) { fail(p); return { err: 'pass-wrong' }; }
+    const code = rescueMake(); p.rescue = sha(code); p.fail = 0; return { rescue: code };
+  },
+  ovalia_logout({ p_secret }) {
+    hashOk(p_secret); if (db.sessions.delete(p_secret)) return true;
+    const id = db.bySecret.get(p_secret); if (id && db.players.get(id).pass) db.bySecret.delete(p_secret);
     return true;
+  },
+  ovalia_account_delete({ p_secret, p_pass }) {
+    const id = who(p_secret), p = db.players.get(id);
+    if (p.pass) { if (locked(p)) return { err: 'locked' }; if (typeof p_pass !== 'string' || sha(p_pass) !== p.pass) { fail(p); return { err: 'pass-wrong' }; } }
+    drop(id); return { ok: true };
+  },
+  /* ---------- étape 2 : amis, présence, messages ---------- */
+  ovalia_friend_add({ p_secret, p_name }) {
+    const pid = who(p_secret), tid = byName(p_name); if (!tid) raise('no-player'); if (tid === pid) raise('self');
+    const t = db.players.get(tid), f = friendRow(pid, tid);
+    if (f) { if (f.ok || f.a === pid) return { k: f.ok ? 'ok' : 'out', id: tid, name: t.name }; f.ok = true; mail(tid, pid, 'acc'); return { k: 'ok', id: tid, name: t.name }; }
+    if ([...db.friends.values()].filter((x) => x.a === pid || x.b === pid).length >= 200) raise('friends-full');
+    db.friends.set(fkey(pid, tid), { a: pid, b: tid, ok: false }); mail(tid, pid, 'req');
+    return { k: 'out', id: tid, name: t.name };
+  },
+  ovalia_friend_answer({ p_secret, p_id, p_ok }) {
+    const pid = who(p_secret), f = db.friends.get(fkey(p_id, pid)); if (!f || f.ok) return false;
+    if (p_ok) { f.ok = true; mail(p_id, pid, 'acc'); } else db.friends.delete(fkey(p_id, pid));
+    db.inbox = db.inbox.filter((m) => !(m.player === pid && m.src === p_id && m.kind === 'req'));
+    return true;
+  },
+  ovalia_friend_del({ p_secret, p_id }) { const pid = who(p_secret); db.friends.delete(fkey(pid, p_id)); db.friends.delete(fkey(p_id, pid)); return true; },
+  ovalia_friends({ p_secret }) {
+    const pid = who(p_secret);
+    return [...db.friends.values()].filter((f) => f.a === pid || f.b === pid).map((f) => {
+      const oid = f.a === pid ? f.b : f.a, p = db.players.get(oid), on = onl(p), k = f.ok ? 'ok' : f.a === pid ? 'out' : 'in';
+      return { id: oid, n: p.name, k, on, s: on ? p.st : null, room: on && k === 'ok' ? p.room || null : null, seen: iso((p.stAt || Date.now()) * 1000) };
+    }).sort((x, y) => (y.on - x.on) || x.k.localeCompare(y.k) || x.n.toLowerCase().localeCompare(y.n.toLowerCase()));
+  },
+  ovalia_ping({ p_secret, p_st, p_room }) {
+    const pid = who(p_secret), p = db.players.get(pid);
+    p.st = ['menu', 'solo', 'race', 'room'].includes(p_st) ? p_st : 'menu'; p.room = /^[A-HJ-NP-Z2-9]{6}$/.test(p_room || '') ? p_room : null; p.stAt = Date.now();
+    const inv = db.inbox.filter((m) => m.player === pid && m.kind === 'inv' && !m.read && m.at > (Date.now() - 15 * 60000) * 1000).sort((x, y) => y.at - x.at)
+      .map((m) => ({ id: m.id, n: db.players.get(m.src).name, p: m.src, d: m.data, at: iso(m.at) }));
+    const fr = [...db.friends.values()].filter((f) => f.ok && (f.a === pid || f.b === pid)).map((f) => db.players.get(f.a === pid ? f.b : f.a));
+    return { unread: db.inbox.filter((m) => m.player === pid && !m.read).length, req: [...db.friends.values()].filter((f) => f.b === pid && !f.ok).length, on: fr.filter(onl).length, inv };
+  },
+  ovalia_inbox_get({ p_secret }) {
+    const pid = who(p_secret), L = db.inbox.filter((m) => m.player === pid).sort((x, y) => y.at - x.at).slice(0, 40);
+    const r = L.map((m) => ({ id: m.id, k: m.kind, n: m.src && db.players.get(m.src) ? db.players.get(m.src).name : null, p: m.src, d: m.data, at: iso(m.at), new: !m.read }));
+    for (const m of db.inbox) if (m.player === pid) m.read = true;
+    return r;
+  },
+  ovalia_invite({ p_secret, p_to, p_code, p_k, p_t }) {
+    const pid = who(p_secret); if (!/^[A-HJ-NP-Z2-9]{6}$/.test(p_code || '')) raise('room');
+    const f = friendRow(pid, p_to); if (!f || !f.ok) raise('not-friend');
+    db.inbox = db.inbox.filter((m) => !(m.player === p_to && m.src === pid && m.kind === 'inv' && !m.read));
+    const w = (v) => (/^[a-z0-9_]{1,24}$/.test(v || '') ? v : null);
+    mail(p_to, pid, 'inv', { c: p_code, k: w(p_k), t: w(p_t) }); return true;
   },
   ovalia_submit_time({ p_secret, p_board, p_t_ms, p_ghost }) {
     const pid = who(p_secret), m = /^(?:tt|wk:([0-9]{6})):([a-z0-9_]{1,24}):([a-z0-9_]{1,24})$/.exec(p_board || '');
@@ -59,7 +170,10 @@ const RPC = {
     let g = p_ghost == null ? null : String(p_ghost); if (g && (g.length > 40000 || !/^OVG1\.[A-Za-z0-9_-]+$/.test(g))) g = null;
     if (!db.times.has(p_board)) db.times.set(p_board, new Map());
     const T = db.times.get(p_board), old = T.get(pid), better = !old || p_t_ms < old.t;
-    if (better) { T.set(pid, { t: p_t_ms, ghost: g, at: now() }); sortedTimes(p_board).forEach((o, i) => { if (i >= 20 && o.ghost) T.get(o.p).ghost = null; }); }
+    if (better) {
+      T.set(pid, { t: p_t_ms, ghost: g, at: now() }); sortedTimes(p_board).forEach((o, i) => { if (i >= 20 && o.ghost) T.get(o.p).ghost = null; });
+      if (p_board.startsWith('tt:')) for (const [fp, o] of T) { if (fp === pid) continue; const f = friendRow(pid, fp); if (f && f.ok && o.t > p_t_ms && (!old || o.t <= old.t)) mail(fp, pid, 'beat', { b: p_board, t: p_t_ms }); }
+    }
     return { best: Math.min(old ? old.t : p_t_ms, p_t_ms), improved: better, rank: rankOf(p_board, pid), total: T.size };
   },
   ovalia_board({ p_board, p_limit, p_secret }) {
@@ -177,7 +291,7 @@ const hook = {
     if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return true; }
     if (req.url === '/sb/__reset') { reset(); module.exports.down = false; res.writeHead(200); res.end('ok'); return true; }
     if (req.url === '/sb/__db') {
-      const o = { players: [...db.players.values()], times: Object.fromEntries([...db.times].map(([b, m]) => [b, [...m].map(([p, x]) => ({ p, t: x.t, g: !!x.ghost }))])), weeks: Object.fromEntries([...db.weeks].map(([w, m]) => [w, [...m.values()]])), saves: [...db.saves].map(([p, s]) => ({ p, rev: s.rev, len: s.data.length, label: s.label })), calls: db.calls, topics: [...topics].map(([t, m]) => [t, [...m.values()].map((e) => e.key)]) };
+      const o = { players: [...db.players.values()], times: Object.fromEntries([...db.times].map(([b, m]) => [b, [...m].map(([p, x]) => ({ p, t: x.t, g: !!x.ghost }))])), weeks: Object.fromEntries([...db.weeks].map(([w, m]) => [w, [...m.values()]])), saves: [...db.saves].map(([p, s]) => ({ p, rev: s.rev, len: s.data.length, label: s.label })), sessions: db.sessions.size, friends: [...db.friends.values()], inbox: db.inbox, calls: db.calls, topics: [...topics].map(([t, m]) => [t, [...m.values()].map((e) => e.key)]) };
       res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); return true;
     }
     const m = /^\/sb\/rest\/v1\/rpc\/([a-z_]+)$/.exec(req.url.split('?')[0]);
