@@ -292,7 +292,15 @@ Rules.regrid = function (G, order) {
   order.forEach((car, k) => {
     const s = -(8 + CFG.race.gridGap * Math.floor(k / 2)), lat = k % 2 === 0 ? 4 : -4;
     car.place(s, lat); car.dist = s; car.prevS = car.pj.s; car.lapIdx = -1; car.lapStart = 0; car.lapNo = 1; car.rank = k + 1; car.draft = 0;
-    if (car !== G.player) { const keep = car.ai; AI.make(car, G.rng, lat, true); if (keep) { car.ai.strat = keep.strat; } }
+    /* nouvelle place, mêmes tirages ; la voiture garde ses caractéristiques de la course (avant : AI.make(…, true) remettait celles
+       d'une voiture de série, sans la catégorie ni la fiche réelle : après les qualifications ou la grille du week-end, les karts
+       adverses avaient 2,2 fois la vitesse de pointe d'un kart, et les monoplaces ou les GT celle d'une voiture de série) ; le pilote
+       garde son talent, son caractère, sa stratégie et sa rancune (un nouveau tirage les changeait hors carrière) */
+    if (car !== G.player) {
+      const keep = car.ai, P0 = Object.assign({}, car.P);
+      AI.make(car, G.rng, lat, false); Object.assign(car.P, P0);
+      if (keep) for (const k of ['skill', 'trait', 'aggr', 'react', 'wob', 'ph', 'lineK', 'lOff', 'strat', 'revenge']) if (keep[k] !== undefined) car.ai[k] = keep[k];
+    }
   });
   if (Starts.mode(G) === 'single') Starts.kartGrid(G);            // karting : en file indienne (ancienne surcouche de 15n-race.js)
   G.gridSlots = G.cars.filter((c) => !c.absent).map((c) => ({ c, s: c.dist, lat: c.pj.lat, k: c.rank }));          // le tour de formation ramène chacun à sa place de qualification

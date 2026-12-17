@@ -13,7 +13,7 @@
       coupé la protection et envoie de fausses empreintes (l'arbitre le voit se téléporter) ; hôte tricheur (vu par l'invitée,
       course non valable chez elle) ; contre-la-montre avec une voiture modifiée (record pas envoyé).
    D. hors ligne (gardien permanent) : on joue honnêtement partout (course rapide Arcade et Réaliste sous la pluie, carrière,
-      contre-la-montre, défi de la semaine, histoire, écran partagé, menus, réglages, garage, éditeur de circuits) sans que rien ne soit signalé ; puis
+      contre-la-montre, défi de la semaine, histoire, écran partagé, menus, réglages, garage, éditeur de circuits, arrivée d'une épreuve de drift) sans que rien ne soit signalé ; puis
       des retouches à la console hors de toute course en ligne : fonction de la simulation, table des disciplines, gommes,
       physique (annulées, session marquée : ni record, ni salon, ni sauvegarde en ligne) ; contre-la-montre avec une voiture
       modifiée (remise d'origine, tentative pas comptée) ; défi de la semaine idem (pas de médaille) ; contre-la-montre sur une
@@ -272,6 +272,7 @@ async function horsLigne(br) {
     step('carrière', () => { if (G.newCareer) G.newCareer(); G.setMode('career'); G.startRace(9); G.race.state = 'menu'; G.beginRace(); auto(); run(15); });
     step('écran partagé', () => { if (G.startDuo) G.startDuo(); run(5); });
     step('menus', () => { G.showTitle(); G.showM2 && G.showM2('multi'); G.hideM2 && G.hideM2(); G.showQuick('tt'); G.hideQuick(); });
+    step('drift jusqu\'à l\'arrivée', () => { Object.assign(Save.quick.last, { cat: 'drift', track: 'roads', phys: 0, weather: 0, laps: 1 }); G.setMode('quick'); G.trackOverride = null; G.raceDiscId = null; G.startRace(12); G.race.state = 'menu'; G.beginRace(); auto(); G.race.laps = 1; for (let i = 0; i < 240 * 60 && !G.player.finished; i++) G.update(1 / 60); if (!G.player.finished) throw new Error('pas arrivé'); });
     step('éditeur : nouveau circuit', () => { G.showQuick('edit'); G.edAct('edtpl', ['0']); const c = G.edCur(); if (!c || !(c.id in REAL_LAPS)) throw new Error('circuit pas inscrit'); G.hideQuick(); });
     await new Promise((r) => setTimeout(r, 2500));          // le relevé périodique passe aussi
     const d = await Online.rpc('ovalia_board', { p_board: 'tt:gt:road', p_limit: 10, p_secret: Online.me.s });
