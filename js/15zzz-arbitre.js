@@ -386,9 +386,10 @@ const Arbitre = (() => {
     SKILLS: tget(() => SKILLS), STAFF: tget(() => STAFF), TECH: tget(() => TECH), TECH_BR: tget(() => TECH_BR), ZERO_UP: tget(() => ZERO_UP), SPD_K: tget(() => SPD_K), LAP_K: tget(() => LAP_K), TRAITS: tget(() => TRAITS),
     TEAMS: tget(() => TEAMS), STRAT_MARGIN: tget(() => STRAT_MARGIN), KCURVES: tget(() => KCURVES), TRACKS: tget(() => TRACKS) });
   /* ce qui bouge pour de vrai pendant une partie n'est pas relevé : stands du circuit en cours (CFG.pit), listes de circuits (circuits
-     du joueur), circuits du joueur eux-mêmes, caches (« _… », tableaux de nombres) */
+     du joueur), circuits du joueur eux-mêmes et ce qui s'y rattache (« usrN » : nombre de tours d'une vraie course…), caches (« _… »,
+     tableaux de nombres) */
   const SKIPK = new Set(['pit', 'tracks']);
-  const skip = (k, v) => typeof v === 'function' || SKIPK.has(k) || (typeof k === 'string' && k.charAt(0) === '_') || (v && typeof v === 'object' && (ArrayBuffer.isView(v) || v.user || v.isObject3D || v.isMaterial || v.isBufferGeometry || v.isTexture || v instanceof Map || v instanceof Set));
+  const skip = (k, v) => typeof v === 'function' || SKIPK.has(k) || (typeof k === 'string' && (k.charAt(0) === '_' || /^usr\d+$/.test(k))) || (v && typeof v === 'object' && (ArrayBuffer.isView(v) || v.user || v.isObject3D || v.isMaterial || v.isBufferGeometry || v.isTexture || v instanceof Map || v instanceof Set));
   const jsX = (v) => JS(v, (k, x) => (k !== '' && skip(k, x) ? undefined : x));
   const copyX = (v) => (Array.isArray(v) ? v.map((x, i) => (skip(i, x) ? null : copyX(x))) : v && typeof v === 'object' ? Object.keys(v).reduce((o, k) => { if (!skip(k, v[k])) o[k] = copyX(v[k]); return o; }, {}) : v);
   function putX(dst, src) {
