@@ -59,10 +59,11 @@ async function lobby(br, port) {
   for (const X of [A, C, D]) await X.ctx.close();
 }
 
-/* relevé, à chaque pas, de l'heure du mur au feu vert (corrigée du dépassement : le décompte suit l'horloge) */
+/* relevé, à chaque image, de l'heure du mur au feu vert (corrigée du dépassement : le décompte suit l'horloge). On regarde sans
+   toucher au jeu : remplacer une de ses fonctions serait vu (à raison) comme une triche par le gardien permanent. */
 const spy = (X) => X.page.evaluate(() => {
-  const up = Game.update;
-  Game.update = function () { const r = up.apply(this, arguments), R = this.race; if (NetRace.live && R.state === 'green' && !window._gw) window._gw = Date.now() - Math.max(0, R.t - R.goTime) * 1000; return r; };
+  const f = () => { const R = Game.race; if (NetRace.live && R && R.state === 'green' && !window._gw) window._gw = Date.now() - Math.max(0, R.t - R.goTime) * 1000; if (!window._gw) requestAnimationFrame(f); };
+  requestAnimationFrame(f);
 });
 async function depart(br) {
   console.log('— B. départ commun : un invité lent (processeur ×4, 6 s de chargement en plus)');
