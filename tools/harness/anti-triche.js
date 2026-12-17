@@ -9,7 +9,7 @@
       doublée (horloge juste) ; chacune doit être disqualifiée, et elle seule.
    C. en ligne (trois navigateurs, faux serveur) : course honnête sans rien signaler, pause et touche R comprises ; console
       pendant la course (adhérence modifiée : annulé, disqualifié, exclu, retour refusé) ; protection coupée (plus d'empreinte) ;
-      jeu modifié avant d'entrer (refusé à l'entrée) ; voiture modifiée au salon avant le départ (empreinte) ; tricheur qui a
+      jeu modifié avant d'entrer (refusé à l'entrée) ; gommes modifiées au salon (gardien permanent : annulé, sortie du salon) ; voiture retouchée pendant les feux (empreinte) ; tricheur qui a
       coupé la protection et envoie de fausses empreintes (l'arbitre le voit se téléporter) ; hôte tricheur (vu par l'invitée,
       course non valable chez elle) ; contre-la-montre avec une voiture modifiée (record pas envoyé).
    D. hors ligne (gardien permanent) : on joue honnêtement partout (course rapide Arcade et Réaliste sous la pluie, carrière,
@@ -197,18 +197,30 @@ async function enLigne(br) {
   {          // Zoé modifie le jeu avant d'entrer : refusée à l'entrée (« pas la même version »)
     const Z = await L.open(br, Q, OPTS);
     await Z.page.evaluate(async (c) => { await Online.register('Zoe'); CFG.phys.draftV *= 3; await NetRoom.join(c); }, S2.code);
-    ok(await waitF(Z, () => !NetRoom.on && /version/.test(Online.msg ? Online.msg.t : ''), null, 25000), 'jeu modifié avant d\'entrer dans le salon : refusé à l\'entrée (version)');
+    ok(await waitF(Z, () => !NetRoom.on && /version|modifi/.test(Online.msg ? Online.msg.t : ''), null, 25000), 'jeu modifié avant d\'entrer dans le salon : refusé à l\'entrée');
     await Z.ctx.close();
   }
-  await E.page.evaluate(() => { for (const c of COMP) c.grip *= 1.25; });          // Eve, au salon, avant le départ
+  /* Eve modifie les gommes au salon : le gardien permanent l'annule aussitôt et la fait sortir du salon */
+  await E.page.evaluate(() => { window._g0 = COMP.map((c) => c.grip); for (const c of COMP) c.grip *= 1.25; });
+  ok(await waitF(E, () => !NetRoom.on && /modifi/.test(Online.msg ? Online.msg.t : '') && COMP.every((c, i) => c.grip === window._g0[i]), null, 8000), 'Eve modifie les gommes au salon : annulé aussitôt, elle sort du salon');
+  ok(await waitF(D, () => NetRoom.list.length === 2, null, 15000), '… et l\'hôte ne la compte plus');
+  await E.ctx.close();
+  /* Eva entre à sa place et retouche sa voiture pendant les feux (après le chargement de la course, avant le départ) : son
+     empreinte diffère de celle de l'hôte */
+  const E2 = await L.open(br, Q, OPTS);
+  await E2.page.evaluate(async (c) => { await Online.register('Eva'); await NetRoom.join(c); }, S2.code);
+  await waitF(D, () => NetRoom.list.length === 3, null, 30000);
+  S2.G[0] = E2; S2.all[1] = E2;
+  await E2.page.evaluate(() => { const t = setInterval(() => { if (NetRace.live && !NetRace.released && Game.player && Game.player.P) { Game.player.P.grip *= 1.25; clearInterval(t); } }, 20); });
   ok(await depart(S2), 'deuxième course : feu vert');
-  ok(await waitF(D, () => { const c = Game.cars[NetRace.loc(1)]; return !!(c && c.dsq); }, null, 15000), 'Eve (gommes modifiées avant le départ) : disqualifiée');
-  ok(dsqOf(await look(D), 1) === 'spec', 'motif : voiture modifiée (' + dsqOf(await look(D), 1) + ')');
+  const [gE, gF] = await D.page.evaluate(() => ['Eva', 'Fred'].map((n) => +Object.keys(NetRace.hum).find((g) => NetRace.hum[g].n === n)));          // places sur la grille
+  ok(await waitF(D, (g) => { const c = Game.cars[NetRace.loc(g)]; return !!(c && c.dsq); }, gE, 15000), 'Eva (voiture modifiée pendant les feux) : disqualifiée');
+  ok(dsqOf(await look(D), gE) === 'spec', 'motif : voiture modifiée (' + dsqOf(await look(D), gE) + ')');
   await sleep(4000);
   await muzzle(F, 'fake');
   for (let i = 0; i < 3; i++) { await leap(F); await sleep(1500); }
-  ok(await waitF(D, () => { const c = Game.cars[NetRace.loc(2)]; return !!(c && c.dsq); }, null, 10000), 'Fred (protection coupée, fausses empreintes) se téléporte : disqualifié par l\'arbitre');
-  ok(dsqOf(await look(D), 2) === 'tp', 'motif : téléportation (' + dsqOf(await look(D), 2) + ')');
+  ok(await waitF(D, (g) => { const c = Game.cars[NetRace.loc(g)]; return !!(c && c.dsq); }, gF, 10000), 'Fred (protection coupée, fausses empreintes) se téléporte : disqualifié par l\'arbitre');
+  ok(dsqOf(await look(D), gF) === 'tp', 'motif : téléportation (' + dsqOf(await look(D), gF) + ')');
   ok(!(await look(D)).hits && dsqOf(await look(D), 0) === '', 'l\'hôte honnête n\'est pas touché');
   for (const X of S2.all) await X.ctx.close();
 
