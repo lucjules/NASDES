@@ -15,9 +15,10 @@
    15n-race.js : aileron mobile par zones) et s'appliquent aussi aux adversaires.
    ===================================================================== */
 const MFD = (() => {
-  const PAGES = ['STRATÉGIE', 'MOTEUR', 'VOITURE', 'RADIO'];
-  const PAD_CAP = new Set([4, 5, 12, 13, 14, 15]);
-  let open = false, page = 0, sel = [0, 0, 0, 0], drawT = 9, prevPad = {};
+  /* Finitions 9 : cinq pages (la Météo s'ajoute), noms courts dans les onglets ; les conseils de l'ingénieur (★) se suivent avec Entrée (Y à la manette) */
+  const PAGES = ['STRATÉGIE', 'MÉTÉO', 'MOTEUR', 'VOITURE', 'RADIO'], KEYS_PG = ['strat', 'meteo', 'engine', 'car', 'radio'], TABS = ['STRAT.', 'MÉTÉO', 'MOTEUR', 'VOITURE', 'RADIO'];
+  const PAD_CAP = new Set([3, 4, 5, 12, 13, 14, 15]);
+  let open = false, page = 0, sel = [0, 0, 0, 0, 0], drawT = 9, prevPad = {}, scr = null;
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
   const sg = (d) => (d > 0 ? '+' + d : d < 0 ? '−' + (-d) : '0');
   const pct = (x) => Math.round(clamp(x, 0, 1) * 100) + ' %';
@@ -77,45 +78,92 @@ const MFD = (() => {
     return { loss, svc, pos };
   }
 
+  /* ---------- conseils de l'ingénieur (★) : ce qu'il choisirait à ta place, d'après la course ---------- */
+  const raceT = (G) => { const R = G.race; return R.state === 'green' ? G.time - (R.wxT0 != null ? R.wxT0 : R.greenTime) : 0; };
+  function adv(G) {
+    const c = G.player, D = G.curDisc || {}, W = Weather, P = W.plan, lt = lapOf(c) || lapRef(Track.def, D), v = Track.total / lt;
+    let ahead = 99, behind = 99;
+    for (const o of G.order) { if (o === c || o.gone || o.out || o.finished || o.pit) continue; const d = (o.dist - c.dist) / v; if (d > 0 && d < ahead) ahead = d; else if (d < 0 && -d < behind) behind = -d; }
+    const left = Strat.left(G, c), fuelOn = Phys.fuel && RaceK.fuel > 0 && !D.energy;
+    let m = null; if (fuelOn) { const per = Strat.lapFuel(G, c); m = (per > 0 ? c.fuel / per : 99) - left; }
+    const heat = Phys.sim ? c.heat || 88 : 88, eng = (c.pz || Pieces.ZERO).eng || 0, rt = raceT(G);
+    const rainSoon = P.rainAt > rt && P.rainAt - rt < lt * 1.2 && P.peak > 0.6;
+    const wantWet = W.wet > 0.45 || (W.rain > 0.3 && W.wet > 0.25) || rainSoon;
+    let comp = 3;
+    if (!wantWet) { const SP = G.stratPlan; comp = SP && SP.comps && SP.comps.length ? SP.comps[0] : Strat.pick ? Strat.pick(c, Math.max(1, left) * lt) : 1; if (comp == null || comp === 3) comp = 1; }
+    const worn = (c.tire || 0) > 0.8 || !!c.flat, wrong = wantWet ? c.comp !== 3 : c.comp === 3 && W.wet < 0.2;
+    const SP = G.stratPlan, planNow = !!(SP && SP.laps && SP.laps.length && SP.laps[0] <= c.lapNo);
+    const box = !c.pit && left > 1.2 && (worn || wrong || planNow || (c.dmg || 0) > 45);
+    return { ahead, behind, m, heat, eng, comp, box, worn, wrong, wantWet };
+  }
   /* ---------- lignes réglables ---------- */
-  const opt = (label, names, cur, set, hint) => ({ label, val: T(names[cur]), dec: () => set(Math.max(0, cur - 1)), inc: () => set(Math.min(names.length - 1, cur + 1)), hint });
+  const opt = (label, names, cur, set, hint, tip) => {
+    const r = { label, val: T(names[cur]), dec: () => set(Math.max(0, cur - 1)), inc: () => set(Math.min(names.length - 1, cur + 1)), hint };
+    if (tip != null && tip !== cur) { r.tip = T(names[tip]); r.take = () => set(tip); }
+    return r;
+  };
+  const tipped = (r, tip, take) => { if (tip != null) { r.tip = tip; r.take = take; } return r; };
   function rowsOf(G, pg) {
-    const c = G.player, D = G.curDisc || {}, pl = G.plan, rows = [];
-    const act = (a) => () => { G.planAct(a); };
+    const c = G.player, D = G.curDisc || {}, pl = G.plan, rows = [], key = KEYS_PG[pg], a = adv(G);
+    const act = (x) => () => { G.planAct(x); };
+    const pitRow = () => tipped({ label: T('Arrêt ce tour'), val: T(G.pitReq ? 'DEMANDÉ' : 'NON'), dec: () => { if (G.pitReq) G.togglePit(); }, inc: () => { if (!G.pitReq) G.togglePit(); } }, a.box && !G.pitReq ? T('DEMANDÉ') : null, () => { if (!G.pitReq) G.togglePit(); });
+    if (pl.tyres == null) Object.assign(pl, { tyres: 4, rep: 0, litres: Math.round(FUEL.tank / 2) });
+    if (key === 'meteo') {
+      rows.push(pitRow());
+      rows.push(tipped({ label: T('Gomme au prochain arrêt'), val: pl.tyres === 4 ? compTag(pl.comp) : T('pas de pneus'), dec: () => { if (pl.tyres !== 4) G.planAct('tyres:4'); else G.planAct('comp:' + Math.max(0, pl.comp - 1)); }, inc: () => { if (pl.tyres !== 4) G.planAct('tyres:4'); else G.planAct('comp:' + Math.min(COMP.length - 1, pl.comp + 1)); }, hint: T('Pneus pluie conseillés au-dessus de 45 % d\'humidité de la piste') },
+        pl.tyres !== 4 || pl.comp !== a.comp ? compName(a.comp) : null, () => { if (pl.tyres !== 4) G.planAct('tyres:4'); G.planAct('comp:' + a.comp); }));
+      return rows;
+    }
     if (pg === 0) {
       const L = plans(G, c), P = G.stratPlan;
-      if (L.length) rows.push({ label: T('Plan de l\'ingénieur'), val: P ? 'ABC'[P.i] : '—', dec: () => applyPlan(G, Math.max(0, (P ? P.i : 1) - 1)), inc: () => applyPlan(G, Math.min(L.length - 1, P ? P.i + 1 : 0)), hint: T('A : le moins d\'arrêts ; B et C : un arrêt de plus, gommes plus tendres') });
-      rows.push({ label: T('Arrêt ce tour'), val: T(G.pitReq ? 'DEMANDÉ' : 'NON'), dec: () => { if (G.pitReq) G.togglePit(); }, inc: () => { if (!G.pitReq) G.togglePit(); } });
-      if (pl.tyres == null) Object.assign(pl, { tyres: 4, rep: 0, litres: Math.round(FUEL.tank / 2) });
-      const TY = [4, 2, 0]; rows.push(opt(T('Pneus'), ['4 neufs', '2 neufs', 'Aucun'], Math.max(0, TY.indexOf(pl.tyres)), (i) => G.planAct('tyres:' + TY[i])));
-      if (pl.tyres === 4) rows.push({ label: T('Gomme'), val: compTag(pl.comp), dec: act('comp:' + Math.max(0, pl.comp - 1)), inc: act('comp:' + Math.min(COMP.length - 1, pl.comp + 1)) });
+      if (L.length) rows.push(tipped({ label: T('Plan de l\'ingénieur'), val: P ? 'ABC'[P.i] : '—', dec: () => applyPlan(G, Math.max(0, (P ? P.i : 1) - 1)), inc: () => applyPlan(G, Math.min(L.length - 1, P ? P.i + 1 : 0)), hint: T('A : le moins d\'arrêts ; B et C : un arrêt de plus, gommes plus tendres') }, !P ? 'A' : null, () => applyPlan(G, 0)));
+      rows.push(pitRow());
+      const TY = [4, 2, 0]; rows.push(opt(T('Pneus'), ['4 neufs', '2 neufs', 'Aucun'], Math.max(0, TY.indexOf(pl.tyres)), (i) => G.planAct('tyres:' + TY[i]), null, a.worn || a.wrong ? 0 : null));
+      if (pl.tyres === 4) rows.push(tipped({ label: T('Gomme'), val: compTag(pl.comp), dec: act('comp:' + Math.max(0, pl.comp - 1)), inc: act('comp:' + Math.min(COMP.length - 1, pl.comp + 1)) }, pl.comp !== a.comp ? compName(a.comp) : null, act('comp:' + a.comp)));
       if (Phys.fuel && !RaceK.noRefuel && RaceK.fuel > 0) {
         rows.push(opt(T('Carburant'), ['Auto', 'Plein', 'Au litre'], pl.fuel | 0, (i) => G.planAct('fuel:' + i)));
         if (pl.fuel === 2) rows.push({ label: T('Litres à ajouter'), val: T('+{n} L', { n: Strat.litres(G) }), dec: act('lit:-5'), inc: act('lit:5') });
       }
-      rows.push(opt(T('Réparations'), ['Complètes', 'Rapides', 'Aucune'], pl.rep | 0, (i) => G.planAct('rep:' + i)));
+      rows.push(opt(T('Réparations'), ['Complètes', 'Rapides', 'Aucune'], pl.rep | 0, (i) => G.planAct('rep:' + i), null, (c.dmg || 0) > 35 || c.lost ? 0 : (c.dmg || 0) > 8 ? 1 : 2));
       if (c.S) {
         rows.push({ label: T('Appui (à l\'arrêt)'), val: sg(pl.df | 0), dec: act('df:' + Math.max(-2, (pl.df | 0) - 1)), inc: act('df:' + Math.min(2, (pl.df | 0) + 1)) });
         rows.push({ label: T('Pression (à l\'arrêt)'), val: sg(pl.press | 0), dec: act('press:' + Math.max(-2, (pl.press | 0) - 1)), inc: act('press:' + Math.min(2, (pl.press | 0) + 1)) });
       }
-    } else if (pg === 1) {
-      if (!D.energy) rows.push(opt(T('Mode moteur'), ['Préservation', 'Normal', 'Puissance'], c.eng == null ? 1 : c.eng, (i) => { c.eng = i; }, T('Puissance : plus vite, mais le moteur chauffe et casse plus facilement')));
-      if (!D.energy && Phys.fuel && RaceK.fuel > 0) rows.push(opt(T('Mélange carburant'), ['Pauvre', 'Standard', 'Riche'], c.mix == null ? 1 : c.mix, (i) => { c.mix = i; }, T('Pauvre : 15 % de carburant en moins, un peu moins de puissance')));
-      if (c.ers != null) rows.push(opt(T('Déploiement hybride'), ['Récupération', 'Équilibré', 'Dépassement'], c.ersMode == null ? 1 : c.ersMode, (i) => { c.ersMode = i; }, T('Dépassement : plus de poussée, la batterie se vide vite')));
-      if (D.energy) rows.push({ label: T('Mode attaque'), val: c.attackT > 0 ? T('ACTIF {s} s', { s: Math.ceil(c.attackT) }) : T('{n} restant(s)', { n: c.attacks | 0 }), dec: () => {}, inc: () => G.attack(), hint: T('→ : déclencher (45 s de puissance en plus)') });
-    } else if (pg === 3) {
+    } else if (key === 'engine') {
+      const save = a.heat > 112 || a.eng > 40 || (a.m != null && a.m < -0.3), fight = a.ahead < 1 || a.behind < 0.6;
+      if (!D.energy) rows.push(opt(T('Mode moteur'), ['Préservation', 'Normal', 'Puissance'], c.eng == null ? 1 : c.eng, (i) => { c.eng = i; }, T('Puissance : plus vite, mais le moteur chauffe et casse plus facilement'), save ? 0 : fight && a.heat < 104 && (a.m == null || a.m > 0.6) ? 2 : 1));
+      if (!D.energy && Phys.fuel && RaceK.fuel > 0) rows.push(opt(T('Mélange carburant'), ['Pauvre', 'Standard', 'Riche'], c.mix == null ? 1 : c.mix, (i) => { c.mix = i; }, T('Pauvre : 15 % de carburant en moins, un peu moins de puissance'), a.m == null ? null : a.m < -0.15 ? 0 : a.m > 1.5 && a.ahead < 1.5 ? 2 : 1));
+      if (c.ers != null) rows.push(opt(T('Déploiement hybride'), ['Récupération', 'Équilibré', 'Dépassement'], c.ersMode == null ? 1 : c.ersMode, (i) => { c.ersMode = i; }, T('Dépassement : plus de poussée, la batterie se vide vite'), c.ers < 15 ? 0 : fight && c.ers > 30 ? 2 : 1));
+      if (D.energy) rows.push(tipped({ label: T('Mode attaque'), val: c.attackT > 0 ? T('ACTIF {s} s', { s: Math.ceil(c.attackT) }) : T('{n} restant(s)', { n: c.attacks | 0 }), dec: () => {}, inc: () => G.attack(), hint: T('→ : déclencher (45 s de puissance en plus)') }, (c.attacks | 0) > 0 && !(c.attackT > 0) && a.ahead < 1.2 ? T('Déclencher') : null, () => G.attack()));
+    } else if (key === 'radio') {
       return Radio.rows(G);
-    } else if (pg === 2) {
-      if (c.S) rows.push({ label: T('Répartition de freinage'), val: sg(c.S.bias | 0) + ' ' + T(c.S.bias > 0 ? '(arrière)' : c.S.bias < 0 ? '(avant)' : '(base)'), dec: () => { c.S.bias = clamp((c.S.bias | 0) - 1, -5, 5); }, inc: () => { c.S.bias = clamp((c.S.bias | 0) + 1, -5, 5); }, hint: T('Vers l\'arrière : plus de freinage, voiture plus instable') });
+    } else if (key === 'car') {
+      if (c.S) rows.push(tipped({ label: T('Répartition de freinage'), val: sg(c.S.bias | 0) + ' ' + T(c.S.bias > 0 ? '(arrière)' : c.S.bias < 0 ? '(avant)' : '(base)'), dec: () => { c.S.bias = clamp((c.S.bias | 0) - 1, -5, 5); }, inc: () => { c.S.bias = clamp((c.S.bias | 0) + 1, -5, 5); }, hint: T('Vers l\'arrière : plus de freinage, voiture plus instable') }, (c.S.bias | 0) !== (Weather.wet > 0.4 ? -1 : 0) ? sg(Weather.wet > 0.4 ? -1 : 0) + ' ' + T(Weather.wet > 0.4 ? '(avant)' : '(base)') : null, () => { c.S.bias = Weather.wet > 0.4 ? -1 : 0; }));
     }
     return rows;
   }
 
   /* ---------- informations ---------- */
   function infoOf(G, pg) {
-    const c = G.player, D = G.curDisc || {}, R = G.race; let h = '';
+    const c = G.player, D = G.curDisc || {}, R = G.race, key = KEYS_PG[pg]; let h = '';
     const line = (a, b, cls) => '<div class="mi' + (cls ? ' ' + cls : '') + '"><span>' + a + '</span><b>' + b + '</b></div>';
-    if (pg === 0) {
+    if (key === 'meteo') {
+      /* radar : la pluie des prochains tours (d'après le plan de la météo), conditions, et ce qu'en dit l'ingénieur */
+      const W = Weather, P = W.plan, rt = raceT(G), lt = lapOf(c) || lapRef(Track.def, D), n = clamp(R.laps - c.lapNo + 1, 1, 10);
+      h += '<div class="ms">' + T('RADAR') + '</div><div class="mw">';
+      for (let k = 0; k < n; k++) {
+        const t = rt + (k + 0.5) * lt, r = k === 0 ? W.rain : P.rainAt >= 0 && t >= P.rainAt && t < P.rainEnd ? P.peak : 0;
+        h += '<i' + (r > 0.08 ? ' style="background:rgba(77,181,255,' + (0.3 + 0.7 * r).toFixed(2) + ')"' : '') + '>' + T('T{l}', { l: c.lapNo + k }) + '</i>';
+      }
+      h += '</div>';
+      h += line(T('Pluie'), W.rain > 0.08 ? pct(W.rain) : T('aucune'), W.rain > 0.08 ? 'on' : '');
+      h += line(T('Piste'), T(W.wet > 0.45 ? 'mouillée' : W.wet > 0.15 ? 'humide' : 'sèche') + ' · ' + pct(W.wet), W.wet > 0.45 ? 'warn' : '');
+      h += line(T('Air / piste'), Math.round(W.tAir) + ' °C / ' + Math.round(W.tTrack) + ' °C');
+      h += line(T('Vent'), Math.round(W.windSpd * 3.6) + ' km/h');
+      if (typeof Radio !== 'undefined' && Radio.text) { const x = Radio.text(G, 'qWeather'); if (x) h += '<div class="ms">' + T('INGÉNIEUR') + '</div><div class="mq">' + esc(x.t) + '</div>'; }
+      return h;
+    }
+    if (key === 'strat') {
       const L = plans(G, c), P = G.stratPlan;
       if (L.length) h += '<div class="ms">' + T('PLANS DE L\'INGÉNIEUR') + '</div>' + L.map((p, i) => line('<i class="mp' + (P && P.i === i ? ' on' : '') + '">' + 'ABC'[i] + '</i>', planText(p), P && P.i === i ? 'on' : '')).join('');
       else h += '<div class="ms">' + T('Course trop courte pour un plan d\'arrêts') + '</div>';
@@ -124,7 +172,7 @@ const MFD = (() => {
       if (!c.pit) { const e = exitEst(G, c); h += line(T('Arrêt maintenant'), T('{s} s perdues · ressortie P{p}', { s: e.loss.toFixed(1), p: e.pos })); }
       if (RaceK.mstop && !c.svcStops) h += line(T('Règle'), T('arrêt obligatoire à faire'), 'warn');
       if (D.twoComp && c.compsUsed && c.compsUsed.size < 2 && Weather.wet < 0.3) h += line(T('Règle'), T('deuxième gomme à monter'), 'warn');
-    } else if (pg === 1) {
+    } else if (key === 'engine') {
       if (c.ers != null) h += line(T('Batterie hybride'), '<u class="mg"><i style="width:' + Math.round(c.ers) + '%"></i></u> ' + Math.round(c.ers) + ' %', c.ers < 10 ? 'warn' : '');
       if (D.energy && c.energy != null) h += line(T('Batterie'), '<u class="mg"><i style="width:' + Math.round(c.energy) + '%"></i></u> ' + Math.round(c.energy) + ' %', c.energy < 10 ? 'warn' : '');
       if (Phys.fuel && RaceK.fuel > 0 && !D.energy) {
@@ -137,7 +185,7 @@ const MFD = (() => {
         h += line(T('Aileron mobile'), st, c.drs ? 'ok' : ''); h += line(T('Zones'), String(z.length));
       }
       if (Phys.sim) h += line(T('Température moteur'), Math.round(c.heat || 88) + ' °C', (c.heat || 0) > 118 ? 'warn' : '');
-    } else if (pg === 3) {
+    } else if (key === 'radio') {
       h += Radio.info(G);
     } else {
       const ty = typeof HudX !== 'undefined' && HudX.tyres ? HudX.tyres(c) : [];
@@ -165,15 +213,23 @@ const MFD = (() => {
   function draw(G) {
     const el = $('mfd'); if (!el) return;
     const rows = rowsOf(G, page); sel[page] = clamp(sel[page], 0, Math.max(0, rows.length - 1));
-    let h = '<div class="mh">' + PAGES.map((p, i) => '<span class="tab' + (i === page ? ' on' : '') + '" data-mf="p:' + i + '">' + (i + 1) + ' · ' + T(p) + '</span>').join('') + '</div><div class="mb">';
-    rows.forEach((r, i) => { h += '<div class="mr' + (i === sel[page] ? ' sel' : '') + '" data-mf="r:' + i + '"><span>' + esc(r.label) + '</span><b data-mf="d:' + i + '">‹</b><em>' + r.val + '</em><b data-mf="i:' + i + '">›</b></div>'; });
-    const hr = rows[sel[page]]; if (hr && hr.hint) h += '<div class="mhint">' + esc(hr.hint) + '</div>';
-    h += infoOf(G, page) + '</div><div class="mf">' + T(Input.state && Input.state.pad ? 'Croix ↑↓ choisir · ←→ régler · LB RB page · L3 fermer' : 'I K choisir · J L régler · O page · U fermer') + '</div>';
+    const pad = !!(Input.state && Input.state.pad), touch = !pad && document.body.classList.contains('touch');
+    let h = '<div class="mh">' + TABS.map((p, i) => '<span class="tab' + (i === page ? ' on' : '') + '" data-mf="p:' + i + '">' + (i + 1) + ' ' + T(p) + '</span>').join('') + (document.body.classList.contains('touch') ? '<span class="tab tx" data-mf="x:0" aria-label="' + esc(T('Fermer')) + '">✕</span>' : '') + '</div><div class="mb">';
+    rows.forEach((r, i) => { h += '<div class="mr' + (i === sel[page] ? ' sel' : '') + '" data-mf="r:' + i + '"><span>' + esc(r.label) + '</span><b data-mf="d:' + i + '">‹</b><em>' + r.val + '</em><b data-mf="i:' + i + '">›</b><i class="mk' + (r.tip ? '' : ' off') + '"' + (r.tip ? ' data-mf="t:' + i + '" title="' + esc(T('Conseil de l\'ingénieur : {t}', { t: r.tip })) + '"' : '') + '>★</i></div>'; });
+    const hr = rows[sel[page]];
+    if (hr && hr.tip) h += '<div class="mhint mtip">★ ' + esc(T('Ingénieur : {t}', { t: hr.tip })) + ' · ' + esc(T(pad ? 'Y pour suivre' : touch ? 'touche ★ pour suivre' : 'Entrée pour suivre')) + '</div>';
+    if (hr && hr.hint) h += '<div class="mhint">' + esc(hr.hint) + '</div>';
+    h += infoOf(G, page) + '</div><div class="mf">' + T(pad ? 'Croix ↑↓ choisir · ←→ régler · Y conseil · LB RB page · L3 fermer' : touch ? 'Touche ‹ › pour régler · ★ pour suivre l\'ingénieur · ✕ pour fermer' : 'I K choisir · J L régler · Entrée conseil · O page · U fermer') + '</div>';
     if (el._h !== h) { el._h = h; el.innerHTML = h; }
+    /* ce que montre l'écran du volant en vue cockpit (15zb-vehicules.js) */
+    const strip = (x) => String(x == null ? '' : x).replace(/<[^>]*>/g, '');
+    scr = { page: (page + 1) + ' · ' + T(PAGES[page]), label: hr ? hr.label : '', val: hr ? strip(hr.val) : '', tip: hr && hr.tip ? strip(hr.tip) : '' };
+    scr.k = page + '|' + sel[page] + '|' + scr.val + '|' + scr.tip + '|' + scr.page;
   }
   function setOpen(G, v) {
-    open = !!v && inRace(G); const el = $('mfd'); if (el) el.classList.toggle('on', open); document.body.classList.toggle('mfd', open);
-    if (open) { drawT = 9; draw(G); }
+    const was = open; open = !!v && inRace(G); const el = $('mfd'); if (el) el.classList.toggle('on', open); document.body.classList.toggle('mfd', open);
+    if (open) { drawT = 9; draw(G); } else scr = null;
+    if (open !== was && typeof Cockpit !== 'undefined' && Cockpit.press) Cockpit.press('open');
   }
   function nav(G, k) {
     const rows = rowsOf(G, page), r = rows[sel[page]];
@@ -181,6 +237,8 @@ const MFD = (() => {
     else if (k === 'down') sel[page] = Math.min(rows.length - 1, sel[page] + 1);
     else if (k === 'left' && r) r.dec(); else if (k === 'right' && r) r.inc();
     else if (k === 'next') page = (page + 1) % PAGES.length; else if (k === 'prev') page = (page + PAGES.length - 1) % PAGES.length;
+    else if (k === 'ok') { if (r && r.take) r.take(); else if (r && KEYS_PG[page] === 'radio') r.inc(); }
+    if (typeof Cockpit !== 'undefined' && Cockpit.press) Cockpit.press(k);
     drawT = 9; draw(G);
   }
   /* chaque image (Game.updateHud) : manette, rafraîchissement 4 fois par seconde, suivi du plan après un arrêt */
@@ -190,7 +248,7 @@ const MFD = (() => {
     if (!open) { prevPad = {}; return; }
     const g = Input.firstPad ? Input.firstPad() : null;
     if (g) {
-      const map = { 12: 'up', 13: 'down', 14: 'left', 15: 'right', 4: 'prev', 5: 'next' };
+      const map = { 12: 'up', 13: 'down', 14: 'left', 15: 'right', 4: 'prev', 5: 'next', 3: 'ok' };
       for (const i in map) { const on = !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5)); if (on && !prevPad[i]) nav(G, map[i]); prevPad[i] = on; }
     }
     drawT += dt; if (drawT >= 0.25) { drawT = 0; draw(G); }
@@ -205,16 +263,26 @@ const MFD = (() => {
     if (e.code === 'KeyU' && !e.repeat) { if (open || inRace(G)) { e.preventDefault(); setOpen(G, !open); } return; }
     if (!open) return;
     if (KEYS[e.code]) { e.preventDefault(); nav(G, KEYS[e.code]); return; }
-    const d = /^Digit([1-4])$/.exec(e.code); if (d && !e.repeat) { e.preventDefault(); page = +d[1] - 1; drawT = 9; draw(G); }
+    if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat) { e.preventDefault(); e.stopPropagation(); nav(G, 'ok'); return; }
+    const d = /^Digit([1-5])$/.exec(e.code); if (d && !e.repeat) { e.preventDefault(); page = +d[1] - 1; drawT = 9; draw(G); }
   }, true);
   document.addEventListener('pointerdown', (e) => {
     const t = e.target && e.target.closest ? e.target.closest('#mfd [data-mf]') : null; if (!t || !open) return;
     e.preventDefault(); e.stopPropagation(); const [k, v] = t.dataset.mf.split(':'), G = Game;
     if (k === 'p') { page = +v; drawT = 9; draw(G); return; }
-    sel[page] = +v; if (k === 'd') nav(G, 'left'); else if (k === 'i') nav(G, 'right'); else { drawT = 9; draw(G); }
+    if (k === 'x') { setOpen(G, false); return; }
+    sel[page] = +v; if (k === 'd') nav(G, 'left'); else if (k === 'i') nav(G, 'right'); else if (k === 't') nav(G, 'ok'); else { drawT = 9; draw(G); }
   }, true);
   Input.setCapture((i) => open && PAD_CAP.has(i));
+  /* écran tactile (finitions 9) : un bouton rond dans la barre du haut en course (pause, caméra, flashback…) ouvre et ferme l'écran */
+  const tbar = $('tBar');
+  if (tbar) {
+    const tb = document.createElement('div'); tb.id = 'btnMfd'; tb.className = 'tbb'; tb.setAttribute('role', 'button'); tb.dataset.lab = 'Écran multifonction'; tb.setAttribute('aria-label', T('Écran multifonction'));
+    tb.innerHTML = '<svg class="st" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2.2"/><path d="M7 9.5h6M7 12.8h10M9 21h6M12 17v4"/></svg>';
+    tb.addEventListener('pointerdown', (e) => { if (document.body.classList.contains('layedit')) return; e.preventDefault(); e.stopPropagation(); setOpen(Game, !open); });
+    tbar.insertBefore(tb, $('tbFs') || null);
+  }
   const el = document.createElement('div'); el.id = 'mfd'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'MFD'); document.body.appendChild(el);
 
-  return { tick, plans, exitEst, toggle: (G) => setOpen(G, !open), close: (G) => setOpen(G, false), nav, get open() { return open; }, set page(v) { page = clamp(v | 0, 0, PAGES.length - 1); } };
+  return { tick, plans, exitEst, adv, rowsOf, screen: () => scr, toggle: (G) => setOpen(G, !open), close: (G) => setOpen(G, false), nav, get open() { return open; }, get page() { return page; }, set page(v) { page = clamp(v | 0, 0, PAGES.length - 1); }, PAGES };
 })();

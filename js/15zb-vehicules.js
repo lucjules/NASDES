@@ -113,41 +113,174 @@ const Cockpit = (() => {
   const box = (parent, w, h, d, x, y, z, m) => { const o = new THREE.Mesh(BOX, m); o.scale.set(w, h, d); o.position.set(x, y, z); parent.add(o); return o; };
   /* barre entre deux points (montant, bras) */
   function bar(o, a, b, t) { V.subVectors(b, a); const L = V.length(); o.position.copy(a).addScaledVector(V, 0.5); o.scale.set(t, L, t); Q.setFromUnitVectors(Y, V.normalize()); o.quaternion.copy(Q); }
+  /* Finitions 9 : un volant par famille de voitures.
+     f1 : volant papillon (écran, 15 diodes de changement de rapport, boutons de couleur, molettes, palettes) ;
+     formule / proto : même principe, plus simple ou plus large ; gt : jante à bas plat, boutons sur le moyeu, diodes ;
+     stock (ovales, NASCAR) : grand volant rond à trois branches, moyeu à démontage rapide, compteurs à aiguilles, voyant de rapport,
+     interrupteurs et filet de fenêtre ; kart : petit volant avec un chronomètre au centre ; rallye, drift : jante creuse en suédine */
+  const STYLE = { f1: 'f1', fr: 'formula', fe: 'formula', indy: 'formula', proto: 'proto', hyper: 'proto', gt: 'gt', stock: 'stock', late: 'stock', legends: 'stock', truck: 'stock', vintage: 'stock', mod: 'stock', derby: 'stock', smod: 'stock', sprint: 'stock', midget: 'stock', kart: 'kart', mower: 'kart' };
+  const NET = { stock: 1, late: 1, legends: 1, truck: 1 };          // filet de fenêtre côté pilote (à gauche)
+  const styleOf = (k) => STYLE[k] || 'rally';
+  const LEDC = { g: 0x2cff6a, r: 0xff2a2a, b: 0x3a7bff, y: 0xffd23f, off: 0x15181d };
+  const carbon = new THREE.MeshLambertMaterial({ color: 0x15161a }), rubber = new THREE.MeshLambertMaterial({ color: 0x0c0d10 }), metal = new THREE.MeshLambertMaterial({ color: 0x8a9099 }), netM = new THREE.MeshLambertMaterial({ color: 0x0b0c0e });
+  const GRIP = new THREE.CylinderGeometry(0.021, 0.024, 0.125, 10), BTN = new THREE.CylinderGeometry(0.0075, 0.0075, 0.006, 10), ROT = new THREE.CylinderGeometry(0.011, 0.011, 0.012, 12), HUB = new THREE.CylinderGeometry(0.036, 0.036, 0.05, 14);
+  const BCOL = [0xff3b3b, 0x3a7bff, 0x2fd36b, 0xffd23f, 0xf2f4f7, 0xff8a1f, 0xb05cff, 0x2fd3c8];
+  const SC = 1.5;          // l'écran est dessiné en 256 × 96 points, dans une toile 1,5 fois plus fine
+  let style = '', leds = [], btns = [], rots = [], shift = null, ledK = '';
   function screen() {
-    if (!cv) { cv = document.createElement('canvas'); cv.width = 256; cv.height = 96; cx = cv.getContext('2d'); tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; }
+    if (!cv) { cv = document.createElement('canvas'); cv.width = 256 * SC; cv.height = 96 * SC; cx = cv.getContext('2d'); tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; }
     return new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
   }
-  function draw(c) {
-    const v = Math.round(Math.hypot(c.vx, c.vz) * 3.6), g = c.gear ? String(c.gear) : 'N', rpm = clamp(c.rpm || 0, 0, 1.05), n = Math.round(rpm * 12), t = v + '|' + g + '|' + n;
+  /* ---------- écrans : numérique, compteurs à aiguilles (stock), chronomètre (kart), page de l'écran multifonction ---------- */
+  const fit = (s, w) => { s = String(s); if (cx.measureText(s).width <= w) return s; while (s.length > 1 && cx.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; };
+  function dial(x, y, r, f, lab, red) {
+    cx.lineWidth = r > 20 ? 2.5 : 1.6; cx.strokeStyle = '#3a3f47'; cx.beginPath(); cx.arc(x, y, r, Math.PI * 0.75, Math.PI * 2.25); cx.stroke();
+    if (red) { cx.strokeStyle = '#ff3b3b'; cx.beginPath(); cx.arc(x, y, r, Math.PI * (0.75 + 1.5 * red), Math.PI * 2.25); cx.stroke(); }
+    if (r > 20) { cx.strokeStyle = '#c8ccd2'; cx.lineWidth = 1.5; for (let i = 0; i <= 10; i++) { const a = Math.PI * (0.75 + 0.15 * i); cx.beginPath(); cx.moveTo(x + Math.cos(a) * (r - 6), y + Math.sin(a) * (r - 6)); cx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); cx.stroke(); } cx.fillStyle = '#9aa3ad'; cx.font = 'bold 9px sans-serif'; cx.textAlign = 'center'; for (let i = 0; i <= 10; i += 2) { const a = Math.PI * (0.75 + 0.15 * i); cx.fillText(String(i), x + Math.cos(a) * (r - 13), y + Math.sin(a) * (r - 13) + 3); } }
+    const a = Math.PI * (0.75 + 1.5 * clamp(f, 0, 1)); cx.strokeStyle = '#ff8a1f'; cx.lineWidth = r > 20 ? 3 : 2; cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + Math.cos(a) * (r - 3), y + Math.sin(a) * (r - 3)); cx.stroke();
+    cx.fillStyle = '#c8ccd2'; cx.beginPath(); cx.arc(x, y, r > 20 ? 4 : 2.5, 0, Math.PI * 2); cx.fill();
+    if (lab) { cx.fillStyle = '#9aa3ad'; cx.font = 'bold ' + (r > 20 ? 9 : 8) + 'px sans-serif'; cx.textAlign = 'center'; cx.fillText(lab, x, y + r * 0.62 + 4); }
+  }
+  function drawAnalog(c, g, rpm) {
+    dial(50, 50, 42, rpm / 1.05, 'x1000', 0.85);
+    cx.fillStyle = '#ffffff'; cx.font = 'bold 40px sans-serif'; cx.textAlign = 'center'; cx.fillText(g, 123, 66);
+    const heat = c.heat || 88, fuel = Phys.fuel && RaceK.fuel > 0 ? clamp((c.fuel || 0) / FUEL.tank, 0, 1) : 0.8;
+    dial(172, 27, 17, 0.55 + 0.25 * clamp(rpm, 0, 1), T('HUILE')); dial(222, 27, 17, (heat - 50) / 90, T('EAU'));
+    dial(172, 73, 17, fuel, T('ESS.')); dial(222, 73, 17, 0.62, 'V');
+  }
+  function drawKart(c, g, rpm) {
+    cx.fillStyle = '#c9e7c0'; cx.fillRect(4, 4, 248, 88); cx.fillStyle = '#0d1a10'; cx.textAlign = 'left';          // écran à cristaux liquides, fond vert
+    cx.font = 'bold 15px monospace'; cx.fillText(String(Math.round(rpm * 15000 / 50) * 50).padStart(5, ' ') + ' RPM', 12, 24);
+    cx.textAlign = 'right'; cx.fillText('P' + (c.rank || 1) + '  ' + T('T{l}', { l: c.lapNo || 1 }), 244, 24);
+    cx.textAlign = 'center'; cx.font = 'bold 38px monospace'; cx.fillText(isFinite(c.lastLap) && c.lastLap > 0 && c.lastLap < 1e5 ? fmtTime(c.lastLap) : '-:--.---', 128, 72);
+    for (let i = 0; i < 10; i++) { cx.fillStyle = i < Math.round(clamp((rpm - 0.4) / 0.6, 0, 1) * 10) ? '#0d1a10' : 'rgba(13,26,16,.15)'; cx.fillRect(12 + i * 23.5, 80, 20, 6); }
+  }
+  function drawDigital(G, c, v, g, rpm, bar) {
+    if (bar) { const n = Math.round(rpm * 12); for (let i = 0; i < 12; i++) { cx.fillStyle = i < n ? (i < 6 ? '#3ddc84' : i < 10 ? '#ffd23f' : '#ff3b3b') : '#1c2026'; cx.fillRect(10 + i * 20, 6, 16, 10); } }
+    const y0 = bar ? 8 : 0;
+    cx.fillStyle = '#ffffff'; cx.font = 'bold 54px sans-serif'; cx.textAlign = 'center'; cx.fillText(g, 128, 66 + y0 / 2);
+    cx.textAlign = 'right'; cx.font = 'bold 30px sans-serif'; cx.fillText(String(v), 248, 50 + y0); cx.font = 'bold 12px sans-serif'; cx.fillStyle = '#9aa3ad'; cx.fillText(G.profile.opt.units ? 'mph' : 'km/h', 248, 66 + y0);
+    cx.textAlign = 'left'; cx.fillStyle = '#ffffff'; cx.font = 'bold 24px sans-serif'; cx.fillText('P' + (c.rank || 1), 8, 46 + y0);
+    cx.font = 'bold 12px sans-serif'; cx.fillStyle = '#9aa3ad'; cx.fillText(T('T{l}', { l: Math.min(c.lapNo || 1, G.race.laps || 1) }) + '/' + (G.race.laps || 1), 8, 64 + y0);
+    if (c.ers != null) { cx.fillStyle = '#1c2026'; cx.fillRect(8, 82, 240, 8); cx.fillStyle = c.ersMode === 2 ? '#ffd23f' : '#3ddc84'; cx.fillRect(8, 82, 240 * clamp(c.ers / 100, 0, 1), 8); }
+    else if (c.energy != null) { cx.fillStyle = '#1c2026'; cx.fillRect(8, 82, 240, 8); cx.fillStyle = '#4db5ff'; cx.fillRect(8, 82, 240 * clamp(c.energy / 100, 0, 1), 8); }
+    if (c.drs) { cx.fillStyle = '#2fd36b'; cx.fillRect(84, 4 + y0, 88, 18); cx.fillStyle = '#05070a'; cx.font = 'bold 14px sans-serif'; cx.textAlign = 'center'; cx.fillText('DRS', 128, 18 + y0); }
+    else if (c.attackT > 0) { cx.fillStyle = '#b05cff'; cx.fillRect(84, 4 + y0, 88, 18); cx.fillStyle = '#ffffff'; cx.font = 'bold 13px sans-serif'; cx.textAlign = 'center'; cx.fillText(T('ATTAQUE'), 128, 18 + y0); }
+  }
+  function drawMfd(m) {
+    cx.fillStyle = '#ffd23f'; cx.fillRect(0, 0, 256, 20); cx.fillStyle = '#05070a'; cx.font = 'bold 13px sans-serif'; cx.textAlign = 'center'; cx.fillText(fit(m.page, 240), 128, 15);
+    cx.fillStyle = '#c8ccd2'; cx.font = 'bold 15px sans-serif'; cx.fillText(fit(m.label || '', 244), 128, 42);
+    cx.fillStyle = '#ffffff'; cx.font = 'bold 26px sans-serif'; cx.fillText(fit('‹ ' + (m.val || '') + ' ›', 248), 128, 72);
+    if (m.tip) { cx.fillStyle = '#ffd23f'; cx.font = 'bold 12px sans-serif'; cx.fillText(fit('★ ' + m.tip, 244), 128, 91); }
+  }
+  function draw(G, c) {
+    const v = G.speedOut ? G.speedOut(Math.hypot(c.vx, c.vz)) : Math.round(Math.hypot(c.vx, c.vz) * 3.6), g = c.gear ? String(c.gear) : 'N', rpm = clamp(c.rpm || 0, 0, 1.05);
+    const m = typeof MFD !== 'undefined' && MFD.open && MFD.screen ? MFD.screen() : null, an = style === 'stock';
+    const t = style + '|' + v + '|' + g + '|' + Math.round(rpm * (an ? 60 : 24)) + '|' + (m ? m.k : '') + '|' + (c.drs ? 1 : 0) + (c.attackT > 0 ? 1 : 0) + '|' + (c.rank | 0) + '|' + (c.lapNo | 0) + '|' + Math.round(c.ers != null ? c.ers / 4 : c.energy != null ? c.energy / 4 : -1) + '|' + Math.round((c.heat || 0) / 4) + '|' + Math.round(c.fuel || 0);
     if (t === txt) return; txt = t;
-    cx.fillStyle = '#05070a'; cx.fillRect(0, 0, 256, 96);
-    for (let i = 0; i < 12; i++) { cx.fillStyle = i < n ? (i < 6 ? '#3ddc84' : i < 10 ? '#ffd23f' : '#ff3b3b') : '#1c2026'; cx.fillRect(10 + i * 20, 6, 16, 12); }
-    cx.fillStyle = '#ffffff'; cx.font = 'bold 54px sans-serif'; cx.textAlign = 'left'; cx.fillText(g, 14, 84);
-    cx.textAlign = 'right'; cx.fillText(String(v), 244, 84); cx.font = 'bold 16px sans-serif'; cx.fillStyle = '#9aa3ad'; cx.fillText('km/h', 244, 40);
+    cx.setTransform(SC, 0, 0, SC, 0, 0); cx.fillStyle = '#05070a'; cx.fillRect(0, 0, 256, 96);
+    if (m) drawMfd(m); else if (an) drawAnalog(c, g, rpm); else if (style === 'kart') drawKart(c, g, rpm); else drawDigital(G, c, v, g, rpm, !leds.length);
     tex.needsUpdate = true;
+  }
+  /* ---------- pièces du volant ---------- */
+  function led(parent, w, x, y, z) { const m = new THREE.MeshBasicMaterial({ color: LEDC.off, toneMapped: false }); const o = box(parent, w, 0.008, 0.006, x, y, z, m); leds.push(o); return o; }
+  function button(parent, i, x, y, z) {
+    const m = new THREE.MeshLambertMaterial({ color: BCOL[i % BCOL.length] }), o = new THREE.Mesh(BTN, m);
+    o.rotation.x = -Math.PI / 2; o.position.set(x, y, z); parent.add(o);
+    o.userData = { z, m, hot: new THREE.MeshBasicMaterial({ color: BCOL[i % BCOL.length], toneMapped: false }), t: 0 }; btns.push(o); return o;
+  }
+  function rotary(parent, x, y, z, col) {
+    const o = new THREE.Mesh(ROT, trim); o.rotation.x = -Math.PI / 2; o.position.set(x, y, z); parent.add(o);
+    box(o, 0.003, 0.004, 0.007, 0, 0.0065, 0.006, new THREE.MeshBasicMaterial({ color: col || 0xffffff, toneMapped: false }));          // repère de la molette
+    o.userData = { a: 0 }; rots.push(o); return o;
+  }
+  /* volant papillon : f1, formule, proto */
+  function buildYoke(st, acc) {
+    const f1 = st === 'f1', pr = st === 'proto', hw = pr ? 0.16 : f1 ? 0.145 : 0.135;
+    box(spin, hw * 1.7, 0.115, 0.034, 0, 0.004, 0, carbon);                                                  // corps en carbone
+    box(spin, hw * 1.25, 0.03, 0.03, 0, -0.062, 0.002, carbon);                                              // bas, entre les poignées
+    box(spin, hw * 1.5, 0.006, 0.036, 0, 0.0625, 0, acc);                                                    // liseré aux couleurs de l'équipe
+    for (const sd of [1, -1]) {
+      const g = new THREE.Mesh(GRIP, rubber); g.position.set(sd * hw, -0.004, 0.004); g.rotation.z = sd * 0.12; spin.add(g);   // poignées
+      box(spin, 0.05, 0.065, 0.006, sd * (hw - 0.055), 0.01, 0.026, metal);                                 // palettes, derrière
+    }
+    const n = f1 ? 15 : pr ? 12 : 10, w = hw * 1.25;
+    for (let i = 0; i < n; i++) led(spin, w / n * 0.7, -w / 2 + (i + 0.5) * w / n, 0.052, -0.018);
+    const sw = pr ? 0.12 : f1 ? 0.1 : 0.085, s = screen(); s.scale.set(sw, sw * 0.42, 1); s.position.set(0, 0.012, -0.0185); s.rotation.y = Math.PI; spin.add(s);
+    const bx = sw / 2 + 0.016, nb = f1 || pr ? 8 : 4, bp = [[-bx, 0.028], [bx, 0.028], [-bx, -0.004], [bx, -0.004], [-bx, -0.036], [bx, -0.036], [-0.024, -0.045], [0.024, -0.045]];
+    for (let i = 0; i < nb; i++) button(spin, i, bp[i][0], bp[i][1], -0.019);
+    const rx = hw - 0.047, rp = [[-rx, -0.03], [rx, -0.03], [-rx, 0.024], [rx, 0.024]];
+    for (let i = 0; i < (f1 ? 4 : 2); i++) rotary(spin, rp[i][0], rp[i][1], -0.019, i ? 0xffffff : 0xffd23f);
+    return hw;
+  }
+  /* volants ronds : gt (bas plat), stock (trois branches, moyeu à démontage rapide), kart (petit, chronomètre), rallye (creux) */
+  function buildRound(st, rr, acc, closed) {
+    const dish = st === 'rally' ? -0.045 : 0, tube = st === 'kart' ? 0.016 : st === 'stock' ? 0.022 : 0.02, rim = st === 'stock' || st === 'kart' ? dark : rubber;
+    let ring;
+    if (st === 'gt') { ring = new THREE.Mesh(new THREE.TorusGeometry(rr, tube, 6, 28, Math.PI * 5 / 3), rim); ring.rotation.z = -Math.PI / 3; box(spin, rr, tube * 1.6, tube * 1.6, 0, -rr * 0.866, 0, rim); }
+    else ring = new THREE.Mesh(new THREE.TorusGeometry(rr, tube, 6, 28), rim);
+    ring.position.z = dish; spin.add(ring);
+    box(spin, 0.03, 0.035, 0.03, 0, rr, dish, acc);                                                         // repère du haut
+    const sp = st === 'stock' ? metal : st === 'gt' ? carbon : trim, hub = new THREE.Vector3(0, 0, 0);
+    for (const a of [0, Math.PI, -Math.PI / 2]) bar(box(spin, 1, 1, 1, 0, 0, 0, sp), hub, new THREE.Vector3(Math.cos(a) * (rr - tube), Math.sin(a) * (rr - tube), dish), st === 'kart' ? 0.018 : 0.026);
+    if (st === 'gt') {
+      box(spin, 0.13, 0.085, 0.03, 0, -0.004, 0.002, carbon);                                               // moyeu en carbone, boutons et diodes
+      for (let i = 0; i < 9; i++) led(spin, 0.008, -0.044 + i * 0.011, 0.031, -0.0145);
+      const bp = [[-0.045, 0.012], [0.045, 0.012], [-0.045, -0.016], [0.045, -0.016], [-0.016, -0.034], [0.016, -0.034]];
+      bp.forEach((b, i) => button(spin, i, b[0], b[1], -0.015));
+      rotary(spin, -0.1, -0.012, -0.012); rotary(spin, 0.1, -0.012, -0.012, 0xffd23f);
+      for (const sd of [1, -1]) box(spin, 0.05, 0.06, 0.006, sd * (rr - 0.06), 0.01, 0.03, metal);        // palettes
+    } else if (st === 'stock') {
+      const h = new THREE.Mesh(HUB, metal); h.rotation.x = Math.PI / 2; h.position.z = 0.012; spin.add(h);   // moyeu à démontage rapide
+      box(spin, 0.05, 0.05, 0.008, 0, 0, -0.016, acc);
+      button(spin, 0, -rr * 0.55, 0.012, -0.016); button(spin, 1, rr * 0.55, 0.012, -0.016);                 // radio, boisson
+    } else if (st === 'kart') {
+      box(spin, 0.09, 0.06, 0.025, 0, 0.004, 0.004, dark);
+      const s = screen(); s.scale.set(0.078, 0.03, 1); s.position.set(0, 0.008, -0.0095); s.rotation.y = Math.PI; spin.add(s);   // chronomètre au centre
+    } else {
+      box(spin, 0.06, 0.06, 0.03, 0, 0, 0.004, dark); button(spin, 0, 0, 0, -0.012);                         // klaxon au centre
+    }
+    if (!closed && st === 'stock') {          // monoplace à volant rond (sprint, midget) : petit bloc de compteurs derrière le haut du volant
+      box(spin.parent, 0.15, 0.06, 0.03, 0, rr * 0.5, 0.07, dark);
+      const s = screen(); s.scale.set(0.13, 0.049, 1); s.position.set(0, rr * 0.5, 0.054); s.rotation.y = Math.PI; spin.parent.add(s);
+    }
+    return rr;
   }
   function build(c) {
     clear(); car = c; kind = c.kind; if (NONE[kind]) return;
     const E = eye(c), closed = CLOSED[kind], hw = (c.hw || 1) * 0.8, acc = new THREE.MeshLambertMaterial({ color: c.accent != null ? c.accent : 0xffd23f });
     root = new THREE.Group(); holder.add(root); root.userData.acc = acc;
-    // volant : incliné vers le pilote, il tourne avec la direction ; repère de couleur en haut
-    const rr = closed ? 0.16 : 0.125, tilt = new THREE.Group(); root.add(tilt);
-    if (closed) tilt.position.set(E[0], E[1] - 0.34, E[2] + 0.66); else if (kind === 'kart') tilt.position.set(E[0], E[1] - 0.36, E[2] + 0.45); else tilt.position.set(E[0], E[1] - 0.23, E[2] + 0.42);          // monoplace : volant bas et proche (l'habitacle est dessiné par-dessus la coque)
-    tilt.rotation.x = closed ? 0.5 : kind === 'kart' ? 0.7 : 0.25;
+    style = styleOf(kind); leds = []; btns = []; rots = []; shift = null; ledK = '';
+    const yoke = style === 'f1' || style === 'formula' || style === 'proto';
+    // volant : incliné vers le pilote, il tourne avec la direction
+    const rr = style === 'stock' ? (closed ? 0.19 : 0.14) : style === 'kart' ? 0.13 : closed ? 0.165 : 0.125, tilt = new THREE.Group(); root.add(tilt);
+    /* monoplace à volant papillon : 3 cm plus haut (l'écran et les diodes se voient) ; kart : 5 cm plus haut (le chronomètre se voit) ;
+       sprint, midget : volant rond plus bas, sinon il cachait la piste */
+    if (closed) tilt.position.set(E[0], E[1] - 0.34, E[2] + 0.66); else if (kind === 'kart') tilt.position.set(E[0], E[1] - 0.31, E[2] + 0.45); else if (yoke) tilt.position.set(E[0], E[1] - 0.2, E[2] + 0.42); else tilt.position.set(E[0], E[1] - 0.27, E[2] + 0.42);          // monoplace : volant bas et proche (l'habitacle est dessiné par-dessus la coque)
+    tilt.rotation.x = closed ? (yoke ? 0.35 : 0.5) : kind === 'kart' ? 0.7 : 0.25;
     spin = new THREE.Group(); tilt.add(spin);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.02, 6, 28), dark); spin.add(ring);
-    box(spin, 0.03, 0.035, 0.03, 0, rr, 0, acc);
-    box(spin, rr * 1.9, 0.03, 0.02, 0, 0, 0.005, trim); box(spin, 0.03, rr, 0.02, 0, -rr / 2, 0.005, trim);
-    gloves = [box(spin, 0.06, 0.1, 0.07, rr, -0.01, -0.02, glove), box(spin, 0.06, 0.1, 0.07, -rr, -0.01, -0.02, glove)];
-    if (!closed) { const s = screen(); s.scale.set(0.13, 0.05, 1); s.position.set(0, 0.045, -0.016); s.rotation.y = Math.PI; spin.add(s); }          // monoplace : l'écran est sur le volant
+    const gx = yoke ? buildYoke(style, acc) : buildRound(style, rr, acc, closed), gz = style === 'rally' ? -0.065 : -0.02;
+    gloves = [box(spin, 0.06, 0.1, 0.07, gx, -0.01, gz, glove), box(spin, 0.06, 0.1, 0.07, -gx, -0.01, gz, glove)];
     // bras : des épaules aux gants (recalculés à chaque image)
     const suit = new THREE.MeshLambertMaterial({ color: c.accent != null ? c.accent : 0x334455 });
     arms = [box(root, 1, 1, 1, 0, 0, 0, suit), box(root, 1, 1, 1, 0, 0, 0, suit)];
     shoulders = [new THREE.Vector3(E[0] + 0.21, E[1] - 0.45, E[2] - 0.08), new THREE.Vector3(E[0] - 0.21, E[1] - 0.45, E[2] - 0.08)];
     if (closed) {
       box(root, hw * 1.9, 0.1, 0.55, 0, E[1] - 0.41, E[2] + 1.0, dark);                                     // planche de bord
-      box(root, 0.42, 0.13, 0.16, E[0], E[1] - 0.31, E[2] + 0.9, dark);                                     // bloc des compteurs
-      const s = screen(); s.scale.set(0.3, 0.1, 1); s.position.set(E[0], E[1] - 0.3, E[2] + 0.818); s.rotation.y = Math.PI; root.add(s);
+      if (!yoke) {          // proto, hypercar : l'écran est sur le volant (pas de second écran sur la planche)
+        box(root, 0.42, 0.13, 0.16, E[0], E[1] - 0.31, E[2] + 0.9, dark);                                   // bloc des compteurs
+        const s = screen(); s.scale.set(0.3, 0.1, 1); s.position.set(E[0], E[1] - 0.3, E[2] + 0.818); s.rotation.y = Math.PI; root.add(s);
+      }
+      if (style === 'stock') {
+        shift = box(root, 0.05, 0.03, 0.025, E[0], E[1] - 0.228, E[2] + 0.86, new THREE.MeshBasicMaterial({ color: 0x2a0b0b, toneMapped: false }));   // voyant de changement de rapport
+        box(root, 0.2, 0.07, 0.02, E[0] - 0.33, E[1] - 0.33, E[2] + 0.86, trim);                            // rangée d'interrupteurs
+        for (let i = 0; i < 5; i++) { const t = box(root, 0.009, 0.026, 0.009, E[0] - 0.41 + i * 0.04, E[1] - 0.322, E[2] + 0.846, i === 0 ? acc : metal); t.rotation.x = -0.5; }
+        if (NET[kind]) {          // filet de fenêtre, côté pilote
+          const x = hw * 1.17, y0 = E[1] - 0.27, y1 = E[1] + 0.12, z0 = E[2] - 0.3, z1 = E[2] + 0.6;
+          for (let i = 0; i <= 5; i++) { const z = z0 + (z1 - z0) * i / 5; box(root, 0.008, y1 - y0, 0.012, x, (y0 + y1) / 2, z, netM); }
+          for (let i = 0; i <= 3; i++) { const y = y0 + (y1 - y0) * i / 3; box(root, 0.008, 0.012, z1 - z0, x, y, (z0 + z1) / 2, netM); }
+        }
+      }
       /* pavillon, haut du pare-brise et montants : la caisse vue de l'intérieur n'existe pas (ses faces regardent dehors), on
          voyait donc le ciel à travers le toit et le haut du pare-brise flottait hors de l'écran (31 cm au-dessus des yeux) */
       const yt = E[1] + 0.17, zt = E[2] + 0.55;
@@ -162,13 +295,36 @@ const Cockpit = (() => {
     }
     root.visible = false;
   }
-  function clear() { if (root && root.parent) root.parent.remove(root); root = null; spin = null; gloves = []; arms = []; car = null; txt = ''; }
+  function clear() { if (root && root.parent) root.parent.remove(root); root = null; spin = null; gloves = []; arms = []; car = null; txt = ''; leds = []; btns = []; rots = []; shift = null; ledK = ''; }
+  /* diodes : vertes, rouges puis bleues avec le régime ; tout clignote en bleu au rupteur, en alternance dans la voie des stands (limiteur) */
+  function lights(p) {
+    const r = clamp(p.rpm || 0, 0, 1.05), pit = !!p.pit, n = leds.length, bl = (performance.now() / 110 | 0) & 1;
+    const lit = pit ? -1 : Math.round(clamp((r - 0.72) / 0.25, 0, 1) * n), top = !pit && r > 0.985, key = pit ? 'p' + bl : lit + (top ? 'x' + bl : '');
+    if (key === ledK) return; ledK = key;
+    for (let i = 0; i < n; i++) {
+      const col = pit ? ((i + bl) % 2 ? LEDC.b : LEDC.off) : top ? (bl ? LEDC.b : LEDC.off) : i < lit ? (i < n / 3 ? LEDC.g : i < n * 2 / 3 ? LEDC.r : LEDC.b) : LEDC.off;
+      leds[i].material.color.setHex(col);
+    }
+    if (shift) shift.material.color.setHex(pit ? (bl ? 0x3a7bff : 0x0b0b2a) : r > 0.93 ? 0xff2a2a : 0x2a0b0b);
+  }
+  /* boutons qui s'enfoncent et s'allument, molettes qui tournent (écran multifonction) */
+  function anim() {
+    const now = performance.now();
+    for (const o of btns) { const u = o.userData, hot = u.t > now; o.position.z = u.z + (hot ? 0.004 : 0); o.material = hot ? u.hot : u.m; }
+    for (const o of rots) { const u = o.userData; o.rotation.y += (u.a - o.rotation.y) * 0.35; }
+  }
+  function press(k) {
+    if (!root) return;
+    const now = performance.now(), b = (i) => { if (btns.length) btns[i % btns.length].userData.t = now + 180; };
+    if (k === 'left' || k === 'right') { if (rots.length) rots[0].userData.a += (k === 'left' ? 1 : -1) * Math.PI / 6; else b(k === 'left' ? 0 : 1); }
+    else b({ up: 0, down: 2, next: 1, prev: 3, ok: 4, open: 5 }[k] || 0);
+  }
   /* appelée par le rendu : p = voiture du joueur en vue cockpit, ou null */
   function set(G, p) {
     const cam = G.camera;
     if (p) {
       if (car !== p || kind !== p.kind) build(p);
-      if (!on) { on = true; near0 = cam.near; cam.near = 0.2; cam.updateProjectionMatrix(); }
+      if (!on) { on = true; near0 = cam.near; cam.near = 0.2; cam.updateProjectionMatrix(); document.body.classList.add('cockpit'); }
       p.group.visible = !p.gone;
       if (p.decals) p.decals.visible = false; if (p.glassMesh) p.glassMesh.visible = false;
       if (root) {
@@ -176,10 +332,12 @@ const Cockpit = (() => {
         spin.rotation.z = -clamp(p.steer || 0, -1, 1) * 1.7;
         root.updateMatrixWorld(true);
         for (let i = 0; i < 2; i++) { gloves[i].getWorldPosition(W2); root.worldToLocal(W2); bar(arms[i], shoulders[i], W2, 0.085); }
-        if (cv) draw(p);
+        if (cv) draw(G, p);
+        if (leds.length || shift) lights(p);
+        if (btns.length || rots.length) anim();
       }
     } else if (on) {
-      on = false; cam.near = near0 || 0.5; cam.updateProjectionMatrix();
+      on = false; cam.near = near0 || 0.5; cam.updateProjectionMatrix(); document.body.classList.remove('cockpit');
       if (car) { if (car.decals) car.decals.visible = true; if (car.glassMesh) car.glassMesh.visible = true; car.group.visible = !car.gone; }
       if (root) root.visible = false;
     }
@@ -210,5 +368,6 @@ const Cockpit = (() => {
     }
     return (c._hoodY = Math.max(1.35, top + 0.12));
   }
-  return { set, eye, clear, down, overlay, hood };
+  return { set, eye, clear, down, overlay, hood, press, styleOf, get style() { return root ? style : ''; }, get parts() { return { leds: leds.length, btns: btns.length, rots: rots.length, shift: !!shift }; },
+    ledsOn: () => leds.filter((o) => o.material.color.getHex() !== LEDC.off).length, pressedN: () => btns.filter((o) => o.userData.t > performance.now()).length };
 })();

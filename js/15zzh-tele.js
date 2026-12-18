@@ -139,6 +139,7 @@ const Tele = (() => {
     el.style.top = ''; el.style.bottom = ''; el.style.left = ''; el.style.visibility = '';
     const W = innerWidth, Hh = innerHeight, w = el.offsetWidth, h = el.offsetHeight, tw = K[0];
     const spots = [[W / 2 - w / 2, Hh * 0.74 - h], [W / 2 - w / 2, Hh * 0.17], [W / 2 - w / 2, Hh * 0.6 - h], [tw ? tw.right + 24 : 12, Hh * 0.17], [tw ? tw.right + 24 : 12, Hh * 0.74 - h]];
+    if (document.body.classList.contains('cockpit')) spots.push(spots.shift());          // vue cockpit (finitions 9) : le bas de l'écran est au volant, le bandeau commence en haut
     for (const [x, y] of spots) {
       if (x < 0 || x + w > W) continue;
       const r = { left: x - SLIDE, right: x + w, top: y, bottom: y + h };          // refonte R16 : le bandeau entre en glissant de la gauche (tvIn) ; il ne doit pas mordre la colonne pendant ce temps

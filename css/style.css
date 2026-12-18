@@ -322,6 +322,8 @@ body.photo #replay{display:none}
 #cast b{color:#5ec8ff}
 body.replay #radio,body.replay #cast,body.photo #radio,body.photo #cast{display:none!important}
 @media (max-height:460px){#radio,#cast{font-size:12px;padding:5px 10px}#radio{bottom:8px}#cast{bottom:52px}}
+/* vue cockpit (finitions 9) : les messages passent au-dessus du volant et de la planche de bord, qui restent visibles */
+body.cockpit #radio{bottom:27vh}body.cockpit #cast{bottom:calc(27vh + 50px)}
 
 /* ---------- Lot 9 : rapport, régime, alertes mécaniques, effets de vitesse ---------- */
 #gearN{display:inline-block;margin-left:8px;min-width:1.2em;padding:0 5px;border-radius:6px;background:rgba(255,255,255,.12);font-size:.55em;vertical-align:super;text-align:center}
@@ -1190,6 +1192,13 @@ body.inmenu #enduClock,body.inmenu #enduBar,body.layedit #enduClock,body.layedit
 #mfd .mt div{display:flex;flex-direction:column;align-items:center;border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:2px 0}#mfd .mt div.warn{border-color:#ff6b6b}
 #mfd .mt small{font-size:.75em;opacity:.65}#mfd .mt em{font-style:normal;opacity:.8;font-size:.9em}
 #mfd .mf{font-size:.75em;opacity:.55;text-align:center;padding:5px 8px;border-top:1px solid rgba(255,255,255,.1)}
+/* Finitions 9 : conseils de l'ingénieur (★), radar de la page Météo, cinq onglets */
+#mfd .tab{padding:7px 2px;font-size:.76em;letter-spacing:.05em}
+#mfd .mk{font-style:normal;width:1.1em;text-align:center;color:#ffd23f;cursor:pointer;text-shadow:0 0 6px rgba(255,210,63,.6)}#mfd .mk.off{visibility:hidden}
+#mfd .mhint.mtip{color:#ffe08a;opacity:.95}
+#mfd .tab.tx{flex:none;width:2.4em;opacity:.9;font-size:.95em}
+body.mfd #btnMfd{background:rgba(255,210,63,.35)}
+#mfd .mw{display:flex;gap:3px;padding:3px 0 5px}#mfd .mw i{flex:1;font-style:normal;font-size:.68em;text-align:center;padding:6px 0;border-radius:4px;background:rgba(255,255,255,.1)}
 body.mfd #relative{display:none!important}
 body.replay #mfd,body.photo #mfd{display:none!important}
 body.mfd #minimap{visibility:hidden}
