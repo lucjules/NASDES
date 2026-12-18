@@ -1622,3 +1622,14 @@ body.tzones #hud *{pointer-events:none!important}
   .hbp>span small{display:none}
 }
 @media (max-height:460px){.hbar>div{height:38px}.m2tile{min-height:96px}.m2slot{min-height:46px}.qsteps li{padding:5px 8px}}
+
+/* ---------- icônes et logos (chantier 3 ; js/00d-icones.js) ---------- */
+.clogo{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--cc,#5c7cfa);color:#fff;flex:none;vertical-align:middle;margin-right:9px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.clogo .gi,.qcat .clogo .gi,.nccat b .clogo .gi{width:21px;height:21px;fill:var(--ci,#fff);stroke:none;filter:drop-shadow(0 1px 0 rgba(0,0,0,.25))}
+.clogo.sm{width:22px;height:22px;border-radius:7px;margin-right:7px}.clogo.sm .gi,.qcat .clogo.sm .gi{width:15px;height:15px}
+.nccat>b{display:flex;align-items:center}.nccat.off .clogo{filter:grayscale(.85);opacity:.55}
+.qcat{display:inline-flex;align-items:center}.qcat.off .clogo{filter:grayscale(.85);opacity:.55}
+.ctag{display:inline-flex;align-items:center}.hcat{display:inline-flex;align-items:center}
+.tile .tic svg.emb,.sotiles .tile.main .tic>svg.emb{stroke:none;fill:none;width:auto!important;height:min(78%,230px);max-height:230px}
+svg.ti{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px}
+.credits{padding:8px 2px 4px;font-size:13px;line-height:1.45;color:var(--mut,#aab3cf)}.credits p{margin:0 0 8px}.credits b{color:#fff}.credits small{opacity:.75}

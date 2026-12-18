@@ -141,7 +141,7 @@ Object.assign(Game, {
   qCats(q) {
     return CATEGORIES.map((k) => {
       const ok = true, play = catFree(k), tip = !play ? T('Arrive avec le nouveau contenu') : T(k.desc);
-      return '<div class="qcat' + (q.cat === k.id ? ' on' : '') + (play ? '' : ' off') + '"' + (play ? ' data-q="cat:' + k.id + '" role="button"' : ' aria-disabled="true"') + ' title="' + escH(tip) + '">' + (ok ? '' : ICON.lock) + escH(T(k.name)) + (ok && !play ? '<small>' + T('à venir') + '</small>' : '') + '</div>';
+      return '<div class="qcat' + (q.cat === k.id ? ' on' : '') + (play ? '' : ' off') + '"' + (play ? ' data-q="cat:' + k.id + '" role="button"' : ' aria-disabled="true"') + ' title="' + escH(tip) + '">' + catLogo(k.id, 'sm') + (ok ? '' : ICON.lock) + escH(T(k.name)) + (ok && !play ? '<small>' + T('à venir') + '</small>' : '') + '</div>';
     }).join('');
   },
   qTracks(q) { const D = DISC[CAT[q.cat].disc], km = (id) => (TRACKS[id].len ? ' <small>' + fmtKm(TRACKS[id].len) + '</small>' : ''); return D.tracks.map((id) => '<div class="qtrk' + (q.track === id ? ' on' : '') + '" data-q="track:' + id + '" role="button">' + trackSvg(id) + '<span>' + escH(T(TRACKS[id].name)) + km(id) + '</span></div>').join(''); },

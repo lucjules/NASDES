@@ -638,4 +638,13 @@ Object.assign(I18N.en, {
   "Halo des lumières": "Light bloom",
   "Un léger halo autour du soleil, des reflets et des phares.": "A soft glow around the sun, reflections and headlights.",
   "Effets d'image (flou de vitesse, profondeur de champ, halo…) : ils se règlent en Hyper et Hyper Max, les seuls niveaux qui les calculent.": "Image effects (motion blur, depth of field, bloom…) can be set in Hyper and Hyper Max, the only levels that render them.",
+  "À PROPOS": "ABOUT",
+  "Crédits": "Credits",
+  "Les outils, polices et pictogrammes utilisés par le jeu.": "The tools, fonts and pictograms the game uses.",
+  "Voir": "Show",
+  "Masquer": "Hide",
+  "moteur 3D": "3D engine",
+  "icônes des menus": "menu icons",
+  "logos des catégories et emblème": "category logos and emblem",
+  "polices de caractères": "typefaces",
 });
