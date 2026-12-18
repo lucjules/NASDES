@@ -2,20 +2,20 @@
 'use strict';
 /* Banc de rendu (refonte R12) : pour chaque (discipline, niveau graphique), une course démarre, l'IA pilote quelques secondes, puis :
    - mesure sur 60 images (update + render, chacune après avoir vidé la file de la carte graphique, hors chronomètre) : appels de dessin de TOUTES les passes (instrumentation WebGL,
-     voir docs/OUTILS.md ; renderer.info ne voit que la dernière passe aux niveaux 5-6), triangles dessinés, temps CPU par image (médiane) ;
+     voir docs/OUTILS.md ; renderer.info ne voit que la dernière passe aux niveaux 6-7), triangles dessinés, temps CPU par image (médiane) ;
    - capture « course » (caméra de jeu) et capture « gros plan » (mode photo, trois quarts avant, sans interface).
    - refonte R15 : mémoire de la carte graphique (textures et tampons de rendu créés par le jeu, plus l'image affichée), comptée en
      instrumentant WebGL ; avec --budget, chaque mesure est comparée aux budgets du niveau (docs/plan/04-graphismes.md §4) ;
      --cars=N remplit la grille (les budgets sont donnés pour 30 voitures).
-   Usage : node tools/harness/rendu.js --out=dossier [--tag=avant] [--levels=3,4,6] [--discs=gp:road,stock:short,…] [--frames=60] [--noshots] [--budget] [--cars=30]
+   Usage : node tools/harness/rendu.js --out=dossier [--tag=avant] [--levels=3,4,7] [--discs=gp:road,stock:short,…] [--frames=60] [--noshots] [--budget] [--cars=30]
    Écrit rendu[-tag].json et une ligne par mesure. */
 const L = require('./lib.js'), fs = require('fs'), path = require('path');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
-const out = arg('out', 'rendu'), tag = arg('tag', ''), levels = arg('levels', '3,4,6').split(',').map(Number), frames = +arg('frames', 60), noShots = process.argv.includes('--noshots');
+const out = arg('out', 'rendu'), tag = arg('tag', ''), levels = arg('levels', '3,4,7').split(',').map(Number), frames = +arg('frames', 60), noShots = process.argv.includes('--noshots');
 const discs = arg('discs', 'gp:road,stock:short,truck:inter,indy:super,gt:roads,proto:roadl').split(',');
 const W = +arg('w', 1280), H = +arg('h', 720), sec = +arg('sec', 8), budget = process.argv.includes('--budget'), ncars = +arg('cars', 0);
-/* budgets par niveau (1 à 6) : triangles, appels de dessin, mémoire de la carte graphique (Mo) ; refonte R15, revus après R12 */
-const BUDGET = [null, [70000, 120, 60], [150000, 140, 100], [300000, 180, 160], [600000, 250, 260], [1200000, 350, 400], [2500000, 500, 600]];
+/* budgets par niveau (1 à 7) : triangles, appels de dessin, mémoire de la carte graphique (Mo) ; refonte R15, revus après R12 ; finitions : Très haut (5) entre Haut et Hyper */
+const BUDGET = [null, [70000, 120, 60], [150000, 140, 100], [300000, 180, 160], [600000, 250, 260], [900000, 300, 330], [1200000, 350, 400], [2500000, 500, 600]];
 /* compteur d'appels WebGL, installé avant le jeu */
 const GLC = () => {
   const C = (window.__GLC = { calls: 0, tri: 0, inst: 0, tex: 0, rb: 0 });
@@ -57,7 +57,7 @@ const GLC = () => {
   const br = await L.browser(), res = [];
   for (const lv of levels) for (const dt of discs) {
     const [disc, tid] = dt.split(':');
-    const storage = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: lv, qv: 3 }, meta: { tuto: 1 } }) };
+    const storage = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: lv, qv: 4 }, meta: { tuto: 1 } }) };
     const { ctx, page, errs } = await L.open(br, 'menu=0&fixedres=1&seed=3', { storage, viewport: { width: W, height: H }, init: GLC, timeout: 120000 });
     const st = await page.evaluate(([disc, tid, nc]) => { const G = NASDES.Game; if (nc > 0) { FIELD[tid] = nc; const D = DISC[disc]; if (D && D.field && D.field < nc) D.field = nc; } /* plateau imposé (voir fieldSize, 15c-rules.js) */ G.raceDiscId = disc; G.trackOverride = tid; G.startRace(3); return G.race.state; }, [disc, tid, ncars]);
     const r = await L.sim(page, sec, { drawEvery: 0 });

@@ -7,17 +7,17 @@
    3. image B, rendue après la restauration, dans le même état ; puis (refonte R16) une autre 4,5 s plus tard, jeu toujours en pause.
    La perte est « sans image fausse » quand B (et l'image 4,5 s plus tard) ne s'écarte pas plus de A que A2 (écart moyen par canal ≤ seuil, pixels très différents ≤ seuil).
    Vérifie aussi : pause du jeu pendant la perte, message à l'écran, reprise de la course, aucune erreur de page.
-   Usage : node tools/harness/contexte.js [--levels=3,4,6] [--discs=gp:road,stock:short,…] [--out=dossier] [--seuil=1.5] */
+   Usage : node tools/harness/contexte.js [--levels=3,4,7] [--discs=gp:road,stock:short,…] [--out=dossier] [--seuil=1.5] */
 const L = require('./lib.js'), fs = require('fs'), path = require('path');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const FIGER = process.argv.includes('--figer');          // --figer : le banc garde le jeu en pause pendant la perte (compare les images seules, même sans pause automatique)
-const levels = arg('levels', '3,4,6').split(',').map(Number), discs = arg('discs', 'gp:road,stock:short,fe:city,kart:kart1').split(','), out = arg('out', ''), SEUIL = +arg('seuil', 1.5);
+const levels = arg('levels', '3,4,7').split(',').map(Number), discs = arg('discs', 'gp:road,stock:short,fe:city,kart:kart1').split(','), out = arg('out', ''), SEUIL = +arg('seuil', 1.5);
 (async () => {
   if (out) fs.mkdirSync(out, { recursive: true });
   const br = await L.browser(); let bad = 0; const rows = [];
   for (const lv of levels) for (const dt of discs) {
     const [disc, tid] = dt.split(':');
-    const storage = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: lv, qv: 3, weather: 0 }, meta: { tuto: 1 } }) };
+    const storage = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: lv, qv: 4, weather: 0 }, meta: { tuto: 1 } }) };
     const { page, errs, ctx } = await L.open(br, 'menu=0&fixedres=1&seed=1', { storage, viewport: { width: 640, height: 360 }, timeout: 120000 });
     await page.evaluate(([disc, tid]) => { const G = window.NASDES.Game; G.raceDiscId = disc; G.trackOverride = tid; G.startRace(7); }, [disc, tid]);
     await L.sim(page, 6, { drawEvery: 20 });

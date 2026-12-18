@@ -11,13 +11,13 @@ const Save = (() => {
      les carrières forment une liste (autant qu'on veut) ; la course rapide garde sa propre mémoire.
      Nouvelle clé : les anciennes sauvegardes (profils v2) ne sont pas reprises. */
   const KEY = CFG.brand.key, MAX_CAREERS = 60;
-  const OPT_MAX = { laps: 7, dmg: 2, units: 1, quality: 6, autoLv: 6, autoTop: 6, qv: 3, draw: 2, fpsCap: 2, formation: 1, qualyFmt: 3, redflag: 1, limits: 1, ballast: 1, revgrid: 1, teamOrders: 1, aiAdapt: 1, chaos: 2, clutch: 1, battery: 1, showFps: 1, fxBlur: 1, fxDof: 1, fxVig: 1, fxGrade: 1, fxBloom: 1, r2: 1, vol: 100, vv: 1, vib: 1, map: 1, cam: 5, mirror: 2, radio: 2, cast: 2, chat: 2, music: 1, gearbox: 1, sfx: 2, skill: 100, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,       // options : indices dans les listes du menu RÉGLAGES
+  const OPT_MAX = { laps: 7, dmg: 2, units: 1, quality: 7, autoLv: 7, autoTop: 7, qv: 4, draw: 2, fpsCap: 2, formation: 1, qualyFmt: 3, redflag: 1, limits: 1, ballast: 1, revgrid: 1, teamOrders: 1, aiAdapt: 1, chaos: 2, clutch: 1, battery: 1, showFps: 1, fxBlur: 1, fxDof: 1, fxVig: 1, fxGrade: 1, fxBloom: 1, r2: 1, vol: 100, vv: 1, vib: 1, map: 1, cam: 5, mirror: 2, radio: 2, cast: 2, chat: 2, music: 1, gearbox: 1, sfx: 2, skill: 100, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,       // options : indices dans les listes du menu RÉGLAGES
     assist: 2, autogas: 1, hint: 1, sens: 4, dead: 3, ret: 2, kcurve: 2, scheme: 3, hand: 1, tsize: 3, topac: 2, hud: 2, coach: 1,
     lang: 2, tilt: 1, tiltk: 2, tiltinv: 1, padk: 2, phys: 2, track: TRACK_ORDER.length - 1, weather: 2, disc: DISCIPLINES.length - 1, spot: 1, delta: 1, tyres: 1, relative: 1, tower: 1, twGap: 1, cb: 2, txt: 2, motion: 1, onehand: 1, veng: 100, vfx: 100, vmus: 100, vvoice: 100, vrate: 2, racemusic: 1,
     vibHit: 3, vibKerb: 3, vibLand: 3, vibGear: 3, vibAlert: 3, station: 6, wheelang: 2, startLock: 1, scHold: 1, galaQ: 1, tvintro: 2, tvgfx: 1, tvcam: 2, irep: 2, flash: 5, carmap: 2, mouse: 1, mousek: 4, mousebtn: 1 };          // audit 7 : feux libres au départ arrêté, pas de dépassement sous voiture de sécurité          // OVALIA 3 lot 9 : vibrations par type, station de radio, rotation du volant tactile
   const KEY_ACTIONS = ['left', 'right', 'gas', 'brake', 'pit', 'cam', 'reset', 'pause', 'mirror', 'gearUp', 'gearDown', 'flash'];       // touches remappables
   const coarse = () => { try { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } };
-  const optDefaults = () => ({ laps: 1, dmg: 1, units: 0, quality: 0, autoLv: 0, autoTop: 0, qv: 3, draw: 2, fpsCap: 2, formation: 0, qualyFmt: 3, redflag: 1, limits: 1, ballast: 0, revgrid: 0, teamOrders: 1, aiAdapt: 0, chaos: 1, clutch: 0, battery: 0, showFps: 0, fxBlur: 1, fxDof: 1, fxVig: 1, fxGrade: 1, fxBloom: 1, r2: 1, vol: 60, vv: 1, vib: 1, map: 1, cam: 0, mirror: 0, radio: 2, cast: 1, chat: 2, music: 1, gearbox: 0, sfx: 1, skill: 50, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,
+  const optDefaults = () => ({ laps: 1, dmg: 1, units: 0, quality: 0, autoLv: 0, autoTop: 0, qv: 4, draw: 2, fpsCap: 2, formation: 0, qualyFmt: 3, redflag: 1, limits: 1, ballast: 0, revgrid: 0, teamOrders: 1, aiAdapt: 0, chaos: 1, clutch: 0, battery: 0, showFps: 0, fxBlur: 1, fxDof: 1, fxVig: 1, fxGrade: 1, fxBloom: 1, r2: 1, vol: 60, vv: 1, vib: 1, map: 1, cam: 0, mirror: 0, radio: 2, cast: 1, chat: 2, music: 1, gearbox: 0, sfx: 1, skill: 50, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,
     assist: coarse() ? 1 : 0, autogas: 0, hint: 0, sens: 2, dead: 0, ret: 1, kcurve: 0, scheme: 0, hand: 0, tsize: 1, topac: 1, hud: 1, coach: 1,
     lang: 0, tilt: 0, tiltk: 1, tiltinv: 0, padk: 1, phys: 0, track: 1, weather: 0, disc: 0, spot: 1, delta: 1, tyres: 0, relative: 1, tower: 0, twGap: 0, cb: 0, txt: 0, motion: 0, onehand: 0, veng: 100, vfx: 100, vmus: 60, vvoice: 100, vrate: 1, racemusic: 0,
     vibHit: 2, vibKerb: 1, vibLand: 2, vibGear: 0, vibAlert: 1, station: 0, wheelang: 1, startLock: 0, scHold: 1, galaQ: 0, tvintro: 2, tvgfx: 1, tvcam: 0, irep: 1, flash: 5, carmap: 1, mouse: 0, mousek: 2, mousebtn: 0 });          // lot 10 (plan 2027) : galaQ, question du gala (réglage développeur, ?debug=1)
@@ -173,10 +173,13 @@ const Save = (() => {
   }
   const sanOpt = (d) => {
     const o = optDefaults(); if (d && typeof d === 'object') for (const k in OPT_MAX) o[k] = int(d[k], 0, OPT_MAX[k], o[k]);
-    if (d && typeof d === 'object' && d.qv !== 3) {          // anciennes échelles → Auto, Ultra bas, Bas … Hyper Max
+    if (d && typeof d === 'object' && d.qv !== 4) {          // anciennes échelles → Auto, Ultra bas, Bas, Moyen, Haut, Très haut, Hyper, Hyper Max
       if (d.qv === 2) { const q = int(d.quality, 0, 5, 0); o.quality = q ? q + 1 : 0; const a = int(d.autoLv, 0, 5, 0); o.autoLv = a ? a + 1 : 0; }
-      else { o.quality = [0, 4, 3, 2][int(d.quality, 0, 3, 0)]; o.autoLv = 0; }
-      o.qv = 3;
+      else if (d.qv !== 3) { o.quality = [0, 4, 3, 2][int(d.quality, 0, 3, 0)]; o.autoLv = 0; }
+      /* échelle 3 → 4 (finitions) : « Très haut » s'insère avant Hyper ; Hyper (5) et Hyper Max (6) montent d'un cran */
+      const up = (v) => (v >= 5 ? v + 1 : v);
+      o.quality = up(o.quality); o.autoLv = up(o.autoLv); if (d.qv === 3) o.autoTop = up(o.autoTop);
+      o.qv = 4;
     }
     if (d && typeof d === 'object' && d.vv !== 1) {          // volumes : 4 crans (0 à 3) → pourcentage (curseurs)
       for (const k of ['vol', 'veng', 'vfx', 'vmus', 'vvoice']) if (d[k] != null) o[k] = [0, 30, 60, 100][int(d[k], 0, 3, 3)];

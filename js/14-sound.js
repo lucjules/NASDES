@@ -160,7 +160,7 @@ const SETTINGS = [
   { key: 'hud', g: 'view', label: 'Taille de l\'affichage', opts: ['Petit', 'Normal', 'Grand'] },
   { key: 'quality', g: 'view', label: 'Qualité graphique', hint: 'Auto : le niveau proposé par le test de performance, avec une résolution qui s\'adapte. Hyper et Hyper Max : pour PC puissant ou téléphone récent (il chauffe et la batterie baisse plus vite).', opts: GFX_NAMES, maxFn: () => Gfx.maxLv() },
   { key: 'draw', g: 'view', label: 'Distance d\'affichage', hint: 'Plus courte : moins de décor au loin, plus fluide', opts: ['Courte', 'Moyenne', 'Longue'] },
-  { key: 'fpsCap', g: 'view', label: 'Images par seconde', hint: '30 économise la batterie ; Illimité suit l\'écran', opts: ['30', '60', 'Illimité'] },
+  { key: 'fpsCap', g: 'view', label: 'Images par seconde', hint: '30 économise la batterie ; Illimité suit l\'écran (30 en Ultra bas)', opts: ['30', '60', 'Illimité'] },
   { key: 'battery', g: 'view', label: 'Économie de batterie', hint: 'Course limitée à 30 images/s, menus à 15 images/s et en résolution réduite', opts: ['Non', 'Oui'] },
   { key: 'showFps', g: 'view', label: 'Compteur d\'images/s', opts: ['Masqué', 'Affiché'] },
   { key: 'fxBlur', g: 'view', only: 'post', label: 'Flou de vitesse', opts: ['Non', 'Oui'] },

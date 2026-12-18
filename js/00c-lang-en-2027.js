@@ -647,4 +647,6 @@ Object.assign(I18N.en, {
   "icônes des menus": "menu icons",
   "logos des catégories et emblème": "category logos and emblem",
   "polices de caractères": "typefaces",
+  "Très haut": "Very high",
+  "30 économise la batterie ; Illimité suit l'écran (30 en Ultra bas)": "30 saves battery; Unlimited follows the screen (30 at Ultra low)",
 });

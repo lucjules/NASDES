@@ -62,7 +62,7 @@ const Night = (() => {
     on = !!night;
     if (lampGroup) lampGroup.visible = on;
     if (cones) cones.visible = on && !lite; if (halos) halos.visible = on && Game.profile && Gfx.level(Game.profile.opt) >= 3;
-    const lv = Game.profile ? Gfx.level(Game.profile.opt) : 4, nPool = !on ? 0 : lv >= 6 ? 5 : lv >= 5 ? 3 : 0;
+    const lv = Game.profile ? Gfx.level(Game.profile.opt) : 4, nPool = !on ? 0 : lv >= 7 ? 5 : lv >= 6 ? 3 : lv >= 5 ? 2 : 0;          // finitions : Très haut (5) a 2 phares qui éclairent, Hyper 3, Hyper Max 5
     if (spot) spot.visible = on && lv >= 3;      // Moyen et plus : vrai projecteur sur ta voiture
     pool.forEach((s, i) => { s.visible = i < nPool; });          // nombre fixe pendant la course (pas de recompilation des shaders)
   }

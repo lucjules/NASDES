@@ -103,7 +103,7 @@ TOUCH_W.push({ id: 'tBar', name: 'Pause, caméra, plein écran' });
   let lastQ = null;
   const aq = G.applyQuality; G.applyQuality = function () {
     const q = this.profile.opt.quality | 0;
-    if (lastQ != null && q !== lastQ && q >= 5 && Gfx.touch() && !(this.root.meta && this.root.meta.hyperWarn)) {
+    if (lastQ != null && q !== lastQ && q >= 6 && Gfx.touch() && !(this.root.meta && this.root.meta.hyperWarn)) {
       this.toast(T('Sur téléphone, Hyper et Hyper Max font chauffer et vident la batterie plus vite. Si ça saccade, reviens à Haut.'), 5200);
       if (this.root.meta) { this.root.meta.hyperWarn = 1; this.persist(); }
     }

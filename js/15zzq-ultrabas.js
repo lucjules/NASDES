@@ -46,6 +46,9 @@ const UltraLow = (() => {
     try { b = UltraLow.before(this); } catch (e) { if (!UltraLow._err) { UltraLow._err = 1; console.warn(e); } }
     try { return ren.apply(this, arguments); } finally { if (b != null) UltraLow.after(this, b); }
   };
+  /* finitions (« Raspberry Pi ») : en Ultra bas, « Illimité » devient 30 images par seconde (une cadence régulière plutôt que des à-coups) ; 60 reste 60 si on le choisit */
+  const fc = Game.frameCap;
+  Game.frameCap = function () { const c = fc.apply(this, arguments), o = Save.opt; return c === 0 && o && (o.fpsCap == null || o.fpsCap === 2) && UltraLow.on(o) ? 30 : c; };
   const ao = Game.applyOptions;
   Game.applyOptions = function () { const r = ao.apply(this, arguments); try { UltraLow.check(this); } catch (e) { /* rien */ } return r; };
 }

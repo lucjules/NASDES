@@ -7,7 +7,7 @@
 const WET = { uWet: { value: 0 }, uWetR: { value: 0 }, uEnv: { value: null } };          // humidité de la piste et reflets (partagés par les matériaux du décor)
 const MATU = { uMat: { value: 0 }, uMatRel: { value: 0 }, tMat: { value: null }, uMatMean: { value: new THREE.Vector4(0.42, 0.5, 0.5, 0.5) } };          // matières (plan 2027, lot 4 : 15zn-matieres.js)
 const Look = (() => {
-  let level = -1, env = null, envBase = null, paintStd = null, shadowsOn = false;
+  let level = -1, env = null, envBase = null, paintStd = null, shadowsOn = false, shHi = false;
   /* grain : bruit en coordonnées monde dans le shader des matériaux du décor (pas de coordonnées de texture nécessaires) */
   function grain(mat) {
     if (mat.userData.grain) return; mat.userData.grain = true; mat.userData.uGrain = { value: 1 }; mat.userData.uRelief = { value: 0 };
@@ -71,13 +71,15 @@ const Look = (() => {
   }
   /* applique le niveau : l = 0, 1, 2 */
   function apply(G, l) {
-    if (l === level) return; level = l;
+    /* ombres fines (carte 2048, le décor projette aussi ses ombres) : Hyper et plus, et Très haut (finitions : GFX_LV.sh) */
+    const hi = l >= 3 || !!(G.profile && G.profile.opt && typeof Gfx !== 'undefined' && Gfx.conf(G.profile.opt).sh >= 3);
+    if (l === level && hi === shHi) return; level = l; shHi = hi;
     const world = []; G.envGroup.traverse((o) => { if (o.isMesh && o.material && o.material.vertexColors && !o.material.map) world.push(o); });
-    for (const o of world) { grain(o.material); const u = o.material.userData; if (u.uGrain) u.uGrain.value = l >= 4 ? 1.25 : l >= 1 ? 1 : 0; if (u.uRelief) u.uRelief.value = l >= 4 ? 1 : 0; o.receiveShadow = l >= 2; o.castShadow = l >= 3; }
+    for (const o of world) { grain(o.material); const u = o.material.userData; if (u.uGrain) u.uGrain.value = l >= 4 ? 1.25 : l >= 1 ? 1 : 0; if (u.uRelief) u.uRelief.value = l >= 4 ? 1 : 0; o.receiveShadow = l >= 2; o.castShadow = hi; }
     // ombres portées (qualité haute)
     const R = G.renderer, sun = G.sun; shadowsOn = l >= 2;
     R.shadowMap.enabled = shadowsOn; R.shadowMap.type = THREE.PCFShadowMap; sun.castShadow = shadowsOn;
-    if (shadowsOn) { const ms = l >= 4 ? 4096 : l >= 3 ? 2048 : 1024, ext = l >= 3 ? 115 : 70; if (sun.shadow.mapSize.x !== ms && sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.mapSize.set(ms, ms); const c = sun.shadow.camera; c.left = c.bottom = -ext; c.right = c.top = ext; c.near = 10; c.far = 700; c.updateProjectionMatrix(); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.04; if (!sun.target.parent) G.scene.add(sun.target); }
+    if (shadowsOn) { const ms = l >= 4 ? 4096 : hi ? 2048 : 1024, ext = hi ? 115 : 70; if (sun.shadow.mapSize.x !== ms && sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.mapSize.set(ms, ms); const c = sun.shadow.camera; c.left = c.bottom = -ext; c.right = c.top = ext; c.near = 10; c.far = 700; c.updateProjectionMatrix(); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.04; if (!sun.target.parent) G.scene.add(sun.target); }
     // reflets de la peinture (qualité haute)
     if (l >= 2 && !paintStd) { paintStd = CarFinish.patch(new THREE.MeshPhysicalMaterial({ vertexColors: true, metalness: 0.28, roughness: 0.36, envMap: envMap(R), envMapIntensity: 0.9 })); }          // R12 : matières par sommet (05n-finition.js)
     if (paintStd) { const cc = l >= 2 ? 1 : 0; if (paintStd.clearcoat !== cc) { paintStd.clearcoat = cc; paintStd.clearcoatRoughness = 0.05; paintStd.metalness = cc ? 0.2 : 0.28; paintStd.roughness = cc ? 0.44 : 0.36; } }          // Rendu 2027 : vernis sur la peinture (couche brillante par-dessus une base plus douce)
