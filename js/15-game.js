@@ -1463,7 +1463,7 @@ const Game = {
       gh += g(T('Solde'), fmtMoney(r.money));
       if (r.career && r.career.meta) {
         const q = r.career.meta;
-        gh += '<h3 style="margin-top:12px">' + T('ÉCURIE') + '</h3>' + g(T('Salaire'), '+' + fmtMoney(q.salary)) + (q.wages ? g(T('Personnel'), '−' + fmtMoney(q.wages), 'neg') : '') + (q.rdCost ? g(T('R&D'), '−' + fmtMoney(q.rdCost) + ' · +' + q.rdGain + ' pts', 'neg') : '') + q.levelUps.map((u) => g(T('Développement : {p}', { p: T({ aero: 'Aérodynamique', engine: 'Moteur', chassis: 'Châssis' }[u.prog]) }), T('niveau {n}', { n: u.lvl }))).join('') + (q.record ? g(T('Record du circuit !'), '★') : '');
+        gh += '<h3 style="margin-top:12px">' + T('ÉCURIE') + '</h3>' + g(T('Salaire'), '+' + fmtMoney(q.salary)) + (q.wages ? g(T('Personnel'), '−' + fmtMoney(q.wages), 'neg') : '') + (q.rdCost ? g(T('R&D'), '−' + fmtMoney(q.rdCost) + ' · +' + q.rdGain + ' pts', 'neg') : '') + (!q.rdCost && q.rdGain ? g(T('Points de R&D'), '+' + q.rdGain) : '') + q.levelUps.map((u) => g(T('Développement : {p}', { p: T((typeof DEV_DEPTS !== 'undefined' && DEV_DEPTS[u.prog] ? DEV_DEPTS[u.prog].name : u.prog)) }), T('niveau {n}', { n: u.lvl }))).join('') + (q.dev || []).filter((e) => e.k !== 'ok').map((e) => g(T(e.k === 'fab' ? 'Fabrication : {p}' : 'Pièce décevante : {p}', { p: T(Dev.partName(Game.career, e.d, e.lv)) }), e.k === 'fab' ? (e.cost ? '−' + fmtMoney(e.cost) : T('lancée')) : T('retour à l\'étude'), e.k === 'fab' && e.cost ? 'neg' : '')).join('') + (q.record ? g(T('Record du circuit !'), '★') : '');
       }
       if (r.career) {
         const c = r.career, mv = c.before - c.after;

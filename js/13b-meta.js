@@ -59,13 +59,14 @@ const Meta = (() => {
     }
     c.team = 1; c.contractLeft = 2; c.salary = salaryFor(c, 1); c.sat = 60; c.rep = 10; c.offers = []; c.news = []; c.legends = [];
     c.story = { seen: {}, log: [], pending: [] }; c.records = {}; c.totals = { races: 0, wins: 0, podiums: 0, dnf: 0, titles: 0, laps: 0 };
-    c.rd = { pts: 0, aero: 0, engine: 0, chassis: 0, focus: 'engine', budget: 1 }; c.staff = { eng: 0, tech: 0 };
+    c.rd = { pts: 0, aero: 0, engine: 0, chassis: 0, rel: 0, focus: 'engine', budget: 1, proj: [], fac: 0, reg: null }; c.staff = { eng: 0, tech: 0 };          // rel, proj, fac, reg : développement par catégorie (13i-dev.js)
     return c;
   }
 
   /* bonus de développement (R&D + personnel) appliqués à la voiture du joueur */
   function devBonus(c) {
     if (!c || !c.rd) return { vMax: 0, accel: 0, grip: 0, brake: 0, armor: 0, wear: 0 };
+    if (typeof Dev !== 'undefined' && Dev.on(c)) return Dev.bonus(c);          // finitions : poids des départements selon la catégorie (13i-dev.js)
     const r = c.rd, s = c.staff;
     return { vMax: 0.25 * r.engine, accel: 0.12 * r.engine, grip: 0.12 * r.aero, brake: 0.1 * r.aero, armor: 0.015 * r.chassis, wear: 0.015 * r.chassis + 0.03 * s.eng };
   }
@@ -133,8 +134,9 @@ const Meta = (() => {
     const cost = Pilote.on(c) ? 0 : RD_BUDGET[c.rd.budget] * C.divs[c.div].pay * ecoOf(c); let bud = c.rd.budget;          // R5 : la R&D est payée par l'écurie
     if (cost > c.money) { bud = 0; c.rd.budget = 0; } else c.money -= cost;
     R.rdCost = bud ? Math.round(cost) : 0; R.rdGain = Math.round(10 * (1 + 0.25 * c.staff.tech) * [0, 1, 2, 3.5][bud]);
-    c.rd.pts += R.rdGain; const f = c.rd.focus;
-    while (c.rd[f] < RD_MAX && c.rd.pts >= 45 * (c.rd[f] + 1)) { c.rd.pts -= 45 * (c.rd[f] + 1); c.rd[f]++; R.levelUps.push({ prog: f, lvl: c.rd[f] }); }
+    if (typeof Dev !== 'undefined' && Dev.on(c)) Dev.race(c, R);          // finitions : projets (recherche, fabrication, montage), usine, rivaux (13i-dev.js)
+    else { c.rd.pts += R.rdGain; const f = c.rd.focus;
+      while (c.rd[f] < RD_MAX && c.rd.pts >= 45 * (c.rd[f] + 1)) { c.rd.pts -= 45 * (c.rd[f] + 1); c.rd[f]++; R.levelUps.push({ prog: f, lvl: c.rd[f] }); } }
     c.sat = clamp(c.sat + (out ? -3 : rank <= 3 ? 3 : rank <= 8 ? 1 : -1), 0, 100);
     c.rep = clamp(c.rep + (out ? -0.4 : (12 - rank) * 0.1) + (beatRival ? 0.5 : 0), 0, 100);
     return R;
