@@ -175,7 +175,7 @@ const m2Head = (title, extra) => '<div class="scrhead">' + m2Back() + '<h2>' + e
 const m2Btn = (k, txt, cls) => { const b = M2.busy === k; return '<div class="chip' + (cls ? ' ' + cls : '') + (M2.busy && !b ? ' dim' : '') + '" data-m="' + k + '" role="button">' + (b ? '…' : txt) + '</div>'; };
 const m2Big = (k, txt, cls) => { const b = M2.busy === k; return '<div class="btn m2go' + (cls ? ' ' + cls : '') + (M2.busy && !b ? ' dim' : '') + '" data-m="' + k + '" role="button">' + (b ? '…' : txt) + '</div>'; };
 const m2Note = () => (M2.msg ? '<div class="olmsg' + (M2.msg.bad ? ' bad' : '') + '" role="status">' + escH(M2.msg.t) + '</div>' : '');
-const m2In = (id, label, o) => { o = o || {}; return '<label class="m2f" for="' + id + '"><span>' + escH(label) + '</span><input id="' + id + '" class="m2in' + (o.mono ? ' olmono' : '') + '" type="' + (o.type || 'text') + '" maxlength="' + (o.max || 20) + '" autocomplete="' + (o.ac || 'off') + '" spellcheck="false"' + (o.ph ? ' placeholder="' + escH(o.ph) + '"' : '') + (o.v != null ? ' value="' + escH(o.v) + '"' : '') + (o.enter ? ' data-enter="' + o.enter + '"' : '') + '>' + (o.hint != null ? '<em class="m2hint" id="' + id + 'H">' + o.hint + '</em>' : '') + '</label>'; };
+const m2In = (id, label, o) => { o = o || {}; const pw = o.type === 'password', shown = pw && M2.shown && M2.shown[id]; return '<label class="m2f" for="' + id + '"><span>' + escH(label) + '</span>' + (pw ? '<span class="m2pw">' : '') + '<input id="' + id + '" class="m2in' + (o.mono ? ' olmono' : '') + '" type="' + (shown ? 'text' : (o.type || 'text')) + '" maxlength="' + (o.max || 20) + '" autocomplete="' + (o.ac || 'off') + '" spellcheck="false"' + (o.ph ? ' placeholder="' + escH(o.ph) + '"' : '') + (o.v != null ? ' value="' + escH(o.v) + '"' : '') + (o.enter ? ' data-enter="' + o.enter + '"' : '') + '>' + (pw ? '<span class="m2eye' + (shown ? ' on' : '') + '" data-m="eye:' + id + '" role="button" aria-label="' + T(shown ? 'Cacher le mot de passe' : 'Afficher le mot de passe') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>' + (shown ? '' : '<path d="M4 4l16 16"/>') + '</svg></span></span>' : '') + (o.hint != null ? '<em class="m2hint" id="' + id + 'H">' + o.hint + '</em>' : '') + '</label>'; };
 const m2Ava = (n, on) => '<span class="ava' + (on ? ' on' : '') + '" aria-hidden="true">' + escH(Online.initials(n)) + (on ? '<i></i>' : '') + '</span>';
 const m2Val = (id) => { const e = $(id); return e ? e.value : ''; };
 const m2Copy = (G, txt, okT) => {
@@ -199,7 +199,7 @@ Object.assign(Game, {
     } finally { this._m2Busy = false; }
     if (this.race && this.race.state !== 'menu' && !NetRace.live) this.race.state = 'menu';
     const fresh = this.m2Scr !== scr || !this.m2Open;
-    if (fresh) { M2.msg = null; M2.ask = ''; M2.data = {}; }
+    if (fresh) { M2.msg = null; M2.ask = ''; M2.data = {}; M2.shown = {}; }
     this.m2Scr = scr; if (from !== undefined) this.m2From = from || null; else if (fresh) this.m2From = null;
     this.m2Open = true; this.syncMenu();
     $('m2').classList.add('on'); $('m2').dataset.scr = scr;
@@ -243,6 +243,7 @@ Object.assign(Game, {
   },
   m2Act(k, v, el) {
     if (k === 'back') { this.m2Back(); return; }
+    if (k === 'eye') { M2.shown = M2.shown || {}; M2.shown[v] = !M2.shown[v]; this.m2Redraw(); const e = $(v); if (e) { try { e.focus({ preventScroll: true }); const n = e.value.length; e.setSelectionRange(n, n); } catch (x) { /* */ } } return; }          // l'œil remplace la deuxième case « le même, encore une fois »
     if (k === 'go') { const sc = this.m2Scr; this.showM2(v, () => this.showM2(sc)); return; }
     const S = M2S[this.m2Scr]; if (S && S.act) S.act(this, k, v, el);
   },
@@ -328,10 +329,10 @@ Object.assign(M2S, {
       else {
         const nh = d.nameSt === 'free' ? '<b class="ok">' + T('Ce pseudo est libre') + '</b>' : d.nameSt === 'taken' ? '<b class="bad">' + T('Ce pseudo est déjà pris') + '</b>' : d.nameSt === 'bad' ? '<b class="bad">' + T('De 2 à 20 lettres, chiffres, espaces, points ou tirets') + '</b>' : '';
         L = m2Note() + (up ? '<p class="olp">' + T('Ton pilote en ligne {n} devient un compte : garde ton pseudo ou changes-en, et choisis un mot de passe.', { n: '<b>' + escH(M.name) + '</b>' }) + '</p>' : '') +
-          m2In('m2Name', T('Pseudo'), { v: up ? M.name : (Online.guest ? Online.guest.name : null), hint: nh, enter: 'create' }) +
+          '<form class="m2form" method="post" action="#" autocomplete="on" novalidate>' +          // vrai formulaire : les gestionnaires de mots de passe proposent d'enregistrer
+          m2In('m2Name', T('Pseudo'), { v: up ? M.name : (Online.guest ? Online.guest.name : null), hint: nh, ac: 'username', enter: 'create' }) +
           m2In('m2Pass', T('Mot de passe'), { type: 'password', max: 72, ac: 'new-password', enter: 'create' }) +
-          m2In('m2Pass2', T('Le même, encore une fois'), { type: 'password', max: 72, ac: 'new-password', enter: 'create' }) +
-          m2Keep() + m2Big('create', up ? T('AJOUTER LE MOT DE PASSE') : T('CRÉER MON COMPTE'));
+          m2Keep() + m2Big('create', up ? T('AJOUTER LE MOT DE PASSE') : T('CRÉER MON COMPTE')) + '</form>';
       }
       const R = d.rescue ? m2RescueCard(d.rescue, 'noted') : m2Gains() + (up ? '' : '<div class="m2alt">' + T('Déjà un compte ?') + ' <span class="tlink" data-m="login" role="button">' + T('Se connecter') + '</span></div>');
       return m2Head(up ? T('AJOUTER UN MOT DE PASSE') : T('CRÉER TON COMPTE')) + '<div class="m2body m2two"><div class="m2col">' + L + '</div><div class="m2col">' + R + '</div></div>';
@@ -343,14 +344,13 @@ Object.assign(M2S, {
       if (k === 'rcopy') { m2Copy(G, Online.fmtRescue(d.rescue), T('Code copié')); return; }
       if (k === 'noted') { d.rescue = null; if (G._welcome) { G._welcome = false; G.welcomeDone(); return; } G.showM2('account', null); return; }
       if (k !== 'create') return;
-      const n = m2Val('m2Name'), p = m2Val('m2Pass'), p2 = m2Val('m2Pass2'), keep = $('m2Keep') ? $('m2Keep').checked : true;
+      const n = m2Val('m2Name'), p = m2Val('m2Pass'), keep = $('m2Keep') ? $('m2Keep').checked : true;
       if (!Online.cleanName(n)) { M2.msg = { t: T(ONLINE_ERR.name), bad: true }; G.m2Redraw(); return; }
       if (!Online.passOk(p)) { M2.msg = { t: T(ONLINE_ERR.pass), bad: true }; G.m2Redraw(); return; }
-      if (p !== p2) { M2.msg = { t: T(ONLINE_ERR['pass-twice']), bad: true }; G.m2Redraw(); return; }
       G.m2Run('create', async () => {
         const r = await Online.signup(n, p);
         d.kept = keep; if (keep) { try { await Online.push(true); } catch (e) { d.kept = false; } }
-        d.rescue = String(r.rescue || ''); ['m2Pass', 'm2Pass2'].forEach((id) => { const e = $(id); if (e) e.value = ''; });
+        d.rescue = String(r.rescue || ''); ['m2Pass'].forEach((id) => { const e = $(id); if (e) e.value = ''; });
         Social.ping(true); return '';
       });
     },
@@ -373,8 +373,8 @@ Object.assign(M2S, {
       }
       const legacy = M && !M.acc;
       let L = m2Note() + (legacy ? '<p class="olp">' + T('Ton pilote en ligne actuel ({n}) sera oublié sur cet appareil : note son code personnel avant, dans Mon compte.', { n: escH(M.name) }) + '</p>' : '') +
-        m2In('m2LName', T('Pseudo'), { ac: 'username', enter: 'login', v: Online.guest ? Online.guest.name : null }) + m2In('m2LPass', T('Mot de passe'), { type: 'password', max: 72, ac: 'current-password', enter: 'login' }) +
-        m2Big('login', T('SE CONNECTER')) + '<div class="m2alt"><span class="tlink" data-m="go:rescue" role="button">' + T('Mot de passe oublié ?') + '</span></div>';
+        '<form class="m2form" method="post" action="#" autocomplete="on" novalidate>' + m2In('m2LName', T('Pseudo'), { ac: 'username', enter: 'login', v: Online.guest ? Online.guest.name : null }) + m2In('m2LPass', T('Mot de passe'), { type: 'password', max: 72, ac: 'current-password', enter: 'login' }) +
+        m2Big('login', T('SE CONNECTER')) + '</form>' + '<div class="m2alt"><span class="tlink" data-m="go:rescue" role="button">' + T('Mot de passe oublié ?') + '</span></div>';
       const R = '<div class="m2card"><b>' + T('Ancien pilote en ligne ?') + '</b><p>' + T('Tu avais un pilote avec un code personnel (26 lettres et chiffres) : entre-le pour le retrouver, puis ajoute-lui un mot de passe.') + '</p>' +
         '<div class="olrow"><input id="m2Code" class="m2in olmono" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXXX" aria-label="' + T('Code personnel') + '" data-enter="code">' + m2Btn('code', T('Retrouver')) + '</div></div>' +
         '<div class="m2alt">' + T('Pas encore de compte ?') + ' <span class="tlink" data-m="signup" role="button">' + T('Créer un compte') + '</span></div>';
@@ -406,17 +406,16 @@ Object.assign(M2S, {
       if (d.rescue) return m2Head(T('MOT DE PASSE OUBLIÉ')) + '<div class="m2body m2two"><div class="m2col"><div class="m2card"><b class="m2ok">' + T('C\'est réglé : nouveau mot de passe enregistré.') + '</b><p>' + T('Ton ancien code de secours ne marche plus : voici le nouveau.') + '</p></div></div><div class="m2col">' + m2RescueCard(d.rescue, 'noted') + '</div></div>';
       return m2Head(T('MOT DE PASSE OUBLIÉ')) + '<div class="m2body m2two"><div class="m2col">' + m2Note() +
         m2In('m2RName', T('Pseudo'), { ac: 'username', enter: 'go' }) + m2In('m2RCode', T('Code de secours'), { max: 24, mono: true, ph: 'XXXX-XXXX-XXXX-XXXX', enter: 'go' }) +
-        m2In('m2RPass', T('Nouveau mot de passe'), { type: 'password', max: 72, ac: 'new-password', enter: 'go' }) + m2In('m2RPass2', T('Le même, encore une fois'), { type: 'password', max: 72, ac: 'new-password', enter: 'go' }) +
+        m2In('m2RPass', T('Nouveau mot de passe'), { type: 'password', max: 72, ac: 'new-password', enter: 'go' }) +
         m2Big('rgo', T('CHANGER LE MOT DE PASSE')) + '</div><div class="m2col"><div class="m2card"><b>' + T('Le code de secours') + '</b><p>' + T('16 lettres et chiffres, montrés une seule fois à la création du compte. Sans lui, un mot de passe oublié ne peut pas être changé : il n\'y a pas d\'e-mail.') + '</p></div></div></div>';
     },
     back() { return !!M2.data.rescue; },
     act(G, k) {
       const d = M2.data;
       if (k === 'go' || k === 'rgo') {
-        const n = m2Val('m2RName'), c = m2Val('m2RCode'), p = m2Val('m2RPass'), p2 = m2Val('m2RPass2');
+        const n = m2Val('m2RName'), c = m2Val('m2RCode'), p = m2Val('m2RPass');
         if (!Online.passOk(p)) { M2.msg = { t: T(ONLINE_ERR.pass), bad: true }; G.m2Redraw(); return; }
-        if (p !== p2) { M2.msg = { t: T(ONLINE_ERR['pass-twice']), bad: true }; G.m2Redraw(); return; }
-        G.m2Run('rgo', async () => { const r = await Online.rescueIn(n, c, p); d.rescue = String(r.rescue || ''); d.save = r.save; Social.ping(true); return ''; });
+          G.m2Run('rgo', async () => { const r = await Online.rescueIn(n, c, p); d.rescue = String(r.rescue || ''); d.save = r.save; Social.ping(true); return ''; });
         return;
       }
       if (k === 'rcopy') { m2Copy(G, Online.fmtRescue(d.rescue), T('Code copié')); return; }
@@ -445,17 +444,17 @@ Object.assign(M2S, {
           (M2.ask === 'gname' ? '<div class="olrow"><input id="m2GName" class="m2in" type="text" maxlength="20" autocomplete="off" spellcheck="false" data-enter="gsave" data-fixed value="' + escH(O.guest ? O.guest.name : '') + '" aria-label="' + T('Pseudo d\'invité') + '">' + m2Btn('gsave', T('OK'), 'on') + '</div>' : m2Btn('ask:gname', T('Changer'))) + '</div></div>';
       } else {
         const S = M.at ? T('Dernier échange : {w}', { w: O.when(M.at) }) : T('Rien d\'envoyé depuis cet appareil.');
-        R += '<div class="m2card m2sync"><div class="m2row"><div><b>' + T('Sauvegarde en ligne') + '</b><span>' + escH(S) + (M.auto ? ' · ' + T('automatique après chaque course') : '') + '</span></div>' + m2Btn('sync', T('Synchroniser'), 'on') + '</div>';
+        R += '<div class="m2card m2sync"><div class="m2row"><div><b>' + T('Sauvegarde en ligne') + '</b><span>' + escH(S) + (M.auto ? ' · ' + T('sauvegarde automatique') : '') + '</span></div>' + m2Btn('sync', T('Synchroniser'), 'on') + '</div>';
         if (M2.ask === 'conflict' && d.conf) R += '<div class="olask"><p>' + T('La partie en ligne a changé depuis (autre appareil, {w}) : {l}. La remplacer par celle-ci ?', { w: O.when(Date.parse(d.conf.at)), l: escH(O.labelText(d.conf.label) || '—') }) + '</p><div class="qchips">' + m2Btn('pushf', T('Remplacer')) + m2Btn('pull', T('Récupérer plutôt')) + m2Btn('no', T('Annuler')) + '</div></div>';
         else if (M2.ask === 'pull' && d.got) R += '<div class="olask"><p>' + T('Partie en ligne envoyée {w} : {l}. Elle remplace ta partie sur cet appareil.', { w: O.when(d.got.at), l: escH(O.labelText(d.got.label) || '—') }) + '</p><div class="qchips">' + m2Btn('imp', T('Remplacer ma partie'), 'on') + m2Btn('no', T('Annuler')) + '</div></div>';
-        R += '<div class="srow"><div class="sl"><b>' + T('Envoi automatique') + '</b><small>' + T('Après chaque course, au plus toutes les deux minutes') + '</small></div>' + G.qChips('auto', [[0, T('Non')], [1, T('Oui')]], M.auto ? 1 : 0).replace(/data-q=/g, 'data-m=') + '</div>' +
+        R += '<div class="srow"><div class="sl"><b>' + T('Envoi automatique') + '</b><small>' + T('Après chaque changement (jamais pendant que tu roules) et quand tu quittes le jeu') + '</small></div>' + G.qChips('auto', [[0, T('Non')], [1, T('Oui')]], M.auto ? 1 : 0).replace(/data-q=/g, 'data-m=') + '</div>' +
           '<div class="qchips">' + m2Btn('pull', T('Récupérer ma partie')) + '</div></div>';
         R += '<div class="m2rows">';
         R += '<div class="m2row"><div><b>' + T('Pseudo') + '</b><span>' + escH(M.name) + '</span></div>' + (M2.ask === 'name' ? '' : m2Btn('ask:name', T('Changer'))) + '</div>';
         if (M2.ask === 'name') R += '<div class="m2sub"><div class="olrow"><input id="m2NName" class="m2in" type="text" maxlength="20" autocomplete="off" spellcheck="false" data-enter="rename" data-fixed value="' + escH(M.name) + '" aria-label="' + T('Nouveau pseudo') + '">' + m2Btn('rename', T('OK'), 'on') + m2Btn('no', T('Annuler')) + '</div></div>';
         if (M.acc) {
           R += '<div class="m2row"><div><b>' + T('Mot de passe') + '</b><span>' + T('De 6 à 72 caractères') + '</span></div>' + (M2.ask === 'pass' ? '' : m2Btn('ask:pass', T('Changer'))) + '</div>';
-          if (M2.ask === 'pass') R += '<div class="m2sub">' + m2In('m2Old', T('Mot de passe actuel'), { type: 'password', max: 72, ac: 'current-password' }) + m2In('m2New', T('Nouveau mot de passe'), { type: 'password', max: 72, ac: 'new-password' }) + m2In('m2New2', T('Le même, encore une fois'), { type: 'password', max: 72, ac: 'new-password', enter: 'pset' }) + '<div class="qchips">' + m2Btn('pset', T('Changer le mot de passe'), 'on') + m2Btn('no', T('Annuler')) + '</div></div>';
+          if (M2.ask === 'pass') R += '<div class="m2sub">' + m2In('m2Old', T('Mot de passe actuel'), { type: 'password', max: 72, ac: 'current-password' }) + m2In('m2New', T('Nouveau mot de passe'), { type: 'password', max: 72, ac: 'new-password' }) + '<div class="qchips">' + m2Btn('pset', T('Changer le mot de passe'), 'on') + m2Btn('no', T('Annuler')) + '</div></div>';
           R += '<div class="m2row"><div><b>' + T('Code de secours') + '</b><span>' + T('Sert si tu oublies ton mot de passe') + '</span></div>' + (M2.ask === 'resc' || d.rescue ? '' : m2Btn('ask:resc', T('Nouveau code'))) + '</div>';
           if (d.rescue) R += '<div class="m2sub">' + m2RescueCard(d.rescue, 'noted') + '</div>';
           else if (M2.ask === 'resc') R += '<div class="m2sub"><p class="m2small">' + T('L\'ancien code ne marchera plus.') + '</p>' + m2In('m2RP', T('Ton mot de passe'), { type: 'password', max: 72, ac: 'current-password', enter: 'rnew' }) + '<div class="qchips">' + m2Btn('rnew', T('Nouveau code'), 'on') + m2Btn('no', T('Annuler')) + '</div></div>';
@@ -491,9 +490,8 @@ Object.assign(M2S, {
         G.m2Run('rename', async () => { await O.register(n); M2.ask = ''; return T('Pseudo changé : {n}', { n: O.me.name }); }); return;
       }
       if (k === 'pset') {
-        const a = m2Val('m2Old'), b = m2Val('m2New'), c = m2Val('m2New2');
+        const a = m2Val('m2Old'), b = m2Val('m2New');
         if (!O.passOk(b)) { M2.msg = { t: T(ONLINE_ERR.pass), bad: true }; G.m2Redraw(); return; }
-        if (b !== c) { M2.msg = { t: T(ONLINE_ERR['pass-twice']), bad: true }; G.m2Redraw(); return; }
         G.m2Run('pset', async () => { await O.passSet(a, b); M2.ask = ''; return T('Mot de passe changé.'); }); return;
       }
       if (k === 'rnew') { const p = m2Val('m2RP'); G.m2Run('rnew', async () => { d.rescue = await O.rescueNew(p); M2.ask = ''; return ''; }); return; }
@@ -692,7 +690,7 @@ Object.assign(I18N.en, {
   'Ta partie de cet appareil reste ici ; ton compte part de zéro en ligne.': 'This device\'s game stays here; your account starts from scratch online.',
   'Ce pseudo est libre': 'This name is free', 'Ce pseudo est déjà pris': 'This name is taken', 'De 2 à 20 lettres, chiffres, espaces, points ou tirets': '2 to 20 letters, digits, spaces, dots or dashes',
   'Ton pilote en ligne {n} devient un compte : garde ton pseudo ou changes-en, et choisis un mot de passe.': 'Your online driver {n} becomes an account: keep your name or change it, and pick a password.',
-  'Pseudo': 'Name', 'Mot de passe': 'Password', 'Le même, encore une fois': 'The same, once more', 'AJOUTER LE MOT DE PASSE': 'ADD THE PASSWORD', 'CRÉER MON COMPTE': 'CREATE MY ACCOUNT',
+  'Pseudo': 'Name', 'Mot de passe': 'Password', 'Le même, encore une fois': 'The same, once more', 'Afficher le mot de passe': 'Show password', 'Cacher le mot de passe': 'Hide password', 'AJOUTER LE MOT DE PASSE': 'ADD THE PASSWORD', 'CRÉER MON COMPTE': 'CREATE MY ACCOUNT',
   'Déjà un compte ?': 'Already have an account?', 'Se connecter': 'Log in', 'AJOUTER UN MOT DE PASSE': 'ADD A PASSWORD',
   'Connecté : bonjour, {n} !': 'Logged in: hello, {n}!', 'Ta partie en ligne (envoyée {w}) : {l}.': 'Your online game (uploaded {w}): {l}.', 'Laquelle veux-tu garder sur cet appareil ?': 'Which one do you want on this device?',
   'RÉCUPÉRER MA PARTIE EN LIGNE': 'DOWNLOAD MY ONLINE GAME', 'GARDER CELLE DE CET APPAREIL': 'KEEP THIS DEVICE\'S GAME', '« Garder celle de cet appareil » la met en ligne à la place de l\'autre.': '"Keep this device\'s game" uploads it in place of the other one.',

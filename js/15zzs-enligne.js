@@ -51,12 +51,13 @@ const Online = {
   /* ---------- appels à la base (fonctions « ovalia_ », clé publique seule) ---------- */
   err(code) { const e = new Error('ovalia:' + code); e.code = code; return e; },
   say(e) { const c = e && e.code; return T(ONLINE_ERR[c] || ONLINE_ERR.server); },
-  async rpc(fn, args, ms) {
+  async rpc(fn, args, ms, ka) {          // ka : l'appel survit à la fermeture de la page (keepalive ; le navigateur le limite à 64 Ko)
     if (!this.cfg) throw this.err('off');
+    const body = JSON.stringify(args || {});
     const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, tm = setTimeout(() => { if (ctl) ctl.abort(); }, ms || 15000);
     let r;
     try {
-      r = await fetch(this.cfg.url + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: this.cfg.key, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}), signal: ctl ? ctl.signal : undefined, cache: 'no-store', credentials: 'omit' });
+      r = await fetch(this.cfg.url + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: this.cfg.key, 'Content-Type': 'application/json' }, body, signal: ctl ? ctl.signal : undefined, cache: 'no-store', credentials: 'omit', keepalive: !!ka && body.length < 60000 });
     } catch (e) { throw this.err('net'); } finally { clearTimeout(tm); }
     let txt = ''; try { txt = await r.text(); } catch (e) { txt = ''; }
     let b = null; try { b = txt ? JSON.parse(txt) : null; } catch (e) { b = null; }
@@ -108,9 +109,9 @@ const Online = {
     const k = CAT[o.k] ? T(CAT[o.k].name) : '';
     return T(o.c > 1 ? '{n} carrières' : '{n} carrière', { n: o.c | 0 }) + (o.n ? ' · ' + String(o.n).slice(0, 24) : '') + (k ? ' · ' + k : '') + (o.s ? ' · ' + T('saison {s}', { s: o.s | 0 }) : '');
   },
-  async push(force) {
+  async push(force, ka) {
     const data = await this.pack(); if (data.length > 1500000) throw this.err('size');
-    const r = await this.rpc('ovalia_save_put', { p_secret: this.me.s, p_data: data, p_rev: force ? -1 : (this.me.rev | 0), p_label: this.label() });
+    const r = await this.rpc('ovalia_save_put', { p_secret: this.me.s, p_data: data, p_rev: force ? -1 : (this.me.rev | 0), p_label: this.label() }, 0, ka);
     if (r && r.conflict) return r;
     this.me.rev = r.rev | 0; this.me.at = Date.parse(r.at) || Date.now(); this.me.pushT = Date.now(); this.store();
     return r;
@@ -189,7 +190,7 @@ Object.assign(Game, {
     if (O.ask === 'conflict' && O.conf) h += '<div class="olask"><p>' + T('La partie en ligne a changé depuis (autre appareil, {w}) : {l}. La remplacer par celle-ci ?', { w: O.when(Date.parse(O.conf.at)), l: O.labelText(O.conf.label) || '—' }) + '</p><div class="qchips">' + this.olBtn('olpushf', T('Remplacer')) + this.olBtn('olpull', T('Récupérer plutôt'), 1) + this.olBtn('olno', T('Annuler'), 1) + '</div></div>';
     else if (O.ask === 'pull' && O.got) h += '<div class="olask"><p>' + T('Partie en ligne envoyée {w} : {l}. Elle remplace ta partie sur cet appareil.', { w: O.when(O.got.at), l: O.labelText(O.got.label) || '—' }) + '</p><div class="qchips">' + this.olBtn('olimp', T('Remplacer ma partie')) + this.olBtn('olno', T('Annuler'), 1) + '</div></div>';
     else h += '<div class="qchips">' + this.olBtn('olpush', T('Envoyer ma partie')) + this.olBtn('olpull', T('Récupérer ma partie'), 1) + '</div>';
-    h += '<div class="srow olauto"><div class="sl"><b>' + T('Envoi automatique') + '</b><small>' + T('Après chaque course, au plus toutes les deux minutes') + '</small></div>' + this.qChips('olauto', [[0, T('Non')], [1, T('Oui')]], M.auto ? 1 : 0) + '</div>';
+    h += '<div class="srow olauto"><div class="sl"><b>' + T('Envoi automatique') + '</b><small>' + T('Après chaque changement (jamais pendant que tu roules) et quand tu quittes le jeu') + '</small></div>' + this.qChips('olauto', [[0, T('Non')], [1, T('Oui')]], M.auto ? 1 : 0) + '</div>';
     return this.qSection(T('Sauvegarde en ligne'), h);
   },
   olAct(k, v) {

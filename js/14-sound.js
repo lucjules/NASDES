@@ -163,17 +163,16 @@ const SETTINGS = [
   { key: 'fpsCap', g: 'view', label: 'Images par seconde', hint: '30 économise la batterie ; Illimité suit l\'écran', opts: ['30', '60', 'Illimité'] },
   { key: 'battery', g: 'view', label: 'Économie de batterie', hint: 'Course limitée à 30 images/s, menus à 15 images/s et en résolution réduite', opts: ['Non', 'Oui'] },
   { key: 'showFps', g: 'view', label: 'Compteur d\'images/s', opts: ['Masqué', 'Affiché'] },
-  { key: 'fxBlur', g: 'view', label: 'Flou de vitesse (Hyper)', opts: ['Non', 'Oui'] },
-  { key: 'fxDof', g: 'view', label: 'Profondeur de champ (Hyper)', hint: 'Le lointain est légèrement flou', opts: ['Non', 'Oui'] },
-  { key: 'fxVig', g: 'view', label: 'Vignettage (Hyper)', opts: ['Non', 'Oui'] },
-  { key: 'fxGrade', g: 'view', label: 'Étalonnage des couleurs (Hyper)', opts: ['Non', 'Oui'] },
-  { key: 'fxBloom', g: 'view', label: 'Halo des lumières (Hyper)', hint: 'Un léger halo autour du soleil, des reflets et des phares (avec le Rendu 2027).', opts: ['Non', 'Oui'] },
-  { key: 'r2', g: 'view', label: 'Rendu 2027', hint: 'Ciel calculé (soleil, nuages, étoiles), soleil à la bonne hauteur selon l\'heure, courbe de tons, reflets du vrai ciel et vernis sur les carrosseries. Non : l\'ancien rendu.', opts: ['Non', 'Oui'] },
-  { key: 'vol', g: 'view', label: 'Son', opts: ['Coupé', '30 %', '60 %', '100 %'] },
-  { key: 'veng', g: 'view', label: 'Volume du moteur', opts: ['Coupé', '30 %', '60 %', '100 %'] },
-  { key: 'vfx', g: 'view', label: 'Volume des effets', opts: ['Coupé', '30 %', '60 %', '100 %'] },
-  { key: 'vmus', g: 'view', label: 'Volume de la musique', opts: ['Coupé', '30 %', '60 %', '100 %'] },
-  { key: 'vvoice', g: 'view', label: 'Volume des voix', hint: 'Radio et commentateurs', opts: ['Coupé', '30 %', '60 %', '100 %'] },
+  { key: 'fxBlur', g: 'view', only: 'post', label: 'Flou de vitesse', opts: ['Non', 'Oui'] },
+  { key: 'fxDof', g: 'view', only: 'post', label: 'Profondeur de champ', hint: 'Le lointain est légèrement flou', opts: ['Non', 'Oui'] },
+  { key: 'fxVig', g: 'view', only: 'post', label: 'Vignettage', opts: ['Non', 'Oui'] },
+  { key: 'fxGrade', g: 'view', only: 'post', label: 'Étalonnage des couleurs', opts: ['Non', 'Oui'] },
+  { key: 'fxBloom', g: 'view', only: 'post', label: 'Halo des lumières', hint: 'Un léger halo autour du soleil, des reflets et des phares.', opts: ['Non', 'Oui'] },
+  { key: 'vol', g: 'view', type: 'range', unit: ' %', label: 'Volume général', opts: [] },
+  { key: 'veng', g: 'view', type: 'range', unit: ' %', label: 'Volume du moteur', opts: [] },
+  { key: 'vfx', g: 'view', type: 'range', unit: ' %', label: 'Volume des effets', opts: [] },
+  { key: 'vmus', g: 'view', type: 'range', unit: ' %', label: 'Volume de la musique', opts: [] },
+  { key: 'vvoice', g: 'view', type: 'range', unit: ' %', label: 'Volume des voix', hint: 'Radio et commentateurs', opts: [] },
   { key: 'vrate', g: 'view', label: 'Débit des voix', opts: ['Posé', 'Normal', 'Rapide'] },
   { key: 'racemusic', g: 'view', label: 'Musique pendant la course', opts: ['Non', 'Oui'] },
   { key: 'radio', g: 'view', label: 'Radio d\'équipe', hint: 'Texte seul : messages à l\'écran · Texte + voix : lus à voix haute si le navigateur propose une voix', opts: ['Coupée', 'Texte', 'Texte + voix'] },
@@ -216,5 +215,6 @@ const SETTINGS = [
 const PADK = [0.8, 1, 1.25], TILTK = [0.8, 0.6, 0.45];
 const SENS = [0.7, 0.85, 1, 1.15, 1.3], DEADZ = [0, 0.05, 0.1, 0.15], RETS = [0.7, 1, 1.4], TSIZES = [0.8, 1, 1.2, 1.4], TOPACS = [0.55, 0.8, 1], HUDS = [0.85, 1, 1.2];
 const KCURVES = [[1, 0], [1.3, 0.25], [1.6, 0.4]];     // [courbe, ralentissement de la montée à haute vitesse]
-const VOLUMES = [0, 0.3, 0.6, 1];
+const VOLUMES = [0, 0.3, 0.6, 1];          // ancienne échelle (4 crans), gardée pour les vieilles sauvegardes
+const volOf = (v, d) => clamp(v == null ? (d == null ? 100 : d) : v, 0, 100) / 100;          // volumes en pourcentage (curseurs), 0 à 100
 

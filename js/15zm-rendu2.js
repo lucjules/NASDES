@@ -66,7 +66,7 @@ const R2 = (() => {
     '}';
   let mat = null, oldMat = null, installed = false, wasOn = null, envScene = null, envMat = null, envRT = null, pm = null, envAt = -99, envKey = null, lastLook = -1;
   const S = { el: 48, az: 0, nt: 0, cov: 0.3 };
-  const on = (G) => !!(G && G.profile && G.profile.opt && G.profile.opt.r2 !== 0);
+  const on = (G) => !!(G && G.profile && G.profile.opt && !Gfx.conf(G.profile.opt).ultra);          // ciel calculé, courbe de tons, reflets : à tous les niveaux sauf Ultra bas (l'ancien réglage « Rendu 2027 » est fondu dans la qualité)
   function skyMat() {
     if (mat) return mat;
     mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: FS, side: THREE.BackSide, depthWrite: false, fog: false });

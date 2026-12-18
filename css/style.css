@@ -387,6 +387,7 @@ body.touch #qBreak{top:calc(94px + env(safe-area-inset-top,0px));max-height:calc
 #pgCursor{position:absolute;top:-2px;bottom:-2px;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 6px #fff}
 body.replay #qualy,body.photo #qualy,body.replay #pitgame,body.photo #pitgame{display:none!important}
 .srange{flex:1 1 100%;accent-color:var(--accent);margin:2px 0 6px}
+.chips:has(>.srange:only-child){flex:0 1 420px}.srange:only-child{margin:6px 0;height:22px;cursor:pointer}.srv{color:var(--y);font-variant-numeric:tabular-nums}
 
 /* ---------- Lot 11 : pilote, messagerie, interviews, garage en arbre ---------- */
 .dform{display:grid;grid-template-columns:2fr 1.4fr .8fr;gap:8px;margin-bottom:8px}.dform label{display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:800;letter-spacing:.06em;opacity:.9}
@@ -787,6 +788,8 @@ body.lay-hud #hud{visibility:visible!important;z-index:80}
 body.lay-hud #touch{visibility:hidden!important}
 body.lay-hud #delta,body.lay-hud #relative,body.lay-hud #mirror{display:block!important;z-index:81}
 body.lay-hud #tyres{display:grid!important;z-index:81}
+/* les widgets de course (4 pneus, schéma des dégâts, écarts) ne restent jamais sur l'accueil, les menus ou un écran ouvert par-dessus */
+body.inmenu:not(.layedit):not(.lay-hud) :is(#tyres,#carMap,#relative,#delta,.spot),body:not(.layedit):not(.lay-hud):has(:is(#settings,#howto,#hub,#newc,#season,#calib,#slots,#setup,#panel,#story,#m2).on) :is(#tyres,#carMap,#relative,#delta,.spot){display:none!important}
 body.lay-hud #carMap{opacity:1;visibility:visible;transform:none;z-index:81}
 body.lay-hud #radio,body.lay-hud #cast,body.lay-hud #nowPlay{display:flex!important;z-index:81}
 body.lay-hud #minimap{display:block!important}
@@ -1445,6 +1448,11 @@ body.tzones #hud *{pointer-events:none!important}
 .m2small{color:var(--mute2);font-size:13px;line-height:1.4}
 .m2f{display:flex;flex-direction:column;gap:5px}
 .m2f>span{font-weight:700;font-size:14px;color:var(--mute)}
+/* les cases gardent leur hauteur (flex 1 1 160px dans une colonne les étirait à 160 px de haut) ; œil pour afficher le mot de passe */
+.m2f>.m2in,.m2pw>.m2in{flex:none;width:100%}
+.m2pw{position:relative;display:block}.m2pw>.m2in{padding-right:52px}
+.m2eye{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:10px;display:grid;place-items:center;cursor:pointer;color:var(--mute)}
+.m2eye svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.m2eye:hover,.m2eye.on{color:var(--y)}
 .m2in{font:600 16px var(--ft);height:46px;box-sizing:border-box;padding:0 14px;border-radius:12px;border:1px solid #3a4768;background:var(--bg);color:var(--ink);min-width:0;flex:1 1 160px;-webkit-user-select:text;user-select:text}
 .m2in:focus{outline:2px solid var(--y);outline-offset:1px}
 .m2in::placeholder{color:var(--mute2)}
@@ -1532,6 +1540,8 @@ body.tzones #hud *{pointer-events:none!important}
 .hbm{position:relative}.hbn{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--bad);color:#fff;font:800 12px/20px var(--ft);text-align:center}
 .hbp{padding-left:5px!important}.hbp .ava{width:34px;height:34px;font-size:13px;background:var(--y);color:var(--yInk)}
 .hbp>span{display:flex;flex-direction:column;line-height:1.1}.hbp b{font-size:15px}.hbp small{font-size:12px;color:var(--mute);font-weight:600}
+.hbp small.cl.ok::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#3ecf7a;margin-right:5px;vertical-align:1px}.hbp small.cl.warn{color:#ffb547}
+.m2form{display:contents}
 #title .tiles.t4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .tile .tic{position:relative}
 .tlive{position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);white-space:nowrap;font:700 12px var(--ft);font-style:normal;color:var(--ok)}

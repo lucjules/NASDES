@@ -49,9 +49,9 @@ async function comptes(br, port) {
   /* créer un compte */
   const A = await L.open(br, Q, OPTS);
   await A.page.evaluate(() => Game.showM2('signup')); await sleep(150);
-  await A.page.fill('#m2Name', 'Ana Pilote'); await A.page.fill('#m2Pass', 'abc'); await A.page.fill('#m2Pass2', 'abc'); await A.page.click('[data-m="create"]'); await sleep(200);
+  await A.page.fill('#m2Name', 'Ana Pilote'); await A.page.fill('#m2Pass', 'abc'); await A.page.click('[data-m="create"]'); await sleep(200);
   ok(await A.page.evaluate(() => !Online.me) && /6/.test(await m2Msg(A)), 'mot de passe trop court refusé');
-  await A.page.fill('#m2Pass', 'motdepasse'); await A.page.fill('#m2Pass2', 'motdepasse'); await A.page.press('#m2Pass2', 'Enter'); await sleep(900);
+  await A.page.click('[data-m="eye:m2Pass"]'); ok(await A.page.evaluate(() => document.getElementById('m2Pass').type === 'text'), 'œil : le mot de passe se montre (un seul champ, plus de confirmation)'); await A.page.fill('#m2Pass', 'motdepasse'); await A.page.press('#m2Pass', 'Enter'); await sleep(900);
   const resc = await A.page.evaluate(() => { const e = document.querySelector('#m2Resc'); return e ? e.textContent : ''; });
   ok(/^[A-HJ-NP-Z2-9]{4}(-[A-HJ-NP-Z2-9]{4}){3}$/.test(resc), 'compte créé (touche Entrée), code de secours montré (' + resc.length + ' caractères)');
   ok(await A.page.evaluate(() => Online.me && Online.me.acc === 1 && Online.me.rev === 1 && Online.me.auto === 1), 'la partie de l\'appareil est dans le compte, envoi automatique');
@@ -80,7 +80,7 @@ async function comptes(br, port) {
   await A.page.click('[data-m="pushf"]'); await sleep(600);
   ok((await db(port)).saves[0].rev === 3, 'remplacement forcé (version 3 en ligne)');
   /* mot de passe changé, nouveau code de secours */
-  await A.page.click('[data-m="ask:pass"]'); await A.page.fill('#m2Old', 'motdepasse'); await A.page.fill('#m2New', 'nouveau123'); await A.page.fill('#m2New2', 'nouveau123'); await A.page.click('[data-m="pset"]'); await sleep(600);
+  await A.page.click('[data-m="ask:pass"]'); await A.page.fill('#m2Old', 'motdepasse'); await A.page.fill('#m2New', 'nouveau123'); await A.page.click('[data-m="pset"]'); await sleep(600);
   ok(!(await A.page.evaluate(() => document.querySelector('#m2 .olmsg.bad'))), 'mot de passe changé');
   /* déconnexion : le pseudo reste comme invité ; l'autre appareil reste connecté */
   await A.page.click('[data-m="logout"]'); await sleep(600);
@@ -89,7 +89,7 @@ async function comptes(br, port) {
   /* mot de passe oublié : le code de secours (minuscules, sans tirets) */
   const C = await L.open(br, Q, OPTS);
   await C.page.evaluate(() => Game.showM2('login')); await C.page.click('[data-m="go:rescue"]'); await sleep(150);
-  await C.page.fill('#m2RName', 'Ana P'); await C.page.fill('#m2RCode', resc.toLowerCase().replace(/-/g, '')); await C.page.fill('#m2RPass', 'troisieme'); await C.page.fill('#m2RPass2', 'troisieme');
+  await C.page.fill('#m2RName', 'Ana P'); await C.page.fill('#m2RCode', resc.toLowerCase().replace(/-/g, '')); await C.page.fill('#m2RPass', 'troisieme');
   await C.page.click('[data-m="rgo"]'); await sleep(800);
   const resc2 = await C.page.evaluate(() => { const e = document.querySelector('#m2Resc'); return e ? e.textContent : ''; });
   ok(resc2 && resc2 !== resc && await C.page.evaluate(() => Online.me && Online.me.acc === 1), 'compte rendu par le code de secours, nouveau code montré');
@@ -104,7 +104,7 @@ async function comptes(br, port) {
   ok(await E.page.evaluate(() => Online.me && Online.me.name === 'Vieux Loup' && !Online.me.acc && Game.m2Scr === 'account'), 'ancien pilote retrouvé avec son code personnel');
   await E.page.click('[data-m="go:signup"]'); await sleep(150);
   ok(await E.page.evaluate(() => document.querySelector('#m2Name').value === 'Vieux Loup'), 'ajouter un mot de passe : pseudo déjà rempli');
-  await E.page.fill('#m2Pass', 'loupgarou'); await E.page.fill('#m2Pass2', 'loupgarou'); await E.page.click('[data-m="create"]'); await sleep(800);
+  await E.page.fill('#m2Pass', 'loupgarou'); await E.page.click('[data-m="create"]'); await sleep(800);
   { const d = await db(port); ok(d.players.length === 2 && await E.page.evaluate(() => Online.me.acc === 1), 'l\'ancien pilote est devenu un compte (pas de nouveau pilote)'); }
   /* supprimer le compte : mot de passe demandé */
   await E.page.click('[data-m="noted"]'); await sleep(200);

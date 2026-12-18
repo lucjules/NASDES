@@ -56,6 +56,8 @@ const diff = (a, b, p, out) => {
     /* R11 : gants (glv, gst) ajoutés à la livrée, à leur valeur par défaut, absents de la v3 ; une autre valeur reste une différence */
     const P11 = { glv: -1, gst: 0 }, sp = strip.meta && strip.meta.paint, rp = ref.meta && ref.meta.paint;
     if (sp) for (const [k, d] of Object.entries(P11)) if (!(rp && k in rp) && sp[k] === d) delete sp[k];
+    /* chantier 1 : volumes en pourcentage (curseurs) ; l'ancien cran 0 à 3 devient 0, 30, 60 ou 100 % */
+    { const VO = ['vol', 'veng', 'vfx', 'vmus', 'vvoice'], ro = ref.opt || {}; for (const k of VO) if (strip.opt && k in strip.opt && k in ro && typeof ro[k] === 'number' && ro[k] <= 3 && strip.opt[k] === [0, 30, 60, 100][ro[k]]) ro[k] = strip.opt[k]; if (strip.opt) delete strip.opt.vv; }
     /* la v3 de référence : la même sauvegarde lue puis exportée par l'ancienne version */
     pb.push(...diff(strip, ref, 'sans perte', []));
     for (const [i, c] of r.ex.careers.entries()) {

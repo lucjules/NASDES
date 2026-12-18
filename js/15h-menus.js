@@ -80,8 +80,8 @@ const SET_GROUPS = [
 const SET_REGROUP = {
   race: ['skill', 'phys', 'weather', 'disc', 'track', 'laps', 'formation', 'qualy', 'qualyFmt', 'redflag', 'limits', 'ballast', 'revgrid', 'teamOrders', 'aiAdapt', 'chaos', 'stages', 'dmg', 'coach'],
   drive: ['pitmode', 'pitgame', 'assist', 'hint', 'gearbox', 'clutch', 'autogas', 'cam', 'mirror'],
-  gfx: ['quality', 'r2', 'draw', 'fpsCap', 'battery', 'showFps', 'fxBlur', 'fxDof', 'fxVig', 'fxGrade', 'fxBloom'],
-  snd: ['sfx', 'vol', 'veng', 'vfx', 'vmus', 'vvoice', 'vrate', 'racemusic', 'station', 'radio', 'chat', 'cast', 'music'],
+  gfx: ['quality', 'draw', 'fpsCap', 'battery', 'showFps', 'sfx', 'fxBlur', 'fxDof', 'fxVig', 'fxGrade', 'fxBloom'],
+  snd: ['vol', 'veng', 'vfx', 'vmus', 'vvoice', 'vrate', 'racemusic', 'station', 'radio', 'chat', 'cast', 'music'],
   hud: ['lang', 'units', 'hud', 'map', 'tower', 'twGap', 'spot', 'delta', 'tyres', 'carmap', 'relative', 'tvintro', 'tvgfx', 'tvcam', 'irep'],
   acc: ['cb', 'txt', 'motion', 'onehand'],
   ctrl: ['vib']
@@ -186,7 +186,7 @@ Object.assign(Game, {
       h = this.optRows(['drive']) + '<h3 class="sech">' + T('AIDE') + '</h3>' +
         '<div class="srow"><div class="sl"><b>' + T('Comment jouer') + '</b><small>' + T('Commandes, règles de course, stands, carrière') + '</small></div><div class="chips"><div class="chip" data-sa="how" role="button">' + T('Ouvrir ▸') + '</div><div class="chip" data-sa="tuto" role="button">' + T('Tutoriel ▸') + '</div></div></div>';
     } else if (this.setGroup === 'gfx') {
-      h = this.optRows(['gfx']) + this.benchRow();
+      h = this.optRows(['gfx']) + (Gfx.conf(this.profile.opt).look < 3 ? '<div class="note">' + T('Effets d\'image (flou de vitesse, profondeur de champ, halo…) : ils se règlent en Hyper et Hyper Max, les seuls niveaux qui les calculent.') + '</div>' : '') + this.benchRow();
       if (document.fullscreenEnabled || document.webkitFullscreenEnabled) h += '<div class="srow"><div class="sl"><b>' + T('Plein écran') + '</b></div><div class="chips"><div class="chip" data-sa="fs" role="button">' + T('Basculer') + '</div></div></div>';
     } else h = this.optRows([this.setGroup]);
     $('setRows').innerHTML = h;
@@ -220,7 +220,7 @@ Object.assign(Game, {
   wipeAll() {
     this.root = Save.wipe(); this.linkCareer(); this.setMode('quick'); this.gridMode = null;
     Input.setKeys(Save.keys); for (const k of ['steer', 'gas', 'brake']) delete Input.padMap[k];
-    this.applyUpgrades(this.player); this.applyOptions(); this.applyPaint && this.applyPaint(); Sound.setVolume(VOLUMES[Save.opt.vol]);
+    this.applyUpgrades(this.player); this.applyOptions(); this.applyPaint && this.applyPaint(); Sound.setVolume(volOf(Save.opt.vol, 60));
     this.persist(); this.renderSettings(); this.toast(T('Tout a été effacé'), 2000);
   },
   slotMsg(t) { const m = $('slMsg'); if (m) m.textContent = t; else if (t) this.toast(t, 2600); },

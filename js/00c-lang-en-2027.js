@@ -630,4 +630,12 @@ Object.assign(I18N.en, {
   "Affichage interrompu": "Display interrupted",
   "La carte graphique s'est réinitialisée. La course est en pause ; l'image revient d'elle-même dans un instant. Sinon, recharge la page.": "The graphics card was reset. The race is paused; the picture will come back by itself in a moment. If it doesn't, reload the page.",
   "Boulangerie Fournier": "Fournier Bakery",
+  "Volume général": "Master volume",
+  "Flou de vitesse": "Motion blur",
+  "Profondeur de champ": "Depth of field",
+  "Vignettage": "Vignette",
+  "Étalonnage des couleurs": "Colour grading",
+  "Halo des lumières": "Light bloom",
+  "Un léger halo autour du soleil, des reflets et des phares.": "A soft glow around the sun, reflections and headlights.",
+  "Effets d'image (flou de vitesse, profondeur de champ, halo…) : ils se règlent en Hyper et Hyper Max, les seuls niveaux qui les calculent.": "Image effects (motion blur, depth of field, bloom…) can be set in Hyper and Hyper Max, the only levels that render them.",
 });

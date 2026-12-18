@@ -64,9 +64,9 @@ async function partA(br) {
   if (s.cur !== '#tCont' || !s.navf) fail('accueil : premier appui → ' + s.cur + (s.navf ? '' : ' (contour absent)'));
   if (!s.hon || !/kbd/.test(s.hints)) fail('accueil : rappel des commandes au clavier absent');
   say('  accueil : focus sur « Continuer », contour visible, rappel « ' + s.hints.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() + ' »');
-  /* accueil : 4 tuiles et l'éditeur ; « Jouer seul » : ses 5 tuiles et les anciens chapitres (Échap ramène à ce menu) */
+  /* accueil : 4 tuiles et l'éditeur ; « Jouer seul » : ses 5 tuiles (Échap ramène à ce menu ; les anciens chapitres ne sont plus proposés) */
   const TILES = [['#tSolo', 'solo'], ['#tMulti', 'm2'], ['#tGar', 'panel'], ['#tSettings', 'settings'], ['#tEditor', 'ced']];
-  const SOLO = [['#tStory', 'careers'], ['#tQuick', 'quick'], ['#tTT', 'quick'], ['#tChal', 'quick'], ['#tChamp', 'quick'], ['#tOld', 'quick']];
+  const SOLO = [['#tStory', 'careers'], ['#tQuick', 'quick'], ['#tTT', 'quick'], ['#tChal', 'quick'], ['#tChamp', 'quick']];
   const got = [];
   const tiles = async (list, home, homeName) => {
     for (const [sel, scr] of list) {
