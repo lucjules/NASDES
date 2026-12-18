@@ -678,4 +678,12 @@ Object.assign(I18N.en, {
   "Écran multifonction": "Multi-function display",
   "touche ★ pour suivre": "tap ★ to follow",
   "Touche ‹ › pour régler · ★ pour suivre l'ingénieur · ✕ pour fermer": "Tap ‹ › to adjust · ★ to follow the engineer · ✕ to close",
+  "Écurie {n}": "{n} Racing",
+  "SAISON {s}": "SEASON {s}",
+  "BILAN DE LA SAISON": "SEASON REVIEW",
+  "PROCHAINE COURSE": "NEXT RACE",
+  "MANCHE {a}/{b}": "ROUND {a}/{b}",
+  "{p} pts": "{p} pts",
+  "DERNIÈRE COURSE RAPIDE": "LAST QUICK RACE",
+  "Lance une carrière : ton écurie t'attend ici.": "Start a career: your team is waiting for you here.",
 });
