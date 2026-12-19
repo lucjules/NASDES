@@ -126,7 +126,7 @@ function standsClear(O) {
 }
 /* bacs à gravier à l'extérieur des virages des circuits routiers (avant : de l'herbe partout, sans terre ni gravier) :
    [s début, s fin, latéral min, latéral max]. Ils ralentissent fort (05-car.js : surface 3) */
-const GRAVEL_THEMES = new Set(['city', 'urban', 'port', 'riviera', 'driftzone', 'scrap', 'stadium', 'bowl', 'ice', 'quarry', 'rx', 'fair', 'old', 'friday', 'giant', 'town', 'ring', 'brick']);
+const GRAVEL_THEMES = new Set(['city', 'urban', 'port', 'riviera', 'driftzone', 'scrap', 'stadium', 'bowl', 'ice', 'quarry', 'rx', 'ombre', 'fair', 'old', 'friday', 'giant', 'town', 'ring', 'brick']);
 function gravelZones(O) {
   const d = O.def, out = []; if (!d || !d.segs || d.rails || d.bankDeg >= 3 || O.dirt || d.surface === 'ice' || d.mixed || O.cross || GRAVEL_THEMES.has(d.theme)) return out;
   const AO = d.apronOuter || 0;

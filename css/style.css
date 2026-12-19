@@ -307,6 +307,16 @@ body.calib #touch{visibility:visible!important}
 .rpBar{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
 .rpBar .btn{margin:0;min-width:44px}
 .rpBar input[type=range]{flex:1 1 160px;max-width:520px;accent-color:var(--accent)}
+/* ralenti : repères des temps forts sous la barre de lecture (repris du lot 13) ; le curseur du range fait ~16 px, d'où les 8 px de chaque côté */
+#rpTrack{position:relative;flex:1 1 160px;max-width:520px;display:flex;align-items:center}
+#rpTrack input[type=range]{flex:1 1 auto;max-width:none;width:100%}
+#rpMarks{position:absolute;left:8px;right:8px;bottom:-7px;height:9px;pointer-events:none}
+#rpMarks i{position:absolute;top:0;width:5px;height:9px;margin-left:-2.5px;border-radius:2px;background:#ffd23f;pointer-events:auto;cursor:pointer;box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+#rpMarks i.k-crash,#rpMarks i.k-contact{background:#ff5a4f}
+#rpMarks i.k-pass{background:#58b4ff}
+#rpMarks i.k-record,#rpMarks i.k-fl{background:#c08bff}
+#rpMarks i.k-close,#rpMarks i.k-start{background:#5fe08a}
+#rpMarks i.cur{height:13px;top:-2px;box-shadow:0 0 0 2px #fff}
 body.replay #hud,body.replay #touch,body.replay #flagFrame,body.replay #banner,body.replay #cash,body.replay #help,body.replay #assistTag,body.replay #warn,body.replay #results,body.replay #pause,body.replay #mirror,body.replay #toast,
 body.photo #hud,body.photo #touch,body.photo #flagFrame,body.photo #banner,body.photo #cash,body.photo #help,body.photo #assistTag,body.photo #warn,body.photo #results,body.photo #pause,body.photo #mirror,body.photo #toast{display:none!important}
 body.photo #replay{display:none}
@@ -1323,7 +1333,7 @@ body.resopen #tvg,body.resopen #tvPit,body.resopen #tvFlag,body.resopen #relativ
 #hlCap i{width:4px;height:16px;border-radius:2px;display:inline-block;vertical-align:-2px;margin-right:2px}#hlCap small{font-weight:800;opacity:.75;margin-right:2px}#hlCap em{font-style:normal;opacity:.7}#hlCap b{font-variant-numeric:tabular-nums}
 body:not(.replay) #hlCap,body.photo #hlCap{display:none!important}
 body.replay #navHints{display:none!important}          /* R10 : le rappel des commandes recouvrait la barre du replay */
-body.summary #rpSeek,body.summary #rpSpeed,body.irq #rpSeek,body.irq #rpSpeed,body.irq #rpPrev,body.irq #rpNext,body.irq #rpCam{display:none}
+body.summary #rpTrack,body.summary #rpSpeed,body.summary #rpMkPrev,body.summary #rpMkNext,body.irq #rpTrack,body.irq #rpSpeed,body.irq #rpMkPrev,body.irq #rpMkNext,body.irq #rpPrev,body.irq #rpNext,body.irq #rpCam{display:none}
 #hlAsk{position:fixed;right:max(14px,env(safe-area-inset-right));top:38%;z-index:25;display:none;align-items:center;gap:10px;padding:0 12px 0 0;color:#fff;font-size:14px;background:rgba(6,10,22,.9);border:1px solid rgba(255,210,63,.55);border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.4);cursor:pointer;animation:tvIn .3s ease-out}
 #hlAsk.on{display:flex}#hlAsk u{text-decoration:none;align-self:stretch;display:flex;align-items:center;padding:8px 10px;font:800 13px var(--fd);letter-spacing:.06em;background:#ff4d4f;color:#fff;border-radius:5px 0 0 5px}
 #hlAsk b{font:800 12px var(--fd);letter-spacing:.06em;color:#0b1020;background:var(--y,#ffd23f);padding:4px 8px;border-radius:4px}

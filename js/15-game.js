@@ -128,10 +128,17 @@ const Game = {
     tap('qySkip', () => Qualy.finish(this, true)); tap('qrGo', () => Qualy.go(this));
     tap('btnGup', () => this.shiftGear(1)); tap('btnGdn', () => this.shiftGear(-1));
     tap('btnReplay', () => this.openReplay()); tap('btnPausePhoto', () => this.openPhoto(this.player));
-    tap('rpPlay', () => this.replayPlay()); tap('rpSpeed', () => this.replaySpeed()); tap('rpCam', () => this.replayCam()); tap('rpPrev', () => this.replayFocus(-1)); tap('rpNext', () => this.replayFocus(1));
+    tap('rpPlay', () => this.replayPlay()); tap('rpSpeed', () => this.replaySpeed()); tap('rpCam', () => this.replayCam()); tap('rpPrev', () => this.replayFocus(-1)); tap('rpNext', () => this.replayFocus(1)); tap('rpMkPrev', () => this.replayMark(-1)); tap('rpMkNext', () => this.replayMark(1));
     tap('rpPhoto', () => this.openPhoto(Replay.P.fcar || this.player)); tap('rpClose', () => this.closeReplay());
     $('resGains').addEventListener('pointerdown', (e) => { const x = e.target.closest ? e.target.closest('[data-hl]') : null; if (!x) return; e.preventDefault(); e.stopPropagation(); if (x.dataset.hl === 'sum') this.openSummary(); else this.openMoment(x.dataset.hl); });          // R10 : résumé et temps forts
     tap('phPrev', () => this.photoTarget(-1)); tap('phNext', () => this.photoTarget(1)); tap('phShot', () => { Photo.shot = true; }); tap('phClose', () => this.closePhoto());
+    $('rpMarks').addEventListener('pointerdown', (e) => { const x = e.target.closest ? e.target.closest('[data-i]') : null; if (!x) return; e.preventDefault(); e.stopPropagation(); this.replayGoMark(+x.dataset.i); });
+    /* replay complet au clavier : « [ » « ] » repère précédent / suivant, « , » « . » plus lent / plus vite (e.key : la touche telle qu'imprimée, AZERTY compris) */
+    document.addEventListener('keydown', (e) => {
+      if (!Replay.on.v || Photo.on || Replay.P.clips || e.ctrlKey || e.metaKey || e.altKey || (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.nodeName) && e.target.type !== 'range')) return;
+      const k = { '[': () => this.replayMark(-1), ']': () => this.replayMark(1), ',': () => this.replaySpeed(-1), '.': () => this.replaySpeed(1) }[e.key];
+      if (k && !this._irq) { e.preventDefault(); k(); }
+    });
     { const sk = $('rpSeek'); sk.addEventListener('pointerdown', () => { this._seeking = true; }); sk.addEventListener('pointerup', () => { this._seeking = false; }); sk.addEventListener('change', () => { this._seeking = false; });
       sk.addEventListener('input', () => Replay.seek(sk.value / 1000 * Replay.length, this));
       $('phFov').addEventListener('input', (e) => { Photo.fov = +e.target.value; }); }
@@ -1593,7 +1600,7 @@ const Game = {
     this._irq = irq ? this.carSnap() : null;
     if (!Replay.start(this, clips, irq)) { this._irq = null; if (!irq) $('results').classList.add('on'); return false; }
     document.body.classList.add('replay'); document.body.classList.toggle('summary', !!clips); document.body.classList.toggle('irq', irq);
-    $('replay').classList.add('on'); Sound.hold(true); this._rpT = 0; this._rpEnd = 0; this.updateReplayUi(1, true); return true;
+    $('replay').classList.add('on'); Sound.hold(true); this._rpT = 0; this._rpEnd = 0; this.replayMarks(); this.updateReplayUi(1, true); return true;
   },
   openSummary() { return this.openReplay(Moments.plan(this)); },
   /* un temps fort de la liste des résultats : le replay complet, caméra de bord de piste, quelques secondes avant */
@@ -1618,7 +1625,50 @@ const Game = {
     if (!silent && this.race.state === 'finished') $('results').classList.add('on');
   },
   replayPlay() { const P = Replay.P; if (P.clips && P.done) { Replay.clipGo(this, 0); this.updateReplayUi(1, true); return; } if (!P.playing && P.t >= Replay.length - 0.01) Replay.seek(0, this); P.playing = !P.playing; this.updateReplayUi(1, true); },
-  replaySpeed() { const S = [0.25, 0.5, 1, 2, 4], P = Replay.P, i = S.indexOf(P.speed); P.speed = S[(i + 1) % S.length]; this.updateReplayUi(1, true); },
+  /* vitesses de 0,1× à 8× (repris du lot 13 ; avant : 0,25× à 4×) ; d = -1 / +1 depuis le clavier (« , » et « . ») s'arrête aux bouts, le bouton fait le tour */
+  replaySpeed(d) {
+    const S = [0.1, 0.25, 0.5, 1, 2, 4, 8], P = Replay.P; let i = S.indexOf(P.speed); if (i < 0) i = 3;
+    P.speed = S[d ? clamp(i + d, 0, S.length - 1) : (i + 1) % S.length]; this.updateReplayUi(1, true);
+  },
+  /* repères des temps forts sous la barre de lecture (repris du lot 13, branché sur les temps forts R10) : seulement dans le replay complet
+     (le résumé et le ralenti instantané ont leurs extraits). Les plus importants d'abord (accident, changement en tête, arrivée serrée…,
+     ceux du joueur avant les autres), au moins 4 s entre deux repères : au départ, trente dépassements en dix secondes ne font qu'un repère */
+  replayMarks() {
+    const box = $('rpMarks'), P = Replay.P, L = Replay.length; this._rpMk = [];
+    if (!P.clips && !this._irq && L > 1 && typeof Moments !== 'undefined') {
+      const PRI = { crash: 9, lead: 8, close: 7, finish: 6, record: 5, start: 5, pass: 4, fl: 3, contact: 2 }, inb = (m) => m.t - Replay.base >= 0 && m.t - Replay.base <= L;
+      const c = Moments.list.filter((m) => inb(m) && PRI[m.k]).sort((a, b) => (PRI[b.k] - PRI[a.k]) || ((b.me ? 1 : 0) - (a.me ? 1 : 0)) || (b.sc || 0) - (a.sc || 0)), out = [];
+      for (const m of c) { if (out.length >= 24) break; if (!out.some((o) => Math.abs(o.t - m.t) < (Moments.MUST[o.k] && Moments.MUST[m.k] ? 1.5 : 4))) out.push(m); }
+      this._rpMk = out.sort((a, b) => a.t - b.t);
+    }
+    box.innerHTML = this._rpMk.map((m, i) => '<i class="k-' + m.k + '" data-i="' + i + '" style="left:' + (clamp((m.t - Replay.base) / Math.max(0.001, L), 0, 1) * 100).toFixed(2) + '%"></i>').join('');
+    this._rpCur = -2; this._rpGo = -1;
+  },
+  /* repère en cours : celui où l'on vient de sauter tant qu'on est dans sa fenêtre (les fenêtres de deux repères proches se chevauchent),
+     sinon, parmi ceux dont la fenêtre contient l'instant, le plus proche du temps fort lui-même ; -1 s'il n'y en a pas */
+  replayCurMark() {
+    const M = this._rpMk || [], t = Replay.P.t, inW = (i) => { const m = M[i], w = Moments.WIN[m.k], d = m.t - Replay.base - t; return d <= w[0] + 0.5 && d >= -w[1] - 1; };
+    if (this._rpGo >= 0 && this._rpGo < M.length && inW(this._rpGo)) return this._rpGo;
+    let cur = -1, bd = Infinity;
+    for (let i = 0; i < M.length; i++) if (inW(i)) { const d = Math.abs(M[i].t - Replay.base - t); if (d < bd) { bd = d; cur = i; } }
+    return cur;
+  },
+  /* aller au repère : quelques secondes avant le temps fort (fenêtre de 15zzi), la voiture concernée suivie ; la caméra choisie ne change pas */
+  replayGoMark(i) {
+    const m = this._rpMk && this._rpMk[i]; if (!m || !Replay.on.v || Replay.P.clips) return;
+    const P = Replay.P; if (m.a != null && this.cars[m.a] && !this.cars[m.a].gone) P.focus = m.a;
+    Replay.seek(Math.max(0, m.t - Replay.base - Moments.WIN[m.k][0]), this); P.playing = true; this._rpGo = i; this.updateReplayUi(1, true);
+  },
+  /* repère précédent / suivant (boutons ◀ ★ / ★ ▶, touches « [ » et « ] »), comptés depuis le repère en cours ; hors de tout repère,
+     depuis l'instant affiché. En arrière, un repère commencé depuis plus de 1,5 s est d'abord repris à son début (comme une piste audio) */
+  replayMark(d) {
+    const M = this._rpMk || [], t = Replay.P.t, at = (m) => m.t - Replay.base; if (!M.length) return;
+    const cur = this.replayCurMark(); let i;
+    if (cur >= 0) i = d > 0 ? cur + 1 : (t > Math.max(0, at(M[cur]) - Moments.WIN[M[cur].k][0]) + 1.5 ? cur : cur - 1);
+    else if (d > 0) { i = M.findIndex((m) => at(m) > t); if (i < 0) i = M.length; }
+    else { i = -1; for (let k = M.length - 1; k >= 0; k--) if (at(M[k]) < t) { i = k; break; } }
+    this.replayGoMark(clamp(i, 0, M.length - 1));
+  },
   replayCam() { const P = Replay.P; P.cam = (P.cam + 1) % 4; this.updateReplayUi(1, true); Replay.seek(P.t, this); },
   replayFocus(d) {
     if (Replay.P.clips) { const P = Replay.P; Replay.clipGo(this, clamp(P.ci + d, 0, P.clips.length - 1)); this._rpEnd = 0; this.updateReplayUi(1, true); return; }          // R10 : résumé, extrait précédent / suivant
@@ -1629,11 +1679,17 @@ const Game = {
     this._rpT = (this._rpT || 0) + dt; if (this._rpT < 0.12 && !force) return; this._rpT = 0;
     const P = Replay.P, L = Replay.length, set = (id, v) => { const el = $(id); if (el._v !== v) { el._v = v; el.textContent = v; } };
     if (!this._seeking) { const v = String(Math.round(P.t / Math.max(0.001, L) * 1000)); if ($('rpSeek').value !== v) $('rpSeek').value = v; }
-    set('rpPlay', P.playing ? T('PAUSER') : T('LECTURE')); set('rpSpeed', (P.speed < 1 ? P.speed : P.speed.toFixed(0)) + '×');
+    set('rpPlay', P.playing ? T('PAUSER') : T('LECTURE')); set('rpSpeed', String(P.speed).replace('.', typeof I18N !== 'undefined' && I18N.lang === 'en' ? '.' : ',') + '×');          // 0,1× en français
     set('rpCam', T('CAMÉRA : {n}', { n: T(['AUTO', 'POURSUITE', 'TV', 'HÉLICO'][P.cam]) }));
     const f = P.fcar || this.player;
     if (P.clips) set('rpInfo', ' · ' + (P.keep ? T('RALENTI') : T('RÉSUMÉ') + ' ' + (P.ci + 1) + '/' + P.clips.length) + ' · #' + f.num + ' ' + f.name);
-    else set('rpInfo', ' · ' + fmtTime(P.t) + ' / ' + fmtTime(L) + ' · #' + f.num + ' ' + f.name);
+    else {
+      /* repère en cours (de quelques secondes avant à un peu après le temps fort) : allumé sur la barre, nommé dans la ligne d'info */
+      const M = this._rpMk || [], cur = this.replayCurMark();
+      if (cur !== this._rpCur) { const box = $('rpMarks'), o = box.querySelector('.cur'), n = cur >= 0 ? box.children[cur] : null; if (o) o.classList.remove('cur'); if (n) n.classList.add('cur'); this._rpCur = cur; }
+      const ln = cur >= 0 ? Moments.line(this, M[cur]) : null;
+      set('rpInfo', ' · ' + fmtTime(P.t) + ' / ' + fmtTime(L) + ' · ' + (ln ? '★ ' + ln.what + (ln.who ? ' : ' + ln.who : '') : '#' + f.num + ' ' + f.name));
+    }
   },
 
   openPhoto(car) {

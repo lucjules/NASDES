@@ -15,9 +15,11 @@ function makeBannerTexture() {
     g.fillStyle = (i + j) & 1 ? '#fff' : '#111';
     g.fillRect(j * cs, i * cs, cs, cs); g.fillRect(1024 - (j + 1) * cs, i * cs, cs, cs);
   }
-  g.fillStyle = '#ffd23f'; g.font = 'italic 900 78px "Arial Black",Impact,Arial,sans-serif';
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(CFG.brand.name + '  SPEEDWAY', 512, 68);
+  /* le portique porte le nom du lieu, traduit (repris du lot 12) ; un circuit sans lieu (éditeur…) garde « OVALIA SPEEDWAY » */
+  const d = typeof Track !== 'undefined' && Track.def, txt = d && d.theme && d.name ? T(d.name).toUpperCase() : CFG.brand.name + '  SPEEDWAY';
+  let px = 78; g.textAlign = 'center'; g.textBaseline = 'middle';
+  do { g.font = 'italic 900 ' + px + 'px "Arial Black",Impact,Arial,sans-serif'; if (g.measureText(txt).width <= 860) break; px -= 4; } while (px > 30);
+  g.fillStyle = '#ffd23f'; g.fillText(txt, 512, 68);
   return AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
 }
 

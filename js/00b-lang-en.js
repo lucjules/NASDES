@@ -2226,3 +2226,22 @@ Object.assign(I18N.en, {
   'Circuit des Remparts': 'Ramparts Circuit', 'Grand Prix des Remparts': 'Ramparts Grand Prix',
   'Autour de la vieille ville · murs partout, montée vers la citadelle': 'Around the old town · walls everywhere, a climb to the citadel'
 });
+
+/* lieux des circuits (15zzzb-lieux.js, repris du lot 12) : noms des 12 circuits d'origine, portique, tour des juges */
+Object.assign(I18N.en, {
+  'Short track du Pré-Fleuri': 'Pré-Fleuri Short Track',
+  'Ovale des Grands-Champs': 'Grands-Champs Oval',
+  'Ovale des Grands-Champs (chicane)': 'Grands-Champs Oval (chicane)',
+  'Speedway des Hautes-Terres': 'Hautes-Terres Speedway',
+  'Tri-ovale des Trois-Croix': 'Trois-Croix Tri-Oval',
+  'Roval de Bel-Air': 'Bel-Air Roval',
+  'Roval de Bel-Air (intérieur)': 'Bel-Air Roval (infield)',
+  'Terre battue des Saules': 'Willows Dirt Track',
+  'Le Huit de la Foire': 'Fairground Figure Eight',
+  'Circuit des Collines': 'Hills Circuit',
+  'Circuit des Collines (court)': 'Hills Circuit (short)',
+  'Circuit des Collines (long)': 'Hills Circuit (long)',
+  'JUGES': 'JUDGES'
+});
+/* ralenti : repères des temps forts (15-game.js, repris du lot 13) */
+Object.assign(I18N.en, { 'Temps fort précédent': 'Previous highlight', 'Temps fort suivant': 'Next highlight' });
