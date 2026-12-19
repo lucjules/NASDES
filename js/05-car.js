@@ -279,6 +279,7 @@ function stepCar(car, h) {
   let surf = Track.surfaceAt(pj.lat);
   if (surf === 2 && Track.inPit(pj.s, pj.lat)) surf = 0;     // dalle des stands
   else if (surf === 2 && Track.gravelAt && Track.gravelAt(pj.s, pj.lat)) surf = 3;          // bac à gravier : on s'y enfonce et on ralentit fort
+  else if (surf === 2 && Track.def.rails && Barriers.runoff(pj.s, pj.lat) === 1) surf = 1;          // dégagement en asphalte (rambardes variables) : adhérence du bas-côté
   car.surface = surf;
   const gripK = surf === 0 ? 1 : surf === 1 ? PH.gripApron : surf === 3 ? PH.gripGrass * 0.85 : PH.gripGrass;
   const pf = carPerf(car), vMax = pf.vMax, accel = pf.accel, grip = pf.grip * gripK;

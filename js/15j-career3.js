@@ -31,7 +31,7 @@ Object.assign(Game, {
     $('ncCats').innerHTML = CATEGORIES.filter((k) => !k.fun).map((k) => {          // les catégories fun : course rapide seulement
       const ok = Save.unlocked(k.id), play = catPlayable(k), [a, b] = CatCareer.progress(meta, k.id);
       const tail = !ok ? '<span class="ncprog"><i style="width:' + Math.round(100 * a / b) + '%"></i></span><small class="ncp">' + a + ' / ' + b + '</small>' : !play ? '<small class="ncp">' + T('Arrive avec le nouveau contenu') + '</small>' : '<small class="ncp">' + T('{n} manches · {d}', { n: CAT_SEASON[k.id].races, d: T(DISC[k.disc].name) }) + '</small>';
-      return '<div class="nccat' + (n.cat === k.id ? ' on' : '') + (play ? '' : ' off') + '" style="--cc:' + k.col + '"' + (play ? ' data-nc="cat:' + k.id + '" role="button"' : ' aria-disabled="true"') + '><b>' + (ok ? '' : ICON.lock) + escH(T(k.name)) + '</b><span>' + escH(T(ok ? k.desc : k.cond)) + '</span>' + tail + '</div>';
+      return '<div class="nccat' + (n.cat === k.id ? ' on' : '') + (play ? '' : ' off') + '" style="--cc:' + k.col + '"' + (play ? ' data-nc="cat:' + k.id + '" role="button"' : ' aria-disabled="true"') + '><b>' + catLogo(k.id) + (ok ? '' : ICON.lock) + escH(T(k.name)) + '</b><span>' + escH(T(ok ? k.desc : k.cond)) + '</span>' + tail + '</div>';
     }).join('');
     if (!this._ncDrawn) { this._ncDrawn = true; this.renderDriverForm(); }
     const seg = (key, list, cur) => '<div class="qchips">' + list.map(([v, t]) => '<div class="chip' + (v === cur ? ' on' : '') + '" data-nc="' + key + ':' + v + '" role="button">' + t + '</div>').join('') + '</div>';
@@ -69,7 +69,7 @@ Object.assign(Game, {
   /* ---------- QG en onglets ---------- */
   renderHub() {
     const cr = this.career, C = CFG.career, dv = C.divs[cr.div] || C.divs[0], k = CAT[cr.cat] || CAT.stock;
-    $('hubTitle').innerHTML = '<span style="color:' + dv.col + '">' + escH(T(dv.name)) + '</span> <span class="hcat">' + escH(T(k.name)) + '</span>';
+    $('hubTitle').innerHTML = '<span style="color:' + dv.col + '">' + escH(T(dv.name)) + '</span> <span class="hcat">' + catLogo(k.id, 'sm') + escH(T(k.name)) + '</span>';
     $('hubSub').textContent = T('Saison {s} · manche {a}/{b} · niveau {l}', { s: cr.season, a: Math.min(cr.round + 1, Career.races(cr)), b: Career.races(cr), l: cr.skill }) + (cr.sid > 1 ? ' · ' + T('{n}e saison ici', { n: cr.sid }) : '');
     $('hubMoney').innerHTML = fmtMoney(cr.money) + (cr.debt ? '<small class="neg">' + T('dette {m}', { m: fmtMoney(cr.debt) }) + '</small>' : '');
     const n = Career2.unread(cr);

@@ -9,7 +9,8 @@
    C. Joueur lent : éliminé en Q1, écran « Éliminé », la suite simulée (3 parties), le joueur classé parmi les éliminés de Q1.
    D. PASSER : sans temps en Q1, qualifications passées (place au milieu de la grille) ; avec un temps, la partie se termine.
    E. En anglais : textes du bandeau traduits, aucune clé de qualification sans traduction.
-   Usage : node tools/harness/qualifs.js [--skip=A,B,C,D,E] [--cats=gp,stock] [--shots=dossier] */
+   F. Départ lancé : sur chaque circuit (4 séries), 2,5 s sans aucune commande après l'apparition : la voiture reste en piste, intacte.
+   Usage : node tools/harness/qualifs.js [--skip=A,B,C,D,E,F] [--cats=gp,stock] [--shots=dossier] */
 const fs = require('fs');
 const path = require('path');
 const L = require('./lib.js');
@@ -34,14 +35,14 @@ const PAGE = () => {
     reset() { this.st = { segs: [], breaks: 0, brkTxt: [], laps: {}, cls: new Set(), cut: false, ko: false, run: false, err: null, maxSecs: 0 }; },
     /* sec secondes de jeu ; s'arrête à l'écran des résultats ou quand stop(Q) est vrai */
     step(sec, stop) {
-      const G = NASDES.Game, S = this.st; let lastPh = null;
+      const G = NASDES.Game, S = this.st; let lastPh = S.lastPh === undefined ? null : S.lastPh;          // gardé d'un appel à l'autre : un appel qui finit pendant l'écran entre deux parties ne le compte pas deux fois
       for (let i = 0; i < sec * 60; i++) {
         try { G.update(1 / 60); } catch (e) { S.err = String(e.stack).split('\n').slice(0, 4).join(' | '); return 'err'; }
         const Q = G.qualy; if (!Q || !Q.segs) { if (G.qresOpen) return 'res'; continue; }
         const nm = Q.segs[Q.seg].name; if (S.segs[S.segs.length - 1] !== nm) S.segs.push(nm);
         if (Q.me) { S.laps[nm] = Math.max(S.laps[nm] || 0, Q.me.n); for (const c of Q.me.cls) if (c) S.cls.add(c); S.maxSecs = Math.max(S.maxSecs, Q.me.sec.length); }
         if (Q.phase === 'break' && lastPh !== 'break') { S.breaks++; const b = document.getElementById('qBreak'); S.brkTxt.push(b && b.classList.contains('on') ? b.querySelector('h3').textContent + ' / ' + b.querySelector('p').textContent + ' (' + b.querySelector('p').className + ')' : 'écran absent'); }
-        lastPh = Q.phase;
+        lastPh = S.lastPh = Q.phase;
         if (i % 30 === 0) { const tw = document.getElementById('tower'); if (tw.querySelector('.cut')) S.cut = true; if (tw.querySelector('.row.q.ko')) S.ko = true; if (tw.querySelector('.row.q .rn') && /●/.test(tw.textContent)) S.run = true; }
         if (G.qresOpen) return 'res';
         if (stop && stop(Q)) return 'stop';
@@ -197,6 +198,32 @@ async function partE(br) {
   await ctx.close();
 }
 
+/* F. départ lancé : sur chaque circuit, pour quatre séries, la voiture posée pour sa séance roule 2,5 s SANS AUCUNE COMMANDE ; elle doit
+   rester sur la piste et intacte (avant : posée à 35 % du tour à 60 % de sa vitesse maximale, souvent juste avant un virage : 776 départs
+   sur 1 122 finissaient dans le mur ou hors piste faute de réflexe immédiat) */
+async function partF(br) {
+  say('F. Départ lancé des qualifications : sûr sans réflexe');
+  const { page, errs, ctx } = await L.open(br, 'fixedres=1&seed=3&menu=0', { storage: SAVE({ assist: 0 }), timeout: 90000 });
+  const r = await page.evaluate(() => {
+    const G = NASDES.Game, out = []; let n = 0;
+    for (const id of ['gp', 'kart', 'stock', 'indy']) for (const tr of TRACK_ORDER) {
+      if (G.qresOpen) Qualy.go(G);
+      G.setMode('quick'); G.trackOverride = tr; G.raceDiscId = id; G.profile.opt.qualy = 1; G.startRace(3); if (G.race.state !== 'qualy') G.beginRace();
+      if (G.race.state !== 'qualy' || !G.qualy) continue;
+      const p = G.player; p.ctrl = (c) => { c.thr = 0; c.brk = 0; c.steer = 0; }; G.playerCtrl = p.ctrl;
+      const d0 = p.dmg || 0; let off = 0; n++;
+      for (let i = 0; i < 150; i++) { G.update(1 / 60); if (Math.abs(p.pj.lat || 0) > Track.HW + 0.5) off++; }
+      if (off || (p.dmg || 0) > d0) out.push(id + ':' + Track.id + ' (' + Math.round(Math.hypot(p.vx, p.vz) * 3.6) + ' km/h, ' + (off ? 'hors piste' : 'touché') + ')');
+    }
+    return { n, out };
+  });
+  say('  ' + r.n + ' départs lancés sans commande · ' + (r.out.length ? r.out.length + ' hors piste ou touchés' : 'tous restent en piste, intacts'));
+  if (!r.n) fail('départ lancé : aucune séance lancée');
+  if (r.out.length) fail('départ lancé dangereux : ' + r.out.slice(0, 6).join(' / '));
+  if (errs.length) fail('erreurs : ' + errs.slice(0, 3).join(' / '));
+  await ctx.close();
+}
+
 (async () => {
   const br = await L.browser();
   try {
@@ -205,6 +232,7 @@ async function partE(br) {
     if (!SKIP.includes('C')) await partC(br);
     if (!SKIP.includes('D')) await partD(br);
     if (!SKIP.includes('E')) await partE(br);
+    if (!SKIP.includes('F')) await partF(br);
   } catch (e) { fail('exception : ' + (e && e.stack || e)); }
   await br.close(); L.close();
   say(fails ? fails + ' échec(s)' : 'Tout est bon.');

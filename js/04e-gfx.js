@@ -1,18 +1,19 @@
 'use strict';
 /* =====================================================================
-   4d. NIVEAUX GRAPHIQUES (OVALIA 2 · lot 5) : Auto, Ultra bas, Bas, Moyen, Haut, Hyper, Hyper Max.
+   4d. NIVEAUX GRAPHIQUES (OVALIA 2 · lot 5) : Auto, Ultra bas, Bas, Moyen, Haut, Très haut, Hyper, Hyper Max.
    Auto prend le niveau choisi par le test de performance du premier lancement (et adapte la résolution).
    Sur écran tactile, Hyper et Hyper Max se choisissent à la main (Auto ne les propose pas) : sans suréchantillonnage, pour ne pas faire chauffer le téléphone.
    Les voitures ont plusieurs niveaux de détail (formes arrondies).
    ===================================================================== */
-const GFX_NAMES = ['Auto', 'Ultra bas', 'Bas', 'Moyen', 'Haut', 'Hyper', 'Hyper Max'];
-/* ce que fait chaque niveau (1 à 6) : résolution maximale, effets (Look), détail du décor, détail des voitures ;
+const GFX_NAMES = ['Auto', 'Ultra bas', 'Bas', 'Moyen', 'Haut', 'Très haut', 'Hyper', 'Hyper Max'];
+/* ce que fait chaque niveau (1 à 7) : résolution maximale, effets (Look), détail du décor, détail des voitures ;
    aniso (refonte R15) : filtrage anisotrope des textures, borné par la carte graphique (avant : 4 à tous les niveaux) */
 const GFX_LV = [null,
-  { ratio: 0.6, look: 0, scen: -1, lod: 0, ultra: true, aniso: 1 },          // Ultra bas (OVALIA 3) : ni gradins, ni arbres, ni décor de lieu
+  { ratio: 0.5, look: 0, scen: -1, lod: 0, ultra: true, aniso: 1 },          // Ultra bas (OVALIA 3 ; finitions : « Raspberry Pi ») : demi-résolution, ni gradins, ni arbres, ni décor de lieu, 30 images par seconde
   { ratio: 0.8, look: 0, scen: 0, lod: 0, aniso: 2 },
   { ratio: 1.25, look: 1, scen: 1, lod: 1, aniso: 4 },
-  { ratio: 2, look: 2, scen: 2, lod: 2, aniso: 8 },
+  { ratio: 1.25, look: 2, scen: 2, lod: 2, aniso: 8 },          // Haut : ombres et reflets ; même résolution que Moyen (finitions : marches régulières, tools/harness/niveaux.js)
+  { ratio: 1.5, look: 2, scen: 3, lod: 3, sh: 3, aniso: 16 },          // Très haut (finitions) : Haut + décor dense, voitures plus rondes, ombres fines du décor ; pas encore d'effets d'image
   { ratio: 2, look: 3, scen: 3, lod: 3, aniso: 16 },
   { ratio: 2, look: 4, scen: 3, lod: 4, ss: 1.5, aniso: 16 }          // Hyper Max : suréchantillonnage (image ultra nette) ; voitures au niveau de détail 4 (carrosseries et roues plus rondes)
 ];
@@ -30,8 +31,8 @@ const Gfx = (() => {
     return coarse;
   };
   const touch = () => { try { if (typeof Input !== 'undefined' && Input.state && Input.state.touch) return true; return coarseNow(); } catch (e) { return false; } };
-  const maxLv = () => 6, autoMax = () => (touch() ? 4 : 6);          // audit 2 : Hyper et Hyper Max aussi sur téléphone (avant : masqués) ; Auto reste prudent
-  /* niveau effectif 1..6 d'après les options (0 = Auto : le test de performance, sinon Haut sur ordinateur, Moyen sur tactile) */
+  const maxLv = () => 7, autoMax = () => (touch() ? 4 : 7);          // audit 2 : Hyper et Hyper Max aussi sur téléphone (avant : masqués) ; Auto reste prudent
+  /* niveau effectif 1..7 d'après les options (0 = Auto : le test de performance, sinon Haut sur ordinateur, Moyen sur tactile) */
   function level(opt) {
     const q = opt ? opt.quality | 0 : 0, auto = opt && opt.autoLv > 0 ? opt.autoLv : touch() ? 3 : 4;
     return clamp(q > 0 ? q : auto, 1, maxLv());
@@ -48,7 +49,7 @@ const Gfx = (() => {
     } catch (e) { return { lv: 3, ms: -1 }; }
     finally { R.setPixelRatio(old.ratio); if (old.look >= 0) Look.apply(G, old.look); }
     times.sort((a, b) => a - b); const ms = times[times.length >> 1];
-    let lv = ms <= 4 ? 6 : ms <= 7 ? 5 : ms <= 13 ? 4 : ms <= 24 ? 3 : ms <= 45 ? 2 : 1;
+    let lv = ms <= 4 ? 7 : ms <= 6 ? 6 : ms <= 9 ? 5 : ms <= 13 ? 4 : ms <= 24 ? 3 : ms <= 45 ? 2 : 1;          // finitions : Très haut entre Haut et Hyper
     return { lv: Math.min(lv, autoMax()), ms: Math.round(ms * 10) / 10 };
   }
   return { level, conf, maxLv, touch, bench };

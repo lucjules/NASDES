@@ -7,7 +7,7 @@
 const WET = { uWet: { value: 0 }, uWetR: { value: 0 }, uEnv: { value: null } };          // humidité de la piste et reflets (partagés par les matériaux du décor)
 const MATU = { uMat: { value: 0 }, uMatRel: { value: 0 }, tMat: { value: null }, uMatMean: { value: new THREE.Vector4(0.42, 0.5, 0.5, 0.5) } };          // matières (plan 2027, lot 4 : 15zn-matieres.js)
 const Look = (() => {
-  let level = -1, env = null, envBase = null, paintStd = null, shadowsOn = false;
+  let level = -1, env = null, envBase = null, paintStd = null, shadowsOn = false, shHi = false;
   /* grain : bruit en coordonnées monde dans le shader des matériaux du décor (pas de coordonnées de texture nécessaires) */
   function grain(mat) {
     if (mat.userData.grain) return; mat.userData.grain = true; mat.userData.uGrain = { value: 1 }; mat.userData.uRelief = { value: 0 };
@@ -29,13 +29,13 @@ const Look = (() => {
     '  float t = (cl - 0.5) * 0.26 + (cl2 - 0.5) * 0.12 + (bl - 0.5) * 0.34 * fd * min(uGrain, 1.3);\n' +
     '  diffuseColor.rgb *= 1.0 + t * gm; diffuseColor.r += max(0.0, cl - 0.62) * 0.07 * gm; } }';
   /* Hyper Max : relief généré (granulat, fissures, gomme) en perturbant la normale d'après un bruit en coordonnées monde (pas de texture) */
-  const RELIEF = '#include <normal_fragment_maps>\nif (uRelief > 0.0) { float hg = vn(vWP.xz * 9.0) * 0.55 + h21(floor(vWP.xz * 30.0)) * 0.3 + vn(vWP.xz * 2.2) * 0.15; float cr = 1.0 - abs(vn(vWP.xz * 0.45 + 7.0) * 2.0 - 1.0); hg -= smoothstep(0.965, 1.0, cr) * 0.5;\n  vec3 sp = -vViewPosition, dpx = dFdx(sp), dpy = dFdy(sp); float dhx = dFdx(hg), dhy = dFdy(hg); vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);\n  vec3 gr = sign(det) * (dhx * r1 + dhy * r2); normal = normalize(abs(det) * normal - uRelief * (1.0 - 0.75 * uWet) * 0.06 * gr); }';          // l'eau lisse le relief
+  const RELIEF = '#include <normal_fragment_maps>\nif (uRelief > 0.0) { float hg = vn(vWP.xz * 9.0) * 0.55 + h21(floor(vWP.xz * 30.0)) * 0.3 + vn(vWP.xz * 2.2) * 0.15; float cr = 1.0 - abs(vn(vWP.xz * 0.45 + 7.0) * 2.0 - 1.0); hg -= smoothstep(0.965, 1.0, cr) * 0.5;\n  vec3 sp = -vViewPosition, dpx = dFdx(sp), dpy = dFdy(sp); float dhx = dFdx(hg), dhy = dFdy(hg); vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);\n  vec3 gr = sign(det) * (dhx * r1 + dhy * r2), nb = abs(det) * normal - uRelief * (1.0 - 0.75 * uWet) * 0.06 * gr; float nd = dot(nb, nb); if (nd > 1e-24) normal = nb * inversesqrt(nd); }';          // l'eau lisse le relief ; finitions 5 : det nul (normale du sommet perpendiculaire à la face) -> normalize(0) = NaN, que le cube de reflets (demi-flottants) étalait sur toute la carrosserie : voitures noires
   /* piste mouillée : tout le décor fonce un peu ; en Hyper Max, les surfaces horizontales grises (asphalte, béton) reflètent la scène (cube de reflets) */
   /* matières (Rendu 2027, Moyen et plus ; 15zn-matieres.js) : la matière se reconnaît à sa couleur (vert : herbe ; chaud : terre, sable ;
      gris sombre : asphalte ; gris clair : béton, murs, rochers, neige ; les peintures vives ne sont pas touchées).
      Texture de détail lue en coordonnées du monde : vue de dessus pour le sol, de côté pour les murs ; deux lectures tournées l'une par
      rapport à l'autre, mêlées selon un motif de 20 m, pour qu'aucune répétition ne se voie ; taches de 40 m (réparations, usure).
-     Herbe : un peu moins saturée, plaques plus sèches, bandes de tonte sur le plat. (les pentes rocheuses du terrain sont posées à sa construction, 05h-tracks3.js). mH : relief de la matière (lu plus bas, en Haut et plus) */
+     Herbe : un peu moins saturée, plaques plus sèches, bandes de tonte sur le plat (effacées au-delà de 110 à 280 m : vues de loin, elles faisaient des rayures sur tout le pays). (les pentes rocheuses du terrain sont posées à sa construction, 05h-tracks3.js). mH : relief de la matière (lu plus bas, en Haut et plus) */
   const MATFX = '\nmH = 0.0;\nif (uMat > 0.0) {\n' +
     '  vec3 mc = diffuseColor.rgb; float mx = max(mc.r, max(mc.g, mc.b)), mn = min(mc.r, min(mc.g, mc.b)), msat = (mx - mn) / max(mx, 1e-3), mlum = dot(mc, vec3(0.2126, 0.7152, 0.0722));\n' +
     '  vec3 mwn = inverseTransformDirection(normalize(vNormal), viewMatrix); float mup = abs(mwn.y), mtop = smoothstep(0.55, 0.8, mup), mdc = length(vWP - cameraPosition), mnear = 1.0 - smoothstep(90.0, 260.0, mdc);\n' +
@@ -51,11 +51,11 @@ const Look = (() => {
     '  float mk = 1.0 + wA * (0.75 * mt.r + 0.3 * mt.b + 0.45 * mbig) + wC * (0.45 * mt.b + 0.06 * mt.r + 0.25 * mbig) + wD * (0.85 * mt.g + 0.5 * mt.r + 0.3 * mbig) + wG * (0.6 * mt.a * bl * mtop + 0.7 * mt.g);\n' +
     '  float mmow = smoothstep(-0.25, 0.25, sin(dot(vWP.xz, vec2(0.6, 0.8)) * 0.42)) - 0.5;\n' +
     '  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(mlum) * vec3(1.08, 1.0, 0.72), wG * (0.16 + 0.3 * smoothstep(0.04, 0.2, mbig)));\n' +
-    '  diffuseColor.rgb *= mix(1.0, max(mk, 0.25), mnear) * (1.0 + wG * (0.9 * mbig + 0.3 * mmow * smoothstep(0.96, 0.995, mup)));\n' +
+    '  diffuseColor.rgb *= mix(1.0, max(mk, 0.25), mnear) * (1.0 + wG * (0.9 * mbig + 0.3 * mmow * smoothstep(0.96, 0.995, mup) * (1.0 - smoothstep(110.0, 280.0, mdc))));\n' +
     '  mH = (wA * 0.006 * mt.r + wC * 0.008 * mt.b + wD * 0.02 * mt.g + wG * 0.012 * mt.a * mtop) * (1.0 - smoothstep(25.0, 70.0, mdc));\n' +
     '}';
   const MATREL = '\nif (uMatRel > 0.0 && uMat > 0.0) { vec3 msp = -vViewPosition, mpx = dFdx(msp), mpy = dFdy(msp); float mhx = dFdx(mH), mhy = dFdy(mH); vec3 mr1 = cross(mpy, normal), mr2 = cross(normal, mpx); float mdet = dot(mpx, mr1);\n' +
-    '  vec3 mgr = sign(mdet) * (mhx * mr1 + mhy * mr2); normal = normalize(abs(mdet) * normal - uMatRel * (1.0 - 0.7 * uWet) * mgr); }';
+    '  vec3 mgr = sign(mdet) * (mhx * mr1 + mhy * mr2), mnb = abs(mdet) * normal - uMatRel * (1.0 - 0.7 * uWet) * mgr; float mnd = dot(mnb, mnb); if (mnd > 1e-24) normal = mnb * inversesqrt(mnd); }';          // même garde que RELIEF (NaN)
   const WETFX = 'if (uWet > 0.0) { float sat = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); outgoingLight *= 1.0 - 0.28 * uWet * (1.0 - 0.6 * clamp(sat * 4.0, 0.0, 1.0));\n' +
     '  if (uWetR > 0.0) { vec3 wn = inverseTransformDirection(normalize(vNormal), viewMatrix); float up = smoothstep(0.82, 0.97, wn.y) * (1.0 - clamp(sat * 5.0, 0.0, 1.0)); if (up > 0.0) { vec3 rv = reflect(normalize(vWP - cameraPosition), wn); vec3 rc = textureCube(uEnv, rv).rgb; float fr = 0.25 + 0.75 * pow(1.0 - max(dot(-normalize(vWP - cameraPosition), wn), 0.0), 4.0); outgoingLight = mix(outgoingLight, rc, up * uWetR * fr); } } }';
   /* carte d'environnement : ciel en dégradé + sol vert, filtrée pour des reflets doux */
@@ -71,16 +71,18 @@ const Look = (() => {
   }
   /* applique le niveau : l = 0, 1, 2 */
   function apply(G, l) {
-    if (l === level) return; level = l;
+    /* ombres fines (carte 2048, le décor projette aussi ses ombres) : Hyper et plus, et Très haut (finitions : GFX_LV.sh) */
+    const hi = l >= 3 || !!(G.profile && G.profile.opt && typeof Gfx !== 'undefined' && Gfx.conf(G.profile.opt).sh >= 3);
+    if (l === level && hi === shHi) return; level = l; shHi = hi;
     const world = []; G.envGroup.traverse((o) => { if (o.isMesh && o.material && o.material.vertexColors && !o.material.map) world.push(o); });
-    for (const o of world) { grain(o.material); const u = o.material.userData; if (u.uGrain) u.uGrain.value = l >= 4 ? 1.25 : l >= 1 ? 1 : 0; if (u.uRelief) u.uRelief.value = l >= 4 ? 1 : 0; o.receiveShadow = l >= 2; o.castShadow = l >= 3; }
+    for (const o of world) { grain(o.material); const u = o.material.userData; if (u.uGrain) u.uGrain.value = l >= 4 ? 1.25 : l >= 1 ? 1 : 0; if (u.uRelief) u.uRelief.value = l >= 4 ? 1 : 0; o.receiveShadow = l >= 2; o.castShadow = hi; }
     // ombres portées (qualité haute)
     const R = G.renderer, sun = G.sun; shadowsOn = l >= 2;
     R.shadowMap.enabled = shadowsOn; R.shadowMap.type = THREE.PCFShadowMap; sun.castShadow = shadowsOn;
-    if (shadowsOn) { const ms = l >= 4 ? 4096 : l >= 3 ? 2048 : 1024, ext = l >= 3 ? 115 : 70; if (sun.shadow.mapSize.x !== ms && sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.mapSize.set(ms, ms); const c = sun.shadow.camera; c.left = c.bottom = -ext; c.right = c.top = ext; c.near = 10; c.far = 700; c.updateProjectionMatrix(); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.04; if (!sun.target.parent) G.scene.add(sun.target); }
+    if (shadowsOn) { const ms = l >= 4 ? 4096 : hi ? 2048 : 1024, ext = hi ? 115 : 70; if (sun.shadow.mapSize.x !== ms && sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.mapSize.set(ms, ms); const c = sun.shadow.camera; c.left = c.bottom = -ext; c.right = c.top = ext; c.near = 10; c.far = 700; c.updateProjectionMatrix(); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.04; if (!sun.target.parent) G.scene.add(sun.target); }
     // reflets de la peinture (qualité haute)
     if (l >= 2 && !paintStd) { paintStd = CarFinish.patch(new THREE.MeshPhysicalMaterial({ vertexColors: true, metalness: 0.28, roughness: 0.36, envMap: envMap(R), envMapIntensity: 0.9 })); }          // R12 : matières par sommet (05n-finition.js)
-    if (paintStd) { const cc = l >= 2 && G.profile && G.profile.opt && G.profile.opt.r2 !== 0 ? 1 : 0; if (paintStd.clearcoat !== cc) { paintStd.clearcoat = cc; paintStd.clearcoatRoughness = 0.05; paintStd.metalness = cc ? 0.2 : 0.28; paintStd.roughness = cc ? 0.44 : 0.36; } }          // Rendu 2027 : vernis sur la peinture (couche brillante par-dessus une base plus douce)
+    if (paintStd) { const cc = l >= 2 ? 1 : 0; if (paintStd.clearcoat !== cc) { paintStd.clearcoat = cc; paintStd.clearcoatRoughness = 0.05; paintStd.metalness = cc ? 0.2 : 0.28; paintStd.roughness = cc ? 0.44 : 0.36; } }          // Rendu 2027 : vernis sur la peinture (couche brillante par-dessus une base plus douce)
     const cm = l >= 2 && paintStd ? paintStd : l >= 1 ? CarFinish.midMat(R) : carMat; CarFinish.env(env || envMap(R));          // R12 : Moyen a la peinture à reflets
     for (const c of G.cars.concat(PaceCar.car ? [PaceCar.car] : [])) { c.bodyMesh.material = cm; c.bodyMesh.castShadow = shadowsOn; }
     G.blobs.visible = !shadowsOn;

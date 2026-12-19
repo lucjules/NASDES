@@ -330,7 +330,6 @@ Object.assign(Game, {
   tap('tMulti', () => { G.hub = 'multi'; G.showM2('multi'); });
   tap('soBack', () => G.soloBack());
   tap('tChamp', () => G.showQuick('champ'));
-  tap('tOld', () => G.showQuick('story'));
   const top = $('tTop');
   if (top) top.addEventListener('pointerdown', (e) => {
     const t = e.target.closest ? e.target.closest('[role=button]') : null; if (!t) return;

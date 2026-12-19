@@ -162,12 +162,12 @@ Object.assign(Game, {
     const fun = CATEGORIES.filter((k) => k.fun);
     let h = CATEGORIES.filter((k) => !k.fun).map((k) => {
       const ok = true, play = catFree(k), tip = !play ? T('Arrive avec le nouveau contenu') : T(k.desc);
-      return '<div class="qcat' + (q.cat === k.id ? ' on' : '') + (play ? '' : ' off') + '"' + (play ? ' data-q="cat:' + k.id + '" role="button"' : ' aria-disabled="true"') + ' title="' + escH(tip) + '">' + (ok ? '' : ICON.lock) + escH(T(k.name)) + '</div>';
+      return '<div class="qcat' + (q.cat === k.id ? ' on' : '') + (play ? '' : ' off') + '"' + (play ? ' data-q="cat:' + k.id + '" role="button"' : ' aria-disabled="true"') + ' title="' + escH(tip) + '">' + catLogo(k.id, 'sm') + (ok ? '' : ICON.lock) + escH(T(k.name)) + '</div>';
     }).join('');
     const onFun = fun.some((k) => k.id === q.cat);
     h += '<div class="qcat funbtn' + (onFun ? ' on' : '') + '" data-q="funmenu:1" role="button" aria-expanded="' + (this.funOpen ? 'true' : 'false') + '">' + T('Catégories fun') + ' ▸</div>';
     h += '<div class="fundrawer' + (this.funOpen ? ' open' : '') + '" aria-hidden="' + (this.funOpen ? 'false' : 'true') + '"><div class="fdh"><b>' + T('Catégories fun') + '</b><span class="chip" data-q="funmenu:0" role="button">' + T('Fermer') + '</span></div>' +
-      fun.map((k) => '<div class="qcat' + (q.cat === k.id ? ' on' : '') + '" data-q="cat:' + k.id + '" role="button"><b>' + escH(T(k.name)) + '</b><small>' + escH(T(k.desc)) + '</small></div>').join('') + '</div>';
+      fun.map((k) => '<div class="qcat' + (q.cat === k.id ? ' on' : '') + '" data-q="cat:' + k.id + '" role="button"><b>' + catLogo(k.id, 'sm') + escH(T(k.name)) + '</b><small>' + escH(T(k.desc)) + '</small></div>').join('') + '</div>';
     return h;
   };
   const qa = G.quickAct; G.quickAct = function (a, el) {

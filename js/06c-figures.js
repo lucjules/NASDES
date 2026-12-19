@@ -39,11 +39,14 @@ const Fig = (() => {
   const shinG = merge([box(0.13, 0.36, 0.14, 0, -0.18, 0, 1), box(0.13, 0.08, 0.27, 0, -0.4, 0.05, 0.16)]);          // tibia et chaussure
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
   const mk = (geo, n) => { const im = new THREE.InstancedMesh(geo, mat, n); im.frustumCulled = false; for (let i = 0; i < n; i++) { im.setMatrixAt(i, ZERO); im.setColorAt(i, col.setRGB(1, 1, 1)); } im.count = 0; return im; };
+  const mB = new THREE.Matrix4(), mP = new THREE.Matrix4(), mT = new THREE.Matrix4(), mX = new THREE.Matrix4(), mO = new THREE.Matrix4(), mS = new THREE.Matrix4();
+  const SKIN = [0xe8c4a0, 0xc99a74, 0x9b6b48, 0xf0d2b6, 0x7a5236];
+  /* finitions 6 : une « réserve » de personnages = ses 9 maillages ; celle de la piste (N places) et d'autres, petites, pour d'autres scènes
+     (le garage de l'écurie à l'accueil, 15zl-accueil.js) : un maillage ne peut être que dans une seule scène */
+  function pool(N) {
   const pelvis = mk(pelvisG, N), torso = mk(torsoG, N), head = mk(headG, N), helm = mk(helmG, N), cap = mk(capG, N), uArm = mk(uArmG, N * 2), fArm = mk(fArmG, N * 2), thigh = mk(thighG, N * 2), shin = mk(shinG, N * 2);
   const ALL = [pelvis, torso, head, helm, cap, uArm, fArm, thigh, shin], K2 = new Set([uArm, fArm, thigh, shin]);
   const on = new Uint8Array(N); let dirty = true, top = 0;
-  const mB = new THREE.Matrix4(), mP = new THREE.Matrix4(), mT = new THREE.Matrix4(), mX = new THREE.Matrix4(), mO = new THREE.Matrix4(), mS = new THREE.Matrix4();
-  const SKIN = [0xe8c4a0, 0xc99a74, 0x9b6b48, 0xf0d2b6, 0x7a5236];
   /* o : { x, y, z, yaw, hip (hauteur du bassin), lean (buste penché en avant), lL, lR (cuisses : + vers l'arrière), kL, kR (genoux, sinon automatiques),
           aL, aR (bras : − vers l'avant), eL, eR (coudes), out (bras écartés), look (tête), suit, pants, helm (couleur, ou −1 : casquette, −2 : rien), skin } */
   function set(i, o) {
@@ -72,13 +75,16 @@ const Fig = (() => {
     if (i < 0 || i >= N || !on[i]) return; on[i] = 0; dirty = true;
     for (const im of ALL) if (K2.has(im)) { im.setMatrixAt(i * 2, ZERO); im.setMatrixAt(i * 2 + 1, ZERO); } else im.setMatrixAt(i, ZERO);
   }
-  /* marche ou course : cuisses et bras en opposition (genoux et coudes suivent d'eux-mêmes), léger balancement du bassin */
-  function gait(ph, amp) { const s = Math.sin(ph); return { lL: s * amp, lR: -s * amp, aL: -s * amp * 0.85, aR: s * amp * 0.85, bob: Math.abs(Math.cos(ph)) * 0.035 * Math.min(1, amp * 1.6) }; }
   function flush() {
     if (!dirty) return; dirty = false;
     let t = N; while (t > 0 && !on[t - 1]) t--; top = t;
     for (const im of ALL) { im.count = K2.has(im) ? top * 2 : top; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
   }
   function add(scene) { for (const im of ALL) if (!im.parent) scene.add(im); }
-  return { RANGES, N, set, off, gait, flush, add, get top() { return top; }, meshes: ALL };
+  return { set, off, flush, add, get top() { return top; }, meshes: ALL };
+  }
+  /* marche ou course : cuisses et bras en opposition (genoux et coudes suivent d'eux-mêmes), léger balancement du bassin */
+  function gait(ph, amp) { const s = Math.sin(ph); return { lL: s * amp, lR: -s * amp, aL: -s * amp * 0.85, aR: s * amp * 0.85, bob: Math.abs(Math.cos(ph)) * 0.035 * Math.min(1, amp * 1.6) }; }
+  const main = pool(N);
+  return { RANGES, N, set: main.set, off: main.off, gait, flush: main.flush, add: main.add, get top() { return main.top; }, meshes: main.meshes, pool };
 })();

@@ -52,10 +52,30 @@
     return Q.pool.slice().sort((a, b) => { const x = tOf(Q, a), y = tOf(Q, b); if (x !== y) return x < y ? -1 : 1; return (Q.prev.get(a) || 0) - (Q.prev.get(b) || 0); });
   }
   /* placer le joueur au début de son tour de sortie (à 35 % de la ligne, lancé) ou à l'arrêt (entre deux parties) */
+  /* départ lancé sûr : au début de la plus longue ligne droite entre 45 % et 20 % du tour avant la ligne, à une vitesse que la suite
+     permet (profil de vitesse de la piste, avec de la marge). Avant : toujours à 35 % du tour, lancé à 60 % de la vitesse maximale,
+     parfois juste avant un virage serré : sans réflexe immédiat, droit dans le mur. */
+  let flyMemo = null;          // (placeMe est rappelé à chaque image pendant la pause entre deux parties : calculé une fois par piste et par voiture)
+  function flyStart(p) {
+    const key = Track.id + ':' + Track.total + ':' + Phys.mode + ':' + [p.P.vMax, p.P.accel, p.P.brake, p.P.grip, p.P.aero].join(':');
+    if (flyMemo && flyMemo.key === key) return flyMemo;
+    const L = Track.total, K = 1 / 350; let s0 = Track.wrap(-L * 0.35), best = -1;
+    for (let x = 0.45; x >= 0.2 - 1e-9; x -= 0.01) {
+      const s = Track.wrap(-L * x); let len = 0;
+      while (len < 400 && Math.abs(Track.curvAt(s + len)) < K) len += 5;
+      if (len > best + 20) { best = len; s0 = s; }
+    }
+    let v = p.P.vMax * 0.6;
+    try {
+      Line.ensure(); const o = {}; Line.lapTime(p.P, 'center', 0.85, o);
+      if (o.V && o.ds) { const n = o.V.length; let m = Infinity; for (let d = 0; d <= 160; d += o.ds) { const i = ((Math.floor((s0 + d) / o.ds) % n) + n) % n; m = Math.min(m, o.V[i]); } if (isFinite(m) && m > 5) v = Math.min(v, 0.75 * m); }
+    } catch (e) { /* profil indisponible : l'ancienne vitesse */ }
+    flyMemo = { key, s: s0, v: Math.max(8, v) }; return flyMemo;
+  }
   function placeMe(G, moving) {
-    const p = G.player, s0 = Track.wrap(-Track.total * 0.35), f = Track.frame(s0, {});
+    const p = G.player, fs = flyStart(p), s0 = fs.s, f = Track.frame(s0, {});
     p.place(s0, 2); p.dist = s0 - Track.total; p.prevS = p.pj.s; p.lapIdx = -1;
-    if (moving) { const v0 = p.P.vMax * 0.6; p.vx = Math.sin(f.th) * v0; p.vz = Math.cos(f.th) * v0; }
+    if (moving) { const v0 = fs.v; p.vx = Math.sin(f.th) * v0; p.vz = Math.cos(f.th) * v0; }
   }
 
   /* ---------- les tours des adversaires d'une partie ----------

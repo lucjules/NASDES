@@ -48,13 +48,78 @@ const Barriers = (() => {
     return P;
   }
   const idx = (s) => { const k = Math.floor(Track.wrap(s)); return k >= R.n ? R.n - 1 : k; };
+  /* rambardes variables (finitions 5, nouveaux circuits : def.rails = { kind, near, run, depth, zones }) : la protection suit la piste
+     de près dans les lignes droites (rail sur poteaux, muret de béton et grillage, ou pneus), puis s'écarte en biais à l'extérieur
+     des virages pour laisser un dégagement (gravier, asphalte, les deux, ou herbe) ; elle revient en sortie de virage.
+     La ligne de base (Track.wallLat, Track.infLat) est la plus proche : la protection ne passe jamais à l'intérieur d'un virage
+     (les lignes ne se croisent pas) et le dégagement se réduit s'il approche une autre portion de la piste ou une tribune.
+     zones : [[segment début, segment fin, genre, distance]] pour changer de genre ou s'écarter sur une partie du tour.
+     Retour par mètre et par côté : profondeur au-delà de la base, genre (0 rail, 1 béton, 2 pneus), dégagement (0 rien, 1 asphalte, 2 gravier, 3 les deux, 4 herbe) */
+  const KINDS = { armco: 0, wall: 1, tyre: 2 }, RUNS = { none: 0, asphalt: 1, gravel: 2, mixed: 3, grass: 4 };
+  function railPlan(d, n) {
+    const rl = d.rails, HW = Track.HW, deep = rl.run === 'none' ? 0 : (rl.depth || 22), PT = CFG.pit, pitMid = (PT.entryS + PT.exitS) / 2, pitHalf = Math.abs(PT.exitS - PT.entryS) / 2, kd = KINDS[rl.kind] || 0;
+    const D = [new Float32Array(n), new Float32Array(n)], K = [new Uint8Array(n).fill(kd), new Uint8Array(n).fill(kd)], slowR = [new Float32Array(n).fill(1e9), new Float32Array(n).fill(1e9)], base = [new Float32Array(n), new Float32Array(n)];
+    for (const [a, b, kind, near] of rl.zones || []) {          // genre et écart propres à une partie du tour
+      const s0 = Track.wrap(segS(d, a, 0)), len = Track.wrap(segS(d, b, 1) - segS(d, a, 0)) || Track.total, k0 = Math.floor(s0);
+      for (let j = 0; j < len; j++) { const k = (k0 + j) % n; for (const sd of [0, 1]) { if (kind) K[sd][k] = KINDS[kind]; if (near != null) base[sd][k] = Math.max(0, near - rl.near); } }
+    }
+    const tgt = [new Float32Array(n), new Float32Array(n)], cap = [new Float32Array(n).fill(1e9), new Float32Array(n).fill(1e9)], baseL = [-Track.wallLat, Track.infLat];
+    for (let k = 0; k < n; k++) {
+      const t = turn(k + 0.5); if (!(t.r < 1e5)) continue;
+      const sd = t.side > 0 ? 0 : 1;          // côté extérieur du virage : 0 = côté du mur (lat < 0), 1 = côté intérieur de la boucle
+      cap[1 - sd][k] = Math.max(0, t.r - baseL[1 - sd] - 9);          // côté intérieur d'un virage : la ligne ne passe jamais au-delà du centre (sinon elle se replie)
+      if (!(t.r < 420) || !deep || (sd === 0 && Math.abs(g.bank) > 0.035)) continue;          // virage relevé : le mur reste au bord
+      const dep = deep * (t.r < 45 ? 0.75 : t.r < 120 ? 1 : t.r < 250 ? 1.15 : 0.75), ext = clamp(t.r * 0.5, 25, 80);
+      for (let j = -14; j <= ext; j++) { const q = (k + j + n) % n; if (dep > tgt[sd][q]) tgt[sd][q] = dep; if (t.r < slowR[sd][q]) slowR[sd][q] = t.r; }
+    }
+    const f = {}, pj = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 };
+    const taper = (o) => { for (let pass = 0; pass < 2; pass++) { for (let k = 1; k < 2 * n; k++) { const a = (k - 1) % n, b = k % n; if (o[b] > o[a] + 0.7) o[b] = o[a] + 0.7; } for (let k = 2 * n - 2; k >= 0; k--) { const a = (k + 1) % n, b = k % n; if (o[b] > o[a] + 0.7) o[b] = o[a] + 0.7; } } };          // biais : 35° au plus
+    for (const sd of [0, 1]) {
+      const o = D[sd];
+      for (let k = 0; k < n; k++) {
+        let v = Math.min(Math.max(tgt[sd][k], base[sd][k]), cap[sd][k]); const s = k + 0.5;
+        if (sd === 0 && Track.stands.some(([a, b]) => Track.wrap(s - a + 30) <= b - a + 60)) v = Math.min(v, base[sd][k]);          // tribunes : la piste longe le public
+        if (sd === 1 && PT.K && !PT.none && Math.abs(Track.wrapDelta(s, pitMid)) < pitHalf + 45) v = 0;          // stands : rien ne bouge côté voie des stands
+        o[k] = v;
+      }
+      for (let k = 0; k < n; k++) o[k] = Math.min(o[k], cap[sd][k]);
+      taper(o);
+    }
+    // une autre portion de la piste (ou son dégagement) derrière la ligne : on recule la ligne, deux passes
+    const lineAt = (sd, k) => (sd === 0 ? Track.wallLat - D[0][k] : Track.infLat + D[1][k]);
+    for (let pass = 0; pass < 2; pass++) for (const sd of [0, 1]) {
+      const o = D[sd], sg = sd === 0 ? -1 : 1;
+      for (let k = 0; k < n; k++) {
+        if (o[k] <= 0) continue; const s = k + 0.5; Track.frame(s, f);
+        for (let it = 0; it < 25 && o[k] > 0; it++) {
+          const l = lineAt(sd, k) + sg * 4, x = f.x + f.lx * l, z = f.z + f.lz * l; Track.project(x, z, pj, s);
+          if (Math.abs(Track.wrapDelta(pj.s, s)) < 60) break;
+          const q = Math.min(n - 1, Math.floor(pj.s)), lim = pj.lat < 0 ? -lineAt(0, q) : lineAt(1, q);
+          if (Math.abs(pj.lat) > Math.max(HW + 12, lim + 4)) break;
+          o[k] = Math.max(0, o[k] - 2);
+        }
+      }
+      taper(o);
+    }
+    return { D, K, slowR, run: RUNS[rl.run] == null ? 2 : RUNS[rl.run], sand: !!rl.sand || d.theme === 'desert' };
+  }
+  /* bornes du dégagement au mètre k, côté sd : [près de la piste, contre la protection] (écarts latéraux signés) ; null : aucun.
+     Il s'ouvre en coin là où la protection s'écarte (le même dessin et la même surface pour la voiture) */
+  function runBounds(k, sd) {
+    const RP = R.rails; if (!RP || !RP.run || RP.run === 4) return null; const dp = RP.D[sd][k]; if (dp < 0.3) return null;
+    if (sd === 1 && R.pitT && R.pitT[k]) return null;
+    const AO = Track.def.apronOuter || 0, edge = sd === 0 ? -(Track.HW + AO + (RP.run === 1 ? 0 : 1.2)) : Track.apronLat + (RP.run === 1 ? 0 : 1.2), line = sd === 0 ? R.oLat[k] - 0.3 : R.iLat[k] + 0.3;
+    return [line + (edge - line) * clamp(dp / 4, 0, 1), line];
+  }
   /* zone des stands, côté intérieur : on n'y met ni pneus ni paille (la voie doit rester ouverte) */
   function pitZone(s) { const PT = CFG.pit; if (!PT.K || PT.none) return false; const ss = Track.sSigned(s); return ss > PT.entryS - 12 && ss < PT.exitS + 12; }
   function build(disc) {
     const d = Track.def, n = Math.max(8, Math.ceil(Track.total)), P = plan(d, disc), HW = Track.HW;
     Object.assign(R, { def: d, total: Track.total, n, disc, oLat: new Float32Array(n), oMat: new Uint8Array(n), iLat: new Float32Array(n), iMat: new Uint8Array(n), runs: [], plan: P });
     const M = (m) => BARRIER_LIST.indexOf(m);
-    const tyreR = new Float32Array(n), tyreS = new Int8Array(n), regL = new Float32Array(n), regM = new Uint8Array(n);
+    const tyreR = new Float32Array(n), tyreS = new Int8Array(n), regL = new Float32Array(n), regM = new Uint8Array(n), RP = d.rails ? railPlan(d, n) : null;
+    R.rails = RP; R.pitT = RP ? new Uint8Array(n) : null;
+    if (RP) P.cornerTyres = 0;
     if (P.cornerTyres) for (let k = 0; k < n; k++) { const t = turn(k + 0.5); if (t.r < P.cornerTyres) { tyreR[k] = 1; tyreS[k] = t.side; } }
     // un virage de quelques mètres ne fait pas un mur de pneus ; on prolonge un peu en sortie de virage (là où l'on tire tout droit)
     if (P.cornerTyres) { const ext = new Int8Array(n); for (let k = 0; k < n; k++) if (tyreR[k]) for (let j = 0; j <= 18; j++) { const q = (k + j) % n; if (!tyreR[q] && !ext[q]) ext[q] = tyreS[k]; } for (let k = 0; k < n; k++) if (ext[k] && !tyreR[k]) { tyreR[k] = 1; tyreS[k] = ext[k]; } }
@@ -67,10 +132,16 @@ const Barriers = (() => {
         if (tyreS[k] > 0) { oL = Track.wallLat + 1.25; oM = M('tyre'); }                                      // virage vers l'intérieur : pneus devant le mur extérieur
         else if (!pz && pitIn === Track.infLat) { iL = Track.infLat - 1.25; iM = M('tyre'); }                 // virage à droite : pneus devant la barrière intérieure
       }
+      if (RP) {          // rambardes variables : genre et écart de la ligne (pneus au fond des dégagements des virages lents)
+        const km = (sd) => (RP.D[sd][k] > 4 && RP.slowR[sd][k] < 160 ? 2 : RP.K[sd][k]), MAT = ['rail', 'wall', 'tyre'];
+        oL = Track.wallLat - RP.D[0][k]; oM = M(MAT[km(0)]);
+        if (pitIn === Track.infLat) { iL = Track.infLat + RP.D[1][k]; iM = M(MAT[km(1)]); }
+      }
       R.oLat[k] = oL; R.oMat[k] = oM; R.iLat[k] = iL; R.iMat[k] = iM;
       // barrière intérieure « normale » (sans les stands) : sert aux biais d'entrée et de sortie
       let rL = Track.infLat, rM = M(P.inner);
       if (P.kartLine) { rL = HW + 1.6 - 0.42; rM = M('tyre'); } else if (P.hayLine) { rL = HW + 1.3 - 0.3; rM = M('hay'); } else if (tyreR[k] && tyreS[k] < 0) { rL = Track.infLat - 1.25; rM = M('tyre'); }
+      else if (RP) { rL = Track.infLat + RP.D[1][k]; rM = iM; }
       regL[k] = rL; regM[k] = rM;
     }
     // entrée et sortie des stands : la barrière intérieure rejoint la ligne du circuit en biais (avant : elle passait d'un coup
@@ -82,20 +153,21 @@ const Barriers = (() => {
         const t = smooth01(d / T);
         for (const s of [PT.exitS + d, PT.entryS - d]) {
           const k = idx(s); if (!(regL[k] < wide)) continue;
-          R.iLat[k] = lerp(wide, regL[k], t); R.iMat[k] = soft(regM[k]);
+          R.iLat[k] = lerp(wide, regL[k], t); R.iMat[k] = soft(regM[k]); if (R.pitT) R.pitT[k] = 1;
         }
       }
     }
     // tronçons continus (pour le dessin)
     for (const side of [-1, 1]) {
       const L = side < 0 ? R.oLat : R.iLat, Mt = side < 0 ? R.oMat : R.iMat; let a = -1;
-      const base = (k) => (side < 0 ? Math.abs(L[k] - Track.wallLat) < 0.01 : Math.abs(L[k] - (Track.innerAt ? Track.innerAt(k + 0.5) : Track.infLat)) < 0.01);
+      const base = (k) => (R.pitT ? side < 0 || !R.pitT[k] || Math.abs(L[k] - (Track.innerAt ? Track.innerAt(k + 0.5) : Track.infLat)) < 0.01 : side < 0 ? Math.abs(L[k] - Track.wallLat) < 0.01 : Math.abs(L[k] - (Track.innerAt ? Track.innerAt(k + 0.5) : Track.infLat)) < 0.01);          // rambardes variables : dessinées à part (sauf les biais des stands)
       for (let k = 0; k <= n; k++) {
         const on = k < n && !base(k) && (BARRIER_LIST[Mt[k]] === 'tyre' || BARRIER_LIST[Mt[k]] === 'hay');
         if (on && a < 0) a = k;
         if ((!on || (k < n && a >= 0 && (Mt[k] !== Mt[a] || Math.abs(L[k] - L[a]) > 0.01))) && a >= 0) { R.runs.push({ side, s0: a, s1: k, lat: L[a], mat: BARRIER_LIST[Mt[a]] }); a = on ? k : -1; }
       }
     }
+    R.grid = RP ? runoffGrid(n) : null;
     R.key = d.id + '|' + Track.total + '|' + (disc || '') + '|' + (PitLayout.key || '');
     return R;
   }
@@ -112,7 +184,32 @@ const Barriers = (() => {
   function dividerCalc() { const PT = CFG.pit; if (!PT.K || PT.none || !DIV_KINDS[PT.kind] || PT.laneEnd - PT.laneStart < 25) return null; const mat = DIV_KINDS[PT.kind], half = mat === 'tyre' ? 0.42 : mat === 'hay' ? 0.3 : 0.2; return { s0: PT.laneStart + 10, s1: PT.laneEnd - 3, lat: PT.laneIn - 0.2 - half, half, mat }; }
   function divider(s) { const d = dividerSpan(); if (!d) return NaN; const ss = Track.sSigned(s); return ss > d.s0 && ss < d.s1 ? d.lat : NaN; }
   function dividerMat() { const d = dividerSpan(); return BARRIER_MATS[d ? d.mat : 'wall']; }
-  return { build, outer, inner, outerMat, innerMat, divider, dividerMat, dividerSpan, plan, turn, get runs() { return R.runs; }, get data() { return R; } };
+  /* dégagement à l'abscisse s, au latéral lat : 0 aucun (herbe ordinaire), 1 asphalte, 3 gravier (même code que les surfaces de la voiture) */
+  function runoff(s, lat) {
+    if (!ok() || !R.rails) return 0; const k = idx(s), sd = lat < 0 ? 0 : 1, bd = runBounds(k, sd); if (!bd) return 0;
+    const a = Math.abs(lat), n0 = Math.abs(bd[0]), n1 = Math.abs(bd[1]); if (a < n0 || a > n1 + 0.3) return 0;
+    const run = R.rails.run; return run === 1 ? 1 : run === 2 ? 3 : a < Math.abs(sd === 0 ? -(Track.HW + (Track.def.apronOuter || 0)) : Track.apronLat) + 6 ? 1 : 3;
+  }
+  /* écart de la protection au-delà de la ligne de base (m) : le terrain reste plat sur le dégagement (05h-tracks3.js, 05e-content.js) */
+  function depth(s, lat) { return ok() && R.rails ? R.rails.D[lat < 0 ? 0 : 1][idx(s)] : 0; }
+  /* zone du dégagement vue du décor (grille de 2 m) : rien n'y est posé (arbres, panneaux…) */
+  function runoffGrid(n) {
+    const o = {}; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (let s = 0; s < Track.total; s += 8) { Track.frame(s, o); x0 = Math.min(x0, o.x); x1 = Math.max(x1, o.x); z0 = Math.min(z0, o.z); z1 = Math.max(z1, o.z); }
+    const C = 2; x0 -= 160; z0 -= 160; x1 += 160; z1 += 160; const nx = Math.ceil((x1 - x0) / C), nz = Math.ceil((z1 - z0) / C), G = new Uint8Array(nx * nz);
+    const mark = (x, z) => { const i = Math.floor((x - x0) / C), j = Math.floor((z - z0) / C); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const ii = i + a, jj = j + b; if (ii >= 0 && jj >= 0 && ii < nx && jj < nz) G[jj * nx + ii] = 1; } };
+    for (let s = 0; s < n; s += 0.5) { const k = idx(s); Track.frame(s, o);
+      for (const sd of [0, 1]) { if (R.rails.D[sd][k] < 0.5) continue; const a = sd === 0 ? Track.wallLat + 0.5 : Track.infLat - 0.5, b = sd === 0 ? R.oLat[k] - 4 : R.iLat[k] + 4, st = sd === 0 ? -1.5 : 1.5;
+        for (let l = a; sd === 0 ? l >= b : l <= b; l += st) mark(o.x + o.lx * l, o.z + o.lz * l); } }
+    return { x0, z0, C, nx, nz, G };
+  }
+  const rq = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 };
+  function inRunoff(x, z) {          // grille d'abord (rapide, large), puis position exacte par rapport à la piste
+    const Q = ok() && R.rails && R.grid; if (!Q) return false; const i = Math.floor((x - Q.x0) / Q.C), j = Math.floor((z - Q.z0) / Q.C); if (!(i >= 0 && j >= 0 && i < Q.nx && j < Q.nz && Q.G[j * Q.nx + i] === 1)) return false;
+    Track.project(x, z, rq, rq.s); const k = idx(rq.s), l = rq.lat;
+    return l < 0 ? R.rails.D[0][k] > 0.5 && l < Track.wallLat + 1.5 && l > R.oLat[k] - 4 : R.rails.D[1][k] > 0.5 && l > Track.infLat - 1.5 && l < R.iLat[k] + 4;
+  }
+  return { build, outer, inner, outerMat, innerMat, divider, dividerMat, dividerSpan, plan, turn, runoff, runBounds, depth, inRunoff, get runs() { return R.runs; }, get data() { return R; } };
 })();
 
 /* ---------- cônes que l'on peut renverser ---------- */
@@ -194,12 +291,68 @@ function buildBarriers(B, LEVEL) {
         B.quad(P(s, r.lat, 0), P(s, r.lat, H), P(s2, r.lat, H), P(s2, r.lat, 0), col, nf);
         B.quad(P(s, r.lat, H), P(s, back, H), P(s2, back, H), P(s2, r.lat, H), TYD, [0, 1, 0]);
         B.quad(P(s, back, 0), P(s2, back, 0), P(s2, back, H), P(s, back, H), TY, nb); }
-      for (const [s, dir] of [[r.s0, -1], [r.s1, 1]]) { Track.frame(s, f); B.quad(P(s, r.lat, 0), P(s, back, 0), P(s, back, H), P(s, r.lat, H), TY, [Math.sin(f.th) * dir, 0, Math.cos(f.th) * dir]); }
+      for (const [s, dir] of [[r.s0, -1], [r.s1, 1]]) { if (D.pitT && r.side > 0 && D.pitT[((dir < 0 ? r.s0 - 1 : r.s1) % D.n + D.n) % D.n]) continue;          // rambardes variables : bout caché contre le tronçon voisin ou le muret des stands
+        Track.frame(s, f); B.quad(P(s, r.lat, 0), P(s, back, 0), P(s, back, H), P(s, r.lat, H), TY, [Math.sin(f.th) * dir, 0, Math.cos(f.th) * dir]); }
     } else if (r.mat === 'hay') {
       // bottes de paille, deux rangs décalés
       const step = 1.15, c = r.lat - toTrack * 0.3;
       for (let s = r.s0; s < r.s1; s += step) { Track.frame(s, f); const yaw = Math.atan2(f.lx, f.lz) + Math.PI / 2, y0 = Track.heightAt(f.bank, c) + Track.bridgeY(s, f.x + f.lx * c, f.z + f.lz * c);
         for (let k = 0; k < (LEVEL >= 1 ? 2 : 1); k++) { const ds = k ? step / 2 : 0; Track.frame(s + ds, f); Qy.setFromAxisAngle(Y, yaw + (hash2(s | 0, k) - 0.5) * 0.12); Mx.compose(V.set(f.x + f.lx * c, y0 + 0.24 + k * 0.48, f.z + f.lz * c), Qy, S); B.addGeo(bale, Mx, (cx, cy, cz, nx, ny) => (ny > 0.5 ? HAY : HAYD)); } }
+    }
+  }
+  // rambardes variables (finitions 5) : chaque protection dessinée sur sa ligne, mètre par mètre, et le dégagement devant elle
+  if (D.rails) {
+    const RP = D.rails, n = D.n, TT = Track.total, step = 2, GALV = rgb(0xb9bfc6), GALVD = rgb(0x7d848c), POSTC = rgb(0x6f757c), CON = rgb(0xd5d3cd), CON2 = rgb(0xc4c2bb), CONT = rgb(0xa9a7a0), FEN = rgb(0x59606c);
+    const GV = RP.sand ? [rgb(0xe3c995), rgb(0xdcc28d)] : [rgb(0xc4b9a2), rgb(0xbcb199)], GVE = RP.sand ? rgb(0xcfb27c) : rgb(0xa99c82), RA = [rgb(0x464c55), rgb(0x4b515a)];
+    const postG = new THREE.BoxGeometry(0.12, 1.55, 0.12).translate(0, 0.78 - 0.4, 0), fpG = new THREE.BoxGeometry(0.1, 3.4, 0.1).translate(0, 1.7, 0);
+    const skip = (s) => (Track.cross && Track.nearCross(s, 34)) || (typeof trackBridge === 'function' && trackBridge(s)) || (typeof trackTunnel === 'function' && trackTunnel(s));
+    const lat = (sd, s) => { const k = Math.min(n - 1, Math.floor(Track.wrap(s))); return sd === 0 ? D.oLat[k] : D.iLat[k]; };
+    const mat = (sd, s) => { const k = Math.min(n - 1, Math.floor(Track.wrap(s))); return BARRIER_LIST[sd === 0 ? D.oMat[k] : D.iMat[k]]; };
+    const own = (sd, s) => sd === 0 || !(D.pitT && D.pitT[Math.min(n - 1, Math.floor(Track.wrap(s)))]);          // biais des stands : pneus (plus haut)
+    const beams = LEVEL >= 1 ? [[0.42, 0.72], [0.8, 1.1]] : [[0.45, 0.78]];
+    for (const sd of [0, 1]) {
+      const tt = sd === 0 ? 1 : -1;          // vers la piste
+      for (let s = 0; s < TT; s += step) {
+        const s2 = Math.min(TT, s + step); if (skip(s) || !own(sd, s) || !own(sd, Math.min(n - 0.01, s2))) continue;          // le dernier morceau s'arrête sur la ligne (avant : 0,7 m de trop, par-dessus le premier)
+        if (sd === 1 && Track.innerAt && Track.innerAt(s + 0.5) !== Track.infLat) continue;          // voie des stands : son mur est dessiné par 04f-pits.js
+        const m = mat(sd, s), l1 = lat(sd, s), l2 = lat(sd, Math.min(n - 0.01, s2)); Track.frame(s, f); const nf = [f.lx * tt, 0, f.lz * tt], nb = [-nf[0], 0, -nf[2]];
+        if (m === 'rail') {          // rail de sécurité sur poteaux (deux lisses à partir de Moyen)
+          for (const [y0, y1] of beams) {
+            B.quad(P(s, l1, y0), P(s, l1, y1), P(s2, l2, y1), P(s2, l2, y0), GALV, nf);
+            B.quad(P(s, l1 - tt * 0.12, y0), P(s2, l2 - tt * 0.12, y0), P(s2, l2 - tt * 0.12, y1), P(s, l1 - tt * 0.12, y1), GALVD, nb);
+            B.quad(P(s, l1, y1), P(s, l1 - tt * 0.12, y1), P(s2, l2 - tt * 0.12, y1), P(s2, l2, y1), GALVD, [0, 1, 0]);
+          }
+          if ((s / step) % 2 === 0) { const q = P(s, l1 - tt * 0.2, 0); Mx.makeTranslation(q[0], q[1], q[2]); B.addGeo(postG, Mx, () => POSTC); }
+        } else if (m === 'wall') {          // muret de béton (blocs) surmonté d'un grillage
+          const H = 1.0, c = ((s / 4) | 0) & 1 ? CON : CON2, lb1 = l1 - tt * 0.5, lb2 = l2 - tt * 0.5;
+          B.quad(P(s, l1, -0.4), P(s, l1, H), P(s2, l2, H), P(s2, l2, -0.4), c, nf);
+          B.quad(P(s, l1, H), P(s, lb1, H), P(s2, lb2, H), P(s2, l2, H), CONT, [0, 1, 0]);
+          B.quad(P(s, lb1, -0.4), P(s2, lb2, -0.4), P(s2, lb2, H), P(s, lb1, H), CON2, nb);
+          if (LEVEL >= 0) { const fl1 = l1 - tt * 0.3, fl2 = l2 - tt * 0.3;
+            if ((s / step) % 2 === 0) { const q = P(s, fl1, H); Mx.makeTranslation(q[0], q[1], q[2]); B.addGeo(fpG, Mx, () => POSTC); }
+            for (const hy of LEVEL >= 2 ? [2.2, 4.3] : [4.3]) { B.quad(P(s, fl1, hy), P(s, fl1, hy + 0.1), P(s2, fl2, hy + 0.1), P(s2, fl2, hy), FEN, nf); B.quad(P(s, fl1, hy), P(s2, fl2, hy), P(s2, fl2, hy + 0.1), P(s, fl1, hy + 0.1), FEN, nb); } }
+        } else if (m === 'tyre') {          // mur de pneus (bande rouge et blanche) au fond du dégagement des virages lents
+          const H = 1.0, col = BELT[((s / 4) | 0) & 1], lb1 = l1 - tt * 0.84, lb2 = l2 - tt * 0.84;
+          B.quad(P(s, l1, 0), P(s, l1, H), P(s2, l2, H), P(s2, l2, 0), col, nf);
+          B.quad(P(s, l1, H), P(s, lb1, H), P(s2, lb2, H), P(s2, l2, H), TYD, [0, 1, 0]);
+          B.quad(P(s, lb1, 0), P(s2, lb2, 0), P(s2, lb2, H), P(s, lb1, H), TY, nb);
+        }
+        // fin d'un genre : la tranche
+        const mn = mat(sd, Math.min(n - 0.01, s2)); if (mn !== m && m !== 'rail') { const th = m === 'wall' ? 0.5 : 0.84, H = 1.0; Track.frame(s2, f); B.quad(P(s2, l2, 0), P(s2, l2 - tt * th, 0), P(s2, l2 - tt * th, H), P(s2, l2, H), m === 'wall' ? CON2 : TY, [Math.sin(f.th), 0, Math.cos(f.th)]); }
+      }
+      // dégagement : gravier, asphalte, ou asphalte puis gravier (en coin là où la protection s'écarte)
+      if (RP.run && RP.run !== 4 && LEVEL >= -1) for (let s = 0; s < TT; s += step) {
+        const k1 = Math.min(n - 1, Math.floor(s)), k2 = Math.min(n - 1, Math.floor(s + step) % n), b1 = Barriers.runBounds(k1, sd), b2 = Barriers.runBounds(k2, sd); if (!b1 && !b2) continue; if (skip(s)) continue;
+        /* en bandes de 3 m au plus : le relief n'est pas plat en travers, une grande dalle passait sous l'herbe par endroits (taches vertes) ;
+           le gravier un peu plus haut que l'asphalte (on s'y enfonce) */
+        const s2 = Math.min(TT, s + step), q1 = b1 || [b2[1], b2[1]], q2 = b2 || [q1[1], q1[1]], piece = (a1, c1, a2, c2, col, y) => { const k = Math.max(1, Math.ceil(Math.max(Math.abs(c1 - a1), Math.abs(c2 - a2)) / 3));
+          for (let j = 0; j < k; j++) { const t0 = j / k, t1 = (j + 1) / k, A1 = a1 + (c1 - a1) * t0, C1 = a1 + (c1 - a1) * t1, A2 = a2 + (c2 - a2) * t0, C2 = a2 + (c2 - a2) * t1; B.quad(P(s, A1, y), P(s, C1, y), P(s2, C2, y), P(s2, A2, y), col, [0, 1, 0]); } };
+        const gcol = GV[(hash2(k1, 7 + sd) * 2) | 0];
+        if (RP.run === 1) piece(q1[0], q1[1], q2[0], q2[1], RA[(k1 >> 3) & 1], 0.04);
+        else if (RP.run === 2) { piece(q1[0], q1[1], q2[0], q2[1], gcol, 0.07); const e = -tt * 0.35; piece(q1[0], q1[0] + e, q2[0], q2[0] + e, GVE, 0.08); }
+        else { const e = sd === 0 ? -(Track.HW + (Track.def.apronOuter || 0) + 6) : Track.apronLat + 6, cl = (q, v) => (sd === 0 ? Math.max(Math.min(v, q[0]), q[1]) : Math.min(Math.max(v, q[0]), q[1]));
+          const m1 = cl(q1, e), m2 = cl(q2, e); piece(q1[0], m1, q2[0], m2, RA[(k1 >> 3) & 1], 0.04); piece(m1, q1[1], m2, q2[1], gcol, 0.07); }
+      }
     }
   }
   // séparation entre la piste et la voie des stands : piles de pneus (karting), bottes de paille (tondeuses), muret de béton (circuits)

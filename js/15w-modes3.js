@@ -4,7 +4,7 @@
    par code, mode histoire en chapitres. (L'écran partagé à 3 ou 4 joueurs est dans 15f-duo.js.)
    Tout passe par l'écran Course rapide, qui gagne trois onglets.
    ===================================================================== */
-QUICK_TABS.push(['week', 'Défis de la semaine'], ['champ', 'Championnat'], ['story', 'Anciens chapitres']);          // R6 : l'histoire en 8 chapitres d'origine
+QUICK_TABS.push(['week', 'Défis de la semaine'], ['champ', 'Championnat']);          // l'ancienne histoire en 8 chapitres n'est plus proposée (la carrière la remplace) ; son code reste pour les sauvegardes
 MODE2.week = { id: 'week', name: 'Défi de la semaine' }; MODE2.story = { id: 'story', name: 'Histoire' };      // noms affichés aux résultats
 
 /* ---------- petits contrôles des données sauvegardées ---------- */

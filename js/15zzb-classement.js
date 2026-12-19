@@ -69,8 +69,9 @@ const Classement = (() => {
     fitDirty = false; fitT = now;
     const r = el.getBoundingClientRect(), rw = el.querySelector('.row'), hd = el.querySelector('.hd');
     const rh = rw ? rw.getBoundingClientRect().height : 0;
-    if (!r.width || !rh) return (fitN = 99);
-    const bottom = innerHeight - (G.profile.opt.tyres ? 170 : 14);
+    if (!r.width || !rh) { fitT = 0; return (fitN = 99); }          // pas encore de rangée : on remesurera dès la prochaine image (avant : 99 rangées gardées 2 s, la tour passait sur la barre d'aide)
+    let bottom = innerHeight - 14;          // s'arrête au-dessus des widgets du coin bas gauche (4 pneus, schéma des dégâts) au lieu de passer dessous
+    for (const id of ['tyres', 'carMap', 'help']) { const w = $(id); if (!w || getComputedStyle(w).display === 'none') continue; const b = w.getBoundingClientRect(); if (b.height && b.left < r.right && b.top > r.top + 60) bottom = Math.min(bottom, b.top - 8); }
     fitN = Math.max(5, Math.floor((bottom - r.top - (hd ? hd.getBoundingClientRect().height : 0) - 14) / rh));
     if (document.body.classList.contains('touch')) fitN = Math.min(fitN, 6);
     return fitN;

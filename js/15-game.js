@@ -59,7 +59,7 @@ const Game = {
     }
 
     Input.setKeys(Save.keys); Object.assign(Input.padMap, Save.pad);
-    Input.init(); MiniMap.init(); Sound.setVolume(VOLUMES[this.profile.opt.vol]);
+    Input.init(); MiniMap.init(); Sound.setVolume(volOf(this.profile.opt.vol, 60));
     window.addEventListener('pointerdown', Sound.gesture, { capture: true, passive: true });
     document.addEventListener('pointerdown', (e) => { const b = e.target && e.target.closest ? e.target.closest('.btn,.chip,.opt,.kcard,.buy') : null; if (b) Sound.beep(b.classList.contains('btn') ? 740 : 880, 0.045, 0.06, 'triangle'); }, { passive: true }); window.addEventListener('keydown', Sound.gesture, { capture: true });   // navigateurs : l'audio démarre après un geste
     Input.on('camera', () => {
@@ -138,6 +138,11 @@ const Game = {
     this.bindPhotoDrag();
     tap('btnResume', () => this.setPause(false)); tap('btnPauseSet', () => this.showSettings()); tap('btnPauseHow', () => this.showHow());
     $('setRows').addEventListener('change', (e) => { const r = e.target; if (r.classList && r.classList.contains('srange')) this.setOpt(r.dataset.k, +r.value); });
+    $('setRows').addEventListener('input', (e) => {          // curseur : la valeur et le son suivent le doigt, la sauvegarde se fait au lâcher
+      const r = e.target; if (!r.classList || !r.classList.contains('srange')) return; const k = r.dataset.k, v = clamp(Math.round(+r.value), 0, 100), row = r.closest('.srow'), lab = row && row.querySelector('.srv');
+      if (lab) lab.textContent = v + (lab.textContent.indexOf('%') >= 0 ? ' %' : '');
+      if (k === 'vol') Sound.setVolume(v / 100); else if (k === 'veng' || k === 'vfx' || k === 'vmus') { const o = this.profile.opt; Sound.setMix({ eng: volOf(k === 'veng' ? v : o.veng), fx: volOf(k === 'vfx' ? v : o.vfx), mus: volOf(k === 'vmus' ? v : o.vmus, 60) }); }
+    });
     $('setRows').addEventListener('pointerdown', (e) => {
       const c = e.target.closest ? e.target.closest('.chip') : null; if (!c) return; e.preventDefault();
       if (c.dataset.sa) this.settingsAct(c.dataset.sa, c); else this.setOpt(c.dataset.k, +c.dataset.v);
@@ -725,7 +730,7 @@ const Game = {
     const lg = o.lang === 2 ? 'en' : o.lang === 1 ? 'fr' : detectLang();
     if (lg !== I18N.lang) { setLang(lg); this.relang(); }
     Assist.level = o.assist; this.player.manual = o.gearbox === 1;
-    Sound.setMix({ eng: VOLUMES[o.veng == null ? 3 : o.veng] / 1, fx: VOLUMES[o.vfx == null ? 3 : o.vfx], mus: VOLUMES[o.vmus == null ? 2 : o.vmus] });
+    Sound.setMix({ eng: volOf(o.veng), fx: volOf(o.vfx), mus: volOf(o.vmus, 60) });
     const B = document.body, st = document.documentElement.style;
     B.classList.toggle('arrows', o.scheme === 1); B.classList.toggle('slide', o.scheme === 2); IN.wheelMax = [1.22, 1.75, 2.62][o.wheelang == null ? 1 : o.wheelang]; B.classList.toggle('lefty', !!o.hand); B.classList.toggle('autogas', !!o.autogas);
     st.setProperty('--ts', TSIZES[o.tsize]); st.setProperty('--to', TOPACS[o.topac]); st.setProperty('--hs', HUDS[o.hud]);
@@ -755,7 +760,7 @@ const Game = {
   applyQuality() {
     const P = this.perf, q = this.profile.opt.quality, dpr = window.devicePixelRatio || 1;
     P.adaptive = q === 0 && !/[?&]fixedres=1/.test(location.search);
-    const gc = Gfx.conf(this.profile.opt); P.max = gc.ss && !Gfx.touch() ? Math.min(dpr * gc.ss, 3) : Math.min(dpr, gc.ratio);       // Bas 0,8× · Moyen 1,25× · Haut et Hyper : jusqu'à 2× · Hyper Max : 1,5× l'écran (max 3×, pas sur téléphone : son écran est déjà très fin)
+    const gc = Gfx.conf(this.profile.opt); P.max = gc.ss && !Gfx.touch() ? Math.min(dpr * gc.ss, Math.max(dpr, 2)) : Math.min(dpr, gc.ratio);       // Ultra bas 0,5× · Bas 0,8× · Moyen et Haut 1,25× · Très haut 1,5× · Hyper : jusqu'à 2× · Hyper Max : 1,5× l'écran (au plus 2× ou la définition de l'écran, pas sur téléphone : son écran est déjà très fin)
     const r = q === 0 ? Math.min(P.ratio, P.max) : P.max;
     if (Math.abs(r - P.ratio) > 1e-3) { P.ratio = r; this.renderer.setPixelRatio(r); this.resize(); }
     { const caps = this.renderer.capabilities; AnisoTex.level(Math.min(gc.aniso || 4, caps.getMaxAnisotropy ? caps.getMaxAnisotropy() : 1)); }          // refonte R15
@@ -941,9 +946,14 @@ const Game = {
   hideTitle() { this.titleOpen = false; $('title').classList.remove('on'); this.syncMenu(); },
   optRows(groups) {
     const o = this.profile.opt, touch = Input.state.touch, career = this.mode === 'career'; let h = '';
-    for (const S of SETTINGS) {
-      if (!groups.includes(S.g) || (!this.titleOpen && ((S.only === 'quick' && career) || (S.only === 'career' && !career))) || (S.only === 'touch' && !touch) || (S.only === 'pad' && !Input.state.pad) || (S.only === 'mouse' && typeof MouseWheel !== 'undefined' && !MouseWheel.fine()) || (S.only === 'motion' && !(touch && 'DeviceMotionEvent' in window))) continue;
-      h += '<div class="srow"><div class="sl"><b>' + T(S.label) + (S.type === 'range' ? ' : ' + o[S.key] : '') + '</b>' + (S.hint ? '<small>' + T(S.hint) + '</small>' : '') + '</div><div class="chips">';
+    // groupe et ordre : la liste de chaque groupe (SET_REGROUP, 15h-menus.js) fait foi, même pour les réglages ajoutés plus tard par d'autres fichiers
+    // (avant : « Station de radio » tombait dans Graphismes et « Effets de vitesse » passait avant la qualité)
+    const RG = typeof SET_REGROUP !== 'undefined' ? SET_REGROUP : {}, gOf = (S) => { for (const g in RG) if (RG[g].includes(S.key)) return g; return S.g; };
+    const rank = (S) => { const l = RG[gOf(S)], i = l ? l.indexOf(S.key) : -1; return i < 0 ? 999 : i; };
+    const list = SETTINGS.map((S, i) => [S, i]).sort((x, y) => rank(x[0]) - rank(y[0]) || x[1] - y[1]).map((x) => x[0]);
+    for (const S of list) {
+      if (!groups.includes(gOf(S)) || (!this.titleOpen && ((S.only === 'quick' && career) || (S.only === 'career' && !career))) || (S.only === 'touch' && !touch) || (S.only === 'pad' && !Input.state.pad) || (S.only === 'mouse' && typeof MouseWheel !== 'undefined' && !MouseWheel.fine()) || (S.only === 'motion' && !(touch && 'DeviceMotionEvent' in window)) || (S.only === 'post' && Gfx.conf(o).look < 3)) continue;          // effets d'image : seulement aux niveaux qui les calculent (Hyper, Hyper Max)
+      h += '<div class="srow"><div class="sl"><b>' + T(S.label) + (S.type === 'range' ? ' : <span class="srv">' + o[S.key] + (S.unit || '') + '</span>' : '') + '</b>' + (S.hint ? '<small>' + T(S.hint) + '</small>' : '') + '</div><div class="chips">';
       if (S.type === 'range') { h += '<input type="range" class="srange" min="0" max="100" step="1" value="' + o[S.key] + '" data-k="' + S.key + '" aria-label="' + T(S.label) + '">'; S.opts.forEach((p) => { h += '<div class="chip' + (o[S.key] === p[0] ? ' on' : '') + '" data-k="' + S.key + '" data-v="' + p[0] + '" role="button">' + T(p[1]) + '</div>'; }); }
       else S.opts.forEach((t, i) => { if (S.maxFn && i > S.maxFn()) return; h += '<div class="chip' + (o[S.key] === i ? ' on' : '') + '" data-k="' + S.key + '" data-v="' + i + '" role="button">' + T(t) + '</div>'; });
       h += '</div></div>';
@@ -954,7 +964,7 @@ const Game = {
     if (!(k in Save.OPT_MAX)) return;
     v = clamp(Math.round(v), 0, Save.OPT_MAX[k]);
     if (!Save.setUser(this.profile !== this.root ? this.profile : null, k, v)) this.profile.opt[k] = v;          // aides et règles : là où le mode les relit, et gardées (12-save.js)
-    this.applyOptions(); Sound.setVolume(VOLUMES[this.profile.opt.vol]); this.persist();
+    this.applyOptions(); Sound.setVolume(volOf(this.profile.opt.vol, 60)); this.persist();
     if (this.settingsOpen) this.renderSettings(); if (this.calibOpen) this.renderCalib();
   },
   closeSettings() { this.settingsOpen = false; $('settings').classList.remove('on'); },
@@ -1453,7 +1463,7 @@ const Game = {
       gh += g(T('Solde'), fmtMoney(r.money));
       if (r.career && r.career.meta) {
         const q = r.career.meta;
-        gh += '<h3 style="margin-top:12px">' + T('ÉCURIE') + '</h3>' + g(T('Salaire'), '+' + fmtMoney(q.salary)) + (q.wages ? g(T('Personnel'), '−' + fmtMoney(q.wages), 'neg') : '') + (q.rdCost ? g(T('R&D'), '−' + fmtMoney(q.rdCost) + ' · +' + q.rdGain + ' pts', 'neg') : '') + q.levelUps.map((u) => g(T('Développement : {p}', { p: T({ aero: 'Aérodynamique', engine: 'Moteur', chassis: 'Châssis' }[u.prog]) }), T('niveau {n}', { n: u.lvl }))).join('') + (q.record ? g(T('Record du circuit !'), '★') : '');
+        gh += '<h3 style="margin-top:12px">' + T('ÉCURIE') + '</h3>' + g(T('Salaire'), '+' + fmtMoney(q.salary)) + (q.wages ? g(T('Personnel'), '−' + fmtMoney(q.wages), 'neg') : '') + (q.rdCost ? g(T('R&D'), '−' + fmtMoney(q.rdCost) + ' · +' + q.rdGain + ' pts', 'neg') : '') + (!q.rdCost && q.rdGain ? g(T('Points de R&D'), '+' + q.rdGain) : '') + q.levelUps.map((u) => g(T('Développement : {p}', { p: T((typeof DEV_DEPTS !== 'undefined' && DEV_DEPTS[u.prog] ? DEV_DEPTS[u.prog].name : u.prog)) }), T('niveau {n}', { n: u.lvl }))).join('') + (q.dev || []).filter((e) => e.k !== 'ok').map((e) => g(T(e.k === 'fab' ? 'Fabrication : {p}' : 'Pièce décevante : {p}', { p: T(Dev.partName(Game.career, e.d, e.lv)) }), e.k === 'fab' ? (e.cost ? '−' + fmtMoney(e.cost) : T('lancée')) : T('retour à l\'étude'), e.k === 'fab' && e.cost ? 'neg' : '')).join('') + (q.record ? g(T('Record du circuit !'), '★') : '');
       }
       if (r.career) {
         const c = r.career, mv = c.before - c.after;

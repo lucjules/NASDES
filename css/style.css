@@ -322,6 +322,8 @@ body.photo #replay{display:none}
 #cast b{color:#5ec8ff}
 body.replay #radio,body.replay #cast,body.photo #radio,body.photo #cast{display:none!important}
 @media (max-height:460px){#radio,#cast{font-size:12px;padding:5px 10px}#radio{bottom:8px}#cast{bottom:52px}}
+/* vue cockpit (finitions 9) : les messages passent au-dessus du volant et de la planche de bord, qui restent visibles */
+body.cockpit #radio{bottom:27vh}body.cockpit #cast{bottom:calc(27vh + 50px)}
 
 /* ---------- Lot 9 : rapport, régime, alertes mécaniques, effets de vitesse ---------- */
 #gearN{display:inline-block;margin-left:8px;min-width:1.2em;padding:0 5px;border-radius:6px;background:rgba(255,255,255,.12);font-size:.55em;vertical-align:super;text-align:center}
@@ -387,6 +389,7 @@ body.touch #qBreak{top:calc(94px + env(safe-area-inset-top,0px));max-height:calc
 #pgCursor{position:absolute;top:-2px;bottom:-2px;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 6px #fff}
 body.replay #qualy,body.photo #qualy,body.replay #pitgame,body.photo #pitgame{display:none!important}
 .srange{flex:1 1 100%;accent-color:var(--accent);margin:2px 0 6px}
+.chips:has(>.srange:only-child){flex:0 1 420px}.srange:only-child{margin:6px 0;height:22px;cursor:pointer}.srv{color:var(--y);font-variant-numeric:tabular-nums}
 
 /* ---------- Lot 11 : pilote, messagerie, interviews, garage en arbre ---------- */
 .dform{display:grid;grid-template-columns:2fr 1.4fr .8fr;gap:8px;margin-bottom:8px}.dform label{display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:800;letter-spacing:.06em;opacity:.9}
@@ -753,7 +756,7 @@ body.replay #pitPick,body.photo #pitPick{display:none}
 
 /* OVALIA 3 · lot 4 : batterie (formule électrique), points de drift, menu coulissant des catégories fun */
 #feHud{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:rgba(11,16,32,.8);border:1px solid #25304f;border-radius:10px;padding:6px 8px 6px 12px;font:600 14px/1 Barlow,sans-serif;color:#eef2ff;z-index:5}
-#feHud[hidden],#driftHud[hidden]{display:none}#feHud.hyb button{display:none}#feHud.low span{color:#ff5a5a}#feHud.atk{border-color:#4da3ff}
+#feHud[hidden],#driftHud[hidden],#feHud.hyb:has(>span:empty){display:none}#feHud.hyb button{display:none}#feHud.low span{color:#ff5a5a}#feHud.atk{border-color:#4da3ff}
 #feHud button{font:800 14px/1 'Barlow Condensed',sans-serif;letter-spacing:.06em;background:#4da3ff;color:#0b1020;border:0;border-radius:7px;padding:8px 10px;min-height:36px;cursor:pointer}
 #driftHud{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);font:800 italic 28px/1 'Barlow Condensed',sans-serif;color:#f15bb5;text-shadow:0 3px 10px rgba(0,0,0,.6);pointer-events:none;z-index:5}
 #driftHud.hot{color:#ffd23f}
@@ -787,6 +790,8 @@ body.lay-hud #hud{visibility:visible!important;z-index:80}
 body.lay-hud #touch{visibility:hidden!important}
 body.lay-hud #delta,body.lay-hud #relative,body.lay-hud #mirror{display:block!important;z-index:81}
 body.lay-hud #tyres{display:grid!important;z-index:81}
+/* les widgets de course (4 pneus, schéma des dégâts, écarts) ne restent jamais sur l'accueil, les menus ou un écran ouvert par-dessus */
+body.inmenu:not(.layedit):not(.lay-hud) :is(#tyres,#carMap,#relative,#delta,.spot),body:not(.layedit):not(.lay-hud):has(:is(#settings,#howto,#hub,#newc,#season,#calib,#slots,#setup,#panel,#story,#m2).on) :is(#tyres,#carMap,#relative,#delta,.spot){display:none!important}
 body.lay-hud #carMap{opacity:1;visibility:visible;transform:none;z-index:81}
 body.lay-hud #radio,body.lay-hud #cast,body.lay-hud #nowPlay{display:flex!important;z-index:81}
 body.lay-hud #minimap{display:block!important}
@@ -1187,6 +1192,13 @@ body.inmenu #enduClock,body.inmenu #enduBar,body.layedit #enduClock,body.layedit
 #mfd .mt div{display:flex;flex-direction:column;align-items:center;border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:2px 0}#mfd .mt div.warn{border-color:#ff6b6b}
 #mfd .mt small{font-size:.75em;opacity:.65}#mfd .mt em{font-style:normal;opacity:.8;font-size:.9em}
 #mfd .mf{font-size:.75em;opacity:.55;text-align:center;padding:5px 8px;border-top:1px solid rgba(255,255,255,.1)}
+/* Finitions 9 : conseils de l'ingénieur (★), radar de la page Météo, cinq onglets */
+#mfd .tab{padding:7px 2px;font-size:.76em;letter-spacing:.05em}
+#mfd .mk{font-style:normal;width:1.1em;text-align:center;color:#ffd23f;cursor:pointer;text-shadow:0 0 6px rgba(255,210,63,.6)}#mfd .mk.off{visibility:hidden}
+#mfd .mhint.mtip{color:#ffe08a;opacity:.95}
+#mfd .tab.tx{flex:none;width:2.4em;opacity:.9;font-size:.95em}
+body.mfd #btnMfd{background:rgba(255,210,63,.35)}
+#mfd .mw{display:flex;gap:3px;padding:3px 0 5px}#mfd .mw i{flex:1;font-style:normal;font-size:.68em;text-align:center;padding:6px 0;border-radius:4px;background:rgba(255,255,255,.1)}
 body.mfd #relative{display:none!important}
 body.replay #mfd,body.photo #mfd{display:none!important}
 body.mfd #minimap{visibility:hidden}
@@ -1445,6 +1457,11 @@ body.tzones #hud *{pointer-events:none!important}
 .m2small{color:var(--mute2);font-size:13px;line-height:1.4}
 .m2f{display:flex;flex-direction:column;gap:5px}
 .m2f>span{font-weight:700;font-size:14px;color:var(--mute)}
+/* les cases gardent leur hauteur (flex 1 1 160px dans une colonne les étirait à 160 px de haut) ; œil pour afficher le mot de passe */
+.m2f>.m2in,.m2pw>.m2in{flex:none;width:100%}
+.m2pw{position:relative;display:block}.m2pw>.m2in{padding-right:52px}
+.m2eye{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:10px;display:grid;place-items:center;cursor:pointer;color:var(--mute)}
+.m2eye svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.m2eye:hover,.m2eye.on{color:var(--y)}
 .m2in{font:600 16px var(--ft);height:46px;box-sizing:border-box;padding:0 14px;border-radius:12px;border:1px solid #3a4768;background:var(--bg);color:var(--ink);min-width:0;flex:1 1 160px;-webkit-user-select:text;user-select:text}
 .m2in:focus{outline:2px solid var(--y);outline-offset:1px}
 .m2in::placeholder{color:var(--mute2)}
@@ -1532,6 +1549,8 @@ body.tzones #hud *{pointer-events:none!important}
 .hbm{position:relative}.hbn{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--bad);color:#fff;font:800 12px/20px var(--ft);text-align:center}
 .hbp{padding-left:5px!important}.hbp .ava{width:34px;height:34px;font-size:13px;background:var(--y);color:var(--yInk)}
 .hbp>span{display:flex;flex-direction:column;line-height:1.1}.hbp b{font-size:15px}.hbp small{font-size:12px;color:var(--mute);font-weight:600}
+.hbp small.cl.ok::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#3ecf7a;margin-right:5px;vertical-align:1px}.hbp small.cl.warn{color:#ffb547}
+.m2form{display:contents}
 #title .tiles.t4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .tile .tic{position:relative}
 .tlive{position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);white-space:nowrap;font:700 12px var(--ft);font-style:normal;color:var(--ok)}
@@ -1612,3 +1631,36 @@ body.tzones #hud *{pointer-events:none!important}
   .hbp>span small{display:none}
 }
 @media (max-height:460px){.hbar>div{height:38px}.m2tile{min-height:96px}.m2slot{min-height:46px}.qsteps li{padding:5px 8px}}
+
+/* ---------- icônes et logos (chantier 3 ; js/00d-icones.js) ---------- */
+.clogo{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--cc,#5c7cfa);color:#fff;flex:none;vertical-align:middle;margin-right:9px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.clogo .gi,.qcat .clogo .gi,.nccat b .clogo .gi{width:21px;height:21px;fill:var(--ci,#fff);stroke:none;filter:drop-shadow(0 1px 0 rgba(0,0,0,.25))}
+.clogo.sm{width:22px;height:22px;border-radius:7px;margin-right:7px}.clogo.sm .gi,.qcat .clogo.sm .gi{width:15px;height:15px}
+.nccat>b{display:flex;align-items:center}.nccat.off .clogo{filter:grayscale(.85);opacity:.55}
+.qcat{display:inline-flex;align-items:center}.qcat.off .clogo{filter:grayscale(.85);opacity:.55}
+.ctag{display:inline-flex;align-items:center}.hcat{display:inline-flex;align-items:center}
+.tile .tic svg.emb,.sotiles .tile.main .tic>svg.emb{stroke:none;fill:none;width:auto!important;height:min(78%,230px);max-height:230px}
+svg.ti{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px}
+.credits{padding:8px 2px 4px;font-size:13px;line-height:1.45;color:var(--mut,#aab3cf)}.credits p{margin:0 0 8px}.credits b{color:#fff}.credits small{opacity:.75}
+/* finitions, chantier 8 : développement par catégorie (15zzyc-developpement.js) */
+.dvpips{display:inline-flex;gap:3px;vertical-align:middle;margin-left:6px}.dvpips i{width:9px;height:9px;border-radius:2px;background:rgba(255,255,255,.14)}.dvpips i.on{background:var(--y,#ffd23f)}
+.dvdept{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)}.dvdept:last-of-type{border-bottom:0}.dvline{margin-top:5px;font-size:13px}.dvline .bar2{margin:5px 0 2px}.dvsm{opacity:.7;font-size:11.5px}
+.dvreg{border-color:rgba(255,181,71,.45)}.dvreg .big2{color:#ffb547}.chip.off{opacity:.45;cursor:default}
+/* finitions 7 : le bureau de carrière (15zzyd-bureau.js) : la pièce en 3D derrière le QG, des étiquettes sur les objets */
+#hub.office{background:linear-gradient(180deg,rgba(7,11,22,.9) 0,rgba(7,11,22,.6) 140px,rgba(7,11,22,0) 240px,rgba(7,11,22,0) calc(100% - 150px),rgba(7,11,22,.88) 100%)}
+#hub.office #hubBody{overflow:visible}
+.ofc{display:flex;flex:1 1 auto;min-height:0}
+.ofside{width:min(340px,34vw);display:flex;flex-direction:column;gap:10px;overflow-y:auto;min-height:0}
+.ofside .hcard{background:rgba(12,18,34,.88)}
+.ospots{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2}
+.ospot{position:absolute;left:0;top:0;pointer-events:auto;display:flex;align-items:center;gap:6px;padding:6px 11px 6px 8px;border-radius:999px;background:rgba(12,18,34,.84);border:1px solid rgba(255,255,255,.24);color:var(--ink);font-size:13px;line-height:1;white-space:nowrap;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);transition:background .15s,color .15s}
+.ospot .ti{width:18px;height:18px;flex:none}
+.ospot b{font-weight:700}
+.ospot .nbadge{font-style:normal;background:var(--bad);color:#fff;border-radius:999px;padding:1px 7px;font:700 12px var(--ft);margin-left:2px}
+.ospot::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:var(--st,8px);background:rgba(255,255,255,.55);transform:translateX(-50%);pointer-events:none}
+.ospot:hover,.ospot.navf{background:var(--y);color:#111;border-color:transparent;position:absolute}
+.ospot.hot{background:#c8202a;border-color:transparent;animation:opulse 1.6s ease-in-out infinite}
+@keyframes opulse{50%{box-shadow:0 0 0 7px rgba(200,32,42,.25)}}
+@media (prefers-reduced-motion:reduce){.ospot.hot{animation:none}}
+@media (max-height:500px){.ospot b{display:none}.ospot{padding:7px}}
+@media (max-width:700px){.ospot b{display:none}.ospot{padding:7px}.ofside{width:100%;margin-top:auto;flex:none;max-height:42%}.ofc{flex-direction:column}}

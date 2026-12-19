@@ -8,11 +8,12 @@
    B. Circuits : le sol (piste, bas-côtés, vibreurs, marquages, voie des stands) et les murs près de la piste, faces de couleurs
       ou de matières différentes à moins de 8 mm (1,5 mm au sol, toujours vu en biais).
    C. Sur la piste : rien du décor posé sur l'asphalte, et la couche de gomme jamais cachée sous la route.
-   Usage : node tools/harness/chevauchements.js [--skip=A,B,C] [--quality=1..6 (voitures, 6 par défaut)] [--kinds=f1,gt] [--tracks=road,kart1] [--detail] [--src (ligne de code de chaque pièce)] [--json=fichier (circuits)] */
+   Usage : node tools/harness/chevauchements.js [--skip=A,B,C] [--quality=1..7 (voitures, 7 par défaut)] [--kinds=f1,gt] [--tracks=road,kart1] [--detail] [--src (ligne de code de chaque pièce)] [--json=fichier (circuits)] */
 const L = require('./lib.js');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const JSON_OUT = arg('json', ''), ALL = [];
-const SKIP = arg('skip', '').split(','), SRC = process.argv.includes('--src'), QA = +arg('quality', 6), KINDS = arg('kinds', ''), TRACKS = arg('tracks', ''), DETAIL = process.argv.includes('--detail');
+const GFX_NAMES_H = ['', 'Ultra bas', 'Bas', 'Moyen', 'Haut', 'Très haut', 'Hyper', 'Hyper Max'];
+const SKIP = arg('skip', '').split(','), SRC = process.argv.includes('--src'), QA = +arg('quality', 7), KINDS = arg('kinds', ''), TRACKS = arg('tracks', ''), DETAIL = process.argv.includes('--detail');
 let nFail = 0;
 const say = (s) => console.log(s);
 
@@ -128,8 +129,8 @@ function group(hits, r) {
 }
 
 async function partA(br) {
-  say('A. Voitures (' + ['', 'Ultra bas', 'Bas', 'Moyen', 'Haut', 'Hyper', 'Hyper Max'][QA] + (QA === 6 ? ', détails compris)' : ')'));
-  const { page, errs } = await L.open(br, 'fixedres=1&seed=3&menu=0', { storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: QA, qv: 3 }, meta: { tuto: 1, seen: { how: 1, intro: 1 } } }) }, timeout: 90000 });
+  say('A. Voitures (' + GFX_NAMES_H[QA] + (QA === 7 ? ', détails compris)' : ')'));
+  const { page, errs } = await L.open(br, 'fixedres=1&seed=3&menu=0', { storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: QA, qv: 4 }, meta: { tuto: 1, seen: { how: 1, intro: 1 } } }) }, timeout: 90000 });
   await page.evaluate(PAGE_LIB, SRC);
   const kinds = await page.evaluate(() => DISCIPLINES.map((d) => [d.id, d.body || 'stock', d.tracks[0]]));
   const want = KINDS ? KINDS.split(',') : null, done = new Set();

@@ -1,0 +1,213 @@
+'use strict';
+/* =====================================================================
+   9p. DÉVELOPPEMENT DE LA VOITURE, ADAPTÉ À CHAQUE CATÉGORIE (finitions, chantier 8) — logique pure, sans DOM.
+   Remplace la R&D d'avant (un programme « prioritaire » qui montait tout seul) par des PROJETS :
+   recherche (points de R&D) → fabrication (une ou deux manches, payée par l'écurie) → montage (une chance de réussite).
+   Les départements et leur poids dépendent de la catégorie :
+   - karting : un atelier, moteur et châssis, un projet à la fois, montage immédiat et sûr ;
+   - terre, drift : atelier simple (moteur, châssis, parfois fiabilité), un projet à la fois ;
+   - ovales (stock-car, late models, camions… façon NASCAR) : châssis d'abord (le moteur compte, l'aéro moins), deux projets,
+     « packages » imposés par la fédération chaque saison ;
+   - monoplaces (formule régionale, électrique, Indy) : bureau d'études à trois départements, deux projets ;
+   - Grand Prix : usine complète à quatre départements (aéro, châssis, moteur, fiabilité), trois projets, fabrication plus longue,
+     montage plus risqué, nouveau règlement chaque saison ;
+   - GT, endurance, hypercars : quatre départements, balance de performance.
+   Niveau de l'usine : plus de points et des montages plus sûrs. Les écuries rivales développent aussi (leur force monte pendant la
+   saison, et la rumeur arrive dans tes messages). Les niveaux des départements restent dans c.rd (aero, engine, chassis, rel) :
+   les carrières d'avant gardent leurs gains.
+   ===================================================================== */
+const DEV_DEPTS = {
+  aero: { name: 'Aérodynamique', fx: 'Adhérence en virage et freinage' },
+  chassis: { name: 'Châssis', fx: 'Tenue de route, usure des pneus et solidité' },
+  engine: { name: 'Moteur', fx: 'Vitesse de pointe et accélération' },
+  rel: { name: 'Fiabilité', fx: 'Solidité, usure et montages plus sûrs' }
+};
+/* profils : départements, projets en parallèle, manches de fabrication, risque au montage, niveau d'usine maximal, règlements,
+   poids de chaque département (k), adhérence apportée par le châssis, rythme de développement des rivaux (rv) */
+const DEV_PROF = {
+  kart: { lab: 'Atelier', depts: ['engine', 'chassis'], slots: 1, fab: 0, risk: 0, fac: 2, regs: null, k: { chassis: 1.1 }, chGrip: 0.05, rv: 0.5, desc: 'Un atelier tout simple : une pièce à la fois, montée tout de suite.' },
+  dirt: { lab: 'Atelier', depts: ['engine', 'chassis', 'rel'], slots: 1, fab: 1, risk: 0.08, fac: 3, regs: null, k: { chassis: 1.1 }, chGrip: 0.05, rv: 0.6, desc: 'Moteur et châssis d\'abord : sur la terre, la voiture doit glisser sans casser.' },
+  drift: { lab: 'Atelier', depts: ['engine', 'chassis'], slots: 1, fab: 0, risk: 0.05, fac: 2, regs: null, k: {}, chGrip: 0.06, rv: 0.5, desc: 'Puissance et angle : un projet à la fois.' },
+  oval: { lab: 'Atelier course', depts: ['chassis', 'engine', 'aero', 'rel'], slots: 2, fab: 1, risk: 0.12, fac: 4, regs: 'oval', k: { chassis: 1.25, aero: 0.8 }, chGrip: 0.05, rv: 0.8, desc: 'Comme en NASCAR : le châssis fait la différence, le moteur suit, l\'aéro est encadrée par les « packages » de la fédération.' },
+  formula: { lab: 'Bureau d\'études', depts: ['aero', 'engine', 'chassis'], slots: 2, fab: 1, risk: 0.16, fac: 4, regs: 'formula', k: { aero: 1.1 }, chGrip: 0.02, rv: 1, desc: 'Trois départements, deux projets en même temps : l\'aéro compte beaucoup.' },
+  f1: { lab: 'Usine', depts: ['aero', 'chassis', 'engine', 'rel'], slots: 3, fab: 1, risk: 0.2, fac: 5, regs: 'f1', k: { aero: 1.25 }, chGrip: 0.02, rv: 1.3, desc: 'L\'usine complète : quatre départements, trois projets, des pièces longues à fabriquer et parfois décevantes en piste. Un nouveau règlement chaque saison.' },
+  road: { lab: 'Bureau d\'études', depts: ['aero', 'chassis', 'engine', 'rel'], slots: 2, fab: 1, risk: 0.15, fac: 4, regs: 'road', k: {}, chGrip: 0.03, rv: 1, desc: 'Quatre départements, deux projets ; la balance de performance rattrape les voitures trop en avance.' }
+};
+/* pièces : un nom par niveau (1 à 8) et par département, selon la famille */
+const DEV_PARTS = {
+  kart: { engine: ['Carburateur', 'Échappement', 'Allumage', 'Rapport de chaîne', 'Admission', 'Embrayage', 'Préparation moteur', 'Moteur préparé'],
+    chassis: ['Pneus plus tendres', 'Réglage de voie', 'Châssis plus souple', 'Moyeux', 'Siège ajusté', 'Barre de torsion', 'Pare-chocs', 'Châssis neuf'] },
+  dirt: { engine: ['Carburateur', 'Échappement', 'Arbre à cames', 'Admission', 'Allumage', 'Refroidissement', 'Culasse', 'Moteur de course'],
+    chassis: ['Ressorts', 'Amortisseurs', 'Décalage des roues', 'Barre de torsion', 'Allègement', 'Arceau', 'Pneus terre', 'Châssis neuf'],
+    rel: ['Filtre à air', 'Radiateur', 'Transmission', 'Roulements', 'Durites', 'Câblage', 'Pompe à huile', 'Moteur endurance'] },
+  drift: { engine: ['Turbo', 'Échappement', 'Cartographie', 'Embrayage', 'Admission', 'Refroidissement', 'Différentiel', 'Moteur gonflé'],
+    chassis: ['Angle de braquage', 'Amortisseurs', 'Frein à main', 'Carrossage', 'Barre antiroulis', 'Allègement', 'Pneus arrière', 'Châssis neuf'] },
+  oval: { chassis: ['Châssis de short track', 'Amortisseurs', 'Barre antiroulis', 'Ressorts de piste', 'Géométrie asymétrique', 'Freins de short track', 'Allègement', 'Châssis de superspeedway'],
+    engine: ['Culasse', 'Arbre à cames', 'Admission', 'Échappement', 'Allumage', 'Refroidissement', 'Lubrification', 'Moteur de qualification'],
+    aero: ['Becquet', 'Carrosserie lissée', 'Bas de caisse', 'Nez profilé', 'Rétroviseurs profilés', 'Lunette arrière', 'Jupes', 'Package de superspeedway'],
+    rel: ['Radiateur', 'Pompe à huile', 'Transmission', 'Roulements', 'Freins renforcés', 'Durites', 'Câblage', 'Moteur endurance'] },
+  formula: { aero: ['Aileron avant', 'Aileron arrière', 'Fond plat', 'Diffuseur', 'Dérives', 'Pontons', 'Écopes', 'Paquet aéro'],
+    engine: ['Cartographie', 'Admission', 'Échappement', 'Refroidissement', 'Électronique', 'Allumage', 'Boîte de vitesses', 'Moteur révisé'],
+    chassis: ['Suspension', 'Amortisseurs', 'Freins', 'Direction', 'Rigidité', 'Allègement', 'Géométrie', 'Châssis évolution'] },
+  f1: { aero: ['Aileron avant', 'Fond plat', 'Diffuseur', 'Pontons', 'Aileron arrière basse traînée', 'Bords du fond', 'Écopes de freins', 'Paquet aéro complet'],
+    chassis: ['Suspension avant', 'Rigidité de la coque', 'Allègement', 'Suspension arrière', 'Freins', 'Répartition des masses', 'Direction', 'Châssis évolution B'],
+    engine: ['Cartographie', 'Récupération d\'énergie', 'Turbo', 'Injection', 'Batterie plus légère', 'Combustion', 'Refroidissement', 'Moteur spécification 2'],
+    rel: ['Boîte de vitesses renforcée', 'Refroidissement des freins', 'Câblage', 'Hydraulique', 'Capteurs', 'Pompe à carburant', 'Joints', 'Banc d\'endurance'] },
+  road: { aero: ['Lame avant', 'Aileron arrière', 'Diffuseur', 'Fond plat', 'Ouïes', 'Canards', 'Rétroviseurs', 'Kit aéro'],
+    chassis: ['Amortisseurs', 'Freins', 'Barre antiroulis', 'Suspension', 'Allègement', 'Rigidité', 'Direction', 'Châssis évolution'],
+    engine: ['Cartographie', 'Admission', 'Échappement', 'Refroidissement', 'Hybride', 'Boîte de vitesses', 'Injection', 'Moteur évolution'],
+    rel: ['Freins endurance', 'Radiateurs', 'Boîte de vitesses', 'Phares de nuit', 'Transmission', 'Câblage', 'Hydraulique', 'Spécification 24 heures'] }
+};
+/* règlements de début de saison (une famille par profil) ; fx : part des niveaux perdue ; block : département sans projet cette saison ;
+   pts : points de R&D de la saison ; tr : les écarts entre écuries se resserrent ; bop : le département le plus avancé perd un niveau */
+const DEV_REGS = {
+  f1: [
+    { id: 'aero', name: 'Nouveau règlement aérodynamique', desc: 'Les évolutions aéro de l\'an dernier ne servent plus qu\'à moitié : tout le plateau repart presque de zéro en aéro.', fx: { aero: 0.5 }, tr: 0.5 },
+    { id: 'freeze', name: 'Moteurs gelés', desc: 'Aucun projet moteur cette saison : il faut trouver du temps ailleurs.', block: 'engine' },
+    { id: 'cap', name: 'Plafond budgétaire abaissé', desc: '20 % de points de R&D en moins cette saison, pour tout le monde.', pts: 0.8 },
+    { id: 'stable', name: 'Règlement stable', desc: 'Rien ne change : les écuries les mieux organisées prennent le large.' }
+  ],
+  oval: [
+    { id: 'package', name: 'Nouveau package aéro', desc: 'Moins d\'appui pour tout le monde : les évolutions aéro perdent la moitié de leur effet.', fx: { aero: 0.5 }, tr: 0.6 },
+    { id: 'nextgen', name: 'Voiture nouvelle génération', desc: 'Un châssis commun à tout le plateau : la moitié des évolutions châssis est perdue et les écarts se resserrent.', fx: { chassis: 0.5 }, tr: 0.4 },
+    { id: 'spacer', name: 'Moteurs bridés', desc: 'Une bride d\'admission pour tous : pas de projet moteur cette saison.', block: 'engine' },
+    { id: 'stable', name: 'Règlement stable', desc: 'Même voiture que l\'an dernier : le travail de l\'atelier paie.' }
+  ],
+  formula: [
+    { id: 'car', name: 'Nouvelle monoplace', desc: 'Le châssis change : la moitié des évolutions châssis est perdue.', fx: { chassis: 0.5 }, tr: 0.5 },
+    { id: 'aero', name: 'Aéro simplifiée', desc: 'Moins d\'appui pour suivre de près : un quart des évolutions aéro est perdu.', fx: { aero: 0.25 }, tr: 0.7 },
+    { id: 'stable', name: 'Règlement stable', desc: 'Rien ne change cette saison.' }
+  ],
+  road: [
+    { id: 'bop', name: 'Balance de performance', desc: 'Les commissaires équilibrent les voitures : ton département le plus avancé perd un niveau.', bop: true, tr: 0.5 },
+    { id: 'aero', name: 'Aéro limitée', desc: 'Un quart des évolutions aéro est perdu pour tout le monde.', fx: { aero: 0.25 }, tr: 0.7 },
+    { id: 'stable', name: 'Règlement stable', desc: 'Rien ne change cette saison.' }
+  ]
+};
+const DEV_FAC_PRICE = 3000;          // prix d'un niveau d'usine (× niveau visé × paie de la division × économie de la catégorie)
+
+const Dev = (() => {
+  const C = CFG.career;
+  const profId = (cat) => {
+    if (!cat || cat === 'derby' || cat === 'mower' || cat === 'monster') return null;
+    if (cat === 'kart') return 'kart'; if (cat === 'gp') return 'f1'; if (cat === 'drift') return 'drift';
+    if (cat === 'indy' || cat === 'fe' || cat === 'freg') return 'formula';
+    const f = typeof famOf === 'function' ? famOf(cat) : 'oval';
+    return f === 'dirt' ? 'dirt' : f === 'road' ? 'road' : 'oval';
+  };
+  const prof = (c) => { const id = c ? profId(c.cat) : null; return id ? Object.assign({ id }, DEV_PROF[id]) : null; };
+  const on = (c) => !!(c && c.rd && prof(c));
+  const pay = (c) => (C.divs[c.div] || C.divs[0]).pay;
+  const kOf = (P, d) => (P && P.k && P.k[d] != null ? P.k[d] : 1);
+  const partName = (c, d, lv) => { const P = prof(c), L = (DEV_PARTS[P ? P.id : 'oval'] || DEV_PARTS.oval)[d] || DEV_PARTS.f1[d] || []; return L[clamp(lv - 1, 0, L.length - 1)] || DEV_DEPTS[d].name; };
+  /* l'usine : achetée par le joueur s'il est propriétaire de son écurie (ou dans l'histoire), sinon celle de son écurie (selon sa force) */
+  const ownFac = (c) => !Pilote.on(c) || !!c.owner;
+  const facLv = (c) => { const P = prof(c); if (!P) return 0; if (ownFac(c)) return clamp(c.rd.fac | 0, 0, P.fac); const tr = c.tr && c.tr[c.team] != null ? c.tr[c.team] : 0.5; return clamp(Math.round(tr * P.fac), 0, P.fac); };
+  const facPrice = (c) => Math.round(DEV_FAC_PRICE * ((c.rd.fac | 0) + 1) * pay(c) * ecoOf(c) / 50) * 50;
+  const ptsMul = (c) => (1 + 0.15 * facLv(c)) * (c.rd.reg && c.rd.reg.s === c.season && regOf(c) && regOf(c).pts ? regOf(c).pts : 1);
+  const regOf = (c) => { const P = prof(c); if (!P || !P.regs || !c.rd.reg) return null; return DEV_REGS[P.regs].find((r) => r.id === c.rd.reg.id) || null; };
+  const blocked = (c, d) => { const r = regOf(c); return !!(r && c.rd.reg.s === c.season && r.block === d); };
+  const need = (c, d) => 45 * ((c.rd[d] | 0) + 1);          // même rythme que la R&D d'avant
+  const chance = (c) => { const P = prof(c); if (!P) return 1; return clamp(1 - P.risk + 0.04 * facLv(c) + 0.03 * (c.rd.rel | 0), 0.5, P.risk > 0 ? 0.97 : 1); };
+  const fabOf = (c, d) => { const P = prof(c); return P ? P.fab + (P.id === 'f1' && d === 'aero' ? 1 : 0) : 0; };          // Grand Prix : les pièces aéro passent aussi par la soufflerie
+  const fabPrice = (c, d) => Math.round(250 * ((c.rd[d] | 0) + 1) * pay(c) * ecoOf(c) / 10) * 10;
+  /* état d'un département pour l'interface : 'max' · 'run' (projet en cours) · 'block' (règlement) · 'full' (plus de place) · 'ok' */
+  function deptState(c, d) {
+    const P = prof(c); if (!P || !P.depts.includes(d)) return 'off';
+    if ((c.rd[d] | 0) >= RD_MAX) return 'max';
+    if ((c.rd.proj || []).some((p) => p.d === d)) return 'run';
+    if (blocked(c, d)) return 'block';
+    if ((c.rd.proj || []).length >= P.slots) return 'full';
+    return 'ok';
+  }
+  function start(c, d) {
+    if (deptState(c, d) !== 'ok') return false;
+    c.rd.proj = c.rd.proj || []; c.rd.focus = d; c.rd.proj.push({ d, ph: 'r', pts: 0, n: need(c, d), f: 0, tries: 0 });
+    return true;
+  }
+  function stop(c, d) { const i = (c.rd.proj || []).findIndex((p) => p.d === d); if (i < 0) return false; c.rd.proj.splice(i, 1); return true; }
+  /* bonus de la voiture : niveaux des départements × poids de la catégorie (k = 1 : exactement la R&D d'avant) */
+  function bonus(c) {
+    const r = c.rd, s = c.staff || { eng: 0 }, P = prof(c), k = (d) => kOf(P, d);
+    const ae = (r.aero | 0) * k('aero'), en = (r.engine | 0) * k('engine'), ch = (r.chassis | 0) * k('chassis'), re = (r.rel | 0) * k('rel'), cg = P ? P.chGrip : 0;
+    return { vMax: 0.25 * en, accel: 0.12 * en, grip: 0.12 * ae + cg * ch, brake: 0.1 * ae, armor: 0.015 * ch + 0.012 * re, wear: 0.015 * ch + 0.012 * re + 0.03 * (s.eng | 0) };
+  }
+  const mail = (c, subj, body, p) => { if (typeof Career2 !== 'undefined' && c.inbox) Career2.mail(c, '{lab}', subj, body, Object.assign({ lab: prof(c).lab }, p || {})); };
+  /* après une course : points de R&D (déjà calculés dans R.rdGain), avancement des projets, montage, rivaux. R : résultat de Meta.recordRace */
+  function race(c, R) {
+    const P = prof(c); if (!P) return;
+    let pr = c.rd.proj = (c.rd.proj || []).filter((p) => p && DEV_DEPTS[p.d]);
+    /* usine à l'arrêt : l'écurie lance un projet dans le département prioritaire (comme la R&D d'avant), sinon dans le premier libre */
+    if (!pr.length) { for (const d of [c.rd.focus].concat(P.depts)) if (start(c, d)) break; pr = c.rd.proj; }
+    const gain = Math.round(R.rdGain * ptsMul(c)); R.rdGain = gain; R.dev = [];
+    const rs = pr.filter((p) => p.ph === 'r');
+    if (!rs.length) c.rd.pts = Math.min(1e5, c.rd.pts + gain);          // aucun projet en recherche : les points attendent
+    else { let pool = gain + c.rd.pts; c.rd.pts = 0; const share = pool / rs.length; for (const p of rs) p.pts += share; }
+    const rng = mulberry32(((c.seed ^ (c.season * 7919 + c.round * 131 + 17)) >>> 0) || 1);
+    for (const p of pr.slice()) {
+      if (p.ph === 'r' && p.pts >= p.n) {
+        const extra = p.pts - p.n, cost = Pilote.on(c) && !c.owner ? 0 : fabPrice(c, p.d);
+        if (cost > c.money) { p.pts = p.n; continue; }          // pas assez d'argent pour fabriquer : on attend
+        c.money -= cost; c.rd.pts += extra; p.ph = 'f'; p.f = fabOf(c, p.d); p.pts = p.n;
+        R.dev.push({ k: 'fab', d: p.d, lv: (c.rd[p.d] | 0) + 1, cost });
+        if (p.f > 0) continue;          // fabrication : une ou deux manches ; sans fabrication (karting), la pièce est montée tout de suite
+      }
+      if (p.ph === 'f') {
+        if (p.f > 0) { p.f--; if (p.f > 0) continue; }
+        /* montage : réussite, demi-réussite (on retravaille la pièce) ou échec (retour à l'étude) */
+        const lv = (c.rd[p.d] | 0) + 1, name = partName(c, p.d, lv), x = rng(), ok = chance(c);
+        if (x < ok) { c.rd[p.d] = Math.min(RD_MAX, lv); stop(c, p.d); R.levelUps.push({ prog: p.d, lvl: c.rd[p.d] }); R.dev.push({ k: 'ok', d: p.d, lv, name }); mail(c, 'Nouvelle pièce : {part}', 'Montée sur la voiture et validée en piste : {dept} niveau {n}.', { part: name, dept: DEV_DEPTS[p.d].name, n: lv }); }
+        else { p.ph = 'r'; p.pts = Math.round(p.n * 0.7); p.tries++; R.dev.push({ k: 'fail', d: p.d, lv, name }); mail(c, 'Pièce décevante : {part}', 'En piste, elle ne donne pas ce que prévoyait la soufflerie : retour à l\'étude, une partie du travail est gardée.', { part: name }); }
+      }
+    }
+    rivals(c, P, rng);
+  }
+  /* les rivaux développent aussi : leur force monte un peu à chaque manche (ton écurie, c'est toi qui la fais progresser) */
+  function rivals(c, P, rng) {
+    if (!Array.isArray(c.tr)) return; let best = -1, bi = -1;
+    for (let i = 0; i < c.tr.length; i++) {
+      if (i === c.team || !TEAMS[i]) continue;
+      const g = P.rv * 0.0025 * (0.5 + TEAMS[i].base) * rng(); c.tr[i] = Math.min(0.97, c.tr[i] + g);
+      if (g > best) { best = g; bi = i; }
+    }
+    if (bi >= 0 && c.round % 3 === 1 && P.depts.length > 1) {
+      const d = P.depts[Math.floor(rng() * P.depts.length)], lv = 1 + Math.floor(rng() * 6);
+      mail(c, 'Rumeur du paddock', '{team} a apporté une évolution ({part}). Leur voiture semble plus rapide.', { team: TEAMS[bi].name, part: partName(c, d, lv) });
+    }
+  }
+  /* nouvelle saison : règlement de la fédération (selon la catégorie) */
+  function season(c) {
+    const P = prof(c); if (!P) return null;
+    for (const p of c.rd.proj || []) if (p.ph === 'f') p.f = Math.max(0, p.f);
+    if (!P.regs) { c.rd.reg = null; return null; }
+    const rng = mulberry32(((c.seed ^ (c.season * 104729 + 3)) >>> 0) || 1), L = DEV_REGS[P.regs], r = L[Math.floor(rng() * L.length)];
+    c.rd.reg = { s: c.season, id: r.id };
+    if (r.fx) for (const d in r.fx) c.rd[d] = Math.max(0, (c.rd[d] | 0) - Math.floor((c.rd[d] | 0) * r.fx[d] + 0.5));
+    if (r.bop) { let bd = null; for (const d of P.depts) if (!bd || (c.rd[d] | 0) > (c.rd[bd] | 0)) bd = d; if (bd && c.rd[bd] > 0) c.rd[bd]--; }
+    if (r.block) c.rd.proj = (c.rd.proj || []).filter((p) => p.d !== r.block);
+    if (r.tr && Array.isArray(c.tr)) c.tr = c.tr.map((x) => clamp(0.6 + (x - 0.6) * r.tr, 0.15, 0.97));
+    mail(c, 'Règlement {s} : {name}', r.desc, { s: c.season, name: r.name });
+    return r;
+  }
+  function buyFac(c) {
+    const P = prof(c); if (!P || !ownFac(c) || (c.rd.fac | 0) >= P.fac) return false;
+    const k = facPrice(c); if (c.money < k) return false;
+    c.money -= k; c.rd.fac = (c.rd.fac | 0) + 1; return true;
+  }
+  /* sauvegarde : projets bornés (au plus 3), usine, règlement */
+  function san(r, o) {
+    o.rel = Math.round(clamp(typeof r.rel === 'number' && isFinite(r.rel) ? r.rel : 0, 0, RD_MAX));
+    o.fac = Math.round(clamp(typeof r.fac === 'number' && isFinite(r.fac) ? r.fac : 0, 0, 5));
+    o.proj = Array.isArray(r.proj) ? r.proj.slice(0, 3).filter((p) => p && typeof p === 'object' && DEV_DEPTS[p.d]).map((p) => ({ d: p.d, ph: p.ph === 'f' ? 'f' : 'r', pts: clamp(+p.pts || 0, 0, 1e5), n: clamp(+p.n || 45, 1, 1e5), f: clamp(p.f | 0, 0, 3), tries: clamp(p.tries | 0, 0, 99) })) : [];
+    { const seen = {}; o.proj = o.proj.filter((p) => !seen[p.d] && (seen[p.d] = 1)); }
+    o.reg = r.reg && typeof r.reg === 'object' && typeof r.reg.id === 'string' ? { s: Math.round(clamp(+r.reg.s || 1, 1, 999)), id: r.reg.id.slice(0, 12) } : null;
+    return o;
+  }
+  return { prof, profId, on, partName, facLv, facPrice, ownFac, chance, need, fabOf, fabPrice, deptState, start, stop, bonus, race, season, buyFac, regOf, blocked, ptsMul, san };
+})();
+
+/* nouvelle saison : le règlement tombe juste après le passage à la saison suivante (Career.endSeason augmente c.season) */
+{
+  const es = Career.endSeason;
+  Career.endSeason = function (d) { const r = es.apply(this, arguments); try { const reg = Dev.season(d); if (reg && r) r.reg = reg.id; } catch (e) { /* le développement ne bloque jamais la fin de saison */ } return r; };
+}

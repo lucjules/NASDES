@@ -265,7 +265,7 @@ const Voice = (() => {
   const LANG = { fr: 'fr-FR', en: 'en-US' };
   const score = (v) => (/natural|neural|online|premium|enhanced|wavenet|siri/i.test(v.name) ? 6 : 0) + (/google|microsoft|apple|amélie|thomas|audrey/i.test(v.name) ? 2 : 0) - (/espeak|compact|robot/i.test(v.name) ? 8 : 0) + (v.localService === false ? 1 : 0);
   function pick(lang, who) { const l = voices.filter((v) => v.lang && v.lang.toLowerCase().indexOf(lang.slice(0, 2)) === 0).sort((a, b) => score(b) - score(a)); return l.length ? l[Math.min(who, l.length - 1) % l.length] : null; }
-  const vol = () => { const o = Game.profile ? Game.profile.opt : {}; return [0, 0.35, 0.7, 1][o.vvoice == null ? 3 : o.vvoice]; };
+  const vol = () => { const o = Game.profile ? Game.profile.opt : {}; return volOf(o.vvoice); };
   const stat = { said: 0, cut: 0, overlap: 0 };          // R3 : « overlap » = une voix lancée alors qu'une autre parlait encore (doit rester à 0)
   return {
     get ok() { return ok && (voices.length > 0 || load() > 0); }, reload: load, stat,

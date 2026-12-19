@@ -62,7 +62,7 @@ const Mat = (() => {
   const regen = (renderer) => { if (rt) draw(renderer); };
   /* appelé par Look.apply à chaque changement de niveau ou du réglage Rendu 2027 */
   function apply(G, l) {
-    const on = l >= 1 && !!(G.profile && G.profile.opt && G.profile.opt.r2 !== 0);
+    const on = l >= 1;
     MATU.uMat.value = on ? 1 : 0; MATU.uMatRel.value = on && l >= 2 ? (l >= 4 ? 1 : 0.7) : 0;
     if (on && (!MATU.tMat.value || MATU.tMat.value.anisotropy !== AnisoTex.n)) MATU.tMat.value = texture(G.renderer);
   }
@@ -170,7 +170,7 @@ const TrackState = (() => {
     return 1 + (Track.dirt ? 0 : 0.03 * Rb[k] * (1 - 2 * clamp(w * 2, 0, 1))) - 0.06 * Mb[k];
   }
   function frame(G, dt) {
-    if (!mesh) return; const on = Look.level >= 1 && !!(G.profile && G.profile.opt && G.profile.opt.r2 !== 0) && G.race.state !== 'menu';
+    if (!mesh) return; const on = Look.level >= 1 && G.race.state !== 'menu';
     if (on && mesh.parent !== G.envGroup) G.envGroup.add(mesh);          // décor reconstruit après le départ
     mesh.visible = on; if (!on) return;
     mat.uniforms.uSrgb.value = Post.wanted(G) ? 0 : 1; mat.uniforms.uWet.value = Weather.wet || 0;

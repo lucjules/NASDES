@@ -243,7 +243,7 @@ const Scratch = (() => {
     + '    hg = tr * ((0.5 + 0.5 * sin(fa * 6.2832)) * 0.7 * clamp(1.0 - fwidth(fa) * 2.0, 0.0, 1.0) + (0.5 + 0.5 * sin(fb * 6.2832)) * 0.3 * clamp(1.0 - fwidth(fb) * 2.0, 0.0, 1.0)) + (1.0 - tr) * smoothstep(0.03, 0.0, abs(length(rc) / max(vDmg.z, 0.1) - 0.74)) * 0.5; }\n'
     + '  else if (vDmg.y < 0.1) { vec2 q = vec2(vObj.z + 0.6 * vObj.y, vObj.y + 0.8 * vObj.x); hg = svn(q * 38.0) * 0.03 * clamp(1.0 - fwidth(q.x * 38.0), 0.0, 1.0) + vDmg.x * svn(q * vec2(11.0, 13.0)) * 0.4; }\n'          // projection valable sur les flancs, le toit et l'avant
     + '  vec3 sp = -vViewPosition, dpx = dFdx(sp), dpy = dFdy(sp); float dhx = dFdx(hg), dhy = dFdy(hg); vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);\n'
-    + '  vec3 gr = sign(det) * (dhx * r1 + dhy * r2); normal = normalize(abs(det) * normal - uRel * (vDmg.y > 0.5 ? 0.006 : 0.03) * gr); }';
+    + '  vec3 gr = sign(det) * (dhx * r1 + dhy * r2), nb = abs(det) * normal - uRel * (vDmg.y > 0.5 ? 0.006 : 0.03) * gr; float nd = dot(nb, nb); if (nd > 1e-24) normal = nb * inversesqrt(nd); }';          // finitions 5 : garde contre normalize(0) = NaN (voir 04d-look.js, RELIEF)
   function patch(mat) {
     if (!mat || mat.userData.scrP) return; mat.userData.scrP = true;
     const prev = mat.onBeforeCompile, prevKey = mat.customProgramCacheKey;

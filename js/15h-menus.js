@@ -4,6 +4,13 @@
    réglages rangés en 5 groupes, options de course, vignettes (circuits dessinés d'après leur géométrie,
    voiture du joueur rendue en 3D). Sauvegarde : un seul joueur, plusieurs carrières (js/12-save.js).
    ===================================================================== */
+/* crédits (Réglages → Affichage) : la licence CC BY 3.0 des pictogrammes game-icons demande de citer leurs auteurs */
+const CREDITS = [
+  ['three.js', 'moteur 3D', 'MIT · © 2010-2025 three.js authors · threejs.org'],
+  ['Tabler Icons', 'icônes des menus', 'MIT · © Paweł Kuna · tabler.io/icons'],
+  ['game-icons.net', 'logos des catégories et emblème', 'CC BY 3.0 · Lorc, Delapouite et contributeurs · game-icons.net'],
+  ['Barlow', 'polices de caractères', 'SIL Open Font License 1.1 · © Jeremy Tribby'],
+];
 
 /* ---------- vignettes des circuits : le tracé réel, calculé une fois au chargement ---------- */
 const TRACK_SVG = (() => {
@@ -80,8 +87,8 @@ const SET_GROUPS = [
 const SET_REGROUP = {
   race: ['skill', 'phys', 'weather', 'disc', 'track', 'laps', 'formation', 'qualy', 'qualyFmt', 'redflag', 'limits', 'ballast', 'revgrid', 'teamOrders', 'aiAdapt', 'chaos', 'stages', 'dmg', 'coach'],
   drive: ['pitmode', 'pitgame', 'assist', 'hint', 'gearbox', 'clutch', 'autogas', 'cam', 'mirror'],
-  gfx: ['quality', 'r2', 'draw', 'fpsCap', 'battery', 'showFps', 'fxBlur', 'fxDof', 'fxVig', 'fxGrade', 'fxBloom'],
-  snd: ['sfx', 'vol', 'veng', 'vfx', 'vmus', 'vvoice', 'vrate', 'racemusic', 'station', 'radio', 'chat', 'cast', 'music'],
+  gfx: ['quality', 'draw', 'fpsCap', 'battery', 'showFps', 'sfx', 'fxBlur', 'fxDof', 'fxVig', 'fxGrade', 'fxBloom'],
+  snd: ['vol', 'veng', 'vfx', 'vmus', 'vvoice', 'vrate', 'racemusic', 'station', 'radio', 'chat', 'cast', 'music'],
   hud: ['lang', 'units', 'hud', 'map', 'tower', 'twGap', 'spot', 'delta', 'tyres', 'carmap', 'relative', 'tvintro', 'tvgfx', 'tvcam', 'irep'],
   acc: ['cb', 'txt', 'motion', 'onehand'],
   ctrl: ['vib']
@@ -96,7 +103,7 @@ Object.assign(Game, {
      derrière (Showroom, 15zl-accueil.js) */
   showTitleInfo() {
     const list = Save.careers(), c = list[0], C = CFG.career;
-    const art = $('tStoryArt'); if (art && !art.firstElementChild) art.innerHTML = '<svg viewBox="0 0 64 40"><path class="road" d="M2 38C18 30 24 22 30 14S44 4 62 3"/><path class="flag" d="M46 2v14M46 3h10v6H46"/></svg>';
+    const art = $('tStoryArt'); if (art && !art.firstElementChild) art.innerHTML = emblem();          // emblème de carrière (écusson, damier, lauriers, casque ; 00d-icones.js)
     if (c) {
       const who = '#' + (c.driver && c.driver.num != null ? c.driver.num : 24) + ' ' + (c.driver && c.driver.name ? c.driver.name : T('Toi')), k = T((CAT[c.cat] || CAT.stock).name), dv = C.divs[c.div] || C.divs[0];
       let rank = ''; try { if (c.round > 0) rank = ord(Career.rankOf(c, 0)); } catch (e) {}
@@ -132,7 +139,7 @@ Object.assign(Game, {
     const team = c.owner && c.owner.name ? c.owner.name : TEAMS[c.team] ? T(TEAMS[c.team].name) : '';
     const round = c.summary ? T('Bilan') : (c.round + 1) + '/' + Career.races(c), num = c.driver && c.driver.num != null ? c.driver.num : 24;
     return '<div class="ccard" data-cr="open" data-id="' + c.id + '" role="button" tabindex="0">' +
-      '<div class="cart" style="--cc:' + k.col + '"><span class="ctag">' + escH(T(k.name)) + '</span>' + carArt(this) +
+      '<div class="cart" style="--cc:' + k.col + '"><span class="ctag">' + catLogo(c.cat, 'sm') + escH(T(k.name)) + '</span>' + carArt(this) +
       '<span class="cdel" data-cr="del" data-id="' + c.id + '" role="button" aria-label="' + T('Supprimer cette carrière') + '">' + ICON.trash + '</span></div>' +
       '<div class="cbody"><b class="cname">#' + num + ' ' + escH(c.driver && c.driver.name ? c.driver.name : T('Toi')) + '</b>' +
       '<span class="cdiv">' + escH(T(dv.name) + (team ? ' · ' + team : '')) + (c.retired ? ' · ' + T('retraité') : '') + '</span>' +
@@ -181,12 +188,15 @@ Object.assign(Game, {
       h += '<h3 class="sech">' + T('SAUVEGARDE') + '</h3>' +
         '<div class="srow"><div class="sl"><b>' + T('Exporter ou importer') + '</b><small>' + T('Exporter pour garder une copie ou changer d\'appareil ; importer pour restaurer.') + '</small></div><div class="chips"><div class="chip" data-sa="export" role="button">' + T('Exporter') + '</div><div class="chip" data-sa="import" role="button">' + T('Importer') + '</div></div></div>' +
         '<textarea id="slText" rows="2" spellcheck="false" aria-label="' + T('Sauvegarde') + '" placeholder="' + T('Colle ici une sauvegarde puis touche Importer (sinon un fichier sera demandé)') + '"></textarea><div class="note" id="slMsg"></div>' +
-        '<div class="srow"><div class="sl"><b>' + T('Tout effacer') + '</b><small>' + T('Carrières, trophées, livrée et réglages : repartir de zéro.') + '</small></div><div class="chips"><div class="chip danger" data-sa="wipe" role="button">' + T('Effacer') + '</div></div></div>';
+        '<div class="srow"><div class="sl"><b>' + T('Tout effacer') + '</b><small>' + T('Carrières, trophées, livrée et réglages : repartir de zéro.') + '</small></div><div class="chips"><div class="chip danger" data-sa="wipe" role="button">' + T('Effacer') + '</div></div></div>' +
+        '<h3 class="sech">' + T('À PROPOS') + '</h3>' +
+        '<div class="srow"><div class="sl"><b>' + T('Crédits') + '</b><small>' + T('Les outils, polices et pictogrammes utilisés par le jeu.') + '</small></div><div class="chips"><div class="chip" data-sa="credits" role="button" aria-expanded="false">' + T('Voir') + '</div></div></div>' +
+        '<div class="credits" id="slCred" hidden></div>';
     } else if (this.setGroup === 'drive') {
       h = this.optRows(['drive']) + '<h3 class="sech">' + T('AIDE') + '</h3>' +
         '<div class="srow"><div class="sl"><b>' + T('Comment jouer') + '</b><small>' + T('Commandes, règles de course, stands, carrière') + '</small></div><div class="chips"><div class="chip" data-sa="how" role="button">' + T('Ouvrir ▸') + '</div><div class="chip" data-sa="tuto" role="button">' + T('Tutoriel ▸') + '</div></div></div>';
     } else if (this.setGroup === 'gfx') {
-      h = this.optRows(['gfx']) + this.benchRow();
+      h = this.optRows(['gfx']) + (Gfx.conf(this.profile.opt).look < 3 ? '<div class="note">' + T('Effets d\'image (flou de vitesse, profondeur de champ, halo…) : ils se règlent en Hyper et Hyper Max, les seuls niveaux qui les calculent.') + '</div>' : '') + this.benchRow();
       if (document.fullscreenEnabled || document.webkitFullscreenEnabled) h += '<div class="srow"><div class="sl"><b>' + T('Plein écran') + '</b></div><div class="chips"><div class="chip" data-sa="fs" role="button">' + T('Basculer') + '</div></div></div>';
     } else h = this.optRows([this.setGroup]);
     $('setRows').innerHTML = h;
@@ -200,6 +210,11 @@ Object.assign(Game, {
     else if (a === 'export') this.exportSave();
     else if (a === 'import') this.importSave();
     else if (a === 'how') { this.closeSettings(); this.showHow(); }
+    else if (a === 'credits') {
+      const box = document.getElementById('slCred'); if (!box) return;
+      if (!box.innerHTML) box.innerHTML = CREDITS.map((c) => '<p><b>' + c[0] + '</b> — ' + T(c[1]) + '<br><small>' + c[2] + '</small></p>').join('');
+      box.hidden = !box.hidden; el.setAttribute('aria-expanded', String(!box.hidden)); el.textContent = box.hidden ? T('Voir') : T('Masquer');
+    }
     else if (a === 'tuto') { this.closeSettings(); if (this.paused) this.setPause(false); Tuto.start(this); }
     else if (a === 'wipe') {
       if (el._t && performance.now() - el._t < 3000) { this.wipeAll(); return; }
@@ -220,7 +235,7 @@ Object.assign(Game, {
   wipeAll() {
     this.root = Save.wipe(); this.linkCareer(); this.setMode('quick'); this.gridMode = null;
     Input.setKeys(Save.keys); for (const k of ['steer', 'gas', 'brake']) delete Input.padMap[k];
-    this.applyUpgrades(this.player); this.applyOptions(); this.applyPaint && this.applyPaint(); Sound.setVolume(VOLUMES[Save.opt.vol]);
+    this.applyUpgrades(this.player); this.applyOptions(); this.applyPaint && this.applyPaint(); Sound.setVolume(volOf(Save.opt.vol, 60));
     this.persist(); this.renderSettings(); this.toast(T('Tout a été effacé'), 2000);
   },
   slotMsg(t) { const m = $('slMsg'); if (m) m.textContent = t; else if (t) this.toast(t, 2600); },

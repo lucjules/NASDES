@@ -3,14 +3,14 @@
 /* Banc de l'écran multifonction (refonte R2).
    Usage : node tools/harness/mfd.js [--out=dossier]
    Vérifie :
-   - clavier : U ouvre, 1/2/3 et O changent de page, I/K choisissent, J/L règlent chaque ligne de chaque page (et l'effet arrive dans la voiture ou le plan) ;
+   - clavier : U ouvre, 1 à 5 et O changent de page (finitions 9 : la Météo est la page 2, la Radio la page 5), I/K choisissent, J/L règlent chaque ligne de chaque page (et l'effet arrive dans la voiture ou le plan) ;
    - manette (simulée) : L3 bref ouvre / ferme, L3 maintenu = classement plein écran ; la croix et LB/RB naviguent, et pendant ce temps ne dirigent
      plus la voiture ni ne passent les rapports ;
    - effets dans la physique : mode moteur, mélange, hybride (vitesse max, accélération, consommation, chauffe) ;
    - aileron mobile : ouvert seulement dans une zone, après une détection à moins d'une seconde, à partir du tour 3, pour l'IA comme pour le joueur ;
    - hybride : batterie bornée, l'IA utilise les trois modes ;
    - plans de l'ingénieur : A = le moins d'arrêts, l'application règle le plan d'arrêt ; temps perdu et place estimée plausibles ;
-   - aucune erreur de page ; captures des 4 pages (Grand Prix ; la 4e, RADIO, depuis R3), de la page moteur en Formule électrique et de la page stratégie en Stock-car. */
+   - aucune erreur de page ; captures des 5 pages (Grand Prix ; la 5e, RADIO, depuis R3), de la page moteur en Formule électrique et de la page stratégie en Stock-car. */
 const L = require('./lib.js'), fs = require('fs'), path = require('path');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const out = arg('out', 'mfd-out');
@@ -89,7 +89,7 @@ const step = (page, n, dt) => page.evaluate(([n, dt]) => { const G = NASDES.Game
   ok(st.on, 'U : écran multifonction ouvert (' + st.txt + ')');
   /* chaque ligne de chaque page : L puis J, on regarde si la valeur affichée ou l'état change */
   const rowsAll = [];
-  for (const pg of [1, 2, 3]) {
+  for (const pg of [1, 2, 3, 4]) {
     await page.keyboard.press('Digit' + pg);
     const n = await page.evaluate(() => document.querySelectorAll('#mfd .mr').length);
     for (let r = 0; r < n; r++) {
@@ -102,7 +102,7 @@ const step = (page, n, dt) => page.evaluate(([n, dt]) => { const G = NASDES.Game
   }
   for (const r of rowsAll) console.log('  page ' + r.pg + ' · ' + r.lab + ' : ' + r.vals);
   ok(rowsAll.length >= 10 && rowsAll.every((r) => r.moved), 'clavier : les ' + rowsAll.length + ' lignes se règlent avec J / L' + (rowsAll.some((r) => !r.moved) ? ' (immobiles : ' + rowsAll.filter((r) => !r.moved).map((r) => r.lab).join(', ') + ')' : ''));
-  await page.keyboard.press('KeyO'); st = await page.evaluate(() => document.querySelector('#mfd .tab.on').textContent); ok(/^4/.test(st), 'O : page suivante, après la page 3 (' + st + ')');
+  await page.keyboard.press('KeyO'); st = await page.evaluate(() => document.querySelector('#mfd .tab.on').textContent); ok(/^5/.test(st), 'O : page suivante, après la page 4 (' + st + ')');
   await page.keyboard.press('KeyU'); ok(!(await page.evaluate(() => document.getElementById('mfd').classList.contains('on'))), 'U : fermé');
 
   /* manette : L3 bref / maintenu, croix et LB/RB capturés */
@@ -123,26 +123,26 @@ const step = (page, n, dt) => page.evaluate(([n, dt]) => { const G = NASDES.Game
   console.log('manette :', JSON.stringify(pad));
   ok(pad.tapOpen && pad.tapClose, 'L3 bref : ouvre puis ferme l\'écran multifonction');
   ok(pad.steer === 0 && pad.steerClosed !== 0, 'croix ← : ne dirige pas quand l\'écran est ouvert, dirige quand il est fermé');
-  ok(/^1/.test(pad.pageAfterRB) && /^4/.test(pad.pageAfterLB), 'RB / LB : page suivante / précédente');
+  ok(/^1/.test(pad.pageAfterRB) && /^5/.test(pad.pageAfterLB), 'RB / LB : page suivante / précédente');
   ok(pad.held && pad.heldOff, 'L3 maintenu : classement plein écran (et pas l\'écran multifonction)');
   /* pause : ferme */
   await page.keyboard.press('KeyU'); await page.evaluate(() => NASDES.Game.setPause(true));
   ok(!(await page.evaluate(() => MFD.open)), 'pause : l\'écran multifonction se ferme'); await page.evaluate(() => NASDES.Game.setPause(false));
   /* captures des trois pages */
   await page.keyboard.press('KeyU');
-  for (const pg of [1, 2, 3, 4]) { if (pg === 4) await page.evaluate(() => { MFD.nav(NASDES.Game, 'up'); }); await page.keyboard.press('Digit' + pg); if (pg === 4) await page.keyboard.press('KeyL'); await page.evaluate(() => { const G = NASDES.Game; G.update(0.3); G.render(); }); await page.screenshot({ path: path.join(out, 'gp-page' + pg + '.png') }); }
-  { const q = await page.evaluate(() => Chatter.journal.filter((e) => /^q/.test(e.key)).map((e) => e.key + ':' + e.ev)); ok(q.some((x) => /:post$/.test(x)), 'page 4 · RADIO : L pose la question choisie à l\'ingénieur (R3) ' + JSON.stringify(q.slice(0, 2))); }
+  for (const pg of [1, 2, 3, 4, 5]) { if (pg === 5) await page.evaluate(() => { MFD.nav(NASDES.Game, 'up'); }); await page.keyboard.press('Digit' + pg); if (pg === 5) await page.keyboard.press('KeyL'); await page.evaluate(() => { const G = NASDES.Game; G.update(0.3); G.render(); }); await page.screenshot({ path: path.join(out, 'gp-page' + pg + '.png') }); }
+  { const q = await page.evaluate(() => Chatter.journal.filter((e) => /^q/.test(e.key)).map((e) => e.key + ':' + e.ev)); ok(q.some((x) => /:post$/.test(x)), 'page 5 · RADIO : L pose la question choisie à l\'ingénieur (R3) ' + JSON.stringify(q.slice(0, 2))); }
   ok(errs.length === 0, 'clavier / manette : aucune erreur de page' + (errs.length ? ' : ' + errs[0] : ''));
   await ctx.close();
 
   /* 3 · Formule électrique (mode attaque) et Stock-car (ravitaillement), en anglais pour la page stratégie */
   ({ ctx, page, errs } = await race(br, 'fe', 'city', { laps: 12 }));
   await step(page, 60 * 30);
-  await page.keyboard.press('KeyU'); await page.keyboard.press('Digit2');
+  await page.keyboard.press('KeyU'); await page.keyboard.press('Digit3');
   const fe = await page.evaluate(() => { const G = NASDES.Game, p = G.player, a0 = p.attacks; const rows = [...document.querySelectorAll('#mfd .mr span')].map((x) => x.textContent); const i = rows.indexOf('Mode attaque'); for (let k = 0; k < 12; k++) MFD.nav(G, 'up'); for (let k = 0; k < i; k++) MFD.nav(G, 'down'); MFD.nav(G, 'right'); G.update(0.3); G.render(); return { rows, a0, a1: p.attacks, t: p.attackT }; });
   console.log('Formule électrique :', JSON.stringify(fe));
   ok(fe.rows.includes('Mode attaque') && fe.a1 === fe.a0 - 1 && fe.t > 0, 'Formule électrique : mode attaque déclenché depuis l\'écran');
-  await page.screenshot({ path: path.join(out, 'fe-page2.png') });
+  await page.screenshot({ path: path.join(out, 'fe-page3.png') });
   ok(errs.length === 0, 'Formule électrique : aucune erreur de page' + (errs.length ? ' : ' + errs[0] : ''));
   await ctx.close();
   ({ ctx, page, errs } = await race(br, 'stock', 'inter', { laps: 40, opt: { lang: 2 } }));
@@ -152,7 +152,7 @@ const step = (page, n, dt) => page.evaluate(([n, dt]) => { const G = NASDES.Game
   /* (Game.toast retraduit un texte déjà traduit : « Plan A: … » n'est pas une clé) */
   const sc = await page.evaluate(() => ({ head: document.querySelector('#mfd .mh').textContent, txt: document.querySelector('#mfd .mb').textContent.slice(0, 160), missing: [...I18N.missing].filter((k) => /arrêt|plan|moteur|Mélange|hybride|Pneus|Carburant/i.test(k) && !/^Plan [ABC]: /.test(k)) }));
   console.log('Stock-car (anglais) :', JSON.stringify(sc));
-  ok(/STRATEGY/.test(sc.head) && sc.missing.length === 0, 'anglais : en-têtes traduits, aucune clé manquante');
+  ok(/STRAT\./.test(sc.head) && /WEATHER/.test(sc.head) && sc.missing.length === 0, 'anglais : en-têtes traduits, aucune clé manquante');
   await page.screenshot({ path: path.join(out, 'stock-page1-en.png') });
   ok(errs.length === 0, 'Stock-car : aucune erreur de page' + (errs.length ? ' : ' + errs[0] : ''));
   await ctx.close();

@@ -128,7 +128,7 @@ function standsClear(O) {
    [s début, s fin, latéral min, latéral max]. Ils ralentissent fort (05-car.js : surface 3) */
 const GRAVEL_THEMES = new Set(['city', 'urban', 'port', 'riviera', 'driftzone', 'scrap', 'stadium', 'bowl', 'ice', 'quarry', 'rx', 'fair', 'old', 'friday', 'giant', 'town', 'ring', 'brick']);
 function gravelZones(O) {
-  const d = O.def, out = []; if (!d || !d.segs || d.bankDeg >= 3 || O.dirt || d.surface === 'ice' || d.mixed || O.cross || GRAVEL_THEMES.has(d.theme)) return out;
+  const d = O.def, out = []; if (!d || !d.segs || d.rails || d.bankDeg >= 3 || O.dirt || d.surface === 'ice' || d.mixed || O.cross || GRAVEL_THEMES.has(d.theme)) return out;
   const AO = d.apronOuter || 0;
   for (let k = 0; k < d.segs.length; k++) {
     const g = d.segs[k]; if (g[0] !== 'A' || Math.abs(g[1]) < 30 || g[2] > 170) continue;
@@ -138,7 +138,8 @@ function gravelZones(O) {
   }
   return out;
 }
-Track.gravelAt = (s, lat) => { const G = Track.gravel; if (!G || !G.length) return false; for (const g of G) if (lat > g[2] && lat < g[3] && Track.wrap(s - g[0]) <= g[1] - g[0]) return !Track.inPit(s, lat); return false; };
+Track.gravelAt = (s, lat) => { if (Track.def.rails) return Barriers.runoff(s, lat) === 3;          // rambardes variables : le dégagement dessiné (04g-barriers.js)
+  const G = Track.gravel; if (!G || !G.length) return false; for (const g of G) if (lat > g[2] && lat < g[3] && Track.wrap(s - g[0]) <= g[1] - g[0]) return !Track.inPit(s, lat); return false; };
 /* dunes : crêtes ondulées poussées par le vent, pente douce au vent et face d'avalanche plus raide ; hauteur 0..1
    (avant : des ellipses plates à 8 facettes, presque enterrées, qui faisaient des taches pâles sur le sable) */
 function duneAt(x, z) {
@@ -154,7 +155,7 @@ function buildTerrain(parent, LV) {
   const MG = LV >= 0 ? 340 : 170, cell = LV >= 3 ? 8 : LV >= 2 ? 11 : LV >= 0 ? 16 : 22; x0 -= MG; x1 += MG; z0 -= MG; z1 += MG;          // Ultra bas : mailles de 22 m (plan 2027, lot 3 : budget de 70 000 triangles) ; lot 7 : la marge de 340 m (170 m en Ultra bas, pour le budget) était tombée dans ce commentaire depuis le lot 3
   const nx = Math.ceil((x1 - x0) / cell), nz = Math.ceil((z1 - z0) / cell), W = nx + 1, n = W * (nz + 1);
   const H = new Float32Array(n), pos = new Float32Array(n * 3), col = new Float32Array(n * 3), rise = P.rise || 0, G = Feat.gorge, TN = Feat.tun;
-  const fall = (lat) => { const a = Math.abs(lat) - (HW + 14); return a <= 0 ? 1 : 1 - smooth01(a / 90); };
+  const fall = (lat, s) => { const a = Math.abs(lat) - (HW + 14) - (s == null ? 0 : Barriers.depth(s, lat)); return a <= 0 ? 1 : 1 - smooth01(a / 90); };          // rambardes variables : le sol reste plat jusqu'au fond du dégagement
   // dunes : pas sous les tribunes (côté extérieur) ni sous les stands (côté intérieur), où le décor doit rester à plat
   const DUNE = P.dunes || 0, PT = CFG.pit, pitMid = (PT.entryS + PT.exitS) / 2, pitHalf = Math.abs(PT.exitS - PT.entryS) / 2;
   const duneMask = (s, lat, x, z) => { let m = 0, pm = 0;
@@ -164,7 +165,7 @@ function buildTerrain(parent, LV) {
     return Math.max(m * (1 - smooth01((Math.abs(lat) - (HW + 95)) / 40)), pm); };
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     const k = j * W + i, x = x0 + i * cell, z = z0 + j * cell; Track.project(x, z, pj, pj.s);
-    const al = Math.abs(pj.lat); let h = Track.elevAt(pj.s) * fall(pj.lat);
+    const al = Math.abs(pj.lat); let h = Track.elevAt(pj.s) * fall(pj.lat, pj.s);
     if (rise) h += rise * smooth01((al - 110) / 320) * (0.55 + 0.45 * Math.sin(x * 0.0071 + Math.cos(z * 0.0053) * 2.1) * Math.cos(z * 0.0061 - x * 0.0023));          // les pentes remontent loin de la piste
     if (TN.length) {          // tunnels : la montagne qu'ils traversent (le terrain monte à quelques mètres des parois ; la voûte et ses rochers ferment le dessus)
       let tp = 0; for (const [a, b] of TN) { const ds = Math.max(0, Track.wrapDelta(a, pj.s), Track.wrapDelta(pj.s, b)); tp = Math.max(tp, 1 - smooth01(ds / 60)); }
@@ -249,7 +250,7 @@ const THEMES3 = {
     for (let i = 0; i < N; i += Math.max(1, (step / 2) | 0)) {
       for (const side of [0, 1]) {
         if (rnd(i, 3 + side) > 0.55 * dens) continue; const p = side ? inner(i, 6 + rnd(i, 5) * 70) : outer(i, 8 + rnd(i, 7) * 90); if (!clear(p[0], p[2], 9)) continue;
-        const h = 7 + rnd(i, 9 + side) * 10, al = Track.elevAt(i * ds); pineAt(c, p[0], p[2], h, PINE[(rnd(i, 11) * 3) | 0], al > 22);
+        const h = 7 + rnd(i, 9 + side) * 10, al = Track.elevAt(i * ds); pineAt(c, p[0], p[2], h, PINE[(rnd(i, 11) * 3) | 0], al > 22 && !Track.def.noSnow);          // noSnow : col d'été (finitions 5)
       }
       if (rnd(i, 13) < 0.3 * dens) { const p = rnd(i, 15) < 0.5 ? inner(i, 4 + rnd(i, 17) * 30) : outer(i, 3 + rnd(i, 19) * 30), s = 1 + rnd(i, 21) * 3.5; if (clear(p[0], p[2], 4)) put(DODE, p[0], s * 0.3, p[2], s, s * 0.75, s * 1.2, rnd(i, 23) * 6, ROCK[(rnd(i, 25) * 3) | 0]); }
     }

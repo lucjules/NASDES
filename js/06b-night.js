@@ -26,7 +26,7 @@ const Night = (() => {
     const poles = new THREE.InstancedMesh(new THREE.BoxGeometry(0.4, 18, 0.4), new THREE.MeshLambertMaterial({ color: 0x2b3245 }), n);          // 2 m dans le sol : jamais en l'air
     const heads = new THREE.InstancedMesh(new THREE.BoxGeometry(2.4, 0.7, 1.3), new THREE.MeshBasicMaterial({ color: 0xfff3c8 }), n);
     for (let i = 0; i < n; i++) {
-      T.frame(i * ds, f); const lo = T.wallLat - 3, px = f.x + f.lx * lo, pz = f.z + f.lz * lo, y0 = gnd(px, pz);                    // derrière le mur extérieur
+      T.frame(i * ds, f); const lo = Math.min(T.wallLat, Barriers.outer(i * ds)) - 3, px = f.x + f.lx * lo, pz = f.z + f.lz * lo, y0 = gnd(px, pz);                    // derrière le mur extérieur
       if (T.bridgeZone && T.bridgeZone(px, pz, 12)) { m4.makeScale(0, 0, 0); poles.setMatrixAt(i, m4); heads.setMatrixAt(i, m4); continue; }          // pont : pas de mât au milieu de la route du dessous ni à travers le tablier
       m4.makeTranslation(px, y0 + 7, pz); poles.setMatrixAt(i, m4);
       m4.makeTranslation(f.x + f.lx * (lo + 2.5), y0 + 16.2, f.z + f.lz * (lo + 2.5)); heads.setMatrixAt(i, m4);
@@ -62,7 +62,7 @@ const Night = (() => {
     on = !!night;
     if (lampGroup) lampGroup.visible = on;
     if (cones) cones.visible = on && !lite; if (halos) halos.visible = on && Game.profile && Gfx.level(Game.profile.opt) >= 3;
-    const lv = Game.profile ? Gfx.level(Game.profile.opt) : 4, nPool = !on ? 0 : lv >= 6 ? 5 : lv >= 5 ? 3 : 0;
+    const lv = Game.profile ? Gfx.level(Game.profile.opt) : 4, nPool = !on ? 0 : lv >= 7 ? 5 : lv >= 6 ? 3 : lv >= 5 ? 2 : 0;          // finitions : Très haut (5) a 2 phares qui éclairent, Hyper 3, Hyper Max 5
     if (spot) spot.visible = on && lv >= 3;      // Moyen et plus : vrai projecteur sur ta voiture
     pool.forEach((s, i) => { s.visible = i < nPool; });          // nombre fixe pendant la course (pas de recompilation des shaders)
   }

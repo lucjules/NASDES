@@ -71,7 +71,8 @@ async function partA(br) {
     const s2 = await podState(page);
     /* passée d'un appui : Entrée (bouton A pour la deuxième moitié des familles) */
     const byPad = FAM.indexOf(F) % 2 === 1, t0 = Date.now();
-    if (byPad) { await page.evaluate(() => { window.__gp.on = true; window.__gp.b[0] = true; }); await L.sim(page, 0.05, { drawEvery: 0, auto: true }); await page.evaluate(() => { window.__gp.b[0] = false; }); await L.sim(page, 0.05, { drawEvery: 0, auto: true }); await page.evaluate(() => { window.__gp.on = false; }); }
+    /* bouton A tenu un vrai instant (150 ms) : le jeu lit aussi la manette entre deux images affichées, et une machine lente en sautait l'appui */
+    if (byPad) { await page.evaluate(() => { window.__gp.on = true; window.__gp.b[0] = true; }); await L.sim(page, 0.05, { drawEvery: 0, auto: true }); await page.waitForTimeout(150); await page.evaluate(() => { window.__gp.b[0] = false; }); await L.sim(page, 0.05, { drawEvery: 0, auto: true }); await page.evaluate(() => { window.__gp.on = false; }); }
     else await page.keyboard.press('Enter');
     await page.waitForTimeout(50); await L.sim(page, 0.6, { drawEvery: 0, auto: true });
     const s3 = await podState(page);

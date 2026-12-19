@@ -146,14 +146,15 @@ function buildWorld(parent) {
     }
   }
   // barrière intérieure rouge/blanc
-  wall(Track.infLat, () => 0, 0.9, -1, (i) => (BRG(i) || Track.innerAt(i * ds) !== Track.infLat || Track.innerAt((i + 1) * ds) !== Track.infLat ? null : ((i / 4) | 0) & 1 ? rgb(trackStyle().inner[0]) : rgb(trackStyle().inner[1])));     // ouverte devant les stands (04f-pits.js)
+  const RAILS = !!Track.def.rails;          // rambardes variables (04g-barriers.js) : les protections sont dessinées sur leur ligne
+  wall(Track.infLat, () => 0, 0.9, -1, (i) => (RAILS || BRG(i) || Track.innerAt(i * ds) !== Track.infLat || Track.innerAt((i + 1) * ds) !== Track.infLat ? null : ((i / 4) | 0) & 1 ? rgb(trackStyle().inner[0]) : rgb(trackStyle().inner[1])));     // ouverte devant les stands (04f-pits.js)
   // mur extérieur : béton + panneaux sponsors, et sa tranche
   const WALLC = rgb(trackStyle().wall);
-  wall(Track.wallLat, outerH, 1.3, +1, (i) => {
+  if (!RAILS) wall(Track.wallLat, outerH, 1.3, +1, (i) => {
     const k = (i / 10) | 0, inPanel = (i % 10) < 4;
     return inPanel ? SPONSOR[(k + trackStyle().pan) % SPONSOR.length] : WALLC;
   });
-  strip2(Track.wallLat, (i) => outerH(i) + 1.3, Track.wallLat - 0.5, (i) => outerH(i) + 1.3, () => rgb(0x6c7380));
+  if (!RAILS) strip2(Track.wallLat, (i) => outerH(i) + 1.3, Track.wallLat - 0.5, (i) => outerH(i) + 1.3, () => rgb(0x6c7380));
   // talus extérieur + pelouse
   const E = Track.wallLat - 0.5;
   /* talus et pelouse sous la piste, pour la même raison. Leur bord loin du mur reste au sol : près d'un pont, un point de pelouse
@@ -225,21 +226,60 @@ function buildWorld(parent) {
   B.addGeo(beam, M.makeTranslation(gp.x, 9.3, gp.z), () => rgb(0x1a2036));
   // montagnes et collines, loin (estompées par le brouillard) : des reliefs irréguliers à arêtes, plus des pyramides à 5 faces
   // (sommet décalé, flancs creusés, épaulements) ; neige au-dessus d'une limite qui varie, rochers sur les pentes raides
+  const MOUNTS = [];          // [x, z, rayon] : le paysage (05p-paysage.js) ne pose rien dessous
+  /* finitions 5 (Très haut et au-delà) : montagnes lisses et détaillées au lieu des facettes de 9 côtés : crêtes et ravines, sommet
+     décalé, forêt sombre au pied, roche sur les pentes raides, neige qui descend dans les creux ; une seule géométrie indexée
+     (normales lissées) pour les 40 reliefs */
+  const SMOOTH = LEVEL >= 3, MV = { p: [], i: [], of: [] }, MD = [];
+  const smoothMount = (v, cx, cz, rot, r, h, y0, sharp) => {
+    const S = WORLD_MAX ? 40 : 28, K = WORLD_MAX ? 15 : 10, b0 = MV.p.length / 3, ph = [0, 1, 2, 3, 4].map((q) => hash2(v * 5 + q, 51) * TAU);
+    const ox = (hash2(v, 41) - 0.5) * 0.3, oz = (hash2(v, 43) - 0.5) * 0.3, cr = Math.cos(rot), sr = Math.sin(rot), m = MD.length - 1;
+    const put = (lx, ly, lz) => { MV.p.push(cx + (lx * cr + lz * sr) * r, y0 + ly * h, cz + (-lx * sr + lz * cr) * r); MV.of.push(m); };
+    for (let k = 0; k < K; k++) {
+      const t = k / K, prof = sharp ? Math.pow(1 - t, 1.15) : Math.sqrt(Math.max(0, 1 - t * t)) * (1 - t * 0.35);
+      for (let j = 0; j < S; j++) {
+        const a = (j / S) * TAU, rd = 1 + (0.17 * Math.sin(3 * a + ph[0]) + 0.1 * Math.sin(5 * a + ph[1]) + 0.06 * Math.sin(9 * a + ph[2]) + 0.035 * Math.sin(17 * a + ph[3] + t * 4)) * (sharp ? 1.35 : 0.75) * Math.min(1, 0.25 + t * 2.5);
+        const yy = k ? t * (1 + (sharp ? 0.07 : 0.03) * Math.sin(6 * a + ph[4]) * t) : 0;
+        put(Math.cos(a) * prof * rd + ox * t, Math.min(yy, 0.985), Math.sin(a) * prof * rd + oz * t);
+      }
+    }
+    put(ox, 1, oz);
+    for (let k = 0; k < K - 1; k++) for (let j = 0; j < S; j++) { const a = b0 + k * S + j, b = b0 + k * S + (j + 1) % S, c = b0 + (k + 1) * S + j, d = b0 + (k + 1) * S + (j + 1) % S; MV.i.push(a, c, b, b, c, d); }
+    for (let j = 0; j < S; j++) MV.i.push(b0 + (K - 1) * S + j, b0 + K * S, b0 + (K - 1) * S + (j + 1) % S);
+  };
   for (let i = 0; i < 40; i++) {
     const a = (i / 40) * TAU + hash2(i, 3) * 0.1, h = (70 + hash2(i, 7) * 130) * (PAL.peaks || 1), r = (150 + hash2(i, 9) * 200) * (PAL.mesa ? 0.7 : 1);
     /* sur un très long circuit (6 km), une montagne pouvait mordre le bord de la piste : elle est repoussée plus loin */
     let rad = 1250 + hash2(i, 5) * 500; for (let k = 0; k < 8; k++) { const q = Track.project(Math.cos(a) * rad, Math.sin(a) * rad, {}), need = r * 1.1 + HW + 60 - Math.abs(q.lat); if (need <= 0) break; rad += need; }
+    MOUNTS.push([Math.cos(a) * rad, Math.sin(a) * rad, r]);
     const col = rgb((PAL.hills || [0x4a8f6a, 0x3f7f5f, 0x5a9a78, 0x35705a])[i & 3]);
     if (PAL.mesa) { B.addGeo(new THREE.CylinderGeometry(0.42, 0.5, 1, 7), new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * rad, h * 0.22 - 6, Math.sin(a) * rad), new THREE.Quaternion(), new THREE.Vector3(r, h * 0.45, r)), (cx, cy, cz, nx, ny) => (ny > 0.5 ? col : [col[0] * 0.86, col[1] * 0.8, col[2] * 0.78])); continue; }          // désert : buttes à sommet plat
     const sharp = PAL.snow || (PAL.peaks || 1) >= 1.5, g = mountainGeo(i & 7, sharp), y0 = -6, snowY = y0 + h * (0.56 + hash2(i, 13) * 0.14), rock = [col[0] * 0.8, col[1] * 0.78, col[2] * 0.76];
+    if (SMOOTH) { MD.push({ col, rock: sharp ? [0.52, 0.5, 0.47].map((q, k) => q * 0.6 + rock[k] * 0.4) : rock, y0, h, snowY, sharp }); smoothMount(i, Math.cos(a) * rad, Math.sin(a) * rad, hash2(i, 11) * 6, r, h, y0, sharp); continue; }
     B.addGeo(g, new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * rad, y0, Math.sin(a) * rad), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), hash2(i, 11) * 6), new THREE.Vector3(r, h, r)),
       (cx, cy, cz, nx, ny) => { const k = 0.9 + 0.1 * ny; if (PAL.snow && cy > snowY - (1 - ny) * h * 0.08) return [0.93 * k + 0.05, 0.95 * k + 0.04, 0.99 * k]; if (sharp && ny < 0.55) return rock; return [col[0] * k, col[1] * k, col[2] * k]; });
   }
 
+  if (MV.i.length) {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(MV.p, 3)); g.setIndex(MV.i); g.computeVertexNormals();
+    const P = g.attributes.position, Nn = g.attributes.normal, C = new Float32Array(P.count * 3), SNOW = [0.93, 0.95, 0.99], mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+    for (let v = 0; v < P.count; v++) {
+      const d = MD[MV.of[v]], x = P.getX(v), y = P.getY(v), z = P.getZ(v), ny = Nn.getY(v), t = (y - d.y0) / d.h, nz = Math.sin(x * 0.021 + Math.cos(z * 0.017) * 2) * Math.cos(z * 0.019 - x * 0.007);
+      let c = mix(d.col, [d.col[0] * 0.62, d.col[1] * 0.74, d.col[2] * 0.66], (1 - smooth01((t - 0.12 + nz * 0.08) / 0.3)) * 0.75);          // forêt au pied
+      c = mix(c, d.rock, smooth01(((d.sharp ? 0.7 : 0.6) - ny + nz * 0.06) / 0.2) * smooth01((t - 0.18) / 0.2) * (d.sharp ? 1 : 0.55));          // roche sur les pentes raides
+      if (PAL.snow) c = mix(c, SNOW, smooth01((y - d.snowY + (1 - ny) * d.h * 0.12 * (nz - 0.4) - 0) / (d.h * 0.05)) * smooth01((ny - 0.2) / 0.25));          // neige : plus bas dans les creux, pas sur les à-pics
+      const k = 0.88 + 0.12 * ny; C[v * 3] = lin(c[0] * k); C[v * 3 + 1] = lin(c[1] * k); C[v * 3 + 2] = lin(c[2] * k);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+    const mm = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); mm.userData.noLift = true; parent.add(mm);
+  }
+
   const SCN = { N, ds, pt, hh, E, lat0, tierD, tierH, standTiers, M, UP, strip, outerH, LX, LZ, level: LEVEL };
   const pitZ = pitFootprint();
-  GeoBuilder.zone = Track.bridge ? (x, z) => Track.bridgeZone(x, z, 6) || (!!pitZ && pitZ(x, z)) : pitZ;          // rien du décor (commun ou du lieu) dans les stands, ni sous le pont
+  const zone0 = Track.bridge ? (x, z) => Track.bridgeZone(x, z, 6) || (!!pitZ && pitZ(x, z)) : pitZ;
+  GeoBuilder.zone = RAILS ? (x, z) => Barriers.inRunoff(x, z) || (!!zone0 && zone0(x, z)) : zone0;          // ni dans les dégagements des rambardes variables          // rien du décor (commun ou du lieu) dans les stands, ni sous le pont
   try { buildScenery(B, SCN, parent); if (typeof buildTheme === 'function') buildTheme(B, SCN, parent); } finally { GeoBuilder.zone = null; }          // décor commun, puis celui du lieu                // bandes de gomme, grillage, toits, arbres, panneaux, piles de pneus
+  Paysage.mountains(MOUNTS); const scape = Paysage.prepare(B, SCN, parent);          // finitions 5 : la carte des places libres autour de la piste, une fois tout le décor posé
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const chunks = B.buildChunks(320), world = new THREE.Group();
   for (const g of chunks) world.add(new THREE.Mesh(g, mat));
@@ -251,11 +291,13 @@ function buildWorld(parent) {
      de profondeur sur certains pilotes graphiques (rendu logiciel, vieux mobiles) et le sol passait par-dessus la piste en Ultra bas */
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000, 16, 16), new THREE.MeshLambertMaterial({ color: PAL.ground || 0x3a9b57 }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = Track.def.terrain ? -1.6 : -0.4; parent.add(ground);
+  if (scape) Paysage.tintGround(ground);
   if (Track.def.terrain && typeof buildTerrain === 'function') buildTerrain(parent, LEVEL);          // sol en relief autour de la piste (OVALIA 3)   // bien sous la piste : pas de z-fighting
   if (Track.def.id !== 'roval' && !Track.def.noLake && Track.def.id !== 'road') {                                                       // lac de l'infield, proportionné à la piste
     const lr = clamp(Track.R1 * 0.3, 22, 60), lake = new THREE.Mesh(new THREE.CircleGeometry(lr, 28), new THREE.MeshLambertMaterial({ color: 0x3b9ad9 }));
     lake.rotation.x = -Math.PI / 2; lake.scale.set(2.3, 1.0, 1); lake.position.set(0, -0.3, 0); parent.add(lake);
   }
+  if (scape) Paysage.build(parent);          // forêts, champs, villages, fermes, routes, parkings, éoliennes (sur le vrai sol : pas de liftWorld)
   const bnM = new THREE.MeshBasicMaterial({ map: makeBannerTexture() }), bnG = new THREE.PlaneGeometry(2 * (HW + 4), 1.4);
   for (const sd of [-1, 1]) { const banner = new THREE.Mesh(bnG, bnM); banner.rotation.y = sd * Math.PI / 2; banner.position.set(gp.x - 0.76 + sd * 0.02, 9.3, gp.z); parent.add(banner); }          // une face par côté : lisible dans les deux sens
   void pitArea;
