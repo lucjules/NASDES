@@ -34,8 +34,9 @@ function buildScenery(B, S, parent) {
   // ---- grillage pare-débris derrière le mur : poteaux + deux lisses
   const postG = new THREE.BoxGeometry(0.14, 4.2, 0.14), RAIL = rgb(0x59606c), POST = rgb(0x7d8594);
   const fl = Track.wallLat - 0.3, inTun = (i) => typeof trackTunnel === 'function' && trackTunnel(i * ds);          // pas de grillage dans un tunnel (OVALIA 3)
-  for (let i = 0; i < N; i += (LV <= 0 ? 6 : 3)) { if (inTun(i)) continue; if (Track.cross && (Track.nearCross(i * ds, 36) || Track.onOtherRoad(pt(i, fl, 0)[0], pt(i, fl, 0)[2], i * ds, 5))) continue; const p = pt(i, fl, outerH(i) + 1.3 + 2.1); B.addGeo(postG, M.makeTranslation(p[0], p[1], p[2]), () => POST, 0); }
-  for (const hgt of (LV <= 0 ? [] : LV === 1 ? [3.9] : [2.0, 3.9])) for (let i = 0; i < N; i++) {
+  const noFence = !!Track.def.rails;          // rambardes variables : le grillage suit la protection (04g-barriers.js)
+  if (!noFence) for (let i = 0; i < N; i += (LV <= 0 ? 6 : 3)) { if (inTun(i)) continue; if (Track.cross && (Track.nearCross(i * ds, 36) || Track.onOtherRoad(pt(i, fl, 0)[0], pt(i, fl, 0)[2], i * ds, 5))) continue; const p = pt(i, fl, outerH(i) + 1.3 + 2.1); B.addGeo(postG, M.makeTranslation(p[0], p[1], p[2]), () => POST, 0); }
+  for (const hgt of (noFence || LV <= 0 ? [] : LV === 1 ? [3.9] : [2.0, 3.9])) for (let i = 0; i < N; i++) {
     if (inTun(i)) continue;
     if (Track.cross && (Track.nearCross(i * ds, 36) || Track.onOtherRoad(pt(i, fl, 0)[0], pt(i, fl, 0)[2], i * ds, 5))) continue;
     const a = outerH(i) + 1.3 + hgt, b = outerH(i + 1) + 1.3 + hgt;

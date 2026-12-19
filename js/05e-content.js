@@ -230,7 +230,11 @@ function buildTheme(B, S, parent) {
     const PINE = [rgb(0x24683c), rgb(0x2c7444), rgb(0x1f5c35)], TRUNK = rgb(0x6b4b2f), FENCE = rgb(0xa58a63);
     for (let i = 0; i < N; i += Math.max(1, (step / 2) | 0)) {
       for (const side of [0, 1]) { if (rnd(i, 41 + side) > 0.7) continue; const p = side ? inner(i, 12 + rnd(i, 43) * 50) : outer(i, 14 + rnd(i, 45) * 70), h = 7 + rnd(i, 47 + side) * 9; if (nearRoad(p[0], p[2], 1 + h * 0.23)) continue; put(CYL, p[0], 1, p[2], 0.5, 2, 0.5, 0, TRUNK); put(CONE, p[0], 2 + h / 2, p[2], h * 0.45, h, h * 0.45, 0, PINE[(rnd(i, 49) * 3) | 0]); }          // ni le tronc ni les branches sur une autre portion de piste
-      if (i % (step * 2) === 0 && free(i)) { const p = outer(i, 9); put(BOX, p[0], 0.7, p[2], 0.12, 1.4, ds * step * 2, yaw(i) + Math.PI / 2, FENCE); }
+      if (i % (step * 2) === 0 && free(i) && !(Track.def.rails && [-step, 0, step].some((k) => { const q = outer((i + k + N) % N, 9); return Barriers.inRunoff(q[0], q[2]); }))) { const p = outer(i, 9);          // pas à travers un dégagement (rambardes variables)
+        const L = ds * step * 2, r = yaw(i) + Math.PI / 2, ux = Math.sin(r), uz = Math.cos(r);
+        if ([-0.5, -0.25, 0, 0.25, 0.5].some((t) => nearRoad(p[0] + ux * L * t, p[2] + uz * L * t, 2))) continue;          // circuit sinueux : la clôture tombait sur une autre portion de la piste          // clôture de pré : deux lisses sur des piquets (avant : une planche pleine de 1,4 m, comme un mur)
+        for (const y of LV >= 1 ? [0.55, 1.15] : [0.9]) put(BOX, p[0], y, p[2], 0.07, 0.09, L, r, FENCE);
+        if (LV >= 0) for (let t = -L / 2; t <= L / 2 + 0.01; t += L / Math.max(1, Math.round(L / (LV >= 2 ? 3 : 6)))) put(BOX, p[0] + ux * t, 0.62, p[2] + uz * t, 0.1, 1.24, 0.1, r, FENCE); }
     }
   } else if (th === 'fair') {                                    // foire de comté : granges rouges, bottes de foin, grande roue
     const RED = rgb(0xa8322d), ROOF = rgb(0x4b4f57), HAY = rgb(0xd9b55a), TRIM = rgb(0xf2f0e8);
@@ -291,14 +295,14 @@ function decorLift(x, z) { return (Track.hasRelief || hasTerrain()) && DECOR_LIF
 function hasTerrain() { return typeof TERRAIN !== 'undefined' && !!TERRAIN && TERRAIN.def === Track.def; }
 function liftWorld(parent) {
   const pj = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 }, HW = Track.HW, T = new THREE.Matrix4();
-  const fall = (lat) => { const a = Math.abs(lat) - (HW + 14); return a <= 0 ? 1 : 1 - smooth01(a / 90); };
+  const fall = (lat, s) => { const a = Math.abs(lat) - (HW + 14) - (s == null ? 0 : Barriers.depth(s, lat)); return a <= 0 ? 1 : 1 - smooth01(a / 90); };          // comme le terrain (05h-tracks3.js)
   // loin de la piste, le décor se pose sur le vrai sol en relief (vallée, épingles) ; près de la piste, il suit la hauteur de la route
   // (avant : tout suivait la route, et des tribunes ou des sapins flottaient à 10 m au-dessus du terrain)
   const terr = typeof TERRAIN !== 'undefined' && TERRAIN && TERRAIN.def === Track.def;
   /* les stands restent à la hauteur de la piste : avant, le sol des boxes descendait vers le terrain (jusqu'à 24 cm au désert),
      les voitures arrêtées y flottaient et les marquages passaient sous l'asphalte */
   const pitZone = terr && typeof pitFootprint === 'function' ? pitFootprint() : null;
-  const cache = new Map(), at = (ix, iz) => { const key = ix * 100003 + iz; let v = cache.get(key); if (v === undefined) { Track.project(ix * 2, iz * 2, pj, pj.s); v = Track.reliefAt(pj.s) * fall(pj.lat);          // le pont est monté à part (05l-ponts.js)
+  const cache = new Map(), at = (ix, iz) => { const key = ix * 100003 + iz; let v = cache.get(key); if (v === undefined) { Track.project(ix * 2, iz * 2, pj, pj.s); v = Track.reliefAt(pj.s) * fall(pj.lat, pj.s);          // le pont est monté à part (05l-ponts.js)
     if (terr && !(pitZone && pitZone(ix * 2, iz * 2))) { const w = smooth01((Math.abs(pj.lat) - (HW + 10)) / 12); if (w > 0) v = v * (1 - w) + groundAt(ix * 2, iz * 2) * w; }
     cache.set(key, v); } return v; };
   const lift = (x, z) => { const gx = x * 0.5, gz = z * 0.5, ix = Math.floor(gx), iz = Math.floor(gz), fx = gx - ix, fz = gz - iz;          // grille de 2 m, interpolée (pas de marches)

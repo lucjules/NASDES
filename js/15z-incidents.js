@@ -51,7 +51,7 @@ const Incidents = (() => {
     Fig.set(Fig.RANGES.marshal[0] + k, MO);
   }
   const at = (s, lat) => { Track.frame(s, fr); return { x: fr.x + fr.lx * lat, z: fr.z + fr.lz * lat }; };
-  function edgeLat(s, side) { return side > 0 ? Math.min(Track.innerAt ? Track.innerAt(s) : Track.infLat, Track.apronLat + 4) + 1.2 : Track.wallLat - 1.4; }
+  function edgeLat(s, side) { return side > 0 ? Math.min(Track.innerAt ? Track.innerAt(s) : Track.infLat, Track.apronLat + 4) + 1.2 : Math.min(Track.wallLat, Barriers.outer(s)) - 1.4; }          // rambardes variables : le poste reste derrière la protection
   function makeZone(G, c, kind) {
     const s = c.pj.s, side = c.pj.lat > Track.HW * 0.3 ? 1 : -1, sp = Track.wrap(s - 120);
     const z = { s, side, t: 0, kind, sev: 0, cars: [], parts: [], flag: 'none', calm: 0, crew: [], post: at(sp, edgeLat(sp, side)), postS: sp, postYaw: Math.atan2(fr.lx, fr.lz) };

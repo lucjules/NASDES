@@ -63,7 +63,7 @@ const Decor = (() => {
           const lat = a + (b - a) * hash2(k * 7 + r, bi * 31 + 3), ds = (hash2(k * 5 + r, bi * 17 + 9) - 0.5) * step;
           if (bi === 1 && stands(s)) continue;
           const x = f.x + f.lx * lat + sn * ds, z = f.z + f.lz * lat + cs * ds;
-          if (Track.gravelAt(s, lat) || Track.inPit(s, lat) || (zone && zone(x, z)) || lakeHit(x, z)) continue;
+          if (Track.gravelAt(s, lat) || (Track.def.rails && Barriers.runoff(s, lat)) || Track.inPit(s, lat) || (zone && zone(x, z)) || lakeHit(x, z)) continue;
           Track.project(x, z, pj, s); if (Math.abs(pj.lat) < HW + 1.5 || (Math.abs(Track.wrapDelta(pj.s, s)) > 40 && Math.abs(pj.lat) < Track.apronLat + 1)) continue;          // pas sur une autre portion de route
           const y = Track.heightAt(f.bank || 0, lat) + decorLift(x, z), sc = 0.9 + hash2(k + r * 13, bi + 41) * 1.0;
           Q.setFromAxisAngle(Y, hash2(k, r + bi * 5) * 6.28); M.compose(V.set(x, y, z), Q, S.set(sc, sc * (0.8 + hash2(r, k) * 0.5), sc));

@@ -2205,3 +2205,24 @@ Object.assign(I18N.en, {
   'Course rapide. Un tour lancé · deux manches d\'un tour (les 10 meilleurs en 2e manche) · élimination en direct Q1, Q2, Q3 · celui de la série choisie (Q1/Q2/Q3, Fast 12 et Fast 6, hyperpole, manches…). En carrière, toujours celui de la série.':
     'Quick race. One flying lap · two single-lap rounds (top 10 go to round 2) · live knockout Q1, Q2, Q3 · the chosen series\' own format (Q1/Q2/Q3, Fast 12 and Fast 6, Hyperpole, rounds…). In career, always the series\' format.'
 });
+
+/* finitions 5 : douze circuits routiers (05q-circuits6.js) */
+Object.assign(I18N.en, {
+  'Circuit des Trois Vallées': 'Three Valleys Circuit', 'Grand Prix des Trois Vallées': 'Three Valleys Grand Prix',
+  'Grande forêt · 6,4 km, montées, descentes, bacs à gravier': 'Deep forest · 6.4 km, climbs, drops, gravel traps', 'Circuit des Lacets': 'Switchbacks Circuit',
+  'Trophée des Lacets': 'Switchbacks Trophy', 'Virages enchaînés à flanc de colline · rail tout près': 'Linked corners on a hillside · guardrail close by',
+  'Circuit du Tire-Bouchon': 'Corkscrew Raceway', 'Classique du Tire-Bouchon': 'Corkscrew Classic',
+  'Collines sèches · montée, puis la chute du Tire-Bouchon': 'Dry hills · a long climb, then the Corkscrew drop', 'Circuit du Mont-Corbeau': 'Mount Raven Circuit',
+  'Montée du Mont-Corbeau': 'Mount Raven Hillclimb', 'Route de montagne · 60 m de dénivelé, épingles, murets': 'Mountain road · 60 m climb, hairpins, low walls',
+  'Autodrome du Parc Royal': 'Royal Park Autodrome', 'Grand Prix du Parc Royal': 'Royal Park Grand Prix',
+  'Dans un parc · très rapide, chicanes, dégagements en asphalte': 'In a royal park · very fast, chicanes, asphalt run-offs', 'Circuit de la Combe': 'Combe Circuit', 'Coupe de la Combe': 'Combe Cup',
+  'Au fond d\'un vallon · plongée, remontée, bacs à gravier': 'Down in a valley · a plunge, a climb back, gravel traps', 'Circuit du Plateau': 'Plateau Circuit', 'Trophée du Plateau': 'Plateau Trophy',
+  'Sur un plateau venté · la piste plonge dans une cuvette': 'On a windy plateau · the track dives into a bowl', 'Circuit des Dunes': 'Dunes Circuit', 'Grand Prix des Dunes': 'Dunes Grand Prix',
+  'Entre les dunes et la mer · deux virages relevés, sable': 'Between the dunes and the sea · two banked turns, sand', 'Circuit des Cyprès': 'Cypress Circuit',
+  'Grand Prix des Cyprès': 'Cypress Grand Prix', 'Collines de vignes · courbes rapides qui montent et descendent': 'Vineyard hills · fast sweepers up and down',
+  'Circuit de la Rivière': 'River Circuit', 'Coupe de la Rivière': 'River Cup',
+  'Le long de la rivière · montée vers le belvédère, murets et grillages': 'Along the river · a climb to the lookout, walls and fences', 'Circuit du Bois-Joli': 'Pretty Woods Circuit',
+  'Course du Bois-Joli': 'Pretty Woods Race', 'En forêt · longue ligne droite, virages enchaînés sous les arbres': 'In the woods · long straight, linked corners under the trees',
+  'Circuit des Remparts': 'Ramparts Circuit', 'Grand Prix des Remparts': 'Ramparts Grand Prix',
+  'Autour de la vieille ville · murs partout, montée vers la citadelle': 'Around the old town · walls everywhere, a climb to the citadel'
+});

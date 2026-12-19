@@ -57,7 +57,7 @@ const FX = (() => {
       if (!p.spark) {
         Track.project(p.x, p.z, _fp);
         const gy = Track.heightAt(_fp.bank, _fp.lat) + Track.elevAt(_fp.s) + p.sy * 0.5;
-        if (_fp.lat < Track.wallLat) { const d = Track.wallLat - _fp.lat; p.x += _fp.lx * d; p.z += _fp.lz * d; const vn = p.vx * _fp.lx + p.vz * _fp.lz; if (vn < 0) { p.vx -= 1.4 * vn * _fp.lx; p.vz -= 1.4 * vn * _fp.lz; } }
+        const wl = Barriers.outer(_fp.s); if (_fp.lat < wl) { const d = wl - _fp.lat; p.x += _fp.lx * d; p.z += _fp.lz * d; const vn = p.vx * _fp.lx + p.vz * _fp.lz; if (vn < 0) { p.vx -= 1.4 * vn * _fp.lx; p.vz -= 1.4 * vn * _fp.lz; } }
         if (p.y < gy) {
           p.y = gy;
           if (p.vy < -1.5) { p.vy *= -0.35; p.vx *= 0.72; p.vz *= 0.72; p.wx *= 0.6; p.wy *= 0.6; p.wz *= 0.6; }

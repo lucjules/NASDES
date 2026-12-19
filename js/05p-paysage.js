@@ -33,9 +33,11 @@ const Paysage = (() => {
     snow: { forest: 0.52, mix: [[6, 1]], fields: 0, crops: 0, villages: 0.5, farms: 0.3, turbines: 0, hedges: 0, rocks: 0.5, chalet: 1, snowy: 1 },
     desert: { forest: 9, mix: [], scrub: 1, fields: 0, crops: 0, villages: 0.5, farms: 0.4, turbines: 0, hedges: 0, rocks: 1, adobe: 1 },
     rock: { forest: 0.7, mix: [[2, 4], [4, 1]], scrub: 0.4, fields: 0, crops: 0, villages: 0.3, farms: 0.3, turbines: 0, hedges: 0, rocks: 1.6 },
+    dry: { forest: 0.8, mix: [[1, 5], [5, 3], [7, 2], [0, 1]], scrub: 0.5, fields: 0.8, crops: 1, dry: 1, villages: 0.4, farms: 0.8, turbines: 0.6, hedges: 0, rocks: 0.6 },          // collines sèches : chênes épars, broussailles, foin doré, ranchs (def.scape)
+    park: { forest: 0.3, mix: [[0, 5], [1, 4], [4, 1.5], [3, 1]], fields: 0.4, crops: 0, villages: 0.5, farms: 0.3, turbines: 0, hedges: 0.5 },          // parc royal : futaie de feuillus, allées, prés (def.scape)
     industrial: { forest: 0.72, mix: [[0, 3], [1, 2], [3, 1], [5, 1]], fields: 0, crops: 0, villages: 0, farms: 0, turbines: 0, hedges: 0, sheds: 1 }
   };
-  const family = (d) => (d && d.theme && d.theme in FAMILY ? FAMILY[d.theme] : 'country');
+  const family = (d) => (d && d.scape && d.scape in FP ? d.scape : d && d.theme && d.theme in FAMILY ? FAMILY[d.theme] : 'country');          // def.scape : paysage choisi par le circuit (finitions 5)
   const clampI = (v, a, b) => (v < a ? a : v > b ? b : v);
 
   /* ---------- bruit déterministe ---------- */
@@ -194,8 +196,8 @@ gl_Position = projectionMatrix * mvPosition;`;
       const s = k * Track.total / ns; Track.frame(s, f); PX[k] = f.x; PZ[k] = f.z; LXs[k] = f.lx; LZs[k] = f.lz; SS[k] = s;
       x0 = Math.min(x0, f.x); x1 = Math.max(x1, f.x); z0 = Math.min(z0, f.z); z1 = Math.max(z1, f.z);
       const tiers = S.standTiers(s);
-      CO[k] = tiers ? -lat0 + tiers * 1.8 + 10 : -Track.wallLat + 2;
-      CI[k] = Track.infLat + 2;
+      CO[k] = tiers ? -lat0 + tiers * 1.8 + 10 : Math.max(-Track.wallLat, -Barriers.outer(s)) + 2;          // rambardes variables : derrière la protection, là où elle est
+      CI[k] = Math.max(Track.infLat, Barriers.inner(s)) + 2;
       if (pitOn && Math.abs(Track.wrapDelta(s, pitMid)) < pitHalf + 40) CI[k] = Math.max(CI[k], deep + 34);          // stands et paddock
     }
     x0 = Math.max(x0 - MG, -4400); x1 = Math.min(x1 + MG, 4400); z0 = Math.max(z0 - MG, -4400); z1 = Math.min(z1 + MG, 4400);
@@ -392,7 +394,7 @@ gl_Position = projectionMatrix * mvPosition;`;
         claim(fx, fz, 40, 6);
         const bp = loc(fx, fz, rot, 22, 6), barn = P.chalet ? rgb(0x6f4a30) : fam === 'desert' ? rgb(0xb89a70) : R() < 0.5 ? rgb(0x9a3a2a) : rgb(0x7a6a58);
         house(B, bp[0], bp[1], rot, 14, 24, 7, barn, P.chalet || snowy ? pick(ROOFS) : rgb(0x5a5f66), { win: false, rh: 6 });
-        if (fam === 'country' || fam === 'sea') {
+        if (fam === 'country' || fam === 'sea' || fam === 'dry') {
           const sp = loc(fx, fz, rot, 34, -6), y = groundY(sp[0], sp[1]); put(B, u.cyl, sp[0], y - 0.5, sp[1], 6, 16, 6, 0, rgb(0xc8ccd2)); put(B, u.dome, sp[0], y + 15.5, sp[1], 6, 3, 6, 0, rgb(0xaab0b8));
           if (LV >= 1) for (let k = 0; k < 8; k++) { const q = loc(fx, fz, rot, -14 - (k % 4) * 2.2, 14 + Math.floor(k / 4) * 2.4); const yy = groundY(q[0], q[1]); QT.setFromEuler(new THREE.Euler(Math.PI / 2, rot, 0, 'YXZ')); MT.compose(VT.set(q[0], yy + 0.7, q[1]), QT, ST.set(1.5, 1.4, 1.5)); B.addGeo(u.cyl, MT, () => rgb(0xd8c06a), 0); }
         }
@@ -451,10 +453,10 @@ gl_Position = projectionMatrix * mvPosition;`;
       const phi = hv(3, 5) * Math.PI, ux = Math.cos(phi), uz = Math.sin(phi), vx = -uz, vz = ux, ext = Math.hypot(G.nx, G.nz) * C / 2, mx = x0 + G.nx * C / 2, mz = z0 + G.nz * C / 2;
       const cut = (span, a, b) => { const o = [-span]; while (o[o.length - 1] < span) o.push(o[o.length - 1] + a + R() * b); return o; };
       const U1 = cut(ext, 80, 110), V1 = cut(ext, 70, 80), hills = Track.def.theme === 'hills' || Track.def.theme === 'country';
-      const CROPS = P.crops ? [['meadow', 3], ['hay', 1.5], ['wheat', 3], ['barley', 2], ['plow', 2], ['corn', 1.5], ['colza', 0.7]].concat(hills ? [['vine', 1.6]] : []) : [['meadow', 2], ['hay', 1]];
+      const CROPS = P.dry ? [['hay', 3], ['wheat', 2.5], ['barley', 1.5], ['plow', 1], ['meadow', 1], ['vine', 1.4]] : P.crops ? [['meadow', 3], ['hay', 1.5], ['wheat', 3], ['barley', 2], ['plow', 2], ['corn', 1.5], ['colza', 0.7]].concat(hills ? [['vine', 1.6]] : []) : [['meadow', 2], ['hay', 1]];
       const INNER = [['meadow', 4], ['hay', 1]];          // dans l'infield : des prés fauchés, pas de cultures
       const pal = rgb(G.PAL.ground || 0x3a9b57), mix2 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
-      const g0 = fam === 'mountain' ? rgb(0x7f9e55) : fam === 'forest' ? rgb(0x6f9448) : rgb(0x6d9c4c);
+      const g0 = fam === 'dry' ? rgb(0xa8a466) : fam === 'mountain' ? rgb(0x7f9e55) : fam === 'forest' ? rgb(0x6f9448) : rgb(0x6d9c4c);
       const mw = mix2(pal, g0, 0.45);
       const C3 = { meadow: [mw, shade(mw, 0.93)], hay: [mix2(mw, rgb(0xa9b065), 0.55), mix2(mw, rgb(0x9ea65c), 0.5)], wheat: [rgb(0xcdb56c), rgb(0xc2aa60)], barley: [rgb(0xbdb67a), rgb(0xb3ac70)],
         plow: [rgb(0x7d6146), rgb(0x6d5440)], corn: [rgb(0x5d8a37), rgb(0x4c7630)], colza: [rgb(0xd9c93c), rgb(0xcfbf36)], vine: [rgb(0x9a7c58), rgb(0x5f7a3a)] };
@@ -463,7 +465,7 @@ gl_Position = projectionMatrix * mvPosition;`;
       for (let a = 0; a + 1 < U1.length; a++) for (let b = 0; b + 1 < V1.length; b++) {
         const ua = U1[a] + 3, ub = U1[a + 1] - 3, va = V1[b] + 3, vb = V1[b + 1] - 3, cu = (ua + ub) / 2, cv = (va + vb) / 2, x = mx + ux * cu + vx * cv, z = mz + uz * cu + vz * cv, L = ub - ua, W = vb - va;
         let ok = true; for (const [p, q] of [[0, 0], [-0.42, -0.42], [0.42, -0.42], [0.42, 0.42], [-0.42, 0.42], [0, 0.42], [0, -0.42], [0.42, 0], [-0.42, 0]]) { const xx = x + ux * p * L + vx * q * W, zz = z + uz * p * L + vz * q * W; if (!free(xx, zz, 16)) { ok = false; break; } } if (!ok) continue;
-        if (fbm(x / 420 + 7, z / 420 - 3) > (fam === 'forest' ? 0.5 : 0.72)) continue;          // la forêt garde ses clairières
+        if (fbm(x / 420 + 7, z / 420 - 3) > (fam === 'forest' || fam === 'park' ? 0.5 : 0.72)) continue;          // la forêt garde ses clairières
         const list = G.inside[at(x, z)] ? INNER : CROPS; let tot = 0; for (const c of list) tot += c[1]; let r = R() * tot, crop = 'meadow'; for (const c of list) { r -= c[1]; if (r <= 0) { crop = c[0]; break; } }
         const far = marg[at(x, z)] > 450, alongU = crop === 'vine' || R() < 0.5, rowW = (LV >= 3 ? ROW[crop] : LV >= 2 ? ROW[crop] * 2.5 : LV >= 1 ? Math.max(ROW[crop] * 2, 9) : 1e3) * (far ? 2.5 : 1);
         /* les sillons suivent l'un ou l'autre côté de la parcelle (loin de la piste : moins de sillons, plus larges) */
@@ -494,7 +496,7 @@ gl_Position = projectionMatrix * mvPosition;`;
       const hs = [6, 4.5, 3.4, 2.8][LV];
       for (const [ax, az, bx, bz] of hedges) { const L = Math.hypot(bx - ax, bz - az); for (let t = 0; t < L; t += hs) { const x = ax + (bx - ax) * t / L, z = az + (bz - az) * t / L; if (!free(x, z, 10) && !free(x, z, 10, 2)) continue; if (R() < 0.08) treeAt(x, z, R() < 0.5 ? 0 : 3); else treeAt(x, z, 5, 1 + R() * 0.4); nTrees++; } }
       /* routes : alignements d'arbres sur une route sur deux (campagne) */
-      if (LV >= 1 && (fam === 'country' || fam === 'sea')) for (const r of roads) { if (r.town || R() < 0.5) continue; for (let k = 1; k < r.pts.length; k += 1) for (const sd of [-1, 1]) { const [ax, az] = r.pts[k - 1], [bx, bz] = r.pts[k], l = Math.hypot(bx - ax, bz - az) || 1, x = (ax + bx) / 2 - (bz - az) / l * sd * 6.5, z = (az + bz) / 2 + (bx - ax) / l * sd * 6.5; if (free(x, z, 12) || free(x, z, 12, 2) || free(x, z, 12, 4)) { treeAt(x, z, 3, 0.9); nTrees++; } } }
+      if (LV >= 1 && (fam === 'country' || fam === 'sea' || fam === 'park')) for (const r of roads) { if (r.town || R() < 0.5) continue; for (let k = 1; k < r.pts.length; k += 1) for (const sd of [-1, 1]) { const [ax, az] = r.pts[k - 1], [bx, bz] = r.pts[k], l = Math.hypot(bx - ax, bz - az) || 1, x = (ax + bx) / 2 - (bz - az) / l * sd * 6.5, z = (az + bz) / 2 + (bx - ax) / l * sd * 6.5; if (free(x, z, 12) || free(x, z, 12, 2) || free(x, z, 12, 4)) { treeAt(x, z, 3, 0.9); nTrees++; } } }
     }
     /* broussailles (désert, rocaille) */
     if (P.scrub && LV >= 0) for (let t = 0; t < [500, 1100, 2000, 3200][LV] * P.scrub; t++) { const x = x0 + R() * G.nx * C, z = z0 + R() * G.nz * C; if (!free(x, z, 5)) continue; if (vnoise(x / 90, z / 90) < 0.35) continue; tree(x, z, 7, 1 + R() * 1.4, tint(7)); nTrees++; }
