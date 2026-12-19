@@ -6,7 +6,7 @@
 
 ---
 
-## 0. L'essentiel en dix lignes
+## 0. L'essentiel en onze points
 
 1. **L'IA est lente** : même au niveau 100 et avec le meilleur pilote, elle tourne **6 à 9 % moins vite** que le tour optimal en Grand Prix
    et en GT (2,2 s sur un tour de 36 s). Elle freine 20 à 30 m trop tôt, ralentit dans des courbes rapides qui passent à fond, et n'utilise
@@ -30,6 +30,10 @@
 10. **Défauts visibles** : numéro à moitié caché sur les trois monoplaces (Grand Prix, Indy, Formule E) ; sept catégories à carrosserie
     fermée ont presque la même silhouette ; une seule forme de tribune (6 couleurs, 3 toits) pour tous les circuits ; pénalités sévères
     et toujours pour la voiture de derrière.
+11. **L'intersaison est mal gérée** : l'argent s'accumule sans usage (1,09 million après 5 saisons de Grand Prix), le bilan n'affiche
+    pas les gains de la saison, et les améliorations du garage suivent le joueur d'une catégorie à l'autre. On arrive en Grand Prix
+    avec 29 km/h de plus que la meilleure IA. Les écuries ne changent jamais de rang, le règlement est tiré au sort chaque année, et
+    une « nouvelle génération » de voiture n'est qu'un chiffre, sans nouvelle carrosserie ni nouveau comportement (§ 2.16).
 
 ---
 
@@ -366,6 +370,101 @@ bizarres viennent donc des règles appliquées au joueur.
 
 ---
 
+### 2.16 « Entre les saisons de carrière : comment c'est fait, l'argent qui reste, les améliorations » · « de nouvelles générations dans la même catégorie »
+
+Mesure : `tools/audit/intersaison.js`. Le jeu simule seul des carrières de 5 saisons dans quatre catégories (karting, stock-car, GT, Grand Prix).
+Chaque catégorie est jouée par deux pilotes types :
+- « fort » : il monte dès qu'on le lui propose et achète au garage dès qu'il le peut ;
+- « moyen » : il reste dans sa catégorie et n'achète rien.
+
+Au départ de chaque saison, le script relève l'argent, le garage, la recherche, la force des écuries et la voiture face au plateau. À la fin, il relève le bilan, le règlement, les offres et le texte de l'écran.
+
+**Comment ça se passe aujourd'hui**, dans l'ordre, une fois la finale terminée :
+1. résultats et interview ;
+2. **écran de bilan** : prime, contrat du sponsor, prime de promotion, total, solde, division suivante, nouveau contrat, rival, classement final ;
+3. **panneau des offres d'écuries** ;
+4. **panneau « Sponsor de saison »**, avec trois sponsors au choix ;
+5. récit (« Promotion ! », puis « Les écuries s'intéressent à toi ») ;
+6. QG, avec 20 messages non lus.
+
+En coulisses, plusieurs choses changent sans que le joueur le voie :
+- le nouveau règlement tombe ;
+- les pilotes adverses vieillissent, prennent leur retraite ou changent d'écurie ;
+- la force des écuries est retirée au sort.
+
+**Ce qui ne va pas (mesuré)**
+
+| Constat | Mesure |
+|---|---|
+| **L'argent ne sert plus à rien** | En Grand Prix, le pilote « fort » a rempli tout son garage (5 améliorations sur 5 partout) dès la 2e saison. Ensuite, l'argent s'accumule sans usage : **168 000 € à la 3e saison, 1,09 million à la 5e**. Le pilote « moyen », qui n'achète rien, a 266 000 € à la 5e saison. Rien d'autre ne s'achète : voitures, R&D et dépenses de course ont été retirées au lot R5. |
+| **Le bilan ne montre pas l'argent de la saison** | L'écran affiche « TOTAL +9 600 € » (primes de fin de saison), alors que le solde est passé de 5 500 € à 152 660 €. Les gains des courses (de 6 000 à 19 000 € par course en Grand Prix, selon la place) n'apparaissent nulle part : il n'y a ni recettes, ni dépenses, ni comparaison avec la saison d'avant. |
+| **Les améliorations du garage font boule de neige** | Ce sont elles qui comptent le plus. Garage rempli : **391 km/h contre 378 de moyenne pour les IA** (386 au mieux) en Grand Prix, saison 3. En stock-car : 298 contre 287. Le pilote fort finit **1er cinq saisons sur cinq** en Grand Prix. |
+| **Elles suivent le pilote d'une catégorie à l'autre** | Les améliorations achetées en karting, où elles coûtent peu, arrivent intactes en Formule régionale, en Formule E puis en Grand Prix. Arrivé en Grand Prix avec un garage rempli : **386 km/h et 34,4 d'adhérence, contre 357 et 33,3 pour la meilleure IA**. Les niveaux de recherche (moteur 2 gagné en karting) suivent aussi, même quand le joueur change d'écurie. |
+| **Les écuries ne bougent pas** | L'écurie du joueur reste 6e sur 7 pendant 5 saisons, même avec 5 titres de suite (force de 0,42, puis 0,38, 0,41, 0,43 et 0,42). La hiérarchie est presque figée : chaque saison, la force revient de 20 % vers sa valeur de départ, plus un tirage au sort. L'écart entre la meilleure et la moins bonne écurie saute pourtant au hasard d'une saison à l'autre : de 0,11 à 0,72. |
+| **Un champion n'est jamais 1er pilote d'une grande écurie** | Les écuries fortes (force de 0,6 ou plus) ne proposent que la place de 2e pilote (code : `13g-pilote.js`, offres). Cinq fois champion, le pilote fort ne reçoit que des offres de 2e pilote chez les deux meilleures écuries. |
+| **Le règlement est tiré au sort chaque année** | Exemples : Grand Prix, « plafond budgétaire » deux saisons de suite ; stock-car, « voiture nouvelle génération » trois fois en cinq saisons ; GT, « aéro limitée » quatre fois en cinq. Aucun cycle (des années stables puis un grand changement), aucune annonce à l'avance : le règlement arrive après la saison, dans un message parmi 20. |
+| **La « nouvelle génération » n'est qu'un chiffre** | En stock-car, la voiture nouvelle génération retire la moitié des évolutions du châssis, et c'est tout : même carrosserie, même comportement, même vitesse. Les autres catégories n'en ont pas. |
+| **Le bilan cache ce que le jeu a calculé** | Le jeu calcule le duel avec le coéquipier, le passage de 1er à 2e pilote, l'objectif de l'écurie et l'offre de la catégorie au-dessus (`Pilote.endSeason`), mais l'écran de bilan n'en montre rien. Il ne donne pas non plus de classement des constructeurs. |
+| **Les écrans sont dans le désordre** | Le récit « Les écuries s'intéressent à toi, prends le temps de choisir » arrive **après** le panneau des offres. |
+| **Il y a deux sortes de sponsors** | Le bilan annonce un « Nouveau contrat » de sponsor déjà choisi par le jeu, puis le panneau suivant demande de choisir un « Sponsor de saison » parmi trois. |
+| **Les primes des sponsors ignorent la catégorie** | En karting, l'objectif du sponsor rapporte 1 500 à 2 500 €, contre 150 à 700 € pour le championnat. Les primes suivent la division, pas l'économie de la catégorie. |
+| **Il n'y a pas de pré-saison** | Rien ne résume ce qui change : règlement, transferts, retraites, nouveaux pilotes, hiérarchie des écuries, nouvelle voiture. Le joueur part de la manche 1 avec 20 messages. |
+
+**Proposition : une vraie intersaison**, en cinq écrans courts qu'on peut tous passer :
+1. **Bilan sportif** :
+   - classement pilotes et constructeurs ;
+   - duel avec le coéquipier en qualifications et en course ;
+   - objectif de l'écurie, réussi ou non ;
+   - statut de 1er ou 2e pilote, avant et après.
+2. **Bilan financier** :
+   - recettes de la saison : salaire, gains en course, primes de fin de saison, sponsor ;
+   - dépenses et solde ;
+   - comparaison avec la saison d'avant.
+   Le « TOTAL » trompeur disparaît.
+3. **Contrats** : offres d'écuries et sponsor de saison sur **un seul** écran, avec l'explication avant le choix et un seul système de sponsor.
+4. **Ce qui change** :
+   - le règlement de la saison suivante, annoncé une saison à l'avance s'il est gros ;
+   - la nouvelle hiérarchie des écuries ;
+   - les transferts, les retraites et les nouveaux pilotes ;
+   - la nouvelle voiture.
+5. **Pré-saison** :
+   - présentation de la voiture ;
+   - une séance d'essais d'hiver facultative, qui donne des points de développement ;
+   - les objectifs fixés par l'écurie.
+
+**L'argent et les améliorations** :
+- **La voiture appartient à l'écurie.** Les améliorations du garage restent attachées à la catégorie et à l'écurie.
+  - En changeant de catégorie, on repart avec la voiture de la nouvelle écurie.
+  - En changeant d'écurie, on prend sa voiture : on ne garde ni le garage ni les niveaux de recherche.
+- **Chaque saison est une nouvelle voiture**, avec une partie de l'acquis conservée : 60 % en règlement stable, beaucoup moins lors d'une nouvelle génération.
+- **L'argent du pilote sert à lui-même**, avec un coût qui suit la catégorie :
+  - préparation physique et simulateur, qui font gagner un peu de régularité ;
+  - un agent, qui obtient de meilleures offres ;
+  - casque et livrée (cosmétique) ;
+  - **acheter une place** dans une meilleure écurie (le « volant payant ») ;
+  - plus tard, financer **son écurie** (formule B, § 2.10).
+- **Des gains à l'échelle de la catégorie** : primes de sponsor et gains en course multipliés par l'économie de la catégorie, pour que le karting ne rapporte pas plus que son championnat.
+- **Des offres méritées** : un pilote champion reçoit une offre de 1er pilote d'une grande écurie. Ses résultats font aussi monter la force de son écurie (plus de points de développement, de meilleurs ingénieurs).
+
+**Les générations de voitures** (ta demande) :
+- **Chaque catégorie suit un cycle**, par exemple trois à cinq saisons stables, puis une nouvelle génération **annoncée une saison à l'avance**. Pendant la dernière saison, chaque écurie choisit entre développer la voiture actuelle et préparer la suivante, ce qui fait un vrai choix de stratégie.
+- **Une nouvelle génération se voit et se sent.** Ce sont des chiffres inventés, à régler :
+  - Grand Prix : génération à effet de sol (voiture plus large, plus d'appui, moins sensible au sillage), puis génération « hybride légère » (plus de puissance électrique, moins d'appui) ;
+  - Formule E : chaque génération plus puissante et plus légère, avec un nez différent ;
+  - stock-car : génération « châssis commun » plus carrée et plus stable ;
+  - GT et Hypercar : nouvelle balance de performance et nouvelle silhouette.
+  Chaque génération a sa **carrosserie** (variante de la même catégorie), son **appui**, sa **puissance**, sa **masse**, son **usure des pneus**, et un nom inventé.
+- **La hiérarchie est rebattue** : toutes les écuries perdent une grande partie de leur acquis, et une écurie moyenne peut tomber juste. Ce sont les saisons où tout est possible.
+- **Les anciennes générations restent jouables** en course rapide et au musée (« Vitrine »).
+- **Le banc `intersaison.js` sert de critère de réception** :
+  - après 5 saisons, l'argent a encore un usage ;
+  - aucune amélioration ne passe d'une catégorie à l'autre ;
+  - la voiture du joueur n'a jamais plus de 2 % d'avance sur la meilleure IA à garage égal ;
+  - un champion reçoit au moins une offre de 1er pilote ;
+  - une génération sur un cycle complet.
+
+---
+
 ## 3. Trouvé en plus, dans le même esprit
 
 - **Personne en piste en qualifications** (§ 2.2) : c'est le plus gros manque d'immersion d'un week-end de course.
@@ -391,6 +490,7 @@ bizarres viennent donc des règles appliquées au joueur.
 | **F. Visuel** | Numéros visibles et leur banc (§ 2.13), carrosseries propres à chaque catégorie (§ 2.15), 10 types de tribunes (§ 2.12) | gros | Le jeu paraît plus riche |
 | **G. Écurie** | Formule pilote-patron (§ 2.10) et éditeur d'écuries (§ 2.11) | gros | Après le lot A, qui crée les écuries à deux pilotes |
 | **H. Son** | Le lot 14 | moyen | |
+| **J. Intersaison** | Les cinq écrans de l'intersaison, la voiture à l'écurie et la nouvelle voiture chaque saison, l'argent du pilote, les offres méritées, les générations de voitures (§ 2.16) | gros | La carrière tient sur la durée : chaque saison apporte quelque chose de neuf |
 | **I. Outils** | Bancs lancés sur GitHub à chaque push, avec les captures conservées | petit | Évite de casser le jeu, comme lors de la fusion des lots 12 et 13 |
 
 Chaque lot se termine par ses bancs : ceux de `tools/audit` servent de critères de réception, avec des seuils écrits dans le lot.
@@ -402,7 +502,8 @@ Chaque lot se termine par ses bancs : ceux de `tools/audit` servent de critères
 1. **Écurie** : formule B (pilote-patron, recommandée), A (rester comme aujourd'hui) ou C (manager pur) ?
 2. **Marques** : d'accord pour des écuries inventées plus un éditeur qui permet à chacun de les renommer chez soi ?
 3. **DRS par défaut** : automatique (comme aujourd'hui) ou à la touche ?
-4. **Ordre des lots** : je propose A, B, C, D d'abord. Tu veux autre chose en tête ?
+4. **Ordre des lots** : je propose A, B, C, D d'abord, puis J (intersaison). Tu veux autre chose en tête ?
+5. **Générations** : un cycle de 3 à 5 saisons par catégorie, avec une génération annoncée un an à l'avance. Ça te va ?
 
 ---
 
@@ -416,5 +517,6 @@ node tools/audit/glisse.js --discs=gp:road,indy:inter,fe:city,gt:road,stock:inte
 node tools/audit/virages.js --disc=gp --v=1
 node tools/audit/penal.js --pairs=gp:road,gt:road,stock:inter,indy:inter,kart:kart1 --sec=240 --seeds=1,2
 node tools/audit/voitures.js --pairs=gp:road,stock:inter,gt:road,indy:inter
+node tools/audit/intersaison.js --cats=kart,stock,gt,gp --seasons=5
 node tools/harness/disciplines.js --out=/tmp/disc --level=4 --sec=6
 ```
