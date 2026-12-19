@@ -225,10 +225,12 @@ function buildWorld(parent) {
   B.addGeo(beam, M.makeTranslation(gp.x, 9.3, gp.z), () => rgb(0x1a2036));
   // montagnes et collines, loin (estompées par le brouillard) : des reliefs irréguliers à arêtes, plus des pyramides à 5 faces
   // (sommet décalé, flancs creusés, épaulements) ; neige au-dessus d'une limite qui varie, rochers sur les pentes raides
+  const MOUNTS = [];          // [x, z, rayon] : le paysage (05p-paysage.js) ne pose rien dessous
   for (let i = 0; i < 40; i++) {
     const a = (i / 40) * TAU + hash2(i, 3) * 0.1, h = (70 + hash2(i, 7) * 130) * (PAL.peaks || 1), r = (150 + hash2(i, 9) * 200) * (PAL.mesa ? 0.7 : 1);
     /* sur un très long circuit (6 km), une montagne pouvait mordre le bord de la piste : elle est repoussée plus loin */
     let rad = 1250 + hash2(i, 5) * 500; for (let k = 0; k < 8; k++) { const q = Track.project(Math.cos(a) * rad, Math.sin(a) * rad, {}), need = r * 1.1 + HW + 60 - Math.abs(q.lat); if (need <= 0) break; rad += need; }
+    MOUNTS.push([Math.cos(a) * rad, Math.sin(a) * rad, r]);
     const col = rgb((PAL.hills || [0x4a8f6a, 0x3f7f5f, 0x5a9a78, 0x35705a])[i & 3]);
     if (PAL.mesa) { B.addGeo(new THREE.CylinderGeometry(0.42, 0.5, 1, 7), new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * rad, h * 0.22 - 6, Math.sin(a) * rad), new THREE.Quaternion(), new THREE.Vector3(r, h * 0.45, r)), (cx, cy, cz, nx, ny) => (ny > 0.5 ? col : [col[0] * 0.86, col[1] * 0.8, col[2] * 0.78])); continue; }          // désert : buttes à sommet plat
     const sharp = PAL.snow || (PAL.peaks || 1) >= 1.5, g = mountainGeo(i & 7, sharp), y0 = -6, snowY = y0 + h * (0.56 + hash2(i, 13) * 0.14), rock = [col[0] * 0.8, col[1] * 0.78, col[2] * 0.76];
@@ -240,6 +242,7 @@ function buildWorld(parent) {
   const pitZ = pitFootprint();
   GeoBuilder.zone = Track.bridge ? (x, z) => Track.bridgeZone(x, z, 6) || (!!pitZ && pitZ(x, z)) : pitZ;          // rien du décor (commun ou du lieu) dans les stands, ni sous le pont
   try { buildScenery(B, SCN, parent); if (typeof buildTheme === 'function') buildTheme(B, SCN, parent); } finally { GeoBuilder.zone = null; }          // décor commun, puis celui du lieu                // bandes de gomme, grillage, toits, arbres, panneaux, piles de pneus
+  Paysage.mountains(MOUNTS); const scape = Paysage.prepare(B, SCN, parent);          // finitions 5 : la carte des places libres autour de la piste, une fois tout le décor posé
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const chunks = B.buildChunks(320), world = new THREE.Group();
   for (const g of chunks) world.add(new THREE.Mesh(g, mat));
@@ -251,11 +254,13 @@ function buildWorld(parent) {
      de profondeur sur certains pilotes graphiques (rendu logiciel, vieux mobiles) et le sol passait par-dessus la piste en Ultra bas */
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000, 16, 16), new THREE.MeshLambertMaterial({ color: PAL.ground || 0x3a9b57 }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = Track.def.terrain ? -1.6 : -0.4; parent.add(ground);
+  if (scape) Paysage.tintGround(ground);
   if (Track.def.terrain && typeof buildTerrain === 'function') buildTerrain(parent, LEVEL);          // sol en relief autour de la piste (OVALIA 3)   // bien sous la piste : pas de z-fighting
   if (Track.def.id !== 'roval' && !Track.def.noLake && Track.def.id !== 'road') {                                                       // lac de l'infield, proportionné à la piste
     const lr = clamp(Track.R1 * 0.3, 22, 60), lake = new THREE.Mesh(new THREE.CircleGeometry(lr, 28), new THREE.MeshLambertMaterial({ color: 0x3b9ad9 }));
     lake.rotation.x = -Math.PI / 2; lake.scale.set(2.3, 1.0, 1); lake.position.set(0, -0.3, 0); parent.add(lake);
   }
+  if (scape) Paysage.build(parent);          // forêts, champs, villages, fermes, routes, parkings, éoliennes (sur le vrai sol : pas de liftWorld)
   const bnM = new THREE.MeshBasicMaterial({ map: makeBannerTexture() }), bnG = new THREE.PlaneGeometry(2 * (HW + 4), 1.4);
   for (const sd of [-1, 1]) { const banner = new THREE.Mesh(bnG, bnM); banner.rotation.y = sd * Math.PI / 2; banner.position.set(gp.x - 0.76 + sd * 0.02, 9.3, gp.z); parent.add(banner); }          // une face par côté : lisible dans les deux sens
   void pitArea;

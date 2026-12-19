@@ -35,7 +35,7 @@ const Look = (() => {
      gris sombre : asphalte ; gris clair : béton, murs, rochers, neige ; les peintures vives ne sont pas touchées).
      Texture de détail lue en coordonnées du monde : vue de dessus pour le sol, de côté pour les murs ; deux lectures tournées l'une par
      rapport à l'autre, mêlées selon un motif de 20 m, pour qu'aucune répétition ne se voie ; taches de 40 m (réparations, usure).
-     Herbe : un peu moins saturée, plaques plus sèches, bandes de tonte sur le plat. (les pentes rocheuses du terrain sont posées à sa construction, 05h-tracks3.js). mH : relief de la matière (lu plus bas, en Haut et plus) */
+     Herbe : un peu moins saturée, plaques plus sèches, bandes de tonte sur le plat (effacées au-delà de 110 à 280 m : vues de loin, elles faisaient des rayures sur tout le pays). (les pentes rocheuses du terrain sont posées à sa construction, 05h-tracks3.js). mH : relief de la matière (lu plus bas, en Haut et plus) */
   const MATFX = '\nmH = 0.0;\nif (uMat > 0.0) {\n' +
     '  vec3 mc = diffuseColor.rgb; float mx = max(mc.r, max(mc.g, mc.b)), mn = min(mc.r, min(mc.g, mc.b)), msat = (mx - mn) / max(mx, 1e-3), mlum = dot(mc, vec3(0.2126, 0.7152, 0.0722));\n' +
     '  vec3 mwn = inverseTransformDirection(normalize(vNormal), viewMatrix); float mup = abs(mwn.y), mtop = smoothstep(0.55, 0.8, mup), mdc = length(vWP - cameraPosition), mnear = 1.0 - smoothstep(90.0, 260.0, mdc);\n' +
@@ -51,7 +51,7 @@ const Look = (() => {
     '  float mk = 1.0 + wA * (0.75 * mt.r + 0.3 * mt.b + 0.45 * mbig) + wC * (0.45 * mt.b + 0.06 * mt.r + 0.25 * mbig) + wD * (0.85 * mt.g + 0.5 * mt.r + 0.3 * mbig) + wG * (0.6 * mt.a * bl * mtop + 0.7 * mt.g);\n' +
     '  float mmow = smoothstep(-0.25, 0.25, sin(dot(vWP.xz, vec2(0.6, 0.8)) * 0.42)) - 0.5;\n' +
     '  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(mlum) * vec3(1.08, 1.0, 0.72), wG * (0.16 + 0.3 * smoothstep(0.04, 0.2, mbig)));\n' +
-    '  diffuseColor.rgb *= mix(1.0, max(mk, 0.25), mnear) * (1.0 + wG * (0.9 * mbig + 0.3 * mmow * smoothstep(0.96, 0.995, mup)));\n' +
+    '  diffuseColor.rgb *= mix(1.0, max(mk, 0.25), mnear) * (1.0 + wG * (0.9 * mbig + 0.3 * mmow * smoothstep(0.96, 0.995, mup) * (1.0 - smoothstep(110.0, 280.0, mdc))));\n' +
     '  mH = (wA * 0.006 * mt.r + wC * 0.008 * mt.b + wD * 0.02 * mt.g + wG * 0.012 * mt.a * mtop) * (1.0 - smoothstep(25.0, 70.0, mdc));\n' +
     '}';
   const MATREL = '\nif (uMatRel > 0.0 && uMat > 0.0) { vec3 msp = -vViewPosition, mpx = dFdx(msp), mpy = dFdy(msp); float mhx = dFdx(mH), mhy = dFdy(mH); vec3 mr1 = cross(mpy, normal), mr2 = cross(normal, mpx); float mdet = dot(mpx, mr1);\n' +
