@@ -1,0 +1,420 @@
+# Audit 8 · Les détails : confort et plaisir de jeu (décembre 2026)
+
+> Consigne de départ : la liste de l'utilisateur est **une série d'exemples** ; le reste est à trouver.
+> Méthode : chaque exemple a été **mesuré dans le jeu** (scripts dans `tools/audit/`), la cause cherchée dans le code,
+> puis élargie à toutes les catégories. Rien n'a été changé dans le jeu pour cet audit.
+
+---
+
+## 0. L'essentiel en dix lignes
+
+1. **L'IA est lente** : même au niveau 100 et avec le meilleur pilote, elle tourne **6 à 9 % moins vite** que le tour optimal en Grand Prix
+   et en GT (2,2 s sur un tour de 36 s). Elle freine 20 à 30 m trop tôt, ralentit dans des courbes rapides qui passent à fond, et n'utilise
+   que **77 à 87 %** de l'adhérence en virage. En course, avec le trafic, l'écart monte à 13 %. C'est pour ça que personne ne te rattrape.
+2. **En qualifications, les IA ne roulent pas** : elles attendent au stand et reçoivent un temps calculé à partir de ce rythme trop lent,
+   avec 4 à 4,5 % d'écart entre la pole et le dernier (en F1 : environ 1,5 à 2 %).
+3. **Toutes les voitures sont identiques** en course rapide (même vitesse de pointe, adhérence, freinage) : aucune n'est forte en ligne
+   droite ou en virage. En carrière, seule une note globale change.
+4. **Tendres et moyennes se ressemblent** : 0,2 à 0,4 s d'écart sur 38 s ; en Simulation, les trois gommes chauffent à la même température
+   (106–110 °C), au-dessus de la plage idéale des tendres (88 °C), qui perdent ainsi leur avantage.
+5. **Les monoplaces glissent plus que les autres** : au clavier, plein braquage, 17 à 19° de dérive pour un Grand Prix contre 14° pour un
+   stock-car. Cause : le jeu laisse le volant demander **10 % de rotation de plus que l'adhérence**, et plus la voiture a d'adhérence,
+   plus vite la glisse s'installe.
+6. **Les virages ne sont pas des virages de F1** : sur les 25 circuits de Grand Prix, **chaque virage est un arc de cercle qui commence d'un
+   coup** (le rayon passe de l'infini au rayon final sur 0 m, au lieu de 30 à 80 m sur un vrai circuit), et presque aucun n'est rapide
+   (rayon de 150 m ou plus : aucun sur 13 des 16 circuits d'origine). Vu de la mini-carte, le circuit des Collines est un rectangle.
+7. **Les secteurs existent mais sont cachés** : en course, le violet (meilleur de tous) n'apparaît que dans le classement plein écran (Tab).
+8. **Le DRS existe en Grand Prix, mais il est automatique** : pas de touche, aucun réglage, et le volet de l'aileron ne bouge pas.
+9. **Les écuries sont invisibles** : 7 écuries de 3 pilotes en carrière, mais chaque voiture a sa propre livrée ; pas de coéquipier visible,
+   pas de classement des constructeurs. L'écurie à soi (patron + coéquipier) existait et a été retirée au lot R5.
+10. **Défauts visibles** : numéro à moitié caché sur les trois monoplaces (Grand Prix, Indy, Formule E) ; sept catégories à carrosserie
+    fermée ont presque la même silhouette ; une seule forme de tribune (6 couleurs, 3 toits) pour tous les circuits ; pénalités sévères
+    et toujours pour la voiture de derrière.
+
+---
+
+## 1. Outils
+
+| Outil | Usage dans cet audit | Statut |
+|---|---|---|
+| **graphify** (`pip install graphifyy`) | Le CLAUDE.md du projet demande de passer par le graphe du code avant de lire les fichiers. Il n'était pas installé : installé, graphe construit (`graphify update .`, 2 887 nœuds, sans appel à un modèle). `graphify-out/` est ignoré par git. | installé |
+| **Banc de l'IA** (`tools/harness/ai-bench.js`) | Écart des IA au tour optimal calculé (`Line.lapTime`), trains, dépassements. | existant |
+| **`tools/audit/ia-trace.js`** | Vitesse de l'IA mètre par mètre face au profil optimal : où elle freine pour rien, quelle part de l'adhérence elle utilise. | nouveau |
+| **`tools/audit/pneus.js`** | Relais de 10 tours par gomme, en Arcade et en Simulation : temps, usure, température. | nouveau |
+| **`tools/audit/glisse.js`** | Braquage « clavier » maintenu à 79, 144 et 234 km/h, sur piste sans bord : dérive maximale, tête-à-queue. | nouveau |
+| **`tools/audit/virages.js`** | Forme de chaque virage : rayon, entrée progressive ou brutale, part à rayon constant, virages rapides. | nouveau |
+| **`tools/audit/penal.js`** | Pénalités et avertissements donnés pendant des courses simulées. | nouveau |
+| **`tools/audit/voitures.js`** | Vitesse de pointe, accélération, freinage et adhérence du joueur face aux IA. | nouveau |
+
+**Recherche sur GitHub : ce qui peut servir ensuite**
+
+- **Simulation de temps au tour quasi statique** : [TUMFTM/laptime-simulation](https://github.com/TUMFTM/laptime-simulation)
+  (Python, université technique de Munich) et [pzimbrod/apexsim](https://github.com/pzimbrod/apexsim). Le jeu a déjà sa propre version
+  simplifiée (`Line.lapTime`, passes avant/arrière) : c'est elle qui sert de référence ici. Ces projets serviraient à la valider (transferts de
+  charge, appui) si on veut aller plus loin.
+- **Trajectoire de courbure minimale** : la même équipe publie [global_racetrajectory_optimization](https://github.com/TUMFTM/global_racetrajectory_optimization) ;
+  le jeu fait déjà un calcul de ce type (`js/10b-ligne.js`). Pas besoin de l'importer.
+- **Modèle de pneus Pacejka en JavaScript** : [aunyks/tread](https://github.com/aunyks/tread) (licence BSD-3). À garder pour plus tard :
+  le modèle actuel du jeu est plus simple et suffit pour les corrections proposées ici.
+- **Tests automatiques sur GitHub** : [microsoft/playwright-github-action](https://github.com/microsoft/playwright-github-action) et
+  `actions/upload-artifact` pour lancer les bancs (`tools/harness`) à chaque push et garder les captures. WebGL en navigateur sans écran
+  marche ici ; sur les machines de GitHub, il faudra peut-être `--use-gl=swiftshader`. Proposé en lot I.
+
+---
+
+## 2. Constats et propositions, exemple par exemple
+
+Chaque point : **ce que tu as vu**, **ce que j'ai mesuré**, **la cause**, **ce que je propose**.
+
+### 2.1 « Les pilotes ne sont pas assez rapides, ils freinent là où il n'y a pas besoin »
+
+**Mesuré** (tour lancé, pilote seul, `ai-bench.js` et `ia-trace.js`) :
+
+| Course | Niveau 50 | Niveau 100 (meilleur pilote) | Adhérence utilisée en virage (médiane) |
+|---|---|---|---|
+| Grand Prix · Collines | +11,3 % | +6,2 % | 81 % |
+| Grand Prix · Vallon | +10,2 % | +6,9 % | 77 % |
+| Grand Prix · Ville de nuit | — | +8,8 % | 85 % |
+| GT · Collines | — | +6,1 % | 87 % |
+| Monoplaces · ovale | +6,8 % | +6,3 % | — |
+
+- Sur les circuits routiers, l'IA **commence à freiner 20 à 30 m trop tôt**, à 5 endroits par tour. Exemple à Collines (s = 2 490 m) :
+  315 → 277 km/h alors que le tour optimal passe à 327 km/h, dans une courbe de 217 m de rayon.
+  À s = 1 540 m, elle freine de 305 à 275 km/h dans une courbe de **1 082 m** de rayon, qui se passe à fond.
+- Le temps se perd partout : 0,15 à 0,25 s par tranche de 100 m.
+- En course (150 s, 20 voitures) : meilleur tour médian à 44,9 s contre 37,8 s seul. Les IA roulent en **trains** (2 400 à 2 900
+  voitures-secondes par course dans des files d'au moins 4 voitures à moins d'une seconde).
+- Sur l'ovale des monoplaces, la corrélation entre le talent d'un pilote et sa place à l'arrivée n'est que de 0,12 : le classement final
+  est presque tiré au sort.
+
+**Cause** (`js/10-ai.js`, `speedLimit`) : marge de virage plafonnée à 0,94 sur la ligne, freinage prévu à 53 à 83 % du freinage de la
+voiture, et un mélange « ligne de course / couloir » qui fait voir à l'IA un rayon plus serré que le vrai dans les courbes rapides.
+Sur routier, ces marges s'additionnent à chaque virage.
+
+**Proposition** : niveau 100 à moins de 1,5 % du tour optimal, niveau 50 vers 4 %.
+- Marge de virage : 0,97 à 0,99 au niveau 100.
+- Freinage prévu : 85 à 95 % du freinage de la voiture.
+- Supprimer les freinages dans les courbes de plus de 200 m de rayon.
+- `ia-trace.js` sert de banc de réception : aucun freinage où l'optimal ne freine pas.
+- Contre les trains : un vrai bonus d'aspiration et des voitures qui ne se ressemblent pas (§ 2.3).
+
+### 2.2 « En qualifications, il y a un écart énorme »
+
+**Mesuré** (`js/15zzy-qualifs.js`, `genLaps`) :
+- **Les IA ne roulent pas pendant la séance.** Pendant que tu fais ton tour, la piste est vide. Leurs temps sont tirés d'une formule :
+  `référence × (1 + 0,045 × (1 − talent)) / rythme`, ± 0,4 %, et une faute de +1 à 3 % une fois sur 14.
+- La référence est le tour d'une IA seule au niveau 100. Elle hérite donc de son retard de 6 à 9 % sur routier.
+- Résultat : un bon tour du joueur prend la pole avec des secondes d'avance. Entre la pole et le dernier, les IA s'étalent sur **4,1 à 4,5 %**
+  (1,4 à 2,1 s sur des tours de 30 à 45 s). En F1, les 20 voitures tiennent en 1,5 à 2 %.
+
+**Proposition** :
+1. Corriger le rythme de l'IA (§ 2.1) : la référence suit.
+2. Faire **rouler les IA pendant la séance** : tours de sortie, tours lancés et retours au stand, comme en course. Ça donne du trafic et
+   des tours gâchés, et on voit les temps tomber en direct.
+3. Écart réglable par catégorie : 1,5 à 2 % en Grand Prix, plus large en kart ou en catégories pour rire.
+4. L'écart vient surtout de la voiture (force de l'écurie, § 2.3), un peu du pilote.
+
+### 2.3 « Si je suis premier en qualif, aucune voiture ne peut me rattraper » · « des voitures plus rapides en ligne droite, d'autres en virage »
+
+**Mesuré** (`voitures.js`) : en course rapide, **la voiture du joueur et les 19 autres sont identiques** (Grand Prix : 348 km/h,
+accélération 15,4 m/s², freinage 32,6 m/s², adhérence 31,9 m/s²). Le réglage `AIProg.equal` est voulu (« hors carrière : même voiture
+pour tous »). En carrière, une note globale par écurie fait varier les quatre valeurs ensemble.
+
+**Proposition : un « concept » de voiture par écurie.** La physique a déjà tout ce qu'il faut : vitesse de pointe, accélération,
+appui aérodynamique (qui ne compte qu'à haute vitesse), adhérence mécanique (qui compte surtout dans les virages lents) et freinage.
+
+| Concept | Ligne droite | Virages rapides | Virages lents | Exemple de réglage |
+|---|---|---|---|---|
+| Faible traînée | ++ | − | = | pointe +2 %, appui −10 % |
+| Gros appui | − | ++ | = | appui +12 %, pointe −2 % |
+| Mécanique | = | = | ++ | adhérence de base +4 %, appui −5 % |
+| Motricité | + (sorties) | = | + | accélération +5 %, pointe −1 % |
+| Freins | = | = | + | freinage +6 % |
+
+- Chaque écurie a deux qualités et un défaut, affichés sur sa fiche (« forte en ligne droite, faible dans les virages lents »).
+- Selon le circuit, l'ordre change : la plus rapide aux Collines (circuit lent) n'est pas la plus rapide aux Trois Vallées (circuit rapide).
+- Une option « voitures identiques » reste disponible pour qui veut l'égalité.
+
+### 2.4 « Je ne sens pas la différence entre les tendres et les moyennes »
+
+**Mesuré** (`pneus.js`, Grand Prix aux Collines, 10 tours par gomme) :
+
+| | 1er tour | 5e tour | 10e tour | Usure au 10e | Température |
+|---|---|---|---|---|---|
+| Tendres | 37,53 | 39,68 | 40,33 | 100 % (dès le 7e) | Arcade 88 · Simulation 106–110 °C |
+| Moyennes | 37,92 | 39,29 | 40,86 | 100 % | Arcade 95 · Simulation 106–110 °C |
+| Dures | 38,22 | 39,14 | 40,81 | 95 % | Arcade 102 · Simulation 105–111 °C |
+
+- L'écart neuf entre tendres et moyennes est de **0,39 s en Arcade** (1 %) et de **0,21 s en Simulation** (0,55 %).
+- En Simulation, la chauffe ne dépend pas de la gomme : les trois montent à 106–110 °C. C'est 20 °C au-dessus de la plage idéale des
+  tendres (88 °C), qui perdent ainsi la moitié de leur avance.
+- L'usure est rapide et linéaire, environ +0,5 s par tour, et sans « falaise ». Au 6e tour, toutes les gommes se valent.
+
+**Proposition** :
+- Écarter les gommes : tendres +6 %, dures −4 % d'adhérence. Ça donne environ 0,8 s par tour entre chaque gomme, une différence qu'on sent.
+- Une chauffe propre à chaque gomme : les tendres chauffent vite et sortent de leur plage si on les maltraite ; les dures sont lentes à
+  monter en température.
+- Une usure qui garde la gomme bonne longtemps puis la fait chuter d'un coup (la falaise) vers 70 %.
+- Durées visées : tendres 1, moyennes 1,6, dures 2,3.
+- Montrer l'effet : couleur de la gomme et usure sur la tour de classement, et un message de l'ingénieur à l'approche de la falaise.
+
+### 2.5 « Les monoplaces dérapent tout le temps, alors qu'il y a une adhérence de fou »
+
+**Mesuré** (`glisse.js`, montée du clavier jusqu'au plein braquage, gaz pour garder la vitesse, piste sans bord) :
+
+| Catégorie | 79 km/h | 144 km/h | 234 km/h |
+|---|---|---|---|
+| Grand Prix | 18,9° (> 6° en 1,2 s) | 13,0° | 10,3° |
+| Monoplaces (Indy) | 17,3° | 11,1° | 8,1° |
+| Formule électrique | 18,1° | 11,5° | 8,0° |
+| GT | 16,3° | 9,9° | 6,7° |
+| Stock-car | 14,3° | 8,3° | 5,4° |
+
+Pour comparer, l'IA ne dépasse jamais 1,5° de dérive. Une vraie monoplace pousse de l'avant (sous-vire) quand on lui demande trop dans
+un virage lent ; elle ne part pas de l'arrière.
+
+**Cause** (`js/05-car.js`, `stepCar`) :
+- Le taux de rotation visé est plafonné à **1,1 × l'adhérence** : au plein braquage, la voiture tourne 10 % plus vite que ce que les
+  pneus tiennent, et l'écart se transforme en glisse.
+- Ce surplus est proportionnel à l'adhérence. La voiture qui en a le plus glisse donc le plus vite.
+- En virage lent, l'appui d'un Grand Prix tombe à 85 % : c'est là qu'il glisse le plus.
+- Le clavier atteint le plein braquage en 0,3 à 0,6 s.
+- Il n'y a aucune aide de stabilité ou d'antipatinage, seulement la tenue de couloir et la protection de virage.
+
+**Proposition** :
+- Pour les voitures à gros appui, plafonner la rotation à 0,97–1,0 × l'adhérence. Le braquage en trop élargit la trajectoire (sous-virage)
+  au lieu de faire partir l'arrière.
+- Seuil de décrochage propre à chaque catégorie : il reste bas pour le drift et la terre battue.
+- Braquage maximal qui diminue avec la vitesse pour le clavier et le tactile.
+- Aides au choix, comme dans les jeux de F1 : stabilité (non, moyenne, complète) et antipatinage. But mesurable avec `glisse.js` : moins
+  de 6° de dérive au plein braquage pour une monoplace.
+
+### 2.6 « Les virages ne sont pas réalistes pour la catégorie »
+
+**Mesuré** (`virages.js`, les 25 circuits de Grand Prix) :
+- **Tous les virages sont des arcs de cercle sans raccordement.** La courbure passe de 0 à son maximum sur 0 m : 9 virages sur 9 aux
+  Collines, 18 sur 18 aux Trois Vallées. Sur un vrai circuit, la courbure monte progressivement sur 30 à 80 m (courbe de raccordement,
+  dite clothoïde). Sans elle, le volant doit passer d'un coup de 0 au braquage du virage. C'est sans doute ton « ça tourne un peu,
+  puis d'un coup fortement ».
+- **Une seule famille de rayons** : sur les 16 circuits d'origine, presque tous les virages font de 15 à 120 m de rayon, et 13 n'ont
+  **aucun virage rapide** (rayon de 150 m ou plus). Une F1 y passe donc presque tous ses virages entre 100 et 180 km/h. Les neuf circuits
+  de Grand Prix ajoutés en décembre en ont 0 à 3.
+- Plusieurs tracés sont des formes simples : le circuit des Collines est un rectangle aux angles arrondis sur la mini-carte.
+
+**Proposition** :
+1. Ajouter les raccordements dans le constructeur de piste, d'une longueur qui dépend du rayon : 20 m pour une épingle, 60 à 80 m pour une
+   courbe rapide. Ça change la sensation sur tous les circuits d'un coup, sans retoucher les tracés.
+2. **Règles de tracé par catégorie**, vérifiées par `virages.js`. Un circuit de Grand Prix doit avoir :
+   - 2 ou 3 épingles (rayon 15 à 25 m) ;
+   - 3 à 5 virages moyens (50 à 120 m) ;
+   - 3 à 5 virages rapides (150 à 400 m) ;
+   - 1 ou 2 courbes à fond ;
+   - une ligne droite de 700 m ou plus pour le DRS.
+
+   Le karting reste serré, les ovales gardent leur dévers.
+3. Retoucher les tracés du Grand Prix qui sont des rectangles (Collines, Vallon) et ajouter des circuits de Grand Prix vraiment rapides.
+
+### 2.7 « Voir qui a le meilleur temps par secteur, comme dans un jeu de F1 »
+
+**Existant** :
+- Les 3 secteurs sont chronométrés pour chaque voiture (tiers de la distance, lot R1).
+- En qualifications, le bandeau colore tes secteurs : violet pour le meilleur de tous, vert pour ton meilleur, rouge pour plus lent.
+- En course, les secteurs et le violet n'existent **que dans le classement plein écran** (Tab maintenu, ou ⤢).
+- Il n'y a pas d'annonce « meilleur tour ».
+
+**Proposition** :
+- Encart « chronos » : meilleur S1, S2, S3 avec le nom du pilote (en violet), meilleur tour et son pilote, tour idéal (somme des meilleurs
+  secteurs).
+- Tes secteurs colorés en direct pendant la course aussi : violet, vert, et jaune au lieu de rouge, comme à la télé.
+- Annonce « MEILLEUR TOUR : #12 Brunel 1:21.456 » et marque violette sur la tour de classement.
+- Colonne au choix sur la tour : écart, dernier tour ou secteurs.
+
+### 2.8 « Le DRS, avec une touche, et tout paramétrable »
+
+**Existant** (`js/15n-race.js`, Grand Prix seulement) :
+- 3 zones au plus : les plus longues lignes droites, d'au moins 220 m.
+- Détection 150 m avant l'ouverture : moins d'une seconde derrière la voiture de devant, à partir du 3e tour.
+- Ouverture **automatique**, fermeture au premier freinage.
+- Effet : +1,5 m/s² de poussée. Le repère « DRS » s'affiche à l'écran, mais **le volet de l'aileron ne bouge pas** (c'est noté dans le code).
+
+**Proposition** :
+- Réglage « DRS » : automatique, à la touche (le joueur appuie, l'IA décide seule) ou désactivé.
+- Une touche réassignable, un bouton de manette et une zone tactile.
+- Paramètres :
+  - écart à la détection, de 0,5 à 1,5 s ;
+  - tour d'activation ;
+  - nombre de zones ;
+  - longueur minimale d'une zone ;
+  - force de l'effet ;
+  - actif sous la pluie ou non ;
+  - catégories concernées.
+- Le volet s'ouvre pour de vrai.
+- Trois états affichés : disponible (gris), autorisé (vert), ouvert (vert plein).
+- Pour les monoplaces d'ovale : un « push-to-pass » avec un nombre de secondes par course (la Formule E a déjà son mode attaque).
+
+### 2.9 « Je ne vois pas d'écurie, un seul pilote par écurie, alors qu'il en faudrait deux »
+
+**Existant** (`js/13b-meta.js`) :
+- En carrière, 7 écuries (Apex, Volta, Kestrel, Orbit, Nordik, Zénith, Delta) de **3 pilotes**, attribués par numéro.
+- En course, **chaque IA a sa propre livrée** (`LIVERIES`, 29 couleurs) : rien ne relie deux coéquipiers. Seul le joueur prend les couleurs
+  de son écurie sous contrat.
+- Pas de classement des constructeurs. Les consignes d'équipe existent.
+
+**Proposition** :
+- **Deux pilotes par écurie**, comme en F1 : 10 écuries pour une grille de 20 en Grand Prix. Pour les autres catégories, le nombre
+  d'écuries suit la taille du plateau.
+- Les deux voitures d'une écurie ont la même livrée (numéro et casque différents) et un repère de couleur sur la tour de classement.
+- Un classement des constructeurs.
+- Un vrai duel entre coéquipiers : comparatif en qualif et en course, messages radio, consignes.
+- Même sans carrière, la course rapide utilise les écuries.
+
+### 2.10 « Être manager de l'équipe, ou choisir un des deux pilotes »
+
+Trois formules possibles (à décider, voir § 5) :
+
+| Formule | Ce qu'on fait | Pour | Contre |
+|---|---|---|---|
+| A. Pilote seul (actuel) | On signe dans des écuries, on monte les catégories | Simple, déjà fait | On ne choisit pas son coéquipier |
+| **B. Pilote-patron (recommandé)** | On crée son écurie, on choisit **son** coéquipier, le budget, le développement et les sponsors ; on pilote toujours **sa** voiture | La formule d'écurie à soi des jeux de F1 ; une grande partie existe déjà (développement, bureau, offres, contrats) ; l'ancienne écurie à soi (`owner`, `mate`) est encore lue dans les sauvegardes | Plus de menus à faire |
+| C. Manager pur | On ne pilote pas : on dirige deux pilotes | Original | Ce n'est plus un jeu de course : à éviter ici |
+
+Tu disais « on choisirait un seul pilote pour tout » : c'est la formule B, avec un choix fait une fois au début. Le joueur est le pilote n° 1,
+et on peut prendre le volant de l'autre voiture pour une course isolée.
+
+### 2.11 Marques réelles (Red Bull, Ferrari…)
+
+**Réponse franche : non, même dans un jeu gratuit.** Les noms et logos des écuries sont des marques déposées. Les jeux de F1 officiels
+paient des licences : les mentions légales de F1 23 citent les marques de Red Bull et Haas « utilisées sous licence ». Les règles de F1
+pour les fans autorisent un usage éditorial, pas un jeu construit sur l'identité des écuries. La gratuité ne change rien. Un nom
+détourné mais reconnaissable (« Red Buff ») est risqué aussi : c'est justement ce que les propriétaires de marques attaquent.
+
+**Proposition** :
+- Garder des écuries inventées, avec une vraie identité chacune : nom, couleurs, concept de voiture (§ 2.3), histoire.
+- Ajouter un **éditeur d'écuries** : chaque joueur peut renommer les écuries et repeindre leurs voitures sur son appareil, et partager
+  ses réglages par code, comme pour les livrées. Le jeu ne distribue aucune marque ; c'est la solution courante des jeux non officiels.
+- Sources :
+  - [règles de F1 pour les fans](https://www.formula1.com/en/toolbar/guidelines.html) ;
+  - [mentions légales de F1 23](https://codemasters.helpshift.com/hc/en/3-f1-mobile-racing/faq/42-f1-23-legal-credits) ;
+  - [analyse de la propriété intellectuelle en F1](https://www.clarkewillmott.com/news/intellectual-property-rights-for-f1/).
+- Ce n'est pas un avis juridique : pour un projet commercial, il faudrait un avocat.
+
+### 2.12 « Pas assez de diversité de stades »
+
+**Existant** (`js/04-world.js`, `TRACK_STYLES`) : **une seule forme de tribune**, des gradins le long de la piste, avec 6 jeux de couleurs
+et 3 formes de toit choisis d'après le nom du circuit. Seuls le stade de derby et quelques circuits spéciaux ont leur arène.
+
+**Proposition** : un catalogue de 10 types, choisis selon le genre du lieu (autodrome moderne, circuit de campagne, urbain, ovale, karting).
+1. Tribune principale couverte, avec loges, tour de chronométrage et passerelle au-dessus de la piste.
+2. Gradins en béton à ciel ouvert.
+3. Tribunes temporaires en tubes et planches (circuits urbains, terre battue).
+4. Tribune en virage, incurvée, qui suit la courbe.
+5. Talus d'herbe avec le public assis, des parasols et des camping-cars (campagne).
+6. Tribune à deux étages, avec écran géant.
+7. Fer à cheval de stade (ovales courts, derby, arène).
+8. Façades et balcons d'immeubles avec du public (urbain).
+9. Club au-dessus des stands, terrasses VIP.
+10. Grande roue et fête foraine derrière les tribunes (le « Huit de la Foire »).
+
+### 2.13 « Les numéros : parfois des pièces sont par-dessus »
+
+**Mesuré** (captures des 22 catégories, `tools/harness/disciplines.js`) :
+- **Grand Prix, Indy et Formule E : le numéro est collé sur le ponton, à moitié caché par le cockpit.**
+- Hypercar : la prise d'air chevauche le numéro.
+- Cause : les numéros sont posés à trois endroits fixes (deux portières, le toit) avec un réglage par carrosserie, sans vérifier que rien
+  ne passe devant.
+
+**Proposition** :
+- Points d'ancrage propres à chaque carrosserie. Monoplaces : nez, capot moteur, dérives de l'aileron arrière. Voitures fermées : portières
+  et toit.
+- Un banc qui rend la voiture sous 8 angles et mesure la part visible de chaque numéro (moins de 90 % : erreur), y compris avec la livrée
+  la plus chargée.
+
+### 2.14 « Des pénalités un peu bizarres »
+
+**Mesuré** (`penal.js`, 10 courses de 4 min, 5 catégories) : **l'IA n'a reçu aucune pénalité** (2 avertissements au total). Les pénalités
+bizarres viennent donc des règles appliquées au joueur.
+
+**Ce que disent les règles** (`js/15c-rules.js`, `15o-rules2.js`, `15zw-monoplaces.js`) :
+- Contact : la voiture de derrière est **toujours** fautive dès qu'elle a 2,5 m de retard. Rien ne compte ni le coup de frein de celle de
+  devant ni l'effet domino. Deux chocs à plus de 40 km/h de vitesse d'impact, même contre deux voitures différentes, valent une pénalité.
+  Combiné aux freinages trop précoces de l'IA (§ 2.1), le joueur percute l'arrière d'une IA qui freine là où rien ne l'exige, et c'est lui
+  qui est puni.
+- Hors monoplaces (GT, stock-car, endurance…), **toute** faute vaut un passage par les stands, y compris 4 sorties de piste. Une pénalité
+  non faite en 3 tours **coûte un tour entier**.
+- Monoplaces, kart et rallycross : 5 ou 10 s, plus cohérent.
+
+**Proposition** :
+- Partout des pénalités en secondes, selon la gravité : 5 s, 10 s, passage par les stands, stop-and-go.
+- Limites de piste : 3 avertissements puis 5 s.
+- Pour les contacts, un « commissaire » qui regarde qui était devant ou à côté, qui a changé de ligne et qui a freiné anormalement tôt.
+  Pas de pénalité pour un choc subi.
+- Pénalité non faite : +30 s au temps, pas un tour.
+- Un écran « décision des commissaires » avec le ralenti de l'incident, branché sur les repères du replay.
+- Les mêmes règles pour l'IA, qui doit pouvoir être punie.
+
+### 2.15 Trouvé en plus : des catégories qui se ressemblent
+
+- Sur les gros plans, **GT, Hypercar, stock-car, late model, rétro, drift et super-modifiés ont presque la même silhouette** : coin plat,
+  écope de toit, mêmes proportions. Seules les monoplaces, le kart, le camion, le monster, la tondeuse et les voitures de terre se
+  distinguent.
+- Proposition : une carrosserie propre à chaque catégorie, avec un gabarit vérifié par le banc des fiches (`fiches.js`) :
+  - stock-car haut et carré ;
+  - GT basse et longue ;
+  - Hypercar avec une dérive dorsale ;
+  - rétro aux formes rondes ;
+  - drift en coupé de série élargi.
+
+---
+
+## 3. Trouvé en plus, dans le même esprit
+
+- **Personne en piste en qualifications** (§ 2.2) : c'est le plus gros manque d'immersion d'un week-end de course.
+- **Usure trop rapide sur une course courte** : toutes les gommes sont au bout en 6 à 10 tours. La stratégie se réduit à « s'arrêter tôt ».
+- **Le volet du DRS ne bouge pas**, et le DRS n'existe qu'en Grand Prix.
+- **Le résultat sur ovale est presque aléatoire** : corrélation de 0,12 entre talent et place en monoplaces d'ovale.
+- **L'écurie à soi a disparu au lot R5**, alors que sa sauvegarde est encore lue (`legacy.owner`). C'est une base pour la formule B.
+- **Le son (lot 14) n'a jamais été fait** : un moteur par catégorie, le bruit du DRS, des gommes qui crissent selon la dérive.
+- **Aucune aide de stabilité ni d'antipatinage**, alors que ce sont les premiers réglages qu'un joueur de jeu de F1 cherche.
+- **Les secteurs du joueur ne sont colorés qu'en qualifications.**
+
+---
+
+## 4. Plan proposé (par lots, le plaisir de jeu d'abord)
+
+| Lot | Contenu | Taille | Pourquoi d'abord |
+|---|---|---|---|
+| **A. Rythme** | IA plus rapide (§ 2.1), IA qui roulent en qualifs et écarts réalistes (§ 2.2), concepts de voitures et deux pilotes par écurie (§ 2.3, 2.9) | gros | Le cœur du problème : une course où l'on se bat |
+| **B. Conduite** | Monoplaces qui ne glissent plus (§ 2.5), aides stabilité et antipatinage, pneus qui se sentent (§ 2.4) | moyen | Ce qu'on ressent à chaque virage |
+| **C. Circuits** | Raccordements des virages, règles de tracé par catégorie, retouche des circuits de Grand Prix (§ 2.6) | moyen | Transforme tous les circuits d'un coup |
+| **D. Informations** | Encart des chronos et secteurs en course, annonce du meilleur tour (§ 2.7), DRS à la touche et réglable avec un volet qui s'ouvre (§ 2.8) | moyen | Ce que tu as demandé en premier |
+| **E. Règles** | Pénalités en secondes, commissaires, écran de décision (§ 2.14) | moyen | Fin des pénalités incompréhensibles |
+| **F. Visuel** | Numéros visibles et leur banc (§ 2.13), carrosseries propres à chaque catégorie (§ 2.15), 10 types de tribunes (§ 2.12) | gros | Le jeu paraît plus riche |
+| **G. Écurie** | Formule pilote-patron (§ 2.10) et éditeur d'écuries (§ 2.11) | gros | Après le lot A, qui crée les écuries à deux pilotes |
+| **H. Son** | Le lot 14 | moyen | |
+| **I. Outils** | Bancs lancés sur GitHub à chaque push, avec les captures conservées | petit | Évite de casser le jeu, comme lors de la fusion des lots 12 et 13 |
+
+Chaque lot se termine par ses bancs : ceux de `tools/audit` servent de critères de réception, avec des seuils écrits dans le lot.
+
+---
+
+## 5. Décisions qui te reviennent
+
+1. **Écurie** : formule B (pilote-patron, recommandée), A (rester comme aujourd'hui) ou C (manager pur) ?
+2. **Marques** : d'accord pour des écuries inventées plus un éditeur qui permet à chacun de les renommer chez soi ?
+3. **DRS par défaut** : automatique (comme aujourd'hui) ou à la touche ?
+4. **Ordre des lots** : je propose A, B, C, D d'abord. Tu veux autre chose en tête ?
+
+---
+
+## Annexe : relancer les mesures
+
+```
+node tools/harness/ai-bench.js --pairs=gp:road,gp:vallon,indy:inter --levels=50,100 --skip=det
+node tools/audit/ia-trace.js --pairs=gp:road,gp:vallon,gp:city,gt:road --level=100
+node tools/audit/pneus.js --pair=gp:road --laps=10 --phys=0,1
+node tools/audit/glisse.js --discs=gp:road,indy:inter,fe:city,gt:road,stock:inter,kart:kart1 --v=22,40,65
+node tools/audit/virages.js --disc=gp --v=1
+node tools/audit/penal.js --pairs=gp:road,gt:road,stock:inter,indy:inter,kart:kart1 --sec=240 --seeds=1,2
+node tools/audit/voitures.js --pairs=gp:road,stock:inter,gt:road,indy:inter
+node tools/harness/disciplines.js --out=/tmp/disc --level=4 --sec=6
+```
