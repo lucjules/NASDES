@@ -390,7 +390,7 @@ const Podium = (() => {
     cam.aspect = a; cam.updateProjectionMatrix(); cam.position.set(Math.sin(ang) * rad, hy, tz + Math.cos(ang) * rad); cam.lookAt(0, ty, tz);
     Rr.render(scene, cam);
   }
-  return { start, end, update, render, prepStep, get on() { return on; }, get style() { return style; }, get t() { return t; }, pending, get prepMs() { return prepMs.slice(); } };
+  return { start, end, update, render, get on() { return on; }, get scene() { return scene; } };          // scene : lot 13, éclairage du podium (15zzf-habillage.js)
 })();
 
 {
