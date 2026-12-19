@@ -10,7 +10,8 @@ Object.assign(Game, {
     const row = (a, b) => '<div class="row2"><span>' + a + '</span><em>' + b + '</em></div>';
     let h1 = this.recitCard() + '<div class="hcard"><h3>' + T('TON CONTRAT') + '</h3><div><b style="color:' + t.col + '">' + escH(T(t.name)) + '</b> · ' + T(d.status === 1 ? '1er pilote' : '2e pilote') + '</div>' +
       row(T('Durée'), d.years > 0 ? T(d.years > 1 ? '{n} saisons restantes' : '{n} saison restante', { n: d.years }) : T('à renouveler en fin de saison')) + row(T('Salaire par course'), fmtMoney(d.salary)) +
-      (d.goal ? row(T('Objectif de l\'écurie'), Pilote.goalProgress(cr)) + '<div class="note">' + escH(Pilote.goalText(d.goal)) + '</div>' : '') + '</div>';
+      (d.goal ? row(T('Objectif de l\'écurie'), Pilote.goalProgress(cr)) + '<div class="note">' + escH(Pilote.goalText(d.goal)) + '</div>' : '') +
+      (() => { const dId = catDisc(cr).id, ci = Concept.forTeam(d.team, cr.seed); return Concept.on(dId) ? '<div class="cptl"><span>' + T('Voiture') + '</span>' + Concept.chips(ci, dId) + '</div><div class="note">' + escH(T('Voiture {c}', { c: Concept.text(ci, dId) })) + '</div>' : ''; })() + '</div>';          // audit 8 (lot A2)
     h1 += '<div class="hcard"><h3>' + T('COÉQUIPIER') + '</h3><div><b>' + escH(m ? '#' + m.num + ' ' + m.name : '—') + '</b></div>' +
       row(T('Qualifications'), h.q[0] + ' – ' + h.q[1]) + row(T('Courses'), h.r[0] + ' – ' + h.r[1]) + row(T('Championnat'), cr.table[0].p + ' – ' + (cr.table[mid] ? cr.table[mid].p : 0) + ' ' + T('pts')) +
       '<div class="note">' + T(d.status === 1 ? 'Premier pilote : l\'écurie te donne la priorité (consignes en ta faveur).' : 'Deuxième pilote : bats ton coéquipier pour devenir premier pilote la saison prochaine.') + '</div></div>';

@@ -2253,3 +2253,16 @@ Object.assign(I18N.en, {
   'Accélère à l\'extinction des feux': 'Accelerate when the lights go out',
   'RÉACTION {t} s · {q}': 'REACTION {t} s · {q}', 'Départ canon': 'Rocket start', 'Bon départ': 'Good start', 'Départ correct': 'Decent start', 'Départ lent': 'Slow start'
 });
+/* concepts de voiture par écurie (audit 8, lot A2 : 13j-concepts.js) */
+Object.assign(I18N.en, {
+  'Ligne droite': 'Straights', 'Virages rapides': 'Fast corners', 'Freinage': 'Braking', 'Virages lents': 'Slow corners', 'Sorties de virage': 'Corner exits',
+  'en ligne droite': 'on the straights', 'dans les virages rapides': 'in fast corners', 'au freinage': 'under braking', 'dans les virages lents': 'in slow corners', 'en sortie de virage': 'out of corners',
+  'forte {a} et {b}, faible {c}': 'strong {a} and {b}, weak {c}', 'équilibrée, sans point fort ni point faible': 'balanced, no strength and no weakness', 'Équilibrée': 'Balanced',
+  'Moteur': 'Engine', 'Faible traînée': 'Low drag', 'Gros appui': 'High downforce', 'Agile': 'Agile', 'Mécanique': 'Mechanical grip', 'Motricité': 'Traction', 'Châssis': 'Chassis',
+  'Voiture': 'Car', 'Voiture {c}': 'Car: {c}', 'Voitures': 'Cars', 'Différentes': 'Different', 'Identiques': 'Identical',
+  'Toutes identiques : seul le pilotage fait la différence': 'All identical: only the driving makes the difference',
+  'Chaque écurie a sa voiture, avec deux qualités et un défaut (ligne droite, virages rapides, virages lents, sorties de virage) : l\'ordre change selon le circuit. La tienne est la voiture standard, qui les vaut en moyenne': 'Each team has its own car, with two strengths and one weakness (straights, fast corners, slow corners, corner exits): the order changes from track to track. Yours is the standard car, as good as theirs on average',
+  'Chaque écurie a sa voiture : l\'ordre change selon le circuit. Rattrapage coupé.': 'Each team has its own car: the order changes from track to track. Catch-up off.',
+  'Chaque écurie a sa voiture : l\'ordre change selon le circuit. Parti au fond, tu profites d\'un léger rattrapage qui disparaît dans le top 5.': 'Each team has its own car: the order changes from track to track. Starting at the back, you get a slight catch-up that fades in the top 5.',
+  'Chaque voiture a deux qualités et un défaut : selon le circuit, l\'ordre change.': 'Each car has two strengths and one weakness: the order changes from track to track.'
+});

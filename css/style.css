@@ -1685,3 +1685,12 @@ svg.ti{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;str
 @media (prefers-reduced-motion:reduce){.ospot.hot{animation:none}}
 @media (max-height:500px){.ospot b{display:none}.ospot{padding:7px}}
 @media (max-width:700px){.ospot b{display:none}.ospot{padding:7px}.ofside{width:100%;margin-top:auto;flex:none;max-height:42%}.ofc{flex-direction:column}}
+/* audit 8 (lot A2) : concept de la voiture d'une écurie (qualités en vert, défaut en rouge) */
+.cpt{display:inline-flex;flex-wrap:wrap;gap:4px;font-size:11px;font-style:normal;vertical-align:middle}
+.cpt b{padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.1);font-weight:700}
+.cpt .cptp{color:#7dff9d;background:rgba(56,224,123,.14)}
+.cpt .cptm{color:#ff8a8a;background:rgba(255,90,90,.14)}
+.cptl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:3px 0}
+.cptl .cpt{justify-content:flex-end}
+.pcard .cptl>span{font-size:12px;font-weight:700}
+.pcard .cptl .cpt{flex-wrap:nowrap;font-size:10.5px}

@@ -621,6 +621,66 @@ avant ce lot.
 Les bancs existants passent : `races.js` (80 courses, 0 erreur), `determinism.js` (10 courses sur 10 identiques), `qualifs.js`, `nav.js`,
 `depart.js`.
 
+### Lot A2 · Une voiture par écurie, avec ses qualités et son défaut (§ 2.3)
+
+**Avant** : en course rapide, les 20 voitures étaient identiques. En carrière, une note par écurie faisait varier les quatre valeurs
+ensemble, si bien que la voiture la plus rapide l'était sur tous les circuits.
+
+**Ce qui a changé** (`js/13j-concepts.js`, nouveau) :
+- **Quatre axes** :
+  - ligne droite : vitesse de pointe ;
+  - virages rapides : appui aérodynamique, avec l'adhérence de base compensée pour que les virages lents n'y gagnent rien ;
+  - virages lents : adhérence mécanique et un peu de freinage, avec moins d'appui pour que les virages rapides n'y gagnent rien ;
+  - sorties de virage : accélération.
+  Dans les catégories qui n'ont presque pas d'appui (moins de 0,1 : karting, stock-cars, camions, terre…), l'axe « virages rapides »
+  devient « freinage ».
+- **Sept concepts pour sept écuries**, chacun avec deux qualités (+1 cran) et un défaut (−1 cran) : Moteur, Faible traînée, Gros
+  appui, Agile, Mécanique, Motricité, Châssis. Chaque axe est une qualité 3 ou 4 fois et un défaut 1 ou 2 fois.
+- **Un cran vaut environ 0,5 % du tour optimal**, quel que soit l'axe et la catégorie. Les facteurs sont mesurés par le banc
+  (`concepts.js --calib`) sur tous les circuits de chaque catégorie. En Grand Prix, la vitesse de pointe va de 339 à 349 km/h selon
+  la voiture.
+- **Voiture standard**, celle du joueur en course rapide : équilibrée, de +0,16 à +0,24 cran sur chaque axe selon la catégorie, pour valoir la moyenne
+  des concepts. En carrière, ta voiture est celle de ton écurie.
+- **Écurie → concept** :
+  - en course rapide, toujours le même (Volta Motorsport : ligne droite et virages rapides, faible dans les virages lents) ;
+  - en carrière, mélangé par la graine de la carrière, sans tirage de plus : les mêmes courses pour la même graine.
+- **Option « Voitures : différentes / identiques »** en course rapide (options avancées), avec la liste des voitures des écuries. Les
+  modes spéciaux (défis, contre-la-montre, à deux) gardent des voitures identiques. Sans concept : démolition, drift, tondeuses,
+  monster trucks.
+- **Affiché** :
+  - sur la fiche « Écurie » de la carrière (ton écurie, toutes les écuries, chaque offre de contrat) ;
+  - sur la carte du contrat au QG et sur la fiche d'un pilote ;
+  - qualités en vert, défaut en rouge.
+- **Essayé puis écarté** : +0,7 et −1,4 cran, pour que la voiture standard soit la voiture de base. Un défaut aussi fort coûtait plus
+  que deux qualités ne rapportaient sur les ovales, où un axe compte presque seul (Monoplaces : jusqu'à +0,55 % en moyenne).
+
+**Banc** (`tools/audit/concepts.js`, tour optimal de chaque circuit, comparé à la voiture standard) :
+- **Équilibre** : sur les circuits de sa catégorie, chaque concept est à ±0,1 % de la voiture standard, et à ±0,2 % au plus
+  (Legends, 5 circuits ; Monoplaces : +0,15 %). Seuil : ±0,25 %.
+- **Écart entre le meilleur et le moins bon concept sur un même circuit** (médiane) : de 0,36 % (Midgets) à 2,1 % (Super-modifieds),
+  0,98 % en Grand Prix.
+  - Au Cyprès, rapide : Faible traînée −1,37 %, Mécanique +0,94 %.
+  - Aux Dunes : tout à ±0,15 %.
+- **Le plus rapide change selon le circuit** : 5 ou 6 concepts différents en tête en Grand Prix, GT, endurance, stock-car et camions.
+- **Tour de l'IA** (niveau 100, seule en piste) avec chaque voiture : l'ordre réel suit la prévision (ρ = 0,89 au Cyprès, 1,00 en GT
+  sur le Roval, 0,86 en karting), sans sortie des limites. L'IA tire donc parti de sa voiture.
+
+**Courses** (`ai-bench.js`, mêmes 6 graines et 5 courses qu'en A1) :
+
+| | A1 | A2 |
+|---|---|---|
+| Contacts (dont durs) | 4,6 (0,7) | 4,3 (0,5) |
+| Murs | 4,7 | 5,1 |
+| Hors piste | 4 s | 4 s |
+| Trains (voitures-secondes) | 2 308 | 2 224 |
+| Talent / place (ρ) | 0,74 | 0,76 |
+
+Les bancs existants passent : `races.js` (80 courses, 0 erreur), `determinism.js` (10 sur 10), `anti-triche.js` section A (aucune
+voiture honnête sanctionnée), `real-bench.js` (mode Réaliste : 0 écart de plus de 5 %), `qualifs.js`, `nav.js`, `ui.js --lang=en`
+(276 clics, 0 erreur, aucun nouveau texte sans traduction), `save-migration.js`, `sauvegarde.js`, `ecurie.js`, `pilote.js`.
+`save-migration.js` échouait depuis le lot 0 : les feux réalistes posés une fois pour toutes les sauvegardes y passaient pour une perte.
+Ce changement voulu, comme la nouvelle option, fait maintenant partie des exceptions du banc.
+
 ---
 
 ## Annexe : relancer les mesures
@@ -635,5 +695,6 @@ node tools/audit/penal.js --pairs=gp:road,gt:road,stock:inter,indy:inter,kart:ka
 node tools/audit/voitures.js --pairs=gp:road,stock:inter,gt:road,indy:inter
 node tools/audit/intersaison.js --cats=kart,stock,gt,gp --seasons=5
 node tools/audit/depart.js --pairs=gp:road,gt:road --slot=1
+node tools/audit/concepts.js --drive=gp:cypres,gp:dunes,gt:roval,kart:kart5
 node tools/harness/disciplines.js --out=/tmp/disc --level=4 --sec=6
 ```

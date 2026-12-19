@@ -62,6 +62,10 @@ const diff = (a, b, p, out) => {
     for (const cs of (strip.careers || [])) if (cs && cs.rd) for (const k of ['rel', 'proj', 'fac', 'reg']) delete cs.rd[k];
     /* chantier 4 : « Très haut » s'insère avant Hyper (échelle qv 3 → 4) : Hyper 5 → 6, Hyper Max 6 → 7 */
     { const ro = ref.opt || {}; if (strip.opt && ro.qv === 3 && strip.opt.qv === 4) { ro.qv = 4; for (const k of ['quality', 'autoLv', 'autoTop']) if (typeof ro[k] === 'number' && ro[k] >= 5) ro[k]++; } }
+    /* audit 8, lot 0 : feux réalistes (startLock 1) posés une fois pour toutes les sauvegardes (12-save.js, startV) */
+    if (strip.opt && strip.opt.startLock === 1 && ref.opt && ref.opt.startLock !== 1) ref.opt.startLock = 1;
+    /* audit 8, lot A2 : option « voitures identiques » de la course rapide (same), neuve, à sa valeur par défaut */
+    for (const q of [strip.quick && strip.quick.last].concat(((strip.quick && strip.quick.favs) || []).map((f) => f.cfg))) if (q && q.same === 0) delete q.same;
     /* la v3 de référence : la même sauvegarde lue puis exportée par l'ancienne version */
     pb.push(...diff(strip, ref, 'sans perte', []));
     for (const [i, c] of r.ex.careers.entries()) {
