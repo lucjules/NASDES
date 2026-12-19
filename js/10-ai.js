@@ -65,9 +65,22 @@ const AI = (() => {
 
   /* lot 7 : fidélité à la ligne = talent du pilote × niveau des adversaires (Diff.line) ; le mode Réaliste ajoute un cran */
   const lineOf = (ai) => clamp(ai.lineK * (Diff.line + (Phys.real ? 0.12 : 0)), 0, 1);
+  /* audit 8 (lot A) : vitesse d'où l'on peut freiner jusqu'à lim sur d mètres, au freinage ab (celui de la vitesse actuelle v0). Avec l'appui,
+     le freinage faiblit en ralentissant (il suit aeroF, linéaire en v²) : solution exacte de dv²/ds = −2·B0·(c + a·v²/4900).
+     Avant : freinage constant, juste à basse vitesse, trop optimiste en fin de freinage pour une voiture à ailerons */
+  function brakeFrom(lim, ab, a, v0, d) {
+    if (!a || d <= 0) return Math.sqrt(lim * lim + 2 * ab * d);
+    const B0 = ab / aeroF(a, v0), c = 1 - AERO_REF * a, q = a / 4900;
+    return Math.sqrt(Math.max(lim * lim, ((c + q * lim * lim) * Math.exp(2 * B0 * q * d) - c) / q));
+  }
+  /* part du freinage encore possible quand le virage prend la part u de l'adhérence latérale (ellipse de 05-car.js) */
+  const ellipseK = (v, qg, a) => { if (!(qg > 0)) return 1; const u = v * v * qg / (a ? aeroF(a, v) : 1); return u >= 0.99 ? 0.15 : Math.max(0.15, Math.min(1, Math.sqrt((1 - u * u) / 0.45))); };
+  const _slL = new Float64Array(32), _slQ = new Float64Array(32);
   /* vitesse max tenable d'ici ~260 m : limite d'adhérence dans chaque virage à venir, avec anticipation du freinage */
   function speedLimit(car, latT) {
-    const ai = car.ai, g = gripOf(car), s = car.pj.s, lo = lineOf(ai), ab = clamp((0.53 + 0.3 * ai.skill * lo) * _aiPerf.brake, 4, Math.max(19, lerp(19, 0.9 * _aiPerf.brake, lo * lo))) * (T.dirt ? 0.88 : 1) * (ai.dive ? 1.07 : 1) * (ai.trait === 'agg' ? 1.03 : ai.trait === 'cal' ? 0.97 : 1);
+    const ai = car.ai, g = gripOf(car), s = car.pj.s, lo = lineOf(ai), ab = Math.max(4, (0.64 + 0.29 * lo) * _aiPerf.brake) * (T.dirt ? 0.88 : 1) * (ai.dive ? 1.07 : 1) * (ai.trait === 'agg' ? 1.03 : ai.trait === 'cal' ? 0.97 : 1);
+    /* audit 8 (lot A) : freinage prévu de 73 % (débutant, niveau facile) à 93 % (meilleur pilote, niveau 100) du freinage de la voiture.
+       Avant : 53 à 83 %, et un plafond en lo² qui le ramenait à 61 % au niveau Normal (l'IA commençait à freiner 20 à 30 m trop tôt) */
     /* freinage anticipé selon SA voiture et la piste (avant : 12 m/s² pour toutes) ; lot 7 : un bon pilote, à haut niveau, freine plus fort et plus tard ;
        R13 : plafond de 19 m/s² levé avec l'engagement (une Grand Prix freine à 50 m/s² : l'IA freinait 2,5 fois trop tôt), plongeon au freinage
        pour dépasser, l'agressif freine plus tard et le prudent plus tôt */
@@ -78,26 +91,48 @@ const AI = (() => {
        sa courbure est le même mélange. Puis mon écart actuel à ce chemin (trafic) décale le tout, comme un couloir */
     /* lot 7 : sur la ligne, la voiture frôle le bord : la marge de virage ne dépasse jamais ce que les pneus donnent (au niveau 100, k valait 1,055,
        soit 11 % d'accélération latérale de plus que possible ; en couloir, l'ancien réglage reste) */
-    const kLine = lerp(k, Math.min(k, 0.94), ai.lw || 0);
+    /* audit 8 (lot A) : sur la ligne, la marge suit le niveau et le talent : 1,03 pour le meilleur pilote au niveau 100 (la voiture s'arrondit un
+       peu, la largeur de la piste le permet : tour optimal à 0,1-1 % près, sans sortir des limites), 1,005 au niveau Normal, 0,96 pour un
+       débutant au niveau Facile. Avant : 0,94 pour tous dès le niveau Facile (k plafonné), si bien que la difficulté ne changeait rien en
+       virage ; avec l'appui, cette marge coûtait 9 % de vitesse au sommet des virages rapides */
+    const kLine = lerp(k, Math.min(1.05, 1.03 - (1.055 - k) * 0.45), ai.lw || 0);
     const abL = ai.leadAB && ai.leadAB < ab ? ai.leadAB : ab; ai.abUsed = abL;          // collé derrière une voiture sur la même trajectoire : on ne freine pas plus tard qu'elle
     ai.abK = abL / Math.max(1, _aiPerf.brake);          // part du freinage prévue (lot 7 : le régulateur freine d'emblée à ce niveau)
     /* écart mesuré depuis la position RÉELLE de la voiture : élargie en sortie, elle doit lever le pied, pas accélérer ; un chemin qui sortirait
        de la piste est ramené au bord, dont le rayon (couloir) est plus serré que celui de la ligne */
     const lw = Line.ready ? ai.lw : 0, lane = ai.lane != null ? ai.lane : latT, off = ai.lOff || 0, WL = Math.max(Line.W, LANE_MAX), WE = Math.max(WL, T.HW - 0.9);
     const tgt0 = lane + lw * (Line.latAt(s) + off - lane), dX = lw > 0.02 ? car.pj.lat - tgt0 : 0, DS = lw > 0.02 ? 10 : 20;          // R13 : pas de 10 m sur la ligne (avec 20 m, la consigne tombait par marches au freinage fort, l'IA freinait en braquant)
-    for (let d = 0; d <= 260; d += DS) {
-      let r;
+    const NS = Math.floor(260 / DS) + 1, LM = _slL, QG = _slQ;
+    for (let i = 0; i < NS; i++) {
+      const d = i * DS; let r, qN = 0; LM[i] = 1e9; QG[i] = 0;
       if (lw > 0.02) {
         const kl = Line.kapAt(s + d, true), kc = T.curvAt(s + d), latF = lane + lw * (Line.latAt(s + d) + off - lane) + dX;
         let q;
         if (Math.abs(latF) > WE && latF * kc < 0) q = kc / Math.max(0.2, 1 - kc * clamp(latF, -WE, WE));          // R13 : seulement au bord extérieur de la piste (le chemin en sortirait) ; avant : dès la largeur de la ligne et des deux côtés, d'où des chutes de 6 m/s de la consigne en 5 m à l'entrée des épingles
-        else { const kL = kl / Math.max(0.2, 1 - kl * off), kC = kc / Math.max(0.2, 1 - kc * lane); q = lw * kL + (1 - lw) * kC; q = q / Math.max(0.2, 1 - q * clamp(dX, -1.5, 1.5)); }          // avant : à 1,4 m à l'intérieur de la ligne, l'IA comptait sur le rayon du bord intérieur (25 m au lieu de 43 m à Riviera) et freinait de 40 à 26 m/s
+        else { const kL = kl / Math.max(0.2, 1 - kl * off), kC = kc / Math.max(0.2, 1 - kc * lane); q = lw * kL + (1 - lw) * kC; q = q / Math.max(0.2, 1 - q * clamp(dX, -1.5, 1.5)); const kn = Line.kapAt(s + d); qN = lw * kn / Math.max(0.2, 1 - kn * off) + (1 - lw) * kC; }          // avant : à 1,4 m à l'intérieur de la ligne, l'IA comptait sur le rayon du bord intérieur (25 m au lieu de 43 m à Riviera) et freinait de 40 à 26 m/s
         if (Math.abs(q) < 1 / 3000) continue; r = 1 / Math.abs(q);
-      } else { r = T.cornerRadius(s + d, latT); if (r === Infinity) continue; }       // rayon réel du couloir : virage à gauche ou à droite
-      const lim = cornerSpeed(kLine, rb ? g0 * Real.bankAt(g0, s + d) : g0, a, Math.max(rMin, r));
-      const vd = Math.sqrt(lim * lim + 2 * abL * d); if (vd < best) { best = vd; ai.vcD = d; ai.vcL = lim; }
+        if (!qN) qN = q;
+      } else { r = T.cornerRadius(s + d, latT); if (r === Infinity) continue; qN = 1 / r; }       // rayon réel du couloir : virage à gauche ou à droite
+      const gb = rb ? g0 * Real.bankAt(g0, s + d) : g0, rr = Math.max(rMin, r);
+      LM[i] = cornerSpeed(kLine, gb, a, rr); QG[i] = Math.abs(qN) / gb;          // QG · v² / aeroF : part de l'adhérence latérale prise par le virage à cette vitesse (courbure à ce point, sans la fenêtre de 20 m de la vitesse limite)
     }
-    return best;
+    /* audit 8 (lot A) : passe arrière, du plus loin au plus près. Freiner en tournant prend de l'adhérence latérale (ellipse, 05-car.js :
+       sqrt(1 − 0,45·frein²)) : là où le virage a déjà commencé, le freinage possible baisse. Avant : freinage plein jusqu'au sommet, prévu
+       comme en ligne droite ; l'IA freinait à fond en braquant, élargissait, puis levait le pied en sortie (GT · Collines : 176 km/h au lieu de 206) */
+    let vn = LM[NS - 1], bi = vn < 1e8 ? NS - 1 : -1;
+    for (let i = NS - 2; i >= 0; i--) {
+      let vb = 1e9;
+      if (vn < 1e8) {
+        const qg = Math.max(QG[i], QG[i + 1]);          // le tronçon prend la courbure la plus forte de ses deux bouts
+        vb = brakeFrom(vn, abL * ellipseK(vn, qg, a), a, car.vf, DS);
+        if (qg > 0) vb = brakeFrom(vn, abL * ellipseK(0.5 * (vn + vb), qg, a), a, car.vf, DS);          // charge latérale à la vitesse moyenne du tronçon
+      }
+      if (LM[i] <= vb) { vn = LM[i]; bi = i; } else vn = vb;
+    }
+    ai.u0 = Math.abs(car.w * car.vf) / Math.max(1, g);          // part de l'adhérence latérale prise en ce moment (rotation réelle × vitesse ; avant le correctif, la courbure la plus forte des 20 m à venir : l'IA se croyait à la limite et ne freinait plus qu'à 30 %)
+    if (bi < 0) { ai.vcD = 0; ai.vcL = 0; return 1e9; }          // rien à freiner d'ici 260 m (avant : vcD et vcL gardaient la valeur d'un ancien virage)
+    ai.vcD = bi * DS; ai.vcL = LM[bi];
+    return Math.min(best, vn);
   }
 
   /* marges qui se resserrent quand on roule au pas (sinon un peloton à l'arrêt ne pourrait jamais contourner un obstacle) */
@@ -272,7 +307,13 @@ const AI = (() => {
       car.thr = clamp(1 + (vT - v) * 0.6, 0, 1); car.brk = v > vT + 2 ? clamp((v - vT - 2) / 5, 0, 1) : 0;
       // lot 7 : avant un virage, freinage franc dès qu'on dépasse la courbe prévue (avant : à moitié, la voiture arrivait 4 à 5 m/s trop vite et sortait large) ;
       // derrière une voiture, le réglage doux d'avant reste (un freinage sec à chaque écart ferait des accordéons dans le peloton)
-      if (v > vC + 0.5 && !car.finished) { car.thr = 0; car.brk = Math.max(car.brk, ai.vcD > 0 || v > vC + 3 ? clamp(0.9 * (ai.abK || 0.5) + (v - vC - 0.5) * 0.3, 0, 1) : clamp((v - vC - 0.5) * 0.15, 0, 0.3)); }
+      if (v > vC + 0.2 && !car.finished) {
+        const uM = ai.u0 + 0.06, bE = uM > 0.74 ? Math.sqrt(Math.max(0, 1 - uM * uM) / 0.45) : 1;          // part du freinage que l'ellipse laisse ici
+        car.thr = 0; car.brk = Math.max(car.brk, ai.vcD > 0 || v > vC + 3 ? clamp(Math.min((ai.abK || 0.5) * Math.min(1, bE) + (v - vC) * 0.35, Math.max(0.3, bE)), 0, 1) : clamp((v - vC - 0.2) * 0.25, 0, Math.max(0.2, Math.min(0.5, bE))));
+      }
+      /* audit 8 (lot A) : le régulateur applique d'emblée le freinage prévu (celui du plan, ellipse comprise), plus une correction ; avant, il
+         freinait à 90 % du plan à partir de 0,5 m/s de retard sur la courbe et arrivait au sommet 1 à 1,5 m/s trop vite (2 à 3 %) : sans marge
+         d'adhérence pour corriger, la voiture élargissait toute la sortie. En plein virage, on ne freine pas au-delà de ce que l'ellipse laisse */
       // R13 : en plein virage (la limite est ici, pas devant), un léger excès se corrige en levant le pied et en effleurant le frein ; avant, un freinage franc au milieu
       // du virage mangeait l'adhérence latérale (ellipse) et la voiture partait en glissade (Riviera : de 50 à 37 m/s dans la grande courbe)
     }
@@ -294,10 +335,29 @@ const AI = (() => {
     let aimLat = pit ? ai.lat + (Pit.targetLat(pit, ss + Ld) - Pit.targetLat(pit, ss)) : ai.lat + (ai.lw > 0 ? ai.lw * (Line.latAt(pj.s + Ld) - ai.lsL) : 0);   // aux stands on vise l'écart latéral À VENIR de la trajectoire ; sur la ligne aussi
     if (!pit && close && lo <= hi) aimLat = clamp(aimLat, lo, hi);          // lot 7 : une voiture à côté, on ne plonge pas vers la corde (ou l'extérieur) à travers elle
     const ax = tmp.x + tmp.lx * aimLat - car.x, az = tmp.z + tmp.lz * aimLat - car.z, err = normAngle(Math.atan2(ax, az) - car.th);
-    const wDes = v * 2 * Math.sin(err) / Math.max(4, Math.hypot(ax, az));          // R13 : courbure de poursuite sur la vraie distance au point visé (avant : la distance le long de l'axe, plus longue en virage)
+    let wDes = v * 2 * Math.sin(err) / Math.max(4, Math.hypot(ax, az));          // R13 : courbure de poursuite sur la vraie distance au point visé (avant : la distance le long de l'axe, plus longue en virage)
+    /* audit 8 (lot A) : sur la ligne, en air libre, direction par la courbure de la ligne (anticipée de 0,15 s, le temps que la voiture pivote)
+       corrigée par l'écart de cap et l'écart latéral (pulsation 2 rad/s, amortissement 0,75). La poursuite d'un point à 30-50 m tournait
+       trop tôt à l'entrée (corde coupée d'un mètre), prenait toute l'adhérence avant le freinage, et l'IA arrivait trop vite au sommet.
+       Pas en kart : sur ses circuits serrés, avec l'essieu rigide, la poursuite reste plus rapide (kart2 : 38,2 s contre 38,9 s) */
+    if (!pit && car.kind !== 'kart' && Line.ready && ai.lw > 0.6 && !close && ai.mode === 'follow' && !ai.rec && v > 15) {
+      const lwq = ai.lw, sl = lwq * (Line.latAt(pj.s + 3) - Line.latAt(pj.s - 3)) / 6, ka = T.curvAt(pj.s), thP = pj.th + Math.atan(sl / Math.max(0.3, 1 - ka * pj.lat));
+      const eP = normAngle(Math.atan2(car.vx, car.vz) - thP), eY = pj.lat - ai.lat, kff = lwq * Line.kapAt(pj.s + v * 0.15) + (1 - lwq) * ka;
+      const wn = 2, wFB = v * kff - 2 * 0.75 * wn * eP - clamp(wn * wn / v * eY, -0.25, 0.25);
+      const bl = clamp((ai.lw - 0.6) / 0.3, 0, 1); wDes = lerp(wDes, wFB, bl);
+    }
     const wCap = 1.1 * gripOf(car) / Math.max(v, 4);
     const wSus = pit ? wCap : wCap / (1 + 0.1 * clamp((v - 20) / 20, 0, 1));          // R13 : rotation que les pneus TIENNENT (la physique en permet 10 % de plus, le temps de pivoter, mais l'excès devient une glissade)
-    let wD = wDes; if (Math.abs(wD) > wSus) { wD = Math.sign(wD) * wSus; if (!pit) car.thr = Math.min(car.thr, clamp(1 - (Math.abs(wDes) / wSus - 1) * 4, 0, 1)); }          // trop vite pour la courbe : on lève le pied (resserrer) au lieu de braquer jusqu'à la glissade
+    let wD = wDes; if (Math.abs(wD) > wSus) { wD = Math.sign(wD) * wSus; if (!pit) {          // trop vite pour la courbe : on lève le pied (resserrer) au lieu de braquer jusqu'à la glissade
+        const room = T.HW - 1 + Math.sign(wDes) * (pj.lat + 0.8 * (car.vx * pj.lx + car.vz * pj.lz)), ex = vC > v + 1.5, gain = ex && room > 1.5 ? clamp((3.5 - room) * 2, 0, 4) : 4, thr0 = car.thr;
+        car.thr = Math.min(car.thr, clamp(1 - (Math.abs(wDes) / wSus - 1) * gain, 0, 1));
+        if (ex && room > 0.5) {          // audit 8 (lot A) : plutôt que la roue libre, juste assez de gaz pour garder la vitesse (traînée et frottement du virage compensés)
+          const A = pf.accel * Math.max(0.05, 1 - Math.pow(clamp(v / pf.vMax, 0, 1.3), PH.accelExp)), C = PH.coastA + PH.coastB * v * v, S = PH.scrub * gripOf(car); car.thr = Math.max(car.thr, Math.min(thr0, clamp((C + S) / (A + C), 0, 1))); }
+      } }
+    /* audit 8 (lot A) : en sortie de virage (la limite devant est plus haute que ma vitesse), on garde les gaz tant qu'il reste de la largeur
+       à l'extérieur : la voiture élargit un peu, comme un pilote. Avant : un mètre de trop et les gaz étaient coupés (GT · Collines : 50 m
+       en roue libre à chaque sortie, 176 km/h au lieu de 206). w > 0 tourne vers les lat > 0 : le bord extérieur est du côté opposé ;
+       la place se compte là où la voiture sera dans 0,8 s (sa dérive en travers comprise), sinon elle file hors de la piste */
     const x = clamp(wD / wCap, -1, 1);
     car.steer = Math.sign(x) * Math.pow(Math.abs(x), 1 / 1.25) * (ai.lockT > 0 ? 0.35 : 1);          // R13 : roues bloquées, la voiture tire tout droit
 

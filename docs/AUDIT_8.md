@@ -543,6 +543,84 @@ Plan validé le 19 décembre 2026 : tout faire, un lot à la fois. Les choix rec
 
 Les bancs existants passent : `races.js` (40 courses, 0 erreur), `nav.js`, `qualifs.js`, `ui.js --lang=en`.
 
+### Lot A1 · Rythme des IA (§ 2.1)
+
+**Causes trouvées en plus de celles du § 2.1** :
+- **Courbure de la ligne de course fausse** (`js/10b-ligne.js`). Elle était calculée sur la normale de l'axe, avec un pas fixe : côté corde,
+  elle sous-estimait les virages jusqu'à 27 % (GT Collines : 88 m de rayon vu pour 64 m réels). L'IA arrivait trop vite et corrigeait en
+  freinant dans le virage. Le tour « optimal » de référence était trop rapide lui aussi, donc inatteignable. La courbe de « 1 082 m » du
+  § 2.1 fait en réalité 314 m.
+- **Ligne de course tirée vers la corde** : l'optimiseur réduisait les coudes sans tenir compte de l'écart entre les points. Il réduit
+  maintenant la courbure au carré le long de la ligne.
+- **Vitesse de corde imposée 20 m trop tôt** : la courbure était lissée sur 20 m devant la voiture. La fenêtre est ramenée à 10 m.
+- **Charge latérale mal estimée** : l'IA la calculait avec la courbure lissée, se croyait presque en ligne droite et ne freinait qu'à 30 %.
+  Elle mesure maintenant la charge réelle (lacet × vitesse).
+
+**Ce qui a changé** (`js/10-ai.js`, sauf mention) :
+- **Marge de virage** sur la ligne : 1,03 au niveau 100, 1,005 en Normal, 0,96 pour un débutant en Facile (avant : 0,94 au plus).
+  La vitesse de virage du moteur physique est un peu prudente : à 1,03, l'IA ne sort jamais des limites.
+- **Freinage prévu** : 73 à 93 % du freinage de la voiture selon le niveau (avant : 53 à 83 %).
+  - En virage, il est réduit par l'ellipse d'adhérence : freiner en tournant consomme de l'adhérence.
+  - La distance de freinage tient compte de l'appui aérodynamique, qui baisse avec la vitesse.
+- **Régulateur** : le freinage est dosé selon l'adhérence qui reste ; un petit excès de vitesse ne demande qu'un frein léger.
+- **Direction anticipée** : l'IA braque selon la courbure qui arrive au lieu de corriger après coup. Seulement sur la ligne, à au moins
+  60 % de ligne, sans voiture à côté, et pas en karting.
+- **Sortie de virage** : quand il reste de la place vers l'extérieur, l'IA garde assez de gaz pour tenir sa vitesse au lieu de lever le pied.
+- **Part de ligne de course selon la difficulté** (`js/01-config.js`) : Facile 0,6 (avant 0,45), Normal 0,85 (0,7), Difficile 0,95 (0,9).
+- **Commissaire** (`js/15zzz-arbitre.js`) : seuil de vitesse en virage relevé de 1,08 à 1,25. La courbure étant maintenant exacte, une IA
+  honnête atteint 1,07 au plus, et une adhérence doublée reste disqualifiée (Grand Prix Mont, GT Collines).
+- **Essayé puis écarté** :
+  - une ligne plus large (bord à 0,8 ou 1,4 m au lieu de 1,8) doublait les contacts et le hors-piste en course ;
+  - la direction anticipée en karting le rendait plus lent.
+
+**Banc seul en piste** (`ia-trace.js`). Pourcentages comparés au tour optimal recalculé sur la courbure exacte :
+
+| Circuit | Avant, niveau 100 | Après, niveau 100 | Après, niveau 50 |
+|---|---|---|---|
+| Grand Prix · Collines | 37,76 s | 37,61 s (+0,1 %) | 38,97 s (+3,6 %) |
+| Grand Prix · Vallon | 33,94 s | 33,39 s (0,0 %) | 34,32 s (+2,8 %) |
+| Grand Prix · Ville de nuit | — | 28,82 s (+0,9 %) | — |
+| GT · Collines | 45,99 s | 45,73 s (+1,1 %) | 46,98 s (+3,8 %) |
+| Hyper · Ring | 83,87 s, 95 m sur le vibreur | 83,06 s (−0,1 %) | 86,56 s (+4,2 %) |
+| Karting · kart2 | 38,09 s | 38,22 s (+3,7 %) | 38,57 s (+4,6 %) |
+| Karting · kart1 | 25,21 s | 25,24 s (+2,5 %) | 25,51 s (+3,6 %) |
+| Stock-car · ovale | 31,84 s | 31,80 s (−0,3 %) | 31,92 s (0,0 %) |
+| Monoplaces · ovale | 25,88 s | 25,88 s (+5,3 %) | 25,94 s (+5,5 %) |
+
+- Hors des limites de piste : 0 m partout.
+- Objectif du § 2.1 tenu sur routier : niveau 100 à moins de 1,5 % (0 à 1,1 %), niveau 50 vers 4 % (2,8 à 4,2 %).
+- **Pas tenu** :
+  - en karting (2,5 à 3,7 %) ;
+  - sur l'ovale des monoplaces (+5,3 %) : c'est le frottement des pneus à forte charge latérale, que le tour optimal ignore. La ligne
+    des ovales n'a pas changé.
+- **Freinages là où l'optimal ne freine pas** : il en reste 1 à 4 par tour, de 15 à 25 m, qui retirent 15 à 25 km/h dans des courbes de
+  200 à 480 m. Avant : 5 par tour, de 20 à 30 m, commencés trop tôt, jusqu'à −38 km/h.
+
+**Courses** (`ai-bench.js`, 150 s, 20 voitures, 6 graines). Moyenne sur Grand Prix Collines, GT Collines, karting kart2, stock-car ovale et
+Grand Prix Vallon :
+
+| | Avant | Après |
+|---|---|---|
+| Contacts (dont durs) | 5,3 (0,8) | 4,6 (0,7) |
+| Murs | 8,7 | 4,7 |
+| Hors piste | 2 s | 4 s |
+| Trains (voitures-secondes) | 2 402 | 2 308 |
+| Talent / place (ρ) | 0,69 | 0,74 |
+
+- Meilleur tour en course : Grand Prix Collines 40,56 → 39,63 s, GT Collines 49,53 → 47,90 s, Grand Prix Vallon 35,63 → 34,83 s,
+  karting 39,05 → 39,03 s.
+- **À surveiller : Grand Prix Vallon**. Sur 8 graines, les contacts passent de 7,9 à 8,8 (durs : 1,0 → 1,6) et le hors-piste de 6 à 10 s.
+  Quatre variantes ont été essayées : sans le gaz de sortie de virage, avec une garde derrière une voiture, en exigeant plus de place, et
+  avec une marge de 0,99. Les chiffres partent dans tous les sens (de 2,5 à 13,8 contacts selon la variante), sans tendance : c'est le
+  hasard des courses en peloton, pas un réglage.
+- Les trains baissent peu. Le reste viendra des voitures aux points forts différents (A2).
+
+**Trouvé en plus, pour le lot E** : `anti-triche.js` ne détecte pas une vitesse de pointe +30 % en karting (kart5). C'était déjà le cas
+avant ce lot.
+
+Les bancs existants passent : `races.js` (80 courses, 0 erreur), `determinism.js` (10 courses sur 10 identiques), `qualifs.js`, `nav.js`,
+`depart.js`.
+
 ---
 
 ## Annexe : relancer les mesures
