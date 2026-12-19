@@ -48,6 +48,17 @@ const Game = {
       const v = Math.hypot(car.vx, car.vz), tau = PH.steerTau + PH.steerTauV * clamp(v / 70, 0, 1);
       PitPlay.limit(car, assisted);
       car.thr = assisted.thr; car.brk = assisted.brk; car.steer += (assisted.steer - car.steer) * (1 - Math.exp(-(dt || 1 / 60) / tau));
+      if (R.state === 'green' && car._lD > 0 && this.time - R.greenTime < car._lD) car.thr = 0;          // audit 8 : départ assisté, accélérateur gardé pendant les feux
+      if (car._bh && R.state === 'green') {          // audit 8 : frein + gaz tenus aux feux (15zk) : la voiture attend qu'on lâche le frein
+        if ((I.brake || 0) > 0.5 && this.time - R.greenTime < 3) { car.thr = 0; car.brk = 0; car.hold = true; } else { car.hold = false; car._bh = false; }
+      }
+      if (car._rxOn && R.state === 'green' && car._rx == null) {          // audit 8 : temps de réaction à l'extinction des feux (gaz sans frein)
+        const el = this.time - R.greenTime;
+        if (((I.throttle || 0) > 0.3 && (I.brake || 0) < 0.5) || el > 3) {
+          const rx = car._rx = Math.max(el, car._lD || 0); car._rxOn = false;
+          if (el <= 3) { const q = rx < 0.2 ? 'Départ canon' : rx < 0.3 ? 'Bon départ' : rx < 0.45 ? 'Départ correct' : 'Départ lent'; this.flagBanner = { txt: T('RÉACTION {t} s · {q}', { t: rx.toFixed(2).replace('.', I18N.lang === 'en' ? '.' : ','), q: T(q) }), cls: rx < 0.3 ? 'go' : 'yel', until: this.time + 2.6 }; }
+        }
+      }
     };
     this.player.ctrl = this.playerCtrl;
     this.addCar(this.player);
@@ -393,7 +404,14 @@ const Game = {
     this.time += dt;
     const R = this.race; if (R.state !== 'menu' && !this.intro) R.t += dt;          // R8 : la grille attend la fin de l'avant-course télé
     if (R.state === 'grid' && R.t >= 2) R.state = 'countdown';
-    if (R.state === 'countdown' && R.t >= R.goTime) { R.state = 'green'; R.greenTime = this.time; this.player.boostT = 15; }
+    if (R.state === 'countdown' && R.t >= R.goTime) {
+      R.state = 'green'; R.greenTime = this.time; this.player.boostT = 15;
+      /* audit 8 : extinction des feux. Feux assistés (voiture bloquée) : garder l'accélérateur enfoncé pendant les feux ne donne plus un
+         départ sans temps de réaction (mesuré : 0,1 s contre 0,4 à 0,8 s pour les IA, 14 m d'avance à 2 s) ; l'embrayage automatique
+         prend alors 0,3 s, un temps de réaction moyen. Celui qui attend l'extinction pour accélérer part à son vrai temps de réaction. */
+      const p = this.player, arr = Starts.arrested(this.startMode);
+      p._rxOn = arr && !p._jump; p._rx = null; p._lD = arr && this.profile.opt.startLock !== 1 && (Input.state.throttle || 0) > 0.2 ? 0.3 : 0;
+    }
     Input.setSpeed(Math.hypot(this.player.vx, this.player.vz)); Input.update(dt);
     if (this.calibOpen) this.updateCalib();
     this.updateDraft(dt);

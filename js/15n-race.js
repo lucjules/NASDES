@@ -49,7 +49,27 @@ const Starts = {
     g.forEach((c, k) => { const lane = k % 2 === 0 ? 1 : -1, s0 = -(d0 + 6 * Math.floor(k / 2)); c.startLane = lane; c.place(s0, lane * Starts.PAIR_LAT); c.dist = s0; c.prevS = c.pj.s; if (c.ai) { c.ai.lat = lane * Starts.PAIR_LAT; c.ai.baseLat = lane * Starts.PAIR_LAT; } });
   },
   SINGLE_V: 15,                                                                    // karting : allure du lancement (54 km/h)
-  lightsGo: (G) => 2 + 5 * 0.8 + 0.3 + G.rand() * 1.8                    // 5 feux à 0,8 s d'intervalle, puis extinction après un délai aléatoire
+  /* audit 8 : comme en Grand Prix, un feu par seconde, puis extinction entre 0,2 et 2,8 s après le 5e (avant : 0,8 s d'intervalle et une
+     extinction 1,1 à 2,9 s après) ; le joueur ne peut pas deviner l'instant, il doit réagir */
+  LIGHT0: 2.5, LIGHT_GAP: 1,
+  lightsGo: (G) => Starts.LIGHT0 + 4 * Starts.LIGHT_GAP + 0.2 + G.rand() * 2.6,
+  litN: (R) => clamp(Math.floor((R.t - Starts.LIGHT0) / Starts.LIGHT_GAP) + 1, 0, 5)
+};
+/* audit 8 : portique des feux de départ, à l'écran (#lights) et au-dessus de la ligne (lampes posées par buildWorld sous le portique).
+   set(n, mode) : mode 'red' (n feux rouges allumés), 'green' (tout vert : départ lancé), '' (éteint) ; hide : retire l'encart */
+const StartLights = {
+  lamps: [], _k: '',
+  OFF: 0x2a0d0d, RED: 0xff2a1f, GREEN: 0x31e36b,
+  set(n, mode, hide) {
+    const k = n + mode + (hide ? 'h' : ''); if (k === StartLights._k) return; StartLights._k = k;
+    const el = typeof document !== 'undefined' && document.getElementById('lights');
+    if (el) {
+      el.classList.toggle('on', !hide); el.classList.toggle('go', mode === 'green'); el.classList.toggle('out', mode === '');
+      el.querySelectorAll('i').forEach((q, i) => q.classList.toggle('lit', mode === 'red' && i < n));
+    }
+    StartLights.lamps.forEach((L) => L.material.color.setHex(mode === 'green' ? StartLights.GREEN : mode === 'red' && L.userData.k < n ? StartLights.RED : StartLights.OFF));
+  },
+  reset() { StartLights._k = ''; StartLights.set(0, '', true); }
 };
 /* reclasse une voiture dans une autre discipline (plateau multi-classes) */
 function reDiscipline(c, from, to) {
@@ -129,6 +149,7 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
   G.raceStartSetup = function () {
     const R = this.race, D = this.curDisc || DISC.stock;
     this.startMode = Starts.mode(this); R.startDone = false; R.formation = false; R.rolling = false;
+    { const pl = this.player; pl._lD = 0; pl._rxOn = false; pl._rx = null; if (pl._bh) { pl.hold = false; pl._bh = false; } StartLights.reset(); }          // audit 8 : départ (réaction, embrayage assisté, feux)
     // plateau multi-classes : l'arrière de la grille court dans la classe plus lente
     for (const c of this.cars) c.cls = 0;
     if (D.multi && this.startMode !== 'grid') {
@@ -165,15 +186,21 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
       if (c.compsUsed && c.compsUsed.size < 2 && !this.noPen) { c.dist -= Track.total; this.penLog && this.penLog.push({ id: c.id, why: 'twoComp' }); if (c === this.player) { this.flagBanner = { txt: 'PÉNALITÉ', cls: 'red', until: this.time + 2.2 }; this.toast(T('Règle des deux gommes non respectée : un tour de pénalité'), 3400); } }
     }
   };
-  /* départ arrêté : 5 feux rouges */
+  /* départ arrêté : 5 feux rouges, sur le portique et dans l'encart des feux (audit 8 : avant, une ligne de ●○ dans le bandeau) */
   G.lightsHud = function () {
-    const R = this.race;
-    if (R.state === 'countdown' && (this.startMode === 'standing' || this.startMode === 'formation')) {
-      const n = clamp(Math.floor((R.t - 2) / 0.8) + 1, 0, 5), txt = '●'.repeat(n) + '○'.repeat(5 - n);
-      this.setBanner(txt, 'red lights'); if (this._lightN !== n) { this._lightN = n; if (n > 0) Sound.beep(440, 0.12, 0.22); }
-    } else if (R.state === 'countdown' && this.startMode === 'flag') {          // le starter lève le drapeau… et l'abaisse quand il veut
+    const R = this.race, standing = this.startMode === 'standing' || this.startMode === 'formation';
+    if ((R.state === 'grid' || R.state === 'countdown') && standing && !R.formation) {
+      const n = R.state === 'countdown' ? Starts.litN(R) : 0, real = this.profile.opt.startLock === 1 && !this.special && !this.practice;
+      StartLights.set(n, 'red'); this.setBanner('', '');
+      const cap = $('lightsCap'), tx = T(real ? 'Attends l\'extinction des feux · frein + gaz : tu gardes les tours, lâche le frein au départ' : 'Accélère à l\'extinction des feux');
+      if (cap && cap._t !== tx) { cap._t = tx; cap.textContent = tx; }
+      if (this._lightN !== n) { this._lightN = n; if (n > 0) Sound.beep(440, 0.12, 0.22); }
+    } else if (R.state === 'green' && standing && this.time - R.greenTime < 0.7) StartLights.set(0, '');          // feux éteints : c'est parti
+    else if (R.state === 'green' && !standing && this.startMode !== 'grid' && this.startMode !== 'flag' && !R.rolling && this.time - R.greenTime < 3) StartLights.set(5, 'green');          // départ lancé : feux verts au drapeau vert
+    else StartLights.set(0, '', true);
+    if (R.state === 'countdown' && this.startMode === 'flag') {          // le starter lève le drapeau… et l'abaisse quand il veut
       this.setBanner(T('DRAPEAU LEVÉ…'), 'yel'); if (this._lightN !== 9) { this._lightN = 9; Sound.beep(440, 0.12, 0.22); }
-    } else this._lightN = -1;
+    } else if (!(standing && (R.state === 'grid' || R.state === 'countdown'))) this._lightN = -1;
     if (R.rolling && R.flag === 'yellow' && R.cphase && this.time - R.greenTime < 1.3) this.setBanner(T(R.formation || this.startMode === 'rollform' ? 'TOUR DE FORMATION' : 'TOUR DE LANCEMENT'), 'yel');
   };
   /* fin de la neutralisation de départ : drapeau vert (départ lancé) ou retour sur la grille (tour de formation) */

@@ -21,6 +21,9 @@ function mulberry32(a) {
 }
 const hex6 = (n) => '#' + n.toString(16).padStart(6, '0');
 
+/* audit 8 : temps de réaction au départ, comme un pilote : 0,16 à 0,38 s, et 6 % de départs ratés (0,7 à 0,9 s) ; un seul tirage, pour
+   ne pas décaler les autres tirages de AI.make (avant : 0,1 à 0,5 s, 0,1 s étant plus rapide qu'un humain) */
+const reactOf = (r) => 0.16 + 0.22 * r + (r > 0.94 ? 0.3 + (r - 0.94) * 4 : 0);
 const AIProg = { v: 0, g: 0, a: 0, b: 0, seed: 0, drivers: null, tr: null };   // seed ≠ 0 (carrière) : chaque pilote adverse garde le même niveau et la même agressivité toute la carrière   // les adversaires progressent d'une course à l'autre (fixé par Game.startRace)
 const AI = (() => {
   const T = Track, tmp = {};
@@ -47,7 +50,7 @@ const AI = (() => {
     car.ai = {
       skill, trait: DRV ? DRV.trait : null, car, aggr: clamp((DRV ? DRV.aggr : 0.2 + 0.75 * (AIProg.seed ? Career.aggrOf(AIProg.seed, car.id) : ar)) + (DRV ? TRAITS[DRV.trait].aggr : 0), 0.05, 1), baseLat: clamp(gridLat + (rng() - 0.5) * 2, LANE_MIN, LANE_MAX), lat: car.pj.lat,
       wob: 0.5 + rng() * 0.8, ph: rng() * 6.283, mode: 'follow', cool: 7, block: 0, blockCool: 8 + rng() * 4,
-      passTarget: null, passSide: 1, passT: 0, react: 0.1 + 0.4 * rng(), rec: false, recT: 0, recDir: 1, stuckT: 0, backT: 0
+      passTarget: null, passSide: 1, passT: 0, react: reactOf(rng()), rec: false, recT: 0, recDir: 1, stuckT: 0, backT: 0
     };
     // lot 7 : ligne de course. Plus le pilote est bon, plus il la suit fidèlement ; un petit écart personnel (sans nouveau tirage : mêmes courses pour la même graine)
     const A = car.ai;
@@ -56,7 +59,7 @@ const AI = (() => {
        pas le joueur en pilotage auto, ni le tour de référence (15c-rules.js) */
     if (!A.trait && perf && car !== Game.player) { const u = (A.ph * 51.77 + A.wob * 13.31) % 1; A.trait = TRAIT_IDS[Math.min(TRAIT_IDS.length - 1, Math.floor(u * TRAIT_IDS.length))]; A.aggr = clamp(A.aggr + TRAITS[A.trait].aggr, 0.05, 1); }
     A.lapK = 1; A.lapSeen = null; A.press = 0; A.dive = false; A.xoT = 0; A.xoBy = null; A.mvFol = null; A.mvT = -99; A.lockT = 0; A.nbD = null;
-    if (A.trait === 'start') A.react *= 0.4;          // « Bon départ » : réagit vite aux feux
+    if (A.trait === 'start') A.react = Math.max(0.13, A.react * 0.75);          // « Bon départ » : réagit vite aux feux (audit 8 : 0,13 s au mieux, un très bon réflexe humain ; avant ×0,4, jusqu'à 0,06 s)
     A.lineK = clamp(0.72 + 0.28 * A.skill, 0, 1); A.lOff = (((A.ph * 7.31) % 1) - 0.5) * 1.4 * (1 - A.skill); A.lw = 0; A.lsS = null; A.lsL = 0;
   }
 

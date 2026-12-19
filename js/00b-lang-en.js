@@ -2245,3 +2245,11 @@ Object.assign(I18N.en, {
 });
 /* ralenti : repères des temps forts (15-game.js, repris du lot 13) */
 Object.assign(I18N.en, { 'Temps fort précédent': 'Previous highlight', 'Temps fort suivant': 'Next highlight' });
+/* départs (audit 8) : feux réalistes, réaction, embrayage assisté */
+Object.assign(I18N.en, {
+  'Assistés': 'Assisted', 'Réalistes (faux départ pénalisé)': 'Realistic (jump start penalised)',
+  'Réalistes : attends toi-même l\'extinction des feux (frein + gaz pour garder les tours, lâche le frein au départ) ; un faux départ est pénalisé · Assistés : la voiture attend l\'extinction ; garder l\'accélérateur enfoncé pendant les feux fait partir avec 0,3 s de retard': 'Realistic: wait for the lights to go out yourself (brake + throttle keeps the revs up, release the brake to go); a jump start is penalised · Assisted: the car waits for the lights to go out; holding the throttle through the lights costs 0.3 s at the start',
+  'Attends l\'extinction des feux · frein + gaz : tu gardes les tours, lâche le frein au départ': 'Wait for the lights to go out · brake + throttle keeps the revs up, release the brake to go',
+  'Accélère à l\'extinction des feux': 'Accelerate when the lights go out',
+  'RÉACTION {t} s · {q}': 'REACTION {t} s · {q}', 'Départ canon': 'Rocket start', 'Bon départ': 'Good start', 'Départ correct': 'Decent start', 'Départ lent': 'Slow start'
+});

@@ -159,7 +159,10 @@ const Loader = (() => {
       if ((R.state === 'grid' || R.state === 'countdown') && freeStart(self) && car === self.player) {
         if (car._gx == null) { car._gx = car.x; car._gz = car.z; }
         const st = R.state; R.state = 'green'; try { pc(car, dt); } finally { R.state = st; }          // les commandes passent : rien ne retient la voiture au feu rouge
-        if (!car._jump && Math.hypot(car.x - car._gx, car.z - car._gz) > 0.9) {
+        // audit 8 : frein + gaz = la voiture reste sur place et garde ses tours ; on lâche le frein à l'extinction (frein de parking : à
+        // l'arrêt, le frein seul passerait la marche arrière)
+        const bh = (Input.state.brake || 0) > 0.5; if (bh) { car.thr = 0; car.brk = 0; car.hold = true; car._bh = true; } else if (car._bh) { car.hold = false; car._bh = false; }
+        if (!car._jump && Math.hypot(car.x - car._gx, car.z - car._gz) > 0.25) {          // audit 8 : 0,25 m, comme un capteur de grille (avant 0,9 m : 0,3 s d'avance passaient inaperçues)
           car._jump = true; car._jumpT = self.time; self.flagBanner = { txt: T('FAUX DÉPART'), cls: 'red', until: self.time + 2.4 }; self.toast(typeof secPen === 'function' && secPen(self) ? T('Faux départ ! {s} s de pénalité', { s: SEC_OF.jump }) : T('Faux départ ! Passage par les stands à effectuer'), 3000);          // lot 9 : en monoplace, pénalité en secondes
         }
         return;
@@ -265,7 +268,7 @@ const Loader = (() => {
 
   /* ---------- réglages : nouvelles options ---------- */
   const at = (key, ...items) => { const i = SETTINGS.findIndex((s) => s.key === key); SETTINGS.splice(i < 0 ? SETTINGS.length : i + 1, 0, ...items); };
-  at('formation', { key: 'startLock', g: 'race', label: 'Feux au départ arrêté', hint: 'Bloqués : la voiture ne bouge pas avant l\'extinction des feux · Libres : tu peux partir trop tôt, mais un faux départ coûte un passage par les stands', opts: ['Bloqués', 'Libres (faux départ pénalisé)'] });
+  at('formation', { key: 'startLock', g: 'race', label: 'Feux au départ arrêté', hint: 'Réalistes : attends toi-même l\'extinction des feux (frein + gaz pour garder les tours, lâche le frein au départ) ; un faux départ est pénalisé · Assistés : la voiture attend l\'extinction ; garder l\'accélérateur enfoncé pendant les feux fait partir avec 0,3 s de retard', opts: ['Assistés', 'Réalistes (faux départ pénalisé)'] });
   at('assist', { key: 'scHold', g: 'drive', label: 'Pas de dépassement sous voiture de sécurité', hint: 'Sous neutralisation, ta voiture garde d\'elle-même ses distances avec celle de devant (les adversaires le font toujours)', opts: ['Non', 'Oui'] });
   for (const k of ['startLock']) if (SET_REGROUP.race.indexOf(k) < 0) SET_REGROUP.race.splice(SET_REGROUP.race.indexOf('formation') + 1, 0, k);
   if (SET_REGROUP.drive.indexOf('scHold') < 0) SET_REGROUP.drive.splice(SET_REGROUP.drive.indexOf('assist') + 1, 0, 'scHold');

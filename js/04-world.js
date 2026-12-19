@@ -226,6 +226,19 @@ function buildWorld(parent) {
   const pil = new THREE.BoxGeometry(1.2, 8.5, 1.2), beam = new THREE.BoxGeometry(1.4, 1.6, 2 * (HW + 4) + 1.2);
   for (const sgn of [-1, 1]) B.addGeo(pil, M.makeTranslation(gp.x, 4.25, gp.z + sgn * (HW + 4)), () => rgb(0x9aa3b2));
   B.addGeo(beam, M.makeTranslation(gp.x, 9.3, gp.z), () => rgb(0x1a2036));
+  /* audit 8 : feux de départ sous le portique, face à la grille : 5 colonnes de 2 feux, allumés par StartLights.set (15n-race.js) */
+  if (typeof StartLights !== 'undefined') {
+    const lg = new THREE.Group(); lg.position.set(gp.x, 0, gp.z); lg.rotation.y = gp.th;          // repère local : z = sens de la course, x = travers
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.7, 0.36), new THREE.MeshLambertMaterial({ color: 0x0b0d14 })); panel.position.set(0, 7.6, -0.9); lg.add(panel);
+    const rod = new THREE.BoxGeometry(0.18, 0.5, 0.18), rodM = new THREE.MeshLambertMaterial({ color: 0x5a6070 });
+    for (const x of [-3, 3]) { const r = new THREE.Mesh(rod, rodM); r.position.set(x, 8.6, -0.9); lg.add(r); }
+    const disc = new THREE.CircleGeometry(0.3, 16); StartLights.lamps = [];
+    for (let k = 0; k < 5; k++) {
+      const m = new THREE.MeshBasicMaterial({ color: StartLights.OFF });
+      for (const y of [7.98, 7.22]) { const L = new THREE.Mesh(disc, m); L.position.set((k - 2) * 1.35, y, -1.09); L.rotation.y = Math.PI; L.userData.k = k; lg.add(L); StartLights.lamps.push(L); }
+    }
+    parent.add(lg); StartLights._k = '';
+  }
   // montagnes et collines, loin (estompées par le brouillard) : des reliefs irréguliers à arêtes, plus des pyramides à 5 faces
   // (sommet décalé, flancs creusés, épaulements) ; neige au-dessus d'une limite qui varie, rochers sur les pentes raides
   const MOUNTS = [];          // [x, z, rayon] : le paysage (05p-paysage.js) ne pose rien dessous

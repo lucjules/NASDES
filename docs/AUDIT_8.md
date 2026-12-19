@@ -507,6 +507,44 @@ Chaque lot se termine par ses bancs : ceux de `tools/audit` servent de critères
 
 ---
 
+## Avancement
+
+Plan validé le 19 décembre 2026 : tout faire, un lot à la fois. Les choix recommandés au § 5 servent de décisions.
+
+### Lot 0 · Départs (demandé en plus : « je pars beaucoup plus vite », « je dois vraiment attendre les feux »)
+
+**Cause mesurée** avec `tools/audit/depart.js` :
+- avec les feux « bloqués » (le réglage par défaut), garder l'accélérateur enfoncé pendant les feux faisait partir à l'instant exact de
+  l'extinction : 0,1 s, contre 0,42 à 0,8 s pour les IA ;
+- depuis la pole, cela donnait 14 m d'avance à 2 s et 45 à 53 m à 20 s ;
+- en feux « libres », un départ anticipé de 0,3 s passait sous le seuil de détection (0,9 m).
+
+**Ce qui a changé** :
+- **Feux réalistes par défaut**, pour toutes les sauvegardes (une fois) :
+  - il faut attendre soi-même l'extinction ; un départ anticipé est un faux départ pénalisé ;
+  - **frein + gaz** : la voiture reste sur place en gardant ses tours, on lâche le frein à l'extinction ;
+  - détection d'un mouvement dès 0,25 m.
+- **Feux assistés** (au choix dans les réglages) : la voiture attend l'extinction. Garder l'accélérateur enfoncé fait partir avec 0,3 s de
+  retard (un temps de réaction moyen) ; accélérer après l'extinction fait partir au vrai temps de réaction.
+- **Procédure** : un feu par seconde, puis extinction entre 0,2 et 2,8 s après le 5e.
+- **Portique des feux** : à l'écran (5 colonnes de 2 feux) et sous le portique de la ligne, face à la grille. Il passe au vert au drapeau
+  vert d'un départ lancé.
+- **Temps de réaction affiché** après le départ : « Départ canon », « Bon départ », « Départ correct » ou « Départ lent ».
+- **Réaction des IA** : comme un pilote, de 0,16 à 0,38 s, et 6 % de départs ratés (avant : de 0,1 à 0,5 s, et jusqu'à 0,06 s pour les
+  « bons départs »).
+
+**Banc** (`depart.js`, joueur en pole, Grand Prix et GT), écart avec la meilleure IA à 2 s :
+
+| Cas | Avant | Après |
+|---|---|---|
+| Accélérateur gardé pendant les feux | +14 m | −2,4 à −3,6 m |
+| Réaction de 0,25 s, ou frein + gaz | — | −1 à −1,9 m, à peu près comme une IA moyenne |
+| Départ anticipé | non vu en GT | faux départ et pénalité |
+
+Les bancs existants passent : `races.js` (40 courses, 0 erreur), `nav.js`, `qualifs.js`, `ui.js --lang=en`.
+
+---
+
 ## Annexe : relancer les mesures
 
 ```
@@ -518,5 +556,6 @@ node tools/audit/virages.js --disc=gp --v=1
 node tools/audit/penal.js --pairs=gp:road,gt:road,stock:inter,indy:inter,kart:kart1 --sec=240 --seeds=1,2
 node tools/audit/voitures.js --pairs=gp:road,stock:inter,gt:road,indy:inter
 node tools/audit/intersaison.js --cats=kart,stock,gt,gp --seasons=5
+node tools/audit/depart.js --pairs=gp:road,gt:road --slot=1
 node tools/harness/disciplines.js --out=/tmp/disc --level=4 --sec=6
 ```
