@@ -141,20 +141,18 @@ const DirtNight = (() => {
   }
   const label = (ph) => T(ph === 'heat' ? 'MANCHE QUALIFICATIVE' : ph === 'lcq' ? 'REPÊCHAGE' : 'FINALE A');
 
-  const sr = G.startRace;
-  G.startRace = function () {
-    const r = sr.apply(this, arguments), S = season(this);
-    if (!S || !S.dirt) { this._dn = null; return r; }
+  G.dirtStart = function () {          // refonte R14 : appelé à la fin de Game.startRace (ancienne surcouche)
+    const S = season(this);
+    if (!S || !S.dirt) { this._dn = null; return; }
     const cr = this.career;
     if (!this._dn || this._dn.k !== keyOf(cr)) this._dn = plan(cr, S, this.cars.filter((c) => !c.absent).map((c) => c.id), this.race.laps);
     apply(this);
-    return r;
   };
-  /* fin d'une manche ou du repêchage : pas de points ni d'argent ; la suite de la soirée */
-  const stl = G.settle;
-  G.settle = function () {
+  /* fin d'une manche ou du repêchage : pas de points ni d'argent ; la suite de la soirée. Refonte R14 : appelé au début de Game.settle
+     (ancienne surcouche) ; renvoie vrai quand la manche est réglée ici, faux pour la course principale */
+  G.dirtSettle = function () {
     const D = this._dn;
-    if (!D || D.ph === 'main' || this.report || this.mode !== 'career' || this.special || this.practice) return stl.apply(this, arguments);
+    if (!D || D.ph === 'main' || this.report || this.mode !== 'career' || this.special || this.practice) return false;
     this.updateRanking();
     const p = this.player, order = this.order.slice().sort((a, b) => (a.out ? 1 : 0) - (b.out ? 1 : 0)).map((c) => c.id), rng = mulberry32((D.seed ^ (D.ph === 'heat' ? 0x51ed : 0x77ab)) >>> 0 || 1);
     const ph = D.ph, cr = this.career;
@@ -166,10 +164,10 @@ const DirtNight = (() => {
     const pos = order.indexOf(0) + 1;
     this.report = { dirt: { ph, pos, n: order.length, next: D.ph, inA: D.main.includes(0) && !D.prov, prov: D.prov, grid: D.ph === 'main' ? D.main.indexOf(0) + 1 : 0, mainN: D.ph === 'main' ? D.main.length : 0 },
       rank: p.out ? 0 : pos, out: p.out, retired: p.retired, payPos: 0, passes: this.passes, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: this.raceSpent, money: this.profile.money };
+    return true;
   };
-  const dr = G.drawResults;
-  G.drawResults = function () {
-    dr.call(this); const r = this.report; if (!r || !r.dirt) return;
+  G.resDirt = function () {          // R9 : appelé par Game.drawResults
+    const r = this.report; if (!r || !r.dirt) return;
     const x = r.dirt, D = this._dn, nm = (id) => (id === 0 ? T('Toi') : this.cars[id] ? this.cars[id].name : '#' + id);
     $('resTitle').textContent = label(x.ph);
     $('resSub').textContent = x.ph === 'heat' ? (x.next === 'main' ? T('{r} de ta manche : place en finale A', { r: ord(x.pos) }) : T('{r} de ta manche : direction le repêchage', { r: ord(x.pos) }))
@@ -185,10 +183,8 @@ const DirtNight = (() => {
   };
   /* bouton principal : la course suivante de la soirée ; l'autre : le QG (la soirée reprend au même point) */
   G.dirtGo = function () { $('results').classList.remove('on'); this.hideHub(); this.startRace(this.raceSeed()); this.race.state = 'menu'; this.beginRace(); };
-  const oa = G.onAgain;
-  G.onAgain = function () { const r = this.report; if (r && r.dirt && this.mode === 'career') return this.dirtGo(); return oa.apply(this, arguments); };
-  const rb = G.resultsBack;
-  G.resultsBack = function () { const r = this.report; if (r && r.dirt && this.mode === 'career') { $('results').classList.remove('on'); return this.enterHub(); } return rb.apply(this, arguments); };
+  G.againDirt = function () { const r = this.report; if (!(r && r.dirt && this.mode === 'career')) return false; this.dirtGo(); return true; };          // R9 : appelé par Game.onAgain
+  G.backDirt = function () { const r = this.report; if (!(r && r.dirt && this.mode === 'career')) return false; $('results').classList.remove('on'); this.enterHub(); return true; };          // R9 : appelé par Game.resultsBack
   /* QG : la course qui vient dans la soirée */
   const rh = G.renderHub;
   G.renderHub = function () {

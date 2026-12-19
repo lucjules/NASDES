@@ -13,6 +13,13 @@ const S2L = new Float32Array(1025); for (let i = 0; i <= 1024; i++) { const x = 
 const lin = (x) => S2L[Math.round(clamp(x, 0, 1) * 1024)];
 const linArr = (a) => { const o = new Float32Array(a.length); for (let i = 0; i < a.length; i++) o[i] = lin(a[i]); return o; };
 const srgbTex = (t) => { t.colorSpace = THREE.SRGBColorSpace; return t; };          // textures dessinées (canvas) : couleurs sRGB
+/* refonte R15 : anisotropie des textures dessinées selon le niveau graphique (avant : 4 partout) ; Game.applyQuality la règle (GFX_LV.aniso) */
+const AnisoTex = (() => {
+  const set = new Set(); let n = 4;
+  const add = (t) => { t.anisotropy = n; set.add(t); t.addEventListener('dispose', () => set.delete(t)); return t; };          // une texture jetée (livrée d'une voiture remplacée) sort du registre
+  const level = (k) => { k = Math.max(1, k | 0); if (k === n) return; n = k; for (const t of set) { t.anisotropy = n; t.needsUpdate = true; } };
+  return { add, level, get n() { return n; }, get count() { return set.size; } };
+})();
 const LUX = Math.PI;          // les lumières n'ont plus le facteur π implicite de l'ancien moteur
 function hash2(a, b) {
   let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0;
@@ -29,11 +36,16 @@ function fmtTime(t) {
   return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1);
 }
 
+/* R12 : matière d'une couleur de pièce, reconnue à sa valeur exacte (les couleurs de peinture viennent d'un code hexadécimal, k/255, et ne tombent jamais sur ces valeurs) :
+   0 peinture · 1 gomme · 2 carbone · 3 vitre · 4 métal · 5 feu */
+const MAT_TAGS = new Map();
+for (const [c, t] of [[[0.05, 0.05, 0.06], 1], [[0.1, 0.1, 0.12], 1], [[0.07, 0.08, 0.1], 2], [[0.08, 0.08, 0.09], 2], [[0.13, 0.19, 0.27], 3], [[0.06, 0.07, 0.09], 3], [[0.82, 0.84, 0.88], 4], [[0.72, 0.74, 0.78], 4], [[0.62, 0.65, 0.7], 4], [[0.12, 0.13, 0.15], 4], [[0.34, 0.34, 0.36], 4],
+  [[1, 0.95, 0.7], 5], [[1, 0.15, 0.15], 5], [[0.9, 0.95, 1], 5], [[1, 0.12, 0.12], 5]]) { if (!MAT_TAGS.has(c[0])) MAT_TAGS.set(c[0], []); MAT_TAGS.get(c[0]).push([c[1], c[2], t]); }
 /* Constructeur de géométrie : fusionne des triangles colorés (couleurs par sommet)
    en UNE géométrie => 1 seul appel de dessin pour tout le décor / toute une voiture. */
 class GeoBuilder {
   /* GeoBuilder.zone : zone interdite pour tous les constructeurs pendant la pose du décor (les stands, 04-world.js) */
-  constructor() { this.p = []; this.c = []; this.m = []; this.q = []; }      // q : identifiant de pièce détachable (0 = aucune)   // m : 1 = sommet qui peut se déformer (carrosserie), 0 = rigide (roues, feux)
+  constructor() { this.p = []; this.c = []; this.m = []; this.q = []; this.mt = GeoBuilder.tagMat ? [] : null; }          // R12 : mt, matière de chaque sommet (carrosseries seulement, voir 05n-finition.js)      // q : identifiant de pièce détachable (0 = aucune)   // m : 1 = sommet qui peut se déformer (carrosserie), 0 = rigide (roues, feux)
   tri(a, b, c, col, hint) {
     const sk = this.skip || GeoBuilder.zone; if (sk && sk((a[0] + b[0] + c[0]) / 3, (a[2] + b[2] + c[2]) / 3)) return;          // zone interdite (stands)
     if (hint) {   // oriente le triangle pour que sa face avant regarde dans la direction `hint`
@@ -44,9 +56,10 @@ class GeoBuilder {
     }
     this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
     this.c.push(col[0], col[1], col[2], col[0], col[1], col[2], col[0], col[1], col[2]);
-    this.m.push(1, 1, 1); this.q.push(0, 0, 0);
+    this.m.push(1, 1, 1); this.q.push(0, 0, 0); if (this.mt) { const t = GeoBuilder.matOf(col); this.mt.push(t, t, t); }
   }
   quad(a, b, c, d, col, hint) { this.tri(a, b, c, col, hint); this.tri(a, c, d, col, hint); }
+  static matOf(c) { const l = MAT_TAGS.get(c[0]); if (l) for (const e of l) if (e[0] === c[1] && e[1] === c[2]) return e[2]; return 0; }
   /* ajoute une THREE.BufferGeometry ; colorFn(cx,cy,cz,nx,ny,nz) -> [r,g,b] par triangle */
   addGeo(geo, matrix, colorFn, mask, part) {
     const mk = mask === undefined ? 1 : mask, pq = part || 0;
@@ -73,6 +86,7 @@ class GeoBuilder {
         col = colorFn(ax / 6, ay / 6, az / 6, ow[1].x, ow[1].y, ow[1].z);
       } else col = colorFn(cx, cy, cz, nx, ny, nz);
       for (let k = 0; k < 3; k++) { this.p.push(v[k].x, v[k].y, v[k].z); this.c.push(col[0], col[1], col[2]); this.m.push(mk); this.q.push(pq); }
+      if (this.mt) { const t = GeoBuilder.matOf(col); this.mt.push(t, t, t); }
     }
   }
   /* découpe la géométrie en tuiles carrées (cell mètres) : chaque tuile a sa propre sphère englobante, donc le GPU ignore celles qui sont hors champ */
@@ -94,6 +108,7 @@ class GeoBuilder {
     g.setAttribute('color', new THREE.BufferAttribute(linArr(this.c), 3));
     g.computeVertexNormals();   // géométrie non indexée => normales par face (aspect « low poly »)
     g.userData.mask = new Float32Array(this.m); g.userData.part = new Uint8Array(this.q);
+    if (this.mt) { g.setAttribute('aMtl', new THREE.Float32BufferAttribute(this.mt, 1)); if (this.bands) g.userData.bands = this.bands; }          // R12 : matières et bandes de gomme des pneus
     return g;
   }
 }

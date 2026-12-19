@@ -1,0 +1,17 @@
+0.0 C start · The cars are on the grid, the start is imminent!
+7.5 R qGap · P19. Ahead, Moreau: 0.1 s. Behind, Lindqvist: 0.0 s.
+22.5 R qTyres · Tyres (Medium), 0 lap(s): 2% worn. Core at 66 °C, ideal 95 °C. They're in good shape.
+37.5 R qWeather · No rain expected before the flag. Air 26 °C, track 34 °C.
+42.0 C go · Green flag! It's 8 laps to go!
+52.5 R qPlan · Next stop on lap 5, on Soft. Fuel: -0.6 lap(s) of margin at the flag.
+56.9 C lead · Lead change: Reyes goes to the front.
+67.5 R qMate · No teammate in this race.
+82.5 R qDmg · No damage: the car is fine.
+85.7 C lead · Lead change: Dalton goes to the front.
+97.5 R qGap · P18. Ahead, Durand: 0.1 s. Behind, Lindqvist: 0.9 s.
+109.1 C lead · Petrov takes the lead of the race!
+112.5 R qTyres · Tyres (Medium), 1 lap(s): 21% worn. Core at 120 °C, ideal 95 °C. They're in good shape.
+127.5 R qWeather · No rain expected before the flag. Air 26 °C, track 34 °C.
+142.5 R qPlan · Next stop on lap 5, on Soft. Fuel: +1.4 lap(s) of margin at the flag.
+157.5 R qMate · No teammate in this race.
+172.5 R qDmg · No damage: the car is fine.

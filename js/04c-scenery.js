@@ -15,7 +15,7 @@ function makeAdAtlas() {
     g.fillStyle = '#fff'; g.font = 'italic 900 70px "Arial Black",Impact,Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(AD_NAMES[k], x + 256, y + 84);
     g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 8; g.strokeRect(x + 4, y + 4, 504, 152);
   }
-  const t = srgbTex(new THREE.CanvasTexture(c)); t.anisotropy = 4; return t;
+  return AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
 }
 let _adTex = null;
 
@@ -27,8 +27,10 @@ function buildScenery(B, S, parent) {
   const RUB = rgb(0x30353d), RUB2 = rgb(0x343a43);
   const inCorner = (i) => isFinite(Track.cornerRadius(i * ds, 0));
   const noRub = Track.dirt || Track.def.surface === 'ice';          // pas de gomme sur la terre ni sur la glace
-  if (!noRub) strip(1.5, 6.5, 0.03, (i) => inCorner(i) ? (((i / 12) | 0) & 1 ? RUB : RUB2) : null);
-  if (!noRub) strip(-8, -4, 0.03, (i) => inCorner(i) ? (((i / 12) | 0) & 1 ? RUB2 : RUB) : null);
+  /* toujours sur la piste : sur une piste étroite (karting, 9 m), les bandes débordaient sur l'herbe et sur la piste voisine */
+  const rIa = Math.min(1.5, Track.HW - 2.5), rIb = Math.min(6.5, Track.HW - 0.5), rOa = Math.max(-8, -Track.HW + 0.5), rOb = Math.max(rOa + 1.5, Math.min(-4, rOa + 4));
+  if (!noRub) strip(rIa, rIb, 0.03, (i) => inCorner(i) ? (((i / 12) | 0) & 1 ? RUB : RUB2) : null);
+  if (!noRub) strip(rOa, rOb, 0.03, (i) => inCorner(i) ? (((i / 12) | 0) & 1 ? RUB2 : RUB) : null);
   // ---- grillage pare-débris derrière le mur : poteaux + deux lisses
   const postG = new THREE.BoxGeometry(0.14, 4.2, 0.14), RAIL = rgb(0x59606c), POST = rgb(0x7d8594);
   const fl = Track.wallLat - 0.3, inTun = (i) => typeof trackTunnel === 'function' && trackTunnel(i * ds);          // pas de grillage dans un tunnel (OVALIA 3)

@@ -1,0 +1,9 @@
+A. Carrières de karting simulées : chaque scène de l'acte 1 au moins une fois
+  fort V   S1 kart P1 [s1 réussie] → kart · S2 kart P1 [s2 réussie] → kart · S3 kart P2 [s3 réussie] → freg · S4 freg P1 [b1 réussie] → freg · voie V · licence 3 · réputation 98 · 33 scènes
+  fort O   S1 kart P1 [s1 réussie] → kart · S2 kart P1 [s2 réussie] → kart · S3 kart P1 [s3 réussie] → late · S4 late P1 [a2 réussie] → late · voie O · licence 3 · réputation 100 · 29 scènes
+  moyen    S1 kart P6 [s1 manquée] · S2 kart P3 [s1 réussie] → kart · S3 kart P3 [s2 manquée] → kart · S4 kart P4 [s2 réussie] → kart · voie — · licence 2 · réputation 23 · 17 scènes
+  moyen 2  S1 kart P6 [s1 manquée] · S2 kart P1 [s1 réussie] → kart · S3 kart P3 [s2 manquée] → kart · S4 kart P2 [s2 réussie] → kart · voie — · licence 2 · réputation 40 · 20 scènes · pacte rompu en finale
+  faible   S1 kart P15 [s1 manquée] · S2 kart P9 [s1 manquée] → kart · S3 kart P6 [s2 manquée] → kart · S4 kart P6 [s2 manquée] → kart · S5 kart P5 [s3 manquée] → kart · S6 kart P6 [s3 manquée] → freg · voie V · licence 3 · réputation 0 · 29 scènes
+  faible 2 S1 kart P8 [s1 manquée] · S2 kart P7 [s1 réussie] → kart · S3 kart P4 [s2 manquée] → kart · S4 kart P10 [s2 manquée] · S5 kart P4 [s3 manquée] · S6 kart P5 [s3 manquée] → late · voie O · licence 3 · réputation 2 · 27 scènes · pacte rompu en finale
+  acte 1 : 24 / 24 scènes vues · voies : V, O
+TOUT PASSE · 72 s

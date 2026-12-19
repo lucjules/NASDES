@@ -1,0 +1,47 @@
+0.0 R start · Feu vert imminent. Reste propre dans le premier virage.
+3.6 C start · Les voitures sont sur la grille, le départ est imminent !
+7.5 R go · C'est parti ! Garde ton couloir.
+9.8 C go · Feu vert ! C'est parti pour 6 tours !
+12.3 R qGap · P20. Devant, Sutter : 0.1 s.
+17.1 R spotL · Voiture à gauche !
+19.2 R spotClear · C'est libre.
+22.5 R qTyres · Pneus (Moyennes), 0 tour(s) : 3 % d'usure. Cœur à 70 °C, idéal 95 °C. Ils sont en bon état.
+37.5 R qWeather · Pluie attendue dans environ 1 tour(s). Prépare-toi à passer en pneus pluie. Air 25 °C, piste 33 °C.
+42.8 R spotR · Voiture à droite !
+44.9 R spotClear · C'est libre.
+48.9 R spotR · Voiture à droite !
+52.5 R qPlan · Prochain arrêt au tour 4, en Tendres. Carburant : marge de +3.2 tour(s) à l'arrivée.
+59.0 R spotR · Voiture à droite !
+61.5 R spotClear · Dégagé !
+66.5 R pitWin · Fenêtre d'arrêt ouverte : on vise le tour 4, en Tendres.
+70.7 R qMate · Pas de coéquipier dans cette course.
+79.7 R rain · La pluie arrive. Prudence dans les virages !
+82.6 C rain · Les premières gouttes tombent sur le circuit !
+85.8 R qDmg · Aucun dégât : la voiture est saine.
+96.4 R spotR · Voiture à droite !
+98.5 R qGap · P18. Devant, Moreau : 0.1 s. Derrière, Rossi : 1.4 s.
+102.8 R spotClear · C'est libre.
+104.9 R rainHard · Piste très glissante. Reste fluide, pas de geste brusque.
+106.3 R spotR · Voiture à droite !
+107.7 C rainHard · La pluie s'intensifie : les pilotes vont souffrir.
+109.0 R spotClear · Dégagé !
+112.5 R qTyres · Pneus (Moyennes), 1 tour(s) : 17 % d'usure. Cœur à 64 °C, idéal 95 °C. Ils sont en bon état.
+119.8 C crash · Gros accrochage pour Sutter ! Ça risque de faire un drapeau jaune.
+127.5 R qWeather · Il pleut. L'averse devrait cesser dans environ 1 tour(s). Air 25 °C, piste 30 °C.
+142.5 R qPlan · Prochain arrêt au tour 4, en Tendres. Carburant : marge de +3.6 tour(s) à l'arrivée.
+157.5 R qMate · Pas de coéquipier dans cette course.
+160.0 C crash · Gros accrochage pour Dalton ! Ça risque de faire un drapeau jaune.
+161.8 R spotL · Voiture à gauche !
+163.8 R spotClear · C'est libre.
+172.5 R qDmg · Dégâts 19 % : avant 2 %, arrière 0 %, gauche 10 %, droite 7 %.
+187.5 R qGap · P5. Devant, Quinn : 8.6 s. Derrière, Hollis : 2.4 s.
+188.1 R boxNow · Box, box ! Rentre aux stands à la fin de ce tour.
+191.4 C crash · Gros accrochage pour Kowalski ! Ça risque de faire un drapeau jaune.
+196.9 R spotR · Voiture à droite !
+199.1 R spotClear · C'est libre.
+202.5 R qTyres · Pneus (Moyennes), 3 tour(s) : 31 % d'usure. Cœur à 48 °C, idéal 95 °C. Ils sont en bon état.
+208.3 C crash · Gros accrochage pour Rossi ! Ça risque de faire un drapeau jaune.
+212.5 R dmg1 · Voiture abîmée (36 %). Ménage-la.
+217.5 R qWeather · La pluie a cessé : la piste sèche (40 % d'humidité). Air 25 °C, piste 27 °C.
+231.6 C crash · Gros accrochage pour Petrov ! Ça risque de faire un drapeau jaune.
+235.9 R qPlan · Prochain arrêt au tour 4, en Tendres. Carburant : marge de +4.1 tour(s) à l'arrivée.

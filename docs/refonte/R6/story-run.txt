@@ -1,0 +1,24 @@
+1. Textes
+  phrases HT : 1168, sans anglais : 0
+  scènes : 105, cartes et choix : 672, carte la plus longue : 187 caractères (anglais 171)
+  textes d'écran du moteur : 91, non traduits : 0
+4. Lisibilité du lecteur de scènes
+  1920×1080 long : dans l'écran, sans débordement, texte 22 px
+  1920×1080 ask : dans l'écran, sans débordement, texte 22 px
+  1920×1080 bilan : dans l'écran, sans débordement, texte 15 px
+  1280×720 long : dans l'écran, sans débordement, texte 20.88 px
+  1280×720 ask : dans l'écran, sans débordement, texte 20.88 px
+  1280×720 bilan : dans l'écran, sans débordement, texte 15 px
+  1024×768 long : dans l'écran, sans débordement, texte 22 px
+  1024×768 ask : dans l'écran, sans débordement, texte 22 px
+  1024×768 bilan : dans l'écran, sans débordement, texte 15 px
+  844×390 long : dans l'écran, sans débordement, texte 16 px
+  844×390 ask : dans l'écran, sans débordement, texte 16 px
+  844×390 bilan : dans l'écran, sans débordement, texte 15 px
+  390×844 long : dans l'écran, sans débordement, texte 16 px
+  390×844 ask : dans l'écran, sans débordement, texte 16 px
+  390×844 bilan : dans l'écran, sans débordement, texte 15 px
+  2560×1080 long : dans l'écran, sans débordement, texte 22 px
+  2560×1080 ask : dans l'écran, sans débordement, texte 22 px
+  2560×1080 bilan : dans l'écran, sans débordement, texte 15 px
+Tout est bon · 93 s

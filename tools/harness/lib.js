@@ -6,7 +6,7 @@ const { start } = require('./serve.js');
 let srv = null, port = 0;
 async function server() {
   if (srv) return port;
-  await new Promise((ok) => { srv = start(0, (s) => { port = s.address().port; ok(); }); });
+  await new Promise((ok) => { srv = start(0, (s) => { port = s.address().port; ok(); }, require('./faux-serveur.js').hook); });          // + faux serveur en ligne (?online=local)
   return port;
 }
 async function browser() {
@@ -17,11 +17,15 @@ async function open(br, q, opts) {
   opts = opts || {};
   const p = await server();
   const ctx = await br.newContext({ viewport: opts.viewport || { width: 1280, height: 720 }, deviceScaleFactor: 1, locale: opts.locale || 'fr-FR', hasTouch: !!opts.touch, isMobile: !!opts.mobile, serviceWorkers: 'block' });
+  if (opts.init) await ctx.addInitScript(opts.init);          // R3 : script injecté avant le jeu (ex. synthèse vocale simulée)
   if (opts.storage) await ctx.addInitScript((s) => { try { for (const k in s) localStorage.setItem(k, s[k]); } catch (e) {} }, opts.storage);
   const page = await ctx.newPage(), errs = [];
   page.on('pageerror', (e) => errs.push('pageerror: ' + (e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e)));
-  page.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 300)); });
-  await page.goto('http://127.0.0.1:' + p + '/index.html' + (q ? '?' + q : ''), { waitUntil: 'load' });
+  /* le banc n'atteint pas toujours le vrai serveur en ligne (machine sans réseau) : le refus de connexion du navigateur vers lui
+     n'est pas une erreur du jeu (le menu Multijoueur écoute les salons publics en direct) */
+  const offline = (t) => /^WebSocket connection to 'wss:\/\/[a-z0-9]+\.supabase\.co\/realtime\//.test(t) && /failed/.test(t);
+  page.on('console', (m) => { if (m.type() === 'error' && !offline(m.text())) errs.push('console: ' + m.text().slice(0, 300)); });
+  await page.goto('http://127.0.0.1:' + p + '/index.html' + (q ? '?' + q : ''), { waitUntil: 'load', timeout: opts.timeout || 30000 });          // R15 : opts.timeout (le niveau Hyper Max charge lentement en rendu logiciel)
   await page.waitForFunction(() => window.NASDES && window.NASDES.Game && window.NASDES.Game.cars && window.NASDES.Game.cars.length > 0, null, { timeout: 60000 });
   return { ctx, page, errs };
 }

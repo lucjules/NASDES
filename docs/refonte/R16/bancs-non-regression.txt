@@ -1,0 +1,508 @@
+Bancs de non-régression · audit final R16
+Bancs marqués « après R16 » ou « final » : passés sur le code R16 final. Les autres : passés au début de R16, avant les corrections du ralenti à la manette, des bandeaux télé et des reflets ; ce qu'ils mesurent n'en dépend pas (voir R16.md).
+
+=================== races.js (40 courses, 3 tours, après R16) · identiques octet pour octet à R15 ===================
+stock · short · s1 · fini P13 · meilleur 22.56 · abandons 0 ·  · 
+stock · inter · s1 · fini P13 · meilleur 33.05 · abandons 0 ·  · 
+stock · super · s1 · fini P29 · meilleur 52.48 · abandons 0 ·  · 
+stock · tri · s1 · fini P22 · meilleur 46.64 · abandons 0 ·  · 
+stock · roval · s1 · fini P17 · meilleur 35.27 · abandons 0 ·  · 
+stock · road · s1 · fini P14 · meilleur 58.86 · abandons 0 ·  · 
+stock · eight · s1 · fini P10 · meilleur 47.93 · abandons 0 ·  · 
+stock · fnight · s1 · fini P19 · meilleur 20.73 · abandons 0 ·  · 
+stock · paper · s1 · fini P21 · meilleur 24.45 · abandons 0 ·  · 
+stock · oldcon · s1 · fini P20 · meilleur 28.38 · abandons 0 ·  · 
+stock · giant · s1 · fini P22 · meilleur 62.89 · abandons 0 ·  · 
+stock · interc · s1 · fini P13 · meilleur 36.8 · abandons 0 ·  · 
+stock · rovalin · s1 · fini P15 · meilleur 47.27 · abandons 0 ·  · 
+stock · roads · s1 · fini P16 · meilleur 43.16 · abandons 0 ·  · 
+stock · roadl · s1 · fini P14 · meilleur 70.85 · abandons 0 ·  · 
+stock · vallon · s1 · fini P16 · meilleur 51.44 · abandons 0 ·  · 
+stock · bowl · s1 · fini P19 · meilleur 17.79 · abandons 0 ·  · 
+stock · desert · s1 · fini P21 · meilleur 56.15 · abandons 0 ·  · 
+stock · brique · s1 · fini P18 · meilleur 54.43 · abandons 0 ·  · 
+stock · mont · s1 · fini P15 · meilleur 94.06 · abandons 0 ·  · 
+stock · pont · s1 · fini P16 · meilleur 69.77 · abandons 0 ·  · 
+truck · short · s1 · fini P11 · meilleur 24.38 · abandons 0 ·  · 
+truck · inter · s1 · fini P17 · meilleur 36.64 · abandons 0 ·  · 
+truck · tri · s1 · fini P14 · meilleur 52.22 · abandons 0 ·  · 
+truck · dirt · s1 · fini P14 · meilleur 30.12 · abandons 0 ·  · 
+truck · eight · s1 · fini P13 · meilleur 53.61 · abandons 0 ·  · 
+truck · fnight · s1 · fini P17 · meilleur 22.75 · abandons 0 ·  · 
+truck · paper · s1 · fini P14 · meilleur 27.14 · abandons 0 ·  · 
+truck · interc · s1 · fini P16 · meilleur 40.8 · abandons 0 ·  · 
+truck · dirtlong · s1 · fini P17 · meilleur 33.76 · abandons 0 ·  · 
+truck · bowl · s1 · fini P18 · meilleur 19.53 · abandons 0 ·  · 
+truck · brique · s1 · fini P19 · meilleur 60.69 · abandons 0 ·  · 
+truck · dirt4 · s1 · fini P18 · meilleur 37.46 · abandons 0 ·  · 
+dirt · dirt · s1 · fini P14 · meilleur 24.6 · abandons 0 ·  · 
+dirt · dirtlong · s1 · fini P15 · meilleur 27.52 · abandons 0 ·  · 
+dirt · dirt3 · s1 · fini P11 · meilleur 16.98 · abandons 0 ·  · 
+dirt · dirt4 · s1 · fini P17 · meilleur 30.93 · abandons 0 ·  · 
+retro · short · s1 · fini P15 · meilleur 26.72 · abandons 0 ·  · 
+retro · inter · s1 · fini P16 · meilleur 39.54 · abandons 0 ·  · 
+retro · super · s1 · fini P30 · meilleur 59.45 · abandons 0 ·  · 
+40 courses · erreurs : 0 · non finies : 0
+
+=================== determinism.js (même graine = même course, après R16) ===================
+stock · short : identiques · durée 84.82 / 84.82 s
+stock · road : identiques · durée 137.62 / 137.62 s
+truck · dirt : identiques · durée 103.12 / 103.12 s
+gt · col : identiques · durée 131.88 / 131.88 s
+gp · riviera : identiques · durée 124.17 / 124.17 s
+kart · kart2 : identiques · durée 123.15 / 123.15 s
+proto · sarthe : identiques · durée 225.33 / 225.33 s
+rx · rx2 : identiques · durée 83.58 / 83.58 s
+derby · derbyarena : identiques · durée 115.12 / 115.12 s
+indy · super : identiques · durée 119.87 / 119.87 s
+10 identiques, 0 différentes
+
+=================== ai-bench.js ===================
+3. Même graine, deux fois (60 s)
+  gt:road : identiques
+  kart:kart2 : identiques
+  stock:inter : identiques
+  gp:riviera : identiques
+  stock:roval : identiques
+  5 identiques, 0 différentes
+Erreurs de page : 0 · 200 s
+
+=================== real-bench.js ===================
+| monster | Réaliste | 110 / 110 (-0 %) | 4.6 / 4.5 (+2 %) (0-80) | 41 / 40 (+1 %) (80-0) | 0.69 / 0.70 (-1 %) | 5400 / 5400 (+0 %) | 5.20 × 3.60 / 5.2 × 3.7 | acc 2 % |
+| freg | Arcade | 276 / 255 (+8 %) | 2.4 / 3.6 (-34 %) (0-100) | 13 / 30 (-56 %) (100-0) | 3.06 / 1.60 (+91 %) | 700 / 690 (+1 %) | 4.86 × 1.85 / 4.86 × 1.85 | g 91 % |
+| freg | Simulation | 275 / 255 (+8 %) | 2.5 / 3.6 (-31 %) (0-100) | 14 / 30 (-55 %) (100-0) | 3.01 / 1.60 (+88 %) | 700 / 690 (+1 %) | 4.86 × 1.85 / 4.86 × 1.85 | g 88 % |
+| freg | Réaliste | 255 / 255 (-0 %) | 3.7 / 3.6 (+2 %) (0-100) | 30 / 30 (+1 %) (100-0) | 1.59 / 1.60 (-1 %) | 690 / 690 (+0 %) | 4.86 × 1.85 / 4.86 × 1.85 | acc 2 % |
+Arcade : 22 discipline(s) avec un écart > 5 % : stock (g 63 %), truck (g 49 %), dirt (g 117 %), retro (g 72 %), hyper (g 70 %), late (g 79 %), sprint (g 89 %), indy (g 53 %), gt (g 75 %), gp (g 60 %), proto (g 72 %), kart (g 55 %), rx (g 92 %), fe (g 92 %), midget (g 95 %), legends (g 106 %), smod (g 76 %), drift (g 62 …
+Simulation : 22 discipline(s) avec un écart > 5 % : stock (g 61 %), truck (g 47 %), dirt (g 114 %), retro (g 69 %), hyper (g 67 %), late (g 77 %), sprint (g 86 %), indy (g 51 %), gt (g 72 %), gp (g 58 %), proto (g 70 %), kart (g 52 %), rx (g 89 %), fe (g 89 %), midget (g 92 %), legends (g 103 %), smod (g 73 %), drift ( …
+Réaliste : 0 discipline(s) avec un écart > 5 %
+Dimensions hors ±5 % : aucune
+
+=================== fiches.js (22 disciplines) ===================
+monster · dirtlong flag/local · rx1 flag/local
+freg · vallon standing/road
+Bilan : 313 points conformes, 9 écarts assumés, 0 à corriger · erreurs de page : 0
+
+=================== batterie-fe.js ===================
+Arcade     city      8 tours, 316 s · batterie à l'arrivée 2.8 / 4.5 / 6.6 % (plus basse / médiane / plus haute, 12 IA) · pannes 0 · lever de pied 527 s · sous plafond 1651 s
+Arcade     roads     9 tours, 346 s · batterie à l'arrivée 3.1 / 8.7 / 16.7 % (plus basse / médiane / plus haute, 15 IA) · pannes 0 · lever de pied 388 s · sous plafond 1651 s
+Arcade     rovalin   8 tours, 335 s · batterie à l'arrivée 4.9 / 6.9 / 10.8 % (plus basse / médiane / plus haute, 13 IA) · pannes 0 · lever de pied 167 s · sous plafond 1919 s
+Arcade     corniche  6 tours, 323 s · batterie à l'arrivée 3 / 4 / 8.3 % (plus basse / médiane / plus haute, 9 IA) · pannes 0 · lever de pied 164 s · sous plafond 1500 s
+Simulation city      8 tours, 323 s · batterie à l'arrivée 2.2 / 3.2 / 15.2 % (plus basse / médiane / plus haute, 15 IA) · pannes 0 · lever de pied 876 s · sous plafond 2276 s
+Simulation roads     9 tours, 350 s · batterie à l'arrivée 1 / 2.3 / 7.5 % (plus basse / médiane / plus haute, 14 IA) · pannes 0 · lever de pied 912 s · sous plafond 3627 s
+Simulation rovalin   8 tours, 359 s · batterie à l'arrivée 1.3 / 4.1 / 9.4 % (plus basse / médiane / plus haute, 18 IA) · pannes 0 · lever de pied 469 s · sous plafond 4283 s
+Simulation corniche  6 tours, 325 s · batterie à l'arrivée 2.5 / 4.3 / 7.3 % (plus basse / médiane / plus haute, 14 IA) · pannes 0 · lever de pied 298 s · sous plafond 2195 s
+Réaliste   city      8 tours, 423 s · batterie à l'arrivée 2.7 / 4.1 / 15.7 % (plus basse / médiane / plus haute, 17 IA) · pannes 0 · lever de pied 1431 s · sous plafond 2277 s
+Réaliste   roads     9 tours, 459 s · batterie à l'arrivée 1.9 / 3.3 / 10.6 % (plus basse / médiane / plus haute, 18 IA) · pannes 0 · lever de pied 1570 s · sous plafond 3217 s
+Réaliste   rovalin   8 tours, 453 s · batterie à l'arrivée 0.3 / 2.6 / 6.4 % (plus basse / médiane / plus haute, 17 IA) · pannes 0 · lever de pied 1053 s · sous plafond 4664 s
+Réaliste   corniche  6 tours, 417 s · batterie à l'arrivée 1.6 / 2.7 / 7.7 % (plus basse / médiane / plus haute, 19 IA) · pannes 0 · lever de pied 841 s · sous plafond 3202 s
+AUCUNE PANNE sur 12 courses
+
+=================== energie-fe.js ===================
+fe:city distance 1 graine 777 retard 6 % {"laps":8,"t":316,"state":"finished","coastBefore":457.1166666665796,"coast":734,"capVs":1980,"eMin":2,"eMax":10,"empty":0,"fin":11,"n":21} erreurs de page 0
+
+=================== strategie.js ===================
+gt:road {"laps":9,"t":479,"state":"finished","stints":2,"pits":19,"mist":5,"mk":{"lock":1,"late":3,"wide":1,"spin":0},"ai":{"dive":131,"xo":7,"block":25,"blockIn":6,"coast":0,"uc":7,"cover":1},"strat":{"two":4,"std":5,"save":2,"late":5,"early":3},"pitLog":38,"pitY":0,"fe":null,"fuelOut":0,"outs":0,"err":null}
+gp:riviera {"laps":9,"t":497,"state":"finished","stints":2,"pits":21,"mist":9,"mk":{"lock":3,"late":2,"wide":4,"spin":0},"ai":{"dive":496,"xo":5,"block":46,"blockIn":30,"coast":0,"uc":1,"cover":1},"strat":{"std":8,"two":4,"early":6,"late":1,"save":2},"pitLog":42,"pitY":0,"fe":null,"fuelOut":0,"outs":0,"err":null}
+fe:city {"laps":12,"t":464,"state":"finished","stints":2,"pits":21,"mist":12,"mk":{"lock":2,"late":2,"wide":6,"spin":2},"ai":{"dive":346,"xo":8,"block":39,"blockIn":23,"coast":771.2499999996272,"uc":8,"cover":5},"strat":{"std":8,"two":4,"early":6,"late":1,"save":2},"pitLog":42,"pitY":0,"fe":[4,19],"fuelOut":0,"outs":0, …
+erreurs de page 0 
+
+=================== weekend.js ===================
+A. Tableau des formats (22 disciplines, week-ends simulés)
+B. Week-end joué en pilote automatique (essais 1 tour, qualifications au format de la série, sprint, course raccourcie)
+C. Week-end simulé depuis le QG (boutons « Simuler »), rechargement
+D. Pénalité de grille et parc fermé (Grand Prix)
+TOUT PASSE · 711 s
+
+=================== pilote.js ===================
+A. Carrières de 5 saisons simulées (pilote fort qui monte, pilote moyen qui reste)
+B. Migration des 5 sauvegardes de test (v3 et v4 → version actuelle)
+TOUT PASSE · 265 s
+
+=================== recit.js ===================
+A. Carrières de karting simulées : chaque scène de l'acte 1 au moins une fois
+B. Migration : histoires en cours → carrières, choix gardés
+C. Jalons dans une autre catégorie (GT)
+D. Accueil : porte CARRIÈRE, plus de hub Histoire
+TOUT PASSE · 219 s
+
+=================== story.js ===================
+  2560×1080 ask : dans l'écran, sans débordement, texte 22 px
+  2560×1080 bilan : dans l'écran, sans débordement, texte 15 px
+Tout est bon · 108 s
+
+=================== standings.js ===================
+ok    30 voitures en course (30)
+ok    1080p : les 30 pilotes affichés sans resserrement (30 rangées, 0 séparateurs)
+ok    1080p : aucun chevauchement ni texte rogné
+ok    1080p : tour dans l'écran (bas 817 / 1080)
+ok    place de départ connue pour les 30 voitures
+ok    meilleurs tours et secteurs chronométrés (30 / 30)
+ok    coût ramené à l'image < 0,2 ms (0.0567 ms)
+ok    touche G : intervalle (« ÉCART AU LEADER⤢ » → « INTERVALLE⤢ »)
+ok    relative : ≤ 3 devant, ≤ 3 derrière, dans l'ordre de la piste
+ok    plein écran : meilleur tour / secteur en violet (rgb(199, 125, 255))
+ok    Tab maintenu : classement plein écran, 30 lignes
+ok    plein écran : tout tient dans l'écran sans rognure
+ok    Tab relâché : plein écran fermé
+ok    préréglage std : 30 rangées, sans chevauchement, dans l'écran
+ok    préréglage ess : 7 rangées, sans chevauchement, dans l'écran
+ok    préréglage tv : 30 rangées, sans chevauchement, dans l'écran
+ok    préréglage oval : 30 rangées, sans chevauchement, dans l'écran
+ok    préréglage full : 30 rangées, sans chevauchement, dans l'écran
+ok    1080p : aucune erreur de page
+ok    720p : resserré (24 rangées), podium et joueur présents
+ok    720p : sans chevauchement, dans l'écran
+ok    compact : 7 rangées, podium et joueur présents
+ok    720p : aucune erreur de page
+ok    téléphone : 5 rangées, joueur présent, sans chevauchement
+ok    téléphone : aucune erreur de page
+ok    sélection des rangées : 51968 cas, 0 en défaut
+Tous les contrôles passent
+
+=================== mfd.js ===================
+ok    zones d'aileron mobile : 3
+ok    aileron ouvert pendant la course (IA 1110, joueur 0 relevés)
+ok    aileron ouvert seulement en zone, après détection < 1 s, dès le tour 3
+ok    hybride : batterie dans [0, 100], l'IA équilibre et dépasse (et récupère si la batterie passe sous 12 %) [0,18239,8161]
+ok    mode moteur : puissance plus rapide et plus gourmand, préservation l'inverse
+ok    mélange : pauvre −15 % de carburant, riche +12 %
+ok    hybride : dépassement pousse plus, récupération et batterie vide moins
+ok    plans A/B/C : 3 plans, A a le moins d'arrêts
+ok    arrêt maintenant : 16.4 s perdues, ressortie P12 (P7 avant)
+ok    Grand Prix : aucune erreur de page
+ok    U : écran multifonction ouvert (1 · STRATÉGIE2 · MOTEUR3 · VOITURE4 · RADIO)
+ok    clavier : les 11 lignes se règlent avec J / L
+ok    O : page suivante, après la page 3 (4 · RADIO)
+ok    U : fermé
+ok    L3 bref : ouvre puis ferme l'écran multifonction
+ok    croix ← : ne dirige pas quand l'écran est ouvert, dirige quand il est fermé
+ok    RB / LB : page suivante / précédente
+ok    L3 maintenu : classement plein écran (et pas l'écran multifonction)
+ok    pause : l'écran multifonction se ferme
+ok    page 4 · RADIO : L pose la question choisie à l'ingénieur (R3) ["qTyres:post","qTyres:show"]
+ok    clavier / manette : aucune erreur de page
+ok    Formule électrique : mode attaque déclenché depuis l'écran
+ok    Formule électrique : aucune erreur de page
+ok    anglais : en-têtes traduits, aucune clé manquante
+ok    Stock-car : aucune erreur de page
+Tous les contrôles passent
+
+=================== radio.js ===================
+ok    #1 aucune erreur
+ok    #1 aucune voix par-dessus une autre (36 dites, 5 coupées par une priorité 3)
+ok    #1 aucun message affiché par-dessus un autre
+ok    #1 seule une priorité 3 coupe un message de priorité plus basse
+ok    #1 aucune fausse annonce (29 vérifiées)
+ok    #1 niveau de bavardage respecté
+ok    #1 français : voix fr-FR
+ok    #1 l'observateur parle (16 appels)
+ok    #2 aucune erreur
+ok    #2 aucune voix par-dessus une autre (44 dites, 6 coupées par une priorité 3)
+ok    #2 aucun message affiché par-dessus un autre
+ok    #2 seule une priorité 3 coupe un message de priorité plus basse
+ok    #2 aucune fausse annonce (35 vérifiées)
+ok    #2 niveau de bavardage respecté
+ok    #2 anglais : textes traduits, voix en-US
+ok    #2 écart annoncé à chaque tour (3)
+ok    #2 l'observateur parle (18 appels)
+ok    #3 aucune erreur
+ok    #3 aucune voix par-dessus une autre (63 dites, 10 coupées par une priorité 3)
+ok    #3 aucun message affiché par-dessus un autre
+ok    #3 seule une priorité 3 coupe un message de priorité plus basse
+ok    #3 aucune fausse annonce (57 vérifiées)
+ok    #3 niveau de bavardage respecté
+ok    #3 français : voix fr-FR
+ok    #3 fenêtre d'arrêt et « box » annoncés
+ok    #4 aucune erreur
+ok    #4 aucune voix par-dessus une autre (37 dites, 4 coupées par une priorité 3)
+ok    #4 aucun message affiché par-dessus un autre
+ok    #4 seule une priorité 3 coupe un message de priorité plus basse
+ok    #4 aucune fausse annonce (27 vérifiées)
+ok    #4 niveau de bavardage respecté
+ok    #4 anglais : textes traduits, voix en-US
+ok    #5 aucune erreur
+ok    #5 aucune voix par-dessus une autre (35 dites, 4 coupées par une priorité 3)
+ok    #5 aucun message affiché par-dessus un autre
+ok    #5 seule une priorité 3 coupe un message de priorité plus basse
+ok    #5 aucune fausse annonce (28 vérifiées)
+ok    #5 niveau de bavardage respecté
+ok    #5 anglais : textes traduits, voix en-US
+ok    #6 aucune erreur
+ok    #6 aucune voix par-dessus une autre (40 dites, 7 coupées par une priorité 3)
+ok    #6 aucun message affiché par-dessus un autre
+ok    #6 seule une priorité 3 coupe un message de priorité plus basse
+ok    #6 aucune fausse annonce (35 vérifiées)
+ok    #6 niveau de bavardage respecté
+ok    #6 anglais : textes traduits, voix en-US
+ok    #7 aucune erreur
+ok    #7 aucune voix par-dessus une autre (17 dites, 1 coupées par une priorité 3)
+ok    #7 aucun message affiché par-dessus un autre
+ok    #7 seule une priorité 3 coupe un message de priorité plus basse
+ok    #7 aucune fausse annonce (12 vérifiées)
+ok    #7 niveau de bavardage respecté
+ok    #7 silencieux : la radio ne dit que les réponses
+ok    #7 anglais : textes traduits, voix en-US
+ok    #8 aucune erreur
+ok    #8 aucune voix par-dessus une autre (68 dites, 10 coupées par une priorité 3)
+ok    #8 aucun message affiché par-dessus un autre
+ok    #8 seule une priorité 3 coupe un message de priorité plus basse
+ok    #8 aucune fausse annonce (62 vérifiées)
+ok    #8 niveau de bavardage respecté
+ok    #8 français : voix fr-FR
+ok    #8 drapeau bleu annoncé (14)
+ok    #8 voiture arrêtée devant annoncée (7, voiture 3)
+ok    #8 l'observateur parle (19 appels)
+ok    #9 aucune erreur
+ok    #9 aucune voix par-dessus une autre (43 dites, 5 coupées par une priorité 3)
+ok    #9 aucun message affiché par-dessus un autre
+ok    #9 seule une priorité 3 coupe un message de priorité plus basse
+ok    #9 aucune fausse annonce (31 vérifiées)
+ok    #9 niveau de bavardage respecté
+ok    #9 français : voix fr-FR
+ok    #10 aucune erreur
+ok    #10 aucune voix par-dessus une autre (26 dites, 4 coupées par une priorité 3)
+ok    #10 aucun message affiché par-dessus un autre
+ok    #10 seule une priorité 3 coupe un message de priorité plus basse
+ok    #10 aucune fausse annonce (19 vérifiées)
+ok    #10 niveau de bavardage respecté
+ok    #10 français : voix fr-FR
+Tous les contrôles passent
+
+=================== tele.js (après R16) ===================
+A. Avant-course (fr)
+  Stock-car (ovale) (short, départ rolling) : fly → wx → grid → eng · 21.5 s au plus · grille immobile, chrono arrêté, puis départ (t 3.3 s)
+    passée d'un appui : Entrée (432 ms) · bouton A (432 ms) · toucher (166 ms)
+  GT (départ arrêté) (ring, départ standing) : fly → wx → grid → me · 20.5 s au plus · grille immobile, chrono arrêté, puis départ (t 3.583 s)
+    passée d'un appui : Entrée (247 ms) · bouton A (390 ms) · toucher (173 ms)
+  Karting (kart1, départ single) : fly → wx → grid → me · 20.5 s au plus · grille immobile, chrono arrêté, puis départ (t 3.567 s)
+    passée d'un appui : Entrée (235 ms) · bouton A (228 ms) · toucher (183 ms)
+B. Habillage en course
+  Stock-car (ovale) · 1280 : 480 relevés, bandeau visible 120 fois, sur la colonne ou la fenêtre relative : 0 · bandeaux : bat ×85, pen ×13, fl ×22 · colonne mise en avant : 106 relevés
+  Stock-car (ovale) · 844 : 480 relevés, bandeau visible 137 fois, sur la colonne ou la fenêtre relative : 0 · bandeaux : bat ×89, pen ×13, fl ×35 · colonne mise en avant : 36 relevés
+  GT (départ arrêté) · 1280 : 480 relevés, bandeau visible 127 fois, sur la colonne ou la fenêtre relative : 0 · bandeaux : bat ×102, pen ×13, fl ×12 · colonne mise en avant : 123 relevés
+  GT (départ arrêté) · 844 : 480 relevés, bandeau visible 128 fois, sur la colonne ou la fenêtre relative : 0 · bandeaux : bat ×104, pen ×13, fl ×11 · colonne mise en avant : 90 relevés
+  Karting · 1280 : 480 relevés, bandeau visible 146 fois, sur la colonne ou la fenêtre relative : 0 · bandeaux : bat ×100, fl ×33, pen ×13 · colonne mise en avant : 124 relevés
+  Karting · 844 : 480 relevés, bandeau visible 143 fois, sur la colonne ou la fenêtre relative : 0 · bandeaux : bat ×93, fl ×37, pen ×13 · colonne mise en avant : 87 relevés
+C. Caméra télé, chrono d'arrêt
+  Stock-car (ovale) : caméra 0 → neutralisation : caméra télé (4) → drapeau vert après 47 s : caméra 0
+  Stock-car (ovale) : « Toujours » : caméra télé (4), voiture filmée la bagarre ou la tête (pilote automatique), puis retour à la caméra 0
+  Stock-car (ovale) : chrono d'arrêt « ARRÊT AU STAND2,8 s », hors de la colonne et de la fenêtre relative, retiré après l'arrêt
+TOUT PASSE · 748 s
+
+=================== podium.js ===================
+A. Célébrations d'arrivée et résultats (fr)
+B. Gel d'image : de la grille aux 8 premières secondes de course (préparation de la célébration) et à l'arrivée (temps réel, 960 × 540)
+C. Résultats d'une manche de carrière (stock-car, championnat déjà entamé)
+TOUT PASSE · 520 s
+
+=================== temps-forts.js (après R16) ===================
+A. Temps forts et résumé sur 10 courses (erreurs de l'IA fréquentes)
+  Grand Prix             20 voitures · course enregistrée 152.6 s · temps forts : start 1, pass 117, lead 1, contact 2, crash 2, fl 1, finish 1 · résumé 59.3 s en 8 extraits (2 au ralenti)
+                         accidents montrés 2/2 · changements en tête montrés 1/1 · mémoire du replay 1.85 Mo (plafond 15.4 Mo pour 30 voitures) · 28 s
+  Stock-car              16 voitures · course enregistrée 220.9 s · temps forts : start 1, lead 4, pass 99, fl 1, crash 1, finish 1 · résumé 49.8 s en 4 extraits (1 au ralenti)
+                         accidents montrés 1/1 · changements en tête montrés 4/4 · mémoire du replay 2.47 Mo (plafond 15.4 Mo pour 30 voitures) · 28 s
+  Monoplaces d'ovale     30 voitures · course enregistrée 164.5 s · temps forts : start 1, pass 274, lead 6, contact 12, crash 3, finish 1, close 2, fl 1 · résumé 56.2 s en 7 extraits (1 au ralenti)
+                         accidents montrés 30/30 · changements en tête montrés 6/6 · mémoire du replay 1.85 Mo (plafond 15.4 Mo pour 30 voitures) · 38 s
+  Karting                22 voitures · course enregistrée 140 s · temps forts : start 1, pass 145, lead 4, fl 1, finish 1, close 1 · résumé 45 s en 8 extraits (0 au ralenti)
+                         accidents montrés 0/0 · changements en tête montrés 4/4 · mémoire du replay 1.85 Mo (plafond 15.4 Mo pour 30 voitures) · 29 s
+  Terre (sprint cars)    16 voitures · course enregistrée 179.9 s · temps forts : start 1, lead 4, pass 44, fl 1, finish 1 · résumé 44.6 s en 4 extraits (0 au ralenti)
+                         accidents montrés 0/0 · changements en tête montrés 4/4 · mémoire du replay 1.85 Mo (plafond 15.4 Mo pour 30 voitures) · 27 s
+  Camions                16 voitures · course enregistrée 189.6 s · temps forts : start 1, lead 5, pass 77, contact 2, finish 1, fl 1 · résumé 44.8 s en 4 extraits (0 au ralenti)
+                         accidents montrés 0/0 · changements en tête montrés 5/5 · mémoire du replay 2.47 Mo (plafond 15.4 Mo pour 30 voitures) · 29 s
+  GT                     20 voitures · course enregistrée 176.3 s · temps forts : start 1, pass 133, lead 1, contact 2, crash 1, fl 1, finish 1 · résumé 50.7 s en 8 extraits (1 au ralenti)
+                         accidents montrés 2/2 · changements en tête montrés 1/1 · mémoire du replay 1.85 Mo (plafond 15.4 Mo pour 30 voitures) · 31 s
+  Derby                  18 voitures · course enregistrée 94 s · temps forts : start 1, contact 70, pass 214, lead 9, crash 5, finish 1 · résumé 55.1 s en 6 extraits (0 au ralenti)
+                         accidents montrés 11/11 · changements en tête montrés 9/9 · mémoire du replay 1.24 Mo (plafond 15.4 Mo pour 30 voitures) · 21 s
+  Tondeuses              16 voitures · course enregistrée 65.9 s · temps forts : start 1, pass 46, fl 1, finish 1, close 1 · résumé 44.9 s en 4 extraits (0 au ralenti)
+                         accidents montrés 0/0 · changements en tête montrés 0/0 · mémoire du replay 1.24 Mo (plafond 15.4 Mo pour 30 voitures) · 17 s
+  Monster trucks         12 voitures · course enregistrée 90.4 s · temps forts : start 1, pass 63, lead 5, contact 3, crash 1, finish 1, fl 1, close 1 · résumé 54.1 s en 5 extraits (1 au ralenti)
+                         accidents montrés 4/4 · changements en tête montrés 5/5 · mémoire du replay 1.24 Mo (plafond 15.4 Mo pour 30 voitures) · 18 s
+  10/10 courses : tous les accidents et changements en tête sont dans le résumé · temps forts gardés au plus : 300 (plafond 300)
+B. Résumé depuis l'écran de résultats, temps fort de la liste, mode photo
+  carte des résultats : « ▶ RÉSUMÉ · 50 s » · 5 temps forts : « 0:01.5Changement en tête#23 Hollis sur #3 Dalton » « 0:08.1Changement en tête#3 Dalton sur #23 Hollis » « 0:11.5Dépassement#24 Toi sur #19 Navarro » « 1:30.2Accident#19 Navarro » « 2:54.2Victoire#21 Sutter »
+  résumé joué : 4/4 extraits en 44.1 s de jeu · bandeaux : « RÉSUMÉ · 1/4CHANGEMENT EN TÊTET1 23 Hollis ▸ 3 Dalton » « RÉSUMÉ · 2/4DÉPASSEMENT · P13T2 24 Toi sur 22 Marchetti » « RÉSUMÉ · 3/4 · ralentiACCIDENTT4 19 Navarro » « RÉSUMÉ · 4/4VICTOIRE21 Sutter »
+  mode photo depuis le résumé : voiture #24
+  Échap : mode photo fermé, puis résumé fermé, retour aux résultats
+  ligne « lead » : replay complet ouvert à 29.38 s (le temps fort moins sa fenêtre)
+C. Mémoire du replay
+  40 voitures, 30 min enregistrées (15 images/s) : 1 min → 0.82 Mo (tampon 1 min, début à 0 min) · 5 min → 4.12 Mo (tampon 5 min, début à 0 min) · 10 min → 8.24 Mo (tampon 10 min, début à 0 min) · 15 min → 12.36 Mo (tampon 15 min, début à 0 min) · 20 min → 15.66 Mo (tampon 19 min, début à 1 min) · 25 min → 15.66 Mo (ta …
+  plafond 15.66 Mo (19 min × 40 voitures × 6 valeurs × 4 octets ; 25 min au plus, et 16 Mo au plus depuis R15) · enregistrement des 30 min : 69 ms · tas JS 117.3 Mo
+D. Ralenti instantané sous neutralisation (stock-car, ovale court, accident provoqué)
+  proposition : « RALENTIAccident · #21T · REVOIR » (drapeau yellow, voiture #21)
+  T (clavier) : ralenti ouvert (vitesse 0.5×, 1 extrait) · fini seul en 12.2 s · course figée pendant : oui · état des voitures identique après : oui (5356 valeurs) · rétroviseur inchangé : oui
+  bouton Vue (manette) : ralenti ouvert (vitesse 0.5×, 1 extrait) · fini seul en 12.2 s · course figée pendant : oui · état des voitures identique après : oui (5356 valeurs) · rétroviseur inchangé : oui
+  deux courses sans ralenti, même graine : arrivée identique · avec le ralenti : identique
+    sans : 14:326.292 23:328.710 22:330.082 20:330.632 18:332.743 3:334.334 …
+    sans : 14:326.292 23:328.710 22:330.082 20:330.632 18:332.743 3:334.334 …
+    T    : 14:326.292 23:328.710 22:330.082 20:330.632 18:332.743 3:334.334 …
+    Vue  : 14:326.292 23:328.710 22:330.082 20:330.632 18:332.743 3:334.334 …
+TOUT PASSE · 440 s
+
+=================== garage.js ===================
+A. Garage 3D
+B. Codes de livrée
+C. Collection
+D. Règlement en course
+E. Une livrée ne change pas les performances (même course, même graine)
+TOUT PASSE · 72 s
+
+=================== save-migration.js ===================
+carriere.json   ok · 1 carrière(s) · dc {"team":1,"years":2,"recog":34,"legacy":{"owner":null,"mgr":false,"story":"","from":3}}
+histoire.json   ok · 1 carrière(s) · dc {"team":1,"years":2,"recog":35,"legacy":{"owner":null,"mgr":false,"story":"hmxmav7aae8a9","from":4}}
+manager.json    ok · 1 carrière(s) · dc {"team":1,"years":2,"recog":35,"legacy":{"owner":null,"mgr":true,"story":"","from":3}}
+patron.json     ok · 1 carrière(s) · dc {"team":1,"years":2,"recog":35,"legacy":{"owner":{"name":"Equipe Test","since":4,"mate":3},"mgr":false,"story":"","from":3}}
+reglages.json   ok · 0 carrière(s) 
+toutes les sauvegardes passent
+
+=================== project-check.js ===================
+51 circuits · 204000 points · écarts : 0 · temps moyen 5.729 → 1.600 µs (× 3.58)
+
+=================== nav.js --lang=fr ===================
+A. Clavier seul (fr)
+  accueil : focus sur « Continuer », contour visible, rappel « ↑ ↓ ← → Se déplacer Entrée Choisir »
+  tuiles ouvertes au clavier puis refermées par Échap : Story ↩ · Quick ↩ · TT ↩ · Chal ↩ · Gar ↩ · Settings ↩ · Editor ↩
+  réglages : Affichage (17) · Commandes (11) · Son (12) · Graphismes (14) · Aides (11) · Accessibilité (3) · option « Rouge-vert » choisie à l'Entrée
+  course rapide : lancée à l'Entrée, avant-course passée à l'Entrée, pause à Échap, abandon (2 × Entrée), résultats, Échap → course rapide
+  QG : Prochain week-end → Calendrier → Développement → Contrat → Messages → Classements → Statistiques (E), Q recule · Contrat : 5 / 5 sous-onglets aux flèches
+B. Manette simulée (fr)
+  rappel : « ✚ Se déplacer A Choisir B Retour » · focus #tCont
+  QG : RB next → cal → car, LB → cal
+TOUT PASSE · 86 s
+
+=================== nav.js --lang=en ===================
+A. Clavier seul (en)
+  accueil : focus sur « Continuer », contour visible, rappel « ↑ ↓ ← → Move Enter Select »
+  tuiles ouvertes au clavier puis refermées par Échap : Story ↩ · Quick ↩ · TT ↩ · Chal ↩ · Gar ↩ · Settings ↩ · Editor ↩
+  réglages : Display (17) · Controls (11) · Sound (12) · Graphics (14) · Assists (11) · Accessibility (3) · option « Red-green » choisie à l'Entrée
+  course rapide : lancée à l'Entrée, avant-course passée à l'Entrée, pause à Échap, abandon (2 × Entrée), résultats, Échap → course rapide
+  QG : Next weekend → Calendar → Development → Contract → Messages → Standings → Statistics (E), Q recule · Contrat : 5 / 5 sous-onglets aux flèches
+B. Manette simulée (en)
+  rappel : « ✚ Move A Select B Back » · focus #tCont
+  QG : RB next → cal → car, LB → cal
+TOUT PASSE · 86 s
+
+=================== ui.js --lang=fr (souris) ===================
+Clics : 425 · chemins en erreur : 0 · boutons sans nom : 0
+
+=================== ui.js --lang=en (souris, textes sans traduction) ===================
+Clics : 435 · chemins en erreur : 0 · boutons sans nom : 0
+Textes sans traduction : 26
+SANS TRADUCTION "DRS" ← accueil
+SANS TRADUCTION "Simulation" ← #tCont~1
+SANS TRADUCTION "Paint 7" ← #tQuick~1 > Edit~1
+SANS TRADUCTION "Paint 8" ← #tQuick~1 > Edit~1
+SANS TRADUCTION "Paint 9" ← #tQuick~1 > Edit~1
+SANS TRADUCTION "Paint 10" ← #tQuick~1 > Edit~1
+SANS TRADUCTION "Paint 11" ← #tQuick~1 > Edit~1
+SANS TRADUCTION "Paint 12" ← #tQuick~1 > Edit~1
+SANS TRADUCTION "Gold: best lap under 32.7 s · Silver: under 33.9 s · Bronze: under 35.5 s." ← #tChal~1 > Open ▸~1
+SANS TRADUCTION "Locked: First chequered flag" ← #tGar~1 > Fade~1
+SANS TRADUCTION "Locked: Winner" ← #tGar~1 > Flames~1
+SANS TRADUCTION "Locked: Rain master" ← #tGar~1 > Lightning~1
+SANS TRADUCTION "Locked: Podium regular" ← #tGar~1 > Chevrons~1
+SANS TRADUCTION "Locked: Five wins" ← #tGar~1 > Checkered~1
+SANS TRADUCTION "Locked: Moving up" ← #tGar~1 > Side panels~1
+SANS TRADUCTION "Locked: Gold medal" ← #tGar~1 > Retro~1
+SANS TRADUCTION "Locked: Collector" ← #tGar~1 > Stencil~1
+SANS TRADUCTION "Locked: Complete driver" ← #tGar~1 > Rounded~1
+SANS TRADUCTION "Locked: A licence" ← #tGar~1 > Block~1
+SANS TRADUCTION "Français" ← #tSettings~1
+SANS TRADUCTION "English" ← #tSettings~1
+SANS TRADUCTION "mph" ← #tSettings~1
+SANS TRADUCTION "BRV" ← #tSettings~1 > Edit ▸~1
+SANS TRADUCTION "LAU" ← #tSettings~1 > Edit ▸~1
+SANS TRADUCTION "MOR" ← #tSettings~1 > Edit ▸~1
+SANS TRADUCTION "Road course 1" ← #tEditor~1 > TRY IT~1
+
+=================== ui.js --mobile=1 (téléphone, appuis tactiles) ===================
+Clics : 274 · chemins en erreur : 0 · boutons sans nom : 0
+
+=================== contexte.js --levels=1,2 (perte du contexte WebGL, après R16) ===================
+gp:road niveau 1 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · 4,5 s plus tard 0.00 (0.00 %) · message oui · pause oui · reprise t=9.1 s → ok
+stock:short niveau 1 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · 4,5 s plus tard 0.00 (0.00 %) · message oui · pause oui · reprise t=9.1 s → ok
+fe:city niveau 1 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · 4,5 s plus tard 0.00 (0.00 %) · message oui · pause oui · reprise t=9.1 s → ok
+kart:kart1 niveau 1 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · 4,5 s plus tard 0.00 (0.00 %) · message oui · pause oui · reprise t=9.1 s → ok
+gp:road niveau 2 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · 4,5 s plus tard 0.00 (0.00 %) · message oui · pause oui · reprise t=9.1 s → ok
+stock:short niveau 2 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · 4,5 s plus tard 0.00 (0.00 %) · message oui · pause oui · reprise t=9.1 s → ok
+fe:city niveau 2 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · 4,5 s plus tard 0.00 (0.00 %) · message oui · pause oui · reprise t=9.1 s → ok
+kart:kart1 niveau 2 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · 4,5 s plus tard 0.00 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+TOUT PASSE sur 8
+
+=================== contexte.js --levels=3,4 (après R16) ===================
+gp:road niveau 3 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · 4,5 s plus tard 0.00 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+stock:short niveau 3 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · 4,5 s plus tard 0.00 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+fe:city niveau 3 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · 4,5 s plus tard 0.00 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+kart:kart1 niveau 3 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · 4,5 s plus tard 0.00 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+gp:road niveau 4 · bruit 0.00 (0.00 %) · après restauration 0.01 (0.00 %) · 4,5 s plus tard 0.01 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+stock:short niveau 4 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · 4,5 s plus tard 0.00 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+fe:city niveau 4 · bruit 0.00 (0.00 %) · après restauration 0.01 (0.00 %) · 4,5 s plus tard 0.01 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+kart:kart1 niveau 4 · bruit 0.00 (0.00 %) · après restauration 0.00 (0.00 %) · 4,5 s plus tard 0.00 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+TOUT PASSE sur 8
+
+=================== contexte.js --levels=5,6 (après R16) ===================
+gp:road niveau 5 · bruit 0.00 (0.00 %) · après restauration 0.01 (0.00 %) · 4,5 s plus tard 0.01 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+stock:short niveau 5 · bruit 0.00 (0.00 %) · après restauration 0.01 (0.00 %) · 4,5 s plus tard 0.01 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+fe:city niveau 5 · bruit 0.00 (0.00 %) · après restauration 0.01 (0.00 %) · 4,5 s plus tard 0.01 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+kart:kart1 niveau 5 · bruit 0.00 (0.00 %) · après restauration 0.01 (0.00 %) · 4,5 s plus tard 0.01 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+gp:road niveau 6 · bruit 0.00 (0.00 %) · après restauration 0.02 (0.00 %) · 4,5 s plus tard 0.02 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+stock:short niveau 6 · bruit 0.00 (0.00 %) · après restauration 0.09 (0.00 %) · 4,5 s plus tard 0.09 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+fe:city niveau 6 · bruit 0.00 (0.00 %) · après restauration 0.01 (0.00 %) · 4,5 s plus tard 0.01 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+kart:kart1 niveau 6 · bruit 0.00 (0.00 %) · après restauration 0.01 (0.00 %) · 4,5 s plus tard 0.01 (0.00 %) · message oui · pause oui · reprise t=9.2 s → ok
+TOUT PASSE sur 8
+
+=================== rendu.js --budget --cars=30 ===================
+gp     road    L1 appels   98 (max 98) triangles    62567 CPU 7.2 ms mémoire GPU 28.3 Mo (textures 20.7, tampons 0, écran 7.6) aniso 1 30 voitures f1 DANS LE BUDGET  
+stock  short   L1 appels   95 (max 105) triangles    47767 CPU 4.4 ms mémoire GPU 28.5 Mo (textures 20.9, tampons 0, écran 7.6) aniso 1 30 voitures stock DANS LE BUDGET  
+proto  roadl   L1 appels   90 (max 100) triangles    64937 CPU 4.3 ms mémoire GPU 28.3 Mo (textures 20.7, tampons 0, écran 7.6) aniso 1 30 voitures proto DANS LE BUDGET  
+indy   super   L1 appels   89 (max 90) triangles    61733 CPU 4.4 ms mémoire GPU 28.3 Mo (textures 20.7, tampons 0, écran 7.6) aniso 1 30 voitures indy DANS LE BUDGET  
+gp     road    L2 appels  103 (max 104) triangles    80373 CPU 5 ms mémoire GPU 34.2 Mo (textures 20.7, tampons 0, écran 13.5) aniso 2 30 voitures f1 DANS LE BUDGET  
+stock  short   L2 appels  103 (max 113) triangles    61509 CPU 4.9 ms mémoire GPU 34.4 Mo (textures 20.9, tampons 0, écran 13.5) aniso 2 30 voitures stock DANS LE BUDGET  
+proto  roadl   L2 appels   95 (max 105) triangles    72810 CPU 4.7 ms mémoire GPU 34.2 Mo (textures 20.7, tampons 0, écran 13.5) aniso 2 30 voitures proto DANS LE BUDGET  
+indy   super   L2 appels   93 (max 94) triangles    83413 CPU 4 ms mémoire GPU 34.2 Mo (textures 20.7, tampons 0, écran 13.5) aniso 2 30 voitures indy DANS LE BUDGET  
+gp     road    L3 appels  131 (max 132) triangles   208167 CPU 5.8 ms mémoire GPU 47.2 Mo (textures 26.1, tampons 0, écran 21.1) aniso 4 30 voitures f1 DANS LE BUDGET  
+stock  short   L3 appels  146 (max 156) triangles   130268 CPU 6.7 ms mémoire GPU 47.4 Mo (textures 26.3, tampons 0, écran 21.1) aniso 4 30 voitures stock DANS LE BUDGET  
+proto  roadl   L3 appels  124 (max 134) triangles   207969 CPU 8.3 ms mémoire GPU 47.3 Mo (textures 26.2, tampons 0, écran 21.1) aniso 4 30 voitures proto DANS LE BUDGET  
+indy   super   L3 appels  115 (max 116) triangles   224881 CPU 4.3 ms mémoire GPU 47.3 Mo (textures 26.2, tampons 0, écran 21.1) aniso 4 30 voitures indy DANS LE BUDGET  
+gp     road    L4 appels  156 (max 157) triangles   510769 CPU 6 ms mémoire GPU 64.7 Mo (textures 42.1, tampons 1.5, écran 21.1) aniso 8 30 voitures f1 DANS LE BUDGET  
+stock  short   L4 appels  169 (max 179) triangles   248500 CPU 4.9 ms mémoire GPU 64.9 Mo (textures 42.3, tampons 1.5, écran 21.1) aniso 8 30 voitures stock DANS LE BUDGET  
+proto  roadl   L4 appels  146 (max 156) triangles   453350 CPU 5.4 ms mémoire GPU 64.7 Mo (textures 42.1, tampons 1.5, écran 21.1) aniso 8 30 voitures proto DANS LE BUDGET  
+indy   super   L4 appels  138 (max 139) triangles   460223 CPU 5.2 ms mémoire GPU 64.7 Mo (textures 42.1, tampons 1.5, écran 21.1) aniso 8 30 voitures indy DANS LE BUDGET  
+gp     road    L5 appels  186 (max 187) triangles  1155122 CPU 7.2 ms mémoire GPU 100.1 Mo (textures 77.5, tampons 1.5, écran 21.1) aniso 16 30 voitures f1 DANS LE BUDGET  
+stock  short   L5 appels  225 (max 235) triangles   632497 CPU 6.4 ms mémoire GPU 100.3 Mo (textures 77.7, tampons 1.5, écran 21.1) aniso 16 30 voitures stock DANS LE BUDGET  
+proto  roadl   L5 appels  202 (max 212) triangles  1084596 CPU 6.1 ms mémoire GPU 100.2 Mo (textures 77.6, tampons 1.5, écran 21.1) aniso 16 30 voitures proto DANS LE BUDGET  
+indy   super   L5 appels  199 (max 199) triangles  1048730 CPU 6 ms mémoire GPU 100.2 Mo (textures 77.6, tampons 1.5, écran 21.1) aniso 16 30 voitures indy DANS LE BUDGET  
+gp     road    L6 appels  370 (max 461) triangles  1620625 CPU 21.6 ms mémoire GPU 341.3 Mo (textures 197, tampons 96.8, écran 47.5) aniso 16 30 voitures f1 DANS LE BUDGET  
+stock  short   L6 appels  394 (max 475) triangles   831978 CPU 19.9 ms mémoire GPU 341.2 Mo (textures 197, tampons 96.8, écran 47.5) aniso 16 30 voitures stock DANS LE BUDGET  
+proto  roadl   L6 appels  390 (max 453) triangles  1542608 CPU 18.1 ms mémoire GPU 341.3 Mo (textures 197, tampons 96.8, écran 47.5) aniso 16 30 voitures proto DANS LE BUDGET  
+indy   super   L6 appels  387 (max 448) triangles  1394629 CPU 12.2 ms mémoire GPU 341.3 Mo (textures 197, tampons 96.8, écran 47.5) aniso 16 30 voitures indy DANS LE BUDGET  
+
+=================== memoire.js (60 min) ===================
+ 60 min · tas 21.5 Mo · replay 15.4 Mo, 24.1 min gardées · temps forts 139 · pénalités 0 · géométries 212 · textures 35 · programmes 33 · course green, 60.2 min, tour 38
+croissance du tas de 30 à 60 min : -0.2 Mo (seuil 3 Mo) · replay 15.4 Mo pour un plafond de 15.4 Mo
+MÉMOIRE BORNÉE
+
+=================== disciplines.js (captures) ===================
+stock   short       green t=10.1 s     P15/16 ok
+truck   short       green t=10.1 s     P15/16 ok
+dirt    dirt        green t=10.1 s     P15/16 ok
+retro   short       green t=10.1 s     P15/16 ok
+hyper   road        green t=10.1 s     P19/20 ok
+late    short       green t=10.1 s     P15/16 ok
+sprint  dirt        green t=10.1 s     P15/16 ok
+indy    inter       green t=10.1 s     P21/22 ok
+gt      road        green t=10.1 s     P20/20 ok
+gp      road        green t=10.1 s     P19/20 ok
+proto   road        green t=10.1 s     P19/20 ok
+kart    kart1       green t=10.1 s     P20/22 ok
+rx      rx1         green t=10.1 s     P6/6 ok
+fe      urbain      green t=10.1 s     P22/22 ok
+midget  dirt        green t=10.1 s     P15/16 ok
+legends short       green t=10.1 s     P15/16 ok
+smod    short       green t=10.1 s     P16/16 ok
+drift   roads       green t=10.1 s     P1/2 ok
+derby   eight       green t=10.1 s     P1/18 ok
+mower   lawn        green t=10.1 s     P16/16 ok
+monster dirtlong    green t=10.1 s     P11/12 ok
+freg    vallon      green t=10.1 s     P21/22 ok
+22 disciplines · aucune erreur
+

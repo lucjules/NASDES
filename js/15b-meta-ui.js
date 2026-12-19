@@ -32,10 +32,13 @@ Object.assign(Game, {
 
   /* ---------- panneaux ---------- */
   openPanel(kind, then) {
-    this.panelKind = kind; this.panelThen = then || null; this.panelOpen = true; $('panel').classList.add('on'); this.renderPanel();
+    this.panelKind = kind; this.panelThen = then || null; this.panelOpen = true; $('panel').classList.add('on');
+    document.body.classList.toggle('garage3d', kind === 'paint'); if (kind === 'paint') { Garage.view('all'); this.applyPaint(); }          // R11 : garage 3D, ta propre livrée (pas celle du règlement)
+    this.renderPanel();
   },
   closePanel() {
-    this.panelOpen = false; $('panel').classList.remove('on'); const f = this.panelThen; this.panelThen = null;
+    const g3 = this.panelKind === 'paint';
+    this.panelOpen = false; $('panel').classList.remove('on'); document.body.classList.remove('garage3d'); if (g3) this.applyPaint(); const f = this.panelThen; this.panelThen = null;
     if (this.garageOpen) this.renderGarage(); if (f) f(); else if (this.hubOpen) this.renderHub();
   },
   renderPanel() {
@@ -53,15 +56,15 @@ Object.assign(Game, {
       L.innerHTML = h;
       if (cr.offers.length) {
         $('pnSub').textContent = T('Choisis une offre ou garde ta situation actuelle.');
-        R.innerHTML = '<h3 class="sech" style="margin-top:0">' + T('OFFRES') + '</h3>' + cr.offers.map((o, i) => '<div class="pcard"><div class="big" style="color:' + TEAMS[o.team].col + '">' + T(TEAMS[o.team].name) + (o.renew ? ' · ' + T('renouvellement') : '') + '</div>' + row(T('Force de la voiture'), stars(cr.tr[o.team], 5)) + row(T('Salaire par course'), fmtMoney(o.salary)) + row(T('Durée'), T(o.years > 1 ? '{n} saisons' : '{n} saison', { n: o.years })) + (o.bonus ? row(T('Prime de signature'), fmtMoney(o.bonus)) : '') + '<div class="btn" style="margin-top:6px" data-pn="accept:' + i + '" role="button">' + T(o.renew ? 'RENOUVELER' : 'SIGNER') + '</div></div>').join('');
+        R.innerHTML = '<h3 class="sech" style="margin-top:0">' + T('OFFRES') + '</h3>' + cr.offers.map((o, i) => '<div class="pcard"><div class="big" style="color:' + TEAMS[o.team].col + '">' + T(TEAMS[o.team].name) + (o.renew ? ' · ' + T('renouvellement') : '') + '</div>' + row(T('Force de la voiture'), stars(cr.tr[o.team], 5)) + row(T('Salaire par course'), fmtMoney(o.salary)) + row(T('Durée'), T(o.years > 1 ? '{n} saisons' : '{n} saison', { n: o.years })) + (o.bonus ? row(T('Prime de signature'), fmtMoney(o.bonus)) : '') + (o.status ? this.offerExtra(cr, o) : '') + '<div class="btn" style="margin-top:6px" data-pn="accept:' + i + '" role="button">' + T(o.renew ? 'RENOUVELER' : 'SIGNER') + '</div></div>').join('');
       } else R.innerHTML = '<div class="pcard"><div class="note">' + T('Pas d\'offre pour le moment : les écuries te contactent en fin de saison, ou quand ton contrat se termine.') + '</div></div>';
     } else if (k === 'mgmt') {
       $('pnTitle').textContent = T('DÉVELOPPEMENT'); $('pnSub').textContent = T('Argent : {m}', { m: fmtMoney(cr.money) }) + ' · ' + T('Points de R&D : {n}', { n: Math.round(cr.rd.pts) });
       const PR = { aero: ['Aérodynamique', 'Adhérence et freinage'], engine: ['Moteur', 'Vitesse de pointe et accélération'], chassis: ['Châssis', 'Moins de dégâts et d\'usure'] };
       let h = '<div class="pcard"><h3>' + T('PROGRAMME DE R&D') + '</h3>' + Object.keys(PR).map((p) => { const lv = cr.rd[p], nx = 45 * (lv + 1), foc = cr.rd.focus === p; return '<div style="margin-bottom:6px"><div class="row2"><span><b>' + T(PR[p][0]) + '</b> · ' + T('niveau {n}/{m}', { n: lv, m: RD_MAX }) + '</span><em>' + (foc ? '<span class="chip on" style="padding:3px 8px">' + T('prioritaire') + '</span>' : '<span class="chip" data-pn="focus:' + p + '" role="button" style="padding:3px 8px">' + T('prioriser') + '</span>') + '</em></div><div class="note" style="margin:0">' + T(PR[p][1]) + '</div>' + (lv < RD_MAX ? bar(foc ? cr.rd.pts / nx : 0) : '') + '</div>'; }).join('') + '</div>';
-      h += '<div class="pcard"><h3>' + T('BUDGET PAR COURSE') + '</h3><div class="chips">' + RD_BUDGET.map((b, i) => '<div class="chip' + (cr.rd.budget === i ? ' on' : '') + '" data-pn="budget:' + i + '" role="button">' + (b ? fmtMoney(b * CFG.career.divs[cr.div].pay) : T('Aucun')) + '</div>').join('') + '</div><div class="note">' + T('Plus de budget = plus de points de R&D à chaque course. Les améliorations sont permanentes.') + '</div></div>';
+      h += '<div class="pcard"><h3>' + T('BUDGET PAR COURSE') + '</h3><div class="chips">' + RD_BUDGET.map((b, i) => '<div class="chip' + (cr.rd.budget === i ? ' on' : '') + '" data-pn="budget:' + i + '" role="button">' + (b ? fmtMoney(b * CFG.career.divs[cr.div].pay) : T('Aucun')) + '</div>').join('') + '</div><div class="note">' + T('Plus de budget = plus de points de R&D à chaque course. Les améliorations sont permanentes.') + (Pilote.on(cr) ? ' ' + T('Sous contrat, ce budget est payé par ton écurie.') : '') + '</div></div>';
       L.innerHTML = h;
-      R.innerHTML = '<div class="pcard"><h3>' + T('PERSONNEL') + '</h3>' + ['eng', 'tech'].map((p) => { const lv = cr.staff[p], pr = STAFF[p].price * (lv + 1); return '<div style="margin-bottom:8px"><div class="row2"><span><b>' + T(STAFF[p].name) + '</b></span><em>' + T('niveau {n}/{m}', { n: lv, m: STAFF.max }) + '</em></div><div class="note" style="margin:0">' + T(STAFF[p].desc) + '</div>' + (lv < STAFF.max ? '<div class="btn' + (cr.money >= pr ? '' : ' alt') + '" style="margin-top:5px;padding:8px" data-pn="hire:' + p + '" role="button">' + T('AMÉLIORER') + ' · ' + fmtMoney(pr) + '</div>' : '<div class="note">' + T('Niveau maximal') + '</div>') + '</div>'; }).join('') + '<div class="note">' + T('Salaire du personnel : {m} par course.', { m: fmtMoney((cr.staff.eng + cr.staff.tech) * 180) }) + '</div></div>' +
+      R.innerHTML = '<div class="pcard"><h3>' + T('PERSONNEL') + '</h3>' + ['eng', 'tech'].map((p) => { const lv = cr.staff[p], pr = STAFF[p].price * (lv + 1); return '<div style="margin-bottom:8px"><div class="row2"><span><b>' + T(STAFF[p].name) + '</b></span><em>' + T('niveau {n}/{m}', { n: lv, m: STAFF.max }) + '</em></div><div class="note" style="margin:0">' + T(STAFF[p].desc) + '</div>' + (lv < STAFF.max ? '<div class="btn' + (cr.money >= pr ? '' : ' alt') + '" style="margin-top:5px;padding:8px" data-pn="hire:' + p + '" role="button">' + T('AMÉLIORER') + ' · ' + fmtMoney(pr) + '</div>' : '<div class="note">' + T('Niveau maximal') + '</div>') + '</div>'; }).join('') + '<div class="note">' + (Pilote.on(cr) ? T('Sous contrat, ton écurie paie le salaire du personnel.') : T('Salaire du personnel : {m} par course.', { m: fmtMoney((cr.staff.eng + cr.staff.tech) * 180) })) + '</div></div>' +
         '<div class="pcard"><h3>' + T('BONUS ACTUELS') + '</h3>' + (() => { const d = Meta.devBonus(cr), tb = Meta.teamBonus(cr); const sg = (x, dg, unit) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(dg).replace('.', ',') + unit; return row(T('Vitesse de pointe'), sg((d.vMax + tb * 1.6) * 3.6, 1, ' km/h')) + row(T('Adhérence'), sg((d.grip + tb * 0.5) / CFG.carBase.grip * 100, 1, ' %')) + row(T('Usure des pneus'), '−' + Math.round(d.wear * 100) + ' %') + row(T('Dégâts'), '−' + Math.round(d.armor * 100) + ' %'); })() + '</div>';
     } else if (k === 'drivers') {
       $('pnTitle').textContent = T('PILOTES'); $('pnSub').textContent = T('Les pilotes vieillissent, progressent, prennent leur retraite : de jeunes talents arrivent.');
@@ -113,6 +116,7 @@ Object.assign(Game, {
       '<div class="note" style="margin:0">' + T(TRAITS[d.trait].name) + ' · ' + T(TRAITS[d.trait].desc) + ' · ' + T('{w} victoires, {t} titre(s)', { w: d.wins, t: d.titles }) + ' · ' + T('classé {r}', { r: ord(st) }) + '</div></div>';
   },
   panelAct(a) {
+    if (/^g3\./.test(a)) { Garage.act(this, a); return; }          // R11 : commandes du garage 3D
     const cr = this.career, m = this.root.meta, [k, v] = a.split(':');
     if (k === 'accept') { const changed = Meta.acceptOffer(cr, +v); if (changed) { m.ach.team_change = 1; this.toast(T('Contrat signé : {t}', { t: T(TEAMS[cr.team].name) }), 2400); } this.applyUpgrades(this.player); this.persist(); this.closePanel(); return; }
     if (k === 'focus') cr.rd.focus = v;
@@ -133,7 +137,7 @@ Object.assign(Game, {
 
   /* ---------- peinture de la voiture du joueur ---------- */
   applyPaint() {
-    const m = this.root.meta, p = this.player, P = m.paint, body = P.bc >= 0 ? P.bc : PAINTS[P.c].c, acc = P.ac >= 0 ? P.ac : ACCENTS[P.a], lv = this.playerLivery(), sig = JSON.stringify(lv) + body + ':' + acc + ':' + P.num + ':' + (p.kind || 'stock') + ':' + CarLOD.lv;
+    const m = this.root.meta, p = this.player, P = m.paint, lv = this.playerLivery(), Rl = Garage.rules(this, lv, null, null, false), body = Rl.body, acc = Rl.acc, sig = JSON.stringify(lv) + body + ':' + acc + ':' + P.num + ':' + (p.kind || 'stock') + ':' + CarLOD.lv;
     if (p._paintSig === sig) return; p._paintSig = sig;
     p.color = body; p.accent = acc; p.num = P.num; p.fxPal = null;
     rebuildCar(p, p.kind || 'stock', lv); if (Look.level >= 0) Look.reapply(this);

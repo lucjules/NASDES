@@ -10,10 +10,10 @@ const Input = (() => {
   const cfg = { sens: 1, dead: 0, ret: 1, curve: 1, speedK: 0, padK: 1, tilt: false, tiltRange: 0.6, tiltInv: false, wheelMax: 1.75 };          // wheelMax : rotation du volant tactile pour braquer à fond (rad)
   /* touches : actions du jeu -> codes clavier. Les flèches restent toujours actives pour direction / gaz / frein ; une touche choisie dans le calibrage remplace les autres de l'action. */
   const DEFAULT_KEYS = { left: ['ArrowLeft', 'KeyA', 'KeyQ'], right: ['ArrowRight', 'KeyD'], gas: ['ArrowUp', 'KeyW', 'KeyZ'], brake: ['ArrowDown', 'KeyS', 'Space'],
-    pit: ['KeyE'], cam: ['KeyC'], reset: ['KeyR'], pause: ['KeyP', 'Escape'], mirror: ['KeyM'], gearUp: ['KeyF', 'ShiftLeft', 'ShiftRight'], gearDown: ['KeyV', 'ControlLeft', 'ControlRight'] };
+    pit: ['KeyE'], cam: ['KeyC'], reset: ['KeyR'], pause: ['KeyP', 'Escape'], mirror: ['KeyM'], gearUp: ['KeyF', 'ShiftLeft', 'ShiftRight'], gearDown: ['KeyV', 'ControlLeft', 'ControlRight'], flash: ['KeyB'] };
   const FALLBACK = { left: 'ArrowLeft', right: 'ArrowRight', gas: 'ArrowUp', brake: 'ArrowDown' };
   const HOLD = { left: 'left', right: 'right', gas: 'up', brake: 'down' };      // action tenue -> champ de `keys`
-  const ONCE = { pit: 'pit', cam: 'camera', reset: 'reset', pause: 'pause', mirror: 'mirror', gearUp: 'gearUp', gearDown: 'gearDown' };      // action ponctuelle -> nom du gestionnaire
+  const ONCE = { pit: 'pit', cam: 'camera', reset: 'reset', pause: 'pause', mirror: 'mirror', gearUp: 'gearUp', gearDown: 'gearDown', flash: 'flashback' };      // action ponctuelle -> nom du gestionnaire
   let MAP = {};
   function buildMap(custom) {
     MAP = {};
@@ -28,10 +28,13 @@ const Input = (() => {
   let kb = 0, wheel = 0, wheelPtr = -1, wheelLast = 0, wheelRect = null, slideX = 0, gasPtr = -1, brkPtr = -1, lPtr = -1, rPtr = -1, speed = 0;
   const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
   const handlers = {};
+  /* zones tactiles libres (15zzo-zones.js) : ce que les doigts tiennent en ce moment ; steer : direction glissée (−1 à 1), auto : pas de zone de gaz, on accélère tout seul */
+  const zone = { on: false, l: false, r: false, g: false, b: false, steer: null, auto: false };
   const wheelEl = $('wheel'), wheelRot = $('wheelRot'), gasEl = $('btnGas'), brkEl = $('btnBrake'), lEl = $('btnL'), rEl = $('btnR');
 
   function setTouch(on) { if (st.touch !== on) { st.touch = on; document.body.classList.toggle('touch', on); } }
-  const act = (name) => { if (handlers[name]) handlers[name](); };
+  let block = null;          // flashback (15zzl-flashback.js) : pendant le retour en arrière, les actions passent d'abord par lui
+  const act = (name) => { if (block && block(name)) return; if (handlers[name]) handlers[name](); };
 
   function angleOf(e) {
     const cx = wheelRect.left + wheelRect.width / 2, cy = wheelRect.top + wheelRect.height / 2;
@@ -100,6 +103,8 @@ const Input = (() => {
   const padOut = { steer: 0, gas: 0, brake: 0, any: false };
   const BTN = { gas: [0, 7], brake: [1, 2, 6], pit: 3, cam: 5, reset: 4, pause: 9, mirror: 8, gearUp: 12, gearDown: 13 };
   const pressed = (g, i) => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5));
+  const captures = [];          // refonte R2 : boutons pris par l'écran multifonction quand il est ouvert (croix, LB / RB) ; R7 : et par la navigation des menus. capture(i) → vrai
+  const free = (g, i) => pressed(g, i) && !captures.some((c) => c(i));
   function pollPad() {
     const g = firstPad(); padOut.steer = padOut.gas = padOut.brake = 0; padOut.any = false;
     if (!g) { if (st.pad) st.pad = false; return padOut; }
@@ -112,14 +117,14 @@ const Input = (() => {
       if (padMap.brake) padOut.brake = pedal(g, padMap.brake); else padOut.brake = pressed(g, 6) || pressed(g, 1) ? 1 : 0;
     } else {
       padOut.steer = -dz(ax(g, 0), 0.12) * cfg.padK;
-      if (pressed(g, 14)) padOut.steer = 1; else if (pressed(g, 15)) padOut.steer = -1;
+      if (free(g, 14)) padOut.steer = 1; else if (free(g, 15)) padOut.steer = -1;
       const rt = g.buttons[7] ? g.buttons[7].value : 0, lt = g.buttons[6] ? g.buttons[6].value : 0;
       padOut.gas = Math.max(rt, pressed(g, 0) ? 1 : 0); padOut.brake = Math.max(lt, pressed(g, 1) || pressed(g, 2) ? 1 : 0);
     }
     if (padOut.gas < 0.05) padOut.gas = 0; if (padOut.brake < 0.05) padOut.brake = 0;
     padOut.any = Math.abs(padOut.steer) > 0.05 || padOut.gas > 0 || padOut.brake > 0;
     // boutons ponctuels (front montant)
-    for (const k of ['pit', 'cam', 'reset', 'pause', 'mirror', 'gearUp', 'gearDown']) { const on = pressed(g, BTN[k]); if (on && !padPrev[k]) act(ONCE[k]); padPrev[k] = on; }
+    for (const k of ['pit', 'cam', 'reset', 'pause', 'mirror', 'gearUp', 'gearDown']) { const on = free(g, BTN[k]); if (on && !padPrev[k]) act(ONCE[k]); padPrev[k] = on; }
     // apprentissage d'un axe (volant) : on mesure l'axe qui bouge le plus par rapport au repos
     if (learnPad) {
       const L = learnPad, n = g.axes.length;
@@ -166,7 +171,7 @@ const Input = (() => {
   const keyName = (a, custom) => (custom && custom[a]) || DEFAULT_KEYS[a][0];
 
   function update(dt) {
-    const tgt = (keys.left || lPtr !== -1 ? 1 : 0) - (keys.right || rPtr !== -1 ? 1 : 0);
+    const tgt = (keys.left || lPtr !== -1 || zone.l ? 1 : 0) - (keys.right || rPtr !== -1 || zone.r ? 1 : 0);
     // le clavier émule un volant analogique : montée progressive, retour au centre rapide ; à haute vitesse la montée est plus lente (micro-corrections plus faciles)
     const sp = clamp((speed - 30) / 40, 0, 1);
     const rate = tgt === 0 ? 6 * cfg.ret : (kb !== 0 && Math.sign(tgt) !== Math.sign(kb) ? 9 : 3.2 * (1 - cfg.speedK * sp));
@@ -175,14 +180,16 @@ const Input = (() => {
     const kc = cfg.curve === 1 ? kb : Math.sign(kb) * Math.pow(Math.abs(kb), 1 + (cfg.curve - 1) * (1 + sp));
     let s = clamp((kc - wheel / cfg.wheelMax) * cfg.sens, -1, 1);     // volant horaire = droite = steer négatif
     if (cfg.dead > 0) { const a = Math.abs(s); s = a < cfg.dead ? 0 : Math.sign(s) * (a - cfg.dead) / (1 - cfg.dead); }
+    if (zone.steer != null && Math.abs(zone.steer) > Math.abs(s)) s = clamp(zone.steer * cfg.sens, -1, 1);
     const P = pollPad(), tl = updateTilt();
     if (Math.abs(P.steer) > Math.abs(s)) s = clamp(P.steer * cfg.sens, -1, 1);
     if (Math.abs(tl) > Math.abs(s)) s = clamp(tl * cfg.sens, -1, 1);
     st.steer = s;
-    st.throttle = keys.up || gasPtr !== -1 ? 1 : P.gas;
-    st.brake = keys.down || brkPtr !== -1 ? 1 : P.brake;
+    st.throttle = keys.up || gasPtr !== -1 || zone.g ? 1 : P.gas;
+    st.brake = keys.down || brkPtr !== -1 || zone.b ? 1 : P.brake;
+    if (zone.on && zone.auto && !st.brake && !st.throttle) st.throttle = 1;
     if (st.touch && !document.body.classList.contains('arrows')) wheelRot.style.transform = 'rotate(' + (wheel * 57.2958).toFixed(1) + 'deg)';
   }
-  return { state: st, cfg, init, update, setSpeed: (v) => { speed = v; }, on: (n, f) => { handlers[n] = f; }, setKeys, actionOf: (c) => MAP[c] || null, learnKey, learnAxis, cancelLearn, keyName, setTilt, recenterTilt, padMap, DEFAULT_KEYS, firstPad, isWheel, get padOut() { return padOut; }, get tiltValue() { return tiltVal; } };
+  return { state: st, cfg, init, update, setSpeed: (v) => { speed = v; }, on: (n, f) => { handlers[n] = f; }, set block(f) { block = f; }, get keys() { return keys; }, setKeys, actionOf: (c) => MAP[c] || null, learnKey, learnAxis, cancelLearn, keyName, setTilt, recenterTilt, padMap, DEFAULT_KEYS, firstPad, isWheel, setCapture: (f) => { captures.push(f); }, get learning() { return !!learnCb || !!learnPad; }, zone, act, setTouch, get padOut() { return padOut; }, get tiltValue() { return tiltVal; } };
 })();
 

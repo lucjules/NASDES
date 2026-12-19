@@ -4,7 +4,7 @@
    Tout est instancié : 3 appels de dessin au plus pour la nuit, 1 pour la pluie.
    ===================================================================== */
 const Night = (() => {
-  let on = false, lampGroup = null, cones = null, spot = null, spotTarget = null, nCones = 0, halos = null, pool = [];
+  let on = false, lite = false, lampPools = null, lampGroup = null, cones = null, spot = null, spotTarget = null, nCones = 0, halos = null, pool = [];
   /* position des phares (repère de la voiture) selon la silhouette ; les monoplaces et sprint cars n'en ont pas */
   /* lot 8 : phares du stock-car et du camion avancés de 6 % de moins (carrosseries raccourcies, 15zu-ovales.js) ; Legends reconstruite (05g-cats2.js) */
   const LAMPS = { stock: [0.6, 0.5, 2.28], truck: [0.62, 0.95, 2.63], mod: [0.35, 0.65, 1.95], vintage: [0.62, 0.6, 2.53], hyper: [0.6, 0.42, 2.47], late: [0.55, 0.4, 2.29], gt: [0.6, 0.45, 2.33], proto: [0.7, 0.55, 2.33], rx: [0.6, 0.72, 2.04], drift: [0.6, 0.55, 2.19], derby: [0.62, 0.72, 2.55], legends: [0.36, 0.85, 1.7], monster: [0.7, 2.15, 2.56] };          // lot 12 : drift et monstre à leur fiche (phares déplacés)
@@ -45,6 +45,7 @@ const Night = (() => {
     const pools = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ map: glowTex(128, 128, 'disc'), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     poles.frustumCulled = heads.frustumCulled = false;
     poles.userData.noLift = heads.userData.noLift = pools.userData.noLift = true;          // déjà à la bonne hauteur (le décor soulevé ne les touche plus)
+    lampPools = pools; pools.visible = !lite;
     lampGroup = new THREE.Group(); lampGroup.add(heads, pools); lampGroup.visible = on; parent.add(poles, lampGroup);       // les mâts restent visibles le jour
   }
   /* phares : un faisceau au sol par voiture (un seul objet instancié) + un vrai projecteur sur la voiture du joueur */
@@ -60,7 +61,7 @@ const Night = (() => {
   function apply(night) {
     on = !!night;
     if (lampGroup) lampGroup.visible = on;
-    if (cones) cones.visible = on; if (halos) halos.visible = on && Game.profile && Gfx.level(Game.profile.opt) >= 3;
+    if (cones) cones.visible = on && !lite; if (halos) halos.visible = on && Game.profile && Gfx.level(Game.profile.opt) >= 3;
     const lv = Game.profile ? Gfx.level(Game.profile.opt) : 4, nPool = !on ? 0 : lv >= 6 ? 5 : lv >= 5 ? 3 : 0;
     if (spot) spot.visible = on && lv >= 3;      // Moyen et plus : vrai projecteur sur ta voiture
     pool.forEach((s, i) => { s.visible = i < nPool; });          // nombre fixe pendant la course (pas de recompilation des shaders)
@@ -68,7 +69,7 @@ const Night = (() => {
   function update(cars, player) {
     if (!on || !cones) return;
     let k = 0;
-    for (const c of cars) {
+    if (!lite) for (const c of cars) {
       if (c.gone || k >= nCones || !LAMPS[c.kind || 'stock']) continue;
       const sn = Math.sin(c.th), cs = Math.cos(c.th), h = c.pj.s, px = c.x + sn * 16.5, pz = c.z + cs * 16.5;
       // le faisceau épouse la route : pente (entre 4 et 29 m devant) et dévers (à 4 m de chaque côté) ; avant, il restait à plat et rentrait dans la montée
@@ -94,7 +95,14 @@ const Night = (() => {
       spot.position.set(player.x + sn * 1.5, player.y + 2.2, player.z + cs * 1.5); spotTarget.position.set(player.x + sn * 40, surfY(player.x + sn * 40, player.z + cs * 40, player.pj.s), player.z + cs * 40); spotTarget.updateMatrixWorld();          // vise la route, même en pente
     }
   }
-  return { attach, init, apply, update, get on() { return on; } };
+  /* Ultra bas (15zzq-ultrabas.js) : ni taches de lumière sur la piste ni faisceaux des phares (des surfaces additives qui se superposent) ;
+     une lumière constante les remplace. Les mâts et leurs lampes restent */
+  function setLite(u) {
+    u = !!u; if (u === lite) return; lite = u;
+    if (lampPools) lampPools.visible = !u;
+    if (cones) { cones.visible = on && !u; if (u) cones.count = 0; }
+  }
+  return { attach, init, apply, update, setLite, get on() { return on; }, get lite() { return lite; } };
 })();
 
 /* pluie : traînées verticales qui défilent dans une boîte autour de la caméra (vertex shader : aucune mise à jour par image côté CPU) */

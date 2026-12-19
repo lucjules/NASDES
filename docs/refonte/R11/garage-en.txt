@@ -1,0 +1,16 @@
+A. Garage 3D
+  1280 × 720 : panneau ouvert, garage 3D oui, « COLLECTION · 26/50 », ⟳ 0.50 rad, vue « helmet » · voiture du box : 5.7 m (diagonale)
+  390 × 844 : panneau ouvert, garage 3D oui, « COLLECTION · 26/50 », ⟳ 0.50 rad, vue « helmet » · voiture du box : 5.7 m (diagonale)
+B. Codes de livrée
+  code : OVL2:eyJjIjoxMSwiYSI6MywicGF0Ijo0L… (514 caractères)
+  empreinte de la voiture : d'origine 2f7e38ec (11656 valeurs, #77) · remise à zéro 5232e4b (#24) · après import 2f7e38ec (#77)
+  livrée importée identique champ par champ : oui · même voiture : oui · code abîmé refusé : oui · ancien code OVL1 lu : oui
+  profil neuf : 7 élément(s) pas encore gagné(s) remis au réglage de base (c, pat, font, wing, rimSt, hpat, gst) · message « Livery imported · 7 item(s) not unlocked yet, reset to default: Paint, Pattern, Font, Wing, Rim style, Helmet design, Gloves » · numéro repris : #77
+C. Collection
+  profil neuf : 26/50 (paint 6/12, pat 6/12, font 2/6, wing 2/4, hpat 4/7, rimSt 5/6, gst 1/3) · 6 puces verrouillées · casque « Couronne » refusé : oui (« Not unlocked yet: Champion »)
+  tous les trophées : 50/50 · « Couronne » choisi : oui · puces verrouillées : 0
+D. Règlement en course
+  numéro blanc sur blanc, sans contour : peu lisible oui, contour en course 1 (épais), au garage 2 · note : « Number hard to read on these colours: in races, the rules give it a thick outline. »
+  carrière, contrat de 2 saison(s) avec Volta Motorsport (#4db5ff) : en course #4db5ff, au garage #d62828 (ta livrée #d62828), après le garage #4db5ff · note : « Under contract with Volta Motorsport: in races, your car wears the team colour (your pattern, number and helmet stay). »
+  course rapide : #d62828 (ta livrée #d62828)
+TOUT PASSE · 35 s

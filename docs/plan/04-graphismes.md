@@ -167,14 +167,36 @@ Effets existants [DOC : étincelles, débris, fumée, vapeur] **refondus** sur u
 (Les niveaux d'une voiture : voir `05-voitures.md` §2.)
 
 ### Budgets visés (30 voitures, circuit chargé)
-| Niveau | Triangles | Appels de dessin | Mémoire de textures | Remarque |
-|---|---|---|---|---|
-| Ultra bas | ≤ 70 000 | ≤ 120 | ≤ 60 Mo | Le budget actuel de 71 500 est conservé [DOC] |
-| Bas | ≤ 150 000 | ≤ 140 | ≤ 100 Mo | |
-| Moyen | ≤ 300 000 | ≤ 180 | ≤ 160 Mo | |
-| Haut | ≤ 600 000 | ≤ 250 | ≤ 260 Mo | Actuel : 317 000 [DOC] |
-| Hyper | ≤ 1 200 000 | ≤ 350 | ≤ 400 Mo | |
-| Hyper Max | ≤ 2 500 000 | ≤ 500 | ≤ 600 Mo | PC avec carte graphique |
+Revus en R15, après R12. Les budgets ne changent pas. La mémoire compte désormais toute la mémoire de la carte graphique : textures, tampons de rendu et image affichée. Les appels de dessin sont ceux de la pire image, toutes passes comprises (ombres, reflets, post-traitement). Les triangles sont la médiane des images. Mesures : `tools/harness/rendu.js --budget --cars=30`, détail dans `docs/refonte/R15.md`.
+
+| Niveau | Triangles | Appels de dessin | Mémoire de la carte graphique | Mesuré en R15 (pire de 4 circuits) | Remarque |
+|---|---|---|---|---|---|
+| Ultra bas | ≤ 70 000 | ≤ 120 | ≤ 60 Mo | 64 937 · 105 · 28,5 Mo | Le budget de 71 500 est conservé [DOC] ; Super-ovale : 61 733 triangles |
+| Bas | ≤ 150 000 | ≤ 140 | ≤ 100 Mo | 83 413 · 113 · 34,4 Mo | |
+| Moyen | ≤ 300 000 | ≤ 180 | ≤ 160 Mo | 224 881 · 156 · 47,4 Mo | |
+| Haut | ≤ 600 000 | ≤ 250 | ≤ 260 Mo | 510 769 · 179 · 64,9 Mo | Au moment du plan : 317 000 [DOC] |
+| Hyper | ≤ 1 200 000 | ≤ 350 | ≤ 400 Mo | 1 155 122 · 235 · 100,3 Mo | |
+| Hyper Max | ≤ 2 500 000 | ≤ 500 | ≤ 600 Mo | 1 620 625 · 472 · 341,3 Mo | PC avec carte graphique |
+
+**Mesures après la passe « niveaux plus économes, Hyper Max enrichi »** (2 circuits : Grand Prix routier et stock-car court, 30 voitures, pire des deux) :
+
+| Niveau | Avant | Après | Ce qui a changé |
+|---|---|---|---|
+| Moyen | 242 145 · 154 | 240 801 · 126 | numéros et logos masqués au-delà de 85 m |
+| Haut | 557 077 · 177 | 453 195 · 147 | voitures à plus de 45 m : ombre simple au sol ; numéros au-delà de 120 m |
+| Hyper | 1 213 760 · 233 (hors budget) | 897 820 · 204 | ombre réelle jusqu'à 60 m ; la foule ne projette plus d'ombre |
+| Hyper Max | 1 762 561 · 468 | 1 934 329 · 456 | voitures au niveau de détail 4, ombres réelles jusqu'à 90 m, reflets de la scène sur la piste mouillée, rayons du soleil, air chaud (échappements, piste au loin) |
+
+(triangles · appels de dessin de la pire image ; mémoire inchangée.)
+
+**Ultra bas au strict nécessaire** (`js/15zzq-ultrabas.js`) : temps de dessin d'une image en rendu logiciel (768 × 432, 30 voitures), avant → après :
+
+| Circuit | Jour | Nuit |
+|---|---|---|
+| Grand Prix routier | 25,9 → 11,4 ms | 32,7 → 11,7 ms |
+| Stock-car court | 27,2 → 11,9 ms | 35,7 → 11,1 ms |
+
+Ce qui compte : le ciel devient une couleur unie (la grande sphère du ciel coûtait environ 40 % de l'image), pas d'anticrénelage (environ 25 %, choisi à la création du contexte, donc au lancement du jeu), et la nuit une lumière constante remplace les taches de lumière et les faisceaux des phares (des surfaces transparentes qui se superposent, environ 15 %). Essayé sans effet notable : enlever la couleur des bâtiments (elle ne coûte rien), raccourcir la distance de vue (le brouillard cache déjà le lointain). Essayé et écarté : le décor sans éclairage (environ 15 % de moins, mais tout devient plat et illisible), une résolution plus basse (l'image devient floue ; le niveau Auto baisse déjà la résolution si besoin). Code : `js/15zzp-ombres.js` (ombres), `CarFar` dans `js/15zzk-robustesse.js` (numéros), `Post` dans `js/15l-ambiance.js` (effets d'Hyper Max, compilés seulement à ce niveau).
 
 **[À CONFIRMER sur de vrais appareils]** : mes mesures se font en rendu logiciel. Elles donnent des **comptes** (triangles, appels, mémoire) fiables et des **temps** faux. Le niveau Auto décide sur l'appareil réel.
 

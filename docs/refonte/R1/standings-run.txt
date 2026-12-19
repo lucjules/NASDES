@@ -1,0 +1,36 @@
+1080p : {"n":30,"rows":30,"top":189,"bottom":817,"right":280}
+ok    30 voitures en course (30)
+ok    1080p : les 30 pilotes affichés sans resserrement (30 rangées, 0 séparateurs)
+ok    1080p : aucun chevauchement ni texte rogné
+ok    1080p : tour dans l'écran (bas 817 / 1080)
+état : {"laps":3,"best":29,"sec":30,"grid":30,"moved":26}
+ok    place de départ connue pour les 30 voitures
+ok    meilleurs tours et secteurs chronométrés (29 / 30)
+coût (ms) : {"towerWrite":0.6305,"towerSame":0.0353,"relative":0.0425,"tick":0.002,"perFrame":0.0469}
+ok    coût ramené à l'image < 0,2 ms (0.0469 ms)
+ok    touche G : intervalle (« ÉCART AU LEADER⤢ » → « INTERVALLE⤢ »)
+intervalles : LEADER +3.2 +1.6 +3.1 +0.2 +0.2
+relative : {"n":7,"ahead":3,"behind":3,"sorted":true,"ds":[22,9,7,0,-73,-79,-86]}
+ok    relative : ≤ 3 devant, ≤ 3 derrière, dans l'ordre de la piste
+plein écran : {"on":true,"rows":30,"top":212,"bottom":868,"left":558.015625,"right":1361.984375,"W":1920,"H":1080,"sw":802,"cw":802,"sh":654,"ch":654}
+ok    plein écran : meilleur tour / secteur en violet (rgb(199, 125, 255))
+ok    Tab maintenu : classement plein écran, 30 lignes
+ok    plein écran : tout tient dans l'écran sans rognure
+ok    Tab relâché : plein écran fermé
+ok    préréglage std : 30 rangées, sans chevauchement, dans l'écran
+ok    préréglage ess : 7 rangées, sans chevauchement, dans l'écran
+ok    préréglage tv : 30 rangées, sans chevauchement, dans l'écran
+ok    préréglage oval : 30 rangées, sans chevauchement, dans l'écran
+ok    préréglage full : 30 rangées, sans chevauchement, dans l'écran
+ok    1080p : aucune erreur de page
+720p : {"rows":24,"seps":1,"ranks":[1,2,3,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30],"me":30,"bottom":689}
+ok    720p : resserré (24 rangées), podium et joueur présents
+ok    720p : sans chevauchement, dans l'écran
+ok    compact : 7 rangées, podium et joueur présents
+ok    720p : aucune erreur de page
+téléphone : {"rows":5,"ranks":[1,2,3,29,30],"me":30,"bottom":261,"head":"GAP TO LEADER⤢"}
+ok    téléphone : 5 rangées, joueur présent, sans chevauchement
+ok    téléphone : aucune erreur de page
+ok    sélection des rangées : 51968 cas, 0 en défaut
+
+Tous les contrôles passent

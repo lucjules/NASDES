@@ -9,7 +9,7 @@ const ZERO_UP = { engine: 0, tires: 0, body: 0, crew: 0 };
 const SETUP_BASE = setupDefaults();
 const QUICK_TABS = [['race', 'Course'], ['duo', 'À deux'], ['tt', 'Contre-la-montre'], ['daily', 'Défi du jour']];
 const QUICK_FIELDS = [0, 8, 12, 16, 22, 30];
-const QUICK_TITLES = { race: 'COURSE RAPIDE', duo: 'À DEUX', tt: 'CONTRE-LA-MONTRE', daily: 'DÉFI DU JOUR', week: 'DÉFIS DE LA SEMAINE', champ: 'CHAMPIONNAT', story: 'HISTOIRE', edit: 'ÉDITEUR DE CIRCUITS' };
+const QUICK_TITLES = { race: 'COURSE RAPIDE', duo: 'À DEUX', tt: 'CONTRE-LA-MONTRE', daily: 'DÉFI DU JOUR', week: 'DÉFIS DE LA SEMAINE', champ: 'CHAMPIONNAT', story: 'ANCIENS CHAPITRES', edit: 'ÉDITEUR DE CIRCUITS' };
 const fmtKm = (m) => (Math.round(m / 10) / 100).toLocaleString(I18N.lang === 'en' ? 'en-GB' : 'fr-FR') + ' km';
 const QUICK_SKIES = [['day', 'Jour'], ['hot', 'Plein soleil'], ['dusk', 'Crépuscule'], ['night', 'Nuit'], ['grey', 'Couvert']];
 const QUICK_RULES = [['simple', 'Simple', 'Pas de qualifications, ni drapeau jaune, ni manches ; stands pilotés (arrêt dans la boîte automatique) ; ni pénalités, ni pannes.'], ['full', 'Complet', 'Qualifications, voiture de sécurité, manches, stands pilotés, pénalités et pannes.'], ['custom', 'Personnalisé', 'Chaque règle à la carte.']];
@@ -66,8 +66,8 @@ const Ghost = (() => {
   function lap(G, lapTime) {
     if (!on(G) || !isFinite(lapTime) || rec.length < 60) return false;
     if (lapTime >= best) return false;
-    best = lapTime; if (!rival) ghost = rec.slice(); const T2 = Save.quick.tt;
-    T2[key] = { t: Math.round(lapTime * 100) / 100, g: ghost };
+    best = lapTime; const own = rec.slice(); if (!rival) ghost = own; const T2 = Save.quick.tt;
+    T2[key] = { t: Math.round(lapTime * 100) / 100, g: own };          // le record garde TON tour (avant : face à un fantôme reçu, c'était le tour de l'autre qui était gardé)
     const ks = Object.keys(T2); if (ks.length > 12) delete T2[ks.find((k2) => k2 !== key)];
     G.persist(); return true;
   }
@@ -252,7 +252,9 @@ Object.assign(Game, {
     this.report = { quick: true, rank, out, retired: p.retired, start: this.startRank, passes: this.passes, best: p.bestLap, vmax: p.topSpeed || 0, n: this.fieldN || this.order.length,
       payPos: 0, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: 0, money: pr.money, rivalPay: 0 };
   },
+  /* bouton « retour » des résultats (R9 : les cas particuliers des modules, autrefois 7 surcouches, dans l'ordre où elles s'appliquaient) */
   resultsBack() {
+    if (this.backDirt() || this.backHist() || this.backEditor() || this.backModes() || this.backSide() || this.backPractice()) return;
     $('results').classList.remove('on');
     if (this.mode === 'career' && !this.special) { this.careerContinue(true); return; }
     const sp = this.special, tab = !sp ? 'race' : sp.id === 'duo' ? 'duo' : sp.id === 'ta' ? 'tt' : sp.id === 'daily' ? 'daily' : null;
@@ -264,14 +266,9 @@ Object.assign(Game, {
 /* ---------- branchements ---------- */
 {
   const G = Game;
-  const up = G.update; G.update = function (dt) { up.call(this, dt); CatchUp.update(this, dt); Ghost.update(this, dt); };
-  const sr = G.startRace; G.startRace = function (seed) { sr.call(this, seed); CatchUp.reset(this); };
-  const pl = G.onPlayerLap; G.onPlayerLap = function (idx, lapTime, rank) {
-    pl.call(this, idx, lapTime, rank);
-    if (idx >= 1 && Ghost.lap(this, lapTime)) this.toast(T('Nouveau record : {t}', { t: fmtTime(lapTime) }), 2400);
-  };
-  const dr = G.drawResults; G.drawResults = function () {
-    dr.call(this); const r = this.report; if (!r || this.mode === 'career') return;
+  /* R7 : rattrapage, fantôme et record du tour sont appelés par Game.startRace, Game.tickSystems et Game.onPlayerLap */
+  G.resQuick = function () {          // R9 : appelé par Game.drawResults
+    const r = this.report; if (!r || this.mode === 'career') return;
     $('btnGarage').textContent = T('COURSE RAPIDE');
     if (!r.quick) return;
     $('againTxt').textContent = T('REJOUER');

@@ -37,16 +37,17 @@ const LAY_SZ = [0.8, 1, 1.25, 1.5], LAY_SZN = ['S', 'M', 'L', 'XL'];
 const HUD_W = [
   { id: 'spdBox', name: 'Vitesse et jauges', box: 1, hs: 1 }, { id: 'tower', name: 'Classement', box: 1, hs: 1 }, { id: 'lapBox', name: 'Tours et chronos', box: 1, hs: 1 },
   { id: 'wx', name: 'Météo', box: 1, hs: 1 }, { id: 'minimap', name: 'Mini-carte', box: 1, hs: 1, opt: 'map' },
-  { id: 'delta', name: 'Delta au meilleur tour', opt: 'delta' }, { id: 'tyres', name: 'État des 4 pneus', opt: 'tyres' }, { id: 'relative', name: 'Classement relatif', opt: 'relative' },
+  { id: 'delta', name: 'Delta au meilleur tour', opt: 'delta' }, { id: 'tyres', name: 'État des 4 pneus', opt: 'tyres' }, { id: 'carMap', name: 'Schéma de la voiture', opt: 'carmap' }, { id: 'relative', name: 'Classement relatif', opt: 'relative' },
   { id: 'mirror', name: 'Rétroviseur' }, { id: 'radio', name: 'Radio d\'équipe' }, { id: 'cast', name: 'Commentateurs' }, { id: 'nowPlay', name: 'Radio musicale' }
 ];
 const TOUCH_W = [{ id: 'steerZone', name: 'Direction' }, { id: 'btnPit', name: 'Stands', box: 1 }, { id: 'gearBtns', name: 'Rapports + / −', box: 1 }, { id: 'btnBrake', name: 'Frein', box: 1 }, { id: 'btnGas', name: 'Gaz', box: 1 }];
-const HUD_PRESETS = [
-  { id: 'std', name: 'Classique', hide: [], opt: { map: 1, delta: 1, tyres: 0, relative: 1 }, pos: {} },
-  { id: 'ess', name: 'Essentiel', hide: ['wx', 'cast'], opt: { map: 1, delta: 1, tyres: 0, relative: 0 }, pos: {} },
-  { id: 'min', name: 'Minimal', hide: ['tower', 'wx', 'cast'], opt: { map: 0, delta: 0, tyres: 0, relative: 0 }, pos: {} },
-  { id: 'tv', name: 'Télé', hide: [], opt: { map: 1, delta: 1, tyres: 0, relative: 0 }, pos: { tower: [0.008, 0.02], spdBox: [0.5, 0.985], radio: [0.5, 0.02], cast: [0.5, 0.11] } },
-  { id: 'full', name: 'Complet', hide: [], opt: { map: 1, delta: 1, tyres: 1, relative: 1 }, pos: {} }
+const HUD_PRESETS = [          // refonte R1 : chaque préréglage règle aussi la tour de classement (tower : 0 complète, 1 compacte ; twGap : 0 écart au leader, 1 intervalle)
+  { id: 'std', name: 'Classique', hide: [], opt: { map: 1, delta: 1, tyres: 0, relative: 1, tower: 0, twGap: 0 }, pos: {} },
+  { id: 'ess', name: 'Essentiel', hide: ['wx', 'cast'], opt: { map: 1, delta: 1, tyres: 0, relative: 0, tower: 1, twGap: 0 }, pos: {} },
+  { id: 'min', name: 'Minimal', hide: ['tower', 'wx', 'cast'], opt: { map: 0, delta: 0, tyres: 0, relative: 1, tower: 1, twGap: 0 }, pos: {} },
+  { id: 'tv', name: 'Télé', hide: [], opt: { map: 1, delta: 1, tyres: 0, relative: 0, tower: 0, twGap: 1 }, pos: { tower: [0.008, 0.02], spdBox: [0.5, 0.985], radio: [0.5, 0.02], cast: [0.5, 0.11] } },
+  { id: 'oval', name: 'Ovale', hide: ['wx'], opt: { map: 1, delta: 0, tyres: 0, relative: 1, tower: 0, twGap: 0 }, pos: {} },
+  { id: 'full', name: 'Complet', hide: [], opt: { map: 1, delta: 1, tyres: 1, relative: 1, tower: 0, twGap: 0 }, pos: {} }
 ];
 /* sauvegarde (appelé par 12-save.js) : positions en fractions de l'écran, tailles en indices, éléments masqués */
 function laySan(d) {
@@ -108,7 +109,7 @@ const Lay = (() => {
   function preset(G, id) {
     const P = HUD_PRESETS.find((p) => p.id === id); if (!P) return; const L = data(G).hud;
     L.p = id; L.hide = {}; for (const h of P.hide) L.hide[h] = 1; L.pos = JSON.parse(JSON.stringify(P.pos)); L.sz = {};
-    Object.assign(G.profile.opt, P.opt); G.applyOptions(); apply(G); G.persist();
+    Object.assign(G.profile.opt, P.opt); G.applyOptions(); apply(G); Classement.refit(); G.towerT = 9; G.persist();
   }
   /* ----- éditeur ----- */
   function sample(el, html) { if (el && !el.textContent.trim() && el.tagName !== 'CANVAS') { samples.push([el, el.innerHTML]); el.innerHTML = html; } }
@@ -202,6 +203,9 @@ const Lay = (() => {
 const Telem = (() => {
   let N = 0, LEN = 0, cur = new Map(), laps = [], fast = null, ok = false, view = null;
   const MAXTR = 80;
+  /* flashback (15zzl-flashback.js) ; lapsBefore : tour de chaque voiture avant le retour en arrière */
+  const fbSnap = () => ({ n: laps.length, fast });
+  function fbLoad(v, ctx) { if (laps.length > v.n) laps.length = v.n; fast = v.fast; for (const c of [...cur.keys()]) if (!ctx || ctx.lapsBefore.get(c) !== c.lapIdx) cur.delete(c); }
   function reset(G) { LEN = Track.total || 0; N = LEN ? clamp(Math.round(LEN / 8), 80, 720) : 0; cur = new Map(); laps = []; fast = null; ok = N > 0; void G; }
   function mk(me) { const a = () => new Float32Array(N).fill(NaN); return { spd: a(), thr: me ? a() : null, brk: me ? a() : null, gear: me ? new Int8Array(N) : null, yel: false, pit: false }; }
   function fill(arr) {          // trous (voiture rapide, image sautée) : interpolation circulaire
@@ -347,7 +351,7 @@ const Telem = (() => {
     const s0 = mapPts[0]; g.fillStyle = '#fff'; g.fillRect(X(s0[0]) - 2, Z(s0[1]) - 2, 4, 4);
     if (ci >= 0) { const p = mapPts[ci]; g.fillStyle = '#ffd23f'; g.strokeStyle = '#111'; g.lineWidth = 1.5; g.beginPath(); g.arc(X(p[0]), Z(p[1]), 5, 0, 6.2832); g.fill(); g.stroke(); }
   }
-  return { reset, rec, show, hide, get open() { return !!view; }, get laps() { return laps; }, get fast() { return fast; }, get N() { return N; }, bestOf, cum };
+  return { reset, rec, show, hide, get open() { return !!view; }, get laps() { return laps; }, get fast() { return fast; }, get N() { return N; }, bestOf, cum, fbSnap, fbLoad };
 })();
 
 /* ---------- branchements dans le jeu ---------- */
@@ -356,13 +360,11 @@ const Telem = (() => {
   /* télémétrie : enregistrement à chaque pas de chaque voiture */
   const pg = G.progress;
   G.progress = function (c, dt) { const li = c.lapIdx; const r = pg.apply(this, arguments); Telem.rec(this, c, li); return r; };
-  const sr = G.startRace;
-  G.startRace = function () { const r = sr.apply(this, arguments); Telem.reset(this); Telem.hide(); Rumble.reset(); return r; };
+  /* R7 : remise à zéro de la télémétrie et des vibrations dans Game.startRace */
   /* vibrations : vibreurs et bas-côtés, rapports et rupteur, drapeaux ; disposition recalée de temps en temps (les panneaux changent de taille) */
-  const up = G.update; let lastGear = 0, lastBanner = null, layT = 0;
-  G.update = function (dt) {
-    const r = up.apply(this, arguments);
-    if (Replay.on.v) return r;
+  let lastGear = 0, lastBanner = null, layT = 0;
+  G.rumbleTick = function (dt) {          // R7 : appelé par Game.tickSystems (avant : surcouche de update)
+    if (Replay.on.v) return;
     const p = this.player, R = this.race;
     if (p && !p.gone && (R.state === 'green' || R.state === 'finished')) {
       const v = Math.hypot(p.vx, p.vz);
@@ -373,7 +375,6 @@ const Telem = (() => {
     } else lastGear = 0;
     if (this.flagBanner && this.flagBanner !== lastBanner) { lastBanner = this.flagBanner; if (R.state !== 'menu') this.rumble('alert', 0.8, 220); }
     layT -= dt; if (layT <= 0) { layT = 0.3; if (!Lay.editing && Lay.anyFree(this)) Lay.apply(this); }
-    return r;
   };
   /* options : station de radio et disposition */
   const ao = G.applyOptions;

@@ -1,0 +1,212 @@
+'use strict';
+/* =====================================================================
+   Refonte R1 · Classement complet, fenêtre « autour de moi », classement plein écran
+   - tour de classement (#tower) : tous les pilotes, façon retransmission ; si la hauteur manque, le haut
+     du classement reste affiché et le reste se resserre autour de toi (et de ton rival en carrière) ;
+   - écart au leader ou intervalle avec la voiture de devant (touche G, bouton R3, clic sur l'en-tête) ;
+   - fenêtre relative (#relative) : 3 voitures devant, 3 derrière, dans l'ordre de la PISTE ;
+   - classement plein écran (#standings) : Tab maintenu, bouton L3 maintenu, ou clic sur ⤢.
+   Remplace l'ancien Game.drawTower (7 premiers + rival + toi) et sa surcouche de qualifications
+   (15za-joueur.js) : plus de surcouche, Game.drawTower appelle directement Classement.tower.
+   ===================================================================== */
+const Classement = (() => {
+  const PURPLE = '#c77dff';
+  const LETTER_EN = { soft: 'S', med: 'M', hard: 'H', rain: 'W' };
+  let held = false, padHeld = false, padL3 = false, l3T = 0, pinned = false, padR3 = false, fullT = 9, fitN = 99, fitT = -1e9, fitDirty = true;
+  const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+  const put = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };
+  const lapOf = (x) => (x && isFinite(x.lastLap) && x.lastLap > 0 && x.lastLap < 1e6 ? x.lastLap : 0);
+  const vRef = (G, c) => Track.total / (lapOf(c) || lapOf(G.order[0]) || Track.def.lapEst || 40);
+  const special = (G) => !!(G.derby || (G.curDisc && G.curDisc.scoring === 'drift'));        // derby, drift : écarts propres au mode (15zd-modes.js)
+  const letter = (c) => { const k = COMP[c.comp] || COMP[1]; return I18N.lang === 'en' ? LETTER_EN[k.id] || k.letter : k.letter; };
+  const tyreAge = (c) => Math.max(0, (c.lapNo || 1) - Math.max(1, c.lastPitLap));
+  const t3 = (t) => { if (!isFinite(t) || t <= 0) return '—'; const m = Math.floor(t / 60), s = t - m * 60; return (m ? m + ':' + (s < 10 ? '0' : '') : '') + s.toFixed(3); };
+  const lapsDone = (G, c) => (c.finished ? G.race.laps : Math.max(0, Math.min(G.race.laps, c.lapIdx | 0)));
+
+  /* ---------- écarts ---------- */
+  /* intervalle avec la voiture classée juste devant (o[i - 1]) */
+  function interval(G, o, i) {
+    const c = o[i], a = o[i - 1], L = Track.total, R = G.race;
+    if (c.dsq) return T('DSQ');
+    if (c.gone || c.out) return T('ABD');
+    if (!a) return G.gapText(c);
+    if (c.finished) return '+' + Math.max(0, c.finishTime - a.finishTime).toFixed(1);
+    const v = vRef(G, c);
+    if (a.finished) {
+      const d = (isFinite(a.finishDist) ? a.finishDist : a.dist) - c.dist;
+      if (d >= L) return '+' + Math.floor(d / L) + ' ' + T('T');
+      return '+' + Math.max(0, G.time - R.greenTime - a.finishTime + Math.max(0, d) / v).toFixed(1);
+    }
+    const d = a.dist - c.dist;
+    return d >= L ? '+' + Math.floor(d / L) + ' ' + T('T') : '+' + Math.max(0, d / v).toFixed(1);
+  }
+  const ivOn = (G) => G.profile.opt.twGap === 1 && !special(G);
+
+  /* ---------- repères communs ---------- */
+  function marks(G, o) {
+    let fl = null, nComp = 0, stops = false; const seen = {};
+    for (const c of o) {
+      if (isFinite(c.bestLap) && (!fl || c.bestLap < fl.bestLap)) fl = c;
+      if (!c.gone && !seen[c.comp]) { seen[c.comp] = 1; nComp++; }
+      if (c.pitStops > 0) stops = true;
+    }
+    return { fl, tyres: nComp > 1 || stops || G.race.laps >= 8 };
+  }
+  /* état : abandon > aux stands > pénalité > meilleur tour */
+  function status(c, fl) {
+    if (c.dsq) return ['ab', T('DSQ')];
+    if (c.gone || c.out) return ['ab', T('ABD')];
+    if (c.pit) return ['pit', T('STAND')];
+    if (c.pen) return ['pen', c.pen.serving ? T('PÉN.') : '⚠'];
+    if (c.penS > 0) return ['pen', '+' + c.penS + 's'];
+    if (c === fl) return ['fl', '◷'];
+    return ['', ''];
+  }
+
+  /* place disponible : nombre de rangées qui tiennent sous le haut de la tour (relu au redimensionnement, et toutes les 2 s) */
+  function rowsFit(G, el) {
+    const now = performance.now(); if (!fitDirty && now - fitT < 2000) return fitN;
+    fitDirty = false; fitT = now;
+    const r = el.getBoundingClientRect(), rw = el.querySelector('.row'), hd = el.querySelector('.hd');
+    const rh = rw ? rw.getBoundingClientRect().height : 0;
+    if (!r.width || !rh) return (fitN = 99);
+    const bottom = innerHeight - (G.profile.opt.tyres ? 170 : 14);
+    fitN = Math.max(5, Math.floor((bottom - r.top - (hd ? hd.getBoundingClientRect().height : 0) - 14) / rh));
+    if (document.body.classList.contains('touch')) fitN = Math.min(fitN, 6);
+    return fitN;
+  }
+  /* rangées à montrer quand tout ne tient pas : le podium, puis toi, puis ton rival, puis tes voisins ; un séparateur vaut ~1/3 de rangée */
+  function pick(n, max, pi, ri) {
+    const out = []; if (n <= max) { for (let i = 0; i < n; i++) out.push(i); return out; }
+    const pr = [0, 1, 2]; if (pi >= 0) pr.push(pi); if (ri >= 0) pr.push(ri);
+    if (pi >= 0) for (let k = 1; k < n; k++) { if (pi - k >= 0) pr.push(pi - k); if (pi + k < n) pr.push(pi + k); }
+    else for (let k = 3; k < n; k++) pr.push(k);
+    const set = new Set();
+    const cost = () => { const a = [...set].sort((x, y) => x - y); let s = a.length, prev = -1; for (const i of a) { if (i > prev + 1) s += 0.35; prev = i; } return s; };
+    for (const i of pr) { if (set.has(i) || i >= n) continue; set.add(i); if (i !== pi && i > 2 && cost() > max) { set.delete(i); break; } }        // le podium et toi : toujours
+    return [...set].sort((x, y) => x - y);
+  }
+
+  /* ---------- tour de classement ---------- */
+  function row(G, o, i, M, iv, rv) {
+    const c = o[i], p = G.player, [sc, st] = status(c, M.fl), dd = c.grid ? c.grid - c.rank : 0;
+    const cls = 'row' + (c === p ? ' me' : '') + (sc === 'ab' ? ' ab' : '') + (c === M.fl ? ' fl' : '') + (G.tvBattle && G.tvBattle.ids.includes(c.id) ? ' tvb' : '');          // R8 : la bagarre filmée
+    const cp = COMP[c.comp] || COMP[1];
+    return '<div class="' + cls + '"><b>' + c.rank + '</b>' +
+      '<small class="d' + (dd > 0 ? ' up">▲' + dd : dd < 0 ? ' dn">▼' + (-dd) : '">') + '</small>' +
+      '<i style="background:' + hex6(c.color) + '"></i><small class="n">' + c.num + '</small>' +
+      '<span>' + (c.id === rv ? '★ ' : '') + esc(c.tag) + '</span><em>' + (iv ? interval(G, o, i) : G.gapText(c)) + '</em>' +
+      (M.tyres ? '<small class="y" style="color:' + cp.col + '">' + letter(c) + '<sub>' + tyreAge(c) + '</sub></small><small class="s">' + (c.pitStops || '') + '</small>' : '') +
+      '<small class="x ' + sc + '">' + st + '</small></div>';
+  }
+  /* qualifications, façon télé (Qualy.board, js/15zzy-qualifs.js) : la partie en cours (chrono, ligne d'élimination, tour lancé en cours ●,
+     amélioration en vert, meilleur temps en violet), puis les éliminés en gris */
+  function qualyHtml(G, el) {
+    const B = Qualy.board(G), p = G.player; if (!B) return '';
+    const n = B.rows.length, pi = B.rows.findIndex((r) => r.c === p), idx = pick(n, rowsFit(G, el), pi, -1);
+    let h = '<div class="hd qh"><span>' + esc(B.name) + '</span><b>' + B.clock + '</b></div>', prev = -1, elSaid = false;
+    for (const i of idx) {
+      const r = B.rows[i], c = r.c;
+      if (i > prev + 1) h += '<div class="gap"></div>';
+      else if (B.keep && i === B.keep && !r.el) h += '<div class="cut"></div>';
+      if (r.el && !elSaid) { elSaid = true; h += '<div class="elh">' + T('ÉLIMINÉS') + '</div>'; }
+      h += '<div class="row q' + (c === p ? ' me' : '') + (r.ko ? ' ko' : '') + (r.el ? ' el' : '') + (r.fl ? ' ' + r.fl : '') + '"><b>' + r.pos + '</b><i style="background:' + hex6(c.color) + '"></i>' +
+        '<small class="n">' + c.num + '</small><span>' + esc(c.tag) + '</span><small class="rn">' + (r.run ? '●' : '') + '</small><em>' + r.txt + '</em></div>';
+      prev = i;
+    }
+    return h;
+  }
+  function tower(G) {
+    const R = G.race, el = $('tower'); if (!el) return;
+    if (R.state === 'qualy' && G.qualy) { el.classList.add('nt'); put(el, qualyHtml(G, el)); return; }
+    if (!R.gridSet && R.state !== 'menu') { for (const c of G.order) c.grid = c.rank; R.gridSet = true; }        // place de départ (après les qualifications, le cas échéant)
+    const o = G.order, n = o.length, p = G.player, rv = G.mode === 'career' && G.career ? G.career.rival : -1, iv = ivOn(G), M = marks(G, o);
+    let max = rowsFit(G, el); if (G.profile.opt.tower === 1) max = Math.min(max, 8);
+    const idx = pick(n, max, o.indexOf(p), rv >= 0 ? o.indexOf(G.cars[rv]) : -1);
+    let h = '<div class="hd" data-cl="gap"><span>' + (special(G) ? '' : T(iv ? 'INTERVALLE' : 'ÉCART AU LEADER')) + '</span><u data-cl="full" title="' + T('Classement complet (Tab)') + '">⤢</u></div>', prev = -1;
+    for (const i of idx) { if (i > prev + 1) h += '<div class="gap"></div>'; h += row(G, o, i, M, iv, rv); prev = i; }
+    if (el.classList.contains('nt') === M.tyres) el.classList.toggle('nt', !M.tyres);
+    put(el, h);
+  }
+
+  /* ---------- fenêtre relative : ordre sur la piste ---------- */
+  const relBuf = []; let relT = -1;
+  function relative(G, el) {
+    if (el._h && Math.abs(G.time - relT) < 0.25) return; relT = G.time;          // au plus 4 fois par seconde
+    const p = G.player, L = Track.total, v = vRef(G, p); relBuf.length = 0;
+    for (const c of G.order) if (c !== p && !c.gone && !c.absent && !c.finished) relBuf.push([c, Track.wrapDelta(c.pj.s, p.pj.s)]);
+    const ahead = relBuf.filter((x) => x[1] >= 0).sort((a, b) => a[1] - b[1]).slice(0, 3).reverse();
+    const behind = relBuf.filter((x) => x[1] < 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const line = ([c, d]) => {
+      const lap = Math.round(((c.dist - p.dist) - d) / L), cls = lap > 0 ? ' up' : lap < 0 ? ' dn' : '';
+      return '<div class="rl' + cls + '"><b>' + c.rank + '</b><span>' + esc(c.tag) + (c.pit ? ' <small>' + T('STAND') + '</small>' : '') + '</span><em>' + (Math.abs(d / v) < 0.05 ? '0.0' : (d >= 0 ? '+' : '−') + Math.abs(d / v).toFixed(1)) + '</em></div>';
+    };
+    let h = ''; for (const x of ahead) h += line(x);
+    h += '<div class="rl me"><b>' + p.rank + '</b><span>' + T('TOI') + '</span><em></em></div>';
+    for (const x of behind) h += line(x);
+    put(el, h);
+  }
+
+  /* ---------- classement plein écran ---------- */
+  function fullHtml(G) {
+    const o = G.order, p = G.player, R = G.race, M = marks(G, o), rv = G.mode === 'career' && G.career ? G.career.rival : -1, sp = special(G);
+    const sb = [Infinity, Infinity, Infinity];
+    for (const c of o) if (c.secBest) for (let k = 0; k < 3; k++) if (c.secBest[k] < sb[k]) sb[k] = c.secBest[k];
+    const sec = (c, k) => { const t = c.secLast ? c.secLast[k] : NaN; if (!isFinite(t)) return '<td>—</td>'; return '<td class="' + (t <= sb[k] ? 'ob' : t <= c.secBest[k] ? 'pb' : '') + '">' + t.toFixed(3) + '</td>'; };
+    let h = '<div class="sh"><b>' + T('CLASSEMENT') + '</b><span>' + T('Tour {a}/{b}', { a: Math.min(R.laps, Math.max(1, p.lapNo || 1)), b: R.laps }) + '</span></div><table><thead><tr>' +
+      ['P', '±', 'N°', 'Pilote', 'Tours', sp ? '' : 'Écart', sp ? '' : 'Intervalle', 'Meilleur tour', 'Dernier tour', 'S1', 'S2', 'S3', 'Gomme', 'Arrêts', 'État'].map((x, i) => '<th' + (i === 3 ? ' class="l"' : '') + '>' + (x ? T(x) : '') + '</th>').join('') + '</tr></thead><tbody>';
+    for (let i = 0; i < o.length; i++) {
+      const c = o[i], [sc, st] = status(c, M.fl), dd = c.grid ? c.grid - c.rank : 0, cp = COMP[c.comp] || COMP[1];
+      h += '<tr class="' + (c === p ? 'me' : '') + (sc === 'ab' ? ' ab' : '') + '"><td><b>' + c.rank + '</b></td>' +
+        '<td class="' + (dd > 0 ? 'up' : dd < 0 ? 'dn' : '') + '">' + (dd > 0 ? '▲' + dd : dd < 0 ? '▼' + (-dd) : '') + '</td>' +
+        '<td><i style="background:' + hex6(c.color) + '"></i>' + c.num + '</td>' +
+        '<td class="l">' + (c.id === rv ? '★ ' : '') + esc(c.name) + '</td><td>' + lapsDone(G, c) + '</td>' +
+        '<td>' + G.gapText(c) + '</td><td>' + (sp ? '' : i === 0 ? '' : interval(G, o, i)) + '</td>' +
+        '<td' + (c === M.fl ? ' class="ob"' : '') + '>' + t3(c.bestLap) + '</td><td>' + t3(c.lastLap) + '</td>' +
+        sec(c, 0) + sec(c, 1) + sec(c, 2) +
+        '<td style="color:' + cp.col + '">' + letter(c) + ' <small>' + tyreAge(c) + '</small></td><td>' + (c.pitStops || 0) + '</td>' +
+        '<td class="x ' + sc + '">' + (sc === 'fl' ? '' : st) + '</td></tr>';
+    }
+    return h + '</tbody></table><div class="sf">' + T('Tab ou L3 maintenu · G ou R3 : écart au leader / intervalle') + '</div>';
+  }
+  const inRace = (G) => { const R = G.race; return !!(G.player && R && R.state !== 'menu' && !G.paused && !(G.overlayOpen && G.overlayOpen())); };
+  const wanted = (G) => (held || padHeld || pinned) && inRace(G);
+  function setGap(G, v) {
+    const o = G.profile.opt; o.twGap = v == null ? 1 - (o.twGap | 0) : v; G.towerT = 9; fullT = 9;
+    if (G.toast) G.toast(T(o.twGap ? 'Classement : intervalle avec la voiture de devant' : 'Classement : écart au leader'), 1600);
+    if (G.persist) G.persist();
+  }
+  /* appelé à chaque image par Game.updateHud : manette (L3 maintenu, R3), plein écran rafraîchi 4 fois par seconde */
+  function tick(G, dt) {
+    const g = typeof Input !== 'undefined' && Input.firstPad ? Input.firstPad() : null;
+    if (g) {
+      const b = (i) => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5));
+      const l3 = b(10); if (l3 && !padL3) l3T = 0;          // L3 : bref = écran multifonction (R2), maintenu 0,3 s = classement plein écran
+      if (l3) { l3T += dt; padHeld = l3T >= 0.3; } else { if (padL3 && l3T < 0.3 && inRace(G) && typeof MFD !== 'undefined') MFD.toggle(G); padHeld = false; } padL3 = l3;
+      const r3 = b(11); if (r3 && !padR3 && inRace(G) && !special(G)) setGap(G); padR3 = r3;
+    } else padHeld = false;
+    const el = $('standings'); if (!el) return;
+    const on = wanted(G);
+    if (on !== el.classList.contains('on')) { el.classList.toggle('on', on); fullT = 9; }
+    if (!on) { if (!inRace(G)) pinned = false; return; }
+    fullT += dt; if (fullT >= 0.25) { fullT = 0; put(el, fullHtml(G)); }
+  }
+
+  /* ---------- clavier, souris ---------- */
+  const typing = (e) => e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab' && !e.altKey && !e.ctrlKey && !e.metaKey && inRace(Game) && !typing(e)) { e.preventDefault(); held = true; return; }
+    if (e.code === 'KeyG' && !e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey && !typing(e) && inRace(Game) && !special(Game)) setGap(Game);
+  }, true);
+  window.addEventListener('keyup', (e) => { if (e.key === 'Tab') held = false; }, true);
+  window.addEventListener('blur', () => { held = false; });
+  window.addEventListener('resize', () => { fitDirty = true; });
+  document.addEventListener('pointerdown', (e) => {
+    const t = e.target && e.target.closest ? e.target.closest('[data-cl]') : null; if (!t || !inRace(Game)) return;
+    e.preventDefault(); e.stopPropagation();
+    if (t.dataset.cl === 'full') pinned = !pinned; else if (!special(Game)) setGap(Game);
+  }, true);
+  document.addEventListener('pointerdown', (e) => { if (pinned && e.target && e.target.closest && e.target.closest('#standings')) pinned = false; });
+
+  return { tower, relative, tick, pick, interval, refit: () => { fitDirty = true; }, get full() { return wanted(Game); } };
+})();

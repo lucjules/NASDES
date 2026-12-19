@@ -133,15 +133,13 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
   };
   const drPts = (g, c) => (c === g.player ? Math.round(DriftScore.pts) : c.driftPts || 0);
   /* ================= branchements communs ================= */
-  const sr = G.startRace; G.startRace = function (seed) {
-    const r = sr.apply(this, arguments);
+  /* R7 : appelés par Game.startRace et Game.tickSystems (avant : surcouches) */
+  G.modesStart = function () {
     this.derby = isDerby(this) ? { elim: 0, done: false } : null;
     for (const c of this.cars) { c.driftVis = 0; c.dS = null; c.driftPts = 0; c.elim = 0; c._idle = null; c.derbyOut = false; if (c.ai) c.ai.derby = null; }
     if (this.derby) this.toast(T('Derby : percute les autres ! Le dernier qui roule gagne (3 min au plus)'), 3800);
-    return r;
   };
-  const up = G.update; G.update = function (dt) {
-    up.call(this, dt);
+  G.driftTick = function (dt) {
     if (isDrift(this) && (this.race.state === 'green' || this.race.state === 'finished')) for (const c of this.cars) if (c.ai && !c.absent && !c.gone && c !== this.player) driftAI(c, dt);
   };
   const gt = G.gapText; G.gapText = function (c) {
@@ -164,13 +162,12 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
     rows.forEach((o, i) => { o.c.driftPts = o.pts; o.c.finished = true; o.c.finishPos = i + 1; o.c.finishTime = this.time - R.greenTime; R.finishCount++; });
     this.player.driftPts = rows.find((o) => o.c === this.player).pts;
     const me = rows.findIndex((o) => o.c === this.player) + 1; this.toast(T('Score de drift : {p} points, {r}', { p: fmtInt(this.player.driftPts), r: ord(me) }), 3600);
-    const s0 = D.scoring; D.scoring = null;          // l'ancien calcul (points tirés au hasard) est sauté
-    try { return pf.call(this); } finally { D.scoring = s0; }
+    this._driftSkip = true;          // l'ancien calcul (points tirés au hasard) est sauté ; avant : la table des disciplines était modifiée le temps
+    try { return pf.call(this); } finally { this._driftSkip = false; }          // de l'appel, et le gardien anti-triche (envoi du résultat) y voyait une retouche
   };
-  const sr2 = G.startRace; G.startRace = function () { this._driftDone = false; return sr2.apply(this, arguments); };
   /* derby : l'affichage montre les survivants et le temps restant à la place des tours */
-  const hud = G.updateHud; G.updateHud = function (dt) {
-    hud.call(this, dt); const Dz = this.derby, R = this.race, dr = isDrift(this);
+  G.scoreHud = function () {          // refonte R14 : appelé à la fin de Game.updateHud (ancienne surcouche)
+    const Dz = this.derby, R = this.race, dr = isDrift(this);
     const set = (id, v) => { const el = $(id); if (el && el._v !== v) { el._v = v; el.textContent = v; } };
     if (Dz || dr) {          // pas d'écarts en secondes : en drift, l'écart en points ; en derby, rien (le classement montre les dégâts)
       const re = $('relative'); if (re) re.style.display = 'none';
@@ -188,12 +185,10 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
     if (R.state === 'green' && R.flag !== 'yellow') set('mode', T('DERBY'));
   };
   /* écran d'arrivée : des points (drift) ou des dégâts (derby) pour tout le monde, pas un temps pour le premier */
-  const dres = G.drawResults; G.drawResults = function () {
-    dres.apply(this, arguments);
+  G.scoreRace = function () { return !!this.derby || isDrift(this); };          // R9 : le classement des résultats montre le score (Game.resTable)
+  G.resScore = function () {          // R9 : appelé par Game.drawResults
     const dr = isDrift(this); if (!this.derby && !dr) return;
     const o = this.order, p = this.player;
-    const row = (c) => '<div class="row' + (c === p ? ' me' : '') + '"><b>' + c.rank + '</b><i style="background:' + hex6(c.color) + '"></i><span>#' + c.num + ' ' + c.name + '</span><em>' + this.gapText(c) + '</em></div>';
-    let h = ''; for (const c of o) h += row(c); const l = $('resList'); if (l && l._h !== h) { l._h = h; l.innerHTML = h; }
     if (this.derby) { const ti = $('resTitle'); if (ti) ti.textContent = T(p.rank === 1 ? 'VICTOIRE !' : 'FIN DU DERBY'); }
     const sub = $('resSub'); if (!sub) return;
     sub.textContent = dr ? T('Tu termines {r} sur {n} · {p} points', { r: ord(p.rank), n: o.length, p: fmtInt(drPts(this, p)) })

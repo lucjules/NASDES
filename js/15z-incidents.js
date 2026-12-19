@@ -23,6 +23,10 @@ const Incidents = (() => {
   function group(G) {
     const D = G.curDisc || DISC.stock, d = Track.def || {};
     if (LOCAL.test(D.id)) return 'local';
+    /* refonte R14 : le règlement suit la série, pas la forme du circuit. Séries américaines : neutralisation complète, même sur un
+       circuit routier (pas de voiture de sécurité virtuelle) ; séries FIA : jaune local, VSC, voiture de sécurité, même sur un ovale.
+       Avant : choisi d'après le tracé (un stock-car au roval avait une VSC, un Grand Prix sur un tracé relevé une neutralisation). */
+    if (typeof US_SERIES !== 'undefined') return US_SERIES.has(D.id) ? 'oval' : 'road';
     const road = !!(d.segs && d.segs.some((s) => s[0] === 'A' && s[1] < 0)) && !(d.bankDeg > 0);
     return road ? 'road' : 'oval';
   }
@@ -34,13 +38,17 @@ const Incidents = (() => {
   let body = null, head = null, flag = null, broomH = null, broomB = null, added = false;
   function meshes(G) {
     if (added || !G.scene) return; added = true;
-    body = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 1.0, 0.34).translate(0, 0.5, 0), new THREE.MeshLambertMaterial({ color: 0xff7a1a }), MAXF);
-    head = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), new THREE.MeshLambertMaterial({ color: 0xf2f4f7 }), MAXF);
+    body = head = true;          // commissaires : personnages articulés communs (06c-figures.js), en combinaison orange et casquette
     flag = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.95, 0.62).translate(0.5, 0, 0), new THREE.MeshBasicMaterial({ color: 0xffd23f, side: THREE.DoubleSide }), 12);
     /* balai (audit 7) : manche tenu à hauteur des mains, incliné vers l'avant ; brosse au sol */
     broomH = new THREE.InstancedMesh(new THREE.BoxGeometry(0.04, 1.26, 0.04).rotateX(-0.66).translate(0.16, 0.56, 0.54), new THREE.MeshLambertMaterial({ color: 0x8a5a2b }), MAXF);
     broomB = new THREE.InstancedMesh(new THREE.BoxGeometry(0.62, 0.09, 0.16).translate(0.16, 0.06, 0.95), new THREE.MeshLambertMaterial({ color: 0x2b2f36 }), MAXF);
-    for (const m of [body, head, flag, broomH, broomB]) { m.frustumCulled = false; for (let i = 0; i < m.count; i++) m.setMatrixAt(i, ZERO); G.scene.add(m); }
+    for (const m of [flag, broomH, broomB]) { m.frustumCulled = false; for (let i = 0; i < m.count; i++) m.setMatrixAt(i, ZERO); G.scene.add(m); }
+  }
+  const MO = {}, MAN = { lean: 0, hip: 0.86, lL: 0, lR: 0, kL: undefined, kR: undefined, aL: 0, aR: 0, eL: undefined, eR: undefined, out: 0.1, look: 0 };
+  function man(k, x, y, z, yaw, o) {
+    Object.assign(MO, MAN, o); MO.x = x; MO.y = y; MO.z = z; MO.yaw = yaw; MO.suit = 0xff7a1a; MO.pants = 0xe86a10; MO.helm = -1; MO.capCol = 0xf2f4f7; MO.skin = undefined;
+    Fig.set(Fig.RANGES.marshal[0] + k, MO);
   }
   const at = (s, lat) => { Track.frame(s, fr); return { x: fr.x + fr.lx * lat, z: fr.z + fr.lz * lat }; };
   function edgeLat(s, side) { return side > 0 ? Math.min(Track.innerAt ? Track.innerAt(s) : Track.infLat, Track.apronLat + 4) + 1.2 : Track.wallLat - 1.4; }
@@ -140,14 +148,20 @@ const Incidents = (() => {
       if (body) {
         const wave = z.flag !== 'none' && !z.end, pa = Math.sin(G.time * 7 + i) * 0.9;
         const py = z.post.y || 0;
-        if (fi < MAXF) { Q.setFromAxisAngle(Y, Math.atan2(G.camera.position.x - z.post.x, G.camera.position.z - z.post.z)); M.compose(V.set(z.post.x, py, z.post.z), Q, S1); body.setMatrixAt(fi, M); M.compose(V.set(z.post.x, py + 1.15, z.post.z), Q, S1); head.setMatrixAt(fi, M); fi++; }
+        if (fi < MAXF) {          // au poste : face à la piste, il agite le drapeau bras levé
+          const yaw = Math.atan2(G.camera.position.x - z.post.x, G.camera.position.z - z.post.z), sw = Math.sin(G.time * 7 + i);
+          man(fi, z.post.x, py, z.post.z, yaw, { lL: 0.06, lR: -0.06, aL: -0.25, aR: wave ? -2.75 + 0.3 * sw : -0.3, eL: 0.4, eR: wave ? 0.2 : 0.3, out: wave ? 0.25 : 0.1, look: wave ? -0.15 : 0 }); fi++;
+        }
         if (wave && flagI < flag.count) { Q.setFromAxisAngle(Y, z.postYaw + pa); M.compose(V.set(z.post.x, py + 1.9 + Math.sin(G.time * 7 + i) * 0.25, z.post.z), Q, S1); flag.setMatrixAt(flagI++, M); }
         for (const m of z.crew) {
           if (fi >= MAXF) break; const walk = m.st === 'go' || m.st === 'back', bob = walk ? Math.abs(Math.sin(G.time * 9 + m.ph)) * 0.08 : m.st === 'work' ? Math.abs(Math.sin(G.time * 5 + m.ph)) * 0.05 : 0;
           const sw = m.job && m.job.sweep, gy = m.gy || 0;
           Q.setFromAxisAngle(Y, m.yaw || 0); const bend = m.st === 'work' ? (sw ? 0.18 : 0.45) : 0;
-          M.compose(V.set(m.x, gy + bob, m.z), Q, S1); if (bend) M.multiply(MB.makeRotationX(bend)); body.setMatrixAt(fi, M);
-          M.compose(V.set(m.x + Math.sin(m.yaw || 0) * bend * 0.6, gy + 1.15 + bob - bend * 0.25, m.z + Math.cos(m.yaw || 0) * bend * 0.6), Q, S1); head.setMatrixAt(fi, M);
+          /* marche (ou course quand il traverse) ; au travail : penché, il ramasse (bras qui vont et viennent) ou balaie (mains sur le manche) */
+          const g = Fig.gait(G.time * (m.run ? 12 : 8.5) + m.ph, walk ? (m.run ? 0.75 : 0.5) : 0), wk = m.st === 'work', pk = wk && !sw ? Math.sin(G.time * 5 + m.ph) : 0;
+          man(fi, m.x, gy + (walk ? g.bob : 0), m.z, m.yaw || 0, wk
+            ? (sw ? { lean: bend, lL: -0.15, lR: 0.25, aL: -0.75, aR: -0.45, eL: 0.7, eR: 0.5 } : { lean: bend + 0.25, hip: 0.74, lL: -0.55, lR: 0.2, aL: -1.25 + 0.35 * pk, aR: -1.25 - 0.35 * pk, eL: 0.2, eR: 0.2, look: 0.3 })
+            : sw ? { lL: g.lL, lR: g.lR, aL: g.aL, aR: -0.6, eR: 0.9 } : { lL: g.lL, lR: g.lR, aL: g.aL, aR: g.aR });
           if (sw && bi < MAXF) {          // balai : il balaie (va-et-vient) au travail, le porte sinon
             const swing = m.st === 'work' ? Math.sin(G.time * 7 + m.ph) * 0.55 : 0.25;
             Q.setFromAxisAngle(Y, (m.yaw || 0) + swing); M.compose(V.set(m.x, gy + bob, m.z), Q, S1); broomH.setMatrixAt(bi, M); broomB.setMatrixAt(bi, M); bi++;
@@ -156,7 +170,7 @@ const Incidents = (() => {
         }
       }
     }
-    if (body) { for (let k = fi; k < MAXF; k++) { body.setMatrixAt(k, ZERO); head.setMatrixAt(k, ZERO); } for (let k = bi; k < MAXF; k++) { broomH.setMatrixAt(k, ZERO); broomB.setMatrixAt(k, ZERO); } for (let k = flagI; k < flag.count; k++) flag.setMatrixAt(k, ZERO); body.instanceMatrix.needsUpdate = head.instanceMatrix.needsUpdate = flag.instanceMatrix.needsUpdate = broomH.instanceMatrix.needsUpdate = broomB.instanceMatrix.needsUpdate = true; }
+    if (body) { for (let k = fi; k < MAXF; k++) Fig.off(Fig.RANGES.marshal[0] + k); Fig.flush(); for (let k = bi; k < MAXF; k++) { broomH.setMatrixAt(k, ZERO); broomB.setMatrixAt(k, ZERO); } for (let k = flagI; k < flag.count; k++) flag.setMatrixAt(k, ZERO); flag.instanceMatrix.needsUpdate = broomH.instanceMatrix.needsUpdate = broomB.instanceMatrix.needsUpdate = true; }
     // VSC : vitesse limitée tant qu'une zone le demande, puis « fin de VSC » et drapeau vert
     if (vsc) {
       vsc.t += dt; if (R.flag === 'yellow' || R.red) { stopVSC(G, true); }
@@ -313,7 +327,8 @@ const Incidents = (() => {
       else if (q.t > 6) { pend.splice(i, 1); Rules.penalize(G, p, 'yellow'); pend.length = 0; break; }   // une seule pénalité à la fois
     }
   }
-  return { clearFor, report, decide, update, passCheck, group, zoneAt, clear, get zones() { return zones; }, get vsc() { return vsc; } };
+  return { clearFor, report, decide, update, passCheck, group, zoneAt, clear, get zones() { return zones; }, get vsc() { return vsc; },
+    fbState: () => ({ zones, vsc, scanT, prevRel, pend }), fbSet(o) { vsc = o.vsc; scanT = o.scanT; } };          // flashback (15zzl-flashback.js)
 })();
 let prevIncident = null;
 
@@ -328,11 +343,11 @@ let prevIncident = null;
     if (z) Incidents.decide(this, z, prevIncident); else if (this.race.flag === 'yellow') prevIncident.call(this);
   };
   Rules.yellowPass = function (G2, dt) { Incidents.passCheck(G2, dt); };
-  const up = G.update; G.update = function (dt) { up.call(this, dt); try { Incidents.update(this, dt); if (!this.paused) Cones.update(dt, this.cars); } catch (e) { if (!this._incErr) { this._incErr = 1; console.warn(e); } } };          // cônes renversés (04g-barriers.js)
-  const sr = G.startRace; G.startRace = function (seed) { Incidents.clear(this); Cones.restore(); return sr.apply(this, arguments); };          // nouvelle course : cônes relevés
+  G.incStep = function (dt) { try { Incidents.update(this, dt); if (!this.paused) Cones.update(dt, this.cars); } catch (e) { if (!this._incErr) { this._incErr = 1; console.warn(e); } } };          // cônes renversés (04g-barriers.js)
+  /* nouvelle course : incidents effacés, cônes relevés (R4 : au début de Game.startRace) */
   /* bandeau du haut : jaune local près de soi, VSC */
-  const hud = G.updateHud; G.updateHud = function (dt) {
-    hud.call(this, dt); const R = this.race, p = this.player; if (!p || R.state !== 'green') return;
+  G.incHud = function () {          // R8 : appelé par Game.updateHud
+    const R = this.race, p = this.player; if (!p || R.state !== 'green') return;
     const md = $('mode'), ff = $('flagFrame'); if (!md) return;
     let txt = null;
     if (Incidents.vsc) txt = T('VSC');

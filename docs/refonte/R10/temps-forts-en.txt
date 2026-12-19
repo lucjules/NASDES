@@ -1,0 +1,7 @@
+B. Résumé depuis l'écran de résultats, temps fort de la liste, mode photo
+  carte des résultats : « ▶ HIGHLIGHTS · 58 s » · 5 temps forts : « 0:01.7Lead change#23 Hollis on #3 Dalton » « 0:07.3Lead change#3 Dalton on #23 Hollis » « 2:02.4Pile-up#24 You, #20 Kowalski +1 » « 2:51.7Crash#12 Brunel » « 3:15.1Close finish#24 You ahead of #22 Marchetti »
+  résumé joué : 7/7 extraits en 52.1 s de jeu · bandeaux : « HIGHLIGHTS · 1/7LEAD CHANGEL1 23 Hollis ▸ 3 Dalton » « HIGHLIGHTS · 2/7OVERTAKE · P8L1 20 Kowalski on 11 Tanaka » « HIGHLIGHTS · 3/7LEAD CHANGEL2 3 Dalton ▸ 23 Hollis » « HIGHLIGHTS · 4/7LEAD CHANGEL3 23 Hollis ▸ 3 Dalton »
+  mode photo depuis le résumé : voiture #23
+  Échap : mode photo fermé, puis résumé fermé, retour aux résultats
+  ligne « lead » : replay complet ouvert à 29.62 s (le temps fort moins sa fenêtre)
+TOUT PASSE · 25 s

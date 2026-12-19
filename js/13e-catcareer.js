@@ -57,9 +57,10 @@ const CatCareer = (() => {
   const modelPrice = (c, m) => Math.round(m.price * ecoOf(c) / 50) * 50;
   const owns = (c, id) => !c.owner ? true : (c.owned || []).includes(id);           // sous contrat, l'écurie fournit la voiture ; propriétaire, il faut l'acheter
   function selectModel(c, id) { const m = CARMODEL[id]; if (!m || !modelOk(c, m) || !owns(c, id)) return false; c.car = id; if (!c.cars[id]) c.cars[id] = { up: { engine: 0, tires: 0, body: 0, crew: 0 }, br: { engine: 0, tires: 0, body: 0, crew: 0 } }; c.up = c.cars[id].up; c.br = c.cars[id].br; return true; }
-  function buyModel(c, id) { const m = CARMODEL[id], p = modelPrice(c, m); if (!m || !modelOk(c, m) || owns(c, id) || c.money < p) return false; c.money -= p; c.owned = (c.owned || ['std']).concat([id]); return selectModel(c, id); }
+  function buyModel(c, id) { const m = CARMODEL[id], p = modelPrice(c, m); if (Pilote.on(c) || !m || !modelOk(c, m) || owns(c, id) || c.money < p) return false; c.money -= p; c.owned = (c.owned || ['std']).concat([id]); return selectModel(c, id); }
   /* ---------- dépenses d'une course (en carrière) ---------- */
   function costs(c, x) {
+    if (Pilote.on(c)) return { entry: 0, tyres: 0, parts: 0, repair: 0 };          // R5 : pilote sous contrat, l'écurie paie (plus de dette)
     const k = ecoOf(c) * (CFG.career.divs[c.div] || CFG.career.divs[0]).pay;
     const r = (n) => Math.round(n * k / 10) * 10;
     return { entry: r(300), tyres: r(14 * x.laps), parts: r(120 + (x.sim ? 60 : 0)), repair: r(22 * Math.min(100, x.dmg || 0)) };

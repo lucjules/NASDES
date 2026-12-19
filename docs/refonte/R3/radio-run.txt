@@ -1,0 +1,127 @@
+
+#1 stock · short · FR · niveau 2 — ovale court, peloton serré (18 s)
+   état green, tour 6/30, 200 s · affichés 36 (questions 13, observateur 15) · en file 42, périmés 6, coupés 4 · voix 37 ["fr-FR"]
+   clés : {"start":1,"C:start":1,"qGap":3,"qTyres":2,"C:lead":4,"go":1,"C:go":1,"qWeather":2,"spotOut":6,"spotClear":6,"spot3":2,"qPlan":2,"qMate":2,"qDmg":2,"spotIn":1}
+   écarts annoncés − réels (s) : -0.04
+ok    #1 aucune erreur
+ok    #1 aucune voix par-dessus une autre (37 dites, 5 coupées par une priorité 3)
+ok    #1 aucun message affiché par-dessus un autre
+ok    #1 seule une priorité 3 coupe un message de priorité plus basse
+ok    #1 aucune fausse annonce (28 vérifiées)
+ok    #1 niveau de bavardage respecté
+ok    #1 français : voix fr-FR
+ok    #1 l'observateur parle (15 appels)
+
+#2 stock · super · EN · niveau 2 — super-ovale, écart à chaque tour (17 s)
+   état green, tour 4/8, 200 s · affichés 35 (questions 13, observateur 10) · en file 36, périmés 1, coupés 4 · voix 36 ["en-US"]
+   clés : {"start":1,"C:start":1,"qGap":3,"qTyres":2,"qWeather":2,"go":1,"C:go":1,"qPlan":2,"spotOut":2,"C:lead":4,"spotClear":5,"qMate":2,"spotIn":3,"gapLap":3,"qDmg":2,"pitWin":1}
+ok    #2 aucune erreur
+ok    #2 aucune voix par-dessus une autre (36 dites, 5 coupées par une priorité 3)
+ok    #2 aucun message affiché par-dessus un autre
+ok    #2 seule une priorité 3 coupe un message de priorité plus basse
+ok    #2 aucune fausse annonce (27 vérifiées)
+ok    #2 niveau de bavardage respecté
+ok    #2 anglais : textes traduits, voix en-US
+ok    #2 écart annoncé à chaque tour (3)
+ok    #2 l'observateur parle (10 appels)
+
+#3 gp · road · FR · niveau 2 — Grand Prix, plan d'arrêt forcé (25 s)
+   état green, tour 5/6, 260 s · affichés 46 (questions 17, observateur 19) · en file 51, périmés 5, coupés 7 · voix 47 ["fr-FR"]
+   clés : {"start":1,"C:start":1,"go":1,"C:go":1,"pitWin":1,"spotL":2,"spotClear":7,"spotB":2,"spotR":8,"qTyres":3,"qWeather":3,"qPlan":3,"C:crash":4,"qMate":3,"qDmg":2,"qGap":2,"boxNow":1,"C:half":1}
+ok    #3 aucune erreur
+ok    #3 aucune voix par-dessus une autre (47 dites, 8 coupées par une priorité 3)
+ok    #3 aucun message affiché par-dessus un autre
+ok    #3 seule une priorité 3 coupe un message de priorité plus basse
+ok    #3 aucune fausse annonce (37 vérifiées)
+ok    #3 niveau de bavardage respecté
+ok    #3 français : voix fr-FR
+ok    #3 fenêtre d'arrêt et « box » annoncés
+
+#4 hyper · roval · EN · niveau 2 — Hypercars, roval (22 s)
+   état green, tour 5/6, 200 s · affichés 34 (questions 13, observateur 9) · en file 37, périmés 3, coupés 4 · voix 35 ["en-US"]
+   clés : {"start":1,"C:start":1,"go":1,"C:go":1,"qGap":3,"spotL":5,"spotClear":4,"crash":1,"qTyres":2,"wreck":1,"qWeather":2,"C:crash":3,"dmg1":1,"qPlan":2,"parts":1,"qMate":2,"qDmg":2,"C:half":1}
+   écarts annoncés − réels (s) : 0
+ok    #4 aucune erreur
+ok    #4 aucune voix par-dessus une autre (35 dites, 5 coupées par une priorité 3)
+ok    #4 aucun message affiché par-dessus un autre
+ok    #4 seule une priorité 3 coupe un message de priorité plus basse
+ok    #4 aucune fausse annonce (24 vérifiées)
+ok    #4 niveau de bavardage respecté
+ok    #4 anglais : textes traduits, voix en-US
+
+#5 fe · city · EN · niveau 2 — Formule électrique, ville (19 s)
+   état green, tour 4/6, 200 s · affichés 67 (questions 12, observateur 48) · en file 76, périmés 9, coupés 10 · voix 68 ["en-US"]
+   clés : {"start":1,"C:start":1,"go":1,"C:go":1,"spotL":7,"spotB":9,"qGap":2,"C:lead":2,"spotR":16,"qTyres":2,"spotClear":16,"qWeather":2,"qPlan":2,"qMate":2,"qDmg":2,"C:half":1}
+ok    #5 aucune erreur
+ok    #5 aucune voix par-dessus une autre (68 dites, 10 coupées par une priorité 3)
+ok    #5 aucun message affiché par-dessus un autre
+ok    #5 seule une priorité 3 coupe un message de priorité plus basse
+ok    #5 aucune fausse annonce (60 vérifiées)
+ok    #5 niveau de bavardage respecté
+ok    #5 anglais : textes traduits, voix en-US
+
+#6 truck · inter · EN · niveau 1 — camions, niveau essentiel (18 s)
+   état finished, tour 4/8, 200 s · affichés 36 (questions 12, observateur 15) · en file 40, périmés 3, coupés 2 · voix 37 ["en-US"]
+   clés : {"C:start":1,"qGap":2,"qTyres":2,"qWeather":2,"go":1,"C:go":1,"spot3":1,"spotOut":5,"qPlan":2,"spotClear":7,"C:lead":3,"qMate":2,"qDmg":1,"spotIn":2,"crash":1,"dmg2":1,"C:half":1,"out":1}
+   écarts annoncés − réels (s) : 0.03
+ok    #6 aucune erreur
+ok    #6 aucune voix par-dessus une autre (37 dites, 3 coupées par une priorité 3)
+ok    #6 aucun message affiché par-dessus un autre
+ok    #6 seule une priorité 3 coupe un message de priorité plus basse
+ok    #6 aucune fausse annonce (27 vérifiées)
+ok    #6 niveau de bavardage respecté
+ok    #6 anglais : textes traduits, voix en-US
+
+#7 indy · super · EN · niveau 0 — monoplaces sur ovale, niveau silencieux (17 s)
+   état green, tour 4/8, 180 s · affichés 17 (questions 12, observateur 0) · en file 17, périmés 0, coupés 0 · voix 18 ["en-US"]
+   clés : {"C:start":1,"qGap":2,"qTyres":2,"qWeather":2,"C:go":1,"qPlan":2,"C:lead":3,"qMate":2,"qDmg":2}
+   écarts annoncés − réels (s) : 0.01
+ok    #7 aucune erreur
+ok    #7 aucune voix par-dessus une autre (18 dites, 1 coupées par une priorité 3)
+ok    #7 aucun message affiché par-dessus un autre
+ok    #7 seule une priorité 3 coupe un message de priorité plus basse
+ok    #7 aucune fausse annonce (12 vérifiées)
+ok    #7 niveau de bavardage respecté
+ok    #7 silencieux : la radio ne dit que les réponses
+ok    #7 anglais : textes traduits, voix en-US
+
+#8 stock · short · FR · niveau 2 — joueur lent (drapeau bleu), voiture arrêtée (24 s)
+   état green, tour 8/30, 330 s · affichés 62 (questions 22, observateur 8) · en file 64, périmés 2, coupés 7 · voix 63 ["fr-FR"]
+   clés : {"start":1,"C:start":1,"qGap":4,"qTyres":4,"go":1,"C:go":1,"qWeather":4,"qPlan":4,"qMate":3,"C:lead":3,"qDmg":3,"blue":15,"spotOut":3,"spotIn":2,"wreck":8,"C:crash":2,"spotClear":3}
+ok    #8 aucune erreur
+ok    #8 aucune voix par-dessus une autre (63 dites, 8 coupées par une priorité 3)
+ok    #8 aucun message affiché par-dessus un autre
+ok    #8 seule une priorité 3 coupe un message de priorité plus basse
+ok    #8 aucune fausse annonce (53 vérifiées)
+ok    #8 niveau de bavardage respecté
+ok    #8 français : voix fr-FR
+ok    #8 drapeau bleu annoncé (15)
+ok    #8 voiture arrêtée devant annoncée (8, voiture 3)
+ok    #8 l'observateur parle (8 appels)
+
+#9 gp · vallon · FR · niveau 2 — Grand Prix, averse programmée (22 s)
+   état green, tour 4/6, 240 s · affichés 47 (questions 16, observateur 15) · en file 53, périmés 6, coupés 5 · voix 48 ["fr-FR"]
+   clés : {"start":1,"C:start":1,"go":1,"C:go":1,"qGap":3,"spotL":2,"spotClear":7,"qTyres":3,"qWeather":3,"spotR":6,"qPlan":3,"pitWin":1,"qMate":2,"rain":1,"C:rain":1,"qDmg":2,"rainHard":1,"C:rainHard":1,"C:crash":5,"boxNow":1,"dmg1":1}
+ok    #9 aucune erreur
+ok    #9 aucune voix par-dessus une autre (48 dites, 6 coupées par une priorité 3)
+ok    #9 aucun message affiché par-dessus un autre
+ok    #9 seule une priorité 3 coupe un message de priorité plus basse
+ok    #9 aucune fausse annonce (34 vérifiées)
+ok    #9 niveau de bavardage respecté
+ok    #9 français : voix fr-FR
+
+#10 dirt · dirt · FR · niveau 2 — terre (18 s)
+   état green, tour 5/10, 180 s · affichés 29 (questions 12, observateur 7) · en file 32, périmés 3, coupés 3 · voix 30 ["fr-FR"]
+   clés : {"start":1,"C:start":1,"qGap":2,"qTyres":2,"go":1,"C:go":1,"qWeather":2,"spotIn":1,"spotClear":3,"qPlan":2,"qMate":2,"qDmg":2,"C:crash":2,"wreck":2,"spotOut":3,"warn":1,"parts":1}
+   écarts annoncés − réels (s) : 0.02
+ok    #10 aucune erreur
+ok    #10 aucune voix par-dessus une autre (30 dites, 4 coupées par une priorité 3)
+ok    #10 aucun message affiché par-dessus un autre
+ok    #10 seule une priorité 3 coupe un message de priorité plus basse
+ok    #10 aucune fausse annonce (21 vérifiées)
+ok    #10 niveau de bavardage respecté
+ok    #10 français : voix fr-FR
+
+TOTAL {"checked":323,"bad":0,"shown":409,"overlap":0,"disp":0,"said":419,"posts":448,"drops":38,"cuts":46,"asked":142,"spot":146,"keys":{"start":8,"C:start":10,"qGap":26,"qTyres":24,"C:lead":19,"go":9,"C:go":10,"qWeather":24,"spotOut":19,"spotClear":58,"spot3":3,"qPlan":24,"qMate":22,"qDmg":20,"spotIn":9,"gapLap":3,"pitWin":3,"spotL":16,"spotB":11,"spotR":30,"C:crash":16,"boxNow":2,"C:half":4,"crash":2,"wreck":11,"dmg1":2,"parts":2,"dmg2":1,"out":1,"blue":15,"rain":1,"C:rain":1,"rainHard":1,"C:rainHard":1,"warn":1},"unchecked":{"start":8,"go":9,"crash":2,"parts":2,"out":1,"rain":1,"rainHard":1,"warn":1}}
+
+Tous les contrôles passent

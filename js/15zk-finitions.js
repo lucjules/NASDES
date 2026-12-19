@@ -46,7 +46,7 @@ const Loader = (() => {
   /* après la construction : on prépare les effets (compilation) derrière l'écran, puis 3 images dessinées avant de le retirer */
   function after(G) {
     if (armed) return; armed = true; G._loadHold = true; hold = 3; if (el) fill(G, false);
-    requestAnimationFrame(() => { try { if (G.renderer && G.scene && G.camera) G.renderer.compile(G.scene, G.camera); } catch (e) {} });
+    requestAnimationFrame(() => { try { if (G.renderer && G.scene && G.camera) G.renderer.compile(G.scene, G.camera); if (G.podiumPrepAll) G.podiumPrepAll(); } catch (e) {} });          // R9 : la célébration d'arrivée aussi
   }
   /* exécute fn après avoir affiché l'écran (deux images : il est vraiment peint avant le gros calcul) */
   function run(G, fn) {
@@ -64,13 +64,12 @@ const Loader = (() => {
     const f = G[name]; if (typeof f !== 'function') continue;
     G[name] = function () { const a = arguments; if (Loader.input && !Loader.busy) { Loader.run(this, () => f.apply(this, a)); return; } return f.apply(this, a); };
   }
-  const sr = G.startRace; G.startRace = function () {
-    if (Loader.input && !Loader.busy) Loader.show(this, false);          // autre chemin (Entrée ×2…) : l'écran couvre au moins la préparation des effets
-    const r = sr.apply(this, arguments);
+  /* R8 : appelés au début et à la fin de Game.startRace (avant : surcouche) */
+  G.loaderStart = function () { if (Loader.input && !Loader.busy) Loader.show(this, false); };          // autre chemin (Entrée ×2…) : l'écran couvre au moins la préparation des effets
+  G.finStart = function () {
     const p = this.player; if (p) { p._jump = false; p._gx = null; p._jumpT = null; }
     for (const c of this.cars) if (c.ghostT) { c.ghostT = 0; if (!c.gone) c.group.visible = true; }
     if (Loader.busy) Loader.after(this);
-    return r;
   };
   const rd = G.render; G.render = function () { const r = rd.apply(this, arguments); Loader.frame(this); return r; };
 
@@ -171,8 +170,8 @@ const Loader = (() => {
     return r;
   };
   /* le bandeau des feux passait devant celui du faux départ : on le montre 1,6 s, puis les feux reviennent */
-  const uh = G.updateHud; G.updateHud = function (dt) {
-    uh.call(this, dt); const p = this.player, R = this.race;
+  G.jumpHud = function () {          // R8 : appelé par Game.updateHud
+    const p = this.player, R = this.race;
     if (p && p._jumpT != null && this.time - p._jumpT < 1.6 && (R.state === 'grid' || R.state === 'countdown')) this.setBanner(T('FAUX DÉPART'), 'red');
   };
   const ef = G.endFormation; if (ef) G.endFormation = function () { const r = ef.apply(this, arguments); const p = this.player; if (p) { p._gx = null; p._jump = false; } return r; };
@@ -245,11 +244,14 @@ const Loader = (() => {
   };
 
   /* ---------- chaque image ---------- */
-  const up = G.update; G.update = function (dt) {
-    if (this._loadHold) return;          // chargement : le décompte des feux attend que la course soit affichée
+  /* R8 : appelés par Game.frameStep avant et après chaque pas (avant : surcouche de update) */
+  G.loadFrame = function () {
+    if (this._loadHold) return true;          // chargement : le décompte des feux attend que la course soit affichée
     const cam = this.camera; if (cam && cam.userData.tvNear) { cam.near = 0.5; cam.updateProjectionMatrix(); cam.userData.tvNear = false; }          // autre caméra : on remet le plan proche (la caméra TV le règle à nouveau si besoin)
-    const R = this.race, prev = R.state;
-    up.call(this, dt);
+    return false;
+  };
+  G.finAfter = function (prev, dt) {
+    const R = this.race;
     if (!Replay.on.v && !this.paused) yellowHold(this);
     if (!Replay.on.v) ghostTick(this, dt); else for (const c of this.cars) if (c.ghostT) { c.ghostT = 0; if (!c.gone) c.group.visible = true; }          // replay : jamais une voiture restée cachée par le clignotement
     const p = this.player;

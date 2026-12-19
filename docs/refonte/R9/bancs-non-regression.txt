@@ -1,0 +1,89 @@
+R9 · bancs de non-régression (instantané du code R9, comparé à R8)
+
+--- journal
+[14:35:31] debut
+[14:44:04] podium fr 0
+[14:45:41] podium en 0
+[14:45:41] debut
+[14:51:09] races 0
+[14:53:27] determinism 0
+[14:53:34] real 0
+[14:53:34] fin
+[15:02:48] weekend 0
+[15:06:42] pilote 0
+[15:10:04] recit 0
+[15:10:34] savemig 0
+[15:11:22] nav fr 0
+[15:12:10] nav en 0
+[15:31:32] ui fr 0
+[15:31:32] TOUTFINI
+
+--- races.js
+40 courses · erreurs : 0 · non finies : 0
+races.json : identique à R8 octet pour octet
+
+--- determinism.js (passe de la chaîne)
+stock · short : identiques · durée 85.32 / 85.32 s
+stock · road : identiques · durée 137.95 / 137.95 s
+truck · dirt : identiques · durée 103.50 / 103.50 s
+gt · col : identiques · durée 131.03 / 131.03 s
+gp · riviera : identiques · durée 135.58 / 135.58 s
+kart · kart2 : identiques · durée 121.42 / 121.42 s
+proto · sarthe : identiques · durée 226.63 / 226.63 s
+rx · rx2 : identiques · durée 83.08 / 83.08 s
+derby · derbyarena : identiques · durée 189.33 / 189.33 s
+indy · super : DIFFÉRENTES (dès 100 s) · durée 119.98 / 119.98 s
+
+9 identiques, 1 différentes
+
+--- determinism.js (2e passe complète)
+stock · short : identiques · durée 85.32 / 85.32 s
+stock · road : identiques · durée 137.95 / 137.95 s
+truck · dirt : identiques · durée 103.50 / 103.50 s
+gt · col : identiques · durée 131.03 / 131.03 s
+gp · riviera : identiques · durée 135.58 / 135.58 s
+kart · kart2 : identiques · durée 121.42 / 121.42 s
+proto · sarthe : identiques · durée 226.63 / 226.63 s
+rx · rx2 : identiques · durée 83.08 / 83.08 s
+derby · derbyarena : identiques · durée 189.33 / 189.33 s
+indy · super : identiques · durée 119.98 / 119.98 s
+
+10 identiques, 0 différentes
+
+--- determinism.js --jobs=indy:super
+indy · super : identiques · durée 120.67 / 120.67 s
+
+1 identiques, 0 différentes
+
+--- real-bench.js
+Réaliste : 0 discipline(s) avec un écart > 10 %
+Dimensions hors ±10 % : retro (L -11 %, l -2 %), derby (L -13 %, l -2 %), mower (L 0 %, l 16 %)
+real.json : identique à R8
+
+--- weekend
+  parc fermé après les qualifications : oui, réglages bloqués · casse moteur → pénalité 5 places → manche suivante : qualifié P15, parti P19 (pénalité gardée par la sauvegarde : 5)
+TOUT PASSE · 553 s
+
+--- pilote
+  v4 reglages.json    ok · 0 carrière(s) · crédits 0
+TOUT PASSE · 234 s
+
+--- recit
+  EN · sans carrière : « CAREER · New career: seasons, championship, rival » · avec : « CAREER · 1 career in progress » · Enter: resume career · QG ouvert avec la carte du récit · porte → liste oui
+TOUT PASSE · 202 s
+
+--- savemig
+reglages.json   ok · 0 carrière(s) 
+toutes les sauvegardes passent
+
+--- nav-fr
+  QG : RB next → cal → car, LB → cal
+TOUT PASSE · 48 s
+
+--- nav-en
+  QG : RB next → cal → car, LB → cal
+TOUT PASSE · 48 s
+
+--- ui-fr
+
+Clics : 457 · chemins en erreur : 0 · boutons sans nom : 0

@@ -3,6 +3,7 @@
    4. DÉCOR (une seule géométrie pour tout : circuit, murs, tribunes, collines...)
    ===================================================================== */
 const CROWD = [0xe84b4b, 0xf2c14e, 0x4b9ce8, 0xf4f4f4, 0x6fcf97, 0xb36bd6, 0xff8f3f, 0x3d4a63, 0xe84b4b, 0xf4f4f4].map(rgb);
+const CROWD_SKIN = [[0.93, 0.76, 0.62], [0.78, 0.57, 0.42], [0.55, 0.38, 0.26]];
 const SPONSOR = [0xe63946, 0x1d6fd8, 0xf4b400, 0x2a9d5c, 0xffffff, 0xff7a1a].map(rgb);
 
 function makeBannerTexture() {
@@ -17,7 +18,7 @@ function makeBannerTexture() {
   g.fillStyle = '#ffd23f'; g.font = 'italic 900 78px "Arial Black",Impact,Arial,sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(CFG.brand.name + '  SPEEDWAY', 512, 68);
-  const tex = srgbTex(new THREE.CanvasTexture(c)); tex.anisotropy = 4; return tex;
+  return AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
 }
 
 /* style du lieu : couleurs des murs, des barrières, des sièges et forme du toit des tribunes (avant : le même stade et les mêmes murs presque partout).
@@ -32,9 +33,9 @@ const TRACK_STYLES = [
 ];
 function trackStyle() { const id = (Track.def && Track.def.id) || ''; let h = 0; for (let k = 0; k < id.length; k++) h = (h * 31 + id.charCodeAt(k)) >>> 0; return TRACK_STYLES[h % TRACK_STYLES.length]; }
 /* spectateurs en aplats (Moyen, Haut) : chacun bondit à son rythme, plus fort quand la course s'anime (mêmes réglages que la foule 3D) */
-function crowdQuads(BC) {
-  const g = BC.build(), n = g.attributes.position.count, ph = new Float32Array(n);
-  for (let q = 0; q < n; q += 6) { const v = hash2(q / 6, 71); for (let k = 0; k < 6 && q + k < n; k++) ph[q + k] = v; }
+function crowdQuads(BC, per) {          // per : sommets par spectateur (R12 : torse + tête = 12), pour qu'il bondisse d'un bloc
+  per = per || 6; const g = BC.build(), n = g.attributes.position.count, ph = new Float32Array(n);
+  for (let q = 0; q < n; q += per) { const v = hash2(q / per, 71); for (let k = 0; k < per && q + k < n; k++) ph[q + k] = v; }
   g.setAttribute('ph', new THREE.BufferAttribute(ph, 1));
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true }); mat.userData.grain = true;
   mat.onBeforeCompile = (sh) => {
@@ -86,7 +87,11 @@ function buildWorld(parent) {
     for (let i = 0; i < N; i++) {
       if (crossSkip(i, latA, latB)) continue;
       const col = colFn(i); if (!col) continue;
-      B.quad(pt(i, latA, hh(i, latA) + yOff), pt(i, latB, hh(i, latB) + yOff), pt(i + 1, latB, hh(i + 1, latB) + yOff), pt(i + 1, latA, hh(i + 1, latA) + yOff), col, UP);
+      /* piste relevée : là où l'inclinaison change, un carré de toute la largeur n'est plus plat et ses deux triangles s'écartaient
+         de la vraie pente (jusqu'à 25 cm dans la Cuvette) ; il est alors coupé en bandes, à moins de 4 mm de la pente */
+      const tw = Math.abs(hh(i, latA) - hh(i, latB) - hh(i + 1, latA) + hh(i + 1, latB)) / 4, k = Math.min(24, Math.max(1, Math.ceil(tw / 0.004)));
+      for (let j = 0; j < k; j++) { const a = latA + (latB - latA) * j / k, b = latA + (latB - latA) * (j + 1) / k;
+        B.quad(pt(i, a, hh(i, a) + yOff), pt(i, b, hh(i, b) + yOff), pt(i + 1, b, hh(i + 1, b) + yOff), pt(i + 1, a, hh(i + 1, a) + yOff), col, UP); }
     }
   }
   /* ruban à hauteurs explicites */
@@ -119,14 +124,19 @@ function buildWorld(parent) {
   const APR = APR0, AO = Track.def.apronOuter, G1o = rgb(PAL.grass ? PAL.grass[0] : 0x3aa25b), G2o = rgb(PAL.grass ? PAL.grass[1] : 0x349655);
   if (AO > 0) {                                                                  // bas-côté goudronné + ligne jaune + herbe jusqu'au mur, côté extérieur
     strip(-HW - AO, -HW, 0, MIX ? APRf : () => APR); strip(-HW - AO, -HW - AO + 0.5, 0.05, () => YELLOW);
-    strip(Track.wallLat, -HW - AO, 0, (i) => (BRG(i) ? rgb(0x8d929a) : ((i / 6) | 0) & 1 ? G1o : G2o));
+    strip(Track.wallLat, -HW - AO, 0, (i) => (BRG(i) ? rgb(0x8d929a) : ((i / 6) | 0) & 1 ? G1o : null));          // herbe : une bande sur deux 8 mm plus bas (elle se replie sur elle-même dans les épingles)
+    strip(Track.wallLat, -HW - AO, -0.008, (i) => (!BRG(i) && !(((i / 6) | 0) & 1) ? G2o : null));
   } else strip2(Track.wallLat, outerH, -HW, outerH, () => A1);
   if (!DIRT) { strip(-HW + 0.3, -HW + 0.9, 0.05, () => WHITE); strip(HW - 0.9, HW - 0.3, 0.05, () => WHITE); }
   // accotement intérieur + ligne jaune + herbe striée
   strip(HW, Track.apronLat, 0, MIX ? APRf : () => APR);
   strip(Track.apronLat - 0.5, Track.apronLat, 0.05, () => YELLOW);
   const G1 = rgb(PAL.grass ? PAL.grass[0] : 0x3aa25b), G2 = rgb(PAL.grass ? PAL.grass[1] : 0x349655);
-  strip(Track.apronLat, Track.infLat, 0, (i) => (BRG(i) ? null : ((i / 6) | 0) & 1 ? G1 : G2));
+  /* herbe un peu sous la piste (1 cm, et 8 mm de plus pour une bande sur deux) : sur les circuits serrés (karting, routier dans
+     l'ovale), l'herbe d'une portion passe sur l'asphalte d'une autre, et la bande s'y replie sur elle-même dans les épingles ;
+     à la même hauteur, l'image hésitait entre les deux (« double texture » qui scintille) */
+  strip(Track.apronLat, Track.infLat, -0.01, (i) => (BRG(i) || !(((i / 6) | 0) & 1) ? null : G1));
+  strip(Track.apronLat, Track.infLat, -0.018, (i) => (BRG(i) || (((i / 6) | 0) & 1) ? null : G2));
   if (Track.gravel && Track.gravel.length && LEVEL >= 0) {          // bacs à gravier à l'extérieur des virages (sable au désert)
     const sand = Track.def.theme === 'desert', GV = sand ? [rgb(0xe3c995), rgb(0xdcc28d)] : [rgb(0xc4b9a2), rgb(0xbcb199)], EDGE = sand ? rgb(0xcfb27c) : rgb(0xa99c82);
     for (const g of Track.gravel) {
@@ -146,8 +156,24 @@ function buildWorld(parent) {
   strip2(Track.wallLat, (i) => outerH(i) + 1.3, Track.wallLat - 0.5, (i) => outerH(i) + 1.3, () => rgb(0x6c7380));
   // talus extérieur + pelouse
   const E = Track.wallLat - 0.5;
-  strip2(E, (i) => outerH(i), E - 9, () => 0, (i) => (BRG(i) ? null : rgb(PAL.talus || 0x2f7f47)));
-  strip2(E - 9, () => 0, E - 30, () => 0, (i) => (BRG(i) ? null : ((i / 6) | 0) & 1 ? G1 : G2));
+  /* talus et pelouse sous la piste, pour la même raison. Leur bord loin du mur reste au sol : près d'un pont, un point de pelouse
+     qui tombait dans la zone du pont montait avec la rampe et ressortait à travers la route du dessus. Chaque carré de pelouse est
+     à plat (une bande sur deux 8 mm plus bas) : dans un virage serré, la pelouse se replie sur elle-même, et deux bandes en pente
+     au même endroit se traversaient. Sur un circuit serré en relief (karting), la pelouse d'une portion s'étendait sur la piste
+     d'une autre, en haut d'une butte : posée seulement par ses coins, elle passait au-dessus de l'asphalte. Elle s'arrête au bord
+     de l'autre piste (par tranches de 7 m). Avec un sol en relief, plus loin, le décor descend sur le terrain (liftWorld,
+     05e-content.js) et la pelouse s'y mêlait par plaques : le terrain, déjà vert, la remplace */
+  const LAWN_END = Track.def.terrain ? -(HW + 18) : -1e9;
+  const gnd = (i, lat, y) => [X[i] + LX[i] * lat, y, Z[i] + LZ[i] * lat], TAL = rgb(PAL.talus || 0x2f7f47), PJ = { s: 0, lat: 0 };
+  const onRoad = (q, s) => { Track.project(q[0], q[2], PJ); return Math.abs(PJ.lat) < HW + 2 && Math.abs(Track.wrapDelta(PJ.s, s)) > 15; };
+  const clear = (i, la, lb) => { const s = i * ds; for (let fi = 0; fi <= 4; fi++) for (let li = 0; li <= 4; li++) { const f = fi / 4, l = la + (lb - la) * li / 4; const x = X[i] + (X[i + 1] - X[i]) * f + (LX[i] + (LX[i + 1] - LX[i]) * f) * l, z = Z[i] + (Z[i + 1] - Z[i]) * f + (LZ[i] + (LZ[i + 1] - LZ[i]) * f) * l; if (onRoad([x, 0, z], s + f * ds)) return false; } return true; };
+  for (let i = 0; i < N; i++) {
+    if (BRG(i)) continue;
+    if (!crossSkip(i, E, E - 9) && clear(i, E, E - 9)) B.quad(pt(i, E, outerH(i) - 0.02), gnd(i, E - 9, -0.03), gnd(i + 1, E - 9, -0.03), pt(i + 1, E, outerH(i + 1) - 0.02), TAL, UP);
+    if (crossSkip(i, E - 9, E - 30)) continue; const ly = -0.035 - 0.008 * (((i / 6) | 0) & 1), lc = ((i / 6) | 0) & 1 ? G1 : G2;
+    const lawn = (la, lb) => { lb = Math.max(lb, LAWN_END); if (lb < la - 0.5) B.quad(gnd(i, la, ly), gnd(i, lb, ly), gnd(i + 1, lb, ly), gnd(i + 1, la, ly), lc, UP); };
+    if (clear(i, E - 9, E - 30)) lawn(E - 9, E - 30); else for (let k = 0; k < 3; k++) if (clear(i, E - 9 - 7 * k, E - 16 - 7 * k)) lawn(E - 9 - 7 * k, E - 16 - 7 * k);
+  }
 
   // tribunes : marches colorées en « pixels » de public
   const tierD = 1.8, tierH = 1.15, lat0 = E - 30;
@@ -161,19 +187,21 @@ function buildWorld(parent) {
       const la = lat0 - t * tierD, lb = la - tierD, mid = la - tierD / 2, y0 = t * tierH, y1 = y0 + tierH;
       B.quad(pt(i, la, y0), pt(i, la, y0 + 0.45), pt(i + 1, la, y0 + 0.45), pt(i + 1, la, y0), t & 1 ? dark1 : dark2, toTrack);
       if (LEVEL >= 3) for (let k = 0; k < 2; k++) { const hk = hash2(i * 2 + k, t * 3 + 5); if (hk < 0.12) continue; const q = ptf(i, (k + 0.5) / 2, la - 0.3, y0 + 0.45); crowd.push(q[0], q[1], q[2], Math.atan2(LX[i], LZ[i]), hk); }      // Hyper : foule en 3D (instanciée)
-      for (let k = 0; k < (LEVEL >= 3 ? 0 : LEVEL === 2 ? 2 : LEVEL === 1 ? 1 : 0); k++) {                                           // spectateurs : un torse coloré par 1,25 m (quelques places vides)
-        const nk = LEVEL === 2 ? 2 : 1, hk = hash2(i * 2 + k, t * 3 + 5), f0 = k / nk, f1 = (k + 1) / nk;
-        if (hk < 0.14) B.quad(ptf(i, f0, la, y0 + 0.45), ptf(i, f0, la, y1), ptf(i, f1, la, y1), ptf(i, f1, la, y0 + 0.45), t & 1 ? dark1 : dark2, toTrack);
-        else BC.quad(ptf(i, f0, la, y0 + 0.45), ptf(i, f0, la, y1), ptf(i, f1, la, y1), ptf(i, f1, la, y0 + 0.45), CROWD[(hk * 977 | 0) % CROWD.length], toTrack);
+      const nk = LEVEL >= 3 ? 0 : LEVEL === 2 ? 4 : LEVEL === 1 ? 3 : 0;          // R12 : spectateurs avec un torse et une tête (avant : un aplat de couleur par place), plus serrés
+      for (let k = 0; k < nk; k++) {
+        const hk = hash2(i * 4 + k, t * 3 + 5), fc = (k + 0.5 + (hash2(i * 4 + k, t + 9) - 0.5) * 0.3) / nk, tw = (0.19 + hk * 0.05) / ds, hw = 0.1 / ds, yb = y0 + 0.45, yt = yb + 0.44 + hk * 0.06, sk = CROWD_SKIN[(hk * 331 | 0) % 3];
+        if (hk < 0.16) continue;          // place vide
+        BC.quad(ptf(i, fc - tw, la, yb), ptf(i, fc - tw, la, yt), ptf(i, fc + tw, la, yt), ptf(i, fc + tw, la, yb), CROWD[(hk * 977 | 0) % CROWD.length], toTrack);
+        BC.quad(ptf(i, fc - hw, la, yt + 0.03), ptf(i, fc - hw, la, yt + 0.25), ptf(i, fc + hw, la, yt + 0.25), ptf(i, fc + hw, la, yt + 0.03), sk, toTrack);
       }
-      const r1 = hash2(i, t * 2), r2 = hash2(i, t * 2 + 1);
-      const empty = LEVEL === 0;          // Bas : gradins vides
-      B.quad(pt(i, la, y1), pt(i, mid, y1), pt(i + 1, mid, y1), pt(i + 1, la, y1), empty ? (t & 1 ? dark2 : dark1) : r1 < 0.12 ? dark1 : CROWD[(r1 * 977 | 0) % CROWD.length], UP);
-      B.quad(pt(i, mid, y1), pt(i, lb, y1), pt(i + 1, lb, y1), pt(i + 1, mid, y1), empty ? (t & 1 ? dark1 : dark2) : r2 < 0.12 ? dark1 : CROWD[(r2 * 977 | 0) % CROWD.length], UP);
+      const sec = ((i / 14) | 0) % 7 === 3 ? 1.35 : 1;          // R12 : rangées de sièges aux couleurs du lieu, une section plus claire de temps en temps (avant : des « pixels » de public de toutes les couleurs)
+      const s1 = (t & 1 ? dark2 : dark1).map((v) => Math.min(1, v * sec)), s2 = (t & 1 ? dark1 : dark2).map((v) => Math.min(1, v * sec * 0.92));
+      B.quad(pt(i, la, y1), pt(i, mid, y1), pt(i + 1, mid, y1), pt(i + 1, la, y1), s1, UP);
+      B.quad(pt(i, mid, y1), pt(i, lb, y1), pt(i + 1, lb, y1), pt(i + 1, mid, y1), s2, UP);
     }
   }
 
-  if (BC.p.length) parent.add(crowdQuads(BC));          // les spectateurs se lèvent et sautent (avant : des blocs de couleur immobiles)
+  if (BC.p.length) parent.add(crowdQuads(BC, 12));          // les spectateurs se lèvent et sautent (avant : des blocs de couleur immobiles)
   const M = new THREE.Matrix4();
 
   // ---- complexe des stands, adapté à la catégorie et à la place disponible (04f-pits.js)
@@ -198,8 +226,9 @@ function buildWorld(parent) {
   // montagnes et collines, loin (estompées par le brouillard) : des reliefs irréguliers à arêtes, plus des pyramides à 5 faces
   // (sommet décalé, flancs creusés, épaulements) ; neige au-dessus d'une limite qui varie, rochers sur les pentes raides
   for (let i = 0; i < 40; i++) {
-    const a = (i / 40) * TAU + hash2(i, 3) * 0.1, rad = 1250 + hash2(i, 5) * 500;
-    const h = (70 + hash2(i, 7) * 130) * (PAL.peaks || 1), r = (150 + hash2(i, 9) * 200) * (PAL.mesa ? 0.7 : 1);
+    const a = (i / 40) * TAU + hash2(i, 3) * 0.1, h = (70 + hash2(i, 7) * 130) * (PAL.peaks || 1), r = (150 + hash2(i, 9) * 200) * (PAL.mesa ? 0.7 : 1);
+    /* sur un très long circuit (6 km), une montagne pouvait mordre le bord de la piste : elle est repoussée plus loin */
+    let rad = 1250 + hash2(i, 5) * 500; for (let k = 0; k < 8; k++) { const q = Track.project(Math.cos(a) * rad, Math.sin(a) * rad, {}), need = r * 1.1 + HW + 60 - Math.abs(q.lat); if (need <= 0) break; rad += need; }
     const col = rgb((PAL.hills || [0x4a8f6a, 0x3f7f5f, 0x5a9a78, 0x35705a])[i & 3]);
     if (PAL.mesa) { B.addGeo(new THREE.CylinderGeometry(0.42, 0.5, 1, 7), new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * rad, h * 0.22 - 6, Math.sin(a) * rad), new THREE.Quaternion(), new THREE.Vector3(r, h * 0.45, r)), (cx, cy, cz, nx, ny) => (ny > 0.5 ? col : [col[0] * 0.86, col[1] * 0.8, col[2] * 0.78])); continue; }          // désert : buttes à sommet plat
     const sharp = PAL.snow || (PAL.peaks || 1) >= 1.5, g = mountainGeo(i & 7, sharp), y0 = -6, snowY = y0 + h * (0.56 + hash2(i, 13) * 0.14), rock = [col[0] * 0.8, col[1] * 0.78, col[2] * 0.76];
@@ -218,7 +247,9 @@ function buildWorld(parent) {
   parent.add(world);
 
   // sol, lac de l'infield, bannière du portique
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), new THREE.MeshLambertMaterial({ color: PAL.ground || 0x3a9b57 }));
+  /* refonte R15 : sol découpé en 16 × 16 (avant : deux triangles de 9 km) ; un triangle aussi grand, coupé par le plan proche, perdait en précision
+     de profondeur sur certains pilotes graphiques (rendu logiciel, vieux mobiles) et le sol passait par-dessus la piste en Ultra bas */
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000, 16, 16), new THREE.MeshLambertMaterial({ color: PAL.ground || 0x3a9b57 }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = Track.def.terrain ? -1.6 : -0.4; parent.add(ground);
   if (Track.def.terrain && typeof buildTerrain === 'function') buildTerrain(parent, LEVEL);          // sol en relief autour de la piste (OVALIA 3)   // bien sous la piste : pas de z-fighting
   if (Track.def.id !== 'roval' && !Track.def.noLake && Track.def.id !== 'road') {                                                       // lac de l'infield, proportionné à la piste

@@ -36,7 +36,9 @@ Object.assign(VEH_WB, { f1: 3.6, fe: 2.97, fr: 2.75 });
    Au lieu d'un passage par les stands : 5 s (vitesse dans les stands, limites de piste, ligne jaune) ou 10 s (contact
    dangereux, dépassement sous drapeau jaune), cumulables. Elles se purgent à l'arrêt suivant (la voiture attend avant
    le travail des mécaniciens) ; celles qui restent à l'arrivée s'ajoutent au temps, et le classement en tient compte. */
-const SEC_PEN = new Set(['gp', 'freg', 'fe']);
+/* refonte R14 : aussi les séries sans voie des stands (karting, rallycross, tondeuses, camions monstres), où la pénalité s'ajoute au temps ;
+   avant, elles recevaient un passage par les stands impossible à faire, changé en tour de pénalité */
+const SEC_PEN = new Set(['gp', 'freg', 'fe', 'kart', 'rx', 'mower', 'monster']);
 const SEC_OF = { speed: 5, limits: 5, apron: 5, jump: 5, blue: 5, yellow: 10, contact: 10 };
 const secPen = (G) => !!(G.curDisc && SEC_PEN.has(G.curDisc.id));
 {
@@ -47,7 +49,7 @@ const secPen = (G) => !!(G.curDisc && SEC_PEN.has(G.curDisc.id));
     G.penLog.push({ id: car.id, why, s });
     if (car === G.player) {
       G.flagBanner = { txt: T('+{s} S', { s }), cls: 'red', until: G.time + 2.2 };
-      G.toast(T('Pénalité de {s} s ({w}) : purgée au prochain arrêt, sinon ajoutée à ton temps', { s, w: T(Rules.WHY[why] || why) }), 3600);
+      G.toast(T(CFG.pit.none || !CFG.pit.K ? 'Pénalité de {s} s ({w}) : ajoutée à ton temps' : 'Pénalité de {s} s ({w}) : purgée au prochain arrêt, sinon ajoutée à ton temps', { s, w: T(Rules.WHY[why] || why) }), 3600);
       if (typeof Chatter !== 'undefined' && Chatter.penalty) Chatter.penalty(G, car, why, s);
     }
   };
@@ -70,12 +72,10 @@ const secPen = (G) => !!(G.curDisc && SEC_PEN.has(G.curDisc.id));
     }
     return r;
   };
-  const sr = Game.startRace; Game.startRace = function () { for (const c of this.cars) { c.penS = 0; c.penTot = 0; c.penAdded = 0; } return sr.apply(this, arguments); };
+  Game.penReset = function () { for (const c of this.cars) { c.penS = 0; c.penTot = 0; c.penAdded = 0; } };          // refonte R14 : appelé au début de Game.startRace (ancienne surcouche)
   /* parc fermé : les qualifications et la course se suivent sans passage au garage ; on le dit, et seul l'appui se
      règle encore aux arrêts (comme l'aileron avant) */
-  const qf = Qualy.finish; Qualy.finish = function (G, skipped) {
-    const r = qf.call(this, G, skipped);
-    if (secPen(G) && !skipped) G.toast(T('Parc fermé : réglages figés jusqu\'à l\'arrivée (seul l\'appui change aux arrêts)'), 3400);
-    return r;
+  Qualy.parcFerme = function (G) {          // appelé à la fin de la séance (js/15zzy-qualifs.js)
+    if (secPen(G)) G.toast(T('Parc fermé : réglages figés jusqu\'à l\'arrivée (seul l\'appui change aux arrêts)'), 3400);
   };
 }

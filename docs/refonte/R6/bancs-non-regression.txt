@@ -1,0 +1,34 @@
+== journal (races, determinism, real)
+[09:32:34] debut
+[09:35:36] races 0
+[09:36:54] determinism 0
+[09:37:00] real 0
+[09:37:00] fin
+
+40 courses · erreurs : 0 · non finies : 0
+10 identiques, 0 différentes
+== weekend
+TOUT PASSE · 382 s
+== recit
+TOUT PASSE · 148 s
+== save-migration
+toutes les sauvegardes passent
+== pilote (commit R6)
+  v3 histoire.json    ÉCHEC · 1 carrière(s) · crédits 9 · histoire → carrière pilote avec récit (étape —)
+  ÉCHEC : v3 histoire.json : export puis import différents
+  v4 histoire.json    ÉCHEC · 1 carrière(s) · crédits 9 · histoire → carrière pilote avec récit (étape —)
+  ÉCHEC : v4 histoire.json : export puis import différents
+2 ÉCHEC(S) · 171 s
+== pilote partie B après correction
+B. Migration des 5 sauvegardes de test (v3 et v4 → version actuelle)
+  v3 carriere.json    ok · 1 carrière(s) · crédits 5 · stock · argent 2500 → réputation 9→10
+  v3 histoire.json    ok · 1 carrière(s) · crédits 9 · histoire → carrière pilote avec récit (étape —)
+  v3 manager.json     ok · 1 carrière(s) · crédits 5 · gt · ex-manager → pilote · argent 3250 → réputation 10→11
+  v3 patron.json      ok · 1 carrière(s) · crédits 500 · stock · ex-patron → pilote 1er de 1 · argent 250000 → réputation 10→35
+  v3 reglages.json    ok · 0 carrière(s) · crédits 0
+  v4 carriere.json    ok · 1 carrière(s) · crédits 5 · stock · argent 2500 → réputation 9→10
+  v4 histoire.json    ok · 1 carrière(s) · crédits 9 · histoire → carrière pilote avec récit (étape —)
+  v4 manager.json     ok · 1 carrière(s) · crédits 5 · gt · ex-manager → pilote · argent 3250 → réputation 10→11
+  v4 patron.json      ok · 1 carrière(s) · crédits 500 · stock · ex-patron → pilote 1er de 1 · argent 250000 → réputation 10→35
+  v4 reglages.json    ok · 0 carrière(s) · crédits 0
+TOUT PASSE · 50 s

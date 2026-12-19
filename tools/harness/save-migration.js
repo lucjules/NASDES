@@ -1,0 +1,75 @@
+#!/usr/bin/env node
+'use strict';
+/* Banc de migration de sauvegarde (refonte R0) : chaque sauvegarde de test (v3, tools/harness/fixtures/saves-v3) est chargée
+   par la version actuelle du jeu. Vérifie :
+   1. aucune erreur de page, aucune note de sauvegarde abîmée ;
+   2. sans perte : la sauvegarde convertie, une fois retirés les blocs neufs (v, careers[].dc, careers[].wk, garage), est IDENTIQUE à la v3 nettoyée
+      par l'ancienne version (champ par champ) ;
+   3. la copie brute de la v3 est gardée sous la clé « .v3 » ;
+   4. idempotence : exporter puis réimporter la sauvegarde convertie redonne exactement la même (v4 en R0, v5 depuis R5 :
+      propriétaire, manager, argent, dette, réputation, salaire, contrat et écurie des carrières sont convertis exprès ; v6 depuis R6 : les
+      emplacements d'histoire disparaissent, leurs carrières gardent le récit dans c.rc) ;
+   5. les blocs neufs sont remplis (dc.team = team, legacy.owner / mgr / story selon la carrière).
+   La référence « v3 nettoyée » est produite par l'ANCIENNE version (elle arrondit et complète certains champs à la lecture) :
+     OVALIA_ROOT=/copie/v3 node tools/harness/save-migration.js --mkref     (écrit <dir>/ref/<nom>.json)
+   Puis, avec la version actuelle : node tools/harness/save-migration.js [--dir=…]   Code de sortie 1 au moindre écart. */
+const L = require('./lib.js'), fs = require('fs'), path = require('path');
+const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
+const dir = arg('dir', path.join(__dirname, 'fixtures', 'saves-v3')), KEY = 'ovalia.save.v3', mkref = process.argv.includes('--mkref');
+const diff = (a, b, p, out) => {
+  if (out.length > 8) return out;
+  if (typeof a !== typeof b || Array.isArray(a) !== Array.isArray(b) || (a === null) !== (b === null)) { out.push(p + ' : ' + JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); return out; }
+  if (a && typeof a === 'object') { for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) diff(a[k], b[k], p + '.' + k, out); return out; }
+  if (!Object.is(a, b)) out.push(p + ' : ' + JSON.stringify(a) + ' ≠ ' + JSON.stringify(b));
+  return out;
+};
+(async () => {
+  const br = await L.browser(); let bad = 0;
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) {
+    const raw = fs.readFileSync(path.join(dir, f), 'utf8');
+    const { ctx, page, errs } = await L.open(br, 'menu=0&fixedres=1&seed=1', { storage: { [KEY]: raw } });
+    if (mkref) {
+      const ref = await page.evaluate(() => JSON.parse(Save.exportText()).data);
+      fs.mkdirSync(path.join(dir, 'ref'), { recursive: true }); fs.writeFileSync(path.join(dir, 'ref', f), JSON.stringify(ref));
+      console.log(f, 'référence écrite', errs.length ? '· erreurs : ' + errs.slice(0, 2).join(' ; ') : ''); await ctx.close(); continue;
+    }
+    const v3ref = JSON.parse(fs.readFileSync(path.join(dir, 'ref', f), 'utf8'));
+    const r = await page.evaluate((k) => {
+      const ex = JSON.parse(Save.exportText()).data, bak = localStorage.getItem(k + '.v3');
+      const re = Save.importText(Save.exportText()), ex2 = JSON.parse(Save.exportText()).data;
+      return { ex, bak, re, ex2, V: Save.SAVE_V, note: typeof Save.note === 'function' ? Save.note() : '' };
+    }, KEY);
+    const pb = [];
+    if (errs.length) pb.push('erreurs de page : ' + errs.slice(0, 2).join(' ; '));
+    if (r.ex.v !== r.V) pb.push('version ' + r.ex.v + ' (attendu ' + r.V + ')');
+    if (r.bak !== raw) pb.push('copie .v3 absente ou différente');
+    if (!r.re.ok) pb.push('réimport refusé : ' + r.re.error);
+    pb.push(...diff(r.ex, r.ex2, 'idempotence', []));
+    const strip = JSON.parse(JSON.stringify(r.ex)); delete strip.garage; strip.v = 3; for (const c of strip.careers) { delete c.dc; delete c.wk; delete c.rc; delete c.rr; delete c.aidsV; }          // R4 : week-end en cours (wk), R6 : récit (rc), R7 : résultats des manches (rr), aides d'histoire remises (aidsV), blocs neufs
+    /* options ajoutées depuis la référence (R1 : tour, écarts ; R3 : radio) : valeurs par défaut, absentes de la v3 */
+    for (const k of Object.keys(strip.opt || {})) if (v3ref.opt && !(k in v3ref.opt)) delete strip.opt[k];
+    /* R5 : les carrières (hors histoire) deviennent des carrières de pilote ; ces champs changent exprès (vérifiés par tools/harness/pilote.js) */
+    const CONV = ['owner', 'mgr', 'money', 'debt', 'rep', 'salary', 'contractLeft', 'team'], ref = JSON.parse(JSON.stringify(v3ref));
+    for (const [i, c] of strip.careers.entries()) if (c.started) for (const k of CONV) { delete c[k]; if (ref.careers && ref.careers[i]) delete ref.careers[i][k]; }
+    /* R6 : plus d'emplacements d'histoire ; leurs carrières deviennent des carrières de pilote avec récit (vérifié par tools/harness/recit.js) */
+    delete strip.stories; delete ref.stories; for (const c of ref.careers || []) { delete c.storySlot; delete c.storyKey; }
+    /* R11 : gants (glv, gst) ajoutés à la livrée, à leur valeur par défaut, absents de la v3 ; une autre valeur reste une différence */
+    const P11 = { glv: -1, gst: 0 }, sp = strip.meta && strip.meta.paint, rp = ref.meta && ref.meta.paint;
+    if (sp) for (const [k, d] of Object.entries(P11)) if (!(rp && k in rp) && sp[k] === d) delete sp[k];
+    /* la v3 de référence : la même sauvegarde lue puis exportée par l'ancienne version */
+    pb.push(...diff(strip, ref, 'sans perte', []));
+    for (const [i, c] of r.ex.careers.entries()) {
+      const dc = c.dc, o = (v3ref.careers || [])[i] || c; if (!dc) { pb.push('carrière sans dc'); continue; }
+      if (dc.team !== c.team) pb.push('dc.team ' + dc.team + ' ≠ team ' + c.team);
+      if (!!dc.legacy.owner !== !!o.owner) pb.push('legacy.owner faux');
+      if (dc.legacy.mgr !== !!o.mgr) pb.push('legacy.mgr faux');
+      if (dc.legacy.story !== (o.storySlot || '')) pb.push('legacy.story faux');
+      if (o.storyKey && !c.rc) pb.push('carrière d\'histoire sans récit');
+    }
+    const c0 = r.ex.careers[0];
+    console.log(f.padEnd(15), pb.length ? 'ÉCHEC\n    ' + pb.join('\n    ') : 'ok', '·', r.ex.careers.length, 'carrière(s)', c0 ? '· dc ' + JSON.stringify({ team: c0.dc.team, years: c0.dc.years, recog: c0.dc.recog[c0.dc.team], legacy: c0.dc.legacy }) : '');
+    if (pb.length) bad++;
+    await ctx.close();
+  }
+  await br.close(); console.log(bad ? bad + ' sauvegarde(s) en échec' : 'toutes les sauvegardes passent'); process.exit(bad ? 1 : 0);
+})();

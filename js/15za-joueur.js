@@ -11,6 +11,7 @@
 
   /* retour à l'accueil, sans compter d'abandon : la course est simplement laissée */
   G.goHome = function () {
+    Podium.end();          // R9 : la célébration se referme (ancienne surcouche de 15zf-extras.js)
     $('results').classList.remove('on'); $('qres').classList.remove('on'); $('qualy').classList.remove('on'); this.qresOpen = false; this.qualy = null;
     if (this.paused) this.setPause(false);
     if (typeof Ghost !== 'undefined') Ghost.hide();
@@ -41,7 +42,7 @@
     if (q) q.style.display = cm || G.race.state === 'grid' || G.race.state === 'green' || G.race.state === 'qualy' ? '' : 'none';
   };
   const sp = G.setPause; G.setPause = function (p) { sp.call(this, p); if (p) sync(); };
-  const dr = G.drawResults; G.drawResults = function () { dr.call(this); sync(); };
+  G.resSync = function () { sync(); };          // R9 : appelé par Game.drawResults
 }
 
 /* =====================================================================
@@ -55,37 +56,27 @@
 {
   const G = Game;
   const setTxt = (id, v) => { const el = $(id); if (el && el._v !== v) { el._v = v; el.textContent = v; } };
-  const hud = G.updateHud; G.updateHud = function (dt) {
-    hud.call(this, dt); const R = this.race, Q = this.qualy;
+  G.formHud = function () {          // R8 : appelé par Game.updateHud
+    const R = this.race, Q = this.qualy;
     const md = $('mode'), ff = $('flagFrame');
     if (R.state === 'green' && R.rolling && R.flag === 'yellow') {                       // lancement : ce n'est pas un drapeau jaune
       const single = this.startMode === 'single', ld = single ? this.order.find((c) => !c.gone && !c.out) : null, d = ld ? -Track.sSigned(ld.pj.s) : 0;
       setTxt('mode', single && d > 0 && d < 160 ? T('DÉPART DANS {d} m', { d: Math.max(0, Math.round(d - 60)) }) : T(R.formation || this.startMode === 'rollform' ? 'TOUR DE FORMATION' : 'TOUR DE LANCEMENT'));
       if (md) { md.classList.remove('yel'); md.classList.add('form'); } if (ff) ff.classList.remove('on');
     } else if (md && md.classList.contains('form')) md.classList.remove('form');
-    if (R.state === 'qualy' && Q) {
-      setTxt('mode', T('QUALIFICATIONS'));
-      setTxt('lapNo', T(Q.phase === 'out' ? 'TOUR DE LANCEMENT' : Q.phase === 'lap' ? 'TOUR CHRONOMÉTRÉ' : 'QUALIFICATIONS'));
-      setTxt('lapCur', Q.phase === 'lap' ? fmtTime(Q.time) : '0:00.0'); setTxt('posN', 'Q'); setTxt('posT', '');
+    if (R.state === 'qualy' && Q && Q.me) {          // partie (Q1, Q2…), tour de sortie ou chronométré, place provisoire (js/15zzy-qualifs.js)
+      const h = Qualy.hud(this);
+      setTxt('mode', h.mode); setTxt('lapNo', h.lap); setTxt('lapCur', h.cur); setTxt('posN', h.pos); setTxt('posT', h.of);
       if (md) md.classList.remove('yel'); if (ff) ff.classList.remove('on');
     }
   };
-  const tw = G.drawTower; G.drawTower = function () {
-    const R = this.race, Q = this.qualy, p = this.player;
-    if (R.state !== 'qualy' || !Q) return tw.call(this);
-    const t = Q.phase === 'lap' ? fmtTime(Q.time) : Q.phase === 'out' ? T('lancement') : '—';
-    const h = '<div class="row"><b>Q</b><i style="background:#ffd23f"></i><span>' + T('QUALIFS') + '</span><em>' + T('seul en piste') + '</em></div>' +
-      '<div class="row me"><b>' + (p.rank || '–') + '</b><i style="background:' + hex6(p.color) + '"></i><span>' + p.tag + '</span><em>' + t + '</em></div>';
-    const el = $('tower'); if (el._h !== h) { el._h = h; el.innerHTML = h; }
-  };
+  /* (le classement des qualifications est dessiné par Classement.tower, js/15zzb-classement.js : refonte R1) */
   /* barre d'aide */
   let helpUntil = 0;
   const showHelp = (s) => { helpUntil = performance.now() + s * 1000; document.body.classList.remove('helpoff'); };
-  const sr = G.startRace; G.startRace = function () { const r = sr.apply(this, arguments); showHelp(15); return r; };
-  const up = G.update; G.update = function (dt) {
-    up.call(this, dt);
-    const off = !this.paused && performance.now() > helpUntil; if (document.body.classList.contains('helpoff') !== off) document.body.classList.toggle('helpoff', off);
-  };
+  /* R7 : appelés par Game.startRace et Game.tickSystems (avant : surcouches) */
+  G.showHelp = showHelp;
+  G.helpTick = function () { const off = !this.paused && performance.now() > helpUntil; if (document.body.classList.contains('helpoff') !== off) document.body.classList.toggle('helpoff', off); };
   window.addEventListener('keydown', (e) => { if (e.code === 'KeyH' && !e.repeat && !(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) showHelp(8); });
 }
 
@@ -94,8 +85,8 @@
    ===================================================================== */
 {
   const G = Game; let stuck = 0, lastTip = -99;
-  const up = G.update; G.update = function (dt) {
-    up.call(this, dt); const p = this.player, R = this.race;
+  G.stuckTick = function (dt) {          // R7 : appelé par Game.tickSystems
+    const p = this.player, R = this.race;
     if (!p || R.state !== 'green' || p.pit || p.out || p.finished || p.ai) { stuck = 0; return; }
     const v = Math.hypot(p.vx, p.vz);
     stuck = (p.touchT > 0 && v < 1 && p.thr > 0.3) ? stuck + dt : Math.max(0, stuck - dt * 2);

@@ -11,7 +11,8 @@ const LIVERY = {
     { id: 'zones3', name: 'Trois zones', need: null }, { id: 'fadeV', name: 'Dégradé vertical', need: null }, { id: 'fadeD', name: 'Dégradé diagonal', need: null }
   ],
   FONTS: [{ name: 'Course', f: 'italic 900 64px "Arial Black",Impact,Arial,sans-serif', need: null }, { name: 'Étroite', f: '900 70px Impact,"Arial Narrow",sans-serif', need: null },
-    { name: 'Rétro', f: 'bold 68px Georgia,"Times New Roman",serif', need: 'medal_gold' }, { name: 'Pochoir', f: 'bold 66px "Courier New",monospace', need: 'medals6' }],
+    { name: 'Rétro', f: 'bold 68px Georgia,"Times New Roman",serif', need: 'medal_gold' }, { name: 'Pochoir', f: 'bold 66px "Courier New",monospace', need: 'medals6' },
+    { name: 'Arrondie', f: 'bold 68px "Trebuchet MS",Verdana,sans-serif', need: 'sim_win' }, { name: 'Bloc', f: '900 74px "Arial Black",Arial,sans-serif', need: 'lic_a' }],          // R11 : deux polices de plus, gagnées en carrière
   NUMCOL: [0xffffff, 0x111827, 0xffd23f, 0xd62828, 0x1d4ed8, 0x16a34a],
   RIMS: [0x9ea3ad, 0x1b1d22, 0xd4a017, 0xf2f4f7, -1],                 // -1 : couleur d'accent
   WINGS: [{ name: 'Standard', need: null }, { name: 'Bas', need: null }, { name: 'Haut', need: 'medal_gold' }, { name: 'Aucun', need: 'champion' }],
@@ -52,7 +53,7 @@ function digitAtlas(font, col) {
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = LIVERY.FONTS[font] ? LIVERY.FONTS[font].f : LIVERY.FONTS[0].f; g.lineJoin = 'round'; g.lineWidth = 9;
   const dark = (col >> 16 & 255) + (col >> 8 & 255) + (col & 255) < 300; g.strokeStyle = dark ? '#f4f4f4' : '#0a0d14'; g.fillStyle = hex6(col);
   for (let n = 0; n < 100; n++) { const x = (n % 10) * cell + cell / 2, y = Math.floor(n / 10) * cell + cell / 2 + 3; g.strokeText(String(n), x, y); g.fillText(String(n), x, y); }
-  const t = srgbTex(new THREE.CanvasTexture(c)); t.anisotropy = 4;
+  const t = AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
   return (_digitCache[key] = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
 }
 /* logos de sponsors : un atlas de 8 marques, posés sur le capot et les ailes arrière */
@@ -62,7 +63,7 @@ const LOGOS = (() => {
     if (mat) return mat;
     const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d');
     LIVERY.BRANDS.forEach((b, k) => { const x = (k % 2) * 512, y = Math.floor(k / 2) * 128; g.fillStyle = LIVERY.BCOL[k]; g.beginPath(); g.roundRect ? g.roundRect(x + 8, y + 12, 496, 104, 26) : g.rect(x + 8, y + 12, 496, 104); g.fill(); g.lineWidth = 8; g.strokeStyle = '#ffffff'; g.stroke(); g.fillStyle = '#fff'; g.font = 'italic 900 72px "Arial Black",Impact,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(b, x + 256, y + 68); });
-    const t = srgbTex(new THREE.CanvasTexture(c)); t.anisotropy = 4;
+    const t = AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
     return (mat = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   }
   /* quads : capot (centre, haut), ailes arrière gauche et droite */

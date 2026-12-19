@@ -1,0 +1,67 @@
+0.0 R start · Green flag is coming. Keep it clean in the first corner.
+3.7 C start · The cars are on the grid, the start is imminent!
+8.1 R go · Go go go! Stay sharp in the pack.
+10.4 C go · Green flag! It's 6 laps to go!
+13.9 R spotL · Car left!
+16.1 R spotB · Cars on both sides, hold it straight!
+20.6 R spotL · Car left!
+22.1 R spotB · Cars on both sides, hold it straight!
+25.3 R qGap · P17. Ahead, Navarro: 0.1 s. Behind, Brunel: 0.1 s.
+28.6 C lead · Lead change: Marchetti goes to the front.
+31.3 R spotR · Car right!
+32.9 R spotB · Cars on both sides, hold it straight!
+37.5 R qTyres · Tyres (Medium), 0 lap(s): 4% worn. Core at 80 °C, ideal 95 °C. They're in good shape.
+37.6 R spotL · Car left!
+39.1 R spotB · Cars on both sides, hold it straight!
+43.0 R spotClear · Clear!
+44.8 R spotB · Cars on both sides, hold it straight!
+47.9 R spotR · Car right!
+50.2 R spotClear · Clear!
+51.5 C lead · Lead change: Keller goes to the front.
+51.8 R spotL · Car left!
+53.3 R qWeather · No rain expected before the flag. Air 28 °C, track 36 °C.
+54.2 R spotB · Cars on both sides, hold it straight!
+57.9 R spotR · Car right!
+59.7 R spotClear · Clear!
+67.5 R qPlan · We go to the end without stopping.
+82.5 R qMate · No teammate in this race.
+88.1 R spotR · Car right!
+93.3 R spotClear · Clear!
+97.5 R qDmg · No damage: the car is fine.
+98.2 R spotR · Car right!
+102.7 R spotClear · Clear!
+104.2 R spotR · Car right!
+106.3 R spotClear · Clear!
+107.8 R spotR · Car right!
+109.3 R spotClear · Clear!
+110.9 R spotR · Car right!
+112.4 R spotClear · You're clear.
+114.2 R qGap · P7. Ahead, Marchetti: 0.2 s. Behind, Sutter: 0.0 s.
+115.8 R spotL · Car left!
+117.3 R spotB · Cars on both sides, hold it straight!
+120.5 R spotL · Car left!
+122.0 R spotClear · You're clear.
+124.6 R spotL · Car left!
+126.2 R spotClear · You're clear.
+127.9 R qTyres · Tyres (Medium), 2 lap(s): 18% worn. Core at 90 °C, ideal 95 °C. They're in good shape.
+133.3 R spotR · Car right!
+139.0 R spotR · Car right!
+141.9 R spotClear · You're clear.
+143.6 R spotR · Car right!
+145.2 R spotB · Cars on both sides, hold it straight!
+148.3 R qWeather · No rain expected before the flag. Air 28 °C, track 36 °C.
+149.0 R spotR · Car right!
+150.5 R spotB · Cars on both sides, hold it straight!
+153.1 C half · Halfway. Keller is still in front, but nothing is decided.
+153.7 R spotClear · Clear!
+156.8 R spotR · Car right!
+158.3 R qPlan · We go to the end without stopping.
+163.8 R spotClear · Clear!
+170.2 R spotR · Car right!
+171.8 R spotClear · You're clear.
+173.6 R qMate · No teammate in this race.
+174.0 R spotR · Car right!
+175.6 R spotClear · Clear!
+177.1 R spotR · Car right!
+180.0 R spotClear · Clear!
+187.5 R qDmg · Damage 8%: front 0%, rear 0%, left 0%, right 8%. The car pulls right.

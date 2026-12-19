@@ -1,0 +1,19 @@
+A. Avant-course (fr)
+  Stock-car (ovale) (short, départ rolling) : fly → wx → grid → eng · 21.5 s au plus · grille immobile, chrono arrêté, puis départ (t 3.233 s)
+    passée d'un appui : Entrée (223 ms) · bouton A (234 ms) · toucher (113 ms)
+  Hypercars (départ arrêté) (ring, départ standing) : fly → wx → grid → me · 20.5 s au plus · grille immobile, chrono arrêté, puis départ (t 3.217 s)
+    passée d'un appui : Entrée (268 ms) · bouton A (197 ms) · toucher (116 ms)
+  Karting (kart1, départ single) : fly → wx → grid → me · 20.5 s au plus · grille immobile, chrono arrêté, puis départ (t 3.7 s)
+    passée d'un appui : Entrée (163 ms) · bouton A (308 ms) · toucher (206 ms)
+B. Habillage en course
+  Stock-car (ovale) · 1280 : 480 relevés, bandeau visible 136 fois, sur la colonne ou la fenêtre relative : 0 · bandeaux : bat ×87, pen ×14, fl ×35 · colonne mise en avant : 107 relevés
+  Stock-car (ovale) · 844 : 480 relevés, bandeau visible 132 fois, sur la colonne ou la fenêtre relative : 0 · bandeaux : pen ×14, bat ×81, fl ×37 · colonne mise en avant : 97 relevés
+  Hypercars (départ arrêté) · 1280 : 480 relevés, bandeau visible 124 fois, sur la colonne ou la fenêtre relative : 0 · bandeaux : bat ×100, pen ×13, fl ×11 · colonne mise en avant : 123 relevés
+  Hypercars (départ arrêté) · 844 : 480 relevés, bandeau visible 133 fois, sur la colonne ou la fenêtre relative : 0 · bandeaux : bat ×108, pen ×13, fl ×12 · colonne mise en avant : 73 relevés
+  Karting · 1280 : 480 relevés, bandeau visible 157 fois, sur la colonne ou la fenêtre relative : 0 · bandeaux : bat ×99, fl ×45, pen ×13 · colonne mise en avant : 117 relevés
+  Karting · 844 : 480 relevés, bandeau visible 146 fois, sur la colonne ou la fenêtre relative : 0 · bandeaux : bat ×96, fl ×36, pen ×14 · colonne mise en avant : 57 relevés
+C. Caméra télé, chrono d'arrêt
+  Stock-car (ovale) : caméra 0 → neutralisation : caméra télé (4) → drapeau vert après 48 s : caméra 0
+  Stock-car (ovale) : « Toujours » : caméra télé (4), voiture filmée la bagarre ou la tête (pilote automatique), puis retour à la caméra 0
+  Stock-car (ovale) : chrono d'arrêt « ARRÊT AU STAND2,8 s », hors de la colonne et de la fenêtre relative, retiré après l'arrêt
+TOUT PASSE · 372 s

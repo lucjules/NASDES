@@ -1,0 +1,220 @@
+#!/usr/bin/env node
+'use strict';
+/* Banc de navigation sans souris (refonte R7) : tout le jeu au clavier seul, puis à la manette simulée.
+   A. Clavier : chaque tuile de l'accueil (flèches + Entrée), retour par Échap ; les 6 groupes de réglages ;
+      une course rapide lancée, mise en pause, abandonnée, puis retour aux menus ; le QG de carrière et ses 7 onglets (Q / E).
+   B. Manette (navigator.getGamepads remplacé) : croix, A, B, LB / RB ; icônes de la manette dans le rappel des commandes.
+   Aucune souris : seuls des appuis de touches (page.keyboard) ou de boutons de manette simulée.
+   Usage : node tools/harness/nav.js [--lang=fr|en] [--out=fichier.txt] */
+const L = require('./lib.js'), fs = require('fs'), path = require('path');
+const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
+const LANG = arg('lang', 'fr'), OUT = arg('out', ''), KEY = 'ovalia.save.v3';
+const FIX = path.join(__dirname, 'fixtures', 'saves-v4', 'carriere.json');
+const lines = [], fails = [];
+const say = (s) => { lines.push(s); console.log(s); };
+const fail = (s) => { fails.push(s); say('  ÉCHEC : ' + s); };
+const base = () => JSON.stringify({ v: 3, opt: { quality: 1, qv: 3, lang: LANG === 'en' ? 2 : 1 }, meta: { tuto: 1, seen: { how: 1, intro: 1 } } });
+/* manette simulée : window.__gp.b[i] = appuyé */
+const PAD = () => {
+  const gp = { b: new Array(17).fill(false), ax: [0, 0, 0, 0] }; window.__gp = gp;
+  const mk = () => ({ id: 'manette simulée', index: 0, connected: true, mapping: 'standard', timestamp: performance.now(), axes: gp.ax.slice(), buttons: gp.b.map((p) => ({ pressed: p, touched: p, value: p ? 1 : 0 })) });
+  Object.defineProperty(navigator, 'getGamepads', { value: () => (gp.on ? [mk(), null, null, null] : [null, null, null, null]), configurable: true });
+};
+
+async function st(page) {
+  return page.evaluate(() => {
+    const on = (i) => { const e = document.getElementById(i); return !!(e && e.classList.contains('on')); };
+    const c = Nav.cur;
+    return { title: !!Game.titleOpen, careers: on('careers'), quick: on('quick'), hub: !!Game.hubOpen, panel: on('panel'), settings: on('settings'), garage: on('garage'), pause: !!Game.paused, results: on('results'), ced: !!Game.cedOpen,
+      state: Game.race.state, menu: Nav.menuOn(), cur: c ? (c.id ? '#' + c.id : (c.dataset.g ? 'g:' + c.dataset.g : c.dataset.ht ? 'ht:' + c.dataset.ht : c.className)) : '', navf: !!document.querySelector('.navf'),
+      hints: (document.getElementById('navHints') || {}).innerHTML || '', hon: document.getElementById('navHints').classList.contains('on'), dev: Nav.dev, hubTab: Game.hubTab, setGroup: Game.setGroup };
+  });
+}
+/* amène le focus sur l'élément (sélecteur) en appuyant sur les flèches (ou la croix) dans sa direction */
+async function reach(page, sel, press) {
+  await page.evaluate(() => { window.__reachSeen = new Map(); });
+  for (let i = 0; i < 40; i++) {
+    const d = await page.evaluate((sel) => {
+      const t = document.querySelector(sel); if (!t) return 'absent';
+      const c = Nav.cur; if (c === t) return 'ok';
+      if (!c || !c.isConnected) return 'ArrowDown';
+      const a = c.getBoundingClientRect(), b = t.getBoundingClientRect();
+      const dx = (b.left + b.width / 2) - (a.left + a.width / 2), dy = (b.top + b.height / 2) - (a.top + a.height / 2);
+      const n = (window.__reachSeen.get(c) || 0) + 1; window.__reachSeen.set(c, n);
+      /* va-et-vient entre deux puces d'une grille (→ remonte d'une rangée, ↓ redescend) : on insiste dans l'axe vertical */
+      if (n > 2 && Math.abs(dy) > 8) return dy > 0 ? 'ArrowDown' : 'ArrowUp';
+      if (Math.abs(dy) > Math.max(8, Math.min(a.height, b.height) / 2) && (Math.abs(dy) >= Math.abs(dx) * 0.5 || Math.abs(dx) < 8)) return dy > 0 ? 'ArrowDown' : 'ArrowUp';
+      return dx > 0 ? 'ArrowRight' : 'ArrowLeft';
+    }, sel);
+    if (d === 'ok') return true;
+    if (d === 'absent') return false;
+    await press(d); await page.waitForTimeout(40);
+  }
+  return false;
+}
+const until = async (page, f, ms = 4000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await page.evaluate(f).catch(() => false)) return true; await page.waitForTimeout(80); } return false; };
+
+async function partA(br) {
+  say('A. Clavier seul (' + LANG + ')');
+  const { ctx, page, errs } = await L.open(br, 'fixedres=1&seed=1', { storage: { [KEY]: base() }, locale: LANG === 'en' ? 'en-US' : 'fr-FR' });
+  const key = (k) => page.keyboard.press(k);
+  await until(page, () => Game.titleOpen);
+  await key('ArrowDown'); await page.waitForTimeout(120);
+  let s = await st(page);
+  if (s.cur !== '#tCont' || !s.navf) fail('accueil : premier appui → ' + s.cur + (s.navf ? '' : ' (contour absent)'));
+  if (!s.hon || !/kbd/.test(s.hints)) fail('accueil : rappel des commandes au clavier absent');
+  say('  accueil : focus sur « Continuer », contour visible, rappel « ' + s.hints.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() + ' »');
+  /* accueil : 4 tuiles et l'éditeur ; « Jouer seul » : ses 5 tuiles et les anciens chapitres (Échap ramène à ce menu) */
+  const TILES = [['#tSolo', 'solo'], ['#tMulti', 'm2'], ['#tGar', 'panel'], ['#tSettings', 'settings'], ['#tEditor', 'ced']];
+  const SOLO = [['#tStory', 'careers'], ['#tQuick', 'quick'], ['#tTT', 'quick'], ['#tChal', 'quick'], ['#tChamp', 'quick'], ['#tOld', 'quick']];
+  const got = [];
+  const tiles = async (list, home, homeName) => {
+    for (const [sel, scr] of list) {
+      if (!(await reach(page, sel, key))) { fail(sel + ' : jamais atteint aux flèches'); continue; }
+      await key('Enter');
+      const open = await until(page, new Function('return ' + (scr === 'ced' ? '!!Game.cedOpen' : 'document.getElementById("' + scr + '").classList.contains("on")')));
+      if (!open) { fail(sel + ' : Entrée n\'ouvre pas ' + scr); continue; }
+      await page.waitForTimeout(250); await key('Escape');
+      const back = await until(page, home);
+      if (!back) { fail(sel + ' : Échap ne revient pas à ' + homeName); await page.evaluate(() => { Game.cedOpen && Game.closeEditor && Game.closeEditor(); }); }
+      got.push(sel.slice(2) + (back ? ' ↩' : ''));
+      await page.waitForTimeout(150);
+    }
+  };
+  await tiles(TILES, () => Game.titleOpen && !Game.cedOpen && !Game.soloOpen && !Game.m2Open, 'l\'accueil');
+  await reach(page, '#tSolo', key); await key('Enter'); await until(page, () => Game.soloOpen);
+  await tiles(SOLO, () => Game.soloOpen && !Game.quickOpen && !Game.careersOpen, '« Jouer seul »');
+  await key('Escape'); if (!(await until(page, () => Game.titleOpen && !Game.soloOpen))) fail('« Jouer seul » : Échap ne revient pas à l\'accueil');
+  say('  tuiles ouvertes au clavier puis refermées par Échap : ' + got.join(' · '));
+  /* réglages : 6 groupes */
+  await reach(page, '#tSettings', key); await key('Enter'); await until(page, () => Game.settingsOpen);
+  const groups = await page.evaluate(() => [...document.querySelectorAll('#setNav [data-g]')].map((e) => e.dataset.g));
+  if (groups.length !== 6) fail('réglages : ' + groups.length + ' groupes (attendu 6)');
+  const vis = [];
+  for (const g of groups) {
+    if (!(await reach(page, '#setNav [data-g="' + g + '"]', key))) { fail('réglages : groupe ' + g + ' jamais atteint'); continue; }
+    await key('Enter'); await page.waitForTimeout(120);
+    const r = await page.evaluate(() => ({ g: Game.setGroup, n: document.querySelectorAll('#setRows .srow').length, name: document.querySelector('#setNav .sgrp.on b').textContent }));
+    if (r.g !== g) fail('réglages : Entrée sur ' + g + ' → ' + r.g); else vis.push(r.name + ' (' + r.n + ')');
+  }
+  /* un réglage changé au clavier : une puce d'option */
+  const chg = await (async () => {
+    const sel = '#setRows .chips .chip:not(.on)'; if (!(await page.$(sel))) return '';
+    const id = await page.evaluate((sel) => { const e = document.querySelector(sel); e.setAttribute('data-navtest', '1'); return e.textContent; }, sel);
+    if (!(await reach(page, '[data-navtest]', key))) return '';
+    await key('Enter'); await page.waitForTimeout(150);
+    return id;
+  })();
+  say('  réglages : ' + vis.join(' · ') + (chg ? ' · option « ' + chg + ' » choisie à l\'Entrée' : ''));
+  await key('Escape'); if (!(await until(page, () => Game.titleOpen))) fail('réglages : Échap ne revient pas à l\'accueil');
+  /* course rapide : lancer, pause, abandon, retour */
+  await reach(page, '#tSolo', key); await key('Enter'); await until(page, () => Game.soloOpen);
+  await reach(page, '#tQuick', key); await key('Enter'); await until(page, () => Game.quickOpen);
+  for (let i = 0; i < 8 && (await page.evaluate(() => Game.qTab)) !== 'race'; i++) { await key('KeyE'); await page.waitForTimeout(150); }          // l'onglet Course (le contre-la-montre a pu rester choisi)
+  if ((await page.evaluate(() => Game.qTab)) !== 'race') fail('course rapide : onglet Course jamais atteint avec Q / E');
+  if (!(await reach(page, '#qkBody .qgo', key))) fail('course rapide : bouton de départ jamais atteint');
+  else {
+    await key('Enter');
+    const go = await until(page, () => !Game.quickOpen && !Game.titleOpen && Game.race.state !== 'menu', 15000);
+    if (!go) fail('course rapide : Entrée sur le départ ne lance pas la course');
+    else {
+      /* R8 : l'avant-course télé se passe d'un appui sur Entrée */
+      await page.waitForTimeout(600);
+      const tv = await page.evaluate(() => typeof Tele !== 'undefined' && Tele.on);
+      if (tv) { await key('Enter'); await page.waitForTimeout(200); if (await page.evaluate(() => Tele.on)) fail('course rapide : Entrée ne passe pas l\'avant-course télé'); }
+      await page.waitForTimeout(1500);
+      const inRace = await page.evaluate(() => Nav.menuOn());
+      if (inRace) fail('course : la navigation des menus reste active en course');
+      await key('Escape'); await page.waitForTimeout(250);
+      s = await st(page); if (!s.pause) fail('course : Échap ne met pas en pause');
+      if (!(await reach(page, '#btnQuit', key))) fail('pause : « Abandonner » jamais atteint');
+      else {
+        await key('Enter'); await page.waitForTimeout(200); await key('Enter');
+        const res = await until(page, () => document.getElementById('results').classList.contains('on'), 20000);
+        if (!res) fail('pause : l\'abandon au clavier n\'amène pas aux résultats');
+        await page.waitForTimeout(300); await key('Escape');
+        const bk = await until(page, () => Game.titleOpen || Game.quickOpen || Game.soloOpen, 6000);
+        s = await st(page);
+        if (!bk) fail('résultats : Échap ne revient pas aux menus');
+        say('  course rapide : lancée à l\'Entrée' + (tv ? ', avant-course passée à l\'Entrée' : '') + ', pause à Échap, abandon (2 × Entrée), résultats, Échap → ' + (s.quick ? 'course rapide' : s.title ? 'accueil' : '?'));
+        if (s.quick) { await key('Escape'); await until(page, () => Game.soloOpen); }
+        if (await page.evaluate(() => Game.soloOpen)) { await key('Escape'); await until(page, () => Game.titleOpen); }
+      }
+    }
+  }
+  if (errs.length) fail('erreurs de page : ' + errs.slice(0, 3).join(' ; '));
+  await ctx.close();
+  /* QG de carrière */
+  const raw = fs.readFileSync(FIX, 'utf8');
+  const o = await L.open(br, 'fixedres=1&seed=1', { storage: { [KEY]: raw }, locale: LANG === 'en' ? 'en-US' : 'fr-FR' });
+  const p2 = o.page, k2 = (k) => p2.keyboard.press(k);
+  await until(p2, () => Game.titleOpen);
+  await k2('ArrowDown'); await p2.waitForTimeout(100); await k2('Enter');
+  let n = 0; while (n++ < 12 && !(await p2.evaluate(() => Game.hubOpen))) { await p2.waitForTimeout(500); await k2('Enter'); }
+  if (!(await p2.evaluate(() => Game.hubOpen))) fail('QG : « Continuer » au clavier n\'ouvre pas le QG');
+  else {
+    await until(p2, () => { const l = document.getElementById('raceLoad'); return !l || !l.classList.contains('on'); });          // attendre la fin de l'écran de chargement : Q / E y sont ignorés (en Ultra bas le QG répond plus tôt)
+    const tabs = await p2.evaluate(() => [...document.querySelectorAll('#hubTabs [data-ht]')].map((e) => e.dataset.ht));
+    if (tabs.length !== 7) fail('QG : ' + tabs.length + ' onglets (attendu 7)');
+    const seen = [];
+    for (let i = 0; i < tabs.length; i++) { const r = await p2.evaluate(() => ({ t: Game.hubTab, n: document.querySelector('#hubTabs .qtab.on').textContent.trim(), h: document.getElementById('hubBody').textContent.length })); seen.push(r.n + (r.h > 20 ? '' : ' (vide)')); if (r.h <= 20) fail('QG : onglet ' + r.t + ' vide'); await k2('KeyE'); await p2.waitForTimeout(220); }
+    const back = await p2.evaluate(() => Game.hubTab);
+    if (back !== tabs[0]) fail('QG : E × 7 ne revient pas au premier onglet (' + back + ')');
+    await k2('KeyQ'); await p2.waitForTimeout(200);
+    if ((await p2.evaluate(() => Game.hubTab)) !== tabs[tabs.length - 1]) fail('QG : Q ne recule pas d\'un onglet');
+    /* sous-onglets du Contrat : choisis aux flèches */
+    while ((await p2.evaluate(() => Game.hubTab)) !== 'team') { await k2('KeyE'); await p2.waitForTimeout(200); }
+    const subs = await p2.evaluate(() => [...document.querySelectorAll('#hubBody .hsubs [data-hs]')].map((e) => e.dataset.hs));
+    let subOk = 0;
+    for (const sb of subs) { if (await reach(p2, '[data-hs="' + sb + '"]', k2)) { await k2('Enter'); await p2.waitForTimeout(200); if (await p2.evaluate((sb) => document.querySelector('[data-hs="' + sb + '"]').classList.contains('on'), sb)) subOk++; } }
+    if (subOk !== subs.length) fail('QG : sous-onglets du Contrat ' + subOk + ' / ' + subs.length);
+    say('  QG : ' + seen.join(' → ') + ' (E), Q recule · Contrat : ' + subOk + ' / ' + subs.length + ' sous-onglets aux flèches');
+    await k2('Escape'); const bk = await until(p2, () => Game.titleOpen || Game.careersOpen);
+    if (!bk) fail('QG : Échap ne quitte pas le QG');
+  }
+  if (o.errs.length) fail('erreurs de page (QG) : ' + o.errs.slice(0, 3).join(' ; '));
+  await o.ctx.close();
+}
+
+async function partB(br) {
+  say('B. Manette simulée (' + LANG + ')');
+  const raw = fs.readFileSync(FIX, 'utf8');
+  const { ctx, page, errs } = await L.open(br, 'fixedres=1&seed=1', { storage: { [KEY]: raw }, locale: LANG === 'en' ? 'en-US' : 'fr-FR', init: PAD });
+  await until(page, () => Game.titleOpen);
+  await page.evaluate(() => { window.__gp.on = true; const e = new Event('gamepadconnected'); e.gamepad = navigator.getGamepads()[0]; window.dispatchEvent(e); });
+  const btn = async (i) => { await page.evaluate((i) => { window.__gp.b[i] = true; }, i); await page.waitForTimeout(90); await page.evaluate((i) => { window.__gp.b[i] = false; }, i); await page.waitForTimeout(110); };
+  const DIR = { ArrowUp: 12, ArrowDown: 13, ArrowLeft: 14, ArrowRight: 15 };
+  const press = (k) => btn(DIR[k]);
+  await btn(13);
+  let s = await st(page);
+  if (s.dev !== 'pad') fail('manette : appareil non détecté (' + s.dev + ')');
+  if (!/pb-a/.test(s.hints) || !/pb-b/.test(s.hints)) fail('manette : le rappel n\'affiche pas les boutons A / B');
+  say('  rappel : « ' + s.hints.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() + ' » · focus ' + s.cur);
+  /* réglages à la croix et A, retour B */
+  if (!(await reach(page, '#tSettings', press))) fail('manette : Réglages jamais atteint à la croix');
+  await btn(0); if (!(await until(page, () => Game.settingsOpen))) fail('manette : A n\'ouvre pas les réglages');
+  await btn(1); if (!(await until(page, () => Game.titleOpen))) fail('manette : B ne revient pas à l\'accueil');
+  /* le QG : A sur « Continuer », LB / RB */
+  if (!(await reach(page, '#tCont', press))) fail('manette : « Continuer » jamais atteint');
+  await btn(0);
+  let n = 0; while (n++ < 12 && !(await page.evaluate(() => Game.hubOpen))) { await page.waitForTimeout(500); await btn(0); }
+  if (!(await page.evaluate(() => Game.hubOpen))) fail('manette : A sur « Continuer » n\'ouvre pas le QG');
+  else {
+    const t0 = await page.evaluate(() => Game.hubTab); await btn(5); const t1 = await page.evaluate(() => Game.hubTab); await btn(5); const t2 = await page.evaluate(() => Game.hubTab); await btn(4); const t3 = await page.evaluate(() => Game.hubTab);
+    if (t1 === t0 || t2 === t1 || t3 !== t1) fail('manette : RB / LB ' + [t0, t1, t2, t3].join(' → '));
+    say('  QG : RB ' + t0 + ' → ' + t1 + ' → ' + t2 + ', LB → ' + t3);
+    await btn(1); const out = await until(page, () => Game.titleOpen || Game.careersOpen); if (!out) fail('manette : B ne quitte pas le QG');
+  }
+  if (errs.length) fail('erreurs de page : ' + errs.slice(0, 3).join(' ; '));
+  await ctx.close();
+}
+
+(async () => {
+  const t0 = Date.now(), br = await L.browser();
+  try { await partA(br); await partB(br); } catch (e) { fail('exception : ' + (e && e.stack || e)); }
+  await br.close();
+  say(fails.length ? fails.length + ' ÉCHEC(S) · ' + Math.round((Date.now() - t0) / 1000) + ' s' : 'TOUT PASSE · ' + Math.round((Date.now() - t0) / 1000) + ' s');
+  if (OUT) fs.writeFileSync(OUT, lines.join('\n') + '\n');
+  if (L.close) L.close();
+  process.exit(fails.length ? 1 : 0);
+})();

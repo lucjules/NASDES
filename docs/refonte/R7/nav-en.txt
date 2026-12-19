@@ -1,0 +1,10 @@
+A. Clavier seul (en)
+  accueil : focus sur « Continuer », contour visible, rappel « ↑ ↓ ← → Move Enter Select »
+  tuiles ouvertes au clavier puis refermées par Échap : Story ↩ · Quick ↩ · TT ↩ · Chal ↩ · Gar ↩ · Settings ↩ · Editor ↩
+  réglages : Display (13) · Controls (11) · Sound (12) · Graphics (14) · Assists (11) · Accessibility (3) · option « Red-green » choisie à l'Entrée
+  course rapide : lancée à l'Entrée, pause à Échap, abandon (2 × Entrée), résultats, Échap → course rapide
+  QG : Next weekend → Calendar → Development → Contract → Messages → Standings → Statistics (E), Q recule · Contrat : 5 / 5 sous-onglets aux flèches
+B. Manette simulée (en)
+  rappel : « ✚ Move A Select B Back » · focus #tCont
+  QG : RB next → cal → car, LB → cal
+TOUT PASSE · 34 s

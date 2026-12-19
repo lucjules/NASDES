@@ -18,7 +18,7 @@ const Kart2 = (() => {
   /* le kart (mêmes conventions que les autres silhouettes : +z vers l'avant, +x à gauche, sol à y = 0) */
   function body(bodyHex, accentHex, lv) {
     lv = lv || {};
-    const L = CarLOD.lv, seg = [4, 4, 6, 8][L], ls = [4, 6, 8, 10][L], cs = [1, 1, 2, 2][L], B = new GeoBuilder();
+    const L = Math.min(3, CarLOD.lv), seg = [4, 4, 6, 8][L], ls = [4, 6, 8, 10][L], cs = [1, 1, 2, 2][L], B = new GeoBuilder();
     const bodyC = rgb(bodyHex), acc = rgb(accentHex), dark = [0.07, 0.08, 0.1], tire = [0.05, 0.05, 0.06], flank = [0.1, 0.1, 0.12];
     const steel = lv.chassis != null ? rgb(lv.chassis) : [0.66, 0.68, 0.72], alu = [0.74, 0.76, 0.8], seatC = [0.09, 0.1, 0.13], glove = [0.12, 0.12, 0.14];
     const hub = lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : [0.8, 0.82, 0.86], suit = suitCol(bodyC), suitD = mix3(bodyC, [1, 1, 1], 0.12), suitC = CUR_LV ? suit : suitD, hcol = helmCol(mix3(acc, [1, 1, 1], 0.3));
@@ -33,9 +33,9 @@ const Kart2 = (() => {
     const shell = (w, h, l, x, y, z, r, col, fn, part) => { const g = rbox(w, h, l, r); if (fn) deform(g, fn); B.addGeo(g, M.makeTranslation(x, y, z), typeof col === 'function' ? col : () => col, 1, part); };
     const kw = (x, z, r, w) => {          // roue de kart : jante aussi large que le pneu, moyeu ; notée pour les roues qui tournent et braquent
       S.makeScale(w / 0.34, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x, r, z)); B.addGeo(wheelG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0);
-      S.makeScale(w / 0.36, r * 0.62 / 0.2, r * 0.62 / 0.2).premultiply(M.makeTranslation(x, r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && L < 3 ? hub : dark), 0);
-      if (L >= 2) { const sx = Math.sign(x); B.addGeo(new THREE.CylinderGeometry(r * 0.28, r * 0.28, 0.05, seg).rotateZ(Math.PI / 2), M.makeTranslation(x + sx * (w / 2 - 0.02), r, z), () => alu, 0); }
-      WHEEL_LOG.push({ x: x + Math.sign(x) * w * 0.5, y: r, z, r: r * 0.5, w, tr: r, xi: x - Math.sign(x) * w * 0.5 });
+      S.makeScale((w + 0.008) / 0.36, r * 0.62 / 0.2, r * 0.62 / 0.2).premultiply(M.makeTranslation(x, r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && L < 3 ? hub : dark), 0);          // la jante dépasse de 4 mm (avant : face à face avec le flanc, les deux couleurs se battaient)
+      if (L >= 2) { const sx = Math.sign(x); B.addGeo(new THREE.CylinderGeometry(r * 0.28, r * 0.28, 0.05, seg).rotateZ(Math.PI / 2), M.makeTranslation(x + sx * (w / 2 - 0.01), r, z), () => alu, 0); }
+      WHEEL_LOG.push({ x: x + Math.sign(x) * w * 0.5, y: r, z, r: r * 0.5, w, tr: r, xi: x - Math.sign(x) * w * 0.5 }); CarFinish.tyreBand(B, x + Math.sign(x) * w * 0.5, r, z);
     };
     // --- châssis en tubes (32 mm), plancher, essieux
     for (const sx of [-1, 1]) {
@@ -119,7 +119,7 @@ const Kart2 = (() => {
 const KartDyn = (() => {
   const MIN = 175, BASE = 105, REF = 177;          // poids minimum, kart sans pilote, référence (pilote de 72 kg)
   function driverKg(car) {
-    if (car === Game.player) return Game.profile && Game.profile.kartKg ? clamp(Game.profile.kartKg, 45, 110) : 72;
+    if (car === Game.player) return Game.profile && Game.profile.kartKg ? clamp(Game.profile.kartKg, 45, 110) : 70;          // 70 kg : kart + pilote au poids minimum, comme la plupart des adversaires (avant 72 : 2 kg de trop, 1 % de reprises en moins)
     const nm = car.name || String(car.idx); if (car._kgName === nm) return car._kg;
     let h = 2166136261; for (let i = 0; i < nm.length; i++) { h ^= nm.charCodeAt(i); h = Math.imul(h, 16777619); }
     car._kgName = nm; car._kg = 58 + ((h >>> 0) % 23);          // 58 à 80 kg
@@ -156,7 +156,13 @@ const KartDyn = (() => {
 
 {
   const cp = carPerf;
-  carPerf = function (car, out) { const o = cp.apply(this, arguments); if (car.kind === 'kart') KartDyn.perf(car, o); return o; };
+  /* les voitures sont réutilisées d'une course à l'autre : hors kart, on efface les réglages du kart (sinon une GT courue
+     après un kart garderait des freins arrière seuls et le frottement de l'essieu) */
+  carPerf = function (car, out) {
+    const o = cp.apply(this, arguments);
+    if (car.kind === 'kart') KartDyn.perf(car, o); else if (car.kBias != null) { car.kBal = car.kLift = 0; car.kScrub = 1; car.kBias = null; }
+    return o;
+  };
   const sc = syncCar;
   syncCar = function (car) { const r = sc.apply(this, arguments); if (car.kind === 'kart') KartDyn.pose(car); else if (car._kPose) { car.pivot.position.x = car.pivot.position.y = 0; car._kPose = false; } return r; };
 }

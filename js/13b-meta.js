@@ -13,7 +13,9 @@ const TRAITS = {
   fra: { name: 'Fragile', desc: 'Plus d\'erreurs sous pression', aggr: 0, mist: 1.4 },
   /* lot 7 */
   def: { name: 'Défenseur', desc: 'Ferme la porte d\'un seul geste, dur à passer', aggr: 0.05, mist: 0.9 },
-  start: { name: 'Bon départ', desc: 'Réagit vite aux feux et gagne des places au premier tour', aggr: 0.05, mist: 1 }
+  start: { name: 'Bon départ', desc: 'Réagit vite aux feux et gagne des places au premier tour', aggr: 0.05, mist: 1 },
+  /* refonte R13 : le rythme varie nettement d'un tour à l'autre (10-ai.js, lapK) */
+  irr: { name: 'Irrégulier', desc: 'Un tour éclair, le suivant moins : rythme en dents de scie', aggr: 0.05, mist: 1.3 }
 };
 const TRAIT_IDS = Object.keys(TRAITS);
 const FIRST_NAMES = ['Léo', 'Maya', 'Noah', 'Inès', 'Liam', 'Zoé', 'Hugo', 'Lena', 'Ravi', 'Aiko', 'Tom', 'Sara', 'Elias', 'Nora', 'Mateo', 'Yuna', 'Jonas', 'Alba', 'Kenji', 'Lou', 'Omar', 'Ida', 'Théo', 'Mila'];
@@ -113,6 +115,7 @@ const Meta = (() => {
   }
   function acceptOffer(c, idx) {
     const o = c.offers[idx]; if (!o) return false;
+    if (Pilote.on(c)) return Pilote.accept(c, o);          // R5 : statut, objectif, changement de catégorie
     const change = o.team !== c.team; c.team = o.team; c.contractLeft = o.years; c.salary = o.salary; c.money += o.bonus; if (change) c.sat = 55;
     c.offers = []; return change;
   }
@@ -126,8 +129,8 @@ const Meta = (() => {
     let best = null; for (const x of order) if (isFinite(x.bestLap) && (!best || x.bestLap < best.bestLap)) best = x;
     if (best) { const rec = c.records[Track.id]; R.fast = { t: best.bestLap, who: best.id === 0 ? 0 : best.id }; if (!rec || best.bestLap < rec.t) { c.records[Track.id] = { t: Math.round(best.bestLap * 100) / 100, who: best.id === 0 ? '' : c.drivers[best.id].name, you: best.id === 0, season: c.season }; R.record = best.id === 0; } }
     // salaire de l'écurie, personnel, R&D
-    R.salary = c.salary; R.wages = (c.staff.eng + c.staff.tech) * 180; c.money += R.salary - R.wages;
-    const cost = RD_BUDGET[c.rd.budget] * C.divs[c.div].pay * ecoOf(c); let bud = c.rd.budget;
+    R.salary = c.salary; R.wages = Pilote.on(c) ? 0 : (c.staff.eng + c.staff.tech) * 180;          /* R5 : l'écurie paie son personnel */ c.money += R.salary - R.wages;
+    const cost = Pilote.on(c) ? 0 : RD_BUDGET[c.rd.budget] * C.divs[c.div].pay * ecoOf(c); let bud = c.rd.budget;          // R5 : la R&D est payée par l'écurie
     if (cost > c.money) { bud = 0; c.rd.budget = 0; } else c.money -= cost;
     R.rdCost = bud ? Math.round(cost) : 0; R.rdGain = Math.round(10 * (1 + 0.25 * c.staff.tech) * [0, 1, 2, 3.5][bud]);
     c.rd.pts += R.rdGain; const f = c.rd.focus;
@@ -147,7 +150,8 @@ const Meta = (() => {
 
 /* ---------- histoire : séquences racontées au QG ; chaque séquence a une condition, un titre, un texte (avec paramètres) et parfois un choix ---------- */
 const STORY = [
-  { id: 'prologue', when: (c, x) => c.totals.races === 0 && c.round === 0 && c.season === 1, title: 'Prologue', text: 'Tu arrives en {div} avec une voiture d\'occasion, le soutien de {team} et un rêve : gagner. Les autres pilotes ne te feront aucun cadeau.', p: (c) => ({ div: T(C_.divs[c.div].name), team: T(TEAMS[c.team].name) }) },
+  { id: 'prologue', when: (c, x) => c.totals.races === 0 && c.round === 0 && c.season === 1 && !(c.rc && c.cat === 'kart'),          /* R6 : en karting, le prologue du récit (aux Tilleuls) le remplace */
+    title: 'Prologue', text: 'Tu arrives en {div} avec une voiture d\'occasion, le soutien de {team} et un rêve : gagner. Les autres pilotes ne te feront aucun cadeau.', p: (c) => ({ div: T(C_.divs[c.div].name), team: T(TEAMS[c.team].name) }) },
   { id: 'rival_intro', when: (c, x) => c.season === 1 && c.round === 0 && c.story.seen.prologue, title: 'Un visage familier', text: '{rival} a déjà couru ici. Les mécanos disent que c\'est le pilote à battre cette saison. Finis devant lui et les sponsors te remarqueront.', p: (c) => ({ rival: c.drivers[c.rival].name }) },
   { id: 'first_race', when: (c, x) => x.last && c.totals.races === 1, title: 'Premier week-end', text: 'Ton premier week-end de course est terminé : {r}. Les ingénieurs ont déjà de quoi travailler. Le plus dur, c\'est la régularité.', p: (c, x) => ({ r: x.last.out ? T('un abandon') : ord(x.last.rank) }) },
   { id: 'first_podium', when: (c, x) => x.last && !x.last.out && x.last.rank <= 3 && c.totals.podiums === 1, title: 'Sur le podium', text: 'Premier podium ! La foule te réclame au micro. {rival} t\'a regardé monter sur le podium sans un mot.', p: (c) => ({ rival: c.drivers[c.rival].name }) },

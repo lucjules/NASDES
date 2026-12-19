@@ -43,7 +43,7 @@ const Modes = (() => {
     if (m.laps) R.laps = m.laps;
     if (m.solo && !m.custom) for (const c of G.cars) if (c !== p) { c.gone = true; c.out = true; c.group.visible = false; }      // seul en piste
     if (m.grid) Modes.placeAt(G, p, Math.min(m.grid, G.order.length));
-    if (m.dmg) { p.dz.f = m.dmg * 0.5; p.dz.r = m.dmg * 0.5; p.dmg = m.dmg; }
+    if (m.dmg) { p.dz.f = m.dmg * 0.5; p.dz.r = m.dmg * 0.5; p.dmg = m.dmg; Pieces.preset(p, m.dmg); }
     if (m.fuelLaps) { p.fuel = FUEL.rate * 0.8 * lapRef(Track.def, Game.curDisc) * m.fuelLaps; p.fuelAtLap = p.fuel; }
     if (m.custom === 'brake') { for (const c of G.cars) if (c !== p) { c.gone = true; c.group.visible = false; } const s0 = -Track.halfL + 20, f = Track.frame(s0, {}); p.place(s0, 0); const v = p.P.vMax * 0.95; p.vx = Math.sin(f.th) * v; p.vz = Math.cos(f.th) * v; sp.target = s0 + Math.min(Track.halfL * 2 - 40, 30 + v * v / (2 * p.P.brake) + 40); Modes.marker(G, sp.target); R.laps = 99; }
     if (m.custom === 'draft') { const o = G.cars[1]; for (const c of G.cars) if (c !== p && c !== o) { c.gone = true; c.group.visible = false; } o.place(30, 0); p.place(10, 0); o.ai.skill = 0.92; R.laps = 99; sp.draftT = 0; sp.t = 0; }
@@ -80,7 +80,7 @@ const Modes = (() => {
     }
   }
   function end(G, res) {
-    const sp = G.special; sp.res = res; hideMarker(); if (sp.keep != null) { G.profile.opt.pitmode = sp.keep; sp.keep = null; }
+    const sp = G.special; sp.res = res; hideMarker(); if (sp.keep != null) { Save.clearOver('pitmode'); sp.keep = null; }          // fin de la leçon des stands : la règle forcée est rendue (avant : recopiée et laissée en place pour les autres modes)
     const R = G.race; R.state = 'finished'; R.endT = 0; G.settle();
   }
   /* médaille d'une épreuve (appelée par settleSpecial) */
@@ -176,5 +176,5 @@ const specialName = (id) => { const a = SPECIAL.find((q) => q.id === id) || MODE
     return pa.call(this, a);
   };
   const es = G.endSpecial;
-  G.endSpecial = function () { if (this.special && this.special.keep != null) this.profile.opt.pitmode = this.special.keep; Modes.hideMarker(); this.raceDiscId = null; this.dailyWeather = null; return es.call(this); };
+  G.endSpecial = function () { if (this.special && this.special.keep != null) { Save.clearOver('pitmode'); this.special.keep = null; } Modes.hideMarker(); this.raceDiscId = null; this.dailyWeather = null; return es.call(this); };
 })();

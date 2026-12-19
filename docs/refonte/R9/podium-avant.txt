@@ -1,0 +1,21 @@
+A. Célébrations d'arrivée et résultats (fr)
+  Grand Prix               20 voitures · célébration « podium » (PODIUM) · passée à l'Entrée (458 ms) · résultats : 20 lignes
+  Karting                  22 voitures · célébration « podium » (PODIUM) · passée au bouton A (503 ms) · résultats : 22 lignes
+  Stock-car                16 voitures · célébration « podium » (PODIUM) · passée à l'Entrée (419 ms) · résultats : 16 lignes
+  Terre (sprint cars)      16 voitures · célébration « podium » (PODIUM) · passée au bouton A (453 ms) · résultats : 16 lignes
+  Monoplaces d'ovale       30 voitures · célébration « podium » (PODIUM) · passée à l'Entrée (502 ms) · résultats : 30 lignes
+  Endurance (3 classes)    20 voitures · célébration « podium » (PODIUM) · passée au bouton A (575 ms) · résultats : 20 lignes
+  Derby                    18 voitures · célébration « podium » (TU ES SUR LE PODIUM !) · passée à l'Entrée (415 ms) · résultats : 18 lignes
+  Tondeuses                16 voitures · célébration « podium » (PODIUM) · passée au bouton A (561 ms) · résultats : 16 lignes
+  Monster trucks           12 voitures · célébration « podium » (PODIUM) · passée à l'Entrée (394 ms) · résultats : 12 lignes
+  styles : podium (gp, kart, stock, dirt, indy, endu, derby, mower, monster)
+B. Gel d'image à l'arrivée (temps réel, 960 × 540)
+  Grand Prix               897 images · médiane 17 ms · la plus longue 267 ms (célébration) · > 100 ms : 1 (267 ms célébration) · arrivée 2.7 s → célébration 5.3 s → résultats 15.5 s
+  ÉCHEC : Grand Prix : 1 image(s) de plus de 100 ms à l'arrivée
+  Stock-car                887 images · médiane 17 ms · la plus longue 267 ms (célébration) · > 100 ms : 1 (267 ms célébration) · arrivée 2.4 s → célébration 5.0 s → résultats 15.2 s
+  ÉCHEC : Stock-car : 1 image(s) de plus de 100 ms à l'arrivée
+  Monoplaces d'ovale       857 images · médiane 17 ms · la plus longue 283 ms (célébration) · > 100 ms : 1 (283 ms célébration) · arrivée 2.7 s → célébration 5.3 s → résultats 15.5 s
+  ÉCHEC : Monoplaces d'ovale : 1 image(s) de plus de 100 ms à l'arrivée
+  Derby                    748 images · médiane 17 ms · la plus longue 283 ms (célébration) · > 100 ms : 1 (283 ms célébration) · arrivée -0.0 s → célébration 2.0 s → résultats 12.3 s
+  ÉCHEC : Derby : 1 image(s) de plus de 100 ms à l'arrivée
+4 ÉCHEC(S) · 188 s

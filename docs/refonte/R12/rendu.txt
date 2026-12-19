@@ -1,0 +1,93 @@
+R12 · banc rendu.js (instantanés R11 = avant, R12 = après)
+
+--- captures et comptes (1280 × 720, 60 images)
+avant :
+gp     road    L3 appels  111 (max 111) triangles   130765 CPU 1.8 ms f1  
+stock  short   L3 appels  100 (max 105) triangles    70975 CPU 1.6 ms stock  
+truck  inter   L3 appels  120 (max 125) triangles   108291 CPU 1.6 ms truck  
+indy   super   L3 appels  116 (max 117) triangles   165473 CPU 1.7 ms indy  
+gt     roads   L3 appels  110 (max 112) triangles   110822 CPU 1.8 ms gt  
+proto  roadl   L3 appels  111 (max 118) triangles   146889 CPU 2.8 ms proto  
+gp     road    L4 appels  131 (max 131) triangles   275609 CPU 2 ms f1  
+stock  short   L4 appels  116 (max 121) triangles   137926 CPU 2 ms stock  
+truck  inter   L4 appels  141 (max 146) triangles   192909 CPU 2 ms truck  
+indy   super   L4 appels  139 (max 140) triangles   350395 CPU 2 ms indy  
+gt     roads   L4 appels  132 (max 134) triangles   205410 CPU 1.8 ms gt  
+proto  roadl   L4 appels  133 (max 140) triangles   309696 CPU 2.2 ms proto  
+gp     road    L6 appels  263 (max 942) triangles   936125 CPU 3.1 ms f1  
+stock  short   L6 appels  236 (max 827) triangles   659502 CPU 8.2 ms stock  
+truck  inter   L6 appels  274 (max 950) triangles  1152767 CPU 10.6 ms truck  
+indy   super   L6 appels  258 (max 964) triangles  1765561 CPU 2.9 ms indy  
+gt     roads   L6 appels  286 (max 1013) triangles   826001 CPU 6.4 ms gt  
+proto  roadl   L6 appels  265 (max 993) triangles   978105 CPU 5 ms proto  
+après :
+gp     road    L3 appels  111 (max 111) triangles   168987 CPU 1.6 ms f1  
+stock  short   L3 appels  100 (max 105) triangles    92990 CPU 1.7 ms stock  
+truck  inter   L3 appels  120 (max 125) triangles   144667 CPU 2.5 ms truck  
+indy   super   L3 appels  116 (max 117) triangles   231571 CPU 1.8 ms indy  
+gt     roads   L3 appels  110 (max 112) triangles   149968 CPU 1.9 ms gt  
+proto  roadl   L3 appels  111 (max 118) triangles   182167 CPU 1.6 ms proto  
+gp     road    L4 appels  131 (max 131) triangles   395393 CPU 2.9 ms f1  
+stock  short   L4 appels  116 (max 121) triangles   171514 CPU 5.7 ms stock  
+truck  inter   L4 appels  141 (max 146) triangles   234657 CPU 10.7 ms truck  
+indy   super   L4 appels  139 (max 140) triangles   466913 CPU 3.5 ms indy  
+gt     roads   L4 appels  132 (max 134) triangles   319118 CPU 2 ms gt  
+proto  roadl   L4 appels  133 (max 140) triangles   407332 CPU 2.8 ms proto  
+gp     road    L6 appels  263 (max 942) triangles  1097165 CPU 4.9 ms f1  
+stock  short   L6 appels  234 (max 821) triangles   674238 CPU 2.9 ms stock  
+truck  inter   L6 appels  274 (max 945) triangles  1163403 CPU 3.2 ms truck  
+proto  roadl   L6 appels  265 (max 994) triangles  1109905 CPU 2.8 ms proto  
+
+--- temps processeur (640 × 360, 40 images, deux passages alternés)
+avant-1 :
+gp     road    L3 appels  111 (max 111) triangles   130765 CPU 2.9 ms f1  
+stock  short   L3 appels  101 (max 105) triangles    70999 CPU 2.7 ms stock  
+truck  inter   L3 appels  120 (max 123) triangles   108407 CPU 2.7 ms truck  
+indy   super   L3 appels  116 (max 117) triangles   165473 CPU 3 ms indy  
+gt     roads   L3 appels  110 (max 112) triangles   110822 CPU 2.8 ms gt  
+proto  roadl   L3 appels  111 (max 118) triangles   146889 CPU 2.9 ms proto  
+gp     road    L4 appels  131 (max 131) triangles   275609 CPU 3.3 ms f1  
+stock  short   L4 appels  117 (max 121) triangles   137950 CPU 2.9 ms stock  
+truck  inter   L4 appels  141 (max 145) triangles   201489 CPU 3.2 ms truck  
+indy   super   L4 appels  139 (max 140) triangles   350395 CPU 3.4 ms indy  
+gt     roads   L4 appels  132 (max 134) triangles   205410 CPU 3.3 ms gt  
+proto  roadl   L4 appels  133 (max 140) triangles   309696 CPU 3.3 ms proto  
+après-1 :
+gp     road    L3 appels  111 (max 111) triangles   168987 CPU 3 ms f1  
+stock  short   L3 appels  101 (max 105) triangles    93014 CPU 2.7 ms stock  
+truck  inter   L3 appels  120 (max 123) triangles   144783 CPU 3.1 ms truck  
+indy   super   L3 appels  116 (max 117) triangles   231571 CPU 3.3 ms indy  
+gt     roads   L3 appels  110 (max 112) triangles   149968 CPU 2.9 ms gt  
+proto  roadl   L3 appels  111 (max 118) triangles   182167 CPU 2.9 ms proto  
+gp     road    L4 appels  131 (max 131) triangles   395393 CPU 3.4 ms f1  
+stock  short   L4 appels  117 (max 121) triangles   171538 CPU 3 ms stock  
+truck  inter   L4 appels  141 (max 145) triangles   243131 CPU 3.3 ms truck  
+indy   super   L4 appels  139 (max 140) triangles   466913 CPU 3.2 ms indy  
+gt     roads   L4 appels  132 (max 134) triangles   319118 CPU 3.2 ms gt  
+proto  roadl   L4 appels  133 (max 140) triangles   407332 CPU 3.3 ms proto  
+avant-2 :
+gp     road    L3 appels  111 (max 111) triangles   130765 CPU 2.9 ms f1  
+stock  short   L3 appels  101 (max 105) triangles    70999 CPU 2.9 ms stock  
+truck  inter   L3 appels  120 (max 123) triangles   108407 CPU 3.7 ms truck  
+indy   super   L3 appels  116 (max 117) triangles   165473 CPU 3.1 ms indy  
+gt     roads   L3 appels  110 (max 112) triangles   110822 CPU 3.5 ms gt  
+proto  roadl   L3 appels  111 (max 118) triangles   146889 CPU 3.3 ms proto  
+gp     road    L4 appels  131 (max 131) triangles   275609 CPU 3.9 ms f1  
+stock  short   L4 appels  117 (max 121) triangles   137950 CPU 3.4 ms stock  
+truck  inter   L4 appels  141 (max 145) triangles   201489 CPU 4.1 ms truck  
+indy   super   L4 appels  139 (max 140) triangles   350395 CPU 4.1 ms indy  
+gt     roads   L4 appels  132 (max 134) triangles   205410 CPU 3.8 ms gt  
+proto  roadl   L4 appels  133 (max 140) triangles   309696 CPU 4 ms proto  
+après-2 :
+gp     road    L3 appels  111 (max 111) triangles   168987 CPU 3.5 ms f1  
+stock  short   L3 appels  101 (max 105) triangles    93014 CPU 2.8 ms stock  
+truck  inter   L3 appels  120 (max 123) triangles   144783 CPU 3.6 ms truck  
+indy   super   L3 appels  116 (max 117) triangles   231571 CPU 3.2 ms indy  
+gt     roads   L3 appels  110 (max 112) triangles   149968 CPU 3.5 ms gt  
+proto  roadl   L3 appels  111 (max 118) triangles   182167 CPU 3.1 ms proto  
+gp     road    L4 appels  131 (max 131) triangles   395393 CPU 3.8 ms f1  
+stock  short   L4 appels  117 (max 121) triangles   171538 CPU 3.5 ms stock  
+truck  inter   L4 appels  141 (max 145) triangles   243131 CPU 3.5 ms truck  
+indy   super   L4 appels  139 (max 140) triangles   466913 CPU 4 ms indy  
+gt     roads   L4 appels  132 (max 134) triangles   319118 CPU 3.7 ms gt  
+proto  roadl   L4 appels  133 (max 140) triangles   407332 CPU 4 ms proto  

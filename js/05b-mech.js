@@ -48,8 +48,8 @@ const Parts = (() => {
     const p = L[k], i = k; k = (k + 1) % N;
     const sz = PART_SIZE[id], sn = Math.sin(car.th), cs = Math.cos(car.th), off = id === PART.wing ? -2.2 : id === PART.splitter ? 2.5 : 0.4;
     Object.assign(p, { on: true, zone: null, id, x: car.x + sn * off, y: car.y + 1, z: car.z + cs * off, vx: car.vx * 0.6 + (Game.srand() - 0.5) * 6, vy: 2 + Game.srand() * 4, vz: car.vz * 0.6 + (Game.srand() - 0.5) * 6,
-      r: Game.srand() * 6, w: (Game.srand() - 0.5) * 14, sx: sz[0], sy: sz[1], sz: sz[2], age: 0, rest: false, hits: 0 });
-    mesh.setColorAt(i, C.setHex(id === PART.wing ? car.accent : id === PART.splitter ? 0x15171c : car.color)); mesh.instanceColor.needsUpdate = true;
+      r: Game.srand() * 6, w: (Game.srand() - 0.5) * 14, sx: sz[0], sy: sz[1], sz: sz[2], age: 0, rest: false, hits: 0, hex: id === PART.wing ? car.accent : id === PART.splitter ? 0x15171c : car.color });
+    mesh.setColorAt(i, C.setHex(p.hex)); mesh.instanceColor.needsUpdate = true;
   }
   /* physique simple + contact avec les voitures (un morceau percuté repart, la voiture peut crever ou boucher sa calandre) */
   function update(dt, cars, yellow) {
@@ -78,7 +78,17 @@ const Parts = (() => {
   /* débris au repos (pour les commissaires, 15z-incidents.js) ; ramassage d'un débris */
   function list() { return L.filter((p) => p.on); }
   function remove(p) { const i = L.indexOf(p); if (i < 0) return; p.on = false; p.zone = null; mesh.setMatrixAt(i, ZERO); mesh.instanceMatrix.needsUpdate = true; }
-  return { spawn, update, clear, list, remove, add: (scene) => scene.add(mesh), get count() { return L.filter((p) => p.on).length; } };
+  /* flashback (15zzl-flashback.js) : l'état des pièces est copié puis rendu tel quel ; on redessine ensuite chaque case */
+  function fbSet(o) {
+    k = o.k | 0;
+    for (let i = 0; i < N; i++) {
+      const p = L[i]; if (!p.on) { mesh.setMatrixAt(i, ZERO); continue; }
+      if (p.hex != null) mesh.setColorAt(i, C.setHex(p.hex));
+      E.set(0, p.r, p.rest ? 0 : p.r * 0.6); Q.setFromEuler(E); M.compose(V.set(p.x, p.y, p.z), Q, S.set(p.sx, p.sy, p.sz)); mesh.setMatrixAt(i, M);
+    }
+    mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }
+  return { spawn, update, clear, list, remove, add: (scene) => scene.add(mesh), get count() { return L.filter((p) => p.on).length; }, fbState: () => ({ L, k }), fbSet };
 })();
 
 /* ---------- pannes et accidents spectaculaires ---------- */
@@ -102,6 +112,7 @@ const Mech = (() => {
     if (car.lost & (1 << PART.splitter)) out.grip *= 1 - 0.035 * vr * vr;
     if (car.heat > 118) out.vMax *= 1 - Math.min(0.14, 0.011 * (car.heat - 118));
     if (car.flip) { out.grip *= 0.18; out.accel = 0; }
+    Pieces.perf(car, out, vr);
   }
   const sim = () => Phys.sim;
   let failOn = true;                     // pannes (crevaisons, casse moteur, surchauffe) : désactivables en course rapide
@@ -131,14 +142,14 @@ const Mech = (() => {
     if (car.flip) return;
     car.dz.f = Math.min(100, car.dz.f + 1.5); car.dmg = Math.min(100, car.dz.f + car.dz.r + car.dz.l + car.dz.rt);
     if (rnd() < (sim() ? 0.3 : 0.12)) puncture(car, 'debris');
-    car.grille = Math.min(1, (car.grille || 0) + 0.3 + 0.3 * rnd());
+    car.grille = Math.min(1, (car.grille || 0) + 0.3 + 0.3 * rnd()); Pieces.debris(car);
   }
   /* tonneau : animation mise en scène (la physique reste au sol, la voiture glisse sans adhérence pendant la figure) */
   function startFlip(car, power) {
     const turns = power > 27 && rnd() < 0.5 ? 2 : 1, roof = rnd() < 0.35;
     car.flip = { t: 0, dur: 1.4 + 0.5 * turns, roll: (rnd() < 0.5 ? -1 : 1) * Math.PI * 2 * (turns + (roof ? 0.5 : 0)), lift: 1.5 + rnd() * 2.5 * Math.min(1, power / 28), roof };
     car.dz.f = Math.min(100, car.dz.f + 12); car.dz.r = Math.min(100, car.dz.r + 12); car.dz.l = Math.min(100, car.dz.l + 8); car.dz.rt = Math.min(100, car.dz.rt + 8);
-    car.dmg = Math.min(100, car.dz.f + car.dz.r + car.dz.l + car.dz.rt); detach(car, PART.wing);
+    car.dmg = Math.min(100, car.dz.f + car.dz.r + car.dz.l + car.dz.rt); detach(car, PART.wing); Pieces.flip(car);
     if (typeof Game !== 'undefined' && Game.onMech) Game.onMech(car, 'flip');
   }
   /* pas de simulation : surchauffe, usure qui crève, casse moteur, envols en marche arrière à haute vitesse */
@@ -161,13 +172,14 @@ const Mech = (() => {
     // surchauffe : calandre bouchée, aspiration prolongée, air chaud
     car.exposure = clamp((car.exposure || 0) + (car.draft > 0.6 ? dt : -dt * 0.6), 0, 60);
     if (car.draft > 0.7 && rnd() < 0.004 * dt) car.grille = Math.min(1, (car.grille || 0) + 0.25);           // papier, gomme, débris collés sur la calandre
-    const target = 88 + (car.P.heatAdd || 0) + 26 * (car.grille || 0) + 0.35 * car.exposure + 0.4 * (Weather.tAir - 25) - (car.draft < 0.2 ? 4 : 0);
+    const target = 88 + (car.P.heatAdd || 0) + (car.eng === 2 ? 10 : car.eng === 0 ? -5 : 0) + 26 * (car.grille || 0) + 0.3 * (car.pz ? car.pz.cool : 0) + 0.35 * car.exposure + 0.4 * (Weather.tAir - 25) - (car.draft < 0.2 ? 4 : 0);
     car.heat += (target - car.heat) * Math.min(1, dt / 18);
     // casse moteur : très rare, beaucoup plus probable en surchauffe ou avec un moteur poussé
-    const fragile = car.P.fragile || 1, hot = car.heat > 132 ? 1 + (car.heat - 132) * 4 : 1;
+    const fragile = (car.P.fragile || 1) * (car.eng === 2 ? 1.8 : 1) * (1 + (car.pz ? car.pz.eng : 0) / 20),          // moteur touché par un choc : il casse bien plus facilement          // R2 : mode moteur « puissance » = moteur plus chaud et plus fragile
+           hot = car.heat > 132 ? 1 + (car.heat - 132) * 4 : 1;
     if (rnd() < 7.6e-6 * fragile * hot * dt) blowEngine(car);                             // ≈ 1 casse pour 10 courses de 10 min à 22 voitures
   }
-  return { reset, perf, impact, runOver, step, puncture, blowEngine, detach, startFlip, get failOn() { return failOn; }, set failOn(v) { failOn = !!v; } };
+  return { reset, perf, impact, runOver, step, puncture, blowEngine, detach, startFlip, hidePart, get failOn() { return failOn; }, set failOn(v) { failOn = !!v; } };
 })();
 
 /* nom de la pièce perdue, selon le véhicule (n° 1 : à l'arrière ou sur le toit, n° 2 : à l'avant) : plus de « lame avant » sur un kart */

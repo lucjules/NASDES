@@ -21,7 +21,7 @@
      Rendu 2027 : l'adaptation passe par l'exposition (15zm lit Game._eye) ; sans lui, par l'intensité des lumières. */
   const TUN_IN = 20, TUN_MIN = 0.22, EYE_MAX = 2.4, EYE_MIN = 0.7, LAMP_N = 1.9, SOD = new THREE.Color(0xffb366), ASPH = new THREE.Color(0x6f6d6a), smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   const tunDepth = (s) => { for (const [a, b] of Feat.tun) { const u = Track.wrap(s - a), L = b - a; if (u <= L) return Math.min(u, L - u); } return -1; };
-  const sr = G.startRace; G.startRace = function () { this._tunK = 1; this._tunF = 0; this._tunIn = 0; this._eye = 1; this._hemiC = null; this._hemiG = null; return sr.apply(this, arguments); };
+  G.tunReset = function () { this._tunK = 1; this._tunF = 0; this._tunIn = 0; this._eye = 1; this._hemiC = null; this._hemiG = null; };          // refonte R14 : appelé au début de Game.startRace (ancienne surcouche)
   const wl = G.weatherLook;
   G.weatherLook = function (dt) {
     wl.apply(this, arguments);

@@ -6,19 +6,30 @@
    Les voitures ont plusieurs niveaux de détail (formes arrondies).
    ===================================================================== */
 const GFX_NAMES = ['Auto', 'Ultra bas', 'Bas', 'Moyen', 'Haut', 'Hyper', 'Hyper Max'];
-/* ce que fait chaque niveau (1 à 6) : résolution maximale, effets (Look), détail du décor, détail des voitures */
+/* ce que fait chaque niveau (1 à 6) : résolution maximale, effets (Look), détail du décor, détail des voitures ;
+   aniso (refonte R15) : filtrage anisotrope des textures, borné par la carte graphique (avant : 4 à tous les niveaux) */
 const GFX_LV = [null,
-  { ratio: 0.6, look: 0, scen: -1, lod: 0, ultra: true },          // Ultra bas (OVALIA 3) : ni gradins, ni arbres, ni décor de lieu
-  { ratio: 0.8, look: 0, scen: 0, lod: 0 },
-  { ratio: 1.25, look: 1, scen: 1, lod: 1 },
-  { ratio: 2, look: 2, scen: 2, lod: 2 },
-  { ratio: 2, look: 3, scen: 3, lod: 3 },
-  { ratio: 2, look: 4, scen: 3, lod: 3, ss: 1.5 }          // Hyper Max : suréchantillonnage (image ultra nette)
+  { ratio: 0.6, look: 0, scen: -1, lod: 0, ultra: true, aniso: 1 },          // Ultra bas (OVALIA 3) : ni gradins, ni arbres, ni décor de lieu
+  { ratio: 0.8, look: 0, scen: 0, lod: 0, aniso: 2 },
+  { ratio: 1.25, look: 1, scen: 1, lod: 1, aniso: 4 },
+  { ratio: 2, look: 2, scen: 2, lod: 2, aniso: 8 },
+  { ratio: 2, look: 3, scen: 3, lod: 3, aniso: 16 },
+  { ratio: 2, look: 4, scen: 3, lod: 4, ss: 1.5, aniso: 16 }          // Hyper Max : suréchantillonnage (image ultra nette) ; voitures au niveau de détail 4 (carrosseries et roues plus rondes)
 ];
 const CarLOD = { lv: 2 };
 
 const Gfx = (() => {
-  const touch = () => { try { if (typeof Input !== 'undefined' && Input.state && Input.state.touch) return true; return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } };
+  /* refonte R0 : la requête « pointeur grossier » est lue une fois puis suivie par son événement `change`
+     (avant : un appel à matchMedia par voiture et par image depuis Details.step, ~10 % du temps CPU d'une image) */
+  let coarse = null;
+  const coarseNow = () => {
+    if (coarse === null) {
+      coarse = false;
+      try { if (window.matchMedia) { const q = matchMedia('(pointer: coarse)'); coarse = !!q.matches; const f = (e) => { coarse = !!e.matches; }; if (q.addEventListener) q.addEventListener('change', f); else if (q.addListener) q.addListener(f); } } catch (e) { coarse = false; }
+    }
+    return coarse;
+  };
+  const touch = () => { try { if (typeof Input !== 'undefined' && Input.state && Input.state.touch) return true; return coarseNow(); } catch (e) { return false; } };
   const maxLv = () => 6, autoMax = () => (touch() ? 4 : 6);          // audit 2 : Hyper et Hyper Max aussi sur téléphone (avant : masqués) ; Auto reste prudent
   /* niveau effectif 1..6 d'après les options (0 = Auto : le test de performance, sinon Haut sur ordinateur, Moyen sur tactile) */
   function level(opt) {
@@ -44,7 +55,7 @@ const Gfx = (() => {
 })();
 
 /* ---------- voitures arrondies : la boîte subdivisée est projetée sur une forme de « boîte à coins ronds » (superellipsoïde) ---------- */
-const LOD_SEG = { body: [[4, 2, 8], [8, 4, 14], [10, 6, 20], [14, 8, 28]], cab: [[3, 1, 4], [6, 3, 6], [8, 4, 8], [10, 6, 12]], shell: [[3, 2, 6], [6, 4, 10], [8, 5, 14], [10, 6, 18]] };
+const LOD_SEG = { body: [[4, 2, 8], [8, 4, 14], [10, 6, 20], [14, 8, 28], [18, 10, 36]], cab: [[3, 1, 4], [6, 3, 6], [8, 4, 8], [10, 6, 12], [14, 8, 16]], shell: [[3, 2, 6], [6, 4, 10], [8, 5, 14], [10, 6, 18], [14, 8, 24]] };          // niveau 4 : Hyper Max
 function roundGeo(g, hx, hy, hz, r) {
   const p = g.attributes.position, n = [Math.max(2.2, 1.6 * hx / r), Math.max(2.2, 1.6 * hy / r), Math.max(2.2, 1.6 * hz / r)];
   for (let i = 0; i < p.count; i++) {
@@ -63,6 +74,6 @@ function lodBox(w, h, l, kind, r) {
   return L > 0 && r > 0 ? roundGeo(g, w / 2, h / 2, l / 2, r * (L >= 2 ? 1 : 0.8)) : g;
 }
 /* roues : plus de pans quand le détail monte */
-const WHEEL_LOD = [8, 10, 14, 20].map((n) => new THREE.CylinderGeometry(0.33, 0.33, 0.34, n).rotateZ(Math.PI / 2));
-const RIM_LOD = [6, 8, 12, 16].map((n) => new THREE.CylinderGeometry(0.2, 0.2, 0.36, n).rotateZ(Math.PI / 2));
+const WHEEL_LOD = [8, 10, 14, 20, 28].map((n) => new THREE.CylinderGeometry(0.33, 0.33, 0.34, n).rotateZ(Math.PI / 2));
+const RIM_LOD = [6, 8, 12, 16, 24].map((n) => new THREE.CylinderGeometry(0.2, 0.2, 0.36, n).rotateZ(Math.PI / 2));
 const wheelG = () => WHEEL_LOD[CarLOD.lv], rimG = () => RIM_LOD[CarLOD.lv];

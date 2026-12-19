@@ -1,0 +1,12 @@
+Accueil : 9 boutons
+ #tCont~1 → 11 boutons
+ #tStory~1 → 2 boutons
+ #tQuick~1 → 43 boutons
+ #tTT~1 → 42 boutons
+ #tChal~1 → 10 boutons
+ #tGar~1 → 68 boutons
+ #tSettings~1 → 36 boutons
+ #tEditor~1 → 14 boutons
+ #tFs~1 → 9 boutons
+
+Clics : 461 · chemins en erreur : 0 · boutons sans nom : 0

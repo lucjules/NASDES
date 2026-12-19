@@ -34,7 +34,7 @@ Object.assign(I18N.en, {
 "ABD": "DNF",
 "FIN": "FIN",
 "T": "L",
-"Flèches ou ZQSD / WASD · E stands · C caméra · M rétroviseur · R replacer · P pause · Entrée ×2 rejouer · H aide": "Arrows or WASD · E pit · C camera · M mirror · R reset · P pause · Enter ×2 restart · H help",
+"Flèches ou ZQSD / WASD · E stands · C caméra · M rétroviseur · R replacer · B flashback · P pause · Entrée ×2 rejouer · H aide": "Arrows or WASD · E pit · C camera · M mirror · R reset · B flashback · P pause · Enter ×2 restart · H help",
 "Accident ! Allure réduite, dépassements interdits": "Crash! Reduced speed, no passing",
 "VOITURE HORS D'USAGE": "CAR DESTROYED",
 "#{n} {name} : voiture hors d'usage": "#{n} {name}: car destroyed",
@@ -369,7 +369,7 @@ Object.assign(I18N.en, {
 "stick gauche ou volant": "left stick or wheel",
 "gâchettes RT · LT ou pédales": "RT · LT triggers or pedals",
 "Touches": "Keys",
-"remappables dans le calibrage": "remappable in calibration",
+"réassignables dans le calibrage": "reassignable in calibration",
 "Pause · réglages": "Pause · settings",
 "Recommencer": "Restart",
 "Course sur ovale, dans le sens inverse des aiguilles d'une montre. À chaque arrivée : <b>gain de position</b>, <b>prime par dépassement</b> et <b>contrats de sponsors</b>, à dépenser au <b>garage</b>.": "Oval racing, counter-clockwise. After each finish: <b>position prize</b>, <b>overtake bonus</b> and <b>sponsor contracts</b>, to spend in the <b>garage</b>.",
@@ -404,7 +404,7 @@ Object.assign(I18N.en, {
 "Carrossage": "Camber",
 "Plus de carrossage : adhérence en virage, mais usure et chauffe en plus": "More camber: cornering grip, but more wear and heat",
 "Équilibre": "Balance",
-"Sous-vireur (−) : stable ; sur-vireur (+) : vif mais la voiture décroche plus tôt": "Understeer (−): stable; oversteer (+): sharp but the car breaks away sooner",
+"Sous-vireur (−) : stable ; survireur (+) : vif mais la voiture décroche plus tôt": "Understeer (−): stable; oversteer (+): sharp but the car breaks away sooner",
 "Raideur de suspension": "Suspension stiffness",
 "Raide : réponse plus vive, usure plus forte ; souple : plus de confort": "Stiff: sharper response, more wear; soft: more comfort",
 "Répartition des freins": "Brake bias",
@@ -2188,4 +2188,20 @@ Object.assign(I18N.en, {
   'Sous neutralisation, ta voiture garde d\'elle-même ses distances avec celle de devant (les adversaires le font toujours)': 'Under caution, your car keeps its distance from the car ahead by itself (opponents always do)',
   'ARRÊT EN COURS : MODIFIABLE': 'STOP IN PROGRESS: EDITABLE', 'réservoir {f} / {t} L': 'tank {f} / {t} L', '(place : {n} L)': '(room: {n} L)',
   'réglage {a} → {b}': 'setting {a} → {b}', 'réglage actuel {a}': 'current setting {a}', 'réservoir plein': 'tank full', 'Arrêt : {s} s': 'Stop: {s} s'
+});
+/* qualifications en direct, façon télé (js/15zzy-qualifs.js) */
+Object.assign(I18N.en, {
+  'CLASSEMENT': 'STANDINGS', 'RÉSULTATS': 'RESULTS', 'TOUR ANNULÉ': 'LAP DELETED', 'TOUR DE SORTIE': 'OUT LAP', 'Tour de sortie': 'Out lap', 'AU STAND': 'IN THE PITS', 'Au stand': 'In the pits',
+  'dernier tour': 'final lap', 'sans temps': 'no time', 'ÉLIMINÉS': 'KNOCKED OUT', 'Éliminés': 'Knocked out', 'grille': 'grid', 'Tu pars P{n}.': 'You start P{n}.',
+  'TOUR LANCÉ': 'FLYING LAP', 'MANCHE 1': 'ROUND 1', 'MANCHE 2': 'ROUND 2', 'HYPERPOLE': 'HYPERPOLE', 'FAST 12': 'FAST 12', 'FAST 6': 'FAST 6',
+  'Tour annulé : limites de piste ({t})': 'Lap deleted: track limits ({t})', 'Limites de piste : ce tour ne comptera pas': 'Track limits: this lap will not count',
+  'MEILLEUR TEMPS': 'FASTEST TIME', '{t} : pas d\'amélioration': '{t}: no improvement',
+  '{t} · P{n} : provisoirement qualifié pour la {s}': '{t} · P{n}: provisionally through to {s}', '{t} · P{n} : dans la zone d\'élimination (les {k} premiers passent)': '{t} · P{n}: in the drop zone (top {k} go through)',
+  'ta place : P{n} · {t}': 'your result: P{n} · {t}', 'La grille de la course n\'est pas l\'ordre des qualifications.': 'The race grid is not the qualifying order.',
+  'Éliminés en {s}': 'Knocked out in {s}', 'FIN DE {s}': 'END OF {s}', 'Éliminé en {s} · P{n}': 'Knocked out in {s} · P{n}', 'Qualifié pour la {s} · P{n}': 'Through to {s} · P{n}', '{s} : EN PISTE': '{s}: ON TRACK',
+  '{s} : les {n} premiers des qualifications partent dans l\'ordre inverse.': '{s}: the top {n} from qualifying start in reverse order.', 'Pénalités de grille (moteurs changés) appliquées.': 'Grid penalties (engine changes) applied.',
+  'un tour lancé': 'one flying lap', 'élimination Q1, Q2, Q3': 'knockout Q1, Q2, Q3', 'deux manches d\'un tour (les 10 meilleurs en 2e manche)': 'two single-lap rounds (top 10 go to round 2)',
+  'Q1 puis hyperpole (les 10 meilleurs)': 'Q1 then Hyperpole (top 10)', 'Q1, Fast 12 puis Fast 6': 'Q1, Fast 12 then Fast 6', 'Deux manches': 'Two rounds',
+  'Course rapide. Un tour lancé · deux manches d\'un tour (les 10 meilleurs en 2e manche) · élimination en direct Q1, Q2, Q3 · celui de la série choisie (Q1/Q2/Q3, Fast 12 et Fast 6, hyperpole, manches…). En carrière, toujours celui de la série.':
+    'Quick race. One flying lap · two single-lap rounds (top 10 go to round 2) · live knockout Q1, Q2, Q3 · the chosen series\' own format (Q1/Q2/Q3, Fast 12 and Fast 6, Hyperpole, rounds…). In career, always the series\' format.'
 });

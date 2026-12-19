@@ -1,0 +1,42 @@
+A. Temps forts et résumé sur 10 courses (erreurs de l'IA fréquentes)
+  Grand Prix             20 voitures · course enregistrée 152.4 s · temps forts : start 1, pass 140, lead 1, contact 4, crash 1, finish 1, fl 1 · résumé 56.2 s en 6 extraits (1 au ralenti)
+                         accidents montrés 5/5 · changements en tête montrés 1/1 · mémoire du replay 1.85 Mo (plafond 15.4 Mo pour 30 voitures) · 16 s
+  Stock-car              16 voitures · course enregistrée 229.9 s · temps forts : start 1, lead 6, pass 187, contact 3, fl 1, crash 2, finish 1, close 1 · résumé 57.8 s en 7 extraits (2 au ralenti)
+                         accidents montrés 6/6 · changements en tête montrés 7/7 · mémoire du replay 2.47 Mo (plafond 15.4 Mo pour 30 voitures) · 17 s
+  Monoplaces d'ovale     30 voitures · course enregistrée 178.1 s · temps forts : start 1, pass 258, contact 6, crash 2, lead 5, fl 1, finish 1 · résumé 56.9 s en 6 extraits (1 au ralenti)
+                         accidents montrés 7/7 · changements en tête montrés 5/5 · mémoire du replay 1.85 Mo (plafond 15.4 Mo pour 30 voitures) · 18 s
+  Karting                22 voitures · course enregistrée 140.3 s · temps forts : start 1, pass 86, finish 1, fl 1 · résumé 45 s en 7 extraits (0 au ralenti)
+                         accidents montrés 0/0 · changements en tête montrés 0/0 · mémoire du replay 1.85 Mo (plafond 15.4 Mo pour 30 voitures) · 14 s
+  Terre (sprint cars)    16 voitures · course enregistrée 181.2 s · temps forts : start 1, lead 2, pass 34, fl 1, finish 1 · résumé 44.3 s en 7 extraits (0 au ralenti)
+                         accidents montrés 0/0 · changements en tête montrés 2/2 · mémoire du replay 2.47 Mo (plafond 15.4 Mo pour 30 voitures) · 13 s
+  Camions                16 voitures · course enregistrée 190.4 s · temps forts : start 1, lead 4, pass 176, contact 4, fl 1, crash 2, finish 1 · résumé 56.5 s en 7 extraits (2 au ralenti)
+                         accidents montrés 2/2 · changements en tête montrés 4/4 · mémoire du replay 2.47 Mo (plafond 15.4 Mo pour 30 voitures) · 13 s
+  GT                     20 voitures · course enregistrée 176.9 s · temps forts : start 1, pass 178, lead 1, crash 1, contact 2, finish 1, fl 1, close 1 · résumé 55.6 s en 6 extraits (1 au ralenti)
+                         accidents montrés 4/4 · changements en tête montrés 1/1 · mémoire du replay 1.85 Mo (plafond 15.4 Mo pour 30 voitures) · 14 s
+  Derby                  18 voitures · course enregistrée 65.5 s · temps forts : start 1, contact 87, pass 195, lead 9, crash 6, finish 1 · résumé 48.5 s en 3 extraits (0 au ralenti)
+                         accidents montrés 14/14 · changements en tête montrés 9/9 · mémoire du replay 1.24 Mo (plafond 15.4 Mo pour 30 voitures) · 9 s
+  Tondeuses              16 voitures · course enregistrée 65.9 s · temps forts : start 1, pass 36, fl 1, finish 1, close 1 · résumé 45 s en 5 extraits (0 au ralenti)
+                         accidents montrés 0/0 · changements en tête montrés 0/0 · mémoire du replay 1.24 Mo (plafond 15.4 Mo pour 30 voitures) · 8 s
+  Monster trucks         12 voitures · course enregistrée 86.6 s · temps forts : start 1, pass 48, lead 6, finish 1, close 2, fl 1, contact 1 · résumé 44.9 s en 5 extraits (0 au ralenti)
+                         accidents montrés 0/0 · changements en tête montrés 6/6 · mémoire du replay 1.24 Mo (plafond 15.4 Mo pour 30 voitures) · 8 s
+  10/10 courses : tous les accidents et changements en tête sont dans le résumé · temps forts gardés au plus : 299 (plafond 300)
+B. Résumé depuis l'écran de résultats, temps fort de la liste, mode photo
+  carte des résultats : « ▶ RÉSUMÉ · 50 s » · 5 temps forts : « 0:01.7Changement en tête#23 Hollis sur #3 Dalton » « 0:07.3Changement en tête#3 Dalton sur #23 Hollis » « 1:58.8Accident#18 Rossi, #22 Marchetti » « 3:12.0Arrivée serrée#17 Lindqvist devant #24 Toi » « 3:12.2Arrivée serrée#24 Toi devant #9 Moreau »
+  résumé joué : 8/8 extraits en 45.6 s de jeu · bandeaux : « RÉSUMÉ · 1/8CHANGEMENT EN TÊTET1 23 Hollis ▸ 3 Dalton » « RÉSUMÉ · 2/8CHANGEMENT EN TÊTET1 23 Hollis ▸ 3 Dalton » « RÉSUMÉ · 3/8CHANGEMENT EN TÊTET2 3 Dalton ▸ 23 Hollis » « RÉSUMÉ · 4/8CHANGEMENT EN TÊTET4 23 Hollis ▸ 3 Dalton »
+  mode photo depuis le résumé : voiture #23
+  Échap : mode photo fermé, puis résumé fermé, retour aux résultats
+  ligne « lead » : replay complet ouvert à 29.62 s (le temps fort moins sa fenêtre)
+C. Mémoire du replay
+  40 voitures, 30 min enregistrées (15 images/s) : 1 min → 0.82 Mo (tampon 1 min, début à 0 min) · 5 min → 4.12 Mo (tampon 5 min, début à 0 min) · 10 min → 8.24 Mo (tampon 10 min, début à 0 min) · 15 min → 12.36 Mo (tampon 15 min, début à 0 min) · 20 min → 16.48 Mo (tampon 20 min, début à 0 min) · 25 min → 20.6 Mo (tampon 25 min, début à 0 min) · 30 min → 20.6 Mo (tampon 25 min, début à 5 min)
+  plafond 20.6 Mo (25 min × 40 voitures × 6 valeurs × 4 octets) · enregistrement des 30 min : 22 ms · tas JS 57.5 Mo
+D. Ralenti instantané sous neutralisation (stock-car, ovale court, accident provoqué)
+  proposition : « RALENTIAccident · #21T · REVOIR » (drapeau yellow, voiture #21)
+  T (clavier) : ralenti ouvert (vitesse 0.5×, 1 extrait) · fini seul en 12.2 s · course figée pendant : oui · état des voitures identique après : oui (5155 valeurs) · rétroviseur inchangé : oui
+  bouton Vue (manette) : ralenti ouvert (vitesse 0.5×, 1 extrait) · fini seul en 12.2 s · course figée pendant : oui · état des voitures identique après : oui (5155 valeurs) · rétroviseur inchangé : oui
+  deux courses sans ralenti, même graine : arrivée différente · avec le ralenti : différente
+    sans : 14:325.500 20:326.872 3:328.670 5:330.793 23:330.863 19:332.078 …
+    sans : 14:325.557 20:326.883 3:328.740 5:330.111 23:330.667 7:332.020 …
+    T    : 14:338.966 18:340.762 5:341.600 3:344.487 23:344.561 19:345.795 …
+    Vue  : 14:325.701 20:326.739 3:329.589 5:330.756 19:331.869 17:333.025 …
+  (le chemin accident + drapeau jaune n'est pas reproductible à l'identique, même sans ralenti : le critère est l'état des voitures, identique avant et après le ralenti)
+TOUT PASSE · 230 s

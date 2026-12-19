@@ -162,7 +162,7 @@ const Cones = (() => {
     const J = Track.def.joker; if (!J) return; const s0 = J.u0 * Track.total, s1 = J.u1 * Track.total, f = {};
     for (let s = s0; s <= s1; s += 6) { Track.frame(s, f); for (const lat of [Track.HW + 0.9, Track.HW + 8.2]) add(f.x + f.lx * lat, f.z + f.lz * lat, (Track.elevAt ? Track.elevAt(s) : 0) + Track.heightAt(f.bank, lat)); }
   }
-  return { reset, add, build, restore, update, joker, get list() { return L; } };
+  return { reset, add, build, restore, update, joker, get list() { return L; }, fbState: () => ({ L }), fbSet() { dirty = true; draw(); } };          // flashback (15zzl-flashback.js)
 })();
 
 /* ---------- dessin des pneus et de la paille (le béton et la barrière intérieure sont dessinés par 04-world.js) ---------- */
@@ -175,13 +175,18 @@ function buildBarriers(B, LEVEL) {
   const P = (s, lat, y) => { Track.frame(s, f); const x = f.x + f.lx * lat, z = f.z + f.lz * lat; return [x, y + Track.heightAt(f.bank, lat) + Track.bridgeY(s, x, z), z]; };          // pont : voir 04-world.js
   const tyreStack = (x, y0, z, top) => { Mx.makeTranslation(x, y0 + 0.3, z); B.addGeo(cyl, Mx, () => TY); B.addGeo(cap, Mx, () => top); };
   const D = Barriers.data, kartish = D.plan && (D.plan.kartLine);
+  const STK = new Map(), sk = (x, z) => Math.floor(x) + ',' + Math.floor(z);
+  const stackNear = (x, z) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const L = STK.get(sk(x + a, z + b)); if (L) for (const q of L) if (Math.hypot(q[0] - x, q[1] - z) < 0.86) return true; } return false; };
+  const stackAdd = (x, z) => { const k = sk(x, z); let L = STK.get(k); if (!L) STK.set(k, L = []); L.push([x, z]); };
   for (const r of Barriers.runs) {
     const toTrack = r.side < 0 ? 1 : -1, back = r.lat - toTrack * (r.mat === 'hay' ? 0.6 : 0.84);          // face côté piste à r.lat ; épaisseur vers l'extérieur
     if (r.mat === 'tyre' && kartish && LEVEL >= 0) {
       // karting : vraies piles de pneus (2 de haut), bande rouge et blanche sur le dessus
-      const step = 0.86;
-      for (let s = r.s0; s < r.s1; s += step) { const c = r.lat - toTrack * 0.42; Track.frame(s, f); const x = f.x + f.lx * c, z = f.z + f.lz * c, y0 = Track.heightAt(f.bank, c) + Track.bridgeY(s, x, z);
-        tyreStack(x, y0, z, ((s / 6) | 0) & 1 ? WH : RED); }
+      /* piles espacées de 86 cm mesurés sur place (avant : 86 cm le long de la piste ; à l'intérieur d'un virage serré, ou là où deux
+         alignements se rejoignent, les piles s'emboîtaient et leurs dessus rouge et blanc se mélangeaient) */
+      for (let s = r.s0; s < r.s1; s += 0.08) { const c = r.lat - toTrack * 0.42; Track.frame(s, f); const x = f.x + f.lx * c, z = f.z + f.lz * c;
+        if (stackNear(x, z)) continue;
+        const y0 = Track.heightAt(f.bank, c) + Track.bridgeY(s, x, z); stackAdd(x, z); tyreStack(x, y0, z, ((s / 6) | 0) & 1 ? WH : RED); }
     } else if (r.mat === 'tyre') {
       // mur de pneus (3 de haut, 2 rangées) recouvert d'une bande rouge et blanche, comme sur les grands circuits
       const H = kartish ? 0.6 : 1.0;          // Ultra bas au karting : muret à la hauteur des piles de 2 pneus

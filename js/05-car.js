@@ -11,7 +11,7 @@ const DIGITS = (() => {   // atlas 10x10 des numéros 0-99, généré par canvas
     const cx = (n % 10) * cell + cell / 2, cy = Math.floor(n / 10) * cell + cell / 2 + 3;
     g.strokeText(String(n), cx, cy); g.fillText(String(n), cx, cy);
   }
-  const tex = srgbTex(new THREE.CanvasTexture(c)); tex.anisotropy = 4; return tex;
+  return AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
 })();
 const decalMat = new THREE.MeshBasicMaterial({ map: DIGITS, transparent: true, alphaTest: 0.35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 const carMat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -29,6 +29,10 @@ function deform(geo, fn) {   // déforme les sommets d'un BoxGeometry (fn modifi
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); fn(v); p.setXYZ(i, v.x, v.y, v.z); }
   return geo;
 }
+/* abaissement d'une boîte en dégradé sur sa hauteur (hh : demi-hauteur) : `top` en haut, `bot` en bas.
+   Avant, un saut à mi-hauteur (« p.y > 0 ? a : b ») faisait descendre les sommets du haut sous ceux du milieu dès que la boîte
+   était subdivisée (niveaux Bas à Hyper Max) : le flanc se repliait sur lui-même, deux couches de couleurs au même endroit. */
+const yDrop = (y, hh, top, bot) => (bot || 0) + (top - (bot || 0)) * clamp((y + hh) / (2 * hh), 0, 1);
 
 /* taille de chaque véhicule pour les chocs (m) : longueur, largeur, masse minimale (kg, pilote compris), mesurées sur sa silhouette.
    Avant, tous les véhicules avaient la boîte d'une voiture (4,8 × 1,96 m) : 30 karts sur une piste de 12 m se percutaient sans cesse. */
@@ -38,11 +42,15 @@ const ENGINE_AT = { kart: [-0.37, 0.38, -0.35], mower: [0, 0.75, 0.55], f1: [0, 
   monster: [0, 2.1, 1.3], sprint: [0, 1.05, 1.3], midget: [0, 0.95, 0.95], legends: [0, 0.95, 1.1], smod: [0, 1.05, 1.4], truck: [0, 1.3, 1.9] };
 const engineAt = (car) => ENGINE_AT[car.kind] || [0, 0.9, 1.7];
 let HEAD_LOG = null;          // position du casque du pilote, notée à la construction de la carrosserie (vue cockpit)
-const VEH_DIM = { kart: [1.85, 1.4, 150], mower: [2.05, 1.45, 220], midget: [3.3, 1.9, 450], legends: [3.5, 1.95, 550], smod: [4.0, 2.1, 650], rx: [4.2, 2.0, 1000], mod: [4.3, 2.2, 900], sprint: [4.3, 2.3, 600], monster: [5.1, 3.4, 2000] };
+/* longueur, largeur (m) de la boîte de collision, masse minimale (kg). Refonte R14 : boîtes aux dimensions des fiches REAL (05m-reel.js) ;
+   avant, la berline d'époque, la monoplace d'ovale, la voiture de drift et celle du derby prenaient la boîte par défaut (4,80 × 1,96 m) */
+const VEH_DIM = { kart: [1.85, 1.4, 150], mower: [2.05, 1.25, 220], midget: [3.05, 1.65, 420], legends: [3.5, 1.95, 550], smod: [4.0, 2.1, 650], rx: [4.2, 1.9, 1000], mod: [4.3, 2.2, 900], sprint: [4.3, 1.96, 600], monster: [5.2, 3.6, 2000],
+  vintage: [5.4, 2.0, 700], indy: [5.2, 1.97, 700], drift: [4.5, 1.95, 700], derby: [5.5, 2.0, 700] };
 /* marche arrière la plus rapide (m/s) : avant, 43 km/h pour tous ; un kart n'en a pas en vrai (le pilote pousse) : on garde un petit recul */
 const VEH_REV = { kart: 2.5, mower: 2.5, midget: 4, sprint: 4, smod: 4, monster: 5 };
 /* empattement (m) : un kart braque bien plus court qu'une voiture */
-const VEH_WB = { kart: 1.05, mower: 1.3, midget: 2.1, legends: 2.2, sprint: 2.2, smod: 2.6, rx: 2.55, mod: 2.7, monster: 3.2 };
+const VEH_WB = { kart: 1.05, mower: 1.3, midget: 1.9, legends: 1.85, sprint: 2.2,          // R14 : midget 76 pouces au plus, legends 73 pouces (avant 2,1 et 2,2 m)
+  smod: 2.6, rx: 2.55, mod: 2.7, monster: 3.2 };
 function setVehDim(car, kind) { const d = VEH_DIM[kind]; car.hl = (d ? d[0] : CFG.car.length) / 2; car.hw = (d ? d[1] : CFG.car.width) / 2; car.minMass = d ? d[2] : 700; car.revMax = VEH_REV[kind] || 7; car.wb = VEH_WB[kind] || CFG.car.wheelbase; }
 const carInertia = (car) => car.mass * ((car.hl || CFG.car.length / 2) ** 2 + (car.hw || CFG.car.width / 2) ** 2) / 3;      // rectangle plein : m·(L² + l²)/12
 
@@ -69,8 +77,8 @@ function buildCarGeometry(bodyHex, accentHex, lv) {
   // caisse (assez de subdivisions pour la déformer aux chocs, étape c)
   let g = lodBox(1.96, 0.62, 4.8, 'body', 0.16);          // formes arrondies selon le niveau de détail
   deform(g, (p) => {
-    if (p.z > 1.0) { const t = Math.min((p.z - 1.0) / 1.4, 1); p.y -= (p.y > 0 ? 0.2 : 0.04) * t; p.x *= 1 - 0.07 * t; }
-    else if (p.z < -1.5) { const t = Math.min((-1.5 - p.z) / 0.9, 1); if (p.y > 0) p.y -= 0.1 * t; p.x *= 1 - 0.05 * t; }
+    if (p.z > 1.0) { const t = Math.min((p.z - 1.0) / 1.4, 1); p.y -= yDrop(p.y, 0.31, 0.2, 0.04) * t; p.x *= 1 - 0.07 * t; }
+    else if (p.z < -1.5) { const t = Math.min((-1.5 - p.z) / 0.9, 1); p.y -= yDrop(p.y, 0.31, 0.1, 0) * t; p.x *= 1 - 0.05 * t; }
   });
   B.addGeo(g, M.makeTranslation(0, 0.51, 0), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.4, 0.61));
   // habitacle
@@ -80,9 +88,9 @@ function buildCarGeometry(bodyHex, accentHex, lv) {
   // roues + enjoliveurs
   const flank = [0.1, 0.1, 0.12];
   for (const sx of [-1, 1]) for (const sz of [1.5, -1.5]) {
-    B.addGeo(wheelG(), M.makeTranslation(sx * 0.86, 0.33, sz), (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0);       // pneu rond (10 pans), flanc un peu plus clair
-    B.addGeo(rimG(), M.makeTranslation(sx * 0.94, 0.33, sz), (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0);              // jante
-    rimSpokes(B, M, sx * 1.12, 0.33, sz, 0.2, hub); WHEEL_LOG.push({ x: sx * 1.1, y: 0.33, z: sz, r: 0.17, xi: sx * 0.69 });          // Hyper : rayons ; position du disque de frein
+    B.addGeo(wheelG(), M.makeTranslation(sx * 0.86, 0.33, sz), (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0);       // pneu rond (10 pans), flanc un peu plus clair ; R14 : jante au ras du pneu (avant : 9 cm en dehors), 2,08 m hors tout
+    B.addGeo(rimG(), M.makeTranslation(sx * 0.86, 0.33, sz), (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0);              // jante
+    rimSpokes(B, M, sx * 1.045, 0.33, sz, 0.2, hub); WHEEL_LOG.push({ x: sx * 1.02, y: 0.33, z: sz, r: 0.17, xi: sx * 0.69 }); CarFinish.tyreBand(B, sx * 1.03, 0.33, sz);          // Hyper : rayons ; position du disque de frein
   }
   // aileron, lame avant, feux
   if (wg !== 3) B.addGeo(new THREE.BoxGeometry(1.8, 0.07, 0.42), M.makeTranslation(0, wy, -2.2), () => acc, 0, 1);       // pièce 1 : aileron
@@ -100,6 +108,14 @@ function buildCarGeometry(bodyHex, accentHex, lv) {
   }
   B.addGeo(new THREE.BoxGeometry(0.5, 0.05, 0.7), M.makeTranslation(0, 0.76, 1.5), () => dark, 0);
   B.addGeo(new THREE.BoxGeometry(0.9, 0.04, 0.16), M.makeTranslation(0, 1.36, 0.28), () => acc, 0);          // petit déflecteur de toit
+  if (CarLOD.lv >= 1) {          // R12 : calandre, diffuseur à ailettes, volets de toit, montants de pare-brise, filet de fenêtre côté pilote, écrous centraux
+    B.addGeo(new THREE.BoxGeometry(1.0, 0.14, 0.03), M.makeTranslation(0, 0.37, 2.43), () => dark, 0, 2);
+    for (let k = -2; k <= 2; k++) B.addGeo(new THREE.BoxGeometry(0.018, 0.14, 0.4), M.makeTranslation(k * 0.32, 0.25, -2.25), () => dark, 0);
+    for (const sx of [-1, 1]) B.addGeo(new THREE.BoxGeometry(0.42, 0.008, 0.26), M.makeTranslation(sx * 0.2, 1.312, -0.62), () => dark, 0);
+    for (const sx of [-1, 1]) CarFinish.bar(B, [sx * 0.78, 0.84, 0.72], [sx * 0.625, 1.29, 0.17], 0.045, dark);
+    for (let k = 0; k < 5; k++) CarFinish.bar(B, [0.79, 0.9, -0.1 - k * 0.16], [0.675, 1.22, -0.1 - k * 0.16], 0.012, dark);
+    CarFinish.bar(B, [0.74, 1.06, -0.06], [0.74, 1.06, -0.78], 0.012, dark);
+  }
   helmet(B, 0.36, 1.03, -0.3, 1, acc);                                                                         // Hyper : pilote casqué (vu à travers les vitres)
   return B.build();
 }
@@ -156,7 +172,7 @@ class Car {
     this.y = 0; this.vp = 0; this.vr = 0; this.dp = 0; this.dr = 0; this.visInit = false;
     this.group = new THREE.Group(); this.group.rotation.order = 'YXZ';
     this.pivot = new THREE.Group(); this.pivot.rotation.order = 'YXZ'; this.group.add(this.pivot);
-    this.geo = buildCarGeometry(this.color, this.accent);
+    CarFinish.begin('stock', this.comp); try { this.geo = CarFinish.prep(buildCarGeometry(this.color, this.accent)); } finally { CarFinish.end(); }
     this.restPos = this.geo.attributes.position.array.slice(); this.baseCol = this.geo.attributes.color.array.slice();
     this.dentAmt = new Float32Array(this.geo.attributes.position.count);
     this.bodyMesh = new THREE.Mesh(this.geo, carMat);
@@ -177,11 +193,11 @@ class Car {
   /* remet la carrosserie et la mécanique à neuf */
   resetDamage() {
     this.dz.f = this.dz.r = this.dz.l = this.dz.rt = 0; this.dmg = 0; this.pull = 0; this.out = false; this.gone = false;
-    this.outT = 0; this.stillT = 0; this.scrapeSpd = 0; this.smokeAcc = 0; this.pend.length = 0; this.dents = 0; this.hitCool = 0;
+    this.outT = 0; this.stillT = 0; this.scrapeSpd = 0; this.smokeAcc = 0; this.pend.length = 0; this.dents = 0; this.hitCool = 0; this._dlog = []; this._slog = [];
     const pa = this.geo.attributes.position, ca = this.geo.attributes.color;
     pa.array.set(this.restPos); ca.array.set(this.baseCol); this.dentAmt.fill(0);
-    pa.needsUpdate = ca.needsUpdate = true; this.geo.computeVertexNormals(); this.geo.computeBoundingSphere(); overlayFollow(this);
-    this.group.visible = true; this.decals.visible = true; Mech.reset(this);
+    pa.needsUpdate = ca.needsUpdate = true; CarFinish.normals(this.geo); this.geo.computeBoundingSphere(); overlayFollow(this);
+    this.group.visible = true; this.decals.visible = true; Mech.reset(this); Pieces.reset(this);
   }
 }
 
@@ -203,13 +219,32 @@ function cornerSpeed(kk, g0, a, r) {
   const vmax2 = kr * (1 + a * (1.69 - AERO_REF)), den = 1 - kr * a / 4900;
   return Math.sqrt(den < 0.08 ? vmax2 : Math.min(kr * (1 - AERO_REF * a) / den, vmax2));
 }
+/* refonte R2 · groupe propulseur, réglé depuis l'écran multifonction (15zzc-mfd.js) ; par défaut tout est neutre (facteur 1) :
+   mode moteur (0 économie, 1 normal, 2 puissance), mélange (0 pauvre, 1 standard, 2 riche) : [vitesse max, accélération, consommation] ;
+   déploiement hybride en Grand Prix et Hypercars (car.ers = batterie 0–100) : 0 récupération (pas d'assistance), 1 équilibré (neutre),
+   2 dépassement (plus de poussée, batterie vidée ~2,7 fois plus vite) ; batterie vide = pas d'assistance. */
+const HYBRID = new Set(['gp', 'hyper']);
+const PU = {
+  ENG: [[0.985, 0.96, 0.93], [1, 1, 1], [1.012, 1.03, 1.08]],
+  MIX: [[0.99, 0.97, 0.85], [1, 1, 1], [1.005, 1.015, 1.12]],
+  fuelK(car) { return PU.ENG[car.eng == null ? 1 : car.eng][2] * PU.MIX[car.mix == null ? 1 : car.mix][2]; },
+  perf(car, out) {
+    const e = car.eng, m = car.mix;
+    if (e != null && e !== 1) { const k = PU.ENG[e]; out.vMax *= k[0]; out.accel *= k[1]; }
+    if (m != null && m !== 1) { const k = PU.MIX[m]; out.vMax *= k[0]; out.accel *= k[1]; }
+    if (car.ers != null) { const d = car.ersMode == null ? 1 : car.ersMode; if (car.ers <= 0 || d === 0) { out.vMax *= 0.985; out.accel *= 0.94; } else if (d === 2) { out.vMax *= 1.015; out.accel *= 1.06; } }
+  }
+};
 function carPerf(car, out) {
   out = out || _perf;
-  const P = car.P, z = car.dz, dk = car.draft, tot = car.dmg / 100, f = z.f / 100, r = z.r / 100, s = clamp((z.l + z.rt) / 100, 0, 1);
+  const P = car.P, dk = car.draft, tot = car.dmg / 100, Q = car.pz || Pieces.ZERO;
+  /* chaque pièce a son effet (05o-pieces.js) : moteur → vitesse de pointe, boîte → reprises, suspensions et pontons → adhérence.
+     Avant, un choc à l'avant coûtait 30 % de vitesse de pointe même quand le moteur était à l'arrière */
+  const eng = Q.eng / 100, gbx = Q.gbx / 100, aero = (Q.fw + Q.rw) / 200, fl = Q.floor / 100, sus = (Q.sFL + Q.sFR + Q.sRL + Q.sRR) / 400, sd = (Q.sideL + Q.sideR) / 200;
   const dK = P.draftK || 1;
-  out.vMax = P.vMax * clamp(1 - 0.30 * f - 0.10 * r - 0.20 * tot, 0.4, 1) * (1 + PH.draftV * dk * dK);
-  out.accel = P.accel * clamp(1 - 0.30 * r - 0.15 * f - 0.15 * tot, 0.35, 1) * (1 + PH.draftA * dk) * (car.boostT > 0 ? 1 + (P.restartK || 0) : 1);
-  out.grip = P.grip * clamp(1 - 0.30 * s - 0.10 * f - 0.05 * tot, 0.55, 1) * (1 - PH.draftGrip * dk) * (1 - CFG.tire.gripLoss * Math.pow(car.tire, CFG.tire.exp)) * Cond.grip;
+  out.vMax = P.vMax * clamp(1 - 0.24 * eng - 0.05 * aero - 0.05 * fl - 0.04 * sd - 0.12 * tot, 0.4, 1) * (1 + PH.draftV * dk * dK);
+  out.accel = P.accel * clamp(1 - 0.22 * gbx - 0.14 * eng - 0.10 * tot, 0.35, 1) * (1 + PH.draftA * dk) * (car.boostT > 0 ? 1 + (P.restartK || 0) : 1);
+  out.grip = P.grip * clamp(1 - 0.24 * sus - 0.08 * fl - 0.10 * sd - 0.05 * tot, 0.55, 1) * (1 - PH.draftGrip * dk) * (1 - CFG.tire.gripLoss * Math.pow(car.tire, CFG.tire.exp)) * Cond.grip;
   out.brake = P.brake * clamp(1 - 0.25 * tot, 0.6, 1);
   // --- gommes, météo, réglages de la voiture, carburant, vent
   const v = Math.abs(car.vf), vr = Math.min(v / 70, 1.3), C = COMP[car.comp | 0] || COMP[1], S = car.S, K = Phys.setupK;
@@ -228,7 +263,7 @@ function carPerf(car, out) {
   vm *= 1 - 0.0045 * Phys.windK * Weather.head(car);
   out.grip *= g * Track.gripK; out.vMax *= vm; out.accel *= ac; out.brake *= br * clamp(gB * (Track.dirt ? 0.8 : Track.gripK) * Cond.grip * (1 - CFG.tire.gripLoss * Math.pow(car.tire, CFG.tire.exp)), 0.25, 1.5);      // le freinage suit l'adhérence : pluie, glace, terre, pneus froids ou usés (avant : seule la terre battue comptait). L'IA et les aides le savent
   if (car.push || car.tail) out.vMax *= 1 + 0.028 * (car.push || 0) + 0.02 * Math.min(1, car.tail || 0);                                   // poussé par la voiture de derrière (poussette) : le duo va plus vite
-  Mech.perf(car, out, vr);
+  Mech.perf(car, out, vr); PU.perf(car, out);
   return out;
 }
 
@@ -471,63 +506,124 @@ function hitCar(car, amount, rx, rz, inx, inz) {
   const side = zone === 'l' ? 1 : zone === 'rt' ? -1 : (lx >= 0 ? 1 : -1) * (zone === 'r' ? 0.6 : 1);
   car.pull = clamp(car.pull + side * amount * 0.0035, -0.22, 0.22);
   car.pend.push({ lx, lz, dx: toLocalX(car, inx, inz), dz: toLocalZ(car, inx, inz), amt: amount, seq: car.dents++ });
+  Pieces.hit(car, amount, lx, lz);          // pièces touchées selon le point d'impact (05o-pieces.js)
   if (car.dmg >= 100) car.out = true;
   return amount;
 }
 
-/* déforme la carrosserie : les sommets près de l'impact sont repoussés vers l'intérieur, écrasés, froissés dans tous les sens,
-   puis noircis (suie) avec des éraflures de métal nu */
-function dentCar(car, ev) {
-  const geo = car.geo, pos = geo.attributes.position, col = geo.attributes.color, mask = geo.userData.mask, dent = car.dentAmt;
-  const arr = pos.array, ca = col.array;
-  const sig = 0.6 + 0.8 * Math.min(1, ev.amt / 40), inv = 1 / (2 * sig * sig), mag = ev.amt * 0.021;
-  const dl = Math.hypot(ev.dx, ev.dz) || 1, dx = ev.dx / dl, dz = ev.dz / dl, tx = -dz, tz = dx;
-  for (let i = 0, n = pos.count; i < n; i++) {
-    if (mask[i] < 0.5) continue;
-    const x = arr[i * 3], y = arr[i * 3 + 1], z = arr[i * 3 + 2];
-    const d2 = (x - ev.lx) * (x - ev.lx) + (z - ev.lz) * (z - ev.lz) + (y - 0.6) * (y - 0.6) * 0.35;
-    const w = Math.exp(-d2 * inv); if (w < 0.03) continue;
-    // même valeurs pour les sommets confondus (sinon le maillage se déchire) : le hasard dépend de la position, pas de l'indice
-    const qx = (x * 37) | 0, qz = ((z * 37) | 0) ^ ((y * 91) | 0) ^ (ev.seq * 131);
-    const jit = 0.5 + hash2(qx, qz), side = hash2(qz, qx + 7) - 0.5;
-    const room = 0.85 - dent[i];
-    if (room > 0) {
-      const disp = Math.min(room, mag * w * jit);
-      arr[i * 3] += dx * disp + tx * disp * side * 0.9; arr[i * 3 + 2] += dz * disp + tz * disp * side * 0.9; arr[i * 3 + 1] -= disp * 0.45; dent[i] += disp;
-    }
-    const k = Math.min(0.7, w * ev.amt * 0.016);
-    ca[i * 3] *= 1 - k; ca[i * 3 + 1] *= 1 - k * 1.05; ca[i * 3 + 2] *= 1 - k * 1.1;
-    if (w > 0.4 && jit > 1.15) { const m = 0.55 * w; ca[i * 3] += (0.6 - ca[i * 3]) * m; ca[i * 3 + 1] += (0.6 - ca[i * 3 + 1]) * m; ca[i * 3 + 2] += (0.62 - ca[i * 3 + 2]) * m; }   // métal nu
+/* champ de déformation d'un choc : le même pour TOUTE la voiture (tôle, ailerons, suspensions, halo, vitres, roues).
+   Avant, seule la tôle bougeait : après quelques gros chocs, ailerons, roues, rétroviseurs et vitres restaient à leur place
+   à côté d'une caisse enfoncée de 50 cm (« des pièces qui volent »). Le froissé dépend seulement de la position (bruit lissé
+   à mailles de 12 cm) : deux points confondus de la tôle et des vitres bougent exactement pareil ; les pièces rigides plient
+   avec le même champ, sans le froissé (quelques centimètres d'écart au plus avec la tôle qui les porte), rien ne se détache. */
+const DentField = (() => {
+  const C = 1 / 0.12;
+  const h = (i, j, k, s) => hash2((i * 73856093) ^ (k * 19349663) ^ s, (j * 83492791) ^ (s * 31));
+  function vn(x, y, z, s) {          // bruit de valeur lissé, entre 0 et 1
+    x *= C; y *= C; z *= C;
+    const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z);
+    let u = x - i, v = y - j, w = z - k; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); w = w * w * (3 - 2 * w);
+    const a = h(i, j, k, s), b = h(i + 1, j, k, s), c = h(i, j + 1, k, s), d = h(i + 1, j + 1, k, s), e = h(i, j, k + 1, s), f = h(i + 1, j, k + 1, s), g = h(i, j + 1, k + 1, s), q = h(i + 1, j + 1, k + 1, s);
+    const x0 = a + (b - a) * u, x1 = c + (d - c) * u, x2 = e + (f - e) * u, x3 = g + (q - g) * u, y0 = x0 + (x1 - x0) * v, y1 = x2 + (x3 - x2) * v;
+    return y0 + (y1 - y0) * w;
   }
-  pos.needsUpdate = true; col.needsUpdate = true; geo.computeVertexNormals(); geo.computeBoundingSphere();
+  function pre(ev) {
+    const sig = 0.6 + 0.8 * Math.min(1, ev.amt / 40), dl = Math.hypot(ev.dx, ev.dz) || 1, dx = ev.dx / dl, dz = ev.dz / dl;
+    return { lx: ev.lx, lz: ev.lz, inv: 1 / (2 * sig * sig), mag: ev.amt * 0.021, amt: ev.amt, dx, dz, tx: -dz, tz: dx, s: (ev.seq * 131) | 0, w: 0, jit: 1, ox: 0, oy: 0, oz: 0 };
+  }
+  /* point (x, y, z) ; dent[di] : enfoncement déjà subi (plafonné à 85 cm). Écrit E.w (poids), E.jit (froissé), E.ox/oy/oz (déplacement) ; false : trop loin.
+     smooth : true pour une pièce rigide peu découpée (aileron, bras, barre, roue) : elle plie sans se froisser (froissée, elle partait en
+     grands éclats pointus) ; un nombre entre 0 et 1 pour la tôle autour d'un point de fixation (15zzyb-chassis.js) : de moins en moins froissée */
+  function at(x, y, z, dent, di, E, smooth) {
+    const d2 = (x - E.lx) * (x - E.lx) + (z - E.lz) * (z - E.lz) + (y - 0.6) * (y - 0.6) * 0.35, w = Math.exp(-d2 * E.inv);
+    if (w < 0.03) return false;
+    const r = smooth === true ? 1 : +smooth || 0;          // r : 1 lisse, 0 froissé, entre les deux près d'un point de fixation
+    const jit = r >= 1 ? 1 : 1 + (Math.min(1.6, Math.max(0.4, 1 + (vn(x, y, z, E.s) - 0.5) * 1.8)) - 1) * (1 - r), side = r >= 1 ? 0 : Math.min(0.55, Math.max(-0.55, (vn(z + 3.1, x - 1.7, y + 0.4, E.s ^ 0x5bd1) - 0.5) * 1.8)) * (1 - r);
+    E.w = w; E.jit = jit; E.ox = E.oy = E.oz = 0;
+    const room = 0.85 - dent[di];
+    if (room > 0) {
+      const disp = Math.min(room, E.mag * w * jit); E.ox = E.dx * disp + E.tx * disp * side * 0.9; E.oz = E.dz * disp + E.tz * disp * side * 0.9; dent[di] += disp;
+      /* affaissement : pas là où les roues portent la voiture (à moins de 55 cm d'une roue : la fusée restait collée à la roue qui, elle,
+         ne s'enfonce pas), et jamais sous la piste */
+      let sag = 1; const S = E.sup; if (S) { let m = 0.3025; for (let k = 0; k < S.length; k += 2) { const a = x - S[k], b = z - S[k + 1], d = a * a + b * b; if (d < m) m = d; } if (m < 0.3025) sag = Math.sqrt(m) / 0.55; }
+      E.oy = Math.max(-disp * 0.45 * sag, Math.min(0, 0.02 - y));
+    }
+    return true;
+  }
+  return { vn, pre, at };
+})();
+/* déforme la voiture : les sommets près de l'impact sont repoussés vers l'intérieur, écrasés, froissés dans tous les sens,
+   puis noircis (suie) avec des éraflures de métal nu. Toute la voiture suit le même champ (DentField) ; roues et casque
+   bougent d'un bloc (ils restent ronds), vitres comprises (15zzyb-chassis.js) ; une pièce arrachée (repliée sur elle-même) ne bouge plus. */
+function dentCar(car, ev) {
+  if (car._dlog) car._dlog.push(ev);          // flashback (15zzl-flashback.js) : bosses dans l'ordre, pour reconstruire la tôle
+  const K = typeof Chassis !== 'undefined' ? Chassis.prep(car) : null;          // blocs rigides, état des vitres (avant d'appliquer le choc)
+  const geo = car.geo, pos = geo.attributes.position, col = geo.attributes.color, mask = geo.userData.mask, part = geo.userData.part, dent = car.dentAmt, blk = K ? K.id : null, lost = car.lost | 0;
+  const arr = pos.array, ca = col.array, mv = car._mv && car._mv.length === pos.count ? car._mv.fill(0) : (car._mv = new Uint8Array(pos.count));          // R12 : sommets déplacés (normales refaites autour d'eux seulement)
+  const E = DentField.pre(ev);
+  if (car.wheels && car.wheels.length) { const W = car.wheels, S = car._sup && car._sup.length === W.length * 2 ? car._sup : (car._sup = new Float32Array(W.length * 2)); for (let k = 0; k < W.length; k++) { S[k * 2] = W[k].x; S[k * 2 + 1] = W[k].z; } E.sup = S; }          // roues : appuis (pas d'affaissement)
+  for (let i = 0, n = pos.count; i < n; i++) {
+    const rigid = mask[i] < 0.5;
+    if (rigid && (!blk || blk[i] >= 0 || (part && part[i] && (lost >> part[i]) & 1))) continue;          // roue, casque : d'un bloc plus bas (15zzyb-chassis.js) ; pièce arrachée : rien
+    const o = i * 3;
+    if (!DentField.at(arr[o], arr[o + 1], arr[o + 2], dent, i, E, rigid || (K ? K.rho[i] : 0))) continue;
+    mv[i] = 1; arr[o] += E.ox; arr[o + 1] += E.oy; arr[o + 2] += E.oz;
+    const w = E.w, k = Math.min(0.7, w * ev.amt * 0.016);
+    ca[o] *= 1 - k; ca[o + 1] *= 1 - k * 1.05; ca[o + 2] *= 1 - k * 1.1;
+    if (w > 0.4 && E.jit > 1.15) { const m = 0.55 * w; ca[o] += (0.6 - ca[o]) * m; ca[o + 1] += (0.6 - ca[o + 1]) * m; ca[o + 2] += (0.62 - ca[o + 2]) * m; }   // métal nu
+  }
+  if (K) Chassis.after(car, K, E, mv);
+  car.dentN = (car.dentN | 0) + 1;
+  pos.needsUpdate = true; col.needsUpdate = true; CarFinish.normals(geo, mv); geo.computeBoundingSphere();          // R12 : normales lissées (mêmes groupes de sommets)
 }
 /* décors posés sur la coque (numéros, logos, autocollants) : chaque sommet suit les sommets de carrosserie les plus proches.
    Audit 7 : ils restaient à leur place quand la tôle s'enfonçait, et le numéro flottait au-dessus de la bosse (ou passait dessous). */
 const OVL_K = 4;
+/* sommets de tôle au repos rangés dans une grille (mailles de 15 cm) : la recherche des plus proches ne parcourt plus toute la caisse */
+function overlayGrid(car) {
+  const g = car.geo, G0 = g.userData.ovlG; if (G0 && G0.rp === car.restPos) return G0;
+  const R = car.restPos, mask = g.userData.mask, part = g.userData.part, nb = R.length / 3, C = 0.15, map = new Map();
+  for (let j = 0; j < nb; j++) {
+    if ((mask && mask[j] < 0.5) || (part && part[j])) continue;          // pas sur une pièce détachable (un aileron arraché se replie sur lui-même)
+    const key = ((Math.floor(R[j * 3] / C) + 512) * 1024 + Math.floor(R[j * 3 + 1] / C) + 512) * 1024 + Math.floor(R[j * 3 + 2] / C) + 512;
+    const l = map.get(key); if (l) l.push(j); else map.set(key, [j]);
+  }
+  return (g.userData.ovlG = { rp: R, map, C });
+}
 function overlayBind(car, mesh) {
   const g = mesh.geometry, sk = g.userData.skin; if (sk && sk.body === car.geo && sk.n === g.attributes.position.count) return sk;
   const p = g.attributes.position, n = p.count, rest = p.array.slice(), id = new Int32Array(n * OVL_K), w = new Float32Array(n * OVL_K);
-  const R = car.restPos, mask = car.geo.userData.mask, nb = R.length / 3, bd = new Float32Array(OVL_K);
+  const R = car.restPos, GR = overlayGrid(car), C = GR.C, bd = new Float32Array(OVL_K);
   for (let i = 0; i < n; i++) {
-    const x = rest[i * 3], y = rest[i * 3 + 1], z = rest[i * 3 + 2]; bd.fill(1e9);
-    for (let j = 0; j < nb; j++) {
-      if (mask && mask[j] < 0.5) continue;
-      const dx = R[j * 3] - x, dy = R[j * 3 + 1] - y, dz = R[j * 3 + 2] - z, d = dx * dx + dy * dy + dz * dz;
-      if (d >= bd[OVL_K - 1]) continue;
-      let k = OVL_K - 1; while (k > 0 && bd[k - 1] > d) { bd[k] = bd[k - 1]; id[i * OVL_K + k] = id[i * OVL_K + k - 1]; k--; }
-      bd[k] = d; id[i * OVL_K + k] = j;
+    const x = rest[i * 3], y = rest[i * 3 + 1], z = rest[i * 3 + 2], cx = Math.floor(x / C), cy = Math.floor(y / C), cz = Math.floor(z / C); bd.fill(1e9);
+    for (const rr of [1, 4]) {          // les mailles voisines d'abord ; plus loin (jusqu'à 60 cm) seulement si ça ne suffit pas
+      if (rr > 1 && bd[OVL_K - 1] <= C * C) break;
+      for (let a = -rr; a <= rr; a++) for (let b = -rr; b <= rr; b++) for (let c = -rr; c <= rr; c++) {
+        if (rr > 1 && Math.abs(a) <= 1 && Math.abs(b) <= 1 && Math.abs(c) <= 1) continue;          // déjà vues
+        const l = GR.map.get(((cx + a + 512) * 1024 + cy + b + 512) * 1024 + cz + c + 512); if (!l) continue;
+        for (const j of l) {
+          const dx = R[j * 3] - x, dy = R[j * 3 + 1] - y, dz = R[j * 3 + 2] - z, d = dx * dx + dy * dy + dz * dz;
+          if (d >= bd[OVL_K - 1]) continue;
+          let k = OVL_K - 1; while (k > 0 && bd[k - 1] > d) { bd[k] = bd[k - 1]; id[i * OVL_K + k] = id[i * OVL_K + k - 1]; k--; }
+          bd[k] = d; id[i * OVL_K + k] = j;
+        }
+      }
     }
     let s = 0; for (let k = 0; k < OVL_K; k++) { const ww = bd[k] < 0.36 ? 1 / (bd[k] + 0.004) : 0; w[i * OVL_K + k] = ww; s += ww; }          // à plus de 60 cm de la tôle : rien à suivre
     for (let k = 0; k < OVL_K; k++) w[i * OVL_K + k] = s > 0 ? w[i * OVL_K + k] / s : 0;
   }
   return (g.userData.skin = { body: car.geo, n, rest, id, w });
 }
+/* décors et pièces posées à part sur la caisse : numéros, logos, autocollants, feux stop, détails Hyper Max (échappements, crochets,
+   antenne, diffuseur, feu de pluie) ; les vitres suivent le champ des chocs directement (15zzyb-chassis.js) */
 function overlayFollow(car) {
-  const B = car.geo.attributes.position.array, R = car.restPos;
-  for (const m of [car.decals, car.logoMesh, car.stkMesh]) {
+  if (typeof Chassis !== 'undefined') Chassis.sync(car);
+  const B = car.geo.attributes.position.array, R = car.restPos, D = car.det;
+  for (const m of [car.decals, car.logoMesh, car.stkMesh, car.brakeMesh, D && D.body, D && D.rain]) {
     if (!m || !m.geometry || !m.geometry.attributes.position) continue;
     const dented = car.dents > 0 || (m.geometry.userData.skin && m.geometry.userData.skin.moved);
     if (!dented) continue;
+    if (m === car.brakeMesh && !m.geometry.userData.own) { const c = m.geometry.clone(); c.userData = { own: 1 }; m.geometry = c; }          // feux stop : forme partagée par toute la discipline, copiée pour cette voiture
     const sk = overlayBind(car, m), a = m.geometry.attributes.position.array;
     for (let i = 0; i < sk.n; i++) {
       let dx = 0, dy = 0, dz = 0;
@@ -578,5 +674,6 @@ function syncCar(car, dt, blobs) {
   car.group.rotation.set(car.vp, car.th, car.vr + roll);
   car.pivot.rotation.set(car.dp, 0, car.dr);
   if (blobs) { car.group.updateMatrixWorld(true); _bm.multiplyMatrices(car.group.matrixWorld, _bl); blobs.setMatrixAt(car.idx, _bm); }
+  if (car._bandComp !== car.comp) CarFinish.band(car);          // R12 : la bande des pneus suit la gomme montée
 }
 

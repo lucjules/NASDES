@@ -119,12 +119,12 @@ TOUCH_W.push({ id: 'tBar', name: 'Pause, caméra, plein écran' });
     const top = ra.classList.contains('on') ? Math.round(ra.getBoundingClientRect().bottom + 6) + 'px' : BASE;
     if (ca._stk !== top) { ca.style.top = top; ca._stk = top; }
   };
-  const uh = G.updateHud; G.updateHud = function (dt) { const r = uh.apply(this, arguments); stackT -= dt || 0.016; if (stackT <= 0) { stackT = 0.2; stack(); sideSync(); } return r; };
+  G.phoneHudTick = function (dt) { stackT -= dt || 0.016; if (stackT <= 0) { stackT = 0.2; stack(); sideSync(); } };          // R7 : appelé par Game.updateHud
 
   /* résultats et grille de départ ouverts : la course est finie ou pas commencée, on range les commandes et la radio */
   const resSync = () => document.body.classList.toggle('resopen', ['results', 'qres'].some((id) => { const e = $(id); return e && e.classList.contains('on'); }));
   for (const id of ['results', 'qres']) { const e = $(id); if (e) new MutationObserver(resSync).observe(e, { attributes: true, attributeFilter: ['class'] }); }
 
   const ao = G.applyOptions; G.applyOptions = function () { const r = ao.apply(this, arguments); syncFs(); return r; };
-  const sr = G.startRace; G.startRace = function () { const r = sr.apply(this, arguments); setTimeout(drsSide, 50); return r; };
+  G.phoneStart = function () { setTimeout(drsSide, 50); };          // R7 : appelé par Game.startRace
 }

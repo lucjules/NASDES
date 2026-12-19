@@ -1,0 +1,17 @@
+short L2 {"tri":47796,"calls":97,"geo":144,"tex":5,"lvl":2}  
+road L2 {"tri":55316,"calls":117,"geo":138,"tex":6,"lvl":2}  
+kart1 L2 {"tri":81741,"calls":96,"geo":130,"tex":7,"lvl":2}  
+col L2 {"tri":86828,"calls":96,"geo":114,"tex":6,"lvl":2}  
+glace L2 {"tri":47796,"calls":97,"geo":144,"tex":5,"lvl":2}  
+short L4 {"tri":138018,"calls":116,"geo":149,"tex":31,"lvl":4}  
+road L4 {"tri":172358,"calls":144,"geo":147,"tex":31,"lvl":4}  
+kart1 L4 {"tri":225635,"calls":119,"geo":133,"tex":35,"lvl":4}  
+col L4 {"tri":267017,"calls":128,"geo":125,"tex":24,"lvl":4}  
+glace L4 {"tri":138018,"calls":116,"geo":149,"tex":31,"lvl":4}  
+short L6 {"tri":657609,"calls":238,"geo":403,"tex":40,"lvl":6}  
+road L6 {"tri":753071,"calls":275,"geo":385,"tex":39,"lvl":6}  
+kart1 L6 {"tri":572027,"calls":216,"geo":269,"tex":42,"lvl":6}  
+page.evaluate: Target page, context or browser has been closed
+    at /tmp/claude-0/s/091439829256/scratchpad/avant/tools/harness/shots.js:22:29 {
+  log: []
+}
