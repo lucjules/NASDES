@@ -10,7 +10,7 @@ const path = require('path');
 const NM = process.argv[2];
 if (!NM) { console.error('usage : node tools/icones.js <dossier node_modules>'); process.exit(1); }
 const TABLER = ['settings', 'steering-wheel', 'users-group', 'car-garage', 'stopwatch', 'target-arrow', 'trophy', 'flag-3', 'helmet', 'calendar', 'mail', 'chart-bar',
-  'file-certificate', 'tool', 'info-circle', 'flask', 'building-factory-2', 'engine', 'wind', 'shield-check', 'cloud-check', 'cloud-off', 'map-2', 'medal'];
+  'file-certificate', 'tool', 'info-circle', 'flask', 'building-factory-2', 'engine', 'wind', 'shield-check', 'cloud-check', 'cloud-off', 'map-2', 'medal', 'news', 'microphone', 'device-mobile', 'door'];
 const GAME = { kart: 'steering-wheel', late: 'car-wheel', stock: 'race-car', mod: 'spark-plug', truck: 'truck', retro: 'oil-can', sprint: 'speedometer', gt: 'gear-stick',
   endu: 'stopwatch', indy: 'checkered-flag', gp: 'f1-car', hyper: 'power-lightning', legends: 'laurels', midget: 'tire-tracks', smod: 'circle-sparks', rx: 'mountain-road',
   drift: 'skid-mark', fe: 'car-battery', derby: 'bulldozer', mower: 'farm-tractor', monster: 'jeep', freg: 'tyre', dirt: 'dust-cloud', proto: 'stopwatch' };

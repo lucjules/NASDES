@@ -155,11 +155,11 @@ async function partA(br) {
   else {
     await until(p2, () => { const l = document.getElementById('raceLoad'); return !l || !l.classList.contains('on'); });          // attendre la fin de l'écran de chargement : Q / E y sont ignorés (en Ultra bas le QG répond plus tôt)
     const tabs = await p2.evaluate(() => [...document.querySelectorAll('#hubTabs [data-ht]')].map((e) => e.dataset.ht));
-    if (tabs.length !== 7) fail('QG : ' + tabs.length + ' onglets (attendu 7)');
+    if (tabs.length !== 8) fail('QG : ' + tabs.length + ' onglets (attendu 8)');
     const seen = [];
     for (let i = 0; i < tabs.length; i++) { const r = await p2.evaluate(() => ({ t: Game.hubTab, n: document.querySelector('#hubTabs .qtab.on').textContent.trim(), h: document.getElementById('hubBody').textContent.length })); seen.push(r.n + (r.h > 20 ? '' : ' (vide)')); if (r.h <= 20) fail('QG : onglet ' + r.t + ' vide'); await k2('KeyE'); await p2.waitForTimeout(220); }
     const back = await p2.evaluate(() => Game.hubTab);
-    if (back !== tabs[0]) fail('QG : E × 7 ne revient pas au premier onglet (' + back + ')');
+    if (back !== tabs[0]) fail('QG : E × 8 ne revient pas au premier onglet (' + back + ')');
     await k2('KeyQ'); await p2.waitForTimeout(200);
     if ((await p2.evaluate(() => Game.hubTab)) !== tabs[tabs.length - 1]) fail('QG : Q ne recule pas d\'un onglet');
     /* sous-onglets du Contrat : choisis aux flèches */
@@ -200,6 +200,8 @@ async function partB(br) {
   let n = 0; while (n++ < 12 && !(await page.evaluate(() => Game.hubOpen))) { await page.waitForTimeout(500); await btn(0); }
   if (!(await page.evaluate(() => Game.hubOpen))) fail('manette : A sur « Continuer » n\'ouvre pas le QG');
   else {
+    await until(page, () => { const l = document.getElementById('raceLoad'); return !l || !l.classList.contains('on'); });          // comme au clavier : LB / RB sont ignorés pendant l'écran de chargement
+    await page.waitForTimeout(150);
     const t0 = await page.evaluate(() => Game.hubTab); await btn(5); const t1 = await page.evaluate(() => Game.hubTab); await btn(5); const t2 = await page.evaluate(() => Game.hubTab); await btn(4); const t3 = await page.evaluate(() => Game.hubTab);
     if (t1 === t0 || t2 === t1 || t3 !== t1) fail('manette : RB / LB ' + [t0, t1, t2, t3].join(' → '));
     say('  QG : RB ' + t0 + ' → ' + t1 + ' → ' + t2 + ', LB → ' + t3);

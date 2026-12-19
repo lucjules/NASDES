@@ -247,5 +247,5 @@ const Showroom = (() => {
     const sh = R.shadowMap.enabled; R.shadowMap.enabled = false; R.setRenderTarget(null); R.render(sc, cam); R.shadowMap.enabled = sh;
     return true;
   }
-  return { render, get scene() { return sc; }, get car() { return car; }, get crew() { return crew; }, get tier() { return tier; }, get sig() { return sig; }, tierOf, info: (G) => teamInfo(G, latest()) };
+  return { render, get scene() { return sc; }, get car() { return car; }, get crew() { return crew; }, get tier() { return tier; }, get sig() { return sig; }, tierOf, teamOf: teamInfo, info: (G) => teamInfo(G, latest()) };
 })();
