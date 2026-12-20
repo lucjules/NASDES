@@ -95,7 +95,11 @@ const Weekend = (() => {
 
   /* ---------- simulation ---------- *
      field : [{ id, sk (0..1), pace (≈1), aggr (0..1) }] ; ref : temps d'un tour de référence (s) ; rng : tirage déterministe */
-  const lapOf = (c, ref, rng, spread) => ref * (1 + 0.045 * (1 - c.sk)) / (c.pace || 1) * (1 + (rng() - 0.5) * (spread || 0.006));
+  /* audit 8 (lot A4) : le tour d'une IA de la course (c.car) est son tour seul en piste (Qualy.solo : son pilote, sa voiture, ce
+     circuit) ; le tien, ta place dans ce plateau d'après ta forme (c.base, posé par fieldOf) ; sans voiture (autres séries simulées),
+     le modèle d'avant, resserré comme l'écart des pilotes (2 % du meilleur au moins bon, avant 4,5 %) */
+  const baseOf = (c, ref) => c.base || (c.car && Track.total > 0 ? Qualy.solo(Game, c.car).t : ref * (1 + 0.02 * (1 - c.sk)) / (c.pace || 1));
+  const lapOf = (c, ref, rng, spread) => baseOf(c, ref) * (1 + (rng() - 0.5) * (spread || 0.006));
   const byT = (a, b) => a.t - b.t;
   function simQualy(f, field, ref, rng) {          // toutes les parties : chacun garde son meilleur tour de la partie ; la grille : la dernière partie, puis les éliminés (les plus tardifs d'abord)
     const c = qCode(f), runs = QLAPS[c] || 2, best = (x) => { let t = Infinity; for (let k = 0; k < runs; k++) t = Math.min(t, lapOf(x, ref, rng)); return { c: x, t }; };
@@ -212,10 +216,17 @@ const Weekend = (() => {
   const isLast = (cr) => cr.round >= nR(cr) - 1;
   /* la séance de qualifications à jouer avant la prochaine course (pas encore faite), sinon null */
   function qBefore(cr) { const w = state(cr), P = prog(cr), r = runIdx(cr); for (let i = r - 1; i >= 0 && !RUN[P[i].k]; i--) if (P[i].k === 'q' && !w.done.includes(i)) return P[i]; return null; }
-  /* plateau à simuler : le niveau de chaque IA ; pour toi, ta forme des dernières manches */
+  /* plateau à simuler : le niveau de chaque IA ; pour toi, ta forme des dernières manches.
+     Audit 8 (lot A4) : ta forme vient de tes places (ta voiture y compte déjà) : ton tour simulé est celui de ta place dans le plateau,
+     entre les tours seuls en piste des IA : forme 1 (tu gagnes) au 5e centile, près du meilleur ; forme 0 au 90e. Sans course jouée, tu
+     tends vers le 7e ou 8e temps sur 22. Mené par l'IA dans ta voiture, il ne dépendait presque plus de ta forme (le talent ne fait plus
+     que 0,4 à 0,8 % d'écart) : dans une carrière simulée de GT, un pilote en pleine forme finissait dernier, comme un pilote en méforme */
   function fieldOf(G) {
     const cr = G.career, form = (cr.coach && cr.coach.form) || [], me = form.length ? 0.45 + 0.5 * form.reduce((a, b) => a + b, 0) / form.length : 0.7;
-    return G.cars.filter((c) => !c.absent && cr.table[c.id]).map((c) => ({ id: c.id, car: c, sk: c === G.player ? me : c.ai ? c.ai.skill : 0.6, pace: c === G.player || !c.ai ? 1 : c.ai.pace || 1, aggr: c.ai ? c.ai.aggr : 0.5 }));
+    const F = G.cars.filter((c) => !c.absent && cr.table[c.id]).map((c) => ({ id: c.id, car: c, sk: c === G.player ? me : c.ai ? c.ai.skill : 0.6, pace: c === G.player || !c.ai ? 1 : c.ai.pace || 1, aggr: c.ai ? c.ai.aggr : 0.5 }));
+    const mine = F.find((f) => f.car === G.player), ts = mine && Track.total > 0 ? F.filter((f) => f !== mine && f.car.ai).map((f) => Qualy.solo(G, f.car).t).sort((a, b) => a - b) : [];
+    if (ts.length) { const x = clamp(0.05 + 1.7 * (0.95 - me), 0, 1) * (ts.length - 1), i = Math.floor(x), j = Math.min(ts.length - 1, i + 1); mine.base = ts[i] + (ts[j] - ts[i]) * (x - i); }
+    return F;
   }
   /* temps de référence (Qualy.reference) sans changer l'IA de la voiture qui a servi à le mesurer */
   const refOf = (G) => { const c = G.cars[1], a = c && c.ai, r = Qualy.reference(G); if (a) c.ai = a; return r; };

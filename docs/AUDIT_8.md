@@ -783,6 +783,130 @@ Les bancs existants passent : `races.js` (80 courses, 0 erreur, 0 course inachev
 **Limite** : passer une épave arrêtée au bord de la piste ralentit encore la voiture lancée vers 100 km/h (elle laisse la place
 d'un couloir de plus). À revoir avec les drapeaux jaunes locaux (lot E).
 
+### Lot A4 · IA en qualifications et écarts réalistes (§ 2.2)
+
+**Avant** :
+- Pendant ta séance, la piste était vide. Les temps des IA sortaient d'une formule, `référence × (1 + 0,045 × (1 − talent)) / rythme` :
+  4,1 à 4,5 % de la pole au dernier, sans que la voiture compte. Le niveau de difficulté y était compté deux fois (déjà dans la
+  référence, puis en divisant par le rythme).
+- En carrière, au tour seul en piste, de 8,5 à 11 % séparaient l'IA la plus rapide de la plus lente (Grand Prix : 10,6 %). Le talent
+  changeait aussi la voiture (vitesse de pointe, adhérence, accélération, freins), et la force de l'écurie presque pas. En F1 : 1,5 à 2 %.
+
+**Ce qui a changé** :
+- **Les IA roulent pendant ta séance** (`js/15zzy-qualifs.js`), dans les formats à tours libres (Q1 · Q2 · Q3, Fast 12, Hyperpole) :
+  - chaque IA sort une fois par partie, à un moment tiré au sort : la plupart dans la première moitié, 15 % dans le dernier tiers ;
+  - elle entre en piste au début de ton tour de sortie, là où il y a de la place : jamais sous tes yeux, ni sur une autre voiture
+    (les distances suivent la longueur du tour, pour le karting) ;
+  - tour de sortie au ralenti (92 %), puis un ou deux tours lancés, puis un tour de rentrée ; dans les tours lents, elle s'écarte et
+    ralentit quand une voiture lancée arrive dans les 160 m, toi compris ;
+  - ses tours lancés sont chronométrés comme les tiens (secteurs, limites de piste) et tombent en direct sur le classement ; le
+    drapeau à damier arrête ceux qui commencent trop tard ;
+  - après un tour gâché (plus de 2,5 % du meilleur temps de la séance, ou aucun temps), elle ressort une fois s'il reste le temps d'un
+    tour de sortie et d'un tour lancé ;
+  - une voiture accidentée ou arrêtée rentre (« voiture hors d'usage »), sans compter pour la course ;
+  - à la fin de la partie, les tours qui n'ont pas pu se faire en piste (place jamais libre, voiture accidentée, PASSER) reçoivent un
+    temps du modèle ci-dessous : personne ne reste sans temps ;
+  - après la séance, chaque IA retrouve son carburant, ses pneus, son énergie et sa place sur la grille ;
+  - la séance a son propre tirage au sort : la course reste la même, quelle que soit la durée de tes qualifications.
+- **Le modèle de temps** (`Qualy.solo`, `js/15c-rules.js`) : le tour seul en piste de chaque IA, avec son pilote et sa voiture,
+  simulé une fois (environ 50 ms, demi-réservoir, pneus neufs, sans erreur) puis gardé en mémoire. Il sert aux formats d'un tour
+  (ovales, terre), aux parties simulées quand tu es éliminé, aux tours inachevés, et aux séances simulées du week-end
+  (`js/15zze-weekend.js` ; avant : la même formule à 4,5 %). Temps de qualification = ce tour, ± 0,4 %, une faute de temps en temps.
+- **Toi, en séance ou course simulée** : ta place dans ce plateau d'après ta forme (tes dernières places, où ta voiture compte déjà).
+  Forme 1 (tu gagnes) : près du meilleur temps des IA ; forme 0 : vers l'arrière. Sans course jouée, tu tends vers le 7e ou 8e temps.
+- **La voiture tient de l'écurie, le tour du pilote** (`js/10-ai.js`, `js/13b-meta.js`) :
+  - en carrière, le talent d'une IA ne change plus sa voiture qu'à 15 % de l'effet d'avant ;
+  - la force de l'écurie vaut la même chose pour toi et pour les IA (`Meta.TBK` : 1,3 m/s de pointe et 0,4 d'adhérence par point).
+    Avant : 1,6 et 0,5 pour toi, et pour les IA 1,6 et 0,5, plus une voiture meilleure avec le talent ;
+  - la voiture d'un pilote moyen part de ta voiture de base, avant tes achats au garage (avant : 0,4 d'adhérence et 1 de freinage de
+    plus). En début de carrière, toutes les IA avaient une meilleure voiture que la tienne ; maintenant ton coéquipier a la même ;
+  - au volant, **sur la trajectoire** (tour lancé, qualifications), le rythme garde l'ordre des talents mais se resserre vers le haut :
+    le talent 1 garde son tour (calé par le lot A1 à moins de 1,5 % du tour optimal), les pilotes moyens et les débutants se
+    rapprochent. Effet du talent, de 0,05 à 0,9, au tour seul en piste : de 5,4 à 0,8 % en Grand Prix, de 2,9 à 0,4 % en karting, de
+    4,2 à 0,6 % en stock-car ;
+  - **hors trajectoire** (dépassement, trafic, couloir), le talent entier compte, comme avant : c'est roue contre roue que les pilotes
+    se distinguent. Les erreurs, l'agressivité, les dépassements et la régularité suivent aussi le talent entier ;
+  - à moins de 3 m du bord extérieur d'un virage, l'IA garde jusqu'à 3 % de marge de vitesse : il ne lui reste pas de place pour
+    s'arrondir.
+  - **À savoir** : en tour lancé, le milieu du plateau roule plus vite qu'avant. Le niveau de difficulté reste le réglage de tous.
+
+**Trouvé en route** :
+- **La voiture n°1 courait avec le pilote du tour de référence** : le calcul de la référence des qualifications remplaçait son pilote
+  par un talent 1 et ne le lui rendait pas. Elle garde maintenant le sien (dans le banc : talent 0,19).
+- **En course rapide, le talent affiché ne disait presque rien du rythme** : la grille est triée par talent après la création des IA,
+  mais chaque voiture gardait la trajectoire de son talent de départ (corrélation entre le talent et le tour seul en piste : 0,23).
+  La trajectoire est recalculée dès que le talent change (course rapide, modes histoire, pilotage automatique…).
+- **Une IA restait hors trajectoire jusqu'à 12 s derrière une voiture déjà loin** : le mode dépassement ne s'arrêtait que si la cible
+  repassait derrière. Il s'arrête maintenant quand elle s'échappe (plus de 50 m) ou quitte la piste. En qualifications, des tours
+  lancés coûtaient ainsi jusqu'à 10 % ; en course aussi, ça jouait.
+- Le banc `qualifs.js` comptait mal les pauses quand le joueur est éliminé avant la dernière partie (ce qui arrive maintenant en
+  Fast 12, avec des IA plus serrées).
+- Le banc du récit (`recit.js`) ne voyait la scène de l'aide de Téo au National qu'au hasard des réponses tirées au sort (accepter
+  le pacte du Régional). Avec des places de carrière plus réalistes, le tirage a changé et la scène ne se jouait plus. Une des
+  carrières du banc répond maintenant « Je réfléchis », puis accepte sur la grille et tient le pacte : la scène ne dépend plus du hasard.
+- **Essayé puis écarté**, grâce aux bancs :
+  - le talent resserré partout, aussi hors trajectoire : banc des courses à 6,1 contacts (1,0 durs) et 10,6 chocs contre le mur par
+    course, au lieu de 4,2 et 4,0 en A3 (sur ovale, 16 chocs contre le mur, en dépassant par l'extérieur). Ni un resserrement moitié
+    moindre (5,4 contacts), ni une IA qui renonce à un dépassement où elle ne gagne rien en 2 s (5,6) ne suffisaient ;
+  - ton tour simulé mené par l'IA dans ta voiture, à ta forme : le talent ne faisant plus que 0,4 à 0,8 % d'écart, ta forme ne comptait
+    presque plus. Dans une carrière de GT simulée (banc du récit), un pilote en pleine forme finissait dernier, comme un pilote en
+    méforme, et les jalons « première victoire », « podium » et « titre » ne se jouaient plus.
+
+**Banc** (`tools/audit/ecarts.js`, tout passe) :
+
+A. Tour seul en piste, de la pole au dernier (21 IA) :
+
+| Série (circuit du banc) | Course rapide | Carrière, 1re saison |
+|---|---|---|
+| Grand Prix (routier court) | 1,75 % | 2,73 % |
+| GT (routier ; carrière : forêt) | 0,50 % (19 IA) | 1,99 % |
+| Karting | 1,29 % | 1,54 % |
+| Monoplaces d'ovale (ovale moyen ; carrière : routier court) | 2,31 % | 2,88 % |
+| Stock-car (ovale moyen ; carrière : trombone) | 1,87 % | 3,34 % |
+
+  Seuils : 2,2 % en course rapide de Grand Prix (même voiture pour tous), 3 % en carrière de Grand Prix, 3,5 % ailleurs.
+
+B. Deux coéquipiers : même voiture, au plus 0,51 % d'écart entre deux coéquipiers (la part du pilote), contre 2,65 % entre
+  écuries ; le meilleur pilote devant dans 7 duels sur 7 ; le talent 1 dans la voiture de référence : 28,20 s pour 28,21 s.
+
+C. Séance de Grand Prix (Q1 · Q2 · Q3) au pilote automatique : aucune erreur, aucun choc avec toi ; 42 sorties sur 42 faites en piste, jusqu'à
+  19 IA en piste en même temps ; 20 voitures classées sur 20 ; de la pole au 18e : 1,90 %, au dernier : 3,62 % ; tours en piste à
+  0,21 % de leur tour seul (médiane) ; carburant, pneus et places rendus ; aucun tirage du hasard de la course pendant la séance.
+
+D. Séances simulées : la voiture n°1 garde son pilote (talent 0,19) ; 22 temps, de la pole au dernier 2,60 % ; pole
+  simulée 27,70 s pour un meilleur tour seul de 27,73 s.
+
+**Courses** (`ai-bench.js`, mêmes 6 graines et 5 courses qu'en A1) :
+
+| Moyennes par course | A3 | A4 |
+|---|---|---|
+| Contacts (≥ 10 m/s), dont durs | 4,2 (0,4) | 2,6 (0,5) |
+| Chocs contre le mur | 4,0 | 5,2 |
+| Hors piste (s) | 3 | 2 |
+| Dépassements | 129 | 117 |
+| Trains (voitures × s) | 2284 | 2273 |
+| Talent / place (ρ) | 0,75 | 0,73 |
+| Meilleur tour, Grand Prix routier | 39,56 s | 38,91 s |
+
+  Par course, contacts : Grand Prix routier 6,7 → 0,8, Vallon 8,2 → 5,2, GT 0,8 → 1,0, karting 1,2 → 1,8, stock-car 4,3 → 4,0.
+  Chocs contre le mur : 1,3 → 0, 2,0 → 2,2, 0 → 1,7, 13,8 → 17,7, 2,7 → 4,3. Tours seuls de l'IA (`ia-trace.js`) : inchangés
+  (Grand Prix routier 37,53 s, Vallon 33,35 s, ville 28,76 s, GT 45,54 s).
+
+Les bancs existants passent : `races.js` (80 courses, 0 erreur, 0 course inachevée), `determinism.js`, `reprise.js` (28 scénarios,
+0 choc), `qualifs.js`, `recit.js`, `story.js`, `ecuries.js`, `radio.js`, `nav.js`, `pilote.js`, `standings.js`, `ecurie.js`,
+`save-migration.js`, `sauvegarde.js`, `real-bench.js`, `ui.js --lang=en`. `anti-triche.js` garde deux échecs, mais plus les mêmes :
+la pointe +30 % en karting est maintenant vue (32 s après) ; l'accélération ×2,5 en GT ne l'est plus (1,43 fois la meilleure
+accélération possible, au-dessus du seuil de 1,3, mais pas les trois fois en 30 s qu'il faut : le banc
+dépend de la course de la voiture qui triche, celle en tête à 10 s) ; le « ralenti fait main » reste neutralisé sans être sanctionné. Les deux sont pour le lot E.
+
+**Limites** :
+- En karting (825 m, jusqu'à 13 karts dans la partie), la place manque : 8 sorties sur 21 ne trouvent pas de trou en Q1, 5 sur 15 en
+  Q2. Ces karts reçoivent leur temps du modèle à la fin de la partie.
+- Un tour lancé peut tomber dans le trafic ou sur une faute sans qu'il reste le temps de ressortir : le dernier d'une partie peut
+  finir à 3 ou 4 % de la pole, parfois plus (une fois 6,8 % sur un tour gâché, en fin de Q1).
+- Formats d'un tour (ovales, terre) : les IA ne roulent pas, leurs tours tombent au fil de la manche depuis le modèle.
+- Karting : les petits frottements contre les pneus des épingles restent un peu plus nombreux qu'en A3 (17,7 par course contre 13,8, à 3 à 6 m/s, en suivant le bord dans l'épingle).
+
 ## Annexe : relancer les mesures
 
 ```
@@ -799,4 +923,5 @@ node tools/audit/concepts.js --drive=gp:cypres,gp:dunes,gt:roval,kart:kart5
 node tools/harness/disciplines.js --out=/tmp/disc --level=4 --sec=6
 node tools/audit/ecuries.js --out=/tmp/ecuries
 node tools/audit/reprise.js
+node tools/audit/ecarts.js
 ```

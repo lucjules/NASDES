@@ -1,7 +1,7 @@
 'use strict';
 /* Banc du récit de carrière (refonte R6, js/13h-recit.js) : l'histoire fondue dans la carrière de pilote.
    A. Carrières de karting simulées par le jeu (QG, séances et course simulées, fin de saison, offres), les réponses tirées au sort
-      (Hist.auto) ; dans trois d'entre elles, le pacte de la finale du Régional est rompu (dépassement de Téo forcé) : chaque scène de l'acte 1 (prologue, Coupe du club, Régional, coupe sur glace, National, rebond, gala) doit
+      (Hist.auto) ; dans trois d'entre elles, le pacte de la finale du Régional est rompu (dépassement de Téo forcé), dans une autre il est accepté sur la grille puis tenu : chaque scène de l'acte 1 (prologue, Coupe du club, Régional, coupe sur glace, National, rebond, gala) doit
       apparaître au moins une fois sur l'ensemble des carrières ; la file du récit se vide ; le récit passe la sauvegarde sans changer.
    B. Migration : les histoires en cours (fixtures/saves-v5-histoire, écrites par la version R5, et saves-v3/v4 histoire.json)
       deviennent des carrières ; drapeaux des choix, scènes vues, relations, licence et réputation gardés ; plus d'emplacement d'histoire.
@@ -23,6 +23,7 @@ function simCareer(o) {
   const c0 = Career.start(1, o.seed, { cat: o.cat, skill: 50, seasonLen: 0, raceLen: 0 }); G.root.career = c0; G.linkCareer();
   const cr = G.career, rng = mulberry32(o.seed ^ 0x2f), seenGrid = {};
   H.auto = mulberry32(o.seed);
+  if (o.thinkPact) { const ap = H.autoPlay; H.autoPlay = function (st, s, r) { return ap.call(this, st, s, s.id === 's2_pact' ? () => 0.99 : s.id === 's2_grid' ? () => 0 : r); }; }          // « Je réfléchis », puis « D'accord » sur la grille : le pacte tenu (s2_grid, s2_pact_ok, s3_help) ne dépend plus du tirage
   if (o.breakPact) { const rr = G.recitRace; G.recitRace = function () { rr.call(this); if (this._hPact) { this._hPact.broke = true; out.broke = 1; } }; }          // le joueur dépasse Téo avant le dernier tour (une course simulée ne le fait jamais)
   const drain = () => { let k = 0; while (G.storyOpen && document.getElementById('story').classList.contains('on') && k++ < 10) document.querySelector('#stBtns [data-ch]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); };
   const hub = () => { G.enterHub(); drain(); out.qmax = Math.max(out.qmax, cr.rc ? cr.rc.q.length : 0); };
@@ -62,7 +63,7 @@ async function partA(br) {
   for (const [name, seed, form, up] of CFG) {
     const { page, errs, ctx } = await L.open(br, '', { storage: SAVE0 });
     const r = await page.evaluate(([fn, o]) => { const f = new Function('return ' + fn)(); o.pick = (cr) => { const d = Pilote.dcOf(cr); let i = cr.rc && cr.rc.flags.d_s3 ? cr.offers.findIndex((x) => x.cat === o.up) : -1; if (i < 0) i = cr.offers.findIndex((x) => x.renew); if (i < 0 && d.years <= 0) i = cr.offers.findIndex((x) => !x.cat || x.cat === cr.cat); if (i < 0 && d.years <= 0) i = 0; return i; }; return f(o); },
-      [simCareer.toString(), { seed: 900 + seed, cat: 'kart', seasons: name.startsWith('faible') ? 6 : 4, form, up, breakPact: / O| 2/.test(name) }]);
+      [simCareer.toString(), { seed: 900 + seed, cat: 'kart', seasons: name.startsWith('faible') ? 6 : 4, form, up, breakPact: / O| 2/.test(name), thinkPact: name === 'faible' }]);
     runs.push(r);
     for (const id of r.seen) seen[id.split(':')[0]] = (seen[id.split(':')[0]] || 0) + 1;
     say('  ' + name.padEnd(9) + r.log.join(' · ') + ' · voie ' + (r.path || '—') + ' · licence ' + r.lic + ' · réputation ' + r.rep + ' · ' + r.seen.length + ' scènes' + (r.broke ? ' · pacte rompu en finale' : ''));

@@ -275,12 +275,21 @@ const Qualy = {
   key: '',
   /* temps de référence : une IA à 100 % seule sur la piste, simulée une fois (≈ 50 ms) */
   reference(G) {
-    const key = Track.id + ':' + Phys.mode + ':' + (G.curDisc ? G.curDisc.id : '') + ':' + Diff.line.toFixed(2); this.key = key; if (this.ref[key]) return this.ref[key];          // lot 7 : la catégorie et le niveau comptent (avant : un stock-car servait de référence au Grand Prix sur le même circuit)
-    const c = G.cars[1], keep = { gone: c.gone, visible: c.group.visible };
-    c.gone = false; c.capV = 0; c.resetDamage(); AI.make(c, mulberry32(0x7e57), 0, false); c.ai.skill = 1; c.ai.lineK = 1; c.ai.lOff = 0; c.ai.aggr = 0.5; c.ai.react = 0; c.fuel = FUEL.tank * 0.5; c.tire = 0; c.comp = 1; c.tt = COMP[1].topt;          // sa propre graine : ce calcul (fait une fois par circuit) ne doit pas décaler le hasard de la course (plan 2027, lot 2) ; lot 7 : ces réglages étaient tombés dans ce commentaire depuis le lot 2
+    const key = Track.id + ':' + Phys.mode + ':' + (G.curDisc ? G.curDisc.id : '') + ':' + Diff.line.toFixed(2) + ':' + Diff.pace.toFixed(3); this.key = key; if (this.ref[key]) return this.ref[key];          // lot 7 : la catégorie et le niveau comptent (avant : un stock-car servait de référence au Grand Prix sur le même circuit) ; audit 8 (lot A4) : le rythme du niveau aussi (il était compté deux fois dans les temps des IA, divisés ensuite par Diff.pace)
+    const c = G.cars[1], kAi = c.ai;
+    AI.make(c, mulberry32(0x7e57), 0, false); c.ai.skill = 1; c.ai.lineK = 1; c.ai.lOff = 0; c.ai.skT = 1; c.ai.aggr = 0.5; c.ai.react = 0;          // sa propre graine : ce calcul (fait une fois par circuit) ne doit pas décaler le hasard de la course (plan 2027, lot 2) ; lot 7 : ces réglages étaient tombés dans ce commentaire depuis le lot 2
+    const r = this.simLap(G, c); if (kAi) c.ai = kAi;
+    this.sec[key] = r.sec; this.ref[key] = r.t; return r.t;
+  },
+  /* audit 8 (lot A4) : tour lancé d'une voiture seule sur la piste, avec son pilote (c.ai déjà posé), simulé (≈ 50 ms) : { t, sec }.
+     Pneus neufs à leur température, demi-réservoir, sans erreur de pilotage ni tirage au sort (le hasard de la course reste intact).
+     La voiture retrouve ensuite sa place, sa vitesse, son carburant et ses pneus */
+  simLap(G, c) {
+    const pj0 = Object.assign({}, c.pj), keep = { gone: c.gone, visible: c.group.visible, fuel: c.fuel, tire: c.tire, comp: c.comp, tt: c.tt, capV: c.capV, x: c.x, z: c.z, th: c.th, vx: c.vx, vz: c.vz, w: c.w, dist: c.dist, prevS: c.prevS, lapIdx: c.lapIdx, surface: c.surface };
+    c.gone = false; c.capV = 0; c.resetDamage(); c.fuel = FUEL.tank * 0.5; c.tire = 0; c.comp = 1; c.tt = COMP[1].topt;
     const s0 = Track.wrap(-Track.total * 0.35), f = Track.frame(s0, {}); c.place(s0, 0); c.dist = s0 - Track.total; c.prevS = c.pj.s;
     const v0 = c.P.vMax * 0.6; c.vx = Math.sin(f.th) * v0; c.vz = Math.cos(f.th) * v0;
-    const R = G.race, st = R.state, rt = R.t, gt = R.goTime, gT = R.greenTime, rs = R.rsT; R.state = 'green'; R.t = 999; R.greenTime = G.time - 100; R.rsT = 0; let t0 = -1, t = 0, h = 1 / 120; const sx = [];          // lot 7 : pas de « prudence du départ » pour ce tour lancé (sinon la ligne de course est ignorée)
+    const R = G.race, st = R.state, rt = R.t, gt = R.goTime, gT = R.greenTime, rs = R.rsT, fl = R.flag; R.state = 'green'; R.t = 999; R.greenTime = G.time - 100; R.rsT = 0; if (fl === 'yellow') R.flag = 'green'; let t0 = -1, t = 0, h = 1 / 120; const sx = [];          // lot 7 : pas de « prudence du départ » pour ce tour lancé (sinon la ligne de course est ignorée)
     const others = G.cars.filter((o) => o !== c && !o.gone); for (const o of others) o.gone = true; const mist0 = Diff.mist; Diff.mist = 0;          // lot 7 : seule en piste (avant, les voitures de la grille lui barraient la route : en karting, 98 s pour un tour de 42 s)
     for (let i = 0; i < 120 * 200 && c.dist < Track.total; i++) {
       if (i % 4 === 0) AI.control(c, h * 4, G);
@@ -288,12 +297,26 @@ const Qualy = {
       if (t0 < 0 && c.dist >= 0) t0 = t;
       if (t0 >= 0 && sx.length < 2 && c.dist >= (sx.length + 1) * Track.total / 3) sx.push(t - t0);          // passages aux secteurs 2 et 3
     }
-    for (const o of others) o.gone = false; Diff.mist = mist0;          // pas d'erreur de pilotage dans un tour de référence (ni de tirage au sort : le hasard de la course reste intact)
-    R.state = st; R.t = rt; R.goTime = gt; R.greenTime = gT; R.rsT = rs;
-    const ref = t0 >= 0 ? t - t0 : Track.def.lapEst; c.gone = keep.gone; c.group.visible = keep.visible; c.resetDamage();
+    for (const o of others) o.gone = false; Diff.mist = mist0;          // pas d'erreur de pilotage dans un tour simulé (ni de tirage au sort : le hasard de la course reste intact)
+    R.state = st; R.t = rt; R.goTime = gt; R.greenTime = gT; R.rsT = rs; R.flag = fl;
+    const ref = t0 >= 0 ? t - t0 : Track.def.lapEst; c.resetDamage();
+    Object.assign(c, keep); c.group.visible = keep.visible; Object.assign(c.pj, pj0); c.vf = c.vl = c.vs = 0; c.thr = c.brk = c.steer = 0;
     const fr = ref > 0 && sx.length === 2 ? [sx[0] / ref, (sx[1] - sx[0]) / ref, (ref - sx[1]) / ref] : null;
-    this.sec[key] = fr && fr.every((x) => x > 0.12 && x < 0.6) ? fr : [1 / 3, 1 / 3, 1 / 3];
-    this.ref[key] = ref; return ref;
+    return { t: ref, sec: fr && fr.every((x) => x > 0.12 && x < 0.6) ? fr : [1 / 3, 1 / 3, 1 / 3] };
+  },
+  /* audit 8 (lot A4) : tour seul en piste d'une IA de la grille, avec son pilote et sa voiture, mémorisé (circuit, catégorie, niveau,
+     voiture, pilote) : le temps de repli des qualifications quand une IA n'a pas pu faire son tour en piste (séance passée, simulée,
+     tour inachevé au drapeau, ovale et terre où chacun passe seul) */
+  soloMemo: {}, soloN: 0,
+  solo(G, c) {
+    this.reference(G); const a = c.ai || {}, P = c.P || {};
+    const key = this.key + ':' + Object.keys(P).sort().map((k) => (typeof P[k] === 'number' ? +P[k].toFixed(4) : '')).join(',') + ':' + [a.skill, a.ph, a.aggr, a.trait, Meta.paceMul(a, G), c.kind].join(',');
+    const m = this.soloMemo[key]; if (m) return m;
+    if (++this.soloN > 3000) { this.soloMemo = {}; this.soloN = 1; }          // une longue carrière : la mémoire repart de zéro de temps en temps
+    const kAi = c.ai; AI.make(c, mulberry32(0x50105 + c.id), 0, false);
+    if (kAi) for (const k of ['skill', 'trait', 'aggr', 'wob', 'ph', 'strat']) if (kAi[k] !== undefined) c.ai[k] = kAi[k];
+    AI.tune(c.ai); c.ai.react = 0; const r = this.simLap(G, c); c.ai = kAi;
+    return (this.soloMemo[key] = r);
   },
   /* part de chaque secteur dans un tour de référence (somme 1) */
   split(G) { this.reference(G); return this.sec[this.key] || [1 / 3, 1 / 3, 1 / 3]; },

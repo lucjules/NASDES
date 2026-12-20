@@ -108,6 +108,10 @@ const Meta = (() => {
     const r = c.rd, s = c.staff;
     return { vMax: 0.25 * r.engine, accel: 0.12 * r.engine, grip: 0.12 * r.aero, brake: 0.1 * r.aero, armor: 0.015 * r.chassis, wear: 0.015 * r.chassis + 0.03 * s.eng };
   }
+  /* audit 8 (lot A4) : ce que vaut la force de l'écurie (±0,32 autour de 0,6) en vitesse de pointe et en adhérence, la même pour le joueur
+     et pour les IA : deux coéquipiers ont la même voiture (avant : 1,6 et 0,5 pour le joueur, 1,6 et 0,5 plus 0,8 à 0,9 de vitesse selon
+     le talent pour les IA, donc les bons pilotes avaient aussi la meilleure voiture) */
+  const TBK = { vMax: 1.3, grip: 0.4 };
   const teamBonus = (c) => (c && c.started && c.owner ? (c.ownTr || 0.55) - 0.6 : c && c.started && c.tr && c.tr.length > c.team ? c.tr[c.team] - 0.6 : 0);          // ±0,3 : la force de l'écurie du joueur (vitesse et adhérence de base)
 
   /* modificateurs d'IA d'un pilote selon son trait et les conditions de course */
@@ -186,7 +190,7 @@ const Meta = (() => {
     return best >= 4 && bid && bid !== c.rival ? bid : 0;
   }
   const upgradesMaxed = (up) => ['engine', 'tires', 'body', 'crew'].every((k) => up[k] >= CFG.eco.maxLevel);
-  return { NT, LAST, ptOf, teamOf, mateOf, team, livery, teamIds, teamStandings, init, devBonus, teamBonus, paceMul, endSeason, acceptOffer, recordRace, addGrudge, grudgeRival, salaryFor, rookie, gen, upgradesMaxed };
+  return { TBK, NT, LAST, ptOf, teamOf, mateOf, team, livery, teamIds, teamStandings, init, devBonus, teamBonus, paceMul, endSeason, acceptOffer, recordRace, addGrudge, grudgeRival, salaryFor, rookie, gen, upgradesMaxed };
 })();
 
 /* ---------- histoire : séquences racontées au QG ; chaque séquence a une condition, un titre, un texte (avec paramètres) et parfois un choix ---------- */

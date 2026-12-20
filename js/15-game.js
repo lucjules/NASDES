@@ -558,6 +558,7 @@ const Game = {
     }
   },
   carOut(car) {                // dégâts à 100 % : le moteur lâche, la voiture est hors course
+    if (this.race.state === 'qualy' && car !== this.player) { this.toast(T('#{n} {name} : voiture hors d\'usage', { n: car.num, name: car.name }), 1800); return; }          // audit 8 (lot A4) : une IA accidentée en qualifications rentre (js/15zzy-qualifs.js), sans compter pour la course
     this.stats.outs++;
     if (car !== this.player) this.toast(T('#{n} {name} : voiture hors d\'usage', { n: car.num, name: car.name }), 1800);
     else this.toast('VOITURE HORS D\'USAGE', 2500);
@@ -807,7 +808,7 @@ const Game = {
   applyUpgrades(car) {         // la voiture du joueur = voiture de base + niveaux achetés au garage
     const cr = this.mode === 'career' ? this.career : null, U = cr ? this.profile.up : ZERO_UP, E = CFG.eco.up, B = CFG.carBase;       // hors carrière : aucune amélioration, aucune classe, réglages de base
     const KL = cr ? CAR_CLASSES[(CARMODEL[cr.car] || CAR_MODELS[0]).klass] || CAR_CLASSES[0] : CAR_CLASSES[0], dv = Meta.devBonus(cr), tb = Meta.teamBonus(cr);
-    car.P = { vMax: (B.vMax + E.engine.vMax * U.engine + dv.vMax + tb * 1.6) * KL.vMax, accel: (B.accel + E.engine.accel * U.engine + dv.accel) * KL.accel, grip: (B.grip + E.tires.grip * U.tires + dv.grip + tb * 0.5) * KL.grip, brake: (B.brake + E.tires.brake * U.tires + dv.brake) * KL.brake,
+    car.P = { vMax: (B.vMax + E.engine.vMax * U.engine + dv.vMax + tb * Meta.TBK.vMax) * KL.vMax, accel: (B.accel + E.engine.accel * U.engine + dv.accel) * KL.accel, grip: (B.grip + E.tires.grip * U.tires + dv.grip + tb * Meta.TBK.grip) * KL.grip, brake: (B.brake + E.tires.brake * U.tires + dv.brake) * KL.brake,
       wear: B.wear * (1 - E.tires.wear * U.tires - dv.wear) * KL.wear, armor: B.armor * (1 - E.body.armor * U.body - dv.armor) };
     car.P.draftK = 1; car.P.fuelK = 1; car.P.rainK = 0; car.P.restartK = 0; car.P.fragile = 1; car.P.heatAdd = 0;
     /* kilos de la carrosserie renforcée, de la classe et des branches : prévus pour une voiture de série (1,5 t), ramenés à la taille du
