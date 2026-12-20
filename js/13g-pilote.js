@@ -28,8 +28,7 @@ const Pilote = (() => {
   const entryOk = (cat, level) => tierOf(cat) <= maxEntry(level);
   const on = (c) => !!c && !c.storyKey;
   /* ---------- écuries, coéquipier, objectifs ---------- */
-  const teamOf = (id) => (id - 1) % TEAMS.length;
-  const mateOf = (c) => { const t = c.dc ? c.dc.team : c.team; return t + 1 < NC ? t + 1 : 0; };          // le premier pilote IA de ton écurie
+  const teamOf = (id, c) => Meta.teamOf(id, c), mateOf = (c) => Meta.mateOf(c);          // audit 8 (lot A3) : deux pilotes par écurie (13b-meta.js)
   const salaryFor = (c, t, status) => Math.round((350 + 2000 * c.tr[t]) * (C.divs[c.div] || C.divs[0]).pay * ecoOf(c) * (status === 1 ? 1.3 : 1) / 10) * 10;
   const GOALS = {
     top: { t: 'Finir dans les {n} premiers du championnat' }, beat: { t: 'Finir devant ton coéquipier au championnat' },
@@ -133,10 +132,14 @@ const Pilote = (() => {
     return { team: t, years: 2, salary: Math.round(salaryFor(c, t, 2) * 1.4 / 10) * 10, bonus: 0, renew: false, status: 2, goal: goalFor(c, t, 2, rng), cat, kind: kind || 'promo' };
   }
   function accept(c, o) {
-    const d = dcOf(c), change = o.team !== d.team || !!o.cat;
+    const d = dcOf(c), was = d.team, change = o.team !== d.team || !!o.cat;
     if (typeof Recit !== 'undefined') Recit.onMove(c, o, change);          // R6 : la voie de l'histoire suit la filière
     d.team = c.team = o.team; d.years = c.contractLeft = o.years; d.salary = c.salary = o.salary; d.status = o.status || 2; d.goal = o.goal || null;
     if (change) { c.sat = 55; d.recog[o.team] = Math.max(d.recog[o.team], 40); }
+    if (o.team !== was && typeof Career2 !== 'undefined' && c.drivers) {          // audit 8 (lot A3) : deux pilotes par écurie ; ton coéquipier, et le pilote dont tu prends le baquet
+      const m = c.drivers[mateOf(c)], x = o.team < Meta.LAST ? c.drivers[2 * o.team + 2] : null;
+      if (m) Career2.mail(c, TEAMS[o.team].name, 'Ton coéquipier', '{m} sera ton coéquipier chez {t}.' + (x ? ' {x} te cède son baquet et court pour {l}.' : ''), { m: m.name, t: TEAMS[o.team].name, x: x ? x.name : '', l: TEAMS[Meta.LAST].name });
+    }
     if (o.cat && o.cat !== c.cat && CAT[o.cat]) moveCat(c, o.cat);
     d.h2h = { s: c.season, q: [0, 0], r: [0, 0] };
     c.offers = []; return change;

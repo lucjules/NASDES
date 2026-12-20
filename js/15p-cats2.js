@@ -121,11 +121,7 @@ Object.assign(Game, {
 /* ---------- branchements ---------- */
 {
   const G = Game;
-  const sf = Rules.setupField; Rules.setupField = function (G2) {
-    sf.call(this, G2); const D = G2.curDisc; if (!D || !D.field || (G2.special && G2.special.id !== 'cup')) return;
-    let n = 0; for (const c of G2.cars) { if (c.absent) continue; n++; if (n > D.field && c !== G2.player) { c.absent = true; c.gone = true; c.out = true; c.group.visible = false; c.pit = null; } }
-    G2.fieldN = Math.min(G2.fieldN, D.field);
-  };
+  /* limite de plateau de la catégorie (D.field) : appliquée par Rules.fieldSize, que Rules.setupField utilise (audit 8, lot A3 : plus de surcouche ici) */
   G.catsStart = function () {          // refonte R14 : appelé par Game.startRace (ancienne surcouche)
     const D = this.curDisc || DISC.stock, R = this.race; this._elim = 0;
     const eRate = D.energy ? feRate(this, R.laps) : 0;          // R14 : budget d'énergie calculé sur le circuit (voir feRate)

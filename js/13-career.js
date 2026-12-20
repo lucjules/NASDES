@@ -113,7 +113,7 @@ const Career = (() => {
     let broke = false;
     if ((d.debt || 0) > 0) { broke = true; if (res === 'promo') { res = 'stay'; nd = d.div; promo = 0; } else if (res === 'stay' && d.div > 0) { res = 'releg'; nd = d.div - 1; } }        // pas de faillite : des dettes en fin de saison empêchent de monter, ou font redescendre d'une division
     const k = d.contract, reward = ok && k ? k.reward : 0;
-    const summary = { season: d.season, div: d.div, rank, pts: me.p, prize, promo, res, cOk: ok, cId: k ? k.id : '', cTarget: k ? k.target : 0, cBrand: k ? k.brand : '', cReward: k ? k.reward : 0, broke, debt: d.debt || 0, top: st.map((r) => ({ id: r.id, p: r.p, w: r.w })) };
+    const summary = { season: d.season, div: d.div, rank, pts: me.p, prize, promo, res, cOk: ok, cId: k ? k.id : '', cTarget: k ? k.target : 0, cBrand: k ? k.brand : '', cReward: k ? k.reward : 0, broke, debt: d.debt || 0, top: st.map((r) => ({ id: r.id, p: r.p, w: r.w })), teams: d.owner ? [] : Meta.teamStandings(d).map((r) => ({ t: r.t, p: r.p, w: r.w })), mt: d.owner ? -1 : Meta.ptOf(d) };          // audit 8 (lot A3) : classement des constructeurs, et ton écurie
     d.money += prize + reward + promo; if (broke) { d.money -= Math.min(d.money, d.debt); d.debt = 0; }      // les primes de fin de saison épongent la dette ; le reste est effacé
     d.hist.push({ season: d.season, div: d.div, rank, pts: me.p, prize: prize + reward + promo, res }); while (d.hist.length > 60) d.hist.shift();
     const newsK = Meta.endSeason(d, st, rank, res === 'promo');

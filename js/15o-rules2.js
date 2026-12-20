@@ -41,7 +41,7 @@ Object.assign(Game, {
   teamOrders(dt) {
     const p = this.player, R = this.race, cr = this.mode === 'career' && this.career; this._toT = (this._toT || 0) - dt;
     if (!cr || !Save.opt.teamOrders || cr.owner || R.state !== 'green' || R.flag === 'yellow' || this._toT > 0) return;
-    const mates = this.cars.filter((c) => c !== p && !c.absent && !c.out && !c.gone && c.ai && Meta.teamOf(c.id) === cr.team); if (!mates.length) return;
+    const mates = this.cars.filter((c) => c !== p && !c.absent && !c.out && !c.gone && c.ai && p.tm >= 0 && c.tm === p.tm); if (!mates.length) return;          // audit 8 (lot A3) : ton coéquipier (un seul : deux pilotes par écurie)
     for (const m of mates) {
       const ds = Track.wrapDelta(m.pj.s, p.pj.s), myRank = Career.rankOf(cr, 0), hisRank = Career.rankOf(cr, m.id), st = Pilote.on(cr) ? Pilote.dcOf(cr).status : 0;          // R5 : statut de 1er ou 2e pilote
       if (ds > 4 && ds < 40 && (st === 1 || (st !== 2 && myRank < hisRank) || (st === 2 && myRank < hisRank && m.id !== Pilote.mateOf(cr))) && R.laps - p.lapNo > 2) {          // le coéquipier, devant et moins bien classé au championnat, te laisse passer

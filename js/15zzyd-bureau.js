@@ -221,7 +221,7 @@ const Office = (() => {
       x.fillStyle = '#8c857a'; for (let i = 0; i < 6; i++) { x.fillRect(12, 128 + i * 9, w * 0.42, 4); x.fillRect(w * 0.52, 128 + i * 9, w * 0.42, 4); }
       tx.needsUpdate = true; }
     /* photo du rival */
-    { const { x, w, h, tx } = C.rival, rv = cr.drivers && cr.drivers[cr.rival], rt = rv && rv.team != null && TEAMS[rv.team] ? TEAMS[rv.team].col : '#e63946', row = st.find((r) => r.id === cr.rival);
+    { const { x, w, h, tx } = C.rival, rv = cr.drivers && cr.drivers[cr.rival], rt = rv && Meta.team(Meta.teamOf(cr.rival, cr)) ? Meta.team(Meta.teamOf(cr.rival, cr)).col : '#e63946',          /* audit 8 (lot A3) : couleur de son écurie */ row = st.find((r) => r.id === cr.rival);
       x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h); x.fillStyle = '#2b3552'; x.fillRect(10, 10, w - 20, 150);
       x.fillStyle = rt; x.beginPath(); x.arc(w / 2, 92, 46, Math.PI, 0); x.lineTo(w / 2 + 46, 120); x.lineTo(w / 2 - 46, 120); x.fill();
       x.fillStyle = '#0b0d12'; x.fillRect(w / 2 - 36, 84, 72, 16);

@@ -51,9 +51,11 @@ Object.assign(Game, {
     if (k === 'team' || k === 'offers') {
       $('pnTitle').textContent = T(k === 'offers' ? 'OFFRES D\'ÉCURIES' : 'ÉCURIE');
       const t = TEAMS[cr.team], dId = catDisc(cr).id, cpt = (i) => Concept.forTeam(i, cr.seed);          // audit 8 (lot A2) : concept de la voiture de chaque écurie
-      let h = '<div class="pcard"><h3>' + T('TON ÉCURIE') + '</h3><div class="big" style="color:' + t.col + '">' + T(t.name) + '</div>' + row(T('Force de la voiture'), stars(cr.tr[cr.team], 5)) +
+      const dn = (id) => (id ? (cr.drivers[id] ? cr.drivers[id].name : '#' + id) : Career2.nameOf(cr)), mate = cr.drivers[Meta.mateOf(cr)];          // audit 8 (lot A3) : deux pilotes par écurie
+      const duo = (i) => '<span class="tdv">' + Meta.teamIds(i, cr).map((id) => (id ? '' : '<b>') + escH(dn(id)) + (id ? '' : '</b>')).join(' · ') + '</span>';
+      let h = '<div class="pcard"><h3>' + T('TON ÉCURIE') + '</h3><div class="big" style="color:' + t.col + '">' + T(t.name) + '</div>' + row(T('Force de la voiture'), stars(cr.tr[cr.team], 5)) + (mate && !cr.owner ? row(T('Coéquipier'), escH(mate.name)) : '') +
         (Concept.on(dId) ? '<div class="cptl"><span>' + T('Voiture') + '</span>' + Concept.chips(cpt(cr.team), dId) + '</div><div class="note" style="margin:0 0 4px">' + escH(T('Voiture {c}', { c: Concept.text(cpt(cr.team), dId) })) + '</div>' : '') + row(T('Salaire par course'), fmtMoney(cr.salary)) + row(T('Contrat'), cr.contractLeft > 0 ? T(cr.contractLeft > 1 ? '{n} saisons restantes' : '{n} saison restante', { n: cr.contractLeft }) : T('à renouveler')) + row(T('Satisfaction de l\'écurie'), Math.round(cr.sat) + ' %') + bar(cr.sat / 100, cr.sat < 25 ? 'bad' : cr.sat < 45 ? 'warn' : '') + row(T('Réputation'), Math.round(cr.rep) + ' / 100') + bar(cr.rep / 100) + '</div>';
-      h += '<div class="pcard"><h3>' + T('LES ÉCURIES') + '</h3>' + TEAMS.map((q, i) => '<div class="row2"><span style="color:' + q.col + '">' + (i === cr.team ? '▶ ' : '') + T(q.name) + '</span><em>' + stars(cr.tr[i], 5) + '</em></div>' + (Concept.on(dId) ? '<div class="cptl"><span></span>' + Concept.chips(cpt(i), dId) + '</div>' : '')).join('') +
+      h += '<div class="pcard"><h3>' + T('LES ÉCURIES') + '</h3>' + TEAMS.map((q, i) => '<div class="row2"><span style="color:' + q.col + '">' + (i === cr.team ? '▶ ' : '') + T(q.name) + '</span><em>' + stars(cr.tr[i], 5) + '</em></div>' + '<div class="cptl">' + duo(i) + (Concept.on(dId) ? Concept.chips(cpt(i), dId) : '') + '</div>').join('') +
         (Concept.on(dId) ? '<div class="note">' + T('Chaque voiture a deux qualités et un défaut : selon le circuit, l\'ordre change.') + '</div>' : '') + '</div>';
       L.innerHTML = h;
       if (cr.offers.length) {
@@ -112,9 +114,9 @@ Object.assign(Game, {
       start: T('Or : être dans les 4 premiers à la fin du tour · Argent : 7 premiers · Bronze : 11 premiers.'), endu: T('Or : podium · Argent : top 8 · Bronze : finir la course.'), rev: T('Or : gagner · Argent : top 4 · Bronze : top 9.') }[id];
   },
   driverCard(id) {
-    const cr = this.career, d = cr.drivers[id], tm = TEAMS[Meta.teamOf(id)], st = Career.rankOf(cr, id), sk = Math.round(d.skill * 5);
+    const cr = this.career, d = cr.drivers[id], ti = Meta.teamOf(id, cr), tm = Meta.team(ti) || TEAMS[0], st = Career.rankOf(cr, id), sk = Math.round(d.skill * 5);
     return '<div class="pcard"><div class="row2"><span><b>#' + this.cars[id].num + ' ' + d.name + '</b>' + (id === cr.rival ? ' <span style="color:#ff8a8a">★ ' + T('rival') + '</span>' : '') + (d.rookie ? ' <span style="color:#7dff9d">' + T('jeune talent') + '</span>' : '') + '</span><em>' + T('{n} ans', { n: d.age }) + '</em></div>' +
-      '<div class="row2"><span style="color:' + tm.col + '">' + T(tm.name) + (Concept.on(catDisc(cr).id) ? ' ' + Concept.chips(Concept.forTeam(Meta.teamOf(id), cr.seed), catDisc(cr).id) : '') + '</span><em><span class="star">' + '★'.repeat(sk) + '<span style="opacity:.25">' + '★'.repeat(5 - sk) + '</span></span></em></div>' +
+      '<div class="row2"><span style="color:' + tm.col + '">' + T(tm.name) + (Concept.on(catDisc(cr).id) ? ' ' + Concept.chips(Concept.forTeam(ti, cr.seed), catDisc(cr).id) : '') + '</span><em><span class="star">' + '★'.repeat(sk) + '<span style="opacity:.25">' + '★'.repeat(5 - sk) + '</span></span></em></div>' +
       '<div class="note" style="margin:0">' + T(TRAITS[d.trait].name) + ' · ' + T(TRAITS[d.trait].desc) + ' · ' + T('{w} victoires, {t} titre(s)', { w: d.wins, t: d.titles }) + ' · ' + T('classé {r}', { r: ord(st) }) + '</div></div>';
   },
   panelAct(a) {

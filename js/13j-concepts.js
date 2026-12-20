@@ -49,14 +49,16 @@ const CONCEPT_OFF = new Set(['derby', 'drift', 'mower', 'monster']);
 const Concept = (() => {
   const UP = 1, DOWN = -1, STD = 0.25;
   const cache = new Map();
-  /* écurie → concept : dans l'ordre en course rapide (seed 0), mélangé par la graine de la carrière (chaque carrière a ses voitures) */
-  function perm(seed) {
-    seed = seed | 0; if (cache.has(seed)) return cache.get(seed);
-    const p = CONCEPTS.map((_, i) => i);
-    if (seed) { const r = mulberry32((seed ^ 0x5a17c0de) >>> 0 || 1); for (let i = p.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = p[i]; p[i] = p[j]; p[j] = t; } }
-    cache.set(seed, p); return p;
+  /* écurie → concept : dans l'ordre en course rapide (seed 0), mélangé par la graine de la carrière (chaque carrière a ses voitures).
+     Lot A3 : 11 écuries (15 en course rapide) pour 7 concepts ; les écuries vont par blocs de 7 (b), chacun avec tous les concepts,
+     donc deux écuries partagent parfois la même idée (comme une écurie cliente) */
+  function perm(seed, b) {
+    seed = seed | 0; b = b | 0; const key = seed * 8 + b; if (cache.has(key)) return cache.get(key);
+    const n = CONCEPTS.length, p = CONCEPTS.map((_, i) => (i + 3 * b) % n);
+    if (seed) { const r = mulberry32(((seed ^ 0x5a17c0de) + b * 0x9e3779b9) >>> 0 || 1); for (let i = p.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = p[i]; p[i] = p[j]; p[j] = t; } }
+    cache.set(key, p); return p;
   }
-  const forTeam = (ti, seed) => (ti >= 0 && ti < TEAMS.length ? perm(seed)[ti % CONCEPTS.length] : -1);
+  const forTeam = (ti, seed) => (ti >= 0 && Meta.team(ti) ? perm(seed, Math.floor(ti / CONCEPTS.length))[ti % CONCEPTS.length] : -1);
   function steps(ci) {
     const s = { v: 0, hs: 0, ls: 0, tr: 0 }, C = CONCEPTS[ci]; if (!C) return s;
     for (const k of C.p) s[k] += UP; s[C.m] += DOWN; return s;

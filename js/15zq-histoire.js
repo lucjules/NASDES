@@ -254,13 +254,9 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
      a la sienne quand elle en veut une (S.po, 15zu). Avant, en Élite de stock-car, elle repartait une seconde fois après
      la 13e manche et effaçait les points de cette manche ; en Élite du Grand Prix, elle aurait ajouté une phase finale. */
   if (typeof Career2 !== 'undefined' && Career2.maybeChase) { const mc = Career2.maybeChase; Career2.maybeChase = function (c) { return c && c.storySlot ? null : mc.apply(this, arguments); }; }
-  const sf = Rules.setupField, fs = Rules.fieldSize;
+  const fs = Rules.fieldSize;
   const cap = (G) => (G.mode === 'career' && !G.special ? Hist.season(G.career) : null);
-  Rules.setupField = function (G) {
-    const r = sf.apply(this, arguments), S = cap(G); if (!S) return r;
-    for (const c of G.cars) if (c.idx >= S.field && !c.absent) { c.absent = true; c.gone = true; c.out = true; c.group.visible = false; c.pit = null; }
-    G.fieldN = Math.min(G.fieldN || S.field, S.field); return r;
-  };
+  /* plateau de la saison (S.field) : Rules.setupField passe par Rules.fieldSize (audit 8, lot A3 : plus de surcouche de setupField) */
   Rules.fieldSize = function (G) { const n = fs.apply(this, arguments), S = cap(G); return S ? Math.min(n, S.field) : n; };
 }
 

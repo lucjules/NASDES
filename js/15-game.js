@@ -233,7 +233,8 @@ const Game = {
     this._hr = null; this._hPact = null;          // R6 : radio et pacte du récit, posés par recitRace
     R.laps = sp && sp.id === 'duo' ? Rules.laps(this, false) : sp ? (sp.id === 'ta' ? 5 : sp.id === 'start' ? 1 : Math.max(3, Math.round(10 * TRACKS.inter.lapEst / lapRef(tdef, D) * (sp.id === 'endu' ? 3 : 1)))) : Rules.laps(this, career);      // même durée de course quel que soit le circuit                                // réglages du joueur (nombre de tours : pris en compte à chaque nouvelle course)
     this.rnd = career ? this.career.round : 0; AIProg.seed = career ? this.career.seed : (sp ? 1234 : 0); AIProg.drivers = career ? this.career.drivers : null; AIProg.tr = career ? this.career.tr : null; AIProg.equal = !career;
-    for (const c of this.cars) if (c.id > 0) { const D = career ? this.career.drivers[c.id] : null, L = LIVERIES[(c.id - 1) % LIVERIES.length]; c.name = D ? D.name : L[3]; c.tag = c.name.split(' ').pop().slice(0, 3).toUpperCase(); }      // en carrière, les pilotes ont leur propre nom (jeunes talents compris)
+    const tmOn = !sp || sp.id === 'cup' || sp.id === 'daily', tmC = career ? this.career : -1;          // audit 8 (lot A3) : écurie de chaque voiture (c.tm, −1 sans écurie : modes spéciaux, toi en course rapide)
+    for (const c of this.cars) { c.tm = tmOn ? Meta.teamOf(c.id, tmC) : -1; if (c.id > 0) { const D = career ? this.career.drivers[c.id] : null, L = LIVERIES[(c.id - 1) % LIVERIES.length]; c.name = D ? D.name : L[3]; c.tag = c.name.split(' ').pop().slice(0, 3).toUpperCase(); } }      // en carrière, les pilotes ont leur propre nom (jeunes talents compris)
     { const pr = career ? Career.aiAge(this.career) : 0, rk = career ? Math.max(0, 1 - pr / 8) : 0; AIProg.v = 0.22 * pr - 1.0 * rk; AIProg.g = 0.07 * pr; AIProg.a = 0.145 * pr - 0.2 * rk; AIProg.b = 0.05 * pr; }       // les adversaires progressent avec les courses
     /* début de carrière : la voiture du joueur (sans amélioration) était la plus lente du plateau en ligne droite (vitesse et reprises
        sous le moins bon adversaire, −2 % sous la moyenne) : tout le monde le doublait dans les lignes droites. Les adversaires partent
@@ -273,9 +274,16 @@ const Game = {
     this.noCautions = !!rk && !rk('yellow'); this.noPen = !!rk && !rk('pen'); Mech.failOn = !rk || !!rk('fail');
     /* audit 8 (lot A2) : chaque écurie a sa voiture (deux qualités, un défaut, 13j-concepts.js) ; en course rapide, option « voitures
        identiques » ; les modes spéciaux (défis, contre-la-montre, à deux…) gardent des voitures identiques */
-    const cptSeed = career ? this.career.seed : 0, cptOn = career || (!sp && !Save.quick.last.same), cptOf = (id) => (cptOn ? Concept.forTeam(Meta.teamOf(id), cptSeed) : -1);
+    const cptSeed = career ? this.career.seed : 0, cptOn = career || (!sp && !Save.quick.last.same), cptOf = (c) => (cptOn ? Concept.forTeam(c.tm, cptSeed) : -1);
     this.cptSeed = cptOn ? cptSeed : null;
-    for (const c of this.cars) { if (c.absent) continue; if (c === this.player) { if ((c.kind || 'stock') !== D.body) { c.kind = D.body; c._paintSig = null; } this.applyPaint(); continue; } if ((c.kind || 'stock') !== D.body || c.lod !== CarLOD.lv) rebuildCar(c, D.body); c.mass = CFG.car.mass; applyDiscipline(c, D); Concept.apply(c, cptOf(c.id), D.id); }      // silhouette et caractéristiques de la discipline (masse remise à la base avant : sinon elle baissait d'une course à l'autre)
+    for (const c of this.cars) {
+      if (c.absent) continue; if (c === this.player) { if ((c.kind || 'stock') !== D.body) { c.kind = D.body; c._paintSig = null; } this.applyPaint(); continue; }
+      const L = LIVERIES[(c.id - 1) % LIVERIES.length], lv = Meta.livery(c.tm), col = lv ? lv[0] : L[0], acc = lv ? lv[1] : L[1]; let recol = col !== c.color || acc !== c.accent;          // audit 8 (lot A3) : les deux voitures d'une écurie ont la même livrée (numéro et casque différents)
+      const lk = lv ? c.tm % 8 : null; if (lk !== (c.logoK == null ? null : c.logoK)) recol = true;
+      c.color = col; c.accent = acc; c.logoK = lk;
+      if (recol || (c.kind || 'stock') !== D.body || c.lod !== CarLOD.lv) rebuildCar(c, D.body);
+      c.mass = CFG.car.mass; applyDiscipline(c, D); Concept.apply(c, cptOf(c), D.id);
+    }      // silhouette et caractéristiques de la discipline (masse remise à la base avant : sinon elle baissait d'une course à l'autre)
     if (sp) Modes.setup(this, sp);
     if (sp && sp.id === 'duo') Duo.attach(this);
     if (career && this.career.heat >= 3) { const rv = this.cars[this.career.rival]; if (rv && rv.ai && !rv.absent) rv.ai.revenge = 1e6; }       // rivalité chaude : le rival te colle et te ferme la porte
@@ -905,6 +913,11 @@ const Game = {
       if (wkOn) Weekend.afterRecord(this, cr, cs, kind, wkI);          // sprint fait ; séances d'après la course (freestyle)
       if (kind === 'race') cs.pil = Pilote.afterRace(cr, core, cs.rank, out);          // R5 : duel avec le coéquipier, reconnaissance des écuries
       { const sp = this.race.stagePts || {}; for (const id in sp) if (cr.table[id]) cr.table[id].p += sp[id]; cs.stagePts = sp[0] || 0; }
+      if (!cr.owner) {          // audit 8 (lot A3) : duel avec ton coéquipier (cette course et la saison), place de ton écurie chez les constructeurs
+        const mc = this.cars[Meta.mateOf(cr)], h = Pilote.on(cr) ? Pilote.h2hOf(cr) : null;
+        if (mc && !mc.absent && kind === 'race') cs.duel = { n: mc.name, a: out ? 0 : cs.rank, b: mc.out || mc.dsq ? 0 : mc.finishPos || mc.rank, r: h ? h.r.slice() : null, q: h ? h.q.slice() : null };
+        cs.ctr = Meta.teamStandings(cr).findIndex((r) => r.t === Meta.ptOf(cr)) + 1;
+      }
       if (!out && (!cs.rivalRank || cs.rank < cs.rivalRank)) rivalPay = Math.round(CC.rivalPay * Diff.pay / 10) * 10;
       cs.beat = rivalPay > 0; cs.venue = v.name; cs.coach = Career.coach(cr, cs.rank, !!pr.opt.coach);
       cs.meta = Meta.recordRace(cr, core, v, cs.rank, out, cs.beat);                  // salaire, personnel, R&D, record du circuit, statistiques
@@ -1132,6 +1145,17 @@ const Game = {
     this.syncInboxBadge();
     const me2 = $('hubStand').querySelector('.me'); if (me2 && me2.scrollIntoView) { try { me2.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
   },
+  /* audit 8 (lot A3) : classement des constructeurs. rows = [{ t, p, w, ids }] ; mt = ton écurie ; cr (facultatif) : noms des deux pilotes */
+  teamRows(rows, mt, limit, cr) {
+    let h = '';
+    rows.forEach((r, i) => {
+      if (limit && i >= limit && r.t !== mt) return;
+      const q = Meta.team(r.t); if (!q) return;
+      const who = cr && r.ids ? r.ids.map((id) => (id ? (cr.drivers[id] ? cr.drivers[id].name : '#' + id) : Career2.nameOf(cr))).join(' · ') : '';
+      h += '<div class="st' + (r.t === mt ? ' me' : '') + '"><b>' + (i + 1) + '</b><i style="background:' + q.col + '"></i><span>' + escH(T(q.name)) + (r.w ? ' · ' + r.w + ' ' + T('vict.') : '') + (who ? '<small class="tdv">' + escH(who) + '</small>' : '') + '</span><em>' + r.p + '</em></div>';
+    });
+    return h;
+  },
   standRows(st, cr, dv, limit) {
     const N = st.length; let h = '';
     st.forEach((r, i) => {
@@ -1160,7 +1184,8 @@ const Game = {
       T(m.res === 'promo' ? 'Tu montes d\'une division : adversaires plus rapides, gains plus élevés.' : m.res === 'releg' ? 'Tu redescends d\'une division. Améliore la voiture et reviens plus fort.' : 'Tu restes dans la même division.') +
       '</div><div class="note" style="margin-top:6px">' + T('Nouveau contrat : {b} — {t}', { b: T(cr.contract.brand), t: cr.contract.text }) + '</div><div class="note">' + T('Rival : ★ {n}', { n: this.cars[cr.rival].name }) + '</div></div>';
     $('seInfo').innerHTML = h;
-    $('seTable').innerHTML = '<h3 style="margin:0 0 6px;font-size:12px;letter-spacing:.1em;opacity:.8">' + T('CLASSEMENT FINAL') + '</h3>' + this.standRows(m.top.map((r) => ({ id: r.id, p: r.p, w: r.w })), { rival: -1 }, dv);
+    $('seTable').innerHTML = '<h3 style="margin:0 0 6px;font-size:12px;letter-spacing:.1em;opacity:.8">' + T('CLASSEMENT FINAL') + '</h3>' + this.standRows(m.top.map((r) => ({ id: r.id, p: r.p, w: r.w })), { rival: -1 }, dv) +
+      (m.teams && m.teams.length ? '<h3 style="margin:12px 0 6px;font-size:12px;letter-spacing:.1em;opacity:.8">' + T('CONSTRUCTEURS') + '</h3>' + this.teamRows(m.teams, m.mt, 3) : '');          // audit 8 (lot A3) : le podium des constructeurs (et ta place)
     $('season').classList.add('on');
   },
   hideSeason(keep) { this.seasonOpen = false; $('season').classList.remove('on'); if (!keep && this.career.summary) { this.career.summary = null; this.persist(); } this.syncMenu(); },
@@ -1505,6 +1530,8 @@ const Game = {
         if (c.coach) gh += '<div class="coachnote">' + T('Adaptation : adversaires {n} % d\'allure.', { n: (c.coach > 0 ? '+' : '') + String(c.coach).replace('.', ',') }) + '</div>';
         if (c.done) gh += '<div class="coachnote"><b>' + T('Dernière manche de la saison : le bilan arrive.') + '</b></div>';
         if (c.stagePts) gh += '<div class="coachnote">' + T('Points de manches inclus : +{p}', { p: c.stagePts }) + '</div>';
+        if (c.duel) { const P = (x) => (x ? 'P' + x : T('ABD')), D = c.duel; gh += g(T('Duel avec {n}', { n: D.n }), P(D.a) + ' · ' + P(D.b), D.a && (!D.b || D.a < D.b) ? 'ok' : '') + (D.r ? g(T('Duel de la saison'), T('courses {a}-{b} · qualifs {c}-{d}', { a: D.r[0], b: D.r[1], c: D.q[0], d: D.q[1] })) : ''); }          // audit 8 (lot A3)
+        if (c.ctr) gh += g(T('Constructeurs'), ord(c.ctr));
       }
       const rg = $('resGains'); if (rg._h !== gh) { rg._h = gh; rg.innerHTML = gh; }
     }

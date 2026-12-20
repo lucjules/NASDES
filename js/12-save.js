@@ -66,7 +66,7 @@ const Save = (() => {
     }
     const lg = d.legacy && typeof d.legacy === 'object' ? d.legacy : {};
     const own = lg.owner && typeof lg.owner === 'object' ? { name: str(lg.owner.name, 28, 'Racing'), since: int(lg.owner.since, 1, 999, 1), mate: int(lg.owner.mate, 0, CFG.race.cars - 1, 0) } : null;
-    const recog = []; for (let i = 0; i < NT; i++) recog.push(int(Array.isArray(d.recog) ? d.recog[i] : 0, 0, 100, 0));
+    const recog = []; for (let i = 0; i < NT; i++) recog.push(int(Array.isArray(d.recog) ? d.recog[i] : 0, 0, 100, Array.isArray(d.recog) && i >= d.recog.length ? 10 : 0));          // audit 8 (lot A3) : écuries ajoutées, reconnaissance de départ
     const progs = {}; if (d.progs && typeof d.progs === 'object') for (const k of Object.keys(d.progs).slice(0, 40)) if (/^[a-z0-9_]{1,24}$/.test(k)) progs[k] = int(d.progs[k], 0, 9999, 0);
     const seasons = Array.isArray(d.seasons) ? d.seasons.slice(-60).filter((x) => x && typeof x === 'object').map((x) => ({ season: int(x.season, 1, 999, 1), cat: str(x.cat, 12, ''), team: int(x.team, 0, NT - 1, 0),
       races: int(x.races, 0, 99, 0), wins: int(x.wins, 0, 99, 0), pods: int(x.pods, 0, 99, 0), poles: int(x.poles, 0, 99, 0), rank: int(x.rank, 0, 99, 0), pts: int(x.pts, 0, 99999, 0) })) : [];
@@ -109,6 +109,7 @@ const Save = (() => {
       o.summary = { broke: m.broke === true, debt: int(m.debt, 0, 1e9, 0), season: int(m.season, 1, 999, 1), div: int(m.div, 0, CFG.career.divs.length - 1, 0), rank: int(m.rank, 1, 99, 1), pts: int(m.pts, 0, 99999, 0), prize: int(m.prize, 0, 1e9, 0), promo: int(m.promo, 0, 1e9, 0),
         res: m.res === 'promo' || m.res === 'releg' ? m.res : 'stay', cOk: m.cOk === true, cId: CFG.career.contracts.some((x) => x.id === m.cId) ? m.cId : '', cTarget: int(m.cTarget, 0, 999, 0), cBrand: str(m.cBrand, 30, ''), cReward: int(m.cReward, 0, 1e7, 0),
         top: Array.isArray(m.top) ? m.top.slice(0, CFG.race.cars).map((r) => ({ id: int(r && r.id, 0, CFG.race.cars - 1, 0), p: int(r && r.p, 0, 99999, 0), w: int(r && r.w, 0, 99, 0) })) : [] };
+      if (Array.isArray(m.teams)) { o.summary.teams = m.teams.slice(0, TEAMS.length).map((r) => ({ t: int(r && r.t, 0, TEAMS.length - 1, 0), p: int(r && r.p, 0, 99999, 0), w: int(r && r.w, 0, 99, 0) })); o.summary.mt = int(m.mt, -1, TEAMS.length - 1, -1); }          // audit 8 (lot A3) : constructeurs
     }
     sanMetaCareer(c, o); Career2.sanitize(c, o); o.hall = Career2.sanHall(c.hall);
     /* OVALIA 2 : règles et niveau propres à la carrière, voitures (améliorations par voiture), dette */
@@ -132,7 +133,7 @@ const Save = (() => {
   function sanMetaCareer(c, o) {       // pilotes, écuries, histoire, palmarès, développement : tout est borné
     const NC = CFG.race.cars;
     if (c.drivers && typeof c.drivers === 'object') for (let id = 1; id < NC; id++) { const d = c.drivers[id]; if (d && typeof d === 'object') o.drivers[id] = { name: str(d.name, 24, 'Pilote'), age: int(d.age, 16, 60, 25), skill: num(d.skill, 0, 1, 0.5), pot: num(d.pot, 0, 1, 0.6), trait: TRAIT_IDS.includes(d.trait) ? d.trait : 'reg', aggr: num(d.aggr, 0, 1, 0.5), wins: int(d.wins, 0, 9999, 0), titles: int(d.titles, 0, 99, 0), starts: int(d.starts, 0, 99999, 0), grudge: num(d.grudge, 0, 10, 0), rookie: d.rookie === true }; }
-    if (Array.isArray(c.tr) && c.tr.length === TEAMS.length) o.tr = c.tr.map((x, i) => num(x, 0.1, 1, TEAMS[i].base));
+    if (Array.isArray(c.tr) && c.tr.length && c.tr.length <= TEAMS.length) o.tr = TEAMS.map((t, i) => num(c.tr[i], 0.1, 1, t.base));          // audit 8 (lot A3) : 7 → 11 écuries, les nouvelles partent de leur force de base
     o.team = int(c.team, 0, TEAMS.length - 1, 1); o.contractLeft = int(c.contractLeft, 0, 3, 0); o.salary = int(c.salary, 0, 1e6, 0); o.sat = num(c.sat, 0, 100, 60); o.rep = num(c.rep, 0, 100, 10);
     if (Array.isArray(c.offers)) o.offers = c.offers.slice(0, 3).filter((f) => f && typeof f === 'object').map((f) => ({ team: int(f.team, 0, TEAMS.length - 1, 0), years: int(f.years, 1, 3, 1), salary: int(f.salary, 0, 1e6, 0), bonus: int(f.bonus, 0, 1e7, 0), renew: f.renew === true }));
     if (Array.isArray(c.news)) o.news = c.news.slice(0, 6).filter((n) => n && n.k === 'retire' && n.p && typeof n.p === 'object').map((n) => ({ k: 'retire', p: { old: str(n.p.old, 24, ''), nu: str(n.p.nu, 24, ''), titles: int(n.p.titles, 0, 99, 0), wins: int(n.p.wins, 0, 9999, 0), age: int(n.p.age, 16, 70, 40) } }));

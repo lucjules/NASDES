@@ -89,12 +89,31 @@ const PaceCar = (() => {
 const Rules = {
   /* nombre de voitures et distance (appelé par startRace avant la grille) */
   setupField(G) {
-    const n = G.special && G.special.id === 'duo' && G.special.n ? Math.min(G.special.n, G.cars.length) : G.special && G.special.id !== 'endu' ? Math.min(22, G.cars.length) : Math.min(G.cars.length, (G.mode === 'quick' && !G.special && Save.quick.last.field) || FIELD[Track.id] || 22);      // course rapide : nombre d'adversaires choisi
+    const n = Rules.fieldSize(G, Track.id), keep = Rules.entries(G, n);          // taille du plateau : circuit, choix de la course rapide, limite de la catégorie et de la saison de l'histoire (avant : surcouches de 15p et 15zq)
     for (const c of G.cars) {
-      c.absent = c.idx >= n;                                             // le joueur (idx 0) est toujours là
+      c.absent = !keep.has(c);                                             // le joueur est toujours là
       if (c.absent) { c.gone = true; c.out = true; c.group.visible = false; c.pit = null; }
     }
-    G.fieldN = n;
+    G.fieldN = Math.min(n, keep.size);
+  },
+  /* audit 8 (lot A3) : les engagés, écurie par écurie (deux pilotes chacune). Hors carrière, les baquets vont dans l'ordre (ids 1-2 = écurie 0…),
+     ce qui garde des écuries entières. En carrière : toi, ton coéquipier, puis les écuries entières ; quand le plateau est réduit (petits
+     ovales, catégories à 16 ou 18 voitures), les écuries qui sautent la manche changent d'une manche à l'autre ; au-delà de 22 voitures, invitées */
+  entries(G, n) {
+    const keep = new Set([G.player]), cr = G.mode === 'career' && !G.special && G.career && G.career.started ? G.career : null;
+    if (!cr || (typeof Hist !== 'undefined' && Hist.season(cr))) { for (const c of G.cars) if (keep.size < n && c.idx > 0) keep.add(c); return keep; }          // histoire : ses saisons comptent les pilotes dans l'ordre
+    const NC = CFG.race.cars, NT = TEAMS.length, pt = Meta.ptOf(cr), by = [], rt = cr.rival > 0 ? Meta.teamOf(cr.rival, cr) : -1;
+    for (const c of G.cars) if (c.id > 0) { const t = Meta.teamOf(c.id, cr); (by[t] || (by[t] = [])).push(c); }
+    const order = []; if (pt >= 0) order.push(pt); if (rt >= 0 && rt !== pt) order.push(rt);          // ton écurie, puis celle de ton rival
+    /* rotation des autres écuries : la fenêtre des m écuries engagées avance de m à chaque manche, donc d'une manche à l'autre chacune
+       saute autant de manches à une près (avant : un décalage de 3 sur les 11 écuries, la tienne et celle du rival comprises : sur une
+       saison de 22 manches à 16 voitures, de 6 à 10 manches sautées selon l'écurie) */
+    const oth = []; for (let t = 0; t < NT; t++) if (t !== pt && t !== rt) oth.push(t);
+    const used = 1 + order.reduce((a, t) => a + (by[t] ? by[t].length : 0), 0), m = Math.max(0, Math.floor((n - used) / 2)), k = oth.length ? ((cr.round | 0) * Math.max(1, m) + (cr.season | 0) * 5) % oth.length : 0;
+    for (let j = 0; j < oth.length; j++) order.push(oth[(j + k) % oth.length]);
+    for (let t = NT; t < by.length; t++) order.push(t);          // invitées (ids ≥ 22) en dernier
+    for (const t of order) for (const c of by[t] || []) if (keep.size < n && (c.id < NC || t >= NT)) keep.add(c);
+    return keep;
   },
   /* même calcul que setupField (et la limite de la catégorie, 15p), mais avant de charger le circuit : sert à dessiner le bon nombre de boîtes */
   fieldSize(G, tid) {

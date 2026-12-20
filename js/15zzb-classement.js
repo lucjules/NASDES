@@ -161,7 +161,7 @@ const Classement = (() => {
       h += '<tr class="' + (c === p ? 'me' : '') + (sc === 'ab' ? ' ab' : '') + '"><td><b>' + c.rank + '</b></td>' +
         '<td class="' + (dd > 0 ? 'up' : dd < 0 ? 'dn' : '') + '">' + (dd > 0 ? '▲' + dd : dd < 0 ? '▼' + (-dd) : '') + '</td>' +
         '<td><i style="background:' + hex6(c.color) + '"></i>' + c.num + '</td>' +
-        '<td class="l">' + (c.id === rv ? '★ ' : '') + esc(c.name) + '</td><td>' + lapsDone(G, c) + '</td>' +
+        '<td class="l">' + (c.id === rv ? '★ ' : '') + esc(c.name) + (Meta.team(c.tm) ? ' <small class="tmn" style="color:' + Meta.team(c.tm).col + '">' + esc(T(Meta.team(c.tm).name)) + '</small>' : '') + '</td><td>' + lapsDone(G, c) + '</td>' +          // audit 8 (lot A3) : l'écurie
         '<td>' + G.gapText(c) + '</td><td>' + (sp ? '' : i === 0 ? '' : interval(G, o, i)) + '</td>' +
         '<td' + (c === M.fl ? ' class="ob"' : '') + '>' + t3(c.bestLap) + '</td><td>' + t3(c.lastLap) + '</td>' +
         sec(c, 0) + sec(c, 1) + sec(c, 2) +

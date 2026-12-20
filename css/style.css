@@ -1694,3 +1694,10 @@ svg.ti{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;str
 .cptl .cpt{justify-content:flex-end}
 .pcard .cptl>span{font-size:12px;font-weight:700}
 .pcard .cptl .cpt{flex-wrap:nowrap;font-size:10.5px}
+/* audit 8 (lot A3) : écuries à deux pilotes (pastille de livrée, noms des pilotes, classement des constructeurs) */
+.tsw{display:inline-block;width:12px;height:12px;border-radius:3px;border:2px solid;margin-right:6px;vertical-align:-2px}
+.cptl>.tdv,.pcard .cptl>.tdv{font-size:11px;font-weight:400;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cptl>.tdv b{font-weight:700;opacity:1}
+.st small.tdv{display:block;font-size:10.5px;opacity:.65;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#standings small.tmn{font-size:10px;font-weight:700;opacity:.85;margin-left:4px}
+#resGains .g.ok em{color:#7dff9d}

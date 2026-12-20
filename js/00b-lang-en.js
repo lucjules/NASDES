@@ -2266,3 +2266,24 @@ Object.assign(I18N.en, {
   'Chaque écurie a sa voiture : l\'ordre change selon le circuit. Parti au fond, tu profites d\'un léger rattrapage qui disparaît dans le top 5.': 'Each team has its own car: the order changes from track to track. Starting at the back, you get a slight catch-up that fades in the top 5.',
   'Chaque voiture a deux qualités et un défaut : selon le circuit, l\'ordre change.': 'Each car has two strengths and one weakness: the order changes from track to track.'
 });
+/* audit 8 (lot A3) : deux pilotes par écurie, livrée commune, classement des constructeurs, duel entre coéquipiers */
+Object.assign(I18N.en, {
+  'Lynx Motorsport': 'Lynx Motorsport', 'Aurore Racing': 'Aurora Racing', 'Cobalt Works': 'Cobalt Works', 'Atlas Racing': 'Atlas Racing',
+  'Corvid Racing': 'Corvid Racing', 'Ibis Motorsport': 'Ibis Motorsport', 'Fonderie Racing': 'Foundry Racing', 'Grenat Racing': 'Garnet Racing',
+  'Coéquipier': 'Teammate', 'Ton coéquipier': 'Your teammate', 'Paddock': 'Paddock',
+  '{m} sera ton coéquipier chez {t}.': '{m} will be your teammate at {t}.',
+  '{m} sera ton coéquipier chez {t}. {x} te cède son baquet et court pour {l}.': '{m} will be your teammate at {t}. {x} gives up the seat to you and races for {l}.',
+  'Titre des constructeurs': 'Constructors\' title',
+  'Ton écurie, {t}, est championne des constructeurs avec {p} points. L\'usine en profite : la voiture progresse pendant l\'intersaison.': 'Your team, {t}, is constructors\' champion with {p} points. The factory makes the most of it: the car improves over the off-season.',
+  '{t} est championne des constructeurs avec {p} points. Sa voiture progresse pendant l\'intersaison.': '{t} is constructors\' champion with {p} points. Its car improves over the off-season.',
+  'CONSTRUCTEURS': 'CONSTRUCTORS', 'Constructeurs': 'Constructors',
+  'Ton écurie privée ne court pas pour le titre des constructeurs.': 'Your private team does not race for the constructors\' title.',
+  'Deux pilotes par écurie : leurs points s\'additionnent. Le titre des constructeurs fait progresser l\'écurie pendant l\'intersaison.': 'Two drivers per team: their points add up. The constructors\' title helps the team improve over the off-season.',
+  'Écuries': 'Teams', '{n} écuries de deux voitures, à la même livrée. Toi, tu cours pour ton compte.': '{n} teams of two cars in the same livery. You race for yourself.',
+  'Sous contrat avec {t} : en course, ta voiture prend les couleurs de l\'écurie, les mêmes que ton coéquipier (ton motif, ton numéro et ton casque restent).': 'Under contract with {t}: in races, your car takes the team colours, the same as your teammate (your pattern, number and helmet stay).',
+  'Duel avec {n}': 'Duel with {n}', 'Duel de la saison': 'Season duel', 'courses {a}-{b} · qualifs {c}-{d}': 'races {a}-{b} · qualifying {c}-{d}',
+  '{n}, ton coéquipier, vient de te passer. Reprends-lui la place !': '{n}, your teammate, just passed you. Take the place back!',
+  'Ton coéquipier {n} est passé devant. L\'écurie regarde le duel.': 'Your teammate {n} is ahead now. The team is watching the duel.',
+  'Tu passes {n}, ton coéquipier. Bien joué !': 'You pass {n}, your teammate. Well done!',
+  'Devant {n} ! Le duel interne est pour toi pour l\'instant.': 'Ahead of {n}! The team duel is yours for now.'
+});

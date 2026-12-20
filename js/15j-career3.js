@@ -12,7 +12,7 @@ const HUB_SUB = {          // R7 : la liste complète ici (avant : remplacée pa
   team: [['contract', 'Contrat et reconnaissance'], ['team', 'Écurie'], ['xcat', 'Autres catégories'], ['par', 'Série parallèle'], ['sponsor', 'Sponsor']],
   pilot: [['driver', 'Pilote'], ['form', 'Forme et relève'], ['goals', 'Objectifs'], ['school', 'École'], ['trophies', 'Vitrine'], ['hall', 'Hall of Fame']],
   msgs: [['inbox', 'Messages'], ['social', 'Réseau'], ['journal', 'Journal']],
-  stand: [['table', 'Championnat'], ['drivers', 'Pilotes'], ['mercato', 'Mercato'], ['legacy', 'Palmarès']]
+  stand: [['table', 'Championnat'], ['teams', 'Constructeurs'], ['drivers', 'Pilotes'], ['mercato', 'Mercato'], ['legacy', 'Palmarès']]
 };
 const CAREER_RULES = [['full', 'Réalistes', 'Qualifications, voiture de sécurité, manches, stands pilotés, pénalités et pannes.'], ['simple', 'Simplifiées', 'Ni qualifications, ni drapeau jaune, ni manches ; stands pilotés (arrêt dans la boîte automatique) ; ni pénalités, ni pannes.'], ['custom', 'Sur mesure', 'Chaque règle à la carte.']];
 
@@ -84,6 +84,7 @@ Object.assign(Game, {
       $('hubBody').innerHTML = '<div class="hsubs">' + subs.map(([id, t]) => '<div class="chip' + (id === cur ? ' on' : '') + '" data-hs="' + tab + ':' + id + '" role="button">' + T(t) + '</div>').join('') + '</div><div id="hubPanel"></div>';
       if (cur === 'car') $('hubPanel').innerHTML = this.hubCarHtml();
       else if (cur === 'contract') $('hubPanel').innerHTML = '<div class="hcols"><div class="hcol">' + (Pilote.on(cr) ? this.pilotCards() : '') + '</div><div class="hcol">' + this.hubContractSide() + '</div></div>';
+      else if (cur === 'teams') $('hubPanel').innerHTML = '<div class="hubstand">' + (cr.owner ? '<div class="note">' + T('Ton écurie privée ne court pas pour le titre des constructeurs.') + '</div>' : this.teamRows(Meta.teamStandings(cr), Meta.ptOf(cr), 0, cr) + '<div class="note">' + T('Deux pilotes par écurie : leurs points s\'additionnent. Le titre des constructeurs fait progresser l\'écurie pendant l\'intersaison.') + '</div>') + '</div>';          // audit 8 (lot A3)
       else if (cur === 'table') $('hubPanel').innerHTML = '<div class="hubstand">' + this.standRows(Career.standings(cr), cr, dv) + '<div class="note">' + T('▲ Montée : {a} · ▼ Descente : {b}', { a: dv.promote ? T('{n} premiers', { n: dv.promote }) : T('aucune (division reine)'), b: dv.relegate ? T('{n} derniers', { n: dv.relegate }) : T('aucune') }) + '</div></div>';
       else { const box = $('panel').querySelector('.box'); $('hubPanel').appendChild(box); box.classList.add('inline'); this.panelKind = cur; this.renderPanel(); if (cur === 'inbox') this.syncInboxBadge(); }
     }

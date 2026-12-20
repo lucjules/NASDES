@@ -98,5 +98,5 @@ function rebuildCar(car, kind, lv) {
   car.restPos = g.attributes.position.array.slice(); car.baseCol = g.attributes.color.array.slice(); car.dentAmt = new Float32Array(g.attributes.position.count);
   car.decals.geometry.dispose(); car.decals.geometry = buildBodyDecals(kind, car.num); car.kind = kind || 'stock'; setVehDim(car, car.kind); { const bg = brakeGeoFor(car.kind); car.noBrakeLt = !bg; if (bg) car.brakeMesh.geometry = bg; } car.lost = 0; car.lod = CarLOD.lv;
   car.decals.material = lv && (lv.font || (lv.ncol != null && lv.ncol !== 0xffffff)) ? digitAtlas(lv.font | 0, lv.ncol == null ? 0xffffff : lv.ncol) : decalMat;
-  car.livery = lv || null; setLogos(car, lv && lv.logo != null ? lv.logo : car.idx % 8);
+  car.livery = lv || null; setLogos(car, lv && lv.logo != null ? lv.logo : car.logoK != null ? car.logoK : car.idx % 8);          // logoK : sponsor de l'écurie (audit 8, lot A3)
 }

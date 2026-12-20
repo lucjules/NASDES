@@ -683,6 +683,106 @@ Ce changement voulu, comme la nouvelle option, fait maintenant partie des except
 
 ---
 
+### Lot A3 · Deux pilotes par écurie (§ 2.9)
+
+**Avant** : en carrière, 7 écuries de 3 pilotes, attribués par numéro ; en course, chaque voiture avait sa propre livrée et rien ne
+reliait deux coéquipiers. Pas de classement des constructeurs. En course rapide, pas d'écurie du tout.
+
+**Ce qui a changé** :
+- **11 écuries de deux pilotes** (`js/13b-meta.js`) : les 7 d'avant, à la même place (les sauvegardes s'y réfèrent par numéro), et 4
+  nouvelles, inventées : Lynx Motorsport, Aurore Racing, Cobalt Works, Atlas Racing. Les baquets vont deux par deux (ids 1-2 → la
+  première écurie, 3-4 → la deuxième…).
+  - En carrière, tu prends le 2e baquet de ton écurie ; son titulaire court pour Atlas Racing, la seule écurie qui n'aurait sinon
+    qu'un pilote. Un changement d'écurie (offre acceptée) t'envoie un message : ton coéquipier, et le pilote qui te cède sa place.
+  - Au-delà de 22 voitures (course rapide, super-ovale), 4 écuries invitées (Corvid, Ibis, Fonderie, Grenat), hors championnat.
+  - En course rapide, les écuries sont là aussi (deux voitures chacune) ; toi, tu cours pour ton compte. Les modes spéciaux (défis,
+    contre-la-montre, à deux) restent sans écurie.
+- **Même livrée pour les deux voitures** : la couleur de l'écurie et un accent (`c2`), le même logo ; numéro et casque différents. La
+  voiture (concept du lot A2) est celle de l'écurie.
+- **Classement des constructeurs** : points des deux pilotes (toi compris). Onglet « Constructeurs » au QG (avec les deux noms),
+  podium des constructeurs sur l'écran de fin de saison, ta place sur l'écran des résultats. En fin de saison, un message annonce
+  l'écurie championne ; sa voiture progresse pendant l'intersaison (+0,03 de force, contre +0,015 pour l'écurie du champion pilote :
+  avant, seul le titre pilote comptait, +0,03).
+- **Duel avec ton coéquipier** :
+  - sur l'écran des résultats, « Duel avec … » (places des deux) et le duel de la saison (courses et qualifs) ;
+  - à la radio, quand il te passe ou que tu le passes (au plus une fois toutes les 25 s) ;
+  - les coéquipiers IA se collent pour l'aspiration (avant, la règle comparait des numéros d'écurie calculés à l'ancienne) ; les
+    consignes d'équipe suivent la nouvelle écurie.
+- **Ton premier coéquipier est un pilote confirmé**, 8e du plateau sur 20 (le rival à part). Tiré au hasard, il pouvait être le plus
+  lent du plateau : dans la carrière « faible » du banc du récit, tu le battais à chaque course et le jalon « coéquipier » ne se jouait
+  jamais. Avec un coéquipier médian, essayé d'abord, le duel restait trop serré pour se déclencher.
+- **Plateaux réduits** (petits ovales, catégories à 16 ou 18 voitures) : on garde des écuries entières. Toi, ton coéquipier et
+  l'écurie de ton rival courent toujours ; les autres écuries tournent, par une fenêtre qui avance d'une manche à l'autre. Sur une
+  saison de 22 manches à 16 voitures, chaque écurie saute 7 ou 8 manches. La première version, un simple décalage, faisait sauter de
+  6 à 10 manches selon l'écurie.
+- **Fait au passage** : la taille du plateau (`Rules.fieldSize`) et les engagés (`Rules.entries`) sont calculés en un seul endroit.
+  Les deux surcouches qui la modifiaient (`15p-cats2.js`, `15zq-histoire.js`) sont supprimées.
+- **Sauvegardes** : la force des écuries passe de 7 à 11 valeurs (les nouvelles partent de leur force de base), la reconnaissance des
+  écuries aussi ; le bilan de saison garde le classement des constructeurs. `save-migration.js` en tient compte.
+- **Écrans** : fiche « Écurie » avec le duo et la voiture, ligne « Coéquipier », couleur de l'écurie sur la tour de classement, au
+  garage, à l'accueil et au bureau ; ligne « Écuries » en course rapide (options avancées). Tous les textes ont leur traduction
+  anglaise (Aurora Racing, Foundry Racing, Garnet Racing).
+
+**Trouvé en route** :
+- **Drapeau bleu annoncé à tort** (banc de la radio) : « laisse passer Lindqvist » alors qu'il venait d'être doublé. La voiture qui
+  arrive n'est recalculée que tous les quarts de seconde ; l'annonce vérifie maintenant, au moment de s'afficher, qu'elle est encore
+  derrière toi.
+- **« C'est libre » avec une voiture à côté** (banc de la radio) : voiture du joueur en travers, une voiture juste derrière dans l'axe
+  de la piste était à 2 m sur le côté de la voiture. Le spotter vérifie aussi dans le repère de ta voiture avant de dire « dégagé ».
+- **Reprise de piste dangereuse** (banc des courses : une course Hypercars à Vallon jamais finie, deux voitures détruites). Une IA
+  accidentée (78 % de dégâts) revenait en travers de la piste à 18 km/h sous le nez d'une voiture à 220 km/h. Changements dans
+  `js/10-ai.js` :
+  - après un incident (herbe, gravier, remise en piste, voiture presque arrêtée hors de sa trajectoire), tant qu'elle roule sous la
+    moitié de sa vitesse maximale, l'IA longe le bord de la piste et y reprend de la vitesse ; elle ne rejoint sa trajectoire qu'une
+    fois relancée ;
+  - si une voiture lancée arrive dans les 2,5 s, elle ne bouge plus en travers et freine si elle roule vers le milieu (10 s d'attente
+    au plus) ;
+  - une voiture bien plus lente qui traverse est vue avant d'être dans le couloir (sa place en travers quand on l'atteindra, sur au
+    plus 1,2 s) ;
+  - une voiture arrêtée ou très lente est vue de plus loin (2,5 s) et on lui laisse 0,5 m de plus que le couloir, si la piste le permet
+    (en karting, la marge de plus bouchait le passage).
+  Deux premières versions ont été écartées grâce au banc de l'IA : attendre sur place dans l'herbe tant qu'une voiture arrive dans
+  les 5 s (avec le peloton qui passe toutes les 2 s, une voiture y restait jusqu'à la fin ; Grand Prix Vallon : 42 s hors piste par
+  course au lieu de 9), et se déclencher pour toute voiture lente au bord de la piste (dans une épingle, une voiture qui passait
+  normalement freinait).
+- **Direction de l'IA à basse vitesse** : sous 30 à 40 km/h, c'est l'angle de braquage qui limite la rotation, pas l'adhérence. L'IA
+  ne braquait qu'une fraction de ce qu'il fallait (épave à 15 km/h, cap à 40° vers la piste : 7 % de braquage, elle traversait toute
+  la piste au lieu de longer le bord). Après un incident, elle vise aussi plus près (7 m au lieu de 16).
+- Nouveau banc `tools/audit/reprise.js` : une épave au bord ou dans le gravier, une voiture lancée qui arrive, sur 5 circuits de
+  5 catégories (28 cas). Avant le lot : 0 sur 28 et 4 chocs. Après : 28 sur 28, aucun choc.
+
+**Banc** (`tools/audit/ecuries.js`, tout passe) :
+- A. Quelle que soit ton écurie (les 11 essayées) : deux pilotes par écurie, ton coéquipier avec toi, le titulaire de ton baquet chez
+  Atlas.
+- B. Course de carrière : 22 voitures, 11 écuries ; livrée, logo et voiture communs aux deux pilotes, numéros différents ; ta voiture
+  aux couleurs de ton écurie.
+- C. Plateaux de 16, 18 et 20 : écuries entières, la tienne et celle du rival toujours là ; sur 22 manches à 16 voitures, 7 ou 8
+  manches sautées par écurie (écart de 1).
+- D. Course rapide à 9, 22 et 30 voitures : écuries par deux, dans l'ordre, invitées au-delà de 22, toi sans écurie.
+- E. Constructeurs : points des écuries = somme des points des pilotes (329 = 329), titre annoncé par message.
+- F. Sauvegarde d'une carrière à 7 écuries : forces et reconnaissance gardées, les 4 nouvelles ajoutées.
+- G. 3 saisons simulées : mercato sans pilote en double, duel avec le coéquipier compté, message « Ton coéquipier » au changement
+  d'écurie.
+- H. Onglet Constructeurs et fiche Écurie, en français et en anglais, sans texte resté en français.
+
+**Courses** (`ai-bench.js`, mêmes 6 graines et 5 courses qu'en A1) :
+
+| | A2 | A3 |
+|---|---|---|
+| Contacts (dont durs) | 4,3 (0,5) | 4,2 (0,4) |
+| Murs | 5,1 | 4,0 |
+| Hors piste | 4 s | 3 s |
+| Trains (voitures-secondes) | 2 224 | 2 284 |
+| Talent / place (ρ) | 0,76 | 0,75 |
+
+Les bancs existants passent : `races.js` (80 courses, 0 erreur, 0 course inachevée), `determinism.js` (10 sur 10), `radio.js`,
+`recit.js`, `qualifs.js`, `nav.js`, `real-bench.js`, `pilote.js`, `standings.js`, `ecurie.js`, `story.js`, `save-migration.js`,
+`sauvegarde.js`, `ui.js --lang=en`. `anti-triche.js` garde deux échecs, tous deux déjà là avant le lot et laissés au lot E : la pointe
++30 % en karting, et le « ralenti fait main » au contre-la-montre (temps de jeu / temps réel 0,82 ; 0,86 sur le code du lot A2).
+
+**Limite** : passer une épave arrêtée au bord de la piste ralentit encore la voiture lancée vers 100 km/h (elle laisse la place
+d'un couloir de plus). À revoir avec les drapeaux jaunes locaux (lot E).
+
 ## Annexe : relancer les mesures
 
 ```
@@ -697,4 +797,6 @@ node tools/audit/intersaison.js --cats=kart,stock,gt,gp --seasons=5
 node tools/audit/depart.js --pairs=gp:road,gt:road --slot=1
 node tools/audit/concepts.js --drive=gp:cypres,gp:dunes,gt:roval,kart:kart5
 node tools/harness/disciplines.js --out=/tmp/disc --level=4 --sec=6
+node tools/audit/ecuries.js --out=/tmp/ecuries
+node tools/audit/reprise.js
 ```
