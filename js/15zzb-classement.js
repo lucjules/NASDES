@@ -97,7 +97,7 @@ const Classement = (() => {
       '<small class="d' + (dd > 0 ? ' up">▲' + dd : dd < 0 ? ' dn">▼' + (-dd) : '">') + '</small>' +
       '<i style="background:' + hex6(c.color) + '"></i><small class="n">' + c.num + '</small>' +
       '<span>' + (c.id === rv ? '★ ' : '') + esc(c.tag) + '</span><em>' + (iv ? interval(G, o, i) : G.gapText(c)) + '</em>' +
-      (M.tyres ? '<small class="y" style="color:' + cp.col + '">' + letter(c) + '<sub>' + tyreAge(c) + '</sub></small><small class="s">' + (c.pitStops || '') + '</small>' : '') +
+      (M.tyres ? '<small class="y" style="color:' + cp.col + '">' + letter(c) + '<sub>' + tyreAge(c) + '</sub><u' + ((c.tire || 0) > CFG.tire.cliff ? ' class="cl"' : '') + ' style="width:' + Math.round(20 * (1 - (c.tire || 0))) + 'px"></u></small><small class="s">' + (c.pitStops || '') + '</small>' : '') +          // audit 8 (lot B) : trait d'usure sous la gomme (vie restante), rouge passé la falaise
       '<small class="x ' + sc + '">' + st + '</small></div>';
   }
   /* qualifications, façon télé (Qualy.board, js/15zzy-qualifs.js) : la partie en cours (chrono, ligne d'élimination, tour lancé en cours ●,

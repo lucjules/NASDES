@@ -19,7 +19,7 @@ const laps = +arg('laps', 2), phys = +arg('phys', 0), seed = +arg('seed', 7), ma
       runs.push(await page.evaluate(([disc, tid, seed, laps, maxSec, phys]) => {
         const G = NASDES.Game, AI = NASDES.AI; G.profile.opt.phys = phys;
         G.raceDiscId = disc; G.trackOverride = tid; G.startRace(seed); G.race.laps = laps;
-        AI.make(G.player, G.rng, 0, false); const auto = (c, d) => AI.control(c, d, G); G.player.ctrl = auto; G.playerCtrl = auto;
+        AI.make(G.player, G.rng, 0, false); const auto = (c, d) => { if (!c.ai) AI.make(c, G.rng, 0, false); return AI.control(c, d, G); }; G.player.ctrl = auto; G.playerCtrl = auto;          // sortie des stands : le jeu rend la main au joueur (ai = null), on la reprend
         const dt = 1 / 60, trace = []; let i = 0;
         for (; i < maxSec * 60; i++) {
           G.update(dt);

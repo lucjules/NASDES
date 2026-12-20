@@ -151,6 +151,7 @@ const SETTINGS = [
   { key: 'dmg', g: 'race', label: 'Dégâts', hint: 'Réalisme des chocs', opts: ['Arcade', 'Réalistes', 'Extrêmes'] },
   { key: 'coach', g: 'race', only: 'career', label: 'Adaptation automatique', hint: 'Les adversaires se durcissent ou s\'assouplissent un peu selon tes résultats (± 2 % max)', opts: ['Non', 'Oui'] },
   { key: 'assist', g: 'assist', label: 'Aide à la conduite', hint: 'Légère : garde ton couloir quand tu lâches la direction, coupe le gaz avant un mur · Forte : quasi automatique · Les deux réduisent tes dégâts juste après le départ', opts: ['Aucune', 'Légère', 'Forte'] },
+  { key: 'esp', g: 'assist', label: 'Aide de stabilité', hint: 'Moyenne : la voiture décroche moins tôt et le gaz est réduit en glissade · Complète : le tête-à-queue devient rare · Sans : la voiture glisse quand on lui en demande trop · Sans effet en drift, sur terre et en rallycross', opts: ['Sans', 'Moyenne', 'Complète'] },
   { key: 'hint', g: 'assist', label: 'Conseils de pilotage', hint: 'Affiche LÂCHE / FREINE quand tu abordes un virage trop vite', opts: ['Non', 'Oui'] },
   { key: 'gearbox', g: 'assist', label: 'Boîte de vitesses', hint: 'Manuelle : F / Maj pour monter, V / Ctrl pour descendre (croix haut / bas à la manette, boutons + / − en tactile)', opts: ['Automatique', 'Manuelle'] },
   { key: 'sfx', g: 'view', label: 'Effets de vitesse', hint: 'Vibrations et traînées à haute vitesse', opts: ['Aucun', 'Légers', 'Forts'] },

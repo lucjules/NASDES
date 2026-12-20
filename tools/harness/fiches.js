@@ -89,7 +89,7 @@ const AID_TXT = { drs: 'aileron mobile', twoComp: 'deux gommes', hybrid: 'hybrid
         const N = NASDES, G = N.Game, AI = N.AI, D = DISC[d];
         try {
           G.raceDiscId = d; G.trackOverride = tid; G.player._autoOn = false; G.startRace(7);
-          G.player._autoOn = true; AI.make(G.player, G.rng, 0, false); const auto = (c, dt) => AI.control(c, dt, G); G.player.ctrl = auto; G.playerCtrl = auto;
+          G.player._autoOn = true; AI.make(G.player, G.rng, 0, false); const auto = (c, dt) => { if (!c.ai) AI.make(c, G.rng, 0, false); return AI.control(c, dt, G); }; G.player.ctrl = auto; G.playerCtrl = auto;          // sortie des stands : le jeu rend la main au joueur (ai = null), on la reprend
           Tele.want(G); const intro = Tele.intro ? Tele.intro.S.map((s) => s[2]) : null;          // avant-course télé, comme au lancement depuis le menu (beginRace)
           const lastShot = intro ? intro[intro.length - 1] : '';          // plans de l'avant-course télé (15zzh-tele.js), lus dans le jeu
           if (Tele.on) Tele.skip();

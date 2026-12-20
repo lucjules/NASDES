@@ -16,7 +16,9 @@ const Radio = (() => {
     blue: ['Drapeau bleu : laisse passer {n}.'],
     pitWin: ['Fenêtre d\'arrêt ouverte : on vise le tour {l}, en {c}.'],
     boxNow: ['Box, box ! Rentre aux stands à la fin de ce tour.'],
-    tyreHot: ['Les pneus surchauffent ({t} °C) : ménage-les en sortie de virage.']
+    tyreHot: ['Les pneus surchauffent ({t} °C) : ménage-les en sortie de virage.'],
+    tyreCliff: ['Pneus à {w} % : la falaise arrive dans {n} tour(s), ensuite ils lâchent.', 'Les pneus approchent de la falaise ({w} %) : encore {n} tour(s) de bon.'],
+    tyreGone: ['Les pneus sont passés de la falaise : tu perds du temps à chaque tour. Rentre dès que possible.']
   });
   const QUESTIONS = [
     { k: 'qGap', label: 'Écart devant et derrière' }, { k: 'qTyres', label: 'État des pneus' }, { k: 'qWeather', label: 'Météo à venir' },
@@ -25,7 +27,7 @@ const Radio = (() => {
   const LEVELS = ['Silencieux', 'Essentiel', 'Complet'];
   const OVL = 5.0, LAT0 = 1.5, LAT1 = 5.4;            // chevauchement : moins d'une longueur de voiture, à côté (pas devant ni derrière)
   let S = null, gapEach = false, answer = '';
-  const fresh = () => ({ cs: Chatter.state, k: '', kT: 0, said: '', sayT: {}, clrT: 0, wreck: new Map(), blueT: -99, plan: null, planStops: 0, winFor: null, boxFor: null, hotT: 0, hot: false, hotSaid: -99, lap: 0, mate: null, mateAh: null, mateT: -99 });
+  const fresh = () => ({ cs: Chatter.state, k: '', kT: 0, said: '', sayT: {}, clrT: 0, wreck: new Map(), blueT: -99, plan: null, planStops: 0, winFor: null, boxFor: null, hotT: 0, hot: false, hotSaid: -99, cliffFor: -1, goneFor: -1, lap: 0, mate: null, mateAh: null, mateT: -99 });
   const lapOk = (c) => (c && isFinite(c.lastLap) && c.lastLap > 0 && c.lastLap < 1e5 ? c.lastLap : 0);
   const lapT = (G, c) => lapOk(c) || lapRef(Track.def, G.curDisc);
   const vRef = (G, c) => Track.total / lapT(G, c);
@@ -101,6 +103,12 @@ const Radio = (() => {
       if (S.hotT > 3 && !S.hot && S.t - S.hotSaid > 60) { S.hot = true; S.hotSaid = S.t; Chatter.radio('tyreHot', { t: Math.round(p.tt) }, 2, { ttl: 8, still: () => p.tt > top + 10, fact: { top } }); }
       else if (S.hot && p.tt < top + 6) S.hot = false;
     }
+    // audit 8 (lot B) : la falaise d'usure (CFG.tire.cliff) annoncée un ou deux tours avant, puis quand les pneus l'ont passée (pas au dernier tour)
+    if (!p.pit && !p.finished && p.comp !== 3 && R.laps - p.lapNo >= 1) {
+      const K = CFG.tire, w = p.tire || 0, wl = Strat.wl(p, p.comp), n = wl > 0 ? Math.max(1, Math.round((K.cliff - w) / wl)) : 0;
+      if (S.cliffFor !== p.pitStops && wl > 0 && w < K.cliff && w > K.cliff - 1.6 * wl && R.laps - p.lapNo > n) { S.cliffFor = p.pitStops; Chatter.radio('tyreCliff', { w: Math.round(w * 100), n }, 2, { ttl: 12, still: () => !p.pit && (p.tire || 0) < K.cliff, fact: { w } }); }
+      if (S.goneFor !== p.pitStops && w > K.cliff + 0.06 && R.laps - p.lapNo >= 2) { S.goneFor = p.pitStops; Chatter.radio('tyreGone', null, 2, { ttl: 10, still: () => !p.pit, fact: { w } }); }
+    }
     // audit 8 (lot A3) : duel avec ton coéquipier (même écurie, c.tm) : il te passe, ou tu le passes
     if (p.tm >= 0 && R.state === 'green' && G.time - R.greenTime > 20 && !p.out && !p.finished) {
       if (!S.mate || S.mate.tm !== p.tm || S.mate.absent) S.mate = G.cars.find((c) => c !== p && !c.absent && c.tm === p.tm) || null;
@@ -132,7 +140,7 @@ const Radio = (() => {
       const w = p.tire || 0, n = Math.max(0, (p.lapNo || 1) - Math.max(1, p.lastPitLap || 1));
       let t = T('Pneus ({c}), {n} tour(s) : {w} % d\'usure.', { c: compName(p.comp), n, w: Math.round(w * 100) });
       if (Phys.temp) t += ' ' + T('Cœur à {t} °C, idéal {o} °C.', { t: Math.round(p.tt || 0), o: (COMP[p.comp] || COMP[1]).topt });
-      t += ' ' + T(w > 0.7 ? 'Il faut s\'arrêter bientôt.' : w > 0.45 ? 'Ils tiendront encore quelques tours.' : 'Ils sont en bon état.');
+      t += ' ' + T(w > CFG.tire.cliff ? 'Ils ont passé la falaise : rentre vite.' : w > CFG.tire.cliff - 0.12 ? 'La falaise approche : il faut s\'arrêter bientôt.' : w > 0.35 ? 'Ils tiendront encore quelques tours.' : 'Ils sont en bon état.');          // lot B : la falaise d'usure
       return { t, fact: { w } };
     }
     if (k === 'qWeather') {

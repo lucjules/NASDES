@@ -907,13 +907,159 @@ dépend de la course de la voiture qui triche, celle en tête à 10 s) ; le « r
 - Formats d'un tour (ovales, terre) : les IA ne roulent pas, leurs tours tombent au fil de la manche depuis le modèle.
 - Karting : les petits frottements contre les pneus des épingles restent un peu plus nombreux qu'en A3 (17,7 par course contre 13,8, à 3 à 6 m/s, en suivant le bord dans l'épingle).
 
+### Lot B · Pneus et glisse (§ 2.4, § 2.5)
+
+**Avant** (mesures du § 2.4 et du § 2.5) :
+- Tendres neuves 0,39 s plus rapides que les moyennes en Arcade (1 %), 0,21 s en Simulation (0,55 %). Usure linéaire sans falaise : au
+  5e tour, les tendres (39,68 s) étaient déjà plus lentes que les dures (39,14 s). En Simulation, les trois gommes chauffaient à
+  106-110 °C, loin de la plage des tendres (88 °C).
+- Au plein braquage, une monoplace dérivait de 17 à 19° à 79 km/h, et de plus de 6° en 1,2 s. La rotation visée était plafonnée à
+  1,1 × l'adhérence, sans aide de stabilité.
+
+**Ce qui a changé, côté pneus** :
+- **Gommes plus écartées** (`js/04b-phys.js`, `COMP`) :
+  - adhérence : tendres 1,04 → 1,06, dures 0,97 → 0,96 ;
+  - usure : tendres 1,4 → 1,6, dures 0,72 → 0,70 ;
+  - durées visées : 1 : 1,6 : 2,3.
+- **La falaise** (`tireWearGrip`, réglages dans `CFG.tire`) :
+  - la gomme ne perd que 6 % par 100 % d'usure jusqu'à 70 % (−4 %), puis 16 % de plus entre 70 et 100 % ;
+  - à 100 %, l'adhérence est la même qu'avant (0,78) ;
+  - avant : `1 − 0,22 × usure^1,2`, une pente régulière (−11 % à mi-usure).
+  - Le freinage suit la même courbe.
+- **Une chauffe propre à chaque gomme** :
+  - masse thermique (`tm`) : les tendres sont chaudes en un tour, les dures en deux ou trois ;
+  - chaleur produite (`hk`) ;
+  - largeur de la plage, côté froid et côté chaud (`cw` / `hw`) : tendres 24 / 18 °C, moyennes 28 / 24, dures 32 / 32 ; avant,
+    28 °C des deux côtés pour toutes. Les tendres sortent donc vite de leur plage quand on les fait glisser.
+  - Température idéale : 101 °C pour les trois gommes sèches (avant 88 / 95 / 102). La chauffe en virage passe de 6 à 5 : c'est elle
+    qui menait tout le monde à 106-110 °C.
+- **Mode Réaliste** (`js/15zr-physique2.js`) : il ajoutait sa propre falaise (−22 %) par-dessus l'usure normale, soit 0,61 d'adhérence
+  à 100 %. La falaise vaut maintenant pour tous les modes : 0,78 à 100 %, partout. Réaliste garde une plage plus étroite (côté froid
+  × 0,7, côté chaud × 1,05 de celle de la gomme), au lieu de 20 / 30 °C pour toutes.
+- **Stratégie** (`js/15zj-strategie.js`) : l'usure maximale d'un train passe de 0,86 à 0,78. Les IA et les plans d'arrêt s'arrêtent
+  avant la falaise.
+- **L'effet se voit et s'entend** :
+  - sur la tour de classement, une barre sous la lettre de la gomme montre ce qui reste ; elle passe au rouge après la falaise ;
+  - l'ingénieur prévient un ou deux tours avant (« Pneus à 64 % : la falaise arrive dans 1 tour(s), ensuite ils lâchent. »), puis
+    une fois la falaise passée (« Rentre dès que possible. »), sauf dans le dernier tour ;
+  - la question « Et les pneus ? » parle de la falaise. Les phrases sont aussi en anglais.
+
+**Ce qui a changé, côté glisse** :
+- **Une fenêtre de stabilité par catégorie** (`js/05c-bodies.js`, `STAB_OF` ; appliquée dans `stepCar`) :
+  - au-delà d'un angle de dérive, le plafond de rotation descend de 1,1 × l'adhérence à 0,95-0,98 × ;
+  - le braquage en trop élargit alors la trajectoire (sous-virage) au lieu de faire partir l'arrière ;
+  - seule la rotation qui creuse la dérive est freinée : contre-braquer reste libre.
+
+  Fenêtres par catégorie (début, plein effet, plafond) :
+
+  | Catégorie | Début | Plein effet | Plafond |
+  |---|---|---|---|
+  | Monoplaces (Grand Prix, Formule régionale, Indy, électrique), hypercars | 1,5° | 4° | 0,95 |
+  | Prototypes | 1,8° | 4,5° | 0,95 |
+  | GT | 2° | 5° | 0,96 |
+  | Stock-cars, camions | 2,5° | 6° | 0,97 |
+  | Late models, modifieds | 3° | 7° | 0,97 |
+  | Legends, anciennes | 3,5° | 8° | 0,98 |
+
+  Pas de fenêtre pour le drift, la terre, le rallycross, les sprint cars, les midgets, le derby, les tondeuses, les monster trucks,
+  ni sur toute piste de terre : on y glisse exprès. Le karting reste libre.
+- **Aide de stabilité**, nouveau réglage de Assistances (« Sans · Moyenne · Complète », Moyenne par défaut, aussi pour les sauvegardes
+  existantes) :
+  - une fenêtre plus serrée pour toi : Moyenne de 1,2 à 3,5°, plafond 0,95 ; Complète de 0,8 à 2,5°, plafond 0,93 ;
+  - au-delà de la fenêtre, les gaz sont réduits, de 45 % au plus (Moyenne) ou de 80 % (Complète) ;
+  - sans effet en drift, sur terre et en rallycross.
+- Pas d'antipatinage à part : le modèle ne fait pas patiner les roues arrière à l'accélération. Dans une glisse, c'est la coupure des gaz
+  de l'aide de stabilité qui en tient lieu.
+- Le braquage au clavier diminuait déjà avec la vitesse : rien à changer.
+
+**Mesuré après** (`pneus.js`, Grand Prix aux Collines, 10 tours par gomme, usure × 1) :
+
+| Arcade | 1er tour | 5e tour | 10e tour | Falaise | Simulation : température |
+|---|---|---|---|---|---|
+| Tendres | 36,90 | 39,54 | 39,74 | 4e-5e tour | 100-103 °C |
+| Moyennes | 37,51 | 37,91 | 40,50 | 7e tour | 100-103 °C |
+| Dures | 37,99 | 38,27 | 40,27 | 9e-10e tour | 97-102 °C |
+
+- Écart neuf entre tendres et moyennes : **0,61 s en Arcade** (1,63 %, avant 0,39 s) et **0,39 s en Simulation** (1,03 %, avant
+  0,21 s). Entre moyennes et dures : 0,48 s et 0,40 s.
+- Chaque gomme garde son avance jusqu'à sa falaise : au 5e tour, les moyennes sont devant les dures (37,91 contre 38,27 ; avant,
+  39,29 contre 39,14). Durées : 1 : 1,6 : 2,25.
+- Stock-car sur l'ovale (Simulation) : 96-101 °C, contre 108 °C avant.
+
+**Glisse** (`glisse.js --esp=0,1,2`, dérive maximale au plein braquage) :
+
+| Catégorie | 79 km/h | 144 km/h | 234 km/h | Avant (79 / 144 / 234) |
+|---|---|---|---|---|
+| Grand Prix | 3,3° | 3,1° | 3,1° | 18,9 / 13,0 / 10,3° |
+| Indy | 3,2° | 3,1° | 3,0° | 17,3 / 11,1 / 8,1° |
+| Formule électrique | 3,3° | 3,1° | 3,0° | 18,1 / 11,5 / 8,0° |
+| GT | 4,0° | 3,9° | 3,9° | 16,3 / 9,9 / 6,7° |
+| Stock-car | 4,9° | 4,9° | 4,5° | 14,3 / 8,3 / 5,4° |
+| Karting (sans aide) | 20,4° | 13,9° | 9,3° | — |
+
+- Avec l'aide Moyenne : 2,6 à 2,9° dans toutes les catégories, karting compris. Avec l'aide Complète : 1,7 à 2,0°.
+- But du § 2.5 atteint : moins de 6° pour une monoplace, sans aide. L'adhérence latérale reste entière (Grand Prix à 144 km/h :
+  41,9 m/s² sans aide, 41,5 avec l'aide Complète) ; la voiture perd moins de vitesse dans le virage.
+
+**Courses** (`ai-bench.js`, mêmes 6 graines et 5 courses qu'en A1) :
+
+| Moyennes par course | A4 | B (graines 777 à 505) | A4, 12 autres graines | B, 12 autres graines |
+|---|---|---|---|---|
+| Contacts (≥ 10 m/s), dont durs | 2,6 (0,5) | 4,2 (0,7) | 2,3 (0,5) | 1,6 (0,3) |
+| Chocs contre le mur | 5,2 | 6,2 | 2,7 | 1,3 |
+| Hors piste (s) | 2 | 3 | 2 | 1 |
+| Dépassements | 117 | 120 | 151 | 156 |
+| Talent / place (ρ) | 0,73 | 0,65 | 0,68 | 0,69 |
+
+- Sur les 6 graines habituelles, le stock-car passe de 4,0 à 8,0 contacts et de 4,3 à 11,2 chocs contre le mur, et le GT de 1,0 à 3,8
+  contacts.
+- J'ai d'abord cherché un coupable en retirant une à une les nouveautés (stock-car et GT, mêmes graines) :
+  - sans la fenêtre de stabilité : 8,5 contacts et 11,3 chocs ;
+  - avec les anciennes adhérences des gommes : 4,8 et 7,0 ;
+  - avec l'ancienne courbe d'usure : 4,3 et 8,3.
+
+  Chaque retouche déplace les chiffres, sans qu'aucune ne ramène le tout.
+- Sur 12 autres graines (11 à 22, stock-car et GT), avant et après le lot, le lot B fait mieux ou pareil :
+  - stock-car : 1,6 → 1,8 contacts, 4,1 → 2,3 chocs, ρ 0,58 → 0,61 ;
+  - GT : 3,1 → 1,3 contacts, 1,3 → 0,3 chocs, ρ 0,78 → 0,78.
+
+  L'écart venait du hasard de ces six courses : en stock-car, ρ va de −0,21 à 0,62 d'une graine à l'autre.
+- Tours seuls de l'IA (`ia-trace.js`) inchangés : Grand Prix routier 37,50 s, Vallon 33,32 s, ville 28,70 s, GT 45,48 s, karting
+  37,53 s, stock-car 31,60 s.
+- `strategie.js` : mêmes arrêts (19, 21 et 21), mêmes plans.
+- Sur 20 tours (Grand Prix routier et stock-car), aucune IA ne dépasse la falaise : 0,66 d'usure au plus. En course rapide, l'usure
+  est réglée sur la longueur de la course.
+
+**Trouvé en route** :
+- La chauffe de la Simulation ne dépendait pas de la gomme : les trois montaient à 106-110 °C, et les tendres y perdaient la moitié de
+  leur avance. C'est corrigé.
+- Le mode Réaliste comptait la falaise deux fois.
+- `races.js`, `determinism.js` et `fiches.js` plantaient quand la voiture du joueur, au pilote automatique, s'arrêtait au stand (pour
+  réparer après un accrochage, ici en stock-car sur l'ovale court) : à la sortie des stands, le jeu rend le volant au joueur. Les autres
+  bancs reprenaient déjà la main ; ces trois-là aussi maintenant.
+- Les six graines de `ai-bench.js` suffisent pour les monoplaces, pas pour le stock-car : vérifier sur d'autres graines avant de
+  conclure.
+
+Les bancs existants passent :
+- `races.js` (80 courses, 0 erreur, 0 course inachevée), `determinism.js`, `strategie.js`, `reglages.js` (avec le nouveau réglage) ;
+- `real-bench.js`, `mfd.js`, `radio.js`, `ui.js --lang=en`, `nav.js`, `sauvegarde.js`, `save-migration.js`, `volant.js`.
+
+`anti-triche.js` garde les deux mêmes échecs qu'en A4, pour le lot E : l'accélération ×2,5 en GT n'est pas vue, et le « ralenti fait
+main » est neutralisé sans être sanctionné.
+
+**Limites** :
+- Le karting n'a pas de fenêtre propre : sans aide, il dérive de 20° au plein braquage à 79 km/h. L'aide Moyenne, par défaut, le tient
+  à 3°.
+- Pas d'antipatinage séparé (voir plus haut).
+- La falaise ne se voit qu'en course longue ou avec l'usure × 2 : en course rapide, l'usure est réglée pour que les pneus tiennent.
+
 ## Annexe : relancer les mesures
 
 ```
 node tools/harness/ai-bench.js --pairs=gp:road,gp:vallon,indy:inter --levels=50,100 --skip=det
 node tools/audit/ia-trace.js --pairs=gp:road,gp:vallon,gp:city,gt:road --level=100
 node tools/audit/pneus.js --pair=gp:road --laps=10 --phys=0,1
-node tools/audit/glisse.js --discs=gp:road,indy:inter,fe:city,gt:road,stock:inter,kart:kart1 --v=22,40,65
+node tools/audit/glisse.js --discs=gp:road,indy:inter,fe:city,gt:road,stock:inter,kart:kart1 --v=22,40,65 --esp=0,1,2
 node tools/audit/virages.js --disc=gp --v=1
 node tools/audit/penal.js --pairs=gp:road,gt:road,stock:inter,indy:inter,kart:kart1 --sec=240 --seeds=1,2
 node tools/audit/voitures.js --pairs=gp:road,stock:inter,gt:road,indy:inter

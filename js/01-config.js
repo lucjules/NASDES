@@ -59,7 +59,7 @@ const CFG = {
       crew: { base: 1200, grow: 1.6, stop: 0.4, perPct: 0.012, repair: 0.08 } // équipe des stands, par niveau : arrêt plus court (s, et s par % de dégâts), réparations moins chères
     }
   },
-  tire: { rate: 0.003, base: 0.35, gripLoss: 0.22, exp: 1.2 },   // usure/s = rate·(base + charge latérale^1,5 + freinage) ; perte d'adhérence = gripLoss·usure^exp
+  tire: { rate: 0.003, base: 0.35, gripLoss: 0.06, cliff: 0.7, cliffLoss: 0.16 },   // usure/s = rate·(base + charge latérale^1,5 + freinage) ; perte d'adhérence : tireWearGrip (04b-phys.js), pente douce puis falaise
   /* mode CARRIÈRE : saisons de 12 manches (`races`), 3 divisions (`divs`), classement aux points, contrat de saison, rival.
      Chaque manche se court sur un vrai circuit de la catégorie (voir Career.venues) ; la durée, la lumière et les conditions changent d'une manche à l'autre. */
   career: {

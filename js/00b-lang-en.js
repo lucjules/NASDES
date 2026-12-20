@@ -2287,3 +2287,15 @@ Object.assign(I18N.en, {
   'Tu passes {n}, ton coéquipier. Bien joué !': 'You pass {n}, your teammate. Well done!',
   'Devant {n} ! Le duel interne est pour toi pour l\'instant.': 'Ahead of {n}! The team duel is yours for now.'
 });
+/* audit 8 (lot B) : aide de stabilité, falaise d'usure des pneus */
+Object.assign(I18N.en, {
+  'Aide de stabilité': 'Stability assist',
+  'Moyenne : la voiture décroche moins tôt et le gaz est réduit en glissade · Complète : le tête-à-queue devient rare · Sans : la voiture glisse quand on lui en demande trop · Sans effet en drift, sur terre et en rallycross': 'Medium: the car lets go later and the throttle is eased in a slide · Full: spins become rare · Off: the car slides when you ask too much of it · No effect in drift, on dirt or in rallycross',
+  'Sans': 'Off',
+  'Complète': 'Full',
+  'Pneus à {w} % : la falaise arrive dans {n} tour(s), ensuite ils lâchent.': 'Tyres at {w}%: the cliff is {n} lap(s) away, then they let go.',
+  'Les pneus approchent de la falaise ({w} %) : encore {n} tour(s) de bon.': 'Tyres are nearing the cliff ({w}%): {n} good lap(s) left.',
+  'Les pneus sont passés de la falaise : tu perds du temps à chaque tour. Rentre dès que possible.': 'The tyres are past the cliff: you are losing time every lap. Box as soon as you can.',
+  'Ils ont passé la falaise : rentre vite.': 'They are past the cliff: box soon.',
+  'La falaise approche : il faut s\'arrêter bientôt.': 'The cliff is coming: you need to pit soon.'
+});

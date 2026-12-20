@@ -22,10 +22,18 @@ const US_SERIES = new Set(['stock', 'truck', 'retro', 'late', 'legends', 'smod',
 
 /* appui aérodynamique par discipline (audit 6) : 0 = aucun ; les monoplaces et prototypes en ont beaucoup (voir aeroF, 05-car.js) */
 const AERO_OF = { gp: 0.45, hyper: 0.4, proto: 0.32, indy: 0.3, sprint: 0.2, fe: 0.18, gt: 0.15, smod: 0.12, dirt: 0.08, stock: 0.06, truck: 0.04, late: 0.04, midget: 0.04, rx: 0.04, drift: 0.03 };
+/* seuil de décrochage par discipline (audit 8, lot B) : [b0, b1, cl], dérive en degrés. En survirage, au-delà de b0 la rotation visée n'est plus
+   plafonnée à 1,1 × l'adhérence : le plafond descend vers cl × l'adhérence (atteint à b1), le braquage en trop élargit la trajectoire
+   (sous-virage) au lieu de faire partir l'arrière. Voitures à appui : fenêtre étroite ; GT, ovales, anciennes : de plus en plus large ;
+   rien pour le karting (glisse propre au kart, 15zo-karting.js). Le drift, la terre, le rallycross, les sprint cars, les midgets et les
+   engins de foire glissent exprès : l'aide de stabilité du joueur ne s'y applique pas (SLIDE_DISC). Voir stepCar (05-car.js). */
+const STAB_OF = { gp: [1.5, 4, 0.95], freg: [1.5, 4, 0.95], indy: [1.5, 4, 0.95], fe: [1.5, 4, 0.95], hyper: [1.5, 4, 0.95], proto: [1.8, 4.5, 0.95], gt: [2, 5, 0.96],
+  stock: [2.5, 6, 0.97], truck: [2.5, 6, 0.97], late: [3, 7, 0.97], smod: [3, 7, 0.97], legends: [3.5, 8, 0.98], retro: [3.5, 8, 0.98] };
+const SLIDE_DISC = new Set(['drift', 'dirt', 'rx', 'sprint', 'midget', 'derby', 'mower', 'monster']);
 /* applique la discipline aux caractéristiques d'une voiture (après le calcul de base) */
 function applyDiscipline(car, d) {
   const k = (d || DISCIPLINES[0]).k, P = car.P, dirt = Track.def && Track.def.surface === 'dirt';
-  P.aero = AERO_OF[(d || DISCIPLINES[0]).id] || 0;
+  P.aero = AERO_OF[(d || DISCIPLINES[0]).id] || 0; P.stab = STAB_OF[(d || DISCIPLINES[0]).id] || null; P.slide = SLIDE_DISC.has((d || DISCIPLINES[0]).id);
   P.vMax *= k.vMax; P.accel *= k.accel; P.grip *= k.grip * (dirt && k.dirt ? k.dirt : 1); P.brake *= k.brake; P.wear *= k.wear; P.draftK = (P.draftK || 1) * k.draft;
   setVehDim(car, (d || DISCIPLINES[0]).body); car.mass = Math.max(car.minMass, (car.mass || CFG.car.mass) + k.mass); car.inertia = carInertia(car);         // taille et poids réels du véhicule
 }

@@ -29,7 +29,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:var(--ui
 #tower .row small{font-size:10px;flex:none}
 #tower .row .d{width:20px;font-size:9px;text-align:center}#tower .row .d.up{color:#38e07b}#tower .row .d.dn{color:#ff6b6b}
 #tower .row .n{width:16px;text-align:right;opacity:.6}
-#tower .row .y{width:22px;text-align:left;font-weight:900}#tower .row .y sub{font-size:8px;vertical-align:baseline;opacity:.8;margin-left:1px}
+#tower .row .y{width:22px;text-align:left;font-weight:900;position:relative}#tower .row .y u{position:absolute;left:0;bottom:0;height:2px;border-radius:1px;background:currentColor;opacity:.7}#tower .row .y u.cl{background:#ff4d4d;opacity:1}#tower .row .y sub{font-size:8px;vertical-align:baseline;opacity:.8;margin-left:1px}
 #tower .row .s{width:9px;text-align:center;opacity:.7}
 #tower .row .x{min-width:12px;font-size:9px;letter-spacing:.04em;text-align:center}
 #tower .row .x.pit{background:#2a6fdb;border-radius:3px;padding:0 3px}#tower .row .x.pen{color:#ffd23f}#tower .row .x.fl{color:#c77dff}#tower .row .x.ab{opacity:.8}

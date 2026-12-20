@@ -212,6 +212,9 @@ const _perf = { vMax: 0, accel: 0, grip: 0, brake: 0 };
 /* appui aérodynamique (audit 6) : pour les voitures à ailerons, l'adhérence (virage et freinage) grandit avec le carré de la vitesse ;
    neutre vers 145 km/h, plus faible dans les virages lents. a = coefficient de la discipline (AERO_OF, 05c-bodies.js) */
 const AERO_REF = 0.33;
+const TIRE_HEAT = 5;          // lot B : chaleur des pneus en virage (voir stepCar, température ; avant 6)
+/* aide de stabilité du joueur (réglage « esp », lot B) : 1 moyenne, 2 complète ; même forme que STAB_OF ; sans effet sur SLIDE_DISC. Le gaz est aussi réduit en glissade (Assist.apply) */
+const ESP_LV = [null, [1.2, 3.5, 0.95], [0.8, 2.5, 0.93]];
 function aeroF(a, v) { if (!a) return 1; const x = Math.min(Math.abs(v), 91) / 70; return 1 + a * (x * x - AERO_REF); }
 /* vitesse de passage d'un virage de rayon r : adhérence g0 (hors appui) × marge kk ; avec appui, l'adhérence dépend de la vitesse elle-même */
 function cornerSpeed(kk, g0, a, r) {
@@ -244,7 +247,7 @@ function carPerf(car, out) {
   const dK = P.draftK || 1;
   out.vMax = P.vMax * clamp(1 - 0.24 * eng - 0.05 * aero - 0.05 * fl - 0.04 * sd - 0.12 * tot, 0.4, 1) * (1 + PH.draftV * dk * dK);
   out.accel = P.accel * clamp(1 - 0.22 * gbx - 0.14 * eng - 0.10 * tot, 0.35, 1) * (1 + PH.draftA * dk) * (car.boostT > 0 ? 1 + (P.restartK || 0) : 1);
-  out.grip = P.grip * clamp(1 - 0.24 * sus - 0.08 * fl - 0.10 * sd - 0.05 * tot, 0.55, 1) * (1 - PH.draftGrip * dk) * (1 - CFG.tire.gripLoss * Math.pow(car.tire, CFG.tire.exp)) * Cond.grip;
+  out.grip = P.grip * clamp(1 - 0.24 * sus - 0.08 * fl - 0.10 * sd - 0.05 * tot, 0.55, 1) * (1 - PH.draftGrip * dk) * tireWearGrip(car.tire) * Cond.grip;
   out.brake = P.brake * clamp(1 - 0.25 * tot, 0.6, 1);
   // --- gommes, météo, réglages de la voiture, carburant, vent
   const v = Math.abs(car.vf), vr = Math.min(v / 70, 1.3), C = COMP[car.comp | 0] || COMP[1], S = car.S, K = Phys.setupK;
@@ -261,7 +264,7 @@ function carPerf(car, out) {
   }
   if (Phys.fuel) { const fm = car.fuel * FUEL.kg / 1500; vm *= 1 - 0.08 * fm; ac *= 1 - 0.9 * fm; br *= 1 - 0.6 * fm; g *= 1 - 0.35 * fm; }
   vm *= 1 - 0.0045 * Phys.windK * Weather.head(car);
-  out.grip *= g * Track.gripK; out.vMax *= vm; out.accel *= ac; out.brake *= br * clamp(gB * (Track.dirt ? 0.8 : Track.gripK) * Cond.grip * (1 - CFG.tire.gripLoss * Math.pow(car.tire, CFG.tire.exp)), 0.25, 1.5);      // le freinage suit l'adhérence : pluie, glace, terre, pneus froids ou usés (avant : seule la terre battue comptait). L'IA et les aides le savent
+  out.grip *= g * Track.gripK; out.vMax *= vm; out.accel *= ac; out.brake *= br * clamp(gB * (Track.dirt ? 0.8 : Track.gripK) * Cond.grip * tireWearGrip(car.tire), 0.25, 1.5);      // le freinage suit l'adhérence : pluie, glace, terre, pneus froids ou usés (avant : seule la terre battue comptait). L'IA et les aides le savent
   if (car.push || car.tail) out.vMax *= 1 + 0.028 * (car.push || 0) + 0.02 * Math.min(1, car.tail || 0);                                   // poussé par la voiture de derrière (poussette) : le duo va plus vite
   Mech.perf(car, out, vr); PU.perf(car, out);
   return out;
@@ -312,7 +315,12 @@ function stepCar(car, h) {
   const spS = car.touchT > 0 && thr > 0.2 && sp < 2 ? Math.max(sp, 1.6 * thr) : sp;
   const wGeom = spS * Math.tan(PH.maxSteer) / (car.wb || CFG.car.wheelbase) * (spS > sp ? 1 : Math.sign(vf));
   const S = car.S, KS = Phys.setupK, bal = (S ? S.bal * KS : 0) + (car.kBal || 0), bias = (S ? S.bias * KS : 0) + (car.kBias || 0), stiff = S ? S.stiff * KS : 0;      // kBal / kBias : propres au kart (15zo-karting.js)
-  const wCap = 1.1 * grip / Math.max(sp, 4) * (1 + 0.012 * bal) * (1 - 0.010 * Math.max(0, -bias) * brk);      // équilibre : sur-vireur = la voiture tourne plus volontiers
+  /* audit 8 (lot B) : seuil de décrochage de la discipline (P.stab, 05c-bodies.js) ou aide de stabilité du joueur (car.esp, la plus serrée des deux) :
+     rien sur la terre battue ; en survirage, au-delà de b0 degrés de dérive, le plafond de rotation descend de 1,1 × l'adhérence vers cl × l'adhérence (atteint à b1).
+     Avant, tout surplus de braquage devenait glisse : 19° de dérive au plein braquage pour un Grand Prix, quand l'IA ne passe jamais 1,5° */
+  const dz = Track.dirt, sA = dz ? null : car.P.stab, sE = car.esp && !car.P.slide && !dz ? ESP_LV[car.esp] : null, sb = sA && sE ? (sE[0] < sA[0] ? sE : sA) : sA || sE;
+  const capK = sb && car.w * vl < 0 && vf > 1 ? lerp(1.1, sb[2], smooth01((Math.atan2(Math.abs(vl), vf) * 57.3 - sb[0]) / (sb[1] - sb[0]))) : 1.1;
+  const wCap = capK * grip / Math.max(sp, 4) * (1 + 0.012 * bal) * (1 - 0.010 * Math.max(0, -bias) * brk);      // équilibre : sur-vireur = la voiture tourne plus volontiers
   const st = flip ? 0 : clamp(car.steer + car.pull, -1, 1);        // `pull` : la direction dérive après un choc
   const shaped = Math.sign(st) * Math.pow(Math.abs(st), 1.25);
   const wTarget = shaped * Math.min(Math.abs(wGeom), wCap) * (vf >= 0 ? 1 : -1);
@@ -348,8 +356,10 @@ function stepCar(car, h) {
     if (car.comp === 3 && Weather.wet < 0.3) wm *= 2.2;                                                       // pneus pluie sur le sec : ils fondent
     car.tire = Math.min(1, car.tire + CFG.tire.rate * RaceK.wear * (car.P.wear || 1) * Cond.wear * wm * (CFG.tire.base + Math.pow(load, 1.5) + 0.3 * brk) * h);
     if (Phys.temp) {                                                                                           // température : les virages et les freinages chauffent, l'air refroidit (plus quand c'est mouillé)
-      const heat = (6 * Math.pow(load, 1.5) + 2.5 * brk) * (S ? 1 + 0.04 * S.press * KS + 0.02 * S.camber * KS : 1), cool = (car.tt - Weather.tTrack) * 0.045 * (0.4 + 0.6 * Math.min(sp / 70, 1)) * (1 + 1.4 * Weather.wet);
-      car.tt = clamp(car.tt + (heat - cool) * h, 0, 160);
+      /* audit 8 (lot B) : moins de chaleur (avant 6 : 106 à 115 °C en Grand Prix comme en stock-car, loin au-dessus des tendres) ; une glissade
+         chauffe ; la gomme a sa chaleur (hk) et sa masse thermique (tm) */
+      const heat = C.hk * (TIRE_HEAT * Math.pow(load, 1.5) + 2.1 * brk + 7 * sl) * (S ? 1 + 0.04 * S.press * KS + 0.02 * S.camber * KS : 1), cool = (car.tt - Weather.tTrack) * 0.045 * (0.4 + 0.6 * Math.min(sp / 70, 1)) * (1 + 1.4 * Weather.wet);
+      car.tt = clamp(car.tt + (heat - cool) / (C.tm || 1) * h, 0, 160);
     }
   }
   collideWalls(car);
