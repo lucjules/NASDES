@@ -39,7 +39,7 @@ Object.assign(TRACKS, {
   },
   road: {       // circuit routier : virage 1 serré, enchaînement rapide, chicane, épingle
     id: 'road', name: 'Circuit routier', width: 18, bankDeg: 0, bankRamp: 1, apron: 5, apronOuter: 5, wallGap: 6, infield: 30, lapEst: 59.6, speedGoal: 62,
-    segs: [['S', 600], ['A', 90, 50, 0], ['S', 300], ['A', -35, 110, 0], ['A', 35, 110, 0], ['S', 200], ['A', 90, 70, 0], ['S', 378.373], ['A', -40, 55, 0], ['A', 80, 55, 0], ['A', -40, 55, 0], ['S', 150], ['A', 90, 40, 0], ['S', 616.187], ['A', 90, 90, 0]]
+    segs: [['S', 600], ['A', 90, 50, 0], ['S', 300], ['A', -35, 110, 0], ['A', 35, 110, 0], ['S', 70], ['A', 90, 200, 0], ['S', 248.373], ['A', -40, 55, 0], ['A', 80, 55, 0], ['A', -40, 55, 0], ['S', 150], ['A', 90, 40, 0], ['S', 616.187], ['A', 90, 90, 0]]          // audit 8, lot C : le virage 6 passe de 70 à 200 m de rayon (même sommet, lignes droites voisines raccourcies : tools/audit/elargir.js)
   }
 });
 const TRACK_ORDER = ['short', 'inter', 'super', 'roval', 'dirt', 'tri', 'eight', 'road'];
@@ -56,29 +56,158 @@ const Track = (() => {
     return { count, gap, stall0, entryS, laneStart: entryS + ramp, laneEnd: stall0 + (count - 1) * gap + 20, exitS, endS: exitS + 68, takeS: -(half + Math.PI * R1 * 0.48) };
   }
 
-  function configure(d) {
-    def = d; const W = d.width; HW = W / 2; bankMax = d.bankDeg * Math.PI / 180; bankRamp = d.bankRamp;
-    // construction des segments à partir de (0,0), cap est ; recentrage ensuite
-    segs = []; let x = 0, z = 0, th = Math.PI / 2, u = 0, R1 = 0;
-    for (const sd of d.segs) {
-      if (sd[0] === 'S') { segs.push({ t: 'S', len: sd[1], u0: u, x0: x, z0: z, th0: th, d: 0, R: Infinity, banked: false }); x += Math.sin(th) * sd[1]; z += Math.cos(th) * sd[1]; u += sd[1]; }
+  /* audit 8 (lot C) : raccordements progressifs. Sur un vrai circuit, la courbure monte peu à peu (courbe de raccordement, ou clothoïde) :
+     sur 20 m environ pour une épingle, 60 à 80 m pour une courbe rapide. Avant, chaque virage était un arc de cercle posé au bout d'une ligne
+     droite : le rayon était atteint d'un coup, et le volant devait passer de 0 au braquage du virage en un mètre. Ici, chaque saut de
+     courbure (ligne droite → virage, virage → virage) devient une rampe linéaire centrée sur la jonction ; les rampes voisines s'ajoutent
+     (dans un S serré, la courbure passe d'un côté à l'autre d'un seul trait), ce qui garde exactement l'angle de chaque virage. Le profil
+     est découpé en petits arcs (de 1,5 à 5 m ; entre deux arcs voisins, pas plus d'écart de courbure qu'un rayon de 400 m quand la
+     place le permet). Une ligne droite trop courte
+     pour séparer deux rampes fait partie du virage. Le groupe de virages entre deux vraies lignes droites est ensuite agrandi ou réduit
+     d'un rien (rayons × f) et ces deux lignes droites raccourcies (A, B) pour retomber exactement sur elles : le circuit reste fermé et garde
+     sa forme, à 1 ou 2 m près. Restent tels quels : les virages relevés (ovales) et les tracés marqués noEase.
+     Track.ease = false coupe tout (bancs : comparer avant / après). */
+  const EASE = { on: true, step: 5, minStep: 1.5, dkStep: 1 / 400 };
+  const easeLen = (dk) => (Math.abs(dk) < 1 / 3000 ? 0 : clamp(8 + 0.45 / Math.abs(dk), 12, 80));
+  const segLenOf = (q) => (q[0] === 'S' ? q[1] : Math.abs(q[1]) * Math.PI / 180 * q[2]);
+  const kOf = (q) => (q[0] === 'S' ? 0 : (q[1] >= 0 ? 1 : -1) / q[2]);
+  /* renvoie { list, a0, eased } : la liste construite, et de combien le début de la ligne droite des stands a reculé (sa rampe d'arrivée) */
+  function easeSegs(d) {
+    const src = d.segs, n = src.length, ident = { list: src, a0: 0, eased: false };
+    if (!EASE.on || d.noEase || n < 3 || src[0][0] !== 'S') return ident;
+    /* vraies lignes droites : la ligne des stands, et celles assez longues pour séparer les rampes de leurs deux bouts */
+    const isS = (i) => src[i][0] === 'S', K = src.map(kOf), sIdx = [];
+    for (let i = 0; i < n; i++) {
+      if (!isS(i)) continue;
+      const kp = K[(i + n - 1) % n], kn = K[(i + 1) % n];
+      if (i === 0 || src[i][1] >= 0.5 * (easeLen(kp) + easeLen(kn))) sIdx.push(i);
+    }
+    const len = src.map(segLenOf), trimS = new Array(n).fill(0), trimE = new Array(n).fill(0), repl = new Array(n).fill(null);
+    for (let m = 0; m < sIdx.length; m++) {
+      const ia = sIdx[m], ib = sIdx[(m + 1) % sIdx.length], ps = [];
+      for (let i = (ia + 1) % n; i !== ib; i = (i + 1) % n) ps.push(i);
+      if (!ps.some((i) => !isS(i)) || ps.some((i) => src[i][3])) continue;          // pas de virage, ou virage relevé (ovales) : on n'y touche pas
+      const g = easeGroup(ps.map((i) => src[i]), len[ia], len[ib]);
+      if (!g) continue;
+      trimE[ia] += g.A; trimS[ib] += g.B; repl[ps[0]] = { el: g.el, ps };
+    }
+    if (!repl.some(Boolean)) return ident;
+    for (const i of sIdx) { const L = len[i] - trimS[i] - trimE[i]; if (L < Math.max(4, 0.1 * len[i])) return ident; }          // une ligne droite mangée : on renonce (sécurité)
+    const list = [], skip = new Set(), inS = new Set(sIdx);
+    for (let i = 0; i < n; i++) {
+      if (inS.has(i)) { list.push(['S', len[i] - trimS[i] - trimE[i]]); continue; }
+      if (repl[i]) { list.push(...repl[i].el); for (const k of repl[i].ps) skip.add(k); continue; }
+      if (!skip.has(i)) list.push(src[i]);
+    }
+    return { list, a0: trimS[0], eased: true };
+  }
+  /* un groupe de pièces (virages, et courtes lignes droites entre eux) entre deux lignes droites de longueurs sIn et sOut.
+     Renvoie { A, B, el } : longueur prise au bout de la ligne droite d'avant, au début de celle d'après, et les éléments du groupe */
+  function easeGroup(ps, sIn, sOut) {
+    const P = ps.map((q) => ({ k: kOf(q), len: segLenOf(q) })), np = P.length, steps = [];
+    let s = 0;
+    for (let j = 0; j <= np; j++) {          // sauts de courbure aux jonctions : entrée (0 → k), entre pièces, sortie (k → 0)
+      const ka = j ? P[j - 1].k : 0, kb = j < np ? P[j].k : 0;
+      if (Math.abs(kb - ka) > 1e-9) {
+        let L = easeLen(kb - ka);
+        if (j > 0 && P[j - 1].k) L = Math.min(L, 0.8 * P[j - 1].len);
+        if (j < np && P[j].k) L = Math.min(L, 0.8 * P[j].len);
+        if (j === 0) L = Math.min(L, 0.6 * sIn);
+        if (j === np) L = Math.min(L, 0.6 * sOut);
+        steps.push({ s, dk: kb - ka, L: L < 4 ? 0 : L });
+      }
+      if (j < np) s += P[j].len;
+    }
+    if (steps.every((q) => !q.L)) return null;
+    const S0 = steps[0].s - steps[0].L / 2, S1 = steps[steps.length - 1].s + steps[steps.length - 1].L / 2;          // le groupe déborde d'une demi-rampe sur les lignes droites
+    const kAt = (x) => { let k = 0; for (const q of steps) k += q.dk * (q.L ? clamp((x - q.s) / q.L + 0.5, 0, 1) : x >= q.s ? 1 : 0); return k; };
+    /* profil linéaire par morceaux entre les bouts de rampe ; chaque morceau découpé en arcs de courbure constante (valeur au milieu : l'angle est exact) */
+    const knots = [...new Set([S0, S1, ...steps.flatMap((q) => [q.s - q.L / 2, q.s + q.L / 2])])].filter((x) => x >= S0 && x <= S1).sort((a, b) => a - b);
+    const el1 = [];
+    for (let i = 0; i + 1 < knots.length; i++) {
+      const a = knots[i], b = knots[i + 1], l = b - a; if (l < 1e-6) continue;
+      const ka = kAt(a + 1e-7), kb = kAt(b - 1e-7), m = Math.abs(kb - ka) < 1e-9 ? 1 : Math.max(1, Math.ceil(l / EASE.step), Math.min(Math.ceil(Math.abs(kb - ka) / EASE.dkStep), Math.floor(l / EASE.minStep)));
+      for (let t = 0; t < m; t++) el1.push([l / m, ka + (kb - ka) * (t + 0.5) / m]);
+    }
+    const disp = (E) => { let x = 0, z = 0, th = 0; for (const [l, k] of E) { if (Math.abs(k) < 1e-12) { x += Math.sin(th) * l; z += Math.cos(th) * l; } else { const th1 = th + k * l, R = 1 / k; x += -R * (Math.cos(th1) - Math.cos(th)); z += R * (Math.sin(th1) - Math.sin(th)); th = th1; } } return { x, z }; };
+    const theta = P.reduce((a, q) => a + q.k * q.len, 0), u1x = Math.sin(theta), u1z = Math.cos(theta);
+    const D = disp(P.map((q) => [q.len, q.k])), V1 = disp(el1);
+    /* le groupe, mis à l'échelle f (longueurs × f, courbures ÷ f : l'angle ne change pas, le déplacement est f × V1), part à A avant la
+       jonction d'entrée et doit finir B après celle de sortie : f·V1 − A·u0 − B·u1 = D, u0 = (0, 1). Linéaire en (A, B, F), F = (f − 1) × rayon
+       moyen : on prend la plus petite correction (un mètre de A, de B ou de rayon pèse pareil) autour des valeurs naturelles */
+    const arcs = P.filter((q) => q.k), Rm = arcs.reduce((a, q) => a + q.len / Math.abs(q.k), 0) / arcs.reduce((a, q) => a + q.len, 0);
+    const M = [[0, -u1x, V1.x / Rm], [-1, -u1z, V1.z / Rm]], x0 = [-S0, S1 - s, 0];
+    const r = [D.x - V1.x - (M[0][0] * x0[0] + M[0][1] * x0[1] + M[0][2] * x0[2]), D.z - V1.z - (M[1][0] * x0[0] + M[1][1] * x0[1] + M[1][2] * x0[2])];
+    /* chicane symétrique (angle total nul, aucun décalage latéral) : la première équation est 0 = 0 ; un rien de régularisation (ε) la neutralise
+       au lieu de renoncer (avant, ces chicanes gardaient leurs sauts de courbure) */
+    const a0 = M[0][0] ** 2 + M[0][1] ** 2 + M[0][2] ** 2, c0 = M[1][0] ** 2 + M[1][1] ** 2 + M[1][2] ** 2, eps = 1e-7 * (a0 + c0);
+    const a = a0 + eps, b = M[0][0] * M[1][0] + M[0][1] * M[1][1] + M[0][2] * M[1][2], c = c0 + eps, det = a * c - b * b;
+    if (Math.abs(det) < 1e-12) return null;
+    const y0 = (c * r[0] - b * r[1]) / det, y1 = (a * r[1] - b * r[0]) / det, x = x0.map((v, k) => v + M[0][k] * y0 + M[1][k] * y1);
+    const [A, B, F] = x, f = 1 + F / Rm;
+    if (!(A > -0.3 * sIn && A < 0.45 * sIn && B > -0.3 * sOut && B < 0.45 * sOut && f > 0.8 && f < 1.25)) return null;
+    return { A, B, el: el1.map(([l, k]) => (Math.abs(k) < 1e-12 ? ['S', l * f] : ['A', k * l * 180 / Math.PI, f / Math.abs(k), 0])) };
+  }
+  O.easeSegs = easeSegs;
+  Object.defineProperty(O, 'ease', { get: () => EASE.on, set: (v) => { EASE.on = !!v; } });
+
+  /* segments à partir de (0,0), cap est : { sg, x, z, th, u } (fin du tracé : doit retomber sur le départ) */
+  function buildSegs(list) {
+    const sg = []; let x = 0, z = 0, th = Math.PI / 2, u = 0;
+    for (const sd of list) {
+      if (sd[0] === 'S') { sg.push({ t: 'S', len: sd[1], u0: u, x0: x, z0: z, th0: th, d: 0, R: Infinity, banked: false }); x += Math.sin(th) * sd[1]; z += Math.cos(th) * sd[1]; u += sd[1]; }
       else {
         const dir = sd[1] >= 0 ? 1 : -1, R = sd[2], len = Math.abs(sd[1]) * Math.PI / 180 * R, th1 = th + dir * Math.abs(sd[1]) * Math.PI / 180;
-        segs.push({ t: 'A', len, u0: u, x0: x, z0: z, th0: th, d: dir, R, banked: !!sd[3] && dir > 0, bk: sd[3] > 1 ? sd[3] * Math.PI / 180 : bankMax });          // sd[3] > 1 : relèvement propre à ce virage, en degrés (éditeur)
-        x += -dir * R * (Math.cos(th1) - Math.cos(th)); z += dir * R * (Math.sin(th1) - Math.sin(th)); th = th1; u += len; if (!R1) R1 = R;
+        sg.push({ t: 'A', len, u0: u, x0: x, z0: z, th0: th, d: dir, R, banked: !!sd[3] && dir > 0, bk: sd[3] > 1 ? sd[3] * Math.PI / 180 : bankMax });          // sd[3] > 1 : relèvement propre à ce virage, en degrés (éditeur)
+        x += -dir * R * (Math.cos(th1) - Math.cos(th)); z += dir * R * (Math.sin(th1) - Math.sin(th)); th = th1; u += len;
       }
     }
+    return { sg, x, z, th, u };
+  }
+  /* lot C : correspondance entre le tracé d'origine et la piste raccordée. Les repères des circuits (rails, tunnels, rivière, décor,
+     relief, zones de terre, tour joker) sont donnés sur le tracé d'origine : chaque point de l'ancien axe, tous les 2 m environ, est
+     projeté sur le nouvel axe (recherche locale, vers l'avant : pas de confusion aux croisements des circuits en huit ou à pont).
+     O.segPos(i, f) : abscisse depuis la ligne d'arrivée du point à la fraction f du segment i du tracé ; O.sOfU(u) : même chose pour une
+     fraction du tour d'origine. Sans raccordement : les formules d'avant, au bit près */
+  function easeTable(d, EZ, cx, cz) {
+    const dl = d.segs.map(segLenOf), cum = [], Td = dl.reduce((a, b) => (cum.push(a), a + b), 0), h0 = dl[0] / 2;
+    const aOf = (i, f) => cum[i] + f * dl[i];
+    if (!EZ.eased) { O.segPos = (i, f) => aOf(i, f) - h0; O.sOfU = (uu) => uu * O.total; return; }
+    const old = buildSegs(d.segs).sg, N = Math.ceil(Td / 2), tab = new Float32Array(N + 1), p = {}, q = {}, a0 = EZ.a0, step = O.total / N;
+    const oldAt = (a) => { a = ((a % Td) + Td) % Td; let lo = 0, hi = old.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (old[m].u0 <= a) lo = m; else hi = m - 1; } return evalSeg(old[lo], a - old[lo].u0, p); };
+    let b = 0;
+    for (let k = 0; k <= N; k++) {
+      oldAt(a0 + k * Td / N); const px = p.x - a0 - cx, pz = p.z - cz;          // l'ancien départ est a0 mètres avant le nouveau, sur la même ligne droite (cap est)
+      let t = k ? b + step : b;          // pied du point sur le nouvel axe : on avance le long de la tangente (2 ou 3 pas suffisent)
+      for (let it = 0; it < 6; it++) { frameRaw(t, q); const e = (px - q.x) * Math.sin(q.th) + (pz - q.z) * Math.cos(q.th); t += e; if (Math.abs(e) < 0.005) break; }
+      if (!(t > b - 1 && t < b + 6)) {          // garde-fou : recherche pas à pas, comme avant
+        let bd = 1e18; t = b;
+        for (let x = b - 1; x <= b + 6; x += 0.25) { frameRaw(x, q); const dd = (q.x - px) * (q.x - px) + (q.z - pz) * (q.z - pz); if (dd < bd) { bd = dd; t = x; } }
+      }
+      b = t; tab[k] = b;
+    }
+    const bOf = (a) => { let r = ((a - a0) % Td + Td) % Td; const t = r / Td * N, k = Math.min(N - 1, Math.floor(t)); let v = tab[k] + (tab[k + 1] - tab[k]) * (t - k); if (a < a0) v -= O.total; return v; };
+    O.segPos = (i, f) => bOf(aOf(i, f)) - O.halfL;
+    O.sOfU = (uu) => { const s = bOf((((uu * Td + h0) % Td) + Td) % Td) - O.halfL; return ((s % O.total) + O.total) % O.total; };
+  }
+  function configure(d) {
+    def = d; const W = d.width; HW = W / 2; bankMax = d.bankDeg * Math.PI / 180; bankRamp = d.bankRamp;
+    // construction des segments à partir de (0,0), cap est ; recentrage ensuite (lot C : depuis la liste avec raccordements)
+    let R1 = 0;
+    const first = d.segs.find((q) => q[0] === 'A'); if (first) R1 = first[2];          // rayon du premier virage (stands) : celui du tracé, pas d'une rampe
+    const EZ = easeSegs(d), B = buildSegs(EZ.list); segs = B.sg; const x = B.x, z = B.z, th = B.th, u = B.u;
     O.closeErr = Math.hypot(x, z) + Math.abs(normAngle(th - Math.PI / 2)) * 100;          // boucle fermée : doit rester ~0
     let x0 = 0, z0 = 0, xmin = 1e9, xmax = -1e9, zmin = 1e9, zmax = -1e9; const tmp = {};
-    O.total = u; O.halfL = d.segs[0][1] / 2;
+    O.total = u; O.halfL = EZ.list[0][1] / 2;          // lot C : la ligne droite des stands, raccourcie par ses raccordements
     for (let s = 0; s < u; s += 1) { frameRaw(s, tmp); xmin = Math.min(xmin, tmp.x); xmax = Math.max(xmax, tmp.x); zmin = Math.min(zmin, tmp.z); zmax = Math.max(zmax, tmp.z); }
     const cx = Math.round((xmin + xmax)) / 2, cz = Math.round((zmin + zmax)) / 2;        // centre de la boîte englobante arrondi au demi-mètre (les ovales symétriques retombent exactement sur 0)
     for (const sg of segs) { sg.x0 -= cx; sg.z0 -= cz; if (sg.t === 'A') { sg.cx = sg.x0 + Math.cos(sg.th0) * sg.R * sg.d; sg.cz = sg.z0 - Math.sin(sg.th0) * sg.R * sg.d; } }
     segBoxes();
+    easeTable(d, EZ, cx, cz);
     // dimensions publiques
     O.def = d; O.id = d.id; O.W = W; O.HW = HW; O.bankMax = segs.reduce((m, q) => (q.banked ? Math.max(m, q.bk) : m), bankMax); O.R1 = R1; O.cx = cx; O.cz = cz;
     O.apronLat = HW + d.apron; O.wallLat = -(HW + d.wallGap + d.apronOuter); O.infLat = HW + d.infield; O.apronOuterLat = d.apronOuter ? -(HW + d.apronOuter) : -HW;
-    O.L = d.segs[0][1]; O.R = R1; O.turnLen = Math.PI * R1;
+    O.L = EZ.list[0][1]; O.R = R1; O.turnLen = Math.PI * R1;
     // stands : principale devant les stands, petites tribunes à l'extérieur des virages à gauche banqués et au milieu de la ligne arrière
     O.stands = [[-Math.min(240, O.halfL - 20), Math.min(240, O.halfL - 20), 9]];
     for (const sg of segs) if (sg.t === 'A' && sg.banked) O.stands.push([sg.u0 - O.halfL + sg.len * 0.12, sg.u0 - O.halfL + sg.len * 0.88, 5]);
@@ -107,10 +236,11 @@ const Track = (() => {
     const hills = d.hills || [], bumps = d.bumps || [], prof = d.prof || [], T = O.total; O.hasRelief = hills.length + bumps.length + prof.length > 0; EL = null; BUMPS = [];
     if (!O.hasRelief) return;
     ELn = Math.ceil(T); EL = new Float32Array(ELn + 1); const flat = O.halfL + 25, dist = (a, b) => { let x = Math.abs(a - b) % T; return x > T / 2 ? T - x : x; };
-    for (const [u, a] of bumps) { const s = u * T, sw = s > T / 2 ? s - T : s; if (Math.abs(sw) > flat) BUMPS.push({ s, a }); }
+    const HC = hills.map(([u, hh, w]) => [O.sOfU(u), hh, w * T]);          // centres des collines sur la piste construite (lot C)
+    for (const [u, a] of bumps) { const s = O.sOfU(u), sw = s > T / 2 ? s - T : s; if (Math.abs(sw) > flat) BUMPS.push({ s, a }); }
     for (let i = 0; i <= ELn; i++) {
       const sw = i > T / 2 ? i - T : i, m = smooth01((Math.abs(sw) - flat) / 140); let h = 0;
-      for (const [u, hh, w] of hills) { const sg = w * T, dd = dist(i, u * T); h += hh * Math.exp(-0.5 * (dd / sg) * (dd / sg)); }
+      for (const [sc, hh, sg] of HC) { const dd = dist(i, sc); h += hh * Math.exp(-0.5 * (dd / sg) * (dd / sg)); }
       if (prof.length) h += profAt(prof, i, T);          // hauteur point par point (éditeur 2D)
       h *= m; for (const b of BUMPS) { const dd = dist(i, b.s); if (dd < 4) h += b.a * 0.5 * (1 + Math.cos(Math.PI * dd / 4)); }
       EL[i] = h;

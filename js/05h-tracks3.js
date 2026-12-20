@@ -24,7 +24,7 @@ Object.assign(TRACKS, {
     segs: [['S', 300], ['A', 150, 60, 0], ['S', 376.41], ['A', 30, 60, 0], ['S', 100], ['A', 120, 50, 0], ['S', 234.641], ['A', 60, 60, 0]] },
   viaduc: { id: 'viaduc', aiR: 14, name: 'Viaduc des Gorges', width: 15, bankDeg: 0, bankRamp: 1, apron: 3, apronOuter: 2, wallGap: 3, infield: 18, lapEst: 62.5, speedGoal: 61, theme: 'gorge', noLake: true, terrain: true,
     pal: { grass: [0x4f8a45, 0x488140], talus: 0x7b766b, ground: 0x4d7d45, hills: [0x5d7a5a, 0x6a6f63, 0x55734f, 0x707a6a], peaks: 1.8, rise: 45, rock: 0x8a8478 },
-    segs: [['S', 500], ['A', 75, 70, 0], ['S', 300], ['A', -60, 60, 0], ['S', 200], ['A', 120, 45, 0], ['S', 531.763], ['A', 105, 60, 0], ['S', 857.724], ['A', -30, 80, 0], ['A', 150, 55, 0]],
+    segs: [['S', 500], ['A', 75, 70, 0], ['S', 196.077], ['A', -60, 240, 0], ['S', 96.077], ['A', 120, 45, 0], ['S', 531.763], ['A', 105, 60, 0], ['S', 857.724], ['A', -30, 80, 0], ['A', 150, 55, 0]],          // audit 8, lot C : le virage 3 passe de 60 à 240 m de rayon (même sommet, lignes droites voisines raccourcies : tools/audit/elargir.js)
     tunnels: [[2, 0.12, 0.88], [4, 0.1, 0.9]], gorge: { seg: 6, f: 0.5, w: 70 }, hills: [[0.42, 17, 0.1], [0.2, 8, 0.05]], bumps: [[0.62, 0.1]] },
   desert: { id: 'desert', aiR: 14, name: 'Mirage', width: 18, bankDeg: 0, bankRamp: 1, apron: 5, apronOuter: 5, wallGap: 6, infield: 30, lapEst: 60.5, speedGoal: 68, theme: 'desert', noLake: true, terrain: true, asph: [0x48443f, 0x44403b],
     pal: { grass: [0xd9b77f, 0xd2b078], talus: 0xc9a46a, ground: 0xd6b27a, hills: [0xb8693e, 0xc27a4a, 0xa95f38, 0xcc8a58], mesa: true, trees: 'none', rise: 10, dunes: 9, rock: 0xc98f5c },
@@ -58,7 +58,7 @@ CFG.career.venues.push(
 
 /* ---------- sections particulières : tunnels, pont au-dessus de la gorge ---------- */
 const segLen = (sd) => (sd[0] === 'S' ? sd[1] : Math.abs(sd[1]) * Math.PI / 180 * sd[2]);
-function segS(d, i, f) { let u = 0; for (let k = 0; k < i; k++) u += segLen(d.segs[k]); return u + f * segLen(d.segs[i]) - d.segs[0][1] / 2; }          // abscisse depuis la ligne d'arrivée
+function segS(d, i, f) { if (Track.def === d && Track.segPos) return Track.segPos(i, f); let u = 0; for (let k = 0; k < i; k++) u += segLen(d.segs[k]); return u + f * segLen(d.segs[i]) - d.segs[0][1] / 2; }          // lot C : d'après la piste construite (raccordements), sinon d'après le tracé          // abscisse depuis la ligne d'arrivée
 const Feat = { tun: [], brg: [], gorge: null };
 const inRange = (s, R) => { for (const [a, b] of R) if (Track.wrap(s - a) <= b - a) return true; return false; };
 function trackBridge(s) { return Feat.brg.length > 0 && inRange(s, Feat.brg); }

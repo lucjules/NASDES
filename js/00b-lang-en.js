@@ -2227,6 +2227,14 @@ Object.assign(I18N.en, {
   'Autour de la vieille ville · murs partout, montée vers la citadelle': 'Around the old town · walls everywhere, a climb to the citadel'
 });
 
+/* audit 8, lot C : deux circuits de Grand Prix rapides (05r-circuits7.js) */
+Object.assign(I18N.en, {
+  'Autodrome des Grands Prés': 'Great Meadows Autodrome', 'Grand Prix des Grands Prés': 'Great Meadows Grand Prix',
+  'En pleine campagne · plat et très rapide, ligne droite de 900 m, deux épingles': 'Open countryside · flat and very fast, a 900 m straight, two hairpins',
+  'Circuit des Hautes-Crêtes': 'High Ridges Circuit', 'Grand Prix des Hautes-Crêtes': 'High Ridges Grand Prix',
+  'Sur une crête · S rapides qui montent, épingle au sommet, longue descente': 'Along a ridge · fast esses climbing, a hairpin at the top, a long descent'
+});
+
 /* lieux des circuits (15zzzb-lieux.js, repris du lot 12) : noms des 12 circuits d'origine, portique, tour des juges */
 Object.assign(I18N.en, {
   'Short track du Pré-Fleuri': 'Pré-Fleuri Short Track',

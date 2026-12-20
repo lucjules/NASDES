@@ -14,7 +14,7 @@ Object.assign(TRACKS, {
 });
 TRACK_ORDER.push('kart1', 'rx1', 'lawn');
 /* surface mixte (rallycross) : portions de terre, en fraction du tour depuis la ligne */
-Track.dirtAt = (s) => { const m = Track.def && Track.def.mixed; if (!m) return !!Track.dirt; const u = Track.wrap(s) / Track.total; return m.some(([a, b]) => u >= a && u <= b); };
+Track.dirtAt = (s) => { const m = Track.def && Track.def.mixed; if (!m) return !!Track.dirt; const w = Track.wrap(s); return m.some(([a, b]) => w >= Track.sOfU(a) && w <= Track.sOfU(b)); };
 
 DISCIPLINES.push(
   { id: 'kart', name: 'Karting', desc: 'Petits, légers et nerveux : la porte d\'entrée de la course.', tracks: ['kart1', 'paper', 'fnight', 'roads'], body: 'kart', field: 30, dmgK: 0.5,
@@ -173,7 +173,7 @@ Object.assign(NEW_BODIES, { kart: { sx: 0.565, y: 0.15, top: 0.21, sc: 0.2, tz: 
     const { N, ds, pt, M } = S, TY = rgb(0x1a1c20), TYW = rgb(0xe8e8e8), CONE = rgb(0xff7a1a), WH = rgb(0xf2f4f7), cyl = new THREE.CylinderGeometry(0.36, 0.36, 0.27, 8), cone = new THREE.ConeGeometry(0.22, 0.6, 8);
     if (th === 'kart') return;                                                    // piles de pneus : solides, posées par 04g-barriers.js
     const J = Track.def.joker; if (!J) return;
-    const s0 = J.u0 * Track.total, f = {};
+    const s0 = Track.sOfU(J.u0), f = {};
     Cones.joker();                                                                // cônes que l'on peut renverser (04g-barriers.js)
     Track.frame(s0 - 8, f); const lat = Track.HW + 4.5; B.addGeo(new THREE.BoxGeometry(0.2, 2.2, 0.2), M.makeTranslation(f.x + f.lx * lat, 1.1, f.z + f.lz * lat), () => WH, 0);
     B.addGeo(new THREE.BoxGeometry(2.6, 1.0, 0.1), M.makeTranslation(f.x + f.lx * lat, 2.5, f.z + f.lz * lat), () => CONE, 0);

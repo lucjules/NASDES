@@ -36,7 +36,7 @@ TRACKS.lawn.asph = [0x5aa847, 0x468e38];          // bandes de tonte (avant 0x4f
     const [x, z] = at(3.6); put(BOX, x, 4.4, z, L, 1.0, 0.08, r, col[1]); return true;
   };
   /* tour joker : cônes que l'on peut renverser (04g-barriers.js) et panneau orange avant l'entrée du couloir (comme à Roche-Grise) */
-  const jokerMark = (c) => { const J = Track.def.joker; if (!J) return; Cones.joker(); const f = {}; Track.frame(J.u0 * Track.total - 8, f); const lat = Track.HW + 4.5, x = f.x + f.lx * lat, z = f.z + f.lz * lat;
+  const jokerMark = (c) => { const J = Track.def.joker; if (!J) return; Cones.joker(); const f = {}; Track.frame(Track.sOfU(J.u0) - 8, f); const lat = Track.HW + 4.5, x = f.x + f.lx * lat, z = f.z + f.lz * lat;
     c.put(c.BOX, x, 1.1, z, 0.2, 2.2, 0.2, 0, rgb(0xf2f4f7)); c.put(c.BOX, x, 2.5, z, 2.6, 1.0, 0.1, Math.atan2(f.lx, f.lz) + Math.PI / 2, rgb(0xff7a1a)); };
   /* nappe de brume : disque translucide au bord flou, posé à faible hauteur (Val d'Ombre) */
   const mistTex = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 32);

@@ -1053,6 +1053,136 @@ main » est neutralisé sans être sanctionné.
 - Pas d'antipatinage séparé (voir plus haut).
 - La falaise ne se voit qu'en course longue ou avec l'usure × 2 : en course rapide, l'usure est réglée pour que les pneus tiennent.
 
+### Lot C · Virages (§ 2.6)
+
+**Avant** (`virages.js --ease=0`, les 27 circuits de Grand Prix) :
+- 282 virages sur 288 passaient de la ligne droite au rayon du virage d'un coup : raccordement de 0 m sur tous les circuits.
+- 13 des 16 circuits d'origine n'avaient aucun virage rapide (rayon de 150 m ou plus). Aucun circuit ne suivait les règles du Grand Prix
+  proposées au § 2.6.
+
+**Ce qui a changé** :
+- **Des raccordements dans le constructeur de piste** (`js/03-track.js` : `easeSegs`, `easeGroup`, `easeTable`). Les tracés ne
+  changent pas dans les fichiers : la piste est raccordée quand le jeu la construit.
+  - La courbure monte en ligne droite (comme une clothoïde) sur 8 m + 0,45 × le rayon, entre 12 et 80 m : 17 m pour une épingle de
+    20 m, 33 m à 55 m de rayon, 53 m à 100 m, 80 m dès 160 m.
+  - Entre deux virages enchaînés (S, chicane), la courbure passe de l'un à l'autre de la même façon.
+  - Une rampe ne prend jamais plus de 80 % d'un virage ni plus de 60 % de la ligne droite voisine.
+  - Chaque rampe est découpée en petits arcs de courbure constante (5 m au plus) : 166 morceaux au lieu de 15 pour les Collines.
+  - La piste se referme au même endroit : chaque groupe de virages est très légèrement mis à l'échelle (rayons × 0,8 à 1,25) et les
+    lignes droites voisines ajustées, avec la plus petite correction possible. L'axe bouge de 0,5 à 2,75 m au plus (Saut-de-Mouton),
+    1,5 m le plus souvent. Les tours raccourcissent de 4 à 16 m : la rampe coupe un peu le virage, comme sur un vrai circuit.
+  - Les virages relevés n'y passent pas : ovales, roval, l'épingle relevée de la Boucle Sauvage, les deux virages relevés des Dunes.
+    Les kartodromes ont des rampes courtes (12 à 20 m).
+  - Tout ce qui est placé sur le tracé d'origine suit la nouvelle piste : rails et leurs zones, tunnels, gorge, rivière, décor, relief,
+    bosses, zones de terre, tour joker (`Track.segPos`, `Track.sOfU` ; utilisés dans `03b-pits.js`, `04g-barriers.js`, `05g-cats2.js`,
+    `05h-tracks3.js`, `05i-tracks4.js`, `15p-cats2.js`, `15zzzb-lieux.js`). Chaque point de l'ancien axe, tous les 2 m, est projeté sur
+    le nouveau : les repères bougent de 1,8 m au plus (`raccords.js`).
+  - `Track.ease = false` rend l'ancienne piste, au bit près, pour comparer.
+- **Cinq virages élargis** (`tools/audit/elargir.js`). Un virage seul entre deux lignes droites garde son sommet, prend un plus grand
+  rayon, et les deux lignes droites raccourcissent d'autant. Ni le virage 1, ni le dernier (la ligne des stands garde sa longueur), ni
+  ceux qui suivent les plus longues lignes droites (les gros freinages, là où l'on dépasse), ni les épingles :
+
+  | Circuit | Virage | Rayon avant | Rayon après |
+  |---|---|---|---|
+  | Circuit des Collines | 6 | 70 m | 200 m |
+  | Collines (court) | 3 | 70 m | 200 m |
+  | Collines (long) | 6 | 70 m | 200 m |
+  | Viaduc des Gorges | 3 | 60 m | 240 m |
+  | Circuit des Cyprès | 7 | 70 m | 190 m |
+
+- **Deux circuits de Grand Prix vraiment rapides** (`js/05r-circuits7.js`), dessinés selon les règles :
+  - **Autodrome des Grands Prés** (5,0 km, en pleine campagne, plat) : longue ligne des stands, grande courbe rapide, ligne droite de
+    900 m, un S rapide, deux épingles. 3 épingles, 3 moyens, 5 rapides, 1 courbe à fond.
+  - **Circuit des Hautes-Crêtes** (4,9 km, sur une crête, 35 m de dénivelé) : S rapides qui montent, épingle au sommet, longue descente.
+    2 épingles, 1 lent, 3 moyens, 4 rapides, 1 courbe à fond, ligne droite de 750 m.
+  - Ouverts au Grand Prix, au GT, aux hypercars, aux prototypes et à la Formule régionale (les Grands Prés aussi à l'Indy) ; un
+    Grand Prix chacun en carrière ; noms traduits en anglais.
+  - Temps de référence réglé en Formule GP (`lapCat`) à 1,1 × le tour moyen d'une course de 4 tours.
+- **Règles de tracé vérifiées** (`virages.js`) : familles de virages (épingles < 30 m, lents 30-50, moyens 50-150, rapides 150-400,
+  à fond au-delà), règles du Grand Prix, ligne droite de 700 m. Les circuits de ville et les routes de montagne suivent les rues ou la
+  pente : ils sont comptés à part, comme en vrai.
+
+**Après** (`virages.js`) :
+- 4 virages sur 290 passent encore d'un coup : les trois virages relevés laissés de côté exprès, et un S du Mont-Belvédère aux arcs
+  trop courts (saut 0,6 au lieu de 1).
+- Raccordement médian de 10 m (Port-Azur, tout en épingles) à 34 m (Cyprès), 20 m sur le circuit médian.
+- Règles du Grand Prix : 2 circuits permanents sur 21 (les deux nouveaux) ; 6 circuits de ville ou de montagne à part.
+
+**IA seule en piste** (`ia-trace.js`, niveau 100) :
+
+| Circuit | Lot B | Lot C |
+|---|---|---|
+| Grand Prix, Collines | 37,50 s | 35,54 s |
+| Grand Prix, Vallon | 33,32 s | 33,18 s |
+| Grand Prix, ville | 28,70 s | 28,70 s |
+| GT, Collines | 45,48 s | 42,85 s |
+| Karting, Tilleuls | 37,53 s | 37,06 s |
+| Stock-car, ovale | 31,60 s | 31,60 s |
+| Grand Prix, Grands Prés | — | 63,64 s |
+| Grand Prix, Hautes-Crêtes | — | 62,37 s |
+
+- Les Collines gagnent 2 s : le tour fait 63 m de moins et le virage 6 passe en courbe rapide. L'ovale ne change pas (virages relevés).
+- L'IA reste à 0,7 à 2,7 % du tour optimal (2,3 % aux Grands Prés, 2,7 % aux Hautes-Crêtes), sans un mètre hors des limites.
+
+**Courses** (`ai-bench.js`) :
+
+| Moyennes par course | B, 6 graines (777 à 505) | C, 6 graines | B, 12 autres graines | C, 12 autres graines |
+|---|---|---|---|---|
+| Contacts (≥ 10 m/s), dont durs | 4,2 (0,7) | 4,9 (0,5) | 2,9 (0,4) | 3,4 (0,4) |
+| Chocs contre le mur | 6,2 | 6,3 | 1,6 | 1,4 |
+| Hors piste (s) | 3 | 3 | 3 | 4 |
+| Dépassements | 120 | 126 | 113 | 125 |
+| Talent / place (ρ) | 0,65 | 0,65 | 0,70 | 0,68 |
+
+Les 6 graines habituelles portent sur les 5 courses d'A1 ; les 12 autres (11 à 22) sur Grand Prix Collines et Vallon, et GT Collines.
+- Grand Prix aux Collines : 3,4 → 1,3 contacts sur 12 graines, 2,2 → 1,8 sur 6.
+- Vallon : 4,8 → 10,0 contacts sur les 6 graines, à cause d'une seule course ; 3,9 → 4,6 sur les 12 autres.
+- GT aux Collines : 1,3 → 4,4 contacts sur 12 graines (3,8 → 2,7 sur 6). Ils ont lieu au freinage de la chicane, qui suit maintenant le
+  virage élargi : on y arrive plus vite et groupés, et c'est devenu un point de dépassement. Une course sur 12 y finit en carambolage :
+  deux GT arrivent de front à 195 km/h (voir les limites).
+- Nouveaux circuits (3 graines, 2 tours en 150 s) :
+  - en Grand Prix, 6,0 et 7,0 contacts, comme les autres grands circuits (Boucle Sauvage 7,0, Trois Vallées 9,0) ;
+  - en GT aux Grands Prés, 12,3, contre 4,3 au Parc Royal ;
+  - ils ont lieu au premier freinage après le départ et au bout de la ligne droite de 900 m, là où l'on dépasse (176 dépassements en
+    GT, contre 123 au Parc Royal) ; presque tous légers (0,3 dur par course).
+- `strategie.js` : mêmes plans ; 20, 21 et 23 arrêts au lieu de 19, 21 et 21 (la course change avec le tracé).
+
+Les bancs existants passent :
+- `races.js` (80 courses, 0 erreur, 0 course inachevée), `determinism.js` (10 sur 10), `qualifs.js` (avec les 260 départs lancés),
+  `reprise.js` (28 scénarios, 0 choc) ;
+- `strategie.js`, `reglages.js`, `real-bench.js`, `mfd.js`, `radio.js`, `nav.js`, `sauvegarde.js`, `save-migration.js`, `volant.js` ;
+- `ui.js --lang=en` : les mêmes 24 textes sans traduction qu'avant (des abréviations de noms) ; les deux nouveaux circuits sont traduits.
+
+`anti-triche.js` garde les deux mêmes échecs qu'en A4 et en B, pour le lot E : l'accélération ×2,5 en GT n'est pas vue, et le
+« ralenti fait main » est neutralisé sans être sanctionné.
+
+**Trouvé en route** :
+- La première version laissait quatre chicanes symétriques sans raccordement (Collines, Collines court, Quartier des Halles,
+  Saut-de-Mouton : huit virages) : sans décalage latéral ni angle total, une des deux équations de fermeture devenait « 0 = 0 » et le
+  calcul renonçait. Un rien de régularisation la neutralise.
+- **Départ lancé des qualifications** (`js/15zzy-qualifs.js`, `flyStart`) : il cherchait le début d'une ligne droite par un seuil de
+  courbure (rayon de plus de 350 m). Avec les raccordements, ce seuil tombe dans la sortie d'une courbe : au Mont-Belvédère, la voiture
+  partait à 210 km/h alors que la piste tournait encore de 5°, et sortait sans un coup de volant (`qualifs.js`, partie F). Le départ
+  avance maintenant jusqu'au vrai début de la ligne droite : les 260 départs restent en piste.
+- La première table de correspondance cherchait chaque point pas à pas (29 essais) : +0,47 s au chargement du jeu, qui construit les
+  65 circuits pour leurs vignettes. Elle avance maintenant le long de la tangente (2 ou 3 pas) : +68 ms (416 → 484 ms). En course, la
+  recherche de la position sur la piste coûte 1,9 µs au lieu de 1,5 µs sur la Boucle Sauvage (364 morceaux) : négligeable.
+- Les temps de référence des circuits (durée des courses, minutes affichées, objectifs des sponsors, médailles du chrono) sont justes :
+  en Grand Prix, la référence vaut 1,04 à 1,24 fois le tour moyen d'une course, 1,12 en médiane (`tours-ref.js`, nouvel outil).
+- `virages.js --ease=0` modifie le jeu en marche : l'anti-triche le voit et coupe l'envoi en ligne. C'est attendu.
+
+**Limites** :
+- Seuls les deux nouveaux circuits suivent toutes les règles du Grand Prix. Les 19 autres circuits permanents gardent leur tracé (le
+  redessiner changerait des circuits que l'on connaît) ; l'élargissement leur ajoute au plus un virage rapide, et `elargir.js` ne
+  trouve plus d'autre virage à élargir sans toucher au virage 1, au dernier ou aux gros freinages.
+- Le Vallon n'a pas changé : ses virages sont soit enchaînés, soit au bout des gros freinages.
+- Les records du monde et les fantômes des cinq circuits élargis datent de l'ancien tracé. Les contrôles du serveur passent toujours
+  (75 % de la longueur, 85 % du tour parfait ; le tour parfait des Collines est 6 % plus rapide et le tour fait 63 m de moins). Une
+  remise à zéro de ces tableaux se fait côté serveur, si on la veut.
+- Les virages relevés n'ont pas de raccordement.
+- En GT, deux voitures qui arrivent de front à une chicane ne savent pas laquelle doit céder : c'était rare, la chicane des Collines le
+  rend plus fréquent. À traiter avec les règles de course du lot E.
+
 ## Annexe : relancer les mesures
 
 ```
@@ -1061,6 +1191,10 @@ node tools/audit/ia-trace.js --pairs=gp:road,gp:vallon,gp:city,gt:road --level=1
 node tools/audit/pneus.js --pair=gp:road --laps=10 --phys=0,1
 node tools/audit/glisse.js --discs=gp:road,indy:inter,fe:city,gt:road,stock:inter,kart:kart1 --v=22,40,65 --esp=0,1,2
 node tools/audit/virages.js --disc=gp --v=1
+node tools/audit/raccords.js
+node tools/audit/elargir.js --disc=gp
+node tools/harness/races.js --disc=gp --laps=4 --max=40 --out=/tmp/courses.json
+node tools/audit/tours-ref.js --races=/tmp/courses.json --laps=4
 node tools/audit/penal.js --pairs=gp:road,gt:road,stock:inter,indy:inter,kart:kart1 --sec=240 --seeds=1,2
 node tools/audit/voitures.js --pairs=gp:road,stock:inter,gt:road,indy:inter
 node tools/audit/intersaison.js --cats=kart,stock,gt,gp --seasons=5

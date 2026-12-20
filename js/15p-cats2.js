@@ -39,7 +39,7 @@ function feRate(G, laps) {
 Object.assign(Game, {
   funOpen: false,
   /* ---------- tour joker (rallycross) ---------- */
-  jokerZone() { const J = Track.def.joker; if (!J) return null; return { s0: J.u0 * Track.total, s1: J.u1 * Track.total }; },
+  jokerZone() { const J = Track.def.joker; if (!J) return null; return { s0: Track.sOfU(J.u0), s1: Track.sOfU(J.u1) }; },
   inJoker(c, Z) { const s = Track.wrap(c.pj.s); return s >= Z.s0 && s <= Z.s1 && c.pj.lat > Track.HW + 0.8; },
   jokerStep(dt) {
     const D = this.curDisc, Z = D && D.joker && this.jokerZone(), R = this.race; if (!Z || R.state !== 'green') return;

@@ -32,10 +32,10 @@ Object.assign(TRACKS, {
   rovalin: { id: 'rovalin', aiR: 14, name: 'Roval intérieur', width: 22, bankDeg: 0, bankRamp: 1, apron: 5, apronOuter: 5, wallGap: 5, infield: 30, lapEst: 50, speedGoal: 64, noLake: true,
     segs: [['S', 520], ['A', 180, 170, 0], ['S', 120], ['A', 90, 40, 0], ['S', 110], ['A', -180, 35, 0], ['S', 110], ['A', 90, 40, 0], ['S', 250], ['A', 180, 170, 0]] },
   roads: { id: 'roads', name: 'Routier court', width: 18, bankDeg: 0, bankRamp: 1, apron: 5, apronOuter: 5, wallGap: 6, infield: 30, lapEst: 45.5, speedGoal: 60,
-    segs: [['S', 600], ['A', 90, 50, 0], ['S', 210], ['A', 90, 70, 0], ['S', 410], ['A', -30, 60, 0], ['A', 60, 60, 0], ['A', -30, 60, 0], ['S', 100], ['A', 90, 40, 0], ['S', 200], ['A', 90, 90, 0]],
+    segs: [['S', 600], ['A', 90, 50, 0], ['S', 80], ['A', 90, 200, 0], ['S', 280], ['A', -30, 60, 0], ['A', 60, 60, 0], ['A', -30, 60, 0], ['S', 100], ['A', 90, 40, 0], ['S', 200], ['A', 90, 90, 0]],          // audit 8, lot C : le virage 3 passe de 70 à 200 m de rayon (même sommet, lignes droites voisines raccourcies : tools/audit/elargir.js)
     hills: [[0.5, 2.5, 0.1]] },
   roadl: { id: 'roadl', name: 'Routier long', width: 18, bankDeg: 0, bankRamp: 1, apron: 5, apronOuter: 5, wallGap: 6, infield: 30, lapEst: 75, speedGoal: 62,
-    segs: [['S', 700], ['A', 90, 50, 0], ['S', 350], ['A', -35, 110, 0], ['A', 35, 110, 0], ['S', 260], ['A', 90, 70, 0], ['S', 515.081], ['A', -90, 60, 0], ['A', 90, 60, 0], ['S', 200], ['A', 90, 45, 0], ['S', 521.481], ['A', 45, 120, 0], ['A', -45, 120, 0], ['S', 150], ['A', 90, 90, 0]],
+    segs: [['S', 700], ['A', 90, 50, 0], ['S', 350], ['A', -35, 110, 0], ['A', 35, 110, 0], ['S', 130], ['A', 90, 200, 0], ['S', 385.081], ['A', -90, 60, 0], ['A', 90, 60, 0], ['S', 200], ['A', 90, 45, 0], ['S', 521.481], ['A', 45, 120, 0], ['A', -45, 120, 0], ['S', 150], ['A', 90, 90, 0]],          // audit 8, lot C : le virage 6 passe de 70 à 200 m de rayon (même sommet, lignes droites voisines raccourcies : tools/audit/elargir.js)
     hills: [[0.35, 3, 0.07], [0.62, 4, 0.08]] },
   interc: { id: 'interc', name: 'Ovale moyen (chicane)', width: 24, bankDeg: 8, bankRamp: 160, apron: 4, apronOuter: 0, wallGap: 1, infield: 44, lapEst: 40, speedGoal: 74,
     segs: [['S', 520], ['A', 180, 200, 1], ['S', 200], ['A', -30, 60, 0], ['A', 60, 60, 0], ['A', -30, 60, 0], ['S', 200], ['A', 180, 200, 1]] }

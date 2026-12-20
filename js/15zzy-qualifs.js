@@ -66,6 +66,7 @@
       while (len < 400 && Math.abs(Track.curvAt(s + len)) < K) len += 5;
       if (len > best + 20) { best = len; s0 = s; }
     }
+    for (let k = 0; k < 20 && Math.abs(Track.curvAt(s0)) > 1 / 5000; k++) s0 = Track.wrap(s0 + 5);          // audit 8, lot C : la sortie du virage d'avant est raccordée (la courbure y descend peu à peu) ; on part là où la ligne droite commence vraiment, sinon la voiture lâchée sans commande file tout droit pendant que la piste tourne encore de quelques degrés
     let v = p.P.vMax * 0.6;
     try {
       Line.ensure(); const o = {}; Line.lapTime(p.P, 'center', 0.85, o);
