@@ -292,11 +292,12 @@ async function horsLigne(br) {
       for (let i = 0; i < 120; i++) G.update(1 / 60);
       let back;
       if (k === 'fn') { const o = stepCar; stepCar = function (c, h) { return o(c, h); }; back = () => stepCar === o; }          // eslint-disable-line no-global-assign
-      else if (k === 'disc') { const o = DISC.gp.grip; DISC.gp.grip *= 1.5; back = () => DISC.gp.grip === o; }
+      else if (k === 'disc') { const o = DISC.gp.k.grip; DISC.gp.k.grip *= 1.5; back = () => DISC.gp.k.grip === o; }          // la vraie adhérence du Grand Prix (DISC.gp.grip n'existe pas : avant, le banc ajoutait une clé)
       else if (k === 'comp') { const o = COMP[0].grip; COMP[0].grip *= 1.3; back = () => COMP[0].grip === o; }
       else if (k === 'phys') { const o = Phys.aqua; Phys.aqua = 0; back = () => Phys.aqua === o; }
       else { const o = JSON.stringify(TRACKS.road); TRACKS.road.len = 10; back = () => JSON.stringify(TRACKS.road) === o; }
-      await new Promise((ok) => setTimeout(ok, 2300));          // le relevé périodique (chaque seconde, tables toutes les 2 s)
+      for (let w = 0; w < 50 && !Arbitre.dirty; w++) await new Promise((ok) => setTimeout(ok, 100));          // le relevé périodique (chaque seconde, tables toutes les 2 s) : jusqu'à 5 s (avant : 2,3 s fixes, juste ; le cas des tables échouait parfois sur une machine chargée)
+      await new Promise((ok) => setTimeout(ok, 150));
       const restored = back(), dirty = Arbitre.dirty;
       G.startTT('road', 'gt', 'gt:road'); Save.quick.tt['gt:road'] = { t: 40, g: new Array(1200).fill(0) }; G.olRecord(40);
       const d = await Online.rpc('ovalia_board', { p_board: 'tt:gt:road', p_limit: 10, p_secret: Online.me.s }), queued = Object.keys(Boards.loadQ().b).length + (d && d.me ? 1 : 0);

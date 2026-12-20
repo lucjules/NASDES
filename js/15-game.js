@@ -83,6 +83,7 @@ const Game = {
     Input.on('paddisconnect', () => this.toast(T('Manette déconnectée'), 1500));
     Input.on('mirror', () => this.toggleMirror());
     Input.on('gearUp', () => this.shiftGear(1)); Input.on('gearDown', () => this.shiftGear(-1));
+    Input.on('boost', () => this.boost());          // audit 8 (lot D) : DRS à la touche, mode attaque, push-to-pass (15n-race.js)
     Input.on('restart', () => this.onEnter());
     if (typeof Nav !== 'undefined') Nav.init();          // R7 : navigation des menus au clavier et à la manette (15zzg-nav.js)
     Garage.init(this);          // R11 : garage 3D (15zzj-garage.js)
@@ -213,6 +214,7 @@ const Game = {
     this.seed = seed; this.rng = mulberry32(seed); this.simRng = mulberry32(((seed ^ 0x5bd1e995) >>> 0) || 1);
     { const off = this.time; this.time = 0; this.time0 = 0; if (this._raisedAt != null) this._raisedAt -= off; this._blueShown = 0; this._rkT = -9; this._aidT = 0; this._fsT = 0; }          // l'horloge de jeu repart de 0 à chaque course : avec la même graine, les mêmes calculs donnent les mêmes arrondis (plan 2027, lot 2)
     const R = this.race; R.state = 'grid'; R.t = 0; R.finishCount = 0; R.endT = -1; R.waitT = 0; R.greenTime = 0; R.wxT0 = null; R.rolling = false; R.gridSet = false; R.flag = 'green'; R.flagT = R.clearT = R.noTrigT = 0;
+    R.sb = [null, null, null]; R.fl = null;          // audit 8 (lot D) : meilleur temps de la course par secteur et meilleur tour, avec leur auteur ({ t, c })
     Caution.cap = 0; this.flagBanner = null; FX.clear(); Parts.clear(); this._cdN = -1; if (Replay.on.v) this.closeReplay(true); if (Photo.on) this.closePhoto(true);
     this.stats = { mistakes: 0, impacts: 0, heavy: 0, cautions: 0, tows: 0, outs: 0, pits: 0 }; this.pitReq = false; PitCrew.clear();
     $('results').classList.remove('on'); this.hideGarage();
@@ -260,7 +262,7 @@ const Game = {
       car.fuel = car === this.player ? FUEL.tank * this.playerSetup().fuel / 10 : FUEL.tank * (0.9 + 0.1 * this.rand()); car.fuelPerLap = 0; car.fuelAtLap = car.fuel;
       car.resetDamage(); car.pit = null; car.hold = false; car.lockT = 0; car.pitStops = 0; car.lastPitLap = -99; car.retired = false; car.place(s, lat);          // refonte R13 : frein de parking (hold) remis à zéro : une voiture encore arrêtée aux stands à la fin d'une course partait freinée à la suivante (même graine, course différente)
       car.dist = s; car.prevS = car.pj.s; car.lapIdx = -1; car.lapStart = 0; car.lastLap = car.bestLap = NaN; car.lapNo = 1;
-      car.secIdx = Math.floor(s * 3 / Track.total); car.secOk = false; car.secStart = 0; car.secLast = [NaN, NaN, NaN]; car.secBest = [NaN, NaN, NaN]; car.grid = 0;          // R1 : temps des 3 secteurs, place de départ
+      car.secIdx = Math.floor(s * 3 / Track.total); car.secOk = false; car.secStart = 0; car.secLast = [NaN, NaN, NaN]; car.secBest = [NaN, NaN, NaN]; car.secCls = ['', '', '']; car.secLap = [-1, -1, -1]; car.grid = 0;          // R1 : temps des 3 secteurs, place de départ
       car.finished = false; car.finishPos = 0; car.finishTime = NaN; car.finishDist = NaN; car.draft = 0; car.rank = k + 1;
       if (car === this.player) { car.ai = null; car.ctrl = this.playerCtrl; }
       else { AI.make(car, this.rng, lat, true); const r = this.rand(); car.ai.strat = r < 0.2 ? 'early' : r < 0.4 ? 'late' : r < 0.55 ? 'two' : r < 0.7 ? 'save' : 'std'; }   // stratégie de stands
@@ -1000,7 +1002,7 @@ const Game = {
     const rank = (S) => { const l = RG[gOf(S)], i = l ? l.indexOf(S.key) : -1; return i < 0 ? 999 : i; };
     const list = SETTINGS.map((S, i) => [S, i]).sort((x, y) => rank(x[0]) - rank(y[0]) || x[1] - y[1]).map((x) => x[0]);
     for (const S of list) {
-      if (!groups.includes(gOf(S)) || (!this.titleOpen && ((S.only === 'quick' && career) || (S.only === 'career' && !career))) || (S.only === 'touch' && !touch) || (S.only === 'pad' && !Input.state.pad) || (S.only === 'mouse' && typeof MouseWheel !== 'undefined' && !MouseWheel.fine()) || (S.only === 'motion' && !(touch && 'DeviceMotionEvent' in window)) || (S.only === 'post' && Gfx.conf(o).look < 3)) continue;          // effets d'image : seulement aux niveaux qui les calculent (Hyper, Hyper Max)
+      if (!groups.includes(gOf(S)) || (!this.titleOpen && ((S.only === 'quick' && career) || (S.only === 'career' && !career))) || (S.only === 'touch' && !touch) || (S.only === 'pad' && !Input.state.pad) || (S.only === 'mouse' && typeof MouseWheel !== 'undefined' && !MouseWheel.fine()) || (S.only === 'motion' && !(touch && 'DeviceMotionEvent' in window)) || (S.only === 'post' && Gfx.conf(o).look < 3) || (S.dep && !S.dep(o))) continue;          // effets d'image : seulement aux niveaux qui les calculent (Hyper, Hyper Max)
       h += '<div class="srow"><div class="sl"><b>' + T(S.label) + (S.type === 'range' ? ' : <span class="srv">' + o[S.key] + (S.unit || '') + '</span>' : '') + '</b>' + (S.hint ? '<small>' + T(S.hint) + '</small>' : '') + '</div><div class="chips">';
       if (S.type === 'range') { h += '<input type="range" class="srange" min="0" max="100" step="1" value="' + o[S.key] + '" data-k="' + S.key + '" aria-label="' + T(S.label) + '">'; S.opts.forEach((p) => { h += '<div class="chip' + (o[S.key] === p[0] ? ' on' : '') + '" data-k="' + S.key + '" data-v="' + p[0] + '" role="button">' + T(p[1]) + '</div>'; }); }
       else S.opts.forEach((t, i) => { if (S.maxFn && i > S.maxFn()) return; h += '<div class="chip' + (o[S.key] === i ? ' on' : '') + '" data-k="' + S.key + '" data-v="' + i + '" role="button">' + T(t) + '</div>'; });
@@ -1019,9 +1021,9 @@ const Game = {
   showHow() { this.howOpen = true; this.renderHow(); $('howto').classList.add('on'); },
   renderHow() {
     const kv = (a, b) => '<div class="kv"><b>' + T(a) + '</b><span>' + b + '</span></div>', hd = (t, top) => '<h3' + (top ? ' style="margin-top:12px"' : '') + '>' + T(t) + '</h3>';
-    $('howL').innerHTML = hd('COMMANDES') + kv('Gaz', '↑ · Z · W') + kv('Frein / marche arrière', '↓ · S · ' + T('Espace')) + kv('Direction', '← → · Q D · A D') + kv('Stands', T('E (arrêt auto)')) + kv('Caméra', 'C') + kv('Replacer la voiture', 'R') + kv('Flashback', 'B') + kv('Rétroviseur', 'M') + kv('Station de radio', 'N') + kv('Pause · réglages', 'P · ' + T('Échap')) + kv('Recommencer', T('Entrée')) +
+    $('howL').innerHTML = hd('COMMANDES') + kv('Gaz', '↑ · Z · W') + kv('Frein / marche arrière', '↓ · S · ' + T('Espace')) + kv('Direction', '← → · Q D · A D') + kv('Stands', T('E (arrêt auto)')) + kv('Caméra', 'C') + kv('Replacer la voiture', 'R') + kv('Flashback', 'B') + kv('Rétroviseur', 'M') + kv('DRS / mode attaque / push-to-pass', 'X') + kv('Station de radio', 'N') + kv('Pause · réglages', 'P · ' + T('Échap')) + kv('Recommencer', T('Entrée')) +
       hd('TACTILE', 1) + kv('Volant ou flèches', T('au choix dans RÉGLAGES · CALIBRAGE')) + kv('GAZ · FREIN', T('boutons à droite')) + kv('STANDS', T('au-dessus du frein')) +
-      hd('MANETTE ET VOLANT DE JEU', 1) + kv('Direction', T('stick gauche ou volant')) + kv('GAZ · FREIN', T('gâchettes RT · LT ou pédales')) + kv('Touches', T('réassignables dans le calibrage'));
+      hd('MANETTE ET VOLANT DE JEU', 1) + kv('Direction', T('stick gauche ou volant')) + kv('GAZ · FREIN', T('gâchettes RT · LT ou pédales')) + kv('DRS / mode attaque / push-to-pass', T('bouton X')) + kv('Touches', T('réassignables dans le calibrage'));
     $('howR').innerHTML = hd('RÈGLES') + ['Course sur ovale, dans le sens inverse des aiguilles d\'une montre. À chaque arrivée : <b>gain de position</b>, <b>prime par dépassement</b> et <b>contrats de sponsors</b>, à dépenser au <b>garage</b>.',
       '<b>Sillage</b> : roule juste derrière une voiture pour gagner de la vitesse en ligne droite (mais perdre de l\'appui en virage).',
       '<b>Drapeau jaune</b> après un accident : allure limitée, dépassements interdits, épaves évacuées.',
@@ -1036,7 +1038,7 @@ const Game = {
   /* calibrage : les commandes tactiles restent visibles au-dessus du panneau ; la barre montre ce que le jeu reçoit réellement */
   renderCalib() {
     const touch = Input.state.touch, pad = Input.state.pad, keyLab = (c) => ({ ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Space: T('Espace'), Escape: T('Échap'), Enter: T('Entrée') }[c] || String(c).replace(/^Key|^Digit/, ''));
-    const NAMES = { left: 'Gauche', right: 'Droite', gas: 'Gaz', brake: 'Frein / marche arrière', pit: 'Stands', cam: 'Caméra', reset: 'Replacer la voiture', pause: 'Pause', mirror: 'Rétroviseur', gearUp: 'Monter un rapport', gearDown: 'Descendre un rapport', flash: 'Flashback' };
+    const NAMES = { left: 'Gauche', right: 'Droite', gas: 'Gaz', brake: 'Frein / marche arrière', pit: 'Stands', cam: 'Caméra', reset: 'Replacer la voiture', pause: 'Pause', mirror: 'Rétroviseur', gearUp: 'Monter un rapport', gearDown: 'Descendre un rapport', flash: 'Flashback', boost: 'DRS / mode attaque / push-to-pass' };
     let h = this.optRows(['ctrl']);
     if (!touch) {
       h += '<h3 class="sech">' + T('TOUCHES DU CLAVIER') + '</h3>';
@@ -1356,7 +1358,14 @@ const Game = {
       const sec = Math.floor(c.dist * 3 / Track.total);
       if (sec !== c.secIdx) {
         const fw = sec === c.secIdx + 1, tc = fw ? this.time - dt * (c.dist - sec * Track.total / 3) / Math.max(1e-6, c.dist - prev) : this.time;
-        if (fw && c.secOk && !R.rolling && !c.lapPart) { const k = ((sec - 1) % 3 + 3) % 3, v = tc - c.secStart; c.secLast[k] = v; if (!(c.secBest[k] <= v)) c.secBest[k] = v; }
+        if (fw && c.secOk && !R.rolling && !c.lapPart) {
+          const k = ((sec - 1) % 3 + 3) % 3, v = tc - c.secStart, sb = R.sb || (R.sb = [null, null, null]);
+          /* audit 8 (lot D) : couleur figée au moment où le secteur tombe, comme à la télé : violet = meilleur de la course, vert = ton meilleur, jaune = plus lent */
+          const cl = c.secCls || (c.secCls = ['', '', '']), sl = c.secLap || (c.secLap = [-1, -1, -1]);
+          cl[k] = !sb[k] || v < sb[k].t ? 'ob' : !(c.secBest[k] <= v) ? 'pb' : 'sl'; sl[k] = Math.floor((sec - 1) / 3);
+          if (!sb[k] || v < sb[k].t) sb[k] = { t: v, c };
+          c.secLast[k] = v; if (!(c.secBest[k] <= v)) c.secBest[k] = v;
+        }
         c.secStart = tc; c.secOk = fw; c.secIdx = sec;
       }
     }
@@ -1366,7 +1375,9 @@ const Game = {
       if (idx >= 1 && !c.lapPart) {          // (pas le bout de tour entre le drapeau vert d'un départ lancé et la ligne : 15n-race.js)
         c.lastLap = tCross - c.lapStart;
         if (!(c.bestLap <= c.lastLap)) c.bestLap = c.lastLap;
-        if (c === this.player && !R.rolling) { this.onPlayerLap(idx, c.lastLap, c.rank); if (idx < R.laps) this.toast(T('Tour {n} : {t}', { n: idx, t: fmtTime(c.lastLap) }), 2200); }
+        const fl = !R.rolling && (!R.fl || c.lastLap < R.fl.t);          // audit 8 (lot D) : meilleur tour de la course (encart des chronos, tour de classement)
+        if (fl) R.fl = { t: c.lastLap, c };
+        if (c === this.player && !R.rolling) { this.onPlayerLap(idx, c.lastLap, c.rank); if (idx < R.laps) this.toast(fl ? T('Tour {n} : {t} · meilleur tour en course', { n: idx, t: fmtTime(c.lastLap) }) : T('Tour {n} : {t}', { n: idx, t: fmtTime(c.lastLap) }), 2200); }
       }
       if (idx >= 1 && Phys.fuel && !c.lapPart) { const used = c.fuelAtLap - c.fuel; if (used > 0.8) c.fuelPerLap = c.fuelPerLap ? 0.6 * c.fuelPerLap + 0.4 * used : used; c.fuelAtLap = c.fuel; }
       c.lapStart = tCross; c.lapIdx = idx; c.lapPart = false;
@@ -1427,7 +1438,8 @@ const Game = {
       set('posN', 'P' + this._rkS); set('posT', '/' + N);
       set('lapNo', T('TOUR {a}/{b}', { a: Math.min(p.lapNo, R.laps), b: R.laps }));
       set('lapCur', p.lapIdx >= 0 ? fmtTime(this.time - p.lapStart) : '0:00.0');   // le chrono part à la ligne
-      set('lapLast', fmtTime(p.lastLap)); set('lapBest', fmtTime(p.bestLap));
+      set('lapLast', fmtTime(p.lastLap)); set('lapBest', fmtTime(p.bestLap)); Classement.chips(this);
+      { const lb = $('lapBest'), ob = !!(R.fl && R.fl.c === p); if (lb._ob !== ob) { lb._ob = ob; lb.classList.toggle('ob', ob); } }          // audit 8 (lot D) : ton meilleur tour en violet quand c'est le meilleur de la course
       set('surf', p.surface === 3 ? T('BAC À GRAVIER') : p.surface === 2 ? T('HORS PISTE') : p.surface === 1 ? T('ACCOTEMENT') : '');
       set('mode', R.flag === 'yellow' ? T('DRAPEAU JAUNE') : this.mode === 'career' ? T('S{s} · MANCHE {a}/{b}', { s: this.career.season, a: Math.min(this.rnd + 1, Career.races(this.career)), b: Career.races(this.career) }) : T('COURSE'));
       $('assistTag').classList.toggle('on', Assist.active > 0.3 && R.state === 'green');
@@ -1487,7 +1499,7 @@ const Game = {
     const d = lead.dist - c.dist;
     return d >= Track.total ? '+' + Math.floor(d / Track.total) + ' ' + T('T') : '+' + (d / v).toFixed(1);
   },
-  drawTower() { Classement.tower(this); },          // refonte R1 : tous les pilotes, écart ou intervalle, gomme, arrêts, état (js/15zzb-classement.js)
+  drawTower() { Classement.tower(this); Classement.chrono(this); },          // refonte R1 : tous les pilotes, écart ou intervalle, gomme, arrêts, état (js/15zzb-classement.js)
   drawResults() {
     const o = this.order, p = this.player, R = this.race, lead = o[0];
     $('resTitle').textContent = T(p.out ? 'ABANDON' : p.rank === 1 ? 'VICTOIRE !' : 'ARRIVÉE');

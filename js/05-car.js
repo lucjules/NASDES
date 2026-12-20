@@ -265,7 +265,8 @@ function carPerf(car, out) {
   if (Phys.fuel) { const fm = car.fuel * FUEL.kg / 1500; vm *= 1 - 0.08 * fm; ac *= 1 - 0.9 * fm; br *= 1 - 0.6 * fm; g *= 1 - 0.35 * fm; }
   vm *= 1 - 0.0045 * Phys.windK * Weather.head(car);
   out.grip *= g * Track.gripK; out.vMax *= vm; out.accel *= ac; out.brake *= br * clamp(gB * (Track.dirt ? 0.8 : Track.gripK) * Cond.grip * tireWearGrip(car.tire), 0.25, 1.5);      // le freinage suit l'adhérence : pluie, glace, terre, pneus froids ou usés (avant : seule la terre battue comptait). L'IA et les aides le savent
-  if (car.push || car.tail) out.vMax *= 1 + 0.028 * (car.push || 0) + 0.02 * Math.min(1, car.tail || 0);                                   // poussé par la voiture de derrière (poussette) : le duo va plus vite
+  if (car.push || car.tail) out.vMax *= 1 + 0.028 * (car.push || 0) + 0.02 * Math.min(1, car.tail || 0);
+  if (car.p2pT > 0) { out.vMax *= 1.035; out.accel *= 1.08; }          // push-to-pass des monoplaces d'ovale (audit 8, lot D, 15n-race.js)                                   // poussé par la voiture de derrière (poussette) : le duo va plus vite
   Mech.perf(car, out, vr); PU.perf(car, out);
   return out;
 }
@@ -294,6 +295,7 @@ function stepCar(car, h) {
     const k = clamp(vf / vMax, 0, 1.3);
     vf += accel * thr * gk * (1 - Math.pow(k, PH.accelExp)) * h;
   }
+  if (car.drs && vf > 25 && vf < car.P.vMax * (car.drsCap || 1.06)) vf += (car.drsA || 1.5) * h;          // aileron mobile ouvert : moins de traînée (audit 8, lot D : réglable ; avant, surcouche de 15n-race.js)
   if (thr < 1) {   // résistance à l'avancement quand on lève le pied
     const c = (PH.coastA + PH.coastB * vf * vf) * (1 - thr) * h;
     vf = vf > 0 ? Math.max(0, vf - c) : Math.min(0, vf + c);
@@ -686,5 +688,6 @@ function syncCar(car, dt, blobs) {
   car.pivot.rotation.set(car.dp, 0, car.dr);
   if (blobs) { car.group.updateMatrixWorld(true); _bm.multiplyMatrices(car.group.matrixWorld, _bl); blobs.setMatrixAt(car.idx, _bm); }
   if (car._bandComp !== car.comp) CarFinish.band(car);          // R12 : la bande des pneus suit la gomme montée
+  if (car.kind === 'f1' && (car.drs || car._flap)) drsFlap(car, dt);          // audit 8 (lot D) : le volet de l'aileron s'ouvre avec le DRS (05f-gp.js)
 }
 

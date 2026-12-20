@@ -297,7 +297,7 @@ const Chatter = (() => {
     yellow: ['Drapeau jaune. Ralentis et reste en file.'], green: ['Drapeau vert, on repart !'],
     fuelLow: ['Carburant : {n} tours restants. Pense aux stands.'], fuelCrit: ['Réservoir presque vide ! Rentre aux stands maintenant !'],
     tyres: ['Les pneus sont usés ({n} %). Un arrêt serait bien.'], rain: ['La pluie arrive. Prudence dans les virages !'], rainHard: ['Piste très glissante. Reste fluide, pas de geste brusque.'], dry: ['La piste sèche. Tu peux attaquer à nouveau.'],
-    lastLap: ['Dernier tour ! Donne tout.'], lead: ['Tu prends la tête ! Garde le rythme.'], gain: ['Joli dépassement, tu es P{n}.', 'P{n} ! Continue comme ça.'],
+    lastLap: ['Dernier tour ! Donne tout.'], fastLap: ['Meilleur tour de la course : {t}. Superbe.', 'Tour le plus rapide en piste, {t}. Continue.'], lead: ['Tu prends la tête ! Garde le rythme.'], gain: ['Joli dépassement, tu es P{n}.', 'P{n} ! Continue comme ça.'],          // fastLap : audit 8, lot D
     dmg1: ['Voiture abîmée ({n} %). Ménage-la.'], dmg2: ['Gros dégâts ! Évite tout contact maintenant.'], crash: ['Ça va ? Réponds si tu m\'entends !'],
     pitIn: ['Entre aux stands, on t\'attend.'], pitOut: ['Bon arrêt. Sors proprement, attention au trafic.'],
     win: ['VICTOIRE ! Magnifique, bravo à toute l\'équipe !'], podium: ['Podium ! Superbe course.'], fin: ['Course terminée, P{n}. On analysera ça.'], out: ['Course terminée pour toi. On fera mieux la prochaine fois.'],
@@ -409,6 +409,7 @@ const Chatter = (() => {
       if (L.id !== S.leadC) { S.leadC = L.id; S.leadT = S.t; }
       if (S.t - S.leadT >= 3 && L.id !== S.lead) { if (S.lead >= 0 && S.t > 25) { if (L === p) radio('lead', null, 2, { still: () => p.rank === 1 }); else cast('lead', { a: L.name }, null, 2); } S.lead = L.id; }
     }
+    if (R.fl && R.fl.c === p && R.fl.t !== S.flT && p.lapNo >= 3 && !p.finished) { S.flT = R.fl.t; radio('fastLap', { t: fmtTime(R.fl.t) }, 1, { ttl: 6 }); }          // audit 8 (lot D) : tu signes le meilleur tour de la course
     if (G.passes > S.passes) { if (S.t - S.passT > 40 && p.rank > 1) { const n = p.rank; radio('gain', { n }, 1, { ttl: 4, still: () => p.rank === n }); } S.passT = S.t; S.passes = G.passes; }
     // carburant, pneus, dégâts
     if (Phys.fuel && !p.out && RaceK.fuel > 0) {

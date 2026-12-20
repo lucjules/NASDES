@@ -10,10 +10,10 @@ const Input = (() => {
   const cfg = { sens: 1, dead: 0, ret: 1, curve: 1, speedK: 0, padK: 1, tilt: false, tiltRange: 0.6, tiltInv: false, wheelMax: 1.75 };          // wheelMax : rotation du volant tactile pour braquer à fond (rad)
   /* touches : actions du jeu -> codes clavier. Les flèches restent toujours actives pour direction / gaz / frein ; une touche choisie dans le calibrage remplace les autres de l'action. */
   const DEFAULT_KEYS = { left: ['ArrowLeft', 'KeyA', 'KeyQ'], right: ['ArrowRight', 'KeyD'], gas: ['ArrowUp', 'KeyW', 'KeyZ'], brake: ['ArrowDown', 'KeyS', 'Space'],
-    pit: ['KeyE'], cam: ['KeyC'], reset: ['KeyR'], pause: ['KeyP', 'Escape'], mirror: ['KeyM'], gearUp: ['KeyF', 'ShiftLeft', 'ShiftRight'], gearDown: ['KeyV', 'ControlLeft', 'ControlRight'], flash: ['KeyB'] };
+    pit: ['KeyE'], cam: ['KeyC'], reset: ['KeyR'], pause: ['KeyP', 'Escape'], mirror: ['KeyM'], gearUp: ['KeyF', 'ShiftLeft', 'ShiftRight'], gearDown: ['KeyV', 'ControlLeft', 'ControlRight'], flash: ['KeyB'], boost: ['KeyX'] };          // boost (audit 8, lot D) : DRS, mode attaque, push-to-pass
   const FALLBACK = { left: 'ArrowLeft', right: 'ArrowRight', gas: 'ArrowUp', brake: 'ArrowDown' };
   const HOLD = { left: 'left', right: 'right', gas: 'up', brake: 'down' };      // action tenue -> champ de `keys`
-  const ONCE = { pit: 'pit', cam: 'camera', reset: 'reset', pause: 'pause', mirror: 'mirror', gearUp: 'gearUp', gearDown: 'gearDown', flash: 'flashback' };      // action ponctuelle -> nom du gestionnaire
+  const ONCE = { pit: 'pit', cam: 'camera', reset: 'reset', pause: 'pause', mirror: 'mirror', gearUp: 'gearUp', gearDown: 'gearDown', flash: 'flashback', boost: 'boost' };      // action ponctuelle -> nom du gestionnaire
   let MAP = {};
   function buildMap(custom) {
     MAP = {};
@@ -101,7 +101,7 @@ const Input = (() => {
   const padMap = {};
   function pedal(g, m) { if (!m) return 0; const v = ax(g, m.i), span = m.full - m.rest; return span === 0 ? 0 : clamp((v - m.rest) / span, 0, 1); }
   const padOut = { steer: 0, gas: 0, brake: 0, any: false };
-  const BTN = { gas: [0, 7], brake: [1, 2, 6], pit: 3, cam: 5, reset: 4, pause: 9, mirror: 8, gearUp: 12, gearDown: 13 };
+  const BTN = { gas: [0, 7], brake: [1, 6], pit: 3, cam: 5, reset: 4, pause: 9, mirror: 8, gearUp: 12, gearDown: 13, boost: 2 };          // audit 8 (lot D) : X = DRS / mode attaque / push-to-pass (avant : un 3e bouton de frein)
   const pressed = (g, i) => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5));
   const captures = [];          // refonte R2 : boutons pris par l'écran multifonction quand il est ouvert (croix, LB / RB) ; R7 : et par la navigation des menus. capture(i) → vrai
   const free = (g, i) => pressed(g, i) && !captures.some((c) => c(i));
@@ -119,12 +119,12 @@ const Input = (() => {
       padOut.steer = -dz(ax(g, 0), 0.12) * cfg.padK;
       if (free(g, 14)) padOut.steer = 1; else if (free(g, 15)) padOut.steer = -1;
       const rt = g.buttons[7] ? g.buttons[7].value : 0, lt = g.buttons[6] ? g.buttons[6].value : 0;
-      padOut.gas = Math.max(rt, pressed(g, 0) ? 1 : 0); padOut.brake = Math.max(lt, pressed(g, 1) || pressed(g, 2) ? 1 : 0);
+      padOut.gas = Math.max(rt, pressed(g, 0) ? 1 : 0); padOut.brake = Math.max(lt, pressed(g, 1) ? 1 : 0);
     }
     if (padOut.gas < 0.05) padOut.gas = 0; if (padOut.brake < 0.05) padOut.brake = 0;
     padOut.any = Math.abs(padOut.steer) > 0.05 || padOut.gas > 0 || padOut.brake > 0;
     // boutons ponctuels (front montant)
-    for (const k of ['pit', 'cam', 'reset', 'pause', 'mirror', 'gearUp', 'gearDown']) { const on = free(g, BTN[k]); if (on && !padPrev[k]) act(ONCE[k]); padPrev[k] = on; }
+    for (const k of ['pit', 'cam', 'reset', 'pause', 'mirror', 'gearUp', 'gearDown', 'boost']) { const on = free(g, BTN[k]); if (on && !padPrev[k]) act(ONCE[k]); padPrev[k] = on; }
     // apprentissage d'un axe (volant) : on mesure l'axe qui bouge le plus par rapport au repos
     if (learnPad) {
       const L = learnPad, n = g.axes.length;

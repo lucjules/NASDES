@@ -85,11 +85,11 @@ const SET_GROUPS = [
   { id: 'acc', name: 'Accessibilité', desc: 'Couleurs, taille du texte, mouvements, une main' }
 ];
 const SET_REGROUP = {
-  race: ['skill', 'phys', 'weather', 'disc', 'track', 'laps', 'formation', 'qualy', 'qualyFmt', 'redflag', 'limits', 'ballast', 'revgrid', 'teamOrders', 'aiAdapt', 'chaos', 'stages', 'dmg', 'coach'],
+  race: ['skill', 'phys', 'weather', 'disc', 'track', 'laps', 'formation', 'qualy', 'qualyFmt', 'redflag', 'limits', 'drs', 'drsGap', 'drsLap', 'drsZones', 'drsMin', 'drsK', 'drsRain', 'drsCat', 'p2p', 'ballast', 'revgrid', 'teamOrders', 'aiAdapt', 'chaos', 'stages', 'dmg', 'coach'],
   drive: ['pitmode', 'pitgame', 'assist', 'esp', 'hint', 'gearbox', 'clutch', 'autogas', 'cam', 'mirror'],
   gfx: ['quality', 'draw', 'fpsCap', 'battery', 'showFps', 'sfx', 'fxBlur', 'fxDof', 'fxVig', 'fxGrade', 'fxBloom'],
   snd: ['vol', 'veng', 'vfx', 'vmus', 'vvoice', 'vrate', 'racemusic', 'station', 'radio', 'chat', 'cast', 'music'],
-  hud: ['lang', 'units', 'hud', 'map', 'tower', 'twGap', 'spot', 'delta', 'tyres', 'carmap', 'relative', 'tvintro', 'tvgfx', 'tvcam', 'irep'],
+  hud: ['lang', 'units', 'hud', 'map', 'tower', 'twGap', 'chrono', 'spot', 'delta', 'tyres', 'carmap', 'relative', 'tvintro', 'tvgfx', 'tvcam', 'irep'],
   acc: ['cb', 'txt', 'motion', 'onehand'],
   ctrl: ['vib']
 };

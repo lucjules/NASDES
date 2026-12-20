@@ -2235,6 +2235,34 @@ Object.assign(I18N.en, {
   'Sur une crête · S rapides qui montent, épingle au sommet, longue descente': 'Along a ridge · fast esses climbing, a hairpin at the top, a long descent'
 });
 
+/* audit 8, lot D : chronos et secteurs en course, colonnes de la tour, DRS réglable, push-to-pass */
+Object.assign(I18N.en, {
+  'Tour {n} : {t} · meilleur tour en course': 'Lap {n}: {t} · fastest lap of the race',
+  'SECTEURS': 'SECTORS', 'TOUR': 'LAP', 'IDÉAL': 'IDEAL', 'TON IDÉAL': 'YOUR IDEAL', 'MEILLEURS SECTEURS': 'BEST SECTORS', 'Secteurs': 'Sectors',
+  'Tab ou L3 maintenu · G ou R3 : écart, intervalle, dernier tour, secteurs': 'Hold Tab or L3 · G or R3: gap, interval, last lap, sectors',
+  'Classement : dernier tour': 'Standings: last lap', 'Classement : secteurs du tour': 'Standings: lap sectors',
+  'Colonne du classement': 'Standings column',
+  'Écart au leader, intervalle avec la voiture de devant, dernier tour ou secteurs (touche G, bouton R3 de la manette, clic sur l\'en-tête)': 'Gap to the leader, interval to the car ahead, last lap or sectors (G key, R3 on the gamepad, click the header)',
+  'Meilleurs secteurs': 'Best sectors', 'Encart en course : meilleur temps de chaque secteur et son auteur, meilleur tour, tour idéal': 'Race panel: best time in each sector and who set it, fastest lap, ideal lap',
+  'DRS (aileron mobile)': 'DRS (drag reduction)', 'Désactivé': 'Off', 'À la touche': 'On a key',
+  'À la touche : tu l\'ouvres toi-même quand il est autorisé (X, bouton X de la manette, ou le repère DRS sur écran tactile) ; les adversaires décident seuls. Automatique : il s\'ouvre tout seul': 'On a key: you open it yourself when it is allowed (X, the X button on the gamepad, or the DRS tag on a touch screen); opponents decide on their own. Automatic: it opens by itself',
+  'DRS : écart à la détection': 'DRS: gap at detection', 'Écart maximal avec la voiture de devant au point de détection': 'Largest gap to the car ahead at the detection point',
+  '0,5 s': '0.5 s', '0,8 s': '0.8 s', '1,0 s': '1.0 s', '1,2 s': '1.2 s', '1,5 s': '1.5 s',
+  'DRS : à partir du tour': 'DRS: from lap', 'Premier tour où le DRS peut s\'ouvrir': 'First lap on which DRS can open',
+  'DRS : nombre de zones': 'DRS: number of zones', 'Les plus longues lignes droites du circuit en reçoivent une': 'The longest straights of the track get one',
+  'DRS : longueur minimale d\'une ligne droite': 'DRS: shortest straight', 'Une ligne droite plus courte n\'a pas de zone': 'A shorter straight gets no zone',
+  'DRS : force': 'DRS: strength', 'Gain de vitesse quand l\'aileron est ouvert': 'Speed gained with the wing open', 'Faible': 'Low', 'Forte': 'High',
+  'DRS sous la pluie': 'DRS in the rain', 'Sur piste mouillée, la direction de course le ferme, comme en vrai': 'On a wet track, race control closes it, as in real life', 'Fermé': 'Closed', 'Autorisé': 'Allowed',
+  'DRS : catégories': 'DRS: categories', 'Grand Prix seulement, toutes les monoplaces, ou toutes les catégories ; jamais sur ovale': 'Grand Prix only, all single-seaters, or all categories; never on an oval', 'Monoplaces': 'Single-seaters', 'Toutes': 'All',
+  'Push-to-pass (monoplaces d\'ovale)': 'Push-to-pass (oval single-seaters)', 'Un surplus de puissance à la touche du DRS, une réserve de secondes par course (environ 12 % de la durée de course)': 'Extra power on the DRS key, a reserve of seconds per race (about 12% of the race time)',
+  'Push-to-pass : pas au premier tour ni sous drapeau jaune': 'Push-to-pass: not on the first lap or under a yellow flag', 'Push-to-pass : plus de réserve': 'Push-to-pass: no reserve left', 'Push-to-pass': 'Push-to-pass',
+  'DRS fermé : drapeau jaune': 'DRS closed: yellow flag', 'DRS fermé : piste mouillée': 'DRS closed: wet track', 'DRS fermé jusqu\'au tour {n}': 'DRS closed until lap {n}',
+  'DRS non autorisé : il faut être à moins de {g} s de la voiture de devant au point de détection': 'DRS not allowed: you must be within {g} s of the car ahead at the detection point',
+  'autorisé : appuie dans la zone': 'allowed: press in the zone', 'à partir du tour {n}': 'from lap {n}', 'écart à la détection {g} s (il faut moins de {m} s)': 'gap at detection {g} s (needs under {m} s)', '{s} s de réserve': '{s} s in reserve',
+  'DRS / mode attaque / push-to-pass': 'DRS / attack mode / push-to-pass', 'bouton X': 'X button', 'DRS autorisé : appuie sur {k} pour l\'ouvrir': 'DRS enabled: press {k} to open it', 'touche le repère DRS': 'tap the DRS tag',
+  'Meilleur tour de la course : {t}. Superbe.': 'Fastest lap of the race: {t}. Superb.', 'Tour le plus rapide en piste, {t}. Continue.': 'Quickest lap on track, {t}. Keep it going.'
+});
+
 /* lieux des circuits (15zzzb-lieux.js, repris du lot 12) : noms des 12 circuits d'origine, portique, tour des juges */
 Object.assign(I18N.en, {
   'Short track du Pré-Fleuri': 'Pré-Fleuri Short Track',

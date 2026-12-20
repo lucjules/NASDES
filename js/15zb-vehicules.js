@@ -165,6 +165,7 @@ const Cockpit = (() => {
     if (c.ers != null) { cx.fillStyle = '#1c2026'; cx.fillRect(8, 82, 240, 8); cx.fillStyle = c.ersMode === 2 ? '#ffd23f' : '#3ddc84'; cx.fillRect(8, 82, 240 * clamp(c.ers / 100, 0, 1), 8); }
     else if (c.energy != null) { cx.fillStyle = '#1c2026'; cx.fillRect(8, 82, 240, 8); cx.fillStyle = '#4db5ff'; cx.fillRect(8, 82, 240 * clamp(c.energy / 100, 0, 1), 8); }
     if (c.drs) { cx.fillStyle = '#2fd36b'; cx.fillRect(84, 4 + y0, 88, 18); cx.fillStyle = '#05070a'; cx.font = 'bold 14px sans-serif'; cx.textAlign = 'center'; cx.fillText('DRS', 128, 18 + y0); }
+    else if (c.p2pT > 0) { cx.fillStyle = '#ff8a1f'; cx.fillRect(84, 4 + y0, 88, 18); cx.fillStyle = '#05070a'; cx.font = 'bold 14px sans-serif'; cx.textAlign = 'center'; cx.fillText('P2P', 128, 18 + y0); }          // push-to-pass (audit 8, lot D)
     else if (c.attackT > 0) { cx.fillStyle = '#b05cff'; cx.fillRect(84, 4 + y0, 88, 18); cx.fillStyle = '#ffffff'; cx.font = 'bold 13px sans-serif'; cx.textAlign = 'center'; cx.fillText(T('ATTAQUE'), 128, 18 + y0); }
   }
   function drawMfd(m) {
@@ -176,7 +177,7 @@ const Cockpit = (() => {
   function draw(G, c) {
     const v = G.speedOut ? G.speedOut(Math.hypot(c.vx, c.vz)) : Math.round(Math.hypot(c.vx, c.vz) * 3.6), g = c.gear ? String(c.gear) : 'N', rpm = clamp(c.rpm || 0, 0, 1.05);
     const m = typeof MFD !== 'undefined' && MFD.open && MFD.screen ? MFD.screen() : null, an = style === 'stock';
-    const t = style + '|' + v + '|' + g + '|' + Math.round(rpm * (an ? 60 : 24)) + '|' + (m ? m.k : '') + '|' + (c.drs ? 1 : 0) + (c.attackT > 0 ? 1 : 0) + '|' + (c.rank | 0) + '|' + (c.lapNo | 0) + '|' + Math.round(c.ers != null ? c.ers / 4 : c.energy != null ? c.energy / 4 : -1) + '|' + Math.round((c.heat || 0) / 4) + '|' + Math.round(c.fuel || 0);
+    const t = style + '|' + v + '|' + g + '|' + Math.round(rpm * (an ? 60 : 24)) + '|' + (m ? m.k : '') + '|' + (c.drs ? 1 : 0) + (c.attackT > 0 ? 1 : 0) + (c.p2pT > 0 ? 1 : 0) + '|' + (c.rank | 0) + '|' + (c.lapNo | 0) + '|' + Math.round(c.ers != null ? c.ers / 4 : c.energy != null ? c.energy / 4 : -1) + '|' + Math.round((c.heat || 0) / 4) + '|' + Math.round(c.fuel || 0);
     if (t === txt) return; txt = t;
     cx.setTransform(SC, 0, 0, SC, 0, 0); cx.fillStyle = '#05070a'; cx.fillRect(0, 0, 256, 96);
     if (m) drawMfd(m); else if (an) drawAnalog(c, g, rpm); else if (style === 'kart') drawKart(c, g, rpm); else drawDigital(G, c, v, g, rpm, !leds.length);

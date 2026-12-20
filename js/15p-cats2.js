@@ -148,8 +148,7 @@ Object.assign(Game, {
     }
     return pf.call(this);
   };
-  /* touche X : mode attaque */
-  document.addEventListener('keydown', (e) => { if (e.code === 'KeyX' && !e.repeat) Game.attack(); });
+  /* mode attaque : touche « boost » (X par défaut, réassignable, bouton X de la manette : Game.boost, 15n-race.js ; audit 8, lot D) */
   const fe = document.createElement('div'); fe.id = 'feHud'; fe.hidden = true; fe.innerHTML = '<span></span><button type="button" data-atk="1">' + T('ATTAQUE') + '</button>'; document.body.appendChild(fe);
   fe.querySelector('button').addEventListener('pointerdown', (e) => { e.preventDefault(); Game.attack(); });
   const dh = document.createElement('div'); dh.id = 'driftHud'; dh.hidden = true; document.body.appendChild(dh);

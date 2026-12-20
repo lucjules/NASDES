@@ -50,7 +50,7 @@ async function race(page, F, seed) {
 }
 /* relevé indépendant, à chaque pas : accidents et changements en tête (le banc ne lit pas Moments pour ça) */
 const TRUTH = () => {
-  const G = NASDES.Game, W = window.__truth = { crash: [], lead: [], ld: -1 };
+  const G = window.NASDES.Game, W = window.__truth = { crash: [], lead: [], ld: -1 };
   const rec = () => { const R = G.race; return !G.qualy && !Replay.on.v && (R.state === 'green' || (R.state === 'finished' && R.endT <= 4)); };
   const derby = () => (G.curDisc || {}).id === 'derby';
   const pi = G.processImpacts; G.processImpacts = function (dt) { if (rec() && !derby()) for (const ev of Impacts) if (ev.vn >= 13) W.crash.push({ t: Replay.abs, id: ev.a.idx, why: 'choc ' + ev.vn.toFixed(0) }); return pi.apply(this, arguments); };
@@ -82,8 +82,10 @@ async function partA(br) {
   say('A. Temps forts et résumé sur ' + FAM.length + ' courses (erreurs de l\'IA fréquentes)');
   let maxN = 0, ok = 0;
   for (const F of FAM) {
-    const t0 = Date.now(), { ctx, page, errs } = await L.open(br, 'fixedres=1&seed=1', { storage: storage(), init: PAD, locale: LANG === 'en' ? 'en-US' : 'fr-FR' });
-    await page.waitForTimeout(600); await page.evaluate(TRUTH);
+    /* le relevé indépendant se pose avant la fin du chargement : l'anti-triche relève les fonctions du jeu au chargement (15zzz-arbitre.js,
+       seal) ; posé après, il était vu comme une modification du jeu (« jeu modifié (fn:carOut) »), annulé, et chaque course échouait */
+    const t0 = Date.now(), { ctx, page, errs } = await L.open(br, 'fixedres=1&seed=1', { storage: storage(), init: '(' + PAD + ')();document.addEventListener("DOMContentLoaded",' + TRUTH + ');', locale: LANG === 'en' ? 'en-US' : 'fr-FR' });
+    await page.waitForTimeout(600);
     const r0 = await race(page, F, 7);
     const f = await toFinish(page, 900);
     if (f.err) { fail(F.name + ' : ' + f.err); await ctx.close(); continue; }

@@ -1183,6 +1183,158 @@ Les bancs existants passent :
 - En GT, deux voitures qui arrivent de front à une chicane ne savent pas laquelle doit céder : c'était rare, la chicane des Collines le
   rend plus fréquent. À traiter avec les règles de course du lot E.
 
+### Lot D · Chronos, secteurs et DRS (§ 2.7, § 2.8)
+
+**Avant** :
+- Les secteurs de chaque voiture étaient chronométrés, mais en course on ne les voyait que dans le classement plein écran (Tab).
+- En qualifications, un secteur plus lent était en rouge. Le classement plein écran ne colorait pas les secteurs plus lents.
+- Rien n'annonçait le meilleur tour au joueur. Il y avait seulement le bandeau « MEILLEUR TOUR » de l'habillage télé et le ◷ violet
+  sur la tour.
+- Le DRS s'ouvrait tout seul. Il n'avait aucun réglage, ne servait qu'au Grand Prix, et son volet ne bougeait pas.
+- L'effet du DRS passait par une surcouche de `stepCar`, et le mode attaque de la Formule E avait son propre écouteur de touche.
+
+**Ce qui a changé** :
+- **Chronos de la course** (`js/15-game.js`, `progress`) :
+  - chaque secteur bouclé est classé au moment où il se termine : violet (meilleur de la course), vert (meilleur du pilote) ou jaune
+    (plus lent) ;
+  - la course retient le meilleur temps de chaque secteur avec son auteur, et le meilleur tour avec son auteur ;
+  - les tours lancés et les tours partiels n'en font pas partie (départ lancé, retour au stand, tour entamé en pilote automatique).
+- **Encart « Meilleurs secteurs »** (`js/15zzb-classement.js`, `chrono`) :
+  - il donne le meilleur S1, S2 et S3 avec le pilote, le meilleur tour et son pilote, le tour idéal (somme des trois meilleurs secteurs)
+    et ton tour idéal, avec l'écart en plus ;
+  - il apparaît après le premier secteur bouclé, en course seulement : ni en qualifications, ni dans les épreuves spéciales ;
+  - réglage « Meilleurs secteurs » dans Affichage, activé par défaut, sauf sur écran tactile où la place manque ;
+  - il est caché sur les écrans de moins de 520 px de haut ;
+  - il se déplace et se règle dans l'éditeur d'affichage, comme les autres encarts. Préréglages : oui pour Standard, Télé et Complet ;
+    non pour Essentiel, Minimal et Ovale.
+- **Tes secteurs sous ton chrono** (`chips`) :
+  - S1, S2 et S3 se colorent dès que tu boucles chaque secteur ;
+  - ceux du tour d'avant restent affichés en pâle jusqu'à ce que tu les refasses ;
+  - à l'arrivée, ton dernier tour reste en couleur.
+- **Quatre colonnes sur la tour de classement** (touche G, bouton R3, clic sur l'en-tête ; réglage « Colonne du classement ») :
+  - écart au leader ;
+  - intervalle avec la voiture de devant ;
+  - dernier tour : en violet si c'est le meilleur tour de la course, en vert si c'est le meilleur du pilote ;
+  - secteurs : trois barrettes colorées par pilote, en pâle pour le tour d'avant.
+- **Meilleur tour** :
+  - ton « meilleur » passe en violet quand tu as le meilleur tour de la course ;
+  - le message de fin de tour l'annonce (« meilleur tour en course ») ;
+  - l'ingénieur le dit à la radio, à partir du 3e tour (deux phrases, traduites).
+- **Jaune au lieu de rouge**, comme à la télé : dans le bandeau des qualifications et dans le classement plein écran.
+- **DRS réglable** (`js/15n-race.js`, `Drs.cfg`) : huit réglages dans Course. Les sept derniers n'apparaissent que si le DRS est actif.
+
+  | Réglage | Choix | Par défaut |
+  |---|---|---|
+  | DRS | Désactivé, Automatique, À la touche | À la touche (Automatique sur écran tactile) |
+  | Écart à la détection | 0,5 · 0,8 · 1,0 · 1,2 · 1,5 s | 1,0 s |
+  | À partir du tour | 1 à 5 | 3 |
+  | Nombre de zones | 1 à 4 | 3 |
+  | Longueur minimale d'une ligne droite | 150 · 220 · 300 · 400 m | 220 m |
+  | Force | Faible (1,0 m/s², plafond × 1,04), Normale (1,5 m/s², × 1,06), Forte (2,2 m/s², × 1,08) | Normale |
+  | Sous la pluie | Fermé, Autorisé | Fermé |
+  | Catégories | Grand Prix, Monoplaces, Toutes | Grand Prix |
+
+  - Les valeurs par défaut redonnent exactement l'ancien DRS, sauf le mode « à la touche » et la pluie.
+  - Jamais de DRS sur un ovale, même avec « Toutes » (virages relevés, aucun virage à droite) ; ni en terre, en drift, en derby ou en
+    Formule E (elle a son mode attaque).
+  - Piste mouillée : la direction de course le ferme dès que l'eau dépasse 30 %, sauf si on l'autorise.
+- **À la touche** :
+  - une seule action « DRS / mode attaque / push-to-pass » : touche X (réassignable dans Commandes), bouton X de la manette, ou un
+    appui sur le repère DRS sur écran tactile ;
+  - le bouton X ne sert plus de frein : le frein reste sur la gâchette gauche et le bouton B ;
+  - le même bouton déclenche le mode attaque en Formule E (l'ancien écouteur de la touche X est retiré) ;
+  - en mode à la touche, le DRS autorisé ne s'ouvre que si tu appuies, dans la zone ou juste avant ;
+  - il se referme au premier freinage, à la fin de la zone ou à un nouvel appui ;
+  - la première fois de la course où il est autorisé, un message dit quoi faire (« DRS autorisé : appuie sur X pour l'ouvrir », avec la
+    touche choisie, ou le bouton de manette, ou le repère tactile) ;
+  - si tu appuies alors qu'il n'est pas autorisé, un message dit pourquoi (drapeau jaune, piste mouillée, tour d'activation, écart trop
+    grand) ;
+  - les adversaires décident seuls, comme avant ;
+  - en pilote automatique, le DRS de ta voiture s'ouvre tout seul.
+- **Repère DRS en quatre états** :
+  - pâle : fermé pour la course (drapeau jaune, pluie, avant le tour d'activation) ;
+  - gris : disponible ;
+  - vert : autorisé. Il pulse quand tu es dans la zone et qu'il faut appuyer (sans animation si le système demande moins de
+    mouvement) ;
+  - vert plein : ouvert.
+- **L'effet est dans `stepCar`** (`js/05-car.js`). La surcouche est retirée, et la poussée et le plafond suivent le réglage « Force ».
+- **Le volet s'ouvre** (`js/05f-gp.js`, `drsFlap`) :
+  - le volet supérieur de l'aileron arrière du Grand Prix pivote autour de son bord de fuite, de 0,45 rad (26°) ;
+  - il s'ouvre en 0,1 s et se referme un peu plus vite ;
+  - les sommets sont tournés sur place et les normales suivent, sans maillage de plus, et le volet revient exactement au repos ;
+  - c'est actif dès le niveau de détail 1 (60 sommets ; 108 au niveau 2), et pas si l'aileron est arraché.
+- **Push-to-pass** pour les monoplaces d'ovale (carrosserie Indy) :
+  - réglage « Push-to-pass », activé par défaut ;
+  - la réserve fait environ 12 % de la durée de course, arrondie à 5 s, entre 20 et 200 s (45 s pour 7 tours sur l'ovale) ;
+  - un appui donne 15 s au plus de vitesse de pointe × 1,035 et d'accélération × 1,08 ; un second appui l'arrête ;
+  - pas au premier tour, ni sous drapeau jaune, ni au stand ;
+  - le repère affiche « P2P » et les secondes qui restent ;
+  - l'IA s'en sert : jusqu'à 8 s, en ligne droite, quand elle est à moins de 0,9 s de la voiture de devant ou qu'on l'attaque, sans
+    dépasser sa part de réserve pour les tours qui restent ; elle vide tout au dernier tour ;
+  - l'écran du volant (MFD) et le tableau de bord l'affichent.
+- **Écran du volant** : la page DRS donne le mode (automatique ou à la touche), le tour d'activation, l'écart, et la réserve de
+  push-to-pass.
+
+**Après** (`secteurs-drs.js`, nouveau banc : Grand Prix aux Collines, 20 voitures, 300 s de course, puis des courses courtes pour le
+DRS et le push-to-pass) :
+- S1 + S2 + S3 = le tour, sur 128 tours relevés au fil de la course.
+- Les meilleurs secteurs de la course ne battent jamais ceux de leur auteur. Le meilleur tour de la course est le plus petit des
+  meilleurs tours (36,158 s). Le tour idéal (35,927 s) lui est inférieur.
+- Encart : 6 lignes, 4 temps en violet. Sous ton chrono : 38 relevés en couleur, le dernier tour gardé à l'arrivée. Tour de
+  classement : 4 derniers tours et 60 barrettes en couleur.
+- **À la touche** : autorisé mais fermé sans appui (repère qui pulse, message « DRS autorisé : appuie sur X pour l'ouvrir »), ouvert à
+  l'appui, refermé au premier freinage jusqu'à la prochaine détection.
+- **Automatique** : ouvert sans appui. **Piste mouillée** : fermé, ouvert avec « Autorisé ». **Drapeau jaune** : fermé.
+- IA : 131 ouvertures relevées, toujours dans une zone, après une détection sous l'écart réglé, à partir du tour réglé.
+- Gain en bout de zone (490 m, partie à 200 km/h) : 10,4 · 15,6 · 22,9 km/h pour Faible, Normale et Forte.
+- Volet : 60 sommets, bord d'attaque relevé de 9 cm, retour au repos à 5 × 10⁻⁷ près.
+- Réglages :
+  - GT sans DRS, sauf avec « Toutes » ;
+  - 1 zone → 1, 4 zones → 4 ;
+  - longueur minimale 400 m → zones de 590 et 570 m ;
+  - « Désactivé » coupe tout ;
+  - ovale sans DRS, même avec « Toutes ».
+- Push-to-pass : réserve de 45 s pour 7 tours, vitesse de pointe × 1,035 à l'appui, 2 s consommées en 2 s, arrêté au second appui ;
+  l'IA s'en sert (588 s sur toute la grille).
+- Aucune erreur de page.
+
+Les courses de l'IA ne changent pas (`ai-bench.js`, 6 graines) : 4,9 contacts (0,5 dur) par course, 125 dépassements, ρ 0,65, contre
+4,9 (0,5), 126 et 0,65 au lot C. L'IA avait déjà le DRS automatique, avec la même force.
+
+Les bancs existants passent :
+- `races.js` (80 courses, 0 erreur, 0 course inachevée), `determinism.js` (10 sur 10), `qualifs.js` (260 départs lancés) ;
+- `strategie.js` (20, 21 et 22 arrêts, contre 20, 21 et 23), `standings.js` (les quatre colonnes, avec captures), `mfd.js`, `tele.js`,
+  `nav.js`, `reglages.js`, `real-bench.js`, `volant.js`, `sauvegarde.js`, `save-migration.js` ;
+- `ui.js --lang=en` : les mêmes 24 textes sans traduction qu'avant (des abréviations de noms) ;
+- `radio.js` et `temps-forts.js`, après les corrections ci-dessous.
+- `anti-triche.js` garde les deux mêmes échecs qu'en A4, B et C, pour le lot E : l'accélération ×2,5 en GT n'est pas vue, et le
+  « ralenti fait main » au contre-la-montre est neutralisé (temps de jeu / temps réel 0,78) sans être sanctionné. Le banc complet
+  dépasse maintenant ses 20 minutes : la partie D (hors ligne) se relance seule avec `--skip=A,B,C`.
+
+**Trouvé en route** :
+- Le mode attaque de la Formule E était lié en dur à la touche X : on ne pouvait pas le réassigner, et il n'avait pas de bouton de
+  manette. Il passe maintenant par la nouvelle action, comme le DRS et le push-to-pass.
+- Sur manette, le bouton X était un troisième bouton de frein, en plus de B et de la gâchette gauche. C'est lui qui devient le bouton
+  du DRS.
+- Le classement plein écran colorait les secteurs en violet et en vert, mais pas les plus lents. Ils sont maintenant en jaune, comme
+  partout ailleurs.
+- `radio.js` a attrapé une erreur de ce lot : en ajoutant les phrases du meilleur tour, les phrases « Joli dépassement, tu es P{n} »
+  s'étaient retrouvées dans un commentaire, et la radio annonçait « gain ». Corrigé.
+- `temps-forts.js` échouait depuis le 17 décembre, avant l'audit : il remplaçait des fonctions du jeu après le chargement, l'anti-triche
+  y voyait une modification (« jeu modifié (fn:carOut) ») et chaque course comptait une erreur. Le banc pose maintenant ses relevés
+  avant la fin du chargement, au moment où l'anti-triche relève les fonctions.
+- `anti-triche.js`, partie D : le cas « table des disciplines » échouait une fois sur deux. Le banc attendait 2,3 s fixes alors que
+  les tables ne sont relues que toutes les 2 s, et il modifiait `DISC.gp.grip`, une clé qui n'existe pas. Il modifie maintenant la
+  vraie adhérence (`DISC.gp.k.grip`) et attend la détection jusqu'à 5 s. Le jeu, lui, voyait bien la retouche (vérifié à part).
+- En relisant la sauvegarde pour le lot suivant : les offres d'écuries perdent leur statut (1er ou 2e pilote), leur objectif et leur
+  catégorie au rechargement. Corrigé au lot J.
+
+**Limites** :
+- Seul le Grand Prix a un volet animé. La Formule régionale et l'Indy (avec « Monoplaces ») ont le DRS, mais leur aileron ne bouge
+  pas ; le niveau de détail 0 non plus.
+- Les ralentis et le retour en arrière ne gardent pas la position du volet : il est fermé à la relecture.
+- Sur manette, le bouton X ne freine plus. Un joueur qui freinait avec X doit passer au bouton B ou à la gâchette.
+
 ## Annexe : relancer les mesures
 
 ```
@@ -1193,6 +1345,7 @@ node tools/audit/glisse.js --discs=gp:road,indy:inter,fe:city,gt:road,stock:inte
 node tools/audit/virages.js --disc=gp --v=1
 node tools/audit/raccords.js
 node tools/audit/elargir.js --disc=gp
+node tools/harness/secteurs-drs.js --out=/tmp/secteurs
 node tools/harness/races.js --disc=gp --laps=4 --max=40 --out=/tmp/courses.json
 node tools/audit/tours-ref.js --races=/tmp/courses.json --laps=4
 node tools/audit/penal.js --pairs=gp:road,gt:road,stock:inter,indy:inter,kart:kart1 --sec=240 --seeds=1,2

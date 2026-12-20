@@ -64,6 +64,28 @@ body.inmenu #lights,body.replay #lights,body.photo #lights,body.layedit #lights{
 #lapCur{font-size:clamp(18px,4.6vmin,28px)}
 #lapBox .sub{font-size:12px;opacity:.85;font-weight:600}
 #lapBox .sub b{font-weight:800}
+#lapBox .sub b.ob{color:#c77dff}
+/* audit 8 (lot D) : tes secteurs en course (violet = meilleur de la course, vert = ton meilleur, jaune = plus lent ; grisés = tour d'avant) */
+#lapSec{display:flex;justify-content:flex-end;gap:3px;margin:2px 0 3px}
+#lapSec i{font-style:normal;min-width:4.3em;padding:1px 4px;border-radius:4px;background:rgba(255,255,255,.1);font-size:11px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;opacity:.75}
+#lapSec i.ob,#lapSec i.pb,#lapSec i.sl{opacity:1;color:#fff}#lapSec i.ob{background:#8e3fd8}#lapSec i.pb{background:#1f9d55}#lapSec i.sl{background:#d9a514;color:#16181d}
+#lapSec i.od{opacity:.45;background:rgba(255,255,255,.08);color:inherit}#lapSec i.run{opacity:1;box-shadow:inset 0 -2px 0 #ffd23f}
+body.touch #lapSec i{min-width:3.6em;font-size:10px;padding:1px 2px}
+/* encart des chronos : meilleurs secteurs de la course, meilleur tour, tours idéaux */
+#chrono{font-size:11px;font-weight:700;padding:5px 9px;min-width:150px;font-variant-numeric:tabular-nums}
+#chrono .ch{font-size:9px;letter-spacing:.1em;opacity:.7;margin-bottom:2px;text-align:right}
+#chrono .cr{display:flex;align-items:center;gap:6px;line-height:16px}
+#chrono .cr u{text-decoration:none;opacity:.7;width:2.6em;font-size:10px}#chrono .cr.id u{width:auto;flex:none}
+#chrono .cr em{font-style:normal;flex:1;text-align:right}#chrono .cr em.ob{color:#c77dff}
+#chrono .cr span{min-width:2.6em;text-align:right;opacity:.9;letter-spacing:.04em}#chrono .cr span.me{color:#ffd23f}
+#chrono .cr.fl{border-top:1px solid rgba(255,255,255,.15);margin-top:2px;padding-top:2px}#chrono .cr.id{opacity:.8;font-size:10px}
+@media (max-height:520px){#chrono{display:none!important}}
+body.lay-hud #chrono{display:block!important;z-index:81}
+/* tour de classement : colonne du dernier tour et des secteurs */
+#tower .row em.ob{color:#c77dff;opacity:1}#tower .row em.pb{color:#57d68d;opacity:1}
+#tower .row em.sc{display:flex;gap:2px;justify-content:flex-end;align-items:center}
+#tower .row em.sc s{display:block;width:9px;height:6px;border-radius:2px;background:rgba(255,255,255,.18)}
+#tower .row em.sc s.ob{background:#b55cff}#tower .row em.sc s.pb{background:#2fbf6a}#tower .row em.sc s.sl{background:#e6b422}#tower .row em.sc s.od{opacity:.35}
 #pitLine{margin-top:4px;font-size:11px;font-weight:800;letter-spacing:.06em;color:#ffd23f;min-height:13px;text-transform:uppercase}
 #pitBar{height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin-top:3px;overflow:hidden;display:none}
 #pitBar i{display:block;height:100%;width:0;background:#38e07b}
@@ -77,6 +99,11 @@ body.debug #fps,body.showfps #fps{display:block}
 #banner.blue{color:#4da3ff}#banner.lights{font-style:normal;letter-spacing:.12em;font-size:clamp(40px,11vmin,96px)}          /* OVALIA 3 : drapeau bleu, feux de départ */
 #drsTag{position:fixed;left:50%;bottom:calc(118px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font:800 15px/1 'Barlow Condensed',sans-serif;letter-spacing:.08em;padding:5px 10px;border-radius:6px;background:rgba(11,16,32,.75);color:#7a8399;border:1px solid #25304f;pointer-events:none;z-index:5}
 #drsTag.on{color:#0b1020;background:#38e07b;border-color:#38e07b}#drsTag.ok{color:#38e07b;border-color:#38e07b}
+/* audit 8 (lot D) : grisé = fermé pour l'instant ; contour vert qui pulse = autorisé, appuie ; push-to-pass actif en orange */
+#drsTag.off{opacity:.4}#drsTag.ok.go{animation:drsGo .45s ease-in-out infinite alternate}
+@keyframes drsGo{from{box-shadow:0 0 0 0 rgba(56,224,123,0)}to{box-shadow:0 0 0 4px rgba(56,224,123,.5)}}
+@media (prefers-reduced-motion:reduce){#drsTag.ok.go{animation:none;background:rgba(56,224,123,.25)}}
+body.touch #drsTag{pointer-events:auto;cursor:pointer;padding:7px 12px}
 body.replay #drsTag,body.photo #drsTag{display:none}
 #results,#garage,#settings,#howto,#hub,#newc,#season,#calib,#slots,#setup,#panel,#story{position:fixed;top:0;left:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,18,.72);padding:16px}
 #results.on,#garage.on,#settings.on,#howto.on,#hub.on,#newc.on,#season.on,#calib.on,#slots.on,#setup.on,#panel.on,#story.on{display:flex}
@@ -376,7 +403,7 @@ body.replay #speedfx,body.photo #speedfx{display:none}
 #qySec{display:flex;gap:3px}
 #qySec i{font-style:normal;min-width:5.2em;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.1);font-size:12px;text-align:center;font-variant-numeric:tabular-nums;opacity:.8}
 #qySec i.ob,#qySec i.pb,#qySec i.sl,#qySec i.bad{opacity:1;color:#fff}
-#qySec i.ob{background:#8e3fd8}#qySec i.pb{background:#1f9d55}#qySec i.sl{background:#c8343b}#qySec i.bad{background:#555b66;text-decoration:line-through}
+#qySec i.ob{background:#8e3fd8}#qySec i.pb{background:#1f9d55}#qySec i.sl{background:#d9a514;color:#16181d}#qySec i.bad{background:#555b66;text-decoration:line-through}
 #qySec i.run{opacity:1;box-shadow:inset 0 -3px 0 #ffd23f}
 #qyDelta{min-width:6.6em;text-align:center;font-variant-numeric:tabular-nums;font-size:13px}#qyDelta.g{color:#38e07b}#qyDelta.r{color:#ff6b6b}
 body.touch #qualy{top:calc(50px + env(safe-area-inset-top,0px));gap:6px;padding:4px 5px}          /* sous les boutons pause, caméra, plein écran */
@@ -475,7 +502,7 @@ body.touch #carMap{bottom:calc(46vh)}body.touch #carMap.withTy{left:128px}
 #standings .l{text-align:left}
 #standings td i{display:inline-block;width:.75em;height:.75em;border-radius:2px;margin-right:4px;vertical-align:-1px}
 #standings tr.me td{background:rgba(255,210,63,.25)}#standings tr.ab td{opacity:.45}
-#standings .up{color:#38e07b}#standings .dn{color:#ff6b6b}#standings .ob{color:#c77dff}#standings .pb{color:#38e07b}
+#standings .up{color:#38e07b}#standings .dn{color:#ff6b6b}#standings .ob{color:#c77dff}#standings .pb{color:#38e07b}#standings td.sl{color:#e6c34a}
 #standings .x.pit{color:#6fb6ff}#standings .x.pen{color:#ffd23f}
 #standings .sf{font-size:.8em;opacity:.55;padding-top:4px;text-align:center}
 body.touch #tyres{bottom:calc(46vh)}body.touch #relative{display:none!important}
