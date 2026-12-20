@@ -124,7 +124,7 @@ const Game = {
     $('hub').addEventListener('pointerdown', (e) => { const t = e.target.closest ? e.target.closest('[data-ht],[data-hs],[data-hx],[data-pn]') : null; if (!t) return; e.preventDefault(); if (t.dataset.ht) { this.hubTab = t.dataset.ht; this.renderHub(); $('hubBody').scrollTop = 0; } else if (t.dataset.hs) { const [a, b] = t.dataset.hs.split(':'); this.hubSubTab[a] = b; this.renderHub(); $('hubBody').scrollTop = 0; } else if (t.dataset.hx) this.hubAct(t.dataset.hx, t); else this.panelAct(t.dataset.pn); });
     $('hub').addEventListener('input', (e) => { if (e.target.id !== 'hubSkill') return; this.career.skill = +e.target.value; const v = $('hubSkillV'); if (v) v.textContent = this.career.skill + ' · ' + skillName(this.career.skill); });
     $('hub').addEventListener('change', (e) => { if (e.target.id === 'hubSkill') { this.applyOptions(); this.persist(); } }); tap('ncBack', () => { this.hideNewc(); this.showCareers(); });
-    tap('seGo', () => this.afterSeason());
+    tap('seGo', () => this.seasonNext());          // audit 8 (lot J) : écran suivant de l'intersaison
     tap('calBack', () => this.closeCalib());
     tap('btnSetup', () => this.showSetup()); tap('suBack', () => this.closeSetup());
     $('suRows').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-su]') : null; if (c) { e.preventDefault(); this.setupAct(c.dataset.su); } });
@@ -230,7 +230,7 @@ const Game = {
     const sky = this.raceSky();
     Weather.sun = { night: 0, grey: 3, day: 8, hot: 12, dusk: 5, dawn: 2, golden: 7 }[sky] || 8;
     Weather.make(career ? this.venue.weather : null, career ? 1 : this.dailyWeather != null ? this.dailyWeather : sp && MODE2[sp.id] && MODE2[sp.id].rain ? 2 : sp ? (sp.id === 'endu' ? 1 : 0) : this.profile.opt.weather, mulberry32(seed ^ 0x51ed270b), sky);
-    this.sponsors = career ? pickSponsors(this.profile.raceNo, mulberry32(seed ^ 0x9e3779b9), { lap: lapRef(tdef, D), speed: speedRef(tdef, D) }) : []; this.passes = 0; this.passCool = {}; this.ahead = null; this.report = null; this.raceSpent = 0; if (career && this.career) this.career.inRace = { round: this.career.round | 0, spent: 0 };      // course rapide : à armes égales, sans argent ni contrats
+    this.sponsors = career ? pickSponsors(this.profile.raceNo, mulberry32(seed ^ 0x9e3779b9), { lap: lapRef(tdef, D), speed: speedRef(tdef, D) }) : []; if (career) for (const o of this.sponsors) o.reward = Math.round(o.reward * ecoOf(this.career) / 50) * 50; /* audit 8 (lot J) : primes à l'échelle de la catégorie */ this.passes = 0; this.passCool = {}; this.ahead = null; this.report = null; this.raceSpent = 0; if (career && this.career) this.career.inRace = { round: this.career.round | 0, spent: 0 };      // course rapide : à armes égales, sans argent ni contrats
     this.wkRun = career && !sp ? Weekend.runSes(this.career) : null;          // R4 : la course du week-end qui se prépare (sprint, course, duels)
     this._hr = null; this._hPact = null;          // R6 : radio et pacte du récit, posés par recitRace
     R.laps = sp && sp.id === 'duo' ? Rules.laps(this, false) : sp ? (sp.id === 'ta' ? 5 : sp.id === 'start' ? 1 : Math.max(3, Math.round(10 * TRACKS.inter.lapEst / lapRef(tdef, D) * (sp.id === 'endu' ? 3 : 1)))) : Rules.laps(this, career);      // même durée de course quel que soit le circuit                                // réglages du joueur (nombre de tours : pris en compte à chaque nouvelle course)
@@ -278,13 +278,14 @@ const Game = {
        identiques » ; les modes spéciaux (défis, contre-la-montre, à deux…) gardent des voitures identiques */
     const cptSeed = career ? this.career.seed : 0, cptOn = career || (!sp && !Save.quick.last.same), cptOf = (c) => (cptOn ? Concept.forTeam(c.tm, cptSeed) : -1);
     this.cptSeed = cptOn ? cptSeed : null;
+    const genSp = typeof Inter !== 'undefined' ? Inter.raceSpec(this) : null;          // audit 8 (lot J) : génération de voitures de la catégorie (carrière, ou choisie en course rapide)
     for (const c of this.cars) {
       if (c.absent) continue; if (c === this.player) { if ((c.kind || 'stock') !== D.body) { c.kind = D.body; c._paintSig = null; } this.applyPaint(); continue; }
       const L = LIVERIES[(c.id - 1) % LIVERIES.length], lv = Meta.livery(c.tm), col = lv ? lv[0] : L[0], acc = lv ? lv[1] : L[1]; let recol = col !== c.color || acc !== c.accent;          // audit 8 (lot A3) : les deux voitures d'une écurie ont la même livrée (numéro et casque différents)
       const lk = lv ? c.tm % 8 : null; if (lk !== (c.logoK == null ? null : c.logoK)) recol = true;
       c.color = col; c.accent = acc; c.logoK = lk;
       if (recol || (c.kind || 'stock') !== D.body || c.lod !== CarLOD.lv) rebuildCar(c, D.body);
-      c.mass = CFG.car.mass; applyDiscipline(c, D); Concept.apply(c, cptOf(c), D.id);
+      c.mass = CFG.car.mass; applyDiscipline(c, D); Concept.apply(c, cptOf(c), D.id); if (typeof Inter !== 'undefined') Inter.apply(c, genSp);
     }      // silhouette et caractéristiques de la discipline (masse remise à la base avant : sinon elle baissait d'une course à l'autre)
     if (sp) Modes.setup(this, sp);
     if (sp && sp.id === 'duo') Duo.attach(this);
@@ -824,6 +825,7 @@ const Game = {
     car.cpt = -1;
     if (cr && this.curDisc && cr.team != null) Concept.apply(car, Concept.forTeam(cr.dc ? cr.dc.team : cr.team, cr.seed), this.curDisc.id);
     else if (!cr && this.curDisc && this.cptSeed != null) Concept.apply(car, -2, this.curDisc.id);
+    if (typeof Inter !== 'undefined') Inter.apply(car, Inter.raceSpec(this));          // audit 8 (lot J) : génération de voitures (caractéristiques et silhouette)
   },
   persist() { if (!Save.save(this.root) && !this._warned) { this._warned = true; this.toast('Sauvegarde indisponible : la progression ne sera pas conservée', 3500); } },
   spend(n) {                   // l'équipe avance l'argent : le solde ne descend jamais sous zéro (les défis sont gratuits)
@@ -833,7 +835,8 @@ const Game = {
   cashPop(txt) {
     const e = $('cash'); e.textContent = txt; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); Sound.chime();
   },
-  passPay() { return Math.min(this.passes, CFG.eco.passCap) * CFG.eco.passBonus; },   // (× Diff.pay au règlement)
+  passPay() { return Math.min(this.passes, CFG.eco.passCap) * CFG.eco.passBonus * this.ecoK(); },   // (× Diff.pay au règlement)
+  ecoK() { return this.mode === 'career' && this.career && !this.special ? ecoOf(this.career) : 1; },          // audit 8 (lot J) : les gains de course suivent l'économie de la catégorie (avant : une course de karting rapportait autant qu'une course de stock-car)
   liveEarned() { let t = this.passPay(); for (const o of this.sponsors) if (o.done && o.kind === 'live') t += o.reward; return t; },
   completeObj(o) {
     if (o.done) return; o.done = true;
@@ -902,7 +905,7 @@ const Game = {
     const sc = this.payScale();                                   // longueur de course × difficulté
     /* audit 6 : la place est ramenée à un plateau de 22 voitures (avant : en drift, à 2 voitures, on était toujours 1er ou 2e et on touchait la prime du vainqueur à chaque épreuve) */
     const nF = this.cars.filter((c) => !c.absent).length, rq = nF > 1 && nF < 22 ? (rank - 0.5) * 22 / nF + 0.5 : rank;
-    const payPos = out ? E.dnfPay : Math.round((E.payBase + (E.payTop - E.payBase) * Math.pow(E.payDecay, rq - 1)) * sc / 10) * 10;
+    const payPos = Math.round((out ? E.dnfPay : (E.payBase + (E.payTop - E.payBase) * Math.pow(E.payDecay, rq - 1)) * sc) * this.ecoK() / 10) * 10;
     const passPay = Math.round(this.passPay() * Diff.pay);
     let sponsorPay = 0;
     for (const o of this.sponsors) { if (o.kind === 'end' && this.endCheck(o)) o.done = true; if (o.done) sponsorPay += o.reward; }
@@ -921,7 +924,7 @@ const Game = {
         if (mc && !mc.absent && kind === 'race') cs.duel = { n: mc.name, a: out ? 0 : cs.rank, b: mc.out || mc.dsq ? 0 : mc.finishPos || mc.rank, r: h ? h.r.slice() : null, q: h ? h.q.slice() : null };
         cs.ctr = Meta.teamStandings(cr).findIndex((r) => r.t === Meta.ptOf(cr)) + 1;
       }
-      if (!out && (!cs.rivalRank || cs.rank < cs.rivalRank)) rivalPay = Math.round(CC.rivalPay * Diff.pay / 10) * 10;
+      if (!out && (!cs.rivalRank || cs.rank < cs.rivalRank)) rivalPay = Math.round(CC.rivalPay * Diff.pay * this.ecoK() / 10) * 10;
       cs.beat = rivalPay > 0; cs.venue = v.name; cs.coach = Career.coach(cr, cs.rank, !!pr.opt.coach);
       cs.meta = Meta.recordRace(cr, core, v, cs.rank, out, cs.beat);                  // salaire, personnel, R&D, record du circuit, statistiques
       { const gr = Recit.act1(cr) ? 0 : Meta.grudgeRival(cr); if (gr) { cr.rival = gr; cs.grudge = gr; } }       // un pilote qui t'a beaucoup percuté devient ton rival (pas pendant le karting du récit : le rival, c'est Téo)
@@ -937,9 +940,10 @@ const Game = {
     const extra = cs ? (cs.merch || 0) + (cs.spon || 0) - (cs.mate || 0) : 0;
     const total = payPos + passPay + sponsorPay + rivalPay + extra;
     pr.money += total; pr.raceNo++;
+    if (cs && typeof Inter !== 'undefined') { const cr = this.career; Inter.book(cr, 'race', payPos + passPay + rivalPay); Inter.book(cr, 'spon', sponsorPay + (cs.spon || 0)); Inter.book(cr, 'merch', cs.merch || 0); Inter.book(cr, 'costs', (cs.mate || 0) + (this.raceSpent || 0)); Inter.winRef(cr, E.payTop * sc * this.ecoK()); }          // audit 8 (lot J) : comptes de la saison ; gain d'une victoire, pour les prix du pilote
     if (cs) {                                                                  // dépenses de la course : inscription, pneus, pièces, réparations ; sans argent, on revend des pièces
       const cr = this.career, k = CatCareer.costs(cr, { laps: Math.min(p.lapNo, this.race.laps), dmg: p.dmg, sim: !!Phys.fuel });
-      cs.costs = k; cs.costTotal = k.entry + k.tyres + k.parts + k.repair; pr.money -= cs.costTotal;
+      cs.costs = k; cs.costTotal = k.entry + k.tyres + k.parts + k.repair; pr.money -= cs.costTotal; if (typeof Inter !== 'undefined') Inter.book(cr, 'costs', cs.costTotal);
       cs.sold = CatCareer.cover(cr, (c2, lv) => this.upPrice(c2, lv)); cs.debt = cr.debt || 0; if (cs.sold.length) this.applyUpgrades(this.player);
       CatCareer.afterRace(this.root.meta, cr, rank, out, Track.id);
     }
@@ -1155,7 +1159,7 @@ const Game = {
       if (limit && i >= limit && r.t !== mt) return;
       const q = Meta.team(r.t); if (!q) return;
       const who = cr && r.ids ? r.ids.map((id) => (id ? (cr.drivers[id] ? cr.drivers[id].name : '#' + id) : Career2.nameOf(cr))).join(' · ') : '';
-      h += '<div class="st' + (r.t === mt ? ' me' : '') + '"><b>' + (i + 1) + '</b><i style="background:' + q.col + '"></i><span>' + escH(T(q.name)) + (r.w ? ' · ' + r.w + ' ' + T('vict.') : '') + (who ? '<small class="tdv">' + escH(who) + '</small>' : '') + '</span><em>' + r.p + '</em></div>';
+      h += '<div class="st' + (r.t === mt ? ' me' : '') + '"><b>' + (i + 1) + '</b><i style="background:' + q.col + '"></i><span>' + escH(T(q.name)) + (r.w ? ' · ' + (r.w === 1 ? T('1 vict.') : r.w + ' ' + T('vict.')) : '') + (who ? '<small class="tdv">' + escH(who) + '</small>' : '') + '</span><em>' + r.p + '</em></div>';
     });
     return h;
   },
@@ -1167,29 +1171,17 @@ const Game = {
       if (r.id === 0) cls.push('me'); else if (r.id === cr.rival) cls.push('rv');
       if (dv.promote && rank === dv.promote + 1) cls.push('cut'); else if (dv.relegate && rank === N - dv.relegate + 1) cls.push('cut');
       if (dv.promote && rank <= dv.promote) cls.push('up'); else if (dv.relegate && rank > N - dv.relegate) cls.push('dn');
-      h += '<div class="' + cls.join(' ') + '"><b>' + rank + '</b><i style="background:' + hex6(c.color) + '"></i><span>' + (cr.chase && cr.chase.includes(r.id) ? '◆ ' : '') + (r.id === cr.rival ? '★ ' : '') + '#' + c.num + ' ' + c.name + (r.w ? ' · ' + r.w + ' ' + T('vict.') : '') + '</span><em>' + r.p + '</em></div>';
+      h += '<div class="' + cls.join(' ') + '"><b>' + rank + '</b><i style="background:' + hex6(c.color) + '"></i><span>' + (cr.chase && cr.chase.includes(r.id) ? '◆ ' : '') + (r.id === cr.rival ? '★ ' : '') + '#' + c.num + ' ' + c.name + (r.w ? ' · ' + (r.w === 1 ? T('1 vict.') : r.w + ' ' + T('vict.')) : '') + '</span><em>' + r.p + '</em></div>';
     });
     return h;
   },
+  /* audit 8 (lot J) : la fin de saison en cinq écrans courts (bilan sportif, finances, contrats, ce qui change, pré-saison), rendus par
+     15zzzc-intersaison.js. Avant : un seul écran de primes (« TOTAL » des seules primes de fin de saison), puis les offres, le sponsor et
+     le récit dans trois fenêtres à la suite, sans retour possible. 15zq-histoire.js garde son propre bilan pour les histoires */
   showSeason() {
-    const cr = this.career, m = cr.summary, C = CFG.career; if (!m) return this.enterHub();
+    const cr = this.career, m = cr.summary; if (!m) return this.enterHub();
     this.seasonOpen = true; this.syncMenu(); this.race.state = 'menu';
-    const dv = C.divs[m.div], nd = C.divs[cr.div];
-    $('seTitle').textContent = T(m.res === 'promo' ? 'PROMOTION !' : m.res === 'releg' ? 'RELÉGATION' : m.rank === 1 ? 'CHAMPION !' : 'FIN DE SAISON');
-    $('seSub').textContent = T('{d} · saison {s} · classement final : {r} avec {p} points', { d: T(dv.name), s: m.season, r: ord(m.rank), p: m.pts });
-    const g = (lab, val, cls) => '<div class="g' + (cls ? ' ' + cls : '') + '"><span>' + lab + '</span><em>' + val + '</em></div>';
-    const cText = m.cId ? Career.contractText(m.cId, m.cTarget) : '';
-    let h = '<div id="resGains">' + g(T('Prime de classement ({r})', { r: ord(m.rank) }), '+' + fmtMoney(m.prize));
-    h += '<div class="sp t2 ' + (m.cOk ? 'ok' : 'no') + '"><div><b>' + T(m.cBrand) + '</b><span>' + cText + '</span></div><em>' + (m.cOk ? '+' + fmtMoney(m.cReward) : '✗') + '</em></div>';
-    if (m.promo) h += g(T('Prime de promotion'), '+' + fmtMoney(m.promo));
-    h += g(T('TOTAL'), '+' + fmtMoney(m.prize + (m.cOk ? m.cReward : 0) + m.promo), 'tot') + g(T('Solde'), fmtMoney(cr.money)) + '</div>';
-    h += '<div class="hubcard" style="margin-top:10px"><h3>' + T('SAISON SUIVANTE') + '</h3><div class="big" style="color:' + nd.col + '">' + T(nd.name) + '</div><div class="note" style="opacity:.85">' +
-      T(m.res === 'promo' ? 'Tu montes d\'une division : adversaires plus rapides, gains plus élevés.' : m.res === 'releg' ? 'Tu redescends d\'une division. Améliore la voiture et reviens plus fort.' : 'Tu restes dans la même division.') +
-      '</div><div class="note" style="margin-top:6px">' + T('Nouveau contrat : {b} — {t}', { b: T(cr.contract.brand), t: cr.contract.text }) + '</div><div class="note">' + T('Rival : ★ {n}', { n: this.cars[cr.rival].name }) + '</div></div>';
-    $('seInfo').innerHTML = h;
-    $('seTable').innerHTML = '<h3 style="margin:0 0 6px;font-size:12px;letter-spacing:.1em;opacity:.8">' + T('CLASSEMENT FINAL') + '</h3>' + this.standRows(m.top.map((r) => ({ id: r.id, p: r.p, w: r.w })), { rival: -1 }, dv) +
-      (m.teams && m.teams.length ? '<h3 style="margin:12px 0 6px;font-size:12px;letter-spacing:.1em;opacity:.8">' + T('CONSTRUCTEURS') + '</h3>' + this.teamRows(m.teams, m.mt, 3) : '');          // audit 8 (lot A3) : le podium des constructeurs (et ta place)
-    $('season').classList.add('on');
+    this.renderSeason(); $('season').classList.add('on');
   },
   hideSeason(keep) { this.seasonOpen = false; $('season').classList.remove('on'); if (!keep && this.career.summary) { this.career.summary = null; this.persist(); } this.syncMenu(); },
   careerContinue(garage) {       // après les résultats d'une manche : récit, puis bilan de saison ou QG
@@ -1200,9 +1192,9 @@ const Game = {
     const iv = this._iv; this._iv = null;
     if (iv && (iv.rank === 1 || iv.out || iv.rivalClose || Math.random() < 0.55)) this.showInterview(iv, go); else go();
   },
-  afterSeason() {                // bilan fermé : offres d'écuries, puis récit de fin de saison, puis QG
-    const cr = this.career, sm = cr.summary, finish0 = () => this.storyChain({ summary: sm }, () => { this.hideSeason(); this.enterHub(); }), finish = () => { if (cr.sponsorOffers.length) this.openPanel('sponsor', finish0); else finish0(); };
-    if (cr.offers.length) this.openPanel('offers', finish); else finish();
+  afterSeason() {                // dernier écran (ou « passer ») : le récit de fin de saison s'il n'est pas encore passé, puis le QG
+    const cr = this.career, sm = cr.summary, go = () => { this.hideSeason(); this.enterHub(); };
+    if (sm && !(sm.ui && sm.ui.sty)) { if (sm.ui) sm.ui.sty = true; this.persist(); $('season').classList.remove('on'); this.storyChain({ summary: sm }, go); } else go();
   },
 
   /* ---------- réglages de la voiture ---------- */
@@ -1242,7 +1234,8 @@ const Game = {
     /* le pilote sous contrat paie lui-même les améliorations de sa voiture (« les améliorations restent à ta charge ») ; l'arbre technique de l'écurie, lui, avance avec les points de développement */
     const price = this.upPrice(cat, lvl);
     if (pr.money < price) { this.toast(T('Pas assez d\'argent : il manque {m}', { m: fmtMoney(price - pr.money) }), 1800); return false; }
-    pr.money -= price; pr.up[cat] = lvl + 1; this.applyUpgrades(this.player); this.persist(); this.renderGarage();
+    pr.money -= price; pr.up[cat] = lvl + 1; if (this.mode === 'career' && typeof Inter !== 'undefined') Inter.book(this.career, 'garage', price);
+    this.applyUpgrades(this.player); this.persist(); this.renderGarage();
     return true;
   },
   renderGarage() {
@@ -1267,7 +1260,8 @@ const Game = {
     $('gUp').innerHTML = h;
     let sp = '<h3>' + T('CONTRATS DE LA COURSE N°{n}', { n: pr.raceNo }) + '</h3>';
     for (const o of this.sponsors) sp += '<div class="sp t' + o.tier + '"><div><b>' + o.brand + '</b><span>' + o.text + '</span></div><em>+' + fmtMoney(o.reward) + '</em></div>';
-    sp += '<div class="note">' + T('Gain de position jusqu\'à {a} · {b} par dépassement · réparations et pneus aux stands payants', { a: fmtMoney(Math.round(E.payTop * this.payScale() / 10) * 10), b: fmtMoney(E.passBonus) }) + '</div>';
+    sp += '<div class="note">' + T('Gain de position jusqu\'à {a} · {b} par dépassement · réparations et pneus aux stands payants', { a: fmtMoney(Math.round(E.payTop * this.payScale() * this.ecoK() / 10) * 10), b: fmtMoney(Math.round(E.passBonus * this.ecoK() / 10) * 10) }) + '</div>';
+    if (this.mode === 'career' && typeof Inter !== 'undefined' && Inter.on(this.career)) sp += this.pilotCard();          // audit 8 (lot J) : l'argent du pilote sert au pilote (15zzzc-intersaison.js)
     $('gSpons').innerHTML = sp;
     $('btnStart').firstChild.textContent = T(this.mode === 'career' ? 'RETOUR AU QG' : this.race.state === 'menu' ? 'DÉMARRER' : 'COURSE SUIVANTE') + ' ';
   },
@@ -1299,7 +1293,7 @@ const Game = {
     if (this.qresOpen) { Qualy.go(this); return; }
     if (this.settingsOpen || this.howOpen || this.calibOpen) return;
     if (this.newcOpen) { this.startNewCareer(); return; }
-    if (this.seasonOpen) { this.afterSeason(); return; }
+    if (this.seasonOpen) { this.seasonNext(); return; }
     if (this.quickOpen) { this.quickGo(); return; }
     if (this.titleOpen) { this.titleEnter(); return; }
     if (this.careersOpen) { this.titleEnter(); return; }

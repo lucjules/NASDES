@@ -26,7 +26,7 @@ const Career = (() => {
   function mkContract(o) { Object.defineProperty(o, 'text', { get: () => contractText(o.id, o.target), enumerable: false, configurable: true }); return o; }
   function pickContract(d, rng) {
     const c = C.contracts[Math.floor(rng() * C.contracts.length)], o = c.make(d.div), dv = dm(d);
-    return mkContract({ id: c.id, brand: BRANDS[Math.floor(rng() * BRANDS.length)], target: o.target, reward: Math.round(o.reward * dv.pay / 50) * 50 });
+    return mkContract({ id: c.id, brand: BRANDS[Math.floor(rng() * BRANDS.length)], target: o.target, reward: Math.round(o.reward * dv.pay * ecoOf(d) / 50) * 50 });          // audit 8 (lot J) : la prime suit l'économie de la catégorie (avant : 1 500 à 2 500 € en karting, plus que le championnat)
   }
   function pickRival(d, level) {      // 1re saison : un adversaire plus ou moins fort selon le niveau choisi (Débutant : milieu de peloton ; Expert : un des meilleurs)
     const ids = []; for (let i = 1; i < NC; i++) ids.push(i);
@@ -115,14 +115,21 @@ const Career = (() => {
     const k = d.contract, reward = ok && k ? k.reward : 0;
     const summary = { season: d.season, div: d.div, rank, pts: me.p, prize, promo, res, cOk: ok, cId: k ? k.id : '', cTarget: k ? k.target : 0, cBrand: k ? k.brand : '', cReward: k ? k.reward : 0, broke, debt: d.debt || 0, top: st.map((r) => ({ id: r.id, p: r.p, w: r.w })), teams: d.owner ? [] : Meta.teamStandings(d).map((r) => ({ t: r.t, p: r.p, w: r.w })), mt: d.owner ? -1 : Meta.ptOf(d) };          // audit 8 (lot A3) : classement des constructeurs, et ton écurie
     d.money += prize + reward + promo; if (broke) { d.money -= Math.min(d.money, d.debt); d.debt = 0; }      // les primes de fin de saison épongent la dette ; le reste est effacé
+    if (typeof Inter !== 'undefined') { Inter.book(d, 'prize', prize + reward + promo); summary.trBefore = Array.isArray(d.tr) ? d.tr.map((x) => Math.round(x * 1000) / 1000) : null; }          // audit 8 (lot J) : comptes de la saison, hiérarchie d'avant
     d.hist.push({ season: d.season, div: d.div, rank, pts: me.p, prize: prize + reward + promo, res }); while (d.hist.length > 60) d.hist.shift();
     const newsK = Meta.endSeason(d, st, rank, res === 'promo');
+    summary.news = (newsK || []).filter((n) => n.k === 'retire').map((n) => ({ old: n.p.old, nu: n.p.nu, age: n.p.age, titles: n.p.titles }));          // audit 8 (lot J) : retraites et nouveaux pilotes, pour l'intersaison
     if (Pilote.on(d)) Pilote.endSeason(d, summary);          // R5 : statut, objectif d'écurie, reconnaissance, offres (dont la catégorie au-dessus)
     Recit.endSeason(d, summary);          // R6 : bilan de la saison d'histoire, scènes d'après la finale, gala
     const near = st[rank > 1 ? rank - 2 : 1]; d.rival = near && near.id !== 0 ? near.id : (d.rival || 1);   // nouveau rival : celui qui vient de te devancer (ou le dauphin si tu as gagné)
+    if (typeof Inter !== 'undefined' && Inter.on(d)) Inter.closeFin(d, summary);          // audit 8 (lot J) : bilan financier de la saison finie
     d.sid = nd === d.div ? d.sid + 1 : 1; d.div = nd; d.season++; d.round = 0; d.table = emptyTable(); d.last = null; d.rr = [];
     if (res !== 'stay') d.coach.adj = Math.round(d.coach.adj * 500) / 1000;
     d.contract = pickContract(d, mulberry32((d.seed + d.season * 31) | 0));
+    /* audit 8 (lot J) : nouvelle voiture (une part de l'acquis), génération de voitures, puis le règlement de la fédération (avant : une
+       surcouche de 13i-dev.js appelait Dev.season après coup) */
+    const gs = typeof Inter !== 'undefined' ? Inter.season(d, summary) : null;
+    if (typeof Dev !== 'undefined') try { const reg = Dev.season(d, gs); if (reg) summary.reg = reg.id; } catch (e) { /* le développement ne bloque jamais la fin de saison */ }
     d.summary = summary;
     return summary;
   }

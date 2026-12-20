@@ -164,6 +164,10 @@ Object.assign(Game, {
         '<div class="srow"><div class="sl"><b>' + T('Gommes au départ') + '</b><small>' + T(q.tyre ? 'Tes pneus pour le premier relais' : 'Auto : les mieux adaptées à la longueur du premier relais') + '</small></div>' + this.qChips('tyre', [[0, T('Auto')], [1, T('Tendres')], [2, T('Moyennes')], [3, T('Dures')]], q.tyre | 0) + '</div>' +
         '<div class="srow"><div class="sl"><b>' + T('Départ') + '</b><small>' + T(['Comme dans la vraie catégorie', 'Feux, voitures arrêtées sur la grille', 'Derrière la voiture de sécurité, en roulant'][q.stype | 0]) + '</small></div>' + this.qChips('stype', [[0, T('Selon la catégorie')], [1, T('Arrêté')], [2, T('Lancé')]], q.stype | 0) + '</div>' +
         '<div class="srow"><div class="sl"><b>' + T('Voitures') + '</b><small>' + T(q.same ? 'Toutes identiques : seul le pilotage fait la différence' : 'Chaque écurie a sa voiture, avec deux qualités et un défaut (ligne droite, virages rapides, virages lents, sorties de virage) : l\'ordre change selon le circuit. La tienne est la voiture standard, qui les vaut en moyenne') + '</small></div>' + this.qChips('same', [[0, T('Différentes')], [1, T('Identiques')]], q.same | 0) + '</div>' +
+        (() => {          // audit 8 (lot J) : générations de voitures de la catégorie ; les anciennes restent jouables
+          const L = typeof Inter !== 'undefined' ? Inter.gensOf(q.cat) : null; if (!L) return ''; const g = Math.min(q.cgen | 0, L.length - 1);
+          return '<div class="srow"><div class="sl"><b>' + T('Génération') + '</b><small>' + escH(T(L[g].desc)) + '</small></div>' + this.qChips('cgen', L.map((x, i) => [i, T(x.name)]), g) + '</div>';
+        })() +
         (() => {          // audit 8 (lot A3) : les écuries en piste (deux voitures chacune, même livrée), avec leur voiture (lot A2)
           const dId = (CAT[q.cat] || {}).disc, D = DISC[dId] || {}, n = Math.max(2, Math.min(q.field || FIELD[q.track] || 22, D.field || CFG.race.maxCars, CFG.race.maxCars)), nT = Math.ceil((n - 1) / 2), ids = [];
           for (let i = 0; i < nT; i++) if (Meta.team(i)) ids.push(i);
@@ -221,7 +225,7 @@ Object.assign(Game, {
     if (k === 'track') { q.track = v; return redraw(); }
     if (k === 'start') { const N = quickField(q), cur = q.start > 0 ? Math.min(q.start, N) : N, nx = clamp(cur + (+v), 1, N); q.start = nx === N ? 0 : nx; return redraw(); }
     if (k === 'sky' || k === 'rules') { q[k] = v; return redraw(); }
-    if (['laps', 'field', 'weather', 'dmg', 'phys', 'duoAi', 'ghost', 'duoN', 'wear', 'mstop', 'tyre', 'stype', 'aggr', 'cu', 'same'].includes(k)) { q[k] = +v; if (k === 'field' && q.start > quickField(q)) q.start = 0; return redraw(); }
+    if (['laps', 'field', 'weather', 'dmg', 'phys', 'duoAi', 'ghost', 'duoN', 'wear', 'mstop', 'tyre', 'stype', 'aggr', 'cu', 'same', 'cgen'].includes(k)) { q[k] = +v; if (k === 'field' && q.start > quickField(q)) q.start = 0; return redraw(); }
     if (k.startsWith('rule-')) { q[k.slice(5)] = +v; return redraw(); }
     if (k.startsWith('aid-')) { q[k.slice(4)] = +v; return redraw(); }
     if (k === 'paint') { this.hideQuick(); this.openPanel('paint', () => this.showQuick()); return; }

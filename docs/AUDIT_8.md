@@ -1335,6 +1335,141 @@ Les bancs existants passent :
 - Les ralentis et le retour en arrière ne gardent pas la position du volet : il est fermé à la relecture.
 - Sur manette, le bouton X ne freine plus. Un joueur qui freinait avec X doit passer au bouton B ou à la gâchette.
 
+### Lot J · Intersaison et générations de voitures (§ 2.16)
+
+**Avant** (mesuré par `tools/audit/intersaison.js`, § 2.16) :
+- Un seul écran de fin de saison : les primes de fin de saison et un « TOTAL » qui ne comptait qu'elles (« +9 600 € » pour un solde
+  passé de 5 500 € à 152 660 €). Puis le panneau des offres, le panneau du sponsor de saison et le récit, à la suite, sans retour.
+  Le récit « Les écuries s'intéressent à toi » arrivait après les offres.
+- Le jeu calculait le duel avec le coéquipier, le passage de 1er à 2e pilote, l'objectif de l'écurie, mais ne les montrait pas.
+- L'argent ne servait plus à rien après la 2e saison de Grand Prix (1,09 million à la 5e saison). Le garage, rempli une fois,
+  restait rempli, et il suivait le pilote d'une catégorie et d'une écurie à l'autre (garage rempli en karting, intact en Grand
+  Prix : 386 km/h contre 357 pour la meilleure IA).
+- La force des écuries revenait chaque saison de 20 % vers sa valeur de départ : l'écurie du joueur restait 6e sur 7 avec cinq
+  titres de suite. Un champion ne recevait que des offres de 2e pilote.
+- Le règlement était tiré au sort chaque année, sans annonce ; « nouvelle génération » n'était qu'un chiffre, en stock-car seulement.
+- Les primes de sponsor ignoraient l'économie de la catégorie (1 500 à 2 500 € en karting, plus que le championnat).
+- La sauvegarde perdait le statut, l'objectif et la catégorie des offres d'écuries, et n'en gardait que trois (trouvé au lot D).
+
+**Ce qui a changé** :
+- **Cinq écrans courts** (`js/15zzzc-intersaison.js`, ouverts par `Game.showSeason`, modifiée sur place dans `js/15-game.js`) :
+  1. **Bilan sportif** : classement final, victoires, podiums et pôles, place de ton écurie chez les constructeurs, duel avec le
+     coéquipier (qualifications et courses), objectif de l'écurie (réussi ou non), statut avant et après, objectif du sponsor ;
+     classements pilotes et constructeurs.
+  2. **Finances** : recettes (salaire, gains en course, sponsors, produits dérivés, primes de fin de saison avec leur détail),
+     dépenses (garage, préparateur, agent, volant payant, frais de course), solde de début et de fin, différence, et la saison
+     d'avant pour comparer. « À quoi sert ton argent » le dit en quatre lignes.
+  3. **Contrats** : ton contrat, les offres d'écuries (catégorie, force et qualités de la voiture, statut, durée, salaire, objectif,
+     bouton SIGNER) et le sponsor de saison (trois au choix, bouton CHOISIR), sur le même écran. Le récit de fin de saison passe
+     **avant** cet écran.
+  4. **Ce qui change** : génération et règlement, ta voiture de la nouvelle saison (niveaux gardés, niveaux perdus), hiérarchie des
+     écuries avec ▲▼ par rapport à la saison d'avant, retraites et nouveaux pilotes.
+  5. **Pré-saison** : ta voiture (écurie, génération, place attendue, qualités, vitesse de pointe), des essais d'hiver facultatifs
+     (+30 points de développement, une fois par saison) et tes objectifs.
+  - Barre d'étapes cliquable (on revient sur un écran déjà vu), RETOUR, PASSER (les offres restent dans ÉCURIE), SUIVANT et Entrée.
+  - L'étape en cours est gardée dans la sauvegarde : un rechargement reprend au même écran, sans rejouer le récit.
+  - Le mode histoire garde son propre bilan (`js/15zq-histoire.js`).
+- **La voiture appartient à l'écurie** (`js/13k-intersaison.js`) :
+  - le garage (améliorations de chaque modèle) et les départements de R&D sont rangés par catégorie et par écurie ; changer d'écurie
+    ou de catégorie, c'est prendre la voiture de la nouvelle écurie ; y revenir, c'est retrouver la sienne (16 voitures gardées) ;
+  - chaque saison, une **nouvelle voiture** garde 60 % de l'acquis en règlement stable (niveau 5 → 3, 3 → 2, 1 → 1), 20 % lors d'une
+    nouvelle génération, plus ce que l'écurie a préparé.
+- **Générations de voitures** (chiffres inventés, à régler) :
+  - chaque catégorie suit un cycle de 3 à 5 saisons, tiré par carrière ; la dernière saison, la suivante est annoncée (écran 4 et
+    message de la Fédération) et l'écurie choisit la part de son travail qui la prépare : 0, 25 ou 50 % des points de
+    développement de la saison, pour garder 20, 40 ou 60 % de l'acquis ; les écuries adverses font leur propre choix ;
+  - une génération change toutes les voitures du plateau (vitesse de pointe, accélération, adhérence, freinage, usure, masse,
+    aspiration) et leur silhouette (largeur, hauteur, longueur), et rebat la hiérarchie (écarts réduits de moitié, préparation et
+    hasard) ;
+  - huit familles, trois générations chacune :
+    - Grand Prix : ailerons fins, effet de sol, hybride légère ;
+    - Formule E : première électrique, batterie de puissance, nez effilé ;
+    - monoplaces (Indy, Formule régionale) : monoplace d'origine, châssis carbone, aéro simplifiée ;
+    - ovale (stock-car, late model, camions, légendes, super-modifiés, rétro) : voiture d'origine, châssis commun, moteur bridé ;
+    - route (GT, endurance, hypercar) : balance d'origine, nouvelle balance de performance, silhouette longue ;
+    - terre (modifiés, sprint, midget, rallycross) : voiture d'origine, carrosserie haute, moteur scellé ;
+    - drift : voiture d'origine, grand angle, châssis allégé ;
+    - karting : kart d'origine, châssis rigide, moteur à boîte ;
+    - les engins de foire (démolition, tondeuses, monster trucks) n'en ont pas ;
+  - les grands changements du règlement de la Fédération (pertes d'acquis, écarts resserrés) n'arrivent plus qu'avec une génération ;
+    les autres années, seulement de petites règles (gel, plafond, balance) ;
+  - en **course rapide**, une ligne « Génération » choisit la voiture d'origine ou une génération suivante ; en ligne, tout le monde
+    a la voiture d'origine.
+- **L'argent du pilote sert au pilote** (garage, carte « TON PILOTE ») :
+  - préparateur physique et simulateur : +120 XP dans la compétence choisie ;
+  - agent, pour une saison : +5 de reconnaissance auprès de toutes les écuries, salaires des offres +15 %, une offre de plus ;
+  - volant payant (écran Contrats) : une écurie plus forte que la tienne te prend comme 2e pilote, sans salaire, contre un apport ;
+  - les prix suivent ce que gagne un pilote de tête dans la catégorie : le gain d'une victoire, relevé à chaque course (longueur de
+    la course, difficulté, économie de la catégorie), fois le nombre de manches, fois 0,6. La séance coûte 6 % de cette somme
+    (+50 % par niveau de la compétence), l'agent 12 %, le volant payant 30 % plus l'écart de force entre les deux écuries.
+- **Des offres méritées** (`js/13g-pilote.js`) : le champion reçoit une offre de 1er pilote de la meilleure écurie (hors la sienne)
+  et son renouvellement passe 1er pilote ; sur le podium, une grande écurie qui le connaît bien peut aussi le prendre comme 1er
+  pilote. Six offres au plus.
+- **La hiérarchie suit les résultats** (`js/13b-meta.js`) : une écurie qui finit mieux classée chez les constructeurs que sa voiture
+  ne le laissait prévoir progresse (jusqu'à +0,05), une écurie qui déçoit recule ; le retour vers la force de départ passe de 20 % à
+  8 % par saison.
+- **Gains à l'échelle de la catégorie** : primes de sponsor de saison et par course, gains de place, de dépassement et de rival
+  multipliés par l'économie de la catégorie (karting 0,25, Grand Prix 2,2…).
+- **Comptes de la saison** : chaque recette et chaque dépense est comptée (`c.fin`), pour l'écran Finances.
+- `Dev.season` est appelée par `Career.endSeason` : l'ancienne surcouche de `js/13i-dev.js` est retirée.
+
+**Après** (`intersaison.js --cats=gp,stock,gt,kart --seasons=6`, les deux profils de § 2.16, six saisons ; les cinq écrans parcourus
+par de vrais clics à chaque fin de saison, récit compris ; tous les critères de réception passent) :
+
+| Critère (§ 2.16) | Mesure |
+|---|---|
+| L'argent a encore un usage | Le pilote fort dépense tout : en Grand Prix, 72 achats au garage (1,34 million) et 55 séances de préparateur plus l'agent (2,06 millions) en six saisons ; il finit avec 45 000 €, 0,1 saison de recettes (avant : 1,09 million qui dormait à la 5e saison). Même chose en stock-car (6 600 € à la fin), en GT (60 000 €) et en karting (37 000 €). |
+| Aucune amélioration ne passe d'une catégorie à l'autre | 5 changements de catégorie (GT → endurance → hypercar ; karting → Formule régionale → Formule E → Grand Prix) : chaque fois garage 0000 et R&D à zéro en arrivant. Le pilote fort du karting arrive en Grand Prix à −0,89 % de la meilleure IA en vitesse de pointe (avant : +8 %, 386 km/h contre 357). |
+| À garage égal, jamais plus de 2 % d'avance | Au pire −0,89 % en pointe et +0,09 % en adhérence (karting, saison 4). Avec un garage plein, le pilote fort a environ +2,5 % sur la meilleure IA (Grand Prix, saison 6 : 390 contre 381 km/h, 39,6 contre 38,6 d'adhérence). |
+| Un champion reçoit une offre de 1er pilote | 19 titres, et chaque fois au moins une offre de 1er pilote. |
+| Une génération sur un cycle complet | Dans les quatre catégories : annonce, puis nouvelle génération la saison suivante (stock-car : châssis commun ; GT : nouvelle balance de performance ; karting : châssis rigide). En Grand Prix, le pilote moyen voit deux cycles de trois saisons ; chez le pilote fort, l'effet de sol arrive à la 5e saison : meilleure IA 384 → 373 km/h, adhérence 36,7 → 38,5 (+5 %), écart entre les écuries 0,59 → 0,44, et son écurie, qui avait préparé (25 %), garde 40 % de l'acquis au lieu de 20 %. |
+
+Autres mesures :
+- **La hiérarchie bouge** : l'écurie du pilote fort en Grand Prix passe de 0,42 (9e sur 11) à 0,63 (5e) en six saisons, avec quatre
+  titres (avant : 6e sur 7 pendant cinq saisons, même avec cinq titres). Le pilote moyen, lui, reste 9e à 10e.
+- **Le volant payant** devient un vrai choix : en Grand Prix, la place chez Delta (meilleure écurie) coûte 111 800 € au pilote moyen
+  qui en a 79 000 à la fin de sa 1re saison ; un an plus tard, il peut s'offrir celle de Zénith (114 000 € pour 170 000).
+- **Les prix suivent la catégorie** : une séance de préparateur coûte de 50 € (karting, pilote moyen) à 62 000 € (Grand Prix Élite,
+  compétence déjà haute) ; l'agent de 150 € à 35 000 €.
+- Le pilote moyen, qui n'achète rien, garde son argent : 530 000 € en six saisons de Grand Prix, 139 000 € en stock-car.
+
+Les bancs existants passent :
+- `pilote.js`, `sauvegarde.js`, `garage.js`, `achats.js`, `ecurie.js`, `developpement.js`, `story.js`, `weekend.js`,
+  `determinism.js` (10 sur 10), `races.js` (80 courses, 0 erreur, 0 course inachevée), `standings.js` ;
+- `ui.js --lang=en` : les mêmes 24 textes sans traduction qu'avant (des abréviations de noms) ; tous les textes du lot sont traduits ;
+- `recit.js` et `save-migration.js`, après les corrections ci-dessous.
+
+**Trouvé en route** :
+- L'économie du pilote était calculée sur l'échelle des salaires, alors que l'argent vient surtout des gains en course : en Grand
+  Prix Élite, 600 000 à 800 000 € par saison pour une séance de préparateur à 700 €, un agent à 3 950 € et un volant payant à
+  33 000 €. Les prix suivent maintenant le gain d'une victoire, mesuré course par course (ci-dessus).
+- `recit.js` (partie C, jalons en GT) ne voyait plus le titre : le pilote fort, en forme maximale, changeait d'écurie après la 1re
+  saison et gagnait la 2e (P2 puis P1). Il choisit la même écurie qu'avant (Nordik, 4e force), mais avec ce lot la voiture et la R&D
+  restent à l'écurie qu'il quitte, et la hiérarchie suit les résultats (Delta, championne, est à 0,94 au départ de la 2e saison) : il
+  finit P2, P2, puis P1. Le banc lui donne maintenant trois saisons, avec le même choix d'offres. Essayé d'abord : lui faire prendre
+  la meilleure voiture (volant payant chez l'écurie la plus forte) ; il finissait P4 en 2e pilote, derrière le champion en titre.
+- `save-migration.js` comptait les blocs neufs du lot (garages par écurie, générations, comptes de la saison, agent, essais d'hiver,
+  génération de la course rapide) comme des pertes : ils sont ajoutés à la liste des blocs neufs, à leur valeur de départ seulement.
+- `intersaison.js` restait bloqué sur le premier écran pour le pilote fort : ses victoires ouvraient les scènes du récit
+  (`#hscene`), que le banc ne fermait pas, et `Game.storyOpen` restait vrai. Le banc les fait maintenant jouer sans écran
+  (`Hist.auto`), comme `recit.js`. Il laisse aussi passer les images de l'écran de chargement : le dernier « SUIVANT » construit la
+  course suivante et passe par `Loader.run`, qui exécute la suite deux images plus tard. Dans le jeu, les deux étaient déjà justes
+  (vérifié à part, écran par écran).
+- L'ancienne surcouche de `Career.endSeason` dans `js/13i-dev.js` est retirée : `Dev.season` est appelée directement.
+- Vérifié sur captures (ordinateur, téléphone 390 px, anglais) : quand un libellé et sa valeur étaient longs tous les deux (« Sponsor :
+  Lumen Horlogerie » et son objectif), les deux passaient à la ligne et s'emmêlaient. Le libellé reste maintenant sur une ligne, la
+  valeur passe à la ligne dans sa colonne, alignée à droite, et le nom du sponsor passe dans la valeur.
+- Un pilote trop faible quitte le plateau quel que soit son âge (`js/13b-meta.js`, niveau sous 0,1) : l'écran disait « prend sa
+  retraite » à 27 ans. Avant 34 ans, il « quitte la compétition ».
+- En anglais, les classements écrivaient « 1 wins » (`js/15-game.js`, pilotes et constructeurs) : « 1 win ».
+
+**Limites** :
+- En Grand Prix, un pilote moyen qui n'achète rien garde l'argent qu'il gagne (530 000 € après six saisons) : c'est son choix ; la
+  vraie destination de l'argent reste l'écurie du pilote-patron (formule B, lot G).
+- Les chiffres des générations sont inventés et restent à régler en jeu.
+- Casque et livrée à acheter (cosmétique) : pas faits.
+- Les anciennes générations se choisissent en course rapide, mais pas encore au musée (« Vitrine »).
+
 ## Annexe : relancer les mesures
 
 ```
@@ -1350,7 +1485,7 @@ node tools/harness/races.js --disc=gp --laps=4 --max=40 --out=/tmp/courses.json
 node tools/audit/tours-ref.js --races=/tmp/courses.json --laps=4
 node tools/audit/penal.js --pairs=gp:road,gt:road,stock:inter,indy:inter,kart:kart1 --sec=240 --seeds=1,2
 node tools/audit/voitures.js --pairs=gp:road,stock:inter,gt:road,indy:inter
-node tools/audit/intersaison.js --cats=kart,stock,gt,gp --seasons=5
+node tools/audit/intersaison.js --cats=gp,stock,gt,kart --seasons=6
 node tools/audit/depart.js --pairs=gp:road,gt:road --slot=1
 node tools/audit/concepts.js --drive=gp:cypres,gp:dunes,gt:roval,kart:kart5
 node tools/harness/disciplines.js --out=/tmp/disc --level=4 --sec=6

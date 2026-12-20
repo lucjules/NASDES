@@ -34,7 +34,7 @@ const Save = (() => {
   const SKIES = ['day', 'hot', 'dusk', 'night', 'grey'];
   const RULESETS = { simple: { qualy: 0, stages: 0, pitmode: 1, pitgame: 0, yellow: 0, pen: 0, fail: 0 }, full: { qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1 } };
   const QUICK_DEF = () => ({ cat: 'stock', track: 'inter', laps: 1, skill: 50, start: 0, field: 0, weather: 0, sky: 'day', dmg: 1, phys: 0, rules: 'simple',
-    qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1, assist: -1, autogas: -1, hint: -1, duoAi: 1, ghost: 1, duoN: 2, wear: 0, mstop: 0, tyre: 0, stype: 0, aggr: 0, cu: 0, same: 0 });
+    qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1, assist: -1, autogas: -1, hint: -1, duoAi: 1, ghost: 1, duoN: 2, wear: 0, mstop: 0, tyre: 0, stype: 0, aggr: 0, cu: 0, same: 0, cgen: 0 });
   const QK = ['skill', 'phys', 'weather', 'laps', 'dmg', 'qualy', 'stages', 'pitmode', 'pitgame'], QA = ['assist', 'autogas', 'hint'], QR = ['qualy', 'stages', 'pitmode', 'pitgame', 'yellow', 'pen', 'fail'];
   let ok = true, box = null, draft = null, over = {};
   const num = (x, a, b, d) => (typeof x === 'number' && isFinite(x) ? clamp(Math.round(x * 1000) / 1000, a, b) : d);
@@ -110,6 +110,7 @@ const Save = (() => {
         res: m.res === 'promo' || m.res === 'releg' ? m.res : 'stay', cOk: m.cOk === true, cId: CFG.career.contracts.some((x) => x.id === m.cId) ? m.cId : '', cTarget: int(m.cTarget, 0, 999, 0), cBrand: str(m.cBrand, 30, ''), cReward: int(m.cReward, 0, 1e7, 0),
         top: Array.isArray(m.top) ? m.top.slice(0, CFG.race.cars).map((r) => ({ id: int(r && r.id, 0, CFG.race.cars - 1, 0), p: int(r && r.p, 0, 99999, 0), w: int(r && r.w, 0, 99, 0) })) : [] };
       if (Array.isArray(m.teams)) { o.summary.teams = m.teams.slice(0, TEAMS.length).map((r) => ({ t: int(r && r.t, 0, TEAMS.length - 1, 0), p: int(r && r.p, 0, 99999, 0), w: int(r && r.w, 0, 99, 0) })); o.summary.mt = int(m.mt, -1, TEAMS.length - 1, -1); }          // audit 8 (lot A3) : constructeurs
+      if (typeof Inter !== 'undefined') Inter.sanSm(m, o.summary);          // audit 8 (lot J) : statut, duel, objectif, comptes, voiture, hiérarchie
     }
     sanMetaCareer(c, o); Career2.sanitize(c, o); o.hall = Career2.sanHall(c.hall);
     /* OVALIA 2 : règles et niveau propres à la carrière, voitures (améliorations par voiture), dette */
@@ -122,6 +123,7 @@ const Save = (() => {
     o.car = MODELS.includes(c.car) ? c.car : 'std';
     if (!o.cars[o.car]) o.cars[o.car] = { up: o.up, br: o.br };       // carrière d'avant les voitures : ses améliorations vont sur la voiture actuelle
     o.up = o.cars[o.car].up; o.br = o.cars[o.car].br;                  // améliorations de la voiture choisie (même objet)
+    if (typeof Inter !== 'undefined') Inter.san(c, o);                   // audit 8 (lot J) : voitures rangées à chaque écurie, comptes de la saison, générations, agent
     if (typeof CareerLife !== 'undefined') CareerLife.sanitize(c, o);      // vie de carrière : école, offres, épreuves annexes, objectifs
     if (typeof Career4 !== 'undefined') Career4.sanitize(c, o);            // 2e époque : technique, réseau, presse, mercato, relève, manager, série parallèle
     o.dc = sanDc(c, o);                                                   // refonte R0 : bloc de la carrière pilote (v4)
@@ -135,7 +137,8 @@ const Save = (() => {
     if (c.drivers && typeof c.drivers === 'object') for (let id = 1; id < NC; id++) { const d = c.drivers[id]; if (d && typeof d === 'object') o.drivers[id] = { name: str(d.name, 24, 'Pilote'), age: int(d.age, 16, 60, 25), skill: num(d.skill, 0, 1, 0.5), pot: num(d.pot, 0, 1, 0.6), trait: TRAIT_IDS.includes(d.trait) ? d.trait : 'reg', aggr: num(d.aggr, 0, 1, 0.5), wins: int(d.wins, 0, 9999, 0), titles: int(d.titles, 0, 99, 0), starts: int(d.starts, 0, 99999, 0), grudge: num(d.grudge, 0, 10, 0), rookie: d.rookie === true }; }
     if (Array.isArray(c.tr) && c.tr.length && c.tr.length <= TEAMS.length) o.tr = TEAMS.map((t, i) => num(c.tr[i], 0.1, 1, t.base));          // audit 8 (lot A3) : 7 → 11 écuries, les nouvelles partent de leur force de base
     o.team = int(c.team, 0, TEAMS.length - 1, 1); o.contractLeft = int(c.contractLeft, 0, 3, 0); o.salary = int(c.salary, 0, 1e6, 0); o.sat = num(c.sat, 0, 100, 60); o.rep = num(c.rep, 0, 100, 10);
-    if (Array.isArray(c.offers)) o.offers = c.offers.slice(0, 3).filter((f) => f && typeof f === 'object').map((f) => ({ team: int(f.team, 0, TEAMS.length - 1, 0), years: int(f.years, 1, 3, 1), salary: int(f.salary, 0, 1e6, 0), bonus: int(f.bonus, 0, 1e7, 0), renew: f.renew === true }));
+    if (Array.isArray(c.offers)) o.offers = c.offers.slice(0, 6).filter((f) => f && typeof f === 'object').map((f) => ({ team: int(f.team, 0, TEAMS.length - 1, 0), years: int(f.years, 1, 3, 1), salary: int(f.salary, 0, 1e6, 0), bonus: int(f.bonus, 0, 1e7, 0), renew: f.renew === true, status: int(f.status, 1, 2, 2), goal: f.goal && typeof f.goal === 'object' && typeof Pilote !== 'undefined' && Pilote.GOALS[f.goal.id] ? { id: f.goal.id, n: int(f.goal.n, 0, 99, 1) } : null,
+      cat: typeof f.cat === 'string' && typeof CAT !== 'undefined' && CAT[f.cat] ? f.cat : '', kind: typeof f.kind === 'string' && /^[a-z]{0,8}$/.test(f.kind) ? f.kind : '', price: int(f.price, 0, 1e8, 0) }));          // audit 8 (lot J) : statut, objectif, catégorie et volant payant gardés (avant : perdus au rechargement, une offre de la catégorie au-dessus n'y faisait plus monter)
     if (Array.isArray(c.news)) o.news = c.news.slice(0, 6).filter((n) => n && n.k === 'retire' && n.p && typeof n.p === 'object').map((n) => ({ k: 'retire', p: { old: str(n.p.old, 24, ''), nu: str(n.p.nu, 24, ''), titles: int(n.p.titles, 0, 99, 0), wins: int(n.p.wins, 0, 9999, 0), age: int(n.p.age, 16, 70, 40) } }));
     if (Array.isArray(c.legends)) o.legends = c.legends.slice(-14).filter((l) => l && typeof l === 'object').map((l) => ({ name: str(l.name, 24, ''), titles: int(l.titles, 0, 99, 0), wins: int(l.wins, 0, 9999, 0), age: int(l.age, 16, 70, 40), season: int(l.season, 1, 999, 1) }));
     const sg = c.story;
@@ -205,7 +208,7 @@ const Save = (() => {
     for (const k of QA) o[k] = int(d[k], -1, OPT_MAX[k], -1);
     o.duoAi = int(d.duoAi, 0, 2, 1); o.ghost = int(d.ghost, 0, 2, 1); o.duoN = int(d.duoN, 2, 4, 2);
     o.wear = int(d.wear, 0, 2, 0); o.mstop = int(d.mstop, 0, 1, 0); o.cu = int(d.cu, 0, 1, 0);          // usure et carburant, arrêt obligatoire (OVALIA 5)
-    o.tyre = int(d.tyre, 0, 3, 0); o.stype = int(d.stype, 0, 2, 0); o.aggr = int(d.aggr, 0, 2, 0); o.same = int(d.same, 0, 1, 0);          // audit 8 (lot A2) : 1 = voitures identiques (sans concept d'écurie)          // gommes au départ, type de départ, combativité des adversaires
+    o.tyre = int(d.tyre, 0, 3, 0); o.stype = int(d.stype, 0, 2, 0); o.aggr = int(d.aggr, 0, 2, 0); o.same = int(d.same, 0, 1, 0); o.cgen = int(d.cgen, 0, 2, 0);          // audit 8 (lot A2) : 1 = voitures identiques (sans concept d'écurie)          // gommes au départ, type de départ, combativité des adversaires
     return o;
   }
   function sanQuick(d) {

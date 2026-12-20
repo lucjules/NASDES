@@ -1728,3 +1728,15 @@ svg.ti{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;str
 .st small.tdv{display:block;font-size:10.5px;opacity:.65;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #standings small.tmn{font-size:10px;font-weight:700;opacity:.85;margin-left:4px}
 #resGains .g.ok em{color:#7dff9d}
+
+/* audit 8 (lot J) : intersaison en cinq écrans */
+#seSteps{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 6px}#seSteps .chip{padding:5px 9px;font-size:11px}#seSteps .chip.off{opacity:.35;pointer-events:none}
+#season .pcard .row2.ok em{color:var(--ok,#2fbf71)}#season .pcard .row2.no em{color:var(--bad,#ff5a5a)}
+#season .pcard .row2.tot{border-top:1px solid rgba(255,255,255,.15);margin-top:2px;font-weight:900}
+#season .pcard .row2.me span{font-weight:900}#season small.up{color:var(--ok,#2fbf71)}#season small.dn{color:var(--bad,#ff5a5a)}
+#season .seh{margin:12px 0 6px;font-size:12px;letter-spacing:.1em;opacity:.8}#season .seh:first-child{margin-top:0}
+#season .seul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.45;opacity:.9}#season .seul li{margin-bottom:4px}
+#seBack,#seSkip{flex:0 0 auto}
+.pcard.pilc .pilp .row2{align-items:center}.pcard.pilc .chip{padding:3px 8px;font-size:11px;white-space:nowrap}.pcard.pilc .chip.off{opacity:.4}
+/* audit 8 (lot J) : à l'intersaison, une valeur longue passe à la ligne sans écraser son libellé */
+#season .pcard .row2{line-height:1.4;padding:3px 0;align-items:baseline}#season .pcard .row2>span{flex:none;white-space:nowrap;max-width:72%;overflow:hidden;text-overflow:ellipsis}#season .pcard .row2>em{flex:0 1 auto;text-align:right}

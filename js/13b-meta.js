@@ -140,7 +140,12 @@ const Meta = (() => {
         news.push({ k: 'retire', p: { old: d.name, nu: nd.name, titles: d.titles, wins: d.wins, age: d.age } }); c.drivers[id] = nd;
       }
     }
-    TEAMS.forEach((t, i) => { c.tr[i] = clamp(c.tr[i] + (t.base - c.tr[i]) * 0.2 + (rng() - 0.5) * 0.08 + (teamOf(champ, c) === i && champ ? 0.015 : 0) + (i === cc ? 0.03 : 0), 0.15, 0.97); });          // audit 8 (lot A3) : le titre des constructeurs compte plus que celui du pilote
+    /* audit 8 (lot J) : la hiérarchie suit les résultats. Une écurie qui finit mieux classée chez les constructeurs que sa voiture ne le
+       laissait prévoir progresse (jusqu'à +0,05), une écurie qui déçoit recule ; le retour vers la force de départ passe de 20 % à 8 %.
+       Avant, l'écurie du joueur restait 6e sur 7 pendant cinq saisons, même avec cinq titres de suite */
+    const byTr = TEAMS.map((t, i) => i).sort((a, b) => c.tr[b] - c.tr[a]), byCs = cs && cs[0].p > 0 ? cs.map((r) => r.t) : null, nT = Math.max(1, TEAMS.length - 1);
+    TEAMS.forEach((t, i) => { const k = byCs ? byCs.indexOf(i) : -1, mo = k >= 0 ? 0.05 * (byTr.indexOf(i) - k) / nT : 0;
+      c.tr[i] = clamp(c.tr[i] + (t.base - c.tr[i]) * 0.08 + mo + (rng() - 0.5) * 0.06 + (teamOf(champ, c) === i && champ ? 0.015 : 0) + (i === cc ? 0.02 : 0), 0.15, 0.97); });          // audit 8 (lot A3) : le titre des constructeurs compte plus que celui du pilote
     // satisfaction de l'écurie, réputation, contrat
     c.sat = clamp(c.sat + (rank <= 3 ? 20 : rank <= 8 ? 8 : rank <= 14 ? -5 : -15) - 3 * c.table[0].d, 0, 100);
     c.rep = clamp(c.rep + (23 - rank) * 0.8 + (promoted ? 8 : 0) + (rank === 1 ? 10 : 0), 0, 100); c.contractLeft = Math.max(0, c.contractLeft - 1);
@@ -174,6 +179,7 @@ const Meta = (() => {
     if (best) { const rec = c.records[Track.id]; R.fast = { t: best.bestLap, who: best.id === 0 ? 0 : best.id }; if (!rec || best.bestLap < rec.t) { c.records[Track.id] = { t: Math.round(best.bestLap * 100) / 100, who: best.id === 0 ? '' : c.drivers[best.id].name, you: best.id === 0, season: c.season }; R.record = best.id === 0; } }
     // salaire de l'écurie, personnel, R&D
     R.salary = c.salary; R.wages = Pilote.on(c) ? 0 : (c.staff.eng + c.staff.tech) * 180;          /* R5 : l'écurie paie son personnel */ c.money += R.salary - R.wages;
+    if (typeof Inter !== 'undefined') Inter.book(c, 'sal', R.salary - R.wages);          // audit 8 (lot J) : comptes de la saison
     const cost = Pilote.on(c) ? 0 : RD_BUDGET[c.rd.budget] * C.divs[c.div].pay * ecoOf(c); let bud = c.rd.budget;          // R5 : la R&D est payée par l'écurie
     if (cost > c.money) { bud = 0; c.rd.budget = 0; } else c.money -= cost;
     R.rdCost = bud ? Math.round(cost) : 0; R.rdGain = Math.round(10 * (1 + 0.25 * c.staff.tech) * [0, 1, 2, 3.5][bud]);
