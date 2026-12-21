@@ -152,11 +152,11 @@ function custAtlas(font, col, out, sh) {
     g.fillStyle = hex6(col); g.fillText(t, x, y);
   }
   const t = AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
-  return (_custAtl[key] = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  return (_custAtl[key] = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.35, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));          // devant les autocollants (-3), comme decalMat (audit 8, lot F)
 }
 function decalPos(car, npos) {          // 1 : portières seules · 2 : toit seul (les carrés retirés sont réduits à un point)
-  const p = car.decals.geometry.attributes.position, V = p.count / 3; if (!npos || p.count % 3) return;          // 3 grilles de V sommets (05-car.js, audit 7)
-  for (const q of npos === 1 ? [2] : [0, 1]) { const b = q * V; for (let k = 1; k < V; k++) p.setXYZ(b + k, p.getX(b), p.getY(b), p.getZ(b)); }
+  const p = car.decals.geometry.attributes.position, V = 25; if (!npos || p.count % V) return;          // grilles de 25 sommets (05-car.js, audit 7) : 0 et 1 flancs, 2 dessus, 3 et 4 dérive (Hypercar, lot F ; avant, toujours trois)
+  for (let q = 0; q < p.count / V; q++) { if (npos === 1 ? q !== 2 : q === 2) continue; const b = q * V; for (let k = 1; k < V; k++) p.setXYZ(b + k, p.getX(b), p.getY(b), p.getZ(b)); }
   p.needsUpdate = true; car.decals.geometry.userData.skin = null;
 }
 
@@ -201,6 +201,28 @@ const STICKERS = (() => {
     const top = (x, z) => cast(P, mk, pt, 1, 0, 2, x, z, 1), side = (y, z, s) => cast(P, mk, pt, 0, 2, 1, z, y, s);
     let zr = null; const roof = () => { if (zr != null) return zr; let yr = -1e9; zr = 0; for (let z = zMin + 0.4; z < zMax - 0.4; z += 0.1) { const y = top(0, z); if (y != null && y > yr + 0.005) { yr = y; zr = z; } } return zr; };          // point le plus haut de la coque : le toit
     const K = (typeof NEW_BODIES !== 'undefined' && NEW_BODIES[car.kind]) || { truck: { y: 0.85 }, mod: { y: 0.62 }, vintage: { y: 0.52 }, hyper: { y: 0.42 } }[car.kind] || { y: 0.52 };
+    /* audit 8 (lot F, § 2.13) : les autocollants contournent les numéros. Rectangles des numéros (après decalPos : une grille retirée
+       est réduite à un point et ne compte pas) ; un autocollant qui en chevauche un glisse le long de la caisse, au plus près, ou
+       rapetisse s'il n'y a pas la place. Avant, un grand autocollant posé sur la partie la plus bombée de la portière passait devant
+       le numéro (livrée la plus chargée : 47 à 88 % du numéro visibles selon la carrosserie, tools/audit/numeros.js) */
+    const NR = [];
+    { const dp = car.decals && car.decals.geometry && car.decals.geometry.attributes.position;
+      if (dp) for (let g0 = 0; g0 + 25 <= dp.count; g0 += 25) {
+        let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+        for (let i = g0; i < g0 + 25; i++) { const x = dp.getX(i), y = dp.getY(i), z = dp.getZ(i); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+        const ex = x1 - x0, ey = y1 - y0, ez = z1 - z0; if (ez < 0.05) continue;
+        if (ex < 0.5 * Math.min(ey, ez)) NR.push({ f: Math.sign(x0 + x1), a0: y0, a1: y1, z0, z1 }); else if (ey < 0.5 * Math.min(ex, ez)) NR.push({ f: 0, a0: x0, a1: x1, z0, z1 });
+      } }
+    const clear = (f, a, z, hh) => !NR.some((r) => r.f === f && z + hh > r.z0 - 0.02 && z - hh < r.z1 + 0.02 && a + hh > r.a0 - 0.02 && a - hh < r.a1 + 0.02);
+    const dodge = (f, a, z, h, ang, lo, hi) => {          // centre z et demi-taille de l'autocollant ; f : 1 ou -1 (portières, les deux en miroir), 0 (dessus)
+      const k = Math.abs(Math.cos(ang)) + Math.abs(Math.sin(ang)), ok = (zz, hh) => zz >= lo && zz <= hi && clear(f, a, zz, hh * k) && (f === 0 || clear(-f, a, zz, hh * k));
+      for (let hh = h; hh >= 0.06; hh *= 0.8) {
+        if (ok(z, hh)) return [z, hh];
+        const cs = []; for (const r of NR) if (r.f === f || (f !== 0 && r.f === -f)) cs.push(r.z1 + 0.02 + hh * k, r.z0 - 0.02 - hh * k);
+        cs.sort((p, q) => Math.abs(p - z) - Math.abs(q - z)); for (const zz of cs) if (ok(zz, hh)) return [zz, hh];
+      }
+      return null;
+    };
     const pos = [], uv = [], col = [], idx = [];
     const quad = (c, r, u, h, s) => {          // centre, vecteur droite, vecteur haut (unitaires), demi-taille, autocollant
       const ang = s.a * Math.PI / 4, ca = Math.cos(ang), sa = Math.sin(ang), R = [r[0] * ca + u[0] * sa, r[1] * ca + u[1] * sa, r[2] * ca + u[2] * sa], U = [u[0] * ca - r[0] * sa, u[1] * ca - r[1] * sa, u[2] * ca - r[2] * sa];
@@ -209,13 +231,14 @@ const STICKERS = (() => {
       idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
     };
     for (const s of list) {
-      const h = CUSTOM.SIZES[s.r] / 2;
+      let h = CUSTOM.SIZES[s.r] / 2; const ang = s.a * Math.PI / 4;
       if (s.z === 1) {          // portières : les deux côtés, en miroir
-        const z = clamp(0.45 + s.u * 0.12, zMin + 0.5, zMax - 0.5), y = K.y + s.v * 0.08;
+        let z = clamp(0.45 + s.u * 0.12, zMin + 0.5, zMax - 0.5); const y = K.y + s.v * 0.08, dz = dodge(1, y, z, h, ang, zMin + 0.5, zMax - 0.5); if (!dz) continue; z = dz[0]; h = dz[1];
         for (const sg of [1, -1]) { let x = null; for (const dz of [-h, 0, h]) for (const dy of [-h, 0, h]) { const v = side(y + dy, z + dz, sg); if (v != null && (x == null || v * sg > x * sg)) x = v; } if (x == null) continue; quad([x + sg * 0.012, y, z], [0, 0, -sg], [0, 1, 0], h, s); }
         continue;
       }
-      const x = -s.u * 0.12, z = s.z === 0 ? zMax - 0.36 + s.v * 0.12 : s.z === 2 ? roof() + s.v * 0.12 : zMin + 0.55 + s.v * 0.12;          // vu de derrière, la droite de l'écran est du côté -x
+      const x = -s.u * 0.12; let z = s.z === 0 ? zMax - 0.36 + s.v * 0.12 : s.z === 2 ? roof() + s.v * 0.12 : zMin + 0.55 + s.v * 0.12;          // vu de derrière, la droite de l'écran est du côté -x
+      { const dz = dodge(0, x, z, h, ang, zMin + 0.3, zMax - 0.3); if (!dz) continue; z = dz[0]; h = dz[1]; }
       const yc = top(x, z), yf = top(x, z + h), yb = top(x, z - h); if (yc == null) continue;
       const sl = yf != null && yb != null ? clamp((yf - yb) / (2 * h), -1.2, 1.2) : 0, n = Math.hypot(1, sl), ym = yf != null && yb != null ? Math.max(yc, (yf + yb) / 2) : yc;          // posé dans la pente du capot ou du toit
       quad([x, ym + 0.014, z], [-1, 0, 0], [0, sl / n, 1 / n], h, s);

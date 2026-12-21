@@ -1740,6 +1740,244 @@ vraie course en GT) :
 - Le jaune local ne retient pas encore l'IA avant que la zone soit ouverte : dans 3 cas sur 14, une voiture lancée passe une épave
   vers 110 km/h.
 
+### Lot F1 · Numéros visibles (§ 2.13)
+
+**Avant** (`tools/audit/numeros.js`, nouveau : la voiture du joueur de chaque catégorie, en Hyper Max, détails compris, rendue
+sous 17 angles ; part visible de chaque numéro sous son meilleur angle, avec la livrée de série et avec la livrée la plus chargée ;
+seuil 90 %) : **18 silhouettes sur 22 à corriger**.
+- **Monoplaces**, même avec la livrée de série : numéros des flancs sur les pontons, cachés par le cockpit ou enfoncés dedans ;
+  numéro du dessus sur le capot moteur, derrière l'arceau :
+
+  | Catégorie | Flancs | Dessus |
+  |---|---|---|
+  | Grand Prix | 37 % | 26 % |
+  | Indy | 19 % | 28 % |
+  | Formule Régionale | 41 et 42 % | 10 % |
+  | Formule E | 35 % | 100 % |
+
+- **Voitures fermées, avec la livrée la plus chargée** : un grand autocollant, posé sur la partie la plus bombée de la portière,
+  passait devant le numéro (9 à 25 % visibles) : stock-car, camion, rétro, late model, sprint, GT, rallycross, midget, legends,
+  super-modifié, drift, monster. Kart : 0 % (les deux flancs). Avec la livrée de série, ces numéros étaient visibles à 100 %.
+- **Tondeuse** : le numéro du dessus était sous le siège du pilote (23 %).
+- Passaient déjà : dirt (modifié), Hypercar, proto, derby. Le chevauchement de la prise d'air de l'Hypercar, vu par l'audit sur une
+  capture, ne se retrouve sous aucun des 17 angles.
+- Causes :
+  - trois grilles de numéros à des places fixes (deux portières, le toit), réglées par carrosserie dans deux tables, dont une par
+    une surcouche de `buildBodyDecals` (`js/05e-content.js`) ;
+  - chaque grille à une cote fixe sur le côté : au-dessus de la tôle ou enfoncée dedans selon la forme ;
+  - les numéros (décalage de profondeur −2) passaient derrière les autocollants (−3).
+
+**Ce qui a changé** :
+- **Des emplacements par carrosserie** (`js/05c-bodies.js`, `DECAL_AT` et `buildBodyDecals`, une seule fonction pour toutes ; la
+  surcouche de `js/05e-content.js` est retirée) :
+
+  | Carrosserie | Flancs | Dessus |
+  |---|---|---|
+  | Grand Prix, Indy | flancs du capot moteur, au-dessus des pontons (30 et 32 cm) | dessus du nez, lisible de face (32 cm) |
+  | Formule Régionale | flancs du capot moteur (26 cm) | dessus du nez (28 cm) |
+  | Formule E (sans capot moteur) | flancs des pontons (28 cm) | dessus du nez (30 cm) |
+  | Tondeuse | flancs (62 cm) | capot, lisible de face (50 cm) |
+  | Hypercar | portières (38 cm) ; les deux faces de la dérive dorsale (28 cm, voir F2) | dessus du nez (34 cm) |
+  | Autres | portières | toit |
+
+  `buildDecalGeometry(num, Q)` (`js/05-car.js`) prend la liste des emplacements ; sans liste, les trois places de la stock-car
+  (`DECAL_STD`).
+- **Chaque numéro est posé sur la coque** (`fitDecals`, appelée par `rebuildCar` après la construction de la caisse) :
+  - pour chaque sommet de la grille (5 × 5), un rayon parallèle à l'axe de sa face (de côté pour un flanc, d'en haut pour le dessus)
+    revient de l'extérieur vers la carrosserie ;
+  - le sommet se pose 2 cm au-dessus de la surface la plus extérieure trouvée à moins de 50 cm (flancs) ou 35 cm (dessus) de sa place
+    prévue ; les autocollants sont à 1,2-1,4 cm, sous lui ;
+  - les roues ne comptent pas (un triangle dont les trois sommets sont dans la roue) ;
+  - référence de la grille : la surface la plus extérieure touchée par au moins un cinquième de ses sommets. Une barre fine, un
+    rétroviseur ne comptent donc pas ;
+  - un sommet qui ne touche rien, qui touche plus à l'extérieur que la référence, ou plus de 8 cm en retrait (la vitre au-dessus d'une
+    portière basse), prend la référence : le numéro reste d'un seul tenant, jamais enfoncé ;
+  - coût : environ 1 ms par voiture au départ d'une course (moins de 1 % du chargement).
+- **Les numéros devant les autocollants** : décalage de profondeur −4 pour les numéros (`decalMat`, `digitAtlas`, et les numéros
+  personnalisés, `custAtlas`), contre −3 pour les autocollants (avant : −2, derrière eux).
+- **Les autocollants contournent les numéros** (`js/15q-custom.js`, `STICKERS`) : un autocollant qui chevauche un numéro glisse le
+  long de la caisse jusqu'à la place libre la plus proche ; s'il n'y en a pas, il rapetisse (par pas de 20 %, jusqu'à 6 cm de demi-côté)
+  ; sinon il n'est pas posé. Un numéro retiré par le choix « portières seules » ou « toit seul » ne compte pas.
+- `decalPos` (ce choix, dans la personnalisation) traite autant de grilles qu'il y en a : avant, il en supposait trois, et l'Hypercar
+  en a maintenant cinq.
+- **Les logos de sponsors** (stock-car, rétro, camion) sont posés sur la coque de la même façon (`fitDecals` sur leurs coins).
+
+**Après** (`numeros.js`) : **TOUT PASSE, 22 silhouettes sur 22**. Chaque numéro est visible à au moins 90 % sous son meilleur angle,
+avec les deux livrées, et chaque voiture a au moins deux numéros lisibles.
+
+| Silhouette | Avant (série / chargée) | Après (série / chargée) |
+|---|---|---|
+| Grand Prix | flancs 37 / 37 %, dessus 26 / 25 % | 100 / 100 % partout (flancs 149 et 191 px, nez 100 px) |
+| Indy | 19 / 19 %, 28 / 28 % | 100 / 100 % (134 et 209 px, 114 px) |
+| Formule Régionale | 41-42 %, 10 % | 100 / 100 % (104 et 175 px, 81 px) |
+| Formule E | 35 / 35 %, 100 % | 100 / 100 % (137 et 172 px, 88 px) |
+| Tondeuse | flancs 90 à 94 / 89-90 %, dessus 23 % | flancs 97 et 100 %, capot 100 % |
+| Kart | flancs 100 / 0 % | 100 / 94 % |
+| Les 12 voitures fermées de la liste plus haut | portières 100 / 9 à 25 % | 100 / 100 % |
+| Hypercar (5 numéros) | 3 numéros, 100 % | 5 numéros, 100 % (portières 258 et 277 px, nez 206 px, dérive 67 et 165 px) |
+
+Pixels : taille du numéro sur l'image de 768 × 768, sous son meilleur angle ; le banc ne retient pas un angle où il fait moins de
+60 px.
+
+**Bancs existants** (sur F1 seul) : `garage.js` tout passe (dont « une livrée ne change pas les performances ») ; `ecurie.js` tout
+passe ; `carrosserie.js` : 66 formes, toutes reliées ; `chevauchements.js --skip=B,C` tout passe ; `disciplines.js` : 22
+catégories, aucune erreur ; `project-check.js` : 0 écart ; `sauvegarde.js` tout passe.
+
+**Trouvé en route** :
+- **Les vitres font partie de la caisse au moment de la pose** : en Hyper Max, elles ne passent dans leur pièce transparente
+  (`splitGlass`, `js/15l-ambiance.js`) qu'après. Sur l'Hypercar et le proto, dont la portière est basse sous une bulle, la vitre
+  touchait la moitié haute de la grille : d'où la règle des 8 cm de retrait.
+- **Le flanc droit restait enfoncé** sur ces deux voitures, alors que le gauche était bon : le premier essai triait les surfaces dans
+  le même sens des deux côtés, et prenait à droite la plus intérieure (la vitre). La référence se cherche maintenant vers l'extérieur,
+  de chaque côté.
+- **Un grand panneau de portière ignoré** : le premier essai écartait les triangles dont le centre tombait dans une roue ; celui d'un
+  panneau qui va d'une roue à l'autre peut y tomber. Seuls les triangles dont les trois sommets sont dans la roue sont écartés.
+- **Les autocollants sur les bosses** : même posé 2 cm au-dessus de la tôle, un numéro était caché par un autocollant posé sur la
+  partie la plus bombée de la portière, qui sortait davantage. D'où le contournement.
+- **Le numéro de la tondeuse sous le siège** : déplacé sur le capot, lisible de face.
+- **Les numéros du kart trop petits pour être comptés** : à 9 m, ils faisaient moins de 60 px sous tous les angles (« jamais vus »).
+  Le banc rapproche maintenant la caméra des petits véhicules.
+- **Les rétros n'avaient jamais de logos** : la table des logos utilisait la clé « retro » (le nom de la discipline), alors que la
+  carrosserie s'appelle « vintage ».
+- `decalPos` supposait trois grilles (voir plus haut).
+
+**Limites** :
+- Les ailerons et leurs dérives ne portent pas de numéro : ce sont des pièces qui se détachent, et le numéro partirait avec elles.
+- Une stock-car construite sans `rebuildCar` garde ses numéros à la place prévue, sans pose sur la coque. Cette place correspond à
+  sa caisse (100 % au banc), mais ne suivrait pas un changement de forme.
+- Le banc mesure la part visible d'un numéro, pas sa lisibilité à distance : un numéro de monoplace reste petit (81 à 209 px sur
+  l'image de 768 × 768).
+
+### Lot F2 · Une silhouette par catégorie (§ 2.15)
+
+**Avant** (`tools/audit/silhouettes.js`, nouveau : chaque voiture rendue en ombre, de profil et de face, ramenée à la même longueur
+et à la même largeur ; ressemblance = part commune des deux ombres ; puis les traits de chaque catégorie, mesurés en mètres) :
+- Ressemblances : stock-car et rétro 0,86, late model et stock-car 0,84, drift et stock-car 0,81, GT et rétro 0,80 (au-delà de
+  0,8 : « proche »).
+- **7 traits sur 10 en échec** :
+
+  | Catégorie | Trait | Avant | Seuil |
+  |---|---|---|---|
+  | Stock-car | toit large, vitres presque droites (largeur du toit / largeur) | 0,46 | ≥ 0,7 |
+  | Rétro | long capot, malle courte (capot / malle) | 1,52 | ≥ 2 |
+  | Rétro | longue (années 1970) | 5,28 m | ≥ 5,3 m |
+  | Hypercar | dérive dorsale (dessus le plus bas entre la bulle et l'aileron) | 0,63 m | ≥ 0,85 m |
+  | GT | toit bas | 1,09 m | ≤ 1,06 m |
+  | GT | long capot (du nez au pied du pare-brise, part de la longueur) | 0,32 | ≥ 0,36 |
+  | Drift | ailes élargies (débord sur la portière) | 5 cm | ≥ 10 cm |
+
+  Passaient : stock-car toit haut (1,38 m), late model en coin (22 cm), drift à trois volumes (6 cm).
+- Cause : une même recette pour toutes. Une caisse en boîte au nez abaissé, et une cabine dont seul le haut était rentré (de 18 à
+  22 %) et raccourci : le bas de la cabine, droit, dépassait sous les vitres comme le bord d'un chapeau (stock-car, rétro, late
+  model). L'Hypercar et la GT n'en étaient que des versions plus basses.
+
+**Ce qui a changé** (`js/05-car.js`, `js/05c-bodies.js`, `js/05e-content.js`, `js/05g-cats2.js`) :
+- **Stock-car, haute et carrée** :
+  - caisse de 66 cm (avant 62), arêtes de 8 cm (avant 16), nez abaissé de 12 cm (avant 20), poupe de 3 cm (avant 10), flancs
+    presque droits ;
+  - cabine en pente d'un bout à l'autre : vitres rentrées de 11 % (avant 22 %), pavillon long et plat, pare-brise et lunette
+    inclinés depuis la caisse ;
+  - montants de pare-brise, filet de fenêtre, rails de toit, volets de toit et écope posés sur la nouvelle forme ;
+  - aileron « Standard » remplacé par un becquet sur la malle, avec ses joues, comme sur les vraies stock-cars ; « Bas » et « Haut »
+    restent des ailerons sur mâts.
+- **GT, basse et longue** :
+  - caisse de 46 cm (avant 52), toit à 1,02 m (avant 1,09) ;
+  - cabine reculée de 35 cm derrière un capot de 1,7 m, pare-brise couché, lunette qui file jusqu'à la poupe ;
+  - ailes qui dépassent du capot et de la malle à tous les niveaux de détail (avant : aucune au niveau Bas) ; nez plongeant ;
+  - mâts d'aileron posés sur la malle (avant : 18 cm au-dessus), ouïes du capot, lame avant, ailettes, diffuseur, rétroviseurs, phares
+    et feux replacés.
+- **Hypercar, prototype d'endurance** :
+  - nez bas entre deux ailes avant hautes, ailes arrière bombées, bulle du cockpit ;
+  - capot moteur prolongé par une **dérive dorsale** jusqu'à l'aileron, qui porte deux numéros (F1) ;
+  - barre de feux sur toute la largeur ; rétroviseurs posés sur les ailes ; lame avant 2 cm devant la caisse (avant : sa face
+    avant affleurait celle de la caisse).
+- **Rétro, formes rondes des années 1970** :
+  - arrondis de 28 cm (avant 20), capot et malle bombés, hanches au-dessus des roues, bouts arrondis ;
+  - toit en vinyle bombé, reculé : long capot, malle courte ; lunette fuyante ;
+  - pare-chocs chromés qui s'enroulent, quatre phares ronds cerclés de chrome, calandre, becquet de malle ;
+  - 5,38 m hors tout, comme la fiche (5,40 m ; avant 5,28).
+- **Drift, coupé de série élargi** : caisse de série de 1,72 m (avant 1,86) à trois volumes (malle plus haute que le capot), cabine
+  en pente, montant arrière couleur caisse ; **élargisseurs d'ailes noirs** en arc autour des roues (avant : des blocs droits
+  couleur accent), bas de caisse.
+- **Late model** : cabine en pente d'un bout à l'autre (même défaut de bord de chapeau).
+- `topAt(g, x, z)` (`js/05-car.js`) : hauteur du dessus d'une géométrie en un point. Les petites pièces (ouïes, volets, phares, mâts,
+  becquets) se posent sur la caisse déformée au lieu d'une hauteur fixe.
+- Les numéros des nouvelles formes (`NEW_BODIES` de la GT et de la drift) et les feux de freinage (`BRAKE_POS` de la GT et de
+  l'Hypercar) suivent.
+
+Dimensions hors tout mesurées par le banc (aileron et rétroviseurs compris) :
+
+| Catégorie | Avant | Après |
+|---|---|---|
+| Stock-car | 4,93 × 2,13 × 1,38 m | 4,93 × 2,13 × 1,40 m |
+| Rétro | 5,28 × 2,15 × 1,35 m | 5,33 × 2,15 × 1,38 m |
+| Hypercar | 4,92 × 1,97 × 1,26 m | 4,96 × 2,00 × 1,26 m |
+| GT | 4,55 × 2,03 × 1,23 m | 4,79 × 2,02 × 1,23 m |
+| Drift | 4,60 × 2,03 × 1,29 m | 4,60 × 2,03 × 1,28 m |
+
+**Après** (`silhouettes.js`) : **TOUT PASSE**, les 10 traits :
+
+| Catégorie | Trait | Avant | Après | Seuil |
+|---|---|---|---|---|
+| Stock-car | toit haut | 1,38 m | 1,40 m | ≥ 1,3 m |
+| Stock-car | toit large (largeur du toit / largeur) | 0,46 | 0,79 | ≥ 0,7 |
+| Rétro | capot / malle | 1,52 | 2,60 | ≥ 2 |
+| Rétro | longueur | 5,28 m | 5,34 m | ≥ 5,3 m |
+| Hypercar | dérive dorsale | 0,63 m | 0,98 m | ≥ 0,85 m |
+| Late model | en coin | 22 cm | 22 cm | ≥ 15 cm |
+| GT | toit bas | 1,09 m | 1,02 m | ≤ 1,06 m |
+| GT | long capot | 0,32 | 0,48 | ≥ 0,36 |
+| Drift | ailes élargies | 5 cm | 13 cm | ≥ 10 cm |
+| Drift | trois volumes | 6 cm | 9 cm | ≥ 3 cm |
+
+Ressemblance avec la voiture la plus proche (indicatif) :
+
+| Catégorie | Avant | Après |
+|---|---|---|
+| Stock-car | rétro 0,86 | rétro 0,85 |
+| Rétro | stock-car 0,86 | stock-car 0,85 |
+| Late model | stock-car 0,84 | rétro 0,83 |
+| Drift | stock-car 0,81 | late model 0,82 |
+| GT | rétro 0,80 | Hypercar 0,77 |
+| Hypercar | GT 0,73 | GT 0,77 |
+
+La GT s'éloigne de la stock-car (0,78 → 0,69) et de la rétro (0,80 → 0,72).
+
+**Bancs existants** :
+- `fiches.js` : les six silhouettes, maquette 3D, conformes (tolérance ±8 %, hors rétroviseurs) : stock-car 4,93 × 2,09 m (0 % et
+  +6,1 %), rétro 5,38 × 2,11 m (−0,4 % et +5,5 % ; avant 5,28 m, −2,2 %), Hypercar 4,98 × 2,02 m, late model 4,74 × 2,05 m (+7,9 %
+  en largeur, comme avant), GT 4,80 × 2,04 m (+4,3 % et 0 %), drift 4,57 × 1,98 m. En tout 288 points conformes, 22 écarts assumés, 12
+  à corriger : les 12 lignes « Week-end » d'avant l'audit 8 (lot E, « Trouvé en route »), à reprendre au lot I.
+- `numeros.js` sur les nouvelles formes : tout passe (stock-car, rétro, GT, drift, late model 100 / 100 % ; Hypercar, 5 numéros à
+  100 %).
+- `garage.js`, `ecurie.js`, `volant.js` (vue cockpit de chaque catégorie, placée depuis l'œil du pilote) : tout passe.
+  `carrosserie.js` : toutes les formes reliées. `chevauchements.js` (partie A, pièces qui se traversent, détails compris) : tout passe.
+- Rendu en qualité Basse (`scratchpad/diag/ortho.js --quality=1`) : les six silhouettes vues de profil, de face et de dessus, sans
+  erreur.
+
+**Trouvé en route** :
+- **Les vitres absentes des ombres** : en Hyper Max, elles sont dans une pièce transparente à part (`car.glassMesh`), que le premier
+  essai du banc cachait avec les numéros. Le banc les compte maintenant.
+- **La ressemblance des ombres ne sépare pas les berlines** : une fois ramenées à la même longueur, deux voitures à trois volumes se
+  ressemblent à plus de 0,8, même quand on les reconnaît au premier coup d'œil. Le code d'avant passait déjà presque le seuil de
+  0,8. Ce sont donc les traits de chaque catégorie, mesurés en mètres, qui décident ; la ressemblance reste affichée.
+- **Le premier essai de la dérive de l'Hypercar n'était pas vu** : le banc ne regardait que les sommets, et une dérive faite d'un
+  seul panneau n'en a qu'aux bouts. Il échantillonne maintenant les arêtes tous les 5 cm.
+- **« Bouts arrondis » ne distinguait pas la rétro** : l'ancienne rétro passait déjà ce trait. Remplacé par le rapport capot / malle,
+  qui la distingue.
+- **Les cabines en bord de chapeau** (stock-car, rétro, late model) : voir « Avant ».
+- **Des pièces à hauteur fixe qui flottaient** : mâts d'aileron de la GT 18 cm au-dessus de la malle, ceux de la drift 5 cm ;
+  rétroviseurs de l'Hypercar dans le vide. D'où `topAt`.
+- **Le pare-chocs de la rétro rentrait dans la caisse au niveau Bas** : une seule tranche en largeur, et la courbure qui l'enroule
+  ramenait ses coins vers l'arrière ; la rétro mesurait 5,11 m à la fiche (−5,4 %). Il a 8 tranches à tous les niveaux : 5,38 m.
+
+**Limites** :
+- Stock-car, rétro, late model et drift restent à 0,82-0,85 de ressemblance : ce sont toutes des berlines à trois volumes. Ce qui
+  les distingue (toit, capot, ailes, chromes) se mesure par les traits.
+- Hypercar et proto se ressemblent à 0,82 : ce sont deux prototypes d'endurance ; la dérive et les ailes hautes les séparent.
+- Les ailerons « Bas » et « Haut » de la stock-car restent sur mâts : c'est un choix du joueur.
+- Les boîtes de collision et la conduite ne changent pas : seule la maquette change.
+
 ## Annexe : relancer les mesures
 
 ```
@@ -1763,4 +2001,6 @@ node tools/harness/disciplines.js --out=/tmp/disc --level=4 --sec=6
 node tools/audit/ecuries.js --out=/tmp/ecuries
 node tools/audit/reprise.js
 node tools/audit/ecarts.js
+node tools/audit/numeros.js
+node tools/audit/silhouettes.js
 ```

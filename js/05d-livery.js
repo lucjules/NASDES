@@ -54,7 +54,7 @@ function digitAtlas(font, col) {
   const dark = (col >> 16 & 255) + (col >> 8 & 255) + (col & 255) < 300; g.strokeStyle = dark ? '#f4f4f4' : '#0a0d14'; g.fillStyle = hex6(col);
   for (let n = 0; n < 100; n++) { const x = (n % 10) * cell + cell / 2, y = Math.floor(n / 10) * cell + cell / 2 + 3; g.strokeText(String(n), x, y); g.fillText(String(n), x, y); }
   const t = AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
-  return (_digitCache[key] = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  return (_digitCache[key] = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.35, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));          // devant les autocollants, comme decalMat (audit 8, lot F)
 }
 /* logos de sponsors : un atlas de 8 marques, posés sur le capot et les ailes arrière */
 const LOGOS = (() => {
@@ -69,7 +69,7 @@ const LOGOS = (() => {
   /* quads : capot (centre, haut), ailes arrière gauche et droite */
   function geometry(brand, kind) {
     const u0 = (brand % 2) / 2, v1 = 1 - Math.floor(brand / 2) / 4, u1 = u0 + 0.5, v0 = v1 - 0.25, pos = [], uv = [], idx = [];
-    const H = { stock: [0.83, 1.5, 0.99], retro: [0.84, 1.5, 0.97], truck: [1.26, 2.0, 1.03] }[kind || 'stock'] || [0.83, 1.5, 0.99];
+    const H = { stock: [0.89, 1.5, 0.99], vintage: [0.94, 1.5, 0.97], truck: [1.26, 2.0, 1.03] }[kind || 'stock'] || [0.89, 1.5, 0.99];          // lot F : « vintage » (avant « retro », le nom de la discipline : les anciennes n'avaient jamais de logos) ; rebuildCar pose ensuite chaque logo sur la coque
     const quad = (c, r, u, w, h) => { const b = pos.length / 3; for (const [a, bb, uu, vv] of [[-1, -1, u0, v0], [1, -1, u1, v0], [1, 1, u1, v1], [-1, 1, u0, v1]]) { pos.push(c[0] + r[0] * a * w + u[0] * bb * h, c[1] + r[1] * a * w + u[1] * bb * h, c[2] + r[2] * a * w + u[2] * bb * h); uv.push(uu, vv); } idx.push(b, b + 1, b + 2, b, b + 2, b + 3); };
     quad([0, H[0] - 0.06, H[1]], [-1, 0, 0], [0, 0, 1], 0.55, 0.14);
     quad([H[2], 0.62, -1.55], [0, 0, -1], [0, 1, 0], 0.45, 0.11);
@@ -81,7 +81,7 @@ const LOGOS = (() => {
 /* ajoute ou met à jour les logos d'une voiture */
 function setLogos(car, brand) {
   if (car.logoMesh) { car.pivot.remove(car.logoMesh); car.logoMesh.geometry.dispose(); car.logoMesh = null; }
-  if (brand == null || brand < 0 || !['stock', 'retro', 'truck'].includes(car.kind || 'stock')) return;
+  if (brand == null || brand < 0 || !['stock', 'vintage', 'truck'].includes(car.kind || 'stock')) return;
   car.logoMesh = new THREE.Mesh(LOGOS.geometry(brand % 8, car.kind || 'stock'), LOGOS.material()); car.pivot.add(car.logoMesh);
 }
 const brandIndex = (name) => { const s = String(name || '').toUpperCase(); const i = LIVERY.BRANDS.findIndex((b) => s.indexOf(b) === 0 || s.indexOf(b) >= 0); return i >= 0 ? i : (s.length ? s.charCodeAt(0) % 8 : -1); };
