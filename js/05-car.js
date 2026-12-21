@@ -469,6 +469,7 @@ function resolveCars(a, b, c) {
   const tx = -c.nz, tz = c.nx, vt0 = Math.abs(rvx * tx + rvz * tz);
   if (vt0 > a.scrapeSpd) a.scrapeSpd = vt0; if (vt0 > b.scrapeSpd) b.scrapeSpd = vt0;   // frottement carrosserie contre carrosserie
   if (vn >= 0) return;                                                    // elles s'écartent déjà
+  const avx = a.vx, avz = a.vz, bvx = b.vx, bvz = b.vz, aw = a.w, bw = b.w;          // audit 8 (lot E) : vitesses (et lacet) d'avant le choc, pour les commissaires (Rules.fault)
   const ran = raz * c.nx - rax * c.nz, rbn = rbz * c.nx - rbx * c.nz;
   const e = -vn > 2 ? PH.carE : 0;
   const j = -(1 + e) * vn / (ia + ib + ran * ran / a.inertia + rbn * rbn / b.inertia);
@@ -480,7 +481,7 @@ function resolveCars(a, b, c) {
   a.vx -= jt * tx * ia; a.vz -= jt * tz * ia; a.w -= jt * rat / a.inertia;
   b.vx += jt * tx * ib; b.vz += jt * tz * ib; b.w += jt * rbt / b.inertia;
   if (-vn > a.impact) a.impact = -vn; if (-vn > b.impact) b.impact = -vn;
-  if (-vn > CFG.damage.free) Impacts.push({ a, b, vn: -vn, nx: c.nx, nz: c.nz, rx: rax, rz: raz, rbx, rbz });
+  if (-vn > CFG.damage.free) Impacts.push({ a, b, vn: -vn, nx: c.nx, nz: c.nz, rx: rax, rz: raz, rbx, rbz, avx, avz, bvx, bvz, aw, bw });
 }
 
 function collideCars(cars) {

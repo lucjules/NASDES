@@ -110,7 +110,7 @@ async function bancs(br) {
       for (const [k, name] of CH.filter((x) => (!arg('ch', '') || arg('ch', '').split(',').includes(x[0])) && !((x[0] === 'grip' || x[0] === 'accel') && /^(stock|kart):/.test(ct)))) {          // ovale à fond, karting toujours près de sa pointe : ces deux-là ne font rien gagner, rien à voir
         const [cat, track] = ct.split(':');
         await X.page.evaluate(setup, [cat, track, 0, 0, 4242]);
-        const r = await X.page.evaluate(judge, [70, { k, car: -1, at: 10 }, 99]), cc = r.car;
+        const r = await X.page.evaluate(judge, [k === 'accel' ? 130 : 70, { k, car: -1, at: 10 }, 99]), cc = r.car;          // accélération : vue sur les lignes droites seulement (2 min de triche, audit 8 lot E)
         const me = r.dsq.find((x) => x[0] === cc), others = r.dsq.filter((x) => x[0] !== cc), when = r.log.find((x) => x.g === cc && String(x.k).startsWith('dsq'));
         ok(!!me && !others.length, ct + ' · ' + name + ' : ' + (me ? 'disqualifié (' + me[1] + ', ' + (when ? Math.max(0, when.t - 9.5).toFixed(0) + ' s après' : '?') + ')' : 'PAS VU') + (others.length ? ' · À TORT : ' + JSON.stringify(others) : '') + (me && !arg('v', '') ? '' : ' ' + fx(r.cm) + ' [honnêtes ' + fx(r.mx) + '] log ' + JSON.stringify(r.log.filter((x) => x.g === cc).slice(0, 6))));
       }

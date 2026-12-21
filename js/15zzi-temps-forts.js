@@ -17,9 +17,9 @@
 const Moments = (() => {
   const MAX = 300, TGT = 45, CAP = 60, MIN = 30;
   const MUST = { lead: 1, crash: 1, start: 1, finish: 1 };
-  const PRI = { crash: 9, lead: 8, close: 7, finish: 6, record: 5, start: 5, pass: 4, fl: 3, contact: 2 };
+  const PRI = { crash: 9, lead: 8, steward: 8, close: 7, finish: 6, record: 5, start: 5, pass: 4, fl: 3, contact: 2 };
   /* fenêtre d'un extrait autour du temps fort : secondes avant, secondes après */
-  const WIN = { start: [0.5, 5.5], finish: [4, 2], lead: [3, 1.5], crash: [2.5, 3], pass: [2.5, 1.5], contact: [2, 2], close: [3.5, 1.5], record: [4, 1], fl: [4, 1] };
+  const WIN = { start: [0.5, 5.5], finish: [4, 2], lead: [3, 1.5], crash: [2.5, 3], pass: [2.5, 1.5], contact: [2, 2], steward: [3, 2.5], close: [3.5, 1.5], record: [4, 1], fl: [4, 1] };
   let L = [], prev = new Map(), leader = -1, scanT = 0, finN = 0, best = Infinity, started = false, nid = 0;
   const passCool = new Map(), hitCool = new Map();
   let ask = null, asked = new Set(), flagWas = false, askEl = null, capEl = null, padWas = false, capKey = '', hold = false, due = false;          // hold : bouton Vue encore enfoncé après l'appui (il ne doit pas basculer le rétroviseur)
@@ -121,6 +121,17 @@ const Moments = (() => {
     const me = car === G.player || other === G.player;
     return add({ k: 'crash', a: car.idx, cars: other ? [car.idx, other.idx] : [car.idx], x: car.x, z: car.z, vn: vn || 0, out: why === 'out' ? 1 : 0, flip: why === 'flip' ? 1 : 0, lap: car.lapNo, me, sc: 7 + (me ? 3 : 0) });
   }
+  /* audit 8 (lot E) : décision des commissaires (Rules.judge) : un temps fort à l'instant du choc, avec un repère dans le replay ; si elle
+     te concerne, la proposition « REVOIR » (T, bouton Vue, toucher) rejoue l'incident au ralenti pendant que la course attend */
+  function steward(G, r) {
+    if (Replay.on.v || !recording(G)) return null;
+    const me = r.a === G.player.id || r.b === G.player.id, A = G.cars[r.a], B = r.b >= 0 ? G.cars[r.b] : null; if (!A) return null;
+    const m = add({ k: 'steward', a: A.idx, b: B ? B.idx : null, t: r.t, why: r.why, res: r.res, s: r.s, pk: r.k, d: r.d, lap: r.lap, me, sc: (r.res === 'pen' ? 6 : 3) + (me ? 3 : 0) });
+    const o = G.profile.opt, mode = o.irep == null ? 1 : o.irep | 0;
+    if (me && mode > 0 && !(ask && ask.m.k === 'crash') && !G.qualy && !(typeof Duo !== 'undefined' && Duo.on) && Replay.available() && inBuf(m)) { ask = { m, until: G.time + 9 }; showAsk(m); }
+    return m;
+  }
+  const penTxt = (m) => (m.res === 'warn' ? T('avertissement') : m.pk === 'dt' ? T('passage par les stands') : m.pk === 'sg' ? T('stop-and-go') : T('{s} s', { s: m.s }));
   function record(G, lapTime) { if (!Replay.on.v && recording(G)) add({ k: 'record', a: G.player.idx, lt: lapTime, me: true, sc: 6 }); }
 
   /* ---------- résumé ---------- */
@@ -181,21 +192,22 @@ const Moments = (() => {
       case 'record': return '<u class="fl">' + T('RECORD DU CIRCUIT') + '</u>' + who(A) + ' <b>' + fmtTime(m.lt) + '</b>';
       case 'fl': return '<u class="fl">' + T('MEILLEUR TOUR') + '</u>' + who(A) + ' <b>' + fmtTime(m.lt) + '</b>';
       case 'finish': return '<u class="chk">' + T('VICTOIRE') + '</u>' + who(A);
+      case 'steward': return '<u class="pen">' + T('COMMISSAIRES') + '</u>' + lap + who(A) + ' <b>' + esc(penTxt(m)) + '</b>' + (m.d && B ? ' <em>' + esc(T(m.d, { v: '#' + B.num })) + '</em>' : ' <em>' + esc(T((Rules.WHY && Rules.WHY[m.why]) || m.why)) + '</em>');
     }
     return '';
   }
-  const NAME = { start: 'Départ', lead: 'Changement en tête', pass: 'Dépassement', contact: 'Contact', crash: 'Accident', close: 'Arrivée serrée', record: 'Record du circuit', fl: 'Meilleur tour', finish: 'Victoire' };
+  const NAME = { start: 'Départ', lead: 'Changement en tête', pass: 'Dépassement', contact: 'Contact', crash: 'Accident', close: 'Arrivée serrée', record: 'Record du circuit', fl: 'Meilleur tour', finish: 'Victoire', steward: 'Commissaires' };
   function line(G, m) {
     const c = (i) => G.cars[i], A = c(m.a), B = m.b != null ? c(m.b) : null, n = (x) => x ? '#' + x.num + ' ' + x.name : '';
-    const what = m.k === 'crash' ? (m.flip ? T('Tonneau') : m.cars.length >= 3 ? T('Carambolage') : m.out ? T('Hors d\'usage') : T('Accident')) : T(NAME[m.k]);
+    const what = m.k === 'crash' ? (m.flip ? T('Tonneau') : m.cars.length >= 3 ? T('Carambolage') : m.out ? T('Hors d\'usage') : T('Accident')) : m.k === 'steward' ? T('Commissaires') + ' · ' + penTxt(m) : T(NAME[m.k]);
     const who2 = m.k === 'crash' ? m.cars.slice(0, 2).map((i) => n(c(i))).join(', ') + (m.cars.length > 2 ? ' +' + (m.cars.length - 2) : '')
-      : m.k === 'pass' || m.k === 'lead' || m.k === 'close' ? n(A) + (B ? ' ' + T(m.k === 'close' ? 'devant' : 'sur') + ' ' + n(B) : '') : n(A);          // arrivée serrée : « devant »
+      : m.k === 'pass' || m.k === 'lead' || m.k === 'close' ? n(A) + (B ? ' ' + T(m.k === 'close' ? 'devant' : 'sur') + ' ' + n(B) : '') : m.k === 'steward' ? n(A) + ' · ' + (m.d && B ? T(m.d, { v: '#' + B.num }) : T((Rules.WHY && Rules.WHY[m.why]) || m.why)) : n(A);          // arrivée serrée : « devant »
     return { what, who: who2, at: fmtTime(Math.max(0, m.t - L.reduce((a, x) => (x.k === 'start' ? x.t : a), L.length ? L[0].t : 0))) };
   }
   /* les temps forts à lister sur l'écran de résultats : les obligatoires d'abord, puis par intérêt ; dans l'ordre de la course */
   /* les n temps forts de la liste des résultats : par importance, au plus 2 du même genre tant qu'il reste d'autres genres (sinon une course à 14 changements en tête ne montrait qu'eux) */
   function top(n) {
-    const c = L.filter(inBuf).filter((m) => m.k !== 'start').sort((a, b) => (PRI[b.k] - PRI[a.k]) || b.sc - a.sc), out = [], per = {};
+    const c = L.filter(inBuf).filter((m) => m.k !== 'start' && m.k !== 'steward').sort((a, b) => (PRI[b.k] - PRI[a.k]) || b.sc - a.sc), out = [], per = {};
     for (const m of c) { if (out.length >= n) break; if ((per[m.k] || 0) >= 2) continue; per[m.k] = (per[m.k] || 0) + 1; out.push(m); }
     for (const m of c) { if (out.length >= n) break; if (!out.includes(m)) out.push(m); }
     return out.sort((a, b) => a.t - b.t);
@@ -220,14 +232,17 @@ const Moments = (() => {
 
   /* ---------- ralenti instantané sous neutralisation ---------- */
   function showAsk(m) {
-    if (!m) { if (askEl && askEl.className) askEl.className = ''; return; }
+    if (!m) { if (askEl && askEl.classList.contains('on')) askEl.classList.remove('on'); return; }
     if (!askEl) {
       askEl = document.createElement('div'); askEl.id = 'hlAsk'; askEl.setAttribute('role', 'button'); document.body.appendChild(askEl);
       askEl.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); go(Game); });
     }
     const pad = Input.state && Input.state.pad;
-    askEl.innerHTML = '<u>' + T('RALENTI') + '</u><span>' + T(m.cars && m.cars.length >= 3 ? 'Carambolage' : 'Accident') + ' · ' + esc(m.cars.map((i) => '#' + Game.cars[i].num).slice(0, 3).join(' ')) + '</span><b>' + (pad ? T('Vue') : 'T') + ' · ' + T('REVOIR') + '</b>';
-    askEl.className = 'on';
+    const A = Game.cars[m.a], B = m.b != null ? Game.cars[m.b] : null;
+    askEl.innerHTML = m.k === 'steward' ? '<u>' + T('COMMISSAIRES') + '</u><span>#' + A.num + ' ' + esc(A.name) + ' · <strong>' + esc(penTxt(m)) + '</strong><br><small>' + esc(m.d && B ? T(m.d, { v: '#' + B.num + ' ' + B.name }) : T((Rules.WHY && Rules.WHY[m.why]) || m.why)) + '</small></span><b>' + (pad ? T('Vue') : 'T') + ' · ' + T('REVOIR') + '</b>'
+      : '<u>' + T('RALENTI') + '</u><span>' + T(m.cars && m.cars.length >= 3 ? 'Carambolage' : 'Accident') + ' · ' + esc(m.cars.map((i) => '#' + Game.cars[i].num).slice(0, 3).join(' ')) + '</span><b>' + (pad ? T('Vue') : 'T') + ' · ' + T('REVOIR') + '</b>';
+    askEl.classList.toggle('stw', m.k === 'steward');
+    askEl.classList.add('on');
   }
   function askTick(G, dt) {
     const R = G.race, o = G.profile.opt, mode = o.irep == null ? 1 : o.irep | 0;
@@ -237,7 +252,7 @@ const Moments = (() => {
       if (m) { asked.add(m.id); ask = { m, until: G.time + 12 }; if (mode === 2) go(G); else showAsk(m); }
     }
     flagWas = fl;
-    if (ask && (G.time > ask.until || !fl || G.paused || G.overlayOpen())) { ask = null; showAsk(null); }
+    if (ask && (G.time > ask.until || (!fl && ask.m.k === 'crash') || G.paused || G.overlayOpen())) { ask = null; showAsk(null); }          // une décision des commissaires reste proposée 9 s, même au vert
     /* bouton Vue de la manette (pris à l'écran du rétroviseur tant que la proposition est affichée) */
     const g = Input.firstPad && Input.firstPad(), b = !!(ask && g && g.buttons[8] && g.buttons[8].pressed);
     if (b && !padWas) { hold = true; due = true; } padWas = b;          // refonte R16 : ouvert au début du pas suivant (openDue), comme la touche T, pas au milieu de celui-ci
@@ -249,7 +264,7 @@ const Moments = (() => {
   function openDue(G) { if (due) { due = false; go(G); } }
   function go(G) {
     if (!ask) return; const m = ask.m; ask = null; showAsk(null);
-    const c = clipOf(G, m, 1); c.sp = 0.5; c.cam = 'tv';
+    const c = clipOf(G, m, 1); c.sp = 0.5; c.cam = 'tv'; if (m.k === 'steward') c.focus = m.b != null ? m.b : m.a;          // commissaires : on suit la victime, la voiture fautive arrive dans le plan
     G.openReplay([c], 'irq');
   }
   function init() {
@@ -260,5 +275,5 @@ const Moments = (() => {
       e.preventDefault(); go(Game);
     });
   }
-  return { init, reset, tick, hit, crash, record, plan, covered, capTick, askTick, openDue, label, line, top, WIN, MUST, get list() { return L; }, get asking() { return ask; }, get count() { return L.length; }, fbState, fbSet };
+  return { init, reset, tick, hit, crash, steward, record, plan, covered, capTick, askTick, openDue, label, line, top, WIN, MUST, get list() { return L; }, get asking() { return ask; }, get count() { return L.length; }, fbState, fbSet };
 })();

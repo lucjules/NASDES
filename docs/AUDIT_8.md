@@ -1470,6 +1470,276 @@ Les bancs existants passent :
 - Casque et livrée à acheter (cosmétique) : pas faits.
 - Les anciennes générations se choisissent en course rapide, mais pas encore au musée (« Vitrine »).
 
+### Lot E · Pénalités et commissaires (§ 2.14)
+
+**Avant** :
+- Le chiffre de l'audit (aucune pénalité pour l'IA en 10 courses) était faux : `penal.js` courait en règles simplifiées, celles de la
+  course rapide par défaut, où les pénalités sont coupées. En règles complètes, sur les mêmes 10 courses : 1 pénalité (un contact en
+  Indy) et 4 voitures averties.
+- Contacts : la voiture de derrière était toujours fautive dès 2,5 m de retard. Rien ne regardait un coup de frein de celle de devant,
+  l'effet domino ou un retour en piste. Deux chocs à plus de 40 km/h, même contre deux voitures différentes, valaient une pénalité.
+- Barème : en GT, stock-car, endurance et la plupart des catégories, toute faute valait un passage par les stands, même la 4e sortie
+  de piste ou un faux départ. Seules les monoplaces, le kart et quelques séries sans stands avaient des secondes (5 ou 10 s), par des
+  surcouches de `Rules.penalize`, `Game.serviceTime` et `Game.progress` dans `js/15zw-monoplaces.js`.
+- Un passage non fait dans les 3 tours coûtait un tour entier. Une règle sautée aussi : arrêt obligatoire, deux gommes, relais non
+  fait (un tour par relais), tour joker oublié.
+- La règle de la ligne jaune valait sur tous les circuits à accotement, routiers compris (où l'accotement n'est que d'un côté), et
+  punissait sur-le-champ, sans laisser rendre la place.
+- Pendant un passage par les stands, le joueur pouvait s'arrêter à sa boîte : la voiture était réparée et chaussée de pneus neufs, le
+  passage devenait un arrêt gratuit.
+- Le joueur ne voyait qu'un bandeau « PÉNALITÉ » et un message. Ni le motif détaillé, ni l'incident à revoir.
+
+**Ce qui a changé** :
+- **Un seul barème pour toutes les catégories** (`js/15c-rules.js`, `Rules.penalize`, table `Rules.PEN`) :
+
+  | Faute | Sanction |
+  |---|---|
+  | Vitesse dans les stands, 4e sortie de piste, ligne jaune, place pas rendue, drapeau bleu, faux départ | 5 s |
+  | Dépassement sous drapeau jaune, dépassement avant la ligne au départ lancé | 10 s |
+  | Contact (selon ce qu'il a coûté, voir plus bas) | 5 ou 10 s ; la 3e pénalité de contact est un passage par les stands, la 4e un stop-and-go |
+  | Relais en retard de 2 tours (endurance) | passage par les stands |
+  | Arrêt obligatoire, deux gommes, relais sautés | ce que coûte un arrêt, plus 10 s (au moins 15 s) |
+  | Tour joker oublié | ce que le tour joker fait perdre, plus 5 s, arrondi aux 5 s (au moins 10 s) |
+
+  - Les secondes se purgent au prochain arrêt : la voiture attend, l'équipe à côté, avant le travail des mécaniciens ; le mini-jeu de
+    l'arrêt ne peut pas raccourcir cette attente. Un arrêt abandonné en route garde la pénalité due. Sinon, elles s'ajoutent au temps à
+    l'arrivée et les voitures arrivées sont reclassées (`Rules.finishPen`) ; les résultats affichent « dont 5 s de pén. ».
+  - Passage par les stands et stop-and-go se font dans les 3 tours. Donnés avec moins de 3 tours à courir, sans voie des stands ou en
+    plus d'un autre, ils deviennent 20 s et 30 s ajoutées au temps. Non faits à temps : 30 s et 40 s ajoutées au temps, au lieu d'un
+    tour.
+  - **Stop-and-go** : arrêt à sa boîte, 10 s, sans pneus, sans carburant, sans réparation. **Passage par les stands** : on traverse
+    la voie au limiteur ; le joueur qui s'arrête à sa boîte est prévenu (« pas d'arrêt »), et rien n'est fait sur la voiture.
+  - Ce que coûte un passage (`Rules.laneLoss`) : la voie au limiteur contre 85 % de la vitesse de pointe (la voie longe la ligne
+    droite des stands), et plus la vitesse moyenne du tour, qui le sous-estimait.
+  - Le tour de formation et le départ lancé sont traités dans `Rules.penalize` : les surcouches de `js/15n-race.js` et
+    `js/15zw-monoplaces.js` sont retirées.
+  - La tour de classement affiche « S&G » pour un stop-and-go à faire et « +5s » pour des secondes dues ; la radio a deux messages de
+    plus (stop-and-go, secondes ajoutées à l'arrivée).
+- **Le commissaire des contacts** (`Rules.contact`, `fault`, `judge`) :
+  - chaque choc d'au moins 4 m/s entre deux voitures est classé sur le moment, avec les vitesses d'avant le choc
+    (`js/05-car.js`, `resolveCars`, les garde maintenant), dans cet ordre :
+    1. **retour en piste** : celle qui revient du dégagement (sortie depuis moins de 1,2 s, en route vers la piste) est fautive si
+       l'autre roulait sur la piste ;
+    2. **effet domino** : celle de derrière venait d'être poussée par une troisième (moins de 0,8 s) : pas de faute ;
+    3. **par l'arrière** (choc dans l'axe de la piste, ou nez contre arrière sans chevauchement) : celle de derrière est fautive, sauf si
+       celle de devant était en tête-à-queue ou arrêtée (accident de course) ou si elle a **freiné sans raison** : vrai coup de frein
+       dans la seconde, plus de 6 m/s et 18 % de vitesse perdus, aucune raison (ralenti imposé, limiteur, drapeau bleu, voiture abîmée,
+       crevaison, panne d'essence, drapeau jaune ou rouge, trafic dans les 35 m devant elle), et moins de 72 % de ce que permettent
+       les 200 m à venir ;
+    4. **de côté** : celle qui est venue sur l'autre (au moins 70 % du rapprochement, plus de 1 m/s en travers). Si elle glissait
+       (plus de 17° entre son cap et sa trajectoire) ou tournait sur elle-même (plus de 1,2 rad/s) : **perte de contrôle**, punie
+       seulement si l'autre est hors d'usage ou le choc très fort. Si c'est celle de devant, seulement quand l'autre était vraiment à sa
+       hauteur (un tiers de voiture) : **porte refermée** ; sinon la trajectoire lui appartient. Sinon : **changement de ligne**.
+    L'effet domino est aussi vérifié pour celle qui vient de côté ;
+  - le jugement tombe 2,5 s plus tard, selon ce que la victime a perdu : 10 s si elle est hors d'usage, si le choc dépasse 14 m/s ou si
+    elle part en tête-à-queue à plus de 10 m/s ; 5 s pour un tête-à-queue, une place perdue, une sortie de piste ou 8 % de dégâts ;
+    sinon un avertissement (choc d'au moins 6 m/s), et le 2e avertissement vaut 5 s ;
+  - au premier tour, seuls les chocs graves sont punis ;
+  - le même accrochage (deux voitures, moins de 3 s) n'est jugé qu'une fois, sur le choc le plus fort ;
+  - les mêmes règles pour l'IA et le joueur ; l'adversaire que tu as poussé garde sa rancune, comme avant ;
+  - le joueur est prévenu (« Incident noté avec #7 : les commissaires regardent »), puis apprend la décision : la sienne, celle de
+    l'autre, ou « accident de course, pas de sanction » et « effet domino, pas de sanction ».
+- **La décision et son ralenti** (`js/15zzi-temps-forts.js`, `js/15-game.js`, `css/style.css`) :
+  - chaque pénalité ou avertissement de contact devient un temps fort « Commissaires », à l'instant du choc, avec un repère jaune dans
+    le replay ;
+  - s'il te concerne, la proposition « COMMISSAIRES · REVOIR » reste 9 s (touche T, bouton Vue de la manette, toucher) et rejoue
+    l'incident au ralenti, caméra sur la victime, pendant que la course attend ;
+  - à l'arrivée, un encart « COMMISSAIRES · n pénalités » dans les résultats : tes décisions d'abord, puis les autres ; chacune se
+    revoit d'un appui.
+- **Place à rendre** au lieu de la pénalité immédiate :
+  - sur un ovale, doubler sous la ligne jaune (accotement intérieur) ; sur un circuit routier, doubler avec les roues hors de la piste
+    (dans la seconde qui précède) : il y a 6 s pour rendre la place, sinon 5 s ;
+  - le joueur est prévenu (« rends la place à #7 ») ; l'IA lève le pied (85 % de ce que la piste permet) et celle qu'elle a doublée
+    attaque aussitôt ;
+  - la ligne jaune ne vaut plus que sur les ovales.
+- **Stands** :
+  - vitesse dans la voie : il faut dépasser la limite plus d'une demi-seconde (le temps de freiner pour qui y entre par erreur), et pas
+    dans les 1,5 s qui suivent un choc ;
+  - l'IA qui s'égare dans la voie pendant un dépassement la traverse au limiteur ;
+  - **entrée des stands manquée** (une voiture à côté empêchait de se rabattre) : la voiture renonce et retentera au tour suivant ;
+  - **sortie de piste du côté opposé aux stands**, avant la voie : la voiture renonce aussi, au lieu de traverser toute la piste en
+    biais vers la voie ; elle reprend la piste prudemment et retentera au tour suivant ;
+  - un passage par les stands ne peut plus se changer en arrêt : retenue dans la voie à la hauteur de sa boîte, la voiture était
+    servie (pneus, carburant).
+- **Anti-triche** (`js/15zzz-arbitre.js`) :
+  - accélération : un relevé au-dessus de 1,38 fois la meilleure accélération possible compte double, et la fenêtre passe de 30 s à
+    120 s : une GT accélérée ×2,5 n'est vue qu'une fois par ligne droite ;
+  - contre-la-montre : le rattrapage du temps fait 8 pas au moins par image, puis d'autres tant qu'ils prennent moins de la moitié
+    du temps de l'image (40 au plus), et garde jusqu'à 1 s de retard (avant : 8 pas et 0,5 s).
+- **IA** (`js/10-ai.js`) :
+  - une voiture à sa hauteur, à moins d'un couloir et demi : l'IA garde sa place en travers et ne suit plus la courbure de la ligne
+    (voir « Trouvé en route ») ;
+  - **une épave au bord de la piste** (une voiture à moins de 40 % de sa vitesse) : l'IA garde son évitement même quand l'épave est à
+    plus de 50 m, quitte la ligne de course en 0,15 s au lieu de 0,7 s, et ne suppose plus qu'une voiture arrêtée va rejoindre sa
+    trajectoire ; une voiture plus lente qui roule encore normalement (tour de sortie, retardataire) se double comme avant ;
+  - **direction faussée par un choc** (`car.pull`, jusqu'à 22 % du volant) : l'IA tient le volant contre la tirée, et prévoit moins
+    d'adhérence dans les virages pris contre elle, où même volant compensé la voiture ne tourne qu'à (1 − |tirée|)^1,25 de sa rotation
+    maximale (`speedLimit`) ;
+  - **reprise de piste prudente** : le bord de la piste est « pris » si la voiture qui arrive y est, s'y rend (sa cible en travers) ou
+    y sera à sa hauteur (sa vitesse en travers), et non plus seulement si elle y est ; quand une voiture arrive, l'épave rentre en
+    biais (cible à 1,5 m en travers au plus), plus d'un coup.
+
+**Après** (`penal.js`, 10 circuits de 9 catégories, 2 graines, 20 courses de 4 min en règles complètes ; cas posés à la main ; une
+vraie course en GT) :
+
+- **A · 20 courses entre IA** (pilote automatique pour le joueur) :
+
+  | Mesure | Avant (10 courses, même banc, règles complètes) | Après (20 courses) | Seuil |
+  |---|---|---|---|
+  | Pénalités de l'IA | 1 | 8 | au moins 3 (A1) |
+  | Pénalités par course, au plus pour une voiture | 0,1, 1 | 0,5, 1 | au plus 3 et 3 (A2) |
+  | Tours de pénalité | possibles (passage non fait, règle sautée) | 0 | 0 (A3) |
+  | Incidents jugés, dont punis | ‒ | 35, dont 6 | au plus la moitié (A4) |
+
+  Les 35 incidents : 6 pénalités, 4 avertissements, 8 notés sans suite (simple touchette), 7 accidents de course, 10 effets domino.
+  Les 10 pénalités, toutes en secondes : changement de ligne 3, contact 2, dépassement hors de la piste gardé 2, porte refermée 1,
+  dépassement sous drapeau jaune 1 (le joueur, en Indy à l'ovale intérieur : voir « Limites »), faux départ 1 (le joueur, en late
+  model). Aucune n'a donné de passage par les stands. Avant les corrections de l'IA (voir « Trouvé en route »), le même banc donnait
+  14 pénalités de contact pour 38 incidents.
+- **B · 22 cas posés à la main** : tous conformes (B1 à B18 avec B10b à B10e) : choc par l'arrière, coup de frein sans raison, freinage
+  pour un virage (51 m/s, celle de derrière fautive), changement de ligne, porte refermée, pas à sa hauteur, côte à côte, effet domino
+  (dans l'axe et de côté), retour en piste, tête-à-queue devant, perte de contrôle (rien pour une place perdue, 5 s pour un choc très
+  fort), dépassement hors de la piste (place rendue : rien, gardée 6 s : 5 s), barème 5 s et 10 s, simple touchette, récidive
+  (3e pénalité de contact : passage par les stands), reclassement à l'arrivée, passage non fait (+30 s, aucun tour perdu), passage
+  donné à moins de 3 tours de la fin (20 s), plus aucun tour de pénalité dans le code de la direction de course.
+- **C · en vraie course** (GT, circuit routier, 5 tours) :
+
+  | Cas | Mesure | Seuil |
+  |---|---|---|
+  | C1 · passage par les stands | 20,3 s dans la voie, jamais sous 22,1 m/s : pas d'arrêt | fait, sans arrêt |
+  | C2 · ce qu'il coûte | 10,7 s (estimation du jeu, `Rules.laneLoss` : 8 s) | moins que les 30 s ajoutées si on l'ignore |
+  | C3 · stop-and-go | 10 s à l'arrêt ; usure des pneus 0,092 avant et après, carburant inchangé | 10 s, ni pneus ni carburant |
+  | C4 · ce qu'il coûte | 24,1 s | moins que les 40 s ajoutées si on l'ignore |
+  | C5 · 10 s purgées à l'arrêt | arrêt de 13,1 s (10 s d'attente, puis le travail), il ne reste rien à purger | une seule fois |
+  | C6 · règle d'arrêt sautée | 25 s ajoutées, contre 18,2 s pour un vrai arrêt (26,9 s avec 10 s purgées) | jamais de temps gagné |
+  | C7 · l'IA rend la place | rendue en 1,5 s, sans pénalité ni accrochage | rendue, sans sanction |
+  | C8, C9 · décision qui te concerne | carte « COMMISSAIRES · REVOIR » ; T ouvre le ralenti sur la victime, puis la course reprend | |
+
+- **Direction faussée** (`tools/audit/direction.js`, nouveau : une voiture sur deux tirée de ±20 % ; 6 circuits, 2 graines, 150 s) :
+  116 voitures tirées, 128 saines.
+
+  | Par voiture, en 150 s | Tirées, avant | Tirées, après | Saines, avant | Saines, après | Seuil |
+  |---|---|---|---|---|---|
+  | Hors piste | 5,57 s | 0,27 s | 0,29 s | 0,00 s | tirées : au plus 0,5 s de plus que les saines |
+  | Sorties | 2,57 | 0,12 | 0,09 | 0,00 | |
+  | Murs | 3,75 | 0,16 | 0,25 | 0,00 | tirées : au plus 0,3 de plus |
+  | Contacts | 1,54 | 0,55 | 0,59 | 0,23 | |
+  | Détruites | 7 | 0 | 0 | 0 | aucune tirée |
+  | Distance, part des saines | 86 % | 97,3 % | | | au moins 94 % |
+
+  (« avant » : mesuré avec `scratchpad/diag/pull.js` sur le même plateau avant la compensation ; « après » : le banc.)
+
+**Bancs existants** :
+- `ecarts.js` : tout passe. Séance de Grand Prix : de la pole au 18e 1,85 % (seuil 2,5 %), tours en piste 0,31 % au-dessus du tour
+  seul (seuil 2 %) ; tour seul, coéquipiers et séances simulées inchangés.
+- `ai-bench.js` (5 courses × 6 graines, 150 s, commande de l'annexe avec `--seeds=777,101,202,303,404,505 --skip=solo,det`), contre
+  le dernier commit (lot J) :
+
+  | course | contacts (≥ 10 m/s), lot J | lot E | murs, lot J | lot E | hors piste (s), lot J | lot E | dépassements, lot J | lot E |
+  |---|---|---|---|---|---|---|---|---|
+  | gp:road | 1,8 (0,2) | 0,7 (0,0) | 0,7 | 0,2 | 1 | 1 | 88 | 83 |
+  | gt:road | 2,7 (0,0) | 2,3 (0,2) | 1,0 | 0,0 | 3 | 1 | 123 | 146 |
+  | kart:kart2 | 2,0 (0,0) | 2,3 (0,0) | 14,7 | 14,5 | 0 | 0 | 129 | 137 |
+  | stock:inter | 8,0 (1,2) | 10,0 (2,5) | 11,7 | 12,0 | 0 | 0 | 159 | 177 |
+  | gp:vallon | 10,2 (1,3) | 13,3 (2,0) | 3,5 | 5,5 | 8 | 11 | 128 | 114 |
+  | **moyenne** | 4,9 (0,5) | 5,7 (0,9) | 6,3 | 6,4 | 2 | 3 | 125 | 131 |
+
+  Les deux courses en hausse, sur six autres graines (606 à 1111) : stock:inter 3,5 (0,7) contacts au lot J, 3,7 (0,7) au lot E,
+  murs 7,0 et 5,3 ; gp:vallon 9,5 (2,0) et 8,2 (1,5), murs 4,3 et 3,0. Sur les 12 graines : stock:inter 5,8 et 6,9 contacts par
+  course, gp:vallon 9,9 et 10,8, quand une même version va de 3,5 à 10 selon les six graines tirées : dans le bruit. Meilleurs tours
+  identiques à 0,2 s près, ρ talent/place 0,65 et 0,68.
+- `races.js --max=80` : 80 courses, 0 erreur, 0 non finie. `determinism.js` : 10 sur 10 identiques. `reprise.js` : 28 cas, 0 choc,
+  0 échec. `depart.js --pairs=gp:road,gt:road` : OK, le départ anticipé est puni. `strategie.js`, `temps-forts.js` : tout passe.
+- `fiches.js` : plus aucune ligne Pénalités à corriger ; restent les 12 lignes « Week-end » d'avant le lot (voir « Trouvé en
+  route »).
+- `anti-triche.js` (seul sur la machine) : 117 vérifications, toutes bonnes. Courses honnêtes : personne n'est disqualifié ; accélération ×2,5
+  vue 21 s après en GT (avant le lot : jamais trois relevés dans la fenêtre) et 24 s après en Grand Prix ; machine lente (3 images/s)
+  1,03 ; ralenti « fait main » au contre-la-montre 0,92 (seuil 0,9).
+- Sur le code d'avant la compensation de la direction (le reste du lot), aussi passés : `story.js`, `tele.js`, `weekend.js`,
+  `radio.js`, `ui.js --lang=en`, `save-migration.js`, `sauvegarde.js`, `project-check.js`, `tools/audit/voitures.js`.
+
+**Trouvé en route** :
+- **L'IA coupait à travers sa voisine** : sur les 20 courses, les premiers essais donnaient 14 pénalités de contact pour 38
+  incidents, surtout des « changements de ligne » de côté, à 9 à 12 m/s en travers, sans dérive ni lacet. En air libre, l'IA suit la
+  courbure de la ligne (lot A1) ; dans une chicane ou à l'entrée d'un virage, cette ligne traverse la piste, et la direction par la
+  courbure ne corrigeait que faiblement l'écart avec la place à garder. Avec une voiture à sa hauteur, l'IA reprend maintenant la
+  poursuite, qui respecte cette place : 8 pénalités de contact pour 32 incidents, et plus aucune pour changement de ligne en
+  Grand Prix et en GT au Circuit routier.
+- **Le coût réel d'un passage par les stands** était sous-estimé : 9,4 à 10,7 s en GT (mesuré en course), contre 7,1 s estimées avec
+  la vitesse moyenne du tour. Un arrêt complet coûte 16,7 à 18,2 s, un stop-and-go 20 à 24,1 s ; la pénalité d'une règle d'arrêt
+  sautée (25 s) et les pénalités non faites (30 et 40 s) restent au-dessus.
+- **Un stop-and-go purgé en pleine piste** : une IA qui manquait l'entrée de la voie (une voiture à côté) s'arrêtait à la hauteur de
+  sa boîte, sur la piste, y attendait ses 10 s, provoquait un drapeau jaune, et le stop-and-go était à refaire. D'où l'entrée manquée
+  ci-dessus, et le garde-fou des 3 s d'attente, qui ne vaut plus que dans la voie.
+- **Des voitures punies pour vitesse dans les stands sans s'y arrêter** (`gp:urbain`, graine 2) : une IA élargissait sa trajectoire dans
+  la voie pendant un dépassement, à 31 m/s ; une autre, à 16,6 m/s, était poussée à 30,7 m/s par celle de derrière.
+- **L'IA ne rendait pas la place** : la vitesse imposée (`capV`) n'est qu'un frein doux, et l'IA ne la vise qu'en jaune ; calée sur la
+  vitesse de l'autre, elle la suivait et les deux ralentissaient ensemble. Elle vise maintenant 85 % de ce que la piste permet, et
+  rend la place en 1,5 s (banc, partie C).
+- **La règle de la ligne jaune sur les circuits routiers** : à Vallon, la même IA prenait trois fois 5 s en 6 tours, pour des
+  dépassements à l'intérieur d'un virage où l'accotement fait partie du dégagement.
+- **Échantillon trop petit** : sur 10 courses, seuls 8 incidents étaient jugés (6 punis), et le critère « pas plus de la moitié des
+  contacts punis » ne voulait rien dire. Le banc court maintenant 20 courses sur 10 circuits de 9 catégories.
+- **Le premier tour** : la tolérance ne valait que pendant les 15 premières secondes ; un peloton encore serré au 2e virage était jugé
+  comme en course. Elle vaut maintenant tout le premier tour, pour les chocs sans gravité.
+- **Une épave au bord de la piste faisait freiner à fond** (`reprise.js`, cas « bord », limite notée au lot A3) :
+  - depuis le lot A4, l'IA renonce à un dépassement quand la voiture visée est à plus de 50 m ; pour une épave vue à 110 m,
+    l'évitement était choisi puis abandonné à chaque image, et l'IA freinait sans s'écarter ;
+  - la ligne de course, qui longeait le bord avant le virage suivant, la tirait vers l'épave pendant 0,7 s ;
+  - et pour l'éviter par l'intérieur, l'IA attendait que l'épave « rejoigne sa ligne » d'ici 60 m.
+  Sur les 14 cas où l'épave est sur la piste, la vitesse mini de la voiture lancée passe de 28 à 57 m/s en médiane (100 à 207 km/h)
+  ; 3 cas restent vers 30 m/s (épave qui bouge encore, virage juste après). Le passage le plus serré reste à 3,8 m (3,5 m avant), et il
+  n'y a toujours aucun choc.
+- **Une voiture abîmée partait large dans un virage sur deux** (banc des pénalités, partie C : la voiture qui venait de purger son
+  stop-and-go était détruite à 205 km/h). Une voiture d'IA, 22 % de dégâts, entrait aux stands : dans le virage avant l'entrée, volant
+  en butée et sans dérive, elle ne tournait qu'à 0,34 rad/s ; elle est partie dans le gravier, côté extérieur, puis, toujours en
+  procédure d'arrêt (donc sans la reprise prudente), a traversé toute la piste à 40° et 11 m/s en travers vers la voie, sous le nez
+  d'une voiture lancée. Cause : après un choc, la direction « tire » d'un côté (`car.pull`, ajouté au volant dans `stepCar`), et
+  l'IA ne le savait pas : elle braquait pour 91 % de la rotation possible, la voiture en obtenait 65 %. Mesuré sur 116 voitures tirées
+  (banc `tools/audit/direction.js`, tableau dans « Après ») : 5,57 s hors piste par voiture et 7 voitures détruites avant, 0,27 s et
+  aucune après.
+  Les voitures saines en profitent aussi : elles ne heurtent plus les voitures tordues qui partaient en travers. La sortie du côté
+  opposé aux stands fait maintenant renoncer à l'arrêt (plus haut).
+- **La reprise prudente regardait où était la voiture qui arrive, pas où elle allait** : une voiture lancée qui revenait vers le
+  bord, sa trajectoire, à 3 m/s en travers, comptait comme « loin du bord », et l'épave rentrait. Corrigé en même temps (plus haut) ;
+  dans le cas de la partie C, ce n'était pas la cause (la voiture était en procédure d'arrêt), mais la même situation se présente en
+  course.
+- **Un passage par les stands servi comme un arrêt** (partie C, C1) : une IA en passage, retenue dans la voie à la hauteur de sa boîte
+  par une voiture devant, était arrêtée plus de 3 s : le garde-fou d'attente la faisait servir, pneus et carburant compris. Le
+  garde-fou ne vaut plus pendant un passage.
+- **Les tours lancés des qualifications perdaient 2 % dans le trafic** (`ecarts.js`, partie C, séance de Grand Prix) : de la pole au 18e
+  4,20 % (seuil 2,5 %), tours en piste 2,16 % au-dessus du tour seul (seuil 2 %), contre 1,74 % et 0,28 % au dernier commit. Banc
+  relancé sur des copies : le seul fichier de l'IA du lot E suffit à la régression ; ni la règle « voiture à sa hauteur », ni la voie
+  dégagée, ni le plafond dans la voie des stands n'en sont la cause, chacun retiré seul. C'était l'évitement des épaves : il valait pour
+  toute voiture 8 m/s plus lente (quitter la ligne en 0,15 s, garder l'évitement au-delà de 50 m), donc pour chaque voiture en tour de
+  sortie. Une première restriction (voiture à moins de 40 % de ma vitesse, ou qui se déplace en travers) ne suffisait pas : en tour
+  lent, une voiture se range pour laisser passer, à 1 à 3 m/s en travers. Restreint aux voitures à moins de 40 % de sa vitesse :
+  1,64 % et 0,29 % sur la copie, 1,85 % et 0,31 % au banc final, et `reprise.js` inchangé (28 cas sur 28, mêmes vitesses mini à 0,2 m/s près).
+- **Le banc des fiches** (`fiches.js`) marquait « à corriger » la ligne Pénalités de 13 catégories dont le règlement réel passe
+  surtout par les stands (stock-car, Indy, endurance…) : c'est le barème gradué demandé, la ligne dit maintenant « écart assumé »,
+  avec la raison. Les 12 lignes « Week-end » à corriger datent de la séance de qualifications télévisée (commit `5a5f55b`, bien
+  avant l'audit 8) : les références du banc n'ont pas suivi les formats de qualification par série ; à reprendre au lot I, pour que
+  le banc passe sur GitHub.
+- **Le ralenti « fait main » au contre-la-montre** (pause une image sur deux, sans passer par le menu) n'était qu'à moitié rattrapé
+  sur une machine lente : à 4 images par seconde, 8 pas de 0,05 s par image ne couvraient pas la demi-seconde perdue (temps de jeu /
+  temps réel 0,78 à 0,86 selon les lots). Maintenant 0,92 à 0,99 selon la charge de la machine (seuil 0,9).
+- **L'accélération ×2,5 en GT** n'était vue qu'une fois par ligne droite au-dessus du seuil (1,43 fois la meilleure accélération
+  possible, à 60-70 m/s), et la deuxième ligne droite plafonnait à 1,21 : jamais trois fois en 30 s. Les voitures honnêtes ne
+  dépassent pas 1,20 sur les 66 courses honnêtes du banc. Le banc laisse maintenant tricher 2 min (130 s) pour l'accélération.
+- `penal.js` a une partie B (22 cas posés à la main) et une partie C (vraie course, jusqu'à 8 min) ; `--skip=A,B,C`. Nouveau banc
+  `tools/audit/direction.js` (voir plus haut).
+
+**Limites** :
+- Le dépassement sous drapeau jaune et le dépassement avant la ligne au départ lancé ne sont surveillés que pour le joueur : l'IA ne
+  double pas sous drapeau jaune, sauf pour éviter un danger. Au banc, le joueur conduit par l'IA reçoit parfois 10 s : au départ lancé
+  (`late:short`), ou sous neutralisation (`indy:inter`), quand l'IA double pour l'éviter une voiture lente qui roule encore à plus de
+  60 % de sa vitesse (`Incidents.passCheck`, lot 7 : moins vite, c'est une épave, qu'on a le droit de doubler). C'est cette règle qui
+  le regarde, lui seul.
+- Les coûts des conversions (20 et 30 s) et des pénalités non faites (30 et 40 s) sont fixes, pas mesurés circuit par circuit.
+- Le commissaire juge sur la physique du moment : pas de second regard. Le ralenti « REVOIR » permet au joueur de voir ce qu'il a vu.
+- Le jaune local ne retient pas encore l'IA avant que la zone soit ouverte : dans 3 cas sur 14, une voiture lancée passe une épave
+  vers 110 km/h.
+
 ## Annexe : relancer les mesures
 
 ```
@@ -1483,7 +1753,8 @@ node tools/audit/elargir.js --disc=gp
 node tools/harness/secteurs-drs.js --out=/tmp/secteurs
 node tools/harness/races.js --disc=gp --laps=4 --max=40 --out=/tmp/courses.json
 node tools/audit/tours-ref.js --races=/tmp/courses.json --laps=4
-node tools/audit/penal.js --pairs=gp:road,gt:road,stock:inter,indy:inter,kart:kart1 --sec=240 --seeds=1,2
+node tools/audit/penal.js
+node tools/audit/direction.js
 node tools/audit/voitures.js --pairs=gp:road,stock:inter,gt:road,indy:inter
 node tools/audit/intersaison.js --cats=gp,stock,gt,kart --seasons=6
 node tools/audit/depart.js --pairs=gp:road,gt:road --slot=1

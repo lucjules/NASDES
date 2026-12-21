@@ -262,7 +262,7 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
     // Grand Prix : règle des deux gommes (sur le sec), vérifiée en entrant dans le dernier tour
     const D = this.curDisc; if (D && D.twoComp && R.state === 'green' && R.laps >= 6 && Weather.wet < 0.3 && !R.formation) for (const c of this.cars) {
       if (c.gone || c.out || c._twoChecked || c.lapNo < R.laps) continue; c._twoChecked = true;
-      if (c.compsUsed && c.compsUsed.size < 2 && !this.noPen) { c.dist -= Track.total; this.penLog && this.penLog.push({ id: c.id, why: 'twoComp' }); if (c === this.player) { this.flagBanner = { txt: 'PÉNALITÉ', cls: 'red', until: this.time + 2.2 }; this.toast(T('Règle des deux gommes non respectée : un tour de pénalité'), 3400); } }
+      if (c.compsUsed && c.compsUsed.size < 2) Rules.penalize(this, c, 'twoComp', { fin: true });          // audit 8 (lot E) : ce que coûte un arrêt, plus 10 s (avant : un tour entier)
     }
   };
   /* départ arrêté : 5 feux rouges, sur le portique et dans l'encart des feux (audit 8 : avant, une ligne de ●○ dans le bandeau) */
@@ -326,7 +326,7 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
     if (why === 'start' || why === 'formation') { const t = G2.toast; G2.toast = () => {}; try { return ca.call(this, G2, 'stage'); } finally { G2.toast = t; G2.race.cwhy = why; } }
     return ca.call(this, G2, why);
   };
-  const pen = Rules.penalize; Rules.penalize = function (G2, car, why) { if (G2.race.formation) return; return pen.call(this, G2, car, why === 'yellow' && G2.race.rolling ? 'start' : why); };
+  /* (tour de formation sans pénalité, dépassement avant la ligne au départ lancé : dans Rules.penalize, audit 8 lot E ; la surcouche est retirée) */
   Rules.WHY.start = 'dépassement avant le départ';
   /* pas de « tour » pendant le lancement : au début de Game.onPlayerLap (R8) */
   /* gommes utilisées (deux gommes), arrêts : l'IA de Grand Prix change de gomme, relais en endurance */

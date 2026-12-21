@@ -2402,3 +2402,23 @@ Object.assign(I18N.en, {
   'Agent engagé pour la saison': 'Agent hired for the season', 'offres +15 %, une offre de plus': 'offers +15%, one more offer', 'offres +15 %, une offre de plus, ton nom circule': 'offers +15%, one more offer, your name gets around', 'ENGAGER': 'HIRE',
   '{s} passe au niveau {l}': '{s} reaches level {l}', '{s} : +{n} XP': '{s}: +{n} XP', 'Agent engagé : il négociera tes offres de fin de saison': 'Agent hired: they will negotiate your end-of-season offers', 'rattrapage actif': 'catch-up active'
 });
+/* audit 8 (lot E) : pénalités en secondes partout, commissaires, décisions */
+Object.assign(I18N.en, {
+  'PASSAGE PAR LES STANDS': 'DRIVE-THROUGH', 'STOP-AND-GO': 'STOP-AND-GO', 'S&G': 'S&G',
+  'Pénalité ({w}) : stop-and-go de {s} s dans les 3 tours': 'Penalty ({w}): {s} s stop-and-go within 3 laps',
+  'Stop-and-go effectué': 'Stop-and-go served', 'Pénalité non effectuée : {s} s ajoutées à ton temps': 'Penalty not served: {s} s added to your time',
+  'collision provoquée': 'causing a collision', 'changement de ligne': 'changing line', 'adversaire tassé': 'forcing a driver off', 'freinage anormal': 'erratic braking',
+  'retour en piste dangereux': 'unsafe rejoin', 'perte de contrôle': 'loss of control', 'perte de contrôle sur {v}': 'lost control into {v}', 'dépassement hors de la piste': 'overtaking off the track', 'Sous la ligne jaune : rends la place à #{n}': 'Below the yellow line: give the place back to #{n}', 'Dépassement hors de la piste : rends la place à #{n}': 'Passed off the track: give the place back to #{n}', 'Passage par les stands : pas d\'arrêt, traverse la voie au limiteur': 'Drive-through: no stopping, cross the pit lane on the limiter', 'Entrée des stands manquée': 'Missed the pit entry', 'pénalité non effectuée': 'penalty not served', 'arrêt obligatoire non effectué': 'mandatory stop not made',
+  'tour joker oublié': 'joker lap missed', 'relais non fait': 'stint not handed over', 'contact dangereux': 'dangerous contact',
+  'retour en piste devant {v}': 'rejoined in front of {v}', 'coup de frein sans raison devant {v}': 'braked for no reason in front of {v}',
+  'choc à l\'arrière de {v}': 'hit the back of {v}', 'porte refermée sur {v}': 'closed the door on {v}', 'changement de ligne sur {v}': 'moved across into {v}',
+  'Incident noté avec #{n} : les commissaires regardent': 'Incident with #{n} noted: under investigation',
+  'Avertissement des commissaires : {d}': 'Warning from the stewards: {d}', 'Commissaires : {d}': 'Stewards: {d}', '{n} : {p} ({w})': '{n}: {p} ({w})',
+  'passage par les stands': 'drive-through', 'stop-and-go': 'stop-and-go', '{s} s de pénalité': '{s} s penalty', '{n} : avertissement des commissaires': '{n}: warning from the stewards',
+  'Commissaires : effet domino, pas de sanction': 'Stewards: chain reaction, no further action', 'Commissaires : accident de course, pas de sanction': 'Stewards: racing incident, no further action',
+  'Stop-and-go : {s} s sans intervention': 'Stop-and-go: {s} s, no work allowed', 'STOP-AND-GO : stands avant le tour {n}': 'STOP-AND-GO: pit before lap {n}',
+  'dont {s} s de pén.': 'incl. {s} s pen.', 'avertissement': 'warning', 'effet domino': 'chain reaction', 'pas de sanction': 'no further action', '{s} s': '{s} s',
+  'COMMISSAIRES': 'STEWARDS', 'Commissaires': 'Stewards', '1 pénalité': '1 penalty', '{n} pénalités': '{n} penalties',
+  'Stop-and-go ! Rentre dans les 3 tours : 10 secondes à l\'arrêt, sans intervention.': 'Stop-and-go! Box within 3 laps: 10 seconds stationary, no work.',
+  '{s} secondes de pénalité, ajoutées à ton temps à l\'arrivée.': '{s} second penalty, added to your time at the finish.'
+});

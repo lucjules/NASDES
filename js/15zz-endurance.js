@@ -97,10 +97,9 @@ const Endu = (() => {
     if (bk != null && !p.pit) {
       if (E.drv === 'me') {
         if (E.skip) return;
-        if (p.lapNo >= R.laps && !Gm.noPen) {          // dernier tour et relais toujours pas fait : un tour de pénalité par relais manqué (sinon rouler seul faisait gagner les arrêts)
-          E.skip = E.b.length - E.k; p.dist -= Track.total * E.skip; if (p.pen && p.pen.why === 'relay') p.pen = null; Gm.pitReq = false;
-          Gm.penLog.push({ id: p.id, why: 'relay' }); Gm.flagBanner = { txt: 'PÉNALITÉ', cls: 'red', until: Gm.time + 2.2 };
-          Gm.toast(E.skip > 1 ? T('Relais non faits : {n} tours de pénalité', { n: E.skip }) : T('Relais non fait : un tour de pénalité'), 3400); paint(Gm); return;
+        if (p.lapNo >= R.laps && !Gm.noPen) {          // dernier tour et relais toujours pas fait : par relais manqué, ce que coûte un arrêt plus 10 s (sinon rouler seul faisait gagner les arrêts ; avant l'audit 8, lot E : un tour entier par relais)
+          E.skip = E.b.length - E.k; if (p.pen && p.pen.why === 'relay') p.pen = null; Gm.pitReq = false;
+          const r = Rules.penalize(Gm, p, 'relayMiss', { k: Rules.skipS(Gm) * E.skip, fin: true }); E.skipS = r ? r.s : 0; paint(Gm); return;
         }
         if (p.lapNo >= bk && !Gm.pitReq && E.askLap !== p.lapNo) {          // demandé à chaque tour tant que l'arrêt n'a pas eu lieu (une demande perdue au départ lancé restait sans suite)
           E.askLap = p.lapNo; Gm.pitReq = true; Gm.toast(E.asked ? T('Relais : rentre au stand à ce tour') : T('Fin de ton relais : box à ce tour, {n} prend le volant', { n: E.mate }), 3200); E.asked = true;
@@ -148,9 +147,9 @@ const Endu = (() => {
   };
   /* le changement de pilote se fait à l'arrêt (un vrai arrêt, pas un passage de pénalité) à la fin d'un relais */
   const lp = G.leavePit; G.leavePit = function (c, done) {
-    if (E && c !== this.player && done && c.pit && !c.pit.pass) c.eSt = (c.eSt || 0) + 1;          // relais des adversaires : leurs vrais arrêts (pitStops compte aussi les passages de pénalité, qui faisaient sauter un relais)
+    if (E && c !== this.player && done && c.pit && !c.pit.pass && !c.pit.sg) c.eSt = (c.eSt || 0) + 1;          // relais des adversaires : leurs vrais arrêts (pitStops compte aussi les passages de pénalité, qui faisaient sauter un relais)
     if (!E || c !== this.player || !c.pit) return lp.apply(this, arguments);
-    const change = !!done && !c.pit.pass && !E.skip && E.k < E.b.length && c.lapNo >= E.b[E.k] - 1;
+    const change = !!done && !c.pit.pass && !c.pit.sg && !E.skip && E.k < E.b.length && c.lapNo >= E.b[E.k] - 1;
     let nx = E.drv;
     if (change) { E.k++; nx = E.st[E.k] || E.drv; }
     if (nx !== E.drv || E.drv === 'mate') c.pit.manual = true;          // le message du relais remplace « Sortie des stands : à toi ! » (et le coéquipier qui purge une pénalité garde le volant)
@@ -166,7 +165,7 @@ const Endu = (() => {
   /* temps du changement de pilote : 6 s à chaque relais (joueur : le pilote change ; adversaires : l'arrêt de la fin d'un relais).
      Les prototypes ont déjà 6 s après 4 tours ou plus (15n) : on ne les compte pas deux fois. */
   const relayStop = (Gm, c) => {
-    if (!E || !c.pit || c.pit.pass) return false;
+    if (!E || !c.pit || c.pit.pass || c.pit.sg) return false;
     if (c === Gm.player) return !E.skip && E.k < E.b.length && c.lapNo >= E.b[E.k] - 1 && (E.st[E.k + 1] || E.drv) !== E.drv;
     const k = c.eSt || 0; return k < E.b.length && c.lapNo >= E.b[k] - 1;
   };
@@ -190,7 +189,7 @@ const Endu = (() => {
     const p = this.player, g = (a, b) => '<div class="g"><span>' + a + '</span><em>' + b + '</em></div>';
     let h = '<h3 style="margin-top:12px">' + T('ENDURANCE') + '</h3>';
     if (E.cls && p.clsRank) h += g(T('Place dans la classe {c}', { c: T(E.cls) }), ord(p.clsRank));
-    h += g(T('Relais faits'), E.n + ' / ' + (E.st.length - 1)) + (E.skip ? g(T('Relais manqués'), E.skip > 1 ? T('{n} tours de pénalité', { n: E.skip }) : T('un tour de pénalité')) : '') + g(T('Temps de conduite · toi'), mmss(E.time.me)) + g(T('Temps de conduite · {n}', { n: escH(E.mate) }), mmss(E.time.mate));
+    h += g(T('Relais faits'), E.n + ' / ' + (E.st.length - 1)) + (E.skip ? g(T('Relais manqués'), E.skip + ' · ' + T('{s} s de pénalité', { s: E.skipS || 0 })) : '') + g(T('Temps de conduite · toi'), mmss(E.time.me)) + g(T('Temps de conduite · {n}', { n: escH(E.mate) }), mmss(E.time.mate));
     let b = rg.querySelector('.enx'); if (!b) { rg.insertAdjacentHTML('beforeend', '<div class="enx"></div>'); b = rg.querySelector('.enx'); }
     if (b._h !== h) { b._h = h; b.innerHTML = h; }
   };

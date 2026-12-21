@@ -1740,3 +1740,11 @@ svg.ti{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;str
 .pcard.pilc .pilp .row2{align-items:center}.pcard.pilc .chip{padding:3px 8px;font-size:11px;white-space:nowrap}.pcard.pilc .chip.off{opacity:.4}
 /* audit 8 (lot J) : à l'intersaison, une valeur longue passe à la ligne sans écraser son libellé */
 #season .pcard .row2{line-height:1.4;padding:3px 0;align-items:baseline}#season .pcard .row2>span{flex:none;white-space:nowrap;max-width:72%;overflow:hidden;text-overflow:ellipsis}#season .pcard .row2>em{flex:0 1 auto;text-align:right}
+/* audit 8 (lot E) : décisions des commissaires (résultats, proposition « REVOIR », repère du replay) */
+#resGains .stwl{display:flex;flex-direction:column;gap:3px;padding:8px 10px;margin:10px 0 0;border-left:4px solid #ffd23f;background:rgba(255,210,63,.07);border-radius:4px 8px 8px 4px}
+#resGains .stwl small{font:800 11px var(--fd,inherit);letter-spacing:.1em;color:#ffd23f}
+#resGains .hlr.k-steward b{color:#ffd23f}#resGains .hlr.k-steward:not([data-hl]){cursor:default}#resGains .hlr.k-steward.me span{opacity:1}
+#rpMarks i.k-steward{background:#ffd23f}
+#hlAsk.stw{border-color:rgba(255,210,63,.75);max-width:min(440px,calc(100vw - 28px))}#hlAsk.stw u{background:#ffd23f;color:#0b1020}
+#hlAsk.stw span{line-height:1.25;padding:6px 0}#hlAsk.stw span strong{color:#ffd23f}#hlAsk.stw span small{opacity:.85;font-size:12px}
+#resList .row em small.pn{display:block;font-size:10px;color:#ff7a7c;font-weight:700;line-height:1.1}

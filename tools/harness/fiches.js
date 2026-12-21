@@ -113,7 +113,7 @@ const AID_TXT = { drs: 'aileron mobile', twoComp: 'deux gommes', hybrid: 'hybrid
           });
           box.getSize(sz); p.group.rotation.copy(rot); p.group.updateMatrixWorld(true);
           return {
-            tid, start: G.startMode, neut: Incidents.group(G), pits: !(CFG.pit.none || !CFG.pit.K), sec: typeof SEC_PEN !== 'undefined' && SEC_PEN.has(d), derby: !!G.derby, refuel: REFUEL_DISC.has(d),
+            tid, start: G.startMode, neut: Incidents.group(G), pits: !(CFG.pit.none || !CFG.pit.K), sec: typeof Rules !== 'undefined' && !!Rules.PEN, derby: !!G.derby, refuel: REFUEL_DISC.has(d),
             aids: { drs: !!D.drs, twoComp: !!D.twoComp, hybrid: HYBRID.has(d), energy: !!D.energy, relay: !!D.relay, multi: !!D.multi, joker: !!D.joker, stages: !!Rules.stageSeries(G), score: D.scoring === 'drift', survive: !!G.derby },
             field: G.cars.filter((c) => !c.absent).length, laps: G.race.laps, wk: Weekend.program(d, 0, 12).map((s) => s.k + (s.f ? ':' + s.f : '')).join(' '), sprintWk: !!Weekend.fmtOf(d).sprint,
             body: D.body, boxL: +(2 * p.hl).toFixed(2), boxW: +(2 * p.hw).toFixed(2), modL: +sz.z.toFixed(2), modW: +sz.x.toFixed(2), mass: Math.round(p.mass),
@@ -147,7 +147,10 @@ const AID_TXT = { drs: 'aileron mobile', twoComp: 'deux gommes', hybrid: 'hybrid
     row('Départ', START_TXT[r.start] || r.start, START_TXT[R.start], okStart ? 'ok' : altStart ? 'assumed' : 'todo', !okStart && altStart ? altStart : '');
     for (const q of runs) row('Neutralisations (' + q.tid + ')', NEUT_TXT[q.neut] || q.neut, NEUT_TXT[R.neut], q.neut === R.neut ? 'ok' : 'todo');
     const pen = r.derby || r.aids.score ? 'none' : r.sec ? 'sec' : 'drive';
-    row('Pénalités', PEN_TXT[pen] + (pen === 'drive' && !r.pits ? ' (pas de voie des stands sur ' + r.tid + ')' : ''), PEN_TXT[R.pen], pen === R.pen || (R.pen === 'none' && pen === 'drive' && r.aids.score) ? 'ok' : 'todo');
+    /* audit 8 (lot E) : un seul barème gradué pour toutes les catégories (5 ou 10 s pour une faute légère, passage par les stands puis
+       stop-and-go pour les contacts répétés et les relais en retard) : là où le règlement réel passe surtout par les stands, écart assumé */
+    const penAlt = pen === 'sec' && R.pen === 'drive';
+    row('Pénalités', PEN_TXT[pen] + (pen === 'drive' && !r.pits ? ' (pas de voie des stands sur ' + r.tid + ')' : ''), PEN_TXT[R.pen], pen === R.pen || (R.pen === 'none' && pen === 'drive' && r.aids.score) ? 'ok' : penAlt ? 'assumed' : 'todo', penAlt ? 'barème gradué de toutes les catégories (audit 8, lot E) : 5 ou 10 s pour une faute légère, passage par les stands puis stop-and-go pour les contacts répétés' : '');
     row('Ravitaillement', r.refuel ? 'oui' : 'non', R.refuel ? 'oui' : 'non', !!r.refuel === !!R.refuel ? 'ok' : 'todo');
     const has = Object.keys(r.aids).filter((k) => r.aids[k]), need = R.aids || [], no = R.no || [];
     const miss = need.filter((k) => !r.aids[k]), extra = no.filter((k) => r.aids[k]);

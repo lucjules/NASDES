@@ -77,8 +77,8 @@ const Classement = (() => {
     if (c.dsq) return ['ab', T('DSQ')];
     if (c.gone || c.out) return ['ab', T('ABD')];
     if (c.pit) return ['pit', T('STAND')];
-    if (c.pen) return ['pen', c.pen.serving ? T('PÉN.') : '⚠'];
-    if (c.penS > 0) return ['pen', '+' + c.penS + 's'];
+    if (c.pen) return ['pen', c.pen.serving ? T('PÉN.') : c.pen.k === 'sg' ? T('S&G') : '⚠'];          // passage par les stands ou stop-and-go à faire
+    { const ps = (c.penS || 0) + (c.penF || 0); if (ps > 0) return ['pen', '+' + ps + 's']; }          // audit 8 (lot E) : secondes à purger ou ajoutées à l'arrivée
     if (c === fl) return ['fl', '◷'];
     return ['', ''];
   }

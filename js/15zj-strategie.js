@@ -13,7 +13,7 @@
      choisit le moment : tôt, au milieu, tard), profitent des neutralisations et montent la gomme qui tiendra jusqu'au bout ;
    · plan d'arrêt du joueur : 4 / 2 / 0 pneus, gomme, carburant au litre, réparations complètes / rapides / aucune,
      appui et pression de −2 à +2, avec la durée et le coût estimés ;
-   · option « arrêt obligatoire » en course rapide (un tour de pénalité sinon).
+   · option « arrêt obligatoire » en course rapide (sinon une pénalité : ce que coûte un arrêt, plus 10 s ; audit 8, lot E).
    ===================================================================== */
 const REFUEL_DISC = new Set(['stock', 'truck', 'retro', 'indy', 'gt', 'proto', 'hyper']);          // séries où l'on ravitaille en course (comme en vrai ; R14 : les anciennes aussi, aux bidons, comme dans les années 1970)
 const TYRE_CAP = 0.78;          // usure maximale d'un train : au-delà, la perte d'adhérence coûte plus qu'un arrêt (lot B : 0,86 avant la falaise d'usure, qui commence à 0,7)
@@ -288,7 +288,7 @@ const Strat = {
     if (!RaceK.mstop || R.state !== 'green' || R.formation || R.laps < 4) return;
     for (const c of this.cars) {
       if (c.gone || c.out || c._mstopChecked || c.lapNo < R.laps || c.absent) continue; c._mstopChecked = true;
-      if (!c.svcStops && !this.noPen) { c.dist -= Track.total; if (c === this.player) { this.flagBanner = { txt: 'PÉNALITÉ', cls: 'red', until: this.time + 2.2 }; this.toast(T('Arrêt obligatoire non effectué : un tour de pénalité'), 3400); } }
+      if (!c.svcStops) Rules.penalize(this, c, 'mstop', { fin: true });          // audit 8 (lot E) : ce que coûte un arrêt, plus 10 s (avant : un tour entier)
     }
   };
   /* plan du prochain arrêt (pause) : pneus, gomme, carburant au litre, réparations, appui, pression ; durée et coût estimés */

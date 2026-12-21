@@ -202,7 +202,7 @@ const Game = {
   startRace(seed) {
     /* refonte R14 : les 10 dernières surcouches de startRace sont absorbées, dans leur ordre d'exécution. Avant la course : pénalités
        en secondes remises à zéro (15zw-monoplaces.js), état des voitures d'une course à l'autre (15zr-physique2.js), tunnels (15r-tracks3.js) */
-    this.penReset(); this.carReset(); this.tunReset();
+    Rules.penReset(this); this.carReset(); this.tunReset();
     this.loaderStart();          // R8 : écran de chargement (ancienne surcouche de 15zk-finitions.js)
     this.extrasStart();          // R9 : traces effacées, podium refermé (15zf-extras.js, ancienne surcouche)
     this._driftDone = false;          // R7 : anciennes surcouches de 15zd-modes.js (score de drift) et 15x-editor.js (circuit dessiné en course rapide)
@@ -479,7 +479,7 @@ const Game = {
     if (car === this.player && this.race.state === 'green') { const g = CFG.race.grace[this.profile.opt.assist] || CFG.race.grace[0]; if (this.time - this.race.greenTime < g[0]) amount *= g[1]; }
     if (car === this.player && ev.b && this.mode === 'career') { const o = ev.a === car ? ev.b : ev.a; if (o.id > 0) Meta.addGrudge(this.career, o.id, ev.vn >= 8 ? 1 : 0.4); }       // les contacts alimentent les rancunes
     const wasOut = car.out, done = hitCar(car, amount, rx, rz, inx, inz);
-    Mech.impact(car, ev, done, car.lastZone); if (ev.b) Rules.contact(this, ev);          // contacts entre voitures : règle pour tout le monde (une fois par choc)
+    Mech.impact(car, ev, done, car.lastZone);
     const wx = car.x + rx, wz = car.z + rz, spd = ev.vn;
     if (done > 0.3) {
       const n = Math.min(14, Math.round(done * 0.5 + (spd > 10 ? 2 : 0)));
@@ -500,6 +500,7 @@ const Game = {
       st.impacts++; Chatter.impact(this, ev); if (ev.vn >= 4) Replay.evt({ id: ev.a.idx, x: ev.a.x + ev.rx, z: ev.a.z + ev.rz, vx: ev.a.vx, vz: ev.a.vz, vn: ev.vn }); Moments.hit(this, ev);
       const base = damageFor(ev.vn);
       if (ev.b) {
+        Rules.contact(this, ev);          // audit 8 (lot E) : les commissaires voient le choc avant les dégâts (une fois par choc, pour tout le monde)
         const ma = ev.a.mass, mb = ev.b.mass;
         this.hurt(ev.a, base * 2 * mb / (ma + mb), ev.rx, ev.rz, -ev.nx, -ev.nz, ev);
         this.hurt(ev.b, base * 2 * ma / (ma + mb), ev.rbx, ev.rbz, ev.nx, ev.nz, ev);
@@ -658,10 +659,21 @@ const Game = {
   },
   twoTyres(c) { return !!(c.ai && c.ai.strat === 'two' && c.dmg < 20); },          // stratégie « 2 pneus » (arrêt express)
   serviceTime(c) {
-    if (this.twoTyres(c)) return Math.max(1.6, this.fuelAdd(c) * FUEL.pitSec, CFG.pit.base * 0.6);       // 2 pneus seulement : arrêt express
-    const L = c === this.player ? this.profile.up.crew : 0, U = CFG.eco.up.crew;
-    const tires = Math.max(1.2, CFG.pit.base - U.stop * L) + Math.max(0.04, CFG.pit.perPct - U.perPct * L) * c.dmg;
-    return Math.max(tires * (c.P.pitK || 1), this.fuelAdd(c) * FUEL.pitSec * (1 - 0.05 * L));      // gommes et réparations ; le carburant se remplit en parallèle
+    let t;
+    if (this.twoTyres(c)) t = Math.max(1.6, this.fuelAdd(c) * FUEL.pitSec, CFG.pit.base * 0.6);       // 2 pneus seulement : arrêt express
+    else {
+      const L = c === this.player ? this.profile.up.crew : 0, U = CFG.eco.up.crew;
+      const tires = Math.max(1.2, CFG.pit.base - U.stop * L) + Math.max(0.04, CFG.pit.perPct - U.perPct * L) * c.dmg;
+      t = Math.max(tires * (c.P.pitK || 1), this.fuelAdd(c) * FUEL.pitSec * (1 - 0.05 * L));      // gommes et réparations ; le carburant se remplit en parallèle
+    }
+    /* pénalité en secondes : purgée à l'arrêt, la voiture attend avant le travail (une seule fois par arrêt, même si la durée est
+       recalculée) ; hors arrêt, l'estimation du plan d'arrêt la compte. Audit 8 (lot E) : avant, surcouche de 15zw-monoplaces.js */
+    const P = c.pit;
+    if (P && P.stage === 'service') {
+      if (!P.penS && c.penS > 0) { P.penS = c.penS; c.penS = 0; if (c === this.player) this.toast(T('Pénalité de {s} s purgée pendant l\'arrêt', { s: P.penS }), 2400); }
+      if (P.penS) t += P.penS;
+    } else if (c.penS > 0) t += c.penS;
+    return t;
   },
   /* point d'attente dans la voie (zone commune pleine) : avant la première place, en file */
   pitHoldS(c) {
@@ -681,8 +693,9 @@ const Game = {
   startPit(c, ss) {
     const PT = CFG.pit; if (PT.none) return;
     let k = Pit.stallOf(c), queue = false;
-    if (PT.pool && !c.pen) { k = PitLayout.take(this, c); if (k < 0) queue = true; }        // zone commune : première place libre, sinon on attend son tour dans la voie
-    c.pit = { stage: 'in', stall: queue ? -1 : k, sStall: queue ? this.pitHoldS(c) : Pit.stallS(k), t: 0, dur: 0, age: 0, lat0: c.pj.lat, takeS: ss, pass: !!c.pen, queue };      // pénalité : passage sans arrêt
+    const dt = !!(c.pen && c.pen.k === 'dt'), sg = !!(c.pen && c.pen.k === 'sg');          // audit 8 (lot E) : passage par les stands (sans arrêt) ou stop-and-go (arrêt à sa boîte, sans intervention)
+    if (PT.pool && !dt) { k = PitLayout.take(this, c); if (k < 0) queue = true; }        // zone commune : première place libre, sinon on attend son tour dans la voie
+    c.pit = { stage: 'in', stall: queue ? -1 : k, sStall: queue ? this.pitHoldS(c) : Pit.stallS(k), t: 0, dur: 0, age: 0, lat0: c.pj.lat, takeS: ss, pass: dt, sg, queue };      // pénalité : passage sans arrêt
     if (c === this.player) {   // le joueur est pris en charge jusqu'à la sortie
       AI.make(c, this.rng, c.pj.lat, false); c.ai.skill = 0.9; c.ai.aggr = 0.3;
       c.ctrl = (cc, dt) => AI.control(cc, dt, this); this.pitReq = false;
@@ -696,6 +709,7 @@ const Game = {
     if (!c.pit) return;
     c.hold = false;
     const man = !!c.pit.manual;
+    if (c.pit.penS && c.pit.stage === 'service') c.penS = (c.penS || 0) + c.pit.penS;          // audit 8 (lot E) : arrêt abandonné avant la fin, la pénalité en secondes reste due
     PitCrew.hide(c.pit.stall); c.pit = null; PitLayout.free(this, c);
     if (done) { c.pitStops++; c.lastPitLap = c.lapNo; this.stats.pits++; }
     if (c === this.player) { c.ctrl = this.playerCtrl; c.ai = null; if (!man || !done) this.toast(done ? 'Sortie des stands : à toi !' : 'Arrêt interrompu', 1600); }
@@ -723,18 +737,28 @@ const Game = {
             if (k >= 0) { p.queue = false; p.stall = k; p.sStall = Pit.stallS(k); p.jamT = 0; }
             else { p.sStall = this.pitHoldS(c); if (ss > p.sStall + 6) { c.lastPitLap = c.lapNo; this.leavePit(c, false); } continue; }
           }
-          const d = p.sStall - ss;
-          p.waitT = (spd < 0.3 && Math.abs(d) < 6) ? (p.waitT || 0) + dt : 0;      // garde-fou : arrêtée près de sa boîte depuis 3 s => le service commence
+          const d = p.sStall - ss, inArea = c.pj.lat > Track.apronLat;
+          /* audit 8 (lot E) : entrée de la voie manquée (une voiture à côté l'empêchait de se rabattre) : on renonce et on repart, plutôt que
+             de s'arrêter à la hauteur de sa boîte EN PLEINE PISTE (banc penal.js : un stop-and-go purgé sur la piste, drapeau jaune, et le
+             stop-and-go à refaire). Elle retentera au tour suivant */
+          /* audit 8 (lot E) : sortie de piste du côté opposé aux stands, avant la voie (erreur, direction faussée par un choc) : on renonce,
+             plutôt que de traverser toute la piste en biais vers la voie sous le nez des voitures lancées (banc penal.js, C4 : une voiture
+             détruite à 205 km/h). La reprise prudente de l'IA prend le relais ; elle retentera au tour suivant */
+          if (ss < PT.laneStart && c.pj.lat * (Math.sign(PT.lat) || 1) < -(Track.HW + 1)) { if (c === this.player) this.toast(T('Entrée des stands manquée'), 1800); this.leavePit(c, false); continue; }
+          if (ss > PT.laneStart + 5 && ss < p.sStall + 25 && (c.pj.lat < Track.HW + 0.3 || (!inArea && spd < 6))) { if (c === this.player) this.toast(T('Entrée des stands manquée'), 1800); this.leavePit(c, false); continue; }          // encore sur la piste après le début de la voie, ou presque arrêtée avant l'accotement
+          p.waitT = (spd < 0.3 && Math.abs(d) < 6 && inArea) ? (p.waitT || 0) + dt : 0;      // garde-fou : arrêtée près de sa boîte depuis 3 s => le service commence (dans la voie seulement)
           p.jamT = (spd < 0.5 && Math.abs(d) > 6) ? (p.jamT || 0) + dt : 0;        // garde-fou : arrêtée loin de sa boîte (entrée de voie bloquée, mur) depuis 12 s => on abandonne l'arrêt et elle repart en course (audit : IA figée à l'entrée des stands sur la Pelouse du Comté et à Port)
           if (p.jamT > 12) { c.lastPitLap = c.lapNo; this.leavePit(c, false); continue; }
-          if ((spd < 0.8 && Math.abs(c.pj.lat - PT.stallLat) < 3.5 && d < 3 && d > -4) || p.waitT > 3) {
-            p.stage = 'service'; p.t = 0; p.fuelAdd = this.fuelAdd(c); p.dur = this.serviceTime(c);
-            if (c === this.player) { this.toast(T(c.dmg > 3 ? 'Réparation : {s} s' : 'Arrêt : {s} s', { s: Math.round(p.dur) }), 1500); PitGame.start(this); }          // audit 7 : « Réparation » s'affichait même sans aucun dégât
+          if (!p.pass && ((spd < 0.8 && Math.abs(c.pj.lat - PT.stallLat) < 3.5 && d < 3 && d > -4) || p.waitT > 3)) {          // audit 8 (lot E) : jamais pendant un passage par les stands (retenue dans la voie à hauteur de sa boîte, la voiture était servie : banc penal.js, C1)
+            p.stage = 'service'; p.t = 0; p.fuelAdd = p.sg ? 0 : this.fuelAdd(c); p.dur = p.sg ? Rules.SG_STOP : this.serviceTime(c);
+            if (c === this.player) { if (p.sg) this.toast(T('Stop-and-go : {s} s sans intervention', { s: Rules.SG_STOP }), 1800); else { this.toast(T(c.dmg > 3 ? 'Réparation : {s} s' : 'Arrêt : {s} s', { s: Math.round(p.dur) }), 1500); PitGame.start(this); } }          // audit 7 : « Réparation » s'affichait même sans aucun dégât
           } else if (ss > p.sStall + 25) p.stage = 'out';                       // boîte manquée : on repart sans service
         } else if (p.stage === 'service') {
-          p.t += dt; PitCrew.show(p.stall, c, p.t);
+          p.t += dt; const wait = p.sg ? Infinity : p.penS || 0;          // pénalité en secondes, stop-and-go : l'équipe attend à côté de la voiture
+          if (p.t < wait) PitCrew.ready(p.stall, c, 0); else PitCrew.show(p.stall, c, p.t - wait);
           if (p.t >= p.dur && this.laneClear(c)) {
-            this.repair(c); PitCrew.hide(p.stall); p.stage = 'out';
+            if (p.sg) { if (c.pen) c.pen.stopped = true; } else this.repair(c);
+            PitCrew.hide(p.stall); p.stage = 'out';
             if (c === this.player && p.assist) { c.ctrl = this.playerCtrl; c.ai = null; c.hold = false; c.limiter = this.profile.opt.assist >= 1; this.toast(T('C\'est reparti : sors des stands au limiteur'), 1800); }      // stands pilotés : on rend le volant dès la fin du service
           }
         } else if (ss > PT.endS) this.leavePit(c, true);
@@ -1381,6 +1405,7 @@ const Game = {
       }
       if (idx >= R.laps && !c.finished) {
         c.finished = true; c.finishPos = ++R.finishCount; c.finishTime = tCross - R.greenTime; c.finishDist = c.dist;
+        Rules.finishPen(this, c);          // audit 8 (lot E) : secondes de pénalité restantes, reclassement (avant : surcouche de 15zw)
         if (c === this.player) this.onPlayerFinish();
       }
     }
@@ -1456,7 +1481,7 @@ const Game = {
         const hd = Weather.head(p), wind = W.windSpd >= 1 ? ' · ' + T('vent') + ' ' + Math.round(W.windSpd) + ' m/s ' + (hd > 1 ? '↓' : hd < -1 ? '↑' : '') : '';
         set('wx', wx + ' · ' + T('piste') + ' ' + Math.round(W.tTrack) + ' °C' + wind); }
       const pit = p.pit; let pl = '', fr = -1;
-      if (p.pen && !pit) pl = T('PÉNALITÉ : stands avant le tour {n}', { n: p.pen.by + 1 });
+      if (p.pen && !pit) pl = T(p.pen.k === 'sg' ? 'STOP-AND-GO : stands avant le tour {n}' : 'PÉNALITÉ : stands avant le tour {n}', { n: p.pen.by + 1 });
       else if (this.boxDist != null && !pit) pl = T('Boîte : {d} m', { d: Math.max(0, Math.round(this.boxDist)) }) + (p.limiter ? ' · ' + T('LIMITEUR') : '');
       else if (pit) { if (pit.stage === 'in') pl = T('Stands · entrée'); else if (pit.stage === 'service') { pl = this.pitLabel ? this.pitLabel(pit) : T('Réparation {s} s', { s: Math.max(0, pit.dur - pit.t).toFixed(1) }); fr = pit.t / pit.dur; } else pl = T('Sortie des stands'); }
       else if (this.pitReq) pl = T('Stand demandé');
@@ -1544,7 +1569,7 @@ const Game = {
     }
     /* R9 : ce que chaque module ajoute (autrefois 10 surcouches), dans l'ordre où elles s'appliquaient */
     this.resQuick(); this.resPractice(); this.resSide(); this.resPar(); this.resModes(); this.resSync(); this.resScore(); this.resHist(); this.resDirt(); this.resEndu();
-    this.resDod(); this.resHl();
+    this.resDod(); this.resHl(); this.resSteward();
   },
   /* R9 : classement façon télé : places gagnées depuis la grille, écart (ou score), meilleur tour (le plus rapide en violet),
      et en carrière les points de la manche et la place au championnat avec sa flèche */
@@ -1553,7 +1578,7 @@ const Game = {
     let fl = Infinity; for (const c of o) if (c.bestLap > 0 && c.bestLap < fl) fl = c.bestLap;
     this._dod = this.dodPick();
     const mv = (c) => { if (score || !(c.grid > 0) || c.out) return '<s class="mv"></s>'; const d = c.grid - c.rank; return '<s class="mv ' + (d > 0 ? 'up' : d < 0 ? 'dn' : 'eq') + '">' + (d > 0 ? '▲' + d : d < 0 ? '▼' + (-d) : '–') + '</s>'; };
-    const val = (c) => (!score && c.finished && c === lead ? fmtTime(c.finishTime) : this.gapText(c));
+    const val = (c) => (!score && c.finished && c === lead ? fmtTime(c.finishTime) : this.gapText(c)) + (c.penAdded > 0 ? ' <small class="pn">' + T('dont {s} s de pén.', { s: c.penAdded }) + '</small>' : '');          // audit 8 (lot E) : pénalité ajoutée au temps
     let h = '<div class="row rhead"><b>' + T('P') + '</b><s class="mv"></s><i></i><span>' + T('Pilote') + '</span><em>' + T(score ? 'Score' : 'Écart') + '</em><u class="bl">' + T('Meilleur tour') + '</u>' + (ch ? '<small class="pt">' + T('Pts') + '</small><small class="ch">' + T('Champ.') + '</small>' : '') + '</div>';
     for (const c of o) {
       const best = c.bestLap > 0 && isFinite(c.bestLap), f = best && c.bestLap === fl;
@@ -1600,6 +1625,25 @@ const Game = {
     const h = '<small>' + T('TEMPS FORTS') + '</small><div class="btn sm hlgo" role="button" data-hl="sum">▶ ' + T('RÉSUMÉ') + ' · ' + Math.round(this._hlDur) + ' s</div>'
       + L.map((m) => { const l = Moments.line(this, m); return '<div class="hlr k-' + m.k + '" role="button" data-hl="' + m.id + '"><em>' + l.at + '</em><b>' + escH(l.what) + '</b><span>' + escH(l.who) + '</span></div>'; }).join('');
     if (!b) { rg.insertAdjacentHTML('beforeend', '<div class="hl"></div>'); b = rg.querySelector('.hl'); }
+    if (b._h !== h) { b._h = h; b.innerHTML = h; }
+  },
+
+  /* audit 8 (lot E) : les décisions des commissaires de la course (Rules.judge) : celles qui te concernent d'abord, puis les autres
+     pénalités ; chacune se revoit d'un appui (repère du replay, caméra de bord de piste) */
+  resSteward() {
+    const rg = $('resGains'); if (!rg) return; let b = rg.querySelector('.stwl');
+    const p = this.player, S = (this.stewards || []).filter((r) => r.res === 'pen' || r.res === 'warn' || (r.me && r.vn >= 6)), pens = this.penLog || [];
+    const other = pens.filter((e) => !e.vid && e.why !== 'late' && e.k !== 'warn');          // pénalités sans contact (limites, stands, faux départ…)
+    if ((this.report && this.report.practice) || (!S.length && !other.length)) { if (b) b.remove(); return; }
+    const M = typeof Moments !== 'undefined' ? Moments.list.filter((m) => m.k === 'steward') : [], nm = (id) => { const c = this.cars[id]; return c ? '#' + c.num + ' ' + c.name : ''; };
+    const pen = (r) => r.res === 'warn' ? T('avertissement') : r.res !== 'pen' ? T(r.res === 'domino' ? 'effet domino' : 'pas de sanction') : r.k === 'dt' ? T('passage par les stands') : r.k === 'sg' ? T('stop-and-go') : T('{s} s', { s: r.s });
+    const rows = S.map((r) => ({ r, me: r.me ? 1 : 0, t: r.t })).sort((x, y) => y.me - x.me || x.t - y.t).slice(0, 6).map(({ r }) => {
+      const m = M.find((x) => x.t === r.t && x.a === this.cars[r.a].idx), det = r.d && r.b >= 0 && r.res !== 'race' && r.res !== 'noted' && r.res !== 'domino' ? T(r.d, { v: nm(r.b) }) : nm(r.a) + ' / ' + nm(r.b);
+      return '<div class="hlr k-steward' + (r.me ? ' me' : '') + '"' + (m ? ' role="button" data-hl="' + m.id + '"' : '') + '><em>' + T('T{n}', { n: r.lap || 1 }) + '</em><b>' + escH(pen(r)) + '</b><span>' + escH(r.res === 'pen' || r.res === 'warn' ? nm(r.a) + ' · ' + det : det) + '</span></div>';
+    });
+    for (const e of other.filter((e) => e.id === p.id).slice(0, 3)) rows.push('<div class="hlr k-steward me"><em>' + T('T{n}', { n: e.lap || 1 }) + '</em><b>' + escH(e.k === 'dt' ? T('passage par les stands') : e.k === 'sg' ? T('stop-and-go') : T('{s} s', { s: e.s })) + '</b><span>' + escH(T((Rules.WHY && Rules.WHY[e.why]) || e.why)) + '</span></div>');
+    const n = pens.length, h = '<small>' + T('COMMISSAIRES') + ' · ' + (n === 1 ? T('1 pénalité') : T('{n} pénalités', { n })) + '</small>' + rows.join('');
+    if (!b) { rg.insertAdjacentHTML('beforeend', '<div class="stwl"></div>'); b = rg.querySelector('.stwl'); }
     if (b._h !== h) { b._h = h; b.innerHTML = h; }
   },
 
@@ -1697,7 +1741,7 @@ const Game = {
   replayMarks() {
     const box = $('rpMarks'), P = Replay.P, L = Replay.length; this._rpMk = [];
     if (!P.clips && !this._irq && L > 1 && typeof Moments !== 'undefined') {
-      const PRI = { crash: 9, lead: 8, close: 7, finish: 6, record: 5, start: 5, pass: 4, fl: 3, contact: 2 }, inb = (m) => m.t - Replay.base >= 0 && m.t - Replay.base <= L;
+      const PRI = { crash: 9, lead: 8, steward: 8, close: 7, finish: 6, record: 5, start: 5, pass: 4, fl: 3, contact: 2 }, inb = (m) => m.t - Replay.base >= 0 && m.t - Replay.base <= L;
       const c = Moments.list.filter((m) => inb(m) && PRI[m.k]).sort((a, b) => (PRI[b.k] - PRI[a.k]) || ((b.me ? 1 : 0) - (a.me ? 1 : 0)) || (b.sc || 0) - (a.sc || 0)), out = [];
       for (const m of c) { if (out.length >= 24) break; if (!out.some((o) => Math.abs(o.t - m.t) < (Moments.MUST[o.k] && Moments.MUST[m.k] ? 1.5 : 4))) out.push(m); }
       this._rpMk = out.sort((a, b) => a.t - b.t);

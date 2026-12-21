@@ -163,7 +163,7 @@ const Loader = (() => {
         // l'arrêt, le frein seul passerait la marche arrière)
         const bh = (Input.state.brake || 0) > 0.5; if (bh) { car.thr = 0; car.brk = 0; car.hold = true; car._bh = true; } else if (car._bh) { car.hold = false; car._bh = false; }
         if (!car._jump && Math.hypot(car.x - car._gx, car.z - car._gz) > 0.25) {          // audit 8 : 0,25 m, comme un capteur de grille (avant 0,9 m : 0,3 s d'avance passaient inaperçues)
-          car._jump = true; car._jumpT = self.time; self.flagBanner = { txt: T('FAUX DÉPART'), cls: 'red', until: self.time + 2.4 }; self.toast(typeof secPen === 'function' && secPen(self) ? T('Faux départ ! {s} s de pénalité', { s: SEC_OF.jump }) : T('Faux départ ! Passage par les stands à effectuer'), 3000);          // lot 9 : en monoplace, pénalité en secondes
+          car._jump = true; car._jumpT = self.time; self.flagBanner = { txt: T('FAUX DÉPART'), cls: 'red', until: self.time + 2.4 }; self.toast(T('Faux départ ! {s} s de pénalité', { s: Rules.PEN.jump }), 3000);          // audit 8 (lot E) : en secondes dans toutes les catégories (avant : passage par les stands hors monoplaces)
         }
         return;
       }
@@ -261,8 +261,7 @@ const Loader = (() => {
     if (prev === 'grid' && R.state === 'grid' && R.t < 0.1 && freeStart(this) && !this._fsSaid) { this._fsSaid = true; this.toast(T('Feux libres : attends l\'extinction des feux, un faux départ est pénalisé'), 2600); }
     if (R.state !== 'grid') this._fsSaid = false;
     if (prev !== 'green' && R.state === 'green' && p && p._jump) {
-      p._jump = false; Rules.penalize(this, p, 'jump'); this.flagBanner = { txt: T('FAUX DÉPART : PÉNALITÉ'), cls: 'red', until: this.time + 4 };          // visible juste après « GO ! »
-      if (!p.pen && !(typeof secPen === 'function' && secPen(this))) { p.pen = { why: 'jump', by: p.lapNo + 3, serving: false }; this.penLog.push({ id: p.id, why: 'jump' }); this.toast(T('Pénalité ({w}) : passage par les stands dans les 3 tours', { w: T(Rules.WHY.jump) }), 3400); }          // même en règles simplifiées : c'est le principe de l'option
+      p._jump = false; Rules.penalize(this, p, 'jump'); this.flagBanner = { txt: T('FAUX DÉPART : PÉNALITÉ'), cls: 'red', until: this.time + 4 };          // visible juste après « GO ! » ; puni même en règles simplifiées (Rules.penalize), c'est le principe de l'option
     }
   };
 
