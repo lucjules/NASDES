@@ -28,8 +28,7 @@ const Pilote = (() => {
   const entryOk = (cat, level) => tierOf(cat) <= maxEntry(level);
   const on = (c) => !!c && !c.storyKey;
   /* ---------- écuries, coéquipier, objectifs ---------- */
-  const teamOf = (id) => (id - 1) % TEAMS.length;
-  const mateOf = (c) => { const t = c.dc ? c.dc.team : c.team; return t + 1 < NC ? t + 1 : 0; };          // le premier pilote IA de ton écurie
+  const teamOf = (id, c) => Meta.teamOf(id, c), mateOf = (c) => Meta.mateOf(c);          // audit 8 (lot A3) : deux pilotes par écurie (13b-meta.js)
   const salaryFor = (c, t, status) => Math.round((350 + 2000 * c.tr[t]) * (C.divs[c.div] || C.divs[0]).pay * ecoOf(c) * (status === 1 ? 1.3 : 1) / 10) * 10;
   const GOALS = {
     top: { t: 'Finir dans les {n} premiers du championnat' }, beat: { t: 'Finir devant ton coéquipier au championnat' },
@@ -99,6 +98,8 @@ const Pilote = (() => {
     sm.goal = d.goal ? { id: d.goal.id, n: d.goal.n, ok: !!gOk } : null;
     d.recog[d.team] = clamp(d.recog[d.team] + (gOk ? 15 : -10), 0, 100);
     const vis = Math.round((NC + 1 - rank) / NC * 12) - 3; TEAMS.forEach((t, i) => { if (i !== d.team) d.recog[i] = clamp(d.recog[i] + vis, 0, 100); });
+    const ag = typeof Inter !== 'undefined' && Inter.hasAgent(c);          // audit 8 (lot J) : un agent fait connaître ton nom et négocie
+    if (ag) TEAMS.forEach((t, i) => { d.recog[i] = clamp(d.recog[i] + 5, 0, 100); });
     // statut : battre son coéquipier en course (et en qualifications) fait passer 1er pilote ; être dominé fait redescendre
     const wonH2h = h.r[0] + h.q[0] * 0.5 > h.r[1] + h.q[1] * 0.5;
     sm.h2h = { q: h.q.slice(), r: h.r.slice() }; sm.status0 = d.status;
@@ -109,7 +110,7 @@ const Pilote = (() => {
     const up = nextCat(c.cat), good = rank <= 2 || (c.div === C.divs.length - 1 && rank <= 3);
     const offers = [];
     const pick = (t, status, cat, kind) => {
-      const yrs = 1 + Math.floor(rng() * 3), sal = salaryFor(c, t, status) * (cat && cat !== c.cat ? 1.4 : 1);
+      const yrs = 1 + Math.floor(rng() * 3), sal = salaryFor(c, t, status) * (cat && cat !== c.cat ? 1.4 : 1) * (ag ? 1.15 : 1);
       offers.push({ team: t, years: yrs, salary: Math.round(sal / 10) * 10, bonus: 0, renew: t === d.team && !cat, status, goal: goalFor(c, t, status, rng), cat: cat || '', kind: kind || '' });
     };
     if (up && good && CAT[up]) {
@@ -121,9 +122,18 @@ const Pilote = (() => {
       const level = clamp((NC - rank) / (NC - 1) * 0.6 + d.recog.reduce((a, b) => a + b, 0) / TEAMS.length / 100 * 0.4, 0, 1), target = 0.25 + 0.7 * level;
       const cand = TEAMS.map((t, i) => ({ i, k: Math.abs(c.tr[i] - target) - d.recog[i] / 400 })).filter((o) => o.i !== d.team).sort((a, b) => a.k - b.k);
       for (const o of cand.slice(0, 2)) pick(o.i, d.recog[o.i] >= 60 && c.tr[o.i] < 0.6 ? 1 : 2, '', d.recog[o.i] >= 70 ? 'academy' : '');
-      if (c.sat >= 25) pick(d.team, d.status, '', 'renew');
+      if (c.sat >= 25) pick(d.team, rank === 1 ? 1 : d.status, '', 'renew');
     }
-    c.offers = offers.slice(0, 4);
+    /* audit 8 (lot J) : des offres méritées. Le champion reçoit une offre de 1er pilote de la meilleure écurie (hors la sienne) ; sur le
+       podium, une grande écurie qui le connaît bien peut aussi le prendre comme 1er pilote. Avant, les écuries fortes ne proposaient
+       que des places de 2e pilote, même au quintuple champion. Avec un agent, une offre de plus ; avec de l'argent de côté, un volant
+       payant : une écurie plus forte prend le pilote comme 2e pilote, sans salaire, contre un apport */
+    const free = (i) => i !== d.team && !offers.some((o) => o.team === i && !o.cat), byTr = TEAMS.map((t, i) => i).filter(free).sort((a, b) => c.tr[b] - c.tr[a]);
+    if (byTr.length && (rank === 1 || (rank <= 3 && d.recog[byTr[0]] >= 70))) pick(byTr[0], 1, '', rank === 1 ? 'champ' : 'academy');
+    if (ag) { const t = byTr.find(free); if (t != null) pick(t, d.recog[t] >= 60 && c.tr[t] < 0.75 ? 1 : 2, '', 'agent'); }
+    const seat = TEAMS.map((t, i) => i).filter((i) => free(i) && c.tr[i] > c.tr[d.team] + 0.05).sort((a, b) => c.tr[b] - c.tr[a])[0];
+    if (seat != null && typeof Inter !== 'undefined' && Inter.on(c)) offers.push({ team: seat, years: 1, salary: 0, bonus: 0, renew: false, status: 2, goal: goalFor(c, seat, 2, rng), cat: '', kind: 'seat', price: Inter.seatPrice(c, seat) });
+    c.offers = offers.slice(0, 6);
     sm.offerUp = offers.some((o) => o.cat && o.cat === up);
   }
   /* signer une offre : écurie, durée, salaire, statut, objectif ; une offre d'une autre catégorie fait changer de catégorie */
@@ -133,11 +143,19 @@ const Pilote = (() => {
     return { team: t, years: 2, salary: Math.round(salaryFor(c, t, 2) * 1.4 / 10) * 10, bonus: 0, renew: false, status: 2, goal: goalFor(c, t, 2, rng), cat, kind: kind || 'promo' };
   }
   function accept(c, o) {
-    const d = dcOf(c), change = o.team !== d.team || !!o.cat;
+    if (o.kind === 'seat' && !(c.money >= (o.price | 0))) return false;          // audit 8 (lot J) : volant payant, l'apport d'abord
+    const d = dcOf(c), was = d.team, change = o.team !== d.team || !!o.cat, car = change && typeof Inter !== 'undefined' && Inter.on(c);
+    if (car) Inter.stash(c);          // audit 8 (lot J) : la voiture reste à l'écurie qu'on quitte (garage et R&D)
+    if (o.kind === 'seat') { c.money -= o.price | 0; if (typeof Inter !== 'undefined') Inter.book(c, 'seat', o.price | 0); }
     if (typeof Recit !== 'undefined') Recit.onMove(c, o, change);          // R6 : la voie de l'histoire suit la filière
     d.team = c.team = o.team; d.years = c.contractLeft = o.years; d.salary = c.salary = o.salary; d.status = o.status || 2; d.goal = o.goal || null;
     if (change) { c.sat = 55; d.recog[o.team] = Math.max(d.recog[o.team], 40); }
+    if (o.team !== was && typeof Career2 !== 'undefined' && c.drivers) {          // audit 8 (lot A3) : deux pilotes par écurie ; ton coéquipier, et le pilote dont tu prends le baquet
+      const m = c.drivers[mateOf(c)], x = o.team < Meta.LAST ? c.drivers[2 * o.team + 2] : null;
+      if (m) Career2.mail(c, TEAMS[o.team].name, 'Ton coéquipier', '{m} sera ton coéquipier chez {t}.' + (x ? ' {x} te cède son baquet et court pour {l}.' : ''), { m: m.name, t: TEAMS[o.team].name, x: x ? x.name : '', l: TEAMS[Meta.LAST].name });
+    }
     if (o.cat && o.cat !== c.cat && CAT[o.cat]) moveCat(c, o.cat);
+    if (car) Inter.load(c);          // ... et l'on prend celle de l'écurie rejointe (la sienne si l'on y revient)
     d.h2h = { s: c.season, q: [0, 0], r: [0, 0] };
     c.offers = []; return change;
   }

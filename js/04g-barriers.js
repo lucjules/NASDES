@@ -256,7 +256,7 @@ const Cones = (() => {
   }
   /* rallycross : couloir du tour joker balisé de cônes (des deux côtés) */
   function joker() {
-    const J = Track.def.joker; if (!J) return; const s0 = J.u0 * Track.total, s1 = J.u1 * Track.total, f = {};
+    const J = Track.def.joker; if (!J) return; const s0 = Track.sOfU(J.u0), s1 = Track.sOfU(J.u1), f = {};
     for (let s = s0; s <= s1; s += 6) { Track.frame(s, f); for (const lat of [Track.HW + 0.9, Track.HW + 8.2]) add(f.x + f.lx * lat, f.z + f.lz * lat, (Track.elevAt ? Track.elevAt(s) : 0) + Track.heightAt(f.bank, lat)); }
   }
   return { reset, add, build, restore, update, joker, get list() { return L; }, fbState: () => ({ L }), fbSet() { dirty = true; draw(); } };          // flashback (15zzl-flashback.js)

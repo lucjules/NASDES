@@ -36,18 +36,18 @@ const LAY_SZ = [0.8, 1, 1.25, 1.5], LAY_SZN = ['S', 'M', 'L', 'XL'];
 /* box : l'élément vit dans une colonne (#left, #right, #pedalZone) et doit en sortir pour être placé librement ; hs : il suit déjà la taille du HUD */
 const HUD_W = [
   { id: 'spdBox', name: 'Vitesse et jauges', box: 1, hs: 1 }, { id: 'tower', name: 'Classement', box: 1, hs: 1 }, { id: 'lapBox', name: 'Tours et chronos', box: 1, hs: 1 },
-  { id: 'wx', name: 'Météo', box: 1, hs: 1 }, { id: 'minimap', name: 'Mini-carte', box: 1, hs: 1, opt: 'map' },
+  { id: 'chrono', name: 'Meilleurs secteurs', box: 1, hs: 1, opt: 'chrono' }, { id: 'wx', name: 'Météo', box: 1, hs: 1 }, { id: 'minimap', name: 'Mini-carte', box: 1, hs: 1, opt: 'map' },
   { id: 'delta', name: 'Delta au meilleur tour', opt: 'delta' }, { id: 'tyres', name: 'État des 4 pneus', opt: 'tyres' }, { id: 'carMap', name: 'Schéma de la voiture', opt: 'carmap' }, { id: 'relative', name: 'Classement relatif', opt: 'relative' },
   { id: 'mirror', name: 'Rétroviseur' }, { id: 'radio', name: 'Radio d\'équipe' }, { id: 'cast', name: 'Commentateurs' }, { id: 'nowPlay', name: 'Radio musicale' }
 ];
 const TOUCH_W = [{ id: 'steerZone', name: 'Direction' }, { id: 'btnPit', name: 'Stands', box: 1 }, { id: 'gearBtns', name: 'Rapports + / −', box: 1 }, { id: 'btnBrake', name: 'Frein', box: 1 }, { id: 'btnGas', name: 'Gaz', box: 1 }];
 const HUD_PRESETS = [          // refonte R1 : chaque préréglage règle aussi la tour de classement (tower : 0 complète, 1 compacte ; twGap : 0 écart au leader, 1 intervalle)
-  { id: 'std', name: 'Classique', hide: [], opt: { map: 1, delta: 1, tyres: 0, relative: 1, tower: 0, twGap: 0 }, pos: {} },
-  { id: 'ess', name: 'Essentiel', hide: ['wx', 'cast'], opt: { map: 1, delta: 1, tyres: 0, relative: 0, tower: 1, twGap: 0 }, pos: {} },
-  { id: 'min', name: 'Minimal', hide: ['tower', 'wx', 'cast'], opt: { map: 0, delta: 0, tyres: 0, relative: 1, tower: 1, twGap: 0 }, pos: {} },
-  { id: 'tv', name: 'Télé', hide: [], opt: { map: 1, delta: 1, tyres: 0, relative: 0, tower: 0, twGap: 1 }, pos: { tower: [0.008, 0.02], spdBox: [0.5, 0.985], radio: [0.5, 0.02], cast: [0.5, 0.11] } },
-  { id: 'oval', name: 'Ovale', hide: ['wx'], opt: { map: 1, delta: 0, tyres: 0, relative: 1, tower: 0, twGap: 0 }, pos: {} },
-  { id: 'full', name: 'Complet', hide: [], opt: { map: 1, delta: 1, tyres: 1, relative: 1, tower: 0, twGap: 0 }, pos: {} }
+  { id: 'std', name: 'Classique', hide: [], opt: { map: 1, delta: 1, tyres: 0, relative: 1, tower: 0, twGap: 0, chrono: 1 }, pos: {} },
+  { id: 'ess', name: 'Essentiel', hide: ['wx', 'cast'], opt: { map: 1, delta: 1, tyres: 0, relative: 0, tower: 1, twGap: 0, chrono: 0 }, pos: {} },
+  { id: 'min', name: 'Minimal', hide: ['tower', 'wx', 'cast'], opt: { map: 0, delta: 0, tyres: 0, relative: 1, tower: 1, twGap: 0, chrono: 0 }, pos: {} },
+  { id: 'tv', name: 'Télé', hide: [], opt: { map: 1, delta: 1, tyres: 0, relative: 0, tower: 0, twGap: 1, chrono: 1 }, pos: { tower: [0.008, 0.02], spdBox: [0.5, 0.985], radio: [0.5, 0.02], cast: [0.5, 0.11] } },
+  { id: 'oval', name: 'Ovale', hide: ['wx'], opt: { map: 1, delta: 0, tyres: 0, relative: 1, tower: 0, twGap: 0, chrono: 0 }, pos: {} },
+  { id: 'full', name: 'Complet', hide: [], opt: { map: 1, delta: 1, tyres: 1, relative: 1, tower: 0, twGap: 0, chrono: 1 }, pos: {} }
 ];
 /* sauvegarde (appelé par 12-save.js) : positions en fractions de l'écran, tailles en indices, éléments masqués */
 function laySan(d) {
@@ -117,6 +117,7 @@ const Lay = (() => {
     sample($('tower'), [[1, 'BRV', '#e63946', 'LEADER'], [2, 'LAU', '#2a9d8f', '+0.8'], [3, 'TOI', '#ffc400', '+1.4'], [4, 'MOR', '#457b9d', '+2.9']].map((r) => '<div class="row' + (r[1] === 'TOI' ? ' me' : '') + '"><b>' + r[0] + '</b><i style="background:' + r[2] + '"></i><span>' + T(r[1]) + '</span><em>' + T(r[3]) + '</em></div>').join(''));
     sample($('wx'), T('SEC') + ' · 22 °C');
     sample($('delta'), '−0.42');
+    sample($('chrono'), '<div class="ch">' + T('MEILLEURS SECTEURS') + '</div>' + [['S1', '24.812', 'BRV'], ['S2', '31.207', T('TOI')], ['S3', '26.954', 'LAU'], [T('TOUR'), '1:23.104', 'BRV']].map((r) => '<div class="cr' + (r[1].length > 6 ? ' fl' : '') + '"><u>' + r[0] + '</u><em class="ob">' + r[1] + '</em><span>' + r[2] + '</span></div>').join(''));
     sample($('tyres'), ['AVG', 'AVD', 'ARG', 'ARD'].map((k) => '<div class="ty"><b>' + T(k) + '</b>92%<em>88°</em></div>').join(''));
     sample($('relative'), '<div>P2 · +0.8</div><div><b>P3 · ' + T('TOI') + '</b></div><div>P4 · −1.5</div>');
     sample($('radio'), '<b>' + T('RADIO') + '</b><span>' + T('Box ce tour, box !') + '</span>');

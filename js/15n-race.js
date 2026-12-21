@@ -10,14 +10,31 @@
      et le chrono, le compte des tours et le temps de course partent au feu vert (le tour de lancement ne compte plus) ;
      tondeuses, derby, camions monstres = départ arrêté au drapeau (le starter lève le drapeau, l'abaisse après un délai aléatoire) ;
    - Grand Prix : aileron mobile (moins d'une seconde derrière, en ligne droite, à partir du 3e tour), deux gommes obligatoires sur le sec ;
+     audit 8 (lot D) : DRS réglable (désactivé, automatique ou à la touche, écart, tour, zones, longueur, force, pluie, catégories),
+     trois états affichés (disponible, autorisé, ouvert), volet de l'aileron qui s'ouvre (05f-gp.js), push-to-pass des monoplaces d'ovale ;
    - endurance : plateau multi-classes (prototypes et GT), relais (changement de pilote aux arrêts), drapeaux bleus.
    ===================================================================== */
 /* zones d'aileron mobile (refonte R2) : les plus longues lignes droites du circuit (au plus 3, au moins 220 m), ouverture 30 m après
-   la sortie du virage, fermeture 70 m avant le freinage suivant, point de détection 150 m avant l'ouverture. Calculées une fois par circuit. */
+   la sortie du virage, fermeture 70 m avant le freinage suivant, point de détection 150 m avant l'ouverture. Calculées une fois par circuit.
+   Audit 8 (lot D) : nombre de zones et longueur minimale réglables (Drs.cfg) ; jamais sur un ovale (relevé, sans virage à droite) */
+const DRS_GAP = [0.5, 0.8, 1.0, 1.2, 1.5], DRS_MIN = [150, 220, 300, 400], DRS_K = [[1.0, 1.04], [1.5, 1.06], [2.2, 1.08]];          // force : poussée (m/s²) et plafond (× vitesse de pointe)
+const DRS_SINGLE = new Set(['f1', 'fr', 'indy', 'fe']);          // monoplaces (réglage « DRS : catégories »)
 const Drs = {
   key: '', list: [],
+  /* réglages du joueur (profil en cours) */
+  cfg(G) {
+    const o = (G && G.profile && G.profile.opt) || {}, k = DRS_K[o.drsK == null ? 1 : o.drsK] || DRS_K[1];
+    return { mode: o.drs == null ? 2 : o.drs, gap: DRS_GAP[o.drsGap == null ? 2 : o.drsGap] || 1, lap: (o.drsLap == null ? 2 : o.drsLap) + 1, zones: (o.drsZones == null ? 2 : o.drsZones) + 1,
+      min: DRS_MIN[o.drsMin == null ? 1 : o.drsMin] || 220, acc: k[0], cap: k[1], rain: !!o.drsRain, cat: o.drsCat | 0 };
+  },
+  oval() { const d = Track.def; return !!d && d.bankDeg > 0 && !(d.segs || []).some((q) => q[0] === 'A' && q[1] < 0); },
+  /* la course a-t-elle un DRS ? Grand Prix (DISC.drs), ou plus large selon le réglage ; jamais sur ovale, sur terre, en derby ou en drift */
+  on(G) {
+    const D = (G && G.curDisc) || DISC.stock, C = Drs.cfg(G); if (!C.mode || G.special || Drs.oval() || Track.dirt || D.scoring === 'drift' || D.id === 'derby' || D.energy) return false;
+    return !!D.drs || (C.cat >= 1 && DRS_SINGLE.has(D.body)) || C.cat >= 2;
+  },
   zones() {
-    const k = Track.def.id + ':' + Math.round(Track.total); if (k === Drs.key) return Drs.list;
+    const G = typeof Game !== 'undefined' ? Game : null, C = (G && G._drsC) || Drs.cfg(G), k = Track.def.id + ':' + Math.round(Track.total) + ':' + C.zones + ':' + C.min; if (k === Drs.key) return Drs.list;
     const L = Track.total, ds = 10, n = Math.floor(L / ds), st = [];
     for (let i = 0; i < n; i++) st.push(Track.cornerRadius(i * ds, 0) > 450);
     const runs = []; let i0 = st.indexOf(false); if (i0 < 0) i0 = 0;
@@ -25,7 +42,7 @@ const Drs = {
       const i = (i0 + k2) % n;
       if (st[i] && a < 0) a = k2; else if (!st[i] && a >= 0) { runs.push([(i0 + a) * ds % L, (k2 - a) * ds]); a = -1; }
     }
-    Drs.list = runs.filter((r) => r[1] >= 220).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([s0, len]) => ({ a: Track.wrap(s0 + 30), b: Track.wrap(s0 + len - 70), d: Track.wrap(s0 - 120), len: len - 100 }));
+    Drs.list = runs.filter((r) => r[1] >= C.min).sort((x, y) => y[1] - x[1]).slice(0, C.zones).map(([s0, len]) => ({ a: Track.wrap(s0 + 30), b: Track.wrap(s0 + len - 70), d: Track.wrap(s0 - 120), len: len - 100 }));
     Drs.key = k; return Drs.list;
   },
   inside(s, a, b) { const Lz = Track.wrap(b - a); return Track.wrap(s - a) <= Lz; },
@@ -49,7 +66,27 @@ const Starts = {
     g.forEach((c, k) => { const lane = k % 2 === 0 ? 1 : -1, s0 = -(d0 + 6 * Math.floor(k / 2)); c.startLane = lane; c.place(s0, lane * Starts.PAIR_LAT); c.dist = s0; c.prevS = c.pj.s; if (c.ai) { c.ai.lat = lane * Starts.PAIR_LAT; c.ai.baseLat = lane * Starts.PAIR_LAT; } });
   },
   SINGLE_V: 15,                                                                    // karting : allure du lancement (54 km/h)
-  lightsGo: (G) => 2 + 5 * 0.8 + 0.3 + G.rand() * 1.8                    // 5 feux à 0,8 s d'intervalle, puis extinction après un délai aléatoire
+  /* audit 8 : comme en Grand Prix, un feu par seconde, puis extinction entre 0,2 et 2,8 s après le 5e (avant : 0,8 s d'intervalle et une
+     extinction 1,1 à 2,9 s après) ; le joueur ne peut pas deviner l'instant, il doit réagir */
+  LIGHT0: 2.5, LIGHT_GAP: 1,
+  lightsGo: (G) => Starts.LIGHT0 + 4 * Starts.LIGHT_GAP + 0.2 + G.rand() * 2.6,
+  litN: (R) => clamp(Math.floor((R.t - Starts.LIGHT0) / Starts.LIGHT_GAP) + 1, 0, 5)
+};
+/* audit 8 : portique des feux de départ, à l'écran (#lights) et au-dessus de la ligne (lampes posées par buildWorld sous le portique).
+   set(n, mode) : mode 'red' (n feux rouges allumés), 'green' (tout vert : départ lancé), '' (éteint) ; hide : retire l'encart */
+const StartLights = {
+  lamps: [], _k: '',
+  OFF: 0x2a0d0d, RED: 0xff2a1f, GREEN: 0x31e36b,
+  set(n, mode, hide) {
+    const k = n + mode + (hide ? 'h' : ''); if (k === StartLights._k) return; StartLights._k = k;
+    const el = typeof document !== 'undefined' && document.getElementById('lights');
+    if (el) {
+      el.classList.toggle('on', !hide); el.classList.toggle('go', mode === 'green'); el.classList.toggle('out', mode === '');
+      el.querySelectorAll('i').forEach((q, i) => q.classList.toggle('lit', mode === 'red' && i < n));
+    }
+    StartLights.lamps.forEach((L) => L.material.color.setHex(mode === 'green' ? StartLights.GREEN : mode === 'red' && L.userData.k < n ? StartLights.RED : StartLights.OFF));
+  },
+  reset() { StartLights._k = ''; StartLights.set(0, '', true); }
 };
 /* reclasse une voiture dans une autre discipline (plateau multi-classes) */
 function reDiscipline(c, from, to) {
@@ -76,32 +113,35 @@ Object.assign(Game, {
   },
   /* aileron mobile (Grand Prix) et drapeaux bleus, quatre fois par seconde */
   raceAids(dt) {
-    const R = this.race, D = this.curDisc || DISC.stock, green = R.state === 'green' && R.flag !== 'yellow' && !R.formation;
-    if (D.drs) {          // à chaque image : l'aileron se referme pile à la fin de la zone ou au premier freinage
+    const R = this.race, green = R.state === 'green' && R.flag !== 'yellow' && !R.formation, DC = this._drsC || Drs.cfg(this);
+    if (this._drsOn) {          // à chaque image : l'aileron se referme pile à la fin de la zone ou au premier freinage
+      const en = green && (DC.rain || Weather.wet < 0.3);          // audit 8 (lot D) : sur piste mouillée, la direction de course ferme le DRS (réglage « DRS sous la pluie »)
       let live0 = null;
       for (const c of this.cars) {
-        if (c.gone || c.out || c.absent) { c.drs = false; continue; }
-      // aileron mobile (refonte R2) : par zones ; l'écart est mesuré au point de détection (moins d'une seconde avec la voiture de devant),
-      // l'aileron s'ouvre ensuite dans la zone et se referme au premier freinage ou à la fin de la zone
-      let drs = false;
-      {
+        if (c.gone || c.out || c.absent) { c.drs = false; c.drsIn = false; continue; }
+        // aileron mobile (refonte R2) : par zones ; l'écart est mesuré au point de détection (moins d'une seconde avec la voiture de devant),
+        // l'aileron s'ouvre ensuite dans la zone et se referme au premier freinage ou à la fin de la zone
         const s = Track.wrap(c.pj.s), ps = c._drsS; c._drsS = s;
         if (ps != null && !c.pit) for (const z of Drs.zones()) if (Drs.crossed(ps, s, z.d)) {
           let best = 1e9; const v = Math.max(20, Math.hypot(c.vx, c.vz)); if (!live0) live0 = this.cars.filter((o) => !o.gone && !o.out && !o.absent);
           for (const o of live0) { if (o === c || o.pit) continue; const d = o.dist - c.dist; if (d > 0 && d < best) best = d; }
-          c.drsGap = best / v; c.drsZ = z; c.drsOk = green && c.lapNo >= 3 && c.drsGap < 1.0;
+          c.drsGap = best / v; c.drsZ = z; c.drsOk = en && c.lapNo >= DC.lap && c.drsGap < DC.gap; c.drsArm = false;
         }
         const z = c.drsZ, inZ = !!z && Drs.inside(s, z.a, z.b);
-        if (z && !inZ && Drs.inside(s, z.b, z.b + 200)) { c.drsZ = null; c.drsOk = false; }              // zone finie
+        if (z && !inZ && Drs.inside(s, z.b, z.b + 200)) { c.drsZ = null; c.drsOk = false; c.drsArm = false; }              // zone finie
         if (inZ && c.drs && (c.brk || 0) > 0.3) c.drsOk = false;              // freinage : l'aileron se referme jusqu'à la prochaine détection
-        drs = green && !c.pit && c.drsOk && inZ;
-      }
-      c.drs = drs;
+        c.drsIn = inZ;
+        /* à la touche (lot D) : le joueur l'ouvre lui-même (Game.boost) ; les adversaires, et toi en pilote automatique, l'ouvrent dès que c'est permis */
+        const want = DC.mode !== 2 || c !== this.player || !!c.ai || !!c.drsArm;
+        c.drs = en && !c.pit && c.drsOk && inZ && want;
       }
     }
+    if (this._p2p) this.p2pStep(dt, green);
+    this.drsTagSync(green, DC);
     this._aidT = (this._aidT || 0) + dt; if (this._aidT < 0.25) return; const step = this._aidT; this._aidT = 0;
     const live = this.cars.filter((c) => !c.gone && !c.out && !c.absent);
     for (const c of live) {
+      if (this._p2p) this.p2pAi(c, green);
       // drapeaux bleus : une voiture plus rapide (autre classe, ou qui prend un tour) arrive juste derrière
       let blue = null;
       if (green && !c.pit) for (const b of live) { if (b === c || b.pit) continue; const gap = Track.wrapDelta(c.pj.s, b.pj.s); if (gap > 1 && gap < 32 && ((b.cls || 0) < (c.cls || 0) || b.dist > c.dist + Track.total * 0.5)) { blue = b; break; } }
@@ -117,9 +157,64 @@ Object.assign(Game, {
         } else c.blueHold = Math.max(0, (c.blueHold || 0) - step * 0.5);
       }
     }
-    const tag = $('drsTag'); if (tag) { const p = this.player, on = !!p.drs, ok = !on && !!p.drsOk; if (tag._on !== on) { tag._on = on; tag.classList.toggle('on', on); } if (tag._ok !== ok) { tag._ok = ok; tag.classList.toggle('ok', ok); } tag.hidden = !D.drs || R.state === 'menu'; }
+  },
+  /* repère à l'écran (audit 8, lot D) : grisé = DRS fermé pour l'instant (avant le tour d'ouverture, drapeau jaune, pluie), gris = disponible
+     mais pas autorisé, contour vert = autorisé (à la touche, il clignote : appuie), vert plein = ouvert. Push-to-pass : secondes qui restent */
+  drsTagSync(green, DC) {
+    const tag = $('drsTag'); if (!tag) return;
+    const R = this.race, p = this.player, show = (this._drsOn || this._p2p) && !!p && R.state !== 'menu' && R.state !== 'qualy';
+    if (tag.hidden === show) tag.hidden = !show; if (!show) return;
+    let txt = 'DRS', cls = '';
+    if (this._p2p) { txt = 'P2P ' + Math.ceil(p.p2pLeft || 0); cls = p.p2pT > 0 ? 'on' : green && p.lapNo >= 2 && p.p2pLeft > 0 && !p.pit ? 'ok' : 'off'; }
+    else {
+      const en = green && (DC.rain || Weather.wet < 0.3) && p.lapNo >= DC.lap;
+      cls = p.drs ? 'on' : !en ? 'off' : p.drsOk ? (DC.mode === 2 && !p.ai ? (p.drsArm ? 'ok' : p.drsIn ? 'ok go' : 'ok') : 'ok') : '';
+    }
+    if (tag._t !== txt) { tag._t = txt; tag.textContent = txt; }
+    if (tag._c !== cls) { tag._c = cls; tag.className = cls; }
+    if (cls === 'ok go' && !this._drsHint) {          // à la touche : la première fois de la course, on dit quoi faire
+      this._drsHint = 1; const k = Input.state.touch ? T('touche le repère DRS') : Input.state.pad ? T('bouton X') : String(Input.keyName('boost', Save.keys)).replace(/^Key|^Digit/, '');
+      this.toast(T('DRS autorisé : appuie sur {k} pour l\'ouvrir', { k }), 2600);
+    }
+  },
+  /* touche « boost » (X, bouton X de la manette, repère DRS touché) : mode attaque (Formule électrique), push-to-pass (monoplaces d'ovale) ou DRS */
+  boost() {
+    const D = this.curDisc, R = this.race, p = this.player; if (!p || R.state !== 'green' || this.paused) return;
+    if (D && D.energy) { this.attack(); return; }
+    if (this._p2p) {
+      if (p.p2pT > 0) { p.p2pT = 0; return; }
+      if (R.flag === 'yellow' || p.pit || p.lapNo < 2) { this.toast(T('Push-to-pass : pas au premier tour ni sous drapeau jaune'), 1400); return; }
+      if (!(p.p2pLeft > 0)) { this.toast(T('Push-to-pass : plus de réserve'), 1400); return; }
+      p.p2pT = Math.min(P2P_MAX, p.p2pLeft); return;
+    }
+    if (!this._drsOn) return;
+    const DC = this._drsC || Drs.cfg(this);
+    if (p.drs) { p.drs = false; p.drsOk = false; p.drsArm = false; return; }          // refermé à la main : jusqu'à la prochaine détection
+    if (p.drsOk) { p.drsArm = true; return; }
+    if (DC.mode !== 2) return;
+    this.toast(R.flag === 'yellow' ? T('DRS fermé : drapeau jaune') : !DC.rain && Weather.wet >= 0.3 ? T('DRS fermé : piste mouillée') : p.lapNo < DC.lap ? T('DRS fermé jusqu\'au tour {n}', { n: DC.lap })
+      : T('DRS non autorisé : il faut être à moins de {g} s de la voiture de devant au point de détection', { g: String(DC.gap).replace('.', I18N.lang === 'en' ? '.' : ',') }), 1800);
+  },
+  /* push-to-pass (audit 8, lot D) : quelques secondes de puissance en plus par course, pour les monoplaces d'ovale ; les adversaires s'en servent
+     pour attaquer ou se défendre en ligne droite, en gardant de la réserve pour la fin */
+  p2pStep(dt, green) {
+    for (const c of this.cars) {
+      if (!(c.p2pT > 0)) continue;
+      const u = Math.min(dt, c.p2pT); c.p2pT -= dt; c.p2pLeft = Math.max(0, (c.p2pLeft || 0) - u);
+      if (!green || c.pit || c.p2pLeft <= 0 || c.gone || c.out) c.p2pT = 0;
+    }
+  },
+  p2pAi(c, green) {
+    if (!c.ai || !green || c.pit || c.p2pT > 0 || !(c.p2pLeft > 0) || c.lapNo < 2 || c.finished) return;
+    const R = this.race, o = this.order, i = c.rank - 1, v = Math.hypot(c.vx, c.vz), vr = Math.max(30, v);
+    if (v < c.P.vMax * 0.6 || Track.cornerRadius(Track.wrap(c.pj.s + 80), 0) < 450) return;          // seulement lancé, en ligne droite
+    const left = Math.max(1, R.laps - c.lapNo + 1), a = i > 0 ? o[i - 1] : null, b = i < o.length - 1 ? o[i + 1] : null;
+    const ga = a && !a.gone && !a.out ? (a.dist - c.dist) / vr : 99, gb = b && !b.gone && !b.out ? (c.dist - b.dist) / vr : 99;
+    const share = c.p2pLeft / left;
+    if ((ga < 0.9 && share > 3) || (gb < 0.45 && b.p2pT > 0 && share > 3) || left <= 1) c.p2pT = Math.min(8, c.p2pLeft);
   }
 });
+const P2P_MAX = 15;          // secondes au plus par appui
 Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux gommes';
 
 /* ---------- branchements ---------- */
@@ -129,17 +224,22 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
   G.raceStartSetup = function () {
     const R = this.race, D = this.curDisc || DISC.stock;
     this.startMode = Starts.mode(this); R.startDone = false; R.formation = false; R.rolling = false;
+    { const pl = this.player; pl._lD = 0; pl._rxOn = false; pl._rx = null; if (pl._bh) { pl.hold = false; pl._bh = false; } StartLights.reset(); }          // audit 8 : départ (réaction, embrayage assisté, feux)
     // plateau multi-classes : l'arrière de la grille court dans la classe plus lente
     for (const c of this.cars) c.cls = 0;
     if (D.multi && this.startMode !== 'grid') {
       const D2 = DISC[D.multi.disc], grid = this.cars.filter((c) => !c.absent).sort((a, b) => a.rank - b.rank), n = Math.round(grid.length * D.multi.share);
       grid.slice(grid.length - n).forEach((c) => { if (c === this.player) return; c.cls = 1; if ((c.kind || 'stock') !== D2.body || c.lod !== CarLOD.lv) rebuildCar(c, D2.body); reDiscipline(c, D, D2); });
     }
-    for (const c of this.cars) { c.compsUsed = new Set([c.comp]); c.drs = false; c.drsOk = false; c.drsZ = null; c._drsS = null; c.drsGap = NaN; c.blueT = 0; c.blueHold = 0; c._twoChecked = false; }
+    /* audit 8 (lot D) : DRS selon les réglages (catégories, force), push-to-pass des monoplaces d'ovale (réserve ≈ 12 % de la durée de course, 20 à 200 s) */
+    const DC = this._drsC = Drs.cfg(this); this._drsOn = Drs.on(this);
+    this._p2p = !!(this.profile.opt.p2p !== 0 && D.body === 'indy' && !this.special && !D.energy && !this._drsOn);
+    const p2p = this._p2p ? clamp(Math.round(0.12 * R.laps * (Track.def.lapEst || 40) / 5) * 5, 20, 200) : 0;
+    for (const c of this.cars) { c.compsUsed = new Set([c.comp]); c.drs = false; c.drsOk = false; c.drsZ = null; c._drsS = null; c.drsGap = NaN; c.drsArm = false; c.drsIn = false; c.drsA = DC.acc; c.drsCap = DC.cap; c.p2pT = 0; c.p2pLeft = p2p; c.blueT = 0; c.blueHold = 0; c._twoChecked = false; }
     if (this.startMode === 'single') Starts.kartGrid(this);            // karting : deux par deux, sur la pré-grille
     this.gridSlots = this.cars.filter((c) => !c.absent).map((c) => ({ c, s: c.dist, lat: c.pj.lat, k: c.rank }));
     if (Starts.arrested(this.startMode)) R.goTime = Starts.lightsGo(this);
-    const tag = $('drsTag'); if (tag) tag.hidden = !D.drs;
+    const tag = $('drsTag'); if (tag) { tag.hidden = !(this._drsOn || this._p2p); tag._t = tag._c = null; } this._drsHint = 0;
   };
   /* départ lancé : la grille part derrière la voiture de sécurité (ou deux par deux en karting), avant que la grille ne passe au décompte */
   G.racePre = function (dt) {
@@ -162,18 +262,24 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
     // Grand Prix : règle des deux gommes (sur le sec), vérifiée en entrant dans le dernier tour
     const D = this.curDisc; if (D && D.twoComp && R.state === 'green' && R.laps >= 6 && Weather.wet < 0.3 && !R.formation) for (const c of this.cars) {
       if (c.gone || c.out || c._twoChecked || c.lapNo < R.laps) continue; c._twoChecked = true;
-      if (c.compsUsed && c.compsUsed.size < 2 && !this.noPen) { c.dist -= Track.total; this.penLog && this.penLog.push({ id: c.id, why: 'twoComp' }); if (c === this.player) { this.flagBanner = { txt: 'PÉNALITÉ', cls: 'red', until: this.time + 2.2 }; this.toast(T('Règle des deux gommes non respectée : un tour de pénalité'), 3400); } }
+      if (c.compsUsed && c.compsUsed.size < 2) Rules.penalize(this, c, 'twoComp', { fin: true });          // audit 8 (lot E) : ce que coûte un arrêt, plus 10 s (avant : un tour entier)
     }
   };
-  /* départ arrêté : 5 feux rouges */
+  /* départ arrêté : 5 feux rouges, sur le portique et dans l'encart des feux (audit 8 : avant, une ligne de ●○ dans le bandeau) */
   G.lightsHud = function () {
-    const R = this.race;
-    if (R.state === 'countdown' && (this.startMode === 'standing' || this.startMode === 'formation')) {
-      const n = clamp(Math.floor((R.t - 2) / 0.8) + 1, 0, 5), txt = '●'.repeat(n) + '○'.repeat(5 - n);
-      this.setBanner(txt, 'red lights'); if (this._lightN !== n) { this._lightN = n; if (n > 0) Sound.beep(440, 0.12, 0.22); }
-    } else if (R.state === 'countdown' && this.startMode === 'flag') {          // le starter lève le drapeau… et l'abaisse quand il veut
+    const R = this.race, standing = this.startMode === 'standing' || this.startMode === 'formation';
+    if ((R.state === 'grid' || R.state === 'countdown') && standing && !R.formation) {
+      const n = R.state === 'countdown' ? Starts.litN(R) : 0, real = this.profile.opt.startLock === 1 && !this.special && !this.practice;
+      StartLights.set(n, 'red'); this.setBanner('', '');
+      const cap = $('lightsCap'), tx = T(real ? 'Attends l\'extinction des feux · frein + gaz : tu gardes les tours, lâche le frein au départ' : 'Accélère à l\'extinction des feux');
+      if (cap && cap._t !== tx) { cap._t = tx; cap.textContent = tx; }
+      if (this._lightN !== n) { this._lightN = n; if (n > 0) Sound.beep(440, 0.12, 0.22); }
+    } else if (R.state === 'green' && standing && this.time - R.greenTime < 0.7) StartLights.set(0, '');          // feux éteints : c'est parti
+    else if (R.state === 'green' && !standing && this.startMode !== 'grid' && this.startMode !== 'flag' && !R.rolling && this.time - R.greenTime < 3) StartLights.set(5, 'green');          // départ lancé : feux verts au drapeau vert
+    else StartLights.set(0, '', true);
+    if (R.state === 'countdown' && this.startMode === 'flag') {          // le starter lève le drapeau… et l'abaisse quand il veut
       this.setBanner(T('DRAPEAU LEVÉ…'), 'yel'); if (this._lightN !== 9) { this._lightN = 9; Sound.beep(440, 0.12, 0.22); }
-    } else this._lightN = -1;
+    } else if (!(standing && (R.state === 'grid' || R.state === 'countdown'))) this._lightN = -1;
     if (R.rolling && R.flag === 'yellow' && R.cphase && this.time - R.greenTime < 1.3) this.setBanner(T(R.formation || this.startMode === 'rollform' ? 'TOUR DE FORMATION' : 'TOUR DE LANCEMENT'), 'yel');
   };
   /* fin de la neutralisation de départ : drapeau vert (départ lancé) ou retour sur la grille (tour de formation) */
@@ -220,7 +326,7 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
     if (why === 'start' || why === 'formation') { const t = G2.toast; G2.toast = () => {}; try { return ca.call(this, G2, 'stage'); } finally { G2.toast = t; G2.race.cwhy = why; } }
     return ca.call(this, G2, why);
   };
-  const pen = Rules.penalize; Rules.penalize = function (G2, car, why) { if (G2.race.formation) return; return pen.call(this, G2, car, why === 'yellow' && G2.race.rolling ? 'start' : why); };
+  /* (tour de formation sans pénalité, dépassement avant la ligne au départ lancé : dans Rules.penalize, audit 8 lot E ; la surcouche est retirée) */
   Rules.WHY.start = 'dépassement avant le départ';
   /* pas de « tour » pendant le lancement : au début de Game.onPlayerLap (R8) */
   /* gommes utilisées (deux gommes), arrêts : l'IA de Grand Prix change de gomme, relais en endurance */
@@ -241,8 +347,9 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
   };
 }
 
-/* aileron mobile : poussée supplémentaire tant qu'il est ouvert (moins de traînée) ; repère à l'écran */
+/* repère DRS à l'écran (la poussée de l'aileron ouvert est dans stepCar, js/05-car.js : audit 8, lot D, plus de surcouche) ;
+   sur écran tactile, le toucher ouvre le DRS (ou lance le push-to-pass) */
 {
-  const st = stepCar; stepCar = function (car, h) { st(car, h); if (!car.drs) return; const sinT = Math.sin(car.th), cosT = Math.cos(car.th), v = car.vx * sinT + car.vz * cosT; if (v > 25 && v < car.P.vMax * 1.06) { car.vx += sinT * 1.5 * h; car.vz += cosT * 1.5 * h; } };
   const el = document.createElement('div'); el.id = 'drsTag'; el.textContent = 'DRS'; el.hidden = true; el.setAttribute('aria-hidden', 'true'); document.body.appendChild(el);
+  el.addEventListener('pointerdown', (e) => { if (!document.body.classList.contains('touch')) return; e.preventDefault(); e.stopPropagation(); Game.boost(); });
 }

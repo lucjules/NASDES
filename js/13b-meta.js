@@ -20,10 +20,20 @@ const TRAITS = {
 const TRAIT_IDS = Object.keys(TRAITS);
 const FIRST_NAMES = ['Léo', 'Maya', 'Noah', 'Inès', 'Liam', 'Zoé', 'Hugo', 'Lena', 'Ravi', 'Aiko', 'Tom', 'Sara', 'Elias', 'Nora', 'Mateo', 'Yuna', 'Jonas', 'Alba', 'Kenji', 'Lou', 'Omar', 'Ida', 'Théo', 'Mila'];
 const LAST_NAMES = ['Fabre', 'Costa', 'Meyer', 'Novak', 'Silva', 'Haddad', 'Larsen', 'Okoye', 'Bianchi', 'Kruger', 'Moreau', 'Dubois', 'Ferrer', 'Ito', 'Lund', 'Perrin', 'Vasquez', 'Ahmadi', 'Rossi', 'Berg', 'Navarro', 'Delmas', 'Sato', 'Weber'];
-/* écuries : force de base (0..1) ; les adversaires ids 1..21 se répartissent à raison de 3 par écurie (id − 1) % 7 */
+/* écuries : force de base (0..1), couleur (col : carrosserie et interface) et accent (c2) de la livrée commune aux deux voitures.
+   Audit 8 (lot A3) : deux pilotes par écurie. Les baquets d'IA vont deux par deux : ids 1-2 → écurie 0, 3-4 → écurie 1… (Meta.teamOf).
+   En carrière (22 voitures : toi + 21 IA), 11 écuries ; tu prends le 2e baquet de ton écurie, dont le titulaire court pour la
+   dernière écurie (la seule à n'avoir qu'un pilote sans toi). Les 7 premières gardent leur place : les sauvegardes s'y réfèrent par numéro */
 const TEAMS = [
-  { name: 'Apex Racing', col: '#7a8699', base: 0.28 }, { name: 'Volta Motorsport', col: '#4db5ff', base: 0.42 }, { name: 'Kestrel Performance', col: '#ffd23f', base: 0.52 },
-  { name: 'Orbit Racing', col: '#c084fc', base: 0.6 }, { name: 'Nordik Team', col: '#38e07b', base: 0.7 }, { name: 'Zénith Works', col: '#ff8a4d', base: 0.82 }, { name: 'Delta Elite', col: '#ff5a5a', base: 0.92 }
+  { name: 'Apex Racing', col: '#7a8699', c2: '#1b2233', base: 0.28 }, { name: 'Volta Motorsport', col: '#4db5ff', c2: '#0b1f3a', base: 0.42 }, { name: 'Kestrel Performance', col: '#ffd23f', c2: '#1a1a1a', base: 0.52 },
+  { name: 'Orbit Racing', col: '#c084fc', c2: '#f4f0ff', base: 0.6 }, { name: 'Nordik Team', col: '#38e07b', c2: '#0f2e1d', base: 0.7 }, { name: 'Zénith Works', col: '#ff8a4d', c2: '#1d2a44', base: 0.82 }, { name: 'Delta Elite', col: '#ff5a5a', c2: '#f5f6f8', base: 0.92 },
+  { name: 'Lynx Motorsport', col: '#2dd4bf', c2: '#13202b', base: 0.35 }, { name: 'Aurore Racing', col: '#f472b6', c2: '#2b1030', base: 0.47 }, { name: 'Cobalt Works', col: '#2f4fd8', c2: '#ffd23f', base: 0.65 },
+  { name: 'Atlas Racing', col: '#e8ecf2', c2: '#d62828', base: 0.76 }
+];
+/* écuries invitées : seulement au-delà de 22 voitures (course rapide, super-ovale), hors championnat */
+const TEAMS_GUEST = [
+  { name: 'Corvid Racing', col: '#3a404d', c2: '#ffcc00', base: 0.5 }, { name: 'Ibis Motorsport', col: '#a3e635', c2: '#1a1a1a', base: 0.5 },
+  { name: 'Fonderie Racing', col: '#c2763a', c2: '#f2e9dc', base: 0.5 }, { name: 'Grenat Racing', col: '#8b1e3f', c2: '#f5c542', base: 0.5 }
 ];
 /* classes de voitures (multiplicateurs sur la voiture de base) et déblocage */
 const CAR_CLASSES = [
@@ -42,7 +52,27 @@ const RD_BUDGET = [0, 1200, 3000, 6500], RD_MAX = 8;
 
 const Meta = (() => {
   const C = CFG.career, NC = CFG.race.cars, rh = (seed, a, b) => hash2((seed | 0) + a * 31, b * 17 + 5);
-  const teamOf = (id) => (id - 1) % TEAMS.length;
+  /* audit 8 (lot A3) : écurie d'un baquet. c : la carrière (ou directement l'écurie du joueur, −1 sans écurie). id 0 = le joueur.
+     Sans écurie du joueur (course rapide) : (id − 1) / 2, jusqu'à 15 écuries pour 30 voitures. En carrière : le 2e baquet de ton
+     écurie (id 2T + 2) court pour la dernière écurie (LAST), qui n'a sinon qu'un pilote ; au-delà de 22 voitures, écuries invitées */
+  const NT = TEAMS.length, LAST = Math.min(NT - 1, (NC - 2) >> 1);
+  const ptOf = (c) => (c == null ? -1 : typeof c === 'number' ? c : c.owner ? -1 : clamp((c.dc ? c.dc.team : c.team) | 0, 0, NT - 1));
+  const teamOf = (id, c) => {
+    const pt = ptOf(c); if (id <= 0) return pt;
+    if (pt < 0) return (id - 1) >> 1;
+    if (id >= NC) return NT + ((id - NC) >> 1);
+    return pt < LAST && id === 2 * pt + 2 ? LAST : (id - 1) >> 1;
+  };
+  const mateOf = (c) => { const pt = ptOf(c); return pt >= 0 ? 2 * pt + 1 : 0; };          // ton coéquipier : le 1er baquet de ton écurie
+  const team = (ti) => (ti >= 0 ? TEAMS[ti] || TEAMS_GUEST[ti - NT] || null : null);
+  const hexN = (s) => parseInt(String(s).slice(1), 16) || 0, livery = (ti) => { const t = team(ti); return t ? [hexN(t.col), hexN(t.c2 || '#161b2e')] : null; };          // [carrosserie, accent] de la livrée commune
+  const teamIds = (ti, c) => { const a = []; for (let id = 0; id < NC; id++) if (teamOf(id, c) === ti && (id || ptOf(c) >= 0)) a.push(id); return a; };          // les pilotes d'une écurie (toi compris)
+  /* classement des constructeurs : points des deux pilotes de chaque écurie (toi compris) */
+  function teamStandings(c) {
+    const a = TEAMS.map((t, i) => ({ t: i, p: 0, w: 0, pod: 0, ids: [] }));
+    for (let id = 0; id < NC; id++) { const ti = teamOf(id, c), r = c.table && c.table[id]; if (!a[ti] || (!id && ptOf(c) < 0)) continue; a[ti].ids.push(id); if (r) { a[ti].p += r.p; a[ti].w += r.w; a[ti].pod += r.t; } }
+    return a.sort((x, y) => y.p - x.p || y.w - x.w || y.pod - x.pod || x.t - y.t);
+  }
   const gen = (rng) => FIRST_NAMES[Math.floor(rng() * FIRST_NAMES.length)] + ' ' + LAST_NAMES[Math.floor(rng() * LAST_NAMES.length)];
   function rookie(rng, keepName) {
     const pot = 0.45 + 0.5 * rng() * rng() + 0.1 * rng();
@@ -58,6 +88,14 @@ const Meta = (() => {
       c.drivers[id] = { name: L[3], age, skill, pot: clamp(skill + (age < 27 ? (27 - age) * 0.012 : 0.02), 0, 1), trait: TRAIT_IDS[Math.floor(rh(c.seed, id, 2) * TRAIT_IDS.length)], aggr: 0.2 + 0.75 * Career.aggrOf(c.seed, id), wins: 0, titles: 0, starts: 0, grudge: 0, rookie: false };
     }
     c.team = 1; c.contractLeft = 2; c.salary = salaryFor(c, 1); c.sat = 60; c.rep = 10; c.offers = []; c.news = []; c.legends = [];
+    /* audit 8 (lot A3) : ton premier coéquipier est un pilote confirmé, un peu au-dessus du milieu du plateau (8e sur 20, rival à part) :
+       une référence crédible pour le duel de la saison, face à un débutant. Tiré au hasard, il pouvait être le plus lent du plateau
+       (ou le plus rapide). Si le rival est ton coéquipier, il le reste */
+    const m = mateOf(c);
+    if (m > 0 && c.drivers[m] && c.rival !== m) {
+      const ids = Object.keys(c.drivers).map(Number).filter((i) => i !== c.rival).sort((a, b) => c.drivers[b].skill - c.drivers[a].skill || a - b), x = ids[Math.floor(ids.length * 0.35)];
+      if (x !== m) { const t = c.drivers[m]; c.drivers[m] = c.drivers[x]; c.drivers[x] = t; }
+    }
     c.story = { seen: {}, log: [], pending: [] }; c.records = {}; c.totals = { races: 0, wins: 0, podiums: 0, dnf: 0, titles: 0, laps: 0 };
     c.rd = { pts: 0, aero: 0, engine: 0, chassis: 0, rel: 0, focus: 'engine', budget: 1, proj: [], fac: 0, reg: null }; c.staff = { eng: 0, tech: 0 };          // rel, proj, fac, reg : développement par catégorie (13i-dev.js)
     return c;
@@ -70,6 +108,10 @@ const Meta = (() => {
     const r = c.rd, s = c.staff;
     return { vMax: 0.25 * r.engine, accel: 0.12 * r.engine, grip: 0.12 * r.aero, brake: 0.1 * r.aero, armor: 0.015 * r.chassis, wear: 0.015 * r.chassis + 0.03 * s.eng };
   }
+  /* audit 8 (lot A4) : ce que vaut la force de l'écurie (±0,32 autour de 0,6) en vitesse de pointe et en adhérence, la même pour le joueur
+     et pour les IA : deux coéquipiers ont la même voiture (avant : 1,6 et 0,5 pour le joueur, 1,6 et 0,5 plus 0,8 à 0,9 de vitesse selon
+     le talent pour les IA, donc les bons pilotes avaient aussi la meilleure voiture) */
+  const TBK = { vMax: 1.3, grip: 0.4 };
   const teamBonus = (c) => (c && c.started && c.owner ? (c.ownTr || 0.55) - 0.6 : c && c.started && c.tr && c.tr.length > c.team ? c.tr[c.team] - 0.6 : 0);          // ±0,3 : la force de l'écurie du joueur (vitesse et adhérence de base)
 
   /* modificateurs d'IA d'un pilote selon son trait et les conditions de course */
@@ -84,7 +126,8 @@ const Meta = (() => {
 
   /* fin de saison : vieillissement, retraites, jeunes talents, forme des écuries, satisfaction, offres. st = classement final, rank = place du joueur */
   function endSeason(c, st, rank, promoted) {
-    const rng = mulberry32((c.seed ^ (c.season * 7919)) | 0), news = [], champ = st[0].id;
+    const rng = mulberry32((c.seed ^ (c.season * 7919)) | 0), news = [], champ = st[0].id, cs = c.owner ? null : teamStandings(c), cc = cs && cs[0].p > 0 ? cs[0].t : -1;
+    if (cc >= 0 && typeof Career2 !== 'undefined' && c.inbox) Career2.mail(c, 'Paddock', 'Titre des constructeurs', cc === ptOf(c) ? 'Ton écurie, {t}, est championne des constructeurs avec {p} points. L\'usine en profite : la voiture progresse pendant l\'intersaison.' : '{t} est championne des constructeurs avec {p} points. Sa voiture progresse pendant l\'intersaison.', { t: TEAMS[cc].name, p: cs[0].p });          // audit 8 (lot A3)
     for (let id = 1; id < NC; id++) {
       const d = c.drivers[id], r = c.table[id]; d.wins += r.w; d.starts += Career.races(c); d.rookie = false; d.grudge *= 0.5;
       if (id === champ) d.titles++;
@@ -97,7 +140,12 @@ const Meta = (() => {
         news.push({ k: 'retire', p: { old: d.name, nu: nd.name, titles: d.titles, wins: d.wins, age: d.age } }); c.drivers[id] = nd;
       }
     }
-    TEAMS.forEach((t, i) => { c.tr[i] = clamp(c.tr[i] + (t.base - c.tr[i]) * 0.2 + (rng() - 0.5) * 0.08 + (teamOf(champ) === i && champ ? 0.03 : 0), 0.15, 0.97); });
+    /* audit 8 (lot J) : la hiérarchie suit les résultats. Une écurie qui finit mieux classée chez les constructeurs que sa voiture ne le
+       laissait prévoir progresse (jusqu'à +0,05), une écurie qui déçoit recule ; le retour vers la force de départ passe de 20 % à 8 %.
+       Avant, l'écurie du joueur restait 6e sur 7 pendant cinq saisons, même avec cinq titres de suite */
+    const byTr = TEAMS.map((t, i) => i).sort((a, b) => c.tr[b] - c.tr[a]), byCs = cs && cs[0].p > 0 ? cs.map((r) => r.t) : null, nT = Math.max(1, TEAMS.length - 1);
+    TEAMS.forEach((t, i) => { const k = byCs ? byCs.indexOf(i) : -1, mo = k >= 0 ? 0.05 * (byTr.indexOf(i) - k) / nT : 0;
+      c.tr[i] = clamp(c.tr[i] + (t.base - c.tr[i]) * 0.08 + mo + (rng() - 0.5) * 0.06 + (teamOf(champ, c) === i && champ ? 0.015 : 0) + (i === cc ? 0.02 : 0), 0.15, 0.97); });          // audit 8 (lot A3) : le titre des constructeurs compte plus que celui du pilote
     // satisfaction de l'écurie, réputation, contrat
     c.sat = clamp(c.sat + (rank <= 3 ? 20 : rank <= 8 ? 8 : rank <= 14 ? -5 : -15) - 3 * c.table[0].d, 0, 100);
     c.rep = clamp(c.rep + (23 - rank) * 0.8 + (promoted ? 8 : 0) + (rank === 1 ? 10 : 0), 0, 100); c.contractLeft = Math.max(0, c.contractLeft - 1);
@@ -131,6 +179,7 @@ const Meta = (() => {
     if (best) { const rec = c.records[Track.id]; R.fast = { t: best.bestLap, who: best.id === 0 ? 0 : best.id }; if (!rec || best.bestLap < rec.t) { c.records[Track.id] = { t: Math.round(best.bestLap * 100) / 100, who: best.id === 0 ? '' : c.drivers[best.id].name, you: best.id === 0, season: c.season }; R.record = best.id === 0; } }
     // salaire de l'écurie, personnel, R&D
     R.salary = c.salary; R.wages = Pilote.on(c) ? 0 : (c.staff.eng + c.staff.tech) * 180;          /* R5 : l'écurie paie son personnel */ c.money += R.salary - R.wages;
+    if (typeof Inter !== 'undefined') Inter.book(c, 'sal', R.salary - R.wages);          // audit 8 (lot J) : comptes de la saison
     const cost = Pilote.on(c) ? 0 : RD_BUDGET[c.rd.budget] * C.divs[c.div].pay * ecoOf(c); let bud = c.rd.budget;          // R5 : la R&D est payée par l'écurie
     if (cost > c.money) { bud = 0; c.rd.budget = 0; } else c.money -= cost;
     R.rdCost = bud ? Math.round(cost) : 0; R.rdGain = Math.round(10 * (1 + 0.25 * c.staff.tech) * [0, 1, 2, 3.5][bud]);
@@ -147,7 +196,7 @@ const Meta = (() => {
     return best >= 4 && bid && bid !== c.rival ? bid : 0;
   }
   const upgradesMaxed = (up) => ['engine', 'tires', 'body', 'crew'].every((k) => up[k] >= CFG.eco.maxLevel);
-  return { teamOf, init, devBonus, teamBonus, paceMul, endSeason, acceptOffer, recordRace, addGrudge, grudgeRival, salaryFor, rookie, gen, upgradesMaxed };
+  return { TBK, NT, LAST, ptOf, teamOf, mateOf, team, livery, teamIds, teamStandings, init, devBonus, teamBonus, paceMul, endSeason, acceptOffer, recordRace, addGrudge, grudgeRival, salaryFor, rookie, gen, upgradesMaxed };
 })();
 
 /* ---------- histoire : séquences racontées au QG ; chaque séquence a une condition, un titre, un texte (avec paramètres) et parfois un choix ---------- */

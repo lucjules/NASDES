@@ -2226,3 +2226,199 @@ Object.assign(I18N.en, {
   'Circuit des Remparts': 'Ramparts Circuit', 'Grand Prix des Remparts': 'Ramparts Grand Prix',
   'Autour de la vieille ville · murs partout, montée vers la citadelle': 'Around the old town · walls everywhere, a climb to the citadel'
 });
+
+/* audit 8, lot C : deux circuits de Grand Prix rapides (05r-circuits7.js) */
+Object.assign(I18N.en, {
+  'Autodrome des Grands Prés': 'Great Meadows Autodrome', 'Grand Prix des Grands Prés': 'Great Meadows Grand Prix',
+  'En pleine campagne · plat et très rapide, ligne droite de 900 m, deux épingles': 'Open countryside · flat and very fast, a 900 m straight, two hairpins',
+  'Circuit des Hautes-Crêtes': 'High Ridges Circuit', 'Grand Prix des Hautes-Crêtes': 'High Ridges Grand Prix',
+  'Sur une crête · S rapides qui montent, épingle au sommet, longue descente': 'Along a ridge · fast esses climbing, a hairpin at the top, a long descent'
+});
+
+/* audit 8, lot D : chronos et secteurs en course, colonnes de la tour, DRS réglable, push-to-pass */
+Object.assign(I18N.en, {
+  'Tour {n} : {t} · meilleur tour en course': 'Lap {n}: {t} · fastest lap of the race',
+  'SECTEURS': 'SECTORS', 'TOUR': 'LAP', 'IDÉAL': 'IDEAL', 'TON IDÉAL': 'YOUR IDEAL', 'MEILLEURS SECTEURS': 'BEST SECTORS', 'Secteurs': 'Sectors',
+  'Tab ou L3 maintenu · G ou R3 : écart, intervalle, dernier tour, secteurs': 'Hold Tab or L3 · G or R3: gap, interval, last lap, sectors',
+  'Classement : dernier tour': 'Standings: last lap', 'Classement : secteurs du tour': 'Standings: lap sectors',
+  'Colonne du classement': 'Standings column',
+  'Écart au leader, intervalle avec la voiture de devant, dernier tour ou secteurs (touche G, bouton R3 de la manette, clic sur l\'en-tête)': 'Gap to the leader, interval to the car ahead, last lap or sectors (G key, R3 on the gamepad, click the header)',
+  'Meilleurs secteurs': 'Best sectors', 'Encart en course : meilleur temps de chaque secteur et son auteur, meilleur tour, tour idéal': 'Race panel: best time in each sector and who set it, fastest lap, ideal lap',
+  'DRS (aileron mobile)': 'DRS (drag reduction)', 'Désactivé': 'Off', 'À la touche': 'On a key',
+  'À la touche : tu l\'ouvres toi-même quand il est autorisé (X, bouton X de la manette, ou le repère DRS sur écran tactile) ; les adversaires décident seuls. Automatique : il s\'ouvre tout seul': 'On a key: you open it yourself when it is allowed (X, the X button on the gamepad, or the DRS tag on a touch screen); opponents decide on their own. Automatic: it opens by itself',
+  'DRS : écart à la détection': 'DRS: gap at detection', 'Écart maximal avec la voiture de devant au point de détection': 'Largest gap to the car ahead at the detection point',
+  '0,5 s': '0.5 s', '0,8 s': '0.8 s', '1,0 s': '1.0 s', '1,2 s': '1.2 s', '1,5 s': '1.5 s',
+  'DRS : à partir du tour': 'DRS: from lap', 'Premier tour où le DRS peut s\'ouvrir': 'First lap on which DRS can open',
+  'DRS : nombre de zones': 'DRS: number of zones', 'Les plus longues lignes droites du circuit en reçoivent une': 'The longest straights of the track get one',
+  'DRS : longueur minimale d\'une ligne droite': 'DRS: shortest straight', 'Une ligne droite plus courte n\'a pas de zone': 'A shorter straight gets no zone',
+  'DRS : force': 'DRS: strength', 'Gain de vitesse quand l\'aileron est ouvert': 'Speed gained with the wing open', 'Faible': 'Low', 'Forte': 'High',
+  'DRS sous la pluie': 'DRS in the rain', 'Sur piste mouillée, la direction de course le ferme, comme en vrai': 'On a wet track, race control closes it, as in real life', 'Fermé': 'Closed', 'Autorisé': 'Allowed',
+  'DRS : catégories': 'DRS: categories', 'Grand Prix seulement, toutes les monoplaces, ou toutes les catégories ; jamais sur ovale': 'Grand Prix only, all single-seaters, or all categories; never on an oval', 'Monoplaces': 'Single-seaters', 'Toutes': 'All',
+  'Push-to-pass (monoplaces d\'ovale)': 'Push-to-pass (oval single-seaters)', 'Un surplus de puissance à la touche du DRS, une réserve de secondes par course (environ 12 % de la durée de course)': 'Extra power on the DRS key, a reserve of seconds per race (about 12% of the race time)',
+  'Push-to-pass : pas au premier tour ni sous drapeau jaune': 'Push-to-pass: not on the first lap or under a yellow flag', 'Push-to-pass : plus de réserve': 'Push-to-pass: no reserve left', 'Push-to-pass': 'Push-to-pass',
+  'DRS fermé : drapeau jaune': 'DRS closed: yellow flag', 'DRS fermé : piste mouillée': 'DRS closed: wet track', 'DRS fermé jusqu\'au tour {n}': 'DRS closed until lap {n}',
+  'DRS non autorisé : il faut être à moins de {g} s de la voiture de devant au point de détection': 'DRS not allowed: you must be within {g} s of the car ahead at the detection point',
+  'autorisé : appuie dans la zone': 'allowed: press in the zone', 'à partir du tour {n}': 'from lap {n}', 'écart à la détection {g} s (il faut moins de {m} s)': 'gap at detection {g} s (needs under {m} s)', '{s} s de réserve': '{s} s in reserve',
+  'DRS / mode attaque / push-to-pass': 'DRS / attack mode / push-to-pass', 'bouton X': 'X button', 'DRS autorisé : appuie sur {k} pour l\'ouvrir': 'DRS enabled: press {k} to open it', 'touche le repère DRS': 'tap the DRS tag',
+  'Meilleur tour de la course : {t}. Superbe.': 'Fastest lap of the race: {t}. Superb.', 'Tour le plus rapide en piste, {t}. Continue.': 'Quickest lap on track, {t}. Keep it going.'
+});
+
+/* lieux des circuits (15zzzb-lieux.js, repris du lot 12) : noms des 12 circuits d'origine, portique, tour des juges */
+Object.assign(I18N.en, {
+  'Short track du Pré-Fleuri': 'Pré-Fleuri Short Track',
+  'Ovale des Grands-Champs': 'Grands-Champs Oval',
+  'Ovale des Grands-Champs (chicane)': 'Grands-Champs Oval (chicane)',
+  'Speedway des Hautes-Terres': 'Hautes-Terres Speedway',
+  'Tri-ovale des Trois-Croix': 'Trois-Croix Tri-Oval',
+  'Roval de Bel-Air': 'Bel-Air Roval',
+  'Roval de Bel-Air (intérieur)': 'Bel-Air Roval (infield)',
+  'Terre battue des Saules': 'Willows Dirt Track',
+  'Le Huit de la Foire': 'Fairground Figure Eight',
+  'Circuit des Collines': 'Hills Circuit',
+  'Circuit des Collines (court)': 'Hills Circuit (short)',
+  'Circuit des Collines (long)': 'Hills Circuit (long)',
+  'JUGES': 'JUDGES'
+});
+/* ralenti : repères des temps forts (15-game.js, repris du lot 13) */
+Object.assign(I18N.en, { 'Temps fort précédent': 'Previous highlight', 'Temps fort suivant': 'Next highlight' });
+/* départs (audit 8) : feux réalistes, réaction, embrayage assisté */
+Object.assign(I18N.en, {
+  'Assistés': 'Assisted', 'Réalistes (faux départ pénalisé)': 'Realistic (jump start penalised)',
+  'Réalistes : attends toi-même l\'extinction des feux (frein + gaz pour garder les tours, lâche le frein au départ) ; un faux départ est pénalisé · Assistés : la voiture attend l\'extinction ; garder l\'accélérateur enfoncé pendant les feux fait partir avec 0,3 s de retard': 'Realistic: wait for the lights to go out yourself (brake + throttle keeps the revs up, release the brake to go); a jump start is penalised · Assisted: the car waits for the lights to go out; holding the throttle through the lights costs 0.3 s at the start',
+  'Attends l\'extinction des feux · frein + gaz : tu gardes les tours, lâche le frein au départ': 'Wait for the lights to go out · brake + throttle keeps the revs up, release the brake to go',
+  'Accélère à l\'extinction des feux': 'Accelerate when the lights go out',
+  'RÉACTION {t} s · {q}': 'REACTION {t} s · {q}', 'Départ canon': 'Rocket start', 'Bon départ': 'Good start', 'Départ correct': 'Decent start', 'Départ lent': 'Slow start'
+});
+/* concepts de voiture par écurie (audit 8, lot A2 : 13j-concepts.js) */
+Object.assign(I18N.en, {
+  'Ligne droite': 'Straights', 'Virages rapides': 'Fast corners', 'Freinage': 'Braking', 'Virages lents': 'Slow corners', 'Sorties de virage': 'Corner exits',
+  'en ligne droite': 'on the straights', 'dans les virages rapides': 'in fast corners', 'au freinage': 'under braking', 'dans les virages lents': 'in slow corners', 'en sortie de virage': 'out of corners',
+  'forte {a} et {b}, faible {c}': 'strong {a} and {b}, weak {c}', 'équilibrée, sans point fort ni point faible': 'balanced, no strength and no weakness', 'Équilibrée': 'Balanced',
+  'Moteur': 'Engine', 'Faible traînée': 'Low drag', 'Gros appui': 'High downforce', 'Agile': 'Agile', 'Mécanique': 'Mechanical grip', 'Motricité': 'Traction', 'Châssis': 'Chassis',
+  'Voiture': 'Car', 'Voiture {c}': 'Car: {c}', 'Voitures': 'Cars', 'Différentes': 'Different', 'Identiques': 'Identical',
+  'Toutes identiques : seul le pilotage fait la différence': 'All identical: only the driving makes the difference',
+  'Chaque écurie a sa voiture, avec deux qualités et un défaut (ligne droite, virages rapides, virages lents, sorties de virage) : l\'ordre change selon le circuit. La tienne est la voiture standard, qui les vaut en moyenne': 'Each team has its own car, with two strengths and one weakness (straights, fast corners, slow corners, corner exits): the order changes from track to track. Yours is the standard car, as good as theirs on average',
+  'Chaque écurie a sa voiture : l\'ordre change selon le circuit. Rattrapage coupé.': 'Each team has its own car: the order changes from track to track. Catch-up off.',
+  'Chaque écurie a sa voiture : l\'ordre change selon le circuit. Parti au fond, tu profites d\'un léger rattrapage qui disparaît dans le top 5.': 'Each team has its own car: the order changes from track to track. Starting at the back, you get a slight catch-up that fades in the top 5.',
+  'Chaque voiture a deux qualités et un défaut : selon le circuit, l\'ordre change.': 'Each car has two strengths and one weakness: the order changes from track to track.'
+});
+/* audit 8 (lot A3) : deux pilotes par écurie, livrée commune, classement des constructeurs, duel entre coéquipiers */
+Object.assign(I18N.en, {
+  'Lynx Motorsport': 'Lynx Motorsport', 'Aurore Racing': 'Aurora Racing', 'Cobalt Works': 'Cobalt Works', 'Atlas Racing': 'Atlas Racing',
+  'Corvid Racing': 'Corvid Racing', 'Ibis Motorsport': 'Ibis Motorsport', 'Fonderie Racing': 'Foundry Racing', 'Grenat Racing': 'Garnet Racing',
+  'Coéquipier': 'Teammate', 'Ton coéquipier': 'Your teammate', 'Paddock': 'Paddock',
+  '{m} sera ton coéquipier chez {t}.': '{m} will be your teammate at {t}.',
+  '{m} sera ton coéquipier chez {t}. {x} te cède son baquet et court pour {l}.': '{m} will be your teammate at {t}. {x} gives up the seat to you and races for {l}.',
+  'Titre des constructeurs': 'Constructors\' title',
+  'Ton écurie, {t}, est championne des constructeurs avec {p} points. L\'usine en profite : la voiture progresse pendant l\'intersaison.': 'Your team, {t}, is constructors\' champion with {p} points. The factory makes the most of it: the car improves over the off-season.',
+  '{t} est championne des constructeurs avec {p} points. Sa voiture progresse pendant l\'intersaison.': '{t} is constructors\' champion with {p} points. Its car improves over the off-season.',
+  'CONSTRUCTEURS': 'CONSTRUCTORS', 'Constructeurs': 'Constructors',
+  'Ton écurie privée ne court pas pour le titre des constructeurs.': 'Your private team does not race for the constructors\' title.',
+  'Deux pilotes par écurie : leurs points s\'additionnent. Le titre des constructeurs fait progresser l\'écurie pendant l\'intersaison.': 'Two drivers per team: their points add up. The constructors\' title helps the team improve over the off-season.',
+  'Écuries': 'Teams', '{n} écuries de deux voitures, à la même livrée. Toi, tu cours pour ton compte.': '{n} teams of two cars in the same livery. You race for yourself.',
+  'Sous contrat avec {t} : en course, ta voiture prend les couleurs de l\'écurie, les mêmes que ton coéquipier (ton motif, ton numéro et ton casque restent).': 'Under contract with {t}: in races, your car takes the team colours, the same as your teammate (your pattern, number and helmet stay).',
+  'Duel avec {n}': 'Duel with {n}', 'Duel de la saison': 'Season duel', 'courses {a}-{b} · qualifs {c}-{d}': 'races {a}-{b} · qualifying {c}-{d}',
+  '{n}, ton coéquipier, vient de te passer. Reprends-lui la place !': '{n}, your teammate, just passed you. Take the place back!',
+  'Ton coéquipier {n} est passé devant. L\'écurie regarde le duel.': 'Your teammate {n} is ahead now. The team is watching the duel.',
+  'Tu passes {n}, ton coéquipier. Bien joué !': 'You pass {n}, your teammate. Well done!',
+  'Devant {n} ! Le duel interne est pour toi pour l\'instant.': 'Ahead of {n}! The team duel is yours for now.'
+});
+/* audit 8 (lot B) : aide de stabilité, falaise d'usure des pneus */
+Object.assign(I18N.en, {
+  'Aide de stabilité': 'Stability assist',
+  'Moyenne : la voiture décroche moins tôt et le gaz est réduit en glissade · Complète : le tête-à-queue devient rare · Sans : la voiture glisse quand on lui en demande trop · Sans effet en drift, sur terre et en rallycross': 'Medium: the car lets go later and the throttle is eased in a slide · Full: spins become rare · Off: the car slides when you ask too much of it · No effect in drift, on dirt or in rallycross',
+  'Sans': 'Off',
+  'Complète': 'Full',
+  'Pneus à {w} % : la falaise arrive dans {n} tour(s), ensuite ils lâchent.': 'Tyres at {w}%: the cliff is {n} lap(s) away, then they let go.',
+  'Les pneus approchent de la falaise ({w} %) : encore {n} tour(s) de bon.': 'Tyres are nearing the cliff ({w}%): {n} good lap(s) left.',
+  'Les pneus sont passés de la falaise : tu perds du temps à chaque tour. Rentre dès que possible.': 'The tyres are past the cliff: you are losing time every lap. Box as soon as you can.',
+  'Ils ont passé la falaise : rentre vite.': 'They are past the cliff: box soon.',
+  'La falaise approche : il faut s\'arrêter bientôt.': 'The cliff is coming: you need to pit soon.'
+});
+/* audit 8 (lot J) : intersaison en cinq écrans, générations de voitures, argent du pilote */
+Object.assign(I18N.en, {
+  'Génération {n} · {g}': 'Generation {n} · {g}', 'Génération': 'Generation',
+  'Ailerons fins': 'Slim wings', 'La voiture d\'origine de la catégorie.': 'The original car of the category.',
+  'Effet de sol': 'Ground effect', 'Plus large et plus basse : beaucoup plus d\'appui, moins gênée dans le sillage de la voiture de devant, un peu moins rapide en ligne droite.': 'Wider and lower: much more downforce, less bothered by the wake of the car ahead, a little slower on the straights.',
+  'Hybride légère': 'Light hybrid', 'Plus de puissance électrique et moins d\'appui : la vitesse de pointe revient, les virages se méritent.': 'More electric power and less downforce: top speed is back, corners must be earned.',
+  'Première électrique': 'First electric', 'Batterie de puissance': 'Power battery', 'Plus de puissance, moins de poids : la voiture accélère beaucoup plus fort.': 'More power, less weight: the car accelerates much harder.',
+  'Nez effilé': 'Needle nose', 'Encore plus légère, avec un nez long et fin qui donne un peu plus d\'appui.': 'Even lighter, with a long, thin nose that adds a little downforce.',
+  'Monoplace d\'origine': 'Original single-seater', 'Châssis carbone': 'Carbon chassis', 'Plus légère et plus rigide : plus d\'adhérence, des freinages plus courts.': 'Lighter and stiffer: more grip, shorter braking.',
+  'Aéro simplifiée': 'Simplified aero', 'Moins d\'appui pour suivre de près : l\'aspiration compte davantage, un peu moins d\'adhérence.': 'Less downforce to follow closely: the draft matters more, a little less grip.',
+  'Voiture d\'origine': 'Original car', 'Châssis commun': 'Common chassis', 'Plus carrée et plus stable : un châssis commun à tout le plateau, des pneus qui durent plus longtemps.': 'Boxier and more stable: one chassis for the whole field, tyres that last longer.',
+  'Moteur bridé': 'Restricted engine', 'Moins de puissance et plus d\'aspiration : des pelotons encore plus serrés.': 'Less power and more draft: even tighter packs.',
+  'Balance d\'origine': 'Original balance', 'Nouvelle balance de performance': 'New balance of performance', 'Les voitures sont rééquilibrées : plus d\'appui et une silhouette plus basse.': 'The cars are rebalanced: more downforce and a lower shape.',
+  'Silhouette longue': 'Long tail', 'Plus longue et plus fine : plus rapide en ligne droite, plus douce avec les pneus.': 'Longer and slimmer: faster on the straights, gentler on the tyres.',
+  'Carrosserie haute': 'High body', 'Des panneaux latéraux plus hauts : plus d\'appui sur la terre, un peu moins de vitesse.': 'Taller side panels: more downforce on dirt, a little less speed.',
+  'Moteur scellé': 'Sealed engine', 'Un moteur scellé, le même pour tous : moins de puissance, des écarts plus faibles, des pneus qui durent.': 'A sealed engine, the same for everyone: less power, smaller gaps, tyres that last.',
+  'Grand angle': 'Wide angle', 'Une direction à grand angle et un turbo plus gros : la voiture accélère plus fort et use davantage ses pneus.': 'Wide-angle steering and a bigger turbo: the car accelerates harder and wears its tyres more.',
+  'Châssis allégé': 'Light chassis', 'Plus légère et plus courte : plus vive, un peu moins rapide en bout de ligne droite.': 'Lighter and shorter: livelier, a little slower at the end of the straights.',
+  'Kart d\'origine': 'Original kart', 'Le kart d\'origine de la catégorie.': 'The original kart of the category.',
+  'Châssis rigide': 'Stiff chassis', 'Un châssis plus rigide : plus d\'adhérence, mais les pneus s\'usent plus vite.': 'A stiffer chassis: more grip, but the tyres wear faster.',
+  'Moteur à boîte': 'Gearbox engine', 'Plus de puissance et une boîte de vitesses : plus rapide, un peu plus lourd.': 'More power and a gearbox: faster, a little heavier.',
+  'Fédération': 'Federation', 'Nouvelle génération : {g}': 'New generation: {g}',
+  '{d} Toutes les écuries repartent d\'une feuille presque blanche : ta voiture garde {k} % de son développement.': '{d} Every team starts again from an almost blank sheet: your car keeps {k}% of its development.',
+  'Nouvelle génération annoncée : {g}': 'New generation announced: {g}',
+  'Elle arrive la saison prochaine. {d} Ton écurie peut consacrer une part de son travail à la préparer (développement).': 'It arrives next season. {d} Your team can spend part of its work preparing it (development).',
+  'Bilan sportif': 'Results', 'Finances': 'Finances', 'Contrats': 'Contracts', 'Ce qui change': 'What changes', 'Pré-saison': 'Pre-season',
+  'SUIVANT': 'NEXT', 'SUIVANT ›': 'NEXT ›', '‹ RETOUR': '‹ BACK', 'COMMENCER LA SAISON {n}': 'START SEASON {n}',
+  '{n} pts': '{n} pts', 'Victoires · podiums · pôles': 'Wins · podiums · poles', 'Ton écurie chez les constructeurs': 'Your team in the constructors\' standings',
+  'Duel avec {m}': 'Duel with {m}', 'ton coéquipier': 'your team-mate', 'qualifs {a}–{b} · courses {c}–{d}': 'qualifying {a}–{b} · races {c}–{d}',
+  'Objectif de l\'écurie': 'Team objective', 'Statut': 'Status', '1er pilote': 'lead driver', '2e pilote': 'second driver', 'TA SAISON': 'YOUR SEASON',
+  'BILAN FINANCIER': 'FINANCIAL REVIEW', 'Saison {s} · ce que tu as gagné, ce que tu as dépensé': 'Season {s} · what you earned, what you spent',
+  'RECETTES': 'INCOME', 'Gains en course': 'Race earnings', 'Sponsors': 'Sponsors', 'Primes de fin de saison': 'End-of-season bonuses',
+  'classement {a} · objectif du sponsor {b} · promotion {c}': 'standings {a} · sponsor objective {b} · promotion {c}', 'Total des recettes': 'Total income',
+  'DÉPENSES': 'SPENDING', 'Garage de ton écurie': 'Your team\'s garage', 'Préparateur et simulateur': 'Trainer and simulator', 'Volant payant': 'Paid seat', 'Frais de course': 'Race costs',
+  'Aucune dépense cette saison.': 'No spending this season.', 'Total des dépenses': 'Total spending', 'SOLDE': 'BALANCE', 'Au début de la saison': 'At the start of the season', 'À la fin': 'At the end', 'Différence': 'Difference',
+  'Saison {s} : {a} de recettes, {b} de dépenses.': 'Season {s}: {a} income, {b} spending.', 'Première saison comptée : la comparaison viendra l\'an prochain.': 'First season on record: the comparison comes next year.',
+  'PRIMES DE FIN DE SAISON': 'END-OF-SEASON BONUSES', 'À QUOI SERT TON ARGENT': 'WHAT YOUR MONEY IS FOR',
+  'Le garage de ton écurie : la voiture garde {k} % de ses améliorations d\'une saison à l\'autre (moins lors d\'une nouvelle génération), et elles restent à l\'écurie si tu pars.': 'Your team\'s garage: the car keeps {k}% of its upgrades from one season to the next (less with a new generation), and they stay with the team if you leave.',
+  'Le préparateur et le simulateur : de l\'expérience dans la compétence de ton choix (garage).': 'The trainer and the simulator: experience in the skill of your choice (garage).',
+  'Un agent : de meilleures offres et une offre de plus (garage).': 'An agent: better offers and one more offer (garage).',
+  'Un volant payant : une place dans une écurie plus forte, contre un apport (contrats).': 'A paid seat: a place in a stronger team, for a contribution (contracts).',
+  'CONTRATS': 'CONTRACTS', 'Les écuries te font leurs offres : signe celle qui te plaît, ou garde ton contrat. Choisis ensuite le sponsor de ta saison. Tu retrouveras les offres dans ÉCURIE.': 'Teams make you their offers: sign the one you like, or keep your contract. Then pick your season sponsor. You will find the offers again under TEAM.',
+  'TON CONTRAT': 'YOUR CONTRACT', 'Catégorie au-dessus': 'Category above', 'Académie': 'Academy', 'Autre discipline': 'Other discipline', 'Renouvellement': 'Renewal', 'Offre de champion': 'Champion\'s offer', 'Par ton agent': 'Through your agent',
+  'Apport': 'Contribution', 'IL MANQUE {m}': '{m} SHORT',
+  'Pas d\'offre cette fois : ton contrat continue. Les écuries te contactent en fin de saison quand ton contrat se termine, quand elles sont déçues, ou quand tu brilles.': 'No offer this time: your contract goes on. Teams contact you at the end of a season when your contract ends, when they are disappointed, or when you shine.',
+  'SPONSOR DE LA SAISON': 'SEASON SPONSOR', 'prime {m}': 'bonus {m}', '{m} par course': '{m} per race', 'Aucun sponsor pour l\'instant.': 'No sponsor yet.', 'CHOISIS TON SPONSOR': 'PICK YOUR SPONSOR',
+  'Plus la prime est grosse, plus l\'objectif est difficile.': 'The bigger the bonus, the harder the objective.', 'Prime': 'Bonus', 'CHOISIR': 'PICK',
+  'CE QUI CHANGE': 'WHAT CHANGES', 'Saison {s} · {k}': 'Season {s} · {k}', 'Nouvelle génération': 'New generation', 'cette saison': 'this season',
+  'Toutes les écuries repartent presque de zéro : ta voiture garde {k} % de son développement. La hiérarchie est rebattue.': 'Every team starts almost from scratch: your car keeps {k}% of its development. The pecking order is reshuffled.',
+  'Dernière saison de cette génération': 'Last season of this generation', 'La saison prochaine : {g}. {d}': 'Next season: {g}. {d}',
+  'Part du travail de ton écurie consacrée à la prochaine voiture : moins de développement cette saison, plus d\'acquis gardé la suivante.': 'Share of your team\'s work spent on the next car: less development this season, more carried over to the next.',
+  'garde {k} %': 'keeps {k}%', 'Règlement stable': 'Stable rules', 'encore {n} saison(s)': '{n} more season(s)', 'Règlement': 'Rules', 'RÈGLEMENT': 'RULES',
+  'La nouvelle voiture garde {k} % du développement de l\'an dernier.': 'The new car keeps {k}% of last year\'s development.',
+  'Règlement stable : la nouvelle voiture garde {k} % du développement de l\'an dernier.': 'Stable rules: the new car keeps {k}% of last year\'s development.',
+  'TA VOITURE · SAISON {s}': 'YOUR CAR · SEASON {s}', 'La nouvelle voiture garde {k} % : {a} niveau(x) d\'améliorations et {b} niveau(x) de R&D en moins.': 'The new car keeps {k}%: {a} upgrade level(s) and {b} R&D level(s) fewer.',
+  'HIÉRARCHIE DES ÉCURIES': 'TEAM PECKING ORDER', 'Les écuries qui finissent mieux classées chez les constructeurs que leur voiture ne le laissait prévoir progressent.': 'Teams that finish higher in the constructors\' standings than their car suggested move up.',
+  '{o} prend sa retraite': '{o} retires', '{o} quitte la compétition': '{o} leaves the sport', '1 vict.': '1 win', 'La nouvelle voiture garde {k} % : aucun niveau perdu.': 'The new car keeps {k} %: no level lost.', '{a} ans · {t} titre(s)': '{a} years old · {t} title(s)', '{n} arrive dans le championnat.': '{n} joins the championship.', 'Pas de retraite cette saison : le même plateau repart.': 'No retirements this season: the same field goes again.',
+  'PRÉ-SAISON': 'PRE-SEASON', 'Saison {s} · {k} · {d}': 'Season {s} · {k} · {d}', 'TA VOITURE': 'YOUR CAR', 'Force de l\'écurie': 'Team strength', 'Place de la voiture': 'Car ranking', '{r} sur {n} écuries': '{r} of {n} teams',
+  'Nouvelle génération : tout le plateau découvre sa voiture, la hiérarchie peut changer dès la première course.': 'New generation: the whole field is discovering its car, the order can change from the very first race.',
+  'ESSAIS D\'HIVER': 'WINTER TESTING', 'Une journée d\'essais avant la première manche : l\'écurie y gagne des points de développement.': 'A day of testing before the first round: the team earns development points.',
+  'Essais faits': 'Testing done', '+{n} points': '+{n} points', 'FAIRE LES ESSAIS · +{n} POINTS': 'RUN THE TEST · +{n} POINTS', 'TES OBJECTIFS': 'YOUR OBJECTIVES', 'Rival': 'Rival',
+  'Tes offres t\'attendent dans ÉCURIE': 'Your offers are waiting under TEAM', 'Signé : {t}, {s}': 'Signed: {t}, {s}', 'Sponsor de la saison : {b}': 'Season sponsor: {b}', 'Essais d\'hiver : +{n} points de développement': 'Winter testing: +{n} development points',
+  'La voiture appartient à ton écurie : ses améliorations y restent si tu pars, et chaque saison la nouvelle voiture en garde {k} %. Ton argent sert aussi à toi :': 'The car belongs to your team: its upgrades stay there if you leave, and each season the new car keeps {k}% of them. Your money also works for you:',
+  'TON PILOTE': 'YOUR DRIVER', 'niv. {l}/{m}': 'lv. {l}/{m}', 'Préparateur physique et simulateur : chaque séance donne de l\'expérience dans la compétence choisie.': 'Fitness trainer and simulator: each session gives experience in the chosen skill.',
+  'Agent engagé pour la saison': 'Agent hired for the season', 'offres +15 %, une offre de plus': 'offers +15%, one more offer', 'offres +15 %, une offre de plus, ton nom circule': 'offers +15%, one more offer, your name gets around', 'ENGAGER': 'HIRE',
+  '{s} passe au niveau {l}': '{s} reaches level {l}', '{s} : +{n} XP': '{s}: +{n} XP', 'Agent engagé : il négociera tes offres de fin de saison': 'Agent hired: they will negotiate your end-of-season offers', 'rattrapage actif': 'catch-up active'
+});
+/* audit 8 (lot E) : pénalités en secondes partout, commissaires, décisions */
+Object.assign(I18N.en, {
+  'PASSAGE PAR LES STANDS': 'DRIVE-THROUGH', 'STOP-AND-GO': 'STOP-AND-GO', 'S&G': 'S&G',
+  'Pénalité ({w}) : stop-and-go de {s} s dans les 3 tours': 'Penalty ({w}): {s} s stop-and-go within 3 laps',
+  'Stop-and-go effectué': 'Stop-and-go served', 'Pénalité non effectuée : {s} s ajoutées à ton temps': 'Penalty not served: {s} s added to your time',
+  'collision provoquée': 'causing a collision', 'changement de ligne': 'changing line', 'adversaire tassé': 'forcing a driver off', 'freinage anormal': 'erratic braking',
+  'retour en piste dangereux': 'unsafe rejoin', 'perte de contrôle': 'loss of control', 'perte de contrôle sur {v}': 'lost control into {v}', 'dépassement hors de la piste': 'overtaking off the track', 'Sous la ligne jaune : rends la place à #{n}': 'Below the yellow line: give the place back to #{n}', 'Dépassement hors de la piste : rends la place à #{n}': 'Passed off the track: give the place back to #{n}', 'Passage par les stands : pas d\'arrêt, traverse la voie au limiteur': 'Drive-through: no stopping, cross the pit lane on the limiter', 'Entrée des stands manquée': 'Missed the pit entry', 'pénalité non effectuée': 'penalty not served', 'arrêt obligatoire non effectué': 'mandatory stop not made',
+  'tour joker oublié': 'joker lap missed', 'relais non fait': 'stint not handed over', 'contact dangereux': 'dangerous contact',
+  'retour en piste devant {v}': 'rejoined in front of {v}', 'coup de frein sans raison devant {v}': 'braked for no reason in front of {v}',
+  'choc à l\'arrière de {v}': 'hit the back of {v}', 'porte refermée sur {v}': 'closed the door on {v}', 'changement de ligne sur {v}': 'moved across into {v}',
+  'Incident noté avec #{n} : les commissaires regardent': 'Incident with #{n} noted: under investigation',
+  'Avertissement des commissaires : {d}': 'Warning from the stewards: {d}', 'Commissaires : {d}': 'Stewards: {d}', '{n} : {p} ({w})': '{n}: {p} ({w})',
+  'passage par les stands': 'drive-through', 'stop-and-go': 'stop-and-go', '{s} s de pénalité': '{s} s penalty', '{n} : avertissement des commissaires': '{n}: warning from the stewards',
+  'Commissaires : effet domino, pas de sanction': 'Stewards: chain reaction, no further action', 'Commissaires : accident de course, pas de sanction': 'Stewards: racing incident, no further action',
+  'Stop-and-go : {s} s sans intervention': 'Stop-and-go: {s} s, no work allowed', 'STOP-AND-GO : stands avant le tour {n}': 'STOP-AND-GO: pit before lap {n}',
+  'dont {s} s de pén.': 'incl. {s} s pen.', 'avertissement': 'warning', 'effet domino': 'chain reaction', 'pas de sanction': 'no further action', '{s} s': '{s} s',
+  'COMMISSAIRES': 'STEWARDS', 'Commissaires': 'Stewards', '1 pénalité': '1 penalty', '{n} pénalités': '{n} penalties',
+  'Stop-and-go ! Rentre dans les 3 tours : 10 secondes à l\'arrêt, sans intervention.': 'Stop-and-go! Box within 3 laps: 10 seconds stationary, no work.',
+  '{s} secondes de pénalité, ajoutées à ton temps à l\'arrivée.': '{s} second penalty, added to your time at the finish.'
+});

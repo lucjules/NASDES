@@ -61,7 +61,7 @@ const PitLayout = (() => {
   function apply(discId, n) {
     const d = Track.def, PT = CFG.pit, kind = kindFor(discId, d), K = PIT_KINDS[kind];
     n = clamp(Math.round(n || CFG.race.cars), 1, CFG.race.maxCars);
-    const seg0 = d.segs && d.segs[0], h = seg0 && seg0[0] === 'S' ? seg0[1] / 2 : 20, A = Track.apronLat;
+    const seg0 = d.segs && d.segs[0], h = seg0 && seg0[0] === 'S' ? Track.L / 2 : 20, A = Track.apronLat;          // lot C : la ligne droite construite (raccordements)
     const ck = d.id + '|' + (d.len || Track.total) + '|' + h;
     const lim = cache[ck] != null ? cache[ck] : (cache[ck] = roomIn(h));
     // en largeur : voie, boîtes, matériel (muret, chariots, tentes, garages), bâtiment

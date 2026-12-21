@@ -52,7 +52,7 @@ const Garage = (() => {
     /* couleurs de l'écurie, en carrière et sous contrat */
     const cr = G.mode === 'career' && G.career && G.career.started ? G.career : null, team = cr && cr.contractLeft > 0 && typeof TEAMS !== 'undefined' ? TEAMS[cr.team] : null;
     let b2 = body, a2 = acc;
-    if (team) { b2 = hexN(team.col); if (contrast(b2, a2) < 1.6) a2 = lum(b2) > 0.35 ? 0x161b2e : 0xf2f4f7; notes.push(T('Sous contrat avec {t} : en course, ta voiture prend la couleur de l\'écurie (ton motif, ton numéro et ton casque restent).', { t: T(team.name) })); }
+    if (team) { b2 = hexN(team.col); if (team.c2) a2 = hexN(team.c2); if (contrast(b2, a2) < 1.6) a2 = lum(b2) > 0.35 ? 0x161b2e : 0xf2f4f7; notes.push(T('Sous contrat avec {t} : en course, ta voiture prend les couleurs de l\'écurie, les mêmes que ton coéquipier (ton motif, ton numéro et ton casque restent).', { t: T(team.name) })); }          // audit 8 (lot A3) : livrée commune aux deux voitures
     /* numéro lisible : contraste avec la carrosserie et l'accent (le numéro peut être posé sur l'un ou l'autre) */
     const ncol = LIVERY.NUMCOL[P.ncol] != null ? LIVERY.NUMCOL[P.ncol] : 0xffffff, cmin = Math.min(contrast(ncol, b2), contrast(ncol, a2)), nout = P.nout | 0;
     const weak = cmin < 2 && nout !== 1;

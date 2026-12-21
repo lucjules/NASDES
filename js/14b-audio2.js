@@ -297,12 +297,13 @@ const Chatter = (() => {
     yellow: ['Drapeau jaune. Ralentis et reste en file.'], green: ['Drapeau vert, on repart !'],
     fuelLow: ['Carburant : {n} tours restants. Pense aux stands.'], fuelCrit: ['Réservoir presque vide ! Rentre aux stands maintenant !'],
     tyres: ['Les pneus sont usés ({n} %). Un arrêt serait bien.'], rain: ['La pluie arrive. Prudence dans les virages !'], rainHard: ['Piste très glissante. Reste fluide, pas de geste brusque.'], dry: ['La piste sèche. Tu peux attaquer à nouveau.'],
-    lastLap: ['Dernier tour ! Donne tout.'], lead: ['Tu prends la tête ! Garde le rythme.'], gain: ['Joli dépassement, tu es P{n}.', 'P{n} ! Continue comme ça.'],
+    lastLap: ['Dernier tour ! Donne tout.'], fastLap: ['Meilleur tour de la course : {t}. Superbe.', 'Tour le plus rapide en piste, {t}. Continue.'], lead: ['Tu prends la tête ! Garde le rythme.'], gain: ['Joli dépassement, tu es P{n}.', 'P{n} ! Continue comme ça.'],          // fastLap : audit 8, lot D
     dmg1: ['Voiture abîmée ({n} %). Ménage-la.'], dmg2: ['Gros dégâts ! Évite tout contact maintenant.'], crash: ['Ça va ? Réponds si tu m\'entends !'],
     pitIn: ['Entre aux stands, on t\'attend.'], pitOut: ['Bon arrêt. Sors proprement, attention au trafic.'],
     win: ['VICTOIRE ! Magnifique, bravo à toute l\'équipe !'], podium: ['Podium ! Superbe course.'], fin: ['Course terminée, P{n}. On analysera ça.'], out: ['Course terminée pour toi. On fera mieux la prochaine fois.'],
     rival: ['Ton rival {n} est juste {d} toi.'],
-    stage: ['Fin de la manche {n} : P{r}, +{p} points.'], penalty: ['Pénalité ! Passe par les stands dans les 3 tours.'], penSec: ['Pénalité de {s} secondes. On la purge au prochain arrêt, sinon elle s\'ajoute à ton temps.', '{s} secondes de pénalité. Garde de la marge sur celui de derrière.'], warn: ['Attention : la direction de course t\'a à l\'œil après ce contact.'],
+    mateBy: ['{n}, ton coéquipier, vient de te passer. Reprends-lui la place !', 'Ton coéquipier {n} est passé devant. L\'écurie regarde le duel.'], mateGone: ['Tu passes {n}, ton coéquipier. Bien joué !', 'Devant {n} ! Le duel interne est pour toi pour l\'instant.'],          // audit 8 (lot A3)
+    stage: ['Fin de la manche {n} : P{r}, +{p} points.'], penalty: ['Pénalité ! Passe par les stands dans les 3 tours.'], penSG: ['Stop-and-go ! Rentre dans les 3 tours : 10 secondes à l\'arrêt, sans intervention.'], penFin: ['{s} secondes de pénalité, ajoutées à ton temps à l\'arrivée.'], penSec: ['Pénalité de {s} secondes. On la purge au prochain arrêt, sinon elle s\'ajoute à ton temps.', '{s} secondes de pénalité. Garde de la marge sur celui de derrière.'], warn: ['Attention : la direction de course t\'a à l\'œil après ce contact.'],
     flat: ['Crevaison ! Rentre aux stands, doucement.'], heat: ['Le moteur chauffe ({n} °C) : sors de l\'aspiration pour le refroidir.'], engine: ['Le moteur a lâché… c\'est fini pour aujourd\'hui.'], flip: ['Tu as fait un tonneau ! Tu m\'entends ?'], parts: ['Tu as perdu une pièce : la voiture va manquer d\'appui.']
   };
   const CAST = {
@@ -317,7 +318,7 @@ const Chatter = (() => {
   const NAMES = ['Marc', 'Julie'];
   /* R3 · niveau de bavardage (option « chat » : 0 silencieux · 1 essentiel · 2 complet). Un message de niveau 2 ne passe qu'en « complet » ;
      en « silencieux », seules les réponses à tes questions (MFD, page Radio) passent. Clés absentes : niveau 2. */
-  const LEVEL = { go: 1, yellow: 1, green: 1, fuelLow: 1, fuelCrit: 1, lastLap: 1, dmg2: 1, crash: 1, penalty: 1, penSec: 1, warn: 1, flat: 1, engine: 1, flip: 1, win: 1, podium: 1, fin: 1, out: 1,
+  const LEVEL = { go: 1, yellow: 1, green: 1, fuelLow: 1, fuelCrit: 1, lastLap: 1, dmg2: 1, crash: 1, penalty: 1, penSec: 1, penSG: 1, penFin: 1, warn: 1, flat: 1, engine: 1, flip: 1, win: 1, podium: 1, fin: 1, out: 1,
     spotL: 1, spotR: 1, spotB: 1, spotIn: 1, spotOut: 1, spot3: 1, spotClear: 1, wreck: 1, blue: 1, pitWin: 1, boxNow: 1, tyreHot: 1 };
   /* R3 · file d'attente : une seule voix à la fois, un seul message par encadré (radio, commentateurs).
      post() met en file ; pump() (chaque image) affiche le suivant quand l'encadré et la voix sont libres.
@@ -408,6 +409,7 @@ const Chatter = (() => {
       if (L.id !== S.leadC) { S.leadC = L.id; S.leadT = S.t; }
       if (S.t - S.leadT >= 3 && L.id !== S.lead) { if (S.lead >= 0 && S.t > 25) { if (L === p) radio('lead', null, 2, { still: () => p.rank === 1 }); else cast('lead', { a: L.name }, null, 2); } S.lead = L.id; }
     }
+    if (R.fl && R.fl.c === p && R.fl.t !== S.flT && p.lapNo >= 3 && !p.finished) { S.flT = R.fl.t; radio('fastLap', { t: fmtTime(R.fl.t) }, 1, { ttl: 6 }); }          // audit 8 (lot D) : tu signes le meilleur tour de la course
     if (G.passes > S.passes) { if (S.t - S.passT > 40 && p.rank > 1) { const n = p.rank; radio('gain', { n }, 1, { ttl: 4, still: () => p.rank === n }); } S.passT = S.t; S.passes = G.passes; }
     // carburant, pneus, dégâts
     if (Phys.fuel && !p.out && RaceK.fuel > 0) {
@@ -437,7 +439,7 @@ const Chatter = (() => {
     else if (S.t - S.crashT > 10) { S.crashT = S.t; cast('crash', { a: ev.a.name }, null, 2); }
   }
   function stage(G, k, win, pts) { const r = G.order.filter((c) => !c.out).indexOf(G.player) + 1; radio('stage', { n: k + 1, r, p: pts }, 3); if (win) cast('stage', { a: win === G.player ? T('Toi') : win.name, n: k + 1 }, null, 3); }
-  function penalty(G, car, why, sec) { radio(why === 'warn' ? 'warn' : sec ? 'penSec' : 'penalty', sec ? { s: sec } : null, 3); }          // sec (lot 9) : pénalité en secondes
+  function penalty(G, car, why, sec, k) { radio(why === 'warn' ? 'warn' : k === 'sg' ? 'penSG' : sec ? (k === 'f' ? 'penFin' : 'penSec') : 'penalty', sec ? { s: sec } : null, 3); }          // sec (lot 9) : pénalité en secondes ; k (audit 8, lot E) : 'f' ajoutée au temps, 'sg' stop-and-go
   function mech(G, car, kind) {               // panne ou accident spectaculaire
     if (!S) return; const me = car === G.player;
     if (me) radio(kind === 'flat' ? 'flat' : kind === 'engine' ? 'engine' : 'flip', null, 3);

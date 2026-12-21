@@ -13,12 +13,16 @@ const PHYS_MODES = [
 const Phys = Object.assign({ mode: 0 }, PHYS_MODES[0]);           // paramètres actifs (fixés par Game.applyOptions)
 function setPhysMode(m) { m = m === 1 || m === 2 ? m : 0; Object.assign(Phys, PHYS_MODES[m], { mode: m }); }
 
-/* gommes : adhérence, usure, perte d'adhérence sur piste mouillée (wet), facteur sur piste sèche (dry), température optimale (°C), prix du train */
+/* gommes : adhérence, usure, perte d'adhérence sur piste mouillée (wet), facteur sur piste sèche (dry), température optimale (°C), prix du train
+   audit 8 (lot B) : écart d'adhérence plus net (tendres +6 %, dures −4 % ; avant +4 % et −3 %), durées de vie 1 : 1,6 : 2,3 (avant 1 : 1,4 : 1,9) ;
+   chauffe propre à la gomme : tm, masse thermique (les tendres sont chaudes en un tour, les dures en deux ou trois) ; hk, chaleur produite ;
+   cw / hw, largeur de la fenêtre (°C) côté froid / côté chaud : les tendres en sortent vite quand on les fait glisser. Température idéale
+   (topt) : là où la gomme se tient en roulant proprement (avant : 88 / 95 / 102 °C, quand toutes montaient à 106-115 °C en Simulation) */
 const COMP = [
-  { id: 'soft', name: 'Tendres', letter: 'T', grip: 1.04, wear: 1.4, wet: 0.36, dry: 1, topt: 88, price: 180, col: '#ff5a5a' },
-  { id: 'med', name: 'Moyennes', letter: 'M', grip: 1, wear: 1, wet: 0.36, dry: 1, topt: 95, price: 80, col: '#ffd23f' },
-  { id: 'hard', name: 'Dures', letter: 'D', grip: 0.97, wear: 0.72, wet: 0.36, dry: 1, topt: 102, price: 0, col: '#f2f4f7' },
-  { id: 'rain', name: 'Pluie', letter: 'P', grip: 0.95, wear: 1.2, wet: 0.03, dry: 0.86, topt: 78, price: 140, col: '#4db5ff' }
+  { id: 'soft', name: 'Tendres', letter: 'T', grip: 1.06, wear: 1.6, wet: 0.36, dry: 1, topt: 101, tm: 0.7, hk: 1.03, cw: 24, hw: 18, price: 180, col: '#ff5a5a' },
+  { id: 'med', name: 'Moyennes', letter: 'M', grip: 1, wear: 1, wet: 0.36, dry: 1, topt: 101, tm: 1, hk: 1, cw: 28, hw: 24, price: 80, col: '#ffd23f' },
+  { id: 'hard', name: 'Dures', letter: 'D', grip: 0.96, wear: 0.7, wet: 0.36, dry: 1, topt: 101, tm: 1.4, hk: 0.96, cw: 32, hw: 32, price: 0, col: '#f2f4f7' },
+  { id: 'rain', name: 'Pluie', letter: 'P', grip: 0.95, wear: 1.2, wet: 0.03, dry: 0.86, topt: 78, tm: 0.8, hk: 1, cw: 30, hw: 24, price: 140, col: '#4db5ff' }
 ];
 /* carburant : réservoir (L), consommation à plein gaz et pleine vitesse (L/s), masse du litre (kg), durée de remplissage (s/L), prix du litre */
 const FUEL = { tank: 90, rate: 0.42, kg: 0.74, pitSec: 0.12, price: 3 };
@@ -44,11 +48,14 @@ const SETUP_PRESETS = [
 ];
 const setupDefaults = () => ({ df: 0, press: 0, camber: 0, bal: 0, stiff: 0, bias: 0, gear: 0, comp: 1, fuel: 10 });     // comp : gommes de départ · fuel : carburant au départ en dixièmes de réservoir
 
-/* température des pneus (simulation) : le grip est maximal dans la fenêtre optimale de la gomme */
+/* température des pneus (simulation) : le grip est maximal dans la fenêtre optimale de la gomme (lot B : fenêtre propre à la gomme ; avant 28 °C des deux côtés pour toutes) */
 function tireTempGrip(car) {
-  const C = COMP[car.comp | 0], d = (car.tt - C.topt) / 28;
-  return 1 - 0.075 * Math.min(d * d, 2.2);
+  const C = COMP[car.comp | 0] || COMP[1], d = car.tt - C.topt, x = d / (d < 0 ? C.cw : C.hw);
+  return 1 - 0.075 * Math.min(x * x, 2.2);
 }
+/* usure → adhérence (audit 8, lot B) : la gomme reste bonne longtemps (−4 % à 70 % d'usure), puis chute d'un coup, la falaise (−16 % de plus
+   entre 70 et 100 % : à 100 %, la même adhérence qu'avant). Avant : 1 − 0,22 × usure^1,2, une pente régulière sans falaise (seul le mode Réaliste en ajoutait une, 15zr-physique2.js) */
+function tireWearGrip(w) { const K = CFG.tire; return 1 - K.gripLoss * w - K.cliffLoss * smooth01((w - K.cliff) / (1 - K.cliff)); }
 
 /* météo de la course en cours : pluie (intensité, humidité de la piste), vent, températures */
 const Weather = {

@@ -29,7 +29,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:var(--ui
 #tower .row small{font-size:10px;flex:none}
 #tower .row .d{width:20px;font-size:9px;text-align:center}#tower .row .d.up{color:#38e07b}#tower .row .d.dn{color:#ff6b6b}
 #tower .row .n{width:16px;text-align:right;opacity:.6}
-#tower .row .y{width:22px;text-align:left;font-weight:900}#tower .row .y sub{font-size:8px;vertical-align:baseline;opacity:.8;margin-left:1px}
+#tower .row .y{width:22px;text-align:left;font-weight:900;position:relative}#tower .row .y u{position:absolute;left:0;bottom:0;height:2px;border-radius:1px;background:currentColor;opacity:.7}#tower .row .y u.cl{background:#ff4d4d;opacity:1}#tower .row .y sub{font-size:8px;vertical-align:baseline;opacity:.8;margin-left:1px}
 #tower .row .s{width:9px;text-align:center;opacity:.7}
 #tower .row .x{min-width:12px;font-size:9px;letter-spacing:.04em;text-align:center}
 #tower .row .x.pit{background:#2a6fdb;border-radius:3px;padding:0 3px}#tower .row .x.pen{color:#ffd23f}#tower .row .x.fl{color:#c77dff}#tower .row .x.ab{opacity:.8}
@@ -46,6 +46,17 @@ body.touch #tower .row .d,body.touch #tower .row .n,body.touch #tower .row .y,bo
 #lapBox{text-align:right;font-variant-numeric:tabular-nums}
 #mode{font-size:11px;letter-spacing:.12em;opacity:.75}
 #mode.yel{color:#ffd23f;opacity:1;font-weight:900}
+/* audit 8 : portique des feux de départ (5 colonnes de 2 feux), rouge pendant la procédure, vert au drapeau vert d'un départ lancé */
+#lights{position:fixed;top:14%;left:50%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+#lights.on{display:flex}
+#lights .pods{display:flex;gap:clamp(6px,1.4vmin,14px);padding:clamp(6px,1.2vmin,12px);background:#0b0d14;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.5),inset 0 0 0 2px #1d2232}
+#lights i{display:flex;flex-direction:column;gap:clamp(4px,.9vmin,8px);padding:clamp(4px,.8vmin,7px);background:#151a26;border-radius:8px}
+#lights i::before,#lights i::after{content:'';width:clamp(18px,4.6vmin,40px);height:clamp(18px,4.6vmin,40px);border-radius:50%;background:#2a0d0d;box-shadow:inset 0 0 0 2px rgba(0,0,0,.45)}
+#lights i.lit::before,#lights i.lit::after{background:radial-gradient(circle at 40% 35%,#ffb0a8,#ff2a1f 45%,#a10c06);box-shadow:0 0 18px 4px rgba(255,42,31,.65)}
+#lights.go i::before,#lights.go i::after{background:radial-gradient(circle at 40% 35%,#c8ffd8,#31e36b 45%,#0c8a35);box-shadow:0 0 18px 4px rgba(49,227,107,.6)}
+#lights b{font-weight:700;font-size:clamp(12px,2.2vmin,17px);color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.85);max-width:90vw;text-align:center}
+#lights.go b,#lights.out b{display:none}
+body.inmenu #lights,body.replay #lights,body.photo #lights,body.layedit #lights{display:none!important}
 #flagFrame{position:fixed;top:0;left:0;right:0;bottom:0;border:6px solid #ffd23f;pointer-events:none;opacity:0;transition:opacity .3s}
 #flagFrame.on{opacity:.85;animation:blink 1.3s infinite}
 @keyframes blink{50%{opacity:.3}}
@@ -53,6 +64,28 @@ body.touch #tower .row .d,body.touch #tower .row .n,body.touch #tower .row .y,bo
 #lapCur{font-size:clamp(18px,4.6vmin,28px)}
 #lapBox .sub{font-size:12px;opacity:.85;font-weight:600}
 #lapBox .sub b{font-weight:800}
+#lapBox .sub b.ob{color:#c77dff}
+/* audit 8 (lot D) : tes secteurs en course (violet = meilleur de la course, vert = ton meilleur, jaune = plus lent ; grisés = tour d'avant) */
+#lapSec{display:flex;justify-content:flex-end;gap:3px;margin:2px 0 3px}
+#lapSec i{font-style:normal;min-width:4.3em;padding:1px 4px;border-radius:4px;background:rgba(255,255,255,.1);font-size:11px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;opacity:.75}
+#lapSec i.ob,#lapSec i.pb,#lapSec i.sl{opacity:1;color:#fff}#lapSec i.ob{background:#8e3fd8}#lapSec i.pb{background:#1f9d55}#lapSec i.sl{background:#d9a514;color:#16181d}
+#lapSec i.od{opacity:.45;background:rgba(255,255,255,.08);color:inherit}#lapSec i.run{opacity:1;box-shadow:inset 0 -2px 0 #ffd23f}
+body.touch #lapSec i{min-width:3.6em;font-size:10px;padding:1px 2px}
+/* encart des chronos : meilleurs secteurs de la course, meilleur tour, tours idéaux */
+#chrono{font-size:11px;font-weight:700;padding:5px 9px;min-width:150px;font-variant-numeric:tabular-nums}
+#chrono .ch{font-size:9px;letter-spacing:.1em;opacity:.7;margin-bottom:2px;text-align:right}
+#chrono .cr{display:flex;align-items:center;gap:6px;line-height:16px}
+#chrono .cr u{text-decoration:none;opacity:.7;width:2.6em;font-size:10px}#chrono .cr.id u{width:auto;flex:none}
+#chrono .cr em{font-style:normal;flex:1;text-align:right}#chrono .cr em.ob{color:#c77dff}
+#chrono .cr span{min-width:2.6em;text-align:right;opacity:.9;letter-spacing:.04em}#chrono .cr span.me{color:#ffd23f}
+#chrono .cr.fl{border-top:1px solid rgba(255,255,255,.15);margin-top:2px;padding-top:2px}#chrono .cr.id{opacity:.8;font-size:10px}
+@media (max-height:520px){#chrono{display:none!important}}
+body.lay-hud #chrono{display:block!important;z-index:81}
+/* tour de classement : colonne du dernier tour et des secteurs */
+#tower .row em.ob{color:#c77dff;opacity:1}#tower .row em.pb{color:#57d68d;opacity:1}
+#tower .row em.sc{display:flex;gap:2px;justify-content:flex-end;align-items:center}
+#tower .row em.sc s{display:block;width:9px;height:6px;border-radius:2px;background:rgba(255,255,255,.18)}
+#tower .row em.sc s.ob{background:#b55cff}#tower .row em.sc s.pb{background:#2fbf6a}#tower .row em.sc s.sl{background:#e6b422}#tower .row em.sc s.od{opacity:.35}
 #pitLine{margin-top:4px;font-size:11px;font-weight:800;letter-spacing:.06em;color:#ffd23f;min-height:13px;text-transform:uppercase}
 #pitBar{height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin-top:3px;overflow:hidden;display:none}
 #pitBar i{display:block;height:100%;width:0;background:#38e07b}
@@ -66,6 +99,11 @@ body.debug #fps,body.showfps #fps{display:block}
 #banner.blue{color:#4da3ff}#banner.lights{font-style:normal;letter-spacing:.12em;font-size:clamp(40px,11vmin,96px)}          /* OVALIA 3 : drapeau bleu, feux de départ */
 #drsTag{position:fixed;left:50%;bottom:calc(118px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font:800 15px/1 'Barlow Condensed',sans-serif;letter-spacing:.08em;padding:5px 10px;border-radius:6px;background:rgba(11,16,32,.75);color:#7a8399;border:1px solid #25304f;pointer-events:none;z-index:5}
 #drsTag.on{color:#0b1020;background:#38e07b;border-color:#38e07b}#drsTag.ok{color:#38e07b;border-color:#38e07b}
+/* audit 8 (lot D) : grisé = fermé pour l'instant ; contour vert qui pulse = autorisé, appuie ; push-to-pass actif en orange */
+#drsTag.off{opacity:.4}#drsTag.ok.go{animation:drsGo .45s ease-in-out infinite alternate}
+@keyframes drsGo{from{box-shadow:0 0 0 0 rgba(56,224,123,0)}to{box-shadow:0 0 0 4px rgba(56,224,123,.5)}}
+@media (prefers-reduced-motion:reduce){#drsTag.ok.go{animation:none;background:rgba(56,224,123,.25)}}
+body.touch #drsTag{pointer-events:auto;cursor:pointer;padding:7px 12px}
 body.replay #drsTag,body.photo #drsTag{display:none}
 #results,#garage,#settings,#howto,#hub,#newc,#season,#calib,#slots,#setup,#panel,#story{position:fixed;top:0;left:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,18,.72);padding:16px}
 #results.on,#garage.on,#settings.on,#howto.on,#hub.on,#newc.on,#season.on,#calib.on,#slots.on,#setup.on,#panel.on,#story.on{display:flex}
@@ -307,6 +345,16 @@ body.calib #touch{visibility:visible!important}
 .rpBar{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
 .rpBar .btn{margin:0;min-width:44px}
 .rpBar input[type=range]{flex:1 1 160px;max-width:520px;accent-color:var(--accent)}
+/* ralenti : repères des temps forts sous la barre de lecture (repris du lot 13) ; le curseur du range fait ~16 px, d'où les 8 px de chaque côté */
+#rpTrack{position:relative;flex:1 1 160px;max-width:520px;display:flex;align-items:center}
+#rpTrack input[type=range]{flex:1 1 auto;max-width:none;width:100%}
+#rpMarks{position:absolute;left:8px;right:8px;bottom:-7px;height:9px;pointer-events:none}
+#rpMarks i{position:absolute;top:0;width:5px;height:9px;margin-left:-2.5px;border-radius:2px;background:#ffd23f;pointer-events:auto;cursor:pointer;box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+#rpMarks i.k-crash,#rpMarks i.k-contact{background:#ff5a4f}
+#rpMarks i.k-pass{background:#58b4ff}
+#rpMarks i.k-record,#rpMarks i.k-fl{background:#c08bff}
+#rpMarks i.k-close,#rpMarks i.k-start{background:#5fe08a}
+#rpMarks i.cur{height:13px;top:-2px;box-shadow:0 0 0 2px #fff}
 body.replay #hud,body.replay #touch,body.replay #flagFrame,body.replay #banner,body.replay #cash,body.replay #help,body.replay #assistTag,body.replay #warn,body.replay #results,body.replay #pause,body.replay #mirror,body.replay #toast,
 body.photo #hud,body.photo #touch,body.photo #flagFrame,body.photo #banner,body.photo #cash,body.photo #help,body.photo #assistTag,body.photo #warn,body.photo #results,body.photo #pause,body.photo #mirror,body.photo #toast{display:none!important}
 body.photo #replay{display:none}
@@ -355,7 +403,7 @@ body.replay #speedfx,body.photo #speedfx{display:none}
 #qySec{display:flex;gap:3px}
 #qySec i{font-style:normal;min-width:5.2em;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.1);font-size:12px;text-align:center;font-variant-numeric:tabular-nums;opacity:.8}
 #qySec i.ob,#qySec i.pb,#qySec i.sl,#qySec i.bad{opacity:1;color:#fff}
-#qySec i.ob{background:#8e3fd8}#qySec i.pb{background:#1f9d55}#qySec i.sl{background:#c8343b}#qySec i.bad{background:#555b66;text-decoration:line-through}
+#qySec i.ob{background:#8e3fd8}#qySec i.pb{background:#1f9d55}#qySec i.sl{background:#d9a514;color:#16181d}#qySec i.bad{background:#555b66;text-decoration:line-through}
 #qySec i.run{opacity:1;box-shadow:inset 0 -3px 0 #ffd23f}
 #qyDelta{min-width:6.6em;text-align:center;font-variant-numeric:tabular-nums;font-size:13px}#qyDelta.g{color:#38e07b}#qyDelta.r{color:#ff6b6b}
 body.touch #qualy{top:calc(50px + env(safe-area-inset-top,0px));gap:6px;padding:4px 5px}          /* sous les boutons pause, caméra, plein écran */
@@ -454,7 +502,7 @@ body.touch #carMap{bottom:calc(46vh)}body.touch #carMap.withTy{left:128px}
 #standings .l{text-align:left}
 #standings td i{display:inline-block;width:.75em;height:.75em;border-radius:2px;margin-right:4px;vertical-align:-1px}
 #standings tr.me td{background:rgba(255,210,63,.25)}#standings tr.ab td{opacity:.45}
-#standings .up{color:#38e07b}#standings .dn{color:#ff6b6b}#standings .ob{color:#c77dff}#standings .pb{color:#38e07b}
+#standings .up{color:#38e07b}#standings .dn{color:#ff6b6b}#standings .ob{color:#c77dff}#standings .pb{color:#38e07b}#standings td.sl{color:#e6c34a}
 #standings .x.pit{color:#6fb6ff}#standings .x.pen{color:#ffd23f}
 #standings .sf{font-size:.8em;opacity:.55;padding-top:4px;text-align:center}
 body.touch #tyres{bottom:calc(46vh)}body.touch #relative{display:none!important}
@@ -1323,7 +1371,7 @@ body.resopen #tvg,body.resopen #tvPit,body.resopen #tvFlag,body.resopen #relativ
 #hlCap i{width:4px;height:16px;border-radius:2px;display:inline-block;vertical-align:-2px;margin-right:2px}#hlCap small{font-weight:800;opacity:.75;margin-right:2px}#hlCap em{font-style:normal;opacity:.7}#hlCap b{font-variant-numeric:tabular-nums}
 body:not(.replay) #hlCap,body.photo #hlCap{display:none!important}
 body.replay #navHints{display:none!important}          /* R10 : le rappel des commandes recouvrait la barre du replay */
-body.summary #rpSeek,body.summary #rpSpeed,body.irq #rpSeek,body.irq #rpSpeed,body.irq #rpPrev,body.irq #rpNext,body.irq #rpCam{display:none}
+body.summary #rpTrack,body.summary #rpSpeed,body.summary #rpMkPrev,body.summary #rpMkNext,body.irq #rpTrack,body.irq #rpSpeed,body.irq #rpMkPrev,body.irq #rpMkNext,body.irq #rpPrev,body.irq #rpNext,body.irq #rpCam{display:none}
 #hlAsk{position:fixed;right:max(14px,env(safe-area-inset-right));top:38%;z-index:25;display:none;align-items:center;gap:10px;padding:0 12px 0 0;color:#fff;font-size:14px;background:rgba(6,10,22,.9);border:1px solid rgba(255,210,63,.55);border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.4);cursor:pointer;animation:tvIn .3s ease-out}
 #hlAsk.on{display:flex}#hlAsk u{text-decoration:none;align-self:stretch;display:flex;align-items:center;padding:8px 10px;font:800 13px var(--fd);letter-spacing:.06em;background:#ff4d4f;color:#fff;border-radius:5px 0 0 5px}
 #hlAsk b{font:800 12px var(--fd);letter-spacing:.06em;color:#0b1020;background:var(--y,#ffd23f);padding:4px 8px;border-radius:4px}
@@ -1664,3 +1712,39 @@ svg.ti{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;str
 @media (prefers-reduced-motion:reduce){.ospot.hot{animation:none}}
 @media (max-height:500px){.ospot b{display:none}.ospot{padding:7px}}
 @media (max-width:700px){.ospot b{display:none}.ospot{padding:7px}.ofside{width:100%;margin-top:auto;flex:none;max-height:42%}.ofc{flex-direction:column}}
+/* audit 8 (lot A2) : concept de la voiture d'une écurie (qualités en vert, défaut en rouge) */
+.cpt{display:inline-flex;flex-wrap:wrap;gap:4px;font-size:11px;font-style:normal;vertical-align:middle}
+.cpt b{padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.1);font-weight:700}
+.cpt .cptp{color:#7dff9d;background:rgba(56,224,123,.14)}
+.cpt .cptm{color:#ff8a8a;background:rgba(255,90,90,.14)}
+.cptl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:3px 0}
+.cptl .cpt{justify-content:flex-end}
+.pcard .cptl>span{font-size:12px;font-weight:700}
+.pcard .cptl .cpt{flex-wrap:nowrap;font-size:10.5px}
+/* audit 8 (lot A3) : écuries à deux pilotes (pastille de livrée, noms des pilotes, classement des constructeurs) */
+.tsw{display:inline-block;width:12px;height:12px;border-radius:3px;border:2px solid;margin-right:6px;vertical-align:-2px}
+.cptl>.tdv,.pcard .cptl>.tdv{font-size:11px;font-weight:400;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cptl>.tdv b{font-weight:700;opacity:1}
+.st small.tdv{display:block;font-size:10.5px;opacity:.65;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#standings small.tmn{font-size:10px;font-weight:700;opacity:.85;margin-left:4px}
+#resGains .g.ok em{color:#7dff9d}
+
+/* audit 8 (lot J) : intersaison en cinq écrans */
+#seSteps{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 6px}#seSteps .chip{padding:5px 9px;font-size:11px}#seSteps .chip.off{opacity:.35;pointer-events:none}
+#season .pcard .row2.ok em{color:var(--ok,#2fbf71)}#season .pcard .row2.no em{color:var(--bad,#ff5a5a)}
+#season .pcard .row2.tot{border-top:1px solid rgba(255,255,255,.15);margin-top:2px;font-weight:900}
+#season .pcard .row2.me span{font-weight:900}#season small.up{color:var(--ok,#2fbf71)}#season small.dn{color:var(--bad,#ff5a5a)}
+#season .seh{margin:12px 0 6px;font-size:12px;letter-spacing:.1em;opacity:.8}#season .seh:first-child{margin-top:0}
+#season .seul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.45;opacity:.9}#season .seul li{margin-bottom:4px}
+#seBack,#seSkip{flex:0 0 auto}
+.pcard.pilc .pilp .row2{align-items:center}.pcard.pilc .chip{padding:3px 8px;font-size:11px;white-space:nowrap}.pcard.pilc .chip.off{opacity:.4}
+/* audit 8 (lot J) : à l'intersaison, une valeur longue passe à la ligne sans écraser son libellé */
+#season .pcard .row2{line-height:1.4;padding:3px 0;align-items:baseline}#season .pcard .row2>span{flex:none;white-space:nowrap;max-width:72%;overflow:hidden;text-overflow:ellipsis}#season .pcard .row2>em{flex:0 1 auto;text-align:right}
+/* audit 8 (lot E) : décisions des commissaires (résultats, proposition « REVOIR », repère du replay) */
+#resGains .stwl{display:flex;flex-direction:column;gap:3px;padding:8px 10px;margin:10px 0 0;border-left:4px solid #ffd23f;background:rgba(255,210,63,.07);border-radius:4px 8px 8px 4px}
+#resGains .stwl small{font:800 11px var(--fd,inherit);letter-spacing:.1em;color:#ffd23f}
+#resGains .hlr.k-steward b{color:#ffd23f}#resGains .hlr.k-steward:not([data-hl]){cursor:default}#resGains .hlr.k-steward.me span{opacity:1}
+#rpMarks i.k-steward{background:#ffd23f}
+#hlAsk.stw{border-color:rgba(255,210,63,.75);max-width:min(440px,calc(100vw - 28px))}#hlAsk.stw u{background:#ffd23f;color:#0b1020}
+#hlAsk.stw span{line-height:1.25;padding:6px 0}#hlAsk.stw span strong{color:#ffd23f}#hlAsk.stw span small{opacity:.85;font-size:12px}
+#resList .row em small.pn{display:block;font-size:10px;color:#ff7a7c;font-weight:700;line-height:1.1}

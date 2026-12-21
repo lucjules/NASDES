@@ -25,6 +25,18 @@ const Assist = (() => {
   function apply(car, raw, dt, out) {
     out.steer = raw.steer; out.thr = raw.thr; out.brk = raw.brk;
     act = Math.max(0, act - dt * 2.5);
+    help(car, raw, out);
+    if (car.esp) stab(car, out);
+    return out;
+  }
+  /* aide de stabilité (audit 8, lot B ; réglage « esp ») : en survirage, passé le seuil de l'aide (ESP_LV, 05-car.js), le gaz est réduit
+     (moyenne : jusqu'à −45 %, complète : −80 %) ; le plafond de rotation, lui, est dans stepCar */
+  function stab(car, out) {
+    const e = ESP_LV[car.esp]; if (!e || car.P.slide || Track.dirt || car.vf < 8 || car.w * car.vl >= 0) return;          // pas sur les séries qui glissent exprès (SLIDE_DISC)
+    const b = Math.atan2(Math.abs(car.vl), car.vf) * 57.3; if (b <= e[1]) return;
+    out.thr *= 1 - (car.esp === 2 ? 0.8 : 0.45) * smooth01((b - e[1]) / 4); act = Math.max(act, 0.6);
+  }
+  function help(car, raw, out) {
     const L = LV[level]; if (!L) { laneOn = false; return out; }
     const pj = car.pj, v = Math.hypot(car.vx, car.vz);
     if (car.out || car.pit || car.finished || car.surface !== 0 || v < 20 || Math.abs(car.vl) > 5.5 || Math.abs(pj.lat) > T.HW) { laneOn = false; return out; }   // pas d'aide à l'arrêt, hors piste, en glissade, aux stands

@@ -139,7 +139,7 @@ const Dev = (() => {
     let pr = c.rd.proj = (c.rd.proj || []).filter((p) => p && DEV_DEPTS[p.d]);
     /* usine à l'arrêt : l'écurie lance un projet dans le département prioritaire (comme la R&D d'avant), sinon dans le premier libre */
     if (!pr.length) { for (const d of [c.rd.focus].concat(P.depts)) if (start(c, d)) break; pr = c.rd.proj; }
-    const gain = Math.round(R.rdGain * ptsMul(c)); R.rdGain = gain; R.dev = [];
+    const gain = Math.round(R.rdGain * ptsMul(c) * (1 - (typeof Inter !== 'undefined' ? Inter.prep(c) : 0))); R.rdGain = gain; R.dev = [];          // audit 8 (lot J) : la part consacrée à la génération suivante
     const rs = pr.filter((p) => p.ph === 'r');
     if (!rs.length) c.rd.pts = Math.min(1e5, c.rd.pts + gain);          // aucun projet en recherche : les points attendent
     else { let pool = gain + c.rd.pts; c.rd.pts = 0; const share = pool / rs.length; for (const p of rs) p.pts += share; }
@@ -167,7 +167,7 @@ const Dev = (() => {
     if (!Array.isArray(c.tr)) return; let best = -1, bi = -1;
     for (let i = 0; i < c.tr.length; i++) {
       if (i === c.team || !TEAMS[i]) continue;
-      const g = P.rv * 0.0025 * (0.5 + TEAMS[i].base) * rng(); c.tr[i] = Math.min(0.97, c.tr[i] + g);
+      const g = P.rv * 0.0025 * (0.5 + TEAMS[i].base) * rng() * (typeof Inter !== 'undefined' && Inter.on(c) && Inter.left(c) === 1 ? 1 - Inter.aiPrep(c, i) : 1); c.tr[i] = Math.min(0.97, c.tr[i] + g);          // audit 8 (lot J) : en saison d'annonce, chaque écurie prépare aussi la suivante
       if (g > best) { best = g; bi = i; }
     }
     if (bi >= 0 && c.round % 3 === 1 && P.depts.length > 1) {
@@ -175,17 +175,20 @@ const Dev = (() => {
       mail(c, 'Rumeur du paddock', '{team} a apporté une évolution ({part}). Leur voiture semble plus rapide.', { team: TEAMS[bi].name, part: partName(c, d, lv) });
     }
   }
-  /* nouvelle saison : règlement de la fédération (selon la catégorie) */
-  function season(c) {
+  /* nouvelle saison : règlement de la fédération (selon la catégorie). gs : la saison vue par l'intersaison (13k-intersaison.js) ; en
+     carrière de pilote, les grands changements (pertes d'acquis, écarts resserrés) n'arrivent plus qu'avec une nouvelle génération,
+     annoncée une saison à l'avance (avant : tirés au sort chaque année, « aéro limitée » quatre fois en cinq saisons) ; les autres
+     années, seulement de petites règles (gel, plafond, balance) */
+  function season(c, gs) {
     const P = prof(c); if (!P) return null;
     for (const p of c.rd.proj || []) if (p.ph === 'f') p.f = Math.max(0, p.f);
-    if (!P.regs) { c.rd.reg = null; return null; }
-    const rng = mulberry32(((c.seed ^ (c.season * 104729 + 3)) >>> 0) || 1), L = DEV_REGS[P.regs], r = L[Math.floor(rng() * L.length)];
+    if (!P.regs || (gs && gs.kind === 'gen')) { c.rd.reg = null; if (gs && gs.kind === 'gen') c.rd.proj = []; return null; }
+    const rng = mulberry32(((c.seed ^ (c.season * 104729 + 3)) >>> 0) || 1), L0 = DEV_REGS[P.regs], L = gs ? L0.filter((x) => !x.fx) : L0, r = L[Math.floor(rng() * L.length)];
     c.rd.reg = { s: c.season, id: r.id };
     if (r.fx) for (const d in r.fx) c.rd[d] = Math.max(0, (c.rd[d] | 0) - Math.floor((c.rd[d] | 0) * r.fx[d] + 0.5));
     if (r.bop) { let bd = null; for (const d of P.depts) if (!bd || (c.rd[d] | 0) > (c.rd[bd] | 0)) bd = d; if (bd && c.rd[bd] > 0) c.rd[bd]--; }
     if (r.block) c.rd.proj = (c.rd.proj || []).filter((p) => p.d !== r.block);
-    if (r.tr && Array.isArray(c.tr)) c.tr = c.tr.map((x) => clamp(0.6 + (x - 0.6) * r.tr, 0.15, 0.97));
+    if (r.tr && Array.isArray(c.tr) && !gs) c.tr = c.tr.map((x) => clamp(0.6 + (x - 0.6) * r.tr, 0.15, 0.97));
     mail(c, 'Règlement {s} : {name}', r.desc, { s: c.season, name: r.name });
     return r;
   }
@@ -206,8 +209,5 @@ const Dev = (() => {
   return { prof, profId, on, partName, facLv, facPrice, ownFac, chance, need, fabOf, fabPrice, deptState, start, stop, bonus, race, season, buyFac, regOf, blocked, ptsMul, san };
 })();
 
-/* nouvelle saison : le règlement tombe juste après le passage à la saison suivante (Career.endSeason augmente c.season) */
-{
-  const es = Career.endSeason;
-  Career.endSeason = function (d) { const r = es.apply(this, arguments); try { const reg = Dev.season(d); if (reg && r) r.reg = reg.id; } catch (e) { /* le développement ne bloque jamais la fin de saison */ } return r; };
-}
+/* nouvelle saison : le règlement tombe juste après le passage à la saison suivante ; Career.endSeason appelle Dev.season (audit 8,
+   lot J : l'ancienne surcouche de Career.endSeason est retirée) */

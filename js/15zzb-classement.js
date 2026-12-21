@@ -4,6 +4,10 @@
    - tour de classement (#tower) : tous les pilotes, façon retransmission ; si la hauteur manque, le haut
      du classement reste affiché et le reste se resserre autour de toi (et de ton rival en carrière) ;
    - écart au leader ou intervalle avec la voiture de devant (touche G, bouton R3, clic sur l'en-tête) ;
+     audit 8 (lot D) : la même touche passe aussi au dernier tour (violet = meilleur tour de la course, vert = meilleur tour du pilote)
+     et aux secteurs (trois barrettes : violet, vert, jaune, comme à la télé ; grisées pour le tour d'avant) ;
+   - encart des chronos (#chrono) : meilleur temps de la course dans chaque secteur et son auteur, meilleur tour, tour idéal
+     (somme des meilleurs secteurs) et ton tour idéal ; tes secteurs colorés en direct sous ton chrono (#lapSec) ;
    - fenêtre relative (#relative) : 3 voitures devant, 3 derrière, dans l'ordre de la PISTE ;
    - classement plein écran (#standings) : Tab maintenu, bouton L3 maintenu, ou clic sur ⤢.
    Remplace l'ancien Game.drawTower (7 premiers + rival + toi) et sa surcouche de qualifications
@@ -40,7 +44,23 @@ const Classement = (() => {
     const d = a.dist - c.dist;
     return d >= L ? '+' + Math.floor(d / L) + ' ' + T('T') : '+' + Math.max(0, d / v).toFixed(1);
   }
-  const ivOn = (G) => G.profile.opt.twGap === 1 && !special(G);
+  /* colonne de la tour : 0 écart au leader, 1 intervalle, 2 dernier tour, 3 secteurs (audit 8, lot D) */
+  const colMode = (G) => (special(G) ? 0 : (G.profile.opt.twGap | 0) % 4);
+  const COL_HD = ['ÉCART AU LEADER', 'INTERVALLE', 'DERNIER TOUR', 'SECTEURS'];
+  /* dernier tour d'un pilote : violet si c'est le meilleur tour de la course, vert si c'est son meilleur */
+  function lastCell(G, c) {
+    const t = c.lastLap, fl = G.race.fl; if (!isFinite(t) || t <= 0) return '<em>—</em>';
+    return '<em class="' + (fl && fl.c === c && Math.abs(fl.t - t) < 1e-6 ? 'ob' : t <= c.bestLap + 1e-6 ? 'pb' : '') + '">' + t3(t) + '</em>';
+  }
+  /* secteurs d'un pilote : ceux du tour en cours en couleur, ceux du tour d'avant grisés */
+  function secCell(c) {
+    let h = '<em class="sc">';
+    for (let k = 0; k < 3; k++) {
+      const n = c.secLap ? c.secLap[k] : -1, cl = c.secCls ? c.secCls[k] : '';
+      h += '<s class="' + (n >= 0 && n === c.lapIdx ? cl : n >= 0 && n === c.lapIdx - 1 ? cl + ' od' : '') + '"></s>';
+    }
+    return h + '</em>';
+  }
 
   /* ---------- repères communs ---------- */
   function marks(G, o) {
@@ -57,8 +77,8 @@ const Classement = (() => {
     if (c.dsq) return ['ab', T('DSQ')];
     if (c.gone || c.out) return ['ab', T('ABD')];
     if (c.pit) return ['pit', T('STAND')];
-    if (c.pen) return ['pen', c.pen.serving ? T('PÉN.') : '⚠'];
-    if (c.penS > 0) return ['pen', '+' + c.penS + 's'];
+    if (c.pen) return ['pen', c.pen.serving ? T('PÉN.') : c.pen.k === 'sg' ? T('S&G') : '⚠'];          // passage par les stands ou stop-and-go à faire
+    { const ps = (c.penS || 0) + (c.penF || 0); if (ps > 0) return ['pen', '+' + ps + 's']; }          // audit 8 (lot E) : secondes à purger ou ajoutées à l'arrivée
     if (c === fl) return ['fl', '◷'];
     return ['', ''];
   }
@@ -89,15 +109,15 @@ const Classement = (() => {
   }
 
   /* ---------- tour de classement ---------- */
-  function row(G, o, i, M, iv, rv) {
+  function row(G, o, i, M, cm, rv) {
     const c = o[i], p = G.player, [sc, st] = status(c, M.fl), dd = c.grid ? c.grid - c.rank : 0;
     const cls = 'row' + (c === p ? ' me' : '') + (sc === 'ab' ? ' ab' : '') + (c === M.fl ? ' fl' : '') + (G.tvBattle && G.tvBattle.ids.includes(c.id) ? ' tvb' : '');          // R8 : la bagarre filmée
     const cp = COMP[c.comp] || COMP[1];
     return '<div class="' + cls + '"><b>' + c.rank + '</b>' +
       '<small class="d' + (dd > 0 ? ' up">▲' + dd : dd < 0 ? ' dn">▼' + (-dd) : '">') + '</small>' +
       '<i style="background:' + hex6(c.color) + '"></i><small class="n">' + c.num + '</small>' +
-      '<span>' + (c.id === rv ? '★ ' : '') + esc(c.tag) + '</span><em>' + (iv ? interval(G, o, i) : G.gapText(c)) + '</em>' +
-      (M.tyres ? '<small class="y" style="color:' + cp.col + '">' + letter(c) + '<sub>' + tyreAge(c) + '</sub></small><small class="s">' + (c.pitStops || '') + '</small>' : '') +
+      '<span>' + (c.id === rv ? '★ ' : '') + esc(c.tag) + '</span>' + (cm === 2 ? lastCell(G, c) : cm === 3 ? secCell(c) : '<em>' + (cm === 1 ? interval(G, o, i) : G.gapText(c)) + '</em>') +
+      (M.tyres ? '<small class="y" style="color:' + cp.col + '">' + letter(c) + '<sub>' + tyreAge(c) + '</sub><u' + ((c.tire || 0) > CFG.tire.cliff ? ' class="cl"' : '') + ' style="width:' + Math.round(20 * (1 - (c.tire || 0))) + 'px"></u></small><small class="s">' + (c.pitStops || '') + '</small>' : '') +          // audit 8 (lot B) : trait d'usure sous la gomme (vie restante), rouge passé la falaise
       '<small class="x ' + sc + '">' + st + '</small></div>';
   }
   /* qualifications, façon télé (Qualy.board, js/15zzy-qualifs.js) : la partie en cours (chrono, ligne d'élimination, tour lancé en cours ●,
@@ -121,11 +141,11 @@ const Classement = (() => {
     const R = G.race, el = $('tower'); if (!el) return;
     if (R.state === 'qualy' && G.qualy) { el.classList.add('nt'); put(el, qualyHtml(G, el)); return; }
     if (!R.gridSet && R.state !== 'menu') { for (const c of G.order) c.grid = c.rank; R.gridSet = true; }        // place de départ (après les qualifications, le cas échéant)
-    const o = G.order, n = o.length, p = G.player, rv = G.mode === 'career' && G.career ? G.career.rival : -1, iv = ivOn(G), M = marks(G, o);
+    const o = G.order, n = o.length, p = G.player, rv = G.mode === 'career' && G.career ? G.career.rival : -1, cm = colMode(G), M = marks(G, o);
     let max = rowsFit(G, el); if (G.profile.opt.tower === 1) max = Math.min(max, 8);
     const idx = pick(n, max, o.indexOf(p), rv >= 0 ? o.indexOf(G.cars[rv]) : -1);
-    let h = '<div class="hd" data-cl="gap"><span>' + (special(G) ? '' : T(iv ? 'INTERVALLE' : 'ÉCART AU LEADER')) + '</span><u data-cl="full" title="' + T('Classement complet (Tab)') + '">⤢</u></div>', prev = -1;
-    for (const i of idx) { if (i > prev + 1) h += '<div class="gap"></div>'; h += row(G, o, i, M, iv, rv); prev = i; }
+    let h = '<div class="hd" data-cl="gap"><span>' + (special(G) ? '' : T(COL_HD[cm])) + '</span><u data-cl="full" title="' + T('Classement complet (Tab)') + '">⤢</u></div>', prev = -1;
+    for (const i of idx) { if (i > prev + 1) h += '<div class="gap"></div>'; h += row(G, o, i, M, cm, rv); prev = i; }
     if (el.classList.contains('nt') === M.tyres) el.classList.toggle('nt', !M.tyres);
     put(el, h);
   }
@@ -153,7 +173,7 @@ const Classement = (() => {
     const o = G.order, p = G.player, R = G.race, M = marks(G, o), rv = G.mode === 'career' && G.career ? G.career.rival : -1, sp = special(G);
     const sb = [Infinity, Infinity, Infinity];
     for (const c of o) if (c.secBest) for (let k = 0; k < 3; k++) if (c.secBest[k] < sb[k]) sb[k] = c.secBest[k];
-    const sec = (c, k) => { const t = c.secLast ? c.secLast[k] : NaN; if (!isFinite(t)) return '<td>—</td>'; return '<td class="' + (t <= sb[k] ? 'ob' : t <= c.secBest[k] ? 'pb' : '') + '">' + t.toFixed(3) + '</td>'; };
+    const sec = (c, k) => { const t = c.secLast ? c.secLast[k] : NaN; if (!isFinite(t)) return '<td>—</td>'; return '<td class="' + (t <= sb[k] ? 'ob' : t <= c.secBest[k] ? 'pb' : 'sl') + '">' + t.toFixed(3) + '</td>'; };          // lot D : plus lent en jaune
     let h = '<div class="sh"><b>' + T('CLASSEMENT') + '</b><span>' + T('Tour {a}/{b}', { a: Math.min(R.laps, Math.max(1, p.lapNo || 1)), b: R.laps }) + '</span></div><table><thead><tr>' +
       ['P', '±', 'N°', 'Pilote', 'Tours', sp ? '' : 'Écart', sp ? '' : 'Intervalle', 'Meilleur tour', 'Dernier tour', 'S1', 'S2', 'S3', 'Gomme', 'Arrêts', 'État'].map((x, i) => '<th' + (i === 3 ? ' class="l"' : '') + '>' + (x ? T(x) : '') + '</th>').join('') + '</tr></thead><tbody>';
     for (let i = 0; i < o.length; i++) {
@@ -161,20 +181,20 @@ const Classement = (() => {
       h += '<tr class="' + (c === p ? 'me' : '') + (sc === 'ab' ? ' ab' : '') + '"><td><b>' + c.rank + '</b></td>' +
         '<td class="' + (dd > 0 ? 'up' : dd < 0 ? 'dn' : '') + '">' + (dd > 0 ? '▲' + dd : dd < 0 ? '▼' + (-dd) : '') + '</td>' +
         '<td><i style="background:' + hex6(c.color) + '"></i>' + c.num + '</td>' +
-        '<td class="l">' + (c.id === rv ? '★ ' : '') + esc(c.name) + '</td><td>' + lapsDone(G, c) + '</td>' +
+        '<td class="l">' + (c.id === rv ? '★ ' : '') + esc(c.name) + (Meta.team(c.tm) ? ' <small class="tmn" style="color:' + Meta.team(c.tm).col + '">' + esc(T(Meta.team(c.tm).name)) + '</small>' : '') + '</td><td>' + lapsDone(G, c) + '</td>' +          // audit 8 (lot A3) : l'écurie
         '<td>' + G.gapText(c) + '</td><td>' + (sp ? '' : i === 0 ? '' : interval(G, o, i)) + '</td>' +
         '<td' + (c === M.fl ? ' class="ob"' : '') + '>' + t3(c.bestLap) + '</td><td>' + t3(c.lastLap) + '</td>' +
         sec(c, 0) + sec(c, 1) + sec(c, 2) +
         '<td style="color:' + cp.col + '">' + letter(c) + ' <small>' + tyreAge(c) + '</small></td><td>' + (c.pitStops || 0) + '</td>' +
         '<td class="x ' + sc + '">' + (sc === 'fl' ? '' : st) + '</td></tr>';
     }
-    return h + '</tbody></table><div class="sf">' + T('Tab ou L3 maintenu · G ou R3 : écart au leader / intervalle') + '</div>';
+    return h + '</tbody></table><div class="sf">' + T('Tab ou L3 maintenu · G ou R3 : écart, intervalle, dernier tour, secteurs') + '</div>';
   }
   const inRace = (G) => { const R = G.race; return !!(G.player && R && R.state !== 'menu' && !G.paused && !(G.overlayOpen && G.overlayOpen())); };
   const wanted = (G) => (held || padHeld || pinned) && inRace(G);
   function setGap(G, v) {
-    const o = G.profile.opt; o.twGap = v == null ? 1 - (o.twGap | 0) : v; G.towerT = 9; fullT = 9;
-    if (G.toast) G.toast(T(o.twGap ? 'Classement : intervalle avec la voiture de devant' : 'Classement : écart au leader'), 1600);
+    const o = G.profile.opt; o.twGap = v == null ? ((o.twGap | 0) + 1) % 4 : v; G.towerT = 9; fullT = 9;
+    if (G.toast) G.toast(T(['Classement : écart au leader', 'Classement : intervalle avec la voiture de devant', 'Classement : dernier tour', 'Classement : secteurs du tour'][o.twGap]), 1600);
     if (G.persist) G.persist();
   }
   /* appelé à chaque image par Game.updateHud : manette (L3 maintenu, R3), plein écran rafraîchi 4 fois par seconde */
@@ -193,6 +213,42 @@ const Classement = (() => {
     fullT += dt; if (fullT >= 0.25) { fullT = 0; put(el, fullHtml(G)); }
   }
 
+  /* ---------- encart des chronos (audit 8, lot D) ---------- */
+  /* meilleur temps de la course dans chaque secteur (violet) et son auteur, meilleur tour, tour idéal (somme des meilleurs secteurs), ton tour idéal.
+     Affiché dès le premier secteur chronométré ; pas en qualifications (le bandeau du haut s'en charge), ni en derby ou en drift */
+  const chronoOn = (G) => { const R = G.race; return !!(G.profile.opt.chrono && G.player && (R.state === 'green' || R.state === 'finished') && !G.qualy && !special(G) && R.sb && R.sb[0]); };
+  function who(G, c) { return c === G.player ? '<span class="me">' + T('TOI') + '</span>' : '<span>' + esc(c.tag) + '</span>'; }
+  function chrono(G) {
+    const el = $('chrono'); if (!el) return;
+    const on = chronoOn(G); el.style.display = on ? 'block' : 'none'; if (!on) return;
+    const R = G.race, sb = R.sb, p = G.player, me = p.secBest || [];
+    let h = '<div class="ch">' + T('MEILLEURS SECTEURS') + '</div>', ideal = 0;
+    for (let k = 0; k < 3; k++) {
+      const b = sb[k]; ideal = b && ideal >= 0 ? ideal + b.t : -1;
+      h += '<div class="cr"><u>S' + (k + 1) + '</u><em class="ob">' + (b ? t3(b.t) : '—') + '</em>' + (b ? who(G, b.c) : '<span></span>') + '</div>';
+    }
+    const fl = R.fl, mi = isFinite(me[0]) && isFinite(me[1]) && isFinite(me[2]) ? me[0] + me[1] + me[2] : 0;
+    h += '<div class="cr fl"><u>' + T('TOUR') + '</u><em class="ob">' + (fl ? t3(fl.t) : '—') + '</em>' + (fl ? who(G, fl.c) : '<span></span>') + '</div>';
+    if (ideal > 0) h += '<div class="cr id"><u>' + T('IDÉAL') + '</u><em>' + t3(ideal) + '</em><span></span></div>';
+    if (mi > 0) h += '<div class="cr id"><u>' + T('TON IDÉAL') + '</u><em>' + t3(mi) + '</em><span>' + (ideal > 0 ? '+' + (mi - ideal).toFixed(3) : '') + '</span></div>';
+    put(el, h);
+  }
+  /* tes secteurs sous ton chrono : ceux du tour en cours en couleur (violet, vert, jaune), le secteur en cours souligné,
+     ceux qui restent avec le temps du tour d'avant, grisés ; 4 s après la ligne, le tour qui vient de finir reste affiché en entier */
+  function chips(G) {
+    const el = $('lapSec'); if (!el) return;
+    const R = G.race, p = G.player, on = !!(p && p.secLast && (R.state === 'green' || R.state === 'finished') && !G.qualy && !special(G) && G.curDisc && G.curDisc.scoring !== 'drift');
+    if (el._on !== on) { el._on = on; el.style.display = on ? '' : 'none'; } if (!on) return;
+    const L = Track.total, fin = !!p.finished && isFinite(p.finishDist);          // arrivée : le dernier tour reste affiché en couleur
+    const lap = fin ? Math.round(p.finishDist / L) - 1 : Math.floor(p.dist / L), cur = fin ? 3 : ((Math.floor(p.dist * 3 / L) % 3) + 3) % 3, fresh = !fin && cur === 0 && G.time - p.lapStart < 4;
+    for (let k = 0; k < 3; k++) {
+      const i = el.children[k], n = p.secLap ? p.secLap[k] : -1, v = p.secLast[k], show = isFinite(v) && n >= 0;
+      const thisLap = n === lap || (fresh && n === lap - 1), cls = !show ? (k === cur && R.state === 'green' && p.dist > 0 ? 'run' : '') : thisLap ? p.secCls[k] : (k === cur && R.state === 'green' ? 'run od' : 'od');
+      const txt = show ? v.toFixed(3) : 'S' + (k + 1);
+      if (i._t !== txt) { i._t = txt; i.textContent = txt; } if (i._c !== cls) { i._c = cls; i.className = cls; }
+    }
+  }
+
   /* ---------- clavier, souris ---------- */
   const typing = (e) => e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
   window.addEventListener('keydown', (e) => {
@@ -209,5 +265,5 @@ const Classement = (() => {
   }, true);
   document.addEventListener('pointerdown', (e) => { if (pinned && e.target && e.target.closest && e.target.closest('#standings')) pinned = false; });
 
-  return { tower, relative, tick, pick, interval, refit: () => { fitDirty = true; }, get full() { return wanted(Game); } };
+  return { tower, relative, tick, pick, interval, chrono, chips, refit: () => { fitDirty = true; }, get full() { return wanted(Game); } };
 })();

@@ -126,7 +126,7 @@ const Career2 = (() => {
     const rng = mulberry32((c.seed + c.season * 977) | 0), dv = C.divs[c.div], fansK = 1 + Math.min(1.5, c.fans / 40000);
     const out = [];
     for (let i = 0; i < 3; i++) {
-      const k = Career.pickContract(c, rng), per = Math.round((300 + 250 * i) * dv.pay * fansK / 10) * 10;
+      const k = Career.pickContract(c, rng), per = Math.round((300 + 250 * i) * dv.pay * fansK * ecoOf(c) / 10) * 10;          // audit 8 (lot J) : à l'échelle de la catégorie
       out.push({ id: k.id, brand: k.brand, target: k.target, reward: Math.round(k.reward * (1 + 0.25 * i) * fansK / 50) * 50, per, col: SP_COL[(rng() * SP_COL.length) | 0], risk: i });
     }
     c.sponsorOffers = out; return out;

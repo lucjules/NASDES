@@ -110,7 +110,7 @@ async function bancs(br) {
       for (const [k, name] of CH.filter((x) => (!arg('ch', '') || arg('ch', '').split(',').includes(x[0])) && !((x[0] === 'grip' || x[0] === 'accel') && /^(stock|kart):/.test(ct)))) {          // ovale à fond, karting toujours près de sa pointe : ces deux-là ne font rien gagner, rien à voir
         const [cat, track] = ct.split(':');
         await X.page.evaluate(setup, [cat, track, 0, 0, 4242]);
-        const r = await X.page.evaluate(judge, [70, { k, car: -1, at: 10 }, 99]), cc = r.car;
+        const r = await X.page.evaluate(judge, [k === 'accel' ? 130 : 70, { k, car: -1, at: 10 }, 99]), cc = r.car;          // accélération : vue sur les lignes droites seulement (2 min de triche, audit 8 lot E)
         const me = r.dsq.find((x) => x[0] === cc), others = r.dsq.filter((x) => x[0] !== cc), when = r.log.find((x) => x.g === cc && String(x.k).startsWith('dsq'));
         ok(!!me && !others.length, ct + ' · ' + name + ' : ' + (me ? 'disqualifié (' + me[1] + ', ' + (when ? Math.max(0, when.t - 9.5).toFixed(0) + ' s après' : '?') + ')' : 'PAS VU') + (others.length ? ' · À TORT : ' + JSON.stringify(others) : '') + (me && !arg('v', '') ? '' : ' ' + fx(r.cm) + ' [honnêtes ' + fx(r.mx) + '] log ' + JSON.stringify(r.log.filter((x) => x.g === cc).slice(0, 6))));
       }
@@ -292,11 +292,12 @@ async function horsLigne(br) {
       for (let i = 0; i < 120; i++) G.update(1 / 60);
       let back;
       if (k === 'fn') { const o = stepCar; stepCar = function (c, h) { return o(c, h); }; back = () => stepCar === o; }          // eslint-disable-line no-global-assign
-      else if (k === 'disc') { const o = DISC.gp.grip; DISC.gp.grip *= 1.5; back = () => DISC.gp.grip === o; }
+      else if (k === 'disc') { const o = DISC.gp.k.grip; DISC.gp.k.grip *= 1.5; back = () => DISC.gp.k.grip === o; }          // la vraie adhérence du Grand Prix (DISC.gp.grip n'existe pas : avant, le banc ajoutait une clé)
       else if (k === 'comp') { const o = COMP[0].grip; COMP[0].grip *= 1.3; back = () => COMP[0].grip === o; }
       else if (k === 'phys') { const o = Phys.aqua; Phys.aqua = 0; back = () => Phys.aqua === o; }
       else { const o = JSON.stringify(TRACKS.road); TRACKS.road.len = 10; back = () => JSON.stringify(TRACKS.road) === o; }
-      await new Promise((ok) => setTimeout(ok, 2300));          // le relevé périodique (chaque seconde, tables toutes les 2 s)
+      for (let w = 0; w < 50 && !Arbitre.dirty; w++) await new Promise((ok) => setTimeout(ok, 100));          // le relevé périodique (chaque seconde, tables toutes les 2 s) : jusqu'à 5 s (avant : 2,3 s fixes, juste ; le cas des tables échouait parfois sur une machine chargée)
+      await new Promise((ok) => setTimeout(ok, 150));
       const restored = back(), dirty = Arbitre.dirty;
       G.startTT('road', 'gt', 'gt:road'); Save.quick.tt['gt:road'] = { t: 40, g: new Array(1200).fill(0) }; G.olRecord(40);
       const d = await Online.rpc('ovalia_board', { p_board: 'tt:gt:road', p_limit: 10, p_secret: Online.me.s }), queued = Object.keys(Boards.loadQ().b).length + (d && d.me ? 1 : 0);

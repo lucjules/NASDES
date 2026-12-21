@@ -79,7 +79,15 @@ const towerGeo = (page) => page.evaluate(() => {
   const ivTxt = await page.evaluate(() => [...document.querySelectorAll('#tower .row em')].slice(0, 6).map((e) => e.textContent));
   console.log('intervalles :', ivTxt.join(' '));
   await page.screenshot({ path: path.join(out, 'tour-intervalle-1080p.png') });
+  /* audit 8 (lot D) : la même touche passe au dernier tour, puis aux secteurs, puis revient à l'écart au leader */
+  for (const [want, name, sel] of [[2, 'dernier-tour', '#tower .row em'], [3, 'secteurs', '#tower .row em.sc']]) {
+    await page.keyboard.press('KeyG'); await page.evaluate(() => { const G = NASDES.Game; G.drawTower(); });
+    const g2 = await towerGeo(page), m = await page.evaluate((q) => ({ v: NASDES.Game.profile.opt.twGap, n: document.querySelectorAll(q).length, col: document.querySelectorAll('#tower .row em.ob, #tower .row em.pb, #tower .row s.ob, #tower .row s.pb, #tower .row s.sl').length }), sel);
+    ok(m.v === want && m.n >= 20 && m.col > 0 && !g2.bad.length, 'touche G : ' + name + ' (« ' + g2.head + ' », ' + m.n + ' cellules, ' + m.col + ' en couleur' + (g2.bad.length ? ', ' + g2.bad.slice(0, 2).join(' · ') : '') + ')');
+    await page.screenshot({ path: path.join(out, 'tour-' + name + '-1080p.png') });
+  }
   await page.keyboard.press('KeyG');
+  ok(await page.evaluate(() => NASDES.Game.profile.opt.twGap) === 0, 'touche G : retour à l\'écart au leader');
 
   /* relative */
   const rel = await page.evaluate(() => {

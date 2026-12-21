@@ -32,10 +32,10 @@ Object.assign(TRACKS, {
   rovalin: { id: 'rovalin', aiR: 14, name: 'Roval intérieur', width: 22, bankDeg: 0, bankRamp: 1, apron: 5, apronOuter: 5, wallGap: 5, infield: 30, lapEst: 50, speedGoal: 64, noLake: true,
     segs: [['S', 520], ['A', 180, 170, 0], ['S', 120], ['A', 90, 40, 0], ['S', 110], ['A', -180, 35, 0], ['S', 110], ['A', 90, 40, 0], ['S', 250], ['A', 180, 170, 0]] },
   roads: { id: 'roads', name: 'Routier court', width: 18, bankDeg: 0, bankRamp: 1, apron: 5, apronOuter: 5, wallGap: 6, infield: 30, lapEst: 45.5, speedGoal: 60,
-    segs: [['S', 600], ['A', 90, 50, 0], ['S', 210], ['A', 90, 70, 0], ['S', 410], ['A', -30, 60, 0], ['A', 60, 60, 0], ['A', -30, 60, 0], ['S', 100], ['A', 90, 40, 0], ['S', 200], ['A', 90, 90, 0]],
+    segs: [['S', 600], ['A', 90, 50, 0], ['S', 80], ['A', 90, 200, 0], ['S', 280], ['A', -30, 60, 0], ['A', 60, 60, 0], ['A', -30, 60, 0], ['S', 100], ['A', 90, 40, 0], ['S', 200], ['A', 90, 90, 0]],          // audit 8, lot C : le virage 3 passe de 70 à 200 m de rayon (même sommet, lignes droites voisines raccourcies : tools/audit/elargir.js)
     hills: [[0.5, 2.5, 0.1]] },
   roadl: { id: 'roadl', name: 'Routier long', width: 18, bankDeg: 0, bankRamp: 1, apron: 5, apronOuter: 5, wallGap: 6, infield: 30, lapEst: 75, speedGoal: 62,
-    segs: [['S', 700], ['A', 90, 50, 0], ['S', 350], ['A', -35, 110, 0], ['A', 35, 110, 0], ['S', 260], ['A', 90, 70, 0], ['S', 515.081], ['A', -90, 60, 0], ['A', 90, 60, 0], ['S', 200], ['A', 90, 45, 0], ['S', 521.481], ['A', 45, 120, 0], ['A', -45, 120, 0], ['S', 150], ['A', 90, 90, 0]],
+    segs: [['S', 700], ['A', 90, 50, 0], ['S', 350], ['A', -35, 110, 0], ['A', 35, 110, 0], ['S', 130], ['A', 90, 200, 0], ['S', 385.081], ['A', -90, 60, 0], ['A', 90, 60, 0], ['S', 200], ['A', 90, 45, 0], ['S', 521.481], ['A', 45, 120, 0], ['A', -45, 120, 0], ['S', 150], ['A', 90, 90, 0]],          // audit 8, lot C : le virage 6 passe de 70 à 200 m de rayon (même sommet, lignes droites voisines raccourcies : tools/audit/elargir.js)
     hills: [[0.35, 3, 0.07], [0.62, 4, 0.08]] },
   interc: { id: 'interc', name: 'Ovale moyen (chicane)', width: 24, bankDeg: 8, bankRamp: 160, apron: 4, apronOuter: 0, wallGap: 1, infield: 44, lapEst: 40, speedGoal: 74,
     segs: [['S', 520], ['A', 180, 200, 1], ['S', 200], ['A', -30, 60, 0], ['A', 60, 60, 0], ['A', -30, 60, 0], ['S', 200], ['A', 180, 200, 1]] }
@@ -96,7 +96,9 @@ function contentBody(kind, bodyHex, accentHex, lv) {
     let g = lodBox(1.9, 0.56, 4.5, 'body', 0.14);
     deform(g, (p) => { if (p.z > 0.8) { const t = Math.min((p.z - 0.8) / 1.45, 1); p.y -= yDrop(p.y, 0.28, 0.22, 0.02) * t; } if (p.z < -1.5 && p.y > 0) p.y += 0.06 * Math.min((-1.5 - p.z) / 0.75, 1); });
     B.addGeo(g, M.makeTranslation(0, 0.48, 0), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.36, 0.56));
-    g = lodBox(1.45, 0.46, 1.9, 'cab', 0.12); deform(g, (p) => { if (p.y > 0) { p.x *= 0.8; if (p.z > 0) p.z -= 0.55 * (p.z / 0.95); else p.z += 0.15 * (-p.z / 0.95); } });
+    /* audit 8 (lot F, § 2.15) : cabine en pente d'un bout à l'autre, vitres rentrées dès le bas (avant : coupée à mi-hauteur, le bas
+       de la cabine dépassait comme le bord d'un chapeau, comme sur la stock-car et la rétro) */
+    g = lodBox(1.45, 0.46, 1.9, 'cab', 0.12); deform(g, (p) => { const k = (p.y + 0.23) / 0.46; p.x *= 1 - 0.22 * k; if (p.z > 0) p.z -= 0.7 * k * (p.z / 0.95); else p.z += 0.12 * k * (-p.z / 0.95); });
     B.addGeo(g, M.makeTranslation(0, 0.98, -0.45), (cx, cy, cz, nx, ny) => cab(ny));
     box(1.86, 0.32, 0.06, 0, 0.93, -2.24, acc, 0, 1); for (const sx of [-1, 1]) box(0.05, 0.32, 0.3, sx * 0.92, 0.93, -2.12, acc, 0, 1);
     box(1.8, 0.05, 0.3, 0, 0.17, 2.3, dark, 0, 2);
@@ -141,40 +143,40 @@ function contentBody(kind, bodyHex, accentHex, lv) {
     for (const sx of [-1, 1]) { wheel(sx * 0.8, 1.55, 0.31, 0.34); wheel(sx * 0.77, -1.45, 0.34, 0.42);          // R14 : largeur hors tout 1,97 m (fiche REAL ; avant 2,42 m)
       box(0.12, 0.07, 0.08, sx * 0.42, 0.78, 0.25, dark, 0, sx > 0 ? 3 : 4); }
     head(0, 0.8, -0.25, 0.9, true);
-  } else {                                                       // GT : large et basse, cabine fuyante, aileron sur mâts
-    // lot 11 (plan 2027) : à la fiche (4,60 × 2,04 m, empattement 2,70 m) ; avant, roues 10 cm hors de la caisse et empattement de 2,90 m
-    let g = lodBox(2.0, 0.52, 4.5, 'body', 0.22);
-    deform(g, (p) => { if (p.z > 1.1) { const t = Math.min((p.z - 1.1) / 1.2, 1); p.y -= yDrop(p.y, 0.26, 0.18, 0) * t; } if (p.z < -1.8) p.y -= yDrop(p.y, 0.26, 0.05, 0) * Math.min((-1.8 - p.z) / 0.5, 1); });
-    B.addGeo(g, M.makeTranslation(0, 0.44, 0), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.3, 0.5));
-    g = lodBox(1.4, 0.42, 2.1, 'cab', 0.16); deform(g, (p) => { if (p.y > 0) { p.x *= 0.78; if (p.z > 0) p.z -= 0.6 * (p.z / 1.05); else p.z += 0.55 * (-p.z / 1.05); } });
-    B.addGeo(g, M.makeTranslation(0, 0.88, -0.2), (cx, cy, cz, nx, ny) => (ny > 0.65 ? body : ny < -0.5 ? dark : glass));
-    if (CarLOD.lv < 1) box(1.8, 0.05, 0.4, 0, 1.14, -2.0, acc, 0, 1);
-    else {          // R12 : aileron profilé sur mâts en col de cygne, dérives, ailes élargies, ailettes de plongée, ouïes du capot, diffuseur
+  } else {                                                       // GT : large et basse, long capot, cabine reculée, poupe fuyante, aileron sur mâts
+    /* lot 11 (plan 2027) : à la fiche (4,60 × 2,04 m, empattement 2,70 m) ; avant, roues 10 cm hors de la caisse et empattement de 2,90 m.
+       Audit 8 (lot F, § 2.15) : basse et longue. Caisse de 46 cm (avant 52), toit à 1,0 m (avant 1,09), cabine reculée de 35 cm derrière
+       un capot de 1,7 m, pare-brise couché et lunette qui file jusqu'à la poupe ; ailes qui dépassent du capot et de la malle (vues de
+       profil, les bosses des roues), nez plongeant. Avant, la même coque que la stock-car et l'Hypercar, un peu plus basse. */
+    let g = lodBox(2.0, 0.46, 4.62, 'body', 0.2);
+    deform(g, (p) => { if (p.z > 1.0) { const t = Math.min((p.z - 1.0) / 1.31, 1); p.y -= yDrop(p.y, 0.23, 0.2, 0) * t * t; } if (p.z < -1.85) p.y -= yDrop(p.y, 0.23, 0.06, 0) * Math.min((-1.85 - p.z) / 0.46, 1); });
+    const hood = (x, z) => 0.4 + topAt(g, x, z);
+    B.addGeo(g, M.makeTranslation(0, 0.4, 0), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.3, 0.5));
+    g = lodBox(1.36, 0.4, 2.3, 'cab', 0.15); deform(g, (p) => { const k = (p.y + 0.2) / 0.4; p.x *= 1 - 0.24 * k; if (p.z > 0) p.z -= 0.78 * k * (p.z / 1.15); else p.z += 0.82 * k * (-p.z / 1.15); });
+    B.addGeo(g, M.makeTranslation(0, 0.82, -0.55), (cx, cy, cz, nx, ny) => (ny > 0.65 ? body : ny < -0.5 ? dark : glass));
+    /* ailes : au-dessus du capot et de la malle (avant : sous le niveau Bas, il n'y en avait pas) */
+    for (const sx of [-1, 1]) for (const zz of [1.35, -1.35]) { const g2 = CarFinish.rbox(0.36, 0.3, 1.06, 0.12); deform(g2, (p) => { if (p.y < 0) p.x *= 0.7; p.y -= 0.05 * (p.z / 0.53) * (p.z / 0.53); }); B.addGeo(g2, M.makeTranslation(sx * 0.82, 0.6, zz), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.3, 0.5), 1); }
+    const post = (sx) => { const yb = hood(sx * 0.5, -1.97) - 0.02; box(0.05, 1.12 - yb, 0.12, sx * 0.5, (1.12 + yb) / 2, -1.97, dark, 0, 1); };          // mâts posés sur la malle (avant : 18 cm au-dessus)
+    if (CarLOD.lv < 1) box(1.8, 0.05, 0.4, 0, 1.14, -2.02, acc, 0, 1);
+    else {          // R12 : aileron profilé sur mâts en col de cygne, dérives, ailettes de plongée, ouïes du capot, diffuseur
       CarFinish.wing(B, 1.8, 0.38, 0.05, 0, 1.14, -2.02, 0.12, acc, 1); for (const sx of [-1, 1]) box(0.03, 0.22, 0.44, sx * 0.91, 1.12, -2.02, dark, 0, 1);
       for (const sx of [-1, 1]) { box(0.06, 0.05, 0.3, sx * 0.5, 1.2, -1.9, dark, 0, 1);
-        for (const zz of [1.35, -1.35]) { const g2 = CarFinish.rbox(0.32, 0.24, 1.0, 0.1); deform(g2, (p) => { if (p.y < 0) p.x *= 0.7; }); B.addGeo(g2, M.makeTranslation(sx * 0.86, 0.6, zz), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.3, 0.5), 1); }
-        box(0.24, 0.014, 0.12, sx * 0.86, 0.34, 2.02, dark, 0, 2); for (let k = 0; k < 3; k++) box(0.34, 0.01, 0.03, sx * 0.42, 0.665 - k * 0.012, 1.45 - k * 0.09, dark, 0); }
-      for (let k = -2; k <= 2; k++) box(0.016, 0.14, 0.36, k * 0.3, 0.2, -2.1, dark, 0);
+        box(0.24, 0.014, 0.12, sx * 0.86, 0.3, 2.2, dark, 0, 2); for (let k = 0; k < 3; k++) { const zz = 1.2 - k * 0.09; box(0.34, 0.01, 0.03, sx * 0.42, hood(sx * 0.42, zz) + 0.004, zz, dark, 0); } }
+      for (let k = -2; k <= 2; k++) box(0.016, 0.14, 0.36, k * 0.3, 0.2, -2.15, dark, 0);
     }
-    for (const sx of [-1, 1]) box(0.05, 0.36, 0.12, sx * 0.5, 0.94, -1.95, dark, 0, 1);
-    box(1.96, 0.04, 0.3, 0, 0.12, 2.1, dark, 0, 2);
-    for (const sx of [-1, 1]) { wheel(sx * 0.79, 1.35, 0.34, 0.36, 1); wheel(sx * 0.775, -1.35, 0.35, 0.4, 1); box(0.18, 0.1, 0.1, sx * 0.85, 0.85, 0.5, dark, 0, sx > 0 ? 3 : 4); box(0.42, 0.08, 0.06, sx * 0.6, 0.45, 2.235, [0.9, 0.95, 1], 0); box(0.6, 0.07, 0.06, sx * 0.5, 0.58, -2.24, TAIL, 0); }
-    head(0.32, 0.86, -0.25, 0.9, false);
+    for (const sx of [-1, 1]) post(sx);
+    box(1.96, 0.04, 0.32, 0, 0.12, 2.28, dark, 0, 2);
+    for (const sx of [-1, 1]) { wheel(sx * 0.79, 1.35, 0.34, 0.36, 1); wheel(sx * 0.775, -1.35, 0.35, 0.4, 1); box(0.18, 0.1, 0.1, sx * 0.8, hood(sx * 0.8, 0.3) + 0.07, 0.3, dark, 0, sx > 0 ? 3 : 4);
+      const hy = hood(sx * 0.6, 2.05), hl = new THREE.BoxGeometry(0.4, 0.05, 0.24).rotateX(Math.atan2(hood(sx * 0.6, 1.93) - hood(sx * 0.6, 2.17), 0.24)); B.addGeo(hl, M.makeTranslation(sx * 0.6, hy + 0.005, 2.05), () => [0.9, 0.95, 1], 0);          // phares couchés sur le nez, dans sa pente
+      box(0.6, 0.07, 0.06, sx * 0.5, 0.5, -2.32, TAIL, 0); }
+    head(0.3, 0.78, -0.62, 0.9, false);
   }
   return B.build();
 }
-const NEW_BODIES = { late: { sx: 0.96, y: 0.48, top: 1.22 }, sprint: { sx: 0.51, y: 0.75, top: 2.24 }, indy: { sx: 0.42, y: 0.42, top: 0.7 }, gt: { sx: 1.01, y: 0.44, top: 1.1 } };
+const NEW_BODIES = { late: { sx: 0.96, y: 0.48, top: 1.22 }, sprint: { sx: 0.51, y: 0.75, top: 2.24 }, indy: { sx: 0.42, y: 0.42, top: 0.7 }, gt: { sx: 1.01, y: 0.44, top: 1.04, tsc: 0.8, tz: -0.53 } };          // lot F : toit plus court et plus bas
 {
   const bb = buildBody; buildBody = function (kind, bodyHex, accentHex, lv) { return NEW_BODIES[kind] ? contentBody(kind, bodyHex, accentHex, lv) : bb(kind, bodyHex, accentHex, lv); };
-  const bd = buildBodyDecals; buildBodyDecals = function (kind, num) {
-    const K = NEW_BODIES[kind]; if (!K) return bd(kind, num);
-    const g = buildDecalGeometry(num), p = g.attributes.position;
-    const sc = K.sc || 1, ts = K.tsc || 1;                 // sc, tsc : échelle des numéros (côtés, dessus) ; tz : position du numéro du dessus (petits véhicules)
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), yy = p.getY(i), z = p.getZ(i);
-      if (Math.abs(x) > 0.9) { p.setX(i, Math.sign(x) * K.sx); p.setY(i, (yy - 0.52) * sc + K.y); if (sc !== 1) p.setZ(i, (z + 0.15) * sc - 0.15); }
-      else { p.setY(i, K.top); if (ts !== 1 || K.tz != null) { p.setX(i, x * ts); p.setZ(i, (z + 0.5) * ts + (K.tz != null ? K.tz : -0.5)); } } }
-    p.needsUpdate = true; return g;
-  };
+  /* numéros des nouvelles silhouettes (table NEW_BODIES) : buildBodyDecals, 05c-bodies.js (audit 8, lot F : avant, une surcouche ici) */
 }
 
 /* ---------- décor propre à chaque lieu (appelé par buildWorld après le décor commun) ---------- */
@@ -240,11 +242,7 @@ function buildTheme(B, S, parent) {
     const RED = rgb(0xa8322d), ROOF = rgb(0x4b4f57), HAY = rgb(0xd9b55a), TRIM = rgb(0xf2f0e8);
     for (let i = 0; i < N; i += step * 2) { if (!free(i)) continue; const p = outer(i, 30 + rnd(i, 51) * 30), r = yaw(i); put(BOX, p[0], 4, p[2], 14, 8, 10, r, RED); put(BOX, p[0], 8.6, p[2], 14.6, 1.2, 10.6, r, ROOF); put(BOX, p[0], 3, p[2], 4, 6, 10.2, r, TRIM);
       for (let k = 0; k < 3; k++) { const q = outer(i + k, 14 + rnd(i + k, 53) * 6); put(CYL, q[0], 0.7, q[2], 1.4, 1.4, 1.4, rnd(i, 55 + k) * 3, HAY); } }
-    const f = Track.frame(Track.total * 0.25, {}), cx = f.x - f.lx * (-Track.wallLat + 60), cz = f.z - f.lz * (-Track.wallLat + 60), RIM = rgb(0xe8e8ee), CAB = [rgb(0xff5a5a), rgb(0x4fa3ff), rgb(0xffd23f), rgb(0x5cd67a)];
-    const ring = new THREE.TorusGeometry(12, 0.35, 6, 32), rr = Math.atan2(f.lx, f.lz);
-    Q.setFromAxisAngle(Y, rr); M.compose(P.set(cx, 14, cz), Q, SC.set(1, 1, 1)); B.addGeo(ring, M, () => RIM, 0);
-    for (let k = 0; k < 12; k++) { const a = k * TAU / 12, ox = Math.cos(a) * 12, oy = Math.sin(a) * 12, lx = Math.cos(rr) * ox, lz = -Math.sin(rr) * ox; put(BOX, cx + lx, 14 + oy - 1.2, cz + lz, 1.4, 1.6, 1.4, rr, CAB[k % 4]); }
-    for (const s of [-1, 1]) put(BOX, cx + Math.cos(rr) * s * 3, 7, cz - Math.sin(rr) * s * 3, 0.4, 14, 0.4, 0, RIM);
+    /* grande roue : avec la fête foraine qui tourne, derrière la tribune principale (audit 8, lot F3 : js/04h-tribunes.js) ; avant, une roue fixe ici */
   } else if (th === 'friday') {                                  // vendredi soir : buvettes éclairées, guirlandes
     const BOOTH = [rgb(0xd94f3d), rgb(0x2f7dd1), rgb(0xf2c230)], LAMP = rgb(0xfff2b0);
     for (let i = 0; i < N; i += step) { if (!free(i, 20) || rnd(i, 61) > 0.5) continue; const p = outer(i, 34 + rnd(i, 63) * 8), r = yaw(i); put(BOX, p[0], 1.5, p[2], 5, 3, 4, r, rgb(0xe9e4da)); put(BOX, p[0], 3.3, p[2], 5.6, 0.6, 4.6, r, BOOTH[(rnd(i, 65) * 3) | 0]); put(BOX, p[0], 3.9, p[2], 0.6, 0.6, 0.6, r, LAMP); }

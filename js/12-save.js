@@ -12,15 +12,15 @@ const Save = (() => {
      Nouvelle clé : les anciennes sauvegardes (profils v2) ne sont pas reprises. */
   const KEY = CFG.brand.key, MAX_CAREERS = 60;
   const OPT_MAX = { laps: 7, dmg: 2, units: 1, quality: 7, autoLv: 7, autoTop: 7, qv: 4, draw: 2, fpsCap: 2, formation: 1, qualyFmt: 3, redflag: 1, limits: 1, ballast: 1, revgrid: 1, teamOrders: 1, aiAdapt: 1, chaos: 2, clutch: 1, battery: 1, showFps: 1, fxBlur: 1, fxDof: 1, fxVig: 1, fxGrade: 1, fxBloom: 1, r2: 1, vol: 100, vv: 1, vib: 1, map: 1, cam: 5, mirror: 2, radio: 2, cast: 2, chat: 2, music: 1, gearbox: 1, sfx: 2, skill: 100, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,       // options : indices dans les listes du menu RÉGLAGES
-    assist: 2, autogas: 1, hint: 1, sens: 4, dead: 3, ret: 2, kcurve: 2, scheme: 3, hand: 1, tsize: 3, topac: 2, hud: 2, coach: 1,
-    lang: 2, tilt: 1, tiltk: 2, tiltinv: 1, padk: 2, phys: 2, track: TRACK_ORDER.length - 1, weather: 2, disc: DISCIPLINES.length - 1, spot: 1, delta: 1, tyres: 1, relative: 1, tower: 1, twGap: 1, cb: 2, txt: 2, motion: 1, onehand: 1, veng: 100, vfx: 100, vmus: 100, vvoice: 100, vrate: 2, racemusic: 1,
-    vibHit: 3, vibKerb: 3, vibLand: 3, vibGear: 3, vibAlert: 3, station: 6, wheelang: 2, startLock: 1, scHold: 1, galaQ: 1, tvintro: 2, tvgfx: 1, tvcam: 2, irep: 2, flash: 5, carmap: 2, mouse: 1, mousek: 4, mousebtn: 1 };          // audit 7 : feux libres au départ arrêté, pas de dépassement sous voiture de sécurité          // OVALIA 3 lot 9 : vibrations par type, station de radio, rotation du volant tactile
-  const KEY_ACTIONS = ['left', 'right', 'gas', 'brake', 'pit', 'cam', 'reset', 'pause', 'mirror', 'gearUp', 'gearDown', 'flash'];       // touches remappables
+    assist: 2, esp: 2, autogas: 1, hint: 1, sens: 4, dead: 3, ret: 2, kcurve: 2, scheme: 3, hand: 1, tsize: 3, topac: 2, hud: 2, coach: 1,
+    lang: 2, tilt: 1, tiltk: 2, tiltinv: 1, padk: 2, phys: 2, track: TRACK_ORDER.length - 1, weather: 2, disc: DISCIPLINES.length - 1, spot: 1, delta: 1, tyres: 1, relative: 1, tower: 1, twGap: 3, chrono: 1, drs: 2, drsGap: 4, drsLap: 4, drsZones: 3, drsMin: 3, drsK: 2, drsRain: 1, drsCat: 2, p2p: 1, cb: 2, txt: 2, motion: 1, onehand: 1, veng: 100, vfx: 100, vmus: 100, vvoice: 100, vrate: 2, racemusic: 1,
+    vibHit: 3, vibKerb: 3, vibLand: 3, vibGear: 3, vibAlert: 3, station: 6, wheelang: 2, startLock: 1, startV: 1, scHold: 1, galaQ: 1, tvintro: 2, tvgfx: 1, tvcam: 2, irep: 2, flash: 5, carmap: 2, mouse: 1, mousek: 4, mousebtn: 1 };          // audit 7 : feux libres au départ arrêté, pas de dépassement sous voiture de sécurité          // OVALIA 3 lot 9 : vibrations par type, station de radio, rotation du volant tactile
+  const KEY_ACTIONS = ['left', 'right', 'gas', 'brake', 'pit', 'cam', 'reset', 'pause', 'mirror', 'gearUp', 'gearDown', 'flash', 'boost'];       // touches remappables
   const coarse = () => { try { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } };
   const optDefaults = () => ({ laps: 1, dmg: 1, units: 0, quality: 0, autoLv: 0, autoTop: 0, qv: 4, draw: 2, fpsCap: 2, formation: 0, qualyFmt: 3, redflag: 1, limits: 1, ballast: 0, revgrid: 0, teamOrders: 1, aiAdapt: 0, chaos: 1, clutch: 0, battery: 0, showFps: 0, fxBlur: 1, fxDof: 1, fxVig: 1, fxGrade: 1, fxBloom: 1, r2: 1, vol: 60, vv: 1, vib: 1, map: 1, cam: 0, mirror: 0, radio: 2, cast: 1, chat: 2, music: 1, gearbox: 0, sfx: 1, skill: 50, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,
-    assist: coarse() ? 1 : 0, autogas: 0, hint: 0, sens: 2, dead: 0, ret: 1, kcurve: 0, scheme: 0, hand: 0, tsize: 1, topac: 1, hud: 1, coach: 1,
-    lang: 0, tilt: 0, tiltk: 1, tiltinv: 0, padk: 1, phys: 0, track: 1, weather: 0, disc: 0, spot: 1, delta: 1, tyres: 0, relative: 1, tower: 0, twGap: 0, cb: 0, txt: 0, motion: 0, onehand: 0, veng: 100, vfx: 100, vmus: 60, vvoice: 100, vrate: 1, racemusic: 0,
-    vibHit: 2, vibKerb: 1, vibLand: 2, vibGear: 0, vibAlert: 1, station: 0, wheelang: 1, startLock: 0, scHold: 1, galaQ: 0, tvintro: 2, tvgfx: 1, tvcam: 0, irep: 1, flash: 5, carmap: 1, mouse: 0, mousek: 2, mousebtn: 0 });          // lot 10 (plan 2027) : galaQ, question du gala (réglage développeur, ?debug=1)
+    assist: coarse() ? 1 : 0, esp: 1, autogas: 0, hint: 0, sens: 2, dead: 0, ret: 1, kcurve: 0, scheme: 0, hand: 0, tsize: 1, topac: 1, hud: 1, coach: 1,
+    lang: 0, tilt: 0, tiltk: 1, tiltinv: 0, padk: 1, phys: 0, track: 1, weather: 0, disc: 0, spot: 1, delta: 1, tyres: 0, relative: 1, tower: 0, twGap: 0, chrono: coarse() ? 0 : 1, drs: coarse() ? 1 : 2, drsGap: 2, drsLap: 2, drsZones: 2, drsMin: 1, drsK: 1, drsRain: 0, drsCat: 0, p2p: 1, cb: 0, txt: 0, motion: 0, onehand: 0, veng: 100, vfx: 100, vmus: 60, vvoice: 100, vrate: 1, racemusic: 0,
+    vibHit: 2, vibKerb: 1, vibLand: 2, vibGear: 0, vibAlert: 1, station: 0, wheelang: 1, startLock: 1, startV: 1, scHold: 1, galaQ: 0, tvintro: 2, tvgfx: 1, tvcam: 0, irep: 1, flash: 5, carmap: 1, mouse: 0, mousek: 2, mousebtn: 0 });          // lot 10 (plan 2027) : galaQ, question du gala (réglage développeur, ?debug=1)
   const garage = () => ({ money: CFG.eco.startMoney, up: { engine: 0, tires: 0, body: 0, crew: 0 }, br: { engine: 0, tires: 0, body: 0, crew: 0 }, setup: setupDefaults(), setups: {}, raceNo: 1, stats: { races: 0, wins: 0, podiums: 0, dnf: 0, passes: 0, earned: 0, bestLap: 0 } });
   const careerDefaults = () => { const o = careerBase(); o.cars = { std: { up: o.up, br: o.br } }; if (typeof CareerLife !== 'undefined') Object.assign(o, CareerLife.defaults()); if (typeof Career4 !== 'undefined') Object.assign(o, Career4.defaults()); return o; };
   const careerBase = () => Object.assign(garage(), typeof Career2 !== 'undefined' ? Career2.defaults() : {}, {
@@ -34,7 +34,7 @@ const Save = (() => {
   const SKIES = ['day', 'hot', 'dusk', 'night', 'grey'];
   const RULESETS = { simple: { qualy: 0, stages: 0, pitmode: 1, pitgame: 0, yellow: 0, pen: 0, fail: 0 }, full: { qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1 } };
   const QUICK_DEF = () => ({ cat: 'stock', track: 'inter', laps: 1, skill: 50, start: 0, field: 0, weather: 0, sky: 'day', dmg: 1, phys: 0, rules: 'simple',
-    qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1, assist: -1, autogas: -1, hint: -1, duoAi: 1, ghost: 1, duoN: 2, wear: 0, mstop: 0, tyre: 0, stype: 0, aggr: 0, cu: 0 });
+    qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1, assist: -1, autogas: -1, hint: -1, duoAi: 1, ghost: 1, duoN: 2, wear: 0, mstop: 0, tyre: 0, stype: 0, aggr: 0, cu: 0, same: 0, cgen: 0 });
   const QK = ['skill', 'phys', 'weather', 'laps', 'dmg', 'qualy', 'stages', 'pitmode', 'pitgame'], QA = ['assist', 'autogas', 'hint'], QR = ['qualy', 'stages', 'pitmode', 'pitgame', 'yellow', 'pen', 'fail'];
   let ok = true, box = null, draft = null, over = {};
   const num = (x, a, b, d) => (typeof x === 'number' && isFinite(x) ? clamp(Math.round(x * 1000) / 1000, a, b) : d);
@@ -66,7 +66,7 @@ const Save = (() => {
     }
     const lg = d.legacy && typeof d.legacy === 'object' ? d.legacy : {};
     const own = lg.owner && typeof lg.owner === 'object' ? { name: str(lg.owner.name, 28, 'Racing'), since: int(lg.owner.since, 1, 999, 1), mate: int(lg.owner.mate, 0, CFG.race.cars - 1, 0) } : null;
-    const recog = []; for (let i = 0; i < NT; i++) recog.push(int(Array.isArray(d.recog) ? d.recog[i] : 0, 0, 100, 0));
+    const recog = []; for (let i = 0; i < NT; i++) recog.push(int(Array.isArray(d.recog) ? d.recog[i] : 0, 0, 100, Array.isArray(d.recog) && i >= d.recog.length ? 10 : 0));          // audit 8 (lot A3) : écuries ajoutées, reconnaissance de départ
     const progs = {}; if (d.progs && typeof d.progs === 'object') for (const k of Object.keys(d.progs).slice(0, 40)) if (/^[a-z0-9_]{1,24}$/.test(k)) progs[k] = int(d.progs[k], 0, 9999, 0);
     const seasons = Array.isArray(d.seasons) ? d.seasons.slice(-60).filter((x) => x && typeof x === 'object').map((x) => ({ season: int(x.season, 1, 999, 1), cat: str(x.cat, 12, ''), team: int(x.team, 0, NT - 1, 0),
       races: int(x.races, 0, 99, 0), wins: int(x.wins, 0, 99, 0), pods: int(x.pods, 0, 99, 0), poles: int(x.poles, 0, 99, 0), rank: int(x.rank, 0, 99, 0), pts: int(x.pts, 0, 99999, 0) })) : [];
@@ -109,6 +109,8 @@ const Save = (() => {
       o.summary = { broke: m.broke === true, debt: int(m.debt, 0, 1e9, 0), season: int(m.season, 1, 999, 1), div: int(m.div, 0, CFG.career.divs.length - 1, 0), rank: int(m.rank, 1, 99, 1), pts: int(m.pts, 0, 99999, 0), prize: int(m.prize, 0, 1e9, 0), promo: int(m.promo, 0, 1e9, 0),
         res: m.res === 'promo' || m.res === 'releg' ? m.res : 'stay', cOk: m.cOk === true, cId: CFG.career.contracts.some((x) => x.id === m.cId) ? m.cId : '', cTarget: int(m.cTarget, 0, 999, 0), cBrand: str(m.cBrand, 30, ''), cReward: int(m.cReward, 0, 1e7, 0),
         top: Array.isArray(m.top) ? m.top.slice(0, CFG.race.cars).map((r) => ({ id: int(r && r.id, 0, CFG.race.cars - 1, 0), p: int(r && r.p, 0, 99999, 0), w: int(r && r.w, 0, 99, 0) })) : [] };
+      if (Array.isArray(m.teams)) { o.summary.teams = m.teams.slice(0, TEAMS.length).map((r) => ({ t: int(r && r.t, 0, TEAMS.length - 1, 0), p: int(r && r.p, 0, 99999, 0), w: int(r && r.w, 0, 99, 0) })); o.summary.mt = int(m.mt, -1, TEAMS.length - 1, -1); }          // audit 8 (lot A3) : constructeurs
+      if (typeof Inter !== 'undefined') Inter.sanSm(m, o.summary);          // audit 8 (lot J) : statut, duel, objectif, comptes, voiture, hiérarchie
     }
     sanMetaCareer(c, o); Career2.sanitize(c, o); o.hall = Career2.sanHall(c.hall);
     /* OVALIA 2 : règles et niveau propres à la carrière, voitures (améliorations par voiture), dette */
@@ -121,6 +123,7 @@ const Save = (() => {
     o.car = MODELS.includes(c.car) ? c.car : 'std';
     if (!o.cars[o.car]) o.cars[o.car] = { up: o.up, br: o.br };       // carrière d'avant les voitures : ses améliorations vont sur la voiture actuelle
     o.up = o.cars[o.car].up; o.br = o.cars[o.car].br;                  // améliorations de la voiture choisie (même objet)
+    if (typeof Inter !== 'undefined') Inter.san(c, o);                   // audit 8 (lot J) : voitures rangées à chaque écurie, comptes de la saison, générations, agent
     if (typeof CareerLife !== 'undefined') CareerLife.sanitize(c, o);      // vie de carrière : école, offres, épreuves annexes, objectifs
     if (typeof Career4 !== 'undefined') Career4.sanitize(c, o);            // 2e époque : technique, réseau, presse, mercato, relève, manager, série parallèle
     o.dc = sanDc(c, o);                                                   // refonte R0 : bloc de la carrière pilote (v4)
@@ -132,9 +135,10 @@ const Save = (() => {
   function sanMetaCareer(c, o) {       // pilotes, écuries, histoire, palmarès, développement : tout est borné
     const NC = CFG.race.cars;
     if (c.drivers && typeof c.drivers === 'object') for (let id = 1; id < NC; id++) { const d = c.drivers[id]; if (d && typeof d === 'object') o.drivers[id] = { name: str(d.name, 24, 'Pilote'), age: int(d.age, 16, 60, 25), skill: num(d.skill, 0, 1, 0.5), pot: num(d.pot, 0, 1, 0.6), trait: TRAIT_IDS.includes(d.trait) ? d.trait : 'reg', aggr: num(d.aggr, 0, 1, 0.5), wins: int(d.wins, 0, 9999, 0), titles: int(d.titles, 0, 99, 0), starts: int(d.starts, 0, 99999, 0), grudge: num(d.grudge, 0, 10, 0), rookie: d.rookie === true }; }
-    if (Array.isArray(c.tr) && c.tr.length === TEAMS.length) o.tr = c.tr.map((x, i) => num(x, 0.1, 1, TEAMS[i].base));
+    if (Array.isArray(c.tr) && c.tr.length && c.tr.length <= TEAMS.length) o.tr = TEAMS.map((t, i) => num(c.tr[i], 0.1, 1, t.base));          // audit 8 (lot A3) : 7 → 11 écuries, les nouvelles partent de leur force de base
     o.team = int(c.team, 0, TEAMS.length - 1, 1); o.contractLeft = int(c.contractLeft, 0, 3, 0); o.salary = int(c.salary, 0, 1e6, 0); o.sat = num(c.sat, 0, 100, 60); o.rep = num(c.rep, 0, 100, 10);
-    if (Array.isArray(c.offers)) o.offers = c.offers.slice(0, 3).filter((f) => f && typeof f === 'object').map((f) => ({ team: int(f.team, 0, TEAMS.length - 1, 0), years: int(f.years, 1, 3, 1), salary: int(f.salary, 0, 1e6, 0), bonus: int(f.bonus, 0, 1e7, 0), renew: f.renew === true }));
+    if (Array.isArray(c.offers)) o.offers = c.offers.slice(0, 6).filter((f) => f && typeof f === 'object').map((f) => ({ team: int(f.team, 0, TEAMS.length - 1, 0), years: int(f.years, 1, 3, 1), salary: int(f.salary, 0, 1e6, 0), bonus: int(f.bonus, 0, 1e7, 0), renew: f.renew === true, status: int(f.status, 1, 2, 2), goal: f.goal && typeof f.goal === 'object' && typeof Pilote !== 'undefined' && Pilote.GOALS[f.goal.id] ? { id: f.goal.id, n: int(f.goal.n, 0, 99, 1) } : null,
+      cat: typeof f.cat === 'string' && typeof CAT !== 'undefined' && CAT[f.cat] ? f.cat : '', kind: typeof f.kind === 'string' && /^[a-z]{0,8}$/.test(f.kind) ? f.kind : '', price: int(f.price, 0, 1e8, 0) }));          // audit 8 (lot J) : statut, objectif, catégorie et volant payant gardés (avant : perdus au rechargement, une offre de la catégorie au-dessus n'y faisait plus monter)
     if (Array.isArray(c.news)) o.news = c.news.slice(0, 6).filter((n) => n && n.k === 'retire' && n.p && typeof n.p === 'object').map((n) => ({ k: 'retire', p: { old: str(n.p.old, 24, ''), nu: str(n.p.nu, 24, ''), titles: int(n.p.titles, 0, 99, 0), wins: int(n.p.wins, 0, 9999, 0), age: int(n.p.age, 16, 70, 40) } }));
     if (Array.isArray(c.legends)) o.legends = c.legends.slice(-14).filter((l) => l && typeof l === 'object').map((l) => ({ name: str(l.name, 24, ''), titles: int(l.titles, 0, 99, 0), wins: int(l.wins, 0, 9999, 0), age: int(l.age, 16, 70, 40), season: int(l.season, 1, 999, 1) }));
     const sg = c.story;
@@ -173,6 +177,7 @@ const Save = (() => {
   }
   const sanOpt = (d) => {
     const o = optDefaults(); if (d && typeof d === 'object') for (const k in OPT_MAX) o[k] = int(d[k], 0, OPT_MAX[k], o[k]);
+    if (d && typeof d === 'object' && d.startV !== 1) o.startLock = 1; o.startV = 1;          // audit 8 : feux réalistes par défaut, une fois, pour toutes les sauvegardes (il faut attendre l'extinction des feux)
     if (d && typeof d === 'object' && d.qv !== 4) {          // anciennes échelles → Auto, Ultra bas, Bas, Moyen, Haut, Très haut, Hyper, Hyper Max
       if (d.qv === 2) { const q = int(d.quality, 0, 5, 0); o.quality = q ? q + 1 : 0; const a = int(d.autoLv, 0, 5, 0); o.autoLv = a ? a + 1 : 0; }
       else if (d.qv !== 3) { o.quality = [0, 4, 3, 2][int(d.quality, 0, 3, 0)]; o.autoLv = 0; }
@@ -203,7 +208,7 @@ const Save = (() => {
     for (const k of QA) o[k] = int(d[k], -1, OPT_MAX[k], -1);
     o.duoAi = int(d.duoAi, 0, 2, 1); o.ghost = int(d.ghost, 0, 2, 1); o.duoN = int(d.duoN, 2, 4, 2);
     o.wear = int(d.wear, 0, 2, 0); o.mstop = int(d.mstop, 0, 1, 0); o.cu = int(d.cu, 0, 1, 0);          // usure et carburant, arrêt obligatoire (OVALIA 5)
-    o.tyre = int(d.tyre, 0, 3, 0); o.stype = int(d.stype, 0, 2, 0); o.aggr = int(d.aggr, 0, 2, 0);          // gommes au départ, type de départ, combativité des adversaires
+    o.tyre = int(d.tyre, 0, 3, 0); o.stype = int(d.stype, 0, 2, 0); o.aggr = int(d.aggr, 0, 2, 0); o.same = int(d.same, 0, 1, 0); o.cgen = int(d.cgen, 0, 2, 0);          // audit 8 (lot A2) : 1 = voitures identiques (sans concept d'écurie)          // gommes au départ, type de départ, combativité des adversaires
     return o;
   }
   function sanQuick(d) {

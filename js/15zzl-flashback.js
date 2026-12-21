@@ -67,7 +67,7 @@ const Flashback = (() => {
   /* ---------- ce qui est copié ---------- */
   const NOKEY = (list) => { const o = Object.create(null); for (const k of list) o[k] = 1; return o; };
   const CAR_SKIP = NOKEY(['group', 'pivot', 'geo', 'restPos', 'baseCol', 'dentAmt', 'bodyMesh', 'decals', 'brakeMesh', 'logoMesh', 'stkMesh', 'wheels', 'head', '_wrGeo', 'wRig', 'livery',
-    'fxPal', 'lampCol', '_mv', '_bb', '_bbGeo', '_dlog', '_slog', '_sk', 'ctrl', 'kind', 'lod', '_paintSig', 'sndVar', '_autoOn']);
+    'fxPal', 'lampCol', '_mv', '_bb', '_bbGeo', '_dlog', '_slog', '_sk', 'ctrl', 'kind', 'lod', '_paintSig', 'sndVar', '_autoOn', '_flap']);
   const GAME_SKIP_BASE = ['paused', 'profile', 'root', 'career', 'perf', 'fps', 'cars', 'player', 'panelKind', 'panelThen', 'storyThen', 'calibBack', 'hubTab', 'hubSubTab', 'setGroup', 'setView',
     'qTab', 'qAdv', 'nc', 'ncDriver', 'ced', 'edState', 'stkSel', 'lvCode', 'mgrSpd', 'wkSel', 'stSel', '_seeking', '_irq', '_rpOrder', '_rpT', '_rpEnd', '_phPlay', '_phList', 'curDisc', 'venue',
     'special', 'careerSide', 'wkRun', 'trackOverride', 'raceDiscId', 'spTrack', 'spMode', 'mode', 'practice', 'champRun', '_qBak', 'gridSlots', 'startMode'];

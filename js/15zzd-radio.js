@@ -16,7 +16,9 @@ const Radio = (() => {
     blue: ['Drapeau bleu : laisse passer {n}.'],
     pitWin: ['Fenêtre d\'arrêt ouverte : on vise le tour {l}, en {c}.'],
     boxNow: ['Box, box ! Rentre aux stands à la fin de ce tour.'],
-    tyreHot: ['Les pneus surchauffent ({t} °C) : ménage-les en sortie de virage.']
+    tyreHot: ['Les pneus surchauffent ({t} °C) : ménage-les en sortie de virage.'],
+    tyreCliff: ['Pneus à {w} % : la falaise arrive dans {n} tour(s), ensuite ils lâchent.', 'Les pneus approchent de la falaise ({w} %) : encore {n} tour(s) de bon.'],
+    tyreGone: ['Les pneus sont passés de la falaise : tu perds du temps à chaque tour. Rentre dès que possible.']
   });
   const QUESTIONS = [
     { k: 'qGap', label: 'Écart devant et derrière' }, { k: 'qTyres', label: 'État des pneus' }, { k: 'qWeather', label: 'Météo à venir' },
@@ -25,7 +27,7 @@ const Radio = (() => {
   const LEVELS = ['Silencieux', 'Essentiel', 'Complet'];
   const OVL = 5.0, LAT0 = 1.5, LAT1 = 5.4;            // chevauchement : moins d'une longueur de voiture, à côté (pas devant ni derrière)
   let S = null, gapEach = false, answer = '';
-  const fresh = () => ({ cs: Chatter.state, k: '', kT: 0, said: '', sayT: {}, clrT: 0, wreck: new Map(), blueT: -99, plan: null, planStops: 0, winFor: null, boxFor: null, hotT: 0, hot: false, hotSaid: -99, lap: 0 });
+  const fresh = () => ({ cs: Chatter.state, k: '', kT: 0, said: '', sayT: {}, clrT: 0, wreck: new Map(), blueT: -99, plan: null, planStops: 0, winFor: null, boxFor: null, hotT: 0, hot: false, hotSaid: -99, cliffFor: -1, goneFor: -1, lap: 0, mate: null, mateAh: null, mateT: -99 });
   const lapOk = (c) => (c && isFinite(c.lastLap) && c.lastLap > 0 && c.lastLap < 1e5 ? c.lastLap : 0);
   const lapT = (G, c) => lapOk(c) || lapRef(Track.def, G.curDisc);
   const vRef = (G, c) => Track.total / lapT(G, c);
@@ -44,6 +46,18 @@ const Radio = (() => {
     }
     return l && r ? 'B' : l ? 'L' : r ? 'R' : '';
   }
+  /* audit 8 : « dégagé » seulement si personne n'est à côté dans le repère de ta voiture non plus. Voiture en travers (glissade, sortie
+     de virage), une voiture juste derrière dans l'axe de la piste peut être à côté de toi : le banc de la radio relevait « C'est libre »
+     avec une voiture à 3 m derrière et 2 m sur le côté */
+  function clearH(G) {
+    const p = G.player, sn = Math.sin(p.th), cs = Math.cos(p.th);
+    for (const c of G.cars) {
+      if (c === p || !live(c)) continue;
+      const rx = c.x - p.x, rz = c.z - p.z, fwd = rx * sn + rz * cs, lat = rx * cs - rz * sn;
+      if (Math.abs(fwd) < OVL && Math.abs(lat) > 1.2 && Math.abs(lat) < LAT1) return false;
+    }
+    return true;
+  }
   const slow = (c) => Math.hypot(c.vx, c.vz) < 7;
   const aheadBy = (G, c) => Track.wrapDelta(c.pj.s, G.player.pj.s);
   function spotter(G, dt) {
@@ -54,7 +68,7 @@ const Radio = (() => {
       const key = ov ? (k === 'B' ? 'spot3' : k === 'L' ? 'spotIn' : 'spotOut') : k === 'B' ? 'spotB' : k === 'L' ? 'spotL' : 'spotR';
       Chatter.radio(key, null, 3, { ttl: 1.2, still: () => sideK(G) === k, fact: { side: k }, onShow: () => { S.said = k; } }); S.sayT[k] = S.t;          // « dégagé » seulement après un appel vraiment dit
     }
-    if (!k && S.said && S.kT >= 0.5) { Chatter.radio('spotClear', null, 3, { ttl: 1.5, still: () => sideK(G) === '', fact: { side: '' } }); S.said = ''; }
+    if (!k && S.said && S.kT >= 0.5 && clearH(G)) { Chatter.radio('spotClear', null, 3, { ttl: 1.5, still: () => sideK(G) === '' && clearH(G), fact: { side: '' } }); S.said = ''; }
     // voiture arrêtée devant (après le départ : sur la grille, tout le monde est à l'arrêt)
     const R = G.race;
     if (go && G.time - R.greenTime > 15) {
@@ -68,7 +82,8 @@ const Radio = (() => {
       }
     }
     // drapeau bleu (15n-race.js : p.blueBy, la voiture qui prend un tour ou d'une classe plus rapide)
-    if (p.blueBy && S.t - S.blueT > 12) { const b = p.blueBy; S.blueT = S.t; Chatter.radio('blue', { n: b.name }, 3, { ttl: 3, still: () => p.blueBy === b, fact: { idx: b.idx } }); }
+    // audit 8 : p.blueBy n'est recalculé que tous les quarts de seconde ; au moment d'afficher, la voiture doit encore être derrière toi
+    if (p.blueBy && S.t - S.blueT > 12) { const b = p.blueBy; S.blueT = S.t; Chatter.radio('blue', { n: b.name }, 3, { ttl: 3, still: () => p.blueBy === b && Track.wrapDelta(p.pj.s, b.pj.s) > 1, fact: { idx: b.idx } }); }
   }
 
   /* ---------- ingénieur : stratégie, alertes ---------- */
@@ -87,6 +102,22 @@ const Radio = (() => {
       S.hotT = p.tt > top + 14 ? S.hotT + dt : 0;
       if (S.hotT > 3 && !S.hot && S.t - S.hotSaid > 60) { S.hot = true; S.hotSaid = S.t; Chatter.radio('tyreHot', { t: Math.round(p.tt) }, 2, { ttl: 8, still: () => p.tt > top + 10, fact: { top } }); }
       else if (S.hot && p.tt < top + 6) S.hot = false;
+    }
+    // audit 8 (lot B) : la falaise d'usure (CFG.tire.cliff) annoncée un ou deux tours avant, puis quand les pneus l'ont passée (pas au dernier tour)
+    if (!p.pit && !p.finished && p.comp !== 3 && R.laps - p.lapNo >= 1) {
+      const K = CFG.tire, w = p.tire || 0, wl = Strat.wl(p, p.comp), n = wl > 0 ? Math.max(1, Math.round((K.cliff - w) / wl)) : 0;
+      if (S.cliffFor !== p.pitStops && wl > 0 && w < K.cliff && w > K.cliff - 1.6 * wl && R.laps - p.lapNo > n) { S.cliffFor = p.pitStops; Chatter.radio('tyreCliff', { w: Math.round(w * 100), n }, 2, { ttl: 12, still: () => !p.pit && (p.tire || 0) < K.cliff, fact: { w } }); }
+      if (S.goneFor !== p.pitStops && w > K.cliff + 0.06 && R.laps - p.lapNo >= 2) { S.goneFor = p.pitStops; Chatter.radio('tyreGone', null, 2, { ttl: 10, still: () => !p.pit, fact: { w } }); }
+    }
+    // audit 8 (lot A3) : duel avec ton coéquipier (même écurie, c.tm) : il te passe, ou tu le passes
+    if (p.tm >= 0 && R.state === 'green' && G.time - R.greenTime > 20 && !p.out && !p.finished) {
+      if (!S.mate || S.mate.tm !== p.tm || S.mate.absent) S.mate = G.cars.find((c) => c !== p && !c.absent && c.tm === p.tm) || null;
+      const m = S.mate;
+      if (m && !m.out && !m.finished && !m.pit && !p.pit) {
+        const ah = m.rank < p.rank;
+        if (S.mateAh != null && ah !== S.mateAh && S.t - S.mateT > 25) { S.mateT = S.t; Chatter.radio(ah ? 'mateBy' : 'mateGone', { n: m.name }, 2, { ttl: 5, still: () => (m.rank < p.rank) === ah, fact: { idx: m.idx } }); }
+        S.mateAh = ah;
+      }
     }
     if (p.lapNo !== S.lap) { const was = S.lap; S.lap = p.lapNo; if (gapEach && was && p.lapNo > was && !p.finished && !p.out) ask(G, 'gapLap'); }
   }
@@ -109,7 +140,7 @@ const Radio = (() => {
       const w = p.tire || 0, n = Math.max(0, (p.lapNo || 1) - Math.max(1, p.lastPitLap || 1));
       let t = T('Pneus ({c}), {n} tour(s) : {w} % d\'usure.', { c: compName(p.comp), n, w: Math.round(w * 100) });
       if (Phys.temp) t += ' ' + T('Cœur à {t} °C, idéal {o} °C.', { t: Math.round(p.tt || 0), o: (COMP[p.comp] || COMP[1]).topt });
-      t += ' ' + T(w > 0.7 ? 'Il faut s\'arrêter bientôt.' : w > 0.45 ? 'Ils tiendront encore quelques tours.' : 'Ils sont en bon état.');
+      t += ' ' + T(w > CFG.tire.cliff ? 'Ils ont passé la falaise : rentre vite.' : w > CFG.tire.cliff - 0.12 ? 'La falaise approche : il faut s\'arrêter bientôt.' : w > 0.35 ? 'Ils tiendront encore quelques tours.' : 'Ils sont en bon état.');          // lot B : la falaise d'usure
       return { t, fact: { w } };
     }
     if (k === 'qWeather') {
@@ -131,8 +162,7 @@ const Radio = (() => {
       return { t, fact: { lap: P && P.laps && P.laps.length ? P.laps[0] : null } };
     }
     if (k === 'qMate') {
-      const cr = G.mode === 'career' && G.career, team = cr ? cr.team : null;
-      const m = team == null ? null : G.cars.find((c) => c !== p && !c.gone && !c.absent && Meta.teamOf(c.id) === team);
+      const m = p.tm >= 0 ? G.cars.find((c) => c !== p && !c.gone && !c.absent && c.tm === p.tm) : null;          // audit 8 (lot A3) : ton coéquipier, d'après l'écurie de chaque voiture
       if (!m) return { t: T('Pas de coéquipier dans cette course.'), fact: { idx: -1 } };
       let t = T('{n} est P{r}.', { n: m.name, r: m.rank });
       if (lapOk(m)) t += ' ' + T('Son dernier tour : {a}.', { a: fmtTime(m.lastLap) });

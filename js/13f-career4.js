@@ -89,7 +89,7 @@ const Career4 = (() => {
 
   /* ---------- marché des transferts : les meilleurs pilotes des petites écuries partent vers les grosses ---------- */
   function plan(c, salt) {
-    const rng = mulberry32((c.seed ^ (c.season * 4241 + salt)) | 0), tOf = Meta.teamOf, used = new Set(), moves = [];
+    const rng = mulberry32((c.seed ^ (c.season * 4241 + salt)) | 0), tOf = (id) => Meta.teamOf(id, c), used = new Set(), moves = [];
     const lock = new Set(); if (c.owner && c.owner.mate) lock.add(c.owner.mate);
     const val = (id) => { const d = c.drivers[id]; return d.skill * 0.8 + Math.min(0.2, d.wins * 0.01 + d.titles * 0.04) - Math.max(0, d.age - 34) * 0.012 + (rng() - 0.5) * 0.04; };
     const ids = []; for (let id = 1; id < NC; id++) if (c.drivers[id] && !lock.has(id)) ids.push(id);
@@ -108,11 +108,11 @@ const Career4 = (() => {
     return moves;
   }
   function rumors(c) {                     // mi-saison : ce qui se murmure (pas toujours juste)
-    const m = plan(c, 7); c.rumors = m.slice(0, 3).map((x) => ({ d: c.drivers[x.a].name, to: Meta.teamOf(x.b) }));
+    const m = plan(c, 7); c.rumors = m.slice(0, 3).map((x) => ({ d: c.drivers[x.a].name, to: Meta.teamOf(x.b, c) }));
     return c.rumors;
   }
   function mercato(c) {                    // fin de saison : transferts effectifs (le pilote change de baquet, donc d'écurie et de voiture)
-    const moves = plan(c, 0), out = [], tOf = Meta.teamOf;
+    const moves = plan(c, 0), out = [], tOf = (id) => Meta.teamOf(id, c);
     for (const m of moves) {
       const A = c.drivers[m.a], B = c.drivers[m.b];
       out.push({ s: c.season, d: A.name, from: tOf(m.a), to: tOf(m.b) }, { s: c.season, d: B.name, from: tOf(m.b), to: tOf(m.a) });

@@ -85,7 +85,10 @@ async function partA(br) {
     const expSegs = pre.segs.map((s) => s.split('>')[0]);
     if (r.me && r.me.segName === expSegs[expSegs.length - 1] || !r.me || expSegs.length === 1) { if (r.segs.join() !== expSegs.join()) fail(disc + ' : parties ' + r.segs.join() + ' (attendu ' + expSegs.join() + ')'); }
     if (pre.plan && expSegs.length !== Math.min(pre.plan.length, expSegs.length)) fail(disc + ' : plan tronqué');
-    if (r.breaks !== r.segs.length - 1 + (r.me && expSegs.indexOf(r.me.segName) < expSegs.length - 1 ? 1 : 0)) fail(disc + ' : ' + r.breaks + ' écrans entre parties pour ' + r.segs.length + ' parties');
+    /* un écran après chaque partie jouée : toutes sauf la dernière, ou jusqu'à celle de l'élimination (audit 8, lot A4 : le pilote
+       automatique peut maintenant être éliminé avant la dernière partie ; l'ancienne règle comptait alors une partie de trop) */
+    const myIdx = r.me ? expSegs.indexOf(r.me.segName) : expSegs.length - 1, expB = myIdx < 0 || myIdx >= expSegs.length - 1 ? expSegs.length - 1 : myIdx + 1;
+    if (r.breaks !== expB) fail(disc + ' : ' + r.breaks + ' écrans entre parties pour ' + r.segs.length + ' parties (attendu ' + expB + ')');
     if (r.n !== pre.n || r.ids !== pre.n || r.pos !== Array.from({ length: pre.n }, (_, i) => i + 1).join()) fail(disc + ' : classement incomplet (' + r.n + '/' + pre.n + ')');
     if (!r.sorted) fail(disc + ' : temps non croissants dans un groupe ' + JSON.stringify(r.groups));
     let size = pre.n; for (let k = 0; k < pre.segs.length - 1; k++) { const keep = +pre.segs[k].split('>')[1], nm = expSegs[k]; if ((r.groups[nm] || 0) !== size - keep) fail(disc + ' : ' + (r.groups[nm] || 0) + ' éliminés en ' + nm + ' (attendu ' + (size - keep) + ')'); size = keep; }

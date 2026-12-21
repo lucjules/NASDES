@@ -263,7 +263,7 @@ Object.assign(THEMES3, {
         for (const [a, b] of [[-1.9, -3], [1.9, -3], [-1.9, 3], [1.9, 3]]) put3(c, CYL, x + Math.cos(r) * a + Math.sin(r) * b, 1.3, z - Math.sin(r) * a + Math.cos(r) * b, 2.6, 1.1, 2.6, 0, r, Math.PI / 2, TY); } }
     if (LV >= 1) { const f = Track.frame(segS(Track.def, 2, 0.5), {}), lat = -(-Track.wallLat + 34), x = f.x + f.lx * lat, z = f.z + f.lz * lat, r = Math.atan2(f.lx, f.lz);          // concasseur et tapis
       if (clear(x, z, 14)) { put(BOX, x, 7, z, 10, 14, 10, r, rgb(0x6c7380)); put3(c, CONE, x, 15.5, z, 8, 3, 8, Math.PI, r, 0, rgb(0x8a9099)); put3(c, BOX, x + Math.sin(r) * 18, 7, z + Math.cos(r) * 18, 1.4, 0.6, 30, -0.42, r, 0, rgb(0x2a3038)); } }
-    const J = Track.def.joker; if (J) { const s0 = J.u0 * Track.total, s1 = J.u1 * Track.total, f = {};          // tour joker : couloir balisé
+    const J = Track.def.joker; if (J) { const s0 = Track.sOfU(J.u0), s1 = Track.sOfU(J.u1), f = {};          // tour joker : couloir balisé
       Cones.joker();                                                                                    // cônes que l'on peut renverser (04g-barriers.js)
       Track.frame(s0 - 8, f); const lat = Track.HW + 4.5; put(BOX, f.x + f.lx * lat, 1.1, f.z + f.lz * lat, 0.2, 2.2, 0.2, 0, rgb(0xf2f4f7)); put(BOX, f.x + f.lx * lat, 2.5, f.z + f.lz * lat, 2.6, 1.0, 0.1, Math.atan2(f.lx, f.lz) + Math.PI / 2, CONEC); }
     if (MAX) for (let k = 0; k < 16; k++) { const i = (k * 53 + 29) % N, p = (k & 1 ? inner : outer)(i, 6 + rnd(k, 9) * 6), s = 0.6 + rnd(k, 11); if (clear(p[0], p[2], 3)) put(DODE, p[0], s * 0.3, p[2], s, s * 0.7, s, rnd(k, 13) * 6, ST[k & 3]); }          // blocs éboulés

@@ -39,7 +39,7 @@ function feRate(G, laps) {
 Object.assign(Game, {
   funOpen: false,
   /* ---------- tour joker (rallycross) ---------- */
-  jokerZone() { const J = Track.def.joker; if (!J) return null; return { s0: J.u0 * Track.total, s1: J.u1 * Track.total }; },
+  jokerZone() { const J = Track.def.joker; if (!J) return null; return { s0: Track.sOfU(J.u0), s1: Track.sOfU(J.u1) }; },
   inJoker(c, Z) { const s = Track.wrap(c.pj.s); return s >= Z.s0 && s <= Z.s1 && c.pj.lat > Track.HW + 0.8; },
   jokerStep(dt) {
     const D = this.curDisc, Z = D && D.joker && this.jokerZone(), R = this.race; if (!Z || R.state !== 'green') return;
@@ -49,7 +49,10 @@ Object.assign(Game, {
       else if (c._inJ) { c._inJ = false; if (R.flag !== 'yellow') c.capV = 0; }
       if (c.ai && !c.jokerDone && c.lapNo >= c.jokerLap) { const ds = Track.wrapDelta(Z.s0, c.pj.s); if (ds > -5 && ds < 120) c.restartLat = Track.HW + 4.2; else if (Track.wrap(c.pj.s) > Z.s1 && c.restartLat === Track.HW + 4.2) c.restartLat = null; }
       if (c.jokerDone && c.restartLat === Track.HW + 4.2) c.restartLat = null;
-      if (!c.jokerDone && !c._jokerPen && c.lapNo >= R.laps && !this.noPen) { c._jokerPen = true; c.dist -= Track.total; if (c === this.player) { this.flagBanner = { txt: 'PÉNALITÉ', cls: 'red', until: this.time + 2.2 }; this.toast(T('Tour joker oublié : un tour de pénalité'), 3200); } }
+      if (!c.jokerDone && !c._jokerPen && c.lapNo >= R.laps) {          // audit 8 (lot E) : plus que ce que le tour joker fait perdre, au moins 10 s (avant : un tour entier)
+        c._jokerPen = true; const L = Math.max(0, Z.s1 - Z.s0), vR = Track.total / Math.max(20, lapRef(Track.def, D) * 0.94);
+        Rules.penalize(this, c, 'joker', { k: Math.max(10, Math.ceil((L / 21 - L / vR + 5) / 5) * 5), fin: true });
+      }
     }
   },
   /* ---------- batterie et mode attaque (formule électrique) ---------- */
@@ -121,11 +124,7 @@ Object.assign(Game, {
 /* ---------- branchements ---------- */
 {
   const G = Game;
-  const sf = Rules.setupField; Rules.setupField = function (G2) {
-    sf.call(this, G2); const D = G2.curDisc; if (!D || !D.field || (G2.special && G2.special.id !== 'cup')) return;
-    let n = 0; for (const c of G2.cars) { if (c.absent) continue; n++; if (n > D.field && c !== G2.player) { c.absent = true; c.gone = true; c.out = true; c.group.visible = false; c.pit = null; } }
-    G2.fieldN = Math.min(G2.fieldN, D.field);
-  };
+  /* limite de plateau de la catégorie (D.field) : appliquée par Rules.fieldSize, que Rules.setupField utilise (audit 8, lot A3 : plus de surcouche ici) */
   G.catsStart = function () {          // refonte R14 : appelé par Game.startRace (ancienne surcouche)
     const D = this.curDisc || DISC.stock, R = this.race; this._elim = 0;
     const eRate = D.energy ? feRate(this, R.laps) : 0;          // R14 : budget d'énergie calculé sur le circuit (voir feRate)
@@ -152,8 +151,7 @@ Object.assign(Game, {
     }
     return pf.call(this);
   };
-  /* touche X : mode attaque */
-  document.addEventListener('keydown', (e) => { if (e.code === 'KeyX' && !e.repeat) Game.attack(); });
+  /* mode attaque : touche « boost » (X par défaut, réassignable, bouton X de la manette : Game.boost, 15n-race.js ; audit 8, lot D) */
   const fe = document.createElement('div'); fe.id = 'feHud'; fe.hidden = true; fe.innerHTML = '<span></span><button type="button" data-atk="1">' + T('ATTAQUE') + '</button>'; document.body.appendChild(fe);
   fe.querySelector('button').addEventListener('pointerdown', (e) => { e.preventDefault(); Game.attack(); });
   const dh = document.createElement('div'); dh.id = 'driftHud'; dh.hidden = true; document.body.appendChild(dh);

@@ -37,7 +37,7 @@ const diff = (a, b, p, out) => {
     const r = await page.evaluate((k) => {
       const ex = JSON.parse(Save.exportText()).data, bak = localStorage.getItem(k + '.v3');
       const re = Save.importText(Save.exportText()), ex2 = JSON.parse(Save.exportText()).data;
-      return { ex, bak, re, ex2, V: Save.SAVE_V, note: typeof Save.note === 'function' ? Save.note() : '' };
+      return { ex, bak, re, ex2, V: Save.SAVE_V, note: typeof Save.note === 'function' ? Save.note() : '', bases: TEAMS.map((t) => t.base) };
     }, KEY);
     const pb = [];
     if (errs.length) pb.push('erreurs de page : ' + errs.slice(0, 2).join(' ; '));
@@ -62,6 +62,17 @@ const diff = (a, b, p, out) => {
     for (const cs of (strip.careers || [])) if (cs && cs.rd) for (const k of ['rel', 'proj', 'fac', 'reg']) delete cs.rd[k];
     /* chantier 4 : « Très haut » s'insère avant Hyper (échelle qv 3 → 4) : Hyper 5 → 6, Hyper Max 6 → 7 */
     { const ro = ref.opt || {}; if (strip.opt && ro.qv === 3 && strip.opt.qv === 4) { ro.qv = 4; for (const k of ['quality', 'autoLv', 'autoTop']) if (typeof ro[k] === 'number' && ro[k] >= 5) ro[k]++; } }
+    /* audit 8, lot 0 : feux réalistes (startLock 1) posés une fois pour toutes les sauvegardes (12-save.js, startV) */
+    if (strip.opt && strip.opt.startLock === 1 && ref.opt && ref.opt.startLock !== 1) ref.opt.startLock = 1;
+    /* audit 8, lot A2 : option « voitures identiques » de la course rapide (same), neuve, à sa valeur par défaut */
+    for (const q of [strip.quick && strip.quick.last].concat(((strip.quick && strip.quick.favs) || []).map((f) => f.cfg))) if (q && q.same === 0) delete q.same;
+    /* audit 8, lot A3 : 7 → 11 écuries ; les forces des 7 premières sont gardées telles quelles, les nouvelles partent de leur force de base */
+    for (const [i, c] of (strip.careers || []).entries()) { const rc = ref.careers && ref.careers[i]; if (c && rc && Array.isArray(c.tr) && Array.isArray(rc.tr) && c.tr.length > rc.tr.length && rc.tr.every((x, k) => x === c.tr[k]) && c.tr.slice(rc.tr.length).every((x, k) => x === r.bases[rc.tr.length + k])) c.tr = c.tr.slice(0, rc.tr.length); }
+    /* audit 8, lot J : blocs neufs de l'intersaison, à leur valeur de départ (garages par écurie, générations, comptes de la saison,
+       agent, essais d'hiver ; génération de la course rapide) ; une autre valeur reste une différence */
+    { const J0 = { garages: {}, cgen: {}, fin: null, finPrev: null, agent: 0, wt: 0 }, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      for (const [i, c] of (strip.careers || []).entries()) { const rc = (ref.careers || [])[i] || {}; if (c) for (const [k, d] of Object.entries(J0)) if (!(k in rc) && same(c[k], d)) delete c[k]; }
+      for (const q of [strip.quick && strip.quick.last].concat(((strip.quick && strip.quick.favs) || []).map((f) => f.cfg))) if (q && q.cgen === 0) delete q.cgen; }
     /* la v3 de référence : la même sauvegarde lue puis exportée par l'ancienne version */
     pb.push(...diff(strip, ref, 'sans perte', []));
     for (const [i, c] of r.ex.careers.entries()) {

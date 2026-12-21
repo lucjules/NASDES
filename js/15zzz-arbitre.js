@@ -38,9 +38,13 @@ const Arbitre = (() => {
     TP: 25,                          // téléportation : plus de 25 m d'avance au-delà de ce que permet la vitesse
     P1: 1.25, P5: 1.1,               // avance sur la piste en 1 s / 5 s, rapportée à la pointe (IA : 1,08 et 1,01 au plus, ligne intérieure comprise)
     CLK: 0.06, CLK2: 0.25,           // horloge de l'envoyeur en avance : 6 % sur deux fenêtres de 10 s de suite, ou 25 % sur une seule
-    LON: 1.3, LONN: 3,               // accélération sur 1,5 s > 1,3 × la meilleure possible à cette vitesse, 3 fois en 30 s (IA : 1,19 au plus, chocs compris)
+    LON: 1.3, LON2: 1.38, LONN: 3, LONW: 120,          // accélération sur 1,5 s > 1,3 × la meilleure possible à cette vitesse, 3 fois en 2 min (IA : 1,19 au plus, chocs compris) ;
+                                     // au-delà de 1,38 × , l'épisode compte double. Audit 8 (lot E) : avant 3 fois en 30 s ; une GT à l'accélération ×2,5
+                                     // ne dépasse le seuil qu'une fois par ligne droite (1,43 ×, un tour sur Circuit routier : 45 s) : jamais vue
     LAT: 1.6, LATF: 0.3, LATN: 40,   // virages : > 1,6 × l'adhérence la plus favorable pendant 30 % des virages sur 20 s (au moins 2 s de virage)
-    CR: 1.08, CRN: 3, CRW: 8,        // virages serrés : vitesse au plus lent du virage > 1,08 × celle permise par l'adhérence la plus favorable sur la ligne idéale, 3 virages sur 8 (IA : 0,92)
+    CR: 1.25, CRN: 3, CRW: 8,        // virages serrés : vitesse au plus lent du virage > 1,25 × celle permise par l'adhérence la plus favorable sur la ligne idéale, 3 virages sur 8 (IA : 1,07 au plus)
+                                     // audit 8 (lot A) : avant 1,08 (IA 0,92) ; la courbure de la ligne est maintenant exacte (elle était sous-estimée jusqu'à 27 % à
+                                     // l'intérieur des virages, d'où la marge), et une voiture honnête peut prendre un rayon plus grand que la ligne : même marge (17 %)
     LAP: 0.86, LAP2: 0.8,            // tour < 0,86 × le tour parfait calculé (2 points), < 0,8 × (3 points) (IA : 0,93 au plus vite, aspiration comprise)
     HB: 9,                           // plus d'empreinte depuis 9 s alors que les positions arrivent : protection coupée
     SCORE: 3                         // fautes sur 60 s pour disqualifier
@@ -186,8 +190,8 @@ const Arbitre = (() => {
             const dT = t - B[j].t, cap = Math.max(1e-3, Math.max(capMax(B, j, 'ca'), cp.a));
             const r = Math.min(S.vp - B[j].vp, S.v - B[j].v) / dT / cap;
             if (r > M.lon) M.lon = r;
-            if (r > K.LON) { if (!w.lonOn) { w.lonOn = true; w.lonEv.push(t); } } else if (r < K.LON * 0.8) w.lonOn = false;
-            while (w.lonEv.length && t - w.lonEv[0] > 30) w.lonEv.shift();
+            if (r > K.LON) { if (!w.lonOn) { w.lonOn = true; w.lonEv.push(t); } if (r > K.LON2 && !w.lonDbl) { w.lonDbl = true; w.lonEv.push(t); } } else if (r < K.LON * 0.8) { w.lonOn = false; w.lonDbl = false; }
+            while (w.lonEv.length && t - w.lonEv[0] > K.LONW) w.lonEv.shift();
             if (w.lonEv.length >= K.LONN) { w.lonEv.length = 0; strike(w, 'lon', 3, 0, rt); }
           }
           /* virages : changement de cap de la trajectoire sur 0,5 s × vitesse, contre l'adhérence la plus favorable */
@@ -467,10 +471,13 @@ const Arbitre = (() => {
     const t = clk(), gap = S.rl ? t - S.rl : 0; S.rl = t;
     if (!live || !gap || gap > 2) return;          // reprise après une pause (menu) ou un onglet caché : rien à rattraper
     S.lag += gap - adv; S.w += gap; S.s += adv;
-    if (S.lag > 0.5) { S.drop += S.lag - 0.5; S.lag = 0.5; }
+    if (S.lag > 1) { S.drop += S.lag - 1; S.lag = 1; }          // audit 8 (lot E) : 1 s de retard rattrapable (avant 0,5 s)
     if (S.lag < -0.5) S.lag = -0.5;
     G._soloCU = true;
-    try { for (let k = 0; k < 8 && S.lag > 0.02 && solo === S; k++) { const h = Math.min(0.05, S.lag), t1 = G.time; G.frameStep(h); const d = G.time - t1; if (!d) break; S.lag -= d; S.s += d; } } finally { G._soloCU = false; }
+    /* rattrapage : 8 pas au moins, puis d'autres tant qu'ils prennent moins de la moitié du temps de l'image (audit 8, lot E : avec 8 pas au plus,
+       une machine à 4 images/s qui met la pause une image sur deux gardait un ralenti ×0,8) */
+    const c0 = clk();
+    try { for (let k = 0; k < 40 && S.lag > 0.02 && solo === S && (k < 8 || clk() - c0 < gap * 0.5); k++) { const h = Math.min(0.05, S.lag), t1 = G.time; G.frameStep(h); const d = G.time - t1; if (!d) break; S.lag -= d; S.s += d; } } finally { G._soloCU = false; }
     if (S.w >= 6) {
       const fast = S.s / S.w, slow = (S.s + S.drop) / S.w;
       S.nf = fast > 1.25 ? S.nf + 1 : 0; S.ns = slow < 0.8 ? S.ns + 1 : 0;

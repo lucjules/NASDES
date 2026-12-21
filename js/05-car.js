@@ -13,7 +13,7 @@ const DIGITS = (() => {   // atlas 10x10 des numéros 0-99, généré par canvas
   }
   return AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
 })();
-const decalMat = new THREE.MeshBasicMaterial({ map: DIGITS, transparent: true, alphaTest: 0.35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+const decalMat = new THREE.MeshBasicMaterial({ map: DIGITS, transparent: true, alphaTest: 0.35, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });          // audit 8 (lot F) : devant les autocollants (-3), le numéro reste lisible (avant : -2, sous eux)
 const carMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 const blobTex = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
@@ -58,8 +58,8 @@ const WHEEL_G = new THREE.CylinderGeometry(0.33, 0.33, 0.34, 10).rotateZ(Math.PI
 const brakeMat = new THREE.MeshBasicMaterial({ color: 0xff3a30 }), brakeGeo = (() => { const B = new GeoBuilder(), M = new THREE.Matrix4(); for (const sx of [-1, 1]) B.addGeo(new THREE.BoxGeometry(0.46, 0.14, 0.05), M.makeTranslation(sx * 0.6, 0.62, -2.445), () => [1, 1, 1], 0); return B.build(); })();
 /* feux stop propres à chaque silhouette (x de chaque côté, hauteur, arrière, largeur, hauteur du feu), posés juste derrière ses feux arrière ;
    null : pas de feux stop (kart, monoplaces, sprint, tondeuse…). Avant, tous les véhicules avaient ceux de la voiture de série, à 2,45 m derrière le centre. */
-const BRAKE_POS = { stock: [0.6, 0.62, -2.445, 0.46, 0.14], truck: [0.62, 1.05, -2.795, 0.4, 0.12], vintage: [0.62, 0.66, -2.545, 0.36, 0.12], hyper: [0.45, 0.55, -2.485, 0.8, 0.07],
-  late: [0.6, 0.6, -2.295, 0.36, 0.1], gt: [0.5, 0.58, -2.345, 0.6, 0.07], proto: [0.45, 0.62, -2.435, 0.7, 0.06], rx: [0.62, 0.86, -2.055, 0.3, 0.12], legends: [0.4, 0.7, -1.715, 0.12, 0.1],
+const BRAKE_POS = { stock: [0.6, 0.62, -2.445, 0.46, 0.14], truck: [0.62, 1.05, -2.795, 0.4, 0.12], vintage: [0.62, 0.66, -2.545, 0.36, 0.12], hyper: [0.45, 0.5, -2.475, 0.8, 0.06],
+  late: [0.6, 0.6, -2.295, 0.36, 0.1], gt: [0.5, 0.5, -2.335, 0.6, 0.07], proto: [0.45, 0.62, -2.435, 0.7, 0.06], rx: [0.62, 0.86, -2.055, 0.3, 0.12], legends: [0.4, 0.7, -1.715, 0.12, 0.1],
   drift: [0.6, 0.66, -2.235, 0.42, 0.1], monster: [0.8, 2.3, -2.355, 0.4, 0.14] };
 const _brakeG = {};
 function brakeGeoFor(kind) {
@@ -68,23 +68,42 @@ function brakeGeoFor(kind) {
   const B = new GeoBuilder(), M = new THREE.Matrix4(); for (const sx of [-1, 1]) B.addGeo(new THREE.BoxGeometry(b[3], b[4], 0.05), M.makeTranslation(sx * b[0], b[1], b[2]), () => [1, 1, 1], 0);
   return (_brakeG[k] = B.build());
 }
+/* audit 8 (lot F, § 2.15) : hauteur du dessus d'une géométrie au point (x, z), dans son repère, pour poser les petites pièces
+   (ouïes, volets, phares, mâts) sur une caisse déformée ; avant, elles étaient à hauteur fixe et flottaient ou s'enfonçaient dès
+   que la forme changeait */
+function topAt(g, x, z) {
+  const P = g.attributes.position.array, I = g.index ? g.index.array : null, n = I ? I.length : P.length / 3; let best = -1e9;
+  for (let t = 0; t + 2 < n; t += 3) {
+    const a = (I ? I[t] : t) * 3, b = (I ? I[t + 1] : t + 1) * 3, c = (I ? I[t + 2] : t + 2) * 3, x1 = P[a], z1 = P[a + 2], x2 = P[b], z2 = P[b + 2], x3 = P[c], z3 = P[c + 2];
+    const d = (z2 - z3) * (x1 - x3) + (x3 - x2) * (z1 - z3); if (Math.abs(d) < 1e-12) continue;
+    const l1 = ((z2 - z3) * (x - x3) + (x3 - x2) * (z - z3)) / d, l2 = ((z3 - z1) * (x - x3) + (x1 - x3) * (z - z3)) / d, l3 = 1 - l1 - l2;
+    if (l1 < -1e-6 || l2 < -1e-6 || l3 < -1e-6) continue;
+    const y = l1 * P[a + 1] + l2 * P[b + 1] + l3 * P[c + 1]; if (y > best) best = y;
+  }
+  return best > -1e8 ? best : 0;
+}
 function buildCarGeometry(bodyHex, accentHex, lv) {
   lv = lv || {};
   const body = rgb(bodyHex), acc = rgb(accentHex);
   const dark = [0.07, 0.08, 0.1], glass = [0.13, 0.19, 0.27], tire = [0.05, 0.05, 0.06], hub = lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : [0.62, 0.65, 0.7];
   const wg = lv.wing | 0, wy = [1.08, 0.9, 1.32][wg] || 1.08, wh = [0.3, 0.12, 0.54][wg] || 0.3;            // aileron : standard, bas, haut, aucun
   const B = new GeoBuilder(), M = new THREE.Matrix4();
-  // caisse (assez de subdivisions pour la déformer aux chocs, étape c)
-  let g = lodBox(1.96, 0.62, 4.8, 'body', 0.16);          // formes arrondies selon le niveau de détail
+  /* caisse (assez de subdivisions pour la déformer aux chocs, étape c). Audit 8 (lot F, § 2.15) : haute et carrée, flancs droits,
+     arêtes vives, nez et poupe hauts, pour ne plus ressembler aux GT et aux Hypercars (avant : 62 cm de haut, arrondis de 16 cm,
+     nez abaissé de 20 cm et poupe de 10 cm, flancs rentrés de 7 % vers l'avant) */
+  let g = lodBox(1.96, 0.66, 4.8, 'body', 0.08);          // formes arrondies selon le niveau de détail
   deform(g, (p) => {
-    if (p.z > 1.0) { const t = Math.min((p.z - 1.0) / 1.4, 1); p.y -= yDrop(p.y, 0.31, 0.2, 0.04) * t; p.x *= 1 - 0.07 * t; }
-    else if (p.z < -1.5) { const t = Math.min((-1.5 - p.z) / 0.9, 1); p.y -= yDrop(p.y, 0.31, 0.1, 0) * t; p.x *= 1 - 0.05 * t; }
+    if (p.z > 1.1) { const t = Math.min((p.z - 1.1) / 1.3, 1); p.y -= yDrop(p.y, 0.33, 0.12, 0.03) * t; p.x *= 1 - 0.03 * t; }
+    else if (p.z < -1.95) { const t = Math.min((-1.95 - p.z) / 0.45, 1); p.y -= yDrop(p.y, 0.33, 0.03, 0) * t; }
   });
-  B.addGeo(g, M.makeTranslation(0, 0.51, 0), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.4, 0.61));
-  // habitacle
-  g = lodBox(1.62, 0.5, 2.2, 'cab', 0.14);
-  deform(g, (p) => { if (p.y > 0) { p.x *= 0.78; if (p.z > 0) p.z -= 0.6 * (p.z / 1.1); else p.z += 0.35 * (-p.z / 1.1); } });
-  B.addGeo(g, M.makeTranslation(0, 1.06, -0.35), (cx, cy, cz, nx, ny) => (ny > 0.6 ? body : ny < -0.5 ? dark : glass));
+  const hoodY = (x, z) => 0.53 + topAt(g, x, z);
+  B.addGeo(g, M.makeTranslation(0, 0.53, 0), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.4, 0.61));
+  /* habitacle : vitres presque droites (flancs rentrés de 11 % en haut, avant 22 %), pavillon long et plat, pare-brise et lunette
+     inclinés depuis la caisse (avant : coupés à mi-hauteur, un bandeau vertical sous la vitre) */
+  g = lodBox(1.7, 0.52, 2.5, 'cab', 0.07);
+  deform(g, (p) => { const k = (p.y + 0.26) / 0.52; p.x *= 1 - 0.11 * k; if (p.z > 0) p.z -= 0.62 * k * (p.z / 1.25); else p.z += 0.5 * k * (-p.z / 1.25); });
+  const roofY = (x, z) => 1.11 + topAt(g, x, z + 0.42);
+  B.addGeo(g, M.makeTranslation(0, 1.11, -0.42), (cx, cy, cz, nx, ny) => (ny > 0.6 ? body : ny < -0.5 ? dark : glass));
   // roues + enjoliveurs
   const flank = [0.1, 0.1, 0.12];
   for (const sx of [-1, 1]) for (const sz of [1.5, -1.5]) {
@@ -93,35 +112,44 @@ function buildCarGeometry(bodyHex, accentHex, lv) {
     rimSpokes(B, M, sx * 1.045, 0.33, sz, 0.2, hub); WHEEL_LOG.push({ x: sx * 1.02, y: 0.33, z: sz, r: 0.17, xi: sx * 0.69 }); CarFinish.tyreBand(B, sx * 1.03, 0.33, sz);          // Hyper : rayons ; position du disque de frein
   }
   // aileron, lame avant, feux
-  if (wg !== 3) B.addGeo(new THREE.BoxGeometry(1.8, 0.07, 0.42), M.makeTranslation(0, wy, -2.2), () => acc, 0, 1);       // pièce 1 : aileron
+  /* aileron « Standard » (audit 8, lot F, § 2.15) : le becquet des stock-cars, une lame sur toute la largeur au bord de la malle,
+     couchée vers l'arrière, entre deux joues ; avant, l'aileron sur mâts des GT. Bas et Haut restent des ailerons sur mâts. */
+  const spoil = wg === 0, deckY = hoodY(0, -2.3);
+  if (spoil) { B.addGeo(new THREE.BoxGeometry(1.84, 0.24, 0.025).rotateX(-0.42), M.makeTranslation(0, deckY + 0.1, -2.34), () => acc, 0, 1);
+    for (const sx of [-1, 1]) { const ch = new THREE.BoxGeometry(0.025, 0.24, 0.3); deform(ch, (p) => { if (p.y > 0) p.z -= 0.05 * (0.5 - p.z / 0.3); }); B.addGeo(ch, M.makeTranslation(sx * 0.93, deckY + 0.09, -2.26), () => acc, 0, 1); } }
+  else if (wg !== 3) B.addGeo(new THREE.BoxGeometry(1.8, 0.07, 0.42), M.makeTranslation(0, wy, -2.2), () => acc, 0, 1);       // pièce 1 : aileron
   for (const sx of [-1, 1]) {
-    if (wg !== 3) { B.addGeo(new THREE.BoxGeometry(0.05, wh, 0.42), M.makeTranslation(sx * 0.9, wy - wh / 2 + 0.02, -2.2), () => acc, 0, 1); B.addGeo(new THREE.BoxGeometry(0.07, wh, 0.07), M.makeTranslation(sx * 0.5, wy - wh / 2, -2.1), () => dark, 0, 1); }
+    if (wg !== 3 && !spoil) { B.addGeo(new THREE.BoxGeometry(0.05, wh, 0.42), M.makeTranslation(sx * 0.9, wy - wh / 2 + 0.02, -2.2), () => acc, 0, 1); B.addGeo(new THREE.BoxGeometry(0.07, wh, 0.07), M.makeTranslation(sx * 0.5, wy - wh / 2, -2.1), () => dark, 0, 1); }
     B.addGeo(new THREE.BoxGeometry(0.34, 0.12, 0.06), M.makeTranslation(sx * 0.6, 0.5, 2.4), () => [1, 0.95, 0.7], 0);
     B.addGeo(new THREE.BoxGeometry(0.4, 0.1, 0.06), M.makeTranslation(sx * 0.6, 0.62, -2.41), () => [1, 0.15, 0.15], 0);
   }
   B.addGeo(new THREE.BoxGeometry(1.9, 0.05, 0.3), M.makeTranslation(0, 0.2, 2.5), () => dark, 0, 2);          // pièce 2 : lame avant
   // rétroviseurs, jupes latérales, échappements, prise d'air du capot, bavette
   for (const sx of [-1, 1]) {
-    B.addGeo(new THREE.BoxGeometry(0.22, 0.12, 0.1), M.makeTranslation(sx * 0.87, 0.98, 0.3), () => dark, 0, sx > 0 ? 3 : 4);      // pièces 3 et 4 : rétroviseurs
+    B.addGeo(new THREE.BoxGeometry(0.22, 0.12, 0.1), M.makeTranslation(sx * 0.86, 1.0, 0.45), () => dark, 0, sx > 0 ? 3 : 4);      // pièces 3 et 4 : rétroviseurs
     B.addGeo(new THREE.BoxGeometry(0.06, 0.1, 3.0), M.makeTranslation(sx * 0.99, 0.2, 0.0), () => dark, 0);
     B.addGeo(EXH_G, M.makeTranslation(sx * 0.4, 0.28, -2.45), () => [0.72, 0.74, 0.78], 0);
   }
-  B.addGeo(new THREE.BoxGeometry(0.5, 0.05, 0.7), M.makeTranslation(0, 0.76, 1.5), () => dark, 0);
-  B.addGeo(new THREE.BoxGeometry(0.9, 0.04, 0.16), M.makeTranslation(0, 1.36, 0.28), () => acc, 0);          // petit déflecteur de toit
+  B.addGeo(new THREE.BoxGeometry(0.5, 0.05, 0.7), M.makeTranslation(0, hoodY(0, 1.5) + 0.005, 1.5), () => dark, 0);          // lot F : posées sur la caisse (avant : à hauteur fixe)
+  B.addGeo(new THREE.BoxGeometry(0.9, 0.04, 0.16), M.makeTranslation(0, roofY(0, 0.12) + 0.01, 0.12), () => acc, 0);          // petit déflecteur de toit
   if (CarLOD.lv >= 1) {          // R12 : calandre, diffuseur à ailettes, volets de toit, montants de pare-brise, filet de fenêtre côté pilote, écrous centraux
     B.addGeo(new THREE.BoxGeometry(1.0, 0.14, 0.03), M.makeTranslation(0, 0.37, 2.43), () => dark, 0, 2);
     for (let k = -2; k <= 2; k++) B.addGeo(new THREE.BoxGeometry(0.018, 0.14, 0.4), M.makeTranslation(k * 0.32, 0.25, -2.25), () => dark, 0);
-    for (const sx of [-1, 1]) B.addGeo(new THREE.BoxGeometry(0.42, 0.008, 0.26), M.makeTranslation(sx * 0.2, 1.312, -0.62), () => dark, 0);
-    for (const sx of [-1, 1]) CarFinish.bar(B, [sx * 0.78, 0.84, 0.72], [sx * 0.625, 1.29, 0.17], 0.045, dark);
-    for (let k = 0; k < 5; k++) CarFinish.bar(B, [0.79, 0.9, -0.1 - k * 0.16], [0.675, 1.22, -0.1 - k * 0.16], 0.012, dark);
-    CarFinish.bar(B, [0.74, 1.06, -0.06], [0.74, 1.06, -0.78], 0.012, dark);
+    for (const sx of [-1, 1]) B.addGeo(new THREE.BoxGeometry(0.42, 0.008, 0.26), M.makeTranslation(sx * 0.2, roofY(sx * 0.2, -0.62) + 0.004, -0.62), () => dark, 0);
+    for (const sx of [-1, 1]) B.addGeo(new THREE.BoxGeometry(0.02, 0.035, 1.1), M.makeTranslation(sx * 0.6, roofY(sx * 0.6, -0.45) + 0.012, -0.45), () => dark, 0);          // lot F : nervures de toit
+    for (const sx of [-1, 1]) CarFinish.bar(B, [sx * 0.84, 0.87, 0.81], [sx * 0.75, 1.35, 0.21], 0.045, dark);          // montants le long du pare-brise
+    for (let k = 0; k < 5; k++) CarFinish.bar(B, [0.85, 0.92, -0.1 - k * 0.16], [0.79, 1.26, -0.1 - k * 0.16], 0.012, dark);          // filet de fenêtre, contre la vitre
+    CarFinish.bar(B, [0.825, 1.08, -0.06], [0.825, 1.08, -0.78], 0.012, dark);
   }
-  helmet(B, 0.36, 1.03, -0.3, 1, acc);                                                                         // Hyper : pilote casqué (vu à travers les vitres)
+  helmet(B, 0.36, 1.05, -0.35, 1, acc);                                                                         // Hyper : pilote casqué (vu à travers les vitres)
   return B.build();
 }
 
 const DECAL_DIV = 4;                 // audit 7 : chaque numéro est une grille 4 × 4 (25 sommets) pour épouser les bosses de la carrosserie
-function buildDecalGeometry(num) {   // numéros sur les portières et le toit (3 grilles, atlas partagé)
+/* numéros sur les portières et le toit (3 grilles, atlas partagé). Q (audit 8, lot F) : autres emplacements, [centre, vecteur droite
+   (sens de lecture), vecteur haut du chiffre, taille] par grille ; l'avant de la face visible est r × u */
+const DECAL_STD = [[[0.99, 0.52, -0.15], [0, 0, -1], [0, 1, 0], 0.62], [[-0.99, 0.52, -0.15], [0, 0, 1], [0, 1, 0], 0.62], [[0, 1.325, -0.5], [0, 0, -1], [-1, 0, 0], 0.8]];          // portière gauche, portière droite, toit
+function buildDecalGeometry(num, Q) {
   num = clamp(num | 0, 0, 99);
   const col = num % 10, row = Math.floor(num / 10), u0 = col / 10, u1 = u0 + 0.1, v1 = 1 - row / 10, v0 = v1 - 0.1;
   const pos = [], uv = [], idx = [], D = DECAL_DIV;
@@ -133,9 +161,7 @@ function buildDecalGeometry(num) {   // numéros sur les portières et le toit (
     }
     for (let j = 0; j < D; j++) for (let i = 0; i < D; i++) { const q = b + j * (D + 1) + i; idx.push(q, q + 1, q + D + 2, q, q + D + 2, q + D + 1); }
   };
-  quad([0.99, 0.52, -0.15], [0, 0, -1], [0, 1, 0], 0.62);     // portière gauche
-  quad([-0.99, 0.52, -0.15], [0, 0, 1], [0, 1, 0], 0.62);     // portière droite
-  quad([0, 1.325, -0.5], [0, 0, -1], [-1, 0, 0], 0.8);        // toit
+  for (const q of Q || DECAL_STD) quad(q[0], q[1], q[2], q[3]);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -212,6 +238,9 @@ const _perf = { vMax: 0, accel: 0, grip: 0, brake: 0 };
 /* appui aérodynamique (audit 6) : pour les voitures à ailerons, l'adhérence (virage et freinage) grandit avec le carré de la vitesse ;
    neutre vers 145 km/h, plus faible dans les virages lents. a = coefficient de la discipline (AERO_OF, 05c-bodies.js) */
 const AERO_REF = 0.33;
+const TIRE_HEAT = 5;          // lot B : chaleur des pneus en virage (voir stepCar, température ; avant 6)
+/* aide de stabilité du joueur (réglage « esp », lot B) : 1 moyenne, 2 complète ; même forme que STAB_OF ; sans effet sur SLIDE_DISC. Le gaz est aussi réduit en glissade (Assist.apply) */
+const ESP_LV = [null, [1.2, 3.5, 0.95], [0.8, 2.5, 0.93]];
 function aeroF(a, v) { if (!a) return 1; const x = Math.min(Math.abs(v), 91) / 70; return 1 + a * (x * x - AERO_REF); }
 /* vitesse de passage d'un virage de rayon r : adhérence g0 (hors appui) × marge kk ; avec appui, l'adhérence dépend de la vitesse elle-même */
 function cornerSpeed(kk, g0, a, r) {
@@ -244,7 +273,7 @@ function carPerf(car, out) {
   const dK = P.draftK || 1;
   out.vMax = P.vMax * clamp(1 - 0.24 * eng - 0.05 * aero - 0.05 * fl - 0.04 * sd - 0.12 * tot, 0.4, 1) * (1 + PH.draftV * dk * dK);
   out.accel = P.accel * clamp(1 - 0.22 * gbx - 0.14 * eng - 0.10 * tot, 0.35, 1) * (1 + PH.draftA * dk) * (car.boostT > 0 ? 1 + (P.restartK || 0) : 1);
-  out.grip = P.grip * clamp(1 - 0.24 * sus - 0.08 * fl - 0.10 * sd - 0.05 * tot, 0.55, 1) * (1 - PH.draftGrip * dk) * (1 - CFG.tire.gripLoss * Math.pow(car.tire, CFG.tire.exp)) * Cond.grip;
+  out.grip = P.grip * clamp(1 - 0.24 * sus - 0.08 * fl - 0.10 * sd - 0.05 * tot, 0.55, 1) * (1 - PH.draftGrip * dk) * tireWearGrip(car.tire) * Cond.grip;
   out.brake = P.brake * clamp(1 - 0.25 * tot, 0.6, 1);
   // --- gommes, météo, réglages de la voiture, carburant, vent
   const v = Math.abs(car.vf), vr = Math.min(v / 70, 1.3), C = COMP[car.comp | 0] || COMP[1], S = car.S, K = Phys.setupK;
@@ -261,8 +290,9 @@ function carPerf(car, out) {
   }
   if (Phys.fuel) { const fm = car.fuel * FUEL.kg / 1500; vm *= 1 - 0.08 * fm; ac *= 1 - 0.9 * fm; br *= 1 - 0.6 * fm; g *= 1 - 0.35 * fm; }
   vm *= 1 - 0.0045 * Phys.windK * Weather.head(car);
-  out.grip *= g * Track.gripK; out.vMax *= vm; out.accel *= ac; out.brake *= br * clamp(gB * (Track.dirt ? 0.8 : Track.gripK) * Cond.grip * (1 - CFG.tire.gripLoss * Math.pow(car.tire, CFG.tire.exp)), 0.25, 1.5);      // le freinage suit l'adhérence : pluie, glace, terre, pneus froids ou usés (avant : seule la terre battue comptait). L'IA et les aides le savent
-  if (car.push || car.tail) out.vMax *= 1 + 0.028 * (car.push || 0) + 0.02 * Math.min(1, car.tail || 0);                                   // poussé par la voiture de derrière (poussette) : le duo va plus vite
+  out.grip *= g * Track.gripK; out.vMax *= vm; out.accel *= ac; out.brake *= br * clamp(gB * (Track.dirt ? 0.8 : Track.gripK) * Cond.grip * tireWearGrip(car.tire), 0.25, 1.5);      // le freinage suit l'adhérence : pluie, glace, terre, pneus froids ou usés (avant : seule la terre battue comptait). L'IA et les aides le savent
+  if (car.push || car.tail) out.vMax *= 1 + 0.028 * (car.push || 0) + 0.02 * Math.min(1, car.tail || 0);
+  if (car.p2pT > 0) { out.vMax *= 1.035; out.accel *= 1.08; }          // push-to-pass des monoplaces d'ovale (audit 8, lot D, 15n-race.js)                                   // poussé par la voiture de derrière (poussette) : le duo va plus vite
   Mech.perf(car, out, vr); PU.perf(car, out);
   return out;
 }
@@ -291,6 +321,7 @@ function stepCar(car, h) {
     const k = clamp(vf / vMax, 0, 1.3);
     vf += accel * thr * gk * (1 - Math.pow(k, PH.accelExp)) * h;
   }
+  if (car.drs && vf > 25 && vf < car.P.vMax * (car.drsCap || 1.06)) vf += (car.drsA || 1.5) * h;          // aileron mobile ouvert : moins de traînée (audit 8, lot D : réglable ; avant, surcouche de 15n-race.js)
   if (thr < 1) {   // résistance à l'avancement quand on lève le pied
     const c = (PH.coastA + PH.coastB * vf * vf) * (1 - thr) * h;
     vf = vf > 0 ? Math.max(0, vf - c) : Math.min(0, vf + c);
@@ -312,7 +343,12 @@ function stepCar(car, h) {
   const spS = car.touchT > 0 && thr > 0.2 && sp < 2 ? Math.max(sp, 1.6 * thr) : sp;
   const wGeom = spS * Math.tan(PH.maxSteer) / (car.wb || CFG.car.wheelbase) * (spS > sp ? 1 : Math.sign(vf));
   const S = car.S, KS = Phys.setupK, bal = (S ? S.bal * KS : 0) + (car.kBal || 0), bias = (S ? S.bias * KS : 0) + (car.kBias || 0), stiff = S ? S.stiff * KS : 0;      // kBal / kBias : propres au kart (15zo-karting.js)
-  const wCap = 1.1 * grip / Math.max(sp, 4) * (1 + 0.012 * bal) * (1 - 0.010 * Math.max(0, -bias) * brk);      // équilibre : sur-vireur = la voiture tourne plus volontiers
+  /* audit 8 (lot B) : seuil de décrochage de la discipline (P.stab, 05c-bodies.js) ou aide de stabilité du joueur (car.esp, la plus serrée des deux) :
+     rien sur la terre battue ; en survirage, au-delà de b0 degrés de dérive, le plafond de rotation descend de 1,1 × l'adhérence vers cl × l'adhérence (atteint à b1).
+     Avant, tout surplus de braquage devenait glisse : 19° de dérive au plein braquage pour un Grand Prix, quand l'IA ne passe jamais 1,5° */
+  const dz = Track.dirt, sA = dz ? null : car.P.stab, sE = car.esp && !car.P.slide && !dz ? ESP_LV[car.esp] : null, sb = sA && sE ? (sE[0] < sA[0] ? sE : sA) : sA || sE;
+  const capK = sb && car.w * vl < 0 && vf > 1 ? lerp(1.1, sb[2], smooth01((Math.atan2(Math.abs(vl), vf) * 57.3 - sb[0]) / (sb[1] - sb[0]))) : 1.1;
+  const wCap = capK * grip / Math.max(sp, 4) * (1 + 0.012 * bal) * (1 - 0.010 * Math.max(0, -bias) * brk);      // équilibre : sur-vireur = la voiture tourne plus volontiers
   const st = flip ? 0 : clamp(car.steer + car.pull, -1, 1);        // `pull` : la direction dérive après un choc
   const shaped = Math.sign(st) * Math.pow(Math.abs(st), 1.25);
   const wTarget = shaped * Math.min(Math.abs(wGeom), wCap) * (vf >= 0 ? 1 : -1);
@@ -348,8 +384,10 @@ function stepCar(car, h) {
     if (car.comp === 3 && Weather.wet < 0.3) wm *= 2.2;                                                       // pneus pluie sur le sec : ils fondent
     car.tire = Math.min(1, car.tire + CFG.tire.rate * RaceK.wear * (car.P.wear || 1) * Cond.wear * wm * (CFG.tire.base + Math.pow(load, 1.5) + 0.3 * brk) * h);
     if (Phys.temp) {                                                                                           // température : les virages et les freinages chauffent, l'air refroidit (plus quand c'est mouillé)
-      const heat = (6 * Math.pow(load, 1.5) + 2.5 * brk) * (S ? 1 + 0.04 * S.press * KS + 0.02 * S.camber * KS : 1), cool = (car.tt - Weather.tTrack) * 0.045 * (0.4 + 0.6 * Math.min(sp / 70, 1)) * (1 + 1.4 * Weather.wet);
-      car.tt = clamp(car.tt + (heat - cool) * h, 0, 160);
+      /* audit 8 (lot B) : moins de chaleur (avant 6 : 106 à 115 °C en Grand Prix comme en stock-car, loin au-dessus des tendres) ; une glissade
+         chauffe ; la gomme a sa chaleur (hk) et sa masse thermique (tm) */
+      const heat = C.hk * (TIRE_HEAT * Math.pow(load, 1.5) + 2.1 * brk + 7 * sl) * (S ? 1 + 0.04 * S.press * KS + 0.02 * S.camber * KS : 1), cool = (car.tt - Weather.tTrack) * 0.045 * (0.4 + 0.6 * Math.min(sp / 70, 1)) * (1 + 1.4 * Weather.wet);
+      car.tt = clamp(car.tt + (heat - cool) / (C.tm || 1) * h, 0, 160);
     }
   }
   collideWalls(car);
@@ -457,6 +495,7 @@ function resolveCars(a, b, c) {
   const tx = -c.nz, tz = c.nx, vt0 = Math.abs(rvx * tx + rvz * tz);
   if (vt0 > a.scrapeSpd) a.scrapeSpd = vt0; if (vt0 > b.scrapeSpd) b.scrapeSpd = vt0;   // frottement carrosserie contre carrosserie
   if (vn >= 0) return;                                                    // elles s'écartent déjà
+  const avx = a.vx, avz = a.vz, bvx = b.vx, bvz = b.vz, aw = a.w, bw = b.w;          // audit 8 (lot E) : vitesses (et lacet) d'avant le choc, pour les commissaires (Rules.fault)
   const ran = raz * c.nx - rax * c.nz, rbn = rbz * c.nx - rbx * c.nz;
   const e = -vn > 2 ? PH.carE : 0;
   const j = -(1 + e) * vn / (ia + ib + ran * ran / a.inertia + rbn * rbn / b.inertia);
@@ -468,7 +507,7 @@ function resolveCars(a, b, c) {
   a.vx -= jt * tx * ia; a.vz -= jt * tz * ia; a.w -= jt * rat / a.inertia;
   b.vx += jt * tx * ib; b.vz += jt * tz * ib; b.w += jt * rbt / b.inertia;
   if (-vn > a.impact) a.impact = -vn; if (-vn > b.impact) b.impact = -vn;
-  if (-vn > CFG.damage.free) Impacts.push({ a, b, vn: -vn, nx: c.nx, nz: c.nz, rx: rax, rz: raz, rbx, rbz });
+  if (-vn > CFG.damage.free) Impacts.push({ a, b, vn: -vn, nx: c.nx, nz: c.nz, rx: rax, rz: raz, rbx, rbz, avx, avz, bvx, bvz, aw, bw });
 }
 
 function collideCars(cars) {
@@ -676,5 +715,6 @@ function syncCar(car, dt, blobs) {
   car.pivot.rotation.set(car.dp, 0, car.dr);
   if (blobs) { car.group.updateMatrixWorld(true); _bm.multiplyMatrices(car.group.matrixWorld, _bl); blobs.setMatrixAt(car.idx, _bm); }
   if (car._bandComp !== car.comp) CarFinish.band(car);          // R12 : la bande des pneus suit la gomme montée
+  if (car.kind === 'f1' && (car.drs || car._flap)) drsFlap(car, dt);          // audit 8 (lot D) : le volet de l'aileron s'ouvre avec le DRS (05f-gp.js)
 }
 

@@ -19,7 +19,7 @@
 const Paysage = (() => {
   /* familles de lieux (thème du circuit) ; null : lieu déjà bâti (ville, port), rien à ajouter */
   const FAMILY = { city: null, urban: null, port: null, riviera: null,
-    forest: 'forest', ring: 'forest', alpine: 'mountain', mount: 'mountain', gorge: 'mountain', ice: 'snow', desert: 'desert', quarry: 'rock',
+    forest: 'forest', ring: 'forest', pins: 'forest', ombre: 'forest', alpine: 'mountain', mount: 'mountain', gorge: 'mountain', ice: 'snow', desert: 'desert', quarry: 'rock',
     bowl: 'industrial', scrap: 'industrial', stadium: 'industrial', driftzone: 'industrial', sea: 'sea' };
   /* espèces (cartes de l'atlas) : 0 feuillu, 1 chêne, 2 sapin, 3 peuplier, 4 bouleau, 5 buisson, 6 sapin enneigé, 7 broussaille sèche
      h : hauteur de l'arbre (m, min et écart) ; f : part de la carte occupée par l'arbre en hauteur */
