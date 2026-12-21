@@ -178,31 +178,12 @@ function buildWorld(parent) {
     if (clear(i, E - 9, E - 30)) lawn(E - 9, E - 30); else for (let k = 0; k < 3; k++) if (clear(i, E - 9 - 7 * k, E - 16 - 7 * k)) lawn(E - 9 - 7 * k, E - 16 - 7 * k);
   }
 
-  // tribunes : marches colorées en « pixels » de public
+  /* tribunes : dix types selon le genre du lieu (audit 8, lot F3 : js/04h-tribunes.js) ; avant, ici, les mêmes gradins partout,
+     à contremarches de 45 cm ajourées au-dessus, et le même toit (04c-scenery.js) */
   const tierD = 1.8, tierH = 1.15, lat0 = E - 30;
-  const FRONT_HALF = 240;
   const standTiers = (s) => { let n = 0; for (const z of Track.stands) if (Track.wrap(s - z[0]) <= z[1] - z[0]) n = Math.max(n, z[2]); return n; };      // zones de tribunes définies par la piste
-  const STY = trackStyle(), dark1 = rgb(STY.seat[0]), dark2 = rgb(STY.seat[1]), crowd = [], BC = new GeoBuilder();          // BC : spectateurs (Moyen, Haut), un maillage à part qui bouge
-  for (let i = 0; i < N; i++) {
-    const tiers = standTiers(i * ds); if (!tiers || LEVEL < 0) continue;          // Ultra bas : pas de gradins
-    const toTrack = [LX[i], 0, LZ[i]];
-    for (let t = 0; t < tiers; t++) {
-      const la = lat0 - t * tierD, lb = la - tierD, mid = la - tierD / 2, y0 = t * tierH, y1 = y0 + tierH;
-      B.quad(pt(i, la, y0), pt(i, la, y0 + 0.45), pt(i + 1, la, y0 + 0.45), pt(i + 1, la, y0), t & 1 ? dark1 : dark2, toTrack);
-      if (LEVEL >= 3) for (let k = 0; k < 2; k++) { const hk = hash2(i * 2 + k, t * 3 + 5); if (hk < 0.12) continue; const q = ptf(i, (k + 0.5) / 2, la - 0.3, y0 + 0.45); crowd.push(q[0], q[1], q[2], Math.atan2(LX[i], LZ[i]), hk); }      // Hyper : foule en 3D (instanciée)
-      const nk = LEVEL >= 3 ? 0 : LEVEL === 2 ? 4 : LEVEL === 1 ? 3 : 0;          // R12 : spectateurs avec un torse et une tête (avant : un aplat de couleur par place), plus serrés
-      for (let k = 0; k < nk; k++) {
-        const hk = hash2(i * 4 + k, t * 3 + 5), fc = (k + 0.5 + (hash2(i * 4 + k, t + 9) - 0.5) * 0.3) / nk, tw = (0.19 + hk * 0.05) / ds, hw = 0.1 / ds, yb = y0 + 0.45, yt = yb + 0.44 + hk * 0.06, sk = CROWD_SKIN[(hk * 331 | 0) % 3];
-        if (hk < 0.16) continue;          // place vide
-        BC.quad(ptf(i, fc - tw, la, yb), ptf(i, fc - tw, la, yt), ptf(i, fc + tw, la, yt), ptf(i, fc + tw, la, yb), CROWD[(hk * 977 | 0) % CROWD.length], toTrack);
-        BC.quad(ptf(i, fc - hw, la, yt + 0.03), ptf(i, fc - hw, la, yt + 0.25), ptf(i, fc + hw, la, yt + 0.25), ptf(i, fc + hw, la, yt + 0.03), sk, toTrack);
-      }
-      const sec = ((i / 14) | 0) % 7 === 3 ? 1.35 : 1;          // R12 : rangées de sièges aux couleurs du lieu, une section plus claire de temps en temps (avant : des « pixels » de public de toutes les couleurs)
-      const s1 = (t & 1 ? dark2 : dark1).map((v) => Math.min(1, v * sec)), s2 = (t & 1 ? dark1 : dark2).map((v) => Math.min(1, v * sec * 0.92));
-      B.quad(pt(i, la, y1), pt(i, mid, y1), pt(i + 1, mid, y1), pt(i + 1, la, y1), s1, UP);
-      B.quad(pt(i, mid, y1), pt(i, lb, y1), pt(i + 1, lb, y1), pt(i + 1, mid, y1), s2, UP);
-    }
-  }
+  const crowd = [], BC = new GeoBuilder();          // BC : spectateurs (Moyen, Haut), un maillage à part qui bouge
+  Tribunes.build(B, BC, { N, ds, pt, ptf, hh, E, lat0, LX, LZ, level: LEVEL, standTiers }, crowd, parent);
 
   if (BC.p.length) parent.add(crowdQuads(BC, 12));          // les spectateurs se lèvent et sautent (avant : des blocs de couleur immobiles)
   const M = new THREE.Matrix4();
@@ -289,10 +270,11 @@ function buildWorld(parent) {
     const mm = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); mm.userData.noLift = true; parent.add(mm);
   }
 
-  const SCN = { N, ds, pt, hh, E, lat0, tierD, tierH, standTiers, M, UP, strip, outerH, LX, LZ, level: LEVEL };
+  const SCN = { N, ds, pt, ptf, hh, E, lat0, tierD, tierH, standTiers, M, UP, strip, outerH, LX, LZ, level: LEVEL };
   const pitZ = pitFootprint();
   const zone0 = Track.bridge ? (x, z) => Track.bridgeZone(x, z, 6) || (!!pitZ && pitZ(x, z)) : pitZ;
-  GeoBuilder.zone = RAILS ? (x, z) => Barriers.inRunoff(x, z) || (!!zone0 && zone0(x, z)) : zone0;          // ni dans les dégagements des rambardes variables          // rien du décor (commun ou du lieu) dans les stands, ni sous le pont
+  const zoneR = RAILS ? (x, z) => Barriers.inRunoff(x, z) || (!!zone0 && zone0(x, z)) : zone0, RZ = Tribunes.reserved;
+  GeoBuilder.zone = Tribunes.count() ? (x, z) => RZ(x, z) || (!!zoneR && zoneR(x, z)) : zoneR;          // ni sur les places réservées par les tribunes (pylône, passerelle, fête foraine)          // ni dans les dégagements des rambardes variables          // rien du décor (commun ou du lieu) dans les stands, ni sous le pont
   try { buildScenery(B, SCN, parent); if (typeof buildTheme === 'function') buildTheme(B, SCN, parent); } finally { GeoBuilder.zone = null; }          // décor commun, puis celui du lieu                // bandes de gomme, grillage, toits, arbres, panneaux, piles de pneus
   Paysage.mountains(MOUNTS); const scape = Paysage.prepare(B, SCN, parent);          // finitions 5 : la carte des places libres autour de la piste, une fois tout le décor posé
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });

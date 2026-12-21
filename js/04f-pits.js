@@ -250,6 +250,7 @@ function buildPitArea(B, LEVEL, parent) {
     const l0 = PT.eqIn, l1 = Math.max(PT.eqOut, PT.bldOut - 0.6);
     put(BOX, mid, (l0 + l1) / 2 + 0.6, 6.3, b - a - 6, 3.6, l1 - l0 - 1.2, (cx, cy, cz, nx, ny) => (ny > 0.5 ? rgb(0x2b3245) : Math.abs(ny) < 0.5 ? rgb(0x4d7fa8) : rgb(0x8d95a5)));
     put(BOX, mid, (l0 + l1) / 2, 8.25, b - a - 4, 0.3, l1 - l0, rgb(0x2b3245));
+    if (typeof Tribunes !== 'undefined') Tribunes.club(B, put, P, a, b, l0, l1, LV);          // audit 8 (lot F3) : club et terrasse sur le toit, selon le lieu
   }
   // ---- panneau du limiteur, juste avant la voie, derrière la barrière
   const sS = PT.laneStart - 3, sl = ramp + 2.6, sp = P(sS, sl, 0);

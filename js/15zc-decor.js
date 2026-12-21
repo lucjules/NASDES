@@ -83,8 +83,9 @@ const Decor = (() => {
   function flags() {
     const N = Math.round(Track.total / 2.5), ds = Track.total / N, lat0 = Track.wallLat - 0.5 - 30, f = {}, L = [];
     for (const [a, b, t] of Track.stands) {
-      const lb = lat0 - t * 1.8 - 1.5, top = t * 1.15 + 4 + 1.3;
-      for (let s = a + 6; s < b - 4; s += 16) { Track.frame(s, f); const x = f.x + f.lx * lb, z = f.z + f.lz * lb; L.push([x, top + decorLift(x, z), z, f.th]); }
+      for (let s = a + 6; s < b - 4; s += 16) {          // audit 8 (lot F3) : au bord haut de chaque type de tribune (toit, garde-corps, bâche, haut du talus, toit d'immeuble)
+        const e = typeof Tribunes !== 'undefined' ? Tribunes.edge(s) : { lat: lat0 - t * 1.8 - 1.5, y: t * 1.15 + 4 + 1.3 }; if (!e) continue;
+        Track.frame(s, f); const x = f.x + f.lx * e.lat, z = f.z + f.lz * e.lat; L.push([x, e.y + decorLift(x, z), z, f.th]); }
     }
     if (!L.length) return;
     if (!FLAG) { FLAG = new THREE.PlaneGeometry(2.6, 1.5, 10, 2); FLAG.translate(1.3, 0, 0); }

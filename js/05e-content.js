@@ -242,11 +242,7 @@ function buildTheme(B, S, parent) {
     const RED = rgb(0xa8322d), ROOF = rgb(0x4b4f57), HAY = rgb(0xd9b55a), TRIM = rgb(0xf2f0e8);
     for (let i = 0; i < N; i += step * 2) { if (!free(i)) continue; const p = outer(i, 30 + rnd(i, 51) * 30), r = yaw(i); put(BOX, p[0], 4, p[2], 14, 8, 10, r, RED); put(BOX, p[0], 8.6, p[2], 14.6, 1.2, 10.6, r, ROOF); put(BOX, p[0], 3, p[2], 4, 6, 10.2, r, TRIM);
       for (let k = 0; k < 3; k++) { const q = outer(i + k, 14 + rnd(i + k, 53) * 6); put(CYL, q[0], 0.7, q[2], 1.4, 1.4, 1.4, rnd(i, 55 + k) * 3, HAY); } }
-    const f = Track.frame(Track.total * 0.25, {}), cx = f.x - f.lx * (-Track.wallLat + 60), cz = f.z - f.lz * (-Track.wallLat + 60), RIM = rgb(0xe8e8ee), CAB = [rgb(0xff5a5a), rgb(0x4fa3ff), rgb(0xffd23f), rgb(0x5cd67a)];
-    const ring = new THREE.TorusGeometry(12, 0.35, 6, 32), rr = Math.atan2(f.lx, f.lz);
-    Q.setFromAxisAngle(Y, rr); M.compose(P.set(cx, 14, cz), Q, SC.set(1, 1, 1)); B.addGeo(ring, M, () => RIM, 0);
-    for (let k = 0; k < 12; k++) { const a = k * TAU / 12, ox = Math.cos(a) * 12, oy = Math.sin(a) * 12, lx = Math.cos(rr) * ox, lz = -Math.sin(rr) * ox; put(BOX, cx + lx, 14 + oy - 1.2, cz + lz, 1.4, 1.6, 1.4, rr, CAB[k % 4]); }
-    for (const s of [-1, 1]) put(BOX, cx + Math.cos(rr) * s * 3, 7, cz - Math.sin(rr) * s * 3, 0.4, 14, 0.4, 0, RIM);
+    /* grande roue : avec la fête foraine qui tourne, derrière la tribune principale (audit 8, lot F3 : js/04h-tribunes.js) ; avant, une roue fixe ici */
   } else if (th === 'friday') {                                  // vendredi soir : buvettes éclairées, guirlandes
     const BOOTH = [rgb(0xd94f3d), rgb(0x2f7dd1), rgb(0xf2c230)], LAMP = rgb(0xfff2b0);
     for (let i = 0; i < N; i += step) { if (!free(i, 20) || rnd(i, 61) > 0.5) continue; const p = outer(i, 34 + rnd(i, 63) * 8), r = yaw(i); put(BOX, p[0], 1.5, p[2], 5, 3, 4, r, rgb(0xe9e4da)); put(BOX, p[0], 3.3, p[2], 5.6, 0.6, 4.6, r, BOOTH[(rnd(i, 65) * 3) | 0]); put(BOX, p[0], 3.9, p[2], 0.6, 0.6, 0.6, r, LAMP); }

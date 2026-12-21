@@ -212,6 +212,14 @@ const Track = (() => {
     O.stands = [[-Math.min(240, O.halfL - 20), Math.min(240, O.halfL - 20), 9]];
     for (const sg of segs) if (sg.t === 'A' && sg.banked) O.stands.push([sg.u0 - O.halfL + sg.len * 0.12, sg.u0 - O.halfL + sg.len * 0.88, 5]);
     const back = segs.filter((q) => q.t === 'S')[1]; if (back && d.id !== 'roval' && !d.cross && !d.bridge) O.stands.push([back.u0 - O.halfL + back.len * 0.3, back.u0 - O.halfL + back.len * 0.7, 5]);
+    /* audit 8 (lot F3, § 2.12) : ovale court (moins de 1 300 m, deux virages relevés à gauche) : la tribune principale s'enroule dans les
+       deux virages qui l'encadrent, en fer à cheval (9 rangs jusqu'au milieu de chaque virage) ; l'autre moitié des virages et la ligne
+       arrière gardent leurs tribunes basses (js/04h-tribunes.js). Avant : 20 m sans tribune au bout de la ligne droite, puis 12 % du virage */
+    const arcs = segs.filter((q) => q.t === 'A');
+    if (u < 1300 && !d.cross && !d.bridge && arcs.length === 2 && arcs.every((q) => q.d > 0 && q.banked) && !['fair', 'foire', 'scrap', 'stadium'].includes(d.theme)) {
+      const e = O.halfL - 4, a1 = arcs[0].u0 - O.halfL, a2 = arcs[1].u0 - O.halfL, m1 = a1 + arcs[0].len / 2, m2 = a2 + arcs[1].len / 2, bk = O.stands.length > 3 ? [O.stands[3]] : [];
+      if (e < m1 && m2 < u - e) O.stands = [[-e, e, 9], [e, m1, 9], [m1, a1 + arcs[0].len * 0.88, 5], [a2 + arcs[1].len * 0.12, m2, 5], [m2, u - e, 9]].concat(bk);
+    }
     O.pit = makePit(O.L, R1); d.len = u;
     O.gripK = d.gripK || 1; O.dirt = d.surface === 'dirt'; O.cross = null; O.bridge = null;
     if (d.cross || d.bridge) {                                                       // croisement : abscisses des deux passages au même point
