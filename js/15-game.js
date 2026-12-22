@@ -413,7 +413,7 @@ const Game = {
   },
   simStep(dt) {
     if (Replay.on.v) {                                                    // replay : la simulation est figée, on ne fait que rejouer les positions enregistrées
-      Input.update(dt); Replay.update(dt, this); if (!Replay.P.keep) FX.update(dt, this.camera, this.renderer.domElement.height); this.updateReplayUi(dt); Moments.capTick(this);
+      Input.update(dt); Replay.update(dt, this); this.replaySound(dt); if (!Replay.P.keep) FX.update(dt, this.camera, this.renderer.domElement.height); this.updateReplayUi(dt); Moments.capTick(this);
       if (Replay.P.clips && Replay.P.done) { this._rpEnd = (this._rpEnd || 0) + dt; if (this._rpEnd > 1.2) this.closeReplay(); } else this._rpEnd = 0;          // R10 : fin du résumé ou du ralenti
       return;
     }
@@ -463,7 +463,7 @@ const Game = {
     FX.update(dt, this.camera, this.renderer.domElement.height);
     this.sky.position.copy(this.camera.position);
     this.weatherLook(dt); Night.update(this.cars, this.player); Rain.update(this.camera, Weather.rain, dt);
-    Sound.update(p, this.cars, R.state === 'green' || R.state === 'finished' || R.state === 'qualy', R.state === 'grid' || R.state === 'countdown'); Sfx.update(this, dt); Chatter.update(this, dt); Radio.update(this, dt); try { Eng.step(this, dt); } catch (e) { /* relevé de l'ingénieur seulement */ }
+    Sound.update(p, this.cars, R.state === 'green' || R.state === 'finished' || R.state === 'qualy', R.state === 'grid' || R.state === 'countdown', ChaseCam.mode >= 4 && !Duo.on ? Sound.ear(this.camera, dt) : null); Sfx.update(this, dt); Chatter.update(this, dt); Radio.update(this, dt); try { Eng.step(this, dt); } catch (e) { /* relevé de l'ingénieur seulement */ }
     this.updateHud(dt);
   },
   /* R7 : ce que les surcouches de update faisaient après chaque pas (rattrapage, fantôme, vibrations, barre d'aide, conseil quand
@@ -1730,7 +1730,18 @@ const Game = {
     this._irq = irq ? this.carSnap() : null;
     if (!Replay.start(this, clips, irq)) { this._irq = null; if (!irq) $('results').classList.add('on'); return false; }
     document.body.classList.add('replay'); document.body.classList.toggle('summary', !!clips); document.body.classList.toggle('irq', irq);
-    $('replay').classList.add('on'); Sound.hold(true); this._rpT = 0; this._rpEnd = 0; this.replayMarks(); this.updateReplayUi(1, true); return true;
+    $('replay').classList.add('on'); Sound.hold(true); Sound.hold(false); this._rpT = 0; this._rpEnd = 0; this.replayMarks(); this.updateReplayUi(1, true); return true;
+  },
+  /* audit 8 (lot H) : le replay a le son (avant : muet). Régime, gaz et rapport se déduisent de la vitesse enregistrée ; on entend la course depuis la caméra */
+  replaySound(dt) {
+    const P = Replay.P; if (!Replay.on.v || !Sound.live()) return;
+    const play = P.playing && !P.done && !Photo.on && !this.paused, d = dt * P.speed;
+    if (play) for (const c of this.cars) {
+      if (c.gone) continue; const j = c._rs || (c._rs = { v: c.vf, a: 0 }); if (Math.abs(c.vf - j.v) > 25) { j.v = c.vf; j.a = 0; }
+      const k = 1 - Math.exp(-d / 0.14), v0 = j.v; j.v += (c.vf - j.v) * k; if (d > 1e-4) j.a += ((j.v - v0) / d - j.a) * (1 - Math.exp(-d / 0.18));          // positions enregistrées 15 fois par seconde : on lisse
+      const m = c.manual; c.manual = false; Gearbox.step(c, j.v, d); c.manual = m; c.thr = clamp((j.a + 2.2) / 2.6, 0, 1); c.surface = Track.surfaceAt(c.pj.lat);
+    }
+    Sound.update(P.fcar || this.player, this.cars, play, false, Sound.ear(this.camera, dt, P.speed, true)); Sfx.replay();
   },
   openSummary() { return this.openReplay(Moments.plan(this)); },
   /* un temps fort de la liste des résultats : le replay complet, caméra de bord de piste, quelques secondes avant */

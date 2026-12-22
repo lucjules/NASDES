@@ -2256,6 +2256,79 @@ et en Moyen) :
 - Le nouveau règlement d'une génération rebat la hiérarchie : une écurie montée 5e peut repasser 6e avant de remonter (GT, saison 5).
 - Les pilotes renommés le sont en course rapide et dans les nouvelles carrières ; une carrière commencée garde les siens.
 
+### Lot H · Le son, les vibreurs et la boîte (lot 14)
+
+**Avant** (mesuré par `tools/audit/son.js` sur le code du lot G) :
+- **Un seul moteur pour 22 silhouettes** : trois oscillateurs, réglés plus ou moins haut. Six paires de catégories étaient presque
+  indiscernables (moins de 4 dB d'écart de timbre ; rétro et derby : 0,5 dB). Le Grand Prix était 6,7 dB plus fort que le camion monstre.
+  Une couche « gargouillis de V8 » s'ajoutait à toutes les catégories, l'électrique comprise.
+- **Les pneus se taisaient jusqu'à 12° de dérive** : rien à 2, 4 ou 7°, donc rien pour prévenir. Le même bruit sur le sec, le mouillé et la
+  terre ; herbe, gravier, bas-côté, crevaison : silence.
+- **Le DRS était muet**, ouverture comme fermeture.
+- **Une seule voiture adverse audible**, la plus proche, et **placée du mauvais côté** : ce qui doublait par la gauche sortait à droite.
+- **Replays muets.** Caméra de télévision : le moteur au même volume, que la voiture soit à 5 ou à 100 m.
+- Aucun limiteur en sortie ; le même murmure de foule partout, même loin des tribunes.
+- Trouvé en cherchant à faire sonner les vibreurs : **il n'y en avait pas**. Le bord des circuits routiers était un ruban gris.
+- Trouvé en écoutant les montées en régime : **toutes les catégories avaient quatre rapports**, du kart à prise directe au Grand Prix.
+
+**Ce qui a changé** (`js/14c-moteurs.js`, nouveau ; `js/14-sound.js`, `js/14b-audio2.js`, `js/05b-mech.js`, `js/03-track.js`,
+`js/04-world.js`, `js/15-game.js`) ; toujours 100 % procédural, aucun fichier audio :
+- **Un vrai moteur par catégorie.** Le timbre vient de l'ordre d'allumage : V8 à vilebrequin croisé (stock-car, camions, modifieds,
+  rétro, sprint, derby, monstre), V8 à plat (GT), V12 (hypercars), V6 turbo hybride (Grand Prix, endurance), V6 biturbo (monoplaces
+  d'ovale), quatre-cylindres (formule régionale, rallycross, midget, legends), six en ligne turbo (drift), 2 temps (kart), tondeuse,
+  électrique. Ralenti et zone rouge réalistes, résonances d'échappement fixes, son qui s'ouvre avec les gaz.
+  - Turbo qui monte avec retard et souffle au lever de pied, anti-retard du rallycross, turbo du drift qui bafouille, compresseur du camion
+    monstre, sifflement de la machine électrique des hybrides.
+  - Coupure à chaque montée de rapport, coup de gaz à chaque descente, rupteur en manuel, limiteur des stands, ratés d'un moteur abîmé,
+    moteur qui s'éteint en panne. Sur la grille, l'accélérateur fait monter le régime.
+  - Les variantes « Grave » et « Rageur » restent ; au garage, toucher une variante la fait écouter.
+- **Des pneus qui préviennent.** La gomme chante à la limite d'adhérence (dès 84 % de la charge), crisse de plus en plus avec la dérive,
+  puis hurle. Une voix par catégorie. Mouillé, terre, herbe, gravier (avec les cailloux), vibreur, crevaison, frottement contre le mur,
+  patinage au départ : chacun a son bruit.
+- **DRS** : vérin et butée à l'ouverture et à la fermeture, souffle de l'air tant que l'aileron est ouvert.
+- **Quatre adversaires** avec leur propre moteur, leur place (du bon côté), leur effet Doppler et l'air qui étouffe les aigus au loin.
+- **Le lieu** : les murs proches renvoient le son, les tunnels résonnent, la foule s'entend devant les tribunes (selon leur taille), avec
+  quelques cornes ; turbulences dans l'aspiration ; vue cockpit étouffée.
+- **Replays, ralentis et caméra de télévision** : on entend la course depuis la caméra. Au ralenti, le son descend.
+- **Limiteur** en sortie : vingt voitures, un choc et la foule ne saturent pas.
+- **Vibreurs** sur 43 circuits (les circuits routiers et les kartodromes), à la corde, en entrée des virages serrés et en sortie, aux couleurs du
+  circuit. On les voit, on les entend, on les sent dans la manette. L'adhérence n'a pas changé.
+- **Boîte de chaque catégorie** : Grand Prix 8 rapports ; endurance et hypercars 7 ; GT, monoplaces et rallycross 6 ; stock-car et legends 5 ;
+  camions, late models, rétro et drift 4 ; kart, sprint, midget, électrique et tondeuse en prise directe. En automatique, les performances sont
+  les mêmes. En manuel, la coupure par passage est réglée pour que la montée complète coûte au plus 0,45 s, comme avant.
+
+**Après** (`node tools/audit/son.js`, 50 s) :
+
+| Mesure | Avant | Après |
+|---|---|---|
+| Plus petit écart de timbre entre deux catégories | 0,5 dB | 5 dB |
+| Écart de volume entre moteurs (hors électrique et tondeuse) | 6,7 dB | 1,3 dB |
+| Crissement à 2 · 4 · 7 · 12° de dérive (dBA) | rien · rien · rien · -54 | -50 · -41 · -36 · -33 |
+| Sec et terre, sec et mouillé : écart de timbre | 0 et 0,5 dB | 6 et 15 dB |
+| DRS : ouverture, aileron ouvert, fermeture | muet | +18, +18 et +12 dB |
+| Voiture qui double par la gauche | à droite | à gauche (18 dB d'écart entre les deux côtés) |
+| Baisse de la note quand elle passe (20 m/s d'écart) | masquée par le moteur du joueur | 1,8 demi-ton (2,0 en théorie) |
+| Coût | 2,3 % d'un cœur | 5,7 % d'un cœur |
+
+**Bancs existants** : `races.js` (40 courses, 0 erreur) ; `determinism.js` (10 identiques) ; `chevauchements.js` (partie B, 15 circuits à
+vibreurs : aucune surface superposée) ; `secteurs-drs.js`, `temps-forts.js`, `tele.js`, `mfd.js`, `volant.js`, `garage.js`, `nav.js`,
+`story.js`, `pilote.js` et `disciplines.js` (22) passent ; `memoire.js` : mémoire bornée sur une heure de course ; `contexte.js` : passe ;
+`ui.js --lang=en` : 0 erreur ; `anti-triche.js` : parties A à D, toutes bonnes.
+
+**Trouvé en route** :
+- `contexte.js` échouait une fois sur dix environ : il suspendait `Game.update`, et l'arbitre anti-triche remettait parfois la fonction en
+  place, d'où une image de décalage. Il garde maintenant le jeu en pause jusqu'à l'évènement de perte. L'exception ajoutée au lot G
+  pour ce message est retirée.
+- `KartSound` et sa surcouche de `Sound.update` ont disparu : le 2 temps est un moteur comme les autres.
+
+**Limites** :
+- Les sons ont été vérifiés par la mesure (spectres, niveaux, notes), pas à l'oreille : les volumes relatifs peuvent demander une
+  retouche. Tout est dans deux tableaux, `MOTEURS` et `CRISSE`.
+- Les IA n'empruntent pas les vibreurs ; elles gardent leurs couloirs.
+- Dans un replay, l'état du DRS, les crevaisons et les frottements ne sont pas enregistrés : on ne les entend pas.
+- Les bancs d'économie (`patron.js`, `intersaison.js`) n'ont pas été relancés : rien de ce
+  lot ne touche à l'argent ni à l'IA.
+
 ## Annexe : relancer les mesures
 
 ```
@@ -2284,4 +2357,5 @@ node tools/audit/silhouettes.js
 node tools/audit/tribunes.js [--quality=7] [--tracks=…] [--shots=dossier]   # tribunes : 10 types, emprise, coût (lot F3)
 node tools/audit/patron.js --cats=gp,stock,gt,kart --kinds=fort,moyen,faible,depensier   # économie du pilote-patron (lot G)
 node tools/audit/patron-ui.js   # écrans du pilote-patron et éditeur d'écuries (lot G)
+node tools/audit/son.js [--parts=A,B,C,D,E,F] [--wav=dossier]   # moteurs, pneus, DRS, adversaires, boîte, replay (lot H) ; --wav : fichiers à écouter
 ```

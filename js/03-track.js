@@ -208,6 +208,18 @@ const Track = (() => {
     O.def = d; O.id = d.id; O.W = W; O.HW = HW; O.bankMax = segs.reduce((m, q) => (q.banked ? Math.max(m, q.bk) : m), bankMax); O.R1 = R1; O.cx = cx; O.cz = cz;
     O.apronLat = HW + d.apron; O.wallLat = -(HW + d.wallGap + d.apronOuter); O.infLat = HW + d.infield; O.apronOuterLat = d.apronOuter ? -(HW + d.apronOuter) : -HW;
     O.L = EZ.list[0][1]; O.R = R1; O.turnLen = Math.PI * R1;
+    /* audit 8 (lot H) : vibreurs des circuits routiers et des kartodromes, à la corde de chaque virage, en entrée (virages serrés) et en sortie :
+       [début, fin, côté (1 = gauche)]. Avant, le bord de piste était le même ruban gris partout et rien ne vibrait. Le revêtement ne change pas (même
+       adhérence qu'avant) : on les voit, on les entend (14c-moteurs.js), on les sent dans la manette */
+    O.kerbs = []; O.kerbW = 0;
+    if (d.apronOuter > 0 && !(d.bankDeg > 0) && !['dirt', 'ice', 'grass', 'mud'].includes(d.surface) && !d.dirt && d.theme !== 'stadium' && d.id !== 'lawn' && !d.cross) {
+      O.kerbW = Math.min(1.1, d.apronOuter - 0.6, d.apron - 0.6);
+      const A = []; for (const q of segs) { const l = A[A.length - 1]; if (q.t !== 'A' || q.R > 190 || q.banked) continue; if (l && l.d === q.d && q.u0 - l.b < 8) { l.b = q.u0 + q.len; l.R = Math.min(l.R, q.R); } else A.push({ a: q.u0, b: q.u0 + q.len, d: q.d, R: q.R }); }
+      if (O.kerbW > 0.3) A.forEach((c, i) => {
+        const L = c.b - c.a, nx = A[(i + 1) % A.length], pv = A[(i + A.length - 1) % A.length], gn = Math.max(0, i + 1 < A.length ? nx.a - c.b : u - c.b + nx.a), gp = Math.max(0, i ? c.a - pv.b : u - pv.b + c.a), k = Math.min(L * 0.12, 6), add = (a, b, sd) => { if (b - a > 4) O.kerbs.push([a - O.halfL, b - O.halfL, sd]); };
+        if (L < 6) return; add(c.a + k, c.b - k, c.d); add(c.b - Math.min(L * 0.25, 14), c.b + Math.min(gn * 0.45, 26), -c.d); if (c.R < 90) add(c.a - Math.min(gp * 0.4, 18), c.a + Math.min(L * 0.12, 5), -c.d);
+      });
+    }
     // stands : principale devant les stands, petites tribunes à l'extérieur des virages à gauche banqués et au milieu de la ligne arrière
     O.stands = [[-Math.min(240, O.halfL - 20), Math.min(240, O.halfL - 20), 9]];
     for (const sg of segs) if (sg.t === 'A' && sg.banked) O.stands.push([sg.u0 - O.halfL + sg.len * 0.12, sg.u0 - O.halfL + sg.len * 0.88, 5]);
@@ -385,6 +397,8 @@ const Track = (() => {
   O.heightAt = (bank, lat) => (HW - clamp(lat, -HW, HW)) * Math.tan(bank);
   /* 0 asphalte · 1 accotement · 2 herbe (des deux côtés si la piste a un bas-côté extérieur) */
   O.surfaceAt = (lat) => (lat > O.apronLat ? 2 : lat > HW ? 1 : (def.apronOuter && lat < -HW) ? (lat < O.apronOuterLat ? 2 : 1) : 0);
+  /* un vibreur sous la voiture (axe à l'écart lat, une roue suffit) ? paint : la seule bande peinte, sans la largeur de la voiture */
+  O.kerbAt = (s, lat, paint) => { const w = O.kerbW, al = Math.abs(lat); if (!w || !O.kerbs.length || al < HW - (paint ? 0.3 : 0.75) || al > HW + w + (paint ? 0 : 0.75)) return false; const sd = lat > 0 ? 1 : -1; for (const k of O.kerbs) if (k[2] === sd && O.wrap(s - k[0]) <= k[1] - k[0]) return !O.dirtAt || !O.dirtAt(s); return false; };
   O.wrap = (s) => { s %= O.total; return s < 0 ? s + O.total : s; };
   function wrapS(s) { return O.wrap(s); }
   /* près du croisement (abscisse s dans la convention de frame), dans une fenêtre de d mètres ; branch : 'A', 'B' ou les deux */

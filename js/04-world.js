@@ -133,6 +133,10 @@ function buildWorld(parent) {
   // accotement intérieur + ligne jaune + herbe striée
   strip(HW, Track.apronLat, 0, MIX ? APRf : () => APR);
   strip(Track.apronLat - 0.5, Track.apronLat, 0.05, () => YELLOW);
+  if (Track.kerbW) {          // audit 8 (lot H) : vibreurs, aux couleurs du circuit (Track.kerbs)
+    const KC = [[0xd0312d, 0xf2f4f7], [0xd0312d, 0xf2f4f7], [0x1f5fbf, 0xf2f4f7], [0xd0312d, 0xffc93c], [0x1d8a4e, 0xf2f4f7]][[...String(Track.id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 5].map(rgb), kw = Track.kerbW;
+    for (const sd of [1, -1]) strip(sd > 0 ? HW - 0.28 : -HW - kw, sd > 0 ? HW + kw : -HW + 0.28, 0.056, (i) => (Track.kerbAt((i + 0.5) * ds, sd * HW, true) && !BRG(i) ? KC[i & 1] : null));
+  }
   const G1 = rgb(PAL.grass ? PAL.grass[0] : 0x3aa25b), G2 = rgb(PAL.grass ? PAL.grass[1] : 0x349655);
   /* herbe un peu sous la piste (1 cm, et 8 mm de plus pour une bande sur deux) : sur les circuits serrés (karting, routier dans
      l'ovale), l'herbe d'une portion passe sur l'asphalte d'une autre, et la bande s'y replie sur elle-même dans les épingles ;

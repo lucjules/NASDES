@@ -9,7 +9,7 @@
    2. Conduite : pas de différentiel (essieu rigide : le kart « pousse » tant que la roue arrière intérieure touche le sol,
       puis tourne mieux quand elle se lève), freins sur l'arrière seulement (un gros freinage en courbe fait partir l'arrière),
       poids du pilote (lest jusqu'au poids minimum de 175 kg, au-delà le kart est plus lourd). La roue intérieure se lève à l'image.
-   3. Son : moteur 2 temps (sifflement aigu, claquements à la décélération).
+   3. Son : moteur 2 temps, dans 14c-moteurs.js avec les autres (audit 8, lot H).
    4. Kartodromes : tente de départ, tableau des temps, fanions, paddock (camionnettes, auvents, karts sur chariot), rambarde
       avec les parents ; et le décor propre à chacun (vignes, cabines de plage, grue, portique et podium, chalet).
    ===================================================================== */
@@ -165,50 +165,6 @@ const KartDyn = (() => {
   };
   const sc = syncCar;
   syncCar = function (car) { const r = sc.apply(this, arguments); if (car.kind === 'kart') KartDyn.pose(car); else if (car._kPose) { car.pivot.position.x = car.pivot.position.y = 0; car._kPose = false; } return r; };
-}
-
-/* ---------- son : moteur 2 temps ----------
-   Par-dessus le moteur commun (14-sound.js, profil « kart ») : le sifflement aigu de l'admission et du pot de détente
-   (bruit filtré qui suit le régime), une râpe métallique à pleine charge, et des claquements secs au lever de pied
-   (le 2 temps « bafouille » à la décélération). Uniquement quand le joueur est en kart. */
-const KartSound = (() => {
-  let L = null, nextCrk = 0;
-  function build(A) {
-    const c = A.ctx, src = c.createBufferSource(); src.buffer = A.noise; src.loop = true;
-    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 9; bp.frequency.value = 1500;
-    const g = c.createGain(); g.gain.value = 0; src.connect(bp); bp.connect(g); g.connect(A.eng); src.start();
-    const o = c.createOscillator(); o.type = 'square'; o.frequency.value = 200;
-    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1800; hp.Q.value = 0.7;
-    const og = c.createGain(); og.gain.value = 0; o.connect(hp); hp.connect(og); og.connect(A.eng); o.start();
-    return { ctx: c, bp, g, o, og };
-  }
-  function crackle(A, t) {
-    const c = A.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
-    s.buffer = A.noise; f.type = 'highpass'; f.frequency.value = 900 + Math.random() * 900;
-    g.gain.setValueAtTime(0.09 + Math.random() * 0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.03 + Math.random() * 0.03);
-    s.connect(f); f.connect(g); g.connect(A.fx); s.start(t, Math.random() * 0.5, 0.08);
-  }
-  function update(p, running) {
-    if (!Sound.live()) return;
-    const A = Sound.api(); if (!A) return;
-    const on = p && p.kind === 'kart' && running;
-    if (!L || L.ctx !== A.ctx) { if (!on) return; L = build(A); }
-    const t = A.ctx.currentTime;
-    if (!on) { L.g.gain.setTargetAtTime(0, t, 0.08); L.og.gain.setTargetAtTime(0, t, 0.08); return; }
-    const v = Math.hypot(p.vx, p.vz), rpm = clamp(p.rpm == null ? v / 75 : p.rpm, 0.12, 1.05), thr = p.thr || 0;
-    const sv = p.sndVar | 0, hz = (95 + 520 * rpm) * (sv === 1 ? 0.8 : sv === 2 ? 1.17 : 1);
-    L.bp.frequency.setTargetAtTime(hz * 4.2, t, 0.04);
-    L.g.gain.setTargetAtTime(0.025 + 0.07 * thr * rpm, t, 0.05);
-    L.o.frequency.setTargetAtTime(hz, t, 0.035);
-    L.og.gain.setTargetAtTime(0.02 * thr * smooth01((rpm - 0.3) / 0.5), t, 0.06);
-    if (thr < 0.15 && rpm > 0.45 && t > nextCrk) { nextCrk = t + 0.06 + Math.random() * 0.16; if (Math.random() < 0.7) crackle(A, t); }
-  }
-  return { update, get built() { return !!L; } };
-})();
-
-{
-  const up = Sound.update;
-  Sound.update = function (p, cars, running) { const r = up.apply(this, arguments); try { KartSound.update(p, running); } catch (e) { if (!KartSound._err) { KartSound._err = 1; console.warn(e); } } return r; };
 }
 
 /* ---------- kartodromes : le décor du karting ----------

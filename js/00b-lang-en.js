@@ -1655,7 +1655,7 @@ Object.assign(I18N.en, {
   'Lumière sous la voiture, surtout visible de nuit.': 'Light under the car, best seen at night.',
   'Optiques, faisceaux et halos de nuit. Les feux arrière restent rouges.': 'Lenses, beams and night glow. Tail lights stay red.',
   'Le pilote se voit à travers les vitres à partir du niveau Hyper.': 'The driver can be seen through the windows from the Hyper level.',
-  'Variante du son de ta voiture, dans toutes les catégories.': 'Sound variant for your car, in every category.',
+  'Variante du son de ta voiture, dans toutes les catégories. Touche une variante pour l\'écouter.': 'Sound variant for your car, in every category. Tap a variant to hear it.',
   'Catégorie : {k}': 'Category: {k}', 'Enregistrer': 'Save', 'Charger': 'Load', 'Emplacement {n}': 'Slot {n}', 'vide': 'empty',
   'La livrée d\'une catégorie s\'applique toute seule quand tu cours dans cette catégorie. Ton numéro ne change pas.': 'A category livery is applied automatically whenever you race in that category. Your number stays the same.',
   'Afficher et copier mon code': 'Show and copy my code', 'Mon code': 'My code', 'Colle un code OVL1:… ici': 'Paste an OVL1:… code here', 'Code à importer': 'Code to import', 'Importer la livrée': 'Import livery',

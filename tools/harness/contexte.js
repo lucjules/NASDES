@@ -34,11 +34,11 @@ const levels = arg('levels', '3,4,7').split(',').map(Number), discs = arg('discs
     const lost = await page.evaluate(async (FIGER) => {
       const G = window.NASDES.Game, gl = G.renderer.getContext(), ext = gl.getExtension('WEBGL_lose_context'); if (!ext) return { ok: false, why: 'pas d\'extension WEBGL_lose_context' };
       const wait = (ev) => new Promise((ok) => { const f = () => { G.renderer.domElement.removeEventListener(ev, f); ok(true); }; G.renderer.domElement.addEventListener(ev, f); setTimeout(() => ok(false), 4000); });
-      /* la boucle du jeu tourne encore une à trois images avant que l'évènement de perte arrive : on la suspend le temps de l'attente
-         (même état qu'à l'image A), puis on vérifie que le jeu s'est mis en pause tout seul */
-      const upd = G.update; G.update = function () {}; G.paused = false;
-      const p1 = wait('webglcontextlost'); ext.loseContext(); const gotLost = await p1; await new Promise((ok) => setTimeout(ok, 100));
-      G.update = upd; const byGuard = G.paused; if (FIGER) G.paused = true;
+      /* la boucle du jeu tourne encore une à trois images avant que l'évènement de perte arrive : le jeu reste donc en pause (même état qu'à
+         l'image A) et n'en sort qu'à l'instant où l'évènement est distribué, juste avant que le garde le reçoive (écouteur en capture) ; il doit
+         alors se remettre en pause tout seul. (Avant, le banc suspendait Game.update : l'arbitre anti-triche le remettait parfois en place) */
+      G.renderer.domElement.addEventListener('webglcontextlost', () => { G.paused = false; }, { capture: true, once: true });
+      const p1 = wait('webglcontextlost'); ext.loseContext(); const gotLost = await p1, byGuard = G.paused; await new Promise((ok) => setTimeout(ok, 100)); if (FIGER) G.paused = true;
       const t0 = G.race.t; for (let i = 0; i < 30; i++) { try { if (!G.paused) G.update(1 / 60); G.render(); } catch (e) { return { ok: false, why: 'erreur pendant la perte : ' + e }; } }
       const msg = document.getElementById('glLost'), shown = !!(msg && msg.getClientRects().length), paused = byGuard && G.race.t === t0;
       const p2 = wait('webglcontextrestored'); ext.restoreContext(); const err = gl.getError(), gotBack = await p2;
@@ -54,7 +54,6 @@ const levels = arg('levels', '3,4,7').split(',').map(Number), discs = arg('discs
     /* reprise de la course */
     await page.evaluate(() => { window.NASDES.Game.paused = false; });
     const run = await L.sim(page, 3, { drawEvery: 10 });
-    for (let i = errs.length - 1; i >= 0; i--) if (/\[anti-triche\] jeu modifié \(fn:update\)/.test(errs[i])) errs.splice(i, 1);          // c'est le banc qui suspend Game.update un instant : l'arbitre a raison de le voir
     const diff = (P, Q) => { let s = 0, big = 0; const n = P.d.length / 4; for (let i = 0; i < P.d.length; i += 4) { const e = (Math.abs(P.d[i] - Q.d[i]) + Math.abs(P.d[i + 1] - Q.d[i + 1]) + Math.abs(P.d[i + 2] - Q.d[i + 2])) / 3; s += e; if (e > 40) big++; } return { mean: s / n, big: 100 * big / n }; };
     const base = diff(A, A2), after = B ? diff(A, B) : null, later = B4 ? diff(A, B4) : null;
     const near = (x) => !!x && x.mean <= Math.max(SEUIL, base.mean * 2 + 0.5) && x.big <= Math.max(0.5, base.big * 2 + 0.2), okImg = near(after) && near(later);
