@@ -52,7 +52,7 @@ const G = {
     { n: 'ui-fr', c: H + 'ui.js --lang=fr', t: 1200, long: 1 }
   ],
   carriere: [
-    { n: 'pilote', c: H + 'pilote.js', t: 400 },
+    { n: 'pilote', c: H + 'pilote.js', t: 1000 },
     { n: 'recit', c: H + 'recit.js', t: 600 },
     { n: 'developpement', c: H + 'developpement.js', t: 600 },
     { n: 'achats', c: H + 'achats.js', t: 900 },

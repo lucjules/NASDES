@@ -2354,8 +2354,11 @@ vibreurs : aucune surface superposée) ; `secteurs-drs.js`, `temps-forts.js`, `t
   contraire. Avant, un banc qui ouvrait le menu Multijoueur se connectait au serveur des joueurs.
 - `OVALIA_LENT=4` rejoue n'importe quel banc avec un processeur quatre fois plus lent : c'est ce que voit GitHub, sans attendre GitHub.
 
-**Après** : tous les groupes passent ici, bancs longs compris. Sur GitHub, les deux premiers lancements ont servi à trouver ce qui dépendait de la
-vitesse de la machine (attentes fixes, chargements de 30 s) et trois vrais défauts du jeu, ci-dessous.
+**Après** : sur GitHub (version d9cd176, 22 déc. 2026), les neuf groupes passent, 50 bancs sur 50 du premier coup, en 45 min. Les mesures de vitesse n'y
+sont pas jugées (machine sans carte graphique, 1,5 image/s en ligne) : temps réel en ligne, contre-la-montre et ralenti fait main, gels d'image, coût du son. Elles passent
+ici. Les dix bancs longs passent ici aussi (120 courses finies sans erreur, mémoire, sept niveaux graphiques…) ; six d'entre eux ont été joués avant les
+dernières corrections de ce lot, et le lancement du lundi les rejouera. Les quatre lancements précédents ont servi à trouver ce qui dépendait de la vitesse de la machine (attentes fixes, chargements) et
+quatre vrais défauts du jeu, ci-dessous.
 
 **Trouvé en route** :
 - **L'arrivée bloquée derrière le flashback** (une fois sur deux au derby du banc `podium.js`) : quand la voiture du joueur est détruite, le flashback est proposé
