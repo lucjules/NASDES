@@ -2329,6 +2329,44 @@ vibreurs : aucune surface superposée) ; `secteurs-drs.js`, `temps-forts.js`, `t
 - Les bancs d'économie (`patron.js`, `intersaison.js`) n'ont pas été relancés : rien de ce
   lot ne touche à l'argent ni à l'IA.
 
+### Lot I · Les bancs sur GitHub, à chaque envoi
+
+**Avant** :
+- Une cinquantaine de bancs, tous lancés à la main, un par un. Rien ne vérifiait un envoi ni une fusion.
+- C'est ce qui a permis la panne de la demande de fusion n° 38 (lots 12, 13 et 14) : le jeu ne s'ouvrait plus, et rien ne l'a signalé.
+- `fiches.js` marquait 12 lignes « à corriger » : ses références n'avaient pas suivi les formats de qualification par série.
+
+**Ce qui a changé** (aucune dépendance ajoutée au jeu) :
+- **`tools/harness/statique.js`** : le jeu peut-il s'ouvrir ? Sans navigateur, en moins d'une seconde : syntaxe de chaque script et outil,
+  marques de fusion oubliées, noms déclarés deux fois dans la portée commune, scripts que la page ou le service worker oublie, fichiers
+  absents, version du cache. Essayé sur la fusion n° 38 : **32 défauts, dont les 26 scripts qui n'étaient plus chargés par la page**.
+- **`tools/harness/tout.js`** : tous les bancs qui rendent un verdict, en sept groupes (base, course, spectacle, affichage, carrière, image, en
+  ligne), avec temps limite, journal, captures et bilan. La même commande sert sur ta machine et sur GitHub.
+- **`.github/workflows/bancs.yml`** : à chaque envoi, la vérification statique d'abord (si elle échoue, le reste ne part pas), puis un groupe par machine. Chaque
+  lundi, et à la demande, les bancs longs en plus (une heure de course, 160 courses, toutes les tricheries, les sept niveaux
+  graphiques). Le bilan s'affiche en bas de l'exécution, les captures et les journaux sont gardés 14 jours.
+- **Un banc relancé se voit** : un échec est rejoué une fois ; s'il passe alors, le bilan écrit « au 2e essai ».
+
+**Après** : @@CI@@
+
+**Trouvé en route** :
+- **La liste d'amis ne bougeait pas** pendant qu'on la regardait : un ami qui se connectait restait « hors ligne » jusqu'à ce qu'on
+  rouvre l'écran. Elle se relit maintenant à chaque nouvelle du serveur (une fois par minute).
+- `fiches.js` : 0 à corriger, 294 points conformes, 28 écarts assumés avec leur raison (par exemple, le Q1 · Q2 · Q3 en karting, là où la
+  vraie série chronomètre par groupes).
+- `weekend.js` cherchait les boutons « Simuler » sur le mauvais onglet du QG (il s'ouvre sur le bureau en 3D depuis les finitions 7) et
+  l'écrivait sans échouer. Il va sur le bon onglet, et l'absence d'un bouton est un échec.
+- `en-ligne.js`, `nav.js`, `patron-ui.js`, `contexte.js` et `son.js` dépendaient de la vitesse de la machine (attentes fixes). Ils attendent
+  maintenant l'état voulu, ou un nombre d'images du jeu.
+- `recit.js` et `patron.js` partagent l'estimation des tours en solo (`lib.js`, `estimeSolo`) : le premier passe de plus de 10 min à 5 min 36 s.
+- `patron.js` : le profil fort joue sept saisons en GT par défaut, comme dans le lot G (il y part deux divisions plus bas).
+
+**Limites** :
+- Les machines de GitHub sont deux à trois fois plus lentes que l'environnement de développement et dessinent sans carte graphique : les
+  bancs y vérifient des états, des comptes et des images, jamais une fluidité.
+- Le lancement du lundi et le lancement à la demande n'existent qu'une fois le fichier sur la branche principale.
+- GitHub signale un échec, il n'empêche pas la fusion. Pour la bloquer : Settings › Branches › règle sur `main`, « Require status checks ».
+
 ## Annexe : relancer les mesures
 
 ```
@@ -2355,7 +2393,9 @@ node tools/audit/ecarts.js
 node tools/audit/numeros.js
 node tools/audit/silhouettes.js
 node tools/audit/tribunes.js [--quality=7] [--tracks=…] [--shots=dossier]   # tribunes : 10 types, emprise, coût (lot F3)
-node tools/audit/patron.js --cats=gp,stock,gt,kart --kinds=fort,moyen,faible,depensier   # économie du pilote-patron (lot G)
+node tools/audit/patron.js   # économie du pilote-patron (lot G)
 node tools/audit/patron-ui.js   # écrans du pilote-patron et éditeur d'écuries (lot G)
 node tools/audit/son.js [--parts=A,B,C,D,E,F] [--wav=dossier]   # moteurs, pneus, DRS, adversaires, boîte, replay (lot H) ; --wav : fichiers à écouter
+node tools/harness/statique.js   # le jeu peut-il s'ouvrir ? (lot I)
+node tools/harness/tout.js [--groupes=base,course] [--bancs=nav,son] [--long] [--liste]   # tous les bancs, par groupes (lot I)
 ```

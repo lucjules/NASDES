@@ -17,14 +17,14 @@ async function open(br, q, opts) {
   const ctx = await br.newContext({ viewport: opts.viewport || { width: 1280, height: 720 }, deviceScaleFactor: opts.dpr || 1, locale: opts.locale || 'fr-FR', hasTouch: !!opts.touch, isMobile: !!opts.mobile, serviceWorkers: 'block' });
   if (opts.init) await ctx.addInitScript(opts.init);          // R3 : script injecté avant le jeu (ex. synthèse vocale simulée)
   if (opts.storage) await ctx.addInitScript((s) => { try { for (const k in s) localStorage.setItem(k, s[k]); } catch (e) {} }, opts.storage);
-  const page = await ctx.newPage(), errs = [];
+  const page = await ctx.newPage(), errs = []; page.setDefaultTimeout(120000);          // captures, clics et attentes : une machine de GitHub est deux à trois fois plus lente
   page.on('pageerror', (e) => errs.push('pageerror: ' + (e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e)));
   /* le banc n'atteint pas toujours le vrai serveur en ligne (machine sans réseau) : le refus de connexion du navigateur vers lui
      n'est pas une erreur du jeu (le menu Multijoueur écoute les salons publics en direct) */
   const offline = (t) => /^WebSocket connection to 'wss:\/\/[a-z0-9]+\.supabase\.co\/realtime\//.test(t) && /failed/.test(t);
   page.on('console', (m) => { if (m.type() === 'error' && !offline(m.text())) errs.push('console: ' + m.text().slice(0, 300)); });
-  await page.goto('http://127.0.0.1:' + p + '/index.html' + (q ? '?' + q : ''), { waitUntil: 'load', timeout: opts.timeout || 30000 });          // R15 : opts.timeout (le niveau Hyper Max charge lentement en rendu logiciel)
-  await page.waitForFunction(() => window.NASDES && window.NASDES.Game && window.NASDES.Game.cars && window.NASDES.Game.cars.length > 0, null, { timeout: 60000 });
+  await page.goto('http://127.0.0.1:' + p + '/index.html' + (q ? '?' + q : ''), { waitUntil: 'load', timeout: opts.timeout || 90000 });          // R15 : opts.timeout (le niveau Hyper Max charge lentement en rendu logiciel)
+  await page.waitForFunction(() => window.NASDES && window.NASDES.Game && window.NASDES.Game.cars && window.NASDES.Game.cars.length > 0, null, { timeout: 120000 });
   return { ctx, page, errs };
 }
 /* fait avancer la simulation de `sec` secondes par pas fixes (sans attendre l'affichage) ; dessine une image toutes les `drawEvery` étapes */
@@ -46,6 +46,8 @@ async function sim(page, sec, opt) {
 async function estimeSolo(page) {
   await page.evaluate(() => { const B0 = CFG.carBase; Qualy.solo = (g, c) => ({ t: 60 * (1 - 0.5 * (c.P.vMax / B0.vMax - 1) - 0.35 * (c.P.grip / B0.grip - 1) - 0.006 * ((c.ai ? c.ai.skill : 0.5) - 0.5)) }); });
 }
+/* laisse passer n images du jeu : un appui simulé doit durer assez d'images pour être vu, quelle que soit la machine */
+const frames = (page, n = 3) => page.evaluate((n) => new Promise((ok) => { let k = 0; const f = () => (++k >= n ? ok() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
 async function shot(page, file) { await page.evaluate(() => window.NASDES.Game.render()); await page.screenshot({ path: file }); }
 function close() { if (srv) srv.close(); srv = null; }
-module.exports = { server, browser, open, sim, estimeSolo, shot, close };
+module.exports = { server, browser, open, sim, estimeSolo, frames, shot, close };

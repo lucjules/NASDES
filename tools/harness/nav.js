@@ -52,7 +52,7 @@ async function reach(page, sel, press) {
   }
   return false;
 }
-const until = async (page, f, ms = 4000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await page.evaluate(f).catch(() => false)) return true; await page.waitForTimeout(80); } return false; };
+const until = async (page, f, ms = 12000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await page.evaluate(f).catch(() => false)) return true; await page.waitForTimeout(80); } return false; };
 
 async function partA(br) {
   say('A. Clavier seul (' + LANG + ')');
@@ -163,7 +163,7 @@ async function partA(br) {
     await k2('KeyQ'); await p2.waitForTimeout(200);
     if ((await p2.evaluate(() => Game.hubTab)) !== tabs[tabs.length - 1]) fail('QG : Q ne recule pas d\'un onglet');
     /* sous-onglets du Contrat : choisis aux flèches */
-    while ((await p2.evaluate(() => Game.hubTab)) !== 'team') { await k2('KeyE'); await p2.waitForTimeout(200); }
+    while ((await p2.evaluate(() => Game.hubTab)) !== 'team') { await k2('KeyE'); await Promise.all([p2.waitForTimeout(200), L.frames(p2)]); }
     const subs = await p2.evaluate(() => [...document.querySelectorAll('#hubBody .hsubs [data-hs]')].map((e) => e.dataset.hs));
     let subOk = 0;
     for (const sb of subs) { if (await reach(p2, '[data-hs="' + sb + '"]', k2)) { await k2('Enter'); await p2.waitForTimeout(200); if (await p2.evaluate((sb) => document.querySelector('[data-hs="' + sb + '"]').classList.contains('on'), sb)) subOk++; } }
@@ -182,7 +182,7 @@ async function partB(br) {
   const { ctx, page, errs } = await L.open(br, 'fixedres=1&seed=1', { storage: { [KEY]: raw }, locale: LANG === 'en' ? 'en-US' : 'fr-FR', init: PAD });
   await until(page, () => Game.titleOpen);
   await page.evaluate(() => { window.__gp.on = true; const e = new Event('gamepadconnected'); e.gamepad = navigator.getGamepads()[0]; window.dispatchEvent(e); });
-  const btn = async (i) => { await page.evaluate((i) => { window.__gp.b[i] = true; }, i); await page.waitForTimeout(90); await page.evaluate((i) => { window.__gp.b[i] = false; }, i); await page.waitForTimeout(110); };
+  const btn = async (i) => { await page.evaluate((i) => { window.__gp.b[i] = true; }, i); await Promise.all([page.waitForTimeout(90), L.frames(page)]); await page.evaluate((i) => { window.__gp.b[i] = false; }, i); await Promise.all([page.waitForTimeout(110), L.frames(page)]); };
   const DIR = { ArrowUp: 12, ArrowDown: 13, ArrowLeft: 14, ArrowRight: 15 };
   const press = (k) => btn(DIR[k]);
   await btn(13);

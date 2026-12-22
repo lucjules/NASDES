@@ -6,12 +6,12 @@
    - un banc échoue si son code de sortie n'est pas 0, s'il dépasse son temps, ou s'il écrit une ligne « ÉCHEC » ;
    - les bancs sensibles à la charge (seul: 1) passent après les autres, un par un ;
    - --essais=2 : un banc en échec est relancé une fois ; s'il passe, c'est écrit dans le bilan (« au 2e essai »), pas caché.
-   Usage : node tools/harness/tout.js [--groupes=base,course] [--bancs=nav,son] [--long] [--par=3] [--essais=1] [--out=dossier] [--liste]
-     --long ajoute les bancs longs (une heure de course, toutes les tricheries, histoire complète…) ; --liste montre le programme sans rien lancer.
+   Usage : node tools/harness/tout.js [--groupes=base,course] [--bancs=nav,son] [--long] [--par=3] [--essais=1] [--temps=1] [--out=dossier] [--liste]
+     --temps=3 : temps limites triplés (machine lente) ; --long ajoute les bancs longs (une heure de course, toutes les tricheries, histoire complète…) ; --liste montre le programme sans rien lancer.
    Écrit <out>/bilan.md (et le résumé de la page GitHub quand il tourne là-bas). Code de sortie 1 s'il y a un échec. */
 const fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process');
 const arg = (k, d) => { const a = process.argv.find((x) => x === '--' + k || x.startsWith('--' + k + '=')); return a ? (a.includes('=') ? a.split('=').slice(1).join('=') : '1') : d; };
-const OUT = path.resolve(arg('out', path.join(os.tmpdir(), 'ovalia-bancs'))), PAR = +arg('par', 3), TRY = +arg('essais', 1), LONG = arg('long', '') === '1';
+const OUT = path.resolve(arg('out', path.join(os.tmpdir(), 'ovalia-bancs'))), PAR = +arg('par', 3), TRY = +arg('essais', 1), SLOW = +arg('temps', 1), LONG = arg('long', '') === '1';
 const H = 'harness/', A = 'audit/';
 /* n : nom · c : commande (%c : dossier des captures) · t : temps limite (s) · seul · long */
 const G = {
@@ -103,12 +103,12 @@ function run(b, k) {
     let txt = '', late = false; live.add(p);
     const stop = () => { try { process.kill(process.platform === 'win32' ? p.pid : -p.pid, 'SIGKILL'); } catch (e) { /* déjà fini */ } };          // tout le groupe : le navigateur part avec le banc
     p.stop = stop;
-    const tm = setTimeout(() => { late = true; stop(); }, b.t * 1000);
+    const tm = setTimeout(() => { late = true; stop(); }, b.t * SLOW * 1000);
     p.stdout.on('data', (d) => { txt += d; }); p.stderr.on('data', (d) => { txt += d; });
     p.on('close', (code) => {
       clearTimeout(tm); live.delete(p); fs.writeFileSync(file, '$ node tools/' + a.join(' ') + '\n\n' + txt);
       const lines = txt.split('\n'), said = lines.filter((l) => BAD.test(l)), okRun = !late && code === 0 && !said.length;
-      done({ ok: okRun, s: Math.round((Date.now() - t0) / 1000), why: okRun ? [] : (late ? ['temps limite dépassé (' + b.t + ' s)'] : []).concat((said.length ? said : lines.filter((l) => WHY.test(l))).slice(0, 6).map((l) => l.trim().slice(0, 240))), code });
+      done({ ok: okRun, s: Math.round((Date.now() - t0) / 1000), why: okRun ? [] : (late ? ['temps limite dépassé (' + b.t * SLOW + ' s)'] : []).concat((said.length ? said : lines.filter((l) => WHY.test(l))).slice(0, 6).map((l) => l.trim().slice(0, 240))), code });
     });
   });
 }

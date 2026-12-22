@@ -39,7 +39,7 @@ jobs:
     needs: statique
     name: ${{ matrix.groupe }}
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ (github.event_name == 'schedule' || inputs.longs) && 300 || 60 }}
+    timeout-minutes: ${{ (github.event_name == 'schedule' || inputs.longs) && 350 || 75 }}
     strategy:
       fail-fast: false          # un groupe en échec n'arrête pas les autres : on voit tout d'un coup
       matrix:
@@ -58,7 +58,7 @@ jobs:
           npm install --no-save --no-package-lock --no-audit --no-fund playwright@$PLAYWRIGHT
           npx playwright install --with-deps --only-shell chromium
       - name: Bancs
-        run: node tools/harness/tout.js --groupes=${{ matrix.groupe }} --essais=2 --out="$RUNNER_TEMP/bancs" ${{ (github.event_name == 'schedule' || inputs.longs) && '--long' || '' }}
+        run: node tools/harness/tout.js --groupes=${{ matrix.groupe }} --par=2 --essais=2 --temps=3 --out="$RUNNER_TEMP/bancs" ${{ (github.event_name == 'schedule' || inputs.longs) && '--long' || '' }}
       - name: Captures et journaux
         if: always()
         uses: actions/upload-artifact@v7
