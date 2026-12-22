@@ -170,11 +170,14 @@ function buildWorld(parent) {
   const gnd = (i, lat, y) => [X[i] + LX[i] * lat, y, Z[i] + LZ[i] * lat], TAL = rgb(PAL.talus || 0x2f7f47), PJ = { s: 0, lat: 0 };
   const onRoad = (q, s) => { Track.project(q[0], q[2], PJ); return Math.abs(PJ.lat) < HW + 2 && Math.abs(Track.wrapDelta(PJ.s, s)) > 15; };
   const clear = (i, la, lb) => { const s = i * ds; for (let fi = 0; fi <= 4; fi++) for (let li = 0; li <= 4; li++) { const f = fi / 4, l = la + (lb - la) * li / 4; const x = X[i] + (X[i + 1] - X[i]) * f + (LX[i] + (LX[i + 1] - LX[i]) * f) * l, z = Z[i] + (Z[i + 1] - Z[i]) * f + (LZ[i] + (LZ[i + 1] - LZ[i]) * f) * l; if (onRoad([x, 0, z], s + f * ds)) return false; } return true; };
+  /* un carré de pelouse tout entier sous le talus d'une autre portion (tracé serré) n'est pas posé : il affleurait le talus à 1 mm */
+  const underTal = (q, s) => { Track.project(q[0], q[2], PJ); return PJ.lat < E + 0.5 && PJ.lat > E - 9.5 && Math.abs(Track.wrapDelta(PJ.s, s)) > 15; };
+  const hidden = (i, la, lb) => { const s = i * ds; for (const j of [i, i + 1]) for (const l of [la, (la + lb) / 2, lb]) if (!underTal(gnd(j, l, 0), s)) return false; return true; };
   for (let i = 0; i < N; i++) {
     if (BRG(i)) continue;
     if (!crossSkip(i, E, E - 9) && clear(i, E, E - 9)) B.quad(pt(i, E, outerH(i) - 0.02), gnd(i, E - 9, -0.03), gnd(i + 1, E - 9, -0.03), pt(i + 1, E, outerH(i + 1) - 0.02), TAL, UP);
     if (crossSkip(i, E - 9, E - 30)) continue; const ly = -0.035 - 0.008 * (((i / 6) | 0) & 1), lc = ((i / 6) | 0) & 1 ? G1 : G2;
-    const lawn = (la, lb) => { lb = Math.max(lb, LAWN_END); if (lb < la - 0.5) B.quad(gnd(i, la, ly), gnd(i, lb, ly), gnd(i + 1, lb, ly), gnd(i + 1, la, ly), lc, UP); };
+    const lawn = (la, lb) => { lb = Math.max(lb, LAWN_END); if (lb < la - 0.5 && !hidden(i, la, lb)) B.quad(gnd(i, la, ly), gnd(i, lb, ly), gnd(i + 1, lb, ly), gnd(i + 1, la, ly), lc, UP); };
     if (clear(i, E - 9, E - 30)) lawn(E - 9, E - 30); else for (let k = 0; k < 3; k++) if (clear(i, E - 9 - 7 * k, E - 16 - 7 * k)) lawn(E - 9 - 7 * k, E - 16 - 7 * k);
   }
 

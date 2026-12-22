@@ -300,8 +300,10 @@ const KartDecor = (() => {
     // --- paddock : là où il n'y a ni piste ni tribune, une rangée de camionnettes avec auvent, kart sur chariot, outils
     { const P0 = plan(S), best = P0, nVan = P0 ? P0.n : 0, step = 8, lat = E - 19;
       pad = null; if (best) { const m = at((best.i + nVan / 2) * step, lat); pad = [m[0], m[1], m[2]]; }
+      let last = null;          // en courbe, les emplacements se resserrent : deux camionnettes se rentraient dedans
       if (best) for (let k = 0; k < nVan; k++) {
-        const s = (best.i + k) * step, p = at(s, lat), r = p[2], ox = Math.sin(r + Math.PI / 2), oz = Math.cos(r + Math.PI / 2), nx = Math.sin(r), nz = Math.cos(r), vc = VAN[(rnd(k, 21 + d.id.length) * VAN.length) | 0];
+        const s = (best.i + k) * step, p = at(s, lat); if (last && Math.hypot(p[0] - last[0], p[1] - last[1]) < 7.2) continue; last = p;
+        const r = p[2], ox = Math.sin(r + Math.PI / 2), oz = Math.cos(r + Math.PI / 2), nx = Math.sin(r), nz = Math.cos(r), vc = VAN[(rnd(k, 21 + d.id.length) * VAN.length) | 0];
         // camionnette (long côté le long de la piste, porte latérale côté piste)
         put(BOX, p[0], 1.35, p[1], 5.2, 2.1, 2.0, r, vc); put(BOX, p[0] + ox * 3.1, 0.95, p[1] + oz * 3.1, 1.2, 1.3, 1.96, r, vc);
         if (LV >= 1) { put(BOX, p[0] + ox * 3.55, 1.25, p[1] + oz * 3.55, 0.1, 0.5, 1.7, r, C(0x2b3440));

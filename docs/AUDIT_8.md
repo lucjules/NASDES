@@ -1978,6 +1978,196 @@ La GT s'éloigne de la stock-car (0,78 → 0,69) et de la rétro (0,80 → 0,72)
 - Les ailerons « Bas » et « Haut » de la stock-car restent sur mâts : c'est un choix du joueur.
 - Les boîtes de collision et la conduite ne changent pas : seule la maquette change.
 
+### Lot F3 · Dix types de tribunes (§ 2.12)
+
+**Avant** (`tools/audit/tribunes.js`, nouveau : pour chaque circuit, le décor est construit avec la première catégorie qui y court ;
+le banc donne le type de chaque zone de tribunes et les ajouts du lieu, vérifie l'emprise et mesure le coût ; mesures en Hyper Max
+et en Moyen) :
+- **Une seule forme de tribune** sur les 160 zones des 65 circuits : des marches de 1,8 × 1,15 m le long de la piste, et sous chaque
+  rang une contremarche de 45 cm suivie d'un jour de 70 cm, par lequel on voyait à travers la tribune. D'un circuit à l'autre
+  changeaient seulement la couleur (6 jeux) et la forme du toit (droit, courbe ou en vagues, `js/04c-scenery.js`), d'après le nom.
+- Autour : pas de passerelle, ni d'écran, ni de pylône des positions, et pas de tour de chronométrage hors des trois lieux qui ont
+  la leur (`js/15zzzb-lieux.js`). La terrasse vitrée du complexe des stands restait vide. La grande roue du Huit de la Foire
+  était un décor immobile (`js/05e-content.js`).
+- Le derby et le stade avaient les mêmes gradins droits que les autres.
+- **Ovales courts** : la zone principale s'arrêtait 20 m avant chaque bout de la ligne droite, et celle des virages ne commençait
+  qu'à 12 % de l'arc. Il restait donc deux trous à l'entrée des virages, là où l'on regarde.
+- Coût de référence, pour les 65 circuits :
+
+  | Niveau | Triangles de décor | En instances | Maillages | Construction |
+  |---|---|---|---|---|
+  | Hyper Max | 21 986 932 | 13 590 016 | 13 511 | 99,5 s |
+  | Moyen | 10 914 246 | 1 267 610 | 14 231 | 73,9 s |
+
+**Ce qui a changé** (`js/04h-tribunes.js`, nouveau ; `js/04-world.js`, `js/03-track.js`, `js/04c-scenery.js`, `js/04f-pits.js`,
+`js/05e-content.js`, `js/15l-ambiance.js`, `js/15zc-decor.js`) :
+- **Le genre du lieu** (`Tribunes.genre`) se lit dans le thème, la surface et le tracé. Il choisit le type de chaque zone : la
+  principale (9 rangs) d'un côté, les autres (5 rangs) de l'autre. Une zone qui tourne de plus de 0,5 rad est « en virage ».
+
+  | Genre | Circuits | Zone principale | Autres zones | Ajouts |
+  |---|---|---|---|---|
+  | routier | 19 | couverte | en virage ; à étages au-delà de 4 km ; sinon béton | pylône, passerelle, club |
+  | campagne (thèmes campagne, forêt, montagne… ; une partie des collines) | 10 | couverte | talus | pylône, passerelle, club |
+  | speedway (ovale de plus de 1,3 km) | 6 | à étages | en virage, sinon béton | pylône, écran géant |
+  | ovale court (moins de 1,3 km, ou 1,2 km en terre) | 6 | fer à cheval | béton | |
+  | ovale de terre long | 1 | béton | tubes | |
+  | foire | 3 | tubes | béton | fête foraine |
+  | rue | 5 | tubes | façades | |
+  | karting | 7 | béton | talus | |
+  | rallycross | 4 | tubes | talus | |
+  | glace | 1 | tubes | talus enneigé | |
+  | drift | 1 | tubes | béton | |
+  | arène (derby, stade) | 2 | fer à cheval | fer à cheval | |
+
+  Le club, le pylône et la passerelle demandent au moins le niveau Moyen.
+- **Les huit formes de tribune** (`Tribunes.build`, appelée par `buildWorld` à la place de l'ancienne boucle des gradins) :
+  1. **Couverte** : 9 rangs de 1,8 × 1,15 m, loges vitrées 2,6 m derrière le dernier rang, meneaux à partir du niveau Haut. Le toit
+     du lieu (les trois formes de `04c-scenery.js`, déplacées ici) est posé 4 m au-dessus des loges, sur des piliers tous les 8
+     échantillons.
+  2. **Béton** : marches de 1 m de haut. Une allée tous les 8 échantillons, avec nez de marche jaunes. Parapet aux couleurs des
+     partenaires, garde-corps en haut, nervures au dos et mâts d'éclairage tous les 24 échantillons.
+  3. **Tubes** : planches de 1,6 × 1,0 m sur contremarches sombres, un bandeau sur le premier rang. Échafaudage apparent (poteaux,
+     diagonales), bâche au dos.
+  4. **En virage** : plus raide (1,6 × 1,3 m), en trois sections de couleur. Toit en facettes de trois échantillons, avec bandeau
+     et fermes en ailettes ; mur du dos nervuré.
+  5. **Talus** : une levée d'herbe, profonde de 0,7 × rangs × 1,8 m et haute de 0,42 × sa profondeur, avec un plateau de 4 m et une
+     pente arrière ; ses bouts s'adoucissent sur trois échantillons.
+     - Grillage au pied, public assis, couvertures et parasols rayés.
+     - Camping-cars et tentes sur le plateau, en campagne, en rallycross et en karting.
+     - Neige sur le circuit de glace.
+  6. **À étages** : la moitié des rangs en bas, puis un promenoir avec ses kiosques, puis un étage de n − ⌈n/2⌉ + 2 rangs, 3,4 m
+     plus haut, en surplomb. Sous-face, bandeau lumineux, toit et piliers au dos. L'écran géant (18 × 9 m) est posé sur le toit.
+  7. **Fer à cheval** : sections de couleur tous les 12 échantillons, vomitoires aux rangs 3 et 4, toit continu avec bandeau,
+     colonnes au dos, pylônes d'éclairage aux deux bouts.
+     - Ovales courts (`js/03-track.js`) : les zones vont maintenant jusqu'à 4 m du bout de la ligne droite, puis jusqu'au milieu
+       de chaque virage, pour former un vrai fer à cheval. Cela fait 6 zones au lieu de 4.
+  8. **Façades** : des immeubles de 3 à 6 échantillons de large et de 2 à 5 étages (4,2 m + 3,1 m par étage).
+     - Rez-de-chaussée : vitrines sous des auvents rayés.
+     - Étages : fenêtres et balcons avec du public.
+     - Acrotère et pignons.
+  - Une tribune qui prolonge une voisine de même forme et de même hauteur n'a pas de pignon entre les deux.
+- **Les ajouts du lieu** : chacun cherche une place libre ; s'il n'en trouve pas, le circuit s'en passe.
+  - **Club** (`Tribunes.club`, appelé depuis `js/04f-pits.js`) : un pavillon vitré sur la terrasse de l'étage des stands. Toit en
+    débord, garde-corps de verre, parasols, invités.
+  - **Pylône des positions** : 19 m de haut, des deux côtés. Il affiche le tour en cours et les numéros des dix premiers, avec
+    une bande à la couleur de chaque voiture ; le numéro du joueur est en jaune.
+  - **Écran géant** : le nom du circuit, le tour en cours et les cinq premiers, avec leur nom. Le pylône et l'écran se redessinent au plus
+    toutes les 0,5 s, et seulement quand le classement ou le tour change (`Tribunes.tick`, depuis `js/15l-ambiance.js`).
+  - **Passerelle** : deux tours hors des murs, et un tablier à 7,6 m portant des panneaux et un toit. Elle se pose sur une ligne
+    droite (±28 m), qui doit remplir toutes ces conditions :
+    - à plus de 120 m de la ligne d'arrivée, à plus de 60 m des stands, à plus de 90 m d'un croisement ;
+    - ni tunnel ni pont ;
+    - à plus de 40 m des tribunes, à plus de 20 m d'un bac à graviers.
+    Pas de passerelle sur les circuits à rails, ni sur ceux de thème campagne.
+  - **Fête foraine** : à 40 m derrière la tribune, sur une place dont on vérifie qu'elle est libre (104 m de long, réduits à 80
+    ou 60 m s'il le faut). Elle comprend :
+    - une grande roue qui tourne : 13 m de rayon, 16 nacelles qui restent droites ;
+    - un manège qui tourne et des stands rayés ;
+    - des guirlandes à partir du niveau Haut, et une foule à partir de Très haut.
+    Elle remplace la roue immobile du thème foire.
+- **Emprise** :
+  - Chaque forme reste dans l'enveloppe d'avant, de lat0 + 2,5 m à lat0 − rangs × 1,8 − 6 m. C'est cette enveloppe que
+    vérifiaient déjà `standsClear`, le paysage, les arbres derrière les tribunes et les drapeaux.
+  - Le pylône, la passerelle et la fête foraine réservent leur place (`Tribunes.reserved`, ajoutée à `GeoBuilder.zone` le temps
+    du décor commun et de celui du lieu).
+  - Les drapeaux suivent le vrai haut de chaque tribune (`Tribunes.edge`, `js/15zc-decor.js`).
+- **Niveaux** :
+  - Ultra bas : pas de tribunes, comme avant.
+  - Bas : tribunes sans public, comme avant.
+  - Moyen : public en aplats, pylône, passerelle et club.
+  - Haut : bancs, détails, guirlandes.
+  - Très haut et au-delà : foule en 3D, comme avant.
+
+**Après** (`tribunes.js`) : **TOUT PASSE** sur les 65 circuits en Hyper Max, Haut, Moyen et Bas ; en Ultra bas (sans tribunes), sur 7 circuits.
+- Catalogue : les 10 types du § 2.12 sont présents.
+
+  | Type | Circuits |
+  |---|---|
+  | 1. tribune principale couverte | 29 |
+  | 2. gradins en béton | 38 |
+  | 3. tribune temporaire en tubes | 15 |
+  | 4. tribune en virage | 8 (inter, super, tri, oldcon, giant, interc, brique, dunes) |
+  | 5. talus d'herbe | 19 |
+  | 6. tribune à deux étages, écran géant | 8 (les 6 speedways, pres, cretes) |
+  | 7. fer à cheval | 8 (short, dirt, fnight, paper, bowl, dirt3, derbyarena, stadium) |
+  | 8. façades et balcons | 5 (city, urbain, port, riviera, remparts) |
+  | 9. club au-dessus des stands | 28 |
+  | 10. grande roue et fête foraine | 3 (eight, dirtlong, lawn) |
+
+  - Les 172 zones se répartissent ainsi : béton 53, couverte 29, fer à cheval 24, talus 19, en virage 17, tubes 17, étages 8,
+    façades 5. Il y en avait 160 ; les 12 de plus viennent des ovales courts.
+  - Ajouts : 35 pylônes, 28 clubs, 14 passerelles, 6 écrans géants, 3 fêtes foraines.
+- Emprise : aucun triangle des tribunes à moins de 4 m d'un bord de piste, dans le complexe des stands (sauf le club) ou sous le
+  sol, et toutes les passerelles sont à plus de 6 m.
+- Coût, pour les 65 circuits :
+
+  | Niveau | Triangles de décor | En instances | Maillages | Construction | Plus forte hausse |
+  |---|---|---|---|---|---|
+  | Hyper Max | 22 437 058 (+2,0 %) | 13 880 640 | 13 588 (+77) | 77,4 s | giant +20 180 (+6,4 %) |
+  | Moyen | 10 910 854 (−0,03 %) | 1 270 672 | 14 320 (+89) | 67,9 s | short +11 936 (+12,7 %, fer à cheval complet) |
+
+  - Les tribunes elles-mêmes font 1 246 084 triangles en Hyper Max et 753 098 en Moyen.
+  - Le temps de construction varie de 10 à 15 % d'une mesure à l'autre sur cette machine : il n'y a pas de gain à en tirer, seulement
+    l'assurance qu'il n'y a pas de perte.
+  - La ligne Moyen a été mesurée avant les corrections de chevauchement (voir « Trouvé en route »), qui changent peu le total
+    (environ 1 300 triangles sur 22 millions en Hyper Max) ; la ligne Hyper Max, après.
+- Vues de chaque type (`--shots`), vérifiées une à une :
+  - **Étages** : deux niveaux, bandeau cyan, écran sur le toit avec le nom du circuit et le classement.
+  - **Façades** : immeubles, balcons, auvents rayés.
+  - **Fête foraine** : grande roue et manège derrière la tribune en tubes.
+  - **Passerelle** : au-dessus de la piste, y compris en relief (col).
+  - **Pylône** : numéros en direct.
+  - **Fer à cheval** : vomitoires et toit continu (bowl, short, derbyarena).
+  - **En virage** : sections rouges et bleues, ailettes du toit.
+  - **Talus** : neige sur la glace, camping-cars au karting.
+  - **Club** : parasols sur la terrasse.
+  - **Couverte** : foule dense sous le toit.
+
+**Bancs existants** :
+- `chevauchements.js` (65 circuits, parties B et C) : aucun défaut. Au premier passage, 4 circuits en avaient un, corrigé depuis
+  (voir « Trouvé en route »). La partie A (les catégories de voitures) n'a pas été relancée : le lot ne touche pas aux voitures.
+- `races.js` (40 courses, deux tours) : 0 erreur, 0 course non finie.
+- `memoire.js` (20 minutes de course, indy sur inter) : mémoire bornée, +0,3 Mo de 5 à 20 minutes (seuil 3 Mo).
+- `reflets.js` (13 circuits) : tout passe.
+- `rendu.js`, avant et après le lot (image de course, 6 cas) :
+
+  | Cas | Appels de dessin | Triangles dessinés | CPU par image |
+  |---|---|---|---|
+  | Moyen, gp sur road | 158 → 158 | 232 119 → 231 457 | 7,1 → 6,7 ms |
+  | Moyen, stock sur short | 116 → 118 | 115 463 → 123 882 | 4,7 → 5,6 ms |
+  | Moyen, indy sur inter | 117 → 118 | 188 095 → 189 019 | 4,3 → 5,0 ms |
+  | Moyen, kart sur kart1 | 114 → 114 | 102 312 → 102 272 | 5,5 → 5,8 ms |
+  | Hyper Max, gp sur road | 452 → 455 | 2 048 734 → 2 076 864 | 10,0 → 10,0 ms |
+  | Hyper Max, stock sur short | 372 → 368 | 1 083 718 → 1 253 005 | 10,5 → 9,2 ms |
+
+  Le temps CPU varie de près d'une milliseconde d'une mesure à l'autre. Le short track en Hyper Max est le cas qui prend le plus :
+  +15,6 % de triangles dessinés, pour un fer à cheval complet au lieu de deux tribunes séparées.
+
+**Trouvé en route** :
+- **Des surfaces superposées, qui clignotent à l'écran**, sur 4 circuits. Trois existaient avant le lot :
+  - `city` : à l'intérieur des virages, les blocs de béton étaient plus longs que leur écart et se rentraient dedans, deux couleurs
+    l'une sur l'autre. Chaque bloc prend maintenant la longueur qui sépare ses voisins ;
+  - `kart2` et `kart3` : deux camions d'équipe au même endroit. Il y a maintenant au moins 7,2 m entre deux camions ;
+  - `kart3` : une bande de pelouse à 1 mm sous le talus d'une autre portion de la piste. Elle n'est plus posée quand elle est cachée ;
+  - `remparts`, celui-là apporté par ce lot : le garde-corps des balcons, à 5 mm du bord de la dalle. Il est maintenant décalé de 2 cm.
+- **Le banc exigeait un club en qualité Bas**, où l'étage vitré des stands n'existe pas (avant ce lot non plus) : il le demande
+  maintenant à partir de Moyen.
+- **Le jour sous chaque rang** : voir « Avant ». Toutes les contremarches montent maintenant jusqu'au rang suivant.
+- **Les trous des ovales courts** à l'entrée des virages : voir « Avant ».
+- **Le § 2.12 demande le fer à cheval aussi pour le derby et les arènes**. Le premier essai leur donnait des tubes (derby) et du
+  béton (stade) ; c'est corrigé.
+- **Les captures du banc montraient la caméra et l'interface du jeu** : `page.screenshot` prend la dernière image dessinée par le
+  jeu. Le banc dessine maintenant sa propre vue, puis lit le canevas dans le même appel.
+- **Dans les virages relevés, la vue du banc passait sous le dévers** : elle tient compte maintenant de la hauteur de la piste
+  (`Track.heightAt`).
+
+**Limites** :
+- La passerelle n'a sa place que sur 14 des 29 circuits routiers et de campagne. Les autres n'ont pas de ligne droite libre loin
+  des stands, des tribunes et des graviers, ont des rails (pas de place pour les tours) ou sont de thème campagne.
+- Les façades s'ajoutent aux immeubles des thèmes urbains, dans l'enveloppe des tribunes. Elles ne les remplacent pas.
+- Au niveau Bas, les tribunes restent sans public, comme avant. La foule en 3D reste réservée aux niveaux Très haut et au-delà.
+- Les tribunes sont derrière les murs : elles ne changent ni la conduite ni les collisions.
+
 ## Annexe : relancer les mesures
 
 ```
@@ -2003,4 +2193,5 @@ node tools/audit/reprise.js
 node tools/audit/ecarts.js
 node tools/audit/numeros.js
 node tools/audit/silhouettes.js
+node tools/audit/tribunes.js [--quality=7] [--tracks=…] [--shots=dossier]   # tribunes : 10 types, emprise, coût (lot F3)
 ```
