@@ -2129,7 +2129,7 @@ et en Moyen) :
 - `races.js` (40 courses, deux tours) : 0 erreur, 0 course non finie.
 - `memoire.js` (20 minutes de course, indy sur inter) : mémoire bornée, +0,3 Mo de 5 à 20 minutes (seuil 3 Mo).
 - `reflets.js` (13 circuits) : tout passe.
-- `rendu.js`, avant et après le lot (image de course, 6 cas) :
+- `rendu.js`, avant et après le lot (image de course, 8 cas) :
 
   | Cas | Appels de dessin | Triangles dessinés | CPU par image |
   |---|---|---|---|
@@ -2139,6 +2139,8 @@ et en Moyen) :
   | Moyen, kart sur kart1 | 114 → 114 | 102 312 → 102 272 | 5,5 → 5,8 ms |
   | Hyper Max, gp sur road | 452 → 455 | 2 048 734 → 2 076 864 | 10,0 → 10,0 ms |
   | Hyper Max, stock sur short | 372 → 368 | 1 083 718 → 1 253 005 | 10,5 → 9,2 ms |
+  | Hyper Max, indy sur inter | 440 → 443 | 1 734 020 → 1 822 907 | 8,3 → 9,1 ms |
+  | Hyper Max, kart sur kart1 | 329 → 329 | 995 192 → 1 002 731 | 9,1 → 8,7 ms |
 
   Le temps CPU varie de près d'une milliseconde d'une mesure à l'autre. Le short track en Hyper Max est le cas qui prend le plus :
   +15,6 % de triangles dessinés, pour un fer à cheval complet au lieu de deux tribunes séparées.
@@ -2168,6 +2170,92 @@ et en Moyen) :
 - Au niveau Bas, les tribunes restent sans public, comme avant. La foule en 3D reste réservée aux niveaux Très haut et au-delà.
 - Les tribunes sont derrière les murs : elles ne changent ni la conduite ni les collisions.
 
+### Lot G · Pilote-patron, coéquipier et éditeur d'écuries (§ 2.10 et 2.11)
+
+**Avant** :
+- On pouvait seulement signer dans une écurie. Pas d'écurie à soi, pas de coéquipier choisi, pas de budget d'équipe.
+- Les noms et les couleurs des écuries étaient écrits dans le code : impossible de les changer.
+- En course rapide, on courait toujours seul, sans écurie ni coéquipier.
+- **Les gains de course étaient faux depuis le lot J** : l'économie de la catégorie était comptée deux fois (une fois dans
+  `Diff.pay`, une fois dans `ecoK`). Une course de karting payait environ 4 fois trop peu, un Grand Prix environ 2,2 fois trop. La
+  prime de dépassement affichée en piste n'était pas non plus celle qui était payée.
+
+**Ce qui a changé** (`js/13l-ecuries.js`, `js/13m-patron.js`, `js/15zzzd-ecurie.js`, nouveaux ; `js/15-game.js`, `js/13b-meta.js`,
+`js/13k-intersaison.js`, `js/15i-quick.js`, `js/15zzzc-intersaison.js` et les écrans de carrière) :
+- **Le pilote-patron (formule B)**. Tu restes au volant de la voiture n° 1 et tu diriges l'écurie.
+  - *Fonder* à la création d'une carrière (nom, deux couleurs, concept de voiture) : l'écurie prend la place de la plus petite du
+    plateau. *Racheter* une des trois plus petites à l'intersaison, avec l'argent gagné comme pilote. *Vendre* après une saison
+    complète : on y reste comme pilote sous contrat.
+  - *Coéquipier* : la liste donne le talent, le salaire et l'envie de venir. Son moral suit les résultats et les consignes (course
+    libre, priorité à toi, au mieux classé).
+  - *Argent* : sponsor principal, un à trois partenaires (selon la réputation) avec chacun sa condition, prime des constructeurs,
+    gains de la deuxième voiture ; en face, frais de course, réparations, salaires, personnel, R&D, usine. L'écran du budget dit à
+    quelle place finir pour que la saison s'équilibre.
+  - *Montée de catégorie* : proposée après une bonne saison, avec un droit d'entrée ; refusée si la caisse ne suffit pas.
+- **Une unité commune** : W, la prime moyenne d'une victoire de la saison. Tous les prix et salaires en sont des fractions
+  (`PATRON_K`) : le budget garde le même équilibre en karting et en Grand Prix, en courses courtes et longues.
+- **La force de l'écurie** tend chaque saison vers ce que valent l'usine (40 %), le personnel (16 %) et le budget de R&D, à raison de
+  65 % du chemin.
+- **Les deux voitures sortent du même atelier** (`Game.bossCars`) : pour la pointe, l'adhérence, la reprise et le freinage, la moins
+  bonne rattrape les deux tiers de son retard sur l'autre. Ton garage aide donc le coéquipier, et l'usine aide ta voiture quand ton
+  garage est en retard.
+- **L'éditeur d'écuries** : renommer les onze écuries et leurs pilotes, changer leurs deux couleurs, sur son appareil, pour toutes les
+  carrières. Les réglages se partagent par code, comme les livrées ; un code invalide est refusé. Chaque écurie a maintenant une
+  histoire. Le jeu ne distribue aucune marque.
+- **Course rapide** : une section « Ton écurie » choisit l'écurie, puis la voiture n° 1 ou n° 2. Le coéquipier est toujours au départ,
+  dans la même livrée. Le patron peut ainsi courir une épreuve au volant de sa deuxième voiture.
+- **Gains de course** : l'économie de la catégorie n'est comptée qu'une fois, et la prime de dépassement affichée est celle qui est payée.
+- **Comptes de la saison** : ouverts dès le premier mouvement (430 € manquaient en GT), avec une ligne « Autres rentrées » ou « Autres
+  dépenses » pour ce qui n'entre dans aucune case. Le solde affiché tombe juste.
+
+**Après** (`tools/audit/patron.js`, nouveau : cinq saisons, sept en GT pour le pilote fort ; quatre profils de pilote-patron ; caisse en W) :
+
+| Profil | Catégorie | Caisse, départ puis fin de chaque saison | Plus bas | Constructeurs | Rang de force |
+|---|---|---|---|---|---|
+| fort | gp | 3,5 · 7,4 · 6,3 · 8,4 · 10,7 · 10,3 | 1,8 | 3 3 3 2 2 | 11 10 7 7 4 |
+| fort | gt | 3,5 · 6,6 · 7,1 · 7,5 · 6,8 · 7,4 · 14,5 · 17,3 | 2,5 | 3 3 3 3 3 2 2 | 11 8 7 5 6 2 2 |
+| fort | stock | 3,5 · 7,6 · 6,5 · 9,5 · 6,7 · 12,6 | 2,4 | 4 4 4 3 1 | 11 10 10 6 4 |
+| fort | kart | 3,5 · 7,0 · 6,0 · 6,3 · 7,9 · 9,5 | 2,3 | 2 2 2 2 2 | 11 7 3 3 3 |
+| moyen | gp | 3,5 · 3,6 · 3,3 · 5,3 · 5,7 · 4,8 | 1,7 | 4 3 1 2 3 | 11 11 10 8 8 |
+| moyen | gt | 3,5 · 2,5 · 3,2 · 3,5 · 3,2 · 4,2 | 1,7 | 6 5 4 6 3 | 11 11 11 11 11 |
+| moyen | stock | 3,5 · 3,6 · 3,2 · 4,2 · 4,4 · 3,8 | 1,5 | 5 5 2 5 5 | 11 11 11 11 11 |
+| moyen | kart | 3,5 · 4,9 · 4,5 · 4,5 · 5,1 · 3,9 | 2,1 | 2 2 2 3 3 | 11 11 11 9 6 |
+| faible | gp, gt, stock, kart | entre 2,6 et 5,2 en fin de saison | 1,4 | 1 à 6 | 9 à 11 |
+| dépensier | gp, gt, stock, kart | entre 1,5 et 4,1 en fin de saison | 0,04 | 1 à 5 | 4 à 11 |
+
+- Aucune saison finie endettée, aucun profil bloqué, même celui qui dépense tout.
+- Sans garage, la voiture du patron n'a jamais plus de 0,35 % d'avance sur la meilleure IA (seuil 2 %).
+- Les deux voitures de l'écurie sont à 2,9 % au plus l'une de l'autre (seuil 3,5 % ; jusqu'à 6,4 % avant la règle de l'atelier, relevés par le banc d'alors).
+- `tools/audit/patron-ui.js` (nouveau, 28 critères) : création, achats au prix affiché, éditeur et code de partage, deuxième voiture,
+  course rapide n° 1 et n° 2, saison complète, cinq écrans de l'intersaison, vente, rachat, montée refusée puis acceptée, écran de
+  téléphone de 390 px, anglais : tout passe.
+
+**Bancs existants** :
+- `intersaison.js` (critères du lot J, après la correction des gains) : tout passe. L'argent a encore un usage après six saisons.
+- `recit.js`, `story.js` (trois fins), `weekend.js` (22 catégories), `pilote.js`, `ecurie.js`, `developpement.js`, `garage.js`,
+  `achats.js`, `sauvegarde.js`, `nav.js`, `ui.js --lang=en` (274 clics, aucune erreur), `equilibre.js`, `determinism.js`,
+  `concepts.js`, `ecuries.js`, `numeros.js`, `carrosserie.js`, `project-check.js` : tout passe.
+- `save-migration.js` : tout passe, une fois les champs neufs du lot déclarés (écuries renommées, écurie de la course rapide, patron).
+- `races.js` (40 courses) : 0 erreur, toutes finies. `anti-triche.js` : tout passe (tricheries vues, aucun pilote honnête touché).
+- `contexte.js` : l'image revient identique. Le banc échouait par moments, avant comme après le lot : il remplace `Game.update` un
+  instant, et l'anti-triche le voyait. Il ignore maintenant ce message, et lui seul.
+
+**Trouvé en route** :
+- **Fonder puis revendre rapportait de l'argent** : la caisse de départ et la valeur de l'écurie. D'où la saison complète exigée.
+- **Écran des résultats en portrait** (défaut ancien) : les noms des pilotes disparaissaient et le bouton CONTINUER sortait de l'écran.
+- **Deux voitures d'une même écurie avec deux accents différents** quand les deux couleurs étaient trop proches : une seule règle,
+  `Ecuries.pair`. Les noms aux couleurs sombres sont éclaircis à l'écran (`Ecuries.uiCol`).
+- **L'adhérence change d'une place de grille à l'autre** (jusqu'à 2 %) : les bancs qui comparent deux voitures le font maintenant au
+  même endroit de la piste.
+- **Bancs plus rapides** : `intersaison.js` et `ui.js` jouent plusieurs pages à la fois (`--par`). `intersaison.js` passe de plus de
+  10 minutes à 2 min 20 : il construisait le décor complet de chaque course.
+
+**Limites** :
+- Un pilote moyen peut voir son coéquipier gagner presque toutes les courses en Grand Prix : il profite du garage du joueur, dans une
+  division qui ne progresse pas. C'est voulu, et cela paie l'écurie ; la consigne « priorité à toi » existe pour le reste.
+- Le nouveau règlement d'une génération rebat la hiérarchie : une écurie montée 5e peut repasser 6e avant de remonter (GT, saison 5).
+- Les pilotes renommés le sont en course rapide et dans les nouvelles carrières ; une carrière commencée garde les siens.
+
 ## Annexe : relancer les mesures
 
 ```
@@ -2194,4 +2282,6 @@ node tools/audit/ecarts.js
 node tools/audit/numeros.js
 node tools/audit/silhouettes.js
 node tools/audit/tribunes.js [--quality=7] [--tracks=…] [--shots=dossier]   # tribunes : 10 types, emprise, coût (lot F3)
+node tools/audit/patron.js --cats=gp,stock,gt,kart --kinds=fort,moyen,faible,depensier   # économie du pilote-patron (lot G)
+node tools/audit/patron-ui.js   # écrans du pilote-patron et éditeur d'écuries (lot G)
 ```

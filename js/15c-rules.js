@@ -101,7 +101,7 @@ const Rules = {
      ovales, catégories à 16 ou 18 voitures), les écuries qui sautent la manche changent d'une manche à l'autre ; au-delà de 22 voitures, invitées */
   entries(G, n) {
     const keep = new Set([G.player]), cr = G.mode === 'career' && !G.special && G.career && G.career.started ? G.career : null;
-    if (!cr || (typeof Hist !== 'undefined' && Hist.season(cr))) { for (const c of G.cars) if (keep.size < n && c.idx > 0) keep.add(c); return keep; }          // histoire : ses saisons comptent les pilotes dans l'ordre
+    if (!cr || (typeof Hist !== 'undefined' && Hist.season(cr))) { const qt = !cr && G.quickTeam ? G.quickTeam() : -1; if (qt >= 0) { const m = G.cars.find((c) => c.id === 2 * qt + 1); if (m && n > 1) keep.add(m); } /* lot G : l'écurie choisie en course rapide : ton coéquipier est toujours au départ */ for (const c of G.cars) if (keep.size < n && c.idx > 0) keep.add(c); return keep; }          // histoire : ses saisons comptent les pilotes dans l'ordre
     const NC = CFG.race.cars, NT = TEAMS.length, pt = Meta.ptOf(cr), by = [], rt = cr.rival > 0 ? Meta.teamOf(cr.rival, cr) : -1;
     for (const c of G.cars) if (c.id > 0) { const t = Meta.teamOf(c.id, cr); (by[t] || (by[t] = [])).push(c); }
     const order = []; if (pt >= 0) order.push(pt); if (rt >= 0 && rt !== pt) order.push(rt);          // ton écurie, puis celle de ton rival

@@ -3,11 +3,9 @@
    Le rendu est logiciel (SwiftShader) : les COMPTES (triangles, appels de dessin) sont fiables, les TEMPS ne le sont pas. */
 const { chromium } = require('playwright');
 const { start } = require('./serve.js');
-let srv = null, port = 0;
-async function server() {
-  if (srv) return port;
-  await new Promise((ok) => { srv = start(0, (s) => { port = s.address().port; ok(); }, require('./faux-serveur.js').hook); });          // + faux serveur en ligne (?online=local)
-  return port;
+let srv = null, ready = null;
+function server() {          // une seule attente, partagée par les pages ouvertes en même temps
+  return ready || (ready = new Promise((ok) => { srv = start(0, (s) => ok(s.address().port), require('./faux-serveur.js').hook); }));          // + faux serveur en ligne (?online=local)
 }
 async function browser() {
   return chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });

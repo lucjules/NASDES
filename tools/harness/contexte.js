@@ -54,6 +54,7 @@ const levels = arg('levels', '3,4,7').split(',').map(Number), discs = arg('discs
     /* reprise de la course */
     await page.evaluate(() => { window.NASDES.Game.paused = false; });
     const run = await L.sim(page, 3, { drawEvery: 10 });
+    for (let i = errs.length - 1; i >= 0; i--) if (/\[anti-triche\] jeu modifié \(fn:update\)/.test(errs[i])) errs.splice(i, 1);          // c'est le banc qui suspend Game.update un instant : l'arbitre a raison de le voir
     const diff = (P, Q) => { let s = 0, big = 0; const n = P.d.length / 4; for (let i = 0; i < P.d.length; i += 4) { const e = (Math.abs(P.d[i] - Q.d[i]) + Math.abs(P.d[i + 1] - Q.d[i + 1]) + Math.abs(P.d[i + 2] - Q.d[i + 2])) / 3; s += e; if (e > 40) big++; } return { mean: s / n, big: 100 * big / n }; };
     const base = diff(A, A2), after = B ? diff(A, B) : null, later = B4 ? diff(A, B4) : null;
     const near = (x) => !!x && x.mean <= Math.max(SEUIL, base.mean * 2 + 0.5) && x.big <= Math.max(0.5, base.big * 2 + 0.2), okImg = near(after) && near(later);

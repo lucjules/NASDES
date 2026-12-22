@@ -4,10 +4,11 @@
    (profondeur 2, la page est rechargée avant chaque chemin). Relève les erreurs JavaScript et les boutons sans nom accessible.
    En anglais, relève aussi les textes sans traduction rencontrés (I18N.missing, refonte R16). Avec --mobile=1 (téléphone en paysage,
    écran tactile), chaque bouton est touché (touchscreen.tap) et non cliqué à la souris (refonte R16).
-   Usage : node tools/harness/ui.js [--lang=fr|en] [--depth=2] [--mobile=1] [--save=fichier.json (sauvegarde à charger)] */
+   Usage : node tools/harness/ui.js [--lang=fr|en] [--depth=2] [--mobile=1] [--save=fichier.json (sauvegarde à charger)]
+          [--par=3 (chemins joués en même temps)] */
 const L = require('./lib.js'), fs = require('fs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
-const lang = arg('lang', 'fr'), depth = +arg('depth', 2), mobile = arg('mobile', '') === '1', saveFile = arg('save', '');
+const lang = arg('lang', 'fr'), depth = +arg('depth', 2), mobile = arg('mobile', '') === '1', saveFile = arg('save', ''), par = Math.max(1, +arg('par', 3));
 const LIST = () => {
   const vis = (e) => { const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; const s = getComputedStyle(e); if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity === 0) return false; const x = r.left + r.width / 2, y = r.top + r.height / 2; if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return false; const t = document.elementFromPoint(x, y); return !!t && (t === e || e.contains(t) || t.contains(e)); };
   const els = [...document.querySelectorAll('[role=button],[role=tab],button,.btn')].filter(vis), seen = {};
@@ -25,6 +26,7 @@ async function clickKey(page, key) {
   let br = await L.browser(); const storage = saveFile ? { 'ovalia.save.v3': fs.readFileSync(saveFile, 'utf8') } : { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 1, qv: 3 }, meta: { tuto: 1 } }) };
   const opts = { locale: lang === 'en' ? 'en-US' : 'fr-FR', storage, viewport: mobile ? { width: 844, height: 390 } : { width: 1280, height: 720 }, touch: mobile, mobile };
   let clicks = 0, errors = [], unnamed = new Set(); const missing = new Map();
+  let relance = null;
   async function run(path) {
     let ctx = null, errs = [];
     try {
@@ -40,17 +42,21 @@ async function clickKey(page, key) {
     } catch (e) {          // la page s'est fermée (ou le navigateur a planté) pendant ce chemin : on le note et on continue
       errors.push({ path: path.join(' > '), errs: ['page fermée : ' + String(e && e.message || e).split('\n')[0]].concat(errs.slice(0, 2)) });
       try { if (ctx) await ctx.close(); } catch (e2) { /* déjà fermée */ }
-      if (!br.isConnected()) br = await L.browser();
+      if (!br.isConnected()) { relance = relance || L.browser().then((b) => { br = b; relance = null; }); await relance; }          // un seul navigateur relancé, même si plusieurs chemins tombent ensemble
       return null;
     }
   }
   const top = await run([]);
   console.log('Accueil : ' + top.length + ' boutons');
-  for (const b of top) {
-    const l1 = await run([b.k]); if (!l1) continue;
+  /* chaque chemin repart d'une page neuve : ils sont indépendants, donc joués à plusieurs à la fois (--par) */
+  const pool = async (list, fn) => { const q = list.slice(), work = async () => { while (q.length) await fn(q.shift()); }; await Promise.all(Array.from({ length: par }, work)); };
+  const deep = [];
+  await pool(top, async (b) => {
+    const l1 = await run([b.k]); if (!l1) return;
     console.log(' ' + b.k + ' → ' + l1.length + ' boutons');
-    if (depth > 1) for (const c of l1) { if (top.some((t) => t.k === c.k)) continue; await run([b.k, c.k]); }
-  }
+    if (depth > 1) for (const c of l1) if (!top.some((t) => t.k === c.k)) deep.push([b.k, c.k]);
+  });
+  await pool(deep, run);
   console.log('\nClics : ' + clicks + ' · chemins en erreur : ' + errors.length + ' · boutons sans nom : ' + unnamed.size);
   for (const e of errors.slice(0, 20)) console.log('ERREUR', e.path, '→', e.errs[0]);
   for (const u of [...unnamed].slice(0, 10)) console.log('SANS NOM', u);

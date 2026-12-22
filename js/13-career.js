@@ -42,7 +42,9 @@ const Career = (() => {
     d.coach = { adj: 0, form: [] };
     Meta.init(d);
     Pilote.init(d);          // R5 : contrat de pilote, reconnaissance des écuries, filière (bloc dc)
-    Recit.init(d);          // R6 : le récit de la carrière (scènes de l'histoire, jalons)
+    if (o && o.boss) Patron.found(d, o.boss);          // audit 8 (lot G) : pilote-patron : ton écurie dès la première saison
+    else Recit.init(d);          // R6 : le récit de la carrière (scènes de l'histoire, jalons) ; il raconte un pilote sous contrat
+    if (Inter.on(d)) Inter.fin(d);          // le compte de la première saison
     return d;
   }
   /* classement de départ : par points, ou au hasard (joueur au milieu) avant la première manche */
@@ -114,6 +116,7 @@ const Career = (() => {
     if ((d.debt || 0) > 0) { broke = true; if (res === 'promo') { res = 'stay'; nd = d.div; promo = 0; } else if (res === 'stay' && d.div > 0) { res = 'releg'; nd = d.div - 1; } }        // pas de faillite : des dettes en fin de saison empêchent de monter, ou font redescendre d'une division
     const k = d.contract, reward = ok && k ? k.reward : 0;
     const summary = { season: d.season, div: d.div, rank, pts: me.p, prize, promo, res, cOk: ok, cId: k ? k.id : '', cTarget: k ? k.target : 0, cBrand: k ? k.brand : '', cReward: k ? k.reward : 0, broke, debt: d.debt || 0, top: st.map((r) => ({ id: r.id, p: r.p, w: r.w })), teams: d.owner ? [] : Meta.teamStandings(d).map((r) => ({ t: r.t, p: r.p, w: r.w })), mt: d.owner ? -1 : Meta.ptOf(d) };          // audit 8 (lot A3) : classement des constructeurs, et ton écurie
+    const ctr = Patron.on(d) ? Patron.ctrPrize(d) : null; if (ctr) { summary.boss = { cr: ctr.rank, cp: ctr.n, name: d.boss.name }; d.money += ctr.n; Inter.book(d, 'ctr', ctr.n); }          // audit 8 (lot G) : la prime des constructeurs va à l'écurie, donc au pilote-patron
     d.money += prize + reward + promo; if (broke) { d.money -= Math.min(d.money, d.debt); d.debt = 0; }      // les primes de fin de saison épongent la dette ; le reste est effacé
     if (typeof Inter !== 'undefined') { Inter.book(d, 'prize', prize + reward + promo); summary.trBefore = Array.isArray(d.tr) ? d.tr.map((x) => Math.round(x * 1000) / 1000) : null; }          // audit 8 (lot J) : comptes de la saison, hiérarchie d'avant
     d.hist.push({ season: d.season, div: d.div, rank, pts: me.p, prize: prize + reward + promo, res }); while (d.hist.length > 60) d.hist.shift();
@@ -123,13 +126,14 @@ const Career = (() => {
     Recit.endSeason(d, summary);          // R6 : bilan de la saison d'histoire, scènes d'après la finale, gala
     const near = st[rank > 1 ? rank - 2 : 1]; d.rival = near && near.id !== 0 ? near.id : (d.rival || 1);   // nouveau rival : celui qui vient de te devancer (ou le dauphin si tu as gagné)
     if (typeof Inter !== 'undefined' && Inter.on(d)) Inter.closeFin(d, summary);          // audit 8 (lot J) : bilan financier de la saison finie
-    d.sid = nd === d.div ? d.sid + 1 : 1; d.div = nd; d.season++; d.round = 0; d.table = emptyTable(); d.last = null; d.rr = [];
+    d.sid = nd === d.div ? d.sid + 1 : 1; d.div = nd; d.season++; if (typeof Inter !== 'undefined' && Inter.on(d)) Inter.fin(d); /* audit 8 (lot G) : le compte de la saison s'ouvre tout de suite ; ouvert au premier mouvement, il partait de la caisse déjà entamée */ d.round = 0; d.table = emptyTable(); d.last = null; d.rr = [];
     if (res !== 'stay') d.coach.adj = Math.round(d.coach.adj * 500) / 1000;
     d.contract = pickContract(d, mulberry32((d.seed + d.season * 31) | 0));
     /* audit 8 (lot J) : nouvelle voiture (une part de l'acquis), génération de voitures, puis le règlement de la fédération (avant : une
        surcouche de 13i-dev.js appelait Dev.season après coup) */
     const gs = typeof Inter !== 'undefined' ? Inter.season(d, summary) : null;
     if (typeof Dev !== 'undefined') try { const reg = Dev.season(d, gs); if (reg) summary.reg = reg.id; } catch (e) { /* le développement ne bloque jamais la fin de saison */ }
+    if (Patron.on(d)) Patron.season(d);          // audit 8 (lot G) : contrat du coéquipier, recrues, partenaires de la nouvelle saison
     d.summary = summary;
     return summary;
   }

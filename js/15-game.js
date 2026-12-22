@@ -230,13 +230,13 @@ const Game = {
     const sky = this.raceSky();
     Weather.sun = { night: 0, grey: 3, day: 8, hot: 12, dusk: 5, dawn: 2, golden: 7 }[sky] || 8;
     Weather.make(career ? this.venue.weather : null, career ? 1 : this.dailyWeather != null ? this.dailyWeather : sp && MODE2[sp.id] && MODE2[sp.id].rain ? 2 : sp ? (sp.id === 'endu' ? 1 : 0) : this.profile.opt.weather, mulberry32(seed ^ 0x51ed270b), sky);
-    this.sponsors = career ? pickSponsors(this.profile.raceNo, mulberry32(seed ^ 0x9e3779b9), { lap: lapRef(tdef, D), speed: speedRef(tdef, D) }) : []; if (career) for (const o of this.sponsors) o.reward = Math.round(o.reward * ecoOf(this.career) / 50) * 50; /* audit 8 (lot J) : primes à l'échelle de la catégorie */ this.passes = 0; this.passCool = {}; this.ahead = null; this.report = null; this.raceSpent = 0; if (career && this.career) this.career.inRace = { round: this.career.round | 0, spent: 0 };      // course rapide : à armes égales, sans argent ni contrats
+    this.sponsors = career ? pickSponsors(this.profile.raceNo, mulberry32(seed ^ 0x9e3779b9), { lap: lapRef(tdef, D), speed: speedRef(tdef, D) }) : []; /* les primes passent à l'échelle de la catégorie plus bas, avec Diff.pay (lot G : elles l'étaient deux fois) */ this.passes = 0; this.passCool = {}; this.ahead = null; this.report = null; this.raceSpent = 0; if (career && this.career) this.career.inRace = { round: this.career.round | 0, spent: 0 };      // course rapide : à armes égales, sans argent ni contrats
     this.wkRun = career && !sp ? Weekend.runSes(this.career) : null;          // R4 : la course du week-end qui se prépare (sprint, course, duels)
     this._hr = null; this._hPact = null;          // R6 : radio et pacte du récit, posés par recitRace
     R.laps = sp && sp.id === 'duo' ? Rules.laps(this, false) : sp ? (sp.id === 'ta' ? 5 : sp.id === 'start' ? 1 : Math.max(3, Math.round(10 * TRACKS.inter.lapEst / lapRef(tdef, D) * (sp.id === 'endu' ? 3 : 1)))) : Rules.laps(this, career);      // même durée de course quel que soit le circuit                                // réglages du joueur (nombre de tours : pris en compte à chaque nouvelle course)
     this.rnd = career ? this.career.round : 0; AIProg.seed = career ? this.career.seed : (sp ? 1234 : 0); AIProg.drivers = career ? this.career.drivers : null; AIProg.tr = career ? this.career.tr : null; AIProg.equal = !career;
-    const tmOn = !sp || sp.id === 'cup' || sp.id === 'daily', tmC = career ? this.career : -1;          // audit 8 (lot A3) : écurie de chaque voiture (c.tm, −1 sans écurie : modes spéciaux, toi en course rapide)
-    for (const c of this.cars) { c.tm = tmOn ? Meta.teamOf(c.id, tmC) : -1; if (c.id > 0) { const D = career ? this.career.drivers[c.id] : null, L = LIVERIES[(c.id - 1) % LIVERIES.length]; c.name = D ? D.name : L[3]; c.tag = c.name.split(' ').pop().slice(0, 3).toUpperCase(); } }      // en carrière, les pilotes ont leur propre nom (jeunes talents compris)
+    const tmOn = !sp || sp.id === 'cup' || sp.id === 'daily', tmC = career ? this.career : !sp ? this.quickTeam() : -1;          // audit 8 (lot A3) : écurie de chaque voiture (c.tm, −1 sans écurie : modes spéciaux, toi en course rapide si tu cours pour ton compte ; lot G : ou l'écurie choisie)
+    for (const c of this.cars) { c.tm = tmOn ? Meta.teamOf(c.id, tmC) : -1; if (c.id > 0) { const D = career ? this.career.drivers[c.id] : null, L = LIVERIES[(c.id - 1) % LIVERIES.length]; c.name = D ? D.name : L[3]; if (!career && tmC >= 0 && Save.quick.last.seat === 1 && (c.id === 2 * tmC + 1 || c.id === 2 * tmC + 2)) c.name = LIVERIES[c.id === 2 * tmC + 1 ? c.id : c.id - 2][3]; /* lot G : tu prends la voiture du n° 1, le n° 2 est ton coéquipier et le n° 1 part ailleurs */ c.tag = c.name.split(' ').pop().slice(0, 3).toUpperCase(); } }      // en carrière, les pilotes ont leur propre nom (jeunes talents compris)
     { const pr = career ? Career.aiAge(this.career) : 0, rk = career ? Math.max(0, 1 - pr / 8) : 0; AIProg.v = 0.22 * pr - 1.0 * rk; AIProg.g = 0.07 * pr; AIProg.a = 0.145 * pr - 0.2 * rk; AIProg.b = 0.05 * pr; }       // les adversaires progressent avec les courses
     /* début de carrière : la voiture du joueur (sans amélioration) était la plus lente du plateau en ligne droite (vitesse et reprises
        sous le moins bon adversaire, −2 % sous la moyenne) : tout le monde le doublait dans les lignes droites. Les adversaires partent
@@ -290,6 +290,7 @@ const Game = {
     if (sp) Modes.setup(this, sp);
     if (sp && sp.id === 'duo') Duo.attach(this);
     if (career && this.career.heat >= 3) { const rv = this.cars[this.career.rival]; if (rv && rv.ai && !rv.absent) rv.ai.revenge = 1e6; }       // rivalité chaude : le rival te colle et te ferme la porte
+    this.player.ownP = null; if (career && Patron.on(this.career)) { const m = this.cars[Meta.mateOf(this.career)]; if (m && m.ai && !m.absent) m.ownP = Object.assign({ of: this.bossKey() }, m.P); }          // audit 8 (lot G) : la deuxième voiture du pilote-patron, telle qu'elle sort de l'usine (bossCars)
     this.applyUpgrades(this.player);
     this.player.topSpeed = 0; this.maxWet = 0; this.startRank = this.player.rank;
     if (sp && sp.id === 'ta') { for (const c of this.cars) if (c !== this.player) { c.gone = true; c.out = true; c.absent = true; c.group.visible = false; } this.fieldN = 1; this.updateRanking(); }       // contre-la-montre : seul sur la piste (les autres ne comptent pas)       // contre-la-montre : seul sur la piste
@@ -830,8 +831,18 @@ const Game = {
     if (Math.abs(r - P.ratio) > 1e-3) { P.ratio = r; this.renderer.setPixelRatio(r); this.resize(); }
     { const caps = this.renderer.capabilities; AnisoTex.level(Math.min(gc.aniso || 4, caps.getMaxAnisotropy ? caps.getMaxAnisotropy() : 1)); }          // refonte R15
   },
+  /* audit 8 (lot G) : course rapide dans une écurie (réglage « Ton écurie ») ; −1 : tu cours pour ton compte */
+  quickMate(tm, seat) { const L = LIVERIES[2 * tm + (seat === 2 ? 0 : 1)]; return L ? L[3] : ''; },          // audit 8 (lot G) : ton coéquipier en course rapide (volant n° 1 : le deuxième pilote de l'écurie ; n° 2 : le premier)
+  quickTeam() { const q = this.mode === 'quick' && !this.special && !this.netRun && Save.quick ? Save.quick.last : null; return q && q.tm > 0 && q.tm <= Meta.NT ? q.tm - 1 : -1; },
   speedOut(v) { return Math.round(v * (this.profile.opt.units ? 2.23694 : 3.6)); },
   payScale() { return this.race.laps * Track.def.lapEst / 355 * Diff.pay; },          // 355 s = 10 tours de l'ovale moyen : les gains suivent la durée de la course
+  /* audit 8 (lot G) : les deux voitures d'un pilote-patron sortent du même atelier. Pour chaque qualité, la moins bonne rattrape les deux
+     tiers de son retard sur l'autre : ton garage et ta R&D aident la deuxième, et l'usine aide la tienne quand le garage est en retard */
+  bossKey() { const c = this.career; return this.curDisc ? this.curDisc.id + ':' + c.cat + ':' + c.season + ':' + c.boss.mate.n : ''; },
+  bossCars() {
+    const cr = this.career, m = this.cars[Meta.mateOf(cr)], me = this.player; if (!m || !m.ownP || m.ownP.of !== this.bossKey()) return;
+    for (const k of ['vMax', 'grip', 'accel', 'brake']) { const a = me.P[k], b = m.ownP[k]; me.P[k] = a < b ? a + (b - a) * 2 / 3 : a; m.P[k] = b < a ? b + (a - b) * 2 / 3 : b; }
+  },
   applyUpgrades(car) {         // la voiture du joueur = voiture de base + niveaux achetés au garage
     const cr = this.mode === 'career' ? this.career : null, U = cr ? this.profile.up : ZERO_UP, E = CFG.eco.up, B = CFG.carBase;       // hors carrière : aucune amélioration, aucune classe, réglages de base
     const KL = cr ? CAR_CLASSES[(CARMODEL[cr.car] || CAR_MODELS[0]).klass] || CAR_CLASSES[0] : CAR_CLASSES[0], dv = Meta.devBonus(cr), tb = Meta.teamBonus(cr);
@@ -847,9 +858,11 @@ const Game = {
     /* audit 8 (lot A2) : en carrière, la voiture de ton écurie, avec ses qualités et son défaut ; en course rapide avec des voitures
        différentes, la voiture standard, équilibrée (elle vaut la moyenne des concepts) */
     car.cpt = -1;
+    const qt = cr || this.special ? -1 : this.quickTeam();
     if (cr && this.curDisc && cr.team != null) Concept.apply(car, Concept.forTeam(cr.dc ? cr.dc.team : cr.team, cr.seed), this.curDisc.id);
-    else if (!cr && this.curDisc && this.cptSeed != null) Concept.apply(car, -2, this.curDisc.id);
+    else if (!cr && this.curDisc && this.cptSeed != null) Concept.apply(car, qt >= 0 ? Concept.forTeam(qt, 0) : -2, this.curDisc.id);          // lot G : la voiture de l'écurie choisie en course rapide
     if (typeof Inter !== 'undefined') Inter.apply(car, Inter.raceSpec(this));          // audit 8 (lot J) : génération de voitures (caractéristiques et silhouette)
+    if (cr && car === this.player && Patron.on(cr)) this.bossCars();
   },
   persist() { if (!Save.save(this.root) && !this._warned) { this._warned = true; this.toast('Sauvegarde indisponible : la progression ne sera pas conservée', 3500); } },
   spend(n) {                   // l'équipe avance l'argent : le solde ne descend jamais sous zéro (les défis sont gratuits)
@@ -859,8 +872,9 @@ const Game = {
   cashPop(txt) {
     const e = $('cash'); e.textContent = txt; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); Sound.chime();
   },
-  passPay() { return Math.min(this.passes, CFG.eco.passCap) * CFG.eco.passBonus * this.ecoK(); },   // (× Diff.pay au règlement)
-  ecoK() { return this.mode === 'career' && this.career && !this.special ? ecoOf(this.career) : 1; },          // audit 8 (lot J) : les gains de course suivent l'économie de la catégorie (avant : une course de karting rapportait autant qu'une course de stock-car)
+  passBonus() { return CFG.eco.passBonus * Diff.pay; },          // prime d'un dépassement : division, niveau, manche et économie de la catégorie (Diff.pay)
+  passPay() { return Math.round(Math.min(this.passes, CFG.eco.passCap) * this.passBonus()); },          // audit 8 (lot G) : le montant affiché en course est celui qui est payé (avant : sans Diff.pay à l'écran, et l'économie de la catégorie comptée deux fois au règlement)
+  ecoK() { return this.mode === 'career' && this.career && !this.special ? ecoOf(this.career) : 1; },          // audit 8 (lot J) : la prime d'abandon suit l'économie de la catégorie (les autres gains la reçoivent par Diff.pay)
   liveEarned() { let t = this.passPay(); for (const o of this.sponsors) if (o.done && o.kind === 'live') t += o.reward; return t; },
   completeObj(o) {
     if (o.done) return; o.done = true;
@@ -876,7 +890,7 @@ const Game = {
       const o = this.cars[id];
       if (o && !o.gone && !o.out && !o.finished && !o.pit && !p.pit && Math.abs(o.dist - p.dist) < 40 && this.time - (this.passCool[id] || -99) > 20) {
         this.passCool[id] = this.time; this.passes++;
-        if (this.passes <= CFG.eco.passCap && this.mode === 'career') this.cashPop('+' + fmtMoney(CFG.eco.passBonus) + ' ' + T('dépassement'));      // la prime de dépassement n'existe qu'en carrière
+        if (this.passes <= CFG.eco.passCap && this.mode === 'career') this.cashPop('+' + fmtMoney(Math.round(this.passBonus())) + ' ' + T('dépassement'));      // la prime de dépassement n'existe qu'en carrière
       }
     }
     this.ahead = cur;
@@ -929,8 +943,8 @@ const Game = {
     const sc = this.payScale();                                   // longueur de course × difficulté
     /* audit 6 : la place est ramenée à un plateau de 22 voitures (avant : en drift, à 2 voitures, on était toujours 1er ou 2e et on touchait la prime du vainqueur à chaque épreuve) */
     const nF = this.cars.filter((c) => !c.absent).length, rq = nF > 1 && nF < 22 ? (rank - 0.5) * 22 / nF + 0.5 : rank;
-    const payPos = Math.round((out ? E.dnfPay : (E.payBase + (E.payTop - E.payBase) * Math.pow(E.payDecay, rq - 1)) * sc) * this.ecoK() / 10) * 10;
-    const passPay = Math.round(this.passPay() * Diff.pay);
+    const payPos = Math.round((out ? E.dnfPay * this.ecoK() : (E.payBase + (E.payTop - E.payBase) * Math.pow(E.payDecay, rq - 1)) * sc) / 10) * 10;          // audit 8 (lot G) : sc contient déjà l'économie de la catégorie (Diff.pay) ; seule la prime d'abandon, fixe, la reçoit ici
+    const passPay = this.passPay();
     let sponsorPay = 0;
     for (const o of this.sponsors) { if (o.kind === 'end' && this.endCheck(o)) o.done = true; if (o.done) sponsorPay += o.reward; }
     let rivalPay = 0, cs = null;
@@ -948,7 +962,7 @@ const Game = {
         if (mc && !mc.absent && kind === 'race') cs.duel = { n: mc.name, a: out ? 0 : cs.rank, b: mc.out || mc.dsq ? 0 : mc.finishPos || mc.rank, r: h ? h.r.slice() : null, q: h ? h.q.slice() : null };
         cs.ctr = Meta.teamStandings(cr).findIndex((r) => r.t === Meta.ptOf(cr)) + 1;
       }
-      if (!out && (!cs.rivalRank || cs.rank < cs.rivalRank)) rivalPay = Math.round(CC.rivalPay * Diff.pay * this.ecoK() / 10) * 10;
+      if (!out && (!cs.rivalRank || cs.rank < cs.rivalRank)) rivalPay = Math.round(CC.rivalPay * Diff.pay / 10) * 10;
       cs.beat = rivalPay > 0; cs.venue = v.name; cs.coach = Career.coach(cr, cs.rank, !!pr.opt.coach);
       cs.meta = Meta.recordRace(cr, core, v, cs.rank, out, cs.beat);                  // salaire, personnel, R&D, record du circuit, statistiques
       { const gr = Recit.act1(cr) ? 0 : Meta.grudgeRival(cr); if (gr) { cr.rival = gr; cs.grudge = gr; } }       // un pilote qui t'a beaucoup percuté devient ton rival (pas pendant le karting du récit : le rival, c'est Téo)
@@ -956,17 +970,22 @@ const Game = {
       if (kind === 'race') cs.rc = Recit.afterRace(cr, cs, { night: v.sky === 'night' || this.raceSky() === 'night', pact: this._hPact });          // R6 : récit de carrière (manches de l'histoire, pacte, jalons)
       this._hPact = null;
       { const R2 = this.race, x = Career2.afterRace(cr, { rank: cs.rank, out, passes: this.passes, laps: Math.min(p.lapNo, R2.laps), finished: !out, restarts: R2.restarts || 0, wet: this.maxWet || 0, dmg: p.dmg, sim: !!Phys.fuel, flip: !!p.roof, rivalAhead: cs.rivalAhead, rivalName: cs.rival });
-        cs.merch = x.merch; cs.xp = x.xp; cs.spon = cr.contract && cr.contract.per || 0; cs.mate = Career2.mateSalary(cr); cs.chase = Career2.maybeChase(cr);
+        cs.merch = x.merch; cs.xp = x.xp; cs.spon = cr.contract && cr.contract.per || 0; cs.mate = Patron.on(cr) ? 0 : Career2.mateSalary(cr); cs.chase = Career2.maybeChase(cr);
         this._iv = { rank: cs.rank, out, rivalName: cs.rival, rivalClose: !!(cs.rivalRank && cs.rank && Math.abs(cs.rivalRank - cs.rank) <= 2 && cr.heat >= 1) }; }
       if (Recit.act1(cr)) this._iv = null;          // R6 : pas de conférence de presse à 12 ans
       cr.last = { rank: cs.rank, pts: cs.pts, venue: v.name };
     }
-    const extra = cs ? (cs.merch || 0) + (cs.spon || 0) - (cs.mate || 0) : 0;
+    if (cs && Patron.on(this.career)) {          // audit 8 (lot G) : la caisse de l'écurie du pilote-patron (deuxième voiture, partenaires, salaires)
+      const cr = this.career, mc = this.cars[Meta.mateOf(cr)], mr = mc && !mc.absent ? { out: !!(mc.out || mc.dsq), rank: mc.finishPos || mc.rank } : null;
+      cs.boss = Patron.race(cr, { rank: cs.rank, out, mate: mr, u: Patron.share(this) });
+      cs.bossMate = mr; cs.bossIn = cs.boss.sum - cs.boss.wage;
+    }
+    const extra = (cs && cs.bossIn || 0) + (cs ? (cs.merch || 0) + (cs.spon || 0) - (cs.mate || 0) : 0);
     const total = payPos + passPay + sponsorPay + rivalPay + extra;
     pr.money += total; pr.raceNo++;
-    if (cs && typeof Inter !== 'undefined') { const cr = this.career; Inter.book(cr, 'race', payPos + passPay + rivalPay); Inter.book(cr, 'spon', sponsorPay + (cs.spon || 0)); Inter.book(cr, 'merch', cs.merch || 0); Inter.book(cr, 'costs', (cs.mate || 0) + (this.raceSpent || 0)); Inter.winRef(cr, E.payTop * sc * this.ecoK()); }          // audit 8 (lot J) : comptes de la saison ; gain d'une victoire, pour les prix du pilote
+    if (cs && typeof Inter !== 'undefined') { const cr = this.career; Inter.book(cr, 'race', payPos + passPay + rivalPay); Inter.book(cr, 'spon', sponsorPay + (cs.spon || 0)); Inter.book(cr, 'merch', cs.merch || 0); Inter.book(cr, 'costs', (cs.mate || 0) + (this.raceSpent || 0)); Inter.winRef(cr, E.payTop * sc); }          // audit 8 (lot J) : comptes de la saison ; gain d'une victoire, pour les prix du pilote
     if (cs) {                                                                  // dépenses de la course : inscription, pneus, pièces, réparations ; sans argent, on revend des pièces
-      const cr = this.career, k = CatCareer.costs(cr, { laps: Math.min(p.lapNo, this.race.laps), dmg: p.dmg, sim: !!Phys.fuel });
+      const cr = this.career, k = CatCareer.costs(cr, { laps: Math.min(p.lapNo, this.race.laps), dmg: p.dmg, sim: !!Phys.fuel, mate: cs.bossMate || null, u: cs.boss ? Patron.share(this) : 1 });
       cs.costs = k; cs.costTotal = k.entry + k.tyres + k.parts + k.repair; pr.money -= cs.costTotal; if (typeof Inter !== 'undefined') Inter.book(cr, 'costs', cs.costTotal);
       cs.sold = CatCareer.cover(cr, (c2, lv) => this.upPrice(c2, lv)); cs.debt = cr.debt || 0; if (cs.sold.length) this.applyUpgrades(this.player);
       CatCareer.afterRace(this.root.meta, cr, rank, out, Track.id);
@@ -1183,7 +1202,7 @@ const Game = {
       if (limit && i >= limit && r.t !== mt) return;
       const q = Meta.team(r.t); if (!q) return;
       const who = cr && r.ids ? r.ids.map((id) => (id ? (cr.drivers[id] ? cr.drivers[id].name : '#' + id) : Career2.nameOf(cr))).join(' · ') : '';
-      h += '<div class="st' + (r.t === mt ? ' me' : '') + '"><b>' + (i + 1) + '</b><i style="background:' + q.col + '"></i><span>' + escH(T(q.name)) + (r.w ? ' · ' + (r.w === 1 ? T('1 vict.') : r.w + ' ' + T('vict.')) : '') + (who ? '<small class="tdv">' + escH(who) + '</small>' : '') + '</span><em>' + r.p + '</em></div>';
+      h += '<div class="st' + (r.t === mt ? ' me' : '') + '"><b>' + (i + 1) + '</b><i style="background:' + hex6(q.body) + '"></i><span>' + escH(T(q.name)) + (r.w ? ' · ' + (r.w === 1 ? T('1 vict.') : r.w + ' ' + T('vict.')) : '') + (who ? '<small class="tdv">' + escH(who) + '</small>' : '') + '</span><em>' + r.p + '</em></div>';
     });
     return h;
   },
@@ -1284,7 +1303,7 @@ const Game = {
     $('gUp').innerHTML = h;
     let sp = '<h3>' + T('CONTRATS DE LA COURSE N°{n}', { n: pr.raceNo }) + '</h3>';
     for (const o of this.sponsors) sp += '<div class="sp t' + o.tier + '"><div><b>' + o.brand + '</b><span>' + o.text + '</span></div><em>+' + fmtMoney(o.reward) + '</em></div>';
-    sp += '<div class="note">' + T('Gain de position jusqu\'à {a} · {b} par dépassement · réparations et pneus aux stands payants', { a: fmtMoney(Math.round(E.payTop * this.payScale() * this.ecoK() / 10) * 10), b: fmtMoney(Math.round(E.passBonus * this.ecoK() / 10) * 10) }) + '</div>';
+    sp += '<div class="note">' + T('Gain de position jusqu\'à {a} · {b} par dépassement · réparations et pneus aux stands payants', { a: fmtMoney(Math.round(E.payTop * this.payScale() / 10) * 10), b: fmtMoney(Math.round(this.passBonus())) }) + '</div>';
     if (this.mode === 'career' && typeof Inter !== 'undefined' && Inter.on(this.career)) sp += this.pilotCard();          // audit 8 (lot J) : l'argent du pilote sert au pilote (15zzzc-intersaison.js)
     $('gSpons').innerHTML = sp;
     $('btnStart').firstChild.textContent = T(this.mode === 'career' ? 'RETOUR AU QG' : this.race.state === 'menu' ? 'DÉMARRER' : 'COURSE SUIVANTE') + ' ';
@@ -1341,7 +1360,7 @@ const Game = {
   },
   /* la carrière est une seconde « progression » (argent, améliorations, statistiques) : même forme que la course rapide ; les réglages (opt) sont partagés */
   linkCareer() {
-    const c = this.root.career, o = Save.careerOpt(c); Object.defineProperty(c, 'opt', { get: () => o, enumerable: false, configurable: true }); this.career = c;      // la carrière lit ses propres options de course
+    const c = this.root.career, o = Save.careerOpt(c); Object.defineProperty(c, 'opt', { get: () => o, enumerable: false, configurable: true }); this.career = c; Ecuries.sync(this.root);      // la carrière lit ses propres options de course ; audit 8 (lot G) : noms et couleurs des écuries (joueur, puis écurie de cette carrière)
     if (c.inRace) {          // course de carrière interrompue (page rechargée, onglet fermé) : la manche est à refaire, l'argent dépensé pendant la course est rendu (audit 6)
       const m = c.inRace.spent | 0; c.money = (c.money || 0) + m; c.inRace = null; Save.save(this.root);
       setTimeout(() => this.toast(m > 0 ? T('Course de carrière interrompue : la manche est à refaire, {m} dépensés pendant la course t\'ont été rendus', { m: fmtMoney(m) }) : T('Course de carrière interrompue : la manche est à refaire'), 5000), 400);
@@ -1544,7 +1563,8 @@ const Game = {
         const c = r.career, mv = c.after - c.before;
         gh += g(T('Rival ★ {n}', { n: c.rival }), c.beat ? '+' + fmtMoney(r.rivalPay) + ' ' + T('devancé') : T('devant toi'));
       }
-      gh += g(T('TOTAL'), '+' + fmtMoney(r.total), 'tot');
+      if (r.career && r.career.boss) { gh += g(T('Sponsor principal'), '+' + fmtMoney(r.career.spon || 0)); if (r.career.merch) gh += g(T('Produits dérivés'), '+' + fmtMoney(r.career.merch)); }          // audit 8 (lot G)
+      gh += g(T('TOTAL'), '+' + fmtMoney(r.total - (r.career && r.career.bossIn || 0)), 'tot');          // la deuxième voiture, les partenaires et le salaire du coéquipier sont comptés plus bas, avec l'écurie
       if (r.spent > 0) gh += g(T('Déjà payé aux stands'), '−' + fmtMoney(r.spent), 'neg');
       if (r.career && r.career.costs) {
         const k = r.career.costs; gh += '<h3 style="margin-top:12px">' + T('DÉPENSES') + '</h3>' + g(T('Inscription'), '−' + fmtMoney(k.entry), 'neg') + g(T('Pneus et pièces'), '−' + fmtMoney(k.tyres + k.parts), 'neg') + (k.repair ? g(T('Réparations'), '−' + fmtMoney(k.repair), 'neg') : '');
@@ -1554,7 +1574,7 @@ const Game = {
       gh += g(T('Solde'), fmtMoney(r.money));
       if (r.career && r.career.meta) {
         const q = r.career.meta;
-        gh += '<h3 style="margin-top:12px">' + T('ÉCURIE') + '</h3>' + g(T('Salaire'), '+' + fmtMoney(q.salary)) + (q.wages ? g(T('Personnel'), '−' + fmtMoney(q.wages), 'neg') : '') + (q.rdCost ? g(T('R&D'), '−' + fmtMoney(q.rdCost) + ' · +' + q.rdGain + ' pts', 'neg') : '') + (!q.rdCost && q.rdGain ? g(T('Points de R&D'), '+' + q.rdGain) : '') + q.levelUps.map((u) => g(T('Développement : {p}', { p: T((typeof DEV_DEPTS !== 'undefined' && DEV_DEPTS[u.prog] ? DEV_DEPTS[u.prog].name : u.prog)) }), T('niveau {n}', { n: u.lvl }))).join('') + (q.dev || []).filter((e) => e.k !== 'ok').map((e) => g(T(e.k === 'fab' ? 'Fabrication : {p}' : 'Pièce décevante : {p}', { p: T(Dev.partName(Game.career, e.d, e.lv)) }), e.k === 'fab' ? (e.cost ? '−' + fmtMoney(e.cost) : T('lancée')) : T('retour à l\'étude'), e.k === 'fab' && e.cost ? 'neg' : '')).join('') + (q.record ? g(T('Record du circuit !'), '★') : '');
+        gh += '<h3 style="margin-top:12px">' + T('ÉCURIE') + '</h3>' + (r.career.boss ? this.resBoss(r.career) : g(T('Salaire'), '+' + fmtMoney(q.salary))) + (q.wages ? g(T('Personnel'), '−' + fmtMoney(q.wages), 'neg') : '') + (q.rdCost ? g(T('R&D'), '−' + fmtMoney(q.rdCost) + ' · +' + q.rdGain + ' pts', 'neg') : '') + (q.rdStop ? '<div class="coachnote">' + T('Pas assez d\'argent pour la R&D cette fois.') + '</div>' : '') + (!q.rdCost && q.rdGain ? g(T('Points de R&D'), '+' + q.rdGain) : '') + q.levelUps.map((u) => g(T('Développement : {p}', { p: T((typeof DEV_DEPTS !== 'undefined' && DEV_DEPTS[u.prog] ? DEV_DEPTS[u.prog].name : u.prog)) }), T('niveau {n}', { n: u.lvl }))).join('') + (q.dev || []).filter((e) => e.k !== 'ok').map((e) => g(T(e.k === 'fab' ? 'Fabrication : {p}' : 'Pièce décevante : {p}', { p: T(Dev.partName(Game.career, e.d, e.lv)) }), e.k === 'fab' ? (e.cost ? '−' + fmtMoney(e.cost) : T('lancée')) : T('retour à l\'étude'), e.k === 'fab' && e.cost ? 'neg' : '')).join('') + (q.record ? g(T('Record du circuit !'), '★') : '');
       }
       if (r.career) {
         const c = r.career, mv = c.before - c.after;
@@ -1570,6 +1590,11 @@ const Game = {
     /* R9 : ce que chaque module ajoute (autrefois 10 surcouches), dans l'ordre où elles s'appliquaient */
     this.resQuick(); this.resPractice(); this.resSide(); this.resPar(); this.resModes(); this.resSync(); this.resScore(); this.resHist(); this.resDirt(); this.resEndu();
     this.resDod(); this.resHl(); this.resSteward();
+  },
+  /* audit 8 (lot G) : la course vue par le patron : deuxième voiture, partenaires, coéquipier */
+  resBoss(c) {
+    const b = c.boss, g = (lab, val, cls) => '<div class="g' + (cls ? ' ' + cls : '') + '"><span>' + lab + '</span><em>' + val + '</em></div>';
+    return g(T('Deuxième voiture') + ' · ' + (b.mate ? 'P' + b.mate : T('abandon')), '+' + fmtMoney(b.car2)) + b.part.map((p) => g(escH(p.b) + (p.k === 'fix' ? '' : ' ' + (p.ok ? '✓' : '✗')), '+' + fmtMoney(p.n))).join('') + g(T('Salaire du coéquipier'), '−' + fmtMoney(b.wage), 'neg');
   },
   /* R9 : classement façon télé : places gagnées depuis la grille, écart (ou score), meilleur tour (le plus rapide en violet),
      et en carrière les points de la manche et la place au championnat avec sa flèche */

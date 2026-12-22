@@ -113,6 +113,7 @@ const Pilote = (() => {
       const yrs = 1 + Math.floor(rng() * 3), sal = salaryFor(c, t, status) * (cat && cat !== c.cat ? 1.4 : 1) * (ag ? 1.15 : 1);
       offers.push({ team: t, years: yrs, salary: Math.round(sal / 10) * 10, bonus: 0, renew: t === d.team && !cat, status, goal: goalFor(c, t, status, rng), cat: cat || '', kind: kind || '' });
     };
+    if (typeof Patron !== 'undefined' && Patron.on(c)) { c.offers = Patron.endSeason(c, sm, pick).concat(offers).slice(0, 6); sm.offerUp = c.offers.some((o) => o.cat && o.cat === up); return; }          // audit 8 (lot G) : un patron ne signe pas de contrat ; il peut engager son écurie plus haut, ou tout vendre pour un grand volant
     if (up && good && CAT[up]) {
       const byRec = TEAMS.map((t, i) => i).sort((a, b) => d.recog[b] - d.recog[a]);
       pick(byRec[0], 2, up, d.recog[byRec[0]] >= 70 ? 'academy' : 'promo');
@@ -144,6 +145,8 @@ const Pilote = (() => {
   }
   function accept(c, o) {
     if (o.kind === 'seat' && !(c.money >= (o.price | 0))) return false;          // audit 8 (lot J) : volant payant, l'apport d'abord
+    if (o.kind === 'bossup') return Patron.on(c) && Patron.enter(c, o);          // audit 8 (lot G) : l'écurie du patron s'engage dans une autre catégorie
+    if (o.kind === 'bosssell') { if (!Patron.on(c)) return false; Patron.sell(c, false); }          // ... ou il la vend pour le volant d'une grande écurie
     const d = dcOf(c), was = d.team, change = o.team !== d.team || !!o.cat, car = change && typeof Inter !== 'undefined' && Inter.on(c);
     if (car) Inter.stash(c);          // audit 8 (lot J) : la voiture reste à l'écurie qu'on quitte (garage et R&D)
     if (o.kind === 'seat') { c.money -= o.price | 0; if (typeof Inter !== 'undefined') Inter.book(c, 'seat', o.price | 0); }

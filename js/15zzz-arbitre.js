@@ -388,7 +388,7 @@ const Arbitre = (() => {
     CAR_CLASSES: tget(() => CAR_CLASSES), PIECES: tget(() => PIECES), BRANCHES: tget(() => BRANCHES), AERO_OF: tget(() => AERO_OF), GEARS: tget(() => GEARS), FUEL: tget(() => FUEL), REAL: tget(() => REAL),
     REAL_LAPS: tget(() => REAL_LAPS), VEH_DIM: tget(() => VEH_DIM), VEH_REV: tget(() => VEH_REV), VEH_WB: tget(() => VEH_WB), SETUP_DEF: tget(() => SETUP_DEF), SETUP_PRESETS: tget(() => SETUP_PRESETS),
     SKILLS: tget(() => SKILLS), STAFF: tget(() => STAFF), TECH: tget(() => TECH), TECH_BR: tget(() => TECH_BR), ZERO_UP: tget(() => ZERO_UP), SPD_K: tget(() => SPD_K), LAP_K: tget(() => LAP_K), TRAITS: tget(() => TRAITS),
-    TEAMS: tget(() => TEAMS), STRAT_MARGIN: tget(() => STRAT_MARGIN), KCURVES: tget(() => KCURVES), TRACKS: tget(() => TRACKS) });
+    TEAMS: tget(() => TEAMS.map((t) => t.base)) /* audit 8 (lot G) : la force seulement ; noms et couleurs se règlent dans l'éditeur d'écuries (13l-ecuries.js) */, STRAT_MARGIN: tget(() => STRAT_MARGIN), KCURVES: tget(() => KCURVES), TRACKS: tget(() => TRACKS) });
   /* ce qui bouge pour de vrai pendant une partie n'est pas relevé : stands du circuit en cours (CFG.pit), listes de circuits (circuits
      du joueur), circuits du joueur eux-mêmes et ce qui s'y rattache (« usrN » : nombre de tours d'une vraie course…), caches (« _… »,
      tableaux de nombres) */
@@ -430,7 +430,7 @@ const Arbitre = (() => {
     if (!S0) return dirty;
     for (const f of S0.fns) if (f[0][f[1]] !== f[2]) { try { f[0][f[1]] = f[2]; } catch (e) { /* */ } taint(G, 'fn:' + f[1]); }
     if (!physOk()) { const m = S0.pm[Phys.mode] ? Phys.mode : 0; for (const k of Object.keys(Phys)) delete Phys[k]; Object.assign(Phys, { mode: m }, copy(S0.pm[m])); taint(G, 'phys'); }
-    if (heavy !== false) for (const [n, o] of Object.entries(TBL())) { const e = S0.t[n]; if (!e || !o) continue; if (jsX(o) !== e.s) { putX(o, copyX(e.c)); taint(G, 'tbl:' + n); } }
+    if (heavy !== false) for (const [n, o] of Object.entries(TBL())) { const e = S0.t[n]; if (!e || !o) continue; if (jsX(o) !== e.s) { if (n === 'TEAMS') TEAMS.forEach((t, i) => { t.base = e.c[i]; }); else putX(o, copyX(e.c)); taint(G, 'tbl:' + n); } }
     return dirty;
   }
   /* contre-la-montre et défis de la semaine : relevé au départ de la tentative */

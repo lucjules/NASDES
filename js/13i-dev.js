@@ -101,16 +101,16 @@ const Dev = (() => {
   const kOf = (P, d) => (P && P.k && P.k[d] != null ? P.k[d] : 1);
   const partName = (c, d, lv) => { const P = prof(c), L = (DEV_PARTS[P ? P.id : 'oval'] || DEV_PARTS.oval)[d] || DEV_PARTS.f1[d] || []; return L[clamp(lv - 1, 0, L.length - 1)] || DEV_DEPTS[d].name; };
   /* l'usine : achetée par le joueur s'il est propriétaire de son écurie (ou dans l'histoire), sinon celle de son écurie (selon sa force) */
-  const ownFac = (c) => !Pilote.on(c) || !!c.owner;
+  const ownFac = (c) => !Pilote.on(c) || !!c.owner || Patron.on(c);          // audit 8 (lot G) : le pilote-patron a son usine
   const facLv = (c) => { const P = prof(c); if (!P) return 0; if (ownFac(c)) return clamp(c.rd.fac | 0, 0, P.fac); const tr = c.tr && c.tr[c.team] != null ? c.tr[c.team] : 0.5; return clamp(Math.round(tr * P.fac), 0, P.fac); };
-  const facPrice = (c) => Math.round(DEV_FAC_PRICE * ((c.rd.fac | 0) + 1) * pay(c) * ecoOf(c) / 50) * 50;
+  const facPrice = (c) => Patron.on(c) ? Patron.facPrice(c) : Math.round(DEV_FAC_PRICE * ((c.rd.fac | 0) + 1) * pay(c) * ecoOf(c) / 50) * 50;
   const ptsMul = (c) => (1 + 0.15 * facLv(c)) * (c.rd.reg && c.rd.reg.s === c.season && regOf(c) && regOf(c).pts ? regOf(c).pts : 1);
   const regOf = (c) => { const P = prof(c); if (!P || !P.regs || !c.rd.reg) return null; return DEV_REGS[P.regs].find((r) => r.id === c.rd.reg.id) || null; };
   const blocked = (c, d) => { const r = regOf(c); return !!(r && c.rd.reg.s === c.season && r.block === d); };
   const need = (c, d) => 45 * ((c.rd[d] | 0) + 1);          // même rythme que la R&D d'avant
   const chance = (c) => { const P = prof(c); if (!P) return 1; return clamp(1 - P.risk + 0.04 * facLv(c) + 0.03 * (c.rd.rel | 0), 0.5, P.risk > 0 ? 0.97 : 1); };
   const fabOf = (c, d) => { const P = prof(c); return P ? P.fab + (P.id === 'f1' && d === 'aero' ? 1 : 0) : 0; };          // Grand Prix : les pièces aéro passent aussi par la soufflerie
-  const fabPrice = (c, d) => Math.round(250 * ((c.rd[d] | 0) + 1) * pay(c) * ecoOf(c) / 10) * 10;
+  const fabPrice = (c, d) => Patron.on(c) ? Patron.fabPrice(c, d) : Math.round(250 * ((c.rd[d] | 0) + 1) * pay(c) * ecoOf(c) / 10) * 10;
   /* état d'un département pour l'interface : 'max' · 'run' (projet en cours) · 'block' (règlement) · 'full' (plus de place) · 'ok' */
   function deptState(c, d) {
     const P = prof(c); if (!P || !P.depts.includes(d)) return 'off';
@@ -146,9 +146,9 @@ const Dev = (() => {
     const rng = mulberry32(((c.seed ^ (c.season * 7919 + c.round * 131 + 17)) >>> 0) || 1);
     for (const p of pr.slice()) {
       if (p.ph === 'r' && p.pts >= p.n) {
-        const extra = p.pts - p.n, cost = Pilote.on(c) && !c.owner ? 0 : fabPrice(c, p.d);
+        const extra = p.pts - p.n, cost = ownFac(c) ? fabPrice(c, p.d) : 0;
         if (cost > c.money) { p.pts = p.n; continue; }          // pas assez d'argent pour fabriquer : on attend
-        c.money -= cost; c.rd.pts += extra; p.ph = 'f'; p.f = fabOf(c, p.d); p.pts = p.n;
+        c.money -= cost; if (Patron.on(c)) Inter.book(c, 'rd', cost); c.rd.pts += extra; p.ph = 'f'; p.f = fabOf(c, p.d); p.pts = p.n;
         R.dev.push({ k: 'fab', d: p.d, lv: (c.rd[p.d] | 0) + 1, cost });
         if (p.f > 0) continue;          // fabrication : une ou deux manches ; sans fabrication (karting), la pièce est montée tout de suite
       }
@@ -195,7 +195,7 @@ const Dev = (() => {
   function buyFac(c) {
     const P = prof(c); if (!P || !ownFac(c) || (c.rd.fac | 0) >= P.fac) return false;
     const k = facPrice(c); if (c.money < k) return false;
-    c.money -= k; c.rd.fac = (c.rd.fac | 0) + 1; return true;
+    c.money -= k; if (Patron.on(c)) Inter.book(c, 'fac', k); c.rd.fac = (c.rd.fac | 0) + 1; return true;
   }
   /* sauvegarde : projets bornés (au plus 3), usine, règlement */
   function san(r, o) {

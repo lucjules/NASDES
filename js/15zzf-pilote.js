@@ -8,17 +8,18 @@ Object.assign(Game, {
   pilotCards() {
     const cr = this.career, d = Pilote.dcOf(cr), t = TEAMS[d.team], mid = Pilote.mateOf(cr), m = this.cars[mid], h = Pilote.h2hOf(cr), L = Pilote.ladderOf(cr.cat), tier = Pilote.tierOf(cr.cat);
     const row = (a, b) => '<div class="row2"><span>' + a + '</span><em>' + b + '</em></div>';
-    let h1 = this.recitCard() + '<div class="hcard"><h3>' + T('TON CONTRAT') + '</h3><div><b style="color:' + t.col + '">' + escH(T(t.name)) + '</b> · ' + T(d.status === 1 ? '1er pilote' : '2e pilote') + '</div>' +
+    const own = Patron.on(cr);          // audit 8 (lot G) : le pilote-patron n'a pas de contrat, il a une écurie
+    let h1 = this.recitCard() + (own ? this.bossNext(cr) : '<div class="hcard"><h3>' + T('TON CONTRAT') + '</h3><div><b style="color:' + t.col + '">' + escH(T(t.name)) + '</b> · ' + T(d.status === 1 ? '1er pilote' : '2e pilote') + '</div>' +
       row(T('Durée'), d.years > 0 ? T(d.years > 1 ? '{n} saisons restantes' : '{n} saison restante', { n: d.years }) : T('à renouveler en fin de saison')) + row(T('Salaire par course'), fmtMoney(d.salary)) +
       (d.goal ? row(T('Objectif de l\'écurie'), Pilote.goalProgress(cr)) + '<div class="note">' + escH(Pilote.goalText(d.goal)) + '</div>' : '') +
-      (() => { const dId = catDisc(cr).id, ci = Concept.forTeam(d.team, cr.seed); return Concept.on(dId) ? '<div class="cptl"><span>' + T('Voiture') + '</span>' + Concept.chips(ci, dId) + '</div><div class="note">' + escH(T('Voiture {c}', { c: Concept.text(ci, dId) })) + '</div>' : ''; })() + '</div>';          // audit 8 (lot A2)
+      (() => { const dId = catDisc(cr).id, ci = Concept.forTeam(d.team, cr.seed); return Concept.on(dId) ? '<div class="cptl"><span>' + T('Voiture') + '</span>' + Concept.chips(ci, dId) + '</div><div class="note">' + escH(T('Voiture {c}', { c: Concept.text(ci, dId) })) + '</div>' : ''; })() + '</div>');          // audit 8 (lot A2)
     h1 += '<div class="hcard"><h3>' + T('COÉQUIPIER') + '</h3><div><b>' + escH(m ? '#' + m.num + ' ' + m.name : '—') + '</b></div>' +
       row(T('Qualifications'), h.q[0] + ' – ' + h.q[1]) + row(T('Courses'), h.r[0] + ' – ' + h.r[1]) + row(T('Championnat'), cr.table[0].p + ' – ' + (cr.table[mid] ? cr.table[mid].p : 0) + ' ' + T('pts')) +
-      '<div class="note">' + T(d.status === 1 ? 'Premier pilote : l\'écurie te donne la priorité (consignes en ta faveur).' : 'Deuxième pilote : bats ton coéquipier pour devenir premier pilote la saison prochaine.') + '</div></div>';
+      '<div class="note">' + T(own ? 'Vos deux résultats comptent pour les constructeurs et pour tes partenaires.' : d.status === 1 ? 'Premier pilote : l\'écurie te donne la priorité (consignes en ta faveur).' : 'Deuxième pilote : bats ton coéquipier pour devenir premier pilote la saison prochaine.') + '</div></div>';
     const top = TEAMS.map((q, i) => ({ i, r: d.recog[i] })).filter((o) => o.i !== d.team).sort((a, b) => b.r - a.r).slice(0, 3);
     h1 += '<div class="hcard"><h3>' + T('FILIÈRE') + ' · ' + escH(T(L.name).toUpperCase()) + '</h3><div class="note">' + (L.flat ? T('Discipline à part : pas de catégorie au-dessus.') : L.cats.map((k, i) => (i === tier ? '<b>▶ ' : '') + escH(T(CAT[k].name)) + (i === tier ? '</b>' : '')).join(' → ')) + '</div>' +
-      (Pilote.nextCat(cr.cat) ? '<div class="note">' + T('Une saison au sommet (top 2, ou podium en division Élite) attire les écuries de la catégorie au-dessus.') + '</div>' : '') +
-      row(T('Points de développement'), d.dev.pts + ' · ' + T('dépensés : {n}', { n: d.dev.spent })) + row(T('Reconnaissance de ton écurie'), d.recog[d.team] + ' / 100') +
+      (Pilote.nextCat(cr.cat) ? '<div class="note">' + T(own ? 'Une saison au sommet (top 2, ou podium en division Élite) te permet d\'engager ton écurie dans la catégorie au-dessus.' : 'Une saison au sommet (top 2, ou podium en division Élite) attire les écuries de la catégorie au-dessus.') + '</div>' : '') +
+      row(T('Points de développement'), d.dev.pts + ' · ' + T('dépensés : {n}', { n: d.dev.spent })) + (own ? '' : row(T('Reconnaissance de ton écurie'), d.recog[d.team] + ' / 100')) +
       top.map((o) => row(escH(T(TEAMS[o.i].name)), o.r + ' / 100' + (o.r >= 70 ? ' · ' + T('académie') : ''))).join('') + '</div>';
     return h1;
   },
