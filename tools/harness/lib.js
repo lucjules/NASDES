@@ -41,6 +41,11 @@ async function sim(page, sec, opt) {
     return { err, state: R.state, t: +R.t.toFixed(1), lap: p.lapNo, rank: p.rank, dist: Math.round(p.dist), laps: R.laps, finished: !!p.finished, best: p.bestLap, cars: G.cars.filter((c) => !c.absent).length, outs: G.cars.filter((c) => c.out && !c.absent).length };
   }, [sec, opt.dt || 1 / 60, opt.drawEvery == null ? 30 : opt.drawEvery, opt.auto !== false]);
 }
+/* tour seul en piste des adversaires (qualifications) : une estimation (pointe, adhérence, talent) au lieu du vrai tour piloté, qui prend quatre
+   secondes par course à lui seul. Pour les bancs qui simulent des saisons entières et mesurent l'argent ou l'histoire, pas l'allure */
+async function estimeSolo(page) {
+  await page.evaluate(() => { const B0 = CFG.carBase; Qualy.solo = (g, c) => ({ t: 60 * (1 - 0.5 * (c.P.vMax / B0.vMax - 1) - 0.35 * (c.P.grip / B0.grip - 1) - 0.006 * ((c.ai ? c.ai.skill : 0.5) - 0.5)) }); });
+}
 async function shot(page, file) { await page.evaluate(() => window.NASDES.Game.render()); await page.screenshot({ path: file }); }
 function close() { if (srv) srv.close(); srv = null; }
-module.exports = { server, browser, open, sim, shot, close };
+module.exports = { server, browser, open, sim, estimeSolo, shot, close };

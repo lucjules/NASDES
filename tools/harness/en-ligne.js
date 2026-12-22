@@ -24,6 +24,8 @@ const Q = 'online=local&fixedres=1';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let fails = 0; const missing = new Set();
 const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fails++; };
+/* un état attendu : relu jusqu'à ce qu'il soit vrai, 6 s au plus (une attente fixe ne suffit pas sur une machine chargée) */
+const soon = async (X, fn) => { const t0 = Date.now(); for (;;) { const v = await X.page.evaluate(fn); if (v || Date.now() - t0 > 6000) return v; await sleep(150); } };
 const body = (X) => X.page.evaluate(() => document.querySelector('#qkBody').innerText.replace(/\s+/g, ' '));
 const miss = async (X) => { if (lang !== 'en' || X.dead) return; for (const m of await X.page.evaluate(() => [...I18N.missing])) missing.add(m); };
 const autoPilot = (X) => X.page.evaluate(() => { const G = Game; G.playerCtrl = (c, d) => { if (!c.ai) AI.make(c, G.rng, c.pj.lat, false); return AI.control(c, d, G); }; });
@@ -41,30 +43,30 @@ async function comptes(br, port) {
   /* premier lancement : bienvenue, puis invité */
   const W = await L.open(br, Q, { storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 1, qv: 3, lang: lang === 'en' ? 2 : 1 } }) }, viewport: OPTS.viewport, locale: OPTS.locale });
   await sleep(600);
-  ok(await W.page.evaluate(() => Game.m2Open && Game.m2Scr === 'welcome' && !Game.storyOpen), 'premier lancement : écran de bienvenue (le tutoriel attend)');
+  ok(await soon(W, () => Game.m2Open && Game.m2Scr === 'welcome' && !Game.storyOpen), 'premier lancement : écran de bienvenue (le tutoriel attend)');
   await W.page.fill('#m2Guest', 'Invitée Zoé'); await W.page.click('[data-m="guest"]'); await sleep(300);
-  ok(await W.page.evaluate(() => Online.guest && Online.guest.name === 'Invitée Zoé' && !Online.me && Game.titleOpen && Game.storyOpen), 'jouer en invité : pseudo gardé, accueil, puis le tutoriel proposé');
-  ok(await W.page.evaluate(() => document.querySelector('#tTop').textContent.includes('Invitée Zoé')), 'le pseudo d\'invité est en haut de l\'accueil');
+  ok(await soon(W, () => Online.guest && Online.guest.name === 'Invitée Zoé' && !Online.me && Game.titleOpen && Game.storyOpen), 'jouer en invité : pseudo gardé, accueil, puis le tutoriel proposé');
+  ok(await soon(W, () => document.querySelector('#tTop').textContent.includes('Invitée Zoé')), 'le pseudo d\'invité est en haut de l\'accueil');
   await miss(W); ok(!W.errs.length, 'aucune erreur (bienvenue)' + (W.errs.length ? ' : ' + W.errs.slice(0, 2).join(' / ') : '')); await W.ctx.close();
   /* créer un compte */
   const A = await L.open(br, Q, OPTS);
   await A.page.evaluate(() => Game.showM2('signup')); await sleep(150);
   await A.page.fill('#m2Name', 'Ana Pilote'); await A.page.fill('#m2Pass', 'abc'); await A.page.click('[data-m="create"]'); await sleep(200);
-  ok(await A.page.evaluate(() => !Online.me) && /6/.test(await m2Msg(A)), 'mot de passe trop court refusé');
-  await A.page.click('[data-m="eye:m2Pass"]'); ok(await A.page.evaluate(() => document.getElementById('m2Pass').type === 'text'), 'œil : le mot de passe se montre (un seul champ, plus de confirmation)'); await A.page.fill('#m2Pass', 'motdepasse'); await A.page.press('#m2Pass', 'Enter'); await sleep(900);
+  ok(await soon(A, () => !Online.me) && /6/.test(await m2Msg(A)), 'mot de passe trop court refusé');
+  await A.page.click('[data-m="eye:m2Pass"]'); ok(await soon(A, () => document.getElementById('m2Pass').type === 'text'), 'œil : le mot de passe se montre (un seul champ, plus de confirmation)'); await A.page.fill('#m2Pass', 'motdepasse'); await A.page.press('#m2Pass', 'Enter'); await sleep(900);
   const resc = await A.page.evaluate(() => { const e = document.querySelector('#m2Resc'); return e ? e.textContent : ''; });
   ok(/^[A-HJ-NP-Z2-9]{4}(-[A-HJ-NP-Z2-9]{4}){3}$/.test(resc), 'compte créé (touche Entrée), code de secours montré (' + resc.length + ' caractères)');
-  ok(await A.page.evaluate(() => Online.me && Online.me.acc === 1 && Online.me.rev === 1 && Online.me.auto === 1), 'la partie de l\'appareil est dans le compte, envoi automatique');
+  ok(await soon(A, () => Online.me && Online.me.acc === 1 && Online.me.rev === 1 && Online.me.auto === 1), 'la partie de l\'appareil est dans le compte, envoi automatique');
   { const pl = (await db(port)).players.find((x) => x.name === 'Ana Pilote'); ok(pl && /^[0-9a-f]{64}$/.test(pl.pass || ''), 'mot de passe gardé en empreinte seulement'); }
   await A.page.click('[data-m="noted"]'); await sleep(300);
-  ok(await A.page.evaluate(() => Game.m2Scr === 'account' && !!document.querySelector('[data-m="logout"]')), '« C\'est noté » : Mon compte');
+  ok(await soon(A, () => Game.m2Scr === 'account' && !!document.querySelector('[data-m="logout"]')), '« C\'est noté » : Mon compte');
   /* autre appareil : pseudo pris, mauvais mot de passe, connexion, partie récupérée */
   const B = await L.open(br, Q, OPTS);
   await B.page.evaluate(() => Game.showM2('signup')); await B.page.fill('#m2Name', 'ana pilote'); await sleep(900);
-  ok(await B.page.evaluate(() => /pris|taken/.test(document.querySelector('#m2NameH').textContent)), 'pseudo déjà pris, vu en le tapant');
+  ok(await soon(B, () => /pris|taken/.test(document.querySelector('#m2NameH').textContent)), 'pseudo déjà pris, vu en le tapant');
   await B.page.evaluate(() => Game.showM2('login'));
   await B.page.fill('#m2LName', 'ANA PILOTE'); await B.page.fill('#m2LPass', 'mauvais!'); await B.page.click('[data-m="login"]'); await sleep(500);
-  ok(await B.page.evaluate(() => !Online.me) && (await m2Msg(B)).length > 5, 'mauvais mot de passe refusé');
+  ok(await soon(B, () => !Online.me) && (await m2Msg(B)).length > 5, 'mauvais mot de passe refusé');
   await B.page.fill('#m2LPass', 'motdepasse'); await B.page.press('#m2LPass', 'Enter'); await sleep(900);
   ok(!!(await B.page.$('[data-m="pull"]')), 'connecté (pseudo sans majuscules) : on propose la partie en ligne');
   await B.page.click('[data-m="pull"]'); await sleep(500);
@@ -84,7 +86,7 @@ async function comptes(br, port) {
   ok(!(await A.page.evaluate(() => document.querySelector('#m2 .olmsg.bad'))), 'mot de passe changé');
   /* déconnexion : le pseudo reste comme invité ; l'autre appareil reste connecté */
   await A.page.click('[data-m="logout"]'); await sleep(600);
-  ok(await A.page.evaluate(() => !Online.me && Online.guest && Online.guest.name === 'Ana Pilote'), 'déconnecté : le pseudo reste en invité');
+  ok(await soon(A, () => !Online.me && Online.guest && Online.guest.name === 'Ana Pilote'), 'déconnecté : le pseudo reste en invité');
   ok(await B.page.evaluate(async () => { try { await Online.rpc('ovalia_me', { p_secret: Online.me.s }); return true; } catch (e) { return false; } }), 'l\'autre appareil reste connecté');
   /* mot de passe oublié : le code de secours (minuscules, sans tirets) */
   const C = await L.open(br, Q, OPTS);
@@ -101,17 +103,17 @@ async function comptes(br, port) {
   const old = await D.page.evaluate(async () => { await Online.register('Vieux Loup'); return Online.fmtCode(Online.me.s); });
   const E = await L.open(br, Q, OPTS);
   await E.page.evaluate(() => Game.showM2('login')); await E.page.fill('#m2Code', old.toLowerCase()); await E.page.click('[data-m="code"]'); await sleep(800);
-  ok(await E.page.evaluate(() => Online.me && Online.me.name === 'Vieux Loup' && !Online.me.acc && Game.m2Scr === 'account'), 'ancien pilote retrouvé avec son code personnel');
+  ok(await soon(E, () => Online.me && Online.me.name === 'Vieux Loup' && !Online.me.acc && Game.m2Scr === 'account'), 'ancien pilote retrouvé avec son code personnel');
   await E.page.click('[data-m="go:signup"]'); await sleep(150);
-  ok(await E.page.evaluate(() => document.querySelector('#m2Name').value === 'Vieux Loup'), 'ajouter un mot de passe : pseudo déjà rempli');
+  ok(await soon(E, () => document.querySelector('#m2Name').value === 'Vieux Loup'), 'ajouter un mot de passe : pseudo déjà rempli');
   await E.page.fill('#m2Pass', 'loupgarou'); await E.page.click('[data-m="create"]'); await sleep(800);
   { const d = await db(port); ok(d.players.length === 2 && await E.page.evaluate(() => Online.me.acc === 1), 'l\'ancien pilote est devenu un compte (pas de nouveau pilote)'); }
   /* supprimer le compte : mot de passe demandé */
   await E.page.click('[data-m="noted"]'); await sleep(200);
   await E.page.click('[data-m="ask:del"]'); await E.page.fill('#m2DP', 'pasleBon'); await E.page.click('[data-m="del"]'); await sleep(500);
-  ok(await E.page.evaluate(() => !!Online.me) && (await m2Msg(E)).length > 3, 'suppression refusée sans le bon mot de passe');
+  ok(await soon(E, () => !!Online.me) && (await m2Msg(E)).length > 3, 'suppression refusée sans le bon mot de passe');
   await E.page.fill('#m2DP', 'loupgarou'); await E.page.click('[data-m="del"]'); await sleep(600);
-  ok(await E.page.evaluate(() => !Online.me) && (await db(port)).players.length === 1, 'compte supprimé');
+  ok(await soon(E, () => !Online.me) && (await db(port)).players.length === 1, 'compte supprimé');
   const all = [A, B, C, D, E];
   for (const X of all) await miss(X);
   const errs = [].concat(...all.map((X) => X.errs));
@@ -128,12 +130,12 @@ async function amis(br, port) {
   await B.page.fill('#m2Add', 'alice'); await B.page.press('#m2Add', 'Enter'); await sleep(600);
   ok(/Alice/.test(await m2Msg(B)), 'demande d\'ami envoyée');
   await A.page.evaluate(() => Social.ping(true)); await sleep(400);
-  ok(await A.page.evaluate(() => { const b = document.querySelector('#hbMail .hbn'); return b && b.textContent === '1'; }), 'pastille des messages à l\'accueil');
+  ok(await soon(A, () => { const b = document.querySelector('#hbMail .hbn'); return b && b.textContent === '1'; }), 'pastille des messages à l\'accueil');
   await A.page.click('#hbMail'); await sleep(600);
   ok(/Bob/.test(await A.page.evaluate(() => document.querySelector('.m2box').innerText)), 'le message de la demande est là');
   await A.page.click('[data-m^="yes:"]'); await sleep(700);
-  await B.page.evaluate(() => Social.ping(true)); await sleep(300);
-  ok(await A.page.evaluate(() => Social.friends.some((f) => f.n === 'Bob' && f.k === 'ok' && f.on)), 'amis : Bob est en ligne chez Alice');
+  await B.page.evaluate(() => Social.ping(true)); await sleep(300); await A.page.evaluate(() => Social.ping(true));          // la liste ouverte se relit à chaque nouvelle du serveur
+  ok(await soon(A, () => Social.friends.some((f) => f.n === 'Bob' && f.k === 'ok' && f.on)), 'amis : Bob est en ligne chez Alice');
   /* Alice ouvre son salon et invite Bob */
   await A.page.evaluate(() => Game.showTitle()); await A.page.click('#tMulti'); await sleep(300);
   await A.page.click('[data-m="mfriends"]'); await A.page.waitForFunction(() => NetRoom.on && NetRoom.cfg, null, { timeout: 15000 });
@@ -142,7 +144,7 @@ async function amis(br, port) {
   await A.page.click('[data-m^="rinvf:"]'); await sleep(600);
   ok(/Invitation|Invite/.test(await m2Msg(A)), 'invitation envoyée depuis le salon');
   await B.page.evaluate(() => { Game.m2Leave(); Social.ping(true); }); await sleep(600);
-  ok(await B.page.evaluate(() => { const b = document.querySelector('#invBar'); return b && b.classList.contains('on') && /Alice/.test(b.textContent); }), 'Bob voit l\'invitation à l\'écran');
+  ok(await soon(B, () => { const b = document.querySelector('#invBar'); return b && b.classList.contains('on') && /Alice/.test(b.textContent); }), 'Bob voit l\'invitation à l\'écran');
   await B.page.click('#invBar [data-inv="go"]');
   ok(await A.page.waitForFunction(() => NetRoom.list.length === 2, null, { timeout: 20000 }).then(() => true, () => false), 'Bob rejoint le salon depuis l\'invitation');
   /* présence : la liste d'amis montre le salon */
@@ -152,9 +154,9 @@ async function amis(br, port) {
   /* discussion : messages tout faits, texte libre (salon privé), relayés par l'hôte */
   await B.page.click('[data-m="rq:gg"]'); await sleep(700);
   await B.page.fill('#m2Chat', 'Salut <b>toi</b>'); await B.page.press('#m2Chat', 'Enter'); await sleep(600);
-  ok(await A.page.evaluate(() => { const t = document.querySelector('.m2cl').innerHTML; return NetRoom.chat.filter((m) => m.n === 'Bob').length === 2 && t.includes('&lt;b&gt;toi'); }), 'discussion reçue par l\'hôte (texte échappé)');
+  ok(await soon(A, () => { const t = document.querySelector('.m2cl').innerHTML; return NetRoom.chat.filter((m) => m.n === 'Bob').length === 2 && t.includes('&lt;b&gt;toi'); }), 'discussion reçue par l\'hôte (texte échappé)');
   await A.page.click('[data-m="rpub:1"]'); await sleep(500);
-  ok(await B.page.evaluate(() => NetRoom.pub && !document.querySelector('#m2Chat')), 'salon public : messages tout faits seulement');
+  ok(await soon(B, () => NetRoom.pub && !document.querySelector('#m2Chat')), 'salon public : messages tout faits seulement');
   /* lien ?room=CODE */
   const C = await L.open(br, Q + '&room=' + code, OPTS);
   ok(await A.page.waitForFunction(() => NetRoom.list.length === 3, null, { timeout: 20000 }).then(() => true, () => false), 'un lien ?room=CODE fait entrer dans le salon');
@@ -183,7 +185,7 @@ async function classements(br, port) {
   const board = await B.page.evaluate(() => { const e = document.querySelector('[data-olb]'); return e ? e.innerText.replace(/\s+/g, ' ') : ''; });
   ok(board.includes('Alice'), 'Bob voit Alice au classement du monde');
   await B.page.click('.olgh'); await sleep(900);
-  ok(await B.page.evaluate(() => GhostShare.list().some((g) => g.name === 'Alice') && Save.quick.last.ghost === 2), 'fantôme d\'Alice téléchargé et choisi');
+  ok(await soon(B, () => GhostShare.list().some((g) => g.name === 'Alice') && Save.quick.last.ghost === 2), 'fantôme d\'Alice téléchargé et choisi');
   await A.page.evaluate(() => { const W = Week.state(Game.root.meta); W.m = [2, 0, 1]; W.tt = 0; Game.olWeek(); });
   await sleep(700);
   await B.page.evaluate(() => Game.showQuick('week')); await sleep(900);
@@ -197,7 +199,7 @@ async function classements(br, port) {
 async function course(br) {
   const A = await L.open(br, Q, OPTS), B = await L.open(br, Q, OPTS), C = await L.open(br, Q, OPTS), all = [A, B, C];
   for (const [X, n] of [[A, 'Alice'], [B, 'Bob'], [C, 'Carl']]) { await X.page.evaluate(async (n) => { await Online.register(n); Game.showQuick('online'); }, n); await autoPilot(X); }
-  ok(await A.page.evaluate(() => Game.m2Open && Game.m2Scr === 'multi'), 'l\'ancien onglet « En ligne » ouvre le menu Multijoueur');
+  ok(await soon(A, () => Game.m2Open && Game.m2Scr === 'multi'), 'l\'ancien onglet « En ligne » ouvre le menu Multijoueur');
   await A.page.click('[data-m="go:pubs"]'); await sleep(200); await A.page.click('[data-m="pnew"]');
   await A.page.waitForSelector('.m2rc b', { timeout: 15000 });
   const code = await A.page.textContent('.m2rc b');
@@ -212,7 +214,7 @@ async function course(br) {
   await B.page.click('[data-m="rgo"]');
   ok(await A.page.waitForFunction(() => NetRoom.list.some((x) => x.n === 'Bob' && x.r), null, { timeout: 5000 }).then(() => true, () => false), 'Bob est prêt, l\'hôte le voit');
   await A.page.click('[data-m="redit"]'); await sleep(150); await A.page.click('[data-m="erounds:3"]'); await A.page.click('[data-m="eai:3"]');
-  ok(await B.page.evaluate(() => NetRoom.cfg.rounds === 1), '« Modifier la course » : rien ne change avant de valider');
+  ok(await soon(B, () => NetRoom.cfg.rounds === 1), '« Modifier la course » : rien ne change avant de valider');
   await A.page.click('[data-m="eok"]');
   ok(await B.page.waitForFunction(() => NetRoom.cfg && NetRoom.cfg.rounds === 3 && NetRoom.cfg.ai === 3 && !NetRoom.ready, null, { timeout: 5000 }).then(() => true, () => false), 'réglages de l\'hôte reçus par les invités (Bob doit se redire prêt)');
   await B.page.click('[data-m="rgo"]');
@@ -227,7 +229,7 @@ async function course(br) {
   ok(sync, 'départ arrêté commun');
   ok(await until(all, () => Game.race.state === 'green'), 'feu vert chez les trois');
   const g0 = await Promise.all(all.map((X) => X.page.evaluate(() => Game.race.greenTime)));
-  await sleep(5000);
+  await sleep(5000); await soon(A, () => Game.player.dist > 60);          // machine chargée : 5 s ne suffisent pas toujours à s'élancer
   {          // marionnettes : la voiture d'Alice vue chez Bob suit la vraie, avec un léger retard (≈ 0,1 s)
     const [a, b] = await Promise.all([A.page.evaluate(() => [Game.player.dist, Math.hypot(Game.player.vx, Game.player.vz)]), B.page.evaluate(() => Game.cars[NetRace.loc(0)].dist)]);
     ok(a[0] > 50 && Math.abs(a[0] - b) < 0.5 * a[1] + 10, 'la voiture d\'Alice chez Bob suit la vraie (écart ' + Math.round(Math.abs(a[0] - b)) + ' m à ' + Math.round(a[1] * 3.6) + ' km/h)');
@@ -242,7 +244,7 @@ async function course(br) {
   ok(f1[0] === f1[1] && f1[1] === f1[2], 'même arrivée chez les trois');
   ok(c1[0] === c1[1] && c1[1] === c1[2] && c1[0] !== 'null', 'mêmes points de championnat chez les trois ' + c1[0]);
   await sleep(600); await miss(A); await miss(B);
-  ok(await B.page.evaluate(() => document.querySelector('#againTxt').textContent === T('REVANCHE ?')) && await A.page.evaluate(() => document.querySelector('#againTxt').textContent === T('REVANCHE')), 'résultats : REVANCHE pour l\'hôte, REVANCHE ? pour les autres');
+  ok(await soon(B, () => document.querySelector('#againTxt').textContent === T('REVANCHE ?')) && await A.page.evaluate(() => document.querySelector('#againTxt').textContent === T('REVANCHE')), 'résultats : REVANCHE pour l\'hôte, REVANCHE ? pour les autres');
   for (const X of [B, C]) await X.page.evaluate(() => Game.onAgain());
   await sleep(500);
   { const v = await B.page.evaluate(() => [!Game.netRun, Save.quick.last.field === 0, NetRoom.st === 'lobby', NetRoom.ready, Game.m2Scr === 'room', !!document.querySelector('.chtab')]);
@@ -251,11 +253,11 @@ async function course(br) {
   /* manche 2 : l'hôte relance d'un bouton (revanche) ; Carl s'en va en pleine course */
   await A.page.evaluate(() => Game.onAgain()); await live(all);
   ok(await until([A, B], () => NetRace.ended, async (i) => {
-    if (i === 8) { await C.page.evaluate(() => Game.showQuick('online')); await sleep(600); ok(await A.page.evaluate(() => { const c = Game.cars[NetRace.loc(2)]; return !c.net && !!c.ctrl; }), 'l\'IA reprend la voiture de Carl'); }
+    if (i === 8) { await C.page.evaluate(() => Game.showQuick('online')); await sleep(600); ok(await soon(A, () => { const c = Game.cars[NetRace.loc(2)]; return !c.net && !!c.ctrl; }), 'l\'IA reprend la voiture de Carl'); }
   }), 'manche 2 terminée');
-  ok(await C.page.evaluate(() => NetRoom.on && !NetRace.live), 'Carl reste dans le salon');
+  ok(await soon(C, () => NetRoom.on && !NetRace.live), 'Carl reste dans le salon');
   await B.page.evaluate(() => Game.onAgain()); await sleep(300);
-  ok(await A.page.evaluate(() => NetRoom.champ.r === 2), 'deux manches comptées');
+  ok(await soon(A, () => NetRoom.champ.r === 2), 'deux manches comptées');
   /* manche 3 : l'hôte disparaît */
   await A.page.evaluate(() => Game.onAgain()); await live(all);
   await sleep(8000); await miss(A);
@@ -263,7 +265,7 @@ async function course(br) {
   ok(await until([B, C], () => Game.race.state === 'finished' && !NetRoom.on), 'sans l\'hôte, la course continue et se termine chez les autres');
   await miss(B); await miss(C);
   await B.page.evaluate(() => Game.onAgain()); await sleep(400);
-  ok(await B.page.evaluate(() => !NetRoom.on && !Game.netRun && Save.quick.last.field === 0 && Game.m2Scr === 'multi'), 'retour au menu Multijoueur, configuration rendue');
+  ok(await soon(B, () => !NetRoom.on && !Game.netRun && Save.quick.last.field === 0 && Game.m2Scr === 'multi'), 'retour au menu Multijoueur, configuration rendue');
   const errs = B.errs.concat(C.errs, A.errs);
   ok(!errs.length, 'aucune erreur de page' + (errs.length ? ' : ' + errs.slice(0, 3).join(' / ') : ''));
   await B.ctx.close(); await C.ctx.close();

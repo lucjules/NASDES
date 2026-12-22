@@ -7,10 +7,10 @@
    courses de dépenses avant tout achat (usine, personnel), un budget de R&D qui laisse le compte à l'équilibre à la place habituelle.
    Relevé par saison : caisse (début, minimum, fin), recettes et dépenses par poste, dettes, pièces revendues, places, force de l'écurie,
    voiture sans garage face à la meilleure IA, voiture du coéquipier face à celle du joueur.
-   Usage : node tools/audit/patron.js [--cats=gp,stock,gt,kart] [--kinds=fort,moyen,faible,depensier] [--seasons=5] [--detail=1] [--vrai=1 : vrais tours des IA, beaucoup plus long] */
+   Usage : node tools/audit/patron.js [--cats=gp,stock,gt,kart] [--kinds=fort,moyen,faible,depensier] [--seasons=N : 5 par défaut, 7 en GT pour le profil fort, qui part deux divisions plus bas] [--detail=1] [--vrai=1 : vrais tours des IA, beaucoup plus long] */
 const L = require('../harness/lib.js');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
-const CATS = arg('cats', 'gp,stock,gt,kart').split(','), KINDS = arg('kinds', 'fort,moyen,faible,depensier').split(','), NS = +arg('seasons', 5), DETAIL = arg('detail', '') === '1';
+const CATS = arg('cats', 'gp,stock,gt,kart').split(','), KINDS = arg('kinds', 'fort,moyen,faible,depensier').split(','), SEAS = +arg('seasons', 0), DETAIL = arg('detail', '') === '1';
 const SAVE0 = { 'ovalia.save.v3': JSON.stringify({ v: 3, meta: { tuto: 1 }, opt: { quality: 1, qv: 4 } }) };
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fails++; };
@@ -20,14 +20,12 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
   const jobs = []; for (const cat of CATS) for (const kind of KINDS) jobs.push([cat, kind]);
   const run = async ([cat, kind]) => {
     const { page, errs, ctx } = await L.open(br, 'fixedres=1', { storage: SAVE0, viewport: { width: 1000, height: 600 }, timeout: 90000 });
-    const r = await page.evaluate(async ([cat, kind, NS, vrai]) => {
+    if (arg('vrai', '') !== '1') await L.estimeSolo(page);
+    const r = await page.evaluate(async ([cat, kind, NS]) => {
       const N = window.NASDES, G = N.Game, $ = (id) => document.getElementById(id), tap = (el) => el && el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
       const c0 = Career.start(1, 5200 + cat.length * 23 + kind.length, { cat, skill: 50, seasonLen: 0, raceLen: 0, boss: { name: 'Écurie Banc', col: 0x0b1c3a, c2: 0xffd23f, cpt: 2 } });
       G.root.career = c0; G.linkCareer(); N.Hist.auto = mulberry32(11);
-      const cr = G.career, out = { S: [], errs: [], W0: Patron.W(cr), start: cr.money, tm: [TEAMS[cr.boss.t].name, TEAMS[cr.boss.t].col, TEAMS[cr.boss.t].cpt] };
-      /* tour seul en piste des IA : une estimation (pointe, adhérence, talent) au lieu du vrai tour piloté, quatre secondes par course à lui
-         seul. Ici on mesure l'argent, pas l'allure ; --vrai=1 garde les vrais tours */
-      if (!vrai) { const B0 = CFG.carBase; Qualy.solo = (g, c) => ({ t: 60 * (1 - 0.5 * (c.P.vMax / B0.vMax - 1) - 0.35 * (c.P.grip / B0.grip - 1) - 0.006 * ((c.ai ? c.ai.skill : 0.5) - 0.5)) }); }
+      const cr = G.career, out = { ns: NS, S: [], errs: [], W0: Patron.W(cr), start: cr.money, tm: [TEAMS[cr.boss.t].name, TEAMS[cr.boss.t].col, TEAMS[cr.boss.t].cpt] };
       /* mêmes gommes (type, température, usure), même plein et même endroit de la piste pour tous : on compare les voitures. L'adhérence
          dépend de l'endroit (jusqu'à 2 % d'écart entre deux places de grille), ce qui faussait la comparaison */
       const perf = (c) => { const k = [c.comp, c.tt, c.tire, c.fuel, c.pj]; c.comp = 1; c.tt = COMP[1].topt; c.tire = 0; c.fuel = FUEL.tank; c.pj = G.player.pj; const p = N.carPerf(c), r = { v: p.vMax * 3.6, g: p.grip }; [c.comp, c.tt, c.tire, c.fuel, c.pj] = k; return r; };
@@ -84,7 +82,7 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
       }
       out.end = { money: cr.money, fac: cr.rd.fac, facMax: Patron.facMax(cr), staff: cr.staff.eng + cr.staff.tech, on: Patron.on(cr), value: Patron.value(cr) };
       return out;
-    }, [cat, kind, NS, arg('vrai', '') === '1']);
+    }, [cat, kind, SEAS || (cat === 'gt' && kind === 'fort' ? 7 : 5)]);
     r.cat = cat; r.kind = kind; r.pageErrs = errs.length; r.err0 = errs[0]; all.push(r); await ctx.close();
   };
   const q = jobs.slice(), worker = async () => { while (q.length) await run(q.shift()); };
@@ -102,7 +100,7 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
   }
   console.log('\n— critères de réception');
   const S = [].concat(...all.map((r) => r.S.map((s) => Object.assign({ who: r.cat + '/' + r.kind + ' S' + s.s, kind: r.kind }, s)))), bad = (L) => (L.length ? ' : ' + L.slice(0, 6).map((s) => s.who).join(', ') : '');
-  ok(all.every((r) => !r.errs.length && !r.pageErrs && r.S.length === NS && r.end.on), 'aucune erreur, ' + NS + ' saisons jouées jusqu\'au bout, l\'écurie est toujours là');
+  ok(all.every((r) => !r.errs.length && !r.pageErrs && r.S.length === r.ns && r.end.on), 'aucune erreur, ' + [...new Set(all.map((r) => r.ns))].join(' ou ') + ' saisons jouées jusqu\'au bout, l\'écurie est toujours là');
   { const b = S.filter((s) => s.stuck); ok(!b.length, 'l\'intersaison se parcourt toujours' + bad(b)); }
   { const b = S.filter((s) => (s.kind === 'moyen' || s.kind === 'fort') && (s.debt || s.broke)); ok(!b.length, 'gérée prudemment par un pilote moyen ou fort, l\'écurie n\'a jamais de dette' + bad(b)); }
   { const b = S.filter((s) => s.kind === 'faible' && s.broke), n = S.filter((s) => s.kind === 'faible').length; ok(b.length <= n * 0.25, 'même au fond du plateau, elle s\'en sort (saisons finies endettées : ' + b.length + ' / ' + n + ')' + bad(b)); }

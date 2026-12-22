@@ -23,37 +23,40 @@ const ONLY = arg('disc', ''), MD = arg('md', ''), JS = arg('json', ''), TOL = 5;
    neut  : oval (neutralisation avec voiture de sécurité, sur tous les circuits) · road (jaune local, voiture de sécurité virtuelle,
            voiture de sécurité) · local (jaune local seulement, drapeau rouge si besoin)
    pen   : sec (pénalité en secondes) · drive (passage par les stands) · none (pas de pénalité de course)
-   ok    : variantes acceptées comme « écart assumé », avec la raison */
+   wk    : week-end ; q:two deux tours chronométrés, le meilleur compte (ovales américains, terre) · q:fast groupes puis Fast 12 et Fast 6
+           (monoplaces américaines, sur circuit routier) · q:hp séance puis hyperpole (championnat du monde d'endurance) · q:ko Q1, Q2, Q3 ·
+           q:grp groupes puis duels · q:sess une séance
+   ok    : variantes acceptées comme « écart assumé », avec la raison ; okWk : la même chose pour le week-end */
 const US_OVAL = { start: 'rolling', neut: 'oval', pen: 'drive', cel: 'lane', radio: 'spotter' };
 const FIA_ROAD = { start: 'standing', neut: 'road', pen: 'sec', cel: 'podium', radio: 'engineer' };
 const REF = {
   stock: Object.assign({}, US_OVAL, { refuel: 1, aids: ['stages'], wk: 'fp q:two race',
     src: 'Série reine américaine de stock-cars : départ lancé en double file ; neutralisation avec voiture de sécurité, y compris sur les circuits routiers (les jaunes locaux n\'y servent qu\'aux petits incidents) ; passage par les stands ; ravitaillement ; manches à points depuis 2017 ; « victory lane » ; observateur (spotter) à la radio.' }),
   truck: Object.assign({}, US_OVAL, { refuel: 1, aids: ['stages'], wk: 'fp q:two race', src: 'Série américaine des pick-up : mêmes règles que la série reine (manches à points, ravitaillement, observateur).' }),
-  retro: Object.assign({}, US_OVAL, { refuel: 1, aids: [], no: ['stages'], wk: 'fp q:one race',
+  retro: Object.assign({}, US_OVAL, { refuel: 1, aids: [], no: ['stages'], wk: 'fp q:two race',
     src: 'Stock-cars des années 1970 : départ lancé, neutralisations, ravitaillement aux bidons de 11 gallons (règlement 1971), pas de manches à points (elles datent de 2017).' }),
-  late: Object.assign({}, US_OVAL, { refuel: 0, aids: [], no: ['stages'], wk: 'fp q:one heats race', src: 'Late models sur asphalte : courses courtes sans arrêt prévu, départ lancé, neutralisations.' }),
+  late: Object.assign({}, US_OVAL, { refuel: 0, aids: [], no: ['stages'], wk: 'fp q:two heats race', src: 'Late models sur asphalte : courses courtes sans arrêt prévu, départ lancé, neutralisations.' }),
   legends: Object.assign({}, US_OVAL, { refuel: 0, aids: [], no: ['stages'], wk: 'fp heats race', src: 'Legends cars : manches et finale courtes, départ lancé, pas d\'arrêt.' }),
   smod: Object.assign({}, US_OVAL, { refuel: 0, aids: [], no: ['stages'], wk: 'fp heats lcq race', src: 'Supermodifieds : manches, repêchage et finale, départ lancé, pas d\'arrêt.' }),
-  dirt: Object.assign({}, US_OVAL, { refuel: 0, aids: [], no: ['stages'], wk: 'fp q:one heats lcq race', src: 'Modifieds sur terre : qualifications, manches, repêchage, finale ; départ lancé en double file ; neutralisations ; pas d\'arrêt.' }),
-  sprint: Object.assign({}, US_OVAL, { refuel: 0, aids: [], no: ['stages'], wk: 'fp q:one heats lcq race', radio: 'oneway',
+  dirt: Object.assign({}, US_OVAL, { refuel: 0, aids: [], no: ['stages'], wk: 'fp q:two heats lcq race', src: 'Modifieds sur terre : qualifications, manches, repêchage, finale ; départ lancé en double file ; neutralisations ; pas d\'arrêt.' }),
+  sprint: Object.assign({}, US_OVAL, { refuel: 0, aids: [], no: ['stages'], wk: 'fp q:two heats lcq race', radio: 'oneway',
     src: 'Sprint cars sur terre : même programme ; radio d\'équipe interdite dans la principale série (récepteur à sens unique de la direction de course).' }),
-  midget: Object.assign({}, US_OVAL, { refuel: 0, aids: [], no: ['stages'], wk: 'fp q:one heats lcq race', radio: 'oneway', src: 'Midgets sur terre : même programme que les sprint cars, radio à sens unique.' }),
-  indy: Object.assign({}, US_OVAL, { refuel: 1, aids: [], no: ['stages', 'drs'], cel: 'bell', radio: 'spotter', wk: 'fp q:two race',
+  midget: Object.assign({}, US_OVAL, { refuel: 0, aids: [], no: ['stages'], wk: 'fp q:two heats lcq race', radio: 'oneway', src: 'Midgets sur terre : même programme que les sprint cars, radio à sens unique.' }),
+  indy: Object.assign({}, US_OVAL, { refuel: 1, aids: [], no: ['stages', 'drs'], cel: 'bell', radio: 'spotter', wk: 'fp q:two race', okWk: { 'fp q:fast race': 'format des circuits routiers (groupes, Fast 12, Fast 6), gardé aussi sur ovale, où la vraie série chronomètre deux tours' },
     src: 'Monoplaces de la série américaine : départ lancé ; neutralisation complète (full course yellow) sur tous les circuits, sans voiture de sécurité virtuelle ; passage par les stands ; ravitaillement ; pas de manches à points ; observateur sur ovale.' }),
   gp: Object.assign({}, FIA_ROAD, { refuel: 0, aids: ['drs', 'twoComp', 'hybrid'], wk: 'fp q:ko race', hud: ['drsTag', 'feHud'],
     src: 'Grand Prix (règlement 2022-2025) : départ arrêté aux 5 feux ; jaunes locaux, voiture de sécurité virtuelle, voiture de sécurité ; pénalités de 5 et 10 s ; pas de ravitaillement depuis 2010 ; aileron mobile ; deux gommes sur le sec ; hybride ; qualifications Q1-Q2-Q3 ; podium.' }),
-  freg: Object.assign({}, FIA_ROAD, { refuel: 0, aids: [], no: ['hybrid'], wk: 'fp q:sess sprint race',
+  freg: Object.assign({}, FIA_ROAD, { refuel: 0, aids: [], no: ['hybrid'], wk: 'fp q:sess sprint race', okWk: { 'fp q:ko sprint race': 'élimination Q1 · Q2 · Q3 télévisée au lieu d\'une séance unique : le même moment fort que la catégorie reine' },
     src: 'Formule régionale : départ arrêté, pénalités en secondes, pas de ravitaillement, course sprint à grille partiellement inversée.' }),
-  fe: Object.assign({}, FIA_ROAD, { refuel: 0, aids: ['energy'], wk: 'fp q:grp race', hud: ['feHud'],
+  fe: Object.assign({}, FIA_ROAD, { refuel: 0, aids: ['energy'], wk: 'fp q:grp race', okWk: { 'fp q:ko race': 'élimination Q1 · Q2 · Q3 télévisée au lieu des groupes puis des duels : même principe, les plus lents sortent à chaque étape' }, hud: ['feHud'],
     src: 'Formule électrique : départ arrêté ; jaunes, neutralisation complète (FCY) et voiture de sécurité ; pénalités en secondes ; pas de ravitaillement, gestion de l\'énergie, mode attaque ; qualifications en groupes puis duels.' }),
-  gt: Object.assign({}, FIA_ROAD, { start: 'standing', ok: { start: { rolling: 'départ lancé des courses d\'endurance GT' } }, pen: 'drive', refuel: 1, aids: [], no: ['drs'], wk: 'fp q:sess race',
+  gt: Object.assign({}, FIA_ROAD, { start: 'standing', ok: { start: { rolling: 'départ lancé des courses d\'endurance GT' } }, pen: 'drive', refuel: 1, aids: [], no: ['drs'], wk: 'fp q:sess race', okWk: { 'fp q:hp race': 'hyperpole des grandes courses d\'endurance, reprise à toutes les manches' },
     src: 'GT de course (GT3) : départ arrêté en course sprint (série européenne « Sprint », championnat allemand), lancé en endurance ; jaunes, zone lente ou voiture de sécurité ; passage par les stands ; arrêt avec ravitaillement et changement de pilote.' }),
-  proto: Object.assign({}, FIA_ROAD, { start: 'rolling', pen: 'drive', refuel: 1, aids: ['relay', 'multi'], wk: 'fp q:sess race',
+  proto: Object.assign({}, FIA_ROAD, { start: 'rolling', pen: 'drive', refuel: 1, aids: ['relay', 'multi'], wk: 'fp q:sess race', okWk: { 'fp q:hp race': 'hyperpole des grandes courses d\'endurance, reprise à toutes les manches' },
     src: 'Endurance (prototypes LMP2) : départ lancé derrière le leader ; jaunes, neutralisation complète (FCY), voiture de sécurité ; passage par les stands ; ravitaillement ; relais de pilotes ; plateau multi-classes (drapeaux bleus).' }),
-  hyper: Object.assign({}, FIA_ROAD, { start: 'rolling', pen: 'drive', refuel: 1, aids: ['hybrid', 'relay'], wk: 'fp q:sess race',
+  hyper: Object.assign({}, FIA_ROAD, { start: 'rolling', pen: 'drive', refuel: 1, aids: ['hybrid', 'relay'], wk: 'fp q:hp race',
     src: 'Hypercars du championnat du monde d\'endurance : départ lancé (feux verts au bout du tour de formation) ; jaunes, FCY, voiture de sécurité ; passage par les stands ; ravitaillement ; relais de pilotes ; hybride.' }),
-  kart: { start: 'standing', ok: { start: { single: 'le jeu suit le départ lancé deux par deux des catégories à prise directe ; la catégorie à boîte de la fiche REAL part arrêtée' } }, neut: 'local', pen: 'sec', refuel: 0, aids: [], no: ['drs', 'stages'], cel: 'podium', radio: 'none', wk: 'fp q:sess heats prefinal race',
+  kart: { start: 'standing', ok: { start: { single: 'le jeu suit le départ lancé deux par deux des catégories à prise directe ; la catégorie à boîte de la fiche REAL part arrêtée' } }, neut: 'local', pen: 'sec', refuel: 0, aids: [], no: ['drs', 'stages'], cel: 'podium', radio: 'none', wk: 'fp q:sess heats prefinal race', okWk: { 'fp q:ko heats prefinal race': 'élimination Q1 · Q2 · Q3 télévisée au lieu d\'une séance chronométrée par groupes : l\'apprentissage du format commence au karting' },
     src: 'Karting (catégorie à boîte KZ) : départ arrêté aux feux ; drapeaux locaux, drapeau rouge ; pénalités en secondes (pas de voie des stands) ; pas d\'arrêt ; radio interdite ; manches, préfinale, finale ; podium.' },
   mower: { start: 'flag', neut: 'local', pen: 'sec', refuel: 0, aids: [], cel: 'hay', radio: 'none', wk: 'fp heats race', src: 'Tondeuses de course : départ au drapeau, drapeaux locaux, pas d\'arrêt ni de radio ; manches et finale.' },
   derby: { start: 'flag', neut: 'local', pen: 'none', refuel: 0, aids: ['survive'], cel: 'wreck', radio: 'none', hud: ['lapNo'], wk: 'survival race', src: 'Derby de démolition : départ au signal, dernier véhicule en état de rouler gagnant, pas de pénalité de course ni de radio.' },
@@ -156,7 +159,8 @@ const AID_TXT = { drs: 'aileron mobile', twoComp: 'deux gommes', hybrid: 'hybrid
     const miss = need.filter((k) => !r.aids[k]), extra = no.filter((k) => r.aids[k]);
     row('Règles propres', has.map((k) => AID_TXT[k]).join(', ') || 'aucune', need.map((k) => AID_TXT[k]).join(', ') || 'aucune', miss.length || extra.length ? 'todo' : 'ok', [miss.length ? 'manque ' + miss.map((k) => AID_TXT[k]).join(', ') : '', extra.length ? 'en trop : ' + extra.map((k) => AID_TXT[k]).join(', ') : ''].filter(Boolean).join(' ; '));
     /* format du week-end */
-    row('Week-end (manche normale)', '`' + r.wk + '`' + (r.sprintWk ? ' ; une manche sprint sur quatre' : ''), '`' + R.wk + '`', r.wk === R.wk ? 'ok' : 'todo');
+    const altWk = R.okWk && R.okWk[r.wk];          // audit 8 (lot I) : les références suivent les formats de qualification par série (séance télévisée)
+    row('Week-end (manche normale)', '`' + r.wk + '`' + (r.sprintWk ? ' ; une manche sprint sur quatre' : ''), '`' + R.wk + '`', r.wk === R.wk ? 'ok' : altWk ? 'assumed' : 'todo', r.wk !== R.wk && altWk ? altWk : '');
     /* voiture */
     if (perf) {
       const dL = pct(r.boxL, perf.L), dW = pct(r.boxW, perf.l), mL = pct(r.modL, perf.L), mW = pct(r.modW, perf.l);

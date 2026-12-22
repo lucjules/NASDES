@@ -116,7 +116,7 @@ const Social = {
   },
   /* nouvelles reçues : pastilles de l'accueil, invitation à l'écran */
   shown(G) {
-    G.homeBar(); if (G.m2Open && (G.m2Scr === 'friends' || G.m2Scr === 'multi')) G.m2Redraw();
+    G.homeBar(); if (G.m2Open && (G.m2Scr === 'friends' || G.m2Scr === 'multi')) this.loadFriends(G);          // relit la liste puis redessine : un ami qui se connecte pendant qu'on la regarde passe en ligne tout seul
     const inv = this.news.inv.find((x) => x && !this.gone.has(x.id) && x.d && roomCodeOk(x.d.c) && !(NetRoom.on && NetRoom.code === x.d.c));
     if (!inv) { this.invHide(); return; }
     const [st] = this.status(G);
