@@ -787,7 +787,7 @@ body.cb1 .btn{background:var(--y)}
 .hcarart{display:flex;align-items:center;justify-content:center;min-height:200px;background:#0e1427}
 .hcarart .carimg{width:min(100%,420px);height:auto}
 .hubfoot{flex:none;display:flex;gap:12px;justify-content:flex-end}
-.hubfoot .btn{margin:0;flex:0 1 auto;min-width:160px}
+.hubfoot .btn{margin:0;flex:0 1 auto;min-width:160px;display:flex;align-items:center;justify-content:center;gap:.35em}
 .hubfoot #hubGo{min-width:min(100%,320px);min-height:56px}
 @media (max-width:600px){.hubfoot .btn{min-width:0;padding-left:14px;padding-right:14px}.hubfoot #hubGo{flex:1 1 auto;min-width:0}.hubfoot #hubGarage{flex:0 0 auto}}          /* téléphone : les deux boutons tiennent sur la largeur */
 @media (max-height:520px){.nccat{min-height:96px;padding:9px 10px}.nccat b{font-size:19px}.nccat span{display:none}#ncCats{gap:8px}.hcard{padding:10px 12px}.hubfoot #hubGo{min-height:46px}}
@@ -1069,7 +1069,7 @@ body.touch #tKeys{visibility:hidden}
 #podList .pd b{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#111;font-size:13px}
 #podList .p1 b{background:#ffd23f}#podList .p2 b{background:#cfd6e0}#podList .p3 b{background:#d68b4f}
 #podList .pd i{width:10px;height:10px;border-radius:3px}#podList .pd.me span{color:var(--y)}
-#podGo{margin:0;min-height:44px;padding:0 18px}
+#podGo{margin:0;min-height:44px;padding:0 18px;display:flex;align-items:center;justify-content:center}
 body.podium #hud,body.podium #touch,body.podium #results,body.podium #radio,body.podium #cast,body.podium #banner,body.podium #help,body.podium #mirror,body.podium #speedfx,body.podium #flagFrame,body.podium #cash,body.podium #nowPlay,body.podium #toast,body.podium #relative,body.podium #tyres,body.podium #carMap,body.podium #minimap,body.podium #assistTag,body.podium #warn{visibility:hidden!important}
 
 /* ---- audit joueur 2 : téléphone (15zg-phone.js) ---- */

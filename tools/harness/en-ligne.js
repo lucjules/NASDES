@@ -25,7 +25,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let fails = 0; const missing = new Set();
 const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fails++; };
 /* un état attendu : relu jusqu'à ce qu'il soit vrai, 6 s au plus (une attente fixe ne suffit pas sur une machine chargée) */
-const soon = async (X, fn) => { const t0 = Date.now(); for (;;) { const v = await X.page.evaluate(fn); if (v || Date.now() - t0 > 6000) return v; await sleep(150); } };
+const soon = async (X, fn) => { const t0 = Date.now(); for (;;) { const v = await X.page.evaluate(fn); if (v || Date.now() - t0 > 30000) return v; await sleep(150); } };
 const body = (X) => X.page.evaluate(() => document.querySelector('#qkBody').innerText.replace(/\s+/g, ' '));
 const miss = async (X) => { if (lang !== 'en' || X.dead) return; for (const m of await X.page.evaluate(() => [...I18N.missing])) missing.add(m); };
 const autoPilot = (X) => X.page.evaluate(() => { const G = Game; G.playerCtrl = (c, d) => { if (!c.ai) AI.make(c, G.rng, c.pj.lat, false); return AI.control(c, d, G); }; });
@@ -68,7 +68,7 @@ async function comptes(br, port) {
   await B.page.fill('#m2LName', 'ANA PILOTE'); await B.page.fill('#m2LPass', 'mauvais!'); await B.page.click('[data-m="login"]'); await sleep(500);
   ok(await soon(B, () => !Online.me) && (await m2Msg(B)).length > 5, 'mauvais mot de passe refusé');
   await B.page.fill('#m2LPass', 'motdepasse'); await B.page.press('#m2LPass', 'Enter'); await sleep(900);
-  ok(!!(await B.page.$('[data-m="pull"]')), 'connecté (pseudo sans majuscules) : on propose la partie en ligne');
+  ok(await soon(B, () => !!document.querySelector('[data-m="pull"]')), 'connecté (pseudo sans majuscules) : on propose la partie en ligne');
   await B.page.click('[data-m="pull"]'); await sleep(500);
   const ids = await Promise.all([A, B].map((X) => X.page.evaluate(() => [Online.me.id, Online.me.s, Online.me.rev, Game.m2Scr])));
   ok(ids[0][0] === ids[1][0] && ids[0][1] !== ids[1][1] && ids[1][2] === 1 && ids[1][3] === 'account', 'même compte, un jeton par appareil, partie récupérée');
@@ -78,7 +78,7 @@ async function comptes(br, port) {
   /* conflit entre les deux appareils */
   await B.page.click('[data-m="sync"]'); await sleep(600);
   await A.page.click('[data-m="sync"]'); await sleep(600);
-  ok(!!(await A.page.$('[data-m="pushf"]')), 'conflit détecté (la partie a changé ailleurs)');
+  ok(await soon(A, () => !!document.querySelector('[data-m="pushf"]')), 'conflit détecté (la partie a changé ailleurs)');
   await A.page.click('[data-m="pushf"]'); await sleep(600);
   ok((await db(port)).saves[0].rev === 3, 'remplacement forcé (version 3 en ligne)');
   /* mot de passe changé, nouveau code de secours */
@@ -96,7 +96,7 @@ async function comptes(br, port) {
   const resc2 = await C.page.evaluate(() => { const e = document.querySelector('#m2Resc'); return e ? e.textContent : ''; });
   ok(resc2 && resc2 !== resc && await C.page.evaluate(() => Online.me && Online.me.acc === 1), 'compte rendu par le code de secours, nouveau code montré');
   await C.page.click('[data-m="noted"]'); await sleep(800);
-  ok(!!(await C.page.$('[data-m="keep"]')), 'puis la partie en ligne proposée');
+  ok(await soon(C, () => !!document.querySelector('[data-m="keep"]')), 'puis la partie en ligne proposée');
   await C.page.click('[data-m="keep"]'); await sleep(700);
   /* l'ancien pilote (code personnel) devient un compte */
   const D = await L.open(br, Q, OPTS);
@@ -171,7 +171,7 @@ async function amis(br, port) {
 }
 
 async function classements(br, port) {
-  const A = await L.open(br, Q, OPTS);
+  const A = await L.open(br, Q, Object.assign({ init: L.CLOCK }, OPTS));
   await A.page.evaluate(async () => { await Online.register('Alice'); const q = Save.quick.last; q.cat = 'stock'; q.track = 'inter'; Game.startTT('inter', 'stock', 'stock:inter'); });
   const r = await L.sim(A.page, 150, { drawEvery: 0 });
   ok(!r.err && isFinite(r.best), 'contre-la-montre en pilote automatique (meilleur tour ' + (r.best || 0).toFixed(2) + ' s)');

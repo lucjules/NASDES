@@ -46,15 +46,21 @@ async function open(br, q, opts) {
   }
 }
 /* fait avancer la simulation de `sec` secondes par pas fixes (sans attendre l'affichage) ; dessine une image toutes les `drawEvery` étapes */
+/* horloge qui suit la simulation (opts.init: CLOCK) : sans elle, sim() fait avancer le jeu plus vite que le temps réel, et sur une machine lente
+   l'anti-triche du contre-la-montre a le temps de le voir (« jeu accéléré ») et n'envoie plus rien */
+const CLOCK = `(() => { const R = performance.now.bind(performance); let skew = 0, v = null; performance.now = () => (v != null ? v : R() + skew);
+  window.__horloge = { start() { v = R() + skew; }, step(dt) { v += dt * 1000; }, stop() { skew = v - R(); v = null; } }; })();`;
 async function sim(page, sec, opt) {
   opt = opt || {};
   return page.evaluate(([sec, dt, drawEvery, auto]) => {
     const G = window.NASDES.Game, AI = window.NASDES.AI || window.AI;
     if (auto && G.player && !G.player._autoOn) { G.player._autoOn = true; AI.make(G.player, G.rng, 0, false); G.player.ctrl = (c, d) => { if (!c.ai) AI.make(c, G.rng, c.pj.lat, false); return AI.control(c, d, G); }; G.playerCtrl = G.player.ctrl; }
-    const n = Math.round(sec / dt); let err = null;
+    const n = Math.round(sec / dt), K = window.__horloge; let err = null; if (K) K.start();
     for (let i = 0; i < n; i++) {
+      if (K) K.step(dt);
       try { if (!G.paused) G.update(dt); if (drawEvery && i % drawEvery === 0) G.render(); } catch (e) { err = String(e && e.stack || e).split('\n').slice(0, 4).join(' | '); break; }
     }
+    if (K) K.stop();
     const p = G.player, R = G.race;
     return { err, state: R.state, t: +R.t.toFixed(1), lap: p.lapNo, rank: p.rank, dist: Math.round(p.dist), laps: R.laps, finished: !!p.finished, best: p.bestLap, cars: G.cars.filter((c) => !c.absent).length, outs: G.cars.filter((c) => c.out && !c.absent).length };
   }, [sec, opt.dt || 1 / 60, opt.drawEvery == null ? 30 : opt.drawEvery, opt.auto !== false]);
@@ -70,4 +76,4 @@ async function shot(page, file) { await page.evaluate(() => window.NASDES.Game.r
 function close() { if (srv) srv.close(); srv = null; }
 /* machine qui ne dit rien de la vitesse du jeu : GitHub (pas de carte graphique, programmes graphiques longs à compiler), ou ralentie exprès */
 const lente = !!process.env.GITHUB_ACTIONS || +process.env.OVALIA_LENT > 1;
-module.exports = { lente, server, browser, open, sim, estimeSolo, frames, shot, close };
+module.exports = { lente, server, browser, open, sim, estimeSolo, frames, shot, close, CLOCK };
