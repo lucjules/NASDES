@@ -25,6 +25,7 @@ async function open(br, storage, vp) {
   await o.page.waitForTimeout(800);
   await o.page.evaluate(() => NASDES.Game.titleEnter());
   for (let i = 0; i < 40; i++) { if (await o.page.evaluate(() => { const l = document.getElementById('raceLoad'); return NASDES.Game.hubOpen && !NASDES.Game.storyOpen && (!l || !l.classList.contains('on')); })) break; await o.page.waitForTimeout(250); }
+  await o.page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity));          // panneau qui glisse à l'ouverture : les étiquettes glissent avec lui
   await o.page.evaluate(() => { const G = NASDES.Game; if (G.storyOpen) { G.storyOpen = false; document.getElementById('story').classList.remove('on'); } for (let i = 0; i < 6; i++) G.render(); });
   return o;
 }
@@ -33,13 +34,23 @@ const layout = (page) => page.evaluate(() => {
   const G = NASDES.Game; G.render();
   const tb = document.getElementById('hubTabs').getBoundingClientRect(), ft = document.querySelector('#hub .hubfoot').getBoundingClientRect();
   const sp = [...document.querySelectorAll('#oSpots .ospot')].map((e) => { const r = e.getBoundingClientRect(); return { id: e.dataset.os, x: r.left, y: r.top, w: r.width, h: r.height, vis: getComputedStyle(e).visibility !== 'hidden', hot: e.classList.contains('hot') }; });
-  return { tab: G.hubTab, cls: document.getElementById('hub').className, kind: Office.kind, sp, top: tb.bottom, bot: ft.top, W: innerWidth, H: innerHeight };
+  return { tab: G.hubTab, cls: document.getElementById('hub').className, kind: Office.kind, sp, top: tb.bottom, bot: Math.min(ft.top, (() => { const q = document.querySelector('#hub .ofside').getBoundingClientRect(); return q.width > innerWidth * 0.6 ? q.top : 1e9; })()), W: innerWidth, H: innerHeight };
+});
+/* tout un balancement de la caméra (36 s, l'horloge du jeu avancée à la main) : les étiquettes ne se touchent jamais et ne sautent pas */
+const sway = (page) => page.evaluate(() => {
+  const G = NASDES.Game, pn = performance.now; let off = 0, lap = {}, jump = 0; const last = {}; performance.now = () => pn.call(performance) + off;
+  for (let i = 0; i < 90; i++) {
+    off += 400; G.render();
+    const S = [...document.querySelectorAll('#oSpots .ospot')].filter((e) => getComputedStyle(e).visibility !== 'hidden').map((e) => { const r = e.getBoundingClientRect(); return { id: e.dataset.os, x: r.left, y: r.top, w: r.width, h: r.height }; });
+    for (const a of S) { const q = last[a.id]; if (q && Math.hypot(q.x - a.x, q.y - a.y) > 14) jump++; last[a.id] = a; for (const b of S) if (a.id < b.id && a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1) lap[a.id + '/' + b.id] = 1; }
+  }
+  performance.now = pn; return { lap: Object.keys(lap), jump };
 });
 function checkLayout(t, Lr) {
   const ids = Lr.sp.map((s) => s.id);
   ok(SPOTS.every((id) => ids.includes(id)), t + 'les ' + SPOTS.length + ' objets ont leur étiquette (' + ids.join(', ') + ')');
   const bad = Lr.sp.filter((s) => !s.vis || s.x < 0 || s.x + s.w > Lr.W || s.y < Lr.top - 1 || s.y + s.h > Lr.bot + 1);
-  ok(bad.length === 0, t + 'toutes visibles, dans la zone libre' + (bad.length ? ' : ' + bad.map((s) => s.id + '@' + Math.round(s.x) + ',' + Math.round(s.y)).join(' ') : ''));
+  ok(bad.length === 0, t + 'toutes visibles, dans la zone libre' + (bad.length ? ' : ' + bad.map((s) => s.id + '@' + Math.round(s.x) + ',' + Math.round(s.y)).join(' ') + ' (libre de ' + Math.round(Lr.top) + ' à ' + Math.round(Lr.bot) + ')' : ''));
   const ov = [];
   for (let i = 0; i < Lr.sp.length; i++) for (let j = 0; j < i; j++) { const a = Lr.sp[i], b = Lr.sp[j]; if (a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1) ov.push(a.id + '/' + b.id); }
   ok(ov.length === 0, t + 'aucune étiquette sur une autre' + (ov.length ? ' : ' + ov.join(' ') : ''));
@@ -90,10 +101,11 @@ const GO = { next: ['next'], msgs: ['msgs', 'inbox'], social: ['msgs', 'social']
     await ctx.close();
   }
   /* 2 · téléphone (en hauteur, en largeur) */
-  for (const vp of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+  for (const vp of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 667, height: 375 }]) {
     const { ctx, page, errs } = await open(br, save('stock'), vp), t = '[téléphone ' + vp.width + '×' + vp.height + '] ';
     checkLayout(t, await layout(page));
     await page.screenshot({ path: path.join(out, 'bureau-tel-' + vp.width + '.png') });
+    const sw = await sway(page); ok(!sw.lap.length && !sw.jump, t + 'caméra qui se balance : les étiquettes ne se touchent pas et ne sautent pas' + (sw.lap.length || sw.jump ? ' : ' + sw.lap.join(' ') + ' · ' + sw.jump + ' saut(s)' : ''));
     ok(errs.length === 0, t + 'aucune erreur de page');
     await ctx.close();
   }

@@ -2340,22 +2340,37 @@ vibreurs : aucune surface superposée) ; `secteurs-drs.js`, `temps-forts.js`, `t
 - **`tools/harness/statique.js`** : le jeu peut-il s'ouvrir ? Sans navigateur, en moins d'une seconde : syntaxe de chaque script et outil,
   marques de fusion oubliées, noms déclarés deux fois dans la portée commune, scripts que la page ou le service worker oublie, fichiers
   absents, version du cache. Essayé sur la fusion n° 38 : **32 défauts, dont les 26 scripts qui n'étaient plus chargés par la page**.
-- **`tools/harness/tout.js`** : tous les bancs qui rendent un verdict, en sept groupes (base, course, spectacle, affichage, carrière, image, en
-  ligne), avec temps limite, journal, captures et bilan. La même commande sert sur ta machine et sur GitHub.
+- **`tools/harness/tout.js`** : tous les bancs qui rendent un verdict, en huit groupes (base, course, spectacle, catégories, affichage, carrière,
+  image, en ligne), avec temps limite, journal, captures et bilan. La même commande sert sur ta machine et sur GitHub.
 - **`.github/workflows/bancs.yml`** : à chaque envoi, la vérification statique d'abord (si elle échoue, le reste ne part pas), puis un groupe par machine. Chaque
-  lundi, et à la demande, les bancs longs en plus (une heure de course, 160 courses, toutes les tricheries, les sept niveaux
+  lundi, et à la demande, les bancs longs en plus (une heure de course, 120 courses, toutes les tricheries, les sept niveaux
   graphiques). Le bilan s'affiche en bas de l'exécution, les captures et les journaux sont gardés 14 jours.
 - **Un banc relancé se voit** : un échec est rejoué une fois ; s'il passe alors, le bilan écrit « au 2e essai ».
+- **Ce qui n'est pas jugé se voit aussi** : les gels d'image (`podium.js`, il faut 25 images/s en course) et le temps réel en ligne (`synchro.js`,
+  5 images/s) ne veulent rien dire sur une machine trop lente ; le bilan écrit alors « NON JUGÉ » avec la mesure. Ils sont jugés ici.
+- `OVALIA_LENT=4` rejoue n'importe quel banc avec un processeur quatre fois plus lent : c'est ce que voit GitHub, sans attendre GitHub.
 
-**Après** : @@CI@@
+**Après** : tous les groupes passent ici, bancs longs compris. Sur GitHub, les deux premiers lancements ont servi à trouver ce qui dépendait de la
+vitesse de la machine (attentes fixes, chargements de 30 s) et trois vrais défauts du jeu, ci-dessous.
 
 **Trouvé en route** :
+- **L'arrivée bloquée derrière le flashback** (une fois sur deux au derby du banc `podium.js`) : quand la voiture du joueur est détruite, le flashback est proposé
+  avant l'abandon. Il s'ouvrait au milieu du pas de course ; si la course se terminait dans ce même pas (derby, temps limite), la
+  célébration et les résultats attendaient derrière l'écran « Voiture hors course », et au derby,
+  « Abandonner » affichait **« VICTOIRE ! 1er sur 18 »** au joueur dont la voiture venait d'être détruite. Il s'ouvre maintenant au début du pas suivant, et seulement si la course continue. Banc `flashback.js` (abandonner, reprendre, temps
+  limite, derby) : 4 échecs sur la version d'avant, 0 maintenant.
 - **La liste d'amis ne bougeait pas** pendant qu'on la regardait : un ami qui se connectait restait « hors ligne » jusqu'à ce qu'on
   rouvre l'écran. Elle se relit maintenant à chaque nouvelle du serveur (une fois par minute).
+- **Bureau de carrière sur petit téléphone** (vu parce que la police de GitHub est un peu plus large) : à 667 × 375 et 740 × 360, deux étiquettes se
+  chevauchaient en permanence et d'autres sautaient d'une place à l'autre avec le balancement de la caméra (107 et 184 sauts en 36 s). Chaque
+  étiquette prend maintenant la place libre la plus proche de son objet et la garde ; elle ne couvre plus la carte « Prochaine course ».
+  0 chevauchement et 0 saut sur six tailles d'écran ; le banc `bureau.js` balaie désormais tout un balancement.
 - `fiches.js` : 0 à corriger, 294 points conformes, 28 écarts assumés avec leur raison (par exemple, le Q1 · Q2 · Q3 en karting, là où la
   vraie série chronomètre par groupes).
 - `weekend.js` cherchait les boutons « Simuler » sur le mauvais onglet du QG (il s'ouvre sur le bureau en 3D depuis les finitions 7) et
   l'écrivait sans échouer. Il va sur le bon onglet, et l'absence d'un bouton est un échec.
+- `synchro.js` et `anti-triche.js` jugent le temps réel : ils mesurent d'abord les images par seconde et ne jugent que ce que la machine
+  permet (en ligne, le jeu rattrape 0,25 s par image : sous 5 images/s, aucune machine ne peut suivre).
 - `en-ligne.js`, `nav.js`, `patron-ui.js`, `contexte.js` et `son.js` dépendaient de la vitesse de la machine (attentes fixes). Ils attendent
   maintenant l'état voulu, ou un nombre d'images du jeu.
 - `recit.js` et `patron.js` partagent l'estimation des tours en solo (`lib.js`, `estimeSolo`) : le premier passe de plus de 10 min à 5 min 36 s.

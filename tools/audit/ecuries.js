@@ -152,6 +152,7 @@ const KEY = 'ovalia.save.v3', SAVE0 = { [KEY]: JSON.stringify({ v: 3, meta: { tu
   ok(Gs.mailMate || !Gs.teams.length, 'G. changement d\'écurie : message « Ton coéquipier » (' + Gs.teams.join(', ') + ')');
 
   /* H. interface (une page par langue, carrière neuve) */
+  await page.context().close();          // la première page dessine encore l'accueil : elle ralentit les suivantes
   for (const lang of ['fr', 'en']) {
     const o = await L.open(br, '', { storage: SAVE0, locale: lang === 'en' ? 'en-US' : 'fr-FR', viewport: { width: 1280, height: 800 } });
     const H = await o.page.evaluate(() => {

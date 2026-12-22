@@ -289,15 +289,30 @@ const Office = (() => {
   function html(G) { return '<div class="ofc"><div class="ofside">' + sideHtml(G) + '</div><div class="ospots" id="oSpots">' + spotsHtml(G) + '</div></div>'; }
   /* place les étiquettes sur les objets (après le dessin de la pièce), puis écarte celles qui se chevauchent (la plus haute monte) */
   const _v = new THREE.Vector3();
+  let sizeK = '', tight = false, OFF = null;          // tight : les étiquettes ne tiennent pas au-dessus de leurs objets à cette taille d'écran
+  /* écran bas (téléphone couché) : de la plus basse à la plus haute, chaque étiquette prend la place libre la plus proche de son objet, puis garde
+     l'écart choisi tant qu'il reste libre (sinon elles sautilleraient avec le balancement de la caméra) */
+  function pack(L, top, bot) {
+    if (!OFF) { OFF = []; for (let x = -200; x <= 200; x += 8) for (let y = -126; y <= 126; y += 6) OFF.push([x, y, Math.abs(x) + 1.3 * Math.abs(y)]); OFF.sort((a, b) => a[2] - b[2]); }
+    const P = [];
+    for (const o of L) {
+      if (!o.vis) continue;
+      const w = o.el._w, h = o.el._h, by = clamp(o.ay, top + h, Math.max(top + h, bot));
+      const free = (x, y) => x - w / 2 >= 6 && x + w / 2 <= innerWidth - 6 && y - h >= top && y <= bot && !P.some((p) => Math.abs(x - p.x) < (w + p.el._w) / 2 + 4 && y - h < p.y + 3 && p.y - p.el._h < y + 3);
+      const k = o.el._o, f = k && free(o.x + k[0], by + k[1]) ? k : OFF.find((d) => free(o.x + d[0], by + d[1])) || [0, 0, 0];
+      o.el._o = f; o.x += f[0]; o.y = by + f[1]; o.y0 = !f[0] && !o.edge && o.y <= o.ay ? o.ay : o.y; P.push(o);          // écartée sur le côté : pas de trait
+    }
+  }
   function placeSpots(G) {
     const box = document.getElementById('oSpots'); if (!box) return; spotsEl = box;
-    const r = G.renderer.domElement.getBoundingClientRect(), L = [];
+    const r = G.renderer.domElement.getBoundingClientRect(), L = [], sk = innerWidth + 'x' + innerHeight + (document.fonts ? document.fonts.status : '');
+    if (sk !== sizeK) { sizeK = sk; tight = false; for (const el of box.children) { el._w = 0; el._o = null; } }          // téléphone tourné, police arrivée : tailles à reprendre
     for (const el of box.children) {
       const id = el.dataset.os, a = A[id]; if (!a) continue;
       _v.copy(a).project(cam);
       if (!el._w) { el._w = el.offsetWidth || 90; el._h = el.offsetHeight || 28; }
       const y0 = r.top + ((1 - _v.y) / 2) * r.height, x0 = r.left + ((_v.x + 1) / 2) * r.width, x = clamp(x0, el._w / 2 + 6, innerWidth - el._w / 2 - 6);
-      L.push({ el, id, x, y: y0, y0, edge: Math.abs(x - x0) > 2, vis: _v.z < 1 && Math.abs(_v.x) < 2.5 });          // un objet un peu hors champ (écran étroit) garde son étiquette, ramenée au bord
+      L.push({ el, id, x, y: y0, y0, ay: y0, edge: Math.abs(x - x0) > 2, vis: _v.z < 1 && Math.abs(_v.x) < 2.5 });          // un objet un peu hors champ (écran étroit) garde son étiquette, ramenée au bord
     }
     L.sort((a, b) => b.y - a.y);
     for (let it = 0; it < 4; it++) for (let i = 0; i < L.length; i++) for (let j = 0; j < i; j++) {
@@ -305,24 +320,15 @@ const Office = (() => {
       if (ox > 0 && oy > 0) a.y = b.y - (a.el._h + b.el._h) / 2 - 3;          // a est plus haute (ou au même niveau) : elle monte au-dessus de b
     }
     /* dans la zone libre : sous les onglets, au-dessus des boutons du bas, dans la largeur de l'écran */
-    const tb = document.getElementById('hubTabs'), ft = document.querySelector('#hub .hubfoot'), top = tb ? tb.getBoundingClientRect().bottom + 6 : 0, bot = ft ? ft.getBoundingClientRect().top - 4 : innerHeight;
+    const tb = document.getElementById('hubTabs'), ft = document.querySelector('#hub .hubfoot'), top = tb ? tb.getBoundingClientRect().bottom + 6 : 0; let bot = ft ? ft.getBoundingClientRect().top - 4 : innerHeight;
+    { const sd = document.querySelector('#hub .ofside'), q = sd && sd.getBoundingClientRect(); if (q && q.width > innerWidth * 0.6 && q.top - 4 - top > 74) bot = Math.min(bot, q.top - 4); }          // écran étroit : les cartes de la saison sont en bas, on ne les couvre pas
     for (const o of L) {
       const cy = clamp(o.y, top + o.el._h, Math.max(top + o.el._h, bot)), moved = o.edge || cy > o.y + 2;
       o.y = cy; if (moved) o.y0 = o.y;          // ramenée au bord : pas de trait
     }
-    /* écran bas (téléphone couché) : des étiquettes coincées contre les onglets se chevauchent encore — elles s'écartent sur le côté, puis vers le bas */
-    const lap = (a, b) => (a.el._w + b.el._w) / 2 + 4 - Math.abs(a.x - b.x) > 0 && (a.el._h + b.el._h) / 2 + 3 - Math.abs(a.y - b.y) > 0;
-    for (let it = 0; it < 8; it++) {
-      let any = false;
-      for (let i = 0; i < L.length; i++) for (let j = 0; j < i; j++) {
-        const a = L[i], b = L[j]; if (!a.vis || !b.vis || !lap(a, b)) continue; any = true;
-        const need = (a.el._w + b.el._w) / 2 + 4 - Math.abs(a.x - b.x), s = a.x < b.x || (a.x === b.x && i < j) ? -1 : 1;
-        a.x = clamp(a.x + s * need / 2, a.el._w / 2 + 6, innerWidth - a.el._w / 2 - 6); b.x = clamp(b.x - s * need / 2, b.el._w / 2 + 6, innerWidth - b.el._w / 2 - 6);
-        if (lap(a, b)) { const lo = a.y >= b.y ? a : b, hi = lo === a ? b : a; lo.y = Math.min(Math.max(top + lo.el._h, bot), hi.y + (a.el._h + b.el._h) / 2 + 3); }
-        a.y0 = a.y; b.y0 = b.y;
-      }
-      if (!any) break;
-    }
+    /* des étiquettes coincées contre les onglets se chevauchent encore : placement serré, gardé tant que l'écran ne change pas de taille */
+    const lap = (a, b) => a.vis && b.vis && (a.el._w + b.el._w) / 2 + 4 - Math.abs(a.x - b.x) > 0 && a.y - a.el._h < b.y + 3 && b.y - b.el._h < a.y + 3;
+    if (tight || L.some((a, i) => L.some((b, j) => j < i && lap(a, b)))) { tight = true; pack(L, top, bot); }
     for (const o of L) {
       const x = Math.round(o.x), y = Math.round(o.y), st = Math.round(8 + o.y0 - o.y), k = x + ',' + y + ',' + st + ',' + o.vis;
       if (posC[o.id] === k && o.el.dataset.k === k) continue; posC[o.id] = k; o.el.dataset.k = k;

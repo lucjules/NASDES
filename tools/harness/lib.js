@@ -23,6 +23,7 @@ async function open(br, q, opts) {
      n'est pas une erreur du jeu (le menu Multijoueur écoute les salons publics en direct) */
   const offline = (t) => /^WebSocket connection to 'wss:\/\/[a-z0-9]+\.supabase\.co\/realtime\//.test(t) && /failed/.test(t);
   page.on('console', (m) => { if (m.type() === 'error' && !offline(m.text())) errs.push('console: ' + m.text().slice(0, 300)); });
+  if (+process.env.OVALIA_LENT > 1) await (await ctx.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: +process.env.OVALIA_LENT });          // OVALIA_LENT=3 : rejouer ici ce que voit une machine trois fois plus lente (GitHub)
   await page.goto('http://127.0.0.1:' + p + '/index.html' + (q ? '?' + q : ''), { waitUntil: 'load', timeout: opts.timeout || 90000 });          // R15 : opts.timeout (le niveau Hyper Max charge lentement en rendu logiciel)
   await page.waitForFunction(() => window.NASDES && window.NASDES.Game && window.NASDES.Game.cars && window.NASDES.Game.cars.length > 0, null, { timeout: 120000 });
   return { ctx, page, errs };

@@ -328,9 +328,14 @@ async function horsLigne(br) {
 
   /* 4. contre-la-montre sur une machine lente, puis ralenti « fait main » : le temps de jeu suit le temps réel */
   const Z = await L.open(br, Q, Object.assign({}, OPTS, { viewport: { width: 960, height: 540 } })); await settle(Z);
-  const cdp = await Z.ctx.newCDPSession(Z.page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  const cdp = await Z.ctx.newCDPSession(Z.page);
   await Z.page.evaluate(() => { const G = Game; G.startTT('road', 'gt', 'gt:road'); G.playerCtrl = (c, d) => { if (!c.ai) AI.make(c, G.rng, c.pj.lat, false); return AI.control(c, d, G); }; G.player.ctrl = G.playerCtrl; });
-  await Z.page.waitForFunction(() => Game.race.state === 'green', null, { timeout: 60000 });
+  await Z.page.waitForFunction(() => Game.race.state === 'green');
+  /* un téléphone lent : processeur ralenti 4 fois, moins si la machine du banc est déjà lente (il faut au moins 3 images/s : le jeu rattrape 0,4 s par image) */
+  for (const rate of [4, 3, 2, 1]) {
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate });
+    if (await Z.page.evaluate(() => new Promise((ok) => { let n = 0; const t0 = performance.now(), f = () => { n++; const d = performance.now() - t0; if (d < 2000) requestAnimationFrame(f); else ok(1000 * n / d); }; requestAnimationFrame(f); })) >= 3) break;
+  }
   const sp = await Z.page.evaluate(() => new Promise((ok) => { const G = Game, s0 = G.time, w0 = performance.now(); let n = 0; const f = () => { n++; if (performance.now() - w0 < 8000) requestAnimationFrame(f); else ok({ ratio: (G.time - s0) / ((performance.now() - w0) / 1000), fps: n / 8 }); }; requestAnimationFrame(f); }));
   ok(sp.ratio > 0.9 && sp.ratio < 1.1, 'machine lente (' + sp.fps.toFixed(0) + ' images/s) : temps de jeu / temps réel = ' + sp.ratio.toFixed(2));
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });

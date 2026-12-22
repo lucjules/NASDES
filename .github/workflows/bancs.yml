@@ -43,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false          # un groupe en échec n'arrête pas les autres : on voit tout d'un coup
       matrix:
-        groupe: [base, course, spectacle, affichage, carriere, image, enligne]
+        groupe: [base, course, spectacle, categories, affichage, carriere, image, enligne]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

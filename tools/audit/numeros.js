@@ -11,10 +11,11 @@
    On veut : pour chaque numéro qui se voit sous au moins un angle, au moins 90 % visible sous son meilleur angle ; et au moins deux
    numéros lisibles par voiture (un de chaque côté ou un sur le dessus). Les pièces rapportées (logos, autocollants de la livrée) sont
    comptées comme la carrosserie : un autocollant posé sur le numéro le cache.
-   Usage : node tools/audit/numeros.js [--only=gp,stock] [--shots=dossier (images A des angles retenus)] [--root=chemin du jeu] */
+   Usage : node tools/audit/numeros.js [--only=gp,stock] [--shots=dossier (images A des angles retenus)] [--root=chemin du jeu] [--part=1/2] */
 const path = require('path'), fs = require('fs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const root = path.resolve(arg('root', path.join(__dirname, '../..'))), L = require(path.join(root, 'tools/harness/lib.js'));
+const [PI, PN] = arg('part', '1/1').split('/').map(Number);          // --part=2/3 : le deuxième tiers de la liste (plusieurs machines ou plusieurs processus)
 const only = arg('only', '').split(',').filter(Boolean), shots = arg('shots', '');
 const W = 768, MINPX = 60, NEED = 0.9;
 (async () => {
@@ -25,7 +26,7 @@ const W = 768, MINPX = 60, NEED = 0.9;
   const done = new Set(), rows = []; let fails = 0;
   console.log('Part visible de chaque numéro sous son meilleur angle : livrée de série / livrée la plus chargée (seuil ' + NEED * 100 + ' %)');
   for (const [disc, body, track] of kinds) {
-    if (done.has(body) || (only.length && !only.includes(body) && !only.includes(disc))) continue; done.add(body);
+    if (done.has(body) || (only.length && !only.includes(body) && !only.includes(disc))) continue; done.add(body); if ((done.size - 1) % PN !== PI - 1) continue;
     const r = await page.evaluate(([disc, track, W, MINPX, wantShots]) => {
       const G = NASDES.Game; G.raceDiscId = disc; G.trackOverride = track; G.startRace(3);
       const p = G.player; p.setNumber ? p.setNumber(88) : 0;

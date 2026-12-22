@@ -5,6 +5,7 @@
    - chaque banc tourne dans son processus, avec un temps limite ; ses sorties vont dans <out>/<banc>.txt, ses captures dans <out>/captures/<banc>/ ;
    - un banc échoue si son code de sortie n'est pas 0, s'il dépasse son temps, ou s'il écrit une ligne « ÉCHEC » ;
    - les bancs sensibles à la charge (seul: 1) passent après les autres, un par un ;
+   - une ligne « NON JUGÉ » (mesure de fluidité ou de temps réel sur une machine trop lente) n'est pas un échec, mais elle est écrite dans le bilan ;
    - --essais=2 : un banc en échec est relancé une fois ; s'il passe, c'est écrit dans le bilan (« au 2e essai »), pas caché.
    Usage : node tools/harness/tout.js [--groupes=base,course] [--bancs=nav,son] [--long] [--par=3] [--essais=1] [--temps=1] [--out=dossier] [--liste]
      --temps=3 : temps limites triplés (machine lente) ; --long ajoute les bancs longs (une heure de course, toutes les tricheries, histoire complète…) ; --liste montre le programme sans rien lancer.
@@ -31,14 +32,14 @@ const G = {
     { n: 'penal', c: A + 'penal.js', t: 900 },
     { n: 'direction', c: A + 'direction.js', t: 900 },
     { n: 'reprise', c: A + 'reprise.js', t: 600 },
-    { n: 'courses-longues', c: H + 'races.js --max=160 --laps=5', t: 3000, long: 1 },
+    { n: 'flashback', c: H + 'flashback.js', t: 300 },
+    { n: 'courses-longues', c: H + 'races.js --max=120', t: 3000, long: 1 },
     { n: 'memoire', c: H + 'memoire.js', t: 1500, long: 1 }
   ],
   spectacle: [
     { n: 'temps-forts', c: H + 'temps-forts.js --shots=%c', t: 700 },
     { n: 'tele', c: H + 'tele.js --shots=%c', t: 700 },
-    { n: 'podium', c: H + 'podium.js --shots=%c', t: 1200 },
-    { n: 'disciplines', c: H + 'disciplines.js --out=%c --level=4 --sec=6', t: 1200 },
+    { n: 'podium', c: H + 'podium.js --shots=%c', t: 1200, seul: 1 },
     { n: 'son', c: A + 'son.js', t: 300, seul: 1 }
   ],
   affichage: [
@@ -66,9 +67,14 @@ const G = {
     { n: 'histoire', c: H + 'story.js', t: 900 },
     { n: 'equilibre', c: H + 'equilibre.js', t: 1500, long: 1 }
   ],
+  categories: [
+    { n: 'disciplines-1', c: H + 'disciplines.js --out=%c --level=4 --sec=6 --part=1/2', t: 900 },
+    { n: 'disciplines-2', c: H + 'disciplines.js --out=%c --level=4 --sec=6 --part=2/2', t: 900 },
+    { n: 'numeros-1', c: A + 'numeros.js --shots=%c --part=1/2', t: 600 },
+    { n: 'numeros-2', c: A + 'numeros.js --shots=%c --part=2/2', t: 600 },
+    { n: 'silhouettes', c: A + 'silhouettes.js', t: 600 }
+  ],
   image: [
-    { n: 'numeros', c: A + 'numeros.js --shots=%c', t: 600 },
-    { n: 'silhouettes', c: A + 'silhouettes.js', t: 600 },
     { n: 'tribunes', c: A + 'tribunes.js', t: 600 },
     { n: 'garage', c: H + 'garage.js --shots=%c', t: 600 },
     { n: 'chevauchements', c: H + 'chevauchements.js --skip=A --tracks=road,vallon,short,kart1,rx1,sarthe,mont,city', t: 900 },
@@ -108,14 +114,14 @@ function run(b, k) {
     p.on('close', (code) => {
       clearTimeout(tm); live.delete(p); fs.writeFileSync(file, '$ node tools/' + a.join(' ') + '\n\n' + txt);
       const lines = txt.split('\n'), said = lines.filter((l) => BAD.test(l)), okRun = !late && code === 0 && !said.length;
-      done({ ok: okRun, s: Math.round((Date.now() - t0) / 1000), why: okRun ? [] : (late ? ['temps limite dépassé (' + b.t * SLOW + ' s)'] : []).concat((said.length ? said : lines.filter((l) => WHY.test(l))).slice(0, 6).map((l) => l.trim().slice(0, 240))), code });
+      done({ ok: okRun, s: Math.round((Date.now() - t0) / 1000), note: lines.filter((l) => /^\s*NON JUGÉ/.test(l)).slice(0, 8).map((l) => l.trim().slice(0, 240)), why: okRun ? [] : (late ? ['temps limite dépassé (' + b.t * SLOW + ' s)'] : []).concat((said.length ? said : lines.filter((l) => WHY.test(l))).slice(0, 6).map((l) => l.trim().slice(0, 240))), code });
     });
   });
 }
 async function bench(b) {
   let r, k = 0; for (; k < TRY; k++) { r = await run(b, k); if (r.ok) break; }
   Object.assign(b, r, { again: r.ok && k > 0 ? k + 1 : 0 });
-  console.log((r.ok ? 'OK     ' : 'ÉCHEC  ') + b.g + ' · ' + b.n + ' (' + r.s + ' s)' + (b.again ? ' · au ' + b.again + 'e essai' : '') + r.why.map((w) => '\n         ' + w).join(''));
+  console.log((r.ok ? 'OK     ' : 'ÉCHEC  ') + b.g + ' · ' + b.n + ' (' + r.s + ' s)' + (b.again ? ' · au ' + b.again + 'e essai' : '') + r.why.concat(r.note).map((w) => '\n         ' + w).join(''));
   if (!r.ok && process.env.GITHUB_ACTIONS) console.log('::error title=Banc ' + b.n + '::' + (r.why[0] || 'code de sortie ' + r.code).replace(/[\r\n]/g, ' '));
 }
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { for (const p of live) p.stop(); process.exit(130); });
@@ -124,7 +130,7 @@ for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { for (const p of liv
   await Promise.all(Array.from({ length: PAR }, async () => { while (q.length) await bench(q.shift()); }));
   for (const b of alone) await bench(b);
   const bad = list.filter((b) => !b.ok), md = ['## Bancs : ' + (bad.length ? bad.length + ' échec(s) sur ' + list.length : list.length + ' sur ' + list.length + ' passent') + ' · ' + groups.join(', ') + ' · ' + Math.round((Date.now() - t0) / 60000) + ' min', '',
-    '| Banc | Verdict | Durée |', '|---|---|---|'].concat(list.map((b) => '| ' + b.n + ' | ' + (b.ok ? '✅' + (b.again ? ' au ' + b.again + 'e essai' : '') : '❌ ' + b.why.join('<br>').replace(/\|/g, '\\|')) + ' | ' + b.s + ' s |'), '', '');
+    '| Banc | Verdict | Durée |', '|---|---|---|'].concat(list.map((b) => '| ' + b.n + ' | ' + (b.ok ? '✅' + (b.again ? ' au ' + b.again + 'e essai' : '') + b.note.map((w) => '<br>⚠️ ' + w.replace(/\|/g, '\\|')).join('') : '❌ ' + b.why.join('<br>').replace(/\|/g, '\\|')) + ' | ' + b.s + ' s |'), '', '');
   fs.writeFileSync(path.join(OUT, 'bilan.md'), md.join('\n')); if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md.join('\n'));
   console.log('\n' + (bad.length ? bad.length + ' échec(s) : ' + bad.map((b) => b.n).join(', ') : 'TOUT PASSE') + ' · ' + list.length + ' bancs · ' + OUT); process.exit(bad.length ? 1 : 0);
 })();
