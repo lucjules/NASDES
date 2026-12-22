@@ -5,12 +5,14 @@ Rien à installer de plus dans l'environnement de développement : `require('pla
 Les outils servent le dossier du jeu sur `127.0.0.1` (port libre) avec `serve.js`, bloquent le service worker, injectent une
 sauvegarde au besoin, et relèvent toutes les erreurs JavaScript de la page.
 
+**Pendant le travail** : `node tools/harness/tout.js --modifies` (seulement les bancs des fichiers changés ; GitHub lance tout).
+
 **Tout lancer** : `node tools/harness/tout.js` (par groupes, avec un bilan ; `--liste` montre le programme). GitHub fait la même chose à
 chaque envoi (`.github/workflows/bancs.yml`) : onglet Actions du dépôt, « Bancs », puis le bilan et les captures en bas de la page.
 
 | Outil | Ce qu'il fait | Exemple |
 |---|---|---|
-| `tout.js` | audit 8 (lot I) : tous les bancs qui rendent un verdict, en neuf groupes, avec temps limite, journaux, captures et bilan ; les bancs sensibles à la charge passent seuls ; `--long` ajoute les bancs longs | `node tools/harness/tout.js --groupes=base,course --par=3` |
+| `tout.js` | audit 8 (lot I) : tous les bancs qui rendent un verdict, répartis sur 18 machines GitHub (`--tranche`), ou limités aux fichiers changés (`--modifies`), avec temps limite, journaux, captures et bilan ; les bancs sensibles à la charge passent seuls ; `--long` ajoute les bancs longs | `node tools/harness/tout.js --groupes=base,course --par=3` |
 | `statique.js` | audit 8 (lot I) : le jeu peut-il s'ouvrir ? sans navigateur, en moins d'une seconde : syntaxe, marques de fusion, noms globaux en double, scripts oubliés par `index.html` ou `sw.js`, version du cache | `node tools/harness/statique.js` |
 | `lib.js` | briques communes : `server()`, `browser()`, `open(br, query, {storage, w, h, touch, lang})`, `sim(page, s, {auto})` (simulation à pas fixe, ≈ 18 × plus vite que le temps réel, pilote automatique), `shot()` | — |
 | `shots.js` | captures par circuit et par niveau graphique, avec triangles, appels de dessin, géométries et textures (`renderer.info`) dans `stats.json` | `node tools/harness/shots.js --out=/tmp/c --tracks=short:stock,kart1:kart --levels=1,4,6 --sec=8` |
