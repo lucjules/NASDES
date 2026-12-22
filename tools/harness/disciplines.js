@@ -3,9 +3,10 @@
 /* Captures des 22 disciplines (refonte R16, audit final) : pour chacune, une course sur son premier circuit (graine 3), quelques
    secondes en pilote automatique, puis deux images : la vue de course, avec l'affichage, et un gros plan de la voiture du joueur
    en mode photo. Relève les erreurs de la page, l'état de la course, la place et le nombre de voitures.
-   Usage : node tools/harness/disciplines.js --out=dossier [--level=4] [--sec=10] [--lang=fr|en] [--only=gp,stock] */
+   Usage : node tools/harness/disciplines.js --out=dossier [--level=4] [--sec=10] [--lang=fr|en] [--only=gp,stock] [--part=1/2] */
 const L = require('./lib.js'), fs = require('fs'), path = require('path');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
+const [PI, PN] = arg('part', '1/1').split('/').map(Number);          // --part=2/3 : le deuxième tiers de la liste (plusieurs machines ou plusieurs processus)
 const out = arg('out', 'disciplines-out'), lv = +arg('level', 4), sec = +arg('sec', 10), lang = arg('lang', 'fr'), only = arg('only', '').split(',').filter(Boolean);
 (async () => {
   fs.mkdirSync(out, { recursive: true });
@@ -14,7 +15,7 @@ const out = arg('out', 'disciplines-out'), lv = +arg('level', 4), sec = +arg('se
   let o = await L.open(br, 'menu=0&fixedres=1&seed=3', opts);
   const list = await o.page.evaluate(() => DISCIPLINES.map((d) => ({ id: d.id, name: T(d.name), track: d.tracks[0] })));
   await o.ctx.close();
-  for (const D of list) {
+  for (const D of list.filter((d, i) => i % PN === PI - 1)) {
     if (only.length && !only.includes(D.id)) continue;
     o = await L.open(br, 'menu=0&fixedres=1&seed=3', opts);
     const { page, errs } = o;

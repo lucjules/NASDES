@@ -62,7 +62,7 @@ const Flashback = (() => {
   const G = Game;
   const EVERY = 0.25, KEEP = 15, LIMITS = [0, 1, 3, 5, 10, Infinity];
   const LABELS = ['Désactivés', '1 par course', '3 par course', '5 par course', '10 par course', 'Illimités'];
-  let ring = [], acc = 0, used = 0, on = false, F = null, stopSet = new Set(), el = null, btn = null, pbtn = null, holdDir = 0, auto = 0;
+  let ring = [], acc = 0, used = 0, on = false, F = null, stopSet = new Set(), el = null, btn = null, pbtn = null, holdDir = 0, auto = 0, dueOut = false;
 
   /* ---------- ce qui est copié ---------- */
   const NOKEY = (list) => { const o = Object.create(null); for (const k of list) o[k] = 1; return o; };
@@ -142,7 +142,7 @@ const Flashback = (() => {
     while (ring.length > 2 && ring[ring.length - 1].t - ring[0].t > KEEP) ring.shift();
     sync();
   }
-  function reset() { if (on) close(false); ring = []; acc = EVERY; used = 0; buildStops(); sync(); }
+  function reset() { if (on) close(false); dueOut = false; ring = []; acc = EVERY; used = 0; buildStops(); sync(); }
 
   /* ---------- l'écran du flashback ---------- */
   const fmt = (s) => (s < 0 ? '−' : '') + Math.abs(s).toFixed(1).replace('.', I18N.lang === 'en' ? '.' : ',') + ' s';
@@ -228,10 +228,17 @@ const Flashback = (() => {
     if (f && f.out && cancel !== false) G.onPlayerOut();          // voiture hors course, pas de flashback : abandon, comme avant
   }
   /* voiture hors course (Game.updateCaution) : comme dans les jeux de F1, le flashback est proposé avant l'abandon */
+  /* demandé pendant le pas de course, ouvert au début du suivant (openDue, Game.update) : ouvert au milieu, la fin du pas (règles, temps limite,
+     fin du derby) tournait par-dessus, et la course se terminait derrière l'écran du flashback */
   function offerOut() {
     if (on || why() || G.paused) return false;
-    if (!open()) return false;
-    F.out = true; el.classList.add('out'); $('fbNo').textContent = T('ABANDONNER'); help(); draw(true); return true;
+    dueOut = true; return true;
+  }
+  function openDue() {
+    if (!dueOut) return; dueOut = false;
+    if (G.race.state !== 'green' || !G.player.out) return;          // la course s'est terminée dans ce même pas (derby, temps limite) : rien à proposer
+    if (!open()) { G.onPlayerOut(); return; }
+    F.out = true; el.classList.add('out'); $('fbNo').textContent = T('ABANDONNER'); help(); draw(true);
   }
   function resume() {
     if (!on || !F) return; const k = cpAt(F.t), cp = F.list[k], back = cp.t - F.now;
@@ -315,7 +322,7 @@ const Flashback = (() => {
     e.stopPropagation();
   }, true);
 
-  return { record, reset, open, close, resume, frame, sync, mount, why, take, restore, offerOut, LABELS, LIMITS,
+  return { record, reset, open, close, resume, frame, sync, mount, why, take, restore, offerOut, openDue, LABELS, LIMITS,
     get on() { return on; }, get used() { return used; }, get left() { return left(); }, get ring() { return ring; }, get F() { return F; } };
 })();
 

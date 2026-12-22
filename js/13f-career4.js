@@ -90,7 +90,7 @@ const Career4 = (() => {
   /* ---------- marché des transferts : les meilleurs pilotes des petites écuries partent vers les grosses ---------- */
   function plan(c, salt) {
     const rng = mulberry32((c.seed ^ (c.season * 4241 + salt)) | 0), tOf = (id) => Meta.teamOf(id, c), used = new Set(), moves = [];
-    const lock = new Set(); if (c.owner && c.owner.mate) lock.add(c.owner.mate);
+    const lock = new Set(); if (c.owner && c.owner.mate) lock.add(c.owner.mate); if (Patron.on(c)) lock.add(Meta.mateOf(c));          // audit 8 (lot G) : le coéquipier du patron a un contrat avec lui
     const val = (id) => { const d = c.drivers[id]; return d.skill * 0.8 + Math.min(0.2, d.wins * 0.01 + d.titles * 0.04) - Math.max(0, d.age - 34) * 0.012 + (rng() - 0.5) * 0.04; };
     const ids = []; for (let id = 1; id < NC; id++) if (c.drivers[id] && !lock.has(id)) ids.push(id);
     const v = {}; for (const id of ids) v[id] = val(id);

@@ -58,7 +58,7 @@ const Concept = (() => {
     if (seed) { const r = mulberry32(((seed ^ 0x5a17c0de) + b * 0x9e3779b9) >>> 0 || 1); for (let i = p.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = p[i]; p[i] = p[j]; p[j] = t; } }
     cache.set(key, p); return p;
   }
-  const forTeam = (ti, seed) => (ti >= 0 && Meta.team(ti) ? perm(seed, Math.floor(ti / CONCEPTS.length))[ti % CONCEPTS.length] : -1);
+  const forTeam = (ti, seed) => (ti >= 0 && Meta.team(ti) ? Meta.team(ti).cpt >= 0 ? Meta.team(ti).cpt /* audit 8 (lot G) : la voiture que le patron a choisie */ : perm(seed, Math.floor(ti / CONCEPTS.length))[ti % CONCEPTS.length] : -1);
   function steps(ci) {
     const s = { v: 0, hs: 0, ls: 0, tr: 0 }, C = CONCEPTS[ci]; if (!C) return s;
     for (const k of C.p) s[k] += UP; s[C.m] += DOWN; return s;

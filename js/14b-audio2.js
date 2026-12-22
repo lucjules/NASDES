@@ -56,22 +56,29 @@ const FxSound = {
     const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseOf(ctx); f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 0.6;
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32, t + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4); s.loop = true; s.connect(f); f.connect(g); g.connect(dest); s.start(t, 0, 2.5);
   },
+  airhorn(ctx, dest, t, v, pan) {          // corne de supporter : deux notes voisines qui battent
+    const g = ctx.createGain(), f = ctx.createBiquadFilter(), D = 0.35 + Math.random() * 0.6; f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 0.7; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.04); g.gain.setValueAtTime(v, t + D); g.gain.linearRampToValueAtTime(0.0001, t + D + 0.08);
+    for (const h of [373, 466]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(h * 0.96, t); o.frequency.linearRampToValueAtTime(h, t + 0.06); o.connect(f); o.start(t); o.stop(t + D + 0.1); }
+    f.connect(g); if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = clamp(pan || 0, -1, 1); g.connect(p); p.connect(dest); } else g.connect(dest);
+  },
   radioClick(ctx, dest, t) { Synth.burst(ctx, dest, t, 0.14, 'bandpass', 1800, 1.6, 0.18); Synth.note(ctx, dest, t + 0.02, 1320, 0.07, 'sine', 0.1, 4000); Synth.note(ctx, dest, t + 0.09, 990, 0.06, 'sine', 0.07, 4000); }
 };
 
-/* ---------- sons continus : vent, pluie, foule, harmoniques du moteur, doublures ---------- */
+/* ---------- sons continus : vent, pluie, foule, doublures ----------
+   audit 8 (lot H) : la couche « gargouillis de V8 » qui s'ajoutait à toutes les catégories, même l'électrique, est partie (14c-moteurs.js) */
 const Sfx = (() => {
-  let A = null, wind = null, crowd = null, rain = null, harm = null, swell = 0, pitStage = '';
+  let A = null, wind = null, crowd = null, rain = null, hornT = 12, swell = 0, pitStage = '';
   const side = new Map(); let nWh = 0, whT = 0; const stat = { whoosh: 0, crunch: 0, gun: 0, cheer: 0, click: 0 };
   function init() {
     A = Sound.api(); if (!A) return false;
     const { ctx } = A, master = A.fx;
     const mk = (type, f, q) => { const s = ctx.createBufferSource(); s.buffer = noiseOf(ctx); s.loop = true; const ff = ctx.createBiquadFilter(); ff.type = type; ff.frequency.value = f; ff.Q.value = q; const g = ctx.createGain(); g.gain.value = 0; s.connect(ff); ff.connect(g); g.connect(master); s.start(); return { f: ff, g }; };
     wind = mk('highpass', 900, 0.5); crowd = mk('bandpass', 520, 0.8); rain = mk('highpass', 3200, 0.6);
-    const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), am = ctx.createGain(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
-    o.type = 'triangle'; f.type = 'lowpass'; f.frequency.value = 1000; am.gain.value = 0.5; g.gain.value = 0; lfo.frequency.value = 14; lg.gain.value = 0.5;      // modulation d'amplitude : « gargouillis » de V8
-    lfo.connect(lg); lg.connect(am.gain); o.connect(f); f.connect(am); am.connect(g); g.connect(A.eng); o.start(); lfo.start(); harm = { o, g, lfo };
     return true;
+  }
+  /* proximité du public (0 à 1) à l'abscisse s : tribunes de Track.stands, selon leur nombre de rangs, qui s'estompe sur 70 m */
+  function crowdNear(s) {
+    let b = 0; for (const z of Track.stands || []) { const L = z[1] - z[0], u = Track.wrap(s - z[0]), d = u <= L ? 0 : Math.min(u - L, Track.total - u); b = Math.max(b, Math.min(1, z[2] / 9) * Math.exp(-d / 70)); } return b;
   }
   const at = (n, v, tc) => n.setTargetAtTime(v, A.ctx.currentTime, tc);
   function update(G, dt) {
@@ -81,9 +88,9 @@ const Sfx = (() => {
     at(wind.g.gain, run ? Math.pow(clamp(v / 85, 0, 1), 2) * (cock ? 0.12 : 0.07) : 0, 0.2); at(wind.f.frequency, 700 + v * 14, 0.2);
     at(rain.g.gain, Weather.rain * (cock ? 0.09 : 0.055), 0.4);
     swell *= Math.exp(-dt / 2.4);
-    at(crowd.g.gain, R.state === 'menu' ? 0 : 0.016 + 0.01 * (p.rank <= 3 ? 1 : 0) + swell * 0.1, 0.5);
-    const hz = 45 + v * 1.9 + p.thr * 16, on = run && !p.out && !p.gone;
-    at(harm.o.frequency, hz * 2, 0.06); at(harm.lfo.frequency, hz / 3.2, 0.1); at(harm.g.gain, on ? 0.02 + 0.05 * p.thr : 0, 0.1);
+    /* audit 8 (lot H) : le public est dans les tribunes : il s'entend quand on passe devant, plus fort devant les grandes (avant : le même murmure partout) */
+    const cr = R.state === 'menu' || !p.pj ? 0 : crowdNear(p.pj.s); at(crowd.g.gain, R.state === 'menu' ? 0 : 0.006 + cr * (0.045 + 0.02 * (p.rank <= 3 ? 1 : 0)) + swell * (0.05 + 0.06 * cr), 0.35);
+    hornT -= dt * cr; if (hornT <= 0) { hornT = 9 + Math.random() * 16; if (run && !Weather.rain) { stat.horn = (stat.horn || 0) + 1; FxSound.airhorn(A.ctx, A.fx, A.ctx.currentTime, 0.05 + 0.04 * Math.random(), Math.random() * 1.4 - 0.7); } }
     // voitures qui doublent : souffle placé à gauche / à droite quand l'écart longitudinal change de signe tout près
     whT -= dt; if (whT <= 0) { whT = 1; nWh = 0; }
     if (run) {
@@ -110,7 +117,9 @@ const Sfx = (() => {
     if (!airN) { const s = ctx.createBufferSource(); s.buffer = noiseOf(ctx); s.loop = true; const hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); hp.type = 'highpass'; hp.frequency.value = 900; lp.type = 'lowpass'; lp.frequency.value = 3200; g.gain.value = 0; s.connect(hp); hp.connect(lp); lp.connect(g); g.connect(A.fx); s.start(); airN = g; }
     airN.gain.setTargetAtTime(on && Sound.live() ? 0.022 : 0, ctx.currentTime, on ? 0.03 : 0.08); stat.air = (stat.air || 0) + (on ? 1 : 0);
   }
-  return { update, crunch, cheer, click, air, stat, reset() { side.clear(); swell = 0; pitStage = ''; } };
+  /* replay : le vent et la pluie de la fin de course se taisent, il reste le public */
+  const replay = () => { if (A && Sound.live()) { at(wind.g.gain, 0, 0.1); at(crowd.g.gain, 0.022, 0.4); } };
+  return { update, crowdNear, replay, crunch, cheer, click, air, stat, reset() { side.clear(); swell = 0; pitStage = ''; } };
 })();
 
 /* ---------- radio musicale (OVALIA 3 lot 9) : 6 styles générés dans le jeu, chansons de 24 mesures qui s'enchaînent ----------

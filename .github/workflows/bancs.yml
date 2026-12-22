@@ -1,0 +1,69 @@
+# Bancs d'essai du jeu, à chaque envoi (audit 8, lot I).
+# Le programme exact est dans tools/harness/tout.js ; la même commande marche sur ta machine : node tools/harness/tout.js
+# - à chaque envoi : la vérification statique d'abord (30 s : le jeu peut-il s'ouvrir ?), puis les groupes de bancs, chacun sur sa machine ;
+# - chaque lundi matin, et à la demande (onglet Actions › Bancs › Run workflow › « longs ») : les bancs longs en plus ;
+# - les captures et les journaux de chaque groupe sont gardés 14 jours, en bas de la page de l'exécution (« Artifacts »).
+name: Bancs
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '23 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      longs:
+        description: Ajouter les bancs longs
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:          # un nouvel envoi sur la même branche arrête les bancs du précédent
+  group: bancs-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  PLAYWRIGHT: 1.63.0          # la même version que l'environnement de développement
+jobs:
+  statique:
+    # une demande de fusion venue de ce dépôt est déjà vérifiée par l'envoi de sa branche ; celles d'un autre dépôt le sont ici
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    name: Le jeu peut s'ouvrir
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node tools/harness/statique.js
+  bancs:
+    needs: statique
+    name: ${{ matrix.groupe }}
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ (github.event_name == 'schedule' || inputs.longs) && 350 || 75 }}
+    strategy:
+      fail-fast: false          # un groupe en échec n'arrête pas les autres : on voit tout d'un coup
+      matrix:
+        groupe: [base, course, spectacle, categories, affichage, carriere, qg, image, enligne]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ env.PLAYWRIGHT }}
+      - name: Navigateur
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@$PLAYWRIGHT
+          npx playwright install --with-deps --only-shell chromium
+      - name: Bancs
+        run: node tools/harness/tout.js --groupes=${{ matrix.groupe }} --par=2 --essais=2 --temps=3 --out="$RUNNER_TEMP/bancs" ${{ (github.event_name == 'schedule' || inputs.longs) && '--long' || '' }}
+      - name: Captures et journaux
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bancs-${{ matrix.groupe }}
+          path: ${{ runner.temp }}/bancs
+          retention-days: 14
+          if-no-files-found: ignore

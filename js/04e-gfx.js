@@ -39,18 +39,23 @@ const Gfx = (() => {
   }
   const conf = (opt) => GFX_LV[level(opt)];
   /* test de performance : on rend la scène plusieurs fois en attendant le GPU (lecture d'un pixel), au niveau Haut et en pleine résolution.
-     Le temps médian d'une image donne le niveau proposé. Les seuils sont prudents : Hyper coûte bien plus que Haut. */
+     Le temps médian d'une image donne le niveau proposé. Les seuils sont prudents : Hyper coûte bien plus que Haut.
+     Appareil lent : la page est figée pendant le test, donc on s'arrête dès que la réponse est sûre (deux images de suite à plus de 150 ms,
+     la première à part : elle compile les programmes ; une seule image lente ne suffit pas). Avant : 14 images dans tous les cas, 7 s sans carte graphique. */
   function bench(G) {
-    const R = G.renderer, gl = R.getContext(), px = new Uint8Array(4), times = [];
+    const R = G.renderer, gl = R.getContext(), px = new Uint8Array(4), times = []; let n = 0, prev = 0;
     const old = { ratio: R.getPixelRatio(), look: Look.level };
     try {
       R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); Look.apply(G, 2);
-      for (let i = 0; i < 14; i++) { const t0 = performance.now(); R.render(G.scene, G.camera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i >= 3) times.push(performance.now() - t0); }
+      for (let i = 0; i < 14; i++) {
+        const t0 = performance.now(); R.render(G.scene, G.camera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const d = performance.now() - t0; n++;
+        if (i >= 3) times.push(d); if (d > 150 && prev > 150) { if (!times.length) times.push(d); break; } prev = i ? d : 0;
+      }
     } catch (e) { return { lv: 3, ms: -1 }; }
     finally { R.setPixelRatio(old.ratio); if (old.look >= 0) Look.apply(G, old.look); }
     times.sort((a, b) => a - b); const ms = times[times.length >> 1];
     let lv = ms <= 4 ? 7 : ms <= 6 ? 6 : ms <= 9 ? 5 : ms <= 13 ? 4 : ms <= 24 ? 3 : ms <= 45 ? 2 : 1;          // finitions : Très haut entre Haut et Hyper
-    return { lv: Math.min(lv, autoMax()), ms: Math.round(ms * 10) / 10 };
+    return { lv: Math.min(lv, autoMax()), ms: Math.round(ms * 10) / 10, n };
   }
   return { level, conf, maxLv, touch, bench };
 })();

@@ -1978,6 +1978,426 @@ La GT s'éloigne de la stock-car (0,78 → 0,69) et de la rétro (0,80 → 0,72)
 - Les ailerons « Bas » et « Haut » de la stock-car restent sur mâts : c'est un choix du joueur.
 - Les boîtes de collision et la conduite ne changent pas : seule la maquette change.
 
+### Lot F3 · Dix types de tribunes (§ 2.12)
+
+**Avant** (`tools/audit/tribunes.js`, nouveau : pour chaque circuit, le décor est construit avec la première catégorie qui y court ;
+le banc donne le type de chaque zone de tribunes et les ajouts du lieu, vérifie l'emprise et mesure le coût ; mesures en Hyper Max
+et en Moyen) :
+- **Une seule forme de tribune** sur les 160 zones des 65 circuits : des marches de 1,8 × 1,15 m le long de la piste, et sous chaque
+  rang une contremarche de 45 cm suivie d'un jour de 70 cm, par lequel on voyait à travers la tribune. D'un circuit à l'autre
+  changeaient seulement la couleur (6 jeux) et la forme du toit (droit, courbe ou en vagues, `js/04c-scenery.js`), d'après le nom.
+- Autour : pas de passerelle, ni d'écran, ni de pylône des positions, et pas de tour de chronométrage hors des trois lieux qui ont
+  la leur (`js/15zzzb-lieux.js`). La terrasse vitrée du complexe des stands restait vide. La grande roue du Huit de la Foire
+  était un décor immobile (`js/05e-content.js`).
+- Le derby et le stade avaient les mêmes gradins droits que les autres.
+- **Ovales courts** : la zone principale s'arrêtait 20 m avant chaque bout de la ligne droite, et celle des virages ne commençait
+  qu'à 12 % de l'arc. Il restait donc deux trous à l'entrée des virages, là où l'on regarde.
+- Coût de référence, pour les 65 circuits :
+
+  | Niveau | Triangles de décor | En instances | Maillages | Construction |
+  |---|---|---|---|---|
+  | Hyper Max | 21 986 932 | 13 590 016 | 13 511 | 99,5 s |
+  | Moyen | 10 914 246 | 1 267 610 | 14 231 | 73,9 s |
+
+**Ce qui a changé** (`js/04h-tribunes.js`, nouveau ; `js/04-world.js`, `js/03-track.js`, `js/04c-scenery.js`, `js/04f-pits.js`,
+`js/05e-content.js`, `js/15l-ambiance.js`, `js/15zc-decor.js`) :
+- **Le genre du lieu** (`Tribunes.genre`) se lit dans le thème, la surface et le tracé. Il choisit le type de chaque zone : la
+  principale (9 rangs) d'un côté, les autres (5 rangs) de l'autre. Une zone qui tourne de plus de 0,5 rad est « en virage ».
+
+  | Genre | Circuits | Zone principale | Autres zones | Ajouts |
+  |---|---|---|---|---|
+  | routier | 19 | couverte | en virage ; à étages au-delà de 4 km ; sinon béton | pylône, passerelle, club |
+  | campagne (thèmes campagne, forêt, montagne… ; une partie des collines) | 10 | couverte | talus | pylône, passerelle, club |
+  | speedway (ovale de plus de 1,3 km) | 6 | à étages | en virage, sinon béton | pylône, écran géant |
+  | ovale court (moins de 1,3 km, ou 1,2 km en terre) | 6 | fer à cheval | béton | |
+  | ovale de terre long | 1 | béton | tubes | |
+  | foire | 3 | tubes | béton | fête foraine |
+  | rue | 5 | tubes | façades | |
+  | karting | 7 | béton | talus | |
+  | rallycross | 4 | tubes | talus | |
+  | glace | 1 | tubes | talus enneigé | |
+  | drift | 1 | tubes | béton | |
+  | arène (derby, stade) | 2 | fer à cheval | fer à cheval | |
+
+  Le club, le pylône et la passerelle demandent au moins le niveau Moyen.
+- **Les huit formes de tribune** (`Tribunes.build`, appelée par `buildWorld` à la place de l'ancienne boucle des gradins) :
+  1. **Couverte** : 9 rangs de 1,8 × 1,15 m, loges vitrées 2,6 m derrière le dernier rang, meneaux à partir du niveau Haut. Le toit
+     du lieu (les trois formes de `04c-scenery.js`, déplacées ici) est posé 4 m au-dessus des loges, sur des piliers tous les 8
+     échantillons.
+  2. **Béton** : marches de 1 m de haut. Une allée tous les 8 échantillons, avec nez de marche jaunes. Parapet aux couleurs des
+     partenaires, garde-corps en haut, nervures au dos et mâts d'éclairage tous les 24 échantillons.
+  3. **Tubes** : planches de 1,6 × 1,0 m sur contremarches sombres, un bandeau sur le premier rang. Échafaudage apparent (poteaux,
+     diagonales), bâche au dos.
+  4. **En virage** : plus raide (1,6 × 1,3 m), en trois sections de couleur. Toit en facettes de trois échantillons, avec bandeau
+     et fermes en ailettes ; mur du dos nervuré.
+  5. **Talus** : une levée d'herbe, profonde de 0,7 × rangs × 1,8 m et haute de 0,42 × sa profondeur, avec un plateau de 4 m et une
+     pente arrière ; ses bouts s'adoucissent sur trois échantillons.
+     - Grillage au pied, public assis, couvertures et parasols rayés.
+     - Camping-cars et tentes sur le plateau, en campagne, en rallycross et en karting.
+     - Neige sur le circuit de glace.
+  6. **À étages** : la moitié des rangs en bas, puis un promenoir avec ses kiosques, puis un étage de n − ⌈n/2⌉ + 2 rangs, 3,4 m
+     plus haut, en surplomb. Sous-face, bandeau lumineux, toit et piliers au dos. L'écran géant (18 × 9 m) est posé sur le toit.
+  7. **Fer à cheval** : sections de couleur tous les 12 échantillons, vomitoires aux rangs 3 et 4, toit continu avec bandeau,
+     colonnes au dos, pylônes d'éclairage aux deux bouts.
+     - Ovales courts (`js/03-track.js`) : les zones vont maintenant jusqu'à 4 m du bout de la ligne droite, puis jusqu'au milieu
+       de chaque virage, pour former un vrai fer à cheval. Cela fait 6 zones au lieu de 4.
+  8. **Façades** : des immeubles de 3 à 6 échantillons de large et de 2 à 5 étages (4,2 m + 3,1 m par étage).
+     - Rez-de-chaussée : vitrines sous des auvents rayés.
+     - Étages : fenêtres et balcons avec du public.
+     - Acrotère et pignons.
+  - Une tribune qui prolonge une voisine de même forme et de même hauteur n'a pas de pignon entre les deux.
+- **Les ajouts du lieu** : chacun cherche une place libre ; s'il n'en trouve pas, le circuit s'en passe.
+  - **Club** (`Tribunes.club`, appelé depuis `js/04f-pits.js`) : un pavillon vitré sur la terrasse de l'étage des stands. Toit en
+    débord, garde-corps de verre, parasols, invités.
+  - **Pylône des positions** : 19 m de haut, des deux côtés. Il affiche le tour en cours et les numéros des dix premiers, avec
+    une bande à la couleur de chaque voiture ; le numéro du joueur est en jaune.
+  - **Écran géant** : le nom du circuit, le tour en cours et les cinq premiers, avec leur nom. Le pylône et l'écran se redessinent au plus
+    toutes les 0,5 s, et seulement quand le classement ou le tour change (`Tribunes.tick`, depuis `js/15l-ambiance.js`).
+  - **Passerelle** : deux tours hors des murs, et un tablier à 7,6 m portant des panneaux et un toit. Elle se pose sur une ligne
+    droite (±28 m), qui doit remplir toutes ces conditions :
+    - à plus de 120 m de la ligne d'arrivée, à plus de 60 m des stands, à plus de 90 m d'un croisement ;
+    - ni tunnel ni pont ;
+    - à plus de 40 m des tribunes, à plus de 20 m d'un bac à graviers.
+    Pas de passerelle sur les circuits à rails, ni sur ceux de thème campagne.
+  - **Fête foraine** : à 40 m derrière la tribune, sur une place dont on vérifie qu'elle est libre (104 m de long, réduits à 80
+    ou 60 m s'il le faut). Elle comprend :
+    - une grande roue qui tourne : 13 m de rayon, 16 nacelles qui restent droites ;
+    - un manège qui tourne et des stands rayés ;
+    - des guirlandes à partir du niveau Haut, et une foule à partir de Très haut.
+    Elle remplace la roue immobile du thème foire.
+- **Emprise** :
+  - Chaque forme reste dans l'enveloppe d'avant, de lat0 + 2,5 m à lat0 − rangs × 1,8 − 6 m. C'est cette enveloppe que
+    vérifiaient déjà `standsClear`, le paysage, les arbres derrière les tribunes et les drapeaux.
+  - Le pylône, la passerelle et la fête foraine réservent leur place (`Tribunes.reserved`, ajoutée à `GeoBuilder.zone` le temps
+    du décor commun et de celui du lieu).
+  - Les drapeaux suivent le vrai haut de chaque tribune (`Tribunes.edge`, `js/15zc-decor.js`).
+- **Niveaux** :
+  - Ultra bas : pas de tribunes, comme avant.
+  - Bas : tribunes sans public, comme avant.
+  - Moyen : public en aplats, pylône, passerelle et club.
+  - Haut : bancs, détails, guirlandes.
+  - Très haut et au-delà : foule en 3D, comme avant.
+
+**Après** (`tribunes.js`) : **TOUT PASSE** sur les 65 circuits en Hyper Max, Haut, Moyen et Bas ; en Ultra bas (sans tribunes), sur 7 circuits.
+- Catalogue : les 10 types du § 2.12 sont présents.
+
+  | Type | Circuits |
+  |---|---|
+  | 1. tribune principale couverte | 29 |
+  | 2. gradins en béton | 38 |
+  | 3. tribune temporaire en tubes | 15 |
+  | 4. tribune en virage | 8 (inter, super, tri, oldcon, giant, interc, brique, dunes) |
+  | 5. talus d'herbe | 19 |
+  | 6. tribune à deux étages, écran géant | 8 (les 6 speedways, pres, cretes) |
+  | 7. fer à cheval | 8 (short, dirt, fnight, paper, bowl, dirt3, derbyarena, stadium) |
+  | 8. façades et balcons | 5 (city, urbain, port, riviera, remparts) |
+  | 9. club au-dessus des stands | 28 |
+  | 10. grande roue et fête foraine | 3 (eight, dirtlong, lawn) |
+
+  - Les 172 zones se répartissent ainsi : béton 53, couverte 29, fer à cheval 24, talus 19, en virage 17, tubes 17, étages 8,
+    façades 5. Il y en avait 160 ; les 12 de plus viennent des ovales courts.
+  - Ajouts : 35 pylônes, 28 clubs, 14 passerelles, 6 écrans géants, 3 fêtes foraines.
+- Emprise : aucun triangle des tribunes à moins de 4 m d'un bord de piste, dans le complexe des stands (sauf le club) ou sous le
+  sol, et toutes les passerelles sont à plus de 6 m.
+- Coût, pour les 65 circuits :
+
+  | Niveau | Triangles de décor | En instances | Maillages | Construction | Plus forte hausse |
+  |---|---|---|---|---|---|
+  | Hyper Max | 22 437 058 (+2,0 %) | 13 880 640 | 13 588 (+77) | 77,4 s | giant +20 180 (+6,4 %) |
+  | Moyen | 10 910 854 (−0,03 %) | 1 270 672 | 14 320 (+89) | 67,9 s | short +11 936 (+12,7 %, fer à cheval complet) |
+
+  - Les tribunes elles-mêmes font 1 246 084 triangles en Hyper Max et 753 098 en Moyen.
+  - Le temps de construction varie de 10 à 15 % d'une mesure à l'autre sur cette machine : il n'y a pas de gain à en tirer, seulement
+    l'assurance qu'il n'y a pas de perte.
+  - La ligne Moyen a été mesurée avant les corrections de chevauchement (voir « Trouvé en route »), qui changent peu le total
+    (environ 1 300 triangles sur 22 millions en Hyper Max) ; la ligne Hyper Max, après.
+- Vues de chaque type (`--shots`), vérifiées une à une :
+  - **Étages** : deux niveaux, bandeau cyan, écran sur le toit avec le nom du circuit et le classement.
+  - **Façades** : immeubles, balcons, auvents rayés.
+  - **Fête foraine** : grande roue et manège derrière la tribune en tubes.
+  - **Passerelle** : au-dessus de la piste, y compris en relief (col).
+  - **Pylône** : numéros en direct.
+  - **Fer à cheval** : vomitoires et toit continu (bowl, short, derbyarena).
+  - **En virage** : sections rouges et bleues, ailettes du toit.
+  - **Talus** : neige sur la glace, camping-cars au karting.
+  - **Club** : parasols sur la terrasse.
+  - **Couverte** : foule dense sous le toit.
+
+**Bancs existants** :
+- `chevauchements.js` (65 circuits, parties B et C) : aucun défaut. Au premier passage, 4 circuits en avaient un, corrigé depuis
+  (voir « Trouvé en route »). La partie A (les catégories de voitures) n'a pas été relancée : le lot ne touche pas aux voitures.
+- `races.js` (40 courses, deux tours) : 0 erreur, 0 course non finie.
+- `memoire.js` (20 minutes de course, indy sur inter) : mémoire bornée, +0,3 Mo de 5 à 20 minutes (seuil 3 Mo).
+- `reflets.js` (13 circuits) : tout passe.
+- `rendu.js`, avant et après le lot (image de course, 8 cas) :
+
+  | Cas | Appels de dessin | Triangles dessinés | CPU par image |
+  |---|---|---|---|
+  | Moyen, gp sur road | 158 → 158 | 232 119 → 231 457 | 7,1 → 6,7 ms |
+  | Moyen, stock sur short | 116 → 118 | 115 463 → 123 882 | 4,7 → 5,6 ms |
+  | Moyen, indy sur inter | 117 → 118 | 188 095 → 189 019 | 4,3 → 5,0 ms |
+  | Moyen, kart sur kart1 | 114 → 114 | 102 312 → 102 272 | 5,5 → 5,8 ms |
+  | Hyper Max, gp sur road | 452 → 455 | 2 048 734 → 2 076 864 | 10,0 → 10,0 ms |
+  | Hyper Max, stock sur short | 372 → 368 | 1 083 718 → 1 253 005 | 10,5 → 9,2 ms |
+  | Hyper Max, indy sur inter | 440 → 443 | 1 734 020 → 1 822 907 | 8,3 → 9,1 ms |
+  | Hyper Max, kart sur kart1 | 329 → 329 | 995 192 → 1 002 731 | 9,1 → 8,7 ms |
+
+  Le temps CPU varie de près d'une milliseconde d'une mesure à l'autre. Le short track en Hyper Max est le cas qui prend le plus :
+  +15,6 % de triangles dessinés, pour un fer à cheval complet au lieu de deux tribunes séparées.
+
+**Trouvé en route** :
+- **Des surfaces superposées, qui clignotent à l'écran**, sur 4 circuits. Trois existaient avant le lot :
+  - `city` : à l'intérieur des virages, les blocs de béton étaient plus longs que leur écart et se rentraient dedans, deux couleurs
+    l'une sur l'autre. Chaque bloc prend maintenant la longueur qui sépare ses voisins ;
+  - `kart2` et `kart3` : deux camions d'équipe au même endroit. Il y a maintenant au moins 7,2 m entre deux camions ;
+  - `kart3` : une bande de pelouse à 1 mm sous le talus d'une autre portion de la piste. Elle n'est plus posée quand elle est cachée ;
+  - `remparts`, celui-là apporté par ce lot : le garde-corps des balcons, à 5 mm du bord de la dalle. Il est maintenant décalé de 2 cm.
+- **Le banc exigeait un club en qualité Bas**, où l'étage vitré des stands n'existe pas (avant ce lot non plus) : il le demande
+  maintenant à partir de Moyen.
+- **Le jour sous chaque rang** : voir « Avant ». Toutes les contremarches montent maintenant jusqu'au rang suivant.
+- **Les trous des ovales courts** à l'entrée des virages : voir « Avant ».
+- **Le § 2.12 demande le fer à cheval aussi pour le derby et les arènes**. Le premier essai leur donnait des tubes (derby) et du
+  béton (stade) ; c'est corrigé.
+- **Les captures du banc montraient la caméra et l'interface du jeu** : `page.screenshot` prend la dernière image dessinée par le
+  jeu. Le banc dessine maintenant sa propre vue, puis lit le canevas dans le même appel.
+- **Dans les virages relevés, la vue du banc passait sous le dévers** : elle tient compte maintenant de la hauteur de la piste
+  (`Track.heightAt`).
+
+**Limites** :
+- La passerelle n'a sa place que sur 14 des 29 circuits routiers et de campagne. Les autres n'ont pas de ligne droite libre loin
+  des stands, des tribunes et des graviers, ont des rails (pas de place pour les tours) ou sont de thème campagne.
+- Les façades s'ajoutent aux immeubles des thèmes urbains, dans l'enveloppe des tribunes. Elles ne les remplacent pas.
+- Au niveau Bas, les tribunes restent sans public, comme avant. La foule en 3D reste réservée aux niveaux Très haut et au-delà.
+- Les tribunes sont derrière les murs : elles ne changent ni la conduite ni les collisions.
+
+### Lot G · Pilote-patron, coéquipier et éditeur d'écuries (§ 2.10 et 2.11)
+
+**Avant** :
+- On pouvait seulement signer dans une écurie. Pas d'écurie à soi, pas de coéquipier choisi, pas de budget d'équipe.
+- Les noms et les couleurs des écuries étaient écrits dans le code : impossible de les changer.
+- En course rapide, on courait toujours seul, sans écurie ni coéquipier.
+- **Les gains de course étaient faux depuis le lot J** : l'économie de la catégorie était comptée deux fois (une fois dans
+  `Diff.pay`, une fois dans `ecoK`). Une course de karting payait environ 4 fois trop peu, un Grand Prix environ 2,2 fois trop. La
+  prime de dépassement affichée en piste n'était pas non plus celle qui était payée.
+
+**Ce qui a changé** (`js/13l-ecuries.js`, `js/13m-patron.js`, `js/15zzzd-ecurie.js`, nouveaux ; `js/15-game.js`, `js/13b-meta.js`,
+`js/13k-intersaison.js`, `js/15i-quick.js`, `js/15zzzc-intersaison.js` et les écrans de carrière) :
+- **Le pilote-patron (formule B)**. Tu restes au volant de la voiture n° 1 et tu diriges l'écurie.
+  - *Fonder* à la création d'une carrière (nom, deux couleurs, concept de voiture) : l'écurie prend la place de la plus petite du
+    plateau. *Racheter* une des trois plus petites à l'intersaison, avec l'argent gagné comme pilote. *Vendre* après une saison
+    complète : on y reste comme pilote sous contrat.
+  - *Coéquipier* : la liste donne le talent, le salaire et l'envie de venir. Son moral suit les résultats et les consignes (course
+    libre, priorité à toi, au mieux classé).
+  - *Argent* : sponsor principal, un à trois partenaires (selon la réputation) avec chacun sa condition, prime des constructeurs,
+    gains de la deuxième voiture ; en face, frais de course, réparations, salaires, personnel, R&D, usine. L'écran du budget dit à
+    quelle place finir pour que la saison s'équilibre.
+  - *Montée de catégorie* : proposée après une bonne saison, avec un droit d'entrée ; refusée si la caisse ne suffit pas.
+- **Une unité commune** : W, la prime moyenne d'une victoire de la saison. Tous les prix et salaires en sont des fractions
+  (`PATRON_K`) : le budget garde le même équilibre en karting et en Grand Prix, en courses courtes et longues.
+- **La force de l'écurie** tend chaque saison vers ce que valent l'usine (40 %), le personnel (16 %) et le budget de R&D, à raison de
+  65 % du chemin.
+- **Les deux voitures sortent du même atelier** (`Game.bossCars`) : pour la pointe, l'adhérence, la reprise et le freinage, la moins
+  bonne rattrape les deux tiers de son retard sur l'autre. Ton garage aide donc le coéquipier, et l'usine aide ta voiture quand ton
+  garage est en retard.
+- **L'éditeur d'écuries** : renommer les onze écuries et leurs pilotes, changer leurs deux couleurs, sur son appareil, pour toutes les
+  carrières. Les réglages se partagent par code, comme les livrées ; un code invalide est refusé. Chaque écurie a maintenant une
+  histoire. Le jeu ne distribue aucune marque.
+- **Course rapide** : une section « Ton écurie » choisit l'écurie, puis la voiture n° 1 ou n° 2. Le coéquipier est toujours au départ,
+  dans la même livrée. Le patron peut ainsi courir une épreuve au volant de sa deuxième voiture.
+- **Gains de course** : l'économie de la catégorie n'est comptée qu'une fois, et la prime de dépassement affichée est celle qui est payée.
+- **Comptes de la saison** : ouverts dès le premier mouvement (430 € manquaient en GT), avec une ligne « Autres rentrées » ou « Autres
+  dépenses » pour ce qui n'entre dans aucune case. Le solde affiché tombe juste.
+
+**Après** (`tools/audit/patron.js`, nouveau : cinq saisons, sept en GT pour le pilote fort ; quatre profils de pilote-patron ; caisse en W) :
+
+| Profil | Catégorie | Caisse, départ puis fin de chaque saison | Plus bas | Constructeurs | Rang de force |
+|---|---|---|---|---|---|
+| fort | gp | 3,5 · 7,4 · 6,3 · 8,4 · 10,7 · 10,3 | 1,8 | 3 3 3 2 2 | 11 10 7 7 4 |
+| fort | gt | 3,5 · 6,6 · 7,1 · 7,5 · 6,8 · 7,4 · 14,5 · 17,3 | 2,5 | 3 3 3 3 3 2 2 | 11 8 7 5 6 2 2 |
+| fort | stock | 3,5 · 7,6 · 6,5 · 9,5 · 6,7 · 12,6 | 2,4 | 4 4 4 3 1 | 11 10 10 6 4 |
+| fort | kart | 3,5 · 7,0 · 6,0 · 6,3 · 7,9 · 9,5 | 2,3 | 2 2 2 2 2 | 11 7 3 3 3 |
+| moyen | gp | 3,5 · 3,6 · 3,3 · 5,3 · 5,7 · 4,8 | 1,7 | 4 3 1 2 3 | 11 11 10 8 8 |
+| moyen | gt | 3,5 · 2,5 · 3,2 · 3,5 · 3,2 · 4,2 | 1,7 | 6 5 4 6 3 | 11 11 11 11 11 |
+| moyen | stock | 3,5 · 3,6 · 3,2 · 4,2 · 4,4 · 3,8 | 1,5 | 5 5 2 5 5 | 11 11 11 11 11 |
+| moyen | kart | 3,5 · 4,9 · 4,5 · 4,5 · 5,1 · 3,9 | 2,1 | 2 2 2 3 3 | 11 11 11 9 6 |
+| faible | gp, gt, stock, kart | entre 2,6 et 5,2 en fin de saison | 1,4 | 1 à 6 | 9 à 11 |
+| dépensier | gp, gt, stock, kart | entre 1,5 et 4,1 en fin de saison | 0,04 | 1 à 5 | 4 à 11 |
+
+- Aucune saison finie endettée, aucun profil bloqué, même celui qui dépense tout.
+- Sans garage, la voiture du patron n'a jamais plus de 0,35 % d'avance sur la meilleure IA (seuil 2 %).
+- Les deux voitures de l'écurie sont à 2,9 % au plus l'une de l'autre (seuil 3,5 % ; jusqu'à 6,4 % avant la règle de l'atelier, relevés par le banc d'alors).
+- `tools/audit/patron-ui.js` (nouveau, 28 critères) : création, achats au prix affiché, éditeur et code de partage, deuxième voiture,
+  course rapide n° 1 et n° 2, saison complète, cinq écrans de l'intersaison, vente, rachat, montée refusée puis acceptée, écran de
+  téléphone de 390 px, anglais : tout passe.
+
+**Bancs existants** :
+- `intersaison.js` (critères du lot J, après la correction des gains) : tout passe. L'argent a encore un usage après six saisons.
+- `recit.js`, `story.js` (trois fins), `weekend.js` (22 catégories), `pilote.js`, `ecurie.js`, `developpement.js`, `garage.js`,
+  `achats.js`, `sauvegarde.js`, `nav.js`, `ui.js --lang=en` (274 clics, aucune erreur), `equilibre.js`, `determinism.js`,
+  `concepts.js`, `ecuries.js`, `numeros.js`, `carrosserie.js`, `project-check.js` : tout passe.
+- `save-migration.js` : tout passe, une fois les champs neufs du lot déclarés (écuries renommées, écurie de la course rapide, patron).
+- `races.js` (40 courses) : 0 erreur, toutes finies. `anti-triche.js` : tout passe (tricheries vues, aucun pilote honnête touché).
+- `contexte.js` : l'image revient identique. Le banc échouait par moments, avant comme après le lot : il remplace `Game.update` un
+  instant, et l'anti-triche le voyait. Il ignore maintenant ce message, et lui seul.
+
+**Trouvé en route** :
+- **Fonder puis revendre rapportait de l'argent** : la caisse de départ et la valeur de l'écurie. D'où la saison complète exigée.
+- **Écran des résultats en portrait** (défaut ancien) : les noms des pilotes disparaissaient et le bouton CONTINUER sortait de l'écran.
+- **Deux voitures d'une même écurie avec deux accents différents** quand les deux couleurs étaient trop proches : une seule règle,
+  `Ecuries.pair`. Les noms aux couleurs sombres sont éclaircis à l'écran (`Ecuries.uiCol`).
+- **L'adhérence change d'une place de grille à l'autre** (jusqu'à 2 %) : les bancs qui comparent deux voitures le font maintenant au
+  même endroit de la piste.
+- **Bancs plus rapides** : `intersaison.js` et `ui.js` jouent plusieurs pages à la fois (`--par`). `intersaison.js` passe de plus de
+  10 minutes à 2 min 20 : il construisait le décor complet de chaque course.
+
+**Limites** :
+- Un pilote moyen peut voir son coéquipier gagner presque toutes les courses en Grand Prix : il profite du garage du joueur, dans une
+  division qui ne progresse pas. C'est voulu, et cela paie l'écurie ; la consigne « priorité à toi » existe pour le reste.
+- Le nouveau règlement d'une génération rebat la hiérarchie : une écurie montée 5e peut repasser 6e avant de remonter (GT, saison 5).
+- Les pilotes renommés le sont en course rapide et dans les nouvelles carrières ; une carrière commencée garde les siens.
+
+### Lot H · Le son, les vibreurs et la boîte (lot 14)
+
+**Avant** (mesuré par `tools/audit/son.js` sur le code du lot G) :
+- **Un seul moteur pour 22 silhouettes** : trois oscillateurs, réglés plus ou moins haut. Six paires de catégories étaient presque
+  indiscernables (moins de 4 dB d'écart de timbre ; rétro et derby : 0,5 dB). Le Grand Prix était 6,7 dB plus fort que le camion monstre.
+  Une couche « gargouillis de V8 » s'ajoutait à toutes les catégories, l'électrique comprise.
+- **Les pneus se taisaient jusqu'à 12° de dérive** : rien à 2, 4 ou 7°, donc rien pour prévenir. Le même bruit sur le sec, le mouillé et la
+  terre ; herbe, gravier, bas-côté, crevaison : silence.
+- **Le DRS était muet**, ouverture comme fermeture.
+- **Une seule voiture adverse audible**, la plus proche, et **placée du mauvais côté** : ce qui doublait par la gauche sortait à droite.
+- **Replays muets.** Caméra de télévision : le moteur au même volume, que la voiture soit à 5 ou à 100 m.
+- Aucun limiteur en sortie ; le même murmure de foule partout, même loin des tribunes.
+- Trouvé en cherchant à faire sonner les vibreurs : **il n'y en avait pas**. Le bord des circuits routiers était un ruban gris.
+- Trouvé en écoutant les montées en régime : **toutes les catégories avaient quatre rapports**, du kart à prise directe au Grand Prix.
+
+**Ce qui a changé** (`js/14c-moteurs.js`, nouveau ; `js/14-sound.js`, `js/14b-audio2.js`, `js/05b-mech.js`, `js/03-track.js`,
+`js/04-world.js`, `js/15-game.js`) ; toujours 100 % procédural, aucun fichier audio :
+- **Un vrai moteur par catégorie.** Le timbre vient de l'ordre d'allumage : V8 à vilebrequin croisé (stock-car, camions, modifieds,
+  rétro, sprint, derby, monstre), V8 à plat (GT), V12 (hypercars), V6 turbo hybride (Grand Prix, endurance), V6 biturbo (monoplaces
+  d'ovale), quatre-cylindres (formule régionale, rallycross, midget, legends), six en ligne turbo (drift), 2 temps (kart), tondeuse,
+  électrique. Ralenti et zone rouge réalistes, résonances d'échappement fixes, son qui s'ouvre avec les gaz.
+  - Turbo qui monte avec retard et souffle au lever de pied, anti-retard du rallycross, turbo du drift qui bafouille, compresseur du camion
+    monstre, sifflement de la machine électrique des hybrides.
+  - Coupure à chaque montée de rapport, coup de gaz à chaque descente, rupteur en manuel, limiteur des stands, ratés d'un moteur abîmé,
+    moteur qui s'éteint en panne. Sur la grille, l'accélérateur fait monter le régime.
+  - Les variantes « Grave » et « Rageur » restent ; au garage, toucher une variante la fait écouter.
+- **Des pneus qui préviennent.** La gomme chante à la limite d'adhérence (dès 84 % de la charge), crisse de plus en plus avec la dérive,
+  puis hurle. Une voix par catégorie. Mouillé, terre, herbe, gravier (avec les cailloux), vibreur, crevaison, frottement contre le mur,
+  patinage au départ : chacun a son bruit.
+- **DRS** : vérin et butée à l'ouverture et à la fermeture, souffle de l'air tant que l'aileron est ouvert.
+- **Quatre adversaires** avec leur propre moteur, leur place (du bon côté), leur effet Doppler et l'air qui étouffe les aigus au loin.
+- **Le lieu** : les murs proches renvoient le son, les tunnels résonnent, la foule s'entend devant les tribunes (selon leur taille), avec
+  quelques cornes ; turbulences dans l'aspiration ; vue cockpit étouffée.
+- **Replays, ralentis et caméra de télévision** : on entend la course depuis la caméra. Au ralenti, le son descend.
+- **Limiteur** en sortie : vingt voitures, un choc et la foule ne saturent pas.
+- **Vibreurs** sur 43 circuits (les circuits routiers et les kartodromes), à la corde, en entrée des virages serrés et en sortie, aux couleurs du
+  circuit. On les voit, on les entend, on les sent dans la manette. L'adhérence n'a pas changé.
+- **Boîte de chaque catégorie** : Grand Prix 8 rapports ; endurance et hypercars 7 ; GT, monoplaces et rallycross 6 ; stock-car et legends 5 ;
+  camions, late models, rétro et drift 4 ; kart, sprint, midget, électrique et tondeuse en prise directe. En automatique, les performances sont
+  les mêmes. En manuel, la coupure par passage est réglée pour que la montée complète coûte au plus 0,45 s, comme avant.
+
+**Après** (`node tools/audit/son.js`, 50 s) :
+
+| Mesure | Avant | Après |
+|---|---|---|
+| Plus petit écart de timbre entre deux catégories | 0,5 dB | 5 dB |
+| Écart de volume entre moteurs (hors électrique et tondeuse) | 6,7 dB | 1,3 dB |
+| Crissement à 2 · 4 · 7 · 12° de dérive (dBA) | rien · rien · rien · -54 | -50 · -41 · -36 · -33 |
+| Sec et terre, sec et mouillé : écart de timbre | 0 et 0,5 dB | 6 et 15 dB |
+| DRS : ouverture, aileron ouvert, fermeture | muet | +18, +18 et +12 dB |
+| Voiture qui double par la gauche | à droite | à gauche (18 dB d'écart entre les deux côtés) |
+| Baisse de la note quand elle passe (20 m/s d'écart) | masquée par le moteur du joueur | 1,8 demi-ton (2,0 en théorie) |
+| Coût | 2,3 % d'un cœur | 5,7 % d'un cœur |
+
+**Bancs existants** : `races.js` (40 courses, 0 erreur) ; `determinism.js` (10 identiques) ; `chevauchements.js` (partie B, 15 circuits à
+vibreurs : aucune surface superposée) ; `secteurs-drs.js`, `temps-forts.js`, `tele.js`, `mfd.js`, `volant.js`, `garage.js`, `nav.js`,
+`story.js`, `pilote.js` et `disciplines.js` (22) passent ; `memoire.js` : mémoire bornée sur une heure de course ; `contexte.js` : passe ;
+`ui.js --lang=en` : 0 erreur ; `anti-triche.js` : parties A à D, toutes bonnes.
+
+**Trouvé en route** :
+- `contexte.js` échouait une fois sur dix environ : il suspendait `Game.update`, et l'arbitre anti-triche remettait parfois la fonction en
+  place, d'où une image de décalage. Il garde maintenant le jeu en pause jusqu'à l'évènement de perte. L'exception ajoutée au lot G
+  pour ce message est retirée.
+- `KartSound` et sa surcouche de `Sound.update` ont disparu : le 2 temps est un moteur comme les autres.
+
+**Limites** :
+- Les sons ont été vérifiés par la mesure (spectres, niveaux, notes), pas à l'oreille : les volumes relatifs peuvent demander une
+  retouche. Tout est dans deux tableaux, `MOTEURS` et `CRISSE`.
+- Les IA n'empruntent pas les vibreurs ; elles gardent leurs couloirs.
+- Dans un replay, l'état du DRS, les crevaisons et les frottements ne sont pas enregistrés : on ne les entend pas.
+- Les bancs d'économie (`patron.js`, `intersaison.js`) n'ont pas été relancés : rien de ce
+  lot ne touche à l'argent ni à l'IA.
+
+### Lot I · Les bancs sur GitHub, à chaque envoi
+
+**Avant** :
+- Une cinquantaine de bancs, tous lancés à la main, un par un. Rien ne vérifiait un envoi ni une fusion.
+- C'est ce qui a permis la panne de la demande de fusion n° 38 (lots 12, 13 et 14) : le jeu ne s'ouvrait plus, et rien ne l'a signalé.
+- `fiches.js` marquait 12 lignes « à corriger » : ses références n'avaient pas suivi les formats de qualification par série.
+
+**Ce qui a changé** (aucune dépendance ajoutée au jeu) :
+- **`tools/harness/statique.js`** : le jeu peut-il s'ouvrir ? Sans navigateur, en moins d'une seconde : syntaxe de chaque script et outil,
+  marques de fusion oubliées, noms déclarés deux fois dans la portée commune, scripts que la page ou le service worker oublie, fichiers
+  absents, version du cache. Essayé sur la fusion n° 38 : **32 défauts, dont les 26 scripts qui n'étaient plus chargés par la page**.
+- **`tools/harness/tout.js`** : tous les bancs qui rendent un verdict, en neuf groupes (base, course, spectacle, catégories, affichage, carrière,
+  QG, image, en ligne), avec temps limite, journal, captures et bilan. La même commande sert sur ta machine et sur GitHub.
+- **`.github/workflows/bancs.yml`** : à chaque envoi, la vérification statique d'abord (si elle échoue, le reste ne part pas), puis un groupe par machine. Chaque
+  lundi, et à la demande, les bancs longs en plus (une heure de course, 120 courses, toutes les tricheries, les sept niveaux
+  graphiques). Le bilan s'affiche en bas de l'exécution, les captures et les journaux sont gardés 14 jours.
+- **Un banc relancé se voit** : un échec est rejoué une fois ; s'il passe alors, le bilan écrit « au 2e essai ».
+- **Ce qui n'est pas jugé se voit aussi** : les gels d'image (`podium.js`), le coût du son (`son.js`) et le temps réel (`synchro.js`,
+  `anti-triche.js`) ne veulent rien dire sur une machine trop lente ; le bilan écrit alors « NON JUGÉ » avec la mesure. Ils sont jugés ici.
+- **Un chargement de page bloqué se voit** : `lib.js` note ce qui manquait (requêtes en attente, état de la page), recommence une fois dans une page
+  neuve et l'écrit au bilan (« CHARGEMENT RELANCÉ »).
+- **Les bancs ne parlent plus au vrai serveur en ligne** : toute page de banc s'ouvre sur le faux serveur (`?online=local`), sauf demande
+  contraire. Avant, un banc qui ouvrait le menu Multijoueur se connectait au serveur des joueurs.
+- `OVALIA_LENT=4` rejoue n'importe quel banc avec un processeur quatre fois plus lent : c'est ce que voit GitHub, sans attendre GitHub.
+
+**Après** : sur GitHub (version d9cd176, 22 déc. 2026), les neuf groupes passent, 50 bancs sur 50 du premier coup, en 45 min. Les mesures de vitesse n'y
+sont pas jugées (machine sans carte graphique, 1,5 image/s en ligne) : temps réel en ligne, contre-la-montre et ralenti fait main, gels d'image, coût du son. Elles passent
+ici. Les dix bancs longs passent ici aussi (120 courses finies sans erreur, mémoire, sept niveaux graphiques…) ; six d'entre eux ont été joués avant les
+dernières corrections de ce lot, et le lancement du lundi les rejouera. Les quatre lancements précédents ont servi à trouver ce qui dépendait de la vitesse de la machine (attentes fixes, chargements) et
+quatre vrais défauts du jeu, ci-dessous.
+
+**Trouvé en route** :
+- **L'arrivée bloquée derrière le flashback** (une fois sur deux au derby du banc `podium.js`) : quand la voiture du joueur est détruite, le flashback est proposé
+  avant l'abandon. Il s'ouvrait au milieu du pas de course ; si la course se terminait dans ce même pas (derby, temps limite), la
+  célébration et les résultats attendaient derrière l'écran « Voiture hors course », et au derby,
+  « Abandonner » affichait **« VICTOIRE ! 1er sur 18 »** au joueur dont la voiture venait d'être détruite. Il s'ouvre maintenant au début du pas suivant, et seulement si la course continue. Banc `flashback.js` (abandonner, reprendre, temps
+  limite, derby) : 4 échecs sur la version d'avant, 0 maintenant.
+- **La liste d'amis ne bougeait pas** pendant qu'on la regardait : un ami qui se connectait restait « hors ligne » jusqu'à ce qu'on
+  rouvre l'écran. Elle se relit maintenant à chaque nouvelle du serveur (une fois par minute).
+- **Bureau de carrière sur petit téléphone** (vu parce que la police de GitHub est un peu plus large) : à 667 × 375 et 740 × 360, deux étiquettes se
+  chevauchaient en permanence et d'autres sautaient d'une place à l'autre avec le balancement de la caméra (107 et 184 sauts en 36 s). Chaque
+  étiquette prend maintenant la place libre la plus proche de son objet et la garde ; elle ne couvre plus la carte « Prochaine course ».
+  0 chevauchement et 0 saut sur six tailles d'écran ; le banc `bureau.js` balaie désormais tout un balancement.
+- **Premier lancement figé sur un appareil lent** : le test de performance qui choisit le niveau graphique dessinait 14 images au niveau Haut
+  dans tous les cas, page figée (7 s ici, sans carte graphique). Il s'arrête maintenant après deux images de suite à plus de 150 ms : la réponse
+  (« Bas », au-delà de 45 ms) est déjà sûre, et le test prend 2,6 s ici. Une seule image lente ne change pas le verdict : contrôlé dans
+  `reglages.js` sur cinq cas simulés.
+- `ecuries.js` laissait la page française ouverte : son QG se dessinait encore pendant le chargement de la page anglaise, qui dépassait 90 s sur
+  GitHub à chaque essai. Aucun autre banc n'a cet oubli.
+- `secteurs-drs.js` échouait parfois au push-to-pass : la course est tirée au hasard, et la voiture du joueur avait abandonné avant le contrôle.
+- `fiches.js` : 0 à corriger, 294 points conformes, 28 écarts assumés avec leur raison (par exemple, le Q1 · Q2 · Q3 en karting, là où la
+  vraie série chronomètre par groupes).
+- `weekend.js` cherchait les boutons « Simuler » sur le mauvais onglet du QG (il s'ouvre sur le bureau en 3D depuis les finitions 7) et
+  l'écrivait sans échouer. Il va sur le bon onglet, et l'absence d'un bouton est un échec.
+- `synchro.js` et `anti-triche.js` jugent le temps réel : ils mesurent d'abord les images par seconde et ne jugent que ce que la machine
+  permet (en ligne, le jeu rattrape 0,25 s par image : sous 5 images/s, aucune machine ne peut suivre).
+- `son.js` pouvait boucler sans fin sur une machine lente (il attendait le feu vert sans laisser l'écran de chargement se fermer). Chaque partie dit
+  maintenant quand elle finit, et s'arrête après 5 min.
+- `en-ligne.js`, `nav.js`, `patron-ui.js`, `contexte.js` et `son.js` dépendaient de la vitesse de la machine (attentes fixes). Ils attendent
+  maintenant l'état voulu, ou un nombre d'images du jeu.
+- `recit.js` et `patron.js` partagent l'estimation des tours en solo (`lib.js`, `estimeSolo`) : le premier passe de plus de 10 min à 5 min 36 s.
+- `patron.js` : le profil fort joue sept saisons en GT par défaut, comme dans le lot G (il y part deux divisions plus bas).
+
+**Limites** :
+- Les machines de GitHub sont deux à trois fois plus lentes que l'environnement de développement et dessinent sans carte graphique : les
+  bancs y vérifient des états, des comptes et des images, jamais une fluidité.
+- Le lancement du lundi et le lancement à la demande n'existent qu'une fois le fichier sur la branche principale.
+- GitHub signale un échec, il n'empêche pas la fusion. Pour la bloquer : Settings › Branches › règle sur `main`, « Require status checks ».
+
 ## Annexe : relancer les mesures
 
 ```
@@ -2003,4 +2423,10 @@ node tools/audit/reprise.js
 node tools/audit/ecarts.js
 node tools/audit/numeros.js
 node tools/audit/silhouettes.js
+node tools/audit/tribunes.js [--quality=7] [--tracks=…] [--shots=dossier]   # tribunes : 10 types, emprise, coût (lot F3)
+node tools/audit/patron.js   # économie du pilote-patron (lot G)
+node tools/audit/patron-ui.js   # écrans du pilote-patron et éditeur d'écuries (lot G)
+node tools/audit/son.js [--parts=A,B,C,D,E,F] [--wav=dossier]   # moteurs, pneus, DRS, adversaires, boîte, replay (lot H) ; --wav : fichiers à écouter
+node tools/harness/statique.js   # le jeu peut-il s'ouvrir ? (lot I)
+node tools/harness/tout.js [--groupes=base,course] [--bancs=nav,son] [--long] [--liste]   # tous les bancs, par groupes (lot I)
 ```

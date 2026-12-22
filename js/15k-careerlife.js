@@ -49,7 +49,7 @@ const CareerLife = (() => {
   /* offres d'écuries d'autres catégories : après une bonne saison (podium du championnat ou montée) */
   function crossOffers(c, rank, promoted) {
     c.xoffers = [];
-    if (!(rank <= 3 || promoted) || c.owner) return;          // propriétaire de son écurie : pas d'offre
+    if (!(rank <= 3 || promoted) || c.owner || Patron.on(c)) return;          // propriétaire de son écurie : pas d'offre
     const rng = mulberry32((c.seed + c.season * 4243) | 0), tier = (CAT_LIC[c.cat] || 1) + (c.div >= 2 ? 1 : 0), pool = CATEGORIES.filter((k) => k.id !== c.cat && !k.fun && k.disc && DISC[k.disc] && (CAT_LIC[k.id] || 1) <= tier);      // les catégories reines se méritent en Élite
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
     for (const k of pool.slice(0, rng() < 0.5 ? 1 : 2)) {

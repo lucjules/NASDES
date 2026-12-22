@@ -12,25 +12,29 @@
    - à garage égal (garage retiré), la voiture du joueur n'a jamais plus de 2 % d'avance sur la meilleure IA ;
    - un champion reçoit au moins une offre de 1er pilote ;
    - une génération sur un cycle complet (annonce, puis nouvelle génération la saison suivante, voiture changée).
-   Usage : node tools/audit/intersaison.js [--cats=gp,stock,gt,kart] [--seasons=6] [--screens=1]  (6 saisons : un cycle de génération dure 3 à 5 saisons) */
+   Usage : node tools/audit/intersaison.js [--cats=gp,stock,gt,kart] [--seasons=6] [--screens=1] [--kinds=fort,moyen] [--par=4] [--vrai=1]  (6 saisons : un cycle de génération dure 3 à 5 saisons) */
 const L = require('../harness/lib.js');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
-const CATS = arg('cats', 'gp,stock,gt,kart').split(','), NS = +arg('seasons', 6), SCREENS = arg('screens', '') === '1';
-const SAVE0 = { 'ovalia.save.v3': JSON.stringify({ v: 3, meta: { tuto: 1 } }) };
+const CATS = arg('cats', 'gp,stock,gt,kart').split(','), NS = +arg('seasons', 6), SCREENS = arg('screens', '') === '1', KINDS = arg('kinds', 'fort,moyen').split(','), PAR = Math.max(1, +arg('par', 4));
+const SAVE0 = { 'ovalia.save.v3': JSON.stringify({ v: 3, meta: { tuto: 1 }, opt: { quality: 1, qv: 4 } }) };          // image au plus simple : on mesure des comptes, pas un décor
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fails++; };
 
 (async () => {
   const br = await L.browser(), all = [];
-  for (const cat of CATS) for (const kind of ['fort', 'moyen']) {
+  const jobs = [].concat(...CATS.map((c) => KINDS.map((k) => [c, k])));
+  const run = async ([cat, kind]) => {          // une carrière par page : elles sont indépendantes, donc jouées à plusieurs à la fois (--par)
+    const lines = [], log = (t) => lines.push(t);
     const { page, errs, ctx } = await L.open(br, 'fixedres=1', { storage: SAVE0, viewport: { width: 1280, height: 720 }, timeout: 90000 });
-    const r = await page.evaluate(async ([cat, kind, NS]) => {
+    const r = await page.evaluate(async ([cat, kind, NS, vrai]) => {
+      /* les tours de qualification des IA sont estimés d'après leur voiture et leur pilote : dix fois plus rapide, même hiérarchie (--vrai=1 : tours roulés) */
+      if (!vrai) { const B0 = CFG.carBase; Qualy.solo = (g, c) => ({ t: 60 * (1 - 0.5 * (c.P.vMax / B0.vMax - 1) - 0.35 * (c.P.grip / B0.grip - 1) - 0.006 * ((c.ai ? c.ai.skill : 0.5) - 0.5)) }); }
       const N = window.NASDES, G = N.Game, c0 = Career.start(1, 4100 + cat.length * 17 + (kind === 'fort' ? 1 : 2), { cat, skill: 50, seasonLen: 0, raceLen: 0 });
       G.root.career = c0; G.linkCareer();
       N.Hist.auto = mulberry32(11);          // les scènes du récit (#hscene) se jouent sans écran, comme dans tools/harness/recit.js
       const cr = G.career, out = { starts: [], ends: [], moves: [], errs: [], buys: 0, spentGarage: 0, spentPilot: 0 };
       const $ = (id) => document.getElementById(id), tap = (el) => el && el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
-      const perf = (c) => { const p = N.carPerf(c); return { v: p.vMax * 3.6, g: p.grip, a: p.accel }; };
+      const perf = (c) => { const k = c.pj; c.pj = G.player.pj; const p = N.carPerf(c), r = { v: p.vMax * 3.6, g: p.grip, a: p.accel }; c.pj = k; return r; };          // au même endroit de la piste : l'adhérence y change d'une place de grille à l'autre (jusqu'à 2 %)
       const story = () => { for (let n = 0; n < 8 && $('story').classList.contains('on'); n++) tap($('stBtns').querySelector('[data-ch]')); };
       /* le dernier « SUIVANT » passe par l'écran de chargement (15zk-finitions.js : Loader.run), qui exécute Game.afterSeason deux images
          plus tard, le temps de peindre l'écran avant de construire la course suivante : on laisse passer ces images */
@@ -104,25 +108,28 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
       }
       out.left = { skills: SKILLS.filter((s) => Career2.skillLv(cr, s.id) < XP_LV.length - 1).length, agent: !Inter.hasAgent(cr), prep: Inter.prepPrice(cr, SKILLS[0].id), agentPrice: Inter.agentPrice(cr), money: cr.money };
       return out;
-    }, [cat, kind, NS]);
+    }, [cat, kind, NS, arg('vrai', '') === '1']);
     r.cat = cat; r.kind = kind; all.push(r);
-    console.log('\n=== ' + cat + ' · ' + kind + ' ===');
-    for (const s of r.starts) console.log('  départ S' + s.season + ' ' + s.cat + ' div' + s.div + ' · ' + s.team + ' (force ' + s.tr + ', ' + s.trRank + 'e/' + s.nT + ', écart des écuries ' + s.trSpread + ') · ' + (s.gen || 'sans génération') + ' · argent ' + s.money +
+    log('\n=== ' + cat + ' · ' + kind + ' ===');
+    for (const s of r.starts) log('  départ S' + s.season + ' ' + s.cat + ' div' + s.div + ' · ' + s.team + ' (force ' + s.tr + ', ' + s.trRank + 'e/' + s.nT + ', écart des écuries ' + s.trSpread + ') · ' + (s.gen || 'sans génération') + ' · argent ' + s.money +
       ' · garage ' + Object.values(s.up).join('') + ' · R&D a' + s.rd.aero + ' c' + s.rd.chassis + ' m' + s.rd.engine + ' f' + s.rd.rel + ' · pts dév ' + s.devPts +
       ' · joueur ' + s.me.v + ' km/h adh ' + s.me.g + ' (sans garage ' + s.bare.v + ' / ' + s.bare.g + ', ' + (s.edge.v >= 0 ? '+' : '') + s.edge.v + ' % / ' + (s.edge.g >= 0 ? '+' : '') + s.edge.g + ' % sur la meilleure IA) | IA moy ' + s.ai.v + ' (max ' + s.ai.vMax + ') adh ' + s.ai.g + ' (max ' + s.ai.gMax + ') · AIProg.v ' + s.aiProgV);
-    for (const e of r.ends) console.log('  fin S' + e.season + ' ' + e.cat + ' P' + e.rank + ' ' + e.pts + ' pts · primes ' + e.prize + ' + ' + e.cReward + ' + ' + e.promo + ' (' + e.res + ') · règlement ' + (e.reg || '—') + ' · génération : ' + (e.inter || '—') +
+    for (const e of r.ends) log('  fin S' + e.season + ' ' + e.cat + ' P' + e.rank + ' ' + e.pts + ' pts · primes ' + e.prize + ' + ' + e.cReward + ' + ' + e.promo + ' (' + e.res + ') · règlement ' + (e.reg || '—') + ' · génération : ' + (e.inter || '—') +
       (e.fin ? ' · recettes ' + e.fin.inT + ', dépenses ' + e.fin.outT + ', solde ' + e.fin.m0 + ' → ' + e.fin.m1 : '') + ' · offres [' + e.offers.join(' ; ') + ']' + (e.signed ? ' · signé ' + e.signed : '') + ' · retraites ' + e.news + ' · écrans ' + e.steps + (e.stuck ? ' · BLOQUÉ (' + e.stuck + ')' : ''));
-    for (const m of r.moves) console.log('  changement S' + m.season + ' ' + m.from + ' → ' + m.to + ' · argent ' + m.before.money + ' → ' + m.after.money + ' · garage ' + Object.values(m.before.up).join('') + ' → ' + Object.values(m.after.up).join('') +
+    for (const m of r.moves) log('  changement S' + m.season + ' ' + m.from + ' → ' + m.to + ' · argent ' + m.before.money + ' → ' + m.after.money + ' · garage ' + Object.values(m.before.up).join('') + ' → ' + Object.values(m.after.up).join('') +
       ' · R&D ' + JSON.stringify(m.before.rd) + ' → ' + JSON.stringify(m.after.rd) + ' · pts dév ' + m.before.devPts + ' → ' + m.after.devPts);
-    for (const s of r.starts) console.log('  forces S' + s.season + ' : ' + s.trAll.join(' '));
-    if (kind === 'fort') { const e = r.ends[r.ends.length - 1], inc = e && e.fin ? e.fin.inT : 0; console.log('  achats au garage : ' + r.buys + ' pour ' + r.spentGarage + ' · préparateur (' + (r.preps || 0) + ' séances) et agent : ' + r.spentPilot + ' · argent final : ' + r.left.money + (inc > 0 ? ' (' + (r.left.money / inc).toFixed(1) + ' saison(s) de recettes)' : '')); }
-    console.log('  reste à acheter : ' + r.left.skills + ' compétence(s) (séance ' + r.left.prep + ')' + (r.left.agent ? ', un agent (' + r.left.agentPrice + ')' : '') + ' · argent ' + r.left.money);
-    if (SCREENS && r.ends[0]) r.ends[0].screens.forEach((t, i) => console.log('  écran ' + (i + 1) + ' (S' + r.ends[0].season + ') :\n    ' + t.split('\n').filter(Boolean).join('\n    ')));
-    if (r.errs.length) console.log('  ERREUR ' + r.errs[0]);
-    if (errs.length) console.log('  erreurs de page : ' + errs.slice(0, 2).join(' / '));
+    for (const s of r.starts) log('  forces S' + s.season + ' : ' + s.trAll.join(' '));
+    if (kind === 'fort') { const e = r.ends[r.ends.length - 1], inc = e && e.fin ? e.fin.inT : 0; log('  achats au garage : ' + r.buys + ' pour ' + r.spentGarage + ' · préparateur (' + (r.preps || 0) + ' séances) et agent : ' + r.spentPilot + ' · argent final : ' + r.left.money + (inc > 0 ? ' (' + (r.left.money / inc).toFixed(1) + ' saison(s) de recettes)' : '')); }
+    log('  reste à acheter : ' + r.left.skills + ' compétence(s) (séance ' + r.left.prep + ')' + (r.left.agent ? ', un agent (' + r.left.agentPrice + ')' : '') + ' · argent ' + r.left.money);
+    if (SCREENS && r.ends[0]) r.ends[0].screens.forEach((t, i) => log('  écran ' + (i + 1) + ' (S' + r.ends[0].season + ') :\n    ' + t.split('\n').filter(Boolean).join('\n    ')));
+    if (r.errs.length) log('  ERREUR ' + r.errs[0]);
+    if (errs.length) log('  erreurs de page : ' + errs.slice(0, 2).join(' / '));
     r.pageErrs = errs.length;
-    await ctx.close();
-  }
+    await ctx.close(); console.log(lines.join('\n'));
+  };
+  const queue = jobs.slice(), work = async () => { while (queue.length) await run(queue.shift()); };
+  await Promise.all(Array.from({ length: PAR }, work));
+  const at = (r) => jobs.findIndex((j) => j[0] === r.cat && j[1] === r.kind); all.sort((a, b) => at(a) - at(b));
   await br.close(); L.close();
 
   /* ---------- critères de réception (lot J) ---------- */

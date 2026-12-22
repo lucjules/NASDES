@@ -25,16 +25,16 @@ const Save = (() => {
   const careerDefaults = () => { const o = careerBase(); o.cars = { std: { up: o.up, br: o.br } }; if (typeof CareerLife !== 'undefined') Object.assign(o, CareerLife.defaults()); if (typeof Career4 !== 'undefined') Object.assign(o, Career4.defaults()); return o; };
   const careerBase = () => Object.assign(garage(), typeof Career2 !== 'undefined' ? Career2.defaults() : {}, {
     id: '', cat: 'stock', created: 0, played: 0, hall: [], skill: 50, seasonLen: 1, raceLen: 1, ez: 0, rules: sanRules(null), aids: { assist: -1, autogas: -1, hint: -1 }, aidsV: 1, car: 'std', owned: ['std'], cars: {}, debt: 0,
-    started: false, level: 1, phys: 0, seed: 1, season: 1, div: 0, sid: 1, round: 0, rival: 1,
+    started: false, level: 1, phys: 0, seed: 1, boss: null, season: 1, div: 0, sid: 1, round: 0, rival: 1,
     table: {}, hist: [], contract: null, coach: { adj: 0, form: [] }, last: null, summary: null,
     drivers: {}, tr: TEAMS.map((t) => t.base), team: 1, contractLeft: 0, salary: 0, sat: 60, rep: 10, offers: [], news: [], legends: [], story: { seen: {}, log: [], pending: [] }, records: {}, totals: { races: 0, wins: 0, podiums: 0, dnf: 0, titles: 0, laps: 0 }, rd: { pts: 0, aero: 0, engine: 0, chassis: 0, rel: 0, focus: 'engine', budget: 1, proj: [], fac: 0, reg: null }, staff: { eng: 0, tech: 0 } });
-  const metaDefaults = () => ({ cs: {}, ach: {}, medals: {}, cnt: { races: 0, wins: 0, podiums: 0, laps: 0, passes: 0, rival: 0, vmax: 0 }, paint: { c: 0, a: 0, num: 24, pat: 1, bc: -1, ac: -1, font: 0, ncol: 0, rim: 0, wing: 0, logo: -1, z3: -1, rimSt: 0, tyre: 0, neon: -1, lamp: 0, lampC: 0xffffff, hc1: -1, hc2: -1, hpat: 0, suit: -1, glv: -1, gst: 0, npos: 0, nout: 0, nsh: 0, snd: 0, stk: [] }, livs: { cat: {}, slots: [] }, klass: 0, tuto: 0, circ: [],
+  const metaDefaults = () => ({ cs: {}, ach: {}, medals: {}, cnt: { races: 0, wins: 0, podiums: 0, laps: 0, passes: 0, rival: 0, vmax: 0 }, paint: { c: 0, a: 0, num: 24, pat: 1, bc: -1, ac: -1, font: 0, ncol: 0, rim: 0, wing: 0, logo: -1, z3: -1, rimSt: 0, tyre: 0, neon: -1, lamp: 0, lampC: 0xffffff, hc1: -1, hc2: -1, hpat: 0, suit: -1, glv: -1, gst: 0, npos: 0, nout: 0, nsh: 0, snd: 0, stk: [] }, livs: { cat: {}, slots: [] }, klass: 0, tuto: 0, circ: [], teams: {},
     unlock: { cats: (typeof CATEGORIES !== 'undefined' ? CATEGORIES : []).filter((k) => k.open).map((k) => k.id) } });
   /* course rapide : sa propre configuration (catégorie, circuit, durée, niveau des IA, règles, aides pour la course), ses favoris, ses records */
   const SKIES = ['day', 'hot', 'dusk', 'night', 'grey'];
   const RULESETS = { simple: { qualy: 0, stages: 0, pitmode: 1, pitgame: 0, yellow: 0, pen: 0, fail: 0 }, full: { qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1 } };
   const QUICK_DEF = () => ({ cat: 'stock', track: 'inter', laps: 1, skill: 50, start: 0, field: 0, weather: 0, sky: 'day', dmg: 1, phys: 0, rules: 'simple',
-    qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1, assist: -1, autogas: -1, hint: -1, duoAi: 1, ghost: 1, duoN: 2, wear: 0, mstop: 0, tyre: 0, stype: 0, aggr: 0, cu: 0, same: 0, cgen: 0 });
+    qualy: 1, stages: 1, pitmode: 1, pitgame: 1, yellow: 1, pen: 1, fail: 1, assist: -1, autogas: -1, hint: -1, duoAi: 1, ghost: 1, duoN: 2, wear: 0, mstop: 0, tyre: 0, stype: 0, aggr: 0, cu: 0, same: 0, cgen: 0, tm: 0, seat: 1 });
   const QK = ['skill', 'phys', 'weather', 'laps', 'dmg', 'qualy', 'stages', 'pitmode', 'pitgame'], QA = ['assist', 'autogas', 'hint'], QR = ['qualy', 'stages', 'pitmode', 'pitgame', 'yellow', 'pen', 'fail'];
   let ok = true, box = null, draft = null, over = {};
   const num = (x, a, b, d) => (typeof x === 'number' && isFinite(x) ? clamp(Math.round(x * 1000) / 1000, a, b) : d);
@@ -127,6 +127,8 @@ const Save = (() => {
     if (typeof CareerLife !== 'undefined') CareerLife.sanitize(c, o);      // vie de carrière : école, offres, épreuves annexes, objectifs
     if (typeof Career4 !== 'undefined') Career4.sanitize(c, o);            // 2e époque : technique, réseau, presse, mercato, relève, manager, série parallèle
     o.dc = sanDc(c, o);                                                   // refonte R0 : bloc de la carrière pilote (v4)
+    o.boss = Patron.san(c.boss);                                          // audit 8 (lot G) : l'écurie du pilote-patron
+    if (o.boss && (o.owner || o.storySlot)) o.boss = null; if (o.boss) { o.boss.t = o.team = o.dc.team; }          // jamais deux écuries à soi ; la place de l'écurie est celle du pilote
     o.wk = typeof Weekend !== 'undefined' ? Weekend.san(c.wk) : null;          // refonte R4 : le week-end en cours (séances faites, grille, pénalités, parc fermé)
     o.rc = typeof Recit !== 'undefined' && c.rc ? Recit.san(c.rc, o.id) : null;          // refonte R6 : le récit de la carrière (scènes de l'histoire, relations, choix)
     o.rr = Array.isArray(c.rr) ? c.rr.slice(0, 60).map((x) => [int(Array.isArray(x) ? x[0] : 0, 0, 99, 0), int(Array.isArray(x) ? x[1] : 0, 0, 9999, 0)]) : [];          // refonte R7 : résultat (place, points) de chaque manche de la saison
@@ -166,6 +168,7 @@ const Save = (() => {
     if (typeof circSan === 'function') circSan(m, o);          // circuits dessinés dans l'éditeur (15x-editor.js) : avant le reste, qui y fait référence (championnat, courses mémorisées)
     if (typeof modes3San === 'function') modes3San(m, o);          // défis de la semaine, championnat sur mesure, mode histoire (15w-modes3.js)
     if (typeof laySan === 'function') o.lay = laySan(m.lay);          // disposition du HUD et des commandes tactiles (15u-ui3.js)
+    if (typeof Ecuries !== 'undefined') o.teams = Ecuries.san(m.teams);          // audit 8 (lot G) : écuries renommées et repeintes
     o.klass = int(m.klass, 0, CAR_CLASSES.length - 1, 0); o.tuto = m.tuto ? 1 : 0;
     o.sflags = {}; if (m.sflags && typeof m.sflags === 'object') for (const k of Object.keys(m.sflags).slice(0, 120)) if (/^[a-z0-9_]{2,20}$/.test(k) && m.sflags[k]) o.sflags[k] = 1;          // trophées d'histoire (lot 6)
     if (m.cs && typeof m.cs === 'object') for (const k of Object.keys(m.cs).slice(0, 40)) { const s = m.cs[k]; if (!/^[a-z]{2,8}$/.test(k) || !s || typeof s !== 'object') continue; o.cs[k] = { races: int(s.races, 0, 1e6, 0), wins: int(s.wins, 0, 1e6, 0), podiums: int(s.podiums, 0, 1e6, 0), natWins: int(s.natWins, 0, 1e6, 0), roadWins: int(s.roadWins, 0, 1e6, 0), best: int(s.best, 1, 99, 99), titles: [0, 1, 2].map((i) => int(Array.isArray(s.titles) ? s.titles[i] : 0, 0, 999, 0)) }; }
@@ -208,7 +211,7 @@ const Save = (() => {
     for (const k of QA) o[k] = int(d[k], -1, OPT_MAX[k], -1);
     o.duoAi = int(d.duoAi, 0, 2, 1); o.ghost = int(d.ghost, 0, 2, 1); o.duoN = int(d.duoN, 2, 4, 2);
     o.wear = int(d.wear, 0, 2, 0); o.mstop = int(d.mstop, 0, 1, 0); o.cu = int(d.cu, 0, 1, 0);          // usure et carburant, arrêt obligatoire (OVALIA 5)
-    o.tyre = int(d.tyre, 0, 3, 0); o.stype = int(d.stype, 0, 2, 0); o.aggr = int(d.aggr, 0, 2, 0); o.same = int(d.same, 0, 1, 0); o.cgen = int(d.cgen, 0, 2, 0);          // audit 8 (lot A2) : 1 = voitures identiques (sans concept d'écurie)          // gommes au départ, type de départ, combativité des adversaires
+    o.tyre = int(d.tyre, 0, 3, 0); o.stype = int(d.stype, 0, 2, 0); o.aggr = int(d.aggr, 0, 2, 0); o.same = int(d.same, 0, 1, 0); o.cgen = int(d.cgen, 0, 2, 0); o.tm = int(d.tm, 0, TEAMS.length, 0); o.seat = int(d.seat, 1, 2, 1);          // audit 8 (lot A2) : 1 = voitures identiques (sans concept d'écurie)          // gommes au départ, type de départ, combativité des adversaires
     return o;
   }
   function sanQuick(d) {

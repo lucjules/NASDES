@@ -66,6 +66,11 @@ const diff = (a, b, p, out) => {
     if (strip.opt && strip.opt.startLock === 1 && ref.opt && ref.opt.startLock !== 1) ref.opt.startLock = 1;
     /* audit 8, lot A2 : option « voitures identiques » de la course rapide (same), neuve, à sa valeur par défaut */
     for (const q of [strip.quick && strip.quick.last].concat(((strip.quick && strip.quick.favs) || []).map((f) => f.cfg))) if (q && q.same === 0) delete q.same;
+    /* audit 8, lot G : écuries renommées (meta.teams), écurie et voiture choisies en course rapide (tm, seat), écurie du pilote-patron (boss) :
+       neufs, à leur valeur par défaut ; une autre valeur reste une différence */
+    if (strip.meta && strip.meta.teams && !Object.keys(strip.meta.teams).length) delete strip.meta.teams;
+    for (const q of [strip.quick && strip.quick.last].concat(((strip.quick && strip.quick.favs) || []).map((f) => f.cfg))) if (q) { if (q.tm === 0) delete q.tm; if (q.seat === 1) delete q.seat; }
+    for (const c of (strip.careers || [])) if (c && c.boss === null) delete c.boss;
     /* audit 8, lot A3 : 7 → 11 écuries ; les forces des 7 premières sont gardées telles quelles, les nouvelles partent de leur force de base */
     for (const [i, c] of (strip.careers || []).entries()) { const rc = ref.careers && ref.careers[i]; if (c && rc && Array.isArray(c.tr) && Array.isArray(rc.tr) && c.tr.length > rc.tr.length && rc.tr.every((x, k) => x === c.tr[k]) && c.tr.slice(rc.tr.length).every((x, k) => x === r.bases[rc.tr.length + k])) c.tr = c.tr.slice(0, rc.tr.length); }
     /* audit 8, lot J : blocs neufs de l'intersaison, à leur valeur de départ (garages par écurie, générations, comptes de la saison,

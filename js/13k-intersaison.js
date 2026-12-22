@@ -161,7 +161,7 @@ const Inter = (() => {
     return out;
   }
   /* ---------- comptes de la saison ---------- */
-  const FIN_IN = ['sal', 'race', 'spon', 'merch', 'prize'], FIN_OUT = ['garage', 'prep', 'agent', 'seat', 'costs'];
+  const FIN_IN = ['sal', 'race', 'spon', 'merch', 'prize', 'car2', 'part', 'ctr', 'sale'], FIN_OUT = ['garage', 'prep', 'agent', 'seat', 'costs', 'wage', 'staff', 'rd', 'fac', 'team'];          // audit 8 (lot G) : la caisse du pilote-patron (2e voiture, partenaires, prime des constructeurs, vente ; coéquipier, personnel, R&D, usine, achat ou engagement)
   function fin(c) {
     if (!c.fin || c.fin.s !== c.season) { const f = { s: c.season, m0: Math.round(c.money || 0), wp: 0, wn: 0 }; for (const k of FIN_IN.concat(FIN_OUT)) f[k] = 0; c.fin = f; }
     return c.fin;
@@ -174,6 +174,7 @@ const Inter = (() => {
   /* fin de saison : le bilan financier part dans le résumé ; la saison suivante ouvre un nouveau compte */
   function closeFin(c, sm) {
     const f = fin(c), x = Object.assign({}, f); x.m1 = Math.round(c.money || 0); x.inT = tot(f, FIN_IN); x.outT = tot(f, FIN_OUT);
+    x.oth = x.m1 - (x.m0 + x.inT - x.outT); if (x.oth > 0) x.inT += x.oth; else x.outT -= x.oth;          // audit 8 (lot G) : le reste (séries parallèles, presse, choix du récit, pièces revendues, dette épongée) a sa ligne : le bilan tombe toujours juste
     if (sm) { sm.fin = x; sm.finPrev = c.finPrev ? Object.assign({}, c.finPrev) : null; }
     c.finPrev = { s: x.s, inT: x.inT, outT: x.outT, m1: x.m1, wa: f.wn ? Math.round(f.wp / f.wn) : (c.finPrev && c.finPrev.wa) || 0, wc: f.wn ? c.cat : (c.finPrev && c.finPrev.wc) || c.cat };
   }
@@ -186,6 +187,7 @@ const Inter = (() => {
     const f = c.fin && c.fin.s === c.season ? c.fin : null, p = c.finPrev;
     if (f && f.wn) return f.wp / f.wn;
     if (p && p.wa > 0) return p.wa * (p.wc && p.wc !== c.cat && CAT[p.wc] ? ecoOf(c) / CAT[p.wc].eco : 1);          // nouvelle catégorie : à l'échelle de son économie
+    if (Patron.on(c)) return Patron.W(c);          // lot G : l'échelle du patron, connue avant la première course
     return CFG.eco.payTop * 3 * ecoOf(c);          // aucune course encore : une course moyenne (trois fois la course de référence de 355 s)
   };
   const purse = (c) => winOf(c) * Math.max(6, Career.races(c)) * 0.6;
@@ -234,12 +236,13 @@ const Inter = (() => {
     if (m.status0 != null) o.status0 = I(m.status0, 1, 2, 2); if (m.status != null) o.status = I(m.status, 1, 2, 2);
     if (m.goal && typeof m.goal === 'object' && typeof Pilote !== 'undefined' && Pilote.GOALS[m.goal.id]) o.goal = { id: m.goal.id, n: I(m.goal.n, 0, 99, 1), ok: m.goal.ok === true };
     o.offerUp = m.offerUp === true;
-    const sf = (f) => { if (!f || typeof f !== 'object') return null; const r = { s: I(f.s, 1, 999, 1), m0: I(f.m0, 0, 1e9, 0), m1: I(f.m1, 0, 1e9, 0), inT: I(f.inT, -1e9, 1e9, 0), outT: I(f.outT, -1e9, 1e9, 0) }; for (const k of FIN_IN.concat(FIN_OUT)) r[k] = I(f[k], -1e9, 1e9, 0); return r; };
+    const sf = (f) => { if (!f || typeof f !== 'object') return null; const r = { s: I(f.s, 1, 999, 1), m0: I(f.m0, 0, 1e9, 0), m1: I(f.m1, 0, 1e9, 0), inT: I(f.inT, -1e9, 1e9, 0), outT: I(f.outT, -1e9, 1e9, 0), oth: I(f.oth, -1e9, 1e9, 0) }; for (const k of FIN_IN.concat(FIN_OUT)) r[k] = I(f[k], -1e9, 1e9, 0); return r; };
     o.fin = sf(m.fin); o.finPrev = m.finPrev && typeof m.finPrev === 'object' ? { s: I(m.finPrev.s, 1, 999, 1), inT: I(m.finPrev.inT, -1e9, 1e9, 0), outT: I(m.finPrev.outT, -1e9, 1e9, 0), m1: I(m.finPrev.m1, 0, 1e9, 0) } : null;
     if (m.inter && typeof m.inter === 'object') o.inter = { kind: ['stable', 'ann', 'gen'].includes(m.inter.kind) ? m.inter.kind : 'stable', keep: clamp(+m.inter.keep || 0, 0, 1), gen: I(m.inter.gen, -1, 99, -1), lost: { up: I(m.inter.lost && m.inter.lost.up, 0, 99, 0), rd: I(m.inter.lost && m.inter.lost.rd, 0, 99, 0) } };
     if (Array.isArray(m.trBefore)) o.trBefore = TEAMS.map((t, i) => clamp(typeof m.trBefore[i] === 'number' && isFinite(m.trBefore[i]) ? m.trBefore[i] : t.base, 0.1, 1));
     if (typeof m.reg === 'string' && /^[a-z]{2,12}$/.test(m.reg)) o.reg = m.reg;
     if (m.ui && typeof m.ui === 'object') o.ui = { st: I(m.ui.st, 0, 4, 0), mx: I(m.ui.mx, 0, 4, 0), sty: m.ui.sty === true, sg: String(m.ui.sg || '').slice(0, 80) };          // l'écran d'intersaison où l'on en était
+    if (m.boss && typeof m.boss === 'object') o.boss = { cr: I(m.boss.cr, 0, 99, 0), cp: I(m.boss.cp, 0, 1e9, 0), name: Ecuries.clean(m.boss.name, Ecuries.NAME) };          // audit 8 (lot G) : la prime des constructeurs du patron
     o.news = Array.isArray(m.news) ? m.news.slice(0, NT).filter((n) => n && typeof n === 'object').map((n) => ({ old: String(n.old || '').slice(0, 24), nu: String(n.nu || '').slice(0, 24), age: I(n.age, 16, 70, 36), titles: I(n.titles, 0, 99, 0) })) : [];
   }
   return { GENS, on, famOf, gensOf, raceSpec, genOf, spec, specAt, next, left, label, prep, setPrep, aiPrep, apply, keyOf, stash, load, move, newCar, season,

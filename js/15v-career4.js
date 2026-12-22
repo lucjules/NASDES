@@ -281,8 +281,7 @@ Object.assign(Game, {
     $('ncOpts').insertAdjacentHTML('afterbegin', '<div class="qsec"><div class="qh">' + T('Filière') + '</div><div class="note">' + (L.flat ? T('Discipline à part : pas de catégorie au-dessus.') : L.cats.map((k, i) => (i === tier ? '<b>' : '') + escH(T(CAT[k].name)) + (i === tier ? '</b>' : '')).join(' → ')) + (ok ? '' : '<br><span class="neg">' + T('Entrée trop haute pour ce niveau de difficulté : commence plus bas dans la filière, ou monte la difficulté.') + '</span>') + '</div></div>');
   };
   const na = G.newcAct; G.newcAct = function (a) {
-    if (a.startsWith('role:')) return;          // R5 : rôle de manager retiré
-    return na.call(this, a);
+    return na.call(this, a);          // audit 8 (lot G) : « role: » sert de nouveau (pilote sous contrat ou pilote-patron, 15j-career3.js)
   };
   const sn = G.startNewCareer; G.startNewCareer = function () {
     const role = this.nc && this.nc.role, n = this.nc;

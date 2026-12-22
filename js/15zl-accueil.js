@@ -125,9 +125,9 @@ const Showroom = (() => {
   function latest() { try { const L = Save.careers(); return L && L[0] && L[0].driver ? L[0] : null; } catch (e) { return null; } }
   function teamInfo(G, c) {
     /* un pilote de carrière court toujours pour une écurie, même en fin de contrat (avant d'en signer un autre) */
-    const team = c && typeof TEAMS !== 'undefined' ? TEAMS[c.team] || null : null, P = G.root && G.root.meta && G.root.meta.paint;
+    const team = c && typeof TEAMS !== 'undefined' ? Ecuries.of(G.root, c) : null, P = G.root && G.root.meta && G.root.meta.paint;
     let body = P ? (P.bc >= 0 ? P.bc : PAINTS[P.c].c) : 0xffc400, acc = P ? (P.ac >= 0 ? P.ac : ACCENTS[P.a]) : 0x111827;
-    if (team) { body = parseInt(team.col.slice(1), 16); if (Math.abs(lumN(body) - lumN(acc)) < 0.3) acc = lumN(body) > 0.45 ? 0x161b2e : 0xf2f4f7; }
+    if (team) { body = team.body; acc = team.acc; if (Math.abs(lumN(body) - lumN(acc)) < 0.3) acc = lumN(body) > 0.45 ? 0x161b2e : 0xf2f4f7; }
     const who = c && c.driver && c.driver.name ? c.driver.name : T('Toi');
     return { team, body, acc, name: team ? team.name : c ? T('Écurie {n}', { n: who }) : 'OVALIA', cat: c ? CAT[c.cat] || CAT.stock : null };
   }

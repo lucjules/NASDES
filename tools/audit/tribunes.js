@@ -17,6 +17,7 @@ const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k
 const root = path.resolve(arg('root', path.join(__dirname, '../..'))), L = require(path.join(root, 'tools/harness/lib.js'));
 const QA = +arg('quality', 7), only = arg('tracks', '').split(',').filter(Boolean), shots = arg('shots', ''), JS = arg('json', ''), BASE = arg('base', '');
 const TYPES = ['couverte', 'beton', 'tubes', 'virage', 'talus', 'etages', 'fer', 'facades', 'club', 'foire'];
+const MIN_Q = { club: 3 };          // l'étage vitré des stands, et son club, n'existent qu'à partir de la qualité 3 (Moyen)
 const NAMES = { couverte: 'tribune principale couverte (loges, tour, passerelle)', beton: 'gradins en béton à ciel ouvert', tubes: 'tribune temporaire en tubes',
   virage: 'tribune en virage, incurvée', talus: 'talus d\'herbe (parasols, camping-cars)', etages: 'tribune à deux étages, écran géant', fer: 'fer à cheval de stade',
   facades: 'façades et balcons d\'immeubles', club: 'club au-dessus des stands, terrasses', foire: 'grande roue et fête foraine' };
@@ -79,7 +80,7 @@ const NAMES = { couverte: 'tribune principale couverte (loges, tour, passerelle)
   if (withPlan.length) {
     console.log('\nA. Catalogue');
     const seen = {}; for (const k of withPlan) for (const ty of new Set(res[k].plan.map((z) => z[3]).concat(res[k].extras || []))) (seen[ty] = seen[ty] || []).push(k);
-    for (const ty of TYPES) { const ok = !!seen[ty]; if (!ok && !only.length) fails++; console.log((ok ? 'ok    ' : (only.length ? '·     ' : 'ÉCHEC ')) + (TYPES.indexOf(ty) + 1 + '. ' + NAMES[ty]).padEnd(58) + (ok ? seen[ty].length + ' circuit(s) : ' + seen[ty].slice(0, 8).join(', ') + (seen[ty].length > 8 ? '…' : '') : 'aucun')); }
+    for (const ty of TYPES) { const ok = !!seen[ty], opt = only.length || +QA < (MIN_Q[ty] || 0); if (!ok && !opt) fails++; console.log((ok ? 'ok    ' : (opt ? '·     ' : 'ÉCHEC ')) + (TYPES.indexOf(ty) + 1 + '. ' + NAMES[ty]).padEnd(58) + (ok ? seen[ty].length + ' circuit(s) : ' + seen[ty].slice(0, 8).join(', ') + (seen[ty].length > 8 ? '…' : '') : 'aucun')); }
     let mono = 0; for (const k of withPlan) { const r = res[k], n = new Set(r.plan.map((z) => z[3]).concat(r.extras || [])).size; if (r.plan.length >= 2 && n < 2 && !['arene', 'kart'].includes(r.genre)) { mono++; console.log('ÉCHEC ' + k + ' : ' + r.plan.length + ' zones, un seul type'); } }
     fails += mono;
     /* règles par genre de lieu (§ 2.12 : « selon le genre du lieu ») */

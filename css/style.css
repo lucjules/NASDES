@@ -1748,3 +1748,25 @@ svg.ti{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;str
 #hlAsk.stw{border-color:rgba(255,210,63,.75);max-width:min(440px,calc(100vw - 28px))}#hlAsk.stw u{background:#ffd23f;color:#0b1020}
 #hlAsk.stw span{line-height:1.25;padding:6px 0}#hlAsk.stw span strong{color:#ffd23f}#hlAsk.stw span small{opacity:.85;font-size:12px}
 #resList .row em small.pn{display:block;font-size:10px;color:#ff7a7c;font-weight:700;line-height:1.1}
+
+/* Audit 8 (lot G) · ton écurie et l'éditeur d'écuries (15zzzd-ecurie.js) */
+.bscard .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.bscard .note{margin-top:4px}
+.bsid{display:flex;align-items:center;gap:12px;margin:2px 0 8px}.bsid b{display:block;font-size:19px;line-height:1.15;overflow-wrap:anywhere}.bsid small{opacity:.75}
+.bsflag{width:108px;height:31px;flex:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+.bsed{margin:8px 0}.bsed .bsflag{width:150px;height:43px;margin-bottom:6px}.bsed .chips{margin-top:8px}
+.bst{display:block;margin:6px 0}.bst span{display:block;font-size:12px;opacity:.75;margin-bottom:3px}
+.bst input{width:100%;box-sizing:border-box;min-height:40px;padding:8px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.22);background:rgba(8,12,24,.55);color:inherit;font:700 15px/1.2 inherit;font-family:inherit}
+.bst input:focus{outline:2px solid #ffd23f;outline-offset:1px}
+.bsl{margin:10px 0 2px;font-size:12px;font-weight:800;opacity:.8}
+.bsc{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)}.bsc:last-child{border-bottom:0}
+.bsc>div:first-child{min-width:0}.bsc small{opacity:.8;font-size:12px}.bsc .nw{white-space:nowrap}.bsc.no{opacity:.6}.bsc.on b{color:#7dff9d}
+.bsr{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px;text-align:right;max-width:52%}
+.bsk{padding:7px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.12);margin:4px 0;cursor:pointer}.bsk:hover,.bsk.on{border-color:#ffd23f}.bsk.on{background:rgba(255,210,63,.12)}
+.bscard .chips.bsbuy{justify-content:flex-end;margin:4px 0 8px}
+.btn.bsb{margin-top:6px;padding:8px;font-size:13px}
+.bscard .row2.ok em{color:var(--ok,#2fbf71)}.bscard .row2.no em{color:var(--bad,#ff5a5a)}.bscard .row2.tot{border-top:1px solid rgba(255,255,255,.2);font-weight:900}
+.tel{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:5px}
+.tei{display:flex;align-items:center;min-height:36px;padding:4px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.12);cursor:pointer;font-size:13px;font-weight:700}.tei span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tei small{opacity:.7;font-weight:400;font-size:11px;margin-left:4px}.tei.on{border-color:#ffd23f;background:rgba(255,210,63,.12)}
+/* écran d'arrivée en portrait (moins de 560 px) : le nom des pilotes avait disparu et le bouton CONTINUER sortait de l'écran */
+@media (max-width:560px){#resList .row u.bl,#resList .row s.mv{display:none}#resList .row{gap:6px}#resList .row small.ch{width:46px}#results .btns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#results .btns .btn{margin:0;padding:10px 4px;min-width:0;font-size:16px}#results .btns #btnAgain{grid-column:1/-1;font-size:20px}}
+.qseat{margin-top:8px}

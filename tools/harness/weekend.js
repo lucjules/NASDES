@@ -99,7 +99,7 @@ const PAGE_FNS = () => {
   window.__wk = {
     career(cat, seed, round) {
       const G = NASDES.Game, c = Career.start(1, seed, { cat, skill: 50, seasonLen: 0, raceLen: 0 }); c.round = round || 0;
-      G.root.career = c; G.linkCareer(); G.enterHub();
+      G.root.career = c; G.linkCareer(); G.hubTab = 'next'; G.enterHub();          // onglet « Prochaine course » : les boutons du week-end (le QG s'ouvre sinon sur le bureau en 3D)
       G.playerCtrl = window.__wk.auto; G.player.ctrl = window.__wk.auto;
       return G.career;
     },
@@ -229,6 +229,7 @@ async function partC(br, cats) {
     if (r.adv !== 1) fail(cat + ' : manche non avancée'); if (!r.res) fail(cat + ' : pas d\'écran de résultats'); if (!r.sim) fail(cat + ' : rapport sans marque « simulée »');
     if (!r.kept) fail(cat + ' : état du week-end changé par la sauvegarde'); if (!r.gridOk) fail(cat + ' : grille posée différente de celle du week-end');
     if (r.sprintPts != null && r.sprintPts <= 0) fail(cat + ' : sprint sans points');
+    if (r.seen.some((x) => x.includes('sans bouton'))) fail(cat + ' : séance sans bouton « Simuler » ou « Passer » au QG');
   }
   if (errs.length) fail('erreurs : ' + errs.slice(0, 3).join(' / '));
   await ctx.close();

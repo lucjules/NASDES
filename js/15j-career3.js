@@ -36,7 +36,7 @@ Object.assign(Game, {
     if (!this._ncDrawn) { this._ncDrawn = true; this.renderDriverForm(); }
     const seg = (key, list, cur) => '<div class="qchips">' + list.map(([v, t]) => '<div class="chip' + (v === cur ? ' on' : '') + '" data-nc="' + key + ':' + v + '" role="button">' + t + '</div>').join('') + '</div>';
     const rule = CAREER_RULES.find((r) => r[0] === n.rules.rules) || CAREER_RULES[0], DM = SETTINGS.find((s) => s.key === 'dmg');
-    let h = '<div class="qsec"><div class="qh">' + T('Niveau des adversaires') + ' <b id="ncSkillV">' + n.skill + ' · ' + skillName(n.skill) + '</b></div><input type="range" id="ncSkill" class="qrange" min="0" max="100" step="1" value="' + n.skill + '" aria-label="' + T('Niveau des adversaires') + '"><div class="qnote">' + T('Modifiable entre deux courses : plus dur, plus de gains.') + '</div></div>' +
+    let h = this.bossForm(n) + '<div class="qsec"><div class="qh">' + T('Niveau des adversaires') + ' <b id="ncSkillV">' + n.skill + ' · ' + skillName(n.skill) + '</b></div><input type="range" id="ncSkill" class="qrange" min="0" max="100" step="1" value="' + n.skill + '" aria-label="' + T('Niveau des adversaires') + '"><div class="qnote">' + T('Modifiable entre deux courses : plus dur, plus de gains.') + '</div></div>' +
       '<div class="qsec"><div class="qh">' + T('Longueur de saison') + '</div>' + seg('season', SEASON_LEN.map((s, i) => [i, T(s.name)]), n.seasonLen) + '</div>' +
       '<div class="qsec"><div class="qh">' + T('Durée des courses') + '</div>' + seg('race', RACE_LEN.map((s, i) => [i, T(s.name)]), n.raceLen) + '</div>' +
       '<div class="qsec"><div class="qh">' + T('Règles') + '</div>' + seg('rules', CAREER_RULES.map(([v, t]) => [v, T(t)]), n.rules.rules) + '<div class="qnote">' + T(rule[2]) + '</div>';
@@ -46,11 +46,12 @@ Object.assign(Game, {
     $('ncOpts').innerHTML = h;
     const k = CAT[n.cat], races = Math.max(5, CAT_SEASON[n.cat].races + SEASON_LEN[n.seasonLen].d);
     $('ncGo').innerHTML = T('COMMENCER EN {k}', { k: T(k.name).toUpperCase() });
-    $('ncNote').textContent = T('Départ modeste : {m}, voiture fournie par une petite écurie, division Régionale · {n} manches', { m: fmtMoney(Math.round(CFG.eco.startMoney * k.eco / 50) * 50), n: races });
+    $('ncNote').textContent = n.role === 'boss' ? T('Ton écurie prend la dernière place du plateau : une voiture modeste, deux pilotes, division Régionale · {n} manches', { n: races }) : T('Départ modeste : {m}, voiture fournie par une petite écurie, division Régionale · {n} manches', { m: fmtMoney(Math.round(CFG.eco.startMoney * k.eco / 50) * 50), n: races });
   },
   newcAct(a) {
     const n = this.nc, [k, v] = a.split(/:(.*)/);
     if (k === 'cat') { if (catPlayable(CAT[v])) n.cat = v; }
+    else if (k === 'role') n.role = v === 'boss' ? 'boss' : 'drv'; else if (k === 'bcpt') this.bossNc(n).cpt = clamp(+v | 0, 0, CONCEPTS.length - 1);          // audit 8 (lot G)
     else if (k === 'season') n.seasonLen = +v; else if (k === 'race') n.raceLen = +v; else if (k === 'phys') n.phys = +v;
     else if (k === 'rules') n.rules.rules = v; else if (k === 'dmg') n.rules.dmg = +v; else if (k.startsWith('rule-')) n.rules[k.slice(5)] = +v;
     this.readDriverForm(); this.renderNewc();
@@ -59,10 +60,11 @@ Object.assign(Game, {
     const n = this.nc || { cat: 'stock', skill: 50, seasonLen: 1, raceLen: 1, rules: Save.sanRules(null), phys: this.ncPhys || 0 };
     if (!catPlayable(CAT[n.cat])) { this.toast(T('Catégorie verrouillée'), 1600); return; }
     this.readDriverForm();
-    const c = Career.start(1, (Math.random() * 2147483000 + 1) | 0, { cat: n.cat, skill: n.skill, seasonLen: n.seasonLen, raceLen: n.raceLen, rules: n.rules, phys: n.phys });
+    const dn = this.ncDriver && this.ncDriver.name ? this.ncDriver.name : T('Toi'), bs = n.role === 'boss' ? Object.assign({}, this.bossNc(n)) : null; if (bs) bs.name = Ecuries.clean(bs.name, Ecuries.NAME) || Ecuries.clean(T('Écurie {n}', { n: dn }), Ecuries.NAME);          // audit 8 (lot G)
+    const c = Career.start(1, (Math.random() * 2147483000 + 1) | 0, { boss: bs, cat: n.cat, skill: n.skill, seasonLen: n.seasonLen, raceLen: n.raceLen, rules: n.rules, phys: n.phys });
     this.root.career = c; this.linkCareer();
     const dd = this.ncDriver || Career2.defaults().driver; this.career.driver = JSON.parse(JSON.stringify(dd)); this.root.meta.paint.num = dd.num; this.applyPaint && this.applyPaint(); this._ncDrawn = false; this.ncDriver = null; this.nc = null;
-    Career2.sponsorOffers(this.career); Career2.mail(this.career, 'Écurie', 'Bienvenue', 'Bienvenue dans l\'équipe. Choisis ton sponsor de saison dans ÉCURIE, et bonne chance pour ta première course !');
+    Career2.sponsorOffers(this.career); if (bs) Career2.mail(this.career, this.career.boss.name, 'Bienvenue chez toi', 'Ton écurie est née. Dans l\'onglet Écurie : recrute ton coéquipier, signe un partenaire et règle le budget avant la première course.'); else Career2.mail(this.career, 'Écurie', 'Bienvenue', 'Bienvenue dans l\'équipe. Choisis ton sponsor de saison dans ÉCURIE, et bonne chance pour ta première course !');
     this.setMode('career'); this.persist(); this.hideNewc(); this.hubTab = 'next'; this.enterHub();
   },
 
@@ -73,17 +75,18 @@ Object.assign(Game, {
     $('hubSub').textContent = T('Saison {s} · manche {a}/{b} · niveau {l}', { s: cr.season, a: Math.min(cr.round + 1, Career.races(cr)), b: Career.races(cr), l: cr.skill }) + (cr.sid > 1 ? ' · ' + T('{n}e saison ici', { n: cr.sid }) : '');
     $('hubMoney').innerHTML = fmtMoney(cr.money) + (cr.debt ? '<small class="neg">' + T('dette {m}', { m: fmtMoney(cr.debt) }) + '</small>' : '');
     const n = Career2.unread(cr);
-    $('hubTabs').innerHTML = HUB_TABS.map(([id, t]) => '<div class="qtab' + (id === this.hubTab ? ' on' : '') + '" data-ht="' + id + '" role="tab">' + T(t) + (id === 'msgs' && n ? ' <i class="nbadge">' + n + '</i>' : '') + '</div>').join('');
+    $('hubTabs').innerHTML = HUB_TABS.map(([id, t]) => '<div class="qtab' + (id === this.hubTab ? ' on' : '') + '" data-ht="' + id + '" role="tab">' + T(id === 'team' && Patron.on(cr) ? 'Écurie' : t) + (id === 'msgs' && n ? ' <i class="nbadge">' + n + '</i>' : '') + '</div>').join('');
     $('hubGo').firstChild.textContent = T(cr.round === 0 && !(cr.wk && cr.wk.done.length) ? 'LANCER LA SAISON' : Weekend.on(cr) ? Weekend.goLabel(cr) : 'COURSE') + ' ';          // R4 : course sprint, course ou duels
     const tab = this.hubTab;
     this.panelHome();
     if (tab === 'next') $('hubBody').innerHTML = this.hubNextHtml();
     else if (tab === 'cal') $('hubBody').innerHTML = this.hubCalHtml();
     else {
-      const subs = HUB_SUB[tab], cur = subs.some((x) => x[0] === this.hubSubTab[tab]) ? this.hubSubTab[tab] : subs[0][0];
+      const subs = tab === 'team' && Patron.on(cr) ? [['contract', 'Ton écurie'], ['team', 'Les écuries'], ['par', 'Série parallèle'], ['sponsor', 'Sponsor']] : HUB_SUB[tab], cur = subs.some((x) => x[0] === this.hubSubTab[tab]) ? this.hubSubTab[tab] : subs[0][0];
       $('hubBody').innerHTML = '<div class="hsubs">' + subs.map(([id, t]) => '<div class="chip' + (id === cur ? ' on' : '') + '" data-hs="' + tab + ':' + id + '" role="button">' + T(t) + '</div>').join('') + '</div><div id="hubPanel"></div>';
       if (cur === 'car') $('hubPanel').innerHTML = this.hubCarHtml();
-      else if (cur === 'contract') $('hubPanel').innerHTML = '<div class="hcols"><div class="hcol">' + (Pilote.on(cr) ? this.pilotCards() : '') + '</div><div class="hcol">' + this.hubContractSide() + '</div></div>';
+      else if (cur === 'contract' && Patron.on(cr)) $('hubPanel').innerHTML = this.bossHub(cr);          // audit 8 (lot G)
+      else if (cur === 'contract') $('hubPanel').innerHTML = '<div class="hcols"><div class="hcol">' + (Pilote.on(cr) ? this.pilotCards() : '') + '</div><div class="hcol">' + this.bossMarket(cr) + this.hubContractSide() + '</div></div>';
       else if (cur === 'teams') $('hubPanel').innerHTML = '<div class="hubstand">' + (cr.owner ? '<div class="note">' + T('Ton écurie privée ne court pas pour le titre des constructeurs.') + '</div>' : this.teamRows(Meta.teamStandings(cr), Meta.ptOf(cr), 0, cr) + '<div class="note">' + T('Deux pilotes par écurie : leurs points s\'additionnent. Le titre des constructeurs fait progresser l\'écurie pendant l\'intersaison.') + '</div>') + '</div>';          // audit 8 (lot A3)
       else if (cur === 'table') $('hubPanel').innerHTML = '<div class="hubstand">' + this.standRows(Career.standings(cr), cr, dv) + '<div class="note">' + T('▲ Montée : {a} · ▼ Descente : {b}', { a: dv.promote ? T('{n} premiers', { n: dv.promote }) : T('aucune (division reine)'), b: dv.relegate ? T('{n} derniers', { n: dv.relegate }) : T('aucune') }) + '</div></div>';
       else { const box = $('panel').querySelector('.box'); $('hubPanel').appendChild(box); box.classList.add('inline'); this.panelKind = cur; this.renderPanel(); if (cur === 'inbox') this.syncInboxBadge(); }
@@ -149,7 +152,7 @@ Object.assign(Game, {
       const act = cur ? '<span class="tg">' + T('Au volant') + '</span>' : !ok ? '<span class="ncprog"><i style="width:' + Math.round(100 * a / b) + '%"></i></span><small class="ncp">' + T(m.need.text) + ' · ' + a + ' / ' + b + '</small>'
         : own ? '<div class="chip" data-hx="model:' + m.id + '" role="button">' + T('Prendre cette voiture') + '</div>' : '<div class="chip" data-hx="buy:' + m.id + '" role="button">' + T('Acheter · {m}', { m: fmtMoney(CatCareer.modelPrice(cr, m)) }) + '</div>';
       return '<div class="hmodel' + (cur ? ' on' : '') + (ok ? '' : ' off') + '"><b>' + (ok ? '' : ICON.lock) + T(m.name) + '</b><span>' + T(kl.desc) + '</span>' + act + '</div>';
-    }).join('') + '</div><div class="note">' + T(cr.owner ? 'Propriétaire : tu achètes et entretiens tes voitures.' : 'Sous contrat : ton écurie te fournit les voitures débloquées ; les améliorations restent à ta charge.') + '</div></div>';
+    }).join('') + '</div><div class="note">' + T(cr.owner || Patron.on(cr) ? 'Propriétaire : tu achètes et entretiens tes voitures.' : 'Sous contrat : ton écurie te fournit les voitures débloquées ; les améliorations restent à ta charge.') + '</div></div>';
     const lv = ['engine', 'tires', 'body', 'crew'].map((k) => '<div class="row2"><span>' + T({ engine: 'Moteur', tires: 'Pneus et tenue de route', body: 'Carrosserie', crew: 'Équipe aux stands' }[k]) + '</span><em>' + T('niv. {n}/{m}', { n: cr.up[k], m: E.maxLevel }) + '</em></div>').join('');
     h += '<div class="hcard"><h3>' + T('AMÉLIORATIONS DE CETTE VOITURE') + '</h3>' + lv + '<div class="qchips" style="margin-top:10px"><div class="chip on" data-hx="garage" role="button">' + T('Améliorer ▸') + '</div><div class="chip" data-hx="setup" role="button">' + T('Réglages ▸') + '</div><div class="chip" data-hx="paint" role="button">' + T('Livrée ▸') + '</div></div></div>';
     return '<div class="hcols"><div class="hcol">' + h + '</div><div class="hcol"><div class="hcard hcarart">' + carArt(this) + '</div></div></div>';

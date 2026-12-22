@@ -65,7 +65,7 @@ const Meta = (() => {
   };
   const mateOf = (c) => { const pt = ptOf(c); return pt >= 0 ? 2 * pt + 1 : 0; };          // ton coéquipier : le 1er baquet de ton écurie
   const team = (ti) => (ti >= 0 ? TEAMS[ti] || TEAMS_GUEST[ti - NT] || null : null);
-  const hexN = (s) => parseInt(String(s).slice(1), 16) || 0, livery = (ti) => { const t = team(ti); return t ? [hexN(t.col), hexN(t.c2 || '#161b2e')] : null; };          // [carrosserie, accent] de la livrée commune
+  const hexN = (s) => parseInt(String(s).slice(1), 16) || 0, livery = (ti) => { const t = team(ti); return t ? Ecuries.pair(t) : null; };          // [carrosserie, accent] de la livrée commune
   const teamIds = (ti, c) => { const a = []; for (let id = 0; id < NC; id++) if (teamOf(id, c) === ti && (id || ptOf(c) >= 0)) a.push(id); return a; };          // les pilotes d'une écurie (toi compris)
   /* classement des constructeurs : points des deux pilotes de chaque écurie (toi compris) */
   function teamStandings(c) {
@@ -118,6 +118,7 @@ const Meta = (() => {
   function paceMul(ai, G) {
     if (!ai || !ai.trait) return 1;
     let m = 1;
+    if (G && G.mode === 'career' && ai.car && Patron.on(G.career) && ai.car.id === mateOf(G.career)) m *= Patron.paceK(G.career);          // audit 8 (lot G) : moral de ton coéquipier (± 0,5 %)
     if (ai.trait === 'rain' && Weather.wet > 0.2) m += 0.03;
     else if (ai.trait === 'oval' && (Track.id === 'short' || Track.id === 'super')) m += 0.015;
     else if (ai.trait === 'fin' && G && G.race.laps > 2) { const car = ai.car; if (car && car.lapNo > G.race.laps * 0.8) m += 0.015; }
@@ -144,8 +145,9 @@ const Meta = (() => {
        laissait prévoir progresse (jusqu'à +0,05), une écurie qui déçoit recule ; le retour vers la force de départ passe de 20 % à 8 %.
        Avant, l'écurie du joueur restait 6e sur 7 pendant cinq saisons, même avec cinq titres de suite */
     const byTr = TEAMS.map((t, i) => i).sort((a, b) => c.tr[b] - c.tr[a]), byCs = cs && cs[0].p > 0 ? cs.map((r) => r.t) : null, nT = Math.max(1, TEAMS.length - 1);
+    const own = Patron.on(c) ? c.boss.t : -1;          // audit 8 (lot G) : l'écurie du pilote-patron tend vers ce que valent son usine, son personnel et son budget
     TEAMS.forEach((t, i) => { const k = byCs ? byCs.indexOf(i) : -1, mo = k >= 0 ? 0.05 * (byTr.indexOf(i) - k) / nT : 0;
-      c.tr[i] = clamp(c.tr[i] + (t.base - c.tr[i]) * 0.08 + mo + (rng() - 0.5) * 0.06 + (teamOf(champ, c) === i && champ ? 0.015 : 0) + (i === cc ? 0.02 : 0), 0.15, 0.97); });          // audit 8 (lot A3) : le titre des constructeurs compte plus que celui du pilote
+      c.tr[i] = clamp(c.tr[i] + (i === own ? (Patron.base(c) - c.tr[i]) * 0.65 : (t.base - c.tr[i]) * 0.08) + mo + (rng() - 0.5) * 0.06 + (teamOf(champ, c) === i && champ ? 0.015 : 0) + (i === cc ? 0.02 : 0), 0.15, 0.97); });          // audit 8 (lot A3) : le titre des constructeurs compte plus que celui du pilote
     // satisfaction de l'écurie, réputation, contrat
     c.sat = clamp(c.sat + (rank <= 3 ? 20 : rank <= 8 ? 8 : rank <= 14 ? -5 : -15) - 3 * c.table[0].d, 0, 100);
     c.rep = clamp(c.rep + (23 - rank) * 0.8 + (promoted ? 8 : 0) + (rank === 1 ? 10 : 0), 0, 100); c.contractLeft = Math.max(0, c.contractLeft - 1);
@@ -178,10 +180,13 @@ const Meta = (() => {
     let best = null; for (const x of order) if (isFinite(x.bestLap) && (!best || x.bestLap < best.bestLap)) best = x;
     if (best) { const rec = c.records[Track.id]; R.fast = { t: best.bestLap, who: best.id === 0 ? 0 : best.id }; if (!rec || best.bestLap < rec.t) { c.records[Track.id] = { t: Math.round(best.bestLap * 100) / 100, who: best.id === 0 ? '' : c.drivers[best.id].name, you: best.id === 0, season: c.season }; R.record = best.id === 0; } }
     // salaire de l'écurie, personnel, R&D
-    R.salary = c.salary; R.wages = Pilote.on(c) ? 0 : (c.staff.eng + c.staff.tech) * 180;          /* R5 : l'écurie paie son personnel */ c.money += R.salary - R.wages;
-    if (typeof Inter !== 'undefined') Inter.book(c, 'sal', R.salary - R.wages);          // audit 8 (lot J) : comptes de la saison
-    const cost = Pilote.on(c) ? 0 : RD_BUDGET[c.rd.budget] * C.divs[c.div].pay * ecoOf(c); let bud = c.rd.budget;          // R5 : la R&D est payée par l'écurie
-    if (cost > c.money) { bud = 0; c.rd.budget = 0; } else c.money -= cost;
+    const boss = Patron.on(c), bu = boss ? Patron.share(Game) : 1;          // audit 8 (lot G) : le pilote-patron paie son personnel et sa R&D
+    R.salary = c.salary; R.wages = boss ? Math.round(Patron.staffCost(c) * bu) : Pilote.on(c) ? 0 : (c.staff.eng + c.staff.tech) * 180;          /* R5 : l'écurie paie son personnel */
+    if (boss) { R.wages = Math.min(R.wages, Math.max(0, c.money)); Inter.book(c, 'staff', R.wages); } else if (typeof Inter !== 'undefined') Inter.book(c, 'sal', R.salary - R.wages);          // audit 8 (lot J) : comptes de la saison
+    c.money += R.salary - R.wages;
+    const cost = boss ? Math.round(Patron.rdCost(c) * bu) : Pilote.on(c) ? 0 : RD_BUDGET[c.rd.budget] * C.divs[c.div].pay * ecoOf(c); let bud = c.rd.budget;          // R5 : la R&D est payée par l'écurie
+    if (cost > c.money) { bud = 0; if (!boss) c.rd.budget = 0; else R.rdStop = true; /* pas assez d'argent : rien cette fois, le réglage du patron reste */ } else c.money -= cost;
+    if (boss && bud) Inter.book(c, 'rd', cost);
     R.rdCost = bud ? Math.round(cost) : 0; R.rdGain = Math.round(10 * (1 + 0.25 * c.staff.tech) * [0, 1, 2, 3.5][bud]);
     if (typeof Dev !== 'undefined' && Dev.on(c)) Dev.race(c, R);          // finitions : projets (recherche, fabrication, montage), usine, rivaux (13i-dev.js)
     else { c.rd.pts += R.rdGain; const f = c.rd.focus;
@@ -201,9 +206,13 @@ const Meta = (() => {
 
 /* ---------- histoire : séquences racontées au QG ; chaque séquence a une condition, un titre, un texte (avec paramètres) et parfois un choix ---------- */
 const STORY = [
-  { id: 'prologue', when: (c, x) => c.totals.races === 0 && c.round === 0 && c.season === 1 && !(c.rc && c.cat === 'kart'),          /* R6 : en karting, le prologue du récit (aux Tilleuls) le remplace */
+  { id: 'prologue', when: (c, x) => c.totals.races === 0 && c.round === 0 && c.season === 1 && !(c.rc && c.cat === 'kart') && !Patron.on(c),          /* R6 : en karting, le prologue du récit (aux Tilleuls) le remplace */
     title: 'Prologue', text: 'Tu arrives en {div} avec une voiture d\'occasion, le soutien de {team} et un rêve : gagner. Les autres pilotes ne te feront aucun cadeau.', p: (c) => ({ div: T(C_.divs[c.div].name), team: T(TEAMS[c.team].name) }) },
-  { id: 'rival_intro', when: (c, x) => c.season === 1 && c.round === 0 && c.story.seen.prologue, title: 'Un visage familier', text: '{rival} a déjà couru ici. Les mécanos disent que c\'est le pilote à battre cette saison. Finis devant lui et les sponsors te remarqueront.', p: (c) => ({ rival: c.drivers[c.rival].name }) },
+  { id: 'boss_start', when: (c, x) => Patron.on(c) && c.boss.how !== 'buy' && c.totals.races === 0 && c.round === 0 && c.season === 1,          /* audit 8 (lot G) : le pilote-patron a son histoire */
+    title: 'Prologue', text: 'Un atelier loué, deux voitures d\'occasion et ton nom sur la porte : {team} s\'engage en {div}. Ici, tu conduis et tu décides. Commence par l\'onglet Écurie.', p: (c) => ({ div: T(C_.divs[c.div].name), team: c.boss.name }) },
+  { id: 'boss_buy', when: (c, x) => Patron.on(c) && c.boss.how === 'buy' && c.round === 0 && !x.summary, title: 'Les clés de l\'atelier', text: 'Les mécanos t\'attendaient devant la porte. {team} est à toi : à toi de choisir qui conduit la deuxième voiture, et où va l\'argent.', p: (c) => ({ team: c.boss.name }) },
+  { id: 'boss_podium', when: (c, x) => Patron.on(c) && x.summary && c.boss.hist.length && c.boss.hist[c.boss.hist.length - 1].r === 1, title: 'La meilleure écurie du plateau', text: '{team} est championne des constructeurs. Les deux voitures ont compté, et tout l\'atelier a sa photo avec la coupe.', p: (c) => ({ team: c.boss.name }) },
+  { id: 'rival_intro', when: (c, x) => c.season === 1 && c.round === 0 && (c.story.seen.prologue || c.story.seen.boss_start), title: 'Un visage familier', text: '{rival} a déjà couru ici. Les mécanos disent que c\'est le pilote à battre cette saison. Finis devant lui et les sponsors te remarqueront.', p: (c) => ({ rival: c.drivers[c.rival].name }) },
   { id: 'first_race', when: (c, x) => x.last && c.totals.races === 1, title: 'Premier week-end', text: 'Ton premier week-end de course est terminé : {r}. Les ingénieurs ont déjà de quoi travailler. Le plus dur, c\'est la régularité.', p: (c, x) => ({ r: x.last.out ? T('un abandon') : ord(x.last.rank) }) },
   { id: 'first_podium', when: (c, x) => x.last && !x.last.out && x.last.rank <= 3 && c.totals.podiums === 1, title: 'Sur le podium', text: 'Premier podium ! La foule te réclame au micro. {rival} t\'a regardé monter sur le podium sans un mot.', p: (c) => ({ rival: c.drivers[c.rival].name }) },
   { id: 'first_win', when: (c, x) => x.last && !x.last.out && x.last.rank === 1 && c.totals.wins === 1, title: 'La première victoire', text: 'Le drapeau à damier est pour toi. Ta première victoire en carrière sur {venue}. Les sponsors appellent déjà.', p: (c, x) => ({ venue: x.last.venue }) },
@@ -211,11 +220,12 @@ const STORY = [
   { id: 'rain_podium', when: (c, x) => x.last && !x.last.out && x.last.rank <= 3 && x.last.wet > 0.4, title: 'Maître de la pluie', text: 'Sur piste détrempée, tu as gardé la tête froide. Les commentateurs parlent déjà de ton « toucher de pluie ».', p: () => ({}) },
   { id: 'night_race', when: (c, x) => x.last && x.last.sky === 'night', title: 'Sous les projecteurs', text: 'Course de nuit : les phares percent l\'obscurité, les tribunes brillent. Une atmosphère que peu de pilotes oublient.', p: () => ({}) },
   { id: 'grudge', when: (c, x) => x.grudge > 0, title: 'Rancune', text: '{who} ne t\'a pas pardonné ce contact. Il va maintenant te chercher sur la piste : tu as un nouveau rival.', p: (c, x) => ({ who: c.drivers[x.grudge].name }) },
-  { id: 'sponsor_choice', when: (c, x) => c.season >= 2 && c.round === 3 && !x.summary, title: 'Un sponsor insistant', text: 'Un sponsor te propose un contrat risqué : 2 500 € tout de suite, mais ton écurie attend des résultats. Ou un accord prudent à 800 € sans pression.', p: () => ({}), choices: [{ id: 'risk', label: 'Contrat risqué (+2 500 €, pression de l\'écurie)' }, { id: 'safe', label: 'Accord prudent (+800 €)' }] },
+  { id: 'sponsor_choice', when: (c, x) => c.season >= 2 && c.round === 3 && !x.summary && !Patron.on(c), title: 'Un sponsor insistant', text: 'Un sponsor te propose un contrat risqué : 2 500 € tout de suite, mais ton écurie attend des résultats. Ou un accord prudent à 800 € sans pression.', p: () => ({}), choices: [{ id: 'risk', label: 'Contrat risqué (+2 500 €, pression de l\'écurie)' }, { id: 'safe', label: 'Accord prudent (+800 €)' }] },
   { id: 'promotion', when: (c, x) => x.summary && x.summary.res === 'promo', title: 'Promotion !', text: 'Tu montes en {div}. Voitures plus rapides, adversaires plus coriaces, primes plus grosses. Le vrai niveau commence ici.', p: (c) => ({ div: T(C_.divs[c.div].name) }) },
   { id: 'relegation', when: (c, x) => x.summary && x.summary.res === 'releg', title: 'Un pas en arrière', text: 'Tu redescends en {div}. Rien n\'est perdu : les meilleurs reviennent toujours plus forts.', p: (c) => ({ div: T(C_.divs[c.div].name) }) },
-  { id: 'title', when: (c, x) => x.summary && x.summary.rank === 1, title: 'Champion !', text: 'Le titre est à toi. Les journaux parlent de {name} pendant des jours. Les écuries se bousculent à ta porte.', p: () => ({ name: T('Toi') }) },
-  { id: 'offers', when: (c, x) => x.summary && c.offers.length > 0, title: 'Les écuries s\'intéressent à toi', text: 'Après cette saison, {n} écuries te proposent un contrat. Prends le temps de choisir : le salaire compte, mais la voiture aussi.', p: (c) => ({ n: c.offers.length }) },
+  { id: 'title', when: (c, x) => x.summary && x.summary.rank === 1 && !Patron.on(c), title: 'Champion !', text: 'Le titre est à toi. Les journaux parlent de {name} pendant des jours. Les écuries se bousculent à ta porte.', p: () => ({ name: T('Toi') }) },
+  { id: 'title_boss', when: (c, x) => x.summary && x.summary.rank === 1 && Patron.on(c), title: 'Champion !', text: 'Champion, au volant de ta propre voiture. Les journaux parlent de {name} pendant des jours, et {team} reçoit des candidatures de mécanos de tout le pays.', p: (c) => ({ name: T('Toi'), team: c.boss.name }) },
+  { id: 'offers', when: (c, x) => x.summary && c.offers.length > 0 && !Patron.on(c), title: 'Les écuries s\'intéressent à toi', text: 'Après cette saison, {n} écuries te proposent un contrat. Prends le temps de choisir : le salaire compte, mais la voiture aussi.', p: (c) => ({ n: c.offers.length }) },
   { id: 'rookie', when: (c, x) => x.summary && c.news.some((n) => n.k === 'retire'), title: 'Passage de témoin', text: '{old} (titre{s} : {titles}) range son casque après {age} ans. {nu}, un jeune talent, prend sa place sur la grille. Il a tout à prouver.', p: (c) => { const n = c.news.find((q) => q.k === 'retire').p; return { old: n.old, titles: n.titles, age: n.age, nu: n.nu, s: n.titles > 1 ? 's' : '' }; } },
   { id: 'five_seasons', when: (c, x) => x.summary && c.season >= 6, title: 'Cinq saisons', text: 'Cinq saisons de course. Tu es devenu une figure du paddock : les jeunes viennent te demander des conseils.', p: () => ({}) }
 ];

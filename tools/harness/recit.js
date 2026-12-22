@@ -61,7 +61,7 @@ async function partA(br) {
   const CFG = [['fort V', 11, [1, 1, 1], 'freg'], ['fort O', 12, [1, 0.95, 1], 'late'], ['moyen', 13, [0.7, 0.65, 0.7], 'freg'], ['moyen 2', 14, [0.75, 0.7, 0.7], 'late'],
     ['faible', 15, [0.25, 0.3, 0.25], 'freg'], ['faible 2', 16, [0.35, 0.3, 0.35], 'late']];
   for (const [name, seed, form, up] of CFG) {
-    const { page, errs, ctx } = await L.open(br, '', { storage: SAVE0 });
+    const { page, errs, ctx } = await L.open(br, '', { storage: SAVE0 }); await L.estimeSolo(page);
     const r = await page.evaluate(([fn, o]) => { const f = new Function('return ' + fn)(); o.pick = (cr) => { const d = Pilote.dcOf(cr); let i = cr.rc && cr.rc.flags.d_s3 ? cr.offers.findIndex((x) => x.cat === o.up) : -1; if (i < 0) i = cr.offers.findIndex((x) => x.renew); if (i < 0 && d.years <= 0) i = cr.offers.findIndex((x) => !x.cat || x.cat === cr.cat); if (i < 0 && d.years <= 0) i = 0; return i; }; return f(o); },
       [simCareer.toString(), { seed: 900 + seed, cat: 'kart', seasons: name.startsWith('faible') ? 6 : 4, form, up, breakPact: / O| 2/.test(name), thinkPact: name === 'faible' }]);
     runs.push(r);
@@ -124,7 +124,7 @@ async function partC(br) {
   say('C. Jalons dans une autre catégorie (GT)');
   const all = {};
   for (const [name, seed, form] of [['fort', 31, [1, 1, 1]], ['faible', 32, [0.2, 0.2, 0.2]], ['moyen', 33, [0.6, 0.55, 0.6]]]) {
-    const { page, errs, ctx } = await L.open(br, '', { storage: SAVE0 });
+    const { page, errs, ctx } = await L.open(br, '', { storage: SAVE0 }); await L.estimeSolo(page);
     /* lot J : trois saisons pour le profil fort. En changeant d'écurie, la voiture (garage, R&D) reste à l'écurie qu'on quitte, et la
        hiérarchie suit les résultats : avec cette graine, le titre arrive maintenant à la 3e saison (P2, P2, P1) et non plus à la 2e */
     const r = await page.evaluate(([fn, o]) => { const f = new Function('return ' + fn)(); o.pick = (cr) => { const d = Pilote.dcOf(cr); let i = cr.offers.findIndex((x) => !x.renew && (!x.cat || x.cat === cr.cat)); if (i < 0 && d.years <= 0) i = 0; return i; }; return f(o); },

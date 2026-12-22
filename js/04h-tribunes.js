@@ -1,8 +1,8 @@
 'use strict';
 /* =====================================================================
    4h. TRIBUNES (audit 8, lot F3, § 2.12) : dix types, choisis selon le genre du lieu
-   Avant : la même tribune partout (marches de 1,8 × 1,15 m, contremarche de 45 cm avec un jour de 70 cm au-dessus, et le même
-   toit sur tous les circuits ; seule la couleur changeait). Maintenant, chaque zone de Track.stands reçoit un type :
+   Avant : la même tribune partout (marches de 1,8 × 1,15 m, contremarche de 45 cm avec un jour de 70 cm au-dessus) ;
+   seules la couleur et la forme du toit changeaient avec le circuit. Maintenant, chaque zone de Track.stands reçoit un type :
      couverte (tribune principale : loges vitrées, toit du lieu) · béton (gradins à ciel ouvert, allées, mâts d'éclairage) ·
      tubes (tribune temporaire : planches, échafaudage, bâche) · virage (plus raide, toit à facettes et fermes) ·
      talus (herbe, parasols, couvertures, camping-cars) · étages (deux niveaux, promenoir, bandeau lumineux, écran géant) ·
@@ -322,7 +322,7 @@ const Tribunes = (() => {
             if (LV >= 1) for (let st = 0; st < 4; st++) B.quad(ptf(i, st / 4, fr, 3.6), ptf(i, (st + 1) / 4, fr, 3.6), ptf(i, (st + 1) / 4, fr + 1.0, 3.0), ptf(i, st / 4, fr + 1.0, 3.0), b.aw[st & 1], [LX[i], 1, LZ[i]]);
             for (let fl = 0; fl < b.nf; fl++) {
               const y0 = 4.2 + fl * 3.1 + 0.7; vertF(i, 0.25, 0.75, fr + 0.02, y0, y0 + 1.6, hash2(i, fl + 7) < 0.12 ? WINL : WIN, 1);
-              if (LV >= 1 && hash2(i, fl + 31) < 0.45) { boxL(i, 0.5, fr + 0.5, y0 - 0.62, 1.8, 0.14, 1.0, sh(b.wc, 0.8)); boxL(i, 0.5, fr + 0.98, y0 - 0.12, 1.8, 0.9, 0.05, BAL);
+              if (LV >= 1 && hash2(i, fl + 31) < 0.45) { boxL(i, 0.5, fr + 0.5, y0 - 0.62, 1.8, 0.14, 1.0, sh(b.wc, 0.8)); boxL(i, 0.5, fr + 1.0, y0 - 0.12, 1.8, 0.9, 0.05, BAL);
                 const hk = hash2(i, fl + 51); if (hk < 0.75) one(i, 0.35 + hk * 0.3, fr + 0.45, y0 - 0.55, hk); }
             }
             EL[i] = fr - 0.15; EY[i] = b.Hb + 0.6;
@@ -418,7 +418,7 @@ const Tribunes = (() => {
       const W = (u, v, y) => [ox + tx * u + lx * v, y, oz + tz * u + lz * v], put = (geo, u, v, y, sx, sy, sz, rot, col) => { const p = W(u, v, y); Q.setFromAxisAngle(YV, yaw + (rot || 0)); M.compose(V.set(p[0], p[1], p[2]), Q, SC.set(sx, sy, sz)); B.addGeo(geo, M, typeof col === 'function' ? col : () => col, 0); };
       const PAD = [rgb(0xb9ab8f), rgb(0xb2a488)], CAB = [0xff5a5a, 0x4fa3ff, 0xffd23f, 0x5cd67a, 0xff8fd0, 0xffffff];
       for (let u = -hu; u < hu; u += 8) for (let v = -24; v < 24; v += 8) B.quad(W(u, v, 0.03), W(u + 8, v, 0.03), W(u + 8, v + 8, 0.03), W(u, v + 8, 0.03), PAD[((u + v) / 8) & 1], UP);
-      /* grande roue (24 nacelles), dans un plan parallèle à la piste : on la voit de face en passant */
+      /* grande roue (16 nacelles), dans un plan parallèle à la piste : on la voit de face en passant */
       const R = 13, uW = hu > 40 ? hu * 0.5 : hu * 0.42, hub = 15.2;
       for (const e of [-2.4, 2.4]) for (const d of [-1, 1]) { const a = W(uW + d * 6.5, e * 1.5, 0), b = W(uW, e, hub); beam(a, b, 0.45, rgb(0xe8e8ee)); }
       const WG = new GeoBuilder(), WM = new THREE.Matrix4(), RIM = rgb(0xf2f2f6), SPK = rgb(0xc9ced6);

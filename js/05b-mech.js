@@ -3,20 +3,30 @@
    5d. MÉCANIQUE : boîte de vitesses, pannes (crevaison, surchauffe, casse moteur), pièces qui se détachent, tonneaux
    ===================================================================== */
 
-/* ---------- boîte de vitesses : 4 rapports. Automatique pour tous ; le joueur peut passer en manuel ----------
+/* ---------- boîte de vitesses. Automatique pour tous ; le joueur peut passer en manuel ----------
    En automatique la poussée reste celle du modèle de base (équilibre inchangé) : les rapports servent au son et à l'affichage.
-   En manuel : rupteur au-delà du régime maxi, moteur qui « s'étouffe » sous-régime, coupure de 0,15 s au passage. */
-const GEARS = [0.40, 0.60, 0.80, 1.02];          // vitesse en haut de chaque rapport, en fraction de la vitesse max
+   En manuel : rupteur au-delà du régime maxi, moteur qui « s'étouffe » sous-régime, coupure au passage.
+   audit 8 (lot H) : chaque catégorie a le nombre de rapports de la vraie (avant : 4 pour toutes, du kart à prise directe au Grand Prix à huit
+   rapports). Vitesse en haut de chaque rapport, en fraction de la vitesse max ; la coupure par passage est réglée pour que la montée
+   complète coûte à peu près la même chose qu'avant (0,45 s) : aucune catégorie n'est avantagée en manuel. */
+const GEARS = (() => {
+  const S = { 1: [1.02], 2: [0.62, 1.02], 3: [0.46, 0.74, 1.02], 4: [0.40, 0.60, 0.80, 1.02], 5: [0.34, 0.52, 0.69, 0.86, 1.02], 6: [0.30, 0.45, 0.60, 0.74, 0.88, 1.02], 7: [0.27, 0.40, 0.53, 0.66, 0.78, 0.90, 1.02], 8: [0.25, 0.36, 0.47, 0.58, 0.69, 0.80, 0.91, 1.02] };
+  const N = { stock: 5, truck: 4, late: 4, mod: 3, vintage: 4, sprint: 1, midget: 1, smod: 2, legends: 5, gt: 6, hyper: 7, proto: 7, indy: 6, f1: 8, fr: 6, kart: 1, fe: 1, rx: 6, drift: 4, derby: 3, mower: 1, monster: 2 }, o = {};
+  for (const k in N) o[k] = S[N[k]]; o.std = S[4]; return o;
+})();
 const Gearbox = {
-  top(car, i) { const S = car.S, k = S ? 1 + 0.008 * S.gear * Phys.setupK : 1; return car.P.vMax * GEARS[i] * k; },
-  /* met à jour car.gear (1..4) et car.rpm (0..1,05) ; renvoie le facteur de poussée (1 = normal) */
+  list(car) { return GEARS[car.kind] || GEARS.std; },
+  n(car) { return this.list(car).length; },
+  cut(car) { return clamp(0.45 / Math.max(1, this.n(car) - 1), 0.06, 0.15); },
+  top(car, i) { const S = car.S, k = S ? 1 + 0.008 * S.gear * Phys.setupK : 1; return car.P.vMax * this.list(car)[i] * k; },
+  /* met à jour car.gear (1 à n) et car.rpm (0..1,05) ; renvoie le facteur de poussée (1 = normal) */
   step(car, vf, h) {
     if (car.gear == null) { car.gear = 1; car.rpm = 0; car.shiftT = 0; }
-    const manual = car.manual, v = Math.max(0, vf);
-    if (!manual) {                                                   // automatique : on monte à 97 % du régime, on descend sous 50 %
-      let g = car.gear;
-      while (g < 4 && v > this.top(car, g - 1) * 0.97) g++;
-      while (g > 1 && v < this.top(car, g - 2) * 0.62) g--;
+    const manual = car.manual, v = Math.max(0, vf), n = this.n(car); if (car.gear > n) car.gear = n;
+    if (!manual) {                                                   // automatique : on monte à 97 % du régime ; on descend d'autant plus tôt que les rapports sont serrés
+      let g = car.gear; const dn = 0.62 + 0.04 * Math.max(0, n - 4);
+      while (g < n && v > this.top(car, g - 1) * 0.97) g++;
+      while (g > 1 && v < this.top(car, g - 2) * dn) g--;
       if (g !== car.gear) { car.gear = g; car.shiftT = 0.09; }
     }
     car.shiftT = Math.max(0, car.shiftT - h);
@@ -30,8 +40,8 @@ const Gearbox = {
   },
   shift(car, d) {
     if (car.gear == null) car.gear = 1;
-    const g = clamp(car.gear + d, 1, 4); if (g === car.gear) return false;
-    car.gear = g; car.shiftT = 0.15; return true;
+    const g = clamp(car.gear + d, 1, this.n(car)); if (g === car.gear) return false;
+    car.gear = g; car.shiftT = this.cut(car); return true;
   }
 };
 
