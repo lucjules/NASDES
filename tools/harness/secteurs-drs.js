@@ -175,12 +175,13 @@ async function race(br, disc, track, opt, field) {
       if (await o.page.evaluate(() => NASDES.Game.race.state === 'finished')) break;
     }
     const P = await o.page.evaluate(() => {
-      const G = NASDES.Game, p = G.player, R = G.race, keep = { ai: p.ai, st: R.state, flag: R.flag }, res = {};
+      const G = NASDES.Game, p = G.player, R = G.race, keep = { st: R.state, flag: R.flag, out: p.out, gone: p.gone }, res = {};
+      p.out = p.gone = false;          // course tirée au hasard : la voiture a pu abandonner avant la fin, et une voiture arrêtée n'a plus de push-to-pass
       R.state = 'green'; R.flag = 'green'; p.lapNo = Math.max(2, p.lapNo); p.pit = null; p.p2pLeft = Math.max(p.p2pLeft, 30); p.p2pT = 0;
       const l0 = p.p2pLeft, v0 = carPerf(p, {}).vMax; G.boost(); res.on = p.p2pT > 0; res.vk = +(carPerf(p, {}).vMax / v0).toFixed(3);
       for (let i = 0; i < 120; i++) G.p2pStep(1 / 60, true); res.spent = +(l0 - p.p2pLeft).toFixed(2);
       G.boost(); res.off = !(p.p2pT > 0); res.tag = document.getElementById('drsTag').textContent;
-      Object.assign(R, { state: keep.st, flag: keep.flag }); return res;
+      Object.assign(R, { state: keep.st, flag: keep.flag }); Object.assign(p, { out: keep.out, gone: keep.gone }); return res;
     });
     console.log('push-to-pass :', JSON.stringify(P), 'secondes utilisées par l\'IA :', Math.round(used));
     ok(P.on && P.vk > 1.02 && Math.abs(P.spent - 2) < 0.05 && P.off, 'push-to-pass : l\'appui l\'active (vitesse de pointe ×' + P.vk + '), 2 s consommées en 2 s, second appui l\'arrête');

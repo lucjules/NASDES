@@ -169,6 +169,7 @@ const KEY = 'ovalia.save.v3', SAVE0 = { [KEY]: JSON.stringify({ v: 3, meta: { tu
     if (lang === 'en') { const fr = (H.txt.match(/[^\n]*(Écurie|écurie|Coéquipier|Constructeurs|points s'additionnent)[^\n]*/g) || []); ok(H.lang === 'en' && !fr.length, 'H. en : aucun texte resté en français' + (fr.length ? ' : ' + fr.slice(0, 2).join(' | ') : '')); }
     if (out) await o.page.screenshot({ path: path.join(out, 'ecurie-' + lang + '.png') });
     ok(!o.errs.length, 'H. ' + lang + ' : aucune erreur de page' + (o.errs.length ? ' : ' + o.errs.slice(0, 2).join(' ; ') : ''));
+    await o.ctx.close();          // sinon son QG se dessine encore pendant le chargement de la page suivante (sur GitHub, plus de 90 s de blocage)
   }
   ok(!errs.length, 'aucune erreur de page' + (errs.length ? ' : ' + errs.slice(0, 2).join(' ; ') : ''));
   console.log(fails.length ? '\n' + fails.length + ' ÉCHEC(S)' : '\nTOUT EST BON');

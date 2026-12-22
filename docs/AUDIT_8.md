@@ -2369,6 +2369,13 @@ vitesse de la machine (attentes fixes, chargements de 30 s) et trois vrais défa
   chevauchaient en permanence et d'autres sautaient d'une place à l'autre avec le balancement de la caméra (107 et 184 sauts en 36 s). Chaque
   étiquette prend maintenant la place libre la plus proche de son objet et la garde ; elle ne couvre plus la carte « Prochaine course ».
   0 chevauchement et 0 saut sur six tailles d'écran ; le banc `bureau.js` balaie désormais tout un balancement.
+- **Premier lancement figé sur un appareil lent** : le test de performance qui choisit le niveau graphique dessinait 14 images au niveau Haut
+  dans tous les cas, page figée (7 s ici, sans carte graphique). Il s'arrête maintenant après deux images de suite à plus de 150 ms : la réponse
+  (« Bas », au-delà de 45 ms) est déjà sûre, et le test prend 2,6 s ici. Une seule image lente ne change pas le verdict : contrôlé dans
+  `reglages.js` sur cinq cas simulés.
+- `ecuries.js` laissait la page française ouverte : son QG se dessinait encore pendant le chargement de la page anglaise, qui dépassait 90 s sur
+  GitHub à chaque essai. Aucun autre banc n'a cet oubli.
+- `secteurs-drs.js` échouait parfois au push-to-pass : la course est tirée au hasard, et la voiture du joueur avait abandonné avant le contrôle.
 - `fiches.js` : 0 à corriger, 294 points conformes, 28 écarts assumés avec leur raison (par exemple, le Q1 · Q2 · Q3 en karting, là où la
   vraie série chronomètre par groupes).
 - `weekend.js` cherchait les boutons « Simuler » sur le mauvais onglet du QG (il s'ouvre sur le bureau en 3D depuis les finitions 7) et

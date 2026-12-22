@@ -92,6 +92,15 @@ const L = require('./lib.js');
     }
     res['endurance : boîte manuelle après le relais'] = bad;
   }
+  /* test de performance : arrêt rapide sur un appareil lent (la page est figée pendant le test), mais une seule image lente ne change pas le verdict.
+     Horloge et rendu simulés : durées de chaque image en ms. */
+  res['test de performance'] = await page.evaluate(() => {
+    const G = NASDES.Game, R = G.renderer, bad = [], now = performance.now, draw = R.render, look = Look.apply, max = Gfx.touch() ? 4 : 7;
+    const run = (list) => { let t = 0, k = 0; Look.apply = () => {}; performance.now = () => t; R.render = () => { t += list[Math.min(k++, list.length - 1)]; }; try { return Gfx.bench(G); } finally { performance.now = now; R.render = draw; Look.apply = look; } };
+    const see = (n, list, lv, imgs) => { const b = run(list); if (b.lv !== Math.min(lv, max) || b.n !== imgs) bad.push(n + ' : niveau ' + b.lv + ' en ' + b.n + ' images (attendu ' + Math.min(lv, max) + ' en ' + imgs + ')'); };
+    see('rapide', [900, 5], 6, 14); see('moyen', [900, 200, 20], 3, 14); see('un seul à-coup', [900, 10, 10, 10, 10, 1500, 10], 4, 14); see('lent', [3000, 160, 160], 1, 3); see('ralentit en route', [900, 10, 10, 10, 400, 400], 1, 6);
+    return bad;
+  });
   let n = 0;
   for (const [ctx, bad] of Object.entries(res)) {
     if (!Array.isArray(bad)) { console.log(ctx, JSON.stringify(bad)); continue; }
