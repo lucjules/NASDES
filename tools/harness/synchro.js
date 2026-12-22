@@ -1,6 +1,6 @@
 'use strict';
 /* Banc « synchro » : le multijoueur se tient à jour et part ensemble.
-   A. salons publics en direct : la présence du serveur est volontairement retardée d'une minute (ce que des joueurs ont vu) ;
+   A. salons publics en direct : la présence du serveur est volontairement en retard pendant toute la partie A (des joueurs ont vu une minute) : les annonces directes doivent suffire ;
       un salon qui s'ouvre, passe en privé, se remplit ou disparaît doit apparaître chez celui qui regarde la liste en 2,5 s,
       sans bouton ; la liste s'éteint 30 s après avoir quitté l'écran.
    B. départ commun : un hôte, un invité normal et un invité lent (processeur bridé ×4, 6 s de chargement en plus, grande fenêtre) ;
@@ -24,8 +24,8 @@ const within = async (X, fn, a, ms) => { const t0 = Date.now(); return (await wa
 const s1 = (t) => t < 0 ? 'jamais' : t.toFixed(1) + ' s';
 
 async function lobby(br, port) {
-  console.log('— A. salons publics en direct (présence du serveur retardée de 60 s)');
-  await lag(port, 60000);
+  console.log('— A. salons publics en direct (présence du serveur en retard)');
+  await lag(port, 600000);          /* 60 s avant : sur une machine lente, la présence arrivait avant la fin et gardait le salon d'un hôte disparu */
   const A = await L.open(br, Q, OPTS), B = await L.open(br, Q, OPTS), C = await L.open(br, Q, OPTS);
   for (const [X, n] of [[A, 'Alice'], [B, 'Bob'], [C, 'Carl']]) await X.page.evaluate(async (n) => { await Online.register(n); }, n);
   await A.page.evaluate(() => Game.showM2('pubs'));
@@ -81,12 +81,14 @@ async function depart(br) {
   await sleep(2500);          // le temps de quelques mesures d'horloge
   const off = await C.page.evaluate(() => typeof NetClock === "undefined" ? [0, -1] : [NetClock.n, NetClock.S.length ? Math.min(...NetClock.S.map((x) => x.rtt)) * 1000 : -1]);
   ok(off[0] > 0, 'horloge commune mesurée chez Carl (' + off[0] + ' mesures, meilleur aller-retour ' + Math.round(off[1]) + ' ms)');
+  /* qui l'hôte attend, relevé dès le lancement : sur une machine lente, le temps de demander à Carl s'il est prêt, il l'était déjà */
+  await A.page.evaluate(() => { window._wait = []; setInterval(() => { if (NetRace.live) for (const n of NetRace.waitingFor()) if (!window._wait.includes(n)) window._wait.push(n); }, 50); });
   await A.page.evaluate(() => NetRace.hostStart(Game));
   for (const X of [A, B, C]) await waitF(X, () => NetRace.live, null, 30000);
-  const w = await A.page.evaluate(() => new Promise((ok) => { const t = setInterval(() => { const L0 = NetRace.waitingFor ? NetRace.waitingFor() : []; if (L0.length) { clearInterval(t); ok(L0); } }, 50); setTimeout(() => { clearInterval(t); ok([]); }, 4000); }));
-  ok(w.includes('Carl'), 'l\'hôte attend Carl qui charge encore (' + w.join(', ') + ')');
   let all = true; for (const X of [A, B, C]) all = (await waitF(X, () => !!window._gw, null, 90000)) && all;
   ok(all, 'feu vert chez les trois');
+  const w = await A.page.evaluate(() => window._wait);
+  ok(w.includes('Carl'), 'l\'hôte attend Carl qui charge encore (' + w.join(', ') + ')');
   const g = []; for (const X of [A, B, C]) g.push(await X.page.evaluate(() => window._gw));
   const dB = Math.abs(g[1] - g[0]), dC = Math.abs(g[2] - g[0]);
   await sleep(15000);

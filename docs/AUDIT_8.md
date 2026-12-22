@@ -2340,14 +2340,18 @@ vibreurs : aucune surface superposée) ; `secteurs-drs.js`, `temps-forts.js`, `t
 - **`tools/harness/statique.js`** : le jeu peut-il s'ouvrir ? Sans navigateur, en moins d'une seconde : syntaxe de chaque script et outil,
   marques de fusion oubliées, noms déclarés deux fois dans la portée commune, scripts que la page ou le service worker oublie, fichiers
   absents, version du cache. Essayé sur la fusion n° 38 : **32 défauts, dont les 26 scripts qui n'étaient plus chargés par la page**.
-- **`tools/harness/tout.js`** : tous les bancs qui rendent un verdict, en huit groupes (base, course, spectacle, catégories, affichage, carrière,
-  image, en ligne), avec temps limite, journal, captures et bilan. La même commande sert sur ta machine et sur GitHub.
+- **`tools/harness/tout.js`** : tous les bancs qui rendent un verdict, en neuf groupes (base, course, spectacle, catégories, affichage, carrière,
+  QG, image, en ligne), avec temps limite, journal, captures et bilan. La même commande sert sur ta machine et sur GitHub.
 - **`.github/workflows/bancs.yml`** : à chaque envoi, la vérification statique d'abord (si elle échoue, le reste ne part pas), puis un groupe par machine. Chaque
   lundi, et à la demande, les bancs longs en plus (une heure de course, 120 courses, toutes les tricheries, les sept niveaux
   graphiques). Le bilan s'affiche en bas de l'exécution, les captures et les journaux sont gardés 14 jours.
 - **Un banc relancé se voit** : un échec est rejoué une fois ; s'il passe alors, le bilan écrit « au 2e essai ».
-- **Ce qui n'est pas jugé se voit aussi** : les gels d'image (`podium.js`, il faut 25 images/s en course) et le temps réel en ligne (`synchro.js`,
-  5 images/s) ne veulent rien dire sur une machine trop lente ; le bilan écrit alors « NON JUGÉ » avec la mesure. Ils sont jugés ici.
+- **Ce qui n'est pas jugé se voit aussi** : les gels d'image (`podium.js`), le coût du son (`son.js`) et le temps réel (`synchro.js`,
+  `anti-triche.js`) ne veulent rien dire sur une machine trop lente ; le bilan écrit alors « NON JUGÉ » avec la mesure. Ils sont jugés ici.
+- **Un chargement de page bloqué se voit** : `lib.js` note ce qui manquait (requêtes en attente, état de la page), recommence une fois dans une page
+  neuve et l'écrit au bilan (« CHARGEMENT RELANCÉ »).
+- **Les bancs ne parlent plus au vrai serveur en ligne** : toute page de banc s'ouvre sur le faux serveur (`?online=local`), sauf demande
+  contraire. Avant, un banc qui ouvrait le menu Multijoueur se connectait au serveur des joueurs.
 - `OVALIA_LENT=4` rejoue n'importe quel banc avec un processeur quatre fois plus lent : c'est ce que voit GitHub, sans attendre GitHub.
 
 **Après** : tous les groupes passent ici, bancs longs compris. Sur GitHub, les deux premiers lancements ont servi à trouver ce qui dépendait de la
@@ -2371,6 +2375,8 @@ vitesse de la machine (attentes fixes, chargements de 30 s) et trois vrais défa
   l'écrivait sans échouer. Il va sur le bon onglet, et l'absence d'un bouton est un échec.
 - `synchro.js` et `anti-triche.js` jugent le temps réel : ils mesurent d'abord les images par seconde et ne jugent que ce que la machine
   permet (en ligne, le jeu rattrape 0,25 s par image : sous 5 images/s, aucune machine ne peut suivre).
+- `son.js` pouvait boucler sans fin sur une machine lente (il attendait le feu vert sans laisser l'écran de chargement se fermer). Chaque partie dit
+  maintenant quand elle finit, et s'arrête après 5 min.
 - `en-ligne.js`, `nav.js`, `patron-ui.js`, `contexte.js` et `son.js` dépendaient de la vitesse de la machine (attentes fixes). Ils attendent
   maintenant l'état voulu, ou un nombre d'images du jeu.
 - `recit.js` et `patron.js` partagent l'estimation des tours en solo (`lib.js`, `estimeSolo`) : le premier passe de plus de 10 min à 5 min 36 s.

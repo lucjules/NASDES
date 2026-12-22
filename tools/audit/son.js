@@ -127,8 +127,10 @@ const wavOf = (l, r, sr) => { const n = l.length, b = Buffer.alloc(44 + n * 4); 
         const r = await page.evaluate(async ([t, d]) => {
           const G = window.NASDES.Game, o = {}, wait = (s) => new Promise((r) => setTimeout(r, s)); G.raceDiscId = d; G.trackOverride = t; G.startRace('quick'); Sound.gesture(); await wait(300); o.state = Sound.state; const A = Sound.api(); if (!A) return o;
           const an = A.ctx.createAnalyser(); an.fftSize = 8192; A.master.connect(an); const b = new Float32Array(8192), lv = () => { an.getFloatTimeDomainData(b); let e = 0; for (const x of b) e += x * x; return 10 * Math.log10(e / 8192 + 1e-9); };
-          const run = async (sec) => { const t0 = performance.now(), l = []; let n = 0; while (performance.now() - t0 < sec * 1000) { G.update(1 / 60); await wait(12); if (++n % 6 === 0) l.push(lv()); } l.sort((a, b) => a - b); return l[l.length >> 1]; };
-          const p = G.player; while (G.race.state !== 'green') G.update(1 / 30); AI.make(p, G.rng, p.pj.lat, false); p.ctrl = (c, dt) => AI.control(c, dt, G); for (let i = 0; i < 900; i++) G.update(1 / 60);
+          const run = async (sec) => { const t0 = performance.now(), l = []; let q = t0; while (performance.now() - t0 < sec * 1000 || l.length < 5) { G.update(1 / 60); await wait(12); if (performance.now() - q > 90) { q = performance.now(); l.push(lv()); } }          /* une mesure toutes les 90 ms, cinq au moins, quelle que soit la machine */
+            l.sort((a, b) => a - b); return l[l.length >> 1]; };
+          const p = G.player; /* l'écran de chargement se ferme tout seul après quelques images : sans rendre la main, une machine lente bouclait ici sans fin */
+          for (let i = 0; G.race.state !== 'green'; i++) { G.update(1 / 30); if (i % 60 === 59) await wait(0); if (i > 60000) return { err: 'pas de feu vert (' + G.race.state + ')' }; } AI.make(p, G.rng, p.pj.lat, false); p.ctrl = (c, dt) => AI.control(c, dt, G); for (let i = 0; i < 900; i++) G.update(1 / 60);
           o.course = await run(1.2); ChaseCam.mode = 4; o.tele = await run(1.2); ChaseCam.mode = 0;
           if (G.openReplay()) { Replay.seek(8, G); o.replay = await run(1.5); Replay.P.speed = 0.25; o.ralenti = await run(1); G.replayPlay(); await run(0.6); o.arret = lv(); G.closeReplay(true); }
           Sound.rev('f1', 0); await wait(1000); o.garage = lv(); G.setPause(true); await wait(300); o.pause = Sound.state; return o;
@@ -154,10 +156,13 @@ const wavOf = (l, r, sr) => { const n = l.length, b = Buffer.alloc(44 + n * 4); 
     }
   };
   /* le calcul hors ligne en parallèle ; le son en vrai (F) et le coût (D) seuls, pour des mesures propres */
-  await Promise.all(PARTS.filter((k) => k !== 'D' && k !== 'F').map((k) => jobs[k]())); if (PARTS.includes('F')) await jobs.F(); if (PARTS.includes('D')) await jobs.D();
+  /* chaque partie dit quand elle finit, et s'arrête d'elle-même après 5 min : un blocage se voit et se situe */
+  const part = async (k) => { const t0 = Date.now(); let tm; const late = new Promise((r) => { tm = setTimeout(() => r(1), 300000); });
+    if (await Promise.race([jobs[k]().then(() => 0, (e) => { out[k] = { err: String(e && e.message || e) }; return 0; }), late])) out[k] = { err: 'bloquée après 5 min' }; clearTimeout(tm); console.log('  (partie ' + k + ' : ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s)'); };
+  await Promise.all(PARTS.filter((k) => k !== 'D' && k !== 'F').map(part)); if (PARTS.includes('F')) await part('F'); if (PARTS.includes('D')) await part('D');
   await br.close(); L.close();
 
-  for (const k of PARTS) if (out[k].err) ok(false, 'partie ' + k + ' : ' + out[k].err.split('\n')[0]);
+  for (const k of PARTS) if (out[k].err) { ok(false, 'partie ' + k + ' : ' + out[k].err.split('\n')[0]); if (Object.keys(out[k]).length < 2) delete out[k]; }
   if (out.A) {
     const K = out.A.K, dist = (a, b) => { const x = a.B.map((v, i) => [v - a.dB, b.B[i] - b.dB]).filter(([u, v]) => u > -45 || v > -45); return Math.sqrt(x.reduce((s, [u, v]) => s + Math.pow(Math.max(u, -45) - Math.max(v, -45), 2), 0) / x.length); };
     console.log('\nA. moteurs (' + out.A.nodes + ' nœuds audio)');
@@ -193,7 +198,8 @@ const wavOf = (l, r, sr) => { const n = l.length, b = Buffer.alloc(44 + n * 4); 
   if (out.D) {
     const d = out.D; console.log('\nD. tout à la fois (20 voitures, pluie, dérapage, chocs, foule)');
     ok(!d.clip, 'aucune saturation (' + d.clip + ' échantillon(s) au-delà de la limite, crête ' + f1(d.pk * 100) + ' %)');
-    ok(d.ms < d.sec * 1000 * 0.25, 'coût : ' + f1(d.ms / d.sec / 10) + ' % d\'un cœur, réglages de chaque image compris (' + d.nodes + ' nœuds audio)');
+    if (L.lente) console.log('NON JUGÉ : coût du son, ' + f1(d.ms / d.sec / 10) + ' % d\'un cœur (machine trop lente ; jugé sous 25 % ici)');
+    else ok(d.ms < d.sec * 1000 * 0.25, 'coût : ' + f1(d.ms / d.sec / 10) + ' % d\'un cœur, réglages de chaque image compris (' + d.nodes + ' nœuds audio)');
   }
   if (out.E) {
     const K = out.E.K; console.log('\nE. boîte'); console.log('  ' + K.map((k) => k.k + ' ' + k.n).join(' · '));

@@ -5,7 +5,7 @@
    - chaque banc tourne dans son processus, avec un temps limite ; ses sorties vont dans <out>/<banc>.txt, ses captures dans <out>/captures/<banc>/ ;
    - un banc échoue si son code de sortie n'est pas 0, s'il dépasse son temps, ou s'il écrit une ligne « ÉCHEC » ;
    - les bancs sensibles à la charge (seul: 1) passent après les autres, un par un ;
-   - une ligne « NON JUGÉ » (mesure de fluidité ou de temps réel sur une machine trop lente) n'est pas un échec, mais elle est écrite dans le bilan ;
+   - une ligne « NON JUGÉ » (mesure de fluidité ou de temps réel sur une machine trop lente) n'est pas un échec, mais elle est écrite dans le bilan ; pareil pour un chargement de page relancé ;
    - --essais=2 : un banc en échec est relancé une fois ; s'il passe, c'est écrit dans le bilan (« au 2e essai »), pas caché.
    Usage : node tools/harness/tout.js [--groupes=base,course] [--bancs=nav,son] [--long] [--par=3] [--essais=1] [--temps=1] [--out=dossier] [--liste]
      --temps=3 : temps limites triplés (machine lente) ; --long ajoute les bancs longs (une heure de course, toutes les tricheries, histoire complète…) ; --liste montre le programme sans rien lancer.
@@ -58,14 +58,16 @@ const G = {
     { n: 'achats', c: H + 'achats.js', t: 900 },
     { n: 'intersaison', c: A + 'intersaison.js --cats=gp,stock,gt,kart --seasons=6', t: 900 },
     { n: 'patron', c: A + 'patron.js', t: 900 },
+    { n: 'histoire', c: H + 'story.js', t: 900 },
+    { n: 'equilibre', c: H + 'equilibre.js', t: 1500, long: 1 }
+  ],
+  qg: [
     { n: 'patron-ui', c: A + 'patron-ui.js --shots=%c', t: 600 },
     { n: 'ecuries', c: A + 'ecuries.js --out=%c', t: 600 },
     { n: 'bureau', c: H + 'bureau.js --out=%c', t: 600 },
     { n: 'ecurie', c: H + 'ecurie.js --out=%c', t: 600 },
     { n: 'weekend', c: H + 'weekend.js --skip=C,D', t: 1500 },
-    { n: 'weekend-simule', c: H + 'weekend.js --skip=A,B', t: 900 },
-    { n: 'histoire', c: H + 'story.js', t: 900 },
-    { n: 'equilibre', c: H + 'equilibre.js', t: 1500, long: 1 }
+    { n: 'weekend-simule', c: H + 'weekend.js --skip=A,B', t: 900 }
   ],
   categories: [
     { n: 'disciplines-1', c: H + 'disciplines.js --out=%c --level=4 --sec=6 --part=1/2', t: 900 },
@@ -114,7 +116,7 @@ function run(b, k) {
     p.on('close', (code) => {
       clearTimeout(tm); live.delete(p); fs.writeFileSync(file, '$ node tools/' + a.join(' ') + '\n\n' + txt);
       const lines = txt.split('\n'), said = lines.filter((l) => BAD.test(l)), okRun = !late && code === 0 && !said.length;
-      done({ ok: okRun, s: Math.round((Date.now() - t0) / 1000), note: lines.filter((l) => /^\s*NON JUGÉ/.test(l)).slice(0, 8).map((l) => l.trim().slice(0, 240)), why: okRun ? [] : (late ? ['temps limite dépassé (' + b.t * SLOW + ' s)'] : []).concat((said.length ? said : lines.filter((l) => WHY.test(l))).slice(0, 6).map((l) => l.trim().slice(0, 240))), code });
+      done({ ok: okRun, s: Math.round((Date.now() - t0) / 1000), note: lines.filter((l) => /^\s*(NON JUGÉ|CHARGEMENT RELANCÉ)/.test(l)).slice(0, 8).map((l) => l.trim().slice(0, 240)), why: okRun ? [] : (late ? ['temps limite dépassé (' + b.t * SLOW + ' s)'] : []).concat((said.length ? said : lines.filter((l) => WHY.test(l))).slice(0, 6).map((l) => l.trim().slice(0, 240))), code });
     });
   });
 }

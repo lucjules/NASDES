@@ -136,9 +136,9 @@ async function partB(br) {
     const seen = r.filter((o) => o.ev).map((o) => o.ev + ' ' + (o.t / 1000).toFixed(1) + ' s').join(' → ');
     say('  ' + F.name.padEnd(24) + ' ' + fr.length + ' images · médiane ' + med.toFixed(0) + ' ms · la plus longue ' + mx.dt.toFixed(0) + ' ms (' + mx.ph + ') · > 100 ms : ' + big.length + (big.length ? ' (' + big.map((o) => o.dt.toFixed(0) + ' ms ' + o.ph).slice(0, 4).join(', ') + ')' : '') + ' · ' + seen + (prep.length ? ' · préparation pendant la course : ' + prep.join(' + ') + ' ms de calcul, image la plus longue pendant cette phase ' + rpMax.toFixed(0) + ' ms' : ''));
     say('  ' + ''.padEnd(24) + ' grille, décompte, lancement : ' + rpG.length + ' images, la plus longue ' + gMax.toFixed(0) + ' ms, ' + gBig + ' de plus de 100 ms · 8 premières secondes de course : ' + rpC.length + ' images, la plus longue ' + rpMax.toFixed(0) + ' ms, ' + rpBig + ' de plus de 100 ms · préparation ' + (leftAtGreen ? 'pas finie' : 'finie') + ' au départ');
-    /* un gel se juge contre une course fluide : sous 25 images/s en course, la machine n'est pas assez rapide pour le voir */
+    /* un gel ne se juge que sur une machine rapide : pas sur GitHub (préparer un décor de célébration y prend 40 à 340 ms de compilation graphique, 2 à 11 ms ici), ni sous 25 images/s en course */
     const cs = rpC.map((o) => o.dt).sort((a, b) => a - b), mean = cs.reduce((a, b) => a + b, 0) / Math.max(1, cs.length);
-    if (mean > 40) say('  NON JUGÉ : ' + F.name + ' : gels d\'image (machine à ' + (1000 / mean).toFixed(0) + ' images/s en course, il en faut 25)');
+    if (L.lente || mean > 40) say('  NON JUGÉ : ' + F.name + ' : gels d\'image (machine trop lente ; ' + (1000 / mean).toFixed(0) + ' images/s en course, ' + (rpBig + big.length) + ' image(s) de plus de 100 ms)');
     else {
     if (rpBig) fail(F.name + ' : ' + rpBig + ' image(s) de plus de 100 ms dans les 8 premières secondes de course');
     if (prep.some((x) => x > 100)) fail(F.name + ' : une étape de préparation de la célébration dépasse 100 ms (' + prep.join(', ') + ')');

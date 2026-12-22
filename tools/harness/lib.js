@@ -11,7 +11,7 @@ async function browser() {
   return chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 }
 /* ouvre le jeu ; q : paramètres d'URL ; errs : tableau qui reçoit les erreurs de la page */
-async function open(br, q, opts) {
+async function tryOpen(br, q, opts) {
   opts = opts || {};
   const p = await server();
   const ctx = await br.newContext({ viewport: opts.viewport || { width: 1280, height: 720 }, deviceScaleFactor: opts.dpr || 1, locale: opts.locale || 'fr-FR', hasTouch: !!opts.touch, isMobile: !!opts.mobile, serviceWorkers: 'block' });
@@ -24,9 +24,26 @@ async function open(br, q, opts) {
   const offline = (t) => /^WebSocket connection to 'wss:\/\/[a-z0-9]+\.supabase\.co\/realtime\//.test(t) && /failed/.test(t);
   page.on('console', (m) => { if (m.type() === 'error' && !offline(m.text())) errs.push('console: ' + m.text().slice(0, 300)); });
   if (+process.env.OVALIA_LENT > 1) await (await ctx.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: +process.env.OVALIA_LENT });          // OVALIA_LENT=3 : rejouer ici ce que voit une machine trois fois plus lente (GitHub)
-  await page.goto('http://127.0.0.1:' + p + '/index.html' + (q ? '?' + q : ''), { waitUntil: 'load', timeout: opts.timeout || 90000 });          // R15 : opts.timeout (le niveau Hyper Max charge lentement en rendu logiciel)
-  await page.waitForFunction(() => window.NASDES && window.NASDES.Game && window.NASDES.Game.cars && window.NASDES.Game.cars.length > 0, null, { timeout: 120000 });
+  /* un chargement qui se bloque (vu sur GitHub seulement) : on note ce qui manque, et open() recommence une fois dans une page neuve */
+  const wait = new Set(); page.on('request', (r) => wait.add(r)); for (const e of ['requestfinished', 'requestfailed']) page.on(e, (r) => wait.delete(r));
+  const t0 = Date.now(), lim = (opts.timeout || 90000);
+  /* le faux serveur en ligne du banc (faux-serveur.js), sauf demande contraire : un banc ne parle jamais au vrai serveur du jeu */
+  if (!/(^|&)online=/.test(q || '')) q = (q ? q + '&' : '') + 'online=local';
+  try {
+    await page.goto('http://127.0.0.1:' + p + '/index.html' + (q ? '?' + q : ''), { waitUntil: 'load', timeout: lim });          // R15 : opts.timeout (le niveau Hyper Max charge lentement en rendu logiciel)
+    await page.waitForFunction(() => window.NASDES && window.NASDES.Game && window.NASDES.Game.cars && window.NASDES.Game.cars.length > 0, null, { timeout: 120000 });
+  } catch (e) {
+    const st = await Promise.race([page.evaluate(() => document.readyState + ', ' + document.scripts.length + ' scripts, jeu ' + (window.NASDES ? 'lancé' : 'absent')), new Promise((r) => setTimeout(() => r('page figée'), 5000))]).catch((x) => String(x.message || x).split('\n')[0]);
+    e.load = Math.round((Date.now() - t0) / 1000) + ' s ; ' + st + ' ; en attente : ' + ([...wait].slice(0, 4).map((r) => r.url().split('/').pop()).join(', ') || 'rien') + (errs.length ? ' ; ' + errs[0].slice(0, 160) : '');
+    await Promise.race([ctx.close(), new Promise((r) => setTimeout(r, 5000))]).catch(() => {}); throw e;
+  }
   return { ctx, page, errs };
+}
+async function open(br, q, opts) {
+  try { return await tryOpen(br, q, opts); } catch (e) {
+    if (!e.load) throw e;
+    console.log('CHARGEMENT RELANCÉ : ' + e.load); return tryOpen(br, q, opts);
+  }
 }
 /* fait avancer la simulation de `sec` secondes par pas fixes (sans attendre l'affichage) ; dessine une image toutes les `drawEvery` étapes */
 async function sim(page, sec, opt) {
@@ -51,4 +68,6 @@ async function estimeSolo(page) {
 const frames = (page, n = 3) => page.evaluate((n) => new Promise((ok) => { let k = 0; const f = () => (++k >= n ? ok() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
 async function shot(page, file) { await page.evaluate(() => window.NASDES.Game.render()); await page.screenshot({ path: file }); }
 function close() { if (srv) srv.close(); srv = null; }
-module.exports = { server, browser, open, sim, estimeSolo, frames, shot, close };
+/* machine qui ne dit rien de la vitesse du jeu : GitHub (pas de carte graphique, programmes graphiques longs à compiler), ou ralentie exprès */
+const lente = !!process.env.GITHUB_ACTIONS || +process.env.OVALIA_LENT > 1;
+module.exports = { lente, server, browser, open, sim, estimeSolo, frames, shot, close };
