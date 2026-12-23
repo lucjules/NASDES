@@ -12,8 +12,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        jeu: [apres, main]
-        n: [1, 2, 3, 4]
+        jeu: [rien, compte, plages, sanspoints]
+        n: [1, 2]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -26,6 +26,6 @@ jobs:
           npx playwright install --with-deps --only-shell chromium
           git worktree add --detach /tmp/main 359e7c2
       - run: |
-          if [ "${{ matrix.jeu }}" = main ]; then export OVALIA_ROOT=/tmp/main; fi
+          export V=${{ matrix.jeu }}
           grep -m1 "model name" /proc/cpuinfo
           node tools/harness/diag-ctx.js
