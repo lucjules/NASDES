@@ -21,7 +21,7 @@ const f1 = (x) => (Math.round(x * 10) / 10).toString().replace('.', ',');
 /* ---------- dans la page ---------- */
 function inPage() {
   const SR = 44100, G = window.NASDES.Game; G.update = () => {}; G.render = () => {}; G.simStep = () => {};
-  const SU = Sound.update, SF = Sfx.update; Sound.update = () => {}; Sfx.update = () => {}; window.__su = SU; window.__sf = SF;          // la boucle du jeu ne touche plus au son : seul le banc le pilote
+  const SU = Sound.update, SF = Sfx.update; Sound.update = () => {}; Sfx.update = () => {}; Sound.chime = Sound.horn = () => {}; window.__su = SU; window.__sf = SF;          // la boucle du jeu ne touche plus au son : seul le banc le pilote, et le carillon d'un menu ne tombe plus au milieu d'une mesure
   window.__son = {
     SR,
     /* joue `sec` secondes : step(t, i) à chaque image ; renvoie les deux voies */
