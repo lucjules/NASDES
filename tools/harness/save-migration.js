@@ -60,6 +60,8 @@ const diff = (a, b, p, out) => {
     { const VO = ['vol', 'veng', 'vfx', 'vmus', 'vvoice'], ro = ref.opt || {}; for (const k of VO) if (strip.opt && k in strip.opt && k in ro && typeof ro[k] === 'number' && ro[k] <= 3 && strip.opt[k] === [0, 30, 60, 100][ro[k]]) ro[k] = strip.opt[k]; if (strip.opt) delete strip.opt.vv; }
     /* chantier 8 : développement par catégorie (13i-dev.js) : fiabilité, projets, usine, règlement sont des blocs neufs de c.rd */
     for (const cs of (strip.careers || [])) if (cs && cs.rd) for (const k of ['rel', 'proj', 'fac', 'reg']) delete cs.rd[k];
+    /* voix enregistrées : les commentateurs sur « Texte » (l'ancien réglage de départ) passent une fois sur « Texte + voix » ; « Coupés » reste coupé */
+    { const ro = ref.opt || {}; if (strip.opt && ro.cast === 1 && ro.cv == null && strip.opt.cast === 2) ro.cast = 2; }
     /* chantier 4 : « Très haut » s'insère avant Hyper (échelle qv 3 → 4) : Hyper 5 → 6, Hyper Max 6 → 7 */
     { const ro = ref.opt || {}; if (strip.opt && ro.qv === 3 && strip.opt.qv === 4) { ro.qv = 4; for (const k of ['quality', 'autoLv', 'autoTop']) if (typeof ro[k] === 'number' && ro[k] >= 5) ro[k]++; } }
     /* audit 8, lot 0 : feux réalistes (startLock 1) posés une fois pour toutes les sauvegardes (12-save.js, startV) */
