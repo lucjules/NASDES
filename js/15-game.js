@@ -995,13 +995,14 @@ const Game = {
       cs.sold = CatCareer.cover(cr, (c2, lv) => this.upPrice(c2, lv)); cs.debt = cr.debt || 0; if (cs.sold.length) this.applyUpgrades(this.player);
       CatCareer.afterRace(this.root.meta, cr, rank, out, Track.id);
     }
-    if (cs && cs.done) { cs.summary = Career.endSeason(this.career); const c2 = this.career; c2.age++; c2.chase = []; Career2.sponsorOffers(c2); if (c2.owner) { c2.offers = []; c2.ownTr = clamp(c2.ownTr + 0.02 * (c2.staff.eng + c2.staff.tech) + 0.01 * c2.rd.budget, 0.3, 0.95); } CatCareer.afterSeason(this.root.meta, c2, cs.summary); }       // prime de saison, contrat, montée / descente (le résumé reste affiché jusqu'au clic)
+    const news = cs && !cs.sprint ? Journal.race(this, cs) : null;          // la course dans le journal (15zzzf-journal.js), avant la remise à zéro du classement
+    if (cs && cs.done) { cs.summary = Career.endSeason(this.career); Journal.season(this.career, cs.summary); const c2 = this.career; c2.age++; c2.chase = []; Career2.sponsorOffers(c2); if (c2.owner) { c2.offers = []; c2.ownTr = clamp(c2.ownTr + 0.02 * (c2.staff.eng + c2.staff.tech) + 0.01 * c2.rd.budget, 0.3, 0.95); } CatCareer.afterSeason(this.root.meta, c2, cs.summary); }       // prime de saison, contrat, montée / descente (le résumé reste affiché jusqu'au clic)
     const st = pr.stats; st.races++; st.earned += total; st.passes += this.passes;
     if (out) st.dnf++; else { if (rank === 1) st.wins++; if (rank <= 3) st.podiums++; }
     if (isFinite(p.bestLap) && (!st.bestLap || p.bestLap < st.bestLap)) st.bestLap = Math.round(p.bestLap * 100) / 100;
     this.checkTrophies(cs, rank, out, p);
     this.persist();
-    this.report = { career: cs, rivalPay, rank, out, retired: p.retired, payPos, passes: this.passes, passPay, sponsors: this.sponsors.map((o) => ({ brand: o.brand, text: o.text, reward: o.reward, done: o.done })), sponsorPay, total, spent: this.raceSpent, money: pr.money };
+    this.report = { career: cs, journal: news, rivalPay, rank, out, retired: p.retired, payPos, passes: this.passes, passPay, sponsors: this.sponsors.map((o) => ({ brand: o.brand, text: o.text, reward: o.reward, done: o.done })), sponsorPay, total, spent: this.raceSpent, money: pr.money };
     this.careerAfter();
   },
   /* R5 : anciennes surcouches de 15j-career3.js (catégories débloquées) et 15k-careerlife.js (catégories courues, objectifs de carrière) */
@@ -1597,7 +1598,7 @@ const Game = {
     }
     /* R9 : ce que chaque module ajoute (autrefois 10 surcouches), dans l'ordre où elles s'appliquaient */
     this.resQuick(); this.resPractice(); this.resSide(); this.resPar(); this.resModes(); this.resSync(); this.resScore(); this.resHist(); this.resDirt(); this.resEndu();
-    this.resDod(); this.resCoach(); this.resHl(); this.resSteward();
+    this.resDod(); this.resCoach(); this.resHl(); this.resSteward(); this.resJournal();
   },
   /* audit 8 (lot G) : la course vue par le patron : deuxième voiture, partenaires, coéquipier */
   resBoss(c) {
