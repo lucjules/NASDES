@@ -66,9 +66,12 @@ const AI = (() => {
     // lot 7 : ligne de course. Plus le pilote est bon, plus il la suit fidèlement ; un petit écart personnel (sans nouveau tirage : mêmes courses pour la même graine)
     const A = car.ai;
     /* refonte R13 : chaque pilote a un style, même hors carrière (agressif, prudent, régulier, irrégulier, défenseur, roi de la pluie…),
-       déduit de valeurs déjà tirées : aucun tirage de plus, mêmes courses pour la même graine. Seulement les voitures de la grille (perf) :
-       pas le joueur en pilotage auto, ni le tour de référence (15c-rules.js) */
-    if (!A.trait && perf && car !== Game.player) { const u = (A.ph * 51.77 + A.wob * 13.31) % 1; A.trait = TRAIT_IDS[Math.min(TRAIT_IDS.length - 1, Math.floor(u * TRAIT_IDS.length))]; A.aggr = clamp(A.aggr + TRAITS[A.trait].aggr, 0.05, 1); }
+       sans tirage de plus. Seulement les voitures de la grille (perf) : pas le joueur en pilotage auto, ni le tour de référence (15c-rules.js).
+       Lot 4 de la refonte : style et agressivité tiennent au pilote (son numéro d'ordre), les mêmes à chaque course. Avant, ils étaient
+       retirés au sort à chaque départ : le même nom était prudent un jour et agressif le lendemain. Le nombre d'or répartit l'agressivité
+       également, quel que soit le plateau (tirée par hash2, la moyenne montait de 0,1) */
+    if (!A.trait && perf && car !== Game.player) { A.trait = TRAIT_IDS[(car.id * 7 + 3) % TRAIT_IDS.length]; A.aggr = clamp((AIProg.seed ? A.aggr : 0.2 + 0.75 * ((car.id * 0.618034) % 1)) + TRAITS[A.trait].aggr, 0.05, 1); }
+    A.foe = -1; A.revenge = 0; A.mem = 0; A.memOn = false; A.hitT = -99;          // rancune (Humeur, en bas de ce fichier)
     A.lapK = 1; A.lapSeen = null; A.press = 0; A.dive = false; A.xoT = 0; A.xoBy = null; A.mvFol = null; A.mvT = -99; A.lockT = 0; A.nbD = null;
     if (A.trait === 'start') A.react = Math.max(0.13, A.react * 0.75);          // « Bon départ » : réagit vite aux feux (audit 8 : 0,13 s au mieux, un très bon réflexe humain ; avant ×0,4, jusqu'à 0,06 s)
     tune(A); A.lw = 0; A.lsS = null; A.lsL = 0;
@@ -214,7 +217,11 @@ const AI = (() => {
     const nbD = ai.nbD && ai.nbD.length >= G.cars.length ? ai.nbD : (ai.nbD = new Float32Array(G.cars.length + 8).fill(NaN));          // R13 : de quel côté de moi est chaque voisine (qui vient de me passer ?)
     let vLim = 1e9, emergency = false;
     const packK = v > 50 && !yellow ? (T.def.id === 'super' ? 1 : 0.5) : 0;            // à haute vitesse on colle au pare-chocs pour profiter de l'aspiration (peloton en superspeedway)
-    ai.revenge = Math.max(0, (ai.revenge || 0) - dt);
+    /* lot 4 de la refonte : rancune envers la voiture foe (Humeur). Un pilote sanguin ou normal (hot) la colle, l'attaque et lui ferme la
+       porte ; un prudent ou un fragile (calm) lui laisse de la place. Le temps ne s'écoule vraiment que près d'elle */
+    const foeC = ai.revenge > 0 ? Humeur.car(G, ai.foe) : null, foeD = foeC && !foeC.gone && !foeC.out ? Math.abs(T.wrapDelta(foeC.pj.s, pj.s)) : 1e9, foe = foeD < 1e9 ? foeC : null;
+    const mood = foe ? Humeur.mood(ai) : 0, hot = foe && mood >= 0 ? foe : null, calm = foe && mood < 0 ? foe : null;
+    if (ai.revenge > 0) { ai.revenge = Math.max(0, ai.revenge - dt * (foeD < 60 ? 1 : 0.15)); if (hot === G.player && foeD < 40 && v > 15) Humeur.warn(G, car); }
     const aF = yellow ? 7 : clamp(0.3 * pf.brake, 7, 12);          // freinage prévu derrière une voiture : 30 % de ce que la mienne sait faire (avant : 7 m/s² pour toutes ; une Grand Prix, qui freine à 40, perdait 15 m à chaque virage)
     let gapDes = Math.max(lerp((Phys.real ? 3.5 + 7 * (1 - ai.aggr) + 0.05 * v : ai.vcD > 0 && ai.vcL < 0.95 * v ? 2 + 4 * (1 - ai.aggr) + (LINE_TW < 1 ? 0.03 : 0.045) * v : 1.5 + 3 * (1 - ai.aggr) + 0.015 * v), 1.5 + 3 * (1 - ai.aggr) + 0.02 * v, packK), yellow ? 11 : 0);   // sous drapeau jaune : on se tient à distance ; en ligne droite, on colle plus que devant un freinage ; mode Réaliste : distances d'avant (freinage plus long, sinon des touchettes à chaque virage lent)
     const st0 = (ai.trait === 'start' ? 0.5 : 1) * (R.state === 'green' && !R.formation && !yellow && !car.finished ? Math.max(clamp(1 - (G.time - (R.greenTime || 0)) / 18, 0, 1), R.rsT ? 0.7 * clamp(1 - (G.time - R.rsT) / 20, 0, 1) : 0) : 0);   // « Bon départ » (lot 7) : moitié moins de retenue ; départ : 18 s de prudence, le peloton s'étire avant de se battre (audit 6 : carnage au 1er tour) ; relance : 20 s, un peu moins (en super-ovale, la moitié des gros accidents suivaient une relance)
@@ -231,7 +238,7 @@ const AI = (() => {
       if (inL && Math.abs(o.pj.lat) > T.HW + 0.3 && latV(o) * Math.sign(o.pj.lat) > -1) inL = false;          // hors de la piste et pas en train d'y revenir : évitée par les bornes en travers (plus bas), pas de freinage
       if (ds > -10 && ds < (LINE_TW < 0.5 ? 22 : LINE_TW < 1 ? 10 : 14) && adl < 5.5 && !o.pit && (LINE_TW < 1 || ds > -7)) near += LINE_TW < 1 || Phys.real || ds < 7 ? 1 : 0.5;          // lot 7 : trafic tout proche ; en circuit, une voiture à moins de 7 m, ou deux à moins de 14 m devant (avant : une seule à 22 m ; seul derrière une voiture, on garde la ligne et on prépare l'attaque ; en groupe, on garde son couloir)
       if (ds < 0 && ds > -Math.max(10, v) && !o.pit && !o.finished) prC = true;          // R13 : une voiture dans la seconde derrière moi
-      { const p = nbD[i], sg = ds < -1 ? -1 : ds > 1 ? 1 : p; if (p === -1 && sg === 1 && ds < 15 && !o.pit) passedBy = o; nbD[i] = Math.abs(ds) < 25 ? sg : NaN; }          // derrière (−1) puis devant (+1), avec 2 m d'hystérésis
+      { const p = nbD[i], sg = ds < -1 ? -1 : ds > 1 ? 1 : p; if (p === -1 && sg === 1 && ds < 15 && !o.pit) passedBy = o; if (o === foe && p === 1 && sg === -1 && !o.pit && !yellow) Humeur.even(G, car); nbD[i] = Math.abs(ds) < 25 ? sg : NaN; }          // derrière (−1) puis devant (+1), avec 2 m d'hystérésis
       if (ds > 0 && ds < 320 && inL) {
         const gap = ds - car.hl - o.hl, clo = vsOwn - o.vs;
         /* audit 8 (lot E) : une voiture bien plus lente qui ne traverse pas et laisse au moins 0,6 m entre les flancs : je m'en écarte (danger),
@@ -239,15 +246,16 @@ const AI = (() => {
            en freinant à fond, la voiture ne tournait plus, glissait vers l'épave et passait de 245 à 100 km/h (reprise.js, cas « bord ») */
         const clear = clo > 8 && Math.abs(latV(o)) < 1 && adl > car.hw + o.hw + 0.6;
         if (ds < leadDs && !clear) { leadDs = ds; lead = o; }
-        if (!clear) vLim = Math.min(vLim, o.vs + Math.sqrt(2 * aF * Math.max(0, gap - gapDes)));        // je dois pouvoir m'arrêter derrière elle
+        if (!clear) vLim = Math.min(vLim, o.vs + Math.sqrt(2 * aF * Math.max(0, gap - (o === calm ? 1.5 * gapDes + 2 : gapDes))));        // je dois pouvoir m'arrêter derrière elle
         if (!clear && clo > (packK ? 0.8 : 0) && gap < clo * clo / (2 * (Phys.real ? 6 : 9)) + (packK ? 1.4 : 2.5) + 2 * st0) emergency = true;    // la distance de freinage fort dépasse l'écart
         if (clo > 8 && !normalPace(ai, ds, o.vs)) {          // avant : toute voiture qui freinait pour un virage 50 m devant passait pour un danger ; on quittait la ligne pour « l'éviter », et on ratait le virage
           const ttc = gap / clo; if (ttc < threatTtc) { threatTtc = ttc; threat = o; } }
       } else if (ds <= 0 && ds > -18 && adl < LW) { if (-ds < folDs) { folDs = -ds; fol = o; } }
-      if (Math.abs(ds) < 7.5 && adl < 4.4) push -= (dl !== 0 ? Math.sign(dl) : (car.id & 1 ? 1 : -1)) * (4.4 - adl) * 0.55;   // laisser de la place côte à côte
+      if (Math.abs(ds) < 7.5 && adl < 4.4) push -= (dl !== 0 ? Math.sign(dl) : (car.id & 1 ? 1 : -1)) * (4.4 - adl) * (o === calm ? 0.8 : 0.55);   // laisser de la place côte à côte
     }
-    if (lead && !yellow && (car.tm >= 0 && lead.tm === car.tm && lead !== G.player || (ai.revenge > 0 && lead === G.player))) {     // coéquipier devant : on colle pour l'aspiration ; rancune : on lui colle au pare-chocs
-      const g2 = gapDes * (ai.revenge > 0 ? 0.35 : 0.6); if (g2 < gapDes) { vLim = Math.max(vLim, lead.vs + Math.sqrt(2 * aF * Math.max(0, leadDs - car.hl - lead.hl - g2))); gapDes = g2; }
+    if (lead && !yellow && (car.tm >= 0 && lead.tm === car.tm && lead !== G.player || (lead === hot && lead === G.player))) {     // coéquipier devant : on colle pour l'aspiration ; rancune : on lui colle au pare-chocs
+      const g2 = gapDes * (lead !== hot ? 0.6 : ai.vcD > 0 && ai.vcL < 0.95 * v ? 0.8 : mood > 0 ? 0.35 : 0.6);          // fâché : collé en ligne droite, mais pas à l'approche d'un freinage (il te poussait dans le virage)
+      if (g2 < gapDes) { vLim = Math.max(vLim, lead.vs + Math.sqrt(2 * aF * Math.max(0, leadDs - car.hl - lead.hl - g2))); gapDes = g2; }
     }
     if (T.cross && !yellow && v > 8) for (const c of T.cross) {                    // circuit en 8 : celui qui arrive le premier au croisement passe
       for (const [mine, other] of [[c.sA, c.sB], [c.sB, c.sA]]) {
@@ -275,7 +283,7 @@ const AI = (() => {
     ai.leadAB = lead && leadDs < 30 && Math.abs(lead.pj.lat - pj.lat) < 2 && ai.mode !== 'pass' ? (lead.ai && lead.ai.abUsed ? lead.ai.abUsed : 0.6 * pf.brake) : 0;
 
     // ---- 2. quelle ligne ?
-    ai.cool = Math.max(0, ai.cool - dt); ai.blockCool = Math.max(0, ai.blockCool - dt);
+    ai.cool = Math.max(0, ai.cool - dt); ai.blockCool = Math.max(0, ai.blockCool - (fol && fol === hot ? 2 : 1) * dt);
     let latT = ai.baseLat + ai.wob * Math.sin((G.time - (G.time0 || 0)) * 0.35 + ai.ph);
     // lot 7 : ligne de course. Poids qui monte et descend en douceur : nul aux stands, en dépassement, en défense, à la relance, au départ (le peloton s'étire en couloirs)
     if (Line.ready) {
@@ -305,9 +313,9 @@ const AI = (() => {
       /* en circuit, on attaque quand ça peut réussir : nettement plus rapide (aspiration, sortie de virage), ou collé à l'approche d'un freinage, par
          l'intérieur. Sinon on reste dans l'aspiration, sur la ligne. Avant : on déboîtait à 25 m, on abordait le virage hors trajectoire, on
          renonçait, et on repartait 60 m derrière (banc attaque.js : une voiture 1,5 % plus rapide ne doublait jamais) */
-      const road = smart(), gapT = leadDs - car.hl - tg.hl, cloT = vsOwn - tg.vs, vcB = ai.vcD > 0 && ai.vcL < v ? ai.vcD : 1e9, dBr = vcB < 1e9 ? (v * v - ai.vcL * ai.vcL) / (2 * Math.max(4, ai.abUsed || 8)) : 0;
-      const kB = road && Line.ready && vcB < dBr + 1.3 * v ? Line.kapAt(pj.s + vcB, true) : 0, inS = !hazard && !st0 && ai.vcL < 0.88 * v && Math.abs(kB) > 1 / 260 && gapT < 2 + 4 * ai.aggr && ai.aggr > 0.15 ? Math.sign(kB) : 0;          // inS : côté intérieur du freinage qui arrive, si je suis assez près pour plonger
-      const want = hazard || (xo && tgDs < 30) || (road ? !!inS || (cloT > 0.8 + 2.5 * st0 && tg.brk < 0.1 && car.brk < 0.1 && gapT < 3 + (1.6 + 1.4 * ai.aggr) * cloT && vcB > dBr + 0.5 * v && !(LINE_TW === 1 && ai.vcL < 1.15 * v && ai.vcD > 0 && ai.vcD < 1.8 * v)) : tgDs < 28 + 16 * ai.aggr && (vTop > tg.vs + 0.7 + 2.5 * st0 || (car.draft > 0.25 && ai.aggr + ai.skill > 0.95 && !st0)));          // R13 : dans l'aspiration, il faut du culot ET du talent pour choisir son moment (avant : le culot seul ; sur ovale, le classement suivait l'agressivité plus que le talent)
+      const aT = clamp(ai.aggr + (tg === hot ? 0.25 : tg === calm ? -0.4 : 0), 0, 1), road = smart(), gapT = leadDs - car.hl - tg.hl, cloT = vsOwn - tg.vs, vcB = ai.vcD > 0 && ai.vcL < v ? ai.vcD : 1e9, dBr = vcB < 1e9 ? (v * v - ai.vcL * ai.vcL) / (2 * Math.max(4, ai.abUsed || 8)) : 0;
+      const kB = road && Line.ready && vcB < dBr + 1.3 * v ? Line.kapAt(pj.s + vcB, true) : 0, inS = !hazard && !st0 && ai.vcL < 0.88 * v && Math.abs(kB) > 1 / 260 && gapT < 2 + 4 * aT && aT > 0.15 ? Math.sign(kB) : 0;          // inS : côté intérieur du freinage qui arrive, si je suis assez près pour plonger
+      const want = hazard || (xo && tgDs < 30) || (road ? !!inS || (cloT > 0.8 + 2.5 * st0 && tg.brk < 0.1 && car.brk < 0.1 && gapT < 3 + (1.6 + 1.4 * aT) * cloT && vcB > dBr + 0.5 * v && !(LINE_TW === 1 && ai.vcL < 1.15 * v && ai.vcD > 0 && ai.vcD < 1.8 * v)) : tgDs < 28 + 16 * aT && (vTop > tg.vs + 0.7 + 2.5 * st0 || (car.draft > 0.25 && ai.aggr + ai.skill > 0.95 && !st0)));          // R13 : dans l'aspiration, il faut du culot ET du talent pour choisir son moment (avant : le culot seul ; sur ovale, le classement suivait l'agressivité plus que le talent)
       if (want) {
         let bestSide = 0, bestScore = -1;
         for (const sd of [1, -1]) {                                                // gauche (intérieur) ou droite (extérieur)
@@ -321,7 +329,7 @@ const AI = (() => {
       }
     }
     const defT = ai.trait === 'def', oneMove = !!G.curDisc && ONE_MOVE.has(G.curDisc.id), blkK = defT ? 2.5 : ai.trait === 'agg' ? 1.5 : ai.trait === 'cal' ? 0.4 : 1;
-    if (!pit && !st0 && ai.mode === 'follow' && fol && (ai.aggr > (defT ? 0.2 : 0.35) || (ai.revenge > 0 && fol === G.player)) && ai.block <= 0 && ai.blockCool <= 0 && !yellow && folDs < 12 && folDs > Math.max(5, 0.15 * v) && fol.vs > vsOwn - 1.5 && !(fol.ai && fol.ai.mode === 'pass') && !(oneMove && ai.mvFol === fol && G.time - ai.mvT < 15) && G.rand() < (ai.revenge > 0 && fol === G.player ? 3 : 1) * blkK * dt) {
+    if (!pit && !st0 && ai.mode === 'follow' && fol && fol !== calm && (ai.aggr > (defT ? 0.2 : 0.35) || fol === hot) && ai.block <= 0 && ai.blockCool <= 0 && !yellow && folDs < (fol === hot || defT ? 18 : 12) && folDs > Math.max(5, 0.15 * v) && fol.vs > vsOwn - 1.5 && !(fol.ai && fol.ai.mode === 'pass') && !(oneMove && ai.mvFol === fol && G.time - ai.mvT < 15) && G.rand() < (fol === hot ? 3 : 1) * blkK * dt) {
       ai.block = defT ? 2 : 1.4; ai.blockCool = 5 + 3 * G.rand();                             // on ferme la porte à celui qui nous colle
       /* lot 7 : UN seul changement de trajectoire, choisi maintenant (avant : on suivait chaque mouvement de l'attaquant).
          R13 : un virage arrive : on couvre l'intérieur (la porte du plongeon) ; en ligne droite, on se place dans l'axe de l'attaquant.
@@ -505,7 +513,7 @@ const AI = (() => {
       const kc = Line.ready ? Line.kapAt(pj.s + clamp(v, 25, 90), true) : 0, kc2 = T.curvAt(pj.s + clamp(v, 25, 90)), corner = Math.abs(kc) > 1 / 260 || Math.abs(kc2) > 1 / 200;
       if (corner) {
         const traffic = close || car.draft > 0.35 || leadDs < 14, pr = ai.press > 0.6 ? (ai.trait === 'fra' ? 2.6 : 1.7) : 1, worn = 1 + 2.5 * smooth01(((car.tire || 0) - 0.45) / 0.4);
-        const tm = TRAITS[ai.trait] ? TRAITS[ai.trait].mist * (ai.trait === 'rain' && Weather.wet > 0.2 ? 0.6 : 1) : 1;
+        const tm = (foeD < 25 ? (mood > 0 ? 1.3 : ai.trait === 'fra' ? 1.6 : 1) : 1) * (TRAITS[ai.trait] ? TRAITS[ai.trait].mist * (ai.trait === 'rain' && Weather.wet > 0.2 ? 0.6 : 1) : 1);
         if (G.rand() < 0.0011 * (0.5 + ai.aggr) * (1.3 - 0.6 * ai.skill) * (traffic ? 2.5 : 1) * pr * worn * CFG.ai.mistakes * Diff.mist * tm * dt) {
           const u = G.rand(), K = G.stats.mk || (G.stats.mk = { lock: 0, late: 0, wide: 0, spin: 0 }), sd = -Math.sign(kc || kc2) || 1;
           /* ovale, dans le peloton : pas de tête-à-queue spontané (à 70 m/s, il fauchait la moitié du peloton : 8 voitures sur 20 dans une course de 150 s),
@@ -523,3 +531,51 @@ const AI = (() => {
   return { make, tune, control, gripOf, speedLimit, sync, aiSt };
 })();
 
+/* ---------- lot 4 de la refonte : l'humeur des pilotes ----------
+   Une voiture percutée en veut à la fautive (celle que désignent les commissaires, Rules.fault) : ai.foe (son id) et ai.revenge (secondes
+   de rancune, qui s'écoulent quand les deux voitures sont proches). La réaction suit le caractère : voir AI.control. Elle s'éteint quand
+   le pilote repasse devant : il a eu sa revanche. Personne ne percute exprès.
+   ai.mem (0 à 10) : ce qu'il te reproche, à toi seulement, d'une course à l'autre ; gardé dans la carrière (drivers[id].grudge) ou dans la
+   sauvegarde de course rapide (mem), et seulement à la fin d'une course : une course abandonnée ne compte pas. Ni en ligne ni dans les défis,
+   où tout le monde doit avoir les mêmes adversaires. */
+const Humeur = (() => {
+  const SEUIL = 1.5;          // à partir de là, il s'en souvient au départ suivant
+  const HOT = { agg: 1, irr: 1, def: 1, cal: -1, fra: -1 };
+  /* 1 sanguin, 0 normal, -1 prudent ; une rivalité déjà chaude en carrière (hotRv) l'emporte sur le caractère */
+  const mood = (ai) => (ai.hotRv ? 1 : HOT[ai.trait] || (ai.aggr > 0.7 ? 1 : ai.aggr < 0.25 ? -1 : 0));
+  const car = (G, id) => { const c = G.cars[id]; if (c && c.id === id) return c; return G.cars.find((x) => x.id === id) || null; };
+  const store = (G) => (G.practice || G.special || G.netRun ? null : G.mode === 'career' ? G.career && G.career.drivers : G.mode === 'quick' ? G.profile.mem || {} : null);
+  const memOf = (G, S, id) => (G.mode === 'career' ? (S[id] ? S[id].grudge : 0) : S[id]) || 0;
+  function start(G) {
+    G._humSaid = false; const S = store(G); if (!S) return;
+    for (const c of G.cars) if (c.ai && !c.absent && c !== G.player) { const a = c.ai; a.memOn = true; a.mem = memOf(G, S, c.id); if (a.mem >= SEUIL) { a.foe = G.player.id; a.revenge = 40 + 10 * a.mem; } }
+  }
+  function blame(G, c, by, vn, k) {
+    const a = c.ai; if (!a || c === G.player) return;
+    if (by === G.player) a.mem = Math.min(10, a.mem + k * (vn >= 14 ? 1.6 : vn >= 8 ? 1 : 0.5) * (1 + 0.3 * mood(a)));
+    if (k < 1) return;
+    const s = 30 + 2 * vn; a.hitT = G.time; if (a.foe === by.id) a.revenge = Math.max(a.revenge, s); else if (s > a.revenge) { a.foe = by.id; a.revenge = s; }
+  }
+  /* un choc : off, la fautive (null : accident de course, un petit reproche seulement) */
+  function hit(G, off, vic, a, b, vn) { if (off && vic) blame(G, vic, off, vn, 1); else if (vn >= 6) { blame(G, a, b, vn, 0.3); blame(G, b, a, vn, 0.3); } }
+  /* ce que le choc lui a coûté, jugé 2,5 s plus tard (Rules.judge) */
+  function cost(G, off, vic, big) { if (off === G.player && vic.ai) vic.ai.mem = Math.min(10, vic.ai.mem + (big ? 1.2 : 0.4)); }
+  /* il est repassé devant : quitte (sauf juste après le choc, ou rivalité de carrière) */
+  function even(G, c) {
+    const a = c.ai; if (a.hotRv || G.time - a.hitT < 4) return; const me = a.foe === G.player.id, was = mood(a) >= 0;
+    a.revenge = 0; a.foe = -1; if (me) { a.mem *= 0.4; if (was) G.detail(T('{n} a pris sa revanche : c\'est oublié', { n: c.name }), 2200); }
+  }
+  /* un seul message par course, quand le premier fâché est tout près */
+  function warn(G, c) {
+    if (G._humSaid || G.race.state !== 'green' || G.time - (G.race.greenTime || 0) < 12 || G.time - c.ai.hitT < 3 || c.ai.hotRv) return; G._humSaid = true;
+    G.toast(T(c.ai.hitT > 0 ? '{n} t\'en veut pour ce contact. Méfie-toi.' : '{n} n\'a pas oublié votre accrochage. Méfie-toi.', { n: c.name }), 2800);
+  }
+  /* fin de course : la mémoire est gardée. Course rapide : un cinquième s'efface ; en carrière, Meta.recordRace s'en charge */
+  function save(G) {
+    const S = store(G); if (!S) return; const quick = G.mode === 'quick'; if (quick) G.profile.mem = S;
+    for (const c of G.cars) { const a = c.ai; if (!a || !a.memOn) continue; a.memOn = false; if (!quick) { if (S[c.id]) S[c.id].grudge = a.mem; } else if (a.mem * 0.8 >= 0.3) S[c.id] = Math.round(a.mem * 80) / 100; else delete S[c.id]; }
+  }
+  /* pour l'écran : 1 il t'en veut, -1 il se méfie de toi, 0 rien */
+  const toYou = (G, c) => (c.ai && c.ai.revenge > 0 && c.ai.foe === G.player.id && c !== G.player ? (mood(c.ai) < 0 ? -1 : 1) : 0);
+  return { SEUIL, mood, car, start, hit, cost, even, warn, save, toYou };
+})();

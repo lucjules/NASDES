@@ -296,7 +296,8 @@ const Game = {
     }      // silhouette et caractéristiques de la discipline (masse remise à la base avant : sinon elle baissait d'une course à l'autre)
     if (sp) Modes.setup(this, sp);
     if (sp && sp.id === 'duo') Duo.attach(this);
-    if (career && this.career.heat >= 3) { const rv = this.cars[this.career.rival]; if (rv && rv.ai && !rv.absent) rv.ai.revenge = 1e6; }       // rivalité chaude : le rival te colle et te ferme la porte
+    Humeur.start(this);          // lot 4 de la refonte : les pilotes accrochés aux courses d'avant s'en souviennent (10-ai.js)
+    if (career && this.career.heat >= 3) { const rv = this.cars[this.career.rival]; if (rv && rv.ai && !rv.absent) { rv.ai.foe = this.player.id; rv.ai.revenge = 1e6; rv.ai.hotRv = true; } }       // rivalité chaude : le rival te colle et te ferme la porte
     this.player.ownP = null; if (career && Patron.on(this.career)) { const m = this.cars[Meta.mateOf(this.career)]; if (m && m.ai && !m.absent) m.ownP = Object.assign({ of: this.bossKey() }, m.P); }          // audit 8 (lot G) : la deuxième voiture du pilote-patron, telle qu'elle sort de l'usine (bossCars)
     this.applyUpgrades(this.player);
     this.player.topSpeed = 0; this.maxWet = 0; this.startRank = this.player.rank;
@@ -488,7 +489,6 @@ const Game = {
   hurt(car, amount, rx, rz, inx, inz, ev) {
     if (car.gone) return;
     if (car === this.player && this.race.state === 'green') { const g = CFG.race.grace[this.profile.opt.assist] || CFG.race.grace[0]; if (this.time - this.race.greenTime < g[0]) amount *= g[1]; }
-    if (car === this.player && ev.b && this.mode === 'career') { const o = ev.a === car ? ev.b : ev.a; if (o.id > 0) Meta.addGrudge(this.career, o.id, ev.vn >= 8 ? 1 : 0.4); }       // les contacts alimentent les rancunes
     const wasOut = car.out, done = hitCar(car, amount, rx, rz, inx, inz);
     Mech.impact(car, ev, done, car.lastZone);
     const wx = car.x + rx, wz = car.z + rz, spd = ev.vn;
@@ -934,7 +934,7 @@ const Game = {
     return false;
   },
   /* règlement de la course : gain de position + dépassements + contrats ; mise à jour des statistiques ; sauvegarde */
-  settle() { if (this.dirtSettle()) return; this.champSnap(); this.settleRace(); this.aiAdapt(); },          // R14 : fin d'une manche ou du repêchage de la soirée de terre (15zx-terre.js, ancienne surcouche)          // R8 : puis l'IA adaptative (15o-rules2.js, ancienne surcouche) ; R9 : classement du championnat relevé avant la manche
+  settle() { Humeur.save(this); if (this.dirtSettle()) return; this.champSnap(); this.settleRace(); this.aiAdapt(); },          // R14 : fin d'une manche ou du repêchage de la soirée de terre (15zx-terre.js, ancienne surcouche)          // R8 : puis l'IA adaptative (15o-rules2.js, ancienne surcouche) ; R9 : classement du championnat relevé avant la manche
   settleRace() {
     if (this.report) return;
     if (this.practice) {          // R5 : ancienne surcouche de 15j-career3.js · essais libres : programme d'essais → points de développement
@@ -970,7 +970,7 @@ const Game = {
       if (!out && (!cs.rivalRank || cs.rank < cs.rivalRank)) rivalPay = Math.round(CC.rivalPay * Diff.pay / 10) * 10;
       cs.beat = rivalPay > 0; cs.venue = v.name; cs.coach = Career.coach(cr, cs.rank, !!pr.opt.coach);
       cs.meta = Meta.recordRace(cr, core, v, cs.rank, out, cs.beat);                  // salaire, personnel, R&D, record du circuit, statistiques
-      { const gr = Recit.act1(cr) ? 0 : Meta.grudgeRival(cr); if (gr) { cr.rival = gr; cs.grudge = gr; } }       // un pilote qui t'a beaucoup percuté devient ton rival (pas pendant le karting du récit : le rival, c'est Téo)
+      { const gr = Recit.act1(cr) ? 0 : Meta.grudgeRival(cr); if (gr) { cr.rival = gr; cs.grudge = gr; } }       // un pilote que tu as beaucoup percuté devient ton rival (pas pendant le karting du récit : le rival, c'est Téo)
       cs.rival = this.cars[cr.rival].name;
       if (kind === 'race') cs.rc = Recit.afterRace(cr, cs, { night: v.sky === 'night' || this.raceSky() === 'night', pact: this._hPact });          // R6 : récit de carrière (manches de l'histoire, pacte, jalons)
       this._hPact = null;

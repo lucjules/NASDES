@@ -109,6 +109,10 @@ const Classement = (() => {
     return [...set].sort((x, y) => x - y);
   }
 
+  /* « ! » rouge devant le nom : ce pilote t'en veut (Humeur, 10-ai.js) ; le classement complet (Tab) donne aussi son caractère */
+  const angry = (G, c) => (Humeur.toYou(G, c) > 0 ? '<mark class="hm">!</mark>' : '');
+  const temper = (G, c) => { const a = c.ai, y = Humeur.toYou(G, c); return a && a.trait && c !== G.player ? ' <small class="hmt">' + T(TRAITS[a.trait].name) + (y ? ' · <mark class="hm">' + T(y > 0 ? 't\'en veut' : 'se méfie de toi') + '</mark>' : '') + '</small>' : ''; };
+
   /* ---------- tour de classement ---------- */
   function row(G, o, i, M, cm, rv) {
     const c = o[i], p = G.player, [sc, st] = status(c, M.fl), dd = c.grid ? c.grid - c.rank : 0;
@@ -117,7 +121,7 @@ const Classement = (() => {
     return '<div class="' + cls + '"><b>' + c.rank + '</b>' +
       '<small class="d' + (dd > 0 ? ' up">▲' + dd : dd < 0 ? ' dn">▼' + (-dd) : '">') + '</small>' +
       '<i style="background:' + hex6(c.color) + '"></i><small class="n">' + c.num + '</small>' +
-      '<span>' + (c.id === rv ? '★ ' : '') + esc(c.tag) + '</span>' + (cm === 2 ? lastCell(G, c) : cm === 3 ? secCell(c) : '<em>' + (cm === 1 ? interval(G, o, i) : G.gapText(c)) + '</em>') +
+      '<span>' + (c.id === rv ? '★ ' : '') + angry(G, c) + esc(c.tag) + '</span>' + (cm === 2 ? lastCell(G, c) : cm === 3 ? secCell(c) : '<em>' + (cm === 1 ? interval(G, o, i) : G.gapText(c)) + '</em>') +
       (M.tyres ? '<small class="y" style="color:' + cp.col + '">' + letter(c) + '<sub>' + tyreAge(c) + '</sub><u' + ((c.tire || 0) > CFG.tire.cliff ? ' class="cl"' : '') + ' style="width:' + Math.round(20 * (1 - (c.tire || 0))) + 'px"></u></small><small class="s">' + (c.pitStops || '') + '</small>' : '') +          // audit 8 (lot B) : trait d'usure sous la gomme (vie restante), rouge passé la falaise
       '<small class="x ' + sc + '">' + st + '</small></div>';
   }
@@ -161,7 +165,7 @@ const Classement = (() => {
     const behind = relBuf.filter((x) => x[1] < 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
     const line = ([c, d]) => {
       const lap = Math.round(((c.dist - p.dist) - d) / L), cls = lap > 0 ? ' up' : lap < 0 ? ' dn' : '';
-      return '<div class="rl' + cls + '"><b>' + c.rank + '</b><span>' + esc(c.tag) + (c.pit ? ' <small>' + T('STAND') + '</small>' : '') + '</span><em>' + (Math.abs(d / v) < 0.05 ? '0.0' : (d >= 0 ? '+' : '−') + Math.abs(d / v).toFixed(1)) + '</em></div>';
+      return '<div class="rl' + cls + '"><b>' + c.rank + '</b><span>' + angry(G, c) + esc(c.tag) + (c.pit ? ' <small>' + T('STAND') + '</small>' : '') + '</span><em>' + (Math.abs(d / v) < 0.05 ? '0.0' : (d >= 0 ? '+' : '−') + Math.abs(d / v).toFixed(1)) + '</em></div>';
     };
     let h = ''; for (const x of ahead) h += line(x);
     h += '<div class="rl me"><b>' + p.rank + '</b><span>' + T('TOI') + '</span><em></em></div>';
@@ -182,7 +186,7 @@ const Classement = (() => {
       h += '<tr class="' + (c === p ? 'me' : '') + (sc === 'ab' ? ' ab' : '') + '"><td><b>' + c.rank + '</b></td>' +
         '<td class="' + (dd > 0 ? 'up' : dd < 0 ? 'dn' : '') + '">' + (dd > 0 ? '▲' + dd : dd < 0 ? '▼' + (-dd) : '') + '</td>' +
         '<td><i style="background:' + hex6(c.color) + '"></i>' + c.num + '</td>' +
-        '<td class="l">' + (c.id === rv ? '★ ' : '') + esc(c.name) + (Meta.team(c.tm) ? ' <small class="tmn" style="color:' + Meta.team(c.tm).col + '">' + esc(T(Meta.team(c.tm).name)) + '</small>' : '') + '</td><td>' + lapsDone(G, c) + '</td>' +          // audit 8 (lot A3) : l'écurie
+        '<td class="l">' + (c.id === rv ? '★ ' : '') + esc(c.name) + (Meta.team(c.tm) ? ' <small class="tmn" style="color:' + Meta.team(c.tm).col + '">' + esc(T(Meta.team(c.tm).name)) + '</small>' : '') + temper(G, c) + '</td><td>' + lapsDone(G, c) + '</td>' +          // audit 8 (lot A3) : l'écurie
         '<td>' + G.gapText(c) + '</td><td>' + (sp ? '' : i === 0 ? '' : interval(G, o, i)) + '</td>' +
         '<td' + (c === M.fl ? ' class="ob"' : '') + '>' + t3(c.bestLap) + '</td><td>' + t3(c.lastLap) + '</td>' +
         sec(c, 0) + sec(c, 1) + sec(c, 2) +

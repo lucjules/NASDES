@@ -135,7 +135,7 @@ const Rules = {
   setupStages(G) {
     const R = G.race; R.stages = []; R.stageNo = 0; R.stagePts = {}; R.gwc = 0; R.cphase = ''; R.restartT = 0; R.rsT = 0;
     if (G.profile.opt.stages && !G.special && R.laps >= 8 && this.stageSeries(G)) R.stages = [Math.max(2, Math.round(R.laps * 0.25)), Math.max(4, Math.round(R.laps * 0.5))];
-    for (const c of G.cars) { c.pen = null; c.warn = 0; c.capV = 0; c.restartLat = null; c.limiter = false; if (c.ai) c.ai.revenge = 0; }
+    for (const c of G.cars) { c.pen = null; c.warn = 0; c.capV = 0; c.restartLat = null; c.limiter = false; }
     PaceCar.hide(); G.penLog = []; G._duel = false; R.restarts = 0;
   },
   /* fin d'une manche (le leader vient de boucler le tour) */
@@ -329,7 +329,7 @@ const Rules = {
   _pp: {},
   contact(G, ev) {
     const R = G.race;
-    if (!ev.b || ev._ruled || R.state !== 'green' || R.formation || R.rolling || G.derby || G.noPen) return; ev._ruled = true;
+    if (!ev.b || ev._ruled || R.state !== 'green' || R.formation || R.rolling || G.derby) return; ev._ruled = true;
     const a = ev.a, b = ev.b; if (ev.vn < 4 || a.pit || b.pit || a.gone || b.gone || a.absent || b.absent || a.finished || b.finished) { this.mark(G, a, b); return; }
     const L = R.inq || (R.inq = []), p = G.player;
     const same = L.find((q) => !q.done && ((q.x === a && q.y === b) || (q.x === b && q.y === a)) && G.time - q.t < 3);          // le même accrochage : jugé une fois, sur le choc le plus fort
@@ -337,9 +337,9 @@ const Rules = {
     const f = this.fault(G, a, b, ev), off = f.off, vic = f.vic; this.mark(G, a, b);
     const q = { x: a, y: b, t: G.time, at: typeof Replay !== 'undefined' ? Replay.abs : 0, vn: ev.vn, off, vic, why: f.why, d: f.d || '', g: f.g, soft: !!f.soft, k0: vic ? vic.rank : 0, dm0: vic ? vic.dmg : 0,
       lap1: Math.min(a.lapNo || 1, b.lapNo || 1) <= 1, done: false };          // premier tour : peloton serré, on est indulgent (seuls les chocs graves sont punis), comme en vrai
+    Humeur.hit(G, off, vic, a, b, ev.vn);          // rancune de la victime (10-ai.js)
     L.push(q);
-    if (off === p && vic && vic.ai) vic.ai.revenge = Math.max(vic.ai.revenge || 0, 40 + ev.vn * 2);          // rancune de l'adversaire que tu as poussé
-    if ((a === p || b === p) && off && ev.vn >= 6) G.detail(T('Incident noté avec #{n} : les commissaires regardent', { n: (a === p ? b : a).num }), 1800);
+    if ((a === p || b === p) && off && ev.vn >= 6 && !G.noPen) G.detail(T('Incident noté avec #{n} : les commissaires regardent', { n: (a === p ? b : a).num }), 1800);
   },
   /* qui est fautif, sur le moment */
   fault(G, a, b, ev) {
@@ -408,11 +408,13 @@ const Rules = {
     const p = G.player, nm = (c) => '#' + c.num + ' ' + c.name;
     for (const q of L) {
       if (q.done || G.time - q.t < 2.5) continue; q.done = true;
+      if (G.noPen) { if (q.off && q.vic && (q.vic.out || q.vn >= 14)) Humeur.cost(G, q.off, q.vic, true); continue; }          // sans pénalités, les commissaires se taisent, mais les pilotes n'oublient pas
       const o = q.off, v = q.vic, rec = { t: q.at, a: o ? o.id : q.x.id, b: v ? v.id : q.y.id, why: q.why, d: q.d, vn: Math.round(q.vn * 10) / 10, res: 'race', s: 0, k: '', lap: q.x.lapNo, me: q.x === p || q.y === p, g: q.g };
       if (o && v && !o.gone && !o.absent && R.state === 'green') {
         const spun = v.out || (v.stillT || 0) > 0.5 || Math.abs(normAngle(v.th - v.pj.th)) > 1.0, lost = v.rank > q.k0, pushed = !!(v._stw && v._stw.off >= q.t), dmg = v.dmg - q.dm0;
         const heavy = v.out || v.gone || q.vn >= 14 || (spun && q.vn >= 10), cons = heavy || spun || lost || pushed || dmg >= 8;
         let sev = heavy ? 10 : cons ? 5 : 0;
+        if (cons) Humeur.cost(G, o, v, heavy || spun);
         if (q.lap1 && !heavy) sev = 0;
         if (q.soft) sev = heavy ? 5 : 0;          // perte de contrôle : seulement si la victime est hors d'usage ou le choc très fort, et jamais d'avertissement
         if (!sev && q.vn >= 6 && !q.soft) { o.warn = (o.warn || 0) + 1; if (o.warn >= 2 && !q.lap1) { o.warn = 0; sev = 5; } else rec.res = 'warn'; }
@@ -512,7 +514,7 @@ Rules.regrid = function (G, order) {
     if (car !== G.player) {
       const keep = car.ai, P0 = Object.assign({}, car.P);
       AI.make(car, G.rng, lat, false); Object.assign(car.P, P0);
-      if (keep) for (const k of ['skill', 'trait', 'aggr', 'react', 'wob', 'ph', 'lineK', 'lOff', 'strat', 'revenge']) if (keep[k] !== undefined) car.ai[k] = keep[k];
+      if (keep) for (const k of ['skill', 'trait', 'aggr', 'react', 'wob', 'ph', 'lineK', 'lOff', 'strat', 'revenge', 'foe', 'mem', 'memOn', 'hotRv']) if (keep[k] !== undefined) car.ai[k] = keep[k];
     }
   });
   if (Starts.mode(G) === 'single') Starts.kartGrid(G);            // karting : en file indienne (ancienne surcouche de 15n-race.js)

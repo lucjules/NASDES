@@ -710,4 +710,10 @@ Object.assign(I18N.en, {
 "Flèches ou ZQSD / WASD · E réparer · C caméra · M rétroviseur · R replacer · B flashback · P pause · Entrée ×2 rejouer · H aide": "Arrows or WASD · E repair · C camera · M mirror · R reset · B flashback · P pause · Enter ×2 restart · H help",
   "CHRONO TERMINÉ": "TIME TRIAL DONE",
   "LEÇON TERMINÉE": "LESSON COMPLETE",
+  "t'en veut": "is after you",
+  "se méfie de toi": "is wary of you",
+  "n'a pas oublié votre accrochage": "has not forgotten your collision",
+  "{n} t'en veut pour ce contact. Méfie-toi.": "{n} is angry about that contact. Watch out.",
+  "{n} n'a pas oublié votre accrochage. Méfie-toi.": "{n} has not forgotten your collision. Watch out.",
+  "{n} a pris sa revanche : c'est oublié": "{n} got even: all forgotten",
 });
