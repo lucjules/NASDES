@@ -49,6 +49,7 @@ const G = {
     { n: 'mfd', c: H + 'mfd.js --out=%c', t: 600 },
     { n: 'radio', c: H + 'radio.js --out=%c', t: 900 },
     { n: 'confort', c: H + 'confort.js', t: 600 },
+    { n: 'categories', c: H + 'categories.js --sec=15', t: 600 },
     { n: 'volant', c: H + 'volant.js --out=%c', t: 600 },
     { n: 'qualifs', c: H + 'qualifs.js --shots=%c', t: 900 },
     { n: 'ui-en-1', c: H + 'ui.js --lang=en --part=1/3', t: 900 },
@@ -115,7 +116,7 @@ const DUREE = {
   qualifs: 605, volant: 605, 'disciplines-1': 600, 'disciplines-2': 600, 'disciplines-3': 600, 'disciplines-4': 600, 'pilote-1': 650, 'pilote-2': 450, races: 555,
   'temps-forts': 555, podium: 550, direction: 500, 'anti-triche': 460, intersaison: 450, recit: 435, 'contexte-1': 420, 'contexte-2': 420, 'contexte-3': 420,
   silhouettes: 355, 'en-ligne': 345, determinism: 275, chevauchements: 220, synchro: 210, standings: 200, histoire: 185, ecuries: 180, flashback: 175, garage: 175,
-  fiches: 160, coach: 400, confort: 250, 'secteurs-drs': 140, 'weekend-simule': 135, 'project-check': 130, reprise: 120, attaque: 240, achats: 110, nav: 100, sauvegarde: 95, 'menu-carriere': 80, trophees: 80, 'patron-ui': 80,
+  fiches: 160, coach: 400, confort: 250, categories: 150, 'secteurs-drs': 140, 'weekend-simule': 135, 'project-check': 130, reprise: 120, attaque: 240, achats: 110, nav: 100, sauvegarde: 95, 'menu-carriere': 80, trophees: 80, 'patron-ui': 80,
   ecurie: 70, son: 70, reflets: 2220, 'courses-longues': 1440, 'chevauchements-tout': 1190, 'ui-fr-1': 630, 'ui-fr-2': 630, 'ui-fr-3': 630,
   'anti-triche-ia': 600, memoire: 550, 'contexte-max': 355, niveaux: 430, depart: 70, 'save-migration': 55, reglages: 40, developpement: 15, statique: 1
 };
@@ -145,6 +146,7 @@ const TABLE = [
   [/sound|audio|moteurs/, ['son']],
   [/weekend|qualif|modes|quick|duo/, ['weekend', 'qualifs']],
   [/coach|15u-ui3/, ['coach', 'flashback']],
+  [/phys|bodies|catcareer|audio2|radio|mfd|classement|strategie|circuits/, ['categories']],
   [/camera|15u-ui3|audio2|radio|tele\.js|career2|career4/, ['confort']],
   [/radio|mfd|classement|standings|volant|ingenieur/, ['radio', 'mfd', 'volant', 'standings']],
   [/replay|camera|tele|temps-forts|podium|06c-figures/, ['tele', 'temps-forts', 'podium']],

@@ -21,8 +21,9 @@ const Classement = (() => {
   const put = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };
   const lapOf = (x) => (x && isFinite(x.lastLap) && x.lastLap > 0 && x.lastLap < 1e6 ? x.lastLap : 0);
   const vRef = (G, c) => Track.total / (lapOf(c) || lapOf(G.order[0]) || Track.def.lapEst || 40);
+  const noSec = (G) => NO_SECTORS.has((G.curDisc || {}).id);          // séries sans chronos par secteur
   const special = (G) => !!(G.derby || (G.curDisc && G.curDisc.scoring === 'drift'));        // derby, drift : écarts propres au mode (15zd-modes.js)
-  const letter = (c) => { const k = COMP[c.comp] || COMP[1]; return I18N.lang === 'en' ? LETTER_EN[k.id] || k.letter : k.letter; };
+  const letter = (c) => { const k = Tyres.info(c.comp); return I18N.lang === 'en' ? (k === Tyres.SLICK ? 'S' : LETTER_EN[k.id]) || k.letter : k.letter; };
   const tyreAge = (c) => Math.max(0, (c.lapNo || 1) - Math.max(1, c.lastPitLap));
   const t3 = (t) => { if (!isFinite(t) || t <= 0) return '—'; const m = Math.floor(t / 60), s = t - m * 60; return (m ? m + ':' + (s < 10 ? '0' : '') : '') + s.toFixed(3); };
   const lapsDone = (G, c) => (c.finished ? G.race.laps : Math.max(0, Math.min(G.race.laps, c.lapIdx | 0)));
@@ -45,7 +46,7 @@ const Classement = (() => {
     return d >= L ? '+' + Math.floor(d / L) + ' ' + T('T') : '+' + Math.max(0, d / v).toFixed(1);
   }
   /* colonne de la tour : 0 écart au leader, 1 intervalle, 2 dernier tour, 3 secteurs (audit 8, lot D) */
-  const colMode = (G) => (special(G) ? 0 : (G.profile.opt.twGap | 0) % 4);
+  const colMode = (G) => (special(G) ? 0 : (G.profile.opt.twGap | 0) % (noSec(G) ? 3 : 4));
   const COL_HD = ['ÉCART AU LEADER', 'INTERVALLE', 'DERNIER TOUR', 'SECTEURS'];
   /* dernier tour d'un pilote : violet si c'est le meilleur tour de la course, vert si c'est son meilleur */
   function lastCell(G, c) {
@@ -70,7 +71,7 @@ const Classement = (() => {
       if (!c.gone && !seen[c.comp]) { seen[c.comp] = 1; nComp++; }
       if (c.pitStops > 0) stops = true;
     }
-    return { fl, tyres: nComp > 1 || stops || G.race.laps >= 8 };
+    return { fl, tyres: nComp > 1 || stops || (G.race.laps >= 8 && !NO_STOPS.has((G.curDisc || {}).id)) };
   }
   /* état : abandon > aux stands > pénalité > meilleur tour */
   function status(c, fl) {
@@ -112,7 +113,7 @@ const Classement = (() => {
   function row(G, o, i, M, cm, rv) {
     const c = o[i], p = G.player, [sc, st] = status(c, M.fl), dd = c.grid ? c.grid - c.rank : 0;
     const cls = 'row' + (c === p ? ' me' : '') + (sc === 'ab' ? ' ab' : '') + (c === M.fl ? ' fl' : '') + (G.tvBattle && G.tvBattle.ids.includes(c.id) ? ' tvb' : '');          // R8 : la bagarre filmée
-    const cp = COMP[c.comp] || COMP[1];
+    const cp = Tyres.info(c.comp);
     return '<div class="' + cls + '"><b>' + c.rank + '</b>' +
       '<small class="d' + (dd > 0 ? ' up">▲' + dd : dd < 0 ? ' dn">▼' + (-dd) : '">') + '</small>' +
       '<i style="background:' + hex6(c.color) + '"></i><small class="n">' + c.num + '</small>' +
@@ -177,7 +178,7 @@ const Classement = (() => {
     let h = '<div class="sh"><b>' + T('CLASSEMENT') + '</b><span>' + T('Tour {a}/{b}', { a: Math.min(R.laps, Math.max(1, p.lapNo || 1)), b: R.laps }) + '</span></div><table><thead><tr>' +
       ['P', '±', 'N°', 'Pilote', 'Tours', sp ? '' : 'Écart', sp ? '' : 'Intervalle', 'Meilleur tour', 'Dernier tour', 'S1', 'S2', 'S3', 'Gomme', 'Arrêts', 'État'].map((x, i) => '<th' + (i === 3 ? ' class="l"' : '') + '>' + (x ? T(x) : '') + '</th>').join('') + '</tr></thead><tbody>';
     for (let i = 0; i < o.length; i++) {
-      const c = o[i], [sc, st] = status(c, M.fl), dd = c.grid ? c.grid - c.rank : 0, cp = COMP[c.comp] || COMP[1];
+      const c = o[i], [sc, st] = status(c, M.fl), dd = c.grid ? c.grid - c.rank : 0, cp = Tyres.info(c.comp);
       h += '<tr class="' + (c === p ? 'me' : '') + (sc === 'ab' ? ' ab' : '') + '"><td><b>' + c.rank + '</b></td>' +
         '<td class="' + (dd > 0 ? 'up' : dd < 0 ? 'dn' : '') + '">' + (dd > 0 ? '▲' + dd : dd < 0 ? '▼' + (-dd) : '') + '</td>' +
         '<td><i style="background:' + hex6(c.color) + '"></i>' + c.num + '</td>' +
@@ -193,7 +194,7 @@ const Classement = (() => {
   const inRace = (G) => { const R = G.race; return !!(G.player && R && R.state !== 'menu' && !G.paused && !(G.overlayOpen && G.overlayOpen())); };
   const wanted = (G) => (held || padHeld || pinned) && inRace(G);
   function setGap(G, v) {
-    const o = G.profile.opt; o.twGap = v == null ? ((o.twGap | 0) + 1) % 4 : v; G.towerT = 9; fullT = 9;
+    const o = G.profile.opt; o.twGap = v == null ? ((o.twGap | 0) + 1) % (noSec(G) ? 3 : 4) : v; G.towerT = 9; fullT = 9;
     if (G.toast) G.toast(T(['Classement : écart au leader', 'Classement : intervalle avec la voiture de devant', 'Classement : dernier tour', 'Classement : secteurs du tour'][o.twGap]), 1600);
     if (G.persist) G.persist();
   }
@@ -216,7 +217,7 @@ const Classement = (() => {
   /* ---------- encart des chronos (audit 8, lot D) ---------- */
   /* meilleur temps de la course dans chaque secteur (violet) et son auteur, meilleur tour, tour idéal (somme des meilleurs secteurs), ton tour idéal.
      Affiché dès le premier secteur chronométré ; pas en qualifications (le bandeau du haut s'en charge), ni en derby ou en drift */
-  const chronoOn = (G) => { const R = G.race; return !!(G.profile.opt.chrono && G.player && (R.state === 'green' || R.state === 'finished') && !G.qualy && !special(G) && R.sb && R.sb[0]); };
+  const chronoOn = (G) => { const R = G.race; return !!(G.profile.opt.chrono && G.player && (R.state === 'green' || R.state === 'finished') && !G.qualy && !noSec(G) && R.sb && R.sb[0]); };
   function who(G, c) { return c === G.player ? '<span class="me">' + T('TOI') + '</span>' : '<span>' + esc(c.tag) + '</span>'; }
   function chrono(G) {
     const el = $('chrono'); if (!el) return;
@@ -237,7 +238,7 @@ const Classement = (() => {
      ceux qui restent avec le temps du tour d'avant, grisés ; 4 s après la ligne, le tour qui vient de finir reste affiché en entier */
   function chips(G) {
     const el = $('lapSec'); if (!el) return;
-    const R = G.race, p = G.player, on = !!(p && p.secLast && (R.state === 'green' || R.state === 'finished') && !G.qualy && !special(G) && G.curDisc && G.curDisc.scoring !== 'drift');
+    const R = G.race, p = G.player, on = !!(p && p.secLast && (R.state === 'green' || R.state === 'finished') && !G.qualy && !noSec(G) && G.curDisc);
     if (el._on !== on) { el._on = on; el.style.display = on ? '' : 'none'; } if (!on) return;
     const L = Track.total, fin = !!p.finished && isFinite(p.finishDist);          // arrivée : le dernier tour reste affiché en couleur
     const lap = fin ? Math.round(p.finishDist / L) - 1 : Math.floor(p.dist / L), cur = fin ? 3 : ((Math.floor(p.dist * 3 / L) % 3) + 3) % 3, fresh = !fin && cur === 0 && G.time - p.lapStart < 4;

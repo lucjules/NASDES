@@ -123,7 +123,7 @@ Object.assign(Game, {
     const fp = P.find((s) => s.i === nx && s.k === 'fp'), rain = v.weather && v.weather.rainP >= 0.1, dc = Pilote.on(cr) && !Patron.on(cr) ? Pilote.dcOf(cr) : null;
     const line = [T('{n} tours', { n: v.laps })].concat(rain ? T('pluie possible {n} %', { n: Math.round(v.weather.rainP * 100) }) : [], dc && dc.goal ? T('Objectif : {g}', { g: Pilote.goalText(dc.goal) }) : []);
     const steps = P.map((s) => '<span class="' + (w.done.includes(s.i) ? 'done' : s.i === nx ? 'cur' : '') + '">' + (w.done.includes(s.i) ? '✓ ' : '') + escH(Weekend.name(s)) + '</span>').join('');
-    return trackSvg(v.track, 'trk') + '<div class="hnx"><b>' + escH(v.name) + '</b><span>' + escH(line.join(' · ')) + '</span>' + (steps ? '<div class="hsteps">' + steps + '</div>' : '') + '</div>' +
+    return trackSvg(v.track, 'trk') + '<div class="hnx"><b>' + escH(T(v.name)) + '</b><span>' + escH(line.join(' · ')) + '</span>' + (steps ? '<div class="hsteps">' + steps + '</div>' : '') + '</div>' +
       '<div class="btn alt" data-ht="next" role="button">' + T('Préparer') + '</div>' + (fp || !wk ? '<div class="btn alt" data-hx="' + (fp ? 'wkfp:' + fp.i : 'practice') + '" role="button">' + T('Essais') + '</div>' : '');
   },
   /* le contenu des anciens panneaux peut s'afficher dans un onglet du QG ; on le remet à sa place avant d'ouvrir un vrai panneau */
@@ -139,12 +139,12 @@ Object.assign(Game, {
     if (v.weather && v.weather.rainP >= 0.1) tags += tg(T('pluie possible {n} %', { n: Math.round(v.weather.rainP * 100) }), 'cool');
     const S = this.profile.setup, chip = (key, val, cur, t) => '<div class="chip' + (val === cur ? ' on' : '') + '" data-hx="' + key + ':' + val + '" role="button">' + t + '</div>';
     const qualy = Save.ceff(cr, 'qualy'), aid = (k) => { const SS = SETTINGS.find((s) => s.key === k); return '<div class="srow"><div class="sl"><b>' + T(SS.label) + '</b></div><div class="qchips">' + chip('aid-' + k, -1, cr.aids[k], T('Comme dans Réglages')) + SS.opts.map((o, i) => chip('aid-' + k, i, cr.aids[k], T(o))).join('') + '</div></div>'; };
-    let L = '<div class="hcard"><div class="hvenue">' + trackSvg(v.track, 'trk') + '<div><div class="qpname">' + escH(v.name) + '</div><div class="qpsub">' + escH(T(TRACKS[v.track].name) + ' · ' + Math.round(TRACKS[v.track].len / 10) / 100 + ' km') + '</div></div></div><div class="tags">' + tags + '</div>' +
+    let L = '<div class="hcard"><div class="hvenue">' + trackSvg(v.track, 'trk') + '<div><div class="qpname">' + escH(T(v.name)) + '</div><div class="qpsub">' + escH(T(TRACKS[v.track].name) + ' · ' + Math.round(TRACKS[v.track].len / 10) / 100 + ' km') + '</div></div></div><div class="tags">' + tags + '</div>' +
       (v.note ? '<div class="note">' + escH(T(v.note)) + '</div>' : '') + '<div class="note">' + (Weekend.on(cr) && cr.wk && cr.wk.grid && cr.wk.r === cr.round && cr.wk.s === cr.season ? T('Départ : {n} (grille du week-end)', { n: ord(this.player.rank) }) : cr.round === 0 ? T('Départ : tirage au sort') : T('Départ : classement du championnat ({n})', { n: ord(myRank) })) + '</div></div>';
     if (cr.ez && cr.season === 1 && cr.round === 0) L = '<div class="hcard hwelcome"><h3>' + T('TA PREMIÈRE COURSE') + '</h3><div class="note">' + T('Pour bien commencer : fais quelques tours en essais libres pour découvrir le circuit, puis lance la course. Les réglages, les gommes et les contrats peuvent attendre.') + '</div></div>' + L;
     const fuelRow = Phys.fuel || cr.phys ? '<div class="wkstep"><b></b><div><span></span><small>' + T('Carburant au départ') + '</small></div><div class="qchips">' + [4, 6, 8, 10].map((f) => chip('fuel', f, S.fuel, f * 10 + ' %')).join('') + '</div></div>' : '';
     const prep = '<div class="wkstep"><b>·</b><div><span>' + T('Réglages de la voiture') + '</span><small>' + T('Aéro, pressions, rapports… pour ce circuit.') + '</small></div><div class="chip" data-hx="setup" role="button">' + T('Ouvrir ▸') + '</div></div>' +
-      '<div class="wkstep"><b>·</b><div><span>' + T('Stratégie') + '</span><small>' + T('Gommes au départ') + '</small></div><div class="qchips">' + COMP.map((c, i) => chip('comp', i, S.comp, T(c.name))).join('') + '</div></div>' + fuelRow;
+      '<div class="wkstep"><b>·</b><div><span>' + T('Stratégie') + '</span><small>' + T('Gommes au départ') + '</small></div><div class="qchips">' + Tyres.list(catDisc(cr)).map((i) => chip('comp', i, Tyres.fold(S.comp, catDisc(cr)), T(Tyres.info(i, catDisc(cr)).name))).join('') + '</div></div>' + fuelRow;
     if (Weekend.on(cr)) L += this.wkCardHtml().replace(/<\/div>$/, prep + '</div>');          // R4 : programme du week-end au format de la série
     else L += '<div class="hcard"><h3>' + T('LE WEEK-END') + '</h3>' +
       '<div class="wkstep"><b>1</b><div><span>' + T('Essais libres') + '</span><small>' + T('Facultatif : 5 tours seul en piste pour apprendre le circuit.') + '</small></div><div class="chip" data-hx="practice" role="button">' + T('Rouler ▸') + '</div></div>' + prep +
@@ -156,7 +156,7 @@ Object.assign(Game, {
     if (rv) R += '<div class="hcard"><h3>' + T('RIVAL') + '</h3><div><b style="color:#ff8a8a">★ #' + rv.num + ' ' + rv.name + '</b> · ' + T('{p} pts (toi : {m})', { p: cr.table[rv.id].p, m: me.p }) + '</div></div>';
     if (Pilote.on(cr)) R = this.pilotCards() + R;          // R5 : contrat de pilote, coéquipier, filière, développement
     R += '<div class="hcard"><h3>' + T('CHAMPIONNAT') + '</h3><div class="hubstand">' + this.standRows(st, cr, dv, 8) + '</div></div>';
-    if (cr.last) R += '<div class="note">' + T('Dernière manche : {r} · +{p} pts ({v})', { r: cr.last.rank ? ord(cr.last.rank) : T('abandon'), p: cr.last.pts, v: cr.last.venue }) + '</div>';
+    if (cr.last) R += '<div class="note">' + T('Dernière manche : {r} · +{p} pts ({v})', { r: cr.last.rank ? ord(cr.last.rank) : T('abandon'), p: cr.last.pts, v: T(cr.last.venue) }) + '</div>';
     return '<div class="hcols"><div class="hcol">' + L + '</div><div class="hcol">' + R + '</div></div>';
   },
   /* R7 : calendrier de la saison : manches faites (place, points), la prochaine, les suivantes */
@@ -165,7 +165,7 @@ Object.assign(Game, {
     const rows = V.slice(0, n).map((v, i) => {
       const done = i < cr.round, next = i === cr.round && !cr.summary, r = rr[i], T0 = TRACKS[v.track];
       const res = done ? (r ? (r[0] ? ord(r[0]) : T('abandon')) + ' · +' + r[1] + ' ' + T('pts') : '✓') : next ? T('prochaine') : '';
-      return '<div class="calrow' + (done ? ' done' : '') + (next ? ' next' : '') + '"><b>' + (i + 1) + '</b>' + trackSvg(v.track, 'trk') + '<div><span>' + escH(v.name) + '</span><small>' + escH(T0 ? T(T0.name) : '') + (v.pts > 1 ? ' · ' + T('points ×{n}', { n: String(v.pts).replace('.', ',') }) : '') + (v.sky === 'night' ? ' · ' + T('de nuit') : '') + '</small></div><em>' + res + '</em></div>';
+      return '<div class="calrow' + (done ? ' done' : '') + (next ? ' next' : '') + '"><b>' + (i + 1) + '</b>' + trackSvg(v.track, 'trk') + '<div><span>' + escH(T(v.name)) + '</span><small>' + escH(T0 ? T(T0.name) : '') + (v.pts > 1 ? ' · ' + T('points ×{n}', { n: String(v.pts).replace('.', ',') }) : '') + (v.sky === 'night' ? ' · ' + T('de nuit') : '') + '</small></div><em>' + res + '</em></div>';
     }).join('');
     const me = cr.table[0], rk = cr.round > 0 ? ord(Career.rankOf(cr, 0)) : '—';
     return '<div class="hcols"><div class="hcol"><div class="hcard"><h3>' + T('CALENDRIER · SAISON {s}', { s: cr.season }) + '</h3><div class="callist">' + rows + '</div></div></div><div class="hcol"><div class="hcard"><h3>' + T('LA SAISON') + '</h3>' +

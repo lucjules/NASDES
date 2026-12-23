@@ -241,7 +241,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
 /* ---------- carrières : calendrier, plateau, rival, bonus, sponsor ---------- */
 {
   const cv = CatCareer.venues, cn = CatCareer.races, cc = CatCareer.costs;
-  CatCareer.venues = function (c) { const S = Hist.season(c); return S ? S.cal.map((id) => Hist.venue(c.storyKey, id)) : cv.apply(this, arguments); };
+  CatCareer.venues = function (c) { const S = Hist.season(c); return S ? S.cal.map((id) => eventVenue(Hist.venue(c.storyKey, id), c.cat, catDisc(c).id)) : cv.apply(this, arguments); };
   CatCareer.races = function (c) { const S = Hist.season(c); return S ? S.cal.length : cn.apply(this, arguments); };
   CatCareer.costs = function (c, x) { const k = cc.apply(this, arguments), st = Hist.ofCareer(c); if (st && st.flags.sp_garage && /^s[23]$/.test(c.storyKey)) k.tyres = 0; return k; };          // Garage du Pont : pneus offerts
   if (typeof Career4 !== 'undefined') {          // pas de conférence de presse ni de réseau social à 12 ans : l'histoire a ses propres scènes

@@ -24,6 +24,19 @@ const COMP = [
   { id: 'hard', name: 'Dures', letter: 'D', grip: 0.96, wear: 0.7, wet: 0.36, dry: 1, topt: 101, tm: 1.4, hk: 0.96, cw: 32, hw: 32, price: 0, col: '#f2f4f7' },
   { id: 'rain', name: 'Pluie', letter: 'P', grip: 0.95, wear: 1.2, wet: 0.03, dry: 0.86, topt: 78, tm: 0.8, hk: 1, cw: 30, hw: 24, price: 140, col: '#4db5ff' }
 ];
+/* gommes selon la série : seules le Grand Prix, les Hypercars et les Monoplaces à l'américaine choisissent entre tendres, moyennes et dures.
+   Les autres ont une gomme sèche unique (celle de référence, COMP[1]) et les pneus pluie. Avant : trois gommes partout, jusqu'aux tondeuses.
+   D : la discipline (par défaut, celle de la course en cours). */
+const TYRE_CHOICE = new Set(['gp', 'hyper', 'indy']);
+const Tyres = {
+  SLICK: Object.assign({}, COMP[1], { name: 'Slicks', letter: 'S', col: '#dfe4ea' }),
+  free(D) { D = D || Game.curDisc; return !!D && TYRE_CHOICE.has(D.id); },
+  fold(k, D) { return k == null || k === 3 || Tyres.free(D) ? k : 1; },          // la gomme permise la plus proche
+  list(D) { return Tyres.free(D) ? [0, 1, 2, 3] : [1, 3]; },                     // choix proposés dans les menus (index COMP)
+  info(k, D) { return k === 3 || Tyres.free(D) ? COMP[k] || COMP[1] : Tyres.SLICK; },          // nom, lettre et couleur à afficher
+  menuDisc() { return Game.mode === 'career' && Game.career ? catDisc(Game.career) : DISC[(CAT[quickCfg().cat] || CAT.stock).disc]; },          // discipline préparée dans les menus (avant le départ)
+  step(k, d, D) { const L = Tyres.list(D); return L[clamp(L.indexOf(Tyres.fold(k, D)) + d, 0, L.length - 1)]; }
+};
 /* carburant : réservoir (L), consommation à plein gaz et pleine vitesse (L/s), masse du litre (kg), durée de remplissage (s/L), prix du litre */
 const FUEL = { tank: 90, rate: 0.42, kg: 0.74, pitSec: 0.12, price: 3 };
 /* échelle de la course (OVALIA 5, 15zj-strategie.js) : usure des pneus et consommation suivent la durée de la course ;

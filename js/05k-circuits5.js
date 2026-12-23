@@ -49,7 +49,7 @@ CFG.career.venues.push(
   { id: 'moissons', name: 'Classique des Moissons', track: 'dirt4', laps: 10, sky: 'golden', weather: { rainP: 0.15, windMax: 5, temp: 26 }, grip: 0.98, wear: 1.15, mist: 1.05, pay: 1.05, pts: 1, note: 'Grand ovale de terre entre les champs · poussière et ornières' },
   { id: 'pins', name: 'Rallycross des Pins', track: 'rx3', laps: 6, sky: 'grey', weather: { rainP: 0.45, windMax: 4, temp: 11 }, grip: 1, wear: 1.05, mist: 1.1, pay: 1.05, pts: 1, note: 'Forêt · terre et asphalte, saut, tour joker' },
   { id: 'valombre', name: 'Rallycross du Val d\'Ombre', track: 'rx4', laps: 7, sky: 'dusk', weather: { rainP: 0.3, windMax: 5, temp: 14 }, grip: 1, wear: 1, mist: 1.05, pay: 1.05, pts: 1, note: 'Terre et asphalte, saut, tour joker' },
-  /* finales propres (13e-catcareer.js) : avant, Late models, Legends et Super-modifieds héritaient du « Grand Prix Final 400 » du super-ovale,
+  /* finales propres (13e-catcareer.js) : avant, Late models, Legends et Super-modifieds héritaient du « Championship Final 400 » du super-ovale,
      ramené sur un petit ovale à 8 tours (3 min, plus courte qu'une manche normale) ; les GT finissaient à l'« Hypercar Grand Final » */
   { id: 'fshort', name: 'Championnat des Ovales Courts', track: 'oldcon', laps: 14, sky: 'night', weather: { rainP: 0.15, windMax: 3, temp: 23 }, grip: 1, wear: 1.15, mist: 1.1, pay: 1.4, pts: 1.5, note: 'Finale sous les projecteurs · points ×1,5', tone: 'night' },
   { id: 'fgt', name: 'Finale GT Masters', track: 'vallon', laps: 9, sky: 'golden', weather: { rainP: 0.25, windMax: 5, temp: 22 }, grip: 1, wear: 1.1, mist: 1.1, pay: 1.4, pts: 1.5, note: 'Finale · points ×1,5 · course longue' }
