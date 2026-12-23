@@ -512,6 +512,7 @@ const Game = {
         if (!m || m.hard) FX.sparks(ev.a.x + ev.rx, ev.a.y + 0.4, ev.a.z + ev.rz, ev.a.vx, ev.a.vz, Math.min(14, Math.round(ev.vn * 0.8)));
         else for (let k = 0; k < Math.min(8, 2 + ev.vn * 0.3); k++) FX.smoke(ev.a.x + ev.rx + (Math.random() - 0.5), ev.a.y + 0.5, ev.a.z + ev.rz + (Math.random() - 0.5), ev.nx * 2 + (Math.random() - 0.5) * 2, 1 + Math.random() * 1.5, ev.nz * 2 + (Math.random() - 0.5) * 2, 0.7, 1.1, m.puff[0], m.puff[1], m.puff[2], 0.7);          // poussière de paille, gomme
       }
+      CarFx.impact(this, ev);          // gerbe du choc : poussière, éclats, braises, flammes (06-fx.js)
       if (ev.vn >= 10) st.heavy++;
       if (ev.vn >= 13) this.incident(ev.a, 'crash', ev.vn, ev.b);          // zone d'incident à cet endroit (15z-incidents.js)
     }
@@ -521,21 +522,15 @@ const Game = {
       if (c.gone || c.scrapeSpd < 6) continue;
       const soft = c.scrapeSoft;                                                // contre des pneus ou de la paille : ni étincelles, presque pas d'usure
       if (!soft && Math.random() < Math.min(1, c.scrapeSpd * 0.012) * dt * 60 * 0.5) FX.sparks(c.x + Math.sin(c.th) * 0.5, c.y + 0.3, c.z + Math.cos(c.th) * 0.5, c.vx, c.vz, 2);
+      if (!soft) CarFx.scrape(c, dt);
       if (c.scrapeSpd > 8) { const d = c.scrapeSpd * CFG.damage.scrape * dt * (c.P.armor || 1) * (soft ? 0.25 : 1); c.dz.f += d * 0.25; c.dz.l += d * 0.25; c.dz.rt += d * 0.25; c.dz.r += d * 0.25; c.dmg = Math.min(100, c.dz.f + c.dz.r + c.dz.l + c.dz.rt); Pieces.scrape(c, d); }
     }
   },
   emitSmoke(dt) {
-    const cp = this.camera.position, wet = Weather.wet, rnd = Math.random;
+    const cp = this.camera.position, wet = Weather.wet;
     for (const c of this.cars) {
       if (c.gone) continue;
-      const spd = Math.hypot(c.vx, c.vz), dc = Math.hypot(c.x - cp.x, c.z - cp.z);
-      if (dc < 110 && spd > 18) {                                           // fumée de pneus en glissade, gerbes d'eau sur piste mouillée
-        const sn = Math.sin(c.th), cs = Math.cos(c.th), slide = Math.abs(c.vl) - 4.5;
-        if (slide > 0) { c.tsAcc = (c.tsAcc || 0) + Math.min(34, slide * 6) * dt; while (c.tsAcc >= 1) { c.tsAcc -= 1; const sd = rnd() < 0.5 ? 0.86 : -0.86; FX.smoke(c.x - sn * 1.5 + cs * sd, c.y + 0.25, c.z - cs * 1.5 - sn * sd, c.vx * 0.5, 0.5 + rnd() * 0.5, c.vz * 0.5, 0.6, 1.1 + rnd() * 0.5, 0.92, 0.92, 0.94, 0.4); } }
-        if (c.lockT > 0) { c.lkAcc = (c.lkAcc || 0) + 24 * dt; while (c.lkAcc >= 1) { c.lkAcc -= 1; const sd = rnd() < 0.5 ? 0.8 : -0.8; FX.smoke(c.x + sn * 1.4 + cs * sd, c.y + 0.25, c.z + cs * 1.4 - sn * sd, c.vx * 0.6, 0.4 + rnd() * 0.4, c.vz * 0.6, 0.5, 0.9 + rnd() * 0.4, 0.95, 0.95, 0.96, 0.45); } }          // refonte R13 : roues avant bloquées (erreur de l'IA, 10-ai.js)
-        if (Track.dirt && spd > 14 && dc < 90) { c.duAcc = (c.duAcc || 0) + (6 + spd * 0.25 + Math.abs(c.vl) * 1.5) * dt; while (c.duAcc >= 1) { c.duAcc -= 1; FX.smoke(c.x - sn * 2.2 + (rnd() - 0.5) * 1.8, c.y + 0.3, c.z - cs * 2.2 + (rnd() - 0.5) * 1.8, c.vx * 0.3, 0.6 + rnd() * 0.6, c.vz * 0.3, 0.9, 1.2 + rnd() * 0.6, 0.62, 0.48, 0.34, 0.32); } }
-        if (wet > 0.25 && spd > 28 && dc < 85) { c.spAcc = (c.spAcc || 0) + wet * Math.min(1, spd / 70) * 14 * dt; while (c.spAcc >= 1) { c.spAcc -= 1; FX.smoke(c.x - sn * 2.5 + (rnd() - 0.5) * 1.6, c.y + 0.35, c.z - cs * 2.5 + (rnd() - 0.5) * 1.6, c.vx * 0.35, 0.8 + rnd() * 0.6, c.vz * 0.35, 0.7, 0.8 + rnd() * 0.4, 0.82, 0.87, 0.92, 0.2 + 0.18 * wet); } }
-      }
+      CarFx.step(this, c, dt, Math.hypot(c.x - cp.x, c.z - cp.z), wet);          // fumée de pneus, poussière et terre selon le sol, gerbes d'eau (06-fx.js)
       /* fumée des dégâts : seulement quand le moteur ou ses radiateurs sont touchés (05o-pieces.js). Avant, elle suivait le total des dégâts :
          un choc à l'arrière faisait fumer un moteur placé à l'avant */
       const Q = c.pz; if (!Q) continue;
@@ -544,12 +539,12 @@ const Game = {
       const sn = Math.sin(c.th), cs = Math.cos(c.th), r = Math.random, sp = c.kind === 'kart' || c.kind === 'mower' ? 0.25 : 0.7;
       if (e >= 15) {          // moteur : fumée grise puis noire, flammes quand il est presque détruit
         c.smokeAcc += (e < 40 ? 5 : e < 65 ? 12 : e < 90 ? 22 : 32) * dt;
-        const E = engineAt(c);
+        const E = engineAt(c), slow = c.vx * c.vx + c.vz * c.vz < 64;          // épave arrêtée : la colonne de fumée monte plus haut
         while (c.smokeAcc >= 1) {
           c.smokeAcc -= 1;
           const hx = c.x + sn * E[2] + cs * E[0] + (r() - 0.5) * sp, hz = c.z + cs * E[2] - sn * E[0] + (r() - 0.5) * sp, hy = c.y + E[1];
-          if (e >= 80 && r() < 0.3) FX.smoke(hx, hy, hz, c.vx * 0.9, 2.4, c.vz * 0.9, 0.55, 0.5, 1, 0.5 + 0.35 * r(), 0.1, 0.9);              // flammes
-          else { const g = e >= 60 ? 0.13 : 0.5; FX.smoke(hx, hy, hz, c.vx * 0.92 + (r() - 0.5), 1 + r(), c.vz * 0.92 + (r() - 0.5), 0.45 + 0.5 * e / 100, 1.6 + r(), g, g, g, 0.6); }
+          if (e >= 80 && r() < 0.3) FX.smoke(hx, hy, hz, c.vx * 0.9, 2.4, c.vz * 0.9, 0.6, 0.55, 1, 0.5 + 0.35 * r(), 0.1, 0.9, FX.KIND.FIRE);              // flammes
+          else { const g = e >= 60 ? 0.13 : 0.5; FX.smoke(hx, hy, hz, c.vx * 0.92 + (r() - 0.5), 1 + r(), c.vz * 0.92 + (r() - 0.5), 0.45 + 0.5 * e / 100, slow ? 2.6 + 1.4 * r() : 1.6 + r(), g, g, g, 0.6); }
         }
       }
       if (k >= 28) {          // radiateurs percés : vapeur blanche là où ils sont (calandre, pontons d'une monoplace)

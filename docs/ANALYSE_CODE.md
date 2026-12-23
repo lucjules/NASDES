@@ -599,7 +599,8 @@ Le **ciel évolue pendant une longue course** (jour → dorée → crépuscule �
 - `Rain` : 900 traînées dans une boîte (70 × 40 × 70 m) qui suit la caméra ; position calculée dans le **vertex shader** à partir du temps (`fract`), zéro mise à jour CPU.
 - `Drops` : gouttes sur l'objectif, sur un 2e canvas 2D superposé, dessin **une image sur deux**.
 - `Night` : mâts et projecteurs en `InstancedMesh` (« 3 appels de dessin au plus »), taches de lumière épousant relief et dévers, phares par silhouette (`LAMPS`).
-- `FX` : débris + étincelles (`InstancedMesh` de 320, réserve circulaire) et fumée/poussière (700 `Points`, taille en pixels bornée dans le vertex shader).
+- `FX` : débris, étincelles et éclats (`InstancedMesh` de 400 cubes, trois réserves circulaires ; rien n'est envoyé quand aucun n'est vivant) et un seul nuage de `Points` (2 200 au plus) pour la fumée, la poussière, les embruns, les mottes, les braises et les flammes. Texture de bouffées calculée au lancement, couleur assombrie la nuit et dans les tunnels, vent, seules les particules vivantes envoyées à la carte graphique. Par niveau : nombre (`CAP`), densité (`DENS`), surface couverte à l'écran (`COVER`) ; au-delà du budget, `FX.load` baisse et tout émet moins.
+- `CarFx` (`06-fx.js`) : ce que chaque voiture soulève selon le sol (terre, herbe, gravier, sable, neige) et la météo, fumée de pneus (glissade, départ, roues bloquées), et la gerbe d'un choc (`impact`, rejouée par le replay). Pour l'image seulement : hasard à part, aucun effet sur la course.
 - `Skid` (`15zf`) : traces de pneus en réserve circulaire ; `Backfire` : flammes.
 
 ## 11.11 Détails des voitures selon la distance (`CarDetail`, `WheelRig`)

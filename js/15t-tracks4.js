@@ -20,8 +20,7 @@
     car.air = null; car._vyG = null; car.landT = 0.25;
     if (imp > 3) {
       car.vx *= 0.985; car.vz *= 0.985;
-      const dirt = Track.dirtAt ? Track.dirtAt(car.pj ? car.pj.s : 0) : !!Track.dirt, k = Math.min(1, imp / 10);
-      if (typeof FX !== 'undefined' && FX.smoke) for (let n = 0; n < 3 + k * 5; n++) FX.smoke(car.x + (Math.random() - 0.5) * 2.4, g + 0.3, car.z + (Math.random() - 0.5) * 2.4, (Math.random() - 0.5) * 3, 1 + Math.random() * 1.5, (Math.random() - 0.5) * 3, 1.6 + k * 1.8, 1.2 + k, dirt ? 0.55 : 0.62, dirt ? 0.47 : 0.6, dirt ? 0.36 : 0.58, 0.45);
+      const k = Math.min(1, imp / 10); CarFx.land(car, k, g);          // poussière de la réception, selon le sol (06-fx.js)
       if (car === Game.player) {
         if (typeof ChaseCam !== 'undefined') ChaseCam.shake = Math.max(ChaseCam.shake, 0.25 + k * 0.6);
         if (typeof Sound !== 'undefined' && Sound.thud) Sound.thud(4 + imp);
