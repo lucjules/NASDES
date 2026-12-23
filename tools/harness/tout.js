@@ -71,6 +71,7 @@ const G = {
     { n: 'patron-ui', c: A + 'patron-ui.js --shots=%c', t: 600 },
     { n: 'ecuries', c: A + 'ecuries.js --out=%c', t: 600 },
     { n: 'bureau', c: H + 'bureau.js --out=%c', t: 600 },
+    { n: 'trophees', c: H + 'trophees.js --out=%c', t: 600 },
     { n: 'ecurie', c: H + 'ecurie.js --out=%c', t: 600 },
     { n: 'weekend', c: H + 'weekend.js --skip=C,D', t: 1500 },
     { n: 'weekend-simule', c: H + 'weekend.js --skip=A,B', t: 900 }
@@ -87,6 +88,7 @@ const G = {
   image: [
     { n: 'tribunes', c: A + 'tribunes.js', t: 600 },
     { n: 'garage', c: H + 'garage.js --shots=%c', t: 600 },
+    { n: 'effets', c: H + 'effets.js --out=%c', t: 700 },
     { n: 'chevauchements', c: H + 'chevauchements.js --skip=A --tracks=road,vallon,short,kart1,rx1,sarthe,mont,city', t: 900 },
     { n: 'contexte-1', c: H + 'contexte.js --levels=3,4 --discs=kart:kart1 --out=%c', t: 700 },
     { n: 'contexte-2', c: H + 'contexte.js --levels=3,4 --discs=stock:short --out=%c', t: 700 },
@@ -134,8 +136,10 @@ const TABLE = [
   [/world|scenery|look|gfx|tribunes|barriers|rendu|matieres|ombres|ultrabas|paysage|night|lieux|decor|perf/, ['tribunes', 'contexte', 'chevauchements', 'reglages']],
   [/bodies|livery|cats|chassis|content|pieces|garage|vehicules/, ['numeros', 'silhouettes', 'garage', 'disciplines']],
   [/career|carriere|meta|pilote|recit|histoire|voie-|13[a-z]-|developpement|intersaison|save/, ['save-migration', 'pilote', 'recit', 'intersaison', 'histoire', 'achats', 'developpement']],
+  [/trophees/, ['trophees']],
   [/ecurie|patron/, ['patron', 'patron-ui', 'ecuries', 'ecurie']],
   [/rules|race\.js|penal|arbitre|incidents|flashback|pits|07-pit|stands|strategie/, ['penal', 'direction', 'reprise', 'flashback', 'secteurs-drs']],
+  [/06-fx|terre/, ['effets', 'determinism', 'flashback']],
   [/sound|audio|moteurs/, ['son']],
   [/weekend|qualif|modes|quick|duo/, ['weekend', 'qualifs']],
   [/coach|15u-ui3/, ['coach', 'flashback']],
