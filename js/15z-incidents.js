@@ -298,7 +298,7 @@ const Incidents = (() => {
     }
   }
   function zoneAt(s) { for (const z of zones) if (!z.end && z.flag !== 'none' && z.flag !== 'sc') { const d = Track.wrapDelta(s, z.s); if (d > -150 && d < 40) return z; } return null; }
-  function clear(G) { zones.length = 0; if (vsc) { vsc = null; G.race.vsc = false; } }
+  function clear(G) { zones.length = 0; scanT = 0; if (vsc) { vsc = null; G.race.vsc = false; } }          // scanT : la recherche de débris repart du même pas (même graine = même course)
 
   /* ---------- dépassements sous jaune (le joueur) ---------- */
   const prevRel = new Map(), pend = [];
