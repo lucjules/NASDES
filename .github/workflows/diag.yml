@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        jeu: [rien, compte, plages, sanspoints]
+        jeu: [tout, sanstex, sansaux, ordre, avant]
         n: [1, 2]
     steps:
       - uses: actions/checkout@v7
