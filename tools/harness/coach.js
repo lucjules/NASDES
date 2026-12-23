@@ -119,7 +119,7 @@ async function partD(br, [name, viewport, locale]) {
 (async () => {
   const br = await L.browser();
   const jobs = { gp: () => partB(br, { disc: 'gp', track: 'road', min: 2 }), kart: () => partB(br, { disc: 'kart', track: 'kart1' }), course: () => partC(br), debout: () => partD(br, PHONES[0]), couche: () => partD(br, PHONES[1]), anglais: () => partD(br, PHONES[2]) };
-  const q = arg('parts', Object.keys(jobs).join(',')).split(','), work = async () => { while (q.length) await jobs[q.shift()](); }; await Promise.all([work(), work(), work()]);
+  const q = arg('parts', Object.keys(jobs).join(',')).split(','), work = async () => { while (q.length) await jobs[q.shift()](); }; await Promise.all([work(), work()]);          // deux pages à la fois : à trois, un chargement restait figé sur GitHub, où un autre banc tourne à côté
   await br.close(); L.close();
   console.log(fails.length ? fails.length + ' ÉCHEC(S)' : 'TOUT PASSE'); process.exit(fails.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -54,7 +54,7 @@ const Coach = (() => {
     const N = ref.length, ix = (s) => ((Math.floor(s / L * N) % N) + N) % N, lost = (a, b) => time(spd, a, b) - time(ref, a, b);
     const V = Math.max(1, 0.025 * B.min), r = { loss: lost(start, end), early: 0, slow: B.min - A.min, out: end - c.s1 > 40 ? ref[ix(end)] - spd[ix(end)] : 0, kind: '', from: -1 };
     if (A.brk != null && B.brk != null) r.early = B.brk - A.brk;
-    const dv = ref[ix(prev)] - spd[ix(prev)]; if (k && c.s0 - prev < 100 && dv > V && r.slow <= 1.05 * dv) { r.from = dv; return r; }          // déjà plus lent en sortant du virage d'avant : c'est là-bas que le temps se perd
+    const dv = ref[ix(prev)] - spd[ix(prev)]; if (k && (c.s0 - prev < 100 || (A.brk == null && B.brk == null)) && dv > V && r.slow <= 1.05 * dv) { r.from = dv; return r; }          // déjà plus lent en sortant du virage d'avant, tout proche ou sans freinage entre les deux : c'est là-bas que le temps se perd
     if (B.drop < 0.05 * B.top && A.drop > B.drop + 2.5) r.kind = 'lift';
     else if (r.early >= 8 && (r.slow <= V || lost(start, c.s0) >= 0.35 * r.loss)) r.kind = 'early';
     else if (r.early <= -8 && (r.slow > V || r.out > V)) r.kind = 'late';
