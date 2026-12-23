@@ -30,6 +30,7 @@ const G = {
     { n: 'secteurs-drs', c: H + 'secteurs-drs.js --out=%c', t: 500 },
     { n: 'depart', c: A + 'depart.js --pairs=gp:road,gt:road', t: 300 },
     { n: 'penal', c: A + 'penal.js', t: 900 },
+    { n: 'attaque', c: A + 'attaque.js --pairs=gt:road,stock:inter,gp:riviera,kart:kart2,late:short --seeds=1,2 --sec=90', t: 900 },
     { n: 'direction', c: A + 'direction.js', t: 900 },
     { n: 'reprise', c: A + 'reprise.js', t: 600 },
     { n: 'flashback', c: H + 'flashback.js', t: 300 },
@@ -113,7 +114,7 @@ const DUREE = {
   qualifs: 605, volant: 605, 'disciplines-1': 600, 'disciplines-2': 600, 'disciplines-3': 600, 'disciplines-4': 600, 'pilote-1': 650, 'pilote-2': 450, races: 555,
   'temps-forts': 555, podium: 550, direction: 500, 'anti-triche': 460, intersaison: 450, recit: 435, 'contexte-1': 420, 'contexte-2': 420, 'contexte-3': 420,
   silhouettes: 355, 'en-ligne': 345, determinism: 275, chevauchements: 220, synchro: 210, standings: 200, histoire: 185, ecuries: 180, flashback: 175, garage: 175,
-  fiches: 160, coach: 400, 'secteurs-drs': 140, 'weekend-simule': 135, 'project-check': 130, reprise: 120, achats: 110, nav: 100, sauvegarde: 95, bureau: 80, 'patron-ui': 80,
+  fiches: 160, coach: 400, 'secteurs-drs': 140, 'weekend-simule': 135, 'project-check': 130, reprise: 120, attaque: 240, achats: 110, nav: 100, sauvegarde: 95, bureau: 80, 'patron-ui': 80,
   ecurie: 70, son: 70, reflets: 2220, 'courses-longues': 1440, 'chevauchements-tout': 1190, 'ui-fr-1': 630, 'ui-fr-2': 630, 'ui-fr-3': 630,
   'anti-triche-ia': 600, memoire: 550, 'contexte-max': 355, niveaux: 430, depart: 70, 'save-migration': 55, reglages: 40, developpement: 15, statique: 1
 };
@@ -131,7 +132,7 @@ const TABLE = [
   [/^(docs|graphify-out)\/|\.md$/, []],
   [/lang|i18n/, ['ui-en', 'fiches']],
   [/css\/|index\.html|menus|15g-ui|15u-ui|accueil|phone|a11y|zzg-nav/, ['nav', 'ui-en', 'standings', 'bureau']],
-  [/10-ai|10b-ligne|phys|05-car|05b-mech|assist/, ['races', 'determinism', 'secteurs-drs', 'depart', 'disciplines']],
+  [/10-ai|10b-ligne|phys|05-car|05b-mech|assist/, ['races', 'determinism', 'secteurs-drs', 'depart', 'disciplines', 'attaque', 'penal', 'reprise']],
   [/track|circuits|karting|ovale|terre|monoplaces|endurance/, ['races', 'disciplines', 'chevauchements']],
   [/world|scenery|look|gfx|tribunes|barriers|rendu|matieres|ombres|ultrabas|paysage|night|lieux|decor|perf/, ['tribunes', 'contexte', 'chevauchements', 'reglages']],
   [/bodies|livery|cats|chassis|content|pieces|garage|vehicules/, ['numeros', 'silhouettes', 'garage', 'disciplines']],
