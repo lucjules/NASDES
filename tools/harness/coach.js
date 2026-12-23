@@ -17,7 +17,9 @@ const same = (a, b) => a === b || (b === 'slow' && a === 'lift');          // «
 const PC = { width: 1280, height: 720 };
 /* une course : le joueur est conduit par l'IA, sans la marque du pilote automatique (ses tours comptent), avec une faute au besoin */
 async function race(page, o) {
-  await page.evaluate((o) => {
+  /* départ et course d'un seul trait : entre deux appels, la boucle d'affichage du jeu ferait avancer la voiture de quelques images de plus, selon
+     la vitesse de la machine ; les tours changeaient d'un essai à l'autre, et un virage à peine freiné entrait ou non dans la liste des fautes */
+  const err = await page.evaluate((o) => {
     const G = NASDES.Game; if (Telem.open) Telem.hide(); G.hideTitle(); G.endSpecial(); G.setMode('quick'); G.trackOverride = o.track; G.raceDiscId = o.disc;
     G.startRace(o.seed || 5); G.race.laps = o.laps || 5; G.race.state = 'menu'; G.beginRace(); if (typeof Tele !== 'undefined') Tele.skip();
     const p = G.player; if (o.solo) for (const c of G.cars) if (c !== p) { c.gone = c.out = c.absent = true; c.group.visible = false; }
@@ -30,9 +32,10 @@ async function race(page, o) {
       if (F.k === 'slow' && s > q.s0 && s < q.s1 && v > F.vmin * 0.8) { c.thr = 0; c.brk = 0.5; }
       if (F.k === 'exit' && s > q.s && s < q.s1 + 60) { if (v > F.vmin) c.thr = 0; else c.thr = Math.min(c.thr, 0.4); }
     };
+    try { for (let i = 0; i < 60 * 1800 && !p.finished && G.race.state !== 'finished'; i++) G.update(1 / 60); for (let i = 0; i < 60; i++) G.update(1 / 60); } catch (e) { return String(e && e.stack || e).split('\n').slice(0, 4).join(' | '); }
+    return '';
   }, o);
-  for (let i = 0; i < 120; i++) { const r = await L.sim(page, 15, { drawEvery: 0, auto: false }); if (r.err) { ok(false, 'course ' + o.disc + ' : ' + r.err); break; } if (r.finished || r.state === 'finished') break; }
-  await L.sim(page, 1, { drawEvery: 0, auto: false });
+  if (err) ok(false, 'course ' + o.disc + ' : ' + err);
   return page.evaluate(() => { const A = Coach.analyse(), p = NASDES.Game.player; return { few: A.few, own: A.own, who: A.who, out: p.out, laps: Telem.laps.map((l) => l.t.toFixed(2) + (l.yel ? 'J' : '') + (l.pit ? 'S' : '') + (l.auto ? 'A' : '')).join(' '), rival: Telem.rival && +Telem.rival.t.toFixed(2),
     tips: A.tips.map((t) => ({ k: t.k, lab: t.c && t.c.lab, loss: +(t.loss || 0).toFixed(2), v: +(t.v || 0).toFixed(1) })), txt: (() => { const d = document.createElement('div'); d.innerHTML = Coach.html(NASDES.Game, A); return [...d.querySelectorAll('.chr b,p')].map((x) => x.textContent).join(' | '); })() }; });
 }
@@ -40,7 +43,7 @@ async function race(page, o) {
 const spots = (page) => page.evaluate(() => {
   const b = Telem.bestOf(), N = Telem.N, L = Track.total; if (!b) return [];
   return Coach.corners().map((c, i) => { const a = Math.floor(c.s0 / L * N), e = Math.min(N - 1, Math.ceil(c.s1 / L * N)); let v = 1e9, bk = -1; for (let j = a; j <= e; j++) v = Math.min(v, b.tr.spd[j]); const lo = i ? Math.ceil(Coach.corners()[i - 1].s1 / L * N) : 0; for (let j = a + 2; j > a - 30 && j >= lo; j--) if (b.tr.brk[j] > 0.2) bk = j; else if (bk >= 0) break;
-    return { i, lab: c.lab, vmin: v, brk: bk * L / N, has: bk >= 0, s0: c.s0 }; });
+    return { i, lab: c.lab, vmin: v, brk: bk * L / N, has: bk >= 0, s0: c.s0, prev: i ? Coach.corners()[i - 1].s1 : 0 }; });
 });
 async function screen(page, name) {
   await page.evaluate(() => { const G = NASDES.Game; for (let i = 0; i < 60 * 25 && !document.getElementById('results').classList.contains('on'); i++) { G.update(1 / 60); } if (Podium.on) Podium.end(); G.drawResults(); });
@@ -65,7 +68,10 @@ async function partA(page) {
 /* B · fautes voulues : la voiture seule en piste (pas de trafic), un tour propre puis deux tours par faute ; le coach ne voit que ces trois tours */
 async function partB(br, D) {
   const { page, errs, ctx } = await L.open(br, 'fixedres=1&seed=1', { storage: SAVE, viewport: { width: 320, height: 180 } }); await page.waitForTimeout(500);
-  await race(page, Object.assign({ solo: true, laps: 3 }, D)); const S = (await spots(page)).filter((x) => x.has && x.brk > 60 && x.brk < x.s0 + 40);
+  await race(page, Object.assign({ solo: true, laps: 3 }, D)); 
+  /* la faute « freine trop tôt » commence 45 à 80 m avant le freinage (voir race) : si ce point tombe dans le virage d'avant, c'est là que le temps se perd,
+     et le coach a raison de nommer l'autre virage (5 et 6 du circuit routier, à 4 m l'un de l'autre) */
+  const S = (await spots(page)).filter((x) => x.has && x.brk > 60 && x.brk < x.s0 + 40 && x.brk - (x.vmin > 30 ? 80 : 45) > x.prev);
   ok(S.length >= (D.min || 1), 'B. ' + D.disc + ' : ' + S.length + ' virages avec un vrai freinage'); const plan = [];
   for (const x of new Set([S[0], S[S.length >> 1], S[S.length - 1]])) for (const k of ['early', 'slow', 'exit']) plan.push({ k, i: x.i, brk: x.brk, vmin: x.vmin, lab: x.lab });
   await race(page, Object.assign({ solo: true, laps: 2 + 3 * plan.length, plan }, D));

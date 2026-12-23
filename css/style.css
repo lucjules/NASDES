@@ -1360,8 +1360,7 @@ body.replay #tvg,body.replay #tvPit,body.replay #tvFlag{display:none!important}
 /* R11 · garage 3D : le panneau Personnaliser à gauche, ta voiture dans le box à droite (en haut sur téléphone) */
 body.garage3d #title,body.garage3d #quick,body.garage3d #careers,body.garage3d #hub,body.garage3d #garage,body.garage3d #hud,body.garage3d #touch,body.garage3d #tBar,body.garage3d #relative,body.garage3d #standings{visibility:hidden}
 body.garage3d #panel{background:linear-gradient(90deg,rgba(7,11,22,.94) 0,rgba(7,11,22,.75) 34%,rgba(7,11,22,0) 52%);justify-content:flex-start;cursor:grab}
-body.garage3d #panel .box{width:min(460px,46vw);cursor:auto}
-@media (max-aspect-ratio:6/5){body.garage3d #panel{background:linear-gradient(180deg,rgba(7,11,22,0) 0,rgba(7,11,22,0) 30%,rgba(7,11,22,.94) 42%);align-items:flex-end;justify-content:center}body.garage3d #panel .box{width:100%;max-height:62%}}
+@media (max-aspect-ratio:6/5){body.garage3d #panel{background:linear-gradient(180deg,rgba(7,11,22,0) 0,rgba(7,11,22,0) 30%,rgba(7,11,22,.94) 42%);justify-content:flex-end}}
 .pcard.g3 .chips{display:flex;gap:6px;flex-wrap:wrap}.pcard.g3 .chip{min-width:40px;text-align:center}
 .pcard.coll .collbar{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin:2px 0 8px}.pcard.coll .collbar i{display:block;height:100%;background:#2fbf71}
 .pcard.coll .collrow{display:grid;grid-template-columns:1fr auto;gap:0 8px;font-size:12px;line-height:18px;padding:3px 0;border-top:1px solid rgba(255,255,255,.06)}
@@ -1489,7 +1488,7 @@ body.tzones #hud *{pointer-events:none!important}
 .m2chk input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--y);flex:none}
 .m2chk span{display:flex;flex-direction:column;gap:2px}.m2chk small{color:var(--mute);font-size:13px}
 .btn.m2go{margin-top:4px;padding:14px;font-size:22px}
-.btn.dim,.m2tile.dim{opacity:.45;pointer-events:none}
+.btn.dim{opacity:.45;pointer-events:none}
 .m2stack{display:flex;flex-direction:column;gap:8px}
 .m2stack .btn{margin:0}
 .m2alt{color:var(--mute);font-size:14px}
@@ -1572,13 +1571,6 @@ body.tzones #hud *{pointer-events:none!important}
 .m2form{display:contents}
 /* Multijoueur */
 .m2live{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--ok);font-weight:700;font-size:14px}.m2live i{width:9px;height:9px;border-radius:50%;background:var(--ok)}
-.m2tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,1.6vw,14px)}
-.m2tile{position:relative;display:flex;flex-direction:column;gap:4px;min-height:clamp(120px,24vmin,190px);padding:clamp(12px,2.2vmin,20px);border-radius:16px;background:var(--surf);border:2px solid var(--line);cursor:pointer;transition:transform .15s ease,border-color .15s ease}
-.m2tile:hover{transform:translateY(-3px);border-color:var(--y)}
-.m2tile.main{background:var(--y);border-color:var(--y)}.m2tile.main b,.m2tile.main span{color:var(--yInk)}.m2tile.main .tic svg{stroke:var(--yInk)}
-.m2tile .tic{flex:1 1 auto;display:flex;align-items:center;font-style:normal}
-.m2tile .tic svg{width:clamp(30px,6vmin,46px);height:auto;fill:none;stroke:#8ea0c8;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.m2tile b{font:800 clamp(18px,3.4vmin,26px)/1.05 var(--fd)}.m2tile span{font-size:clamp(12px,2vmin,14px);color:var(--mute);line-height:1.3}
 .m2badge{position:absolute;right:14px;top:14px;font:700 12px var(--ft);font-style:normal;color:var(--ok);background:rgba(61,220,132,.12);padding:4px 8px;border-radius:99px}
 .m2inroom{flex-direction:row;align-items:center;justify-content:space-between;border-color:var(--y)}
 .m2code2 label{font:800 14px var(--fd);letter-spacing:.06em;color:var(--mute)}
@@ -1623,7 +1615,7 @@ body.tzones #hud *{pointer-events:none!important}
   .m2wel{align-items:start}.m2wl h2{margin-top:10px}.m2wl .logo{font-size:56px}
   .hbp>span small{display:none}
 }
-@media (max-height:460px){.hbar>div{height:38px}.m2tile{min-height:96px}.m2slot{min-height:46px}}
+@media (max-height:460px){.hbar>div{height:38px}.m2slot{min-height:46px}}
 
 /* ---------- icônes et logos (chantier 3 ; js/00d-icones.js) ---------- */
 .clogo{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--cc,#5c7cfa);color:#fff;flex:none;vertical-align:middle;margin-right:9px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
@@ -1779,7 +1771,7 @@ body.dev-kb #troom,body.dev-pad #troom{padding-bottom:44px}
 #quick.stage:not([data-view=""]) .qclose{display:block;position:absolute;z-index:3;top:max(clamp(12px,3.4vmin,36px),env(safe-area-inset-top));right:calc(var(--qs) + 24px);font-size:16px;padding:10px 18px}
 #quick[data-view="cat"] .qmain>:not(:nth-child(1)),#quick[data-view="trk"] .qmain>:not(:nth-child(2)),#quick[data-view="opt"] .qmain>:nth-child(-n+2){display:none}
 /* le rappel des commandes se place au-dessus de la barre ; ce qui est en bas remonte d'autant */
-#title.on~#navHints,#quick.on~#navHints,#hub.on~#navHints{bottom:calc(clamp(50px,10vmin,88px) + env(safe-area-inset-bottom) + 6px)}
+#title.on~#navHints,#quick.on~#navHints,#hub.on~#navHints,#m2[data-scr=multi].on~#navHints{bottom:calc(clamp(50px,10vmin,88px) + env(safe-area-inset-bottom) + 6px)}
 #settings.on~#navHints,#panel.on~#navHints,#story.on~#navHints,#howto.on~#navHints,#calib.on~#navHints{bottom:max(8px,env(safe-area-inset-bottom))}
 body.touch:not(.dev-kb) :is(#tCont,.qgo) small{display:none}          /* au doigt, pas de rappel « Entrée » */
 #quick:not(.stage) .btn.qgo{font-size:clamp(20px,3.6vmin,27px)}
@@ -1853,3 +1845,53 @@ body.dev-kb #hub.home .scr,body.dev-pad #hub.home .scr{padding-bottom:46px}
   #hub:not(.home) #mbar{display:none}#hub.on~#navHints{display:none}
 }
 @media (max-width:1100px) and (min-width:621px){#hub.home #hubGo small{display:none}.hnx>b{font-size:28px}.hnx>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#hubCard .trk{width:72px;height:48px}}
+
+/* ---------- refonte des menus, lot 3 : en ligne et réglages ---------- */
+#m2,#settings{--gx:clamp(16px,4vw,56px);flex-direction:column}
+#settings{align-items:stretch;z-index:10}#howto{z-index:11}          /* au-dessus de Course rapide et d'En ligne (9), d'où on les ouvre */
+#settings>.scr{width:100%;box-sizing:border-box;margin:0 auto}
+#m2>.scr,#settings>.scr{flex:1 1 auto;height:auto;min-height:0}
+#settings:has(#mbar).on~#navHints{bottom:calc(clamp(50px,10vmin,88px) + 8px + env(safe-area-inset-bottom))}
+#settings:has(#mbar) #setNav{gap:6px}#settings:has(#mbar) .sgrp{padding-top:8px;padding-bottom:8px}
+#m2:not([data-scr=multi]) #mbar{display:none}
+#m2[data-scr=multi]{background:linear-gradient(180deg,rgba(10,14,26,.55),rgba(10,14,26,0) 24%,rgba(10,14,26,0) 60%,rgba(10,14,26,.7))}
+#m2[data-scr=multi]>.scr{max-width:none;width:100%;box-sizing:border-box;padding:max(clamp(14px,3.4vmin,36px),env(safe-area-inset-top)) max(var(--gx),env(safe-area-inset-right)) clamp(12px,2.6vmin,24px) max(var(--gx),env(safe-area-inset-left));animation:none}
+#m2[data-scr=multi] .scrhead h2{text-shadow:0 2px 10px rgba(0,0,0,.7)}
+#m2[data-scr=multi] .m2body{flex-direction:row;justify-content:space-between;align-items:flex-start;gap:16px}
+.m2side{display:flex;flex-direction:column;gap:12px;width:clamp(260px,27vw,380px)}
+.m2side .m2card{background:rgba(11,16,32,.93);border-color:transparent}
+#m2 .hmenu{width:clamp(230px,24vw,340px)}#m2 .hbtn{padding-top:clamp(6px,1.3vmin,14px);padding-bottom:clamp(6px,1.3vmin,14px)}
+#m2 .hbtn span{white-space:normal}
+.hbtn.main{background:var(--y)}.hbtn.main b,.hbtn.main span{color:var(--yInk)}.hbtn.main:hover{border-color:#fff}
+body.dev-kb #m2[data-scr=multi]>.scr,body.dev-pad #m2[data-scr=multi]>.scr{padding-bottom:46px}
+@media (max-height:520px) and (orientation:landscape){
+  #settings #mbar{display:none}#settings.on~#navHints{bottom:max(8px,env(safe-area-inset-bottom))!important}#m2 .hmenu{width:min(340px,42vw)}#m2 .hbtn{padding:9px 12px}.m2side{gap:8px;width:min(300px,38vw)}.m2side .m2card{padding:10px 12px;gap:6px}.m2side .m2card p{font-size:13px;line-height:1.3}
+}
+@media (max-width:620px){
+  #settings #mbar{display:none}#m2.on~#navHints{display:none}
+  #m2[data-scr=multi] .m2body{flex-direction:column;align-items:stretch}.m2side,#m2 .hmenu{width:100%}
+}
+
+/* ---------- refonte des menus, lot 4 : le garage. Sept onglets, une colonne de réglages à gauche, la voiture à droite ---------- */
+#pnTabs{display:none}.pcard[hidden]{display:none}
+body.garage3d #panel{--gx:clamp(16px,4vw,56px);flex-direction:column;align-items:stretch;padding:0}
+body.garage3d #panel .box{flex:1 1 auto;min-height:0;max-height:none;width:min(560px,42vw)!important;box-sizing:border-box;margin:0;border:0;background:none;cursor:auto;padding:max(clamp(14px,3.4vmin,36px),env(safe-area-inset-top)) 0 clamp(10px,2vmin,20px) max(var(--gx),env(safe-area-inset-left))}
+body.garage3d #pnSub{display:none}
+body.garage3d #panel .gh{flex-direction:row-reverse;justify-content:flex-end;align-items:center;gap:16px}body.garage3d #pnBack{margin:0;background:var(--surf);color:var(--ink);border:1px solid var(--line)}
+body.garage3d .pcard>.chips+.chips,body.garage3d .pcard>.swatches+.chips,body.garage3d .pcard>.chips+.swatches{margin-top:8px}
+body.garage3d #pnTabs{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0;flex:none}
+body.garage3d #pnTabs .qtab{padding:8px 12px;background:rgba(11,16,32,.93)}body.garage3d #pnTabs .qtab.on{background:var(--y)}
+body.garage3d #panel .cols{display:block;overflow:auto;flex:1 1 auto;min-height:0;touch-action:pan-y;scrollbar-width:thin}
+body.garage3d #pnL,body.garage3d #pnR{overflow:visible}
+body.garage3d .pcard{background:rgba(11,16,32,.93);padding:12px 16px}
+body.garage3d .pcard h3{font-size:14px}
+body.garage3d .swatches .sw{width:32px;height:32px;margin:0 6px 6px 0}
+body.garage3d .pcard.g3{position:fixed;right:max(var(--gx),env(safe-area-inset-right));top:max(clamp(14px,3.4vmin,36px),env(safe-area-inset-top));margin:0;padding:0;background:none}
+body.dev-kb.garage3d #panel .box,body.dev-pad.garage3d #panel .box{padding-bottom:46px}
+#panel:has(#mbar).on~#navHints{bottom:calc(clamp(50px,10vmin,88px) + 8px + env(safe-area-inset-bottom))}
+@media (max-height:520px) and (orientation:landscape){#panel #mbar{display:none}#panel.on~#navHints{display:none}body.garage3d #pnTabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:6px 0}body.garage3d #panel .box{padding-bottom:8px}}
+@media (max-aspect-ratio:6/5){
+  body.garage3d #panel .box{flex:0 0 auto;width:100%!important;height:58%;padding:12px 16px}
+  body.garage3d #pnTabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}body.garage3d #pnTabs .qtab{flex:none}
+}
+@media (max-width:620px){#panel #mbar{display:none}#panel.on~#navHints{display:none}}

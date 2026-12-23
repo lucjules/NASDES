@@ -29,14 +29,14 @@ const Garage = (() => {
   }
   function card(G) {
     const m = G.root.meta, C = collection(m), all = C.reduce((a, g) => a + g.items.length, 0), got = C.reduce((a, g) => a + g.items.filter((x) => x.ok).length, 0);
-    let h = '<div class="pcard coll"><h3>' + T('COLLECTION') + ' · ' + got + '/' + all + '</h3><div class="collbar"><i style="width:' + Math.round(got / all * 100) + '%"></i></div>';
+    let h = '<div class="pcard coll" data-gs="coll"><h3>' + T('COLLECTION') + ' · ' + got + '/' + all + '</h3><div class="collbar"><i style="width:' + Math.round(got / all * 100) + '%"></i></div>';
     for (const g of C) {
       const n = g.items.filter((x) => x.ok).length, lock = g.items.filter((x) => !x.ok);
       h += '<div class="collrow"><b>' + T(g.name) + '</b><em>' + n + '/' + g.items.length + '</em>' + (lock.length ? '<span>' + lock.map((x) => '🔒 ' + escH(T(x.name)) + ' <small>' + escH(T(achName(x.need))) + '</small>').join(' · ') + '</span>' : '<span class="all">' + T('tout gagné') + '</span>') + '</div>';
     }
     h += '<div class="note">' + T('Tout se gagne en course : victoires, titres, défis et licences. Rien ne s\'achète, et aucune livrée ne change les performances.') + '</div></div>';
     const R = rules(G, null, null, null, true);
-    if (R.notes.length) h += '<div class="pcard rules"><h3>' + T('RÈGLEMENT EN COURSE') + '</h3>' + R.notes.map((x) => '<div class="note">' + x + '</div>').join('') + '</div>';
+    if (R.notes.length) h += '<div class="pcard rules" data-gs="color num coll"><h3>' + T('RÈGLEMENT EN COURSE') + '</h3>' + R.notes.map((x) => '<div class="note">' + x + '</div>').join('') + '</div>';
     return h;
   }
   /* ---------- règlement de la série ---------- */
@@ -76,24 +76,38 @@ const Garage = (() => {
     const tz = W.tz * L;
     cam.position.set(Math.sin(V.yaw) * r * Math.cos(V.pitch), W.y + 0.6 + L * W.h + Math.sin(V.pitch) * r * 0.5, tz + Math.cos(V.yaw) * r * Math.cos(V.pitch));
     cam.lookAt(0, W.y, tz);
-    if (wide) cam.setViewOffset(size.x, size.y, -size.x * 0.24, 0, size.x, size.y); else cam.setViewOffset(size.x, size.y, 0, size.y * 0.24, size.x, size.y);          // la voiture à droite du panneau (en haut sur téléphone)
+    if (wide) cam.setViewOffset(size.x, size.y, -size.x * 0.21, size.y * 0.04, size.x, size.y); else cam.setViewOffset(size.x, size.y, 0, size.y * 0.24, size.x, size.y);          // la voiture à droite du panneau (en haut sur téléphone)
     cam.updateProjectionMatrix();
+  }
+  /* ---------- onglets : une carte porte dans data-gs le ou les onglets où elle se montre ---------- */
+  const TABS = [['color', 'Couleurs'], ['num', 'Numéro'], ['stick', 'Autocollants'], ['parts', 'Pièces'], ['pilot', 'Pilote'], ['save', 'Mes livrées'], ['coll', 'Collection']];
+  let cur = 'color';
+  function tabs() {
+    $('pnTabs').innerHTML = TABS.map(([id, t]) => '<div class="qtab' + (id === cur ? ' on' : '') + '" data-pn="g3.tab:' + id + '" role="tab" aria-selected="' + (id === cur) + '">' + T(t) + '</div>').join('');
+    { const t = $('pnTabs'), e = t.querySelector('.on'); if (t.scrollWidth > t.clientWidth) t.scrollLeft = e.offsetLeft - t.offsetLeft - (t.clientWidth - e.offsetWidth) / 2; }          // sur téléphone, les onglets défilent : celui choisi reste en vue
+    for (const e of document.querySelectorAll('#panel .pcard[data-gs]')) e.hidden = !e.dataset.gs.split(' ').includes(cur);
+  }
+  /* ouverture : la voiture entière ; la barre des menus, sauf depuis un salon ou après une course (on y revient par RETOUR) */
+  function open(G) {
+    cur = 'color'; view('all');
+    if (G.barAt && !G.garageOpen && !NetRoom.on) { G.barBack = G.barAt; G.menuBar('panel', 'tGar'); }
   }
   function bar() {
     const b = (pn, t, al) => '<div class="chip' + (al ? ' on' : '') + '" data-pn="' + pn + '" role="button">' + t + '</div>';
-    return '<div class="pcard g3"><div class="chips">' + b('g3.turn:-1', '⟲', false) + b('g3.turn:1', '⟳', false) + b('g3.view:all', T('Ensemble'), V.view === 'all') + b('g3.view:helmet', T('Casque'), V.view === 'helmet') + b('g3.view:wheel', T('Jante'), V.view === 'wheel') + '</div><div class="note">' + T('Glisse sur la voiture pour la tourner, molette pour zoomer.') + '</div></div>';
+    return '<div class="pcard g3"><div class="chips">' + b('g3.turn:-1', '⟲', false) + b('g3.turn:1', '⟳', false) + b('g3.view:all', T('Ensemble'), V.view === 'all') + b('g3.view:helmet', T('Casque'), V.view === 'helmet') + b('g3.view:wheel', T('Jante'), V.view === 'wheel') + '</div></div>';
   }
   function act(G, a) {
     const i = a.indexOf(':'), op = a.slice(3, i), v = a.slice(i + 1);
     if (op === 'turn') turn(+v * 0.5); else if (op === 'view') { view(v); G.renderPanel(); }
+    else if (op === 'tab') { cur = v; view(v === 'pilot' ? 'helmet' : 'all'); G.renderPanel(); $('panel').querySelector('.cols').scrollTop = 0; }
   }
   function init(G) {
     const pn = $('panel'); if (!pn) return;
-    pn.addEventListener('pointerdown', (e) => { if (!on(G) || (e.target.closest && e.target.closest('.box'))) return; V.drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; try { pn.setPointerCapture(e.pointerId); } catch (er) {} });
+    pn.addEventListener('pointerdown', (e) => { if (!on(G) || (e.target.closest && e.target.closest('.box,#mbar'))) return; V.drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; try { pn.setPointerCapture(e.pointerId); } catch (er) {} });
     pn.addEventListener('pointermove', (e) => { const d = V.drag; if (!d || d.id !== e.pointerId) return; V.yaw -= (e.clientX - d.x) * 0.008; V.pitch = clamp(V.pitch + (e.clientY - d.y) * 0.004, -0.1, 0.9); d.x = e.clientX; d.y = e.clientY; V.touched = performance.now(); });
     const up = (e) => { if (V.drag && V.drag.id === e.pointerId) V.drag = null; };
     pn.addEventListener('pointerup', up); pn.addEventListener('pointercancel', up);
-    pn.addEventListener('wheel', (e) => { if (!on(G) || (e.target.closest && e.target.closest('.box'))) return; e.preventDefault(); V.zoom = clamp(V.zoom * (e.deltaY > 0 ? 1.1 : 0.9), 0.55, 1.6); V.touched = performance.now(); }, { passive: false });
+    pn.addEventListener('wheel', (e) => { if (!on(G) || (e.target.closest && e.target.closest('.box,#mbar'))) return; e.preventDefault(); V.zoom = clamp(V.zoom * (e.deltaY > 0 ? 1.1 : 0.9), 0.55, 1.6); V.touched = performance.now(); }, { passive: false });
   }
-  return { collection, card, rules, contrast, achName, fieldName, camera, bar, act, init, on, view, turn, get V() { return V; } };
+  return { collection, card, rules, contrast, achName, fieldName, camera, bar, act, init, on, open, tabs, view, turn, get V() { return V; } };
 })();

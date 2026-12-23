@@ -1061,7 +1061,7 @@ const Game = {
     this.applyOptions(); Sound.setVolume(volOf(this.profile.opt.vol, 60)); this.persist();
     if (this.settingsOpen) this.renderSettings(); if (this.calibOpen) this.renderCalib();
   },
-  closeSettings() { this.settingsOpen = false; $('settings').classList.remove('on'); },
+  closeSettings() { this.settingsOpen = false; $('settings').classList.remove('on'); if (this.barBack) { this.menuBar(...this.barBack); this.barBack = null; } },
   showHow() { this.howOpen = true; this.renderHow(); $('howto').classList.add('on'); },
   renderHow() {
     const kv = (a, b) => '<div class="kv"><b>' + T(a) + '</b><span>' + b + '</span></div>', hd = (t, top) => '<h3' + (top ? ' style="margin-top:12px"' : '') + '>' + T(t) + '</h3>';

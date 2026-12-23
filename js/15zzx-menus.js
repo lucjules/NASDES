@@ -101,33 +101,31 @@ Object.assign(NetRoom, {
 }
 
 /* ---------- les écrans ---------- */
-const mCard = (k, ic, title, sub, badge, cls) => '<div class="m2tile' + (cls ? ' ' + cls : '') + '" data-m="' + k + '" role="button"><i class="tic" aria-hidden="true">' + ic + '</i>' + (badge ? '<em class="m2badge">' + badge + '</em>' : '') + '<b>' + title + '</b><span>' + sub + '</span></div>';
+const mBtn = (k, title, sub, cls) => '<div class="hbtn' + (cls ? ' ' + cls : '') + '" data-m="' + k + '" role="button"><b>' + title + '</b><span>' + sub + '</span></div>';
 const IC = {
-  quick: '<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
-  friends: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16 14.6c2.7.2 4.6 2 5.4 5.4"/></svg>',
-  pubs: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>',
-  duo: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   edit: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>'
 };
 
 Object.assign(M2S, {
-  /* le menu Multijoueur */
+  /* le menu En ligne : le garage derrière, les choix à gauche, les amis et le code à droite */
   multi: {
     open(G) { if (Online.ready()) Social.loadFriends(G); if (Online.cfg && !Lobby.watch && !Lobby.watching) Lobby.start(); },          // salons publics écoutés ici aussi : le nombre de salons ouverts se tient à jour seul
     render(G) {
       const O = Online, on = !!O.cfg, nPub = Lobby.rooms().filter((m) => m.s === 'lobby' && m.p < m.m).length, fon = Social.online();
-      const head = m2Head(T('MULTIJOUEUR'), on && O.me && Social.news.on ? '<span class="m2live"><i></i>' + T(Social.news.on > 1 ? '{n} amis en ligne' : '{n} ami en ligne', { n: Social.news.on }) + '</span>' : '');
+      const nb = (n, one, many) => T(n > 1 ? many : one, { n });
+      const head = m2Head(T('En ligne'));
       const room = NetRoom.on ? '<div class="m2card m2inroom"><span>' + T('Tu es dans le salon {c}', { c: '<b class="olmono">' + escH(NetRoom.code) + '</b>' }) + '</span>' + m2Btn('room', T('Y retourner'), 'on') + '</div>' : '';
-      let L = m2Note() + room + '<div class="m2tiles">';
-      L += on ? mCard('mquick', IC.quick, T('PARTIE RAPIDE'), T('Un seul bouton : on te trouve une course qui part bientôt'), '', 'main') : '';
-      L += on ? mCard('mfriends', IC.friends, T('JOUER AVEC DES AMIS'), T('Crée ton salon et invite-les, ou rejoins le leur'), fon.length ? T(fon.length > 1 ? '{n} amis en ligne' : '{n} ami en ligne', { n: fon.length }) : '') : '';
-      L += on ? mCard('go:pubs', IC.pubs, T('SALONS PUBLICS'), T('Choisis une course ouverte à tous dans la liste'), nPub ? T(nPub > 1 ? '{n} salons ouverts' : '{n} salon ouvert', { n: nPub }) : '') : '';
-      L += mCard('mduo', IC.duo, T('À DEUX SUR CET ÉCRAN'), T('Écran partagé, deux manettes ou clavier + manette'), '', on ? '' : 'main');
-      L += '</div>' + (on ? '' : '<p class="qnote">' + T('Le jeu en ligne est coupé.') + '</p>');
+      let L = '<div class="hmenu">';
+      if (on) {
+        L += mBtn('mquick', T('Jouer maintenant'), T('On te trouve une course qui part bientôt'), 'main');
+        L += mBtn('mfriends', T('Créer un salon'), T('Tu choisis la course, tes amis te rejoignent'));
+        L += mBtn('go:pubs', T('Salons publics'), nPub ? nb(nPub, '{n} salon ouvert', '{n} salons ouverts') : T('Des courses ouvertes à tous'));
+      }
+      L += mBtn('mduo', T('Deux sur cet écran'), T('Deux manettes, ou clavier et manette'), on ? '' : 'main') + '</div>' + (on ? '' : '<p class="qnote">' + T('Le jeu en ligne est coupé.') + '</p>');
       let R = '';
       if (on) {
-        R += '<div class="m2card m2fon"><div class="m2mh"><b>' + T('AMIS EN LIGNE') + '</b>' + (O.me ? '<span class="tlink" data-m="mallf" role="button">' + T('Tous') + '</span>' : '') + '</div>';
+        R += '<div class="m2card m2fon"><div class="m2mh"><b>' + T('AMIS EN LIGNE') + (fon.length ? ' · ' + fon.length : '') + '</b>' + (O.me ? '<span class="tlink" data-m="mallf" role="button">' + T('Tous') + '</span>' : '') + '</div>';
         if (!O.me) R += '<p>' + T('Crée ton compte pour ajouter des amis et les inviter en un clic.') + '</p><div class="qchips">' + m2Btn('go:signup', T('Créer un compte'), 'on') + '</div>';
         else if (Social.friends == null) R += '<div class="qnote">' + T('Chargement…') + '</div>';
         else if (!fon.length) R += '<div class="qnote">' + T('Aucun ami en ligne pour l\'instant.') + '</div>';
@@ -135,7 +133,7 @@ Object.assign(M2S, {
           (f.room && roomCodeOk(f.room) && f.room !== NetRoom.code ? m2Btn('join:' + f.room, T('Rejoindre'), 'on') : f.s !== 'race' ? m2Btn((NetRoom.on ? 'inv:' : 'invnew:') + f.id, T('Inviter')) : '') + '</div></div>').join('');
         R += '</div><div class="m2card m2code2"><label for="m2Room">' + T('REJOINDRE AVEC UN CODE') + '</label><div class="olrow"><input id="m2Room" class="m2in olmono" type="text" maxlength="7" autocomplete="off" spellcheck="false" placeholder="' + T('EX. K7PQ2M') + '" data-enter="mjoin">' + m2Btn('mjoin', T('Entrer'), 'on') + '</div></div>';
       }
-      return head + '<div class="m2body m2two m2hub"><div class="m2col">' + L + '</div><div class="m2col">' + R + '</div></div>';
+      return head + '<div class="m2body"><div class="m2left">' + L + '</div><div class="m2side">' + m2Note() + room + R + '</div></div>';
     },
     back(G) { G.hub = null; G.hideM2(); G.showTitle(); return true; },
     act(G, k, v) {
@@ -365,7 +363,7 @@ const see = (q) => [...box.querySelectorAll(q)].find((x) => x.offsetParent);    
     try {
       const R0 = NetRoom, at = $('againTxt'), bg = $('btnGarage');
       if (at) at.textContent = !R0.on ? T('RETOUR') : R0.host ? T('REVANCHE') : T('REVANCHE ?');
-      if (bg) bg.textContent = R0.on ? T('RETOUR AU SALON') : T('MULTIJOUEUR');
+      if (bg) bg.textContent = R0.on ? T('RETOUR AU SALON') : T('EN LIGNE');
     } catch (e) { /* affichage seulement */ }
     return r;
   };
@@ -384,7 +382,9 @@ Object.assign(I18N.en, {
   'GG': 'GG', 'Prêt !': 'Ready!', 'Attendez-moi': 'Wait for me', 'Bonne course': 'Good race', 'Revanche ?': 'Rematch?', 'Salut !': 'Hi!',
   'connexion excellente': 'excellent connection', 'connexion bonne': 'good connection', 'connexion moyenne': 'average connection', 'connexion faible': 'weak connection',
   '{n} a rejoint le salon': '{n} joined the room', '{n} a quitté le salon': '{n} left the room',
-  'MULTIJOUEUR': 'MULTIPLAYER', 'Tu es dans le salon {c}': 'You are in room {c}', 'Y retourner': 'Go back',
+  'À débloquer : {l}': 'To unlock: {l}', 'Couleurs': 'Colours', 'Autocollants': 'Stickers', 'Pièces': 'Parts', 'Mes livrées': 'My liveries', 'Collection': 'Collection', 'Pilote': 'Driver', 'Numéro': 'Number',
+  'Jouer maintenant': 'Play now', 'On te trouve une course qui part bientôt': 'We find you a race that starts soon', 'Créer un salon': 'Create a room', 'Tu choisis la course, tes amis te rejoignent': 'You pick the race, your friends join', 'Salons publics': 'Public rooms', 'Des courses ouvertes à tous': 'Races open to everyone', 'Deux sur cet écran': 'Two on this screen', 'Deux manettes, ou clavier et manette': 'Two gamepads, or keyboard and gamepad',
+  'Tu es dans le salon {c}': 'You are in room {c}', 'Y retourner': 'Go back',
   'PARTIE RAPIDE': 'QUICK MATCH', 'Un seul bouton : on te trouve une course qui part bientôt': 'One button: we find you a race starting soon',
   'JOUER AVEC DES AMIS': 'PLAY WITH FRIENDS', 'Crée ton salon et invite-les, ou rejoins le leur': 'Create your room and invite them, or join theirs',
   'SALONS PUBLICS': 'PUBLIC ROOMS', 'Choisis une course ouverte à tous dans la liste': 'Pick a race open to all from the list', '{n} salons ouverts': '{n} open rooms', '{n} salon ouvert': '{n} open room',

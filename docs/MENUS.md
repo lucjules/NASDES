@@ -6,7 +6,8 @@ Maquette retenue : « Autour de la voiture ». La refonte avance écran par écr
 |---|---|---|
 | 1 | Accueil, course rapide | fait |
 | 2 | Carrière | fait |
-| 3 | En ligne, garage, réglages | à faire |
+| 3 | En ligne, réglages | fait |
+| 4 | Garage | fait |
 
 ## Ce qui n'allait pas
 
@@ -53,3 +54,23 @@ Q et E (LB et RB) passent d'une page à l'autre, aussi depuis l'écran principal
 **La barre des menus** reste en bas (sur téléphone, seulement sur l'écran principal). Une conférence de presse a son bouton quand elle est prévue.
 
 Banc : `node tools/harness/menu-carriere.js`.
+
+## Lot 3 : en ligne et réglages
+
+**En ligne** (`#m2[data-scr=multi]`, dans `js/15zzx-menus.js`) : ta voiture, avec ta livrée, dans le garage. À gauche, Jouer maintenant, Créer un
+salon, Salons publics et Deux sur cet écran. À droite, les amis connectés et l'entrée par code. Les autres écrans (salon, amis, compte) ne changent pas.
+
+**Réglages** : la barre des menus reste en bas, sauf sur téléphone et pendant une course. `Game.barBack` retient où la barre était posée,
+pour l'y remettre à la fermeture. Depuis Course rapide, les réglages s'ouvraient derrière l'écran, sans qu'on les voie : corrigé.
+
+Bancs : `nav.js`, `en-ligne.js`.
+
+## Lot 4 : le garage
+
+L'ancien écran Personnaliser empilait dix-sept cartes sur deux colonnes, qui cachaient la moitié de la voiture. Il a maintenant sept onglets :
+Couleurs, Numéro, Autocollants, Pièces, Pilote, Mes livrées, Collection. La voiture reste entière à droite (en haut sur téléphone).
+
+Chaque carte dit dans `data-gs` où elle se montre ; `Garage.tabs()` (`js/15zzj-garage.js`) cache les autres. Une nouvelle carte doit
+porter ce `data-gs` : le banc `garage.js` échoue si une carte n'est dans aucun onglet. L'onglet Pilote s'approche du casque.
+
+La barre des menus reste en bas, sauf sur téléphone, depuis un salon en ligne et après une course.

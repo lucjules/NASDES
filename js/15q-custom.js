@@ -288,7 +288,7 @@ function tintLamps(car, hex) {
   };
 }
 
-/* ---------- interface : colonne de droite du panneau Personnaliser ---------- */
+/* ---------- interface : la suite des cartes du garage ---------- */
 {
   const G = Game;
   Object.assign(G, {
@@ -299,8 +299,9 @@ function tintLamps(car, hex) {
       const chip = (on, pn, t, st) => '<div class="chip' + (on ? ' on' : '') + '" data-pn="' + pn + '" role="button"' + (st ? ' style="' + st + '"' : '') + '>' + t + '</div>';
       const sw = (on, pn, bg, t) => '<div class="sw' + (on ? ' on' : '') + '" style="background:' + bg + '" data-pn="' + pn + '" role="button" aria-label="' + escH(t) + '"></div>';
       const pick = (f, v, t) => '<label class="colpick">' + t + ' <input type="color" data-col="' + f + '" value="' + hex6(v) + '"></label>';
-      const card = (h, b) => '<div class="pcard"><h3>' + T(h) + '</h3>' + b + '</div>', note = (t) => '<div class="note">' + t + '</div>';
-      const lk = (f, i, html) => { const nd = CUSTOM.NEED[f] && CUSTOM.NEED[f][i]; return !nd || liveryOk(m, nd) ? html : html.replace('class="chip', 'class="chip lock').replace(/<\/div>$/, ' 🔒</div>').replace('role="button"', 'role="button" title="' + escH(T('Débloqué par : {a}', { a: T(Garage.achName(nd)) })) + '"'); };          // R11 : élément de la collection pas encore gagné
+      const card = (h, b) => '<div class="pcard" data-gs="' + SEC[h] + '"><h3>' + T(h) + '</h3>' + b + '</div>', note = (t) => '<div class="note">' + t + '</div>';
+      const lk = (f, i, html) => { const nd = CUSTOM.NEED[f] && CUSTOM.NEED[f][i]; return !nd || liveryOk(m, nd) ? html : html.replace('class="chip', 'class="chip lock').replace('role="button"', 'role="button" title="' + escH(T('Débloqué par : {a}', { a: T(Garage.achName(nd)) })) + '"'); };          // R11 : élément de la collection pas encore gagné
+      const SEC = { 'ZONES ET DÉGRADÉS': 'color', AUTOCOLLANTS: 'stick', 'MODÈLE DE JANTES ET PNEUS': 'parts', 'NÉONS': 'parts', PHARES: 'parts', 'CASQUE ET COMBINAISON': 'pilot', 'NUMÉRO : POSITION ET STYLE': 'num', 'SON DU MOTEUR': 'parts', 'LIVRÉES ENREGISTRÉES': 'save', 'CODE DE PARTAGE': 'save' };          // l'onglet du garage de chaque carte
       const body = P.bc >= 0 ? P.bc : PAINTS[P.c].c, acc = P.ac >= 0 ? P.ac : ACCENTS[P.a];
       let h = Garage.bar() + Garage.card(this) + card('ZONES ET DÉGRADÉS', '<div class="chips">' + pick('z3', P.z3 >= 0 ? P.z3 : 0x333a44, T('Zone 3 (bas de caisse)')) + chip(P.z3 < 0, 'cu.auto:z3', T('Auto')) + '</div>' + note(T('Motifs « Trois zones », « Dégradé vertical » et « Dégradé diagonal » : carrosserie en haut, accent au milieu, zone 3 en bas.')));
       let sb = S.length ? '<div class="chips">' + S.map((s, i) => chip(i === sel, 'cu.stksel:' + i, '<i class="stkdot" style="background:' + hex6(s.c) + '"></i>' + T(CUSTOM.STK[s.s]) + ' · ' + T(CUSTOM.ZONES[s.z]))).join('') + '</div>' : '';
@@ -328,7 +329,7 @@ function tintLamps(car, hex) {
     }
   });
   const rp = G.renderPanel;
-  G.renderPanel = function () { rp.call(this); if (this.panelKind === 'paint') $('pnR').innerHTML = this.custCards(); };
+  G.renderPanel = function () { rp.call(this); if (this.panelKind === 'paint') { $('pnR').innerHTML = this.custCards(); Garage.tabs(); } else $('pnTabs').innerHTML = ''; };
   const pa = G.panelAct;
   G.panelAct = function (a) {
     if (!/^cu\./.test(a)) return pa.call(this, a);

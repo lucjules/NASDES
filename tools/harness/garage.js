@@ -49,6 +49,13 @@ async function partA(br) {
     if (!ok || s.panel !== 'paint') { fail('A' + vp.tag + ' : l\'entrée Garage n\'ouvre pas la personnalisation'); await ctx.close(); continue; }
     if (!s.on || !s.g3 || !s.bar) fail('A' + vp.tag + ' : pas de garage 3D (' + JSON.stringify(s) + ')');
     await page.waitForTimeout(400); await shot(page, 'garage' + vp.tag);
+    /* les onglets : chacun montre ses cartes, et chaque carte se trouve dans au moins un onglet */
+    const tb = await page.evaluate(() => {
+      const G = NASDES.Game, C = () => [...document.querySelectorAll('#panel .pcard')].filter((e) => !e.classList.contains('g3')), ids = [...document.querySelectorAll('#pnTabs .qtab')].map((e) => e.dataset.pn), seen = new Set(), empty = [], out = [];
+      for (const id of ids) { G.panelAct(id); C().forEach((e, i) => { if (e.offsetHeight) seen.add(i); }); if (!C().some((e) => e.offsetHeight)) empty.push(id); const t = document.querySelector('#pnTabs .on').getBoundingClientRect(); if (t.left < 0 || t.right > innerWidth) out.push(id); }
+      const n = C().length; G.panelAct(ids[0]); return { tabs: ids.length, n, seen: seen.size, empty, out, bar: document.getElementById('mbar').parentElement.id };
+    });
+    if (tb.tabs !== 7 || tb.n !== tb.seen || tb.empty.length || tb.out.length || tb.bar !== 'panel') fail('A' + vp.tag + ' : onglets du garage ' + JSON.stringify(tb));
     const y0 = await page.evaluate(() => Garage.V.yaw); await tap(page, '[data-pn="g3.turn:1"]'); const y1 = await page.evaluate(() => Garage.V.yaw);
     if (!(Math.abs(y1 - y0 - 0.5) < 0.05)) fail('A' + vp.tag + ' : ⟳ ne tourne pas la voiture (' + y0 + ' → ' + y1 + ')');
     await tap(page, '[data-pn="g3.view:helmet"]'); await page.waitForTimeout(300); await shot(page, 'garage-casque' + vp.tag);

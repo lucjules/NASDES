@@ -103,6 +103,21 @@ async function partA(br) {
   })();
   say('  réglages : ' + vis.join(' · ') + (chg ? ' · option « ' + chg + ' » choisie à l\'Entrée' : ''));
   await key('Escape'); if (!(await until(page, () => Game.titleOpen))) fail('réglages : Échap ne revient pas à l\'accueil');
+  /* réglages ouverts depuis Course rapide et En ligne : visibles, avec la barre ; la barre ramène à l'écran d'où l'on vient */
+  for (const [sel, open] of [['tQuick', 'quickOpen'], ['tMulti', 'm2Open']]) {
+    const r = await page.evaluate(async ([sel, open]) => {
+      const G = Game, w = () => new Promise((f) => setTimeout(f, 250)), top = () => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return !!(e && e.closest('#settings')); };
+      G.menuGo(sel); await w(); G.menuGo('tSettings'); await w();
+      const seen = top(), bar = document.getElementById('mbar').parentElement.id; G.menuGo(sel); await w();
+      const back = G[open] && !G.settingsOpen, bar2 = document.getElementById('mbar').parentElement.id; G.menuGo('tHome'); await w();
+      return { seen, bar, back, bar2, home: G.titleOpen };
+    }, [sel, open]);
+    if (!r.seen || r.bar !== 'settings' || !r.back || r.bar2 === 'settings' || !r.home) fail('réglages depuis ' + sel + ' : ' + JSON.stringify(r));
+  }
+  /* garage : E change d'onglet ; la barre mène à un autre écran et referme le garage */
+  await page.evaluate(() => Game.menuGo('tGar')); await page.waitForTimeout(250);
+  { const on = () => page.evaluate(() => document.querySelector('#pnTabs .on').dataset.pn), a = await on(); await key('KeyE'); await page.waitForTimeout(200); const b = await on(); if (a === b) fail('garage : E ne change pas d\'onglet');
+    const g = await page.evaluate(() => { Game.menuGo('tQuick'); const r = Game.quickOpen && !Game.panelOpen && !document.body.classList.contains('garage3d') && document.getElementById('mbar').parentElement.id === 'quick'; Game.menuGo('tHome'); return r && Game.titleOpen; }); if (!g) fail('garage : la barre ne mène pas à Course rapide'); }
   /* course rapide : lancer, pause, abandon, retour */
   await reach(page, '#tQuick', key); await key('Enter'); await until(page, () => Game.quickOpen);
   for (let i = 0; i < 8 && (await page.evaluate(() => Game.qTab)) !== 'race'; i++) { await key('KeyE'); await page.waitForTimeout(150); }          // l'onglet Course (le contre-la-montre a pu rester choisi)
