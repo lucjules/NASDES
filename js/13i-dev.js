@@ -132,7 +132,7 @@ const Dev = (() => {
     const ae = (r.aero | 0) * k('aero'), en = (r.engine | 0) * k('engine'), ch = (r.chassis | 0) * k('chassis'), re = (r.rel | 0) * k('rel'), cg = P ? P.chGrip : 0;
     return { vMax: 0.25 * en, accel: 0.12 * en, grip: 0.12 * ae + cg * ch, brake: 0.1 * ae, armor: 0.015 * ch + 0.012 * re, wear: 0.015 * ch + 0.012 * re + 0.03 * (s.eng | 0) };
   }
-  const mail = (c, subj, body, p) => { if (typeof Career2 !== 'undefined' && c.inbox) Career2.mail(c, '{lab}', subj, body, Object.assign({ lab: prof(c).lab }, p || {})); };
+  const mail = (c, subj, body, p, info) => { if (typeof Career2 !== 'undefined' && c.inbox) Career2.mail(c, '{lab}', subj, body, Object.assign({ lab: prof(c).lab }, p || {}), info); };
   /* après une course : points de R&D (déjà calculés dans R.rdGain), avancement des projets, montage, rivaux. R : résultat de Meta.recordRace */
   function race(c, R) {
     const P = prof(c); if (!P) return;
@@ -156,8 +156,8 @@ const Dev = (() => {
         if (p.f > 0) { p.f--; if (p.f > 0) continue; }
         /* montage : réussite, demi-réussite (on retravaille la pièce) ou échec (retour à l'étude) */
         const lv = (c.rd[p.d] | 0) + 1, name = partName(c, p.d, lv), x = rng(), ok = chance(c);
-        if (x < ok) { c.rd[p.d] = Math.min(RD_MAX, lv); stop(c, p.d); R.levelUps.push({ prog: p.d, lvl: c.rd[p.d] }); R.dev.push({ k: 'ok', d: p.d, lv, name }); mail(c, 'Nouvelle pièce : {part}', 'Montée sur la voiture et validée en piste : {dept} niveau {n}.', { part: name, dept: DEV_DEPTS[p.d].name, n: lv }); }
-        else { p.ph = 'r'; p.pts = Math.round(p.n * 0.7); p.tries++; R.dev.push({ k: 'fail', d: p.d, lv, name }); mail(c, 'Pièce décevante : {part}', 'En piste, elle ne donne pas ce que prévoyait la soufflerie : retour à l\'étude, une partie du travail est gardée.', { part: name }); }
+        if (x < ok) { c.rd[p.d] = Math.min(RD_MAX, lv); stop(c, p.d); R.levelUps.push({ prog: p.d, lvl: c.rd[p.d] }); R.dev.push({ k: 'ok', d: p.d, lv, name }); mail(c, 'Nouvelle pièce : {part}', 'Montée sur la voiture et validée en piste : {dept} niveau {n}.', { part: name, dept: DEV_DEPTS[p.d].name, n: lv }, !!c.deleg); }
+        else { p.ph = 'r'; p.pts = Math.round(p.n * 0.7); p.tries++; R.dev.push({ k: 'fail', d: p.d, lv, name }); mail(c, 'Pièce décevante : {part}', 'En piste, elle ne donne pas ce que prévoyait la soufflerie : retour à l\'étude, une partie du travail est gardée.', { part: name }, !!c.deleg); }
       }
     }
     rivals(c, P, rng);
@@ -172,7 +172,7 @@ const Dev = (() => {
     }
     if (bi >= 0 && c.round % 3 === 1 && P.depts.length > 1) {
       const d = P.depts[Math.floor(rng() * P.depts.length)], lv = 1 + Math.floor(rng() * 6);
-      mail(c, 'Rumeur du paddock', '{team} a apporté une évolution ({part}). Leur voiture semble plus rapide.', { team: TEAMS[bi].name, part: partName(c, d, lv) });
+      mail(c, 'Rumeur du paddock', '{team} a apporté une évolution ({part}). Leur voiture semble plus rapide.', { team: TEAMS[bi].name, part: partName(c, d, lv) }, true);
     }
   }
   /* nouvelle saison : règlement de la fédération (selon la catégorie). gs : la saison vue par l'intersaison (13k-intersaison.js) ; en

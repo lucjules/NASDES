@@ -1006,7 +1006,7 @@ const Game = {
   },
   /* R5 : anciennes surcouches de 15j-career3.js (catégories débloquées) et 15k-careerlife.js (catégories courues, objectifs de carrière) */
   careerAfter() {
-    const cr = this.career;
+    const cr = this.career; Career4.manage(cr);
     for (const id of CatCareer.checkUnlocks(this.root.meta)) {             // une catégorie s'ouvre (pour toutes les carrières)
       const k = CAT[id]; this.toast(T('Catégorie débloquée : {k}', { k: T(k.name) }), 3200);
       Career2.mail(cr, 'OVALIA', 'Catégorie débloquée', '{k} est ouverte : tu peux y lancer une nouvelle carrière.', { k: T(k.name) });

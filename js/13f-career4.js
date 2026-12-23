@@ -70,7 +70,7 @@ const PAR_PRIZE = [0, 8000, 5000, 3000, 1500];
 const Career4 = (() => {
   const C = CFG.career, NC = CFG.race.cars;
   const num = (x, a, b, d) => (typeof x === 'number' && isFinite(x) ? clamp(x, a, b) : d), int = (x, a, b, d) => Math.round(num(x, a, b, d)), str = (x, n, d) => (typeof x === 'string' ? x.replace(/[<>]/g, '').slice(0, n) : d);
-  const defaults = () => ({ tech: {}, techSp: { s: 1, m: {} }, feed: [], posted: -1, press: { s: 0, done: [] }, pressN: 0, viral: false, mercato: [], rumors: [], fit: 100, trained: 0, gen: 1, genStart: 1, genBase: null, dyn: [], mgr: null, par: null, parTitles: 0, parHist: [], teamsRun: [], winCats: [], streak: 0, bestStreak: 0, dominant: false, techCapHit: false });
+  const defaults = () => ({ deleg: 1, tech: {}, techSp: { s: 1, m: {} }, feed: [], posted: -1, press: { s: 0, done: [] }, pressN: 0, viral: false, mercato: [], rumors: [], fit: 100, trained: 0, gen: 1, genStart: 1, genBase: null, dyn: [], mgr: null, par: null, parTitles: 0, parHist: [], teamsRun: [], winCats: [], streak: 0, bestStreak: 0, dominant: false, techCapHit: false });
   const pay = (c) => (C.divs[c.div] || C.divs[0]).pay;
   const round50 = (x) => Math.round(x / 50) * 50;
   const fam = (c) => famOf(c && c.cat);
@@ -167,6 +167,20 @@ const Career4 = (() => {
       const d = c.mgr.drv; d.age++;
       if (d.age < 27) d.skill = clamp(d.skill + (d.pot - d.skill) * 0.35 + 0.01, 0, 1); else if (d.age > 33) d.skill = clamp(d.skill - 0.015 - (d.age - 34) * 0.004, 0, 1);
     }
+  }
+
+  /* ---------- gestion confiée à l'écurie (réglage de la page Voiture) : le pilote pilote ----------
+     Études lancées, pièces de l'arbre technique, préparation physique, sponsor de saison non choisi. Rien n'est pris sur l'argent du joueur.
+     Pas pour un pilote-patron : gérer son écurie, c'est son choix. */
+  const canDeleg = (c) => Pilote.on(c) && !Patron.on(c) && !c.owner;
+  function manage(c, start) {
+    if (!canDeleg(c) || !c.deleg) return;
+    if (Dev.on(c)) for (let n = 0; n < 4; n++) {          // le département le plus en retard d'abord
+      const L = Dev.prof(c).depts.filter((d) => Dev.deptState(c, d) === 'ok').sort((a, b) => (c.rd[a] | 0) - (c.rd[b] | 0)); if (!L.length || !Dev.start(c, L[0])) break;
+    }
+    for (let n = 0; n < TECH.length; n++) { const t = TECH.filter((x) => techState(c, x.id) === 'ok').sort((a, b) => a.t - b.t)[0]; if (!t || !buyTech(c, t.id)) break; }
+    if (c.fit < 95) train(c);
+    if (start && c.round === 0 && c.sponsorOffers.length) Career2.pickSponsor(c, Math.min(1, c.sponsorOffers.length - 1));
   }
 
   /* ---------- relève et dynastie ---------- */
@@ -307,7 +321,7 @@ const Career4 = (() => {
     if (c.press && typeof c.press === 'object') o.press = { s: int(c.press.s, 0, 999, 0), done: Array.isArray(c.press.done) ? c.press.done.filter((w) => ['open', 'mid', 'final'].includes(w)).slice(0, 3) : [] };
     o.mercato = list(c.mercato, 40, (m) => ({ s: int(m.s, 1, 999, 1), d: str(m.d, 24, ''), from: int(m.from, 0, TEAMS.length - 1, 0), to: int(m.to, 0, TEAMS.length - 1, 0) }));
     o.rumors = list(c.rumors, 3, (m) => ({ d: str(m.d, 24, ''), to: int(m.to, 0, TEAMS.length - 1, 0) }));
-    o.fit = num(c.fit, 20, 100, 100); o.trained = int(c.trained, 0, 999, 0); o.gen = int(c.gen, 1, 99, 1); o.genStart = int(c.genStart, 1, 999, 1);
+    o.deleg = int(c.deleg, 0, 1, 1); o.fit = num(c.fit, 20, 100, 100); o.trained = int(c.trained, 0, 999, 0); o.gen = int(c.gen, 1, 99, 1); o.genStart = int(c.genStart, 1, 999, 1);
     if (c.genBase && typeof c.genBase === 'object') o.genBase = { races: int(c.genBase.races, 0, 1e6, 0), wins: int(c.genBase.wins, 0, 1e6, 0), podiums: int(c.genBase.podiums, 0, 1e6, 0), titles: int(c.genBase.titles, 0, 1e4, 0) };
     o.dyn = list(c.dyn, 8, (d) => ({ name: str(d.name, 24, ''), gen: int(d.gen, 1, 99, 1), from: int(d.from, 1, 999, 1), to: int(d.to, 1, 999, 1), titles: int(d.titles, 0, 999, 0), wins: int(d.wins, 0, 1e5, 0), age: int(d.age, 16, 70, 30) }));
     if (c.mgr && typeof c.mgr === 'object' && c.mgr.drv && typeof c.mgr.drv === 'object') o.mgr = { drv: sanDrv(c.mgr.drv), strat: int(c.mgr.strat, 0, 2, 1), cand: list(c.mgr.cand, 3, sanDrv), s: int(c.mgr.s, 1, 999, 1) };
@@ -321,7 +335,7 @@ const Career4 = (() => {
     o.winCats = Array.isArray(c.winCats) ? c.winCats.filter((k, i, a) => CAT[k] && a.indexOf(k) === i) : [];
     o.streak = int(c.streak, 0, 999, 0); o.bestStreak = int(c.bestStreak, 0, 999, 0); o.dominant = c.dominant === true; o.techCapHit = c.techCapHit === true;
   }
-  return { defaults, sanitize, fam, brandFor, rivalFor, startRival, plan, rumors, mercato, node, owned, techCost, techCap, spent, techState, buyTech, techFx, techFull, fitMalus, trainCost, train, age, genStats, hallEntry, enterHall, relay, drvWage, candidates, hire, toManager, retireToMgr, PAR_N, parChoices, parOpen, parJoin, parReady, parPrize, parEnd, parSeasonEnd, post, afterRace, canPost, doPost, pressDue, pressQs, pressAnswer, pressDone, seasonEnd };
+  return { defaults, sanitize, canDeleg, manage, fam, brandFor, rivalFor, startRival, plan, rumors, mercato, node, owned, techCost, techCap, spent, techState, buyTech, techFx, techFull, fitMalus, trainCost, train, age, genStats, hallEntry, enterHall, relay, drvWage, candidates, hire, toManager, retireToMgr, PAR_N, parChoices, parOpen, parJoin, parReady, parPrize, parEnd, parSeasonEnd, post, afterRace, canPost, doPost, pressDue, pressQs, pressAnswer, pressDone, seasonEnd };
 })();
 
 /* ---------- trophées en plus : courses, carrière, gestion, médias ---------- */

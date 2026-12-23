@@ -77,7 +77,8 @@ const Career2 = (() => {
     return { add, ups };
   }
   /* ---------- messagerie ---------- */
-  function mail(c, from, subj, body, p) { c.inbox.unshift({ s: c.season, r: c.round, from, subj, body, p: p || {}, read: false }); if (c.inbox.length > 40) c.inbox.length = 40; }
+  /* info : simple nouvelle, déjà marquée lue (pas de pastille « non lu » pour ce qui ne demande rien) */
+  function mail(c, from, subj, body, p, info) { c.inbox.unshift({ s: c.season, r: c.round, from, subj, body, p: p || {}, read: !!info }); if (c.inbox.length > 40) c.inbox.length = 40; }
   const unread = (c) => (c && c.inbox ? c.inbox.filter((m) => !m.read).length : 0);
   /* après une course : fans, expérience, messages (écurie, sponsor, rival, presse) */
   function afterRace(c, r) {
@@ -86,11 +87,7 @@ const Career2 = (() => {
     k.add += r.passes * 6 + (r.flip ? 300 : 0);
     addFans(c, k);
     const xp = gainXp(c, r);
-    const boss = TEAMS[c.team] ? TEAMS[c.team].name : 'Écurie';
-    if (rank === 1) mail(c, boss, 'Victoire !', 'Toute l\'équipe est fière de toi. Les sponsors appellent déjà.');
-    else if (r.out) mail(c, boss, 'Abandon', 'On analyse ce qui s\'est passé. Repose-toi, la prochaine manche arrive vite.');
-    else if (rank > 15) mail(c, boss, 'Résultat décevant', 'P{r} : on attend mieux. Regarde tes réglages et ta stratégie d\'arrêt.', { r: rank });
-    for (const u of xp.ups) mail(c, 'Préparateur', 'Compétence améliorée', '{s} passe au niveau {l}.', { s: SKILLS.find((s) => s.id === u.id).name, l: u.lv });
+    /* pas de message pour ce que l'écran d'arrivée montre déjà (victoire, abandon, résultat décevant, compétence) : trop de messages à lire */
     if (c.heat >= 3 && r.rivalAhead === false && rank) mail(c, '{rv}', 'Tu ne perds rien pour attendre', 'Profite de ta place. À la prochaine, je ne te laisserai pas un centimètre.', { rv: r.rivalName });
     if (c.fans >= 10000 && c.fansMax - c.fans < 1 && !c._f10) { c._f10 = 1; mail(c, 'Presse', '10 000 fans !', 'Ton nom circule dans les tribunes. Les sponsors regardent.'); }
     return { xp, merch: merch(c) };

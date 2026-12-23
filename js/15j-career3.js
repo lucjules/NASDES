@@ -117,13 +117,15 @@ Object.assign(Game, {
     return '<div class="hmenu">' + L.map(([id, t, sub]) => '<div class="hbtn" data-ht="' + id + '" role="button"><b>' + T(t) + (id === 'msgs' && n ? ' <i class="nbadge">' + n + '</i>' : '') + '</b><span>' + escH(sub) + '</span></div>').join('') + '</div>' +
       (due ? '<div class="hpress" data-hx="press" role="button"><b>' + T('Conférence de presse') + '</b><span>' + T('Les journalistes t\'attendent') + '</span></div>' : '');
   },
+  /* week-end à part (RDV, 13e-catcareer.js) : son nom, et ce qu'il change */
+  rdvTag(v, note) { const r = v.rdv && RDV[v.rdv]; return r ? '<span class="tg rdv ' + r.cls + '"' + (note ? ' title="' + escH(T(r.note)) + '"' : '') + '>' + escH(T(r.name)) + '</span> ' : ''; },
   /* écran principal : la prochaine course, à côté des boutons du bas */
   hubCardHtml() {
     const cr = this.career, v = this.venue || Career.venue(cr), wk = Weekend.on(cr), w = wk ? Weekend.state(cr) : null, P = wk ? Weekend.prog(cr) : [], nx = wk ? Weekend.nextIdx(cr) : -1;
     const fp = P.find((s) => s.i === nx && s.k === 'fp'), rain = v.weather && v.weather.rainP >= 0.1, dc = Pilote.on(cr) && !Patron.on(cr) ? Pilote.dcOf(cr) : null;
     const line = [T('{n} tours', { n: v.laps })].concat(rain ? T('pluie possible {n} %', { n: Math.round(v.weather.rainP * 100) }) : [], dc && dc.goal ? T('Objectif : {g}', { g: Pilote.goalText(dc.goal) }) : []);
     const steps = P.map((s) => '<span class="' + (w.done.includes(s.i) ? 'done' : s.i === nx ? 'cur' : '') + '">' + (w.done.includes(s.i) ? '✓ ' : '') + escH(Weekend.name(s)) + '</span>').join('');
-    return trackSvg(v.track, 'trk') + '<div class="hnx"><b>' + escH(T(v.name)) + '</b><span>' + escH(line.join(' · ')) + '</span>' + (steps ? '<div class="hsteps">' + steps + '</div>' : '') + '</div>' +
+    return trackSvg(v.track, 'trk') + '<div class="hnx"><b>' + escH(T(v.name)) + '</b>' + this.rdvTag(v, true) + '<span>' + escH(line.join(' · ')) + '</span>' + (steps ? '<div class="hsteps">' + steps + '</div>' : '') + '</div>' +
       '<div class="btn alt" data-ht="next" role="button">' + T('Préparer') + '</div>' + (fp || !wk ? '<div class="btn alt" data-hx="' + (fp ? 'wkfp:' + fp.i : 'practice') + '" role="button">' + T('Essais') + '</div>' : '');
   },
   /* le contenu des anciens panneaux peut s'afficher dans un onglet du QG ; on le remet à sa place avant d'ouvrir un vrai panneau */
@@ -133,6 +135,7 @@ Object.assign(Game, {
     const cr = this.career, v = this.venue || Career.venue(cr), st = Career.standings(cr), rv = this.cars[cr.rival], me = cr.table[0], myRank = Career.rankOf(cr, 0), dv = CFG.career.divs[cr.div] || CFG.career.divs[0];
     const tg = (t, cls) => '<span class="tg' + (cls ? ' ' + cls : '') + '">' + t + '</span>', pct = (x) => (x >= 1 ? '+' : '−') + Math.round(Math.abs(x - 1) * 100) + ' %';
     let tags = tg(T('{n} tours', { n: v.laps })) + tg('≈ ' + Math.round(v.laps * lapRef(v.track, cr.cat) / 6) / 10 + ' min');
+    tags = this.rdvTag(v) + tags;
     if (v.grip < 1) tags += tg(T('adhérence') + ' ' + pct(v.grip), v.tone || ''); if (v.wear !== 1) tags += tg(T('usure') + ' ' + pct(v.wear), v.tone || '');
     if (v.pts > 1) tags += tg(T('points ×{n}', { n: String(v.pts).replace('.', ',') }), 'hot');
     tags += tg(T(PHYS_MODES[cr.phys].name)) + tg(T('piste {n} °C', { n: Math.round(Weather.tTrack) }) + (Weather.windSpd >= 1 ? ' · ' + T('vent {n} m/s', { n: Math.round(Weather.windSpd) }) : ''));
@@ -165,7 +168,7 @@ Object.assign(Game, {
     const rows = V.slice(0, n).map((v, i) => {
       const done = i < cr.round, next = i === cr.round && !cr.summary, r = rr[i], T0 = TRACKS[v.track];
       const res = done ? (r ? (r[0] ? ord(r[0]) : T('abandon')) + ' · +' + r[1] + ' ' + T('pts') : '✓') : next ? T('prochaine') : '';
-      return '<div class="calrow' + (done ? ' done' : '') + (next ? ' next' : '') + '"><b>' + (i + 1) + '</b>' + trackSvg(v.track, 'trk') + '<div><span>' + escH(T(v.name)) + '</span><small>' + escH(T0 ? T(T0.name) : '') + (v.pts > 1 ? ' · ' + T('points ×{n}', { n: String(v.pts).replace('.', ',') }) : '') + (v.sky === 'night' ? ' · ' + T('de nuit') : '') + '</small></div><em>' + res + '</em></div>';
+      return '<div class="calrow' + (done ? ' done' : '') + (next ? ' next' : '') + '"><b>' + (i + 1) + '</b>' + trackSvg(v.track, 'trk') + '<div><span>' + escH(T(v.name)) + '</span><small>' + this.rdvTag(v) + escH(T0 ? T(T0.name) : '') + (v.pts > 1 ? ' · ' + T('points ×{n}', { n: String(v.pts).replace('.', ',') }) : '') + (v.sky === 'night' && v.rdv !== 'nuit' ? ' · ' + T('de nuit') : '') + '</small></div><em>' + res + '</em></div>';
     }).join('');
     const me = cr.table[0], rk = cr.round > 0 ? ord(Career.rankOf(cr, 0)) : '—';
     return '<div class="hcols"><div class="hcol"><div class="hcard"><h3>' + T('CALENDRIER · SAISON {s}', { s: cr.season }) + '</h3><div class="callist">' + rows + '</div></div></div><div class="hcol"><div class="hcard"><h3>' + T('LA SAISON') + '</h3>' +
@@ -187,6 +190,8 @@ Object.assign(Game, {
         : own ? '<div class="chip" data-hx="model:' + m.id + '" role="button">' + T('Prendre cette voiture') + '</div>' : '<div class="chip" data-hx="buy:' + m.id + '" role="button">' + T('Acheter · {m}', { m: fmtMoney(CatCareer.modelPrice(cr, m)) }) + '</div>';
       return '<div class="hmodel' + (cur ? ' on' : '') + (ok ? '' : ' off') + '"><b>' + (ok ? '' : ICON.lock) + T(m.name) + '</b><span>' + T(kl.desc) + '</span>' + act + '</div>';
     }).join('') + '</div><div class="note">' + T(cr.owner || Patron.on(cr) ? 'Propriétaire : tu achètes et entretiens tes voitures.' : 'Sous contrat : ton écurie te fournit les voitures débloquées ; les améliorations restent à ta charge.') + '</div></div>';
+    if (Career4.canDeleg(cr)) h += '<div class="hcard"><h3>' + T('GESTION') + '</h3><div class="qchips"><div class="chip' + (cr.deleg ? ' on' : '') + '" data-hx="deleg:1" role="button">' + T('L\'écurie s\'en occupe') + '</div><div class="chip' + (cr.deleg ? '' : ' on') + '" data-hx="deleg:0" role="button">' + T('Je décide de tout') + '</div></div><div class="note">' +
+      T(cr.deleg ? 'Ton écurie choisit les études, les pièces, la préparation physique et le sponsor si tu n\'en as pas signé. Ton argent reste à toi : les améliorations ci-dessous sont ton choix.' : 'Tu lances toi-même les études et les pièces, et tu choisis ton sponsor.') + '</div></div>';
     const lv = ['engine', 'tires', 'body', 'crew'].map((k) => '<div class="row2"><span>' + T({ engine: 'Moteur', tires: 'Pneus et tenue de route', body: 'Carrosserie', crew: 'Équipe aux stands' }[k]) + '</span><em>' + T('niv. {n}/{m}', { n: cr.up[k], m: E.maxLevel }) + '</em></div>').join('');
     h += '<div class="hcard"><h3>' + T('AMÉLIORATIONS DE CETTE VOITURE') + '</h3>' + lv + '<div class="qchips" style="margin-top:10px"><div class="chip on" data-hx="garage" role="button">' + T('Améliorer ▸') + '</div><div class="chip" data-hx="setup" role="button">' + T('Réglages ▸') + '</div><div class="chip" data-hx="paint" role="button">' + T('Livrée ▸') + '</div></div></div>';
     return '<div class="hcols"><div class="hcol">' + h + '</div><div class="hcol"><div class="hcard hcarart">' + carArt(this) + '</div></div></div>';
@@ -200,7 +205,8 @@ Object.assign(Game, {
     if (k === 'setup') { this.showSetup(); return; }
     if (k === 'garage') { this.hideHub(); this.showGarage(); return; }
     if (k === 'paint') { this.openPanel('paint', () => this.renderHub()); return; }
-    if (k === 'comp') S.comp = +v; else if (k === 'fuel') S.fuel = +v; else if (k === 'cam') { Save.opt.cam = +v; ChaseCam.mode = +v; }
+    if (k === 'deleg') { cr.deleg = +v ? 1 : 0; Career4.manage(cr); }
+    else if (k === 'comp') S.comp = +v; else if (k === 'fuel') S.fuel = +v; else if (k === 'cam') { Save.opt.cam = +v; ChaseCam.mode = +v; }
     else if (k.startsWith('aid-')) cr.aids[k.slice(4)] = +v;
     else if (k === 'model') { if (CatCareer.selectModel(cr, v)) { this.applyUpgrades(this.player); this.toast(T('Voiture : {m}', { m: T(CARMODEL[v].name) }), 1600); } }
     else if (k === 'buy') { if (CatCareer.buyModel(cr, v)) { this.applyUpgrades(this.player); this.toast(T('Achat : {m}', { m: T(CARMODEL[v].name) }), 1800); } else this.toast(T('Pas assez d\'argent'), 1600); }
