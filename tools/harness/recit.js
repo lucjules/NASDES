@@ -145,17 +145,17 @@ async function partD(br) {
   for (const lang of [1, 2]) {
     const { page, errs, ctx } = await L.open(br, '', { storage: { [KEY]: JSON.stringify({ v: 3, meta: { tuto: 1 }, opt: { lang } }) } });
     const r = await page.evaluate(() => {
-      const G = NASDES.Game, door = () => document.querySelector('#tStory b').textContent + ' · ' + document.getElementById('tStorySub').textContent;
-      const o = { hubDom: !!document.getElementById('storyHub'), empty: door(), keys0: document.getElementById('tKeys').textContent };
+      const G = NASDES.Game, door = () => ['tContK', 'tContName', 'tContSub'].map((k) => document.getElementById(k).textContent).join(' · ');
+      const o = { hubDom: !!document.getElementById('storyHub'), empty: door() };
       const c = Career.start(1, 55, { cat: 'kart', skill: 50, seasonLen: 0, raceLen: 0 }); G.root.career = c; G.linkCareer(); G.persist(); G.showTitle();
-      o.withCareer = door(); o.keys = document.getElementById('tKeys').textContent;
+      o.withCareer = door();
       NASDES.Hist.auto = mulberry32(1); G.titleEnter(); NASDES.Hist.auto = null; o.hub = !!G.hubOpen; o.card = !!document.querySelector('#hubBody .hstory');
       G.hideHub(); G.showTitle(); document.getElementById('tStory').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); o.list = !!G.careersOpen;
       return o;
     });
-    say('  ' + (lang === 1 ? 'FR' : 'EN') + ' · sans carrière : « ' + r.empty + ' » · avec : « ' + r.withCareer + ' » · ' + r.keys + ' · QG ' + (r.hub ? 'ouvert' : 'fermé') + (r.card ? ' avec la carte du récit' : '') + ' · porte → liste ' + (r.list ? 'oui' : 'non'));
+    say('  ' + (lang === 1 ? 'FR' : 'EN') + ' · sans carrière : « ' + r.empty + ' » · avec : « ' + r.withCareer + ' » · ' + 'QG ' + (r.hub ? 'ouvert' : 'fermé') + (r.card ? ' avec la carte du récit' : '') + ' · porte → liste ' + (r.list ? 'oui' : 'non'));
     if (r.hubDom) fail('hub Histoire encore dans la page');
-    if (!/^(CARRIÈRE|CAREER)/.test(r.empty)) fail('porte principale : ' + r.empty);
+    if (!/^(NOUVELLE CARRIÈRE|NEW CAREER)/.test(r.empty) || !/^(CONTINUER|CONTINUE)/.test(r.withCareer)) fail('porte principale : ' + r.empty + ' / ' + r.withCareer);
     if (!r.hub || !r.card) fail('Entrée ne reprend pas la carrière, ou carte du récit absente');
     if (!r.list) fail('la porte n\'ouvre pas la liste des carrières');
     if (errs.length) fail('erreurs de page ' + errs.slice(0, 2).join(' / '));

@@ -181,10 +181,21 @@ const Showroom = (() => {
     bandM.color.setHex(ti.body); bandM.emissive.setHex(ti.body).multiplyScalar(0.18);
     drawSign(ti); drawTv(G, c, ti);
   }
+  /* course rapide : la catégorie choisie, à tes couleurs, ou à celles de l'écurie pour laquelle tu cours */
+  function quickInfo(G) {
+    const q = Save.quick.last, i = G.qTab === 'race' ? G.quickTeam() : -1, t = i >= 0 ? Meta.team(i) : null, ti = teamInfo(G, null);
+    ti.cat = CAT[q.cat] || CAT.stock;
+    if (t) { ti.team = t; ti.name = T(t.name); ti.body = t.body; ti.acc = Math.abs(lumN(t.body) - lumN(t.acc)) < 0.3 ? (lumN(t.body) > 0.45 ? 0x161b2e : 0xf2f4f7) : t.acc; }
+    return ti;
+  }
+  function quickCar(G, ti) { build1(G, 'q|', (DISC[ti.cat.disc] || DISC.stock).body || 'stock', G.root.meta.paint.num, ti); }
   /* la voiture de la carrière en cours (sa catégorie, son numéro, les couleurs de l'écurie sous contrat) ; elle remplace la copie de la voiture de course */
   function careerCar(G, c, ti) {
-    const kind = (DISC[(CAT[c.cat] || CAT.stock).disc] || DISC.stock).body || 'stock', num = c.driver && c.driver.num != null ? c.driver.num : 24, lv = G.playerLivery ? G.playerLivery() : null;
-    const s = 'c|' + c.id + '|' + kind + '|' + num + '|' + ti.body + '|' + ti.acc + '|' + JSON.stringify(lv);
+    const kind = (DISC[(CAT[c.cat] || CAT.stock).disc] || DISC.stock).body || 'stock', num = c.driver && c.driver.num != null ? c.driver.num : 24;
+    build1(G, 'c|' + c.id, kind, num, ti);
+  }
+  function build1(G, tag, kind, num, ti) {
+    const lv = G.playerLivery ? G.playerLivery() : null, s = tag + '|' + kind + '|' + num + '|' + ti.body + '|' + ti.acc + '|' + JSON.stringify(lv);
     if (car && s === sig) return;
     drop(); sig = s;
     prev = new Car({ num, color: ti.body, accent: ti.acc }); rebuildCar(prev, kind, lv); prev.brakeMesh.visible = false;
@@ -200,11 +211,11 @@ const Showroom = (() => {
     const box = new THREE.Box3().setFromObject(car), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
     car.position.set(-c.x, -box.min.y + 0.02, -c.z); car.userData.L = Math.max(2.5, sz.length()); car.userData.size = sz;
   }
-  /* trois mécaniciens aux couleurs de l'écurie : un à genoux à la roue avant, un avec sa tablette derrière la voiture, un à la servante */
+  /* trois mécaniciens aux couleurs de l'écurie : un à genoux à la roue avant (du côté opposé à la caméra : il cachait le numéro), un avec sa tablette derrière la voiture, un à la servante */
   function poseCrew(t, ti, reduce) {
     if (!crew) return;
     const S = car && car.userData.size, hw = S ? S.x / 2 : 1, hl = S ? S.z / 2 : 2.3, suit = ti.body, pants = 0x1b2130, cap = ti.acc, m = reduce ? 0 : 1, br = Math.sin(t * 1.3) * 0.02 * m;
-    crew.set(0, { x: hw + 0.55, z: hl * 0.6, yaw: -Math.PI / 2, hip: 0.5, lean: 0.3, lL: -1.45, lR: 0.15, kR: 1.55, aL: -1.15 + Math.sin(t * 3.1) * 0.14 * m, aR: -1.0 - Math.sin(t * 3.1 + 1) * 0.14 * m, suit, pants, helm: -1, capCol: cap, skin: 0xc99a74 });
+    crew.set(0, { x: -hw - 0.55, z: hl * 0.62, yaw: Math.PI / 2, hip: 0.5, lean: 0.3, lL: -1.45, lR: 0.15, kR: 1.55, aL: -1.15 + Math.sin(t * 3.1) * 0.14 * m, aR: -1.0 - Math.sin(t * 3.1 + 1) * 0.14 * m, suit, pants, helm: -1, capCol: cap, skin: 0xc99a74 });
     crew.set(1, { x: -hw - 0.85, z: -hl * 0.3, yaw: Math.PI / 2 + 0.35, lean: 0.06 + br, aL: -0.95, aR: -0.95, eL: 1.35, eR: 1.35, out: 0.12, look: 0.35 + Math.sin(t * 0.4) * 0.1 * m, suit, pants, helm: -1, capCol: cap, skin: 0xe8c4a0 });
     crew.set(2, { x: -5.75, z: -5.7, yaw: Math.PI + 0.2 * Math.sin(t * 0.25) * m, lean: 0.3 + br, aL: -0.75, aR: -0.6, suit, pants, helm: -1, capCol: cap, skin: 0x9b6b48 });
     crew.flush();
@@ -224,15 +235,16 @@ const Showroom = (() => {
     if (car.children[0]) car.children[0].rotation.set(0, 0, 0);
     place();
   }
+  const qside = (w) => { const e = document.querySelector('#quick.stage .qside'); return e ? e.offsetWidth / Math.max(1, innerWidth) * w : 0; };
   /* dessine le garage à la place de la scène de course ; vrai si dessiné */
   function render(G) {
-    if (!(G.titleOpen || Garage.on(G)) || !G.renderer) return false;          // R11 : aussi derrière le garage (panneau Personnaliser)
+    const qk = G.quickOpen && !Garage.on(G); if (!(G.titleOpen || qk || Garage.on(G)) || !G.renderer) return false;          // R11 : aussi derrière le garage (panneau Personnaliser) ; et derrière la course rapide
     if (!sc) build();
     const R = G.renderer, now = performance.now(), dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
     const reduce = G.profile && G.profile.opt && G.profile.opt.motion;
     /* à l'accueil : la voiture de la dernière carrière ; au garage (Personnaliser) : la voiture qu'on modifie */
-    const cr = Garage.on(G) ? null : latest(), ti = teamInfo(G, cr);
-    if (cr) careerCar(G, cr, ti); else syncCar(G);
+    const cr = Garage.on(G) || qk ? null : latest(), ti = qk ? quickInfo(G) : teamInfo(G, cr);
+    if (qk) quickCar(G, ti); else if (cr) careerCar(G, cr, ti); else syncCar(G);
     const q = Save.quick && Save.quick.last;
     setTier(Garage.on(G) ? 'shop' : tierOf(cr ? ti.cat : q && CAT[q.cat]), ti);
     dress(G, cr, ti); poseCrew(now / 1000, ti, reduce);
@@ -241,8 +253,9 @@ const Showroom = (() => {
     const size = R.getSize(new THREE.Vector2()), asp = size.x / Math.max(1, size.y), wide = asp >= 1.2;
     if (Garage.on(G)) Garage.camera(cam, L, size, dt, reduce); else {
     cam.aspect = asp; cam.position.set(Math.sin(a) * r, 1.6 + L * 0.2, Math.cos(a) * r);
-    cam.lookAt(0, 0.7, 0); cam.fov = wide ? 32 : 46;
-    if (wide) cam.setViewOffset(size.x, size.y, -size.x * 0.16, size.y * 0.1, size.x, size.y); else cam.clearViewOffset();          // la voiture à droite, au-dessus des tuiles
+    cam.lookAt(0, 0.7, 0); cam.fov = wide ? 32 : qk ? 60 : 46;
+    const px = qk && wide ? qside(size.x) / 2 : 0;          // course rapide : au milieu de la place laissée par le panneau de droite
+    cam.setViewOffset(size.x, size.y, px, size.y * (wide ? 0.07 : qk ? 0.235 : 0.04), size.x, size.y);          // un peu au-dessus du milieu : la barre et les boutons sont en bas
     cam.updateProjectionMatrix(); }
     const sh = R.shadowMap.enabled; R.shadowMap.enabled = false; R.setRenderTarget(null); R.render(sc, cam); R.shadowMap.enabled = sh;
     return true;

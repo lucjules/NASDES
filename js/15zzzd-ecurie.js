@@ -189,12 +189,7 @@
     /* course isolée dans la deuxième voiture : une course rapide déjà réglée (catégorie, circuit de la manche, ton écurie, voiture n° 2) */
     bossRide(cr) {
       const q = quickCfg(), v = this.venue || Career.venue(cr); q.cat = cr.cat; q.tm = cr.boss.t + 1; q.seat = 2; q.same = 0; q.skill = cr.skill; if (v && DISC[CAT[cr.cat].disc].tracks.includes(v.track)) q.track = v.track;
-      this.persist(); this.hideHub(); this.showQuick('race'); this.qStep = 3; this.renderQuick(); { const e = document.querySelector('.qseat'); if (e) e.scrollIntoView({ block: 'center' }); } this.toast(T('Deuxième voiture de {t} : choisis la durée, puis DÉPART', { t: cr.boss.name }), 3200);
-    },
-    /* fiche de départ d'une course rapide : ta livrée, ou la voiture de l'écurie choisie */
-    quickArt() {
-      const i = this.qTab === 'race' || !this.qTab ? this.quickTeam() : -1, n = this.root.meta.paint.num; if (i < 0) return carArt(this) + '<span>' + T('Ta livrée · #{n}', { n }) + '</span>';
-      const t = Meta.team(i), p = Ecuries.pair(t); return flag(p[0], p[1]) + '<span>' + escH(T(t.name)) + ' · #' + n + '</span>';
+      this.persist(); this.hideHub(); this.showQuick('race'); this.quickAct('view:opt'); { const e = document.querySelector('.qseat'); if (e) e.scrollIntoView({ block: 'center' }); } this.toast(T('Deuxième voiture de {t} : choisis la durée, puis DÉPART', { t: cr.boss.name }), 3200);
     },
     openTeamEd(then) {
       const cr = this.root.career; if (cr && cr.started && !Patron.on(cr) && TEAMS[cr.team] && !this.teSeen) this.teSel = cr.team; this.teSeen = true;
