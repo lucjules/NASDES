@@ -43,7 +43,8 @@ const G = {
     { n: 'temps-forts', c: H + 'temps-forts.js --shots=%c', t: 700 },
     { n: 'tele', c: H + 'tele.js --shots=%c', t: 700 },
     { n: 'podium', c: H + 'podium.js --shots=%c', t: 1200, seul: 1 },
-    { n: 'son', c: A + 'son.js', t: 300, seul: 1 }
+    { n: 'son', c: A + 'son.js', t: 300, seul: 1 },
+    { n: 'musique', c: A + 'musique.js', t: 300 }
   ],
   affichage: [
     { n: 'standings', c: H + 'standings.js --out=%c', t: 500 },
@@ -119,7 +120,7 @@ const DUREE = {
   'temps-forts': 555, podium: 550, direction: 500, 'anti-triche': 460, intersaison: 450, recit: 435, 'contexte-1': 420, 'contexte-2': 420, 'contexte-3': 420,
   silhouettes: 355, 'en-ligne': 345, determinism: 275, chevauchements: 220, synchro: 210, standings: 200, histoire: 185, ecuries: 180, flashback: 175, garage: 175,
   fiches: 160, coach: 400, confort: 250, voix: 120, categories: 150, 'secteurs-drs': 140, 'weekend-simule': 135, 'project-check': 130, reprise: 120, attaque: 240, achats: 110, nav: 100, sauvegarde: 95, 'menu-carriere': 80, trophees: 80, 'patron-ui': 80,
-  ecurie: 70, son: 70, reflets: 2220, 'courses-longues': 1440, 'chevauchements-tout': 1190, 'ui-fr-1': 630, 'ui-fr-2': 630, 'ui-fr-3': 630,
+  ecurie: 70, son: 70, musique: 40, reflets: 2220, 'courses-longues': 1440, 'chevauchements-tout': 1190, 'ui-fr-1': 630, 'ui-fr-2': 630, 'ui-fr-3': 630,
   'anti-triche-ia': 600, memoire: 550, 'contexte-max': 355, niveaux: 430, depart: 70, 'save-migration': 55, reglages: 40, developpement: 15, statique: 1
 };
 /* --tranche=3/18 : la troisième de 18 parts de durées voisines (le plus long d'abord, à la machine la moins chargée). Deux bancs tournent ensemble
@@ -148,6 +149,7 @@ const TABLE = [
   [/06-fx|terre/, ['effets', 'determinism', 'flashback']],
   [/sound|audio|moteurs/, ['son']],
   [/14d-voix|audio2|15zzd-radio|10-ai|13b-meta|^voix|tools.voix/, ['voix']],
+  [/audio2|musique/, ['musique']],
   [/weekend|qualif|modes|quick|duo/, ['weekend', 'qualifs']],
   [/coach|15u-ui3/, ['coach', 'flashback']],
   [/phys|bodies|catcareer|audio2|radio|mfd|classement|strategie|circuits/, ['categories']],

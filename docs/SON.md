@@ -1,6 +1,6 @@
-# Le son : moteurs et pneus (refonte, lot 3)
+# Le son : moteurs, pneus et musique (refonte, lot 3)
 
-Demande : « Moteurs à revoir, pneus à revoir » (questionnaire du 23 décembre). Tout reste calculé par le jeu, sans aucun fichier son.
+Demande : « Moteurs à revoir, pneus à revoir, musique à revoir » (questionnaire du 23 décembre). Tout reste calculé par le jeu, sans aucun fichier son.
 
 ## Ce qui n'allait pas
 
@@ -46,3 +46,25 @@ Banc : `node tools/audit/son.js` (`--wav=dossier` écrit des fichiers à écoute
 se règle au banc, pour que toutes les catégories soient au même niveau.
 
 Limite : ces mesures ne remplacent pas l'oreille. Un moteur qui sonne faux se corrige avec `res`, `tube`, `grain` et `fall`.
+
+# La musique
+
+## Ce qui n'allait pas
+
+- Des bips de synthétiseur bruts : la « guitare » et le « banjo » étaient de simples ondes, sans corde ni ampli.
+- Pas de vraie mélodie : des notes tirées au hasard dans la gamme.
+- Une chanson empilait des couches, sans couplet ni refrain. Tout était au centre, sans salle autour, et jouait comme une machine.
+
+## Ce qui a changé (`js/14d-musique.js`)
+
+- **De vrais instruments** calculés par le jeu : basse et guitares à cordes pincées, guitare saturée dans son ampli, banjo, piano électrique,
+  cuivres, violon, nappes, batterie complète.
+- **Des chansons construites** : intro, couplet, refrain, couplet, pont, refrain, fin (40 mesures, une à deux minutes).
+- **Une mélodie par chanson**, avec un motif qui revient et retombe sur la bonne note.
+- **Un vrai mixage** : stéréo, réverbération, refrain plus fort, roulements de batterie, petites irrégularités de jeu.
+- Les six stations, leurs titres et les réglages ne changent pas. Le niveau est le même pour toutes (environ 6 dB d'écart avant).
+
+Les instruments se calculent un par image avant la première mesure ; ceux de la chanson suivante se préparent pendant la précédente.
+La musique coûte environ 5 à 7 % d'un cœur (0,3 à 0,5 % avant).
+
+Banc : `node tools/audit/musique.js` (`--wav=dossier` écrit les six chansons à écouter).
