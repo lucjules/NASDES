@@ -274,8 +274,8 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
       const cap = $('lightsCap'), tx = T(real ? 'Attends l\'extinction des feux · frein + gaz : tu gardes les tours, lâche le frein au départ' : 'Accélère à l\'extinction des feux');
       if (cap && cap._t !== tx) { cap._t = tx; cap.textContent = tx; }
       if (this._lightN !== n) { this._lightN = n; if (n > 0) Sound.beep(440, 0.12, 0.22); }
-    } else if (R.state === 'green' && standing && this.time - R.greenTime < 0.7) StartLights.set(0, '');          // feux éteints : c'est parti
-    else if (R.state === 'green' && !standing && this.startMode !== 'grid' && this.startMode !== 'flag' && !R.rolling && this.time - R.greenTime < 3) StartLights.set(5, 'green');          // départ lancé : feux verts au drapeau vert
+    } else if (R.state === 'green' && standing && this.time - R.greenTime < 0.7) { StartLights.set(0, ''); this.setBanner('', ''); }          // feux éteints : c'est parti
+    else if (R.state === 'green' && !standing && this.startMode !== 'grid' && this.startMode !== 'flag' && !R.rolling && this.time - R.greenTime < 3) { StartLights.set(5, 'green'); this.setBanner('', ''); }          // départ lancé : feux verts au drapeau vert
     else StartLights.set(0, '', true);
     if (R.state === 'countdown' && this.startMode === 'flag') {          // le starter lève le drapeau… et l'abaisse quand il veut
       this.setBanner(T('DRAPEAU LEVÉ…'), 'yel'); if (this._lightN !== 9) { this._lightN = 9; Sound.beep(440, 0.12, 0.22); }

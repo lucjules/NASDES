@@ -6,7 +6,7 @@ let last = performance.now(), running = true;
 function frame(now) {
   if (!running || !gameReady) return;
   requestAnimationFrame(frame);
-  const cap = Game.frameCap(); if (cap && now - last < 1000 / cap - 3) return;          // limite d'images/s (réglage, économie de batterie)
+  if (!Pace.go(now, last, Game.frameCap())) return;          // limite d'images/s (réglage, économie de batterie) : 15m-perf.js
   const raw = Math.min((now - last) / 1000, 0.25); last = now;
   try {
     if ((!Game.paused || Game.runPaused) && raw > 1e-4) Game.update(Math.min(raw, 0.05));          // runPaused : course en ligne, la course continue pendant la pause (15zzv-salon.js)

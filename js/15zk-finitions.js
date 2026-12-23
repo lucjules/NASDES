@@ -43,10 +43,21 @@ const Loader = (() => {
     el.classList.add('on'); busy = true; clearTimeout(safety); safety = setTimeout(() => hide(G), 6000);
   }
   function hide(G) { if (el) el.classList.remove('on'); busy = false; armed = false; hold = 0; if (G) G._loadHold = false; clearTimeout(safety); }
+  /* programmes et textures de toute la scène, même de ce qui est encore caché (mécaniciens, pluie, effets). En Hyper et dans le
+     rétroviseur, la scène est dessinée dans une image de travail : la carte graphique y a besoin d'autres programmes que pour l'écran
+     (avant : préparés seulement pour l'écran, donc refaits en pleine course) */
+  let tgt = null;
+  function prepare(G) {
+    const R = G.renderer, post = Post.wanted(G), was = R.getRenderTarget();
+    if (!post) R.compile(G.scene, G.camera);
+    if (post || G.profile.opt.mirror !== 2) { tgt = tgt || new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); R.setRenderTarget(tgt); try { R.compile(G.scene, G.camera); } finally { R.setRenderTarget(was); } }
+    const seen = new Set();
+    G.scene.traverse((o) => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'alphaMap', 'emissiveMap', 'normalMap']) { const t = m[k]; if (t && t.isTexture && t.image && !t.isRenderTargetTexture && !seen.has(t)) { seen.add(t); R.initTexture(t); } } });
+  }
   /* après la construction : on prépare les effets (compilation) derrière l'écran, puis 3 images dessinées avant de le retirer */
   function after(G) {
     if (armed) return; armed = true; G._loadHold = true; hold = 3; if (el) fill(G, false);
-    requestAnimationFrame(() => { try { if (G.renderer && G.scene && G.camera) G.renderer.compile(G.scene, G.camera); if (G.podiumPrepAll) G.podiumPrepAll(); } catch (e) {} });          // R9 : la célébration d'arrivée aussi
+    requestAnimationFrame(() => { try { if (G.renderer && G.scene && G.camera) prepare(G); if (G.podiumPrepAll) G.podiumPrepAll(); } catch (e) {} try { warmDents(G.cars); } catch (e) { console.warn('bosses', e); } });          // R9 : la célébration d'arrivée aussi
   }
   /* exécute fn après avoir affiché l'écran (deux images : il est vraiment peint avant le gros calcul) */
   function run(G, fn) {
@@ -64,6 +75,10 @@ const Loader = (() => {
     const f = G[name]; if (typeof f !== 'function') continue;
     G[name] = function () { const a = arguments; if (Loader.input && !Loader.busy) { Loader.run(this, () => f.apply(this, a)); return; } return f.apply(this, a); };
   }
+  /* un lancement avec quelque chose à faire juste avant ou juste après : le tout derrière l'écran de chargement. Les boutons ci-dessus
+     attendent que l'écran soit peint : ce qui suivait leur appel passait donc avant eux (« Retour à l'éditeur » finissait à l'accueil ;
+     les coupes de la carrière prenaient la manche et le classement des coupes de l'écran Défis) */
+  G.loaded = function (fn) { if (Loader.input && !Loader.busy) Loader.run(this, fn); else fn(); };
   /* R8 : appelés au début et à la fin de Game.startRace (avant : surcouche) */
   G.loaderStart = function () { if (Loader.input && !Loader.busy) Loader.show(this, false); };          // autre chemin (Entrée ×2…) : l'écran couvre au moins la préparation des effets
   G.finStart = function () {

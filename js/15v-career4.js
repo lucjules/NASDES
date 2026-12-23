@@ -250,7 +250,7 @@ Object.assign(Game, {
   const ss0 = G.startSide; G.startSide = function (kind, id, track, disc) {
     if (kind !== 'par') return ss0.call(this, kind, id, track, disc);
     this.persist(); this.hideHub(); this.careerSide = { kind: 'par', id: 'cup', disc };
-    this.parSwap(true); this.startSpecial('cup', null, disc); this.parSwap(false);
+    this.loaded(() => { this.parSwap(true); this.startSpecial('cup', null, disc); this.parSwap(false); });
   };
   const ssp = G.settleSpecial; G.settleSpecial = function () {
     const par = this.careerSide && this.careerSide.kind === 'par'; if (par) this.parSwap(true);

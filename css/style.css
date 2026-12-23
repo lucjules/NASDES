@@ -95,6 +95,8 @@ body.debug #fps,body.showfps #fps{display:block}
 #banner{position:fixed;top:22%;left:0;right:0;text-align:center;font-weight:900;font-style:italic;font-size:clamp(54px,18vmin,150px);
   letter-spacing:.04em;pointer-events:none;text-shadow:0 4px 14px rgba(0,0,0,.6);opacity:0;transition:opacity .15s}
 #banner.on{opacity:1}
+#banner.long{left:20%;right:20%;top:20%;font-size:clamp(28px,7.5vmin,76px);line-height:1.05}          /* texte long : il recouvrait le classement, la vitesse et le chrono */
+@media (min-height:461px){#banner.on~#toast{top:48%}#banner.on.long~#toast{top:38%}}          /* le message passe sous le bandeau au lieu de s'écrire dessus */
 #banner.yel{color:#ffd23f}#banner.go{color:#38e07b}#banner.red{color:#ff5a5a}#banner.fin{color:#ffd23f}
 #banner.blue{color:#4da3ff}#banner.lights{font-style:normal;letter-spacing:.12em;font-size:clamp(40px,11vmin,96px)}          /* OVALIA 3 : drapeau bleu, feux de départ */
 #drsTag{position:fixed;left:50%;bottom:calc(118px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font:800 15px/1 'Barlow Condensed',sans-serif;letter-spacing:.08em;padding:5px 10px;border-radius:6px;background:rgba(11,16,32,.75);color:#7a8399;border:1px solid #25304f;pointer-events:none;z-index:5}
@@ -801,6 +803,11 @@ body.replay #pitPick,body.photo #pitPick{display:none}
 #feHud button{font:800 14px/1 'Barlow Condensed',sans-serif;letter-spacing:.06em;background:#4da3ff;color:#0b1020;border:0;border-radius:7px;padding:8px 10px;min-height:36px;cursor:pointer}
 #driftHud{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);font:800 italic 28px/1 'Barlow Condensed',sans-serif;color:#f15bb5;text-shadow:0 3px 10px rgba(0,0,0,.6);pointer-events:none;z-index:5}
 #driftHud.hot{color:#ffd23f}
+/* rétroviseur affiché (vue cockpit) : hybride, batterie, drift et feux de départ passent dessous (avant : par-dessus le miroir) */
+#mirror.on~#feHud,#mirror.on~#driftHud{top:calc(16px + min(34vw,340px)*.3 + env(safe-area-inset-top,0px))}
+#mirror.on~#lights{top:max(14%,calc(18px + min(34vw,340px)*.3 + env(safe-area-inset-top,0px)))}
+#mirror.on~#lights.on~#feHud,#mirror.on~#lights.on~#driftHud{visibility:hidden}
+#mirror.on~#banner{top:25%}
 body.replay #feHud,body.replay #driftHud,body.photo #feHud,body.photo #driftHud{display:none}
 .qcat.funbtn{border-style:dashed}
 .fundrawer{position:fixed;top:0;right:0;bottom:0;width:min(360px,88vw);background:#0f152a;border-left:1px solid #25304f;box-shadow:-12px 0 30px rgba(0,0,0,.45);padding:calc(18px + env(safe-area-inset-top,0px)) 16px 16px;display:flex;flex-direction:column;gap:10px;transform:translateX(105%);visibility:hidden;transition:transform .25s ease,visibility 0s .25s;z-index:40;overflow-y:auto}      /* fermé : hors de l'écran ET inaccessible au clavier / lecteur d'écran */

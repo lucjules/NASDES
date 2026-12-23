@@ -121,12 +121,13 @@ const Modes = (() => {
     }
     const m = Modes.medal(this, sp, { rank, out, best: p.bestLap });
     if (m == null) return st.call(this);
-    if (sp.id === 'daily') { const D = meta.daily && meta.daily.d === sp.daily.date ? meta.daily : { d: sp.daily.date, best: 0, n: 0 }; D.best = Math.max(D.best, m); D.n++; meta.daily = D; }
-    else { const key = sp.id + ':' + sp.track; if (m > (meta.medals[key] || 0)) meta.medals[key] = m; }
+    let first = false;          // médaille meilleure qu'avant (avant : « nouveau record ! » à chaque essai, même sans médaille)
+    if (sp.id === 'daily') { const D = meta.daily && meta.daily.d === sp.daily.date ? meta.daily : { d: sp.daily.date, best: 0, n: 0 }; first = m > D.best; D.best = Math.max(D.best, m); D.n++; meta.daily = D; }
+    else { const key = sp.id + ':' + sp.track; first = m > (meta.medals[key] || 0); if (first) meta.medals[key] = m; }
     const lic = Modes.licence(meta);
     for (const [lv, id] of [[1, 'lic_c'], [2, 'lic_b'], [3, 'lic_a']]) if (lic >= lv && !meta.ach[id] && ACH.some((a) => a.id === id)) { meta.ach[id] = 1; this.toast(T('Trophée : {n}', { n: T(ACH.find((a) => a.id === id).name) }), 3200); }
     this.persist();
-    this.report = { special: { id: sp.id, medal: m, best: p.bestLap, first: true, rank, out, res: sp.res || null }, rank, out, retired: p.retired, payPos: 0, passes: this.passes, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: this.raceSpent, money: this.profile.money };
+    this.report = { special: { id: sp.id, medal: m, best: p.bestLap, first, rank, out, res: sp.res || null }, rank, out, retired: p.retired, payPos: 0, passes: this.passes, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: this.raceSpent, money: this.profile.money };
   };
 })();
 

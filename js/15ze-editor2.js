@@ -865,7 +865,7 @@ Object.assign(Game, {
   const pb = document.querySelector('#pause .pbtns');
   if (pb) {
     const bt = document.createElement('div'); bt.className = 'btn alt'; bt.id = 'btnPauseEd'; bt.setAttribute('role', 'button'); bt.style.display = 'none';
-    bt.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); const id = G.special && G.special.track; G.goHome(); if (id) G.showEditor(id); });
+    bt.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); const id = G.special && G.special.track; G.loaded(() => { G.goHome(); if (id) G.showEditor(id); }); });
     pb.insertBefore(bt, pb.children[1] || null);
   }
   const sp0 = G.setPause; G.setPause = function (p) { const bt = $('btnPauseEd'); if (bt) { bt.textContent = T('RETOUR À L\'ÉDITEUR'); bt.style.display = p && edTest() ? '' : 'none'; } return sp0.apply(this, arguments); };
