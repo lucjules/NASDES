@@ -170,18 +170,18 @@ const FX = (() => {
     smat.uniforms.uScale.value = pxHeight / (2 * Math.tan(camera.fov * Math.PI / 360));
   }
   function clearSmoke() { for (const s of SM) s.life = 0; load = 1; }
-  function clear() { for (let i = 0; i < N; i++) { P[i].life = 0; P[i].hold = false; P[i].push = 0; mesh.setMatrixAt(i, ZERO); } clearSmoke(); boxes = 0; mesh.instanceMatrix.needsUpdate = true; }
+  function clear() { for (let i = 0; i < N; i++) { P[i].life = 0; P[i].hold = false; P[i].push = 0; mesh.setMatrixAt(i, ZERO); } clearSmoke(); boxes = 0; di = 0; si = ND; mesh.instanceMatrix.needsUpdate = true; }
   function add(scene) { scene.add(mesh); scene.add(points); }
   /* audit 7 : débris restés sur la piste (pour les commissaires, 15z-incidents.js) et coup de balai vers le bord le plus proche */
   function litter() { const out = []; for (let i = 0; i < ND; i++) { const p = P[i]; if (p.life > 0 && p.hold) out.push(p); } return out; }
   function sweep(x, z, r, dt) {
-    let left = 0;
+    let left = 0;          // drnd : le temps du balayage décide de la fin du drapeau jaune, son hasard suit donc la graine de la course
     for (let i = 0; i < ND; i++) {
       const p = P[i]; if (p.life <= 0 || !p.hold || (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z) > r * r) continue;
-      Track.frame(p.s, _fp); const side = p.lat >= 0 ? 1 : -1, inW = (Track.innerAt ? Track.innerAt(p.s) : Track.infLat) - 0.6, edge = side > 0 ? Math.min(inW, Track.HW + 1.6 + rnd() * 1.2) : Math.max(Track.wallLat + 0.5, -(Track.HW + 1.2 + rnd() * 0.6)), d = edge - p.lat;
-      if (Math.abs(d) < 0.15 || (side > 0 ? p.lat > Track.HW + 1.2 : p.lat < -(Track.HW + 0.9))) { p.hold = false; p.life = 30 + rnd() * 20; continue; }          // au bord : il y reste un moment
+      Track.frame(p.s, _fp); const side = p.lat >= 0 ? 1 : -1, inW = (Track.innerAt ? Track.innerAt(p.s) : Track.infLat) - 0.6, edge = side > 0 ? Math.min(inW, Track.HW + 1.6 + drnd() * 1.2) : Math.max(Track.wallLat + 0.5, -(Track.HW + 1.2 + drnd() * 0.6)), d = edge - p.lat;
+      if (Math.abs(d) < 0.15 || (side > 0 ? p.lat > Track.HW + 1.2 : p.lat < -(Track.HW + 0.9))) { p.hold = false; p.life = 30 + drnd() * 20; continue; }          // au bord : il y reste un moment
       left++; if (p.push) continue;
-      const step = Math.sign(d) * Math.min(Math.abs(d), 0.8 + rnd() * 0.6);          // un coup de balai : 0,8 à 1,4 m vers le bord
+      const step = Math.sign(d) * Math.min(Math.abs(d), 0.8 + drnd() * 0.6);          // un coup de balai : 0,8 à 1,4 m vers le bord
       p.pvx = _fp.lx * step; p.pvz = _fp.lz * step; p.push = 1; p.zone = p.zone || -2;
     }
     return left;
