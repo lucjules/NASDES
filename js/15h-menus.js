@@ -122,12 +122,13 @@ Object.assign(Game, {
     for (const e of b.children) { e.classList.toggle('on', e.id === on); if (e.id === on) e.setAttribute('aria-current', 'page'); else e.removeAttribute('aria-current'); }
   },
   menuGo(id) {
-    const quick = this.quickOpen;
+    const quick = this.quickOpen, hub = this.hubOpen;
     if (id === 'tSettings') { this.showSettings(); return; }
-    if (id === 'tGar') { if (quick) this.quickAct('paint'); else this.openPanel('paint'); return; }
+    if (id === 'tGar') { if (quick) this.quickAct('paint'); else if (hub) this.hubAct('paint'); else this.openPanel('paint'); return; }
+    if (id === 'tHome' && hub) { if (this.hubTab !== 'home') this.hubBack(); return; }
     if (id === 'tHome' && !quick) return;          // on y est déjà
     if (id === 'tQuick' && quick) { if (this.qTab === 'duo') { this.hub = null; this.showQuick('race'); } else if (this.qView) this.quickBack(); return; }
-    this.hub = null;
+    this.hub = null; if (hub) this.hideHub();
     if (id === 'tHome') { this.hideQuick(); this.showTitle(); }
     else if (id === 'tQuick') this.showQuick();
     else if (id === 'tEditor') this.showQuick('edit');
@@ -181,7 +182,7 @@ Object.assign(Game, {
     this.persist(); const c = Save.selectCareer(id); if (!c) { this.showCareers(); return; }
     this.linkCareer(); this.hideCareers(); this.hideTitle();
     if (c.driver && c.driver.num != null) { this.root.meta.paint.num = c.driver.num; this.applyPaint && this.applyPaint(); }
-    this.gridMode = null; this.enterHub();
+    this.gridMode = null; this.hubTab = 'home'; this.enterHub();
   },
   /* ---------- réglages ---------- */
   renderSettings() {

@@ -42,7 +42,7 @@ const mk = (tag) => { const L2 = (out[tag] = []); return (c, m) => { L2.push((c 
     await tap('[data-nc="bcpt:2"]'); await tap('#ncGo'); await page.waitForTimeout(400); await o.story();
     const c = await ev(() => { const c = NASDES.Game.career; return { on: Patron.on(c), n: c.boss.name, t: TEAMS[c.boss.t].name, col: c.boss.col, c2: c.boss.c2, cpt: c.boss.cpt, m: c.money, w: Patron.W(c), sal: c.salary, tr: c.tr[c.boss.t] <= Math.min(...c.tr) }; });
     ok(c.on && c.n === 'Écurie Tempête' && c.t === c.n && c.col === 0x103a6b && c.c2 === 0xffd23f && c.cpt === 2 && c.sal === 0 && c.tr, 'création : nom, couleurs, concept, dernière force du plateau, pas de salaire (' + JSON.stringify(c) + ')');
-    await tap('[data-bs="tab"]'); ok(await has('[data-bs^="ord:"]') && !await has('[data-bs="sell"]'), 'onglet Écurie : les cartes sont là, la vente attend une saison complète');
+    await tap('.hmenu [data-ht="team"]'); ok(await has('[data-bs^="ord:"]') && !await has('[data-bs="sell"]'), 'onglet Écurie : les cartes sont là, la vente attend une saison complète');
     ok(!await ev(() => Patron.sell(NASDES.Game.career)), 'vendre dès la création : refusé (l\'argent de départ serait gratuit)');
     await tap('[data-bs^="part:"]'); await tap('[data-bs="rd:2"]'); await tap('[data-bs="ord:1"]');
     const m0 = await ev(() => NASDES.Game.career.boss.mate.n); if (await has('[data-bs^="hire:"]')) await tap('[data-bs^="hire:"]');
@@ -105,7 +105,7 @@ const mk = (tag) => { const L2 = (out[tag] = []); return (c, m) => { L2.push((c 
   const three = async () => {
     const ok = mk('3 · portrait et anglais'), o = await open(2, { width: 390, height: 844 }), { ev, tap, page } = o;
     await ev(() => NASDES.Game.showNewc()); await tap('[data-nc="role:boss"]'); await tap('#ncGo'); await page.waitForTimeout(300); await o.story(); const wide = [], chk = async (n) => { await page.waitForTimeout(60); const w = await ev(() => { const bad = [...document.querySelectorAll('.bscard,.bsc,.chip,.btn,.bst input,.tei')].filter((e) => e.offsetParent && (e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1)).map((e) => e.className + ' ' + e.textContent.slice(0, 24)); return bad; }); if (w.length) wide.push(n + ' : ' + w.slice(0, 3).join(' | ')); await o.shot('p-' + n); };
-    await tap('[data-bs="tab"]'); await tap('[data-bs="edit"]'); await chk('ecurie'); await tap('[data-bs="teamed"]'); await tap('[data-bs="tesel:5"]'); await chk('editeur'); await tap('#pnBack');
+    await tap('.hmenu [data-ht="team"]'); await tap('[data-bs="edit"]'); await chk('ecurie'); await tap('[data-bs="teamed"]'); await tap('[data-bs="tesel:5"]'); await chk('editeur'); await tap('#pnBack');
     await ev(() => { const G = NASDES.Game, cr = G.career; Qualy.solo = (g, c) => ({ t: 60 + c.id * 0.01 }); cr.coach.form = [1, 1, 1]; Weekend.simUpTo(G, Weekend.mainIdx(Weekend.prog(cr))); G.startRace(G.raceSeed()); G.race.state = 'menu'; G.wkSimRace(); });
     /* le podium s'ouvre à l'image suivante : on attend que le jeu l'ait décidé, pas un délai fixe (une image peut durer plus d'une seconde sur GitHub) */
     await page.waitForFunction(() => NASDES.Game._podDone);

@@ -101,12 +101,17 @@
     bossCards(cr, list, cls) { return list.map((k) => { const x = CARDS[k].call(this, cr); return x ? '<div class="' + (cls || 'hcard') + ' bscard"><h3>' + x[0] + '</h3>' + x[1] + '</div>' : ''; }).join(''); },
     /* QG : l'onglet Écurie, sur deux colonnes */
     bossHub(cr) { return '<div class="hcols"><div class="hcol">' + this.bossCards(cr, ['ident', 'budget', 'works', 'hist', 'sell']) + '</div><div class="hcol">' + this.bossCards(cr, ['mate', 'cands', 'parts', 'car', 'ride']) + '</div></div>'; },
-    /* QG, prochaine course : l'essentiel, et ce qui attend une décision */
-    bossNext(cr) {
-      const b = cr.boss, B = Patron.budget(cr), d = Patron.mate(cr), ct = Meta.teamStandings(cr).findIndex((r) => r.t === b.t) + 1, todo = [];
+    /* ce qui attend une décision du patron (ici et sous le bouton Écurie de l'écran principal) */
+    bossTodo(cr) {
+      const b = cr.boss, todo = [];
       if (b.part.length < Patron.slots(cr) && Patron.partOffers(cr).length) todo.push(T('un partenaire à signer'));
       if (Patron.canHire(cr)) todo.push(T('le recrutement est ouvert'));
       if (Patron.canCpt(cr) && Concept.on(catDisc(cr).id)) todo.push(T('le concept de la voiture à choisir'));
+      return todo;
+    },
+    /* QG, prochaine course : l'essentiel, et ce qui attend une décision */
+    bossNext(cr) {
+      const b = cr.boss, B = Patron.budget(cr), d = Patron.mate(cr), ct = Meta.teamStandings(cr).findIndex((r) => r.t === b.t) + 1, todo = this.bossTodo(cr);
       return '<div class="hcard bscard"><h3>' + T('TON ÉCURIE') + '</h3><div class="bsid">' + flag(b.col, b.c2) + '<div><b style="color:' + Ecuries.uiCol(b.col) + '">' + escH(b.name) + '</b><small>' + (cr.round > 0 && ct ? T('{r} chez les constructeurs', { r: ord(ct) }) : T('Pilote-patron')) + '</small></div></div>' +
         row(T('Coéquipier'), d ? escH(d.name) + ' · ' + stars(d.skill) : '—') + row(T('Avant les primes de course'), signed(B.fixed - B.spend), B.fixed >= B.spend ? 'ok' : 'no') +
         (todo.length ? note('<b>' + T('À décider :') + '</b> ' + todo.join(' · ')) : '') + chips([chip('tab', T('Diriger l\'écurie ▸'), true)]) + '</div>';

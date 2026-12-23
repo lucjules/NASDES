@@ -118,11 +118,11 @@ const Game = {
     $('quick').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-q]') : null; if (!c) return; e.preventDefault(); this.quickAct(c.dataset.q, c); });
     $('quick').addEventListener('input', (e) => { if (e.target.id !== 'qkSkill') return; const q = Save.quick.last; q.skill = +e.target.value; const v = $('qkSkillV'); if (v) v.textContent = q.skill + ' · ' + skillName(q.skill); });
     $('quick').addEventListener('change', (e) => { if (e.target.id === 'qkSkill') { this.persist(); this.quickLevel(); } });
-    tap('hubGo', () => this.beginRace()); tap('hubGarage', () => { this.hideHub(); this.showGarage(); }); tap('hubMenu', () => { this.hideHub(); this.showTitle(); });
+    tap('hubGo', () => this.beginRace()); tap('hubGarage', () => { this.hideHub(); this.showGarage(); }); tap('hubMenu', () => this.hubBack());
     tap('ncGo', () => this.startNewCareer());
     $('newc').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-nc]') : null; if (!c) return; e.preventDefault(); this.newcAct(c.dataset.nc); });
     $('newc').addEventListener('input', (e) => { if (e.target.id !== 'ncSkill') return; this.nc.skill = +e.target.value; const v = $('ncSkillV'); if (v) v.textContent = this.nc.skill + ' · ' + skillName(this.nc.skill); });
-    $('hub').addEventListener('pointerdown', (e) => { const t = e.target.closest ? e.target.closest('[data-ht],[data-hs],[data-hx],[data-pn]') : null; if (!t) return; e.preventDefault(); if (t.dataset.ht) { this.hubTab = t.dataset.ht; this.renderHub(); $('hubBody').scrollTop = 0; } else if (t.dataset.hs) { const [a, b] = t.dataset.hs.split(':'); this.hubSubTab[a] = b; this.renderHub(); $('hubBody').scrollTop = 0; } else if (t.dataset.hx) this.hubAct(t.dataset.hx, t); else this.panelAct(t.dataset.pn); });
+    $('hub').addEventListener('pointerdown', (e) => { const t = e.target.closest ? e.target.closest('[data-ht],[data-hs],[data-hx],[data-pn]') : null; if (!t) return; e.preventDefault(); if (t.dataset.ht) this.hubGo(t.dataset.ht); else if (t.dataset.hs) { const [a, b] = t.dataset.hs.split(':'); this.hubSubTab[a] = b; this.renderHub(); $('hubBody').scrollTop = 0; } else if (t.dataset.hx) this.hubAct(t.dataset.hx, t); else this.panelAct(t.dataset.pn); });
     $('hub').addEventListener('input', (e) => { if (e.target.id !== 'hubSkill') return; this.career.skill = +e.target.value; const v = $('hubSkillV'); if (v) v.textContent = this.career.skill + ' · ' + skillName(this.career.skill); });
     $('hub').addEventListener('change', (e) => { if (e.target.id === 'hubSkill') { this.applyOptions(); this.persist(); } }); tap('ncBack', () => { this.hideNewc(); this.showCareers(); });
     tap('seGo', () => this.seasonNext());          // audit 8 (lot J) : écran suivant de l'intersaison
@@ -1159,7 +1159,7 @@ const Game = {
     const cr = this.career;
     if (cr.summary) { this.showSeason(); return; }
     this.startRace(this.raceSeed()); this.race.state = 'menu';
-    this.renderHub(); this.hubOpen = true; $('hub').classList.add('on'); this.syncMenu();
+    this.renderHub(); this.hubOpen = true; this.menuBar('hub', 'tHome'); $('hub').classList.add('on'); this.syncMenu();
     this.storyChain({}, () => this.recitHub());                           // prologue, rival, choix de sponsor... puis les scènes du récit (R6)
   },
   hideHub() { this.hubOpen = false; $('hub').classList.remove('on'); this.syncMenu(); },

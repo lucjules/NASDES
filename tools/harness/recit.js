@@ -149,7 +149,7 @@ async function partD(br) {
       const o = { hubDom: !!document.getElementById('storyHub'), empty: door() };
       const c = Career.start(1, 55, { cat: 'kart', skill: 50, seasonLen: 0, raceLen: 0 }); G.root.career = c; G.linkCareer(); G.persist(); G.showTitle();
       o.withCareer = door();
-      NASDES.Hist.auto = mulberry32(1); G.titleEnter(); NASDES.Hist.auto = null; o.hub = !!G.hubOpen; o.card = !!document.querySelector('#hubBody .hstory');
+      NASDES.Hist.auto = mulberry32(1); G.titleEnter(); NASDES.Hist.auto = null; o.hub = !!G.hubOpen && G.hubTab === 'home'; G.hubGo('next'); o.card = !!document.querySelector('#hubBody .hstory');
       G.hideHub(); G.showTitle(); document.getElementById('tStory').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); o.list = !!G.careersOpen;
       return o;
     });
