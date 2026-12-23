@@ -362,6 +362,9 @@ const Game = {
     clearTimeout(this._tt); this._tt = setTimeout(() => t.classList.remove('on'), ms || 1400);
   },
 
+  /* message de détail (les autres pilotes, ce qui se lit déjà ailleurs à l'écran) : seulement avec « Messages en course : Tous » */
+  detail(msg, ms) { if (this.profile.opt.msgs) this.toast(msg, ms); },
+
   /* classement : les arrivés par ordre d'arrivée, puis les autres par distance parcourue */
   updateRanking() {
     const o = this.order; o.length = 0;
@@ -491,7 +494,7 @@ const Game = {
     if (car === p) {
       ChaseCam.shake = Math.min(1.3, ChaseCam.shake + spd * 0.045); Sound.thud(spd); if (spd > 5) Sfx.crunch(spd);
       if (this.rumble) this.rumble('hit', clamp(spd / 25, 0.2, 1), Math.round(clamp(30 + spd * 6, 30, 220)));          // vibrations par type (15u-ui3.js)
-      if (spd > 8) this.toast(done >= 25 ? 'GROS CHOC !' : 'CHOC !', 800);
+      if (spd > 8) this.detail(done >= 25 ? 'GROS CHOC !' : 'CHOC !', 800);
     } else if (Math.hypot(car.x - p.x, car.z - p.z) < 40) { ChaseCam.shake = Math.min(1.3, ChaseCam.shake + Math.min(0.4, spd * 0.01)); Sound.thud(spd * 0.5); }
     if (car.out && !wasOut) this.carOut(car);
   },
@@ -560,7 +563,7 @@ const Game = {
   carOut(car) {                // dégâts à 100 % : le moteur lâche, la voiture est hors course
     if (this.race.state === 'qualy' && car !== this.player) { this.toast(T('#{n} {name} : voiture hors d\'usage', { n: car.num, name: car.name }), 1800); return; }          // audit 8 (lot A4) : une IA accidentée en qualifications rentre (js/15zzy-qualifs.js), sans compter pour la course
     this.stats.outs++;
-    if (car !== this.player) this.toast(T('#{n} {name} : voiture hors d\'usage', { n: car.num, name: car.name }), 1800);
+    if (car !== this.player) this.detail(T('#{n} {name} : voiture hors d\'usage', { n: car.num, name: car.name }), 1800);
     else this.toast('VOITURE HORS D\'USAGE', 2500);
     Moments.crash(this, car, 'out'); this.incident(car, 'out');
   },
@@ -581,7 +584,7 @@ const Game = {
   tow(c) {                     // la dépanneuse évacue l'épave : abandon
     c.gone = true; c.out = true; c.group.visible = false; this.stats.tows++;
     for (let k = 0; k < 10; k++) FX.smoke(c.x + (Math.random() - 0.5) * 2, c.y + 0.6, c.z + (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, 1 + Math.random(), (Math.random() - 0.5) * 2, 1.1, 1.8, 0.5, 0.5, 0.5, 0.5);
-    if (c !== this.player) this.toast(T('Dépanneuse : #{n} {name} abandonne', { n: c.num, name: c.name }), 1800);
+    if (c !== this.player) this.detail(T('Dépanneuse : #{n} {name} abandonne', { n: c.num, name: c.name }), 1800);
   },
   updateCaution(dt) {
     const R = this.race, HWa = Track.apronLat;
@@ -717,7 +720,7 @@ const Game = {
     const twoT = !isP && this.twoTyres(c), tw = c.tire;
     c.resetDamage(); c.tire = twoT ? tw * 0.5 : 0; c.comp = isP ? pl.comp : c._humanCtrl ? (Weather.wet > 0.3 ? 3 : c.comp === 3 && Weather.wet < 0.12 ? 1 : c.comp) : this.aiComp(); c.tt = COMP[c.comp].topt - 22; c.fuel = Math.min(FUEL.tank, c.fuel + add); c.fuelAtLap = c.fuel;          // joueur 2 à 4 (écran partagé) : sa gomme, ou celle qu'il faut selon la pluie
     if (isP && c.S) { c.S.df = clamp(c.S.df + pl.df, -5, 5); c.S.press = clamp(c.S.press + pl.press, -5, 5); pl.df = pl.press = 0; }       // réglages ajustés pendant l'arrêt
-    if (c === this.player) { const paid = this.spend(cost); this.toast(paid > 0 ? T('Réparation terminée · −{m}', { m: fmtMoney(paid) }) : T('Réparation terminée'), 2400); }
+    if (c === this.player) { const paid = this.spend(cost); this.detail(paid > 0 ? T('Réparation terminée · −{m}', { m: fmtMoney(paid) }) : T('Réparation terminée'), 2400); }
   },
   updatePits(dt) {
     const R = this.race, PT = CFG.pit;
@@ -747,7 +750,7 @@ const Game = {
           if (p.jamT > 12) { c.lastPitLap = c.lapNo; this.leavePit(c, false); continue; }
           if (!p.pass && ((spd < 0.8 && Math.abs(c.pj.lat - PT.stallLat) < 3.5 && d < 3 && d > -4) || p.waitT > 3)) {          // audit 8 (lot E) : jamais pendant un passage par les stands (retenue dans la voie à hauteur de sa boîte, la voiture était servie : banc penal.js, C1)
             p.stage = 'service'; p.t = 0; p.fuelAdd = p.sg ? 0 : this.fuelAdd(c); p.dur = p.sg ? Rules.SG_STOP : this.serviceTime(c);
-            if (c === this.player) { if (p.sg) this.toast(T('Stop-and-go : {s} s sans intervention', { s: Rules.SG_STOP }), 1800); else { this.toast(T(c.dmg > 3 ? 'Réparation : {s} s' : 'Arrêt : {s} s', { s: Math.round(p.dur) }), 1500); PitGame.start(this); } }          // audit 7 : « Réparation » s'affichait même sans aucun dégât
+            if (c === this.player) { if (p.sg) this.toast(T('Stop-and-go : {s} s sans intervention', { s: Rules.SG_STOP }), 1800); else { this.detail(T(c.dmg > 3 ? 'Réparation : {s} s' : 'Arrêt : {s} s', { s: Math.round(p.dur) }), 1500); PitGame.start(this); } }          // audit 7 : « Réparation » s'affichait même sans aucun dégât
           } else if (ss > p.sStall + 25) p.stage = 'out';                       // boîte manquée : on repart sans service
         } else if (p.stage === 'service') {
           p.t += dt; const wait = p.sg ? Infinity : p.penS || 0;          // pénalité en secondes, stop-and-go : l'équipe attend à côté de la voiture
@@ -873,7 +876,7 @@ const Game = {
   liveEarned() { let t = this.passPay(); for (const o of this.sponsors) if (o.done && o.kind === 'live') t += o.reward; return t; },
   completeObj(o) {
     if (o.done) return; o.done = true;
-    this.toast(T('{b} : objectif atteint ! +{m}', { b: o.brand, m: fmtMoney(o.reward) }), 2600); this.cashPop('+' + fmtMoney(o.reward) + ' · ' + o.brand);
+    this.toast(T('{b} : objectif atteint ! +{m}', { b: o.brand, m: fmtMoney(o.reward) }), 2600); Sound.chime();
   },
   /* un dépassement = une voiture qui passe de devant à derrière, sur la piste, à moins de 40 m, valide et pas déjà comptée depuis 20 s */
   detectPasses() {
@@ -885,7 +888,7 @@ const Game = {
       const o = this.cars[id];
       if (o && !o.gone && !o.out && !o.finished && !o.pit && !p.pit && Math.abs(o.dist - p.dist) < 40 && this.time - (this.passCool[id] || -99) > 20) {
         this.passCool[id] = this.time; this.passes++;
-        if (this.passes <= CFG.eco.passCap && this.mode === 'career') this.cashPop('+' + fmtMoney(Math.round(this.passBonus())) + ' ' + T('dépassement'));      // la prime de dépassement n'existe qu'en carrière
+        if (this.profile.opt.msgs && this.passes <= CFG.eco.passCap && this.mode === 'career') this.cashPop('+' + fmtMoney(Math.round(this.passBonus())) + ' ' + T('dépassement'));      // la prime de dépassement n'existe qu'en carrière
       }
     }
     this.ahead = cur;
@@ -1012,7 +1015,7 @@ const Game = {
     Ach.count(meta, rep, p);
     const x = { rep, dmg: p.dmg, start: this.startRank || 99, wet: this.maxWet || 0, sky: this.venue ? this.venue.sky : 'day', sim: !!Phys.sim, promoLevel: career ? cr.div : 0,
       champion: !!(cs && cs.summary && cs.summary.rank === 1), seasonsDone: career ? cr.hist.length : 0, teamChange: false, maxed: Meta.upgradesMaxed(this.profile.up), gold: false };
-    for (const a of Ach.check(meta, x)) { this.toast(T('Trophée : {n}', { n: T(a.name) }), 3600); this.cashPop('🏆 ' + T(a.name)); }
+    for (const a of Ach.check(meta, x)) { this.toast(T('Trophée : {n}', { n: T(a.name) }), 3600); Sound.chime(); }
   },
   /* ---------- menus : titre, réglages, calibrage, aide, pause ---------- */
   overlayOpen() { return this.panelOpen || this.storyOpen || this.setupOpen || this.titleOpen || this.garageOpen || this.settingsOpen || this.howOpen || this.hubOpen || this.newcOpen || this.seasonOpen || this.calibOpen || this.careersOpen || this.quickOpen; },
@@ -1228,7 +1231,7 @@ const Game = {
     const x = { last: lr ? { rank: lr.rank, out: !lr.rank, venue: lr.venue, wet: this.maxWet || 0, sky: this.venue ? this.venue.sky : 'day' } : null, grudge: rep && rep.grudge || 0 };
     const go = () => this.storyChain(x, () => { if (cr.summary) { this.showSeason(); return; } this.enterHub(); if (garage) { this.hideHub(); this.showGarage(); } });
     const iv = this._iv; this._iv = null;
-    if (iv && (iv.rank === 1 || iv.out || iv.rivalClose || Math.random() < 0.55)) this.showInterview(iv, go); else go();
+    if (iv && Career2.wantsInterview(cr, iv)) this.showInterview(iv, go); else go();
   },
   afterSeason() {                // dernier écran (ou « passer ») : le récit de fin de saison s'il n'est pas encore passé, puis le QG
     const cr = this.career, sm = cr.summary, go = () => { this.hideSeason(); this.enterHub(); };
@@ -1409,7 +1412,7 @@ const Game = {
         if (!(c.bestLap <= c.lastLap)) c.bestLap = c.lastLap;
         const fl = !R.rolling && (!R.fl || c.lastLap < R.fl.t);          // audit 8 (lot D) : meilleur tour de la course (encart des chronos, tour de classement)
         if (fl) R.fl = { t: c.lastLap, c };
-        if (c === this.player && !R.rolling) { this.onPlayerLap(idx, c.lastLap, c.rank); if (idx < R.laps) this.toast(fl ? T('Tour {n} : {t} · meilleur tour en course', { n: idx, t: fmtTime(c.lastLap) }) : T('Tour {n} : {t}', { n: idx, t: fmtTime(c.lastLap) }), 2200); }
+        if (c === this.player && !R.rolling) { this.onPlayerLap(idx, c.lastLap, c.rank); if (idx < R.laps) this[fl ? 'toast' : 'detail'](fl ? T('Tour {n} : {t} · meilleur tour en course', { n: idx, t: fmtTime(c.lastLap) }) : T('Tour {n} : {t}', { n: idx, t: fmtTime(c.lastLap) }), 2200); }
       }
       if (idx >= 1 && Phys.fuel && !c.lapPart) { const used = c.fuelAtLap - c.fuel; if (used > 0.8) c.fuelPerLap = c.fuelPerLap ? 0.6 * c.fuelPerLap + 0.4 * used : used; c.fuelAtLap = c.fuel; }
       c.lapStart = tCross; c.lapIdx = idx; c.lapPart = false;
@@ -1682,9 +1685,9 @@ const Game = {
   onMech(car, kind) {
     const p = this.player, me = car === p;
     if (kind === 'flip') Moments.crash(this, car, 'flip');
-    if (kind === 'flip') { if (me) { ChaseCam.shake = 1.3; this.toast(T('TONNEAU !'), 1500); } else if (Math.hypot(car.x - p.x, car.z - p.z) < 120) this.toast(T('#{n} {name} part en tonneau !', { n: car.num, name: car.name }), 1600); this.incident(car, 'crash', 24); }          // audit 7 : un tonneau passe par les zones d'incident (gros choc : voiture de sécurité sur ovale, jaune local puis VSC sur route) ; avant, il appelait toujours la voiture de sécurité, sans zone ni commissaires
+    if (kind === 'flip') { if (me) { ChaseCam.shake = 1.3; this.toast(T('TONNEAU !'), 1500); } else if (Math.hypot(car.x - p.x, car.z - p.z) < 120) this.detail(T('#{n} {name} part en tonneau !', { n: car.num, name: car.name }), 1600); this.incident(car, 'crash', 24); }          // audit 7 : un tonneau passe par les zones d'incident (gros choc : voiture de sécurité sur ovale, jaune local puis VSC sur route) ; avant, il appelait toujours la voiture de sécurité, sans zone ni commissaires
     else if (kind === 'flat') { if (me) { this.toast(T('CREVAISON !'), 1800); this.pitReq = this.pitReq || !!this.profile.opt.autopitflat; } }
-    else if (kind === 'engine') { if (me) this.toast(T('CASSE MOTEUR !'), 2500); else this.toast(T('#{n} {name} : casse moteur', { n: car.num, name: car.name }), 1800); FX.smoke(car.x, car.y + 1, car.z, car.vx * 0.5, 2, car.vz * 0.5, 1.4, 3, 0.85, 0.85, 0.9, 0.8); }
+    else if (kind === 'engine') { if (me) this.toast(T('CASSE MOTEUR !'), 2500); else this.detail(T('#{n} {name} : casse moteur', { n: car.num, name: car.name }), 1800); FX.smoke(car.x, car.y + 1, car.z, car.vx * 0.5, 2, car.vz * 0.5, 1.4, 3, 0.85, 0.85, 0.9, 0.8); }
     if (typeof Chatter !== 'undefined' && Chatter.mech) Chatter.mech(this, car, kind);
   },
   toggleMirror() {

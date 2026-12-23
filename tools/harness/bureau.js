@@ -16,7 +16,7 @@ const out = arg('out', '/tmp/bureau-out');
 const fails = [], ok = (c, msg) => { console.log((c ? 'ok   ' : 'ÉCHEC') + ' ' + msg); if (!c) fails.push(msg); };
 const FX = path.join(__dirname, 'fixtures/saves-v4');
 const base = JSON.parse(fs.readFileSync(path.join(FX, 'carriere.json'), 'utf8'));
-function save(cat, lang) { const s = JSON.parse(JSON.stringify(base)); s.careers[0].cat = cat; if (lang) s.opt.lang = lang; return JSON.stringify(s); }
+function save(cat, lang) { const s = JSON.parse(JSON.stringify(base)); s.careers[0].cat = cat; s.opt.press = 2; if (lang) s.opt.lang = lang; return JSON.stringify(s); }
 const SPOTS = ['next', 'msgs', 'social', 'cal', 'dev', 'trophies', 'contract', 'press', 'rival', 'garage'];
 
 async function open(br, storage, vp) {

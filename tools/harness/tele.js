@@ -15,7 +15,7 @@ const SKIP = arg('skip', '').split(','), SHOTS = arg('shots', ''), OUT = arg('ou
 const lines = [], fails = [];
 const say = (s) => { lines.push(s); console.log(s); };
 const fail = (s) => { fails.push(s); say('  ÉCHEC : ' + s); };
-const storage = () => ({ [KEY]: JSON.stringify({ v: 3, opt: { quality: 1, qv: 3, qualy: 0, tvintro: 2, tvgfx: 1, tvcam: 0, lang: LANG === 'en' ? 2 : 1 }, meta: { tuto: 1, seen: { how: 1, intro: 1 } } }) });
+const storage = () => ({ [KEY]: JSON.stringify({ v: 3, opt: { quality: 1, qv: 3, qualy: 0, tvintro: 2, msgs: 1, tvgfx: 1, tvcam: 0, lang: LANG === 'en' ? 2 : 1 }, meta: { tuto: 1, seen: { how: 1, intro: 1 } } }) });
 const PAD = () => {
   const gp = { b: new Array(17).fill(false), on: false }; window.__gp = gp;
   const mk = () => ({ id: 'manette simulée', index: 0, connected: true, mapping: 'standard', timestamp: performance.now(), axes: [0, 0, 0, 0], buttons: gp.b.map((p) => ({ pressed: p, touched: p, value: p ? 1 : 0 })) });

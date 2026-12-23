@@ -12,8 +12,8 @@ const songQ = (t) => (I18N.lang === 'en' ? '“' + T(t) + '”' : '« ' + T(t) +
 
 /* ---------- vibrations par type ---------- */
 const Rumble = (() => {
-  const LV = [0, 0.45, 0.75, 1], GAP = { Hit: 90, Kerb: 150, Land: 200, Gear: 70, Alert: 600 };
-  const MIX = { Hit: [1, 0.6], Kerb: [0.15, 0.8], Land: [1, 0.4], Gear: [0.2, 0.7], Alert: [0.5, 0.5] };          // moteur fort / moteur léger de la manette
+  const LV = [0, 0.45, 0.75, 1], GAP = { Hit: 90, Kerb: 90, Land: 200, Gear: 70, Alert: 600 };
+  const MIX = { Hit: [1, 0.6], Kerb: [0.55, 1], Land: [1, 0.4], Gear: [0.2, 0.7], Alert: [0.5, 0.5] };          // moteur fort / moteur léger de la manette
   const last = {}, stat = {};
   function play(G, type, k, ms) {
     const T = type.charAt(0).toUpperCase() + type.slice(1), o = G.profile.opt; if (!o.vib || !GAP[T]) return 0;
@@ -373,7 +373,7 @@ const Telem = (() => {
     const p = this.player, R = this.race;
     if (p && !p.gone && (R.state === 'green' || R.state === 'finished')) {
       const v = Math.hypot(p.vx, p.vz);
-      if ((p.surface >= 1 || Track.kerbAt(p.pj.s, p.pj.lat)) && v > 8 && !p.air) this.rumble('kerb', clamp(v / 60, 0.25, 1) * (p.surface >= 2 ? 1 : 0.7), 60);
+      if ((p.surface >= 1 || Track.kerbAt(p.pj.s, p.pj.lat)) && v > 8 && !p.air) this.rumble('kerb', clamp(0.65 + v / 120, 0, 1), 110);          // continu tant que la roue est dessus (avant : 60 ms tous les 150 ms, trop faible pour être senti)
       if (p.gear && lastGear && p.gear !== lastGear) this.rumble('gear', 0.5, 35);
       else if (p.manual && p.rpm >= 1.02 && p.thr > 0.5) this.rumble('gear', 0.3, 30);
       lastGear = p.gear || 0;

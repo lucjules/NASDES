@@ -261,7 +261,8 @@ const Career4 = (() => {
     if (!c.started) return null; const n = Career.races(c);
     const w = c.round === 0 ? 'open' : c.round === Math.floor(n / 2) ? 'mid' : c.round === n - 1 && n > 2 ? 'final' : null;
     if (w === 'open' && c.ez && c.season === 1) return null;          // un débutant : pas de conférence avant sa toute première course (le premier écran était trop chargé)
-    if (!w || (c.press.s === c.season && c.press.done.includes(w))) return null;
+    if (!w || !Save.opt.press || (Save.opt.press === 1 && w !== 'final')) return null;          // réglage « Interviews et conférences » : jamais, avant la dernière manche seulement, ou trois par saison
+    if ((c.press.s === c.season && c.press.done.includes(w))) return null;
     return w;
   }
   const pressQs = (w) => PRESS_Q.filter((q) => q.when === w);

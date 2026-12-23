@@ -151,7 +151,7 @@ Object.assign(Game, {
         else if (c.blueT > 0) { c.blueT -= step; if (c.blueT <= 0 && R.flag !== 'yellow') c.restartLat = null; }
       } else if (c === this.player) {
         if (blue) {
-          if (!this._blueShown || this.time - this._blueShown > 6) { this._blueShown = this.time; this.flagBanner = { txt: T('DRAPEAU BLEU'), cls: 'blue', until: this.time + 2 }; this.toast(T('Drapeau bleu : laisse passer {n}', { n: blue.name }), 2200); }
+          if (!this._blueShown || this.time - this._blueShown > 6) { this._blueShown = this.time; this.flagBanner = { txt: T('DRAPEAU BLEU'), cls: 'blue', until: this.time + 2 }; this.detail(T('Drapeau bleu : laisse passer {n}', { n: blue.name }), 2200); }
           c.blueHold = (c.blueHold || 0) + step;
           if (c.blueHold > 9 && !c.pen && !this.noPen) { c.blueHold = 0; Rules.penalize(this, c, 'blue'); }
         } else c.blueHold = Math.max(0, (c.blueHold || 0) - step * 0.5);

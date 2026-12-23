@@ -154,7 +154,7 @@ const Rules = {
     if (R.flag === 'yellow') { R.clearT = 0; return; }
     R.flag = 'yellow'; R.flagT = 0; R.clearT = 0; R.cphase = 'pace'; R.cwhy = why; Caution.cap = 0; G.stats.cautions++;
     const ld = G.order.find((c) => !c.gone && !c.out); if (ld) PaceCar.spawn(ld);
-    if (why !== 'stage') { G.flagBanner = { txt: 'DRAPEAU JAUNE', cls: 'yel', until: G.time + 2.4 }; G.toast('Accident ! Voiture de sécurité, dépassements interdits', 2800); }
+    if (why !== 'stage') { G.flagBanner = { txt: 'DRAPEAU JAUNE', cls: 'yel', until: G.time + 2.4 }; G.detail('Accident ! Voiture de sécurité, dépassements interdits', 2800); }
     Sound.horn();
   },
   /* la piste est dégagée : la voiture de sécurité rentre, le peloton se range en double file */
@@ -339,7 +339,7 @@ const Rules = {
       lap1: Math.min(a.lapNo || 1, b.lapNo || 1) <= 1, done: false };          // premier tour : peloton serré, on est indulgent (seuls les chocs graves sont punis), comme en vrai
     L.push(q);
     if (off === p && vic && vic.ai) vic.ai.revenge = Math.max(vic.ai.revenge || 0, 40 + ev.vn * 2);          // rancune de l'adversaire que tu as poussé
-    if ((a === p || b === p) && off && ev.vn >= 6) G.toast(T('Incident noté avec #{n} : les commissaires regardent', { n: (a === p ? b : a).num }), 1800);
+    if ((a === p || b === p) && off && ev.vn >= 6) G.detail(T('Incident noté avec #{n} : les commissaires regardent', { n: (a === p ? b : a).num }), 1800);
   },
   /* qui est fautif, sur le moment */
   fault(G, a, b, ev) {
@@ -431,8 +431,8 @@ const Rules = {
       if (o === p && rec.res === 'warn') { G.toast(T('Avertissement des commissaires : {d}', { d: det }), 2800); if (typeof Chatter !== 'undefined' && Chatter.penalty) Chatter.penalty(G, p, 'warn'); }
       else if (o === p && rec.res === 'pen') G.toast(T('Commissaires : {d}', { d: det }), 2600);
       else if (v === p && o && rec.res === 'pen') G.toast(T('{n} : {p} ({w})', { n: nm(o), p: rec.k === 'dt' ? T('passage par les stands') : rec.k === 'sg' ? T('stop-and-go') : T('{s} s de pénalité', { s: rec.s }), w: T(this.WHY[q.why] || q.why) }), 2800);
-      else if (v === p && o && rec.res === 'warn') G.toast(T('{n} : avertissement des commissaires', { n: nm(o) }), 2200);
-      else if (rec.me && q.vn >= 6 && (rec.res === 'race' || rec.res === 'noted' || rec.res === 'domino')) G.toast(T(rec.res === 'domino' ? 'Commissaires : effet domino, pas de sanction' : 'Commissaires : accident de course, pas de sanction'), 2200);
+      else if (v === p && o && rec.res === 'warn') G.detail(T('{n} : avertissement des commissaires', { n: nm(o) }), 2200);
+      else if (rec.me && q.vn >= 6 && (rec.res === 'race' || rec.res === 'noted' || rec.res === 'domino')) G.detail(T(rec.res === 'domino' ? 'Commissaires : effet domino, pas de sanction' : 'Commissaires : accident de course, pas de sanction'), 2200);
     }
     R.inq = L.filter((q) => !q.done);
   }

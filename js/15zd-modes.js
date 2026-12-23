@@ -70,7 +70,7 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
   function eliminate(g, c, why) {
     c.out = true; c.retired = false; c.elim = ++g.derby.elim; c.derbyWhy = why; c.thr = 0; c.capV = null;
     if (c === g.player) { if (why !== 'quit') g.toast(T(why === 'idle' ? 'Éliminé : immobile trop longtemps' : why === 'roof' ? 'Éliminé : sur le toit' : 'Ta voiture est détruite'), 2600); }
-    else if (g.cars.filter(alive).length <= 6) g.toast(T('{n} éliminé', { n: c.tag }), 1400);
+    else if (g.cars.filter(alive).length <= 6) g.detail(T('{n} éliminé', { n: c.tag }), 1400);
   }
   function finish(g) {
     const Dz = g.derby; if (Dz.done) return; Dz.done = true; const R = g.race, p = g.player, rows = order(g);
