@@ -201,7 +201,7 @@ Object.assign(Game, {
     if (fresh) { M2.msg = null; M2.ask = ''; M2.data = {}; M2.shown = {}; }
     this.m2Scr = scr; if (from !== undefined) this.m2From = from || null; else if (fresh) this.m2From = null;
     this.m2Open = true; this.syncMenu();
-    $('m2').classList.add('on'); $('m2').dataset.scr = scr;
+    $('m2').classList.add('on'); $('m2').dataset.scr = scr; if (scr === 'multi') this.menuBar('m2', 'tMulti');
     if (M2S[scr].open) M2S[scr].open(this);
     this.m2Render(fresh);
   },
@@ -618,11 +618,11 @@ Object.assign(Game, {
   /* menus ouverts, scène inutile sous un écran opaque */
   const oo = G.overlayOpen; G.overlayOpen = function () { return oo.call(this) || this.m2Open; };
   const sm = G.syncMenu; G.syncMenu = function () { sm.call(this); if (this.m2Open) document.body.classList.add('inmenu'); };
-  const rd = G.render; G.render = function () { if (this.m2Open) return; return rd.apply(this, arguments); };
+  const rd = G.render; G.render = function () { if (this.m2Open && this.m2Scr !== 'multi') return; return rd.apply(this, arguments); };
   /* Échap / B : le retour de l'écran ouvert */
   const on0 = Input.on;
   Input.on = function (n, f) {
-    if (n === 'pause') { const f0 = f; f = function () { if (G.m2Open && !G.panelOpen && !G.storyOpen) return G.m2Back(); return f0.apply(this, arguments); }; }
+    if (n === 'pause') { const f0 = f; f = function () { if (G.m2Open && !G.panelOpen && !G.storyOpen && !G.settingsOpen) return G.m2Back(); return f0.apply(this, arguments); }; }
     return on0.call(this, n, f);
   };
   /* un autre écran s'ouvre : le calque se ferme */

@@ -238,12 +238,12 @@ const Showroom = (() => {
   const qside = (w) => { const e = document.querySelector('#quick.stage .qside'); return e ? e.offsetWidth / Math.max(1, innerWidth) * w : 0; };
   /* dessine le garage à la place de la scène de course ; vrai si dessiné */
   function render(G) {
-    const qk = G.quickOpen && !Garage.on(G), hb = G.hubOpen && G.hubTab === 'home' && !Garage.on(G); if (!(G.titleOpen || qk || hb || Garage.on(G)) || !G.renderer) return false;          // R11 : aussi derrière le garage (panneau Personnaliser) ; et derrière la course rapide et l'écran principal de la carrière
+    const qk = G.quickOpen && !Garage.on(G), hb = G.hubOpen && G.hubTab === 'home' && !Garage.on(G), ml = G.m2Open && G.m2Scr === 'multi' && !Garage.on(G); if (!(G.titleOpen || qk || hb || ml || Garage.on(G)) || !G.renderer) return false;          // R11 : aussi derrière le garage (panneau Personnaliser) ; derrière la course rapide, l'écran principal de la carrière et le menu En ligne (ta livrée, celle que voient les autres)
     if (!sc) build();
     const R = G.renderer, now = performance.now(), dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
     const reduce = G.profile && G.profile.opt && G.profile.opt.motion;
     /* à l'accueil : la voiture de la dernière carrière ; au garage (Personnaliser) : la voiture qu'on modifie */
-    const cr = Garage.on(G) || qk ? null : hb ? G.career : latest(), ti = qk ? quickInfo(G) : teamInfo(G, cr);
+    const cr = Garage.on(G) || qk || ml ? null : hb ? G.career : latest(), ti = qk ? quickInfo(G) : teamInfo(G, cr);
     if (qk) quickCar(G, ti); else if (cr) careerCar(G, cr, ti); else syncCar(G);
     const q = Save.quick && Save.quick.last;
     setTier(Garage.on(G) ? 'shop' : tierOf(cr ? ti.cat : q && CAT[q.cat]), ti);

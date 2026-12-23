@@ -118,17 +118,19 @@ Object.assign(Game, {
   },
   /* la barre des menus passe d'un écran à l'autre (un seul élément, posé en bas de l'écran ouvert) */
   menuBar(host, on) {
-    const b = $('mbar'); if (b.parentElement !== $(host)) $(host).appendChild(b);
+    const b = $('mbar'); this.barAt = [host, on]; if (b.parentElement !== $(host)) $(host).appendChild(b);
     for (const e of b.children) { e.classList.toggle('on', e.id === on); if (e.id === on) e.setAttribute('aria-current', 'page'); else e.removeAttribute('aria-current'); }
   },
   menuGo(id) {
-    const quick = this.quickOpen, hub = this.hubOpen;
+    if (this.settingsOpen) { if (id === 'tSettings') return; this.closeSettings(); if (id === this.barAt[1]) return; }          // l'écran d'où l'on vient est resté dessous
+    const quick = this.quickOpen, hub = this.hubOpen, multi = this.m2Open;
     if (id === 'tSettings') { this.showSettings(); return; }
-    if (id === 'tGar') { if (quick) this.quickAct('paint'); else if (hub) this.hubAct('paint'); else this.openPanel('paint'); return; }
+    if (id === 'tGar') { if (quick) this.quickAct('paint'); else if (hub) this.hubAct('paint'); else if (multi) { this.hideM2(); this.openPanel('paint', () => this.showM2('multi')); } else this.openPanel('paint'); return; }
     if (id === 'tHome' && hub) { if (this.hubTab !== 'home') this.hubBack(); return; }
-    if (id === 'tHome' && !quick) return;          // on y est déjà
+    if (id === 'tMulti' && multi) return;
+    if (id === 'tHome' && !quick && !multi) return;          // on y est déjà
     if (id === 'tQuick' && quick) { if (this.qTab === 'duo') { this.hub = null; this.showQuick('race'); } else if (this.qView) this.quickBack(); return; }
-    this.hub = null; if (hub) this.hideHub();
+    this.hub = null; if (hub) this.hideHub(); if (multi) this.hideM2();
     if (id === 'tHome') { this.hideQuick(); this.showTitle(); }
     else if (id === 'tQuick') this.showQuick();
     else if (id === 'tEditor') this.showQuick('edit');
@@ -212,7 +214,12 @@ Object.assign(Game, {
     $('setRows').innerHTML = h;
     $('setNote').textContent = Save.ok ? T('Les réglages sont enregistrés automatiquement.') : T('Sauvegarde indisponible : les réglages seront perdus à la fermeture.');
   },
-  showSettings(view) { this.setView = view === 'race' ? 'race' : 'all'; this.settingsOpen = true; this.renderSettings(); $('settings').classList.add('on'); },
+  showSettings(view) {
+    this.setView = view === 'race' ? 'race' : 'all';
+    const menu = this.setView === 'all' && (this.titleOpen || this.quickOpen || this.hubOpen || this.m2Open);          // en pause, pas de barre : la course attend dessous
+    if (menu && !this.settingsOpen) { this.barBack = this.barAt; this.menuBar('settings', 'tSettings'); }
+    this.settingsOpen = true; this.renderSettings(); $('settings').classList.add('on');
+  },
   settingsAct(a, el) {
     if (a === 'calib') this.showCalib('settings');
     else if (a === 'fs') this.toggleFullscreen();
