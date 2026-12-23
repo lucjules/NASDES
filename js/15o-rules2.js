@@ -86,7 +86,7 @@ Rules.WHY.limits = 'limites de piste';
     if (R.red) { R.redT += dt; for (const c of this.cars) if (!c.gone && !c.out) c.capV = 6; if (R.redT > 2.6) this.redFlagResume(); }
     if (R.state === 'green') { this.trackLimits(dt); this.teamOrders(dt); }
     const p = this.player;
-    if (p._orderT > 0) { p._orderT -= dt; const m = p._orderFor; if (m && Track.wrapDelta(m.pj.s, p.pj.s) > 3) { p._orderT = 0; p._orderFor = null; this.toast(T('Merci, consigne respectée'), 1600); } else if (p._orderT <= 0 && cr) { cr.sat = Math.max(0, cr.sat - 6); this.toast(T('Consigne ignorée : ton écurie est mécontente'), 2400); p._orderFor = null; } }
+    if (p._orderT > 0) { p._orderT -= dt; const m = p._orderFor; if (m && Track.wrapDelta(m.pj.s, p.pj.s) > 3) { p._orderT = 0; p._orderFor = null; this.detail(T('Merci, consigne respectée'), 1600); } else if (p._orderT <= 0 && cr) { cr.sat = Math.max(0, cr.sat - 6); this.toast(T('Consigne ignorée : ton écurie est mécontente'), 2400); p._orderFor = null; } }
     // départ arrêté avec embrayage (boîte manuelle) : trop de gaz = patinage, pas assez = calage
     if (prev === 'countdown' && R.state === 'green' && Starts.arrested(this.startMode) && Save.opt.clutch && this.profile.opt.gearbox === 1) {
       const th = Input.state.throttle || 0;
@@ -114,7 +114,7 @@ Rules.WHY.limits = 'limites de piste';
     if (!Save.opt.aiAdapt || this.special || this.practice || !this.report || this.report.practice) return;
     const n = this.fieldN || 22, rank = p.out ? n : (p.finishPos || p.rank), d = rank <= 3 ? 3 : rank > n * 0.66 ? -3 : 0; if (!d) return;
     if (this.mode === 'career' && this.career) this.career.skill = clamp(this.career.skill + d, 0, 100); else if (Save.quick && Save.quick.last) Save.quick.last.skill = clamp(Save.quick.last.skill + d, 0, 100);
-    this.toast(T('IA adaptative : niveau des adversaires {d}', { d: (d > 0 ? '+' : '') + d }), 2200); this.persist(); void R;
+    this.detail(T('IA adaptative : niveau des adversaires {d}', { d: (d > 0 ? '+' : '') + d }), 2200); this.persist(); void R;
   };
   /* erreurs de l'IA : calmes, normales ou chaotiques */
   const ao = G.applyOptions; G.applyOptions = function () { ao.call(this); const k = [0.45, 1, 2.2][Save.opt.chaos == null ? 1 : Save.opt.chaos]; if (Diff.mist != null) Diff.mist *= k; };

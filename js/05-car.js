@@ -712,7 +712,10 @@ function syncCar(car, dt, blobs) {
   car.visRoll = roll; car.visLift = lift;
   car.group.position.set(car.x, car.y + lift, car.z);
   car.group.rotation.set(car.vp, car.th, car.vr + roll);
-  car.pivot.rotation.set(car.dp, 0, car.dr);
+  /* vibreur ou herbe : la caisse sautille (à l'image seulement, la physique n'y touche pas) */
+  let hop = 0; const vk = Math.hypot(car.vx, car.vz);
+  if (vk > 8 && !car.air && !lift && (pj.lat > Track.HW - 0.75 || pj.lat < 0.75 - Track.HW)) { const soft = car.surface >= 2; if (soft || Track.kerbAt(pj.s, pj.lat)) { car.hopT = ((car.hopT || 0) + dt * (soft ? 6 : 13)) % 1; hop = Math.sin(car.hopT * 2 * Math.PI) * clamp(vk / 30, 0.3, 1) * (soft ? 0.007 : 0.005); } }
+  car.pivot.rotation.set(car.dp + hop, 0, car.dr + hop * 0.8);
   if (blobs) { car.group.updateMatrixWorld(true); _bm.multiplyMatrices(car.group.matrixWorld, _bl); blobs.setMatrixAt(car.idx, _bm); }
   if (car._bandComp !== car.comp) CarFinish.band(car);          // R12 : la bande des pneus suit la gomme montée
   if (car.kind === 'f1' && (car.drs || car._flap)) drsFlap(car, dt);          // audit 8 (lot D) : le volet de l'aileron s'ouvre avec le DRS (05f-gp.js)

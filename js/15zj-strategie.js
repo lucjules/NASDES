@@ -277,7 +277,7 @@ const Strat = {
     if (c.S) { c.S.df = clamp(c.S.df + (pl.df | 0), -5, 5); c.S.press = clamp(c.S.press + (pl.press | 0), -5, 5); } pl.df = pl.press = 0;
     if (ty > 0 && c.compsUsed) c.compsUsed.add(c.comp);
     c.svcStops = (c.svcStops || 0) + (ty > 0 ? 1 : 0); c._tw = null;
-    const paid = this.spend(cost); this.toast(paid > 0 ? T('Arrêt terminé · −{m}', { m: fmtMoney(paid) }) : T('Arrêt terminé'), 2400);
+    const paid = this.spend(cost); this.detail(paid > 0 ? T('Arrêt terminé · −{m}', { m: fmtMoney(paid) }) : T('Arrêt terminé'), 2400);
   };
   /* arrêt obligatoire (course rapide) : vérifié en entrant dans le dernier tour, comme la règle des deux gommes */
   G.stratStep = function (dt) {          // refonte R14 : appelé par Game.step (ancienne surcouche)

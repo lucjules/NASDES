@@ -81,9 +81,10 @@ Object.assign(Game, {
     const cr = this.career, iv = Career2.interview(cr, r);
     $('stTitle').textContent = T('INTERVIEW'); $('stText').textContent = T(iv.q, iv.p);
     const tones = ['Modeste', 'Provocateur', 'Diplomate'];
-    $('stBtns').innerHTML = iv.a.map((t, i) => '<div class="btn alt iv" data-ch="' + i + '" role="button"><small>' + T(tones[i]) + '</small>' + T(t, iv.p) + '</div>').join('');
+    $('stBtns').innerHTML = iv.a.map((t, i) => '<div class="btn alt iv" data-ch="' + i + '" role="button"><small>' + T(tones[i]) + '</small>' + T(t, iv.p) + '</div>').join('') + '<div class="btn alt" data-ch="pass" role="button">' + T('PASSER') + '</div>';
     $('stBtns').onpointerdown = (e) => {
       const c = e.target.closest ? e.target.closest('[data-ch]') : null; if (!c) return; e.preventDefault();
+      if (c.dataset.ch === 'pass') { $('story').classList.remove('on'); this.storyOpen = false; done(); return; }
       const fx = Career2.answer(cr, iv, +c.dataset.ch);
       const parts = []; if (fx.rep) parts.push(T('Réputation {v}', { v: (fx.rep > 0 ? '+' : '') + fx.rep })); if (fx.fans) parts.push(T('Fans +{v} %', { v: Math.round(fx.fans * 100) })); if (fx.sat) parts.push(T('Écurie {v}', { v: (fx.sat > 0 ? '+' : '') + fx.sat })); if (fx.heat) parts.push(T('Rivalité +{v}', { v: fx.heat }));
       if (fx.ended) { parts.push(T('Réconciliation avec ton rival')); Career2.mail(cr, cr.drivers[cr.rival] ? cr.drivers[cr.rival].name : 'Rival', 'Paix des braves', 'Merci pour tes mots. On se bat sur la piste, plus ailleurs.'); }

@@ -47,7 +47,7 @@ const JOBS = [
 ];
 
 async function run(br, J) {
-  const storage = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 1, phys: 2, lang: J.lang, radio: 2, cast: 2, chat: J.chat, weather: J.rain ? 1 : 0, vvoice: 3 }, meta: { tuto: 1 } }) };
+  const storage = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 1, phys: 2, lang: J.lang, msgs: 1, radio: 2, cast: 2, chat: J.chat, weather: J.rain ? 1 : 0, vvoice: 3 }, meta: { tuto: 1 } }) };
   const o = await L.open(br, 'menu=0&fixedres=1&seed=' + (10 + J.n), { storage, init: FAKE, viewport: { width: 1280, height: 720 } });
   const r = await o.page.evaluate((J) => {
     const G = NASDES.Game, AI = NASDES.AI || window.AI;

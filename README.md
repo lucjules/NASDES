@@ -78,7 +78,7 @@ Toutes les touches se remappent dans **Réglages → Commandes → Calibrage** ;
 - **Vie de carrière** : **école de pilotage et licences C, B, A** propres à chaque carrière ; **offres d'écuries d'autres catégories** après une bonne saison (licence exigée) ; **épreuves annexes** facultatives toutes les 3 manches (contre-la-montre, départ, grille inversée, scénarios) avec primes ; **coupe d'intersaison** sur invitation ; **objectifs de carrière** ; récits qui citent la catégorie.
 - **Phase finale** (en division Élite, à 3 courses de la fin, les 8 premiers sont remis à niveau : 1000 pts + 10 par victoire).
 - **Ton pilote** : nom, nationalité, numéro, casque et combinaison ; **compétences** qui progressent avec l'expérience (dépassement, gestion des pneus, relances, pluie, robustesse, économie de carburant).
-- **Vie hors piste** : **interviews** (tes réponses changent ta popularité et tes relations), **fans** et produits dérivés, **messagerie**.
+- **Vie hors piste** : **interviews** (aux grands moments, tes réponses changent ta popularité et tes relations ; tu peux passer), **fans** et produits dérivés, **messagerie**.
 - **Sponsor de saison** à choisir + **objectifs par course** ; **garage en arbre** (chaque amélioration a sa contrepartie).
 - **Long terme** : **prendre ta retraite** et entrer au **Hall of Fame**. Toujours : divisions, récit, pilotes à personnalité qui vieillissent, écuries et contrats, palmarès, trophées.
 

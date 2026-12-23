@@ -673,7 +673,6 @@ Object.assign(I18N.en, {
 "Radio d'équipe": "Team radio",
 "Texte seul : messages à l'écran · Texte + voix : lus à voix haute si le navigateur propose une voix": "Text only: on-screen messages · Text + voice: read aloud if the browser provides a voice",
 "Commentateurs": "Commentators",
-"Même principe que la radio : commentaires de la course à l'écran, avec ou sans voix": "Same as the radio: on-screen race commentary, with or without voice",
 "Musique des menus": "Menu music",
 "Musique générée dans le jeu, uniquement dans les menus": "Music generated in the game, in menus only",
 "Coupée": "Off",
@@ -746,7 +745,7 @@ Object.assign(I18N.en, {
 "Automatique": "Automatic",
 "Manuelle": "Manual",
 "Effets de vitesse": "Speed effects",
-"Vibrations et traînées à haute vitesse": "Shake and speed streaks at high speed",
+"Traînées et champ de vision élargi à haute vitesse": "Speed streaks and a wider field of view at high speed",
 "Légers": "Light",
 "Forts": "Strong",
 "Crevaison ! Rentre aux stands, doucement.": "Puncture! Bring it to the pits, gently.",
@@ -1727,7 +1726,7 @@ Object.assign(I18N.en, {
 /* OVALIA 3 · lot 10 : carrière, 2e époque */
 Object.assign(I18N.en, {
   'MANAGER · TON PILOTE': 'MANAGER · YOUR DRIVER', '{a} ans': '{a} years old', 'niveau {n}/100': 'level {n}/100', 'Salaire : {m} par course. En course, regarde en accéléré ou simule jusqu\'à l\'arrivée.': 'Salary: {m} per race. During the race, watch at higher speed or simulate to the finish.',
-  'CONFÉRENCE DE PRESSE': 'PRESS CONFERENCE', 'Sécher la conférence coûte un peu de réputation.': 'Skipping the conference costs a little reputation.', 'Y aller ▸': 'Go ▸',
+  'CONFÉRENCE DE PRESSE': 'PRESS CONFERENCE', 'Y aller ▸': 'Go ▸',
   'Les journalistes t\'attendent pour l\'ouverture de la saison.': 'The journalists are waiting for you at the season opener.', 'Mi-saison : les journalistes veulent ton avis.': 'Mid-season: the journalists want your view.', 'Avant la dernière manche, toute la presse est là.': 'Before the last round, the whole press is here.',
   'RÉSEAU SOCIAL': 'SOCIAL NETWORK', 'Une publication par manche : plus de fans, parfois des effets de bord.': 'One post per round: more fans, sometimes side effects.',
   'SÉRIE PARALLÈLE · {k}': 'SIDE SERIES · {k}', 'Manche {a} sur {b}. Une manche au plus entre deux courses du championnat.': 'Round {a} of {b}. At most one round between two championship races.', 'Courir ▸': 'Race ▸', 'Prochaine manche après ta course de championnat.': 'Next round after your championship race.',
