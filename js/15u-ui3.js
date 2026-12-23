@@ -202,13 +202,13 @@ const Lay = (() => {
 
 /* ---------- télémétrie : trace par tranche de distance (≈ 8 m), pour chaque voiture ; tours complets du joueur gardés ---------- */
 const Telem = (() => {
-  let N = 0, LEN = 0, cur = new Map(), laps = [], fast = null, ok = false, view = null;
+  let N = 0, LEN = 0, cur = new Map(), laps = [], fast = null, riv = null, ok = false, view = null;          // riv : le meilleur tour d'un adversaire de ta classe (référence du coach, 15zzze-coach.js)
   const MAXTR = 80;
   /* flashback (15zzl-flashback.js) ; lapsBefore : tour de chaque voiture avant le retour en arrière */
-  const fbSnap = () => ({ n: laps.length, fast });
-  function fbLoad(v, ctx) { if (laps.length > v.n) laps.length = v.n; fast = v.fast; for (const c of [...cur.keys()]) if (!ctx || ctx.lapsBefore.get(c) !== c.lapIdx) cur.delete(c); }
-  function reset(G) { LEN = Track.total || 0; N = LEN ? clamp(Math.round(LEN / 8), 80, 720) : 0; cur = new Map(); laps = []; fast = null; ok = N > 0; void G; }
-  function mk(me) { const a = () => new Float32Array(N).fill(NaN); return { spd: a(), thr: me ? a() : null, brk: me ? a() : null, gear: me ? new Int8Array(N) : null, yel: false, pit: false }; }
+  const fbSnap = () => ({ n: laps.length, fast, riv });
+  function fbLoad(v, ctx) { if (laps.length > v.n) laps.length = v.n; fast = v.fast; riv = v.riv; for (const c of [...cur.keys()]) if (!ctx || ctx.lapsBefore.get(c) !== c.lapIdx) cur.delete(c); }
+  function reset(G) { LEN = Track.total || 0; N = LEN ? clamp(Math.round(LEN / 8), 80, 720) : 0; cur = new Map(); laps = []; fast = null; riv = null; ok = N > 0; void G; }
+  function mk(me) { const a = () => new Float32Array(N).fill(NaN); return { spd: a(), thr: me ? a() : null, brk: me ? a() : null, gear: me ? new Int8Array(N) : null, off: me ? new Uint8Array(N) : null, yel: false, pit: false, auto: false }; }
   function fill(arr) {          // trous (voiture rapide, image sautée) : interpolation circulaire
     let first = -1; for (let i = 0; i < N; i++) if (arr[i] === arr[i]) { first = i; break; } if (first < 0) return;
     let prev = first;
@@ -219,10 +219,11 @@ const Telem = (() => {
     const full = have >= N * 0.8;
     if (full) { fill(b.spd); if (me) { fill(b.thr); fill(b.brk); let g = 0; for (let i = 0; i < 2 * N; i++) { const k = i % N; if (b.gear[k]) g = b.gear[k]; else if (g) b.gear[k] = g; } } }
     if (me) {
-      laps.push({ n, t, yel: b.yel, pit: b.pit, tr: full ? b : null });
+      laps.push({ n, t, yel: b.yel, pit: b.pit, auto: b.auto, gr: tireWearGrip(c.tire), tr: full ? b : null });
       const withTr = laps.filter((l) => l.tr); if (withTr.length > MAXTR) { const best = bestOf(); const old = withTr.find((l) => l !== best); if (old) old.tr = null; }
     }
     if (full && !b.yel && !b.pit && (!fast || t < fast.t)) fast = { n, t, who: c.name, me, tr: b };
+    if (full && !me && !b.yel && !b.pit && (!riv || t < riv.t) && (c.cls || 0) === (Game.player.cls || 0)) riv = { n, t, who: c.name, gr: tireWearGrip(c.tire), tr: b };
   }
   function rec(G, c, li) {
     if (!ok) return; const R = G.race; if (R.state !== 'green' && R.state !== 'finished') return;
@@ -231,7 +232,7 @@ const Telem = (() => {
     if (c.finished && c.lapIdx >= R.laps) return;
     if (!b) { b = mk(me); cur.set(c, b); }
     const u = c.dist - Math.floor(c.dist / LEN) * LEN, i = Math.min(N - 1, (u / LEN * N) | 0);
-    b.spd[i] = Math.hypot(c.vx, c.vz); if (me) { b.thr[i] = c.thr; b.brk[i] = c.brk; b.gear[i] = c.gear || 0; }
+    b.spd[i] = Math.hypot(c.vx, c.vz); if (me) { b.thr[i] = c.thr; b.brk[i] = c.brk; b.gear[i] = c.gear || 0; if (c.surface >= 2) b.off[i] = 1; if (c._autoOn) b.auto = true; }
     if (R.flag === 'yellow' || R.flag === 'red') b.yel = true; if (c.pit) b.pit = true;
   }
   const bestOf = () => { let b = null; for (const l of laps) if (l.tr && !l.yel && !l.pit && (!b || l.t < b.t)) b = l; if (!b) for (const l of laps) if (l.tr && (!b || l.t < b.t)) b = l; return b; };
@@ -265,9 +266,9 @@ const Telem = (() => {
     return null;
   }
   function fixCmp() { if (view.cmp !== 'none' && !compareLap()) view.cmp = ['fast', 'best', 'prev', 'none'].find((k) => { view.cmp = k; return k === 'none' || !!compareLap(); }); }
-  function show(G) {
-    dom(); const b = bestOf();
-    view = { a: b, cmp: 'fast', cur: -1 }; if (b) fixCmp();
+  function show(G, o) {          // o (coach) : { n : tour à ouvrir, u : endroit du tour (0 à 1) }
+    dom(); const b = (o && laps.find((l) => l.n === o.n && l.tr)) || bestOf();
+    view = { a: b, cmp: 'fast', cur: o ? o.u : -1 }; if (b) fixCmp();
     mapPts = null; el.classList.add('on'); draw();
   }
   function hide() { if (el) el.classList.remove('on'); view = null; }
@@ -349,10 +350,13 @@ const Telem = (() => {
         g.strokeStyle = col; g.beginPath(); g.moveTo(X(mapPts[i][0]), Z(mapPts[i][1])); g.lineTo(X(mapPts[j][0]), Z(mapPts[j][1])); g.stroke();
       }
     }
+    /* numéros des virages, les mêmes que dans les conseils du coach */
+    g.fillStyle = 'rgba(255,255,255,.75)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 9px system-ui, sans-serif';
+    for (const c of Coach.corners()) { const f = Track.frame(c.s, {}), o = -c.d * 11; g.fillText(c.lab, clamp(X(f.x) + f.lx * o, 6, W - 6), clamp(Z(f.z) + f.lz * o, 6, H - 6)); }
     const s0 = mapPts[0]; g.fillStyle = '#fff'; g.fillRect(X(s0[0]) - 2, Z(s0[1]) - 2, 4, 4);
     if (ci >= 0) { const p = mapPts[ci]; g.fillStyle = '#ffd23f'; g.strokeStyle = '#111'; g.lineWidth = 1.5; g.beginPath(); g.arc(X(p[0]), Z(p[1]), 5, 0, 6.2832); g.fill(); g.stroke(); }
   }
-  return { reset, rec, show, hide, get open() { return !!view; }, get laps() { return laps; }, get fast() { return fast; }, get N() { return N; }, bestOf, cum, fbSnap, fbLoad };
+  return { reset, rec, show, hide, get open() { return !!view; }, get laps() { return laps; }, get fast() { return fast; }, get rival() { return riv; }, get N() { return N; }, bestOf, cum, fbSnap, fbLoad };
 })();
 
 /* ---------- branchements dans le jeu ---------- */

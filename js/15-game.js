@@ -1589,7 +1589,7 @@ const Game = {
     }
     /* R9 : ce que chaque module ajoute (autrefois 10 surcouches), dans l'ordre où elles s'appliquaient */
     this.resQuick(); this.resPractice(); this.resSide(); this.resPar(); this.resModes(); this.resSync(); this.resScore(); this.resHist(); this.resDirt(); this.resEndu();
-    this.resDod(); this.resHl(); this.resSteward();
+    this.resDod(); this.resCoach(); this.resHl(); this.resSteward();
   },
   /* audit 8 (lot G) : la course vue par le patron : deuxième voiture, partenaires, coéquipier */
   resBoss(c) {
