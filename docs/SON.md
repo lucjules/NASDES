@@ -1,0 +1,48 @@
+# Le son : moteurs et pneus (refonte, lot 3)
+
+Demande : « Moteurs à revoir, pneus à revoir » (questionnaire du 23 décembre). Tout reste calculé par le jeu, sans aucun fichier son.
+
+## Ce qui n'allait pas
+
+- **Moteurs.** Chaque moteur était une onde parfaitement identique d'un tour à l'autre. L'oreille entend tout de suite un synthétiseur.
+- **Ralenti** presque inaudible sur la grille (environ 25 dB sous le plein régime).
+- **Pneus.** Une seule note tenue pour les quatre roues, trop discrète sous le moteur. Rien ne prévenait avant la glisse.
+- **Adversaires.** On n'entendait ni leurs passages de rapport ni leurs dérapages.
+- **À la télévision et au replay**, les pétarades restaient aussi fortes de loin que de près, et toujours au centre.
+
+## Ce qui a changé
+
+**Moteurs** (`js/14c-moteurs.js`)
+- Chaque catégorie a des boucles d'environ une seconde. Dans une boucle, chaque explosion diffère un peu : sa force, son instant, son souffle.
+- Quatre boucles par moteur (mi-régime et haut régime, à fond et pied levé), fondues entre elles.
+- Le tout passe dans l'échappement de la voiture : longueur du tube, résonances, sol.
+- En vue intérieure, on entend davantage la boîte à air.
+- Au passage de rapport, le régime vibre un court instant.
+- L'électrique siffle autrement à l'accélération et en récupération.
+
+**Pneus**
+- L'avant et l'arrière ont chacun leur son. L'avant chante quand la voiture tire tout droit ou freine trop fort, l'arrière hurle en dérapage.
+- La gomme gronde avant de crier : on sent la limite venir.
+- Une berline chante, un slick de monoplace râpe (tableau `CRISSE`).
+- Vibreurs et pneu crevé : 32 coups de roue tous différents, au lieu d'un bip régulier.
+
+**Autour** (`js/14-sound.js`)
+- Les adversaires passent leurs rapports et leurs pneus crient quand ils dérapent près de toi.
+- Les pétarades et la décharge du turbo suivent la voiture, avec la distance et les murs.
+
+## Mesures
+
+| | Avant | Après |
+|---|---|---|
+| Part de souffle entre 600 et 2 500 Hz, stock-car (0 = note pure de synthé) | 0,01 | 0,11 |
+| Ralenti par rapport au plein régime, stock-car | -25 dB | -15 dB |
+| Pneus à 7° de dérive | -36 dBA | -34 dBA |
+| Pneus à 12° de dérive | -32 dBA | -28,5 dBA |
+| Calcul du son, 20 voitures (environ, machine de développement) | 8 % d'un cœur | 12 à 16 % d'un cœur |
+
+Les sons de chaque catégorie sont calculés sur la grille, un morceau par image (3 à 20 ms), pour éviter les saccades.
+
+Banc : `node tools/audit/son.js` (`--wav=dossier` écrit des fichiers à écouter). Les réglages d'un moteur sont dans `MOTEURS` ; le volume `g`
+se règle au banc, pour que toutes les catégories soient au même niveau.
+
+Limite : ces mesures ne remplacent pas l'oreille. Un moteur qui sonne faux se corrige avec `res`, `tube`, `grain` et `fall`.
