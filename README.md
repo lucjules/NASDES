@@ -7,7 +7,7 @@ Jeu de course sur ovale (style NASCAR), jouable au clavier, à la manette, au vo
 ## Lancer
 - **En local** : ouvre `index.html` dans un navigateur récent (ça marche aussi depuis le disque, sans serveur).
 - **En ligne gratuitement** : voir [`docs/PUBLIER.md`](docs/PUBLIER.md) (GitHub Pages, Netlify, itch.io…). Servi en HTTPS, le jeu s'installe sur l'écran d'accueil et fonctionne hors ligne.
-- L'accueil (refonte R7) : le bouton **Continuer** (reprend la carrière en cours, ou en crée une ; Entrée), puis **6 tuiles** : **Carrière**, **Course rapide**, **Contre-la-montre**, **Défis**, **Garage**, **Réglages** ; l'**éditeur de circuits** est en lien en bas. La voiture du joueur tourne dans un box à côté du menu. Tout se parcourt au clavier, à la manette et au tactile.
+- L'accueil ([docs/MENUS.md](docs/MENUS.md)) : ta voiture au centre de son garage, la prochaine course, le bouton **Continuer** (reprend la carrière en cours, ou en crée une ; Entrée) et, en bas, la barre des menus : **Carrière**, **Course rapide**, **En ligne**, **Éditeur**, **Garage**, **Réglages**. Tout se parcourt au clavier, à la manette et au tactile.
 - Au **premier lancement**, un **tutoriel guidé** (5 étapes, ~2 minutes) est proposé ; il se rejoue depuis **Réglages → Général**.
 
 ## Commandes
@@ -87,7 +87,7 @@ Toutes les touches se remappent dans **Réglages → Commandes → Calibrage** ;
 - Toucher un objet s'en approche et affiche sa carte ; glisser longe le mur ou tourne autour de l'objet ; `‹ ›` passe au suivant, au clavier et à la manette aussi. Rien n'est enregistré : tout est relu dans la sauvegarde à l'ouverture.
 
 ### Course rapide
-- **Accueil** : JOUER SEUL, MULTIJOUEUR, GARAGE, RÉGLAGES ; en haut, les boutons Amis, Messages et la pastille du pilote (Mon compte). **Jouer seul** : Histoire, Course rapide, Contre-la-montre, Défis, Championnat, et les anciens chapitres. La **course rapide** se règle en 3 étapes (catégorie, circuit, options) ; DÉMARRER reste à portée à chaque étape. L'**éditeur** a son lien sur l'accueil.
+- **Accueil** : voir [docs/MENUS.md](docs/MENUS.md) ; en haut, les boutons Amis, Messages et la pastille du pilote (Mon compte). La **course rapide** tient sur un écran : la voiture au centre, des flèches pour la catégorie et le circuit, la durée et le niveau à droite, le reste dans « Plus d'options ». Contre-la-montre, défis et championnat sont ses onglets.
 - **À armes égales** : tout le monde a la même voiture ; ni argent, ni améliorations, ni contrats — seulement ta livrée. Tu pars **dernier** (ou à la place choisie) et un **léger rattrapage** t'aide quand tu es loin derrière ; il disparaît dans le top 5.
 - Sur l'écran : catégorie (les catégories verrouillées gardent leur cadenas), circuit, durée, **niveau des IA de 0 à 100**, place de départ ; **options avancées** : nombre d'adversaires, météo, heure (jour, plein soleil, crépuscule, nuit, couvert), dégâts, arcade/simulation, **règles Simple / Complet / Personnalisé** (qualifications, drapeaux jaunes, manches, stands pilotés, mini-jeu, pénalités, pannes) et **aides pour cette course**.
 - **OVALIA 5 · stratégie** (options avancées) : **usure et carburant** Réalistes (les pneus et le plein durent selon la longueur de la course : pas d'arrêt obligé en course courte, 1 à 3 en course longue ; calés automatiquement au 2e tour), Accélérés ou Désactivés ; **gommes au départ** ; **type de départ** (selon la catégorie, arrêté, lancé) ; **combativité des adversaires** (normale, calme, agressive) ; **arrêt obligatoire** (sinon un tour de pénalité). Pas de ravitaillement en Grand Prix, karting et dans les séries qui l'interdisent : on part avec de quoi finir, et on économise le carburant s'il le faut.
@@ -161,7 +161,7 @@ Scripts classiques (pas de modules, pas de build) chargés dans l'ordre de `inde
 | `js/15y-a11y.js` | accès au clavier et aux lecteurs d'écran : `Tab`, `Entrée`/`Espace` sur les boutons des menus, focus visible |
 | `fonts/` | polices Barlow et Barlow Condensed (licence OFL), incluses pour fonctionner hors ligne |
 | `js/00c-lang-en-2027.js` | traductions anglaises des textes ajoutés par le plan 2027 |
-| `js/15zl-accueil.js` | accueil (refonte R7) : **Continuer**, 6 tuiles, garage 3D où tourne la voiture du joueur (`Showroom`) ; avant : porte Histoire et hub |
+| `js/15zl-accueil.js` | le garage 3D où tourne la voiture (`Showroom`) : derrière l'accueil, la course rapide et la personnalisation |
 | `js/15zm-rendu2.js` | plan 2027 · **Rendu 2027** : ciel calculé (nuages, soleil, étoiles, lune), soleil à la hauteur de l'heure, courbe de tons, reflets du vrai ciel, vernis, ombres selon le ciel ; réglage pour revenir à l'ancien rendu |
 | `js/15zn-matieres.js` | plan 2027 · **matières** (texture de détail calculée par la carte graphique : asphalte, béton, terre, herbe, sans répétition visible) et **état de la piste** (gomme sur la trajectoire, gravillons à l'extérieur des virages, liés à l'adhérence de toutes les voitures) |
 | `js/15zo-karting.js` | plan 2027 · **karting complet** : le kart refait (châssis en tubes, carénages arrondis, moteur, pot, pilote articulé), sa conduite (essieu rigide, roue arrière intérieure qui se lève, freins arrière, poids du pilote), le son du moteur 2 temps, le décor des 7 kartodromes (paddock, tente, tableau des temps, fanions, parents) |
@@ -193,7 +193,7 @@ Scripts classiques (pas de modules, pas de build) chargés dans l'ordre de `inde
 | `js/15zzu-reseau.js` | en ligne · mise en relation (Supabase Realtime ou onglets locaux), liaisons directes WebRTC, codage des positions, interpolation |
 | `js/15zzv-salon.js` | en ligne · salons, course entre amis, championnat en ligne, salons publics, partie rapide |
 | `js/15zzw-comptes.js` | en ligne · comptes (bienvenue, créer, connexion, code de secours, Mon compte), invité, amis, messages, présence, invitations ; écrans de la couche `#m2` |
-| `js/15zzx-menus.js` | refonte des menus · accueil, Jouer seul, course rapide en 3 étapes, menu Multijoueur, salon (discussion, prêt, couleurs), modifier la course, revanche |
+| `js/15zzx-menus.js` | refonte des menus · onglets de la course rapide, menu Multijoueur, salon (discussion, prêt, couleurs), modifier la course, revanche |
 | `js/15zzy-qualifs.js` | qualifications Q1/Q2/Q3 en piste avec les IA, habillage télé des secteurs |
 | `js/15zzyb-chassis.js` | châssis d'un bloc · bras de suspension, supports des pièces qui flottaient, déformation de toute la voiture (roues, pilote, vitres) avec la tôle |
 | `js/15zzz-arbitre.js` | anti-triche · garde permanente (tous les modes), verrous contre la console, arbitre des courses en ligne |

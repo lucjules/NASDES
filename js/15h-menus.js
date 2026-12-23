@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   9j. MENUS OVALIA 2 : accueil à trois portes (Carrières, Course rapide, Réglages), liste des carrières,
+   9j. MENUS OVALIA 2 : accueil et barre des menus, liste des carrières,
    réglages rangés en 5 groupes, options de course, vignettes (circuits dessinés d'après leur géométrie,
    voiture du joueur rendue en 3D). Sauvegarde : un seul joueur, plusieurs carrières (js/12-save.js).
    ===================================================================== */
@@ -98,33 +98,42 @@ for (const g in SET_REGROUP) for (const k of SET_REGROUP[g]) { const S = SETTING
 Object.assign(Game, {
   setGroup: 'hud', setView: 'all',
   /* ---------- accueil ---------- */
-  /* R7 : accueil façon jeu de course récent : « Continuer » d'abord (la dernière carrière, où elle en est, la prochaine course),
-     puis 6 tuiles (Carrière, Course rapide, Contre-la-montre, Défis, Garage, Réglages) ; ta voiture dans un garage éclairé
-     derrière (Showroom, 15zl-accueil.js) */
+  /* Accueil : ta voiture en grand dans son garage (Showroom, 15zl-accueil.js), la prochaine course de ta carrière, un gros bouton
+     pour y aller, et la barre des menus en bas. */
   showTitleInfo() {
     const list = Save.careers(), c = list[0], C = CFG.career;
-    const art = $('tStoryArt'); if (art && !art.firstElementChild) art.innerHTML = emblem();          // emblème de carrière (écusson, damier, lauriers, casque ; 00d-icones.js)
+    $('tStory').hidden = !c;
     if (c) {
       const who = '#' + (c.driver && c.driver.num != null ? c.driver.num : 24) + ' ' + (c.driver && c.driver.name ? c.driver.name : T('Toi')), k = T((CAT[c.cat] || CAT.stock).name), dv = C.divs[c.div] || C.divs[0];
       let rank = ''; try { if (c.round > 0) rank = ord(Career.rankOf(c, 0)); } catch (e) {}
-      $('tContK').textContent = T('CONTINUER'); $('tContName').textContent = who + ' · ' + k;
-      $('tContSub').textContent = c.summary ? T('Saison {s} · bilan de la saison', { s: c.season }) : T('Saison {s} · {d} · manche {a}/{b}', { s: c.season, d: T(dv.name), a: Math.min(c.round + 1, Career.races(c)), b: Career.races(c) }) + (rank ? ' · ' + T('{r} au championnat', { r: rank }) : '');
-      let nx = ''; try { if (!c.summary) nx = T('Prochaine course : {v}', { v: Career.venue(c).name }); } catch (e) {}
-      const st = c.rc && typeof HIST_SEASONS !== 'undefined' ? HIST_SEASONS[Recit.stageOf(c)] : null;
-      $('tContNext').textContent = nx + (st ? ' · ' + T('Récit : {t}', { t: T(st.t) }) : '');
+      let nx = ''; try { if (!c.summary) nx = T(Career.venue(c).name); } catch (e) {}
+      $('tContK').textContent = T('CONTINUER'); $('tContName').textContent = nx || T('Saison {s}', { s: c.season });
+      $('tContSub').textContent = who + ' · ' + k + ' · ' + (c.summary ? T('Saison {s} · bilan de la saison', { s: c.season }) : T('Saison {s} · {d} · manche {a}/{b}', { s: c.season, d: T(dv.name), a: Math.min(c.round + 1, Career.races(c)), b: Career.races(c) }) + (rank ? ' · ' + T('{r} au championnat', { r: rank }) : ''));
       $('tCont').setAttribute('aria-label', T('Continuer') + ' : ' + who);
       $('tStorySub').textContent = list.length > 1 ? T('{n} carrières en cours', { n: list.length }) : T('1 carrière en cours');
     } else {
-      $('tContK').textContent = T('NOUVELLE CARRIÈRE'); $('tContName').textContent = T('Du kart au sommet'); $('tContSub').textContent = T('Choisis ta catégorie et ton pilote'); $('tContNext').textContent = T('Ton histoire, saison après saison');
-      $('tCont').setAttribute('aria-label', T('Nouvelle carrière')); $('tStorySub').textContent = T('Nouvelle carrière : saisons, championnat, rival');
+      $('tContK').textContent = T('NOUVELLE CARRIÈRE'); $('tContName').textContent = T('Du kart au sommet'); $('tContSub').textContent = T('Choisis ta catégorie et ton pilote');
+      $('tCont').setAttribute('aria-label', T('Nouvelle carrière')); $('tStorySub').textContent = '';
     }
-    const q = Save.quick.last, tid = q.track, L = SETTINGS.find((x) => x.key === 'laps');
-    $('tQuickSub').textContent = T(TRACKS[tid].name) + ' · ' + T((CAT[q.cat] || CAT.stock).name) + (L ? ' · ' + T(L.opts[q.laps]) : '');
-    $('tQuickArt').innerHTML = trackSvg(tid);
-    $('tOff').textContent = Save.ok ? T('Sauvegarde automatique') : T('Sauvegarde indisponible');
-    $('tKeys').textContent = c ? T('Entrée : reprendre la carrière') : T('Entrée : nouvelle carrière');
   },
-  /* Entrée à l'accueil (et la tuile « Continuer ») : reprend la dernière carrière, sinon une nouvelle */
+  /* la barre des menus passe d'un écran à l'autre (un seul élément, posé en bas de l'écran ouvert) */
+  menuBar(host, on) {
+    const b = $('mbar'); if (b.parentElement !== $(host)) $(host).appendChild(b);
+    for (const e of b.children) { e.classList.toggle('on', e.id === on); if (e.id === on) e.setAttribute('aria-current', 'page'); else e.removeAttribute('aria-current'); }
+  },
+  menuGo(id) {
+    const quick = this.quickOpen;
+    if (id === 'tSettings') { this.showSettings(); return; }
+    if (id === 'tGar') { if (quick) this.quickAct('paint'); else this.openPanel('paint'); return; }
+    if (id === 'tHome' && !quick) return;          // on y est déjà
+    if (id === 'tQuick' && quick) { if (this.qTab === 'duo') { this.hub = null; this.showQuick('race'); } else if (this.qView) this.quickBack(); return; }
+    this.hub = null;
+    if (id === 'tHome') { this.hideQuick(); this.showTitle(); }
+    else if (id === 'tQuick') this.showQuick();
+    else if (id === 'tEditor') this.showQuick('edit');
+    else if (id === 'tMulti') { this.hub = 'multi'; this.showM2('multi'); }
+  },
+  /* Entrée à l'accueil (et le bouton « Continuer ») : reprend la dernière carrière, sinon une nouvelle */
   titleEnter() { const c = Save.careers()[0]; if (c) this.openCareerId(c.id); else this.careerAct('new'); },
   /* ---------- liste des carrières ---------- */
   showCareers() {

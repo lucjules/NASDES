@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* Banc du lot R11 (refonte) : garage et personnalisation.
-   A. Garage 3D : ouvert depuis l'accueil (tuile Garage), la voiture dans le box à côté du panneau ; ⟲ ⟳, vues casque et jante ;
+   A. Garage 3D : ouvert depuis l'accueil (entrée Garage de la barre), la voiture dans le box à côté du panneau ; ⟲ ⟳, vues casque et jante ;
       téléphone en portrait.
    B. Codes de livrée : une livrée complète (tous les champs, autocollants, numéro) → code OVL2 → livrée remise à zéro → code collé
       et importé par le panneau : même livrée champ par champ et même voiture (empreinte de toute la géométrie et des couleurs).
@@ -46,7 +46,7 @@ async function partA(br) {
     await page.waitForTimeout(200);
     const ok = await tap(page, '#tGar'); await page.waitForTimeout(300);
     const s = await page.evaluate(() => { const G = NASDES.Game; return { panel: G.panelOpen && G.panelKind, g3: document.body.classList.contains('garage3d'), on: typeof Garage !== 'undefined' && Garage.on(G), bar: !!document.querySelector('#pnR .g3'), coll: (document.querySelector('#pnR .coll h3') || {}).textContent || '' }; });
-    if (!ok || s.panel !== 'paint') { fail('A' + vp.tag + ' : la tuile Garage n\'ouvre pas la personnalisation'); await ctx.close(); continue; }
+    if (!ok || s.panel !== 'paint') { fail('A' + vp.tag + ' : l\'entrée Garage n\'ouvre pas la personnalisation'); await ctx.close(); continue; }
     if (!s.on || !s.g3 || !s.bar) fail('A' + vp.tag + ' : pas de garage 3D (' + JSON.stringify(s) + ')');
     await page.waitForTimeout(400); await shot(page, 'garage' + vp.tag);
     const y0 = await page.evaluate(() => Garage.V.yaw); await tap(page, '[data-pn="g3.turn:1"]'); const y1 = await page.evaluate(() => Garage.V.yaw);

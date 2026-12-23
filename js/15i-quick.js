@@ -1,6 +1,8 @@
 'use strict';
 /* =====================================================================
-   9k. COURSE RAPIDE (OVALIA 2 · lot 2) : un écran, quatre onglets (Course, À deux, Contre-la-montre, Défi du jour).
+   9k. COURSE RAPIDE : un écran, quatre onglets (Course, À deux, Contre-la-montre, Défi du jour).
+   Course, À deux et Contre-la-montre : la voiture choisie au centre (Showroom), des flèches pour en changer, le circuit et les
+   réglages courants à droite. Toutes les catégories, tous les circuits et les autres options s'ouvrent par-dessus (qView).
    Tout le monde a la même voiture ; le joueur part dernier (ou à la place choisie) avec un léger rattrapage
    qui disparaît dans le top 5 ; pas d'argent, pas d'améliorations, pas de contrats. La configuration
    (catégorie, circuit, durée, niveau, règles, aides) est mémorisée, avec des favoris.
@@ -10,11 +12,14 @@ const SETUP_BASE = setupDefaults();
 const QUICK_TABS = [['race', 'Course'], ['duo', 'À deux'], ['tt', 'Contre-la-montre'], ['daily', 'Défi du jour']];
 const QUICK_FIELDS = [0, 8, 12, 16, 22, 30];
 const QUICK_TITLES = { race: 'COURSE RAPIDE', duo: 'À DEUX', tt: 'CONTRE-LA-MONTRE', daily: 'DÉFI DU JOUR', week: 'DÉFIS DE LA SEMAINE', champ: 'CHAMPIONNAT', story: 'ANCIENS CHAPITRES', edit: 'ÉDITEUR DE CIRCUITS' };
+const QARR = ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>'];
 const fmtKm = (m) => (Math.round(m / 10) / 100).toLocaleString(I18N.lang === 'en' ? 'en-GB' : 'fr-FR') + ' km';
 const QUICK_SKIES = [['day', 'Jour'], ['hot', 'Plein soleil'], ['dusk', 'Crépuscule'], ['night', 'Nuit'], ['grey', 'Couvert']];
 const QUICK_RULES = [['simple', 'Simple', 'Pas de qualifications, ni drapeau jaune, ni manches ; stands pilotés (arrêt dans la boîte automatique) ; ni pénalités, ni pannes.'], ['full', 'Complet', 'Qualifications, voiture de sécurité, manches, stands pilotés, pénalités et pannes.'], ['custom', 'Personnalisé', 'Chaque règle à la carte.']];
 const QUICK_WEAR = [[0, 'Réalistes', 'Les pneus et le plein durent selon la longueur de la course : 0 arrêt en course courte, 1 à 3 en course longue'], [1, 'Accélérés', 'Pneus et carburant s\'usent vite : beaucoup d\'arrêts, même en course courte'], [2, 'Désactivés', 'Ni usure des pneus ni consommation']];
 const QUICK_RULE_ROWS = [['qualy', 'Qualifications'], ['yellow', 'Drapeaux jaunes et voiture de sécurité'], ['stages', 'Manches et prolongation (stock-cars)'], ['pitmode', 'Stands pilotés (limiteur, arrêt dans ta boîte)'], ['pitgame', 'Mini-jeu des mécanos'], ['pen', 'Pénalités'], ['fail', 'Pannes (crevaisons, casse moteur, surchauffe)']];
+const QUICK_LEVELS = [[30, 'Faciles'], [50, 'Normaux'], [70, 'Forts']];          // choix courants ; le curseur de 0 à 100 est dans les options
+const QUICK_STAGE = ['race', 'tt', 'duo'];          // onglets avec la voiture au centre
 const DUO_AI = [[0, 'Aucun'], [1, 'Quelques-uns'], [2, 'Plateau complet']];
 
 /* ---------- rattrapage : un léger gain de vitesse quand tu es loin derrière, qui disparaît dans le top 5 ---------- */
@@ -87,19 +92,22 @@ const catFree = (k) => !!(k && k.disc && DISC[k.disc]);          // course rapid
 const skillName = (v) => { let best = SKILL_PRESETS[0]; for (const p of SKILL_PRESETS) if (Math.abs(p[0] - v) < Math.abs(best[0] - v)) best = p; return T(best[1]); };
 
 Object.assign(Game, {
-  qTab: 'race', qAdv: false, quickOpen: false,
+  qTab: 'race', qAdv: false, quickOpen: false, qView: '',          // qView : liste ouverte par-dessus la voiture ('cat', 'trk', 'opt')
   showQuick(tab) {
     this.endSpecial(); this.hideTitle(); this.hideGarage(); this.hideCareers && this.hideCareers(); $('results').classList.remove('on');
     if (this.mode !== 'quick') this.setMode('quick');
     if (this.race.state !== 'menu') this.race.state = 'menu';
     Ghost.hide(); Save.clearOver();
     if (tab) this.qTab = tab;
+    this.qView = '';
     const q = quickCfg(), k = CAT[q.cat];
     if (!catFree(k)) q.cat = 'stock';
     const D = DISC[CAT[q.cat].disc]; if (!D.tracks.includes(q.track)) q.track = D.tracks[0];
-    this.quickOpen = true; this.syncMenu(); this.renderQuick(); $('quick').classList.add('on');
+    this.quickOpen = true; this.syncMenu(); this.menuBar('quick', this.qTab === 'duo' ? 'tMulti' : 'tQuick'); this.renderQuick(); $('quick').classList.add('on');
   },
   hideQuick() { if (!this.quickOpen) return; this.quickOpen = false; $('quick').classList.remove('on'); this.syncMenu(); },
+  /* retour : la liste ouverte se ferme d'abord */
+  quickBack() { if (this.qView) { this.quickAct('view:'); return; } this.hideQuick(); this.showTitle(); },
   /* ---------- rendu ---------- */
   renderQuick() {
     const q = quickCfg(), tab = this.qTab;
@@ -117,24 +125,26 @@ Object.assign(Game, {
           this.qSection(T('Niveau des adversaires') + ' <b id="qkSkillV">' + q.skill + ' · ' + skillName(q.skill) + '</b>', '<input type="range" id="qkSkill" class="qrange" min="0" max="100" step="1" value="' + q.skill + '" aria-label="' + T('Niveau des adversaires') + '">') +
           this.qSection(T('Place de départ'), '<div class="qstep"><div class="qsb" data-q="start:-1" role="button" aria-label="' + T('Partir plus loin devant') + '">−</div><b>' + ord(st) + (st === N ? ' · ' + T('dernier') : '') + '</b><div class="qsb" data-q="start:1" role="button" aria-label="' + T('Partir plus loin derrière') + '">+</div></div>' + (withQ ? '<div class="qnote">' + T('Avec les qualifications, ta place dépend de ton tour. Si tu les passes, tu pars à cette place.') + '</div>' : '')) + '</div>';
         L += this.qTeam(q) + this.qAdvanced(q);
-        R = this.qSide(q, T('{k} · {n} voitures · environ {m} min', { k: T(CAT[q.cat].name), n: N, m: quickMinutes(q) }),
-          '<div class="qnote">' + T(q.same ? (q.cu === 0 ? 'Même voiture pour tout le monde. Rattrapage coupé : à armes égales.' : 'Même voiture pour tout le monde. Parti au fond, tu profites d\'un léger rattrapage qui disparaît dans le top 5.') : (q.cu === 0 ? 'Chaque écurie a sa voiture : l\'ordre change selon le circuit. Rattrapage coupé.' : 'Chaque écurie a sa voiture : l\'ordre change selon le circuit. Parti au fond, tu profites d\'un léger rattrapage qui disparaît dans le top 5.')) + '</div>', T('DÉPART'), 'go') + this.qFavs();
+        L += this.qFavs();
+        R = this.qSide(q, T('{n} voitures · environ {m} min', { n: N, m: quickMinutes(q) }),
+          this.qSection(T('Durée'), this.qLaps(q)) + this.qSection(T('Adversaires'), this.qChips('skill', QUICK_LEVELS.map(([v, n]) => [v, T(n)]), this.quickLv(q))), T('DÉPART'), T('Plus d\'options'));
       } else if (tab === 'duo') {
         L += '<div class="qrow3">' + this.qSection(T('Joueurs'), this.qChips('duoN', [[2, '2'], [3, '3'], [4, '4']], q.duoN || 2)) + this.qSection(T('Durée'), this.qChips('laps', SETTINGS.find((s) => s.key === 'laps').opts.map((o, i) => [i, T(o)]).slice(0, 5), q.laps)) +
           this.qSection(T('Adversaires'), this.qChips('duoAi', DUO_AI.map(([v, n]) => [v, T(n)]), q.duoAi)) +
           (q.duoAi ? this.qSection(T('Niveau des adversaires') + ' <b id="qkSkillV">' + q.skill + ' · ' + skillName(q.skill) + '</b>', '<input type="range" id="qkSkill" class="qrange" min="0" max="100" step="1" value="' + q.skill + '" aria-label="' + T('Niveau des adversaires') + '">') : '') + '</div>';
-        const np = q.duoN || 2;
-        R = this.qSide(q, T('{k} · écran partagé à {n}', { k: T(CAT[q.cat].name), n: np }),
-          '<div class="qnote">' + (np === 2 ? T('Joueur 1 : ZQSD / WASD ou 1re manette, en haut. Joueur 2 : flèches ou 2e manette, en bas.') : T('Joueur 1 : ZQSD / WASD ou 1re manette. Joueur 2 : flèches ou 2e manette. Joueur 3 : I J K L ou 3e manette.') + (np === 4 ? ' ' + T('Joueur 4 : pavé numérique 8 4 5 6 ou 4e manette.') : '') + ' ' + T('Avec des manettes, c\'est plus confortable.')) + (Input.state.touch ? '<br>' + (np === 2 ? T('Il faut un clavier ou deux manettes.') : T('Il faut un clavier ou des manettes.')) : '') + '</div>', np === 2 ? T('DÉPART À DEUX') : T('DÉPART À {n}', { n: np }), 'go');
+        const np = q.duoN || 2, k3 = T('Joueur 1 : ZQSD / WASD ou 1re manette. Joueur 2 : flèches ou 2e manette. Joueur 3 : I J K L ou 3e manette.') + (np === 4 ? ' ' + T('Joueur 4 : pavé numérique 8 4 5 6 ou 4e manette.') : '') + ' ' + T('Avec des manettes, c\'est plus confortable.');
+        R = this.qSide(q, T('écran partagé à {n}', { n: np }),
+          this.qSection(T('Joueurs'), this.qChips('duoN', [[2, '2'], [3, '3'], [4, '4']], np)) + this.qSection(T('Durée'), this.qLaps(q)) +
+          '<div class="qnote">' + (np === 2 ? T('Joueur 1 : ZQSD / WASD ou 1re manette, en haut. Joueur 2 : flèches ou 2e manette, en bas.') : k3) + (Input.state.touch ? '<br>' + (np === 2 ? T('Il faut un clavier ou deux manettes.') : T('Il faut un clavier ou des manettes.')) : '') + '</div>', np === 2 ? T('DÉPART À DEUX') : T('DÉPART À {n}', { n: np }), T('Plus d\'options'));
       } else {
         const key = q.cat + ':' + q.track, rec = Save.quick.tt[key], lapE = lapRef(q.track, q.cat), md = this.root.meta.medals['ta:' + q.track] || 0;
         L += this.qSection(T('Voiture fantôme'), this.qChips('ghost', [[0, T('Non')], [1, T('Mon record')], [2, T('Reçu par code')]], q.ghost)) +
           '<div class="qnote">' + T('Seul en piste, 5 tours. Ton meilleur tour devient le record de ce circuit dans cette catégorie, et la voiture fantôme le rejoue.') + '</div>';
         R = this.qSide(q, rec ? T('Record : {t}', { t: fmtTime(rec.t) }) : T('Pas encore de record ici'),
-          '<div class="qmedals">' + [[1, 'Bronze', 1.0], [2, 'Argent', 0.955], [3, 'Or', 0.92]].map(([m, n, k]) => '<span class="qmed' + (md >= m ? ' got m' + m : '') + '"><i></i>' + T(n) + ' · ' + fmtTime(lapE * k) + '</span>').join('') + '</div>', T('DÉPART'), 'go');
+          '<div class="qmedals">' + [[1, 'Bronze', 1.0], [2, 'Argent', 0.955], [3, 'Or', 0.92]].map(([m, n, k]) => '<span class="qmed' + (md >= m ? ' got m' + m : '') + '"><i></i>' + T(n) + ' · ' + fmtTime(lapE * k) + '</span>').join('') + '</div>', T('DÉPART'), T('Classement et fantôme'));
       }
     }
-    $('qkBody').innerHTML = '<div class="qmain">' + L + '</div><div class="qside">' + R + '</div>';
+    $('qkBody').innerHTML = '<div class="qmain">' + L + '</div>' + (QUICK_STAGE.includes(tab) ? this.qPick(q) : '') + '<div class="qside">' + R + '</div>';
   },
   qSection: (h, body) => '<div class="qsec"><div class="qh">' + h + '</div>' + body + '</div>',
   qChips(k, list, cur) { return '<div class="qchips">' + list.map(([v, n]) => '<div class="chip' + (v === cur ? ' on' : '') + '" data-q="' + k + ':' + v + '" role="button">' + n + '</div>').join('') + '</div>'; },
@@ -194,11 +204,28 @@ Object.assign(Game, {
     }
     return h + '</div>';
   },
-  qSide(q, sub, extra, goTxt, goAct) {
-    return '<div class="qprev">' + trackSvg(q.track, 'trk big') + '</div><div class="qpname">' + escH(T(TRACKS[q.track].name)) + '</div><div class="qpsub">' + escH(sub) + '</div>' +
-      '<div class="qliv">' + this.quickArt() + '<div class="chip" data-q="paint" role="button">' + T('Modifier') + '</div></div>' +
-      extra + '<div class="btn qgo" data-q="' + goAct + '" role="button">' + goTxt + ' <small>(' + T('Entrée') + ')</small></div>';
+  /* sous la voiture : changer de catégorie avec les flèches, ou ouvrir la liste ; et le bouton qui referme une liste */
+  qPick(q) {
+    return '<div class="qpick"><div class="qsb" data-q="catm:-1" role="button" aria-label="' + T('Catégorie précédente') + '">' + QARR[0] + '</div>' +
+      '<div class="qpn" data-q="view:cat" role="button"><b>' + escH(T(CAT[q.cat].name)) + '</b><small>' + T('Toutes les catégories') + '</small></div>' +
+      '<div class="qsb" data-q="catm:1" role="button" aria-label="' + T('Catégorie suivante') + '">' + QARR[1] + '</div></div>' +
+      '<div class="chip on qclose" data-q="view:" role="button">' + T('Fermer') + '</div>';
   },
+  /* le panneau de droite : circuit, réglages courants, autres options, départ */
+  qSide(q, sub, extra, goTxt, more) {
+    const len = TRACKS[q.track].len;
+    return '<div class="qtp"><div class="qsb" data-q="trkm:-1" role="button" aria-label="' + T('Circuit précédent') + '">' + QARR[0] + '</div><div class="qprev">' + trackSvg(q.track, 'trk big') + '</div>' +
+      '<div class="qsb" data-q="trkm:1" role="button" aria-label="' + T('Circuit suivant') + '">' + QARR[1] + '</div></div>' +
+      '<div class="qtn" data-q="view:trk" role="button"><b class="qpname">' + escH(T(TRACKS[q.track].name)) + '</b><small>' + T('Tous les circuits') + '</small></div>' +
+      '<div class="qpsub">' + (len ? fmtKm(len) + ' · ' : '') + escH(sub) + '</div>' + extra +
+      '<div class="qmore" data-q="view:opt" role="button">' + more + '</div>' +
+      '<div class="btn qgo" data-q="go" role="button">' + goTxt + ' <small>(' + T('Entrée') + ')</small></div>';
+  },
+  /* durées courantes (5, 7, 10 min) ; une durée en % choisie dans les options s'ajoute à la liste */
+  qLaps(q) { const o = SETTINGS.find((s) => s.key === 'laps').opts; return this.qChips('laps', o.map((n, i) => [i, T(n)]).filter(([i]) => i < 3 || i === q.laps), q.laps); },
+  quickLv: (q) => (q.skill < 40 ? 30 : q.skill <= 60 ? 50 : 70),
+  /* le curseur de niveau a bougé : le choix à droite suit, sans redessiner (le curseur garderait mal la main) */
+  quickLevel() { const v = 'skill:' + this.quickLv(quickCfg()); for (const e of document.querySelectorAll('#qkBody .qside [data-q^="skill:"]')) e.classList.toggle('on', e.dataset.q === v); },
   qFavs() {
     const F = Save.quick.favs;
     return '<div class="qfavs"><div class="chip" data-q="fav" role="button">' + T('Enregistrer en favori') + '</div>' + F.map((f, i) => '<div class="qfav"><span data-q="favload:' + i + '" role="button">' + escH(f.name) + '</span><i data-q="favdel:' + i + '" role="button" aria-label="' + T('Retirer ce favori') + '">×</i></div>').join('') + '</div>';
@@ -226,14 +253,17 @@ Object.assign(Game, {
   quickAct(a, el) {
     const q = quickCfg(), [k, v] = a.split(/:(.*)/);
     const redraw = () => { this.persist(); this.renderQuick(); };
-    if (k === 'tab') { this.qTab = v; this.renderQuick(); return; }
+    if (k === 'tab') { this.qTab = v; this.qView = ''; this.renderQuick(); return; }
+    if (k === 'view') { this.qView = this.qView === v ? '' : v; this._qSeen = ''; this.renderQuick(); return; }
+    if (k === 'catm') { const L = CATEGORIES.filter(catFree).sort((x, y) => (x.fun ? 1 : 0) - (y.fun ? 1 : 0)), i = L.findIndex((x) => x.id === q.cat); return this.quickAct('cat:' + L[(i + (+v) + L.length) % L.length].id, el); }
+    if (k === 'trkm') { const L = DISC[CAT[q.cat].disc].tracks, i = L.indexOf(q.track); return this.quickAct('track:' + L[(i + (+v) + L.length) % L.length], el); }
     if (k === 'go') { this.quickGo(); return; }
     if (k === 'adv') { this.qAdv = !this.qAdv; this.renderQuick(); if (this.qAdv) this.revealAdv(); return; }
-    if (k === 'cat') { if (!catFree(CAT[v])) return; q.cat = v; const D = DISC[CAT[v].disc]; if (!D.tracks.includes(q.track)) q.track = D.tracks[0]; return redraw(); }
-    if (k === 'track') { q.track = v; return redraw(); }
+    if (k === 'cat') { if (!catFree(CAT[v])) return; q.cat = v; this.qView = ''; const D = DISC[CAT[v].disc]; if (!D.tracks.includes(q.track)) q.track = D.tracks[0]; return redraw(); }
+    if (k === 'track') { q.track = v; this.qView = ''; return redraw(); }
     if (k === 'start') { const N = quickField(q), cur = q.start > 0 ? Math.min(q.start, N) : N, nx = clamp(cur + (+v), 1, N); q.start = nx === N ? 0 : nx; return redraw(); }
     if (k === 'sky' || k === 'rules') { q[k] = v; return redraw(); }
-    if (['laps', 'field', 'weather', 'dmg', 'phys', 'duoAi', 'ghost', 'duoN', 'wear', 'mstop', 'tyre', 'stype', 'aggr', 'cu', 'same', 'cgen', 'tm', 'seat'].includes(k)) { q[k] = +v; if (k === 'field' && q.start > quickField(q)) q.start = 0; return redraw(); }
+    if (['laps', 'field', 'weather', 'dmg', 'phys', 'duoAi', 'ghost', 'duoN', 'wear', 'mstop', 'tyre', 'stype', 'aggr', 'cu', 'same', 'cgen', 'tm', 'seat', 'skill'].includes(k)) { q[k] = +v; if (k === 'field' && q.start > quickField(q)) q.start = 0; return redraw(); }
     if (k.startsWith('rule-')) { q[k.slice(5)] = +v; return redraw(); }
     if (k.startsWith('aid-')) { q[k.slice(4)] = +v; return redraw(); }
     if (k === 'paint') { this.hideQuick(); this.openPanel('paint', () => this.showQuick()); return; }
