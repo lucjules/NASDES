@@ -1,11 +1,18 @@
-// TEMPORAIRE (PR 45) : cherche une image assombrie par une particule ; compare le rendu avec et sans le nuage de points, hors des particules
-const L=require('./lib.js');(async()=>{const br=await L.browser();let bad=0,tot=0;
-for(let q=0;q<4;q++){const {ctx,page,errs}=await L.open(br,'menu=0&fixedres=1&seed=1',{storage:{'ovalia.save.v3':JSON.stringify({v:3,opt:{quality:3,qv:4,weather:0},meta:{tuto:1}})},viewport:{width:640,height:360},init:"(()=>{const R=requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>window.__fige?0:R(f)})()"});
-await page.evaluate(()=>{const G=NASDES.Game;window.__fige=1;G.raceDiscId='stock';G.trackOverride='short';G.startRace(7)});await L.sim(page,5.5,{drawEvery:20});
-for(let k=0;k<25;k++){await L.sim(page,1/15,{drawEvery:0});const r=await page.evaluate(()=>{const G=NASDES.Game,cv=G.renderer.domElement;let P=null;G.scene.traverse(o=>{if(o.isPoints&&o.geometry.attributes.aux)P=o});
-const grab=()=>{G.render();const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const x=c.getContext('2d');x.drawImage(cv,0,0);return{d:x.getImageData(0,0,c.width,c.height).data,u:c.toDataURL('image/jpeg',.7)}};
-const g=P.geometry,n=g.drawRange.count,A=grab();P.visible=false;const B=grab();P.visible=true;const sky=(a,b)=>{let s=0,n=0;for(let y=0;y<60;y++)for(let x=0;x<400;x++){const i=(y*cv.width+x)*4;s+=Math.abs(a.d[i]-b.d[i]);n++}return s/n};const d=sky(A,B);
-let nf=0,mx=0;const T={};for(const k of ['position','color','size','aux']){const t=g.attributes[k];for(let i=0;i<n*t.itemSize;i++){const v=t.array[i];if(!isFinite(v)){nf++}}}for(let i=0;i<n;i++)mx=Math.max(mx,g.attributes.size.array[i]);
-let one=null;if(d>4){const lo=[];for(let i=0;i<n;i++){g.setDrawRange(i,1);const C=grab(),e=sky(C,B);if(e>2){const a=g.attributes;lo.push({i,e:+e.toFixed(1),p:[...a.position.array.slice(i*3,i*3+3)],c:[...a.color.array.slice(i*4,i*4+4)],s:a.size.array[i],aux:[...a.aux.array.slice(i*2,i*2+2)],cam:G.camera.position.toArray()})}}g.setDrawRange(0,n);one=lo}
-return{d,n,nf,mx,one,u:d>4?A.u:0,U:{m:P.material.uniforms.uMax.value,s:P.material.uniforms.uScale.value},t:G.race.t}});tot++;if(r.d>4){bad++;console.log('DEFAUT',JSON.stringify(Object.assign(r,{u:bad<2?r.u:0})))}}
-await ctx.close()}console.log('BILAN',bad,'images fautives sur',tot);await br.close();L.close()})()
+// TEMPORAIRE (PR 45) : quel objet dessine un voile sur le ciel ? Mêmes conditions que contexte.js (stock:short, niveau 3) ; compare aussi les données envoyées à la carte graphique avec celles du jeu
+const L=require('./lib.js');(async()=>{const br=await L.browser();let bad=0,tot=0;const N=+process.env.N||8;
+for(let q=0;q<N;q++){const {ctx,page}=await L.open(br,'menu=0&fixedres=1&seed=1',{storage:{'ovalia.save.v3':JSON.stringify({v:3,opt:{quality:3,qv:4,weather:0},meta:{tuto:1}})},viewport:{width:640,height:360},timeout:120000});
+await page.evaluate(()=>{const G=NASDES.Game;G.raceDiscId='stock';G.trackOverride='short';G.startRace(7)});await L.sim(page,6,{drawEvery:20});
+const r=await page.evaluate(async()=>{const G=NASDES.Game,cv=G.renderer.domElement,gl=G.renderer.getContext();G.paused=true;
+const grab=(u)=>{G.render();const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const x=c.getContext('2d');x.drawImage(cv,0,0);return{d:x.getImageData(0,0,c.width,c.height).data,u:u?c.toDataURL('image/jpeg',.7):0}};
+const diff=(a,b)=>{let s=0,n=0;for(let i=0;i<a.d.length;i+=16){s+=Math.abs(a.d[i]-b.d[i])+Math.abs(a.d[i+1]-b.d[i+1])+Math.abs(a.d[i+2]-b.d[i+2]);n+=3}return s/n};
+const sky=(a,b)=>{let s=0,n=0;for(let y=4;y<72;y+=2)for(let x=2;x<430;x+=2){const i=(y*cv.width+x)*4;s+=Math.abs(a.d[i]-b.d[i]);n++}return s/n};
+const A=grab(1),A2=grab(),obs=[];G.scene.traverse(o=>{if((o.isMesh||o.isPoints||o.isLine||o.isSprite)&&o.visible)obs.push(o)});
+const path=o=>{const p=[];for(let k=o;k;k=k.parent)p.push((k.name||k.type)+(k.parent?'#'+k.parent.children.indexOf(k):''));return p.join('<')};
+const tests=[];for(const o of obs){const m=[].concat(o.material);if(!m.some(x=>x.transparent))continue;o.visible=false;const C=grab();o.visible=true;const e=sky(A,C);if(e>1.5){const g=o.geometry,I={p:path(o),e:+e.toFixed(1),d:+diff(A,C).toFixed(1),t:o.type,inst:o.isInstancedMesh?o.count:0,mt:m[0].type,col:m[0].color&&m[0].color.getHexString(),op:m[0].opacity,ro:o.renderOrder,dr:[g.drawRange.start,g.drawRange.count],a:{}};
+for(const k in g.attributes){const t=g.attributes[k];let mn=1e9,mx=-1e9,nf=0;for(const v of t.array){if(!isFinite(v))nf++;if(v<mn)mn=v;if(v>mx)mx=v}I.a[k]=[t.array.length,+mn.toFixed(2),+mx.toFixed(2),nf]}
+if(o.isInstancedMesh){let mx=0,nf=0;for(const v of o.instanceMatrix.array){if(!isFinite(v))nf++;mx=Math.max(mx,Math.abs(v))}I.im=[mx,nf]}tests.push(I)}}
+const ext=gl.getExtension('WEBGL_lose_context'),W=e=>new Promise(ok=>{cv.addEventListener(e,()=>ok(1),{once:true});setTimeout(()=>ok(0),4000)});
+let w=W('webglcontextlost');ext.loseContext();await w;await new Promise(o=>setTimeout(o,100));w=W('webglcontextrestored');ext.restoreContext();await w;await new Promise(o=>setTimeout(o,200));G.paused=true;const B=grab(1);
+return{ab:diff(A,B),sk:sky(A,B),aa:diff(A,A2),n:obs.length,tests,ua:A.u,ub:B.u,t:G.race.t}});
+tot++;const f=r.ab>1.5;if(f)bad++;console.log((f?'DEFAUT ':'ok ')+JSON.stringify({ab:+r.ab.toFixed(2),sk:+r.sk.toFixed(2),aa:r.aa,n:r.n,t:r.t,tests:r.tests}));if(f&&bad<2)console.log('IMAGE A '+r.ua+'\nIMAGE B '+r.ub);await ctx.close()}
+console.log('BILAN',bad,'images fautives sur',tot);await br.close();L.close()})()
