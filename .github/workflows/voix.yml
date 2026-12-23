@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
-        with: { python-version: '3.12', cache: pip, cache-dependency-path: tools/voix/requirements.txt }
+        with: { python-version: '3.13', cache: pip, cache-dependency-path: tools/voix/requirements.txt }
       - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg && pip install -q -r tools/voix/requirements.txt
       - run: python tools/voix/fabriquer.py --choisir
       - uses: actions/upload-artifact@v7
@@ -41,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
-        with: { python-version: '3.12', cache: pip, cache-dependency-path: tools/voix/requirements.txt }
+        with: { python-version: '3.13', cache: pip, cache-dependency-path: tools/voix/requirements.txt }
       - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg && pip install -q -r tools/voix/requirements.txt
       - uses: actions/download-artifact@v7
         with: { name: choix, path: . }
