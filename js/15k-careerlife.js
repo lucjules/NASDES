@@ -82,7 +82,7 @@ Object.assign(Game, {
   /* lance une activité annexe (leçon, épreuve, coupe) depuis le QG ; on revient au QG ensuite */
   startSide(kind, id, track, disc) {
     this.persist(); this.hideHub(); this.careerSide = { kind, id, disc: disc || null };
-    if (kind === 'cup') { this.cupSwap(true); this.startSpecial('cup', null, disc); this.cupSwap(false); return; }
+    if (kind === 'cup') { this.loaded(() => { this.cupSwap(true); this.startSpecial('cup', null, disc); this.cupSwap(false); }); return; }
     this.startSpecial(id, track);
   },
   /* la coupe d'intersaison a son propre classement, rangé dans la carrière (pas celui des coupes de l'écran Défis) */

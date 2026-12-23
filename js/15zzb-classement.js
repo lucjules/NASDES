@@ -138,9 +138,9 @@ const Classement = (() => {
     return h;
   }
   function tower(G) {
-    const R = G.race, el = $('tower'); if (!el) return;
+    const R = G.race, el = $('tower'), p0 = G.player; if (!el) return;
     if (R.state === 'qualy' && G.qualy) { el.classList.add('nt'); put(el, qualyHtml(G, el)); return; }
-    if (!R.gridSet && R.state !== 'menu') { for (const c of G.order) c.grid = c.rank; R.gridSet = true; }        // place de départ (après les qualifications, le cas échéant)
+    if (!R.gridSet && R.state !== 'menu') { for (const c of G.order) c.grid = c.rank; R.gridSet = true; G.startRank = p0.grid; }        // place de départ (après les qualifications, le cas échéant)
     const o = G.order, n = o.length, p = G.player, rv = G.mode === 'career' && G.career ? G.career.rival : -1, cm = colMode(G), M = marks(G, o);
     let max = rowsFit(G, el); if (G.profile.opt.tower === 1) max = Math.min(max, 8);
     const idx = pick(n, max, o.indexOf(p), rv >= 0 ? o.indexOf(G.cars[rv]) : -1);

@@ -673,6 +673,21 @@ function overlayFollow(car) {
     sk.moved = car.dents > 0; m.geometry.attributes.position.needsUpdate = true; m.geometry.computeBoundingSphere();
   }
 }
+/* derrière l'écran de chargement : décors de chaque voiture rattachés à sa tôle, et trois bosses sur une copie pour que le navigateur ait
+   déjà préparé ce code (avant : le premier choc de la course arrêtait l'image 30 à 80 ms) */
+function warmDents(cars) {
+  let c0 = null;
+  for (const c of cars) {
+    if (c.absent || !c.geo || !c.restPos || c.dents > 0) continue; c0 = c0 || c;
+    if (typeof Chassis !== 'undefined') Chassis.prep(c);
+    for (const m of [c.decals, c.logoMesh, c.stkMesh]) if (m && m.geometry && m.geometry.attributes.position) overlayBind(c, m);
+  }
+  if (!c0) return;
+  const g = c0.geo.clone(); g.userData = Object.assign({}, c0.geo.userData, { cfs: null, ovlG: null });
+  const t = Object.assign(Object.create(Object.getPrototypeOf(c0)), { geo: g, restPos: c0.restPos, dentAmt: c0.dentAmt.slice(), wheels: c0.wheels, head: c0.head, hl: c0.hl, hw: c0.hw, lost: 0, dents: 1, pend: [] });
+  for (let i = 0; i < 3; i++) dentCar(t, { lx: 0.3 - i * 0.3, lz: c0.hl * (1 - i), dx: 0.2, dz: i - 1 || 0.1, amt: 14, seq: i });
+  g.dispose();
+}
 function flushDents(car, budget) {       // applique au plus `budget` déformations en attente ; renvoie le nombre appliqué
   let n = 0;
   while (n < budget && car.pend.length) { dentCar(car, car.pend.shift()); n++; }

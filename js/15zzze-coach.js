@@ -146,7 +146,7 @@ const Coach = (() => {
   const G = Game;
   G.resCoach = function () {          // appelé par Game.drawResults, sous le pilote du jour
     const rg = $('resGains'); if (!rg) return; let b = rg.querySelector('.coach');
-    if (this.scoreRace() || Duo.on || !Telem.N) { if (b) b.remove(); return; }          // drift, derby (pas de chrono) et écran partagé (deux pilotes) : pas de conseils
+    if (this.scoreRace() || Duo.on || !Telem.N || (this.special && MODE2[this.special.id] && MODE2[this.special.id].custom)) { if (b) b.remove(); return; }          // drift, derby (pas de chrono) et écran partagé (deux pilotes) : pas de conseils
     const h = Coach.html(this, Coach.result());
     if (!b) { const d = rg.querySelector('.dod'); if (d) d.insertAdjacentHTML('afterend', '<div class="coach"></div>'); else rg.insertAdjacentHTML('afterbegin', '<div class="coach"></div>'); b = rg.querySelector('.coach'); }
     if (b._h !== h) { b._h = h; b.innerHTML = h; }

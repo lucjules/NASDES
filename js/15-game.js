@@ -174,6 +174,11 @@ const Game = {
       else { qT = performance.now(); q.textContent = T('CONFIRMER L\'ABANDON ?'); setTimeout(() => { if (qT && performance.now() - qT >= 2900) { q.textContent = T('ABANDONNER LA COURSE'); qT = 0; } }, 3000); }
     });
     document.addEventListener('visibilitychange', () => { if (document.hidden && !this.overlayOpen() && this.race.state !== 'menu') this.setPause(true); });
+    /* autre fenêtre devant le jeu (Alt+Tab, deuxième écran) : les touches sont lâchées et la voiture partait seule dans le mur ; pause.
+       En ligne, la course continue de toute façon : on ne prend pas le volant au joueur pour un clic à côté */
+    window.addEventListener('blur', () => setTimeout(() => { const s = this.race.state; if (!document.hasFocus() && !this.paused && !this.netRun && !this.overlayOpen() && !Photo.on && !Replay.on.v && (s === 'grid' || s === 'countdown' || s === 'green' || s === 'qualy')) this.setPause(true); }, 120));
+    /* Ctrl rétrograde et W accélère : Ctrl+W ferme l'onglet, et le navigateur ne laisse pas l'empêcher ; il demande au moins confirmation */
+    window.addEventListener('beforeunload', (e) => { if (Input.ctrl && this.race.state === 'green' && !this.paused && !this.overlayOpen()) { e.preventDefault(); e.returnValue = ''; } });
     const portraitPause = () => { if (Input.state.touch && innerHeight > innerWidth && !this.paused && this.race.state !== 'menu' && !document.body.classList.contains('inmenu') && !this.overlayOpen()) this.setPause(true); };          // téléphone tourné en vertical pendant la course : pause (un message demande de le tourner)
     window.addEventListener('resize', () => { this.resize(); portraitPause(); });
     window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 200));
@@ -235,6 +240,9 @@ const Game = {
     R.laps = sp && sp.id === 'duo' ? Rules.laps(this, false) : sp ? (sp.id === 'ta' ? 5 : sp.id === 'start' ? 1 : Math.max(3, Math.round(10 * TRACKS.inter.lapEst / lapRef(tdef, D) * (sp.id === 'endu' ? 3 : 1)))) : Rules.laps(this, career);      // même durée de course quel que soit le circuit                                // réglages du joueur (nombre de tours : pris en compte à chaque nouvelle course)
     this.rnd = career ? this.career.round : 0; AIProg.seed = career ? this.career.seed : (sp ? 1234 : 0); AIProg.drivers = career ? this.career.drivers : null; AIProg.tr = career ? this.career.tr : null; AIProg.equal = !career;
     const tmOn = !sp || sp.id === 'cup' || sp.id === 'daily', tmC = career ? this.career : !sp ? this.quickTeam() : -1;          // audit 8 (lot A3) : écurie de chaque voiture (c.tm, −1 sans écurie : modes spéciaux, toi en course rapide si tu cours pour ton compte ; lot G : ou l'écurie choisie)
+    /* toutes les voitures, même celles qui ne courent pas cette fois : sinon le vainqueur de la course d'avant, absent de celle-ci, gardait sa
+       première place, et le résumé annonçait sa victoire (petit plateau après un grand, contre-la-montre) */
+    for (const c of this.cars) { c.finished = false; c.finishPos = 0; c.finishTime = c.finishDist = c.lastLap = c.bestLap = NaN; c.grid = 0; }
     for (const c of this.cars) { c.tm = tmOn ? Meta.teamOf(c.id, tmC) : -1; if (c.id > 0) { const D = career ? this.career.drivers[c.id] : null, L = LIVERIES[(c.id - 1) % LIVERIES.length]; c.name = D ? D.name : L[3]; if (!career && tmC >= 0 && Save.quick.last.seat === 1 && (c.id === 2 * tmC + 1 || c.id === 2 * tmC + 2)) c.name = LIVERIES[c.id === 2 * tmC + 1 ? c.id : c.id - 2][3]; /* lot G : tu prends la voiture du n° 1, le n° 2 est ton coéquipier et le n° 1 part ailleurs */ c.tag = c.name.split(' ').pop().slice(0, 3).toUpperCase(); } }      // en carrière, les pilotes ont leur propre nom (jeunes talents compris)
     { const pr = career ? Career.aiAge(this.career) : 0, rk = career ? Math.max(0, 1 - pr / 8) : 0; AIProg.v = 0.22 * pr - 1.0 * rk; AIProg.g = 0.07 * pr; AIProg.a = 0.145 * pr - 0.2 * rk; AIProg.b = 0.05 * pr; }       // les adversaires progressent avec les courses
     /* début de carrière : la voiture du joueur (sans amélioration) était la plus lente du plateau en ligne droite (vitesse et reprises
@@ -449,7 +457,7 @@ const Game = {
     this.updatePits(dt);
     this.emitSmoke(dt);
     const gn = this.player && this.player.geo ? this.player.geo.attributes.position.count : 8000;
-    let dentBudget = Math.max(1, Math.min(4, Math.round(60000 / gn)));          // au plus 4 déformations de carrosserie par image (le joueur d'abord) ; 2 pour les carrosseries les plus fines (Hyper Max : toute la voiture plie, 2 à 4 ms par choc)
+    let dentBudget = gn > 12000 ? 1 : 2;          // une ou deux déformations de carrosserie par image (le joueur d'abord), le reste aux images suivantes (avant : jusqu'à 4 d'un coup, 80 ms d'arrêt dans un carambolage)
     dentBudget -= flushDents(this.player, dentBudget);
     for (const c of this.cars) { if (c !== this.player && c.pend.length) dentBudget -= flushDents(c, dentBudget); syncCar(c, dt, this.blobs); }
     this.blobs.count = this.cars.length; this.blobs.instanceMatrix.needsUpdate = true;
@@ -1446,7 +1454,7 @@ const Game = {
 
   setBanner(txt, cls) {
     const b = $('banner'); const key = txt + '|' + cls;
-    if (b._k === key) return; b._k = key; b.textContent = T(txt); b.className = (txt ? 'on ' : '') + (cls || '');
+    if (b._k === key) return; b._k = key; const t = T(txt); b.textContent = t; b.className = (txt ? 'on ' : '') + (t.length > 9 ? 'long ' : '') + (cls || '');
   },
 
   updateHud(dt) {
@@ -1529,23 +1537,26 @@ const Game = {
     if (lead.finished) {          // le vainqueur a passé la ligne : temps déjà écoulé depuis son arrivée + ce qu'il reste à faire
       const ref = isFinite(lead.finishDist) ? lead.finishDist : lead.dist, d = ref - c.dist;
       if (d >= Track.total) return '+' + Math.floor(d / Track.total) + ' ' + T('T');
-      return '+' + Math.max(0, this.time - R.greenTime - lead.finishTime + Math.max(0, d) / v).toFixed(1);
+      return '+' + Math.max(0, this.time - R.greenTime - lead.finishTime + Math.max(0, d) / (Track.total / (lap(lead) || lap(c) || Track.def.lapEst || 40))).toFixed(1);          // même allure pour tous : l'ordre des écarts suit celui des voitures (avant : le 14e pouvait afficher un écart plus petit que le 13e)
     }
     const d = lead.dist - c.dist;
     return d >= Track.total ? '+' + Math.floor(d / Track.total) + ' ' + T('T') : '+' + (d / v).toFixed(1);
   },
   drawTower() { Classement.tower(this); Classement.chrono(this); },          // refonte R1 : tous les pilotes, écart ou intervalle, gomme, arrêts, état (js/15zzb-classement.js)
+  /* seul face au chrono ou en leçon : ni place, ni vainqueur, ni pilote du jour (avant : « VICTOIRE ! 1er sur 22 », même sans médaille) */
+  soloRun() { const s = this.special, m = s && MODE2[s.id]; return !!s && (s.id === 'ta' || !!(m && (m.solo || m.custom))); },
   drawResults() {
-    const o = this.order, p = this.player, R = this.race, lead = o[0];
-    $('resTitle').textContent = T(p.out ? 'ABANDON' : p.rank === 1 ? 'VICTOIRE !' : 'ARRIVÉE');
+    const o = this.order, p = this.player, R = this.race, lead = o[0], solo = this.soloRun();
+    $('resTitle').textContent = T(p.out ? 'ABANDON' : solo ? (this.special.id === 'ta' ? 'CHRONO TERMINÉ' : 'LEÇON TERMINÉE') : p.rank === 1 ? 'VICTOIRE !' : 'ARRIVÉE');
     $('againTxt').textContent = T(this.mode === 'career' ? 'CONTINUER' : 'COURSE SUIVANTE');
     $('resSub').textContent = p.out ? T(p.retired ? 'Abandon volontaire' : 'Voiture trop abîmée (dégâts 100 %)') + ' · ' + T('tour {a}/{b}', { a: Math.min(p.lapNo, R.laps), b: R.laps })
+      : solo ? (MODE2[this.special.id] ? T(MODE2[this.special.id].goal) : T('Meilleur tour') + ' : ' + fmtTime(p.bestLap))
       : T('Tu termines {r} sur {n} · temps {t}', { r: ord(p.rank), n: o.length, t: fmtTime(p.finishTime) });
     this.resTable();          // R9 : tout le classement, façon télé (la liste défile ; ta ligne reste visible)
     const r = this.report;
     if (r && r.special) {
       const s = r.special, nm = specialName(s.id); $('againTxt').textContent = T('REJOUER'); $('btnGarage').textContent = T('MODES');
-      const rg = $('resGains'), html = '<h3>' + T(nm).toUpperCase() + '</h3>' + (s.hist ? '' : '<div style="font-size:26px;margin:8px 0">' + [1, 2, 3].map((q) => '<span class="medal' + (s.medal >= q ? ' m' + s.medal : '') + '" style="width:26px;height:26px"></span>').join('') + '</div><div class="g"><span>' + T(['Aucune médaille', 'Bronze', 'Argent', 'Or'][s.medal]) + (s.first ? ' · ' + T('nouveau record !') : '') + '</span><em></em></div>') + (isFinite(s.best) ? '<div class="g"><span>' + T('Meilleur tour') + '</span><em>' + fmtTime(s.best) + '</em></div>' : '') + '<div class="g"><span>' + T('Position') + '</span><em>' + (s.out ? T('Abandon') : ord(s.rank)) + '</em></div>';
+      const rg = $('resGains'), html = '<h3>' + T(nm).toUpperCase() + '</h3>' + (s.hist ? '' : '<div style="font-size:26px;margin:8px 0">' + [1, 2, 3].map((q) => '<span class="medal' + (s.medal >= q ? ' m' + s.medal : '') + '" style="width:26px;height:26px"></span>').join('') + '</div><div class="g"><span>' + T(['Aucune médaille', 'Bronze', 'Argent', 'Or'][s.medal]) + (s.first ? ' · ' + T('nouveau record !') : '') + '</span><em></em></div>') + (isFinite(s.best) ? '<div class="g"><span>' + T('Meilleur tour') + '</span><em>' + fmtTime(s.best) + '</em></div>' : '') + (solo && !s.out ? '' : '<div class="g"><span>' + T('Position') + '</span><em>' + (s.out ? T('Abandon') : ord(s.rank)) + '</em></div>');
       let html2 = html;
       if (s.cup) html2 += '<div class="note">' + T('Coupe : manche {a}/{b} · tu es {r}', { a: s.cup.round, b: s.cup.n, r: ord(s.cup.me) }) + '</div>' + s.cup.table.map((q, i) => '<div class="g' + (q.me ? ' me' : '') + '"><span>' + (i + 1) + '. ' + q.name + '</span><em>' + q.p + '</em></div>').join('') + (s.cup.done ? '<div class="note"><b>' + T('Coupe terminée !') + '</b></div>' : '');
       if (s.id === 'duo' && Duo.p2) html2 += [this.player].concat(Duo.players()).map((c, i) => '<div class="g"><span>' + T('Joueur {n}', { n: i + 1 }) + '</span><em>' + (c.out ? T('Abandon') : 'P' + (c.finishPos || c.rank)) + '</em></div>').join('');
@@ -1603,6 +1614,7 @@ const Game = {
     const val = (c) => (!score && c.finished && c === lead ? fmtTime(c.finishTime) : this.gapText(c)) + (c.penAdded > 0 ? ' <small class="pn">' + T('dont {s} s de pén.', { s: c.penAdded }) + '</small>' : '');          // audit 8 (lot E) : pénalité ajoutée au temps
     let h = '<div class="row rhead"><b>' + T('P') + '</b><s class="mv"></s><i></i><span>' + T('Pilote') + '</span><em>' + T(score ? 'Score' : 'Écart') + '</em><u class="bl">' + T('Meilleur tour') + '</u>' + (ch ? '<small class="pt">' + T('Pts') + '</small><small class="ch">' + T('Champ.') + '</small>' : '') + '</div>';
     for (const c of o) {
+      if (c !== p && c.gone && this.soloRun()) continue;          // leçon seul en piste : les 21 autres n'étaient pas là (avant : 21 « abandons »)
       const best = c.bestLap > 0 && isFinite(c.bestLap), f = best && c.bestLap === fl;
       h += '<div class="row' + (c === p ? ' me' : '') + (c === this._dod ? ' dodr' : '') + '"><b>' + c.rank + '</b>' + mv(c) + '<i style="background:' + hex6(c.color) + '"></i><span>#' + c.num + ' ' + c.name + '</span><em>' + val(c) + '</em><u class="bl' + (f ? ' fl' : '') + '">' + (best ? fmtTime(c.bestLap) : '—') + '</u>' + (ch ? ch.cell(c) : '') + '</div>';
     }
@@ -1624,7 +1636,7 @@ const Game = {
   },
   /* pilote du jour : le plus de places gagnées depuis la grille (au moins 2), sinon le vainqueur */
   dodPick() {
-    if (this.scoreRace()) return null;
+    if (this.scoreRace() || this.soloRun()) return null;
     let best = null, bg = 1;
     for (const c of this.order) { if (c.absent || c.out || !(c.grid > 0)) continue; const g = c.grid - c.rank; if (g > bg) { best = c; bg = g; } }
     return best || this.order.find((c) => !c.out && !c.absent) || null;
@@ -1858,15 +1870,20 @@ const Game = {
 
   /* adapte la résolution de rendu pour tenir ~60 fps sur téléphone */
   adapt(rawDt) {
-    const P = this.perf; P.acc += rawDt; P.n++;
+    const P = this.perf; if (typeof Loader !== 'undefined' && Loader.busy) { P.acc = P.n = 0; return; }          // l'écran de chargement n'est pas du jeu lent (avant : la résolution baissait à chaque départ)
+    P.acc += rawDt; P.n++;
     if (P.acc < 1.5) return;
-    this.fps = P.n / P.acc; P.acc = 0; P.n = 0;
+    this.fps = P.n / P.acc; P.clock = (P.clock || 0) + P.acc; P.acc = 0; P.n = 0;
     if (document.body.classList.contains('debug') || document.body.classList.contains('showfps')) $('fps').textContent = this.fps.toFixed(0) + ' i/s · ' + T('échelle') + ' ' + P.ratio.toFixed(2) + GpuTime.label();          // refonte R15 : temps GPU (15zzk-robustesse.js)
     this.perfWatch();
     if (!P.adaptive) return;
-    let r = P.ratio;
-    if (this.fps < 48 && r > P.min) { r = Math.max(P.min, r - 0.15); P.good = 0; }
-    else if (this.fps > 58 && r < P.max) { if (++P.good >= 3) { r = Math.min(P.max, r + 0.1); P.good = 0; } }
+    let r = P.ratio; const want = Pace.target(this.frameCap());
+    if (this.fps < want * 0.8 && r > P.min) {
+      /* baisse juste après une hausse : cette résolution est trop haute ici ; on attend de plus en plus longtemps avant de la retenter
+         (avant : va-et-vient sans fin, chaque changement refait les images de travail et se voit) */
+      if (P.upAt != null && P.clock - P.upAt < 15) P.wait = Math.min(240, (P.wait || 30) * 2); P.downAt = P.clock;
+      r = Math.max(P.min, r - 0.15); P.good = 0;
+    } else if (this.fps > want * 0.967 && r < P.max) { if (++P.good >= 3 && (P.downAt == null || P.clock - P.downAt >= (P.wait || 0))) { r = Math.min(P.max, r + 0.1); P.good = 0; P.upAt = P.clock; } }
     else P.good = 0;
     if (r !== P.ratio) { P.ratio = r; this.renderer.setPixelRatio(r); this.resize(); }
   }
