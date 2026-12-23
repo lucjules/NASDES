@@ -23,7 +23,7 @@ const Dire = (() => {
   const LAPS = range(2, 60), POS = range(2, 40), GAP = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50, 60];
   const L = {
     /* ingénieur */
-    pos: ['Tu es {p}.', 'You are {p}.', POS], posLead: ['Tu mènes la course.', 'You\'re leading the race.'],
+    pos: ['Tu es {p}.', 'That\'s {p}.', POS], posLead: ['Tu mènes la course.', 'You\'re leading the race.'],
     aTight: ['La voiture de devant est juste là, tu es dans ses roues.', 'The car ahead is right there, you\'re right on their gearbox.'], aGap: ['Devant, il a {n} secondes d\'avance.', 'The car ahead is {n} seconds up the road.', GAP.slice(1)], aOne: ['Devant, il a une seconde d\'avance.', 'The car ahead is one second up the road.'], aFar: ['Devant, ils sont loin.', 'The car ahead is a long way up the road.'],
     bTight: ['Derrière, il est dans tes roues, attention.', 'The car behind is all over you, watch out.'], bGap: ['Derrière, tu as {n} secondes de marge.', 'You have {n} seconds on the car behind.', GAP.slice(1)], bOne: ['Derrière, tu as une seconde de marge.', 'You have one second on the car behind.'], bFar: ['Derrière, tu es tranquille.', 'You\'re all clear behind.'],
     gain: ['Joli dépassement ! Tu es {p}.', 'Nice move! You\'re {p}.', POS], fin: ['Course terminée, tu finis {p}. On regardera tout ça ensemble.', 'That\'s the race, you finish {p}. We\'ll go through it together.', POS], fin0: ['Course terminée. On regardera tout ça ensemble.', 'That\'s the race. We\'ll go through it together.'],

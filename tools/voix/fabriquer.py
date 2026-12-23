@@ -15,7 +15,7 @@ import numpy as np
 ICI, RACINE = Path(__file__).parent, Path(__file__).parent.parent.parent
 SORTIE, ESSAIS = RACINE / 'voix', RACINE / 'voix-essais'
 SR = 24000
-DEBIT = {'R': 1.08, 'C0': 1.16, 'C1': 1.08}  # vitesse de parole : Marc s'emballe, Julie et Sam posent
+DEBIT = {'R': 0.98, 'C0': 1.06, 'C1': 0.98}  # vitesse de parole : Marc s'emballe, Julie et Sam posent
 PAS = 12  # étapes de calcul (5 à 12 : 12 = la meilleure qualité)
 TEXTES_ESSAI = ["Et c'est la victoire pour Moreau ! Quelle course !", 'Oh ! Gros accrochage dans le peloton !', 'La fenêtre d\'arrêt est ouverte. On vise le tour douze.',
                 'La piste sèche peu à peu, les pilotes retrouvent de l\'adhérence.', 'Derrière, tu as trois secondes de marge.']
@@ -58,12 +58,19 @@ class Atelier:
     def juste(self, x, texte, lang, nom=''):
         """Part du texte que la reconnaissance retrouve (0 à 1). Le nom du pilote et les nombres ne comptent pas (écrits autrement)."""
         import librosa
-        seg, _ = self.asr.transcribe(librosa.resample(x, orig_sr=SR, target_sr=16000), language=lang, beam_size=3, initial_prompt=texte if nom else None)
+        seg, _ = self.asr.transcribe(librosa.resample(x, orig_sr=SR, target_sr=16000), language=lang, beam_size=1, initial_prompt=texte if nom else None)
         vu = ' '.join(s.text for s in seg)
         a, b = simple(texte).replace(simple(nom), '') if nom else simple(texte), simple(vu).replace(simple(nom), '') if nom else simple(vu)
         if re.search(r'\d', b):  # « 12 » au lieu de « douze » : on compare le reste
             a, b = sans_nombres(a), sans_nombres(b)
         return difflib.SequenceMatcher(None, a, b).ratio(), vu.strip()
+
+
+def chante(x):
+    """Faux si l'enregistrement n'est qu'un souffle (vu sur deux phrases : aucun son de voix)."""
+    import librosa
+    _, v, _ = librosa.pyin(librosa.resample(x, orig_sr=SR, target_sr=12000), fmin=60, fmax=450, sr=12000, frame_length=1024)
+    return v.mean() > 0.25
 
 
 def mp3(x):
@@ -78,18 +85,18 @@ def choisir(at):
     notes = {}
     ESSAIS.mkdir(exist_ok=True)
     for v in ['M1', 'M2', 'M3', 'M4', 'M5', 'F1', 'F2', 'F3', 'F4', 'F5']:
-        J, H, R, tout = [], [], [], []
+        J, H, R, S, tout = [], [], [], [], []
         for i, t in enumerate(TEXTES_ESSAI):
             x = at.dire(t, v, 'fr', 1.1, 7 + i)
-            f0 = librosa.yin(x, fmin=65, fmax=500, sr=SR)
-            e = librosa.feature.rms(y=x, frame_length=2048, hop_length=512)[0]
-            n = min(len(f0), len(e)); f = f0[:n][e[:n] > 0.3 * e.max()]
+            f0, voise, _ = librosa.pyin(x, fmin=60, fmax=450, sr=SR)  # yin seul se trompe d'octave et voyait du relief dans une voix plate
+            f = f0[voise] if voise.any() else np.array([100.0]); S.append(float(voise.mean()))
             J.append(at.juste(x, t, 'fr')[0]); H.append(float(np.median(f))); R.append(float(np.percentile(12 * np.log2(f / np.median(f)), 90) - np.percentile(12 * np.log2(f / np.median(f)), 10)))
             tout += [x, np.zeros(SR // 2, np.float32)]
         (ESSAIS / f'{v}.mp3').write_bytes(mp3(np.concatenate(tout)))
-        notes[v] = {'net': round(float(np.mean(J)), 3), 'hauteur': round(float(np.median(H))), 'relief': round(float(np.median(R)), 1)}
+        notes[v] = {'net': round(float(np.mean(J)), 3), 'timbre': round(float(np.min(S)), 2), 'hauteur': round(float(np.median(H))), 'relief': round(float(np.median(R)), 1)}
         print(v, notes[v], flush=True)
-    note = lambda v: 20 * notes[v]['net'] + min(notes[v]['relief'], 12) / 3
+    # timbre : part de son de voix dans la pire phrase (une voix soufflée s'entend mal par-dessus un moteur)
+    note = lambda v: 20 * notes[v]['net'] + 12 * min(notes[v]['timbre'], 0.6) + min(notes[v]['relief'], 14) / 2
     H = sorted((v for v in notes if v[0] == 'M'), key=note, reverse=True)
     F = max((v for v in notes if v[0] == 'F'), key=note)
     sam = min(H[1:4], key=lambda v: notes[v]['hauteur'])  # l'ingénieur : parmi les bonnes, la plus grave
@@ -125,9 +132,10 @@ def main():
             b = vieux[k]
         else:
             neuf += 1; best = (-1, None, '')
-            for g in range(4):
-                x = at.dire(t, V[r], lang, DEBIT[r], 1000 * g + i)
+            for g in range(6):
+                x = at.dire(t, V[r], lang, DEBIT[r] * (1, 1, 0.96, 1.04, 0.92, 1.08)[g], 1000 * g + i)
                 q, vu = at.juste(x, t, lang, nom)
+                if not chante(x): q = min(q, 0.1)
                 if q > best[0]: best = (q, x, vu)
                 if q > 0.9: break
             if best[0] < 0.8: faibles.append((round(best[0], 2), t, best[2]))
