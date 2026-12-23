@@ -30,7 +30,7 @@ const Game = {
     this.envGroup = new THREE.Group(); this.scene.add(this.envGroup); buildWorld(this.envGroup); this.sky = buildSky(this.scene); this.clouds = buildClouds(this.sky); this.trackId = Track.id; Night.init(this.scene, CFG.race.cars + 2); Rain.init(this.scene);     // le décor de la piste est reconstruit à chaque changement de circuit
 
     // ombres : un seul objet instancié pour toutes les voitures
-    this.blobs = new THREE.InstancedMesh(blobGeo, blobMat, CFG.race.cars + 4);
+    this.blobs = new THREE.InstancedMesh(blobGeo, blobMat, CFG.race.maxCars);          // une place par voiture possible : au-delà, la carte graphique lit la mémoire voisine (voile sombre sur le ciel)
     this.blobs.frustumCulled = false; this.blobs.count = 0; this.scene.add(this.blobs);
     FX.add(this.scene); PitCrew.add(this.scene); Parts.add(this.scene); PaceCar.init(this.scene);
 

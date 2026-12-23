@@ -65,7 +65,9 @@ const names = arg('scenes', Object.keys(SC).join(',')).split(',');
         return { n, a: +a.toFixed(2) };
       };
       G.render(); const c = cov(); let ms = null, cpu = null;
-      return { err, n: c.n, ecran: c.a, ms, cpu };
+      /* objet instancié dessiné au-delà de sa réserve : la carte graphique lit la mémoire voisine (ombres sous les voitures : 30 dessinées pour 26 places, voile sombre sur le ciel) */
+      const trop = []; G.scene.traverse((o) => { if (o.isInstancedMesh && o.count > o.instanceMatrix.count) trop.push(o.count + ' dessinés pour ' + o.instanceMatrix.count + ' places'); });
+      return { err, n: c.n, ecran: c.a, ms, cpu, trop: trop.join(', ') };
     }, [S.k || '', S.dt, mes]);
     const f = path.join(out, n + '-L' + lv + (tel ? '-tel' : '') + (tag ? '-' + tag : '') + '.jpg');
     await page.evaluate(() => { NASDES.Game.render(); }); await page.screenshot({ path: f, type: 'jpeg', quality: 88 });
@@ -74,7 +76,7 @@ const names = arg('scenes', Object.keys(SC).join(',')).split(',');
       for (let i = 0; i < 28; i++) { if (F.hold) F.hold(F.t); F.t += 1 / 60; sync(); const a = performance.now(); G.update(1 / 60); const b = performance.now(); G.render(); sync(); if (i >= 4) { T.push(performance.now() - a); U.push(b - a); } }
       const med = (v) => v.sort((x, y) => x - y)[v.length >> 1]; return { ms: +med(T).toFixed(1), cpu: +med(U).toFixed(2) };
     }));
-    const ko = [r.err, errs[0], juge && r.n < S.min ? 'effet absent : ' + r.n + ' particules, il en faut ' + S.min : ''].filter(Boolean);
+    const ko = [r.err, errs[0], r.trop && 'réserve dépassée : ' + r.trop, juge && r.n < S.min ? 'effet absent : ' + r.n + ' particules, il en faut ' + S.min : ''].filter(Boolean);
     if (ko.length) bad++;
     console.log((ko.length ? 'ÉCHEC ' : 'ok    ') + n.padEnd(8) + ' L' + lv + (tel ? ' tél' : '') + '  particules ' + String(r.n).padStart(4) + '  écran ' + r.ecran.toFixed(2) + (mes ? '  image ' + r.ms + ' ms (calcul ' + r.cpu + ')' : '') + (ko.length ? '  ' + ko.join(' | ') : ''));
     res.push(Object.assign({ scene: n, level: lv, tel }, r)); await ctx.close();
