@@ -12,7 +12,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        jeu: [apres, avant]
+        jeu: [apres, defaut]
+        n: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -23,7 +24,8 @@ jobs:
       - run: |
           npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.63.0
           npx playwright install --with-deps --only-shell chromium
-          git worktree add --detach /tmp/avant origin/main
+          git worktree add --detach /tmp/defaut 60d0848
       - run: |
-          if [ "${{ matrix.jeu }}" = avant ]; then export OVALIA_ROOT=/tmp/avant; fi
-          for i in 1 2 3; do CTX_DIAG=1 node tools/harness/contexte.js --levels=3 --discs=stock:short || true; done
+          if [ "${{ matrix.jeu }}" = defaut ]; then export OVALIA_ROOT=/tmp/defaut; fi
+          grep -m1 "model name" /proc/cpuinfo
+          node tools/harness/diag-ctx.js

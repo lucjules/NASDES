@@ -112,13 +112,12 @@ const FX = (() => {
   geo.setDrawRange(0, 1);
   const smat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { uScale: { value: 500 }, uMax: { value: 200 }, uLit: { value: new THREE.Vector3(1, 1, 1) }, tPuff: { value: puffs } },
-    /* aux : rotation, genre. Une bouffée s'efface quand la caméra est dedans (sinon elle couvre tout l'écran : coûteux, et on ne voit plus la route) */
+    /* aux : rotation, genre */
     vertexShader: 'attribute float size; attribute vec4 color; attribute vec2 aux; varying vec4 vC; varying vec4 vR; uniform float uScale; uniform float uMax; uniform vec3 uLit;\n' +
       'void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); float d = max(-mv.z, 0.5), k = aux.y;\n' +
       ' bool lum = k > 4.5 || (k > 0.5 && k < 1.5), grain = k > 3.5; vC = vec4(lum ? color.rgb : color.rgb * uLit, color.a);\n' +
-      ' if (!grain) vC.a *= smoothstep(0.9, 3.4, d);\n' +
       ' vR = vec4(cos(aux.x), sin(aux.x), mod(floor(aux.x * 7.0), 4.0), grain ? 2.0 : lum ? 1.0 : 0.0);\n' +
-      ' gl_PointSize = vC.a > 0.003 ? clamp(size * uScale / d, grain ? 1.5 : 1.0, uMax) : 0.0; gl_Position = projectionMatrix * mv; if (vC.a <= 0.003) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }',
+      ' gl_PointSize = clamp(size * uScale / d, grain ? 1.5 : 1.0, uMax); gl_Position = projectionMatrix * mv; }',
     fragmentShader: 'varying vec4 vC; varying vec4 vR; uniform sampler2D tPuff;\n' +
       'void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; float r = dot(q, q); if (r > 1.0) discard;\n' +
       ' if (vR.w > 1.5) gl_FragColor = vec4(vC.rgb, vC.a * (1.0 - r * r));\n' +
@@ -143,10 +142,13 @@ const FX = (() => {
       s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
       s.vx = ax + (s.vx - ax) * d; s.vz = az + (s.vz - az) * d; s.vy = s.vy * d + RISE[k] * dt;
       if (k > 3 && s.y < s.gy) { if (k === 5 && s.vy < -1) { s.y = s.gy; s.vy *= -0.35; } else { s.life = 0; continue; } }          // le grain touche le sol
-      const size = s.s0 + s.grow * (k > 3 ? 0 : Math.sqrt(age)), al = k > 3 ? s.a0 * Math.min(1, (1 - age) * 4) : s.a0 * Math.min(age * 30, 1) * Math.pow(1 - age, 1.2);
       s.rot += s.spin * dt;
+      /* une bouffée s'efface quand la caméra est dedans (sinon elle couvre tout l'écran : coûteux, et on ne voit plus la route) */
+      const z = -(e[2] * s.x + e[6] * s.y + e[10] * s.z + e[14]), size = s.s0 + s.grow * (k > 3 ? 0 : Math.sqrt(Math.max(0, age))), nr = k > 3 ? 1 : clamp((Math.abs(z) - 0.9) / 2.5, 0, 1);
+      const al = (k > 3 ? s.a0 * Math.min(1, (1 - age) * 4) : s.a0 * clamp(age * 30, 0, 1) * Math.pow(1 - age, 1.2)) * nr * nr * (3 - 2 * nr);
+      if (!(al > 0.003) || !(size > 0)) continue;          // invisible : pas envoyée (derrière la caméra, elle peut se voir dans le rétroviseur ou chez le joueur 2)
       const o = n * 3, c = n * 4; spos[o] = s.x; spos[o + 1] = s.y; spos[o + 2] = s.z; scol[c] = s.r; scol[c + 1] = s.g; scol[c + 2] = s.b; scol[c + 3] = al; ssize[n] = size; saux[n * 2] = s.rot; saux[n * 2 + 1] = k; n++;
-      if (k < 4) { const z = -(e[2] * s.x + e[6] * s.y + e[10] * s.z + e[14]); if (z > 2) { const X = e[0] * s.x + e[4] * s.y + e[8] * s.z + e[12]; if (Math.abs(X) < z * tw) { const q = Math.min(size * sc / z, big); area += q * q; } } }
+      if (k < 4 && z > 1) { const X = e[0] * s.x + e[4] * s.y + e[8] * s.z + e[12]; if (Math.abs(X) < z * tw) { const q = Math.min(size * sc / z, big); area += q * q; } }
     }
     alive = n; geo.setDrawRange(0, Math.max(1, n)); if (!n) ssize[0] = scol[3] = 0;
     for (const a of ATT) { a.clearUpdateRanges(); a.addUpdateRange(0, Math.max(1, n) * a.itemSize); a.needsUpdate = true; }          // seules les particules vivantes partent à la carte graphique

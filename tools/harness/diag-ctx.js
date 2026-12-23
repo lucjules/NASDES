@@ -1,0 +1,11 @@
+// TEMPORAIRE (PR 45) : cherche une image assombrie par une particule ; compare le rendu avec et sans le nuage de points, hors des particules
+const L=require('./lib.js');(async()=>{const br=await L.browser();let bad=0,tot=0;
+for(let q=0;q<4;q++){const {ctx,page,errs}=await L.open(br,'menu=0&fixedres=1&seed=1',{storage:{'ovalia.save.v3':JSON.stringify({v:3,opt:{quality:3,qv:4,weather:0},meta:{tuto:1}})},viewport:{width:640,height:360},init:"(()=>{const R=requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>window.__fige?0:R(f)})()"});
+await page.evaluate(()=>{const G=NASDES.Game;window.__fige=1;G.raceDiscId='stock';G.trackOverride='short';G.startRace(7)});await L.sim(page,5.5,{drawEvery:20});
+for(let k=0;k<25;k++){await L.sim(page,1/15,{drawEvery:0});const r=await page.evaluate(()=>{const G=NASDES.Game,cv=G.renderer.domElement;let P=null;G.scene.traverse(o=>{if(o.isPoints&&o.geometry.attributes.aux)P=o});
+const grab=()=>{G.render();const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const x=c.getContext('2d');x.drawImage(cv,0,0);return{d:x.getImageData(0,0,c.width,c.height).data,u:c.toDataURL('image/jpeg',.7)}};
+const g=P.geometry,n=g.drawRange.count,A=grab();P.visible=false;const B=grab();P.visible=true;const sky=(a,b)=>{let s=0,n=0;for(let y=0;y<60;y++)for(let x=0;x<400;x++){const i=(y*cv.width+x)*4;s+=Math.abs(a.d[i]-b.d[i]);n++}return s/n};const d=sky(A,B);
+let nf=0,mx=0;const T={};for(const k of ['position','color','size','aux']){const t=g.attributes[k];for(let i=0;i<n*t.itemSize;i++){const v=t.array[i];if(!isFinite(v)){nf++}}}for(let i=0;i<n;i++)mx=Math.max(mx,g.attributes.size.array[i]);
+let one=null;if(d>4){const lo=[];for(let i=0;i<n;i++){g.setDrawRange(i,1);const C=grab(),e=sky(C,B);if(e>2){const a=g.attributes;lo.push({i,e:+e.toFixed(1),p:[...a.position.array.slice(i*3,i*3+3)],c:[...a.color.array.slice(i*4,i*4+4)],s:a.size.array[i],aux:[...a.aux.array.slice(i*2,i*2+2)],cam:G.camera.position.toArray()})}}g.setDrawRange(0,n);one=lo}
+return{d,n,nf,mx,one,u:d>4?A.u:0,U:{m:P.material.uniforms.uMax.value,s:P.material.uniforms.uScale.value},t:G.race.t}});tot++;if(r.d>4){bad++;console.log('DEFAUT',JSON.stringify(Object.assign(r,{u:bad<2?r.u:0})))}}
+await ctx.close()}console.log('BILAN',bad,'images fautives sur',tot);await br.close();L.close()})()
