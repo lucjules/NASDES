@@ -702,6 +702,12 @@ Object.assign(I18N.en, {
   "Garage": "Garage",
   "Conférence de presse": "Press conference",
   "LE PADDOCK": "THE PADDOCK",
+/* réalisme par catégorie */
+"Slicks": "Slicks",
+"DIRECTION": "RACE CONTROL",
+"Départ au drapeau : attends qu'il s'abaisse, un faux départ est pénalisé": "Flag start: wait for the flag to drop, a jump start is penalised",
+"Cette série ne court pas sous la pluie sur ce circuit : « Variable » reste au sec": "This series does not race in the rain at this track: \"Variable\" stays dry",
+"Flèches ou ZQSD / WASD · E réparer · C caméra · M rétroviseur · R replacer · B flashback · P pause · Entrée ×2 rejouer · H aide": "Arrows or WASD · E repair · C camera · M mirror · R reset · B flashback · P pause · Enter ×2 restart · H help",
   "CHRONO TERMINÉ": "TIME TRIAL DONE",
   "LEÇON TERMINÉE": "LESSON COMPLETE",
 });

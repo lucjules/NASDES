@@ -86,7 +86,7 @@ const CFG = {
       { id: 'city', name: 'City Roval Nights', track: 'roval', laps: 9, sky: 'night', weather: { rainP: 0.25, windMax: 3, temp: 20 }, grip: 0.99, wear: 1, mist: 1.1, pay: 1.15, pts: 1, note: 'Nuit en ville · virages à droite, freinages forts' },
       { id: 'trio', name: 'Tri-Oval 500', track: 'tri', laps: 6, sky: 'day', weather: { rainP: 0.2, windMax: 6, temp: 28 }, grip: 1, wear: 1.05, mist: 1, pay: 1.1, pts: 1, note: 'Tri-ovale · ligne droite brisée, pelotons à pleine vitesse' },
       { id: 'roadc', name: 'Road Course Classic', track: 'road', laps: 5, sky: 'grey', weather: { rainP: 0.35, windMax: 4, temp: 22 }, grip: 1, wear: 1, mist: 1.05, pay: 1.1, pts: 1, note: 'Circuit routier · freinages forts, virages à droite et chicane' },
-      { id: 'final', name: 'Grand Prix Final 400', track: 'super', laps: 8, sky: 'dusk', weather: { rainP: 0.3, windMax: 6, temp: 24 }, grip: 1, wear: 1.15, mist: 1.1, pay: 1.4, pts: 1.5, note: 'Finale · points ×1,5 · course longue' }
+      { id: 'final', name: 'Championship Final 400', track: 'super', laps: 8, sky: 'dusk', weather: { rainP: 0.3, windMax: 6, temp: 24 }, grip: 1, wear: 1.15, mist: 1.1, pay: 1.4, pts: 1.5, note: 'Finale · points ×1,5 · course longue' }
     ],
     skies: {    // bg : fond et brouillard · hemi/sun : intensité des lumières · tint : teinte du dôme du ciel
       day: { bg: 0xcfe9f7, hemi: 0.78, sun: 0.62, sunCol: 0xfff1d8, tint: 0xffffff },

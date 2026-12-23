@@ -33,6 +33,32 @@ const CARMODEL = Object.fromEntries(CAR_MODELS.map((m) => [m.id, m]));
 const ecoOf = (c) => (c && CAT[c.cat] ? CAT[c.cat].eco : 1);
 const catDisc = (c) => DISC[(CAT[c && c.cat] || CAT.stock).disc] || DISC.stock;
 
+/* nom de l'épreuve selon la catégorie : une même piste reçoit un Grand Prix, un E-Prix, les 6 Heures ou un 250. Avant, le nom était le même pour
+   toutes (« Grand Circuit Endurance » en Grand Prix, « Grand Prix du Saut-de-Mouton » en stock-car, « Short Course Sprint » en drift).
+   EVENT_PLACE : manche → [lieu avec son article, lieu en anglais] ; EVENT_FORM : catégorie → [français, anglais], {d} lieu avec article, {p} lieu en anglais. */
+const EVENT_PLACE = {
+  roadc: ['des Collines', 'Hills'], glen: ['de la Vallée', 'Valley'], shortgp: ['du Petit Circuit', 'Short Circuit'], longgp: ['du Grand Circuit', 'Grand Circuit'], vallonv: ['du Vallon', 'Vallon'],
+  citynight: ['des Grands Boulevards', 'Boulevards'], cornichev: ['de la Corniche', 'Corniche'], dawnroval: ['de l\'Aube', 'Dawn'], lake: ['du Lac', 'Lakeside'], city: ['du Centre-Ville', 'Downtown'], harbor: ['du Port', 'Harbor'],
+  colgp: ['du Col des Aiguilles', 'Needles Pass'], halles: ['des Halles', 'Market Quarter'], icelake: ['du Lac Gelé', 'Frozen Lake'], gorges: ['des Gorges', 'Gorges'], mirage: ['du Mirage', 'Mirage'], brumes: ['des Brumes', 'Misty Forest'],
+  docks: ['des Docks', 'Docks'], azur: ['de Port-Azur', 'Port-Azur'], sauvage: ['de la Boucle Sauvage', 'Wild Loop'], peupliers: ['des Peupliers', 'Poplars'], belvedere: ['du Mont-Belvédère', 'Mount Belvedere'], mole: ['du Môle', 'Pier'],
+  mouton: ['du Saut-de-Mouton', 'Sheep\'s Leap'], troisvallees: ['des Trois Vallées', 'Three Valleys'], lacets: ['des Lacets', 'Switchbacks'], tirebouchon: ['du Tire-Bouchon', 'Corkscrew'], corbeau: ['du Mont-Corbeau', 'Mount Raven'],
+  parcroyal: ['du Parc Royal', 'Royal Park'], combe: ['de la Combe', 'Combe'], plateau: ['du Plateau', 'Plateau'], dunes: ['des Dunes', 'Dunes'], cypres: ['des Cyprès', 'Cypress'], riviere: ['de la Rivière', 'River'],
+  boisjoli: ['du Bois-Joli', 'Bois-Joli'], remparts: ['des Remparts', 'Ramparts'], grandspres: ['des Grands Prés', 'Great Meadows'], hautescretes: ['des Hautes-Crêtes', 'High Ridges']
+};
+const EVENT_FORM = { gp: ['Grand Prix {d}', '{p} Grand Prix'], fe: ['E-Prix {d}', '{p} E-Prix'], freg: ['Coupe {d}', '{p} Cup'], gt: ['Trophée GT {d}', '{p} GT Trophy'], endu: ['6 Heures {d}', '6 Hours of {p}'],
+  hyper: ['6 Heures {d}', '6 Hours of {p}'], drift: ['Drift {d}', '{p} Drift'] };
+/* la manche telle que la court cette catégorie : son nom, et jamais de pluie là où la série ne court pas mouillé (dryOnly, 05c-bodies.js) */
+function eventVenue(v, cat, discId) {
+  const P = EVENT_PLACE[v.id]; let name = v.name, F = EVENT_FORM[cat];
+  if (P && !F && US_SERIES.has(discId) && /Grand Prix|GP|Endurance|Trophée|Coupe/.test(name)) F = ['{b} 250', '{p} 250'];          // séries américaines : le lieu et la distance
+  if (P && F) {
+    const b = P[0].replace(/^(du |des |de la |de l'|de )/, ''); name = F[0].replace('{d}', P[0]).replace('{b}', b);
+    if (!I18N.en[name]) I18N.en[name] = F[1].replace('{p}', P[1]);
+  }
+  const dry = dryOnly(discId, v.track) && v.weather && v.weather.rainP > 0;
+  return name === v.name && !dry ? v : Object.assign({}, v, { name }, dry ? { weather: Object.assign({}, v.weather, { rainP: 0 }) } : null);
+}
+
 const CatCareer = (() => {
   /* ---------- saison ---------- */
   const races = (c) => { const base = (CAT_SEASON[c && c.cat] || CAT_SEASON.stock).races, L = SEASON_LEN[c && c.seasonLen != null ? c.seasonLen : 1] || SEASON_LEN[1]; return Math.max(5, base + L.d); };
@@ -48,7 +74,7 @@ const CatCareer = (() => {
     const out = []; for (let i = 0; i < N - 1; i++) out.push(pool[i % pool.length]);      // une saison longue repasse sur certains circuits
     // finale sur un circuit de la discipline ; si elle doit changer de circuit, la même durée (avant : mêmes tours, 3 min sur un petit ovale)
     out.push(D.tracks.includes(fin.track) ? fin : Object.assign({}, fin, { track: D.tracks[0], laps: Math.max(3, Math.round(fin.laps * lapRef(fin.track, c.cat) / lapRef(D.tracks[0], c.cat))) }));
-    return out;
+    return out.map((v) => eventVenue(v, c.cat, D.id));
   }
   const lapsOf = (c, v) => Math.max(3, Math.round(v.laps * (RACE_LEN[c.raceLen != null ? c.raceLen : 1] || RACE_LEN[1]).k));
   /* ---------- voitures ---------- */

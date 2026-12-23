@@ -19,6 +19,14 @@ const DISC = Object.fromEntries(DISCIPLINES.map((d) => [d.id, d]));
 /* refonte R14 : séries américaines (ovales, terre, monoplaces d'ovale) : neutralisation complète sur tous les circuits (15z-incidents.js),
    « start your engines » à l'avant-course (15zzh-tele.js) */
 const US_SERIES = new Set(['stock', 'truck', 'retro', 'late', 'legends', 'smod', 'dirt', 'sprint', 'midget', 'indy']);
+/* radio d'équipe : aucune en karting, derby, tondeuses et camions monstres ; à sens unique (direction de course) en sprint cars et midgets (14b-audio2.js) */
+const RADIO_NONE = new Set(['kart', 'derby', 'mower', 'monster']), RADIO_ONEWAY = new Set(['sprint', 'midget']);
+/* pas de chronos par secteur sur les petits ovales, la terre et les catégories pour rire : un tour y dure 15 à 30 s (15zzb-classement.js) */
+const NO_SECTORS = new Set(['late', 'legends', 'smod', 'dirt', 'sprint', 'midget', 'mower', 'monster', 'derby', 'drift']);
+/* séries sans arrêt prévu : les stands ne servent qu'à réparer */
+const NO_STOPS = new Set(['kart', 'rx', 'drift', 'derby', 'mower', 'monster', 'late', 'legends', 'smod', 'dirt', 'sprint', 'midget', 'freg', 'fe']);
+/* les séries américaines ne courent pas sous la pluie sur ovale ni sur terre : la course attend que la piste sèche */
+const dryOnly = (discId, trackId) => { const d = TRACKS[trackId]; return US_SERIES.has(discId) && !!d && !!d.segs && (d.surface === 'dirt' || !d.segs.some((s) => s[0] === 'A' && s[1] < 0)); };
 
 /* appui aérodynamique par discipline (audit 6) : 0 = aucun ; les monoplaces et prototypes en ont beaucoup (voir aeroF, 05-car.js) */
 const AERO_OF = { gp: 0.45, hyper: 0.4, proto: 0.32, indy: 0.3, sprint: 0.2, fe: 0.18, gt: 0.15, smod: 0.12, dirt: 0.08, stock: 0.06, truck: 0.04, late: 0.04, midget: 0.04, rx: 0.04, drift: 0.03 };

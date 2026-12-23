@@ -329,6 +329,8 @@ const Chatter = (() => {
      en « silencieux », seules les réponses à tes questions (MFD, page Radio) passent. Clés absentes : niveau 2. */
   const LEVEL = { go: 1, yellow: 1, green: 1, fuelLow: 1, fuelCrit: 1, lastLap: 1, dmg2: 1, crash: 1, penalty: 1, penSec: 1, penSG: 1, penFin: 1, warn: 1, flat: 1, engine: 1, flip: 1, win: 1, podium: 1, fin: 1, out: 1,
     spotL: 1, spotR: 1, spotB: 1, spotIn: 1, spotOut: 1, spot3: 1, spotClear: 1, wreck: 1, blue: 1, pitWin: 1, boxNow: 1, tyreHot: 1 };
+  /* radio à sens unique (sprint cars, midgets) : ce que dit la direction de course, rien d'autre */
+  const ONEWAY = new Set(['yellow', 'green', 'lastLap', 'wreck', 'blue', 'warn', 'penalty', 'penSG', 'penSec', 'penFin']);
   /* « Messages en course : Essentiels » : de la radio, seulement ce qui ne se lit pas déjà dans un bandeau, un message ou un indicateur de l'écran
      (les drapeaux, les pénalités, les voitures à côté sur un circuit routier y sont) ; l'observateur ne parle que sur les ovales, comme en vrai.
      Les commentateurs se taisent, sauf pour un tonneau. Les réponses à tes questions passent toujours */
@@ -347,6 +349,8 @@ const Chatter = (() => {
   function jlog(ev, it) { JOURNAL.push({ t: +S.t.toFixed(2), ev, ch: it.ch, key: it.key, prio: it.prio, text: it.text }); if (JOURNAL.length > 4000) JOURNAL.shift(); }
   function post(ch, key, par, prio, o) {
     o = o || {}; if (!S || !chanOpt(ch)) return true; prio = prio || 1;
+    const id = ch === 'R' && Game.curDisc ? Game.curDisc.id : '';
+    if (RADIO_NONE.has(id) || (RADIO_ONEWAY.has(id) && !ONEWAY.has(key))) return true;          // la vraie série n'a pas de radio, ou seulement celle de la direction de course
     if (ch === 'R' && !o.ask && (LEVEL[key] || 2) > level()) return true;                       // coupé par le niveau de bavardage : considéré comme traité
     if (!opt().msgs && !o.ask && !o.keep && !ESS[ch].includes(key)) return true;
     if (prio < 3 && !o.wait && S.t - last[ch] < (ch === 'C' ? 9 : prio === 1 ? 12 : 0)) return false;      // bavardage trop rapproché : l'appelant réessaiera
@@ -365,7 +369,7 @@ const Chatter = (() => {
   function show(it) {
     if (it.make) { const r = it.make(); if (r) { it.text = r.t; it.fact = r.fact; } }          // réponse calculée au moment de la dire, pas au moment de la question
     const el = elOf(it.ch); cur[it.ch] = it; it.t0 = S.t; last[it.ch] = S.t;
-    if (el) { el.querySelector('b').textContent = it.ch === 'R' ? T('RADIO') : T(NAMES[it.who % 2]); el.querySelector('span').textContent = it.text; el.classList.add('on'); }
+    if (el) { el.querySelector('b').textContent = it.ch === 'R' ? T(Game.curDisc && RADIO_ONEWAY.has(Game.curDisc.id) ? 'DIRECTION' : 'RADIO') : T(NAMES[it.who % 2]); el.querySelector('span').textContent = it.text; el.classList.add('on'); }
     it.until = S.t + 1 + Math.min(it.ch === 'R' ? 7 : 8, (it.ch === 'R' ? 2.6 : 3) + it.text.length * 0.05);
     LOG.push(it.ch + ':' + it.text); if (LOG.length > 300) LOG.shift();
     if (it.ch === 'R') Sfx.click();

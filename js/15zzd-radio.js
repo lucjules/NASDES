@@ -31,7 +31,7 @@ const Radio = (() => {
   const lapOk = (c) => (c && isFinite(c.lastLap) && c.lastLap > 0 && c.lastLap < 1e5 ? c.lastLap : 0);
   const lapT = (G, c) => lapOk(c) || lapRef(Track.def, G.curDisc);
   const vRef = (G, c) => Track.total / lapT(G, c);
-  const compName = (k) => T((COMP[k] || COMP[1]).name);
+  const compName = (k) => T(Tyres.info(k).name);
   const live = (c) => c && !c.gone && !c.absent && !c.finished && !c.pit;
   const level = () => { const l = Game.profile.opt.chat; return l == null ? 2 : l; };
 

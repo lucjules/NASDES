@@ -65,7 +65,7 @@ const Tele = (() => {
   function card(G, k) {
     const c = $id('tvCard'), g = $id('tvGrid'); if (!c) return;
     const R = G.race, v = G.mode === 'career' && G.venue ? G.venue : null, def = Track.def || {};
-    const title = v ? v.name : G.special && G.special.daily ? T('DÉFI DU JOUR') : T('COURSE RAPIDE');
+    const title = v ? T(v.name) : G.special && G.special.daily ? T('DÉFI DU JOUR') : T('COURSE RAPIDE');
     const head = '<small>' + esc(title) + '</small><b>' + esc(T(def.name || '')) + '</b>';
     let h = '';
     if (k === 'fly') h = head + '<span>' + T('{n} tours', { n: R.laps }) + ' · ' + dec(R.laps * Track.total / 1000, 1) + ' km · ' + T('{n} voitures', { n: I.grid.length }) + '</span>';

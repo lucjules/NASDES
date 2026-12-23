@@ -47,7 +47,7 @@ const Real = (() => {
   /* surface de référence de la fiche : adhérence de la piste (terre : celle du premier circuit de terre de la discipline) */
   function surfK(d, R) {
     if (R.surf !== 'dirt') return { lat: 1, brk: 1, dirtK: 1 };
-    const tid = (d.tracks || []).find((t) => TRACKS[t] && TRACKS[t].surface === 'dirt'), gk = tid ? TRACKS[tid].gripK || 0.66 : 0.66;
+    const tid = d.surfTrack || (d.tracks || []).find((t) => TRACKS[t] && TRACKS[t].surface === 'dirt'), gk = tid ? TRACKS[tid].gripK || 0.66 : 0.66;
     return { lat: gk * (d.k.dirt || 1), brk: 0.8, dirtK: d.k.dirt || 1 };          // freinage sur la terre : ×0,8 dans carPerf
   }
   /* temps pour atteindre v1 depuis l'arrêt avec la loi du jeu : dv/dt = A·(1 − (v/vMax)^e) (stepCar, boîte automatique, plein gaz) */

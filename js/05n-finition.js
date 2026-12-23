@@ -99,12 +99,12 @@ const CarFinish = (() => {
   /* ---- pneus : bande de gomme (monoplaces) ou lettrage (les autres) sur le flanc extérieur ; xo : face extérieure du pneu, r : rayon ---- */
   const WHITE = [0.92, 0.92, 0.9], RUB = [0.05, 0.05, 0.06], M = new THREE.Matrix4(), R = new THREE.Matrix4();
   const hexArr = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
-  const compCol = (c) => hexArr(parseInt(String((COMP[c] || COMP[1]).col).replace('#', ''), 16) || 0);
+  const KIND_DISC = { f1: 'gp', indy: 'indy' }, compCol = (c, kind) => hexArr(parseInt(String(Tyres.info(c, { id: KIND_DISC[kind] || '' }).col).replace('#', ''), 16) || 0);
   function tyreBand(B, xo, r, z) {
     if (CarLOD.lv < 1 || !cur) return;
     const sx = Math.sign(xo) || 1, lv = CarLOD.lv, x = xo + sx * 0.003, ring = (r0, r1, seg, a0, al, col) => { const g = new THREE.RingGeometry(r0, r1, seg, 1, a0, al); g.rotateY(sx > 0 ? Math.PI / 2 : -Math.PI / 2); M.makeTranslation(x, r, z); B.addGeo(g, M, col, 0); };
     if (OPEN.has(cur.kind)) {
-      const s0 = B.p.length / 3, c = compCol(cur.comp);
+      const s0 = B.p.length / 3, c = compCol(cur.comp, cur.kind);
       ring(r * 0.66, r * 0.76, lv >= 3 ? 36 : lv >= 2 ? 28 : 20, 0, TAU, () => c);
       (B.bands || (B.bands = [])).push([s0, B.p.length / 3 - s0]);
       if (lv >= 2) for (const a0 of [0.35, 0.35 + Math.PI]) ring(r * 0.8, r * 0.86, 12, a0, 0.9, (cx, cy, cz) => { const a = Math.atan2(cy - r, cz - z); return hash2(Math.floor(a * 26) + 40, 7) > 0.3 ? WHITE : RUB; });
@@ -116,7 +116,7 @@ const CarFinish = (() => {
   /* la bande suit la gomme montée (appelé par syncCar quand car.comp change) */
   function band(car) {
     car._bandComp = car.comp; const g = car.geo, bd = g && g.userData.bands; if (!bd) return;
-    const c = compCol(car.comp).map(lin), A = g.attributes.color.array, BC = car.baseCol;
+    const c = compCol(car.comp, car.kind).map(lin), A = g.attributes.color.array, BC = car.baseCol;
     for (const [s, n] of bd) for (let i = s; i < s + n; i++) for (let k = 0; k < 3; k++) { A[i * 3 + k] = c[k]; if (BC && BC.length === A.length) BC[i * 3 + k] = c[k]; }
     g.attributes.color.needsUpdate = true;
   }

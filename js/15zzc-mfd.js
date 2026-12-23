@@ -24,8 +24,8 @@ const MFD = (() => {
   const pct = (x) => Math.round(clamp(x, 0, 1) * 100) + ' %';
   const lapOf = (x) => (x && isFinite(x.lastLap) && x.lastLap > 0 && x.lastLap < 1e6 ? x.lastLap : 0);
   const inRace = (G) => { const R = G.race; return !!(G.player && R && R.state !== 'menu' && R.state !== 'qualy' && !G.paused && !(G.overlayOpen && G.overlayOpen())); };
-  const compName = (k) => T((COMP[k] || COMP[1]).name);
-  const compTag = (k) => '<i class="mc" style="background:' + (COMP[k] || COMP[1]).col + '"></i>' + compName(k);
+  const compName = (k) => T(Tyres.info(k).name);
+  const compTag = (k) => '<i class="mc" style="background:' + Tyres.info(k).col + '"></i>' + compName(k);
 
   /* ---------- stratégie : plans de l'ingénieur ---------- */
   function plans(G, c) {
@@ -53,7 +53,7 @@ const MFD = (() => {
   }
   function planText(p) {
     if (!p.n) return T('Sans arrêt');
-    return T(p.n > 1 ? '{n} arrêts' : '{n} arrêt', { n: p.n }) + ' · ' + p.laps.map((l, i) => T('T{l}', { l }) + ' ' + (COMP[p.comps[i]] || COMP[1]).letter).join(', ');
+    return T(p.n > 1 ? '{n} arrêts' : '{n} arrêt', { n: p.n }) + ' · ' + p.laps.map((l, i) => T('T{l}', { l }) + ' ' + Tyres.info(p.comps[i]).letter).join(', ');
   }
   function applyPlan(G, i) {
     const c = G.player, L = plans(G, c), p = L[i]; if (!p) return;
@@ -90,7 +90,7 @@ const MFD = (() => {
     const rainSoon = P.rainAt > rt && P.rainAt - rt < lt * 1.2 && P.peak > 0.6;
     const wantWet = W.wet > 0.45 || (W.rain > 0.3 && W.wet > 0.25) || rainSoon;
     let comp = 3;
-    if (!wantWet) { const SP = G.stratPlan; comp = SP && SP.comps && SP.comps.length ? SP.comps[0] : Strat.pick ? Strat.pick(c, Math.max(1, left) * lt) : 1; if (comp == null || comp === 3) comp = 1; }
+    if (!wantWet) { const SP = G.stratPlan; comp = SP && SP.comps && SP.comps.length ? SP.comps[0] : Strat.pick ? Strat.pick(c, Math.max(1, left) * lt) : 1; if (comp == null || comp === 3) comp = 1; comp = Tyres.fold(comp); }
     const worn = (c.tire || 0) > 0.8 || !!c.flat, wrong = wantWet ? c.comp !== 3 : c.comp === 3 && W.wet < 0.2;
     const SP = G.stratPlan, planNow = !!(SP && SP.laps && SP.laps.length && SP.laps[0] <= c.lapNo);
     const box = !c.pit && left > 1.2 && (worn || wrong || planNow || (c.dmg || 0) > 45);
@@ -110,7 +110,7 @@ const MFD = (() => {
     if (pl.tyres == null) Object.assign(pl, { tyres: 4, rep: 0, litres: Math.round(FUEL.tank / 2) });
     if (key === 'meteo') {
       rows.push(pitRow());
-      rows.push(tipped({ label: T('Gomme au prochain arrêt'), val: pl.tyres === 4 ? compTag(pl.comp) : T('pas de pneus'), dec: () => { if (pl.tyres !== 4) G.planAct('tyres:4'); else G.planAct('comp:' + Math.max(0, pl.comp - 1)); }, inc: () => { if (pl.tyres !== 4) G.planAct('tyres:4'); else G.planAct('comp:' + Math.min(COMP.length - 1, pl.comp + 1)); }, hint: T('Pneus pluie conseillés au-dessus de 45 % d\'humidité de la piste') },
+      rows.push(tipped({ label: T('Gomme au prochain arrêt'), val: pl.tyres === 4 ? compTag(pl.comp) : T('pas de pneus'), dec: () => { if (pl.tyres !== 4) G.planAct('tyres:4'); else G.planAct('comp:' + Tyres.step(pl.comp, -1)); }, inc: () => { if (pl.tyres !== 4) G.planAct('tyres:4'); else G.planAct('comp:' + Tyres.step(pl.comp, 1)); }, hint: T('Pneus pluie conseillés au-dessus de 45 % d\'humidité de la piste') },
         pl.tyres !== 4 || pl.comp !== a.comp ? compName(a.comp) : null, () => { if (pl.tyres !== 4) G.planAct('tyres:4'); G.planAct('comp:' + a.comp); }));
       return rows;
     }
@@ -119,7 +119,7 @@ const MFD = (() => {
       if (L.length) rows.push(tipped({ label: T('Plan de l\'ingénieur'), val: P ? 'ABC'[P.i] : '—', dec: () => applyPlan(G, Math.max(0, (P ? P.i : 1) - 1)), inc: () => applyPlan(G, Math.min(L.length - 1, P ? P.i + 1 : 0)), hint: T('A : le moins d\'arrêts ; B et C : un arrêt de plus, gommes plus tendres') }, !P ? 'A' : null, () => applyPlan(G, 0)));
       rows.push(pitRow());
       const TY = [4, 2, 0]; rows.push(opt(T('Pneus'), ['4 neufs', '2 neufs', 'Aucun'], Math.max(0, TY.indexOf(pl.tyres)), (i) => G.planAct('tyres:' + TY[i]), null, a.worn || a.wrong ? 0 : null));
-      if (pl.tyres === 4) rows.push(tipped({ label: T('Gomme'), val: compTag(pl.comp), dec: act('comp:' + Math.max(0, pl.comp - 1)), inc: act('comp:' + Math.min(COMP.length - 1, pl.comp + 1)) }, pl.comp !== a.comp ? compName(a.comp) : null, act('comp:' + a.comp)));
+      if (pl.tyres === 4) rows.push(tipped({ label: T('Gomme'), val: compTag(pl.comp), dec: act('comp:' + Tyres.step(pl.comp, -1)), inc: act('comp:' + Tyres.step(pl.comp, 1)) }, pl.comp !== a.comp ? compName(a.comp) : null, act('comp:' + a.comp)));
       if (Phys.fuel && !RaceK.noRefuel && RaceK.fuel > 0) {
         rows.push(opt(T('Carburant'), ['Auto', 'Plein', 'Au litre'], pl.fuel | 0, (i) => G.planAct('fuel:' + i)));
         if (pl.fuel === 2) rows.push({ label: T('Litres à ajouter'), val: T('+{n} L', { n: Strat.litres(G) }), dec: act('lit:-5'), inc: act('lit:5') });
@@ -160,7 +160,7 @@ const MFD = (() => {
       h += line(T('Piste'), T(W.wet > 0.45 ? 'mouillée' : W.wet > 0.15 ? 'humide' : 'sèche') + ' · ' + pct(W.wet), W.wet > 0.45 ? 'warn' : '');
       h += line(T('Air / piste'), Math.round(W.tAir) + ' °C / ' + Math.round(W.tTrack) + ' °C');
       h += line(T('Vent'), Math.round(W.windSpd * 3.6) + ' km/h');
-      if (typeof Radio !== 'undefined' && Radio.text) { const x = Radio.text(G, 'qWeather'); if (x) h += '<div class="ms">' + T('INGÉNIEUR') + '</div><div class="mq">' + esc(x.t) + '</div>'; }
+      if (hasEng(G) && Radio.text) { const x = Radio.text(G, 'qWeather'); if (x) h += '<div class="ms">' + T('INGÉNIEUR') + '</div><div class="mq">' + esc(x.t) + '</div>'; }
       return h;
     }
     if (key === 'strat') {
@@ -211,11 +211,16 @@ const MFD = (() => {
   }
 
   /* ---------- affichage ---------- */
+  /* pas de page Radio dans les séries sans ingénieur à la radio */
+  const hasEng = (G) => { const id = (G.curDisc || {}).id; return !RADIO_NONE.has(id) && !RADIO_ONEWAY.has(id); };
+  const off = (G, i) => KEYS_PG[i] === 'radio' && !hasEng(G);
+  function turn(G, d) { do page = (page + d + PAGES.length) % PAGES.length; while (off(G, page)); }
   function draw(G) {
     const el = $('mfd'); if (!el) return;
+    if (off(G, page)) page = 0;
     const rows = rowsOf(G, page); sel[page] = clamp(sel[page], 0, Math.max(0, rows.length - 1));
     const pad = !!(Input.state && Input.state.pad), touch = !pad && document.body.classList.contains('touch');
-    let h = '<div class="mh">' + TABS.map((p, i) => '<span class="tab' + (i === page ? ' on' : '') + '" data-mf="p:' + i + '">' + (i + 1) + ' ' + T(p) + '</span>').join('') + (document.body.classList.contains('touch') ? '<span class="tab tx" data-mf="x:0" aria-label="' + esc(T('Fermer')) + '">✕</span>' : '') + '</div><div class="mb">';
+    let h = '<div class="mh">' + TABS.map((p, i) => off(G, i) ? '' : '<span class="tab' + (i === page ? ' on' : '') + '" data-mf="p:' + i + '">' + (i + 1) + ' ' + T(p) + '</span>').join('') + (document.body.classList.contains('touch') ? '<span class="tab tx" data-mf="x:0" aria-label="' + esc(T('Fermer')) + '">✕</span>' : '') + '</div><div class="mb">';
     rows.forEach((r, i) => { h += '<div class="mr' + (i === sel[page] ? ' sel' : '') + '" data-mf="r:' + i + '"><span>' + esc(r.label) + '</span><b data-mf="d:' + i + '">‹</b><em>' + r.val + '</em><b data-mf="i:' + i + '">›</b><i class="mk' + (r.tip ? '' : ' off') + '"' + (r.tip ? ' data-mf="t:' + i + '" title="' + esc(T('Conseil de l\'ingénieur : {t}', { t: r.tip })) + '"' : '') + '>★</i></div>'; });
     const hr = rows[sel[page]];
     if (hr && hr.tip) h += '<div class="mhint mtip">★ ' + esc(T('Ingénieur : {t}', { t: hr.tip })) + ' · ' + esc(T(pad ? 'Y pour suivre' : touch ? 'touche ★ pour suivre' : 'Entrée pour suivre')) + '</div>';
@@ -237,7 +242,7 @@ const MFD = (() => {
     if (k === 'up') sel[page] = Math.max(0, sel[page] - 1);
     else if (k === 'down') sel[page] = Math.min(rows.length - 1, sel[page] + 1);
     else if (k === 'left' && r) r.dec(); else if (k === 'right' && r) r.inc();
-    else if (k === 'next') page = (page + 1) % PAGES.length; else if (k === 'prev') page = (page + PAGES.length - 1) % PAGES.length;
+    else if (k === 'next') turn(G, 1); else if (k === 'prev') turn(G, -1);
     else if (k === 'ok') { if (r && r.take) r.take(); else if (r && KEYS_PG[page] === 'radio') r.inc(); }
     if (typeof Cockpit !== 'undefined' && Cockpit.press) Cockpit.press(k);
     drawT = 9; draw(G);
@@ -265,7 +270,7 @@ const MFD = (() => {
     if (!open) return;
     if (KEYS[e.code]) { e.preventDefault(); nav(G, KEYS[e.code]); return; }
     if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat) { e.preventDefault(); e.stopPropagation(); nav(G, 'ok'); return; }
-    const d = /^Digit([1-5])$/.exec(e.code); if (d && !e.repeat) { e.preventDefault(); page = +d[1] - 1; drawT = 9; draw(G); }
+    const d = /^Digit([1-5])$/.exec(e.code); if (d && !e.repeat) { e.preventDefault(); if (off(G, +d[1] - 1)) return; page = +d[1] - 1; drawT = 9; draw(G); }
   }, true);
   document.addEventListener('pointerdown', (e) => {
     const t = e.target && e.target.closest ? e.target.closest('#mfd [data-mf]') : null; if (!t || !open) return;

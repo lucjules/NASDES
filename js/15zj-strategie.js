@@ -134,7 +134,7 @@ const Strat = {
   /* relais d'ici l'arrivée après un arrêt (pneus neufs, `fuel` litres dans le réservoir), `wm` : usure par tour en Medium ;
      pour les pneus, on compte avec les Dures (après un arrêt imprévu dès le début, l'équipe peut viser l'arrivée sans autre arrêt) */
   stintsAfter(G, c, left, wm, fuel) {
-    let n = Math.max(1, Math.ceil(left * wm * COMP[2].wear / TYRE_CAP - 1e-6));
+    let n = Math.max(1, Math.ceil(left * wm * COMP[Tyres.fold(2)].wear / TYRE_CAP - 1e-6));
     if (Phys.fuel && !RaceK.noRefuel && RaceK.fuel > 0) n = Math.max(n, 1 + Math.ceil(Math.max(0, Strat.fuelNeed(G, c, left) - fuel) / (FUEL.tank * 0.98) - 1e-6));
     return n;
   },
@@ -142,6 +142,7 @@ const Strat = {
      d'après l'usure mesurée de la voiture ; les écuries prudentes gardent plus de marge */
   pickNext(G, c, before, excl) {
     if (Weather.wet > 0.3 || Weather.rain > 0.1) return null;
+    if (!Tyres.free()) return 1;          // gomme unique
     if (RaceK.wear <= 0) return 0;
     const ks = [0, 1, 2].filter((k) => !excl || !excl.has(k)); if (!ks.length) return null;          // `excl` : gommes interdites (règle des deux gommes)
     const left = Strat.left(G, c), wm = Strat.wmOf(G, c, before), laps = left / Strat.stintsAfter(G, c, left, wm, c.fuel), m = STRAT_MARGIN[c.ai && c.ai.strat] || 0.88;
@@ -151,6 +152,7 @@ const Strat = {
   /* gomme pour un relais de `sec` secondes : tendres si court, dures si long (Medium entre les deux) ; selon la stratégie de l'écurie */
   pick(c, sec) {
     if (Weather.wet > 0.3 || Weather.rain > 0.1) return null;
+    if (!Tyres.free()) return 1;
     if (RaceK.wear <= 0) return 0;
     const S = RaceK.raceSec / Math.max(1, RaceK.stints), b = { early: -0.18, late: 0.15, save: 0.2, two: -0.05 }[c.ai && c.ai.strat] || 0;
     const r = sec / S + b + 0.12 * ((((c.idx | 0) * 53) % 7) / 6 - 0.5);
@@ -190,11 +192,11 @@ const Strat = {
       for (const c of this.cars) {
         if (c.absent) continue;
         let k = null;
-        if (c === this.player) { if (q && q.tyre && Weather.wet < 0.3 && Weather.rain <= 0.1) k = q.tyre - 1; }
+        if (c === this.player) { if (q && q.tyre && Weather.wet < 0.3 && Weather.rain <= 0.1) k = Tyres.fold(q.tyre - 1); }
         else { k = Strat.pick(c, S); if (q && c.ai) c.ai.aggr = q.aggr === 1 ? c.ai.aggr * 0.55 : q.aggr === 2 ? clamp(c.ai.aggr + 0.3, 0.05, 1) : c.ai.aggr; }
         if (k != null && k !== c.comp) { c.comp = k; c.tt = COMP[k].topt - 22 + 6 * (((c.idx | 0) * 37) % 10) / 10; c.compsUsed = new Set([k]); }
       }
-      if (this.plan) { Object.assign(this.plan, { tyres: 4, rep: 0, litres: Math.round(FUEL.tank / 2) }); const k = this.plan.comp !== 3 && this.player ? Strat.pick({ idx: 3 }, Math.min(S, RaceK.raceSec - S)) : null; if (k != null && RaceK.stints > 1) this.plan.comp = k; }
+      if (this.plan) { Object.assign(this.plan, { tyres: 4, rep: 0, litres: Math.round(FUEL.tank / 2) }); const k = this.plan.comp !== 3 && this.player ? Strat.pick({ idx: 3 }, Math.min(S, RaceK.raceSec - S)) : null; if (k != null && RaceK.stints > 1) this.plan.comp = k; this.plan.comp = Tyres.fold(this.plan.comp); }
     } catch (e) { console.warn(e); }
   };
   /* adversaires : pneus, neutralisations, arrêt obligatoire */
@@ -268,11 +270,11 @@ const Strat = {
     }
     const pl = this.plan, add = c.pit && c.pit.fuelAdd || 0, crewK = 1 - CFG.eco.up.crew.repair * this.profile.up.crew;
     let ty = pl.tyres == null ? 4 : pl.tyres; const rmode = pl.rep | 0; if (c.flat && ty === 0) ty = 2;          // une crevaison : on change au moins le train touché
-    const fixed = rmode === 0 ? c.dmg : rmode === 1 ? c.dmg * 0.6 : 0, comp = ty === 4 ? pl.comp : c.comp;
+    const fixed = rmode === 0 ? c.dmg : rmode === 1 ? c.dmg * 0.6 : 0, comp = ty === 4 ? Tyres.fold(pl.comp) : c.comp;
     const cost = Math.round((fixed * CFG.eco.repairPerPct + CFG.eco.tireChange * ty / 4) * crewK) + Math.round(COMP[comp].price * ty / 4) + Math.round(add * FUEL.price);
     if (rmode === 0) c.resetDamage();
     else { if (rmode === 1) { const k = 0.4, sw = Pieces.toChange(c); c.dz.f *= k; c.dz.r *= k; c.dz.l *= k; c.dz.rt *= k; c.dmg *= k; c.pull *= k; Pieces.scale(c, k); for (const q of sw) c.pz[q] = 0; } Mech.reset(c); if (typeof DmgVis !== 'undefined') DmgVis.reset(c); }          // rapides : 60 % des dégâts ; aucune : la carrosserie reste comme elle est
-    if (ty === 4) { c.tire = 0; c.comp = pl.comp; c.tt = COMP[c.comp].topt - 22; } else if (ty === 2) { c.tire *= 0.5; c.tt = Math.max(c.tt - 8, COMP[c.comp].topt - 25); }
+    if (ty === 4) { c.tire = 0; c.comp = Tyres.fold(pl.comp); c.tt = COMP[c.comp].topt - 22; } else if (ty === 2) { c.tire *= 0.5; c.tt = Math.max(c.tt - 8, COMP[c.comp].topt - 25); }
     if (!RaceK.noRefuel) { c.fuel = Math.min(FUEL.tank, c.fuel + add); c.fuelAtLap = c.fuel; }
     if (c.S) { c.S.df = clamp(c.S.df + (pl.df | 0), -5, 5); c.S.press = clamp(c.S.press + (pl.press | 0), -5, 5); } pl.df = pl.press = 0;
     if (ty > 0 && c.compsUsed) c.compsUsed.add(c.comp);
@@ -299,7 +301,7 @@ const Strat = {
     const inStop = !!(c && c.pit && (c.pit.stage === 'service' || c.pit.stage === 'in'));          // audit 7 : pendant l'arrêt, on règle CET arrêt
     let h = '<h3>' + T(inStop ? 'ARRÊT EN COURS : MODIFIABLE' : 'PLAN DU PROCHAIN ARRÊT') + '</h3>';
     h += '<div class="pr"><span>' + T('Pneus') + '</span><span class="chips">' + [[4, '4 neufs'], [2, '2 neufs'], [0, 'Aucun']].map(([v, n]) => ch('tyres', v, T(n), pl.tyres === v)).join('') + '</span></div>';
-    if (pl.tyres === 4) h += '<div class="pr"><span>' + T('Gommes') + '</span><span class="chips">' + COMP.map((k, i) => ch('comp', i, T(k.name), pl.comp === i)).join('') + '</span></div>';
+    if (pl.tyres === 4) h += '<div class="pr"><span>' + T('Gommes') + '</span><span class="chips">' + Tyres.list().map((i) => ch('comp', i, T(Tyres.info(i).name), Tyres.fold(pl.comp) === i)).join('') + '</span></div>';
     if (Phys.fuel && !RaceK.noRefuel) {
       /* audit 7 : le réservoir est affiché ; réservoir plein, « + » ne pouvait rien ajouter et rien ne le disait (« les boutons ne marchent pas ») */
       const room = c ? Math.max(0, Math.round(FUEL.tank - c.fuel)) : FUEL.tank, lit = Strat.litres(this);

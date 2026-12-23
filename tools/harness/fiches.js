@@ -120,7 +120,7 @@ const AID_TXT = { drs: 'aileron mobile', twoComp: 'deux gommes', hybrid: 'hybrid
             aids: { drs: !!D.drs, twoComp: !!D.twoComp, hybrid: HYBRID.has(d), energy: !!D.energy, relay: !!D.relay, multi: !!D.multi, joker: !!D.joker, stages: !!Rules.stageSeries(G), score: D.scoring === 'drift', survive: !!G.derby },
             field: G.cars.filter((c) => !c.absent).length, laps: G.race.laps, wk: Weekend.program(d, 0, 12).map((s) => s.k + (s.f ? ':' + s.f : '')).join(' '), sprintWk: !!Weekend.fmtOf(d).sprint,
             body: D.body, boxL: +(2 * p.hl).toFixed(2), boxW: +(2 * p.hw).toFixed(2), modL: +sz.z.toFixed(2), modW: +sz.x.toFixed(2), mass: Math.round(p.mass),
-            hud, intro, lastShot, cel: (typeof PODIUM_FAM !== 'undefined' && PODIUM_FAM[d]) || 'podium', radioType: G.derby ? 'none' : Line.ovalish() ? 'spotter' : 'engineer', radioSeen: radio,
+            hud, intro, lastShot, cel: (typeof PODIUM_FAM !== 'undefined' && PODIUM_FAM[d]) || 'podium', radioType: RADIO_NONE.has(d) ? 'none' : RADIO_ONEWAY.has(d) ? 'oneway' : Line.ovalish() ? 'spotter' : 'engineer', radioSeen: radio,
             state: G.race.state, t: +(G.race.t - t0).toFixed(1)
           };
         } catch (e) { return { tid, err: String(e && e.stack || e).split('\n').slice(0, 3).join(' | ') }; }

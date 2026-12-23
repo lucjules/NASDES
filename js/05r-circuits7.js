@@ -35,3 +35,8 @@ CFG.career.venues.push(
   { id: 'grandspres', name: 'Grand Prix des Grands Prés', track: 'pres', laps: 5, sky: 'day', weather: { rainP: 0.25, windMax: 7, temp: 22 }, grip: 1, wear: 1.05, mist: 1.05, pay: 1.2, pts: 1, note: 'En pleine campagne · plat et très rapide, ligne droite de 900 m, deux épingles' },
   { id: 'hautescretes', name: 'Grand Prix des Hautes-Crêtes', track: 'cretes', laps: 5, sky: 'golden', weather: { rainP: 0.3, windMax: 8, temp: 17 }, grip: 1, wear: 1.05, mist: 1.05, pay: 1.2, pts: 1, note: 'Sur une crête · S rapides qui montent, épingle au sommet, longue descente' }
 );
+
+/* circuit par défaut (le premier de la liste) : le lieu naturel de la discipline. Avant : le derby sur un circuit en 8, les camions monstres
+   sur un grand ovale, le drift sur un circuit de vitesse. surfTrack : la terre de la fiche de réalité des camions monstres ne change pas (05m-reel.js). */
+DISC.monster.surfTrack = 'dirtlong';
+for (const [d, t] of [['derby', 'derbyarena'], ['monster', 'stadium'], ['drift', 'drift']]) { const L = DISC[d].tracks, i = L.indexOf(t); if (i > 0) L.unshift(L.splice(i, 1)[0]); }
