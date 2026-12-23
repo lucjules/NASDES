@@ -693,6 +693,9 @@ const Game = {
       if (o === c || o.gone || o.out || (o.pit && o.pit.stage === 'service')) continue;
       const so = Track.sSigned(o.pj.s);
       if (so > sS - 25 && so < sS + 4 && o.pj.lat > CFG.pit.laneIn - 1.5 && o.pj.lat < CFG.pit.laneOut + 0.5 && o.vs > 1) return false;
+      /* celle qui vient de passer et freine pour une boîte juste devant la mienne : repartir maintenant, c'était l'emboutir (elle finissait contre
+         le mur des garages, sans service) */
+      if (o.pit && o.pit.stage === 'in' && !o.pit.pass && so > sS - 25 && so < o.pit.sStall && o.pit.sStall > sS && o.pit.sStall < sS + 30 && o.vs > 1) return false;
     }
     return true;
   },

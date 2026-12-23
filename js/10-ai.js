@@ -225,6 +225,7 @@ const AI = (() => {
     const aF = yellow ? 7 : clamp(0.3 * pf.brake, 7, 12);          // freinage prévu derrière une voiture : 30 % de ce que la mienne sait faire (avant : 7 m/s² pour toutes ; une Grand Prix, qui freine à 40, perdait 15 m à chaque virage)
     let gapDes = Math.max(lerp((Phys.real ? 3.5 + 7 * (1 - ai.aggr) + 0.05 * v : ai.vcD > 0 && ai.vcL < 0.95 * v ? 2 + 4 * (1 - ai.aggr) + (LINE_TW < 1 ? 0.03 : 0.045) * v : 1.5 + 3 * (1 - ai.aggr) + 0.015 * v), 1.5 + 3 * (1 - ai.aggr) + 0.02 * v, packK), yellow ? 11 : 0);   // sous drapeau jaune : on se tient à distance ; en ligne droite, on colle plus que devant un freinage ; mode Réaliste : distances d'avant (freinage plus long, sinon des touchettes à chaque virage lent)
     const st0 = (ai.trait === 'start' ? 0.5 : 1) * (R.state === 'green' && !R.formation && !yellow && !car.finished ? Math.max(clamp(1 - (G.time - (R.greenTime || 0)) / 18, 0, 1), R.rsT ? 0.7 * clamp(1 - (G.time - R.rsT) / 20, 0, 1) : 0) : 0);   // « Bon départ » (lot 7) : moitié moins de retenue ; départ : 18 s de prudence, le peloton s'étire avant de se battre (audit 6 : carnage au 1er tour) ; relance : 20 s, un peu moins (en super-ovale, la moitié des gros accidents suivaient une relance)
+    const pitIn = pit && pit.stage === 'in' && ss < pit.sStall - 30; if (pitIn) gapDes = Math.max(gapDes, 2 + 0.25 * v);          // vers les stands, en file : l'écart fond avec la vitesse, on en garde assez (deux voitures qui entraient ensemble se touchaient et restaient coincées 12 s à l'entrée de la voie)
     if (st0) gapDes += st0 * (2 + 3 * (1 - ai.aggr));
     const LW = laneWidth(v), POFF = clamp(3.4 + (v - 10) * 0.05, 3.4, 4.4);      // largeur de couloir et décalage de dépassement
     for (let i = 0; i < G.cars.length; i++) {
@@ -246,7 +247,7 @@ const AI = (() => {
            en freinant à fond, la voiture ne tournait plus, glissait vers l'épave et passait de 245 à 100 km/h (reprise.js, cas « bord ») */
         const clear = clo > 8 && Math.abs(latV(o)) < 1 && adl > car.hw + o.hw + 0.6;
         if (ds < leadDs && !clear) { leadDs = ds; lead = o; }
-        if (!clear) vLim = Math.min(vLim, o.vs + Math.sqrt(2 * aF * Math.max(0, gap - (o === calm ? 1.5 * gapDes + 2 : gapDes))));        // je dois pouvoir m'arrêter derrière elle
+        if (!clear) vLim = Math.min(vLim, o.vs + Math.sqrt(2 * aF * Math.max(0, gap - (o === calm ? 1.5 * gapDes + 2 : gapDes))) - (pitIn ? 0.3 * Math.max(0, gapDes - gap) : 0));        // je dois pouvoir m'arrêter derrière elle
         if (!clear && clo > (packK ? 0.8 : 0) && gap < clo * clo / (2 * (Phys.real ? 6 : 9)) + (packK ? 1.4 : 2.5) + 2 * st0) emergency = true;    // la distance de freinage fort dépasse l'écart
         if (clo > 8 && !normalPace(ai, ds, o.vs)) {          // avant : toute voiture qui freinait pour un virage 50 m devant passait pour un danger ; on quittait la ligne pour « l'éviter », et on ratait le virage
           const ttc = gap / clo; if (ttc < threatTtc) { threatTtc = ttc; threat = o; } }
@@ -410,6 +411,7 @@ const AI = (() => {
     if (ai.errT > 0) { ai.errT -= dt; vC *= ai.errK; }          // erreur : freinage trop tardif
     let vT = Math.min(vC, vLim);
     if (car.surface >= 2) vT = Math.min(vT, car.surface === 3 ? 26 : 38);
+    if (pit && pit.stage === 'out' && ss < pit.sStall + 25 && Math.abs(pj.lat - CFG.pit.lat) > 1.5 && G.cars.some((o) => { if (o === car || o.gone || o.vs > 3) return false; const d = T.wrapDelta(o.pj.s, pj.s); return d > 3 && d < 30 && Math.abs(o.pj.lat - pj.lat) < 3.5; })) vT = Math.min(vT, 7);          // une voiture arrêtée à la boîte suivante : au pas, le temps de se décaler (lancée, elle l'accrochait et restait bloquée derrière)
     if (pit) vT = Math.min(vT, Pit.speedCap(pit, ss));                         // limiteur, arrêt dans la boîte
     else if (!CFG.pit.none && ss > CFG.pit.laneStart - 5 && ss < CFG.pit.laneEnd && pj.lat > T.apronLat + 1.5 && T.inPit(pj.s, pj.lat)) vT = Math.min(vT, CFG.pit.limit - 0.5);          // audit 8 (lot E) : entrée dans la voie sans s'arrêter (dépassement par l'intérieur, reprise de piste) : on la traverse au limiteur
     if (car.finished) vT = Math.min(vT, 42);                                       // tour d'honneur

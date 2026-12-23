@@ -32,5 +32,13 @@ Demande du QCM : des pilotes avec un caractère, qui se souviennent d'un accroch
 - Chocs forts entre voitures : 0,6 par course avant, 0,7 maintenant. Tous les chocs : 4,6 avant, 6,6 maintenant (l'écart d'une course à l'autre est aussi grand).
 - En duel contre toi, sur 4 départs de 45 s : un agressif attaque 17 s, 23 s s'il est fâché ; un prudent 19 s, 1 s s'il se méfie. Portes fermées : 4 contre 8.
 
+## Corrigé au passage : les stands
+Le banc `penal.js` a montré trois accrochages dans la voie des stands, possibles aussi avant ce lot :
+- deux voitures qui entrent ensemble gardent maintenant leur écart en freinant (elles se touchaient et bloquaient l'entrée 12 s) ;
+- une voiture ne repart plus de sa boîte quand une autre freine pour la boîte juste devant ;
+- si la boîte suivante est occupée, elle sort au pas, le temps de se décaler.
+
+Sur 6 départs (`penal.js`, partie C) : 5 passent. Le sixième vient d'une voiture très abîmée avant son arrêt, donc plus longue à réparer.
+
 ## Code
 `Humeur`, en bas de `js/10-ai.js` ; réactions dans `AI.control` ; chocs dans `Rules.contact` et `Rules.judge` ; sauvegarde : `drivers[id].grudge` (carrière) et `mem` (course rapide).
