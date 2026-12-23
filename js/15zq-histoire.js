@@ -440,7 +440,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
   };
   G.histRace = function (st, k) {
     this.hideStory(); this.hideTitle(); if (this.hideCareers) this.hideCareers();
-    this.startSpecial('hist', null, k); if (this.special) this.special.sid = st.id;
+    this.loaded(() => { this.startSpecial('hist', null, k); if (this.special) this.special.sid = st.id; });
   };
   /* résultat d'une course du prologue (appelé au règlement ; le pilote simulé l'appelle directement) */
   Hist.proResult = function (st, k, res) {
@@ -556,7 +556,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     let b = rg.querySelector('.hx'); if (!h) { if (b) b.remove(); return; }
     if (!b || b._h !== h) { if (b) b.remove(); rg.insertAdjacentHTML('beforeend', '<div class="m3x hx"></div>'); b = rg.querySelector('.hx'); b.innerHTML = h; b._h = h; }
   };
-  G.againHist = function () { const s = this.special; if (!(s && s.id === 'hist')) return false; const sid = s.sid; this.startSpecial('hist', null, s.idx); if (this.special) this.special.sid = sid; return true; };          // R9 : appelé par Game.onAgain
+  G.againHist = function () { const s = this.special; if (!(s && s.id === 'hist')) return false; const sid = s.sid; this.loaded(() => { this.startSpecial('hist', null, s.idx); if (this.special) this.special.sid = sid; }); return true; };          // R9 : appelé par Game.onAgain
   G.backHist = function () {          // R9 : appelé par Game.resultsBack
     const s = this.special; if (!s || s.id !== 'hist') return false;
     $('results').classList.remove('on'); const sid = s.sid; this.endSpecial(); this.race.state = 'menu';

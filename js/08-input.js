@@ -33,6 +33,7 @@ const Input = (() => {
   const wheelEl = $('wheel'), wheelRot = $('wheelRot'), gasEl = $('btnGas'), brkEl = $('btnBrake'), lEl = $('btnL'), rEl = $('btnR');
 
   function setTouch(on) { if (st.touch !== on) { st.touch = on; document.body.classList.toggle('touch', on); } }
+  let ctrl = false;
   let block = null;          // flashback (15zzl-flashback.js) : pendant le retour en arrière, les actions passent d'abord par lui
   const act = (name) => { if (block && block(name)) return; if (handlers[name]) handlers[name](); };
 
@@ -44,18 +45,20 @@ const Input = (() => {
 
   function init() {
     window.addEventListener('keydown', (e) => {
+      ctrl = e.ctrlKey;
       if (learnCb) { e.preventDefault(); if (e.code !== 'Escape') { const cb = learnCb; learnCb = null; cb(e.code); } else { const cb = learnCb; learnCb = null; cb(null); } return; }     // apprentissage d'une touche
       const a = MAP[e.code];
       if (a && HOLD[a]) { keys[HOLD[a]] = true; e.preventDefault(); if (st.touch && !coarse) setTouch(false); return; }
+      if (a && e.ctrlKey && !document.body.classList.contains('inmenu')) e.preventDefault();          // Ctrl tenu pour rétrograder : pas de recherche (F), d'impression (P) ni de favori (D) du navigateur en pleine course
       if (e.repeat) return;
       if (a && ONCE[a]) act(ONCE[a]);
       else if (e.code === 'Enter') act('restart');
       else if (e.code === 'F3') { e.preventDefault(); document.body.classList.toggle('debug'); }
     });
-    window.addEventListener('keyup', (e) => { const a = MAP[e.code]; if (a && HOLD[a]) { keys[HOLD[a]] = false; e.preventDefault(); } });
+    window.addEventListener('keyup', (e) => { ctrl = e.ctrlKey; const a = MAP[e.code]; if (a && HOLD[a]) { keys[HOLD[a]] = false; e.preventDefault(); } });
     window.addEventListener('gamepadconnected', (e) => { st.pad = true; st.padName = e.gamepad.id; act('padconnect'); });
     window.addEventListener('gamepaddisconnected', () => { st.pad = !!firstPad(); act('paddisconnect'); });
-    window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; wheelPtr = gasPtr = brkPtr = lPtr = rPtr = -1; for (const el of [gasEl, brkEl, lEl, rEl]) el.classList.remove('on'); });
+    window.addEventListener('blur', () => { ctrl = false; for (const k in keys) keys[k] = false; wheelPtr = gasPtr = brkPtr = lPtr = rPtr = -1; for (const el of [gasEl, brkEl, lEl, rEl]) el.classList.remove('on'); });
 
     // volant : on tourne le doigt autour du centre, comme un vrai volant
     wheelEl.addEventListener('pointerdown', (e) => {
@@ -190,6 +193,6 @@ const Input = (() => {
     if (zone.on && zone.auto && !st.brake && !st.throttle) st.throttle = 1;
     if (st.touch && !document.body.classList.contains('arrows')) wheelRot.style.transform = 'rotate(' + (wheel * 57.2958).toFixed(1) + 'deg)';
   }
-  return { state: st, cfg, init, update, setSpeed: (v) => { speed = v; }, on: (n, f) => { handlers[n] = f; }, set block(f) { block = f; }, get keys() { return keys; }, setKeys, actionOf: (c) => MAP[c] || null, learnKey, learnAxis, cancelLearn, keyName, setTilt, recenterTilt, padMap, DEFAULT_KEYS, firstPad, isWheel, setCapture: (f) => { captures.push(f); }, get learning() { return !!learnCb || !!learnPad; }, zone, act, setTouch, get padOut() { return padOut; }, get tiltValue() { return tiltVal; } };
+  return { state: st, cfg, init, update, setSpeed: (v) => { speed = v; }, on: (n, f) => { handlers[n] = f; }, set block(f) { block = f; }, get keys() { return keys; }, get ctrl() { return ctrl; }, setKeys, actionOf: (c) => MAP[c] || null, learnKey, learnAxis, cancelLearn, keyName, setTilt, recenterTilt, padMap, DEFAULT_KEYS, firstPad, isWheel, setCapture: (f) => { captures.push(f); }, get learning() { return !!learnCb || !!learnPad; }, zone, act, setTouch, get padOut() { return padOut; }, get tiltValue() { return tiltVal; } };
 })();
 

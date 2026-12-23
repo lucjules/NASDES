@@ -54,7 +54,7 @@ const Moments = (() => {
       const fin = G.cars.filter((c) => c.finished && c.finishPos > finN && c.finishPos <= R.finishCount).sort((a, b) => a.finishPos - b.finishPos);
       for (const c of fin) {
         const tc = isFinite(c.finishTime) ? t - Math.max(0, G.time - (R.greenTime + c.finishTime)) : t;
-        if (c.finishPos === 1) add({ k: 'finish', a: c.idx, t: tc, sc: 6 });
+        if (c.finishPos === 1 && !G.soloRun()) add({ k: 'finish', a: c.idx, t: tc, sc: 6 });
         const pr = G.cars.find((o) => o.finishPos === c.finishPos - 1), score = G.scoreRace && G.scoreRace();
         if (pr && !score && isFinite(c.finishTime) && isFinite(pr.finishTime)) {
           const gap = c.finishTime - pr.finishTime, me = c === G.player || pr === G.player;

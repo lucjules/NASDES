@@ -35,6 +35,7 @@ const G = {
     { n: 'reprise', c: A + 'reprise.js', t: 600 },
     { n: 'flashback', c: H + 'flashback.js', t: 300 },
     { n: 'coach', c: H + 'coach.js --out=%c', t: 900 },
+    { n: 'fluidite', c: H + 'fluidite.js --out=%c', t: 600 },
     { n: 'courses-longues', c: H + 'races.js --max=120', t: 3000, long: 1 },
     { n: 'memoire', c: H + 'memoire.js', t: 1500, long: 1 }
   ],
@@ -132,6 +133,7 @@ const SOCLE = ['statique', 'nav', 'determinism', 'save-migration', 'races'];
 const TABLE = [
   [/^(docs|graphify-out)\/|\.md$/, []],
   [/lang|i18n/, ['ui-en', 'fiches']],
+  [/15m-perf|16-main|15zk-finitions|15-game|15n-race|css\//, ['fluidite']],
   [/css\/|index\.html|menus|15g-ui|15u-ui|accueil|phone|a11y|zzg-nav/, ['nav', 'ui-en', 'standings', 'menu-carriere']],
   [/10-ai|10b-ligne|phys|05-car|05b-mech|assist/, ['races', 'determinism', 'secteurs-drs', 'depart', 'disciplines', 'attaque', 'penal', 'reprise']],
   [/track|circuits|karting|ovale|terre|monoplaces|endurance/, ['races', 'disciplines', 'chevauchements']],

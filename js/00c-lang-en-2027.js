@@ -702,4 +702,6 @@ Object.assign(I18N.en, {
   "Garage": "Garage",
   "Conférence de presse": "Press conference",
   "LE PADDOCK": "THE PADDOCK",
+  "CHRONO TERMINÉ": "TIME TRIAL DONE",
+  "LEÇON TERMINÉE": "LESSON COMPLETE",
 });
