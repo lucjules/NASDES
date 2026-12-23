@@ -59,6 +59,20 @@ function eventVenue(v, cat, discId) {
   return name === v.name && !dry ? v : Object.assign({}, v, { name }, dry ? { weather: Object.assign({}, v.weather, { rainP: 0 }) } : null);
 }
 
+/* week-ends à part (docs/CARRIERE.md) : à peu près une manche sur deux ne se court pas comme les autres, pour que deux passages sur le même
+   circuit ne se ressemblent pas. Chaque série n'a que ce qu'elle court vraiment (cats, not) ; k : ce qui change dans la manche.
+   laps : distance ; pay : primes (elles suivent déjà la distance) ; inv : tant de premiers partent dans l'ordre inverse (15zze-weekend.js) */
+const RDV = {
+  nuit: { name: 'Nocturne', note: 'Course sous les projecteurs : la piste est froide, les pneus chauffent moins vite.', cls: 'night', not: ['freg', 'retro'], sky: 'night' },
+  classique: { name: 'Grande classique', note: 'La course la plus longue de la saison : ménage tes pneus, les primes sont plus grosses.', cls: 'hot', not: ['rx', 'drift', 'derby', 'monster', 'mower'], laps: 1.6, pay: 1.2 },
+  court: { name: 'Course éclair', note: 'Distance réduite : tout se joue dès le départ, pour les mêmes primes.', cls: 'hot', cats: ['kart', 'legends', 'smod', 'midget', 'sprint', 'mod', 'freg'], laps: 0.6, pay: 1.6 },
+  inverse: { name: 'Grille inversée', note: 'Les 8 premiers des séances partent dans l\'ordre inverse : il faudra doubler.', cls: 'cool', cats: ['late', 'legends', 'smod', 'mod', 'sprint', 'midget'], inv: 8 },
+  pluie: { name: 'Pluie annoncée', note: 'L\'averse est presque sûre : garde de la marge et surveille le ciel.', cls: 'cool', not: ['drift'], sky: 'grey', weather: { rainP: 0.9 } },
+  chaud: { name: 'Canicule', note: 'Piste brûlante : les pneus s\'usent plus vite, évite de glisser.', cls: 'hot', not: [], sky: 'hot', weather: { rainP: 0, temp: 34 }, wear: 1.25 },
+  aube: { name: 'Départ à l\'aube', note: 'Air frais et piste froide : les premiers tours demandent de la douceur.', cls: 'cool', cats: ['gt', 'endu', 'hyper', 'kart'], sky: 'dawn', weather: { temp: 9 } }
+};
+const RDV_LONG = { endu: 1.5, hyper: 1.5 };          // endurance : la longue épreuve rapporte plus de points, comme en vrai
+
 const CatCareer = (() => {
   /* ---------- saison ---------- */
   const races = (c) => { const base = (CAT_SEASON[c && c.cat] || CAT_SEASON.stock).races, L = SEASON_LEN[c && c.seasonLen != null ? c.seasonLen : 1] || SEASON_LEN[1]; return Math.max(5, base + L.d); };
@@ -71,10 +85,46 @@ const CatCareer = (() => {
       const ease = (v) => { const d = TRACKS[v.track] || {}; return Math.max(900, trackLen(v.track)) + ((d.bankDeg || 0) >= 20 ? 4000 : 0) + (v.pts > 1 ? 4000 : 0) + (v.sky === 'night' ? 300 : 0) + (v.grip < 1 ? 300 : 0); };          // court, mais ni cuvette très relevée ni manche spéciale
       const k = pool.reduce((m, v, i) => (ease(v) < ease(pool[m]) ? i : m), 0), t = pool[0]; pool[0] = pool[k]; pool[k] = t;
     }
-    const out = []; for (let i = 0; i < N - 1; i++) out.push(pool[i % pool.length]);      // une saison longue repasse sur certains circuits
+    const neuf = c.calV > 0 && c.season >= c.calV;          // calendrier d'avant pour une saison déjà commencée : ses manches ne changent pas en route
+    const out = neuf ? spread(pool, N - 1, D.tracks.includes(fin.track) ? fin.track : D.tracks[0]) : []; if (!neuf) for (let i = 0; i < N - 1; i++) out.push(pool[i % pool.length]);      // une saison longue repasse sur certains circuits
     // finale sur un circuit de la discipline ; si elle doit changer de circuit, la même durée (avant : mêmes tours, 3 min sur un petit ovale)
     out.push(D.tracks.includes(fin.track) ? fin : Object.assign({}, fin, { track: D.tracks[0], laps: Math.max(3, Math.round(fin.laps * lapRef(fin.track, c.cat) / lapRef(D.tracks[0], c.cat))) }));
-    return out.map((v) => eventVenue(v, c.cat, D.id));
+    return (neuf ? special(c, out, D.id) : out).map((v) => eventVenue(v, c.cat, D.id));
+  }
+  /* n manches, chaque épreuve une fois avant de revenir, et le circuit vu il y a le plus longtemps d'abord (avant : jusqu'à trois fois de suite
+     le même circuit sur terre) ; last : circuit de la finale, évité à l'avant-dernière manche */
+  function spread(pool, n, last) {
+    const out = [], seen = {}; let bag = pool.slice();
+    for (let i = 0; i < n; i++) {
+      if (!bag.some((v) => !(i && v.track === out[i - 1].track) && !(i === n - 1 && v.track === last))) bag = bag.concat(pool.filter((v) => !bag.includes(v)));          // plus rien d'assez différent : toutes les épreuves reviennent
+      const age = (v) => (seen[v.track] == null ? 1e3 : i - seen[v.track]) - (i === n - 1 && v.track === last ? 1e4 : 0);
+      let k = 0; if (i) for (let j = 1; j < bag.length; j++) if (age(bag[j]) > age(bag[k])) k = j;
+      const v = bag.splice(k, 1)[0]; out.push(v); seen[v.track] = i;
+    }
+    return out;
+  }
+  /* les week-ends à part de la saison : jamais la finale ni la toute première course ; toujours un quand on revient sur un circuit déjà vu */
+  function special(c, L, disc) {
+    const rng = mulberry32((c.seed ^ (c.season * 6007 + c.div * 389 + 11)) | 0), ids = Object.keys(RDV), used = {}, seen = {}; let prev = '';
+    for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = ids[i]; ids[i] = ids[j]; ids[j] = t; }
+    const fits = (id, v) => { const r = RDV[id];
+      if ((r.cats && !r.cats.includes(c.cat)) || (r.not && r.not.includes(c.cat)) || id === prev) return false;
+      if (id === 'classique') return !used.classique && !(v.pts > 1);
+      if (id === 'pluie') return !dryOnly(disc, v.track);
+      if (id === 'chaud' && v.weather && v.weather.temp < 12) return false;          // pas de canicule sur la glace
+      return !(r.sky && v.sky === 'night'); };          // une manche de nuit le reste
+    return L.map((v, i) => {
+      const again = seen[v.track]; seen[v.track] = 1; const x = rng();
+      if (i === L.length - 1 || (i === 0 && c.ez && c.season === 1) || Weekend.isSprint(c.cat, i, L.length) || (!again && x > 0.45)) { prev = ''; return v; }
+      let id = ''; for (const k of ids) if (fits(k, v) && (!id || (used[k] || 0) < (used[id] || 0))) id = k;
+      if (!id) { prev = ''; return v; }
+      used[id] = (used[id] || 0) + 1; prev = id; const r = RDV[id], o = Object.assign({}, v, { rdv: id, note: r.note });
+      if (r.sky) { o.sky = r.sky; if (r.sky !== 'night') delete o.tone; }
+      if (r.weather) o.weather = Object.assign({}, v.weather, r.weather);
+      if (r.laps) o.laps = v.laps * r.laps; if (r.pay) o.pay = v.pay * r.pay; if (r.wear) o.wear = v.wear * r.wear; if (r.inv) o.inv = r.inv;          // tours arrondis dans lapsOf
+      if (id === 'classique' && RDV_LONG[c.cat]) o.pts = RDV_LONG[c.cat];
+      return o;
+    });
   }
   const lapsOf = (c, v) => Math.max(3, Math.round(v.laps * (RACE_LEN[c.raceLen != null ? c.raceLen : 1] || RACE_LEN[1]).k));
   /* ---------- voitures ---------- */
@@ -129,3 +179,17 @@ const CatCareer = (() => {
   function checkUnlocks(meta) { const nu = []; for (const k of CATEGORIES) { if (Save.unlocked(k.id) || !COND[k.id]) continue; const [a, b] = progress(meta, k.id); if (a >= b && Save.unlockCat(k.id)) nu.push(k.id); } return nu; }
   return { races, venues, lapsOf, modelOk, modelProg, modelPrice, owns, selectModel, buyModel, costs, cover, afterRace, afterSeason, progress, checkUnlocks, csOf };
 })();
+
+Object.assign(I18N.en, {
+  'Nocturne': 'Night race', 'Course sous les projecteurs : la piste est froide, les pneus chauffent moins vite.': 'Racing under the lights: the track is cold and tyres warm up more slowly.',
+  'Grande classique': 'Classic', 'La course la plus longue de la saison : ménage tes pneus, les primes sont plus grosses.': 'The longest race of the season: look after your tyres, the prize money is bigger.',
+  'Course éclair': 'Short race', 'Distance réduite : tout se joue dès le départ, pour les mêmes primes.': 'Reduced distance: everything is decided from the start, for the same prize money.',
+  'Grille inversée': 'Inverted grid', 'Les 8 premiers des séances partent dans l\'ordre inverse : il faudra doubler.': 'The top 8 from the sessions start in reverse order: you will have to overtake.',
+  'Grille inversée : les {n} premiers partent dans l\'ordre inverse.': 'Inverted grid: the top {n} start in reverse order.',
+  'Pluie annoncée': 'Rain forecast', 'L\'averse est presque sûre : garde de la marge et surveille le ciel.': 'A shower is almost certain: keep some margin and watch the sky.',
+  'Canicule': 'Heatwave', 'Piste brûlante : les pneus s\'usent plus vite, évite de glisser.': 'Scorching track: tyres wear faster, avoid sliding.',
+  'Départ à l\'aube': 'Dawn start', 'Air frais et piste froide : les premiers tours demandent de la douceur.': 'Cool air and a cold track: the first laps need a gentle touch.',
+  'GESTION': 'MANAGEMENT', 'L\'écurie s\'en occupe': 'The team handles it', 'Je décide de tout': 'I decide everything',
+  'Ton écurie choisit les études, les pièces, la préparation physique et le sponsor si tu n\'en as pas signé. Ton argent reste à toi : les améliorations ci-dessous sont ton choix.': 'Your team picks the projects, the parts, the fitness training and the sponsor if you have not signed one. Your money stays yours: the upgrades below are your choice.',
+  'Tu lances toi-même les études et les pièces, et tu choisis ton sponsor.': 'You start projects and parts yourself, and you pick your sponsor.'
+});

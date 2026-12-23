@@ -27,13 +27,11 @@ Object.assign(Game, {
     }
     const w = Career4.pressDue(cr);
     if (w) h += '<div class="hcard"><h3>' + T('CONFÉRENCE DE PRESSE') + '</h3><div class="note">' + T({ open: 'Les journalistes t\'attendent pour l\'ouverture de la saison.', mid: 'Mi-saison : les journalistes veulent ton avis.', final: 'Avant la dernière manche, toute la presse est là.' }[w]) + '</div><div class="qchips">' + chip('press', T('Y aller ▸'), true) + '</div></div>';
-    if (Career4.canPost(cr)) h += '<div class="hcard"><h3>' + T('RÉSEAU SOCIAL') + '</h3><div class="note">' + T('Une publication par manche : plus de fans, parfois des effets de bord.') + '</div><div class="qchips">' + POSTS.map((p, i) => chip('post:' + i, T(p.name))).join('') + '</div></div>';
     if (cr.par && cr.par.season === cr.season && !cr.par.done) {
       const k = CAT[cr.par.cat];
       h += '<div class="hcard"><h3>' + T('SÉRIE PARALLÈLE · {k}', { k: T(k.name).toUpperCase() }) + '</h3><div class="note">' + T('Manche {a} sur {b}. Une manche au plus entre deux courses du championnat.', { a: cr.par.s.r + 1, b: Career4.PAR_N }) + '</div>' +
         (Career4.parReady(cr) ? '<div class="qchips">' + chip('par', T('Courir ▸'), true) + '</div>' : '<div class="note">' + T('Prochaine manche après ta course de championnat.') + '</div>') + '</div>';
     }
-    if (cr.rumors.length) h += '<div class="hcard"><h3>' + T('RUMEURS DU MERCATO') + '</h3>' + cr.rumors.map((r) => '<div class="note">' + T('{d} courtisé par {t}', { d: escH(r.d), t: escH(TEAMS[r.to].name) }) + '</div>').join('') + '</div>';
     return h;
   },
 
@@ -270,6 +268,7 @@ Object.assign(Game, {
   const bg = G.beginRace; G.beginRace = function () {
     const cr = this.mode === 'career' && !this.special && !this.practice && this.career;
     if (cr && cr.feed) { const w = Career4.pressDue(cr); if (w) { cr.press = cr.press.s === cr.season ? cr.press : { s: cr.season, done: [] }; cr.press.done.push(w); } }
+    if (cr && cr.feed) Career4.manage(cr, true);          // gestion confiée à l'écurie : ce qui n'a pas été choisi l'est maintenant
     return bg.call(this);
   };
 

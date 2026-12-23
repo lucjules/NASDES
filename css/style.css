@@ -248,6 +248,7 @@ body.inmenu #hud,body.inmenu #touch,body.inmenu #help{visibility:hidden}
 .hubcard .big{font-size:clamp(17px,4vmin,22px);font-weight:900;font-style:italic}
 .tags{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .tg{padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.12);font-size:11px;font-weight:800;letter-spacing:.03em}
+.tg.rdv{text-transform:uppercase}.hnx>.rdv{align-self:flex-start;color:var(--ink);font-size:clamp(11px,1.7vmin,14px)}.calrow small .rdv{display:inline-block;margin-right:5px;padding:1px 7px;color:var(--ink)}
 .tg.hot{background:rgba(255,120,60,.35)}.tg.cool{background:rgba(80,160,255,.35)}.tg.night{background:rgba(110,90,255,.4)}
 .st{display:flex;align-items:center;gap:8px;line-height:23px;font-variant-numeric:tabular-nums;font-weight:600;font-size:13px}
 .st b{width:24px;text-align:right}.st i{width:11px;height:11px;border-radius:3px;border:1px solid rgba(255,255,255,.55);flex:none}
