@@ -82,6 +82,10 @@ Toutes les touches se remappent dans **Réglages → Commandes → Calibrage** ;
 - **Sponsor de saison** à choisir + **objectifs par course** ; **garage en arbre** (chaque amélioration a sa contrepartie).
 - **Long terme** : **prendre ta retraite** et entrer au **Hall of Fame**. Toujours : divisions, récit, pilotes à personnalité qui vieillissent, écuries et contrats, palmarès, trophées.
 
+### Salle des trophées
+- Une pièce en 3D qui expose le palmarès, ouverte par la **pastille coupe en haut de l'accueil** ou par **QG › Statistiques › Vitrine** (`js/15zzze-trophees.js`). Trois murs : **Coupes** (saisons finies sur le podium du championnat, séries parallèles, coupes de discipline, victoires en carrière par catégorie, titres des carrières effacées), **Trophées** (tous ceux du jeu par famille ; la forme et le métal disent la rareté, ceux qui manquent restent en ombre), **Records** (compteurs du pilote, contre-la-montre, records de piste battus en carrière).
+- Toucher un objet s'en approche et affiche sa carte ; glisser longe le mur ou tourne autour de l'objet ; `‹ ›` passe au suivant, au clavier et à la manette aussi. Rien n'est enregistré : tout est relu dans la sauvegarde à l'ouverture.
+
 ### Course rapide
 - **Accueil** : JOUER SEUL, MULTIJOUEUR, GARAGE, RÉGLAGES ; en haut, les boutons Amis, Messages et la pastille du pilote (Mon compte). **Jouer seul** : Histoire, Course rapide, Contre-la-montre, Défis, Championnat, et les anciens chapitres. La **course rapide** se règle en 3 étapes (catégorie, circuit, options) ; DÉMARRER reste à portée à chaque étape. L'**éditeur** a son lien sur l'accueil.
 - **À armes égales** : tout le monde a la même voiture ; ni argent, ni améliorations, ni contrats — seulement ta livrée. Tu pars **dernier** (ou à la place choisie) et un **léger rattrapage** t'aide quand tu es loin derrière ; il disparaît dans le top 5.
