@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 'use strict';
 /* Tous les bancs qui rendent un verdict, lancés par groupes (audit 8, lot I). La même commande sert sur ta machine et sur GitHub
-   (.github/workflows/bancs.yml), qui lance un groupe par machine à chaque envoi.
+   (.github/workflows/bancs.yml), qui répartit tous les bancs sur 18 machines à chaque envoi.
    - chaque banc tourne dans son processus, avec un temps limite ; ses sorties vont dans <out>/<banc>.txt, ses captures dans <out>/captures/<banc>/ ;
    - un banc échoue si son code de sortie n'est pas 0, s'il dépasse son temps, ou s'il écrit une ligne « ÉCHEC » ;
    - les bancs sensibles à la charge (seul: 1) passent après les autres, un par un ;
    - une ligne « NON JUGÉ » (mesure de fluidité ou de temps réel sur une machine trop lente) n'est pas un échec, mais elle est écrite dans le bilan ; pareil pour un chargement de page relancé ;
    - --essais=2 : un banc en échec est relancé une fois ; s'il passe, c'est écrit dans le bilan (« au 2e essai »), pas caché.
-   Usage : node tools/harness/tout.js [--groupes=base,course] [--bancs=nav,son] [--long] [--par=3] [--essais=1] [--temps=1] [--out=dossier] [--liste]
+   Usage : node tools/harness/tout.js [--groupes=base,course] [--bancs=nav,son] [--long] [--modifies[=ref]] [--tranche=i/n] [--par=3] [--essais=1] [--temps=1] [--out=dossier] [--liste]
      --temps=3 : temps limites triplés (machine lente) ; --long ajoute les bancs longs (une heure de course, toutes les tricheries, histoire complète…) ; --liste montre le programme sans rien lancer.
    Écrit <out>/bilan.md (et le résumé de la page GitHub quand il tourne là-bas). Code de sortie 1 s'il y a un échec. */
 const fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process');
@@ -48,11 +48,16 @@ const G = {
     { n: 'radio', c: H + 'radio.js --out=%c', t: 900 },
     { n: 'volant', c: H + 'volant.js --out=%c', t: 600 },
     { n: 'qualifs', c: H + 'qualifs.js --shots=%c', t: 900 },
-    { n: 'ui-en', c: H + 'ui.js --lang=en', t: 1200 },
-    { n: 'ui-fr', c: H + 'ui.js --lang=fr', t: 1200, long: 1 }
+    { n: 'ui-en-1', c: H + 'ui.js --lang=en --part=1/3', t: 900 },
+    { n: 'ui-en-2', c: H + 'ui.js --lang=en --part=2/3', t: 900 },
+    { n: 'ui-en-3', c: H + 'ui.js --lang=en --part=3/3', t: 900 },
+    { n: 'ui-fr-1', c: H + 'ui.js --lang=fr --part=1/3', t: 900, long: 1 },
+    { n: 'ui-fr-2', c: H + 'ui.js --lang=fr --part=2/3', t: 900, long: 1 },
+    { n: 'ui-fr-3', c: H + 'ui.js --lang=fr --part=3/3', t: 900, long: 1 },
   ],
   carriere: [
-    { n: 'pilote', c: H + 'pilote.js', t: 1000 },
+    { n: 'pilote-1', c: H + 'pilote.js --cats=kart,late,gt', t: 900 },
+    { n: 'pilote-2', c: H + 'pilote.js --cats=midget,rx --skip=B', t: 900 },
     { n: 'recit', c: H + 'recit.js', t: 600 },
     { n: 'developpement', c: H + 'developpement.js', t: 600 },
     { n: 'achats', c: H + 'achats.js', t: 900 },
@@ -70,8 +75,10 @@ const G = {
     { n: 'weekend-simule', c: H + 'weekend.js --skip=A,B', t: 900 }
   ],
   categories: [
-    { n: 'disciplines-1', c: H + 'disciplines.js --out=%c --level=4 --sec=6 --part=1/2', t: 900 },
-    { n: 'disciplines-2', c: H + 'disciplines.js --out=%c --level=4 --sec=6 --part=2/2', t: 900 },
+    { n: 'disciplines-1', c: H + 'disciplines.js --out=%c --level=4 --sec=6 --part=1/4', t: 900 },
+    { n: 'disciplines-2', c: H + 'disciplines.js --out=%c --level=4 --sec=6 --part=2/4', t: 900 },
+    { n: 'disciplines-3', c: H + 'disciplines.js --out=%c --level=4 --sec=6 --part=3/4', t: 900 },
+    { n: 'disciplines-4', c: H + 'disciplines.js --out=%c --level=4 --sec=6 --part=4/4', t: 900 },
     { n: 'numeros-1', c: A + 'numeros.js --shots=%c --part=1/2', t: 600 },
     { n: 'numeros-2', c: A + 'numeros.js --shots=%c --part=2/2', t: 600 },
     { n: 'silhouettes', c: A + 'silhouettes.js', t: 600 }
@@ -80,7 +87,9 @@ const G = {
     { n: 'tribunes', c: A + 'tribunes.js', t: 600 },
     { n: 'garage', c: H + 'garage.js --shots=%c', t: 600 },
     { n: 'chevauchements', c: H + 'chevauchements.js --skip=A --tracks=road,vallon,short,kart1,rx1,sarthe,mont,city', t: 900 },
-    { n: 'contexte', c: H + 'contexte.js --levels=3,4 --discs=kart:kart1,stock:short,gp:road --out=%c', t: 700 },
+    { n: 'contexte-1', c: H + 'contexte.js --levels=3,4 --discs=kart:kart1 --out=%c', t: 700 },
+    { n: 'contexte-2', c: H + 'contexte.js --levels=3,4 --discs=stock:short --out=%c', t: 700 },
+    { n: 'contexte-3', c: H + 'contexte.js --levels=3,4 --discs=gp:road --out=%c', t: 700 },
     { n: 'carrosserie', c: H + 'carrosserie.js', t: 1500, long: 1 },
     { n: 'chevauchements-tout', c: H + 'chevauchements.js', t: 3000, long: 1 },
     { n: 'reflets', c: H + 'reflets.js', t: 3000, long: 1 },
@@ -95,11 +104,64 @@ const G = {
     { n: 'anti-triche-ia', c: H + 'anti-triche.js --skip=C,D', t: 2400, seul: 1, long: 1 }
   ]
 };
+/* durées mesurées sur GitHub (s, déc. 2026), pour répartir les bancs entre les machines ; un banc absent compte 300 s */
+const DUREE = {
+  'ui-en-1': 700, 'ui-en-2': 700, 'ui-en-3': 700, tribunes: 1130, mfd: 840, weekend: 720, patron: 720, 'numeros-1': 690, 'numeros-2': 700, tele: 645, radio: 635, penal: 610,
+  qualifs: 605, volant: 605, 'disciplines-1': 600, 'disciplines-2': 600, 'disciplines-3': 600, 'disciplines-4': 600, 'pilote-1': 650, 'pilote-2': 450, races: 555,
+  'temps-forts': 555, podium: 550, direction: 500, 'anti-triche': 460, intersaison: 450, recit: 435, 'contexte-1': 420, 'contexte-2': 420, 'contexte-3': 420,
+  silhouettes: 355, 'en-ligne': 345, determinism: 275, chevauchements: 220, synchro: 210, standings: 200, histoire: 185, ecuries: 180, flashback: 175, garage: 175,
+  fiches: 160, 'secteurs-drs': 140, 'weekend-simule': 135, 'project-check': 130, reprise: 120, achats: 110, nav: 100, sauvegarde: 95, bureau: 80, 'patron-ui': 80,
+  ecurie: 70, son: 70, reflets: 2220, 'courses-longues': 1440, 'chevauchements-tout': 1190, 'ui-fr-1': 630, 'ui-fr-2': 630, 'ui-fr-3': 630,
+  'anti-triche-ia': 600, memoire: 550, 'contexte-max': 355, niveaux: 430, depart: 70, 'save-migration': 55, reglages: 40, developpement: 15, statique: 1
+};
+/* --tranche=3/18 : la troisième de 18 parts de durées voisines (le plus long d'abord, à la machine la moins chargée). Deux bancs tournent ensemble
+   sur une machine : un banc ordinaire y pèse la moitié de sa durée ; un banc « seul » ou très long, sa durée entière. */
+function tranche(all, spec) {
+  const [i, n] = spec.split('/').map(Number), load = Array(n).fill(0), out = [], w = (b) => { const d = DUREE[b.n] || 300; return b.seul || d > 900 ? d : d / 2; };
+  for (const b of all.slice().sort((x, y) => w(y) - w(x))) { const k = load.indexOf(Math.min(...load)); load[k] += w(b); if (k === i - 1) out.push(b); }
+  return out;
+}
+/* --modifies[=référence] : seulement les bancs des fichiers changés depuis la référence (origin/main), envoyés ou non. Pour le travail en cours :
+   GitHub, lui, lance tout. Un fichier que la table ne connaît pas fait lancer le socle (le jeu s'ouvre, menus, sauvegardes, déterminisme, courses). */
+const SOCLE = ['statique', 'nav', 'determinism', 'save-migration', 'races'];
+const TABLE = [
+  [/^(docs|graphify-out)\/|\.md$/, []],
+  [/lang|i18n/, ['ui-en', 'fiches']],
+  [/css\/|index\.html|menus|15g-ui|15u-ui|accueil|phone|a11y|zzg-nav/, ['nav', 'ui-en', 'standings', 'bureau']],
+  [/10-ai|10b-ligne|phys|05-car|05b-mech|assist/, ['races', 'determinism', 'secteurs-drs', 'depart', 'disciplines']],
+  [/track|circuits|karting|ovale|terre|monoplaces|endurance/, ['races', 'disciplines', 'chevauchements']],
+  [/world|scenery|look|gfx|tribunes|barriers|rendu|matieres|ombres|ultrabas|paysage|night|lieux|decor|perf/, ['tribunes', 'contexte', 'chevauchements', 'reglages']],
+  [/bodies|livery|cats|chassis|content|pieces|garage|vehicules/, ['numeros', 'silhouettes', 'garage', 'disciplines']],
+  [/career|carriere|meta|pilote|recit|histoire|voie-|13[a-z]-|developpement|intersaison|save/, ['save-migration', 'pilote', 'recit', 'intersaison', 'histoire', 'achats', 'developpement']],
+  [/ecurie|patron/, ['patron', 'patron-ui', 'ecuries', 'ecurie']],
+  [/rules|race\.js|penal|arbitre|incidents|flashback|pits|07-pit|stands|strategie/, ['penal', 'direction', 'reprise', 'flashback', 'secteurs-drs']],
+  [/sound|audio|moteurs/, ['son']],
+  [/weekend|qualif|modes|quick|duo/, ['weekend', 'qualifs']],
+  [/radio|mfd|classement|standings|volant|ingenieur/, ['radio', 'mfd', 'volant', 'standings']],
+  [/replay|camera|tele|temps-forts|podium|06c-figures/, ['tele', 'temps-forts', 'podium']],
+  [/enligne|reseau|salon|comptes|sauvegarde|classements|supabase/, ['en-ligne', 'synchro', 'sauvegarde', 'anti-triche']]
+];
+function modifies(all) {
+  const ref = arg('modifies', '') === '1' ? 'origin/main' : arg('modifies', '');
+  const git = (a) => cp.execFileSync('git', a, { cwd: path.join(__dirname, '..', '..'), encoding: 'utf8' }).split('\n').filter(Boolean);
+  const files = [...new Set(git(['diff', '--name-only', ref]).concat(git(['ls-files', '--others', '--exclude-standard'])))].filter((f) => f !== 'sw.js');
+  const want = new Set(['statique']), stem = (n) => n.replace(/-\d+$/, '');
+  for (const f of files) {
+    const own = all.filter((b) => f === 'tools/' + b.c.split(' ')[0]);
+    if (own.length) { own.forEach((b) => want.add(stem(b.n))); continue; }
+    const rows = TABLE.filter(([re]) => re.test(f));
+    (rows.length ? rows.flatMap((r) => r[1]) : SOCLE).forEach((n) => want.add(n));
+  }
+  console.log(files.length + ' fichier(s) changé(s) depuis ' + ref);
+  return all.filter((b) => want.has(stem(b.n)));
+}
 const groups = arg('groupes', Object.keys(G).join(',')).split(','), only = arg('bancs', '').split(',').filter(Boolean);
 for (const g of groups) if (!G[g]) { console.error('Groupe inconnu : ' + g + ' (' + Object.keys(G).join(', ') + ')'); process.exit(2); }
 for (const n of only) if (!Object.values(G).flat().some((b) => b.n === n)) { console.error('Banc inconnu : ' + n); process.exit(2); }
-const list = groups.flatMap((g) => G[g].map((b) => Object.assign({ g }, b))).filter((b) => (only.length ? only.includes(b.n) : LONG || !b.long));
-if (arg('liste', '')) { for (const b of list) console.log(b.g.padEnd(10) + b.n.padEnd(20) + 'node tools/' + b.c + (b.long ? '   (long)' : '') + (b.seul ? '   (seul)' : '')); process.exit(0); }
+let list = groups.flatMap((g) => G[g].map((b) => Object.assign({ g }, b))).filter((b) => (only.length ? only.includes(b.n) : LONG || !b.long));
+if (arg('modifies', '')) list = modifies(list);
+if (arg('tranche', '')) list = tranche(list, arg('tranche', ''));
+if (arg('liste', '')) { for (const b of list) console.log(b.g.padEnd(11) + b.n.padEnd(20) + 'node tools/' + b.c + (b.long ? '   (long)' : '') + (b.seul ? '   (seul)' : '')); process.exit(0); }
 
 const ROOT = path.join(__dirname, '..', '..'), live = new Set();
 const BAD = /^\s*(ÉCHEC|FAIL)(?![A-ZÉ])/, WHY = /ÉCHEC|\bFAIL\b|À CORRIGER|pageerror|\bError\b/;
@@ -131,7 +193,7 @@ for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { for (const p of liv
   fs.mkdirSync(OUT, { recursive: true }); const t0 = Date.now(), q = list.filter((b) => !b.seul).sort((x, y) => y.t - x.t), alone = list.filter((b) => b.seul);
   await Promise.all(Array.from({ length: PAR }, async () => { while (q.length) await bench(q.shift()); }));
   for (const b of alone) await bench(b);
-  const bad = list.filter((b) => !b.ok), md = ['## Bancs : ' + (bad.length ? bad.length + ' échec(s) sur ' + list.length : list.length + ' sur ' + list.length + ' passent') + ' · ' + groups.join(', ') + ' · ' + Math.round((Date.now() - t0) / 60000) + ' min', '',
+  const bad = list.filter((b) => !b.ok), md = ['## Bancs : ' + (bad.length ? bad.length + ' échec(s) sur ' + list.length : list.length + ' sur ' + list.length + ' passent') + ' · ' + (arg('tranche', '') ? 'tranche ' + arg('tranche', '') : groups.join(', ')) + ' · ' + Math.round((Date.now() - t0) / 60000) + ' min', '',
     '| Banc | Verdict | Durée |', '|---|---|---|'].concat(list.map((b) => '| ' + b.n + ' | ' + (b.ok ? '✅' + (b.again ? ' au ' + b.again + 'e essai' : '') + b.note.map((w) => '<br>⚠️ ' + w.replace(/\|/g, '\\|')).join('') : '❌ ' + b.why.join('<br>').replace(/\|/g, '\\|')) + ' | ' + b.s + ' s |'), '', '');
   fs.writeFileSync(path.join(OUT, 'bilan.md'), md.join('\n')); if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md.join('\n'));
   console.log('\n' + (bad.length ? bad.length + ' échec(s) : ' + bad.map((b) => b.n).join(', ') : 'TOUT PASSE') + ' · ' + list.length + ' bancs · ' + OUT); process.exit(bad.length ? 1 : 0);

@@ -1,6 +1,7 @@
 # Bancs d'essai du jeu, à chaque envoi (audit 8, lot I).
 # Le programme exact est dans tools/harness/tout.js ; la même commande marche sur ta machine : node tools/harness/tout.js
-# - à chaque envoi : la vérification statique d'abord (30 s : le jeu peut-il s'ouvrir ?), puis les groupes de bancs, chacun sur sa machine ;
+# - à chaque envoi : la vérification statique d'abord (30 s : le jeu peut-il s'ouvrir ?), puis tous les bancs répartis sur 18 machines à la fois
+#   (le dépôt est public : ces minutes sont gratuites ; GitHub en fait tourner jusqu'à 20 ensemble), et un verdict unique « Tout passe » ;
 # - chaque lundi matin, et à la demande (onglet Actions › Bancs › Run workflow › « longs ») : les bancs longs en plus ;
 # - les captures et les journaux de chaque groupe sont gardés 14 jours, en bas de la page de l'exécution (« Artifacts »).
 name: Bancs
@@ -37,13 +38,13 @@ jobs:
       - run: node tools/harness/statique.js
   bancs:
     needs: statique
-    name: ${{ matrix.groupe }}
+    name: tranche ${{ matrix.tranche }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ (github.event_name == 'schedule' || inputs.longs) && 350 || 75 }}
     strategy:
-      fail-fast: false          # un groupe en échec n'arrête pas les autres : on voit tout d'un coup
+      fail-fast: false          # une tranche en échec n'arrête pas les autres : on voit tout d'un coup
       matrix:
-        groupe: [base, course, spectacle, categories, affichage, carriere, qg, image, enligne]
+        tranche: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -58,12 +59,21 @@ jobs:
           npm install --no-save --no-package-lock --no-audit --no-fund playwright@$PLAYWRIGHT
           npx playwright install --with-deps --only-shell chromium
       - name: Bancs
-        run: node tools/harness/tout.js --groupes=${{ matrix.groupe }} --par=2 --essais=2 --temps=3 --out="$RUNNER_TEMP/bancs" ${{ (github.event_name == 'schedule' || inputs.longs) && '--long' || '' }}
+        run: node tools/harness/tout.js --tranche=${{ matrix.tranche }}/18 --par=2 --essais=2 --temps=3 --out="$RUNNER_TEMP/bancs" ${{ (github.event_name == 'schedule' || inputs.longs) && '--long' || '' }}
       - name: Captures et journaux
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: bancs-${{ matrix.groupe }}
+          name: bancs-${{ matrix.tranche }}
           path: ${{ runner.temp }}/bancs
           retention-days: 14
           if-no-files-found: ignore
+  verdict:
+    # un seul résultat à regarder (et à exiger avant de fusionner : Settings › Branches)
+    name: Tout passe
+    needs: [statique, bancs]
+    if: always() && needs.statique.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: test "${{ needs.statique.result }}" = success && test "${{ needs.bancs.result }}" = success

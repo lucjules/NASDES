@@ -9,6 +9,7 @@
 const L = require('./lib.js'), fs = require('fs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const lang = arg('lang', 'fr'), depth = +arg('depth', 2), mobile = arg('mobile', '') === '1', saveFile = arg('save', ''), par = Math.max(1, +arg('par', 3));
+const [PI, PN] = arg('part', '1/1').split('/').map(Number);          // --part=2/3 : un tiers des boutons de l'accueil et leurs sous-écrans (une machine par tiers)
 const LIST = () => {
   const vis = (e) => { const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; const s = getComputedStyle(e); if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity === 0) return false; const x = r.left + r.width / 2, y = r.top + r.height / 2; if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return false; const t = document.elementFromPoint(x, y); return !!t && (t === e || e.contains(t) || t.contains(e)); };
   const els = [...document.querySelectorAll('[role=button],[role=tab],button,.btn')].filter(vis), seen = {};
@@ -51,7 +52,7 @@ async function clickKey(page, key) {
   /* chaque chemin repart d'une page neuve : ils sont indépendants, donc joués à plusieurs à la fois (--par) */
   const pool = async (list, fn) => { const q = list.slice(), work = async () => { while (q.length) await fn(q.shift()); }; await Promise.all(Array.from({ length: par }, work)); };
   const deep = [];
-  await pool(top, async (b) => {
+  await pool(top.filter((b, i) => i % PN === PI - 1), async (b) => {
     const l1 = await run([b.k]); if (!l1) return;
     console.log(' ' + b.k + ' → ' + l1.length + ' boutons');
     if (depth > 1) for (const c of l1) if (!top.some((t) => t.k === c.k)) deep.push([b.k, c.k]);
