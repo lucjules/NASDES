@@ -177,12 +177,13 @@ const AI = (() => {
 
   /* marges qui se resserrent quand on roule au pas (sinon un peloton à l'arrêt ne pourrait jamais contourner un obstacle) */
   const laneWidth = (v) => clamp(2.5 + (v - 10) * 0.04, 2.5, LANE_W);
-  function sideFree(G, car, lat, v) {
+  function sideFree(G, car, lat, v, path) {
     const lw = laneWidth(v) + 0.3, ahead = 12 + 0.4 * v, behind = 8 + 0.12 * v;
     for (const o of G.cars) {
       if (o === car || o.gone) continue;
       const ds = T.wrapDelta(o.pj.s, car.pj.s);
       if (ds > -behind && ds < ahead && Math.abs(o.pj.lat - lat) < lw) return false;
+      if (path && ds > -behind && ds < 2) { const a = (o.pj.lat - car.pj.lat) * Math.sign(lat - car.pj.lat); if (a > 0.8 && a < Math.abs(lat - car.pj.lat) + lw) return false; }          // une voiture juste derrière, entre moi et le couloir visé : je lui couperais la route (elle touchait mon aile arrière, et les deux partaient dans le mur)
     }
     return true;
   }
@@ -311,7 +312,7 @@ const AI = (() => {
         let bestSide = 0, bestScore = -1;
         for (const sd of [1, -1]) {                                                // gauche (intérieur) ou droite (extérieur)
           const c = clamp(tg.pj.lat + sd * POFF, LANE_MIN, LANE_MAX);
-          if (Math.abs(c - tg.pj.lat) < POFF - 0.9 || !sideFree(G, car, c, v) || (sd !== inS && !roomBy(tg, sd, POFF, v))) continue;
+          if (Math.abs(c - tg.pj.lat) < POFF - 0.9 || !sideFree(G, car, c, v, !hazard) || (sd !== inS && !roomBy(tg, sd, POFF, v))) continue;
           const sc = 1 - Math.abs(c - ai.baseLat) / 24 + (sd === inS ? 0.8 : 0) + (sd > 0 ? 0.05 * ai.aggr : 0) + (Math.abs(kIn) > 1 / 200 && sd * kIn > 0 ? 0.6 : 0);
           if (sc > bestScore) { bestScore = sc; bestSide = sd; }
         }
