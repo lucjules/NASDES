@@ -50,7 +50,7 @@ async function run(br, J) {
   const storage = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 1, phys: 2, lang: J.lang, msgs: 1, radio: 2, cast: 2, chat: J.chat, weather: J.rain ? 1 : 0, vvoice: 3 }, meta: { tuto: 1 } }) };
   const o = await L.open(br, 'menu=0&fixedres=1&seed=' + (10 + J.n), { storage, init: FAKE, viewport: { width: 1280, height: 720 } });
   const r = await o.page.evaluate((J) => {
-    const G = NASDES.Game, AI = NASDES.AI || window.AI;
+    const G = NASDES.Game, AI = NASDES.AI || window.AI; Voix.on = false;          // les enregistrements parlent en temps réel (banc voix.js) ; ici, la voix simulée suit la simulation
     G.setMode('quick'); Save.quick.last.field = 20; Save.quick.last.phys = 2; G.raceDiscId = J.disc; G.trackOverride = J.tid; G.startRace(J.n); G.race.laps = J.laps;
     const p = G.player; AI.make(p, G.rng, 0, false);
     p.ctrl = (c, d) => { AI.control(c, d, G); if (J.slow && Math.hypot(c.vx, c.vz) > 30) c.thr = 0; /* joueur bridé à 30 m/s : il se fait prendre un tour */ };

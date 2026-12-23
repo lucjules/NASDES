@@ -128,51 +128,56 @@ const Radio = (() => {
     return { n: p.rank, a, b, ga: a ? (a.dist - p.dist) / v : 0, gb: b && !b.gone ? (p.dist - b.dist) / v : 0, lt: lapT(G, p) };
   }
   const gtxt = (g, lt) => (g >= lt * 0.98 ? T('un tour ou plus') : T('{g} s', { g: g.toFixed(1) }));
+  const TYRE_STATE = ['Ils sont en bon état.', 'Ils tiendront encore quelques tours.', 'La falaise approche : il faut s\'arrêter bientôt.', 'Ils ont passé la falaise : rentre vite.'];
+  const tyreState = (w) => TYRE_STATE[w > CFG.tire.cliff ? 3 : w > CFG.tire.cliff - 0.12 ? 2 : w > 0.35 ? 1 : 0];
+  /* chaque réponse : t, le texte exact à l'écran ; say, ce que dit l'ingénieur (phrases enregistrées, nombres arrondis : Dire, 14d-voix.js) */
+  const E = Dire.eng;
   function text(G, k) {
     const p = G.player, R = G.race, D = G.curDisc || {};
     if (k === 'qGap' || k === 'gapLap') {
       const g = gaps(G); let t = T('P{n}.', { n: g.n });
       t += ' ' + (g.a ? T('Devant, {x} : {g}.', { x: g.a.name, g: gtxt(g.ga, g.lt) }) : T('Tu mènes la course.'));
       if (g.b && !g.b.gone) t += ' ' + T('Derrière, {x} : {g}.', { x: g.b.name, g: gtxt(g.gb, g.lt) });
-      return { t, fact: { a: g.a ? g.a.idx : -1, b: g.b ? g.b.idx : -1, ga: g.ga, gb: g.gb } };
+      return { t, fact: { a: g.a ? g.a.idx : -1, b: g.b ? g.b.idx : -1, ga: g.ga, gb: g.gb }, say: [g.a ? E('pos', g.n) : E('posLead'), g.a && Dire.gap('a', g.ga, g.lt), g.b && !g.b.gone && Dire.gap('b', g.gb, g.lt)] };
     }
     if (k === 'qTyres') {
       const w = p.tire || 0, n = Math.max(0, (p.lapNo || 1) - Math.max(1, p.lastPitLap || 1));
       let t = T('Pneus ({c}), {n} tour(s) : {w} % d\'usure.', { c: compName(p.comp), n, w: Math.round(w * 100) });
       if (Phys.temp) t += ' ' + T('Cœur à {t} °C, idéal {o} °C.', { t: Math.round(p.tt || 0), o: (COMP[p.comp] || COMP[1]).topt });
-      t += ' ' + T(w > CFG.tire.cliff ? 'Ils ont passé la falaise : rentre vite.' : w > CFG.tire.cliff - 0.12 ? 'La falaise approche : il faut s\'arrêter bientôt.' : w > 0.35 ? 'Ils tiendront encore quelques tours.' : 'Ils sont en bon état.');          // lot B : la falaise d'usure
-      return { t, fact: { w } };
+      t += ' ' + T(tyreState(w));          // lot B : la falaise d'usure
+      const top = (COMP[p.comp] || COMP[1]).topt, dT = (p.tt || 0) - top;
+      return { t, fact: { w }, say: [w < 0.05 ? E('wear0') : E('wear', Math.min(100, Math.max(10, 10 * Math.round(w * 10)))), Phys.temp && E(dT < -12 ? 'tCold' : dT > 12 ? 'tHot' : 'tOk'), { r: 'R', t: T(tyreState(w)) }] };
     }
     if (k === 'qWeather') {
       const P = Weather.plan, rt = R.state === 'green' ? G.time - (R.wxT0 != null ? R.wxT0 : R.greenTime) : 0, lt = lapT(G, p), inL = (s) => Math.max(1, Math.round(s / lt));
-      const left = Math.max(0, R.laps - p.lapNo + 1) * lt; let t;
-      if (Weather.rain > 0.08) t = P.rainEnd > rt && P.rainEnd - rt < left ? T('Il pleut. L\'averse devrait cesser dans environ {n} tour(s).', { n: inL(P.rainEnd - rt) }) : T('Il pleut, et ça va durer jusqu\'au bout.');
-      else if (P.rainAt > rt && P.rainAt - rt < left) t = T('Pluie attendue dans environ {n} tour(s). Prépare-toi à passer en pneus pluie.', { n: inL(P.rainAt - rt) });
-      else if (Weather.wet > 0.2) t = T('La pluie a cessé : la piste sèche ({w} % d\'humidité).', { w: Math.round(Weather.wet * 100) });
-      else t = T('Pas de pluie prévue avant l\'arrivée.');
-      return { t: t + ' ' + T('Air {a} °C, piste {p} °C.', { a: Math.round(Weather.tAir), p: Math.round(Weather.tTrack) }), fact: { rainAt: P.rainAt, rt } };
+      const left = Math.max(0, R.laps - p.lapNo + 1) * lt; let t, v;
+      if (Weather.rain > 0.08) { v = P.rainEnd > rt && P.rainEnd - rt < left ? E('wEnd', inL(P.rainEnd - rt), 'wEnd1') : E('wDur'); t = P.rainEnd > rt && P.rainEnd - rt < left ? T('Il pleut. L\'averse devrait cesser dans environ {n} tour(s).', { n: inL(P.rainEnd - rt) }) : T('Il pleut, et ça va durer jusqu\'au bout.'); }
+      else if (P.rainAt > rt && P.rainAt - rt < left) { const n = inL(P.rainAt - rt); v = E('wAt', n, n < 2 ? 'wAt1' : 'wAtL'); t = T('Pluie attendue dans environ {n} tour(s). Prépare-toi à passer en pneus pluie.', { n }); }
+      else if (Weather.wet > 0.2) v = E('wDry'), t = T('La pluie a cessé : la piste sèche ({w} % d\'humidité).', { w: Math.round(Weather.wet * 100) });
+      else v = E('wNo'), t = T('Pas de pluie prévue avant l\'arrivée.');
+      return { t: t + ' ' + T('Air {a} °C, piste {p} °C.', { a: Math.round(Weather.tAir), p: Math.round(Weather.tTrack) }), fact: { rainAt: P.rainAt, rt }, say: [v] };
     }
     if (k === 'qPlan') {
-      const P = planOf(G); let t;
+      const P = planOf(G), say = [!P || !P.laps ? E('planNo') : !P.laps.length ? E('plan0') : E('planAt', P.laps[0], 'planAt0')]; let t;
       if (!P || !P.laps) t = T('Pas de plan d\'arrêt pour cette course.');
       else if (!P.laps.length) t = T('On va au bout sans s\'arrêter.');
       else t = T('Prochain arrêt au tour {l}, en {c}.', { l: P.laps[0], c: compName(P.comps[0]) }) + (P.laps.length > 1 ? ' ' + T('Puis {n} autre(s) arrêt(s).', { n: P.laps.length - 1 }) : '');
       if (G.stratPlan) t = T('Plan {p}.', { p: 'ABC'[G.stratPlan.i] || 'A' }) + ' ' + t;
-      if (Phys.fuel && RaceK.fuel > 0 && !D.energy) { const per = Strat.lapFuel(G, p), m = (per > 0 ? p.fuel / per : 99) - Strat.left(G, p); t += ' ' + T('Carburant : marge de {m} tour(s) à l\'arrivée.', { m: (m >= 0 ? '+' : '') + m.toFixed(1) }); }
-      return { t, fact: { lap: P && P.laps && P.laps.length ? P.laps[0] : null } };
+      if (Phys.fuel && RaceK.fuel > 0 && !D.energy) { const per = Strat.lapFuel(G, p), m = (per > 0 ? p.fuel / per : 99) - Strat.left(G, p); say.push(E(m >= 0 ? 'fuelOk' : 'fuelNo')); t += ' ' + T('Carburant : marge de {m} tour(s) à l\'arrivée.', { m: (m >= 0 ? '+' : '') + m.toFixed(1) }); }
+      return { t, fact: { lap: P && P.laps && P.laps.length ? P.laps[0] : null }, say };
     }
     if (k === 'qMate') {
       const m = p.tm >= 0 ? G.cars.find((c) => c !== p && !c.gone && !c.absent && c.tm === p.tm) : null;          // audit 8 (lot A3) : ton coéquipier, d'après l'écurie de chaque voiture
-      if (!m) return { t: T('Pas de coéquipier dans cette course.'), fact: { idx: -1 } };
+      if (!m) return { t: T('Pas de coéquipier dans cette course.'), fact: { idx: -1 }, say: [E('mateNo')] };
       let t = T('{n} est P{r}.', { n: m.name, r: m.rank });
       if (lapOk(m)) t += ' ' + T('Son dernier tour : {a}.', { a: fmtTime(m.lastLap) });
       if (lapOk(p)) t += ' ' + T('Le tien : {b}.', { b: fmtTime(p.lastLap) });
       const d = (m.dist - p.dist) / vRef(G, p); t += ' ' + T(d >= 0 ? 'Il est {g} s devant toi.' : 'Il est {g} s derrière toi.', { g: Math.abs(d).toFixed(1) });
-      return { t, fact: { idx: m.idx } };
+      return { t, fact: { idx: m.idx }, say: [m.rank === 1 ? E('mateL') : E('mateP', m.rank), E(d >= 0 ? 'mateA' : 'mateB')] };
     }
     if (k === 'qDmg') {
       const z = p.dz || {}, lost = p.lost || 0, r = (v) => Math.round(v || 0);
-      if ((p.dmg || 0) < 1 && !lost && !p.flat && Math.abs(p.pull || 0) < 0.02) return { t: T('Aucun dégât : la voiture est saine.'), fact: { dmg: p.dmg || 0 } };
+      if ((p.dmg || 0) < 1 && !lost && !p.flat && Math.abs(p.pull || 0) < 0.02) return { t: T('Aucun dégât : la voiture est saine.'), fact: { dmg: p.dmg || 0 }, say: [E('dNo')] };
       /* les pièces les plus touchées (05o-pieces.js), et l'état du moteur, qui décide de la fumée et de la vitesse */
       const Q = p.pz || Pieces.ZERO, top = PIECES.filter((k) => Q[k] >= 5).sort((a, b) => Q[b] - Q[a]).slice(0, 3);
       let t = top.length ? T('Dégâts {n} % : {list}.', { n: r(p.dmg), list: top.map((k) => T(pieceName(p, k)).toLowerCase() + ' ' + r(Q[k]) + ' %').join(', ') }) : T('Dégâts {n} %.', { n: r(p.dmg) });
@@ -182,7 +187,8 @@ const Radio = (() => {
       if (p.flat) t += ' ' + T('Crevaison !');
       if (Math.abs(p.pull || 0) >= 0.02) t += ' ' + T(p.pull > 0 ? 'La voiture tire à gauche.' : 'La voiture tire à droite.');
       if ((p.dmg || 0) >= 35) t += ' ' + T('On répare au prochain arrêt.');
-      return { t, fact: { dmg: p.dmg || 0 } };
+      const d = p.dmg || 0, pl = p.pull || 0;
+      return { t, fact: { dmg: d }, say: [E(d >= 70 ? 'dL' : d >= 35 ? 'dM' : 'dS'), Q.eng < 5 && E('dEng'), p.flat && E('dFlat'), Math.abs(pl) >= 0.02 && E(pl > 0 ? 'dPL' : 'dPR'), d >= 35 && E('dFix')] };
     }
     return null;
   }
@@ -190,7 +196,7 @@ const Radio = (() => {
     if (!G.player || !S) return false;
     if (Chatter.queue.some((q) => q.key === k)) return false;
     const r = text(G, k); if (!r) return false; answer = r.t;
-    return Chatter.radio(k, null, 2, { ask: true, text: r.t, ttl: 10, fact: r.fact, make: () => { const x = text(G, k); if (x) answer = x.t; return x; } });
+    return Chatter.radio(k, null, 2, { ask: true, text: r.t, ttl: 10, fact: r.fact, say: r.say, make: () => { const x = text(G, k); if (x) answer = x.t; return x; } });
   }
 
   /* ---------- page 4 du MFD ---------- */
@@ -218,5 +224,5 @@ const Radio = (() => {
     const R = G.race; if (R.state !== 'green' || R.rolling || G.special || G.derby) { S.k = ''; S.said = ''; return; }
     spotter(G, dt); engineer(G, dt);
   }
-  return { update, ask, rows, info, sideK, text, QUESTIONS, get gapEach() { return gapEach; }, set gapEach(v) { gapEach = !!v; }, get plan() { return S && planOf(Game); } };
+  return { update, ask, rows, info, sideK, text, QUESTIONS, TYRE_STATE, get gapEach() { return gapEach; }, set gapEach(v) { gapEach = !!v; }, get plan() { return S && planOf(Game); } };
 })();

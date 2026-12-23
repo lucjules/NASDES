@@ -124,10 +124,12 @@ const Sound = (() => {
     }; tick();
   }
   function shiftClick(d) { if (!live()) return; const t = ctx.currentTime, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; f.type = 'bandpass'; f.frequency.value = d > 0 ? 2400 : 1600; f.Q.value = 4; g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05); s.connect(f); f.connect(g); g.connect(buses.fx); s.start(t, Math.random() * 0.5, 0.06); }
-  function setMix(m) { Object.assign(mix, m); if (buses) for (const k in buses) buses[k].gain.setTargetAtTime(mix[k], ctx.currentTime, 0.05); }
+  function setMix(m) { Object.assign(mix, m); if (buses) for (const k in buses) buses[k].gain.setTargetAtTime(mix[k] * (k === 'fx' ? 1 : duckK), ctx.currentTime, duckK < 1 ? 0.08 : 0.25); }
+  /* une voix parle : le moteur et la musique baissent un peu, puis remontent (14d-voix.js) */
+  let duckK = 1; function duck(k) { if (k !== duckK) { duckK = k; setMix({}); } }
   const horn = () => { beep(440, 0.45, 0.25, 'square'); setTimeout(() => beep(349, 0.45, 0.25, 'square'), 450); };      // drapeau jaune
   const chime = () => { beep(880, 0.12, 0.18); setTimeout(() => beep(1320, 0.2, 0.18), 110); };                          // argent gagné
-  return { gesture, setVolume, setMix, hold, update, ear, rev, thud, beep, horn, chime, live, shift: shiftClick, pops, api: () => (ctx ? { ctx, master, noise, eng: buses.eng, fx: buses.fx, mus: buses.mus } : null), get mix() { return mix; }, get state() { return ctx ? ctx.state : (ok ? 'none' : 'unsupported'); }, get volume() { return vol; }, get stat() { return J; } };
+  return { gesture, setVolume, setMix, duck, hold, update, ear, rev, thud, beep, horn, chime, live, shift: shiftClick, pops, api: () => (ctx ? { ctx, master, noise, eng: buses.eng, fx: buses.fx, mus: buses.mus } : null), get mix() { return mix; }, get state() { return ctx ? ctx.state : (ok ? 'none' : 'unsupported'); }, get volume() { return vol; }, get stat() { return J; } };
 })();
 
 /* mini-carte : le tracé, les voitures (le joueur cerclé de blanc), le tracé passe au jaune sous drapeau jaune */
@@ -225,9 +227,9 @@ const SETTINGS = [
   { key: 'racemusic', g: 'view', label: 'Musique pendant la course', opts: ['Non', 'Oui'] },
   { key: 'msgs', g: 'view', label: 'Messages en course', hint: 'Essentiels : ce qui te concerne (pénalités, drapeaux, stands, pannes, dernier tour) · Tous : aussi les autres pilotes, les bagarres, le bavardage de la radio et des commentateurs', opts: ['Essentiels', 'Tous'] },
   { key: 'press', g: 'view', label: 'Interviews et conférences', hint: 'En carrière. Grands moments : quelques-unes par saison, que tu peux passer sans rien perdre', opts: ['Jamais', 'Grands moments', 'Souvent'] },
-  { key: 'radio', g: 'view', label: 'Radio d\'équipe', hint: 'Texte seul : messages à l\'écran · Texte + voix : lus à voix haute si le navigateur propose une voix', opts: ['Coupée', 'Texte', 'Texte + voix'] },
+  { key: 'radio', g: 'view', label: 'Radio d\'équipe', hint: 'Texte seul : messages à l\'écran · Texte + voix : ton ingénieur te parle', opts: ['Coupée', 'Texte', 'Texte + voix'] },
   { key: 'chat', g: 'view', label: 'Bavardage radio', hint: 'Silencieux : seulement les réponses à tes questions (écran multifonction, page Radio) · Essentiel : observateur, drapeaux, stands, alertes · Complet : tout (avec « Messages en course : Tous »)', opts: ['Silencieux', 'Essentiel', 'Complet'] },          // R3
-  { key: 'cast', g: 'view', label: 'Commentateurs', hint: 'Même principe que la radio : commentaires de la course à l\'écran, avec ou sans voix (avec « Messages en course : Tous »)', opts: ['Coupés', 'Texte', 'Texte + voix'] },
+  { key: 'cast', g: 'view', label: 'Commentateurs', hint: 'Texte + voix : deux commentateurs racontent les grands moments · Avec « Messages en course : Tous », ils parlent plus et leurs phrases s\'affichent', opts: ['Coupés', 'Texte', 'Texte + voix'] },
   { key: 'music', g: 'view', label: 'Musique des menus', hint: 'Musique générée dans le jeu, uniquement dans les menus', opts: ['Non', 'Oui'] },
   { key: 'vib', g: 'view', label: 'Vibrations', hint: 'Sur les chocs (si l\'appareil le permet)', opts: ['Non', 'Oui'] },
   { key: 'map', g: 'view', label: 'Mini-carte', opts: ['Non', 'Oui'] },
