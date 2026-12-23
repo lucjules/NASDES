@@ -61,7 +61,7 @@ const CRISSE = {
 
 const Moteurs = (() => {
   const bufs = new WeakMap(), curves = new Map(), jits = new WeakMap(), TAU = Math.PI * 2;
-  const of = (k) => MOTEURS[k] || MOTEURS.stock;
+  const name = (k) => (MOTEURS[k] ? k : 'stock'), of = (k) => MOTEURS[name(k)];          // voiture sans catégorie (scènes de l'histoire) : le V8
   const rnd = (i, s) => { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
   const cache = (ctx, key, make) => { let W = bufs.get(ctx); if (!W) bufs.set(ctx, W = new Map()); let b = W.get(key); if (!b) { sow(key); W.set(key, b = make()); } return b; };
   /* hasard propre à chaque son : une catégorie a exactement le même moteur d'une partie à l'autre */
@@ -109,7 +109,7 @@ const Moteurs = (() => {
     });
   }
   /* calcule d'avance les sons d'une catégorie (pendant le chargement et sur la grille) ; renvoie vrai s'il y avait du travail */
-  function prepare(ctx, kind) { const W = bufs.get(ctx); if (W && W.has('ir' + kind)) return false; for (const top of [0, 1]) for (const load of [1, 0]) if (!W || !W.has(kind + top + load)) { boucle(ctx, kind, top, load); return true; } echap(ctx, kind); return true; }
+  function prepare(ctx, kind) { kind = name(kind); const W = bufs.get(ctx); if (W && W.has('ir' + kind)) return false; for (const top of [0, 1]) for (const load of [1, 0]) if (!W || !W.has(kind + top + load)) { boucle(ctx, kind, top, load); return true; } echap(ctx, kind); return true; }
   function tanhCurve(d) { let c = curves.get(d); if (!c) { const n = 1024; c = new Float32Array(n); for (let i = 0; i < n; i++) c[i] = Math.tanh(d * (i / (n - 1) * 2 - 1)) / Math.tanh(d); curves.set(d, c); } return c; }
   /* tremblement lent et irrégulier (±1), en boucle de 3 s : aucun moteur ni aucun pneu ne tient une note parfaitement fixe */
   function jitter(ctx) {
@@ -135,7 +135,7 @@ const Moteurs = (() => {
       wG = gain(ctx, 1, dest);
     }
     function set(kind) {
-      if (V.kind === kind) return; const t = ctx.currentTime, E = of(kind), el = !E.fire; V.kind = kind; V.spool = 0;
+      kind = name(kind); if (V.kind === kind) return; const t = ctx.currentTime, E = of(kind), el = !E.fire; V.kind = kind; V.spool = 0;
       for (const s of src) { s.g.gain.setTargetAtTime(0, t, 0.008); s.s.stop(t + 0.06); }
       src = []; for (const load of lite ? [1] : [1, 0]) for (const top of [0, 1]) {          // toutes partent ensemble : elles restent en phase
         const s = ctx.createBufferSource(), g = gain(ctx, 0, mix), b = boucle(ctx, kind, top, load); s.buffer = b; s.loop = true; s.playbackRate.value = E.lo / (el || E.two ? 60 : 120) / (b.four ? 2 : 1) / b.hz; if (s.detune) jg.connect(s.detune); s.connect(g); s.start(t); src.push({ s, g, b, top, load });
