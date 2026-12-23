@@ -70,8 +70,8 @@ const CFG = {
       { name: 'Expert', hint: 'Aucune aide, adversaires agressifs, dégâts réalistes, gains majorés.', assist: 0, adj: 0.01, mist: 1.15, pay: 1.2, dmg: 1 }
     ],
     divs: [     // 3 divisions par catégorie · pace : allure de base · mist : erreurs · prog : « âge » des adversaires (voir AIProg) · pay : gains · promote : places qui montent · relegate : dernières places qui descendent
-      { name: 'Division Régionale', short: 'RÉGIONALE', pace: 0.975, mist: 0.5, prog: 0, pay: 0.5, promote: 5, relegate: 0, col: '#38e07b' },
-      { name: 'Division Nationale', short: 'NATIONALE', pace: 0.99, mist: 0.8, prog: 10, pay: 0.72, promote: 4, relegate: 4, col: '#4db5ff' },
+      { name: 'Division Régionale', short: 'RÉGIONALE', pace: 0.96, mist: 0.5, prog: 0, pay: 0.5, promote: 5, relegate: 0, col: '#38e07b' },
+      { name: 'Division Nationale', short: 'NATIONALE', pace: 0.98, mist: 0.8, prog: 10, pay: 0.72, promote: 4, relegate: 4, col: '#4db5ff' },
       { name: 'Division Élite', short: 'ÉLITE', pace: 1.0, mist: 1.05, prog: 20, pay: 1.0, promote: 0, relegate: 5, col: '#ffb020' }
     ],
     venues: [   // laps : tours · sky : ambiance · grip/wear/mist/pay/pts : multiplicateurs de la manche · note : ce que le joueur doit savoir
