@@ -55,7 +55,7 @@ async function messages(br, opt, J) {
     G.toast = function (m) { say('message', m); return t0.apply(this, arguments); }; G.cashPop = function (m) { say('argent', m); return c0.apply(this, arguments); };
     G.setMode('quick'); Save.quick.last.field = 20; G.raceDiscId = disc; G.trackOverride = tid; G.startRace(seed); G.race.laps = 4; log.length = 0;
     const p = G.player; AI.make(p, G.rng, 0, false); p.ctrl = G.playerCtrl = (c, d) => AI.control(c, d, G);
-    Chatter.audit = (it) => say(it.ch === 'R' ? 'radio' : 'commentateur', it.text);
+    Chatter.audit = (it) => it.mute || say(it.ch === 'R' ? 'radio' : 'commentateur', it.text);
     let ban = null, tv = '', n = 0, t = 0;
     for (; n < 60 * 420; n++) {
       G.update(dt); if (G.flagBanner && G.flagBanner !== ban) { ban = G.flagBanner; say('bandeau', ban.txt); }

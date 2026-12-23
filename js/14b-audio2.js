@@ -136,15 +136,18 @@ const Voice = (() => {
   return {
     get ok() { return ok && (voices.length > 0 || load() > 0); }, reload: load, stat,
     /* une voix peut-elle parler maintenant (navigateur, voix installée, volume) ? */
-    can() { return ok && (voices.length > 0 || load() > 0) && Sound.volume > 0 && vol() > 0; },
-    busy() { try { return ok && (speechSynthesis.speaking || speechSynthesis.pending); } catch (e) { return false; } },
-    cancel() { if (ok) { try { if (speechSynthesis.speaking) stat.cut++; speechSynthesis.cancel(); } catch (e) {} } },
+    can(say) { return Voix.ready ? vol() > 0 && Voix.can(say) : ok && (voices.length > 0 || load() > 0) && Sound.volume > 0 && vol() > 0; },
+    busy() { if (Voix.busy()) return true; try { return ok && (speechSynthesis.speaking || speechSynthesis.pending); } catch (e) { return false; } },
+    cancel() { Voix.cancel(); if (ok) { try { if (speechSynthesis.speaking) stat.cut++; speechSynthesis.cancel(); } catch (e) {} } },
     /* R3 : la file d'attente (Chatter) ne lance une voix que si la précédente est finie ; force = couper la voix en cours d'abord */
-    say(text, who, pitch, rate, force) {
-      if (!this.can()) return false;
+    /* say : les phrases enregistrées de ce message (Dire, 14d-voix.js). Une fois les voix chargées, la voix du navigateur ne sert plus :
+       deux timbres différents dans la même course s'entendraient tout de suite */
+    say(text, who, pitch, rate, force, say) {
+      if (!this.can(say)) return false;
       try {
         if (this.busy()) { if (!force) return false; this.cancel(); }
         if (this.busy()) stat.overlap++;
+        if (Voix.ready) { const o = Game.profile.opt; if (!Voix.say(say, vol(), [0.94, 1, 1.07][o.vrate == null ? 1 : o.vrate])) return false; stat.said++; return true; }
         const lg = LANG[I18N.lang] || 'fr-FR', u = new SpeechSynthesisUtterance(text), v = pick(lg, who), o = Game.profile ? Game.profile.opt : {}, rk = [0.88, 1, 1.12][o.vrate == null ? 1 : o.vrate];
         u.lang = lg; if (v) u.voice = v; u.pitch = pitch || 1; u.rate = (rate || 1) * rk; u.volume = clamp(Sound.volume * 1.1 * vol(), 0.05, 1);
         speechSynthesis.speak(u); stat.said++; return true;
@@ -157,27 +160,27 @@ const Voice = (() => {
 const Chatter = (() => {
   /* un message = un texte français (clé de traduction) ; plusieurs variantes possibles */
   const RADIO = {
-    start: ['Feu vert imminent. Reste propre dans le premier virage.'], go: ['C\'est parti ! Garde ton couloir.', 'Go go go ! Reste lucide dans le peloton.'],
+    start: ['Allez, on se concentre. Reste propre au premier virage.', 'Tout est prêt de notre côté. Bonne course à toi.'], go: ['C\'est parti ! Garde ton couloir.', 'Allez, allez, allez ! Reste lucide dans le peloton.'],
     spotL: ['Voiture à gauche !'], spotR: ['Voiture à droite !'], spotB: ['Voitures des deux côtés, reste droit !'],
     spotIn: ['À l\'intérieur !', 'Voiture en bas !'], spotOut: ['À l\'extérieur !', 'Voiture en haut !'], spot3: ['Trois de front, tu es au milieu !'], spotClear: ['Dégagé !', 'C\'est libre.'],          // lot 8 : spotter de l'ovale
-    yellow: ['Drapeau jaune. Ralentis et reste en file.'], green: ['Drapeau vert, on repart !'],
+    yellow: ['Drapeau jaune. Ralentis et reste en file.', 'Drapeau jaune, drapeau jaune. Doucement.'], green: ['Drapeau vert, on repart !', 'C\'est vert, vas-y !'],
     fuelLow: ['Carburant : {n} tours restants. Pense aux stands.'], fuelCrit: ['Réservoir presque vide ! Rentre aux stands maintenant !'],
     tyres: ['Les pneus sont usés ({n} %). Un arrêt serait bien.'], rain: ['La pluie arrive. Prudence dans les virages !'], rainHard: ['Piste très glissante. Reste fluide, pas de geste brusque.'], dry: ['La piste sèche. Tu peux attaquer à nouveau.'],
-    lastLap: ['Dernier tour ! Donne tout.'], fastLap: ['Meilleur tour de la course : {t}. Superbe.', 'Tour le plus rapide en piste, {t}. Continue.'], lead: ['Tu prends la tête ! Garde le rythme.'], gain: ['Joli dépassement, tu es P{n}.', 'P{n} ! Continue comme ça.'],          // fastLap : audit 8, lot D
+    lastLap: ['Dernier tour ! Donne tout.', 'Dernier tour. Reste concentré jusqu\'à la ligne.'], fastLap: ['Meilleur tour de la course : {t}. Superbe.', 'Tour le plus rapide en piste, {t}. Continue.'], lead: ['Tu prends la tête ! Garde le rythme.', 'Tu es en tête. Tout va bien, continue comme ça.'], gain: ['Joli dépassement, tu es P{n}.', 'P{n} ! Continue comme ça.'],          // fastLap : audit 8, lot D
     dmg1: ['Voiture abîmée ({n} %). Ménage-la.'], dmg2: ['Gros dégâts ! Évite tout contact maintenant.'], crash: ['Ça va ? Réponds si tu m\'entends !'],
-    pitIn: ['Entre aux stands, on t\'attend.'], pitOut: ['Bon arrêt. Sors proprement, attention au trafic.'],
-    win: ['VICTOIRE ! Magnifique, bravo à toute l\'équipe !'], podium: ['Podium ! Superbe course.'], fin: ['Course terminée, P{n}. On analysera ça.'], out: ['Course terminée pour toi. On fera mieux la prochaine fois.'],
+    pitIn: ['Entre aux stands, on t\'attend.'], pitOut: ['Bon arrêt. Sors proprement, attention au trafic.', 'C\'est bon, vas-y ! Pneus froids, doucement au premier virage.'],
+    win: ['Victoire ! Magnifique, bravo à toute l\'équipe !', 'Oui ! Tu as gagné ! Quelle course !'], podium: ['Podium ! Superbe course.', 'C\'est un podium ! Très beau travail.'], fin: ['Course terminée, P{n}. On analysera ça.'], out: ['Course terminée pour toi. On fera mieux la prochaine fois.'],
     rival: ['Ton rival {n} est juste {d} toi.'],
     mateBy: ['{n}, ton coéquipier, vient de te passer. Reprends-lui la place !', 'Ton coéquipier {n} est passé devant. L\'écurie regarde le duel.'], mateGone: ['Tu passes {n}, ton coéquipier. Bien joué !', 'Devant {n} ! Le duel interne est pour toi pour l\'instant.'],          // audit 8 (lot A3)
     stage: ['Fin de la manche {n} : P{r}, +{p} points.'], penalty: ['Pénalité ! Passe par les stands dans les 3 tours.'], penSG: ['Stop-and-go ! Rentre dans les 3 tours : 10 secondes à l\'arrêt, sans intervention.'], penFin: ['{s} secondes de pénalité, ajoutées à ton temps à l\'arrivée.'], penSec: ['Pénalité de {s} secondes. On la purge au prochain arrêt, sinon elle s\'ajoute à ton temps.', '{s} secondes de pénalité. Garde de la marge sur celui de derrière.'], warn: ['Attention : la direction de course t\'a à l\'œil après ce contact.'],
     flat: ['Crevaison ! Rentre aux stands, doucement.'], heat: ['Le moteur chauffe ({n} °C) : sors de l\'aspiration pour le refroidir.'], engine: ['Le moteur a lâché… c\'est fini pour aujourd\'hui.'], flip: ['Tu as fait un tonneau ! Tu m\'entends ?'], parts: ['Tu as perdu une pièce : la voiture va manquer d\'appui.']
   };
   const CAST = {
-    start: ['Les voitures sont sur la grille, le départ est imminent !'], night: ['Course de nuit ce soir : l\'ambiance est incroyable sous les projecteurs.'], go: ['Feu vert ! C\'est parti pour {n} tours !'],
+    start: ['Les voitures sont sur la grille, le départ est imminent !', 'Tout le monde est en place. On retient son souffle !'], night: ['Course de nuit ce soir, l\'ambiance est incroyable sous les projecteurs.'], go: ['Feu vert ! C\'est parti pour {n} tours !'],
     lead: ['{a} prend la tête de la course !', 'Changement de leader : {a} passe devant.'], crash: ['Gros accrochage pour {a} ! Ça risque de faire un drapeau jaune.'],
-    yellow: ['Drapeau jaune, la course est neutralisée.'], green: ['Le drapeau vert est de retour, la course repart.'], rain: ['Les premières gouttes tombent sur le circuit !'], rainHard: ['La pluie s\'intensifie : les pilotes vont souffrir.'], dry: ['La piste sèche peu à peu, les pilotes retrouvent de l\'adhérence.'],
+    yellow: ['Drapeau jaune, la course est neutralisée.'], green: ['Drapeau vert, et la course repart !'], rain: ['Les premières gouttes tombent sur le circuit !'], rainHard: ['La pluie redouble, les pilotes vont souffrir.'], dry: ['La piste sèche peu à peu, les pilotes retrouvent de l\'adhérence.'],
     lastLap: ['C\'est le dernier tour ! {a} mène devant {b}.'], half: ['Mi-course. {a} est toujours devant, mais rien n\'est joué.'],
-    stage: ['{a} remporte la manche {n} !'],
+    stage: ['{a} remporte la manche {n} !'], winMe: ['Oui ! Victoire ! Une course magnifique !'], pod: ['Et un podium mérité, après une superbe course.'],
     flip: ['{a} part en tonneau ! Quel accident !'], engine: ['Casse moteur pour {a} : abandon.'],
     win: ['{a} remporte la course !'], win2: ['Quelle performance. {b} termine deuxième.']
   };
@@ -190,8 +193,8 @@ const Chatter = (() => {
   const ONEWAY = new Set(['yellow', 'green', 'lastLap', 'wreck', 'blue', 'warn', 'penalty', 'penSG', 'penSec', 'penFin']);
   /* « Messages en course : Essentiels » : de la radio, seulement ce qui ne se lit pas déjà dans un bandeau, un message ou un indicateur de l'écran
      (les drapeaux, les pénalités, les voitures à côté sur un circuit routier y sont) ; l'observateur ne parle que sur les ovales, comme en vrai.
-     Les commentateurs se taisent, sauf pour un tonneau. Les réponses à tes questions passent toujours */
-  const ESS = { R: ['fuelLow', 'fuelCrit', 'lastLap', 'dmg2', 'heat', 'rain', 'wreck', 'spotIn', 'spotOut', 'spot3', 'pitWin', 'boxNow', 'tyreHot', 'tyreGone'], C: ['flip'] };
+     Les commentateurs racontent les grands moments à la voix seule (V), sans encadré ; à l'écran, rien d'eux sauf un tonneau. Les réponses à tes questions passent toujours */
+  const ESS = { V: ['go', 'lead', 'lastLap', 'flip', 'win', 'winMe', 'win2', 'pod'], R: ['fuelLow', 'fuelCrit', 'lastLap', 'dmg2', 'heat', 'rain', 'wreck', 'spotIn', 'spotOut', 'spot3', 'pitWin', 'boxNow', 'tyreHot', 'tyreGone'], C: ['flip'] };
   /* R3 · file d'attente : une seule voix à la fois, un seul message par encadré (radio, commentateurs).
      post() met en file ; pump() (chaque image) affiche le suivant quand l'encadré et la voix sont libres.
      Priorité 3 : passe devant et coupe un message de priorité plus basse ; 2 : attend son tour ; 1 : bavardage, abandonné si la radio a parlé il y a moins de 12 s.
@@ -209,11 +212,15 @@ const Chatter = (() => {
     const id = ch === 'R' && Game.curDisc ? Game.curDisc.id : '';
     if (RADIO_NONE.has(id) || (RADIO_ONEWAY.has(id) && !ONEWAY.has(key))) return true;          // la vraie série n'a pas de radio, ou seulement celle de la direction de course
     if (ch === 'R' && !o.ask && (LEVEL[key] || 2) > level()) return true;                       // coupé par le niveau de bavardage : considéré comme traité
-    if (!opt().msgs && !o.ask && !o.keep && !ESS[ch].includes(key)) return true;
+    let mute = false;          // voix seule, sans encadré
+    if (!opt().msgs && !o.ask && !o.keep && !ESS[ch].includes(key)) {
+      if (ch !== 'C' || !ESS.V.includes(key) || opt().cast !== 2 || !Voix.ready) return true;
+      if (key === 'lead' && S.t - S.leadV < 60) return true; if (key === 'lead') S.leadV = S.t; mute = true;
+    }
     if (prio < 3 && !o.wait && S.t - last[ch] < (ch === 'C' ? 9 : prio === 1 ? 12 : 0)) return false;      // bavardage trop rapproché : l'appelant réessaiera
     if (!o.ask && (Q.some((q) => q.ch === ch && q.key === key) || (cur[ch] && cur[ch].key === key && S.t - cur[ch].t0 < 3))) return true;   // déjà en file ou à l'instant
-    const tab = ch === 'R' ? RADIO : CAST, text = o.text || T(pick(tab[key] || [key]), par);
-    const it = { ch, key, text, prio, born: S.t, ttl: o.ttl || (prio >= 3 ? 6 : 14), still: o.still || null, who: o.who | 0, pitch: o.pitch || 1, rate: o.rate || 1.02, ask: !!o.ask, fact: o.fact || null, onShow: o.onShow || null, make: o.make || null };
+    const tab = ch === 'R' ? RADIO : CAST, tpl = pick(tab[key] || [key]), text = o.text || T(tpl, par);
+    const it = { ch, key, text, prio, born: S.t, ttl: o.ttl || (prio >= 3 ? 6 : 14), still: o.still || null, who: o.who | 0, pitch: o.pitch || 1, rate: o.rate || 1.02, ask: !!o.ask, fact: o.fact || null, onShow: o.onShow || null, make: o.make || null, say: o.say || Dire.of(ch, key, tpl, par), mute };
     Q.push(it); Q.sort((a, b) => b.prio - a.prio || (a.ch === b.ch ? 0 : a.ch === 'R' ? -1 : 1) || a.born - b.born);
     while (Q.length > 6) jlog('drop', Q.pop());
     jlog('post', it); pump(); return true;
@@ -224,13 +231,13 @@ const Chatter = (() => {
     jlog(how || 'end', it);
   }
   function show(it) {
-    if (it.make) { const r = it.make(); if (r) { it.text = r.t; it.fact = r.fact; } }          // réponse calculée au moment de la dire, pas au moment de la question
+    if (it.make) { const r = it.make(); if (r) { it.text = r.t; it.fact = r.fact; it.say = r.say; } }          // réponse calculée au moment de la dire, pas au moment de la question
     const el = elOf(it.ch); cur[it.ch] = it; it.t0 = S.t; last[it.ch] = S.t;
-    if (el) { el.querySelector('b').textContent = it.ch === 'R' ? T(Game.curDisc && RADIO_ONEWAY.has(Game.curDisc.id) ? 'DIRECTION' : 'RADIO') : T(NAMES[it.who % 2]); el.querySelector('span').textContent = it.text; el.classList.add('on'); }
+    if (el && !it.mute) { el.querySelector('b').textContent = it.ch === 'R' ? T(Game.curDisc && RADIO_ONEWAY.has(Game.curDisc.id) ? 'DIRECTION' : 'RADIO') : T(NAMES[it.who % 2]); el.querySelector('span').textContent = it.text; el.classList.add('on'); }
     it.until = S.t + 1 + Math.min(it.ch === 'R' ? 7 : 8, (it.ch === 'R' ? 2.6 : 3) + it.text.length * 0.05);
     LOG.push(it.ch + ':' + it.text); if (LOG.length > 300) LOG.shift();
     if (it.ch === 'R') Sfx.click();
-    if (chanOpt(it.ch) === 2 && Voice.say(it.text, it.ch === 'R' ? 0 : 1 + it.who, it.pitch, it.rate)) { voiced = it; it.vEnd = null; it.until = S.t + 16; if (it.ch === 'R' && Sfx.air) Sfx.air(true); }
+    if (chanOpt(it.ch) === 2 && Voice.say(it.text, it.ch === 'R' ? 0 : 1 + it.who, it.pitch, it.rate, false, it.say)) { voiced = it; it.vEnd = null; it.until = S.t + 16; if (it.ch === 'R' && Sfx.air) Sfx.air(true); }
     if (it.onShow) it.onShow();
     jlog('show', it); if (audit) try { audit(it); } catch (e) { /* banc seulement */ }
   }
@@ -245,7 +252,7 @@ const Chatter = (() => {
     for (let i = 0; i < Q.length; i++) {
       const it = Q[i];
       if (!valid(it)) { Q.splice(i--, 1); jlog('drop', it); continue; }
-      const c = cur[it.ch], vo = chanOpt(it.ch) === 2 && Voice.can();
+      const c = cur[it.ch], vo = chanOpt(it.ch) === 2 && Voice.can(it.say);
       if (c && !(it.prio >= 3 && c.prio < 3)) continue;                                         // l'encadré est pris
       if (vo && voiced && voiced !== c && !(it.prio >= 3 && voiced.prio < 3 && !(it.ch === 'C' && voiced.ch === 'R'))) continue;   // une autre voix parle encore (les commentateurs ne coupent jamais la radio)
       if (c) end(it.ch, 'cut');
@@ -254,9 +261,9 @@ const Chatter = (() => {
     }
   }
   function radio(key, par, prio, o) { return post('R', key, par, prio, o); }
-  function cast(key, par, who, prio) { return post('C', key, par, prio, { who: who == null ? S.who++ % 2 : who, pitch: who ? 1.05 : 0.95, rate: 1 }); }
+  function cast(key, par, who, prio) { return post('C', key, par, prio, { who: Dire.whoOf(key), pitch: Dire.whoOf(key) ? 1.05 : 0.95, rate: 1, ttl: /^(win|pod)/.test(key) ? 16 : 0 }); }          // l'arrivée : ton ingénieur parle d'abord, puis Marc, puis Julie
   function reset() {
-    S = { t: 0, who: 0, startSaid: false, goSaid: false, flag: 'green', rain: false, rainHard: false, dry: false, lastLap: false, half: false, lead: -1, fuelLow: false, fuelCrit: false, tyres: false, dmg1: false, dmg2: false, pitStage: '', passes: 0, passT: -99, rivalT: -99, crashT: -99, done: false };
+    S = { t: 0, leadV: -99, near: 0, startSaid: false, goSaid: false, flag: 'green', rain: false, rainHard: false, dry: false, lastLap: false, half: false, lead: -1, fuelLow: false, fuelCrit: false, tyres: false, dmg1: false, dmg2: false, pitStage: '', passes: 0, passT: -99, rivalT: -99, crashT: -99, done: false };
     Q.length = 0; JOURNAL.length = 0; cur.R = cur.C = null; voiced = null; last.R = last.C = -99; Voice.cancel(); Sfx.reset(); if (Sfx.air) Sfx.air(false);
     for (const ch of ['R', 'C']) { const el = elOf(ch); if (el) el.classList.remove('on'); }
   }
@@ -266,6 +273,7 @@ const Chatter = (() => {
     S.t += dt; const R = G.race, p = G.player;
     pump();
     if (R.state === 'menu') return;
+    if (!S.vx) { S.vx = true; if (opt().radio === 2 || opt().cast === 2) Voix.load(); }          // les voix se téléchargent pendant la mise en grille
     if (R.state === 'grid' && !S.startSaid) { S.startSaid = true; radio('start', null, 2); cast('start', null, 0, 2); if (G.venue && G.venue.sky === 'night') post('C', 'night', null, 2, { who: 1, pitch: 1.05, rate: 1, wait: true }); }
     if (R.state === 'green' && !S.goSaid && !R.rolling) { S.goSaid = true; radio('go', null, 3); cast('go', { n: R.laps }, 1, 3); Sfx.cheer(); }
     if (R.state === 'finished') { if (!S.done) finish(G); return; }
@@ -280,6 +288,7 @@ const Chatter = (() => {
     const ld = leaders(G), L = ld[0];
     if (p.lapNo >= R.laps && !S.lastLap && R.t > 15) { S.lastLap = true; radio('lastLap', null, 3); if (L && ld[1]) cast('lastLap', { a: L.name, b: ld[1].name }, 0, 3); }
     else if (!S.half && L && L.lapNo > R.laps / 2 && R.laps >= 6) { S.half = true; cast('half', { a: L.name }, 1, 1); }
+    if (S.t > S.near && opt().cast === 2) { S.near = S.t + 2; Voix.want(ld.slice(0, 3).concat(p.lapNo > 1 ? [] : ld.slice(3, 5)).map((c) => c.name)); }          // les noms des premiers, prêts avant d'en avoir besoin
     if (L) {          // audit 6 : le nouveau leader doit tenir 3 s avant d'être annoncé (peloton de super-ovale : des échanges à chaque ligne droite)
       if (L.id !== S.leadC) { S.leadC = L.id; S.leadT = S.t; }
       if (S.t - S.leadT >= 3 && L.id !== S.lead) { if (S.lead >= 0 && S.t > 25) { if (L === p) radio('lead', null, 2, { still: () => p.rank === 1 }); else cast('lead', { a: L.name }, null, 2); } S.lead = L.id; }
@@ -324,7 +333,8 @@ const Chatter = (() => {
     S.done = true; const p = G.player, win = G.cars.find((c) => c.finishPos === 1), sec = G.cars.find((c) => c.finishPos === 2);
     Q.length = 0;                             // la course est finie : ce qui attendait n'a plus de sens
     if (p.out) radio('out', null, 3); else { const pos = p.finishPos || p.rank; radio(pos === 1 ? 'win' : pos <= 3 ? 'podium' : 'fin', { n: pos }, 3); }
-    if (win) { cast('win', { a: win.name }, 0, 3); if (sec) cast('win2', { b: sec.name }, 1, 3); }
+    if (win === p) { cast('winMe', null, 0, 3); if (sec) cast('win2', { b: sec.name }, 1, 3); }
+    else if (win) { cast('win', { a: win.name }, 0, 3); if (sec === p || p.finishPos === 3) cast('pod', null, 1, 3); else if (sec) cast('win2', { b: sec.name }, 1, 3); }
     Sfx.cheer();
   }
   return { reset, update, impact, finish, mech, stage, penalty, post, radio, RADIO, CAST, LEVEL, log: LOG, journal: JOURNAL, get queue() { return Q; }, get state() { return S; }, set audit(f) { audit = f; } };
