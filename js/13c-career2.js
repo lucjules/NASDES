@@ -185,7 +185,7 @@ const Career2 = (() => {
     }
     if (c.xp && typeof c.xp === 'object') for (const s of SKILLS) o.xp[s.id] = int(c.xp[s.id], 0, 9999, 0);
     o.fans = int(c.fans, 100, 1e8, 500); o.fansMax = int(c.fansMax, o.fans, 1e8, o.fans); o.heat = num(c.heat, 0, 10, 0); o.reconcile = int(c.reconcile, 0, 9, 0);
-    o.interviews = int(c.interviews, 0, 1e5, 0); o.ivAt = int(c.ivAt, 0, 1e6, 0); o.ivWin = int(c.ivWin, 0, 1e4, 0); o.age = int(c.age, 16, 70, 19); o.retired = c.retired === true; o.ownTr = num(c.ownTr, 0.3, 0.97, 0.55);
+    o.interviews = int(c.interviews, 0, 1e5, 0); if (c.ivAt) o.ivAt = int(c.ivAt, 0, 1e6, 0); if (c.ivWin) o.ivWin = int(c.ivWin, 0, 1e4, 0); o.age = int(c.age, 16, 70, 19); o.retired = c.retired === true; o.ownTr = num(c.ownTr, 0.3, 0.97, 0.55);
     if (Array.isArray(c.inbox)) o.inbox = c.inbox.slice(0, 40).filter((m) => m && typeof m === 'object').map((m) => { const p = {}; if (m.p && typeof m.p === 'object') for (const k of Object.keys(m.p).slice(0, 6)) { const v = m.p[k]; p[k.slice(0, 10)] = typeof v === 'number' ? num(v, -1e9, 1e9, 0) : str(v, 40, ''); } return { s: int(m.s, 1, 999, 1), r: int(m.r, 0, 20, 0), from: str(m.from, 30, ''), subj: str(m.subj, 60, ''), body: str(m.body, 200, ''), p, read: m.read === true }; });
     if (Array.isArray(c.chase)) o.chase = c.chase.slice(0, 8).map((x) => int(x, 0, CFG.race.cars - 1, 0));
     if (Array.isArray(c.sponsorOffers)) o.sponsorOffers = c.sponsorOffers.slice(0, 3).filter((x) => x && CFG.career.contracts.some((k) => k.id === x.id)).map((x) => ({ id: x.id, brand: str(x.brand, 30, 'Sponsor'), target: int(x.target, 0, 999, 1), reward: int(x.reward, 0, 1e7, 0), per: int(x.per, 0, 1e6, 0), col: str(x.col, 9, '#e63946'), risk: int(x.risk, 0, 2, 0) }));
