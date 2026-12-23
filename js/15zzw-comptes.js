@@ -94,7 +94,7 @@ const Social = {
   status(G) {
     if (NetRoom.on) return ['room', NetRoom.code];
     if (G.race && G.race.state && G.race.state !== 'menu' && !G.overlayOpen()) return ['race', null];
-    if (G.soloOpen || G.careersOpen || G.quickOpen || G.hubOpen) return ['solo', null];
+    if (G.careersOpen || G.quickOpen || G.hubOpen) return ['solo', null];
     return ['menu', null];
   },
   start() {
@@ -185,14 +185,13 @@ const m2Copy = (G, txt, okT) => {
 
 Object.assign(Game, {
   m2Open: false, m2Scr: '', m2From: null, hub: null,
-  /* ouvre un écran du calque ; from : où revenir (sinon l'accueil, ou le menu « Jouer seul » / « Multijoueur » d'où l'on vient) */
+  /* ouvre un écran du calque ; from : où revenir (sinon l'accueil, ou le menu « Multijoueur » d'où l'on vient) */
   showM2(scr, from) {
     if (!M2S[scr]) return;
     if (NetRace.live) NetRace.stop(this);          // un menu : la course en ligne s'arrête ici (retour au salon)
     this._m2Busy = true;
     try {
       if (this.titleOpen) this.hideTitle();
-      if (this.soloOpen) this.hideSolo();
       if (this.quickOpen) this.hideQuick();
       if (this.careersOpen && this.hideCareers) this.hideCareers();
       $('results').classList.remove('on');
@@ -228,7 +227,7 @@ Object.assign(Game, {
     if (S && S.back && S.back(this)) return;
     this.m2Leave();
   },
-  /* quitte l'écran : vers d'où l'on vient, sinon l'accueil (qui renvoie au menu « Jouer seul » / « Multijoueur » ouvert) */
+  /* quitte l'écran : vers d'où l'on vient, sinon l'accueil (qui renvoie au menu « Multijoueur » ouvert) */
   m2Leave() {
     const fr = this.m2From; this.m2From = null; this.hideM2();
     if (fr) { fr(); return; }
@@ -272,7 +271,6 @@ Object.assign(Game, {
     }
     h += '<div class="hbp" id="hbMe" role="button" aria-label="' + T('Mon compte') + '">' + m2Ava(who) + '<span><b>' + escH(who) + '</b><small>' + escH(sub) + '</small></span></div>';
     if (el._h !== h) { el._h = h; el.innerHTML = h; }
-    const mt = $('tMultiOn'); if (mt) mt.textContent = on && M && N.on ? T(N.on > 1 ? '{n} amis en ligne' : '{n} ami en ligne', { n: N.on }) : '';
   }
 });
 
@@ -618,23 +616,22 @@ Object.assign(Game, {
   /* les lettres tapées dans un mot de passe ne pilotent pas la voiture (comme les champs de texte, 15q-custom.js) */
   window.addEventListener('keydown', (e) => { const t = e.target; if (t && t.tagName === 'INPUT' && t.type === 'password' && !/^(Escape|Tab|ArrowUp|ArrowDown)$/.test(e.code)) e.stopImmediatePropagation(); }, true);
   /* menus ouverts, scène inutile sous un écran opaque */
-  const oo = G.overlayOpen; G.overlayOpen = function () { return oo.call(this) || this.m2Open || this.soloOpen; };
-  const sm = G.syncMenu; G.syncMenu = function () { sm.call(this); if (this.m2Open || this.soloOpen) document.body.classList.add('inmenu'); };
-  const rd = G.render; G.render = function () { if (this.m2Open || this.soloOpen) return; return rd.apply(this, arguments); };
+  const oo = G.overlayOpen; G.overlayOpen = function () { return oo.call(this) || this.m2Open; };
+  const sm = G.syncMenu; G.syncMenu = function () { sm.call(this); if (this.m2Open) document.body.classList.add('inmenu'); };
+  const rd = G.render; G.render = function () { if (this.m2Open) return; return rd.apply(this, arguments); };
   /* Échap / B : le retour de l'écran ouvert */
   const on0 = Input.on;
   Input.on = function (n, f) {
-    if (n === 'pause') { const f0 = f; f = function () { if (G.m2Open && !G.panelOpen && !G.storyOpen) return G.m2Back(); if (G.soloOpen && !G.panelOpen && !G.storyOpen) return G.soloBack(); return f0.apply(this, arguments); }; }
+    if (n === 'pause') { const f0 = f; f = function () { if (G.m2Open && !G.panelOpen && !G.storyOpen) return G.m2Back(); return f0.apply(this, arguments); }; }
     return on0.call(this, n, f);
   };
   /* un autre écran s'ouvre : le calque se ferme */
   const ht = G.hideTitle;
-  G.hideTitle = function () { const r = ht.apply(this, arguments); if (!this._m2Busy) { if (this.m2Open) this.hideM2(); if (this.soloOpen) this.hideSolo(); } return r; };
-  /* retour à l'accueil : le menu « Jouer seul » / « Multijoueur » d'où l'on vient ; premier lancement : bienvenue */
+  G.hideTitle = function () { const r = ht.apply(this, arguments); if (!this._m2Busy && this.m2Open) this.hideM2(); return r; };
+  /* retour à l'accueil : le menu « Multijoueur » d'où l'on vient ; premier lancement : bienvenue */
   const st = G.showTitle;
   G.showTitle = function () {
     if (this.m2Open) this.hideM2();
-    if (this.hub === 'solo') { this.showSolo(); return; }
     if (this.hub === 'multi') { this.showM2('multi'); return; }
     let seen = false; try { seen = !!localStorage.getItem('ovalia.welcome.v1'); } catch (e) { seen = true; }
     if (!seen && !this._welcome0 && Online.cfg && !Online.me && !Online.guest && !this.root.meta.tuto && !/[?&]menu=0/.test(location.search)) {

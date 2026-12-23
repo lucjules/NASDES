@@ -49,7 +49,7 @@ const Nav = (() => {
   const live = (e) => !!e && e.isConnected && !!usable(e);
   function primary(list) {
     const pick = (q) => list.find((e) => e.matches(q));
-    return pick('#tCont') || pick('.tile.main') || pick('#hubGo') || pick('.qtab.on,[role=tab].on') || pick('.btn:not(.alt)') || list[0] || null;
+    return pick('#tCont') || pick('#hubGo') || pick('.qtab.on,[role=tab].on') || pick('.btn:not(.alt)') || list[0] || null;
   }
   function focus(e, scroll) {
     if (cur && cur !== e) cur.classList.remove('navf');
@@ -80,6 +80,7 @@ const Nav = (() => {
     return false;
   }
   /* « clic » sur un bouton : les mêmes événements qu'un vrai clic, au centre du bouton */
+  let firing = false;
   function activate(e) {
     if (!e) return;
     if (e.matches('input[type=range]')) return;
@@ -87,7 +88,7 @@ const Nav = (() => {
     const r = e.getBoundingClientRect(), o = { bubbles: true, cancelable: true, composed: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: 0, buttons: 1, pointerId: 1, pointerType: 'mouse', isPrimary: true };
     const fire = (T, n) => { try { e.dispatchEvent(new T(n, o)); } catch (x) { e.dispatchEvent(new MouseEvent(n, o)); } };
     fire(PointerEvent, 'pointerdown'); fire(MouseEvent, 'mousedown'); o.buttons = 0; fire(PointerEvent, 'pointerup'); fire(MouseEvent, 'mouseup');
-    e.click();
+    firing = true; try { e.click(); } finally { firing = false; }          // 15y-a11y.js : l'appui est déjà parti, ce clic ne doit pas en refaire un (Échap reculait de deux écrans)
     if (e.matches('summary')) return;
     setTimeout(() => { if (!live(cur)) { cur = null; if (shown) move(0, 1); } }, 60);          // l'écran a changé : le premier bouton du nouvel écran
   }
@@ -186,6 +187,6 @@ const Nav = (() => {
     setInterval(hints, 400);
     raf = requestAnimationFrame(pad);
   }
-  return { init, move, activate, back, tab, cands, menuOn, setDev, focus, get cur() { return cur; }, get dev() { return dev; } };
+  return { get firing() { return firing; }, init, move, activate, back, tab, cands, menuOn, setDev, focus, get cur() { return cur; }, get dev() { return dev; } };
 })();
 

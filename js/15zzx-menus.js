@@ -1,14 +1,13 @@
 'use strict';
 /* =====================================================================================================================
-   REFONTE DES MENUS (2/2) : accueil en 4 tuiles, « Jouer seul », « Multijoueur », salons publics, le salon refait
+   REFONTE DES MENUS (2/2) : « Multijoueur », salons publics, le salon refait
    (places en couleur, invitations, discussion), « Modifier la course » pour l'hôte et la revanche aux résultats.
 
-   - Accueil : Jouer seul · Multijoueur · Garage · Réglages, et en haut le profil, les amis en ligne, les messages.
-   - Jouer seul (#solo, dans la page) : carrière, course rapide, contre-la-montre, défis, championnat, anciens chapitres.
+   - Accueil : ta voiture, « Continuer », la barre des menus (15h-menus.js), et en haut le profil, les amis en ligne, les messages.
    - Multijoueur (calque #m2) : partie rapide, jouer avec des amis, salons publics, à deux sur cet écran, rejoindre par code.
    - Le salon : jusqu'à 8 places (couleur et numéro de chacun), l'IA complète la grille, discussion (messages tout faits
      partout ; texte libre seulement dans un salon privé, entre amis), lien à partager (?room=CODE).
-   Revenir d'un écran ouvert depuis « Jouer seul » ou « Multijoueur » ramène à ce menu (Game.hub), pas à l'accueil.
+   Revenir d'un écran ouvert depuis « Multijoueur » ramène à ce menu (Game.hub), pas à l'accueil.
    ===================================================================================================================== */
 const NET_QUICK = [['gg', 'GG'], ['rdy', 'Prêt !'], ['wait', 'Attendez-moi'], ['gl', 'Bonne course'], ['rem', 'Revanche ?'], ['hi', 'Salut !']];
 const netQuickTxt = (q) => { const x = NET_QUICK.find((y) => y[0] === q); return x ? T(x[1]) : ''; };
@@ -307,29 +306,9 @@ Object.assign(M2S, {
   }
 });
 
-/* ---------- Jouer seul (#solo, écran de la page : ses tuiles gardent leurs actions d'origine) ---------- */
-Object.assign(Game, {
-  soloOpen: false,
-  showSolo() {
-    if (NetRace.live) NetRace.stop(this);
-    this._m2Busy = true;
-    try { if (this.titleOpen) this.hideTitle(); if (this.m2Open) this.hideM2(); if (this.quickOpen) this.hideQuick(); } finally { this._m2Busy = false; }
-    this.hub = 'solo'; this.soloOpen = true; this.syncMenu();
-    try { this.showTitleInfo(); } catch (e) { /* les textes des tuiles */ }
-    $('solo').classList.add('on');
-  },
-  hideSolo() { if (!this.soloOpen) return; this.soloOpen = false; $('solo').classList.remove('on'); this.syncMenu(); },
-  soloBack() { this.hub = null; this.hideSolo(); this.showTitle(); }
-});
-
 /* ---------- branchements ---------- */
 {
   const G = Game;
-  const tap = (id, fn) => { const e = $(id); if (e) e.addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); fn(); }); };
-  tap('tSolo', () => G.showSolo());
-  tap('tMulti', () => { G.hub = 'multi'; G.showM2('multi'); });
-  tap('soBack', () => G.soloBack());
-  tap('tChamp', () => G.showQuick('champ'));
   const top = $('tTop');
   if (top) top.addEventListener('pointerdown', (e) => {
     const t = e.target.closest ? e.target.closest('[role=button]') : null; if (!t) return;
@@ -338,15 +317,20 @@ Object.assign(Game, {
     else if (t.id === 'hbFriends') { M2.data.tab = 'list'; G.showM2('friends'); }
     else if (t.id === 'hbMail') G.showM2('friends');
   });
-  /* écrans d'onglets : « Jouer seul » sans l'écran partagé ni l'ancien onglet « En ligne » ; « À deux » seul */
+  /* écrans d'onglets : ceux du jeu seul, sans l'écran partagé ni l'ancien onglet « En ligne » ; « À deux » seul.
+     Le bouton choisi au clavier ou à la manette le reste quand l'écran est redessiné (les flèches ‹ › se tapent plusieurs fois) */
   const rq = G.renderQuick;
   G.renderQuick = function () {
-    const keep = QUICK_TABS.slice(), tab = this.qTab;
+    const keep = QUICK_TABS.slice(), tab = this.qTab, box = $('quick'), f = Nav.cur && box.contains(Nav.cur) && Nav.cur.dataset.q, seen = box.dataset.view;
     const L = tab === 'duo' ? keep.filter((t) => t[0] === 'duo') : keep.filter((t) => t[0] !== 'duo' && t[0] !== 'online');
     QUICK_TABS.length = 0; QUICK_TABS.push(...L);
     try { rq.apply(this, arguments); } finally { QUICK_TABS.length = 0; QUICK_TABS.push(...keep); }
-    $('quick').classList.toggle('qone', tab === 'duo');
-    if (tab === 'race') this.quickSteps();
+    box.classList.toggle('qone', tab === 'duo'); box.classList.toggle('stage', QUICK_STAGE.includes(tab)); box.dataset.view = this.qView;
+    if (f && Nav.dev !== 'mouse' && Nav.dev !== 'touch' && !Nav.cur.isConnected) {
+const see = (q) => [...box.querySelectorAll(q)].find((x) => x.offsetParent);          // la liste refermée reste dans la page, cachée
+      const e = (this.qView && seen !== this.qView && see('.qmain .on[data-q]')) || see('[data-q="' + CSS.escape(f) + '"]') || (seen && see('[data-q="view:' + seen + '"]'));
+      if (e) Nav.focus(e);
+    }
   };
   /* l'ancien onglet « En ligne » : le salon ou le menu Multijoueur */
   const sq = G.showQuick;
@@ -354,29 +338,9 @@ Object.assign(Game, {
     if (tab === 'online') { this.hub = 'multi'; this.showM2(NetRoom.on ? 'room' : 'multi'); return; }
     return sq.apply(this, arguments);
   };
-  /* course rapide en 3 étapes : catégorie, circuit, options (le départ reste à portée à droite) */
-  G.qStep = 1;
-  G.quickSteps = function () {
-    const main = document.querySelector('#qkBody .qmain'); if (!main) return;
-    const kids = [...main.children], n = this.qStep = clamp(this.qStep | 0 || 1, 1, 3);
-    kids.forEach((e, i) => { const s = i === 0 ? 1 : i === 1 ? 2 : 3; e.classList.toggle('qhide', s !== n); });
-    const q = quickCfg(), lbl = [T('Catégorie'), T('Circuit'), T('Options')], val = [T(CAT[q.cat].name), T(TRACKS[q.track] ? TRACKS[q.track].name : ''), ''];
-    main.insertAdjacentHTML('afterbegin', '<ol class="qsteps">' + lbl.map((t, i) => '<li class="' + (i + 1 === n ? 'on' : i + 1 < n ? 'done' : '') + '" data-q="qstep:' + (i + 1) + '" role="button"' + (i + 1 === n ? ' aria-current="step"' : '') + '><span>' + (i + 1) + '</span><b>' + t + '</b>' + (val[i] && i + 1 !== n ? '<small>' + escH(val[i]) + '</small>' : '') + '</li>').join('') + '</ol>');
-    if (n < 3) main.insertAdjacentHTML('beforeend', '<div class="qchips qnext"><div class="chip on" data-q="qstep:' + (n + 1) + '" role="button">' + T('Suivant') + ' : ' + lbl[n] + ' ›</div></div>');
-  };
-  const qa = G.quickAct;
-  G.quickAct = function (a, el) {
-    const i = a.indexOf(':'), k = i < 0 ? a : a.slice(0, i), v = i < 0 ? '' : a.slice(i + 1);
-    if (k === 'qstep') { this.qStep = clamp(+v | 0, 1, 3); this.renderQuick(); return; }
-    const r = qa.call(this, a, el);
-    if (k === 'cat' && this.qTab === 'race' && this.qStep === 1) { this.qStep = 2; this.renderQuick(); }
-    return r;
-  };
-  const sq2 = G.showQuick;
-  G.showQuick = function (tab) { if (!this.quickOpen) this.qStep = 1; return sq2.apply(this, arguments); };
   /* course en ligne : les écrans du calque se ferment au départ */
   const nb = NetRace.begin;
-  NetRace.begin = function (Gm) { $('results').classList.remove('on'); if (Gm.m2Open) { Gm._m2Busy = true; try { Gm.hideM2(); } finally { Gm._m2Busy = false; } } if (Gm.soloOpen) Gm.hideSolo(); return nb.apply(this, arguments); };
+  NetRace.begin = function (Gm) { $('results').classList.remove('on'); if (Gm.m2Open) { Gm._m2Busy = true; try { Gm.hideM2(); } finally { Gm._m2Busy = false; } } return nb.apply(this, arguments); };
   /* résultats d'une course en ligne : retour au salon, revanche */
   const rb = G.resultsBack;
   G.resultsBack = function () {
@@ -443,6 +407,9 @@ Object.assign(I18N.en, {
   'VALIDER': 'CONFIRM', 'Recherche d\'une course…': 'Looking for a race…', 'ANNULER': 'CANCEL', 'Options': 'Options', 'Suivant': 'Next',
   'Les autres finissent leur course : relance quand ils sont revenus': 'The others are finishing their race: restart when they are back',
   'RETOUR': 'BACK', 'REVANCHE': 'REMATCH', 'REVANCHE ?': 'REMATCH?', 'RETOUR AU SALON': 'BACK TO THE ROOM',
+  'MES CARRIÈRES': 'MY CAREERS', 'Menu principal': 'Main menu', 'En ligne': 'Online', 'Éditeur': 'Editor', 'Carrière': 'Career', 'Course rapide': 'Quick race', 'Garage': 'Garage', 'Réglages': 'Settings', 'Saison {s}': 'Season {s}',
+  'Faciles': 'Easy', 'Normaux': 'Normal', 'Forts': 'Strong', 'Adversaires': 'Opponents', 'Plus d\'options': 'More options', 'Classement et fantôme': 'Leaderboard and ghost', '{n} voitures · environ {m} min': '{n} cars · about {m} min', 'écran partagé à {n}': 'split screen for {n}',
+  'Catégorie précédente': 'Previous category', 'Catégorie suivante': 'Next category', 'Circuit précédent': 'Previous track', 'Circuit suivant': 'Next track', 'Toutes les catégories': 'All categories', 'Tous les circuits': 'All tracks',
   'JOUER SEUL': 'SOLO', 'Carrière, course rapide, contre-la-montre, défis': 'Career, quick race, time trial, challenges', 'En ligne avec tes amis ou à deux sur cet écran': 'Online with your friends or two on this screen',
   'Tes voitures, couleurs, numéros et réglages': 'Your cars, colours, numbers and setup', 'Commandes, aides, graphismes, son, langue': 'Controls, assists, graphics, sound, language',
   'Ton propre championnat, tes circuits, tes règles': 'Your own championship, your tracks, your rules', 'Anciens chapitres': 'Past chapters', 'rejoue les saisons déjà terminées et tente les 3 étoiles': 'replay finished seasons and go for 3 stars', 'Voir': 'See', '· rejoue les saisons déjà terminées et tente les 3 étoiles': '· replay finished seasons and go for 3 stars', 'Voir ›': 'See ›'

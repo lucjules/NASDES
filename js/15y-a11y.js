@@ -36,7 +36,7 @@
     activate(el);
   }, true);
   window.addEventListener('click', (e) => {
-    if (e.detail !== 0) return;                                 // un vrai clic souris / doigt a déjà été traité par « pointerdown »
+    if (e.detail !== 0 || (typeof Nav !== 'undefined' && Nav.firing)) return;                                 // un vrai clic souris / doigt a déjà été traité par « pointerdown »
     const el = e.target && e.target.closest ? e.target.closest(BTN) : null;
     if (live(el) && el.tagName !== 'BUTTON') { e.preventDefault(); activate(el); }
   }, true);

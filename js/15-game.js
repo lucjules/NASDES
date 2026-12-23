@@ -97,9 +97,9 @@ const Game = {
       if (this.panelOpen) return this.closePanel();
       if (this.setupOpen) return this.closeSetup();
       if (this.careersOpen) { this.hideCareers(); return this.showTitle(); }
-      if (this.quickOpen) { this.hideQuick(); return this.showTitle(); }
       if (this.calibOpen) return this.closeCalib();
       if (this.settingsOpen) return this.closeSettings();
+      if (this.quickOpen) return this.quickBack();
       if (this.howOpen) return this.closeHow();
       if (this.newcOpen) { this.hideNewc(); return this.showCareers(); }
       if (this.titleOpen || this.garageOpen || this.hubOpen || this.seasonOpen) return;
@@ -110,13 +110,14 @@ const Game = {
     $('btnGarage').addEventListener('pointerdown', (e) => { e.preventDefault(); this.resultsBack(); });
     $('gUp').addEventListener('pointerdown', (e) => { const x = e.target.closest ? e.target.closest('[data-brx]') : null; if (x) { e.preventDefault(); this.resetBranch(x.dataset.brx); return; } const b = e.target.closest ? e.target.closest('.buy') : null; if (b && !b.classList.contains('max')) { e.preventDefault(); this.buy(b.dataset.cat, b.dataset.br); } });
     const tap = (id, fn) => $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
-    tap('tCont', () => this.titleEnter()); tap('tStory', () => this.showCareers()); tap('crBack', () => { this.hideCareers(); this.showTitle(); });          // R7 : accueil en tuiles
-    tap('tTT', () => this.showQuick('tt')); tap('tChal', () => this.showQuick('daily')); tap('tGar', () => this.openPanel('paint'));
+    tap('tCont', () => this.titleEnter()); tap('tStory', () => this.showCareers()); tap('crBack', () => { this.hideCareers(); this.showTitle(); });
+    /* la barre des menus (#mbar) : les mêmes six entrées sur l'accueil et sur Course rapide */
+    for (const id of ['tHome', 'tQuick', 'tMulti', 'tEditor', 'tGar', 'tSettings']) tap(id, () => this.menuGo(id));
     $('crList').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-cr]') : null; if (!c) return; e.preventDefault(); e.stopPropagation(); this.careerAct(c.dataset.cr, c.dataset.id, c); });
-    tap('tQuick', () => this.showQuick()); tap('qkBack', () => { this.hideQuick(); this.showTitle(); });
+    tap('qkBack', () => this.quickBack());
     $('quick').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-q]') : null; if (!c) return; e.preventDefault(); this.quickAct(c.dataset.q, c); });
     $('quick').addEventListener('input', (e) => { if (e.target.id !== 'qkSkill') return; const q = Save.quick.last; q.skill = +e.target.value; const v = $('qkSkillV'); if (v) v.textContent = q.skill + ' · ' + skillName(q.skill); });
-    $('quick').addEventListener('change', (e) => { if (e.target.id === 'qkSkill') this.persist(); });
+    $('quick').addEventListener('change', (e) => { if (e.target.id === 'qkSkill') { this.persist(); this.quickLevel(); } });
     tap('hubGo', () => this.beginRace()); tap('hubGarage', () => { this.hideHub(); this.showGarage(); }); tap('hubMenu', () => { this.hideHub(); this.showTitle(); });
     tap('ncGo', () => this.startNewCareer());
     $('newc').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-nc]') : null; if (!c) return; e.preventDefault(); this.newcAct(c.dataset.nc); });
@@ -132,8 +133,6 @@ const Game = {
     $('ncDriver').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-kit]') : null; if (c) { e.preventDefault(); this.kitAct(c.dataset.kit); } });
     $('ncDriver').addEventListener('input', () => this.readDriverForm());
     $('slFile').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => this.doImport(String(r.result)); r.onerror = () => this.slotMsg(T('Fichier illisible')); r.readAsText(f); e.target.value = ''; });
-    tap('tSettings', () => this.showSettings());
-    tap('tEditor', () => this.showQuick('edit'));       // accès direct à l'éditeur de circuits depuis l'accueil (il n'était que dans le dernier onglet de Course rapide)
     $('setNav').addEventListener('pointerdown', (e) => { const g = e.target.closest ? e.target.closest('[data-g]') : null; if (!g) return; e.preventDefault(); this.setGroup = g.dataset.g; this.renderSettings(); $('setRows').scrollTop = 0; });
     tap('btnSetBack', () => this.closeSettings()); tap('btnHowBack', () => this.closeHow());
     tap('tuSkip', () => Tuto.stop(this, false)); tap('btnTuto', () => { this.closeHow(); if (this.paused) this.setPause(false); Tuto.start(this); });
@@ -1029,7 +1028,7 @@ const Game = {
     try { translateDom(document.body); } catch (e) {}
   },
   showTitle() {
-    this.titleOpen = true; this.syncMenu(); this.showTitleInfo(); $('title').classList.add('on');
+    this.titleOpen = true; this.syncMenu(); this.showTitleInfo(); this.menuBar('title', 'tHome'); $('title').classList.add('on');
     if (!this.root.meta.tuto && !this._tutoAsked && !/[?&]menu=0/.test(location.search)) { this._tutoAsked = true; this.askTuto(); }      // premier lancement : tutoriel proposé
   },
   askTuto() {
@@ -1695,7 +1694,7 @@ const Game = {
     this.toast(T('Rétroviseur : {n}', { n: T(['Auto', 'Oui', 'Non'][o.mirror]) }), 1200);
   },
   render() {
-    if (this.careersOpen || this.settingsOpen || this.quickOpen) return;           // écrans opaques : inutile de dessiner la scène en dessous
+    if (this.careersOpen || this.settingsOpen || (this.quickOpen && (this.qView || !QUICK_STAGE.includes(this.qTab)))) return;           // écrans opaques : inutile de dessiner la scène en dessous
     const cam = this.camera, p = this.player;
     if (Photo.on) Photo.apply(cam);
     this.sky.position.copy(cam.position);

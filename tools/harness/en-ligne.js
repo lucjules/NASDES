@@ -180,7 +180,7 @@ async function classements(br, port) {
   const t = (db.times['tt:stock:inter'] || [])[0];
   ok(t && Math.abs(t.t / 1000 - r.best) < 0.02 && t.g, 'record envoyé avec son fantôme');
   const B = await L.open(br, Q, OPTS);
-  await B.page.evaluate(async () => { await Online.register('Bob'); const q = Save.quick.last; q.cat = 'stock'; q.track = 'inter'; Game.showQuick('tt'); });
+  await B.page.evaluate(async () => { await Online.register('Bob'); const q = Save.quick.last; q.cat = 'stock'; q.track = 'inter'; Game.showQuick('tt'); Game.quickAct('view:opt'); });
   await sleep(900);
   const board = await B.page.evaluate(() => { const e = document.querySelector('[data-olb]'); return e ? e.innerText.replace(/\s+/g, ' ') : ''; });
   ok(board.includes('Alice'), 'Bob voit Alice au classement du monde');
