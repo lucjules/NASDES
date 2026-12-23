@@ -122,10 +122,7 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
     if (deg > 14 && v > 14 && !c.out) { S.t += dt; S.calm = 0; if (S.t > 1.5) { S.t = 0; S.combo = Math.min(5, S.combo + 1); } S.pts += dt * Math.min(deg, 60) * v * 0.06 * S.combo; }
     else { S.calm += dt; if (S.calm > 0.7) { S.combo = 1; S.t = 0; } }
     c.driftPts = Math.round(S.pts);
-    if (deg > 12 && v > 12) {          // fumée des pneus arrière
-      c._dsA = (c._dsA || 0) + dt * (10 + deg * 0.5); const sn = Math.sin(c.th), cs = Math.cos(c.th);
-      while (c._dsA >= 1) { c._dsA -= 1; const sd = Math.random() < 0.5 ? 0.86 : -0.86; FX.smoke(c.x - sn * 1.5 + cs * sd, c.y + 0.25, c.z - cs * 1.5 - sn * sd, c.vx * 0.4, 0.5 + Math.random() * 0.5, c.vz * 0.4, 0.6, 1.2 + Math.random() * 0.6, 0.92, 0.92, 0.94, 0.42); }
-    }
+    if (deg > 12 && v > 12) { const cp = Game.camera.position, dc = Math.hypot(c.x - cp.x, c.z - cp.z); if (dc < 130) CarFx.tyre(c, dt, Math.min(1, deg / 40), dc); }          // fumée des pneus arrière (06-fx.js)
   }
   const sc = syncCar; syncCar = function (car, dt, blobs) {
     sc(car, dt, blobs);

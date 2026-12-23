@@ -87,6 +87,7 @@ const G = {
   image: [
     { n: 'tribunes', c: A + 'tribunes.js', t: 600 },
     { n: 'garage', c: H + 'garage.js --shots=%c', t: 600 },
+    { n: 'effets', c: H + 'effets.js --out=%c', t: 700 },
     { n: 'chevauchements', c: H + 'chevauchements.js --skip=A --tracks=road,vallon,short,kart1,rx1,sarthe,mont,city', t: 900 },
     { n: 'contexte-1', c: H + 'contexte.js --levels=3,4 --discs=kart:kart1 --out=%c', t: 700 },
     { n: 'contexte-2', c: H + 'contexte.js --levels=3,4 --discs=stock:short --out=%c', t: 700 },
@@ -137,6 +138,7 @@ const TABLE = [
   [/trophees/, ['trophees']],
   [/ecurie|patron/, ['patron', 'patron-ui', 'ecuries', 'ecurie']],
   [/rules|race\.js|penal|arbitre|incidents|flashback|pits|07-pit|stands|strategie/, ['penal', 'direction', 'reprise', 'flashback', 'secteurs-drs']],
+  [/06-fx|terre/, ['effets', 'determinism', 'flashback']],
   [/sound|audio|moteurs/, ['son']],
   [/weekend|qualif|modes|quick|duo/, ['weekend', 'qualifs']],
   [/radio|mfd|classement|standings|volant|ingenieur/, ['radio', 'mfd', 'volant', 'standings']],

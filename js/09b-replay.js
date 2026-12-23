@@ -157,7 +157,7 @@ const Replay = (() => {
       const cl = P.clips && P.clips[P.ci];
       if (cl && P.t >= cl.t1) { if (P.ci + 1 < P.clips.length) { clipGo(G, P.ci + 1); direct(G); return; } P.t = cl.t1; P.playing = false; P.done = true; }
       place(G, step, false);
-      while (ev0 < events.length && events[ev0].t <= P.t) { const e = events[ev0++]; if (P.t - e.t < 0.4 && !P.keep) FX.sparks(e.x, 0.6, e.z, e.vx, e.vz, Math.min(14, Math.round(e.vn))); }
+      while (ev0 < events.length && events[ev0].t <= P.t) { const e = events[ev0++]; if (P.t - e.t < 0.4 && !P.keep) { const c = G.cars[e.id]; FX.sparks(e.x, (c ? c.group.position.y : 0) + 0.6, e.z, e.vx, e.vz, Math.min(14, Math.round(e.vn))); CarFx.replay(G, e); } }
     }
     direct(G);
   }
