@@ -107,7 +107,7 @@ const Incidents = (() => {
   function startVSC(G) {
     if (vsc) { vsc.end = -1; return; }
     vsc = { t: 0, end: -1, v: vscSpeed(G) }; G.race.vsc = true; G.stats.cautions++;
-    G.flagBanner = { txt: T('VOITURE DE SÉCURITÉ VIRTUELLE'), cls: 'yel', until: G.time + 2.6 }; G.toast(T('VSC : vitesse limitée sur tout le circuit, dépassements interdits'), 2600); Sound.horn();
+    G.flagBanner = { txt: T('VOITURE DE SÉCURITÉ VIRTUELLE'), cls: 'yel', until: G.time + 2.6 }; G.detail(T('VSC : vitesse limitée sur tout le circuit, dépassements interdits'), 2600); Sound.horn();
   }
   function stopVSC(G, silent) {
     if (!vsc) return; vsc = null; G.race.vsc = false; Caution.cap = 0;

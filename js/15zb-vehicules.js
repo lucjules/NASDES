@@ -330,7 +330,7 @@ const Cockpit = (() => {
       if (p.decals) p.decals.visible = false; if (p.glassMesh) p.glassMesh.visible = false;
       if (root) {
         root.visible = true;
-        spin.rotation.z = -clamp(p.steer || 0, -1, 1) * 1.7;
+        spin.rotation.z = -clamp(p.steer || 0, -1, 1) * 1.7 + ChaseCam.hs.vib * 0.035;          // il tremble sur les vibreurs et dans l'herbe
         root.updateMatrixWorld(true);
         for (let i = 0; i < 2; i++) { gloves[i].getWorldPosition(W2); root.worldToLocal(W2); bar(arms[i], shoulders[i], W2, 0.085); }
         if (cv) draw(G, p);

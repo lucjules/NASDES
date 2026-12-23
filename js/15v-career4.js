@@ -10,7 +10,7 @@ Object.assign(Game, {
   mgrSpd: 1,
   mgrDrv() { const c = this.career; return this.mode === 'career' && c && c.started && c.mgr && !this.special ? c.mgr.drv : null; },
   mgrRace() { return !!(this.mgrDrv() && this.race && this.race.state !== 'menu' && !this.practice && !(this._resEl || ($('results') && (this._resEl = $('results')))).classList.contains('on')); },
-  c4Trophies() { const meta = this.root.meta; for (const a of Ach.check(meta, {})) { this.toast(T('Trophée : {n}', { n: T(a.name) }), 3600); this.cashPop('🏆 ' + T(a.name)); } },
+  c4Trophies() { const meta = this.root.meta; for (const a of Ach.check(meta, {})) { this.toast(T('Trophée : {n}', { n: T(a.name) }), 3600); Sound.chime(); } },
   c4Params() {
     const cr = this.career, rv = cr.drivers[cr.rival];
     return { k: T((CAT[cr.cat] || CAT.stock).name), team: cr.owner ? cr.owner.name : TEAMS[cr.team].name, rv: rv ? rv.name : T('ton rival'), n: this.mgrDrv() ? this.mgrDrv().name : Career2.nameOf(cr) };
@@ -26,7 +26,7 @@ Object.assign(Game, {
         '<div class="qchips">' + MGR_STRAT.map((s, i) => chip('mstrat:' + i, T(s.name), cr.mgr.strat === i)).join('') + '</div><div class="note">' + T(MGR_STRAT[cr.mgr.strat].hint) + '</div></div>';
     }
     const w = Career4.pressDue(cr);
-    if (w) h += '<div class="hcard"><h3>' + T('CONFÉRENCE DE PRESSE') + '</h3><div class="note">' + T({ open: 'Les journalistes t\'attendent pour l\'ouverture de la saison.', mid: 'Mi-saison : les journalistes veulent ton avis.', final: 'Avant la dernière manche, toute la presse est là.' }[w]) + ' ' + T('Sécher la conférence coûte un peu de réputation.') + '</div><div class="qchips">' + chip('press', T('Y aller ▸'), true) + '</div></div>';
+    if (w) h += '<div class="hcard"><h3>' + T('CONFÉRENCE DE PRESSE') + '</h3><div class="note">' + T({ open: 'Les journalistes t\'attendent pour l\'ouverture de la saison.', mid: 'Mi-saison : les journalistes veulent ton avis.', final: 'Avant la dernière manche, toute la presse est là.' }[w]) + '</div><div class="qchips">' + chip('press', T('Y aller ▸'), true) + '</div></div>';
     if (Career4.canPost(cr)) h += '<div class="hcard"><h3>' + T('RÉSEAU SOCIAL') + '</h3><div class="note">' + T('Une publication par manche : plus de fans, parfois des effets de bord.') + '</div><div class="qchips">' + POSTS.map((p, i) => chip('post:' + i, T(p.name))).join('') + '</div></div>';
     if (cr.par && cr.par.season === cr.season && !cr.par.done) {
       const k = CAT[cr.par.cat];
@@ -266,10 +266,10 @@ Object.assign(Game, {
     this.persist(); this.c4Trophies();
   };
   G.againPar = function () { if (!(this.careerSide && this.careerSide.kind === 'par')) return false; this.sideBack(); return true; };          // R9 : appelé par Game.onAgain
-  /* la course commence sans passer par la conférence : un peu de réputation en moins */
+  /* la course commence sans passer par la conférence : elle est passée, sans rien coûter */
   const bg = G.beginRace; G.beginRace = function () {
     const cr = this.mode === 'career' && !this.special && !this.practice && this.career;
-    if (cr && cr.feed) { const w = Career4.pressDue(cr); if (w) { cr.press = cr.press.s === cr.season ? cr.press : { s: cr.season, done: [] }; cr.press.done.push(w); cr.rep = clamp(cr.rep - 1, 0, 100); Career4.post(cr, 'press', '{n} a séché la conférence de presse.', { n: Career2.nameOf(cr) }, 0.5); } }
+    if (cr && cr.feed) { const w = Career4.pressDue(cr); if (w) { cr.press = cr.press.s === cr.season ? cr.press : { s: cr.season, done: [] }; cr.press.done.push(w); } }
     return bg.call(this);
   };
 

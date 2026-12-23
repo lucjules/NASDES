@@ -304,7 +304,7 @@ const Amb = (() => {
     Weather.sun = Math.max(-1, evo.sun0 + lerp(SKY_SUN(P[i]), SKY_SUN(P[i + 1]), f) - SKY_SUN(P[0]));
     Weather.tAir = evo.air0 + lerp(SKY_AIR(P[i]), SKY_AIR(P[i + 1]), f) - SKY_AIR(P[0]);
     const night = P[i] === 'night' ? P[i + 1] === 'night' || f < 0.4 : P[i + 1] === 'night' && f > 0.6;          // lot 11 : plusieurs heures de nuit de suite (avant : les projecteurs s'éteignaient au début de chaque tranche), et l'aube les éteint
-    if (night !== !!L.night) { L.night = night; Night.apply(night); G.toast(night ? T('Les projecteurs s\'allument') : T('Le jour se lève : les projecteurs s\'éteignent'), 1800); }
+    if (night !== !!L.night) { L.night = night; Night.apply(night); G.detail(night ? T('Les projecteurs s\'allument') : T('Le jour se lève : les projecteurs s\'éteignent'), 1800); }
   }
   /* ---- trajectoire : position latérale moyenne des voitures, par tranche de 8 m ---- */
   function lineReset() { const n = Math.max(8, Math.ceil(Track.total / 8)); bins = { n, sum: new Float32Array(n), cnt: new Float32Array(n) }; }

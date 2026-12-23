@@ -127,7 +127,10 @@ const Tele = (() => {
   }
   function reset() { H.q.length = 0; H.cur = null; H.t = 0; H.best = Infinity; H.penN = 0; H.batT = 0; H.lastBat = -99; H.fin = 0; H.last = 0; H.pit = null; H.flag = ''; if (box) { box.className = ''; box.innerHTML = ''; } if (pitEl) pitEl.className = ''; if (flagEl) flagEl.className = ''; Game.tvBattle = null; }
   /* un bandeau : k (sorte), html, durée, priorité (plus grand d'abord) */
-  function push(k, html, dur, pr) { if (H.q.some((x) => x.k === k && x.html === html)) return; H.q.push({ k, html, dur, pr }); H.q.sort((a, b) => b.pr - a.pr); }
+  function push(k, html, dur, pr) {
+    const o = opt(); if (!o.msgs && k !== 'fin' && !(k === 'last' && !(o.radio && o.chat))) return;          // Essentiels : le drapeau à damier ; le dernier tour si la radio ne l'annonce pas
+    if (H.q.some((x) => x.k === k && x.html === html)) return; H.q.push({ k, html, dur, pr }); H.q.sort((a, b) => b.pr - a.pr);
+  }
   const who = (c) => '<i style="background:' + hex6(c.color) + '"></i><small>' + c.num + '</small> ' + esc(c.tag || c.name);
   /* rectangles à ne pas couvrir : la colonne et la fenêtre relative */
   function keepOut() { const r = []; for (const id of ['tower', 'relative']) { const e = $id(id); if (!e) continue; const b = e.getBoundingClientRect(); if (b.width > 2 && b.height > 2 && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none') r.push(b); } return r; }

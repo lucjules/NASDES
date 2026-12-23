@@ -59,7 +59,7 @@ Rules.freePass = function (G) {
   c.dist += Track.total; c.lapIdx += 1; c.lapPart = true; c.lapNo = Math.max(1, c.lapIdx + 1);          // un tour rendu : la distance garde son repère sur la ligne, le passage suivant ne compte pas comme un tour chronométré
   G.freePasses = (G.freePasses || 0) + 1;
   if (c === G.player) G.toast(T('Voiture repêchée : tu récupères ton tour'), 2800);
-  else G.toast(T('Voiture repêchée : {n} récupère son tour', { n: c.name }), 2200);
+  else G.detail(T('Voiture repêchée : {n} récupère son tour', { n: c.name }), 2200);
   return c;
 };
 (() => {

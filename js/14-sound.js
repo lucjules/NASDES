@@ -201,7 +201,7 @@ const SETTINGS = [
   { key: 'esp', g: 'assist', label: 'Aide de stabilité', hint: 'Moyenne : la voiture décroche moins tôt et le gaz est réduit en glissade · Complète : le tête-à-queue devient rare · Sans : la voiture glisse quand on lui en demande trop · Sans effet en drift, sur terre et en rallycross', opts: ['Sans', 'Moyenne', 'Complète'] },
   { key: 'hint', g: 'assist', label: 'Conseils de pilotage', hint: 'Affiche LÂCHE / FREINE quand tu abordes un virage trop vite', opts: ['Non', 'Oui'] },
   { key: 'gearbox', g: 'assist', label: 'Boîte de vitesses', hint: 'Manuelle : F / Maj pour monter, V / Ctrl pour descendre (croix haut / bas à la manette, boutons + / − en tactile)', opts: ['Automatique', 'Manuelle'] },
-  { key: 'sfx', g: 'view', label: 'Effets de vitesse', hint: 'Vibrations et traînées à haute vitesse', opts: ['Aucun', 'Légers', 'Forts'] },
+  { key: 'sfx', g: 'view', label: 'Effets de vitesse', hint: 'Traînées et champ de vision élargi à haute vitesse', opts: ['Aucun', 'Légers', 'Forts'] },
   { key: 'autogas', g: 'assist', label: 'Gaz automatique', hint: 'La voiture accélère toute seule ; le frein la ralentit', opts: ['Non', 'Oui'] },
   { key: 'lang', g: 'view', label: 'Langue', hint: 'Auto suit la langue du navigateur', opts: ['Auto', 'Français', 'English'] },
   { key: 'units', g: 'view', label: 'Unités de vitesse', opts: ['km/h', 'mph'] },
@@ -223,9 +223,11 @@ const SETTINGS = [
   { key: 'vvoice', g: 'view', type: 'range', unit: ' %', label: 'Volume des voix', hint: 'Radio et commentateurs', opts: [] },
   { key: 'vrate', g: 'view', label: 'Débit des voix', opts: ['Posé', 'Normal', 'Rapide'] },
   { key: 'racemusic', g: 'view', label: 'Musique pendant la course', opts: ['Non', 'Oui'] },
+  { key: 'msgs', g: 'view', label: 'Messages en course', hint: 'Essentiels : ce qui te concerne (pénalités, drapeaux, stands, pannes, dernier tour) · Tous : aussi les autres pilotes, les bagarres, le bavardage de la radio et des commentateurs', opts: ['Essentiels', 'Tous'] },
+  { key: 'press', g: 'view', label: 'Interviews et conférences', hint: 'En carrière. Grands moments : quelques-unes par saison, que tu peux passer sans rien perdre', opts: ['Jamais', 'Grands moments', 'Souvent'] },
   { key: 'radio', g: 'view', label: 'Radio d\'équipe', hint: 'Texte seul : messages à l\'écran · Texte + voix : lus à voix haute si le navigateur propose une voix', opts: ['Coupée', 'Texte', 'Texte + voix'] },
-  { key: 'chat', g: 'view', label: 'Bavardage radio', hint: 'Silencieux : seulement les réponses à tes questions (écran multifonction, page Radio) · Essentiel : observateur, drapeaux, stands, alertes · Complet : tout', opts: ['Silencieux', 'Essentiel', 'Complet'] },          // R3
-  { key: 'cast', g: 'view', label: 'Commentateurs', hint: 'Même principe que la radio : commentaires de la course à l\'écran, avec ou sans voix', opts: ['Coupés', 'Texte', 'Texte + voix'] },
+  { key: 'chat', g: 'view', label: 'Bavardage radio', hint: 'Silencieux : seulement les réponses à tes questions (écran multifonction, page Radio) · Essentiel : observateur, drapeaux, stands, alertes · Complet : tout (avec « Messages en course : Tous »)', opts: ['Silencieux', 'Essentiel', 'Complet'] },          // R3
+  { key: 'cast', g: 'view', label: 'Commentateurs', hint: 'Même principe que la radio : commentaires de la course à l\'écran, avec ou sans voix (avec « Messages en course : Tous »)', opts: ['Coupés', 'Texte', 'Texte + voix'] },
   { key: 'music', g: 'view', label: 'Musique des menus', hint: 'Musique générée dans le jeu, uniquement dans les menus', opts: ['Non', 'Oui'] },
   { key: 'vib', g: 'view', label: 'Vibrations', hint: 'Sur les chocs (si l\'appareil le permet)', opts: ['Non', 'Oui'] },
   { key: 'map', g: 'view', label: 'Mini-carte', opts: ['Non', 'Oui'] },
@@ -239,7 +241,7 @@ const SETTINGS = [
   { key: 'relative', g: 'view', label: 'Classement relatif', hint: 'Les voitures juste devant et derrière toi, avec les écarts', opts: ['Non', 'Oui'] },
   /* R8 : retransmission télé (15zzh-tele.js) */
   { key: 'tvintro', g: 'hud', label: 'Avant-course télé', hint: 'Survol du circuit, météo, grille, moteurs : passable d\'un appui', opts: ['Non', 'Court', 'Complet'] },
-  { key: 'tvgfx', g: 'hud', label: 'Habillage télé', hint: 'Bandeaux en course : bagarres, meilleur tour, pénalités, arrêts, drapeaux', opts: ['Non', 'Oui'] },
+  { key: 'tvgfx', g: 'hud', label: 'Habillage télé', hint: 'Bandeaux en course : arrêts, drapeaux, arrivée ; bagarres, meilleur tour et pénalités avec « Messages en course : Tous »', opts: ['Non', 'Oui'] },
   { key: 'tvcam', g: 'hud', label: 'Caméra télé', hint: 'La caméra de retransmission pendant les neutralisations, ou toute la course', opts: ['Non', 'Neutralisations', 'Toujours'] },
   { key: 'irep', g: 'hud', label: 'Ralenti sous neutralisation', hint: 'Après un accident, la neutralisation propose de le revoir au ralenti (T ou bouton Vue) ; la course attend', opts: ['Non', 'Proposé', 'Automatique'] },
   { key: 'cb', g: 'acc', label: 'Mode daltonien', hint: 'Couleurs des drapeaux, jauges et indicateurs adaptées', opts: ['Non', 'Rouge-vert', 'Bleu-jaune'] },

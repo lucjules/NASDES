@@ -89,7 +89,7 @@ const SET_REGROUP = {
   drive: ['pitmode', 'pitgame', 'assist', 'esp', 'hint', 'gearbox', 'clutch', 'autogas', 'cam', 'mirror'],
   gfx: ['quality', 'draw', 'fpsCap', 'battery', 'showFps', 'sfx', 'fxBlur', 'fxDof', 'fxVig', 'fxGrade', 'fxBloom'],
   snd: ['vol', 'veng', 'vfx', 'vmus', 'vvoice', 'vrate', 'racemusic', 'station', 'radio', 'chat', 'cast', 'music'],
-  hud: ['lang', 'units', 'hud', 'map', 'tower', 'twGap', 'chrono', 'spot', 'delta', 'tyres', 'carmap', 'relative', 'tvintro', 'tvgfx', 'tvcam', 'irep'],
+  hud: ['lang', 'units', 'hud', 'msgs', 'press', 'map', 'tower', 'twGap', 'chrono', 'spot', 'delta', 'tyres', 'carmap', 'relative', 'tvintro', 'tvgfx', 'tvcam', 'irep'],
   acc: ['cb', 'txt', 'motion', 'onehand'],
   ctrl: ['vib']
 };

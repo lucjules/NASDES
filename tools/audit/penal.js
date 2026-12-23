@@ -17,7 +17,7 @@ const skip = arg('skip', '').split(','), detail = process.argv.includes('--detai
 const fails = [], ok = (name, cond, info) => { console.log((cond ? '  OK    ' : '  ÉCHEC ') + name + (info ? ' · ' + info : '')); if (!cond) fails.push(name); };
 (async () => {
   const br = await L.browser();
-  const { ctx, page, errs } = await L.open(br, 'menu=0&fixedres=1&seed=3', { storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { limits: 1 }, meta: { tuto: 1 } }) }, viewport: { width: 480, height: 270 }, timeout: 90000 });
+  const { ctx, page, errs } = await L.open(br, 'menu=0&fixedres=1&seed=3', { storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { limits: 1, msgs: 1 }, meta: { tuto: 1 } }) }, viewport: { width: 480, height: 270 }, timeout: 90000 });
 
   /* ---------- A : courses entre IA ---------- */
   if (!skip.includes('A')) {

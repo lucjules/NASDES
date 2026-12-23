@@ -109,6 +109,15 @@ const Career2 = (() => {
     const rv = r.rivalName || 'ton rival', key = r.rivalClose ? 'rival' : r.out ? 'out' : r.rank === 1 ? 'win' : r.rank <= 3 ? 'podium' : r.rank <= 12 ? 'mid' : 'bad';
     return { key, q: IV[key].q, a: IV[key].a, p: { rv } };
   }
+  /* une interview après cette course ? (réglage « Interviews et conférences ») Grands moments : ta première victoire de la saison ou un duel chaud
+     avec ton rival, et jamais deux fois en quatre manches. Avant : après plus d'une course sur deux, sans pouvoir la passer */
+  function wantsInterview(c, r) {
+    const o = Save.opt.press; if (!o) return false;
+    if (o === 2) return r.rank === 1 || r.out || r.rivalClose || Math.random() < 0.55;
+    const at = c.season * 100 + c.round, last = c.ivAt || 0, big = r.rank === 1 ? c.ivWin !== c.season : r.rivalClose;
+    if (!big || (Math.floor(last / 100) === c.season && at - last < 4)) return false;
+    c.ivAt = at; if (r.rank === 1) c.ivWin = c.season; return true;
+  }
   function answer(c, iv, tone) {
     const fx = { rep: 0, sat: 0, fans: 0, heat: 0, rec: 0 };
     if (tone === 0) { fx.rep = 2; fx.sat = 3; }
@@ -176,7 +185,7 @@ const Career2 = (() => {
     }
     if (c.xp && typeof c.xp === 'object') for (const s of SKILLS) o.xp[s.id] = int(c.xp[s.id], 0, 9999, 0);
     o.fans = int(c.fans, 100, 1e8, 500); o.fansMax = int(c.fansMax, o.fans, 1e8, o.fans); o.heat = num(c.heat, 0, 10, 0); o.reconcile = int(c.reconcile, 0, 9, 0);
-    o.interviews = int(c.interviews, 0, 1e5, 0); o.age = int(c.age, 16, 70, 19); o.retired = c.retired === true; o.ownTr = num(c.ownTr, 0.3, 0.97, 0.55);
+    o.interviews = int(c.interviews, 0, 1e5, 0); o.ivAt = int(c.ivAt, 0, 1e6, 0); o.ivWin = int(c.ivWin, 0, 1e4, 0); o.age = int(c.age, 16, 70, 19); o.retired = c.retired === true; o.ownTr = num(c.ownTr, 0.3, 0.97, 0.55);
     if (Array.isArray(c.inbox)) o.inbox = c.inbox.slice(0, 40).filter((m) => m && typeof m === 'object').map((m) => { const p = {}; if (m.p && typeof m.p === 'object') for (const k of Object.keys(m.p).slice(0, 6)) { const v = m.p[k]; p[k.slice(0, 10)] = typeof v === 'number' ? num(v, -1e9, 1e9, 0) : str(v, 40, ''); } return { s: int(m.s, 1, 999, 1), r: int(m.r, 0, 20, 0), from: str(m.from, 30, ''), subj: str(m.subj, 60, ''), body: str(m.body, 200, ''), p, read: m.read === true }; });
     if (Array.isArray(c.chase)) o.chase = c.chase.slice(0, 8).map((x) => int(x, 0, CFG.race.cars - 1, 0));
     if (Array.isArray(c.sponsorOffers)) o.sponsorOffers = c.sponsorOffers.slice(0, 3).filter((x) => x && CFG.career.contracts.some((k) => k.id === x.id)).map((x) => ({ id: x.id, brand: str(x.brand, 30, 'Sponsor'), target: int(x.target, 0, 999, 1), reward: int(x.reward, 0, 1e7, 0), per: int(x.per, 0, 1e6, 0), col: str(x.col, 9, '#e63946'), risk: int(x.risk, 0, 2, 0) }));
@@ -184,5 +193,5 @@ const Career2 = (() => {
     if (c.contract && o.contract) { o.contract.per = int(c.contract.per, 0, 1e6, 0); o.contract.col = str(c.contract.col, 9, ''); }
   }
   function sanHall(h) { return Array.isArray(h) ? h.slice(0, 12).filter((e) => e && typeof e === 'object').map((e) => ({ name: String(e.name || '').replace(/[<>]/g, '').slice(0, 20), nat: NATS.some((n) => n[0] === e.nat) ? e.nat : 'FR', num: Math.round(clamp(+e.num || 0, 0, 99)), seasons: Math.round(clamp(+e.seasons || 0, 0, 999)), titles: Math.round(clamp(+e.titles || 0, 0, 999)), wins: Math.round(clamp(+e.wins || 0, 0, 1e5)), podiums: Math.round(clamp(+e.podiums || 0, 0, 1e5)), races: Math.round(clamp(+e.races || 0, 0, 1e6)), fans: Math.round(clamp(+e.fans || 0, 0, 1e9)), legacy: Math.round(clamp(+e.legacy || 0, 0, 1e7)), owner: String(e.owner || '').replace(/[<>]/g, '').slice(0, 28) })) : []; }
-  return { defaults, lvl, skillLv, nameOf, applySkills, applyBranches, addFans, merch, gainXp, mail, unread, afterRace, interview, answer, IV, sponsorOffers, pickSponsor, maybeChase, CHASE_N, canFound, found, mateSalary, canRetire, retire, sanitize, sanHall };
+  return { defaults, lvl, skillLv, nameOf, applySkills, applyBranches, addFans, merch, gainXp, mail, unread, afterRace, interview, wantsInterview, answer, IV, sponsorOffers, pickSponsor, maybeChase, CHASE_N, canFound, found, mateSalary, canRetire, retire, sanitize, sanHall };
 })();

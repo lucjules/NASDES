@@ -64,7 +64,7 @@ const Radio = (() => {
     const p = G.player, ov = Line.ovalish(), go = Math.hypot(p.vx, p.vz) > 12 && !p.pit && !p.out && !p.finished;
     const k = go ? sideK(G) : '';
     if (k !== S.k) { S.k = k; S.kT = 0; } else S.kT += dt;
-    if (k && S.kT >= 0.25 && k !== S.said && S.t - (S.sayT[k] || -99) > 3) {
+    if (k && S.kT >= 0.25 && k !== S.said && S.t - (S.sayT[k] || -99) > (Game.profile.opt.msgs ? 3 : 10)) {
       const key = ov ? (k === 'B' ? 'spot3' : k === 'L' ? 'spotIn' : 'spotOut') : k === 'B' ? 'spotB' : k === 'L' ? 'spotL' : 'spotR';
       Chatter.radio(key, null, 3, { ttl: 1.2, still: () => sideK(G) === k, fact: { side: k }, onShow: () => { S.said = k; } }); S.sayT[k] = S.t;          // « dégagé » seulement après un appel vraiment dit
     }

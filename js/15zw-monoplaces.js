@@ -40,6 +40,6 @@ const PARC_FERME = new Set(['gp', 'freg', 'fe', 'kart', 'rx', 'mower', 'monster'
   /* parc fermé : les qualifications et la course se suivent sans passage au garage ; on le dit, et seul l'appui se
      règle encore aux arrêts (comme l'aileron avant) */
   Qualy.parcFerme = function (G) {          // appelé à la fin de la séance (js/15zzy-qualifs.js)
-    if (G.curDisc && PARC_FERME.has(G.curDisc.id)) G.toast(T('Parc fermé : réglages figés jusqu\'à l\'arrivée (seul l\'appui change aux arrêts)'), 3400);
+    if (G.curDisc && PARC_FERME.has(G.curDisc.id)) G.detail(T('Parc fermé : réglages figés jusqu\'à l\'arrivée (seul l\'appui change aux arrêts)'), 3400);
   };
 }
