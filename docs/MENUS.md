@@ -7,7 +7,7 @@ Maquette retenue : « Autour de la voiture ». La refonte avance écran par écr
 | 1 | Accueil, course rapide | fait |
 | 2 | Carrière | fait |
 | 3 | En ligne, réglages | fait |
-| 4 | Garage (Personnaliser) | à faire |
+| 4 | Garage | fait |
 
 ## Ce qui n'allait pas
 
@@ -64,3 +64,13 @@ salon, Salons publics et Deux sur cet écran. À droite, les amis connectés et 
 pour l'y remettre à la fermeture. Depuis Course rapide, les réglages s'ouvraient derrière l'écran, sans qu'on les voie : corrigé.
 
 Bancs : `nav.js`, `en-ligne.js`.
+
+## Lot 4 : le garage
+
+L'ancien écran Personnaliser empilait dix-sept cartes sur deux colonnes, qui cachaient la moitié de la voiture. Il a maintenant sept onglets :
+Couleurs, Numéro, Autocollants, Pièces, Pilote, Mes livrées, Collection. La voiture reste entière à droite (en haut sur téléphone).
+
+Chaque carte dit dans `data-gs` où elle se montre ; `Garage.tabs()` (`js/15zzj-garage.js`) cache les autres. Une nouvelle carte doit
+porter ce `data-gs` : le banc `garage.js` échoue si une carte n'est dans aucun onglet. L'onglet Pilote s'approche du casque.
+
+La barre des menus reste en bas, sauf sur téléphone, depuis un salon en ligne et après une course.

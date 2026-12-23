@@ -382,6 +382,7 @@ Object.assign(I18N.en, {
   'GG': 'GG', 'Prêt !': 'Ready!', 'Attendez-moi': 'Wait for me', 'Bonne course': 'Good race', 'Revanche ?': 'Rematch?', 'Salut !': 'Hi!',
   'connexion excellente': 'excellent connection', 'connexion bonne': 'good connection', 'connexion moyenne': 'average connection', 'connexion faible': 'weak connection',
   '{n} a rejoint le salon': '{n} joined the room', '{n} a quitté le salon': '{n} left the room',
+  'À débloquer : {l}': 'To unlock: {l}', 'Couleurs': 'Colours', 'Autocollants': 'Stickers', 'Pièces': 'Parts', 'Mes livrées': 'My liveries', 'Collection': 'Collection', 'Pilote': 'Driver', 'Numéro': 'Number',
   'Jouer maintenant': 'Play now', 'On te trouve une course qui part bientôt': 'We find you a race that starts soon', 'Créer un salon': 'Create a room', 'Tu choisis la course, tes amis te rejoignent': 'You pick the race, your friends join', 'Salons publics': 'Public rooms', 'Des courses ouvertes à tous': 'Races open to everyone', 'Deux sur cet écran': 'Two on this screen', 'Deux manettes, ou clavier et manette': 'Two gamepads, or keyboard and gamepad',
   'Tu es dans le salon {c}': 'You are in room {c}', 'Y retourner': 'Go back',
   'PARTIE RAPIDE': 'QUICK MATCH', 'Un seul bouton : on te trouve une course qui part bientôt': 'One button: we find you a race starting soon',

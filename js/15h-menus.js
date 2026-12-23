@@ -123,6 +123,7 @@ Object.assign(Game, {
   },
   menuGo(id) {
     if (this.settingsOpen) { if (id === 'tSettings') return; this.closeSettings(); if (id === this.barAt[1]) return; }          // l'écran d'où l'on vient est resté dessous
+    if (Garage.on(this)) { if (id === 'tGar') return; this.closePanel(); if (id === this.barAt[1]) return; }
     const quick = this.quickOpen, hub = this.hubOpen, multi = this.m2Open;
     if (id === 'tSettings') { this.showSettings(); return; }
     if (id === 'tGar') { if (quick) this.quickAct('paint'); else if (hub) this.hubAct('paint'); else if (multi) { this.hideM2(); this.openPanel('paint', () => this.showM2('multi')); } else this.openPanel('paint'); return; }

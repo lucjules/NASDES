@@ -1360,8 +1360,7 @@ body.replay #tvg,body.replay #tvPit,body.replay #tvFlag{display:none!important}
 /* R11 · garage 3D : le panneau Personnaliser à gauche, ta voiture dans le box à droite (en haut sur téléphone) */
 body.garage3d #title,body.garage3d #quick,body.garage3d #careers,body.garage3d #hub,body.garage3d #garage,body.garage3d #hud,body.garage3d #touch,body.garage3d #tBar,body.garage3d #relative,body.garage3d #standings{visibility:hidden}
 body.garage3d #panel{background:linear-gradient(90deg,rgba(7,11,22,.94) 0,rgba(7,11,22,.75) 34%,rgba(7,11,22,0) 52%);justify-content:flex-start;cursor:grab}
-body.garage3d #panel .box{width:min(460px,46vw);cursor:auto}
-@media (max-aspect-ratio:6/5){body.garage3d #panel{background:linear-gradient(180deg,rgba(7,11,22,0) 0,rgba(7,11,22,0) 30%,rgba(7,11,22,.94) 42%);align-items:flex-end;justify-content:center}body.garage3d #panel .box{width:100%;max-height:62%}}
+@media (max-aspect-ratio:6/5){body.garage3d #panel{background:linear-gradient(180deg,rgba(7,11,22,0) 0,rgba(7,11,22,0) 30%,rgba(7,11,22,.94) 42%);justify-content:flex-end}}
 .pcard.g3 .chips{display:flex;gap:6px;flex-wrap:wrap}.pcard.g3 .chip{min-width:40px;text-align:center}
 .pcard.coll .collbar{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin:2px 0 8px}.pcard.coll .collbar i{display:block;height:100%;background:#2fbf71}
 .pcard.coll .collrow{display:grid;grid-template-columns:1fr auto;gap:0 8px;font-size:12px;line-height:18px;padding:3px 0;border-top:1px solid rgba(255,255,255,.06)}
@@ -1872,3 +1871,27 @@ body.dev-kb #m2[data-scr=multi]>.scr,body.dev-pad #m2[data-scr=multi]>.scr{paddi
   #settings #mbar{display:none}#m2.on~#navHints{display:none}
   #m2[data-scr=multi] .m2body{flex-direction:column;align-items:stretch}.m2side,#m2 .hmenu{width:100%}
 }
+
+/* ---------- refonte des menus, lot 4 : le garage. Sept onglets, une colonne de réglages à gauche, la voiture à droite ---------- */
+#pnTabs{display:none}.pcard[hidden]{display:none}
+body.garage3d #panel{--gx:clamp(16px,4vw,56px);flex-direction:column;align-items:stretch;padding:0}
+body.garage3d #panel .box{flex:1 1 auto;min-height:0;max-height:none;width:min(560px,42vw)!important;box-sizing:border-box;margin:0;border:0;background:none;cursor:auto;padding:max(clamp(14px,3.4vmin,36px),env(safe-area-inset-top)) 0 clamp(10px,2vmin,20px) max(var(--gx),env(safe-area-inset-left))}
+body.garage3d #pnSub{display:none}
+body.garage3d #panel .gh{flex-direction:row-reverse;justify-content:flex-end;align-items:center;gap:16px}body.garage3d #pnBack{margin:0;background:var(--surf);color:var(--ink);border:1px solid var(--line)}
+body.garage3d .pcard>.chips+.chips,body.garage3d .pcard>.swatches+.chips,body.garage3d .pcard>.chips+.swatches{margin-top:8px}
+body.garage3d #pnTabs{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0;flex:none}
+body.garage3d #pnTabs .qtab{padding:8px 12px;background:rgba(11,16,32,.93)}body.garage3d #pnTabs .qtab.on{background:var(--y)}
+body.garage3d #panel .cols{display:block;overflow:auto;flex:1 1 auto;min-height:0;touch-action:pan-y;scrollbar-width:thin}
+body.garage3d #pnL,body.garage3d #pnR{overflow:visible}
+body.garage3d .pcard{background:rgba(11,16,32,.93);padding:12px 16px}
+body.garage3d .pcard h3{font-size:14px}
+body.garage3d .swatches .sw{width:32px;height:32px;margin:0 6px 6px 0}
+body.garage3d .pcard.g3{position:fixed;right:max(var(--gx),env(safe-area-inset-right));top:max(clamp(14px,3.4vmin,36px),env(safe-area-inset-top));margin:0;padding:0;background:none}
+body.dev-kb.garage3d #panel .box,body.dev-pad.garage3d #panel .box{padding-bottom:46px}
+#panel:has(#mbar).on~#navHints{bottom:calc(clamp(50px,10vmin,88px) + 8px + env(safe-area-inset-bottom))}
+@media (max-height:520px) and (orientation:landscape){#panel #mbar{display:none}#panel.on~#navHints{display:none}body.garage3d #pnTabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:6px 0}body.garage3d #panel .box{padding-bottom:8px}}
+@media (max-aspect-ratio:6/5){
+  body.garage3d #panel .box{flex:0 0 auto;width:100%!important;height:58%;padding:12px 16px}
+  body.garage3d #pnTabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}body.garage3d #pnTabs .qtab{flex:none}
+}
+@media (max-width:620px){#panel #mbar{display:none}#panel.on~#navHints{display:none}}
