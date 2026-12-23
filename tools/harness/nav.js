@@ -162,10 +162,19 @@ async function partA(br) {
     await until(p2, () => { const l = document.getElementById('raceLoad'); return !l || !l.classList.contains('on'); });          // attendre la fin de l'écran de chargement : Q / E y sont ignorés (en Ultra bas le QG répond plus tôt)
     const tabs = await p2.evaluate(() => [...document.querySelectorAll('#hubTabs [data-ht]')].map((e) => e.dataset.ht));
     if (tabs.length !== 8) fail('QG : ' + tabs.length + ' onglets (attendu 8)');
+    /* écran principal : ses six boutons et « Préparer » s'atteignent aux flèches et ouvrent leur page ; Échap y revient */
+    const home = [];
+    for (const id of ['car', 'cal', 'team', 'stand', 'msgs', 'pilot', 'next']) {
+      if (!(await reach(p2, (id === 'next' ? '#hubCard' : '.hmenu') + ' [data-ht="' + id + '"]', k2))) { fail('carrière : bouton ' + id + ' jamais atteint'); continue; }
+      await k2('Enter'); const o1 = await until(p2, new Function('return Game.hubTab === "' + id + '"')); await k2('Escape'); const o2 = await until(p2, () => Game.hubOpen && Game.hubTab === 'home');
+      if (!o1 || !o2) fail('carrière : ' + id + (o1 ? ' : Échap ne revient pas à l\'écran principal' : ' ne s\'ouvre pas')); else home.push(id);
+      await p2.waitForTimeout(120);
+    }
+    say('  carrière : boutons ouverts puis refermés : ' + home.join(' · '));
     const seen = [];
     for (let i = 0; i < tabs.length; i++) { const r = await p2.evaluate(() => ({ t: Game.hubTab, n: document.querySelector('#hubTabs .qtab.on').textContent.trim(), h: document.getElementById('hubBody').textContent.length })); seen.push(r.n + (r.h > 20 ? '' : ' (vide)')); if (r.h <= 20) fail('QG : onglet ' + r.t + ' vide'); await k2('KeyE'); await p2.waitForTimeout(220); }
     const back = await p2.evaluate(() => Game.hubTab);
-    if (back !== tabs[0]) fail('QG : E × 8 ne revient pas au premier onglet (' + back + ')');
+    if (back !== 'home') fail('QG : E × 8 ne finit pas sur l\'écran principal (' + back + ')');
     await k2('KeyQ'); await p2.waitForTimeout(200);
     if ((await p2.evaluate(() => Game.hubTab)) !== tabs[tabs.length - 1]) fail('QG : Q ne recule pas d\'un onglet');
     /* sous-onglets du Contrat : choisis aux flèches */
@@ -175,7 +184,7 @@ async function partA(br) {
     for (const sb of subs) { if (await reach(p2, '[data-hs="' + sb + '"]', k2)) { await k2('Enter'); await p2.waitForTimeout(200); if (await p2.evaluate((sb) => document.querySelector('[data-hs="' + sb + '"]').classList.contains('on'), sb)) subOk++; } }
     if (subOk !== subs.length) fail('QG : sous-onglets du Contrat ' + subOk + ' / ' + subs.length);
     say('  QG : ' + seen.join(' → ') + ' (E), Q recule · Contrat : ' + subOk + ' / ' + subs.length + ' sous-onglets aux flèches');
-    await k2('Escape'); const bk = await until(p2, () => Game.titleOpen || Game.careersOpen);
+    await k2('Escape'); await until(p2, () => Game.hubTab === 'home'); await k2('Escape'); const bk = await until(p2, () => Game.titleOpen || Game.careersOpen);
     if (!bk) fail('QG : Échap ne quitte pas le QG');
   }
   if (o.errs.length) fail('erreurs de page (QG) : ' + o.errs.slice(0, 3).join(' ; '));
@@ -211,7 +220,7 @@ async function partB(br) {
     const t0 = await page.evaluate(() => Game.hubTab); await btn(5); const t1 = await page.evaluate(() => Game.hubTab); await btn(5); const t2 = await page.evaluate(() => Game.hubTab); await btn(4); const t3 = await page.evaluate(() => Game.hubTab);
     if (t1 === t0 || t2 === t1 || t3 !== t1) fail('manette : RB / LB ' + [t0, t1, t2, t3].join(' → '));
     say('  QG : RB ' + t0 + ' → ' + t1 + ' → ' + t2 + ', LB → ' + t3);
-    await btn(1); const out = await until(page, () => Game.titleOpen || Game.careersOpen); if (!out) fail('manette : B ne quitte pas le QG');
+    await btn(1); await until(page, () => Game.hubTab === 'home'); await btn(1); const out = await until(page, () => Game.titleOpen || Game.careersOpen); if (!out) fail('manette : B ne quitte pas le QG');
   }
   if (errs.length) fail('erreurs de page : ' + errs.slice(0, 3).join(' ; '));
   await ctx.close();

@@ -99,7 +99,7 @@ const PAGE_FNS = () => {
   window.__wk = {
     career(cat, seed, round) {
       const G = NASDES.Game, c = Career.start(1, seed, { cat, skill: 50, seasonLen: 0, raceLen: 0 }); c.round = round || 0;
-      G.root.career = c; G.linkCareer(); G.hubTab = 'next'; G.enterHub();          // onglet « Prochaine course » : les boutons du week-end (le QG s'ouvre sinon sur le bureau en 3D)
+      G.root.career = c; G.linkCareer(); G.hubTab = 'next'; G.enterHub();          // onglet « Prochaine course » : les boutons du week-end (le QG s'ouvre sinon sur son écran principal)
       G.playerCtrl = window.__wk.auto; G.player.ctrl = window.__wk.auto;
       return G.career;
     },

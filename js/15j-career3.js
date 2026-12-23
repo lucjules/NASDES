@@ -6,7 +6,8 @@
    ===================================================================== */
 /* R7 : QG façon jeu de course récent : prochain week-end, calendrier, développement, contrat et reconnaissance, messages,
    classements, statistiques ; LB / RB (Q / E) passent d'un onglet à l'autre (15zzg-nav.js) */
-const HUB_TABS = [['next', 'Prochain week-end'], ['cal', 'Calendrier'], ['car', 'Développement'], ['team', 'Contrat'], ['msgs', 'Messages'], ['stand', 'Classements'], ['pilot', 'Statistiques']];
+/* 'home' : ta voiture dans son garage, un bouton par page, la prochaine course en bas (docs/MENUS.md) */
+const HUB_TABS = [['home', 'QG'], ['next', 'Week-end'], ['car', 'Voiture'], ['cal', 'Calendrier'], ['team', 'Contrat'], ['stand', 'Classement'], ['msgs', 'Messages'], ['pilot', 'Pilote']];
 const HUB_SUB = {          // R7 : la liste complète ici (avant : remplacée par 15k-careerlife.js puis 15v-career4.js)
   car: [['car', 'Voiture'], ['mgmt', 'Recherche et développement'], ['tech', 'Technique']],
   team: [['contract', 'Contrat et reconnaissance'], ['team', 'Écurie'], ['xcat', 'Autres catégories'], ['par', 'Série parallèle'], ['sponsor', 'Sponsor']],
@@ -17,7 +18,7 @@ const HUB_SUB = {          // R7 : la liste complète ici (avant : remplacée pa
 const CAREER_RULES = [['full', 'Réalistes', 'Qualifications, voiture de sécurité, manches, stands pilotés, pénalités et pannes.'], ['simple', 'Simplifiées', 'Ni qualifications, ni drapeau jaune, ni manches ; stands pilotés (arrêt dans la boîte automatique) ; ni pénalités, ni pannes.'], ['custom', 'Sur mesure', 'Chaque règle à la carte.']];
 
 Object.assign(Game, {
-  hubTab: 'next', hubSubTab: {}, nc: null, practice: false,
+  hubTab: 'home', hubSubTab: {}, nc: null, practice: false,
   /* prix d'une amélioration : à l'échelle de la catégorie en carrière */
   upPrice(cat, lvl) { return Math.round(upgradePrice(cat, lvl) * (this.mode === 'career' && this.career ? ecoOf(this.career) : 1) / 50) * 50; },
 
@@ -65,7 +66,7 @@ Object.assign(Game, {
     this.root.career = c; this.linkCareer();
     const dd = this.ncDriver || Career2.defaults().driver; this.career.driver = JSON.parse(JSON.stringify(dd)); this.root.meta.paint.num = dd.num; this.applyPaint && this.applyPaint(); this._ncDrawn = false; this.ncDriver = null; this.nc = null;
     Career2.sponsorOffers(this.career); if (bs) Career2.mail(this.career, this.career.boss.name, 'Bienvenue chez toi', 'Ton écurie est née. Dans l\'onglet Écurie : recrute ton coéquipier, signe un partenaire et règle le budget avant la première course.'); else Career2.mail(this.career, 'Écurie', 'Bienvenue', 'Bienvenue dans l\'équipe. Choisis ton sponsor de saison dans ÉCURIE, et bonne chance pour ta première course !');
-    this.setMode('career'); this.persist(); this.hideNewc(); this.hubTab = 'next'; this.enterHub();
+    this.setMode('career'); this.persist(); this.hideNewc(); this.hubTab = 'home'; this.enterHub();
   },
 
   /* ---------- QG en onglets ---------- */
@@ -74,12 +75,16 @@ Object.assign(Game, {
     $('hubTitle').innerHTML = '<span style="color:' + dv.col + '">' + escH(T(dv.name)) + '</span> <span class="hcat">' + catLogo(k.id, 'sm') + escH(T(k.name)) + '</span>';
     $('hubSub').textContent = T('Saison {s} · manche {a}/{b} · niveau {l}', { s: cr.season, a: Math.min(cr.round + 1, Career.races(cr)), b: Career.races(cr), l: cr.skill }) + (cr.sid > 1 ? ' · ' + T('{n}e saison ici', { n: cr.sid }) : '');
     $('hubMoney').innerHTML = fmtMoney(cr.money) + (cr.debt ? '<small class="neg">' + T('dette {m}', { m: fmtMoney(cr.debt) }) + '</small>' : '');
-    const n = Career2.unread(cr);
-    $('hubTabs').innerHTML = HUB_TABS.map(([id, t]) => '<div class="qtab' + (id === this.hubTab ? ' on' : '') + '" data-ht="' + id + '" role="tab">' + T(id === 'team' && Patron.on(cr) ? 'Écurie' : t) + (id === 'msgs' && n ? ' <i class="nbadge">' + n + '</i>' : '') + '</div>').join('');
+    const n = Career2.unread(cr), home = !cr.storyKey && !cr.mgr;
+    if (!home && this.hubTab === 'home') this.hubTab = 'next';
+    $('hub').classList.toggle('home', this.hubTab === 'home');
+    $('hubTabs').innerHTML = HUB_TABS.filter(([id]) => home || id !== 'home').map(([id, t]) => '<div class="qtab' + (id === this.hubTab ? ' on' : '') + '" data-ht="' + id + '" role="tab">' + T(id === 'team' && Patron.on(cr) ? 'Écurie' : t) + (id === 'msgs' && n ? ' <i class="nbadge">' + n + '</i>' : '') + '</div>').join('');
     $('hubGo').firstChild.textContent = T(cr.round === 0 && !(cr.wk && cr.wk.done.length) ? 'LANCER LA SAISON' : Weekend.on(cr) ? Weekend.goLabel(cr) : 'COURSE') + ' ';          // R4 : course sprint, course ou duels
     const tab = this.hubTab;
     this.panelHome();
-    if (tab === 'next') $('hubBody').innerHTML = this.hubNextHtml();
+    $('hubCard').innerHTML = tab === 'home' ? this.hubCardHtml() : '';
+    if (tab === 'home') $('hubBody').innerHTML = this.hubHomeHtml();
+    else if (tab === 'next') $('hubBody').innerHTML = this.hubNextHtml();
     else if (tab === 'cal') $('hubBody').innerHTML = this.hubCalHtml();
     else {
       const subs = tab === 'team' && Patron.on(cr) ? [['contract', 'Ton écurie'], ['team', 'Les écuries'], ['par', 'Série parallèle'], ['sponsor', 'Sponsor']] : HUB_SUB[tab], cur = subs.some((x) => x[0] === this.hubSubTab[tab]) ? this.hubSubTab[tab] : subs[0][0];
@@ -91,6 +96,35 @@ Object.assign(Game, {
       else if (cur === 'table') $('hubPanel').innerHTML = '<div class="hubstand">' + this.standRows(Career.standings(cr), cr, dv) + '<div class="note">' + T('▲ Montée : {a} · ▼ Descente : {b}', { a: dv.promote ? T('{n} premiers', { n: dv.promote }) : T('aucune (division reine)'), b: dv.relegate ? T('{n} derniers', { n: dv.relegate }) : T('aucune') }) + '</div></div>';
       else { const box = $('panel').querySelector('.box'); $('hubPanel').appendChild(box); box.classList.add('inline'); this.panelKind = cur; this.renderPanel(); if (cur === 'inbox') this.syncInboxBadge(); }
     }
+  },
+  /* retour : d'une page à l'écran principal de la carrière, puis à l'accueil */
+  hubBack() { const cr = this.career; if (this.hubTab !== 'home' && !cr.storyKey && !cr.mgr) { this.hubGo('home'); return; } this.hideHub(); this.showTitle(); },
+  overHub() { return this.panelOpen || this.storyOpen || this.setupOpen || this.settingsOpen || this.calibOpen; },          // un écran ouvert par-dessus la carrière
+  hubGo(tab) { this.hubTab = tab; this.renderHub(); $('hubBody').scrollTop = 0; },
+  /* écran principal : un bouton par page, avec ce qu'il y a à y voir */
+  hubHomeHtml() {
+    const cr = this.career, own = Patron.on(cr), n = Career2.unread(cr), left = cr.contractLeft | 0, due = Career4.pressDue(cr);
+    const up = ['engine', 'tires', 'body', 'crew'].filter((k) => cr.up[k] < CFG.eco.maxLevel && this.upPrice(k, cr.up[k]) <= cr.money).length;
+    const S = Recit.on(cr) ? HIST_SEASONS[Recit.sync(cr).stage] : null;
+    const L = [
+      ['car', 'Voiture', up ? T(up > 1 ? '{n} améliorations à ta portée' : '{n} amélioration à ta portée', { n: up }) : T('Réglages et développement')],
+      ['cal', 'Calendrier', T('Manche {a}/{b}', { a: Math.min(cr.round + 1, Career.races(cr)), b: Career.races(cr) })],
+      ['team', own ? 'Écurie' : 'Contrat', own ? this.bossTodo(cr)[0] || cr.boss.name : left > 0 ? T(left > 1 ? '{n} saisons restantes' : '{n} saison restante', { n: left }) : T('à renouveler en fin de saison')],
+      ['stand', 'Classement', cr.round > 0 ? T('{r} au championnat', { r: ord(Career.rankOf(cr, 0)) }) : T('La saison commence')],
+      ['msgs', 'Messages', n ? T(n > 1 ? '{n} non lus' : '{n} non lu', { n }) : T('Rien de nouveau')],
+      ['pilot', 'Pilote', S ? T(S.t) : T('Forme, objectifs, trophées')]
+    ];
+    return '<div class="hmenu">' + L.map(([id, t, sub]) => '<div class="hbtn" data-ht="' + id + '" role="button"><b>' + T(t) + (id === 'msgs' && n ? ' <i class="nbadge">' + n + '</i>' : '') + '</b><span>' + escH(sub) + '</span></div>').join('') + '</div>' +
+      (due ? '<div class="hpress" data-hx="press" role="button"><b>' + T('Conférence de presse') + '</b><span>' + T('Les journalistes t\'attendent') + '</span></div>' : '');
+  },
+  /* écran principal : la prochaine course, à côté des boutons du bas */
+  hubCardHtml() {
+    const cr = this.career, v = this.venue || Career.venue(cr), wk = Weekend.on(cr), w = wk ? Weekend.state(cr) : null, P = wk ? Weekend.prog(cr) : [], nx = wk ? Weekend.nextIdx(cr) : -1;
+    const fp = P.find((s) => s.i === nx && s.k === 'fp'), rain = v.weather && v.weather.rainP >= 0.1, dc = Pilote.on(cr) && !Patron.on(cr) ? Pilote.dcOf(cr) : null;
+    const line = [T('{n} tours', { n: v.laps })].concat(rain ? T('pluie possible {n} %', { n: Math.round(v.weather.rainP * 100) }) : [], dc && dc.goal ? T('Objectif : {g}', { g: Pilote.goalText(dc.goal) }) : []);
+    const steps = P.map((s) => '<span class="' + (w.done.includes(s.i) ? 'done' : s.i === nx ? 'cur' : '') + '">' + (w.done.includes(s.i) ? '✓ ' : '') + escH(Weekend.name(s)) + '</span>').join('');
+    return trackSvg(v.track, 'trk') + '<div class="hnx"><b>' + escH(v.name) + '</b><span>' + escH(line.join(' · ')) + '</span>' + (steps ? '<div class="hsteps">' + steps + '</div>' : '') + '</div>' +
+      '<div class="btn alt" data-ht="next" role="button">' + T('Préparer') + '</div>' + (fp || !wk ? '<div class="btn alt" data-hx="' + (fp ? 'wkfp:' + fp.i : 'practice') + '" role="button">' + T('Essais') + '</div>' : '');
   },
   /* le contenu des anciens panneaux peut s'afficher dans un onglet du QG ; on le remet à sa place avant d'ouvrir un vrai panneau */
   panelHome() { const box = document.querySelector('.box.inline'); if (box) { box.classList.remove('inline'); $('panel').appendChild(box); } },

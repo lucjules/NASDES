@@ -5,7 +5,7 @@ Maquette retenue : « Autour de la voiture ». La refonte avance écran par écr
 | Lot | Écrans | État |
 |---|---|---|
 | 1 | Accueil, course rapide | fait |
-| 2 | Carrière | à faire |
+| 2 | Carrière | fait |
 | 3 | En ligne, garage, réglages | à faire |
 
 ## Ce qui n'allait pas
@@ -13,6 +13,7 @@ Maquette retenue : « Autour de la voiture ». La refonte avance écran par écr
 - Contre-la-montre, défis et championnat étaient à deux endroits : « Jouer seul » et les onglets de Course rapide.
 - Une course rapide demandait trois étapes, avec 20 catégories et tous les circuits affichés d'un coup.
 - L'éditeur de circuits se cachait dans un petit lien en bas de l'accueil.
+- En carrière, le bureau en 3D montrait dix étiquettes qui répétaient les huit onglets affichés au-dessus.
 - Un mécanicien, à genoux devant la voiture, cachait son numéro.
 
 ## Lot 1
@@ -36,3 +37,19 @@ l'écran. Les autres onglets (défi du jour, défis de la semaine, championnat) 
 Au clavier et à la manette, le bouton choisi le reste quand l'écran se redessine : les flèches se tapent plusieurs fois de suite.
 
 Banc : `node tools/harness/nav.js` (barre, flèches, listes, retours).
+
+## Lot 2 : la carrière
+
+**L'écran principal** (`#hub.home`, dans `js/15j-career3.js`) remplace le bureau en 3D : la voiture de la carrière dans son garage et six
+boutons, chacun avec ce qu'il y a à y voir (Voiture, Calendrier, Contrat ou Écurie, Classement, Messages, Pilote). La maquette en avait
+cinq ; Pilote s'ajoute pour garder la forme, les objectifs, l'école et les trophées.
+
+**La prochaine course** est en bas : circuit, tours, pluie, objectif, étapes du week-end, puis Préparer, Essais et COURSE.
+« Préparer » ouvre la page Week-end : réglages, pneus, séances à simuler, niveau et aides.
+
+**Les pages** gardent leurs onglets et tous leurs sous-onglets. Retour, Échap et B ramènent à l'écran principal, puis à l'accueil.
+Q et E (LB et RB) passent d'une page à l'autre, aussi depuis l'écran principal.
+
+**La barre des menus** reste en bas (sur téléphone, seulement sur l'écran principal). Une conférence de presse a son bouton quand elle est prévue.
+
+Banc : `node tools/harness/menu-carriere.js`.
