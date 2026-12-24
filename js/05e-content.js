@@ -76,7 +76,7 @@ CFG.career.venues.push(
 
 /* ---------- silhouettes : Late model, Sprint car, Monoplace, GT ---------- */
 function contentBody(kind, bodyHex, accentHex, lv) {
-  lv = lv || {};
+  lv = lv || {}; const mo = Modeles.build(kind, bodyHex, accentHex, lv); if (mo) return mo;          // un autre modèle de la catégorie (05s-modeles.js)
   const body = rgb(bodyHex), acc = rgb(accentHex), dark = [0.07, 0.08, 0.1], glass = [0.13, 0.19, 0.27], tire = [0.05, 0.05, 0.06], flank = [0.1, 0.1, 0.12], chrome = [0.82, 0.84, 0.88];
   const hub = lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : [0.62, 0.65, 0.7], LITE = [1, 0.95, 0.7], TAIL = [1, 0.15, 0.15];
   const B = new GeoBuilder(), M = new THREE.Matrix4(), S = new THREE.Matrix4();

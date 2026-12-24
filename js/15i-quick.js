@@ -172,7 +172,7 @@ Object.assign(Game, {
     const dId = (CAT[q.cat] || {}).disc, cpt = !q.same && Concept.on(dId), tm = q.tm > 0 && q.tm <= Meta.NT ? q.tm : 0, t0 = tm ? Meta.team(tm - 1) : null, sw = (t) => '<i class="tsw" style="background:' + hex6(t.body) + ';border-color:' + t.c2 + '"></i>';
     return this.qSection(T('Ton écurie'), this.qChips('tm', [[0, T('Aucune')]].concat(TEAMS.map((t, i) => [i + 1, sw(t) + escH(T(t.name))])), tm) +
       (t0 ? '<div class="qseat">' + this.qChips('seat', [[1, T('Voiture n° 1')], [2, T('Voiture n° 2')]], q.seat === 2 ? 2 : 1) + '</div>' : '') +
-      '<div class="qnote">' + (t0 ? T('Tu cours pour {t}, à ses couleurs. Ton coéquipier : {m}.', { t: escH(T(t0.name)), m: escH(this.quickMate(tm - 1, q.seat)) }) + (cpt ? ' ' + Concept.chips(Concept.forTeam(tm - 1, 0), dId) : '') : T('Tu cours pour ton compte, avec ta livrée.')) + '</div>');
+      '<div class="qnote">' + (t0 ? T('Tu cours pour {t}, à ses couleurs. Ton coéquipier : {m}.', { t: escH(T(t0.name)), m: escH(this.quickMate(tm - 1, q.seat)) }) + (this.qModel(q) ? ' ' + T('Voiture : {v}.', { v: escH(Modeles.get(DISC[dId].body, this.qModelAt(q)).name) }) : '') + (cpt ? ' ' + Concept.chips(Concept.forTeam(tm - 1, 0), dId) : '') : T('Tu cours pour ton compte, avec ta livrée.')) + '</div>');
   },
   qAdvanced(q) {
     const W = SETTINGS.find((s) => s.key === 'weather'), DM = SETTINGS.find((s) => s.key === 'dmg'), rules = QUICK_RULES.find((r) => r[0] === q.rules) || QUICK_RULES[0];
@@ -221,9 +221,17 @@ Object.assign(Game, {
   qPick(q) {
     return '<div class="qpick"><div class="qsb" data-q="catm:-1" role="button" aria-label="' + T('Catégorie précédente') + '">' + QARR[0] + '</div>' +
       '<div class="qpn" data-q="view:cat" role="button"><b>' + escH(T(CAT[q.cat].name)) + '</b><small>' + T('Toutes les catégories') + '</small></div>' +
-      '<div class="qsb" data-q="catm:1" role="button" aria-label="' + T('Catégorie suivante') + '">' + QARR[1] + '</div></div>' +
+      '<div class="qsb" data-q="catm:1" role="button" aria-label="' + T('Catégorie suivante') + '">' + QARR[1] + '</div>' + this.qModel(q) + '</div>' +
       '<div class="chip on qclose" data-q="view:" role="button">' + T('Fermer') + '</div>';
   },
+  /* le modèle de voiture, dans les catégories qui en ont plusieurs (05s-modeles.js) : à choisir, sauf si l'on court pour une écurie */
+  qModel(q) {
+    const kind = DISC[CAT[q.cat].disc].body || 'stock', i = this.qModelAt(q); if (Modeles.count(kind) < 2) return '';
+    const m = Modeles.get(kind, i), name = '<span title="' + escH(T(m.desc)) + '">' + escH(m.name) + '</span>'; if (this.qTeamAt(q) >= 0) return '<div class="qmdl">' + name + '</div>';
+    return '<div class="qmdl"><div class="qsb" data-q="mdl:-1" role="button" aria-label="' + T('Voiture précédente') + '">' + QARR[0] + '</div>' + name + '<div class="qsb" data-q="mdl:1" role="button" aria-label="' + T('Voiture suivante') + '">' + QARR[1] + '</div></div>';
+  },
+  qTeamAt(q) { return this.qTab === 'race' && q.tm > 0 && q.tm <= Meta.NT ? q.tm - 1 : -1; },          // l'écurie choisie, −1 sans écurie (contre-la-montre et à deux : toujours sans)
+  qModelAt(q) { const kind = DISC[CAT[q.cat].disc].body || 'stock', t = this.qTeamAt(q); return t >= 0 ? Modeles.ofTeam(kind, t) : Modeles.own(this, kind); },
   /* le panneau de droite : circuit, réglages courants, autres options, départ */
   qSide(q, sub, extra, goTxt, more) {
     const len = TRACKS[q.track].len;
@@ -270,6 +278,7 @@ Object.assign(Game, {
     if (k === 'view') { this.qView = this.qView === v ? '' : v; this._qSeen = ''; this.renderQuick(); return; }
     if (k === 'catm') { const L = CATEGORIES.filter(catFree).sort((x, y) => (x.fun ? 1 : 0) - (y.fun ? 1 : 0)), i = L.findIndex((x) => x.id === q.cat); return this.quickAct('cat:' + L[(i + (+v) + L.length) % L.length].id, el); }
     if (k === 'trkm') { const L = DISC[CAT[q.cat].disc].tracks, i = L.indexOf(q.track); return this.quickAct('track:' + L[(i + (+v) + L.length) % L.length], el); }
+    if (k === 'mdl') { const b = DISC[CAT[q.cat].disc].body || 'stock', n = Modeles.count(b); Modeles.pick(this, b, (Modeles.own(this, b) + (+v) + n) % n); return redraw(); }
     if (k === 'go') { this.quickGo(); return; }
     if (k === 'adv') { this.qAdv = !this.qAdv; this.renderQuick(); if (this.qAdv) this.revealAdv(); return; }
     if (k === 'cat') { if (!catFree(CAT[v])) return; q.cat = v; this.qView = ''; const D = DISC[CAT[v].disc]; if (!D.tracks.includes(q.track)) q.track = D.tracks[0]; return redraw(); }

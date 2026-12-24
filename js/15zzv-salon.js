@@ -22,20 +22,20 @@ const netTracks = (cat) => DISC[CAT[cat].disc].tracks.filter((t) => TRACKS[t] &&
 const NET_AI = [0, 3, 5, 7, 11, 15, 21];
 const NET_ROUNDS = [[1, 'Course seule'], [3, 'Championnat · 3 manches'], [5, 'Championnat · 5 manches']];
 
-/* peinture d'un pilote (couleurs, numéro, motif) : envoyée aux autres, contrôlée à l'arrivée */
+/* peinture d'un pilote (couleurs, numéro, motif, modèle de voiture choisi dans chaque catégorie) : envoyée aux autres, contrôlée à l'arrivée */
 function netPaint(G) {
-  try { const P = G.root.meta.paint, lv = G.playerLivery(), Rl = Garage.rules(G, lv, null, null, false); return { b: Rl.body | 0, a: Rl.acc | 0, num: P.num | 0, lv }; } catch (e) { return null; }
+  try { const P = G.root.meta.paint, lv = G.playerLivery(), Rl = Garage.rules(G, lv, null, null, false); return { b: Rl.body | 0, a: Rl.acc | 0, num: P.num | 0, lv, mdl: Modeles.san(G.root.meta.mdl) }; } catch (e) { return null; }
 }
 function netPaintSan(p) {
   if (!p || typeof p !== 'object') return null;
   const col = (v) => (Number.isInteger(v) && v >= 0 && v <= 0xffffff ? v : null), b = col(p.b), a = col(p.a); if (b == null || a == null) return null;
   const lv = p.lv && typeof p.lv === 'object' ? p.lv : {}, pats = LIVERY.PATTERNS.map((x) => x.id);
-  return { b, a, num: clamp(p.num | 0, 0, 99), lv: { pat: pats.includes(lv.pat) ? lv.pat : pats[0], rim: LIVERY.RIMS.includes(lv.rim) ? lv.rim : null, wing: clamp(lv.wing | 0, 0, LIVERY.WINGS.length - 1), font: clamp(lv.font | 0, 0, LIVERY.FONTS.length - 1), ncol: LIVERY.NUMCOL.includes(lv.ncol) ? lv.ncol : 0xffffff, logo: clamp(lv.logo == null ? -1 : lv.logo | 0, -1, 7) } };
+  return { b, a, num: clamp(p.num | 0, 0, 99), mdl: Modeles.san(p.mdl), lv: { pat: pats.includes(lv.pat) ? lv.pat : pats[0], rim: LIVERY.RIMS.includes(lv.rim) ? lv.rim : null, wing: clamp(lv.wing | 0, 0, LIVERY.WINGS.length - 1), font: clamp(lv.font | 0, 0, LIVERY.FONTS.length - 1), ncol: LIVERY.NUMCOL.includes(lv.ncol) ? lv.ncol : 0xffffff, logo: clamp(lv.logo == null ? -1 : lv.logo | 0, -1, 7) } };
 }
 function netApplyPaint(car, p, name) {
   if (name) { car.name = String(name).slice(0, 20); car.tag = car.name.replace(/\s+/g, '').slice(0, 3).toUpperCase() || 'ONL'; }
   if (!p) return;
-  try { car.color = p.b; car.accent = p.a; car.num = p.num; car.fxPal = null; car._paintSig = null; rebuildCar(car, car.kind || 'stock', p.lv); } catch (e) { console.warn('[en ligne] peinture', e); }
+  try { car.color = p.b; car.accent = p.a; car.num = p.num; car.fxPal = null; car._paintSig = null; rebuildCar(car, car.kind || 'stock', Object.assign({}, p.lv, { mdl: (p.mdl || {})[car.kind || 'stock'] | 0 })); } catch (e) { console.warn('[en ligne] peinture', e); }
 }
 const netNameSan = (n) => { const s = Online.cleanName(n); return s || T('Pilote'); };
 

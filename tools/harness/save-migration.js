@@ -71,6 +71,8 @@ const diff = (a, b, p, out) => {
     /* audit 8, lot G : écuries renommées (meta.teams), écurie et voiture choisies en course rapide (tm, seat), écurie du pilote-patron (boss) :
        neufs, à leur valeur par défaut ; une autre valeur reste une différence */
     if (strip.meta && strip.meta.teams && !Object.keys(strip.meta.teams).length) delete strip.meta.teams;
+    /* refonte, lot 5 : modèle de voiture choisi par catégorie (meta.mdl), neuf, vide au départ */
+    if (strip.meta && strip.meta.mdl && !Object.keys(strip.meta.mdl).length) delete strip.meta.mdl;
     for (const q of [strip.quick && strip.quick.last].concat(((strip.quick && strip.quick.favs) || []).map((f) => f.cfg))) if (q) { if (q.tm === 0) delete q.tm; if (q.seat === 1) delete q.seat; }
     for (const c of (strip.careers || [])) if (c && c.boss === null) delete c.boss;
     /* audit 8, lot A3 : 7 → 11 écuries ; les forces des 7 premières sont gardées telles quelles, les nouvelles partent de leur force de base */

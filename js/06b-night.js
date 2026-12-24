@@ -8,6 +8,7 @@ const Night = (() => {
   /* position des phares (repère de la voiture) selon la silhouette ; les monoplaces et sprint cars n'en ont pas */
   /* lot 8 : phares du stock-car et du camion avancés de 6 % de moins (carrosseries raccourcies, 15zu-ovales.js) ; Legends reconstruite (05g-cats2.js) */
   const LAMPS = { stock: [0.6, 0.5, 2.28], truck: [0.62, 0.95, 2.63], mod: [0.35, 0.65, 1.95], vintage: [0.62, 0.6, 2.53], hyper: [0.6, 0.42, 2.47], late: [0.55, 0.4, 2.29], gt: [0.6, 0.45, 2.33], proto: [0.7, 0.55, 2.33], rx: [0.6, 0.72, 2.04], drift: [0.6, 0.55, 2.24], derby: [0.62, 0.72, 2.55], legends: [0.36, 0.85, 1.7], monster: [0.7, 2.25, 2.36] };
+  const lampAt = (c) => (Modeles.get(c.kind, c.mdl) || {}).lamp || LAMPS[c.kind || 'stock'];          // phares du modèle (05s-modeles.js), sinon de la silhouette
   const PJ = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 }, QX = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
   /* hauteur de la route en (x, z) : relief + virage relevé */
   const surfY = (x, z, hint) => { Track.project(x, z, PJ, hint); return Track.heightAt(PJ.bank || 0, PJ.lat) + (Track.elevAt ? Track.elevAt(PJ.s) : 0); };
@@ -80,7 +81,7 @@ const Night = (() => {
     cones.count = k; cones.instanceMatrix.needsUpdate = true; if (cones.instanceColor) cones.instanceColor.needsUpdate = true;
     if (halos && halos.visible) {          // halos sur les feux avant
       let h = 0; const L = new THREE.Matrix4(), cam = Game.camera;
-      for (const c of cars) { const P = LAMPS[c.kind || 'stock']; if (!P || c.gone || !c.group.visible || h > 2 * nCones - 2) continue; c.pivot.updateMatrixWorld();
+      for (const c of cars) { const P = lampAt(c); if (!P || c.gone || !c.group.visible || h > 2 * nCones - 2) continue; c.pivot.updateMatrixWorld();
         const sz = c === player ? 0.9 : 1.1; for (const sx of [-1, 1]) { L.makeTranslation(sx * P[0], P[1], P[2] + 0.04); m4.multiplyMatrices(c.pivot.matrixWorld, L); m4.scale(s3.set(sz, sz, 1)); halos.setMatrixAt(h, m4); halos.setColorAt(h, CL.set(c.lampCol || 0xfff4d6)); h++; } }
       halos.count = h; halos.instanceMatrix.needsUpdate = true; if (halos.instanceColor) halos.instanceColor.needsUpdate = true; void cam;
     }

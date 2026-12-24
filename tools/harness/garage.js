@@ -55,7 +55,7 @@ async function partA(br) {
       for (const id of ids) { G.panelAct(id); C().forEach((e, i) => { if (e.offsetHeight) seen.add(i); }); if (!C().some((e) => e.offsetHeight)) empty.push(id); const t = document.querySelector('#pnTabs .on').getBoundingClientRect(); if (t.left < 0 || t.right > innerWidth) out.push(id); }
       const n = C().length; G.panelAct(ids[0]); return { tabs: ids.length, n, seen: seen.size, empty, out, bar: document.getElementById('mbar').parentElement.id };
     });
-    if (tb.tabs !== 7 || tb.n !== tb.seen || tb.empty.length || tb.out.length || tb.bar !== 'panel') fail('A' + vp.tag + ' : onglets du garage ' + JSON.stringify(tb));
+    if (tb.tabs !== 8 || tb.n !== tb.seen || tb.empty.length || tb.out.length || tb.bar !== 'panel') fail('A' + vp.tag + ' : onglets du garage ' + JSON.stringify(tb));
     const y0 = await page.evaluate(() => Garage.V.yaw); await tap(page, '[data-pn="g3.turn:1"]'); const y1 = await page.evaluate(() => Garage.V.yaw);
     if (!(Math.abs(y1 - y0 - 0.5) < 0.05)) fail('A' + vp.tag + ' : ⟳ ne tourne pas la voiture (' + y0 + ' → ' + y1 + ')');
     await tap(page, '[data-pn="g3.view:helmet"]'); await page.waitForTimeout(300); await shot(page, 'garage-casque' + vp.tag);
