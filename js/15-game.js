@@ -491,7 +491,7 @@ const Game = {
     if (car === this.player && this.race.state === 'green') { const g = CFG.race.grace[this.profile.opt.assist] || CFG.race.grace[0]; if (this.time - this.race.greenTime < g[0]) amount *= g[1]; }
     const wasOut = car.out, done = hitCar(car, amount, rx, rz, inx, inz);
     Mech.impact(car, ev, done, car.lastZone);
-    const wx = car.x + rx, wz = car.z + rz, spd = ev.vn;
+    const wx = car.x + rx, wz = car.z + rz, spd = ev.vn; Foule.choc(this, car, spd);
     if (done > 0.3) {
       const n = Math.min(14, Math.round(done * 0.5 + (spd > 10 ? 2 : 0)));
       const a = (FX.rand ? FX.rand() : Math.random()) * 6.283;          // lot 7 : direction des débris tirée de la graine (ils restent sur la piste et décident des drapeaux)
@@ -767,7 +767,7 @@ const Game = {
           if (p.t < wait) PitCrew.ready(p.stall, c, 0); else PitCrew.show(p.stall, c, p.t - wait);
           if (p.t >= p.dur && this.laneClear(c)) {
             if (p.sg) { if (c.pen) c.pen.stopped = true; } else this.repair(c);
-            PitCrew.hide(p.stall); p.stage = 'out';
+            PitCrew.leave(p.stall, c); p.stage = 'out';
             if (c === this.player && p.assist) { c.ctrl = this.playerCtrl; c.ai = null; c.hold = false; c.limiter = this.profile.opt.assist >= 1; this.toast(T('C\'est reparti : sors des stands au limiteur'), 1800); }      // stands pilotés : on rend le volant dès la fin du service
           }
         } else if (ss > PT.endS) this.leavePit(c, true);
@@ -779,7 +779,7 @@ const Game = {
         if (ss >= PT.takeS && ss < PT.takeS + 70) this.startPit(c, ss);       // fenêtre de prise en charge : assez tôt pour freiner et traverser la piste
       }
     }
-    PitCrew.flush();
+    PitCrew.step(dt); PitCrew.flush();
   },
   /* ---------- économie : profil, améliorations, dépassements, contrats, règlement de course ---------- */
   /* applique les réglages du joueur : difficulté, dégâts, qualité graphique, son */

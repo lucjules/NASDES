@@ -118,7 +118,7 @@ const Tribunes = (() => {
      ====================================================================================================================== */
   function build(B, BC, S, crowd, parent) {
     const P0 = plan(); api.last = P0; api.def = Track.def; api.dbg = api.debug ? { pos: [], tag: [] } : null; api.anim = null; api.spots = {}; api.runs = []; RES.length = 0;
-    api._crowd = crowd; api._BC = BC;
+    api._crowd = crowd; api._BC = BC; api.hold = []; api.rnd = []; BC.skip = () => false;          // BC.skip : la zone interdite se vérifie une fois par spectateur (sinon une moitié de spectateur manquerait, et les suivants seraient décalés)
     const LV = S.level == null ? 2 : S.level, { N, ds, pt, ptf, lat0, LX, LZ, E } = S, F = lat0, STY = trackStyle(), UP = [0, 1, 0], DN = [0, -1, 0], PAL = Track.def.pal || {};
     EY = new Float32Array(N); EL = new Float32Array(N);
     if (LV < 0 || !P0.zones.length) return;          // Ultra bas : pas de gradins (comme avant)
@@ -136,12 +136,17 @@ const Tribunes = (() => {
     /* pignon : colonnes [devant, derrière, haut, bas devant, bas derrière] dans le plan de l'échantillon i ; dir −1 au début d'une zone, +1 à la fin */
     const cap = (i, cols, dir, col) => { const t = tang(i), h = [t[0] * dir, 0, t[2] * dir]; for (const [la, lb, yt, ya, yb] of cols) B.quad(pt(i, la, ya || 0), pt(i, la, yt), pt(i, lb, yt), pt(i, lb, yb == null ? ya || 0 : yb), col, h); };
     const stairCols = (f0, D, H, n, yB, low) => { const out = []; for (let t = 0; t < n; t++) { const la = f0 - t * D, lb = la - D; out.push([la, lb, (yB || 0) + (t + 1) * H, low ? low(la) : yB || 0, low ? low(lb) : yB || 0]); } return out; };
-    /* spectateurs : un par appel (foule 3D en Hyper, deux aplats torse + tête en Moyen et Haut, personne en Bas) */
+    /* spectateurs : un par appel (foule 3D en Hyper ; aplats en Moyen : torse et tête, en Haut : avec deux bras ; personne en Bas).
+       Ils s'assoient, se lèvent et s'agitent dans js/06d-public.js ; air : tribune sans toit (parapluies sous la pluie) */
+    let air = false;
     const one = (i, f, lat, y, hk, face) => {
-      if (LV >= 3) { const q = ptf(i, f, lat, y); crowd.push(q[0], q[1], q[2], yawAt(i) + (face ? Math.PI : 0), hk); return; }
-      if (LV < 1) return; const tt = face ? aw(i) : tw(i), w = (0.19 + hk * 0.05) / ds, hw = 0.1 / ds, yt = y + 0.44 + hk * 0.06;
+      if (LV < 1) return; const q = ptf(i, f, lat, y); if (GeoBuilder.zone && GeoBuilder.zone(q[0], q[2])) return;
+      if (LV >= 2) api.hold.push(q[0], q[1], q[2], yawAt(i) + (face ? Math.PI : 0), hk, air ? 1 : 0);
+      if (LV >= 3) { crowd.push(q[0], q[1], q[2], yawAt(i) + (face ? Math.PI : 0), hk); return; }
+      api.rnd.push(Foule.alea(hk)); const tt = face ? aw(i) : tw(i), w = (0.19 + hk * 0.05) / ds, hw = 0.1 / ds, yt = y + 0.44 + hk * 0.06;
       BC.quad(ptf(i, f - w, lat, y), ptf(i, f - w, lat, yt), ptf(i, f + w, lat, yt), ptf(i, f + w, lat, y), CROWD[(hk * 977 | 0) % CROWD.length], tt);
       BC.quad(ptf(i, f - hw, lat, yt + 0.03), ptf(i, f - hw, lat, yt + 0.25), ptf(i, f + hw, lat, yt + 0.25), ptf(i, f + hw, lat, yt + 0.03), CROWD_SKIN[(hk * 331 | 0) % 3], tt);
+      if (LV >= 2) for (const s of [-1, 1]) BC.tri(ptf(i, f + s * w * 0.75, lat + 0.03, yt - 0.02), ptf(i, f + s * w * 1.05, lat + 0.03, yt - 0.1), ptf(i, f + s * w * 1.5, lat + 0.06, y + 0.86 + hk * 0.06), CROWD[(hk * 977 | 0) % CROWD.length], tt);          // main levée ; baissée au repos
     };
     /* une rangée : 2 places par échantillon en Hyper (12 % vides), 4 en Haut, 3 en Moyen (16 % vides), comme avant */
     const people = (i, lat, y, salt) => {
@@ -159,7 +164,7 @@ const Tribunes = (() => {
         flat(i, la, lb, y1, c[1]);
         if (o.skip && o.skip(t)) continue;
         if (o.bench && LV >= 2) { flat(i, lb + 0.62, lb + 0.1, y1 + 0.42, c[2]); vert(i, lb + 0.62, y1, y1 + 0.42, sh(c[2], 0.8), 1); }
-        if (o.people !== false) people(i, lb + (o.bench && LV >= 2 ? 0.95 : 0.7), y1 + 0.02, t * 3 + 5);
+        if (o.people !== false) people(i, lb + (o.bench && LV >= 2 ? 0.48 : 0.7), y1 + (o.bench && LV >= 2 ? 0.42 : 0.02), t * 3 + 5);          // assis sur le banc (avant : posés par terre, devant)
       }
     };
     /* toit du lieu (repris de 04c-scenery.js) : 0 auvent incliné · 1 auvent courbe · 2 toit ondulé ; piliers tous les 8 échantillons */
@@ -260,7 +265,7 @@ const Tribunes = (() => {
           B.quad(pt(i, t0, h0), pt(i, t1, h0), pt(i + 1, t1, h1), pt(i + 1, t0, h1), sh(c, 1.05), UP);
           B.quad(pt(i, t1, h0), pt(i, back, 0), pt(i + 1, back, 0), pt(i + 1, t1, h1), sh(c, 0.85), UP);
           if (LV >= 1) { vert(i, F + 1, 0.85, 0.95, FEN, 1); vert(i, F + 1, 0.85, 0.95, FEN, -1); if (j % 2 === 0) boxL(i, 0, F + 1, 0.5, 0.08, 1.0, 0.08, FEN); }
-          if (hm > 0.3) for (const [fl, salt] of [[0.3, 11], [0.62, 13]]) { const lat = F - Dk * fl; people(i, lat, hAt(lat, hm) - (LV >= 3 ? 0.3 : 0.12), salt); }
+          if (hm > 0.3) for (const [fl, salt] of [[0.3, 11], [0.62, 13]]) { const lat = F - Dk * fl; people(i, lat, hAt(lat, hm) - (LV >= 3 ? 0.05 : 0.1), salt); }
           if (LV >= 2 && hm > 0.5 && hash2(i, 95) < 0.25) { const la = F - Dk * (0.2 + 0.5 * hash2(i, 96)), lb = la - 1.3, cb = BLK[(hash2(i, 97) * 5) | 0];
             B.quad(ptf(i, 0.2, la, hAt(la, hm) + 0.03), ptf(i, 0.2, lb, hAt(lb, hm) + 0.03), ptf(i, 0.75, lb, hAt(lb, hm) + 0.03), ptf(i, 0.75, la, hAt(la, hm) + 0.03), cb, UP); }
           if (LV >= 2 && hm > 0.5 && hash2(i, 91) < 0.16) { const la = F - Dk * (0.3 + 0.4 * hash2(i, 93)), y = hAt(la, hm), p = ptf(i, 0.5, la, y), ca = BLK[(hash2(i, 94) * 5) | 0];
@@ -345,7 +350,7 @@ const Tribunes = (() => {
     for (const r of runs) { const z = P0.zones[r.k]; r.nT = z.t; r.type = z.type; r.prevSame = key(zi[(r.i0 - 1 + N) % N]) === key(r.k) && runs.length > 1; r.nextSame = key(zi[(r.i0 + r.n) % N]) === key(r.k) && runs.length > 1;
       if (runs.length === 1 && r.n === N) r.prevSame = r.nextSame = true; }
     for (const r of runs) {
-      const t0 = B.p.length, pr = TY[r.type](r);
+      air = r.type === 'beton' || r.type === 'tubes' || r.type === 'talus'; const t0 = B.p.length, pr = TY[r.type](r);
       rec(B, r.type, t0);
       const sm = (r.i0 + r.n / 2) * ds; api.runs.push({ type: r.type, a: r.i0 * ds, b: (r.i0 + r.n) * ds, sMid: sm, nT: r.nT, lat: (pr.front + pr.back) / 2, top: pr.top, depth: pr.front - pr.back, prof: pr, i0: r.i0, n: r.n, main: P0.zones[r.k].main });
     }
