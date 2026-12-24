@@ -32,8 +32,8 @@ async function partA(br, cats) {
           G.enterHub(); if (cr.summary) { G.hideSeason(); continue; }
           cr.coach.form = kind === 'fort' ? [1, 1, 1] : [0.5, 0.45, 0.55];          // forme du pilote simulé
           const P = Weekend.prog(cr), main = Weekend.mainIdx(P), races0 = cr.totals.races, h0 = Pilote.h2hOf(cr), hs = h0.r[0] + h0.r[1], s0 = cr.season, dev0 = Pilote.dcOf(cr).dev.pts;
-          Weekend.simUpTo(G, main); out.fpDev += Pilote.dcOf(cr).dev.pts - dev0;
-          G.startRace(G.raceSeed()); G.race.state = 'menu'; G.wkSimRace();
+          Weekend.simUpTo(G, main);
+          G.startRace(G.raceSeed()); G.race.state = 'menu'; G.wkSimRace(); out.fpDev += Pilote.dcOf(cr).dev.pts - dev0;          // qualifications et course : une série sans qualifications gagne tout en course
           document.getElementById('results').classList.remove('on');
           const h1 = cr.season === s0 ? Pilote.h2hOf(cr) : null; if (h1 && h1.r[0] + h1.r[1] !== hs + 1 && G.report.career.rank) out.h2hOk = false;
           if (cr.debt) out.debt = cr.debt; if (G.report.career.costTotal) out.spent += G.report.career.costTotal;

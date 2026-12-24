@@ -242,12 +242,12 @@ async function partD(br) {
   const r = await page.evaluate(() => {
     const G = NASDES.Game, W = window.__wk, cr = W.career('gp', 31337, 0), o = {};
     // manche 1 : qualifications simulées, puis parc fermé
-    G.hubAct('wksim:1'); o.parc = cr.wk.parc; G.hubAct('setup'); o.setupBlocked = !G.setupOpen;
+    G.hubAct('wksim:0'); o.parc = cr.wk.parc; G.hubAct('setup'); o.setupBlocked = !G.setupOpen;
     // course jouée (2 tours) avec casse moteur du joueur
     G.beginRace(); W.run(5); G.player.blown = true; G.retirePlayer(); o.blownOut = G.player.out;
     o.nextPen = cr.wk.nextPen[0] || 0; G.enterHub();
     // manche 2 : la pénalité suit, la grille recule de 5 places
-    const w = Weekend.state(cr); o.pen = w.pen[0] || 0; G.hubAct('wksim:1'); const q = cr.wk.res[1], gridPos = G.cars[0].rank; o.q = q; o.grid = gridPos;
+    const w = Weekend.state(cr); o.pen = w.pen[0] || 0; G.hubAct('wksim:0'); const q = cr.wk.res[0], gridPos = G.cars[0].rank; o.q = q; o.grid = gridPos;
     o.n = G.cars.filter((c) => !c.absent).length; o.parc2 = cr.wk.parc; o.saved = Save.sanitize({ career: JSON.parse(JSON.stringify(G.career)) }).career.wk.pen[0] || 0;
     return o;
   });

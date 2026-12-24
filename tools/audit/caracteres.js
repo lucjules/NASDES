@@ -82,7 +82,7 @@ function ram([mode]) {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', cancelable: true })); Classement.tick(G, 1);
     return { msg: msg.filter((m) => /Méfie-toi/.test(m)), tower: document.querySelectorAll('#tower .hm').length, full: document.querySelectorAll('#standings .hmt').length, you: document.querySelectorAll('#standings .hm').length };
   });
-  ok(D.msg.length === 1, 'D. un seul message : ' + D.msg.join(' / ')); ok(D.tower >= 1 && D.full >= 8 && D.you >= 2, 'D. tour ' + D.tower + ' « ! », classement complet ' + D.full + ' caractères, ' + D.you + ' fâchés');
+  ok(D.msg.length === 1, 'D. un seul message : ' + D.msg.join(' / ')); ok(D.tower >= 1 && D.full >= 2 && D.full === D.you, 'D. tour ' + D.tower + ' « ! », classement complet : ' + D.you + ' fâchés, écrits en toutes lettres');
   if (out) { fs.mkdirSync(out, { recursive: true }); await page.screenshot({ path: path.join(out, 'caracteres.png') }); }
   /* carrière */
   const E = await page.evaluate(() => {
