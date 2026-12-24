@@ -468,6 +468,7 @@ const NetRace = {
     /* feu vert : le chrono part de l'heure commune, même pour qui arrive après */
     if (this.released && this.goAt && !this.t0Ok && R.state === 'green') {
       this.t0Ok = true; const late = Math.max(0, R.t - R.goTime); this.shift(G, late);
+      this.lock = { w: this.goAt + R.t - 1, s: G.time };          // le rattrapage repart d'ici : le retard pris pendant les feux est déjà compté (une machine lente le comptait deux fois)
       if (late > 1.5) G.toast(T('La course est partie depuis {s} s : à toi !', { s: Math.round(late) }), 3000);
     }
     for (const c of G.cars) {

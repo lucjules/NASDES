@@ -10,6 +10,7 @@ Mis à jour le 24 décembre 2026.
 | Onglet déjà caché quand l'hôte lance : la piste ne se chargeait pas | les autres attendaient 40 s, puis le joueur partait seulement à son retour (20 s d'écart) |
 | Chrono d'un retardataire compté depuis son arrivée | son temps de course était plus court que celui des autres |
 | Machine restée figée : le temps perdu était oublié | chrono en retard jusqu'à l'arrivée |
+| Anti-triche : l'empreinte d'un joueur très lent partait trop rarement | sous une image par seconde, un joueur honnête était exclu du salon |
 | Menu resté ouvert (peinture, réglages) au lancement | la course partait derrière le menu |
 | Joueur revenu au salon pendant une course | il pouvait encore cliquer sur « Je suis prêt » |
 

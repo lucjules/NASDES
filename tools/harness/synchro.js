@@ -61,13 +61,17 @@ async function lobby(br, port) {
   for (const X of [A, C, D]) await X.ctx.close();
 }
 
-/* relevé, à chaque image, de l'heure du mur au feu vert (corrigée du dépassement : le décompte suit l'horloge). On regarde sans
-   toucher au jeu : remplacer une de ses fonctions serait vu (à raison) comme une triche par le gardien permanent. */
+/* relevé, à chaque image, juste avant le dessin (sans carte graphique, un dessin peut durer plus d'une seconde) : heure du mur au feu vert
+   (corrigée du dépassement : le décompte suit l'horloge), puis plus grand écart entre le chrono et cette heure. On regarde sans toucher aux
+   fonctions du jeu : en remplacer une serait vu (à raison) comme une triche par le gardien permanent. */
 const spy = (X) => X.page.evaluate(() => {
-  const f = () => { const R = Game.race; if (NetRace.live && R && R.state === 'green' && !window._gw) window._gw = Date.now() - Math.max(0, R.t - R.goTime) * 1000; if (!window._gw) requestAnimationFrame(f); else count(); };
-  /* images par seconde depuis le feu vert : en ligne, le jeu rattrape 0,25 s par image au plus ; sous 5 images/s, il ne peut pas suivre le temps réel */
-  const count = () => { let n = 0; const t0 = performance.now(), g = () => { n++; window._fps = 1000 * n / Math.max(1, performance.now() - t0); requestAnimationFrame(g); }; requestAnimationFrame(g); };
-  requestAnimationFrame(f);
+  window._gw = 0; window._gap = 0; window._n = 0; let last = -1;
+  Game.scene.onBeforeRender = () => {
+    const R = Game.race; if (!NetRace.live || R.state !== 'green' || Game.time === last) return; last = Game.time;
+    if (!window._gw) { window._gw = Date.now() - Math.max(0, R.t - R.goTime) * 1000; window._gp = performance.now(); return; }
+    window._n++; window._fps = 1000 * window._n / Math.max(1, performance.now() - window._gp);
+    const e = (Game.time - R.greenTime) - (Date.now() - window._gw) / 1000; if (Math.abs(e) > Math.abs(window._gap)) window._gap = e;
+  };
 });
 async function depart(br) {
   console.log('— B. départ commun : un invité lent (processeur ×4, 6 s de chargement en plus)');
@@ -98,10 +102,10 @@ async function depart(br) {
   const tol = Math.max(120, 1500 / Math.max(1, Math.min(fps[0], fps[1])));          // une image et demie, si la machine est lente
   ok(dB < tol, 'Bob part en même temps que l\'hôte (écart ' + Math.round(dB) + ' ms)');
   ok(dC < Math.max(250, tol), 'Carl, lent, part en même temps que l\'hôte (écart ' + Math.round(dC) + ' ms)');
-  const d = []; for (const X of [A, B, C]) d.push(await X.page.evaluate(() => (Game.time - Game.race.greenTime) - (Date.now() - window._gw) / 1000));
-  const slow = fps.map((x) => x < 5);
-  ok(d.every((x, i) => Math.abs(x) < 0.6 || slow[i]), 'après 15 s, le temps de course suit le temps réel ' + (slow.some(Boolean) ? 'là où la machine permet de juger (5 images/s au moins)' : 'chez tous') + ' (écarts ' + d.map((x) => x.toFixed(2) + ' s').join(', ') + ')');
-  if (slow.some(Boolean)) console.log('NON JUGÉ : temps réel chez ' + ['Alice', 'Bob', 'Carl'].filter((n, i) => slow[i]).join(', ') + ' (moins de 5 images/s sur cette machine)');
+  const d = []; for (const X of [A, B, C]) d.push(await X.page.evaluate(() => (window._n > 3 ? window._gap : 99)));
+  ok(await A.page.evaluate(() => NetRoom.list.length === 3 && !Game.cars.some((c) => c.dsq)), 'personne n\'est exclu à tort par l\'anti-triche');
+  /* 0,5 s que le jeu garde à rattraper, plus la durée d'une image */
+  ok(d.every((x, i) => Math.abs(x) < Math.max(0.8, 0.5 + 1 / Math.max(0.3, fps[i]))), 'pendant 15 s, le chrono suit le temps réel chez tous, même à moins d\'une image par seconde (plus grands écarts ' + d.map((x) => x.toFixed(2) + ' s').join(', ') + ')');
   console.log('        (images par seconde : ' + fps.map((x) => x.toFixed(1)).join(', ') + ')');
   const errs = [A, B, C].flatMap((X) => X.errs);
   ok(!errs.length, 'aucune erreur dans les pages' + (errs.length ? ' : ' + errs.slice(0, 3).join(' / ') : ''));
