@@ -19,17 +19,18 @@ const Showroom = (() => {
   let clock = null;          // heure imposée (s), pour les bancs de test et les captures
   /* en Auto, le garage se juge lui-même : plus de 36 ms par image (médiane de 8), il descend d'un cran (2 → 1 → 0) ; moins de 20 ms, il en essaie un
      de plus, une seule fois. Il part de 0 (la plus longue à construire est la qualité haute) et le résultat est gardé sur l'appareil. Sans cela, un appareil jamais mesuré (Auto part à « Haut »)
-     gardait des menus lents. Un niveau choisi à la main est respecté */
+     gardait des menus lents. Un niveau choisi à la main est respecté.
+     slow : même le plus bas n'est pas fluide, le décor n'est alors redessiné que 30 fois par seconde et laisse la machine au menu et au réseau */
   const CAPK = 'ovalia.garage';
-  let cap = 0, seen = [], stamp = 0, skipN = 4, top = 2; try { const v = localStorage.getItem(CAPK); if (/^[012]$/.test(v || '')) cap = +v; } catch (e) {}
+  let cap = 0, seen = [], stamp = 0, skipN = 4, top = 2, slow = false, drawn = 0, drawnSig = ''; try { const v = localStorage.getItem(CAPK); if (/^[012]$/.test(v || '')) cap = +v; } catch (e) {}
   const setCap = (n) => { cap = n; skipN = 4; try { localStorage.setItem(CAPK, n); } catch (e) {} };
   const auto = (G) => !(G.profile && G.profile.opt && G.profile.opt.quality);
   const hq = (G) => { const l = G.lookLevel(), k = l >= 2 ? 2 : l >= 1 ? 1 : 0; return auto(G) ? Math.min(k, cap) : k; };
   function pace(G) {
-    const t = performance.now(), d = t - stamp; stamp = t; if (clock != null || !auto(G) || d > 3000) return;
+    const t = performance.now(), d = t - stamp; stamp = t; if (slow || clock != null || !auto(G) || d > 3000) return;
     if (skipN > 0) { skipN--; return; }          // les premières images compilent les matières
     seen.push(d); if (seen.length < 8) return;
-    const m = seen.sort((a, b) => a - b)[4]; seen = []; if (m > 36 && q > 0) { top = q - 1; setCap(top); } else if (m < 20 && q === cap && cap < top) setCap(cap + 1);
+    const m = seen.sort((a, b) => a - b)[4]; seen = []; if (m > 36 && q > 0) { top = q - 1; setCap(top); } else if (m < 20 && q === cap && cap < top) setCap(cap + 1); else if (m >= 20 && !q) slow = true;
   }
   const mat = (c, r, m) => (q ? new THREE.MeshStandardMaterial({ color: c, roughness: r == null ? 0.7 : r, metalness: m || 0 }) : new THREE.MeshLambertMaterial({ color: c }));
   /* reflets : une pièce sombre avec ses rampes de néons (ou la nuit du paddock) */
@@ -188,7 +189,7 @@ const Showroom = (() => {
   function show(G, tag, kind, num, col, acc, lv, logoK) {
     const pn = Garage.on(G), drv = pn && Garage.V.view === 'helmet', of = !pn && kind === 'stock' ? 2 : -1, s = [tag, kind, num, col, acc, drv, of, JSON.stringify(lv)].join('|');
     if (car && s === sig) return;
-    drop(); sig = s; off = of; const old = CarLOD.lv; CarLOD.lv = Math.max(G.lookLevel() >= 4 ? 4 : 3, old); CarLOD.park = drv ? null : { off: of };
+    drop(); sig = s; off = of; const old = CarLOD.lv; CarLOD.lv = q ? Math.max(G.lookLevel() >= 4 ? 4 : 3, old) : 2; CarLOD.park = drv ? null : { off: of };
     try {
       prev = new Car({ num, color: col, accent: acc }); if (logoK != null) prev.logoK = logoK; rebuildCar(prev, kind, lv);
       if (of >= 0) spare(kind, lv, acc);
@@ -254,6 +255,7 @@ const Showroom = (() => {
     const px = !wide ? 0 : qk ? qside(size.x) / 2 : hb ? size.x * 0.075 : 0;          // course rapide : au milieu de la place laissée par le panneau de droite
     cam.setViewOffset(size.x, size.y, px, size.y * (wide ? (hb ? 0.09 : 0.07) : qk ? (document.querySelector('#quick .qmdl') ? 0.27 : 0.235) : hb ? 0 : 0.04), size.x, size.y);          // un peu au-dessus du milieu : la barre et les boutons sont en bas
     cam.updateProjectionMatrix(); }
+    { const t = performance.now(); if (slow && !q && clock == null && sig === drawnSig && t - drawn < 30 && !Garage.on(G)) return true; drawn = t; drawnSig = sig; }          // l'image d'avant reste à l'écran
     const sh = R.shadowMap.enabled, tm = R.toneMapping, ex = R.toneMappingExposure; R.shadowMap.enabled = q === 2; R.toneMapping = q ? THREE.NeutralToneMapping : THREE.NoToneMapping; R.toneMappingExposure = 1;
     R.setRenderTarget(null); R.render(sc, cam); R.shadowMap.enabled = sh; R.toneMapping = tm; R.toneMappingExposure = ex;
     return true;

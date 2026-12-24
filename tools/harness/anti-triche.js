@@ -53,7 +53,7 @@ function judge([secs, ch, seed]) {
     const el = G.time - green; if (el > secs) break;
     if (!armed && el > 0.5) { armed = true; Arbitre.benchArm(G, cars.map((c) => c.idx)); }
     if (!armed) continue;
-    if (ch && !applied && el >= ch.at) {
+    if (ch && ch.car !== -2 && !applied && el >= ch.at) {
       applied = true; if (ch.car < 0) ch.car = (cars.filter((x) => !x.out && !x.gone).sort((a, b) => a.rank - b.rank)[0] || cars[3]).idx;          // en tête : la piste libre devant, la triche sert à plein
       const c = G.cars[ch.car];
       if (ch.k === 'vmax') c.P.vMax *= 1.3;
@@ -72,8 +72,12 @@ function judge([secs, ch, seed]) {
         if (ch.k === 'clock') { rts = T0 + (t - T0) / 1.3; }          // son jeu va 1,3 fois plus vite que le temps réel, son horloge aussi
         else { ts = T0 + (t - T0) / 2; rts = ts; }                    // simulation appelée deux fois : horloge juste, voiture deux fois plus loin
       }
+      /* appareil honnête mais lent, chez tous : figé 4 s, ou à 60 % de l'allure pendant 5 s, puis il rattrape à trois fois l'horloge */
+      if (ch && (ch.k === 'fige' || ch.k === 'lent') && el > 15) {
+        const p = el % 15, z = ch.k === 'fige' ? 4 - p * 2 / 3 : p < 5 ? p * 2 / 3 : 10 / 3 - (p - 5) * 2 / 3; ts = t + Math.max(0, z); rts = ts;
+      }
       let d = 0.04 + 0.03 * rand(); if (rand() < 0.03) d += 0.25 * rand();
-      let rt = rts + d; if (frz) rt = (Math.floor(el / 20) * 20 + green) + 1.5 + d;
+      let rt = rts + d; if (frz && !(ch && ch.car === -2)) rt = (Math.floor(el / 20) * 20 + green) + 1.5 + d;
       const f = (c.out ? 1 : 0) | (c.gone ? 2 : 0) | (c.finished ? 4 : 0) | (c.pit ? 8 : 0) | (c.hold ? 16 : 0);
       Arbitre.feed(ts, { g: c.idx, x: c.x, z: c.z, th: c.th, vx: c.vx, vz: c.vz, w: c.w, f }, rt);
     }
@@ -100,6 +104,11 @@ async function bancs(br) {
         const st = r.log.filter((x) => !String(x.k).startsWith('dsq'));
         ok(!r.dsq.length, ct + ' · ' + ['Arcade', 'Simulation', 'Réaliste'][phys] + (wx ? ' · pluie' : '') + ' : ' + (r.dsq.length ? 'DISQUALIFIÉ À TORT ' + JSON.stringify(r.dsq) : 'personne') + ' [max ' + fx(r.mx) + ']' + (st.length ? ' (fautes isolées : ' + st.map((x) => x.g + ':' + x.k + '@' + x.t).join(' ') + ')' : ''));
       }
+    }
+    for (const ct of ['gt:road', 'gp:mont', 'kart:kart5', 'stock:inter']) for (const [k, name] of [['fige', 'appareil figé 4 s qui rattrape son retard'], ['lent', 'appareil lent qui rattrape son retard']]) {
+      const [cat, track] = ct.split(':'); await X.page.evaluate(setup, [cat, track, 0, 0, 950]);
+      const r = await X.page.evaluate(judge, [75, { k, car: -2, at: 0 }, 55]);
+      ok(!r.dsq.length, ct + ' · ' + name + ' : ' + (r.dsq.length ? 'DISQUALIFIÉ À TORT ' + JSON.stringify(r.dsq) : 'personne') + ' [max ' + fx(r.mx) + ']');
     }
     ok(!X.errs.length, 'aucune erreur de page' + (X.errs.length ? ' : ' + X.errs.slice(0, 2).join(' / ') : ''));
   }
