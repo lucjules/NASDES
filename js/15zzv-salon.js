@@ -51,6 +51,8 @@ const NetRoom = {
     return { cat: k, track: TL.includes(c.track) ? c.track : TL[0], laps: clamp(c.laps | 0, 0, 4), skill: clamp(c.skill | 0, 0, 100), ai: clamp(c.ai | 0, 0, 39), weather: clamp(c.weather | 0, 0, W.opts.length - 1),
       sky: QUICK_SKIES.some((s) => s[0] === c.sky) ? c.sky : 'day', dmg: clamp(c.dmg | 0, 0, DM.opts.length - 1), phys: clamp(c.phys | 0, 0, PHYS_MODES.length - 1), rounds: NET_ROUNDS.some((r) => r[0] === c.rounds) ? c.rounds : 1 };
   },
+  /* une course est lancée (dès le clic de l'hôte, jusqu'à la fin pour tous) : plus personne ne peut se dire prêt */
+  locked() { return this.st === 'race' && !(this.host && NetRace.ended); },
   humans() { return 1 + [...this.peers.values()].filter((P) => P.hi).length; },
   maxAi(c) { return Math.max(0, catMaxField((c || this.cfg).cat) - this.humans()); },
   /* later : on laisse partir les derniers messages (au revoir) avant de couper */
@@ -59,7 +61,7 @@ const NetRoom = {
     const cut = () => { for (const p of ps) { try { p.close('leave'); } catch (e) { /* */ } } if (sig) { try { sig.leave(); } catch (e) { /* */ } } };
     if (later) setTimeout(cut, 250); else cut();
     clearInterval(this._ping); clearInterval(this._cs); clearTimeout(this._sigRe); clearTimeout(this._joinTmo); Lobby.unannounce(); NetClock.reset();
-    Object.assign(this, { on: false, host: false, code: '', self: '', sig: null, hostId: '', hostPeer: null, st: 'idle', cfg: null, champ: null, pub: false, ready: false, list: [], busy: '' });
+    Object.assign(this, { on: false, host: false, code: '', self: '', sig: null, hostId: '', hostPeer: null, st: 'idle', cfg: null, champ: null, pub: false, ready: false, starting: false, list: [], busy: '' });
     this.peers = new Map();
   },
   redraw() { const G = Game; if (G.quickOpen && G.qTab === 'online') G.renderQuick(); },
@@ -122,7 +124,7 @@ const NetRoom = {
       Game.toast(T('{n} rejoint le salon', { n: P.n }), 1800); this.sendRoom(); return;
     }
     if (!P.hi) return;
-    if (m.t === 'rdy') { P.ready = !!m.r; this.sendRoom(); return; }
+    if (m.t === 'rdy') { P.ready = !!m.r && !this.locked(); this.sendRoom(); return; }          // course lancée : refusé, la liste renvoyée remet son bouton à jour
     if (m.t === 'po' && isFinite(m.a)) { P.ping = Math.round(clamp((netNow() - m.a) * 1000, 0, 9999)); return; }
     if (m.t === 'cs' && isFinite(m.a)) { P.p.send({ t: 'cs', a: +m.a, h: netNow() }); return; }          // mesure d'horloge de l'invité
     if (m.t === 'ld') { P.loaded = true; NetRace.checkGo(); return; }
@@ -136,7 +138,7 @@ const NetRoom = {
   },
   roomMsg() {
     const pl = [{ id: this.self, n: netName(), h: 1, r: 1, ping: 0 }].concat([...this.peers.values()].filter((P) => P.hi).map((P) => ({ id: P.id, n: P.n, h: 0, r: P.ready ? 1 : 0, ping: P.ping })));
-    return { t: 'room', code: this.code, pub: this.pub ? 1 : 0, st: this.st, cfg: this.cfg, champ: this.champ ? { tracks: this.champ.tracks, r: this.champ.r, table: champNetTable(this.champ).slice(0, 12) } : null, pl };
+    return { t: 'room', code: this.code, pub: this.pub ? 1 : 0, st: this.st, sl: NetRace.starting ? 1 : 0, cfg: this.cfg, champ: this.champ ? { tracks: this.champ.tracks, r: this.champ.r, table: champNetTable(this.champ).slice(0, 12) } : null, pl };
   },
   sendRoom() {
     if (!this.on || !this.host) return;
@@ -182,7 +184,7 @@ const NetRoom = {
     if (m.t === 'room') {
       clearTimeout(this._joinTmo);
       const first = this.st === 'joining';
-      this.st = m.st === 'race' ? 'race' : 'lobby'; this.cfg = this.cfgSan(m.cfg); this.pub = !!m.pub;
+      this.st = m.st === 'race' ? 'race' : 'lobby'; this.starting = !!m.sl; this.cfg = this.cfgSan(m.cfg); this.pub = !!m.pub;
       this.list = Array.isArray(m.pl) ? m.pl.slice(0, ROOM_MAX).map((x) => ({ id: String(x.id).slice(0, 40), n: netNameSan(x.n), h: x.h ? 1 : 0, r: x.r ? 1 : 0, ping: clamp(x.ping | 0, 0, 9999) })) : [];
       this.champ = m.champ && Array.isArray(m.champ.tracks) ? { tracks: m.champ.tracks.filter((t) => TRACKS[t]).slice(0, 5), r: clamp(m.champ.r | 0, 0, 5), table: Array.isArray(m.champ.table) ? m.champ.table.slice(0, 12).map((x) => ({ n: netNameSan(x.n), p: clamp(x.p | 0, 0, 9999), me: x.k === 'h:' + this.self })) : [] } : null;
       if (first) {
@@ -326,9 +328,10 @@ const Lobby = {
 /* départ commun : chacun charge la piste, puis le fait savoir une fois l'image fluide (« ld ») ; quand tout le monde est prêt (40 s au plus),
    l'hôte fixe l'heure du départ sur SON horloge (« go », un peu dans le futur) ; chacun la convertit avec l'horloge commune et lance le décompte
    à cet instant. Jusqu'au feu vert, le décompte suit l'horloge (pas les images) ; ensuite, la course reste calée sur le temps réel :
-   une machine qui rame fait plusieurs pas par image au lieu de rouler au ralenti. */
+   une machine qui rame fait plusieurs pas par image au lieu de rouler au ralenti. Le chrono de course part de l'heure du départ commun, pas du
+   moment où chacun arrive : un retardataire, ou une machine restée figée, a le même temps de course que les autres (shift). */
 const NetRace = {
-  live: false, released: false, myG: 0, tr: new Map(), hum: {}, sendAcc: 0, loadedSent: false, goT: 0, endSent: false, finSent: new Set(), ended: false, goAt: 0, lock: null,
+  live: false, starting: false, t0Ok: false, released: false, myG: 0, tr: new Map(), hum: {}, sendAcc: 0, loadedSent: false, goT: 0, endSent: false, finSent: new Set(), ended: false, goAt: 0, lock: null,
   loc(g) { return g === this.myG ? 0 : g === 0 ? this.myG : g; },
   glob(L) { return this.loc(L); },          // (l'échange est symétrique)
   /* départ : même graine, mêmes réglages ; host : la grille est calculée ici puis envoyée */
@@ -338,7 +341,7 @@ const NetRace = {
     const H = Object.keys(hum).length, myG = clamp(m.you | 0, 0, 63);
     const q = Save.sanQCfg(Object.assign(Save.QUICK_DEF(), { cat: cfg.cat, track: netTracks(cfg.cat).includes(m.track) ? m.track : cfg.track, laps: cfg.laps, skill: cfg.skill, weather: cfg.weather, sky: cfg.sky, dmg: cfg.dmg, phys: cfg.phys,
       field: clamp(H + cfg.ai, 1, catMaxField(cfg.cat)), rules: 'simple', start: 0, assist: -1, autogas: -1, hint: -1, cu: 0, wear: 0, mstop: 0, tyre: 0, stype: 1, aggr: 0 }));
-    Object.assign(this, { live: true, released: false, myG, tr: new Map(), hum, sendAcc: 0, loadedSent: false, goT: 0, endSent: false, finSent: new Set(), ended: false, waitT: 0, left: null, champRes: null, goAt: 0, lock: null, ldN: 0, ldT0: netNow(), lastPre: 0 });
+    Object.assign(this, { live: true, t0Ok: false, released: false, myG, tr: new Map(), hum, sendAcc: 0, loadedSent: false, goT: 0, endSent: false, finSent: new Set(), ended: false, waitT: 0, left: null, champRes: null, goAt: 0, lock: null, ldN: 0, ldT0: netNow(), lastPre: 0 });
     if (!host) NetClock.burst();          // horloge fraîche juste avant le départ
     R0.st = 'race';
     if (!G._qBak) G._qBak = Save.quick.last;
@@ -372,6 +375,7 @@ const NetRace = {
     for (const c of G.cars) if (c.net) c.ctrl = null;
     if (G.applyPaint) G.applyPaint(); try { if (Look.level >= 0) Look.reapply(G); } catch (e) { /* */ } try { PitPaint.paint(G); } catch (e) { /* */ }
     G.netGrid = grid;
+    if (document.hidden) { NetTick.start(); G.setPause(true); }          // onglet déjà caché au lancement : aucune image ne vient, la minuterie prend le relais et l'IA conduit (avant : tout le monde l'attendait 40 s, puis il partait à son retour)
     if (host) Lobby.announce();
     return grid;
   },
@@ -380,6 +384,8 @@ const NetRace = {
     const R0 = NetRoom; if (!R0.on || !R0.host || this.live) return;
     const ps = [...R0.peers.values()].filter((P) => P.hi && P.p.open).slice(0, ROOM_MAX - 1);
     if (ps.length + 1 > catMaxField(R0.cfg.cat)) { G.toast(T('Trop de pilotes pour cette catégorie'), 1800); return; }
+    /* prévenu avant que l'hôte construise la piste (une à plusieurs secondes) : le bouton « Je suis prêt » se ferme tout de suite chez tous */
+    this.ended = false; this.starting = true; R0.st = 'race'; for (const P of R0.peers.values()) P.ready = false; R0.sendRoom();
     const hum = { 0: { n: netName(), paint: netPaint(G), id: R0.self } };
     for (const P of R0.peers.values()) P.g = -1;
     ps.forEach((P, i) => { P.g = i + 1; P.loaded = false; hum[P.g] = { n: P.n, paint: P.paint, id: P.id }; });
@@ -394,7 +400,8 @@ const NetRace = {
       track = R0.champ.tracks[R0.champ.r];
     } else R0.champ = null;
     const seed = (Math.random() * 2147483647) | 0, base = { t: 'start', seed, cfg: R0.cfg, track, hum };
-    const grid = this.begin(G, Object.assign({ you: 0 }, base));
+    let grid = null;
+    try { grid = this.begin(G, Object.assign({ you: 0 }, base)); } finally { this.starting = false; }
     for (const P of ps) P.p.send(Object.assign({ you: P.g, grid }, base));
     this.goT = netNow() + 40;          // au plus 40 s d'attente des retardataires (téléphone lent à charger la piste)
     R0.sendRoom();
@@ -413,11 +420,16 @@ const NetRace = {
   go(G, m) {
     if (!this.live || this.released || this.goAt) return;
     const at = +m.at, now = netNow();
-    this.goAt = NetClock.n && isFinite(at) ? clamp(NetClock.local(at), now - 30, now + 5) : now;
+    this.goAt = NetClock.n && isFinite(at) ? clamp(NetClock.local(at), now - 3600, now + 5) : now;
   },
   /* pilotes qui chargent encore (affichés chez l'hôte) */
   waitingFor() { return NetRoom.host ? [...NetRoom.peers.values()].filter((P) => P.g > 0 && P.p.open && !P.loaded).map((P) => P.n) : []; },
   release(G) { if (!this.live || this.released) return; this.released = true; G.flagBanner = null; this.lock = { w: netNow(), s: G.time }; },
+  /* le jeu a perdu d secondes sur l'heure commune : le chrono les compte quand même (course, tour et secteur en cours) */
+  shift(G, d) {
+    G.race.greenTime -= d;
+    for (const c of G.cars) if (!c.absent && !c.finished && c.lapIdx >= 0) { c.lapStart -= d; c.secStart -= d; }
+  },
   /* positions reçues */
   onState(P, buf) {
     if (!this.live) return;
@@ -453,6 +465,12 @@ const NetRace = {
   /* après chaque pas : drapeaux des marionnettes, envoi des positions, arrivées (hôte) */
   post(G, dt) {
     const R = G.race;
+    /* feu vert : le chrono part de l'heure commune, même pour qui arrive après */
+    if (this.released && this.goAt && !this.t0Ok && R.state === 'green') {
+      this.t0Ok = true; const late = Math.max(0, R.t - R.goTime); this.shift(G, late);
+      this.lock = { w: this.goAt + R.t - 1, s: G.time };          // le rattrapage repart d'ici : le retard pris pendant les feux est déjà compté (une machine lente le comptait deux fois)
+      if (late > 1.5) G.toast(T('La course est partie depuis {s} s : à toi !', { s: Math.round(late) }), 3000);
+    }
     for (const c of G.cars) {
       if (!c.net || c.absent || !c._nsOk) continue;
       const f = c._ns.f | 0;
@@ -511,6 +529,7 @@ const NetRace = {
     const msg = { t: 'end', res, champ: C ? { r: C.r, n: C.tracks.length, table: champNetTable(C).slice(0, 12) } : null };
     for (const P of NetRoom.peers.values()) if (P.g > 0 && P.p.open) P.p.send(msg);
     this.onEnd(G, msg, true);
+    NetRoom.sendRoom();          // course finie : ceux qui attendent au salon peuvent se dire prêts
   },
   onEnd(G, m, self) {
     if (!this.live || this.ended) return; this.ended = true;
@@ -555,7 +574,7 @@ const NetRace = {
     Object.assign(this, { live: false, released: false, tr: new Map(), left: null, goAt: 0, lock: null });
     G.netRun = false; G.runPaused = false; NetTick.stop(); try { Podium.end(); } catch (e) { /* */ }
     if (G._qBak) { Save.quick.last = G._qBak; G._qBak = null; }
-    if (R0.on) { R0.st = 'lobby'; if (R0.host) R0.sendRoom(); }
+    if (R0.on) { if (R0.host || this.ended) R0.st = 'lobby'; if (R0.host) R0.sendRoom(); }          // invité parti avant la fin : la course court toujours, il attend la suivante
   }
 };
 
@@ -645,6 +664,7 @@ Online.parts.push({
     const R0 = NetRoom;
     if (!R0.on) { R0.create(false); return true; }
     if (R0.host) { if (R0.st !== 'race') { NetRace.hostStart(G); } return true; }
+    if (R0.locked()) return true;
     R0.ready = !R0.ready; if (R0.hostPeer) R0.hostPeer.send({ t: 'rdy', r: R0.ready ? 1 : 0 }); R0.redraw(); return true;
   },
   act(G, k, v) {
@@ -685,14 +705,14 @@ Online.enter.olRoom = 'oljoin';
   /* niveau de l'IA du salon (curseur) */
   $('quick').addEventListener('input', (e) => { if (e.target.id === 'olRoom') { NetRoom.draft = e.target.value; return; } if (e.target.id !== 'olSkill' || !NetRoom.cfg) return; NetRoom.cfg.skill = clamp(+e.target.value | 0, 0, 100); const b = $('olSkillV'); if (b) b.textContent = NetRoom.cfg.skill + ' · ' + skillName(NetRoom.cfg.skill); });
   $('quick').addEventListener('change', (e) => { if (e.target.id === 'olSkill' && NetRoom.on && NetRoom.host) NetRoom.sendRoom(); });
-  /* course en ligne : le temps de course suit le temps réel (une machine lente fait plusieurs pas par image, 4 au plus ; au-delà d'une demi-seconde de retard, le reste est perdu) */
+  /* course en ligne : le temps de course suit le temps réel (une machine lente fait plusieurs pas par image, 4 au plus ; au-delà d'une demi-seconde de retard, la voiture ne rattrape pas le reste, mais le chrono le compte) */
   const gu = G.update;
   G.update = function (dt) {
     gu.call(this, dt);
     const N = NetRace, L = N.lock;
     if (!N.live || !L || this._netCU || Flashback.on || Replay.on.v) return;
     let lag = (netNow() - L.w) - (this.time - L.s);
-    if (lag > 0.5) { L.w += lag - 0.5; lag = 0.5; } else if (lag < -0.5) { L.w += lag + 0.5; lag = -0.5; }
+    { const lost = lag > 0.5 ? lag - 0.5 : lag < -0.5 ? lag + 0.5 : 0; if (lost) { L.w += lost; lag -= lost; if (N.t0Ok) N.shift(this, lost); } }
     this._netCU = true;
     try { for (let k = 0; k < 4 && lag > 0.02 && N.lock === L; k++) { const h = Math.min(0.05, lag), t0 = this.time; this.frameStep(h); if (this.time === t0) break; lag -= this.time - t0; } } finally { this._netCU = false; }
   };

@@ -157,6 +157,7 @@ const Arbitre = (() => {
   const capMax = (B, j, key) => { let m = 0; for (let i = j; i < B.length; i++) if (B[i][key] > m) m = B[i][key]; return m; };
   function feed(t, s, rt) {
     const w = W.get(s.g); if (!w || w.dsq) return;
+    if (!bench) { const n = clk(); if (n - (w.posT || 0) > 2) w.hbT = n; w.posT = n; }          // ses positions reviennent après un trou (l'un des deux était figé) : son empreinte arrive juste après
     const G = G0, c = G.cars[NetRace.loc(s.g)]; if (!c || (!c.net && !bench) || c.absent) return;
     const B = w.buf, prev = B.length ? B[B.length - 1] : null;
     if (prev && !(t > prev.t)) return;
@@ -283,7 +284,8 @@ const Arbitre = (() => {
     for (const w of W.values()) {
       if (w.dsq) continue;
       const tr = NetRace.tr.get(w.g), c = G.cars[NetRace.loc(w.g)];
-      if (!tr || !c || !c.net || netNow() - tr.lastRecv > 2) continue;
+      if (!tr || !c || !c.net) continue;
+      if (netNow() - tr.lastRecv > 2) { w.hbT = t; continue; }          // plus rien ne vient de lui (machine figée, pas encore arrivé) : le délai repart à son retour
       if (t - w.hbT > K.HB) strike(w, 'hb', 3, 30);
     }
   }
@@ -348,13 +350,13 @@ const Arbitre = (() => {
     G0 = G; refP = copy(G.player.P); derby = !!(G.derby || (G.curDisc && G.curDisc.id === 'derby'));
     optLap = opt(refP); apexes();
     mySpec = fnv(JSON.stringify(specObj(G)));
-    t0 = clk(); hbAcc = 0; tick = 0; W.clear(); hostBad = '';
+    t0 = clk(); hbAcc = t0; tick = 0; W.clear(); hostBad = '';
     const gs = NetRoom.host ? Object.keys(NetRace.hum).map(Number).filter((g) => g !== NetRace.myG) : [0].filter((g) => g !== NetRace.myG && NetRace.hum[g]);
     for (const g of gs) {
       const c = G.cars[NetRace.loc(g)]; if (!c || c.absent || !c.net) continue;
       W.set(g, mk(c, g, refP));
     }
-    lock(G); on = true; bench = false;
+    lock(G); on = true; bench = false; sendHb(G);          // tout de suite : un retardataire est jugé dès ses premières positions
   }
   /* banc d'essai (tools/harness/anti-triche.js) : l'arbitre juge des voitures de la course locale, chacune avec sa propre voiture,
      sans verrou ni empreintes ; les relevés arrivent par Arbitre.feed comme ceux du réseau */
@@ -369,9 +371,9 @@ const Arbitre = (() => {
   function post(G, dt) {
     if (!on) return;
     check(G, false); rate(G, dt);
-    tick += dt; hbAcc += dt;
+    tick += dt;
     if (tick >= 0.25) { tick = 0; check(G, true); laps(G); }
-    if (hbAcc >= 2) { hbAcc = 0; sendHb(G); silence(G); }
+    if (clk() - hbAcc >= 2) { hbAcc = clk(); sendHb(G); silence(G); }          // à l'horloge, pas au temps simulé : sous une image par seconde, l'empreinte partait trop rarement et un joueur honnête était exclu
   }
 
   /* ---------- 5. gardien permanent : la même vigilance hors des courses en ligne ----------
