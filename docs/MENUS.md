@@ -98,4 +98,4 @@ La barre des menus reste en bas, sauf sur téléphone, depuis un salon en ligne 
 
 En stock-car, la voiture est sur chandelles, une roue démontée. Un mécanicien va chercher la roue au râtelier, la pose, l'autre serre les cinq écrous, contrôle, desserre, et la roue repart : environ 30 secondes. Ailleurs, l'un resserre les écrous et l'autre essuie la carrosserie. L'ingénieur lit sa tablette. Avec « Moins de mouvements », tout est immobile. Pendant qu'on peint la voiture, les mécaniciens s'écartent.
 
-Trois qualités : matières mates (Bas), reflets (Moyen), ombres et vernis (Haut et plus). `Showroom.clock = secondes` fige l'heure, pour les captures.
+Trois qualités : matières mates (Bas), reflets (Moyen), ombres et vernis (Haut et plus). `Showroom.clock = secondes` fige l'heure, pour les captures. En réglage Auto, le garage choisit seul : il part de la qualité basse, monte d'un cran si ses images prennent moins de 20 ms, redescend au-delà de 36 ms, et garde le résultat sur l'appareil (`ovalia.garage`).

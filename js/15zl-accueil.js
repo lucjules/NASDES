@@ -17,7 +17,20 @@ const Showroom = (() => {
      q : 0 matières mates (Bas), 1 reflets (Moyen), 2 ombres et vernis (Haut et plus) */
   let q = -1, D = null, crew = null, wheelM = null, rackI = null, carM = null, decoM = null, off = -1, spot = null; const ENV = {};
   let clock = null;          // heure imposée (s), pour les bancs de test et les captures
-  const hq = (G) => { const l = G.lookLevel(); return l >= 2 ? 2 : l >= 1 ? 1 : 0; };
+  /* en Auto, le garage se juge lui-même : plus de 36 ms par image (médiane de 8), il descend d'un cran (2 → 1 → 0) ; moins de 20 ms, il en essaie un
+     de plus, une seule fois. Il part de 0 (la plus longue à construire est la qualité haute) et le résultat est gardé sur l'appareil. Sans cela, un appareil jamais mesuré (Auto part à « Haut »)
+     gardait des menus lents. Un niveau choisi à la main est respecté */
+  const CAPK = 'ovalia.garage';
+  let cap = 0, seen = [], stamp = 0, skipN = 4, top = 2; try { const v = localStorage.getItem(CAPK); if (/^[012]$/.test(v || '')) cap = +v; } catch (e) {}
+  const setCap = (n) => { cap = n; skipN = 4; try { localStorage.setItem(CAPK, n); } catch (e) {} };
+  const auto = (G) => !(G.profile && G.profile.opt && G.profile.opt.quality);
+  const hq = (G) => { const l = G.lookLevel(), k = l >= 2 ? 2 : l >= 1 ? 1 : 0; return auto(G) ? Math.min(k, cap) : k; };
+  function pace(G) {
+    const t = performance.now(), d = t - stamp; stamp = t; if (clock != null || !auto(G) || d > 3000) return;
+    if (skipN > 0) { skipN--; return; }          // les premières images compilent les matières
+    seen.push(d); if (seen.length < 8) return;
+    const m = seen.sort((a, b) => a - b)[4]; seen = []; if (m > 36 && q > 0) { top = q - 1; setCap(top); } else if (m < 20 && q === cap && cap < top) setCap(cap + 1);
+  }
   const mat = (c, r, m) => (q ? new THREE.MeshStandardMaterial({ color: c, roughness: r == null ? 0.7 : r, metalness: m || 0 }) : new THREE.MeshLambertMaterial({ color: c }));
   /* reflets : une pièce sombre avec ses rampes de néons (ou la nuit du paddock) */
   function envOf(R, pd) {
@@ -222,7 +235,7 @@ const Showroom = (() => {
   /* dessine le garage à la place de la scène de course ; vrai si dessiné */
   function render(G) {
     const qk = G.quickOpen && !Garage.on(G), hb = G.hubOpen && G.hubTab === 'home' && !Garage.on(G), ml = G.m2Open && G.m2Scr === 'multi' && !Garage.on(G); if (!(G.titleOpen || qk || hb || ml || Garage.on(G)) || !G.renderer) return false;          // R11 : aussi derrière le garage (panneau Personnaliser) ; derrière la course rapide, l'écran principal de la carrière et le menu En ligne (ta livrée, celle que voient les autres)
-    if (sc && q !== hq(G)) reset(); if (!sc) build(G);
+    if (sc) pace(G); if (sc && q !== hq(G)) reset(); if (!sc) build(G);
     const R = G.renderer, now = clock == null ? performance.now() : clock * 1000, dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
     const reduce = G.profile && G.profile.opt && G.profile.opt.motion;
     /* à l'accueil : la voiture de la dernière carrière ; au garage (Personnaliser) : la voiture qu'on modifie */
