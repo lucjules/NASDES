@@ -47,11 +47,11 @@ const Skid = (() => {
   function update(G) {
     if (!mesh) init(G.scene);
     { const c2 = CarLOD.lv <= 0 ? N_LOW : N; if (c2 !== cap) { cap = c2; if (wr >= cap) wr = 0; if (used > cap) { used = cap; mesh.geometry.setDrawRange(0, used * 6); } } }          // refonte R15 : budget des niveaux bas
-    const cp = G.camera.position, dirt = Track.dirt, wet = Weather.wet;
+    const cp = G.camera.position, dirt = Track.dirt;
     for (const c of G.cars) {
       if (c.gone) { c._sk = null; continue; }
       const spd = Math.hypot(c.vx, c.vz), dv = Math.abs(c.driftVis || 0), slide = Math.max(Math.abs(c.vl || 0), dv > 0.2 ? 3.4 + dv * 9 : 0);          // glissade réelle, ou dérive du mode drift
-      c._skOn = slide > (c._skOn ? 2.3 : 3.2);          // un peu d'écart entre le début et la fin : une trace continue, pas des pointillés
+      const wet = Weather.wet > 0 ? wetAt(c) : 0; c._skOn = slide > (c._skOn ? 2.3 : 3.2);          // un peu d'écart entre le début et la fin : une trace continue, pas des pointillés
       const on = c._skOn && spd > 6 && wet < 0.7 && !c.pit && Math.hypot(c.x - cp.x, c.z - cp.z) < 240;
       if (!on) { c._sk = null; continue; }
       // assez léger : plusieurs passages au même endroit foncent la trace sans la rendre noire

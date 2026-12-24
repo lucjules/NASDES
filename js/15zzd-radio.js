@@ -153,7 +153,7 @@ const Radio = (() => {
       const left = Math.max(0, R.laps - p.lapNo + 1) * lt; let t, v;
       if (Weather.rain > 0.08) { v = P.rainEnd > rt && P.rainEnd - rt < left ? E('wEnd', inL(P.rainEnd - rt), 'wEnd1') : E('wDur'); t = P.rainEnd > rt && P.rainEnd - rt < left ? T('Il pleut. L\'averse devrait cesser dans environ {n} tour(s).', { n: inL(P.rainEnd - rt) }) : T('Il pleut, et ça va durer jusqu\'au bout.'); }
       else if (P.rainAt > rt && P.rainAt - rt < left) { const n = inL(P.rainAt - rt); v = E('wAt', n, n < 2 ? 'wAt1' : 'wAtL'); t = T('Pluie attendue dans environ {n} tour(s). Prépare-toi à passer en pneus pluie.', { n }); }
-      else if (Weather.wet > 0.2) v = E('wDry'), t = T('La pluie a cessé : la piste sèche ({w} % d\'humidité).', { w: Math.round(Weather.wet * 100) });
+      else if (Weather.wet > 0.2) v = E('wDry'), t = T('La pluie a cessé : la piste sèche ({w} % d\'humidité).', { w: Math.round(Weather.lineWet() * 100) });
       else v = E('wNo'), t = T('Pas de pluie prévue avant l\'arrivée.');
       return { t: t + ' ' + T('Air {a} °C, piste {p} °C.', { a: Math.round(Weather.tAir), p: Math.round(Weather.tTrack) }), fact: { rainAt: P.rainAt, rt }, say: [v] };
     }

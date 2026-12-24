@@ -141,7 +141,7 @@ const Strat = {
   /* gomme pour le relais qui commence (pneus neufs, plein fait) : la plus tendre qui tiendra jusqu'au prochain arrêt nécessaire,
      d'après l'usure mesurée de la voiture ; les écuries prudentes gardent plus de marge */
   pickNext(G, c, before, excl) {
-    if (Weather.wet > 0.3 || Weather.rain > 0.1) return null;
+    if (Weather.lineWet() > 0.3 || Weather.rain > 0.1) return null;
     if (!Tyres.free()) return 1;          // gomme unique
     if (RaceK.wear <= 0) return 0;
     const ks = [0, 1, 2].filter((k) => !excl || !excl.has(k)); if (!ks.length) return null;          // `excl` : gommes interdites (règle des deux gommes)
@@ -151,7 +151,7 @@ const Strat = {
   },
   /* gomme pour un relais de `sec` secondes : tendres si court, dures si long (Medium entre les deux) ; selon la stratégie de l'écurie */
   pick(c, sec) {
-    if (Weather.wet > 0.3 || Weather.rain > 0.1) return null;
+    if (Weather.lineWet() > 0.3 || Weather.rain > 0.1) return null;
     if (!Tyres.free()) return 1;
     if (RaceK.wear <= 0) return 0;
     const S = RaceK.raceSec / Math.max(1, RaceK.stints), b = { early: -0.18, late: 0.15, save: 0.2, two: -0.05 }[c.ai && c.ai.strat] || 0;
@@ -192,7 +192,7 @@ const Strat = {
       for (const c of this.cars) {
         if (c.absent) continue;
         let k = null;
-        if (c === this.player) { if (q && q.tyre && Weather.wet < 0.3 && Weather.rain <= 0.1) k = Tyres.fold(q.tyre - 1); }
+        if (c === this.player) { if (q && q.tyre && Weather.lineWet() < 0.3 && Weather.rain <= 0.1) k = Tyres.fold(q.tyre - 1); }
         else { k = Strat.pick(c, S); if (q && c.ai) c.ai.aggr = q.aggr === 1 ? c.ai.aggr * 0.55 : q.aggr === 2 ? clamp(c.ai.aggr + 0.3, 0.05, 1) : c.ai.aggr; }
         if (k != null && k !== c.comp) { c.comp = k; c.tt = COMP[k].topt - 22 + 6 * (((c.idx | 0) * 37) % 10) / 10; c.compsUsed = new Set([k]); }
       }
@@ -256,14 +256,14 @@ const Strat = {
       rp.call(this, c); c.svcStops = (c.svcStops || 0) + 1; c._tw = null;
       /* gomme choisie pour le relais qui commence (au lieu du hasard) ; 2 pneus : on garde la même ; règle des deux gommes respectée */
       const need2 = D && D.twoComp && prev && prev.size === 1, k = two ? before : Strat.pickNext(this, c, before, need2 ? prev : null);
-      if (k != null && k !== c.comp && !(need2 && prev.has(k)) && !(c.comp === 3 || Weather.wet > 0.3)) {
+      if (k != null && k !== c.comp && !(need2 && prev.has(k)) && !(c.comp === 3 || Weather.lineWet() > 0.3)) {
         if (c.compsUsed && prev && !prev.has(c.comp)) c.compsUsed.delete(c.comp);
         c.comp = k; if (!two) c.tt = COMP[k].topt - 22; if (c.compsUsed) c.compsUsed.add(k);
       }
       if (c.wearLap && COMP[before] && COMP[c.comp] && before !== c.comp) c.wearLap *= COMP[c.comp].wear / COMP[before].wear;          // usure mesurée ramenée à la nouvelle gomme
       return;
     }
-    if (c.ai && this.mgrRace && this.mgrRace() && this.plan && this.plan.comp !== 3 && Weather.wet <= 0.3) {          // course du manager (l'IA conduit ta voiture) : l'équipe choisit la gomme comme pour les autres, règle des deux gommes comprise
+    if (c.ai && this.mgrRace && this.mgrRace() && this.plan && this.plan.comp !== 3 && Weather.lineWet() <= 0.3) {          // course du manager (l'IA conduit ta voiture) : l'équipe choisit la gomme comme pour les autres, règle des deux gommes comprise
       const D = this.curDisc, prev = c.compsUsed, need2 = D && D.twoComp && prev && prev.size === 1, f0 = c.fuel;          // (sinon, en Grand Prix, la voiture rentrait tous les 3 tours avec la même gomme)
       c.fuel = Math.min(FUEL.tank, c.fuel + (c.pit && c.pit.fuelAdd || 0)); const k = Strat.pickNext(this, c, c.comp, need2 ? prev : null); c.fuel = f0;
       if (k != null) { this.plan.comp = k; this.plan.tyres = 4; }

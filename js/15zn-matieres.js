@@ -12,6 +12,8 @@
         gravillons : rejetés à l'extérieur des virages, à côté de la trajectoire ; les voitures qui y roulent les balaient.
       La même carte sert à l'image et à la physique : la gomme donne jusqu'à 3 % d'adhérence (sur le sec ; sous la pluie, la
       trajectoire gommée glisse au contraire), les gravillons en retirent jusqu'à 6 %. Toutes les voitures, IA comprises.
+      3. eau : après l'averse, chaque passage chasse l'eau sous les roues ; une bande sèche naît sur la trajectoire et s'élargit, le reste
+        sèche par plaques, le bas des virages relevés en dernier. La pluie remouille tout. Humidité ici = Weather.wet × (1 − séché).
       Elle repart de l'état « après les essais » à chaque course. La physique est la même à tous les niveaux graphiques.
    ===================================================================== */
 const Mat = (() => {
@@ -71,7 +73,7 @@ const Mat = (() => {
 
 const TrackState = (() => {
   const NL = 16;                       // cases en travers de la piste
-  let ns = 0, ds = 2, hw = 6, cw = 0.75, Rb = null, Mb = null, K = null, tex = null, mesh = null, key = '', dirty = false, upT = 0;
+  let ns = 0, ds = 2, hw = 6, cw = 0.75, Rb = null, Mb = null, Db = null, Eb = null, K = null, wetOn = false, row = 0, best = 0,  tex = null, mesh = null, key = '', dirty = false, upT = 0;
   const F = {}, Fa = {}, Fb = {};
   /* lissage circulaire (moyenne glissante sur ±h cases) */
   function box(A, h) {
@@ -95,7 +97,7 @@ const TrackState = (() => {
   /* état « après les essais » : trajectoire gommée (plus dans les virages), gravillons à l'extérieur des virages et le long des bords */
   function reset(G) {
     const T = Track.total; ds = Math.max(2, T / 2048); ns = Math.max(8, Math.ceil(T / ds)); ds = T / ns; hw = Track.HW; cw = 2 * hw / NL;
-    Rb = new Float32Array(ns * NL); Mb = new Float32Array(ns * NL);
+    Rb = new Float32Array(ns * NL); Mb = new Float32Array(ns * NL); Db = new Float32Array(ns * NL); wetOn = false; row = 0; best = 0; Weather.dry = 0; soak();
     const line = geometry();
     if (typeof Line !== 'undefined') { Line.ensure(); for (let i = 0; i < ns; i++) line[i] = Line.latAt(i * ds); }          // lot 7 : la gomme suit la vraie ligne de course
     for (let i = 0; i < ns; i++) {
@@ -110,9 +112,21 @@ const TrackState = (() => {
     upload(); key = Track.id + ':' + T;
     buildMesh(G);
   }
+  /* vitesse à laquelle chaque case sèche seule : par plaques, plus lentement en bas du dévers, où l'eau descend */
+  function soak() {
+    Eb = new Float32Array(ns * NL); const rng = mulberry32((Track.total * 977) | 0), n1 = Math.max(4, Math.round(Track.total / 45)), G1 = new Float32Array(n1 * 5); for (let i = 0; i < G1.length; i++) G1[i] = rng();
+    for (let i = 0; i < ns; i++) {
+      Track.frame(i * ds, F); const x = i / ns * n1, x0 = Math.floor(x), fx = smooth01(x - x0), sl = Track.heightAt(F.bank || 0, hw) - Track.heightAt(F.bank || 0, -hw);
+      for (let j = 0; j < NL; j++) {
+        const y = j / (NL - 1) * 3.999, y0 = Math.floor(y), fy = smooth01(y - y0), g = (a, b) => G1[(a % n1) * 5 + b];
+        const v = lerp(lerp(g(x0, y0), g(x0 + 1, y0), fx), lerp(g(x0, y0 + 1), g(x0 + 1, y0 + 1), fx), fy), up = clamp(sl / 2, -1, 1) * (j / (NL - 1) - 0.5);
+        Eb[i * NL + j] = clamp(1.7 * smooth01((v - 0.2) / 0.6) + 0.9 * up, 0, 2);
+      }
+    }
+  }
   function upload() {
     const D = tex.image.data;
-    for (let k = 0; k < ns * NL; k++) { D[k * 4] = Rb[k] * 255; D[k * 4 + 1] = Mb[k] * 255; D[k * 4 + 2] = 0; D[k * 4 + 3] = 255; }
+    for (let k = 0; k < ns * NL; k++) { D[k * 4] = Rb[k] * 255; D[k * 4 + 1] = Mb[k] * 255; D[k * 4 + 2] = Db[k] * 255; D[k * 4 + 3] = 255; }
     tex.needsUpdate = true; dirty = false;
   }
   /* image : un ruban sur toute la largeur de la piste, qui multiplie la couleur du revêtement (gomme : plus sombre ; gravillons : grains sombres) */
@@ -121,7 +135,7 @@ const TrackState = (() => {
     'float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }\n' +
     'void main() { vec4 st = texture2D(tState, vUv); float d = length(vWP - cameraPosition), fade = 1.0 - smoothstep(160.0, 320.0, d);\n' +
     ' float gr = smoothstep(0.62, 0.92, h21(floor(vWP.xz * 11.0))) * smoothstep(0.04, 0.45, st.g) * (1.0 - smoothstep(20.0, 70.0, d));\n' +
-    ' float f = 1.0 - (0.42 * st.r * (1.0 - 0.4 * uWet) + 0.1 * st.g + 0.4 * gr) * fade;\n' +
+    ' float f = 1.0 - (0.42 * st.r * (1.0 - 0.75 * (1.0 - exp(-6.0 * uWet)) * (1.0 - st.b)) + 0.1 * st.g + 0.4 * gr) * fade;\n' +
     ' f = mix(f, pow(f, 1.0 / 2.2), uSrgb); gl_FragColor = vec4(vec3(f), 1.0); }';
   let mat = null;
   function buildMesh(G) {
@@ -148,9 +162,33 @@ const TrackState = (() => {
     mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.visible = false; mesh.name = 'trackState'; G.envGroup.add(mesh);
   }
   const at = (s, lat) => { const i = ((Math.floor(s / ds) % ns) + ns) % ns, j = clamp(Math.floor((lat + hw) / cw), 0, NL - 1); return i * NL + j; };
+  /* l'eau : la pluie remouille, les cases sèchent seules (un trentième de la piste par pas, la carte entière en une demi-seconde) ;
+     best : ce qui a séché sur le meilleur passage de chaque rangée, en moyenne sur le tour (Weather.dry) */
+  function water(dt) {
+    const w = Weather.wet, r = Weather.rain;
+    if (w <= 0) { if (wetOn) { Db.fill(0); wetOn = false; row = 0; best = 0; Weather.dry = 0; dirty = true; } return; }
+    wetOn = true;
+    const T = 30 * dt, wash = Math.exp(-T * r / 4), dry = r > 0.08 ? 0 : 1 - Math.exp(-T * Weather.dryRate()), i1 = Math.min(ns, row + Math.ceil(ns / 30));
+    for (let i = row; i < i1; i++) {
+      let m = 0, a = 0, b = 0;
+      for (let j = 0; j < NL; j++) { const k = i * NL + j, d = (Db[k] + dry * Eb[k] * (1 - Db[k])) * wash; Db[k] = d; if (j > 1 && a + b + d > m) m = a + b + d; a = b; b = d; }
+      best += m / 3;
+    }
+    row = i1; if (row >= ns) { Weather.dry = clamp(best / ns, 0, 1); row = 0; best = 0; }
+    dirty = true;
+  }
+  /* humidité au point (s, lat), entre deux cases ; ref : l'arbitre du jeu en ligne prend la valeur la plus favorable, sa carte n'est pas
+     exactement celle de l'autre joueur */
+  function wetAt(s, lat, ref) {
+    const w = Weather.wet; if (!Db || !wetOn || w <= 0) return w; if (ref) return Math.max(0, w * (1 - Math.max(Weather.dry, Math.abs(lat) > hw ? 0 : Db[at(s, lat)])) - 0.2);
+    if (Math.abs(lat) > hw) return w;
+    const u = clamp((lat + hw) / cw - 0.5, 0, NL - 1.001), j = Math.floor(u), i = ((Math.floor(s / ds) % ns) + ns) % ns, k = i * NL + j;
+    return w * (1 - lerp(Db[k], Db[k + 1], u - j));
+  }
   /* simulation : chaque voiture gomme sa trajectoire, balaie les gravillons sous ses roues et en rejette à l'extérieur des virages */
   function step(G, dt) {
     if (!Rb || G.race.state === 'menu') return;
+    water(dt); const blow = wetOn ? 0.075 * clamp(1 - Weather.rain / 0.25, 0, 1) : 0;          // eau chassée par passage : la trajectoire est presque sèche après une trentaine de voitures
     for (const c of G.cars) {
       if (!c || c.absent || c.gone || c.out || !c.pj) continue;
       const v = Math.abs(c.vf || 0), lat = c.pj.lat; if (v < 3 || Math.abs(lat) > hw) continue;
@@ -159,6 +197,10 @@ const TrackState = (() => {
         const j = j0 + q; if (j < 0 || j >= NL) continue; const w = q ? fr : 1 - fr, k = i * NL + j;
         Rb[k] += 0.003 * pass * w * (1 - Rb[k]); Mb[k] -= 0.03 * pass * w * Mb[k];
       }
+      if (blow > 0) {          // sur la largeur de la voiture et un peu à côté
+        const h = (c.hw || 0.95) + 0.25, ja = Math.max(0, Math.ceil((lat - h - 0.6 + hw) / cw - 0.5)), jb = Math.min(NL - 1, Math.floor((lat + h + 0.6 + hw) / cw - 0.5)), b = blow * pass * clamp(v / 25, 0.2, 1);
+        for (let j = ja; j <= jb; j++) { const d = Math.abs(-hw + (j + 0.5) * cw - lat), k = i * NL + j; Db[k] += b * clamp((h + 0.6 - d) / 0.6, 0, 1) * (1 - Db[k]); }
+      }
       const a = v * v * Math.abs(K[i]);          // accélération latérale : les pneus s'usent et rejettent des gravillons vers l'extérieur
       if (a > 4) { const jm = Math.floor((lat + (K[i] >= 0 ? -2.4 : 2.4) + hw) / cw); if (jm >= 0 && jm < NL) { const k = i * NL + jm; Mb[k] += 0.0035 * pass * Math.min(1, a / 12) * (1 - Mb[k]); } }
       dirty = true;
@@ -166,20 +208,21 @@ const TrackState = (() => {
   }
   /* adhérence au point (s, lat) : multiplie celle des pneus ; sur la terre, la trajectoire tassée n'accroche pas plus */
   function gripAt(s, lat) {
-    if (!Rb || Math.abs(lat) > hw) return 1; const k = at(s, lat), w = Weather.wet || 0;
+    if (!Rb || Math.abs(lat) > hw) return 1; const k = at(s, lat), w = wetAt(s, lat);
     return 1 + (Track.dirt ? 0 : 0.03 * Rb[k] * (1 - 2 * clamp(w * 2, 0, 1))) - 0.06 * Mb[k];
   }
   function frame(G, dt) {
+    WET.tTrk.value = tex; WET.uWetA.value = Look.level >= 4 && Post.wanted(G) && Weather.wet > 0 ? 1 : 0;
+    if (dirty && (upT += dt) > (wetOn ? 0.5 : 1)) { upT = 0; upload(); }
     if (!mesh) return; const on = Look.level >= 1 && G.race.state !== 'menu';
     if (on && mesh.parent !== G.envGroup) G.envGroup.add(mesh);          // décor reconstruit après le départ
     mesh.visible = on; if (!on) return;
     mat.uniforms.uSrgb.value = Post.wanted(G) ? 0 : 1; mat.uniforms.uWet.value = Weather.wet || 0;
-    if (dirty && (upT += dt) > 1) { upT = 0; upload(); }
   }
   /* lot 10 : état gardé d'une course à l'autre de la même soirée (soirée de terre, 15zx : manches, repêchage, finale A) */
   const snap = () => (Rb ? { key, Rb: Rb.slice(), Mb: Mb.slice() } : null);
   function load(sv) { if (!sv || !Rb || sv.key !== key || sv.Rb.length !== Rb.length) return false; Rb.set(sv.Rb); Mb.set(sv.Mb); upload(); return true; }
-  return { reset, step, gripAt, frame, snap, load, get key() { return key; }, get mesh() { return mesh; }, cell: (s, lat) => (Rb ? [Rb[at(s, lat)], Mb[at(s, lat)]] : null) };
+  return { reset, step, gripAt, wetAt, frame, snap, load, get key() { return key; }, get mesh() { return mesh; }, cell: (s, lat) => (Rb ? [Rb[at(s, lat)], Mb[at(s, lat)], Db[at(s, lat)]] : null) };
 })();
 
 /* ---------- branchements ---------- */

@@ -62,7 +62,7 @@ Object.assign(Game, {
     const show = R.state === 'green' && !p.out && (this.pitReq || (p.pit && p.pit.stage === 'in')) && !this.paused && !Replay.on.v;
     if (el._on !== show) { el._on = show; el.hidden = !show; }
     if (!show) return;
-    const cur = Tyres.fold(this.plan.comp), key = cur + '|' + (Weather.wet > 0.3 ? 1 : 0); if (el._k === key) return; el._k = key;
+    const cur = Tyres.fold(this.plan.comp), key = cur + '|' + (Weather.lineWet() > 0.3 ? 1 : 0); if (el._k === key) return; el._k = key;
     el.innerHTML = '<b>' + T('Gommes au prochain arrêt') + '</b>' + Tyres.list().map((i, n) => '<button type="button" data-pc="' + i + '" class="' + (i === cur ? 'on' : '') + '"><kbd>' + (n + 1) + '</kbd>' + T(Tyres.info(i).name) + '</button>').join('');
   }
 });

@@ -85,7 +85,12 @@ function buildWorld(parent) {
 
   /* ruban collé à la surface (suit le devers) entre deux écarts latéraux */
   const crossSkip = (i, latA, latB) => { if (!Track.cross) return false; const s = i * ds, road = Math.abs(latA) <= HW + 0.01 && Math.abs(latB) <= HW + 0.01; if (road) return Track.nearCross(s, HW + 3, 'B'); if (Track.nearCross(s, 36)) return true; const p = pt(i, (latA + latB) / 2, 0), q = pt(i, latA, 0), r = pt(i, latB, 0); return Track.onOtherRoad(p[0], p[2], s, 4) || Track.onOtherRoad(q[0], q[2], s, 4) || Track.onOtherRoad(r[0], r[2], s, 4); };
+  /* la chaussée, ses lignes, ses vibreurs et ses bas-côtés portent leur place sur la piste : 1 + position en travers (0 à 1), distance (0 à 1).
+     Le shader du décor y lit la carte de la piste qui sèche (04d-look.js) ; 0 partout ailleurs */
+  B.tk = new Map(); const SURF = Math.max(HW + 2.5, Math.abs(Track.apronLat || 0), HW + (Track.def.apronOuter || 0)) + 0.01;
+  const tag = (p, i, lat) => { p.push(1 + clamp((lat + HW) / (2 * HW), 0, 1), i / N); return p; };
   function strip(latA, latB, yOff, colFn) {
+    const on = Math.max(Math.abs(latA), Math.abs(latB)) <= SURF, P = on ? (i, a) => tag(pt(i, a, hh(i, a) + yOff), i, a) : (i, a) => pt(i, a, hh(i, a) + yOff);
     for (let i = 0; i < N; i++) {
       if (crossSkip(i, latA, latB)) continue;
       const col = colFn(i); if (!col) continue;
@@ -93,7 +98,7 @@ function buildWorld(parent) {
          de la vraie pente (jusqu'à 25 cm dans la Cuvette) ; il est alors coupé en bandes, à moins de 4 mm de la pente */
       const tw = Math.abs(hh(i, latA) - hh(i, latB) - hh(i + 1, latA) + hh(i + 1, latB)) / 4, k = Math.min(24, Math.max(1, Math.ceil(tw / 0.004)));
       for (let j = 0; j < k; j++) { const a = latA + (latB - latA) * j / k, b = latA + (latB - latA) * (j + 1) / k;
-        B.quad(pt(i, a, hh(i, a) + yOff), pt(i, b, hh(i, b) + yOff), pt(i + 1, b, hh(i + 1, b) + yOff), pt(i + 1, a, hh(i + 1, a) + yOff), col, UP); }
+        B.quad(P(i, a), P(i, b), P(i + 1, b), P(i + 1, a), col, UP); }
     }
   }
   /* ruban à hauteurs explicites */

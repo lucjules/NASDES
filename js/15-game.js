@@ -537,10 +537,10 @@ const Game = {
     }
   },
   emitSmoke(dt) {
-    const cp = this.camera.position, wet = Weather.wet;
+    const cp = this.camera.position;
     for (const c of this.cars) {
       if (c.gone) continue;
-      CarFx.step(this, c, dt, Math.hypot(c.x - cp.x, c.z - cp.z), wet);          // fumée de pneus, poussière et terre selon le sol, gerbes d'eau (06-fx.js)
+      CarFx.step(this, c, dt, Math.hypot(c.x - cp.x, c.z - cp.z), Weather.wet > 0 ? wetAt(c) : 0);          // fumée de pneus, poussière et terre selon le sol, gerbes d'eau (06-fx.js)
       /* fumée des dégâts : seulement quand le moteur ou ses radiateurs sont touchés (05o-pieces.js). Avant, elle suivait le total des dégâts :
          un choc à l'arrière faisait fumer un moteur placé à l'avant */
       const Q = c.pz; if (!Q) continue;
@@ -637,7 +637,7 @@ const Game = {
     this.toast(this.pitReq ? 'Stand demandé : le pilote auto entre au prochain passage devant les stands' : 'Arrêt aux stands annulé', 1800);          // audit 4 : avant « entrée en fin de virage 4 », faux hors des ovales
   },
   /* gommes d'un adversaire : pluie si la piste est mouillée, sinon un mélange tendre / medium / dure */
-  aiComp() { if (Weather.wet > 0.3) return this.rand() < 0.85 ? 3 : 1; if (Weather.rain > 0.1 && this.rand() < 0.5) return 3; const r = this.rand(); return Tyres.fold(r < 0.25 ? 0 : r < 0.75 ? 1 : 2); },
+  aiComp() { if (Weather.lineWet() > 0.3) return this.rand() < 0.85 ? 3 : 1; if (Weather.rain > 0.1 && this.rand() < 0.5) return 3; const r = this.rand(); return Tyres.fold(r < 0.25 ? 0 : r < 0.75 ? 1 : 2); },
   fuelStep(c, dt) {            // consommation : plein gaz et pleine vitesse = FUEL.rate L/s
     if (!Phys.fuel || c.out || (c.pit && c.pit.stage === 'service')) return;
     const v = Math.hypot(c.vx, c.vz); c.fuel = Math.max(0, c.fuel - FUEL.rate * RaceK.fuel * (c.P.fuelK || 1) * PU.fuelK(c) * (0.35 + 0.65 * c.thr) * (0.5 + 0.5 * Math.min(v / 70, 1)) * dt);
@@ -657,13 +657,16 @@ const Game = {
     if (c.pen && c.lapNo <= R.laps && R.flag === 'green') return true;                                                  // pénalité : passage par les stands                                                                     // crevaison : on rentre tout de suite
     if (c.heat > 126 && c.lapNo - c.lastPitLap >= 2 && c.lapNo <= R.laps - 1) return true;                            // moteur qui chauffe : on nettoie la calandre
     if (Phys.fuel && !RaceK.noRefuel && c.lapNo - c.lastPitLap >= 2) { const per = c.fuelPerLap || FUEL.rate * RaceK.fuel * 0.8 * lapRef(Track.def, this.curDisc), need = (Math.max(0, R.laps - (c.dist || 0) / Track.total) + 0.4) * per; if (c.fuel < per * 1.2 && c.fuel < need) return true; }   // carburant : on rentre quand il n'y en a plus assez pour finir (le moment de l'arrêt dans la fenêtre : 15zj-strategie.js)
-    if (Weather.wet > 0.5 && c.comp !== 3 && c.lapNo - c.lastPitLap >= 2 && c.lapNo <= R.laps - 1) return true;          // piste détrempée : pneus pluie
-    if (c.comp === 3 && Weather.wet < 0.12 && Weather.rain < 0.05 && c.lapNo - c.lastPitLap >= 2 && c.lapNo <= R.laps - 1) return true;          // piste sèche : retour aux slicks
+    const lw = Weather.wet > 0 ? Weather.lineWet() : 0;
+    if (lw > (Weather.rain > 0.1 ? 0.5 : 0.65) && c.comp !== 3 && c.lapNo - c.lastPitLap >= 2 && c.lapNo <= R.laps - 1) return true;          // piste détrempée : pneus pluie
+    /* la trajectoire sèche : retour aux slicks, chacun à son heure (l'agressif tente tôt, le prudent attend que ce soit sûr), et pas pour un ou deux
+       tours sauf si les pneus pluie ont fondu (avant : tous ensemble, une fois la piste entière sèche) */
+    if (c.comp === 3 && lw < 0.05 + 0.27 * clamp(c.ai.aggr || 0, 0, 1) && Weather.rain < 0.05 && c.lapNo - c.lastPitLap >= 2 && c.lapNo <= R.laps - (c.tire > 0.75 ? 1 : 3)) return true;
     if (c.lapNo > R.laps || (c.lapNo > R.laps - 2 && c.dmg < 60)) return false;     // pas pour la dernière ligne droite (sauf voiture très abîmée)
     if (c.lapNo - c.lastPitLap < 3) return false;
     return c.dmg >= (R.flag === 'yellow' ? 15 : 30 + 14 * c.ai.aggr);                // les prudents rentrent plus tôt ; sous drapeau jaune, on en profite
   },
-  twoTyres(c) { return !!(c.ai && c.ai.strat === 'two' && c.dmg < 20); },          // stratégie « 2 pneus » (arrêt express)
+  twoTyres(c) { return !!(c.ai && c.ai.strat === 'two' && c.dmg < 20) && (c.comp === 3) === (Weather.lineWet() > 0.3); },          // stratégie « 2 pneus » (arrêt express) ; jamais pour passer des pneus pluie aux slicks ou l'inverse (avant : la voiture repartait avec les mêmes)
   serviceTime(c) {
     let t;
     if (this.twoTyres(c)) t = Math.max(1.6, this.fuelAdd(c) * FUEL.pitSec, CFG.pit.base * 0.6);       // 2 pneus seulement : arrêt express
@@ -728,7 +731,7 @@ const Game = {
     const pl = this.plan, add = c.pit && c.pit.fuelAdd || 0, isP = c === this.player;
     const cost = isP ? Math.round((c.dmg * CFG.eco.repairPerPct + CFG.eco.tireChange) * (1 - CFG.eco.up.crew.repair * this.profile.up.crew)) + COMP[pl.comp].price + Math.round(add * FUEL.price) : 0;
     const twoT = !isP && this.twoTyres(c), tw = c.tire;
-    c.resetDamage(); c.tire = twoT ? tw * 0.5 : 0; c.comp = isP ? pl.comp : c._humanCtrl ? (Weather.wet > 0.3 ? 3 : c.comp === 3 && Weather.wet < 0.12 ? 1 : c.comp) : this.aiComp(); c.tt = COMP[c.comp].topt - 22; c.fuel = Math.min(FUEL.tank, c.fuel + add); c.fuelAtLap = c.fuel;          // joueur 2 à 4 (écran partagé) : sa gomme, ou celle qu'il faut selon la pluie
+    c.resetDamage(); c.tire = twoT ? tw * 0.5 : 0; c.comp = isP ? pl.comp : c._humanCtrl ? (Weather.lineWet() > 0.3 ? 3 : c.comp === 3 && Weather.lineWet() < 0.2 ? 1 : c.comp) : this.aiComp(); c.tt = COMP[c.comp].topt - 22; c.fuel = Math.min(FUEL.tank, c.fuel + add); c.fuelAtLap = c.fuel;          // joueur 2 à 4 (écran partagé) : sa gomme, ou celle qu'il faut selon la pluie
     if (isP && c.S) { c.S.df = clamp(c.S.df + pl.df, -5, 5); c.S.press = clamp(c.S.press + pl.press, -5, 5); pl.df = pl.press = 0; }       // réglages ajustés pendant l'arrêt
     if (c === this.player) { const paid = this.spend(cost); this.detail(paid > 0 ? T('Réparation terminée · −{m}', { m: fmtMoney(paid) }) : T('Réparation terminée'), 2400); }
   },

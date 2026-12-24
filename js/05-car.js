@@ -264,6 +264,8 @@ const PU = {
     if (car.ers != null) { const d = car.ersMode == null ? 1 : car.ersMode; if (car.ers <= 0 || d === 0) { out.vMax *= 0.985; out.accel *= 0.94; } else if (d === 2) { out.vMax *= 1.015; out.accel *= 1.06; } }
   }
 };
+/* humidité de la piste sous une voiture ; sans position connue, celle de toute la piste */
+const wetAt = (car) => (car.pj ? TrackState.wetAt(car.pj.s, car.pj.lat, car.wetRef) : Weather.wet);
 function carPerf(car, out) {
   out = out || _perf;
   const P = car.P, dk = car.draft, tot = car.dmg / 100, Q = car.pz || Pieces.ZERO;
@@ -278,10 +280,11 @@ function carPerf(car, out) {
   // --- gommes, météo, réglages de la voiture, carburant, vent
   const v = Math.abs(car.vf), vr = Math.min(v / 70, 1.3), C = COMP[car.comp | 0] || COMP[1], S = car.S, K = Phys.setupK;
   let g = C.grip, vm = 1, ac = 1, br = 1;
-  if (car.comp === 3) g *= lerp(C.dry, 1 - C.wet * Weather.wet * Phys.wetK, smooth01(Weather.wet / 0.55));            // pneus pluie : peu d'adhérence sur le sec, très bons sur le mouillé
-  else if (Weather.wet > 0.015) { const w = Weather.wet * Phys.wetK; g *= 1 - C.wet * w; g *= 1 - Phys.aqua * 0.22 * w * clamp((v - 50) / 25, 0, 1); }   // slicks sous la pluie + aquaplaning à haute vitesse
+  const wet = Weather.wet > 0 ? wetAt(car) : 0;          // humidité sous la voiture : la trajectoire sèche avant le reste
+  if (car.comp === 3) g *= lerp(C.dry, 1 - C.wet * wet * Phys.wetK, smooth01(wet / 0.55));            // pneus pluie : peu d'adhérence sur le sec, très bons sur le mouillé
+  else if (wet > 0.015) { const w = wet * Phys.wetK; g *= 1 - C.wet * w; g *= 1 - Phys.aqua * 0.22 * w * clamp((v - 50) / 25, 0, 1); }   // slicks sous la pluie + aquaplaning à haute vitesse
   if (Phys.temp) g *= tireTempGrip(car);
-  if (P.rainK) g *= 1 + P.rainK * Weather.wet;
+  if (P.rainK) g *= 1 + P.rainK * wet;
   if (P.aero) g *= aeroF(P.aero, v);          // appui aérodynamique (avant : aucun, l'adhérence était la même à 60 et à 340 km/h)
   const gB = g;          // adhérence des pneus (gomme, pluie, température, appui) : elle limite aussi le freinage
   if (S) {
@@ -379,14 +382,15 @@ function stepCar(car, h) {
 
   // usure des pneus : charge latérale (virages), freinage et temps
   if (!car.hold) {
+    const wet = Weather.wet > 0 ? wetAt(car) : 0;          // des pneus pluie s'épargnent en roulant dans l'humide, à côté de la trajectoire sèche
     const C = COMP[car.comp | 0] || COMP[1], load = Math.min(Math.abs(car.aLat) / 24, 1.4);
     let wm = C.wear * Phys.wearK * (S ? (1 + 0.06 * S.camber * KS) * (1 - 0.05 * S.press * KS) * (1 + 0.02 * S.stiff * KS) : 1);
-    if (car.comp === 3 && Weather.wet < 0.3) wm *= 2.2;                                                       // pneus pluie sur le sec : ils fondent
+    if (car.comp === 3) wm *= 1 + 1.2 * clamp((0.36 - wet) / 0.12, 0, 1);                                                       // pneus pluie sur le sec : ils fondent
     car.tire = Math.min(1, car.tire + CFG.tire.rate * RaceK.wear * (car.P.wear || 1) * Cond.wear * wm * (CFG.tire.base + Math.pow(load, 1.5) + 0.3 * brk) * h);
     if (Phys.temp) {                                                                                           // température : les virages et les freinages chauffent, l'air refroidit (plus quand c'est mouillé)
       /* audit 8 (lot B) : moins de chaleur (avant 6 : 106 à 115 °C en Grand Prix comme en stock-car, loin au-dessus des tendres) ; une glissade
          chauffe ; la gomme a sa chaleur (hk) et sa masse thermique (tm) */
-      const heat = C.hk * (TIRE_HEAT * Math.pow(load, 1.5) + 2.1 * brk + 7 * sl) * (S ? 1 + 0.04 * S.press * KS + 0.02 * S.camber * KS : 1), cool = (car.tt - Weather.tTrack) * 0.045 * (0.4 + 0.6 * Math.min(sp / 70, 1)) * (1 + 1.4 * Weather.wet);
+      const heat = C.hk * (TIRE_HEAT * Math.pow(load, 1.5) + 2.1 * brk + 7 * sl) * (S ? 1 + 0.04 * S.press * KS + 0.02 * S.camber * KS : 1), cool = (car.tt - Weather.tTrack) * 0.045 * (0.4 + 0.6 * Math.min(sp / 70, 1)) * (1 + 1.4 * wet);
       car.tt = clamp(car.tt + (heat - cool) / (C.tm || 1) * h, 0, 160);
     }
   }
