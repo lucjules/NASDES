@@ -17,12 +17,14 @@ const hash = (u) => 'fixedres=1&online=local#' + u.split('#')[1];
 const txt = (page, s) => page.evaluate((s) => { const e = document.querySelector(s); return e ? e.innerText.replace(/\s+/g, ' ') : ''; }, s);
 const tt = (page, cat, track) => page.evaluate(([c, t]) => { const G = NASDES.Game, q = Save.quick.last; q.cat = c; q.track = t; G.qTab = 'tt'; G.hideTitle(); G.startTT(t, CAT[c].disc, c + ':' + t); }, [cat, track]);
 /* roule jusqu'au record (ou jusqu'à l'arrivée) */
-async function roll(page, end, max = 700) { let r; for (let t = 0; t < max; t += 10) { r = await L.sim(page, 10, { drawEvery: 0 }); if (r.err) { ok(false, r.err); return r; } if (end ? r.finished : r.best > 0 && isFinite(r.best)) return r; } ok(false, 'pas de tour en ' + max + ' s'); return r; }
+/* le jeu se met tout seul en pause quand la page perd le focus ou l'image 3D (machine de GitHub chargée) ; sim() n'avance alors plus. On reprend, comme le joueur, et on le dit */
+async function resume(page) { const why = await page.evaluate(() => { const G = NASDES.Game; if (!G.paused) return ''; const w = !document.hasFocus() ? 'focus perdu' : document.hidden ? 'page cachée' : G.renderer.getContext().isContextLost() ? 'image 3D perdue' : 'image 3D revenue ou autre'; G.setPause(false); return w; }); if (why) console.log('note  course en pause (' + why + ') : reprise'); }
+async function roll(page, end, max = 700) { let r; for (let t = 0; t < max; t += 10) { await resume(page); r = await L.sim(page, 10, { drawEvery: 0 }); if (r.err) { ok(false, r.err); return r; } if (end ? r.finished : r.best > 0 && isFinite(r.best)) return r; } ok(false, 'pas de tour en ' + max + ' s'); return r; }
 
 (async () => {
   const br = await L.browser();
   /* A. le lien */
-  const a = await L.open(br, 'menu=0&fixedres=1&seed=5', { storage: SAVE, init: CLIP });
+  const a = await L.open(br, 'menu=0&fixedres=1&seed=5', { storage: SAVE, init: L.CLOCK + ';(' + CLIP + ')()' });
   for (const [cat, track] of [['gt', 'ring'], ['stock', 'eight'], ['kart', 'kart2']]) {
     await tt(a.page, cat, track); await roll(a.page, false);
     const m = await a.page.evaluate(([cat, track]) => {
@@ -42,7 +44,7 @@ async function roll(page, end, max = 700) { let r; for (let t = 0; t < max; t +=
   ok(!a.errs.length, 'A : aucune erreur de page' + (a.errs[0] ? ' : ' + a.errs[0] : '')); await a.ctx.close();
 
   /* B. Alice envoie, Bob relève */
-  const al = await L.open(br, 'menu=0&fixedres=1&seed=5', { storage: SAVE, init: CLIP });
+  const al = await L.open(br, 'menu=0&fixedres=1&seed=5', { storage: SAVE, init: L.CLOCK + ';(' + CLIP + ')()' });
   await tt(al.page, 'stock', 'short'); await roll(al.page, true); await al.page.waitForSelector('#results.on .dfr [data-defi]', { timeout: 60000 }).catch(() => {});
   await L.sim(al.page, 8, { drawEvery: 0 });
   await al.page.waitForSelector('#results.on .dfr [data-defi]'); await shot(al.page, 'resultats-alice');
@@ -53,7 +55,7 @@ async function roll(page, end, max = 700) { let r; for (let t = 0; t < max; t +=
   ok(await al.page.evaluate(() => !!document.querySelector('#qkBody .qside .dfgo')), 'bouton « Défier un ami » à côté du record'); await shot(al.page, 'contre-la-montre');
   ok(!al.errs.length, 'Alice : aucune erreur de page' + (al.errs[0] ? ' : ' + al.errs[0] : '')); await al.ctx.close();
 
-  const bo = await L.open(br, hash(msg), { init: CLIP }), B = bo.page;
+  const bo = await L.open(br, hash(msg), { init: L.CLOCK + ';(' + CLIP + ')()' }), B = bo.page;
   await B.waitForSelector('#m2.on [data-defi=go]'); const seen = await txt(B, '#m2');
   ok(/Alice te défie/.test(seen) && await B.evaluate(() => !NASDES.Game.storyOpen && !location.hash), 'Bob, première visite : le défi d\'abord, sans bienvenue ni tutoriel'); await shot(B, 'recu');
   await B.keyboard.press('Enter'); await B.waitForFunction(() => NASDES.Game.special && NASDES.Game.special.id === 'ta' && Ghost.rival, null, { timeout: 60000 });
