@@ -23,45 +23,6 @@ const SKY_PATH = { dawn: ['dawn', 'day'], golden: ['golden', 'dusk', 'night'], d
 const SKY_SUN = (k) => (k === 'night' ? -1 : k === 'hot' ? 12 : k === 'grey' ? 2 : k === 'dusk' ? 3 : 8);          // mêmes valeurs que Weather.make
 const SKY_AIR = (k) => (k === 'night' ? -9 : k === 'hot' ? 5 : k === 'grey' || k === 'dusk' ? -3 : 0);
 
-/* ---------- foule en 3D (Hyper) : un spectateur par place, instancié, qui se lève quand ça bouge ---------- */
-const CROWD_U = { uTime: { value: 0 }, uCheer: { value: 0.35 } };
-let CROWD_GEO = null, CROWD_GRP = null;          // CROWD_GRP : la foule du circuit courant (cachée dans le cube de reflets)
-function buildCrowd(arr) {
-  if (!CROWD_GEO) {
-    const B = new GeoBuilder(), M = new THREE.Matrix4(), skin = [[0.93, 0.76, 0.62], [0.78, 0.57, 0.42], [0.55, 0.38, 0.26]];
-    B.addGeo(new THREE.BoxGeometry(0.44, 0.56, 0.26), M.makeTranslation(0, 0.3, 0), () => [1, 1, 1], 1);                       // torse : prend la couleur du maillot
-    B.addGeo(new THREE.BoxGeometry(0.14, 0.42, 0.14), M.makeTranslation(0.27, 0.42, 0.02), () => [1, 1, 1], 1);
-    B.addGeo(new THREE.BoxGeometry(0.14, 0.42, 0.14), M.makeTranslation(-0.27, 0.42, 0.02), () => [1, 1, 1], 1);
-    B.addGeo(new THREE.IcosahedronGeometry(0.13, 0), M.makeTranslation(0, 0.72, 0), () => skin[0], 0);                         // tête
-    CROWD_GEO = B.build(); CROWD_GEO.setAttribute('cmask', new THREE.BufferAttribute(new Float32Array(CROWD_GEO.userData.mask), 1));
-  }
-  const n = arr.length / 5, mat = new THREE.MeshLambertMaterial({ vertexColors: true }); mat.userData.grain = true;          // pas le grain du décor (shader propre)
-  mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uTime = CROWD_U.uTime; sh.uniforms.uCheer = CROWD_U.uCheer;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float cmask; uniform float uTime; uniform float uCheer;')
-      .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nvColor.xyz = color.xyz * mix(vec3(1.0), instanceColor.xyz, cmask);\n#endif')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat ph = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.23; float up = max(0.0, sin(uTime * (2.0 + fract(ph) * 3.0) + ph * 6.0));\ntransformed.y += up * 0.14 * uCheer; if (cmask > 0.5 && position.y > 0.4 && abs(position.x) > 0.2) transformed.y += up * uCheer * 0.3;');
-  };
-  /* refonte R15 : la foule est coupée en morceaux de 150 m de côté. D'un seul tenant, sa sphère englobante couvrait tout le circuit :
-     les 3 448 spectateurs du circuit routier passaient en entier dans la carte des ombres (115 m autour du joueur) et à l'écran,
-     même hors de vue (193 000 triangles par passe en Hyper). Les morceaux partagent la forme et la matière. */
-  const T = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
-  const shirts = [0xd83a3a, 0x2f6fd6, 0xf2c230, 0xffffff, 0x2e9e55, 0xf07a1e, 0x8a4fd0, 0x222831, 0x18a8b8, 0xe85d9a];
-  const CELL = 150, cells = new Map();
-  for (let i = 0; i < n; i++) { const k = Math.floor(arr[i * 5] / CELL) + ',' + Math.floor(arr[i * 5 + 2] / CELL); let c = cells.get(k); if (!c) cells.set(k, (c = [])); c.push(i); }
-  const grp = new THREE.Group(); grp.name = 'foule3D'; grp.userData.mat = mat;
-  for (const idx of cells.values()) {
-    const m = new THREE.InstancedMesh(CROWD_GEO, mat, idx.length);
-    idx.forEach((i, j) => {
-      const o = i * 5, h = arr[o + 4], sc = 0.92 + ((h * 7919) % 1) * 0.16;
-      Q.setFromAxisAngle(Y, arr[o + 3] + (((h * 3571) % 1) - 0.5) * 0.5); T.compose(P.set(arr[o], arr[o + 1], arr[o + 2]), Q, S.set(sc, sc, sc)); m.setMatrixAt(j, T);
-      m.setColorAt(j, C.setHex(shirts[Math.floor(((h * 104729) % 1) * shirts.length)]));
-    });
-    m.castShadow = false; m.receiveShadow = false; grp.add(m);
-  }
-  CROWD_GRP = grp; return grp;
-}
-
 /* ---------- jantes à rayons, pilote casqué (niveau de détail 3) et position des roues (disques de frein) ---------- */
 let WHEEL_LOG = [];
 function rimSpokes(B, M, x, y, z, r, col) {
@@ -379,7 +340,7 @@ const Amb = (() => {
       skyBlend(G, Math.max(green / evo.dur, lead / Math.max(1, R.laps * Track.total) / (evo.k || 0.85)));          // k : part de la course où le ciel arrive au bout de son chemin (endurance, lot 11 : 1)
     }
     if (G.clouds) G.clouds.rotation.y += dt * (0.004 + (Weather.windSpd || 0) * 0.0012);          // les nuages dérivent
-    CROWD_U.uTime.value += dt; CROWD_U.uCheer.value = R.state === 'finished' ? 1 : R.state === 'green' ? 0.45 : 0.25;
+    Foule.update(G, dt);          // public : js/06d-public.js
     if (typeof Tribunes !== 'undefined') Tribunes.tick(G, dt);          // audit 8 (lot F3) : grande roue, carrousel, pylône des positions, écran géant
     const w = Weather.wet || 0; WET.uWet.value = w; WET.uWetR.value = L >= 4 ? w * 0.55 : 0;
     if (L >= 4 && R.state !== 'menu' && !Duo.on) { cubeUpdate(G); envSet(G, true); } else envSet(G, false);
@@ -400,7 +361,7 @@ const Amb = (() => {
 /* ---------- branchements ---------- */
 {
   const G = Game;
-  G.ambStart = function () { try { Amb.onStart(this); } catch (e) { console.warn(e); } for (const c of this.cars) { if (c.dirt) { c.dirt = 0; c.dirtAp = 0; } } };          // refonte R14 : appelé par Game.startRace (ancienne surcouche)
+  G.ambStart = function () { try { Amb.onStart(this); Foule.start(this); } catch (e) { console.warn(e); } for (const c of this.cars) { if (c.dirt) { c.dirt = 0; c.dirtAp = 0; } } };          // refonte R14 : appelé par Game.startRace (ancienne surcouche)
   G.ambStep = function (dt) { try { Amb.update(this, dt); } catch (e) { if (!this._ambErr) { this._ambErr = 1; console.warn(e); } } };          // refonte R14 : appelé par Game.step (ancienne surcouche)
   /* Hyper Max : particules doublées */
   const sp = FX.sparks, db = FX.debris, sm = FX.smoke;

@@ -191,7 +191,7 @@ class Car {
     // dégâts : par zone (avant, arrière, gauche, droite), total, dérive de direction, abandon (out) / retrait de la piste (gone)
     this.dz = { f: 0, r: 0, l: 0, rt: 0 }; this.dmg = 0; this.pull = 0; this.out = false; this.gone = false; this.outT = 0; this.stillT = 0;
     this.vs = 0; this.scrapeSpd = 0; this.smokeAcc = 0; this.pend = []; this.dents = 0; this.hitCool = 0;
-    this.pit = null; this.pitStops = 0; this.lastPitLap = -99; this.retired = false; this.hold = false;   // stands ; hold : frein de parking
+    this.pit = null; this.pitStops = 0; this.lastPitLap = -99; this.lastTyreLap = -99; this.retired = false; this.hold = false;   // stands ; hold : frein de parking
     this.tire = 0;                                    // usure des pneus 0 (neufs) .. 1 (lisses)
     this.comp = 1; this.tt = 90; this.fuel = FUEL.tank; this.fuelPerLap = 0; this.S = null;   // gommes (index COMP), température des pneus (°C), carburant (L), consommation mesurée, réglages (joueur seulement)
     // visuel

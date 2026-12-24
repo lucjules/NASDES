@@ -13,7 +13,7 @@ const out = arg('out', ''), fails = [], ok = (c, m) => { console.log((c ? 'ok   
 
 async function run(br, disc, track) {
   const { page, errs, ctx } = await L.open(br, 'menu=0&fixedres=1&seed=11', { storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 3, qv: 3 }, meta: { tuto: 1 } }) }, viewport: { width: 1280, height: 720 } });
-  await page.evaluate(([d, t]) => { const G = NASDES.Game; G.setMode('quick'); G.profile.opt.weather = 3; Object.assign(Save.quick.last, { field: 20, weather: 3, laps: 3 }); G.trackOverride = t; G.raceDiscId = d; G.startRace(); }, [disc, track]);
+  await page.evaluate(([d, t]) => { const G = NASDES.Game; G.setMode('quick'); G.profile.opt.weather = 3; Object.assign(Save.quick.last, { field: 20, weather: 3, laps: 3 }); G.trackOverride = t; G.raceDiscId = d; G.startRace(11); }, [disc, track]);
   const name = disc + ' · ' + track, H = [];
   const etat = () => page.evaluate(() => { const G = NASDES.Game, W = Weather; return { wet: W.wet, line: W.lineWet(), rain: W.rain, etat: G.race.state + (G.paused ? ' en pause' : '') + ' t' + Math.round(G.race.t), pluie: G.cars.filter((c) => c.ai && !c.absent && !c.out && c !== G.player && c.comp === 3).length }; });
   let mi = null;

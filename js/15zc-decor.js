@@ -116,26 +116,10 @@ const Decor = (() => {
   return { sync, U };
 })();
 
-/* foule 3D (Hyper) : en Hyper Max, quelques flashs d'appareils photo, surtout quand la course est lancée */
-if (typeof CROWD_U !== 'undefined') CROWD_U.uFlash = { value: 0 };
-{
-  const bc = typeof buildCrowd === 'function' ? buildCrowd : null;
-  if (bc) buildCrowd = function (arr) {
-    const m = bc(arr), mat = m.userData.mat || m.material, ob = mat.onBeforeCompile;          // refonte R15 : un groupe de morceaux qui partagent la matière
-    mat.onBeforeCompile = (sh) => {
-      ob(sh); sh.uniforms.uFlash = CROWD_U.uFlash;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFlash;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING_COLOR\nif (uFlash > 0.0) { float fh = fract(sin(dot(vec3(instanceMatrix[3].xz, floor(uTime * 5.0)), vec3(12.9898, 78.233, 37.719))) * 43758.5453); if (fh > 1.0 - 0.004 * uFlash && position.y > 0.6) vColor.xyz = vec3(9.0); }\n#endif');
-    };
-    return m;
-  };
-}
-
 {
   const G = Game;
   G.decorStep = function (dt) {          // refonte R14 : appelé par Game.step (ancienne surcouche)
     Decor.U.uTime.value += dt;
-    if (typeof CROWD_U !== 'undefined' && CROWD_U.uFlash) { const R = this.race; CROWD_U.uFlash.value = Look.level >= 4 ? (R.state === 'green' ? 1 : R.state === 'finished' ? 2.5 : 0.4) : 0; }
   };
   const rd = G.render; if (rd) G.render = function () { Decor.sync(this); return rd.apply(this, arguments); };
 }

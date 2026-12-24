@@ -267,7 +267,7 @@ const Game = {
       const s = -(8 + CFG.race.gridGap * Math.floor(k / 2)), lat = k % 2 === 0 ? 4 : -4;
       car.comp = Tyres.fold(car === this.player ? this.playerSetup().comp : this.aiComp()); car.tt = COMP[car.comp].topt - 22 + 6 * this.rand(); car.tire = 0;
       car.fuel = car === this.player ? FUEL.tank * this.playerSetup().fuel / 10 : FUEL.tank * (0.9 + 0.1 * this.rand()); car.fuelPerLap = 0; car.fuelAtLap = car.fuel;
-      car.resetDamage(); car.pit = null; car.hold = false; car.lockT = 0; car.pitStops = 0; car.lastPitLap = -99; car.retired = false; car.place(s, lat);          // refonte R13 : frein de parking (hold) remis à zéro : une voiture encore arrêtée aux stands à la fin d'une course partait freinée à la suivante (même graine, course différente)
+      car.resetDamage(); car.pit = null; car.hold = false; car.lockT = 0; car.pitStops = 0; car.lastPitLap = -99; car.lastTyreLap = -99; car.retired = false; car.place(s, lat);          // refonte R13 : frein de parking (hold) remis à zéro : une voiture encore arrêtée aux stands à la fin d'une course partait freinée à la suivante (même graine, course différente)
       car.dist = s; car.prevS = car.pj.s; car.lapIdx = -1; car.lapStart = 0; car.lastLap = car.bestLap = NaN; car.lapNo = 1;
       car.secIdx = Math.floor(s * 3 / Track.total); car.secOk = false; car.secStart = 0; car.secLast = [NaN, NaN, NaN]; car.secBest = [NaN, NaN, NaN]; car.secCls = ['', '', '']; car.secLap = [-1, -1, -1]; car.grid = 0;          // R1 : temps des 3 secteurs, place de départ
       car.finished = false; car.finishPos = 0; car.finishTime = NaN; car.finishDist = NaN; car.draft = 0; car.rank = k + 1;
@@ -491,7 +491,7 @@ const Game = {
     if (car === this.player && this.race.state === 'green') { const g = CFG.race.grace[this.profile.opt.assist] || CFG.race.grace[0]; if (this.time - this.race.greenTime < g[0]) amount *= g[1]; }
     const wasOut = car.out, done = hitCar(car, amount, rx, rz, inx, inz);
     Mech.impact(car, ev, done, car.lastZone);
-    const wx = car.x + rx, wz = car.z + rz, spd = ev.vn;
+    const wx = car.x + rx, wz = car.z + rz, spd = ev.vn; Foule.choc(this, car, spd);
     if (done > 0.3) {
       const n = Math.min(14, Math.round(done * 0.5 + (spd > 10 ? 2 : 0)));
       const a = (FX.rand ? FX.rand() : Math.random()) * 6.283;          // lot 7 : direction des débris tirée de la graine (ils restent sur la piste et décident des drapeaux)
@@ -658,10 +658,10 @@ const Game = {
     if (c.heat > 126 && c.lapNo - c.lastPitLap >= 2 && c.lapNo <= R.laps - 1) return true;                            // moteur qui chauffe : on nettoie la calandre
     if (Phys.fuel && !RaceK.noRefuel && c.lapNo - c.lastPitLap >= 2) { const per = c.fuelPerLap || FUEL.rate * RaceK.fuel * 0.8 * lapRef(Track.def, this.curDisc), need = (Math.max(0, R.laps - (c.dist || 0) / Track.total) + 0.4) * per; if (c.fuel < per * 1.2 && c.fuel < need) return true; }   // carburant : on rentre quand il n'y en a plus assez pour finir (le moment de l'arrêt dans la fenêtre : 15zj-strategie.js)
     const lw = Weather.wet > 0 ? Weather.lineWet() : 0;
-    if (lw > (Weather.rain > 0.1 ? 0.5 : 0.65) && c.comp !== 3 && c.lapNo - c.lastPitLap >= 2 && c.lapNo <= R.laps - 1) return true;          // piste détrempée : pneus pluie
+    if (lw > (Weather.rain > 0.1 ? 0.5 : 0.65) && c.comp !== 3 && c.lapNo - c.lastTyreLap >= 2 && c.lapNo <= R.laps - 1) return true;          // piste détrempée : pneus pluie
     /* la trajectoire sèche : retour aux slicks, chacun à son heure (l'agressif tente tôt, le prudent attend que ce soit sûr), et pas pour un ou deux
-       tours sauf si les pneus pluie ont fondu (avant : tous ensemble, une fois la piste entière sèche) */
-    if (c.comp === 3 && lw < 0.05 + 0.27 * clamp(c.ai.aggr || 0, 0, 1) && Weather.rain < 0.05 && c.lapNo - c.lastPitLap >= 2 && c.lapNo <= R.laps - (c.tire > 0.75 ? 1 : 3)) return true;
+       tours sauf si les pneus pluie ont fondu. lastTyreLap : dernier vrai changement de pneus (boîte manquée, pénalité purgée : elle revient au tour suivant) (avant : tous ensemble, une fois la piste entière sèche) */
+    if (c.comp === 3 && lw < 0.05 + 0.27 * clamp(c.ai.aggr || 0, 0, 1) && Weather.rain < 0.05 && c.lapNo - c.lastTyreLap >= 2 && c.lapNo <= R.laps - (c.tire > 0.75 ? 1 : 3)) return true;
     if (c.lapNo > R.laps || (c.lapNo > R.laps - 2 && c.dmg < 60)) return false;     // pas pour la dernière ligne droite (sauf voiture très abîmée)
     if (c.lapNo - c.lastPitLap < 3) return false;
     return c.dmg >= (R.flag === 'yellow' ? 15 : 30 + 14 * c.ai.aggr);                // les prudents rentrent plus tôt ; sous drapeau jaune, on en profite
@@ -731,7 +731,7 @@ const Game = {
     const pl = this.plan, add = c.pit && c.pit.fuelAdd || 0, isP = c === this.player;
     const cost = isP ? Math.round((c.dmg * CFG.eco.repairPerPct + CFG.eco.tireChange) * (1 - CFG.eco.up.crew.repair * this.profile.up.crew)) + COMP[pl.comp].price + Math.round(add * FUEL.price) : 0;
     const twoT = !isP && this.twoTyres(c), tw = c.tire;
-    c.resetDamage(); c.tire = twoT ? tw * 0.5 : 0; c.comp = isP ? pl.comp : c._humanCtrl ? (Weather.lineWet() > 0.3 ? 3 : c.comp === 3 && Weather.lineWet() < 0.2 ? 1 : c.comp) : this.aiComp(); c.tt = COMP[c.comp].topt - 22; c.fuel = Math.min(FUEL.tank, c.fuel + add); c.fuelAtLap = c.fuel;          // joueur 2 à 4 (écran partagé) : sa gomme, ou celle qu'il faut selon la pluie
+    c.lastTyreLap = c.lapNo; c.resetDamage(); c.tire = twoT ? tw * 0.5 : 0; c.comp = isP ? pl.comp : c._humanCtrl ? (Weather.lineWet() > 0.3 ? 3 : c.comp === 3 && Weather.lineWet() < 0.2 ? 1 : c.comp) : this.aiComp(); c.tt = COMP[c.comp].topt - 22; c.fuel = Math.min(FUEL.tank, c.fuel + add); c.fuelAtLap = c.fuel;          // joueur 2 à 4 (écran partagé) : sa gomme, ou celle qu'il faut selon la pluie
     if (isP && c.S) { c.S.df = clamp(c.S.df + pl.df, -5, 5); c.S.press = clamp(c.S.press + pl.press, -5, 5); pl.df = pl.press = 0; }       // réglages ajustés pendant l'arrêt
     if (c === this.player) { const paid = this.spend(cost); this.detail(paid > 0 ? T('Réparation terminée · −{m}', { m: fmtMoney(paid) }) : T('Réparation terminée'), 2400); }
   },
@@ -770,7 +770,7 @@ const Game = {
           if (p.t < wait) PitCrew.ready(p.stall, c, 0); else PitCrew.show(p.stall, c, p.t - wait);
           if (p.t >= p.dur && this.laneClear(c)) {
             if (p.sg) { if (c.pen) c.pen.stopped = true; } else this.repair(c);
-            PitCrew.hide(p.stall); p.stage = 'out';
+            PitCrew.leave(p.stall, c); p.stage = 'out';
             if (c === this.player && p.assist) { c.ctrl = this.playerCtrl; c.ai = null; c.hold = false; c.limiter = this.profile.opt.assist >= 1; this.toast(T('C\'est reparti : sors des stands au limiteur'), 1800); }      // stands pilotés : on rend le volant dès la fin du service
           }
         } else if (ss > PT.endS) this.leavePit(c, true);
@@ -782,7 +782,7 @@ const Game = {
         if (ss >= PT.takeS && ss < PT.takeS + 70) this.startPit(c, ss);       // fenêtre de prise en charge : assez tôt pour freiner et traverser la piste
       }
     }
-    PitCrew.flush();
+    PitCrew.step(dt); PitCrew.flush();
   },
   /* ---------- économie : profil, améliorations, dépassements, contrats, règlement de course ---------- */
   /* applique les réglages du joueur : difficulté, dégâts, qualité graphique, son */

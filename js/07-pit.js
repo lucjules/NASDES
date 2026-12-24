@@ -19,6 +19,8 @@ const PitCrew = (() => {
   const ALL = [wheels, props, discs];
   const mX = new THREE.Matrix4(), mO = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), v2 = new THREE.Vector3(), sc = new THREE.Vector3(), fr = {};
   const cars = new Array(MAXC).fill(null);
+  /* après l'arrêt, l'équipe regagne le muret en courant (avant : elle disparaissait d'un coup) : dernière place de chacun, départs en cours */
+  const LAST = new Float32Array(MAXC * PER * 4), back = new Map();
   /* [rôle, avant/arrière, côté muret (+1) ou côté voie (−1)] — les premiers servent d'abord :
      0 changeur de roue · 1 cric · 2 ravitailleur (ou nettoyeur) · 3 sucette */
   const ROLES = [[0, 1, 1], [0, -1, 1], [1, 1, 0], [2, 0, 0], [0, 1, -1], [0, -1, -1], [1, -1, 0], [3, 0, 0]];
@@ -29,6 +31,7 @@ const PitCrew = (() => {
   function pose(i, x, y, z, yaw, hip, lean, lL, lR, aL, aR, suit, helm, kL, kR, eL, eR) {
     PO.x = x; PO.y = y; PO.z = z; PO.yaw = yaw; PO.hip = hip; PO.lean = lean; PO.lL = lL; PO.lR = lR; PO.aL = aL; PO.aR = aR; PO.suit = suit; PO.pants = suit === 0xd9dde3 ? suit : dark(suit); PO.helm = helm;
     PO.kL = kL; PO.kR = kR; PO.eL = eL; PO.eR = eR; PO.skin = undefined; Fig.set(FB + i, PO);
+    LAST[i * 4] = x; LAST[i * 4 + 1] = y; LAST[i * 4 + 2] = z; LAST[i * 4 + 3] = yaw;
   }
   const darkC = new THREE.Color(), dark = (hex) => darkC.setHex(hex).multiplyScalar(0.55).getHex();          // pantalon de la combinaison : la couleur de l'équipe, plus sombre
   function off(i) { Fig.off(FB + i); }
@@ -46,7 +49,7 @@ const PitCrew = (() => {
   /* t ≥ 0 : arrêt en cours depuis t secondes ; t < 0 : la voiture arrive (d = distance restante), l'équipe se tient prête */
   function draw(stall, car, t, d) {
     if (stall < 0 || stall >= MAXC || !car) return;
-    cars[stall] = car;
+    cars[stall] = car; back.delete(stall);
     const p = car.pit || {}, wait = t < 0, n = clamp(PT.crew || 6, 1, PER);
     const f = Track.frame(PT.stall0 + PT.gap * stall, fr), FX = Math.sin(f.th), FZ = Math.cos(f.th), LX = f.lx, LZ = f.lz;
     const ox = wait ? f.x + LX * PT.stallLat : car.x, oz = wait ? f.z + LZ * PT.stallLat : car.z, gy = car.y || 0;
@@ -201,12 +204,39 @@ const PitCrew = (() => {
   function ready(stall, car, d) { draw(stall, car, -1, d); }
   function hide(stall) {
     if (stall < 0 || stall >= MAXC) return;
-    for (let j = 0; j < PER; j++) off(stall * PER + j);
+    back.delete(stall); for (let j = 0; j < PER; j++) off(stall * PER + j);
+    clearGear(stall);
+  }
+  function clearGear(stall) {
     for (let k = 0; k < NP; k++) props.setMatrixAt(stall * NP + k, ZERO);
     for (let k = 0; k < NW; k++) wheels.setMatrixAt(stall * NW + k, ZERO);
     discs.setMatrixAt(stall, ZERO);
     const c = cars[stall]; if (c && c._jk && c.pivot) { c.pivot.position.y = c._sunk ? -0.05 : 0; c._jk = false; } cars[stall] = null;
     dirty = true;
+  }
+  /* fin de l'arrêt : le matériel est rangé, les mécaniciens repartent en courant ; ceux du côté de la voie laissent d'abord passer la voiture */
+  function leave(stall, car) {
+    if (stall < 0 || stall >= MAXC) return; if (!cars[stall]) { hide(stall); return; }
+    clearGear(stall); const n = clamp(PT.crew || 6, 1, PER), f = Track.frame(PT.stall0 + PT.gap * stall, fr), to = [];
+    for (let j = 0; j < n; j++) {
+      const i = stall * PER + j, x = LAST[i * 4], z = LAST[i * 4 + 2], ds = (x - f.x) * Math.sin(f.th) + (z - f.z) * Math.cos(f.th), dl = (x - f.x) * f.lx + (z - f.z) * f.lz;
+      const wl = PT.eqIn - 0.45, wds = clamp(ds, -PT.gap * 0.42, PT.gap * 0.42), wx = f.x + Math.sin(f.th) * wds + f.lx * wl, wz = f.z + Math.cos(f.th) * wds + f.lz * wl;
+      to.push({ x, y: LAST[i * 4 + 1], z, yaw: LAST[i * 4 + 3], wx, wz, d: Math.hypot(wx - x, wz - z), wait: dl < PT.stallLat - 0.3 ? 1.5 : 0.35 + j * 0.09 });
+    }
+    back.set(stall, { t: 0, to, suit: car && car.color != null ? car.color : 0x3b6fd8 });
+  }
+  function step(dt) {
+    for (const [stall, b] of back) {
+      b.t += dt; let busy = false;
+      b.to.forEach((m, j) => {
+        const i = stall * PER + j, k = b.t - m.wait, u = m.d > 0.05 ? k * 4.4 / m.d : 1; if (m.fini) return; busy = true;
+        const suit = j === 7 ? 0xffd23f : b.suit;
+        if (k < 0) { const g = j % 3 === 0; pose(i, m.x, m.y, m.z, m.yaw, 0.88, 0.04, -0.06, 0.06, g ? -2.9 + Math.sin(b.t * 11) * 0.2 : -0.2, -0.2, suit, 0xf2f4f7); }          // un sur trois lève le poing vers la voiture
+        else if (u < 1) { const R4 = RUN(b.t * 13 + j, 0.75), x = lerp(m.x, m.wx, u), z = lerp(m.z, m.wz, u); pose(i, x, m.y, z, Math.atan2(m.wx - m.x, m.wz - m.z), 0.87, 0.14, R4[0], R4[1], R4[2], R4[3], suit, 0xf2f4f7); }
+        else { m.fini = true; off(i); }
+      });
+      if (!busy) back.delete(stall);
+    }
   }
   /* audit 6 : on ne dessine que jusqu'à la dernière boîte occupée (avant : 240 mécaniciens invisibles, soit 47 000 triangles, même au niveau graphique le plus bas) */
   const PER_INST = new Map([[wheels, NW], [props, NP], [discs, 1]]);
@@ -217,7 +247,7 @@ const PitCrew = (() => {
     for (const im of ALL) { im.count = (top + 1) * PER_INST.get(im); im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
   }
   function clear() { for (let k = 0; k < MAXC; k++) hide(k); flush(); }
-  return { add(scene) { for (const im of ALL) scene.add(im); Fig.add(scene); }, show, ready, hide, flush, clear, tyresOf: () => 4, partsOf: (car) => Pieces.toChange(car) };
+  return { add(scene) { for (const im of ALL) scene.add(im); Fig.add(scene); }, show, ready, hide, leave, step, flush, clear, tyresOf: () => 4, partsOf: (car) => Pieces.toChange(car) };
 })();
 
 /* trajectoire dans la voie des stands, en (abscisse signée ss, écart latéral) : bretelle d'entrée, voie, approche de la boîte, sortie */

@@ -34,19 +34,6 @@ const TRACK_STYLES = [
   { wall: 0xa9aeb6, inner: [0xf2f4f7, 0xd62839], roof: 0xb0423a, back: 0x3a2f2c, seat: [0x4a5060, 0x404656], roof3: 2, pan: 5 }
 ];
 function trackStyle() { const id = (Track.def && Track.def.id) || ''; let h = 0; for (let k = 0; k < id.length; k++) h = (h * 31 + id.charCodeAt(k)) >>> 0; return TRACK_STYLES[h % TRACK_STYLES.length]; }
-/* spectateurs en aplats (Moyen, Haut) : chacun bondit à son rythme, plus fort quand la course s'anime (mêmes réglages que la foule 3D) */
-function crowdQuads(BC, per) {          // per : sommets par spectateur (R12 : torse + tête = 12), pour qu'il bondisse d'un bloc
-  per = per || 6; const g = BC.build(), n = g.attributes.position.count, ph = new Float32Array(n);
-  for (let q = 0; q < n; q += per) { const v = hash2(q / per, 71); for (let k = 0; k < per && q + k < n; k++) ph[q + k] = v; }
-  g.setAttribute('ph', new THREE.BufferAttribute(ph, 1));
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true }); mat.userData.grain = true;
-  mat.onBeforeCompile = (sh) => {
-    if (typeof CROWD_U === 'undefined') return; sh.uniforms.uTime = CROWD_U.uTime; sh.uniforms.uCheer = CROWD_U.uCheer;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float ph; uniform float uTime; uniform float uCheer;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat up = max(0.0, sin(uTime * (2.0 + fract(ph * 7.3) * 3.0) + ph * 6.2832)); transformed.y += up * (0.1 + 0.22 * uCheer) * step(0.35, fract(ph * 13.1));');
-  };
-  const m = new THREE.Mesh(g, mat); m.receiveShadow = false; return m;
-}
 /* une montagne bas-poly irrégulière (base y = 0, sommet y = 1, rayon 1) : 9 côtés, 4 étages, arêtes et creux, sommet décalé ;
    sharp = pic alpin, sinon colline arrondie. 8 variantes mises en cache */
 const MOUNT_GEO = {};
@@ -197,7 +184,7 @@ function buildWorld(parent) {
   const crowd = [], BC = new GeoBuilder();          // BC : spectateurs (Moyen, Haut), un maillage à part qui bouge
   Tribunes.build(B, BC, { N, ds, pt, ptf, hh, E, lat0, LX, LZ, level: LEVEL, standTiers }, crowd, parent);
 
-  if (BC.p.length) parent.add(crowdQuads(BC, 12));          // les spectateurs se lèvent et sautent (avant : des blocs de couleur immobiles)
+  if (BC.p.length) parent.add(Foule.aplats(BC, LEVEL >= 2 ? 18 : 12, Tribunes.rnd));          // public : js/06d-public.js
   const M = new THREE.Matrix4();
 
   // ---- complexe des stands, adapté à la catégorie et à la place disponible (04f-pits.js)
@@ -312,7 +299,8 @@ function buildWorld(parent) {
   void pitArea;
 
   Night.attach(parent);                                                              // projecteurs de nuit (cachés le jour)
-  if (crowd.length && typeof buildCrowd === 'function') parent.add(buildCrowd(crowd));
+  CROWD_GRP = null; if (crowd.length) parent.add(Foule.build3D(crowd));
+  Foule.accessoires(parent, Tribunes.hold); Tribunes.hold = [];          // drapeaux, parapluies
   if (Track.hasRelief || hasTerrain()) liftWorld(parent);                            // relief (ou sol en relief autour d'une piste plate) : le décor suit la hauteur du sol
   return { world };
 }
