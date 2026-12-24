@@ -95,10 +95,10 @@ async function keys(br) {
   const mem = await page.evaluate(() => { const G = NASDES.Game, I = G.renderer.info.memory, L = []; for (let i = 0; i < 11; i++) { TrophyRoom.show(G); for (const x of ['ach', 'rec', 'cups']) { TrophyRoom.act('tab:' + x); G.render(); } TrophyRoom.close(); G.render(); L.push(I.geometries + '/' + I.textures); } return L; });
   ok(mem[1] === mem[10], 'dix ouvertures : mémoire graphique stable (géométries/textures ' + mem[1] + ' → ' + mem[10] + ')');
   await page.evaluate(() => NASDES.Game.titleEnter()); await page.waitForFunction(() => { const l = document.getElementById('raceLoad'); return NASDES.Game.hubOpen && (!l || !l.classList.contains('on')); });
-  await page.evaluate(() => { const G = NASDES.Game; G.storyOpen = false; document.getElementById('story').classList.remove('on'); G.hubTab = 'pilot'; G.hubSubTab.pilot = 'trophies'; G.renderHub(); }); await L.frames(page);
+  await page.evaluate(() => { const G = NASDES.Game; G.storyOpen = false; document.getElementById('story').classList.remove('on'); G.hubTab = 'season'; G.hubSubTab.season = 'trophies'; G.renderHub(); }); await L.frames(page);
   await page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity)); await page.screenshot({ path: path.join(out, 'vitrine.png') });
   await press(o, '[data-trdoor]'); ok((await isOpen(page)).room, '[QG] la vitrine ouvre la salle');
-  await press(o, '#trBack'); ok(await page.evaluate(() => !TrophyRoom.open && NASDES.Game.hubOpen && NASDES.Game.hubTab === 'pilot' && getComputedStyle(document.getElementById('hub')).visibility === 'visible'), '[QG] RETOUR : la vitrine du QG');
+  await press(o, '#trBack'); ok(await page.evaluate(() => !TrophyRoom.open && NASDES.Game.hubOpen && NASDES.Game.hubTab === 'season' && getComputedStyle(document.getElementById('hub')).visibility === 'visible'), '[QG] RETOUR : la vitrine du QG');
   ok(!errs.length, '[clavier, QG] aucune erreur de page' + (errs.length ? ' : ' + errs.slice(0, 3).join(' | ') : '')); await o.ctx.close();
 }
 /* sauvegarde sans coupe, plusieurs pages, anglais */

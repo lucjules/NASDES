@@ -7,6 +7,14 @@ const Career = (() => {
   const skillOf = (seed, id) => hash2(seed, id * 17 + 3);        // niveau et agressivité des pilotes adverses : fixes pour toute la carrière
   const aggrOf = (seed, id) => hash2(seed + 77, id * 31 + 5);
   const dm = (d) => C.divs[d.div];
+  /* championnats du monde : un seul niveau, sans division ni montée ou descente à l'écran. Le rang interne (div) continue de faire
+     progresser les adversaires et les primes d'une bonne saison à l'autre */
+  const WORLD = { gp: 1, fe: 1, hyper: 1 };
+  const divOf = (cat, i) => { const dv = C.divs[i] || C.divs[0]; return WORLD[cat] ? Object.assign({}, dv, { name: 'Championnat du monde', short: 'MONDE', col: C.divs[C.divs.length - 1].col, promote: 0, relegate: 0, flat: true }) : dv; };
+  const divName = (cat, i) => { const dv = divOf(cat, i); return dv.flat ? '' : T(dv.name); };          // vide : la catégorie suffit
+  /* une ligne de l'historique : la division de la catégorie courue cette saison-là */
+  const histCat = (c, h) => { const s = c.dc && (c.dc.seasons || []).find((x) => x.season === h.season); return s && CAT[s.cat] ? s.cat : c.cat; };
+  const histDiv = (c, h) => divOf(histCat(c, h), h.div);
   /* calendrier de la saison : les 5 premiers circuits dans un ordre mélangé (selon la saison et la division), la finale à la fin */
   /* calendrier : propre à la catégorie de la carrière (13e-catcareer.js), finale à la fin ; durée des courses selon le choix fait à la création */
   const races = (d) => CatCareer.races(d);
@@ -137,6 +145,6 @@ const Career = (() => {
     d.summary = summary;
     return summary;
   }
-  return { races, mkContract, contractText, skillOf, aggrOf, venues, venue, emptyTable, standings, rankOf, racePoints, aiAge, start, grid, record, coach, contractOk, contractProgress, endSeason, pickContract };
+  return { divOf, divName, histDiv, races, mkContract, contractText, skillOf, aggrOf, venues, venue, emptyTable, standings, rankOf, racePoints, aiAge, start, grid, record, coach, contractOk, contractProgress, endSeason, pickContract };
 })();
 

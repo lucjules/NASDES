@@ -72,11 +72,11 @@ const ok = (c, m) => { console.log((c ? 'ok    ' : 'ÉCHEC ') + m); if (!c) bad+
     await page.setViewportSize({ width: w, height: h });
     const E = await page.evaluate(({ lang }) => {
       const G = NASDES.Game; G.jSel = null; G.race.state = 'menu'; for (const s of ['result', 'results']) { const x = document.getElementById(s); if (x) x.classList.remove('on'); }
-      G.root.career = window.JC; window.JC.summary = null; window.JC.rc = null; G.linkCareer(); G.setMode('career'); G.enterHub(); if (G.storyOpen) { G.storyOpen = false; document.getElementById('story').classList.remove('on'); } Save.opt.lang = lang === 'en' ? 2 : 1; G.applyOptions(); G.resize(); G.hubGo('home'); const home = document.querySelector('.hbtn[data-ht="msgs"]').textContent; G.hubGo('msgs');
+      G.root.career = window.JC; window.JC.summary = null; window.JC.rc = null; G.linkCareer(); G.setMode('career'); G.enterHub(); if (G.storyOpen) { G.storyOpen = false; document.getElementById('story').classList.remove('on'); } Save.opt.lang = lang === 'en' ? 2 : 1; G.applyOptions(); G.resize(); G.hubGo('season', 'journal');
       const g = document.querySelector('.gaz'), q = document.querySelectorAll('.gze'); const f = g && g.querySelector('h2').textContent; if (q[1]) q[1].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
-      const g2 = document.querySelector('.gaz'), b = g2 && g2.getBoundingClientRect(); return { home, f, f2: g2 && g2.querySelector('h2').textContent, n: q.length, ink: g2 && getComputedStyle(g2.querySelector('h2')).color, over: g2 ? g2.scrollWidth - g2.clientWidth : 99, right: b && b.right };
+      const g2 = document.querySelector('.gaz'), b = g2 && g2.getBoundingClientRect(); return { f, f2: g2 && g2.querySelector('h2').textContent, n: q.length, ink: g2 && getComputedStyle(g2.querySelector('h2')).color, over: g2 ? g2.scrollWidth - g2.clientWidth : 99, right: b && b.right };
     }, { lang });
-    ok(E.f && E.home.includes(E.f) && E.n >= 2 && E.f2 && E.f2 !== E.f && E.ink === 'rgb(29, 26, 21)' && E.over <= 1 && E.right > 0 && E.right <= w + 1, 'E. ' + w + '×' + h + ' ' + lang + ' ' + JSON.stringify(E));
+    ok(E.f && E.n >= 2 && E.f2 && E.f2 !== E.f && E.ink === 'rgb(29, 26, 21)' && E.over <= 1 && E.right > 0 && E.right <= w + 1, 'E. ' + w + '×' + h + ' ' + lang + ' ' + JSON.stringify(E));
     await page.waitForTimeout(300); await L.shot(page, path.join(out, 'journal-' + w + '.png'));
   }
   ok(!errs.length, 'aucune erreur de page ' + errs.slice(0, 3).join(' ; '));

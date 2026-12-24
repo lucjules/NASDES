@@ -61,17 +61,16 @@ const Save = (() => {
     if (!d) {                          // v3 -> v4 : déduit de la carrière existante
       const base = Math.round(clamp(o.rep, 0, 100) * 0.5), recog = []; for (let i = 0; i < NT; i++) recog.push(base);
       recog[o.team] = Math.round(clamp((o.rep + o.sat) / 2, 0, 100));
-      return { team: o.team, years: o.contractLeft, salary: o.salary, status: 1, recog, dev: { pts: 0, spent: 0 }, progs: {}, seasons: [],
+      return { team: o.team, years: o.contractLeft, salary: o.salary, status: 1, recog, dev: { pts: 0, spent: 0 }, seasons: [],
         legacy: { owner: o.owner ? { name: o.owner.name, since: o.owner.since, mate: o.owner.mate } : null, mgr: !!o.mgr, story: o.storySlot || '', from: 3 }, goal: null, h2h: null, ladder: '', poles: null };
     }
     const lg = d.legacy && typeof d.legacy === 'object' ? d.legacy : {};
     const own = lg.owner && typeof lg.owner === 'object' ? { name: str(lg.owner.name, 28, 'Racing'), since: int(lg.owner.since, 1, 999, 1), mate: int(lg.owner.mate, 0, CFG.race.cars - 1, 0) } : null;
     const recog = []; for (let i = 0; i < NT; i++) recog.push(int(Array.isArray(d.recog) ? d.recog[i] : 0, 0, 100, Array.isArray(d.recog) && i >= d.recog.length ? 10 : 0));          // audit 8 (lot A3) : écuries ajoutées, reconnaissance de départ
-    const progs = {}; if (d.progs && typeof d.progs === 'object') for (const k of Object.keys(d.progs).slice(0, 40)) if (/^[a-z0-9_]{1,24}$/.test(k)) progs[k] = int(d.progs[k], 0, 9999, 0);
     const seasons = Array.isArray(d.seasons) ? d.seasons.slice(-60).filter((x) => x && typeof x === 'object').map((x) => ({ season: int(x.season, 1, 999, 1), cat: str(x.cat, 12, ''), team: int(x.team, 0, NT - 1, 0),
       races: int(x.races, 0, 99, 0), wins: int(x.wins, 0, 99, 0), pods: int(x.pods, 0, 99, 0), poles: int(x.poles, 0, 99, 0), rank: int(x.rank, 0, 99, 0), pts: int(x.pts, 0, 99999, 0) })) : [];
     return { team: int(d.team, 0, NT - 1, o.team), years: int(d.years, 0, 5, 0), salary: int(d.salary, 0, 1e7, 0), status: int(d.status, 1, 2, 1), recog,
-      dev: { pts: int(d.dev && d.dev.pts, 0, 1e6, 0), spent: int(d.dev && d.dev.spent, 0, 1e7, 0) }, progs, seasons,
+      dev: { pts: int(d.dev && d.dev.pts, 0, 1e6, 0), spent: int(d.dev && d.dev.spent, 0, 1e7, 0) }, seasons,
       legacy: { owner: own, mgr: lg.mgr === true, story: typeof lg.story === 'string' && /^h[a-z0-9]{4,24}$/.test(lg.story) ? lg.story : '', from: int(lg.from, 3, SAVE_V, SAVE_V) },
       /* R5 : objectif d'écurie, duel avec le coéquipier, filière, poles de la saison */
       goal: d.goal && typeof d.goal === 'object' && ['top', 'beat', 'win', 'pods'].includes(d.goal.id) ? { id: d.goal.id, n: int(d.goal.n, 1, 30, 1) } : null,

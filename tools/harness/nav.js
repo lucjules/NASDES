@@ -176,24 +176,24 @@ async function partA(br) {
   else {
     await until(p2, () => { const l = document.getElementById('raceLoad'); return !l || !l.classList.contains('on'); });          // attendre la fin de l'écran de chargement : Q / E y sont ignorés (en Ultra bas le QG répond plus tôt)
     const tabs = await p2.evaluate(() => [...document.querySelectorAll('#hubTabs [data-ht]')].map((e) => e.dataset.ht));
-    if (tabs.length !== 8) fail('QG : ' + tabs.length + ' onglets (attendu 8)');
-    /* écran principal : ses six boutons et « Préparer » s'atteignent aux flèches et ouvrent leur page ; Échap y revient */
+    if (tabs.length !== 4) fail('QG : ' + tabs.length + ' pages (attendu 4)');
+    /* page « Course » : les trois autres pages et « Préparer » s'atteignent aux flèches ; Échap y revient */
     const home = [];
-    for (const id of ['car', 'cal', 'team', 'stand', 'msgs', 'pilot', 'next']) {
-      if (!(await reach(p2, (id === 'next' ? '#hubCard' : '.hmenu') + ' [data-ht="' + id + '"]', k2))) { fail('carrière : bouton ' + id + ' jamais atteint'); continue; }
+    for (const id of ['car', 'season', 'money', 'next']) {
+      if (!(await reach(p2, (id === 'next' ? '#hubCard' : '#cbar') + ' [data-ht="' + id + '"]', k2))) { fail('carrière : bouton ' + id + ' jamais atteint'); continue; }
       await k2('Enter'); const o1 = await until(p2, new Function('return Game.hubTab === "' + id + '"')); await k2('Escape'); const o2 = await until(p2, () => Game.hubOpen && Game.hubTab === 'home');
       if (!o1 || !o2) fail('carrière : ' + id + (o1 ? ' : Échap ne revient pas à l\'écran principal' : ' ne s\'ouvre pas')); else home.push(id);
       await p2.waitForTimeout(120);
     }
     say('  carrière : boutons ouverts puis refermés : ' + home.join(' · '));
     const seen = [];
-    for (let i = 0; i < tabs.length; i++) { const r = await p2.evaluate(() => ({ t: Game.hubTab, n: document.querySelector('#hubTabs .qtab.on').textContent.trim(), h: document.getElementById('hubBody').textContent.length })); seen.push(r.n + (r.h > 20 ? '' : ' (vide)')); if (r.h <= 20) fail('QG : onglet ' + r.t + ' vide'); await k2('KeyE'); await p2.waitForTimeout(220); }
+    for (let i = 0; i < tabs.length; i++) { const r = await p2.evaluate(() => ({ t: Game.hubTab, n: document.querySelector('#hubTabs .on').textContent.trim(), h: document.getElementById('hubBody').textContent.length })); seen.push(r.n + (r.h > 20 ? '' : ' (vide)')); if (r.h <= 20) fail('QG : onglet ' + r.t + ' vide'); await k2('KeyE'); await p2.waitForTimeout(220); }
     const back = await p2.evaluate(() => Game.hubTab);
-    if (back !== 'home') fail('QG : E × 8 ne finit pas sur l\'écran principal (' + back + ')');
+    if (back !== 'home') fail('QG : E × 4 ne finit pas sur l\'écran principal (' + back + ')');
     await k2('KeyQ'); await p2.waitForTimeout(200);
     if ((await p2.evaluate(() => Game.hubTab)) !== tabs[tabs.length - 1]) fail('QG : Q ne recule pas d\'un onglet');
     /* sous-onglets du Contrat : choisis aux flèches */
-    while ((await p2.evaluate(() => Game.hubTab)) !== 'team') { await k2('KeyE'); await Promise.all([p2.waitForTimeout(200), L.frames(p2)]); }
+    while ((await p2.evaluate(() => Game.hubTab)) !== 'money') { await k2('KeyE'); await Promise.all([p2.waitForTimeout(200), L.frames(p2)]); }
     const subs = await p2.evaluate(() => [...document.querySelectorAll('#hubBody .hsubs [data-hs]')].map((e) => e.dataset.hs));
     let subOk = 0;
     for (const sb of subs) { if (await reach(p2, '[data-hs="' + sb + '"]', k2)) { await k2('Enter'); await p2.waitForTimeout(200); if (await p2.evaluate((sb) => document.querySelector('[data-hs="' + sb + '"]').classList.contains('on'), sb)) subOk++; } }

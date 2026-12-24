@@ -56,7 +56,7 @@ const Pilote = (() => {
     const rng = mulberry32((c.seed ^ 0x2545f491) >>> 0 || 1), recog = TEAMS.map(() => 10);
     const status = c.level === 2 ? 1 : 2;
     recog[c.team] = 35;
-    c.dc = { team: c.team, years: c.contractLeft || 2, salary: salaryFor(c, c.team, status), status, recog, dev: { pts: 0, spent: 0 }, progs: {}, seasons: [],
+    c.dc = { team: c.team, years: c.contractLeft || 2, salary: salaryFor(c, c.team, status), status, recog, dev: { pts: 0, spent: 0 }, seasons: [],
       legacy: { owner: null, mgr: false, story: c.storySlot || '', from: Save.SAVE_V }, goal: goalFor(c, c.team, status, rng), h2h: { s: c.season, q: [0, 0], r: [0, 0] }, ladder: ladderOf(c.cat).id };
     c.salary = c.dc.salary; c.contractLeft = c.dc.years;
     return c.dc;
@@ -64,10 +64,11 @@ const Pilote = (() => {
   const dcOf = (c) => c.dc || init(c);
   const h2hOf = (c) => { const d = dcOf(c); if (!d.h2h || d.h2h.s !== c.season) d.h2h = { s: c.season, q: [0, 0], r: [0, 0] }; return d.h2h; };
   /* ---------- après une séance ---------- */
-  function afterQualy(c, myPos, matePos) {
+  function afterQualy(c, myPos, matePos, n) {
     if (!on(c) || !myPos) return; const d = dcOf(c), h = h2hOf(c);
     if (myPos === 1) d.poles = { s: c.season, n: (d.poles && d.poles.s === c.season ? d.poles.n : 0) + 1 };
     if (matePos) h.q[myPos < matePos ? 0 : 1]++;
+    devGain(c, 'q', myPos, n || NC);
   }
   /* course : duel avec le coéquipier, reconnaissance de ton écurie (et un peu des autres quand tu brilles) */
   function afterRace(c, order, rank, out) {
@@ -77,16 +78,15 @@ const Pilote = (() => {
     const n = Math.max(1, order.length), z = my ? (n + 1 - my) / n : 0;
     d.recog[d.team] = clamp(d.recog[d.team] + Math.round((z - 0.45) * 6), 0, 100);
     if (my && my <= 3) TEAMS.forEach((t, i) => { if (i !== d.team) d.recog[i] = clamp(d.recog[i] + (my === 1 ? 2 : 1), 0, 100); });
-    return { mate: mr, beatMate: !!(my && (!mr || my < mr)) };
+    return { mate: mr, beatMate: !!(my && (!mr || my < mr)), dev: devGain(c, 'race', my, n) };
   }
-  /* essais libres : un programme de travail rapporte des points de développement à ton écurie */
-  const PROGS = { aero: 'Aérodynamique', moteur: 'Moteur', pneus: 'Pneus et tenue de route', setup: 'Réglages de course' };
-  const progOf = (c) => Object.keys(PROGS)[(c.round + c.season) % 4];          // programme des essais de la manche
-  function practice(c, laps, prog, sim) {
-    if (!on(c)) return 0; const d = dcOf(c), k = prog && PROGS[prog] ? prog : 'setup';
-    const pts = sim ? 4 : Math.min(30, 6 + 4 * Math.max(0, laps | 0));
-    d.dev.pts += pts; d.progs[k] = (d.progs[k] || 0) + Math.max(1, laps | 0);
-    return pts;
+  /* points de développement gagnés pour ton écurie : à chaque qualification et à chaque course, plus si tu finis devant. Sans
+     qualifications dans la série, la course compte pour les deux */
+  const WINTER = 30;          // travail de l'hiver à l'usine, à chaque nouvelle saison
+  function devGain(c, kind, pos, n) {
+    if (!on(c)) return 0; const z = pos > 0 ? (n + 1 - pos) / Math.max(1, n) : 0, q = 6 + Math.round(6 * z), r = 8 + Math.round(10 * z);
+    const pts = kind === 'q' ? q : Weekend.qualyCode(c.cat) ? r : q + r;
+    dcOf(c).dev.pts += pts; return pts;
   }
   /* ---------- fin de saison : bilan, statut, reconnaissance, offres ---------- */
   function endSeason(c, sm) {
@@ -105,7 +105,7 @@ const Pilote = (() => {
     sm.h2h = { q: h.q.slice(), r: h.r.slice() }; sm.status0 = d.status;
     if (wonH2h && d.status === 2) d.status = 1; else if (!wonH2h && d.status === 1 && h.r[1] >= h.r[0] + 2) d.status = 2;
     sm.status = d.status;
-    d.years = Math.max(0, d.years - 1); c.contractLeft = d.years;
+    d.dev.pts += WINTER; d.years = Math.max(0, d.years - 1); c.contractLeft = d.years;
     // filière : une bonne saison ouvre la catégorie au-dessus
     const up = nextCat(c.cat), good = rank <= 2 || (c.div === C.divs.length - 1 && rank <= 3);
     const offers = [];
@@ -162,7 +162,7 @@ const Pilote = (() => {
     d.h2h = { s: c.season, q: [0, 0], r: [0, 0] };
     c.offers = []; return change;
   }
-  /* changement de catégorie (filière) : nouvelle saison en division Régionale, classement vierge, voiture de base */
+  /* changement de catégorie (filière) : nouvelle saison au premier niveau, classement vierge, voiture de base */
   function moveCat(c, cat) {
     c.cat = cat; c.div = 0; c.sid = 1; c.round = 0; c.table = Career.emptyTable(); c.chase = []; c.wk = null;
     if (typeof CatCareer !== 'undefined' && CatCareer.modelOk && typeof CARMODEL !== 'undefined' && CARMODEL[c.car] && !CatCareer.modelOk(c, CARMODEL[c.car])) c.car = 'std';
@@ -185,5 +185,5 @@ const Pilote = (() => {
     d.legacy.from = Math.min(d.legacy.from || 5, 4);
     return credits;
   }
-  return { LADDERS, PROGS, GOALS, offerFor, progOf, ladderOf, tierOf, nextCat, maxEntry, entryOk, on, teamOf, mateOf, salaryFor, goalFor, goalText, goalOk, goalProgress, init, dcOf, h2hOf, afterQualy, afterRace, practice, endSeason, accept, moveCat, migrate };
+  return { WINTER, LADDERS, GOALS, offerFor, ladderOf, tierOf, nextCat, maxEntry, entryOk, on, teamOf, mateOf, salaryFor, goalFor, goalText, goalOk, goalProgress, init, dcOf, h2hOf, afterQualy, afterRace, devGain, endSeason, accept, moveCat, migrate };
 })();

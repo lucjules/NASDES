@@ -17,7 +17,7 @@ const TrophyRoom = (() => {
   const pos = new THREE.Vector3(), look = new THREE.Vector3(), _v = new THREE.Vector3(), _m = new THREE.Matrix4();
 
   /* ---------- données : tout vient de la sauvegarde ---------- */
-  const catName = (id) => T(CAT[id] ? CAT[id].name : ''), divName = (i) => T((CFG.career.divs[i] || CFG.career.divs[0]).name);
+  const catName = (id) => T(CAT[id] ? CAT[id].name : ''), divName = (cat, i) => T(Career.divOf(cat, i).name);
   function cups(meta, careers) {
     const L = [], left = {}; let nLeft = 0;
     for (const k in meta.cs) for (let d = 0; d < 3; d++) { const n = meta.cs[k].titles[d] || 0; if (n && CAT[k]) { left[k + ':' + d] = n; nLeft += n; } }
@@ -26,7 +26,7 @@ const TrophyRoom = (() => {
       for (const h of c.hist) {
         const s = S.find((x) => x.season === h.season), cat = s && CAT[s.cat] ? s.cat : c.cat, k = cat + ':' + h.div;
         if (h.rank === 1) { nLeft--; if (left[k]) left[k]--; }
-        if (h.rank <= 3) L.push({ shape: 3, metal: 4 - h.rank, w: 1000 - h.rank * 300 + h.div * 60, size: 1 + h.div * 0.1, name: h.rank === 1 ? T('Champion · {d}', { d: divName(h.div) }) : T('{r} du championnat · {d}', { r: ord(h.rank), d: divName(h.div) }), sub: catName(cat),
+        if (h.rank <= 3) L.push({ shape: 3, metal: 4 - h.rank, w: 1000 - h.rank * 300 + h.div * 60, size: 1 + h.div * 0.1, name: h.rank === 1 ? T('Champion · {d}', { d: divName(cat, h.div) }) : T('{r} du championnat · {d}', { r: ord(h.rank), d: divName(cat, h.div) }), sub: catName(cat),
           lines: [T('Saison {s}', { s: h.season }) + ' · ' + who, T('{p} pts', { p: h.pts }) + (s ? ' · ' + T('Victoires') + ' : ' + s.wins : '')], plate: 'S' + h.season });
       }
       for (const p of c.parHist || []) if (p.rank >= 1 && p.rank <= 3) L.push({ shape: 2, metal: 4 - p.rank, w: 560 - p.rank * 100, size: 0.95, name: T('Série {k}', { k: catName(p.cat) }), sub: T('Série parallèle'), tag: catName(p.cat), lines: [T('Saison {s}', { s: p.s }) + ' · ' + who, ord(p.rank)], plate: 'S' + p.s });

@@ -50,7 +50,7 @@ const Drs = {
 };
 const Starts = {
   mode(G) {
-    const D = G.curDisc || DISC.stock, sp = G.special, normal = !sp && !G.practice && !(typeof Tuto !== 'undefined' && Tuto.on);
+    const D = G.curDisc || DISC.stock, sp = G.special, normal = !sp && !(typeof Tuto !== 'undefined' && Tuto.on);
     if (!normal) return 'grid';
     const st = D.start || 'rolling';
     if (st === 'single') return 'single';
@@ -270,7 +270,7 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
   G.lightsHud = function () {
     const R = this.race, standing = this.startMode === 'standing' || this.startMode === 'formation';
     if ((R.state === 'grid' || R.state === 'countdown') && standing && !R.formation) {
-      const n = R.state === 'countdown' ? Starts.litN(R) : 0, real = this.profile.opt.startLock === 1 && !this.special && !this.practice;
+      const n = R.state === 'countdown' ? Starts.litN(R) : 0, real = this.profile.opt.startLock === 1 && !this.special;
       StartLights.set(n, 'red'); this.setBanner('', '');
       const cap = $('lightsCap'), tx = T(real ? 'Attends l\'extinction des feux · frein + gaz : tu gardes les tours, lâche le frein au départ' : 'Accélère à l\'extinction des feux');
       if (cap && cap._t !== tx) { cap._t = tx; cap.textContent = tx; }

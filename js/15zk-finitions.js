@@ -164,7 +164,7 @@ const Loader = (() => {
   };
 
   /* ---------- départ libre : faux départ ---------- */
-  const freeStart = (G2) => !!(G2.profile && G2.profile.opt.startLock === 1 && Starts.arrested(G2.startMode) && !G2.special && !G2.practice && !(typeof Tuto !== 'undefined' && Tuto.on));
+  const freeStart = (G2) => !!(G2.profile && G2.profile.opt.startLock === 1 && Starts.arrested(G2.startMode) && !G2.special && !(typeof Tuto !== 'undefined' && Tuto.on));
   Rules.WHY.jump = 'faux départ';
   const gi = G.init; G.init = function () {
     const r = gi.apply(this, arguments); if (!r && r !== undefined) return r;

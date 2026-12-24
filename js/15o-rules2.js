@@ -111,7 +111,7 @@ Rules.WHY.limits = 'limites de piste';
   /* IA adaptative : après chaque course, le niveau des adversaires suit tes résultats */
   G.aiAdapt = function () {          // R8 : appelé par Game.settle
     const p = this.player, R = this.race;
-    if (!Save.opt.aiAdapt || this.special || this.practice || !this.report || this.report.practice) return;
+    if (!Save.opt.aiAdapt || this.special || !this.report) return;
     const n = this.fieldN || 22, rank = p.out ? n : (p.finishPos || p.rank), d = rank <= 3 ? 3 : rank > n * 0.66 ? -3 : 0; if (!d) return;
     if (this.mode === 'career' && this.career) this.career.skill = clamp(this.career.skill + d, 0, 100); else if (Save.quick && Save.quick.last) Save.quick.last.skill = clamp(Save.quick.last.skill + d, 0, 100);
     this.detail(T('IA adaptative : niveau des adversaires {d}', { d: (d > 0 ? '+' : '') + d }), 2200); this.persist(); void R;

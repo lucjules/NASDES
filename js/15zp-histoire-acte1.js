@@ -292,7 +292,7 @@ const HIST_END = {
 /* ---------- messages (boîte de réception du QG ; corps ≤ 200 caractères) ---------- */
 const HIST_MAIL = {
   s1: ['Odile Marchal', HT('Coupe du club', 'Club Cup'), HT('Six manches, douze karts. Inscription et pneus : c\'est la famille qui paie. Toi, tu pilotes.', 'Six rounds, twelve karts. Entry and tyres: the family pays. You drive.')],
-  s2: ['Sam', HT('Régional', 'Regionals'), HT('Nouveau : les réglages (onglet Voiture) et l\'usure des pneus. Pose-moi des questions avant de tout casser.', 'New: setup (Car tab) and tyre wear. Ask me before you break everything.')],
+  s2: ['Sam', HT('Régional', 'Regionals'), HT('Nouveau : les réglages (page Voiture) et l\'usure des pneus. Pose-moi des questions avant de tout casser.', 'New: setup (Car page) and tyre wear. Ask me before you break everything.')],
   ice: ['Odile Marchal', HT('Lac Blanc', 'Lac Blanc'), HT('Trois manches sur la glace. Freine tôt, tourne tôt, accélère tôt. En fait, fais tout tôt.', 'Three rounds on ice. Brake early, turn early, throttle early. Basically, do everything early.')],
   s3: ['Sam', HT('National', 'Nationals'), HT('Vingt karts, deux finales de nuit aux Docks, trois passages à Valmont. Licence A après trois manches.', 'Twenty karts, two night rounds at the Docks, three visits to Valmont. A licence after three rounds.')],
   marcel: ['Marcel Aubry', HT('Une soirée à Vieux béton', 'A night at Old Concrete'), HT('Petit ovale, gros cœur. Viens voir une course de nuit à Vieux béton après ton championnat. Marcel.', 'Small oval, big heart. Come and watch a night race at Old Concrete after your championship. Marcel.')],

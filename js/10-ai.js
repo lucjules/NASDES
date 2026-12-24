@@ -546,7 +546,7 @@ const Humeur = (() => {
   /* 1 sanguin, 0 normal, -1 prudent ; une rivalité déjà chaude en carrière (hotRv) l'emporte sur le caractère */
   const mood = (ai) => (ai.hotRv ? 1 : HOT[ai.trait] || (ai.aggr > 0.7 ? 1 : ai.aggr < 0.25 ? -1 : 0));
   const car = (G, id) => { const c = G.cars[id]; if (c && c.id === id) return c; return G.cars.find((x) => x.id === id) || null; };
-  const store = (G) => (G.practice || G.special || G.netRun ? null : G.mode === 'career' ? G.career && G.career.drivers : G.mode === 'quick' ? G.profile.mem || {} : null);
+  const store = (G) => (G.special || G.netRun ? null : G.mode === 'career' ? G.career && G.career.drivers : G.mode === 'quick' ? G.profile.mem || {} : null);
   const memOf = (G, S, id) => (G.mode === 'career' ? (S[id] ? S[id].grudge : 0) : S[id]) || 0;
   function start(G) {
     G._humSaid = false; const S = store(G); if (!S) return;

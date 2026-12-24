@@ -70,7 +70,7 @@ const Flashback = (() => {
     'fxPal', 'lampCol', '_mv', '_bb', '_bbGeo', '_dlog', '_slog', '_sk', 'ctrl', 'kind', 'lod', '_paintSig', 'sndVar', '_autoOn', '_flap']);
   const GAME_SKIP_BASE = ['paused', 'profile', 'root', 'career', 'perf', 'fps', 'cars', 'player', 'panelKind', 'panelThen', 'storyThen', 'calibBack', 'hubTab', 'hubSubTab', 'setGroup', 'setView',
     'qTab', 'qAdv', 'nc', 'ncDriver', 'ced', 'edState', 'stkSel', 'lvCode', 'mgrSpd', 'wkSel', 'stSel', '_seeking', '_irq', '_rpOrder', '_rpT', '_rpEnd', '_phPlay', '_phList', 'curDisc', 'venue',
-    'special', 'careerSide', 'wkRun', 'trackOverride', 'raceDiscId', 'spTrack', 'spMode', 'mode', 'practice', 'champRun', '_qBak', 'gridSlots', 'startMode'];
+    'special', 'careerSide', 'wkRun', 'trackOverride', 'raceDiscId', 'spTrack', 'spMode', 'mode', 'champRun', '_qBak', 'gridSlots', 'startMode'];
   let GAME_SKIP = NOKEY(GAME_SKIP_BASE);
   const skipOf = (o) => (o === G ? GAME_SKIP : o instanceof Car ? CAR_SKIP : null);
   const isStop = (v) => v instanceof Car || stopSet.has(v);

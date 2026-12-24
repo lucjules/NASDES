@@ -54,7 +54,7 @@ const Thumb = (() => {
         const d = new THREE.DirectionalLight(0xffffff, 0.85 * LUX); d.position.set(-6, 9, 7); sc.add(d);
         cam = new THREE.PerspectiveCamera(24, W / H, 0.1, 200); rt = new THREE.WebGLRenderTarget(W, H, { colorSpace: THREE.SRGBColorSpace });
       }
-      const g = p.group.clone(true); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0);
+      const g = p.group.clone(true); g.visible = true; g.position.set(0, 0, 0); g.rotation.set(0, 0, 0);
       g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } if (o === p.brakeMesh) o.visible = false; });
       { const sk = []; g.traverse((o) => { if (o.isSkinnedMesh) sk.push(o); }); for (const s of sk) { s.visible = false; const n = s.geometry.attributes.position.count; g.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && !o.visible && o.geometry.attributes.position && o.geometry.attributes.position.count === n) o.visible = true; }); } }          // R11 : carrosserie à squelette (WheelRig) : ses os restent sur la voiture de course, on montre la carrosserie simple
       if (g.children[0]) g.children[0].rotation.set(0, 0, 0);
@@ -68,6 +68,7 @@ const Thumb = (() => {
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d'), img = cx.createImageData(W, H);
       for (let y = 0; y < H; y++) img.data.set(buf.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);      // la lecture GPU est à l'envers
       cx.putImageData(img, 0, 0);
+      { let seen = 0; for (let i = 3; i < buf.length && seen < 400; i += 4) if (buf[i] > 20) seen++; if (seen < 400) return ''; }          // image vide : on ne la garde pas, la page suivante la refera
       return (cache[sig] = cv.toDataURL('image/png'));
     } catch (e) { return ''; }
   }
@@ -104,7 +105,7 @@ Object.assign(Game, {
     const list = Save.careers(), c = list[0], C = CFG.career;
     $('tStory').hidden = !c;
     if (c) {
-      const who = '#' + (c.driver && c.driver.num != null ? c.driver.num : 24) + ' ' + (c.driver && c.driver.name ? c.driver.name : T('Toi')), k = T((CAT[c.cat] || CAT.stock).name), dv = C.divs[c.div] || C.divs[0];
+      const who = '#' + (c.driver && c.driver.num != null ? c.driver.num : 24) + ' ' + (c.driver && c.driver.name ? c.driver.name : T('Toi')), k = T((CAT[c.cat] || CAT.stock).name), dv = Career.divOf(c.cat, c.div);
       let rank = ''; try { if (c.round > 0) rank = ord(Career.rankOf(c, 0)); } catch (e) {}
       let nx = ''; try { if (!c.summary) nx = T(Career.venue(c).name); } catch (e) {}
       $('tContK').textContent = T('CONTINUER'); $('tContName').textContent = nx || T('Saison {s}', { s: c.season });
@@ -124,14 +125,13 @@ Object.assign(Game, {
   menuGo(id) {
     if (this.settingsOpen) { if (id === 'tSettings') return; this.closeSettings(); if (id === this.barAt[1]) return; }          // l'écran d'où l'on vient est resté dessous
     if (Garage.on(this)) { if (id === 'tGar') return; this.closePanel(); if (id === this.barAt[1]) return; }
-    const quick = this.quickOpen, hub = this.hubOpen, multi = this.m2Open;
+    const quick = this.quickOpen, multi = this.m2Open;          // la carrière a son propre menu (15j-career3.js) : cette barre n'y est pas
     if (id === 'tSettings') { this.showSettings(); return; }
-    if (id === 'tGar') { if (quick) this.quickAct('paint'); else if (hub) this.hubAct('paint'); else if (multi) { this.hideM2(); this.openPanel('paint', () => this.showM2('multi')); } else this.openPanel('paint'); return; }
-    if (id === 'tHome' && hub) { if (this.hubTab !== 'home') this.hubBack(); return; }
+    if (id === 'tGar') { if (quick) this.quickAct('paint'); else if (multi) { this.hideM2(); this.openPanel('paint', () => this.showM2('multi')); } else this.openPanel('paint'); return; }
     if (id === 'tMulti' && multi) return;
     if (id === 'tHome' && !quick && !multi) return;          // on y est déjà
     if (id === 'tQuick' && quick) { if (this.qTab === 'duo') { this.hub = null; this.showQuick('race'); } else if (this.qView) this.quickBack(); return; }
-    this.hub = null; if (hub) this.hideHub(); if (multi) this.hideM2();
+    this.hub = null; if (multi) this.hideM2();
     if (id === 'tHome') { this.hideQuick(); this.showTitle(); }
     else if (id === 'tQuick') this.showQuick();
     else if (id === 'tEditor') this.showQuick('edit');
@@ -146,7 +146,7 @@ Object.assign(Game, {
   },
   hideCareers() { if (!this.careersOpen) return; this.careersOpen = false; $('careers').classList.remove('on'); this.syncMenu(); },
   careerCard(c) {
-    const C = CFG.career, k = CAT[c.cat] || CAT.stock, dv = C.divs[c.div] || C.divs[0];
+    const C = CFG.career, k = CAT[c.cat] || CAT.stock, dv = Career.divOf(c.cat, c.div);
     let rank = '—';
     try { const st = Career.standings(c), i = st.findIndex((r) => r.id === 0); if (i >= 0 && (c.round > 0 || c.hist.length)) rank = ord(i + 1); } catch (e) {}
     const team = c.owner && c.owner.name ? c.owner.name : TEAMS[c.team] ? T(Ecuries.of(this.root, c).name) : '';
@@ -162,7 +162,7 @@ Object.assign(Game, {
     const list = Save.careers();
     let h = list.map((c) => this.careerCard(c)).join('');
     const full = list.length >= Save.MAX_CAREERS;
-    h += '<div class="ccard cnew' + (full ? ' off' : '') + '" data-cr="new" role="button" tabindex="0"><span class="cplus">' + ICON.plus + '</span><b>' + T('NOUVELLE CARRIÈRE') + '</b><span>' + (full ? T('Nombre maximal de carrières atteint : supprimes-en une') : T('Choisis ton pilote et commence en division Régionale')) + '</span></div>';
+    h += '<div class="ccard cnew' + (full ? ' off' : '') + '" data-cr="new" role="button" tabindex="0"><span class="cplus">' + ICON.plus + '</span><b>' + T('NOUVELLE CARRIÈRE') + '</b><span>' + (full ? T('Nombre maximal de carrières atteint : supprimes-en une') : T('Choisis ta catégorie et ton pilote')) + '</span></div>';
     $('crList').innerHTML = h;
     $('crCount').textContent = list.length ? (list.length > 1 ? T('{n} carrières en cours', { n: list.length }) : T('1 carrière en cours')) : T('Aucune carrière pour l\'instant');
     const CATS = CATEGORIES.filter((k) => !k.fun), n = CATS.filter((k) => Save.unlocked(k.id)).length;
@@ -218,7 +218,7 @@ Object.assign(Game, {
   showSettings(view) {
     this.setView = view === 'race' ? 'race' : 'all';
     const menu = this.setView === 'all' && (this.titleOpen || this.quickOpen || this.hubOpen || this.m2Open);          // en pause, pas de barre : la course attend dessous
-    if (menu && !this.settingsOpen) { this.barBack = this.barAt; this.menuBar('settings', 'tSettings'); }
+    if (menu && !this.settingsOpen && this.barAt) { this.barBack = this.barAt; this.menuBar('settings', 'tSettings'); }
     this.settingsOpen = true; this.renderSettings(); $('settings').classList.add('on');
   },
   settingsAct(a, el) {

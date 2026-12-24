@@ -328,7 +328,7 @@ const Amb = (() => {
   function onStart(G) {
     const sky = G.raceSky(), path = SKY_PATH[sky], dur = G.race.laps * lapRef(Track.def, G.curDisc);
     // le ciel évolue aussi en endurance et sur les manches courtes (avant : jamais sous 4 min, jamais en mode Endurance)
-    evo = path && dur >= 150 && (!G.special || G.special.id === 'endu') && !G.practice && !(typeof Tuto !== 'undefined' && Tuto.on) ? { path, dur } : null; green = 0;
+    evo = path && dur >= 150 && (!G.special || G.special.id === 'endu') && !(typeof Tuto !== 'undefined' && Tuto.on) ? { path, dur } : null; green = 0;
     if (heat) heat.fill(0);
     fxK = Look.level >= 4 ? 2 : 1;
     if (evo) skyBlend(G, 0);

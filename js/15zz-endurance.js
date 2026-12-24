@@ -34,7 +34,7 @@ const Endu = (() => {
   let forced = null;
   function cfgOf(Gm) {
     const f = forced; forced = null; if (f) return f;
-    if (Gm.practice || (typeof Tuto !== 'undefined' && Tuto.on) || (typeof Duo !== 'undefined' && Duo.on) || (Gm.mgrRace && Gm.mgrDrv && Gm.mgrDrv())) return null;
+    if ((typeof Tuto !== 'undefined' && Tuto.on) || (typeof Duo !== 'undefined' && Duo.on) || (Gm.mgrRace && Gm.mgrDrv && Gm.mgrDrv())) return null;
     const sp = Gm.special; if (sp && sp.id === 'hist') return (sp.cfg && sp.cfg.endu) || null;          // course finale de la voie (HIST_PRO[k].endu, 15zza)
     return (Gm.mode === 'career' && !sp && Gm.venue && Gm.venue.endu) || null;
   }

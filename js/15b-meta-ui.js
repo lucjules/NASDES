@@ -72,15 +72,10 @@ Object.assign(Game, {
       L.innerHTML = h;
       R.innerHTML = '<div class="pcard"><h3>' + T('PERSONNEL') + '</h3>' + ['eng', 'tech'].map((p) => { const lv = cr.staff[p], pr = own ? Patron.staffPrice(cr, p) : STAFF[p].price * (lv + 1); return '<div style="margin-bottom:8px"><div class="row2"><span><b>' + T(STAFF[p].name) + '</b></span><em>' + T('niveau {n}/{m}', { n: lv, m: STAFF.max }) + '</em></div><div class="note" style="margin:0">' + T(STAFF[p].desc) + '</div>' + (lv < STAFF.max ? '<div class="btn' + (cr.money >= pr ? '' : ' alt') + '" style="margin-top:5px;padding:8px" data-pn="hire:' + p + '" role="button">' + T('AMÉLIORER') + ' · ' + fmtMoney(pr) + '</div>' : '<div class="note">' + T('Niveau maximal') + '</div>') + '</div>'; }).join('') + '<div class="note">' + (Pilote.on(cr) && !own ? T('Sous contrat, ton écurie paie le salaire du personnel.') : T('Salaire du personnel : {m} par course.', { m: fmtMoney(own ? Patron.staffCost(cr) : (cr.staff.eng + cr.staff.tech) * 180) })) + '</div></div>' +
         '<div class="pcard"><h3>' + T('BONUS ACTUELS') + '</h3>' + (() => { const d = Meta.devBonus(cr), tb = Meta.teamBonus(cr); const sg = (x, dg, unit) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(dg).replace('.', ',') + unit; return row(T('Vitesse de pointe'), sg((d.vMax + tb * Meta.TBK.vMax) * 3.6, 1, ' km/h')) + row(T('Adhérence'), sg((d.grip + tb * Meta.TBK.grip) / CFG.carBase.grip * 100, 1, ' %')) + row(T('Usure des pneus'), '−' + Math.round(d.wear * 100) + ' %') + row(T('Dégâts'), '−' + Math.round(d.armor * 100) + ' %'); })() + '</div>';
-    } else if (k === 'drivers') {
-      $('pnTitle').textContent = T('PILOTES'); $('pnSub').textContent = T('Les pilotes vieillissent, progressent, prennent leur retraite : de jeunes talents arrivent.');
-      const ids = Object.keys(cr.drivers).map(Number).sort((a, b) => cr.drivers[b].skill - cr.drivers[a].skill);
-      L.innerHTML = '<h3 class="sech" style="margin-top:0">' + T('LA GRILLE') + '</h3>' + ids.slice(0, 11).map((id) => this.driverCard(id)).join('');
-      R.innerHTML = '<h3 class="sech" style="margin-top:0">&nbsp;</h3>' + ids.slice(11).map((id) => this.driverCard(id)).join('');
     } else if (k === 'legacy') {
       $('pnTitle').textContent = T('PALMARÈS'); const t = cr.totals;
       let h = '<div class="pcard"><h3>' + T('CARRIÈRE') + '</h3>' + row(T('Courses'), t.races) + row(T('Victoires'), t.wins) + row(T('Podiums'), t.podiums) + row(T('Abandons'), t.dnf) + row(T('Titres'), t.titles) + row(T('Tours courus'), t.laps) + '</div>';
-      h += '<div class="pcard"><h3>' + T('SAISONS') + '</h3>' + (cr.hist.length ? '<table class="tbl">' + cr.hist.slice().reverse().map((q) => '<tr><td>S' + q.season + '</td><td>' + T(CFG.career.divs[q.div].name) + '</td><td>' + ord(q.rank) + '</td><td>' + q.pts + ' pts' + (q.res === 'promo' ? ' ▲' : q.res === 'releg' ? ' ▼' : '') + '</td></tr>').join('') + '</table>' : '<div class="note">' + T('Aucune saison terminée.') + '</div>') + '</div>';
+      h += '<div class="pcard"><h3>' + T('SAISONS') + '</h3>' + (cr.hist.length ? '<table class="tbl">' + cr.hist.slice().reverse().map((q) => '<tr><td>S' + q.season + '</td><td>' + T(Career.histDiv(cr, q).name) + '</td><td>' + ord(q.rank) + '</td><td>' + q.pts + ' pts' + (Career.histDiv(cr, q).flat ? '' : q.res === 'promo' ? ' ▲' : q.res === 'releg' ? ' ▼' : '') + '</td></tr>').join('') + '</table>' : '<div class="note">' + T('Aucune saison terminée.') + '</div>') + '</div>';
       L.innerHTML = h;
       const rec = TRACK_ORDER.map((id) => { const r = cr.records[id]; return '<tr><td>' + T(TRACKS[id].name) + '</td><td>' + (r ? fmtTime(r.t) + '</td><td>' + (r.you ? '<b style="color:#ffd23f">' + T('Toi') + '</b>' : r.who) : '—</td><td>') + '</td></tr>'; }).join('');
       const all = Object.keys(cr.drivers).map((id) => ({ name: cr.drivers[id].name, w: cr.drivers[id].wins, t: cr.drivers[id].titles })).concat(cr.legends.map((q) => ({ name: q.name + ' †', w: q.wins, t: q.titles }))).sort((a, b) => b.t * 10 + b.w - (a.t * 10 + a.w)).slice(0, 6);
@@ -111,12 +106,6 @@ Object.assign(Game, {
     const L = lapRef(this.spTrack, DISC[this.raceDiscId] ? this.raceDiscId : 'stock');
     return { ta: T('Or : meilleur tour sous {g} s · Argent : sous {s} s · Bronze : sous {b} s.', { g: (L * 0.92).toFixed(1), s: (L * 0.955).toFixed(1), b: L.toFixed(1) }),
       start: T('Or : être dans les 4 premiers à la fin du tour · Argent : 7 premiers · Bronze : 11 premiers.'), endu: T('Or : podium · Argent : top 8 · Bronze : finir la course.'), rev: T('Or : gagner · Argent : top 4 · Bronze : top 9.') }[id];
-  },
-  driverCard(id) {
-    const cr = this.career, d = cr.drivers[id], ti = Meta.teamOf(id, cr), tm = Meta.team(ti) || TEAMS[0], st = Career.rankOf(cr, id), sk = Math.round(d.skill * 5);
-    return '<div class="pcard"><div class="row2"><span><b>#' + this.cars[id].num + ' ' + d.name + '</b>' + (id === cr.rival ? ' <span style="color:#ff8a8a">★ ' + T('rival') + '</span>' : '') + (d.rookie ? ' <span style="color:#7dff9d">' + T('jeune talent') + '</span>' : '') + '</span><em>' + T('{n} ans', { n: d.age }) + '</em></div>' +
-      '<div class="row2"><span style="color:' + tm.col + '">' + T(tm.name) + (Concept.on(catDisc(cr).id) ? ' ' + Concept.chips(Concept.forTeam(ti, cr.seed), catDisc(cr).id) : '') + '</span><em><span class="star">' + '★'.repeat(sk) + '<span style="opacity:.25">' + '★'.repeat(5 - sk) + '</span></span></em></div>' +
-      '<div class="note" style="margin:0">' + T(TRAITS[d.trait].name) + ' · ' + T(TRAITS[d.trait].desc) + ' · ' + T('{w} victoires, {t} titre(s)', { w: d.wins, t: d.titles }) + ' · ' + T('classé {r}', { r: ord(st) }) + (d.grudge >= Humeur.SEUIL ? ' · <span style="color:#ff8a8a">' + T('n\'a pas oublié votre accrochage') + '</span>' : '') + '</div></div>';
   },
   panelAct(a) {
     if (/^g3\./.test(a)) { Garage.act(this, a); return; }          // R11 : commandes du garage 3D

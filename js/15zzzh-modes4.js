@@ -74,9 +74,9 @@ Object.assign(Game, {
     return '<div class="dboard">' + h + '</div>';
   },
   quickDuelRun() {
-    const run = duelState(this.root.meta).run, c = run.cfg, foe = duelFoe(run), tr = TRAITS[TRAIT_IDS[(foe * 7 + 3) % TRAIT_IDS.length]];
+    const run = duelState(this.root.meta).run, c = run.cfg, foe = duelFoe(run);
     return [this.duelBoard(run), '<div class="qprev">' + trackSvg(c.track, 'trk big') + '</div><div class="qpname">' + T(DUEL.rounds[run.r]) + '</div>' +
-      '<div class="qpsub">' + escH(T(CAT[c.cat].name) + ' · ' + T(TRACKS[c.track].name)) + '</div><div class="qnote">' + T('Contre {n}', { n: '<b>' + escH(qmName(foe)) + '</b>' }) + ' · ' + T(tr.name) + '</div>' +
+      '<div class="qpsub">' + escH(T(CAT[c.cat].name) + ' · ' + T(TRACKS[c.track].name)) + '</div><div class="qnote">' + T('Contre {n}', { n: '<b>' + escH(qmName(foe)) + '</b>' }) + '</div>' +
       '<div class="btn qgo" data-q="go" role="button">' + T('DÉPART') + ' <small>(' + T('Entrée') + ')</small></div>' +
       '<div class="chip chquit" data-q="duquit" role="button">' + T(this._chAsk ? 'Confirmer l\'abandon' : 'Abandonner ce tournoi') + '</div>'];
   },
