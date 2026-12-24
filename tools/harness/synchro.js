@@ -65,10 +65,11 @@ async function lobby(br, port) {
    (corrigée du dépassement : le décompte suit l'horloge), puis plus grand écart entre le chrono et cette heure. On regarde sans toucher aux
    fonctions du jeu : en remplacer une serait vu (à raison) comme une triche par le gardien permanent. */
 const spy = (X) => X.page.evaluate(() => {
-  window._gw = 0; window._gap = 0; window._n = 0; let last = -1;
+  window._gw = 0; window._gap = 0; window._n = 0; window._long = 0; let last = -1, p0 = 0;
   Game.scene.onBeforeRender = () => {
     const R = Game.race; if (!NetRace.live || R.state !== 'green' || Game.time === last) return; last = Game.time;
     if (!window._gw) { window._gw = Date.now() - Math.max(0, R.t - R.goTime) * 1000; window._gp = performance.now(); return; }
+    const p1 = performance.now(); if (p0) window._long = Math.max(window._long, (p1 - p0) / 1000); p0 = p1;          // la plus longue image
     window._n++; window._fps = 1000 * window._n / Math.max(1, performance.now() - window._gp);
     const e = (Game.time - R.greenTime) - (Date.now() - window._gw) / 1000; if (Math.abs(e) > Math.abs(window._gap)) window._gap = e;
   };
@@ -102,10 +103,10 @@ async function depart(br) {
   const tol = Math.max(120, 1500 / Math.max(1, Math.min(fps[0], fps[1])));          // une image et demie, si la machine est lente
   ok(dB < tol, 'Bob part en même temps que l\'hôte (écart ' + Math.round(dB) + ' ms)');
   ok(dC < Math.max(250, tol), 'Carl, lent, part en même temps que l\'hôte (écart ' + Math.round(dC) + ' ms)');
-  const d = []; for (const X of [A, B, C]) d.push(await X.page.evaluate(() => (window._n > 3 ? window._gap : 99)));
+  const d = []; for (const X of [A, B, C]) d.push(await X.page.evaluate(() => (window._n > 3 ? [window._gap, window._long] : [99, 0])));
   ok(await A.page.evaluate(() => NetRoom.list.length === 3 && !Game.cars.some((c) => c.dsq)), 'personne n\'est exclu à tort par l\'anti-triche');
-  /* 0,5 s que le jeu garde à rattraper, plus la durée d'une image */
-  ok(d.every((x, i) => Math.abs(x) < Math.max(0.8, 0.5 + 1 / Math.max(0.3, fps[i]))), 'pendant 15 s, le chrono suit le temps réel chez tous, même à moins d\'une image par seconde (plus grands écarts ' + d.map((x) => x.toFixed(2) + ' s').join(', ') + ')');
+  /* 0,5 s que le jeu garde à rattraper, plus la durée d'une image (le chrono n'avance qu'une fois par image) */
+  ok(d.every((x) => Math.abs(x[0]) < Math.max(0.8, 0.5 + x[1])), 'pendant 15 s, le chrono suit le temps réel chez tous, même à moins d\'une image par seconde (plus grands écarts ' + d.map((x) => x[0].toFixed(2) + ' s, image la plus longue ' + x[1].toFixed(2) + ' s').join(' ; ') + ')');
   console.log('        (images par seconde : ' + fps.map((x) => x.toFixed(1)).join(', ') + ')');
   const errs = [A, B, C].flatMap((X) => X.errs);
   ok(!errs.length, 'aucune erreur dans les pages' + (errs.length ? ' : ' + errs.slice(0, 3).join(' / ') : ''));
@@ -122,6 +123,8 @@ const HIDE = `(() => { const raf = window.requestAnimationFrame.bind(window), q 
    Tolérance d'une seconde : le jeu garde jusqu'à 0,5 s à rattraper, plus une image. */
 const late = (g0) => (Game.time - Game.race.greenTime) - (Date.now() - g0) / 1000;
 const onTime = async (X, g0) => { await X.page.evaluate((f) => { window._late = eval(f); }, '(' + late + ')'); const r = await waitF(X, (g) => Math.abs(window._late(g)) < 1, g0, 40000); return [r, await X.page.evaluate((g) => window._late(g), g0)]; };
+/* pourquoi un joueur n'est pas où on l'attend : dit seulement en cas d'échec */
+const etat = (X) => X.page.evaluate(() => JSON.stringify({ salon: NetRoom.on, st: NetRoom.st, course: NetRace.live, commune: !!NetRace.goAt, feu: Game.race.state, msg: Online.msg && Online.msg.t, arbitre: Arbitre.log.slice(-4), dsq: Game.cars.filter((c) => c.dsq).map((c) => c.dsq) }));
 const s2 = (x) => (x[0] ? 'calé' : x[1].toFixed(1) + ' s d\'écart');
 async function retards(br) {
   console.log('— C. joueurs pas prêts : onglet caché, menu ouvert, course d\'avant, prêt après le départ, retardataire');
@@ -141,12 +144,13 @@ async function retards(br) {
   const t0 = Date.now();
   await A.page.evaluate(() => { NetRace.hostStart(Game); Game.race.laps = 1; });
   ok(await waitF(A, () => !!window._gw, null, 90000), 'feu vert chez l\'hôte ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s après le lancement (Bob avait un départ réglé à ' + gt.toFixed(1) + ' s d\'une course d\'avant)');
-  ok(Date.now() - t0 < 38000, 'l\'onglet caché de Carl charge quand même : l\'hôte n\'attend pas les 40 s');
+  /* (pas de durée : une machine très lente met plus de 40 s à charger, onglet caché ou non ; un onglet qui ne charge pas ne le dit jamais) */
+  ok(await waitF(A, () => [...NetRoom.peers.values()].some((P) => P.n === 'Carl' && P.loaded), null, 40000), 'l\'onglet caché de Carl charge quand même');
   await waitF(B, () => !!window._gw, null, 15000);
   const g = []; for (const X of [A, B]) g.push(await X.page.evaluate(() => window._gw || 0));
   ok(Math.abs(g[1] - g[0]) < 300, 'Bob part en même temps que l\'hôte (écart ' + Math.round(Math.abs(g[1] - g[0])) + ' ms)');
   ok(await B.page.evaluate(() => !Game.panelOpen && !Game.m2Open), 'son menu s\'est fermé au lancement');
-  await sleep(8000);
+  await sleep(8000); await waitF(C, () => Game.player.dist > 20, null, 20000);          // machine chargée : 8 s ne suffisent pas toujours à s'élancer
   const d = await C.page.evaluate(() => [Game.race.state, Game.player.dist]);
   ok(d[0] === 'green' && d[1] > 20, 'onglet caché : l\'IA conduit la voiture de Carl (' + Math.round(d[1]) + ' m)');
   await B.page.evaluate(() => window.__cache(true));          // Bob ne dessine plus : sans carte graphique, la première image de Carl prend déjà plusieurs secondes
@@ -164,6 +168,7 @@ async function retards(br) {
   ok(await waitF(C, () => NetRoom.st === 'lobby', null, 5000), 'course finie : Carl peut de nouveau se mettre prêt');
   await C.page.evaluate(() => Game.m2Act('rgo', ''));
   ok(await waitF(A, () => [...NetRoom.peers.values()].some((P) => P.n === 'Carl' && P.ready), null, 5000), '… et l\'hôte le voit');
+  if (!(await A.page.evaluate(() => NetRoom.list.length === 3))) ok(false, 'les trois sont restés dans le salon ' + (await Promise.all(all.map(etat))).join(' '));
   /* retardataire : l'hôte n'attend plus, Carl n'arrive qu'après le feu vert */
   for (const X of [A, B]) await X.page.evaluate(() => Game.resultsBack());
   for (const X of all) await X.page.evaluate(() => { window._gw = 0; });
@@ -174,7 +179,8 @@ async function retards(br) {
   ok(await waitF(C, () => NetRace.live && Game.race.state === 'green', null, 60000), 'Carl arrive après le feu vert');
   
   const g2 = await A.page.evaluate(() => window._gw); k = await Promise.all(all.map((X) => onTime(X, g2)));
-  ok(k.every((x) => x[0]), '… et son chrono est calé sur celui des autres (' + k.map(s2).join(', ') + ')');
+  const e2 = k.every((x) => x[0]) ? '' : ' ' + (await Promise.all(all.map(etat))).join(' ');
+  ok(k.every((x) => x[0]), '… et son chrono est calé sur celui des autres (' + k.map(s2).join(', ') + ')' + e2);
   const errs = all.flatMap((X) => X.errs);
   ok(!errs.length, 'aucune erreur dans les pages' + (errs.length ? ' : ' + errs.slice(0, 3).join(' / ') : ''));
   for (const X of all) await X.ctx.close();

@@ -157,6 +157,7 @@ const Arbitre = (() => {
   const capMax = (B, j, key) => { let m = 0; for (let i = j; i < B.length; i++) if (B[i][key] > m) m = B[i][key]; return m; };
   function feed(t, s, rt) {
     const w = W.get(s.g); if (!w || w.dsq) return;
+    if (!bench) { const n = clk(); if (n - (w.posT || 0) > 2) w.hbT = n; w.posT = n; }          // ses positions reviennent après un trou (l'un des deux était figé) : son empreinte arrive juste après
     const G = G0, c = G.cars[NetRace.loc(s.g)]; if (!c || (!c.net && !bench) || c.absent) return;
     const B = w.buf, prev = B.length ? B[B.length - 1] : null;
     if (prev && !(t > prev.t)) return;
