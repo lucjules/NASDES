@@ -924,8 +924,9 @@ const Game = {
       else if (o.id === 'led' && rank === 1) this.completeObj(o);
     }
     /* R7 : anciennes surcouches de 15i-quick.js (record), 15w-modes3.js (fantôme reçu battu), 15x-editor.js (tour sur un circuit dessiné) */
-    if (idx >= 1 && Ghost.lap(this, lapTime)) { this.toast(T('Nouveau record : {t}', { t: fmtTime(lapTime) }), 2400); Moments.record(this, lapTime); }
-    const gr = Ghost.rival; if (gr && idx >= 1 && isFinite(lapTime) && lapTime < gr.t && !this._ghBeat) { this._ghBeat = 1; this.toast(T('Fantôme de {n} battu !', { n: gr.name || T('Anonyme') }), 2600); this.m3Award('ghost_beat'); }
+    this._lapSaid = false;          // record ou défi annoncé : le message ordinaire du tour ne passe pas par-dessus
+    if (idx >= 1 && Ghost.lap(this, lapTime)) { this.toast(T('Nouveau record : {t}', { t: fmtTime(lapTime) }), 2400); Moments.record(this, lapTime); this._lapSaid = true; }
+    if (this.defiLap(idx, lapTime)) this._lapSaid = true;          // fantôme d'un ami : écart avec son temps (15zzzg-defi.js)
     if (idx >= 1 && isFinite(lapTime) && Track.def && Track.def.user) this.m3Award('ed_lap');
   },
   endCheck(o) {
@@ -1346,6 +1347,7 @@ const Game = {
     if (Podium.on) { Podium.end(); return; }          // R9 : passe la célébration (ancienne surcouche de 15zf-extras.js)
     if (Replay.on.v || Photo.on) return;
     if (this.qresOpen) { Qualy.go(this); return; }
+    if (this.m2Open && this.m2Scr === 'defi' && !this.settingsOpen) { if (Defi.incoming && !Defi.incoming.bad) this.defiGo(); else this.defiLater(); return; }          // défi reçu : Entrée le relève
     if (this.settingsOpen || this.howOpen || this.calibOpen) return;
     if (this.newcOpen) { this.startNewCareer(); return; }
     if (this.seasonOpen) { this.seasonNext(); return; }
@@ -1426,7 +1428,7 @@ const Game = {
         if (!(c.bestLap <= c.lastLap)) c.bestLap = c.lastLap;
         const fl = !R.rolling && (!R.fl || c.lastLap < R.fl.t);          // audit 8 (lot D) : meilleur tour de la course (encart des chronos, tour de classement)
         if (fl) R.fl = { t: c.lastLap, c };
-        if (c === this.player && !R.rolling) { this.onPlayerLap(idx, c.lastLap, c.rank); if (idx < R.laps) this[fl ? 'toast' : 'detail'](fl ? T('Tour {n} : {t} · meilleur tour en course', { n: idx, t: fmtTime(c.lastLap) }) : T('Tour {n} : {t}', { n: idx, t: fmtTime(c.lastLap) }), 2200); }
+        if (c === this.player && !R.rolling) { this.onPlayerLap(idx, c.lastLap, c.rank); if (idx < R.laps && !this._lapSaid) this[fl ? 'toast' : 'detail'](fl ? T('Tour {n} : {t} · meilleur tour en course', { n: idx, t: fmtTime(c.lastLap) }) : T('Tour {n} : {t}', { n: idx, t: fmtTime(c.lastLap) }), 2200); }
       }
       if (idx >= 1 && Phys.fuel && !c.lapPart) { const used = c.fuelAtLap - c.fuel; if (used > 0.8) c.fuelPerLap = c.fuelPerLap ? 0.6 * c.fuelPerLap + 0.4 * used : used; c.fuelAtLap = c.fuel; }
       c.lapStart = tCross; c.lapIdx = idx; c.lapPart = false;
@@ -1604,7 +1606,7 @@ const Game = {
     }
     /* R9 : ce que chaque module ajoute (autrefois 10 surcouches), dans l'ordre où elles s'appliquaient */
     this.resQuick(); this.resPractice(); this.resSide(); this.resPar(); this.resModes(); this.resSync(); this.resScore(); this.resHist(); this.resDirt(); this.resEndu();
-    this.resDod(); this.resCoach(); this.resHl(); this.resSteward(); this.resJournal();
+    this.resDod(); this.resCoach(); this.resHl(); this.resSteward(); this.resJournal(); this.resDefi();
   },
   /* audit 8 (lot G) : la course vue par le patron : deuxième voiture, partenaires, coéquipier */
   resBoss(c) {

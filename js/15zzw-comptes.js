@@ -632,6 +632,7 @@ Object.assign(Game, {
   const st = G.showTitle;
   G.showTitle = function () {
     if (this.m2Open) this.hideM2();
+    if (Defi.incoming) { this.hub = null; this.showM2('defi'); return; }          // défi reçu par un lien (15zzzg-defi.js) : avant la bienvenue et le tutoriel
     if (this.hub === 'multi') { this.showM2('multi'); return; }
     let seen = false; try { seen = !!localStorage.getItem('ovalia.welcome.v1'); } catch (e) { seen = true; }
     if (!seen && !this._welcome0 && Online.cfg && !Online.me && !Online.guest && !this.root.meta.tuto && !/[?&]menu=0/.test(location.search)) {

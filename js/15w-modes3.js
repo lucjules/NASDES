@@ -60,7 +60,8 @@ const GhostShare = (() => {
     const L = list(), i = L.findIndex((x) => x.cat === r.cat && x.track === r.track && x.name === r.name); if (i >= 0) L.splice(i, 1);
     L.unshift({ cat: r.cat, track: r.track, t: r.t, name: r.name, g: r.g }); if (L.length > MAX) L.length = MAX;
   }
-  function pick(cat, track) { let b = null; for (const x of list()) if (x.cat === cat && x.track === track && (!b || x.t < b.t)) b = x; return b; }
+  /* le dernier reçu ou choisi (avant : le plus rapide, même quand on en avait choisi un autre dans la liste) */
+  const pick = (cat, track) => list().find((x) => x.cat === cat && x.track === track) || null;
   function mine(cat, track) { const r = Save.quick.tt[cat + ':' + track]; return r && r.g && r.g.length >= 12 ? { cat, track, t: r.t, g: r.g } : null; }
   return { encode, decode, add, pick, mine, list, MAX, codec: { b64, unb64, putV, putS, sum } };          // le même codage sert aux codes de circuits (15x-editor.js)
 })();
@@ -207,7 +208,7 @@ Object.assign(Game, {
   /* fantômes : partager son record, importer celui d'un ami */
   ghostBox(cat, track) {
     const mine = GhostShare.mine(cat, track), L = GhostShare.list();
-    return this.qSection(T('Fantômes partagés'), '<div class="qnote">' + T('Envoie le code de ton record à un ami : il pourra courir contre ta voiture fantôme. Colle ici un code reçu pour courir contre la sienne (voiture fantôme : « Reçu par code »).') + '</div>' +
+    return this.qSection(T('Fantômes partagés'), '<div class="qnote">' + T('Le plus simple : « Défier un ami sur ce temps », qui donne un lien à envoyer. Ici, tu peux aussi coller un lien ou un code reçu, ou reprendre un défi de la liste.') + '</div>' +
       '<textarea id="ghCode" class="qinput ghcode" rows="3" spellcheck="false" autocomplete="off" placeholder="OVG1.…" aria-label="' + T('Code de fantôme') + '"></textarea>' +
       '<div class="qchips"><div class="chip' + (mine ? '' : ' off') + '" data-q="ghcopy:' + cat + ':' + track + '" role="button">' + T('Copier le code de mon record') + '</div><div class="chip" data-q="ghimp" role="button">' + T('Importer ce code') + '</div></div>' +
       (L.length ? '<div class="ghlist">' + L.map((g, i) => '<div class="ghrow' + (g.cat === cat && g.track === track ? ' here' : '') + '"><span data-q="ghuse:' + i + '" role="button" title="' + T('Courir contre ce fantôme') + '"><b>' + escH(g.name || T('Anonyme')) + '</b> · ' + escH(T(CAT[g.cat].name)) + ' · ' + escH(T(TRACKS[g.track].name)) + ' · ' + fmtTime(g.t) + '</span><i data-q="ghdel:' + i + '" role="button" aria-label="' + T('Retirer ce fantôme') + '">×</i></div>').join('') + '</div>' : ''));
@@ -348,14 +349,14 @@ Object.assign(Game, {
       return;
     }
     if (k === 'ghimp') {
-      const ta = $('ghCode'), r = GhostShare.decode(ta ? ta.value : ''); if (!r) { this.toast(T('Code de fantôme invalide'), 1800); return; }
+      const ta = $('ghCode'), txt = ta ? ta.value : '', r = Defi.decode(Defi.find(txt)) || GhostShare.decode(txt); if (!r) { this.toast(T('Code de fantôme invalide'), 1800); return; }
       GhostShare.add(r); q.ghost = 2; this.toast(T('Fantôme importé : {n} · {t}', { n: r.name || T('Anonyme'), t: fmtTime(r.t) }), 2400); return redraw();
     }
     if (k === 'ghdel') { GhostShare.list().splice(+v, 1); return redraw(); }
     if (k === 'ghuse') {
       const g = GhostShare.list()[+v]; if (!g) return;
       if (!catFree(CAT[g.cat])) { this.toast(T('Catégorie verrouillée'), 1600); return; }
-      q.cat = g.cat; q.track = g.track; q.ghost = 2; this.qTab = 'tt'; return redraw();
+      GhostShare.add(g); q.cat = g.cat; q.track = g.track; q.ghost = 2; this.qTab = 'tt'; return redraw();
     }
     return qa.call(this, a, el);
   };
