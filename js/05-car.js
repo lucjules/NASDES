@@ -58,7 +58,7 @@ const WHEEL_G = new THREE.CylinderGeometry(0.33, 0.33, 0.34, 10).rotateZ(Math.PI
 const brakeMat = new THREE.MeshBasicMaterial({ color: 0xff3a30 }), brakeGeo = (() => { const B = new GeoBuilder(), M = new THREE.Matrix4(); for (const sx of [-1, 1]) B.addGeo(new THREE.BoxGeometry(0.46, 0.14, 0.05), M.makeTranslation(sx * 0.6, 0.62, -2.445), () => [1, 1, 1], 0); return B.build(); })();
 /* feux stop propres à chaque silhouette (x de chaque côté, hauteur, arrière, largeur, hauteur du feu), posés juste derrière ses feux arrière ;
    null : pas de feux stop (kart, monoplaces, sprint, tondeuse…). Avant, tous les véhicules avaient ceux de la voiture de série, à 2,45 m derrière le centre. */
-const BRAKE_POS = { stock: [0.6, 0.62, -2.445, 0.46, 0.14], truck: [0.62, 1.05, -2.795, 0.4, 0.12], vintage: [0.62, 0.66, -2.545, 0.36, 0.12], hyper: [0.45, 0.5, -2.475, 0.8, 0.06],
+const BRAKE_POS = { stock: [0.54, 0.74, -2.47, 0.44, 0.12], truck: [0.62, 1.05, -2.795, 0.4, 0.12], vintage: [0.62, 0.66, -2.545, 0.36, 0.12], hyper: [0.45, 0.5, -2.475, 0.8, 0.06],
   late: [0.6, 0.6, -2.295, 0.36, 0.1], gt: [0.5, 0.5, -2.335, 0.6, 0.07], proto: [0.45, 0.62, -2.435, 0.7, 0.06], rx: [0.62, 0.86, -2.055, 0.3, 0.12], legends: [0.4, 0.7, -1.715, 0.12, 0.1],
   drift: [0.6, 0.66, -2.235, 0.42, 0.1], monster: [0.8, 2.3, -2.355, 0.4, 0.14], tour: [0.66, 0.8, -2.325, 0.4, 0.1], heavy: [0.92, 0.86, -2.855, 0.36, 0.16] };
 const _brakeG = {};
@@ -82,69 +82,6 @@ function topAt(g, x, z) {
   }
   return best > -1e8 ? best : 0;
 }
-function buildCarGeometry(bodyHex, accentHex, lv) {
-  lv = lv || {};
-  const body = rgb(bodyHex), acc = rgb(accentHex);
-  const dark = [0.07, 0.08, 0.1], glass = [0.13, 0.19, 0.27], tire = [0.05, 0.05, 0.06], hub = lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : [0.62, 0.65, 0.7];
-  const wg = lv.wing | 0, wy = [1.08, 0.9, 1.32][wg] || 1.08, wh = [0.3, 0.12, 0.54][wg] || 0.3;            // aileron : standard, bas, haut, aucun
-  const B = new GeoBuilder(), M = new THREE.Matrix4();
-  /* caisse (assez de subdivisions pour la déformer aux chocs, étape c). Audit 8 (lot F, § 2.15) : haute et carrée, flancs droits,
-     arêtes vives, nez et poupe hauts, pour ne plus ressembler aux GT et aux Hypercars (avant : 62 cm de haut, arrondis de 16 cm,
-     nez abaissé de 20 cm et poupe de 10 cm, flancs rentrés de 7 % vers l'avant) */
-  let g = lodBox(1.96, 0.66, 4.8, 'body', 0.08);          // formes arrondies selon le niveau de détail
-  deform(g, (p) => {
-    if (p.z > 1.1) { const t = Math.min((p.z - 1.1) / 1.3, 1); p.y -= yDrop(p.y, 0.33, 0.12, 0.03) * t; p.x *= 1 - 0.03 * t; }
-    else if (p.z < -1.95) { const t = Math.min((-1.95 - p.z) / 0.45, 1); p.y -= yDrop(p.y, 0.33, 0.03, 0) * t; }
-  });
-  const hoodY = (x, z) => 0.53 + topAt(g, x, z);
-  B.addGeo(g, M.makeTranslation(0, 0.53, 0), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.4, 0.61));
-  /* habitacle : vitres presque droites (flancs rentrés de 11 % en haut, avant 22 %), pavillon long et plat, pare-brise et lunette
-     inclinés depuis la caisse (avant : coupés à mi-hauteur, un bandeau vertical sous la vitre) */
-  g = lodBox(1.7, 0.52, 2.5, 'cab', 0.07);
-  deform(g, (p) => { const k = (p.y + 0.26) / 0.52; p.x *= 1 - 0.11 * k; if (p.z > 0) p.z -= 0.62 * k * (p.z / 1.25); else p.z += 0.5 * k * (-p.z / 1.25); });
-  const roofY = (x, z) => 1.11 + topAt(g, x, z + 0.42);
-  B.addGeo(g, M.makeTranslation(0, 1.11, -0.42), (cx, cy, cz, nx, ny) => (ny > 0.6 ? body : ny < -0.5 ? dark : glass));
-  // roues + enjoliveurs
-  const flank = [0.1, 0.1, 0.12];
-  for (const sx of [-1, 1]) for (const sz of [1.5, -1.5]) {
-    B.addGeo(wheelG(), M.makeTranslation(sx * 0.86, 0.33, sz), (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0);       // pneu rond (10 pans), flanc un peu plus clair ; R14 : jante au ras du pneu (avant : 9 cm en dehors), 2,08 m hors tout
-    B.addGeo(rimG(), M.makeTranslation(sx * 0.86, 0.33, sz), (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0);              // jante
-    rimSpokes(B, M, sx * 1.045, 0.33, sz, 0.2, hub); WHEEL_LOG.push({ x: sx * 1.02, y: 0.33, z: sz, r: 0.17, xi: sx * 0.69 }); CarFinish.tyreBand(B, sx * 1.03, 0.33, sz);          // Hyper : rayons ; position du disque de frein
-  }
-  // aileron, lame avant, feux
-  /* aileron « Standard » (audit 8, lot F, § 2.15) : le becquet des stock-cars, une lame sur toute la largeur au bord de la malle,
-     couchée vers l'arrière, entre deux joues ; avant, l'aileron sur mâts des GT. Bas et Haut restent des ailerons sur mâts. */
-  const spoil = wg === 0, deckY = hoodY(0, -2.3);
-  if (spoil) { B.addGeo(new THREE.BoxGeometry(1.84, 0.24, 0.025).rotateX(-0.42), M.makeTranslation(0, deckY + 0.1, -2.34), () => acc, 0, 1);
-    for (const sx of [-1, 1]) { const ch = new THREE.BoxGeometry(0.025, 0.24, 0.3); deform(ch, (p) => { if (p.y > 0) p.z -= 0.05 * (0.5 - p.z / 0.3); }); B.addGeo(ch, M.makeTranslation(sx * 0.93, deckY + 0.09, -2.26), () => acc, 0, 1); } }
-  else if (wg !== 3) B.addGeo(new THREE.BoxGeometry(1.8, 0.07, 0.42), M.makeTranslation(0, wy, -2.2), () => acc, 0, 1);       // pièce 1 : aileron
-  for (const sx of [-1, 1]) {
-    if (wg !== 3 && !spoil) { B.addGeo(new THREE.BoxGeometry(0.05, wh, 0.42), M.makeTranslation(sx * 0.9, wy - wh / 2 + 0.02, -2.2), () => acc, 0, 1); B.addGeo(new THREE.BoxGeometry(0.07, wh, 0.07), M.makeTranslation(sx * 0.5, wy - wh / 2, -2.1), () => dark, 0, 1); }
-    B.addGeo(new THREE.BoxGeometry(0.34, 0.12, 0.06), M.makeTranslation(sx * 0.6, 0.5, 2.4), () => [1, 0.95, 0.7], 0);
-    B.addGeo(new THREE.BoxGeometry(0.4, 0.1, 0.06), M.makeTranslation(sx * 0.6, 0.62, -2.41), () => [1, 0.15, 0.15], 0);
-  }
-  B.addGeo(new THREE.BoxGeometry(1.9, 0.05, 0.3), M.makeTranslation(0, 0.2, 2.5), () => dark, 0, 2);          // pièce 2 : lame avant
-  // rétroviseurs, jupes latérales, échappements, prise d'air du capot, bavette
-  for (const sx of [-1, 1]) {
-    B.addGeo(new THREE.BoxGeometry(0.22, 0.12, 0.1), M.makeTranslation(sx * 0.86, 1.0, 0.45), () => dark, 0, sx > 0 ? 3 : 4);      // pièces 3 et 4 : rétroviseurs
-    B.addGeo(new THREE.BoxGeometry(0.06, 0.1, 3.0), M.makeTranslation(sx * 0.99, 0.2, 0.0), () => dark, 0);
-    B.addGeo(EXH_G, M.makeTranslation(sx * 0.4, 0.28, -2.45), () => [0.72, 0.74, 0.78], 0);
-  }
-  B.addGeo(new THREE.BoxGeometry(0.5, 0.05, 0.7), M.makeTranslation(0, hoodY(0, 1.5) + 0.005, 1.5), () => dark, 0);          // lot F : posées sur la caisse (avant : à hauteur fixe)
-  B.addGeo(new THREE.BoxGeometry(0.9, 0.04, 0.16), M.makeTranslation(0, roofY(0, 0.12) + 0.01, 0.12), () => acc, 0);          // petit déflecteur de toit
-  if (CarLOD.lv >= 1) {          // R12 : calandre, diffuseur à ailettes, volets de toit, montants de pare-brise, filet de fenêtre côté pilote, écrous centraux
-    B.addGeo(new THREE.BoxGeometry(1.0, 0.14, 0.03), M.makeTranslation(0, 0.37, 2.43), () => dark, 0, 2);
-    for (let k = -2; k <= 2; k++) B.addGeo(new THREE.BoxGeometry(0.018, 0.14, 0.4), M.makeTranslation(k * 0.32, 0.25, -2.25), () => dark, 0);
-    for (const sx of [-1, 1]) B.addGeo(new THREE.BoxGeometry(0.42, 0.008, 0.26), M.makeTranslation(sx * 0.2, roofY(sx * 0.2, -0.62) + 0.004, -0.62), () => dark, 0);
-    for (const sx of [-1, 1]) B.addGeo(new THREE.BoxGeometry(0.02, 0.035, 1.1), M.makeTranslation(sx * 0.6, roofY(sx * 0.6, -0.45) + 0.012, -0.45), () => dark, 0);          // lot F : nervures de toit
-    for (const sx of [-1, 1]) CarFinish.bar(B, [sx * 0.84, 0.87, 0.81], [sx * 0.75, 1.35, 0.21], 0.045, dark);          // montants le long du pare-brise
-    for (let k = 0; k < 5; k++) CarFinish.bar(B, [0.85, 0.92, -0.1 - k * 0.16], [0.79, 1.26, -0.1 - k * 0.16], 0.012, dark);          // filet de fenêtre, contre la vitre
-    CarFinish.bar(B, [0.825, 1.08, -0.06], [0.825, 1.08, -0.78], 0.012, dark);
-  }
-  helmet(B, 0.36, 1.05, -0.35, 1, acc);                                                                         // Hyper : pilote casqué (vu à travers les vitres)
-  return B.build();
-}
-
 const DECAL_DIV = 4;                 // audit 7 : chaque numéro est une grille 4 × 4 (25 sommets) pour épouser les bosses de la carrosserie
 /* numéros sur les portières et le toit (3 grilles, atlas partagé). Q (audit 8, lot F) : autres emplacements, [centre, vecteur droite
    (sens de lecture), vecteur haut du chiffre, taille] par grille ; l'avant de la face visible est r × u */

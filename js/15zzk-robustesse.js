@@ -26,7 +26,7 @@ const GLGuard = (() => {
   }
   function onRestored() {
     const R = G.renderer;
-    try { Look.regen(G); } catch (e) { console.warn('reflets', e); }          // reflets de base (04d-look.js)
+    try { Showroom.reset(); Look.regen(G); } catch (e) { console.warn('reflets', e); }          // reflets de base (04d-look.js)
     try { Mat.regen(R); } catch (e) { console.warn('matières', e); }          // texture des matières (15zn-matieres.js)
     try { R2.rebuild(G); } catch (e) { console.warn('reflets du ciel', e); }          // reflets du ciel de la manche (15zm-rendu2.js)
     try { Amb.envSync(G); } catch (e) { console.warn('reflets des voitures', e); }          // reflets posés sur la peinture, le vitrage, les flaques ; cube de reflets en Hyper Max (15l-ambiance.js)

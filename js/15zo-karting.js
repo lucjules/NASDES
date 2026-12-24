@@ -82,7 +82,7 @@ const Kart2 = (() => {
     box(0.05, 0.08, 0.06, 0.16, 0.22, -0.5, acc, 0);
     if (L >= 1) B.addGeo(new THREE.CylinderGeometry(0.075, 0.075, 0.01, seg + 4).rotateZ(Math.PI / 2), M.makeTranslation(-0.45, 0.145, -0.53), () => [0.25, 0.26, 0.28], 0);
     // --- pilote : jambes vers les pédales, buste incliné, bras vers le volant, gants, casque à visière
-    const X = 0.07, hip = [X, 0.2, -0.2];
+    const X = 0.07, hip = [X, 0.2, -0.2]; if (CarLOD.park) { HEAD_LOG = [X, 0.97, -0.29]; return B.build(); }
     for (const sx of [-1, 1]) {
       const h = [X + sx * 0.1, 0.2, -0.18], kn = [X + sx * 0.12, 0.3, 0.2], ft = [X + sx * 0.09, 0.16, 0.6];
       if (L >= 1) { limb(h, kn, 0.065, suitC); limb(kn, ft, 0.055, suitC); } else limb(h, ft, 0.065, suitC);

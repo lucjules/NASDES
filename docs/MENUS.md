@@ -87,3 +87,15 @@ Chaque carte dit dans `data-gs` où elle se montre ; `Garage.tabs()` (`js/15zzj-
 porter ce `data-gs` : le banc `garage.js` échoue si une carte n'est dans aucun onglet. L'onglet Pilote s'approche du casque.
 
 La barre des menus reste en bas, sauf sur téléphone, depuis un salon en ligne et après une course.
+
+## Finitions, lot 2 : le garage derrière les menus
+
+`Showroom` (`js/15zl-accueil.js`) assemble trois morceaux :
+
+- le décor (`js/06f-garage.js`) : atelier, garage d'usine ou tente au paddock selon la catégorie. Servantes à tiroirs, panneau d'outils, râtelier, cric, compresseur, bureau des ingénieurs. Un seul maillage ;
+- les mécaniciens (`js/06e-mecanos.js`) : corps articulé (coudes et genoux calculés d'après la main et le pied), gestes complets ;
+- la voiture, vide : personne au volant, sauf dans la vue « Casque ».
+
+En stock-car, la voiture est sur chandelles, une roue démontée. Un mécanicien va chercher la roue au râtelier, la pose, l'autre serre les cinq écrous, contrôle, desserre, et la roue repart : environ 30 secondes. Ailleurs, l'un resserre les écrous et l'autre essuie la carrosserie. L'ingénieur lit sa tablette. Avec « Moins de mouvements », tout est immobile. Pendant qu'on peint la voiture, les mécaniciens s'écartent.
+
+Trois qualités : matières mates (Bas), reflets (Moyen), ombres et vernis (Haut et plus). `Showroom.clock = secondes` fige l'heure, pour les captures.

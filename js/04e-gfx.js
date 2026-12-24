@@ -17,7 +17,7 @@ const GFX_LV = [null,
   { ratio: 2, look: 3, scen: 3, lod: 3, aniso: 16 },
   { ratio: 2, look: 4, scen: 3, lod: 4, ss: 1.5, aniso: 16 }          // Hyper Max : suréchantillonnage (image ultra nette) ; voitures au niveau de détail 4 (carrosseries et roues plus rondes)
 ];
-const CarLOD = { lv: 2 };
+const CarLOD = { lv: 2, park: null };          // park : voiture au garage (sans pilote ; off : numéro de la roue démontée, −1 : aucune), le temps d'une construction (Showroom)
 
 const Gfx = (() => {
   /* refonte R0 : la requête « pointeur grossier » est lue une fois puis suivie par son événement `change`

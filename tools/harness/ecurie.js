@@ -44,7 +44,7 @@ const CASES = [
         tier: Showroom.tier, sig: Showroom.sig, name: info.name, team: c ? TEAMS[c.team].name : null,
         body: info.body, teamCol: c ? parseInt(TEAMS[c.team].col.slice(1), 16) : null,
         num: c && c.driver ? c.driver.num : null,
-        crew: Showroom.crew ? Showroom.crew.top : 0, car: !!(car && car.parent), lang: I18N.lang,
+        crew: (Showroom.crew || []).filter((m) => m.root.visible).length, car: !!(car && car.parent), lang: I18N.lang,
         missing: [...I18N.missing],
       };
     });

@@ -63,3 +63,14 @@ Stock-cars et camions sont dessinés un peu plus longs, puis raccourcis à leur 
 3. Un moteur du même nom dans `js/14c-moteurs.js` si le son change.
 4. La traduction de la description dans `js/00c-lang-en-2027.js`.
 5. Le banc, puis `tools/audit/silhouettes.js` et `tools/audit/numeros.js` si la silhouette d'origine a changé.
+
+## La stock-car (finitions, lot 2)
+
+`js/05t-stockcar.js` dessine les trois modèles : une carrosserie creuse, décrite par quelques courbes (`SPEC`), au lieu d'un bloc plein.
+
+- Portières, capot, malle et joints ; passages de roues garnis ; phares doubles et feux dans leur logement ; lame avant sur ses tirants ; essuie-glaces.
+- Les roues tiennent dans la caisse (avant : 5 cm dehors). La limite des deux couleurs suit la carrosserie et passe par la face avant.
+- Dès le détail 3 (Très haut), les vitres sont transparentes : arceau, baquet, harnais, planche de bord, volant, pilote. En dessous, vitres teintées.
+- Triangles par voiture : 1 440 (Bas), 2 400 (Moyen), 6 800 (Haut), 14 400 (Très haut), 21 000 (Hyper Max).
+- `CarLOD.park`, le temps d'une construction : voiture au garage, sans pilote (toutes les catégories) ; `off` : numéro de la roue démontée (stock-car).
+- Pour voir une voiture de près sans lancer de course : l'accueil et la page « Course » de la carrière la montrent toujours au moins au détail 3.
