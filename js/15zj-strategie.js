@@ -335,7 +335,7 @@ const Strat = {
   const sm = Starts.mode; Starts.mode = function (G2) {
     const m = sm.call(this, G2), q = Save.quick && Save.quick.last;
     if (m === 'grid' || G2.mode !== 'quick' || G2.special || !q || !q.stype) return m;
-    return q.stype === 1 ? (Save.opt.formation ? 'formation' : 'standing') : (Save.opt.formation ? 'rollform' : 'rolling');
+    return q.stype === 1 ? (Save.opt.formation && !G2.qm ? 'formation' : 'standing') : (Save.opt.formation ? 'rollform' : 'rolling');
   };
   /* équipe des stands : nombre de roues changées (animation) ; l'équipe se tient prête quand la voiture arrive dans la voie */
   PitCrew.tyresOf = (c) => {

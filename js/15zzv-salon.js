@@ -344,7 +344,7 @@ const NetRace = {
     if (!G._qBak) G._qBak = Save.quick.last;
     Save.quick.last = q; Save.clearOver();
     Flashback && Flashback.reset && Flashback.reset();
-    G.hideQuick(); G.endSpecial(); G.setMode('quick'); G.trackOverride = null; G.raceDiscId = null; G.champRun = false; G.netRun = true;
+    G.hideQuick(); G.endSpecial(); G.setMode('quick'); G.trackOverride = null; G.raceDiscId = null; G.champRun = false; G.qm = null; G.netRun = true;
     G.startRace(m.seed | 0); G.race.state = 'menu'; G.beginRace();
     /* voitures des humains : nom, peinture ; marionnettes */
     for (const k of Object.keys(hum)) {

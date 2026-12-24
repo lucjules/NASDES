@@ -1,0 +1,101 @@
+#!/usr/bin/env node
+'use strict';
+/* Banc des modes Élimination et Duels (docs/MODES.md). Usage : node tools/harness/modes.js [--only=menu|elim|duels] [--out=dossier]
+   A. menu : six onglets, les deux défis réunis, derby et drift absents, tout tient à l'écran (ordinateur, téléphone), anglais traduit ;
+   B. élimination : la dernière sort à l'heure dite, une par une ; joueur éliminé, joueur vainqueur, voiture détruite, flashback ;
+   C. duels : tournoi gagné, perdu, repris après rechargement, adversaire hors course, sauvegarde abîmée refusée ;
+   D. les réglages de Course rapide reviennent intacts. Sortie 1 si un contrôle échoue. */
+const L = require('./lib.js'), fs = require('fs'), path = require('path');
+const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
+const out = arg('out', ''), fails = [], ok = (c, m) => { console.log((c ? 'ok    ' : 'ÉCHEC ') + m); if (!c) fails.push(m); };
+if (out) fs.mkdirSync(out, { recursive: true });
+const shot = async (page, n) => { if (!out) return; await page.waitForTimeout(700); await page.screenshot({ path: path.join(out, n + '.png') }); };
+const SAVE = (lang) => ({ 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 2, qv: 3, lang: lang ? 2 : 1 }, meta: { tuto: 1 } }), 'ovalia.welcome.v1': '1' });
+const Q = 'menu=0&fixedres=1&seed=5';
+const go = (page, tab, set) => page.evaluate(([tab, set]) => { const G = NASDES.Game; G.showQuick(tab); Object.assign(Save.quick.last, set || {}); G.qFix(Save.quick.last); G.renderQuick(); G.quickAct('go'); }, [tab, set]);
+const sim = async (page, s, o) => { await page.evaluate(() => { const G = NASDES.Game; if (G.paused) G.setPause(false); }); const r = await L.sim(page, s, Object.assign({ drawEvery: 0 }, o)); if (r.err) ok(false, r.err); return r; };
+const green = async (page) => { for (let i = 0; i < 40 && (await page.evaluate(() => NASDES.Game.race.state)) !== 'green'; i++) await sim(page, 1, { auto: 1 }); };
+
+async function menu(br) {
+  for (const [nm, o, lang] of [['ordinateur', {}, 0], ['telephone', { viewport: { width: 390, height: 844 }, touch: true, mobile: true }, 0], ['paysage', { viewport: { width: 844, height: 390 }, touch: true, mobile: true }, 0], ['anglais', { locale: 'en-GB' }, 1]]) {
+    const a = await L.open(br, Q, Object.assign({ storage: SAVE(lang) }, o)), p = a.page;
+    await p.evaluate(() => NASDES.Game.goHome());
+    for (const t of ['elim', 'duel', 'week']) {
+      const r = await p.evaluate((t) => {
+        const G = NASDES.Game; G.showQuick(t); const b = document.querySelector('#quick .qgo').getBoundingClientRect(), n = document.querySelectorAll('#qkTabs .qtab').length, on = document.querySelectorAll('#qkTabs .qtab.on').length;
+        const wide = [...document.querySelectorAll('#quick .qside *')].filter((e) => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1).length;
+        return { n, on, wide, go: b.height > 20 && b.right <= innerWidth + 1 && (t === 'week' || b.bottom <= innerHeight + 1), rule: t === 'week' || document.querySelector('.qmrule').getBoundingClientRect().height > 10, cats: [...document.querySelectorAll('[data-q^="cat:"]')].map((e) => e.dataset.q), txt: document.getElementById('quick').innerText };
+      }, t);
+      ok(r.n === 6 && r.on === 1 && r.go && r.rule && !r.wide, nm + ', ' + t + ' : six onglets, un choisi, règle et départ visibles');
+      if (t !== 'week') ok(r.cats.length > 15 && !r.cats.includes('cat:derby') && !r.cats.includes('cat:drift'), nm + ', ' + t + ' : sans derby ni drift');
+      if (lang) ok(!/dernier|pilotes|Gagne|Voitures|semaine\b/.test(r.txt), 'anglais, ' + t + ' : traduit');
+      await shot(p, 'menu-' + nm + '-' + t);
+    }
+    ok(!a.errs.length, nm + ' : aucune erreur de page' + (a.errs[0] ? ' : ' + a.errs[0] : '')); await a.ctx.close();
+  }
+}
+
+async function elim(br) {
+  const a = await L.open(br, Q, { storage: SAVE(0), init: L.CLOCK }), p = a.page;
+  const st = () => p.evaluate(() => { const G = NASDES.Game; return { t: G.time - G.race.greenTime, n: G.elimLive().length, rank: G.player.rank, s: G.race.state, last: (G.elimLive().pop() || {}).id }; });
+  await p.evaluate(() => { const q = Save.quick.last; q.laps = 2; q.rules = 'full'; q.field = 16; }); const before = await p.evaluate(() => JSON.stringify(Save.quick.last));
+  /* joueur vainqueur : placé en tête avant chaque élimination */
+  await go(p, 'elim', { elN: 8 }); await green(p);
+  const lead = () => p.evaluate(() => { const G = NASDES.Game, c = G.player, m = Math.max(...G.elimLive().map((x) => x.dist)); c.dist = Math.max(c.dist, m + 5); });
+  let seen = [];
+  for (let i = 0; i < 230; i++) { await lead(); await sim(p, 1, { auto: 1 }); const s = await st(); if (!seen.length || seen[seen.length - 1].n !== s.n) seen.push(s); if (i === 50) await shot(p, 'elimination'); if (s.s === 'finished') break; }
+  ok(seen.map((s) => s.n).join() === '8,7,6,5,4,3,2,1', 'une élimination à la fois : ' + seen.map((s) => s.n).join(' '));
+  ok(seen.slice(1).every((s, i) => Math.abs(s.t - (45 + 25 * i)) < 2), 'à l\'heure : ' + seen.slice(1).map((s) => Math.round(s.t)).join(' ') + ' s');
+  let r = await p.evaluate(() => { const G = NASDES.Game; return { r: G.report.rank, w: G.root.meta.elim.wins, gone: G.cars.filter((c) => !c.absent && c.gone).length, pers: JSON.parse(localStorage.getItem(CFG.brand.key)).quick }; });
+  ok(r.r === 1 && r.w === 1, 'dernier en piste : victoire comptée');
+  const back = await p.evaluate(() => { NASDES.Game.resultsBack(); const G = NASDES.Game; return { tab: G.qTab, qm: G.qm, q: JSON.stringify(Object.assign({}, Save.quick.last, { elN: undefined })) }; });
+  ok(back.tab === 'elim' && !back.qm && back.q === before, 'retour à l\'onglet, réglages de Course rapide intacts');
+  ok(r.pers && r.pers.last.field === 16 && r.pers.last.rules === 'full', 'sauvegarde pendant la course : les réglages du joueur, pas ceux du mode');
+  /* joueur dernier */
+  await go(p, 'elim'); await green(p); await p.evaluate(() => { NASDES.Game.player.dist -= 3 * Track.total; }); let red = false;
+  for (let i = 0; i < 80; i++) { await sim(p, 1, { auto: 1 }); const s = await st(); if (!red && s.t > 40) { red = await p.evaluate(() => { NASDES.Game.qmHud(); return document.getElementById('elimHud').className.includes('me'); }); await shot(p, 'dernier'); } if (s.s === 'finished') break; }
+  ok(red, 'dernier : le compte à rebours passe au rouge');
+  r = await p.evaluate(() => { const G = NASDES.Game; return { r: G.report.rank, o: G.player.out, n: G.order.length, t: G.player.finishTime }; });
+  ok(r.r === r.n && !r.o && Math.abs(r.t - 45) < 1, 'dernier : éliminé le premier, à 45 s (' + r.r + 'e sur ' + r.n + ')');
+  await sim(p, 6); await shot(p, 'elimine'); ok(await p.evaluate(() => /ÉLIMINÉ/.test(document.getElementById('resTitle').textContent)), 'résultats : « ÉLIMINÉ »');
+  ok(await p.evaluate(() => !Podium.on && !Moments.list.some((m) => m.k === 'finish')), 'ni podium ni victoire annoncée');
+  /* voiture adverse détruite ; joueur détruit */
+  await go(p, 'elim'); await green(p); await sim(p, 3, { auto: 1 });
+  await p.evaluate(() => { const c = NASDES.Game.order[0]; c.out = true; window.__o = c; }); await sim(p, 1, { auto: 1 }); ok(await p.evaluate(() => __o.elim === 1 && __o.rank === NASDES.Game.order.length), 'adversaire détruit : dernier du classement');
+  await p.evaluate(() => { const G = NASDES.Game; G.retirePlayer(); }); r = await p.evaluate(() => { const G = NASDES.Game; return { out: G.report.out, rank: G.player.rank, n: G.order.length }; }); ok(r.out && r.rank === r.n - 1, 'abandon : classé devant les éliminés d\'avant (' + r.rank + 'e sur ' + r.n + ')');
+  /* flashback : une élimination rembobinée est annulée */
+  await go(p, 'elim'); await green(p); for (let i = 0; i < 44 && (await st()).t < 43; i++) { await lead(); await sim(p, 1, { auto: 1 }); }
+  const cp = await p.evaluate(() => { const G = NASDES.Game; return { n: G.elimLive().length, next: G.qm.next }; }); for (let i = 0; i < 5 && (await st()).n === cp.n; i++) await sim(p, 1, { auto: 1 });
+  const fb = await p.evaluate(() => { const G = NASDES.Game, after = G.elimLive().length; const why = Flashback.why(); Flashback.open(); if (!Flashback.on) return why; for (let i = 0; i < 400; i++) Flashback.frame(1 / 60); Flashback.resume(); G.updateRanking(); return { after, n: G.elimLive().length, next: G.qm.next }; });
+  ok(fb && fb.after === cp.n - 1 && fb.n === cp.n && fb.next === cp.next, 'flashback : l\'élimination est rembobinée ' + JSON.stringify(fb));
+  ok(!a.errs.length, 'élimination : aucune erreur de page' + (a.errs[0] ? ' : ' + a.errs[0] : '')); await a.ctx.close();
+}
+
+async function duels(br) {
+  const a = await L.open(br, Q, { storage: SAVE(0), init: L.CLOCK }), p = a.page;
+  const end = async (win) => { await green(p); await p.evaluate((win) => { const G = NASDES.Game, f = G.cars[G.qm.foe], w = win ? G.player : f; w.dist += 40 * Track.total; }, win); for (let i = 0; i < 30 && (await p.evaluate(() => NASDES.Game.race.state)) !== 'finished'; i++) await sim(p, 1, { auto: 1 }); if (!win) for (let i = 0; i < 200 && !(await p.evaluate(() => NASDES.Game.report)); i += 5) await sim(p, 5, { auto: 1 }); return p.evaluate(() => { const G = NASDES.Game; return { d: G.report.duel, n: G.order.length, lvl: G.cars[G.qm.foe].ai.skill, wins: G.root.stats ? G.root.stats.wins : 0, side: Save.quick.last.start }; }); };
+  await go(p, 'duel', { cat: 'kart', track: 'kart1' }); const w0 = await p.evaluate(() => JSON.stringify(NASDES.Game.root.meta.duel.run.w[0]));
+  let r = await end(true); ok(r.d.won && !r.d.over && r.n === 2 && r.lvl >= 0.3, 'quart gagné, deux voitures en piste');
+  await sim(p, 6); await shot(p, 'duel-gagne');
+  await p.evaluate(() => NASDES.Game.resultsBack()); ok(await p.evaluate(() => !document.getElementById('quick').classList.contains('stage') && document.querySelectorAll('#quick .dduel').length === 7 && document.querySelectorAll('#quick .dduel.next .me').length === 1), 'menu : tableau du tournoi, demi-finale marquée'); await shot(p, 'tournoi');
+  const text = await p.evaluate(() => Save.exportText()), b = await L.open(br, Q, { storage: SAVE(0) });
+  const re = await b.page.evaluate((t) => { Save.importText(t); const G = NASDES.Game, R = G.root.meta.duel && G.root.meta.duel.run; const o = {}; const san = (f) => { const m = JSON.parse(JSON.stringify({ duel: { titles: 2, run: R } })); f(m.duel); const x = {}; modes4San(m, x); return x.duel.run; };
+    o.w = R && JSON.stringify(R.w[0]); o.r = R && R.r; o.good = !!san(() => {}); o.bad = [san((d) => { d.run.w[0][0] = 'x'; }), san((d) => { d.run.w[1] = [1, 2, 3, 4]; }), san((d) => { d.run.r = 2; }), san((d) => { d.run.w = null; }), san((d) => { d.run.w[0] = [0, 0, 1, 2, 3, 4, 5, 6]; })].every((x) => x === null); return o; }, text);
+  ok(re.w === w0 && re.r === 1 && re.good, 'tournoi repris après rechargement'); ok(re.bad, 'tournoi abîmé dans la sauvegarde : écarté'); await b.ctx.close();
+  await p.evaluate(() => NASDES.Game.quickAct('go')); const s1 = r.side; r = await end(true); ok(r.d.won && r.d.r === 1 && r.lvl >= 0.55 && r.side !== s1, 'demi-finale gagnée, adversaire plus fort, autre côté de la piste');
+  await sim(p, 6); await p.evaluate(() => NASDES.Game.onEnter()); r = await end(true); ok(r.d.won && r.d.over && r.lvl >= 0.8 && r.wins === 0 && await p.evaluate(() => { const D = NASDES.Game.root.meta.duel; return D.titles === 1 && !D.run; }), 'finale par la touche Entrée : tournoi gagné et compté, statistiques de course inchangées');
+  await sim(p, 6); await shot(p, 'tournoi-gagne');
+  await p.evaluate(() => NASDES.Game.onAgain()); r = await end(false); ok(!r.d.won && r.d.over && r.d.win > 0 && r.d.w.length === 3, 'duel perdu : le tournoi se termine, un vainqueur est nommé');
+  await go(p, 'duel', { cat: 'rx' }); await green(p); await p.evaluate(() => { const G = NASDES.Game, f = G.cars[G.qm.foe]; f.out = true; }); await sim(p, 1, { auto: 1 }); ok(await p.evaluate(() => NASDES.Game.race.laps === 1), 'adversaire hors course : dernier tour');
+  await p.evaluate(() => NASDES.Game.retirePlayer()); ok(await p.evaluate(() => !NASDES.Game.report.duel.won), 'abandon : duel perdu');
+  for (const c of ['endu', 'gp', 'fe', 'mower', 'monster']) { await p.evaluate(() => { NASDES.Game.root.meta.duel.run = null; }); await go(p, 'duel', { cat: c }); await green(p); await sim(p, 20, { auto: 1 }); ok(await p.evaluate(() => { const G = NASDES.Game; return G.order.length === 2 && G.order.every((x) => x.dist > 30 && !x.cls); }), 'duel en ' + c); }
+  await p.evaluate(() => NASDES.Game.goHome()); ok(await p.evaluate(() => !NASDES.Game.qm && Save.quick.last.field === 0), 'accueil : plus de mode en cours');
+  ok(!a.errs.length, 'duels : aucune erreur de page' + (a.errs[0] ? ' : ' + a.errs[0] : '')); await a.ctx.close();
+}
+
+(async () => {
+  const br = await L.browser();
+  const P = { menu, elim, duels }, only = arg('only', '');
+  await Promise.all(Object.keys(P).filter((k) => !only || k === only).map((k) => P[k](br)).map((x) => x.catch((e) => ok(false, e.stack.split('\n').slice(0, 3).join(' | ')))));
+  await br.close(); console.log(fails.length ? fails.length + ' échec(s)' : 'Tout est bon'); process.exit(fails.length ? 1 : 0);
+})();
