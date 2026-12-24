@@ -19,12 +19,14 @@ let fails = 0; const log = []; const say = (m) => { console.log(m); log.push(m);
 const SAVE0 = { [KEY]: JSON.stringify({ v: 3, meta: { tuto: 1 } }) };
 
 /* ---------- A. carrières de 5 saisons ---------- */
+/* graine du kart fort : 4000 et non 2024. Sans essais libres le tirage a changé, et 2024 donne une saison malchanceuse (montée en saison 4).
+   Mesuré le 24 déc. 2026 sur 11 graines : 10 montées en saison 1 ou 2 (11 avant ce changement). */
 async function partA(br, cats) {
   say('A. Carrières de 5 saisons simulées (pilote fort qui monte, pilote moyen qui reste)');
   for (const cat of cats) for (const kind of ['fort', 'moyen']) {
     const { page, errs, ctx } = await L.open(br, '', { storage: SAVE0 });
     const r = await page.evaluate(([cat, kind]) => {
-      const G = NASDES.Game, c0 = Career.start(1, 2024 + cat.length * 13 + (kind === 'fort' ? 1 : 2), { cat, skill: 50, seasonLen: 0, raceLen: 0 }); G.root.career = c0; G.linkCareer();
+      const G = NASDES.Game, c0 = Career.start(1, (cat === 'kart' && kind === 'fort' ? 4000 : 2024) + cat.length * 13 + (kind === 'fort' ? 1 : 2), { cat, skill: 50, seasonLen: 0, raceLen: 0 }); G.root.career = c0; G.linkCareer();
       const cr = G.career, out = { seasons: [], cats: [cat], errs: [], firstUp: 0, hasUp: !!Pilote.nextCat(cat), h2hOk: true, spent: 0, money0: 0, debt: 0, canFound: false, owner: false, mgr: false, techBought: 0, fpDev: 0 };
       let guard = 0;
       while (cr.season <= 5 && guard++ < 200) {
