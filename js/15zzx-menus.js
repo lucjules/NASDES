@@ -320,10 +320,10 @@ Object.assign(M2S, {
   const rq = G.renderQuick;
   G.renderQuick = function () {
     const keep = QUICK_TABS.slice(), tab = this.qTab, box = $('quick'), f = Nav.cur && box.contains(Nav.cur) && Nav.cur.dataset.q, seen = box.dataset.view;
-    const L = tab === 'duo' ? keep.filter((t) => t[0] === 'duo') : keep.filter((t) => t[0] !== 'duo' && t[0] !== 'online');
+    const L = tab === 'duo' ? keep.filter((t) => t[0] === 'duo') : keep.filter((t) => t[0] !== 'duo' && t[0] !== 'online' && t[0] !== (tab === 'week' ? 'daily' : 'week'));          // un seul onglet « Défis »
     QUICK_TABS.length = 0; QUICK_TABS.push(...L);
     try { rq.apply(this, arguments); } finally { QUICK_TABS.length = 0; QUICK_TABS.push(...keep); }
-    box.classList.toggle('qone', tab === 'duo'); box.classList.toggle('stage', QUICK_STAGE.includes(tab)); box.dataset.view = this.qView;
+    box.classList.toggle('qone', tab === 'duo'); box.classList.toggle('stage', this.qStage()); box.dataset.view = this.qView;
     if (f && Nav.dev !== 'mouse' && Nav.dev !== 'touch' && !Nav.cur.isConnected) {
 const see = (q) => [...box.querySelectorAll(q)].find((x) => x.offsetParent);          // la liste refermée reste dans la page, cachée
       const e = (this.qView && seen !== this.qView && see('.qmain .on[data-q]')) || see('[data-q="' + CSS.escape(f) + '"]') || (seen && see('[data-q="view:' + seen + '"]'));

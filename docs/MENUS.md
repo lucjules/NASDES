@@ -9,6 +9,8 @@ Maquette retenue : « Autour de la voiture ». La refonte avance écran par écr
 | 3 | En ligne, réglages | fait |
 | 4 | Garage | fait |
 
+Depuis, Course rapide a gagné Élimination et Duels, et ses deux onglets de défis sont réunis : voir `docs/MODES.md`.
+
 ## Ce qui n'allait pas
 
 - Contre-la-montre, défis et championnat étaient à deux endroits : « Jouer seul » et les onglets de Course rapide.

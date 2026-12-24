@@ -16,14 +16,14 @@
     if (this.paused) this.setPause(false);
     if (typeof Ghost !== 'undefined') Ghost.hide();
     if (this.hideQuick) this.hideQuick(); if (this.hideHub) this.hideHub(); if (this.hideGarage) this.hideGarage();
-    this.endSpecial(); this.champRun = null; this.startRace(); this.race.state = 'menu'; this.showTitle();
+    this.endSpecial(); this.m3Restore(); this.startRace(); this.race.state = 'menu'; this.showTitle();
   };
   /* recommencer la même course (mêmes réglages) */
   G.restartRace = function () {
     $('results').classList.remove('on'); $('qres').classList.remove('on'); $('qualy').classList.remove('on'); this.qresOpen = false; this.qualy = null;
     if (this.paused) this.setPause(false);
     if (careerMain()) return;
-    if (!this.special && this.champRun) { this.startRace(); return; }          // championnat : on rejoue la manche en cours
+    if (!this.special && (this.champRun || this.qm)) { this.startRace(); return; }          // championnat : on rejoue la manche en cours
     this.onAgain();
   };
 

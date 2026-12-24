@@ -116,6 +116,7 @@ const G = {
     { n: 'en-ligne', c: H + 'en-ligne.js', t: 1200, seul: 1 },
     { n: 'synchro', c: H + 'synchro.js', t: 900, seul: 1 },
     { n: 'defi', c: H + 'defi.js --out=%c', t: 600 },
+    { n: 'modes', c: H + 'modes.js --out=%c', t: 700 },
     { n: 'sauvegarde', c: H + 'sauvegarde.js', t: 600, seul: 1 },
     { n: 'anti-triche', c: H + 'anti-triche.js --skip=A,B', t: 1200, seul: 1 },
     { n: 'anti-triche-ia', c: H + 'anti-triche.js --skip=C,D', t: 2400, seul: 1, long: 1 }
@@ -128,7 +129,7 @@ const DUREE = {
   'temps-forts': 555, podium: 550, direction: 500, 'anti-triche': 460, intersaison: 450, recit: 435, 'contexte-1': 420, 'contexte-2': 420, 'contexte-3': 420,
   silhouettes: 355, 'en-ligne': 345, determinism: 275, chevauchements: 220, synchro: 210, standings: 200, histoire: 185, ecuries: 180, flashback: 175, garage: 175, modeles: 90,
   public: 420, fiches: 160, coach: 400, confort: 250, inclinaison: 120, voix: 120, categories: 150, 'secteurs-drs': 140, 'weekend-simule': 135, 'project-check': 130, reprise: 120, attaque: 240, caracteres: 120, achats: 110, nav: 100, sauvegarde: 95, 'menu-carriere': 80, trophees: 80, 'patron-ui': 80,
-  ecurie: 70, defi: 120, son: 70, musique: 40, reflets: 2220, 'courses-longues': 1440, 'chevauchements-tout': 1190, 'ui-fr-1': 630, 'ui-fr-2': 630, 'ui-fr-3': 630,
+  ecurie: 70, defi: 120, modes: 250, son: 70, musique: 40, reflets: 2220, 'courses-longues': 1440, 'chevauchements-tout': 1190, 'ui-fr-1': 630, 'ui-fr-2': 630, 'ui-fr-3': 630,
   'anti-triche-ia': 600, memoire: 550, 'contexte-max': 355, niveaux: 430, depart: 70, 'save-migration': 55, reglages: 40, developpement: 15, statique: 1
 };
 /* --tranche=3/18 : la troisième de 18 parts de durées voisines (le plus long d'abord, à la machine la moins chargée). Deux bancs tournent ensemble
@@ -154,6 +155,7 @@ const TABLE = [
   [/catcareer|career|weekend|save/, ['calendrier']],
   [/journal|temps-forts|career|save/, ['journal']],
   [/defi|quick|modes3|15g-ui|comptes/, ['defi']],
+  [/modes|quick|15c-rules|flashback|15-game/, ['modes']],
   [/trophees/, ['trophees']],
   [/modeles|bodies|05-car|content|cats2|garage|quick|save|salon/, ['modeles']],
   [/ecurie|patron/, ['patron', 'patron-ui', 'ecuries', 'ecurie']],

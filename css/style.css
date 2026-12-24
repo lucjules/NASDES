@@ -1942,3 +1942,17 @@ mark.hm{background:none;color:#ff6b6b;font-weight:900;margin-right:3px}#standing
 .chip.dfgo{text-align:center;border-color:var(--y);color:var(--y)}
 .dfr{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;padding:10px 12px;border-radius:12px;background:var(--surf2)}.dfr b{font:800 22px/1.1 var(--fd)}.dfr b.ok{color:var(--ok)}.dfr span{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}.dfr .chip{text-align:center}
 @media (max-height:520px) and (orientation:landscape){.dfc{gap:7px;padding:10px 16px}.dfc>.trk{display:none}.dfc .btn.m2go{padding:9px}}
+
+/* élimination et duels (js/15zzzh-modes4.js) */
+#elimHud{display:none;position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);grid-template-columns:auto auto;align-items:center;gap:0 14px;padding:7px 16px;border-radius:12px;background:var(--panel);pointer-events:none;z-index:3;white-space:nowrap}
+#elimHud.on{display:grid}#mirror.on~#elimHud{top:calc(min(34vw,340px)*.3 + 20px + env(safe-area-inset-top,0px))}
+#elimHud small{font-size:11px;font-weight:700;letter-spacing:.08em}#elimHud b{grid-row:1/3;grid-column:2;min-width:2.2em;text-align:right;font:800 32px/1 var(--fd);font-variant-numeric:tabular-nums}#elimHud span{font-size:14px;font-weight:700}
+#elimHud.hot b{color:var(--y)}#elimHud.me{background:#b3202b;color:#fff}#elimHud.me b{color:#fff}#elimHud.on~#delta{top:calc(72px*var(--hs,1))}#mirror.on~#elimHud.on~#delta{top:calc(178px*var(--hs,1))}
+body.replay #elimHud,body.photo #elimHud,body.paused #elimHud,body.inmenu #elimHud,body.podium #elimHud,body.resopen #elimHud,body.flashback #elimHud{display:none}
+.qnote.qmrule{font-size:15px;line-height:1.4;text-align:center}
+.dboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.dcol{display:flex;flex-direction:column;gap:10px;min-width:0}.dls{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:10px}.dcol h3{margin:0;font:700 17px/1.1 var(--fd)}
+.dduel{display:grid;border-radius:10px;background:var(--surf2);overflow:hidden}.dduel span{padding:7px 10px;font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dduel span+span{border-top:1px solid var(--line)}
+.dduel .me{color:var(--y)}.dduel .lost{opacity:.5;text-decoration:line-through}.dduel.next{outline:2px solid var(--y)}
+#resGains .dboard{grid-template-columns:minmax(0,1fr);gap:10px}#resGains .dcol h3{font-size:14px;margin:0}#resGains .dduel{grid-template-columns:1fr 1fr}#resGains .dduel span{font-size:13px;padding:5px 8px}#resGains .dduel span+span{border-top:0;border-left:1px solid var(--line)}#resGains .dcol,#resGains .dls{gap:4px}
+@media (max-width:560px){.dboard{gap:8px}.dduel span{font-size:12px;padding:6px}.dcol h3{font-size:14px}#elimHud{padding:5px 10px}#elimHud b{font-size:24px}}
+#quick.stage .qside .qnote.qmrule{display:block}@media (max-height:520px),(max-width:560px){.qnote.qmrule{font-size:13px;line-height:1.3;margin:0}}

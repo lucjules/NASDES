@@ -227,7 +227,8 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
     { const pl = this.player; pl._lD = 0; pl._rxOn = false; pl._rx = null; if (pl._bh) { pl.hold = false; pl._bh = false; } StartLights.reset(); }          // audit 8 : départ (réaction, embrayage assisté, feux)
     // plateau multi-classes : l'arrière de la grille court dans la classe plus lente
     for (const c of this.cars) c.cls = 0;
-    if (D.multi && this.startMode !== 'grid') {
+    if (D.multi && this.startMode !== 'grid' && !this.qm) {          // élimination et duels : tous dans la même classe
+
       const D2 = DISC[D.multi.disc], grid = this.cars.filter((c) => !c.absent).sort((a, b) => a.rank - b.rank), n = Math.round(grid.length * D.multi.share);
       grid.slice(grid.length - n).forEach((c) => { if (c === this.player) return; c.cls = 1; if ((c.kind || 'stock') !== D2.body || c.mdl !== Modeles.forCar(D2.body, c, this) || c.lod !== CarLOD.lv) rebuildCar(c, D2.body); reDiscipline(c, D, D2); });
     }

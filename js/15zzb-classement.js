@@ -76,6 +76,7 @@ const Classement = (() => {
   /* état : abandon > aux stands > pénalité > meilleur tour */
   function status(c, fl) {
     if (c.dsq) return ['ab', T('DSQ')];
+    if (c.elim && Game.qm) return ['ab', ''];          // élimination : « ÉLIMINÉ » est déjà dans la colonne des écarts
     if (c.gone || c.out) return ['ab', T('ABD')];
     if (c.pit) return ['pit', T('STAND')];
     if (c.pen) return ['pen', c.pen.serving ? T('PÉN.') : c.pen.k === 'sg' ? T('S&G') : '⚠'];          // passage par les stands ou stop-and-go à faire
