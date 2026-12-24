@@ -82,11 +82,11 @@ const ok = (c, m) => { console.log((c ? 'ok    ' : 'ÉCHEC ') + m); if (!c) bad+
       G.root.career = c; G.linkCareer(); G.setMode('career'); Save.opt.lang = lang; G.enterHub(); G.applyOptions(); G.resize();
       if (G.storyOpen) { G.storyOpen = false; document.getElementById('story').classList.remove('on'); }
       const v = Career.venue(c), nm = T(RDV[v.rdv].name), r = { nm }; I18N.missing.clear();
-      for (const t of ['cal', 'next', 'home']) { G.hubGo(t); const e = [...document.querySelectorAll('#hub .rdv')].filter((x) => x.offsetParent && x.textContent === nm)[0], b = e && e.getBoundingClientRect(); r[t] = !!b && b.width > 0 && (t !== 'home' || (b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight)); }
+      for (const t of ['cal', 'next', 'home']) { G.hubGo(t === 'cal' ? 'season' : t, t === 'cal' ? 'cal' : ''); const e = [...document.querySelectorAll('#hub .rdv')].filter((x) => x.offsetParent && x.textContent === nm)[0], b = e && e.getBoundingClientRect(); r[t] = !!b && b.width > 0 && (t !== 'home' || (b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight)); }
       r.miss = lang === 2 ? [...I18N.missing].filter((k) => !CFG.career.venues.some((x) => x.name === k)) : []; return r;
     }, lang);
     ok(E.home && E.cal && E.next && !E.miss.length, 'E. ' + (lang === 2 ? 'anglais' : 'français') + ' ' + vp.join('×') + ' ' + JSON.stringify(E));
-    if (lang === 1) { await page.waitForTimeout(400); await L.shot(page, path.join(out, 'accueil-' + vp[0] + '.png')); await page.evaluate(() => NASDES.Game.hubGo('cal')); await L.shot(page, path.join(out, 'calendrier-' + vp[0] + '.png')); await page.evaluate(() => { NASDES.Game.hubGo('car'); }); await L.shot(page, path.join(out, 'voiture-' + vp[0] + '.png')); }
+    if (lang === 1) { await page.waitForTimeout(400); await L.shot(page, path.join(out, 'accueil-' + vp[0] + '.png')); await page.evaluate(() => NASDES.Game.hubGo('season', 'cal')); await L.shot(page, path.join(out, 'calendrier-' + vp[0] + '.png')); await page.evaluate(() => { NASDES.Game.hubGo('car'); }); await L.shot(page, path.join(out, 'voiture-' + vp[0] + '.png')); }
   }
   ok(!errs.length, 'aucune erreur de page ' + errs.slice(0, 2).join(' | '));
   console.log(bad ? bad + ' échec(s)' : 'Tout est bon'); await br.close(); L.close(); process.exit(bad ? 1 : 0);

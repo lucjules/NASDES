@@ -97,7 +97,7 @@ HIST_OFFERS.a3 = { teams: [], renew: 1 };          // après les Late models : l
 /* ---------- la soirée de terre ---------- */
 const DirtNight = (() => {
   const G = Game;
-  const season = (Gm) => (Gm.mode === 'career' && !Gm.special && !Gm.practice && Gm.career ? Hist.season(Gm.career) : null);
+  const season = (Gm) => (Gm.mode === 'career' && !Gm.special && Gm.career ? Hist.season(Gm.career) : null);
   const keyOf = (cr) => cr.id + ':' + cr.season + ':' + cr.round;
   const skillOf = (cr, id, k) => (id === 0 ? (k == null ? 0.6 : k) : cr.drivers[id] ? cr.drivers[id].skill : 0.5);
   /* course jouée sans 3D : niveau du pilote et un peu de hasard (comme Qualy.finish et Game.histSimRound) */
@@ -152,7 +152,7 @@ const DirtNight = (() => {
      (ancienne surcouche) ; renvoie vrai quand la manche est réglée ici, faux pour la course principale */
   G.dirtSettle = function () {
     const D = this._dn;
-    if (!D || D.ph === 'main' || this.report || this.mode !== 'career' || this.special || this.practice) return false;
+    if (!D || D.ph === 'main' || this.report || this.mode !== 'career' || this.special) return false;
     this.updateRanking();
     const p = this.player, order = this.order.slice().sort((a, b) => (a.out ? 1 : 0) - (b.out ? 1 : 0)).map((c) => c.id), rng = mulberry32((D.seed ^ (D.ph === 'heat' ? 0x51ed : 0x77ab)) >>> 0 || 1);
     const ph = D.ph, cr = this.career;

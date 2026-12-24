@@ -144,7 +144,7 @@ const Foule = (() => {
   function place(v, s, r, w) { Track.frame(s, f); const lat = Track.wallLat - 36.5; v.set(f.x + f.lx * lat, f.z + f.lz * lat, r, w); }          // au milieu des gradins, à hauteur de l'abscisse s
   function start(G) {
     const d = G.curDisc || {}, cr = G.mode === 'career' && !G.special ? G.career : null, p = G.player;
-    const base = FILL[d.id] != null ? FILL[d.id] : 0.8, calm = G.practice || (G.special && G.special.id === 'ta') ? 0.35 : 1;
+    const base = FILL[d.id] != null ? FILL[d.id] : 0.8, calm = (G.special && G.special.id === 'ta') ? 0.35 : 1;
     CROWD_U.uFill.value = base * calm; CROWD_U.uFans.value = d.id === 'kart' || d.id === 'mower' ? 0.15 : 0.38;
     /* couleurs des supporters : le joueur et cinq adversaires */
     const cars = G.cars.filter((c) => c && !c.absent && c !== p); CROWD_U.uTeam.value.forEach((c, i) => { const k = i ? cars[Math.floor((i - 1) * cars.length / 5)] : p; c.setHex(k && k.color != null ? k.color : 0xffffff); });

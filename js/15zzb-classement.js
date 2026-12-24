@@ -110,9 +110,9 @@ const Classement = (() => {
     return [...set].sort((x, y) => x - y);
   }
 
-  /* « ! » rouge devant le nom : ce pilote t'en veut (Humeur, 10-ai.js) ; le classement complet (Tab) donne aussi son caractère */
+  /* « ! » rouge devant le nom : ce pilote t'en veut (Humeur, 10-ai.js) ; le classement complet (Tab) l'écrit en toutes lettres */
   const angry = (G, c) => (Humeur.toYou(G, c) > 0 ? '<mark class="hm">!</mark>' : '');
-  const temper = (G, c) => { const a = c.ai, y = Humeur.toYou(G, c); return a && a.trait && c !== G.player ? ' <small class="hmt">' + T(TRAITS[a.trait].name) + (y ? ' · <mark class="hm">' + T(y > 0 ? 't\'en veut' : 'se méfie de toi') + '</mark>' : '') + '</small>' : ''; };
+  const temper = (G, c) => { const a = c.ai, y = Humeur.toYou(G, c); return a && y && c !== G.player ? ' <small class="hmt"><mark class="hm">' + T(y > 0 ? 't\'en veut' : 'se méfie de toi') + '</mark></small>' : ''; };
 
   /* ---------- tour de classement ---------- */
   function row(G, o, i, M, cm, rv) {

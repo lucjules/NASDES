@@ -24,7 +24,7 @@ Object.assign(AERO_OF, { freg: 0.3 });
 Object.assign(LAP_K, { freg: 0.96 });          // tour seul en Arcade : 0,87 × le stock-car (Grand Prix 0,77), mesuré au Vallon et au routier court
 Object.assign(SPD_K, { freg: 1.17 });
 Object.assign(CAT_FAM, { freg: 'road' });
-Object.assign(CAT_LIC, { freg: 1 });
+Object.assign(CAT_LV, { freg: 1 });
 CFG.career.venues.push({ id: 'ffreg', name: 'Finale régionale des monoplaces', track: 'corniche', laps: 8, sky: 'golden', weather: { rainP: 0.2, windMax: 6, temp: 24 }, grip: 1, wear: 1, mist: 1, pay: 1.3, pts: 1.5, note: 'Finale au bord de la mer · points ×1,5' });
 FINALS.push('ffreg');
 CAT_SEASON.freg = { races: 10, final: 'ffreg' };

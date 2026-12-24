@@ -8,7 +8,7 @@
    puis le récit de fin de saison (« Les écuries s'intéressent à toi… » arrivait après les offres) ;
    3. Contrats : les offres d'écuries et le sponsor de saison sur le même écran, avec l'explication avant le choix ;
    4. Ce qui change : génération et règlement, nouvelle voiture, hiérarchie des écuries, retraites et nouveaux pilotes ;
-   5. Pré-saison : la voiture, des essais d'hiver facultatifs, les objectifs.
+   5. Pré-saison : la voiture, le travail de l'hiver, les objectifs.
    Et, au garage, ce que l'argent du pilote peut acheter : préparateur et simulateur, agent.
    ===================================================================== */
 (() => {
@@ -39,8 +39,8 @@
     },
     /* 1. bilan sportif */
     seSport(cr, m) {
-      const C = CFG.career, dv = C.divs[m.div], dc = cr.dc || {}, last = (dc.seasons || []).filter((x) => x.season === m.season).pop();
-      $('seTitle').textContent = T(m.res === 'promo' ? 'PROMOTION !' : m.res === 'releg' ? 'RELÉGATION' : m.rank === 1 ? 'CHAMPION !' : 'FIN DE SAISON');
+      const C = CFG.career, dv = Career.histDiv(cr, m), dc = cr.dc || {}, last = (dc.seasons || []).filter((x) => x.season === m.season).pop();
+      $('seTitle').textContent = T(!dv.flat && m.res === 'promo' ? 'PROMOTION !' : !dv.flat && m.res === 'releg' ? 'RELÉGATION' : m.rank === 1 ? 'CHAMPION !' : 'FIN DE SAISON');
       $('seSub').textContent = T('{d} · saison {s} · classement final : {r} avec {p} points', { d: T(dv.name), s: m.season, r: ord(m.rank), p: m.pts });
       let h = row(T('Classement final'), ord(m.rank) + ' · ' + T('{n} pts', { n: m.pts }));
       if (last) h += row(T('Victoires · podiums · pôles'), last.wins + ' · ' + last.pods + ' · ' + last.poles);
@@ -56,7 +56,7 @@
     },
     /* 2. bilan financier */
     seMoney(cr, m) {
-      const C = CFG.career, nd = C.divs[cr.div], f = m.fin;
+      const C = CFG.career, nd = Career.divOf(cr.cat, cr.div), f = m.fin;
       $('seTitle').textContent = T('BILAN FINANCIER'); $('seSub').textContent = T('Saison {s} · ce que tu as gagné, ce que tu as dépensé', { s: m.season });
       let h;
       if (f) {
@@ -71,7 +71,7 @@
         h = card(T('PRIMES DE FIN DE SAISON'), row(T('Prime de classement ({r})', { r: ord(m.rank) }), '+' + fmtMoney(m.prize)) + (m.cId ? row(T(m.cBrand), m.cOk ? '+' + fmtMoney(m.cReward) : '✗') : '') + (m.promo ? row(T('Prime de promotion'), '+' + fmtMoney(m.promo)) : '') + row(T('Solde'), fmtMoney(cr.money), 'tot'));
       }
       $('seInfo').innerHTML = h;
-      $('seTable').innerHTML = card(T('SAISON SUIVANTE'), '<div class="big" style="color:' + nd.col + '">' + T(nd.name) + '</div>' + note(T(m.res === 'promo' ? 'Tu montes d\'une division : adversaires plus rapides, gains plus élevés.' : m.res === 'releg' ? 'Tu redescends d\'une division. Améliore la voiture et reviens plus fort.' : 'Tu restes dans la même division.'))) +
+      $('seTable').innerHTML = card(T('SAISON SUIVANTE'), '<div class="big" style="color:' + nd.col + '">' + T(nd.name) + '</div>' + note(T(nd.flat ? 'Même championnat, nouvelle saison : toutes les écuries ont travaillé pendant l\'intersaison.' : m.res === 'promo' ? 'Tu montes d\'une division : adversaires plus rapides, gains plus élevés.' : m.res === 'releg' ? 'Tu redescends d\'une division. Améliore la voiture et reviens plus fort.' : 'Tu restes dans la même division.'))) +
         card(T('À QUOI SERT TON ARGENT'), Patron.on(cr) ? '<ul class="seul"><li>' + T('L\'usine et le personnel : la force de ton écurie d\'une saison à l\'autre, donc celle de tes deux voitures.') + '</li><li>' + T('Le budget de R&D : les pièces de la saison.') + '</li><li>' + T('Le coéquipier : ses primes de course et ses points chez les constructeurs.') + '</li><li>' + T('Le garage : ta voiture. Les deux partagent l\'atelier : la moins bonne rattrape les deux tiers de son retard sur l\'autre.') + '</li><li>' + T('Le préparateur et le simulateur : de l\'expérience dans la compétence de ton choix (garage).') + '</li></ul>' : '<ul class="seul"><li>' + T('Le garage de ton écurie : la voiture garde {k} % de ses améliorations d\'une saison à l\'autre (moins lors d\'une nouvelle génération), et elles restent à l\'écurie si tu pars.', { k: Math.round(INTER_KEEP * 100) }) + '</li><li>' +
           T('Le préparateur et le simulateur : de l\'expérience dans la compétence de ton choix (garage).') + '</li><li>' + T('Un agent : de meilleures offres et une offre de plus (garage).') + '</li><li>' + T('Un volant payant : une place dans une écurie plus forte, contre un apport (contrats).') + '</li></ul>');
     },
@@ -79,12 +79,12 @@
     seDeals(cr, m) {
       const dc = cr.dc || {}, t = TEAMS[dc.team != null ? dc.team : cr.team], dId = catDisc(cr).id;
       $('seTitle').textContent = T('CONTRATS');
-      $('seSub').textContent = T('Les écuries te font leurs offres : signe celle qui te plaît, ou garde ton contrat. Choisis ensuite le sponsor de ta saison. Tu retrouveras les offres dans ÉCURIE.');
-      const own = Patron.on(cr); if (own) $('seSub').textContent = T('Ton coéquipier, tes partenaires et ton sponsor pour la saison qui vient. Tout se retrouve ensuite dans l\'onglet Écurie du QG.');          // audit 8 (lot G)
+      $('seSub').textContent = T('Les écuries te font leurs offres : signe celle qui te plaît, ou garde ton contrat. Choisis ensuite le sponsor de ta saison. Tu retrouveras les offres dans Contrat et argent.');
+      const own = Patron.on(cr); if (own) $('seSub').textContent = T('Ton coéquipier, tes partenaires et ton sponsor pour la saison qui vient. Tout se retrouve ensuite dans la page Écurie et argent.');          // audit 8 (lot G)
       let h = own ? this.bossCards(cr, ['ident', 'mate', 'cands'], 'pcard') + (m.ui && m.ui.sg ? card('', note('✓ ' + escH(m.ui.sg))) : '') : card(T('TON CONTRAT'), '<div class="big" style="color:' + t.col + '">' + escH(T(t.name)) + '</div>' + row(T('Statut'), stat(dc.status)) + row(T('Contrat'), cr.contractLeft > 0 ? T(cr.contractLeft > 1 ? '{n} saisons restantes' : '{n} saison restante', { n: cr.contractLeft }) : T('à renouveler')) + row(T('Salaire par course'), fmtMoney(cr.salary)) +
         (m.ui && m.ui.sg ? note('✓ ' + escH(m.ui.sg)) : ''));
       if (cr.offers.length) h += '<h3 class="seh">' + T(own ? 'OCCASIONS' : 'OFFRES D\'ÉCURIES') + '</h3>' + cr.offers.map((o, i) => {
-        if (o.kind === 'bossup') { const ok = cr.money >= o.price; return card('', '<div class="big">' + escH(catName(o.cat)) + '</div>' + note(T('Engage ton écurie dans la catégorie au-dessus : tu gardes ton équipe et ton coéquipier, tu repars en division Régionale avec du matériel à refaire (la moitié de la force acquise).')) + row(T('Droit d\'entrée'), fmtMoney(o.price), ok ? '' : 'no') + '<div class="btn' + (ok ? '' : ' alt') + '" data-offer="' + i + '" role="button" style="margin-top:6px">' + (ok ? T('S\'ENGAGER') : T('IL MANQUE {m}', { m: fmtMoney(o.price - cr.money) })) + '</div>'); }
+        if (o.kind === 'bossup') { const ok = cr.money >= o.price; return card('', '<div class="big">' + escH(catName(o.cat)) + '</div>' + note(T('Engage ton écurie dans la catégorie au-dessus : tu gardes ton équipe et ton coéquipier, tu repars avec du matériel à refaire (la moitié de la force acquise).')) + row(T('Droit d\'entrée'), fmtMoney(o.price), ok ? '' : 'no') + '<div class="btn' + (ok ? '' : ' alt') + '" data-offer="' + i + '" role="button" style="margin-top:6px">' + (ok ? T('S\'ENGAGER') : T('IL MANQUE {m}', { m: fmtMoney(o.price - cr.money) })) + '</div>'); }
         const q = TEAMS[o.team], seat = o.kind === 'seat', can = !seat || cr.money >= o.price;
         return card('', '<div class="big" style="color:' + q.col + '">' + escH(T(q.name)) + '</div>' + (o.kind || o.cat ? '<div class="note" style="margin:0 0 4px">' + T(KIND[o.kind] || KIND.promo) + (o.cat && o.cat !== cr.cat ? ' · ' + catName(o.cat) : '') + '</div>' : '') +
           row(T('Force de la voiture'), stars(cr.tr[o.team], 5)) + (Concept.on(dId) && !o.cat ? '<div class="cptl"><span>' + T('Voiture') + '</span>' + Concept.chips(Concept.forTeam(o.team, cr.seed), dId) + '</div>' : '') +
@@ -131,15 +131,13 @@
     /* 5. pré-saison */
     sePre(cr, m) {
       const dc = cr.dc || {}, me = dc.team != null ? dc.team : cr.team, it = m && m.inter, t = TEAMS[me], sp = Inter.spec(cr), dId = catDisc(cr).id;
-      $('seTitle').textContent = T('PRÉ-SAISON'); $('seSub').textContent = T('Saison {s} · {k} · {d}', { s: cr.season, k: catName(cr.cat), d: T(CFG.career.divs[cr.div].name) });
+      $('seTitle').textContent = T('PRÉ-SAISON'); $('seSub').textContent = [T('Saison {s} · {k}', { s: cr.season, k: catName(cr.cat) }), Career.divName(cr.cat, cr.div)].filter(Boolean).join(' · ');
       this.applyUpgrades(this.player); const P = this.player.P;
       let h = card(T('TA VOITURE'), '<div class="big" style="color:' + t.col + '">' + escH(T(t.name)) + '</div>' + (sp ? note(escH(Inter.label(sp))) : '') +
         row(T('Force de l\'écurie'), stars(cr.tr[me], 5)) + (Concept.on(dId) ? '<div class="cptl"><span>' + T('Voiture') + '</span>' + Concept.chips(Concept.forTeam(me, cr.seed), dId) + '</div>' : '') +
         row(T('Place de la voiture'), T('{r} sur {n} écuries', { r: ord(cr.tr.filter((x) => x > cr.tr[me]).length + 1), n: cr.tr.length })) + row(T('Vitesse de pointe'), Math.round(P.vMax * 3.6) + ' km/h') +
         (it && it.kind === 'gen' ? note(T('Nouvelle génération : tout le plateau découvre sa voiture, la hiérarchie peut changer dès la première course.')) : ''));
-      const done = cr.wt === cr.season;
-      h += card(T('ESSAIS D\'HIVER'), note(T('Une journée d\'essais avant la première manche : l\'écurie y gagne des points de développement.')) +
-        (done ? row('✓ ' + T('Essais faits'), T('+{n} points', { n: 30 }), 'ok') : '<div class="btn" data-wt="1" role="button" style="margin-top:6px">' + T('FAIRE LES ESSAIS · +{n} POINTS', { n: 30 }) + '</div>'));
+      if (Pilote.on(cr)) h += card(T('HIVER À L\'USINE'), row(T('Points de développement'), '+' + Pilote.WINTER, 'ok') + note(T('L\'écurie a travaillé pendant l\'intersaison : ces points servent dès maintenant.')));
       if (Patron.on(cr)) h += this.bossCards(cr, ['car'], 'pcard');          // audit 8 (lot G)
       $('seInfo').innerHTML = h;
       const k = cr.contract, rv = this.cars[cr.rival];
@@ -158,13 +156,13 @@
     },
     seasonNext() { const m = this.career.summary; if (!m || this.storyOpen) return; /* Entrée pendant le récit : c'est le récit qui avance */ if ((this.seUi(m).st | 0) >= STEPS.length - 1) this.afterSeason(); else this.seasonGo((m.ui.st | 0) + 1); },
     seasonPrev() { const m = this.career.summary; if (m && !this.storyOpen && (this.seUi(m).st | 0) > 0) this.seasonGo(m.ui.st - 1); },
-    seasonSkip() {          // tout passer : les offres et les sponsors restent dans ÉCURIE
+    seasonSkip() {          // tout passer : les offres et les sponsors restent dans Contrat et argent
       const cr = this.career, m = cr.summary; if (!m || this.storyOpen) return;
-      if ((this.seUi(m).mx | 0) < 2 && (cr.offers.length || cr.sponsorOffers.length)) this.toast(T('Tes offres t\'attendent dans ÉCURIE'), 2200);
+      if ((this.seUi(m).mx | 0) < 2 && (cr.offers.length || cr.sponsorOffers.length)) this.toast(T('Tes offres t\'attendent dans Contrat et argent'), 2200);
       this.afterSeason();
     },
     seasonClick(e) {
-      const x = e.target.closest ? e.target.closest('[data-se],[data-offer],[data-spon],[data-gprep],[data-wt]') : null; if (!x) return;
+      const x = e.target.closest ? e.target.closest('[data-se],[data-offer],[data-spon],[data-gprep]') : null; if (!x) return;
       e.preventDefault(); const cr = this.career, d = x.dataset;
       if (d.se != null) { const i = +d.se; if (i <= (this.seUi(cr.summary).mx | 0)) this.seasonGo(i); return; }
       if (d.offer != null) {
@@ -177,7 +175,6 @@
       }
       if (d.spon != null) { const k = Career2.pickSponsor(cr, +d.spon); if (k) { this.toast(T('Sponsor de la saison : {b}', { b: T(k.brand) }), 1800); this.persist(); this.renderSeason(); } return; }
       if (d.gprep != null) { if (Inter.setPrep(cr, +d.gprep)) { this.persist(); this.renderSeason(); } return; }
-      if (d.wt != null && cr.wt !== cr.season) { cr.wt = cr.season; const n = Pilote.practice(cr, 6, 'setup'); this.toast(T('Essais d\'hiver : +{n} points de développement', { n }), 2000); this.persist(); this.renderSeason(); }
     },
     /* ---------- au garage : l'argent du pilote ---------- */
     pilotCard() {

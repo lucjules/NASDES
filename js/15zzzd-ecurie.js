@@ -45,7 +45,7 @@
     mate(cr) {
       const d = Patron.mate(cr), m = cr.boss.mate, mid = Patron.mid(cr), hh = Pilote.h2hOf(cr), o = cr.boss.ord | 0; if (!d || !m) return null;
       const mo = m.mo, st = cr.table[mid], c = this.cars[mid];
-      let h = '<div><b>' + (c ? '#' + c.num + ' ' : '') + escH(d.name) + '</b> · ' + age(d) + ' · ' + stars(d.skill) + '</div>' + note(T(TRAITS[d.trait].name) + ' · ' + T(TRAITS[d.trait].desc)) + row(T('Salaire par course'), fmtMoney(Patron.mateWage(cr))) +
+      let h = '<div><b>' + (c ? '#' + c.num + ' ' : '') + escH(d.name) + '</b> · ' + age(d) + ' · ' + stars(d.skill) + '</div>' + row(T('Salaire par course'), fmtMoney(Patron.mateWage(cr))) +
         row(T('Contrat'), T(m.y > 1 ? '{n} saisons' : 'jusqu\'à la fin de la saison', { n: m.y })) + row(T('Moral'), T(mo >= 75 ? 'excellent' : mo >= 50 ? 'bon' : mo >= 25 ? 'fragile' : 'au plus bas')) + bar(mo / 100, 0.25, 0.5) +
         (cr.round > 0 ? row(T('Courses'), hh.r[0] + ' – ' + hh.r[1]) + row(T('Championnat'), cr.table[0].p + ' – ' + (st ? st.p : 0) + ' ' + T('pts')) : '');
       h += '<div class="bsl">' + T('Consigne d\'équipe') + '</div>' + chips(PATRON_ORD.map((x, i) => chip('ord:' + i, T(x.name), o === i))) + note(T(PATRON_ORD[o].desc));
@@ -56,7 +56,7 @@
       const L = Patron.cands(cr).sort((a, b) => b.d.skill - a.d.skill), now = Patron.mateWage(cr), me = Patron.mate(cr);
       const h = L.map((o) => {
         const dw = o.wage - now, no = o.st === 'no', t = o.team >= 0 ? Meta.team(o.team) : null;
-        return '<div class="bsc' + (no ? ' no' : '') + '"><div><b>' + escH(o.d.name) + '</b> <small>' + age(o.d) + (o.d.rookie ? ' · ' + T('jeune talent') : t ? ' · <span style="color:' + t.col + '">' + escH(T(t.name)) + '</span>' : '') + '</small><br>' + stars(o.d.skill) + (o.d.rookie ? ' <small class="nw">' + T('potentiel {n}', { n: '' }) + stars(o.d.pot) + '</small>' : '') + ' <small>' + T(TRAITS[o.d.trait].name) + '</small></div>' +
+        return '<div class="bsc' + (no ? ' no' : '') + '"><div><b>' + escH(o.d.name) + '</b> <small>' + age(o.d) + (o.d.rookie ? ' · ' + T('jeune talent') : t ? ' · <span style="color:' + t.col + '">' + escH(T(t.name)) + '</span>' : '') + '</small><br>' + stars(o.d.skill) + (o.d.rookie ? ' <small class="nw">' + T('potentiel {n}', { n: '' }) + stars(o.d.pot) + '</small>' : '') + '</div>' +
           '<div class="bsr"><small>' + (no ? T('Refuse : il vise plus haut') : fmtMoney(o.wage) + ' ' + T('par course') + ' (' + (dw === 0 ? T('comme aujourd\'hui') : signed(dw)) + ')' + (o.st === 'dear' ? '<br>' + T('demande plus que son prix') : '')) + '</small>' + (no ? '' : chip('hire:' + o.i, T('Engager'))) + '</div></div>';
       }).join('');
       return [T('RECRUTER'), note(T('{m} reste si tu ne choisis personne. Un meilleur pilote rapporte des primes de course et des points chez les constructeurs.', { m: escH(me ? me.name : '—') })) + h];
@@ -82,7 +82,7 @@
     },
     hist(cr) {
       const H = cr.boss.hist; if (!H.length) return null;
-      return [T('HISTOIRE DE L\'ÉCURIE'), H.slice(-8).reverse().map((q) => row(T('Saison {s}', { s: q.s }) + ' · ' + escH(T(CAT[q.cat].name)) + ' · ' + T(CFG.career.divs[q.div].name), ord(q.r) + ' · ' + T('{n} pts', { n: q.p }) + (q.w ? ' · ' + T('{w} V', { w: q.w }) : ''))).join('')];
+      return [T('HISTOIRE DE L\'ÉCURIE'), H.slice(-8).reverse().map((q) => row(T('Saison {s}', { s: q.s }) + ' · ' + escH(T(CAT[q.cat].name)) + (Career.divName(q.cat, q.div) ? ' · ' + Career.divName(q.cat, q.div) : ''), ord(q.r) + ' · ' + T('{n} pts', { n: q.p }) + (q.w ? ' · ' + T('{w} V', { w: q.w }) : ''))).join('')];
     },
     ride(cr) {
       const d = Patron.mate(cr);
@@ -169,7 +169,7 @@
         if (!Patron.buy(cr, +v)) { this.toast(T('Pas assez d\'argent'), 1600); return; }
         this.bossMk = false; this.bossEd = true; this.root.meta.ach.team_change = 1; if (cr.summary && cr.summary.ui) cr.summary.ui.sg = T('{t} est à toi', { t: cr.boss.name }); this.toast(T('{t} est à toi', { t: cr.boss.name }), 2600); this.applyUpgrades(this.player);
       } else if (!on) return;
-      else if (k === 'tab') { this.hubTab = 'team'; this.hubSubTab.team = 'contract'; }
+      else if (k === 'tab') { this.hubTab = 'money'; this.hubSubTab.money = 'contract'; }
       else if (k === 'edit') this.bossEd = !this.bossEd;
       else if (k === 'rd') cr.rd.budget = clamp(+v | 0, 0, 3);
       else if (k === 'ord') cr.boss.ord = clamp(+v | 0, 0, PATRON_ORD.length - 1);

@@ -101,7 +101,7 @@ const Nav = (() => {
   /* onglets : le groupe d'onglets de l'écran du dessus ([role=tab], puces .qtab) */
   function tab(d) {
     const list = cands().filter((e) => e.matches('[role=tab],.qtab'));
-    if (list.length < 2) { const g = G(); if (!(g.hubOpen && g.hubTab === 'home') || g.overHub()) return false; g.hubGo(d > 0 ? 'next' : 'pilot'); return true; }          // écran principal de la carrière : ses onglets sont cachés
+    if (list.length < 2) return false;
     let i = list.findIndex((e) => e.classList.contains('on') || e.getAttribute('aria-selected') === 'true'); if (i < 0) i = 0;
     const n = list[(i + d + list.length) % list.length]; activate(n); setTimeout(() => { const t = cands().find((e) => e.matches('[role=tab].on,.qtab.on')); if (t) focus(t, false); }, 70);
     return true;

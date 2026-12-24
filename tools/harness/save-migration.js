@@ -79,9 +79,11 @@ const diff = (a, b, p, out) => {
     for (const c of (strip.careers || [])) if (c && c.boss === null) delete c.boss;
     /* audit 8, lot A3 : 7 → 11 écuries ; les forces des 7 premières sont gardées telles quelles, les nouvelles partent de leur force de base */
     for (const [i, c] of (strip.careers || []).entries()) { const rc = ref.careers && ref.careers[i]; if (c && rc && Array.isArray(c.tr) && Array.isArray(rc.tr) && c.tr.length > rc.tr.length && rc.tr.every((x, k) => x === c.tr[k]) && c.tr.slice(rc.tr.length).every((x, k) => x === r.bases[rc.tr.length + k])) c.tr = c.tr.slice(0, rc.tr.length); }
+    /* finitions, lot 1 : l'école et ses licences ont disparu de la carrière */
+    for (const c of ref.careers || []) { delete c.lessons; delete c.lic; }
     /* audit 8, lot J : blocs neufs de l'intersaison, à leur valeur de départ (garages par écurie, générations, comptes de la saison,
-       agent, essais d'hiver ; génération de la course rapide) ; une autre valeur reste une différence */
-    { const J0 = { garages: {}, cgen: {}, fin: null, finPrev: null, agent: 0, wt: 0 }, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+       agent ; génération de la course rapide) ; une autre valeur reste une différence */
+    { const J0 = { garages: {}, cgen: {}, fin: null, finPrev: null, agent: 0 }, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       for (const [i, c] of (strip.careers || []).entries()) { const rc = (ref.careers || [])[i] || {}; if (c) for (const [k, d] of Object.entries(J0)) if (!(k in rc) && same(c[k], d)) delete c[k]; }
       for (const q of [strip.quick && strip.quick.last].concat(((strip.quick && strip.quick.favs) || []).map((f) => f.cfg))) if (q && q.cgen === 0) delete q.cgen; }
     /* la v3 de référence : la même sauvegarde lue puis exportée par l'ancienne version */

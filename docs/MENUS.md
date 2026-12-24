@@ -41,19 +41,30 @@ Au clavier et à la manette, le bouton choisi le reste quand l'écran se redessi
 
 Banc : `node tools/harness/nav.js` (barre, flèches, listes, retours).
 
-## Lot 2 : la carrière
+## Lot 2 : la carrière (refaite aux finitions, lot 1)
 
-**L'écran principal** (`#hub.home`, dans `js/15j-career3.js`) remplace le bureau en 3D : la voiture de la carrière dans son garage et six
-boutons, chacun avec ce qu'il y a à y voir (Voiture, Calendrier, Contrat ou Écurie, Classement, Messages, Pilote). La maquette en avait
-cinq ; Pilote s'ajoute pour garder la forme, les objectifs, l'école et les trophées.
+La carrière a **son propre menu**, en bas de l'écran (`#cbar`, `HUB_TABS` dans `js/15j-career3.js`). Le menu général (Course rapide, En ligne…)
+n'y est plus : « Quitter la carrière » y ramène.
 
-**La prochaine course** est en bas : circuit, tours, pluie, objectif, étapes du week-end, puis Préparer, Essais et COURSE.
-« Préparer » ouvre la page Week-end : réglages, pneus, séances à simuler, niveau et aides.
+| Page | Ce qu'on y trouve |
+|---|---|
+| **Course** | la voiture dans son garage, la prochaine course, un seul gros bouton ; à droite, l'objectif de l'écurie, les études de la voiture, la place au championnat |
+| **Voiture** | voiture et livrée, études, technique |
+| **Saison** | calendrier, classement (pilotes et constructeurs), journal, messages, palmarès, objectifs et trophées |
+| **Contrat et argent** | contrat, offres et écuries, sponsor, autres catégories, mon pilote (« Écurie et argent » pour un pilote-patron) |
 
-**Les pages** gardent leurs onglets et tous leurs sous-onglets. Retour, Échap et B ramènent à l'écran principal, puis à l'accueil.
-Q et E (LB et RB) passent d'une page à l'autre, aussi depuis l'écran principal.
+**Le gros bouton dit toujours la suite** : Qualifications, puis Course (ou Course sprint). « Préparer » ouvre les réglages, les pneus, les séances
+à simuler, le niveau et les aides. Le gros bouton n'est pas sur les autres pages, et Entrée n'y lance jamais la course.
 
-**La barre des menus** reste en bas (sur téléphone, seulement sur l'écran principal). Une conférence de presse a son bouton quand elle est prévue.
+Q et E (LB et RB) passent d'une page à l'autre. Retour, Échap et B ramènent à « Course », puis à l'accueil. Sur un téléphone en portrait,
+« Quitter la carrière » est la flèche en haut de l'écran.
+
+**Retiré** : les essais libres (leurs points de développement viennent des qualifications et de la course), les essais d'hiver (30 points donnés
+à chaque nouvelle saison), les pages Pilotes et Mercato, l'école et ses licences, le trait de caractère affiché. Les adversaires gardent leur
+caractère en piste. L'école reste en Course rapide.
+
+**Championnats du monde** (Grand Prix, formule électrique, hypercars) : un seul niveau à l'écran, donc plus de « Division Régionale », ni de montée
+ou de descente (`Career.divOf`, `Career.divName`).
 
 Banc : `node tools/harness/menu-carriere.js`.
 

@@ -222,8 +222,8 @@ const Career4 = (() => {
   /* ---------- série parallèle (2e catégorie) ---------- */
   const PAR_N = 5;
   function parChoices(c, meta) {
-    const lic = typeof CareerLife !== 'undefined' ? CareerLife.licOf(c) : 0;
-    return CATEGORIES.filter((k) => !k.fun && k.id !== c.cat && catPlayable(k) && (CAT_LIC[k.id] || 0) <= lic);
+    const lv = (CAT_LV[c.cat] || 1) + (c.div >= 2 ? 1 : 0);
+    return CATEGORIES.filter((k) => !k.fun && k.id !== c.cat && catPlayable(k) && (CAT_LV[k.id] || 0) <= lv);
   }
   const parOpen = (c) => !c.par && Career.races(c) - c.round >= PAR_N;
   function parJoin(c, cat) { if (!parOpen(c) || !CAT[cat]) return false; c.par = { cat, s: { r: 0, pts: {}, best: 0 }, season: c.season, last: -1, done: false, res: 0 }; return true; }

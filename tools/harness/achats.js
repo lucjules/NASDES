@@ -39,7 +39,7 @@ async function run(br, CAT) {
   await page.evaluate(() => { const G = NASDES.Game, c = G.career; if (Pilote.on(c)) Pilote.dcOf(c).dev.pts = 500; G.hubTab = 'car'; G.hubSubTab.car = 'tech'; G.renderHub(); });
   { const a = await S(); const t = await tap('#hubPanel .tnode.ok[data-hx^="tech:"]'); const b = await S(); ok('technique : une pièce', b.tech > a.tech, t + ' ' + (await toast()) + ' pts ' + a.pts + ' → ' + b.pts + ' · argent ' + a.money + ' → ' + b.money); }
   /* 4. forme : préparation physique */
-  await page.evaluate(() => { const G = NASDES.Game; G.hubTab = 'pilot'; G.hubSubTab.pilot = 'form'; G.renderHub(); });
+  await page.evaluate(() => { const G = NASDES.Game; G.hubTab = 'money'; G.hubSubTab.money = 'driver'; G.renderHub(); });
   { const lab = await page.evaluate(() => { const e = document.querySelector('#hubPanel [data-hx="train"]'); return e ? e.textContent : ''; }); const a = await S(); const t = await tap('#hubPanel [data-hx="train"]'); const b = await S(); ok('forme : préparation physique', b.trained, t + ' « ' + lab + ' » ' + (await toast()) + ' argent ' + a.money + ' → ' + b.money); }
   /* 5. voitures : une voiture débloquée */
   await page.evaluate(() => { const G = NASDES.Game, c = G.career; c.totals.wins = 5; G.hubTab = 'car'; G.hubSubTab.car = 'car'; G.renderHub(); });

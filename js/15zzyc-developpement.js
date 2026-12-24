@@ -80,7 +80,7 @@ Object.assign(I18N.en, {
   'Un atelier tout simple : une pièce à la fois, montée tout de suite.': 'A simple workshop: one part at a time, fitted straight away.',
   'Moteur et châssis d\'abord : sur la terre, la voiture doit glisser sans casser.': 'Engine and chassis first: on dirt, the car must slide without breaking.',
   'Puissance et angle : un projet à la fois.': 'Power and angle: one project at a time.',
-  'Comme en NASCAR : le châssis fait la différence, le moteur suit, l\'aéro est encadrée par les « packages » de la fédération.': 'Like in NASCAR: the chassis makes the difference, the engine follows, and aero is framed by the sanctioning body\'s "packages".',
+  'Sur les ovales : le châssis fait la différence, le moteur suit, l\'aéro est encadrée par les « packages » de la fédération.': 'On ovals: the chassis makes the difference, the engine follows, and aero is framed by the sanctioning body\'s "packages".',
   'Trois départements, deux projets en même temps : l\'aéro compte beaucoup.': 'Three departments, two projects at a time: aero matters a lot.',
   'L\'usine complète : quatre départements, trois projets, des pièces longues à fabriquer et parfois décevantes en piste. Un nouveau règlement chaque saison.': 'The full factory: four departments, three projects, parts that take long to build and sometimes disappoint on track. New regulations every season.',
   'Quatre départements, deux projets ; la balance de performance rattrape les voitures trop en avance.': 'Four departments, two projects; balance of performance reins in cars that are too far ahead.',

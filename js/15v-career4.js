@@ -1,7 +1,7 @@
 'use strict';
 /* =====================================================================
-   9o. CARRIÈRE, 2e ÉPOQUE (OVALIA 3 · lot 10) — interface et branchements : onglets du QG (Technique,
-   Série parallèle, Forme et relève, Réseau, Mercato, Vitrine), conférences de presse, publications,
+   9o. CARRIÈRE, 2e ÉPOQUE (OVALIA 3 · lot 10) — interface et branchements : cartes du QG (Technique,
+   Série parallèle, Forme et relève, Réseau, Vitrine), conférences de presse, publications,
    rôle Manager (nouvelle carrière ou après la retraite) et course regardée en accéléré ou simulée.
    ===================================================================== */
 const SOC_FANS = ['@ovalia_fan', '@drapeau_damier', '@pitlane_lou', '@vroom_mila', '@tribune_nord', '@fan2course'];
@@ -9,7 +9,7 @@ const SOC_FANS = ['@ovalia_fan', '@drapeau_damier', '@pitlane_lou', '@vroom_mila
 Object.assign(Game, {
   mgrSpd: 1,
   mgrDrv() { const c = this.career; return this.mode === 'career' && c && c.started && c.mgr && !this.special ? c.mgr.drv : null; },
-  mgrRace() { return !!(this.mgrDrv() && this.race && this.race.state !== 'menu' && !this.practice && !(this._resEl || ($('results') && (this._resEl = $('results')))).classList.contains('on')); },
+  mgrRace() { return !!(this.mgrDrv() && this.race && this.race.state !== 'menu' && !(this._resEl || ($('results') && (this._resEl = $('results')))).classList.contains('on')); },
   c4Trophies() { const meta = this.root.meta; for (const a of Ach.check(meta, {})) { this.toast(T('Trophée : {n}', { n: T(a.name) }), 3600); Sound.chime(); } },
   c4Params() {
     const cr = this.career, rv = cr.drivers[cr.rival];
@@ -21,7 +21,7 @@ Object.assign(Game, {
     const cr = this.career, chip = (a, t, on) => '<div class="chip' + (on ? ' on' : '') + '" data-hx="' + a + '" role="button">' + t + '</div>'; let h = '';
     if (cr.mgr) {
       const d = cr.mgr.drv;
-      h += '<div class="hcard"><h3>' + T('MANAGER · TON PILOTE') + '</h3><div><b>' + escH(d.name) + '</b> · ' + T('{a} ans', { a: d.age }) + ' · ' + T('niveau {n}/100', { n: Math.round(d.skill * 100) }) + ' · ' + T(TRAITS[d.trait].name) + '</div>' +
+      h += '<div class="hcard"><h3>' + T('MANAGER · TON PILOTE') + '</h3><div><b>' + escH(d.name) + '</b> · ' + T('{a} ans', { a: d.age }) + ' · ' + T('niveau {n}/100', { n: Math.round(d.skill * 100) }) + '</div>' +
         '<div class="note">' + T('Salaire : {m} par course. En course, regarde en accéléré ou simule jusqu\'à l\'arrivée.', { m: fmtMoney(Career4.drvWage(cr, d)) }) + '</div>' +
         '<div class="qchips">' + MGR_STRAT.map((s, i) => chip('mstrat:' + i, T(s.name), cr.mgr.strat === i)).join('') + '</div><div class="note">' + T(MGR_STRAT[cr.mgr.strat].hint) + '</div></div>';
     }
@@ -44,14 +44,14 @@ Object.assign(Game, {
       const why = st === 'cap' ? T('plafond de la saison') : st === 'cash' ? T(pil ? 'pas assez de points de développement' : 'pas assez d\'argent') : '';
       return '<div class="tnode ' + st + '"' + (st === 'ok' ? ' data-hx="tech:' + id + '" role="button"' : '') + '><b>' + escH(T(n.name)) + '</b><small>' + escH(T(n.hint)) + (why ? ' · ' + why : '') + '</small><em>' + tail + '</em></div>';
     };
-    let h = '<div class="hcard"><h3>' + T('ARBRE TECHNOLOGIQUE · {k}', { k: T(k.name).toUpperCase() }) + '</h3><div class="note">' + (Pilote.on(cr) ? T('Ton écurie développe la voiture avec tes points de développement (essais libres) : {p} disponibles. Plafond de la saison : {a} sur {b}.', { p: Pilote.dcOf(cr).dev.pts, a: sp, b: cap }) : T('Chaque catégorie a son arbre. Budget technique plafonné : {a} sur {b} dépensés cette saison.', { a: fmtMoney(sp), b: fmtMoney(cap) })) + '</div><div class="bar2"><i style="width:' + Math.round(100 * Math.min(1, sp / cap)) + '%"></i></div>' +
+    let h = '<div class="hcard"><h3>' + T('ARBRE TECHNOLOGIQUE · {k}', { k: T(k.name).toUpperCase() }) + '</h3><div class="note">' + (Pilote.on(cr) ? T('Ton écurie développe la voiture avec les points gagnés en qualifications et en course : {p} disponibles. Plafond de la saison : {a} sur {b}.', { p: Pilote.dcOf(cr).dev.pts, a: sp, b: cap }) : T('Chaque catégorie a son arbre. Budget technique plafonné : {a} sur {b} dépensés cette saison.', { a: fmtMoney(sp), b: fmtMoney(cap) })) + '</div><div class="bar2"><i style="width:' + Math.round(100 * Math.min(1, sp / cap)) + '%"></i></div>' +
       '<div class="note">' + T('{n} pièces sur {m}', { n: own.length, m: TECH.length }) + '</div><div class="techg">';
     for (let b = 0; b < 4; b++) h += '<div class="tcol"><h4>' + T(TECH_BR[b]) + '</h4>' + TECH.filter((n) => n.br === b).map((n) => nodeH(n.id)).join('') + '</div>';
     return h + '</div><h4 class="tsig">' + T(TECH_BR[4]) + '</h4>' + nodeH('sig') + '</div>';
   },
   c4ParHtml() {
     const cr = this.career, p = cr.par, chip = (a, t, on) => '<div class="chip' + (on ? ' on' : '') + '" data-hx="' + a + '" role="button">' + t + '</div>';
-    let h = '<div class="hcard"><h3>' + T('SÉRIE PARALLÈLE') + '</h3><div class="note">' + T('Cours aussi dans une 2e catégorie pendant la saison : {n} manches, avec des primes au classement final. Il faut la licence de la catégorie.', { n: Career4.PAR_N }) + '</div>';
+    let h = '<div class="hcard"><h3>' + T('SÉRIE PARALLÈLE') + '</h3><div class="note">' + T('Cours aussi dans une 2e catégorie pendant la saison : {n} manches, avec des primes au classement final. Une catégorie de ton niveau, ou plus accessible.', { n: Career4.PAR_N }) + '</div>';
     if (p && p.season === cr.season) {
       const k = CAT[p.cat], pts = Object.keys(p.s.pts).map((id) => ({ id: +id, p: p.s.pts[id] })).sort((a, b) => b.p - a.p).slice(0, 8);
       h += '<div><b>' + escH(T(k.name)) + '</b> · ' + (p.done ? T('terminée : {r}', { r: ord(p.res) }) : T('manche {a}/{b}', { a: p.s.r + 1, b: Career4.PAR_N })) + '</div>';
@@ -59,7 +59,7 @@ Object.assign(Game, {
       if (Career4.parReady(cr)) h += '<div class="qchips">' + chip('par', T('Courir la manche ▸'), true) + '</div>';
     } else if (Career4.parOpen(cr)) {
       const L = Career4.parChoices(cr, this.root.meta);
-      h += L.length ? '<div class="qchips">' + L.map((k) => chip('parjoin:' + k.id, T(k.name))).join('') + '</div>' : '<div class="note">' + T('Aucune catégorie accessible : passe des licences à l\'école ou débloque d\'autres catégories.') + '</div>';
+      h += L.length ? '<div class="qchips">' + L.map((k) => chip('parjoin:' + k.id, T(k.name))).join('') + '</div>' : '<div class="note">' + T('Aucune autre catégorie ouverte pour l\'instant.') + '</div>';
     } else h += '<div class="note">' + T('Trop tard pour cette saison : il faut au moins {n} manches restantes.', { n: Career4.PAR_N }) + '</div>';
     if (cr.parHist.length) h += '<h4>' + T('PALMARÈS DES SÉRIES') + '</h4>' + cr.parHist.map((q) => '<div class="note">S' + q.s + ' · ' + escH(T(CAT[q.cat].name)) + ' · ' + (q.rank ? ord(q.rank) : T('abandonnée')) + '</div>').join('');
     return h + '</div>';
@@ -76,11 +76,11 @@ Object.assign(Game, {
         h += '<div class="hcard"><h3>' + T('LA RELÈVE') + '</h3><div class="note">' + T('Ton pilote entre au Hall of Fame et la carrière continue : même écurie, même argent, mêmes voitures.') + '</div>' +
           '<div class="srow"><div class="sl"><b>' + T('Nom du jeune pilote') + '</b><small>' + T('Laisse vide pour un nom tiré au sort') + '</small></div><input id="c4Name" class="qinput" maxlength="20" autocomplete="off"></div>' +
           '<div class="qchips">' + chip('relay', T(ask === 'relay' ? 'Confirmer : passer le relais' : 'Passer le relais'), ask === 'relay') + (Pilote.on(cr) ? '' : chip('tomgr', T(ask === 'tomgr' ? 'Confirmer : devenir manager' : 'Devenir manager'), ask === 'tomgr')) + '</div>' +
-          '<div class="note">' + T('Pour raccrocher pour de bon : onglet Pilote, puis Retraite.') + '</div></div>';
+          '<div class="note">' + T('Pour raccrocher pour de bon : le bouton Retraite, au-dessus.') + '</div></div>';
       }
     } else {
       const d = cr.mgr.drv;
-      h += '<div class="hcard"><h3>' + T('TON PILOTE') + '</h3><div><b>' + escH(d.name) + '</b> · ' + T('{a} ans', { a: d.age }) + ' · ' + T(TRAITS[d.trait].name) + '</div><div class="bar2"><i style="width:' + Math.round(d.skill * 100) + '%"></i></div>' +
+      h += '<div class="hcard"><h3>' + T('TON PILOTE') + '</h3><div><b>' + escH(d.name) + '</b> · ' + T('{a} ans', { a: d.age }) + '</div><div class="bar2"><i style="width:' + Math.round(d.skill * 100) + '%"></i></div>' +
         '<div class="note">' + T('Niveau {n}/100 · potentiel {p}/100 · {w} victoires, {t} titres', { n: Math.round(d.skill * 100), p: Math.round(d.pot * 100), w: d.wins, t: d.titles }) + '</div></div>';
       if (cr.mgr.cand.length) h += '<div class="hcard"><h3>' + T('RECRUTEMENT') + '</h3><div class="note">' + T('Change de pilote avant la première manche de la saison.') + '</div>' + cr.mgr.cand.map((c, i) => '<div class="wkstep"><b>' + Math.round(c.skill * 100) + '</b><div><span>' + escH(c.name) + '</span><small>' + T('{a} ans · potentiel {p}/100 · {t} · salaire {m}', { a: c.age, p: Math.round(c.pot * 100), t: T(TRAITS[c.trait].name), m: fmtMoney(Career4.drvWage(cr, c)) }) + '</small></div>' + (cr.round === 0 ? chip('hire:' + i, T('Engager')) : '') + '</div>').join('') + '</div>';
     }
@@ -94,14 +94,6 @@ Object.assign(Game, {
     h += '<div class="feed">' + (cr.feed.length ? cr.feed.map((f, i) => '<div class="post ' + f.w + '"><div class="ph"><b>' + escH(who(f, i)) + '</b><small>S' + f.s + ' · M' + (f.r + 1) + '</small></div><div class="pt">' + escH(T(f.t, f.p)) + '</div><div class="pl">♥ ' + fmtInt(f.l) + '</div></div>').join('') : '<div class="note">' + T('Le fil se remplit après ta première course.') + '</div>') + '</div>';
     return h;
   },
-  c4MercatoHtml() {
-    const cr = this.career; let h = '<div class="hcard"><h3>' + T('MERCATO') + '</h3><div class="note">' + T('En fin de saison, les meilleurs pilotes des petites écuries partent vers les grosses. Les rumeurs tombent à mi-saison.') + '</div>';
-    if (cr.rumors.length) h += '<h4>' + T('RUMEURS') + '</h4>' + cr.rumors.map((r) => '<div class="note">' + T('{d} courtisé par {t}', { d: escH(r.d), t: escH(TEAMS[r.to].name) }) + '</div>').join('');
-    if (!cr.mercato.length) return h + '<div class="note">' + T('Aucun transfert pour l\'instant.') + '</div></div>';
-    let s = -1;
-    for (const m of cr.mercato) { if (m.s !== s) { s = m.s; h += '<h4>' + T('FIN DE SAISON {s}', { s }) + '</h4>'; } h += '<div class="mrow"><b>' + escH(m.d) + '</b><span style="color:' + TEAMS[m.from].col + '">' + escH(TEAMS[m.from].name) + '</span>→<span style="color:' + TEAMS[m.to].col + '">' + escH(TEAMS[m.to].name) + '</span></div>'; }
-    return h + '</div>';
-  },
   /* ---------- vitrine des trophées ---------- */
   vitrineHtml() {
     const m = this.root.meta, cr = this.mode === 'career' && this.career && this.career.started ? this.career : null, got = ACH.filter((a) => m.ach[a.id]);
@@ -109,7 +101,7 @@ Object.assign(Game, {
     const cup = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3V3zm0 4H6v1a2 2 0 0 0 1 1.7V7zm10 0v2.7A2 2 0 0 0 18 8V7h-1z"/></svg>';
     let h = '<div class="vit"><div class="vhead"><div><b>' + got.length + '</b> / ' + ACH.length + '<small>' + T('trophées') + '</small></div><div><b>' + pts + '</b> / ' + max + '<small>' + T('points de prestige') + '</small></div></div><div class="bar2"><i style="width:' + Math.round(100 * pts / max) + '%"></i></div>';
     if (cr) {
-      const titles = cr.hist.filter((q) => q.rank === 1).map((q) => ({ t: T(CFG.career.divs[q.div].name), s: q.season, k: 3 })).concat(cr.parHist.filter((q) => q.rank === 1).map((q) => ({ t: T('Série {k}', { k: T(CAT[q.cat].name) }), s: q.s, k: 2 })));
+      const titles = cr.hist.filter((q) => q.rank === 1).map((q) => ({ t: T(Career.histDiv(cr, q).name), s: q.season, k: 3 })).concat(cr.parHist.filter((q) => q.rank === 1).map((q) => ({ t: T('Série {k}', { k: T(CAT[q.cat].name) }), s: q.s, k: 2 })));
       h += '<h3 class="vfam">' + T('TITRES DE CETTE CARRIÈRE') + '</h3><div class="shelf">' + (titles.length ? titles.map((q) => '<div class="tro t' + q.k + '"><i>' + cup + '</i><b>' + escH(q.t) + '</b><small>' + T('Saison {s}', { s: q.s }) + '</small></div>').join('') : '<div class="note">' + T('Ta première coupe t\'attend au bout d\'une saison.') + '</div>') + '</div>';
     }
     for (const [fid, fname] of ACH_FAM) {
@@ -168,8 +160,6 @@ Object.assign(Game, {
 /* ---------- branchements ---------- */
 {
   const G = Game;
-  const MINE = { car: ['tech'], team: ['par'], pilot: ['form', 'trophies'], msgs: ['social'], stand: ['mercato'] };
-
   /* le jeu : pilote engagé au volant (mode manager), nom affiché, barre du manager */
   const ini = G.init; G.init = function () {
     const ok = ini.apply(this, arguments); if (!this.player) return ok;
@@ -228,10 +218,9 @@ Object.assign(Game, {
     const sm = es.call(this, d); if (!d.feed) return sm;
     if (d.contract) d.contract.brand = Career4.brandFor(d, mulberry32((d.seed + d.season * 31 + 7) | 0));          // contrat de la nouvelle saison : une marque de la famille
     const n = Career4.seasonEnd(d, sm), mine = n.moves.filter((m) => m.to === d.team || m.from === d.team);
-    if (n.moves.length) Career2.mail(d, 'Paddock Info', 'Mercato', '{n} pilotes changent d\'écurie. Tous les détails dans Classements, onglet Mercato.', { n: n.moves.length });
     for (const m of mine) Career2.mail(d, TEAMS[d.team].name, m.to === d.team ? 'Nouveau coéquipier' : 'Départ d\'un coéquipier', m.to === d.team ? '{d} rejoint l\'écurie la saison prochaine.' : '{d} quitte l\'écurie.', { d: m.d });
     if (!d.mgr && d.age >= 33 && d.fit < 90) Career2.mail(d, 'Préparateur', 'Forme physique', 'Ta forme baisse avec l\'âge ({f} %). Pense à la préparation physique, ou à passer le relais.', { f: Math.round(d.fit) });
-    if (d.mgr && d.mgr.cand.length) Career2.mail(d, 'Agent', 'Recrutement', 'Trois pilotes sont libres pour la saison prochaine : onglet Pilote, Forme et relève.');
+    if (d.mgr && d.mgr.cand.length) Career2.mail(d, 'Agent', 'Recrutement', 'Trois pilotes sont libres pour la saison prochaine : page Contrat et argent, Mon pilote.');
     return sm;
   };
   /* retraite classique : le bilan ne compte que la génération en cours */
@@ -266,7 +255,7 @@ Object.assign(Game, {
   G.againPar = function () { if (!(this.careerSide && this.careerSide.kind === 'par')) return false; this.sideBack(); return true; };          // R9 : appelé par Game.onAgain
   /* la course commence sans passer par la conférence : elle est passée, sans rien coûter */
   const bg = G.beginRace; G.beginRace = function () {
-    const cr = this.mode === 'career' && !this.special && !this.practice && this.career;
+    const cr = this.mode === 'career' && !this.special && this.career;
     if (cr && cr.feed) { const w = Career4.pressDue(cr); if (w) { cr.press = cr.press.s === cr.season ? cr.press : { s: cr.season, done: [] }; cr.press.done.push(w); } }
     if (cr && cr.feed) Career4.manage(cr, true);          // gestion confiée à l'écurie : ce qui n'a pas été choisi l'est maintenant
     return bg.call(this);
@@ -294,16 +283,8 @@ Object.assign(Game, {
 
   /* QG : sous-onglets du lot 10 et cartes de la prochaine course */
   const rh = G.renderHub; G.renderHub = function () {
-    const tab = this.hubTab, sub = this.hubSubTab[tab], cr = this.career;
-    const custom = !!(cr && cr.feed && MINE[tab] && MINE[tab].includes(sub));
-    if (custom) { this.hubSubTab[tab] = 'table'; rh.call(this); this.hubSubTab[tab] = sub; } else rh.call(this);
-    if (!cr || !cr.feed) return;
-    if (custom) {
-      document.querySelectorAll('#hubBody .hsubs .chip').forEach((c) => c.classList.toggle('on', c.dataset.hs === tab + ':' + sub));
-      this.panelHome();          // le premier sous-onglet a pu loger le panneau commun ici : on le remet à sa place avant d'écraser (sinon il est détruit et les panneaux suivants ne s'ouvrent plus)
-      $('hubPanel').innerHTML = sub === 'tech' ? this.c4TechHtml() : sub === 'par' ? this.c4ParHtml() : sub === 'form' ? this.c4FormHtml() : sub === 'social' ? this.c4SocialHtml() : sub === 'mercato' ? this.c4MercatoHtml() : this.vitrineHtml();
-    }
-    if (tab === 'next') {
+    rh.call(this); const cr = this.career; if (!cr || !cr.feed) return;
+    if (this.hubTab === 'next') {
       const col = document.querySelector('#hubBody .hcol'), first = col && col.querySelector('.hcard');
       if (first) first.insertAdjacentHTML('afterend', this.c4NextCards()); else if (col) col.insertAdjacentHTML('afterbegin', this.c4NextCards());
       const F = FAM_RIVAL[Career4.fam(cr)], rvH = [...document.querySelectorAll('#hubBody .hcard h3')].find((e) => e.textContent === T('RIVAL'));        // profil du rival propre à la catégorie
