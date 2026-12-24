@@ -231,6 +231,7 @@ const Showroom = (() => {
     const ql = Save.quick && Save.quick.last;
     setTier(R, Garage.on(G) ? 'shop' : tierOf(cr ? ti.cat : ql && CAT[ql.cat]), ti);
     dress(G, cr, ti); poseCrew(G, now / 1000, ti, reduce);
+    D.mon.visible = !hb;          // page « Course » : l'écran passerait derrière le nom de l'écurie, et la page dit déjà tout
     spin += dt * (reduce ? 0 : 0.18);
     const L = car ? car.userData.L : 4.5, a = 0.65 + 0.35 * Math.sin(spin), r = L * (hb ? 1.3 : 1.45) + 2.6;          // va-et-vient lent, toujours de trois quarts avant
     const size = R.getSize(new THREE.Vector2()), asp = size.x / Math.max(1, size.y), wide = asp >= 1.2;
