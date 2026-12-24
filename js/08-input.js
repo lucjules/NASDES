@@ -1,13 +1,13 @@
 'use strict';
 /* =====================================================================
-   6. CONTRÔLES : clavier + tactile (volant virtuel OU flèches, gaz, frein), détection automatique, calibrage (sensibilité, zone morte, retour au centre)
+   6. CONTRÔLES : clavier + tactile (volant virtuel, flèches ou inclinaison du téléphone, gaz, frein), détection automatique, calibrage (sensibilité, zone morte, retour au centre)
    ===================================================================== */
 const Input = (() => {
   const keys = { up: false, down: false, left: false, right: false };
-  const st = { throttle: 0, brake: 0, steer: 0, touch: false, pad: false, padName: '', tilt: false };
+  const st = { throttle: 0, brake: 0, steer: 0, touch: false, pad: false, padName: '', tilt: 'off' };
   /* calibrage (réglé par Game.applyOptions) : sens = amplitude de la direction · dead = zone morte autour du centre · ret = vitesse de retour au centre du clavier
      curve = finesse du clavier autour du centre (1 = linéaire) · speedK = le clavier devient plus progressif à haute vitesse */
-  const cfg = { sens: 1, dead: 0, ret: 1, curve: 1, speedK: 0, padK: 1, tilt: false, tiltRange: 0.6, tiltInv: false, wheelMax: 1.75 };          // wheelMax : rotation du volant tactile pour braquer à fond (rad)
+  const cfg = { sens: 1, dead: 0, ret: 1, curve: 1, speedK: 0, padK: 1, tilt: false, tiltRange: 0.52, tiltInv: false, wheelMax: 1.75 };          // wheelMax : rotation du volant tactile pour braquer à fond (rad)
   /* touches : actions du jeu -> codes clavier. Les flèches restent toujours actives pour direction / gaz / frein ; une touche choisie dans le calibrage remplace les autres de l'action. */
   const DEFAULT_KEYS = { left: ['ArrowLeft', 'KeyA', 'KeyQ'], right: ['ArrowRight', 'KeyD'], gas: ['ArrowUp', 'KeyW', 'KeyZ'], brake: ['ArrowDown', 'KeyS', 'Space'],
     pit: ['KeyE'], cam: ['KeyC'], reset: ['KeyR'], pause: ['KeyP', 'Escape'], mirror: ['KeyM'], gearUp: ['KeyF', 'ShiftLeft', 'ShiftRight'], gearDown: ['KeyV', 'ControlLeft', 'ControlRight'], flash: ['KeyB'], boost: ['KeyX'] };          // boost (audit 8, lot D) : DRS, mode attaque, push-to-pass
@@ -24,7 +24,7 @@ const Input = (() => {
     }
   }
   buildMap(null);
-  let learnCb = null, learnPad = null, padPrev = [], padMemo = null, tiltZero = null, tiltRaw = 0, tiltVal = 0;
+  let learnCb = null, learnPad = null, padPrev = [], padMemo = null, tiltWait = 0, tiltZero = 0, tiltRaw = 0, tiltVal = 0;
   let kb = 0, wheel = 0, wheelPtr = -1, wheelLast = 0, wheelRect = null, slideX = 0, gasPtr = -1, brkPtr = -1, lPtr = -1, rPtr = -1, speed = 0;
   const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
   const handlers = {};
@@ -142,28 +142,46 @@ const Input = (() => {
     }
     return padOut;
   }
-  /* ---- inclinaison du téléphone (expérimental) : angle dans le plan de l'écran déduit de la gravité ---- */
-  function onMotion(e) {
-    const g = e.accelerationIncludingGravity; if (!g || g.x == null || g.y == null) return;
-    const a = ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * Math.PI / 180;
-    const sx = g.x * Math.cos(a) - g.y * Math.sin(a), sy = g.x * Math.sin(a) + g.y * Math.cos(a);
-    tiltRaw = Math.atan2(sx, sy);                     // 0 = téléphone droit ; le signe dépend de la plateforme (réglable : option « inverser »)
+  /* ---- inclinaison du téléphone (docs/INCLINAISON.md) ----
+     On lit l'orientation (deviceorientation), pas l'accéléromètre : son signe est le même sur Android et sur iPhone, et les secousses de la main n'y passent pas.
+     Il en sort la direction du haut dans le repère de l'écran, puis l'angle du téléphone, positif vers la droite : tenu droit il se tourne comme un volant, tenu à plat il se penche.
+     st.tilt : 'off' · 'ask' (iPhone : l'accord se demande au prochain toucher) · 'wait' (aucune mesure reçue) · 'ok' · 'none' (pas de capteur) · 'denied' (refusé) */
+  const TILT_DEAD = 0.025, TILT_CURVE = 1.25, TILT_ZERO = 0.44, TILT_FLAT = 0.5;          // zone morte 1,4° · plus fin autour du centre · point zéro à 25° au plus · poids de la gravité quand le téléphone est à plat
+  const tiltOk = () => typeof DeviceOrientationEvent !== 'undefined' && (coarse || st.touch);
+  const tiltSet = (s) => { if (st.tilt !== s) { st.tilt = s; if (handlers.tilt) handlers.tilt(); } };
+  function onOrient(e) {
+    if (e.beta == null || e.gamma == null) return;
+    const R = Math.PI / 180, b = e.beta * R, g = e.gamma * R, ux = -Math.cos(b) * Math.sin(g), uy = Math.sin(b), uz = Math.cos(b) * Math.cos(g);
+    const so = window.screen && screen.orientation, a = (typeof window.orientation === 'number' ? window.orientation : (so && so.angle) || 0) * R;
+    const sx = ux * Math.cos(a) - uy * Math.sin(a), sy = ux * Math.sin(a) + uy * Math.cos(a);
+    tiltRaw = Math.atan2(-sx, Math.hypot(sy, TILT_FLAT * uz));
+    if (st.tilt !== 'ok') { tapOff(); tiltSet('ok'); }
+  }
+  const tiltListen = () => {
+    if (!cfg.tilt) return;
+    window.addEventListener('deviceorientation', onOrient); if (st.tilt !== 'ok') tiltSet('wait');
+    tiltWait = 0;
+  };
+  /* iPhone (Chrome récent a la même fonction, mais répond sans elle : on écoute donc toujours) : la demande n'est acceptée que pendant un vrai toucher (doigt levé), et il faut la refaire à chaque ouverture du jeu */
+  const TAP = ['touchend', 'click'], tapOff = () => { for (const n of TAP) window.removeEventListener(n, tiltAsk, true); };
+  function tiltAsk() {
+    tapOff();
+    DeviceOrientationEvent.requestPermission().then((r) => { if (cfg.tilt) { if (r === 'granted') tiltListen(); else tiltSet('denied'); } }, () => { if (cfg.tilt) tiltSet('denied'); });
   }
   function setTilt(on) {
-    cfg.tilt = !!on; st.tilt = cfg.tilt;
-    if (!on) { window.removeEventListener('devicemotion', onMotion); tiltZero = null; return Promise.resolve(true); }
-    const go = () => { window.addEventListener('devicemotion', onMotion); tiltZero = null; return true; };
-    try {
-      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') return DeviceMotionEvent.requestPermission().then((r) => (r === 'granted' ? go() : (cfg.tilt = st.tilt = false)), () => (cfg.tilt = st.tilt = false));
-      return Promise.resolve(go());
-    } catch (e) { cfg.tilt = st.tilt = false; return Promise.resolve(false); }
+    on = !!on && tiltOk(); if (on === cfg.tilt) return;
+    cfg.tilt = on; tiltZero = tiltVal = 0; tapOff();
+    if (!on) { window.removeEventListener('deviceorientation', onOrient); tiltSet('off'); return; }
+    if (typeof DeviceOrientationEvent.requestPermission === 'function') { window.addEventListener('deviceorientation', onOrient); tiltSet('ask'); for (const n of TAP) window.addEventListener(n, tiltAsk, true); } else tiltListen();
   }
-  const recenterTilt = () => { tiltZero = tiltRaw; };
-  function updateTilt() {
-    if (!cfg.tilt) { tiltVal = 0; return 0; }
-    if (tiltZero === null) tiltZero = tiltRaw;
-    let d = normAngle(tiltRaw - tiltZero) * (cfg.tiltInv ? -1 : 1);
-    tiltVal += (clamp(-d / cfg.tiltRange, -1, 1) - tiltVal) * 0.35;      // lissé : les capteurs sont bruités
+  /* point zéro : la façon dont le téléphone est tenu ; suivi en douceur sur la grille (dt), pris d'un coup avec le bouton */
+  const recenterTilt = (dt) => { const z = clamp(tiltRaw, -TILT_ZERO, TILT_ZERO); tiltZero += (z - tiltZero) * (dt ? 1 - Math.exp(-dt * 4) : 1); };
+  function updateTilt(dt) {
+    if (st.tilt === 'wait' && (tiltWait += Math.min(dt, 0.05)) > 3) tiltSet('none');          // compté en temps de jeu : un chargement long ne fait pas croire à une panne
+    if (st.tilt !== 'ok') { tiltVal = 0; return 0; }
+    const d = (tiltRaw - tiltZero) * (cfg.tiltInv ? -1 : 1), k = clamp((Math.abs(d) - TILT_DEAD) / (cfg.tiltRange - TILT_DEAD), 0, 1);
+    tiltVal += (-Math.sign(d) * Math.pow(k, TILT_CURVE) - tiltVal) * (1 - Math.exp(-dt * 20));          // lissage de 50 ms, le même à 30 et à 120 images par seconde
+    if (k === 0 && Math.abs(tiltVal) < 0.002) tiltVal = 0;
     return tiltVal;
   }
   /* ---- apprentissage : une touche ou un axe de volant ---- */
@@ -184,7 +202,7 @@ const Input = (() => {
     let s = clamp((kc - wheel / cfg.wheelMax) * cfg.sens, -1, 1);     // volant horaire = droite = steer négatif
     if (cfg.dead > 0) { const a = Math.abs(s); s = a < cfg.dead ? 0 : Math.sign(s) * (a - cfg.dead) / (1 - cfg.dead); }
     if (zone.steer != null && Math.abs(zone.steer) > Math.abs(s)) s = clamp(zone.steer * cfg.sens, -1, 1);
-    const P = pollPad(), tl = updateTilt();
+    const P = pollPad(), tl = updateTilt(dt);
     if (Math.abs(P.steer) > Math.abs(s)) s = clamp(P.steer * cfg.sens, -1, 1);
     if (Math.abs(tl) > Math.abs(s)) s = clamp(tl * cfg.sens, -1, 1);
     st.steer = s;
@@ -193,6 +211,6 @@ const Input = (() => {
     if (zone.on && zone.auto && !st.brake && !st.throttle) st.throttle = 1;
     if (st.touch && !document.body.classList.contains('arrows')) wheelRot.style.transform = 'rotate(' + (wheel * 57.2958).toFixed(1) + 'deg)';
   }
-  return { state: st, cfg, init, update, setSpeed: (v) => { speed = v; }, on: (n, f) => { handlers[n] = f; }, set block(f) { block = f; }, get keys() { return keys; }, get ctrl() { return ctrl; }, setKeys, actionOf: (c) => MAP[c] || null, learnKey, learnAxis, cancelLearn, keyName, setTilt, recenterTilt, padMap, DEFAULT_KEYS, firstPad, isWheel, setCapture: (f) => { captures.push(f); }, get learning() { return !!learnCb || !!learnPad; }, zone, act, setTouch, get padOut() { return padOut; }, get tiltValue() { return tiltVal; } };
+  return { state: st, cfg, init, update, setSpeed: (v) => { speed = v; }, on: (n, f) => { handlers[n] = f; }, set block(f) { block = f; }, get keys() { return keys; }, get ctrl() { return ctrl; }, setKeys, actionOf: (c) => MAP[c] || null, learnKey, learnAxis, cancelLearn, keyName, setTilt, recenterTilt, tiltOk, padMap, DEFAULT_KEYS, firstPad, isWheel, setCapture: (f) => { captures.push(f); }, get learning() { return !!learnCb || !!learnPad; }, zone, act, setTouch, get padOut() { return padOut; }, get tiltValue() { return tiltVal; } };
 })();
 

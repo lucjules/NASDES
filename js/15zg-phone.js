@@ -50,6 +50,29 @@ TOUCH_W.push({ id: 'tBar', name: 'Pause, caméra, plein écran' });
   const fsb = mk('tbFs', ICON.fs, 'Plein écran', () => G.toggleFullscreen());
   $('touch').appendChild(bar);
 
+  /* direction à l'inclinaison (08-input.js) : dès que le capteur répond, le volant disparaît, le frein passe sous l'autre pouce,
+     un bouton recentre et une petite jauge montre où en est la direction. Capteur absent ou refusé : le volant reste, on le dit une fois */
+  ICON.zero = '<svg class="st" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="9" rx="2"/><path d="M12 3v3M12 11v3"/></svg>';
+  mk('tbZero', ICON.zero, 'Recentrer l\'inclinaison', () => { Input.recenterTilt(); G.toast(T('Point zéro défini'), 1000); });
+  const gauge = document.createElement('div'); gauge.id = 'tiltBar'; gauge.setAttribute('aria-hidden', 'true'); gauge.innerHTML = '<i></i><b></b>'; $('touch').appendChild(gauge);
+  const dot = gauge.lastChild; let dotX = null, told = '';
+  Input.on('tilt', () => {
+    const s = Input.state.tilt; document.body.classList.toggle('tilt', s === 'ok');
+    if (G.root && G.root.meta) Lay.apply(G);
+    if (G.calibOpen) G.renderCalib();
+    if ((s === 'none' || s === 'denied') && told !== s) { told = s; G.toast(T(s === 'denied' ? 'Capteur de mouvement refusé : le volant tactile reste affiché. Pour l\'autoriser, ferme le jeu puis rouvre-le.' : 'Ce téléphone ne donne pas son inclinaison : le volant tactile reste affiché.'), 4500); }
+  });
+  const tiltTick = () => { if (Input.state.tilt !== 'ok') return; const x = Math.round(-Input.tiltValue * 50); if (x !== dotX) { dotX = x; dot.style.transform = 'translateX(' + x + 'px)'; } };
+
+  /* l'écran ne s'éteint pas en course : on conduit à l'inclinaison ou à la manette sans toucher l'écran */
+  let wake = null, wakeT = 0, wakeBusy = false;
+  const wakeTick = (dt) => {
+    wakeT -= dt || 0.016; if (wakeT > 0 || !navigator.wakeLock) return; wakeT = 2;
+    const s = G.race.state, want = (Input.state.tilt === 'ok' || Input.state.pad) && s !== 'menu' && !G.paused && document.visibilityState === 'visible';
+    if (want && !wake && !wakeBusy) { wakeBusy = true; navigator.wakeLock.request('screen').then((w) => { wake = w; wakeBusy = false; w.addEventListener('release', () => { if (wake === w) wake = null; }); }, () => { wakeBusy = false; wakeT = 30; }); }
+    else if (!want && wake) wake.release().catch(() => {});
+  };
+
   /* accueil : bouton plein écran en haut à droite */
   const title = $('title');
   if (title) {
@@ -76,7 +99,7 @@ TOUCH_W.push({ id: 'tBar', name: 'Pause, caméra, plein écran' });
   };
   syncFs();
   const sp = G.setPause; G.setPause = function (p) {
-    sp.call(this, p); document.body.classList.toggle('paused', !!p);
+    sp.call(this, p); document.body.classList.toggle('paused', !!p); if (p && wake) wake.release().catch(() => {});
     if (p) { const rb = $('btnPauseReset'), pl = this.player; if (rb) rb.style.display = this.race.state === 'green' && pl && !pl.out && !pl.finished && !pl.pit ? '' : 'none';
       const s = document.querySelector('#pause > small'); if (s) s.textContent = T(Input.state.touch ? 'Touche l\'écran pour reprendre' : 'P ou toucher l\'écran pour reprendre'); syncFs(); }
   };
@@ -119,7 +142,7 @@ TOUCH_W.push({ id: 'tBar', name: 'Pause, caméra, plein écran' });
     const top = ra.classList.contains('on') ? Math.round(ra.getBoundingClientRect().bottom + 6) + 'px' : BASE;
     if (ca._stk !== top) { ca.style.top = top; ca._stk = top; }
   };
-  G.phoneHudTick = function (dt) { stackT -= dt || 0.016; if (stackT <= 0) { stackT = 0.2; stack(); sideSync(); } };          // R7 : appelé par Game.updateHud
+  G.phoneHudTick = function (dt) { stackT -= dt || 0.016; if (stackT <= 0) { stackT = 0.2; stack(); sideSync(); } tiltTick(); wakeTick(dt); };          // R7 : appelé par Game.updateHud
 
   /* résultats et grille de départ ouverts : la course est finie ou pas commencée, on range les commandes et la radio */
   const resSync = () => document.body.classList.toggle('resopen', ['results', 'qres'].some((id) => { const e = $(id); return e && e.classList.contains('on'); }));

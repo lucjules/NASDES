@@ -104,7 +104,12 @@ const Lay = (() => {
       else if (el.classList.contains('lfree')) unfree(el, w);
     }
   }
-  function apply(G) { if (!G.root || !G.root.meta) return; ensureDom(); applyMode(G, 'hud'); applyMode(G, 'touch'); }
+  function apply(G) { if (!G.root || !G.root.meta) return; ensureDom(); applyMode(G, 'hud'); applyMode(G, 'touch'); tiltPedal(); }
+  /* direction à l'inclinaison : le frein prend la place du volant, un pouce par pédale (sauf s'il a été placé à la main) */
+  function tiltPedal() {
+    const b = $('btnBrake'); if (b.classList.contains('lfree')) return; const row = $('pedalRow'), to = document.body.classList.contains('tilt') ? $('steerZone') : row;
+    if (b.parentNode !== to) to.insertBefore(b, to === row ? row.firstChild : null);
+  }
   const anyFree = (G) => { const L = data(G); return Object.keys(L.hud.pos).length + Object.keys(L.touch.pos).length > 0; };
   function preset(G, id) {
     const P = HUD_PRESETS.find((p) => p.id === id); if (!P) return; const L = data(G).hud;
@@ -421,7 +426,7 @@ const Telem = (() => {
     { key: 'vibLand', g: 'ctrl', label: 'Vibrations : sauts', hint: 'Réception après un saut', opts: VL }, { key: 'vibGear', g: 'ctrl', label: 'Vibrations : rapports et rupteur', hint: 'Petit à-coup à chaque rapport ; rupteur en boîte manuelle', opts: VL },
     { key: 'vibAlert', g: 'ctrl', label: 'Vibrations : drapeaux et alertes', opts: VL });
   at('racemusic', { key: 'station', g: 'gfx', label: 'Station de radio', hint: 'Musique générée dans le jeu · Mélange change de style à chaque morceau · touche N (ou toucher le titre) en course', opts: MUSIC_STATIONS.map((s) => s.name) });
-  at('scheme', { key: 'wheelang', g: 'ctrl', only: 'touch', label: 'Rotation du volant tactile', hint: 'Angle à tourner (ou distance à glisser) pour braquer à fond', opts: ['70°', '100°', '150°'] });
+  at('scheme', { key: 'wheelang', g: 'ctrl', only: 'touch', dep: (o) => o.scheme === 0 || o.scheme === 2, label: 'Rotation du volant tactile', hint: 'Angle à tourner (ou distance à glisser) pour braquer à fond', opts: ['70°', '100°', '150°'] });
   { const S = SETTINGS.find((s) => s.key === 'scheme'); S.opts = ['Volant', 'Flèches', 'Glissière']; S.hint = 'Volant : fais tourner ton doigt · Flèches : deux gros boutons · Glissière : fais glisser ton doigt vers la gauche ou la droite'; }
   { const S = SETTINGS.find((s) => s.key === 'vib'); S.hint = 'Interrupteur général (téléphone ou manette, si l\'appareil le permet) ; intensité par type juste en dessous'; }
   { const S = SETTINGS.find((s) => s.key === 'music'); S.hint = 'Musique générée dans le jeu, dans les menus (même station que la radio)'; }

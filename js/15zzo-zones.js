@@ -151,7 +151,7 @@ const TZones = (() => {
 /* ---------- branchements ---------- */
 {
   const G = Game;
-  { const S = SETTINGS.find((s) => s.key === 'scheme'); S.opts = S.opts.concat(['Zones libres']); S.hint = 'Volant : fais tourner ton doigt · Flèches : deux gros boutons · Glissière : fais glisser ton doigt · Zones libres : découpe l\'écran comme tu veux'; }
+  { const S = SETTINGS.find((s) => s.key === 'scheme'); S.opts = S.opts.concat(['Zones libres', 'Inclinaison']); S.maxFn = () => (Input.tiltOk() ? 4 : 3); S.hint = 'Volant : fais tourner ton doigt · Flèches : deux gros boutons · Glissière : fais glisser ton doigt · Zones libres : découpe l\'écran comme tu veux · Inclinaison : tourne le téléphone comme un volant'; }
   const ao = G.applyOptions; G.applyOptions = function () { const r = ao.apply(this, arguments); try { TZones.render(); } catch (e) { console.warn(e); } return r; };
   const rs = G.renderSettings; G.renderSettings = function () {
     rs.apply(this, arguments);
@@ -175,7 +175,7 @@ if (typeof I18N !== 'undefined' && I18N.en) Object.assign(I18N.en, {
   'GAZ ◀': 'GAS ◀', 'GAZ ▶': 'GAS ▶', 'FREIN ◀': 'BRAKE ◀', 'FREIN ▶': 'BRAKE ▶', 'RÉTRO': 'MIRROR', 'REPLACER': 'RESET',
   'Gauche · Frein · Droite': 'Left · Brake · Right', 'Direction à gauche, pédales à droite': 'Steering left, pedals right', 'Deux moitiés (gaz et direction)': 'Two halves (throttle and steering)', 'Glissière et pédales': 'Slider and pedals',
   'Zones libres': 'Free zones', 'Stands': 'Pit', 'Caméra': 'Camera', 'Pause': 'Pause', 'CAM': 'CAM',
-  'Volant : fais tourner ton doigt · Flèches : deux gros boutons · Glissière : fais glisser ton doigt · Zones libres : découpe l\'écran comme tu veux': 'Wheel: turn your finger · Arrows: two big buttons · Slider: slide your finger · Free zones: split the screen the way you like', 'ZONES TACTILES': 'TOUCH ZONES', '+ Zone': '+ Zone', 'Supprimer': 'Delete', 'Annuler': 'Cancel', 'Terminé': 'Done', 'Cette zone': 'This zone',
+  'Volant : fais tourner ton doigt · Flèches : deux gros boutons · Glissière : fais glisser ton doigt · Zones libres : découpe l\'écran comme tu veux · Inclinaison : tourne le téléphone comme un volant': 'Wheel: turn your finger · Arrows: two big buttons · Slider: slide your finger · Free zones: split the screen the way you like · Tilt: turn the phone like a steering wheel', 'ZONES TACTILES': 'TOUCH ZONES', '+ Zone': '+ Zone', 'Supprimer': 'Delete', 'Annuler': 'Cancel', 'Terminé': 'Done', 'Cette zone': 'This zone',
   'Largeur {w} cm': 'Width {w} cm', 'Hauteur {h} cm': 'Height {h} cm', 'Toute la hauteur': 'Full height', 'Modèles': 'Templates',
   'Touche une zone pour la régler, fais-la glisser pour la déplacer, tire le coin pour la redimensionner.': 'Tap a zone to set it up, drag it to move it, pull its corner to resize it.',
   'Aucune zone pour accélérer : la voiture accélère toute seule (sauf au freinage).': 'No zone to accelerate: the car accelerates by itself (except when braking).',
