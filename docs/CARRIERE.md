@@ -41,3 +41,17 @@ carrière, dans le calendrier et dans la page Week-end, avec ce qui change au vo
 - Les messages qui répétaient l'écran d'arrivée sont retirés. Une simple nouvelle ne compte plus comme « non lue ».
 
 Banc : `node tools/harness/calendrier.js`.
+
+## Le journal
+
+Après chaque manche, la Gazette du paddock raconte la course (`js/15zzzf-journal.js`). À la fin de la saison, une édition spéciale fait le bilan.
+
+- L'article part de ce qui s'est vraiment passé : grille et arrivée, dépassement au dernier tour, écart sur la ligne, accident, panne, pluie,
+  neutralisations, duel avec le rival et le coéquipier, championnat, prochain rendez-vous.
+- Il garde au plus trois faits, les plus marquants. Le titre dépend du genre de course ; deux courses du même genre n'ont pas le même titre de suite.
+- Où le lire : page **Journal** de la carrière (messages et réseau y sont aussi). Le dernier titre s'affiche sur l'écran principal et sur
+  l'écran d'arrivée. Aucune fenêtre ne s'ouvre toute seule.
+- Une course simulée a aussi son article, plus simple. Les courses sprint n'en ont pas.
+- Seuls les faits sont sauvegardés (`career.jr`, 40 courses et 30 bilans au plus) : le texte suit la langue choisie.
+
+Banc : `node tools/harness/journal.js`.

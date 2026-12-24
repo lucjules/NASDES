@@ -89,11 +89,8 @@ Object.assign(Game, {
       const m = this.root.meta, n = ACH.filter((a) => m.ach[a.id]).length; $('pnTitle').textContent = T('TROPHÉES'); $('pnSub').textContent = T('{n} sur {m} débloqués', { n, m: ACH.length });
       const card = (a) => '<div class="acard' + (m.ach[a.id] ? '' : ' lock') + '"><div class="ic">' + (m.ach[a.id] ? '✓' : '🔒') + '</div><div><b>' + T(a.name) + '</b>' + T(a.desc) + '</div></div>';
       L.innerHTML = ACH.slice(0, 12).map(card).join(''); R.innerHTML = ACH.slice(12).map(card).join('');
-    } else if (k === 'journal') {
-      $('pnTitle').textContent = T('JOURNAL'); $('pnSub').textContent = T('L\'histoire de ta carrière, saison après saison.');
-      const logs = cr.story.log.slice().reverse().map((e) => { const b = STORY.find((q) => q.id === e.id); return b ? '<div class="pcard"><h3>S' + e.season + ' · ' + T(b.title).toUpperCase() + '</h3><div style="font-size:13px;line-height:1.45">' + T(b.text, e.p) + '</div></div>' : ''; }).join('');
-      L.innerHTML = logs || '<div class="pcard"><div class="note">' + T('Ton histoire commence au premier week-end de course.') + '</div></div>';
-    } else if (k === 'paint') {
+    } else if (k === 'journal') this.journalPanel(L, R);          // la Gazette du paddock (15zzzf-journal.js)
+    else if (k === 'paint') {
       const m = this.root.meta, K = m.klass; $('pnTitle').textContent = T('GARAGE');
       L.innerHTML = '<div class="pcard" data-gs="color"><h3>' + T('CARROSSERIE') + '</h3><div class="swatches">' + PAINTS.map((p, i) => '<div class="sw' + (m.paint.c === i ? ' on' : '') + (Ach.paintOk(m, i) ? '' : ' lock') + '" style="background:' + hex6(p.c) + '" data-pn="paint:' + i + '" role="button" aria-label="' + T('Couleur {n}', { n: i + 1 }) + '"></div>').join('') + '</div>' + (PAINTS.every((p, i) => Ach.paintOk(m, i)) ? '' : '<div class="note">' + T('À débloquer : {l}', { l: PAINTS.filter((p, i) => !Ach.paintOk(m, i)).map((p) => need(p.need)).filter((v, i, a) => a.indexOf(v) === i).join(' · ') }) + '</div>') + '</div>' +
         '<div class="pcard" data-gs="color"><h3>' + T('ACCENT') + '</h3><div class="swatches">' + ACCENTS.map((c, i) => '<div class="sw' + (m.paint.a === i ? ' on' : '') + '" style="background:' + hex6(c) + '" data-pn="accent:' + i + '" role="button" aria-label="' + T('Couleur {n}', { n: i + 1 }) + '"></div>').join('') + '</div></div>' +
@@ -126,6 +123,7 @@ Object.assign(Game, {
     if (/^g3\./.test(a)) { Garage.act(this, a); return; }          // R11 : commandes du garage 3D
     const cr = this.career, m = this.root.meta, [k, v] = a.split(':');
     if (k === 'accept') { const changed = Meta.acceptOffer(cr, +v); if (changed) { m.ach.team_change = 1; this.toast(T('Contrat signé : {t}', { t: T(TEAMS[cr.team].name) }), 2400); } this.applyUpgrades(this.player); this.persist(); this.closePanel(); return; }
+    if (k === 'jr') { this.jSel = +v; this.renderPanel(this.panel); return; }          // une ancienne édition du journal
     if (k === 'focus') cr.rd.focus = v;
     else if (k === 'budget') cr.rd.budget = clamp(+v, 0, 3);
     else if (k === 'hire' && Patron.on(cr)) { if (!this.bossStaff(v)) return; }          // audit 8 (lot G)

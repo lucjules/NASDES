@@ -1905,3 +1905,19 @@ body.dev-kb.garage3d #panel .box,body.dev-pad.garage3d #panel .box{padding-botto
 @media (max-width:620px){#panel #mbar{display:none}#panel.on~#navHints{display:none}}
 /* rancune d'un pilote envers toi (Humeur, js/10-ai.js) et caractère dans le classement complet */
 mark.hm{background:none;color:#ff6b6b;font-weight:900;margin-right:3px}#standings small.hmt{font-size:10px;opacity:.7;margin-left:6px}#standings small.hmt mark.hm{margin:0;font-weight:700}
+
+/* la Gazette du paddock (js/15zzzf-journal.js) : une page de papier dans la carrière */
+.gaz{background:#f3ead6;color:#1d1a15;border-radius:6px;padding:18px 22px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);user-select:text}
+.gzm{font:900 clamp(26px,4vmin,38px)/1 Georgia,"Times New Roman",serif;text-align:center;padding-bottom:8px;border-bottom:3px double #1d1a15}
+.gzd{display:flex;justify-content:space-between;gap:12px;font-size:13px;font-weight:600;padding:5px 0;border-bottom:1px solid #1d1a15}
+#hub .gaz h2,#panel .gaz h2,.gaz h2{font:800 clamp(28px,5vmin,46px)/1.02 var(--fd);margin:14px 0 12px;color:#1d1a15;text-transform:none;text-wrap:balance}
+.gzn{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-bottom:12px;padding:8px 0;border-block:1px solid rgba(29,26,21,.3)}
+.gzn .trk{width:84px;height:50px;flex:none}.gzn .trk path{stroke:#1d1a15}
+.gzn div{display:flex;flex-direction:column}.gzn b{font:800 24px/1 var(--fd)}.gzn small{font-size:13px;color:#5b5142}
+.gaz p{font:400 clamp(15px,2.1vmin,18px)/1.5 Georgia,"Times New Roman",serif;margin:0 0 10px;max-width:62ch}
+.gzs{font:italic 400 14px/1.3 Georgia,"Times New Roman",serif;color:#5b5142}
+.gzl{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.gze{padding:9px 12px;border-radius:10px;background:var(--surf2);border:2px solid transparent;cursor:pointer}.gze:hover,.gze.on{border-color:var(--y)}
+.gze small{display:block;font-size:13px;color:var(--mute)}.gze b{font:700 19px/1.15 var(--fd)}.gze.bil b{color:var(--y)}
+.jold{font-size:14px;line-height:1.45}.hsubs .nbadge{font-style:normal;background:var(--bad);color:#fff;border-radius:999px;padding:1px 7px;font-size:12px}
+.jline{margin-bottom:10px;padding:8px 12px;border-radius:6px;background:#f3ead6;color:#1d1a15}.jline small{display:block;font:italic 400 13px/1.3 Georgia,"Times New Roman",serif;color:#5b5142}.jline b{font:800 21px/1.1 var(--fd)}
