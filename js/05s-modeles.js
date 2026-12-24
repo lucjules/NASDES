@@ -55,6 +55,16 @@ const MODELES = {
     { name: 'Redstone Grizzly 78', desc: 'Une grosse berline qui a déjà beaucoup servi.' },
     { name: 'Ironwood Familiale', desc: 'Un long break cabossé.' }
   ],
+  tour: [
+    { name: 'Morvane Bourrasque', desc: 'Berline à malle, ailes carrées et grand aileron.' },
+    { name: 'Valdoro Lesto', desc: 'Compacte à hayon, courte et haute.', lamp: [0.68, 0.72, 2.12], brake: [0.72, 0.9, -2.265, 0.26, 0.2] },
+    { name: 'Kitano Hayai', desc: 'Nez bas et toit qui file jusqu\'à la malle.', lamp: [0.7, 0.6, 2.2], brake: [0.5, 0.86, -2.325, 0.84, 0.05] }
+  ],
+  heavy: [
+    { name: 'Rheinau Kolossal', desc: 'Cabine avancée, haute et carrée.', hood: [1.95, 2.95] },
+    { name: 'Redstone Convoy', desc: 'Le long nez américain, tout en chromes.', eng: [0, 1.4, 1.9], lamp: [1.0, 1.0, 2.62], stack: [1.08, 2.75, -0.42], hood: [2.1, 0.95] },
+    { name: 'Morvane Cyclope', desc: 'Cabine ronde et surbaissée, pare-brise géant.', lamp: [0.86, 0.8, 2.76], hood: [1.8, 2.95] }
+  ],
   monster: [
     { name: 'Redstone Goliath', desc: 'Un pick-up sur des roues géantes.' },
     { name: 'Ironwood Mammouth', desc: 'Un fourgon sur des roues géantes.' }
@@ -187,6 +197,23 @@ const Modeles = (() => {
       if (L >= 1) { for (const sx of [1, -1]) { K.box(0.4, 0.012, 0.24, sx * 0.22, K.roof(sx * 0.22, -0.62) + 0.004, -0.62, DARK); K.box(0.02, 0.035, 0.9, sx * 0.56, K.roof(sx * 0.56, -0.45) + 0.01, -0.45, DARK); }
         for (let k = 0; k < 5; k++) CarFinish.bar(B, [hx + 0.015, 0.93, -0.1 - k * 0.14], [hx - 0.09, 1.24, -0.12 - k * 0.14], 0.012, DARK); }
     };
+    /* ce que toutes les voitures de tourisme partagent : ailes carrées rapportées, lame, jupes, diffuseur, sortie d'air de toit, rétroviseurs */
+    K.tourer = (zn) => {
+      K.axle(1.35, 0.8, 0.33, 0.3, { in: 0.72, out: 0.975, th: 0.1, span: 1.4 }); K.axle(-1.35, 0.8, 0.33, 0.3, { in: 0.72, out: 0.975, th: 0.1, span: 1.4 });
+      K.box(1.74, 0.04, 0.3, 0, 0.12, zn - 0.17, DARK, 2); K.box(1.36, 0.16, 0.05, 0, 0.3, zn - 0.03, DARK); K.pair(0.06, 0.12, 1.75, 0.92, 0.2, 0, DARK); K.pair(0.02, 0.2, 0.03, 0.9, 0.42, 0.86, DARK);
+      K.box(1.4, 0.12, 0.05, 0, 0.36, 0.06 - zn, DARK); K.fins(6, 0.24, 0.13, 0.32, 0.2, 0.16 - zn); K.pair(0.2, 0.12, 0.12, 0.92, 1.02, 0.52, DARK, 'mir');
+      const zr = -0.18; K.box(0.34, 0.06, 0.24, 0, K.roof(0, zr) + 0.02, zr, DARK);
+    };
+    /* châssis commun des poids lourds : longerons, roues arrière jumelées sous leurs ailes, carénages, réservoir d'eau des freins, sellette, pare-chocs arrière */
+    K.rig = () => {
+      K.pair(0.16, 0.26, 5.0, 0.42, 0.72, -0.15, DARK); K.box(0.7, 0.2, 0.4, 0, 0.72, -2.4, DARK); K.axle(-1.85, 0.93, 0.5, 0.62, { in: 0.6, out: 1.25, th: 0.09, span: 1.5 });
+      K.hull({ seg: 'shell', z: [-1.2, 0.95], r: 0.07, w: 1.2, wid: [[-1.2, 1.16], [0.95, 1.2]], top: 1.02, bot: 0.3, lo: 0.2, mid: 0.6 });          // carénages latéraux
+      K.box(1.5, 0.05, 1.5, 0, 0.98, -1.85, DARK); K.put(new THREE.CylinderGeometry(0.46, 0.46, 0.08, K.L >= 2 ? 20 : 10), 0, 1.05, -1.8, STEEL, 0);          // sellette
+      K.put(new THREE.CylinderGeometry(0.24, 0.24, 1.5, K.L >= 2 ? 16 : 8).rotateZ(Math.PI / 2), 0, 1.24, -0.78, STEEL, 0);          // réservoir d'eau
+      K.box(2.3, 0.26, 0.14, 0, 0.62, -2.76, K.acc, 0); K.box(2.3, 0.16, 0.05, 0, 0.86, -2.8, DARK); K.pair(0.36, 0.13, 0.04, 0.92, 0.86, -2.83, TAIL); K.pair(0.12, 0.5, 0.12, 0.42, 0.78, -2.68, DARK);
+    };
+    /* cheminées : elles crachent la fumée noire (06-fx.js) ; chr : chromées */
+    K.stacks = (x, z, y, chr) => { for (const sx of [1, -1]) { K.put(new THREE.CylinderGeometry(0.07, 0.07, y - 1.0, K.L >= 2 ? 12 : 6), sx * x, (y + 1.0) / 2, z, chr ? CHROME : STEEL, 0); K.put(new THREE.CylinderGeometry(0.11, 0.11, (y - 1) * 0.5, K.L >= 2 ? 12 : 6), sx * x, 1.0 + (y - 1) * 0.4, z, chr ? STEEL : DARK, 0); } };
     /* pilote derrière la vitre (visible de près) */
     K.head = (x, y, z, s) => { HEAD_LOG = [x, y, z]; helmet(B, x, y, z, s, acc); };
     K.fins = (n, step, h, l, y, z) => { if (L >= 1) for (let k = 0; k < n; k++) K.box(0.016, h, l, (k - (n - 1) / 2) * step, y, z, DARK); };
@@ -388,6 +415,60 @@ const Modeles = (() => {
       K.pair(0.03, 0.2, 1.5, 0.995, 0.6, -0.2, wood); K.pair(0.04, 0.04, 1.7, 0.56, 1.59, -1.2, CHROME); K.pair(0.05, 0.08, 0.05, 0.56, 1.55, -0.45, CHROME); K.pair(0.05, 0.08, 0.05, 0.56, 1.55, -1.95, CHROME);
       K.box(2.1, 0.3, 0.3, 0, 0.45, 2.55, CHROME, 2); K.box(2.1, 0.3, 0.3, 0, 0.45, -2.55, CHROME); K.pair(0.2, 0.2, 0.05, 0.72, 0.74, 2.47, WARM); K.box(1.0, 0.18, 0.05, 0, 0.74, 2.47, DARK); K.head(0.42, 1.2, -0.3, 1);
     },
+    /* Morvane Bourrasque : la berline de tourisme. Trois volumes, ailes carrées rapportées, lame et grand aileron en col de cygne */
+    tour(K) {
+      K.hull({ z: [-2.31, 2.3], r: 0.09, w: 0.92, wid: [[-2.31, 0.87], [-1.35, 0.91], [0, 0.9], [1.35, 0.91], [2.3, 0.84]], tum: 0.04, hipIn: 0.55, top: [[-2.31, 0.98], [-1.7, 1.0], [0.6, 0.95], [1.5, 0.89], [2.3, 0.76]], bot: [[-2.31, 0.28], [-1.8, 0.14], [2, 0.13], [2.3, 0.17]], lo: 0.18, mid: 0.52, crown: 0.02 });
+      K.cab([-1.72, 0.94, 0.8, 0.95], [-1.16, 0.0, 0.64, 1.42], { r: 0.09, crown: 0.02, pil: [[0, 0.13], [0.41, 0.52]] });
+      K.tourer(2.3); K.box(0.84, 0.13, 0.05, 0, 0.63, 2.28, DARK); K.pair(0.32, 0.13, 0.05, 0.59, 0.63, 2.29, LITE); K.pair(0.36, 0.13, 0.05, 0.6, 0.82, -2.29, TAIL); K.box(0.8, 0.04, 0.04, 0, 0.83, -2.3, DARK);
+      K.wing(1.72, 0.34, 1.33, -2.1, 0.46, { ep: 0.24, dz: 0.12 }); K.head(0.34, 1.06, -0.36, 0.98);
+    },
+    /* Valdoro Lesto : la compacte. Hayon presque droit, toit long, aileron posé au bout du toit */
+    tour1(K) {
+      K.hull({ z: [-2.24, 2.24], r: 0.14, w: 0.92, wid: [[-2.24, 0.84], [-1.35, 0.91], [0, 0.89], [1.35, 0.91], [2.24, 0.78]], tum: 0.06, top: [[-2.24, 1.0], [-1.4, 1.02], [0.6, 0.96], [1.4, 0.9], [2.24, 0.72]], bot: [[-2.24, 0.28], [-1.8, 0.14], [2, 0.13], [2.24, 0.18]], lo: 0.18, mid: 0.5, crown: 0.03 });
+      K.cab([-2.02, 0.92, 0.79, 0.96], [-1.5, 0.05, 0.62, 1.47], { r: 0.12, crown: 0.03, pil: [[0, 0.13], [0.36, 0.41]] });
+      K.tourer(2.24); K.box(0.5, 0.1, 0.05, 0, 0.66, 2.22, DARK); K.pair(0.28, 0.16, 0.1, 0.52, 0.62, 2.2, LITE); K.pair(0.16, 0.3, 0.06, 0.63, 0.84, -2.21, TAIL);
+      K.box(1.5, 0.05, 0.34, 0, 1.52, -1.72, K.acc, 1); K.pair(0.03, 0.2, 0.4, 0.75, 1.47, -1.74, DARK, 1); K.pair(0.05, 0.14, 0.12, 0.4, 1.44, -1.6, DARK, 1); K.head(0.34, 1.1, -0.32, 0.98);
+    },
+    /* Kitano Hayai : le nez bas, le toit fuyant, un bandeau de feux sur toute la poupe */
+    tour2(K) {
+      K.hull({ z: [-2.31, 2.31], r: 0.12, w: 0.92, wid: [[-2.31, 0.84], [-1.35, 0.91], [0, 0.88], [1.35, 0.91], [2.31, 0.76]], tum: 0.08, hipIn: 0.5, top: [[-2.31, 1.0], [-1.7, 1.0], [-0.4, 0.93], [0.6, 0.87], [1.4, 0.78], [2.31, 0.56]], bot: [[-2.31, 0.3], [-1.8, 0.14], [2, 0.12], [2.31, 0.16]], hip: [[1.4, 0.05, 0.5]], lo: 0.18, mid: 0.5 });
+      K.cab([-2.0, 0.96, 0.77, 0.9], [-0.9, 0.02, 0.58, 1.37], { r: 0.12, crown: 0.03, bend: 0.9, pil: [[0, 0.18], [0.5, 0.55]] });
+      K.tourer(2.31); K.lay(0.34, 0.18, 0.5, 2.06, LITE, 0.03); K.box(1.0, 0.12, 0.05, 0, 0.44, 2.3, DARK); K.box(1.6, 0.05, 0.04, 0, 0.86, -2.3, TAIL); K.lay(0.3, 0.3, 0.3, 1.35, DARK);
+      K.wing(1.72, 0.32, 1.3, -2.12, 0.42, { ep: 0.28, dz: 0.1 }); K.head(0.33, 1.04, -0.38, 0.97);
+    },
+    /* Rheinau Kolossal : le tracteur européen. Cabine avancée au-dessus des roues avant, calandre à lames, carénages, sellette nue */
+    heavy(K) {
+      K.rig(); K.axle(1.75, 1.03, 0.5, 0.36, { in: 0.8, out: 1.24, th: 0.1, col: DARK, span: 1.35 });
+      K.hull({ seg: 'body', z: [0.3, 2.78], r: 0.1, w: 1.2, wid: [[0.3, 1.18], [2.2, 1.2], [2.78, 1.14]], top: 1.72, bot: [[0.3, 0.98], [1.2, 0.98], [2.4, 0.62], [2.78, 0.5]], lo: 0.2, mid: 0.55 });
+      K.cab([0.32, 2.74, 1.18, 1.7], [0.34, 2.46, 1.06, 2.62], { r: 0.1, crown: 0.03, back: K.body, pil: [[0, 0.36], [0.86, 0.92]] });
+      for (let k = 0; k < 4; k++) K.box(1.5 - k * 0.06, 0.09, 0.05, 0, 1.0 + k * 0.16, 2.77, k & 1 ? CHROME : DARK);          // calandre
+      K.box(2.36, 0.36, 0.3, 0, 0.44, 2.72, K.acc, 2); K.pair(0.4, 0.17, 0.06, 0.86, 0.84, 2.78, LITE); K.pair(0.2, 0.1, 0.05, 0.6, 0.42, 2.88, WARM);
+      K.box(1.9, 0.07, 0.24, 0, 2.55, 2.62, DARK);          // casquette du pare-brise
+      K.box(1.9, 0.3, 0.07, 0, 2.78, 0.62, K.acc, 1); K.pair(0.06, 0.34, 0.5, 0.95, 2.74, 0.78, K.acc, 1);          // déflecteur de toit
+      K.stacks(1.08, 0.12, 2.75); K.pair(0.2, 0.44, 0.1, 1.24, 2.05, 2.56, DARK, 'mir'); K.head(0.5, 2.1, 1.7, 1.05);
+    },
+    /* Redstone Convoy : le long nez. Capot droit et calandre chromée devant, ailes rondes, cabine courte, deux grandes cheminées */
+    heavy1(K) {
+      K.rig(); K.axle(1.75, 1.03, 0.5, 0.36, { in: 0.66, out: 1.24, th: 0.13, span: 1.55 });
+      K.hull({ seg: 'cab', z: [0.55, 2.62], r: 0.12, w: 0.72, wid: [[0.55, 0.86], [1.4, 0.76], [2.62, 0.66]], top: [[0.55, 1.78], [1.6, 1.7], [2.62, 1.58]], bot: 0.66, crown: 0.04, lo: 0.2, mid: 0.55 });
+      K.hull({ seg: 'shell', z: [-0.55, 1.0], r: 0.08, w: 1.18, wid: 1.17, top: 1.76, bot: 0.62, lo: 0.2, mid: 0.55 });
+      K.cab([-0.53, 0.76, 1.15, 1.74], [-0.5, 0.5, 1.04, 2.62], { r: 0.09, crown: 0.03, back: K.body, pil: [[0, 0.22], [0.82, 0.9]] });
+      K.box(1.16, 0.9, 0.06, 0, 1.08, 2.62, CHROME); for (let k = 0; k < 7; k++) K.box(0.035, 0.78, 0.03, (k - 3) * 0.15, 1.08, 2.66, DARK);
+      K.box(2.36, 0.26, 0.2, 0, 0.46, 2.75, CHROME, 2); K.disc(1.0, 1.0, 2.56, 0.13, 0.2, CHROME, 1); K.disc(1.0, 1.0, 2.59, 0.105, 0.2, WARM, 1);
+      K.disc(0.86, 1.42, 1.34, 0.17, 0.6, CHROME, 1);          // filtres à air le long du capot
+      for (const x of [0.2, 0.62]) K.pair(0.1, 0.07, 0.1, x, 2.68, 0.3, WARM);          // feux de gabarit
+      K.box(1.8, 0.28, 0.07, 0, 2.76, -0.36, K.acc, 1); K.pair(0.06, 0.3, 0.4, 0.9, 2.72, -0.24, K.acc, 1);
+      K.stacks(1.08, -0.42, 2.75, 1); K.pair(0.2, 0.4, 0.08, 1.24, 2.05, 0.7, CHROME, 'mir'); K.head(0.5, 2.1, 0.08, 1.05);
+    },
+    /* Morvane Cyclope : la cabine-bulle. Coins ronds, grand pare-brise d'une pièce, bandeau de feux */
+    heavy2(K) {
+      K.rig(); K.axle(1.75, 1.03, 0.5, 0.36, { in: 0.8, out: 1.24, th: 0.12, span: 1.45 });
+      K.hull({ seg: 'body', z: [0.3, 2.82], r: 0.26, w: 1.2, wid: [[0.3, 1.18], [1.9, 1.19], [2.82, 0.98]], top: 1.5, bot: [[0.3, 0.98], [1.2, 0.98], [2.4, 0.56], [2.82, 0.46]], lo: 0.2, mid: 0.6 });
+      K.cab([0.32, 2.76, 1.17, 1.46], [0.36, 2.2, 1.0, 2.5], { r: 0.24, crown: 0.06, bend: 1.15, back: K.body, pil: [[0, 0.4]] });
+      K.box(1.5, 0.05, 0.06, 0, 1.36, 2.77, LITE); K.pair(0.34, 0.12, 0.12, 0.84, 0.8, 2.68, LITE); K.box(1.3, 0.24, 0.06, 0, 0.92, 2.79, DARK); K.box(2.16, 0.26, 0.24, 0, 0.42, 2.72, DARK, 2);
+      K.hull({ seg: 'shell', z: [0.34, 1.7], r: 0.1, w: 0.95, wid: [[0.34, 0.95], [1.7, 0.7]], top: [[0.34, 2.86], [1.7, 2.5]], bot: 2.4, col: K.acc });          // déflecteur fondu dans le toit
+      K.stacks(1.08, 0.12, 2.6); K.pair(0.22, 0.36, 0.1, 1.2, 1.95, 2.3, DARK, 'mir'); K.head(0.5, 1.94, 1.62, 1.05);
+    },
     /* Ironwood Mammouth : un fourgon tôlé perché sur les mêmes roues géantes */
     monster1(K) {
       K.axle(1.6, 1.3, 0.95, 0.8); K.axle(-1.6, 1.3, 0.95, 0.8); K.box(1.6, 0.25, 4.2, 0, 1.15, 0, DARK); for (const z of [1.6, -1.6]) K.pair(0.12, 0.9, 0.12, 0.7, 1.55, z, CHROME);
@@ -399,7 +480,7 @@ const Modeles = (() => {
   };
   /* carrosserie du modèle demandé par la livrée (lv.mdl), ou null : la voiture d'origine de la catégorie */
   function build(kind, bodyHex, accentHex, lv) {
-    const d = lv && lv.mdl > 0 ? DRAW[key(kind, lv.mdl)] : null; if (!d) return null;
+    const d = DRAW[key(kind, lv && lv.mdl)]; if (!d) return null;          // tourisme et poids lourds : leur modèle 0 est dessiné ici aussi
     const K = kit(bodyHex, accentHex, lv); d(K); return K.B.build();
   }
   return { list, count, get, fit, key, own, ofTeam, forCar, mine, teamOf, pick, san, build, curve };

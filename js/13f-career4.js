@@ -6,7 +6,7 @@
    relève (un jeune reprend le volant) et dynastie, mode manager (un pilote engagé conduit ta voiture),
    série parallèle dans une 2e catégorie, rival et sponsors propres à la famille de la catégorie, trophées en plus.
    ===================================================================== */
-const CAT_FAM = { stock: 'oval', late: 'oval', truck: 'oval', legends: 'oval', smod: 'oval', retro: 'oval', derby: 'oval', mod: 'dirt', sprint: 'dirt', midget: 'dirt', rx: 'dirt', monster: 'dirt', gt: 'road', endu: 'road', gp: 'road', hyper: 'road', indy: 'road', fe: 'road', kart: 'kart', mower: 'kart', drift: 'drift' };
+const CAT_FAM = { stock: 'oval', late: 'oval', truck: 'oval', legends: 'oval', smod: 'oval', retro: 'oval', derby: 'oval', mod: 'dirt', sprint: 'dirt', midget: 'dirt', rx: 'dirt', monster: 'dirt', gt: 'road', endu: 'road', gp: 'road', hyper: 'road', indy: 'road', fe: 'road', tour: 'road', heavy: 'road', kart: 'kart', mower: 'kart', drift: 'drift' };
 const famOf = (cat) => CAT_FAM[cat] || 'oval';
 /* sponsors : chaque famille de catégories a ses marques */
 const FAM_BRANDS = {

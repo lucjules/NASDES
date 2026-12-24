@@ -3,7 +3,7 @@
    IDÉES POUR LES JOUEURS : traces de pneus, flammes d'échappement, podium à l'arrivée
    - Traces : les roues arrière qui glissent laissent une trace sombre sur l'asphalte (brune sur la terre), qui reste jusqu'à
      être remplacée par de nouvelles (réserve circulaire). Avant : les glissades ne laissaient qu'un son et de la fumée.
-   - Flammes : au lever de pied à haute vitesse, quelques flammes sortent de l'échappement (pas sur kart, tondeuse ni électrique),
+   - Flammes : au lever de pied à haute vitesse, quelques flammes sortent de l'échappement (pas sur kart, tondeuse, poids lourds ni électrique),
      avec de petites détonations pour ta voiture.
    - Podium : à l'arrivée, une célébration propre à chaque famille de séries (R9 : voir plus bas), la caméra tourne autour.
      « Résultats ▸ », Entrée ou Échap passent directement au tableau des résultats.
@@ -78,7 +78,7 @@ const Skid = (() => {
 
 /* ---------- flammes d'échappement au lever de pied ---------- */
 const Backfire = (() => {
-  const NONE = new Set(['kart', 'mower', 'fe']);
+  const NONE = new Set(['kart', 'mower', 'fe', 'heavy']);          // poids lourds : un diesel ne crache pas de flammes, il fume (06-fx.js)
   const REAR = new Set(['f1', 'fr', 'indy', 'hyper', 'proto', 'gp']);          // échappement central et haut (monoplaces, prototypes)
   function update(G, dt) {
     const cp = G.camera.position, rnd = Math.random;

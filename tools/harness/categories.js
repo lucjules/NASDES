@@ -13,7 +13,7 @@ const only = arg('only', '').split(',').filter(Boolean), sec = +arg('sec', 40), 
 const CHOICE = ['gp', 'hyper', 'indy'], NONE = ['kart', 'derby', 'mower', 'monster'], ONEWAY = ['sprint', 'midget'], US = ['stock', 'truck', 'retro', 'late', 'legends', 'smod', 'dirt', 'sprint', 'midget', 'indy'];
 const NOSEC = ['late', 'legends', 'smod', 'dirt', 'sprint', 'midget', 'mower', 'monster', 'derby', 'drift'];
 const CONTROL = ['yellow', 'green', 'lastLap', 'wreck', 'blue', 'warn', 'penalty', 'penSG', 'penSec', 'penFin'];
-const BAD = { gp: /Endurance|E-Prix|\d{3}$|Kart|Sprint|Classic/, fe: /Grand Prix|Endurance|\d{3}$|Classic/, freg: /Endurance|E-Prix|\d{3}$/, gt: /Grand Prix|Endurance|\d{3}$/, endu: /Grand Prix|\bGP\b|\d{3}$/, hyper: /Grand Prix|\bGP\b|\d{3}$/, drift: /Grand Prix|\bGP\b|Endurance|\d{3}$/, us: /Grand Prix|\bGP\b|Endurance|E-Prix/ };
+const BAD = { gp: /Endurance|E-Prix|\d{3}$|Kart|Sprint|Classic/, fe: /Grand Prix|Endurance|\d{3}$|Classic/, freg: /Endurance|E-Prix|\d{3}$/, gt: /Grand Prix|Endurance|\d{3}$/, endu: /Grand Prix|\bGP\b|\d{3}$/, hyper: /Grand Prix|\bGP\b|\d{3}$/, drift: /Grand Prix|\bGP\b|Endurance|\d{3}$/, tour: /Grand Prix|\bGP\b|Endurance|E-Prix|\d{3}$/, heavy: /Grand Prix|\bGP\b|Endurance|E-Prix|\d{3}$/, us: /Grand Prix|\bGP\b|Endurance|E-Prix/ };
 let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'OK     ' : 'ÉCHEC  ') + t); };
 (async () => {
   const br = await L.browser(), storage = { 'ovalia.save.v3': JSON.stringify({ v: 3, meta: { tuto: 1 }, opt: { quality: 1, qv: 3, radio: 1, chat: 2, msgs: 1, chrono: 1 } }) };

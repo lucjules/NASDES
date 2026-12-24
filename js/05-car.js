@@ -39,18 +39,18 @@ const yDrop = (y, hh, top, bot) => (bot || 0) + (top - (bot || 0)) * clamp((y + 
 /* emplacement du moteur (repère de la voiture : x vers la gauche, y vers le haut, z vers l'avant) : la fumée et le feu en sortent.
    Moteur avant par défaut ; arrière ou central pour les monoplaces et les prototypes ; à droite du pilote sur un kart */
 const ENGINE_AT = { kart: [-0.37, 0.38, -0.35], mower: [0, 0.75, 0.55], f1: [0, 0.85, -1.3], fr: [0, 0.8, -1.05], indy: [0, 0.85, -1.3], fe: [0, 0.6, -1.1], hyper: [0, 0.95, -1.3], proto: [0, 0.95, -1.3],
-  monster: [0, 2.2, 1.3], sprint: [0, 1.05, 1.3], midget: [0, 0.95, 0.95], legends: [0, 0.95, 1.1], smod: [-0.3, 0.87, 1.4], truck: [0, 1.3, 1.9] };
+  monster: [0, 2.2, 1.3], sprint: [0, 1.05, 1.3], midget: [0, 0.95, 0.95], legends: [0, 0.95, 1.1], smod: [-0.3, 0.87, 1.4], truck: [0, 1.3, 1.9], heavy: [0, 1.2, 0.4] };
 const engineAt = (car) => (Modeles.get(car.kind, car.mdl) || {}).eng || ENGINE_AT[car.kind] || [0, 0.9, 1.7];          // un modèle peut avoir son moteur ailleurs (05s-modeles.js)
 let HEAD_LOG = null;          // position du casque du pilote, notée à la construction de la carrosserie (vue cockpit)
 /* longueur, largeur (m) de la boîte de collision, masse minimale (kg). Refonte R14 : boîtes aux dimensions des fiches REAL (05m-reel.js) ;
    avant, la berline d'époque, la monoplace d'ovale, la voiture de drift et celle du derby prenaient la boîte par défaut (4,80 × 1,96 m) */
 const VEH_DIM = { kart: [1.85, 1.4, 150], mower: [2.05, 1.25, 220], midget: [3.05, 1.65, 420], legends: [3.5, 1.95, 550], smod: [4.0, 2.1, 650], rx: [4.2, 1.9, 1000], mod: [4.3, 2.2, 900], sprint: [4.3, 1.96, 600], monster: [5.2, 3.6, 2000],
-  vintage: [5.4, 2.0, 700], indy: [5.2, 1.97, 700], drift: [4.5, 1.95, 700], derby: [5.5, 2.0, 700] };
+  vintage: [5.4, 2.0, 700], indy: [5.2, 1.97, 700], drift: [4.5, 1.95, 700], derby: [5.5, 2.0, 700], tour: [4.65, 1.95, 900], heavy: [5.7, 2.5, 4500] };
 /* marche arrière la plus rapide (m/s) : avant, 43 km/h pour tous ; un kart n'en a pas en vrai (le pilote pousse) : on garde un petit recul */
-const VEH_REV = { kart: 2.5, mower: 2.5, midget: 4, sprint: 4, smod: 4, monster: 5 };
+const VEH_REV = { kart: 2.5, mower: 2.5, midget: 4, sprint: 4, smod: 4, monster: 5, heavy: 4 };
 /* empattement (m) : un kart braque bien plus court qu'une voiture */
 const VEH_WB = { kart: 1.05, mower: 1.3, midget: 1.9, legends: 1.85, sprint: 2.2,          // R14 : midget 76 pouces au plus, legends 73 pouces (avant 2,1 et 2,2 m)
-  smod: 2.6, rx: 2.55, mod: 2.7, monster: 3.2 };
+  smod: 2.6, rx: 2.55, mod: 2.7, monster: 3.2, tour: 2.7, heavy: 3.6 };
 function setVehDim(car, kind) { const d = VEH_DIM[kind]; car.hl = (d ? d[0] : CFG.car.length) / 2; car.hw = (d ? d[1] : CFG.car.width) / 2; car.minMass = d ? d[2] : 700; car.revMax = VEH_REV[kind] || 7; car.wb = VEH_WB[kind] || CFG.car.wheelbase; }
 const carInertia = (car) => car.mass * ((car.hl || CFG.car.length / 2) ** 2 + (car.hw || CFG.car.width / 2) ** 2) / 3;      // rectangle plein : m·(L² + l²)/12
 
@@ -60,7 +60,7 @@ const brakeMat = new THREE.MeshBasicMaterial({ color: 0xff3a30 }), brakeGeo = ((
    null : pas de feux stop (kart, monoplaces, sprint, tondeuse…). Avant, tous les véhicules avaient ceux de la voiture de série, à 2,45 m derrière le centre. */
 const BRAKE_POS = { stock: [0.6, 0.62, -2.445, 0.46, 0.14], truck: [0.62, 1.05, -2.795, 0.4, 0.12], vintage: [0.62, 0.66, -2.545, 0.36, 0.12], hyper: [0.45, 0.5, -2.475, 0.8, 0.06],
   late: [0.6, 0.6, -2.295, 0.36, 0.1], gt: [0.5, 0.5, -2.335, 0.6, 0.07], proto: [0.45, 0.62, -2.435, 0.7, 0.06], rx: [0.62, 0.86, -2.055, 0.3, 0.12], legends: [0.4, 0.7, -1.715, 0.12, 0.1],
-  drift: [0.6, 0.66, -2.235, 0.42, 0.1], monster: [0.8, 2.3, -2.355, 0.4, 0.14] };
+  drift: [0.6, 0.66, -2.235, 0.42, 0.1], monster: [0.8, 2.3, -2.355, 0.4, 0.14], tour: [0.66, 0.8, -2.325, 0.4, 0.1], heavy: [0.92, 0.86, -2.855, 0.36, 0.16] };
 const _brakeG = {};
 function brakeGeoFor(kind, mdl) {
   const k = Modeles.key(kind, mdl); if (k === 'stock') return brakeGeo; if (k in _brakeG) return _brakeG[k];

@@ -95,13 +95,13 @@ const Pieces = (() => {
 function pieceName(car, k) {
   const ow = OPEN_WHEEL.has(car.kind), kd = car.kind;
   if (k === 'fw') return kd === 'kart' || kd === 'mower' ? 'Carénage avant' : ow && kd !== 'sprint' && kd !== 'midget' && kd !== 'mod' ? 'Aileron avant' : 'Avant';
-  if (k === 'rw') return kd === 'sprint' || kd === 'mod' ? 'Aileron de toit' : ow && kd !== 'midget' && kd !== 'kart' && kd !== 'mower' ? 'Aileron arrière' : ['gt', 'hyper', 'proto', 'drift', 'monster', 'truck'].includes(kd) ? 'Aileron arrière' : 'Arrière';
+  if (k === 'rw') return kd === 'sprint' || kd === 'mod' ? 'Aileron de toit' : kd === 'heavy' ? 'Déflecteur' : ow && kd !== 'midget' && kd !== 'kart' && kd !== 'mower' ? 'Aileron arrière' : ['gt', 'hyper', 'proto', 'drift', 'monster', 'truck', 'tour'].includes(kd) ? 'Aileron arrière' : 'Arrière';
   return { eng: 'Moteur', cool: 'Refroidissement', gbx: 'Boîte de vitesses', floor: 'Fond plat', sideL: ow ? 'Ponton gauche' : 'Flanc gauche', sideR: ow ? 'Ponton droit' : 'Flanc droit',
     sFL: 'Suspension avant gauche', sFR: 'Suspension avant droite', sRL: 'Suspension arrière gauche', sRR: 'Suspension arrière droite' }[k] || k;
 }
 
 Object.assign(I18N.en, {
-  'Carénage avant': 'Front fairing', 'Aileron avant': 'Front wing', 'Avant': 'Front', 'Aileron de toit': 'Top wing', 'Aileron arrière': 'Rear wing',
+  'Carénage avant': 'Front fairing', 'Aileron avant': 'Front wing', 'Avant': 'Front', 'Aileron de toit': 'Top wing', 'Déflecteur': 'Roof deflector', 'Aileron arrière': 'Rear wing',
   'Moteur': 'Engine', 'Refroidissement': 'Cooling', 'Boîte de vitesses': 'Gearbox', 'Ponton gauche': 'Left sidepod', 'Ponton droit': 'Right sidepod',
   'Flanc gauche': 'Left side', 'Flanc droit': 'Right side', 'Suspension avant gauche': 'Front-left suspension', 'Suspension avant droite': 'Front-right suspension',
   'Suspension arrière gauche': 'Rear-left suspension', 'Suspension arrière droite': 'Rear-right suspension',

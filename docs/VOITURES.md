@@ -36,6 +36,12 @@ Constructeurs et noms inventés, partagés entre les catégories : Morvane, Vald
 | Derby | Ironwood Familiale | long break cabossé | V8 |
 | Camions monstres | Redstone Goliath (d'origine) | pick-up | V8 |
 | Camions monstres | Ironwood Mammouth | fourgon | V8 |
+| Voitures de tourisme | Morvane Bourrasque | berline à malle, grand aileron | quatre cylindres turbo |
+| Voitures de tourisme | Valdoro Lesto | compacte à hayon, aileron au bout du toit | quatre cylindres turbo, plus aigu |
+| Voitures de tourisme | Kitano Hayai | nez bas, toit fuyant, bandeau de feux | quatre cylindres turbo, plus grave |
+| Poids lourds | Rheinau Kolossal | cabine avancée, haute et carrée | six cylindres diesel |
+| Poids lourds | Redstone Convoy | long nez, chromes, deux grandes cheminées | six cylindres diesel |
+| Poids lourds | Morvane Cyclope | cabine ronde, pare-brise géant | six cylindres diesel |
 
 Les séries à voiture unique (Formule régionale, Formule électrique, karting…) gardent une seule voiture, comme en vrai. Dans les séries américaines, tous les modèles d'une catégorie ont le même V8, donc le même son : c'est ainsi en vrai.
 
@@ -52,7 +58,7 @@ Stock-cars et camions sont dessinés un peu plus longs, puis raccourcis à leur 
 
 ## Ajouter un modèle
 
-1. Une ligne dans `MODELES` : nom, description, puis si besoin moteur (`eng`), phares (`lamp`) et feux stop (`brake`), en mètres depuis le centre.
+1. Une ligne dans `MODELES` : nom, description, puis si besoin moteur (`eng`), phares (`lamp`), feux stop (`brake`), cheminées (`stack`) et place de la vue Capot (`hood` : hauteur, avant), en mètres depuis le centre.
 2. Un dessin dans `DRAW` (par exemple `gt4`). Les roues restent où elles sont sur la voiture d'origine.
 3. Un moteur du même nom dans `js/14c-moteurs.js` si le son change.
 4. La traduction de la description dans `js/00c-lang-en-2027.js`.

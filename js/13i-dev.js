@@ -28,6 +28,7 @@ const DEV_PROF = {
   kart: { lab: 'Atelier', depts: ['engine', 'chassis'], slots: 1, fab: 0, risk: 0, fac: 2, regs: null, k: { chassis: 1.1 }, chGrip: 0.05, rv: 0.5, desc: 'Un atelier tout simple : une pièce à la fois, montée tout de suite.' },
   dirt: { lab: 'Atelier', depts: ['engine', 'chassis', 'rel'], slots: 1, fab: 1, risk: 0.08, fac: 3, regs: null, k: { chassis: 1.1 }, chGrip: 0.05, rv: 0.6, desc: 'Moteur et châssis d\'abord : sur la terre, la voiture doit glisser sans casser.' },
   drift: { lab: 'Atelier', depts: ['engine', 'chassis'], slots: 1, fab: 0, risk: 0.05, fac: 2, regs: null, k: {}, chGrip: 0.06, rv: 0.5, desc: 'Puissance et angle : un projet à la fois.' },
+  heavy: { lab: 'Atelier', depts: ['engine', 'chassis', 'rel'], slots: 1, fab: 1, risk: 0.1, fac: 3, regs: null, k: { engine: 1.1 }, chGrip: 0.05, rv: 0.7, desc: 'Cinq tonnes à relancer et à arrêter : du couple, des freins bien refroidis, et un moteur qui tient.' },
   oval: { lab: 'Atelier course', depts: ['chassis', 'engine', 'aero', 'rel'], slots: 2, fab: 1, risk: 0.12, fac: 4, regs: 'oval', k: { chassis: 1.25, aero: 0.8 }, chGrip: 0.05, rv: 0.8, desc: 'Comme en NASCAR : le châssis fait la différence, le moteur suit, l\'aéro est encadrée par les « packages » de la fédération.' },
   formula: { lab: 'Bureau d\'études', depts: ['aero', 'engine', 'chassis'], slots: 2, fab: 1, risk: 0.16, fac: 4, regs: 'formula', k: { aero: 1.1 }, chGrip: 0.02, rv: 1, desc: 'Trois départements, deux projets en même temps : l\'aéro compte beaucoup.' },
   f1: { lab: 'Usine', depts: ['aero', 'chassis', 'engine', 'rel'], slots: 3, fab: 1, risk: 0.2, fac: 5, regs: 'f1', k: { aero: 1.25 }, chGrip: 0.02, rv: 1.3, desc: 'L\'usine complète : quatre départements, trois projets, des pièces longues à fabriquer et parfois décevantes en piste. Un nouveau règlement chaque saison.' },
@@ -42,6 +43,9 @@ const DEV_PARTS = {
     rel: ['Filtre à air', 'Radiateur', 'Transmission', 'Roulements', 'Durites', 'Câblage', 'Pompe à huile', 'Moteur endurance'] },
   drift: { engine: ['Turbo', 'Échappement', 'Cartographie', 'Embrayage', 'Admission', 'Refroidissement', 'Différentiel', 'Moteur gonflé'],
     chassis: ['Angle de braquage', 'Amortisseurs', 'Frein à main', 'Carrossage', 'Barre antiroulis', 'Allègement', 'Pneus arrière', 'Châssis neuf'] },
+  heavy: { engine: ['Injection', 'Turbo', 'Cartographie', 'Échangeur d\'air', 'Échappement', 'Admission', 'Culasse', 'Moteur gonflé'],
+    chassis: ['Freins refroidis à l\'eau', 'Amortisseurs', 'Barre antiroulis', 'Répartition des masses', 'Pont bloqué', 'Direction', 'Allègement', 'Châssis neuf'],
+    rel: ['Radiateur', 'Pompe à eau', 'Embrayage renforcé', 'Transmission', 'Durites', 'Pompe à huile', 'Roulements', 'Moteur endurance'] },
   oval: { chassis: ['Châssis de short track', 'Amortisseurs', 'Barre antiroulis', 'Ressorts de piste', 'Géométrie asymétrique', 'Freins de short track', 'Allègement', 'Châssis de superspeedway'],
     engine: ['Culasse', 'Arbre à cames', 'Admission', 'Échappement', 'Allumage', 'Refroidissement', 'Lubrification', 'Moteur de qualification'],
     aero: ['Becquet', 'Carrosserie lissée', 'Bas de caisse', 'Nez profilé', 'Rétroviseurs profilés', 'Lunette arrière', 'Jupes', 'Package de superspeedway'],
@@ -90,7 +94,7 @@ const Dev = (() => {
   const C = CFG.career;
   const profId = (cat) => {
     if (!cat || cat === 'derby' || cat === 'mower' || cat === 'monster') return null;
-    if (cat === 'kart') return 'kart'; if (cat === 'gp') return 'f1'; if (cat === 'drift') return 'drift';
+    if (cat === 'kart') return 'kart'; if (cat === 'gp') return 'f1'; if (cat === 'drift' || cat === 'heavy') return cat;
     if (cat === 'indy' || cat === 'fe' || cat === 'freg') return 'formula';
     const f = typeof famOf === 'function' ? famOf(cat) : 'oval';
     return f === 'dirt' ? 'dirt' : f === 'road' ? 'road' : 'oval';

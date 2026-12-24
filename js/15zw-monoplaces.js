@@ -36,7 +36,7 @@ Object.assign(VEH_WB, { f1: 3.6, fe: 2.97, fr: 2.75 });
 /* (pénalités en secondes : depuis l'audit 8, lot E, le même barème pour toutes les catégories, dans Rules.penalize de 15c-rules.js ;
    les surcouches de Rules.penalize, Game.serviceTime et Game.progress qui étaient ici sont retirées) */
 /* monoplaces, kart, rallycross, tondeuses et camions monstres : parc fermé entre les qualifications et la course */
-const PARC_FERME = new Set(['gp', 'freg', 'fe', 'kart', 'rx', 'mower', 'monster']);
+const PARC_FERME = new Set(['gp', 'freg', 'fe', 'kart', 'rx', 'mower', 'monster', 'tour', 'heavy']);
 {
   /* parc fermé : les qualifications et la course se suivent sans passage au garage ; on le dit, et seul l'appui se
      règle encore aux arrêts (comme l'aileron avant) */

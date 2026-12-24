@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/* Banc des fiches de vérification (refonte R14) : pour chacune des 22 disciplines, ce que fait le jeu en course, comparé à une
+/* Banc des fiches de vérification (refonte R14) : pour chacune des 24 disciplines, ce que fait le jeu en course, comparé à une
    RÉFÉRENCE écrite ici d'après les règlements publics (le banc ne lit pas la référence dans le jeu).
    Points vérifiés :
    - règlement : départ, neutralisations (selon le type de circuit), pénalités, arrêts (voie des stands, ravitaillement), règles propres
@@ -58,6 +58,10 @@ const REF = {
     src: 'Hypercars du championnat du monde d\'endurance : départ lancé (feux verts au bout du tour de formation) ; jaunes, FCY, voiture de sécurité ; passage par les stands ; ravitaillement ; relais de pilotes ; hybride.' }),
   kart: { start: 'standing', ok: { start: { single: 'le jeu suit le départ lancé deux par deux des catégories à prise directe ; la catégorie à boîte de la fiche REAL part arrêtée' } }, neut: 'local', pen: 'sec', refuel: 0, aids: [], no: ['drs', 'stages'], cel: 'podium', radio: 'none', wk: 'fp q:sess heats prefinal race', okWk: { 'fp q:ko heats prefinal race': 'élimination Q1 · Q2 · Q3 télévisée au lieu d\'une séance chronométrée par groupes : l\'apprentissage du format commence au karting' },
     src: 'Karting (catégorie à boîte KZ) : départ arrêté aux feux ; drapeaux locaux, drapeau rouge ; pénalités en secondes (pas de voie des stands) ; pas d\'arrêt ; radio interdite ; manches, préfinale, finale ; podium.' },
+  tour: Object.assign({}, FIA_ROAD, { refuel: 0, aids: [], no: ['drs', 'hybrid', 'stages'], wk: 'fp q:ko sprint race',
+    src: 'Voitures de tourisme (2 litres turbo, règlement mondial) : départ arrêté aux feux ; deux courses par week-end, une grille sur les deux avec les dix premiers inversés ; qualifications à élimination ; pas d\'arrêt ni de ravitaillement ; barème 25-20-16-13-11-10… ; podium.' }),
+  heavy: Object.assign({}, FIA_ROAD, { start: 'rolling', refuel: 0, aids: [], no: ['drs', 'hybrid', 'stages'], wk: 'fp q:ko sprint race',
+    src: 'Championnat d\'Europe de courses de camions (règlement sportif 2025) : départ lancé ; qualifications en trois parties ; points 20-15-12-10-8-6-4-3-2-1, puis 10 à 1 dans la course dont les huit premiers partent à l\'envers ; vitesse limitée à 160 km/h, 5 300 kg au moins ; ni arrêt ni ravitaillement ; podium.' }),
   mower: { start: 'flag', neut: 'local', pen: 'sec', refuel: 0, aids: [], cel: 'hay', radio: 'none', wk: 'fp heats race', src: 'Tondeuses de course : départ au drapeau, drapeaux locaux, pas d\'arrêt ni de radio ; manches et finale.' },
   derby: { start: 'flag', neut: 'local', pen: 'none', refuel: 0, aids: ['survive'], cel: 'wreck', radio: 'none', hud: ['lapNo'], wk: 'survival race', src: 'Derby de démolition : départ au signal, dernier véhicule en état de rouler gagnant, pas de pénalité de course ni de radio.' },
   monster: { start: 'flag', ok: { start: { flag: 'les courses en duel partent aux feux de type « sapin » ; le jeu garde le drapeau' } }, neut: 'local', pen: 'sec', refuel: 0, aids: [], cel: 'crush', radio: 'none', wk: 'fp heats race freestyle',
@@ -138,7 +142,7 @@ const AID_TXT = { drs: 'aileron mobile', twoComp: 'deux gommes', hybrid: 'hybrid
   let todo = 0, assumed = 0, okN = 0; const md = [];
   const V = (st) => { if (st === 'ok') { okN++; return 'conforme'; } if (st === 'assumed') { assumed++; return 'écart assumé'; } todo++; return '**À CORRIGER**'; };
   const pct = (g, r) => (r ? (g / r - 1) * 100 : 0);
-  md.push('# Fiches de vérification des 22 disciplines', '', 'Sortie de `tools/harness/fiches.js` (refonte R14). Chaque fiche compare ce que fait le jeu en course rapide (8 s après le départ, pilote automatique) à la référence écrite dans le banc, tirée des règlements publics. Performances : mode Réaliste, réservoir à moitié plein, tolérance ±' + TOL + ' %.', '');
+  md.push('# Fiches de vérification des 24 disciplines', '', 'Sortie de `tools/harness/fiches.js` (refonte R14). Chaque fiche compare ce que fait le jeu en course rapide (8 s après le départ, pilote automatique) à la référence écrite dans le banc, tirée des règlements publics. Performances : mode Réaliste, réservoir à moitié plein, tolérance ±' + TOL + ' %.', '');
   for (const { d, runs, perf } of all) {
     const R = REF[d], r = runs[0], rows = [];
     if (!R) { md.push('## ' + d, '', 'Pas de référence dans le banc.', ''); todo++; continue; }

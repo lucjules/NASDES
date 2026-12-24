@@ -42,7 +42,8 @@ const CONCEPT_KD = {
   sprint: { v: 1.1, hs: 0.76, ls: 0.55, tr: 1.35, std: 0.231 }, indy: { v: 0.57, hs: 0.83, ls: 1.46, tr: 1.22, std: 0.162 }, gt: { v: 0.87, hs: 0.94, ls: 0.8, tr: 0.88, std: 0.233 },
   gp: { v: 0.81, hs: 0.42, ls: 1.13, tr: 0.82, std: 0.228 }, proto: { v: 0.79, hs: 0.77, ls: 0.96, tr: 0.94, std: 0.232 }, kart: { v: 0.52, hs: 1.5, ls: 0.87, tr: 1.65, std: 0.234 },
   rx: { v: 1.55, hs: 0.72, ls: 0.47, tr: 0.89, std: 0.231 }, fe: { v: 0.97, hs: 0.98, ls: 0.71, tr: 0.84, std: 0.224 }, midget: { v: 0.85, hs: 0.87, ls: 0.51, tr: 1.74, std: 0.23 },
-  legends: { v: 0.49, hs: 1.44, ls: 0.82, tr: 2.5, std: 0.22 }, smod: { v: 0.87, hs: 0.51, ls: 1.28, tr: 1.82, std: 0.217 }, freg: { v: 0.66, hs: 1.04, ls: 0.94, tr: 0.96, std: 0.238 }
+  legends: { v: 0.49, hs: 1.44, ls: 0.82, tr: 2.5, std: 0.22 }, smod: { v: 0.87, hs: 0.51, ls: 1.28, tr: 1.82, std: 0.217 }, freg: { v: 0.66, hs: 1.04, ls: 0.94, tr: 0.96, std: 0.238 },
+  tour: { v: 0.77, hs: 1.03, ls: 0.66, tr: 0.9, std: 0.232 }, heavy: { v: 0.41, hs: 2.25, ls: 1.35, tr: 2.23, std: 0.217 }
 };
 /* catégories sans concept : leur intérêt est ailleurs (démolition, glisse, engins de foire) */
 const CONCEPT_OFF = new Set(['derby', 'drift', 'mower', 'monster']);

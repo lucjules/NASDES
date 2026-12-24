@@ -24,6 +24,8 @@ const Weekend = (() => {
     indy: [50, 40, 35, 32, 30, 28, 26, 24, 22, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5],
     kart: [25, 20, 16, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
     dirt: [60, 56, 52, 49, 46, 43, 40, 38, 36, 34, 32, 30, 28, 26, 24, 22, 20, 18, 16, 14, 12, 10],
+    tour: [25, 20, 16, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+    heavy: [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
     rx: [30, 24, 20, 16, 13, 10, 8, 6, 4, 2],
     drift: [100, 88, 76, 76, 64, 64, 64, 64, 48, 48, 48, 48, 48, 48, 48, 48],
     derby: [30, 25, 21, 18, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
@@ -39,6 +41,8 @@ const Weekend = (() => {
     gp: { pts: 'gp', dnf: 0, parc: true, twoComp: true, gridPen: true, ses: [fp(3), q('ko'), RACE],
       sprint: { every: 4, at: 2, ses: [fp(1), q('ko', { tag: 'sq' }), run('sprint', { pts: 'sprint8', dist: 0.33 }), q('ko'), RACE] } },
     freg: { pts: 'gp', dnf: 0, parc: true, ses: [fp(1), q('ko'), run('sprint', { pts: 'freg', dist: 0.6, rev: 10 }), RACE] },
+    tour: { pts: 'tour', dnf: 0, parc: true, ses: [fp(1), q('ko'), run('sprint', { pts: 'tour', dist: 0.7, rev: 10 }), RACE] },          // deux courses, la première avec les dix premiers à l'envers
+    heavy: { pts: 'heavy', dnf: 0, parc: true, ses: [fp(1), q('ko'), run('sprint', { pts: 'stage', dist: 0.7, rev: 8 }), RACE] },          // points du sprint : 10, 9, 8… et huit premiers à l'envers
     fe: { pts: 'gp', dnf: 0, parc: true, ses: [fp(2), q('ko'), RACE] },
     gt: { pts: 'gp', dnf: 0, ses: [fp(2), q('hp'), RACE], sprint: { every: 4, at: 2, ses: [fp(1), q('hp'), run('sprint', { pts: 'gp', dist: 0.5 }), RACE] } },
     proto: { pts: 'gp', dnf: 0, endu: true, ses: [fp(2), q('hp'), RACE] },

@@ -36,6 +36,8 @@ const REAL = {
   legends: { v: 200, acc: [100, 5.0], brk: [100, 38], g: 1.1, m: 590, ch: 125, L: 3.2, l: 1.55, surf: 'asphalt', ref: 'Legends car (moteur de moto 1 250 cm³, carrosserie des années 1930 à 5/8)' },
   smod: { v: 270, acc: [100, 2.4], brk: [100, 28], g: 1.6, m: 840, ch: 850, L: 4.0, l: 2.1, surf: 'asphalt', ref: 'supermodified à moteur décalé et grand aileron' },
   drift: { v: 250, acc: [100, 3.0], brk: [100, 32], g: 1.2, m: 1350, ch: 900, L: 4.5, l: 1.95, surf: 'asphalt', ref: 'voiture de drift de compétition (propulsion, pneus de route)' },
+  tour: { v: 250, acc: [100, 4.9], brk: [100, 33], g: 1.4, m: 1265, ch: 350, L: 4.65, l: 1.95, surf: 'asphalt', ref: 'voiture de tourisme de course (traction, 2 litres turbo, slicks)' },
+  heavy: { v: 160, acc: [100, 5.5], brk: [100, 46], g: 1.0, m: 5300, ch: 1200, L: 5.7, l: 2.5, surf: 'asphalt', ref: 'tracteur de course (six cylindres diesel de 13 litres, bridé à 160 km/h, freins refroidis à l\'eau)' },
   derby: { v: 140, acc: [100, 11], brk: [100, 55], g: 0.75, m: 2000, ch: 200, L: 5.5, l: 2.0, surf: 'asphalt', ref: 'grosse berline américaine des années 1970 préparée pour le derby' },
   mower: { v: 80, acc: [50, 4], brk: [50, 15], g: 0.6, m: 230, ch: 20, L: 2.05, l: 1.25, surf: 'dirt', ref: 'tondeuse de course (classe ouverte), pilote compris' },
   monster: { v: 110, acc: [80, 4.5], brk: [80, 40], g: 0.7, m: 5400, ch: 1500, L: 5.2, l: 3.7, surf: 'dirt', ref: 'camion monstre (pneus de 1,7 m, suspension à 76 cm de course)' }

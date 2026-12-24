@@ -281,6 +281,15 @@ const CarFx = (() => {
       FX.smoke(q[0], c.y + 0.15, q[1], c.vx * b + cs * o, 1.4 + rnd() * (1.4 + 3.4 * v), c.vz * b - sn * o, 0.035 + rnd() * 0.05, 0.8, 0.86, 0.91, 0.96, 0.6, K.GRIT);
     }
   }
+  /* poids lourds : fumée noire aux cheminées quand le diesel est chargé, vapeur des freins refroidis à l'eau */
+  function diesel(c, dt, spd, dc) {
+    if (dc > 90) return;
+    const sn = Math.sin(c.th), cs = Math.cos(c.th), dn = FX.dens * (dc > 40 ? 0.6 : 1), S = (Modeles.get(c.kind, c.mdl) || {}).stack || [1.08, 2.7, 0.12], load = c.thr > 0.6 && !c.out ? clamp(1.15 - spd / 38, 0.12, 1) * (c.shiftT > 0 ? 1.6 : 1) : 0;
+    let n = load ? flow(c, '_fxN', 26 * load * dt * dn) : 0;
+    for (let i = 0; i < n; i++) { const q = at(c, (rnd() < 0.5 ? 1 : -1) * S[0], S[2], sn, cs), g = 0.03 + rnd() * 0.05; FX.smoke(q[0], c.y + S[1] + 0.1, q[1], c.vx * 0.75 + (rnd() - 0.5) * 0.8, 2.2 + rnd() * 1.6, c.vz * 0.75 + (rnd() - 0.5) * 0.8, 0.3 + 0.3 * load, 0.7 + rnd() * 0.7, g, g, g, 0.3 + 0.34 * load); }
+    if (!(c.brk > 0.4 && spd > 9)) return; const W = axles(c); n = flow(c, '_fxV', 30 * dt * dn);
+    for (let i = 0; i < n; i++) { const f = rnd() < 0.65, q = at(c, (rnd() < 0.5 ? 1 : -1) * (f ? W.fx : W.rx) * 1.1, f ? W.fz : W.rz, sn, cs); FX.smoke(q[0], c.y + 0.5, q[1], c.vx * 0.7 + (rnd() - 0.5) * 1.6, 0.9 + rnd(), c.vz * 0.7 + (rnd() - 0.5) * 1.6, 0.45 + rnd() * 0.25, 0.7 + rnd() * 0.6, 0.93, 0.95, 0.97, 0.3, K.MIST); }
+  }
   /* une voiture, une image */
   function step(G, c, dt, dc, wet) {
     if (dc > 130 || !Track.def) return;
@@ -296,6 +305,7 @@ const CarFx = (() => {
       if (c.lockT > 0 && spd > 9) tyre(c, dt * dry, 0.55, dc, true);                                         // refonte R13 : roues avant bloquées (erreur de l'IA, 10-ai.js)
     }
     if (wet > 0.12 && spd > 10) spray(c, dt, wet, spd, dc);
+    if (c.kind === 'heavy') diesel(c, dt, spd, dc);
   }
   /* tonneau : la voiture laboure le sol, des étincelles sur l'asphalte */
   function tumble(c, dt, spd) {
