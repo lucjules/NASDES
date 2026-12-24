@@ -22,35 +22,37 @@ const shot = async (page, name) => { if (!SHOTS) return; await page.evaluate(() 
       CarLOD.lv = lv; let ref = null;
       MODELES[kind].forEach((m, i) => {
         const c = new Car({ num: 38, color: 0xd62839, accent: 0xf2f4f7 }); rebuildCar(c, kind, { mdl: i, pat: 'stripe' });
-        const s = sz(c.geo), o = { id: kind + i + ' détail ' + lv, tri: c.geo.attributes.position.count / 3, x: s.x, y: s.y, z: s.z, w: JSON.stringify(WHEEL_LOG.map((w) => (Array.isArray(w) ? w : Object.values(w)).filter((v) => typeof v === 'number').map((v) => +v.toFixed(2))).sort()), nan: c.geo.attributes.position.array.some((v) => !isFinite(v)), dec: c.decals.geometry.attributes.position.count, dim: JSON.stringify([c.hl, c.hw, c.kind]) };
+        const s = sz(c.geo), o = { lv, id: kind + i + ' détail ' + lv, tri: c.geo.attributes.position.count / 3, x: s.x, y: s.y, z: s.z, w: JSON.stringify(WHEEL_LOG.map((w) => (Array.isArray(w) ? w : Object.values(w)).filter((v) => typeof v === 'number').map((v) => +v.toFixed(2))).sort()), nan: c.geo.attributes.position.array.some((v) => !isFinite(v)), dec: c.decals.geometry.attributes.position.count, dim: JSON.stringify([c.hl, c.hw, c.kind]) };
         if (!i) ref = o; o.ref = ref === o ? null : { tri: ref.tri, x: ref.x, y: ref.y, z: ref.z, w: ref.w, dim: ref.dim }; out.push(o);
         c.geo.dispose(); c.decals.geometry.dispose();
       });
     }
     CarLOD.lv = lv0; return out;
   });
+  const GT = A.filter((o) => /^gt0 /.test(o.id)).map((o) => o.tri);          // les plus légères (camions) peuvent rejoindre le poids d'une GT
   for (const o of A) {
     if (o.nan) fail(o.id + ' : sommet non défini'); if (!o.dec) fail(o.id + ' : pas de numéro'); const r = o.ref; if (!r) continue;
     if (o.w !== r.w) fail(o.id + ' : roues déplacées ' + o.w + ' ≠ ' + r.w); if (o.dim !== r.dim) fail(o.id + ' : taille de choc changée');
     if (Math.abs(o.x - r.x) > 0.25 || Math.abs(o.z - r.z) > 0.45 || Math.abs(o.y - r.y) > 0.45) fail(o.id + ' : taille ' + [o.x, o.y, o.z].map((v) => v.toFixed(2)) + ' pour ' + [r.x, r.y, r.z].map((v) => v.toFixed(2)));
-    if (o.tri > r.tri * 1.25 + 300) fail(o.id + ' : ' + o.tri + ' triangles, l\'origine en a ' + r.tri);
+    const lim = Math.max(r.tri * 1.25 + 300, GT[o.lv] * 1.02); if (o.tri > lim) fail(o.id + ' : ' + o.tri + ' triangles, ' + Math.round(lim) + ' au plus');
   }
   console.log('  ' + A.length + ' carrosseries');
 
   console.log('B. En course');
-  const B = await page.evaluate(() => {
+  const CATS = [['gt', 'gt'], ['hyper', 'hyper'], ['drift', 'drift'], ['rx', 'rx'], ['stock', 'stock'], ['truck', 'truck'], ['retro', 'vintage'], ['late', 'late'], ['derby', 'derby'], ['monster', 'monster']];
+  const B = await page.evaluate((CATS) => {
     const G = NASDES.Game, q = Save.quick.last, out = {}, run = () => { G.setMode('quick'); G.startRace(5); return G.cars.filter((c) => !c.absent).map((c) => [c.tm, c.mdl, c === G.player]); };
     out.san = JSON.stringify(G.root.meta.mdl);
-    for (const [cat, kind] of [['gt', 'gt'], ['hyper', 'hyper'], ['drift', 'drift'], ['rx', 'rx']]) {
+    for (const [cat, kind] of CATS) {
       q.cat = cat; q.track = DISC[CAT[cat].disc].tracks[0]; q.field = 0; q.tm = 0; q.same = 0; const a = run(), by = {}; let two = false;
       for (const [t, m, me] of a) { if (me || t < 0) continue; if (by[t] != null && by[t] !== m) two = true; by[t] = m; }
       q.same = 1; const s = new Set(run().map((x) => x[1])); q.same = 0; q.tm = 2; const e = run(), me = e.find((x) => x[2])[1]; q.tm = 0;
       out[cat] = { n: a.length, kinds: new Set(a.map((x) => x[1])).size, count: MODELES[kind].length, two, same: s.size, team: me === Modeles.ofTeam(kind, 1), own: a.find((x) => x[2])[1] === Modeles.own(G, kind) };
     }
     return out;
-  });
+  }, CATS);
   if (B.san !== '{"gt":2}') fail('sauvegarde : valeurs folles gardées ' + B.san);
-  for (const k of ['gt', 'hyper', 'drift', 'rx']) { const b = B[k]; console.log('  ' + k + ' ' + JSON.stringify(b)); if (b.two || b.same !== 1 || !b.team || !b.own || (k !== 'drift' && b.kinds !== b.count)) fail(k + ' : ' + JSON.stringify(b)); }
+  for (const [k] of CATS) { const b = B[k]; console.log('  ' + k + ' ' + JSON.stringify(b)); if (b.two || b.same !== 1 || !b.team || !b.own || (k !== 'drift' && b.kinds !== b.count)) fail(k + ' : ' + JSON.stringify(b)); }
 
   console.log('C. Le choix');
   await page.evaluate(() => { const G = NASDES.Game, q = Save.quick.last; q.cat = 'gt'; q.track = 'road'; G.race.state = 'menu'; G.showQuick('race'); }); await page.waitForTimeout(600); await shot(page, 'course-rapide');

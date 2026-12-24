@@ -4,7 +4,7 @@ Avant, toute la grille d'une catégorie avait la même carrosserie. Dans les sé
 
 ## Les modèles
 
-Constructeurs et noms inventés, partagés entre les catégories : Morvane, Valdoro, Rheinau, Redstone, Kitano.
+Constructeurs et noms inventés, partagés entre les catégories : Morvane, Valdoro, Rheinau, Redstone, Kitano, Halcyon, Ironwood.
 
 | Catégorie | Modèle | Ce qui le distingue | Moteur |
 |---|---|---|---|
@@ -21,8 +21,25 @@ Constructeurs et noms inventés, partagés entre les catégories : Morvane, Vald
 | Rallycross | Morvane Cigale (d'origine) | compacte haute | turbo |
 | Rallycross | Valdoro Puce | toute petite, toute ronde | turbo |
 | Rallycross | Kitano Yama | berline à malle, prise d'air de capot | turbo |
+| Stock-car | Redstone Grizzly (d'origine) | haute et carrée | V8 |
+| Stock-car | Halcyon Breaker | nez plongeant, toit fuyant | V8 |
+| Stock-car | Ironwood Rapid | grande calandre droite, vraie malle | V8 |
+| Camions | Redstone Hauler (d'origine) | tout en angles | V8 |
+| Camions | Ironwood Timber | double cabine moderne | V8 |
+| Camions | Halcyon Drover | vieux pick-up rond, ailes séparées | V8 |
+| Anciennes | Redstone Sultan (d'origine) | coupé rond | V8 |
+| Anciennes | Halcyon Condor | nez en pointe, aileron géant | V8 |
+| Anciennes | Ironwood Baron | longue berline carrée, phares superposés | V8 |
+| Late models | Redstone Flint (d'origine) | caisse en coin | V8 |
+| Late models | Ironwood Splinter | nez au sol, poupe très haute | V8 |
+| Derby | Redstone Grizzly 78 (d'origine) | berline cabossée | V8 |
+| Derby | Ironwood Familiale | long break cabossé | V8 |
+| Camions monstres | Redstone Goliath (d'origine) | pick-up | V8 |
+| Camions monstres | Ironwood Mammouth | fourgon | V8 |
 
-Les séries à voiture unique (Formule régionale, Formule électrique, karting…) gardent une seule voiture, comme en vrai. Les séries américaines viendront dans un second lot.
+Les séries à voiture unique (Formule régionale, Formule électrique, karting…) gardent une seule voiture, comme en vrai. Dans les séries américaines, tous les modèles d'une catégorie ont le même V8, donc le même son : c'est ainsi en vrai.
+
+Stock-cars et camions sont dessinés un peu plus longs, puis raccourcis à leur taille réelle (`FIT_Z`, `js/15zu-ovales.js`) : `lamp` et `brake` se donnent à la taille finale.
 
 ## Règles
 
