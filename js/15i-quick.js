@@ -39,20 +39,32 @@ const CatchUp = {
 
 /* ---------- contre-la-montre : record par catégorie et circuit, voiture fantôme du meilleur tour ---------- */
 const Ghost = (() => {
-  const DT = 0.12, mats = new Map(); let rec = [], ghost = null, mesh = null, key = '', best = Infinity, lastIdx = -1, rival = null;
+  const DT = 0.12, mats = new Map(); let rec = [], ghost = null, mesh = null, key = '', best = Infinity, lastIdx = -1, rival = null, ref = null;
   const ghostMat = (m) => { if (!m || m.isGhost) return m; if (mats.has(m)) return mats.get(m); const g = m.clone(); g.transparent = true; g.opacity = 0.3; g.depthWrite = false; g.isGhost = true; mats.set(m, g); return g; };
   function begin(G, k) {
     key = k; const r = Save.quick.tt[k], q = Save.quick.last, ks = k.split(':'); best = r ? r.t : Infinity; rec = []; lastIdx = -1;
-    rival = q.ghost === 2 && typeof GhostShare !== 'undefined' ? GhostShare.pick(ks[0], ks[1]) : null;          // fantôme reçu par code (15w-modes3.js)
+    rival = q.ghost === 2 && typeof GhostShare !== 'undefined' ? GhostShare.pick(ks[0], ks[1]) : null;          // fantôme d'un ami (15w-modes3.js, 15zzzg-defi.js)
     ghost = rival ? rival.g : q.ghost && r && r.g && r.g.length >= 12 ? r.g : null;
+    ref = rival ? times(rival.g) : null; last = null;
     if (mesh) G.scene.remove(mesh);
     mesh = G.player.group.clone(true); mesh.traverse((o) => { if (o.isMesh) { o.material = Array.isArray(o.material) ? o.material.map(ghostMat) : ghostMat(o.material); o.castShadow = o.receiveShadow = false; } });
     mesh.visible = false; G.scene.add(mesh);
   }
+  /* le tour de l'ami en [distance depuis la ligne, temps] : l'écart affiché en course se compte contre lui (15g-ui.js) */
+  function times(g) {
+    const o = {}, L = []; let s0 = 0, d = 0;
+    for (let i = 0; i < g.length; i += 6) { Track.project(g[i] / 20, g[i + 2] / 20, o, i ? s0 : null); d += Track.wrapDelta(o.s, s0); s0 = o.s; if (!L.length || d > L[L.length - 1][0]) L.push([d, i / 6 * DT]); }
+    return L.length > 20 ? L : null;
+  }
   const on = (G) => G.special && G.special.id === 'ta' && key;
+  /* un point toutes les 0,12 s pile, calculé entre deux images (avant : la position de l'image suivante, jusqu'à un mètre plus loin : le fantôme avançait par à-coups) */
+  let last = null;
   function sample(G) {
-    const p = G.player, t = G.time - p.lapStart; if (t < rec.length / 6 * DT) return;
-    const g = p.group; rec.push(Math.round(g.position.x * 20), Math.round(g.position.y * 20), Math.round(g.position.z * 20), Math.round(g.rotation.x * 1000), Math.round(g.rotation.y * 1000), Math.round(g.rotation.z * 1000));
+    const p = G.player, g = p.group, now = { t: G.time, v: [g.position.x * 20, g.position.y * 20, g.position.z * 20, g.rotation.x * 1000, g.rotation.y * 1000, g.rotation.z * 1000] }, a = last && last.t < now.t && now.t - last.t < 0.5 ? last : now; last = now;
+    for (let t; (t = p.lapStart + rec.length / 6 * DT) <= now.t;) {
+      const f = now.t > a.t ? clamp((t - a.t) / (now.t - a.t), 0, 1) : 1;
+      for (let k = 0; k < 6; k++) { let d = now.v[k] - a.v[k]; if (k > 2) d -= Math.round(d / 6283.185) * 6283.185; rec.push(Math.round(a.v[k] + d * f)); }
+    }
   }
   function update(G, dt) {
     if (!on(G)) { if (mesh) mesh.visible = false; return; }
@@ -76,7 +88,7 @@ const Ghost = (() => {
     const ks = Object.keys(T2); if (ks.length > 12) delete T2[ks.find((k2) => k2 !== key)];
     G.persist(); return true;
   }
-  return { begin, update, lap, get best() { return best; }, get rival() { return rival; }, hide() { if (mesh) mesh.visible = false; } };
+  return { begin, update, lap, get best() { return best; }, get rival() { return rival; }, ref: (G) => (on(G) ? ref : null), hide() { if (mesh) mesh.visible = false; } };
 })();
 
 /* ---------- configuration ---------- */
@@ -138,10 +150,10 @@ Object.assign(Game, {
           '<div class="qnote">' + (np === 2 ? T('Joueur 1 : ZQSD / WASD ou 1re manette, en haut. Joueur 2 : flèches ou 2e manette, en bas.') : k3) + (Input.state.touch ? '<br>' + (np === 2 ? T('Il faut un clavier ou deux manettes.') : T('Il faut un clavier ou des manettes.')) : '') + '</div>', np === 2 ? T('DÉPART À DEUX') : T('DÉPART À {n}', { n: np }), T('Plus d\'options'));
       } else {
         const key = q.cat + ':' + q.track, rec = Save.quick.tt[key], lapE = lapRef(q.track, q.cat), md = this.root.meta.medals['ta:' + q.track] || 0;
-        L += this.qSection(T('Voiture fantôme'), this.qChips('ghost', [[0, T('Non')], [1, T('Mon record')], [2, T('Reçu par code')]], q.ghost)) +
+        L += this.qSection(T('Voiture fantôme'), this.qChips('ghost', [[0, T('Non')], [1, T('Mon record')], [2, T('Celui d\'un ami')]], q.ghost)) +
           '<div class="qnote">' + T('Seul en piste, 5 tours. Ton meilleur tour devient le record de ce circuit dans cette catégorie, et la voiture fantôme le rejoue.') + '</div>';
         R = this.qSide(q, rec ? T('Record : {t}', { t: fmtTime(rec.t) }) : T('Pas encore de record ici'),
-          '<div class="qmedals">' + [[1, 'Bronze', 1.0], [2, 'Argent', 0.955], [3, 'Or', 0.92]].map(([m, n, k]) => '<span class="qmed' + (md >= m ? ' got m' + m : '') + '"><i></i>' + T(n) + ' · ' + fmtTime(lapE * k) + '</span>').join('') + '</div>', T('DÉPART'), T('Classement et fantôme'));
+          '<div class="qmedals">' + [[1, 'Bronze', 1.0], [2, 'Argent', 0.955], [3, 'Or', 0.92]].map(([m, n, k]) => '<span class="qmed' + (md >= m ? ' got m' + m : '') + '"><i></i>' + T(n) + ' · ' + fmtTime(lapE * k) + '</span>').join('') + '</div>' + this.defiChip(q.cat, q.track), T('DÉPART'), T('Classement et fantôme'));
       }
     }
     $('qkBody').innerHTML = '<div class="qmain">' + L + '</div>' + (QUICK_STAGE.includes(tab) ? this.qPick(q) : '') + '<div class="qside">' + R + '</div>';
