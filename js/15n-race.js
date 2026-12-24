@@ -115,7 +115,7 @@ Object.assign(Game, {
   raceAids(dt) {
     const R = this.race, green = R.state === 'green' && R.flag !== 'yellow' && !R.formation, DC = this._drsC || Drs.cfg(this);
     if (this._drsOn) {          // à chaque image : l'aileron se referme pile à la fin de la zone ou au premier freinage
-      const en = green && (DC.rain || Weather.wet < 0.3);          // audit 8 (lot D) : sur piste mouillée, la direction de course ferme le DRS (réglage « DRS sous la pluie »)
+      const en = green && (DC.rain || Weather.lineWet() < 0.3);          // audit 8 (lot D) : sur piste mouillée, la direction de course ferme le DRS (réglage « DRS sous la pluie »)
       let live0 = null;
       for (const c of this.cars) {
         if (c.gone || c.out || c.absent) { c.drs = false; c.drsIn = false; continue; }
@@ -167,7 +167,7 @@ Object.assign(Game, {
     let txt = 'DRS', cls = '';
     if (this._p2p) { txt = 'P2P ' + Math.ceil(p.p2pLeft || 0); cls = p.p2pT > 0 ? 'on' : green && p.lapNo >= 2 && p.p2pLeft > 0 && !p.pit ? 'ok' : 'off'; }
     else {
-      const en = green && (DC.rain || Weather.wet < 0.3) && p.lapNo >= DC.lap;
+      const en = green && (DC.rain || Weather.lineWet() < 0.3) && p.lapNo >= DC.lap;
       cls = p.drs ? 'on' : !en ? 'off' : p.drsOk ? (DC.mode === 2 && !p.ai ? (p.drsArm ? 'ok' : p.drsIn ? 'ok go' : 'ok') : 'ok') : '';
     }
     if (tag._t !== txt) { tag._t = txt; tag.textContent = txt; }
@@ -192,7 +192,7 @@ Object.assign(Game, {
     if (p.drs) { p.drs = false; p.drsOk = false; p.drsArm = false; return; }          // refermé à la main : jusqu'à la prochaine détection
     if (p.drsOk) { p.drsArm = true; return; }
     if (DC.mode !== 2) return;
-    this.toast(R.flag === 'yellow' ? T('DRS fermé : drapeau jaune') : !DC.rain && Weather.wet >= 0.3 ? T('DRS fermé : piste mouillée') : p.lapNo < DC.lap ? T('DRS fermé jusqu\'au tour {n}', { n: DC.lap })
+    this.toast(R.flag === 'yellow' ? T('DRS fermé : drapeau jaune') : !DC.rain && Weather.lineWet() >= 0.3 ? T('DRS fermé : piste mouillée') : p.lapNo < DC.lap ? T('DRS fermé jusqu\'au tour {n}', { n: DC.lap })
       : T('DRS non autorisé : il faut être à moins de {g} s de la voiture de devant au point de détection', { g: String(DC.gap).replace('.', I18N.lang === 'en' ? '.' : ',') }), 1800);
   },
   /* push-to-pass (audit 8, lot D) : quelques secondes de puissance en plus par course, pour les monoplaces d'ovale ; les adversaires s'en servent
@@ -260,7 +260,7 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
     const R = this.race;
     if (R.state === 'green' || R.state === 'finished') this.raceAids(dt);
     // Grand Prix : règle des deux gommes (sur le sec), vérifiée en entrant dans le dernier tour
-    const D = this.curDisc; if (D && D.twoComp && R.state === 'green' && R.laps >= 6 && Weather.wet < 0.3 && !R.formation) for (const c of this.cars) {
+    const D = this.curDisc; if (D && D.twoComp && R.state === 'green' && R.laps >= 6 && Weather.wet < 0.3 && !(this.maxWet > 0.3) && !R.formation) for (const c of this.cars) {
       if (c.gone || c.out || c._twoChecked || c.lapNo < R.laps) continue; c._twoChecked = true;
       if (c.compsUsed && c.compsUsed.size < 2) Rules.penalize(this, c, 'twoComp', { fin: true });          // audit 8 (lot E) : ce que coûte un arrêt, plus 10 s (avant : un tour entier)
     }
@@ -337,7 +337,7 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
   };
   const ap = G.aiWantsPit; G.aiWantsPit = function (c) {
     const want = ap.call(this, c); if (want) return true; const R = this.race, D = this.curDisc;
-    if (!D || !D.twoComp || !c.ai || c.pit || c.out || c.gone || c.finished || Weather.wet > 0.3 || R.laps < 6) return false;
+    if (!D || !D.twoComp || !c.ai || c.pit || c.out || c.gone || c.finished || Weather.wet > 0.3 || this.maxWet > 0.3 || R.laps < 6) return false;
     return c.compsUsed && c.compsUsed.size < 2 && c.lapNo > R.laps * (0.4 + 0.25 * ((c.idx * 37) % 10) / 10) && c.lapNo < R.laps - 1 && c.lapNo - c.lastPitLap >= 2;
   };
   const sv = G.serviceTime; G.serviceTime = function (c) {

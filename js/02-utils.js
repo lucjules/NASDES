@@ -45,7 +45,7 @@ for (const [c, t] of [[[0.05, 0.05, 0.06], 1], [[0.1, 0.1, 0.12], 1], [[0.07, 0.
    en UNE géométrie => 1 seul appel de dessin pour tout le décor / toute une voiture. */
 class GeoBuilder {
   /* GeoBuilder.zone : zone interdite pour tous les constructeurs pendant la pose du décor (les stands, 04-world.js) */
-  constructor() { this.p = []; this.c = []; this.m = []; this.q = []; this.mt = GeoBuilder.tagMat ? [] : null; }          // R12 : mt, matière de chaque sommet (carrosseries seulement, voir 05n-finition.js)      // q : identifiant de pièce détachable (0 = aucune)   // m : 1 = sommet qui peut se déformer (carrosserie), 0 = rigide (roues, feux)
+  constructor() { this.p = []; this.c = []; this.m = []; this.q = []; this.mt = GeoBuilder.tagMat ? [] : null; this.tk = null; }          // R12 : mt, matière de chaque sommet (carrosseries seulement, voir 05n-finition.js)      // q : identifiant de pièce détachable (0 = aucune)   // m : 1 = sommet qui peut se déformer (carrosserie), 0 = rigide (roues, feux)
   tri(a, b, c, col, hint) {
     const sk = this.skip || GeoBuilder.zone; if (sk && sk((a[0] + b[0] + c[0]) / 3, (a[2] + b[2] + c[2]) / 3)) return;          // zone interdite (stands)
     if (hint) {   // oriente le triangle pour que sa face avant regarde dans la direction `hint`
@@ -54,6 +54,7 @@ class GeoBuilder {
       const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
       if (nx * hint[0] + ny * hint[1] + nz * hint[2] < 0) { const t = b; b = c; c = t; }
     }
+    if (this.tk && a.length > 3) this.tk.set(this.p.length / 9, [a[3], a[4], b[3], b[4], c[3], c[4]]);          // surface de la piste : place dans les coordonnées de la piste (04-world.js)
     this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
     this.c.push(col[0], col[1], col[2], col[0], col[1], col[2], col[0], col[1], col[2]);
     this.m.push(1, 1, 1); this.q.push(0, 0, 0); if (this.mt) { const t = GeoBuilder.matOf(col); this.mt.push(t, t, t); }
@@ -98,6 +99,7 @@ class GeoBuilder {
       const pos = new Float32Array(tris.length * 9), col = new Float32Array(tris.length * 9);
       for (let j = 0; j < tris.length; j++) for (let k = 0; k < 9; k++) { pos[j * 9 + k] = P[tris[j] * 9 + k]; col[j * 9 + k] = lin(C[tris[j] * 9 + k]); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      if (this.tk && this.tk.size) { const A = new Float32Array(tris.length * 6); for (let j = 0; j < tris.length; j++) { const q = this.tk.get(tris[j]); if (q) A.set(q, j * 6); } g.setAttribute('aTk', new THREE.BufferAttribute(A, 2)); }
       g.computeVertexNormals(); g.computeBoundingSphere(); out.push(g);
     }
     return out;

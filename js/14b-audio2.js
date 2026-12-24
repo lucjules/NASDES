@@ -285,7 +285,7 @@ const Chatter = (() => {
     // météo
     if (Weather.rain > 0.12 && !S.rain) { if (radio('rain', null, 2)) { S.rain = true; S.dry = false; cast('rain', null, 0, 2); } }
     if (Weather.wet > 0.65 && !S.rainHard) { if (radio('rainHard', null, 2)) { S.rainHard = true; cast('rainHard', null, 1, 2); } }
-    if (S.rain && !S.dry && Weather.rain < 0.03 && Weather.wet < 0.2) { if (radio('dry', null, 2)) { S.dry = true; S.rain = false; S.rainHard = false; cast('dry', null, 0, 2); } }
+    if (S.rain && !S.dry && Weather.rain < 0.03 && Weather.lineWet() < 0.25) { if (radio('dry', null, 2)) { S.dry = true; S.rain = false; S.rainHard = false; cast('dry', null, 0, 2); } }
     // tour par tour, tête de course
     const ld = leaders(G), L = ld[0];
     if (p.lapNo >= R.laps && !S.lastLap && R.t > 15) { S.lastLap = true; radio('lastLap', null, 3); if (L && ld[1]) cast('lastLap', { a: L.name, b: ld[1].name }, 0, 3); }

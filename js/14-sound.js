@@ -77,7 +77,7 @@ const Sound = (() => {
     if (running && !p.gone) {
       const gr = carPerf(p).grip * (p.surface === 1 ? PH.gripApron : 1), beta = v > 2 ? Math.atan2(Math.abs(p.vl || 0), Math.abs(p.vf || 0) + 0.5) * 57.3 : 0, acc = thr > 0.6 && p.gear <= 1 && v < 13 && v > 0.4 && p.manual !== 2 ? thr * (1 - v / 13) * clamp((p.P.accel || 8) / 9, 0, 1.2) : 0, own = p.pj;
       const s = own ? own.s : 0, dirt = Track.dirt || (Track.dirtAt && Track.dirtAt(s)), kerb = own && p.surface <= 1 && !dirt ? Track.kerbAt(s, own.lat) : false;
-      road.run({ kind: p.kind, v, beta, load: Math.abs(p.aLat || 0) / Math.max(4, gr), side: p.vl || 0, front: Math.abs(p.steer || 0) > 0.7 && beta < 3, brk: v > 5 ? p.brk || 0 : 0, spin: acc, surf: p.surface | 0, dirt, wet: dirt ? 0 : Weather.wet || 0, kerb, flat: !rp && !!p.flat, drs: !rp && !!p.drs, draft: at ? 0 : p.draft || 0, scrape: rp ? 0 : p.scrapeSpd || 0, soft: !!p.scrapeSoft, air: !!p.air, damp: cock });
+      road.run({ kind: p.kind, v, beta, load: Math.abs(p.aLat || 0) / Math.max(4, gr), side: p.vl || 0, front: Math.abs(p.steer || 0) > 0.7 && beta < 3, brk: v > 5 ? p.brk || 0 : 0, spin: acc, surf: p.surface | 0, dirt, wet: dirt || !(Weather.wet > 0) ? 0 : wetAt(p), kerb, flat: !rp && !!p.flat, drs: !rp && !!p.drs, draft: at ? 0 : p.draft || 0, scrape: rp ? 0 : p.scrapeSpd || 0, soft: !!p.scrapeSoft, air: !!p.air, damp: cock });
       if (!rp && !!p.drs !== J.drs) { J.drs = !!p.drs; J.flaps++; Moteurs.flap(ctx, buses.fx, t, J.drs, clamp(v / 45, 0.4, 1)); }
     } else road.quiet();
     /* ---- murs et tunnels : le son revient ---- */
@@ -99,7 +99,7 @@ const Sound = (() => {
     }
     /* celui qui dérape ou bloque ses roues tout près : sa gomme crie aussi */
     let hot = 0, hn = null; if (!Track.dirt) for (const n of N) { const c = n.c, v2 = Math.hypot(c.vx, c.vz), C = CRISSE[c.kind] || CRISSE.stock; if (v2 < 5 || c.surface > 1 || c.air) continue; const b = Math.atan2(Math.abs(c.vl || 0), Math.abs(c.vf || 0) + 0.5) * 57.3, k = clamp((b - C[2] - 2) / (C[3] - C[2]), 0, 1) * clamp(v2 / 14, 0, 1) / (1 + Math.pow(Math.sqrt(n.d2) / (at ? 26 : 12), 1.5)); if (k > hot) { hot = k; hn = n; } }
-    if (hn) { const C = CRISSE[hn.c.kind] || CRISSE.stock, d = Math.max(1, Math.sqrt(hn.d2)); skid.run(hot, C[0] * (0.84 + 0.2 * hot) * dopOf(hn.c, hn.dx, hn.dz, d) * sp, C[1], C[4] * 0.36, 1 - clamp((Weather.wet || 0) * 1.25, 0, 1), panOf(hn.dx, hn.dz, d)); } else skid.quiet();
+    if (hn) { const C = CRISSE[hn.c.kind] || CRISSE.stock, d = Math.max(1, Math.sqrt(hn.d2)); skid.run(hot, C[0] * (0.84 + 0.2 * hot) * dopOf(hn.c, hn.dx, hn.dz, d) * sp, C[1], C[4] * 0.36, 1 - clamp((Weather.wet > 0 ? wetAt(hn.c) : 0) * 1.25, 0, 1), panOf(hn.dx, hn.dz, d)); } else skid.quiet();
   }
   function thud(vn) {                 // choc : souffle de bruit + coup sourd
     if (!live()) return; const t = ctx.currentTime; if (t - lastThud < 0.06) return; lastThud = t;
@@ -175,7 +175,7 @@ const SKILL_PRESETS = [[10, 'Débutant'], [30, 'Amateur'], [50, 'Pro'], [70, 'Ex
 const SETTINGS = [
   { key: 'skill', g: 'race', only: 'quick', type: 'range', label: 'Niveau des adversaires', hint: 'De 0 (débutant) à 100 (légende) : allure, erreurs et gains', opts: SKILL_PRESETS },
   { key: 'phys', g: 'race', only: 'quick', label: 'Mode de conduite', hint: 'Arcade : réglages doux, ni carburant ni température des pneus · Simulation : tout est pris en compte · Réaliste : la simulation avec les performances de la vraie catégorie', opts: ['Arcade', 'Simulation', 'Réaliste'] },
-  { key: 'weather', g: 'race', only: 'quick', label: 'Météo', hint: 'Variable : la pluie peut arriver en cours de course', opts: ['Sec', 'Variable', 'Pluie'] },
+  { key: 'weather', g: 'race', only: 'quick', label: 'Météo', hint: 'Variable : la pluie peut arriver en cours de course. Éclaircie : départ mouillé, puis la piste sèche', opts: ['Sec', 'Variable', 'Pluie', 'Éclaircie'] },
   { key: 'disc', g: 'race', only: 'quick', label: 'Discipline', hint: 'Chaque discipline a sa voiture et ses circuits (un circuit non autorisé est remplacé)', opts: ['Stock-car', 'Camions', 'Modifieds (terre)', 'Anciennes (années 70)', 'Hypercars'] },
   { key: 'track', g: 'race', only: 'quick', label: 'Circuit', hint: 'Forme du circuit de la course rapide (la durée de course reste la même)', opts: ['Short track', 'Ovale moyen', 'Superspeedway', 'Roval', 'Terre battue', 'Tri-ovale', 'Circuit en 8', 'Circuit routier'] },
   { key: 'laps', g: 'race', label: 'Durée de course', hint: 'En minutes, ou en % de la vraie distance (100 % ≈ 1 à 3 h) · course suivante', opts: ['5 min', '7 min', '10 min', '5 %', '10 %', '25 %', '50 %', '100 %'] },

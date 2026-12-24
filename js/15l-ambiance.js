@@ -3,7 +3,7 @@
    9n. AMBIANCE ET RENDU HYPER (OVALIA 2 · lot 6)
    Tous niveaux, selon le coût : heures de la journée (aube, fin d'après-midi dorée), ciel qui évolue pendant une longue course
    (le soleil se couche, les projecteurs s'allument), nuages qui dérivent, piste qui fonce sous la pluie, gouttes sur la caméra,
-   flaques, trajectoire qui sèche en premier.
+   (flaques et trajectoire qui sèche : 15zn-matieres.js et 04d-look.js).
    Hyper : post-traitement (étalonnage, vignettage, flou de vitesse, profondeur de champ), foule en 3D, décor dense, ombres du décor,
    vitres teintées avec pilote casqué, jantes à rayons et disques de frein qui rougissent, salissures qui s'accumulent.
    Hyper Max : relief généré des surfaces, reflets en temps réel (carrosseries, vitres, piste mouillée, flaques), image suréchantillonnée
@@ -79,7 +79,7 @@ const Post = (() => {
     '    if (rz > sz + 0.03 && rz - sz < st * 2.0 + 0.4) { vec3 a = p, b = pn; for (int k = 0; k < 4; k++) { vec3 m = (a + b) * 0.5; if (-m.z > vzAt(scrOf(m))) b = m; else a = m; }\n' +
     '     s = scrOf(b); vec2 e = smoothstep(vec2(0.0), vec2(0.07), s) * (1.0 - smoothstep(vec2(0.93), vec2(1.0), s)); got = e.x * e.y * (1.0 - float(i) / 20.0); break; }\n' +
     '    p = pn; st *= 1.25; }\n' +
-    '   if (got > 0.0) { float fr = 0.3 + 0.7 * pow(1.0 - max(dot(-vd, uUpV), 0.0), 5.0); c = mix(c, texture2D(tColor, s).rgb * 0.85, got * fr * uSSR * smoothstep(0.95, 0.985, up)); } } }\n' +
+    '   if (got > 0.0) { float fr = 0.3 + 0.7 * pow(1.0 - max(dot(-vd, uUpV), 0.0), 5.0); c = mix(c, texture2D(tColor, s).rgb * 0.85, got * fr * uSSR * texture2D(tColor, uv).a * smoothstep(0.95, 0.985, up)); } } }\n' +
     ' if (uRays > 0.0) { c += uRayCol * texture2D(tRays, uv).r * uRays;\n' +
     '  if (uFlare > 0.0) { float vis = clamp(texture2D(tRays, uSun).r * 2.0, 0.0, 1.0) * uFlare; if (vis > 0.002) { vec2 ax = vec2(0.5) - uSun;\n' +
     '   c += (vec3(1.0, 0.62, 0.3) * flare(uv, uSun + ax * 0.6, 0.035) + vec3(0.35, 0.6, 1.0) * flare(uv, uSun + ax * 1.3, 0.075) * 0.55 + vec3(0.55, 1.0, 0.6) * flare(uv, uSun + ax * 1.7, 0.024) * 0.8 + vec3(0.85, 0.5, 0.95) * flare(uv, uSun + ax * 2.1, 0.13) * 0.12) * vis * 0.6; } } }\n';
@@ -251,9 +251,8 @@ const Drops = (() => {
 
 /* ---------- l'ambiance de la course ---------- */
 const Amb = (() => {
-  let evo = null, green = 0, trackId = null, bins = null, strip = null, stripT = 0, pud = null, cube = null, cubeCam = null, cubeN = 0, pmrem = null, pmRT = null, brakes = null, heat = null, rr = 0, fxK = 1, frame = 0;
-  const C1 = new THREE.Color(), F = {}, M4 = new THREE.Matrix4(), M5 = new THREE.Matrix4(), CC = new THREE.Color(), V = new THREE.Vector3(), Vn = new THREE.Vector3(), Vt = new THREE.Vector3(), Vl = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3();
-  const surfY = (f, lat, s) => Track.heightAt(f.bank || 0, lat) + (s != null ? Track.elevAt(s) : 0);
+  let evo = null, green = 0, cube = null, cubeCam = null, cubeN = 0, pmrem = null, pmRT = null, brakes = null, heat = null, fxK = 1, frame = 0;
+  const C1 = new THREE.Color(), M4 = new THREE.Matrix4(), M5 = new THREE.Matrix4(), CC = new THREE.Color();
   /* ---- ciel qui évolue ---- */
   function skyBlend(G, u) {
     const P = evo.path, x = clamp(u, 0, 1) * (P.length - 1), i = Math.min(P.length - 2, Math.floor(x)), f = x - i, a = CFG.career.skies[P[i]], b = CFG.career.skies[P[i + 1]], L = G.look; if (!L) return;
@@ -266,46 +265,6 @@ const Amb = (() => {
     Weather.tAir = evo.air0 + lerp(SKY_AIR(P[i]), SKY_AIR(P[i + 1]), f) - SKY_AIR(P[0]);
     const night = P[i] === 'night' ? P[i + 1] === 'night' || f < 0.4 : P[i + 1] === 'night' && f > 0.6;          // lot 11 : plusieurs heures de nuit de suite (avant : les projecteurs s'éteignaient au début de chaque tranche), et l'aube les éteint
     if (night !== !!L.night) { L.night = night; Night.apply(night); G.detail(night ? T('Les projecteurs s\'allument') : T('Le jour se lève : les projecteurs s\'éteignent'), 1800); }
-  }
-  /* ---- trajectoire : position latérale moyenne des voitures, par tranche de 8 m ---- */
-  function lineReset() { const n = Math.max(8, Math.ceil(Track.total / 8)); bins = { n, sum: new Float32Array(n), cnt: new Float32Array(n) }; }
-  function lineFeed(G) {
-    for (let k = 0; k < 4; k++) {
-      const c = G.cars[rr = (rr + 1) % G.cars.length]; if (!c || c.absent || c.out || c.gone || !c.pj) continue;
-      const b = Math.floor(Track.wrap(c.pj.s) / 8) % bins.n; bins.sum[b] += c.pj.lat; bins.cnt[b] += 1; if (bins.cnt[b] > 120) { bins.sum[b] *= 0.5; bins.cnt[b] *= 0.5; }
-    }
-  }
-  const latAt = (b) => { let s = 0, n = 0; for (let k = -2; k <= 2; k++) { const j = (b + k + bins.n) % bins.n; s += bins.sum[j]; n += bins.cnt[j]; } return n > 0.5 ? clamp(s / n, -Track.HW + 1.5, Track.HW - 1.5) : 0; };
-  /* ---- bande qui sèche : elle éclaircit l'image (mélange multiplicatif) là où passent les voitures ---- */
-  function buildStrip(G) {
-    if (strip) { strip.parent && strip.parent.remove(strip); strip.geometry.dispose(); }
-    const n = bins.n + 1, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 2 * 3), 3));
-    const idx = []; for (let i = 0; i < n - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(idx);
-    const m = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-    strip = new THREE.Mesh(g, m); strip.frustumCulled = false; strip.visible = false; G.envGroup.add(strip); stripT = 99;
-  }
-  function placeStrip() {
-    const pa = strip.geometry.attributes.position, A = pa.array, HWd = 1.15;
-    for (let i = 0; i <= bins.n; i++) {
-      const b = i % bins.n, f = Track.frame(b * 8, F), lat = latAt(b), o = i * 6;
-      A[o] = f.x + f.lx * (lat + HWd); A[o + 1] = surfY(f, lat + HWd, b * 8) + 0.035; A[o + 2] = f.z + f.lz * (lat + HWd);
-      A[o + 3] = f.x + f.lx * (lat - HWd); A[o + 4] = surfY(f, lat - HWd, b * 8) + 0.035; A[o + 5] = f.z + f.lz * (lat - HWd);
-    }
-    pa.needsUpdate = true;
-  }
-  /* ---- flaques : au bas des virages relevés, le long des bords sur les circuits plats ---- */
-  function buildPuddles(G) {
-    if (pud) { pud.parent && pud.parent.remove(pud); }
-    const n = 34, rng = mulberry32((Track.total * 1000) | 0), HW = Track.HW, banked = Track.bankMax > 0.05;
-    const mat = new THREE.MeshStandardMaterial({ color: 0x1b222b, roughness: 0.06, metalness: 0.0, transparent: true, opacity: 0, depthWrite: false, envMap: Look.envMap(G.renderer), polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
-    pud = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 20), mat, n); pud.frustumCulled = false; pud.visible = false; pud.renderOrder = 1;
-    for (let i = 0; i < n; i++) {
-      const s = rng() * Track.total, f = Track.frame(s, F), side = banked ? 1 : rng() < 0.5 ? 1 : -1, lat = side * (HW - 0.9 - rng() * 2.2);
-      Vt.set(-f.lz, 0, f.lx).normalize(); const dh = surfY(f, lat + 0.5, s) - surfY(f, lat - 0.5, s); Vl.set(f.lx, dh, f.lz).normalize(); Vn.crossVectors(Vt, Vl).normalize(); if (Vn.y < 0) Vn.negate();
-      M4.makeBasis(Vt, Vl, Vn); Q.setFromRotationMatrix(M4); const ln = 1.4 + rng() * 2.6, wd = 0.7 + rng() * 1.1;
-      M4.compose(V.set(f.x + f.lx * lat, surfY(f, lat, s) + 0.03, f.z + f.lz * lat).addScaledVector(Vn, 0.01), Q, S.set(ln, wd, 1)); pud.setMatrixAt(i, M4);
-    }
-    G.envGroup.add(pud);
   }
   /* ---- reflets en temps réel (Hyper Max) : un cube de reflets autour de la voiture du joueur ---- */
   /* refonte R15 : une face du cube par image, à tour de rôle (le cube entier est refait toutes les 6 images) ; avant, les 6 faces et le
@@ -325,7 +284,7 @@ const Amb = (() => {
   function cubeUpdate(G, all) {
     if (!cube) { cube = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); cubeCam = new THREE.CubeCamera(1, 1600, cube); all = true; }
     const p = G.player, vis = p.group.visible;
-    p.group.visible = false; if (strip) strip.visible = false; const env = WET.uEnv.value; WET.uEnv.value = null;          // le cube ne doit pas s'échantillonner lui-même
+    p.group.visible = false; const env = WET.uEnv.value; WET.uEnv.value = null;          // le cube ne doit pas s'échantillonner lui-même
     /* refonte R15 : ni la foule 3D ni les voitures à plus de 35 m dans le cube (128 pixels par face : une dizaine de pixels chacune).
        Avec 30 voitures, la face tournée vers le peloton faisait jusqu'à 300 appels de dessin, 11 par voiture */
     const hid = [], cg = CROWD_GRP && CROWD_GRP.visible ? CROWD_GRP : null; if (cg) cg.visible = false;
@@ -338,7 +297,6 @@ const Amb = (() => {
     const pm = Look.paint, env = on && cube && pmRT ? pmRT.texture : Look.envMap(G.renderer);          // reflets préfiltrés du cube (cubePM)
     if (pm && pm.envMap !== env) { pm.envMap = env; pm.needsUpdate = true; }
     if (GLASS_MAT.envMap !== env) { GLASS_MAT.envMap = env; GLASS_MAT.needsUpdate = true; }
-    if (pud && pud.material.envMap !== env) { pud.material.envMap = env; pud.material.needsUpdate = true; }
     WET.uEnv.value = on && cube ? cube.texture : null;
   }
   /* ---- disques de frein qui rougissent (Hyper) ; ceux des roues avant braquent avec elles (15zb-vehicules.js) ---- */
@@ -371,7 +329,6 @@ const Amb = (() => {
     const sky = G.raceSky(), path = SKY_PATH[sky], dur = G.race.laps * lapRef(Track.def, G.curDisc);
     // le ciel évolue aussi en endurance et sur les manches courtes (avant : jamais sous 4 min, jamais en mode Endurance)
     evo = path && dur >= 150 && (!G.special || G.special.id === 'endu') && !G.practice && !(typeof Tuto !== 'undefined' && Tuto.on) ? { path, dur } : null; green = 0;
-    if (Track.id !== trackId || !bins || !strip || strip.parent !== G.envGroup) { trackId = Track.id; lineReset(); buildStrip(G); buildPuddles(G); }
     if (heat) heat.fill(0);
     fxK = Look.level >= 4 ? 2 : 1;
     if (evo) skyBlend(G, 0);
@@ -386,18 +343,6 @@ const Amb = (() => {
     Foule.update(G, dt);          // public : js/06d-public.js
     if (typeof Tribunes !== 'undefined') Tribunes.tick(G, dt);          // audit 8 (lot F3) : grande roue, carrousel, pylône des positions, écran géant
     const w = Weather.wet || 0; WET.uWet.value = w; WET.uWetR.value = L >= 4 ? w * 0.55 : 0;
-    if (bins && R.state !== 'menu') lineFeed(G);
-    /* bande qui sèche : visible quand la pluie a cessé et que la piste est encore mouillée */
-    if (strip) {
-      const r = Weather.rain || 0, wl = w * lerp(0.4, 1, clamp(r * 6, 0, 1)), on = L >= 2 && w > 0.04 && wl < w - 0.02 && R.state !== 'menu';
-      strip.visible = on;
-      if (on) {
-        const lin2 = Post.wanted(G), fw = 1 - 0.28 * w, fl = 1 - 0.28 * wl, k = (lin2 ? fl / fw : Math.pow(fl / fw, 1 / 2.2)) - 1;
-        strip.material.color.setRGB(k, k, k, lin2 ? THREE.LinearSRGBColorSpace : THREE.SRGBColorSpace);
-        if ((stripT += dt) > 2) { stripT = 0; placeStrip(); }
-      }
-    }
-    if (pud) { const op = L >= 1 ? clamp((w - 0.3) / 0.45, 0, 1) * 0.78 : 0; pud.visible = op > 0.01 && R.state !== 'menu'; pud.material.opacity = op; }
     if (L >= 4 && R.state !== 'menu' && !Duo.on) { cubeUpdate(G); envSet(G, true); } else envSet(G, false);
     brakesUpdate(G, dt);
     if (L >= 2 && (R.state === 'green' || R.state === 'caution')) wearUpdate(G, dt);

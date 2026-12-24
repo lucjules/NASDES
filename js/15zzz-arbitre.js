@@ -134,7 +134,7 @@ const Arbitre = (() => {
     pr.P = refP || w.P0; pr.dmg = 0; pr.pz = null; pr.tire = 0; pr.fuel = 0; pr.flat = 0; pr.lost = 0; pr.heat = 88; pr.flip = null; pr.boostT = 0; pr.hold = false; pr.capV = 0; pr.grain = 0; pr.sideD = 0; pr.vl = 0;
     pr.eng = 2; pr.mix = 2; if (c.ers != null) { pr.ers = 100; pr.ersMode = 2; } pr.attackT = c.energy != null ? 1 : 0;
     pr.push = w.pu > 0.01 ? 1 : 0; pr.tail = w.ta > 0.01 ? 1 : 0;
-    pr.pj = w.pj; pr.vf = vf; pr.th = th; pr.surface = 0;
+    pr.pj = w.pj; pr.wetRef = true; pr.vf = vf; pr.th = th; pr.surface = 0;
     pr.draft = Math.min(1.25, w.dr + 0.25); pr.S = w.pit ? S_V : S_0; pr.comp = 1; pr.tt = COMP[1].topt;
     const a = carPerf(pr, oV); out.v = a.vMax;
     out.a = a.accel * Math.max(0.15, 1 - Math.pow(Math.min(1.3, Math.abs(vf) / a.vMax), PH.accelExp));          // la poussée faiblit en approchant de la pointe (comme dans stepCar)

@@ -29,10 +29,10 @@ const MFD = (() => {
 
   /* ---------- stratégie : plans de l'ingénieur ---------- */
   function plans(G, c) {
-    const R = G.race, D = G.curDisc || {}, left = Strat.left(G, c), wet = Weather.wet > 0.3 || Weather.rain > 0.1;
+    const R = G.race, D = G.curDisc || {}, left = Strat.left(G, c), wet = Weather.lineWet() > 0.3 || Weather.rain > 0.1;
     if (R.laps < 3 || left < 1.5 || !Strat.stops) return [];
     const st = Strat.stops(G, c, left), nMin = st.later, lapT = lapRef(Track.def, D), now = c.lapNo;
-    const need2 = !!D.twoComp && !wet && !!c.compsUsed && c.compsUsed.size < 2 && R.laps >= 6;
+    const need2 = !!D.twoComp && !wet && !(G.maxWet > 0.3) && !!c.compsUsed && c.compsUsed.size < 2 && R.laps >= 6;
     const refuel = Phys.fuel && !RaceK.noRefuel && RaceK.fuel > 0, out = [], seen = new Set();
     for (let n of [nMin, nMin + 1, nMin + 2]) {
       if (need2 && n === 0) n = 1;
@@ -88,10 +88,10 @@ const MFD = (() => {
     let m = null; if (fuelOn) { const per = Strat.lapFuel(G, c); m = (per > 0 ? c.fuel / per : 99) - left; }
     const heat = Phys.sim ? c.heat || 88 : 88, eng = (c.pz || Pieces.ZERO).eng || 0, rt = raceT(G);
     const rainSoon = P.rainAt > rt && P.rainAt - rt < lt * 1.2 && P.peak > 0.6;
-    const wantWet = W.wet > 0.45 || (W.rain > 0.3 && W.wet > 0.25) || rainSoon;
+    const lw = W.lineWet(), wantWet = lw > 0.45 || (W.rain > 0.3 && W.wet > 0.25) || rainSoon;          // humidité de la trajectoire : c'est elle qui choisit la gomme
     let comp = 3;
     if (!wantWet) { const SP = G.stratPlan; comp = SP && SP.comps && SP.comps.length ? SP.comps[0] : Strat.pick ? Strat.pick(c, Math.max(1, left) * lt) : 1; if (comp == null || comp === 3) comp = 1; comp = Tyres.fold(comp); }
-    const worn = (c.tire || 0) > 0.8 || !!c.flat, wrong = wantWet ? c.comp !== 3 : c.comp === 3 && W.wet < 0.2;
+    const worn = (c.tire || 0) > 0.8 || !!c.flat, wrong = wantWet ? c.comp !== 3 : c.comp === 3 && lw < 0.2;
     const SP = G.stratPlan, planNow = !!(SP && SP.laps && SP.laps.length && SP.laps[0] <= c.lapNo);
     const box = !c.pit && left > 1.2 && (worn || wrong || planNow || (c.dmg || 0) > 45);
     return { ahead, behind, m, heat, eng, comp, box, worn, wrong, wantWet };
@@ -158,6 +158,7 @@ const MFD = (() => {
       h += '</div>';
       h += line(T('Pluie'), W.rain > 0.08 ? pct(W.rain) : T('aucune'), W.rain > 0.08 ? 'on' : '');
       h += line(T('Piste'), T(W.wet > 0.45 ? 'mouillée' : W.wet > 0.15 ? 'humide' : 'sèche') + ' · ' + pct(W.wet), W.wet > 0.45 ? 'warn' : '');
+      if (W.wet > 0.05 && W.dry > 0.08) h += line(T('Trajectoire'), T(W.lineWet() > 0.45 ? 'mouillée' : W.lineWet() > 0.15 ? 'humide' : 'sèche') + ' · ' + pct(W.lineWet()), W.lineWet() < 0.2 ? 'on' : '');
       h += line(T('Air / piste'), Math.round(W.tAir) + ' °C / ' + Math.round(W.tTrack) + ' °C');
       h += line(T('Vent'), Math.round(W.windSpd * 3.6) + ' km/h');
       if (hasEng(G) && Radio.text) { const x = Radio.text(G, 'qWeather'); if (x) h += '<div class="ms">' + T('INGÉNIEUR') + '</div><div class="mq">' + esc(x.t) + '</div>'; }
@@ -171,7 +172,7 @@ const MFD = (() => {
       if (nx != null) h += line(T('Fenêtre d\'arrêt'), T('tours {a} à {b}', { a: Math.max(c.lapNo, nx - 2), b: Math.min(R.laps - 1, nx + 2) }));
       if (!c.pit) { const e = exitEst(G, c); h += line(T('Arrêt maintenant'), T('{s} s perdues · ressortie P{p}', { s: e.loss.toFixed(1), p: e.pos })); }
       if (RaceK.mstop && !c.svcStops) h += line(T('Règle'), T('arrêt obligatoire à faire'), 'warn');
-      if (D.twoComp && c.compsUsed && c.compsUsed.size < 2 && Weather.wet < 0.3) h += line(T('Règle'), T('deuxième gomme à monter'), 'warn');
+      if (D.twoComp && c.compsUsed && c.compsUsed.size < 2 && !(G.maxWet > 0.3)) h += line(T('Règle'), T('deuxième gomme à monter'), 'warn');
     } else if (key === 'engine') {
       if (c.ers != null) h += line(T('Batterie hybride'), '<u class="mg"><i style="width:' + Math.round(c.ers) + '%"></i></u> ' + Math.round(c.ers) + ' %', c.ers < 10 ? 'warn' : '');
       if (D.energy && c.energy != null) h += line(T('Batterie'), '<u class="mg"><i style="width:' + Math.round(c.energy) + '%"></i></u> ' + Math.round(c.energy) + ' %', c.energy < 10 ? 'warn' : '');
