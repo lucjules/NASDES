@@ -39,7 +39,7 @@ const shot = async (page, name) => { if (!SHOTS) return; await page.evaluate(() 
   console.log('  ' + A.length + ' carrosseries');
 
   console.log('B. En course');
-  const CATS = [['gt', 'gt'], ['hyper', 'hyper'], ['drift', 'drift'], ['rx', 'rx'], ['stock', 'stock'], ['truck', 'truck'], ['retro', 'vintage'], ['late', 'late'], ['derby', 'derby'], ['monster', 'monster']];
+  const CATS = [['gt', 'gt'], ['hyper', 'hyper'], ['drift', 'drift'], ['rx', 'rx'], ['stock', 'stock'], ['truck', 'truck'], ['retro', 'vintage'], ['late', 'late'], ['derby', 'derby'], ['monster', 'monster'], ['tour', 'tour'], ['heavy', 'heavy']];
   const B = await page.evaluate((CATS) => {
     const G = NASDES.Game, q = Save.quick.last, out = {}, run = () => { G.setMode('quick'); G.startRace(5); return G.cars.filter((c) => !c.absent).map((c) => [c.tm, c.mdl, c === G.player]); };
     out.san = JSON.stringify(G.root.meta.mdl);

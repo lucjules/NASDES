@@ -14,7 +14,7 @@ const path = require('path'), fs = require('fs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const root = path.resolve(arg('root', path.join(__dirname, '../..'))), L = require(path.join(root, 'tools/harness/lib.js'));
 const PARTS = arg('parts', 'A,B,C,D,E,F').split(','), WAV = arg('wav', ''), V = arg('v', '') === '1';
-const KINDS = ['stock', 'truck', 'late', 'mod', 'vintage', 'sprint', 'midget', 'legends', 'smod', 'gt', 'proto', 'hyper', 'indy', 'f1', 'fr', 'kart', 'rx', 'fe', 'drift', 'derby', 'mower', 'monster', 'gt1', 'gt2', 'gt3', 'hyper1', 'hyper2', 'drift1', 'drift2'];
+const KINDS = ['stock', 'truck', 'late', 'mod', 'vintage', 'sprint', 'midget', 'legends', 'smod', 'gt', 'proto', 'hyper', 'indy', 'f1', 'fr', 'kart', 'rx', 'fe', 'drift', 'derby', 'mower', 'monster', 'tour', 'heavy', 'tour1', 'tour2', 'gt1', 'gt2', 'gt3', 'hyper1', 'hyper2', 'drift1', 'drift2'];
 let fails = 0; const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fails++; };
 const f1 = (x) => (Math.round(x * 10) / 10).toString().replace('.', ',');
 

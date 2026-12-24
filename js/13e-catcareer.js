@@ -47,7 +47,7 @@ const EVENT_PLACE = {
   clairvent: ['de Clairvent', 'Clairvent'], montcendre: ['du Mont-Cendre', 'Mount Ash']
 };
 const EVENT_FORM = { gp: ['Grand Prix {d}', '{p} Grand Prix'], fe: ['E-Prix {d}', '{p} E-Prix'], freg: ['Coupe {d}', '{p} Cup'], gt: ['Trophée GT {d}', '{p} GT Trophy'], endu: ['6 Heures {d}', '6 Hours of {p}'],
-  hyper: ['6 Heures {d}', '6 Hours of {p}'], drift: ['Drift {d}', '{p} Drift'] };
+  hyper: ['6 Heures {d}', '6 Hours of {p}'], drift: ['Drift {d}', '{p} Drift'], tour: ['Coupe Tourisme {d}', '{p} Touring Cup'], heavy: ['Poids lourds {d}', '{p} Big Rig Cup'] };
 /* la manche telle que la court cette catégorie : son nom, et jamais de pluie là où la série ne court pas mouillé (dryOnly, 05c-bodies.js) */
 function eventVenue(v, cat, discId) {
   const P = EVENT_PLACE[v.id]; let name = v.name, F = EVENT_FORM[cat];
@@ -66,7 +66,7 @@ function eventVenue(v, cat, discId) {
 const RDV = {
   nuit: { name: 'Nocturne', note: 'Course sous les projecteurs : la piste est froide, les pneus chauffent moins vite.', cls: 'night', not: ['freg', 'retro'], sky: 'night' },
   classique: { name: 'Grande classique', note: 'La course la plus longue de la saison : ménage tes pneus, les primes sont plus grosses.', cls: 'hot', not: ['rx', 'drift', 'derby', 'monster', 'mower'], laps: 1.6, pay: 1.2 },
-  court: { name: 'Course éclair', note: 'Distance réduite : tout se joue dès le départ, pour les mêmes primes.', cls: 'hot', cats: ['kart', 'legends', 'smod', 'midget', 'sprint', 'mod', 'freg'], laps: 0.6, pay: 1.6 },
+  court: { name: 'Course éclair', note: 'Distance réduite : tout se joue dès le départ, pour les mêmes primes.', cls: 'hot', cats: ['kart', 'legends', 'smod', 'midget', 'sprint', 'mod', 'freg', 'tour', 'heavy'], laps: 0.6, pay: 1.6 },
   inverse: { name: 'Grille inversée', note: 'Les 8 premiers des séances partent dans l\'ordre inverse : il faudra doubler.', cls: 'cool', cats: ['late', 'legends', 'smod', 'mod', 'sprint', 'midget'], inv: 8 },
   pluie: { name: 'Pluie annoncée', note: 'L\'averse est presque sûre : garde de la marge et surveille le ciel.', cls: 'cool', not: ['drift'], sky: 'grey', weather: { rainP: 0.9 } },
   chaud: { name: 'Canicule', note: 'Piste brûlante : les pneus s\'usent plus vite, évite de glisser.', cls: 'hot', not: [], sky: 'hot', weather: { rainP: 0, temp: 34 }, wear: 1.25 },

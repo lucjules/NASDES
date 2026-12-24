@@ -100,7 +100,7 @@ const WheelRig = (() => {
    Voitures fermées : montants, haut du pare-brise, pavillon et bas des vitres.
    ===================================================================== */
 const Cockpit = (() => {
-  const CLOSED = { stock: 1, late: 1, gt: 1, hyper: 1, proto: 1, vintage: 1, truck: 1, legends: 1, derby: 1, drift: 1, rx: 1, monster: 1, mod: 1 };
+  const CLOSED = { stock: 1, late: 1, gt: 1, hyper: 1, proto: 1, vintage: 1, truck: 1, legends: 1, derby: 1, drift: 1, rx: 1, monster: 1, mod: 1, tour: 1, heavy: 1 };
   const NONE = {};
   const dark = new THREE.MeshLambertMaterial({ color: 0x1a1c21 }), trim = new THREE.MeshLambertMaterial({ color: 0x3a3e47 }), glove = new THREE.MeshLambertMaterial({ color: 0x17181c }), roof = new THREE.MeshLambertMaterial({ color: 0x2a2d34 });
   const BOX = new THREE.BoxGeometry(1, 1, 1), Y = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), W2 = new THREE.Vector3(), Q = new THREE.Quaternion();
@@ -118,7 +118,7 @@ const Cockpit = (() => {
      formule / proto : même principe, plus simple ou plus large ; gt : jante à bas plat, boutons sur le moyeu, diodes ;
      stock (ovales, NASCAR) : grand volant rond à trois branches, moyeu à démontage rapide, compteurs à aiguilles, voyant de rapport,
      interrupteurs et filet de fenêtre ; kart : petit volant avec un chronomètre au centre ; rallye, drift : jante creuse en suédine */
-  const STYLE = { f1: 'f1', fr: 'formula', fe: 'formula', indy: 'formula', proto: 'proto', hyper: 'proto', gt: 'gt', stock: 'stock', late: 'stock', legends: 'stock', truck: 'stock', vintage: 'stock', mod: 'stock', derby: 'stock', smod: 'stock', sprint: 'stock', midget: 'stock', kart: 'kart', mower: 'kart' };
+  const STYLE = { f1: 'f1', fr: 'formula', fe: 'formula', indy: 'formula', proto: 'proto', hyper: 'proto', gt: 'gt', stock: 'stock', late: 'stock', legends: 'stock', truck: 'stock', vintage: 'stock', mod: 'stock', derby: 'stock', smod: 'stock', sprint: 'stock', midget: 'stock', kart: 'kart', mower: 'kart', tour: 'gt', heavy: 'stock' };
   const NET = { stock: 1, late: 1, legends: 1, truck: 1 };          // filet de fenêtre côté pilote (à gauche)
   const styleOf = (k) => STYLE[k] || 'rally';
   const LEDC = { g: 0x2cff6a, r: 0xff2a2a, b: 0x3a7bff, y: 0xffd23f, off: 0x15181d };

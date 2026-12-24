@@ -25,7 +25,7 @@ const REF = {
   gp: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1], sprint8: [8, 7, 6, 5, 4, 3, 2, 1], freg: [10, 8, 6, 5, 4, 3, 2, 1], cup: [40].concat(seq(35, 39)), stage: [10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
   indy: [50, 40, 35, 32, 30, 28, 26, 24, 22, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5], kart: [25, 20, 16, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
   dirt: [60, 56, 52, 49, 46, 43, 40, 38, 36, 34, 32, 30, 28, 26, 24, 22, 20, 18, 16, 14, 12, 10], rx: [30, 24, 20, 16, 13, 10, 8, 6, 4, 2],
-  drift: [100, 88, 76, 76, 64, 64, 64, 64, 48, 48, 48, 48, 48, 48, 48, 48], derby: [30, 25, 21, 18, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1], monster: [20, 18, 16, 14, 12, 10, 8, 6, 4, 2]
+  drift: [100, 88, 76, 76, 64, 64, 64, 64, 48, 48, 48, 48, 48, 48, 48, 48], derby: [30, 25, 21, 18, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1], monster: [20, 18, 16, 14, 12, 10, 8, 6, 4, 2], heavy: [20, 15, 12, 10, 8, 6, 4, 3, 2, 1]
 };
 /* série → barème de course, barème du sprint, abandons classés, manches, programme attendu (manche normale) */
 const SPEC = {
@@ -34,14 +34,16 @@ const SPEC = {
   stock: ['cup', null, 1, 1, 'fp q:two race'], truck: ['cup', null, 1, 1, 'fp q:two race'], retro: ['cup', null, 1, 0, 'fp q:two race'] /* R14 : pas de manches pour les anciennes */, late: ['cup', null, 1, 0, 'fp q:two heats race'],
   legends: ['cup', null, 1, 0, 'fp heats race'], kart: ['kart', null, 0, 0, 'fp q:ko heats prefinal race'], mower: ['kart', null, 0, 0, 'fp heats race'],
   dirt: ['dirt', null, 1, 0, 'fp q:two heats lcq race'], sprint: ['dirt', null, 1, 0, 'fp q:two heats lcq race'], midget: ['dirt', null, 1, 0, 'fp q:two heats lcq race'], smod: ['dirt', null, 1, 0, 'fp heats lcq race'],
-  rx: ['rx', null, 0, 0, 'fp heats prefinal race'], drift: ['drift', null, 0, 0, 'fp dq duels'], derby: ['derby', null, 1, 0, 'survival race'], monster: ['monster', null, 0, 0, 'fp heats race freestyle']
+  rx: ['rx', null, 0, 0, 'fp heats prefinal race'], drift: ['drift', null, 0, 0, 'fp dq duels'], derby: ['derby', null, 1, 0, 'survival race'], monster: ['monster', null, 0, 0, 'fp heats race freestyle'],
+  tour: ['kart', 'kart', 0, 0, 'fp q:ko sprint race'], heavy: ['heavy', 'stage', 0, 0, 'fp q:ko sprint race']
 };
+const ALWAYS = ['freg', 'tour', 'heavy'];          // deux courses à chaque week-end
 const CAT2DISC = { mod: 'dirt', endu: 'proto' };
 const refPts = (disc, kind, rank, out) => { const s = SPEC[disc], tab = REF[kind === 'sprint' ? s[1] : s[0]]; if (!rank) return 0; if (out && !s[2]) return 0; return tab[rank - 1] || 0; };
 
 /* ---------- A. tableau des formats ---------- */
 async function partA(br) {
-  say('A. Tableau des formats (22 disciplines, week-ends simulés)');
+  say('A. Tableau des formats (24 disciplines, week-ends simulés)');
   const { page, errs, ctx } = await L.open(br, '', { storage: SAVE0 });
   const r = await page.evaluate(() => {
     const out = {}, discs = Object.keys(Weekend.FORMATS);
@@ -65,9 +67,9 @@ async function partA(br) {
     const runs = r[d]; if (!runs) { fail(d + ' : format absent'); continue; }
     let nCheck = 0;
     for (const x of runs) {
-      const sprintWk = !!x.sprint.length && x.round % 4 === 2 && d !== 'freg';
-      if (!sprintWk && x.prog !== SPEC[d][4] && !(d === 'freg')) fail(d + ' · manche ' + x.round + ' : programme « ' + x.prog + ' » (attendu « ' + SPEC[d][4] + ' »)');
-      if (d === 'freg' && x.prog !== SPEC[d][4]) fail(d + ' : programme « ' + x.prog + ' »');
+      const sprintWk = !!x.sprint.length && x.round % 4 === 2 && !ALWAYS.includes(d);
+      if (!sprintWk && x.prog !== SPEC[d][4] && !ALWAYS.includes(d)) fail(d + ' · manche ' + x.round + ' : programme « ' + x.prog + ' » (attendu « ' + SPEC[d][4] + ' »)');
+      if (ALWAYS.includes(d) && x.prog !== SPEC[d][4]) fail(d + ' : programme « ' + x.prog + ' »');
       const exp = new Map();
       const add = (id, p) => { if (p) exp.set(id, (exp.get(id) || 0) + p); };
       for (const [id, pos, out] of x.race) add(id, refPts(d, 'race', pos, out));
@@ -143,7 +145,7 @@ async function partB(br, cats) {
   for (const cat of cats) {
     const { page, errs, ctx } = await L.open(br, '', { storage: SAVE0 });
     await page.evaluate(PAGE_FNS);
-    const sprintCat = ['gp', 'gt', 'hyper', 'indy', 'freg'].includes(cat), round = sprintCat ? 2 : 0;
+    const sprintCat = ['gp', 'gt', 'hyper', 'indy', 'freg', 'tour', 'heavy'].includes(cat), round = sprintCat ? 2 : 0;
     const r = await page.evaluate(([cat, round]) => {
       const G = NASDES.Game, W = window.__wk, cr = W.career(cat, 500 + cat.length * 7, round), steps = [], P = Weekend.prog(cr);
       const prog = P.map((s) => s.k + (s.f ? ':' + s.f : '')).join(' ');
@@ -262,7 +264,7 @@ async function partD(br) {
 
 (async () => {
   const br = await L.browser(), t0 = Date.now();
-  const all = ['kart', 'freg', 'late', 'stock', 'mod', 'truck', 'retro', 'sprint', 'gt', 'endu', 'indy', 'gp', 'hyper', 'legends', 'midget', 'smod', 'rx', 'drift', 'fe', 'derby', 'mower', 'monster'];
+  const all = ['kart', 'freg', 'late', 'stock', 'mod', 'truck', 'retro', 'sprint', 'gt', 'endu', 'indy', 'gp', 'hyper', 'legends', 'midget', 'smod', 'rx', 'drift', 'fe', 'derby', 'mower', 'monster', 'tour', 'heavy'];
   const cats = ONLY ? ONLY.split(',') : all;
   try {
     if (!SKIP.includes('A')) await partA(br);

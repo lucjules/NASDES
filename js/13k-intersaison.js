@@ -46,6 +46,11 @@ const GENS = {
     { name: 'Carrosserie haute', desc: 'Des panneaux latéraux plus hauts : plus d\'appui sur la terre, un peu moins de vitesse.', k: { g: 1.03, v: 0.99 }, s: [1.02, 1.05, 1] },
     { name: 'Moteur scellé', desc: 'Un moteur scellé, le même pour tous : moins de puissance, des écarts plus faibles, des pneus qui durent.', k: { v: 0.98, a: 0.97, wear: 0.94 }, s: [1, 1, 1.02] }
   ],
+  heavy: [
+    { name: 'Camion d\'origine', desc: 'Le camion d\'origine de la catégorie.' },
+    { name: 'Cabine abaissée', desc: 'Une cabine plus basse et un moteur reculé : le camion penche moins et accroche mieux.', k: { g: 1.03, b: 1.02 }, s: [1.01, 0.96, 1] },
+    { name: 'Diesel propre', desc: 'Des moteurs sans fumée noire, un peu moins puissants, et des pneus qui durent plus longtemps.', k: { a: 0.97, wear: 0.93 }, s: [1, 1, 1.02] }
+  ],
   drift: [
     { name: 'Voiture d\'origine', desc: 'La voiture d\'origine de la catégorie.' },
     { name: 'Grand angle', desc: 'Une direction à grand angle et un turbo plus gros : la voiture accélère plus fort et use davantage ses pneus.', k: { a: 1.05, wear: 1.06 }, s: [1.04, 0.98, 1] },

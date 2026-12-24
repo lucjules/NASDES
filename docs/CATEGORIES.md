@@ -30,3 +30,43 @@ Banc : `node tools/harness/categories.js`.
 - Les monoplaces à l'américaine gardent trois gommes sur ovale ; la vraie série n'y a souvent qu'une gomme.
 - La vraie série de stock-cars roule parfois sur piste humide sur les petits ovales ; le jeu y reste au sec.
 - La durée de base d'un arrêt est la même partout ; le ravitaillement et les relais l'allongent déjà selon la série.
+
+# Deux nouvelles catégories (lot 5 de la refonte)
+
+## Pourquoi ces deux-là
+
+Le jeu avait 22 catégories : beaucoup d'ovales, de monoplaces et de sport-prototypes. Il manquait :
+
+- **des voitures de tous les jours sur circuit routier** : rien entre le karting et le GT ;
+- **du lourd et du lent qui reste une vraie course** : les camions du jeu sont des pick-up d'ovale, les camions monstres un spectacle.
+
+| | Voitures de tourisme (`tour`) | Poids lourds (`heavy`) |
+|---|---|---|
+| Voiture | 350 ch, 1 265 kg, 250 km/h | 1 200 ch, 5 300 kg, bridée à 160 km/h |
+| 0 à 100 km/h, arrêt depuis 100 | 4,9 s, 33 m | 5,5 s, 46 m |
+| Départ | arrêté, aux feux | lancé |
+| Week-end | essais, Q1-Q2-Q3, sprint, course | essais, Q1-Q2-Q3, sprint, course |
+| Grille du sprint | dix premiers à l'envers | huit premiers à l'envers |
+| Points de la course | 25-20-16-13-11-10-9… | 20-15-12-10-8-6-4-3-2-1 |
+| Points du sprint | les mêmes | 10-9-8-7-6-5-4-3-2-1 |
+| Gommes, stands | un slick ou pluie, pas d'arrêt prévu | un slick ou pluie, pas d'arrêt prévu |
+| Son | quatre cylindres turbo, boîte qui chante | gros diesel grave, sifflement du turbo |
+| À l'écran | flammes au lever de pied | fumée noire à l'accélération, vapeur des freins au freinage, jamais de flammes |
+| Circuits | 16 circuits routiers et urbains | 10 circuits larges |
+| Carrière | 10 manches, finale aux Remparts ; mène au GT | 8 manches, finale à l'aérodrome de Clairvent |
+
+Chiffres du mode Réaliste ; en Arcade, tout est plus vif, comme pour les autres catégories.
+
+Sources : règlement sportif 2025 du championnat d'Europe de courses de camions (FIA), articles publics sur les tracteurs de course (freins refroidis à l'eau, 13 litres, limiteur), [voitures TCR](https://en.wikipedia.org/wiki/TCR_Touring_Car). Aucune marque ni aucun vrai circuit dans le jeu.
+
+## Où c'est dans le code
+
+`js/15zwb-route.js` crée les deux catégories. Chaque autre système a sa ligne dans sa propre table :
+
+- carrosseries et modèles : `js/05s-modeles.js` (`tour`, `heavy`) ; taille, moteur, feux : `js/05-car.js`, `js/06b-night.js` ;
+- fiche réelle : `js/05m-reel.js` ; sons : `js/14c-moteurs.js` ; fumée et vapeur : `diesel` dans `js/06-fx.js` ;
+- week-end et points : `js/15zze-weekend.js` ; développement : `js/13i-dev.js`, `js/13k-intersaison.js` ; concepts : `js/13j-concepts.js`.
+
+Règle : une nouvelle catégorie s'ajoute **à la fin** de `DISCIPLINES`, car le choix du joueur est sauvegardé par numéro.
+
+Limite : les circuits n'ont pas encore de ligne pour ces deux catégories dans la base en ligne. Les records y restent sur l'appareil.

@@ -73,6 +73,8 @@ const diff = (a, b, p, out) => {
     if (strip.meta && strip.meta.teams && !Object.keys(strip.meta.teams).length) delete strip.meta.teams;
     /* refonte, lot 5 : modèle de voiture choisi par catégorie (meta.mdl), neuf, vide au départ */
     if (strip.meta && strip.meta.mdl && !Object.keys(strip.meta.mdl).length) delete strip.meta.mdl;
+    /* refonte, lot 5 : tourisme et poids lourds, deux catégories neuves ouvertes à tous dès le départ */
+    { const u = strip.meta && strip.meta.unlock, ru = (ref.meta && ref.meta.unlock && ref.meta.unlock.cats) || []; if (u && u.cats) u.cats = u.cats.filter((k) => ru.includes(k) || (k !== 'tour' && k !== 'heavy')); }
     for (const q of [strip.quick && strip.quick.last].concat(((strip.quick && strip.quick.favs) || []).map((f) => f.cfg))) if (q) { if (q.tm === 0) delete q.tm; if (q.seat === 1) delete q.seat; }
     for (const c of (strip.careers || [])) if (c && c.boss === null) delete c.boss;
     /* audit 8, lot A3 : 7 → 11 écuries ; les forces des 7 premières sont gardées telles quelles, les nouvelles partent de leur force de base */

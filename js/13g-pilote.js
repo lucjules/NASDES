@@ -18,11 +18,11 @@ const Pilote = (() => {
     { id: 'ovale', name: 'Ovale', cats: ['late', 'truck', 'stock'], alt: { stock: ['retro'] } },
     { id: 'endu', name: 'Endurance', cats: ['gt', 'endu', 'hyper'], alt: {} },
     { id: 'terre', name: 'Terre', cats: ['midget', 'mod', 'sprint'], alt: { sprint: ['smod'] } },
-    { id: 'libre', name: 'Disciplines à part', cats: ['indy', 'retro', 'legends', 'smod', 'rx', 'drift', 'derby', 'mower', 'monster'], alt: {}, flat: true }
+    { id: 'libre', name: 'Disciplines à part', cats: ['indy', 'retro', 'legends', 'smod', 'rx', 'drift', 'tour', 'heavy', 'derby', 'mower', 'monster'], alt: {}, flat: true, up: { tour: 'gt' } }          // up : le tourisme mène au GT
   ];
   const ladderOf = (cat) => LADDERS.find((L) => !L.flat && L.cats.includes(cat)) || LADDERS[LADDERS.length - 1];
   const tierOf = (cat) => { const L = ladderOf(cat); return L.flat ? 0 : L.cats.indexOf(cat); };
-  const nextCat = (cat) => { const L = ladderOf(cat); if (L.flat) return null; return L.cats[L.cats.indexOf(cat) + 1] || null; };
+  const nextCat = (cat) => { const L = ladderOf(cat); if (L.flat) return (L.up && L.up[cat]) || null; return L.cats[L.cats.indexOf(cat) + 1] || null; };
   /* point d'entrée selon la difficulté : débutant jusqu'au 2e échelon de la filière, normal jusqu'au 3e, expert partout */
   const maxEntry = (level) => (level | 0) + 1;
   const entryOk = (cat, level) => tierOf(cat) <= maxEntry(level);

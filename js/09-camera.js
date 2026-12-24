@@ -40,8 +40,9 @@ const ChaseCam = {
       this.look.set(car.x + hx * ahead, car.y + 1.1, car.z + hz * ahead);
     } else {
       const fx = Math.sin(car.th), fz = Math.cos(car.th);
-      const hy = typeof Cockpit !== 'undefined' ? Cockpit.hood(car) : 1.35;          // au-dessus de la caisse, même sur un camion monstre (15zb-vehicules.js)
-      this.pos.set(car.x + fx * 0.7, car.y + hy, car.z + fz * 0.7);
+      const at = (Modeles.get(car.kind, car.mdl) || {}).hood, hz2 = at ? at[1] : 0.7;          // poids lourds : devant le pare-brise, pas dans la cabine (05s-modeles.js)
+      const hy = at ? at[0] : typeof Cockpit !== 'undefined' ? Cockpit.hood(car) : 1.35;          // au-dessus de la caisse, même sur un camion monstre (15zb-vehicules.js)
+      this.pos.set(car.x + fx * hz2, car.y + hy, car.z + fz * hz2);
       this.look.set(car.x + hx * 30, car.y + hy - 0.35, car.z + hz * 30);
     }
     /* secousses : des ondes lentes et douces, plus de sauts au hasard à chaque image (avant : 8 mm par image en cockpit, et jusqu'à 1 m après un choc,
