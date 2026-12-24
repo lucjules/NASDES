@@ -185,17 +185,18 @@ const Showroom = (() => {
   function quickInfo(G) {
     const q = Save.quick.last, i = G.qTab === 'race' ? G.quickTeam() : -1, t = i >= 0 ? Meta.team(i) : null, ti = teamInfo(G, null);
     ti.cat = CAT[q.cat] || CAT.stock;
-    if (t) { ti.team = t; ti.name = T(t.name); ti.body = t.body; ti.acc = Math.abs(lumN(t.body) - lumN(t.acc)) < 0.3 ? (lumN(t.body) > 0.45 ? 0x161b2e : 0xf2f4f7) : t.acc; }
+    if (t) { ti.team = t; ti.ti = i; ti.name = T(t.name); ti.body = t.body; ti.acc = Math.abs(lumN(t.body) - lumN(t.acc)) < 0.3 ? (lumN(t.body) > 0.45 ? 0x161b2e : 0xf2f4f7) : t.acc; }
     return ti;
   }
-  function quickCar(G, ti) { build1(G, 'q|', (DISC[ti.cat.disc] || DISC.stock).body || 'stock', G.root.meta.paint.num, ti); }
+  function quickCar(G, ti) { build1(G, 'q|', (DISC[ti.cat.disc] || DISC.stock).body || 'stock', G.root.meta.paint.num, ti, ti.team ? ti.ti : -1); }
   /* la voiture de la carrière en cours (sa catégorie, son numéro, les couleurs de l'écurie sous contrat) ; elle remplace la copie de la voiture de course */
   function careerCar(G, c, ti) {
     const kind = (DISC[(CAT[c.cat] || CAT.stock).disc] || DISC.stock).body || 'stock', num = c.driver && c.driver.num != null ? c.driver.num : 24;
-    build1(G, 'c|' + c.id, kind, num, ti);
+    build1(G, 'c|' + c.id, kind, num, ti, Patron.on(c) ? -1 : c.team);
   }
-  function build1(G, tag, kind, num, ti) {
-    const lv = G.playerLivery ? G.playerLivery() : null, s = tag + '|' + kind + '|' + num + '|' + ti.body + '|' + ti.acc + '|' + JSON.stringify(lv);
+  /* team : l'écurie dont on montre le modèle (05s-modeles.js), −1 : la voiture du joueur */
+  function build1(G, tag, kind, num, ti, team) {
+    const lv = Object.assign(G.playerLivery(kind), { mdl: team >= 0 ? Modeles.ofTeam(kind, team) : Modeles.own(G, kind) }), s = tag + '|' + kind + '|' + num + '|' + ti.body + '|' + ti.acc + '|' + JSON.stringify(lv);
     if (car && s === sig) return;
     drop(); sig = s;
     prev = new Car({ num, color: ti.body, accent: ti.acc }); rebuildCar(prev, kind, lv); prev.brakeMesh.visible = false;
@@ -255,7 +256,7 @@ const Showroom = (() => {
     cam.aspect = asp; cam.position.set(Math.sin(a) * r, 1.6 + L * 0.2, Math.cos(a) * r);
     cam.lookAt(0, 0.7, 0); cam.fov = wide ? 32 : qk ? 60 : 46;
     const px = !wide ? 0 : qk ? qside(size.x) / 2 : hb ? -size.x * 0.09 : 0;          // course rapide : au milieu de la place laissée par le panneau de droite
-    cam.setViewOffset(size.x, size.y, px, size.y * (wide ? (hb ? 0.09 : 0.07) : qk ? 0.235 : hb ? 0 : 0.04), size.x, size.y);          // un peu au-dessus du milieu : la barre et les boutons sont en bas
+    cam.setViewOffset(size.x, size.y, px, size.y * (wide ? (hb ? 0.09 : 0.07) : qk ? (document.querySelector('#quick .qmdl') ? 0.27 : 0.235) : hb ? 0 : 0.04), size.x, size.y);          // un peu au-dessus du milieu : la barre et les boutons sont en bas
     cam.updateProjectionMatrix(); }
     const sh = R.shadowMap.enabled; R.shadowMap.enabled = false; R.setRenderTarget(null); R.render(sc, cam); R.shadowMap.enabled = sh;
     return true;

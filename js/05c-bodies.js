@@ -49,6 +49,7 @@ function applyDiscipline(car, d) {
 /* ---------- silhouettes : même découpage en pièces (1 aileron, 2 lame avant, 3-4 rétroviseurs), mêmes roues ---------- */
 function buildBody(kind, bodyHex, accentHex, lv) {
   lv = lv || {};
+  const mo = Modeles.build(kind, bodyHex, accentHex, lv); if (mo) return mo;          // un autre modèle de la catégorie (05s-modeles.js)
   if (!kind || kind === 'stock') return buildCarGeometry(bodyHex, accentHex, lv);
   const body = rgb(bodyHex), acc = rgb(accentHex), dark = [0.07, 0.08, 0.1], glass = [0.13, 0.19, 0.27], tire = [0.05, 0.05, 0.06], hub = lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : [0.62, 0.65, 0.7], chrome = [0.82, 0.84, 0.88], flank = [0.1, 0.1, 0.12];
   const B = new GeoBuilder(), M = new THREE.Matrix4(), S = new THREE.Matrix4(), box = (w, h, l, x, y, z, col, mask, part) => B.addGeo(mask ? lodBox(w, h, l, 'shell', 0.12) : new THREE.BoxGeometry(w, h, l), M.makeTranslation(x, y, z), typeof col === 'function' ? col : () => col, mask ? 1 : 0, part);
@@ -150,13 +151,13 @@ const DECAL_AT = {
   fe: { side: { x: 0.55, y: 0.36, z: -0.35, s: 0.28 }, top: { y: 0.5, z: 1.2, s: 0.3, front: 1 } },
   mower: { side: { x: 0.51, y: 0.62, z: -0.15, s: 0.62 }, top: { y: 0.9, z: 0.55, s: 0.5, front: 1 } }          // tondeuse : sur le capot, lisible de face (avant : sous le siège, 35 à 47 % visible)
 };
-function buildBodyDecals(kind, num) {
+function buildBodyDecals(kind, num, mdl) {
   kind = kind || 'stock';
   const A = DECAL_AT[kind];
   if (A) {
     const S = A.side, U = A.top, F = A.fin, Q = [[[S.x, S.y, S.z], [0, 0, -1], [0, 1, 0], S.s], [[-S.x, S.y, S.z], [0, 0, 1], [0, 1, 0], S.s],
       U.front ? [[0, U.y, U.z], [1, 0, 0], [0, 0, -1], U.s] : [[0, U.y, U.z], [0, 0, -1], [-1, 0, 0], U.s]];
-    if (F) Q.push([[F.x, F.y, F.z], [0, 0, -1], [0, 1, 0], F.s], [[-F.x, F.y, F.z], [0, 0, 1], [0, 1, 0], F.s]);          // dérive (Hypercar) : ses deux faces
+    if (F && !mdl) Q.push([[F.x, F.y, F.z], [0, 0, -1], [0, 1, 0], F.s], [[-F.x, F.y, F.z], [0, 0, 1], [0, 1, 0], F.s]);          // dérive (Hypercar) : ses deux faces
     return buildDecalGeometry(num, Q);
   }
   if (kind === 'stock') return buildDecalGeometry(num);
@@ -221,10 +222,11 @@ function fitDecals(dg, body, wheels, G) {
 }
 /* reconstruit la carrosserie d'une voiture (changement de discipline ou de peinture) */
 function rebuildCar(car, kind, lv) {
-  CarFinish.begin(kind, car.comp); let g; try { g = buildBody(kind, car.color, car.accent, lv); } finally { CarFinish.end(); }          // R12 : matières des sommets, bande des pneus
+  car.mdl = lv && lv.mdl != null ? Modeles.fit(kind, lv.mdl) : Modeles.forCar(kind, car, Game);          // modèle de la catégorie (05s-modeles.js)
+  CarFinish.begin(kind, car.comp); let g; try { g = buildBody(kind, car.color, car.accent, car.mdl ? Object.assign({}, lv, { mdl: car.mdl }) : lv); } finally { CarFinish.end(); }          // R12 : matières des sommets, bande des pneus
   CarFinish.prep(g); car._bandComp = car.comp; car.bodyMesh.geometry.dispose(); car.geo = g; car.bodyMesh.geometry = g;
   car.restPos = g.attributes.position.array.slice(); car.baseCol = g.attributes.color.array.slice(); car.dentAmt = new Float32Array(g.attributes.position.count);
-  car.decals.geometry.dispose(); car.decals.geometry = buildBodyDecals(kind, car.num); fitDecals(car.decals.geometry, g, typeof WHEEL_LOG !== 'undefined' ? WHEEL_LOG : null); car.kind = kind || 'stock'; setVehDim(car, car.kind); { const bg = brakeGeoFor(car.kind); car.noBrakeLt = !bg; if (bg) car.brakeMesh.geometry = bg; } car.lost = 0; car.lod = CarLOD.lv;
+  car.decals.geometry.dispose(); car.decals.geometry = buildBodyDecals(kind, car.num, car.mdl); fitDecals(car.decals.geometry, g, typeof WHEEL_LOG !== 'undefined' ? WHEEL_LOG : null); car.kind = kind || 'stock'; setVehDim(car, car.kind); { const bg = brakeGeoFor(car.kind, car.mdl); car.noBrakeLt = !bg; if (bg) car.brakeMesh.geometry = bg; } car.lost = 0; car.lod = CarLOD.lv;
   car.decals.material = lv && (lv.font || (lv.ncol != null && lv.ncol !== 0xffffff)) ? digitAtlas(lv.font | 0, lv.ncol == null ? 0xffffff : lv.ncol) : decalMat;
   car.livery = lv || null; setLogos(car, lv && lv.logo != null ? lv.logo : car.logoK != null ? car.logoK : car.idx % 8);          // logoK : sponsor de l'écurie (audit 8, lot A3)
   if (car.logoMesh) fitDecals(car.logoMesh.geometry, g, typeof WHEEL_LOG !== 'undefined' ? WHEEL_LOG : null, 4);          // lot F : logos posés sur la coque, comme les numéros (avant : à hauteur fixe)

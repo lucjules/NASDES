@@ -1779,8 +1779,10 @@ body.dev-kb #troom,body.dev-pad #troom{padding-bottom:44px}
 #quick.stage .qside .qchips{flex-wrap:nowrap;gap:8px}#quick.stage .qside .qchips .chip{flex:1 1 0;text-align:center;padding:clamp(8px,1.7vmin,14px) 4px;font-size:clamp(13px,2vmin,16px);white-space:nowrap}
 #quick.stage .qside{gap:clamp(8px,2vmin,18px)}
 .qmore{cursor:pointer;padding:8px 0;align-self:flex-start}
-.qpick{position:absolute;bottom:clamp(12px,3vmin,28px);left:calc((100% - var(--qs)) / 2);transform:translateX(-50%);width:min(480px,calc(100% - var(--qs) - 32px));box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;border-radius:44px;background:rgba(11,16,32,.94)}
-.qpn{flex:1 1 auto;min-width:0}.qpn b{font:800 clamp(24px,5vmin,42px)/1 var(--fd);white-space:nowrap}
+.qpick{position:absolute;bottom:clamp(12px,3vmin,28px);left:calc((100% - var(--qs)) / 2);transform:translateX(-50%);width:min(480px,calc(100% - var(--qs) - 32px));box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;padding:8px;border-radius:44px;background:rgba(11,16,32,.94)}
+.qpn{flex:1 1 0;min-width:0}
+.qmdl{flex:1 1 100%;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:700}.qmdl>span{min-width:min(190px,50%);text-align:center}#quick.stage .qmdl .qsb{width:36px;height:36px}
+.qpn b{font:800 clamp(24px,5vmin,42px)/1 var(--fd);white-space:nowrap}
 /* une liste ouverte par-dessus la voiture : 1er bloc les catégories, 2e les circuits, le reste les options */
 #quick.stage .qmain,#quick.stage .qclose{display:none}
 #quick.stage:not([data-view=""]) .qmain{display:flex;position:absolute;z-index:1;left:0;right:var(--qs);top:0;bottom:0;background:var(--bg);padding:calc(max(clamp(12px,3.4vmin,36px),env(safe-area-inset-top)) + clamp(108px,17vmin,140px)) 24px 20px max(var(--gx),env(safe-area-inset-left))}
@@ -1816,7 +1818,8 @@ body.dev-kb .qpick,body.dev-pad .qpick{bottom:46px}
   #quick.stage .qside{position:static;width:100%;flex:none;border-width:1px 0 0;gap:8px;padding:12px 16px}
   #quick.stage .qprev{display:flex;height:64px}
   #quick.stage .qside .qh{display:none}
-  .qpick{position:static;transform:none;flex:none;width:auto;margin:0 16px 10px}
+  .qpick{position:static;transform:none;flex:none;width:auto;margin:0 16px 10px;padding:4px 8px;gap:0 8px}
+  #quick.stage .qpick .qsb{width:40px;height:40px}#quick.stage .qmdl .qsb{width:36px;height:34px}
   #quick.stage:not([data-view=""]) .qmain{padding:150px 16px 16px}
   #quick.stage:not([data-view=""]) .qside{display:none}#quick.stage .qrow3{grid-template-columns:minmax(0,1fr)}
   #title.on~#navHints,#quick.on~#navHints{display:none}

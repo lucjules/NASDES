@@ -1394,7 +1394,6 @@ Object.assign(I18N.en, {
 "Réparations": "Repairs",
 "Pas assez d'argent : {n} amélioration(s) revendue(s) à moitié prix.": "Not enough money: {n} upgrade(s) sold at half price.",
 "Dette : {m}. Si elle n'est pas remboursée en fin de saison, pas de montée — ou une descente.": "Debt: {m}. If it isn't paid off by the end of the season: no promotion — or relegation.",
-"Le modèle de voiture se choisit dans chaque carrière (QG, onglet Voiture). En course rapide, tout le monde a la même voiture.": "The car model is chosen in each career (HQ, Car tab). In quick race, everyone has the same car.",
 "{n} manches · {d}": "{n} rounds · {d}",
 "Modifiable entre deux courses : plus dur, plus de gains.": "Can be changed between races: harder pays more.",
 "Longueur de saison": "Season length",
