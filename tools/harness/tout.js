@@ -98,6 +98,7 @@ const G = {
     { n: 'tribunes', c: A + 'tribunes.js', t: 600 },
     { n: 'garage', c: H + 'garage.js --shots=%c', t: 600 },
     { n: 'effets', c: H + 'effets.js --out=%c', t: 700 },
+    { n: 'public', c: H + 'public.js --out=%c', t: 700 },
     { n: 'chevauchements', c: H + 'chevauchements.js --skip=A --tracks=road,vallon,short,kart1,rx1,sarthe,mont,city', t: 900 },
     { n: 'contexte-1', c: H + 'contexte.js --levels=3,4 --discs=kart:kart1 --out=%c', t: 700 },
     { n: 'contexte-2', c: H + 'contexte.js --levels=3,4 --discs=stock:short --out=%c', t: 700 },
@@ -122,7 +123,7 @@ const DUREE = {
   qualifs: 605, volant: 605, 'disciplines-1': 600, 'disciplines-2': 600, 'disciplines-3': 600, 'disciplines-4': 600, 'pilote-1': 650, 'pilote-2': 450, races: 555,
   'temps-forts': 555, podium: 550, direction: 500, 'anti-triche': 460, intersaison: 450, recit: 435, 'contexte-1': 420, 'contexte-2': 420, 'contexte-3': 420,
   silhouettes: 355, 'en-ligne': 345, determinism: 275, chevauchements: 220, synchro: 210, standings: 200, histoire: 185, ecuries: 180, flashback: 175, garage: 175,
-  fiches: 160, coach: 400, confort: 250, voix: 120, categories: 150, 'secteurs-drs': 140, 'weekend-simule': 135, 'project-check': 130, reprise: 120, attaque: 240, caracteres: 120, achats: 110, nav: 100, sauvegarde: 95, 'menu-carriere': 80, trophees: 80, 'patron-ui': 80,
+  public: 420, fiches: 160, coach: 400, confort: 250, voix: 120, categories: 150, 'secteurs-drs': 140, 'weekend-simule': 135, 'project-check': 130, reprise: 120, attaque: 240, caracteres: 120, achats: 110, nav: 100, sauvegarde: 95, 'menu-carriere': 80, trophees: 80, 'patron-ui': 80,
   ecurie: 70, son: 70, musique: 40, reflets: 2220, 'courses-longues': 1440, 'chevauchements-tout': 1190, 'ui-fr-1': 630, 'ui-fr-2': 630, 'ui-fr-3': 630,
   'anti-triche-ia': 600, memoire: 550, 'contexte-max': 355, niveaux: 430, depart: 70, 'save-migration': 55, reglages: 40, developpement: 15, statique: 1
 };
@@ -151,6 +152,7 @@ const TABLE = [
   [/trophees/, ['trophees']],
   [/ecurie|patron/, ['patron', 'patron-ui', 'ecuries', 'ecurie']],
   [/rules|race\.js|penal|arbitre|incidents|flashback|pits|07-pit|stands|strategie/, ['penal', 'direction', 'reprise', 'flashback', 'secteurs-drs']],
+  [/public|tribunes|pitlife|figures|07-pit|03b-pits/, ['public']],
   [/06-fx|terre/, ['effets', 'determinism', 'flashback']],
   [/sound|audio|moteurs/, ['son']],
   [/14d-voix|audio2|15zzd-radio|10-ai|13b-meta|^voix|tools.voix/, ['voix']],

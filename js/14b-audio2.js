@@ -108,6 +108,8 @@ const Sfx = (() => {
   }
   const crunch = (vn) => { if (A && Sound.live()) stat.crunch++, FxSound.crunch(A.ctx, A.fx, A.ctx.currentTime, clamp(vn / 20, 0.2, 1)); };
   const cheer = () => { if (A && Sound.live()) { stat.cheer++; FxSound.cheer(A.ctx, A.fx, A.ctx.currentTime); swell = 1; } };
+  /* le public réagit (js/06d-public.js) : le murmure des tribunes enfle, sans nouveau son */
+  const gronde = (k) => { swell = Math.max(swell, clamp(k, 0, 1)); };
   const click = () => { if (A && Sound.live()) stat.click++, FxSound.radioClick(A.ctx, A.fx, A.ctx.currentTime); };
   /* R3 · souffle de radio pendant qu'une voix de l'équipe parle : bruit filtré dans la bande d'un talkie (la voix de synthèse du navigateur
      ne passe pas par le WebAudio et ne peut donc pas être filtrée elle-même ; le souffle et les deux déclics donnent l'effet « radio ») */
@@ -119,7 +121,7 @@ const Sfx = (() => {
   }
   /* replay : le vent et la pluie de la fin de course se taisent, il reste le public */
   const replay = () => { if (A && Sound.live()) { at(wind.g.gain, 0, 0.1); at(crowd.g.gain, 0.022, 0.4); } };
-  return { update, crowdNear, replay, crunch, cheer, click, air, stat, reset() { side.clear(); swell = 0; pitStage = ''; } };
+  return { update, crowdNear, replay, crunch, cheer, gronde, click, air, stat, reset() { side.clear(); swell = 0; pitStage = ''; } };
 })();
 
 /* ---------- parole : SpeechSynthesis si disponible (repli : texte seul) ---------- */
