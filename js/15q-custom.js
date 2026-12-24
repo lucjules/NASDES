@@ -303,7 +303,7 @@ function tintLamps(car, hex) {
       const lk = (f, i, html) => { const nd = CUSTOM.NEED[f] && CUSTOM.NEED[f][i]; return !nd || liveryOk(m, nd) ? html : html.replace('class="chip', 'class="chip lock').replace('role="button"', 'role="button" title="' + escH(T('Débloqué par : {a}', { a: T(Garage.achName(nd)) })) + '"'); };          // R11 : élément de la collection pas encore gagné
       const SEC = { 'ZONES ET DÉGRADÉS': 'color', AUTOCOLLANTS: 'stick', 'MODÈLE DE JANTES ET PNEUS': 'parts', 'NÉONS': 'parts', PHARES: 'parts', 'CASQUE ET COMBINAISON': 'pilot', 'NUMÉRO : POSITION ET STYLE': 'num', 'SON DU MOTEUR': 'parts', 'LIVRÉES ENREGISTRÉES': 'save', 'CODE DE PARTAGE': 'save' };          // l'onglet du garage de chaque carte
       const body = P.bc >= 0 ? P.bc : PAINTS[P.c].c, acc = P.ac >= 0 ? P.ac : ACCENTS[P.a];
-      let h = Garage.bar() + Garage.card(this) + card('ZONES ET DÉGRADÉS', '<div class="chips">' + pick('z3', P.z3 >= 0 ? P.z3 : 0x333a44, T('Zone 3 (bas de caisse)')) + chip(P.z3 < 0, 'cu.auto:z3', T('Auto')) + '</div>' + note(T('Motifs « Trois zones », « Dégradé vertical » et « Dégradé diagonal » : carrosserie en haut, accent au milieu, zone 3 en bas.')));
+      let h = Garage.bar() + Garage.cars(this) + Garage.card(this) + card('ZONES ET DÉGRADÉS', '<div class="chips">' + pick('z3', P.z3 >= 0 ? P.z3 : 0x333a44, T('Zone 3 (bas de caisse)')) + chip(P.z3 < 0, 'cu.auto:z3', T('Auto')) + '</div>' + note(T('Motifs « Trois zones », « Dégradé vertical » et « Dégradé diagonal » : carrosserie en haut, accent au milieu, zone 3 en bas.')));
       let sb = S.length ? '<div class="chips">' + S.map((s, i) => chip(i === sel, 'cu.stksel:' + i, '<i class="stkdot" style="background:' + hex6(s.c) + '"></i>' + T(CUSTOM.STK[s.s]) + ' · ' + T(CUSTOM.ZONES[s.z]))).join('') + '</div>' : '';
       if (S.length) {
         const s = S[sel];
@@ -337,7 +337,7 @@ function tintLamps(car, hex) {
     const S = P.stk, sel = clamp(this.stkSel | 0, 0, Math.max(0, S.length - 1)), s = S[sel], L = custLivs(m), slot = (x) => (x === 'cat' ? null : clamp(+x | 0, 0, CUSTOM.SLOTS - 1));
     switch (op) {
       case 'set': { const [f, x] = v.split('='), F = CUSTOM.FIELDS[f]; if (!F) break; const k = clamp(+x | 0, F[0], F[1]), nd = CUSTOM.NEED[f] && CUSTOM.NEED[f][k];
-        if (nd && !liveryOk(m, nd)) { this.toast(T('Pas encore débloqué : {a}', { a: T(Garage.achName(nd)) }), 1800); return; } P[f] = k; if (f === 'snd') { const c = CATEGORIES.find((q) => q.id === this.custCat()), D = DISC[c ? c.disc : this.custCat()]; Sound.rev(D ? D.body : 'stock', k); } break; }          // audit 8 (lot H) : on l'entend tout de suite
+        if (nd && !liveryOk(m, nd)) { this.toast(T('Pas encore débloqué : {a}', { a: T(Garage.achName(nd)) }), 1800); return; } P[f] = k; if (f === 'snd') { const c = CATEGORIES.find((q) => q.id === this.custCat()), D = DISC[c ? c.disc : this.custCat()]; const kd = D ? D.body : 'stock'; Sound.rev(Modeles.key(kd, Modeles.own(this, kd)), k); } break; }          // audit 8 (lot H) : on l'entend tout de suite
       case 'auto': if (v === 'helmet') { P.hc1 = -1; P.hc2 = -1; P.suit = -1; } else if (v === 'z3') P.z3 = -1; break;
       case 'stkadd': if (S.length < CUSTOM.MAXSTK) { S.push({ s: clamp(+v | 0, 0, CUSTOM.STK.length - 1), c: 0xffffff, z: 0, u: 0, v: 0, r: 2, a: 0 }); this.stkSel = S.length - 1; } break;
       case 'stksel': this.stkSel = clamp(+v | 0, 0, S.length - 1); break;
@@ -357,8 +357,8 @@ function tintLamps(car, hex) {
     this.applyPaint(); this.persist(); this.renderPanel();
   };
   const pl = G.playerLivery;
-  G.playerLivery = function () {
-    const lv = pl.call(this), P = this.root.meta.paint, n = (x, d) => (x == null ? d : x);
+  G.playerLivery = function (kind) {
+    const lv = pl.call(this, kind), P = this.root.meta.paint, n = (x, d) => (x == null ? d : x);
     return Object.assign(lv, { cust: 1, z3: n(P.z3, -1), rimSt: P.rimSt | 0, tyre: P.tyre | 0, neon: n(P.neon, -1), lamp: P.lamp | 0, lampC: n(P.lampC, 0xffffff), hc1: n(P.hc1, -1), hc2: n(P.hc2, -1), hpat: P.hpat | 0, suit: n(P.suit, -1),
       glv: n(P.glv, -1), gst: P.gst | 0, npos: P.npos | 0, nout: P.nout | 0, nsh: P.nsh | 0, snd: P.snd | 0, stk: (P.stk || []).map((s) => Object.assign({}, s)) });
   };

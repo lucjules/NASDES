@@ -44,7 +44,7 @@ const Endu = (() => {
     let end = grid.length;
     for (let k = list.length - 1; k >= 0; k--) {
       const D2 = DISC[list[k].disc], n = Math.round(grid.length * list[k].share); if (!D2) continue;
-      for (const c of grid.slice(Math.max(1, end - n), end)) { if (c === Gm.player) continue; c.cls = k + 1; if ((c.kind || 'stock') !== D2.body || c.lod !== CarLOD.lv) rebuildCar(c, D2.body); reDiscipline(c, D, D2); }
+      for (const c of grid.slice(Math.max(1, end - n), end)) { if (c === Gm.player) continue; c.cls = k + 1; if ((c.kind || 'stock') !== D2.body || c.mdl !== Modeles.forCar(D2.body, c, Gm) || c.lod !== CarLOD.lv) rebuildCar(c, D2.body); reDiscipline(c, D, D2); }
       end = Math.max(1, end - n);
     }
   }

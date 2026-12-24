@@ -63,7 +63,7 @@ const Garage = (() => {
     return { body, acc, notes, team: !!team, weak };
   }
   /* ---------- garage 3D : vue et commandes ---------- */
-  const V = { yaw: 0, pitch: 0.18, zoom: 1, view: 'all', touched: -99, drag: null };
+  const V = { yaw: 0, pitch: 0.18, zoom: 1, view: 'all', touched: -99, drag: null, kind: null };          // kind : silhouette montrée (null : celle de la catégorie en cours)
   const VIEWS = { all: { y: 0.7, d: 1, h: 0.2, tz: 0 }, helmet: { y: 1.05, d: 0.5, h: 0.12, tz: -0.04 }, wheel: { y: 0.35, d: 0.42, h: 0.02, tz: 0.27 } };          // tz : cible le long de la voiture (fraction de sa diagonale ; roue avant)
   function on(G) { return !!(G.panelOpen && G.panelKind === 'paint'); }
   function turn(d) { V.yaw += d; V.touched = performance.now(); }
@@ -80,7 +80,7 @@ const Garage = (() => {
     cam.updateProjectionMatrix();
   }
   /* ---------- onglets : une carte porte dans data-gs le ou les onglets où elle se montre ---------- */
-  const TABS = [['color', 'Couleurs'], ['num', 'Numéro'], ['stick', 'Autocollants'], ['parts', 'Pièces'], ['pilot', 'Pilote'], ['save', 'Mes livrées'], ['coll', 'Collection']];
+  const TABS = [['car', 'Voiture'], ['color', 'Couleurs'], ['num', 'Numéro'], ['stick', 'Autocollants'], ['parts', 'Pièces'], ['pilot', 'Pilote'], ['save', 'Mes livrées'], ['coll', 'Collection']];
   let cur = 'color';
   function tabs() {
     $('pnTabs').innerHTML = TABS.map(([id, t]) => '<div class="qtab' + (id === cur ? ' on' : '') + '" data-pn="g3.tab:' + id + '" role="tab" aria-selected="' + (id === cur) + '">' + T(t) + '</div>').join('');
@@ -89,8 +89,18 @@ const Garage = (() => {
   }
   /* ouverture : la voiture entière ; la barre des menus, sauf depuis un salon ou après une course (on y revient par RETOUR) */
   function open(G) {
-    cur = 'color'; view('all');
+    cur = 'color'; V.kind = null; view('all');
     if (G.barAt && !G.garageOpen && !NetRoom.on) { G.barBack = G.barAt; G.menuBar('panel', 'tGar'); }
+  }
+  /* silhouette de la voiture montrée au garage */
+  function kind(G) { return V.kind || (DISC[(CAT[G.custCat()] || CAT.stock).disc] || DISC.stock).body || 'stock'; }
+  /* onglet Voiture : ta voiture dans chaque catégorie qui en a plusieurs (05s-modeles.js) */
+  function cars(G) {
+    const k = kind(G);
+    return Object.keys(MODELES).sort((a, b) => (b === k) - (a === k)).map((b) => {
+      const i = Modeles.own(G, b), D = DISCIPLINES.find((d) => d.body === b);
+      return '<div class="pcard" data-gs="car"><h3>' + escH(T(D.name).toUpperCase()) + '</h3><div class="chips">' + MODELES[b].map((m, j) => '<div class="chip' + (i === j ? ' on' : '') + '" data-pn="g3.car:' + b + '=' + j + '" role="button">' + escH(m.name) + '</div>').join('') + '</div><div class="note">' + escH(T(MODELES[b][i].desc)) + '</div></div>';
+    }).join('') + '<div class="pcard" data-gs="car"><div class="note">' + T('Toutes les voitures d\'une catégorie ont les mêmes performances : choisis celle qui te plaît. Quand tu cours pour une écurie, tu conduis la sienne.') + '</div></div>';
   }
   function bar() {
     const b = (pn, t, al) => '<div class="chip' + (al ? ' on' : '') + '" data-pn="' + pn + '" role="button">' + t + '</div>';
@@ -99,6 +109,7 @@ const Garage = (() => {
   function act(G, a) {
     const i = a.indexOf(':'), op = a.slice(3, i), v = a.slice(i + 1);
     if (op === 'turn') turn(+v * 0.5); else if (op === 'view') { view(v); G.renderPanel(); }
+    else if (op === 'car') { const [b, j] = v.split('='); if (!MODELES[b]) return; V.kind = b; Modeles.pick(G, b, +j); G.applyPaint(); G.persist(); G.renderPanel(); }
     else if (op === 'tab') { cur = v; view(v === 'pilot' ? 'helmet' : 'all'); G.renderPanel(); $('panel').querySelector('.cols').scrollTop = 0; }
   }
   function init(G) {
@@ -109,5 +120,5 @@ const Garage = (() => {
     pn.addEventListener('pointerup', up); pn.addEventListener('pointercancel', up);
     pn.addEventListener('wheel', (e) => { if (!on(G) || (e.target.closest && e.target.closest('.box,#mbar'))) return; e.preventDefault(); V.zoom = clamp(V.zoom * (e.deltaY > 0 ? 1.1 : 0.9), 0.55, 1.6); V.touched = performance.now(); }, { passive: false });
   }
-  return { collection, card, rules, contrast, achName, fieldName, camera, bar, act, init, on, open, tabs, view, turn, get V() { return V; } };
+  return { collection, card, cars, kind, rules, contrast, achName, fieldName, camera, bar, act, init, on, open, tabs, view, turn, get V() { return V; } };
 })();

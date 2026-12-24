@@ -41,14 +41,16 @@ const Sound = (() => {
     if (!e.ok || Math.hypot(vx, vz) > 130) vx = vz = 0;          // changement de plan : pas d'effet Doppler
     const k = e.ok ? 0.25 : 1; e.vx += (vx - e.vx) * k; e.vz += (vz - e.vz) * k; e.x = x; e.z = z; e.th = Math.atan2(-m[8], -m[10]); e.rate = rate || 1; e.rp = !!rp; e.ok = true; return e;
   }
+  /* le moteur d'une voiture : celui de son modèle s'il en a un à lui (05s-modeles.js), sinon celui de sa catégorie */
+  const engOf = (c) => { const k = Modeles.key(c.kind, c.mdl); return MOTEURS[k] ? k : c.kind; };
   /* appelé à chaque image. p : la voiture qu'on écoute ; running : elle roule ; idle : moteur en marche sur la grille ; at : l'oreille est à la caméra (voir ear) */
   function update(p, cars, running, idle, at) {
     if (!live() || !eng) return;
-    const t = ctx.currentTime, dt = clamp(t - J.last, 0, 0.1), v = Math.hypot(p.vx, p.vz), E = Moteurs.of(p.kind), rp = !!(at && at.rp), sp = rp ? clamp(Math.sqrt(at.rate), 0.32, 2) : 1; J.last = t; if (!at) earS.ok = false;          // ralenti : tout descend d'une octave ou deux
+    const t = ctx.currentTime, dt = clamp(t - J.last, 0, 0.1), v = Math.hypot(p.vx, p.vz), E = Moteurs.of(engOf(p)), rp = !!(at && at.rp), sp = rp ? clamp(Math.sqrt(at.rate), 0.32, 2) : 1; J.last = t; if (!at) earS.ok = false;          // ralenti : tout descend d'une octave ou deux
     const Lx = at ? at.x : p.x, Lz = at ? at.z : p.z, Lvx = at ? at.vx : p.vx, Lvz = at ? at.vz : p.vz, Lth = at ? at.th : p.th, dopOf = (c, dx, dz, d) => 343 / clamp(343 + ((c.vx - Lvx) * dx + (c.vz - Lvz) * dz) / d, 250, 450), panOf = (dx, dz, d) => clamp(-(dx * Math.cos(Lth) - dz * Math.sin(Lth)) / Math.max(d, 4), -0.9, 0.9);
     if (J.id !== p) { J.id = p; J.r = 0; J.thr = 0; J.gear = p.gear || 0; J.drs = !!p.drs; J.dead = 0; }
-    eng.set(p.kind);
-    for (const c of cars) if (Moteurs.prepare(ctx, c.kind)) break;          // les moteurs du peloton se calculent d'avance, un morceau par image : pas de saccade quand une autre catégorie approche
+    eng.set(engOf(p));
+    for (const c of cars) if (Moteurs.prepare(ctx, engOf(c))) break;          // les moteurs du peloton se calculent d'avance, un morceau par image : pas de saccade quand une autre catégorie approche
     /* ---- régime et charge ---- */
     const dry = !rp && (p.out || p.gone || (Phys.fuel && p.fuel != null && p.fuel <= 0)), cock = at ? 0 : ChaseCam.mode === 3 ? 1 : ChaseCam.mode === 2 ? 0.5 : 0, inp = idle && p === Game.player && !p.ai ? Input.state.throttle || 0 : 0;
     let r = running ? clamp(((p.rpm == null ? v / 75 : p.rpm) - 0.18) / 0.82, 0, 1.06) : 0, thr = running ? p.thr || 0 : 0;
@@ -88,10 +90,10 @@ const Sound = (() => {
     for (const c of cars) if (c !== p && !c.gone && !c.absent) { const dx = c.x - Lx, dz = c.z - Lz, d2 = dx * dx + dz * dz; if (d2 < 3600) near += 1 - Math.sqrt(d2) / 60; if (running && d2 < 8100 && !(c.out && !rp && Math.hypot(c.vx, c.vz) < 1)) { let i = N.length; while (i && N[i - 1].d2 > d2) i--; N.splice(i, 0, { c, d2, dx, dz }); if (N.length > 4) N.pop(); } }
     rumble.g.gain.setTargetAtTime(running && E.fire ? Math.min(0.09, near * 0.01) * clamp(v / 40, 0, 1) : 0, t, 0.2);
     for (const o of opp) if (o.c && !N.some((n) => n.c === o.c)) o.c = null;
-    for (const n of N) if (!opp.some((o) => o.c === n.c)) { const o = opp.find((x) => !x.c); if (o) { o.c = n.c; o.fresh = true; o.gear = n.c.gear; o.cutT = 0; o.v.set(n.c.kind); } }
+    for (const n of N) if (!opp.some((o) => o.c === n.c)) { const o = opp.find((x) => !x.c); if (o) { o.c = n.c; o.fresh = true; o.gear = n.c.gear; o.cutT = 0; o.v.set(engOf(n.c)); } }
     for (const o of opp) {
       if (!o.c) { o.v.quiet(0.12); continue; }
-      if (o.c.gear !== o.gear) { if (o.c.gear > o.gear && o.gear) o.cutT = t + Moteurs.of(o.c.kind).cut; o.gear = o.c.gear; }          // eux aussi passent leurs rapports
+      if (o.c.gear !== o.gear) { if (o.c.gear > o.gear && o.gear) o.cutT = t + Moteurs.of(engOf(o.c)).cut; o.gear = o.c.gear; }          // eux aussi passent leurs rapports
       const n = N.find((x) => x.c === o.c), c = o.c, d = Math.max(1, Math.sqrt(n.d2)), dop = dopOf(c, n.dx, n.dz, d), th = c.out && !rp ? 0 : c.thr == null ? 0.7 : c.thr;
       const ahead = (n.dx * Math.sin(c.th) + n.dz * Math.cos(c.th)) / d, cr = clamp(((c.rpm == null ? Math.hypot(c.vx, c.vz) / 75 : c.rpm) - 0.18) / 0.82, 0, 1.03);          // devant nous, son échappement nous regarde
       o.v.run({ r: cr, load: th, vol: 0.19 * (1 + 0.25 * ahead) / (1 + Math.pow(d / (at ? 26 : 11), 1.5)) * clamp((90 - d) / 25, 0, 1), dop, tone: sp * (1 + (((c.idx || 0) * 7) % 9 - 4) * 0.004), far: clamp(9000 - d * 85, 1200, 9000) * (1 - 0.5 * cock), damp: 0, cut: t < o.cutT, tc: o.fresh ? 0.002 : 0.035, tcv: t < o.cutT ? 0.01 : 0.05 }); o.fresh = false;

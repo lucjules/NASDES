@@ -40,7 +40,7 @@ const yDrop = (y, hh, top, bot) => (bot || 0) + (top - (bot || 0)) * clamp((y + 
    Moteur avant par défaut ; arrière ou central pour les monoplaces et les prototypes ; à droite du pilote sur un kart */
 const ENGINE_AT = { kart: [-0.37, 0.38, -0.35], mower: [0, 0.75, 0.55], f1: [0, 0.85, -1.3], fr: [0, 0.8, -1.05], indy: [0, 0.85, -1.3], fe: [0, 0.6, -1.1], hyper: [0, 0.95, -1.3], proto: [0, 0.95, -1.3],
   monster: [0, 2.2, 1.3], sprint: [0, 1.05, 1.3], midget: [0, 0.95, 0.95], legends: [0, 0.95, 1.1], smod: [-0.3, 0.87, 1.4], truck: [0, 1.3, 1.9] };
-const engineAt = (car) => ENGINE_AT[car.kind] || [0, 0.9, 1.7];
+const engineAt = (car) => (Modeles.get(car.kind, car.mdl) || {}).eng || ENGINE_AT[car.kind] || [0, 0.9, 1.7];          // un modèle peut avoir son moteur ailleurs (05s-modeles.js)
 let HEAD_LOG = null;          // position du casque du pilote, notée à la construction de la carrosserie (vue cockpit)
 /* longueur, largeur (m) de la boîte de collision, masse minimale (kg). Refonte R14 : boîtes aux dimensions des fiches REAL (05m-reel.js) ;
    avant, la berline d'époque, la monoplace d'ovale, la voiture de drift et celle du derby prenaient la boîte par défaut (4,80 × 1,96 m) */
@@ -62,9 +62,9 @@ const BRAKE_POS = { stock: [0.6, 0.62, -2.445, 0.46, 0.14], truck: [0.62, 1.05, 
   late: [0.6, 0.6, -2.295, 0.36, 0.1], gt: [0.5, 0.5, -2.335, 0.6, 0.07], proto: [0.45, 0.62, -2.435, 0.7, 0.06], rx: [0.62, 0.86, -2.055, 0.3, 0.12], legends: [0.4, 0.7, -1.715, 0.12, 0.1],
   drift: [0.6, 0.66, -2.235, 0.42, 0.1], monster: [0.8, 2.3, -2.355, 0.4, 0.14] };
 const _brakeG = {};
-function brakeGeoFor(kind) {
-  const k = kind || 'stock'; if (k === 'stock') return brakeGeo; if (k in _brakeG) return _brakeG[k];
-  const b = BRAKE_POS[k]; if (!b) return (_brakeG[k] = null);
+function brakeGeoFor(kind, mdl) {
+  const k = Modeles.key(kind, mdl); if (k === 'stock') return brakeGeo; if (k in _brakeG) return _brakeG[k];
+  const b = mdl > 0 ? Modeles.get(kind, mdl).brake || BRAKE_POS[kind || 'stock'] : BRAKE_POS[k]; if (!b) return (_brakeG[k] = null);
   const B = new GeoBuilder(), M = new THREE.Matrix4(); for (const sx of [-1, 1]) B.addGeo(new THREE.BoxGeometry(b[3], b[4], 0.05), M.makeTranslation(sx * b[0], b[1], b[2]), () => [1, 1, 1], 0);
   return (_brakeG[k] = B.build());
 }
