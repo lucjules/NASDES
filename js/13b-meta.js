@@ -195,13 +195,12 @@ const Meta = (() => {
     c.rep = clamp(c.rep + (out ? -0.4 : (12 - rank) * 0.1) + (beatRival ? 0.5 : 0), 0, 100);
     return R;
   }
-  const addGrudge = (c, id, a) => { if (c && c.drivers && c.drivers[id]) c.drivers[id].grudge = Math.min(10, c.drivers[id].grudge + a); };
-  function grudgeRival(c) {                      // un pilote qui t'a beaucoup percuté devient ton rival
+  function grudgeRival(c) {                      // un pilote que tu as beaucoup percuté devient ton rival (rancune : Humeur, 10-ai.js)
     let best = 0, bid = 0; for (const id in c.drivers) if (c.drivers[id].grudge > best) { best = c.drivers[id].grudge; bid = +id; }
     return best >= 4 && bid && bid !== c.rival ? bid : 0;
   }
   const upgradesMaxed = (up) => ['engine', 'tires', 'body', 'crew'].every((k) => up[k] >= CFG.eco.maxLevel);
-  return { TBK, NT, LAST, ptOf, teamOf, mateOf, team, livery, teamIds, teamStandings, init, devBonus, teamBonus, paceMul, endSeason, acceptOffer, recordRace, addGrudge, grudgeRival, salaryFor, rookie, gen, upgradesMaxed };
+  return { TBK, NT, LAST, ptOf, teamOf, mateOf, team, livery, teamIds, teamStandings, init, devBonus, teamBonus, paceMul, endSeason, acceptOffer, recordRace, grudgeRival, salaryFor, rookie, gen, upgradesMaxed };
 })();
 
 /* ---------- histoire : séquences racontées au QG ; chaque séquence a une condition, un titre, un texte (avec paramètres) et parfois un choix ---------- */

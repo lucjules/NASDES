@@ -117,7 +117,7 @@ Object.assign(Game, {
     const cr = this.career, d = cr.drivers[id], ti = Meta.teamOf(id, cr), tm = Meta.team(ti) || TEAMS[0], st = Career.rankOf(cr, id), sk = Math.round(d.skill * 5);
     return '<div class="pcard"><div class="row2"><span><b>#' + this.cars[id].num + ' ' + d.name + '</b>' + (id === cr.rival ? ' <span style="color:#ff8a8a">★ ' + T('rival') + '</span>' : '') + (d.rookie ? ' <span style="color:#7dff9d">' + T('jeune talent') + '</span>' : '') + '</span><em>' + T('{n} ans', { n: d.age }) + '</em></div>' +
       '<div class="row2"><span style="color:' + tm.col + '">' + T(tm.name) + (Concept.on(catDisc(cr).id) ? ' ' + Concept.chips(Concept.forTeam(ti, cr.seed), catDisc(cr).id) : '') + '</span><em><span class="star">' + '★'.repeat(sk) + '<span style="opacity:.25">' + '★'.repeat(5 - sk) + '</span></span></em></div>' +
-      '<div class="note" style="margin:0">' + T(TRAITS[d.trait].name) + ' · ' + T(TRAITS[d.trait].desc) + ' · ' + T('{w} victoires, {t} titre(s)', { w: d.wins, t: d.titles }) + ' · ' + T('classé {r}', { r: ord(st) }) + '</div></div>';
+      '<div class="note" style="margin:0">' + T(TRAITS[d.trait].name) + ' · ' + T(TRAITS[d.trait].desc) + ' · ' + T('{w} victoires, {t} titre(s)', { w: d.wins, t: d.titles }) + ' · ' + T('classé {r}', { r: ord(st) }) + (d.grudge >= Humeur.SEUIL ? ' · <span style="color:#ff8a8a">' + T('n\'a pas oublié votre accrochage') + '</span>' : '') + '</div></div>';
   },
   panelAct(a) {
     if (/^g3\./.test(a)) { Garage.act(this, a); return; }          // R11 : commandes du garage 3D

@@ -1903,6 +1903,8 @@ body.dev-kb.garage3d #panel .box,body.dev-pad.garage3d #panel .box{padding-botto
   body.garage3d #pnTabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}body.garage3d #pnTabs .qtab{flex:none}
 }
 @media (max-width:620px){#panel #mbar{display:none}#panel.on~#navHints{display:none}}
+/* rancune d'un pilote envers toi (Humeur, js/10-ai.js) et caractère dans le classement complet */
+mark.hm{background:none;color:#ff6b6b;font-weight:900;margin-right:3px}#standings small.hmt{font-size:10px;opacity:.7;margin-left:6px}#standings small.hmt mark.hm{margin:0;font-weight:700}
 
 /* la Gazette du paddock (js/15zzzf-journal.js) : une page de papier dans la carrière */
 .gaz{background:#f3ead6;color:#1d1a15;border-radius:6px;padding:18px 22px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);user-select:text}
