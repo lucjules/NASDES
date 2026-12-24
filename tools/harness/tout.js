@@ -96,7 +96,7 @@ const G = {
     { n: 'silhouettes', c: A + 'silhouettes.js', t: 600 }
   ],
   image: [
-    { n: 'tribunes', c: A + 'tribunes.js', t: 600 },
+    { n: 'tribunes', c: A + 'tribunes.js', t: 720 },
     { n: 'garage', c: H + 'garage.js --shots=%c', t: 600 },
     { n: 'modeles', c: H + 'modeles.js --shots=%c', t: 500 },
     { n: 'effets', c: H + 'effets.js --out=%c', t: 700 },

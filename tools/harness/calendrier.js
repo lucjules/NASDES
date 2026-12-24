@@ -47,6 +47,14 @@ const ok = (c, m) => { console.log((c ? 'ok    ' : 'ÉCHEC ') + m); if (!c) bad+
   });
   ok(B.same && B.none && B.next && B.v === 2, 'B. saison commencée : ancien calendrier gardé, le nouveau à la saison suivante ' + JSON.stringify(B));
 
+  const B2 = await page.evaluate(() => {
+    const pb = []; let seen = 0; for (const k of CATEGORIES) if (!k.fun && k.disc) for (let sd = 1; sd <= 10; sd++) {
+      const c = Career.start(1, sd * 977, { cat: k.id, skill: 50, seasonLen: 1, raceLen: 1 }), neuf = (x) => CatCareer.venues(x).some((v) => NEW_ROUNDS.has(k.disc + ':' + v.track)); if (neuf(c)) seen++;
+      delete c.calC; c.round = 2; const old = JSON.stringify(CatCareer.venues(c)), d = Save.sanitize({ career: JSON.parse(JSON.stringify(c)) }).career;
+      if (neuf(c) || JSON.stringify(CatCareer.venues(d)) !== old || d.calC !== 2) pb.push(k.id + ' ' + sd);
+    } return { pb, seen }; });
+  ok(!B2.pb.length && B2.seen > 20, 'B. circuits ajoutés : dans ' + B2.seen + ' carrières neuves, jamais dans une saison commencée ' + B2.pb.slice(0, 4).join(', '));
+
   const C = await page.evaluate(() => {
     const G = NASDES.Game; for (let sd = 1; sd < 60; sd++) {
       const c = Career.start(1, sd * 31, { cat: 'late', skill: 50, seasonLen: 1, raceLen: 1 }), r = CatCareer.venues(c).findIndex((v) => v.inv); if (r < 0) continue;
@@ -57,7 +65,8 @@ const ok = (c, m) => { console.log((c ? 'ok    ' : 'ÉCHEC ') + m); if (!c) bad+
       return { n: Career.venue(c).inv, w: w.slice(0, 10), g: g.slice(0, 10) };
     } return null;
   });
-  ok(C && JSON.stringify(C.g) === JSON.stringify(C.w.slice(0, C.n).reverse().concat(C.w.slice(C.n))), 'C. grille inversée ' + JSON.stringify(C));
+  const rows = (L) => JSON.stringify(L.map((x, i) => (i & 1 ? null : L.slice(i, i + 2).sort((p, q) => p - q))).filter(Boolean));          // départ lancé en double file : deux voitures côte à côte sont à la même distance, leur ordre ne veut rien dire
+  ok(C && rows(C.g) === rows(C.w.slice(0, C.n).reverse().concat(C.w.slice(C.n))), 'C. grille inversée ' + JSON.stringify(C));
 
   const D = await page.evaluate(() => ['gp', 'stock', 'kart'].map((cat) => {
     const c = Career.start(1, 99, { cat, skill: 50, seasonLen: 1, raceLen: 1 }); Career2.sponsorOffers(c); c.money = 5000; Pilote.dcOf(c).dev.pts = 60; c.fit = 70; c.deleg = 0;

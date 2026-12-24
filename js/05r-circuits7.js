@@ -28,7 +28,7 @@ for (const id of CIRCUITS7) {          // relief : points [segment, fraction, ha
   d.prof = d.pr.map(([i, f, h]) => [u(i, f), h]).sort((a, b) => a[0] - b[0]);
 }
 TRACK_ORDER.push(...CIRCUITS7);
-for (const [d, ts] of [['gp', CIRCUITS7], ['gt', CIRCUITS7], ['hyper', CIRCUITS7], ['proto', CIRCUITS7], ['freg', CIRCUITS7], ['indy', ['pres']]]) {
+for (const [d, ts] of [['gp', CIRCUITS7], ['gt', CIRCUITS7], ['hyper', CIRCUITS7], ['proto', CIRCUITS7], ['indy', ['pres']]]) {
   const D = DISC[d]; if (!D) continue; for (const t of ts) if (!D.tracks.includes(t)) D.tracks.push(t);
 }
 CFG.career.venues.push(

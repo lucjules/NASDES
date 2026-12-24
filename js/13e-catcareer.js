@@ -43,7 +43,8 @@ const EVENT_PLACE = {
   docks: ['des Docks', 'Docks'], azur: ['de Port-Azur', 'Port-Azur'], sauvage: ['de la Boucle Sauvage', 'Wild Loop'], peupliers: ['des Peupliers', 'Poplars'], belvedere: ['du Mont-Belvédère', 'Mount Belvedere'], mole: ['du Môle', 'Pier'],
   mouton: ['du Saut-de-Mouton', 'Sheep\'s Leap'], troisvallees: ['des Trois Vallées', 'Three Valleys'], lacets: ['des Lacets', 'Switchbacks'], tirebouchon: ['du Tire-Bouchon', 'Corkscrew'], corbeau: ['du Mont-Corbeau', 'Mount Raven'],
   parcroyal: ['du Parc Royal', 'Royal Park'], combe: ['de la Combe', 'Combe'], plateau: ['du Plateau', 'Plateau'], dunes: ['des Dunes', 'Dunes'], cypres: ['des Cyprès', 'Cypress'], riviere: ['de la Rivière', 'River'],
-  boisjoli: ['du Bois-Joli', 'Bois-Joli'], remparts: ['des Remparts', 'Ramparts'], grandspres: ['des Grands Prés', 'Great Meadows'], hautescretes: ['des Hautes-Crêtes', 'High Ridges']
+  boisjoli: ['du Bois-Joli', 'Bois-Joli'], remparts: ['des Remparts', 'Ramparts'], grandspres: ['des Grands Prés', 'Great Meadows'], hautescretes: ['des Hautes-Crêtes', 'High Ridges'],
+  clairvent: ['de Clairvent', 'Clairvent'], montcendre: ['du Mont-Cendre', 'Mount Ash']
 };
 const EVENT_FORM = { gp: ['Grand Prix {d}', '{p} Grand Prix'], fe: ['E-Prix {d}', '{p} E-Prix'], freg: ['Coupe {d}', '{p} Cup'], gt: ['Trophée GT {d}', '{p} GT Trophy'], endu: ['6 Heures {d}', '6 Hours of {p}'],
   hyper: ['6 Heures {d}', '6 Hours of {p}'], drift: ['Drift {d}', '{p} Drift'] };
@@ -79,7 +80,8 @@ const CatCareer = (() => {
   const trackLen = (id) => { const d = TRACKS[id]; return d && d.segs ? d.segs.reduce((L, g) => L + (g[0] === 'S' ? g[1] : Math.abs(g[1]) * Math.PI / 180 * g[2]), 0) : 1e9; };          // longueur d'un tour (m)
   function venues(c) {
     const D = catDisc(c), N = races(c), fin = CFG.career.venues.find((v) => v.id === (CAT_SEASON[c.cat] || CAT_SEASON.stock).final) || CFG.career.venues.find((v) => v.id === 'final');
-    const rng = mulberry32((c.seed + c.season * 7919 + c.div * 104729) | 0), pool = CFG.career.venues.filter((v) => !FINALS.includes(v.id) && D.tracks.includes(v.track));
+    const frais = c.calC > 0 && c.season >= c.calC;          // circuits ajoutés (05s-circuits8.js) : pas dans une saison déjà commencée
+    const rng = mulberry32((c.seed + c.season * 7919 + c.div * 104729) | 0), pool = CFG.career.venues.filter((v) => !FINALS.includes(v.id) && D.tracks.includes(v.track) && (frais || !NEW_ROUNDS.has(D.id + ':' + v.track)));
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
     if (c.ez && c.season === 1 && pool.length > 1) {          // première saison : la manche 1 se court sur le circuit le plus court, pour apprendre (avant : parfois le Super-ovale géant de 4,6 km)
       const ease = (v) => { const d = TRACKS[v.track] || {}; return Math.max(900, trackLen(v.track)) + ((d.bankDeg || 0) >= 20 ? 4000 : 0) + (v.pts > 1 ? 4000 : 0) + (v.sky === 'night' ? 300 : 0) + (v.grip < 1 ? 300 : 0); };          // court, mais ni cuvette très relevée ni manche spéciale

@@ -16,6 +16,7 @@ DISCIPLINES.push({ id: 'freg', name: 'Formule régionale', desc: 'La petite sœu
   tracks: ['vallon', 'roads', 'corniche', 'pont', 'urbain'], body: 'fr', start: 'standing',
   k: { vMax: 1.03, accel: 1.2, grip: 1.35, brake: 1.4, mass: -800, draft: 0.65, wear: 1 } });
 DISC.freg = DISCIPLINES[DISCIPLINES.length - 1];
+addTracks('freg', ['lacets', 'tirebouchon', 'combe', 'plateau', 'dunes', 'remparts', 'pres', 'cretes', 'clairvent', 'cendre']);          // avant : ces ajouts étaient faits par 05q et 05r, chargés avant la création de la catégorie, donc perdus (5 circuits au lieu de 13)
 
 CATEGORIES.push({ id: 'freg', name: 'Formule régionale', disc: 'freg', open: true, eco: 0.6, col: '#5c7cfa', desc: 'La première marche des monoplaces : circuits routiers et rues, départ arrêté aux feux.' });
 CAT.freg = CATEGORIES[CATEGORIES.length - 1];

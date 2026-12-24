@@ -303,7 +303,7 @@ function buildBarriers(B, LEVEL) {
   // rambardes variables (finitions 5) : chaque protection dessinée sur sa ligne, mètre par mètre, et le dégagement devant elle
   if (D.rails) {
     const RP = D.rails, n = D.n, TT = Track.total, step = 2, GALV = rgb(0xb9bfc6), GALVD = rgb(0x7d848c), POSTC = rgb(0x6f757c), CON = rgb(0xd5d3cd), CON2 = rgb(0xc4c2bb), CONT = rgb(0xa9a7a0), FEN = rgb(0x59606c);
-    const GV = RP.sand ? [rgb(0xe3c995), rgb(0xdcc28d)] : [rgb(0xc4b9a2), rgb(0xbcb199)], GVE = RP.sand ? rgb(0xcfb27c) : rgb(0xa99c82), RA = [rgb(0x464c55), rgb(0x4b515a)];
+    const GV = Track.def.theme === 'volcan' ? [rgb(0x6e6660), rgb(0x67605a)] : RP.sand ? [rgb(0xe3c995), rgb(0xdcc28d)] : [rgb(0xc4b9a2), rgb(0xbcb199)], GVE = Track.def.theme === 'volcan' ? rgb(0x544d48) : RP.sand ? rgb(0xcfb27c) : rgb(0xa99c82), RA = [rgb(0x464c55), rgb(0x4b515a)];
     const postG = new THREE.BoxGeometry(0.12, 1.55, 0.12).translate(0, 0.78 - 0.4, 0), fpG = new THREE.BoxGeometry(0.1, 3.4, 0.1).translate(0, 1.7, 0);
     const skip = (s) => (Track.cross && Track.nearCross(s, 34)) || (typeof trackBridge === 'function' && trackBridge(s)) || (typeof trackTunnel === 'function' && trackTunnel(s));
     const lat = (sd, s) => { const k = Math.min(n - 1, Math.floor(Track.wrap(s))); return sd === 0 ? D.oLat[k] : D.iLat[k]; };

@@ -47,7 +47,7 @@ function buildScenery(B, S, parent) {
   // ---- arbres : en bordure extérieure (hors tribunes) et le long de la barrière intérieure (loin des stands et du lac)
   const cone = new THREE.ConeGeometry(1, 1, 6, 1, true), trunk = new THREE.BoxGeometry(1, 1, 1), T4 = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), SC = new THREE.Vector3();
   const onRoad = (x, z) => { const q = Track.project(x, z, {}); return Math.abs(q.lat) < Track.HW + 10; };
-  const TS = (Track.def.pal || {}).trees;          // arbres du lieu : 'none' (désert, ville, port), 'snow' (sapins enneigés)
+  const TS0 = (Track.def.pal || {}).trees, TS = TS0 === 'loin' ? 'none' : TS0;          // arbres du lieu : 'none' (désert, ville, port), 'snow' (sapins enneigés)
   /* plan 2027, lot 4 : 6 espèces (pin, sapin, feuillu, peuplier, bouleau, buisson) au lieu d'un seul sapin, chacune tournée et teintée
      à sa façon ; le feuillage s'assombrit vers le bas et dessous (lumière filtrée), comme un vrai arbre. Moins de pièces en Moyen et Bas */
   const RICH = LV >= 2, ico = new THREE.IcosahedronGeometry(1, 0), oct = new THREE.OctahedronGeometry(1, 0), lump = RICH ? ico : oct, YAX = new THREE.Vector3(0, 1, 0);

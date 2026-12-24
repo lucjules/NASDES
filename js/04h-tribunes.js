@@ -24,7 +24,7 @@ const Tribunes = (() => {
   let EY = null, EL = null;          // bord haut de chaque échantillon (drapeaux, 15zc-decor.js)
 
   /* ---- genre du lieu (§ 2.12 : « selon le genre du lieu ») ---- */
-  const KART = new Set(['kart', 'kartpark']), RX = new Set(['rx', 'quarry', 'pins', 'ombre']), RUE = new Set(['city', 'urban', 'port', 'riviera']), CAMP = new Set(['country', 'forest', 'alpine', 'ring', 'mount', 'gorge']);
+  const KART = new Set(['kart', 'kartpark']), RX = new Set(['rx', 'quarry', 'pins', 'ombre', 'sables']), RUE = new Set(['city', 'urban', 'port', 'riviera']), CAMP = new Set(['country', 'forest', 'alpine', 'ring', 'mount', 'gorge']);
   const hashId = (id) => { let h = 0; for (let k = 0; k < id.length; k++) h = (h * 31 + id.charCodeAt(k)) >>> 0; return h; };
   function genre(d) {
     const th = d.theme || '', id = d.id || '', segs = d.segs || [];
