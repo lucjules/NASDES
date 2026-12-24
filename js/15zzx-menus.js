@@ -58,7 +58,7 @@ Object.assign(NetRoom, {
       if (m.q && netQuickTxt(m.q)) o.q = m.q; else if (m.x && !this.pub) { o.x = netChatSan(m.x); if (!o.x) return; } else return;
       this.chatOut(o); return;
     }
-    if (m && m.t === 'rdy' && P.hi && P.ready !== !!m.r && m.r) { P.ready = true; this.sendRoom(); return; }
+    if (m && m.t === 'rdy' && P.hi && P.ready !== !!m.r && m.r && !this.locked()) { P.ready = true; this.sendRoom(); return; }
     return hm.call(this, P, m);
   };
   const gm = R0.guestMsg;
@@ -226,7 +226,7 @@ Object.assign(M2S, {
       Rr += '<div class="m2liv">' + carArt(G) + '<span>' + T('Ta livrée · #{n}', { n: mine.num }) + '</span>' + m2Btn('rpaint', T('Modifier')) + '</div>';
       const rdy = pl.filter((x) => x.h || x.r).length;
       if (host) Rr += '<div class="btn m2launch' + (R0.st === 'race' ? ' dim' : '') + '" data-m="rgo" role="button"><b>' + (R0.st === 'race' ? T('COURSE EN COURS') : C && C.r > 0 && C.r < C.tracks.length ? T('MANCHE SUIVANTE') : T('LANCER')) + '</b><span>' + T(pl.length < 2 ? 'Seul pour l\'instant : l\'ordinateur complète la grille' : rdy > 1 ? '{r} pilotes sur {n} sont prêts' : '{r} pilote sur {n} est prêt', { r: rdy, n: pl.length }) + '</span></div>';
-      else Rr += '<div class="btn m2launch' + (R0.ready ? ' alt' : '') + '" data-m="rgo" role="button"><b>' + (R0.st === 'race' ? T('COURSE EN COURS') : R0.ready ? T('PRÊT ✓') : T('JE SUIS PRÊT')) + '</b><span>' + (R0.st === 'race' ? T('Tu entreras dans la suivante') : T('L\'hôte lance la course')) + '</span></div>';
+      else Rr += '<div class="btn m2launch' + (R0.st === 'race' ? ' dim' : R0.ready ? ' alt' : '') + '" data-m="rgo" role="button"><b>' + (R0.st === 'race' ? (R0.starting ? T('LA COURSE EST LANCÉE') : T('COURSE EN COURS')) : R0.ready ? T('PRÊT ✓') : T('JE SUIS PRÊT')) + '</b><span>' + (R0.st === 'race' ? (R0.starting ? T('Chargement de la piste…') : T('Tu entreras dans la suivante')) : T('L\'hôte lance la course')) + '</span></div>';
       return head + '<div class="m2body m2room">' + msg + '<div class="m2col">' + S + '</div><div class="m2col">' + Rr + '</div></div>';
     },
     back(G) { NetRoom.leave(); Online.msg = null; G.m2From = null; G.showM2('multi'); G.hub = 'multi'; return true; },
@@ -251,7 +251,7 @@ Object.assign(M2S, {
       if (k === 'redit' && R0.host && R0.st !== 'race') { G.showM2('edit', () => G.showM2('room')); return; }
       if (k === 'rgo') {
         if (R0.host) { if (R0.st !== 'race') NetRace.hostStart(G); return; }
-        if (R0.st === 'race') return;
+        if (R0.locked()) return;
         R0.ready = !R0.ready; if (R0.hostPeer) R0.hostPeer.send({ t: 'rdy', r: R0.ready ? 1 : 0 }); G.m2Redraw();
       }
     }
@@ -338,7 +338,11 @@ const see = (q) => [...box.querySelectorAll(q)].find((x) => x.offsetParent);    
   };
   /* course en ligne : les écrans du calque se ferment au départ */
   const nb = NetRace.begin;
-  NetRace.begin = function (Gm) { $('results').classList.remove('on'); if (Gm.m2Open) { Gm._m2Busy = true; try { Gm.hideM2(); } finally { Gm._m2Busy = false; } } return nb.apply(this, arguments); };
+  NetRace.begin = function (Gm) {
+    /* un menu resté ouvert (peinture, réglages, accueil…) cachait la course, partie sans lui */
+    Gm.barBack = null; if (Gm.panelOpen) { Gm.panelThen = null; Gm.closePanel(); }
+    if (Gm.settingsOpen) Gm.closeSettings(); if (Gm.howOpen) Gm.closeHow(); if (Gm.titleOpen) Gm.hideTitle(); if (Gm.newcOpen) Gm.hideNewc(); if (Gm.seasonOpen) Gm.hideSeason(true); Gm.hideCareers();
+    $('results').classList.remove('on'); if (Gm.m2Open) { Gm._m2Busy = true; try { Gm.hideM2(); } finally { Gm._m2Busy = false; } } return nb.apply(this, arguments); };
   /* résultats d'une course en ligne : retour au salon, revanche */
   const rb = G.resultsBack;
   G.resultsBack = function () {
@@ -400,7 +404,7 @@ Object.assign(I18N.en, {
   'LA COURSE': 'THE RACE', 'CHAMPIONNAT · {n} MANCHES': 'CHAMPIONSHIP · {n} ROUNDS', 'UNE COURSE': 'ONE RACE', 'Ordinateur': 'Computer', 'Conduite': 'Driving',
   'Modifier la course': 'Edit the race', 'CHAMPIONNAT': 'CHAMPIONSHIP', 'après {a} manche(s) sur {b}': 'after {a} of {b} round(s)', 'LANCER': 'START',
   '{r} pilotes sur {n} sont prêts': '{r} of {n} drivers are ready', '{r} pilote sur {n} est prêt': '{r} of {n} drivers is ready', 'Seul pour l\'instant : l\'ordinateur complète la grille': 'Alone for now: the computer fills the grid',
-  'Tu entreras dans la suivante': 'You will join the next one', 'L\'hôte lance la course': 'The host starts the race', 'Lien du salon copié : {c}': 'Room link copied: {c}',
+  'Tu entreras dans la suivante': 'You will join the next one', 'LA COURSE EST LANCÉE': 'THE RACE IS STARTING', 'Chargement de la piste…': 'Loading the track…', 'La course est partie depuis {s} s : à toi !': 'The race started {s} s ago: go!', 'L\'hôte lance la course': 'The host starts the race', 'Lien du salon copié : {c}': 'Room link copied: {c}',
   'MODIFIER LA COURSE': 'EDIT THE RACE', 'Seul l\'hôte peut changer ces choix.': 'Only the host can change these.', 'Seul l\'hôte peut changer ces choix': 'Only the host can change these',
   'Durée de chaque manche': 'Length of each round', 'Voitures de l\'ordinateur': 'Computer cars', 'Niveau de l\'ordinateur': 'Computer level', 'puis les suivants': 'then the next ones',
   'Les pilotes du salon voient les changements en validant. Ceux qui étaient prêts devront confirmer à nouveau.': 'Room drivers see the changes once you confirm. Those who were ready will have to confirm again.',
