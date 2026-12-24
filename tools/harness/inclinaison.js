@@ -99,7 +99,7 @@ const phone = (br, opt, init) => L.open(br, 'menu=0&fixedres=1&seed=4', { storag
     const { ctx, page, errs } = await phone(br, { tilt: 1, tiltinv: 1, lang: 2 });
     const a = await page.evaluate(() => { const o = NASDES.Game.profile.opt; return [o.scheme, o.tilt, o.tiltinv]; });
     ok(a.join() === '4,0,0', 'ancienne sauvegarde : l\'interrupteur devient le choix « Inclinaison » ' + JSON.stringify(a));
-    await page.waitForFunction(() => Input.state.tilt === 'none', null, { timeout: 30000 });
+    await page.evaluate(() => __steer(200));          // un peu plus de trois secondes de jeu, sans attendre les images d'une machine lente
     const b = await page.evaluate(() => ({ wheel: getComputedStyle(document.getElementById('wheel')).display, msg: document.getElementById('toast').textContent }));
     ok(b.wheel !== 'none' && /does not report/.test(b.msg), 'sans capteur : le volant reste, et le jeu le dit ' + JSON.stringify(b));
     const miss = await page.evaluate(() => { const G = NASDES.Game; __pose(0); G.showSettings(); G.setGroup = 'ctrl'; G.renderSettings(); G.closeSettings(); G.showCalib(); G.closeCalib(); G.showHow(); G.closeHow(); T('Tourne dans le virage : incline le téléphone comme un volant.'); T('Capteur de mouvement refusé : le volant tactile reste affiché. Pour l\'autoriser, ferme le jeu puis rouvre-le.'); T('Recentrer l\'inclinaison'); return [...I18N.missing].filter((k) => !/^(Français|English|mph)$/.test(k)); });
@@ -110,4 +110,4 @@ const phone = (br, opt, init) => L.open(br, 'menu=0&fixedres=1&seed=4', { storag
   await br.close(); L.close();
   console.log(fails.length ? '\n' + fails.length + ' contrôle(s) en échec' : '\nTOUT PASSE');
   process.exit(fails.length ? 1 : 0);
-})().catch((e) => { console.error(e); process.exit(1); });
+})().catch((e) => { console.log('ÉCHEC ' + String(e && e.message || e).split('\n')[0]); console.error(e); process.exit(1); });
