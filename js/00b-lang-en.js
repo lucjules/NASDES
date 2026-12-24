@@ -2258,6 +2258,16 @@ Object.assign(I18N.en, {
   'Sur une crête · S rapides qui montent, épingle au sommet, longue descente': 'Along a ridge · fast esses climbing, a hairpin at the top, a long descent'
 });
 
+/* refonte, lot 5 : six circuits (05s-circuits8.js) */
+Object.assign(I18N.en, {
+  'Triangle des Moulins': 'Windmill Triangle', 'Triangle 400': 'Triangle 400', 'Grand triangle · trois virages, trois dévers, une ligne droite de 1 km': 'Big triangle · three corners, three bankings, a 1 km straight',
+  'Petit Ovale de la Gare': 'Railway Short Track', 'Nuit de la Gare': 'Railway Night', 'Petit ovale en forme d\'œuf · un bout large, un bout serré': 'Egg-shaped short track · one wide end, one tight end',
+  'Terre du Vieux-Chêne': 'Old Oak Dirt Track', 'Classique du Vieux-Chêne': 'Old Oak Classic', 'Ovale de terre à la ligne droite coudée · deux bouts serrés': 'Dirt oval with a kinked straight · two tight ends',
+  'Rallycross des Sables': 'Sandlands Rallycross', 'Désert · terre et asphalte, saut, tour joker': 'Desert · dirt and asphalt, a jump, a joker lap',
+  'Aérodrome de Clairvent': 'Clairvent Airfield', 'Grand Prix de Clairvent': 'Clairvent Grand Prix', 'Ancien aérodrome · plat et large, béton usé, grands freinages': 'Old airfield · flat and wide, worn concrete, big braking zones',
+  'Circuit du Mont-Cendre': 'Mount Ash Circuit', 'Grand Prix du Mont-Cendre': 'Mount Ash Grand Prix', 'Au pied d\'un volcan · 44 m de dénivelé, S rapides dans la lave': 'At the foot of a volcano · 44 m of elevation, fast esses through the lava'
+});
+
 /* audit 8, lot D : chronos et secteurs en course, colonnes de la tour, DRS réglable, push-to-pass */
 Object.assign(I18N.en, {
   'Tour {n} : {t} · meilleur tour en course': 'Lap {n}: {t} · fastest lap of the race',

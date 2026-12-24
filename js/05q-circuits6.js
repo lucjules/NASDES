@@ -77,7 +77,7 @@ for (const id of CIRCUITS6) {          // relief : points [segment, fraction, ha
 }
 TRACK_ORDER.push(...CIRCUITS6);
 for (const [d, ts] of [['gt', CIRCUITS6], ['gp', ['vallees', 'lacets', 'tirebouchon', 'parc', 'combe', 'dunes', 'cypres', 'riviere', 'bois']], ['proto', ['vallees', 'corbeau', 'parc', 'cypres', 'riviere', 'bois']],
-  ['hyper', ['vallees', 'corbeau', 'parc', 'cypres', 'riviere', 'bois', 'tirebouchon']], ['freg', ['lacets', 'tirebouchon', 'combe', 'plateau', 'dunes', 'remparts']], ['fe', ['remparts', 'plateau']],
+  ['hyper', ['vallees', 'corbeau', 'parc', 'cypres', 'riviere', 'bois', 'tirebouchon']], ['fe', ['remparts', 'plateau']],
   ['drift', ['lacets', 'corbeau', 'remparts']], ['stock', ['parc', 'plateau']], ['indy', ['parc', 'dunes']]]) {
   const D = DISC[d]; if (!D) continue; for (const t of ts) if (!D.tracks.includes(t)) D.tracks.push(t);
 }

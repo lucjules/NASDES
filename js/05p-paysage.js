@@ -20,7 +20,7 @@ const Paysage = (() => {
   /* familles de lieux (thème du circuit) ; null : lieu déjà bâti (ville, port), rien à ajouter */
   const FAMILY = { city: null, urban: null, port: null, riviera: null,
     forest: 'forest', ring: 'forest', pins: 'forest', ombre: 'forest', alpine: 'mountain', mount: 'mountain', gorge: 'mountain', ice: 'snow', desert: 'desert', quarry: 'rock',
-    bowl: 'industrial', scrap: 'industrial', stadium: 'industrial', driftzone: 'industrial', sea: 'sea' };
+    bowl: 'industrial', scrap: 'industrial', stadium: 'industrial', driftzone: 'industrial', sea: 'sea', sables: 'desert', volcan: 'lava' };
   /* espèces (cartes de l'atlas) : 0 feuillu, 1 chêne, 2 sapin, 3 peuplier, 4 bouleau, 5 buisson, 6 sapin enneigé, 7 broussaille sèche
      h : hauteur de l'arbre (m, min et écart) ; f : part de la carte occupée par l'arbre en hauteur */
   const SP = [{ h: [11, 6], f: 0.97 }, { h: [9, 6], f: 0.95 }, { h: [14, 10], f: 0.98 }, { h: [18, 8], f: 0.98 }, { h: [10, 5], f: 0.97 }, { h: [2.4, 2], f: 0.62 }, { h: [12, 8], f: 0.98 }, { h: [1.2, 1.2], f: 0.55 }];
@@ -33,6 +33,8 @@ const Paysage = (() => {
     snow: { forest: 0.52, mix: [[6, 1]], fields: 0, crops: 0, villages: 0.5, farms: 0.3, turbines: 0, hedges: 0, rocks: 0.5, chalet: 1, snowy: 1 },
     desert: { forest: 9, mix: [], scrub: 1, fields: 0, crops: 0, villages: 0.5, farms: 0.4, turbines: 0, hedges: 0, rocks: 1, adobe: 1 },
     rock: { forest: 0.7, mix: [[2, 4], [4, 1]], scrub: 0.4, fields: 0, crops: 0, villages: 0.3, farms: 0.3, turbines: 0, hedges: 0, rocks: 1.6 },
+    plaine: { forest: 0.62, mix: [[0, 5], [1, 3], [3, 1]], fields: 1, crops: 1, villages: 1, farms: 1, turbines: 1, hedges: 0, open: 150 },          // aérodrome : rien de haut à moins de 150 m de la piste (def.scape)
+    lava: { forest: 0.86, mix: [[2, 3], [5, 2]], scrub: 0.35, fields: 0, crops: 0, villages: 0.3, farms: 0.2, turbines: 0, hedges: 0, rocks: 1.8 },          // coulées de lave froides : roche noire, quelques pins au loin (def.scape)
     dry: { forest: 0.8, mix: [[1, 5], [5, 3], [7, 2], [0, 1]], scrub: 0.5, fields: 0.8, crops: 1, dry: 1, villages: 0.4, farms: 0.8, turbines: 0.6, hedges: 0, rocks: 0.6 },          // collines sèches : chênes épars, broussailles, foin doré, ranchs (def.scape)
     park: { forest: 0.3, mix: [[0, 5], [1, 4], [4, 1.5], [3, 1]], fields: 0.4, crops: 0, villages: 0.5, farms: 0.3, turbines: 0, hedges: 0.5 },          // parc royal : futaie de feuillus, allées, prés (def.scape)
     industrial: { forest: 0.72, mix: [[0, 3], [1, 2], [3, 1], [5, 1]], fields: 0, crops: 0, villages: 0, farms: 0, turbines: 0, hedges: 0, sheds: 1 }
@@ -488,7 +490,7 @@ gl_Position = projectionMatrix * mvPosition;`;
       for (let gz = z0; gz < z0 + G.nz * C; gz += sp0) for (let gx = x0; gx < x0 + G.nx * C; gx += sp0) {
         const x = gx + (R() - 0.5) * sp0 * jit * 2, z = gz + (R() - 0.5) * sp0 * jit * 2, c = at(x, z); if (c < 0 || block[c] || (use[c] && use[c] !== 1)) continue;
         const m = marg[c], fo = fbm(x / 380, z / 380) + (m < 120 ? (120 - m) / 1200 : 0);          // un peu moins de forêt au bord de la piste
-        if (fo > P.forest && m > 16) { use[c] = 1; if (m > 900 && R() < 0.35) continue; treeAt(x, z, pickSp(x, z), m > 600 ? 1.15 : 1); nTrees++; continue; }
+        if (P.open && m < P.open) continue; if (fo > P.forest && m > 16) { use[c] = 1; if (m > 900 && R() < 0.35) continue; treeAt(x, z, pickSp(x, z), m > 600 ? 1.15 : 1); nTrees++; continue; }
         if (m > 6 && fo > P.forest - 0.12 && R() < 0.18) { treeAt(x, z, pickSp(x, z), 0.95); nTrees++; continue; }          // lisières, bosquets
         if (m > 6 && !use[c] && R() < 0.012 * (fam === 'forest' ? 2 : 1)) { for (let q = 0; q < 3 + R() * 4; q++) { const xx = x + (R() - 0.5) * 22, zz = z + (R() - 0.5) * 22; if (free(xx, zz, 6) || free(xx, zz, 6, 2)) { treeAt(xx, zz, pickSp(xx, zz)); nTrees++; } } }
       }
@@ -501,7 +503,7 @@ gl_Position = projectionMatrix * mvPosition;`;
     /* broussailles (désert, rocaille) */
     if (P.scrub && LV >= 0) for (let t = 0; t < [500, 1100, 2000, 3200][LV] * P.scrub; t++) { const x = x0 + R() * G.nx * C, z = z0 + R() * G.nz * C; if (!free(x, z, 5)) continue; if (vnoise(x / 90, z / 90) < 0.35) continue; tree(x, z, 7, 1 + R() * 1.4, tint(7)); nTrees++; }
     /* rochers (montagne, désert, neige, rocaille) */
-    if (P.rocks && LV >= 0) { const u = unit(), RK = fam === 'desert' ? [rgb(0xb8693e), rgb(0xc27a4a), rgb(0xa95f38)] : snowy ? [rgb(0x8a8e96), rgb(0x9aa0a8)] : [rgb(0x8a867e), rgb(0x9b968c), rgb(0x77736b)];
+    if (P.rocks && LV >= 0) { const u = unit(), RK = fam === 'desert' ? [rgb(0xb8693e), rgb(0xc27a4a), rgb(0xa95f38)] : fam === 'lava' ? [rgb(0x35302e), rgb(0x433b37), rgb(0x2b2827)] : snowy ? [rgb(0x8a8e96), rgb(0x9aa0a8)] : [rgb(0x8a867e), rgb(0x9b968c), rgb(0x77736b)];
       for (let t = 0; t < [60, 140, 260, 400][LV] * P.rocks; t++) { const x = x0 + R() * G.nx * C, z = z0 + R() * G.nz * C; if (!free(x, z, 8) && !free(x, z, 8, 1)) continue; const s = 0.8 + R() * R() * 6;
         QT.setFromEuler(new THREE.Euler(R() * 0.5, R() * 6, R() * 0.5)); MT.compose(VT.set(x, groundY(x, z) + s * 0.15, z), QT, ST.set(s * (0.8 + R() * 0.6), s * (0.5 + R() * 0.4), s)); B.addGeo(u.rock, MT, (a, b, c, nX, nY) => (snowy && nY > 0.6 ? [0.94, 0.96, 0.99] : pick(RK)), 0); } }
     /* entrepôts (arènes, zones industrielles) */
@@ -551,7 +553,7 @@ gl_Position = projectionMatrix * mvPosition;`;
   /* le sol plat (9 km) : avant, un vert uni ; maintenant des nuances lentes (prés plus jaunes, creux plus sombres), comme vu d'avion */
   function tintGround(m) {
     if (!G || G.LV < 1 || !m || !m.material) return;
-    const n = G.LV >= 2 ? 120 : 72, g = new THREE.PlaneGeometry(9000, 9000, n, n), p = g.attributes.position, col = new Float32Array(p.count * 3), b = m.material.color, dry = G.fam === 'desert' || G.fam === 'rock';
+    const n = G.LV >= 2 ? 120 : 72, g = new THREE.PlaneGeometry(9000, 9000, n, n), p = g.attributes.position, col = new Float32Array(p.count * 3), b = m.material.color, dry = G.fam === 'desert' || G.fam === 'rock' || G.fam === 'lava';
     for (let k = 0; k < p.count; k++) {
       const x = p.getX(k), z = -p.getY(k), v = fbm(x / 650 + 11, z / 650 - 4), w = vnoise(x / 160 - 3, z / 160 + 8), y = smooth01((vnoise(x / 1100 + 40, z / 1100) - 0.45) / 0.4);
       const kk = 0.84 + 0.26 * v + 0.08 * (w - 0.5), dr = dry ? 0 : y * 0.35;          // dr : herbe plus sèche, plus jaune
