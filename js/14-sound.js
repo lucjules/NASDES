@@ -263,15 +263,14 @@ const SETTINGS = [
   { key: 'kcurve', g: 'ctrl', label: 'Direction au clavier', hint: 'Progressif : corrections plus fines à haute vitesse', opts: ['Linéaire', 'Progressif', 'Très progressif'] },
   { key: 'ret', g: 'ctrl', label: 'Retour au centre (clavier)', opts: ['Doux', 'Normal', 'Vif'] },
   { key: 'padk', g: 'ctrl', only: 'pad', label: 'Sensibilité de la manette / du volant', opts: ['80 %', '100 %', '125 %'] },
-  { key: 'tilt', g: 'ctrl', only: 'motion', label: 'Inclinaison du téléphone (expérimental)', hint: 'Tourne le téléphone comme un volant ; touche « Recentrer » pour fixer le point zéro', opts: ['Non', 'Oui'] },
-  { key: 'tiltk', g: 'ctrl', only: 'motion', label: 'Amplitude de l\'inclinaison', hint: 'Angle pour la pleine direction', opts: ['45°', '35°', '25°'] },
-  { key: 'tiltinv', g: 'ctrl', only: 'motion', label: 'Inverser l\'inclinaison', hint: 'Si la voiture tourne du mauvais côté', opts: ['Non', 'Oui'] },
   { key: 'scheme', g: 'ctrl', only: 'touch', label: 'Direction tactile', hint: 'Volant : fais tourner ton doigt · Flèches : deux gros boutons', opts: ['Volant', 'Flèches'] },
+  { key: 'tiltk', g: 'ctrl', only: 'motion', dep: (o) => o.scheme === 4, label: 'Amplitude de l\'inclinaison', hint: 'Angle pour braquer à fond ; plus il est grand, plus c\'est précis', opts: ['40°', '30°', '20°'] },
+  { key: 'tiltinv', g: 'ctrl', only: 'motion', dep: (o) => o.scheme === 4, label: 'Inverser l\'inclinaison', hint: 'Si la voiture tourne du mauvais côté', opts: ['Non', 'Oui'] },
   { key: 'hand', g: 'ctrl', only: 'touch', label: 'Disposition', hint: 'Gaucher : pédales à gauche, direction à droite', opts: ['Droitier', 'Gaucher'] },
   { key: 'tsize', g: 'ctrl', only: 'touch', label: 'Taille des commandes', opts: ['S', 'M', 'L', 'XL'] },
   { key: 'topac', g: 'ctrl', only: 'touch', label: 'Visibilité des commandes', opts: ['Discrète', 'Normale', 'Pleine'] }
 ];
-const PADK = [0.8, 1, 1.25], TILTK = [0.8, 0.6, 0.45];
+const PADK = [0.8, 1, 1.25], TILTK = [0.7, 0.52, 0.35];
 const SENS = [0.7, 0.85, 1, 1.15, 1.3], DEADZ = [0, 0.05, 0.1, 0.15], RETS = [0.7, 1, 1.4], TSIZES = [0.8, 1, 1.2, 1.4], TOPACS = [0.55, 0.8, 1], HUDS = [0.85, 1, 1.2];
 const KCURVES = [[1, 0], [1.3, 0.25], [1.6, 0.4]];     // [courbe, ralentissement de la montée à haute vitesse]
 const VOLUMES = [0, 0.3, 0.6, 1];          // ancienne échelle (4 crans), gardée pour les vieilles sauvegardes

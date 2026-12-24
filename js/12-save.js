@@ -12,7 +12,7 @@ const Save = (() => {
      Nouvelle clé : les anciennes sauvegardes (profils v2) ne sont pas reprises. */
   const KEY = CFG.brand.key, MAX_CAREERS = 60;
   const OPT_MAX = { laps: 7, dmg: 2, units: 1, quality: 7, autoLv: 7, autoTop: 7, qv: 4, draw: 2, fpsCap: 2, formation: 1, qualyFmt: 3, redflag: 1, limits: 1, ballast: 1, revgrid: 1, teamOrders: 1, aiAdapt: 1, chaos: 2, clutch: 1, battery: 1, showFps: 1, fxBlur: 1, fxDof: 1, fxVig: 1, fxGrade: 1, fxBloom: 1, r2: 1, vol: 100, vv: 1, vib: 1, map: 1, cam: 5, mirror: 2, radio: 2, cast: 2, cv: 1, chat: 2, music: 1, gearbox: 1, sfx: 2, skill: 100, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,       // options : indices dans les listes du menu RÉGLAGES
-    assist: 2, esp: 2, autogas: 1, hint: 1, sens: 4, dead: 3, ret: 2, kcurve: 2, scheme: 3, hand: 1, tsize: 3, topac: 2, hud: 2, coach: 1,
+    assist: 2, esp: 2, autogas: 1, hint: 1, sens: 4, dead: 3, ret: 2, kcurve: 2, scheme: 4, hand: 1, tsize: 3, topac: 2, hud: 2, coach: 1,
     lang: 2, tilt: 1, tiltk: 2, tiltinv: 1, padk: 2, phys: 2, track: TRACK_ORDER.length - 1, weather: 3, disc: DISCIPLINES.length - 1, spot: 1, delta: 1, tyres: 1, relative: 1, tower: 1, twGap: 3, chrono: 1, drs: 2, drsGap: 4, drsLap: 4, drsZones: 3, drsMin: 3, drsK: 2, drsRain: 1, drsCat: 2, p2p: 1, cb: 2, txt: 2, motion: 1, onehand: 1, veng: 100, vfx: 100, vmus: 100, vvoice: 100, vrate: 2, racemusic: 1, msgs: 1, press: 2,
     vibHit: 3, vibKerb: 3, vibLand: 3, vibGear: 3, vibAlert: 3, station: 6, wheelang: 2, startLock: 1, startV: 1, scHold: 1, galaQ: 1, tvintro: 2, tvgfx: 1, tvcam: 2, irep: 2, flash: 5, carmap: 2, mouse: 1, mousek: 4, mousebtn: 1 };          // audit 7 : feux libres au départ arrêté, pas de dépassement sous voiture de sécurité          // OVALIA 3 lot 9 : vibrations par type, station de radio, rotation du volant tactile
   const KEY_ACTIONS = ['left', 'right', 'gas', 'brake', 'pit', 'cam', 'reset', 'pause', 'mirror', 'gearUp', 'gearDown', 'flash', 'boost'];       // touches remappables
@@ -182,6 +182,7 @@ const Save = (() => {
   }
   const sanOpt = (d) => {
     const o = optDefaults(); if (d && typeof d === 'object') for (const k in OPT_MAX) o[k] = int(d[k], 0, OPT_MAX[k], o[k]);
+    if (o.tilt) { o.scheme = 4; o.tilt = o.tiltinv = 0; }          // l'ancien interrupteur « Inclinaison (expérimental) » est devenu un choix de « Direction tactile » ; son sens était inversé sur Android
     if (d && typeof d === 'object' && d.startV !== 1) o.startLock = 1; o.startV = 1;          // audit 8 : feux réalistes par défaut, une fois, pour toutes les sauvegardes (il faut attendre l'extinction des feux)
     if (d && typeof d === 'object' && d.qv !== 4) {          // anciennes échelles → Auto, Ultra bas, Bas, Moyen, Haut, Très haut, Hyper, Hyper Max
       if (d.qv === 2) { const q = int(d.quality, 0, 5, 0); o.quality = q ? q + 1 : 0; const a = int(d.autoLv, 0, 5, 0); o.autoLv = a ? a + 1 : 0; }

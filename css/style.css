@@ -1050,7 +1050,16 @@ body.touch #tKeys{visibility:hidden}
   body.lefty #btnPit{margin-right:0;margin-left:calc(clamp(76px,22vmin,160px) + 12px)}
   #wheel{width:clamp(110px,30vmin,210px);height:clamp(110px,30vmin,210px)}
   #pedalZone{gap:8px}#pedalRow{gap:10px}
+  body.touch #carMap:not(.lfree),body.touch #carMap.withTy:not(.lfree){left:calc(max(12px,env(safe-area-inset-left)) + 168px*var(--hs,1))}          /* à droite de la vitesse et du classement (avant : par-dessus) */
 }
+/* direction à l'inclinaison : plus de volant à l'écran, un pouce par pédale */
+body.tilt #wheel,body.tilt #arrows{display:none}
+#tbZero,#tiltBar{display:none}body.tilt #tbZero{display:flex}
+#tiltBar{position:fixed;left:50%;bottom:max(8px,env(safe-area-inset-bottom));width:112px;height:6px;margin-left:-56px;border-radius:3px;background:rgba(10,14,26,.6);box-shadow:0 0 0 1px rgba(233,238,246,.4);pointer-events:none;z-index:6}
+#tiltBar i{position:absolute;left:55px;top:-3px;width:2px;height:12px;background:rgba(233,238,246,.5)}
+#tiltBar b{position:absolute;left:50px;top:-4px;width:12px;height:14px;border-radius:3px;background:var(--y)}
+body.tilt #tiltBar{display:block}
+body.paused #tiltBar,body.resopen #tiltBar,body.inmenu #tiltBar,body.replay #tiltBar,body.photo #tiltBar,body.layedit #tiltBar{display:none}
 /* téléphone tenu en vertical : on demande de le tourner (le jeu se joue à l'horizontale) */
 #rotHint,.rotnote{display:none}
 @media (orientation:portrait){

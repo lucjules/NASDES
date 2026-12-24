@@ -72,7 +72,7 @@ const Tuto = (() => {
   /* t : clavier (et manette) · tt : écran tactile (audit 6 : le tutoriel parlait de touches sur téléphone) */
   const STEPS = [
     { t: 'Accélère : ↑ / Z / W, gâchette droite ou pédale GAZ.', tt: 'Accélère : appuie sur la pédale GAZ, en bas à droite.', ok: (G, p) => Math.hypot(p.vx, p.vz) > 30 },
-    { t: 'Tourne dans le virage : ← → / Q D, stick ou volant.', tt: 'Tourne dans le virage : fais tourner le volant, en bas à gauche.', ok: (G, p, s, dt) => (s.steer = (s.steer || 0) + (Math.abs(p.steer) > 0.25 ? dt : 0)) > 2 },
+    { t: 'Tourne dans le virage : ← → / Q D, stick ou volant.', tt: 'Tourne dans le virage : fais tourner le volant, en bas à gauche.', ti: 'Tourne dans le virage : incline le téléphone comme un volant.', ok: (G, p, s, dt) => (s.steer = (s.steer || 0) + (Math.abs(p.steer) > 0.25 ? dt : 0)) > 2 },
     { t: 'Freine avant le virage : ↓ / S / Espace ou pédale FREIN.', tt: 'Freine avant le virage : appuie sur la pédale FREIN.', ok: (G, p) => p.brk > 0.5 && Math.hypot(p.vx, p.vz) > 25 },
     { t: 'Colle-toi derrière la voiture devant : l\'aspiration te rend plus rapide.', ok: (G, p, s, dt) => (s.d = (s.d || 0) + (p.draft > 0.35 ? dt : 0)) > 2, enter: lead },
     { t: 'Dernière étape : appuie sur E (ou STANDS) pour demander un arrêt.', tt: 'Dernière étape : touche le bouton STANDS pour demander un arrêt.', ok: (G, p) => G.pitReq || !!p.pit }
@@ -98,7 +98,7 @@ const Tuto = (() => {
     if (done) G.toast('Tutoriel terminé : à toi de jouer !', 2600);
     G.endSpecial(); G.startRace(); G.race.state = 'menu'; G.showTitle();
   }
-  function render() { $('tuStep').textContent = T('Étape {a}/{b}', { a: Math.min(k + 1, STEPS.length), b: STEPS.length }); const S = STEPS[Math.min(k, STEPS.length - 1)]; $('tuTxt').textContent = T(S.tt && Input.state.touch ? S.tt : S.t); }
+  function render() { $('tuStep').textContent = T('Étape {a}/{b}', { a: Math.min(k + 1, STEPS.length), b: STEPS.length }); const S = STEPS[Math.min(k, STEPS.length - 1)]; $('tuTxt').textContent = T(S.ti && Input.state.tilt === 'ok' ? S.ti : S.tt && Input.state.touch ? S.tt : S.t); }
   function update(G, dt) {
     if (!on || G.race.state !== 'green') return;
     if (wait > 0) { wait -= dt; if (wait <= 0) { k++; st = {}; if (k >= STEPS.length) { stop(G, true); return; } if (STEPS[k].enter) STEPS[k].enter(G); render(); } return; }
