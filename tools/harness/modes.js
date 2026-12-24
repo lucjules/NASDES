@@ -96,6 +96,8 @@ async function duels(br) {
 (async () => {
   const br = await L.browser();
   const P = { menu, elim, duels }, only = arg('only', '');
-  await Promise.all(Object.keys(P).filter((k) => !only || k === only).map((k) => P[k](br)).map((x) => x.catch((e) => ok(false, e.stack.split('\n').slice(0, 3).join(' | ')))));
+  const run = (k) => P[k](br).catch((e) => ok(false, e.stack.split('\n').slice(0, 3).join(' | '))), ks = Object.keys(P).filter((k) => !only || k === only);
+  /* machine lente (GitHub) : l'une après l'autre ; à trois pages qui dessinent ensemble, une quatrième ne s'ouvrait plus en 90 s */
+  if (L.lente) for (const k of ks) await run(k); else await Promise.all(ks.map(run));
   await br.close(); console.log(fails.length ? fails.length + ' échec(s)' : 'Tout est bon'); process.exit(fails.length ? 1 : 0);
 })();
