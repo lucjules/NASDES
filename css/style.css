@@ -1930,3 +1930,12 @@ mark.hm{background:none;color:#ff6b6b;font-weight:900;margin-right:3px}#standing
 .gze small{display:block;font-size:13px;color:var(--mute)}.gze b{font:700 19px/1.15 var(--fd)}.gze.bil b{color:var(--y)}
 .jold{font-size:14px;line-height:1.45}.hsubs .nbadge{font-style:normal;background:var(--bad);color:#fff;border-radius:999px;padding:1px 7px;font-size:12px}
 .jline{margin-bottom:10px;padding:8px 12px;border-radius:6px;background:#f3ead6;color:#1d1a15}.jline small{display:block;font:italic 400 13px/1.3 Georgia,"Times New Roman",serif;color:#5b5142}.jline b{font:800 21px/1.1 var(--fd)}
+
+/* défier un ami (js/15zzzg-defi.js) */
+.dfb{align-items:center}.dfc{width:min(520px,100%);box-sizing:border-box;margin:auto;gap:12px;text-align:center}
+.dfc>.trk{height:clamp(56px,16vmin,130px);align-self:center}.dfc>b{font-size:clamp(26px,5.4vmin,40px);line-height:1.05;overflow-wrap:anywhere}.dfc>small{color:var(--mute);font-size:14px;line-height:1.4}
+.dfc .qchips{justify-content:center}.dfc .m2f{text-align:left}.dfc .m2go{margin-top:0}
+.dft small{display:block;color:var(--mute);font-size:14px;font-weight:700}.dft strong{font:800 clamp(44px,10vmin,72px)/1 var(--fd);color:var(--y);font-variant-numeric:tabular-nums}
+.chip.dfgo{text-align:center;border-color:var(--y);color:var(--y)}
+.dfr{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;padding:10px 12px;border-radius:12px;background:var(--surf2)}.dfr b{font:800 22px/1.1 var(--fd)}.dfr b.ok{color:var(--ok)}.dfr span{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}.dfr .chip{text-align:center}
+@media (max-height:520px) and (orientation:landscape){.dfc{gap:7px;padding:10px 16px}.dfc>.trk{display:none}.dfc .btn.m2go{padding:9px}}

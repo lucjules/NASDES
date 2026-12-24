@@ -12,13 +12,14 @@ const UIC = {
 };
 
 const HudX = (() => {
-  let tT = 0, sT = 0, lapRef = null, lapCur = [], lastIdx = -1;
+  let tT = 0, sT = 0, own = null, lapCur = [], lastIdx = -1;
   /* delta : on mémorise la distance → temps du meilleur tour, on compare en direct */
   function trackDelta(G, dt) {
     const p = G.player, R = G.race; if (R.state !== 'green' || p.pit) return null;
     const lapD = p.dist - Math.max(0, p.lapIdx) * Track.total, t = G.time - p.lapStart;
-    if (p.lapIdx !== lastIdx) { if (lastIdx >= 0 && lapCur.length > 20 && isFinite(p.lastLap) && (!lapRef || p.lastLap <= p.bestLap + 1e-6)) lapRef = lapCur; lapCur = []; lastIdx = p.lapIdx; }
+    if (p.lapIdx !== lastIdx) { if (lastIdx >= 0 && lapCur.length > 20 && isFinite(p.lastLap) && (!own || p.lastLap <= p.bestLap + 1e-6)) own = lapCur; lapCur = []; lastIdx = p.lapIdx; }
     if (!lapCur.length || lapD - lapCur[lapCur.length - 1][0] > 10) lapCur.push([lapD, t]);
+    const lapRef = p.lapIdx >= 1 && Ghost.ref(G) || own;          // face au fantôme d'un ami : l'écart avec son tour
     if (!lapRef || lapD < 5) return null;
     let i = 0; while (i < lapRef.length - 1 && lapRef[i + 1][0] < lapD) i++;
     const a = lapRef[i], b = lapRef[Math.min(i + 1, lapRef.length - 1)], f = b[0] > a[0] ? clamp((lapD - a[0]) / (b[0] - a[0]), 0, 1) : 0;
@@ -30,7 +31,7 @@ const HudX = (() => {
     const w = p.tire, tt = p.tt || 0, lat = clamp(p.aLat / 25, -1, 1), dir = Track.cornerRadius(p.pj.s, 0) === Infinity ? 0 : 1;
     return [['AVG', w * 0.88, tt - 4 + 6 * lat], ['AVD', Math.min(1, w * 1.16), tt + 6 + 6 * lat * dir], ['ARG', w * 0.84, tt - 6], ['ARD', Math.min(1, w * 1.08), tt + 2]];
   }
-  function reset() { lapRef = null; lapCur = []; lastIdx = -1; }
+  function reset() { own = null; lapCur = []; lastIdx = -1; }
   function update(G, dt) {
     const p = G.player, o = G.profile.opt, R = G.race;
     // flèches de l'observateur : une voiture à ta hauteur à gauche / à droite
@@ -54,8 +55,8 @@ const HudX = (() => {
     else re.style.display = 'none';
   }
   /* flashback (15zzl-flashback.js) : le tour en cours garde les points d'avant l'instant choisi */
-  const fbSnap = () => ({ lapRef, lapCur, n: lapCur.length, lastIdx });
-  function fbLoad(v) { lapRef = v.lapRef; lapCur = v.lapCur; if (lapCur.length > v.n) lapCur.length = v.n; lastIdx = v.lastIdx; }
+  const fbSnap = () => ({ own, lapCur, n: lapCur.length, lastIdx });
+  function fbLoad(v) { own = v.own; lapCur = v.lapCur; if (lapCur.length > v.n) lapCur.length = v.n; lastIdx = v.lastIdx; }
   return { update, reset, tyres, fbSnap, fbLoad };
 })();
 
