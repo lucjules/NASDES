@@ -169,6 +169,7 @@ const Save = (() => {
     o.mdl = Modeles.san(m.mdl);          // modèle de voiture choisi dans chaque catégorie (05s-modeles.js)
     if (typeof custLivsSan === 'function') o.livs = custLivsSan(m.livs);          // livrées enregistrées (15q-custom.js)
     if (typeof circSan === 'function') circSan(m, o);          // circuits dessinés dans l'éditeur (15x-editor.js) : avant le reste, qui y fait référence (championnat, courses mémorisées)
+    if (typeof modes4San === 'function') modes4San(m, o);          // élimination et duels (15zzzh-modes4.js)
     if (typeof modes3San === 'function') modes3San(m, o);          // défis de la semaine, championnat sur mesure, mode histoire (15w-modes3.js)
     if (typeof laySan === 'function') o.lay = laySan(m.lay);          // disposition du HUD et des commandes tactiles (15u-ui3.js)
     if (typeof Ecuries !== 'undefined') o.teams = Ecuries.san(m.teams);          // audit 8 (lot G) : écuries renommées et repeintes
@@ -214,7 +215,7 @@ const Save = (() => {
     o.sky = SKIES.includes(d.sky) ? d.sky : 'day'; o.dmg = int(d.dmg, 0, OPT_MAX.dmg, 1); o.phys = int(d.phys, 0, 2, 0); o.rules = d.rules in RULESETS || d.rules === 'custom' ? d.rules : 'simple';
     for (const k of QR) o[k] = int(d[k], 0, 1, 1);
     for (const k of QA) o[k] = int(d[k], -1, OPT_MAX[k], -1);
-    o.duoAi = int(d.duoAi, 0, 2, 1); o.ghost = int(d.ghost, 0, 2, 1); o.duoN = int(d.duoN, 2, 4, 2);
+    o.duoAi = int(d.duoAi, 0, 2, 1); o.ghost = int(d.ghost, 0, 2, 1); o.duoN = int(d.duoN, 2, 4, 2); { const n = int(d.elN, 0, 30, 0); if (n) o.elN = n; }          // voitures en Élimination, seulement si choisi (les anciennes sauvegardes ne changent pas)
     o.wear = int(d.wear, 0, 2, 0); o.mstop = int(d.mstop, 0, 1, 0); o.cu = int(d.cu, 0, 1, 0);          // usure et carburant, arrêt obligatoire (OVALIA 5)
     o.tyre = int(d.tyre, 0, 3, 0); o.stype = int(d.stype, 0, 2, 0); o.aggr = int(d.aggr, 0, 2, 0); o.same = int(d.same, 0, 1, 0); o.cgen = int(d.cgen, 0, 2, 0); o.tm = int(d.tm, 0, TEAMS.length, 0); o.seat = int(d.seat, 1, 2, 1);          // audit 8 (lot A2) : 1 = voitures identiques (sans concept d'écurie)          // gommes au départ, type de départ, combativité des adversaires
     return o;

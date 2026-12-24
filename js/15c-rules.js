@@ -100,6 +100,7 @@ const Rules = {
      ce qui garde des écuries entières. En carrière : toi, ton coéquipier, puis les écuries entières ; quand le plateau est réduit (petits
      ovales, catégories à 16 ou 18 voitures), les écuries qui sautent la manche changent d'une manche à l'autre ; au-delà de 22 voitures, invitées */
   entries(G, n) {
+    if (G.qm && G.qm.id === 'duel') return new Set([G.player, G.cars[G.qm.foe]]);          // duel : toi et ton adversaire
     const keep = new Set([G.player]), cr = G.mode === 'career' && !G.special && G.career && G.career.started ? G.career : null;
     if (!cr || (typeof Hist !== 'undefined' && Hist.season(cr))) { const qt = !cr && G.quickTeam ? G.quickTeam() : -1; if (qt >= 0) { const m = G.cars.find((c) => c.id === 2 * qt + 1); if (m && n > 1) keep.add(m); } /* lot G : l'écurie choisie en course rapide : ton coéquipier est toujours au départ */ for (const c of G.cars) if (keep.size < n && c.idx > 0) keep.add(c); return keep; }          // histoire : ses saisons comptent les pilotes dans l'ordre
     const NC = CFG.race.cars, NT = TEAMS.length, pt = Meta.ptOf(cr), by = [], rt = cr.rival > 0 ? Meta.teamOf(cr.rival, cr) : -1;
@@ -124,6 +125,7 @@ const Rules = {
     return Math.max(1, n);
   },
   laps(G, career) {
+    if (G.qm) return G.qmLaps();
     const o = G.profile.opt, D = DIST[o.laps] || DIST[1], tdef = Track.def;
     if (career) { const w = G.wkRun; return w && w.dist ? Math.max(3, Math.round(G.venue.laps * w.dist)) : G.venue.laps; }          // carrière : tours de la manche ; R4 : course sprint plus courte (distance du format de la série)
     if (D.pct) return Math.max(3, Math.round((REAL_LAPS[Track.id] || 200) * D.pct / 100));

@@ -4,7 +4,7 @@
    par code, mode histoire en chapitres. (L'écran partagé à 3 ou 4 joueurs est dans 15f-duo.js.)
    Tout passe par l'écran Course rapide, qui gagne trois onglets.
    ===================================================================== */
-QUICK_TABS.push(['week', 'Défis de la semaine'], ['champ', 'Championnat']);          // l'ancienne histoire en 8 chapitres n'est plus proposée (la carrière la remplace) ; son code reste pour les sauvegardes
+/* l'ancienne histoire en 8 chapitres n'est plus proposée (la carrière la remplace) ; son code reste pour les sauvegardes */
 MODE2.week = { id: 'week', name: 'Défi de la semaine' }; MODE2.story = { id: 'story', name: 'Histoire' };      // noms affichés aux résultats
 
 /* ---------- petits contrôles des données sauvegardées ---------- */
@@ -197,7 +197,7 @@ const M3_TABS = ['week', 'champ', 'story'];
 Object.assign(Game, {
   wkSel: 0, stSel: 0, champRun: false, _qBak: null,
   m3Award(id) { const m = this.root.meta, a = ACH.find((x) => x.id === id); if (!a || m.ach[id]) return; m.ach[id] = 1; this.toast(T('Trophée : {n}', { n: T(a.name) }), 3200); },
-  m3Restore() { if (this._qBak) { Save.quick.last = this._qBak; this._qBak = null; } this.champRun = false; },
+  m3Restore() { if (this._qBak) { Save.quick.last = this._qBak; this._qBak = null; } this.champRun = false; this.qm = null; },
   m3Medals(n) { return '<div class="qmedals">' + [1, 2, 3].map((q) => '<span class="qmed' + (n >= q ? ' got m' + q : '') + '"><i></i>' + T(['', 'Bronze', 'Argent', 'Or'][q]) + '</span>').join('') + '</div>'; },
   m3Dots(n) { return '<span class="m3dots">' + [1, 2, 3].map((q) => '<i class="' + (n >= q ? 'm' + n : '') + '"></i>').join('') + '</span>'; },
   m3Tags(c) {
@@ -215,7 +215,7 @@ Object.assign(Game, {
   },
   quickWeek() {
     const W = Week.make(), st = Week.state(this.root.meta), sel = W.list[clamp(this.wkSel | 0, 0, 2)], wk = W.w % 100;
-    let L = '<div class="qdaily"><div class="qh">' + T('Semaine {n}', { n: wk }) + '</div><p>' + T('Trois épreuves imposées, les mêmes pour tout le monde cette semaine. Elles changent chaque lundi. L\'or aux trois rapporte un trophée.') + '</p></div>';
+    let L = this.qDefis() + '<div class="qdaily"><div class="qh">' + T('Semaine {n}', { n: wk }) + '</div><p>' + T('Trois épreuves imposées, les mêmes pour tout le monde cette semaine. Elles changent chaque lundi. L\'or aux trois rapporte un trophée.') + '</p></div>';
     for (const c of W.list) {
       const goal = c.type === 'tt' ? T('Meilleur tour · Or : {g} · Argent : {s} · Bronze : {b}', { g: fmtTime(lapRef(c.track, c.cat) * 0.92), s: fmtTime(lapRef(c.track, c.cat) * 0.955), b: fmtTime(lapRef(c.track, c.cat)) }) : m3Goal(c.kind, c.need);
       L += '<div class="wkcard' + (c === sel ? ' on' : '') + '" data-q="wksel:' + c.i + '" role="button"><div class="wkh"><b>' + (c.i + 1) + '. ' + escH(T(c.name)) + '</b>' + this.m3Dots(st.m[c.i]) + '</div>' + this.m3Tags(c) +
@@ -463,7 +463,7 @@ Object.assign(Game, {
   };
   /* boutons des résultats : rejouer / retour au bon onglet */
   G.againModes = function () {          // R9 : appelé par Game.onAgain
-    const s = this.special;
+    const s = this.special; if (!s && this.qmAgain()) return true;
     if (!s && this.champRun && this.mode === 'quick') { const C = champState(this.root.meta); if (C.run && C.run.r < C.run.tracks.length) { this.champRound(); return true; } this.showQuick('champ'); return true; }
     if (s && s.id === 'ta' && s.gk) { this.startTT(s.track, s.disc, s.gk, s.week); return true; }
     if (s && (s.id === 'week' || s.id === 'story')) { this.startSpecial(s.id, null, s.idx); return true; }
@@ -471,7 +471,7 @@ Object.assign(Game, {
   };
   /* R9 : appelé par Game.resultsBack */
   G.backModes = function () {
-    const sp = this.special;
+    const sp = this.special; if (!sp && this.qmBack()) return true;
     if (!sp && this.champRun && this.mode === 'quick') { $('results').classList.remove('on'); this.showQuick('champ'); return true; }
     if (sp && (sp.id === 'week' || (sp.id === 'ta' && sp.week != null))) { $('results').classList.remove('on'); this.showQuick('week'); return true; }
     if (sp && sp.id === 'story') {

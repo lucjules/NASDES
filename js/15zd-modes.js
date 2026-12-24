@@ -182,7 +182,7 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
     if (R.state === 'green' && R.flag !== 'yellow') set('mode', T('DERBY'));
   };
   /* écran d'arrivée : des points (drift) ou des dégâts (derby) pour tout le monde, pas un temps pour le premier */
-  G.scoreRace = function () { return !!this.derby || isDrift(this); };          // R9 : le classement des résultats montre le score (Game.resTable)
+  G.scoreRace = function () { return !!this.derby || isDrift(this) || !!(this.qm && this.qm.id === 'elim'); };          // R9 : le classement des résultats montre le score (Game.resTable)
   G.resScore = function () {          // R9 : appelé par Game.drawResults
     const dr = isDrift(this); if (!this.derby && !dr) return;
     const o = this.order, p = this.player;

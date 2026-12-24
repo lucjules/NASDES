@@ -42,7 +42,8 @@ Object.assign(Game, {
   jokerZone() { const J = Track.def.joker; if (!J) return null; return { s0: Track.sOfU(J.u0), s1: Track.sOfU(J.u1) }; },
   inJoker(c, Z) { const s = Track.wrap(c.pj.s); return s >= Z.s0 && s <= Z.s1 && c.pj.lat > Track.HW + 0.8; },
   jokerStep(dt) {
-    const D = this.curDisc, Z = D && D.joker && this.jokerZone(), R = this.race; if (!Z || R.state !== 'green') return;
+    const D = this.curDisc, Z = D && D.joker && this.jokerZone(), R = this.race; if (!Z || R.state !== 'green' || this.qm) return;          // élimination, duels : pas de tour joker
+
     for (const c of this.cars) {
       if (c.gone || c.out || c.absent) continue;
       if (this.inJoker(c, Z)) { if (!c.jokerDone) { c.jokerDone = true; if (c === this.player) this.toast(T('Tour joker effectué'), 1500); } if (R.flag !== 'yellow') c.capV = 21; c._inJ = true; }
@@ -157,8 +158,8 @@ Object.assign(Game, {
   const dh = document.createElement('div'); dh.id = 'driftHud'; dh.hidden = true; document.body.appendChild(dh);
   /* écran Course rapide : catégories fun dans un menu coulissant */
   G.qCats = function (q) {
-    const fun = CATEGORIES.filter((k) => k.fun);
-    let h = CATEGORIES.filter((k) => !k.fun).map((k) => {
+    const all = this.quickOpen && this.qmTab() ? CATEGORIES.filter((k) => this.qmCat(k)) : CATEGORIES, fun = all.filter((k) => k.fun);          // élimination, duels : sans derby ni drift
+    let h = all.filter((k) => !k.fun).map((k) => {
       const ok = true, play = catFree(k), tip = !play ? T('Arrive avec le nouveau contenu') : T(k.desc);
       return '<div class="qcat' + (q.cat === k.id ? ' on' : '') + (play ? '' : ' off') + '"' + (play ? ' data-q="cat:' + k.id + '" role="button"' : ' aria-disabled="true"') + ' title="' + escH(tip) + '">' + catLogo(k.id, 'sm') + (ok ? '' : ICON.lock) + escH(T(k.name)) + '</div>';
     }).join('');
