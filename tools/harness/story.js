@@ -6,7 +6,7 @@
    2. Pilote simulé : l'acte 1 puis la voie Ovale joués de bout en bout (prologue, saisons, rebonds, glace, gala,
       embranchement, Legends, Late models, Camions, Stock-car Régionale, Nationale et Élite, offres d'écuries, course
       finale) pour chaque difficulté et plusieurs niveaux de pilote, puis de même la voie Vitesse (Formule régionale,
-      Formule électrique, Grand Prix Régionale, Nationale et Élite, Grand Prix de Port-Azur) ; manches simulées par Game.histSimRound (mêmes
+      Formule Espoirs, Grand Prix Régionale, Nationale et Élite, Grand Prix de Port-Azur) ; manches simulées par Game.histSimRound (mêmes
       fonctions que le vrai règlement), choix tirés au sort (Hist.auto) ; la course finale est réglée sans 3D (la vraie
       est lancée au point 5). Vérifie : aucune erreur, arrivée à la fin de la voie, aucune saison orpheline, licence A,
       trophées de la voie.
@@ -36,8 +36,8 @@ const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k
    retrait du code mort, R16). Par défaut : 1. textes et 4. lisibilité du lecteur de scènes, qui sert toujours au récit. */
 const OUT = arg('out', ''), SKIP = arg('skip', 'pilot,reload,oval,speed,fork,sessions,endu').split(','), PATHS = arg('paths', 'O,V,E').split(','), RUNS = +arg('runs', 9);          // --runs=1 : une seule partie par voie (Normal, 0,62)
 const END = { O: 'owait', V: 'vwait', E: 'ewait' };
-const PATH_ACH = { O: ['h_oval', 'h_steps'], V: ['h_speed'], E: ['h_speed', 'h_endu', 'h_clock'] }, PATH_SEASONS = { O: ['a1', 'a2', 'a3', 'a4', 'a5r', 'a5n', 'a5e'], V: ['b1', 'b2a', 'b3r', 'b3n', 'b3e'], E: ['b1', 'c1', 'c1b', 'c2', 'c3'] };
-const PATH_NOT = { O: ['h_speed', 'h_endu', 'h_clock'], V: ['h_oval', 'h_steps', 'h_endu', 'h_clock'], E: ['h_oval', 'h_steps', 'h_attack', 'h_gp'] };          // lot 11 : trophées qu'une voie ne doit pas donner (la voie Endurance passe par B1 : « Goût de la vitesse »)
+const PATH_ACH = { O: ['h_oval', 'h_steps'], V: ['h_speed'], E: ['h_speed', 'h_endu', 'h_clock'] }, PATH_SEASONS = { O: ['a1', 'a2', 'a3', 'a4', 'a5r', 'a5n', 'a5e'], V: ['b1', 'b2s', 'b3r', 'b3n', 'b3e'], E: ['b1', 'c1', 'c1b', 'c2', 'c3'] };
+const PATH_NOT = { O: ['h_speed', 'h_endu', 'h_clock'], V: ['h_oval', 'h_steps', 'h_endu', 'h_clock'], E: ['h_oval', 'h_steps', 'h_attack', 'h_espoirs', 'h_gp'] };          // lot 11 : trophées qu'une voie ne doit pas donner (la voie Endurance passe par B1 : « Goût de la vitesse »)
 const ROOT = process.env.OVALIA_ROOT || path.join(__dirname, '..', '..');
 const SAVE0 = { 'ovalia.save.v3': JSON.stringify({ v: 3, meta: { tuto: 1 } }) };
 let fails = 0; const fail = (m) => { fails++; console.log('  ÉCHEC : ' + m); };

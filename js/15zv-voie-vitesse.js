@@ -1,9 +1,11 @@
 'use strict';
 /* =====================================================================
    15zv. HISTOIRE · LA VOIE VITESSE (plan 2027, lot 9) : DONNÉES, lues par le moteur 15zq-histoire.js.
-   Chapitres B1 (Formule régionale, avec Rocher Racing et Inès), B2a (Formule électrique, en ville), B3 (Grand Prix :
+   Chapitres B1 (Formule régionale, avec Rocher Racing et Inès), B2s (Formule Espoirs, la dernière marche), B3 (Grand Prix :
    Régionale, Nationale, Élite), puis la course finale (Grand Prix de Port-Azur, de nuit, sur invitation, hors
    championnat). B2b (les GT d'endurance, l'autre offre de la fin de B1) est au lot 11.
+   B2a (Formule électrique, en ville) se joue pour qui choisit la voie électrique, et pour les récits qui y étaient déjà :
+   le récit prend la saison de la catégorie courue (Recit.stageOf). Ne pas retirer ses clés : elles sont dans les sauvegardes.
    Mêmes règles d'écriture que l'acte 1 et la voie Ovale : HT('français', 'english'), tutoiement, phrases courtes, aucun
    accord de genre pour le pilote, aucune marque, série, circuit ou pilote réels (contrôle : tools/harness/story.js).
    Les règles citées dans les scènes sont celles du jeu : aileron mobile à moins d'une seconde dès le 3e tour (15n),
@@ -13,7 +15,7 @@
 
 /* ---------- personnages de la voie ---------- */
 Object.assign(HIST_WHO, {
-  yanis: { n: 'Yanis Delorme', r: HT('Pilote de Formule électrique', 'Electric formula driver'), f: { skin: '#7a4a30', hair: '#141414', hs: 'short', top: '#0b6e8a', acc: '' } },
+  yanis: { n: 'Yanis Delorme', r: HT('Pilote de monoplaces, à l\'aise en électrique', 'Single-seater driver, at home in electric cars'), f: { skin: '#7a4a30', hair: '#141414', hs: 'short', top: '#0b6e8a', acc: '' } },
   solene: { n: 'Solène Kervran', r: HT('Directrice de Kervran Grand Prix', 'Team principal, Kervran Grand Prix'), f: { skin: '#f0d2bc', hair: '#9a5a2a', hs: 'tied', top: '#14213d', acc: 'headset', age: 1 } }
 });
 HIST_WHO.ines.r = HT('Rocher Racing, ingénieure de monoplaces', 'Rocher Racing, single-seater engineer');
@@ -37,6 +39,16 @@ Object.assign(HIST_VEN, {
   v_urbain: { track: 'urbain', at: 'ville', name: HT('Quartier des Halles', 'Market Quarter'), sky: 'dusk', weather: { rainP: 0.15, windMax: 3, temp: 21 }, note: HT('En ville · les murs ne pardonnent rien', 'In town · the walls forgive nothing') },
   v_corniche: { track: 'corniche', at: 'port', name: HT('Corniche', 'Corniche'), sky: 'day', weather: { rainP: 0.1, windMax: 6, temp: 24 }, note: HT('Au bord de la mer · le vent pousse dans la ligne droite', 'By the sea · the wind pushes on the straight') },
   f_freg: { track: 'corniche', at: 'port', fin: 1, name: HT('Finale de la Formule régionale', 'Regional formula final'), sky: 'golden', weather: { rainP: 0.1, windMax: 5, temp: 23 }, note: HT('Finale au coucher du soleil · points ×1,5', 'Final at sunset · points ×1.5') },
+  /* Formule Espoirs */
+  s_corniche: { track: 'corniche', at: 'port', name: HT('Corniche', 'Corniche'), sky: 'day', weather: { rainP: 0.1, windMax: 6, temp: 24 }, note: HT('Les mêmes virages qu\'en régionale · deux fois plus de chevaux', 'The same corners as in regional formula · twice the horsepower') },
+  s_cypres: { track: 'cypres', at: 'paddock', name: HT('Circuit des Cyprès', 'Cypress Circuit'), sky: 'golden', weather: { rainP: 0.1, windMax: 4, temp: 28 }, note: HT('Chaud et rapide · la gomme tendre ne vit pas longtemps', 'Hot and fast · the soft tyre doesn\'t live long') },
+  s_combe: { track: 'combe', at: 'paddock', name: HT('Circuit de la Combe', 'Combe Circuit'), sky: 'day', weather: { rainP: 0.3, windMax: 5, temp: 16 }, note: HT('Au fond de la vallée · la pluie arrive sans prévenir', 'Down in the valley · the rain gives no warning') },
+  s_mont: { track: 'mont', at: 'paddock', name: HT('Mont-Belvédère', 'Mont-Belvédère'), sky: 'day', weather: { rainP: 0.3, windMax: 6, temp: 16 }, note: HT('Un tour très long · une erreur se paie pendant une minute', 'A very long lap · one mistake costs you for a minute') },
+  s_pont: { track: 'pont', at: 'paddock', name: HT('Saut-de-Mouton', 'Saut-de-Mouton'), sky: 'day', weather: { rainP: 0.25, windMax: 5, temp: 19 }, note: HT('Le pont, puis la descente · la voiture est lourde à arrêter', 'The bridge, then the drop · the car is heavy to stop') },
+  s_urbain: { track: 'urbain', at: 'ville', name: HT('Quartier des Halles', 'Market Quarter'), sky: 'dusk', weather: { rainP: 0.15, windMax: 3, temp: 21 }, note: HT('En ville · grille inversée entre deux murs', 'In town · a reversed grid between two walls') },
+  s_riviera: { track: 'riviera', at: 'port', name: HT('Port-Azur', 'Port-Azur'), sky: 'day', weather: { rainP: 0.1, windMax: 4, temp: 25 }, note: HT('Le long du port · les patrons regardent depuis les terrasses', 'Along the harbour · the team bosses watch from the terraces') },
+  s_roads: { track: 'roads', at: 'paddock', name: HT('Circuit des Collines (court)', 'Hills Circuit (short)'), sky: 'day', weather: { rainP: 0.2, windMax: 4, temp: 22 }, note: HT('Court et serré · l\'arrêt au stand se joue à la seconde', 'Short and tight · the pit stop is decided by a second') },
+  f_fesp: { track: 'parc', at: 'paddock', fin: 1, name: HT('Finale des Espoirs', 'Espoirs final'), sky: 'golden', weather: { rainP: 0.2, windMax: 5, temp: 24 }, note: HT('Tous les patrons de Grand Prix sont là · points ×1,5', 'Every Grand Prix boss is here · points ×1.5') },
   /* Formule électrique */
   e_city: { track: 'city', at: 'ville', name: HT('Ville de nuit', 'City at night'), sky: 'night', tone: 'night', weather: { rainP: 0.15, windMax: 3, temp: 18 }, note: HT('Rues éclairées · la batterie compte plus que le courage', 'Lit streets · the battery matters more than nerve') },
   e_urbain: { track: 'urbain', at: 'ville', name: HT('Quartier des Halles', 'Market Quarter'), sky: 'dusk', weather: { rainP: 0.15, windMax: 3, temp: 21 }, note: HT('Virages à angle droit · on récupère de l\'énergie à chaque freinage', 'Right-angle corners · energy back at every braking zone') },
@@ -67,12 +79,14 @@ Object.assign(HIST_VEN, {
 /* ---------- écuries de la voie (offres de fin de saison, 15zu) ---------- */
 Object.assign(HIST_TEAMS, {
   rocher: { n: HT('Rocher Racing', 'Rocher Racing'), car: 'std', money: 1, rep: 0 },
+  morvane: { n: HT('Écurie Morvane', 'Morvane Racing'), car: 'std', money: 1.05, rep: 0 },
+  sillage: { n: HT('Sillage Compétition', 'Sillage Competition'), car: 'sprint', money: 1.2, rep: 30 },
   joule: { n: HT('Écurie Joule', 'Joule Racing'), car: 'std', money: 1.1, rep: 0 },
   lucioles: { n: HT('Lucioles Électriques', 'Lucioles Electric'), car: 'sprint', money: 1.2, rep: 30 },
   kervran: { n: HT('Kervran Grand Prix', 'Kervran Grand Prix'), car: 'sprint', money: 1.25, rep: 45 },
   vauclair: { n: HT('Vauclair Course', 'Vauclair Racing'), car: 'muscle', money: 1.4, rep: 65 }
 });
-Object.assign(HIST_OFFERS, { b2a: { teams: ['joule', 'lucioles'], renew: 0 }, b3r: { teams: ['rocher', 'kervran'], renew: 1 }, b3n: { teams: ['_stay', 'kervran', 'vauclair'], renew: 0 }, b3e: { teams: ['_stay', 'kervran', 'vauclair'], renew: 0 } });
+Object.assign(HIST_OFFERS, { b2s: { teams: ['morvane', 'sillage'], renew: 1 }, b2a: { teams: ['joule', 'lucioles'], renew: 0 }, b3r: { teams: ['rocher', 'kervran'], renew: 1 }, b3n: { teams: ['_stay', 'kervran', 'vauclair'], renew: 0 }, b3e: { teams: ['_stay', 'kervran', 'vauclair'], renew: 0 } });
 
 /* ---------- radio de la voie (Sam, devenu ingénieur de piste) : la Formule électrique a la sienne (S.radio) ---------- */
 HIST_RADIO_PATH.V = {
@@ -91,7 +105,13 @@ Object.assign(HIST_SEASONS, {
     rival: { w: 'teo', rk: 'teo', sk: 0.9, aggr: 0.5, trait: 'fra' }, rels: ['ines', 'teo', 'sam'], ach: 'h_window',
     bonus: [{ f: 'tip_window', grip: 0.005, tag: HT('fenêtre des pneus : +0,5 % d\'adhérence', 'tyre window: +0.5% grip') }, { f: 'form_b1', accel: 0.005, tag: HT('soirées au simulateur : +0,5 % d\'accélération', 'simulator evenings: +0.5% acceleration') }],
     spon: [{ f: 'sp_velo', pay: 150, n: HT('Cycles Garnier', 'Garnier Cycles') }],
-    goals: [[[['rank', 5]]], [[['rank', 3], ['wins', 1]]], [[['rank', 2], ['wins', 2]]]], next: 'b2a' },
+    goals: [[[['rank', 5]]], [[['rank', 3], ['wins', 1]]], [[['rank', 2], ['wins', 2]]]], next: 'b2s' },
+  b2s: { path: 'V', t: HT('Formule Espoirs', 'Formula Espoirs'), age: 17, cat: 'fesp', field: 20, skill: 56, sec: 420, qualy: 1, money: 5000, lv: 2,
+    cal: ['s_corniche', 's_cypres', 's_combe', 's_roads', 's_mont', 's_urbain', 's_pont', 's_riviera', 's_cypres', 'f_fesp'],
+    rival: { w: 'yanis', rk: 'yanis', sk: 0.92, aggr: 0.45, trait: 'cal' }, rels: ['ines', 'sam', 'team'], ach: 'h_espoirs',
+    bonus: [{ f: 'tip_soft', grip: 0.005, tag: HT('gomme tendre ménagée : +0,5 % d\'adhérence', 'soft tyre kept alive: +0.5% grip') }],
+    spon: [{ f: 'sp_lune', pay: 250, n: HT('Lunettes Belœil', 'Belœil Eyewear') }],
+    goals: [[[['pods', 1], ['rank', 6]]], [[['pods', 2], ['rank', 3]]], [[['wins', 2], ['rank', 2]]]], next: 'b3r' },
   b2a: { path: 'V', t: HT('Formule électrique', 'Electric formula'), age: 17, cat: 'fe', field: 20, skill: 56, sec: 420, qualy: 1, money: 5000, lv: 2, radio: HIST_RADIO_FE,
     cal: ['e_city', 'e_urbain', 'e_port', 'e_riviera', 'e_rovalin', 'e_corniche', 'e_roads', 'e_port', 'e_urbain', 'f_fe'],
     rival: { w: 'yanis', rk: 'yanis', sk: 0.92, aggr: 0.45, trait: 'cal' }, rels: ['ines', 'sam', 'team'], ach: 'h_attack',
@@ -111,12 +131,12 @@ Object.assign(HIST_SEASONS, {
     rival: { w: 'teo', rk: 'teo', sk: 0.96, aggr: 0.52, trait: 'fra' }, rels: ['ines', 'teo', 'team'],
     goals: [[[['rank', 8]]], [[['rank', 5]]], [[['rank', 1]]]], next: 'vfin' }
 });
-HIST_ORDER.push('b1', 'b2a', 'b3r', 'b3n', 'b3e', 'vfin', 'vwait');
+HIST_ORDER.push('b1', 'b2a', 'b2s', 'b3r', 'b3n', 'b3e', 'vfin', 'vwait');
 HIST_PATHS.V = 'b1';
 HIST_FINAL.V = { k: 3, pre: 'vfin_a', post: 'vfin_b', fin: 'vfin', end: 'vwait', title: HT('TON HISTOIRE · LA VOIE VITESSE', 'YOUR STORY · THE SPEED PATH'), rels: ['ines'] };
 HIST_PATH_ACH.V = 'h_speed';
 Object.assign(HIST_STAGES, {
-  b1: HIST_SEASONS.b1.t, b2a: HIST_SEASONS.b2a.t, b3r: HIST_SEASONS.b3r.t, b3n: HIST_SEASONS.b3n.t, b3e: HIST_SEASONS.b3e.t,
+  b1: HIST_SEASONS.b1.t, b2s: HIST_SEASONS.b2s.t, b2a: HIST_SEASONS.b2a.t, b3r: HIST_SEASONS.b3r.t, b3n: HIST_SEASONS.b3n.t, b3e: HIST_SEASONS.b3e.t,
   vfin: HT('Le Grand Prix de Port-Azur', 'The Port-Azur Grand Prix'), vwait: HT('Voie Vitesse terminée', 'Speed path complete')
 });
 
@@ -205,7 +225,60 @@ HIST_SCENES.push(
     { w: 'ines', t: HT('Pneus dans la fenêtre au deuxième virage. Ensuite, c\'est à toi.', 'Tyres in the window by turn two. After that, it\'s yours.') }
   ] },
 
-  /* ===== B2a · Formule électrique ===== */
+  /* ===== B2s · Formule Espoirs ===== */
+  { id: 'b2s_new', k: 'b2s', on: 'pre', r: 1, at: 'paddock', cards: [
+    { t: HT('Vingt voitures identiques, alignées comme des crayons. De l\'autre côté du grillage, les camions du Grand Prix. On entend leurs moteurs.', 'Twenty identical cars, lined up like pencils. On the other side of the fence, the Grand Prix trucks. You can hear their engines.') },
+    { w: 'claire', t: HT('Formule Espoirs. La dernière marche. Dix manches, la même voiture pour tout le monde, et des patrons d\'écurie qui prennent des notes. L\'objectif : {goals}.', 'Formula Espoirs. The last step. Ten rounds, the same car for everyone, and team bosses taking notes. The target: {goals}.') },
+    { w: 'sam', t: HT('Six cent vingt chevaux. Le double de l\'an dernier. Inès m\'envoie avec toi. Elle dit que c\'est pour ma formation.', 'Six hundred and twenty horsepower. Double last year\'s. Inès is sending me with you. She says it\'s for my training.') },
+    { if: (st) => !st.seen.b2a_new, w: 'yanis', t: HT('Yanis Delorme. Avant, je roulais en électrique. Là-bas, on apprend à ne rien gaspiller. Tu verras, ça sert aussi avec des pneus.', 'Yanis Delorme. I used to race electric cars. Over there, you learn to waste nothing. You\'ll see, it works with tyres too.') },
+    { if: (st) => !!st.seen.b2a_new, w: 'yanis', t: HT('Encore toi. Plus de batterie, plus d\'excuse. Ici, ce qu\'on gaspille, ce sont les pneus.', 'You again. No more battery, no more excuses. Here, what you waste is tyres.') },
+    { w: 'hero', ask: [
+      { t: HT('Merci du conseil.', 'Thanks for the tip.'), fx: { rep: 1 }, then: [{ w: 'yanis', t: HT('Ce n\'était pas un conseil. C\'était un avertissement.', 'It wasn\'t a tip. It was a warning.') }] },
+      { t: HT('On verra qui gaspille le premier.', 'We\'ll see who wastes them first.'), fx: { flag: 'yan_cheek' }, then: [{ w: 'yanis', t: HT('Voilà une question intéressante.', 'Now that\'s an interesting question.') }] }
+    ] }
+  ] },
+  { id: 'b2s_grid', k: 'b2s', on: 'pre', r: 2, at: 'paddock', cards: [
+    { w: 'sam', t: HT('Deux courses par week-end. D\'abord le sprint, sans arrêt : les dix premiers des qualifications partent à l\'envers. Ensuite la grande course, dans le bon ordre.', 'Two races a weekend. First the sprint, no stops: the top ten from qualifying start in reverse. Then the main race, in the right order.') },
+    { w: 'sam', t: HT('Donc, si tu fais la pole, tu pars dixième au sprint. Ça te va ?', 'So if you take pole, you start the sprint tenth. All right with you?') },
+    { w: 'hero', ask: [
+      { t: HT('Très bien. Neuf voitures à doubler devant les patrons.', 'Fine. Nine cars to pass in front of the bosses.'), fx: { flag: 'spr_att', rep: 1 }, then: [{ w: 'sam', t: HT('J\'aime ta façon de compter. Ramène l\'aileron entier.', 'I like the way you count. Bring the wing back in one piece.') }] },
+      { t: HT('Je prends les points, et je garde la voiture pour la suite.', 'I take the points and save the car for later.'), fx: { flag: 'spr_wait', sam: 1 }, then: [{ w: 'sam', t: HT('Merci. Je répare déjà assez de choses comme ça.', 'Thanks. I fix enough things as it is.') }] }
+    ] }
+  ] },
+  { id: 'b2s_spon', k: 'b2s', on: 'post', r: 2, at: 'bureau', cards: [
+    { w: 'claire', t: HT('Un lunetier veut son nom sur ta visière. Deux cent cinquante euros par course. Ils trouvent que tu regardes loin.', 'An eyewear maker wants its name on your visor. Two hundred and fifty euros a race. They say you look far ahead.') },
+    { w: 'hero', ask: [
+      { t: HT('Oui. Tant que je vois encore la piste.', 'Yes. As long as I can still see the track.'), fx: { spon: 'lune' }, then: [{ w: 'claire', t: HT('Un centimètre de haut, pas plus. J\'ai mesuré.', 'One centimetre high, no more. I measured it.') }] },
+      { t: HT('Non. La visière reste vide.', 'No. The visor stays empty.'), then: [{ w: 'claire', t: HT('Vide comme ton compte. Comme tu veux.', 'Empty like your bank account. Up to you.') }] }
+    ] }
+  ] },
+  { id: 'b2s_tyres', k: 'b2s', on: 'post', r: 3, at: 'paddock', cards: [
+    { w: 'sam', t: HT('Regarde tes pneus tendres. Trois tours superbes, puis plus rien. Ceux de Yanis sont encore bons au huitième.', 'Look at your soft tyres. Three superb laps, then nothing. Yanis\'s are still good on lap eight.') },
+    { w: 'hero', ask: [
+      { t: HT('Je les chauffe doucement au départ.', 'I\'ll bring them in gently at the start.'), fx: { tip: 'soft', sam: 1 }, then: [{ w: 'sam', t: HT('Voilà. Deux tours sages, et ils te le rendent à la fin.', 'There you go. Two quiet laps, and they pay you back at the end.') }] },
+      { t: HT('Trois tours superbes, ça fait trois dépassements.', 'Three superb laps makes three overtakes.'), then: [{ w: 'sam', t: HT('Et ensuite cinq tours pour les rendre. Je compte, moi aussi.', 'And then five laps to give them back. I can count too.') }] }
+    ] }
+  ] },
+  { id: 'b2s_teo', k: 'b2s', on: 'post', r: 5, at: 'maison', cards: [
+    { w: 'teo', t: HT('Je ne cours pas cette année. Mon père m\'a acheté des essais en Grand Prix. Une piste vide, et moi dessus.', 'I\'m not racing this year. My dad bought me Grand Prix testing. An empty track, and me on it.') },
+    { w: 'hero', ask: [
+      { t: HT('Ça doit être long, sans personne à doubler.', 'Must feel long, with nobody to pass.'), fx: { teo: 1 }, then: [{ w: 'teo', t: HT('Très. Garde-moi une place à côté de toi sur la grille.', 'Very. Keep me a spot next to you on the grid.') }] },
+      { t: HT('Moi, je préfère gagner ma place.', 'I\'d rather earn my seat.'), fx: { riv: 1, teo: -1 }, then: [{ w: 'teo', t: HT('Alors gagne-la vite. J\'y serai avant toi.', 'Then earn it fast. I\'ll be there before you.') }] }
+    ] }
+  ] },
+  { id: 'b2s_ines', k: 'b2s', on: 'post', r: 8, at: 'paddock', cards: [
+    { w: 'ines', t: HT('J\'ai vu toute la course depuis le muret d\'en face. Rocher Racing entre en Grand Prix l\'an prochain, en Régionale. Il me manque un pilote.', 'I watched the whole race from the wall across the way. Rocher Racing enters Grand Prix next year, in the Regional. I\'m one driver short.') },
+    { w: 'hero', ask: [
+      { t: HT('Garde la place pour moi.', 'Keep the seat for me.'), fx: { ines: 1, flag: 'ines_gp' }, then: [{ w: 'ines', t: HT('Je la garde. Finis ta saison comme il faut.', 'I\'ll keep it. Finish your season properly.') }] },
+      { t: HT('Je regarderai toutes les offres.', 'I\'ll look at every offer.'), fx: { rep: 1 }, then: [{ w: 'ines', t: HT('C\'est normal. C\'est ce que je t\'aurais conseillé.', 'That\'s fair. It\'s what I would have told you to do.') }] }
+    ] }
+  ] },
+  { id: 'b2s_last', k: 'b2s', on: 'grid', r: 10, at: 'paddock', cards: [
+    { t: HT('Finale au Parc Royal, dans la lumière du soir. Au bord de la piste, une rangée de vestes sombres : les patrons du Grand Prix. Aucun ne sourit.', 'Final at Parc Royal, in the evening light. Along the track, a row of dark jackets: the Grand Prix bosses. None of them is smiling.') },
+    { w: 'sam', t: HT('Ne les regarde pas. Regarde le feu. Eux, ils te regarderont après.', 'Don\'t look at them. Look at the lights. They\'ll look at you afterwards.') }
+  ] },
+
+  /* ===== B2a · Formule électrique : la voie électrique, et les récits commencés avant la Formule Espoirs ===== */
   { id: 'b2a_new', k: 'b2a', on: 'pre', r: 1, at: 'ville', cards: [
     { t: HT('Une ville, la nuit. Des murs de béton, des grillages, et des voitures qui passent sans un bruit de moteur, juste un sifflement.', 'A city at night. Concrete walls, fences, and cars that pass without an engine note, just a whistle.') },
     { w: 'claire', t: HT('Formule électrique. {team} te prend pour une saison. Dix manches, presque toutes en ville. L\'objectif : {goals}.', 'Electric formula. {team} is taking you for a season. Ten rounds, nearly all in town. The target: {goals}.') },
@@ -246,10 +319,10 @@ HIST_SCENES.push(
     ] }
   ] },
   { id: 'b2a_ines', k: 'b2a', on: 'post', r: 8, at: 'paddock', cards: [
-    { w: 'ines', t: HT('Rocher Racing monte en Grand Prix l\'an prochain. En Régionale, pour commencer. J\'ai une place. Je voulais que tu le saches avant les autres.', 'Rocher Racing moves up to Grand Prix next year. In the Regional division, to start. I have a seat. I wanted you to hear it first.') },
+    { w: 'ines', t: HT('Rocher Racing prépare son entrée en Grand Prix. Si un jour tu veux y venir, dis-le-moi. Si tu restes en électrique, je viendrai te voir courir quand même.', 'Rocher Racing is preparing to enter Grand Prix. If you ever want to come, tell me. If you stay in electric racing, I\'ll come and watch you anyway.') },
     { w: 'hero', ask: [
-      { t: HT('Garde-la pour moi.', 'Keep it for me.'), fx: { ines: 1, flag: 'ines_gp' }, then: [{ w: 'ines', t: HT('Je la garde. Finis ta saison comme il faut.', 'I\'ll keep it. Finish your season properly.') }] },
-      { t: HT('Je regarderai toutes les offres.', 'I\'ll look at every offer.'), fx: { rep: 1 }, then: [{ w: 'ines', t: HT('C\'est normal. C\'est ce que je t\'aurais conseillé.', 'That\'s fair. It\'s what I would have told you to do.') }] }
+      { t: HT('Garde-moi une place.', 'Keep me a seat.'), fx: { ines: 1, flag: 'ines_gp' }, then: [{ w: 'ines', t: HT('C\'est noté. Finis d\'abord ta saison comme il faut.', 'Noted. First, finish your season properly.') }] },
+      { t: HT('Je me sens bien ici. On verra.', 'I feel good here. We\'ll see.'), fx: { rep: 1 }, then: [{ w: 'ines', t: HT('C\'est normal. C\'est ce que je t\'aurais conseillé.', 'That\'s fair. It\'s what I would have told you to do.') }] }
     ] }
   ] },
   { id: 'b2a_last', k: 'b2a', on: 'grid', r: 10, at: 'ville', cards: [
@@ -271,7 +344,8 @@ HIST_SCENES.push(
     ] }
   ] },
   { id: 'b3r_drs', k: 'b3r', on: 'post', r: 2, at: 'paddock', cards: [
-    { w: 'ines', t: HT('L\'aileron mobile. À partir du troisième tour, si tu es à moins d\'une seconde de la voiture de devant, il s\'ouvre dans les lignes droites. Moins de traînée, plus de vitesse.', 'The moving wing. From the third lap, if you\'re within a second of the car ahead, it opens on the straights. Less drag, more speed.') },
+    { if: (st) => st.hist.some((h) => h.k === 'b2s'), w: 'ines', t: HT('L\'aileron mobile, tu le connais depuis les Espoirs. Même règle : dès le troisième tour, à moins d\'une seconde de la voiture de devant. Mais ici, tout arrive plus vite.', 'You know the moving wing from Espoirs. Same rule: from the third lap, within a second of the car ahead. But here, everything comes at you faster.') },
+    { if: (st) => !st.hist.some((h) => h.k === 'b2s'), w: 'ines', t: HT('L\'aileron mobile. À partir du troisième tour, si tu es à moins d\'une seconde de la voiture de devant, il s\'ouvre dans les lignes droites. Moins de traînée, plus de vitesse.', 'The moving wing. From the third lap, if you\'re within a second of the car ahead, it opens on the straights. Less drag, more speed.') },
     { w: 'ines', t: HT('Le dépassement se prépare un virage avant. Sors bien du virage lent, colle-toi, et la ligne droite fait le reste.', 'The pass is prepared one corner earlier. Exit the slow corner well, stay close, and the straight does the rest.') }
   ] },
   { id: 'b3r_tyres', k: 'b3r', on: 'pre', r: 4, at: 'paddock', cards: [
@@ -371,13 +445,19 @@ Object.assign(HIST_END, {
     ok: [{ w: 'ines', t: HT('{rank} au championnat. Objectif rempli. Tu sais maintenant lire quatre chiffres en roulant à deux cents à l\'heure.', '{rank} in the championship. Target met. You can now read four numbers while doing two hundred an hour.') }],
     title: [{ t: HT('Titre de la Formule régionale. Inès n\'applaudit pas. Elle hoche la tête, une fois. Sam dit que chez elle, c\'est une ovation.', 'Regional formula title. Inès doesn\'t clap. She nods, once. Sam says that, for her, it\'s a standing ovation.') }],
     fail: [{ w: 'ines', t: HT('Pas cette fois. Une saison de plus en formule régionale. La voiture n\'a pas fini de t\'apprendre des choses.', 'Not this time. One more season in regional formula. The car hasn\'t finished teaching you.') }],
-    forced: [{ w: 'claire', t: HT('L\'objectif n\'y est pas, mais deux écuries de Formule électrique veulent te voir. Ta régularité leur plaît.', 'The target wasn\'t met, but two electric formula teams want to see you. They like your consistency.') }]
+    forced: [{ w: 'claire', t: HT('L\'objectif n\'y est pas, mais deux écuries de la catégorie au-dessus veulent te voir. Ta régularité leur plaît.', 'The target wasn\'t met, but two teams from the category above want to see you. They like your consistency.') }]
+  },
+  b2s: {
+    ok: [{ w: 'claire', t: HT('{rank} en Formule Espoirs. Trois patrons de Grand Prix m\'ont demandé ton numéro. J\'ai fait semblant de le chercher.', '{rank} in Formula Espoirs. Three Grand Prix bosses asked me for your number. I pretended to look for it.') }],
+    title: [{ t: HT('Titre de la Formule Espoirs. Yanis Delorme te tend la main et te montre ses pneus. « Il m\'en restait. Pas assez. »', 'Formula Espoirs title. Yanis Delorme holds out a hand and shows you his tyres. "I had some left. Not enough."') }],
+    fail: [{ w: 'sam', t: HT('On refait une saison en Espoirs. La porte du Grand Prix est toujours là. Elle est juste un peu lourde.', 'One more season in Espoirs. The Grand Prix door is still there. It\'s just a bit heavy.') }],
+    forced: [{ w: 'claire', t: HT('L\'objectif n\'y est pas, mais le Grand Prix te fait une place en Régionale. On ne refuse pas cette porte.', 'The target wasn\'t met, but Grand Prix has a seat for you in the Regional. You don\'t turn that door down.') }]
   },
   b2a: {
     ok: [{ w: 'claire', t: HT('{rank} en Formule électrique. Le Grand Prix commence à prononcer ton nom. Mal, mais il le prononce.', '{rank} in electric formula. Grand Prix is starting to say your name. Badly, but it\'s saying it.') }],
     title: [{ t: HT('Titre de la Formule électrique. Yanis Delorme vient te serrer la main. Il dit que tu as dépensé ton énergie au bon moment, pour une fois.', 'Electric formula title. Yanis Delorme comes to shake your hand. He says you spent your energy at the right moment, for once.') }],
     fail: [{ w: 'sam', t: HT('Encore une saison en ville. On a compris la batterie. Maintenant, on va la faire gagner.', 'Another season in town. We understand the battery now. Now we make it win.') }],
-    forced: [{ w: 'claire', t: HT('Pas d\'objectif rempli, mais le Grand Prix te fait une place en Régionale. On ne refuse pas cette porte.', 'No target met, but Grand Prix has a seat for you in the Regional. You don\'t turn that door down.') }]
+    forced: [{ w: 'claire', t: HT('Pas d\'objectif rempli, mais mon téléphone sonne encore pour toi. On avance.', 'No target met, but my phone still rings for you. We move on.') }]
   },
   b3r: {
     ok: [{ w: 'claire', t: HT('{rank} en Régionale. Montée en Nationale. Les contrats ont un zéro de plus.', '{rank} in the Regional. Promoted to the National. The contracts have an extra zero.') }],
@@ -402,6 +482,7 @@ Object.assign(HIST_END, {
 /* ---------- messages (boîte du QG) ---------- */
 Object.assign(HIST_MAIL, {
   b1: ['Inès Rocher', HT('Formule régionale', 'Regional formula'), HT('Dix manches, finale sur la Corniche. Siège moulé lundi, essais mardi. Apporte tes chaussures de course.', 'Ten rounds, final on the Corniche. Seat fitting Monday, testing Tuesday. Bring your racing boots.')],
+  b2s: ['Claire Dumas', HT('Formule Espoirs', 'Formula Espoirs'), HT('Dix manches. La même voiture pour tous, un sprint à grille inversée, puis la grande course avec un arrêt. Les patrons du Grand Prix regardent.', 'Ten rounds. The same car for all, a reversed-grid sprint, then the main race with one stop. The Grand Prix bosses are watching.')],
   b2a: ['Claire Dumas', HT('Formule électrique', 'Electric formula'), HT('Dix manches en ville. Batterie, récupération au freinage, deux modes attaque par course. Les murs sont près.', 'Ten rounds in town. Battery, regen braking, two attack modes a race. The walls are close.')],
   b3r: ['Claire Dumas', HT('Grand Prix · Régionale', 'Grand Prix · Regional'), HT('Douze manches. Départ arrêté, aileron mobile, deux gommes, parc fermé. Les premiers montent en Nationale.', 'Twelve rounds. Standing starts, moving wing, two compounds, parc fermé. The top finishers move up to the National.')],
   b3n: ['Claire Dumas', HT('Grand Prix · Nationale', 'Grand Prix · National'), HT('Quatorze manches. Les premiers montent en Élite. Les sponsors regardent.', 'Fourteen rounds. The top finishers move up to the Elite. Sponsors are watching.')],
@@ -412,6 +493,7 @@ Object.assign(HIST_MAIL, {
 const HIST_ACH_V = [
   ['h_speed', HT('Goût de la vitesse', 'A taste for speed'), HT('Choisir la voie Vitesse dans l\'histoire.', 'Choose the Speed path in the story.')],
   ['h_window', HT('Dans la fenêtre', 'In the window'), HT('Gagner le championnat de Formule régionale dans l\'histoire.', 'Win the regional formula championship in the story.')],
+  ['h_espoirs', HT('Dernière marche', 'The last step'), HT('Gagner le championnat de Formule Espoirs dans l\'histoire.', 'Win the Formula Espoirs championship in the story.')],
   ['h_attack', HT('Mode attaque', 'Attack mode'), HT('Gagner le championnat de Formule électrique dans l\'histoire.', 'Win the electric formula championship in the story.')],
   ['h_gp', HT('Au sommet', 'At the top'), HT('Gagner l\'Élite du Grand Prix dans l\'histoire.', 'Win the Grand Prix Elite in the story.')],
   ['h_duel', HT('Duel au port', 'Harbour duel'), HT('Battre Téo au Grand Prix de Port-Azur.', 'Beat Téo at the Port-Azur Grand Prix.')]
