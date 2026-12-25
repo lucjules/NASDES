@@ -100,7 +100,7 @@ const TerreFermees = (() => {
 
   /* ---------- legends : coupé des années 30 à l'échelle 5/8 ---------- */
   const LEGENDS = [{
-    ax: [[0.93, 0.6, 0.3, 0.22], [-0.93, 0.6, 0.3, 0.24]], gap: 0.06, y0: 0.17, up: 0.12, wm: 0.775, fl: [0.09, 0.3], xi: 0.455, z: [-1.52, 1.54], mid: 0.62, spk: 5,
+    ax: [[0.93, 0.6, 0.3, 0.22], [-0.93, 0.6, 0.3, 0.24]], gap: 0.06, y0: 0.17, up: 0.12, wm: 0.775, fl: [0.09, 0.3], xi: 0.455, z: [-1.47, 1.5], mid: 0.62, spk: 5,
     top: [[-1.58, 0.56], [-1.25, 0.76], [-0.93, 0.82], [-0.45, 0.88], [0.3, 0.9], [0.6, 0.76], [0.93, 0.74], [1.25, 0.66], [1.58, 0.46]], cen: [[-1.58, 0.62], [-1.2, 0.86], [-0.6, 0.94], [0.4, 0.98], [1.0, 0.98], [1.4, 0.94], [1.58, 0.88]], hx: [0.27, 0.13], wid: [[-1.58, 0.56], [-0.93, 0.68], [-0.3, 0.64], [0.35, 0.64], [0.93, 0.68], [1.58, 0.54]],
     cab: [-1.22, -0.72, 0.08, 0.4], yr: 1.47, yrR: 1.4, xr: 0.47, xrR: 0.42, xb: 0.56, xbR: 0.46, q: [0.5, 0.5], arch: 0.07, bg: [0.42, 0.9], crown: 0.055, win: 1, sill: [0.09, 0.05], zd: 0.38, zm: 0.08, xm: 0.72, ym: 0.12, tum: 0.02, wbow: 0.03, head: [0.2, 1.14, -0.38], hs: 0.9, reach: 0.5, bow: [0.05, 0.12],
     front(K) {
@@ -108,14 +108,14 @@ const TerreFermees = (() => {
       { const w = (t) => 0.2 * Math.sin(Math.PI * (0.24 + 0.62 * t)) ** 0.8, P = []; for (let i = 0; i <= 6; i++) { const t = i / 6; P.push([[-w(t), K.sp(0.36, 0.88, t), z + 0.03], [0, K.sp(0.36, 0.88, t), z + 0.075 - 0.03 * t], [w(t), K.sp(0.36, 0.88, t), z + 0.03]]); } K.grid(P, BLACK, () => [0, 0, 1], 0); K.box(0.36, 0.5, 0.1, 0, 0.62, z - 0.02, K.body);          // calandre en écu
         if (L >= 1) for (const s of [1, -1]) K.tube(P.map((r) => [s * r[2][0], r[2][1], r[2][2]]), 0.013, CHROME, 6); if (L >= 1) for (let i = 1; i < (L > 2 ? 12 : 6); i++) { const t = i / (L > 2 ? 12 : 6); K.bar([-w(t), K.sp(0.36, 0.88, t), z + 0.036], [0, K.sp(0.36, 0.88, t), z + 0.082 - 0.03 * t], 0.008, CHROME); K.bar([w(t), K.sp(0.36, 0.88, t), z + 0.036], [0, K.sp(0.36, 0.88, t), z + 0.082 - 0.03 * t], 0.008, CHROME); } if (L >= 2) K.bar([0, 0.36, z + 0.085], [0, 0.9, z + 0.055], 0.014, CHROME); }
       const x = 0.42, y = 0.82; for (const s of [1, -1]) { K.B.addGeo(new THREE.SphereGeometry(0.095, L >= 3 ? 16 : 8, L >= 3 ? 10 : 5).scale(1, 1, 1.5), new THREE.Matrix4().makeTranslation(s * x, y, 1.34), () => K.body, 0); K.bar([s * x, y - 0.06, 1.33], [s * x, K.deckY(x, 1.33) - 0.02, 1.33], 0.05, CHROME); } lens(K, x, y, 0.094, CHROME, 1.43); lens(K, x, y, 0.078, LITE, 1.445);
-      K.box(1.16, 0.05, 0.05, 0, 0.34, K.z1 + 0.11, CHROME, 2); K.pair(0.03, 0.04, 0.2, 0.3, 0.34, K.z1 + 0.08, DARK, 2);
+      K.box(1.16, 0.05, 0.05, 0, 0.34, K.z1 + 0.11, CHROME, 2); K.pair(0.03, 0.04, 0.2, 0.3, 0.34, K.z1 + 0.02, DARK, 2);
     },
     rear(K) {
-      const { CHROME, TAIL, DARK } = K.C; for (const s of [1, -1]) { K.cyl(0.048, 0.05, s * 0.44, 0.52, K.z0 - 0.03, CHROME, 'z'); K.cyl(0.038, 0.02, s * 0.44, 0.52, K.z0 - 0.06, TAIL, 'z'); } K.box(1.06, 0.05, 0.05, 0, 0.36, K.z0 - 0.05, CHROME); K.pair(0.03, 0.04, 0.12, 0.28, 0.36, K.z0 - 0.04, DARK); pipes(K, [[0.2, 0.28]], 0.03);
+      const { CHROME, TAIL, DARK } = K.C; for (const s of [1, -1]) { K.cyl(0.048, 0.05, s * 0.44, 0.52, K.z0 - 0.03, CHROME, 'z'); K.cyl(0.038, 0.02, s * 0.44, 0.52, K.z0 - 0.06, TAIL, 'z'); } K.box(1.06, 0.05, 0.05, 0, 0.36, K.z0 - 0.058, CHROME); K.pair(0.03, 0.04, 0.12, 0.28, 0.36, K.z0 - 0.01, DARK); if (K.L >= 1) for (const s of [1, -1]) { K.cyl(0.03, 0.12, s * 0.2, 0.28, K.z0 + 0.01, K.C.STEEL, 'z'); K.cyl(0.024, 0.01, s * 0.2, 0.28, K.z0 - 0.052, K.C.BLACK, 'z'); }          // tubes en retrait du pare-chocs
     },
     trim(K) {
-      const { BLACK, CHROME, DARK } = K.C; if (K.L >= 2) { K.bar([0, K.deckY(0, 0.48) + 0.004, 0.48], [0, K.deckY(0, 1.5) + 0.004, 1.5], 0.012, CHROME); vents(K, 0.13, 0.23, 1.26, 6, 0.1); }          // charnière et ouïes du capot
-      seams(K, null, [[0.24, -1.26], [0.22, -1.5], [0, -1.52]]);
+      const { BLACK, CHROME, DARK } = K.C; if (K.L >= 2) { K.bar([0, K.deckY(0, 0.48) + 0.004, 0.48], [0, K.deckY(0, 1.46) + 0.004, 1.46], 0.012, CHROME); vents(K, 0.13, 0.23, 1.26, 6, 0.1); }          // charnière et ouïes du capot
+      seams(K, null, [[0.24, -1.24], [0.22, -1.42], [0, -1.44]]);
     }
   }];
 
