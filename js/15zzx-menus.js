@@ -219,7 +219,7 @@ Object.assign(M2S, {
       let Rr = '<div class="m2card m2race"><div class="m2mh"><b>' + T('LA COURSE') + '</b><span>' + (c.rounds > 1 ? T('CHAMPIONNAT · {n} MANCHES', { n: c.rounds }) : T('UNE COURSE')) + '</span></div>' +
         '<div class="m2trk">' + trackSvg(trk, 'trk big') + '</div><div class="m2kv">' +
         '<div><span>' + T('Circuit') + '</span><b>' + escH(T(TRACKS[trk].name)) + '</b></div><div><span>' + T('Catégorie') + '</span><b>' + escH(netCatName(c.cat, c.fun, c.era)) + '</b></div>' +
-        '<div><span>' + T('Durée') + '</span><b>' + escH(c.fun ? T('environ 3 min') : durLabel(c.laps)) + '</b></div><div><span>' + T('Ordinateur') + '</span><b>' + T(nAi > 1 ? '{n} voitures' : '{n} voiture', { n: nAi }) + (nAi ? ' · ' + escH(skillName(c.skill)) : '') + '</b></div>' +
+        '<div><span>' + T('Durée') + '</span><b>' + escH(netDur(c)) + '</b></div><div><span>' + T('Ordinateur') + '</span><b>' + T(nAi > 1 ? '{n} voitures' : '{n} voiture', { n: nAi }) + (nAi ? ' · ' + escH(skillName(c.skill)) : '') + '</b></div>' +
         '<div><span>' + T('Météo') + '</span><b>' + T(W.opts[c.weather]) + ' · ' + T((QUICK_SKIES.find((s) => s[0] === c.sky) || QUICK_SKIES[0])[1]) + '</b></div><div><span>' + T('Conduite') + '</span><b>' + T(PHYS_MODES[c.phys].name) + '</b></div></div>' +
         (host ? (R0.st === 'race' ? '' : m2Btn('redit', T('Modifier la course'))) : '') + '</div>';
       if (C && C.table && C.table.length) Rr += '<div class="m2card"><div class="m2mh"><b>' + T('CHAMPIONNAT') + '</b><span>' + T('après {a} manche(s) sur {b}', { a: C.r, b: C.tracks.length }) + '</span></div><div class="chtab">' + C.table.slice(0, 8).map((x, i) => '<div class="' + (x.me ? 'me' : '') + '"><em>' + (i + 1) + '</em><span>' + escH(x.n) + '</span><small></small><b>' + x.p + '</b></div>').join('') + '</div></div>';
@@ -265,7 +265,7 @@ Object.assign(M2S, {
       const W = SETTINGS.find((s) => s.key === 'weather'), DM = SETTINGS.find((s) => s.key === 'dmg'), hum = R0.humans(), mx = Math.max(0, catMaxField(c.cat) - hum);
       const row = (lbl, body) => '<div class="srow"><div class="sl"><b>' + lbl + '</b></div>' + body + '</div>';
       let L = row(T('Format'), ch('rounds', NET_ROUNDS.map(([v, n]) => [v, T(n)]), c.rounds)) +
-        (c.fun ? '' : row(T('Durée de chaque manche'), ch('laps', SETTINGS.find((s) => s.key === 'laps').opts.map((o, i) => [i, T(o)]).slice(0, 5), c.laps))) +
+        (!netLaps(c) ? '' : row(T('Durée de chaque manche'), ch('laps', SETTINGS.find((s) => s.key === 'laps').opts.map((o, i) => [i, T(o)]).slice(0, 5), c.laps))) +
         row(T('Voitures de l\'ordinateur'), ch('ai', NET_AI.filter((n) => n <= mx).concat(mx > 0 && !NET_AI.includes(mx) ? [mx] : []).map((n) => [n, String(n)]), Math.min(c.ai, mx))) +
         row(T('Niveau de l\'ordinateur'), ch('skill', SKILL_PRESETS.map(([v, n]) => [v, T(n)]), SKILL_PRESETS.reduce((a, p) => (Math.abs(p[0] - c.skill) < Math.abs(a - c.skill) ? p[0] : a), SKILL_PRESETS[0][0]))) +
         row(T('Météo'), ch('wx', W.opts.map((o, i) => [i, T(o)]), c.weather)) +

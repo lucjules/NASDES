@@ -325,7 +325,8 @@ function stepCar(car, h) {
     if (vf > 0.3) vf = Math.max(0, vf - pf.brake * gripK * brk * h);          // sur l'herbe ou le gravier, on freine aussi mal qu'on tourne
     else if (thr <= 0) vf = Math.max(-(car.revMax || PH.revMax), vf - PH.revAccel * brk * h);   // marche arrière (vitesse propre au véhicule)
   }
-  const cap = car.capV || Caution.cap;
+  const cap = car.capV || (car.capFree ? 0 : Caution.cap);          // capFree : sous voiture virtuelle, le joueur tient lui-même l'allure (15zzzj-direction.js)
+ 
   if (cap > 0 && vf > cap + 1) vf = Math.max(cap + 1, vf - 9 * h);           // vitesse imposée sous neutralisation (voiture de sécurité)
   if ((Track.hasRelief || Track.bridge) && !car.hold) { const cr = Math.cos(car.th - pj.th); vf -= 9.81 * Track.slopeAt(pj.s) * cr * h; }          // pente (audit 6) : une montée freine, une descente lance la voiture (avant : décor seulement)
   if (surf >= 2) { const d = Math.exp(-PH.grassDrag * (surf === 3 ? 2.2 : 1) * h); vf *= d; vl *= d; }

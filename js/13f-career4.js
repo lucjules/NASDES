@@ -102,7 +102,7 @@ const TECH_KIT = (() => {
 const PRESS_Q = [
   { id: 'goal', when: 'open', q: 'Quel est ton objectif cette saison en {k} ?', a: ['Apprendre et progresser, course après course.', 'Le titre. Rien d\'autre.', 'On verra bien, la saison est longue.'] },
   { id: 'team', when: 'open', q: '{team} te donne-t-elle les moyens de gagner ?', a: ['L\'équipe fait un travail énorme, je leur dois tout.', 'Il nous manque encore de la vitesse : il faut investir.', 'Je ne parle pas de ça en public.'], fx: [{ sat: 4 }, { sat: -5, rd: 30 }, {}] },
-  { id: 'rival', when: 'mid', q: '{rv} dit que tu n\'es pas au niveau. Ta réponse ?', a: ['Chacun son avis. Je réponds sur la piste.', 'Qu\'il regarde mon aileron arrière : il le connaît bien.', 'Je ne l\'ai pas entendu, désolé.'], fx: [{}, { heat: 2, fans: 0.03 }, {}] },
+  { id: 'rival', when: 'mid', q: '{rv} dit que tu n\'es pas au niveau. Ta réponse ?', a: ['Chacun son avis. Je réponds sur la piste.', 'Il me voit surtout de dos : il doit me connaître.', 'Je ne l\'ai pas entendu, désolé.'], fx: [{}, { heat: 2, fans: 0.03 }, {}] },
   { id: 'mercato', when: 'mid', q: 'Les rumeurs du mercato t\'envoient ailleurs. Vrai ?', a: ['Je suis bien ici et je me concentre sur la course.', 'Si une grande écurie appelle, j\'écouterai.', 'Pas de commentaire.'], fx: [{ sat: 5 }, { sat: -8, rep: 2 }, {}] },
   { id: 'final', when: 'final', q: 'Comment abordes-tu la dernière manche ?', a: ['Comme une course normale, sans pression.', 'Je vais tout donner, quitte à tout perdre.', 'Je préfère ne pas y penser.'] },
   { id: 'level', when: 'final', q: 'Que penses-tu du niveau du plateau en {k} ?', a: ['Très relevé : c\'est une chance de courir ici.', 'Ils sont bons, mais je suis meilleur.', 'Question suivante ?'] }

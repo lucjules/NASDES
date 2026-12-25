@@ -30,7 +30,7 @@
     ident(cr) {
       const b = cr.boss, k = cr.tr.filter((x) => x > cr.tr[b.t]).length + 1, ct = Meta.teamStandings(cr), i = ct.findIndex((r) => r.t === b.t);
       let h = '<div class="bsid">' + flag(b.col, b.c2, 'bsFlag') + '<div><b style="color:' + Ecuries.uiCol(b.col) + '">' + escH(b.name) + '</b><small>' + T(b.how === 'buy' ? 'Rachetée saison {s}' : 'Fondée saison {s}', { s: b.since }) + '</small></div></div>' +
-        row(T('Force de l\'écurie'), stars(cr.tr[b.t]) + ' ' + T('{r} sur {n} écuries', { r: ord(k), n: cr.tr.length })) + (cr.round > 0 && i >= 0 ? row(T('Constructeurs'), ord(i + 1) + ' · ' + T('{n} pts', { n: ct[i].p })) : '') +
+        row(T('Force de l\'écurie'), stars(cr.tr[b.t]) + ' ' + T('{r} sur {n} écuries', { r: ord(k), n: cr.tr.length })) + (cr.round > 0 && i >= 0 ? row(T(Meta.ctr(cr, 'Constructeurs')), ord(i + 1) + ' · ' + T('{n} pts', { n: ct[i].p })) : '') +
         note(T('La force suit d\'une saison à l\'autre ton usine, ton personnel, ton budget de R&D et tes résultats.'));
       if (this.bossEd) h += '<div class="bsed">' + text('b.name', b.name, T('Nom de l\'écurie'), Ecuries.NAME) + chips([color('b.col', b.col, T('Carrosserie')), color('b.c2', b.c2, T('Accent'))]) + '</div>';
       return [T('TON ÉCURIE'), h + chips([chip('edit', T(this.bossEd ? 'Terminé' : 'Nom et couleurs'), this.bossEd), chip('teamed', T('Les autres écuries ▸'))])];
@@ -67,7 +67,7 @@
           '<div class="bsr"><small>' + (no ? T('Refuse : il vise plus haut') : fmtMoney(o.wage) + ' ' + T('par course') + (o.st === 'dear' ? '<br>' + T('demande plus que son prix') : '')) + '</small></div></div>' + (no ? '' : chips([1, 0].map((s) => chip('hire:' + o.i + ':' + s, T('À la place de {m}', { m: nm(s) }))))) + '</div>';
       }).join('');
       const me = cr.boss.av < 0 ? '<div class="bsh"><b>' + escH((cr.driver && cr.driver.name) || T('Toi')) + '</b> <small>' + T('ton pilote, sans salaire') + '</small>' + chips([1, 0].map((s) => chip('back:' + s, T('À la place de {m}', { m: nm(s) })))) + '</div>' : '';
-      return [T('RECRUTER'), note(T('Tes deux pilotes restent si tu ne choisis personne. Un meilleur pilote rapporte des primes de course et des points chez les constructeurs.')) + me + h];
+      return [T('RECRUTER'), note(T(Meta.ctr(cr, 'Tes deux pilotes restent si tu ne choisis personne. Un meilleur pilote rapporte des primes de course et des points chez les constructeurs.'))) + me + h];
     },
     parts(cr) {
       const n = Patron.slots(cr), P = cr.boss.part, L = P.length < n ? Patron.partOffers(cr) : [], w = Patron.W(cr), $m = (x) => fmtMoney(Math.round(w * x / 10) * 10);
@@ -151,7 +151,7 @@
     /* QG, prochaine course : l'essentiel, et ce qui attend une décision */
     bossNext(cr) {
       const b = cr.boss, B = Patron.budget(cr), ct = Meta.teamStandings(cr).findIndex((r) => r.t === b.t) + 1, todo = this.bossTodo(cr);
-      return '<div class="hcard bscard"><h3>' + T('TON ÉCURIE') + '</h3><div class="bsid">' + flag(b.col, b.c2) + '<div><b style="color:' + Ecuries.uiCol(b.col) + '">' + escH(b.name) + '</b><small>' + (cr.round > 0 && ct ? T('{r} chez les constructeurs', { r: ord(ct) }) : T('Pilote-patron')) + '</small></div></div>' +
+      return '<div class="hcard bscard"><h3>' + T('TON ÉCURIE') + '</h3><div class="bsid">' + flag(b.col, b.c2) + '<div><b style="color:' + Ecuries.uiCol(b.col) + '">' + escH(b.name) + '</b><small>' + (cr.round > 0 && ct ? T(Meta.ctr(cr, '{r} chez les constructeurs'), { r: ord(ct) }) : T('Pilote-patron')) + '</small></div></div>' +
         [0, 1].map((k) => { const s = Patron.seatOf(cr, k), d = Patron.drv(cr, s); return row('#' + this.bossNum(cr, k) + ' ' + escH(d.name) + (s ? '' : ' · ' + T('tu le conduis')), stars(d.skill)); }).join('') + row(T('Avant les primes de course'), signed(B.fixed - B.spend), B.fixed >= B.spend ? 'ok' : 'no') +
         (todo.length ? note('<b>' + T('À décider :') + '</b> ' + todo.join(' · ')) : '') + chips([chip('tab', T('Diriger l\'écurie ▸'), true)]) + '</div>';
     },

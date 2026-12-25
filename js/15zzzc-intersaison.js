@@ -43,7 +43,7 @@
       $('seSub').textContent = T('{d} · saison {s} · classement final : {r} avec {p} points', { d: T(dv.name), s: m.season, r: ord(m.rank), p: m.pts });
       let h = row(T('Classement final'), ord(m.rank) + ' · ' + T('{n} pts', { n: m.pts }));
       if (last) h += row(T('Victoires · podiums · pôles'), last.wins + ' · ' + last.pods + ' · ' + last.poles);
-      if (m.teams && m.teams.length && m.mt >= 0) { const k = m.teams.findIndex((r) => r.t === m.mt); if (k >= 0) h += row(T('Ton écurie chez les constructeurs'), ord(k + 1)); }
+      if (m.teams && m.teams.length && m.mt >= 0) { const k = m.teams.findIndex((r) => r.t === m.mt); if (k >= 0) h += row(T(Meta.ctr(cr, 'Ton écurie chez les constructeurs')), ord(k + 1)); }
       if (m.h2h) { const mate = cr.drivers[Meta.mateOf(cr)]; h += row(T('Duel avec {m}', { m: mate ? escH(mate.name) : T('ton coéquipier') }), T('qualifs {a}–{b} · courses {c}–{d}', { a: m.h2h.q[0], b: m.h2h.q[1], c: m.h2h.r[0], d: m.h2h.r[1] }), m.h2h.r[0] + m.h2h.q[0] * 0.5 > m.h2h.r[1] + m.h2h.q[1] * 0.5 ? 'ok' : 'no'); }
       if (m.goal) h += row((m.goal.ok ? '✓ ' : '✗ ') + T('Objectif de l\'écurie'), escH(Pilote.goalText(m.goal)) + (m.goal.pay ? ' · +' + fmtMoney(m.goal.pay) : ''), m.goal.ok ? 'ok' : 'no');
       if (m.status0) h += row(T('Statut'), m.status0 === m.status ? stat(m.status) : stat(m.status0) + ' → ' + stat(m.status), m.status < m.status0 ? 'ok' : m.status > m.status0 ? 'no' : '');
@@ -51,7 +51,7 @@
       { const n = Journal.latest(cr); if (n && n.k === 's' && n.s === m.season) h += '<div class="jline" style="margin:10px 0 0"><small>' + T('La Gazette du paddock') + '</small><b>' + escH(Journal.title(cr, n)) + '</b></div>'; }          // le titre du journal ; l'article est dans la page Journal
       $('seInfo').innerHTML = card(T('TA SAISON'), h);
       $('seTable').innerHTML = '<h3 class="seh">' + T('CLASSEMENT FINAL') + '</h3>' + this.standRows(m.top.map((r) => ({ id: r.id, p: r.p, w: r.w })), { rival: -1 }, dv) +
-        (m.teams && m.teams.length ? '<h3 class="seh">' + T('CONSTRUCTEURS') + '</h3>' + this.teamRows(m.teams, m.mt, 3) : '');
+        (m.teams && m.teams.length ? '<h3 class="seh">' + T(Meta.ctr(cr, 'CONSTRUCTEURS')) + '</h3>' + this.teamRows(m.teams, m.mt, 3) : '');
     },
     /* 2. bilan financier */
     seMoney(cr, m) {
@@ -70,7 +70,7 @@
       }
       $('seInfo').innerHTML = h;
       $('seTable').innerHTML = card(T('SAISON SUIVANTE'), '<div class="big" style="color:' + nd.col + '">' + T(nd.name) + '</div>' + note(T(nd.flat ? 'Même championnat, nouvelle saison : toutes les écuries ont travaillé pendant l\'intersaison.' : m.res === 'promo' ? 'Tu montes d\'une division : adversaires plus rapides, gains plus élevés.' : m.res === 'releg' ? 'Tu redescends d\'une division. Améliore la voiture et reviens plus fort.' : 'Tu restes dans la même division.'))) +
-        card(T('À QUOI SERT TON ARGENT'), Patron.on(cr) ? '<ul class="seul"><li>' + T('L\'usine et le personnel : la force de ton écurie d\'une saison à l\'autre, donc celle de tes deux voitures.') + '</li><li>' + T('Le budget de R&D : les pièces de la saison.') + '</li><li>' + T('Le coéquipier : ses primes de course et ses points chez les constructeurs.') + '</li><li>' + T('Le garage : ta voiture. Les deux partagent l\'atelier : la moins bonne rattrape les deux tiers de son retard sur l\'autre.') + '</li><li>' + T('Le préparateur et le simulateur : de l\'expérience dans la compétence de ton choix (Mon argent).') + '</li></ul>' : '<ul class="seul"><li>' + T('Mets de côté pour racheter une écurie : c\'est le grand but.') + '</li><li>' +
+        card(T('À QUOI SERT TON ARGENT'), Patron.on(cr) ? '<ul class="seul"><li>' + T('L\'usine et le personnel : la force de ton écurie d\'une saison à l\'autre, donc celle de tes deux voitures.') + '</li><li>' + T('Le budget de R&D : les pièces de la saison.') + '</li><li>' + T(Meta.ctr(cr, 'Le coéquipier : ses primes de course et ses points chez les constructeurs.')) + '</li><li>' + T('Le garage : ta voiture. Les deux partagent l\'atelier : la moins bonne rattrape les deux tiers de son retard sur l\'autre.') + '</li><li>' + T('Le préparateur et le simulateur : de l\'expérience dans la compétence de ton choix (Mon argent).') + '</li></ul>' : '<ul class="seul"><li>' + T('Mets de côté pour racheter une écurie : c\'est le grand but.') + '</li><li>' +
           T('Le préparateur et le simulateur : de l\'expérience dans la compétence de ton choix (Mon argent).') + '</li><li>' + T('Un agent : de meilleures offres et une offre de plus (Mon argent).') + '</li><li>' + T('La voiture ne te coûte rien : l\'écurie la développe avec ses points.') + '</li></ul>');
     },
     /* 3. contrats : offres d'écuries et sponsor de saison */
@@ -121,7 +121,7 @@
       const now = cr.tr.map((v, i) => i).sort((a, b) => cr.tr[b] - cr.tr[a]), was = m.trBefore ? m.trBefore.map((v, i) => i).sort((a, b) => m.trBefore[b] - m.trBefore[a]) : null, me = cr.dc ? cr.dc.team : cr.team;
       let s = card(T('HIÉRARCHIE DES ÉCURIES'), now.map((i, k) => { const q = TEAMS[i], d = was ? was.indexOf(i) - k : 0;
         return '<div class="row2' + (i === me ? ' me' : '') + '"><span style="color:' + q.col + '">' + (k + 1) + '. ' + (i === me ? '▶ ' : '') + escH(T(q.name)) + (d ? ' <small class="' + (d > 0 ? 'up' : 'dn') + '">' + (d > 0 ? '▲' : '▼') + Math.abs(d) + '</small>' : '') + '</span><em>' + stars(cr.tr[i], 5) + '</em></div>'; }).join('') +
-        note(T('Les écuries qui finissent mieux classées chez les constructeurs que leur voiture ne le laissait prévoir progressent.')));
+        note(T(Meta.ctr(cr, 'Les écuries qui finissent mieux classées chez les constructeurs que leur voiture ne le laissait prévoir progressent.'))));
       const nw = m.news || [];
       s += card(T('PILOTES'), nw.length ? nw.map((n) => row(T(n.age >= 34 ? '{o} prend sa retraite' : '{o} quitte la compétition', { o: escH(n.old) }), T('{a} ans · {t} titre(s)', { a: n.age, t: n.titles }))+ note(T('{n} arrive dans le championnat.', { n: escH(n.nu) }))).join('') : note(T('Pas de retraite cette saison : le même plateau repart.')));
       $('seTable').innerHTML = s;
