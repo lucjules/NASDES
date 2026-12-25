@@ -22,13 +22,15 @@ const W = 768, MINPX = 60, NEED = 0.9;
   if (shots) fs.mkdirSync(shots, { recursive: true });
   const br = await L.browser();
   const { page, errs, ctx } = await L.open(br, 'fixedres=1&seed=3&menu=0', { storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 7, qv: 4 }, meta: { tuto: 1, seen: { how: 1, intro: 1 } } }) }, timeout: 120000 });
-  const kinds = await page.evaluate(() => DISCIPLINES.map((d) => [d.id, d.body || 'stock', d.tracks[0]]));
+  const kinds = await page.evaluate(() => DISCIPLINES.flatMap((d) => [[d.id, d.body || 'stock', d.tracks[0], '']].concat((ERA_BODIES[d.body || 'stock'] || []).map((e, i) => [d.id, (d.body || 'stock') + (MODELES[d.body || 'stock'].length + i), d.tracks[0], i]))));          // « stock3 » : une voiture d'époque (05xa)
   const done = new Set(), rows = []; let fails = 0;
   console.log('Part visible de chaque numéro sous son meilleur angle : livrée de série / livrée la plus chargée (seuil ' + NEED * 100 + ' %)');
-  for (const [disc, body, track] of kinds) {
-    if (done.has(body) || (only.length && !only.includes(body) && !only.includes(disc))) continue; done.add(body); if ((done.size - 1) % PN !== PI - 1) continue;
-    const r = await page.evaluate(([disc, track, W, MINPX, wantShots]) => {
-      const G = NASDES.Game; G.raceDiscId = disc; G.trackOverride = track; G.startRace(3);
+  for (const [disc, body, track, era] of kinds) {
+    if (done.has(body) || (only.length && !only.includes(body) && !only.includes(disc) && !only.includes(body.replace(/\d$/, '')))) continue; done.add(body); if ((done.size - 1) % PN !== PI - 1) continue;
+    const r = await page.evaluate(([disc, track, W, MINPX, wantShots, era]) => {
+      const G = NASDES.Game, kd = DISC[disc].body || 'stock';
+      if (ERA_BODIES[kd]) { const e = era === '' ? null : ERA_BODIES[kd][era]; Epoques.set(kd, e ? e.id : ''); (G.root.meta.mdl = G.root.meta.mdl || {})[kd] = e ? ERA_BODIES[kd].filter((x) => x.id === e.id).indexOf(e) : 0; }
+      G.raceDiscId = disc; G.trackOverride = track; G.startRace(3);
       const p = G.player; p.setNumber ? p.setNumber(88) : 0;
       for (let i = 0; i < 6; i++) { G.update(1 / 60); G.render(); }
       const R = G.renderer, piv = p.pivot, par = piv.parent, sc = new THREE.Scene();
@@ -100,7 +102,7 @@ const W = 768, MINPX = 60, NEED = 0.9;
       const where = serie.where, Q = serie.Q, views = serie.views.concat(charge.views);
       const keep = wantShots ? res.map((q) => (views.find((v) => v.name === q.view && v.liv === q.liv) || {}).shot || null) : [];
       return { kind: p.kind, Q, res, where, keep };
-    }, [disc, track, W, MINPX, !!shots]);
+    }, [disc, track, W, MINPX, !!shots, era]);
     const seen = r.res.filter((q) => q.view), low = r.res.map((q, k) => [q, k]).filter(([q]) => q.view && q.best < NEED), good = r.res.filter((q) => q.view && q.best >= NEED).length;
     const bad = low.length > 0 || good < 2;
     if (bad) fails++;

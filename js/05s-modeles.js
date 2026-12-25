@@ -70,32 +70,41 @@ const MODELES = {
   ]
 };
 const Modeles = (() => {
-  /* Grand Prix : le numéro de modèle est l'époque (05u-epoques.js), la même pour tout le plateau. Il n'est pas choisi ici mais avec la catégorie (Epoques, 05y-epoques.js) */
-  const ERA = 'f1', era = () => { const e = typeof Epoques !== 'undefined' ? Epoques.now('gp') : null, i = e ? EPOQUES_F1.findIndex((x) => x.id === e.id) : 0; return Math.max(0, i); };
+  /* Époques (05y-epoques.js) : toute la grille roule avec des voitures de la même génération. Le numéro de modèle désigne aussi la carrosserie
+     d'époque : au Grand Prix, c'est le rang dans EPOQUES_F1 (05u-epoques.js) ; ailleurs, les carrosseries d'époque suivent les modèles
+     d'aujourd'hui (ERA_BODIES, 05xa-epoques-fermees.js), avec un ou plusieurs modèles par époque. Ce numéro n'est jamais enregistré. */
+  const CAT = { f1: 'gp', stock: 'stock', hyper: 'hyper', rx: 'rx' };
   const list = (kind) => MODELES[kind || 'stock'] || null, count = (kind) => (list(kind) || [0]).length;
-  const get = (kind, i) => (kind === ERA ? EPOQUES_F1[i | 0] : (list(kind) || [])[i | 0]) || null;
-  const fit = (kind, i) => clamp(i | 0, 0, (kind === ERA ? EPOQUES_F1.length : count(kind)) - 1);
-  /* code d'un modèle pour le son (14c-moteurs.js) : « gt1 » ; la voiture d'origine garde celui de sa catégorie */
+  const bodies = (kind) => (kind === 'f1' ? EPOQUES_F1 : ERA_BODIES[kind || 'stock']) || [], base = (kind) => (kind === 'f1' ? 0 : count(kind));
+  const isEra = (kind, i) => i >= base(kind) && bodies(kind).length > 0 && (kind !== 'f1' || i > 0);
+  /* numéros des modèles de l'époque en cours, ou null : la voiture d'aujourd'hui */
+  const eras = (kind) => { const k = kind || 'stock', e = CAT[k] && Epoques.now(CAT[k]), o = []; if (e) bodies(k).forEach((x, i) => { if (x.id === e.id) o.push(base(k) + i); }); return o.length ? o : k === 'f1' ? [0] : null; };
+  const inEra = (kind, n) => { const E = eras(kind); return E ? E[(n | 0) % E.length] : -1; };
+  const get = (kind, i) => { i |= 0; const b = base(kind); return (i >= b ? bodies(kind)[i - b] : (list(kind) || [])[i]) || null; };
+  const fit = (kind, i) => clamp(i | 0, 0, count(kind) - 1), any = (kind, i) => clamp(i | 0, 0, base(kind) + bodies(kind).length - 1);          // any : époques comprises
+  /* code d'un modèle : « gt1 » ; la voiture d'origine garde celui de sa catégorie. snd : son moteur (14c-moteurs.js), un par époque */
   const key = (kind, i) => (i > 0 && get(kind, i) ? (kind || 'stock') + i : kind || 'stock');
+  const snd = (kind, i) => (kind !== 'f1' && isEra(kind, i) && get(kind, i) ? get(kind, i).id : key(kind, i));
   /* le modèle choisi par le joueur au garage ou en course rapide (meta.mdl : une valeur par silhouette) */
-  const own = (G, kind) => { if (kind === ERA) return era(); const m = G && G.root && G.root.meta && G.root.meta.mdl; return fit(kind, m ? m[kind || 'stock'] : 0); };
+  const saved = (G, kind) => { const m = G && G.root && G.root.meta && G.root.meta.mdl; return fit(kind, m ? m[kind || 'stock'] : 0); };
+  const own = (G, kind) => { const i = saved(G, kind), e = inEra(kind, i); return e >= 0 ? e : i; };
+  /* combien de voitures au choix à l'époque en cours, et la suivante ou la précédente */
+  const choices = (kind) => { const E = eras(kind); return E ? E.length : count(kind); };
+  const step = (G, kind, v) => { const n = choices(kind); pick(G, kind, (saved(G, kind) % n + v + n) % n); };
   /* le modèle d'une écurie : toujours le même, d'une course et d'une saison à l'autre. L'écurie du pilote-patron roule avec le sien */
   function ofTeam(kind, ti, G) {
-    if (kind === ERA) return era();
     const cr = G && G.mode === 'career' ? G.career : null; if (cr && cr.started && Patron.on(cr) && cr.boss.t === ti) return own(G, kind);
-    return ti >= 0 ? ti % count(kind) : 0;
+    const n = Math.max(0, ti), e = inEra(kind, n); return e >= 0 ? e : n % count(kind);
   }
   /* voiture d'une IA : celle de son écurie ; sans écurie (défis), une de chaque à tour de rôle ; « voitures identiques » : la tienne */
   function forCar(kind, c, G) {
-    if (kind === ERA) return era();
-    if (count(kind) < 2 || !G) return 0;
+    const E = eras(kind); if (!G || (E ? E.length : count(kind)) < 2) return E ? E[0] : 0;
     if (G.mode === 'quick' && !G.special && !G.netRun && Save.quick && Save.quick.last.same) return mine(G, kind);
-    return c.tm >= 0 ? ofTeam(kind, c.tm, G) : (c.id | 0) % count(kind);
+    return c.tm >= 0 ? ofTeam(kind, c.tm, G) : E ? inEra(kind, c.id) : (c.id | 0) % count(kind);
   }
   /* voiture du joueur : celle de l'écurie qui l'emploie, sinon la sienne ; dans le garage, toujours la sienne */
   function mine(G, kind) {
-    if (kind === ERA) return era();
-    if (count(kind) < 2 || !G) return 0;
+    const E = eras(kind); if (!G || (E ? E.length : count(kind)) < 2) return E ? E[0] : 0;
     const t = G.panelOpen && G.panelKind === 'paint' ? -1 : teamOf(G); return t >= 0 ? ofTeam(kind, t, G) : own(G, kind);
   }
   /* l'écurie dont le joueur conduit la voiture, −1 s'il court avec la sienne */
@@ -104,7 +113,7 @@ const Modeles = (() => {
     return cr ? (Patron.on(cr) ? -1 : cr.team) : G.quickTeam ? G.quickTeam() : -1;
   }
   /* le joueur choisit sa voiture : on l'entend tout de suite */
-  function pick(G, kind, i) { const m = G.root.meta; if (!m.mdl) m.mdl = {}; m.mdl[kind] = fit(kind, i); Sound.rev(key(kind, m.mdl[kind]), m.paint.snd | 0); }
+  function pick(G, kind, i) { const m = G.root.meta; if (!m.mdl) m.mdl = {}; m.mdl[kind] = fit(kind, i); Sound.rev(snd(kind, own(G, kind)), m.paint.snd | 0); }
   const san = (m) => { const o = {}; if (m && typeof m === 'object') for (const k in MODELES) { const v = m[k]; if (Number.isInteger(v) && v > 0 && v < MODELES[k].length) o[k] = v; } return o; };
 
   /* ---------- outils de dessin ---------- */
@@ -250,9 +259,10 @@ const Modeles = (() => {
   };
   /* carrosserie du modèle demandé par la livrée (lv.mdl), ou null : la voiture d'origine de la catégorie */
   function build(kind, bodyHex, accentHex, lv) {
+    if (kind !== 'f1' && isEra(kind, lv && lv.mdl)) return StockCar.shell(get(kind, lv.mdl).S, bodyHex, accentHex, lv);          // voiture d'époque : 05xa-epoques-fermees.js
     if (Fermees.has(kind)) return Fermees.build(kind, bodyHex, accentHex, lv);          // voitures à carrosserie creuse : 05u-fermees.js, 05w-endurance.js, 05x-terre-fermees.js
     const d = DRAW[key(kind, lv && lv.mdl)]; if (!d) return null;          // poids lourds : leur modèle 0 est dessiné ici aussi
     const K = kit(bodyHex, accentHex, lv); d(K); return K.B.build();
   }
-  return { list, count, get, fit, key, own, ofTeam, forCar, mine, teamOf, pick, san, build, curve };
+  return { list, count, choices, step, saved, base, isEra, eras, get, fit, any, key, snd, own, ofTeam, forCar, mine, teamOf, pick, san, build, curve };
 })();
