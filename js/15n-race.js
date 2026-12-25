@@ -68,7 +68,7 @@ const Starts = {
   /* karts à boîte : deux colonnes en quinconce, 5 m entre deux rangées (un kart fait 1,8 m ; la grille des voitures en laissait 9) */
   kartStand(G) {
     const x = Math.min(2.4, Track.HW - 1.4);
-    G.cars.filter((c) => !c.absent).sort((a, b) => a.rank - b.rank).forEach((c, k) => { const s0 = -(4 + 5 * Math.floor(k / 2) + (k % 2) * 2.5), lat = k % 2 === 0 ? x : -x; c.startLane = k % 2 === 0 ? 1 : -1; c.place(s0, lat); c.dist = s0; c.prevS = c.pj.s; });
+    G.cars.filter((c) => !c.absent).sort((a, b) => a.rank - b.rank).forEach((c, k) => { const s0 = -(4 + 5 * Math.floor(k / 2) + (k % 2) * 2.5), lat = k % 2 === 0 ? x : -x; c.startLane = k % 2 === 0 ? 1 : -1; c.place(s0, lat); c.dist = s0; c.prevS = c.pj.s; if (c.ai) { c.ai.lat = lat; c.ai.baseLat = c.startLane * Starts.PAIR_LAT; } });
   },
   SINGLE_V: 15,                                                                    // karting : allure du lancement (54 km/h)
   /* audit 8 : comme en Grand Prix, un feu par seconde, puis extinction entre 0,2 et 2,8 s après le 5e (avant : 0,8 s d'intervalle et une
