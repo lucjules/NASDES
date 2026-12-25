@@ -363,5 +363,7 @@ const Monoplace = (() => {
     driver(K, HD, -0.14, 0.26, 1);
     return B.build();
   }
-  return { build, SPEC, FLAP };
+  /* feu de pluie [hauteur, arrière] : sur la structure de choc, là où build pose le feu */
+  const tail = (kind) => { const T = SPEC[kind].tub, e = T[T.length - 1]; return [e[3] - 0.045, e[0] - 0.038]; };
+  return { build, SPEC, FLAP, tail };
 })();
