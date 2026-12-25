@@ -172,9 +172,10 @@ const Career4 = (() => {
   /* ---------- gestion confiée à l'écurie (réglage de la page Voiture) : le pilote pilote ----------
      Études lancées, pièces de l'arbre technique, améliorations de la voiture (selon la priorité du pilote), préparation physique, sponsor de
      saison non choisi. Rien n'est pris sur l'argent du joueur.
-     Pas pour un pilote-patron : gérer son écurie, c'est son choix. */
+     Un pilote-patron choisit service par service (Patron.manage). */
   const canDeleg = (c) => Pilote.on(c) && !Patron.on(c) && !c.owner;
   function manage(c, start) {
+    if (Patron.on(c)) { Patron.manage(c, start); return; }          // patron : service par service
     if (!canDeleg(c) || !c.deleg) return;
     const pd = (Argent.PRIO[c.prio | 0] || Argent.PRIO[0]).d, lag = (d) => (c.rd[d] | 0) - (d === pd ? 1.5 : 0);
     if (Dev.on(c)) for (let n = 0; n < 4; n++) {          // le département le plus en retard d'abord

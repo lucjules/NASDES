@@ -114,6 +114,7 @@ const Save = (() => {
     sanMetaCareer(c, o); Career2.sanitize(c, o); o.hall = Career2.sanHall(c.hall);
     /* OVALIA 2 : règles et niveau propres à la carrière, voitures (améliorations par voiture), dette */
     o.skill = int(c.skill, 0, 100, 50); o.seasonLen = int(c.seasonLen, 0, 2, 1); o.raceLen = int(c.raceLen, 0, 2, 1); o.ez = int(c.ez, 0, 1, 0); o.calC = c.calC ? int(c.calC, 1, 1000, 1) : o.round > 0 || c.wk ? o.season + 1 : o.season; o.calV = c.calV ? int(c.calV, 1, 1000, 1) : o.round > 0 || c.wk ? o.season + 1 : o.season;          // calendrier varié : dès la saison suivante si celle-ci est commencée
+    if (typeof c.era === 'string' && Epoques.has('gp')) o.era = Epoques.clean('gp', c.era);          // époque de départ ; absente : celle par défaut
     o.rules = sanRules(c.rules); o.debt = int(c.debt, 0, 1e9, 0);
     if (c.aids && typeof c.aids === 'object') for (const k of QA) o.aids[k] = int(c.aids[k], -1, OPT_MAX[k], -1);
     o.aidsV = c.aidsV === 1 ? 1 : 0;          // 0 : carrière d'avant la correction des aides d'histoire (voir sanBox)
@@ -127,7 +128,7 @@ const Save = (() => {
     if (typeof CareerLife !== 'undefined') CareerLife.sanitize(c, o);      // vie de carrière : école, offres, épreuves annexes, objectifs
     if (typeof Career4 !== 'undefined') Career4.sanitize(c, o);            // 2e époque : technique, réseau, presse, mercato, relève, manager, série parallèle
     o.dc = sanDc(c, o);                                                   // refonte R0 : bloc de la carrière pilote (v4)
-    o.boss = Patron.san(c.boss, o.rd);                                          // audit 8 (lot G) : l'écurie du pilote-patron
+    o.boss = Patron.san(c.boss, c.rd, c.rep);                                          // audit 8 (lot G) : l'écurie du pilote-patron
     if (o.boss && (o.owner || o.storySlot)) o.boss = null; if (o.boss) { o.boss.t = o.team = o.dc.team; }          // jamais deux écuries à soi ; la place de l'écurie est celle du pilote
     o.wk = typeof Weekend !== 'undefined' ? Weekend.san(c.wk) : null;          // refonte R4 : le week-end en cours (séances faites, grille, pénalités, parc fermé)
     o.rc = typeof Recit !== 'undefined' && c.rc ? Recit.san(c.rc, o.id) : null;          // refonte R6 : le récit de la carrière (scènes de l'histoire, relations, choix)

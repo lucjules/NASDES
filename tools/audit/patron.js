@@ -9,10 +9,10 @@
    voiture sans garage face à la meilleure IA, voiture du coéquipier face à celle du joueur.
    Une seule carrière tirée au sort peut tomber sur un plateau difficile : si le profil « fort » manque de peu la grande écurie, deux autres
    carrières de la même catégorie sont jouées, et les deux doivent y arriver (deux sur trois).
-   Usage : node tools/audit/patron.js [--cats=gp,stock,gt,kart] [--kinds=fort,moyen,faible,depensier] [--seasons=N : 5 par défaut, 7 pour le profil fort : avec le plafond de dépenses, une grande écurie se construit en six ou sept saisons] [--detail=1] [--vrai=1 : vrais tours des IA, beaucoup plus long] */
+   Usage : node tools/audit/patron.js [--cats=gp,stock,gt,kart] [--kinds=fort,moyen,faible,depensier,delegue (les trois services confiés à l'équipe)] [--seasons=N : 5 par défaut, 7 pour le profil fort : avec le plafond de dépenses, une grande écurie se construit en six ou sept saisons] [--detail=1] [--vrai=1 : vrais tours des IA, beaucoup plus long] */
 const L = require('../harness/lib.js');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
-const CATS = arg('cats', 'gp,stock,gt,kart').split(','), KINDS = arg('kinds', 'fort,moyen,faible,depensier').split(','), SEAS = +arg('seasons', 0), DETAIL = arg('detail', '') === '1';
+const CATS = arg('cats', 'gp,stock,gt,kart').split(','), KINDS = arg('kinds', 'fort,moyen,faible,depensier,delegue').split(','), SEAS = +arg('seasons', 0), DETAIL = arg('detail', '') === '1';
 const SAVE0 = { 'ovalia.save.v3': JSON.stringify({ v: 3, meta: { tuto: 1 }, opt: { quality: 1, qv: 4 } }) };
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fails++; };
@@ -33,7 +33,7 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
       const perf = (c) => { const k = [c.comp, c.tt, c.tire, c.fuel, c.pj]; c.comp = 1; c.tt = COMP[1].topt; c.tire = 0; c.fuel = FUEL.tank; c.pj = G.player.pj; const p = N.carPerf(c), r = { v: p.vMax * 3.6, g: p.grip }; [c.comp, c.tt, c.tire, c.fuel, c.pj] = k; return r; };
       const story = () => { for (let n = 0; n < 8 && $('story').classList.contains('on'); n++) tap($('stBtns').querySelector('[data-ch]')); };
       const frames = () => new Promise((ok) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => ok()))), 0));
-      const FORM = { fort: [1, 1, 1], moyen: [0.5, 0.45, 0.55], faible: [0.15, 0.2, 0.15], depensier: [0.5, 0.45, 0.55] }[kind], big = kind === 'depensier';
+      const FORM = { fort: [1, 1, 1], moyen: [0.5, 0.45, 0.55], faible: [0.15, 0.2, 0.15], depensier: [0.5, 0.45, 0.55], delegue: [0.5, 0.45, 0.55] }[kind], big = kind === 'depensier', team = kind === 'delegue';
       let guard = 0, last = 0, avg = kind === 'fort' ? 6 : kind === 'faible' ? 17 : 11, cur = null;
       const manage = () => {          // avant la première course de la saison : coéquipier, partenaires
         const B = () => Patron.budget(cr), base = B();
@@ -60,10 +60,10 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
       while (cr.season <= NS && guard++ < 300) {
         try {
           G.enterHub(); story(); if (cr.summary) { G.hideSeason(); continue; }
-          cr.coach.form = FORM.slice();
+          cr.boss.auto = team ? { t: 1, p: 1, c: 1 } : { t: 0, p: 0, c: 0 }; cr.coach.form = FORM.slice();
           const first = cr.round === 0 && cr.season !== last;
-          if (first) { last = cr.season; cur = { s: cr.season, cat: cr.cat, div: cr.div, m0: cr.money, min: cr.money, ranks: [], mr: [], debt: 0, sold: 0, buy: [], garage: 0, W: Math.round(Patron.W(cr)) }; manage(); shop(); }
-          setRd();
+          if (first) { last = cr.season; cur = { s: cr.season, cat: cr.cat, div: cr.div, m0: cr.money, min: cr.money, ranks: [], mr: [], debt: 0, sold: 0, buy: [], garage: 0, W: Math.round(Patron.W(cr)) }; if (team) Career4.manage(cr, true); else { manage(); shop(); } }
+          if (team) Career4.manage(cr, true); else setRd();
           if (first) { const b = Patron.budget(cr), m = Patron.mate(cr); cur.even = b.even; cur.mate = m.name + ' ' + m.skill.toFixed(2) + ' (' + Patron.mateWage(cr) + ')'; cur.tr = +cr.tr[cr.boss.t].toFixed(2); cur.trR = cr.tr.filter((x) => x > cr.tr[cr.boss.t]).length + 1; cur.fac = cr.rd.fac | 0; cur.rd = ['aero', 'chassis', 'engine', 'rel'].map((k) => cr.rd[k] | 0).join(''); cur.st = cr.staff.eng + '/' + cr.staff.tech; cur.parts = cr.boss.part.map((p) => p.k).join('+'); cur.spon = b.inn.spon; }
           const P = Weekend.prog(cr), main = Weekend.mainIdx(P); Weekend.simUpTo(G, main); G.startRace(G.raceSeed());
           if (first) {

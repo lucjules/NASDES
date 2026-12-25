@@ -131,7 +131,7 @@ const Career2 = (() => {
   function sponsorOffers(c) {
     const rng = mulberry32((c.seed + c.season * 977) | 0), dv = C.divs[c.div], fansK = 1 + Math.min(1.5, c.fans / 40000);
     const out = [];
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 3 && !(Patron.on(c) && i && !Patron.fanAt(c, i === 1 ? 10 : 40)); i++) {          // écurie : la cote auprès des fans ouvre les gros sponsors
       const k = Career.pickContract(c, rng), per = Patron.on(c) ? Patron.title(c, i) : Argent.round((300 + 250 * i) * dv.pay * fansK * ecoOf(c) * Argent.seasonK(c));          // audit 8 (lot J) : à l'échelle de la catégorie ; lot G : le sponsor principal d'une écurie paie plus que celui d'un pilote
       out.push({ id: k.id, brand: k.brand, target: k.target, reward: Argent.round(k.reward * (1 + 0.25 * i) * fansK), per, col: SP_COL[(rng() * SP_COL.length) | 0], risk: i });
     }
