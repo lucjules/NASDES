@@ -170,15 +170,18 @@ const Career4 = (() => {
   }
 
   /* ---------- gestion confiée à l'écurie (réglage de la page Voiture) : le pilote pilote ----------
-     Études lancées, pièces de l'arbre technique, préparation physique, sponsor de saison non choisi. Rien n'est pris sur l'argent du joueur.
+     Études lancées, pièces de l'arbre technique, améliorations de la voiture (selon la priorité du pilote), préparation physique, sponsor de
+     saison non choisi. Rien n'est pris sur l'argent du joueur.
      Pas pour un pilote-patron : gérer son écurie, c'est son choix. */
   const canDeleg = (c) => Pilote.on(c) && !Patron.on(c) && !c.owner;
   function manage(c, start) {
     if (!canDeleg(c) || !c.deleg) return;
+    const pd = (Argent.PRIO[c.prio | 0] || Argent.PRIO[0]).d, lag = (d) => (c.rd[d] | 0) - (d === pd ? 1.5 : 0);
     if (Dev.on(c)) for (let n = 0; n < 4; n++) {          // le département le plus en retard d'abord
-      const L = Dev.prof(c).depts.filter((d) => Dev.deptState(c, d) === 'ok').sort((a, b) => (c.rd[a] | 0) - (c.rd[b] | 0)); if (!L.length || !Dev.start(c, L[0])) break;
+      const L = Dev.prof(c).depts.filter((d) => Dev.deptState(c, d) === 'ok').sort((a, b) => lag(a) - lag(b)); if (!L.length || !Dev.start(c, L[0])) break;
     }
     for (let n = 0; n < TECH.length; n++) { const t = TECH.filter((x) => techState(c, x.id) === 'ok').sort((a, b) => a.t - b.t)[0]; if (!t || !buyTech(c, t.id)) break; }
+    for (const u of Argent.auto(c)) if (c.inbox) Career2.mail(c, TEAMS[c.team].name, 'Nouvelle amélioration', '{p} : niveau {n}. L\'écurie l\'a payée avec ses points de développement.', { p: Argent.upName(u.k), n: u.lv }, true);
     if (c.fit < 95) train(c);
     if (start && c.round === 0 && c.sponsorOffers.length) Career2.pickSponsor(c, Math.min(1, c.sponsorOffers.length - 1));
   }
@@ -228,7 +231,7 @@ const Career4 = (() => {
   const parOpen = (c) => !c.par && Career.races(c) - c.round >= PAR_N;
   function parJoin(c, cat) { if (!parOpen(c) || !CAT[cat]) return false; c.par = { cat, s: { r: 0, pts: {}, best: 0 }, season: c.season, last: -1, done: false, res: 0 }; return true; }
   const parReady = (c) => !!(c.par && !c.par.done && c.par.season === c.season && c.par.last !== c.round);
-  const parPrize = (c, rank) => round50((PAR_PRIZE[rank] || 0) * (CAT[c.par.cat] ? CAT[c.par.cat].eco : 1) * pay(c));
+  const parPrize = (c, rank) => Argent.round((PAR_PRIZE[rank] || 0) * (c.storyKey ? ecoOf({ cat: c.par.cat, storyKey: 1 }) : Argent.ecoCat(c.par.cat, false)) * pay(c));
   function parEnd(c, rank) {           // dernière manche de la série courue
     const p = c.par; p.done = true; p.res = rank; const m = parPrize(c, rank); c.money += m;
     c.parHist.unshift({ s: c.season, cat: p.cat, rank }); c.parHist = c.parHist.slice(0, 20);

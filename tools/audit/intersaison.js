@@ -2,13 +2,16 @@
 /* Audit 8 · Intersaison de carrière : ce que deviennent l'argent, les améliorations, la voiture et les écuries d'une saison à l'autre.
    Carrière pilote simulée par le jeu lui-même (comme tools/harness/pilote.js) : séances et courses simulées, fin de saison, offres.
    Deux profils : « fort » (forme au maximum, monte dès qu'une offre de la catégorie au-dessus arrive, prend une offre de 1er pilote,
-   achète au garage dès qu'il peut, paie le préparateur et l'agent) et « moyen » (forme moyenne, reste, n'achète rien).
+   paie le préparateur, l'agent et des casques) et « moyen » (forme moyenne, reste, n'achète rien).
    Relevé au départ de chaque saison : argent, niveaux du garage, départements de R&D, points de développement, force de l'écurie,
    voiture du joueur face au plateau (vitesse de pointe, adhérence), avec et sans son garage. À la fin : bilan, comptes, règlement,
    génération, offres, et le texte des cinq écrans de l'intersaison, parcourus par de vrais clics (récit compris).
    Lot J : critères de réception (docs/AUDIT_8.md, § 2.16), affichés OK / ÉCHEC à la fin :
    - après 5 saisons, l'argent a encore un usage (le profil fort dépense encore, et il reste quelque chose à acheter) ;
-   - aucune amélioration ne passe d'une catégorie à l'autre (garage et R&D vides en arrivant dans une catégorie nouvelle) ;
+   - aucune amélioration ne passe d'une catégorie à l'autre (en arrivant : la voiture que cette écurie avait déjà, R&D vide) ;
+   Finitions, lot 4 (docs/ARGENT.md) :
+   - le pilote sous contrat ne paie jamais la voiture ; le salaire est le premier de ses gains, sauf pour un pilote qui gagne tout ;
+   - racheter la moins chère des écuries demande entre 2 et 6 bonnes saisons d'économies ;
    - à garage égal (garage retiré), la voiture du joueur n'a jamais plus de 2 % d'avance sur la meilleure IA ;
    - un champion reçoit au moins une offre de 1er pilote ;
    - une génération sur un cycle complet (annonce, puis nouvelle génération la saison suivante, voiture changée).
@@ -32,7 +35,7 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
       const N = window.NASDES, G = N.Game, c0 = Career.start(1, 4100 + cat.length * 17 + (kind === 'fort' ? 1 : 2), { cat, skill: 50, seasonLen: 0, raceLen: 0 });
       G.root.career = c0; G.linkCareer();
       N.Hist.auto = mulberry32(11);          // les scènes du récit (#hscene) se jouent sans écran, comme dans tools/harness/recit.js
-      const cr = G.career, out = { starts: [], ends: [], moves: [], errs: [], buys: 0, spentGarage: 0, spentPilot: 0 };
+      const cr = G.career, out = { starts: [], ends: [], moves: [], errs: [], spentPilot: 0 };
       const $ = (id) => document.getElementById(id), tap = (el) => el && el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
       const perf = (c) => { const k = c.pj; c.pj = G.player.pj; const p = N.carPerf(c), r = { v: p.vMax * 3.6, g: p.grip, a: p.accel }; c.pj = k; return r; };          // au même endroit de la piste : l'adhérence y change d'une place de grille à l'autre (jusqu'à 2 %)
       const story = () => { for (let n = 0; n < 8 && $('story').classList.contains('on'); n++) tap($('stBtns').querySelector('[data-ch]')); };
@@ -43,7 +46,7 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
         const d = Pilote.dcOf(cr), tr = cr.tr || [], my = tr[d.team], rk = tr.filter((x) => x > my).length + 1;
         return { season: cr.season, cat: cr.cat, div: cr.div, money: cr.money, up: Object.assign({}, G.profile.up), rd: { aero: cr.rd.aero, chassis: cr.rd.chassis, engine: cr.rd.engine, rel: cr.rd.rel, fac: cr.rd.fac },
           devPts: d.dev.pts, devSpent: d.dev.spent, team: TEAMS[d.team].name, tr: +(my || 0).toFixed(3), trRank: rk, nT: tr.length, trAll: tr.map((x) => +x.toFixed(2)), trSpread: tr.length ? +(Math.max(...tr) - Math.min(...tr)).toFixed(2) : 0,
-          status: d.status, years: d.years, salary: d.salary, gen: Inter.spec(cr) ? Inter.label(Inter.spec(cr)) : '' };
+          status: d.status, years: d.years, salary: d.salary, own: Argent.startUp(cr, d.team), gen: Inter.spec(cr) ? Inter.label(Inter.spec(cr)) : '' };
       };
       let guard = 0, lastSeason = 0;
       while (cr.season <= NS && guard++ < 400) {
@@ -65,24 +68,21 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
           }
           G.race.state = 'menu'; G.wkSimRace();
           $('results').classList.remove('on');
-          if (kind === 'fort') {          // achète au garage le moins cher tant qu'il peut ; puis le préparateur (compétence la plus basse) et l'agent
-            for (let k = 0; k < 30; k++) {
-              const opts = ['engine', 'tires', 'body', 'crew'].filter((x) => G.profile.up[x] < CFG.eco.maxLevel).map((x) => [x, G.upPrice(x, G.profile.up[x])]).sort((a, b) => a[1] - b[1]);
-              if (!opts.length || cr.money < opts[0][1]) break; const m0 = cr.money, l0 = G.profile.up[opts[0][0]]; G.buy(opts[0][0], 1); if (G.profile.up[opts[0][0]] === l0) break; out.buys++; out.spentGarage += m0 - cr.money;          // au niveau 3 : la première voie
-            }
+          if (kind === 'fort') {          // l'écurie paie la voiture ; lui s'offre le préparateur (compétence la plus basse), puis l'agent et un casque
             if (!cr.summary) {
               for (let n = 0; n < 12; n++) {          // des séances tant qu'il garde trois fois leur prix (la compétence la plus basse d'abord)
                 const sk = SKILLS.map((s) => s.id).filter((id) => Career2.skillLv(cr, id) < XP_LV.length - 1).sort((a, b) => Career2.skillLv(cr, a) - Career2.skillLv(cr, b))[0];
                 if (!sk || cr.money <= 3 * Inter.prepPrice(cr, sk)) break; const m0 = cr.money; if (!Inter.buyPrep(cr, sk)) break; out.spentPilot += m0 - cr.money; out.preps = (out.preps || 0) + 1;
               }
               if (!Inter.hasAgent(cr) && cr.money > 4 * Inter.agentPrice(cr)) { const m0 = cr.money; if (Inter.buyAgent(cr)) out.spentPilot += m0 - cr.money; }
+              for (const q of Argent.KIT) if (!Argent.hasKit(G.root.meta, q.id) && cr.money > 5 * Argent.kitPrice(cr, q)) { const m0 = cr.money; Argent.buyKit(cr, G.root.meta, q.id); out.spentPilot += m0 - cr.money; }
             }
           }
           for (const id of TECH.map((n) => n.id)) if (Career4.techState(cr, id) === 'ok') Career4.buyTech(cr, id);          // l'écurie dépense les points de développement
           if (cr.summary) {
             const sm = cr.summary, before = snap(), screens = [];
             const e = { season: sm.season, cat: cr.cat, rank: sm.rank, pts: sm.pts, prize: sm.prize, cReward: sm.cOk ? sm.cReward : 0, promo: sm.promo, res: sm.res, reg: sm.reg || '', money: cr.money,
-              inter: sm.inter ? sm.inter.kind + (sm.inter.kind === 'gen' ? ' (garde ' + Math.round(sm.inter.keep * 100) + ' %)' : '') : '', fin: sm.fin ? { inT: sm.fin.inT, outT: sm.fin.outT, m0: sm.fin.m0, m1: sm.fin.m1 } : null,
+              inter: sm.inter ? sm.inter.kind + (sm.inter.kind === 'gen' ? ' (garde ' + Math.round(sm.inter.keep * 100) + ' %)' : '') : '', fin: sm.fin ? Object.assign({}, sm.fin) : null, dream: (Argent.dream(cr) || {}).price,
               offers: cr.offers.map((o) => (o.kind ? o.kind + ':' : '') + (o.cat ? o.cat + ':' : '') + TEAMS[o.team].name.split(' ')[0] + (o.status === 1 ? '(1er)' : '(2e)') + ' ' + o.years + 'a ' + o.salary + (o.price ? ' apport ' + o.price : '')),
               first: cr.offers.some((o) => o.status === 1 && !o.cat), sponsorOffers: (cr.sponsorOffers || []).length, news: (sm.news || []).length, steps: 0 };
             /* les cinq écrans, par de vrais clics ; le récit passe entre les finances et les contrats */
@@ -115,11 +115,11 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
       ' · garage ' + Object.values(s.up).join('') + ' · R&D a' + s.rd.aero + ' c' + s.rd.chassis + ' m' + s.rd.engine + ' f' + s.rd.rel + ' · pts dév ' + s.devPts +
       ' · joueur ' + s.me.v + ' km/h adh ' + s.me.g + ' (sans garage ' + s.bare.v + ' / ' + s.bare.g + ', ' + (s.edge.v >= 0 ? '+' : '') + s.edge.v + ' % / ' + (s.edge.g >= 0 ? '+' : '') + s.edge.g + ' % sur la meilleure IA) | IA moy ' + s.ai.v + ' (max ' + s.ai.vMax + ') adh ' + s.ai.g + ' (max ' + s.ai.gMax + ') · AIProg.v ' + s.aiProgV);
     for (const e of r.ends) log('  fin S' + e.season + ' ' + e.cat + ' P' + e.rank + ' ' + e.pts + ' pts · primes ' + e.prize + ' + ' + e.cReward + ' + ' + e.promo + ' (' + e.res + ') · règlement ' + (e.reg || '—') + ' · génération : ' + (e.inter || '—') +
-      (e.fin ? ' · recettes ' + e.fin.inT + ', dépenses ' + e.fin.outT + ', solde ' + e.fin.m0 + ' → ' + e.fin.m1 : '') + ' · offres [' + e.offers.join(' ; ') + ']' + (e.signed ? ' · signé ' + e.signed : '') + ' · retraites ' + e.news + ' · écrans ' + e.steps + (e.stuck ? ' · BLOQUÉ (' + e.stuck + ')' : ''));
+      (e.fin ? ' · recettes ' + e.fin.inT + ', dépenses ' + e.fin.outT + ' (salaires ' + e.fin.sal + ', courses ' + e.fin.race + ', objectif ' + e.fin.goal + ', sponsor ' + e.fin.spon + ', produits ' + e.fin.merch + ', fin ' + e.fin.prize + '), solde ' + e.fin.m0 + ' → ' + e.fin.m1 + ', écurie la moins chère ' + e.dream : '') + ' · offres [' + e.offers.join(' ; ') + ']' + (e.signed ? ' · signé ' + e.signed : '') + ' · retraites ' + e.news + ' · écrans ' + e.steps + (e.stuck ? ' · BLOQUÉ (' + e.stuck + ')' : ''));
     for (const m of r.moves) log('  changement S' + m.season + ' ' + m.from + ' → ' + m.to + ' · argent ' + m.before.money + ' → ' + m.after.money + ' · garage ' + Object.values(m.before.up).join('') + ' → ' + Object.values(m.after.up).join('') +
       ' · R&D ' + JSON.stringify(m.before.rd) + ' → ' + JSON.stringify(m.after.rd) + ' · pts dév ' + m.before.devPts + ' → ' + m.after.devPts);
     for (const s of r.starts) log('  forces S' + s.season + ' : ' + s.trAll.join(' '));
-    if (kind === 'fort') { const e = r.ends[r.ends.length - 1], inc = e && e.fin ? e.fin.inT : 0; log('  achats au garage : ' + r.buys + ' pour ' + r.spentGarage + ' · préparateur (' + (r.preps || 0) + ' séances) et agent : ' + r.spentPilot + ' · argent final : ' + r.left.money + (inc > 0 ? ' (' + (r.left.money / inc).toFixed(1) + ' saison(s) de recettes)' : '')); }
+    if (kind === 'fort') { const e = r.ends[r.ends.length - 1], inc = e && e.fin ? e.fin.inT : 0; log('  préparateur (' + (r.preps || 0) + ' séances) et agent : ' + r.spentPilot + ' · argent final : ' + r.left.money + (inc > 0 ? ' (' + (r.left.money / inc).toFixed(1) + ' saison(s) de recettes)' : '')); }
     log('  reste à acheter : ' + r.left.skills + ' compétence(s) (séance ' + r.left.prep + ')' + (r.left.agent ? ', un agent (' + r.left.agentPrice + ')' : '') + ' · argent ' + r.left.money);
     if (SCREENS && r.ends[0]) r.ends[0].screens.forEach((t, i) => log('  écran ' + (i + 1) + ' (S' + r.ends[0].season + ') :\n    ' + t.split('\n').filter(Boolean).join('\n    ')));
     if (r.errs.length) log('  ERREUR ' + r.errs[0]);
@@ -140,8 +140,14 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
     const last = r.ends[r.ends.length - 1];
     ok(last && last.fin && last.fin.outT > 0 && (r.left.skills > 0 || r.left.agent), r.cat + ' · fort : après ' + r.ends.length + ' saisons, l\'argent a encore un usage (dépenses de la dernière saison ' + (last && last.fin ? last.fin.outT : '?') + ', reste ' + r.left.skills + ' compétence(s)' + (r.left.agent ? ' et un agent' : '') + ')');
   }
+  for (const r of all) {
+    const E = r.ends.filter((e) => e.fin), sum = (k) => E.reduce((a, e) => a + (e.fin[k] || 0), 0);
+    ok(E.every((e) => !e.fin.garage && !e.fin.costs), r.cat + ' · ' + r.kind + ' : la voiture ne coûte rien au pilote');
+    if (r.kind === 'moyen') ok(sum('sal') > sum('race') && sum('sal') > sum('spon') + sum('prize'), r.cat + ' · moyen : le salaire est le premier de ses gains (salaires ' + sum('sal') + ', courses ' + sum('race') + ')');
+    const e = E[E.length - 1], n = e ? e.dream / Math.max(1, e.fin.inT) : 0; if (r.kind === 'fort') ok(n >= 1.5 && n <= 6, r.cat + ' · fort : la moins chère des écuries vaut ' + n.toFixed(1) + ' saison(s) de recettes');
+  }
   const moves = [].concat(...all.map((r) => r.moves.map((m) => Object.assign({ who: r.cat + '/' + r.kind }, m))));
-  ok(moves.every((m) => Object.values(m.after.up).every((x) => x === 0) && ['aero', 'chassis', 'engine', 'rel'].every((k) => !m.after.rd[k])), 'aucune amélioration ne passe d\'une catégorie à l\'autre (' + moves.length + ' changement(s) : ' + moves.map((m) => m.from + '→' + m.to + ' garage ' + Object.values(m.after.up).join('')).join(', ') + ')');
+  ok(moves.every((m) => Object.values(m.after.up).every((x) => x === m.after.own) && ['aero', 'chassis', 'engine', 'rel'].every((k) => !m.after.rd[k])), 'aucune amélioration ne passe d\'une catégorie à l\'autre (' + moves.length + ' changement(s) : ' + moves.map((m) => m.from + '→' + m.to + ' garage ' + Object.values(m.after.up).join('')).join(', ') + ')');
   const edges = [].concat(...all.map((r) => r.starts.map((s) => ({ who: r.cat + '/' + r.kind + ' S' + s.season, v: s.edge.v, g: s.edge.g }))));
   const worst = edges.slice().sort((a, b) => Math.max(b.v, b.g) - Math.max(a.v, a.g))[0];
   ok(edges.every((x) => x.v <= 2 && x.g <= 2), 'à garage égal, la voiture du joueur n\'a jamais plus de 2 % d\'avance sur la meilleure IA (au pire ' + (worst ? worst.who + ' : ' + worst.v + ' % en pointe, ' + worst.g + ' % en adhérence' : '—') + ')');

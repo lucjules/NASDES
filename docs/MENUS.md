@@ -49,9 +49,9 @@ n'y est plus : « Quitter la carrière » y ramène.
 | Page | Ce qu'on y trouve |
 |---|---|
 | **Course** | la voiture dans son garage, la prochaine course, un seul gros bouton ; à droite, l'objectif de l'écurie, les études de la voiture, la place au championnat |
-| **Voiture** | voiture et livrée, études, technique |
+| **Voiture** | voiture et livrée, points de l'écurie et priorité de développement, études, technique |
 | **Saison** | calendrier, classement (pilotes et constructeurs), journal, messages, palmarès, objectifs et trophées |
-| **Contrat et argent** | contrat, offres et écuries, sponsor, autres catégories, mon pilote (« Écurie et argent » pour un pilote-patron) |
+| **Contrat et argent** | contrat, mon argent (« Comptes » pour un patron), offres et écuries, sponsor, autres catégories, mon pilote (« Écurie et argent » pour un pilote-patron) |
 
 **Le gros bouton dit toujours la suite** : Qualifications, puis Course (ou Course sprint). « Préparer » ouvre les réglages, les pneus, les séances
 à simuler, le niveau et les aides. Le gros bouton n'est pas sur les autres pages, et Entrée n'y lance jamais la course.

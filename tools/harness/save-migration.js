@@ -45,12 +45,14 @@ const diff = (a, b, p, out) => {
     if (r.bak !== raw) pb.push('copie .v3 absente ou différente');
     if (!r.re.ok) pb.push('réimport refusé : ' + r.re.error);
     pb.push(...diff(r.ex, r.ex2, 'idempotence', []));
-    const strip = JSON.parse(JSON.stringify(r.ex)); delete strip.garage; strip.v = 3; for (const c of strip.careers) { delete c.dc; delete c.wk; delete c.rc; delete c.rr; delete c.aidsV; delete c.calV; delete c.calC; delete c.deleg; delete c.jr; }          // R4 : week-end en cours (wk), R6 : récit (rc), R7 : résultats des manches (rr), aides d'histoire remises (aidsV), calendrier varié (calV), gestion confiée (deleg), blocs neufs
+    const strip = JSON.parse(JSON.stringify(r.ex)); delete strip.garage; strip.v = 3; for (const c of strip.careers) { delete c.dc; delete c.wk; delete c.rc; delete c.rr; delete c.aidsV; delete c.calV; delete c.calC; delete c.ecoV; delete c.prio; delete c.deleg; delete c.jr; }          // R4 : week-end en cours (wk), R6 : récit (rc), R7 : résultats des manches (rr), aides d'histoire remises (aidsV), calendrier varié (calV), échelle de l'argent et priorité (ecoV, prio), gestion confiée (deleg), blocs neufs
     /* options ajoutées depuis la référence (R1 : tour, écarts ; R3 : radio) : valeurs par défaut, absentes de la v3 */
     for (const k of Object.keys(strip.opt || {})) if (v3ref.opt && !(k in v3ref.opt)) delete strip.opt[k];
     /* R5 : les carrières (hors histoire) deviennent des carrières de pilote ; ces champs changent exprès (vérifiés par tools/harness/pilote.js) */
     const CONV = ['owner', 'mgr', 'money', 'debt', 'rep', 'salary', 'contractLeft', 'team'], ref = JSON.parse(JSON.stringify(v3ref));
     for (const [i, c] of strip.careers.entries()) if (c.started) for (const k of CONV) { delete c[k]; if (ref.careers && ref.careers[i]) delete ref.careers[i][k]; }
+    /* argent façon F1 25 (docs/ARGENT.md) : la prime du sponsor passe à la nouvelle échelle, jamais en dessous de l'ancienne */
+    for (const [i, c] of strip.careers.entries()) { const a = c.contract, b = ref.careers && ref.careers[i] && ref.careers[i].contract; if (a && b && a.reward !== b.reward) { if (!(a.reward > b.reward && a.reward < b.reward * 40)) pb.push('prime du sponsor mal convertie : ' + b.reward + ' → ' + a.reward); delete a.reward; delete b.reward; } }
     /* R6 : plus d'emplacements d'histoire ; leurs carrières deviennent des carrières de pilote avec récit (vérifié par tools/harness/recit.js) */
     delete strip.stories; delete ref.stories; for (const c of ref.careers || []) { delete c.storySlot; delete c.storyKey; }
     /* R11 : gants (glv, gst) ajoutés à la livrée, à leur valeur par défaut, absents de la v3 ; une autre valeur reste une différence */
@@ -72,6 +74,7 @@ const diff = (a, b, p, out) => {
        neufs, à leur valeur par défaut ; une autre valeur reste une différence */
     if (strip.meta && strip.meta.teams && !Object.keys(strip.meta.teams).length) delete strip.meta.teams;
     /* refonte, lot 5 : modèle de voiture choisi par catégorie (meta.mdl), neuf, vide au départ */
+    if (strip.meta && strip.meta.kit && !Object.keys(strip.meta.kit).length) delete strip.meta.kit;          // casques achetés en carrière
     if (strip.meta && strip.meta.mdl && !Object.keys(strip.meta.mdl).length) delete strip.meta.mdl;
     /* refonte, lot 5 : tourisme et poids lourds, deux catégories neuves ouvertes à tous dès le départ */
     { const u = strip.meta && strip.meta.unlock, ru = (ref.meta && ref.meta.unlock && ref.meta.unlock.cats) || []; if (u && u.cats) u.cats = u.cats.filter((k) => ru.includes(k) || (k !== 'tour' && k !== 'heavy')); }

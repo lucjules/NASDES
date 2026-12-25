@@ -68,7 +68,7 @@ const Career2 = (() => {
     const room = Math.max(0, 1 - c.fans / FANS_CAP), pct = k.pct || 0, add = k.add || 0;
     c.fans = Math.max(100, Math.round(c.fans * (1 + (pct > 0 ? pct * room : pct)) + (add > 0 ? add * room : add))); c.fansMax = Math.max(c.fansMax, c.fans);
   }
-  const merch = (c) => Math.round(Math.min(c.fans, FANS_CAP) * 0.02 / 10) * 10;          // aussi pour les carrières déjà au-delà du plafond
+  const merch = (c) => (c.storyKey ? Math.round(Math.min(c.fans, FANS_CAP) * 0.02 / 10) * 10 : Argent.round(Math.min(c.fans, FANS_CAP) / FANS_CAP * 0.5 * CFG.eco.payTop * (C.divs[c.div] || C.divs[0]).pay * ecoOf(c)));          // finitions, lot 4 : jusqu'à la moitié d'une victoire de la catégorie (avant : 5 000 € par course, même en karting)
   /* ---------- expérience gagnée à chaque course ---------- */
   function gainXp(c, r) {
     const x = c.xp, add = { pass: r.passes * 6, tyre: r.finished ? r.laps * 2 : r.laps, restart: r.restarts * 14, rain: r.wet > 0.3 ? 60 : r.wet > 0.1 ? 20 : 0, tough: (r.out ? 0 : 30) + (r.dmg < 20 ? 30 : 0), fuel: r.sim ? r.laps * 2 : 0 };
@@ -132,8 +132,8 @@ const Career2 = (() => {
     const rng = mulberry32((c.seed + c.season * 977) | 0), dv = C.divs[c.div], fansK = 1 + Math.min(1.5, c.fans / 40000);
     const out = [];
     for (let i = 0; i < 3; i++) {
-      const k = Career.pickContract(c, rng), per = Patron.on(c) ? Patron.title(c, i) : Math.round((300 + 250 * i) * dv.pay * fansK * ecoOf(c) / 10) * 10;          // audit 8 (lot J) : à l'échelle de la catégorie ; lot G : le sponsor principal d'une écurie paie plus que celui d'un pilote
-      out.push({ id: k.id, brand: k.brand, target: k.target, reward: Math.round(k.reward * (1 + 0.25 * i) * fansK / 50) * 50, per, col: SP_COL[(rng() * SP_COL.length) | 0], risk: i });
+      const k = Career.pickContract(c, rng), per = Patron.on(c) ? Patron.title(c, i) : Argent.round((300 + 250 * i) * dv.pay * fansK * ecoOf(c) * Argent.seasonK(c));          // audit 8 (lot J) : à l'échelle de la catégorie ; lot G : le sponsor principal d'une écurie paie plus que celui d'un pilote
+      out.push({ id: k.id, brand: k.brand, target: k.target, reward: Argent.round(k.reward * (1 + 0.25 * i) * fansK), per, col: SP_COL[(rng() * SP_COL.length) | 0], risk: i });
     }
     c.sponsorOffers = out; return out;
   }

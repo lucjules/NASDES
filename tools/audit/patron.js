@@ -9,7 +9,7 @@
    voiture sans garage face à la meilleure IA, voiture du coéquipier face à celle du joueur.
    Une seule carrière tirée au sort peut tomber sur un plateau difficile : si le profil « fort » manque de peu la grande écurie, deux autres
    carrières de la même catégorie sont jouées, et les deux doivent y arriver (deux sur trois).
-   Usage : node tools/audit/patron.js [--cats=gp,stock,gt,kart] [--kinds=fort,moyen,faible,depensier] [--seasons=N : 5 par défaut, 7 en GT pour le profil fort, qui part deux divisions plus bas] [--detail=1] [--vrai=1 : vrais tours des IA, beaucoup plus long] */
+   Usage : node tools/audit/patron.js [--cats=gp,stock,gt,kart] [--kinds=fort,moyen,faible,depensier] [--seasons=N : 5 par défaut, 7 pour le profil fort : avec le plafond de dépenses, une grande écurie se construit en six ou sept saisons] [--detail=1] [--vrai=1 : vrais tours des IA, beaucoup plus long] */
 const L = require('../harness/lib.js');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const CATS = arg('cats', 'gp,stock,gt,kart').split(','), KINDS = arg('kinds', 'fort,moyen,faible,depensier').split(','), SEAS = +arg('seasons', 0), DETAIL = arg('detail', '') === '1';
@@ -42,13 +42,14 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
         for (const o of L) { const b = B(), extra = o.wage - b.out.wage, gain = (o.d.skill - me.skill) * 0.35 * b.win; if (big || (extra < gain && b.fixed + Patron.payAt(cr, avg) * 1.6 > b.spend + extra)) { if (Patron.hire(cr, o.i)) break; } }
         return base;
       };
-      const setRd = () => { const b = Patron.budget(cr), rest = b.spend - b.out.rd; let q = 0; for (let k = 1; k <= 3; k++) if (big || b.fixed + b.inn.bonus * 0.4 + Patron.payAt(cr, Math.max(1, avg)) + Patron.payAt(cr, Math.min(21, avg + 3)) - rest - Patron.rdCost(cr, k) > 0) q = k; cr.rd.budget = q; };
+      const setRd = () => { const b = Patron.budget(cr), rest = b.spend - b.out.rd; let q = 0; for (let k = 1; k <= 3; k++) if (big || b.fixed + b.inn.bonus * 0.4 + Patron.payAt(cr, Math.max(1, avg)) + Patron.payAt(cr, Math.min(21, avg + 3)) - rest - Patron.rdCost(cr, k) > 0) q = k; cr.rd.budget = 0; while (q && !Patron.setRd(cr, q)) q--; };
       const shop = () => {
         for (let n = 0; n < 12; n++) {
           const res = big ? 0 : 3 * Patron.budget(cr).spend, L = [];
           if (Dev.facPrice(cr) && (cr.rd.fac | 0) < Patron.facMax(cr)) L.push(['fac', Dev.facPrice(cr)]);
           for (const p of ['eng', 'tech']) if (cr.staff[p] < STAFF.max) L.push([p, Patron.staffPrice(cr, p)]);
           { const o = ['engine', 'tires', 'body', 'crew'].filter((x) => G.profile.up[x] < CFG.eco.maxLevel).map((x) => [x, G.upPrice(x, G.profile.up[x])]).sort((a, b) => a[1] - b[1])[0]; if (o) L.push(['garage', o[1], o[0]]); }
+          { const F = L.filter((q) => Patron.fits(cr, q[1])); cur.capped = cur.capped || F.length < L.length; L.length = 0; L.push(...F); }          // plafond de dépenses de la saison
           if (kind === 'fort') L.sort((a, b) => (a[0] === 'garage') - (b[0] === 'garage') || a[1] - b[1]); else L.sort((a, b) => a[1] - b[1]);          // le fort investit d'abord dans l'écurie
           const x = kind === 'fort' && L[0] && L[0][0] !== 'garage' && cr.rd.fac < Patron.facMax(cr) ? (cr.money >= L[0][1] + res ? L[0] : null) : L.find((q) => cr.money >= q[1] + res); if (!x) break;
           if (x[0] === 'fac') { if (!Dev.buyFac(cr)) break; } else if (x[0] === 'garage') { const l0 = G.profile.up[x[2]]; G.buy(x[2], 1); if (G.profile.up[x[2]] === l0) break; cur.garage++; continue; } else { cr.money -= x[1]; Inter.book(cr, 'staff', x[1]); cr.staff[x[0]]++; } cur.buy.push(x[0]);
@@ -75,7 +76,7 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
           const v = cur.ranks.filter(Boolean); avg = Math.round(v.reduce((a, x) => a + x, 0) / Math.max(1, v.length)) || avg;
           if (!cr.summary) { cur.min = Math.min(cur.min, cr.money); shop(); }
           else {
-            const sm = cr.summary; cur.rank = sm.rank; cur.res = sm.res; cur.fin = sm.fin; cur.ctr = sm.boss; cur.m1 = sm.fin.m1; cur.broke = sm.broke; cur.offers = cr.offers.map((o) => o.kind + ':' + (o.cat || TEAMS[o.team].name)); cur.mood = Math.round(cr.boss.mate.mo);
+            const sm = cr.summary; cur.rank = sm.rank; cur.res = sm.res; cur.fin = sm.fin; { const f = sm.fin; cur.use = +((f.garage + f.rd + f.fac + f.staff) / (cur.W * Math.max(6, Career.races(cr)) * PATRON_K.cap)).toFixed(2); } cur.ctr = sm.boss; cur.m1 = sm.fin.m1; cur.broke = sm.broke; cur.offers = cr.offers.map((o) => o.kind + ':' + (o.cat || TEAMS[o.team].name)); cur.mood = Math.round(cr.boss.mate.mo);
             G.showSeason(); for (let i = 0; i < 5 && cr.summary; i++) { story(); if (i === 2 && (cr.sponsorOffers || []).length) tap($('season').querySelector('[data-spon="0"]')); tap($('seGo')); await frames(); story(); }
             if (cr.summary) { cur.stuck = true; G.hideSeason(); } else cr.offers = [];
             out.S.push(cur);
@@ -84,7 +85,7 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
       }
       out.end = { money: cr.money, fac: cr.rd.fac, facMax: Patron.facMax(cr), staff: cr.staff.eng + cr.staff.tech, on: Patron.on(cr), value: Patron.value(cr) };
       return out;
-    }, [cat, kind, SEAS || (cat === 'gt' && kind === 'fort' ? 7 : 5), sd]);
+    }, [cat, kind, SEAS || (kind === 'fort' ? 7 : 5), sd]);
     r.cat = cat; r.kind = kind; r.pageErrs = errs.length; r.err0 = errs[0]; to.push(r); await ctx.close();
   };
   const q = jobs.slice(), worker = async () => { while (q.length) await run(q.shift()); };
@@ -97,7 +98,7 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
     console.log('\n=== ' + r.cat + ' · ' + r.kind + ' · W ' + Math.round(r.W0) + ' · départ ' + r.start + ' (' + pc(r.start, r.W0) + ' W) · ' + r.tm.join(' '));
     for (const s of r.S) {
       const f = s.fin, w = s.W;
-      console.log('  S' + s.s + ' ' + s.cat + ' div' + s.div + ' · W ' + w + ' · caisse ' + pc(s.m0, w) + ' → ' + pc(s.m1, w) + ' (min ' + pc(s.min, w) + ') · toi ' + s.ranks.join(',') + ' · 2e ' + s.mr.join(',') + ' · champ. P' + s.rank + ' ' + s.res + ' · constr. ' + (s.ctr ? s.ctr.cr : '?') + ' · force ' + s.tr + ' (' + s.trR + 'e) · équilibre P' + s.even + (s.debt ? ' · DETTE ' + pc(s.debt, w) : '') + (s.sold ? ' · revendu ' + s.sold : '') + (s.broke ? ' · FAUCHÉ' : '') + (s.stuck ? ' · BLOQUÉ' : ''));
+      console.log('  S' + s.s + ' ' + s.cat + ' div' + s.div + ' · W ' + w + ' · caisse ' + pc(s.m0, w) + ' → ' + pc(s.m1, w) + ' (min ' + pc(s.min, w) + ') · toi ' + s.ranks.join(',') + ' · 2e ' + s.mr.join(',') + ' · champ. P' + s.rank + ' ' + s.res + ' · constr. ' + (s.ctr ? s.ctr.cr : '?') + ' · force ' + s.tr + ' (' + s.trR + 'e) · équilibre P' + s.even + ' · plafond ' + Math.round(s.use * 100) + ' %' + (s.capped ? ' (atteint)' : '') + (s.debt ? ' · DETTE ' + pc(s.debt, w) : '') + (s.sold ? ' · revendu ' + s.sold : '') + (s.broke ? ' · FAUCHÉ' : '') + (s.stuck ? ' · BLOQUÉ' : ''));
       if (DETAIL) console.log('      en W : ' + Object.keys(f).filter((k) => !['s', 'm0', 'm1', 'wp', 'wn'].includes(k) && f[k]).map((k) => k + ' ' + pc(f[k], w)).join(' · ') + '\n      coéquipier ' + s.mate + ' moral ' + s.mood + ' · partenaires ' + s.parts + ' · usine ' + s.fac + ' personnel ' + s.st + ' R&D ' + s.rd + ' · achats ' + s.buy.join(',') + ' garage ' + s.garage + ' · sans garage face à la meilleure IA ' + s.edge.join(' / ') + ' %, avec garage face au coéquipier ' + (s.gap ? s.gap.join(' / ') + ' %' : 'absent') + ', coéquipier face à la moyenne des IA ' + (s.vsAvg || []).join(' / ') + ' %' + ' · offres ' + (s.offers.join(' ; ') || '—'));
     }
     if (r.errs.length || r.pageErrs) console.log('  ERREUR ' + (r.errs[0] || r.err0));
@@ -113,6 +114,7 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
     const tr = (x) => x.S.map((s) => s.trR + 'e').join(' '), two = r.again || [];
     ok(grows(r) || (two.length === 2 && two.every((x) => grows(x) && !x.errs.length && !x.pageErrs)), r.cat + ' · fort : l\'écurie devient une grande écurie (force saison par saison ' + tr(r) + two.map((x) => ' ; autre carrière ' + tr(x)).join('') + ' : un changement de génération rebat la hiérarchie, constructeurs ' + r.S.map((s) => s.ctr.cr).join(' ') + ')');
   }
+  { const b = S.filter((s) => s.use > 1.1); ok(!b.length && (!KINDS.includes('depensier') || S.some((s) => s.kind === 'depensier' && s.capped)), 'le plafond de dépenses arrête le dépensier, et personne ne le dépasse (au plus ' + Math.max(...S.map((s) => Math.round(s.use * 100))) + ' %)' + bad(b)); }
   for (const r of all.filter((x) => x.kind === 'depensier')) ok(r.S.every((s) => !s.stuck) && r.end.on, r.cat + ' · dépensier : jamais bloqué, même à sec (dettes ' + r.S.filter((s) => s.debt).length + ' saison(s), pièces revendues ' + r.S.reduce((a, s) => a + s.sold, 0) + ')');
   { const b = S.filter((s) => s.edge && (s.edge[0] > 2 || s.edge[1] > 2)); ok(!b.length, 'sans garage, la voiture du patron n\'a jamais plus de 2 % d\'avance sur la meilleure IA (au pire ' + Math.max(...S.map((s) => Math.max(...s.edge))) + ' %)' + bad(b)); }
   { const b = S.filter((s) => s.gap && Math.max(Math.abs(s.gap[0]), Math.abs(s.gap[1])) > 3.5); ok(!b.length, 'les deux voitures de l\'écurie se valent (au pire ' + Math.max(...S.filter((s) => s.gap).map((s) => Math.max(Math.abs(s.gap[0]), Math.abs(s.gap[1])))) + ' % d\'écart)' + bad(b)); }
