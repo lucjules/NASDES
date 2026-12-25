@@ -188,7 +188,7 @@ function buildWorld(parent) {
   const M = new THREE.Matrix4();
 
   // ---- complexe des stands, adapté à la catégorie et à la place disponible (04f-pits.js)
-  const pitArea = buildPitArea(B, LEVEL, parent);
+  Paille.reset(LEVEL); const pitArea = buildPitArea(B, LEVEL, parent);
   // ---- protections solides : pneus, paille, murs absorbants (04g-barriers.js)
   Barriers.build(PitLayout.want.disc); buildBarriers(B, LEVEL); Cones.reset();
   // damier de la ligne d'arrivée
@@ -275,6 +275,7 @@ function buildWorld(parent) {
   const zoneR = RAILS ? (x, z) => Barriers.inRunoff(x, z) || (!!zone0 && zone0(x, z)) : zone0, RZ = Tribunes.reserved;
   GeoBuilder.zone = Tribunes.count() ? (x, z) => RZ(x, z) || (!!zoneR && zoneR(x, z)) : zoneR;          // ni sur les places réservées par les tribunes (pylône, passerelle, fête foraine)          // ni dans les dégagements des rambardes variables          // rien du décor (commun ou du lieu) dans les stands, ni sous le pont
   try { buildScenery(B, SCN, parent); if (typeof buildTheme === 'function') buildTheme(B, SCN, parent); } finally { GeoBuilder.zone = null; }          // décor commun, puis celui du lieu                // bandes de gomme, grillage, toits, arbres, panneaux, piles de pneus
+  Paille.flush(parent);          // bottes de paille des rambardes, des stands et du lieu
   Paysage.mountains(MOUNTS); const scape = Paysage.prepare(B, SCN, parent);          // finitions 5 : la carte des places libres autour de la piste, une fois tout le décor posé
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const chunks = B.buildChunks(320), world = new THREE.Group();
@@ -293,7 +294,7 @@ function buildWorld(parent) {
     const lr = clamp(Track.R1 * 0.3, 22, 60), lake = new THREE.Mesh(new THREE.CircleGeometry(lr, 28), new THREE.MeshLambertMaterial({ color: 0x3b9ad9 }));
     lake.rotation.x = -Math.PI / 2; lake.scale.set(2.3, 1.0, 1); lake.position.set(0, -0.3, 0); parent.add(lake);
   }
-  if (scape) Paysage.build(parent);          // forêts, champs, villages, fermes, routes, parkings, éoliennes (sur le vrai sol : pas de liftWorld)
+  if (scape) { Paysage.build(parent); Paille.flush(parent); }          // forêts, champs, villages, fermes, routes, parkings, éoliennes (sur le vrai sol : pas de liftWorld)
   const bnM = new THREE.MeshBasicMaterial({ map: makeBannerTexture() }), bnG = new THREE.PlaneGeometry(2 * (HW + 4), 1.4);
   for (const sd of [-1, 1]) { const banner = new THREE.Mesh(bnG, bnM); banner.rotation.y = sd * Math.PI / 2; banner.position.set(gp.x - 0.76 + sd * 0.02, 9.3, gp.z); parent.add(banner); }          // une face par côté : lisible dans les deux sens
   void pitArea;

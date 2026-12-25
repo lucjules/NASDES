@@ -47,7 +47,7 @@ const Incidents = (() => {
   }
   const MO = {}, MAN = { lean: 0, hip: 0.86, lL: 0, lR: 0, kL: undefined, kR: undefined, aL: 0, aR: 0, eL: undefined, eR: undefined, out: 0.1, look: 0 };
   function man(k, x, y, z, yaw, o) {
-    Object.assign(MO, MAN, o); MO.x = x; MO.y = y; MO.z = z; MO.yaw = yaw; MO.suit = 0xff7a1a; MO.pants = 0xe86a10; MO.helm = -1; MO.capCol = 0xf2f4f7; MO.skin = undefined;
+    Object.assign(MO, MAN, o); MO.x = x; MO.y = y; MO.z = z; MO.yaw = yaw; MO.suit = 0xff7a1a; MO.acc = 0xf2f4f7; MO.pants = 0xe86a10; MO.helm = -1; MO.capCol = 0xf2f4f7; MO.skin = undefined;
     Fig.set(Fig.RANGES.marshal[0] + k, MO);
   }
   const at = (s, lat) => { Track.frame(s, fr); return { x: fr.x + fr.lx * lat, z: fr.z + fr.lz * lat }; };

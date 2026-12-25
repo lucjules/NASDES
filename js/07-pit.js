@@ -10,15 +10,17 @@ const PitCrew = (() => {
      Nombre de mécaniciens selon le type de stands (2 en karting, 8 aux garages), boîtes jusqu'à 30. */
   const PT = CFG.pit, PER = 8, MAXC = CFG.race.maxCars, NP = 15, NW = 8;
   const ZERO = new THREE.Matrix4().makeScale(0, 0, 0), ZAX = new THREE.Vector3(0, 0, 1), YAX = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
-  const mk = (geo, n) => { const im = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0xffffff }), n); im.frustumCulled = false; for (let i = 0; i < n; i++) { im.setMatrixAt(i, ZERO); im.setColorAt(i, col.setRGB(1, 1, 1)); } return im; };
+  const mk = (geo, n, mat) => { const im = new THREE.InstancedMesh(geo, mat || new THREE.MeshLambertMaterial({ color: 0xffffff }), n); im.frustumCulled = false; for (let i = 0; i < n; i++) { im.setMatrixAt(i, ZERO); im.setColorAt(i, col.setRGB(1, 1, 1)); } return im; };
   /* les mécaniciens eux-mêmes : personnages articulés communs (06c-figures.js), à partir de FB */
   const FB = Fig.RANGES.pit[0];
-  const wheels = mk(new THREE.CylinderGeometry(0.33, 0.33, 0.26, 14).rotateZ(Math.PI / 2), MAXC * NW);          // roues portées (vieille et neuve)
+  const wheels = mk(Fig.wheelGeo(), MAXC * NW, Fig.mat);          // roues portées (vieille et neuve)
   const props = mk(new THREE.BoxGeometry(1, 1, 1), MAXC * NP);                                                 // leviers de cric et crics (0–3), tuyau (4–5), pistolets (6–9), manche de la sucette (10), ailerons changés (11–14 : vieux et neuf, avant puis arrière)
   const discs = mk(new THREE.CylinderGeometry(0.28, 0.28, 0.04, 18).rotateX(Math.PI / 2), MAXC);               // panneau de la sucette
   const ALL = [wheels, props, discs];
   const mX = new THREE.Matrix4(), mO = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), v2 = new THREE.Vector3(), sc = new THREE.Vector3(), fr = {};
   const cars = new Array(MAXC).fill(null);
+  /* le matériel (roues, crics, sucette) des boîtes occupées est rangé à la suite : une seule boîte au bout de la voie ne fait plus dessiner toutes les autres */
+  const gear = new Array(MAXC).fill(-1), gearOf = (stall) => { let g = gear.indexOf(stall); if (g < 0) { g = gear.indexOf(-1); gear[g] = stall; } return g; };
   /* après l'arrêt, l'équipe regagne le muret en courant (avant : elle disparaissait d'un coup) : dernière place de chacun, départs en cours */
   const LAST = new Float32Array(MAXC * PER * 4), back = new Map();
   /* [rôle, avant/arrière, côté muret (+1) ou côté voie (−1)] — les premiers servent d'abord :
@@ -27,10 +29,10 @@ const PitCrew = (() => {
   const ss = smooth01;
   let dirty = true;
   /* silhouette : hanche en (x, y, z), orientation, buste penché, jambes et bras (angles autour de l'axe des épaules) */
-  const PO = {};
+  const PO = {}; let accC = 0x1b2130, bandC = 0x17181b;          // seconde couleur de l'équipe qu'on dessine, bande de gomme de ses roues
   function pose(i, x, y, z, yaw, hip, lean, lL, lR, aL, aR, suit, helm, kL, kR, eL, eR) {
     PO.x = x; PO.y = y; PO.z = z; PO.yaw = yaw; PO.hip = hip; PO.lean = lean; PO.lL = lL; PO.lR = lR; PO.aL = aL; PO.aR = aR; PO.suit = suit; PO.pants = suit === 0xd9dde3 ? suit : dark(suit); PO.helm = helm;
-    PO.kL = kL; PO.kR = kR; PO.eL = eL; PO.eR = eR; PO.skin = undefined; Fig.set(FB + i, PO);
+    PO.acc = accC; PO.kL = kL; PO.kR = kR; PO.eL = eL; PO.eR = eR; PO.skin = undefined; Fig.set(FB + i, PO);
     LAST[i * 4] = x; LAST[i * 4 + 1] = y; LAST[i * 4 + 2] = z; LAST[i * 4 + 3] = yaw;
   }
   const darkC = new THREE.Color(), dark = (hex) => darkC.setHex(hex).multiplyScalar(0.55).getHex();          // pantalon de la combinaison : la couleur de l'équipe, plus sombre
@@ -42,14 +44,15 @@ const PitCrew = (() => {
   function wheel(i, x, y, z, yaw, k, flat) {
     q.setFromAxisAngle(YAX, yaw); mO.compose(v.set(x, y, z), q, sc.set(k, k, k));
     if (flat) mO.multiply(mX.makeRotationZ(Math.PI / 2));
-    wheels.setMatrixAt(i, mO); wheels.setColorAt(i, col.setHex(0x17181b));
+    wheels.setMatrixAt(i, mO); wheels.setColorAt(i, col.setHex(bandC));
   }
   /* allure : marche / course (jambes et bras en opposition), à genoux, debout prêt */
   const RUN = (ph, a) => [Math.sin(ph) * a, -Math.sin(ph) * a, -Math.sin(ph) * a * 0.9, Math.sin(ph) * a * 0.9];
   /* t ≥ 0 : arrêt en cours depuis t secondes ; t < 0 : la voiture arrive (d = distance restante), l'équipe se tient prête */
   function draw(stall, car, t, d) {
     if (stall < 0 || stall >= MAXC || !car) return;
-    cars[stall] = car; back.delete(stall);
+    cars[stall] = car; back.delete(stall); accC = car.accent != null ? car.accent : 0x1b2130; { const D = car.kind === 'f1' ? { id: 'gp' } : car.kind === 'indy' ? { id: 'indy' } : null; bandC = D ? parseInt(String(Tyres.info(car.comp | 0, D).col).replace('#', ''), 16) || 0x17181b : 0x17181b; }
+    const gs = gearOf(stall);
     const p = car.pit || {}, wait = t < 0, n = clamp(PT.crew || 6, 1, PER);
     const f = Track.frame(PT.stall0 + PT.gap * stall, fr), FX = Math.sin(f.th), FZ = Math.cos(f.th), LX = f.lx, LZ = f.lz;
     const ox = wait ? f.x + LX * PT.stallLat : car.x, oz = wait ? f.z + LZ * PT.stallLat : car.z, gy = car.y || 0;
@@ -64,10 +67,10 @@ const PitCrew = (() => {
     const tDown = jackOn ? Math.min(D - 0.12, Math.max(t1 + 0.08, dmg > 8 ? D - 0.35 : 0)) : 0;
     const lift = wait || !jackOn ? 0 : ss((t - 0.22) / 0.18) * (1 - ss((t - tDown) / 0.12));
     const suit = car.color != null ? car.color : 0x3b6fd8, helm = 0xf2f4f7, rel = !wait && t >= D - 0.32;
-    const pi = stall * NP, wi = stall * NW, run = (tt) => (wait ? 0 : 1 - ss((tt - 0.05) / t0));
+    const pi = gs * NP, wi = gs * NW, run = (tt) => (wait ? 0 : 1 - ss((tt - 0.05) / t0));
     for (let k = 0; k < NP; k++) props.setMatrixAt(pi + k, ZERO);
     for (let k = 0; k < NW; k++) wheels.setMatrixAt(wi + k, ZERO);
-    discs.setMatrixAt(stall, ZERO);
+    discs.setMatrixAt(gs, ZERO);
     let wN = 0;
     for (let j = 0; j < PER; j++) {
       const i = stall * PER + j; if (j >= n) { off(i); continue; }
@@ -135,7 +138,7 @@ const PitCrew = (() => {
         pose(i, x, gy, z, yawTo(x, z, X(hl, 0), Z(hl, 0)), 0.88, 0.05, -0.05, 0.05, -1.35 - 1.2 * up, -1.25 - 1.2 * up, 0xffd23f, helm);
         const hx0 = x + (X(hl, 0) - x) * 0.18, hz0 = z + (Z(hl, 0) - z) * 0.18, dX = lerp(X(hl - 0.5, 0), x, 0.35 * up), dZ = lerp(Z(hl - 0.5, 0), z, 0.35 * up), dY = gy + 1.25 + 1.3 * up;
         stick(props, pi + 10, hx0, gy + 1.3, hz0, dX, dY, dZ, 0.05, 0x9aa0a8);
-        q.setFromAxisAngle(YAX, f.th); mO.compose(v2.set(dX, dY, dZ), q, sc.set(1, 1, 1)); discs.setMatrixAt(stall, mO); discs.setColorAt(stall, col.setHex(up > 0.4 ? 0x3fd46a : 0xe23b3b));
+        q.setFromAxisAngle(YAX, f.th); mO.compose(v2.set(dX, dY, dZ), q, sc.set(1, 1, 1)); discs.setMatrixAt(gs, mO); discs.setColorAt(gs, col.setHex(up > 0.4 ? 0x3fd46a : 0xe23b3b));
       }
     }
     if (!wait) swap(car, p, t, D, t1, n, X, Z, gy, hl, wallDl, f.th, suit, helm, pi, yawTo, stall);
@@ -208,9 +211,8 @@ const PitCrew = (() => {
     clearGear(stall);
   }
   function clearGear(stall) {
-    for (let k = 0; k < NP; k++) props.setMatrixAt(stall * NP + k, ZERO);
-    for (let k = 0; k < NW; k++) wheels.setMatrixAt(stall * NW + k, ZERO);
-    discs.setMatrixAt(stall, ZERO);
+    const gs = gear.indexOf(stall);
+    if (gs >= 0) { for (let k = 0; k < NP; k++) props.setMatrixAt(gs * NP + k, ZERO); for (let k = 0; k < NW; k++) wheels.setMatrixAt(gs * NW + k, ZERO); discs.setMatrixAt(gs, ZERO); gear[gs] = -1; }
     const c = cars[stall]; if (c && c._jk && c.pivot) { c.pivot.position.y = c._sunk ? -0.05 : 0; c._jk = false; } cars[stall] = null;
     dirty = true;
   }
@@ -223,11 +225,11 @@ const PitCrew = (() => {
       const wl = PT.eqIn - 0.45, wds = clamp(ds, -PT.gap * 0.42, PT.gap * 0.42), wx = f.x + Math.sin(f.th) * wds + f.lx * wl, wz = f.z + Math.cos(f.th) * wds + f.lz * wl;
       to.push({ x, y: LAST[i * 4 + 1], z, yaw: LAST[i * 4 + 3], wx, wz, d: Math.hypot(wx - x, wz - z), wait: dl < PT.stallLat - 0.3 ? 1.5 : 0.35 + j * 0.09 });
     }
-    back.set(stall, { t: 0, to, suit: car && car.color != null ? car.color : 0x3b6fd8 });
+    back.set(stall, { t: 0, to, suit: car && car.color != null ? car.color : 0x3b6fd8, acc: car && car.accent != null ? car.accent : 0x1b2130 });
   }
   function step(dt) {
     for (const [stall, b] of back) {
-      b.t += dt; let busy = false;
+      b.t += dt; accC = b.acc; let busy = false;
       b.to.forEach((m, j) => {
         const i = stall * PER + j, k = b.t - m.wait, u = m.d > 0.05 ? k * 4.4 / m.d : 1; if (m.fini) return; busy = true;
         const suit = j === 7 ? 0xffd23f : b.suit;
@@ -243,7 +245,7 @@ const PitCrew = (() => {
   function flush() {
     Fig.flush();
     if (!dirty) return; dirty = false;
-    let top = -1; for (let k = MAXC - 1; k >= 0; k--) if (cars[k]) { top = k; break; }
+    let top = MAXC - 1; while (top >= 0 && gear[top] < 0) top--;
     for (const im of ALL) { im.count = (top + 1) * PER_INST.get(im); im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
   }
   function clear() { for (let k = 0; k < MAXC; k++) hide(k); flush(); }

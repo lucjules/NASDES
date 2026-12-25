@@ -32,8 +32,8 @@ async function un(br, cas, lv) {
     let g = 0; while ((G.race.state !== 'green' || G.race.flag === 'yellow') && g++ < 9000) up(1); o.vert = G.race.state === 'green'; up(90); o.depart = U.uCheer.value; up(60 * 14); o.calme = U.uCheer.value; o.chaud = U.uHot.value[0].w;
     const p = G.player, e0 = Foule.stat.evt; Foule.choc(G, p, 25); Foule.update(G, 1 / 60); o.choc = Foule.stat.evt > e0 && U.uHot.value[3].w > 0.6;
     /* les stands */
-    const Mp = new THREE.Matrix4(), pj = {}, G0 = Fig.RANGES.garage[0], bassin = Fig.meshes[0]; o.gens = Garages.people; o.mauvais = 0; pres();
-    for (let i = 0; i < 90; i++) { G.pitlifeStep(1 / 60); if (i % 30) continue; for (let k = 0; k < o.gens; k++) { bassin.getMatrixAt(G0 + k, Mp); const e = Mp.elements; Track.project(e[12], e[14], pj); if (!(pj.lat > PT.eqIn + 0.2 || (pj.lat > PT.laneIn - 0.4 && pj.lat < PT.laneIn + 1)) || e[13] < 0.1 || e[13] > 2.6) o.mauvais++; } }
+    const Mp = new THREE.Matrix4(), pj = {}, G0 = Fig.RANGES.garage[0]; o.gens = Garages.people; o.mauvais = 0; pres();
+    for (let i = 0; i < 90; i++) { G.pitlifeStep(1 / 60); if (i % 30) continue; for (let k = 0; k < o.gens; k++) { Fig.at(G0 + k, Mp); const e = Mp.elements; Track.project(e[12], e[14], pj); if (!(pj.lat > PT.eqIn + 0.2 || (pj.lat > PT.laneIn - 0.4 && pj.lat < PT.laneIn + 1)) || e[13] < 0.1 || e[13] > 2.6) o.mauvais++; } }
     o.kind = PT.kind; const k0 = Math.floor((PT.count - 1) / 2), poste = k0 - (k0 & 1), sp = PT.stall0 + (poste + 0.5) * PT.gap;
     vue('poste', sp + 3.4, PT.laneIn + 3.6, 2.1, sp - 0.4, PT.laneIn, 1.2); vue('stands', PT.stall0 + k0 * PT.gap - 5, PT.laneIn + 2, 2.2, PT.stall0 + k0 * PT.gap + 3, PT.eqIn + 1, 1);
     const mood = () => { for (let i = 0; i < 3; i++) { pres(); G.pitlifeStep(1 / 60); } return (Garages.moods[p.pitStall] || {}).k; };
@@ -44,7 +44,7 @@ async function un(br, cas, lv) {
       p.out = true; o.triste = mood(); p.out = false; o.normal = mood();
     }
     /* un arrêt : l'équipe sort, sert, regagne le muret, puis disparaît */
-    const st = p.pitStall != null ? p.pitStall : 0, F0 = Fig.RANGES.pit[0] + st * 8, seen = () => { let n = 0; for (let j = 0; j < 8; j++) { bassin.getMatrixAt(F0 + j, Mp); if (Math.abs(Mp.elements[0]) + Math.abs(Mp.elements[2]) > 0.01) n++; } return n; };
+    const st = p.pitStall != null ? p.pitStall : 0, F0 = Fig.RANGES.pit[0] + st * 8, seen = () => { let n = 0; for (let j = 0; j < 8; j++) { Fig.at(F0 + j, Mp); if (Math.abs(Mp.elements[0]) + Math.abs(Mp.elements[2]) > 0.01) n++; } return n; };
     const fr = Track.frame(Pit.stallS(st), {}), keep = [p.x, p.z, p.th]; p.x = fr.x + fr.lx * PT.stallLat; p.z = fr.z + fr.lz * PT.stallLat; p.th = fr.th;
     PitCrew.show(st, p, 1.2); o.sert = seen(); PitCrew.leave(st, p); [p.x, p.z, p.th] = keep; PitCrew.step(0.9); PitCrew.flush(); o.repart = seen(); const sx = Pit.stallS(st); vue('depart', sx + 7, PT.laneIn + 1, 2.4, sx, PT.boxIn + 3, 0.8); for (let i = 0; i < 480; i++) PitCrew.step(1 / 60); o.range = seen();
     /* arrivée, pluie */

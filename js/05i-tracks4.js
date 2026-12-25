@@ -107,6 +107,7 @@ const _E3 = new THREE.Euler(), _Q3 = new THREE.Quaternion(), _V3 = new THREE.Vec
 function put3(c, g, x, y, z, sx, sy, sz, rx, ry, rz, col, Bx) { _Q3.setFromEuler(_E3.set(rx, ry, rz, 'YXZ')); c.M.compose(_V3.set(x, y, z), _Q3, _S3.set(sx, sy, sz)); (Bx || c.B).addGeo(g, c.M, typeof col === 'function' ? col : () => col, 0); }
 function houseAt(c, x, z, r, w, d, h, wall, roof, Bx) { c.put(c.BOX, x, h / 2, z, w, h, d, r, wall, Bx); c.put(PYR, x, h + 1.1, z, w * 1.12, 2.2, d * 1.12, r, roof, Bx); }
 function palmAt(c, x, z, h, Bx) {
+  if (!Tribunes.treeOk(x, z, 3.6)) return;
   const { put, CYL, BOX } = c, G = rgb(0x3f7f35), G2 = rgb(0x2f6a2c); put(CYL6, x, h / 2, z, 0.38, h, 0.38, 0, rgb(0x8a7458), Bx);
   for (let k = 0; k < 7; k++) { const a = k * 0.8976 + h, sa = Math.sin(a), ca = Math.cos(a); put(BOX, x + sa * 1.5, h - 0.15, z + ca * 1.5, 0.55, 0.12, 3, a, k & 1 ? G : G2, Bx); put(BOX, x + sa * 3.3, h - 0.75, z + ca * 3.3, 0.45, 0.1, 1.4, a, G2, Bx); }
 }
@@ -187,13 +188,13 @@ Object.assign(THEMES3, {
     const straights = []; d.segs.forEach((q, k) => { if (q[0] === 'S' && q[1] > 150) straights.push(segRange(k, 0.02, 0.98)); });
     const st = Math.max(1, Math.round([46, 28, 18, 13][LV] / ds));
     for (let i = 0; i < N; i += st) { if (!inSeg(i * ds, straights) || !free(i, 8)) continue;
-      for (const side of [0, 1]) { const p = side ? inner(i, 9 + rnd(i, 3) * 2) : outer(i, 11 + rnd(i, 4) * 2); if (!clear(p[0], p[2], 6)) continue; const h = 17 + rnd(i, 5 + side) * 8;
+      for (const side of [0, 1]) { const p = side ? inner(i, 9 + rnd(i, 3) * 2) : outer(i, 11 + rnd(i, 4) * 2); if (!clear(p[0], p[2], 6) || !Tribunes.treeOk(p[0], p[2], 2.5)) continue; const h = 17 + rnd(i, 5 + side) * 8;
         put(CYL6, p[0], h * 0.12, p[2], 0.5, h * 0.24, 0.5, 0, rgb(0x6b5a44)); put(SPH, p[0], h * 0.58, p[2], h * 0.2, h * 0.8, h * 0.2, 0, POP[(rnd(i, 7 + side) * 3) | 0]); } }
     woods(c, [60, 140, 260, 380][LV], 1, 40, 60, (x, z, a, b) => leafyAt(c, x, z, 10 + b * 8, POP[(a * 3) | 0]));
     for (let k = 0; k < [3, 6, 10, 14][LV]; k++) {          // fermes : maison, grange, bottes de foin
       const i = (k * 173 + 59) % N, p = (k & 1 ? inner : outer)(i, 40 + rnd(k, 3) * 60), r = yaw(i) + rnd(k, 5); if (!clear(p[0], p[2], 30)) continue;
       houseAt(c, p[0], p[2], r, 12, 9, 6, rgb(0xeee4d2), rgb(0x9a3b2a)); houseAt(c, p[0] + Math.sin(r) * 18, p[2] + Math.cos(r) * 18, r, 20, 12, 7, rgb(0x8a5a3a), rgb(0x5a5f66));
-      if (LV >= 1) for (let n = 0; n < 6; n++) put3(c, CYL, p[0] + Math.sin(r + 1.6) * (14 + n * 3.5), 0.8, p[2] + Math.cos(r + 1.6) * (14 + n * 3.5), 1.6, 1.4, 1.6, Math.PI / 2, r, 0, rgb(0xd8c06a));
+      if (LV >= 1) for (let n = 0; n < 6; n++) Paille.roll(c.B, p[0] + Math.sin(r + 1.6) * (14 + n * 3.5), 0, p[2] + Math.cos(r + 1.6) * (14 + n * 3.5), r + 1.6 + Math.PI / 2, 1.6, 1.3, k * 9 + n);
     }
     { const sb = segS(d, 2, 0.5), f = Track.frame(sb, {}), r = Math.atan2(f.lx, f.lz), w = Track.HW + 6;          // passerelle publicitaire
       for (const sg of [1, -1]) put(BOX, f.x + f.lx * sg * w, 5, f.z + f.lz * sg * w, 1.6, 10, 1.6, r, rgb(0xd8dce2));

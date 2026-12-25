@@ -129,7 +129,7 @@ function pitFootprint() {
 
 /* le complexe des stands, dans le décor du circuit (B : GeoBuilder du monde) ; renvoie la position du panneau du limiteur */
 function buildPitArea(B, LEVEL, parent) {
-  PitPaint.reset(); PitMarker.reset();
+  PitPaint.reset(); PitMarker.reset(); Enseignes.reset(LEVEL);
   const PT = CFG.pit, K = PT.K; if (!K || PT.none) return null;
   const kind = PT.kind, fr = {}, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), SC = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), UP = [0, 1, 0];
   const BOX = new THREE.BoxGeometry(1, 1, 1), CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 10), CYL6 = new THREE.CylinderGeometry(0.5, 0.5, 1, 6), CONE = new THREE.ConeGeometry(0.5, 1, 8);
@@ -148,7 +148,10 @@ function buildPitArea(B, LEVEL, parent) {
   const mtx = (s, lat, y, a, h, d, rot, geo) => { Track.frame(s, fr); Q.setFromAxisAngle(Y, Math.atan2(fr.lx, fr.lz) + (rot || 0)); return M.compose(V.set(fr.x + fr.lx * lat, y, fr.z + fr.lz * lat), Q, SC.set(a, h, d)); };
   const put = (geo, s, lat, y, a, h, d, col, rot) => B.addGeo(geo, mtx(s, lat, y, a, h, d, rot), typeof col === 'function' ? col : () => col, 0);
   const paint = (k, role, s, lat, y, a, h, d, rot) => PitPaint.add(k, role, mtx(s, lat, y, a, h, d, rot));
-  const tyres = (s, lat, n, r, col) => { for (let i = 0; i < n; i++) put(CYL, s, lat, r * 0.36 + i * r * 0.72, r * 2, r * 0.7, r * 2, (cx, cy, cz, nx, ny) => (i === n - 1 && ny > 0.5 ? rgb(col || 0x2a2c31) : rgb(0x1a1c20))); };
+  /* nom de l'écurie, numéro, face de roue : voir 04i-enseignes.js (vus depuis la piste, 1 cm devant leur support) */
+  const nom = (k, s, lat, y, w, rot) => Enseignes.name(k, mtx(s, lat, y, 1, 1, 1, rot), w, -1), numero = (k, s, lat, y, w) => Enseignes.num(k, mtx(s, lat, y, 1, 1, 1), w, -1), TILT = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
+  const dessus = (s, lat, y, r, c) => Enseignes.wheel(c, mtx(s, lat, y, 1, 1, 1).multiply(TILT), r, 1);
+  const tyres = (s, lat, n, r, col) => { dessus(s, lat, r * 0.72 * n + 0.012, r * 0.98, n % 3); for (let i = 0; i < n; i++) put(CYL, s, lat, r * 0.36 + i * r * 0.72, r * 2, r * 0.7, r * 2, (cx, cy, cz, nx, ny) => (i === n - 1 && ny > 0.5 ? rgb(col || 0x2a2c31) : rgb(0x1a1c20))); };
 
   const a = PT.stall0 - PT.gap * 0.5 - 4, b = PT.stall0 + (PT.count - 1) * PT.gap + PT.gap * 0.5 + 4, ramp = PT.laneOut + 1.2, apr = Track.apronLat;
   const WHITE = rgb(0xf2f4f7), YEL = rgb(0xffd23f), RED = rgb(0xd62839), slabA = rgb(kind === 'kart' || kind === 'mower' ? 0x5c616b : 0x4d535e), slabB = rgb(kind === 'kart' || kind === 'mower' ? 0x575c66 : 0x484e59);
@@ -191,6 +194,7 @@ function buildPitArea(B, LEVEL, parent) {
   if (kind === 'oval') {                                                                // muret des stands, chapeau aux couleurs de chaque équipe
     wallSeg(fa, fb, fl, 1.05, () => rgb(0xe9ecf1));
     for (let k = 0; k < PT.count; k++) paint(k, 0, PT.stall0 + k * PT.gap, fl + 0.15, 1.1, PT.gap - 0.3, 0.12, 0.36);
+    if (rich) for (let k = 0; k < PT.count; k++) nom(k, PT.stall0 + k * PT.gap, fl - 0.02, 0.62, Math.min(PT.gap * 0.62, 4));
   } else if (kind === 'street' || kind === 'short') {                                   // muret bas et grillage
     wallSeg(fa, fb, fl, 0.75, () => rgb(0xb9bec6));
     if (rich) for (let s = fa; s <= fb; s += 2.5) put(BOX, s, fl + 0.15, 1.35, 0.07, 1.2, 0.07, rgb(0x8d949e));
@@ -198,8 +202,9 @@ function buildPitArea(B, LEVEL, parent) {
   } else if (kind === 'kart') {                                                          // blocs de plastique rouges et blancs
     for (let s = fa, i = 0; s < fb; s += 1.05, i++) put(BOX, s + 0.5, fl + 0.22, 0.32, 0.98, 0.64, 0.44, i & 1 ? WHITE : RED);
   } else if (kind === 'mower') {                                                         // bottes de paille
-    for (let s = fa, i = 0; s < fb; s += 1.25, i++) put(BOX, s + 0.6, fl + 0.3, 0.3, 1.2, 0.6, 0.6, rgb(hash2(i, 7) < 0.5 ? 0xd8b65a : 0xcfab4f));
-    if (rich) for (let s = fa, i = 0; s < fb; s += 2.5, i++) put(BOX, s + 1.2, fl + 0.3, 0.88, 1.2, 0.55, 0.6, rgb(0xd2b055));
+    const pf = {}, paille = (s, lat, h, n) => { Track.frame(Track.wrap(s), pf); Paille.bale(B, pf.x + pf.lx * lat, h * Paille.BH, pf.z + pf.lz * lat, Math.atan2(pf.lx, pf.lz), n, !h); };
+    for (let s = fa, i = 0; s < fb; s += 1.16, i++) paille(s + 0.58, fl + 0.3, 0, i);
+    if (rich) for (let s = fa, i = 0; s < fb; s += 2.32, i++) paille(s + 1.16, fl + 0.3, 1, i + 700);
   } else if (kind === 'derby' || kind === 'monster') {                                   // blocs de béton (jersey), plus hauts pour les monstres
     const h = kind === 'monster' ? 1.25 : 0.9;
     for (let s = fa, i = 0; s < fb; s += 3.05, i++) { put(BOX, s + 1.5, fl + 0.32, h / 2, 3, h, 0.64, rgb(0xb9bdc4)); if (i & 1) put(BOX, s + 1.5, fl - 0.01, h * 0.6, 2.4, 0.18, 0.02, YEL); }          // bande jaune 2 cm devant le bloc (avant : 5 mm)
@@ -218,7 +223,7 @@ function buildPitArea(B, LEVEL, parent) {
     } else if (kind === 'street' || kind === 'short') {
       const w = Math.min(gap * 0.82, 5.5), dd = Math.max(1.6, Math.min(eqD - 0.3, 4)), lc = e0 + 0.15 + dd / 2, hh = kind === 'short' ? 2.4 : 2.7;
       paint(k, 0, sk, lc, hh, w, 0.12, dd);                                                                                    // toit de la tente
-      if (rich) { paint(k, 1, sk, lc - dd / 2, hh - 0.2, w, 0.3, 0.04); for (const ds of [-1, 1]) for (const dl of [-1, 1]) put(BOX, sk + ds * (w / 2 - 0.05), lc + dl * (dd / 2 - 0.05), hh / 2, 0.06, hh, 0.06, rgb(0xc9ced6)); }   // bandeau, pieds
+      if (rich) { paint(k, 1, sk, lc - dd / 2, hh - 0.2, w, 0.3, 0.04); nom(k, sk, lc - dd / 2 - 0.03, hh - 0.2, Math.min(w * 0.9, 2.3)); for (const ds of [-1, 1]) for (const dl of [-1, 1]) put(BOX, sk + ds * (w / 2 - 0.05), lc + dl * (dd / 2 - 0.05), hh / 2, 0.06, hh, 0.06, rgb(0xc9ced6)); }   // bandeau, pieds
       if (rich) { tyres(sk - w * 0.3, lc + dd * 0.2, kind === 'short' ? 3 : 4, 0.33); put(BOX, sk + w * 0.28, lc, 0.45, 0.9, 0.9, 0.5, rgb(0xc0392b)); }
     } else if (kind === 'kart') {
       if (rich) { put(BOX, sk, e0 + eqD * 0.55, 1.05, 0.05, 2.1, 0.05, rgb(0xdedede)); paint(k, 0, sk, e0 + eqD * 0.55, 2.1, 2.0, 0.1, 2.0); }   // parasol
@@ -227,28 +232,31 @@ function buildPitArea(B, LEVEL, parent) {
     } else if (kind === 'mower') {
       if (!(k & 1)) { const w = Math.min(gap * 1.4, 4.2), dd = Math.max(1.4, eqD - 0.6), lc = e0 + 0.3 + dd / 2;                 // cabanon de jardin (un pour deux)
         put(BOX, sk + gap * 0.5, lc, 1.0, w, 2.0, dd, rgb(0x8a5a35)); put(BOX, sk + gap * 0.5, lc, 2.15, w + 0.4, 0.3, dd + 0.4, rgb(0x4a3326));
-        paint(k, 0, sk + gap * 0.5, lc - dd / 2 - 0.02, 0.9, w * 0.35, 1.6, 0.05); }
+        paint(k, 0, sk + gap * 0.5, lc - dd / 2 - 0.02, 0.9, w * 0.35, 1.6, 0.05); numero(k, sk + gap * 0.5, lc - dd / 2 - 0.055, 1.2, Math.min(w * 0.3, 0.7)); }
       if (rich) { put(BOX, sk - gap * 0.3, e0 + 0.4, 0.3, 0.3, 0.45, 0.2, rgb(0xd63a2a)); if (h < 0.5) put(BOX, sk + gap * 0.1, e0 + 0.5, 0.3, 1.1, 0.35, 0.6, rgb(0x2f8f46)); }   // bidon, brouette
     } else if (kind === 'derby') {
       if (rich && (k % 3 === 0)) for (let i = 0; i < 4; i++) put(BOX, sk + (hash2(k, i) - 0.5) * gap, e0 + 0.6 + hash2(i, k) * Math.max(0.2, eqD - 1.4), 0.3 + i * 0.25, 1.4 + hash2(k + i, 3), 0.5, 0.9, rgb([0x7a4b2a, 0x5d636d, 0x8a3b2a, 0x4a4e57][i]), hash2(k, i + 9) * 3);   // tas de ferraille
-      paint(k, 0, sk, e0 + 0.6, 0.75, 0.9, 1.5, 0.08); put(BOX, sk, e0 + 0.6, 0.75, 0.08, 1.5, 0.08, rgb(0x6d737c));          // panneau d'équipe, derrière les blocs de béton (avant : planté dedans)
+      paint(k, 0, sk, e0 + 0.6, 0.75, 0.9, 1.5, 0.08); numero(k, sk, e0 + 0.55, 1.1, 0.72); put(BOX, sk, e0 + 0.6, 0.75, 0.08, 1.5, 0.08, rgb(0x6d737c));          // panneau d'équipe, derrière les blocs de béton (avant : planté dedans)
       if (rich) tyres(sk + gap * 0.3, e0 + 0.8, 3, 0.36);
     } else if (kind === 'monster') {
       if (rich) { tyres(sk - gap * 0.25, e0 + 1.1, 2, 0.85, 0x3a3c42); }
-      paint(k, 0, sk + gap * 0.15, e0 + 0.6, 1.6, 2.2, 0.9, 0.12); put(BOX, sk + gap * 0.15, e0 + 0.65, 0.8, 0.12, 1.6, 0.12, rgb(0x6d737c));   // panneau d'équipe
+      paint(k, 0, sk + gap * 0.15, e0 + 0.6, 1.6, 2.2, 0.9, 0.12); nom(k, sk + gap * 0.15, e0 + 0.53, 1.6, 2.1); put(BOX, sk + gap * 0.15, e0 + 0.65, 0.8, 0.12, 1.6, 0.12, rgb(0x6d737c));   // panneau d'équipe
     }
   }
   // camions des équipes derrière les stands d'ovale ; grue des monstres ; dépanneuse du derby ; étage au-dessus des garages
   const mid = (a + b) / 2, bOut = PT.bldOut || PT.eqOut;
   if (kind === 'oval' && bOut > PT.eqOut + 2 && LV >= 0) for (let k = 0; k < PT.count; k += 2) {
     const sk = PT.stall0 + (k + 0.5) * gap, lc = PT.eqOut + 0.4 + (bOut - PT.eqOut - 0.6) / 2, dd = Math.min(2.6, bOut - PT.eqOut - 1);
-    paint(k, 0, sk, lc, 2.1, Math.min(gap * 1.7, 14), 3.2, dd); put(BOX, sk + Math.min(gap * 0.85, 7) + 1.1, lc, 1.5, 2.2, 3.0, dd, rgb(0x3a4152));
+    paint(k, 0, sk, lc, 2.1, Math.min(gap * 1.7, 14), 3.2, dd); if (rich) nom(k, sk, lc - dd / 2 - 0.02, 2.6, Math.min(gap * 1.4, 8)); put(BOX, sk + Math.min(gap * 0.85, 7) + 1.1, lc, 1.5, 2.2, 3.0, dd, rgb(0x3a4152));
   }
   if (kind === 'monster' && rich) { put(BOX, mid, e1 - 1.2, 3.5, 0.6, 7, 0.6, rgb(0xf2b134)); put(BOX, mid + 2.5, e1 - 1.2, 6.8, 5.6, 0.5, 0.5, rgb(0xf2b134)); put(BOX, mid, e1 - 1.2, 0.6, 2.4, 1.2, 2.2, rgb(0x2b2f36)); }
   if (kind === 'derby' && rich) { const lc = e1 - 1.4; put(BOX, mid, lc, 1.2, 5.5, 1.4, 2.2, rgb(0xe07b24)); put(BOX, mid - 1.6, lc, 2.3, 2, 1.2, 2.1, rgb(0xe07b24)); put(BOX, mid + 2, lc, 2.4, 0.15, 2.6, 0.15, rgb(0x30343b)); }
   if (kind === 'garage' && rich && PT.bldOut > PT.eqOut + 2) {                          // étage vitré au-dessus des garages
     const l0 = PT.eqIn, l1 = Math.max(PT.eqOut, PT.bldOut - 0.6);
     put(BOX, mid, (l0 + l1) / 2 + 0.6, 6.3, b - a - 6, 3.6, l1 - l0 - 1.2, (cx, cy, cz, nx, ny) => (ny > 0.5 ? rgb(0x2b3245) : Math.abs(ny) < 0.5 ? rgb(0x4d7fa8) : rgb(0x8d95a5)));
+    /* montants, allège et garde-corps : la façade vitrée se lit comme un étage (avant : une longue bande bleue) */
+    const fv = l0 + 1.2, vl = b - a - 6; for (const [y, h, d] of [[4.85, 0.7, 0.1], [7.95, 0.3, 0.12], [6.9, 0.08, 0.1]]) put(BOX, mid, fv - 0.03, y, vl, h, d, h > 0.5 ? rgb(0xd9dde4) : rgb(0xc3c9d2));
+    for (let s = mid - vl / 2; s <= mid + vl / 2 + 0.1; s += full ? 3 : 6) put(BOX, s, fv - 0.04, 6.4, 0.14, 3.2, 0.14, rgb(0xc3c9d2));
     put(BOX, mid, (l0 + l1) / 2, 8.25, b - a - 4, 0.3, l1 - l0, rgb(0x2b3245));
     if (typeof Tribunes !== 'undefined') Tribunes.club(B, put, P, a, b, l0, l1, LV);          // audit 8 (lot F3) : club et terrasse sur le toit, selon le lieu
   }
