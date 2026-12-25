@@ -29,12 +29,16 @@ const WheelRig = (() => {
     return any ? { wi, W } : null;
   }
   function drop(car) { if (car.wRig) { car.pivot.remove(car.wRig.mesh); car.wRig.mesh.skeleton.dispose(); car.wRig = null; } car.bodyMesh.visible = true; }          // audit 4 : le squelette garde une texture d'os sur la carte graphique ; sans dispose(), 14 à 16 textures de plus à chaque course
+  /* chaque sommet suit l'os de sa roue (0 : la caisse) */
+  function skin(g, wi) {
+    const nv = wi.length, si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4);
+    for (let i = 0; i < nv; i++) { si[i * 4] = wi[i]; sw[i * 4] = 1; }
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+  }
   function setup(car) {
     drop(car); car._wrGeo = car.geo;
     const t = tag(car); if (!t) return;
-    const g = car.geo, nv = t.wi.length, si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4);
-    for (let i = 0; i < nv; i++) { si[i * 4] = t.wi[i]; sw[i * 4] = 1; }
-    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+    const g = car.geo; skin(g, t.wi);
     const root = new THREE.Bone(), bones = [root], inv = [new THREE.Matrix4()];
     const zf = Math.max(...t.W.map((q) => q.cz));
     for (const q of t.W) {
@@ -78,7 +82,7 @@ const WheelRig = (() => {
       if (b.position.x !== x || b.position.y !== y || b.position.z !== z) { b.position.set(x, y, z); R.mesh.skeleton.boneInverses[k + 1].makeTranslation(-x, -y, -z); }
     }
   }
-  return { step, drop, setup, place };
+  return { step, drop, setup, place, tag, skin, NEAR };
 })();
 
 {
