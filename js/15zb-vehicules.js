@@ -189,7 +189,7 @@ const Cockpit = (() => {
   const GRIP = new THREE.CylinderGeometry(0.021, 0.024, 0.125, 10), BTN = new THREE.CylinderGeometry(0.0075, 0.0075, 0.006, 10), ROT = new THREE.CylinderGeometry(0.011, 0.011, 0.012, 12), HUB = new THREE.CylinderGeometry(0.036, 0.036, 0.05, 14);
   const BCOL = [0xff3b3b, 0x3a7bff, 0x2fd36b, 0xffd23f, 0xf2f4f7, 0xff8a1f, 0xb05cff, 0x2fd3c8];
   const SC = 1.5;          // l'écran est dessiné en 256 × 96 points, dans une toile 1,5 fois plus fine
-  let style = '', leds = [], btns = [], rots = [], shift = null, ledK = '';
+  let mdl0 = 0, style = '', leds = [], btns = [], rots = [], shift = null, ledK = '';
   function screen() {
     if (!cv) { cv = document.createElement('canvas'); cv.width = 256 * SC; cv.height = 96 * SC; cx = cv.getContext('2d'); tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; }
     return new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
@@ -343,10 +343,10 @@ const Cockpit = (() => {
   }
   const VENT = new THREE.TorusGeometry(0.036, 0.006, 6, 20), RED = mt(0xc8242c), YEL = mt(0xd8a21c);
   function build(c) {
-    clear(); car = c; kind = c.kind; if (NONE[kind]) return;
+    clear(); car = c; kind = c.kind; mdl0 = c.mdl | 0; if (NONE[kind]) return;
     const E = eye(c), closed = CLOSED[kind], hw = (c.hw || 1) * 0.8, acc = new THREE.MeshLambertMaterial({ color: c.accent != null ? c.accent : 0xffd23f });
     root = new THREE.Group(); holder.add(root); root.userData.acc = acc;
-    style = styleOf(kind); leds = []; btns = []; rots = []; shift = null; ledK = '';
+    style = (kind === 'f1' && (Modeles.get(kind, c.mdl) || {}).volant) || styleOf(kind); leds = []; btns = []; rots = []; shift = null; ledK = '';
     const yoke = style === 'f1' || style === 'formula' || style === 'proto';
     // volant : incliné vers le pilote, il tourne avec la direction
     const rr = style === 'stock' ? (closed ? 0.19 : 0.14) : style === 'kart' ? 0.13 : closed ? 0.165 : 0.125, tilt = new THREE.Group(); root.add(tilt);
@@ -418,7 +418,7 @@ const Cockpit = (() => {
   function set(G, p) {
     const cam = G.camera;
     if (p) {
-      if (car !== p || kind !== p.kind) build(p);
+      if (car !== p || kind !== p.kind || kind === 'f1' && (p.mdl | 0) !== mdl0) build(p);
       if (!on) { on = true; near0 = cam.near; cam.near = p.kind === 'kart' ? 0.6 : 0.2; cam.updateProjectionMatrix(); document.body.classList.add('cockpit'); }          // kart : son propre volant et les bras du pilote, dans la carrosserie, restent derrière le plan proche (sinon deux volants)
       p.group.visible = !p.gone;
       if (p.decals) p.decals.visible = false; if (p.glassMesh) p.glassMesh.visible = false;
