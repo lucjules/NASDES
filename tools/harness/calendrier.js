@@ -50,7 +50,7 @@ const ok = (c, m) => { console.log((c ? 'ok    ' : 'ÉCHEC ') + m); if (!c) bad+
   const B2 = await page.evaluate(() => {
     const pb = []; let seen = 0; for (const k of CATEGORIES) if (!k.fun && k.disc) for (let sd = 1; sd <= 10; sd++) {
       const c = Career.start(1, sd * 977, { cat: k.id, skill: 50, seasonLen: 1, raceLen: 1 }), neuf = (x) => CatCareer.venues(x).some((v) => NEW_ROUNDS.has(k.disc + ':' + v.track)); if (neuf(c)) seen++;
-      delete c.calC; c.round = 2; const old = JSON.stringify(CatCareer.venues(c)), d = Save.sanitize({ career: JSON.parse(JSON.stringify(c)) }).career;
+      delete c.calC; delete c.calG; c.round = 2; const old = JSON.stringify(CatCareer.venues(c)), d = Save.sanitize({ career: JSON.parse(JSON.stringify(c)) }).career;
       if (neuf(c) || JSON.stringify(CatCareer.venues(d)) !== old || d.calC !== 2) pb.push(k.id + ' ' + sd);
     } return { pb, seen }; });
   ok(!B2.pb.length && B2.seen > 20, 'B. circuits ajoutés : dans ' + B2.seen + ' carrières neuves, jamais dans une saison commencée ' + B2.pb.slice(0, 4).join(', '));

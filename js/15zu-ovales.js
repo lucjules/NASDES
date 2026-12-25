@@ -98,13 +98,14 @@ for (const k in FIT_Z) if (BRAKE_POS[k]) BRAKE_POS[k][2] *= FIT_Z[k];
     for (const w of wl) w.z *= k;
   }
   const bb = buildBody;
-  buildBody = function (kind) {
-    const k = FIT_Z[kind || 'stock'], n0 = WHEEL_LOG.length, g = bb.apply(this, arguments);
+  const fz = (kind, mdl) => (Modeles.isEra(kind, mdl) ? 0 : FIT_Z[kind || 'stock']);          // une voiture d'époque est déjà dessinée à sa taille (05xa-epoques-fermees.js)
+  buildBody = function (kind, b, a, lv) {
+    const k = fz(kind, lv && lv.mdl), n0 = WHEEL_LOG.length, g = bb.apply(this, arguments);
     if (k && g && g.attributes && g.attributes.position) { fit(g, k, WHEEL_LOG.slice(n0)); if (HEAD_LOG) HEAD_LOG = [HEAD_LOG[0], HEAD_LOG[1], HEAD_LOG[2] * k]; if (WIPE_LOG) WIPE_LOG = WIPE_LOG.map((w) => w.map((p) => (p.length ? [p[0], p[1], p[2] * k] : p))); if (CABIN_LOG) for (const q of ['cf', 'rf', 'z1']) CABIN_LOG[q] *= k; }
     return g;
   };
   const bd = buildBodyDecals;
-  buildBodyDecals = function (kind) { const g = bd.apply(this, arguments), k = FIT_Z[kind || 'stock']; if (k && g) g.scale(1, 1, k); return g; };
+  buildBodyDecals = function (kind, num, mdl) { const g = bd.apply(this, arguments), k = fz(kind, mdl); if (k && g) g.scale(1, 1, k); return g; };
   const lg = LOGOS.geometry;
   LOGOS.geometry = function (brand, kind) { const g = lg.apply(this, arguments), k = FIT_Z[kind || 'stock']; if (k && g) g.scale(1, 1, k); return g; };
 })();

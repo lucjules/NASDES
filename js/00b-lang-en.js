@@ -2261,6 +2261,9 @@ Object.assign(I18N.en, {
   'Sur une crête · S rapides qui montent, épingle au sommet, longue descente': 'Along a ridge · fast esses climbing, a hairpin at the top, a long descent'
 });
 
+/* grands tracés du Grand Prix (05sa-grands-traces.js) */
+Object.assign(I18N.en, { 'Vallon (grand tracé)': 'Vallon (long)', 'Ville de nuit (grand tracé)': 'City at night (long)', 'Quartier des Halles (grand tracé)': 'Market Quarter (long)', 'Docks du Levant (grand tracé)': 'Levant Docks (long)', 'Port-Azur (grand tracé)': 'Port-Azur (long)',
+  'Mirage (grand tracé)': 'Mirage (long)', 'Viaduc des Gorges (grand tracé)': 'Gorge Viaduct (long)', 'Col des Aiguilles (grand tracé)': 'Needles Pass (long)' });
 /* refonte, lot 5 : six circuits (05s-circuits8.js) */
 Object.assign(I18N.en, {
   'Triangle des Moulins': 'Windmill Triangle', 'Triangle 400': 'Triangle 400', 'Grand triangle · trois virages, trois dévers, une ligne droite de 1 km': 'Big triangle · three corners, three bankings, a 1 km straight',

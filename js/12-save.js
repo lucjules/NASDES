@@ -25,7 +25,7 @@ const Save = (() => {
   const careerDefaults = () => { const o = careerBase(); o.cars = { std: { up: o.up, br: o.br } }; if (typeof CareerLife !== 'undefined') Object.assign(o, CareerLife.defaults()); if (typeof Career4 !== 'undefined') Object.assign(o, Career4.defaults()); return o; };
   const careerBase = () => Object.assign(garage(), typeof Career2 !== 'undefined' ? Career2.defaults() : {}, {
     id: '', cat: 'stock', created: 0, played: 0, hall: [], skill: 50, seasonLen: 1, raceLen: 1, ez: 0, rules: sanRules(null), aids: { assist: -1, autogas: -1, hint: -1 }, aidsV: 1, car: 'std', owned: ['std'], cars: {}, debt: 0,
-    started: false, level: 1, phys: 0, seed: 1, ecoV: 2, prio: 0, boss: null, season: 1, div: 0, sid: 1, round: 0, rival: 1,
+    started: false, level: 1, phys: 0, seed: 1, ecoV: 3, prio: 0, boss: null, season: 1, div: 0, sid: 1, round: 0, rival: 1,
     table: {}, hist: [], contract: null, coach: { adj: 0, form: [] }, last: null, summary: null,
     drivers: {}, tr: TEAMS.map((t) => t.base), team: 1, contractLeft: 0, salary: 0, sat: 60, rep: 10, offers: [], news: [], legends: [], story: { seen: {}, log: [], pending: [] }, records: {}, totals: { races: 0, wins: 0, podiums: 0, dnf: 0, titles: 0, laps: 0 }, rd: { pts: 0, aero: 0, engine: 0, chassis: 0, rel: 0, focus: 'engine', budget: 1, proj: [], fac: 0, reg: null }, staff: { eng: 0, tech: 0 } });
   const metaDefaults = () => ({ mdl: {}, kit: {}, cs: {}, ach: {}, medals: {}, cnt: { races: 0, wins: 0, podiums: 0, laps: 0, passes: 0, rival: 0, vmax: 0 }, paint: { c: 0, a: 0, num: 24, pat: 1, bc: -1, ac: -1, font: 0, ncol: 0, rim: 0, wing: 0, logo: -1, z3: -1, rimSt: 0, tyre: 0, neon: -1, lamp: 0, lampC: 0xffffff, hc1: -1, hc2: -1, hpat: 0, suit: -1, glv: -1, gst: 0, npos: 0, nout: 0, nsh: 0, snd: 0, stk: [] }, livs: { cat: {}, slots: [] }, klass: 0, tuto: 0, circ: [], teams: {},
@@ -113,7 +113,7 @@ const Save = (() => {
     }
     sanMetaCareer(c, o); Career2.sanitize(c, o); o.hall = Career2.sanHall(c.hall);
     /* OVALIA 2 : règles et niveau propres à la carrière, voitures (améliorations par voiture), dette */
-    o.skill = int(c.skill, 0, 100, 50); o.seasonLen = int(c.seasonLen, 0, 2, 1); o.raceLen = int(c.raceLen, 0, 2, 1); o.ez = int(c.ez, 0, 1, 0); o.calC = c.calC ? int(c.calC, 1, 1000, 1) : o.round > 0 || c.wk ? o.season + 1 : o.season; o.calS = c.calS ? int(c.calS, 1, 1000, 1) : o.round > 0 || c.wk ? o.season + 1 : o.season; o.calV = c.calV ? int(c.calV, 1, 1000, 1) : o.round > 0 || c.wk ? o.season + 1 : o.season;          // calendrier varié : dès la saison suivante si celle-ci est commencée
+    o.skill = int(c.skill, 0, 100, 50); o.seasonLen = int(c.seasonLen, 0, 2, 1); o.raceLen = int(c.raceLen, 0, 2, 1); o.ez = int(c.ez, 0, 1, 0); o.calC = c.calC ? int(c.calC, 1, 1000, 1) : o.round > 0 || c.wk ? o.season + 1 : o.season; o.calS = c.calS ? int(c.calS, 1, 1000, 1) : o.round > 0 || c.wk ? o.season + 1 : o.season; o.calG = c.calG ? int(c.calG, 1, 1000, 1) : o.round > 0 || c.wk ? o.season + 1 : o.season; o.calV = c.calV ? int(c.calV, 1, 1000, 1) : o.round > 0 || c.wk ? o.season + 1 : o.season;          // calendrier varié : dès la saison suivante si celle-ci est commencée
     if (typeof c.era === 'string' && Epoques.has(Epoques.catOf(c.era))) o.era = c.era;          // époque de départ ; absente : celle par défaut
     o.rules = sanRules(c.rules); o.debt = int(c.debt, 0, 1e9, 0);
     if (c.aids && typeof c.aids === 'object') for (const k of QA) o.aids[k] = int(c.aids[k], -1, OPT_MAX[k], -1);
@@ -133,7 +133,7 @@ const Save = (() => {
     o.wk = typeof Weekend !== 'undefined' ? Weekend.san(c.wk) : null;          // refonte R4 : le week-end en cours (séances faites, grille, pénalités, parc fermé)
     o.rc = typeof Recit !== 'undefined' && c.rc ? Recit.san(c.rc, o.id) : null;          // refonte R6 : le récit de la carrière (scènes de l'histoire, relations, choix)
     o.jr = typeof Journal !== 'undefined' ? Journal.san(c.jr) : [];          // le journal : les faits de chaque course (15zzzf-journal.js)
-    o.prio = int(c.prio, 0, Argent.PRIO.length - 1, 0); if (c.ecoV !== Argent.V) Argent.migrate(o);          // finitions, lot 4 : priorité de développement ; carrières d'avant la nouvelle échelle de l'argent (13n-argent.js)
+    o.prio = int(c.prio, 0, Argent.PRIO.length - 1, 0); if (c.ecoV !== Argent.V) Argent.migrate(o, c.ecoV);          // finitions, lot 4 : priorité de développement ; carrières d'avant la nouvelle échelle de l'argent (13n-argent.js)
     o.rr = Array.isArray(c.rr) ? c.rr.slice(0, 60).map((x) => [int(Array.isArray(x) ? x[0] : 0, 0, 99, 0), int(Array.isArray(x) ? x[1] : 0, 0, 9999, 0)]) : [];          // refonte R7 : résultat (place, points) de chaque manche de la saison
     return o;
   }

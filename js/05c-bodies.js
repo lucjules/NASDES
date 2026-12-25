@@ -43,7 +43,7 @@ const SLIDE_DISC = new Set(['drift', 'dirt', 'rx', 'sprint', 'midget', 'derby', 
 const SLIDE_DEG = { drift: 46, sprint: 26, midget: 28, dirt: 20, rx: 26, derby: 20, mower: 16, monster: 14 };
 /* applique la discipline aux caractéristiques d'une voiture (après le calcul de base) */
 function applyDiscipline(car, d) {
-  const k = (d || DISCIPLINES[0]).k, P = car.P, dirt = Track.def && Track.def.surface === 'dirt';
+  const D0 = d || DISCIPLINES[0], k = D0.kf && !Phys.real && typeof KartFun !== 'undefined' && KartFun.active() ? D0.kf : D0.k, P = car.P, dirt = Track.def && Track.def.surface === 'dirt';
   P.aero = d && d.era ? d.aero : AERO_OF[(d || DISCIPLINES[0]).id] || 0; P.stab = d && d.era ? d.stab : STAB_OF[(d || DISCIPLINES[0]).id] || null; P.slide = SLIDE_DISC.has((d || DISCIPLINES[0]).id);
   P.slDeg = SLIDE_DEG[(d || DISCIPLINES[0]).id] || 0; P.drift = (d || DISCIPLINES[0]).scoring === 'drift';
   P.vMax *= k.vMax; P.accel *= k.accel; P.grip *= k.grip * (dirt && k.dirt ? k.dirt : 1); P.brake *= k.brake; P.wear *= k.wear; P.draftK = (P.draftK || 1) * k.draft;
@@ -79,7 +79,7 @@ const DECAL_AT = {
 };
 function buildBodyDecals(kind, num, mdl) {
   kind = kind || 'stock';
-  const A = kind === 'f1' && mdl > 0 ? Modeles.get(kind, mdl).decal : DECAL_AT[kind];          // Grand Prix : une place par époque (05u-epoques.js)
+  const A = (Modeles.isEra(kind, mdl) && Modeles.get(kind, mdl).decal) || DECAL_AT[kind];          // voitures d'époque : leur place à elles (05u-epoques.js, 05xa-epoques-fermees.js)
   if (A) {
     const S = A.side, U = A.top, F = A.fin, Q = [[[S.x, S.y, S.z], [0, 0, -1], [0, 1, 0], S.s], [[-S.x, S.y, S.z], [0, 0, 1], [0, 1, 0], S.s],
       A.plate || (U.front ? [[0, U.y, U.z], [1, 0, 0], [0, 0, -1], U.s] : [[0, U.y, U.z], [0, 0, -1], [-1, 0, 0], U.s])];
@@ -149,7 +149,7 @@ function fitDecals(dg, body, wheels, G) {
 }
 /* reconstruit la carrosserie d'une voiture (changement de discipline ou de peinture) */
 function rebuildCar(car, kind, lv) {
-  car.mdl = lv && lv.mdl != null ? Modeles.fit(kind, lv.mdl) : Modeles.forCar(kind, car, Game);          // modèle de la catégorie (05s-modeles.js)
+  car.mdl = lv && lv.mdl != null ? Modeles.any(kind, lv.mdl) : Modeles.forCar(kind, car, Game);          // modèle de la catégorie (05s-modeles.js)
   CarFinish.begin(kind, car.comp); let g; try { g = buildBody(kind, car.color, car.accent, car.mdl || car.fk ? Object.assign({}, lv, car.mdl ? { mdl: car.mdl } : { fk: car.fk }) : lv); } finally { CarFinish.end(); }          // R12 : matières des sommets, bande des pneus
   CarFinish.prep(g); car._bandComp = car.comp; car.bodyMesh.geometry.dispose(); car.geo = g; car.bodyMesh.geometry = g;
   car.restPos = g.attributes.position.array.slice(); car.baseCol = g.attributes.color.array.slice(); car.dentAmt = new Float32Array(g.attributes.position.count);

@@ -16,7 +16,7 @@ const Defi = (() => {
   const C = GhostShare.codec, VER = 1, STEP = [4, 2, 4, 4, 4, 4], Q = [2, 2, 2, 10, 5, 10], ESC = 15, KEY = 'ovalia.defi.v1';
   const zz = (v) => (v < 0 ? -2 * v - 1 : 2 * v), unzz = (u) => (u % 2 ? -(u + 1) / 2 : u / 2), own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   /* un défi ne vaut que sur un circuit du jeu, dans une catégorie qui y court : un circuit dessiné n'existe pas chez l'ami */
-  const can = (cat, track) => own(CAT, cat) && own(TRACKS, track) && !TRACKS[track].user && catFree(CAT[cat]) && DISC[CAT[cat].disc].tracks.includes(track);
+  const can = (cat, track) => own(CAT, cat) && own(TRACKS, track) && !TRACKS[track].user && catFree(CAT[cat]) && trackOk(DISC[CAT[cat].disc], track);
 
   /* ---------- écriture bit à bit ---------- */
   function writer(a) {
