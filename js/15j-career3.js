@@ -113,7 +113,7 @@ Object.assign(Game, {
     if (cur === 'table') {
       const dv = Career.divOf(cr.cat, cr.div);
       return cols('<div class="hcard"><h3>' + T('PILOTES') + '</h3><div class="hubstand">' + this.standRows(Career.standings(cr), cr, dv) + (dv.flat ? '' : '<div class="note">' + T('▲ Montée : {a} · ▼ Descente : {b}', { a: dv.promote ? T('{n} premiers', { n: dv.promote }) : T('aucune (division reine)'), b: dv.relegate ? T('{n} derniers', { n: dv.relegate }) : T('aucune') }) + '</div>') + '</div></div>',
-        '<div class="hcard"><h3>' + T('CONSTRUCTEURS') + '</h3><div class="hubstand">' + (cr.owner ? '<div class="note">' + T('Ton écurie privée ne court pas pour le titre des constructeurs.') + '</div>' : this.teamRows(Meta.teamStandings(cr), Meta.ptOf(cr), 0, cr) + '<div class="note">' + T('Deux pilotes par écurie : leurs points s\'additionnent. Le titre des constructeurs fait progresser l\'écurie pendant l\'intersaison.') + '</div>') + '</div></div>');
+        '<div class="hcard"><h3>' + T(Meta.ctr(cr, 'CONSTRUCTEURS')) + '</h3><div class="hubstand">' + (cr.owner ? '<div class="note">' + T(Meta.ctr(cr, 'Ton écurie privée ne court pas pour le titre des constructeurs.')) + '</div>' : this.teamRows(Meta.teamStandings(cr), Meta.ptOf(cr), 0, cr) + '<div class="note">' + T(Meta.ctr(cr, 'Deux pilotes par écurie : leurs points s\'additionnent. Le titre des constructeurs fait progresser l\'écurie pendant l\'intersaison.')) + '</div>') + '</div></div>');
     }
     return null;
   },

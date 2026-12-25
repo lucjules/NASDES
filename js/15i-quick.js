@@ -280,7 +280,7 @@ Object.assign(Game, {
     const sky = QUICK_SKIES.find((s) => s[0] === d.sky) || QUICK_SKIES[0];
     const L = this.qDefis() + '<div class="qdaily"><div class="qh">' + T('Le défi d\'aujourd\'hui') + '</div><p>' + T('Une course imposée, la même pour tout le monde aujourd\'hui. Elle change chaque jour.') + '</p>' +
       '<div class="qtags"><span>' + escH(T(D.name)) + '</span><span>' + escH(T(TRACKS[d.track].name)) + '</span><span>' + T('{n} tours', { n: d.laps }) + '</span><span>' + T(W.opts[d.weather]) + '</span><span>' + T(sky[1]) + '</span><span>' + T('départ {r}', { r: ord(d.grid) }) + '</span></div>' +
-      '<div class="qh" style="margin-top:14px">' + T('Objectif') + '</div><p>' + T(Modes.dailyGoal(d)) + '</p>' +
+      '<div class="qh" style="margin-top:14px">' + T('Objectif') + '</div><p>' + Modes.dailyGoal(d) + '</p>' +
       '<div class="qmedals">' + [1, 2, 3].map((q) => '<span class="qmed' + (best >= q ? ' got m' + q : '') + '"><i></i>' + T(['', 'Bronze', 'Argent', 'Or'][q]) + '</span>').join('') + '</div></div>' +
       '<div class="qold"><div><b>' + T('Défis, scénarios, école et coupes') + '</b><span>' + T('Pour s\'entraîner et gagner des médailles.') + '</span></div><div class="chip" data-q="modes" role="button">' + T('Ouvrir ▸') + '</div></div>';
     const R = '<div class="qprev">' + trackSvg(d.track, 'trk big') + '</div><div class="qpname">' + escH(T(TRACKS[d.track].name)) + '</div><div class="qpsub">' + escH(T(D.name)) + '</div>' +
