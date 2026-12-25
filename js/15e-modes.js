@@ -22,14 +22,23 @@ const LESSONS = MODES2.filter((m) => m.cat === 'ecole').map((m) => m.id);
 
 const Modes = (() => {
   const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+  /* un défi tiré au sort doit pouvoir se gagner, et exister dans ce sport (docs/CONCEPTION.md, lot 4) : avant, « 10 places gagnées » en partant 6e, un
+     rallycross à 22 voitures, de la pluie annoncée sur un ovale. L'objectif suit le nombre de voitures, le départ laisse la place de le tenir */
+  function fair(d) {
+    const n = Math.min(CFG.race.cars, DISC[d.disc].field || CFG.race.cars), k = (n - 1) / (CFG.race.cars - 1);
+    if (dryOnly(d.disc, d.track)) d.weather = 0;
+    if (n < 10 && d.kind !== 'rank') d.kind = 'rank';          // petite grille (rallycross) : la place seulement
+    d.need = d.kind === 'rank' ? [Math.min(d.need && n > 11 ? d.need[0] : 8, Math.floor(n * 0.6)), n < 10 ? 2 : 3, 1] : (d.kind === 'gain' && d.need ? d.need : M3_NEED[d.kind]).map((x) => Math.max(1, Math.round(x * k)));
+    d.grid = clamp(d.grid, d.kind === 'gain' ? Math.min(n, d.need[2] + 3) : d.kind === 'passes' ? Math.ceil(n * 0.6) : 2, n);
+    return d;
+  }
   /* défi du jour : tout est tiré d'une graine = la date */
   function daily(date) {
-    const rng = mulberry32((date || today()) * 2654435761 >>> 0), D = DISCIPLINES[Math.floor(rng() * DISCIPLINES.length)], track = (D.base || D.tracks)[Math.floor(rng() * (D.base || D.tracks).length)];
+    const rng = mulberry32((date || today()) * 2654435761 >>> 0), L = DISCIPLINES.filter((d) => Sport.of(d.id).chrono), D = L[Math.floor(rng() * L.length)], track = (D.base || D.tracks)[Math.floor(rng() * (D.base || D.tracks).length)];
     const kinds = ['rank', 'gain', 'passes'], kind = kinds[Math.floor(rng() * kinds.length)], grid = 6 + Math.floor(rng() * 12), weather = rng() < 0.25 ? 2 : rng() < 0.5 ? 1 : 0, laps = 4 + Math.floor(rng() * 4);
-    return { date: date || today(), disc: D.id, track, kind, grid, weather, laps, sky: ['day', 'dusk', 'night', 'grey'][Math.floor(rng() * 4)] };
+    return fair({ date: date || today(), disc: D.id, track, kind, grid, weather, laps, sky: ['day', 'dusk', 'night', 'grey'][Math.floor(rng() * 4)] });
   }
-  const dailyGoal = (d) => ({ rank: 'Or : victoire · Argent : podium · Bronze : top 8.', gain: 'Or : 10 places gagnées · Argent : 6 · Bronze : 3.', passes: 'Or : 15 dépassements · Argent : 10 · Bronze : 5.' }[d.kind]);
-  const dailyMedal = (d, r) => (r.out ? 0 : d.kind === 'rank' ? (r.rank === 1 ? 3 : r.rank <= 3 ? 2 : r.rank <= 8 ? 1 : 0) : d.kind === 'gain' ? (r.gain >= 10 ? 3 : r.gain >= 6 ? 2 : r.gain >= 3 ? 1 : 0) : (r.passes >= 15 ? 3 : r.passes >= 10 ? 2 : r.passes >= 5 ? 1 : 0));
+  const dailyGoal = (d) => m3Goal(d.kind, d.need), dailyMedal = (d, r) => m3Medal(d.kind, d.need, r);
   /* coupes : 5 manches sur les circuits de la discipline, points comme en carrière */
   const CUP_N = 5;
   function cupState(meta, disc) { meta.cups = meta.cups || {}; return meta.cups[disc] || (meta.cups[disc] = { r: 0, pts: {}, best: 0 }); }
@@ -92,7 +101,7 @@ const Modes = (() => {
   }
   /* licences : toutes les leçons en bronze, argent, or */
   function licence(meta) { let lo = 3; for (const id of LESSONS) { let best = 0; for (const k in meta.medals) if (k.indexOf(id + ':') === 0) best = Math.max(best, meta.medals[k]); lo = Math.min(lo, best); } return lo; }
-  return { MODES2, daily, dailyGoal, today, setup, placeAt, marker, hideMarker, update, end, medal, licence, cupState, cupTrack, CUP_N };
+  return { MODES2, daily, dailyGoal, today, setup, placeAt, marker, hideMarker, update, end, medal, licence, cupState, cupTrack, CUP_N, fair };
 })();
 
 /* ---------- branchements : démarrage et résultat des épreuves ---------- */
@@ -153,7 +162,7 @@ const specialName = (id) => { const a = SPECIAL.find((q) => q.id === id) || MODE
     } else if (cat === 'jour') {
       const d = Modes.daily(), D = m.daily && m.daily.d === d.date ? m.daily : { best: 0, n: 0 };
       L.innerHTML = tabs + '<div class="pcard"><h3>' + T('DÉFI DU JOUR') + '</h3><div class="big">' + T(TRACKS[d.track].name) + ' · ' + T(DISC[d.disc].name) + '</div><div class="row2"><span>' + T('Départ') + '</span><em>P' + d.grid + '</em></div><div class="row2"><span>' + T('Tours') + '</span><em>' + d.laps + '</em></div><div class="row2"><span>' + T('Météo') + '</span><em>' + T(['Sec', 'Variable', 'Pluie'][d.weather]) + '</em></div><div class="note">' + T('Le même défi pour tout le monde aujourd\'hui ; un nouveau demain.') + '</div></div>';
-      R.innerHTML = '<div class="pcard"><h3>' + T('OBJECTIF') + '</h3><div class="note">' + T(Modes.dailyGoal(d)) + '</div><div style="margin:8px 0">' + medalRow(D.best) + '</div><div class="note">' + T('Essais aujourd\'hui : {n}', { n: D.n || 0 }) + '</div><div class="btn" data-pn="daily" role="button">' + T('LANCER LE DÉFI') + '</div></div>';
+      R.innerHTML = '<div class="pcard"><h3>' + T('OBJECTIF') + '</h3><div class="note">' + Modes.dailyGoal(d) + '</div><div style="margin:8px 0">' + medalRow(D.best) + '</div><div class="note">' + T('Essais aujourd\'hui : {n}', { n: D.n || 0 }) + '</div><div class="btn" data-pn="daily" role="button">' + T('LANCER LE DÉFI') + '</div></div>';
     } else if (cat === 'coupe') {
       this.cupSel = this.cupSel || 'stock'; const S = Modes.cupState(m, this.cupSel);
       L.innerHTML = tabs + '<h3 class="sech">' + T('DISCIPLINE') + '</h3>' + DISCIPLINES.map((d) => '<div class="kcard' + (this.cupSel === d.id ? ' on' : '') + '" data-pn="cupd:' + d.id + '" role="button"><b>' + T(d.name) + '</b> <span style="float:right">' + medalRow(m.medals['cup:' + d.id] || 0) + '</span><span>' + T(d.desc) + '</span></div>').join('');

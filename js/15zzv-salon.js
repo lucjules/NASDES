@@ -14,6 +14,8 @@
 const ROOM_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', ROOM_MAX = 8, NET_HZ = 20, NET_DELAY = 0.1, LOBBY_TOPIC = 'ovalia-room-LOBBY';
 const netId = (n) => { const b = new Uint8Array(n || 10); crypto.getRandomValues(b); let s = ''; for (const x of b) s += ROOM_ABC[x & 31]; return s; };
 const netNow = () => performance.now() / 1000;
+/* durée affichée au salon : un derby n'a pas de tours, il finit quand il ne reste qu'une voiture */
+const netLaps = (c) => !c.fun && Sport.of(CAT[c.cat].disc).laps, netDur = (c) => (c.fun ? T('environ 3 min') : netLaps(c) ? durLabel(c.laps) : T('3 min au plus'));
 const netName = () => (Online.me && Online.me.name) || (Online.guest && Online.guest.name) || T('Pilote');          // pilote en ligne, sinon pseudo d'invité (15zzw-comptes.js)
 const roomCodeOk = (c) => /^[A-HJ-NP-Z2-9]{6}$/.test(c);
 const roomCodeIn = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
@@ -636,7 +638,7 @@ Object.assign(Game, {
       L += this.qSection(T('Catégorie'), '<div class="qcats">' + this.qCats({ cat: c.cat }).replace(/data-q="cat:/g, 'data-q="olcat:') + '</div>');
       if (Epoques.has(c.cat)) L += this.qSection(T('Époque'), Epoques.cards(c.cat, c.era, 'olera') + Epoques.card(c.cat, c.era));          // l'hôte choisit, tout le monde roule avec la même
       L += this.qSection(T('Circuit'), '<div class="qtracks">' + netTracks(c.cat).map((id) => '<div class="qtrk' + (c.track === id ? ' on' : '') + '" data-q="oltrk:' + id + '" role="button">' + trackSvg(id) + '<span>' + escH(T(TRACKS[id].name)) + '</span></div>').join('') + '</div>');
-      L += '<div class="qrow3">' + this.qSection(T('Durée'), this.qChips('ollaps', SETTINGS.find((s) => s.key === 'laps').opts.map((o, i) => [i, T(o)]).slice(0, 5), c.laps)) +
+      L += '<div class="qrow3">' + (netLaps(c) ? this.qSection(T('Durée'), this.qChips('ollaps', SETTINGS.find((s) => s.key === 'laps').opts.map((o, i) => [i, T(o)]).slice(0, 5), c.laps)) : '') +
         this.qSection(T('Adversaires (IA)'), this.qChips('olai', NET_AI.filter((n) => n <= mx).concat(mx > 0 && !NET_AI.includes(mx) ? [mx] : []).map((n) => [n, String(n)]), Math.min(c.ai, mx))) +
         this.qSection(T('Niveau de l\'IA') + ' <b id="olSkillV">' + c.skill + ' · ' + skillName(c.skill) + '</b>', '<input type="range" id="olSkill" class="qrange" min="0" max="100" step="1" value="' + c.skill + '" aria-label="' + T('Niveau de l\'IA') + '">') + '</div>';
       L += '<div class="qadv on"><div class="srow"><div class="sl"><b>' + T('Format') + '</b></div>' + this.qChips('olrounds', NET_ROUNDS.map(([v, n]) => [v, T(n)]), c.rounds) + '</div>' +
@@ -645,10 +647,10 @@ Object.assign(Game, {
         '<div class="srow"><div class="sl"><b>' + T('Dégâts') + '</b></div>' + this.qChips('oldmg', DM.opts.map((o, i) => [i, T(o)]), c.dmg) + '</div>' +
         '<div class="srow"><div class="sl"><b>' + T('Mode de conduite') + '</b></div>' + this.qChips('olphys', PHYS_MODES.map((m, i) => [i, T(m.name)]), c.phys) + '</div></div>';
     } else {
-      L += this.qSection(T('La course'), '<div class="qtags"><span>' + escH(netCatName(c.cat, c.fun, c.era)) + '</span><span>' + escH(T(TRACKS[c.track].name)) + '</span><span>' + escH(c.fun ? T('environ 3 min') : durLabel(c.laps)) + '</span><span>' + T('{n} IA', { n: Math.min(c.ai, mx) }) + '</span><span>' + T(W.opts[c.weather]) + '</span><span>' + T((QUICK_SKIES.find((s) => s[0] === c.sky) || QUICK_SKIES[0])[1]) + '</span><span>' + T(PHYS_MODES[c.phys].name) + '</span>' + (c.rounds > 1 ? '<span>' + T('Championnat · {n} manches', { n: c.rounds }) + '</span>' : '') + '</div>');
+      L += this.qSection(T('La course'), '<div class="qtags"><span>' + escH(netCatName(c.cat, c.fun, c.era)) + '</span><span>' + escH(T(TRACKS[c.track].name)) + '</span><span>' + escH(netDur(c)) + '</span><span>' + T('{n} IA', { n: Math.min(c.ai, mx) }) + '</span><span>' + T(W.opts[c.weather]) + '</span><span>' + T((QUICK_SKIES.find((s) => s[0] === c.sky) || QUICK_SKIES[0])[1]) + '</span><span>' + T(PHYS_MODES[c.phys].name) + '</span>' + (c.rounds > 1 ? '<span>' + T('Championnat · {n} manches', { n: c.rounds }) + '</span>' : '') + '</div>');
     }
     const trk = C && C.r < C.tracks.length ? C.tracks[C.r] : c.track, rdy = pl.filter((x) => x.h || x.r).length;
-    const R = '<div class="qprev">' + trackSvg(trk, 'trk big') + '</div><div class="qpname">' + escH(T(TRACKS[trk].name)) + '</div><div class="qpsub">' + escH(T('{k} · {n} voitures · {d}', { k: netCatName(c.cat, c.fun, c.era), n: nCars, d: c.fun ? T('environ 3 min') : durLabel(c.laps) })) + '</div>' +
+    const R = '<div class="qprev">' + trackSvg(trk, 'trk big') + '</div><div class="qpname">' + escH(T(TRACKS[trk].name)) + '</div><div class="qpsub">' + escH(T('{k} · {n} voitures · {d}', { k: netCatName(c.cat, c.fun, c.era), n: nCars, d: netDur(c) })) + '</div>' +
       '<div class="qliv">' + carArt(this) + '<span>' + T('Ta livrée · #{n}', { n: this.root.meta.paint.num }) + '</span><div class="chip" data-q="paint" role="button">' + T('Modifier') + '</div></div>' +
       (host ? '<div class="qnote">' + T('{r} sur {n} prêts. La course part pour tout le monde.', { r: rdy, n: pl.length }) + '</div><div class="btn qgo" data-q="go" role="button">' + (R0.st === 'race' ? T('COURSE EN COURS') : C && C.r > 0 && C.r < C.tracks.length ? T('MANCHE SUIVANTE') : T('LANCER LA COURSE')) + ' <small>(' + T('Entrée') + ')</small></div>'
         : '<div class="btn qgo' + (R0.ready ? ' alt' : '') + '" data-q="go" role="button">' + (R0.ready ? T('PRÊT ✓') : T('JE SUIS PRÊT')) + ' <small>(' + T('Entrée') + ')</small></div>') +

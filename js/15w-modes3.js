@@ -104,15 +104,15 @@ const Week = (() => {
     d = d || new Date(); const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day);
     const y = t.getUTCFullYear(); return y * 100 + Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7);
   }
-  const pool = () => CATEGORIES.filter((k) => !k.fun && k.disc !== 'drift' && DISC[k.disc] && DISC[k.disc].tracks.length);
+  const pool = () => CATEGORIES.filter((k) => !k.fun && DISC[k.disc] && Sport.of(k.disc).chrono && DISC[k.disc].tracks.length);
   function make(w) {
     w = w || id(); const rng = mulberry32((w * 2246822519) >>> 0), P = pool(), pk = (a) => a[Math.floor(rng() * a.length)]
     const k0 = pk(P), t0 = pk(DISC[k0.disc].base || DISC[k0.disc].tracks);
     const k1 = pk(P), t1 = pk(DISC[k1.disc].base || DISC[k1.disc].tracks);
     const c1 = { cat: k1.id, disc: k1.disc, track: t1, kind: pk(['rank', 'gain', 'passes']), grid: 6 + Math.floor(rng() * 12), weather: rng() < 0.25 ? 2 : rng() < 0.5 ? 1 : 0, sky: pk(['day', 'dusk', 'night', 'grey', 'hot']), laps: 4 + Math.floor(rng() * 4) };
-    const k2 = pk(P), t2 = pk(DISC[k2.disc].base || DISC[k2.disc].tracks), tw = pk(WEEK_TWISTS);
+    const k2 = pk(P), t2 = pk(DISC[k2.disc].base || DISC[k2.disc].tracks), tw0 = pk(WEEK_TWISTS), tw = tw0.weather && dryOnly(k2.disc, t2) ? WEEK_TWISTS[2] : tw0;          // pas d'orage sur un ovale : on n'y court pas mouillé
     const c2 = Object.assign({ cat: k2.id, disc: k2.disc, track: t2, grid: 10, weather: 0, sky: 'day', laps: 4 + Math.floor(rng() * 3) }, tw);
-    return { w, list: [{ i: 0, type: 'tt', name: 'Chrono de la semaine', cat: k0.id, disc: k0.disc, track: t0 }, Object.assign({ i: 1, type: 'race', name: 'Course de la semaine' }, c1), Object.assign({ i: 2, type: 'twist' }, c2)] };
+    return { w, list: [{ i: 0, type: 'tt', name: 'Chrono de la semaine', cat: k0.id, disc: k0.disc, track: t0 }, Modes.fair(Object.assign({ i: 1, type: 'race', name: 'Course de la semaine' }, c1)), Modes.fair(Object.assign({ i: 2, type: 'twist' }, c2))] };
   }
   function state(meta) { const w = id(); if (!meta.week || meta.week.w !== w) meta.week = { w, m: [0, 0, 0], tt: 0, n: 0, g: meta.week ? meta.week.g || 0 : 0 }; return meta.week; }
   return { id, make, state };

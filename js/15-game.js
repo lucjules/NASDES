@@ -1632,7 +1632,7 @@ const Game = {
         if (c.done) gh += '<div class="coachnote"><b>' + T('Dernière manche de la saison : le bilan arrive.') + '</b></div>';
         if (c.stagePts) gh += '<div class="coachnote">' + T('Points de manches inclus : +{p}', { p: c.stagePts }) + '</div>';
         if (c.duel) { const P = (x) => (x ? 'P' + x : T('ABD')), D = c.duel; gh += g(T('Duel avec {n}', { n: D.n }), P(D.a) + ' · ' + P(D.b), D.a && (!D.b || D.a < D.b) ? 'ok' : '') + (D.r ? g(T('Duel de la saison'), T('courses {a}-{b} · qualifs {c}-{d}', { a: D.r[0], b: D.r[1], c: D.q[0], d: D.q[1] })) : ''); }          // audit 8 (lot A3)
-        if (c.ctr) gh += g(T('Constructeurs'), ord(c.ctr));
+        if (c.ctr) gh += g(T(Meta.ctr(this.career, 'Constructeurs')), ord(c.ctr));
       }
       const rg = $('resGains'); if (rg._h !== gh) { rg._h = gh; rg.innerHTML = gh; }
     }

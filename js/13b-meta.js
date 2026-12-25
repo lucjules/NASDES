@@ -67,6 +67,23 @@ const Meta = (() => {
   const team = (ti) => (ti >= 0 ? TEAMS[ti] || TEAMS_GUEST[ti - NT] || null : null);
   const hexN = (s) => parseInt(String(s).slice(1), 16) || 0, livery = (ti) => { const t = team(ti); return t ? Ecuries.pair(t) : null; };          // [carrosserie, accent] de la livrée commune
   const teamIds = (ti, c) => { const a = []; for (let id = 0; id < NC; id++) if (teamOf(id, c) === ti && (id || ptOf(c) >= 0)) a.push(id); return a; };          // les pilotes d'une écurie (toi compris)
+  /* les constructeurs, c'est le mot du Grand Prix : partout ailleurs on classe des écuries. Pas d'usine non plus derrière un kart ou une tondeuse (docs/CONCEPTION.md, lot 4) */
+  const CTR = {
+    'Constructeurs': 'Écuries',
+    'CONSTRUCTEURS': 'ÉCURIES',
+    'Titre des constructeurs': 'Titre des écuries',
+    'Ton écurie chez les constructeurs': 'Ton écurie au classement des écuries',
+    '{r} chez les constructeurs': '{r} au classement des écuries',
+    'Le coéquipier : ses primes de course et ses points chez les constructeurs.': 'Le coéquipier : ses primes de course et ses points pour l\'écurie.',
+    'Les écuries qui finissent mieux classées chez les constructeurs que leur voiture ne le laissait prévoir progressent.': 'Les écuries qui finissent mieux classées que leur voiture ne le laissait prévoir progressent.',
+    'Tes deux pilotes restent si tu ne choisis personne. Un meilleur pilote rapporte des primes de course et des points chez les constructeurs.': 'Tes deux pilotes restent si tu ne choisis personne. Un meilleur pilote rapporte des primes de course et des points à l\'écurie.',
+    'Ton écurie privée ne court pas pour le titre des constructeurs.': 'Ton écurie privée ne court pas pour le titre des écuries.',
+    'Deux pilotes par écurie : leurs points s\'additionnent. Le titre des constructeurs fait progresser l\'écurie pendant l\'intersaison.': 'Deux pilotes par écurie : leurs points s\'additionnent. Le titre des écuries la fait progresser pendant l\'intersaison.',
+    'Ton écurie, {t}, est championne des constructeurs avec {p} points. L\'usine en profite : la voiture progresse pendant l\'intersaison.': 'Ton écurie, {t}, remporte le titre des écuries avec {p} points. L\'atelier va travailler avec plus de moyens pendant l\'intersaison.',
+    '{t} est championne des constructeurs avec {p} points. Sa voiture progresse pendant l\'intersaison.': '{t} remporte le titre des écuries avec {p} points et va progresser pendant l\'intersaison.',
+    '{team} est championne des constructeurs. Les deux voitures ont compté, et tout l\'atelier a sa photo avec la coupe.': '{team} remporte le titre des écuries. Tes deux pilotes ont compté, et tout l\'atelier a sa photo avec la coupe.'
+  };
+  const ctr = (c, s) => (c && c.cat === 'gp' ? s : CTR[s] || s);          // c : la carrière
   /* classement des constructeurs : points des deux pilotes de chaque écurie (toi compris) */
   function teamStandings(c) {
     const a = TEAMS.map((t, i) => ({ t: i, p: 0, w: 0, pod: 0, ids: [] }));
@@ -137,7 +154,7 @@ const Meta = (() => {
   /* fin de saison : vieillissement, retraites, jeunes talents, forme des écuries, satisfaction, offres. st = classement final, rank = place du joueur */
   function endSeason(c, st, rank, promoted) {
     const rng = mulberry32((c.seed ^ (c.season * 7919)) | 0), news = [], champ = st[0].id, cs = c.owner ? null : teamStandings(c), cc = cs && cs[0].p > 0 ? cs[0].t : -1;
-    if (cc >= 0 && typeof Career2 !== 'undefined' && c.inbox) Career2.mail(c, 'Paddock', 'Titre des constructeurs', cc === ptOf(c) ? 'Ton écurie, {t}, est championne des constructeurs avec {p} points. L\'usine en profite : la voiture progresse pendant l\'intersaison.' : '{t} est championne des constructeurs avec {p} points. Sa voiture progresse pendant l\'intersaison.', { t: TEAMS[cc].name, p: cs[0].p });          // audit 8 (lot A3)
+    if (cc >= 0 && typeof Career2 !== 'undefined' && c.inbox) Career2.mail(c, 'Paddock', ctr(c, 'Titre des constructeurs'), ctr(c, cc === ptOf(c) ? 'Ton écurie, {t}, est championne des constructeurs avec {p} points. L\'usine en profite : la voiture progresse pendant l\'intersaison.' : '{t} est championne des constructeurs avec {p} points. Sa voiture progresse pendant l\'intersaison.'), { t: TEAMS[cc].name, p: cs[0].p });          // audit 8 (lot A3)
     if (Patron.ace(c)) { const d = c.boss.d0, r = c.table[0]; d.wins += r.w; d.starts += Career.races(c); d.rookie = false; if (champ === 0) d.titles++; }          // le pilote engagé que tu conduis (son âge : Patron.season)
     for (let id = 1; id < NC; id++) {
       if (Patron.isYou(c, id)) continue;          // ton propre pilote, dans l'autre voiture
@@ -208,7 +225,7 @@ const Meta = (() => {
     return best >= 4 && bid && bid !== c.rival ? bid : 0;
   }
   const upgradesMaxed = (up) => ['engine', 'tires', 'body', 'crew'].every((k) => up[k] >= CFG.eco.maxLevel);
-  return { TBK, NT, LAST, ptOf, teamOf, mateOf, team, livery, teamIds, teamStandings, init, ageing, devBonus, teamBonus, paceMul, endSeason, acceptOffer, recordRace, grudgeRival, salaryFor, rookie, gen, upgradesMaxed };
+  return { ctr, TBK, NT, LAST, ptOf, teamOf, mateOf, team, livery, teamIds, teamStandings, init, ageing, devBonus, teamBonus, paceMul, endSeason, acceptOffer, recordRace, grudgeRival, salaryFor, rookie, gen, upgradesMaxed };
 })();
 
 /* ---------- histoire : séquences racontées au QG ; chaque séquence a une condition, un titre, un texte (avec paramètres) et parfois un choix ---------- */
@@ -223,7 +240,7 @@ const STORY = [
   { id: 'first_race', when: (c, x) => x.last && c.totals.races === 1, title: 'Premier week-end', text: 'Ton premier week-end de course est terminé : {r}. Les ingénieurs ont déjà de quoi travailler. Le plus dur, c\'est la régularité.', p: (c, x) => ({ r: x.last.out ? T('un abandon') : ord(x.last.rank) }) },
   { id: 'first_podium', when: (c, x) => x.last && !x.last.out && x.last.rank <= 3 && c.totals.podiums === 1, title: 'Sur le podium', text: 'Premier podium ! La foule te réclame au micro. {rival} t\'a regardé monter sur le podium sans un mot.', p: (c) => ({ rival: c.drivers[c.rival].name }) },
   { id: 'first_win', when: (c, x) => x.last && !x.last.out && x.last.rank === 1 && c.totals.wins === 1, title: 'La première victoire', text: 'Le drapeau à damier est pour toi. Ta première victoire en carrière sur {venue}. Les sponsors appellent déjà.', p: (c, x) => ({ venue: x.last.venue }) },
-  { id: 'first_dnf', when: (c, x) => x.last && x.last.out && c.totals.dnf === 1, title: 'Un mur, une leçon', text: 'Un abandon, ça arrive à tous. Les pilotes expérimentés disent qu\'on apprend plus d\'un mur que d\'un podium. Les stands sont là pour ça : n\'hésite pas à rentrer.', p: () => ({}) },
+  { id: 'first_dnf', when: (c, x) => x.last && x.last.out && c.totals.dnf === 1, title: 'Un mur, une leçon', text: 'Un abandon, ça arrive à tous. Les pilotes expérimentés disent qu\'on apprend plus d\'un mur que d\'un podium. Le plus important, c\'est la course d\'après.', p: () => ({}) },
   { id: 'rain_podium', when: (c, x) => x.last && !x.last.out && x.last.rank <= 3 && x.last.wet > 0.4, title: 'Maître de la pluie', text: 'Sur piste détrempée, tu as gardé la tête froide. Les commentateurs parlent déjà de ton « toucher de pluie ».', p: () => ({}) },
   { id: 'night_race', when: (c, x) => x.last && x.last.sky === 'night', title: 'Sous les projecteurs', text: 'Course de nuit : les phares percent l\'obscurité, les tribunes brillent. Une atmosphère que peu de pilotes oublient.', p: () => ({}) },
   { id: 'grudge', when: (c, x) => x.grudge > 0, title: 'Rancune', text: '{who} ne t\'a pas pardonné ce contact. Il va maintenant te chercher sur la piste : tu as un nouveau rival.', p: (c, x) => ({ who: c.drivers[x.grudge].name }) },
@@ -233,7 +250,7 @@ const STORY = [
   { id: 'title', when: (c, x) => x.summary && x.summary.rank === 1 && !Patron.on(c), title: 'Champion !', text: 'Le titre est à toi. Les journaux parlent de {name} pendant des jours. Les écuries se bousculent à ta porte.', p: () => ({ name: T('Toi') }) },
   { id: 'title_boss', when: (c, x) => x.summary && x.summary.rank === 1 && Patron.on(c), title: 'Champion !', text: 'Champion, au volant de ta propre voiture. Les journaux parlent de {name} pendant des jours, et {team} reçoit des candidatures de mécanos de tout le pays.', p: (c) => ({ name: T('Toi'), team: c.boss.name }) },
   { id: 'offers', when: (c, x) => x.summary && c.offers.length > 0 && !Patron.on(c), title: 'Les écuries s\'intéressent à toi', text: 'Après cette saison, {n} écuries te proposent un contrat. Prends le temps de choisir : le salaire compte, mais la voiture aussi.', p: (c) => ({ n: c.offers.length }) },
-  { id: 'rookie', when: (c, x) => x.summary && c.news.some((n) => n.k === 'retire'), title: 'Passage de témoin', text: '{old} (titre{s} : {titles}) range son casque après {age} ans. {nu}, un jeune talent, prend sa place sur la grille. Il a tout à prouver.', p: (c) => { const n = c.news.find((q) => q.k === 'retire').p; return { old: n.old, titles: n.titles, age: n.age, nu: n.nu, s: n.titles > 1 ? 's' : '' }; } },
+  { id: 'rookie', when: (c, x) => x.summary && c.news.some((n) => n.k === 'retire'), title: 'Passage de témoin', text: '{old} (titre{s} : {titles}) range son casque à {age} ans. {nu}, un jeune talent, prend sa place sur la grille. Il a tout à prouver.', p: (c) => { const n = c.news.find((q) => q.k === 'retire').p; return { old: n.old, titles: n.titles, age: n.age, nu: n.nu, s: n.titles > 1 ? 's' : '' }; } },
   { id: 'five_seasons', when: (c, x) => x.summary && c.season >= 6, title: 'Cinq saisons', text: 'Cinq saisons de course. Tu es devenu une figure du paddock : les jeunes viennent te demander des conseils.', p: () => ({}) }
 ];
 const C_ = CFG.career;     // alias court utilisé par les textes ci-dessus

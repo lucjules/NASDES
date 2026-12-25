@@ -120,7 +120,7 @@ const Rules = {
   fieldSize(G, tid) {
     const sp = G.special, len = G.cars.length;
     let n = sp && sp.id === 'duo' && sp.n ? Math.min(sp.n, len) : sp && sp.id !== 'endu' ? Math.min(22, len) : Math.min(len, (G.mode === 'quick' && !sp && Save.quick.last.field) || FIELD[tid] || 22);
-    const D = G.curDisc; if (D && D.field && (!sp || sp.id === 'cup')) n = Math.min(n, D.field);
+    const D = G.curDisc; if (D && D.field && (!sp || sp.id !== 'duo')) n = Math.min(n, D.field);
     if (sp && sp.id === 'ta') n = 1;
     return Math.max(1, n);
   },

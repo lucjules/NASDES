@@ -108,7 +108,7 @@ const KEY = 'ovalia.save.v3', SAVE0 = { [KEY]: JSON.stringify({ v: 3, meta: { tu
     const pairs = ts.every((r) => r.ids.length === 2 && r.p === r.ids.reduce((a, id) => a + c.table[id].p, 0));
     const sorted = ts.every((r, i) => !i || ts[i - 1].p >= r.p), champ = ts[0].t, tr0 = c.tr.slice();
     const st = Career.standings(c); Meta.endSeason(c, st, st.findIndex((r) => r.id === 0) + 1, false);
-    const mail = c.inbox && c.inbox.some((m) => m.subj === 'Titre des constructeurs');
+    const mail = c.inbox && c.inbox.some((m) => m.subj === Meta.ctr(c, 'Titre des constructeurs'));
     return { sum, tot, pairs, sorted, champ, mail, n: ts.length };
   });
   ok(E.n === 11 && E.pairs && E.sum === E.tot && E.sorted, 'E. constructeurs : 11 écuries, points = somme des deux pilotes (' + E.sum + ' = ' + E.tot + '), triés');
