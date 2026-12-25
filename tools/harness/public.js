@@ -27,7 +27,7 @@ async function un(br, cas, lv) {
     /* un même spectateur ne s'étale pas : tous ses sommets à moins de 1,5 m de sa place */
     o.large = 0; if (fp) { const P = fp.geometry.attributes.position, A = fp.geometry.attributes.aC; for (let i = 0; i < P.count; i++) o.large = Math.max(o.large, Math.hypot(P.getX(i) - A.getZ(i), P.getZ(i) - A.getW(i))); }
     /* avant le départ : la ola */
-    o.ola = 0; G.race.state = 'grid'; for (let i = 0; i < 300; i++) { Foule.update(G, 1 / 60); o.ola = Math.max(o.ola, U.uOla.value.w); if (i === 200) vue('ola', zs - 25, -Track.HW + 1, 3, zs, Track.wallLat - 36, 6); }
+    o.ola = 0; G.race.state = 'grid'; for (let i = 0; i < 300; i++) { Foule.update(G, 1 / 60); o.ola = Math.max(o.ola, U.uOla.value.w); if (i === 200) vue('ola', zs - 25, -Track.HW + 1, 3, zs, Track.standLat - 6, 6); }
     G.race.state = 'grid';
     let g = 0; while ((G.race.state !== 'green' || G.race.flag === 'yellow') && g++ < 9000) up(1); o.vert = G.race.state === 'green'; up(90); o.depart = U.uCheer.value; up(60 * 14); o.calme = U.uCheer.value; o.chaud = U.uHot.value[0].w;
     const p = G.player, e0 = Foule.stat.evt; Foule.choc(G, p, 25); Foule.update(G, 1 / 60); o.choc = Foule.stat.evt > e0 && U.uHot.value[3].w > 0.6;
@@ -49,8 +49,8 @@ async function un(br, cas, lv) {
     PitCrew.show(st, p, 1.2); o.sert = seen(); PitCrew.leave(st, p); [p.x, p.z, p.th] = keep; PitCrew.step(0.9); PitCrew.flush(); o.repart = seen(); const sx = Pit.stallS(st); vue('depart', sx + 7, PT.laneIn + 1, 2.4, sx, PT.boxIn + 3, 0.8); for (let i = 0; i < 480; i++) PitCrew.step(1 / 60); o.range = seen();
     /* arrivée, pluie */
     let um = null; G.envGroup.traverse((m) => { if (m.isInstancedMesh && m.material && m.geometry.attributes.aR && m.geometry.attributes.position.count === 24) um = m; }); o.um = !!um; o.sec = um ? um.visible : false;
-    const rain = Weather.rain, stt = G.race.state; Weather.rain = 0.9; for (let i = 0; i < 300; i++) Foule.update(G, 1 / 60); o.pluie = um ? um.visible : true; vue('pluie', zs - 12, Track.wallLat - 22, 5, zs, Track.wallLat - 38, 5); Weather.rain = rain;
-    G.race.state = 'finished'; for (let i = 0; i < 240; i++) Foule.update(G, 1 / 60); o.arrivee = U.uCheer.value; vue('arrivee', zs - 14, Track.wallLat - 18, 5, zs, Track.wallLat - 38, 5); G.race.state = stt;
+    const rain = Weather.rain, stt = G.race.state; Weather.rain = 0.9; for (let i = 0; i < 300; i++) Foule.update(G, 1 / 60); o.pluie = um ? um.visible : true; vue('pluie', zs - 12, Track.wallLat + 1, 5, zs, Track.standLat - 8, 5); Weather.rain = rain;
+    G.race.state = 'finished'; for (let i = 0; i < 240; i++) Foule.update(G, 1 / 60); o.arrivee = U.uCheer.value; vue('arrivee', zs - 14, Track.wallLat + 1, 5, zs, Track.standLat - 8, 5); G.race.state = stt;
     let t = performance.now(); for (let i = 0; i < 2000; i++) Foule.update(G, 1 / 60); o.tF = (performance.now() - t) / 2000; pres(); t = performance.now(); for (let i = 0; i < 600; i++) Garages.update(G, 1 / 60); o.tG = (performance.now() - t) / 600;
     return o;
   }, [disc, track, !!OUT]);

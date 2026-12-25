@@ -111,16 +111,16 @@ function groundAt(x, z) {
    (avant, au Col, la tribune de la ligne droite arrière était posée entre l'aller et le retour de l'épingle : le sol sous elle
    suivait l'autre route, 22 m plus bas, et son toit penchait comme une grande dalle grise qui flotte) */
 function standsClear(O) {
-  const lat0 = O.wallLat - 30.5, pj = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 }, f = {}, out = [];
-  for (const [a, b, t] of O.stands) {
+  const lat0 = O.standLat, pj = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 }, f = {}, out = [];
+  for (const [a, b, t, main] of O.stands) {
     const l1 = lat0 + 2.5, l2 = lat0 - t * 1.8 - 6;
     const ok = (s) => { const sw = ((s % O.total) + O.total) % O.total, e0 = O.hasRelief || O.bridge ? O.elevAt(sw) : 0; O.frame(sw, f);
       for (let l = l1; l >= l2; l -= 3) { O.project(f.x + f.lx * l, f.z + f.lz * l, pj, sw); if (Math.abs(O.wrapDelta(pj.s, sw)) < 60) continue;
         if (Math.abs(pj.lat) < O.HW + 12 || ((O.hasRelief || O.bridge) && Math.abs(O.elevAt(pj.s) - e0) > 1.5)) return false; }          // une autre route dessous, ou un sol à une autre hauteur
       return true; };
     let st = null; const mn = Math.min(30, b - a - 1);
-    for (let s = a; s < b; s += 4) { const g = ok(s); if (g && st === null) st = s; if (!g && st !== null) { if (s - st >= mn) out.push([st, s, t]); st = null; } }
-    if (st !== null && b - st >= mn) out.push([st, b, t]);
+    for (let s = a; s < b; s += 4) { const g = ok(s); if (g && st === null) st = s; if (!g && st !== null) { if (s - st >= mn) out.push([st, s, t, main]); st = null; } }
+    if (st !== null && b - st >= mn) out.push([st, b, t, main]);
   }
   return out;
 }
@@ -218,7 +218,8 @@ function buildTerrain(parent, LV) {
     const yaw = (i) => Math.atan2(S.LX[i], S.LZ[i]), wrapI = (i) => ((i % N) + N) % N;
     const step = Math.max(1, Math.round((LV === 0 ? 60 : 30) / ds)), outer = (i, d) => pt(wrapI(i), E - d, 0), inner = (i, d) => pt(wrapI(i), Track.infLat + d, 0);
     const free = (i, m) => !standTiers(i * ds) && !nearPit(i * ds, m || 30) && !trackTunnel(i * ds) && !trackBridge(i * ds);
-    const clear = (x, z, m) => { const q = Track.project(x, z, {}); return Math.abs(q.lat) > Track.HW + (m || 8) && !trackGorge(x, z) && !(q.lat > 0 && q.lat < 62 && nearPit(q.s, 45)); };          // loin de la piste, de la rivière et du complexe des stands
+    const dansTribune = (q, m) => { if (q.lat > 0) return false; const k = Math.min(m, 14), t = Math.max(standTiers(q.s), standTiers(q.s - k), standTiers(q.s + k)); return t > 0 && q.lat > Track.standLat - t * 1.8 - 2 - k; };          // (avant : des rochers dans les gradins des carrières)
+    const clear = (x, z, m) => { const q = Track.project(x, z, {}); return !dansTribune(q, m || 8) && Math.abs(q.lat) > Track.HW + (m || 8) && !trackGorge(x, z) && !(q.lat > 0 && q.lat < 62 && nearPit(q.s, 45)); };          // loin de la piste, de la rivière et du complexe des stands
     const B2 = new GeoBuilder();          // objets posés au sol réel (non soulevés avec la piste) : rivière, berges
     const pad = (x, z, r) => FLAT_PADS.push([x, z, r]);
     // emprise d'un objet de w (en travers de son axe) × d (le long de son axe) tourné de r : les 4 coins et le centre loin de la piste
@@ -243,6 +244,18 @@ function leafyAt(c, x, z, h, col) {
   if (!Tribunes.treeOk(x, z, h * 0.35)) return;
   const { put, CYL, SPH } = c; put(CYL, x, h * 0.25, z, h * 0.07, h * 0.5, h * 0.07, 0, [0.4, 0.3, 0.2]);
   put(SPH, x, h * 0.68, z, h * 0.62, h * 0.55, h * 0.62, 0, leafShade(col, h * 0.42, h * 0.55)); if (c.LV >= 2) put(SPH, x + h * 0.14, h * 0.82, z - h * 0.1, h * 0.4, h * 0.36, h * 0.4, 0, leafShade(col.map((v) => v * 1.08), h * 0.42, h * 0.55));
+}
+/* la ville continue derrière les tribunes (avant : la grande tribune et ses alentours étaient posés dans un grand vide gris) : une rangée
+   d'immeubles, dont on voit les étages hauts au-dessus du public */
+function cityBlocks(c, WALLS, GLASS) {
+  const { N, LV, rnd, put, outer, clear, BOX, yaw, ds, standTiers, nearPit } = c, st = Math.max(1, Math.round((LV >= 2 ? 21 : 32) / ds));
+  for (let i = 0; i < N; i += st) {
+    const t = standTiers(i * ds); if (!t && !nearPit(i * ds, 18)) continue;
+    const w = 14 + rnd(i, 105) * 6, dep = 12 + rnd(i, 107) * 6, h = 20 + rnd(i, 103) * 24, p = outer(i, (t ? Track.standGap + t * 1.8 + 11 : 9) + dep / 2), r = yaw(i); if (!clear(p[0], p[2], dep / 2 + 5)) continue;
+    const wc = WALLS[(rnd(i, 109) * WALLS.length) | 0], nx = Math.sin(r), nz = Math.cos(r), tx = Math.cos(r), tz = -Math.sin(r), off = dep / 2 + 0.06;
+    put(BOX, p[0], h / 2, p[2], w, h, dep, r, wc); put(BOX, p[0], h + 0.4, p[2], w + 0.4, 0.8, dep + 0.4, r, wc.map((v) => v * 0.8));
+    if (LV >= 1) for (let y = 6; y < h - 2; y += 3.4) { if (LV >= 2) for (let k = -w / 2 + 2; k < w / 2 - 1.5; k += 2.8) put(BOX, p[0] + nx * off + tx * k, y, p[2] + nz * off + tz * k, 1.3, 1.7, 0.1, r, rnd(i * 31 + k, y) < 0.18 ? rgb(0xf2d98a) : GLASS); else put(BOX, p[0] + nx * off, y, p[2] + nz * off, w * 0.85, 1.5, 0.1, r, GLASS); }
+  }
 }
 const THEMES3 = {
   /* col de montagne : sapins serrés, rochers, chalets, bornes rouges et blanches aux épingles, vaches au pré (Hyper Max), téléphérique */
@@ -289,6 +302,7 @@ const THEMES3 = {
       if (LV >= 1) { const ac = AWN[(rnd(i, 11 + side) * AWN.length) | 0]; put(BOX, p[0] + nx * (off + 0.9), 3.9, p[2] + nz * (off + 0.9), w * 0.9, 0.18, 1.8, r, ac); }
       if (LV >= 2) for (let fy = 6; fy < h - 2; fy += 3.4) for (let k = -w / 2 + 2; k < w / 2 - 1.5; k += 2.8) put(BOX, p[0] + nx * off + tx * k, fy, p[2] + nz * off + tz * k, 1.3, 1.7, 0.1, r, rnd(i * 31 + k, fy) < 0.18 ? rgb(0xf2d98a) : GLASS);          // fenêtres (quelques-unes éclairées)
     }
+    cityBlocks(c, WALLS, GLASS);
     for (let i = 0; i < N; i += Math.max(2, step >> 1)) {          // réverbères, bacs à arbres
       const r = yaw(i); if (!free(i, 10)) continue;
       const p = outer(i, 1.6), q = inner(i, 1.2); put(CYL, p[0], 4, p[2], 0.18, 8, 0.18, 0, rgb(0x2b2f36)); put(BOX, p[0] + Math.cos(r) * 0.8, 8, p[2] - Math.sin(r) * 0.8, 1.6, 0.25, 0.4, r, rgb(0x2b2f36));
@@ -304,7 +318,7 @@ const THEMES3 = {
   /* cuvette très inclinée : couronne de tribunes hautes, tours d'éclairage, écran géant, loges */
   bowl(c) {
     const { N, LV, MAX, rnd, put, outer, BOX, CYL, yaw, standTiers, ds } = c, CON = rgb(0xa9aeb6), SEAT = [0xd62839, 0x2f6fd6, 0xf2c230, 0x8a96a6].map(rgb);
-    const back = 30 + 9 * 1.8 + 6;
+    const back = Track.standGap + 9 * 1.8 + 6;
     for (let i = 0; i < N; i += 2) {          // tribune haute tout autour, derrière les tribunes de la piste
       const p = outer(i, back + 8), r = yaw(i), hgt = 26 + (standTiers(i * ds) ? 6 : 0), seg = ds * 2.05;
       put(BOX, p[0], hgt / 2, p[2], seg, hgt, 14, r + Math.PI / 2, CON);

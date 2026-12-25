@@ -104,8 +104,8 @@ function buildTheme(B, S, parent) {
     const wins = [];
     for (let i = 0; i < N; i += step) {
       for (const side of [0, 1]) {
-        if (side === 0 && !free(i, 20)) continue;
-        const h = 10 + rnd(i, 3 + side) * 34, w = 12 + rnd(i, 5 + side) * 10, d0 = 10 + rnd(i, 7 + side) * 8, p = side ? inner(i, 9 + d0 / 2) : outer(i, 6 + d0 / 2), r = yaw(i);
+        const rg = side ? 0 : Math.max(standTiers(i * ds - 14), standTiers(i * ds), standTiers(i * ds + 14)), dv = rg ? Track.standGap + rg * 1.8 + 11 : 6;          // derrière les tribunes aussi (avant : un terrain vide derrière le public, en pleine ville)
+        const h = 10 + rnd(i, 3 + side) * 34, w = 12 + rnd(i, 5 + side) * 10, d0 = 10 + rnd(i, 7 + side) * 8, p = side ? inner(i, 9 + d0 / 2) : outer(i, dv + d0 / 2), r = yaw(i);
         if (side && Track.infLat + 9 + d0 > Track.HW + 120) continue;
         if (GeoBuilder.zone && (GeoBuilder.zone(p[0], p[2]) || GeoBuilder.zone(p[0] + Math.sin(r) * d0 / 2, p[2] + Math.cos(r) * d0 / 2) || GeoBuilder.zone(p[0] - Math.sin(r) * d0 / 2, p[2] - Math.cos(r) * d0 / 2))) continue;          // pas d'immeuble sur les stands
         put(BOX, p[0], h / 2, p[2], w, h, d0, r, WALLS[(rnd(i, 9 + side) * 4) | 0]);
@@ -156,7 +156,7 @@ function buildTheme(B, S, parent) {
     for (let i = 0; i < N; i += step) { if (!free(i, 20) || rnd(i, 61) > 0.5) continue; const p = outer(i, 34 + rnd(i, 63) * 8), r = yaw(i); put(BOX, p[0], 1.5, p[2], 5, 3, 4, r, rgb(0xe9e4da)); put(BOX, p[0], 3.3, p[2], 5.6, 0.6, 4.6, r, BOOTH[(rnd(i, 65) * 3) | 0]); put(BOX, p[0], 3.9, p[2], 0.6, 0.6, 0.6, r, LAMP); }
   } else if (th === 'giant') {                                   // super-ovale géant : tours de loges et mâts de drapeaux
     const TOWER = rgb(0x9aa3b2), GLASS = rgb(0x1c2a3a), FLAG = [rgb(0xd62839), rgb(0xffffff), rgb(0x2f6fd6), rgb(0xffd23f)];
-    for (let i = 0; i < N; i += step) { if (!standTiers(i * ds)) continue; const p = outer(i, 30 + 9 * 1.8 + 14), r = yaw(i); if (rnd(i, 71) < 0.4) { put(BOX, p[0], 17, p[2], 12, 34, 8, r, TOWER); put(BOX, p[0], 26, p[2], 12.2, 5, 8.2, r, GLASS); } const q = outer(i, 30 + 9 * 1.8 + 4); put(BOX, q[0], 9, q[2], 0.2, 18, 0.2, 0, TOWER); put(BOX, q[0], 17, q[2], 0.05, 1.4, 2.2, r, FLAG[i % 4]); }
+    for (let i = 0; i < N; i += step) { if (!standTiers(i * ds)) continue; const p = outer(i, Track.standGap + 9 * 1.8 + 14), r = yaw(i); if (rnd(i, 71) < 0.4) { put(BOX, p[0], 17, p[2], 12, 34, 8, r, TOWER); put(BOX, p[0], 26, p[2], 12.2, 5, 8.2, r, GLASS); } const q = outer(i, Track.standGap + 9 * 1.8 + 4); put(BOX, q[0], 9, q[2], 0.2, 18, 0.2, 0, TOWER); put(BOX, q[0], 17, q[2], 0.05, 1.4, 2.2, r, FLAG[i % 4]); }
   } else if (th === 'town') {                                    // petite ville : château d'eau, maisons
     const HOUSE = [rgb(0xe6dccb), rgb(0xc9d6e3), rgb(0xe8c9a8)], ROOF = [rgb(0x7a3b2e), rgb(0x3d4652)], TANK = rgb(0xcfd6de);
     for (let i = 0; i < N; i += step) { if (!free(i) || rnd(i, 81) > 0.55) continue; const p = outer(i, 40 + rnd(i, 83) * 40), r = yaw(i); put(BOX, p[0], 2.5, p[2], 8, 5, 7, r, HOUSE[(rnd(i, 85) * 3) | 0]); put(CONE, p[0], 6.3, p[2], 8, 2.6, 7, r + Math.PI / 4, ROOF[(rnd(i, 87) * 2) | 0]); }
