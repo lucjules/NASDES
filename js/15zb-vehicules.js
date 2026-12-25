@@ -149,7 +149,7 @@ const Cockpit = (() => {
   const NONE = {};
   /* un peu de lumière propre : à l'ombre du toit, l'habitacle reste lisible (avant : tout noir) */
   const mt = (c, k) => new THREE.MeshLambertMaterial({ color: c, emissive: new THREE.Color(c).multiplyScalar(k == null ? 0.35 : k), side: THREE.DoubleSide });
-  const dark = mt(0x24272e), trim = mt(0x4a4f5a), glove = mt(0x24262c), roof = mt(0x343840), pad = mt(0x2b2e36), panel = mt(0x3d424c);
+  const dark = mt(0x24272e), trim = mt(0x4a4f5a), glove = mt(0x363a44), roof = mt(0x343840), pad = mt(0x2b2e36), panel = mt(0x3d424c);
   const BOX = new THREE.BoxGeometry(1, 1, 1), Y = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), W2 = new THREE.Vector3(), Q = new THREE.Quaternion();
   let car = null, kind = '', root = null, spin = null, gloves = [], arms = [], shoulders = [], cv = null, cx = null, tex = null, txt = '', on = false, near0 = 0;
   /* audit 6 : l'habitacle a sa propre scène, dessinée par-dessus l'image (avant : volant, mains et planche de bord étaient
@@ -158,6 +158,22 @@ const Cockpit = (() => {
   holder.matrixAutoUpdate = false; cs.add(holder, hemi, sunL);
   const eye = (c) => { const h = c.head; return h ? [h[0], h[1] + 0.06, h[2] + 0.12] : [0, 1.12, 0.15]; };
   const box = (parent, w, h, d, x, y, z, m) => { const o = new THREE.Mesh(BOX, m); o.scale.set(w, h, d); o.position.set(x, y, z); parent.add(o); return o; };
+  /* gants et bras (finitions, lot 5) ; avant : trois boîtes */
+  const LIMB = new THREE.CylinderGeometry(0.4, 0.56, 1, 14, 1, true), CUFF = new THREE.CylinderGeometry(0.5, 0.6, 1, 14, 1, true), ELB = new THREE.SphereGeometry(0.56, 12, 8);          // du bas (épaule, coude) vers le haut (poignet)
+  /* une main fermée sur la jante, qui passe selon y : dos de la main côté pilote (−z), quatre doigts devant, pouce le long de la jante ; sd : côté du volant */
+  const HAND = [1, -1].map((sd) => {
+    const P = [], N = [], I = [], M = new THREE.Matrix4(), R = new THREE.Quaternion(), E = new THREE.Euler();
+    const put = (g, x, y, z, rx, ry, rz) => { g.applyMatrix4(M.compose(V.set(x, y, z), R.setFromEuler(E.set(rx, ry, rz)), new THREE.Vector3(1, 1, 1))); const o = P.length / 3; P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); for (const i of g.index.array) I.push(i + o); g.dispose(); };
+    put(new THREE.SphereGeometry(1, 14, 10).scale(0.03, 0.047, 0.026), sd * 0.012, 0, -0.022, 0, sd * 0.35, 0);          // paume et dos de la main
+    for (let k = 0; k < 4; k++) { const y = 0.031 - k * 0.0205, l = [0.036, 0.042, 0.04, 0.03][k], q = [0.0105, 0.011, 0.0107, 0.0095][k];
+      put(new THREE.CapsuleGeometry(q, l, 4, 8), sd * 0.03, y, 0.004, Math.PI / 2, 0, 0);          // phalange, sur le côté extérieur
+      put(new THREE.CapsuleGeometry(q * 0.95, l * 0.7, 4, 8), sd * 0.008, y, 0.03, 0, 0, Math.PI / 2); }          // bout du doigt, devant la jante
+    put(new THREE.CapsuleGeometry(0.012, 0.034, 4, 8), -sd * 0.014, 0.032, -0.022, 0.15, 0, sd * 0.3);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return g;
+  });
+  const E1 = new THREE.Vector3(), E2 = new THREE.Vector3();
+  /* le bras : épaule, coude un peu en dehors et plus bas, poignet serré dans le gant */
+  function limb(A, a, b, sd) { E1.copy(a).lerp(b, 0.48); E1.x += sd * 0.05; E1.y -= 0.045; bar(A[0], a, E1, 0.1); bar(A[1], E1, b, 0.082); A[2].position.copy(E1); E2.copy(b).lerp(E1, 0.28); bar(A[3], E2, b, 0.072); }
   /* barre entre deux points (montant, bras) */
   function bar(o, a, b, t) { V.subVectors(b, a); const L = V.length(); o.position.copy(a).addScaledVector(V, 0.5); o.scale.set(t, L, t); Q.setFromUnitVectors(Y, V.normalize()); o.quaternion.copy(Q); }
   /* Finitions 9 : un volant par famille de voitures.
@@ -340,10 +356,10 @@ const Cockpit = (() => {
     tilt.rotation.x = closed ? (yoke ? 0.35 : 0.5) : kind === 'kart' ? 0.7 : 0.25;
     spin = new THREE.Group(); tilt.add(spin);
     const gx = yoke ? buildYoke(style, acc) : buildRound(style, rr, acc, closed), gz = style === 'rally' ? -0.065 : -0.02;
-    gloves = [box(spin, 0.06, 0.1, 0.07, gx, -0.01, gz, glove), box(spin, 0.06, 0.1, 0.07, -gx, -0.01, gz, glove)];
+    gloves = [1, -1].map((sd, i) => { const o = new THREE.Mesh(HAND[i], glove); o.position.set(sd * gx, -0.01, gz + 0.015); spin.add(o); return o; });
     // bras : des épaules aux gants (recalculés à chaque image)
     const suit = new THREE.MeshLambertMaterial({ color: c.accent != null ? c.accent : 0x334455 });
-    arms = [box(root, 1, 1, 1, 0, 0, 0, suit), box(root, 1, 1, 1, 0, 0, 0, suit)];
+    arms = [0, 1].map(() => [[LIMB, suit], [LIMB, suit], [ELB, suit], [CUFF, glove]].map(([g, m], i) => { const o = new THREE.Mesh(g, m); if (i === 2) o.scale.setScalar(0.088); root.add(o); return o; }));
     shoulders = [new THREE.Vector3(E[0] + 0.21, E[1] - 0.45, E[2] - 0.08), new THREE.Vector3(E[0] - 0.21, E[1] - 0.45, E[2] - 0.08)];
     if (closed) {
       dash(c, E, hw, acc);
@@ -403,14 +419,14 @@ const Cockpit = (() => {
     const cam = G.camera;
     if (p) {
       if (car !== p || kind !== p.kind) build(p);
-      if (!on) { on = true; near0 = cam.near; cam.near = 0.2; cam.updateProjectionMatrix(); document.body.classList.add('cockpit'); }
+      if (!on) { on = true; near0 = cam.near; cam.near = p.kind === 'kart' ? 0.6 : 0.2; cam.updateProjectionMatrix(); document.body.classList.add('cockpit'); }          // kart : son propre volant et les bras du pilote, dans la carrosserie, restent derrière le plan proche (sinon deux volants)
       p.group.visible = !p.gone;
       if (p.decals) p.decals.visible = false; if (p.glassMesh) p.glassMesh.visible = false;
       if (root) {
         root.visible = true;
         spin.rotation.z = -clamp(p.steer || 0, -1, 1) * 1.7 + ChaseCam.hs.vib * 0.035;          // il tremble sur les vibreurs et dans l'herbe
         root.updateMatrixWorld(true);
-        for (let i = 0; i < 2; i++) { gloves[i].getWorldPosition(W2); root.worldToLocal(W2); bar(arms[i], shoulders[i], W2, 0.085); }
+        for (let i = 0; i < 2; i++) { gloves[i].getWorldPosition(W2); root.worldToLocal(W2); limb(arms[i], shoulders[i], W2, i ? -1 : 1); }
         if (cv) draw(G, p);
         if (leds.length || shift) lights(p);
         if (btns.length || rots.length) anim();
@@ -429,7 +445,9 @@ const Cockpit = (() => {
     car.pivot.updateWorldMatrix(true, false); holder.matrix.copy(car.pivot.matrixWorld); holder.updateMatrixWorld(true);
     if (G.hemi) { hemi.color.copy(G.hemi.color); hemi.groundColor.copy(G.hemi.groundColor); hemi.intensity = G.hemi.intensity; }
     if (G.sun) { sunL.color.copy(G.sun.color); sunL.intensity = G.sun.intensity; sunL.position.copy(G.sun.position).sub(G.sun.target.position); }
+    const nr = cam.near; if (nr > 0.2) { cam.near = 0.2; cam.updateProjectionMatrix(); }          // l'habitacle est tout près : le plan proche du kart (0,6 m) couperait le volant et les mains
     r.autoClear = false; r.clearDepth(); r.render(cs, cam); r.autoClear = ac;
+    if (nr !== cam.near) { cam.near = nr; cam.updateProjectionMatrix(); }
   }
   /* regard vers le bas (degrés) : on voit son volant et l'avant du véhicule */
   const down = (c) => (c.kind === 'kart' ? 12 : CLOSED[c.kind] ? 4 : 7);

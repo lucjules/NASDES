@@ -126,7 +126,7 @@ const Barriers = (() => {
     for (let k = 0; k < n; k++) {
       const s = k + 0.5, pitIn = Track.innerAt ? Track.innerAt(s) : Track.infLat, pz = pitZone(s);
       let oL = Track.wallLat, oM = M(P.outer), iL = pitIn, iM = pitIn !== Track.infLat ? M('wall') : M(P.inner);
-      if (P.kartLine) { oL = -(HW + 1.6) + 0.42; oM = M('tyre'); if (!pz) { iL = Math.min(iL, HW + 1.6 - 0.42); iM = M('tyre'); } }
+      if (P.kartLine) { oL = -(HW + 1.6) + 0.42 - KartFun.widen(s, -1); oM = M('tyre'); if (!pz) { iL = Math.min(iL, HW + 1.6 - 0.42 + KartFun.widen(s, 1)); iM = M('tyre'); } }          // raccourcis du mode Kart fun
       else if (P.hayLine) { oL = -(HW + 1.3) + 0.3; oM = M('hay'); if (!pz) { iL = Math.min(iL, HW + 1.3 - 0.3); iM = M('hay'); } }
       else if (tyreR[k]) {
         if (tyreS[k] > 0) { oL = Track.wallLat + 1.25; oM = M('tyre'); }                                      // virage vers l'intérieur : pneus devant le mur extérieur
@@ -264,11 +264,11 @@ const Cones = (() => {
 
 /* ---------- dessin des pneus et de la paille (le béton et la barrière intérieure sont dessinés par 04-world.js) ---------- */
 function buildBarriers(B, LEVEL) {
-  const f = {}, TY = rgb(0x1a1c20), TYD = rgb(0x111214), RED = rgb(0xd62839), WH = rgb(0xf2f4f7), HAY = rgb(0xd9b55a), HAYD = rgb(0xb8933e), BELT = [rgb(0xd62839), rgb(0xf2f4f7)];
+  const f = {}, TY = rgb(0x1a1c20), TYD = rgb(0x111214), RED = rgb(0xd62839), WH = rgb(0xf2f4f7), BELT = [rgb(0xd62839), rgb(0xf2f4f7)];
   // pile de 2 pneus = un seul cylindre ouvert + le dessus (plan 2027, lot 3) : le dessous et le contact entre les deux pneus ne se voient jamais ;
   // avant : 2 cylindres fermés, 56 triangles par pile en Ultra bas (115 000 sur un kartodrome), maintenant 21, à l'image identique.
   // En Ultra bas, les bordures de karting deviennent un muret continu de même hauteur (6 triangles tous les 2 m au lieu de 50)
-  const segs = LEVEL >= 2 ? 10 : 7, cyl = new THREE.CylinderGeometry(0.42, 0.42, 0.6, segs, 1, true).toNonIndexed(), cap = new THREE.CircleGeometry(0.42, segs).rotateX(-Math.PI / 2).translate(0, 0.3, 0).toNonIndexed(), bale = new THREE.BoxGeometry(1.1, 0.48, 0.55), Mx = new THREE.Matrix4(), Qy = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1), Y = new THREE.Vector3(0, 1, 0);
+  const segs = LEVEL >= 2 ? 10 : 7, cyl = new THREE.CylinderGeometry(0.42, 0.42, 0.6, segs, 1, true).toNonIndexed(), cap = new THREE.CircleGeometry(0.42, segs).rotateX(-Math.PI / 2).translate(0, 0.3, 0).toNonIndexed(), Mx = new THREE.Matrix4(), Qy = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1), Y = new THREE.Vector3(0, 1, 0);
   const P = (s, lat, y) => { Track.frame(s, f); const x = f.x + f.lx * lat, z = f.z + f.lz * lat; return [x, y + Track.heightAt(f.bank, lat) + Track.bridgeY(s, x, z), z]; };          // pont : voir 04-world.js
   const tyreStack = (x, y0, z, top) => { Mx.makeTranslation(x, y0 + 0.3, z); B.addGeo(cyl, Mx, () => TY); B.addGeo(cap, Mx, () => top); };
   const D = Barriers.data, kartish = D.plan && (D.plan.kartLine);
@@ -281,7 +281,8 @@ function buildBarriers(B, LEVEL) {
       // karting : vraies piles de pneus (2 de haut), bande rouge et blanche sur le dessus
       /* piles espacées de 86 cm mesurés sur place (avant : 86 cm le long de la piste ; à l'intérieur d'un virage serré, ou là où deux
          alignements se rejoignent, les piles s'emboîtaient et leurs dessus rouge et blanc se mélangeaient) */
-      for (let s = r.s0; s < r.s1; s += 0.08) { const c = r.lat - toTrack * 0.42; Track.frame(s, f); const x = f.x + f.lx * c, z = f.z + f.lz * c;
+      const LN = r.side < 0 ? D.oLat : D.iLat, line = (s) => { const k = Math.floor(s - 0.5), a = LN[(k + D.n) % D.n], b = LN[(k + 1 + D.n) % D.n]; return Math.abs(a - b) < 1.2 ? lerp(a, b, s - 0.5 - k) : r.lat; };          // dans un biais (stands, raccourcis), la ligne est continue : plus de trou entre deux mètres
+      for (let s = r.s0; s < r.s1; s += 0.08) { const c = line(s) - toTrack * 0.42; Track.frame(s, f); const x = f.x + f.lx * c, z = f.z + f.lz * c;
         if (stackNear(x, z)) continue;
         const y0 = Track.heightAt(f.bank, c) + Track.bridgeY(s, x, z); stackAdd(x, z); tyreStack(x, y0, z, ((s / 6) | 0) & 1 ? WH : RED); }
     } else if (r.mat === 'tyre') {
@@ -294,10 +295,10 @@ function buildBarriers(B, LEVEL) {
       for (const [s, dir] of [[r.s0, -1], [r.s1, 1]]) { if (D.pitT && r.side > 0 && D.pitT[((dir < 0 ? r.s0 - 1 : r.s1) % D.n + D.n) % D.n]) continue;          // rambardes variables : bout caché contre le tronçon voisin ou le muret des stands
         Track.frame(s, f); B.quad(P(s, r.lat, 0), P(s, back, 0), P(s, back, H), P(s, r.lat, H), TY, [Math.sin(f.th) * dir, 0, Math.cos(f.th) * dir]); }
     } else if (r.mat === 'hay') {
-      // bottes de paille, deux rangs décalés
+      // bottes de paille couchées le long de la piste, deux rangs décalés comme des briques (avant : posées en travers, avec des trous)
       const step = 1.15, c = r.lat - toTrack * 0.3;
-      for (let s = r.s0; s < r.s1; s += step) { Track.frame(s, f); const yaw = Math.atan2(f.lx, f.lz) + Math.PI / 2, y0 = Track.heightAt(f.bank, c) + Track.bridgeY(s, f.x + f.lx * c, f.z + f.lz * c);
-        for (let k = 0; k < (LEVEL >= 1 ? 2 : 1); k++) { const ds = k ? step / 2 : 0; Track.frame(s + ds, f); Qy.setFromAxisAngle(Y, yaw + (hash2(s | 0, k) - 0.5) * 0.12); Mx.compose(V.set(f.x + f.lx * c, y0 + 0.24 + k * 0.48, f.z + f.lz * c), Qy, S); B.addGeo(bale, Mx, (cx, cy, cz, nx, ny) => (ny > 0.5 ? HAY : HAYD)); } }
+      for (let s = r.s0; s < r.s1; s += step) { Track.frame(s, f); const y0 = Track.heightAt(f.bank, c) + Track.bridgeY(s, f.x + f.lx * c, f.z + f.lz * c);
+        for (let k = 0; k < (LEVEL >= 1 ? 2 : 1); k++) { const ds = k ? step / 2 : 0; Track.frame(s + ds, f); Paille.bale(B, f.x + f.lx * c, y0 + k * Paille.BH, f.z + f.lz * c, Math.atan2(f.lx, f.lz), Math.round(s * 7) + k * 5003, !k); } }
     }
   }
   // rambardes variables (finitions 5) : chaque protection dessinée sur sa ligne, mètre par mètre, et le dégagement devant elle
@@ -362,7 +363,7 @@ function buildBarriers(B, LEVEL) {
     for (let s = dv.s0; s < dv.s1; s += dv.mat === 'wall' ? 2 : dv.mat === 'hay' ? 1.15 : 0.86) {
       const sw = Track.wrap(s); Track.frame(sw, f); const x = f.x + f.lx * dv.lat, z = f.z + f.lz * dv.lat, y0 = Track.heightAt(f.bank, dv.lat);
       if (dv.mat === 'tyre') tyreStack(x, y0, z, ((s / 6) | 0) & 1 ? WH : RED);
-      else if (dv.mat === 'hay') { Qy.setFromAxisAngle(Y, Math.atan2(f.lx, f.lz) + Math.PI / 2); Mx.compose(V.set(x, y0 + 0.24, z), Qy, S); B.addGeo(bale, Mx, (cx, cy, cz, nx, ny) => (ny > 0.5 ? HAY : HAYD)); }
+      else if (dv.mat === 'hay') Paille.bale(B, x, y0, z, Math.atan2(f.lx, f.lz), Math.round(s * 7), true);
       else { const s2 = Track.wrap(Math.min(dv.s1, s + 2)), a = dv.lat - dv.half, b = dv.lat + dv.half, H = 0.9, col = ((s / 8) | 0) & 1 ? GR : GRD;
         B.quad(P(sw, a, 0), P(sw, a, H), P(s2, a, H), P(s2, a, 0), col, [-f.lx, 0, -f.lz]); B.quad(P(sw, a, H), P(sw, b, H), P(s2, b, H), P(s2, a, H), GR, [0, 1, 0]); B.quad(P(sw, b, 0), P(s2, b, 0), P(s2, b, H), P(sw, b, H), col, [f.lx, 0, f.lz]); }
     }
