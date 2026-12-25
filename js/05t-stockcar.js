@@ -34,7 +34,8 @@ const StockCar = (() => {
      ceux de la stock-car : ax essieux ; y0 bas de caisse ; fl ailes [saillie, demi-longueur, carrées ?] ; wm demi-largeur maximale ;
      cen, hx : hauteur du milieu du capot et de la malle entre les ailes, [début, fondu] ; xbR, xrR, yrR : cabine resserrée ou plus basse
      à l'arrière ; arch : lunette bombée ; bg : part vitrée de la lunette [de, à], du bas (0) au toit (1) ; win : vitres de portières ;
-     head : casque ; seat : assise ; bow : nez et poupe arrondis vus du dessus ; front, rear, trim : dessin propre au modèle */
+     head : casque ; seat : assise ; bow : nez et poupe arrondis vus du dessus ; front, rear, trim : dessin propre au modèle ;
+     bare : ni vitres ni essuie-glaces (derby) ; rolling : false, sans les roues (camion monstre, qui dessine les siennes) ; after : retouche finale, sur toute la voiture */
   function build(bodyHex, accentHex, lv) { return shell(SPEC[clamp((lv && lv.mdl) | 0, 0, SPEC.length - 1)], bodyHex, accentHex, lv); }
   function shell(S, bodyHex, accentHex, lv) {
     lv = lv || {};
@@ -55,7 +56,7 @@ const StockCar = (() => {
         tri(a, b, c, col, h, mask); tri(a, c, d, col, h, mask);
       }
     };
-    const tri = (a, b, c, col, h, mask) => { if ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2 < 1e-9 || (c[0] - b[0]) ** 2 + (c[1] - b[1]) ** 2 + (c[2] - b[2]) ** 2 < 1e-9 || (a[0] - c[0]) ** 2 + (a[1] - c[1]) ** 2 + (a[2] - c[2]) ** 2 < 1e-9) return; B.tri(a, b, c, col, h); if (!mask) { const n = B.m.length; B.m[n - 1] = B.m[n - 2] = B.m[n - 3] = 0; } };
+    const tri = (a, b, c, col, h, mask) => { if (S.bare && col === GLASS) { if (open) return; col = BLACK; } if ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2 < 1e-9 || (c[0] - b[0]) ** 2 + (c[1] - b[1]) ** 2 + (c[2] - b[2]) ** 2 < 1e-9 || (a[0] - c[0]) ** 2 + (a[1] - c[1]) ** 2 + (a[2] - c[2]) ** 2 < 1e-9) return; B.tri(a, b, c, col, h); if (!mask) { const n = B.m.length; B.m[n - 1] = B.m[n - 2] = B.m[n - 3] = 0; } };
 
     /* ---------- la tôle ---------- */
     const base = (z) => y0 + (S.up == null ? 0.1 : S.up) * smooth01((z0 + 0.42 - z) / 0.42) + 0.02 * smooth01((z - (z1 - 0.22)) / 0.2);
@@ -84,18 +85,18 @@ const StockCar = (() => {
       deck(z0, cb, () => 0); deck(cf, z1, () => 0); deck(cb, cf, XB);
       /* passages de roues : garniture noire à l'intérieur, fermée du côté du moteur, et lèvre au bord de l'aile */
       for (const { z: c, r: WR, ra: RA } of AX) {
-        const arc = []; for (let i = 0; i <= na; i++) { const a = Math.PI * i / na; arc.push([c - RA * Math.cos(a), Math.max(y0, WR + RA * Math.sin(a))]); }
+        const a0 = WR < y0 ? Math.asin(Math.min(1, (y0 - WR) / RA)) : 0, ang = (i) => a0 + (Math.PI - 2 * a0) * i / na, arc = []; for (let i = 0; i <= na; i++) { const a = ang(i); arc.push([c - RA * Math.cos(a), Math.max(y0, WR + RA * Math.sin(a))]); }
         const xi = S.xi || 0.52; grid(arc.map(([z, y]) => [[s * (side(z, y) - 0.004), y, z], [s * xi, y, z]]), BLACK, (x, y, z) => [0, WR - y, c - z], 0);
         const wall = []; for (const [z, y] of arc) wall.push([[s * xi, y0, z], [s * xi, y, z]]); grid(wall, BLACK, () => [s, 0, 0], 0);
-        if (L >= 2) { const lip = []; for (let i = 0; i <= na; i++) { const a = Math.PI * i / na, r2 = RA + 0.018, y = WR + RA * Math.sin(a), y2 = WR + r2 * Math.sin(a), za = c - RA * Math.cos(a), zb = c - r2 * Math.cos(a); lip.push([[s * (side(za, y) + 0.007), y, za], [s * (side(zb, y2) + 0.007), y2, zb]]); } grid(lip, DARK, () => [s, 0, 0], 1); }
+        if (L >= 2) { const lip = []; for (let i = 0; i <= na; i++) { const a = ang(i), r2 = RA + 0.018, y = WR + RA * Math.sin(a), y2 = WR + r2 * Math.sin(a), za = c - RA * Math.cos(a), zb = c - r2 * Math.cos(a); lip.push([[s * (side(za, y) + 0.007), y, za], [s * (side(zb, y2) + 0.007), y2, zb]]); } grid(lip, DARK, () => [s, 0, 0], 1); }
       }
       if (open) grid(Z.filter((z) => z >= cb - 1e-6 && z <= cf + 1e-6).map((z) => [[s * (XB(z) - 0.012), y0 + 0.04, z], [s * XB(z), cen ? deckY(XB(z), z) : top(z), z]]), INNER, () => [-s, 0, 0], 1);          // panneau intérieur
     }
     /* faces avant et arrière, plancher */
-    for (const [z, d] of [[z1, 1], [z0, -1]]) { const Y = flankY(z).map((y) => [y, side(z, y)]), yb = top(z) - rs, wb = side(z, yb), nx = cen ? [4, 6, 8, 14, 20][L] : 4; for (let i = 1; i <= N1; i++) { const t = i / N1 * Math.PI / 2; Y.push([yb + rs * Math.sin(t), wb - rs * (1 - Math.cos(t))]); }          // même arrondi que l'épaule : pas de fente au coin
+    for (const [z, d] of [[z1, 1], [z0, -1]]) { const Y = flankY(z).map((y) => [y, side(z, y)]), yb = top(z) - rs, wb = side(z, yb), nx = cen || S.bow ? [4, 6, 8, 14, 20][L] : 4; for (let i = 1; i <= N1; i++) { const t = i / N1 * Math.PI / 2; Y.push([yb + rs * Math.sin(t), wb - rs * (1 - Math.cos(t))]); }          // même arrondi que l'épaule : pas de fente au coin
       const P = Y.map(([y, w], k) => { const o = []; for (let i = 0; i <= nx; i++) { const x = sp(-w, w, i / nx); o.push([x, k === Y.length - 1 ? deckY(x, z) : y, z + d * 0.035 * (1 - (x / w) ** 2) * (k === 0 || k === Y.length - 1 ? 0 : 1)]); } return o; }); grid(P, (x, y) => (y < y0 + 0.07 ? DARK : flankCol(0.95, y, z, 1, 0, 0)), () => [0, 0, d], 1); }
     const za = ZR + AR.ra, zc = ZF - AF.ra, xi = S.xi || 0.52;
-    box(2 * xi, 0.03, z1 - z0 - 0.1, 0, y0 + 0.015, (z0 + z1) / 2, DARK); pair(0.94 - xi, 0.03, zc - za - 0.02, (0.94 + xi) / 2, y0 + 0.015, (za + zc) / 2, DARK);
+    box(2 * xi, 0.03, z1 - z0 - 0.1, 0, y0 + 0.015, (z0 + z1) / 2, DARK); const xf = Math.min(0.94, wid(0) + 0.02); pair(xf - xi, 0.03, zc - za - 0.02, (xf + xi) / 2, y0 + 0.015, (za + zc) / 2, DARK);
     if (!S.sill) pair(0.05, 0.1, zc - za - 0.07, 0.955, y0, (za + zc) / 2, DARK); else pair(...S.sill, zc - za - 0.03, wid(0) + S.sill[0] / 2 - 0.03, y0 - 0.02, (za + zc) / 2, DARK);          // bas de caisse, entre les roues
 
     /* ---------- la cabine : montants, pavillon, vitres ---------- */
@@ -110,7 +111,7 @@ const StockCar = (() => {
     const T = [...new Set([0, bg[0], bg[1], 1])], nT = arch ? [2, 3, 6, 9, 14][L] : 1; for (let i = 1; i < nT; i++) { const t = i / nT; if (T.every((q) => Math.abs(q - t) > 0.04)) T.push(t); } T.sort((a, b) => a - b);
     { const P = []; const n1 = Math.max(1, Math.ceil(nW / 3)), n2 = Math.max(1, nW - 2 * n1), solid = T.length > 2 && L > 0, cols = solid ? 2 * n1 + n2 : nW;          // lunette en partie pleine : des colonnes au bord de la bande (|x| = 0,33)
       for (let i = 0; i <= cols; i++) { P.push(T.map((t) => { const [bx, by, bz] = back(t), hx = bx - 0.02 * (1 - t), x = !solid ? hx * (i / cols * 2 - 1) : i <= n1 ? sp(-hx, -0.33, i / n1) : i <= n1 + n2 ? sp(-0.33, 0.33, (i - n1) / n2) : sp(0.33, hx, (i - n1 - n2) / n1), u = x / hx, k = 1 - u * u, ze = bz - 0.03 * k * sp(1.6, 0.4, t); return [x, t === 1 ? roofY(xrR * u, rb) - 0.004 : t === 0 ? hood(x, ze, by + 0.012 * k) : by + 0.03 * k * t, ze]; })); }
-      grid(P, (x, y, z) => { const t = (z - cb) / (rb - cb); return t > bg[0] - 0.08 * (T.length < 3) && t < bg[1] ? GLASS : paint(x, y + 1, z, 0, 1, 0); }, () => [0, 0.6, -1], 1); }
+      grid(P, (x, y, z) => { const t = (z - cb) / (rb - cb); return t > bg[0] - 0.08 * (T.length < 3 || !bg[0]) && t < bg[1] ? GLASS : paint(x, y + 1, z, 0, 1, 0); }, () => [0, 0.6, -1], 1); }
     const post = (a, b, r, col) => { r *= S.pr || 1; if (L < 1) { CarFinish.bar(B, a, b, r * 1.7, col); return; } tube([a, b], r, col, L >= 3 ? 8 : 5, 1, 1); };
     for (const s of [1, -1]) {
       post([s * xb, yA - 0.02, cf], [s * xr, yr, rf], 0.03, body); if (T.length < 3 || L < 1) for (let i = 0; i + 1 < T.length; i++) { const a = back(T[i]), b = back(T[i + 1]); post([s * a[0], a[1] - (i ? 0 : 0.02), a[2]], [s * b[0], b[1], b[2]], 0.036, body); }
@@ -134,7 +135,7 @@ const StockCar = (() => {
     }
 
     /* ---------- roues ---------- */
-    AX.forEach((a, n) => [1, -1].forEach((s, i) => {
+    if (S.rolling !== false) AX.forEach((a, n) => [1, -1].forEach((s, i) => {
       WHEEL_LOG.push({ x: s * (a.x + a.w / 2 - 0.01), y: a.r, z: a.z, r: a.r * 0.515, xi: s * (a.x - a.w / 2) });
       if (CarLOD.park && CarLOD.park.off === n * 2 + i) { bareHub(s, a); return; }
       wheel(B, s, a.x, a.r, a.z, a.w, hub, L, a.r, S.spk); CarFinish.tyreBand(B, s * (a.x + a.w / 2), a.r, a.z);
@@ -179,7 +180,7 @@ const StockCar = (() => {
     }
 
     /* ---------- détails de la tôle ---------- */
-    for (const s of [1, -1]) {          // rétroviseurs sur leur pied
+    if (!S.bare) for (const s of [1, -1]) {          // rétroviseurs sur leur pied
       const zm = cf - (S.zm || 0.16), xm = S.xm || 0.965, ym = belt(zm) + (S.ym || 0.09), g = new THREE.SphereGeometry(0.1, L >= 3 ? 14 : 6, L >= 3 ? 10 : 4).scale(1, 0.66, 0.62);
       B.addGeo(g, M.makeTranslation(s * xm, ym, zm), () => body, 0, s > 0 ? 3 : 4); CarFinish.bar(B, [s * (XB(zm) + 0.01), belt(zm) - 0.02, zm + 0.02], [s * (xm - 0.035), ym - 0.03, zm], 0.03, DARK, s > 0 ? 3 : 4); if (L >= 2) box(0.13, 0.085, 0.01, s * xm, ym, zm - 0.06, CHROME, s > 0 ? 3 : 4);
     }
@@ -202,8 +203,8 @@ const StockCar = (() => {
       if (S.trim) S.trim(K); else CarFinish.bar(B, [-0.6, deckY(0.6, z1 - 0.3) + 0.002, z1 - 0.3], [0.6, deckY(0.6, z1 - 0.3) + 0.002, z1 - 0.3], w, BLACK);
       /* essuie-glaces : un bras et sa raclette couchés au bas du pare-brise */
       const scr = (x, k) => [sp(xb, xr, k) * x, sp(yA, yr, k) + 0.03, sp(cf, rf, k) + sp(1.6, 0.4, k) * (S.wbow || 0.05) * (1 - x * x) + 0.018];
-      for (const x of [0.42, -0.2]) { const a = scr(x, 0.02), m = scr(x + 0.2, 0.075), e0 = scr(x + 0.03, 0.045), e1 = scr(x + 0.46, 0.075); const tg = x > 0 ? 5 : 6; CarFinish.bar(B, a, m, 0.018, BLACK, tg); CarFinish.bar(B, e0, e1, 0.013, BLACK, tg); B.addGeo(new THREE.CylinderGeometry(0.02, 0.024, 0.03, 8), M.makeTranslation(a[0], a[1], a[2]), () => BLACK, 0); (WIPE_LOG = WIPE_LOG || []).push([tg, a, e1, scr(x, 0.5)]); }          // pièces 5 et 6 : elles balaient sous la pluie
-      if (!S.win) CarFinish.bar(B, scr(0, 0.03), scr(0, 0.985), 0.012, DARK);          // renfort du pare-brise (un seul : ceux des côtés barraient la vue du pilote)
+      if (!S.bare) for (const x of [0.42, -0.2]) { const a = scr(x, 0.02), m = scr(x + 0.2, 0.075), e0 = scr(x + 0.03, 0.045), e1 = scr(x + 0.46, 0.075); const tg = x > 0 ? 5 : 6; CarFinish.bar(B, a, m, 0.018, BLACK, tg); CarFinish.bar(B, e0, e1, 0.013, BLACK, tg); B.addGeo(new THREE.CylinderGeometry(0.02, 0.024, 0.03, 8), M.makeTranslation(a[0], a[1], a[2]), () => BLACK, 0); (WIPE_LOG = WIPE_LOG || []).push([tg, a, e1, scr(x, 0.5)]); }          // pièces 5 et 6 : elles balaient sous la pluie
+      if (!S.win && !S.bare) CarFinish.bar(B, scr(0, 0.03), scr(0, 0.985), 0.012, DARK);          // renfort du pare-brise (un seul : ceux des côtés barraient la vue du pilote)
       if (!S.win) CarFinish.bar(B, [0.3, yr + 0.03, rb + 0.06], [0.3, yr + 0.3, rb], 0.008, BLACK);          // antenne radio
     }
 
@@ -240,6 +241,7 @@ const StockCar = (() => {
     if (CarLOD.park) HEAD_LOG = hs.slice(); else helmet(B, hs[0], hs[1], hs[2], S.hs || 1, acc);
     /* nez et poupe arrondis vus du dessus : tout ce qui dépasse des roues avance au milieu de la voiture (bow : avant, arrière, en m) */
     if (S.bow) { const zf = ZF + AF.ra + 0.02, zr = ZR - AR.ra - 0.02, P = B.p; for (let i = 0; i < P.length; i += 3) { const z = P[i + 2], f = z > zf, t = f ? (z - zf) / (z1 - zf) : (zr - z) / (zr - z0); if (t <= 0) continue; const x = P[i] / 0.95; P[i + 2] += (f ? S.bow[0] : -S.bow[1]) * (1 - x * x) * Math.min(t, 1.1) ** 1.5; } }
+    if (S.after) S.after(K);
     return B.build();
   }
 

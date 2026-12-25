@@ -76,6 +76,7 @@ CFG.career.venues.push(
 
 /* ---------- silhouettes : Late model, Sprint car, Monoplace, GT ---------- */
 function contentBody(kind, bodyHex, accentHex, lv) {
+  if (Terre.has(kind)) return Terre.build(kind, bodyHex, accentHex, lv);          // voitures de terre (05v-terre.js)
   lv = lv || {}; const mo = Modeles.build(kind, bodyHex, accentHex, lv); if (mo) return mo;          // un autre modèle de la catégorie (05s-modeles.js)
   const body = rgb(bodyHex), acc = rgb(accentHex), dark = [0.07, 0.08, 0.1], glass = [0.13, 0.19, 0.27], tire = [0.05, 0.05, 0.06], flank = [0.1, 0.1, 0.12], chrome = [0.82, 0.84, 0.88];
   const hub = lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : [0.62, 0.65, 0.7], LITE = [1, 0.95, 0.7], TAIL = [1, 0.15, 0.15];
@@ -92,30 +93,7 @@ function contentBody(kind, bodyHex, accentHex, lv) {
     B.addGeo(new THREE.SphereGeometry(0.16, ...helmSeg(CarLOD.lv >= 2 ? 10 : 6, CarLOD.lv >= 2 ? 8 : 4)), H, helmTone(x, y, z, s, acc), 0);
   };
   const cab = (ny) => (ny > 0.6 ? body : ny < -0.5 ? dark : glass);
-  if (kind === 'late') {                                         // late model : caisse en coin, nez bas, grand becquet plat
-    let g = lodBox(1.9, 0.56, 4.5, 'body', 0.14);
-    deform(g, (p) => { if (p.z > 0.8) { const t = Math.min((p.z - 0.8) / 1.45, 1); p.y -= yDrop(p.y, 0.28, 0.22, 0.02) * t; } if (p.z < -1.5 && p.y > 0) p.y += 0.06 * Math.min((-1.5 - p.z) / 0.75, 1); });
-    B.addGeo(g, M.makeTranslation(0, 0.48, 0), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.36, 0.56));
-    /* audit 8 (lot F, § 2.15) : cabine en pente d'un bout à l'autre, vitres rentrées dès le bas (avant : coupée à mi-hauteur, le bas
-       de la cabine dépassait comme le bord d'un chapeau, comme sur la stock-car et la rétro) */
-    g = lodBox(1.45, 0.46, 1.9, 'cab', 0.12); deform(g, (p) => { const k = (p.y + 0.23) / 0.46; p.x *= 1 - 0.22 * k; if (p.z > 0) p.z -= 0.7 * k * (p.z / 0.95); else p.z += 0.12 * k * (-p.z / 0.95); });
-    B.addGeo(g, M.makeTranslation(0, 0.98, -0.45), (cx, cy, cz, nx, ny) => cab(ny));
-    box(1.86, 0.32, 0.06, 0, 0.93, -2.24, acc, 0, 1); for (const sx of [-1, 1]) box(0.05, 0.32, 0.3, sx * 0.92, 0.93, -2.12, acc, 0, 1);
-    box(1.8, 0.05, 0.3, 0, 0.17, 2.3, dark, 0, 2);
-    for (const sx of [-1, 1]) { wheel(sx * 0.84, 1.42, 0.32, 0.32); wheel(sx * 0.84, -1.42, 0.32, 0.34); box(0.2, 0.1, 0.1, sx * 0.8, 0.95, 0.12, dark, 0, sx > 0 ? 3 : 4); box(0.3, 0.1, 0.06, sx * 0.55, 0.4, 2.26, LITE, 0); box(0.36, 0.1, 0.06, sx * 0.6, 0.6, -2.26, TAIL, 0); }
-    head(0.32, 0.97, -0.45, 1, false);
-  } else if (kind === 'sprint') {                                // sprint car : caisse étroite, cockpit ouvert en cage, aileron géant
-    /* lot 10 : à la taille de la fiche (4,3 m, empattement 2,2 m) ; R14 : 1,96 m hors tout (77 pouces, fiche de la principale série ; avant 2,3 m) */
-    box(1.0, 0.55, 3.0, 0, 0.75, -0.25, bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.62, 0.8), 1);
-    box(0.7, 0.36, 0.9, 0, 0.62, 1.65, body, 1);
-    box(0.98, 0.05, 1.0, 0, 1.58, -0.5, body, 0);                                                     // toit de la cage
-    for (const sx of [-1, 1]) for (const sz of [0, -1]) box(0.05, 0.55, 0.05, sx * 0.46, 1.3, -0.02 + sz * 0.96, dark, 0);
-    box(1.75, 0.06, 1.75, 0, 2.2, -0.45, acc, 0, 1); for (const sx of [-1, 1]) box(0.05, 0.95, 1.75, sx * 0.88, 1.8, -0.45, acc, 0, 1);
-    box(1.1, 0.04, 0.5, 0, 1.06, 1.85, acc, 0, 2); for (const sx of [-1, 1]) box(0.04, 0.25, 0.5, sx * 0.55, 0.95, 1.85, acc, 0, 2);
-    for (const sx of [-1, 1]) { wheel(sx * 0.8, 1.1, 0.36, 0.3, 1); wheel(sx * 0.72, -1.1, 0.47, 0.52, 1); box(0.08, 0.08, 1.2, sx * 0.76, 0.45, 0.0, chrome, 0); }
-    box(0.4, 0.3, 0.6, 0, 0.95, -1.9, dark, 0);                                                        // réservoir arrière
-    head(0, 1.2, -0.45, 1, true);
-  } else if (kind === 'indy') {                                  // monoplace : nez effilé, pontons, roues découvertes, ailerons
+  if (kind === 'indy') {                                  // monoplace : nez effilé, pontons, roues découvertes, ailerons
     let g = lodBox(0.82, 0.5, 4.4, 'body', 0.18);
     deform(g, (p) => { if (p.z > 0.5) { const t = Math.min((p.z - 0.5) / 1.7, 1); p.y -= yDrop(p.y, 0.25, 0.2, -0.06) * t; p.x *= 1 - 0.55 * t; } });
     B.addGeo(g, M.makeTranslation(0, 0.42, 0.1), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.3, 0.5));
