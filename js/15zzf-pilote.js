@@ -11,7 +11,7 @@ Object.assign(Game, {
     const own = Patron.on(cr);          // audit 8 (lot G) : le pilote-patron n'a pas de contrat, il a une écurie
     let h1 = this.recitCard() + (own ? this.bossNext(cr) : '<div class="hcard"><h3>' + T('TON CONTRAT') + '</h3><div><b style="color:' + t.col + '">' + escH(T(t.name)) + '</b> · ' + T(d.status === 1 ? '1er pilote' : '2e pilote') + '</div>' +
       row(T('Durée'), d.years > 0 ? T(d.years > 1 ? '{n} saisons restantes' : '{n} saison restante', { n: d.years }) : T('à renouveler en fin de saison')) + row(T('Salaire par course'), fmtMoney(d.salary)) + (d.goal ? row(T('Objectif tenu'), '+' + fmtMoney(Argent.goalPay(cr))) : '') +
-      (Modeles.count(catDisc(cr).body) > 1 ? row(T('Voiture'), escH(Modeles.get(catDisc(cr).body, Modeles.ofTeam(catDisc(cr).body, d.team)).name)) : '') +
+      (Modeles.choices(catDisc(cr).body) > 1 ? row(T('Voiture'), escH(Modeles.get(catDisc(cr).body, Modeles.ofTeam(catDisc(cr).body, d.team)).name)) : '') +
       (d.goal ? row(T('Objectif de l\'écurie'), Pilote.goalProgress(cr)) + '<div class="note">' + escH(Pilote.goalText(d.goal)) + '</div>' : '') +
       (() => { const dId = catDisc(cr).id, ci = Concept.forTeam(d.team, cr.seed); return Concept.on(dId) ? '<div class="cptl"><span>' + T('Voiture') + '</span>' + Concept.chips(ci, dId) + '</div><div class="note">' + escH(T('Voiture {c}', { c: Concept.text(ci, dId) })) + '</div>' : ''; })() + '</div>');          // audit 8 (lot A2)
     h1 += '<div class="hcard"><h3>' + T('COÉQUIPIER') + '</h3><div><b>' + escH(m ? '#' + m.num + ' ' + m.name : '—') + '</b></div>' +

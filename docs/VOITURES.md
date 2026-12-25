@@ -109,6 +109,26 @@ Une carrosserie par époque ([EPOQUES.md](EPOQUES.md)), dans `js/05u-epoques.js`
 - Vue cockpit : volant rond et compteurs à aiguilles jusqu'à `gp80`, premier volant à écran pour `gp00`, volant moderne ensuite ; halo à partir de `gp18`.
 - Contrôle : `carrosserie.js --only=f1` (aucune pièce détachée, neuve ou cabossée) et `chevauchements.js --skip=B,C --kinds=f1` passent les huit époques.
 
+## Les époques du stock-car, de l'endurance et du rallycross
+
+Seize voitures dans `js/05xa-epoques-fermees.js` (`ERA_BODIES`), deux par époque. Leur numéro de modèle (`car.mdl`) suit ceux des voitures d'aujourd'hui : à partir de 3. Il n'est jamais enregistré ; la sauvegarde garde seulement « première ou deuxième voiture ». Les écuries se partagent les deux.
+
+| Époque | Voitures | Ce qui les fait reconnaître |
+| --- | --- | --- |
+| `sk70` | Halcyon Faucon, Redstone Sultan 500 | nez pointu et aileron géant ; coupé fuyant, pare-chocs chromés |
+| `sk87` | Ironwood Regent, Halcyon Zéphyr | berline carrée ; première coque arrondie |
+| `sk03` | Redstone Comète, Ironwood Vaillant | coques lisses, phares en autocollants, béquet plat |
+| `en70` | Rheinau Zwölf, Valdoro Dodici | très basses, douze cylindres, turbine ou trompettes sur le capot |
+| `en88` | Rheinau Komet, Kitano Shinden | longue queue, tunnels, grand aileron, roues arrière cachées (Shinden) |
+| `en14` | Morvane Éclair, Rheinau Volta | ailes hautes, dérive, prises d'air sur les passages de roue |
+| `rx86` | Morvane Fureur, Rheinau Sturm | ailerons devant et derrière, phares longue portée ; pelle géante |
+| `rxe` | Kitano Raiden, Morvane Luciole | face pleine, bandeaux de lumière, éclair de sécurité |
+
+- `Modeles.eras(kind)` donne les numéros de l'époque en cours, `Modeles.get(kind, i)` la fiche, `Modeles.snd(kind, i)` le moteur. Tout passe par là : grille, garage, course rapide.
+- Une forme se règle comme celles d'aujourd'hui (`StockCar.shell`, `js/05t-stockcar.js`). La longueur, pare-chocs compris, doit rester à 8 % de la fiche (`js/05y-epoques.js`).
+- Vue cockpit : volant nu et aiguilles pour `sk70`, `en70`, `en88` et `rx86` (`volant`).
+- Contrôle : `carrosserie.js`, `chevauchements.js --skip=B,C --kinds=` et `tools/audit/numeros.js --only=` avec `stock`, `hyper` ou `rx` passent aussi les voitures d'époque.
+
 ## Le kart (finitions, lot 5)
 
 `js/05t-kart.js` dessine le kart et son pilote, pièce par pièce. Les roues et la taille n'ont pas changé.

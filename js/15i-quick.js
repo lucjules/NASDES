@@ -248,7 +248,7 @@ Object.assign(Game, {
   qKey: (q) => (Epoques.has(q.cat) ? Epoques.tkey(q.cat, q.era) : q.cat) + ':' + q.track,          // clé du record au contre-la-montre
   /* le modèle de voiture, dans les catégories qui en ont plusieurs (05s-modeles.js) : à choisir, sauf si l'on court pour une écurie */
   qModel(q) {
-    const kind = DISC[CAT[q.cat].disc].body || 'stock', i = this.qModelAt(q); if (Modeles.count(kind) < 2) return '';
+    const kind = DISC[CAT[q.cat].disc].body || 'stock', i = this.qModelAt(q); if (Modeles.choices(kind) < 2) return '';
     const m = Modeles.get(kind, i), name = '<span title="' + escH(T(m.desc)) + '">' + escH(m.name) + '</span>'; if (this.qTeamAt(q) >= 0) return '<div class="qmdl">' + name + '</div>';
     return '<div class="qmdl"><div class="qsb" data-q="mdl:-1" role="button" aria-label="' + T('Voiture précédente') + '">' + QARR[0] + '</div>' + name + '<div class="qsb" data-q="mdl:1" role="button" aria-label="' + T('Voiture suivante') + '">' + QARR[1] + '</div></div>';
   },
@@ -304,7 +304,7 @@ Object.assign(Game, {
     if (k === 'view') { this.qView = this.qView === v ? '' : v; this._qSeen = ''; this.renderQuick(); return; }
     if (k === 'catm') { const L = CATEGORIES.filter((x) => this.qmCat(x)).sort((x, y) => (x.fun ? 1 : 0) - (y.fun ? 1 : 0)), i = L.findIndex((x) => x.id === q.cat); return this.quickAct('cat:' + L[(i + (+v) + L.length) % L.length].id, el); }
     if (k === 'trkm') { const L = DISC[CAT[q.cat].disc].tracks, i = L.indexOf(q.track); return this.quickAct('track:' + L[(i + (+v) + L.length) % L.length], el); }
-    if (k === 'mdl') { const b = DISC[CAT[q.cat].disc].body || 'stock', n = Modeles.count(b); Modeles.pick(this, b, (Modeles.own(this, b) + (+v) + n) % n); return redraw(); }
+    if (k === 'mdl') { const b = DISC[CAT[q.cat].disc].body || 'stock', v1 = +v; Modeles.step(this, b, v1); return redraw(); }
     if (k === 'go') { this.quickGo(); return; }
     if (k === 'adv') { this.qAdv = !this.qAdv; this.renderQuick(); if (this.qAdv) this.revealAdv(); return; }
     if (k === 'cat') { if (!catFree(CAT[v])) return; q.cat = v; this.qView = this.qView === 'cat' && Epoques.has(v) ? 'era' : ''; const D = DISC[CAT[v].disc]; if (!D.tracks.includes(q.track)) q.track = D.tracks[0]; return redraw(); }
