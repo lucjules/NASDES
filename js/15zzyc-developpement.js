@@ -62,12 +62,13 @@
   };
   /* messages : les valeurs (atelier, département, pièce, écurie) sont traduites à l'affichage */
   const tp = (p) => { const o = {}; for (const k in p || {}) o[k] = typeof p[k] === 'string' ? T(p[k]) : p[k]; return o; };
+  const vals = (m) => m.from === '{lab}' || !!(m.p && (m.p.lab || m.p.d));
   const rp2 = Game.renderPanel;
   Game.renderPanel = function () {
     const r = rp2.apply(this, arguments), cr = this.career;
-    if (this.panelKind === 'inbox' && cr && cr.inbox && cr.inbox.some((m) => m.from === '{lab}')) {
+    if (this.panelKind === 'inbox' && cr && cr.inbox && cr.inbox.some(vals)) {
       const L = $('pnL'), els = L ? L.querySelectorAll('.pcard.mail') : [];
-      cr.inbox.forEach((m, i) => { if (m.from !== '{lab}' || !els[i]) return; const p = tp(m.p), e = els[i];
+      cr.inbox.forEach((m, i) => { if (!vals(m) || !els[i]) return; const p = tp(m.p), e = els[i];
         const b = e.querySelector('b'), s2 = e.querySelector('.big2'), n = e.querySelector('.note'); if (b) b.textContent = T(m.from, p); if (s2) s2.textContent = T(m.subj, p); if (n) n.textContent = T(m.body, p); });
     }
     return r;

@@ -23,7 +23,7 @@ const out = arg('out', 'secteurs-drs-out'), sec = +arg('sec', 300);
 const fails = [], ok = (c, msg) => { console.log((c ? 'ok   ' : 'ÉCHEC') + ' ' + msg); if (!c) fails.push(msg); };
 
 async function race(br, disc, track, opt, field) {
-  const storage = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: Object.assign({ quality: 1, qv: 3, laps: 2, weather: 0 }, opt || {}), meta: { tuto: 1 } }) };
+  const storage = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: Object.assign({ quality: 1, qv: 3, hudv: 1, chrono: 1, laps: 2, weather: 0 }, opt || {}), meta: { tuto: 1 } }) };
   const o = await L.open(br, 'menu=0&fixedres=1&seed=11', { storage, viewport: { width: 1600, height: 900 } });
   await o.page.evaluate(([d, tr, n]) => { const G = NASDES.Game; G.setMode('quick'); Save.quick.last.field = n; G.trackOverride = tr; G.raceDiscId = d; G.startRace(); }, [disc, track, field || 20]);
   return o;
@@ -128,7 +128,7 @@ async function race(br, disc, track, opt, field) {
       const g = G.cars.find((x) => x !== G.player && x.kind === 'f1' && !x.absent) || c;
       if (!(g.lod >= 1)) { const lv0 = CarLOD.lv; CarLOD.lv = 1; rebuildCar(g, 'f1', g.livery); CarLOD.lv = lv0; }          // qualité basse : voiture reconstruite au détail normal (le volet n'existe pas au détail le plus bas)
       g.drs = true; for (let i = 0; i < 15; i++) syncCar(g, 1 / 60);
-      const F = g._flap, A = g.geo.attributes.position.array, Rp = g.restPos;
+      const F = g._flap && g._flap.S[0], A = g.geo.attributes.position.array, Rp = g.restPos;
       res.flap = F ? { n: F.idx.length, a: +F.a.toFixed(2), lift: +Math.max(...Array.from(F.idx).map((i) => A[i * 3 + 1] - Rp[i * 3 + 1])).toFixed(3) } : null;
       g.drs = false; for (let i = 0; i < 15; i++) syncCar(g, 1 / 60);
       let e = 0; if (F) for (const i of F.idx) for (let k = 0; k < 3; k++) e = Math.max(e, Math.abs(A[i * 3 + k] - Rp[i * 3 + k]));

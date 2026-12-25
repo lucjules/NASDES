@@ -13,7 +13,7 @@
    ===================================================================== */
 const Monoplace = (() => {
   const DARK = [0.07, 0.08, 0.1], CARB = [0.08, 0.08, 0.09], GLASS = [0.13, 0.19, 0.27], TIRE = [0.05, 0.05, 0.06], FLANK = [0.1, 0.1, 0.12], CHROME = [0.82, 0.84, 0.88], STEEL = [0.72, 0.74, 0.78], GUN = [0.34, 0.34, 0.36], TITAN = [0.12, 0.13, 0.15];
-  const BLACK = [0.03, 0.033, 0.04], INNER = [0.16, 0.17, 0.19], SEAT = [0.085, 0.09, 0.105], BELT = [0.72, 0.09, 0.12], SCREEN = [0.1, 0.32, 0.6], RED = [1, 0.15, 0.15], GOLD = [0.86, 0.66, 0.1];
+  const BLACK = [0.03, 0.033, 0.04], INNER = [0.16, 0.17, 0.19], SEAT = [0.085, 0.09, 0.105], BELT = [0.72, 0.09, 0.12], SCREEN = [0.1, 0.32, 0.6], RED = [1, 0.15, 0.15], GOLD = [0.86, 0.66, 0.1], ALU = [0.6, 0.62, 0.66], TAN = [0.42, 0.24, 0.12];
   const sp = (a, b, t) => a + (b - a) * t, SG = [1, -1];
 
   /* ---------- les formes : chaque ligne est une section, de l'avant vers l'arrière ----------
@@ -71,7 +71,7 @@ const Monoplace = (() => {
     }
   };
   /* volet mobile du Grand Prix : lu par drsFlap (05f-gp.js) */
-  const FLAP = { y: 0.92, z: -2.5, a: 0.5, c: 0.22, w: 0.98, open: 0.45 };
+  const FLAP = { part: 1, y: 0.92, z: -2.5, a: 0.5, c: 0.22, w: 0.98, open: 0.45 };
 
   /* courbe lisse et sans dépassement (pentes limitées) qui passe par des lignes [z, valeurs…] rangées de l'avant vers l'arrière */
   function track(R) {
@@ -93,7 +93,7 @@ const Monoplace = (() => {
   /* outils de dessin d'une voiture : formes posées dans son GeoBuilder */
   function kit(bodyHex, accentHex, lv) {
     const L = CarLOD.lv, B = new GeoBuilder(), M = new THREE.Matrix4(), I = new THREE.Matrix4(), body = rgb(bodyHex), acc = rgb(accentHex), pt = bodyColorFn(lv.pat || 'stripe', body, acc, DARK, -9, 0.5);
-    const K = { L, B, body, acc, hub: lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : [0.62, 0.65, 0.7], suit: suitCol(acc), glove: CUR_LV && CUR_LV.glv >= 0 ? rgb(CUR_LV.glv) : BLACK };
+    const K = { L, B, body, acc, hub: lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : [0.62, 0.65, 0.7], suit: suitCol(acc), glove: CUR_LV && CUR_LV.glv >= 0 ? rgb(CUR_LV.glv) : BLACK, C: { DARK, CARB, GLASS, CHROME, STEEL, GUN, TITAN, BLACK, INNER, SEAT, RED, GOLD, ALU, TAN }, track, cuts, sp, SG };
     /* peinture : zone 0 bas du flanc, 1 haut du flanc, 2 bande du dessus ; x ramené aux bandes de bodyColorFn, dont les bords tombent sur les lignes de la nappe */
     K.paint = (zone, x, z) => (zone === 2 ? pt(x, 0.9, z, 0, 1, 0) : pt(0.9, zone ? 0.62 : 0.38, z, 1, 0, 0));
     const near = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2 < 1e-9;
@@ -146,13 +146,14 @@ const Monoplace = (() => {
     };
     K.zone = (N) => (j) => (j < N[0] ? -1 : j < N[0] + N[1] ? 0 : j < N[0] + N[1] + N[2] ? 1 : 2);
     /* roue : pneu lisse aux épaules rondes, jante creuse, disque de frein derrière les rayons, écrou ; x : milieu du pneu */
-    K.wheel = (s, x, z, r, w, rr, spokes) => {
+    K.wheel = (s, x, z, r, w, rr, spokes, T) => {
       const h = w / 2, n = [8, 12, 14, 22, 32][L], X = s * x, xo = s * (x + h), dx = h - Math.min(0.1, w * 0.32); WHEEL_LOG.push({ x: s * (x + h - 0.01), y: r, z, r: rr * 0.8, xi: s * (x - h), gx: s * (x + dx + 0.008), own: 1 });
       const lathe = (P, col) => { const g = new THREE.LatheGeometry(P.map((p) => new THREE.Vector2(p[0], p[1])), n); g.rotateZ(s > 0 ? -Math.PI / 2 : Math.PI / 2); B.addGeo(g, M.makeTranslation(X, r, z), col, 0); };
-      const sh = Math.min(0.05, w * 0.16), tyre = (cx, cy, cz, nx) => (Math.abs(nx) > 0.75 ? FLANK : TIRE);
-      if (L < 2) { lathe(L ? [[rr, -h], [r - 0.02, -h], [r, -h + 0.04], [r, h - 0.04], [r - 0.02, h], [rr, h]] : [[rr, -h], [r, -h], [r, h], [rr, h]], tyre); lathe(L ? [[rr, h], [rr * 0.93, h - 0.03], [0, h - 0.05]] : [[rr, h], [0, h - 0.03]], (cx, cy, cz) => (Math.hypot(cy - r, cz - z) > rr * 0.8 || Math.floor((Math.atan2(cy - r, cz - z) + TAU) / TAU * n) & 1 ? K.hub : BLACK)); lathe([[0, -h], [rr, -h]], () => BLACK); CarFinish.tyreBand(B, xo, r, z); return; }
-      lathe(L > 2 ? [[rr - 0.004, -h + 0.012], [rr + 0.012, -h], [r - sh * 1.1, -h + 0.002], [r - sh * 0.35, -h + sh * 0.35], [r - 0.002, -h + sh * 1.2], [r, 0], [r - 0.002, h - sh * 1.2], [r - sh * 0.35, h - sh * 0.35], [r - sh * 1.1, h - 0.002], [rr + 0.012, h], [rr - 0.004, h - 0.012]]
-        : [[rr - 0.004, -h], [r - sh * 0.9, -h], [r, -h + sh], [r, h - sh], [r - sh * 0.35, h - sh * 0.35], [r - sh * 1.1, h - 0.002], [rr - 0.004, h]], tyre);
+      const sh = T && T.sh ? T.sh : Math.min(0.05, w * 0.16), tyre = (cx, cy, cz, nx) => (Math.abs(nx) > 0.75 ? FLANK : TIRE), band = () => { if (!T || T.mark) CarFinish.tyreBand(B, xo, r, z, T); };          // T : pneus d'une autre époque (05u-epoques.js), { cut : rainures [nombre, demi-largeur, profondeur], mark : lettres sur le flanc, sh : épaule, ears : écrou papillon }
+      if (L < 2) { lathe(L ? [[rr, -h], [r - 0.02, -h], [r, -h + 0.04], [r, h - 0.04], [r - 0.02, h], [rr, h]] : [[rr, -h], [r, -h], [r, h], [rr, h]], tyre); lathe(L ? [[rr, h], [rr * 0.93, h - 0.03], [0, h - 0.05]] : [[rr, h], [0, h - 0.03]], (cx, cy, cz) => (Math.hypot(cy - r, cz - z) > rr * 0.8 || Math.floor((Math.atan2(cy - r, cz - z) + TAU) / TAU * n) & 1 ? K.hub : BLACK)); lathe([[0, -h], [rr, -h]], () => BLACK); band(); return; }
+      const cuts3 = !T || !T.cut || L < 3 ? [[r, 0]] : Array.from({ length: T.cut[0] }, (_, i) => { const u = (i + 0.5 - T.cut[0] / 2) / T.cut[0] * 2 * (h - sh * 1.4), [, b, d] = T.cut; return [[r, u - b - 0.002], [r - d, u - b], [r - d, u + b], [r, u + b + 0.002]]; }).flat();          // rainures creusées dans la bande de roulement
+      lathe(L > 2 ? [[rr - 0.004, -h + 0.012], [rr + 0.012, -h], [r - sh * 1.1, -h + 0.002], [r - sh * 0.35, -h + sh * 0.35], [r - 0.002, -h + sh * 1.2], ...cuts3, [r - 0.002, h - sh * 1.2], [r - sh * 0.35, h - sh * 0.35], [r - sh * 1.1, h - 0.002], [rr + 0.012, h], [rr - 0.004, h - 0.012]]
+        : [[rr - 0.004, -h], [r - sh * 0.9, -h], [r, -h + sh], [r, h - sh], [r - sh * 0.35, h - sh * 0.35], [r - sh * 1.1, h - 0.002], [rr - 0.004, h]], T && T.cut ? (cx, cy, cz, nx) => (Math.hypot(cy - r, cz - z) < r * Math.cos(Math.PI / n) - 0.006 && Math.abs(cx - X) < h - sh * 1.3 ? BLACK : tyre(cx, cy, cz, nx)) : tyre);
       lathe(L > 2 ? [[rr, h - 0.014], [rr + 0.004, h + 0.002], [rr - 0.01, h + 0.002], [rr - 0.022, dx - 0.02]] : [[rr + 0.004, h - 0.002], [rr - 0.012, h + 0.002], [rr - 0.022, dx - 0.02]], () => K.hub);          // rebord et creux de la jante
       lathe([[rr - 0.02, dx - 0.02], [0, dx - 0.021]], () => BLACK); lathe([[0, -h + 0.006], [rr, -h + 0.006]], () => BLACK);
       lathe(L > 3 ? [[rr * 0.8, dx - 0.012], [rr * 0.8, dx], [rr * 0.44, dx], [rr * 0.44, dx - 0.012]] : [[rr * 0.8, dx], [rr * 0.44, dx]], () => GUN);          // disque
@@ -160,8 +161,8 @@ const Monoplace = (() => {
       if (CUR_LV && st) rimSpokes(B, M, s * (x + h - 0.03), r, z, rr * 0.98, K.hub);          // jantes choisies par le joueur
       else { const k = L >= 3 ? spokes : Math.min(5, spokes), a = rr * 0.17, l = rr - 0.012 - a, R = new THREE.Matrix4(), ww = Math.max(0.018, 0.9 * rr / k * 0.42);
         for (let i = 0; i < k; i++) { const g = new THREE.BoxGeometry(0.02, l, ww, 1, L >= 4 ? 3 : L >= 3 ? 2 : 1, 1); deform(g, (p) => { const u = p.y / l + 0.5; p.z *= 1.25 - 0.5 * Math.sin(Math.PI * Math.min(1, u * 1.1)); p.x += s * (h - 0.012 - 0.03 * Math.max(0, 1 - u) ** 1.5); }); g.translate(0, a + l / 2, 0); R.makeRotationX(i * TAU / k).premultiply(M.makeTranslation(X, r, z)); B.addGeo(g, R, () => K.hub, 0); } }
-      K.cylX(rr * 0.24, 0.03, s * (x + h - 0.045), r, z, K.hub, L >= 3 ? 20 : 8); K.cylX(rr * 0.12, 0.045, s * (x + h - 0.03), r, z, GOLD, 6);
-      CarFinish.tyreBand(B, xo, r, z);
+      K.cylX(rr * 0.24, 0.03, s * (x + h - 0.045), r, z, K.hub, L >= 3 ? 20 : 8); if (T && T.ears) { K.cylX(rr * 0.15, 0.05, s * (x + h - 0.025), r, z, CHROME, 10); if (L >= 3) for (let i = 0; i < 3; i++) { const g = new THREE.BoxGeometry(0.014, rr * 0.3, 0.02).translate(0, rr * 0.24, 0).rotateX(i * TAU / 3 + 0.4); K.geo(g, s * (x + h - 0.006), r, z, CHROME); } } else K.cylX(rr * 0.12, 0.045, s * (x + h - 0.03), r, z, GOLD, 6);
+      band();
     };
     /* roue : ce qui la porte (écope de frein, porte-moyeu), hors du cylindre qui tourne */
     K.duct = (s, xi, z, r, rr) => { if (L < 1) { K.box(0.2, 0.06, 0.06, s * (xi - 0.09), r, z, GUN); return; } const x = s * (xi - 0.055); K.cylX(rr * 0.92, 0.05, x, r, z, CARB, [0, 6, 8, 20, 20][L]); K.cylX(0.035, 0.16, s * (xi - 0.03), r, z, GUN, L > 2 ? 8 : 4); if (L >= 2) { K.box(0.07, rr * 0.9, 0.1, s * (xi - 0.075), r + 0.01, z + rr * 0.72, CARB); K.box(0.05, rr * 0.62, 0.012, s * (xi - 0.075), r + 0.01, z + rr * 0.72 + 0.054, BLACK); } };
@@ -192,9 +193,10 @@ const Monoplace = (() => {
   }
 
   /* ---------- Grand Prix, Formule régionale, Monoplaces d'ovale, Formule électrique ---------- */
+  const specOf = (kind, mdl) => (kind === 'f1' && mdl > 0 && EPOQUES_F1[mdl] ? EPOQUES_F1[mdl].spec : SPEC[kind]);          // Grand Prix : une carrosserie par époque (05u-epoques.js), la 0 est ici
   function build(kind, bodyHex, accentHex, lv) {
     lv = lv || {}; if (kind === 'smod') return superMod(bodyHex, accentHex, lv);
-    const S = SPEC[kind], K = kit(bodyHex, accentHex, lv), { L, B, body, acc, box, grid, foil, plate, paint } = K, gp = kind === 'f1', fe = kind === 'fe', indy = kind === 'indy';
+    const S = specOf(kind, lv.mdl), K = kit(bodyHex, accentHex, lv), { L, B, body, acc, box, grid, foil, plate, paint } = K, gp = kind === 'f1', fe = kind === 'fe', indy = kind === 'indy';
     const [hz, hl, hw] = S.hole, tub = track(S.tub), mid = track(S.mid), zN = S.tub[0][0], zT = S.tub[S.tub.length - 1][0], ow = (z) => { const u = (z - hz) / hl; return Math.abs(u) < 1 ? Math.max(0.0, hw * Math.pow(1 - Math.abs(u) ** 2.6, 0.5)) : 0; };
     const N = [[1, 1, 2, 1], [1, 1, 3, 1], [1, 2, 3, 1], [2, 3, 5, 2], [3, 5, 8, 3]][L], zoneOf = K.zone(N), NZ = [7, 10, 12, 19, 40][L];
     const shade = (xs) => (i, j, x, y, z) => { const q = zoneOf(j); return q < 0 ? CARB : paint(q, x * 0.3 / xs, z); };
@@ -207,8 +209,12 @@ const Monoplace = (() => {
       const P = R.map((r, i) => r.map((p) => [s * p[0], p[1], Z[i]]));
       grid(P, shade(0.11), (x, y, z) => { const t = tub(z); return [x / t[1] / t[1], (y - (t[2] + t[3]) / 2) / (t[3] - t[2]) ** 2 * 4, z > zN - 0.3 ? 0.6 : 0]; }, 1);
       /* bout du nez arrondi, bout arrière */
-      const e = P[0], y0 = (S.tub[0][2] + S.tub[0][3]) / 2, tip = [1, 0.8, 0.45, 0].map((k, i) => e.map((p) => [p[0] * k, y0 + (p[1] - y0) * k, zN + [0, 0.02, 0.036, 0.04][i]])); grid(L >= 2 ? tip : [tip[0], tip[3]], acc, (x, y) => [x * 3, (y - y0) * 3, 1], 1);
-      const q = P[P.length - 1], y1 = (S.tub[S.tub.length - 1][2] + S.tub[S.tub.length - 1][3]) / 2; grid([q, q.map(() => [0, y1, zT - 0.012])], CARB, [0, 0, -1], 1);
+      const e = P[0], y0 = (S.tub[0][2] + S.tub[0][3]) / 2, tip = [1, 0.8, 0.45, 0].map((k, i) => e.map((p) => [p[0] * k, y0 + (p[1] - y0) * k, zN + [0, 0.02, 0.036, 0.04][i]])); if (!S.grille) grid(L >= 2 ? tip : [tip[0], tip[3]], acc, (x, y) => [x * 3, (y - y0) * 3, 1], 1);
+      else {          // radiateur dans le nez : lèvre, conduit creux, faisceau au fond
+        const lp = (k, dz) => e.map((p) => [p[0] * k, y0 + (p[1] - y0) * k, zN + dz]); grid(L >= 2 ? [e, lp(0.96, 0.016), lp(0.86, 0.004)] : [e, lp(0.86, 0.004)], acc, (x, y) => [x, y - y0, 1], 1); grid([lp(0.86, 0.004), lp(0.82, -0.16)], BLACK, (x, y) => [-x, y0 - y, 0], 1); grid([lp(0.82, -0.155), lp(0, -0.155)], GUN, [0, 0, 1], 1);
+        if (L >= 3) for (let k = 0; k < 4; k++) { const y = sp(S.tub[0][2], S.tub[0][3], (k + 1) / 5), u = Math.sqrt(1 - ((y - y0) / (S.tub[0][3] - y0)) ** 2) * S.tub[0][1] * 0.8; if (s > 0) box(u * 2, 0.007, 0.01, 0, y, zN - 0.1, ALU); }
+      }
+      const q = P[P.length - 1], y1 = (S.tub[S.tub.length - 1][2] + S.tub[S.tub.length - 1][3]) / 2; grid([q, q.map(() => [0, y1, zT - 0.012])], S.grille ? ALU : CARB, [0, 0, -1], 1);
       /* intérieur du cockpit : parois et plancher */
       const C = Z.map((z, i) => [z, R[i][R[i].length - 1]]).filter(([z, p]) => ow(z) > 0.001), fy = 0.2;
       if (L) grid(C.map(([z, p]) => [[s * p[0], p[1], z], [s * p[0] * 0.98, sp(p[1], fy, 0.5), z], [s * p[0] * 0.9, fy, z], [0, fy, z]]), (i, j) => (j < 2 ? INNER : BLACK), (x, y, z, i, j) => (j < 2 ? [-s, 0.05, (hz - z) * 2] : [0, 1, 0]), 1);
@@ -221,9 +227,9 @@ const Monoplace = (() => {
     }
 
     /* ---- capot moteur : prise d'air creuse, dos pincé, aileron de requin ---- */
-    const cov = track(S.cover), zc1 = S.cover[0][0], zc0 = S.cover[S.cover.length - 1][0], Zc = cuts(zc1, zc0, [4, 5, 9, 12, 24][L], S.cover.map((r) => r[0])), yB = 0.4;
+    const CV = S.cover || [[zT, 0.1, tub(zT)[3], 0], [zT - 0.1, 0.1, tub(zT)[3], 0]], cov = track(CV), zc1 = CV[0][0], zc0 = CV[CV.length - 1][0], Zc = cuts(zc1, zc0, [4, 5, 9, 12, 24][L], CV.map((r) => r[0])), yB = 0.4;
     const crow = (z) => { const [, w, yt, tp] = cov(z); return K.ring(w, Math.min(yB, yt - 0.1), yt, fe ? 2.6 : 2.5, tp, 0.2, XS(z, w * (1 - tp)) * 0.8, 0, N); };
-    for (const s of SG) {
+    if (S.cover) for (const s of SG) {
       const P = Zc.map((z) => crow(z).map((p) => [s * p[0], p[1], z])); grid(P, (i, j, x, y, z) => paint(zoneOf(j) === 2 ? 2 : 1, x * 0.3 / 0.06, z), (x, y, z) => { const c = cov(z); return [x * 2 / c[1], (y - (yB + c[2]) / 2) / (c[2] - yB) * 2.2, z > zc1 - 0.1 ? 0.2 : -0.1]; }, 1);
       const a = P[0], b = P[P.length - 1], ya = 0.62, yb = (cov(zc0)[2] + yB) / 2; grid([a, a.map((p) => [p[0] * 0.8, sp(ya, p[1], 0.8), zc1 + 0.02]), a.map(() => [0, ya, zc1 + 0.03])], S.intake ? CARB : body, [0, 0, 1], 1); grid([b, b.map(() => [0, yb, zc0 - 0.01])], BLACK, [0, 0, -1], 1);
     }
@@ -236,50 +242,57 @@ const Monoplace = (() => {
     if (S.cam && L >= 1) { const [, y, z] = S.cam; box(0.03, 0.05, 0.05, 0, y - 0.02, z, CARB); K.geo(new THREE.CapsuleGeometry(0.022, 0.13, L > 2 ? 3 : 1, L > 2 ? 8 : 6).rotateZ(Math.PI / 2).scale(1, 0.8, 1.5), 0, y + 0.015, z, acc); }
 
     /* ---- pontons : lèvre, entrée d'air creuse, ventre creusé, fuite vers l'arrière ---- */
-    const pod = track(S.pod), zp1 = S.pod[0][0], zp0 = S.pod[S.pod.length - 1][0], xi = 0.08, zi = hz - hl - 0.05, Zp = cuts(zp1, zp0, [3, 5, 6, 11, 24][L], S.pod.map((r) => r[0]).concat([zi, zi - 0.02])), nr = [2, 3, 4, 6, 12][L], ep = fe ? 5 : 3.6, xin = (z) => (z > zi - 0.001 ? Math.min(hw + 0.035, tub(z)[1] - 0.02) : xi);          // le ponton s'arrête dans l'épaisseur de la coque : il ne traverse pas le cockpit
+    const PD = S.pod || [[0.5, 0.3, 0.2, 0.5, 0], [0.4, 0.3, 0.2, 0.5, 0]], pod = track(PD), zp1 = PD[0][0], zp0 = PD[PD.length - 1][0], xi = 0.08, zi = hz - hl - 0.05, Zp = cuts(zp1, zp0, [3, 5, 6, 11, 24][L], PD.map((r) => r[0]).concat([zi, zi - 0.02])), nr = [2, 3, 4, 6, 12][L], ep = S.pe || (fe ? 5 : 3.6), xin = (z) => (z > zi - 0.001 ? Math.min(hw + 0.035, tub(z)[1] - 0.02) : xi);          // le ponton s'arrête dans l'épaisseur de la coque : il ne traverse pas le cockpit
     const prow = (z, ins, dz) => { const [, xo, yb, yt, un] = pod(z), k = ins || 0, a = xo - k - xi, yc = sp(yb, yt, 0.55), lim = xin(z), o = [];
       for (let i = 0; i <= 2 * nr; i++) { const t = Math.PI / 2 * (1 - i / nr), c = Math.abs(Math.cos(t)) ** (2 / ep), q = Math.sign(Math.sin(t)) * Math.abs(Math.sin(t)) ** (2 / ep), y = q > 0 ? yc + (yt - k - yc) * q : yc + (yc - yb - k) * q; o.push([Math.max(lim, xi + a * c - un * (q < 0 ? Math.abs(q) ** 1.5 : 0) * c), y, z + (dz || 0)]); } return o; };
-    for (const s of SG) {
+    if (S.pod) for (const s of SG) {
       const m = (r) => r.map((p) => [s * p[0], p[1], p[2]]), P = Zp.map((z) => m(prow(z)));
       grid(P, (i, j, x, y, z) => (j >= 2 * nr - 1 ? CARB : j < nr * 0.62 ? paint(1, x, z) : paint(j < nr ? 1 : 0, x, z)), (x, y, z) => { const p = pod(z), yc = (p[2] + p[3]) / 2; return [s * clamp((Math.abs(x) - xi) / (p[1] - xi), 0.05, 1), (y - yc) / (p[3] - p[2]) * 2, 0]; }, 1);
       const t = S.mouth, a = m(prow(zp1)), b = m(prow(zp1, t * 0.45, 0.014)), c = m(prow(zp1, t, 0)), d = m(prow(zp1, t * 1.6, -0.17)), y0 = (S.pod[0][2] + S.pod[0][3]) / 2;
       grid(L >= 2 ? [a, b, c] : [a, c], (i, j) => (j < nr ? body : CARB), (x, y) => [s * 0.2, (y - y0) * 0.5, 1], 1); grid([c, d], BLACK, (x, y) => [-s * (Math.abs(x) - 0.4), y0 - y, 0], 1); grid([d, d.map((p) => [s * xin(zp1), p[1], p[2]])], INNER, [0, 0, 1], 1);
       if (L >= 3) for (let k = 1; k < 4; k++) { const x = sp(tub(zp1)[1], S.pod[0][1], k / 4); box(0.006, S.pod[0][3] - S.pod[0][2] - t * 2.4, 0.03, s * x, y0, zp1 - 0.06, GUN); }          // grille du radiateur
-      if (L >= 3 && !fe) for (let k = 0; k < 5; k++) { const z = sp(-0.42, -0.86, k / 4) * (gp ? 1 : 0.8), p = pod(z), x = sp(tub(z)[1], p[1], 0.52); box(0.13, 0.008, 0.024, s * x, p[3] + 0.0015, z, BLACK, 0, 0.16); }          // ouïes de sortie d'air
+      if (L >= 3 && !fe && S.gill !== 0) for (let k = 0; k < 5; k++) { const z = S.gill ? sp(S.gill[0], S.gill[1], k / 4) : sp(-0.42, -0.86, k / 4) * (gp ? 1 : 0.8), p = pod(z), x = sp(tub(z)[1], p[1], 0.52); box(0.13, 0.008, 0.024, s * x, p[3] + 0.0015, z, BLACK, 0, 0.16); }          // ouïes de sortie d'air
     }
 
     /* ---- fond plat, bords relevés, diffuseur ---- */
-    const fl = track(S.floor), zf1 = S.floor[0][0], zf0 = S.floor[S.floor.length - 1][0], Zf = cuts(zf1, zf0, [4, 7, 8, 14, 26][L], S.floor.map((r) => r[0])), nx = [1, 1, 1, 3, 6][L], th = 0.022;
-    for (const s of SG) {
+    const FL = S.floor || [[0.1, 0.1, 0.2], [0, 0.1, 0.2]], fl = track(FL), zf1 = FL[0][0], zf0 = FL[FL.length - 1][0], Zf = cuts(zf1, zf0, [4, 7, 8, 14, 26][L], FL.map((r) => r[0])), nx = [1, 1, 1, 3, 6][L], th = 0.022;
+    if (S.floor) for (const s of SG) {
       const P = (dy) => Zf.map((z) => { const [, w, y] = fl(z), o = []; for (let i = 0; i <= nx; i++) o.push([s * w * i / nx, y + dy, z]); return o; }), up = P(th / 2), dn = P(-th / 2);
       grid(up, CARB, [0, 1, 0], 1); grid(dn, CARB, [0, -1, 0], 1); grid(up.map((r, i) => [r[nx], dn[i][nx]]), CARB, [s, 0, 0], 1);
       grid([up[0], dn[0]], CARB, [0, 0, 1], 1); grid([up[up.length - 1], dn[dn.length - 1]], CARB, [0, 0, -1], 1);
       if (L >= 2) {
-        const [e0, e1] = gp ? [0.15, -1.0] : fe ? [0.0, -0.66] : [0.05, -0.68]; plate([[e0, 0.07], [e1, 0.07], [e1, 0.125], [sp(e0, e1, 0.4), 0.115], [e0 - 0.06, 0.1]], s * (fl((e0 + e1) / 2)[1] - 0.012), 0.012, CARB);
-        for (let k = 0; k < S.fences; k++) { const x = sp(0.34, S.pod[0][1] - 0.02, (k + 0.6) / S.fences), zz = zp1 + 0.26 - k * 0.05; plate([[zz, 0.075], [zz - 0.34, 0.075], [zz - 0.36, 0.2], [zz - 0.1, 0.19]], s * x, 0.01, k === S.fences - 1 && gp ? acc : CARB, 0, s * 0.35); }
-        const w = fl(zf0)[1], y1 = fl(zf0)[2], zd = zf0 + 0.55; for (let k = 0; k < 3; k++) { const x = [0.16, 0.33, w - 0.006][k]; plate([[zd, 0.06], [zf0, 0.1], [zf0, y1], [sp(zf0, zd, 0.5), fl(sp(zf0, zd, 0.5))[2]], [zd, fl(zd)[2]]], s * x, 0.01, CARB); }
+        const [e0, e1] = S.edge || (gp ? [0.15, -1.0] : fe ? [0.0, -0.66] : [0.05, -0.68]); plate([[e0, 0.07], [e1, 0.07], [e1, 0.125], [sp(e0, e1, 0.4), 0.115], [e0 - 0.06, 0.1]], s * (fl((e0 + e1) / 2)[1] - 0.012), 0.012, CARB);
+        for (let k = 0; k < S.fences; k++) { const x = sp(0.34, PD[0][1] - 0.02, (k + 0.6) / S.fences), zz = zp1 + 0.26 - k * 0.05; plate([[zz, 0.075], [zz - 0.34, 0.075], [zz - 0.36, 0.2], [zz - 0.1, 0.19]], s * x, 0.01, k === S.fences - 1 && gp && !S.era ? acc : CARB, 0, s * 0.35); }
+        const w = fl(zf0)[1], y1 = fl(zf0)[2], zd = zf0 + (S.dif || 0.55); if (S.dif !== 0) for (let k = 0; k < 3; k++) { const x = [0.16, 0.33, w - 0.006][k]; plate([[zd, 0.06], [zf0, 0.1], [zf0, y1], [sp(zf0, zd, 0.5), fl(sp(zf0, zd, 0.5))[2]], [zd, fl(zd)[2]]], s * x, 0.01, CARB); }
       }
     }
     /* structure de choc, feu arrière, échappement */
-    box(0.075, 0.06, 0.03, 0, tub(zT)[3] - 0.045, zT - 0.02, BLACK); if (L >= 1) box(0.05, 0.036, 0.012, 0, tub(zT)[3] - 0.045, zT - 0.038, RED);
-    if (!fe && L >= 1) { const y = cov(zc0)[2] - 0.065, n = L >= 3 ? 18 : 8; K.geo(new THREE.CylinderGeometry(0.05, 0.046, 0.16, n, 1, true).rotateX(Math.PI / 2), 0, y, zc0 - 0.03, STEEL); K.geo(new THREE.CylinderGeometry(0.043, 0.043, 0.004, n).rotateX(Math.PI / 2), 0, y, zc0 - 0.085, BLACK); }
+    if (S.rl !== 0) box(0.075, 0.06, 0.03, 0, tub(zT)[3] - 0.045, zT - 0.02, BLACK); if (L >= 1 && S.rl !== 0) box(0.05, 0.036, 0.012, 0, tub(zT)[3] - 0.045, zT - 0.038, RED);
+    if (!fe && L >= 1 && S.exh !== 0) { const y = cov(zc0)[2] - 0.065, n = L >= 3 ? 18 : 8; K.geo(new THREE.CylinderGeometry(0.05, 0.046, 0.16, n, 1, true).rotateX(Math.PI / 2), 0, y, zc0 - 0.03, STEEL); K.geo(new THREE.CylinderGeometry(0.043, 0.043, 0.004, n).rotateX(Math.PI / 2), 0, y, zc0 - 0.085, BLACK); }
 
     /* ---- aileron avant : éléments étagés qui suivent la flèche, dérives découpées ---- */
-    { const F = S.fw, sx = [0, 0.3, 0.6, 1].filter((u, i) => L >= 2 || i === 0 || i === 3).flatMap((u, i, A) => (L >= (gp ? 3 : 4) && i ? [sp(A[i - 1], u, 0.5), u] : [u])), nE = L < 1 ? Math.min(2, F.n) : F.n, tot = F.n;
+    if (S.fw) { const F = S.fw, sag = F.sag != null ? F.sag : gp ? 0.02 : 0, tw = F.tw || (gp ? [1.12, 0.7] : [1, 1]), part = F.part || (F.n === 4 ? [0.34, 0.27, 0.25, 0.22] : F.n === 3 ? [0.44, 0.32, 0.28] : F.n === 1 ? [1] : [0.62, 0.4]), sx = [0, 0.3, 0.6, 1].filter((u, i) => L >= 2 || i === 0 || i === 3).flatMap((u, i, A) => (L >= (gp ? 3 : 4) && i ? [sp(A[i - 1], u, 0.5), u] : [u])), nE = L < 1 ? Math.min(2, F.n) : F.n, tot = F.n;
       for (const s of SG) {
         const el = Array.from({ length: nE }, () => []);
         for (const u of sx) {
-          const x0 = u * F.span, C = sp(F.chord[0], F.chord[1], u); let y = sp(F.y[0], F.y[1], u) - (gp ? 0.02 * Math.sin(Math.PI * u) : 0), z = F.le - F.sweep * u ** 1.25;
-          for (let k = 0; k < nE; k++) { const x = k ? Math.max(x0, sp(F.root, F.span, u)) : x0, c = C * (tot === 4 ? [0.34, 0.27, 0.25, 0.22] : tot === 3 ? [0.44, 0.32, 0.28] : [0.62, 0.4])[k], a = F.ang[k] * (gp ? sp(1.12, 0.7, u) : 1); el[k].push([s * x, y, z, c, a]); y += c * Math.sin(a) + 0.014; z -= c * Math.cos(a) - 0.018; }
+          const x0 = u * F.span, C = sp(F.chord[0], F.chord[1], u); let y = sp(F.y[0], F.y[1], u) - sag * Math.sin(Math.PI * u), z = F.le - F.sweep * u ** 1.25;
+          for (let k = 0; k < nE; k++) { const x = k ? Math.max(x0, sp(F.root, F.span, u)) : x0, c = C * part[k], a = F.ang[k] * sp(tw[0], tw[1], u); el[k].push([s * x, y, z, c, a]); y += c * Math.sin(a) + 0.014; z -= c * Math.cos(a) - 0.018; }
         }
-        el.forEach((E, k) => { if (!k && s < 0) return; foil(k ? E : E.slice(1).map(([x, y, z, c, a]) => [-x, y, z, c, a]).reverse().concat(E), 0.12, k === 0 && tot > 1 ? CARB : k === nE - 1 && tot === 4 ? body : acc, 2); });
-        const pl = F.plate; plate(pl, s * F.span, 0.014, fe ? acc : CARB, 2, s * (gp ? 0.12 : 0.04));
-        if (L >= 2 && !fe) plate([[pl[0][0] - 0.02, 0.05], [pl[1][0], 0.05], [pl[1][0], 0.062], [pl[0][0] - 0.02, 0.062]], s * (F.span + 0.02), 0.05, CARB, 2);
-        if (!fe) for (const z of [F.le - 0.06]) CarFinish.bar(B, [s * S.tub[0][1] * 0.6, tub(z)[2] + 0.03, z - 0.04], [s * S.tub[0][1] * 0.6, F.y[0], z - 0.05], 0.03, CARB, 2);          // attache du nez
+        el.forEach((E, k) => { if (!k && s < 0) return; foil(k ? E : E.slice(1).map(([x, y, z, c, a]) => [-x, y, z, c, a]).reverse().concat(E), F.th || 0.12, F.col ? [CARB, acc, body][F.col[k]] : k === 0 && tot > 1 ? CARB : k === nE - 1 && tot === 4 ? body : acc, 2); });
+        const pl = F.plate; plate(pl, s * F.span, 0.014, fe || F.pc ? acc : CARB, 2, s * (F.lean != null ? F.lean : gp ? 0.12 : 0.04));
+        if (L >= 2 && !fe && F.foot !== 0) plate([[pl[0][0] - 0.02, 0.05], [pl[1][0], 0.05], [pl[1][0], 0.062], [pl[0][0] - 0.02, 0.062]], s * (F.span + 0.02), 0.05, CARB, 2);
+        if (F.py) { const [za, zb, xp] = F.py; plate([[za, F.y[0] + 0.01], [zb, F.y[0] + 0.02], [zb - 0.06, tub(zb - 0.06)[2] + 0.03], [za - 0.1, tub(za - 0.1)[2] + 0.03]], s * xp, 0.014, body, 2); }          // nez haut : l'aileron pend sous deux mâts
+        else if (!fe && !F.stuck) for (const z of [F.le - 0.06]) CarFinish.bar(B, [s * S.tub[0][1] * 0.6, tub(z)[2] + 0.03, z - 0.04], [s * S.tub[0][1] * 0.6, F.y[0], z - 0.05], 0.03, CARB, 2);          // attache du nez
       } }
 
     /* ---- aileron arrière ---- */
-    if (gp) {
+    if (S.rw) {          // époques : éléments [demi-envergure, hauteur, bord d'attaque, corde, angle, couleur (0 carbone, 1 accent, 2 caisse), creux au milieu], joues, mâts, volets mobiles
+      const R = S.rw; R.els.forEach(([W, y, z, c, a, k, dip], i) => { if (L >= 1 || i < 2) foil((dip ? [-W, -W * 0.5, 0, W * 0.5, W] : [-W, 0, W]).map((x) => [x, y - (dip || 0) * Math.cos(Math.PI * x / (2 * W)), z, c, a]), 0.13, [CARB, acc, body][k], 1); });
+      for (const F of S.flaps || []) if (F.part === 1) { if (L < 1) box(F.w, 0.03, F.c, 0, F.y, F.z, acc, 1); else CarFinish.wing(B, F.w, F.c, 0.028, 0, F.y, F.z, F.a, acc, 1); }
+      for (const s of SG) { if (R.plate) plate(R.plate, s * R.px, 0.016, [CARB, acc, body][R.pc == null ? 1 : R.pc], 1); for (const [a, b, t] of R.posts || []) CarFinish.bar(B, [s * a[0], a[1], a[2]], [s * b[0], b[1], b[2]], t, CARB, 1); }
+      for (const F of S.flaps || []) if (F.part === 2) for (const s of SG) { const x = (F.x0 + F.w / 2) / 2; CarFinish.wing(B, F.w / 2 - F.x0, F.c, 0.024, s * x, F.y, F.z, F.a, acc, 2); }
+      if (S.flaps && L >= 3) K.geo(new THREE.CapsuleGeometry(0.02, 0.09, 3, 8).rotateX(Math.PI / 2), 0, S.flaps[0].y - 0.045, S.flaps[0].z + 0.12, CARB, 1);          // vérin du volet
+    } else if (gp && !S.era) {
       const W = 0.5; foil([-W, -0.3, 0, 0.3, W].map((x) => [x, 0.785 - 0.02 * Math.cos(Math.PI * x / (2 * W)), -2.36, 0.32, 0.2]), 0.13, CARB, 1);
       if (L < 1) box(FLAP.w, 0.03, FLAP.c, 0, FLAP.y, FLAP.z - 0.12, acc, 1); else CarFinish.wing(B, FLAP.w, FLAP.c, 0.028, 0, FLAP.y, FLAP.z, FLAP.a, acc, 1);
       if (L >= 1) { foil([-0.5, 0, 0.5].map((x) => [x, 0.42, -2.3, 0.17, 0.25]), 0.12, CARB, 1); foil([-0.5, 0, 0.5].map((x) => [x, 0.485, -2.44, 0.13, 0.5]), 0.12, CARB, 1); }
@@ -291,7 +304,7 @@ const Monoplace = (() => {
     } else if (indy) {
       foil([-0.6, 0, 0.6].map((x) => [x, 0.93, -2.02, 0.3, 0.12]), 0.13, acc, 1); foil([-0.6, 0, 0.6].map((x) => [x, 1.0, -2.29, 0.17, 0.4]), 0.13, body, 1); if (L >= 1) foil([-0.6, 0, 0.6].map((x) => [x, 1.085, -2.42, 0.08, 0.7]), 0.12, CARB, 1);
       for (const s of SG) { plate([[-1.95, 0.8], [-1.95, 0.98], [-2.05, 1.08], [-2.42, 1.15], [-2.5, 1.13], [-2.5, 0.72], [-2.36, 0.64], [-2.06, 0.68]], s * 0.605, 0.018, acc, 1); CarFinish.bar(B, [s * 0.09, 0.32, -2.08], [s * 0.12, 0.92, -2.18], 0.04, CARB, 1); if (L >= 2) plate([[-1.86, 0.1], [-2.2, 0.1], [-2.24, 0.36], [-1.95, 0.42], [-1.86, 0.3]], s * 0.68, 0.24, CARB); if (L >= 2) K.arm([s * 0.09, 0.24, -1.98], [s * 0.6, 0.24, -2.02], 0.09, 0.03, CARB); }          // carénage derrière chaque roue arrière, tenu à la boîte de vitesses
-    } else {          // Formule électrique : deux empennages inclinés, réunis par une lame fine
+    } else if (fe) {          // Formule électrique : deux empennages inclinés, réunis par une lame fine
       for (const s of SG) {
         const tip = [s * 0.6, 0.86, -2.12], root = [s * 0.09, 0.5, -1.75]; foil([[root[0], root[1], root[2], 0.5, 0.05], [s * 0.34, 0.69, -1.94, 0.42, 0.08], [tip[0], tip[1], tip[2], 0.34, 0.1]].map((q) => q), 0.09, body, 1);
         plate([[-2.02, 0.7], [-2.1, 0.98], [-2.44, 0.98], [-2.5, 0.84], [-2.4, 0.66]], s * 0.6, 0.016, acc, 1); if (L >= 2) box(0.006, 0.16, 0.018, s * 0.612, 0.83, -2.46, RED, 1);
@@ -302,8 +315,9 @@ const Monoplace = (() => {
     /* ---- roues, suspensions, freins ---- */
     const [WF, WB] = S.wh;
     for (const s of SG) for (const W of [WF, WB]) {
-      const [x, z, r, w, rr] = W, front = W === WF, xw = x - w / 2; K.wheel(s, x, z, r, w, rr, S.spokes); K.duct(s, xw, z, r, rr);
-      const t = tub(z), xa = t[1] * 0.8, yu = Math.min(t[3] - 0.05, r + 0.14), yl = Math.max(t[2] + 0.05, front ? 0.2 : 0.17), xo = xw - 0.02, d = front ? 0.2 : 0.24, a = (p, q, c, h) => K.arm([s * p[0], p[1], p[2]], [s * q[0], q[1], q[2]], c, h);
+      const [x, z, r, w, rr] = W, front = W === WF, xw = x - w / 2; K.wheel(s, x, z, r, w, rr, S.spokes, S.tyre); if (S.tyre && S.tyre.ears) { K.cylX(rr * 0.8, 0.03, s * (xw - 0.03), r, z, GUN, [0, 6, 8, 18, 20][L] || 6); K.cylX(0.04, 0.14, s * (xw - 0.02), r, z, STEEL, L > 2 ? 10 : 5); } else K.duct(s, xw, z, r, rr);
+      const t = !front && S.rear ? [z, ...S.rear] : tub(z), xa = t[1] * 0.8, yu = Math.min(t[3] - 0.05, r + 0.14), yl = Math.max(t[2] + 0.05, front ? 0.2 : 0.17), xo = xw - 0.02, d = front ? 0.2 : 0.24, in0 = (p) => { if (!S.era || (!front && S.rear)) return p[0]; const u = tub(p[2]), yc = sp(u[2], u[3], 0.45), v = Math.abs(p[1] - yc) / (p[1] > yc ? u[3] - yc : yc - u[2]); return Math.min(p[0], u[1] * Math.max(0, 1 - Math.min(1, v) ** S.e) ** (1 / S.e) * 0.94); },          // le bras part de la coque, même arrondie
+        a = (p, q, c, h) => K.arm([s * in0(p), p[1], p[2]], [s * q[0], q[1], q[2]], c, h);
       a([xa, yu, z + d], [xo, r + rr * 0.55, z + 0.01], 0.045, 0.018); a([xa, yu, z - d], [xo, r + rr * 0.55, z - 0.01], 0.045, 0.018);
       if (L >= 1) { a([xa, yl, z + d], [xo, r - rr * 0.6, z + 0.01], 0.05, 0.02); a([xa, yl, z - d], [xo, r - rr * 0.6, z - 0.01], 0.05, 0.02); a([xa, front ? t[3] - 0.03 : t[2] + 0.06, z + (front ? -0.03 : 0.05)], [xo, front ? r - rr * 0.5 : r + rr * 0.45, z], 0.03, 0.024); a([xa, sp(yl, yu, 0.45), z + (front ? 0.13 : -0.13)], [xo, r + 0.01, z + (front ? 0.11 : -0.11)], 0.028, 0.018); }
       if (L >= 1 && !front) K.tube([[s * xa * 0.8, r - 0.02, z], [s * xo, r, z]], 0.022, GUN, 0, 1);          // arbre de roue
@@ -316,10 +330,15 @@ const Monoplace = (() => {
       const lo = arc(0.315, 0.62, 0.14, 0.625, 1.75), hi = arc(0.27, 0.36, 0.06, 1.0, 1.75), md = lo.map((p, i) => { const q = hi[i]; return [sp(p[0], q[0], 0.5) * 1.05, sp(p[1], q[1], 0.52), sp(p[2], q[2], 0.5) + 0.03 * Math.cos(-1.75 + 3.5 * i / n)]; });
       grid([lo, md, hi], GLASS, (x, y, z) => [x * 3, 0.3, z - 0.1], 1); K.tube(hi.filter((p, i) => !(i % 2)), 0.024, TITAN, 0, L >= 3 ? 26 : 12); K.tube(lo.filter((p, i) => !(i % 2)), 0.014, CARB, 0, L >= 3 ? 26 : 12);
       const c = n / 2; K.tube([lo[c], [0, md[c][1], md[c][2] + 0.004], hi[c]], 0.014, TITAN); for (const s of SG) { const e = s > 0 ? n : 0; K.tube([hi[e], [s * 0.285, 0.9, -0.2], [s * 0.29, 0.63, -0.42]], 0.024, TITAN); }
+    } else if (S.glass && L >= 1) {          // saute-vent d'époque : une bande de plastique cintrée autour de l'avant du cockpit
+      const [h, a1, lean] = S.glass, n = [0, 6, 10, 16, 24][L], lo = [], hi = []; for (let i = 0; i <= n; i++) { const u = -a1 + 2 * a1 * i / n, z = hz + hl * 1.01 * Math.cos(u), x = Math.sin(u) * (hw + 0.035), y = tub(z)[3] - 0.03, k = Math.cos(u / a1 * Math.PI / 2) ** 0.6; lo.push([x, y, z]); hi.push([x * 0.93, y + 0.03 + h * k, z - lean * k]); }
+      const m = lo.map((p, i) => [sp(p[0], hi[i][0], 0.4) * 1.02, sp(p[1], hi[i][1], 0.5), sp(p[2], hi[i][2], 0.4)]); grid([lo, m, hi], GLASS, (x, y, z) => [x * 2, 0.4, z - hz], 0); grid([lo, m, hi], GLASS, (x, y, z) => [-x * 2, -0.4, hz - z], 0); K.tube(hi.filter((p, i) => !(i % 2)), 0.006, S.era > 1 ? BLACK : ALU, 0, L >= 3 ? 24 : 10);
     } else if (L >= 2) { const z = hz + hl - 0.02, y = tub(z)[3]; grid([0, 1].map((k) => [-1, -0.5, 0, 0.5, 1].map((u) => [u * 0.15, y + 0.004 + k * 0.05 * (1 - u * u), z + 0.06 * (1 - u * u) - k * 0.03])), CARB, [0, 0.4, 1], 0); grid([0, 1].map((k) => [-1, -0.5, 0, 0.5, 1].map((u) => [u * 0.15, y + 0.004 + k * 0.05 * (1 - u * u), z + 0.06 * (1 - u * u) - k * 0.03])), CARB, [0, -0.4, -1], 0); }
-    { const [mx, my, mz] = S.mirror; for (const s of SG) { const q = s > 0 ? 3 : 4, g = L >= 2 ? CarFinish.rbox(0.176, 0.076, 0.11, 0.016) : new THREE.BoxGeometry(0.18, 0.07, 0.09); deform(g, (p) => { const k = Math.sqrt(1 - 0.75 * clamp((p.z + 0.02) / 0.075, 0, 1) ** 2); p.x *= k; p.y *= k; }); K.geo(g, s * mx, my, mz, body, q); if (L >= 1) { K.box(0.156, 0.056, 0.01, s * mx, my, mz - 0.052, CARB, q); K.box(0.144, 0.046, 0.004, s * mx, my, mz - 0.058, CHROME, q); } const x0 = tub(mz)[1] * 0.86; K.arm([s * x0, tub(mz)[3] - 0.05, mz + 0.03], [s * (mx - 0.03), my - 0.02, mz + 0.018], 0.03, 0.014, CARB, q); } }
-    if (L >= 3) { const zF0 = S.wh[0][1] + 0.05; K.geo(new THREE.CylinderGeometry(0.004, 0.006, 0.12, 6), 0, tub(zF0)[3] + 0.055, zF0, CARB); K.geo(new THREE.CylinderGeometry(0.003, 0.004, 0.16, 6), 0.03, cov(-0.95)[2] + 0.06, -0.95, CARB); }
-    driver(K, S.head, 0.34 + S.head[2] + 0.18, 0.2);
+    if (S.mround) { const [mx, my, mz] = S.mirror; for (const s of SG) { const q = s > 0 ? 3 : 4, n = [6, 8, 12, 20, 28][L], x0 = tub(mz)[1] * 0.8; K.geo(new THREE.SphereGeometry(0.058, n, Math.max(4, n >> 1), 0, TAU, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(1, 1, 0.9), s * mx, my, mz, S.mround > 1 ? body : CHROME, q); K.geo(new THREE.CylinderGeometry(0.056, 0.056, 0.006, n).rotateX(Math.PI / 2), s * mx, my, mz - 0.003, GLASS, q); K.arm([s * x0, tub(mz)[3] - 0.07, mz + 0.03], [s * (mx - 0.02), my - 0.03, mz + 0.02], 0.016, 0.012, S.mround > 1 ? BLACK : CHROME, q); } }          // rétroviseurs ronds
+    else { const [mx, my, mz] = S.mirror; for (const s of SG) { const q = s > 0 ? 3 : 4, g = L >= 2 ? CarFinish.rbox(0.176, 0.076, 0.11, 0.016) : new THREE.BoxGeometry(0.18, 0.07, 0.09); deform(g, (p) => { const k = Math.sqrt(1 - 0.75 * clamp((p.z + 0.02) / 0.075, 0, 1) ** 2); p.x *= k; p.y *= k; }); K.geo(g, s * mx, my, mz, body, q); if (L >= 1) { K.box(0.156, 0.056, 0.01, s * mx, my, mz - 0.052, CARB, q); K.box(0.144, 0.046, 0.004, s * mx, my, mz - 0.058, CHROME, q); } const x0 = tub(mz)[1] * 0.86; K.arm([s * x0, tub(mz)[3] - 0.05, mz + 0.03], [s * (mx - 0.03), my - 0.02, mz + 0.018], 0.03, 0.014, CARB, q); } }
+    if (L >= 3 && S.cam) { const zF0 = S.wh[0][1] + 0.05; K.geo(new THREE.CylinderGeometry(0.004, 0.006, 0.12, 6), 0, tub(zF0)[3] + 0.055, zF0, CARB); K.geo(new THREE.CylinderGeometry(0.003, 0.004, 0.16, 6), 0.03, cov(-0.95)[2] + 0.06, -0.95, CARB); }
+    if (S.extra) S.extra(K, { tub, cov, pod, fl, S });          // ce qui n'existe qu'à cette époque
+    driver(K, S.head, 0.34 + S.head[2] + 0.18, 0.2, S.round);
     return B.build();
   }
 
@@ -364,6 +383,8 @@ const Monoplace = (() => {
     return B.build();
   }
   /* feu de pluie [hauteur, arrière] : sur la structure de choc, là où build pose le feu */
-  const tail = (kind) => { const T = SPEC[kind].tub, e = T[T.length - 1]; return [e[3] - 0.045, e[0] - 0.038]; };
-  return { build, SPEC, FLAP, tail };
+  const tail = (kind, mdl) => { const S = specOf(kind, mdl), T = S.tub, e = T[T.length - 1]; if (S.rl === 0) return null; return [e[3] - 0.045, e[0] - 0.038]; };
+  /* volets mobiles d'une époque (lus par drsFlap, 05f-gp.js) : aucun avant le début des années 2010 */
+  const flaps = (mdl) => (mdl > 0 && EPOQUES_F1[mdl] ? EPOQUES_F1[mdl].spec.flaps || null : [FLAP]);
+  return { build, SPEC, FLAP, flaps, tail };
 })();

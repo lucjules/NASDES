@@ -132,22 +132,22 @@ async function partA(br) {
   say('A. Voitures (' + GFX_NAMES_H[QA] + (QA === 7 ? ', détails compris)' : ')'));
   const { page, errs } = await L.open(br, 'fixedres=1&seed=3&menu=0', { storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: QA, qv: 4 }, meta: { tuto: 1, seen: { how: 1, intro: 1 } } }) }, timeout: 90000 });
   await page.evaluate(PAGE_LIB, SRC);
-  const kinds = await page.evaluate(() => DISCIPLINES.map((d) => [d.id, d.body || 'stock', d.tracks[0]]));
+  const kinds = await page.evaluate(() => DISCIPLINES.flatMap((d) => (d.body === 'f1' ? Epoques.list('gp').map((e) => [d.id, d.body, d.tracks[0], e.id]) : [[d.id, d.body || 'stock', d.tracks[0], '']])));          // Grand Prix : une carrosserie par époque
   const want = KINDS ? KINDS.split(',') : null, done = new Set();
-  for (const [disc, body, track] of kinds) {
-    if (done.has(body) || (want && !want.includes(body) && !want.includes(disc))) continue; done.add(body);
-    const r = await page.evaluate(([disc, track]) => {
-      const G = NASDES.Game; G.raceDiscId = disc; G.trackOverride = track; G.startRace(3);
+  for (const [disc, body, track, era] of kinds) {
+    if (done.has(body + era) || (want && !want.includes(body) && !want.includes(disc))) continue; done.add(body + era);
+    const r = await page.evaluate(([disc, track, era]) => {
+      const G = NASDES.Game; if (era) Epoques.set('gp', era); G.raceDiscId = disc; G.trackOverride = track; G.startRace(3);
       const p = G.player; for (let i = 0; i < 6; i++) { G.update(1 / 60); G.render(); }
       p.pivot.updateWorldMatrix(true, true);
       const inv = new THREE.Matrix4().copy(p.pivot.matrixWorld).invert(), meshes = [];
       p.pivot.traverse((o) => { if (o.isMesh && o.visible) meshes.push(o); });
       const T = __ov.tris(meshes, inv);
       return { kind: p.kind, n: T.length, det: !!p.pivot.getObjectByName('carDetail'), hits: __ov.pairs(T, 0.002, 0.0004, 0.12, 0.04) };
-    }, [disc, track]);
+    }, [disc, track, era]);
     const G = group(r.hits, 0.12);
     const bad = G.filter((g) => g.ar >= 0.002 || g.n >= 3);
-    say('  ' + (bad.length ? 'ÉCHEC ' : 'OK    ') + r.kind.padEnd(8) + ' ' + r.n + ' triangles' + (r.det ? ', détails' : '') + ' · ' + (G.length ? G.length + ' endroit(s)' : 'aucun chevauchement'));
+    say('  ' + (bad.length ? 'ÉCHEC ' : 'OK    ') + (era || r.kind).padEnd(8) + ' ' + r.n + ' triangles' + (r.det ? ', détails' : '') + ' · ' + (G.length ? G.length + ' endroit(s)' : 'aucun chevauchement'));
     if (bad.length) nFail++;
     for (const g of (DETAIL ? G : bad).slice(0, DETAIL ? 30 : 8)) say('      ' + JSON.stringify(g));
   }

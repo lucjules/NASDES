@@ -165,7 +165,7 @@ const Loader = (() => {
   };
 
   /* ---------- départ libre : faux départ ---------- */
-  const freeStart = (G2) => !!(G2.profile && G2.profile.opt.startLock === 1 && Starts.arrested(G2.startMode) && !G2.special && !(typeof Tuto !== 'undefined' && Tuto.on));
+  const freeStart = (G2) => !!(G2.profile && G2.profile.opt.startLock === 1 && Starts.arrested(G2.startMode) && !G2.special && Sport.of(G2).chrono && !(typeof Tuto !== 'undefined' && Tuto.on));
   Rules.WHY.jump = 'faux départ';
   const gi = G.init; G.init = function () {
     const r = gi.apply(this, arguments); if (!r && r !== undefined) return r;
@@ -274,7 +274,7 @@ const Loader = (() => {
     if (!Replay.on.v && !this.paused) yellowHold(this);
     if (!Replay.on.v) ghostTick(this, dt); else for (const c of this.cars) if (c.ghostT) { c.ghostT = 0; if (!c.gone) c.group.visible = true; }          // replay : jamais une voiture restée cachée par le clignotement
     const p = this.player;
-    if (prev === 'grid' && R.state === 'grid' && R.t < 0.1 && freeStart(this) && !this._fsSaid) { this._fsSaid = true; this[(this.root.meta.cnt.races || 0) < 3 ? 'toast' : 'detail'](T(this.startMode === 'flag' ? 'Départ au drapeau : attends qu\'il s\'abaisse, un faux départ est pénalisé' : 'Feux libres : attends l\'extinction des feux, un faux départ est pénalisé'), 2600); }
+    if (prev === 'grid' && R.state === 'grid' && R.t < 0.1 && freeStart(this) && this.startMode === 'flag' && !this._fsSaid) { this._fsSaid = true; this[(this.root.meta.cnt.races || 0) < 3 ? 'toast' : 'detail'](T('Départ au drapeau : attends qu\'il s\'abaisse, un faux départ est pénalisé'), 2600); }
     if (R.state !== 'grid') this._fsSaid = false;
     if (prev !== 'green' && R.state === 'green' && p && p._jump) {
       p._jump = false; Rules.penalize(this, p, 'jump'); this.flagBanner = { txt: T('FAUX DÉPART : PÉNALITÉ'), cls: 'red', until: this.time + 4 };          // visible juste après « GO ! » ; puni même en règles simplifiées (Rules.penalize), c'est le principe de l'option

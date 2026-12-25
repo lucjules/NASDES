@@ -81,7 +81,7 @@ const Incidents = (() => {
   /* décision selon la série et la gravité */
   function decide(G, z, prev) {
     const R = G.race; if (z.end) return;
-    if (G.noCautions || (G.special && G.special.id === 'tuto')) { z.flag = 'none'; return; }
+    if (G.noCautions || (G.special && G.special.id === 'tuto') || !Sport.of(G).yellow) { z.flag = 'none'; return; }          // derby, camions monstres, drift : pas de drapeau jaune
     const grp = group(G), stoppedOn = z.cars.filter((c) => !c.gone && (c.out || (c.stillT || 0) > 1.5) && onTrack(c)).length, et = z.t - (z.ep || 0);          // et : âge de l'épisode en cours
     let want = 'local';
     /* ovale : voiture de sécurité pour un gros choc, une voiture qui ne repart pas ou des débris dans la trajectoire ; un accrochage ou un tête-à-queue

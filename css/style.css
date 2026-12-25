@@ -203,7 +203,7 @@ body.autogas #btnGas::after{content:"AUTO";position:absolute;font-size:11px;opac
 @media (max-height:460px){#calLive{padding:5px 8px;margin:4px 0}#calib h2,#newc h2,#hub h2,#season h2{font-size:20px}#calib .box,#newc .box,#hub .box,#season .box{padding:10px 14px}.opt{padding:7px 10px;margin-bottom:5px}.hubcard{padding:7px 10px;margin-bottom:5px}.card{padding:6px 10px;margin-bottom:5px}.cd{font-size:11px}.buy{padding:7px;margin-top:5px}#gSub{margin-bottom:6px}.sp{padding:5px 8px;margin-bottom:4px}}
 
 #right{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
-#minimap{width:132px;height:80px;border-radius:12px;background:var(--panel);display:block}
+#minimap{border-radius:12px;background:var(--panel);display:block}
 body.nomap #minimap{display:none}
 @media (max-height:460px){#minimap{display:none}}
 #gaps{display:flex;flex-direction:column;gap:1px;font-size:11px;font-weight:800;letter-spacing:.04em;margin-top:2px;min-height:0;font-variant-numeric:tabular-nums}
@@ -1230,7 +1230,7 @@ body.inmenu #enduClock,body.inmenu #enduBar,body.layedit #enduClock,body.layedit
 #mfd .mh{display:flex;border-bottom:1px solid rgba(255,255,255,.12)}
 #mfd .tab{flex:1;text-align:center;padding:7px 4px;font-size:.82em;letter-spacing:.08em;opacity:.55;cursor:pointer;white-space:nowrap}
 #mfd .tab.on{opacity:1;color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
-#mfd .mb{padding:6px 10px;overflow:hidden}
+#mfd .mcorps{padding:6px 10px;overflow:hidden}
 #mfd .mr{display:flex;align-items:center;gap:6px;padding:3px 6px;margin:0 -6px;border-radius:6px;line-height:1.5}
 #mfd .mr span{flex:1;opacity:.85}
 #mfd .mr em{font-style:normal;min-width:7.5em;text-align:center;white-space:nowrap}
@@ -1290,7 +1290,7 @@ body.mfd #minimap{visibility:hidden}
 /* R7 : place réservée au rappel des commandes (clavier, manette) en bas des écrans de menu */
 body.dev-kb .scr,body.dev-pad .scr{padding-bottom:40px}
 /* ---------- R8 : avant-course télé et habillage de retransmission ---------- */
-body.tvintro #hud,body.tvintro #relative,body.tvintro #delta,body.tvintro #tyres,body.tvintro #carMap,body.tvintro .spot,body.tvintro #banner,body.tvintro #mirror,body.tvintro #touch,body.tvintro #flagFrame,body.tvintro #help,body.tvintro #cuOn{visibility:hidden}
+body.tvintro #hud,body.tvintro #relative,body.tvintro #delta,body.tvintro #tyres,body.tvintro #carMap,body.tvintro .spot,body.tvintro #banner,body.tvintro #mirror,body.tvintro #touch,body.tvintro #flagFrame,body.tvintro #help,body.tvintro #cuOn,body.tvintro #lights,body.tvintro #radio,body.tvintro #cast,body.tvintro #toast{visibility:hidden}
 #tvIntro{position:fixed;inset:0;z-index:40;display:none;pointer-events:auto;background:linear-gradient(180deg,rgba(4,8,18,.0) 55%,rgba(4,8,18,.55))}
 #tvIntro.on{display:block}
 #tvIntro .tvcard{position:absolute;left:max(24px,4vw);bottom:max(76px,12vh);max-width:min(560px,86vw);padding:14px 20px 16px;border-left:6px solid var(--y);background:linear-gradient(90deg,rgba(6,10,22,.92),rgba(6,10,22,.72));border-radius:4px 12px 12px 4px;color:#fff;animation:tvIn .35s ease-out}
@@ -1350,7 +1350,7 @@ body.podium #feHud,body.podium #tvg,body.podium #tvPit,body.podium #tvFlag,body.
 #resList .row span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #resList .rhead u.bl,#resList .rhead em,#resList .rhead small{font-size:10px}
 /* R9 · l'écran de résultats passe devant l'habillage de course : bandeaux télé et écarts relatifs ne débordent plus dessus (téléphone) */
-body.resopen #tvg,body.resopen #tvPit,body.resopen #tvFlag,body.resopen #relative,body.resopen #feHud{visibility:hidden!important}
+body.resopen #tvg,body.resopen #tvPit,body.resopen #tvFlag,body.resopen #relative,body.resopen #hud,body.resopen #carMap,body.resopen #tyres,body.resopen #delta,body.resopen #help{visibility:hidden!important}
 /* ---------- R10 · temps forts : bandeau du résumé et du ralenti, proposition de ralenti, carte des résultats ---------- */
 #hlCap{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));z-index:24;display:none;align-items:center;gap:8px;padding:0 16px 0 0;max-width:min(760px,94vw);overflow:hidden;white-space:nowrap;color:#fff;font-size:15px;pointer-events:none;background:linear-gradient(90deg,rgba(6,10,22,.93),rgba(6,10,22,.78));border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.35);animation:tvIn .3s ease-out}
 #hlCap.on{display:flex}
@@ -1982,3 +1982,49 @@ body.replay #funHud,body.photo #funHud,body.paused #funHud,body.inmenu #funHud,b
 .qpick.fun{justify-content:center;gap:6px 18px}.funp{display:flex;align-items:center;gap:8px}.funp .qpn{flex:0 0 112px}.funp.lock .qpn b{opacity:.6}.funp .qpn small svg{width:12px;height:12px;vertical-align:-1px;margin-right:4px}.funst{color:var(--y)}
 .funres{display:flex;align-items:baseline;gap:12px}.funres b{color:var(--y);font-size:30px;letter-spacing:4px}.funwon b{color:var(--y)}
 @media (max-width:560px){.qpick.fun{gap:6px}.funp{gap:2px}.funp .qpn{flex-basis:78px}}
+
+/* contresens (Rules.wrongWay, js/15c-rules.js) ; épreuves sans stands (05z-sports.js) */
+#wrongWay{display:none;position:fixed;top:21%;left:50%;transform:translateX(-50%);align-items:center;gap:14px;padding:10px 20px 10px 12px;border-radius:14px;background:rgba(150,12,20,.92);color:#fff;z-index:30;pointer-events:none;max-width:88vw}
+#wrongWay.on{display:flex}#wrongWay svg{flex:0 0 auto;width:52px;height:52px}#wrongWay circle{fill:#e0101c;stroke:#fff;stroke-width:2}#wrongWay path{stroke:#fff;stroke-width:8;fill:none}
+#wrongWay b{display:block;font:italic 800 clamp(24px,5.4vmin,40px)/1 var(--fd);letter-spacing:.03em}#wrongWay span{font-size:16px;font-weight:600}
+body.replay #wrongWay,body.photo #wrongWay,body.paused #wrongWay,body.inmenu #wrongWay,body.podium #wrongWay,body.resopen #wrongWay,body.flashback #wrongWay{display:none}
+body.nopit #btnPit{display:none}
+/* ---------- écran de course façon retransmission (ordinateur) ----------
+   Le classement en haut à gauche, les tours en haut à droite, la carte en bas à gauche et tous les instruments de la voiture ensemble en
+   bas à droite (avant : la vitesse au-dessus du classement, la batterie en haut au milieu, l'aileron mobile à côté). Au doigt : inchangé. */
+#hudBL,#hudBR{position:fixed;bottom:max(12px,env(safe-area-inset-bottom))}
+#hudBL{left:max(12px,env(safe-area-inset-left));transform:scale(var(--hs,1));transform-origin:bottom left}
+#hudBR{right:max(12px,env(safe-area-inset-right));transform:scale(var(--hs,1));transform-origin:bottom right}
+#erBar{height:7px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden;margin:3px 0}
+#erFill{display:block;height:100%;width:0;background:#4da3ff;transition:width .2s}#erFill.use{background:#ff9f2e}#erFill.rec{background:#38e07b}#erFill.low{background:#ff4545}
+body.touch #spdSide>#feHud.hyb{display:none}          /* au doigt : la jauge suffit, le texte passait sous la radio */
+body:not(.touch) #spdBox{width:264px;padding:10px 12px;background:rgba(8,12,24,.74);display:grid;grid-template-columns:1fr 1fr;column-gap:12px;align-items:center}
+body:not(.touch) #spdBox>*{grid-column:1/-1}
+body:not(.touch) #spdBox>div:first-child{order:1;display:flex;align-items:baseline;justify-content:flex-end;gap:6px;line-height:1}
+body:not(.touch) #spd{font-size:50px;min-width:1.7em;text-align:right}
+body:not(.touch) #gearN{order:-1;margin:0 auto 0 0;font:800 italic 58px/.9 var(--fd);min-width:.8em;padding:0;background:none;vertical-align:baseline;color:var(--accent)}
+body:not(.touch) #rpm{order:0;height:9px;margin:0 0 6px;border-radius:0;background:none;-webkit-mask:repeating-linear-gradient(90deg,#000 0 13px,transparent 13px 16px);mask:repeating-linear-gradient(90deg,#000 0 13px,transparent 13px 16px);box-shadow:inset 0 0 0 9px rgba(255,255,255,.14)}
+body:not(.touch) #rpmFill{background:linear-gradient(90deg,#38e07b 0 110px,#ffd23f 130px 180px,#ff4545 200px)}body:not(.touch) #rpmFill.red{background:#b05cff}
+body.cb1:not(.touch) #rpmFill{background:linear-gradient(90deg,#4da3ff 0 110px,#ffd23f 130px 180px,#e07b00 200px)}
+body:not(.touch) #erBar{order:2;margin:6px 0 0}
+body:not(.touch) #spdBox>#spdSide{order:3;position:static;width:auto;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;margin-top:5px;min-height:20px}
+body:not(.touch) #spdSide>#feHud{order:-1;flex:1;max-width:none;padding:0;border:0;border-radius:0;background:none;font:700 12px/1.2 Barlow,sans-serif}
+body:not(.touch) #spdSide>#feHud button{padding:4px 8px;min-height:24px;pointer-events:auto}
+body:not(.touch) #spdSide>#drsTag{margin-left:auto}
+body:not(.touch) #spdBox>#mech{order:4}body:not(.touch) #spdBox>#surf{order:4;height:auto;margin:0}body:not(.touch) #spdBox>#surf:not(:empty){margin-top:4px}
+body:not(.touch) #gaps{display:none}
+body:not(.touch) #spdBox>#tire{order:5;grid-column:auto;margin-top:5px}body:not(.touch) #spdBox>#dmg{order:6;grid-column:auto;margin-top:5px}body:not(.touch) #spdBox>#fuel{order:7;margin-top:5px}
+body:not(.touch) #tower{padding:8px 10px;background:rgba(8,12,24,.74)}
+body:not(.touch) #lapBox{background:rgba(8,12,24,.74)}
+body:not(.touch) #carMap:not(.lfree){left:auto;right:calc(max(12px,env(safe-area-inset-right)) + 272px*var(--hs,1));bottom:max(12px,env(safe-area-inset-bottom));background:rgba(8,12,24,.74);transform-origin:bottom right}
+body:not(.touch) #carMap.on:not(.lfree){transform:scale(var(--hs,1))}
+body:not(.touch) #relative:not(.lfree),body:not(.touch) #mfd{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 184px*var(--hs,1))}
+body:not(.touch) #mfd{top:auto;transform:none;max-height:calc(100vh - 206px*var(--hs,1) - 150px*var(--hs,1) - 24px)}
+body:not(.touch).mfd #minimap{visibility:visible}
+body:not(.touch) #tyres:not(.lfree){left:calc(max(12px,env(safe-area-inset-left)) + 206px*var(--hs,1));bottom:max(12px,env(safe-area-inset-bottom))}
+body:not(.touch) #help{white-space:normal;max-width:calc(100vw - 2*360px*var(--hs,1));text-align:center;border-radius:12px}
+body:not(.touch) :is(#tire,#dmg){white-space:nowrap}
+body:not(.touch) #radio:not(.lfree){bottom:56px}body:not(.touch) #cast:not(.lfree){bottom:108px}
+#mfd .mi{align-items:center}
+#mfd .mr b{font-size:1.35em;line-height:1}
+@media (max-height:800px){body:not(.touch) #mfd{font-size:12px}body:not(.touch) #mfd :is(.mr,.mi){line-height:1.3;padding-top:2px;padding-bottom:2px}body:not(.touch) #mfd .mhint:not(.mtip){display:none}body:not(.touch) #mfd .ms{padding-top:4px}}

@@ -10,7 +10,7 @@ const L = require('./lib.js'), fs = require('fs'), path = require('path');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const only = arg('only', '').split(',').filter(Boolean), sec = +arg('sec', 40), shots = arg('shots', '');
 /* références écrites ici, sans lire celles du jeu */
-const CHOICE = ['gp', 'hyper', 'indy'], NONE = ['kart', 'derby', 'mower', 'monster'], ONEWAY = ['sprint', 'midget'], US = ['stock', 'truck', 'retro', 'late', 'legends', 'smod', 'dirt', 'sprint', 'midget', 'indy'];
+const CHOICE = ['gp', 'hyper', 'indy'], NONE = ['kart', 'derby', 'mower', 'monster'], ONEWAY = ['sprint', 'midget'], NOSTOP = ['kart', 'rx', 'mower', 'monster', 'drift', 'derby'], US = ['stock', 'truck', 'retro', 'late', 'legends', 'smod', 'dirt', 'sprint', 'midget', 'indy'];
 const NOSEC = ['late', 'legends', 'smod', 'dirt', 'sprint', 'midget', 'mower', 'monster', 'derby', 'drift'];
 const CONTROL = ['yellow', 'green', 'lastLap', 'wreck', 'blue', 'warn', 'penalty', 'penSG', 'penSec', 'penFin'];
 const BAD = { gp: /Endurance|E-Prix|\d{3}$|Kart|Sprint|Classic/, fe: /Grand Prix|Endurance|\d{3}$|Classic/, freg: /Endurance|E-Prix|\d{3}$/, gt: /Grand Prix|Endurance|\d{3}$/, endu: /Grand Prix|\bGP\b|\d{3}$/, hyper: /Grand Prix|\bGP\b|\d{3}$/, drift: /Grand Prix|\bGP\b|Endurance|\d{3}$/, tour: /Grand Prix|\bGP\b|Endurance|E-Prix|\d{3}$/, heavy: /Grand Prix|\bGP\b|Endurance|E-Prix|\d{3}$/, us: /Grand Prix|\bGP\b|Endurance|E-Prix/ };
@@ -48,7 +48,7 @@ let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'OK     ' : 
     if (shots) await page.screenshot({ path: path.join(shots, id + '.jpg'), type: 'jpeg', quality: 85 });
     const free = CHOICE.includes(id), radio = NONE.includes(id) ? !r.keys.length : ONEWAY.includes(id) ? r.keys.includes('yellow') && r.keys.every((k) => CONTROL.includes(k)) : r.keys.includes('fuelLow');
     ok(free || (r.comps.every((k) => k === 1) && r.plan === 1), 'C. ' + id + ' : gommes ' + r.comps + ', plan ' + r.plan + ', « ' + r.tire + ' »');
-    if (r.state === 'green') { ok(radio, 'C. ' + id + ' : radio ' + (r.keys.join(' ') || 'muette')); ok(r.tabs === (NONE.includes(id) || ONEWAY.includes(id) ? 4 : 5), 'C. ' + id + ' : ' + r.tabs + ' pages'); ok(r.sector === !NOSEC.includes(id), 'C. ' + id + ' : secteurs ' + (r.sector ? 'affichés' : 'cachés')); }
+    if (r.state === 'green') { ok(radio, 'C. ' + id + ' : radio ' + (r.keys.join(' ') || 'muette')); ok(r.tabs === (NONE.includes(id) || ONEWAY.includes(id) ? 4 : 5) - (NOSTOP.includes(id) ? 2 : 0) - (id === 'derby' ? 1 : 0), 'C. ' + id + ' : ' + r.tabs + ' pages'); ok(r.sector === !NOSEC.includes(id), 'C. ' + id + ' : secteurs ' + (r.sector ? 'affichés' : 'cachés')); }
     else console.log('       C. ' + id + ' : course déjà finie (' + r.state + ')');
   }
   ok(!errs.length, 'erreurs de page : ' + (errs[0] || 'aucune'));
