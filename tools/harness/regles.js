@@ -23,9 +23,10 @@ function drive([id, how, sec]) {
     if (how === 'normal') { c.ai = prof; AI.control(c, d, G); c.ai = null; return; }
     const f = {}; let b = null, bd = 25;
     if (how === 'ram') for (const o of G.cars) { if (o === c || o.gone || o.absent || o.out) continue; const ds = Track.wrapDelta(o.pj.s, c.pj.s); if (ds > 0 && ds < bd) { bd = ds; b = o; } }
-    if (b) { f.x = b.x; f.z = b.z; } else Track.frame(c.pj.s + (how === 'ram' ? 15 : -14), f);
-    const e = normAngle(Math.atan2(f.x - c.x, f.z - c.z) - c.th), cap = how === 'ram' ? 99 : Math.abs(e) > 1 ? 6 : 12;
-    c.steer = clamp(e * 2, -1, 1); c.thr = c.vf < cap ? 1 : 0; c.brk = c.vf > cap + 3 ? 0.6 : 0;
+    if (how === 'ram' && !b) { c.ai = prof; AI.control(c, d, G); c.ai = null; return; }          // personne à portée : il roule normalement jusqu'à sa cible (pied au plancher, un kart sort large et ne rattrape plus personne)
+    if (b) { f.x = b.x; f.z = b.z; } else Track.frame(c.pj.s - 14, f);
+    const e = normAngle(Math.atan2(f.x - c.x, f.z - c.z) - c.th), cap = how === 'ram' ? 99 : Math.abs(e) > 1 ? 6 : 12;          // demi-tour : il ralentit d'abord, sinon il finit le nez dans le mur
+    c.steer = how === 'wrong' && Math.abs(e) > 1 && c.vf > 7 ? 0 : clamp(e * 2, -1, 1); c.thr = c.vf < cap ? 1 : 0; c.brk = c.vf > cap + 3 ? 0.6 : 0;
   };
   let sign = 0, back = 0; const dir = () => Math.cos(p.th - p.pj.th);          // replacé : l'avant passe de l'arrière à l'avant d'une image à l'autre
   for (let i = 0; i < 60 * sec && G.race.state === 'green' && !p.out; i++) { const d0 = dir(); G.update(1 / 60); if (d0 < -0.3 && dir() > 0.8) back++; if (document.querySelector('#wrongWay.on')) sign++; }
