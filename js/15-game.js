@@ -267,7 +267,8 @@ const Game = {
       const car = gridCars[k];
       const s = -(8 + CFG.race.gridGap * Math.floor(k / 2)), lat = k % 2 === 0 ? 4 : -4;
       car.comp = Tyres.fold(car === this.player ? this.playerSetup().comp : this.aiComp()); car.tt = COMP[car.comp].topt - 22 + 6 * this.rand(); car.tire = 0;
-      car.fuel = car === this.player ? FUEL.tank * this.playerSetup().fuel / 10 : FUEL.tank * (0.9 + 0.1 * this.rand()); car.fuelPerLap = 0; car.fuelAtLap = car.fuel;
+      car.fuel = car === this.player ? FUEL.tank * this.playerSetup().fuel / 10 : FUEL.tank * (0.9 + 0.1 * this.rand()); if (this.curDisc && this.curDisc.energy) car.fuel = FUEL.tank / 2;          // électrique : poids constant, sans essence
+      car.fuelPerLap = 0; car.fuelAtLap = car.fuel;
       car.resetDamage(); car.pit = null; car.hold = false; car.lockT = 0; car.pitStops = 0; car.lastPitLap = -99; car.lastTyreLap = -99; car.retired = false; car.place(s, lat);          // refonte R13 : frein de parking (hold) remis à zéro : une voiture encore arrêtée aux stands à la fin d'une course partait freinée à la suivante (même graine, course différente)
       car.dist = s; car.prevS = car.pj.s; car.lapIdx = -1; car.lapStart = 0; car.lastLap = car.bestLap = NaN; car.lapNo = 1;
       car.secIdx = Math.floor(s * 3 / Track.total); car.secOk = false; car.secStart = 0; car.secLast = [NaN, NaN, NaN]; car.secBest = [NaN, NaN, NaN]; car.secCls = ['', '', '']; car.secLap = [-1, -1, -1]; car.grid = 0;          // R1 : temps des 3 secteurs, place de départ
@@ -1268,7 +1269,7 @@ const Game = {
     let h = '<div class="pre">' + SETUP_PRESETS.map((p) => '<div class="comp" data-su="preset:' + p.id + '" role="button">' + T(p.name) + '</div>').join('') + '</div>';
     for (const d of SETUP_DEF) h += '<div class="stp"><div class="sl"><b>' + T(d.label) + '</b><small>' + T(d.hint) + '</small></div><div class="pm' + (S[d.key] <= -5 ? ' no' : '') + '" data-su="' + d.key + ':-1" role="button">−</div><div class="val">' + (S[d.key] > 0 ? '+' : '') + S[d.key] + '</div><div class="pm' + (S[d.key] >= 5 ? ' no' : '') + '" data-su="' + d.key + ':1" role="button">+</div></div>';
     h += '<h3 class="sech">' + T('GOMMES DE DÉPART') + '</h3><div class="pre">' + Tyres.list(D).map((i) => '<div class="comp' + (Tyres.fold(S.comp, D) === i ? ' on' : '') + '" data-su="comp:' + i + '" role="button"><i style="background:' + Tyres.info(i, D).col + '"></i>' + T(Tyres.info(i, D).name) + '</div>').join('') + '</div>';
-    h += '<div class="stp"><div class="sl"><b>' + T('Carburant au départ') + '</b><small>' + T('Simulation : moins d\'essence = voiture plus légère, mais arrêt plus tôt') + '</small></div><div class="pm" data-su="fuel:-1" role="button">−</div><div class="val">' + S.fuel * 10 + ' %</div><div class="pm" data-su="fuel:1" role="button">+</div></div>';
+    if (!(DISC[D] || D || {}).energy) h += '<div class="stp"><div class="sl"><b>' + T('Carburant au départ') + '</b><small>' + T('Simulation : moins d\'essence = voiture plus légère, mais arrêt plus tôt') + '</small></div><div class="pm" data-su="fuel:-1" role="button">−</div><div class="val">' + S.fuel * 10 + ' %</div><div class="pm" data-su="fuel:1" role="button">+</div></div>';
     $('suRows').innerHTML = h;
     const ef = (lab, v, d, unit) => '<div class="effect"><span>' + lab + '</span><em class="' + (v > 0.05 ? 'up' : v < -0.05 ? 'dn' : '') + '">' + sg(v, d) + unit + '</em></div>';
     $('suSide').innerHTML = '<h3 class="sech" style="margin-top:0">' + T('EFFET ESTIMÉ (À 250 KM/H)') + '</h3>' + ef(T('Vitesse de pointe'), fx.v, 1, ' km/h') + ef(T('Adhérence en virage'), fx.g, 1, ' %') + ef(T('Accélération'), fx.a, 1, ' %') + ef(T('Freinage'), fx.br, 1, ' %') +
@@ -1442,7 +1443,7 @@ const Game = {
         if (fl) R.fl = { t: c.lastLap, c };
         if (c === this.player && !R.rolling) { this.onPlayerLap(idx, c.lastLap, c.rank); if (idx < R.laps && !this._lapSaid) this[fl ? 'toast' : 'detail'](fl ? T('Tour {n} : {t} · meilleur tour en course', { n: idx, t: fmtTime(c.lastLap) }) : T('Tour {n} : {t}', { n: idx, t: fmtTime(c.lastLap) }), 2200); }
       }
-      if (idx >= 1 && Phys.fuel && !c.lapPart) { const used = c.fuelAtLap - c.fuel; if (used > 0.8) c.fuelPerLap = c.fuelPerLap ? 0.6 * c.fuelPerLap + 0.4 * used : used; c.fuelAtLap = c.fuel; }
+      if (idx >= 1 && Phys.fuel && !c.lapPart) { const used = c.fuelAtLap - c.fuel; if (used > 0.8 * FUEL.k) c.fuelPerLap = c.fuelPerLap ? 0.6 * c.fuelPerLap + 0.4 * used : used; c.fuelAtLap = c.fuel; }
       c.lapStart = tCross; c.lapIdx = idx; c.lapPart = false;
       if (R.stages && R.stageNo < R.stages.length && idx >= R.stages[R.stageNo] && R.state === 'green') Rules.stageEnd(this, R.stageNo++);      // fin de manche (le premier à boucler ce tour est le leader)
       if (idx >= R.laps && !c.finished && R.flag === 'yellow' && R.cphase && R.finishCount === 0 && (R.gwc || 0) < 3 && this.profile.opt.stages !== 2 && Rules.stageSeries(this)) {      // pas d'arrivée sous neutralisation : prolongation
@@ -1520,8 +1521,8 @@ const Game = {
       set('tirePct', Math.round(p.tire * 100) + ' %' + (Tyres.free() || p.comp === 3 ? ' · ' : '') + (Tyres.free() || p.comp === 3 ? Tyres.info(p.comp).letter : '') + (Phys.temp ? ' · ' + Math.round(p.tt) + '°' : ''));
       { const tf = $('tireFill'); tf.style.width = Math.round(p.tire * 100) + '%'; tf.style.background = UIC.lvl(p.tire, 0.45, 0.75); const fun = !!(this.curDisc && this.curDisc.fun), tb = $('tire'), d = fun && p.tire < 0.45 ? 'none' : ''; if (tb.style.display !== d) tb.style.display = d; }          // derby, tondeuses, camions monstres : l'usure ne s'affiche que si elle compte
       { const e = this.liveEarned(); set('money', this.mode === 'career' ? fmtMoney(this.profile.money) + (e > 0 ? '  +' + fmtMoney(e) : '') : ''); }
-      { const fe = $('fuel'); fe.style.display = Phys.fuel ? 'block' : 'none';
-        if (Phys.fuel) { const per = p.fuelPerLap || FUEL.rate * RaceK.fuel * 0.8 * lapRef(Track.def, this.curDisc), laps = per > 0 ? p.fuel / per : 99; set('fuelTxt', Math.round(p.fuel) + ' L' + (per > 0 ? ' · ' + T('{n} tours', { n: laps.toFixed(1) }) : '')); const ff = $('fuelFill'); ff.style.width = Math.round(p.fuel / FUEL.tank * 100) + '%'; ff.style.background = laps < 1.5 ? '#ff4545' : laps < 3 ? '#ffb020' : '#38e07b'; } }
+      { const fe = $('fuel'), on = Phys.fuel && RaceK.fuel > 0; fe.style.display = on ? 'block' : 'none';          // sans essence (Formule électrique, usure coupée) : rien à montrer
+        if (on) { const per = p.fuelPerLap || FUEL.rate * RaceK.fuel * 0.8 * lapRef(Track.def, this.curDisc), laps = per > 0 ? p.fuel / per : 99; set('fuelTxt', FUEL.txt(p.fuel) + ' L' + (per > 0 ? ' · ' + T('{n} tours', { n: laps.toFixed(1) }) : '')); const ff = $('fuelFill'); ff.style.width = Math.round(p.fuel / FUEL.tank * 100) + '%'; ff.style.background = laps < 1.5 ? '#ff4545' : laps < 3 ? '#ffb020' : '#38e07b'; } }
       { const W = Weather, wx = W.rain > 0.08 ? T('PLUIE') + ' ' + Math.round(W.rain * 100) + ' %' : W.wet > 0.1 ? T('PISTE HUMIDE') : T('SEC');
         const hd = Weather.head(p), wind = W.windSpd >= 1 ? ' · ' + T('vent') + ' ' + Math.round(W.windSpd) + ' m/s ' + (hd > 1 ? '↓' : hd < -1 ? '↑' : '') : '';
         set('wx', wx + ' · ' + T('piste') + ' ' + Math.round(W.tTrack) + ' °C' + wind); }

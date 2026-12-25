@@ -65,7 +65,7 @@ const WheelRig = (() => {
     if (R.mesh.material !== car.bodyMesh.material) R.mesh.material = car.bodyMesh.material;
     R.mesh.castShadow = car.bodyMesh.castShadow; R.mesh.receiveShadow = car.bodyMesh.receiveShadow;
     const sp = Math.hypot(car.vx, car.vz);
-    const st = clamp((car.steer || 0) + (car.pull || 0) * 0.5, -1, 1), ang = st * PH.maxSteer * (1 - Math.min(0.55, sp / 90));
+    const st = clamp((car.steer || 0) + (car.pull || 0) * 0.5, -1, 1), ang = clamp(st * PH.maxSteer * (1 - Math.min(0.55, sp / 90)) - (car.sb || 0), -0.75, 0.75);          // en travers, les roues avant regardent la trajectoire
     for (let k = 0; k < R.W.length; k++) {
       const q = R.W[k], b = R.bones[k + 1], r = Math.max(0.12, q.w.tr || q.w.y);
       b.rotation.x = (b.rotation.x + d / r) % (Math.PI * 2);
@@ -215,7 +215,8 @@ const Cockpit = (() => {
     cx.fillStyle = '#c9e7c0'; cx.fillRect(4, 4, 248, 88); cx.fillStyle = '#0d1a10'; cx.textAlign = 'left';          // écran à cristaux liquides, fond vert
     cx.font = 'bold 15px monospace'; cx.fillText(String(Math.round(rpm * 15000 / 50) * 50).padStart(5, ' ') + ' RPM', 12, 24);
     cx.textAlign = 'right'; cx.fillText('P' + (c.rank || 1) + '  ' + T('T{l}', { l: c.lapNo || 1 }), 244, 24);
-    cx.textAlign = 'center'; cx.font = 'bold 38px monospace'; cx.fillText(isFinite(c.lastLap) && c.lastLap > 0 && c.lastLap < 1e5 ? fmtTime(c.lastLap) : '-:--.---', 128, 72);
+    cx.textAlign = 'center'; cx.font = 'bold 44px monospace'; cx.fillText(g, 28, 70);          // kart à boîte : le rapport, puis le dernier tour
+    cx.font = 'bold 32px monospace'; cx.fillText(isFinite(c.lastLap) && c.lastLap > 0 && c.lastLap < 1e5 ? fmtTime(c.lastLap) : '-:--.---', 150, 68);
     for (let i = 0; i < 10; i++) { cx.fillStyle = i < Math.round(clamp((rpm - 0.4) / 0.6, 0, 1) * 10) ? '#0d1a10' : 'rgba(13,26,16,.15)'; cx.fillRect(12 + i * 23.5, 80, 20, 6); }
   }
   function drawDigital(G, c, v, g, rpm, bar) {

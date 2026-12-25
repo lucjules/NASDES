@@ -19,8 +19,7 @@ const REFUEL_DISC = new Set(['stock', 'truck', 'retro', 'indy', 'gt', 'proto', '
 const TYRE_CAP = 0.78;          // usure maximale d'un train : au-delà, la perte d'adhérence coûte plus qu'un arrêt (lot B : 0,86 avant la falaise d'usure, qui commence à 0,7)
 const STRAT_WIN = { early: 0, two: 0.3, std: 0.5, save: 0.8, late: 0.88 };          // moment de l'arrêt dans la fenêtre : 0 dès qu'elle s'ouvre (« undercut »), 1 au dernier moment (« overcut »)
 const STRAT_MARGIN = { early: 0.97, two: 0.95, std: 0.88, late: 0.82, save: 0.75 };          // part du train qu'on accepte d'user au relais suivant (choix de la gomme)
-const FUEL_LPS = 0.3;          // consommation moyenne en course à RaceK.fuel = 1 (L/s, mesurée en simulation)
-const TANK_SEC = FUEL.tank / FUEL_LPS;          // ≈ durée d'un plein
+const TANK_SEC = FUEL.tank / FUEL.lps;          // ≈ durée d'un plein (la même dans toutes les catégories)
 const TYRE_SEC = 235;          // ≈ temps pour user un train à 65 % au rythme de base
 
 const Strat = {
@@ -35,9 +34,10 @@ const Strat = {
     else if (mode === 2) { RaceK.wear = 0; RaceK.fuel = 0; RaceK.noRefuel = true; }
     else { const stint = sec / n; RaceK.wear = clamp(TYRE_SEC / stint, 0.12, 1); RaceK.fuel = RaceK.noRefuel ? clamp(0.86 * TANK_SEC / sec, 0.04, 1) : clamp(TANK_SEC / (stint * 1.05), 0.08, 1); }          // sans ravitaillement : un plein couvre la course avec 14 % de marge (neutralisations, prolongation)
     if (mode === 1) RaceK.noRefuel = false;          // rythme d'avant : on ravitaille partout (sinon on ne finirait pas)
+    if (D && D.energy) { RaceK.fuel = 0; RaceK.noRefuel = true; }          // électrique : une batterie, pas d'essence
   },
   /* carburant pour tenir `sec` secondes (avec marge) */
-  need(c, sec) { return Math.min(FUEL.tank, sec * FUEL_LPS * RaceK.fuel * (c.P && c.P.fuelK || 1) * 1.06 + 2); },
+  need(c, sec) { return Math.min(FUEL.tank, sec * FUEL.lps * RaceK.fuel * (c.P && c.P.fuelK || 1) * 1.06 + 2 * FUEL.k); },
   /* usure par tour (moyenne glissante), mise à jour quand la voiture boucle un tour */
   wearTrack(c) {
     if (c.lapNo < 2) { c._tw = null; return; }          // le 1er tour (départ, tours de formation) ne compte pas
@@ -74,7 +74,7 @@ const Strat = {
   fuelNeed(G, c, left) { return (left * 1.06 + 0.5) * Strat.lapFuel(G, c); },
   /* consommation par tour au rythme de course (calibrée au 2e tour ; avant : estimation) — un tour neutralisé ne la fait pas baisser */
   perLap: 0,
-  lapFuel(G, c) { const k = c.P && c.P.fuelK || 1, est = (Strat.perLap || FUEL_LPS * RaceK.fuel * lapRef(Track.def, G.curDisc)) * k; return Math.max(est, Math.min(c.fuelPerLap || 0, est * 1.3)); },          // mesure de la voiture bornée : un tour anormal (départ) ne fausse pas tout
+  lapFuel(G, c) { const k = c.P && c.P.fuelK || 1, est = (Strat.perLap || FUEL.lps * RaceK.fuel * lapRef(Track.def, G.curDisc)) * k; return Math.max(est, Math.min(c.fuelPerLap || 0, est * 1.3)); },          // mesure de la voiture bornée : un tour anormal (départ) ne fausse pas tout
   withLapFuel(c, fn) { if (!Phys.fuel) return fn(); const keep = c.fuelPerLap; c.fuelPerLap = Strat.lapFuel(Game, c) * 1.04; try { return fn(); } finally { c.fuelPerLap = keep; } },
   /* calibrage dès le 2e tour : usure et consommation mesurées sur le temps de course au vert de chaque voiture (sans arrêt, drapeau jaune,
      tour de formation ni économie de carburant ; pas besoin d'un tour entier au vert : les neutralisations à répétition ne le bloquent pas),
@@ -114,7 +114,7 @@ const Strat = {
     const dw = med((e) => e.w / e.t) * lapT / Math.max(1e-6, oldW);
     if (oldW > 0 && dw > 1e-5) { RaceK.wear = clamp(((stopsLeft + 1) * 0.65 - mid((c) => c.tire)) / (rem * dw), 0.06, 1.6); Strat.wearLapM = dw * RaceK.wear; }
     const df = med((e) => e.f / e.t) * lapT / Math.max(1e-6, oldF);
-    if (Phys.fuel && oldF > 0 && df > 1e-3) {
+    if (Phys.fuel && oldF > 0 && df > 1e-3 * FUEL.k) {
       const fl = live.map((c) => c.fuel).sort((x, y) => x - y), F0 = fl[fl.length >> 2], sL = RaceK.noRefuel ? 0 : stopsLeft;          // le quart le moins chargé du plateau
       /* chaque relais doit tenir dans un plein avec la marge de Strat.fuelNeed, et la fenêtre d'arrêt durer un tour et demi
          (sinon un relais demandait un plein entier : le moindre écart coûtait un arrêt de plus, ou une panne sèche) */
@@ -302,11 +302,11 @@ const Strat = {
     let h = '<h3>' + T(inStop ? 'ARRÊT EN COURS : MODIFIABLE' : 'PLAN DU PROCHAIN ARRÊT') + '</h3>';
     h += '<div class="pr"><span>' + T('Pneus') + '</span><span class="chips">' + [[4, '4 neufs'], [2, '2 neufs'], [0, 'Aucun']].map(([v, n]) => ch('tyres', v, T(n), pl.tyres === v)).join('') + '</span></div>';
     if (pl.tyres === 4) h += '<div class="pr"><span>' + T('Gommes') + '</span><span class="chips">' + Tyres.list().map((i) => ch('comp', i, T(Tyres.info(i).name), Tyres.fold(pl.comp) === i)).join('') + '</span></div>';
-    if (Phys.fuel && !RaceK.noRefuel) {
+    if (Phys.fuel && !RaceK.noRefuel && RaceK.fuel > 0) {
       /* audit 7 : le réservoir est affiché ; réservoir plein, « + » ne pouvait rien ajouter et rien ne le disait (« les boutons ne marchent pas ») */
       const room = c ? Math.max(0, Math.round(FUEL.tank - c.fuel)) : FUEL.tank, lit = Strat.litres(this);
-      h += '<div class="pr"><span>' + T('Carburant') + '<small class="plnote">' + T('réservoir {f} / {t} L', { f: c ? Math.round(c.fuel) : FUEL.tank, t: FUEL.tank }) + '</small></span><span class="chips">' + ch('fuel', 0, T('Auto'), pl.fuel === 0) + ch('fuel', 1, T('Plein'), pl.fuel === 1) +
-        ch('lit', -5, '−', false, ' aria-label="' + T('5 litres de moins') + '"' + (lit <= 5 ? ' aria-disabled="true"' : '')) + ch('fuel', 2, T('+{n} L', { n: lit }) + (pl.fuel === 2 && lit > room ? ' <i class="plmax">' + T('(place : {n} L)', { n: room }) + '</i>' : ''), pl.fuel === 2) + ch('lit', 5, '+', false, ' aria-label="' + T('5 litres de plus') + '"' + (lit >= FUEL.tank ? ' aria-disabled="true"' : '')) + ch('fuel', 3, T('Aucun'), pl.fuel === 3) + '</span></div>';
+      h += '<div class="pr"><span>' + T('Carburant') + '<small class="plnote">' + T('réservoir {f} / {t} L', { f: c ? FUEL.txt(c.fuel) : FUEL.tank, t: FUEL.tank }) + '</small></span><span class="chips">' + ch('fuel', 0, T('Auto'), pl.fuel === 0) + ch('fuel', 1, T('Plein'), pl.fuel === 1) +
+        ch('lit', -FUEL.step, '−', false, ' aria-label="' + T('Moins de carburant') + '"' + (lit <= FUEL.step ? ' aria-disabled="true"' : '')) + ch('fuel', 2, T('+{n} L', { n: lit }) + (pl.fuel === 2 && lit > room ? ' <i class="plmax">' + T('(place : {n} L)', { n: room }) + '</i>' : ''), pl.fuel === 2) + ch('lit', FUEL.step, '+', false, ' aria-label="' + T('Plus de carburant') + '"' + (lit >= FUEL.tank ? ' aria-disabled="true"' : '')) + ch('fuel', 3, T('Aucun'), pl.fuel === 3) + '</span></div>';
     }
     else if (Phys.fuel && RaceK.fuel > 0) h += '<div class="pr"><span>' + T('Carburant') + '</span><span class="note">' + T('Pas de ravitaillement dans cette catégorie : on part avec de quoi finir') + '</span></div>';
     h += '<div class="pr"><span>' + T('Réparations') + '</span><span class="chips">' + [[0, 'Complètes'], [1, 'Rapides'], [2, 'Aucune']].map(([v, n]) => ch('rep', v, T(n), (pl.rep | 0) === v)).join('') + '</span></div>';
@@ -356,7 +356,7 @@ const Strat = {
   };
   G.planAct = function (a) {
     const [k, v] = a.split(':'), pl = this.plan;
-    if (k === 'lit') { pl.litres = clamp(Strat.litres(this) + (+v), 5, FUEL.tank); pl.fuel = 2; }
+    if (k === 'lit') { pl.litres = clamp(Strat.litres(this) + (+v), FUEL.step, FUEL.tank); pl.fuel = 2; }
     else if (k in pl || k === 'tyres' || k === 'rep') pl[k] = +v;
     /* audit 7 : changé pendant l'arrêt (pause dans la boîte) : le carburant et la durée sont recalculés (avant, seuls l'appui et la pression comptaient) */
     const c = this.player, p = c && c.pit;

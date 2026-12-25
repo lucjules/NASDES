@@ -54,6 +54,7 @@ Object.assign(I18N.en, {
 "Le casque et la combinaison prennent les couleurs de ta livrée (Personnaliser, sur l'accueil).": "Your helmet and race suit use your livery colours (Customise, on the home screen).",
 "DIFFICULTÉ": "DIFFICULTY",
 "L'histoire commence par un samedi matin au karting des Tilleuls : trois tours, puis une mini-course.": "The story starts on a Saturday morning at Les Tilleuls kart track: three laps, then a mini race.",
+'Drift : volant + frein pour partir en travers, puis gaz. Contre-braque pour changer de côté': 'Drift: steer + brake to throw the car sideways, then throttle. Counter-steer to switch sides',
 "COMMENCER L'HISTOIRE": "START THE STORY",
 "La suite de ton histoire, l'embranchement entre l'ovale et la vitesse, arrive dans une prochaine version. Ton histoire est sauvegardée là où elle s'arrête.": "The rest of your story, the fork between ovals and speed, is coming in a future version. Your story is saved where it stops.",
 "ACTE 1 · LE KARTING": "ACT 1 · KARTING",

@@ -204,7 +204,7 @@ const wavOf = (l, r, sr) => { const n = l.length, b = Buffer.alloc(44 + n * 4); 
   }
   if (out.E) {
     const K = out.E.K; console.log('\nE. boîte'); console.log('  ' + K.map((k) => k.k + ' ' + k.n).join(' · '));
-    ok(new Set(K.map((k) => k.n)).size > 3 && K.find((k) => k.k === 'f1').n === 8 && K.find((k) => k.k === 'kart').n === 1, 'chaque catégorie a son nombre de rapports (Grand Prix 8, kart à prise directe)');
+    ok(new Set(K.map((k) => k.n)).size > 3 && K.find((k) => k.k === 'f1').n === 8 && K.find((k) => k.k === 'kart').n === 6, 'chaque catégorie a son nombre de rapports (Grand Prix 8, kart à boîte 6)');
     ok(K.every((k) => !k.flap && k.up > 0.94 && k.down < 0.97), 'la boîte automatique monte à plein régime et rétrograde sans surrégime ni hésitation');
     ok(K.every((k) => k.lost < 0.5), 'en manuel, monter tous les rapports coûte moins de 0,5 s de coupure partout (le plus : ' + f1(Math.max(...K.map((k) => k.lost)) * 100) + ' centièmes)');
   }

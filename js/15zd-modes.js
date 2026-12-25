@@ -112,28 +112,19 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
     for (const c of rows) o.push(c); for (let i = 0; i < o.length; i++) o[i].rank = i + 1;
   };
   /* ================= DRIFT ================= */
-  /* angle de caisse des adversaires : ils se mettent en travers dans les virages (seulement à l'écran : leur trajectoire ne change pas) */
-  const F1 = {}, F2 = {};
+  /* points des adversaires : même barème que le joueur (driftStep, 15p-cats2.js), sur leur vrai angle de caisse (slideStep, 05-car.js) */
   function driftAI(c, dt) {
-    const v = Math.hypot(c.vx, c.vz); Track.frame(c.pj.s - 2, F1); Track.frame(c.pj.s + 8, F2);
-    const k = normAngle(F2.th - F1.th) / 10, want = v > 13 && Math.abs(k) > 1 / 260 ? Math.sign(k) * clamp(16 + 1100 * Math.abs(k), 16, 42) * Math.PI / 180 : 0;
-    c.driftVis = (c.driftVis || 0) + (want - (c.driftVis || 0)) * Math.min(1, dt * 3.2);
-    const S = c.dS || (c.dS = { pts: 0, combo: 1, t: 0, calm: 0 }), deg = Math.abs(c.driftVis) * 180 / Math.PI;
-    if (deg > 14 && v > 14 && !c.out) { S.t += dt; S.calm = 0; if (S.t > 1.5) { S.t = 0; S.combo = Math.min(5, S.combo + 1); } S.pts += dt * Math.min(deg, 60) * v * 0.06 * S.combo; }
+    const v = Math.hypot(c.vx, c.vz), S = c.dS || (c.dS = { pts: 0, combo: 1, t: 0, calm: 0 }), deg = v > 3 ? Math.abs(normAngle(Math.atan2(c.vx, c.vz) - c.th)) * 180 / Math.PI : 0;
+    if (deg > 14 && deg < 110 && v > 14 && !c.out && Math.abs(c.pj.lat) <= Track.HW + 1) { S.t += dt; S.calm = 0; if (S.t > 1.5) { S.t = 0; S.combo = Math.min(5, S.combo + 1); } S.pts += dt * Math.min(deg, 60) * v * 0.06 * S.combo; }
     else { S.calm += dt; if (S.calm > 0.7) { S.combo = 1; S.t = 0; } }
     c.driftPts = Math.round(S.pts);
-    if (deg > 12 && v > 12) { const cp = Game.camera.position, dc = Math.hypot(c.x - cp.x, c.z - cp.z); if (dc < 130) CarFx.tyre(c, dt, Math.min(1, deg / 40), dc); }          // fumée des pneus arrière (06-fx.js)
   }
-  const sc = syncCar; syncCar = function (car, dt, blobs) {
-    sc(car, dt, blobs);
-    if (car.driftVis && !car.gone) car.group.rotation.y += car.driftVis;
-  };
   const drPts = (g, c) => (c === g.player ? Math.round(DriftScore.pts) : c.driftPts || 0);
   /* ================= branchements communs ================= */
   /* R7 : appelés par Game.startRace et Game.tickSystems (avant : surcouches) */
   G.modesStart = function () {
     this.derby = isDerby(this) ? { elim: 0, done: false } : null;
-    for (const c of this.cars) { c.driftVis = 0; c.dS = null; c.driftPts = 0; c.elim = 0; c._idle = null; c.derbyOut = false; if (c.ai) c.ai.derby = null; }
+    for (const c of this.cars) { c.dS = null; c.driftPts = 0; c.elim = 0; c._idle = null; c.derbyOut = false; if (c.ai) c.ai.derby = null; }
     if (this.derby) this.toast(T('Derby : percute les autres ! Le dernier qui roule gagne (3 min au plus)'), 3800);
   };
   G.driftTick = function (dt) {
