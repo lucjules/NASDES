@@ -29,9 +29,11 @@ function rimSpokes(B, M, x, y, z, r, col) {
   if (CarLOD.lv < 3) return; const R = new THREE.Matrix4(), sx = Math.sign(x) || 1;
   for (let k = 0; k < 5; k++) { R.makeRotationX(k * TAU / 5).premultiply(M.makeTranslation(x + sx * 0.005, y, z)); B.addGeo(new THREE.BoxGeometry(0.03, r * 1.1, 0.05).translate(0, r * 0.45, 0), R, () => col, 0); }
 }
+/* visière : une bande dont les bords suivent les facettes de la sphère du casque (avant : en marches d'escalier) */
+const visorAt = (lx, ly, lz) => Math.abs(Math.atan2(lx, lz)) < 1.2 && Math.abs(ly) < 0.068;
 function helmet(B, x, y, z, s, col) {
   if (CarLOD.lv < 3 || CarLOD.park) return; const M = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y, z));
-  B.addGeo(new THREE.SphereGeometry(0.16, 10, 8), M, (cx, cy, cz, nx, ny, nz) => (nz > 0.45 && Math.abs(ny) < 0.45 ? [0.06, 0.07, 0.09] : col), 0);
+  B.addGeo(new THREE.SphereGeometry(0.16, 20, 14), M, (cx, cy, cz, nx, ny, nz) => (visorAt((cx - x) / s, (cy - y) / s, (cz - z) / s) ? [0.06, 0.07, 0.09] : col), 0);
 }
 /* vitres : en Hyper, les triangles de vitre passent dans un maillage transparent (on voit le pilote) */
 const GLASS_LIN = [0.13, 0.19, 0.27].map(lin);
@@ -311,7 +313,7 @@ const Amb = (() => {
       const c = G.cars[i]; if (!c || c.absent || c.gone || !c.group.visible || !c.wheels) continue;
       const v = Math.abs(c.vf || 0), h = heat[i] = clamp(heat[i] + (c.brk > 0.2 ? c.brk * v / 55 * 1.4 : 0) * dt - (0.18 + v * 0.004) * dt, 0, 1); if (h < 0.04) continue;
       CC.setRGB(h, h * h * 0.42, h * h * h * h * 0.12); c.pivot.updateMatrixWorld();
-      for (const w of c.wheels) { if (k >= brakes.instanceMatrix.count) break; M5.makeScale(0.24, w.r, w.r).premultiply(M4.makeTranslation(w.x + Math.sign(w.x) * 0.029, w.y, w.z));          /* audit 2 : contre la face de la jante, derrière les rayons (avant : à l'intérieur de la jante pleine, donc invisible) */ if (w.ry) M5.premultiply(M4.makeTranslation(-w.cx, 0, -w.z)).premultiply(M4.makeRotationY(w.ry)).premultiply(M4.makeTranslation(w.cx, 0, w.z)); M5.premultiply(c.pivot.matrixWorld); brakes.setMatrixAt(k, M5); brakes.setColorAt(k, CC); k++; }
+      for (const w of c.wheels) { if (k >= brakes.instanceMatrix.count) break; M5.makeScale(0.24, w.r, w.r).premultiply(M4.makeTranslation(w.gx != null ? w.gx : w.x + Math.sign(w.x) * 0.029, w.y, w.z));          /* audit 2 : contre la face de la jante, derrière les rayons (avant : à l'intérieur de la jante pleine, donc invisible) */ if (w.ry) M5.premultiply(M4.makeTranslation(-w.cx, 0, -w.z)).premultiply(M4.makeRotationY(w.ry)).premultiply(M4.makeTranslation(w.cx, 0, w.z)); M5.premultiply(c.pivot.matrixWorld); brakes.setMatrixAt(k, M5); brakes.setColorAt(k, CC); k++; }
     }
     brakes.count = k; if (k) { brakes.instanceMatrix.needsUpdate = true; if (brakes.instanceColor) brakes.instanceColor.needsUpdate = true; }
   }

@@ -140,15 +140,16 @@ function buildBody(kind, bodyHex, accentHex, lv) {
 /* numéros sur les flancs et le toit, adaptés à la silhouette.
    Audit 8 (lot F, § 2.13) : une seule fonction pour toutes les carrosseries (avant, la table NEW_BODIES de 05e-content.js passait par
    une surcouche) ; DECAL_AT donne aux monoplaces leurs propres emplacements : le dessus du nez, lisible de face, et les flancs du capot
-   moteur, au-dessus des pontons (Formule E, sans capot : le flanc des pontons) ; la tondeuse, son capot. Avant, les numéros étaient sur les pontons, à moitié
+   moteur, au-dessus des pontons ; la tondeuse, son capot. Avant, les numéros étaient sur les pontons, à moitié
    cachés par le cockpit ou enfoncés dedans (22 à 45 % visibles). x, y : première estimation ; fitDecals pose ensuite chaque numéro
    sur la coque. s : taille (m) ; front : numéro du dessus lisible de face (sinon, comme le toit d'une voiture fermée, de côté) */
 const DECAL_AT = {
   hyper: { side: { x: 0.99, y: 0.36, z: -0.05, s: 0.38 }, top: { y: 0.5, z: 1.95, s: 0.34, front: 1 }, fin: { x: 0.016, y: 0.9, z: -1.5, s: 0.28 } },
-  f1: { side: { x: 0.2, y: 0.75, z: -1.0, s: 0.3 }, top: { y: 0.5, z: 1.3, s: 0.32, front: 1 } },
-  fr: { side: { x: 0.18, y: 0.71, z: -0.72, s: 0.26 }, top: { y: 0.48, z: 0.95, s: 0.28, front: 1 } },
-  indy: { side: { x: 0.2, y: 0.76, z: -1.05, s: 0.32 }, top: { y: 0.5, z: 1.3, s: 0.32, front: 1 } },
-  fe: { side: { x: 0.55, y: 0.36, z: -0.35, s: 0.28 }, top: { y: 0.5, z: 1.2, s: 0.3, front: 1 } },
+  f1: { side: { x: 0.24, y: 0.73, z: -0.88, s: 0.26 }, top: { y: 0.55, z: 1.2, s: 0.3, front: 1 } },
+  fr: { side: { x: 0.22, y: 0.71, z: -0.78, s: 0.25 }, top: { y: 0.55, z: 0.98, s: 0.28, front: 1 } },
+  indy: { side: { x: 0.25, y: 0.72, z: -0.95, s: 0.26 }, top: { y: 0.55, z: 1.2, s: 0.3, front: 1 } },
+  fe: { side: { x: 0.25, y: 0.68, z: -0.84, s: 0.21 }, top: { y: 0.5, z: 1.1, s: 0.28, front: 1 } },
+  smod: { side: { x: 0.46, y: 0.66, z: -0.2, s: 0.32 }, top: { y: 2.0, z: -0.4, s: 0.8 } },          // flanc au-dessus de l'échappement, dessus de l'aileron
   heavy: { side: { x: 1.2, y: 1.42, z: 0.72, s: 0.62 }, top: { y: 2.62, z: 0.9, s: 0.85, front: 1 } },          // portière et toit de la cabine
   mower: { side: { x: 0.51, y: 0.62, z: -0.15, s: 0.62 }, top: { y: 0.9, z: 0.55, s: 0.5, front: 1 } }          // tondeuse : sur le capot, lisible de face (avant : sous le siège, 35 à 47 % visible)
 };

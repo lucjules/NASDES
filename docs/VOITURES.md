@@ -74,3 +74,17 @@ Stock-cars et camions sont dessinés un peu plus longs, puis raccourcis à leur 
 - Triangles par voiture : 1 440 (Bas), 2 400 (Moyen), 6 800 (Haut), 14 400 (Très haut), 21 000 (Hyper Max).
 - `CarLOD.park`, le temps d'une construction : voiture au garage, sans pilote (toutes les catégories) ; `off` : numéro de la roue démontée (stock-car).
 - Pour voir une voiture de près sans lancer de course : l'accueil et la page « Course » de la carrière la montrent toujours au moins au détail 3.
+
+## Les monoplaces (finitions, lot 5)
+
+`js/05u-monoplaces.js` dessine le Grand Prix (`f1`), la Formule régionale (`fr`), les monoplaces d'ovale (`indy`), la Formule électrique (`fe`) et les super-modifieds (`smod`).
+
+- Coque, capot moteur, pontons et fond plat sont des surfaces décrites section par section (`SPEC`) : pour changer une forme, on change une ligne de nombres.
+- Le cockpit est un vrai trou, avec son bourrelet, son baquet, son volant et son pilote (bras, gants, harnais). Entrées d'air creuses, ouïes, diffuseur, suspensions, écopes de frein.
+- Ailerons profilés à plusieurs éléments, dérives découpées. Le volet mobile du Grand Prix (`FLAP`) est lu par `drsFlap` (`js/05f-gp.js`) : le déplacer se fait à un seul endroit.
+- Roues : jante creuse, disque derrière les rayons. `WHEEL_LOG` porte `own` (la roue dessine déjà son disque : `15zh-details.js` n'en ajoute pas) et `gx` (place du disque, pour la lueur au freinage).
+- Le ponton s'arrête dans l'épaisseur de la coque (`xin`), sinon il traverse le cockpit.
+- Super-modified : moteur V8 à l'air décalé à droite, cage, aileron géant.
+- Tailles, essieux, place du casque et performances n'ont pas changé.
+- Triangles par voiture (Bas, Moyen, Haut, Très haut, Hyper Max), Grand Prix : 1 950, 3 800, 7 400, 16 100, 27 800 ; super-modified : 1 100, 2 600, 5 800, 13 600, 20 700. Les autres sont entre les deux.
+- Budget (`rendu.js --budget`, 30 Grand Prix en piste) : tenu en Moyen et Haut ; en Très haut et Hyper, 13 % à 50 % au-dessus (Très haut l'était déjà avant). La vraie grille compte 20 voitures.

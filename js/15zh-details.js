@@ -100,7 +100,7 @@ const CarDetail = (() => {
     const lc = car.geo.userData.cust, cust = { rim: !!(lc && lc.rimSt === 2), tyre: !!(lc && lc.tyre) };          // jante pleine choisie par le joueur : pas de frein visible
     const wh = [];
     for (const q of A.W) {
-      if (q.cover) continue;          // roue cachée par la carrosserie : rien à montrer
+      if (q.cover || q.w.own) continue;          // roue cachée par la carrosserie, ou dessinée avec son disque et son écrou (05u-monoplaces.js) : rien à ajouter
       const { w, sx, tr } = q, g = new THREE.Group(); g.position.set(q.cx, w.y, w.z); root.add(g);
       const dx = (x) => x - q.cx, rd = Math.max(0.08, w.r || tr * 0.5), face = Math.abs(w.x);
       const Bs = new GeoBuilder();

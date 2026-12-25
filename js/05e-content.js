@@ -77,6 +77,7 @@ CFG.career.venues.push(
 /* ---------- silhouettes : Late model, Sprint car, Monoplace, GT ---------- */
 function contentBody(kind, bodyHex, accentHex, lv) {
   lv = lv || {}; const mo = Modeles.build(kind, bodyHex, accentHex, lv); if (mo) return mo;          // un autre modèle de la catégorie (05s-modeles.js)
+  if (kind === 'indy') return Monoplace.build(kind, bodyHex, accentHex, lv);          // 05u-monoplaces.js
   const body = rgb(bodyHex), acc = rgb(accentHex), dark = [0.07, 0.08, 0.1], glass = [0.13, 0.19, 0.27], tire = [0.05, 0.05, 0.06], flank = [0.1, 0.1, 0.12], chrome = [0.82, 0.84, 0.88];
   const hub = lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : [0.62, 0.65, 0.7], LITE = [1, 0.95, 0.7], TAIL = [1, 0.15, 0.15];
   const B = new GeoBuilder(), M = new THREE.Matrix4(), S = new THREE.Matrix4();
@@ -115,34 +116,6 @@ function contentBody(kind, bodyHex, accentHex, lv) {
     for (const sx of [-1, 1]) { wheel(sx * 0.8, 1.1, 0.36, 0.3, 1); wheel(sx * 0.72, -1.1, 0.47, 0.52, 1); box(0.08, 0.08, 1.2, sx * 0.76, 0.45, 0.0, chrome, 0); }
     box(0.4, 0.3, 0.6, 0, 0.95, -1.9, dark, 0);                                                        // réservoir arrière
     head(0, 1.2, -0.45, 1, true);
-  } else if (kind === 'indy') {                                  // monoplace : nez effilé, pontons, roues découvertes, ailerons
-    let g = lodBox(0.82, 0.5, 4.4, 'body', 0.18);
-    deform(g, (p) => { if (p.z > 0.5) { const t = Math.min((p.z - 0.5) / 1.7, 1); p.y -= yDrop(p.y, 0.25, 0.2, -0.06) * t; p.x *= 1 - 0.55 * t; } });
-    B.addGeo(g, M.makeTranslation(0, 0.42, 0.1), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.3, 0.5));
-    for (const sx of [-1, 1]) box(0.55, 0.38, 1.8, sx * 0.64, 0.36, -0.6, (cx, cy, cz, nx, ny) => (ny > 0.5 ? body : ny < -0.5 ? dark : acc), 1);
-    g = lodBox(0.6, 0.5, 1.6, 'cab', 0.14); deform(g, (p) => { if (p.y > 0) p.x *= 0.7; if (p.z > 0) p.y -= yDrop(p.y, 0.25, 0.2, 0) * (p.z / 0.8); });
-    B.addGeo(g, M.makeTranslation(0, 0.78, -1.2), () => body);
-    box(0.48, 0.05, 0.8, 0, 0.68, -0.15, dark, 0);
-    if (CarLOD.lv < 1) { box(1.9, 0.05, 0.45, 0, 0.12, 2.35, acc, 0, 2); box(1.2, 0.05, 0.45, 0, 1.02, -2.25, acc, 0, 1); }
-    else {          // R12 : écran de protection (vitre bombée dans un cadre), ailerons profilés, fond plat, protections des roues arrière, suspensions
-      /* écran : une seule face, tournée vers l'extérieur ; vu des yeux du pilote, elle est invisible (avant : plaque épaisse,
-         opaque en dessous du niveau Hyper, qui bouchait toute la vue cockpit) */
-      const sg = new THREE.PlaneGeometry(0.6, 0.46, 6, 3).rotateX(-Math.PI / 2), sp = sg.attributes.position; for (let i = 0; i < sp.count; i++) { const x = sp.getX(i); sp.setY(i, sp.getY(i) - 0.5 * x * x); }
-      B.addGeo(sg, new THREE.Matrix4().makeTranslation(0, 0.86, 0.16).multiply(new THREE.Matrix4().makeRotationX(0.85)), () => glass, 0);
-      CarFinish.tube(B, [[-0.29, 0.69, 0.33], [-0.2, 1.0, 0.0], [0, 1.03, -0.05], [0.2, 1.0, 0.0], [0.29, 0.69, 0.33]], 0.022, dark); CarFinish.tube(B, [[0, 0.66, 0.42], [0, 0.85, 0.2], [0, 1.03, -0.05]], 0.018, dark);
-      CarFinish.wing(B, 1.9, 0.45, 0.045, 0, 0.12, 2.35, 0.05, acc, 2); for (const sx of [-1, 1]) CarFinish.wing(B, 0.6, 0.16, 0.03, sx * 0.62, 0.17, 2.22, 0.35, acc, 2);
-      CarFinish.wing(B, 1.2, 0.42, 0.05, 0, 1.02, -2.27, 0.12, acc, 1); CarFinish.wing(B, 1.16, 0.15, 0.03, 0, 1.1, -2.14, 0.5, dark, 1); box(0.05, 0.36, 0.1, 0, 0.84, -2.2, dark, 0, 1);
-      box(1.3, 0.025, 2.6, 0, 0.08, -0.4, dark, 0);
-      for (const sx of [-1, 1]) {
-        box(0.2, 0.26, 0.42, sx * 0.92, 0.3, -1.98, dark, 0);
-        for (const [zz, ww] of [[1.55, 0.75], [-1.45, 0.7]]) { CarFinish.bar(B, [sx * 0.24, 0.44, zz + 0.14], [sx * ww, 0.42, zz], 0.026, dark); CarFinish.bar(B, [sx * 0.24, 0.44, zz - 0.14], [sx * ww, 0.42, zz], 0.026, dark); CarFinish.bar(B, [sx * 0.24, 0.28, zz + 0.15], [sx * ww, 0.24, zz], 0.026, dark); CarFinish.bar(B, [sx * 0.24, 0.28, zz - 0.15], [sx * ww, 0.24, zz], 0.026, dark); }
-      }
-    }
-    for (const sx of [-1, 1]) box(0.04, 0.2, 0.5, sx * 0.95, 0.2, 2.35, acc, 0, 2);
-    for (const sx of [-1, 1]) box(0.04, 0.42, 0.55, sx * 0.6, 0.84, -2.25, acc, 0, 1);
-    for (const sx of [-1, 1]) { wheel(sx * 0.8, 1.55, 0.31, 0.34); wheel(sx * 0.77, -1.45, 0.34, 0.42);          // R14 : largeur hors tout 1,97 m (fiche REAL ; avant 2,42 m)
-      box(0.12, 0.07, 0.08, sx * 0.42, 0.78, 0.25, dark, 0, sx > 0 ? 3 : 4); }
-    head(0, 0.8, -0.25, 0.9, true);
   } else {                                                       // GT : large et basse, long capot, cabine reculée, poupe fuyante, aileron sur mâts
     /* lot 11 (plan 2027) : à la fiche (4,60 × 2,04 m, empattement 2,70 m) ; avant, roues 10 cm hors de la caisse et empattement de 2,90 m.
        Audit 8 (lot F, § 2.15) : basse et longue. Caisse de 46 cm (avant 52), toit à 1,0 m (avant 1,09), cabine reculée de 35 cm derrière

@@ -115,9 +115,8 @@ function readLiveryCode(txt, meta) {
     const L = CUR_LV; if (!L || CarLOD.lv < 3 || CarLOD.park) return hm(B, x, y, z, s, col);
     const c1 = L.hc1 >= 0 ? rgb(L.hc1) : col, c2 = L.hc2 >= 0 ? rgb(L.hc2) : [0.95, 0.96, 0.97], vis = [0.06, 0.07, 0.09], hp = L.hpat | 0;
     const M = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y, z));
-    B.addGeo(new THREE.SphereGeometry(0.16, 12, 10), M, (cx, cy, cz, nx, ny, nz) => {
-      if (nz > 0.45 && Math.abs(ny) < 0.45) return vis;
-      const lx = (cx - x) / s, ly = (cy - y) / s;
+    B.addGeo(new THREE.SphereGeometry(0.16, 20, 14), M, (cx, cy, cz, nx, ny, nz) => {
+      const lx = (cx - x) / s, ly = (cy - y) / s; if (visorAt(lx, ly, (cz - z) / s)) return vis;
       if (hp === 1) return Math.abs(lx) < 0.035 ? c2 : c1;
       if (hp === 2) return ly > 0.01 ? c1 : c2;
       if (hp === 3) return nz > 0.15 && Math.abs(ny) < 0.62 ? c2 : c1;
