@@ -128,6 +128,7 @@ const G = {
   enligne: [
     { n: 'en-ligne', c: H + 'en-ligne.js', t: 1200, seul: 1 },
     { n: 'synchro', c: H + 'synchro.js', t: 900, seul: 1 },
+    { n: 'mise-a-jour', c: H + 'mise-a-jour.js', t: 300 },
     { n: 'defi', c: H + 'defi.js --out=%c', t: 600 },
     { n: 'modes', c: H + 'modes.js --out=%c', t: 700 },
     { n: 'sauvegarde', c: H + 'sauvegarde.js', t: 600, seul: 1 },
@@ -155,7 +156,7 @@ const DUREE = {
   ecurie: 57, defi: 44, modes: 68, son: 66, musique: 36, reflets: 2220, 'courses-longues': 1440, 'chevauchements-tout': 1190, 'ui-fr-1': 630, 'ui-fr-2': 630, 'ui-fr-3': 630,
   'anti-triche-ia': 600, memoire: 550, 'contexte-max': 355, niveaux: 430, depart: 14, 'save-migration': 20, reglages: 14, developpement: 6, statique: 1,
   'races-1': 103, 'races-2': 103, 'races-3': 123, 'races-4': 107, 'penal-1': 280, 'penal-2': 280, 'penal-3': 60, 'qualifs-1': 67, 'qualifs-2': 125, 'pilote-1': 174, 'pilote-2': 170, 'pilote-3': 434,
-  'recit-1': 91, 'recit-2': 100, 'intersaison-1': 113, 'intersaison-2': 91, 'weekend-1': 300, 'weekend-2': 300, 'weekend-3': 300, 'weekend-4': 300, 'anti-triche-1': 300, 'anti-triche-2': 300, rapide: 55, calendrier: 13, journal: 20
+  'recit-1': 91, 'recit-2': 100, 'intersaison-1': 113, 'intersaison-2': 91, 'weekend-1': 300, 'weekend-2': 300, 'weekend-3': 300, 'weekend-4': 300, 'anti-triche-1': 300, 'anti-triche-2': 300, rapide: 55, calendrier: 13, 'mise-a-jour': 60, journal: 20
 };
 /* --tranche=3/18 : la troisième de 18 parts de durées voisines (le plus long d'abord, à la machine la moins chargée). Plusieurs bancs (--par)
    tournent ensemble sur une machine : un banc ordinaire y pèse sa durée divisée par --par ; un banc « seul », sa durée entière. */
@@ -170,6 +171,7 @@ function tranche(all, spec) {
 const SOCLE = ['statique', 'nav', 'determinism', 'save-migration', 'races'];
 const COMMUN = /^tools\/harness\/(lib|serve|faux-serveur)\.js$|^\.github\/workflows\/bancs|^vendor\//;          // sert à tous les bancs : tout est relancé
 const TABLE = [
+  [/^sw\.js|17-pwa|sw-version/, ['mise-a-jour']],
   [/^(docs|graphify-out)\/|\.md$/, []],
   [/lang|i18n/, ['ui-en', 'fiches']],
   [/15m-perf|16-main|15zk-finitions|15-game|15n-race|css\//, ['fluidite']],
@@ -205,7 +207,7 @@ function modifies(all) {
   const ref = arg('modifies', '') === '1' ? 'origin/main' : arg('modifies', '');
   const git = (a) => cp.execFileSync('git', a, { cwd: path.join(__dirname, '..', '..'), encoding: 'utf8' }).split('\n').filter(Boolean);
   const base = git(['merge-base', 'HEAD', ref])[0];          // le point de départ de la branche : ce que main a reçu depuis ne compte pas
-  const files = [...new Set(git(['diff', '--name-only', base]).concat(git(['ls-files', '--others', '--exclude-standard'])))].filter((f) => f !== 'sw.js');
+  const files = [...new Set(git(['diff', '--name-only', base]).concat(git(['ls-files', '--others', '--exclude-standard'])))];
   const want = new Set(['statique']), stem = tronc;
   for (const f of files) {
     const own = all.filter((b) => f === 'tools/' + b.c.split(' ')[0]);

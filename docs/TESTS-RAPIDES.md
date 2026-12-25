@@ -47,3 +47,19 @@ et **chaque lundi tout tourne en jeu complet**, bancs longs compris (à la deman
 
 - La page interdit les scripts écrits dans le HTML : une retouche pour un banc passe par le fichier servi (`serve.js`).
 - Les barrières (`Barriers.build`) sont créées par le décor mais comptent dans la course : le mode sans décor les garde.
+- Dans `sw.js`, une réponse téléchargée doit être lue tout de suite en entier : sinon les connexions se bloquent et le jeu n'est jamais gardé.
+
+## Plus de numéro de version dans sw.js
+
+Ce numéro changeait dans chaque branche : chaque fusion mettait toutes les autres pull requests en conflit, et elles repassaient leurs tests.
+Maintenant le jeu redemande ses fichiers à l'ouverture (il le faisait déjà), les compare à sa copie, et prend la nouvelle version d'un seul
+coup. Vérifié par `mise-a-jour.js`, y compris pour un joueur qui a encore l'ancienne version. `node tools/sw-version.js` ne change plus rien.
+
+## Outils trouvés sur GitHub
+
+| Outil | Ce qu'il fait | Décision |
+|---|---|---|
+| [timeweb](https://github.com/tungs/timeweb) | remplace l'horloge de la page et l'avance à la demande | pas pris : les bancs avancent déjà le jeu directement (`L.sim`) |
+| [Playwright Clock](https://playwright.dev/docs/clock) | la même chose, déjà dans l'outil que nous utilisons | à prendre si un banc attend surtout l'horloge |
+| [playwright-tia](https://github.com/MathiasPaulenko/playwright-tia) | ne lance que les tests qui utilisent un fichier changé | pas pris : il compte par fichier, et le jeu charge tous ses fichiers à chaque fois ; tout serait relancé |
+| [gamecheck](https://github.com/xallindrome-labs/gamecheck) | avance l'horloge d'un jeu image par image | page impossible à lire ce jour-là : jugé sur son résumé seulement, même idée que `L.sim` |
