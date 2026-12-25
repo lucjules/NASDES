@@ -89,6 +89,26 @@ Stock-cars et camions sont dessinés un peu plus longs, puis raccourcis à leur 
 - Triangles par voiture (Bas, Moyen, Haut, Très haut, Hyper Max), Grand Prix : 1 950, 3 800, 7 400, 16 100, 27 800 ; super-modified : 1 100, 2 600, 5 800, 13 600, 20 700. Les autres sont entre les deux.
 - Budget (`rendu.js --budget`, 30 Grand Prix en piste) : tenu en Moyen et Haut ; en Très haut et Hyper, 13 % à 50 % au-dessus (Très haut l'était déjà avant). La vraie grille compte 20 voitures.
 
+## Les époques du Grand Prix
+
+Une carrosserie par époque ([EPOQUES.md](EPOQUES.md)), dans `js/05u-epoques.js`. `gp22` garde sa forme dans `SPEC.f1` (`js/05u-monoplaces.js`). Tout le plateau a la même : le modèle d'une monoplace de Grand Prix (`car.mdl`) est le rang de l'époque dans `EPOQUES_F1`. Ce rang ne sert qu'à l'affichage, il n'est jamais enregistré.
+
+| Époque | Longueur × largeur | Ce qui la fait reconnaître |
+| --- | --- | --- |
+| `gp60` | 4,07 × 1,75 m | cigare sans aileron, pneus étroits, moteur et longs échappements à nu, ressorts dehors |
+| `gp70` | 4,39 × 2,15 m | pontons larges à jupes, énormes pneus arrière, petit aileron arrière sur un mât |
+| `gp80` | 4,47 × 2,15 m | très basse, capot effilé, turbos dans les pontons, aileron arrière large à ailettes |
+| `gp00` | 4,55 × 1,81 m | nez haut, pneus rainurés, déflecteurs, cheminées, aileron arrière à trois lames |
+| `gp10` | 4,98 × 1,87 m | nez à marche, aileron avant très large, aileron arrière étroit et haut |
+| `gp18` | 5,53 × 2,06 m | large et longue, halo, gros déflecteurs, longue dérive |
+| `gp22` | 5,54 × 1,99 m | grandes roues à arceaux, aileron arrière arrondi, tunnels |
+| `gp26` | 5,12 × 1,91 m | plus courte, fond plat, aileron avant simple dont le volet bouge |
+
+- Une forme se décrit par des nombres (coque, capot, pontons, fond, ailerons, roues) ; `extra` ajoute les pièces propres à l'époque (moteur à nu, trompettes, cheminées).
+- Volets mobiles : `flaps` dans la forme. Arrière seul pour `gp10`, `gp18` et `gp22`, avant et arrière pour `gp26`. Tous s'ouvrent avec `car.drs` (`drsFlap`, `js/05f-gp.js`).
+- Vue cockpit : volant rond et compteurs à aiguilles jusqu'à `gp80`, premier volant à écran pour `gp00`, volant moderne ensuite ; halo à partir de `gp18`.
+- Contrôle : `carrosserie.js --only=f1` (aucune pièce détachée, neuve ou cabossée) et `chevauchements.js --skip=B,C --kinds=f1` passent les huit époques.
+
 ## Le kart (finitions, lot 5)
 
 `js/05t-kart.js` dessine le kart et son pilote, pièce par pièce. Les roues et la taille n'ont pas changé.

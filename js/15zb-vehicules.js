@@ -296,8 +296,9 @@ const Cockpit = (() => {
       for (const sd of [1, -1]) box(spin, 0.05, 0.06, 0.006, sd * (rr - 0.06), 0.01, 0.03, metal);        // palettes
     } else if (st === 'stock') {
       const h = new THREE.Mesh(HUB, metal); h.rotation.x = Math.PI / 2; h.position.z = 0.012; spin.add(h);   // moyeu à démontage rapide
-      box(spin, 0.05, 0.05, 0.008, 0, 0, -0.016, acc);
-      button(spin, 0, -rr * 0.55, 0.012, -0.016); button(spin, 1, rr * 0.55, 0.012, -0.016);                 // radio, boisson
+      if (kind === 'f1') { const e = new THREE.Mesh(HUB, dark); e.rotation.x = Math.PI / 2; e.scale.multiplyScalar(0.62); e.position.z = -0.004; spin.add(e); }          // Grand Prix d'autrefois (gp60 à gp80) : un volant nu, sans bouton
+      else { box(spin, 0.05, 0.05, 0.008, 0, 0, -0.016, acc);
+      button(spin, 0, -rr * 0.55, 0.012, -0.016); button(spin, 1, rr * 0.55, 0.012, -0.016); }               // radio, boisson
     } else if (st === 'kart') {
       box(spin, 0.09, 0.06, 0.025, 0, 0.004, 0.004, dark);
       const s = screen(); s.scale.set(0.078, 0.03, 1); s.position.set(0, 0.008, -0.0095); s.rotation.y = Math.PI; spin.add(s);   // chronomètre au centre
