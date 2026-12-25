@@ -338,7 +338,7 @@ Object.assign(Game, {
     pr.raceNo++; this.checkTrophies(null, rank, out, p); this.persist();
     this.report = { quick: true, rank, out, retired: p.retired, start: this.startRank, passes: this.passes, best: p.bestLap, vmax: p.topSpeed || 0, n: this.fieldN || this.order.length,
       payPos: 0, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: 0, money: pr.money, rivalPay: 0 };
-    if (this.qm && this.qm.id === 'fun') this.funSettle();
+    if (KartFun.active()) this.funSettle();
   },
   /* bouton « retour » des résultats (R9 : les cas particuliers des modules, autrefois 7 surcouches, dans l'ordre où elles s'appliquaient) */
   resultsBack() {

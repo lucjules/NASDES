@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 'use strict';
-/* Banc des modes Kart fun, Élimination et Duels (docs/MODES.md). Usage : node tools/harness/modes.js [--only=menu|fun|elim|duels] [--out=dossier]
+/* Banc des modes Kart fun, Élimination et Duels (docs/MODES.md). Usage : node tools/harness/modes.js [--only=menu|fun|elim|duels|net] [--out=dossier]
    A. menu : six onglets, les deux défis réunis, derby et drift absents, tout tient à l'écran (ordinateur, téléphone), anglais traduit ;
    B. élimination : la dernière sort à l'heure dite, une par une ; joueur éliminé, joueur vainqueur, voiture détruite, flashback ;
    C. duels : tournoi gagné, perdu, repris après rechargement, adversaire hors course, sauvegarde abîmée refusée ;
    E. Kart fun : dérapage, turbo, tapis, raccourcis, étoiles et déblocages, circuit remis en état après ;
+   F. Kart fun en ligne (net) : salon réglé sur le mode, karts et dérapages vus chez l'autre, étoiles, retour au salon (seulement avec --only=net) ;
    D. les réglages de Course rapide reviennent intacts. Sortie 1 si un contrôle échoue. */
 const L = require('./lib.js'), fs = require('fs'), path = require('path');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
@@ -126,10 +127,38 @@ async function duels(br) {
   ok(!a.errs.length, 'duels : aucune erreur de page' + (a.errs[0] ? ' : ' + a.errs[0] : '')); await a.ctx.close();
 }
 
+/* F. Kart fun en ligne : un hôte et un invité, reliés par le faux serveur */
+async function net(br) {
+  const port = await L.server(); await fetch('http://127.0.0.1:' + port + '/sb/__reset');
+  const opts = (fun) => ({ storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 0, qv: 3, lang: 1 }, meta: { tuto: 1, seen: { how: 1, intro: 1 }, fun } }) }, viewport: out ? { width: 1280, height: 720 } : { width: 480, height: 270 } });
+  const A = await L.open(br, 'online=local&fixedres=1', opts({ st: 40, n: 5, k: 2, s: 1 })), B = await L.open(br, 'online=local&fixedres=1', opts({ st: 60, n: 5, k: 5, s: 4 }));
+  const wait = (X, fn, a, ms) => X.page.waitForFunction(fn, a, { timeout: ms || 30000 }).then(() => true, () => false);
+  await A.page.evaluate(async () => { await Online.register('Alice'); await NetRoom.create(false); }); await wait(A, () => NetRoom.on && !!NetRoom.code);
+  await B.page.evaluate(async (c) => { await Online.register('Bob'); await NetRoom.join(c); }, await A.page.evaluate(() => NetRoom.code));
+  ok(await wait(A, () => NetRoom.list.length === 2), 'en ligne : Bob est dans le salon d\'Alice');
+  await A.page.evaluate(() => { Game.showM2('edit', () => Game.showM2('room')); document.querySelector('[data-m="efun:1"]').click(); }); await shot(A.page, 'fun-salon');
+  ok(await A.page.evaluate(() => { const o = !document.querySelector('[data-m^="ecat:"]') && !document.querySelector('[data-m^="edmg:"]') && !document.querySelector('[data-m^="elaps:"]'); document.querySelector('[data-m="etrk:kart3"]').click(); document.querySelector('[data-m="eok"]').click(); return o; }), 'Modifier la course : Kart fun choisi, ni catégorie, ni durée, ni dégâts à régler');
+  await B.page.evaluate(() => Game.showM2('room')); ok(await wait(B, () => NetRoom.cfg && NetRoom.cfg.fun === 1 && NetRoom.cfg.track === 'kart3' && /Kart fun/.test(document.querySelector('#m2Scr').textContent)), 'Bob voit « Kart fun » dans le salon');
+  for (const X of [A, B]) await X.page.evaluate(() => { Game.playerCtrl = (c, d) => { if (!c.ai) AI.make(c, Game.rng, c.pj.lat, false); return AI.control(c, d, Game); }; });
+  await B.page.evaluate(() => { NetRoom.ready = true; NetRoom.hostPeer.send({ t: 'rdy', r: 1 }); }); await A.page.evaluate(() => NetRace.hostStart(Game));
+  let g = true; for (const X of [A, B]) g = (await wait(X, () => NetRace.live && Game.race.state === 'green' && Arbitre.on, null, 60000)) && g; ok(g, 'départ commun');
+  const look = (X, g) => X.page.evaluate((g) => { const c = Game.cars[NetRace.loc(g)]; return { on: KartFun.on, fun: Game.cars.every((x) => x.absent || x.fun === 1), foe: c.fk, me: KartFun.mine(), cuts: KartFun.layout().cuts.length, mode: document.getElementById('mode') ? document.getElementById('mode').textContent : '' }; }, g);
+  const a = await look(A, 1), b = await look(B, 0);
+  ok(a.on && b.on && a.fun && b.fun && a.cuts > 0 && a.cuts === b.cuts, 'raccourcis et règles du mode chez les deux'); ok(a.foe === '5,4' && b.foe === '2,1' && a.me === '2,1' && b.me === '5,4', 'chacun voit le kart et la tenue de l\'autre ' + JSON.stringify([a, b]));
+  const sees = (X, g) => wait(X, (g) => { const c = Game.cars[NetRace.loc(g)]; window._sd = window._sd || {}; if (c.net && c.fvs) window._sd.d = 1; if (c.net && c.fbT > 0) window._sd.t = 1; return window._sd.d && window._sd.t; }, g, 45000);
+  const [sa, sb] = await Promise.all([sees(A, 1), sees(B, 0)]); ok(sa && sb, 'dérapages et turbos de l\'autre joueur visibles des deux côtés'); await shot(B.page, 'fun-en-ligne');
+  /* fin de course : la même arrivée, des étoiles chez chacun, sans rien signaler */
+  for (const X of [A, B]) await X.page.evaluate(() => { Game.race.laps = 1; });
+  let e = true; for (const X of [A, B]) e = (await wait(X, () => Game.report && Game.report.fun, null, 90000)) && e; const st = []; for (const X of [A, B]) st.push(await X.page.evaluate(() => ({ s: Game.report && Game.report.fun && Game.report.fun.stars, st: Game.root.meta.fun.st, log: Arbitre.log.length, dsq: Game.cars.filter((c) => c.dsq).length })));
+  ok(e && st[0].s >= 1 && st[0].st === 40 + st[0].s && st[1].st === 60 + st[1].s && !st[0].dsq && !st[1].dsq, 'arrivée : étoiles chez les deux, personne disqualifié ' + JSON.stringify(st));
+  await wait(A, () => $('results').classList.contains('on') && /funres/.test($('resGains').innerHTML)); ok(await A.page.evaluate(() => { const t = $('btnGarage').textContent, r = /funres/.test($('resGains').innerHTML); Game.resultsBack(); return r && /SALON/.test(t) && !Game.netRun && !KartFun.active() && NetRoom.on; }), 'résultats : étoiles affichées, retour au salon');
+  for (const X of [A, B]) { ok(!X.errs.length, 'en ligne : aucune erreur de page' + (X.errs[0] ? ' : ' + X.errs[0] : '')); await X.ctx.close(); }
+}
+
 (async () => {
   const br = await L.browser();
-  const P = { menu, fun, elim, duels }, only = arg('only', '');
-  const run = (k) => P[k](br).catch((e) => ok(false, e.stack.split('\n').slice(0, 3).join(' | '))), ks = Object.keys(P).filter((k) => !only || k === only);
+  const P = { menu, fun, elim, duels, net }, only = arg('only', '');
+  const run = (k) => P[k](br).catch((e) => ok(false, e.stack.split('\n').slice(0, 3).join(' | '))), ks = Object.keys(P).filter((k) => (only ? k === only : k !== 'net'));
   /* machine lente (GitHub) : l'une après l'autre ; à trois pages qui dessinent ensemble, une quatrième ne s'ouvrait plus en 90 s */
   if (L.lente) for (const k of ks) await run(k); else await Promise.all(ks.map(run));
   await br.close(); console.log(fails.length ? fails.length + ' échec(s)' : 'Tout est bon'); process.exit(fails.length ? 1 : 0);

@@ -25,6 +25,15 @@ Pièges :
 - L'angle du dérapage (`fyw`) est pour l'image : la physique garde le cap réel du kart.
 - `Save.meta.fun` n'est écrit qu'après une première course ou un choix.
 
+### En ligne
+
+- L'hôte ouvre « Modifier la course » et choisit le mode « Kart fun » : la catégorie, la durée, les dégâts et la conduite sont alors fixés. Le championnat en 3 ou 5 manches marche aussi. Les étoiles comptent comme hors ligne.
+- `NetRoom.cfg.fun` porte le choix, `Game.netFun` le garde pendant la course (`Game.qm` reste vide), et `KartFun.active()` répond pour les deux.
+- Chaque position envoyée dit aussi si le kart dérape et s'il a le turbo (trois drapeaux de `NetCodec`) ; le kart et la tenue voyagent avec la peinture (`fk`). `NET_VER` est passé à 5.
+- Anti-triche : l'arbitre permet la pointe du turbo seulement quand le turbo est annoncé, et 2,5 s après. Mesuré avec un pilote qui dérape partout et coupe par les raccourcis : jamais signalé ; pointe +30 %, téléportation et jeu accéléré : disqualifiés.
+- Limite : un tricheur qui annonce un turbo permanent passe l'arbitre. Le verrou et l'empreinte, chez lui, voient les fonctions et les réglages changés, pas ce compteur.
+- Banc : `node tools/harness/modes.js --only=net`.
+
 ## Élimination
 
 - 8, 12 ou 20 voitures (moins si la catégorie en a moins). Tu pars au milieu.

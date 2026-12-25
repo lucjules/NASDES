@@ -106,7 +106,7 @@ Object.assign(Game, {
     this.qmRace({ id: 'duel', r: run.r, foe: duelFoe(run) }, cfg);
   },
   /* nombre de tours (Rules.laps) : en élimination, plus qu'on n'en fera ; c'est le chrono qui décide */
-  qmLaps() { const L = lapRef(Track.def, this.curDisc); return this.qm.id === 'fun' ? Math.max(2, Math.round(FUN.sec / (L * FUN.pace))) : this.qm.id === 'elim' ? Math.ceil(this.elimSec(Save.quick.last.field) * 1.3 / L) + 3 : Math.max(1, Math.round(DUEL.sec / L)); },
+  qmLaps() { const L = lapRef(Track.def, this.curDisc); return KartFun.active() ? Math.max(2, Math.round(FUN.sec / (L * FUN.pace))) : this.qm.id === 'elim' ? Math.ceil(this.elimSec(Save.quick.last.field) * 1.3 / L) + 3 : Math.max(1, Math.round(DUEL.sec / L)); },
   /* fin de Game.startRace */
   qmStart() {
     const Q = this.qm; for (const c of this.cars) { c.elim = 0; c.elimT = 0; }
@@ -170,7 +170,7 @@ Object.assign(Game, {
     this.persist(); this.report = rep;
   },
   resQm() {          // appelé par Game.drawResults
-    const r = this.report, Q = this.qm; if (!Q || !r) return; const p = this.player, set = (id, v) => { $(id).textContent = v; };
+    const r = this.report, Q = this.qm; if (r && r.fun && this.netRun) this.funResults(); if (!Q || !r) return; const p = this.player, set = (id, v) => { $(id).textContent = v; };
     if (Q.id === 'fun') { if (r.fun) this.funResults(); return; }
     if (Q.id === 'elim') { if (p.out) return; set('resTitle', T(p.rank === 1 ? 'VICTOIRE !' : 'ÉLIMINÉ')); set('resSub', T('Tu termines {r} sur {n}', { r: ord(p.rank), n: this.order.length })); return; }
     const d = r.duel; if (!d) return;

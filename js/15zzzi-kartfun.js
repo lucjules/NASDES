@@ -17,7 +17,8 @@ const FUN = {
 };
 
 const KartFun = (() => {
-  const active = () => !!(Game.qm && Game.qm.id === 'fun');
+  const active = () => !!(Game.qm ? Game.qm.id === 'fun' : Game.netRun && Game.netFun);          // course rapide, ou salon en ligne réglé sur Kart fun
+  const run = { drifts: 0, pads: 0 };          // turbos du joueur dans la course
   let on = false;          // le circuit construit est-il celui du mode ? (Game.setTrack)
 
   /* ---------- le tracé : raccourcis et tapis, calculés une fois par circuit ---------- */
@@ -102,8 +103,8 @@ const KartFun = (() => {
     for (const c of G.cars) {
       if (c.gone || c.absent || !c.fun) continue;
       if (c.fbT > 0) c.fbT = Math.max(0, c.fbT - dt);
-      if (!go || c.out || c.finished) { c.fdir = c.fvs = 0; c.fch = 0; } else {
-        for (const q of F.pads) if (c.fbT < 0.4 && Math.abs(c.pj.lat - q.lat) < 1.5 && Math.abs(Track.wrapDelta(c.pj.s, q.s)) < 2.2 && c.vf > 3) { boost(c, FUN.pad * (q.cut ? 1.4 : 1)); if (c === p) { G.qm.pads++; Sound.beep(520, 0.08, 0.2); Sound.beep(780, 0.16, 0.16); } }
+      if (c.net) far(c, dt); else if (!go || c.out || c.finished) { c.fdir = c.fvs = 0; c.fch = 0; } else {
+        for (const q of F.pads) if (c.fbT < 0.4 && Math.abs(c.pj.lat - q.lat) < 1.5 && Math.abs(Track.wrapDelta(c.pj.s, q.s)) < 2.2 && c.vf > 3) { boost(c, FUN.pad * (q.cut ? 1.4 : 1)); if (c === p) { run.pads++; Sound.beep(520, 0.08, 0.2); Sound.beep(780, 0.16, 0.16); } }
         if (c === p && !c.ai) player(G, c, dt); else rival(c, dt);
       }
       const yw = c.fvs * 0.42; c.fyw += (yw - c.fyw) * (1 - Math.exp(-dt * (yw ? 9 : 7)));
@@ -116,7 +117,7 @@ const KartFun = (() => {
     if (!c.fdir) { c.fvs = 0; return; }
     if (hit || c.vf < 6 || c.surface >= 2) { c.fdir = c.fvs = 0; c.fch = 0; return; }
     if (!b) {          // relâché : le turbo du palier atteint
-      const l = level(c.fch); if (l) { boost(c, FUN.turbo[l - 1]); G.qm.drifts++; Sound.beep(440 + 160 * l, 0.1, 0.22); Sound.beep(660 + 240 * l, 0.2, 0.18); }
+      const l = level(c.fch); if (l) { boost(c, FUN.turbo[l - 1]); run.drifts++; Sound.beep(440 + 160 * l, 0.1, 0.22); Sound.beep(660 + 240 * l, 0.2, 0.18); }
       c.fdir = c.fvs = 0; c.fch = 0; return;
     }
     const was = level(c.fch), k = st * c.fdir; c.fch = Math.min(FUN.chg[2] + 0.2, c.fch + dt * clamp(0.7 + 0.5 * k, 0.45, 1.2)); const l = level(c.fch);
@@ -129,6 +130,11 @@ const KartFun = (() => {
     if (turn && (!c.fvs || c.fvs === turn)) { c.fvs = turn; c.fch = Math.min(1.7, c.fch + dt); return; }
     if (c.fvs) { const l = level(c.fch), sk = c.ai ? c.ai.skill : 0.5; if (l && hash2(c.idx + 1, Math.floor(c.pj.s / 7) + 31 * c.lapNo) < 0.25 + 0.6 * sk) boost(c, FUN.turbo[l - 1] * 0.75); }
     c.fvs = 0; c.fch = 0;
+  }
+  /* voiture d'un autre joueur, en ligne : dérapage et turbo arrivent avec sa position (NetCodec) */
+  function far(c, dt) {
+    const f = c._nsOk && c._ns ? c._ns.f | 0 : 0; c.fvs = f & NetCodec.F_LEFT ? 1 : f & NetCodec.F_RIGHT ? -1 : 0; c.fbT = f & NetCodec.F_TURBO ? 0.2 : 0;
+    c.fch = c.fvs ? Math.min(FUN.chg[2] + 0.2, c.fch + dt) : 0;
   }
   /* étincelles du palier aux roues arrière, flammes du turbo derrière le kart (pour l'image seulement) */
   function sparks(c, dt) {
@@ -144,6 +150,7 @@ const KartFun = (() => {
   /* ---------- karts et tenues ---------- */
   const meta = () => Game.root.meta.fun || { st: 0, n: 0, k: 0, s: 0 };
   const has = (kind, i) => meta().st >= FUN[kind][i][1];
+  const fkSan = (v) => { const a = String(v || '').split(','), n = (g, x) => { const i = +x; return Number.isInteger(i) && i >= 0 && i < FUN[g].length ? i : 0; }; return n('karts', a[0]) + ',' + n('suits', a[1]); };          // reçu d'un autre joueur
   const own = () => { const m = meta(); return (has('karts', m.k) ? m.k : 0) + ',' + (has('suits', m.s) ? m.s : 0); };
   const mine = () => (active() ? own() : Game.quickOpen && Game.qTab === 'fun' ? (Game.funSee || own()) : '');          // au menu : aussi ceux qu'on regarde sans les avoir
   const look = (c) => (active() ? Math.floor(hash2(c.id, 5) * FUN.karts.length) + ',' + Math.floor(hash2(c.id, 9) * FUN.suits.length) : '');          // un adversaire garde toujours son style
@@ -151,7 +158,7 @@ const KartFun = (() => {
   const next = (st) => ['karts', 'suits'].flatMap((g) => FUN[g].map((x, i) => [g, i, x[1]])).filter((x) => x[2] > st).sort((a, b) => a[2] - b[2])[0] || null;
   const label = (g, i) => T(g === 'karts' ? 'Kart {n}' : 'Tenue {n}', { n: T(FUN[g][i][0]) });
 
-  return { active, get on() { return on; }, set on(v) { on = v; }, layout, widen, lane, decor, clear, level, boost, perf, step, meta, has, own, mine, look, next, label };
+  return { active, run, fkSan, get on() { return on; }, set on(v) { on = v; }, layout, widen, lane, decor, clear, level, boost, perf, step, meta, has, own, mine, look, next, label };
 })();
 
 /* sauvegarde (appelé par 12-save.js) : étoiles, courses, kart et tenue choisis */
@@ -179,10 +186,10 @@ Object.assign(Game, {
   },
   funGo() {
     const q = this.qmCopy(); this.funSee = ''; q.cat = 'kart'; q.field = FUN.field; q.start = FUN.start; q.same = 1; q.dmg = 0; q.phys = 0; q.tm = 0;
-    this.qmRace({ id: 'fun', drifts: 0, pads: 0 }, q);
+    this.qmRace({ id: 'fun' }, q);
   },
   funStart() {
-    const Q = this.qm, f = !!(Q && Q.id === 'fun'); for (const c of this.cars) { KartFun.clear(c); if (f && !c.absent) c.fun = 1; }
+    const f = KartFun.active(); KartFun.run.drifts = KartFun.run.pads = 0; for (const c of this.cars) { KartFun.clear(c); if (f && !c.absent) c.fun = 1; }
     if (f && KartFun.meta().n < 2) this.toast(T('Freine en tournant pour déraper, puis relâche : turbo !'), 5000);
   },
   /* jauge de dérapage : trois paliers, au-dessus du kart */
@@ -193,11 +200,11 @@ Object.assign(Game, {
   },
   /* fin de course : étoiles, et ce qu'elles débloquent (Game.settleQuick) */
   funSettle() {
-    const m = this.root.meta.fun || (this.root.meta.fun = { st: 0, n: 0, k: 0, s: 0 }), r = this.report, a = m.st, w = r.out ? 0 : FUN.stars[r.rank - 1] || 1; m.n++; m.st += w;
-    r.fun = { stars: w, st: m.st, won: ['karts', 'suits'].flatMap((g) => FUN[g].map((x, i) => [g, i, x[1]])).filter((x) => x[2] > a && x[2] <= m.st).map((x) => [x[0], x[1]]), drifts: this.qm.drifts, pads: this.qm.pads }; this.persist();
+    const m = this.root.meta.fun || (this.root.meta.fun = { st: 0, n: 0, k: 0, s: 0 }), r = this.report, a = m.st, w = r.out || this.player.dsq ? 0 : FUN.stars[r.rank - 1] || 1; m.n++; m.st += w;
+    r.fun = { stars: w, st: m.st, won: ['karts', 'suits'].flatMap((g) => FUN[g].map((x, i) => [g, i, x[1]])).filter((x) => x[2] > a && x[2] <= m.st).map((x) => [x[0], x[1]]), drifts: KartFun.run.drifts, pads: KartFun.run.pads }; this.persist();
   },
   funResults() {
-    const F = this.report.fun, rg = $('resGains'), nx = KartFun.next(F.st); $('btnGarage').textContent = T('KART FUN');
+    const F = this.report.fun, rg = $('resGains'), nx = KartFun.next(F.st); if (!this.netRun) $('btnGarage').textContent = T('KART FUN');
     const h = '<h3>' + T('ÉTOILES') + '</h3><div class="funres"><b>' + ('★'.repeat(F.stars) || '–') + '</b><span>' + T('{n} en tout', { n: F.st }) + '</span></div>' + F.won.map(([g, i]) => '<div class="note funwon"><b>' + T('Débloqué : {n}', { n: escH(KartFun.label(g, i)) }) + '</b></div>').join('') +
       '<div class="note">' + (nx ? T('{n} à {s} étoiles', { n: escH(KartFun.label(nx[0], nx[1])), s: nx[2] }) + ' · ' : '') + T('{n} turbos de dérapage', { n: F.drifts }) + '</div>';
     if (rg._h !== h) { rg._h = h; rg.innerHTML = h; }

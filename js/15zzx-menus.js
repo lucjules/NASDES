@@ -156,7 +156,7 @@ Object.assign(M2S, {
       let L = m2Note();
       if (!Lobby.watch && Lobby.watching) L += '<div class="qnote">' + T('Recherche des salons…') + '</div>';
       else if (!rooms.length) L += '<div class="m2card"><p>' + T('Aucun salon public pour l\'instant. La partie rapide en ouvre un, où d\'autres pourront te rejoindre.') + '</p><div class="qchips">' + m2Btn('pquick', T('Partie rapide'), 'on') + '</div></div>';
-      else L += '<div class="m2pubs">' + rooms.slice(0, 24).map((m) => '<div class="m2pub">' + trackSvg(m.t) + '<div class="m2fn"><b>' + escH(T(TRACKS[m.t].name)) + '</b><span>' + escH(T(CAT[m.k].name)) + ' · ' + T('salon de {n}', { n: escH(m.n) }) + '</span></div><em>' + m.p + '/' + m.m + '</em>' +
+      else L += '<div class="m2pubs">' + rooms.slice(0, 24).map((m) => '<div class="m2pub">' + trackSvg(m.t) + '<div class="m2fn"><b>' + escH(T(TRACKS[m.t].name)) + '</b><span>' + escH(netCatName(m.k, m.f)) + ' · ' + T('salon de {n}', { n: escH(m.n) }) + '</span></div><em>' + m.p + '/' + m.m + '</em>' +
         (m.s === 'lobby' && m.p < m.m ? m2Btn('pjoin:' + m.c, T('Rejoindre'), 'on') : '<span class="m2st">' + (m.s === 'race' ? T('en course') : T('complet')) + '</span>') + '</div>').join('') + '</div>';
       return m2Head(T('SALONS PUBLICS'), '<div class="m2hr">' + (Lobby.watch ? '<span class="m2live"><i></i>' + T('En direct') + '</span>' : '') + m2Btn('pref', '↻ ' + T('Actualiser')) + m2Btn('pnew', T('Créer un salon public'), 'on') + '</div>') + '<div class="m2body">' + L + '</div>';
     },
@@ -218,8 +218,8 @@ Object.assign(M2S, {
       const k = CAT[c.cat], W = SETTINGS.find((s) => s.key === 'weather'), trk = C && C.r < C.tracks.length ? C.tracks[C.r] : c.track;
       let Rr = '<div class="m2card m2race"><div class="m2mh"><b>' + T('LA COURSE') + '</b><span>' + (c.rounds > 1 ? T('CHAMPIONNAT · {n} MANCHES', { n: c.rounds }) : T('UNE COURSE')) + '</span></div>' +
         '<div class="m2trk">' + trackSvg(trk, 'trk big') + '</div><div class="m2kv">' +
-        '<div><span>' + T('Circuit') + '</span><b>' + escH(T(TRACKS[trk].name)) + '</b></div><div><span>' + T('Catégorie') + '</span><b>' + escH(T(k.name)) + '</b></div>' +
-        '<div><span>' + T('Durée') + '</span><b>' + escH(durLabel(c.laps)) + '</b></div><div><span>' + T('Ordinateur') + '</span><b>' + T(nAi > 1 ? '{n} voitures' : '{n} voiture', { n: nAi }) + (nAi ? ' · ' + escH(skillName(c.skill)) : '') + '</b></div>' +
+        '<div><span>' + T('Circuit') + '</span><b>' + escH(T(TRACKS[trk].name)) + '</b></div><div><span>' + T('Catégorie') + '</span><b>' + escH(netCatName(c.cat, c.fun)) + '</b></div>' +
+        '<div><span>' + T('Durée') + '</span><b>' + escH(c.fun ? T('environ 3 min') : durLabel(c.laps)) + '</b></div><div><span>' + T('Ordinateur') + '</span><b>' + T(nAi > 1 ? '{n} voitures' : '{n} voiture', { n: nAi }) + (nAi ? ' · ' + escH(skillName(c.skill)) : '') + '</b></div>' +
         '<div><span>' + T('Météo') + '</span><b>' + T(W.opts[c.weather]) + ' · ' + T((QUICK_SKIES.find((s) => s[0] === c.sky) || QUICK_SKIES[0])[1]) + '</b></div><div><span>' + T('Conduite') + '</span><b>' + T(PHYS_MODES[c.phys].name) + '</b></div></div>' +
         (host ? (R0.st === 'race' ? '' : m2Btn('redit', T('Modifier la course'))) : '') + '</div>';
       if (C && C.table && C.table.length) Rr += '<div class="m2card"><div class="m2mh"><b>' + T('CHAMPIONNAT') + '</b><span>' + T('après {a} manche(s) sur {b}', { a: C.r, b: C.tracks.length }) + '</span></div><div class="chtab">' + C.table.slice(0, 8).map((x, i) => '<div class="' + (x.me ? 'me' : '') + '"><em>' + (i + 1) + '</em><span>' + escH(x.n) + '</span><small></small><b>' + x.p + '</b></div>').join('') + '</div></div>';
@@ -265,14 +265,14 @@ Object.assign(M2S, {
       const W = SETTINGS.find((s) => s.key === 'weather'), DM = SETTINGS.find((s) => s.key === 'dmg'), hum = R0.humans(), mx = Math.max(0, catMaxField(c.cat) - hum);
       const row = (lbl, body) => '<div class="srow"><div class="sl"><b>' + lbl + '</b></div>' + body + '</div>';
       let L = row(T('Format'), ch('rounds', NET_ROUNDS.map(([v, n]) => [v, T(n)]), c.rounds)) +
-        row(T('Durée de chaque manche'), ch('laps', SETTINGS.find((s) => s.key === 'laps').opts.map((o, i) => [i, T(o)]).slice(0, 5), c.laps)) +
+        (c.fun ? '' : row(T('Durée de chaque manche'), ch('laps', SETTINGS.find((s) => s.key === 'laps').opts.map((o, i) => [i, T(o)]).slice(0, 5), c.laps))) +
         row(T('Voitures de l\'ordinateur'), ch('ai', NET_AI.filter((n) => n <= mx).concat(mx > 0 && !NET_AI.includes(mx) ? [mx] : []).map((n) => [n, String(n)]), Math.min(c.ai, mx))) +
         row(T('Niveau de l\'ordinateur'), ch('skill', SKILL_PRESETS.map(([v, n]) => [v, T(n)]), SKILL_PRESETS.reduce((a, p) => (Math.abs(p[0] - c.skill) < Math.abs(a - c.skill) ? p[0] : a), SKILL_PRESETS[0][0]))) +
         row(T('Météo'), ch('wx', W.opts.map((o, i) => [i, T(o)]), c.weather)) +
         row(T('Heure'), ch('sky', QUICK_SKIES.map(([v, n]) => [v, T(n)]), c.sky)) +
-        row(T('Dégâts'), ch('dmg', DM.opts.map((o, i) => [i, T(o)]), c.dmg)) +
-        row(T('Mode de conduite'), ch('phys', PHYS_MODES.map((m, i) => [i, T(m.name)]), c.phys));
-      const Rr = G.qSection(T('Catégorie'), '<div class="qcats">' + G.qCats({ cat: c.cat }).replace(/data-q="cat:/g, 'data-m="ecat:') + '</div>') +
+        (c.fun ? '' : row(T('Dégâts'), ch('dmg', DM.opts.map((o, i) => [i, T(o)]), c.dmg)) +
+        row(T('Mode de conduite'), ch('phys', PHYS_MODES.map((m, i) => [i, T(m.name)]), c.phys)));
+      const Rr = G.qSection(T('Mode'), G.qChips('fun', [[0, T('Course')], [1, T('Kart fun')]], c.fun ? 1 : 0).replace(/data-q="/g, 'data-m="e') + (c.fun ? '<div class="qnote">' + T('Freine en tournant pour déraper, relâche le frein : turbo ! Suis la terre pour couper les virages.') + '</div>' : '')) + (c.fun ? '' : G.qSection(T('Catégorie'), '<div class="qcats">' + G.qCats({ cat: c.cat }).replace(/data-q="cat:/g, 'data-m="ecat:') + '</div>')) +
         G.qSection(T('Circuit') + (c.rounds > 1 ? ' <small>' + T('puis les suivants') + '</small>' : ''), '<div class="qtracks">' + netTracks(c.cat).map((id) => '<div class="qtrk' + (c.track === id ? ' on' : '') + '" data-m="etrk:' + id + '" role="button">' + trackSvg(id) + '<span>' + escH(T(TRACKS[id].name)) + '</span></div>').join('') + '</div>');
       return m2Head(T('MODIFIER LA COURSE'), '<div class="m2hr">' + m2Btn('back', T('Annuler')) + '<div class="btn m2ok2" data-m="eok" role="button">' + T('VALIDER') + '</div></div>') + '<div class="m2body m2two m2edit"><div class="m2col">' + Rr + '</div><div class="m2col">' + L +
         '<p class="m2small">' + T('Les pilotes du salon voient les changements en validant. Ceux qui étaient prêts devront confirmer à nouveau.') + '</p></div></div>';
@@ -280,6 +280,7 @@ Object.assign(M2S, {
     act(G, k, v) {
       const R0 = NetRoom, c = M2.data.cfg; if (!R0.on || !R0.host || !c) return;
       if (k === 'ecat') { if (!CAT[v] || !catFree(CAT[v])) return; if (catMaxField(v) < R0.humans()) { G.toast(T('Trop de pilotes pour cette catégorie'), 1800); return; } c.cat = v; if (!netTracks(v).includes(c.track)) c.track = netTracks(v)[0]; }
+      else if (k === 'efun') { if (+v && catMaxField('kart') < R0.humans()) { G.toast(T('Trop de pilotes pour cette catégorie'), 1800); return; } c.fun = +v ? 1 : 0; if (c.fun) { c.cat = 'kart'; if (!netTracks('kart').includes(c.track)) c.track = netTracks('kart')[0]; } }
       else if (k === 'etrk') { if (netTracks(c.cat).includes(v)) c.track = v; }
       else if (k === 'erounds') c.rounds = +v | 0;
       else if (k === 'elaps') c.laps = +v | 0;
@@ -293,7 +294,7 @@ Object.assign(M2S, {
         const old = R0.cfg, nw = R0.cfgSan(c); nw.ai = Math.min(nw.ai, Math.max(0, catMaxField(nw.cat) - R0.humans()));
         const changed = JSON.stringify(old) !== JSON.stringify(nw);
         if (changed) {
-          if (!old || old.cat !== nw.cat || old.track !== nw.track || old.rounds !== nw.rounds) R0.champ = null;
+          if (!old || old.cat !== nw.cat || old.fun !== nw.fun || old.track !== nw.track || old.rounds !== nw.rounds) R0.champ = null;
           R0.cfg = nw; for (const P of R0.peers.values()) P.ready = false; R0.sendRoom();
         }
         G.m2Leave(); return;

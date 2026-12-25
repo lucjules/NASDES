@@ -115,6 +115,7 @@ const G = {
   enligne: [
     { n: 'en-ligne', c: H + 'en-ligne.js', t: 1200, seul: 1 },
     { n: 'synchro', c: H + 'synchro.js', t: 900, seul: 1 },
+    { n: 'kart-en-ligne', c: H + 'modes.js --only=net --out=%c', t: 600, seul: 1 },
     { n: 'defi', c: H + 'defi.js --out=%c', t: 600 },
     { n: 'modes', c: H + 'modes.js --out=%c', t: 700 },
     { n: 'sauvegarde', c: H + 'sauvegarde.js', t: 600, seul: 1 },
@@ -127,7 +128,7 @@ const DUREE = {
   'ui-en-1': 700, 'ui-en-2': 700, 'ui-en-3': 700, tribunes: 1130, mfd: 840, weekend: 720, patron: 720, 'numeros-1': 690, 'numeros-2': 700, tele: 645, radio: 635, penal: 610,
   qualifs: 605, volant: 605, 'disciplines-1': 600, 'disciplines-2': 600, 'disciplines-3': 600, 'disciplines-4': 600, 'pilote-1': 650, 'pilote-2': 450, races: 555,
   'temps-forts': 555, podium: 550, direction: 500, 'anti-triche': 460, intersaison: 450, recit: 435, 'contexte-1': 420, 'contexte-2': 420, 'contexte-3': 420,
-  silhouettes: 355, 'en-ligne': 345, determinism: 275, chevauchements: 220, synchro: 210, standings: 200, histoire: 185, ecuries: 180, flashback: 175, garage: 175, modeles: 90,
+  silhouettes: 355, 'en-ligne': 345, determinism: 275, chevauchements: 220, synchro: 210, 'kart-en-ligne': 170, standings: 200, histoire: 185, ecuries: 180, flashback: 175, garage: 175, modeles: 90,
   public: 420, fiches: 160, coach: 400, confort: 250, inclinaison: 120, voix: 120, categories: 150, 'secteurs-drs': 140, 'weekend-simule': 135, 'project-check': 130, reprise: 120, attaque: 240, caracteres: 120, achats: 110, nav: 100, sauvegarde: 95, 'menu-carriere': 80, trophees: 80, 'patron-ui': 80,
   ecurie: 70, defi: 120, modes: 250, son: 70, musique: 40, reflets: 2220, 'courses-longues': 1440, 'chevauchements-tout': 1190, 'ui-fr-1': 630, 'ui-fr-2': 630, 'ui-fr-3': 630,
   'anti-triche-ia': 600, memoire: 550, 'contexte-max': 355, niveaux: 430, depart: 70, 'save-migration': 55, reglages: 40, developpement: 15, statique: 1
@@ -156,6 +157,7 @@ const TABLE = [
   [/journal|temps-forts|career|save/, ['journal']],
   [/defi|quick|modes3|15g-ui|comptes/, ['defi']],
   [/modes|kartfun|quick|15c-rules|flashback|15-game/, ['modes']],
+  [/kartfun|reseau|salon|arbitre/, ['kart-en-ligne']],
   [/trophees/, ['trophees']],
   [/modeles|bodies|05-car|content|cats2|garage|quick|save|salon/, ['modeles']],
   [/ecurie|patron/, ['patron', 'patron-ui', 'ecuries', 'ecurie']],

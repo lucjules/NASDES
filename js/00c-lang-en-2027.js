@@ -786,6 +786,7 @@ Object.assign(I18N.en, {
   "KART FUN": "FUN KART",
   "Survie et duels": "Survival and duels",
   "{n} karts · environ 3 min": "{n} karts · about 3 min",
+  "environ 3 min": "about 3 min", "Mode": "Mode",
   "Freine en tournant pour déraper, relâche le frein : turbo ! Suis la terre pour couper les virages.": "Brake while turning to drift, release the brake: turbo! Follow the dirt to cut corners.",
   "Freine en tournant pour déraper, puis relâche : turbo !": "Brake while turning to drift, then release: turbo!",
   "{n} à {s} étoiles": "{n} at {s} stars",
