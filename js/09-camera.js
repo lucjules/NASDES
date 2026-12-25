@@ -15,6 +15,7 @@ const ChaseCam = {
   },
   update(car, dt, cam) {
     if (Game.race.state === 'menu') { this.orbit(car, cam); return; }
+    if (Game.qualy && Game.qualy.phase === 'garage') { this.ready = false; BCam.tv(Qualy.watch(Game), cam); return; }          // au garage pendant les qualifications : la retransmission
     if (this.mode >= 4) { this.ready = false; if (this.mode === 4) BCam.tv(car, cam); else BCam.heli(car, cam, performance.now() / 1000); return; }      // retransmission : caméra fixe au bord de la piste / hélicoptère
     const spd = Math.hypot(car.vx, car.vz), fast = clamp(spd / CFG.carBase.vMax, 0, 1.2);
     // le cap suivi mélange l'orientation de la caisse et la direction réelle (évite les ballottements en glissade)

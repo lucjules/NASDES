@@ -8,6 +8,7 @@
    ===================================================================== */
 Object.assign(TRACKS, {
   vallon: { id: 'vallon', name: 'Vallon', width: 16, bankDeg: 0, bankRamp: 1, apron: 4, apronOuter: 4, wallGap: 6, infield: 30, lapEst: 54, speedGoal: 60, theme: 'hills',
+    rails: { kind: 'armco', near: 6, run: 'gravel', depth: 18 },
     segs: [['S', 520], ['A', 90, 60, 0], ['S', 150], ['A', -45, 90, 0], ['A', 75, 80, 0], ['S', 488.635], ['A', 120, 55, 0], ['S', 517.743], ['A', -60, 70, 0], ['A', 90, 60, 0], ['S', 150], ['A', 90, 100, 0]],
     hills: [[0.3, 7, 0.07], [0.48, 10, 0.06], [0.64, 5, 0.05], [0.8, 6, 0.06]], bumps: [[0.42, 0.18], [0.7, 0.15]] },
   fnight: { id: 'fnight', name: 'Ovale sous projecteurs', width: 20, bankDeg: 10, bankRamp: 50, apron: 3, apronOuter: 0, wallGap: 1, infield: 30, lapEst: 22.5, speedGoal: 54, theme: 'friday',
@@ -23,6 +24,7 @@ Object.assign(TRACKS, {
   paper: { id: 'paper', name: 'Trombone', width: 20, bankDeg: 3, bankRamp: 40, apron: 3, apronOuter: 0, wallGap: 1, infield: 30, lapEst: 27, speedGoal: 55, theme: 'town',
     segs: [['S', 380], ['A', 180, 55, 1], ['S', 380], ['A', 180, 55, 1]] },
   corniche: { id: 'corniche', name: 'Corniche', width: 17, bankDeg: 0, bankRamp: 1, apron: 4, apronOuter: 3, wallGap: 5, infield: 30, lapEst: 64, speedGoal: 72, theme: 'sea', noLake: true,
+    rails: { kind: 'wall', near: 5, run: 'asphalt', depth: 10 },
     segs: [['S', 1200], ['A', 90, 45, 0], ['S', 80], ['A', 60, 120, 0], ['A', -40, 90, 0], ['S', 86.903], ['A', 70, 60, 0], ['S', 1054.324], ['A', -30, 100, 0], ['A', 120, 70, 0], ['S', 200], ['A', 90, 150, 0]],
     hills: [[0.45, 4, 0.06], [0.7, 5, 0.08]] },
   oldcon: { id: 'oldcon', name: 'Vieux béton', width: 20, bankDeg: 10, bankRamp: 90, apron: 2, apronOuter: 0, wallGap: 0.5, infield: 34, lapEst: 31, speedGoal: 70, theme: 'old', asph: [0x6a6e72, 0x64686c],
@@ -30,11 +32,14 @@ Object.assign(TRACKS, {
     bumps: [[0.18, 0.12], [0.26, 0.16], [0.34, 0.1], [0.61, 0.14], [0.69, 0.18], [0.77, 0.12], [0.92, 0.1]] },
   /* variantes */
   rovalin: { id: 'rovalin', aiR: 14, name: 'Roval intérieur', width: 22, bankDeg: 0, bankRamp: 1, apron: 5, apronOuter: 5, wallGap: 5, infield: 30, lapEst: 50, speedGoal: 64, noLake: true,
+    rails: { kind: 'wall', near: 5, run: 'asphalt', depth: 14 },
     segs: [['S', 520], ['A', 180, 170, 0], ['S', 120], ['A', 90, 40, 0], ['S', 110], ['A', -180, 35, 0], ['S', 110], ['A', 90, 40, 0], ['S', 250], ['A', 180, 170, 0]] },
   roads: { id: 'roads', name: 'Routier court', width: 18, bankDeg: 0, bankRamp: 1, apron: 5, apronOuter: 5, wallGap: 6, infield: 30, lapEst: 45.5, speedGoal: 60,
+    rails: { kind: 'wall', near: 6, run: 'asphalt', depth: 16 },
     segs: [['S', 600], ['A', 90, 50, 0], ['S', 80], ['A', 90, 200, 0], ['S', 280], ['A', -30, 60, 0], ['A', 60, 60, 0], ['A', -30, 60, 0], ['S', 100], ['A', 90, 40, 0], ['S', 200], ['A', 90, 90, 0]],          // audit 8, lot C : le virage 3 passe de 70 à 200 m de rayon (même sommet, lignes droites voisines raccourcies : tools/audit/elargir.js)
     hills: [[0.5, 2.5, 0.1]] },
   roadl: { id: 'roadl', name: 'Routier long', width: 18, bankDeg: 0, bankRamp: 1, apron: 5, apronOuter: 5, wallGap: 6, infield: 30, lapEst: 75, speedGoal: 62,
+    rails: { kind: 'armco', near: 6, run: 'mixed', depth: 22 },
     segs: [['S', 700], ['A', 90, 50, 0], ['S', 350], ['A', -35, 110, 0], ['A', 35, 110, 0], ['S', 130], ['A', 90, 200, 0], ['S', 385.081], ['A', -90, 60, 0], ['A', 90, 60, 0], ['S', 200], ['A', 90, 45, 0], ['S', 521.481], ['A', 45, 120, 0], ['A', -45, 120, 0], ['S', 150], ['A', 90, 90, 0]],          // audit 8, lot C : le virage 6 passe de 70 à 200 m de rayon (même sommet, lignes droites voisines raccourcies : tools/audit/elargir.js)
     hills: [[0.35, 3, 0.07], [0.62, 4, 0.08]] },
   interc: { id: 'interc', name: 'Ovale moyen (chicane)', width: 24, bankDeg: 8, bankRamp: 160, apron: 4, apronOuter: 0, wallGap: 1, infield: 44, lapEst: 40, speedGoal: 74,

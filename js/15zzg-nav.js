@@ -24,7 +24,7 @@ const Nav = (() => {
     if (typeof Replay !== 'undefined' && Replay.on && Replay.on.v) return false;
     if (g.cedOpen) return false;          // éditeur de circuits : il a ses propres touches
     const res = $id('results'), qr = $id('qres');
-    return !!(document.body.classList.contains('inmenu') || (g.overlayOpen && g.overlayOpen()) || g.paused || (res && res.classList.contains('on')) || (qr && qr.classList.contains('on')) || g.qresOpen);
+    return !!(document.body.classList.contains('inmenu') || (g.overlayOpen && g.overlayOpen()) || g.paused || (res && res.classList.contains('on')) || (qr && qr.classList.contains('on')) || g.qresOpen || (g.qualy && g.qualy.phase === 'garage'));
   }
   const topOf = (e) => { while (e && e.parentElement && e.parentElement !== document.body) e = e.parentElement; return e; };
   function usable(e) {
