@@ -89,6 +89,17 @@ Stock-cars et camions sont dessinés un peu plus longs, puis raccourcis à leur 
 - Triangles par voiture (Bas, Moyen, Haut, Très haut, Hyper Max), Grand Prix : 1 950, 3 800, 7 400, 16 100, 27 800 ; super-modified : 1 100, 2 600, 5 800, 13 600, 20 700. Les autres sont entre les deux.
 - Budget (`rendu.js --budget`, 30 Grand Prix en piste) : tenu en Moyen et Haut ; en Très haut et Hyper, 13 % à 50 % au-dessus (Très haut l'était déjà avant). La vraie grille compte 20 voitures.
 
+## Le kart (finitions, lot 5)
+
+`js/05t-kart.js` dessine le kart et son pilote, pièce par pièce. Les roues et la taille n'ont pas changé.
+
+- Carénages en coque : nez et prises d'air, plaque frontale galbée, pontons, pare-chocs arrière. Numéros sur les côtés, la plaque et l'arrière (`DECAL_AT.kart`, `js/05c-bodies.js`).
+- Mécanique : tubes du châssis, direction, freins, essieu, chaîne, moteur, boîte à air, pot, radiateur, réservoir, pédales.
+- Pilote aux bonnes proportions, mains sur le volant, casque à visière. Au garage (`CarLOD.park`), le casque est posé dans le baquet.
+- Caméra de course plus proche et plus basse (`js/09-camera.js`). En vue cockpit, le plan proche est à 0,6 m pour cacher le volant de la carrosserie : celui de l'habitacle est dessiné à part.
+- Triangles par kart : 1 420 (Bas), 3 900 (Moyen), 8 600 (Haut), 13 800 (Très haut), 21 100 (Hyper Max).
+- Au garage de l'accueil, le kart est posé sur un chariot (`trolley`, 15zl-accueil.js) : les mécaniciens travaillent à hauteur de main.
+
 ## GT, tourisme et camions (finitions, lot 3)
 
 La coque de la stock-car est devenue commune : `StockCar.shell(réglages, …)` (`js/05t-stockcar.js`, réglages expliqués au-dessus de la fonction). Les dix modèles sont dans `js/05u-fermees.js`.
@@ -116,4 +127,5 @@ Les dix modèles sont dans `js/05w-endurance.js`, sur la même coque creuse (`St
 
 - Carrosserie creuse (`car.cabin`) : on voit les vrais montants, l'arceau et le toit ; seuls le volant, les bras et la planche de bord sont dessinés par-dessus.
 - Planche de bord : profil arrondi, casquette des compteurs, aérateurs, interrupteurs à voyant, coupe-circuit, plaque au nom de la voiture.
+- Mains gantées fermées sur la jante et bras à coude (`HAND`, `limb`), pour toutes les catégories ; avant, des boîtes.
 - `Wipers` : sous la pluie, les bras balaient le pare-brise du joueur et des trois voitures les plus proches (moins de 22 m), à partir du détail Haut. Ils se couchent quand la pluie s'arrête. En vue cockpit, ils chassent les gouttes de l'écran.

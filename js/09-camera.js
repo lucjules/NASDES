@@ -33,11 +33,12 @@ const ChaseCam = {
     } else if (this.mode < 2) {
       /* distance et hauteur à la taille de la voiture (repris du lot 13) : kart 6,5 m derrière et 2,4 m de haut, monster truck 5,2 m de haut ;
          stock-car et GT presque inchangés. Avant : les mêmes pour un kart de 1,9 m et un camion monstre de 3,2 m de haut */
-      const L = 2 * (car.hl || 2.4), H = car.head ? car.head[1] : 1.1, ks = clamp(0.45 + 0.55 * L / 4.8, 0.62, 1.3), kh = Math.max(0, H - 1.1) * 0.9;
+      const L = 2 * (car.hl || 2.4), H = car.head ? car.head[1] : 1.1, ks = clamp(0.45 + 0.55 * L / 4.8, 0.62, 1.3) * (car.kind === 'kart' ? 0.76 : 1),          // kart : plus près encore, on voit le pilote travailler
+        kh = Math.max(0, H - 1.1) * 0.9;
       const dist = M.dist * ks + spd * 0.025 + S.nod * 0.7 * ks, hgt = M.h * ks + kh + spd * 0.012, ahead = M.ahead * ks;
       this.pos.x = car.x - hx * dist; this.pos.z = car.z - hz * dist;
       this.pos.y += (car.y + hgt - this.pos.y) * (1 - Math.exp(-dt * 6));
-      this.look.set(car.x + hx * ahead, car.y + 1.1, car.z + hz * ahead);
+      this.look.set(car.x + hx * ahead, car.y + (car.kind === 'kart' ? 0.75 : 1.1), car.z + hz * ahead);
     } else {
       const fx = Math.sin(car.th), fz = Math.cos(car.th);
       const at = (Modeles.get(car.kind, car.mdl) || {}).hood, hz2 = at ? at[1] : 0.7;          // poids lourds : devant le pare-brise, pas dans la cabine (05s-modeles.js)
@@ -78,7 +79,7 @@ const ChaseCam = {
     if (pitch) cam.rotateX(pitch); if (tilt) cam.rotateZ(tilt);
     // champ de vision : élargi avec la vitesse, corrigé selon le format (portrait téléphone / paysage)
     /* cockpit : champ plus serré (82° à l'arrêt, 96° au plus vite) ; avant : 96 à 116°, effet « fish-eye » et bords du halo tranchés par le plan de coupe proche */
-    const sfxF = Game.profile ? [0, 4, 8][Game.profile.opt.sfx] || 0 : 0, hfov = this.mode === 3 ? 82 + fast * (8 + sfxF * 0.75) : (this.mode >= 2 ? 96 : 84) + fast * (12 + sfxF);
+    const sfxF = Game.profile ? [0, 4, 8][Game.profile.opt.sfx] || 0 : 0, hfov = this.mode === 3 ? 82 + fast * (8 + sfxF * 0.75) : (this.mode >= 2 ? 96 : 84) + fast * (12 + sfxF) + (car.fbT > 0 && !calm ? sfxF : 0);
     const asp = cam.aspect, vfov = clamp(2 * Math.atan(Math.tan(hfov * Math.PI / 360) / asp) * 180 / Math.PI, 52, 105);
     this.fovSm += (vfov - this.fovSm) * (1 - Math.exp(-dt * 5));
     if (Math.abs(cam.fov - this.fovSm) > 0.05) { cam.fov = this.fovSm; cam.updateProjectionMatrix(); }
