@@ -18,9 +18,9 @@ Question posée partout : « Est-ce qu'un passionné de cette catégorie trouver
 | N° | Problème | Preuve | État |
 |---|---|---|---|
 | 6 | Un seul réservoir pour tout le jeu | `FUEL.tank` = 90 L : kart, tondeuse, camion monstre, Grand Prix. La Formule électrique affiche « Carburant 84 L » | corrigé (lot 1) |
-| 7 | Le public est à la même distance partout | Premier rang à 28-38 m du bord de la piste sur les 12 lieux mesurés (30 m derrière le mur, fixe dans `04-world.js`) : petit ovale, kartodrome, stade, ville, grand circuit | fil « Rendre chaque lieu crédible » |
-| 8 | Le mur suit la piste à distance constante | 57 circuits sur 71 : aucun dégagement plus large au bout des lignes droites ou dans les virages rapides | fil « Rendre chaque lieu crédible » |
-| 9 | Le même portique avec feux partout | Pelouse des tondeuses, stade des camions monstres, arène de derby ; bas-côté en asphalte à ligne jaune autour de la terre et de l'herbe | fil « Rendre chaque lieu crédible » |
+| 7 | Le public est à la même distance partout | Premier rang à 28-38 m du bord de la piste sur les 12 lieux mesurés (30 m derrière le mur, fixe dans `04-world.js`) : petit ovale, kartodrome, stade, ville, grand circuit | corrigé (PR 93) |
+| 8 | Le mur suit la piste à distance constante | 57 circuits sur 71 : aucun dégagement plus large au bout des lignes droites ou dans les virages rapides | corrigé (PR 93) |
+| 9 | Le même portique avec feux partout | Pelouse des tondeuses, stade des camions monstres, arène de derby ; bas-côté en asphalte à ligne jaune autour de la terre et de l'herbe | corrigé (PR 93) |
 | 10 | L'écran de stratégie d'une grande équipe partout | Plans à 1 et 2 arrêts en karting, derby, midget ; mélange de carburant et répartition des freins sur une tondeuse | corrigé (PR 90) |
 | 11 | Les mêmes réglages partout, avec les mêmes effets | Appui aérodynamique sur une tondeuse, un kart, une voiture de derby ; effets identiques dans les 6 catégories mesurées | corrigé (PR 90) |
 | 12 | Des Grands Prix sur des circuits trop petits | 14 des 28 circuits font moins de 3,3 km (le plus court : 1,8 km) ; les vrais vont de 3,3 à 7 km | fil du week-end de Grand Prix |
