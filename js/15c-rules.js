@@ -459,9 +459,9 @@ const Qualy = {
   /* audit 8 (lot A4) : tour lancé d'une voiture seule sur la piste, avec son pilote (c.ai déjà posé), simulé (≈ 50 ms) : { t, sec }.
      Pneus neufs à leur température, demi-réservoir, sans erreur de pilotage ni tirage au sort (le hasard de la course reste intact).
      La voiture retrouve ensuite sa place, sa vitesse, son carburant et ses pneus */
-  simLap(G, c) {
+  simLap(G, c, comp = 1) {
     const pj0 = Object.assign({}, c.pj), keep = { gone: c.gone, visible: c.group.visible, fuel: c.fuel, tire: c.tire, comp: c.comp, tt: c.tt, capV: c.capV, x: c.x, z: c.z, th: c.th, vx: c.vx, vz: c.vz, w: c.w, dist: c.dist, prevS: c.prevS, lapIdx: c.lapIdx, surface: c.surface };
-    c.gone = false; c.capV = 0; c.resetDamage(); c.fuel = FUEL.tank * 0.5; c.tire = 0; c.comp = 1; c.tt = COMP[1].topt;
+    c.gone = false; c.capV = 0; c.resetDamage(); c.fuel = FUEL.tank * 0.5; c.tire = 0; c.comp = comp; c.tt = COMP[comp].topt;
     const s0 = Track.wrap(-Track.total * 0.35), f = Track.frame(s0, {}); c.place(s0, 0); c.dist = s0 - Track.total; c.prevS = c.pj.s;
     const v0 = c.P.vMax * 0.6; c.vx = Math.sin(f.th) * v0; c.vz = Math.cos(f.th) * v0;
     const R = G.race, st = R.state, rt = R.t, gt = R.goTime, gT = R.greenTime, rs = R.rsT, fl = R.flag; R.state = 'green'; R.t = 999; R.greenTime = G.time - 100; R.rsT = 0; if (fl === 'yellow') R.flag = 'green'; let t0 = -1, t = 0, h = 1 / 120; const sx = [];          // lot 7 : pas de « prudence du départ » pour ce tour lancé (sinon la ligne de course est ignorée)

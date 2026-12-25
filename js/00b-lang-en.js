@@ -2213,6 +2213,10 @@ Object.assign(I18N.en, {
 });
 /* qualifications en direct, façon télé (js/15zzy-qualifs.js) */
 Object.assign(I18N.en, {
+  'GARAGE': 'GARAGE', 'EN PISTE': 'GO OUT', 'RENTRER': 'BOX', 'ACCÉLÉRER LE TEMPS': 'SPEED UP TIME', 'TEMPS NORMAL': 'NORMAL TIME', 'FEU ROUGE…': 'RED LIGHT…', 'neuf': 'new', 'Pneus du départ': 'Starting tyres',
+  'Les {k} premiers passent.': 'The top {k} go through.', 'À battre : {t}': 'To beat: {t}', 'P{n} · {t}': 'P{n} · {t}', '{d} s de marge sur l\'élimination': '{d} s clear of the drop zone', 'qualifié pour l\'instant': 'through for now', 'il te manque {d} s': 'you need {d} s',
+  '{d} s de la pole': '{d} s off pole', 'Pole provisoire : {t}': 'Provisional pole: {t}', 'Personne n\'a encore de temps.': 'No one has set a time yet.', 'L\'équipe répare : {t}': 'Crew repairing: {t}', 'Plus le temps pour un tour lancé.': 'No time left for a flying lap.',
+  '{n} voitures en piste': '{n} cars on track', '1 voiture en piste': '1 car on track', 'Piste libre': 'Track clear', 'dernière sortie dans {t}': 'last chance to go out in {t}', 'une séance, le meilleur tour compte': 'one session, best lap counts',
   'CLASSEMENT': 'STANDINGS', 'RÉSULTATS': 'RESULTS', 'TOUR ANNULÉ': 'LAP DELETED', 'TOUR DE SORTIE': 'OUT LAP', 'Tour de sortie': 'Out lap', 'AU STAND': 'IN THE PITS', 'Au stand': 'In the pits',
   'dernier tour': 'final lap', 'sans temps': 'no time', 'ÉLIMINÉS': 'KNOCKED OUT', 'Éliminés': 'Knocked out', 'grille': 'grid', 'Tu pars P{n}.': 'You start P{n}.',
   'TOUR LANCÉ': 'FLYING LAP', 'MANCHE 1': 'ROUND 1', 'MANCHE 2': 'ROUND 2', 'HYPERPOLE': 'HYPERPOLE', 'FAST 12': 'FAST 12', 'FAST 6': 'FAST 6',

@@ -41,7 +41,7 @@ const Game = {
     const raw = { steer: 0, thr: 0, brk: 0 }, assisted = { steer: 0, thr: 0, brk: 0 };
     this.playerCtrl = (car, dt) => {
       const R = this.race;
-      if (R.state === 'menu' || R.state === 'grid' || R.state === 'countdown' || (R.state === 'qualy' && this.qualy && (this.qualy.phase === 'over' || this.qualy.phase === 'break'))) { car.thr = 0; car.brk = 0; car.steer = 0; Assist.reset(); return; }   // départ verrouillé (et pendant l'écran de la grille après les qualifications)
+      if (R.state === 'menu' || R.state === 'grid' || R.state === 'countdown' || (R.state === 'qualy' && this.qualy && (this.qualy.phase === 'over' || this.qualy.phase === 'break' || this.qualy.phase === 'garage'))) { car.thr = 0; car.brk = 0; car.steer = 0; Assist.reset(); return; }   // départ verrouillé (et pendant l'écran de la grille après les qualifications)
       const I = Input.state;
       raw.steer = I.steer; raw.brk = I.brake; raw.thr = (this.profile.opt.autogas || (this.profile.opt.onehand && I.touch)) && !I.brake ? 1 : I.throttle;
       Assist.apply(car, raw, dt || 1 / 60, assisted);
@@ -206,7 +206,7 @@ const Game = {
   startRace(seed) {
     /* refonte R14 : les 10 dernières surcouches de startRace sont absorbées, dans leur ordre d'exécution. Avant la course : pénalités
        en secondes remises à zéro (15zw-monoplaces.js), état des voitures d'une course à l'autre (15zr-physique2.js), tunnels (15r-tracks3.js) */
-    Rules.penReset(this); this.carReset(); this.tunReset();
+    Rules.penReset(this); this.carReset(); this.tunReset(); Trains.reset(this);
     FarBody.reset(this);          // voitures lointaines (15zzp-ombres.js)
     this.loaderStart();          // R8 : écran de chargement (ancienne surcouche de 15zk-finitions.js)
     this.extrasStart();          // R9 : traces effacées, podium refermé (15zf-extras.js, ancienne surcouche)
@@ -633,6 +633,7 @@ const Game = {
       if (Track.inPit(p.pj.s, p.pj.lat)) { p.limiter = !p.limiter; this.toast(p.limiter ? 'Limiteur activé' : 'Limiteur coupé', 1000); return; }
       this.pitReq = !this.pitReq; this.toast(this.pitReq ? T('Box ! Entre dans la voie des stands, limiteur ({k}), arrête-toi dans ta boîte', { k: pitKeyTxt() }) : 'Arrêt annulé', 2400); return;
     }
+    if (this.qualy && this.qualy.gar && (this.qualy.phase === 'out' || this.qualy.phase === 'lap')) { Qualy.skip(this); return; }          // qualifications : retour au garage
     if (p.out || p.gone || this.race.state !== 'green') return;
     if (p.pit) { this.toast('Déjà aux stands', 900); return; }
     this.pitReq = !this.pitReq;
