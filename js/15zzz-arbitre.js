@@ -82,7 +82,7 @@ const Arbitre = (() => {
     const cars = G.cars.filter((c) => !c.net && !c.absent);
     V.data = { cars: cars.map((c) => [c, copy(c.P), c.mass, c.inertia, c.hl, c.hw, c.wb, c.revMax]), ph: copy(CFG.phys), car: copy(CFG.car), tire: copy(CFG.tire), comp: copy(COMP), pu: copy([PU.ENG, PU.MIX]), cond: Cond.grip, gk: Track.gripK };
     V.sig = sigOf(cars); V.phys = copy(Phys);
-    V.wall = clk(); V.sim = 0; V.fast = 0;
+    V.wall = clk(); V.sim = 0; V.fast = 0; V.debt = 0.5;
     const p = G.player; V.mono = { dmg: p.dmg, fuel: p.fuel, tire: p.tire };
   }
   function tamper(G, k) {
@@ -118,12 +118,14 @@ const Arbitre = (() => {
       }
     }
   }
-  /* jeu accéléré chez soi : temps simulé contre temps réel, sur 3 s */
+  /* jeu accéléré chez soi : temps simulé contre temps réel, sur 3 s. Le temps perdu (appareil figé, onglet caché) est mis de côté (V.debt, 30 s au plus) :
+     le jeu le rattrape ensuite, plus vite que l'horloge, sans que ce soit une triche */
   function rate(G, dt) {
     V.sim += dt; const t = clk(), d = t - V.wall;
     if (d < 3) return;
-    const r = V.sim / d; V.sim = 0; V.wall = t;
-    if (r > 1.2) { if (++V.fast >= 2) { V.fast = 0; tamper(G, 'rate'); } } else V.fast = 0;
+    const r = V.sim / d; V.debt = Math.min(V.debt + d - V.sim, 30); V.sim = 0; V.wall = t;
+    const due = V.debt >= 0; V.debt = Math.max(0, V.debt);
+    if (r > 1.2 && !due) { if (++V.fast >= 2) { V.fast = 0; tamper(G, 'rate'); } } else V.fast = 0;
   }
 
   /* ---------- 2. ce que la voiture peut faire au mieux, à un endroit ---------- */
@@ -179,6 +181,8 @@ const Arbitre = (() => {
       { const e = (prev.v + v) / 2, du = e > 1 ? dd / e : dtp; if (w.late == null || idle || w.idle) w.late = 0.5;
         const g = Math.min(w.late, du - dtp, 0.5);          // au plus 0,5 s d'un relevé au suivant (envoyés tous les 0,05 s de course) : le retard ne cache pas une téléportation
          w.late = Math.min(w.late - g, 30); S.u = prev.u + dtp + g; }
+      /* passage de la ligne, en temps vécu : durée du tour vue de sa voiture (w.lapU) */
+      if (ds > 0 && S.s < prev.s && S.u > prev.u) { const u = S.u - (S.u - prev.u) * clamp(S.s / ds, 0, 1); w.lapU = u - w.lineU; w.lineU = u; }
       S.cum = prev.cum + ds; if (dd > 0.2) S.ang = Math.atan2(dx, dz);
       const p2 = B.length >= 2 ? B[B.length - 2] : null; if (p2) S.vp = Math.hypot(s.x - p2.x, s.z - p2.z) / lived(S, p2);
       if (!idle && !w.idle) {
@@ -225,12 +229,13 @@ const Arbitre = (() => {
     /* horloge de l'envoyeur (jeu accéléré) : le plus petit écart arrivée − envoi par tranche de 2 s ne descend pas si les deux horloges vont au même pas */
     const o = rt - t, bk = Math.floor(rt / 2), CK = w.ck;
     if (!CK.length || CK[CK.length - 1].b !== bk) {
+      { const q = CK[CK.length - 1]; if (q) q.m = Math.min(q.o, CK.length > 1 ? CK[CK.length - 2].m : Infinity); }          // m : plus petit écart vu depuis le début. Des positions reçues en retard puis rattrapées y reviennent ; une horloge accélérée passe dessous
       CK.push({ b: bk, o, rt }); while (CK.length > 30) CK.shift();
       const L = CK.length - 2;          // dernière tranche complète
       if (L >= 5) {
         const a = CK[L], z = CK.find((q) => a.rt - q.rt >= 10 && a.rt - q.rt < 12);
         if (z) {
-          const sl = (a.o - z.o) / (a.rt - z.rt); if (-sl > w.mx.clk) w.mx.clk = -sl;
+          const sl = (a.o - z.m) / (a.rt - z.rt); if (-sl > w.mx.clk) w.mx.clk = -sl;
           if (sl < -K.CLK2) strike(w, 'clk', 3, 0, rt);
           else if (sl < -K.CLK) { if (w.clkW && a.rt - w.clkW >= 9.5) strike(w, 'clk', 3, 0, rt); else if (!w.clkW) w.clkW = a.rt; }
           else w.clkW = 0;
@@ -265,12 +270,15 @@ const Arbitre = (() => {
       for (const a of APX) { const d = Track.wrapDelta(S.s, a.s); if (d >= -CW && d < -CW + 15) { w.cw = { a, n: 0, vm: Infinity, vl: Infinity, cv: 0, t: S.t }; break; } }
     }
   }
-  /* temps au tour (mesuré ici, sur les positions reçues) */
+  /* temps au tour, mesuré ici de deux façons : au chrono de cette machine, et en temps vécu par sa voiture (feed). Il faut que les deux soient trop
+     courts : une machine figée quelques secondes voit passer la ligne en retard, et le tour suivant lui semblait trop rapide (un joueur honnête était exclu) */
   function laps(G) {
     for (const w of W.values()) {
       if (w.dsq || !(w.opt > 0)) continue;
       const c = G.cars[NetRace.loc(w.g)]; if (!c || (!c.net && !bench)) continue;
-      if (c.lapIdx !== w.lapIdx) { w.lapIdx = c.lapIdx; if (c.lapIdx >= 1 && isFinite(c.lastLap) && c.lastLap > 0 && c.lastLap < K.LAP * w.opt) strike(w, 'lap', c.lastLap < K.LAP2 * w.opt ? 3 : 2, 0, bench ? G.time : null); }
+      if (c.lapIdx === w.lapIdx) continue; w.lapIdx = c.lapIdx;
+      if (c.lapIdx < 1 || !(c.lastLap > 0) || !(w.lapU > 0)) continue;
+      const t = Math.max(c.lastLap, w.lapU); if (t < K.LAP * w.opt) strike(w, 'lap', t < K.LAP2 * w.opt ? 3 : 2, 0, bench ? G.time : null);
     }
   }
 
@@ -352,7 +360,7 @@ const Arbitre = (() => {
   }
   const CW = 25;          // demi-largeur de la fenêtre autour du sommet (m)
   const opt = (P) => { try { return Line.ready ? Line.lapTime(P, 'line', 1) : 0; } catch (e) { return 0; } };
-  const mk = (c, g, P) => ({ g, mx: { v: 0, p1: 0, p5: 0, lon: 0, lat: 0, clk: 0, cor: 0, cor3: 0 }, t0: Game.time, P0: copy(P), buf: [], pj: { s: c.pj.s, lat: 0, th: 0, lx: 0, lz: -1, bank: 0 }, sc: [], cd: {}, vT: 0, vx2: false, lonOn: false, lonEv: [], lat: [], ck: [], clkW: 0, dr: 0, pu: 0, ta: 0, pit: false, idle: false, hbT: t0, lapIdx: c.lapIdx, opt: opt(P), dsq: '', pr: null, cw: null, cr: [] });
+  const mk = (c, g, P) => ({ g, mx: { v: 0, p1: 0, p5: 0, lon: 0, lat: 0, clk: 0, cor: 0, cor3: 0 }, t0: Game.time, lineU: NaN, lapU: NaN, P0: copy(P), buf: [], pj: { s: c.pj.s, lat: 0, th: 0, lx: 0, lz: -1, bank: 0 }, sc: [], cd: {}, vT: 0, vx2: false, lonOn: false, lonEv: [], lat: [], ck: [], clkW: 0, dr: 0, pu: 0, ta: 0, pit: false, idle: false, hbT: t0, lapIdx: c.lapIdx, opt: opt(P), dsq: '', pr: null, cw: null, cr: [] });
   function begin() { on = false; bench = false; W.clear(); hostBad = ''; log = []; V.hits = 0; V.what = ''; }
   function arm(G) {
     G0 = G; refP = copy(G.player.P); derby = !!(G.derby || (G.curDisc && G.curDisc.id === 'derby'));
