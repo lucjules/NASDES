@@ -59,14 +59,14 @@ const WHEEL_G = new THREE.CylinderGeometry(0.33, 0.33, 0.34, 10).rotateZ(Math.PI
 const brakeMat = new THREE.MeshBasicMaterial({ color: 0xff3a30 }), brakeGeo = (() => { const B = new GeoBuilder(), M = new THREE.Matrix4(); for (const sx of [-1, 1]) B.addGeo(new THREE.BoxGeometry(0.46, 0.14, 0.05), M.makeTranslation(sx * 0.6, 0.62, -2.445), () => [1, 1, 1], 0); return B.build(); })();
 /* feux stop propres à chaque silhouette (x de chaque côté, hauteur, arrière, largeur, hauteur du feu), posés juste derrière ses feux arrière ;
    null : pas de feux stop (kart, monoplaces, sprint, tondeuse…). Avant, tous les véhicules avaient ceux de la voiture de série, à 2,45 m derrière le centre. */
-const BRAKE_POS = { stock: [0.54, 0.74, -2.47, 0.44, 0.12], truck: [0.86, 1.06, -2.727, 0.13, 0.17], vintage: [0.62, 0.66, -2.545, 0.36, 0.12], hyper: [0.45, 0.5, -2.475, 0.8, 0.06],
-  late: [0.6, 0.6, -2.295, 0.36, 0.1], gt: [0.56, 0.63, -2.254, 0.42, 0.045], proto: [0.45, 0.62, -2.435, 0.7, 0.06], rx: [0.62, 0.86, -2.055, 0.3, 0.12], legends: [0.4, 0.7, -1.715, 0.12, 0.1],
-  drift: [0.6, 0.66, -2.235, 0.42, 0.1], monster: [0.8, 2.3, -2.355, 0.4, 0.14], tour: [0.6, 0.82, -2.294, 0.36, 0.045], heavy: [0.92, 0.86, -2.855, 0.36, 0.16] };
+const BRAKE_POS = { stock: [0.54, 0.74, -2.47, 0.44, 0.12], truck: [0.86, 1.06, -2.727, 0.13, 0.17], vintage: [0.55, 0.64, -2.606, 0.12, 0.11, [0.4, 0.55, 0.7], 0, 0.15], hyper: [0.68, 0.545, -2.395, 0.36, 0.03, 0, 0, 0.15],
+  late: [0.6, 0.6, -2.295, 0.36, 0.1], gt: [0.56, 0.63, -2.254, 0.42, 0.045], proto: [0.7, 0.598, -2.293, 0.24, 0.028, 0, 0, 0.145], rx: [0.62, 0.86, -2.055, 0.3, 0.12], legends: [0.4, 0.7, -1.715, 0.12, 0.1],
+  drift: [0.545, 0.73, -2.165, 0.39, 0.085, 0, 0, 0.13], monster: [0.8, 2.3, -2.355, 0.4, 0.14], tour: [0.6, 0.82, -2.294, 0.36, 0.045], heavy: [0.92, 0.86, -2.855, 0.36, 0.16] };
 const _brakeG = {};
 function brakeGeoFor(kind, mdl) {
   const k = Modeles.key(kind, mdl); if (k === 'stock') return brakeGeo; if (k in _brakeG) return _brakeG[k];
   const b = mdl > 0 ? Modeles.get(kind, mdl).brake || BRAKE_POS[kind || 'stock'] : BRAKE_POS[k]; if (!b) return (_brakeG[k] = null);
-  const B = new GeoBuilder(), M = new THREE.Matrix4(); for (const sx of [-1, 1]) for (const x of b[5] || [b[0]]) B.addGeo(b[6] ? new THREE.CylinderGeometry(b[3] / 2, b[3] / 2, 0.05, 18).rotateX(Math.PI / 2) : new THREE.BoxGeometry(b[3], b[4], 0.05), M.makeTranslation(sx * x, b[1], b[2]), () => [1, 1, 1], 0);          // b[5] : plusieurs feux par côté ; b[6] : feux ronds
+  const B = new GeoBuilder(), M = new THREE.Matrix4(); for (const sx of [-1, 1]) for (const x of b[5] || [b[0]]) B.addGeo(b[6] ? new THREE.CylinderGeometry(b[3] / 2, b[3] / 2, 0.05, 18).rotateX(Math.PI / 2) : new THREE.BoxGeometry(b[3], b[4], 0.05).rotateY(-sx * (b[7] || 0)), M.makeTranslation(sx * x, b[1], b[2] + (b[7] || 0) * (x - b[0])), () => [1, 1, 1], 0);          // b[5] : plusieurs feux par côté ; b[6] : feux ronds ; b[7] : pente de la poupe arrondie, le feu tourne avec elle
   return (_brakeG[k] = B.build());
 }
 /* audit 8 (lot F, § 2.15) : hauteur du dessus d'une géométrie au point (x, z), dans son repère, pour poser les petites pièces

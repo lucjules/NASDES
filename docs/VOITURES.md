@@ -85,6 +85,17 @@ La coque de la stock-car est devenue commune : `StockCar.shell(réglages, …)` 
 - Toit des GT à 1,20 m (avant 1,04 m, trop bas pour un pilote casqué) : le seuil de `tools/audit/silhouettes.js` a suivi.
 - `brake` (feux stop) accepte plusieurs feux par côté et des feux ronds : `[x, y, z, largeur, hauteur, [x de chaque feu], rond]`.
 
+## Hypercars, prototype, anciennes et drift (finitions, lot 5)
+
+Les dix modèles sont dans `js/05w-endurance.js`, sur la même coque creuse (`StockCar.shell`). Les outils de dessin viennent de `js/05u-fermees.js` (`Fermees.T` : `skin`, `mouth`, `splitter`, `diffuser`…). Les anciens blocs pleins ont été retirés.
+
+- Hypercars et prototype : nez bas entre deux ailes hautes, cabine en goutte, dérive dorsale, ouïes au-dessus des roues, vrai extracteur. Longueur : 4,93 à 5,12 m.
+- Anciennes : chromes, pare-chocs, logos sur les ailes hors des roues, sangles et attaches de capot.
+- Drift : élargisseurs d'ailes rivetés, échangeur dans la prise d'air, arceau. La Hachi garde ses phares escamotables.
+- `brake` accepte une huitième valeur : l'inclinaison du feu, pour suivre un arrière penché.
+- Capot moteur très étroit (`xbR` sous 0,33) : les rangées du pont arrière gardent toutes le même nombre de points, sinon la maille se déchire.
+- Suspension (`js/15zzyb-chassis.js`) : une voiture dont le passage de roue est fermé par une paroi n'a pas de bras dessinés. Ils traversaient l'aile et ressortaient sur le capot.
+
 ## Vue cockpit et essuie-glaces (finitions, lot 3)
 
 `js/15zb-vehicules.js`.
