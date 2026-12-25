@@ -208,5 +208,6 @@ const TerreFermees = (() => {
       } })
   ];
   Object.assign(Fermees.ALL, { rx: RX, late: LATE, legends: LEGENDS, derby: DERBY, monster: MONSTER });
+  Object.assign(Fermees.T, { rx, rxCommon, rxWing, valance });          // pour les rallycross d'époque (05xa-epoques-fermees.js)
   return { RX, LATE, LEGENDS, DERBY, MONSTER };
 })();

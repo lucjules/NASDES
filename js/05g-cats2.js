@@ -17,8 +17,10 @@ TRACK_ORDER.push('kart1', 'rx1', 'lawn');
 Track.dirtAt = (s) => { const m = Track.def && Track.def.mixed; if (!m) return !!Track.dirt; const w = Track.wrap(s); return m.some(([a, b]) => w >= Track.sOfU(a) && w <= Track.sOfU(b)); };
 
 DISCIPLINES.push(
+  /* kf : le mode Kart fun garde son kart très collé ; en karting normal (k), l'Arcade tenait 100 km/h dans un virage de 21 m et ne freinait que 1 à 6 % du tour
+     (docs/CONCEPTION.md, lot 3). Le Réaliste a ses propres chiffres (05m-reel.js) */
   { id: 'kart', name: 'Karting', desc: 'Petits, légers et nerveux : la porte d\'entrée de la course.', tracks: ['kart1', 'paper', 'fnight', 'roads'], body: 'kart', field: 30, dmgK: 0.5,
-    k: { vMax: 0.45, accel: 1.0, grip: 1.35, brake: 1.3, mass: -1330, draft: 0.3, wear: 0.8 } },
+    k: { vMax: 0.47, accel: 1.0, grip: 0.85, brake: 0.95, mass: -1330, draft: 0.3, wear: 0.8 }, kf: { vMax: 0.45, accel: 1.0, grip: 1.35, brake: 1.3, mass: -1330, draft: 0.3, wear: 0.8 } },
   { id: 'rx', name: 'Rallycross', desc: 'Terre et asphalte mêlés, départs à 6, tour joker obligatoire.', tracks: ['rx1', 'dirt', 'eight', 'dirtlong'], body: 'rx', start: 'standing', field: 6, joker: true,
     k: { vMax: 0.86, accel: 1.4, grip: 1.05, brake: 1.15, mass: -200, draft: 0.4, wear: 1.1, dirt: 1.3 } },
   { id: 'fe', name: 'Formule électrique', desc: 'Silencieuse et rapide : gère ta batterie, déclenche le mode attaque au bon moment.', tracks: ['city', 'roads', 'rovalin', 'corniche'], body: 'fe', start: 'standing', energy: true,

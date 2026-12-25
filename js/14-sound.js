@@ -42,7 +42,7 @@ const Sound = (() => {
     const k = e.ok ? 0.25 : 1; e.vx += (vx - e.vx) * k; e.vz += (vz - e.vz) * k; e.x = x; e.z = z; e.th = Math.atan2(-m[8], -m[10]); e.rate = rate || 1; e.rp = !!rp; e.ok = true; return e;
   }
   /* le moteur d'une voiture : celui de son modèle s'il en a un à lui (05s-modeles.js), sinon celui de sa catégorie */
-  const engOf = (c) => { const k = Modeles.key(c.kind, c.mdl); return MOTEURS[k] ? k : c.kind; };
+  const engOf = (c) => { const k = Modeles.snd(c.kind, c.mdl); return MOTEURS[k] ? k : c.kind; };
   /* appelé à chaque image. p : la voiture qu'on écoute ; running : elle roule ; idle : moteur en marche sur la grille ; at : l'oreille est à la caméra (voir ear) */
   function update(p, cars, running, idle, at) {
     if (!live() || !eng) return;

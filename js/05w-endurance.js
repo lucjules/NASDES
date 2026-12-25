@@ -207,4 +207,5 @@
   /* glace du phare escamotable : deux carrés dans un cadre noir */
   function skinBox(K, x, y, z) { for (const s of [1, -1]) for (const d of [-0.07, 0.07]) K.box(0.125, 0.085, 0.012, s * x + d, y, z, WARM); }
   Object.assign(Fermees.ALL, { hyper: HYPER, proto: PROTO, vintage: VINTAGE, drift: DRIFT });
+  Object.assign(Fermees.T, { fin, wall, round, bumper, strip, scoop, row, endu, vint });          // pour les voitures d'époque (05xa-epoques-fermees.js)
 }

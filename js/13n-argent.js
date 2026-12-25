@@ -11,12 +11,12 @@
    découle par ecoOf (13e-catcareer.js). Rien ne dépend plus de la durée des courses. Le mode histoire garde ses propres montants.
    ===================================================================== */
 const Argent = (() => {
-  const C = CFG.career, V = 2;          // V : version de l'échelle, écrite dans la sauvegarde (c.ecoV)
+  const C = CFG.career, V = 3;          // V : version de l'échelle, écrite dans la sauvegarde (c.ecoV)
   /* [salaire par course, prime d'une victoire] au premier niveau, dans une petite écurie. À régler ici */
   const SCALE = {
     kart: [200, 500], legends: [500, 900], midget: [800, 1300], freg: [900, 1500], late: [1500, 2500], mod: [1500, 2500], drift: [3000, 5000], sprint: [3500, 5000],
     rx: [4000, 6000], retro: [4000, 6000], smod: [4000, 6000], heavy: [4000, 6000], tour: [5000, 7000], truck: [5000, 7000], gt: [8000, 10000], endu: [15000, 18000],
-    stock: [15000, 20000], fe: [20000, 20000], indy: [30000, 30000], hyper: [35000, 35000], gp: [60000, 50000], derby: [500, 1000], mower: [500, 1000], monster: [500, 1000]
+    stock: [15000, 20000], fe: [20000, 20000], indy: [30000, 30000], hyper: [35000, 35000], gp: [60000, 50000], derby: [500, 1000], mower: [500, 1000], monster: [5000, 8000]
   };
   const of = (cat) => SCALE[cat] || [2000, 3000];
   const BOSS = 8;          // une écurie brasse huit fois les primes de son pilote
@@ -104,8 +104,10 @@ const Argent = (() => {
   }
   /* carrières d'avant cette échelle : contrat, offres et sponsor recalculés. L'argent d'un pilote ne bouge pas ; la caisse d'un patron
      suit ses nouvelles recettes. Appelé une seule fois, à la lecture (12-save.js) */
-  function migrate(o) {
-    if (!o.started || o.storyKey || !CAT[o.cat]) return; const boss = Patron.on(o), f = eco(o) / CAT[o.cat].eco, d = o.dc;
+  const MONSTER = 8;          // V3 : un camion monstre coûtait le prix d'une tondeuse ; son argent est multiplié par huit, celui des autres ne change pas
+  function migrate(o, from) {
+    const v2 = from === 2; if (!o.started || o.storyKey || !CAT[o.cat] || (v2 && o.cat !== 'monster')) return;
+    const boss = Patron.on(o), f = v2 ? MONSTER : eco(o) / CAT[o.cat].eco, d = o.dc; if (v2 && !boss) o.money = Math.round(o.money * MONSTER);
     rescale(o, f * seasonK(o));
     if (boss) {
       const g = Math.max(1, f); o.money = Math.round(o.money * g); if (o.fin) for (const k in o.fin) if (k !== 's') o.fin[k] = Math.round(o.fin[k] * g);

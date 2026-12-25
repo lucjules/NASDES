@@ -69,6 +69,7 @@ const FILES = [
   'js/05v-terre.js',
   'js/05w-endurance.js',
   'js/05x-terre-fermees.js',
+  'js/05xa-epoques-fermees.js',
   'js/06-fx.js',
   'js/06b-night.js',
   'js/06c-figures.js',
