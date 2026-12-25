@@ -13,6 +13,14 @@ Toute la grille court avec la même génération de voiture : c'est l'époque. L
 | `gp22` | 2022 à 2025 | V6 hybride | on suit de près (époque par défaut) |
 | `gp26` | 2026 | V6, moitié électrique | ailerons actifs avant et arrière |
 
+Autres catégories : liste posée, choix pas encore ouvert dans le jeu (`READY`, `js/05y-epoques.js`). L'époque par défaut (en gras) est la voiture déjà dans le jeu.
+
+| Catégorie | Identifiants | Ce qui change au volant |
+| --- | --- | --- |
+| Stock-car | `sk70`, `sk87`, `sk03`, **`sk22`** | lourde, tenue par un grand aileron ; flotte à grande vitesse ; trop de puissance pour ses pneus ; précise |
+| Hypercars | `en70`, `en88`, `en14`, **`en23`** | presque sans appui ; turbo et effet de sol ; hybride à très gros appui ; lourde et stable |
+| Rallycross | `rx86`, **`rx15`**, `rxe` | turbo brutal ; supercar ; électrique, un seul rapport |
+
 ## Règles
 
 - Un identifiant ne change jamais : il est dans les sauvegardes et sur le réseau. On peut ajouter une époque, pas en renommer ni en retirer.
