@@ -29,7 +29,7 @@ const REF = {
 };
 /* série → barème de course, barème du sprint, abandons classés, manches, programme attendu (manche normale) */
 const SPEC = {
-  gp: ['gp', 'sprint8', 0, 0, 'q:ko race'], freg: ['gp', 'freg', 0, 0, 'q:ko sprint race'], fe: ['gp', null, 0, 0, 'q:ko race'], gt: ['gp', 'gp', 0, 0, 'q:hp race'],
+  gp: ['gp', 'sprint8', 0, 0, 'q:ko race'], freg: ['gp', 'freg', 0, 0, 'q:ko sprint race'], fesp: ['gp', 'freg', 0, 0, 'q:time sprint race'], fe: ['gp', null, 0, 0, 'q:ko race'], gt: ['gp', 'gp', 0, 0, 'q:hp race'],
   proto: ['gp', null, 0, 0, 'q:hp race'], hyper: ['gp', 'gp', 0, 0, 'q:hp race'], indy: ['indy', 'sprint8', 1, 0, 'q:fast race'],
   stock: ['cup', null, 1, 1, 'q:two race'], truck: ['cup', null, 1, 1, 'q:two race'], retro: ['cup', null, 1, 0, 'q:two race'] /* R14 : pas de manches pour les anciennes */, late: ['cup', null, 1, 0, 'q:two heats race'],
   legends: ['cup', null, 1, 0, 'heats race'], kart: ['kart', null, 0, 0, 'q:ko heats prefinal race'], mower: ['kart', null, 0, 0, 'heats race'],
@@ -37,13 +37,13 @@ const SPEC = {
   rx: ['rx', null, 0, 0, 'heats prefinal race'], drift: ['drift', null, 0, 0, 'dq duels'], derby: ['derby', null, 1, 0, 'survival race'], monster: ['monster', null, 0, 0, 'heats race freestyle'],
   tour: ['kart', 'kart', 0, 0, 'q:ko sprint race'], heavy: ['heavy', 'stage', 0, 0, 'q:ko sprint race']
 };
-const ALWAYS = ['freg', 'tour', 'heavy'];          // deux courses à chaque week-end
+const ALWAYS = ['freg', 'fesp', 'tour', 'heavy'];          // deux courses à chaque week-end
 const CAT2DISC = { mod: 'dirt', endu: 'proto' };
 const refPts = (disc, kind, rank, out) => { const s = SPEC[disc], tab = REF[kind === 'sprint' ? s[1] : s[0]]; if (!rank) return 0; if (out && !s[2]) return 0; return tab[rank - 1] || 0; };
 
 /* ---------- A. tableau des formats ---------- */
 async function partA(br) {
-  say('A. Tableau des formats (24 disciplines, week-ends simulés)');
+  say('A. Tableau des formats (25 disciplines, week-ends simulés)');
   const { page, errs, ctx } = await L.open(br, '', { storage: SAVE0 });
   const r = await page.evaluate(() => {
     const out = {}, discs = Object.keys(Weekend.FORMATS);
@@ -145,7 +145,7 @@ async function partB(br, cats) {
   for (const cat of cats) {
     const { page, errs, ctx } = await L.open(br, '', { storage: SAVE0 });
     await page.evaluate(PAGE_FNS);
-    const sprintCat = ['gp', 'gt', 'hyper', 'indy', 'freg', 'tour', 'heavy'].includes(cat), round = sprintCat ? 2 : 0;
+    const sprintCat = ['gp', 'gt', 'hyper', 'indy', 'freg', 'fesp', 'tour', 'heavy'].includes(cat), round = sprintCat ? 2 : 0;
     const r = await page.evaluate(([cat, round]) => {
       const G = NASDES.Game, W = window.__wk, cr = W.career(cat, 500 + cat.length * 7, round), steps = [], P = Weekend.prog(cr);
       const prog = P.map((s) => s.k + (s.f ? ':' + s.f : '')).join(' ');
@@ -261,7 +261,7 @@ async function partD(br) {
 
 (async () => {
   const br = await L.browser(), t0 = Date.now();
-  const all = ['kart', 'freg', 'late', 'stock', 'mod', 'truck', 'retro', 'sprint', 'gt', 'endu', 'indy', 'gp', 'hyper', 'legends', 'midget', 'smod', 'rx', 'drift', 'fe', 'derby', 'mower', 'monster', 'tour', 'heavy'];
+  const all = ['kart', 'freg', 'fesp', 'late', 'stock', 'mod', 'truck', 'retro', 'sprint', 'gt', 'endu', 'indy', 'gp', 'hyper', 'legends', 'midget', 'smod', 'rx', 'drift', 'fe', 'derby', 'mower', 'monster', 'tour', 'heavy'];
   const [PI, PN] = arg('part', '1/1').split('/').map(Number);          // --part=2/4 : le deuxième quart des catégories (plusieurs machines)
   const cats = (ONLY ? ONLY.split(',') : all).filter((c, i) => i % PN === PI - 1);
   try {

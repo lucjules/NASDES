@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   5u. LES MONOPLACES (docs/VOITURES.md) : Grand Prix (f1), Formule régionale (fr), Monoplaces d'ovale (indy), Formule électrique (fe)
+   5u. LES MONOPLACES (docs/VOITURES.md) : Grand Prix (f1), Formule Espoirs (fs), Formule régionale (fr), Monoplaces d'ovale (indy), Formule électrique (fe)
    et Super-modifieds (smod), dessinées comme la stock-car (05t-stockcar.js) : des surfaces, plus des boîtes posées les unes sur les autres.
    Avant : une caisse en savon, des pontons en saucisse, des ailerons en planches, un pilote réduit à une boule.
    - Coque, capot moteur et pontons sont des « nappes » décrites section par section (SPEC) : le cockpit est un vrai trou, avec son
@@ -45,6 +45,20 @@ const Monoplace = (() => {
       wh: [[0.79, 1.4, 0.28, 0.24, 0.175], [0.745, -1.35, 0.29, 0.33, 0.175]], spokes: 7, head: [0, 0.72, -0.18, 0.88], halo: [-0.02, 0],
       fw: { span: 0.81, n: 2, le: 2.42, sweep: 0.12, chord: [0.36, 0.32], y: [0.085, 0.09], ang: [0.06, 0.34], root: 0.12, plate: [[2.42, 0.045], [1.96, 0.045], [1.96, 0.22], [2.2, 0.22], [2.42, 0.13]] },
       mirror: [0.46, 0.69, 0.3], cam: [0, 0.985, -0.58]
+    },
+    fs: {          // Formule Espoirs : plus courte et plus simple que la Grand Prix ; aileron de requin, deux grandes lames derrière, volet mobile
+      e: 2.8, stripe: 0.08, hole: [0.05, 0.53, 0.245],
+      tub: [[2.52, 0.08, 0.165, 0.25], [2.3, 0.105, 0.16, 0.315], [1.9, 0.14, 0.16, 0.405], [1.4, 0.185, 0.155, 0.505], [0.9, 0.24, 0.14, 0.565], [0.5, 0.29, 0.125, 0.6], [0.1, 0.345, 0.11, 0.62], [-0.5, 0.35, 0.1, 0.622], [-1.05, 0.265, 0.1, 0.55], [-1.55, 0.15, 0.135, 0.44], [-1.95, 0.1, 0.22, 0.41], [-2.22, 0.075, 0.27, 0.39]],
+      mid: [[2.52, 0.205], [1.4, 0.345], [0.5, 0.415], [-2.22, 0.415]],
+      cover: [[-0.52, 0.2, 0.985, 0.3], [-0.88, 0.25, 0.965, 0.46], [-1.25, 0.22, 0.83, 0.5], [-1.6, 0.15, 0.66, 0.42], [-1.9, 0.09, 0.53, 0.28], [-2.05, 0.075, 0.49, 0.2]], intake: [-0.42, 0.88, 0.1, 0.09],
+      fin: [[-0.9, 0.93], [-1.0, 0.975], [-1.78, 0.93], [-1.9, 0.84], [-1.86, 0.5], [-0.9, 0.88]],
+      pod: [[0.4, 0.63, 0.27, 0.545, 0.1], [0.14, 0.705, 0.15, 0.555, 0.2], [-0.4, 0.72, 0.11, 0.52, 0.22], [-0.82, 0.635, 0.1, 0.44, 0.15], [-1.12, 0.48, 0.11, 0.36, 0.08], [-1.5, 0.3, 0.12, 0.27, 0.02], [-1.76, 0.21, 0.13, 0.22, 0]], mouth: 0.031,
+      floor: [[0.76, 0.29, 0.075], [0.52, 0.62, 0.07], [0.1, 0.75, 0.065], [-0.88, 0.76, 0.065], [-1.06, 0.64, 0.065], [-1.14, 0.51, 0.07], [-1.55, 0.5, 0.1], [-2.12, 0.5, 0.28]], fences: 3,
+      wh: [[0.795, 1.6, 0.355, 0.305, 0.232], [0.745, -1.535, 0.355, 0.405, 0.232]], spokes: 8, head: [0, 0.72, -0.18, 0.88], halo: [-0.01, 0],
+      fw: { span: 0.9, n: 3, le: 2.6, sweep: 0.16, chord: [0.4, 0.35], y: [0.085, 0.095], ang: [0.05, 0.27, 0.48], root: 0.13, plate: [[2.56, 0.045], [2.1, 0.045], [2.08, 0.22], [2.2, 0.28], [2.38, 0.25], [2.54, 0.12]] },
+      rw: { els: [[0.48, 0.775, -2.2, 0.31, 0.18, 2, 0.015], [0.48, 0.42, -2.14, 0.17, 0.27, 0]], px: 0.485, plate: [[-2.08, 0.56], [-2.08, 0.9], [-2.15, 0.985], [-2.6, 0.985], [-2.64, 0.92], [-2.62, 0.62], [-2.5, 0.44], [-2.44, 0.29], [-2.2, 0.29], [-2.16, 0.44]], pc: 1, posts: [[[0.05, 0.36, -2.12], [0.05, 0.76, -2.32], 0.03]] },
+      flaps: [{ part: 1, y: 0.905, z: -2.35, a: 0.5, c: 0.22, w: 0.94, open: 0.45 }],
+      mirror: [0.48, 0.7, 0.33], cam: [0, 1.0, -0.6]
     },
     indy: {
       e: 3, stripe: 0.085, hole: [-0.05, 0.56, 0.255],
@@ -169,7 +183,7 @@ const Monoplace = (() => {
     return K;
   }
 
-  /* ---------- pilote et habitacle, communs aux quatre monoplaces ---------- */
+  /* ---------- pilote et habitacle, communs aux cinq monoplaces ---------- */
   function driver(K, H, zw, floorY, round) {
     const { L, B } = K, [hx, hy, hz, hs] = H; HEAD_LOG = [hx, hy, hz];
     if (L >= 2) {          // volant à écran, baquet
@@ -192,7 +206,7 @@ const Monoplace = (() => {
     if (L >= 3) K.geo(new THREE.CylinderGeometry(0.105, 0.125, 0.035, 18), hx, hy - 0.13, hz - 0.01, CARB);          // collier de maintien du casque
   }
 
-  /* ---------- Grand Prix, Formule régionale, Monoplaces d'ovale, Formule électrique ---------- */
+  /* ---------- Grand Prix, Formule Espoirs, Formule régionale, Monoplaces d'ovale, Formule électrique ---------- */
   const specOf = (kind, mdl) => (kind === 'f1' && mdl > 0 && EPOQUES_F1[mdl] ? EPOQUES_F1[mdl].spec : SPEC[kind]);          // Grand Prix : une carrosserie par époque (05u-epoques.js), la 0 est ici
   function build(kind, bodyHex, accentHex, lv) {
     lv = lv || {}; if (kind === 'smod') return superMod(bodyHex, accentHex, lv);
@@ -286,7 +300,7 @@ const Monoplace = (() => {
       } }
 
     /* ---- aileron arrière ---- */
-    if (S.rw) {          // époques : éléments [demi-envergure, hauteur, bord d'attaque, corde, angle, couleur (0 carbone, 1 accent, 2 caisse), creux au milieu], joues, mâts, volets mobiles
+    if (S.rw) {          // époques et Formule Espoirs : éléments [demi-envergure, hauteur, bord d'attaque, corde, angle, couleur (0 carbone, 1 accent, 2 caisse), creux au milieu], joues, mâts, volets mobiles
       const R = S.rw; R.els.forEach(([W, y, z, c, a, k, dip], i) => { if (L >= 1 || i < 2) foil((dip ? [-W, -W * 0.5, 0, W * 0.5, W] : [-W, 0, W]).map((x) => [x, y - (dip || 0) * Math.cos(Math.PI * x / (2 * W)), z, c, a]), 0.13, [CARB, acc, body][k], 1); });
       for (const F of S.flaps || []) if (F.part === 1) { if (L < 1) box(F.w, 0.03, F.c, 0, F.y, F.z, acc, 1); else CarFinish.wing(B, F.w, F.c, 0.028, 0, F.y, F.z, F.a, acc, 1); }
       for (const s of SG) { if (R.plate) plate(R.plate, s * R.px, 0.016, [CARB, acc, body][R.pc == null ? 1 : R.pc], 1); for (const [a, b, t] of R.posts || []) CarFinish.bar(B, [s * a[0], a[1], a[2]], [s * b[0], b[1], b[2]], t, CARB, 1); }
@@ -384,7 +398,7 @@ const Monoplace = (() => {
   }
   /* feu de pluie [hauteur, arrière] : sur la structure de choc, là où build pose le feu */
   const tail = (kind, mdl) => { const S = specOf(kind, mdl), T = S.tub, e = T[T.length - 1]; if (S.rl === 0) return null; return [e[3] - 0.045, e[0] - 0.038]; };
-  /* volets mobiles d'une époque (lus par drsFlap, 05f-gp.js) : aucun avant le début des années 2010 */
-  const flaps = (mdl) => (mdl > 0 && EPOQUES_F1[mdl] ? EPOQUES_F1[mdl].spec.flaps || null : [FLAP]);
+  /* volets mobiles (lus par drsFlap, 05f-gp.js) : Formule Espoirs, ou l'époque du Grand Prix (aucun avant le début des années 2010) */
+  const flaps = (kind, mdl) => (kind !== 'f1' ? SPEC[kind].flaps || null : mdl > 0 && EPOQUES_F1[mdl] ? EPOQUES_F1[mdl].spec.flaps || null : [FLAP]);
   return { build, SPEC, FLAP, flaps, tail };
 })();

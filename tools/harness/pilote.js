@@ -8,7 +8,9 @@
    B. Migration des 5 sauvegardes de test : v3 (tools/harness/fixtures/saves-v3) et v4 (fixtures/saves-v4, produites par la version R4)
       lues par la version actuelle (v6 depuis R6), propriétaire → pilote sous contrat de son ancienne écurie, manager → pilote, argent → réputation et
       crédits cosmétiques, dette effacée, carrière d'histoire → carrière pilote avec son récit (R6), export puis import identiques.
-   Usage : node tools/harness/pilote.js [--skip=A,B] [--cats=kart,late,gt,midget] [--out=journal.txt]
+   C. Filières : la régionale mène à la Formule Espoirs puis au Grand Prix ; l'électrique est une voie à part ; une carrière électrique commencée
+      avant ce changement (filière « mono » dans la sauvegarde) garde sa route vers le Grand Prix, son argent et sa saison, et reçoit l'offre.
+   Usage : node tools/harness/pilote.js [--skip=A,B,C] [--cats=kart,late,gt,midget] [--out=journal.txt]
            OVALIA_ROOT=/copie/R4 node tools/harness/pilote.js --mkv4      (écrit fixtures/saves-v4 à partir des v3) */
 const fs = require('fs'), path = require('path');
 const L = require('./lib.js');
@@ -42,7 +44,7 @@ async function partA(br, cats) {
           for (const id of TECH.map((n) => n.id)) if (Career4.techState(cr, id) === 'ok' && Career4.buyTech(cr, id)) out.techBought++;          // l'écurie développe la voiture
           if (Career2.canFound(cr)) out.canFound = true;
           if (cr.summary) {
-            const sm = cr.summary, d = Pilote.dcOf(cr), up = Pilote.nextCat(cr.cat);
+            const sm = cr.summary, d = Pilote.dcOf(cr), up = Pilote.nextCat(cr.cat, cr);
             const s = { season: sm.season, cat: cr.cat, div: sm.div, rank: sm.rank, pts: sm.pts, status: sm.status, h2h: sm.h2h, goal: sm.goal, offers: cr.offers.map((o) => (o.cat ? o.cat + ':' : '') + TEAMS[o.team].name.split(' ')[0] + (o.status === 1 ? '(1er)' : '(2e)') + (o.kind ? '[' + o.kind + ']' : '')), years: d.years };
             let pick = -1;
             if (kind === 'fort') pick = cr.offers.findIndex((o) => o.cat && o.cat === up);
@@ -117,6 +119,35 @@ async function partB(br) {
     }
   }
 }
+/* ---------- C. filières ---------- */
+async function partC(br) {
+  say('C. Filières (Formule Espoirs avant le Grand Prix, électrique à part, anciennes carrières électriques)');
+  const { ctx, page, errs } = await L.open(br, '', { storage: SAVE0 });
+  const r = await page.evaluate(() => {
+    const G = NASDES.Game, out = {}, clone = (o) => JSON.parse(JSON.stringify(o));
+    const mk = (cat) => { const c = Career.start(1, 777, { cat, skill: 50, seasonLen: 0, raceLen: 0 }); c.money = 123456; c.fans = 33333; return c; };
+    /* une saison gagnée de bout en bout : les offres de fin de saison */
+    const offers = (c) => { const s = new Set(); for (let k = 0; k < 12; k++) { const d = clone(c); d.seed = 100 + k; d.offers = []; d.table[0].w = 9; Pilote.endSeason(d, { season: d.season, rank: 1, pts: 200, div: d.div }); for (const o of d.offers) if (o.cat) s.add(o.cat); } return [...s].sort().join(' '); };
+    out.path = ['kart', 'freg', 'fesp', 'gp', 'fe'].map((k) => k + '>' + (Pilote.nextCat(k) || '-')).join(' ');
+    out.entry = ['fesp', 'fe', 'gp'].map((k) => Pilote.entryOk(k, 0) + '/' + Pilote.entryOk(k, 1) + '/' + Pilote.entryOk(k, 2)).join(' ');
+    const neuve = mk('fe'); out.neuve = { l: neuve.dc.ladder, o: offers(neuve) };
+    const reg = mk('freg'); out.reg = offers(reg); const esp = mk('fesp'); out.esp = offers(esp);
+    for (const L0 of ['mono', '']) {          // la sauvegarde d'avant : 'mono', ou rien dans les plus vieilles
+      const old = mk('fe'); old.dc.ladder = L0; old.round = 4; old.season = 3; const s = Save.sanitize({ v: Save.SAVE_V, career: clone(old) }).career;
+      out['old' + L0] = { next: Pilote.nextCat('fe', s), tier: Pilote.tierOf('fe', s), o: offers(s), same: s.cat === 'fe' && s.round === 4 && s.season === 3 && s.money === old.money && s.fans === old.fans && s.dc.salary === old.dc.salary && JSON.stringify(s.table) === JSON.stringify(old.table) };
+    }
+    const mv = mk('freg'); Pilote.moveCat(mv, 'fe'); out.move = mv.dc.ladder + ' ' + (Pilote.nextCat('fe', mv) || '-') + ' ' + Save.sanitize({ v: Save.SAVE_V, career: clone(mv) }).career.dc.ladder;
+    const m0 = { cs: {}, unlock: { cats: [] } }; out.cond = ['fesp', 'gp', 'fe'].map((k) => CatCareer.progress(m0, k).join('/')).join(' ');
+    return out;
+  });
+  say('  ' + JSON.stringify(r)); const eq = (a, b, m) => { if (a !== b) fail(m + ' : ' + a + ' (attendu ' + b + ')'); };
+  eq(r.path, 'kart>freg freg>fesp fesp>gp gp>- fe>-', 'suite des filières'); eq(r.entry, 'false/true/true false/true/true false/false/true', 'points d\'entrée');
+  eq(r.neuve.l, 'elec', 'filière d\'une nouvelle carrière électrique'); eq(r.neuve.o, 'fesp indy', 'offres en électrique'); eq(r.reg, 'fe fesp', 'offres en régionale'); eq(r.esp, 'fe gp indy', 'offres en Formule Espoirs');
+  for (const k of ['oldmono', 'old']) { eq(r[k].next, 'gp', 'ancienne carrière électrique, suite'); eq(r[k].tier, 2, 'ancienne carrière électrique, échelon'); eq(r[k].o, 'gp indy', 'ancienne carrière électrique, offres'); if (!r[k].same) fail('ancienne carrière électrique changée par la lecture'); }
+  eq(r.move, 'elec - elec', 'passage de la régionale à l\'électrique');
+  if (errs.length) fail('erreurs de page ' + errs.slice(0, 2).join(' / ')); await ctx.close();
+}
+
 const CATE = {};          // multiplicateur économique par catégorie (lu dans la page au démarrage du banc B)
 
 async function mkv4(br) {
@@ -138,6 +169,7 @@ async function mkv4(br) {
     const cats = arg('cats', 'kart,late,gt,midget,rx').split(',');
     if (!SKIP.includes('A')) await partA(br, cats);
     if (!SKIP.includes('B')) await partB(br);
+    if (!SKIP.includes('C')) await partC(br);
   } catch (e) { fail('banc : ' + (e && e.stack || e)); }
   say((fails ? fails + ' ÉCHEC(S)' : 'TOUT PASSE') + ' · ' + Math.round((Date.now() - t0) / 1000) + ' s');
   if (OUT) fs.writeFileSync(OUT, log.join('\n') + '\n');

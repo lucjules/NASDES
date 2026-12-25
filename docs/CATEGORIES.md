@@ -70,3 +70,43 @@ Sources : règlement sportif 2025 du championnat d'Europe de courses de camions 
 Règle : une nouvelle catégorie s'ajoute **à la fin** de `DISCIPLINES`, car le choix du joueur est sauvegardé par numéro.
 
 Limite : les circuits n'ont pas encore de ligne pour ces deux catégories dans la base en ligne. Les records y restent sur l'appareil.
+
+# Formule Espoirs : la marche avant le Grand Prix
+
+Avant, dans la filière des monoplaces, la voiture électrique menait au Grand Prix. En vrai, on y arrive par une formule de promotion.
+
+## La catégorie (`fesp`)
+
+| | Formule régionale | **Formule Espoirs** | Grand Prix |
+|---|---|---|---|
+| Voiture | 270 ch, 690 kg | **620 ch, 795 kg, V6 turbo** | 1 000 ch, 850 kg |
+| Pointe | 255 km/h | **335 km/h** | 345 km/h |
+| 0 à 100 km/h | 3,6 s | **2,9 s** | 2,6 s |
+| Aileron mobile, batterie | non, non | **oui, non** | oui, oui |
+| Gommes | une | **trois au choix, deux obligatoires** | trois au choix, deux obligatoires |
+| Réservoir | 45 L | **125 L, sans ravitaillement** | 145 L, sans ravitaillement |
+| Salaire et prime de victoire de départ | 900 et 1 500 | **8 000 et 12 000** | 60 000 et 50 000 |
+| Fans au plus | 40 000 | **100 000** | 250 000 |
+
+- **Week-end** : une séance de qualifications, un sprint (dix premiers à l'envers, points 10-8-6-5-4-3-2-1), puis la grande course (points 25-18-15…).
+- **Arrêt** : deux gommes à utiliser dans la grande course, donc un arrêt. Jamais dans un sprint : c'était aussi demandé dans celui du Grand Prix, c'est corrigé.
+- **Circuits** : 16 circuits routiers et urbains ; 10 manches, finale au Parc Royal.
+- **S'ouvre** avec un podium en Formule régionale. Celui qui avait déjà le Grand Prix l'a aussi.
+
+## Les filières
+
+- **Monoplaces** : karting, Formule régionale, Formule Espoirs, Grand Prix.
+- **Électrique** : karting, Formule régionale, Formule électrique. C'est un but en soi. Une bonne saison peut amener une offre en Formule Espoirs ou en Monoplaces.
+- Le Grand Prix s'ouvre avec un titre national en Formule Espoirs ou en Monoplaces ; la Formule électrique, avec un podium en Formule régionale ou en Monoplaces.
+
+**Carrières déjà commencées** : une carrière électrique d'avant garde sa route vers le Grand Prix. Rien n'est ajouté à la sauvegarde : ces carrières portent la filière `mono`,
+les nouvelles portent `elec` (`ladderOf`, `js/13g-pilote.js`). Son argent, ses fans, sa saison et son contrat ne changent pas. Banc : `tools/harness/pilote.js`, partie C.
+
+Le récit écrit de la voie Vitesse (`js/15zv-voie-vitesse.js`) passe encore par une saison électrique : c'est une histoire, elle n'a pas été changée.
+
+## Où c'est dans le code
+
+`js/15zwc-espoirs.js` crée la catégorie ; la carrosserie (`fs`) est dans `js/05u-monoplaces.js`, le son dans `js/14c-moteurs.js`, la règle des deux gommes dans `Tyres.two` (`js/04b-phys.js`).
+Comme pour les deux catégories précédentes, les records restent sur l'appareil : la base en ligne n'a pas de ligne pour elle.
+
+Sources : fiche publique de la voiture de promotion de 2024 (V6 turbo de 3,4 L, 620 ch, 5,28 m, 795 kg avec pilote) et règlement sportif de la série.

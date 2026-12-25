@@ -67,7 +67,7 @@ const EVENT_PLACE = {
   kartcup: ['du Kartodrome', 'Kart Arena'], tilleuls: ['des Tilleuls', 'Lime Trees'], vignes: ['des Vignes', 'Vineyard']
 };
 for (const v of ['vallonv', 'citynight', 'halles', 'docks', 'azur', 'mirage', 'gorges', 'colgp']) EVENT_PLACE[v + 'g'] = EVENT_PLACE[v];          // grands tracés du Grand Prix
-const EVENT_FORM = { gp: ['Grand Prix {d}', '{p} Grand Prix'], fe: ['E-Prix {d}', '{p} E-Prix'], freg: ['Coupe {d}', '{p} Cup'], gt: ['Trophée GT {d}', '{p} GT Trophy'], endu: ['6 Heures {d}', '6 Hours of {p}'],
+const EVENT_FORM = { gp: ['Grand Prix {d}', '{p} Grand Prix'], fe: ['E-Prix {d}', '{p} E-Prix'], freg: ['Coupe {d}', '{p} Cup'], fesp: ['Trophée Espoirs {d}', '{p} Prospects Trophy'], gt: ['Trophée GT {d}', '{p} GT Trophy'], endu: ['6 Heures {d}', '6 Hours of {p}'],
   hyper: ['6 Heures {d}', '6 Hours of {p}'], drift: ['Drift {d}', '{p} Drift'], tour: ['Coupe Tourisme {d}', '{p} Touring Cup'], heavy: ['Poids lourds {d}', '{p} Big Rig Cup'], mower: ['Tondeuses {d}', '{p} Mower Race'] };
 /* la manche telle que la court cette catégorie : son nom, et jamais de pluie là où la série ne court pas mouillé (dryOnly, 05c-bodies.js) */
 function eventVenue(v, cat, discId) {
@@ -87,7 +87,7 @@ function eventVenue(v, cat, discId) {
 const RDV = {
   nuit: { name: 'Nocturne', note: 'Course sous les projecteurs : la piste est froide, les pneus chauffent moins vite.', cls: 'night', not: ['freg', 'retro'], sky: 'night' },
   classique: { name: 'Grande classique', note: 'La course la plus longue de la saison : ménage tes pneus, les primes sont plus grosses.', cls: 'hot', not: ['rx', 'drift', 'derby', 'monster', 'mower'], laps: 1.6, pay: 1.2 },
-  court: { name: 'Course éclair', note: 'Distance réduite : tout se joue dès le départ, pour les mêmes primes.', cls: 'hot', cats: ['kart', 'legends', 'smod', 'midget', 'sprint', 'mod', 'freg', 'tour', 'heavy'], laps: 0.6, pay: 1.6 },
+  court: { name: 'Course éclair', note: 'Distance réduite : tout se joue dès le départ, pour les mêmes primes.', cls: 'hot', cats: ['kart', 'legends', 'smod', 'midget', 'sprint', 'mod', 'freg', 'fesp', 'tour', 'heavy'], laps: 0.6, pay: 1.6 },
   inverse: { name: 'Grille inversée', note: 'Les 8 premiers des séances partent dans l\'ordre inverse : il faudra doubler.', cls: 'cool', cats: ['late', 'legends', 'smod', 'mod', 'sprint', 'midget'], inv: 8 },
   pluie: { name: 'Pluie annoncée', note: 'L\'averse est presque sûre : garde de la marge et surveille le ciel.', cls: 'cool', not: ['drift'], sky: 'grey', weather: { rainP: 0.9 } },
   chaud: { name: 'Canicule', note: 'Piste brûlante : les pneus s\'usent plus vite, évite de glisser.', cls: 'hot', not: [], sky: 'hot', weather: { rainP: 0, temp: 34 }, wear: 1.25 },
@@ -200,9 +200,10 @@ const CatCareer = (() => {
     indy: (m) => [Math.min(1, csOf(m, 'stock').titles[1]), 1],
     hyper: (m) => [Math.min(1, csOf(m, 'gt').titles[2] + csOf(m, 'indy').titles[2]), 1],
     endu: (m) => [Math.min(1, csOf(m, 'gt').titles[1]), 1],
-    gp: (m) => [Math.min(1, csOf(m, 'indy').titles[1]), 1],
+    gp: (m) => [Math.min(1, csOf(m, 'fesp').titles[1] + csOf(m, 'indy').titles[1]), 1],
+    fesp: (m) => [Math.min(1, csOf(m, 'freg').podiums + (Save.unlocked('gp') ? 1 : 0)), 1],          // celui qui avait déjà le Grand Prix a aussi la marche d'avant
     legends: (m) => [Math.min(1, csOf(m, 'late').races), 1], midget: (m) => [Math.min(1, csOf(m, 'late').podiums), 1], smod: (m) => [Math.min(1, csOf(m, 'sprint').wins), 1],
-    rx: (m) => [csOf(m, 'mod').best <= 5 ? 1 : 0, 1], drift: (m) => [Math.min(1, csOf(m, 'gt').podiums), 1], fe: (m) => [Math.min(1, csOf(m, 'indy').podiums), 1]
+    rx: (m) => [csOf(m, 'mod').best <= 5 ? 1 : 0, 1], drift: (m) => [Math.min(1, csOf(m, 'gt').podiums), 1], fe: (m) => [Math.min(1, csOf(m, 'freg').podiums + csOf(m, 'indy').podiums), 1]
   };
   const progress = (meta, id) => (COND[id] ? COND[id](meta) : [1, 1]);
   /* débloque ce qui doit l'être ; renvoie les catégories nouvellement ouvertes */

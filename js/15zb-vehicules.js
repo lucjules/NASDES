@@ -181,7 +181,7 @@ const Cockpit = (() => {
      formule / proto : même principe, plus simple ou plus large ; gt : jante à bas plat, boutons sur le moyeu, diodes ;
      stock (ovales, NASCAR) : grand volant rond à trois branches, moyeu à démontage rapide, compteurs à aiguilles, voyant de rapport,
      interrupteurs et filet de fenêtre ; kart : petit volant avec un chronomètre au centre ; rallye, drift : jante creuse en suédine */
-  const STYLE = { f1: 'f1', fr: 'formula', fe: 'formula', indy: 'formula', proto: 'proto', hyper: 'proto', gt: 'gt', stock: 'stock', late: 'stock', legends: 'stock', truck: 'stock', vintage: 'stock', mod: 'stock', derby: 'stock', smod: 'stock', sprint: 'stock', midget: 'stock', kart: 'kart', mower: 'kart', tour: 'gt', heavy: 'stock' };
+  const STYLE = { f1: 'f1', fr: 'formula', fs: 'formula', fe: 'formula', indy: 'formula', proto: 'proto', hyper: 'proto', gt: 'gt', stock: 'stock', late: 'stock', legends: 'stock', truck: 'stock', vintage: 'stock', mod: 'stock', derby: 'stock', smod: 'stock', sprint: 'stock', midget: 'stock', kart: 'kart', mower: 'kart', tour: 'gt', heavy: 'stock' };
   const NET = { stock: 1, late: 1, legends: 1, truck: 1 };          // filet de fenêtre côté pilote (à gauche)
   const styleOf = (k) => STYLE[k] || 'rally';
   const LEDC = { g: 0x2cff6a, r: 0xff2a2a, b: 0x3a7bff, y: 0xffd23f, off: 0x15181d };

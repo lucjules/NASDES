@@ -5,7 +5,7 @@
 const CarMap = (() => {
   const G = Game, W = 60, H = 120;
   let el = null, svg = null, lab = null, key = '', parts = {}, tyres = [], prev = null, lastHit = -99, tT = 0, blink = {}, said = {};
-  const MONO = new Set(['f1', 'fr', 'fe', 'indy']), OPEN = new Set(['sprint', 'midget', 'mod', 'kart', 'mower']);
+  const MONO = new Set(['f1', 'fr', 'fs', 'fe', 'indy']), OPEN = new Set(['sprint', 'midget', 'mod', 'kart', 'mower']);
   const r = (x, y, w, h, rx, attr) => '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="' + (rx || 1.5) + '" ' + (attr || '') + '/>';
   const P = (k, x, y, w, h, rx) => r(x, y, w, h, rx, 'data-p="' + k + '"');
   /* dessin propre à la silhouette : monoplace, roues apparentes (kart, sprint…), voiture fermée */

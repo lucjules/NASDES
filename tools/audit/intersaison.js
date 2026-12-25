@@ -91,7 +91,7 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
               story();
               screens.push($('season').innerText.replace(/\s+\n/g, '\n').trim()); e.steps++;
               if (k === 2) {
-                const d = Pilote.dcOf(cr), up = Pilote.nextCat(cr.cat); let pick = -1;
+                const d = Pilote.dcOf(cr), up = Pilote.nextCat(cr.cat, cr); let pick = -1;
                 if (kind === 'fort') { pick = cr.offers.findIndex((o) => o.cat && o.cat === up); if (pick < 0) pick = cr.offers.findIndex((o) => o.status === 1 && !o.cat && o.kind !== 'seat'); }
                 if (pick < 0 && (d.years <= 0 || kind === 'fort')) pick = cr.offers.findIndex((o) => o.renew); if (pick < 0 && d.years <= 0) pick = cr.offers.findIndex((o) => o.kind !== 'seat');
                 if (pick >= 0) { const o = cr.offers[pick]; tap($('season').querySelector('[data-offer="' + pick + '"]')); if (o.cat && o.cat !== e.cat) out.moves.push({ season: sm.season, from: e.cat, to: o.cat, before, after: snap() }); e.signed = (o.kind || '') + ':' + TEAMS[o.team].name.split(' ')[0] + (o.status === 1 ? '(1er)' : '(2e)'); }

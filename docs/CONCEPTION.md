@@ -124,6 +124,6 @@ Sept saisons simulées en tondeuse et en monoplace, deux ans de défis du jour t
 | Des phrases sur des pièces absentes | « mon aileron arrière » en karting, « ses rétroviseurs » en sprint car, « les stands sont là pour ça » sans stands, « range son casque après 39 ans » | corrigé (lot 4) |
 | Une durée à choisir pour un derby en ligne | un derby finit quand il ne reste qu'une voiture | corrigé (lot 4) : `netLaps` |
 | Deux caractères ne servent à rien dans certains sports | « Roi de la pluie » dans une série qui ne court que sur le sec, « Spécialiste des ovales » en karting ; le joueur ne les voit nulle part | laissé |
-| La monoplace électrique mène au Grand Prix | filière karting, régionale, électrique, Grand Prix ; un passionné attend une formule de promotion entre la régionale et le Grand Prix | à faire : nouvelle catégorie |
+| La monoplace électrique mène au Grand Prix | filière karting, régionale, électrique, Grand Prix ; un passionné attend une formule de promotion entre la régionale et le Grand Prix | corrigé : Formule Espoirs, l'électrique devient une voie à part ([CATEGORIES.md](CATEGORIES.md)) |
 
 Règle : un défi tiré au sort passe par `Modes.fair` ; une nouvelle catégorie reçoit son plafond de fans (`FANS_OF`).

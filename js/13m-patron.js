@@ -269,7 +269,7 @@ const Patron = (() => {
   /* partage des bénéfices, en fin de saison : au-delà d'une réserve, l'équipe touche sa part. Le plafond empêchant de tout dépenser, une
      écurie qui gagne s'enrichissait sans fin. La réserve suffit toujours pour engager l'écurie dans la catégorie au-dessus et y démarrer.
      div : la division de la saison prochaine, si elle est connue */
-  function reserve(c, div) { const up = Pilote.nextCat(c.cat); return R50(Math.max(K.keep * W(c), K.keep * winPay(c, c.cat, div == null ? c.div : div), up && CAT[up] ? 2 * entryPrice(c, up) : 0)); }
+  function reserve(c, div) { const up = Pilote.nextCat(c.cat, c); return R50(Math.max(K.keep * W(c), K.keep * winPay(c, c.cat, div == null ? c.div : div), up && CAT[up] ? 2 * entryPrice(c, up) : 0)); }
   const shareDue = (c, div) => R50(Math.max(0, c.money - reserve(c, div)) * K.share);
   function shareOut(c, div) { const n = shareDue(c, div); if (n > 0) { c.money -= n; Inter.book(c, 'share', n); mood(c, 5); mood(c, 5, 0); } return n; }
 
@@ -322,10 +322,10 @@ const Patron = (() => {
   /* offres faites à un patron (Pilote.endSeason) : engager l'écurie dans la catégorie au-dessus, ou tout vendre pour le volant d'une grande écurie */
   const entryPrice = (c, cat) => R50(1.5 * winPay(c, cat, 0));
   function endSeason(c, sm, pick) {
-    const d = Pilote.dcOf(c), rank = sm.rank, up = Pilote.nextCat(c.cat), good = rank <= 2 || (c.div === C.divs.length - 1 && rank <= 3), offers = [];
+    const d = Pilote.dcOf(c), rank = sm.rank, up = Pilote.nextCat(c.cat, c), good = rank <= 2 || (c.div === C.divs.length - 1 && rank <= 3), offers = [];
     const cs = Meta.teamStandings(c), i = cs.findIndex((r) => r.t === c.boss.t), q = cs[i];
     c.boss.hist.push({ s: c.season, cat: c.cat, div: c.div, r: i + 1, p: q ? q.p : 0, w: q ? q.w : 0 }); while (c.boss.hist.length > 40) c.boss.hist.shift();
-    for (const cat of (up ? [up] : []).concat(Pilote.ladderOf(c.cat).alt[c.cat] || [])) if (good && CAT[cat]) offers.push({ team: c.boss.t, years: 3, salary: 0, bonus: 0, renew: false, status: 1, goal: null, cat, kind: 'bossup', price: entryPrice(c, cat) });
+    for (const cat of (up ? [up] : []).concat(Pilote.ladderOf(c.cat, c).alt[c.cat] || [])) if (good && CAT[cat]) offers.push({ team: c.boss.t, years: 3, salary: 0, bonus: 0, renew: false, status: 1, goal: null, cat, kind: 'bossup', price: entryPrice(c, cat) });
     const best = TEAMS.map((t, k) => k).filter((k) => k !== c.boss.t).sort((a, b) => c.tr[b] - c.tr[a])[0];
     if (rank === 1 || (rank <= 3 && d.recog[best] >= 70)) pick(best, 1, '', 'bosssell');
     return offers;

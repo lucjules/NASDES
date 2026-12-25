@@ -43,7 +43,7 @@ Constructeurs et noms inventés, partagés entre les catégories : Morvane, Vald
 | Poids lourds | Redstone Convoy | long nez, chromes, deux grandes cheminées | six cylindres diesel |
 | Poids lourds | Morvane Cyclope | cabine ronde, pare-brise géant | six cylindres diesel |
 
-Les séries à voiture unique (Formule régionale, Formule électrique, karting…) gardent une seule voiture, comme en vrai. Dans les séries américaines, tous les modèles d'une catégorie ont le même V8, donc le même son : c'est ainsi en vrai.
+Les séries à voiture unique (Formule Espoirs, Formule régionale, Formule électrique, karting…) gardent une seule voiture, comme en vrai. Dans les séries américaines, tous les modèles d'une catégorie ont le même V8, donc le même son : c'est ainsi en vrai.
 
 Stock-cars et camions sont dessinés un peu plus longs, puis raccourcis à leur taille réelle (`FIT_Z`, `js/15zu-ovales.js`) : `lamp` et `brake` se donnent à la taille finale.
 
@@ -77,7 +77,7 @@ Stock-cars et camions sont dessinés un peu plus longs, puis raccourcis à leur 
 
 ## Les monoplaces (finitions, lot 5)
 
-`js/05u-monoplaces.js` dessine le Grand Prix (`f1`), la Formule régionale (`fr`), les monoplaces d'ovale (`indy`), la Formule électrique (`fe`) et les super-modifieds (`smod`).
+`js/05u-monoplaces.js` dessine le Grand Prix (`f1`), la Formule Espoirs (`fs`), la Formule régionale (`fr`), les monoplaces d'ovale (`indy`), la Formule électrique (`fe`) et les super-modifieds (`smod`).
 
 - Coque, capot moteur, pontons et fond plat sont des surfaces décrites section par section (`SPEC`) : pour changer une forme, on change une ligne de nombres.
 - Le cockpit est un vrai trou, avec son bourrelet, son baquet, son volant et son pilote (bras, gants, harnais). Entrées d'air creuses, ouïes, diffuseur, suspensions, écopes de frein.

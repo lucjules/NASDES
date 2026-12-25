@@ -13,7 +13,7 @@
    ===================================================================== */
 const CarFinish = (() => {
   const COS = Math.cos(50 * Math.PI / 180);
-  const OPEN = new Set(['f1', 'fr', 'indy', 'fe']);          // pneus à bande de couleur de gomme
+  const OPEN = new Set(['f1', 'fr', 'fs', 'indy', 'fe']);          // pneus à bande de couleur de gomme
   let cur = null, mid = null;
   const SG = new Map();          // groupes de sommets mis en cache par forme (toutes les voitures d'une discipline ont la même)
 
@@ -99,7 +99,7 @@ const CarFinish = (() => {
   /* ---- pneus : bande de gomme (monoplaces) ou lettrage (les autres) sur le flanc extérieur ; xo : face extérieure du pneu, r : rayon ---- */
   const WHITE = [0.92, 0.92, 0.9], RUB = [0.05, 0.05, 0.06], M = new THREE.Matrix4(), R = new THREE.Matrix4();
   const hexArr = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
-  const KIND_DISC = { f1: 'gp', indy: 'indy' }, compCol = (c, kind) => hexArr(parseInt(String(Tyres.info(c, { id: KIND_DISC[kind] || '' }).col).replace('#', ''), 16) || 0);
+  const KIND_DISC = { f1: 'gp', fs: 'fesp', indy: 'indy' }, compCol = (c, kind) => hexArr(parseInt(String(Tyres.info(c, { id: KIND_DISC[kind] || '' }).col).replace('#', ''), 16) || 0);
   function tyreBand(B, xo, r, z, T) {          // T : pneu d'une autre époque, sans bande de couleur, les lettres seules
     if (CarLOD.lv < 1 || !cur) return;
     const sx = Math.sign(xo) || 1, lv = CarLOD.lv, x = xo + sx * 0.003, ring = (r0, r1, seg, a0, al, col) => { const g = new THREE.RingGeometry(r0, r1, seg, 1, a0, al); g.rotateY(sx > 0 ? Math.PI / 2 : -Math.PI / 2); M.makeTranslation(x, r, z); B.addGeo(g, M, col, 0); };

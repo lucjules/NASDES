@@ -138,7 +138,7 @@ const Foule = (() => {
   }
 
   /* ---- la course vue des tribunes ---- */
-  const FILL = { gp: 1, indy: 0.96, stock: 0.96, monster: 1, hyper: 0.92, derby: 0.9, drift: 0.9, fe: 0.86, truck: 0.86, heavy: 0.9, tour: 0.8, rx: 0.82, sprint: 0.82, proto: 0.76, gt: 0.76, dirt: 0.76, midget: 0.7, late: 0.7, retro: 0.7, mower: 0.6, legends: 0.55, smod: 0.55, freg: 0.5, kart: 0.42 };
+  const FILL = { gp: 1, indy: 0.96, stock: 0.96, monster: 1, hyper: 0.92, derby: 0.9, drift: 0.9, fe: 0.86, truck: 0.86, heavy: 0.9, tour: 0.8, rx: 0.82, sprint: 0.82, proto: 0.76, gt: 0.76, dirt: 0.76, midget: 0.7, late: 0.7, retro: 0.7, mower: 0.6, legends: 0.55, smod: 0.55, freg: 0.5, fesp: 0.8, kart: 0.42 };
   const st = { cheer: 0.15, green: 99, fin: 99, evW: 0, evT: 0, evD: 4, ola: null, olaT: 3, ranks: new Map(), scan: 0, bat: null, prev: '', night: 0 };
   const f = {}, V = CROWD_U.uHot.value;
   function place(v, s, r, w) { Track.frame(s, f); const lat = Track.standLat - 6; v.set(f.x + f.lx * lat, f.z + f.lz * lat, r, w); }          // au milieu des gradins, à hauteur de l'abscisse s

@@ -24,10 +24,10 @@ const COMP = [
   { id: 'hard', name: 'Dures', letter: 'D', grip: 0.96, wear: 0.7, wet: 0.36, dry: 1, topt: 101, tm: 1.4, hk: 0.96, cw: 32, hw: 32, price: 0, col: '#f2f4f7' },
   { id: 'rain', name: 'Pluie', letter: 'P', grip: 0.95, wear: 1.2, wet: 0.03, dry: 0.86, topt: 78, tm: 0.8, hk: 1, cw: 30, hw: 24, price: 140, col: '#4db5ff' }
 ];
-/* gommes selon la série : seules le Grand Prix, les Hypercars et les Monoplaces à l'américaine choisissent entre tendres, moyennes et dures.
+/* gommes selon la série : seules le Grand Prix, la Formule Espoirs, les Hypercars et les Monoplaces à l'américaine choisissent entre tendres, moyennes et dures.
    Les autres ont une gomme sèche unique (celle de référence, COMP[1]) et les pneus pluie. Avant : trois gommes partout, jusqu'aux tondeuses.
    D : la discipline (par défaut, celle de la course en cours). */
-const TYRE_CHOICE = new Set(['gp', 'hyper', 'indy']);
+const TYRE_CHOICE = new Set(['gp', 'hyper', 'indy', 'fesp']);
 const Tyres = {
   SLICK: Object.assign({}, COMP[1], { name: 'Slicks', letter: 'S', col: '#dfe4ea', single: true }), _one: {},
   /* gomme unique : son nom suit le sport et le sol (05z-sports.js) ; « Slicks » s'affichait jusque sur les tondeuses et la terre battue */
@@ -37,6 +37,8 @@ const Tyres = {
     return n ? Tyres._one[n] || (Tyres._one[n] = Object.assign({}, Tyres.SLICK, { name: n })) : Tyres.SLICK;
   },
   free(D) { return Tyres.n(D) > 1; },
+  /* règle des deux gommes dans la course en cours ; jamais pendant un sprint, trop court pour un arrêt */
+  two(G) { const D = G.curDisc; return !!(D && D.twoComp) && !(G.wkRun && G.wkRun.k === 'sprint'); },
   n(D) { D = D || Game.curDisc; return D ? Epoques.comps(D.id) || (TYRE_CHOICE.has(D.id) ? 3 : 1) : 1; },          // nombre de gommes sèches (époques : 05y-epoques.js)
   DRY: new Set(['dirt', 'sprint', 'midget']), dry(D) { D = D || Game.curDisc; return !!D && Tyres.DRY.has(D.id); },          // jamais de course sous la pluie : pas de pneus pluie à proposer
   fold(k, D) { return k === 3 && Tyres.dry(D) ? 1 : k == null || k === 3 || Tyres.n(D) > (k | 0) && Tyres.n(D) > 1 ? k : 1; },          // la gomme permise la plus proche
@@ -50,7 +52,7 @@ const FUEL = {
   /* réservoir de chaque catégorie (litres, ordres de grandeur réels ; détail : docs/CONCEPTION.md). La Formule électrique n'en a pas :
      la valeur sert seulement au calcul du poids */
   TANK: { kart: 9, mower: 5, legends: 21, derby: 20, rx: 25, drift: 40, freg: 45, midget: 60, stock: 68, truck: 68, indy: 70, proto: 75, monster: 75, retro: 83, late: 83,
-    hyper: 90, smod: 90, sprint: 95, dirt: 100, tour: 100, gt: 120, gp: 145, heavy: 200 },
+    hyper: 90, smod: 90, sprint: 95, dirt: 100, tour: 100, gt: 120, fesp: 125, gp: 145, heavy: 200 },
   price: 3
 };
 /* valeurs de la catégorie en cours : non énumérables, car le gardien anti-triche (15zzz-arbitre.js) relève les valeurs fixes de FUEL */

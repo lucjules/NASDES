@@ -6,7 +6,7 @@
 Object.assign(Game, {
   /* QG, prochaine course : contrat, coéquipier, filière, développement, reconnaissance */
   pilotCards() {
-    const cr = this.career, d = Pilote.dcOf(cr), t = TEAMS[d.team], mid = Pilote.mateOf(cr), m = this.cars[mid], h = Pilote.h2hOf(cr), L = Pilote.ladderOf(cr.cat), tier = Pilote.tierOf(cr.cat);
+    const cr = this.career, d = Pilote.dcOf(cr), t = TEAMS[d.team], mid = Pilote.mateOf(cr), m = this.cars[mid], h = Pilote.h2hOf(cr), L = Pilote.ladderOf(cr.cat, cr), tier = Pilote.tierOf(cr.cat, cr);
     const row = (a, b) => '<div class="row2"><span>' + a + '</span><em>' + b + '</em></div>';
     const own = Patron.on(cr);          // audit 8 (lot G) : le pilote-patron n'a pas de contrat, il a une écurie
     let h1 = this.recitCard() + (own ? this.bossNext(cr) : '<div class="hcard"><h3>' + T('TON CONTRAT') + '</h3><div><b style="color:' + t.col + '">' + escH(T(t.name)) + '</b> · ' + T(d.status === 1 ? '1er pilote' : '2e pilote') + '</div>' +
@@ -19,7 +19,7 @@ Object.assign(Game, {
       '<div class="note">' + T(own ? 'Vos deux résultats comptent pour les constructeurs et pour tes partenaires.' : d.status === 1 ? 'Premier pilote : l\'écurie te donne la priorité (consignes en ta faveur).' : 'Deuxième pilote : bats ton coéquipier pour devenir premier pilote la saison prochaine.') + '</div></div>';
     const top = TEAMS.map((q, i) => ({ i, r: d.recog[i] })).filter((o) => o.i !== d.team).sort((a, b) => b.r - a.r).slice(0, 3);
     h1 += '<div class="hcard"><h3>' + T('FILIÈRE') + ' · ' + escH(T(L.name).toUpperCase()) + '</h3><div class="note">' + (L.flat ? T('Discipline à part : pas de catégorie au-dessus.') : L.cats.map((k, i) => (i === tier ? '<b>▶ ' : '') + escH(T(CAT[k].name)) + (i === tier ? '</b>' : '')).join(' → ')) + '</div>' +
-      (Pilote.nextCat(cr.cat) ? '<div class="note">' + T(own ? 'Une saison au sommet (top 2, ou podium en division Élite) te permet d\'engager ton écurie dans la catégorie au-dessus.' : 'Une saison au sommet (top 2, ou podium en division Élite), ou l\'objectif tenu dans une écurie qui te reconnaît, attire la catégorie au-dessus. L\'argent n\'y change rien.') + '</div>' : '') +
+      (Pilote.nextCat(cr.cat, cr) ? '<div class="note">' + T(own ? 'Une saison au sommet (top 2, ou podium en division Élite) te permet d\'engager ton écurie dans la catégorie au-dessus.' : 'Une saison au sommet (top 2, ou podium en division Élite), ou l\'objectif tenu dans une écurie qui te reconnaît, attire la catégorie au-dessus. L\'argent n\'y change rien.') + '</div>' : '') +
       row(T('Points de développement'), d.dev.pts + ' · ' + T('dépensés : {n}', { n: d.dev.spent })) + (own ? '' : row(T('Reconnaissance de ton écurie'), d.recog[d.team] + ' / 100')) +
       top.map((o) => row(escH(T(TEAMS[o.i].name)), o.r + ' / 100' + (o.r >= 70 ? ' · ' + T('académie') : ''))).join('') + '</div>';
     return h1;

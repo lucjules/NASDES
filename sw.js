@@ -152,6 +152,7 @@ const FILES = [
   'js/15zv-voie-vitesse.js',
   'js/15zw-monoplaces.js',
   'js/15zwb-route.js',
+  'js/15zwc-espoirs.js',
   'js/15zx-terre.js',
   'js/15zy-embranchement.js',
   'js/15zz-endurance.js',

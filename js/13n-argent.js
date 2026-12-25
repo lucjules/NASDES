@@ -15,7 +15,7 @@ const Argent = (() => {
   /* [salaire par course, prime d'une victoire] au premier niveau, dans une petite écurie. À régler ici */
   const SCALE = {
     kart: [200, 500], legends: [500, 900], midget: [800, 1300], freg: [900, 1500], late: [1500, 2500], mod: [1500, 2500], drift: [3000, 5000], sprint: [3500, 5000],
-    rx: [4000, 6000], retro: [4000, 6000], smod: [4000, 6000], heavy: [4000, 6000], tour: [5000, 7000], truck: [5000, 7000], gt: [8000, 10000], endu: [15000, 18000],
+    rx: [4000, 6000], retro: [4000, 6000], smod: [4000, 6000], heavy: [4000, 6000], tour: [5000, 7000], truck: [5000, 7000], fesp: [8000, 12000], gt: [8000, 10000], endu: [15000, 18000],
     stock: [15000, 20000], fe: [20000, 20000], indy: [30000, 30000], hyper: [35000, 35000], gp: [60000, 50000], derby: [500, 1000], mower: [500, 1000], monster: [5000, 8000]
   };
   const of = (cat) => SCALE[cat] || [2000, 3000];

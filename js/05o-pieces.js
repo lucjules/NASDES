@@ -6,7 +6,7 @@
    Elles décident des performances perdues (carPerf, 05-car.js), de la fumée (moteur seulement) et de la vapeur (radiateurs),
    du schéma de la voiture affiché en course (15zzm-schema.js) et des pièces que les mécaniciens changent aux stands. */
 const PIECES = ['fw', 'rw', 'eng', 'cool', 'gbx', 'floor', 'sideL', 'sideR', 'sFL', 'sFR', 'sRL', 'sRR'];
-const OPEN_WHEEL = new Set(['f1', 'fr', 'fe', 'indy', 'sprint', 'midget', 'kart', 'mower', 'mod']);
+const OPEN_WHEEL = new Set(['f1', 'fr', 'fs', 'fe', 'indy', 'sprint', 'midget', 'kart', 'mower', 'mod']);
 const Pieces = (() => {
   /* fragilité : part du choc qu'une pièce encaisse quand il la touche en plein */
   const K = { fw: 2.1, rw: 1.8, eng: 1.0, cool: 1.3, gbx: 1.1, floor: 0.25, sideL: 1.3, sideR: 1.3, sFL: 1.25, sFR: 1.25, sRL: 1.25, sRR: 1.25 };

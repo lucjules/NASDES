@@ -32,7 +32,7 @@ const MFD = (() => {
     const R = G.race, D = G.curDisc || {}, left = Strat.left(G, c), wet = Weather.lineWet() > 0.3 || Weather.rain > 0.1;
     if (R.laps < 3 || left < 1.5 || !Strat.stops || (Sport.of(G).stops !== 'plan' && RaceK.mode !== 1 && !RaceK.mstop)) return [];          // sport sans arrêt prévu : pas de plan
     const st = Strat.stops(G, c, left), nMin = st.later, lapT = lapRef(Track.def, D), now = c.lapNo;
-    const need2 = !!D.twoComp && !wet && !(G.maxWet > 0.3) && !!c.compsUsed && c.compsUsed.size < 2 && R.laps >= 6;
+    const need2 = Tyres.two(G) && !wet && !(G.maxWet > 0.3) && !!c.compsUsed && c.compsUsed.size < 2 && R.laps >= 6;
     const refuel = Phys.fuel && !RaceK.noRefuel && RaceK.fuel > 0, out = [], seen = new Set();
     for (let n of [nMin, nMin + 1, nMin + 2]) {
       if (need2 && n === 0) n = 1;
@@ -173,7 +173,7 @@ const MFD = (() => {
       if (nx != null) h += line(T('Fenêtre d\'arrêt'), T('tours {a} à {b}', { a: Math.max(c.lapNo, nx - 2), b: Math.min(R.laps - 1, nx + 2) }));
       if (!c.pit) { const e = exitEst(G, c); h += line(T('Arrêt maintenant'), T('{s} s perdues · ressortie P{p}', { s: e.loss.toFixed(1), p: e.pos })); }
       if (RaceK.mstop && !c.svcStops) h += line(T('Règle'), T('arrêt obligatoire à faire'), 'warn');
-      if (D.twoComp && c.compsUsed && c.compsUsed.size < 2 && !(G.maxWet > 0.3)) h += line(T('Règle'), T('deuxième gomme à monter'), 'warn');
+      if (Tyres.two(G) && c.compsUsed && c.compsUsed.size < 2 && !(G.maxWet > 0.3)) h += line(T('Règle'), T('deuxième gomme à monter'), 'warn');
     } else if (key === 'engine') {
       if (c.ers != null) h += line(T('Batterie hybride'), '<u class="mg"><i style="width:' + Math.round(c.ers) + '%"></i></u> ' + Math.round(c.ers) + ' %', c.ers < 10 ? 'warn' : '');
       if (D.energy && c.energy != null) h += line(T('Batterie'), '<u class="mg"><i style="width:' + Math.round(c.energy) + '%"></i></u> ' + Math.round(c.energy) + ' %', c.energy < 10 ? 'warn' : '');

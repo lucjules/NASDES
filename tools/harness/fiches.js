@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/* Banc des fiches de vérification (refonte R14) : pour chacune des 24 disciplines, ce que fait le jeu en course, comparé à une
+/* Banc des fiches de vérification (refonte R14) : pour chacune des 25 disciplines, ce que fait le jeu en course, comparé à une
    RÉFÉRENCE écrite ici d'après les règlements publics (le banc ne lit pas la référence dans le jeu).
    Points vérifiés :
    - règlement : départ, neutralisations (selon le type de circuit), pénalités, arrêts (voie des stands, ravitaillement), règles propres
@@ -48,6 +48,8 @@ const REF = {
     src: 'Grand Prix (règlement 2022-2025) : départ arrêté aux 5 feux ; jaunes locaux, voiture de sécurité virtuelle, voiture de sécurité ; pénalités de 5 et 10 s ; pas de ravitaillement depuis 2010 ; aileron mobile ; deux gommes sur le sec ; hybride ; qualifications Q1-Q2-Q3 ; podium.' }),
   freg: Object.assign({}, FIA_ROAD, { refuel: 0, aids: [], no: ['hybrid'], wk: 'q:sess sprint race', okWk: { 'q:ko sprint race': 'élimination Q1 · Q2 · Q3 télévisée au lieu d\'une séance unique : le même moment fort que la catégorie reine' },
     src: 'Formule régionale : départ arrêté, pénalités en secondes, pas de ravitaillement, course sprint à grille partiellement inversée.' }),
+  fesp: Object.assign({}, FIA_ROAD, { refuel: 0, aids: ['drs', 'twoComp'], no: ['hybrid'], wk: 'q:sess sprint race', okWk: { 'q:time sprint race': 'une séance unique, comme la vraie' }, hud: ['drsTag'],
+    src: 'Promotion à châssis unique (règlement de 2024) : départ arrêté, aileron mobile, pénalités en secondes, pas de ravitaillement ; sprint avec les dix premiers inversés, grande course avec un arrêt et deux gommes obligatoires.' }),
   fe: Object.assign({}, FIA_ROAD, { refuel: 0, aids: ['energy'], wk: 'q:grp race', okWk: { 'q:ko race': 'élimination Q1 · Q2 · Q3 télévisée au lieu des groupes puis des duels : même principe, les plus lents sortent à chaque étape' }, hud: ['feHud'],
     src: 'Formule électrique : départ arrêté ; jaunes, neutralisation complète (FCY) et voiture de sécurité ; pénalités en secondes ; pas de ravitaillement, gestion de l\'énergie, mode attaque ; qualifications en groupes puis duels.' }),
   gt: Object.assign({}, FIA_ROAD, { start: 'standing', ok: { start: { rolling: 'départ lancé des courses d\'endurance GT' } }, pen: 'drive', refuel: 1, aids: [], no: ['drs'], wk: 'q:sess race', okWk: { 'q:hp race': 'hyperpole des grandes courses d\'endurance, reprise à toutes les manches' },
@@ -142,7 +144,7 @@ const AID_TXT = { drs: 'aileron mobile', twoComp: 'deux gommes', hybrid: 'hybrid
   let todo = 0, assumed = 0, okN = 0; const md = [];
   const V = (st) => { if (st === 'ok') { okN++; return 'conforme'; } if (st === 'assumed') { assumed++; return 'écart assumé'; } todo++; return '**À CORRIGER**'; };
   const pct = (g, r) => (r ? (g / r - 1) * 100 : 0);
-  md.push('# Fiches de vérification des 24 disciplines', '', 'Sortie de `tools/harness/fiches.js` (refonte R14). Chaque fiche compare ce que fait le jeu en course rapide (8 s après le départ, pilote automatique) à la référence écrite dans le banc, tirée des règlements publics. Performances : mode Réaliste, réservoir à moitié plein, tolérance ±' + TOL + ' %.', '');
+  md.push('# Fiches de vérification des 25 disciplines', '', 'Sortie de `tools/harness/fiches.js` (refonte R14). Chaque fiche compare ce que fait le jeu en course rapide (8 s après le départ, pilote automatique) à la référence écrite dans le banc, tirée des règlements publics. Performances : mode Réaliste, réservoir à moitié plein, tolérance ±' + TOL + ' %.', '');
   for (const { d, runs, perf } of all) {
     const R = REF[d], r = runs[0], rows = [];
     if (!R) { md.push('## ' + d, '', 'Pas de référence dans le banc.', ''); todo++; continue; }

@@ -75,7 +75,7 @@ const Save = (() => {
       /* R5 : objectif d'écurie, duel avec le coéquipier, filière, poles de la saison */
       goal: d.goal && typeof d.goal === 'object' && ['top', 'beat', 'win', 'pods'].includes(d.goal.id) ? { id: d.goal.id, n: int(d.goal.n, 1, 30, 1) } : null,
       h2h: d.h2h && typeof d.h2h === 'object' ? { s: int(d.h2h.s, 1, 999, 1), q: [0, 1].map((i) => int(Array.isArray(d.h2h.q) ? d.h2h.q[i] : 0, 0, 99, 0)), r: [0, 1].map((i) => int(Array.isArray(d.h2h.r) ? d.h2h.r[i] : 0, 0, 99, 0)) } : null,
-      ladder: ['mono', 'ovale', 'endu', 'terre', 'libre'].includes(d.ladder) ? d.ladder : '', poles: d.poles && typeof d.poles === 'object' ? { s: int(d.poles.s, 1, 999, 1), n: int(d.poles.n, 0, 99, 0) } : null };
+      ladder: ['mono', 'elec', 'ovale', 'endu', 'terre', 'libre'].includes(d.ladder) ? d.ladder : '', poles: d.poles && typeof d.poles === 'object' ? { s: int(d.poles.s, 1, 999, 1), n: int(d.poles.n, 0, 99, 0) } : null };
   }
   function sanGarage4(g) {
     const o = { own: [], equip: {}, codes: [], credits: 0 }; if (!g || typeof g !== 'object') return o;

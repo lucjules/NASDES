@@ -256,7 +256,7 @@ const Strat = {
       const prev = c.compsUsed ? new Set(c.compsUsed) : null, before = c.comp, two = this.twoTyres(c), D = this.curDisc;
       rp.call(this, c); c.svcStops = (c.svcStops || 0) + 1; c._tw = null;
       /* gomme choisie pour le relais qui commence (au lieu du hasard) ; 2 pneus : on garde la même ; règle des deux gommes respectée */
-      const need2 = D && D.twoComp && prev && prev.size === 1, k = two ? before : Strat.pickNext(this, c, before, need2 ? prev : null);
+      const need2 = Tyres.two(this) && prev && prev.size === 1, k = two ? before : Strat.pickNext(this, c, before, need2 ? prev : null);
       if (k != null && k !== c.comp && !(need2 && prev.has(k)) && !(c.comp === 3 || Weather.lineWet() > 0.3)) {
         if (c.compsUsed && prev && !prev.has(c.comp)) c.compsUsed.delete(c.comp);
         c.comp = k; if (!two) c.tt = COMP[k].topt - 22; if (c.compsUsed) c.compsUsed.add(k);
@@ -265,7 +265,7 @@ const Strat = {
       return;
     }
     if (c.ai && this.mgrRace && this.mgrRace() && this.plan && this.plan.comp !== 3 && Weather.lineWet() <= 0.3) {          // course du manager (l'IA conduit ta voiture) : l'équipe choisit la gomme comme pour les autres, règle des deux gommes comprise
-      const D = this.curDisc, prev = c.compsUsed, need2 = D && D.twoComp && prev && prev.size === 1, f0 = c.fuel;          // (sinon, en Grand Prix, la voiture rentrait tous les 3 tours avec la même gomme)
+      const prev = c.compsUsed, need2 = Tyres.two(this) && prev && prev.size === 1, f0 = c.fuel;          // (sinon, en Grand Prix, la voiture rentrait tous les 3 tours avec la même gomme)
       c.fuel = Math.min(FUEL.tank, c.fuel + (c.pit && c.pit.fuelAdd || 0)); const k = Strat.pickNext(this, c, c.comp, need2 ? prev : null); c.fuel = f0;
       if (k != null) { this.plan.comp = k; this.plan.tyres = 4; }
     }

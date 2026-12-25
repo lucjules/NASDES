@@ -766,6 +766,15 @@ Object.assign(I18N.en, {
   "Un long break cabossé.": "A long battered estate.",
   "Un pick-up sur des roues géantes.": "A pickup on giant wheels.",
   "Un fourgon sur des roues géantes.": "A van on giant wheels.",
+  /* Formule Espoirs (15zwc-espoirs.js) */
+  "Formule Espoirs": "Prospects Formula",
+  "La dernière marche avant le Grand Prix : la même voiture pour tous, 620 chevaux, un aileron mobile et deux gommes à gérer.": "The last step before Grand Prix: the same car for everyone, 620 hp, a movable rear wing and two tyre compounds to manage.",
+  "L'antichambre du Grand Prix : voitures identiques, un sprint à grille inversée puis une grande course avec arrêt obligatoire.": "The waiting room for Grand Prix: identical cars, a reversed-grid sprint, then a feature race with a mandatory stop.",
+  "Monter sur un podium en Formule régionale": "Finish on the podium in Regional formula",
+  "Monter sur un podium en Formule régionale ou en Monoplaces": "Finish on the podium in Regional formula or Single-seaters",
+  "Titre national en Formule Espoirs ou en Monoplaces": "National title in Prospects Formula or Single-seaters",
+  "Finale des Espoirs": "Prospects final",
+  "Les patrons des écuries de Grand Prix sont au bord de la piste · points ×1,5": "The Grand Prix team bosses are trackside · points ×1.5",
   /* voitures de tourisme et poids lourds (15zwb-route.js) */
   "Voitures de tourisme": "Touring cars",
   "Poids lourds": "Big rigs",

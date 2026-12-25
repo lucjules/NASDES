@@ -79,7 +79,7 @@ const Skid = (() => {
 /* ---------- flammes d'échappement au lever de pied ---------- */
 const Backfire = (() => {
   const NONE = new Set(['kart', 'mower', 'fe', 'heavy']);          // poids lourds : un diesel ne crache pas de flammes, il fume (06-fx.js)
-  const REAR = new Set(['f1', 'fr', 'indy', 'hyper', 'proto', 'gp']);          // échappement central et haut (monoplaces, prototypes)
+  const REAR = new Set(['f1', 'fr', 'fs', 'indy', 'hyper', 'proto', 'gp']);          // échappement central et haut (monoplaces, prototypes)
   function update(G, dt) {
     const cp = G.camera.position, rnd = Math.random;
     for (const c of G.cars) {

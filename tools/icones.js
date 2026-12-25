@@ -13,7 +13,7 @@ const TABLER = ['settings', 'steering-wheel', 'users-group', 'car-garage', 'stop
   'file-certificate', 'tool', 'info-circle', 'flask', 'building-factory-2', 'engine', 'wind', 'shield-check', 'cloud-check', 'cloud-off', 'map-2', 'medal', 'news', 'microphone', 'device-mobile', 'door'];
 const GAME = { kart: 'steering-wheel', late: 'car-wheel', stock: 'race-car', mod: 'spark-plug', truck: 'truck', retro: 'oil-can', sprint: 'speedometer', gt: 'gear-stick',
   endu: 'stopwatch', indy: 'checkered-flag', gp: 'f1-car', hyper: 'power-lightning', legends: 'laurels', midget: 'tire-tracks', smod: 'circle-sparks', rx: 'mountain-road',
-  drift: 'skid-mark', fe: 'car-battery', derby: 'bulldozer', mower: 'farm-tractor', monster: 'jeep', freg: 'tyre', tour: 'city-car', heavy: 'mine-truck', dirt: 'dust-cloud', proto: 'stopwatch' };
+  drift: 'skid-mark', fe: 'car-battery', derby: 'bulldozer', mower: 'farm-tractor', monster: 'jeep', freg: 'tyre', fesp: 'round-star', tour: 'city-car', heavy: 'mine-truck', dirt: 'dust-cloud', proto: 'stopwatch' };
 const EXTRA = ['laurels', 'full-motorcycle-helmet'];
 const tv = JSON.parse(fs.readFileSync(path.join(NM, '@tabler/icons/package.json'), 'utf8')).version;
 const gj = JSON.parse(fs.readFileSync(path.join(NM, '@iconify-json/game-icons/icons.json'), 'utf8'));
