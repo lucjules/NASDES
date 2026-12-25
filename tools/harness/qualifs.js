@@ -10,7 +10,9 @@
    D. PASSER : sans temps en Q1, qualifications passées (place au milieu de la grille) ; avec un temps, la partie se termine.
    E. En anglais : textes du bandeau traduits, aucune clé de qualification sans traduction.
    F. Départ lancé : sur chaque circuit (4 séries), 2,5 s sans aucune commande après l'apparition : la voiture reste en piste, intacte.
-   Usage : node tools/harness/qualifs.js [--skip=A,B,C,D,E,F] [--cats=gp,stock] [--shots=dossier] */
+   G. Grand Prix, garage et époques : une sortie use son train, le stock suit jusqu'au départ et à l'arrêt aux stands ; touche STANDS =
+      rentrer ; format, sprint et points de chaque époque.
+   Usage : node tools/harness/qualifs.js [--skip=A,B,C,D,E,F,G] [--cats=gp,stock] [--shots=dossier] */
 const fs = require('fs');
 const path = require('path');
 const L = require('./lib.js');
@@ -37,6 +39,7 @@ const PAGE = () => {
     step(sec, stop) {
       const G = NASDES.Game, S = this.st; let lastPh = S.lastPh === undefined ? null : S.lastPh;          // gardé d'un appel à l'autre : un appel qui finit pendant l'écran entre deux parties ne le compte pas deux fois
       for (let i = 0; i < sec * 60; i++) {
+        const g = G.qualy; if (g && g.phase === 'garage' && !g.go && !S.stay) { if (!g.fix && (!g.best.has(G.player) || g.clock > 0.55 * g.D)) Qualy.out(G); else g.ff = true; }          // garage : une sortie au début, une seconde vers la fin
         try { G.update(1 / 60); } catch (e) { S.err = String(e.stack).split('\n').slice(0, 4).join(' | '); return 'err'; }
         const Q = G.qualy; if (!Q || !Q.segs) { if (G.qresOpen) return 'res'; continue; }
         const nm = Q.segs[Q.seg].name; if (S.segs[S.segs.length - 1] !== nm) S.segs.push(nm);
@@ -161,23 +164,24 @@ async function partD(br) {
   await page.evaluate(PAGE);
   const a = await page.evaluate(() => {
     const G = NASDES.Game, W = window.__q; W.begin('gp'); W.auto(); W.reset(); W.step(3);
-    Qualy.finish(G, true);          // bouton PASSER (15-game.js)
+    Qualy.finish(G, true); const back = G.qualy.phase; Qualy.finish(G, true);          // en piste : RENTRER, puis PASSER au garage
     const me = G.qualyRes.find((r) => r.id === 0), qs = Save.quick && Save.quick.last ? Save.quick.last.start | 0 : -1, n = G.qualyRes.length;
     const want = qs > 0 ? Math.min(n, qs) : qs === 0 ? n : Math.round(CFG.race.playerSlot * n / 22) + 1;          // place de départ choisie dans le menu (0 : dernier), sinon au milieu
-    return { open: !!G.qresOpen, pos: me.pos, want, t: me.t, n, head: document.querySelector('#qrList .qrow.head').textContent };
+    return { back, open: !!G.qresOpen, pos: me.pos, want, t: me.t, n, head: document.querySelector('#qrList .qrow.head').textContent };
   });
   say('  sans temps : écran ' + (a.open ? 'ouvert' : 'FERMÉ') + ' · P' + a.pos + '/' + a.n + ' (attendu P' + a.want + ') · « ' + a.head + ' »');
+  if (a.back !== 'garage') fail('RENTRER : phase ' + a.back);
   if (!a.open || a.t != null && isFinite(a.t) || a.pos !== a.want) fail('PASSER sans temps : ' + JSON.stringify(a));
   const b = await page.evaluate(() => {
     const G = NASDES.Game, W = window.__q; W.begin('gp'); W.auto(); W.reset();
     W.step(200, (Q) => Q.best.has(G.player)); const seg = G.qualy.seg;
-    Qualy.finish(G, true); const Q = G.qualy;
+    Qualy.finish(G, true); if (G.qualy.phase === 'garage') Qualy.finish(G, true); const Q = G.qualy;
     return { seg, ph: Q && Q.phase, seg2: Q && Q.seg };
   });
   say('  avec un temps en Q1 : la partie se termine (phase ' + b.ph + ')');
   if (b.ph !== 'break' && b.ph !== 'over') fail('PASSER avec un temps : phase ' + b.ph);
   const c = await page.evaluate(() => { const G = NASDES.Game; Qualy.finish(G, true); return { ph: G.qualy && G.qualy.phase, seg: G.qualy && G.qualy.seg }; });          // pendant l'écran : la suite
-  if (c.ph !== 'out' || c.seg !== 1) fail('PASSER pendant l\'écran : ' + JSON.stringify(c));
+  if (c.ph !== 'garage' || c.seg !== 1) fail('PASSER pendant l\'écran : ' + JSON.stringify(c));
   if (errs.length) fail('erreurs : ' + errs.slice(0, 3).join(' / '));
   await ctx.close();
 }
@@ -227,6 +231,35 @@ async function partF(br) {
   await ctx.close();
 }
 
+async function partG(br) {
+  say('G. Garage, trains de pneus, époques');
+  const { page, errs, ctx } = await L.open(br, 'fixedres=1&seed=3&menu=0', { storage: SAVE(), timeout: 90000 });
+  await page.evaluate(PAGE);
+  const r = await page.evaluate(() => {
+    const G = NASDES.Game, W = window.__q, o = {}, p = G.player; W.begin('gp'); W.auto(); W.reset();
+    o.start = G.qualy.phase; o.n = G.tyreSets.length; o.gone = p.gone;
+    Qualy.out(G); o.out = G.qualy.phase; o.on = G.tyreSets.filter((s) => s.on).length; o.comp = p.comp;
+    W.step(200, (Q) => Q.best.has(p)); G.togglePit(); o.back = G.qualy.phase; o.used = G.tyreSets.filter((s) => s.w > 0.005).length; o.ai = [...G.qualy.runs.values()].filter((x) => x.next || x.n > 0).length;
+    for (let k = 0; k < 12 && !G.qresOpen; k++) W.step(60);
+    o.res = !!G.qresOpen; o.gone2 = p.gone; o.usedEnd = G.tyreSets.filter((s) => s.w > 0.005).length;
+    const b = document.querySelector('#qrList [data-st="0"]'); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); o.st = [p.comp, p.tire, Trains.of(G, 0)[0].w];
+    /* arrêt : le train démonté garde son usure, le suivant vient du stock */
+    p.tire = 0.6; G.plan.tyres = 4; G.plan.comp = 1; G.repair(p); o.pit = [p.comp, p.tire, G.tyreSets.filter((s) => s.k === 0 && s.w >= 0.6).length];
+    o.era = Epoques.list('gp').map((e) => { Epoques.set('gp', e.id); return [e.id, Weekend.program('gp', 0, 20)[0].f, Weekend.isSprint('gp', 2, 20) ? 1 : 0, Weekend.points('gp', 'race', 1), Weekend.points('gp', 'race', 7)].join(':'); });
+    Epoques.set('gp', 'gp22'); return o;
+  });
+  say('  ' + JSON.stringify(r));
+  if (r.start !== 'garage' || !r.gone || r.n !== 12 || r.out !== 'out' || r.on !== 1 || r.comp !== 0) fail('garage : départ ' + JSON.stringify(r));
+  if (r.back !== 'garage' || r.used !== 1) fail('garage : touche STANDS ou usure du train');
+  if (!r.res || r.gone2 || r.usedEnd < 2) fail('garage : fin de séance');
+  if (r.st[0] !== 0 || Math.abs(r.st[1] - r.st[2]) > 1e-9) fail('garage : gomme du départ');
+  if (r.pit[0] !== 1 || r.pit[1] !== 0 || r.pit[2] < 1) fail('garage : arrêt aux stands ' + r.pit);
+  const want = 'gp60:time:0:9:0,gp70:time:0:9:0,gp80:time:0:9:0,gp00:one:0:10:2,gp10:ko:0:25:6,gp18:ko:0:25:6,gp22:ko:1:25:6,gp26:ko:1:25:6';
+  if (r.era.join() !== want) fail('époques : ' + r.era.join());
+  if (errs.length) fail('erreurs : ' + errs.slice(0, 3).join(' / '));
+  await ctx.close();
+}
+
 (async () => {
   const br = await L.browser();
   try {
@@ -236,6 +269,7 @@ async function partF(br) {
     if (!SKIP.includes('D')) await partD(br);
     if (!SKIP.includes('E')) await partE(br);
     if (!SKIP.includes('F')) await partF(br);
+    if (!SKIP.includes('G')) await partG(br);
   } catch (e) { fail('exception : ' + (e && e.stack || e)); }
   await br.close(); L.close();
   say(fails ? fails + ' échec(s)' : 'Tout est bon.');
