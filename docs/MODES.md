@@ -1,10 +1,29 @@
 # Les modes de Course rapide
 
-Code : `js/15zzzh-modes4.js` (Élimination, Duels), `js/15w-modes3.js` (championnat, semaine), `js/15i-quick.js` (l'écran). Banc : `node tools/harness/modes.js --out=/tmp/modes`.
+Code : `js/15zzzi-kartfun.js` (Kart fun), `js/15zzzh-modes4.js` (Élimination, Duels), `js/15w-modes3.js` (championnat, semaine), `js/15i-quick.js` (l'écran). Banc : `node tools/harness/modes.js --out=/tmp/modes`.
 
 ## Le menu
 
-Six onglets : Course, Élimination, Duels, Contre-la-montre, Championnat, Défis. « Défi du jour » et « Défis de la semaine » sont réunis dans Défis (Aujourd'hui, Cette semaine) : deux modes de plus, un seul onglet de plus.
+Six onglets : Course, Kart fun, Survie et duels, Contre-la-montre, Championnat, Défis. Élimination et Duels partagent un onglet ; « Défi du jour » et « Défis de la semaine » aussi. Un nouveau mode ne doit pas allonger la rangée.
+
+## Kart fun
+
+Inspiré des jeux de kart de Roblox. Le karting de carrière n'en change pas.
+
+- **Course** : 12 karts, environ 3 minutes, départ 8e, sur les kartodromes. Ni dégâts, ni usure, ni arrêt.
+- **Dérapage** : freine en tournant (clavier, manette ou écran tactile : aucune touche en plus). La jauge passe au bleu, à l'orange puis au violet ; relâche le frein et le turbo part (0,7, 1,15 ou 1,7 s). Un mur ou l'herbe fait tout perdre.
+- **Tapis de turbo** : jusqu'à 5 par tour, plus un dans chaque raccourci.
+- **Raccourcis** : jusqu'à 3 par tour. La ligne de pneus s'écarte à l'intérieur du virage, le sol est en terre, un panneau jaune l'annonce. Gain mesuré : 0,1 à 0,35 s chacun.
+- **Adversaires** : ils dérapent aussi ; les plus forts ont plus souvent le turbo. Sans déraper, on perd environ 3 s par tour sur un joueur qui dérape bien.
+- **Étoiles** : 3 pour la victoire, 2 sur le podium, 1 sinon, 0 en cas d'abandon. Elles débloquent 5 karts et 5 tenues (paliers dans `FUN`). Aucun kart ne va plus vite.
+
+Pièges :
+
+- `KartFun.layout()` calcule raccourcis et tapis depuis `segs` ; `Barriers.build` lit `KartFun.widen`, `stepCar` lit `KartFun.lane`. Le circuit est reconstruit en entrant dans le mode et en en sortant (`pitKey`).
+- Un objet du décor posé sur la ligne de pneus doit tester `KartFun.widen`, sinon il reste au milieu du raccourci.
+- Un maillage du décor à couleurs simples doit porter `userData.plain`, sinon le rendu y colle les matières du sol et l'ombrage échoue.
+- L'angle du dérapage (`fyw`) est pour l'image : la physique garde le cap réel du kart.
+- `Save.meta.fun` n'est écrit qu'après une première course ou un choix.
 
 ## Élimination
 

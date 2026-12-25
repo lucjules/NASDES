@@ -226,7 +226,7 @@ function fitDecals(dg, body, wheels, G) {
 /* reconstruit la carrosserie d'une voiture (changement de discipline ou de peinture) */
 function rebuildCar(car, kind, lv) {
   car.mdl = lv && lv.mdl != null ? Modeles.fit(kind, lv.mdl) : Modeles.forCar(kind, car, Game);          // modèle de la catégorie (05s-modeles.js)
-  CarFinish.begin(kind, car.comp); let g; try { g = buildBody(kind, car.color, car.accent, car.mdl ? Object.assign({}, lv, { mdl: car.mdl }) : lv); } finally { CarFinish.end(); }          // R12 : matières des sommets, bande des pneus
+  CarFinish.begin(kind, car.comp); let g; try { g = buildBody(kind, car.color, car.accent, car.mdl || car.fk ? Object.assign({}, lv, car.mdl ? { mdl: car.mdl } : { fk: car.fk }) : lv); } finally { CarFinish.end(); }          // R12 : matières des sommets, bande des pneus
   CarFinish.prep(g); car._bandComp = car.comp; car.bodyMesh.geometry.dispose(); car.geo = g; car.bodyMesh.geometry = g;
   car.restPos = g.attributes.position.array.slice(); car.baseCol = g.attributes.color.array.slice(); car.dentAmt = new Float32Array(g.attributes.position.count);
   car.decals.geometry.dispose(); car.decals.geometry = buildBodyDecals(kind, car.num, car.mdl); fitDecals(car.decals.geometry, g, typeof WHEEL_LOG !== 'undefined' ? WHEEL_LOG : null); car.kind = kind || 'stock'; setVehDim(car, car.kind); { const bg = brakeGeoFor(car.kind, car.mdl); car.noBrakeLt = !bg; if (bg) car.brakeMesh.geometry = bg; } car.lost = 0; car.lod = CarLOD.lv;

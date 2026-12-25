@@ -290,7 +290,7 @@ const Game = {
       if (c.absent) continue; if (c === this.player) { if ((c.kind || 'stock') !== D.body) { c.kind = D.body; c._paintSig = null; } this.applyPaint(); continue; }
       const L = LIVERIES[(c.id - 1) % LIVERIES.length], lv = Meta.livery(c.tm), col = lv ? lv[0] : L[0], acc = lv ? lv[1] : L[1]; let recol = col !== c.color || acc !== c.accent;          // audit 8 (lot A3) : les deux voitures d'une écurie ont la même livrée (numéro et casque différents)
       const lk = lv ? c.tm % 8 : null; if (lk !== (c.logoK == null ? null : c.logoK)) recol = true;
-      c.color = col; c.accent = acc; c.logoK = lk;
+      c.color = col; c.accent = acc; c.logoK = lk; { const fk = KartFun.look(c); if (fk !== (c.fk || '')) { c.fk = fk; recol = true; } }          // Kart fun : chacun son kart et sa tenue
       if (recol || (c.kind || 'stock') !== D.body || c.mdl !== Modeles.forCar(D.body, c, this) || c.lod !== CarLOD.lv) rebuildCar(c, D.body);
       c.mass = CFG.car.mass; applyDiscipline(c, D); Concept.apply(c, cptOf(c), D.id); if (typeof Inter !== 'undefined') Inter.apply(c, genSp);
     }      // silhouette et caractéristiques de la discipline (masse remise à la base avant : sinon elle baissait d'une course à l'autre)
@@ -343,13 +343,13 @@ const Game = {
     if (this.player && this.root) { this.player._paintSig = null; this.applyPaint(); }
   },
   setTrack(id) {
-    const W = PitLayout.want, pk = W.disc + '|' + id + '|' + W.n;
+    const W = PitLayout.want, fun = KartFun.active(), pk = W.disc + '|' + id + '|' + W.n + (fun ? '|fun' : '');
     if (!TRACKS[id] || (this.trackId === id && this.worldLevel === this.sceneryLevel() && this.pitKey === pk)) return false;        // le décor est reconstruit si le circuit, le niveau de détail ou les stands (catégorie, plateau) changent
     if (this.trackId !== id) { Track.configure(TRACKS[id]); AI.sync(); this.trackId = id; } else PitLayout.apply(W.disc, W.n);
-    this.pitKey = pk;
+    this.pitKey = pk; KartFun.on = fun;
     this.scene.remove(this.envGroup);
     this.envGroup.traverse((o) => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) { if (m.map) m.map.dispose(); m.dispose(); } });
-    this.envGroup = new THREE.Group(); this.scene.add(this.envGroup); buildWorld(this.envGroup); Night.apply(Night.on); Look.reapply(this);
+    this.envGroup = new THREE.Group(); this.scene.add(this.envGroup); buildWorld(this.envGroup); KartFun.decor(this.envGroup); Night.apply(Night.on); Look.reapply(this);
     MiniMap.init(); ChaseCam.snap();
     return true;
   },
@@ -444,6 +444,7 @@ const Game = {
     this.updateDraft(dt);
     if (R.state !== 'menu') { Weather.update(dt, R.state === 'green' ? this.time - (R.wxT0 != null ? R.wxT0 : R.greenTime) : 0); for (const c of this.cars) if (!c.gone) this.fuelStep(c, dt); }
     for (const c of this.cars) { c.scrapeSpd = 0; c.scrapeSoft = false; c.hitCool = Math.max(0, c.hitCool - dt); if (!c.gone && c.ctrl) c.ctrl(c, dt); }
+    if (KartFun.active()) KartFun.step(this, dt);
     Impacts.length = 0;
     const n = Math.max(1, Math.ceil(dt * PH.hz)), h = dt / n;
     for (let i = 0; i < n; i++) { for (const c of this.cars) if (!c.gone) stepCar(c, h); collideCars(this.cars); }
@@ -1491,7 +1492,7 @@ const Game = {
       set('lapLast', fmtTime(p.lastLap)); set('lapBest', fmtTime(p.bestLap)); Classement.chips(this);
       { const lb = $('lapBest'), ob = !!(R.fl && R.fl.c === p); if (lb._ob !== ob) { lb._ob = ob; lb.classList.toggle('ob', ob); } }          // audit 8 (lot D) : ton meilleur tour en violet quand c'est le meilleur de la course
       set('surf', p.surface === 3 ? T('BAC À GRAVIER') : p.surface === 2 ? T('HORS PISTE') : p.surface === 1 ? T('ACCOTEMENT') : '');
-      set('mode', R.flag === 'yellow' ? T('DRAPEAU JAUNE') : this.mode === 'career' ? T('S{s} · MANCHE {a}/{b}', { s: this.career.season, a: Math.min(this.rnd + 1, Career.races(this.career)), b: Career.races(this.career) }) : T(!this.qm ? 'COURSE' : this.qm.id === 'elim' ? 'ÉLIMINATION' : DUEL.rounds[this.qm.r]).toUpperCase());
+      set('mode', R.flag === 'yellow' ? T('DRAPEAU JAUNE') : this.mode === 'career' ? T('S{s} · MANCHE {a}/{b}', { s: this.career.season, a: Math.min(this.rnd + 1, Career.races(this.career)), b: Career.races(this.career) }) : T(!this.qm ? 'COURSE' : this.qm.id === 'fun' ? 'KART FUN' : this.qm.id === 'elim' ? 'ÉLIMINATION' : DUEL.rounds[this.qm.r]).toUpperCase());
       $('assistTag').classList.toggle('on', Assist.active > 0.3 && R.state === 'green');
       { let w = '', hard = false; const v = Math.hypot(p.vx, p.vz);
         if (this.profile.opt.hint && R.state === 'green' && !p.out && !p.pit && !p.finished && p.surface === 0 && v > 25) { const over = v - Assist.limit(p, 1.0); if (over > 1.5) { w = T(over > 7 ? 'FREINE !' : 'LÂCHE'); hard = over > 7; } }

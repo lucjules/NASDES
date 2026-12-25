@@ -155,7 +155,7 @@ const TABLE = [
   [/catcareer|career|weekend|save/, ['calendrier']],
   [/journal|temps-forts|career|save/, ['journal']],
   [/defi|quick|modes3|15g-ui|comptes/, ['defi']],
-  [/modes|quick|15c-rules|flashback|15-game/, ['modes']],
+  [/modes|kartfun|quick|15c-rules|flashback|15-game/, ['modes']],
   [/trophees/, ['trophees']],
   [/modeles|bodies|05-car|content|cats2|garage|quick|save|salon/, ['modeles']],
   [/ecurie|patron/, ['patron', 'patron-ui', 'ecuries', 'ecurie']],

@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 'use strict';
-/* Banc des modes Élimination et Duels (docs/MODES.md). Usage : node tools/harness/modes.js [--only=menu|elim|duels] [--out=dossier]
+/* Banc des modes Kart fun, Élimination et Duels (docs/MODES.md). Usage : node tools/harness/modes.js [--only=menu|fun|elim|duels] [--out=dossier]
    A. menu : six onglets, les deux défis réunis, derby et drift absents, tout tient à l'écran (ordinateur, téléphone), anglais traduit ;
    B. élimination : la dernière sort à l'heure dite, une par une ; joueur éliminé, joueur vainqueur, voiture détruite, flashback ;
    C. duels : tournoi gagné, perdu, repris après rechargement, adversaire hors course, sauvegarde abîmée refusée ;
+   E. Kart fun : dérapage, turbo, tapis, raccourcis, étoiles et déblocages, circuit remis en état après ;
    D. les réglages de Course rapide reviennent intacts. Sortie 1 si un contrôle échoue. */
 const L = require('./lib.js'), fs = require('fs'), path = require('path');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
@@ -20,19 +21,51 @@ async function menu(br) {
   for (const [nm, o, lang] of [['ordinateur', {}, 0], ['telephone', { viewport: { width: 390, height: 844 }, touch: true, mobile: true }, 0], ['paysage', { viewport: { width: 844, height: 390 }, touch: true, mobile: true }, 0], ['anglais', { locale: 'en-GB' }, 1]]) {
     const a = await L.open(br, Q, Object.assign({ storage: SAVE(lang) }, o)), p = a.page;
     await p.evaluate(() => NASDES.Game.goHome());
-    for (const t of ['elim', 'duel', 'week']) {
+    for (const t of ['fun', 'elim', 'duel', 'week']) {
       const r = await p.evaluate((t) => {
         const G = NASDES.Game; G.showQuick(t); const b = document.querySelector('#quick .qgo').getBoundingClientRect(), n = document.querySelectorAll('#qkTabs .qtab').length, on = document.querySelectorAll('#qkTabs .qtab.on').length;
         const wide = [...document.querySelectorAll('#quick .qside *')].filter((e) => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1).length;
         return { n, on, wide, go: b.height > 20 && b.right <= innerWidth + 1 && (t === 'week' || b.bottom <= innerHeight + 1), rule: t === 'week' || document.querySelector('.qmrule').getBoundingClientRect().height > 10, cats: [...document.querySelectorAll('[data-q^="cat:"]')].map((e) => e.dataset.q), txt: document.getElementById('quick').innerText };
       }, t);
       ok(r.n === 6 && r.on === 1 && r.go && r.rule && !r.wide, nm + ', ' + t + ' : six onglets, un choisi, règle et départ visibles');
-      if (t !== 'week') ok(r.cats.length > 15 && !r.cats.includes('cat:derby') && !r.cats.includes('cat:drift'), nm + ', ' + t + ' : sans derby ni drift');
-      if (lang) ok(!/dernier|pilotes|Gagne|Voitures|semaine\b/.test(r.txt), 'anglais, ' + t + ' : traduit');
+      if (t === 'fun') ok(await p.evaluate(() => { const b = [...document.querySelectorAll('#quick .funp .qsb')], q = document.querySelector('#quick .qside').getBoundingClientRect(); return b.length === 4 && b.every((e) => { const r = e.getBoundingClientRect(); return r.width > 20 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }) && q.width > 0; }), nm + ', fun : choix du kart et de la tenue visibles');
+      else if (t !== 'week') ok(r.cats.length > 15 && !r.cats.includes('cat:derby') && !r.cats.includes('cat:drift'), nm + ', ' + t + ' : sans derby ni drift');
+      if (lang) ok(!/Freine|étoiles|Requin|dernier|pilotes|Gagne|Voitures|semaine\b/.test(r.txt), 'anglais, ' + t + ' : traduit');
       await shot(p, 'menu-' + nm + '-' + t);
     }
     ok(!a.errs.length, nm + ' : aucune erreur de page' + (a.errs[0] ? ' : ' + a.errs[0] : '')); await a.ctx.close();
   }
+}
+
+async function fun(br) {
+  const a = await L.open(br, Q, { storage: SAVE(0), init: L.CLOCK }), p = a.page;
+  await p.evaluate(() => { const q = Save.quick.last; q.cat = 'gp'; q.field = 16; NASDES.Game.showQuick('race'); }); const before = await p.evaluate(() => JSON.stringify(Save.quick.last));
+  await p.evaluate(() => { const G = NASDES.Game; G.showQuick('fun'); G.quickAct('karts:1'); }); ok(await p.evaluate(() => NASDES.Game.funSee === '1,0' && KartFun.own() === '0,0' && document.querySelectorAll('#quick .funp.lock').length === 1), 'kart pas encore gagné : on le regarde, on ne le prend pas');
+  await go(p, 'fun', { track: 'kart3' });
+  /* tracé : raccourcis et tapis sur les sept kartodromes, hors des murs */
+  let r = await p.evaluate(() => { const L = KartFun.layout(), c = L.cuts[0], G = NASDES.Game; return { n: L.cuts.length, pads: L.pads.length, open: Math.abs(c.side > 0 ? Barriers.inner(c.s) : Barriers.outer(c.s)) - Track.HW, field: G.fieldN, laps: G.race.laps * lapRef(Track.def, G.curDisc) * FUN.pace, fk: G.cars.filter((x) => !x.absent && x !== G.player && x.fk).length }; });
+  ok(r.n >= 2 && r.pads >= 5 && r.open > 3, 'raccourcis ouverts dans la ligne de pneus (' + r.n + '), tapis de turbo (' + r.pads + ')'); ok(r.field === 12 && Math.abs(r.laps - 180) < 30 && r.fk === 11, '12 karts, ' + Math.round(r.laps) + ' s de course, chaque adversaire a son style');
+  await green(p); await sim(p, 3, { auto: 1 });
+  /* dérapage du joueur, seul sur la piste : frein + volant, puis relâché ; un frein tout droit freine */
+  const step = (n, st, br, thr) => p.evaluate(([n, st, br, thr]) => { const G = NASDES.Game, c = G.player; c.ctrl = (x) => { x.ai = null; x.steer = st; x.brk = br; x.thr = thr; Input.state.brake = br; }; const v0 = c.vf; for (let i = 0; i < n; i++) G.simStep(1 / 60); return { d: c.fdir, ch: c.fch, t: c.fbT, v0, v: c.vf, yw: c.fyw, n: G.qm.drifts, w: c.w, hud: (G.funHud(), document.getElementById('funHud').className) }; }, [n, st, br, thr]);
+  await p.evaluate(() => { const G = NASDES.Game, c = G.player; for (const x of G.cars) if (x !== c) { x.gone = true; x.group.visible = false; } c.ai = null; c._autoOn = true; c.place(60, -3); c.vx = Math.sin(c.th) * 24; c.vz = Math.cos(c.th) * 24; c.fbT = 0; });
+  r = await step(12, 0, 1, 1); ok(!r.d && r.v < r.v0 - 2, 'frein tout droit : le kart freine');
+  await p.evaluate(() => { const c = NASDES.Game.player, s = Track.wrap(KartFun.layout().cuts[0].s - 24); c.place(s, -2.5); c.vx = Math.sin(c.th) * 17; c.vz = Math.cos(c.th) * 17; c.w = 0; c.fbT = 0; });
+  r = await step(45, 0.35, 1, 1); ok(r.d === 1 && r.w > 0.2 && r.yw > 0.25 && r.ch > 0.45 && /on/.test(r.hud), 'frein et volant : le kart dérape et la jauge monte'); await p.evaluate(() => { NASDES.Game.render(); NASDES.Game.paused = true; }); await shot(p, 'fun-derapage'); await p.evaluate(() => { NASDES.Game.paused = false; });
+  r = await step(12, 0.3, 1, 1); r = await step(2, 0, 0, 1); ok(!r.d && r.t > 0.5 && r.n === 1 && /go/.test(r.hud), 'frein relâché : turbo'); const line = (t) => p.evaluate((t) => { const c = NASDES.Game.player; c.place(70, 0); c.vx = Math.sin(c.th) * 24; c.vz = Math.cos(c.th) * 24; c.w = 0; c.fbT = t; }, t);
+  await line(0); const v0 = (await step(40, 0, 0, 1)).v; await line(1); r = await step(40, 0, 0, 1); ok(r.v > v0 + 3, 'le turbo accélère (' + v0.toFixed(1) + ' → ' + r.v.toFixed(1) + ' m/s)');
+  /* tapis et raccourci */
+  r = await p.evaluate(() => { const G = NASDES.Game, c = G.player, q = KartFun.layout().pads.find((x) => !x.cut); c.place(Track.wrap(q.s - 3), q.lat); c.vx = Math.sin(c.th) * 15; c.vz = Math.cos(c.th) * 15; c.fbT = 0; const n = G.qm.pads; c.ctrl = (x) => { x.steer = 0; x.thr = 1; x.brk = 0; Input.state.brake = 0; }; for (let i = 0; i < 12; i++) G.simStep(1 / 60);
+    const k = KartFun.layout().cuts[0], o = { pad: G.qm.pads - n, t: c.fbT }; c.place(k.s, k.side * (Track.HW + 2)); c.vx = c.vz = 0; G.simStep(1 / 60); o.surf = c.surface; o.lat = Math.abs(c.pj.lat); return o; });
+  ok(r.pad === 1 && r.t > 0.4, 'tapis : turbo'); ok(r.surf === 0 && r.lat > 4.5, 'raccourci : le sol porte comme la piste');
+  /* arrivée : étoiles, déblocage, sauvegarde, réglages intacts, circuit remis en état */
+  await p.evaluate(() => { const G = NASDES.Game, c = G.player; G.race.laps = Math.max(1, c.lapNo); c.dist += 40 * Track.total; c.ctrl = G.playerCtrl; }); for (let i = 0; i < 60 && (await p.evaluate(() => !NASDES.Game.report)); i++) await sim(p, 2, { auto: 1 });
+  r = await p.evaluate(() => { const G = NASDES.Game, F = G.report && G.report.fun; return { F, rank: G.report && G.report.rank, m: G.root.meta.fun }; }); ok(r.F && r.F.stars === [3, 2, 2][r.rank - 1] || (r.F && r.rank > 3 && r.F.stars === 1), 'arrivée ' + r.rank + 'e : ' + (r.F && r.F.stars) + ' étoile(s)');
+  await sim(p, 6, { auto: 1 }); await shot(p, 'fun-resultats'); ok(await p.evaluate(() => /funres/.test(document.getElementById('resGains').innerHTML)), 'résultats : étoiles affichées');
+  r = await p.evaluate(() => { const G = NASDES.Game; G.resultsBack(); const o = { tab: G.qTab }; G.root.meta.fun.st = 9; G.funSee = ''; G.quickAct('karts:1'); G.quickAct('suits:1'); o.own = KartFun.own(); const s = {}; funSan({ fun: { st: 3, n: 1, k: 5, s: 'x' } }, s); o.san = JSON.stringify(s.fun); G.showQuick('race'); o.q = JSON.stringify(Save.quick.last); return o; });
+  ok(r.tab === 'fun' && r.own === '1,1', 'retour à l\'onglet ; kart et tenue gagnés, choisis'); ok(r.san === '{"st":3,"n":1,"k":0,"s":0}', 'sauvegarde abîmée : remise en ordre'); ok(r.q === before, 'réglages et catégorie de Course rapide intacts');
+  await go(p, 'race', { cat: 'kart', track: 'kart3' }); ok(await p.evaluate(() => { const G = NASDES.Game; return !G.qm && !KartFun.on && !G.player.fun && !G.cars.some((c) => c.fk) && Math.abs(Barriers.inner(400)) < Track.HW + 1.5; }), 'course normale ensuite : ni raccourci, ni turbo, ni déguisement');
+  ok(!a.errs.length, 'Kart fun : aucune erreur de page' + (a.errs[0] ? ' : ' + a.errs[0] : '')); await a.ctx.close();
 }
 
 async function elim(br) {
@@ -95,7 +128,7 @@ async function duels(br) {
 
 (async () => {
   const br = await L.browser();
-  const P = { menu, elim, duels }, only = arg('only', '');
+  const P = { menu, fun, elim, duels }, only = arg('only', '');
   const run = (k) => P[k](br).catch((e) => ok(false, e.stack.split('\n').slice(0, 3).join(' | '))), ks = Object.keys(P).filter((k) => !only || k === only);
   /* machine lente (GitHub) : l'une après l'autre ; à trois pages qui dessinent ensemble, une quatrième ne s'ouvrait plus en 90 s */
   if (L.lente) for (const k of ks) await run(k); else await Promise.all(ks.map(run));

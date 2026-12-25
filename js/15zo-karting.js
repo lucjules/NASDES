@@ -39,12 +39,14 @@ const KartDyn = (() => {
     car.kBias = 5;                                           // freins arrière seulement
     car.kScrub = 1 + 0.6 * (1 - lift);
     o.accel *= REF / mass(car);
+    if (car.fun) KartFun.perf(car, o);          // mode Kart fun (15zzzi-kartfun.js)
   }
   /* pose : un kart n'a pas de suspension, il roule peu ; il pivote autour de la ligne de ses roues extérieures, et la roue
      arrière intérieure se lève dans les virages rapides (jusqu'à 6,5 cm). La roue avant intérieure reste au sol. */
   const RISE = (q, a) => (Math.abs(q.cx) + 0.68) * Math.sin(a);
   function pose(car) {
     const R = car.wRig, off = car.flip || car.roof || car.ovRoll != null || car._sunk || car._jk || car.landT > 0;
+    if (car.fun) car.pivot.rotation.y = car.fyw;          // dérapage du mode Kart fun : le kart se met en travers
     if (off) {
       if (car._kPose) { car.pivot.position.x = 0; car.pivot.position.y = 0; car._kPose = false; if (R) for (let k = 0; k < R.W.length; k++) R.bones[k + 1].position.y = R.W[k].cy; }
       return;

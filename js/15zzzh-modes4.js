@@ -4,7 +4,7 @@
    - Élimination : toutes les 25 secondes (45 s pour la première), la dernière voiture quitte la course ; la dernière en piste gagne.
    - Duels : huit pilotes, un contre un, départ arrêté côte à côte ; quart de finale, demi-finale, finale ; un duel perdu et c'est fini.
      Le tournoi est gardé dans la sauvegarde (meta.duel) : on peut le finir plus tard.
-   Les deux courent comme une course rapide (pas un « mode spécial ») : Game.qm = { id: 'elim' | 'duel', … } dit lequel, et
+   Les deux courent comme une course rapide (pas un « mode spécial ») : Game.qm = { id: 'elim' | 'duel' | 'fun', … } dit lequel, et
    Save.quick.last est remplacé le temps de la course (comme au championnat, 15w-modes3.js) ; Game.m3Restore remet tout en place.
    Appelé par 15-game.js, 15c-rules.js, 15i-quick.js et 15w-modes3.js, sans surcouche.
    ===================================================================== */
@@ -36,8 +36,8 @@ function modes4San(m, o) {
 Object.assign(Game, {
   qm: null,
   /* ---------- menu ---------- */
-  qmTab() { return this.qTab === 'elim' || this.qTab === 'duel'; },
-  qmCat(k) { return catFree(k) && !(this.qmTab() && QM_NOT.has(k.disc)); },
+  qmTab() { return this.qTab === 'elim' || this.qTab === 'duel' || this.qTab === 'fun'; },
+  qmCat(k) { return catFree(k) && (this.qTab !== 'fun' || k.id === 'kart') && !(this.qmTab() && QM_NOT.has(k.disc)); },
   /* la voiture est au centre de l'écran, sauf quand un tournoi est en cours : son tableau prend la place */
   qStage() { return QUICK_STAGE.includes(this.qTab) && !(this.qTab === 'duel' && duelState(this.root.meta).run); },
   elimCars: (q) => Math.min(q.elN || 12, catMaxField(q.cat)),
@@ -51,16 +51,20 @@ Object.assign(Game, {
   /* le panneau de droite des deux modes : une phrase de règle, les réglages courants, le départ */
   qmSide(q) {
     const won = (txt, n) => (n ? '<br>' + T(txt, { n }) : ''), lv = this.qSection(T('Adversaires'), this.qChips('skill', QUICK_LEVELS.map(([v, n]) => [v, T(n)]), this.quickLv(q)));
+    if (this.qTab === 'fun') return this.funSide(q, lv);
+    const two = this.qDuels();
     if (this.qTab === 'elim') {
       const mx = catMaxField(q.cat), L = ELIM.cars.filter((n) => n < mx).concat(mx <= 20 ? [mx] : []), n = this.elimCars(q);
       return this.qSide(q, T('{n} voitures · environ {m} min', { n, m: Math.max(1, Math.round(this.elimSec(n) / 60)) }),
-        '<div class="qnote qmrule">' + T('Toutes les {s} secondes, le dernier est éliminé. Le dernier en piste gagne.', { s: ELIM.every }) + won('Victoires : {n}', (this.root.meta.elim || {}).wins) + '</div>' +
+        two + '<div class="qnote qmrule">' + T('Toutes les {s} secondes, le dernier est éliminé. Le dernier en piste gagne.', { s: ELIM.every }) + won('Victoires : {n}', (this.root.meta.elim || {}).wins) + '</div>' +
         this.qSection(T('Voitures'), this.qChips('elN', L.map((x) => [x, String(x)]), n)) + lv, T('DÉPART'), T('Plus d\'options'));
     }
     const lp = duelLaps(q.track, q.cat);
     return this.qSide(q, T(lp > 1 ? '8 pilotes · duels de {n} tours' : '8 pilotes · duels d\'un tour', { n: lp }),
-      '<div class="qnote qmrule">' + T('Un contre un, côte à côte au départ. Gagne trois duels de suite pour remporter le tournoi.') + won('Tournois gagnés : {n}', duelState(this.root.meta).titles) + '</div>' + lv, T('DÉPART'), T('Plus d\'options'));
+      two + '<div class="qnote qmrule">' + T('Un contre un, côte à côte au départ. Gagne trois duels de suite pour remporter le tournoi.') + won('Tournois gagnés : {n}', duelState(this.root.meta).titles) + '</div>' + lv, T('DÉPART'), T('Plus d\'options'));
   },
+  /* un seul onglet pour les deux : lequel */
+  qDuels() { return this.qChips('tab', [['elim', T('Élimination')], ['duel', T('Duels')]], this.qTab); },
   /* tableau du tournoi : un tour par colonne, les vaincus en gris */
   duelBoard(run) {
     let h = '';
@@ -75,7 +79,7 @@ Object.assign(Game, {
   },
   quickDuelRun() {
     const run = duelState(this.root.meta).run, c = run.cfg, foe = duelFoe(run);
-    return [this.duelBoard(run), '<div class="qprev">' + trackSvg(c.track, 'trk big') + '</div><div class="qpname">' + T(DUEL.rounds[run.r]) + '</div>' +
+    return [this.qDuels() + this.duelBoard(run), '<div class="qprev">' + trackSvg(c.track, 'trk big') + '</div><div class="qpname">' + T(DUEL.rounds[run.r]) + '</div>' +
       '<div class="qpsub">' + escH(T(CAT[c.cat].name) + ' · ' + T(TRACKS[c.track].name)) + '</div><div class="qnote">' + T('Contre {n}', { n: '<b>' + escH(qmName(foe)) + '</b>' }) + '</div>' +
       '<div class="btn qgo" data-q="go" role="button">' + T('DÉPART') + ' <small>(' + T('Entrée') + ')</small></div>' +
       '<div class="chip chquit" data-q="duquit" role="button">' + T(this._chAsk ? 'Confirmer l\'abandon' : 'Abandonner ce tournoi') + '</div>'];
@@ -102,11 +106,11 @@ Object.assign(Game, {
     this.qmRace({ id: 'duel', r: run.r, foe: duelFoe(run) }, cfg);
   },
   /* nombre de tours (Rules.laps) : en élimination, plus qu'on n'en fera ; c'est le chrono qui décide */
-  qmLaps() { const L = lapRef(Track.def, this.curDisc); return this.qm.id === 'elim' ? Math.ceil(this.elimSec(Save.quick.last.field) * 1.3 / L) + 3 : Math.max(1, Math.round(DUEL.sec / L)); },
+  qmLaps() { const L = lapRef(Track.def, this.curDisc); return this.qm.id === 'fun' ? Math.max(2, Math.round(FUN.sec / (L * FUN.pace))) : this.qm.id === 'elim' ? Math.ceil(this.elimSec(Save.quick.last.field) * 1.3 / L) + 3 : Math.max(1, Math.round(DUEL.sec / L)); },
   /* fin de Game.startRace */
   qmStart() {
     const Q = this.qm; for (const c of this.cars) { c.elim = 0; c.elimT = 0; }
-    this.qmHud(); if (!Q) return;
+    this.qmHud(); this.funStart(); if (!Q || Q.id === 'fun') return;
     if (Q.id === 'elim') Object.assign(Q, { next: ELIM.first, n: 0, done: false, beep: 0 });
     else { const f = this.cars[Q.foe]; if (f && f.ai) f.ai.skill = Math.max(f.ai.skill, DUEL.lvl[Q.r]); Q.said = false; }          // l'adversaire est plus fort à chaque tour
   },
@@ -114,7 +118,7 @@ Object.assign(Game, {
   /* ---------- pendant la course (Game.tickSystems) ---------- */
   elimLive() { return this.order.filter((c) => !c.elim && !c.gone && !c.out && !c.absent); },
   qmTick(dt) {
-    const Q = this.qm, R = this.race, p = this.player; if (!Q || R.state === 'menu') return;
+    this.funHud(); const Q = this.qm, R = this.race, p = this.player; if (!Q || Q.id === 'fun' || R.state === 'menu') return;
     if (Q.id === 'duel') {          // adversaire hors course : ce tour est le dernier
       const f = this.cars[Q.foe]; if (R.state === 'green' && !Q.said && f && (f.out || f.gone)) { Q.said = true; R.laps = Math.min(R.laps, Math.max(1, p.lapNo)); this.toast(T('Adversaire hors course : finis ce tour'), 2600); }
       return;
@@ -167,6 +171,7 @@ Object.assign(Game, {
   },
   resQm() {          // appelé par Game.drawResults
     const r = this.report, Q = this.qm; if (!Q || !r) return; const p = this.player, set = (id, v) => { $(id).textContent = v; };
+    if (Q.id === 'fun') { if (r.fun) this.funResults(); return; }
     if (Q.id === 'elim') { if (p.out) return; set('resTitle', T(p.rank === 1 ? 'VICTOIRE !' : 'ÉLIMINÉ')); set('resSub', T('Tu termines {r} sur {n}', { r: ord(p.rank), n: this.order.length })); return; }
     const d = r.duel; if (!d) return;
     set('resTitle', T(d.won ? (d.over ? 'TOURNOI GAGNÉ !' : 'DUEL GAGNÉ !') : 'DUEL PERDU')); set('againTxt', T(d.over ? 'NOUVEAU TOURNOI' : 'DUEL SUIVANT')); set('btnGarage', T('DUELS'));
@@ -175,6 +180,6 @@ Object.assign(Game, {
       '<div class="note"><b>' + escH(d.over ? (d.won ? T('Tu gagnes le tournoi !') : T('Vainqueur du tournoi : {n}', { n: qmName(d.win) })) : T('{t} contre {n}', { t: T(DUEL.rounds[d.r + 1]), n: qmName(foe) })) + '</b></div>';
     const rg = $('resGains'); if (rg._h !== h) { rg._h = h; rg.innerHTML = h; }
   },
-  qmAgain() { if (!this.qm || this.mode !== 'quick') return false; const id = this.qm.id; this.m3Restore(); if (id === 'elim') this.elimGo(); else this.duelGo(); return true; },
+  qmAgain() { if (!this.qm || this.mode !== 'quick') return false; const id = this.qm.id; this.m3Restore(); if (id === 'fun') this.funGo(); else if (id === 'elim') this.elimGo(); else this.duelGo(); return true; },
   qmBack() { if (!this.qm || this.mode !== 'quick') return false; $('results').classList.remove('on'); this.showQuick(this.qm.id); return true; }
 });

@@ -79,7 +79,7 @@ const ChaseCam = {
     if (pitch) cam.rotateX(pitch); if (tilt) cam.rotateZ(tilt);
     // champ de vision : élargi avec la vitesse, corrigé selon le format (portrait téléphone / paysage)
     /* cockpit : champ plus serré (82° à l'arrêt, 96° au plus vite) ; avant : 96 à 116°, effet « fish-eye » et bords du halo tranchés par le plan de coupe proche */
-    const sfxF = Game.profile ? [0, 4, 8][Game.profile.opt.sfx] || 0 : 0, hfov = this.mode === 3 ? 82 + fast * (8 + sfxF * 0.75) : (this.mode >= 2 ? 96 : 84) + fast * (12 + sfxF);
+    const sfxF = Game.profile ? [0, 4, 8][Game.profile.opt.sfx] || 0 : 0, hfov = this.mode === 3 ? 82 + fast * (8 + sfxF * 0.75) : (this.mode >= 2 ? 96 : 84) + fast * (12 + sfxF) + (car.fbT > 0 && !calm ? sfxF : 0);
     const asp = cam.aspect, vfov = clamp(2 * Math.atan(Math.tan(hfov * Math.PI / 360) / asp) * 180 / Math.PI, 52, 105);
     this.fovSm += (vfov - this.fovSm) * (1 - Math.exp(-dt * 5));
     if (Math.abs(cam.fov - this.fovSm) > 0.05) { cam.fov = this.fovSm; cam.updateProjectionMatrix(); }

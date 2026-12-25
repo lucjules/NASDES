@@ -20,7 +20,7 @@ const Kart = (() => {
 
   function build(bodyHex, accentHex, lv) {
     lv = lv || {};
-    const L = Math.min(4, CarLOD.lv), B = new GeoBuilder(), M = new THREE.Matrix4(), I = new THREE.Matrix4(), body = rgb(bodyHex), acc = rgb(accentHex), cust = CUR_LV;
+    const L = Math.min(4, CarLOD.lv), B = new GeoBuilder(), M = new THREE.Matrix4(), I = new THREE.Matrix4(), body = rgb(bodyHex), acc = rgb(accentHex), cust = CUR_LV, [FK, FS] = String(lv.fk || '0,0').split(',').map(Number);          // mode Kart fun : le genre du kart et la tenue (15zzzi-kartfun.js)
     const frame = lv.chassis != null ? rgb(lv.chassis) : STEEL, hub = lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : STEEL;
     const paint0 = bodyColorFn(lv.pat || 'stripe', body, acc, CARB, -1, 0.155), paint = (x, y, z, nx, ny, nz) => paint0(x * 1.9, y, z * 2.2, nx, ny, nz);          // motifs pensés pour une voiture : ramenés à la taille du kart
     /* ---------- petites formes ---------- */
@@ -179,7 +179,49 @@ const Kart = (() => {
       if (L >= 1) for (const a of [0.1, Math.PI - 0.1, -Math.PI / 2]) ad(new THREE.BoxGeometry(rr - 0.01, 0.026, 0.006).translate((rr - 0.01) / 2, 0, 0).rotateZ(a), STEEL);
       ad(new THREE.BoxGeometry(0.085, 0.06, 0.022).translate(0, 0.005, -0.012), BLACK); if (L >= 2) { ad(new THREE.BoxGeometry(0.068, 0.034, 0.003).translate(0, 0.012, -0.0245), SCREEN); for (const x of [-0.024, 0, 0.024]) ad(new THREE.CylinderGeometry(0.005, 0.005, 0.005, 8).rotateX(Math.PI / 2).translate(x, -0.015, -0.0245), x ? RED : GOLD); ad(new THREE.BoxGeometry(0.03, 0.012, 0.029).translate(0, rr * 0.82, 0), acc); } }
 
+    /* ---------- mode Kart fun : ce qui change d'un kart à l'autre (rien en carrière) ---------- */
+    function slab(P, x, t, col) {          // plaque découpée, debout dans l'axe : P = [y, z] du contour, convexe
+      const A = P.map(([y, z]) => [x + t / 2, y, z]), C = P.map(([y, z]) => [x - t / 2, y, z]), n = P.length;
+      for (let i = 1; i + 1 < n; i++) { tri(A[0], A[i], A[i + 1], col, [1, 0, 0], 0); tri(C[0], C[i], C[i + 1], col, [-1, 0, 0], 0); }
+      const cy = P.reduce((a, p) => a + p[0], 0) / n, cz = P.reduce((a, p) => a + p[1], 0) / n;
+      for (let i = 0; i < n; i++) { const k = (i + 1) % n, h = [0, (P[i][0] + P[k][0]) / 2 - cy, (P[i][1] + P[k][1]) / 2 - cz]; tri(A[i], C[i], C[k], col, h, 0); tri(A[i], C[k], A[k], col, h, 0); }
+    }
+    function cone(r, h, x, y, z, col, rx, rz) { geo(new THREE.CylinderGeometry(0, r, h, Math.max(4, Math.min(10, sg))), x, y, z, col, rx, 0, rz); }
+    function extras() {
+      if (FK === 1) {          // requin : aileron, yeux, dents
+        slab([[0.24, -0.8], [0.24, -0.99], [0.66, -1.04], [0.62, -0.95]], 0, 0.03, body);
+        for (const s of [1, -1]) { ball(0.05, s * 0.25, 0.225, 0.8, WHITE); ball(0.026, s * 0.262, 0.238, 0.838, BLACK); for (let i = 0; i < 3; i++) cone(0.02, 0.05, s * (0.03 + i * 0.056), 0.125, 0.915, WHITE, Math.PI, 0); }
+      } else if (FK === 2) {          // fusée : deux réacteurs et leurs ailettes
+        for (const s of [1, -1]) {
+          const x = s * 0.33; cylZ(0.085, 0.5, x, 0.56, -0.78, WHITE); cone(0.085, 0.16, x, 0.56, -0.45, RED, Math.PI / 2, 0); cylZ(0.066, 0.06, x, 0.56, -1.045, GUN); cylZ(0.05, 0.064, x, 0.56, -1.046, GOLD);
+          slab([[0.62, -0.72], [0.62, -0.98], [0.8, -1.02], [0.76, -0.94]], x, 0.02, RED); pipe([[x, 0.5, -0.7], [s * 0.3, 0.3, -0.72]], 0.016, STEEL);
+        }
+      } else if (FK === 3) {          // rétro : gros phares, calandre, pots verticaux
+        for (const s of [1, -1]) { ball(0.075, s * 0.3, 0.27, 0.78, CHROME, 1, 1, 0.8); cylZ(0.06, 0.012, s * 0.3, 0.27, 0.842, [1, 0.95, 0.78]); cylY(0.026, 0.52, s * 0.42, 0.45, -0.84, CHROME); cylY(0.032, 0.03, s * 0.42, 0.72, -0.84, GUN); }
+        rb(0.26, 0.17, 0.05, 0.02, 0, 0.27, 0.82, CHROME); for (let i = -2; i <= 2; i++) box(0.014, 0.13, 0.01, i * 0.045, 0.27, 0.848, BLACK);
+      } else if (FK === 4) {          // taureau : cornes et anneau
+        for (const s of [1, -1]) pipe([[s * 0.13, 0.24, 0.8], [s * 0.3, 0.3, 0.83], [s * 0.39, 0.42, 0.87], [s * 0.36, 0.53, 0.92]], [0.045, 0.04, 0.026, 0.006], (x, y) => (y > 0.46 ? GUN : [0.93, 0.88, 0.76]), 7);
+        { const g = new THREE.TorusGeometry(0.045, 0.01, 6, L >= 2 ? 16 : 8); geo(g, 0, 0.09, 0.945, GOLD); }
+        for (const s of [1, -1]) box(0.09, 0.02, 0.02, s * 0.13, 0.225, 0.86, BLACK, 0, 0, s * 0.35);
+      } else if (FK === 5) {          // dragon : ailes, crête, naseaux
+        for (const s of [1, -1]) {
+          const a = [s * 0.36, 0.42, -0.62], F = [[s * 0.62, 0.86, -0.72], [s * 0.86, 0.72, -0.86], [s * 0.82, 0.56, -0.95], [s * 0.6, 0.42, -0.96]];
+          for (let i = 0; i + 1 < F.length; i++) for (const h of [-1, 1]) tri(a, F[i], F[i + 1], i & 1 ? acc : body, [0, h * 0.2, h], 0); for (const q of F) pipe([a, q], [0.014, 0.006], PLAS);
+          ball(0.022, s * 0.06, 0.2, 0.86, BLACK); cone(0.03, 0.1, s * 0.22, 0.27, 0.74, GOLD, -0.5, 0);
+        }
+        for (let i = 0; i < 4; i++) cone(0.04, 0.12, 0, 0.29 + 0.01 * i, -0.8 - i * 0.055, i & 1 ? acc : GOLD, -0.35, 0);
+      }
+    }
+    function hat(x, y, z) {
+      if (FS === 1) for (let i = 0; i < 7; i++) { const a = -0.75 + i * 0.3, h = 0.07 + 0.03 * Math.sin(i / 6 * Math.PI); box(0.022, h + 0.03, 0.05, x, y + Math.cos(a) * (0.13 + h / 2), z - Math.sin(a) * (0.145 + h / 2), i & 1 ? GOLD : RED, -a); }          // crête
+      else if (FS === 2) for (const s of [1, -1]) { cone(0.045, 0.11, x + s * 0.075, y + 0.155, z, [0.9, 0.42, 0.1], 0, -s * 0.3); cone(0.026, 0.07, x + s * 0.076, y + 0.15, z + 0.024, WHITE, 0, -s * 0.3); }          // oreilles de renard
+      else if (FS === 3) { cylY(0.082, 0.04, x, y + 0.135, z - 0.01, GOLD, 12, 0.092); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; cone(0.024, 0.06, x + Math.sin(a) * 0.078, y + 0.182, z - 0.01 + Math.cos(a) * 0.078, GOLD, 0, 0); if (L >= 2) ball(0.011, x + Math.sin(a) * 0.08, y + 0.218, z - 0.01 + Math.cos(a) * 0.08, RED); } }          // couronne
+      else if (FS === 4) { for (const s of [1, -1]) pipe([[x + s * 0.11, y + 0.05, z - 0.01], [x + s * 0.18, y + 0.07, z - 0.01], [x + s * 0.21, y + 0.16, z], [x + s * 0.17, y + 0.23, z + 0.01]], [0.034, 0.03, 0.018, 0.004], [0.93, 0.88, 0.76], 7); }          // cornes de Viking
+      else if (FS === 5) { cylY(0.009, 0.08, x, y + 0.17, z, STEEL, 6); for (const a of [0.5, 0.5 + Math.PI / 2]) box(0.3, 0.006, 0.034, x, y + 0.212, z, a > 1 ? GOLD : RED, 0, a, 0); ball(0.018, x, y + 0.218, z, WHITE); }          // hélice
+    }
+
     /* ---------- pilote ---------- */
+    extras();
     HEAD_LOG = HEAD.slice(); if (CarLOD.park) helm([0.07, 0.215, -0.2], 0); else pilot();
     function pilot() {
       const X = 0.07, suit = cust ? suitCol(body) : body, dark = suit.map((v) => v * 0.72), trim = Math.abs(lumOf(acc) - lumOf(suit)) > 0.12 ? acc : WHITE, boot = PLAS, gs = cust ? cust.gst | 0 : 0, glove = gs === 2 ? GOLD : cust && cust.glv >= 0 ? rgb(cust.glv) : BLACK, cuff = gs === 1 ? (cust.hc2 >= 0 ? rgb(cust.hc2) : WHITE) : trim;
@@ -217,6 +259,7 @@ const Kart = (() => {
         if (hp === 4) return ly > 0.075 ? (Math.abs(Math.sin(w * 5)) > 0.55 && ly > 0.1 ? GOLD : [0.9, 0.68, 0.12]) : c1; if (hp === 5) return (Math.floor(lx * 24 + 10) + Math.floor(ly * 24 + 10)) & 1 ? c2 : c1; if (hp === 6) return Math.abs(ly - 0.035 * (2 * Math.abs(((lx * 9 + 10) % 2) - 1) - 1)) < 0.022 ? c2 : c1; return c1;
       }, (cx, cy, cz) => [cx - x, cy - y, cz - z], 0);
       { const lo = P[0], c = [x, lo[0][1], z + 0.02]; for (let j = 0; j + 1 < lo.length; j++) tri(c, lo[j], lo[j + 1], BLACK, [0, -1, 0], 0); }
+      if (FS) hat(x, y, z);
       if (L < 2) return;
       for (const s of [1, -1]) cylX(0.017, 0.012, x + s * 0.121, y + 0.014, z + 0.036, GUN, 12);          // pivots de visière
       { const Q = [[0.115, -0.1], [0.123, -0.15], [0.128, -0.192]].map(([h, d]) => [-0.075, -0.04, 0, 0.04, 0.075].map((q) => [x + q, y + h - Math.abs(q) * 0.45 - (d + 0.1) * 0.0, z + d + Math.abs(q) * 0.4])); skin(Q, c2, () => [0, 1, -0.2], 0); skin(Q, BLACK, () => [0, -1, 0.2], 0); }          // aileron
