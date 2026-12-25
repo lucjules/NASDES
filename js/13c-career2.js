@@ -36,7 +36,7 @@ const Career2 = (() => {
   });
   const lvl = (xp) => { let l = 0; for (let i = 1; i < XP_LV.length; i++) if (xp >= XP_LV[i]) l = i; return l; };
   const skillLv = (c, id) => (c && c.xp ? lvl(c.xp[id] || 0) : 0);
-  const nameOf = (c) => (c && c.driver && c.driver.name ? c.driver.name : T('Toi'));
+  const ownName = (c) => (c && c.driver && c.driver.name ? c.driver.name : T('Toi')), nameOf = (c) => (typeof Patron !== 'undefined' && Patron.ace(c)) || ownName(c);          // nameOf : le pilote au volant (un pilote engagé, chez un patron d'écurie) ; ownName : toi
   /* ---------- effets des compétences sur la voiture du joueur ---------- */
   function applySkills(c, P) {
     if (!c || !c.xp) return;
@@ -156,7 +156,7 @@ const Career2 = (() => {
   /* ---------- ta propre écurie (après un titre en division reine) ---------- */
   function canFound(c) { return !Pilote.on(c) && !c.owner &&          /* R5 : plus d'écurie à soi en carrière de pilote */ c.totals.titles >= 1 && c.div === C.divs.length - 1; }
   function found(c, name, mateId) {
-    c.owner = { name: String(name || (nameOf(c) + ' Racing')).replace(/[<>"`]/g, '').slice(0, 28), since: c.season, mate: mateId || 0, pts: 0 };
+    c.owner = { name: String(name || (ownName(c) + ' Racing')).replace(/[<>"`]/g, '').slice(0, 28), since: c.season, mate: mateId || 0, pts: 0 };
     c.ownTr = clamp(c.tr[c.team] - 0.05, 0.3, 0.95); c.contractLeft = 0; c.salary = 0; c.offers = [];
     mail(c, 'Ton écurie', 'Bienvenue, patron', 'Ton écurie {n} est née. Tu paies le personnel et ton coéquipier, mais les gains et les sponsors sont pour toi.', { n: c.owner.name });
   }
@@ -165,7 +165,7 @@ const Career2 = (() => {
   const canRetire = (c) => c.started && !c.retired && (c.age >= 30 || c.season >= 12);
   function retire(c, meta) {
     const t = c.totals, legacy = t.titles * 100 + t.wins * 10 + t.podiums * 3 + c.season + Math.round(c.fansMax / 2000);
-    const e = { name: nameOf(c), nat: c.driver.nat, num: c.driver.num, seasons: c.season, titles: t.titles, wins: t.wins, podiums: t.podiums, races: t.races, fans: c.fansMax, legacy, owner: c.owner ? c.owner.name : '' };
+    const e = { name: ownName(c), nat: c.driver.nat, num: c.driver.num, seasons: c.season, titles: t.titles, wins: t.wins, podiums: t.podiums, races: t.races, fans: c.fansMax, legacy, owner: c.owner ? c.owner.name : '' };
     meta.hall = (meta.hall || []).concat([e]).sort((a, b) => b.legacy - a.legacy).slice(0, 12);
     c.retired = true; c.started = false;
     return e;
@@ -190,5 +190,5 @@ const Career2 = (() => {
     if (c.contract && o.contract) { o.contract.per = int(c.contract.per, 0, 1e6, 0); o.contract.col = str(c.contract.col, 9, ''); }
   }
   function sanHall(h) { return Array.isArray(h) ? h.slice(0, 12).filter((e) => e && typeof e === 'object').map((e) => ({ name: String(e.name || '').replace(/[<>]/g, '').slice(0, 20), nat: NATS.some((n) => n[0] === e.nat) ? e.nat : 'FR', num: Math.round(clamp(+e.num || 0, 0, 99)), seasons: Math.round(clamp(+e.seasons || 0, 0, 999)), titles: Math.round(clamp(+e.titles || 0, 0, 999)), wins: Math.round(clamp(+e.wins || 0, 0, 1e5)), podiums: Math.round(clamp(+e.podiums || 0, 0, 1e5)), races: Math.round(clamp(+e.races || 0, 0, 1e6)), fans: Math.round(clamp(+e.fans || 0, 0, 1e9)), legacy: Math.round(clamp(+e.legacy || 0, 0, 1e7)), owner: String(e.owner || '').replace(/[<>]/g, '').slice(0, 28) })) : []; }
-  return { defaults, lvl, skillLv, nameOf, applySkills, applyBranches, addFans, merch, gainXp, mail, unread, afterRace, interview, wantsInterview, answer, IV, sponsorOffers, pickSponsor, maybeChase, CHASE_N, canFound, found, mateSalary, canRetire, retire, sanitize, sanHall };
+  return { defaults, lvl, skillLv, nameOf, ownName, applySkills, applyBranches, addFans, merch, gainXp, mail, unread, afterRace, interview, wantsInterview, answer, IV, sponsorOffers, pickSponsor, maybeChase, CHASE_N, canFound, found, mateSalary, canRetire, retire, sanitize, sanHall };
 })();

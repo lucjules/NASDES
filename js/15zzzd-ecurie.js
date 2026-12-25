@@ -1,7 +1,7 @@
 'use strict';
 /* =====================================================================
    Audit 8 (lot G) · TON ÉCURIE et L'ÉDITEUR D'ÉCURIES (interface ; la logique est dans 13m-patron.js et 13l-ecuries.js)
-   - Pilote-patron : des cartes (identité, budget d'une course, coéquipier, recrutement, partenaires, usine et personnel, concept de la
+   - Pilote-patron : des cartes (identité, budget d'une course, les deux pilotes, recrutement, partenaires, usine et personnel, concept de la
      voiture, histoire, vente) montrées au QG (onglet Écurie), à l'intersaison (écrans Contrats et Pré-saison) et dans « Nouvelle carrière ».
    - Pilote sous contrat : la carte « Racheter une écurie », à l'intersaison et au QG tant que la saison n'a pas commencé.
    - Éditeur : renommer et repeindre les écuries du jeu, renommer leurs pilotes, partager par code (panneau « teamed »).
@@ -37,31 +37,37 @@
     },
     budget(cr) {
       const b = Patron.budget(cr), rd = cr.rd.budget | 0;
-      const h = row(T('Sponsor principal'), signed(b.inn.spon), 'ok') + row(T('Partenaires (part fixe)'), signed(b.inn.part), 'ok') + row(T('Frais des deux voitures'), signed(-b.out.run), 'no') + row(T('Salaire du coéquipier'), signed(-b.out.wage), 'no') +
+      const h = row(T('Sponsor principal'), signed(b.inn.spon), 'ok') + row(T('Partenaires (part fixe)'), signed(b.inn.part), 'ok') + row(T('Frais des deux voitures'), signed(-b.out.run), 'no') + row(T('Salaires des pilotes'), signed(-b.out.wage), 'no') +
         (b.out.staff ? row(T('Personnel'), signed(-b.out.staff), 'no') : '') + (b.out.rd ? row(T('R&D'), signed(-b.out.rd), 'no') : '') + row(T('Avant les primes de course'), signed(b.fixed - b.spend), 'tot') +
         note(b.even >= Math.min(20, Meta.NT * 2 - 2) ? T('Même avec deux voitures au fond du classement, le compte est bon.') : b.even ? T('À l\'équilibre si tes deux voitures finissent autour de la {r} place. Une victoire rapporte {w}.', { r: ord(b.even), w: fmtMoney(b.win) }) : T('Même une victoire ne couvre pas ces dépenses : réduis le budget.')) + note(T('Une bonne place coûte aussi : les mécaniciens et les pilotes touchent leur part de la prime ({a} pour une victoire).', { a: fmtMoney(Patron.primAt(cr, 1)) })) + (b.inn.bonus ? note(T('Primes possibles des partenaires : {m} par course.', { m: '+' + fmtMoney(b.inn.bonus) })) : '');
       const cap = Patron.cap(cr), left = Patron.room(cr), capH = '<div class="bsl">' + T('Plafond de dépenses de la saison') + '</div>' + '<div class="bar2' + (left < cap * 0.15 ? ' warn' : '') + '"><i style="width:' + Math.round(100 * clamp(1 - left / cap, 0, 1)) + '%"></i></div>' + row(T('Dépensé'), fmtMoney(Patron.capUsed(cr))) + row(T('Réservé : R&D et personnel jusqu\'à la fin'), fmtMoney(Patron.capDue(cr))) + row('<b>' + T('Encore libre') + '</b>', '<b>' + fmtMoney(left) + '</b> / ' + fmtMoney(cap)) + note(T('Garage, R&D, usine et personnel comptent dans le plafond. Les salaires des pilotes et les frais de course n\'y comptent pas.')) +
-        note(T('En fin de saison, l\'écurie garde {a} de réserve et partage {p} % du reste avec l\'équipe : le moral du coéquipier monte.', { a: fmtMoney(Patron.reserve(cr)), p: Math.round(PATRON_K.share * 100) }) + (Patron.shareDue(cr) ? ' ' + T('Avec la caisse d\'aujourd\'hui : {m}.', { m: fmtMoney(Patron.shareDue(cr)) }) : ''));
+        note(T('En fin de saison, l\'écurie garde {a} de réserve et partage {p} % du reste avec l\'équipe : le moral des pilotes monte.', { a: fmtMoney(Patron.reserve(cr)), p: Math.round(PATRON_K.share * 100) }) + (Patron.shareDue(cr) ? ' ' + T('Avec la caisse d\'aujourd\'hui : {m}.', { m: fmtMoney(Patron.shareDue(cr)) }) : ''));
       return [T('BUDGET D\'UNE COURSE'), h + capH + '<div class="bsl">' + T('Budget de R&D par course') + '</div>' + chips(PATRON_K.rd.map((x, i) => chip('rd:' + i, i ? fmtMoney(Patron.rdCost(cr, i)) : T('Aucun'), rd === i)))];
     },
+    /* les deux pilotes, voiture par voiture : le bouton choisit celui que tu conduis */
     mate(cr) {
-      const d = Patron.mate(cr), m = cr.boss.mate, mid = Patron.mid(cr), hh = Pilote.h2hOf(cr), o = cr.boss.ord | 0; if (!d || !m) return null;
-      const mo = m.mo, st = cr.table[mid], c = this.cars[mid];
-      let h = '<div><b>' + (c ? '#' + c.num + ' ' : '') + escH(d.name) + '</b> · ' + age(d) + ' · ' + stars(d.skill) + '</div>' + row(T('Salaire par course'), fmtMoney(Patron.mateWage(cr))) +
-        row(T('Contrat'), T(m.y > 1 ? '{n} saisons' : 'jusqu\'à la fin de la saison', { n: m.y })) + row(T('Moral'), T(mo >= 75 ? 'excellent' : mo >= 50 ? 'bon' : mo >= 25 ? 'fragile' : 'au plus bas')) + bar(mo / 100, 0.25, 0.5) +
-        (cr.round > 0 ? row(T('Courses'), hh.r[0] + ' – ' + hh.r[1]) + row(T('Championnat'), cr.table[0].p + ' – ' + (st ? st.p : 0) + ' ' + T('pts')) : '');
-      h += '<div class="bsl">' + T('Consigne d\'équipe') + '</div>' + chips(PATRON_ORD.map((x, i) => chip('ord:' + i, T(x.name), o === i))) + note(T(PATRON_ORD[o].desc));
-      return [T('COÉQUIPIER'), h];
+      const o = cr.boss.ord | 0, hh = Pilote.h2hOf(cr), free = Patron.canDrive(cr), P = Dev.prof(cr), nm = [Patron.drv(cr, 0).name, Patron.drv(cr, 1).name];
+      const one = (k) => {
+        const s = Patron.seatOf(cr, k), d = Patron.drv(cr, s), you = cr.boss.av === s, m = s ? cr.boss.mate : cr.boss.m0, id = s ? Patron.mid(cr) : 0, st = cr.table[id], mo = m ? m.mo : 60, up = P ? P.depts.filter((q) => Dev.gap(cr, q) * (s ? -1 : 1) > 0) : [];
+        return '<div class="bspil' + (s ? '' : ' on') + '"><div class="bsc"><div><b>' + escH('#' + this.bossNum(cr, k) + ' ' + d.name) + '</b> <small>' + T('voiture n° {n}', { n: k + 1 }) + '</small><br>' + stars(d.skill) + ' <small>' + (you ? T('ton pilote, sans salaire') : age(d) + ' · ' + fmtMoney(Patron.wageOf(cr, s)) + ' ' + T('par course')) + '</small></div>' +
+          chip('drive:' + k, T(s ? 'Je le conduis' : 'Tu le conduis'), !s, s && !free) + '</div>' +
+          (cr.round > 0 && st ? row(T('Championnat'), ord(Career.rankOf(cr, id)) + ' · ' + st.p + ' ' + T('pts')) : '') +
+          (you || !m ? '' : row(T('Contrat'), T(m.y > 1 ? '{n} saisons' : 'jusqu\'à la fin de la saison', { n: m.y })) + row(T('Moral'), T(mo >= 75 ? 'excellent' : mo >= 50 ? 'bon' : mo >= 25 ? 'fragile' : 'au plus bas')) + bar(mo / 100, 0.25, 0.5)) +
+          (up.length ? row(T('Pièce en avance'), up.map((q) => T(DEV_DEPTS[q].name)).join(', '), 'ok') : '') + '</div>';
+      };
+      return [T('TES DEUX PILOTES'), one(0) + one(1) + (cr.round > 0 ? row(T('Courses') + ' · ' + escH(nm[0]) + ' – ' + escH(nm[1]), hh.r[0] + ' – ' + hh.r[1]) : '') + note(T(free ? 'Tu choisis avant chaque week-end qui tu conduis ; l\'autre court sans toi.' : 'Le week-end a commencé : tu changeras de voiture à la prochaine épreuve.')) +
+        '<div class="bsl">' + T('Consigne d\'équipe') + '</div>' + chips(PATRON_ORD.map((x, i) => chip('ord:' + i, T(x.name), o === i))) + note(T(PATRON_ORD[o].desc))];
     },
     cands(cr) {
       if (!Patron.canHire(cr)) return [T('RECRUTER'), note(T('Le recrutement est fermé pendant la saison : il rouvre à l\'intersaison.'))];
-      const L = Patron.cands(cr).sort((a, b) => b.d.skill - a.d.skill), now = Patron.mateWage(cr), me = Patron.mate(cr);
+      const L = Patron.cands(cr).sort((a, b) => b.d.skill - a.d.skill), nm = (s) => escH(Patron.drv(cr, s).name);
       const h = L.map((o) => {
-        const dw = o.wage - now, no = o.st === 'no', t = o.team >= 0 ? Meta.team(o.team) : null;
-        return '<div class="bsc' + (no ? ' no' : '') + '"><div><b>' + escH(o.d.name) + '</b> <small>' + age(o.d) + (o.d.rookie ? ' · ' + T('jeune talent') : t ? ' · <span style="color:' + t.col + '">' + escH(T(t.name)) + '</span>' : '') + '</small><br>' + stars(o.d.skill) + (o.d.rookie ? ' <small class="nw">' + T('potentiel {n}', { n: '' }) + stars(o.d.pot) + '</small>' : '') + '</div>' +
-          '<div class="bsr"><small>' + (no ? T('Refuse : il vise plus haut') : fmtMoney(o.wage) + ' ' + T('par course') + ' (' + (dw === 0 ? T('comme aujourd\'hui') : signed(dw)) + ')' + (o.st === 'dear' ? '<br>' + T('demande plus que son prix') : '')) + '</small>' + (no ? '' : chip('hire:' + o.i, T('Engager'))) + '</div></div>';
+        const no = o.st === 'no', t = o.team >= 0 ? Meta.team(o.team) : null;
+        return '<div class="bsh' + (no ? ' no' : '') + '"><div class="bsc"><div><b>' + escH(o.d.name) + '</b> <small>' + age(o.d) + (o.d.rookie ? ' · ' + T('jeune talent') : t ? ' · <span style="color:' + t.col + '">' + escH(T(t.name)) + '</span>' : '') + '</small><br>' + stars(o.d.skill) + (o.d.rookie ? ' <small class="nw">' + T('potentiel {n}', { n: '' }) + stars(o.d.pot) + '</small>' : '') + '</div>' +
+          '<div class="bsr"><small>' + (no ? T('Refuse : il vise plus haut') : fmtMoney(o.wage) + ' ' + T('par course') + (o.st === 'dear' ? '<br>' + T('demande plus que son prix') : '')) + '</small></div></div>' + (no ? '' : chips([1, 0].map((s) => chip('hire:' + o.i + ':' + s, T('À la place de {m}', { m: nm(s) }))))) + '</div>';
       }).join('');
-      return [T('RECRUTER'), note(T('{m} reste si tu ne choisis personne. Un meilleur pilote rapporte des primes de course et des points chez les constructeurs.', { m: escH(me ? me.name : '—') })) + h];
+      const me = cr.boss.av < 0 ? '<div class="bsh"><b>' + escH((cr.driver && cr.driver.name) || T('Toi')) + '</b> <small>' + T('ton pilote, sans salaire') + '</small>' + chips([1, 0].map((s) => chip('back:' + s, T('À la place de {m}', { m: nm(s) })))) + '</div>' : '';
+      return [T('RECRUTER'), note(T('Tes deux pilotes restent si tu ne choisis personne. Un meilleur pilote rapporte des primes de course et des points chez les constructeurs.')) + me + h];
     },
     parts(cr) {
       const n = Patron.slots(cr), P = cr.boss.part, L = P.length < n ? Patron.partOffers(cr) : [], w = Patron.W(cr), $m = (x) => fmtMoney(Math.round(w * x / 10) * 10);
@@ -86,10 +92,6 @@
       const H = cr.boss.hist; if (!H.length) return null;
       return [T('HISTOIRE DE L\'ÉCURIE'), H.slice(-8).reverse().map((q) => row(T('Saison {s}', { s: q.s }) + ' · ' + escH(T(CAT[q.cat].name)) + (Career.divName(q.cat, q.div) ? ' · ' + Career.divName(q.cat, q.div) : ''), ord(q.r) + ' · ' + T('{n} pts', { n: q.p }) + (q.w ? ' · ' + T('{w} V', { w: q.w }) : ''))).join('')];
     },
-    ride(cr) {
-      const d = Patron.mate(cr);
-      return [T('L\'AUTRE VOLANT'), note(T('Une course isolée au volant de la voiture de {m}, sans effet sur ta carrière.', { m: escH(d ? d.name : '') })) + chips([chip('ride', T('Prendre la deuxième voiture ▸'))])];
-    },
     sell(cr) {
       if (!Patron.canSell(cr)) return null;
       const v = Patron.value(cr), ask = this.bossAsk;
@@ -101,8 +103,15 @@
   Object.assign(G, {
     bossEd: false, bossAsk: false, teSel: 0, teCode: '',
     bossCards(cr, list, cls) { return list.map((k) => { const x = CARDS[k].call(this, cr); return x ? '<div class="' + (cls || 'hcard') + ' bscard"><h3>' + x[0] + '</h3>' + x[1] + '</div>' : ''; }).join(''); },
+    /* numéro peint sur la voiture k (0 : n° 1, 1 : n° 2) */
+    bossNum(cr, k) { const c = this.cars[Patron.seatOf(cr, k) ? Patron.mid(cr) : 0]; return c && this.career === cr ? this.carNum(c) : k + 1; },
+    /* accueil de la carrière : qui tu conduis ce week-end, et le choix en un appui */
+    bossDuo(cr) {
+      const free = Patron.canDrive(cr);
+      return '<div class="hinfo hduo"><span>' + T('Tu conduis') + '</span><div class="chips">' + [0, 1].map((k) => { const s = Patron.seatOf(cr, k); return chip('drive:' + k, '#' + this.bossNum(cr, k) + ' ' + escH(Patron.drv(cr, s).name), !s, s && !free); }).join('') + '</div></div>';
+    },
     /* QG : l'onglet Écurie, sur deux colonnes */
-    bossHub(cr) { return '<div class="hcols"><div class="hcol">' + this.bossCards(cr, ['ident', 'budget', 'works', 'hist', 'sell']) + '</div><div class="hcol">' + this.bossCards(cr, ['mate', 'cands', 'parts', 'car', 'ride']) + '</div></div>'; },
+    bossHub(cr) { return '<div class="hcols"><div class="hcol">' + this.bossCards(cr, ['ident', 'budget', 'works', 'hist', 'sell']) + '</div><div class="hcol">' + this.bossCards(cr, ['mate', 'cands', 'parts', 'car']) + '</div></div>'; },
     /* ce qui attend une décision du patron (ici et sous le bouton Écurie de l'écran principal) */
     bossTodo(cr) {
       const b = cr.boss, todo = [];
@@ -113,23 +122,23 @@
     },
     /* QG, prochaine course : l'essentiel, et ce qui attend une décision */
     bossNext(cr) {
-      const b = cr.boss, B = Patron.budget(cr), d = Patron.mate(cr), ct = Meta.teamStandings(cr).findIndex((r) => r.t === b.t) + 1, todo = this.bossTodo(cr);
+      const b = cr.boss, B = Patron.budget(cr), ct = Meta.teamStandings(cr).findIndex((r) => r.t === b.t) + 1, todo = this.bossTodo(cr);
       return '<div class="hcard bscard"><h3>' + T('TON ÉCURIE') + '</h3><div class="bsid">' + flag(b.col, b.c2) + '<div><b style="color:' + Ecuries.uiCol(b.col) + '">' + escH(b.name) + '</b><small>' + (cr.round > 0 && ct ? T('{r} chez les constructeurs', { r: ord(ct) }) : T('Pilote-patron')) + '</small></div></div>' +
-        row(T('Coéquipier'), d ? escH(d.name) + ' · ' + stars(d.skill) : '—') + row(T('Avant les primes de course'), signed(B.fixed - B.spend), B.fixed >= B.spend ? 'ok' : 'no') +
+        [0, 1].map((k) => { const s = Patron.seatOf(cr, k), d = Patron.drv(cr, s); return row('#' + this.bossNum(cr, k) + ' ' + escH(d.name) + (s ? '' : ' · ' + T('tu le conduis')), stars(d.skill)); }).join('') + row(T('Avant les primes de course'), signed(B.fixed - B.spend), B.fixed >= B.spend ? 'ok' : 'no') +
         (todo.length ? note('<b>' + T('À décider :') + '</b> ' + todo.join(' · ')) : '') + chips([chip('tab', T('Diriger l\'écurie ▸'), true)]) + '</div>';
     },
     /* racheter une écurie : pour un pilote sous contrat, entre deux saisons */
     bossMarket(cr, cls) {
       const L = Patron.market(cr); if (!L.length) return '';
       const best = Math.min(...L.map((o) => o.price)), can = L.some((o) => o.ok), op = this.bossMk;
-      return '<div class="' + (cls || 'hcard') + ' bscard"><h3>' + T('DEVENIR PATRON') + '</h3>' + note(T('Rachète une petite écurie : tu restes au volant, et tu choisis ton coéquipier, tes partenaires, le budget et le développement.')) +
+      return '<div class="' + (cls || 'hcard') + ' bscard"><h3>' + T('DEVENIR PATRON') + '</h3>' + note(T('Rachète une petite écurie : tu engages deux pilotes, tu choisis lequel tu conduis, et tu décides du budget et du développement.')) +
         (op ? L.map((o) => { const t = TEAMS[o.t]; return '<div class="bsc' + (o.ok ? '' : ' no') + '"><div><b style="color:' + t.col + '">' + escH(T(t.name)) + '</b><br>' + stars(o.tr) + ' <small>' + T('usine niveau {n}', { n: o.fac }) + '</small></div><div class="bsr"><small>' + fmtMoney(o.price) + (o.ok ? '' : '<br>' + T('il manque {m}', { m: fmtMoney(o.price - cr.money) })) + '</small>' + (o.ok ? chip('buy:' + o.t, T('Racheter')) : '') + '</div></div>'; }).join('')
           : row(T('À partir de'), fmtMoney(best), can ? 'ok' : 'no') + note(T('dont {m} de caisse pour démarrer', { m: fmtMoney(Argent.round(Patron.W(cr) * PATRON_K.cash)) })) + chips([chip('market', T('Voir les écuries à vendre ▸'))])) + '</div>';
     },
     /* ---------- nouvelle carrière : pilote sous contrat ou pilote-patron ---------- */
     bossForm(n) {
       const seg = (v, t) => '<div class="chip' + ((n.role === 'boss' ? 'boss' : 'drv') === v ? ' on' : '') + '" data-nc="role:' + v + '" role="button">' + t + '</div>';
-      let h = '<div class="qsec"><div class="qh">' + T('Ton rôle') + '</div><div class="qchips">' + seg('drv', T('Pilote sous contrat')) + seg('boss', T('Pilote-patron')) + '</div><div class="qnote">' + T(n.role === 'boss' ? 'Tu fondes ton écurie : tu pilotes ta voiture, et tu choisis ton coéquipier, tes partenaires, le budget et le développement. Tu gardes tout l\'argent, et tu paies tout.' : 'Une écurie t\'engage et paie tout ; tu touches un salaire. Tu pourras racheter une écurie plus tard.') + '</div>';
+      let h = '<div class="qsec"><div class="qh">' + T('Ton rôle') + '</div><div class="qchips">' + seg('drv', T('Pilote sous contrat')) + seg('boss', T('Pilote-patron')) + '</div><div class="qnote">' + T(n.role === 'boss' ? 'Tu fondes ton écurie : tu engages deux pilotes et tu choisis à chaque course lequel tu conduis. Tu gardes tout l\'argent, et tu paies tout.' : 'Une écurie t\'engage et paie tout ; tu touches un salaire. Tu pourras racheter une écurie plus tard.') + '</div>';
       if (n.role === 'boss') {
         const b = this.bossNc(n), dId = CAT[n.cat].disc;
         h += '<div class="bsed">' + flag(b.col, b.c2, 'ncFlag') + text('nc.name', b.name, T('Nom de l\'écurie'), Ecuries.NAME) + chips([color('nc.col', b.col, T('Carrosserie')), color('nc.c2', b.c2, T('Accent'))]) + '</div>';
@@ -157,7 +166,7 @@
     /* ---------- actions ---------- */
     bossRefresh() { if (this.panelOpen) this.renderPanel(); else if (this.seasonOpen) this.renderSeason(); else if (this.hubOpen) this.renderHub(); },
     bossAct(a) {
-      const cr = this.career, i = a.indexOf(':'), k = i < 0 ? a : a.slice(0, i), v = i < 0 ? '' : a.slice(i + 1), on = Patron.on(cr);
+      const cr = this.career, i = a.indexOf(':'), k = i < 0 ? a : a.slice(0, i), v = i < 0 ? '' : a.slice(i + 1), on = Patron.on(cr); let regrid = false;
       const poor = (p) => this.toast(T('Pas assez d\'argent : il manque {m}', { m: fmtMoney(Math.max(0, p - cr.money)) }), 1800);
       if (k !== 'sell') this.bossAsk = false; if (k !== 'teall') this.teAsk = false;
       if (k === 'teamed') { this.openTeamEd(on && this.hubOpen ? null : undefined); return; }
@@ -175,7 +184,9 @@
       else if (k === 'edit') this.bossEd = !this.bossEd;
       else if (k === 'rd') { if (!Patron.setRd(cr, +v)) { this.toast(T('Plafond de dépenses atteint : il reste {m} pour cette saison', { m: fmtMoney(Patron.room(cr)) }), 2200); return; } }
       else if (k === 'ord') cr.boss.ord = clamp(+v | 0, 0, PATRON_ORD.length - 1);
-      else if (k === 'hire') { const d = Patron.hire(cr, +v); if (!d) return; this.toast(T('{m} rejoint ton écurie', { m: d.name }), 2000); }
+      else if (k === 'hire') { const d = Patron.hire(cr, parseInt(v, 10), v.endsWith(':0') ? 0 : 1); if (!d) return; regrid = true; this.toast(T('{m} rejoint ton écurie', { m: d.name }), 2000); }
+      else if (k === 'back') { if (!Patron.comeback(cr, +v)) return; regrid = true; }
+      else if (k === 'drive') { if (cr.boss.car === +v) return; if (!Patron.drive(cr, +v)) { this.toast(T('Le week-end a commencé : tu changeras de voiture à la prochaine épreuve.'), 2200); return; } regrid = true; this.toast(T('Tu conduis {m} · voiture n° {n}', { m: Patron.drv(cr, 0).name, n: +v + 1 }), 1800); }
       else if (k === 'part') { const o = Patron.partOffers(cr)[+v]; if (!o || !Patron.signPart(cr, o.b)) return; this.toast(T('Partenaire signé : {b}', { b: o.b }), 1600); }
       else if (k === 'fac') { const p = Patron.facPrice(cr); if (!Patron.fits(cr, p)) { this.toast(T('Plafond de dépenses atteint : il reste {m} pour cette saison', { m: fmtMoney(Patron.room(cr)) }), 2200); return; } if (!Dev.buyFac(cr)) return poor(p); this.toast(T('{lab} agrandi', { lab: T(Dev.prof(cr).lab) }), 1800); }
       else if (k === 'staff') { if (!this.bossStaff(v)) return; }
@@ -183,9 +194,9 @@
       else if (k === 'sell') {
         if (!this.bossAsk) this.bossAsk = true;
         else { this.bossAsk = false; const n = Patron.sell(cr); if (!n) return; if (cr.summary && cr.summary.ui) cr.summary.ui.sg = T('Écurie vendue pour {m}', { m: fmtMoney(n) }); this.toast(T('Écurie vendue pour {m}', { m: fmtMoney(n) }), 2600); this.applyUpgrades(this.player); }
-      } else if (k === 'ride') { this.bossRide(cr); return; }
+      }
       else return;
-      this.persist(); this.bossRefresh();
+      this.persist(); if (regrid && this.hubOpen && !this.panelOpen) this.enterHub(); else this.bossRefresh();          // un pilote a changé : la grille du menu se refait
     },
     /* embaucher : le même prix et le même compte depuis l'onglet Écurie et l'onglet R&D (15b-meta-ui.js) */
     bossStaff(p) {
@@ -193,11 +204,6 @@
       if (!Patron.fits(cr, n)) { this.toast(T('Plafond de dépenses atteint : il reste {m} pour cette saison', { m: fmtMoney(Patron.room(cr)) }), 2200); return false; }
       if (cr.money < n) { this.toast(T('Pas assez d\'argent : il manque {m}', { m: fmtMoney(n - cr.money) }), 1800); return false; }
       cr.money -= n; Inter.book(cr, 'staff', n); cr.staff[p]++; this.applyUpgrades(this.player); this.toast(T('{s} : niveau {n}', { s: T(STAFF[p].name), n: cr.staff[p] }), 1500); return true;
-    },
-    /* course isolée dans la deuxième voiture : une course rapide déjà réglée (catégorie, circuit de la manche, ton écurie, voiture n° 2) */
-    bossRide(cr) {
-      const q = quickCfg(), v = this.venue || Career.venue(cr); q.cat = cr.cat; q.tm = cr.boss.t + 1; q.seat = 2; q.same = 0; q.skill = cr.skill; if (v && DISC[CAT[cr.cat].disc].tracks.includes(v.track)) q.track = v.track;
-      this.persist(); this.hideHub(); this.showQuick('race'); this.quickAct('view:opt'); { const e = document.querySelector('.qseat'); if (e) e.scrollIntoView({ block: 'center' }); } this.toast(T('Deuxième voiture de {t} : choisis la durée, puis DÉPART', { t: cr.boss.name }), 3200);
     },
     openTeamEd(then) {
       const cr = this.root.career; if (cr && cr.started && !Patron.on(cr) && TEAMS[cr.team] && !this.teSeen) this.teSel = cr.team; this.teSeen = true;
@@ -226,3 +232,21 @@
   document.addEventListener('pointerdown', (e) => { const x = e.target.closest ? e.target.closest('[data-bs]') : null; if (!x || x.classList.contains('off')) return; e.preventDefault(); e.stopPropagation(); G.bossAct(x.dataset.bs); }, true);
   for (const ev of ['input', 'change']) document.addEventListener(ev, (e) => { const f = e.target && e.target.dataset ? e.target.dataset.bsi : null; if (f) G.bossInput(f, e.target.value, ev === 'change'); });
 })();
+
+/* les deux pilotes et leurs voitures (docs/CARRIERE.md, « Patron d'écurie ») */
+Object.assign(I18N.en, {
+  'TES DEUX PILOTES': 'YOUR TWO DRIVERS', 'voiture n° {n}': 'car {n}', 'ton pilote, sans salaire': 'your own driver, no salary', 'Je le conduis': 'Drive this one', 'Tu le conduis': 'You drive this one', 'tu le conduis': 'you drive this one', 'Tu conduis': 'You drive',
+  'Pièce en avance': 'Newer parts', 'Tu choisis avant chaque week-end qui tu conduis ; l\'autre court sans toi.': 'Before each weekend you choose who you drive; the other one races without you.',
+  'Le week-end a commencé : tu changeras de voiture à la prochaine épreuve.': 'The weekend has started: you can switch cars at the next event.', 'Tu conduis {m} · voiture n° {n}': 'You drive {m} · car {n}',
+  'À la place de {m}': 'Instead of {m}', 'Tes deux pilotes restent si tu ne choisis personne. Un meilleur pilote rapporte des primes de course et des points chez les constructeurs.': 'Your two drivers stay if you pick nobody. A better driver earns race winnings and constructors\' points.',
+  'Salaires des pilotes': 'Drivers\' salaries', 'En fin de saison, l\'écurie garde {a} de réserve et partage {p} % du reste avec l\'équipe : le moral des pilotes monte.': 'At the end of the season the team keeps {a} in reserve and shares {p}% of the rest with the crew: the drivers\' morale goes up.',
+  'Rachète une petite écurie : tu engages deux pilotes, tu choisis lequel tu conduis, et tu décides du budget et du développement.': 'Buy a small team: you hire two drivers, choose which one you drive, and decide on the budget and development.',
+  'Tu fondes ton écurie : tu engages deux pilotes et tu choisis à chaque course lequel tu conduis. Tu gardes tout l\'argent, et tu paies tout.': 'You found your own team: you hire two drivers and choose which one you drive at each race. You keep all the money, and you pay for everything.',
+  'pour {m}': 'for {m}', '{p} : montée seulement sur la voiture de {m}': '{p}: fitted only to {m}\'s car', 'La fabriquer pour {m}': 'Build it for {m}', 'Pour {m} seul': 'For {m} only', 'Pour les deux voitures': 'For both cars',
+  'Pour les deux voitures : moins cher au total, mais plus long. Pour un seul pilote : prête plus tôt, et l\'autre le prend mal.': 'For both cars: cheaper overall, but slower. For one driver: ready sooner, and the other takes it badly.',
+  'Pièce commandée : montée après la prochaine course': 'Part ordered: fitted after the next race', 'Montée sur la voiture de {m} et validée en piste : {dept} niveau {n}.': 'Fitted to {m}\'s car and proven on track: {dept} level {n}.',
+  'Nouveau pilote': 'New driver', '{m} signe chez {t} pour {y} saisons.': '{m} signs with {t} for {y} seasons.', 'Un pilote s\'en va': 'A driver leaves', 'Un volant se libère': 'A seat opens up',
+  '{o} quitte l\'écurie. {m} le remplace ; tu peux encore choisir quelqu\'un d\'autre avant la première course.': '{o} leaves the team. {m} replaces them; you can still choose someone else before the first race.',
+  '{o} prend sa retraite. Tu reprends son volant ; tu peux engager quelqu\'un avant la première course.': '{o} retires. You take the seat back; you can hire someone before the first race.',
+  '{o} quitte l\'écurie. Tu reprends son volant ; tu peux engager quelqu\'un avant la première course.': '{o} leaves the team. You take the seat back; you can hire someone before the first race.'
+});

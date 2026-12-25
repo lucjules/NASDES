@@ -125,13 +125,13 @@ Object.assign(Game, {
     const cr = this.career, own = Patron.on(cr), due = Career4.pressDue(cr), d = Pilote.on(cr) ? Pilote.dcOf(cr) : null;
     const box = (go, t, v) => '<div class="hinfo" data-hx="go:' + go + '" role="button"><span>' + T(t) + '</span><b>' + escH(v) + '</b></div>';
     return (due ? '<div class="hpress" data-hx="press" role="button"><b>' + T('Conférence de presse') + '</b><span>' + T('Les journalistes t\'attendent') + '</span></div>' : '<i></i>') +
-      '<div class="hside">' + (own ? box('money:contract', 'Ton écurie', this.bossTodo(cr)[0] || cr.boss.name) : d && d.goal ? box('money:contract', 'Objectif de l\'écurie', Pilote.goalText(d.goal)) : '') +
+      '<div class="hside">' + (own ? this.bossDuo(cr) + box('money:contract', 'Ton écurie', this.bossTodo(cr)[0] || cr.boss.name) : d && d.goal ? box('money:contract', 'Objectif de l\'écurie', Pilote.goalText(d.goal)) : '') +
       box('car:mgmt', 'Études de la voiture', this.hubStudy(cr)) + (cr.round > 0 ? box('season:table', 'Championnat', ord(Career.rankOf(cr, 0)) + ' · ' + cr.table[0].p + ' ' + T('pts')) : '') + '</div>';
   },
   /* où en est la pièce la plus avancée du bureau d'études */
   hubStudy(cr) {
     const L = Dev.on(cr) ? (cr.rd.proj || []) : [], p = L.find((x) => x.ph === 'f') || L[0]; if (!p) return T('Aucune étude en cours');
-    const n = T(Dev.partName(cr, p.d, (cr.rd[p.d] | 0) + 1));
+    const n = T(Dev.partName(cr, p.d, p.cp ? Dev.top(cr, p.d) : Dev.next(cr, p.d)));
     return n + ' · ' + (p.ph !== 'f' ? T('étude à {n} %', { n: Math.min(99, Math.round(100 * p.pts / Math.max(1, p.n))) }) : p.f > 0 ? T(p.f > 1 ? 'prête dans {n} courses' : 'prête dans {n} course', { n: p.f }) : T('montée après la prochaine course'));
   },
   /* week-end à part (RDV, 13e-catcareer.js) : son nom, et ce qu'il change */

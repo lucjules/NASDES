@@ -1695,6 +1695,8 @@ svg.ti{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;str
 .bsr{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px;text-align:right;max-width:52%}
 .bsk{padding:7px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.12);margin:4px 0;cursor:pointer}.bsk:hover,.bsk.on{border-color:#ffd23f}.bsk.on{background:rgba(255,210,63,.12)}
 .bscard .chips.bsbuy{justify-content:flex-end;margin:4px 0 8px}
+.bspil{padding:4px 10px;margin:6px 0;border-radius:10px;border:1px solid rgba(255,255,255,.12)}.bspil.on{border-color:#ffd23f}.bspil .chip{flex:none}.bsh{padding:6px 0 10px;border-bottom:1px solid rgba(255,255,255,.1)}.bsh:last-child{border-bottom:0}.bsh.no{opacity:.6}.bsh .bsc{border-bottom:0;padding:4px 0}.bsh .chips{margin-top:4px}
+.dvdept .chip{display:inline-block}.dvone{margin-top:6px}.dvw{opacity:.85}.hduo{cursor:default}.hduo:hover{border-color:transparent}.hduo .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
 .btn.bsb{margin-top:6px;padding:8px;font-size:13px}
 .bscard .row2.ok em{color:var(--ok,#2fbf71)}.bscard .row2.no em{color:var(--bad,#ff5a5a)}.bscard .row2.tot{border-top:1px solid rgba(255,255,255,.2);font-weight:900}
 .tel{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:5px}
@@ -1863,13 +1865,13 @@ body.dev-kb #hub.home .scr,body.dev-pad #hub.home .scr{padding-bottom:46px}
 @media (max-height:520px) and (orientation:landscape){
   #hub.on~#navHints{display:none}
   #hub.home .scr{gap:8px}#m2 .hbtn span,.hsteps{display:none}
-  .hside{width:min(300px,38vw);gap:6px}.hinfo{padding:5px 12px}.hinfo b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hside{width:min(300px,38vw);gap:6px}.hinfo{padding:5px 12px}.hinfo b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hduo~.hinfo:nth-child(4){display:none}
   .hpress{padding:8px 12px}.hnx>b,.hnx>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 @media (max-width:620px){
   #hub.home #hubBody{flex-direction:column}
   .hmenu{display:grid;grid-template-columns:1fr 1fr;width:100%}.hbtn{padding:8px 12px;min-width:0}.hpress{align-self:stretch}
-  .hside{width:100%;display:grid;grid-template-columns:1fr 1fr}.hinfo{padding:7px 12px}.hinfo:nth-child(3){display:none}.hinfo b{font-size:14px}#hub.home #hubBody>i{display:none}
+  .hside{width:100%;display:grid;grid-template-columns:1fr 1fr}.hinfo{padding:7px 12px}.hinfo:nth-child(3){display:none}.hduo{grid-column:1/-1}.hinfo b{font-size:14px}#hub.home #hubBody>i{display:none}
   #hub.home .hubfoot{flex-direction:column;align-items:stretch}#hub.home #hubCard{flex-wrap:wrap}#hubCard .hnx{flex:1 1 60%}#hub.home #hubCard .btn{flex:1 1 35%}#hub.home .scrhead{flex-wrap:nowrap}#hub.home .scrhead h2{font-size:24px}
   #hub.on~#navHints{display:none}#hub.home #hubMenu{display:flex}#hubQuit{display:none}
   #cbar{gap:0;padding-left:8px;padding-right:8px}#hubTabs{gap:0;justify-content:space-between}#cbar .mb{height:52px;padding:0 6px}#cbar .mb b{font-size:15px}#cbar .mb .nbadge{padding:1px 5px;font-size:11px}#cbar #hubSet svg{width:20px;height:20px}

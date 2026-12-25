@@ -148,7 +148,7 @@ const Showroom = (() => {
       if (me >= 5) rows.push([me, st[me]]);
       x.textAlign = 'left'; x.fillStyle = '#8f9bb0'; x.font = 'bold 13px sans-serif'; x.fillText(T('CHAMPIONNAT'), 14, 122);
       rows.forEach(([i, r], k) => {
-        const y = 146 + k * 23, mine = r.id === 0, name = mine ? (c.driver && c.driver.name) || T('Toi') : c.drivers && c.drivers[r.id] ? c.drivers[r.id].name : '#' + r.id;
+        const y = 146 + k * 23, mine = r.id === 0, name = mine ? Career2.nameOf(c) : c.drivers && c.drivers[r.id] ? c.drivers[r.id].name : '#' + r.id;
         if (mine) { x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(8, y - 17, W - 16, 22); }
         x.fillStyle = mine ? hx(ti.body) : (Meta.team(Meta.teamOf(r.id, c)) || TEAMS[0]).col;          // audit 8 (lot A3) : couleur de l'écurie du pilote x.fillRect(48, y - 14, 5, 16);
         x.fillStyle = '#ffffff'; x.font = 'bold 15px sans-serif'; x.textAlign = 'right'; x.fillText(String(i + 1), 38, y);
