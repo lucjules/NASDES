@@ -15,12 +15,9 @@
    ===================================================================== */
 const GEN_KEYS = ['v', 'a', 'g', 'b', 'wear', 'mass', 'draft'];
 /* générations par famille : la première est la voiture d'origine ; ensuite, les suivantes alternent. Chiffres inventés, à régler. */
+/* Grand Prix : de vraies époques, dans 05y-epoques.js ; après la dernière, le règlement est retouché de temps en temps */
+const ERA_REV = [{ v: 1.01, g: 0.985 }, { g: 1.015, v: 0.99, wear: 1.04 }];
 const GENS = {
-  f1: [
-    { name: 'Ailerons fins', desc: 'La voiture d\'origine de la catégorie.' },
-    { name: 'Effet de sol', desc: 'Plus large et plus basse : beaucoup plus d\'appui, moins gênée dans le sillage de la voiture de devant, un peu moins rapide en ligne droite.', k: { g: 1.05, b: 1.03, v: 0.99, mass: 1.03, wear: 0.95, draft: 0.85 }, s: [1.06, 0.95, 1.03] },
-    { name: 'Hybride légère', desc: 'Plus de puissance électrique et moins d\'appui : la vitesse de pointe revient, les virages se méritent.', k: { v: 1.025, a: 1.05, g: 0.97, mass: 0.97, wear: 1.03 }, s: [0.98, 1, 0.98] }
-  ],
   fe: [
     { name: 'Première électrique', desc: 'La voiture d\'origine de la catégorie.' },
     { name: 'Batterie de puissance', desc: 'Plus de puissance, moins de poids : la voiture accélère beaucoup plus fort.', k: { a: 1.06, v: 1.03, mass: 0.96 }, s: [1, 0.98, 1.02] },
@@ -69,22 +66,28 @@ const Inter = (() => {
   const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
   const rngOf = (c, salt) => mulberry32(((c.seed ^ hash(salt)) >>> 0) || 1);
   /* ---------- générations ---------- */
-  const famOf = (cat) => { if (cat === 'fe') return 'fe'; const p = typeof Dev !== 'undefined' ? Dev.profId(cat) : null; return p && GENS[p] ? p : null; };
+  const famOf = (cat) => { if (Epoques.has(cat)) return cat; if (cat === 'fe') return 'fe'; const p = typeof Dev !== 'undefined' ? Dev.profId(cat) : null; return p && GENS[p] ? p : null; };
   function genOf(c, cat) {
     cat = cat || c.cat; if (!famOf(cat)) return null;
     const g = c.cgen || (c.cgen = {});
     if (!g[cat]) { const r = rngOf(c, 'gen:' + cat); g[cat] = { n: 0, from: c.season || 1, len: 3 + Math.floor(r() * 3), prep: 0 }; }
     return g[cat];
   }
-  function specAt(cat, n) {
+  function specAt(cat, n, c) {
+    if (Epoques.has(cat)) {          // c.era : l'époque choisie au début de la carrière
+      const E = Epoques.list(cat), j = E.findIndex((e) => e.id === Epoques.clean(cat, c && c.era)) + n, x = E[Math.min(j, E.length - 1)], r = j - E.length;
+      return r < 0 ? { n, i: j, era: x.id, name: x.name, desc: x.desc, k: {}, s: [1, 1, 1] }
+        : { n, i: E.length - 1, era: x.id, name: x.name + ', règlement retouché', desc: r % 2 ? 'Un peu plus d\'appui et des pneus plus sollicités : les écarts entre écuries sont rebattus.' : 'Un peu moins d\'appui, un peu plus de vitesse : les écarts entre écuries sont rebattus.', k: ERA_REV[r % 2], s: [1, 1, 1] };
+    }
     const L = GENS[famOf(cat)]; if (!L) return null;
     const i = n <= 0 ? 0 : 1 + (n - 1) % (L.length - 1), x = L[i];
     return { n, i, name: x.name, desc: x.desc, k: x.k || {}, s: x.s || [1, 1, 1] };
   }
-  const spec = (c, cat) => { const g = genOf(c, cat); return g ? specAt(cat || c.cat, g.n) : null; };
-  const next = (c, cat) => { const g = genOf(c, cat); return g ? specAt(cat || c.cat, g.n + 1) : null; };
+  const spec = (c, cat) => { const g = genOf(c, cat); return g ? specAt(cat || c.cat, g.n, c) : null; };
+  const next = (c, cat) => { const g = genOf(c, cat); return g ? specAt(cat || c.cat, g.n + 1, c) : null; };
+  const eraOf = (c) => { const s = c && on(c) && Epoques.has(c.cat) ? spec(c) : null; return s ? s.era : ''; };          // époque en cours d'une carrière
   const left = (c) => { const g = genOf(c); return g ? g.from + g.len - c.season : 99; };          // saisons restantes de la génération (1 : la dernière)
-  const label = (sp) => (sp ? T('Génération {n} · {g}', { n: sp.n + 1, g: T(sp.name) }) : '');
+  const label = (sp) => (sp && sp.era ? T(sp.name) : sp ? T('Génération {n} · {g}', { n: sp.n + 1, g: T(sp.name) }) : '');
   /* la génération de la course en cours : celle de la carrière, ou celle choisie en course rapide (les anciennes restent jouables) */
   const gensOf = (cat) => GENS[famOf(cat)] || null;
   function raceSpec(G) {
@@ -150,7 +153,7 @@ const Inter = (() => {
     if (!on(c)) return null;
     const g = genOf(c), out = { kind: 'stable', keep: INTER_KEEP };
     if (g && c.season >= g.from + g.len) {          // nouvelle génération
-      const was = specAt(c.cat, g.n), pr = clamp(+g.prep || 0, 0, 0.5);
+      const was = specAt(c.cat, g.n, c), pr = clamp(+g.prep || 0, 0, 0.5);
       g.n++; g.from = c.season; g.len = 3 + Math.floor(rngOf(c, 'len:' + c.cat + ':' + g.n)() * 3); g.prep = 0;
       out.kind = 'gen'; out.keep = INTER_KEEP_GEN + 0.8 * pr; out.prev = was; out.prep = pr;
       if (Array.isArray(c.tr)) {          // hiérarchie rebattue : les écarts fondent de moitié, la préparation et le hasard décident du reste
@@ -222,6 +225,7 @@ const Inter = (() => {
     o.cgen = {};
     if (c.cgen && typeof c.cgen === 'object') for (const k of Object.keys(c.cgen).slice(0, 24)) { const g = c.cgen[k]; if (typeof CAT !== 'undefined' && CAT[k] && g && typeof g === 'object') o.cgen[k] = { n: I(g.n, 0, 99, 0), from: I(g.from, 1, 999, 1), len: I(g.len, 3, 5, 4), prep: clamp(typeof g.prep === 'number' && isFinite(g.prep) ? g.prep : 0, 0, 0.5) }; }
     o.agent = I(c.agent, 0, 999, 0);
+    { const e = Epoques.keep('gp', c.era); if (e) o.era = e; }
   }
   /* le résumé de fin de saison : ce que l'intersaison affiche (statut, duel, objectif, comptes, voiture, hiérarchie) */
   function sanSm(m, o) {
@@ -240,6 +244,6 @@ const Inter = (() => {
     if (m.boss && typeof m.boss === 'object') o.boss = { cr: I(m.boss.cr, 0, 99, 0), cp: I(m.boss.cp, 0, 1e9, 0), name: Ecuries.clean(m.boss.name, Ecuries.NAME) };          // audit 8 (lot G) : la prime des constructeurs du patron
     o.news = Array.isArray(m.news) ? m.news.slice(0, NT).filter((n) => n && typeof n === 'object').map((n) => ({ old: String(n.old || '').slice(0, 24), nu: String(n.nu || '').slice(0, 24), age: I(n.age, 16, 70, 36), titles: I(n.titles, 0, 99, 0) })) : [];
   }
-  return { GENS, on, famOf, gensOf, raceSpec, genOf, spec, specAt, next, left, label, prep, setPrep, aiPrep, apply, keyOf, stash, load, move, newCar, season,
+  return { GENS, eraOf, on, famOf, gensOf, raceSpec, genOf, spec, specAt, next, left, label, prep, setPrep, aiPrep, apply, keyOf, stash, load, move, newCar, season,
     fin, book, closeFin, FIN_IN, FIN_OUT, tot, purse, prepPrice, buyPrep, PREP_XP, agentPrice, hasAgent, buyAgent, seatPrice, san, sanSm };
 })();

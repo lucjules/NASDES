@@ -17,41 +17,100 @@
      radio, limiter, sc, vsc : radio, limiteur des stands, voiture de sécurité, voiture de sécurité virtuelle
      qualy     'time' meilleur tour d'une séance, 'solo' un tour chacun seul en piste, 'ko' Q1 Q2 Q3 · sprint : week-ends sprint possibles
      limits    limites de piste surveillées · pen : 'stop' arrêt-pénalité, 'sec' secondes ajoutées, '' rien de tout cela
-     pts       points des premiers · halo : arceau de protection */
+     pts       points des premiers · halo : arceau de protection
+   drive, la conduite (null : la voiture d'avant les époques, inchangée) :
+     aero, stab, wear, draft comme pour une discipline (05c-bodies.js) · dirty : perte d'appui dans l'air sale (× celle de gp22)
+     pwr       part de l'adhérence arrière que la puissance prend en sortie de virage : trop de gaz, l'arrière part
+     lag       part de la puissance qui attend le turbo · ersK : force de la batterie · loose : dérive laissée par l'aide de stabilité moyenne (× la normale) · flat : pas d'ailerons, donc pas de réglage d'appui
+     pushV, pushA  vitesse de pointe et poussée quand le bouton de puissance est tenu
+   push, ce bouton : lab son nom · race : réserve pour la course (part de sa durée) · lap : secondes rendues à chaque tour ·
+     gap : secondes données à qui passe la détection à moins d'une seconde · from : premier tour permis
+   nostop : on finissait la course sur un seul train de pneus */
 const EPOQUES = {
   gp: [
     { id: 'gp60', name: 'Années 60', tag: 'Sans ailerons', desc: 'Pas d\'ailerons et des pneus étroits : elle glisse tout le temps, et c\'est au volant qu\'on la tient.',
       sheet: { v: 285, acc: [100, 4.2], brk: [100, 42], g: 1.15, m: 590, ch: 410, L: 4.05, l: 1.75, wb: 2.42 }, engine: { cyl: 8, turbo: false, elec: 0, rev: 9500 },
+      lapK: 1.38, drive: { aero: 0, dirty: 0, draft: 0.85, wear: 0.7, stab: [6, 14, 1.02], pwr: 0.22, loose: 3.2, flat: true }, nostop: true,
       rules: { drs: false, active: false, ers: 0, refuel: false, comps: 1, twoComp: false, gears: 5, shift: 'h', tc: false, radio: false, limiter: false, sc: false, vsc: false, qualy: 'time', sprint: false, limits: false, pen: '', pts: [9, 6, 4, 3, 2, 1], halo: false } },
     { id: 'gp70', name: 'Fin des années 70', tag: 'Premier effet de sol', desc: 'Le fond aspire la voiture vers le sol et les pneus arrière sont énormes. Boîte à levier.',
       sheet: { v: 300, acc: [100, 3.6], brk: [100, 32], g: 1.6, m: 655, ch: 480, L: 4.45, l: 2.14, wb: 2.75 }, engine: { cyl: 8, turbo: false, elec: 0, rev: 11000 },
+      lapK: 1.21, drive: { aero: 0.26, dirty: 0.7, draft: 0.75, wear: 0.8, stab: [3, 8, 0.99], pwr: 0.14, loose: 1.6 }, nostop: true,
       rules: { drs: false, active: false, ers: 0, refuel: false, comps: 2, twoComp: false, gears: 5, shift: 'h', tc: false, radio: false, limiter: false, sc: false, vsc: false, qualy: 'time', sprint: false, limits: false, pen: '', pts: [9, 6, 4, 3, 2, 1], halo: false } },
-    { id: 'gp80', name: 'Années 80, turbo', tag: 'Turbo', desc: 'Très légère, avec une puissance énorme qui arrive d\'un coup : il faut accélérer avant d\'en avoir besoin.',
+    { id: 'gp80', name: 'Années 80', tag: 'Turbo', desc: 'Très légère, avec une puissance énorme qui arrive d\'un coup : il faut accélérer avant d\'en avoir besoin.',
       sheet: { v: 335, acc: [100, 3.2], brk: [100, 29], g: 1.7, m: 615, ch: 900, L: 4.45, l: 2.14, wb: 2.8 }, engine: { cyl: 6, turbo: true, elec: 0, rev: 12000 },
+      lapK: 1.11, drive: { aero: 0.32, dirty: 1, draft: 0.75, wear: 1.1, stab: [2.5, 7, 0.98], pwr: 0.26, loose: 1.4, lag: 0.6, pushV: 1.04, pushA: 1.16 }, push: { lab: 'TURBO', race: 0.1 },
       rules: { drs: false, active: false, ers: 0, refuel: false, comps: 3, twoComp: false, gears: 6, shift: 'h', tc: false, radio: true, limiter: false, sc: false, vsc: false, qualy: 'time', sprint: false, limits: false, pen: 'stop', pts: [9, 6, 4, 3, 2, 1], halo: false } },
-    { id: 'gp00', name: 'Début des années 2000, V10', tag: 'V10', desc: 'Moteur hurlant, pneus rainurés et ravitaillement : de courts relais, toujours à fond.',
+    { id: 'gp00', name: 'Début des années 2000', tag: 'V10', desc: 'Moteur hurlant, pneus rainurés et ravitaillement : de courts relais, toujours à fond.',
       sheet: { v: 350, acc: [100, 2.7], brk: [100, 21], g: 2.0, m: 605, ch: 900, L: 4.55, l: 1.8, wb: 3.08 }, engine: { cyl: 10, turbo: false, elec: 0, rev: 19000 },
+      lapK: 1.02, drive: { aero: 0.5, dirty: 2, draft: 0.5, wear: 1.1, stab: [1.5, 4, 0.94], pwr: 0 },
       rules: { drs: false, active: false, ers: 0, refuel: true, comps: 2, twoComp: false, gears: 7, shift: 'pal', tc: true, radio: true, limiter: true, sc: true, vsc: false, qualy: 'solo', sprint: false, limits: false, pen: 'stop', pts: [10, 8, 6, 5, 4, 3, 2, 1], halo: false } },
-    { id: 'gp10', name: 'Début des années 2010, V8', tag: 'V8', desc: 'Pneus lisses, un petit boost électrique à chaque tour et le premier aileron mobile.',
+    { id: 'gp10', name: 'Début des années 2010', tag: 'V8', desc: 'Pneus lisses, un petit boost électrique à chaque tour et le premier aileron mobile.',
       sheet: { v: 325, acc: [100, 2.7], brk: [100, 21], g: 2.1, m: 645, ch: 750, L: 5.0, l: 1.8, wb: 3.25 }, engine: { cyl: 8, turbo: false, elec: 0.1, rev: 18000 },
+      lapK: 1.03, drive: { aero: 0.48, dirty: 1.9, draft: 0.55, wear: 1.25, stab: [1.5, 4, 0.95], pwr: 0.08, pushV: 1.025, pushA: 1.08 }, push: { lab: 'KERS', lap: 6.7, from: 1 },
       rules: { drs: true, active: false, ers: 'kers', refuel: false, comps: 3, twoComp: true, gears: 7, shift: 'pal', tc: false, radio: true, limiter: true, sc: true, vsc: false, qualy: 'ko', sprint: false, limits: true, pen: 'stop', pts: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1], halo: false } },
-    { id: 'gp18', name: 'Fin des années 2010, hybride', tag: 'Hybride', desc: 'Large et longue, avec énormément d\'appui : la plus rapide en virage. Une batterie à gérer.',
+    { id: 'gp18', name: 'Fin des années 2010', tag: 'Hybride', desc: 'Large et longue, avec énormément d\'appui : la plus rapide en virage. Une batterie à gérer.',
       sheet: { v: 345, acc: [100, 2.6], brk: [100, 19], g: 2.3, m: 745, ch: 1000, L: 5.55, l: 2.0, wb: 3.65 }, engine: { cyl: 6, turbo: true, elec: 0.16, rev: 12500 },
+      lapK: 0.975, drive: { aero: 0.6, dirty: 2.4, draft: 0.65, wear: 1.2, stab: [1.5, 4, 0.95], pwr: 0 },
       rules: { drs: true, active: false, ers: 'hyb', refuel: false, comps: 3, twoComp: true, gears: 8, shift: 'pal', tc: false, radio: true, limiter: true, sc: true, vsc: true, qualy: 'ko', sprint: false, limits: true, pen: 'sec', pts: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1], halo: true } },
-    { id: 'gp22', name: '2022 à 2025, effet de sol', tag: 'Effet de sol', desc: 'Grosses roues et appui sous la voiture : on suit de plus près. Lourde dans les virages lents.',
+    { id: 'gp22', name: '2022 à 2025', tag: 'Effet de sol', desc: 'Grosses roues et appui sous la voiture : on suit de plus près. Lourde dans les virages lents.',
       sheet: { v: 345, acc: [100, 2.6], brk: [100, 20], g: 2.2, m: 850, ch: 1000, L: 5.6, l: 2.0, wb: 3.6 }, engine: { cyl: 6, turbo: true, elec: 0.16, rev: 12500 },
+      drive: null,
       rules: { drs: true, active: false, ers: 'hyb', refuel: false, comps: 3, twoComp: true, gears: 8, shift: 'pal', tc: false, radio: true, limiter: true, sc: true, vsc: true, qualy: 'ko', sprint: true, limits: true, pen: 'sec', pts: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1], halo: true } },
     { id: 'gp26', name: '2026', tag: 'Ailerons actifs', desc: 'Plus petite, à moitié électrique, avec des ailerons qui bougent devant et derrière.',
       sheet: { v: 350, acc: [100, 2.5], brk: [100, 21], g: 2.05, m: 800, ch: 1000, L: 5.3, l: 1.9, wb: 3.4 }, engine: { cyl: 6, turbo: true, elec: 0.48, rev: 12500 },
+      lapK: 1.01, drive: { aero: 0.4, dirty: 0.9, draft: 0.5, wear: 1.15, stab: [1.6, 4.5, 0.95], pwr: 0.06, ersK: 2, pushV: 1.04, pushA: 1.12 }, push: { lab: 'DÉPASS.', gap: 7 },
       rules: { drs: false, active: true, ers: 'half', refuel: false, comps: 3, twoComp: true, gears: 8, shift: 'pal', tc: false, radio: true, limiter: true, sc: true, vsc: true, qualy: 'ko', sprint: true, limits: true, pen: 'sec', pts: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1], halo: true } }
   ]
 };
 const Epoques = (() => {
-  const DEF = { gp: 'gp22' }, cur = {};          // l'époque par défaut est celle de la voiture d'avant les époques : rien ne change sans choix
+  const DEF = { gp: 'gp22' }, KIND = { f1: 'gp' }, cur = {}, made = new Map();          // l'époque par défaut est celle de la voiture d'avant les époques : rien ne change sans choix
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const list = (cat) => (own(EPOQUES, cat) ? EPOQUES[cat] : []), has = (cat) => list(cat).length > 1;
   /* l'époque id de la catégorie ; un identifiant absent ou inconnu (vieille sauvegarde, version plus récente) rend l'époque par défaut */
   const get = (cat, id) => list(cat).find((e) => e.id === id) || list(cat).find((e) => e.id === DEF[cat]) || null;
-  const clean = (cat, id) => { const e = get(cat, id); return e ? e.id : ''; };
-  return { list, has, get, clean, def: (cat) => get(cat), now: (cat) => get(cat, cur[cat]), set(cat, id) { if (list(cat).length) cur[cat] = clean(cat, id); return get(cat, cur[cat]); } };
+  const clean = (cat, id) => { const e = get(cat, id); return e ? e.id : ''; }, now = (cat) => get(cat, cur[cat]);
+  const set = (cat, id) => { if (list(cat).length) cur[cat] = clean(cat, id); return now(cat); };
+  /* ce qu'on enregistre : rien pour l'époque par défaut (les anciennes sauvegardes ne changent pas) */
+  const keep = (cat, id) => { const s = clean(cat, id); return s && s !== DEF[cat] ? s : ''; };
+  const odd = (cat) => { const e = now(cat); return e && e.drive ? e : null; };          // l'époque en cours si elle change la conduite
+  const aero = (id) => { const e = odd(id); return e ? e.drive.aero : AERO_OF[id] || 0; };
+  /* la discipline telle qu'elle était à l'époque en cours : même identifiant, mêmes circuits, autres caractéristiques et autres règles.
+     DISC n'est jamais modifié : l'anti-triche le surveille (15zzz-arbitre.js) */
+  function disc(D) {
+    const e = D && !D.era ? odd(D.id) : null; if (!e) return D;
+    if (made.has(e.id)) return made.get(e.id);
+    const a = e.sheet, b = get(D.id).sheet, k = D.k, d = e.drive, r = e.rules, a0 = AERO_OF[D.id] || 0, x = (v) => aeroF(a0, v) / aeroF(d.aero, v);
+    const o = Object.assign({}, D, { era: e.id, desc: e.desc, drs: r.drs, active: r.active, twoComp: r.twoComp, refuel: r.refuel, ers: r.ers === 'hyb' || r.ers === 'half', push: e.push || null, nostop: !!e.nostop, sc: r.sc,
+      aero: d.aero, stab: d.stab, drive: d, minM: Math.round(a.m * 0.75),
+      k: Object.assign({}, k, { vMax: k.vMax * a.v / b.v, accel: k.accel * b.acc[1] / a.acc[1], grip: k.grip * a.g / b.g * x(100 / 3.6), brake: k.brake * b.brk[1] / a.brk[1] * x(65 / 3.6), draft: d.draft, wear: d.wear,
+        mass: Math.round((CFG.car.mass + k.mass) * a.m / b.m) - CFG.car.mass }) });
+    made.set(e.id, o); return o;
+  }
+  /* taille d'une carrosserie à l'époque en cours : [longueur, largeur, masse minimale, empattement], ou null */
+  const dim = (kind) => { const e = KIND[kind] && odd(KIND[kind]), s = e && e.sheet; return s ? [s.L, s.l, Math.round(s.m * 0.75), s.wb] : null; };
+  const gears = (kind) => { const e = KIND[kind] && odd(KIND[kind]); return e ? e.rules.gears : 0; };
+  const comps = (id) => { const e = odd(id); return e ? e.rules.comps : 0; };
+  /* temps au tour et vitesse de pointe face à l'époque par défaut (lapK : mesuré, tools/harness/epoques.js) */
+  const lapK = (id) => { const e = odd(id); return e ? e.lapK || 1 : 1; }, spdK = (id) => { const e = odd(id); return e ? e.sheet.v / get(id).sheet.v : 1; };
+  /* l'époque que veut l'écran : celle de la carrière, de la course rapide, du salon en ligne ou du mode ; à appeler avant de bâtir les voitures */
+  function pick(G) {
+    if (G.mode === 'career' && G.career) return Inter.eraOf(G.career);
+    const sp = G.special, q = Save.quick && Save.quick.last;
+    return sp && sp.id !== 'duo' ? sp.era : q && q.era;          // défis du jour et de la semaine : la même voiture pour tous, celle par défaut
+  }
+  const sync = (G) => set('gp', pick(G));
+  /* clé des records du contre-la-montre : « gp:road », ou « gp60:road » pour une autre époque (chacune a ses records) */
+  const tkey = (cat, id) => keep(cat, id) || cat, catOf = (k) => { for (const c in EPOQUES) if (EPOQUES[c].some((e) => e.id === k)) return c; return k; };
+  /* ce que l'écran de choix montre d'une époque : quelques chiffres et ce qui existe alors */
+  const MOTOR = (e) => T('V{n}', { n: e.engine.cyl }) + (e.engine.elec > 0.12 ? ' ' + T('hybride') : e.engine.turbo ? ' ' + T('turbo') : '');
+  function facts(e) {
+    const s = e.sheet, r = e.rules;
+    return [[T('Moteur'), MOTOR(e)], [T('Puissance'), T('{n} ch', { n: s.ch })], [T('Poids'), T('{n} kg', { n: s.m })], [T('Boîte'), T(r.shift === 'h' ? '{n} vitesses, levier' : '{n} vitesses, palettes', { n: r.gears })]];
+  }
+  const has2 = (e) => { const r = e.rules, o = []; if (e.drive && e.drive.flat) o.push(T('Sans aileron')); if (r.drs) o.push(T('Aileron mobile')); if (r.active) o.push(T('Ailerons actifs')); if (e.push) o.push(T(e.push.lap ? 'Boost à chaque tour' : e.push.gap ? 'Bouton de dépassement' : 'Bouton turbo'));
+    if (r.ers === 'hyb' || r.ers === 'half') o.push(T('Batterie')); if (r.refuel) o.push(T('Ravitaillement')); if (e.nostop) o.push(T('Sans arrêt')); if (r.twoComp) o.push(T('Deux gommes obligatoires')); return o; };
+  /* les cartes de choix : key, l'action envoyée au clic (« era », ou « olera » dans un salon) */
+  const cards = (cat, id, key) => '<div class="qel" role="listbox" aria-label="' + T('Époque') + '">' + list(cat).map((e) => '<div class="qec' + (e.id === clean(cat, id) ? ' on' : '') + '" data-q="' + key + ':' + e.id + '" role="button"><b>' + escH(T(e.name)) + '</b><small>' + escH(T(e.tag)) + '</small></div>').join('') + '</div>';
+  const card = (cat, id) => { const e = get(cat, id); return '<div class="qei"><p>' + escH(T(e.desc)) + '</p><div class="qer"><div class="qef">' + facts(e).map(([a, b]) => '<span>' + a + ' <b>' + escH(b) + '</b></span>').join('') + '</div><div class="qtags">' + has2(e).map((x) => '<span>' + escH(x) + '</span>').join('') + '</div></div></div>'; };
+  return { cards, card, list, has, get, clean, keep, def: (cat) => get(cat), now, set, sync, disc, dim, gears, comps, aero, lapK, spdK, tkey, catOf, flat: (id) => { const e = odd(id); return !!e && !!e.drive.flat; } };
 })();

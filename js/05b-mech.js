@@ -12,10 +12,10 @@
 const GEARS = (() => {
   const S = { 1: [1.02], 2: [0.62, 1.02], 3: [0.46, 0.74, 1.02], 4: [0.40, 0.60, 0.80, 1.02], 5: [0.34, 0.52, 0.69, 0.86, 1.02], 6: [0.30, 0.45, 0.60, 0.74, 0.88, 1.02], 7: [0.27, 0.40, 0.53, 0.66, 0.78, 0.90, 1.02], 8: [0.25, 0.36, 0.47, 0.58, 0.69, 0.80, 0.91, 1.02] };
   const N = { stock: 5, truck: 4, late: 4, mod: 3, vintage: 4, sprint: 1, midget: 1, smod: 2, legends: 5, gt: 6, hyper: 7, proto: 7, indy: 6, f1: 8, fr: 6, kart: 6, fe: 1, rx: 6, drift: 4, derby: 3, mower: 1, monster: 2, tour: 6, heavy: 5 }, o = {};          // poids lourds : seize rapports en vrai, mais cinq seulement servent en course (les longs)
-  for (const k in N) o[k] = S[N[k]]; o.std = S[4]; return o;
+  for (const k in N) o[k] = S[N[k]]; o.std = S[4]; o.by = S; return o;          // by : par nombre de rapports (époques, 05y-epoques.js)
 })();
 const Gearbox = {
-  list(car) { return GEARS[car.kind] || GEARS.std; },
+  list(car) { return GEARS.by[Epoques.gears(car.kind)] || GEARS[car.kind] || GEARS.std; },
   n(car) { return this.list(car).length; },
   cut(car) { return clamp(0.45 / Math.max(1, this.n(car) - 1), 0.06, 0.15); },
   top(car, i) { const S = car.S, k = S ? 1 + 0.008 * S.gear * Phys.setupK : 1; return car.P.vMax * this.list(car)[i] * k; },
