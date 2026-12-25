@@ -17,6 +17,7 @@
      radio, limiter, sc, vsc : radio, limiteur des stands, voiture de sécurité, voiture de sécurité virtuelle
      qualy     'time' meilleur tour d'une séance, 'solo' un tour chacun seul en piste, 'ko' Q1 Q2 Q3 · sprint : week-ends sprint possibles
      limits    limites de piste surveillées · pen : 'stop' arrêt-pénalité, 'sec' secondes ajoutées, '' rien de tout cela
+     'seq' : levier séquentiel · comps 0 : les gommes de la catégorie
      pts       points des premiers · halo : arceau de protection
    drive, la conduite (null : la voiture d'avant les époques, inchangée) :
      aero, stab, wear, draft comme pour une discipline (05c-bodies.js) · dirty : perte d'appui dans l'air sale (× celle de gp22)
@@ -60,12 +61,62 @@ const EPOQUES = {
       sheet: { v: 350, acc: [100, 2.5], brk: [100, 21], g: 2.05, m: 800, ch: 1000, L: 5.3, l: 1.9, wb: 3.4 }, engine: { cyl: 6, turbo: true, elec: 0.48, rev: 12500 },
       lapK: 1.01, drive: { aero: 0.4, dirty: 0.9, draft: 0.5, wear: 1.15, stab: [1.6, 4.5, 0.95], pwr: 0.06, ersK: 2, pushV: 1.04, pushA: 1.12 }, push: { lab: 'DÉPASS.', gap: 7 },
       rules: { drs: false, active: true, ers: 'half', refuel: false, comps: 3, twoComp: true, gears: 8, shift: 'pal', tc: false, radio: true, limiter: true, sc: true, vsc: true, qualy: 'ko', sprint: true, limits: true, pen: 'sec', pts: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1], halo: true } }
+  ],
+  stock: [
+    { id: 'sk70', name: 'Vers 1970', tag: 'Aileron géant', desc: 'Lourde et brutale : le grand aileron la tient droite à fond, mais les virages et les freinages se préparent de loin.',
+      sheet: { v: 315, acc: [100, 4.8], brk: [100, 47], g: 0.98, m: 1800, ch: 600, L: 5.45, l: 1.96, wb: 2.97 }, engine: { cyl: 8, turbo: false, elec: 0, rev: 7000 },
+      drive: { aero: 0.08, dirty: 0.6, draft: 1.2, wear: 1.05, stab: [5, 11, 1], pwr: 0.2, loose: 2.2 },
+      rules: { drs: false, active: false, ers: 0, refuel: true, comps: 0, twoComp: false, gears: 4, shift: 'h', tc: false, radio: false, limiter: false, sc: true, halo: false } },
+    { id: 'sk87', name: 'Fin des années 80', tag: 'Grandes vitesses', desc: 'Très rapide et carrée : elle flotte à fond et se rattrape au volant.',
+      sheet: { v: 335, acc: [100, 3.9], brk: [100, 40], g: 1.12, m: 1680, ch: 650, L: 5.08, l: 1.9, wb: 2.79 }, engine: { cyl: 8, turbo: false, elec: 0, rev: 7600 },
+      drive: { aero: 0.02, dirty: 0.4, draft: 1.25, wear: 1.1, stab: [4.5, 10, 1], pwr: 0.16, loose: 1.8 },
+      rules: { drs: false, active: false, ers: 0, refuel: true, comps: 0, twoComp: false, gears: 4, shift: 'h', tc: false, radio: true, limiter: false, sc: true, halo: false } },
+    { id: 'sk03', name: 'Début des années 2000', tag: 'Plus de 800 chevaux', desc: 'Beaucoup de puissance pour peu d\'adhérence : il faut doser les gaz à chaque sortie de virage.',
+      sheet: { v: 320, acc: [100, 3.3], brk: [100, 34], g: 1.32, m: 1630, ch: 850, L: 5.08, l: 1.9, wb: 2.79 }, engine: { cyl: 8, turbo: false, elec: 0, rev: 9500 },
+      drive: { aero: 0.09, dirty: 1.4, draft: 1.05, wear: 1.15, stab: [3, 7, 0.98], pwr: 0.2, loose: 1.4 },
+      rules: { drs: false, active: false, ers: 0, refuel: true, comps: 0, twoComp: false, gears: 4, shift: 'h', tc: false, radio: true, limiter: false, sc: true, halo: false } },
+    { id: 'sk22', name: 'Depuis 2022', tag: 'Génération actuelle', desc: 'Grandes roues, boîte à cinq rapports et suspension moderne : plus précise, plus facile à placer.',
+      sheet: { v: 305, acc: [100, 3.4], brk: [100, 30], g: 1.45, m: 1590, ch: 670, L: 4.93, l: 1.97, wb: 2.79 }, engine: { cyl: 8, turbo: false, elec: 0, rev: 9000 },
+      drive: null,
+      rules: { drs: false, active: false, ers: 0, refuel: true, comps: 0, twoComp: false, gears: 5, shift: 'seq', tc: false, radio: true, limiter: false, sc: true, halo: false } }
+  ],
+  hyper: [
+    { id: 'en70', name: 'Vers 1970', tag: 'Douze cylindres', desc: 'Une longue ligne droite et presque pas d\'appui : très rapide, longue à arrêter.',
+      sheet: { v: 365, acc: [100, 2.9], brk: [100, 36], g: 1.35, m: 900, ch: 620, L: 4.15, l: 1.98, wb: 2.3 }, engine: { cyl: 12, turbo: false, elec: 0, rev: 8500 },
+      drive: { aero: 0.1, dirty: 0.5, draft: 1.1, wear: 0.85, stab: [3.5, 8, 1], pwr: 0.16, loose: 2 },
+      rules: { drs: false, active: false, ers: 0, refuel: true, comps: 0, twoComp: false, gears: 5, shift: 'h', tc: false, radio: false, limiter: false, sc: false, halo: false } },
+    { id: 'en88', name: 'Fin des années 80', tag: 'Turbo et effet de sol', desc: 'Le sol l\'aspire dans les courbes rapides, et le turbo pousse avec un temps de retard.',
+      sheet: { v: 380, acc: [100, 2.8], brk: [100, 28], g: 1.6, m: 960, ch: 750, L: 4.8, l: 2, wb: 2.8 }, engine: { cyl: 6, turbo: true, elec: 0, rev: 8400 },
+      drive: { aero: 0.42, dirty: 1.2, draft: 1, wear: 1, stab: [2, 5.5, 0.97], pwr: 0.2, loose: 1.3, lag: 0.5 },
+      rules: { drs: false, active: false, ers: 0, refuel: true, comps: 0, twoComp: false, gears: 5, shift: 'h', tc: false, radio: true, limiter: true, sc: true, halo: false } },
+    { id: 'en14', name: 'Milieu des années 2010', tag: 'Hybride de pointe', desc: 'La plus rapide de toutes en virage : énormément d\'appui, et une batterie qui double la poussée en sortie.',
+      sheet: { v: 340, acc: [100, 2.3], brk: [100, 21], g: 2.15, m: 950, ch: 1000, L: 4.65, l: 1.9, wb: 2.95 }, engine: { cyl: 4, turbo: true, elec: 0.4, rev: 9000 },
+      drive: { aero: 0.52, dirty: 1.6, draft: 0.8, wear: 1.05, stab: [1.5, 4, 0.95], pwr: 0, ersK: 1.8 },
+      rules: { drs: false, active: false, ers: 'hyb', refuel: true, comps: 0, twoComp: false, gears: 7, shift: 'pal', tc: false, radio: true, limiter: true, sc: true, halo: false } },
+    { id: 'en23', name: 'Depuis 2021', tag: 'Hypercar', desc: 'Grosse, lourde et stable : des voitures très proches, qui se battent en course.',
+      sheet: { v: 340, acc: [100, 2.8], brk: [100, 26], g: 1.9, m: 1110, ch: 680, L: 5, l: 2, wb: 3.15 }, engine: { cyl: 8, turbo: true, elec: 0.25, rev: 8000 },
+      drive: null,
+      rules: { drs: false, active: false, ers: 'hyb', refuel: true, comps: 0, twoComp: false, gears: 7, shift: 'pal', tc: false, radio: true, limiter: true, sc: true, halo: false } }
+  ],
+  rx: [
+    { id: 'rx86', name: 'Années 80', tag: 'Monstres turbo', desc: 'Courte et brutale : rien pendant une seconde, puis toute la puissance d\'un coup.',
+      sheet: { v: 215, acc: [100, 2.8], brk: [100, 40], g: 1.1, m: 1080, ch: 600, L: 4, l: 1.86, wb: 2.4 }, engine: { cyl: 4, turbo: true, elec: 0, rev: 8000 },
+      drive: { aero: 0.03, dirty: 1, draft: 1, wear: 1, stab: [5, 11, 1], pwr: 0.2, loose: 1.8, lag: 0.65 },
+      rules: { drs: false, active: false, ers: 0, refuel: false, comps: 0, twoComp: false, gears: 5, shift: 'h', tc: false, radio: false, limiter: false, sc: false, halo: false } },
+    { id: 'rx15', name: 'Années 2010', tag: 'Supercar', desc: 'Quatre roues motrices et 600 chevaux : elle bondit et change de direction d\'un geste.',
+      sheet: { v: 220, acc: [100, 2.1], brk: [100, 31], g: 1.3, m: 1300, ch: 600, L: 4.2, l: 1.9, wb: 2.55 }, engine: { cyl: 4, turbo: true, elec: 0, rev: 8000 },
+      drive: null,
+      rules: { drs: false, active: false, ers: 0, refuel: false, comps: 0, twoComp: false, gears: 6, shift: 'seq', tc: false, radio: true, limiter: false, sc: false, halo: false } },
+    { id: 'rxe', name: 'Depuis 2022', tag: 'Électrique', desc: 'Deux moteurs et aucun rapport à passer : toute la poussée tout de suite, mais plus de poids à arrêter.',
+      sheet: { v: 205, acc: [100, 1.8], brk: [100, 33], g: 1.3, m: 1420, ch: 680, L: 4.1, l: 1.85, wb: 2.55 }, engine: { cyl: 0, turbo: false, elec: 1, rev: 13000 },
+      drive: { aero: 0.04, dirty: 1, draft: 1, wear: 1.12, stab: [3, 7, 0.97], pwr: 0.08 },
+      rules: { drs: false, active: false, ers: 0, refuel: false, comps: 0, twoComp: false, gears: 1, shift: 'seq', tc: false, radio: true, limiter: false, sc: false, halo: false } }
   ]
 };
 const Epoques = (() => {
-  const DEF = { gp: 'gp22' }, KIND = { f1: 'gp' }, cur = {}, made = new Map();          // l'époque par défaut est celle de la voiture d'avant les époques : rien ne change sans choix
+  const DEF = { gp: 'gp22', stock: 'sk22', hyper: 'en23', rx: 'rx15' }, READY = new Set(['gp']), KIND = { f1: 'gp', stock: 'stock', hyper: 'hyper', rx: 'rx' }, cur = {}, made = new Map();          // l'époque par défaut est celle de la voiture d'avant les époques : rien ne change sans choix
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-  const list = (cat) => (own(EPOQUES, cat) ? EPOQUES[cat] : []), has = (cat) => list(cat).length > 1;
+  const list = (cat) => (own(EPOQUES, cat) ? EPOQUES[cat] : []), has = (cat) => READY.has(cat) && list(cat).length > 1;          // READY : catégories où l'époque se choisit déjà (conduite et carrosseries prêtes)
   /* l'époque id de la catégorie ; un identifiant absent ou inconnu (vieille sauvegarde, version plus récente) rend l'époque par défaut */
   const get = (cat, id) => list(cat).find((e) => e.id === id) || list(cat).find((e) => e.id === DEF[cat]) || null;
   const clean = (cat, id) => { const e = get(cat, id); return e ? e.id : ''; }, now = (cat) => get(cat, cur[cat]);
