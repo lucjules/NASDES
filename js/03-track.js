@@ -155,10 +155,10 @@ const Track = (() => {
   function buildSegs(list) {
     const sg = []; let x = 0, z = 0, th = Math.PI / 2, u = 0;
     for (const sd of list) {
-      if (sd[0] === 'S') { sg.push({ t: 'S', len: sd[1], u0: u, x0: x, z0: z, th0: th, d: 0, R: Infinity, banked: false }); x += Math.sin(th) * sd[1]; z += Math.cos(th) * sd[1]; u += sd[1]; }
+      if (sd[0] === 'S') { sg.push({ t: 'S', len: sd[1], u0: u, x0: x, z0: z, th0: th, sn: Math.sin(th), cs: Math.cos(th), d: 0, R: Infinity, banked: false }); x += Math.sin(th) * sd[1]; z += Math.cos(th) * sd[1]; u += sd[1]; }
       else {
         const dir = sd[1] >= 0 ? 1 : -1, R = sd[2], len = Math.abs(sd[1]) * Math.PI / 180 * R, th1 = th + dir * Math.abs(sd[1]) * Math.PI / 180;
-        sg.push({ t: 'A', len, u0: u, x0: x, z0: z, th0: th, d: dir, R, banked: !!sd[3] && dir > 0, bk: sd[3] > 1 ? sd[3] * Math.PI / 180 : bankMax });          // sd[3] > 1 : relèvement propre à ce virage, en degrés (éditeur)
+        sg.push({ t: 'A', len, u0: u, x0: x, z0: z, th0: th, sn: Math.sin(th), cs: Math.cos(th), d: dir, R, banked: !!sd[3] && dir > 0, bk: sd[3] > 1 ? sd[3] * Math.PI / 180 : bankMax });          // sd[3] > 1 : relèvement propre à ce virage, en degrés (éditeur)
         x += -dir * R * (Math.cos(th1) - Math.cos(th)); z += dir * R * (Math.sin(th1) - Math.sin(th)); th = th1; u += len;
       }
     }
@@ -300,13 +300,12 @@ const Track = (() => {
     while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (segs[mid].u0 <= uu) lo = mid; else hi = mid - 1; }
     return segs[lo];
   }
-  function evalSeg(sg, t, o) {                           // point à la distance t le long du segment
-    if (sg.t === 'S') { o.th = sg.th0; o.x = sg.x0 + Math.sin(sg.th0) * t; o.z = sg.z0 + Math.cos(sg.th0) * t; o.bank = 0; }
+  function evalSeg(sg, t, o) {                           // point à la distance t le long du segment (sn, cs : sinus et cosinus du cap de départ, calculés une fois à la construction)
+    if (sg.t === 'S') { o.th = sg.th0; o.x = sg.x0 + sg.sn * t; o.z = sg.z0 + sg.cs * t; o.bank = 0; o.lx = sg.cs; o.lz = -sg.sn; }
     else {
-      const th = sg.th0 + sg.d * t / sg.R;
-      o.th = th; o.x = sg.x0 - sg.d * sg.R * (Math.cos(th) - Math.cos(sg.th0)); o.z = sg.z0 + sg.d * sg.R * (Math.sin(th) - Math.sin(sg.th0)); o.bank = bankAt(sg, t);
+      const th = sg.th0 + sg.d * t / sg.R, sn = Math.sin(th), cs = Math.cos(th);
+      o.th = th; o.x = sg.x0 - sg.d * sg.R * (cs - sg.cs); o.z = sg.z0 + sg.d * sg.R * (sn - sg.sn); o.bank = bankAt(sg, t); o.lx = cs; o.lz = -sn;
     }
-    o.lx = Math.cos(o.th); o.lz = -Math.sin(o.th);
     return o;
   }
   function frameRaw(s, o) { let uu = s % O.total; if (uu < 0) uu += O.total; const sg = segAt(uu); return evalSeg(sg, uu - sg.u0, o); }
@@ -319,15 +318,16 @@ const Track = (() => {
      est déjà plus loin que le meilleur candidat. Égalité de distance : le segment de plus petit indice gagne, comme avant. */
   const _e = { x: 0, z: 0, th: 0, lx: 0, lz: 0, bank: 0 }, _e2 = { x: 0, z: 0, th: 0, lx: 0, lz: 0, bank: 0 };
   /* boîte englobante de chaque segment, élargie d'une marge (arcs échantillonnés tous les 2° + flèche maximale) */
+  let boxes = new Float64Array(0);          // x mini, x maxi, z mini, z maxi de chaque segment, à la suite : `project` les parcourt des milliers de fois par image
   function segBoxes() {
-    const p = {};
+    const p = {}; boxes = new Float64Array(segs.length * 4);
     segs.forEach((sg, i) => { sg.i = i; });
     for (const sg of segs) {
       let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
       const n = sg.t === 'S' ? 1 : Math.max(1, Math.ceil(sg.len / sg.R / (Math.PI / 90)));
       for (let k = 0; k <= n; k++) { evalSeg(sg, sg.len * k / n, p); if (p.x < x0) x0 = p.x; if (p.x > x1) x1 = p.x; if (p.z < z0) z0 = p.z; if (p.z > z1) z1 = p.z; }
       const m = 0.01 + (sg.t === 'S' ? 0 : sg.R * (1 - Math.cos(sg.len / sg.R / n / 2)));
-      sg.bx0 = x0 - m; sg.bx1 = x1 + m; sg.bz0 = z0 - m; sg.bz1 = z1 + m;
+      boxes[sg.i * 4] = x0 - m; boxes[sg.i * 4 + 1] = x1 + m; boxes[sg.i * 4 + 2] = z0 - m; boxes[sg.i * 4 + 3] = z1 + m;
     }
   }
   let _t = 0, _hu = -1;
@@ -336,8 +336,8 @@ const Track = (() => {
   /* distance² exacte du point au segment (mêmes calculs que l'ancienne boucle) ; t dans _t ; pour un arc, le point est dans `e` */
   function segD2(sg, x, z, e) {
     if (sg.t === 'S') {
-      let t = (x - sg.x0) * Math.sin(sg.th0) + (z - sg.z0) * Math.cos(sg.th0); t = t < 0 ? 0 : t > sg.len ? sg.len : t; _t = t;
-      const px = sg.x0 + Math.sin(sg.th0) * t, pz = sg.z0 + Math.cos(sg.th0) * t; return (x - px) * (x - px) + (z - pz) * (z - pz);
+      let t = (x - sg.x0) * sg.sn + (z - sg.z0) * sg.cs; t = t < 0 ? 0 : t > sg.len ? sg.len : t; _t = t;
+      const px = sg.x0 + sg.sn * t, pz = sg.z0 + sg.cs * t; return (x - px) * (x - px) + (z - pz) * (z - pz);
     }
     const vx = x - sg.cx, vz = z - sg.cz, thp = sg.d > 0 ? Math.atan2(vz, -vx) : Math.atan2(-vz, vx);          // cap dont la radiale passe par le point
     let ph = sg.d > 0 ? norm2pi(thp - sg.th0) : norm2pi(sg.th0 - thp); const max = sg.len / sg.R;
@@ -358,12 +358,12 @@ const Track = (() => {
       const sg = segAt(uu), i = sg.i;
       if (_hu < 0 || !farFromHint(sg)) { bd = segD2(sg, x, z, be); bt = _t; bi = i; }
     }
-    for (let i = 0; i < segs.length; i++) {                      // 2) les autres, en sautant ceux dont la boîte est trop loin
-      if (i === bi) continue;
+    const Q = boxes, n = segs.length;
+    for (let i = 0, k = 0; i < n; i++, k += 4) {                 // 2) les autres, en sautant ceux dont la boîte est trop loin
+      const x0 = Q[k], x1 = Q[k + 1], dx = x < x0 ? x0 - x : x > x1 ? x - x1 : 0; if (dx * dx > bd) continue;
+      const z0 = Q[k + 2], z1 = Q[k + 3], dz = z < z0 ? z0 - z : z > z1 ? z - z1 : 0; if (dx * dx + dz * dz > bd || i === bi) continue;
       const sg = segs[i];
       if (_hu >= 0 && farFromHint(sg)) continue;
-      const dx = x < sg.bx0 ? sg.bx0 - x : x > sg.bx1 ? x - sg.bx1 : 0, dz = z < sg.bz0 ? sg.bz0 - z : z > sg.bz1 ? z - sg.bz1 : 0;
-      if (dx * dx + dz * dz > bd) continue;
       const d2 = segD2(sg, x, z, se);
       if (d2 < bd || (d2 === bd && i < bi)) { bd = d2; bt = _t; bi = i; const tmp = be; be = se; se = tmp; }
     }
