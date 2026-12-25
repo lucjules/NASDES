@@ -74,3 +74,32 @@ Stock-cars et camions sont dessinés un peu plus longs, puis raccourcis à leur 
 - Triangles par voiture : 1 440 (Bas), 2 400 (Moyen), 6 800 (Haut), 14 400 (Très haut), 21 000 (Hyper Max).
 - `CarLOD.park`, le temps d'une construction : voiture au garage, sans pilote (toutes les catégories) ; `off` : numéro de la roue démontée (stock-car).
 - Pour voir une voiture de près sans lancer de course : l'accueil et la page « Course » de la carrière la montrent toujours au moins au détail 3.
+
+## GT, tourisme et camions (finitions, lot 3)
+
+La coque de la stock-car est devenue commune : `StockCar.shell(réglages, …)` (`js/05t-stockcar.js`, réglages expliqués au-dessus de la fonction). Les dix modèles sont dans `js/05u-fermees.js`.
+
+- Un modèle : quelques courbes et trois dessins, `front` (nez), `rear` (poupe), `trim` (capot, flancs). Phares, grilles et ouïes sont posés sur la tôle avec `skin` et en suivent la courbe.
+- Propre à ces voitures : capot creusé entre les ailes (`cen`, `hx`), cabine resserrée vers l'arrière (`xbR`, `xrR`, `yrR`), lunette bombée ou en partie pleine (`arch`, `bg`), vitres de portières (`win`), nez arrondi (`bow`), aileron en col de cygne, extracteur.
+- Triangles : environ 1 500 (Bas), 3 700 (Moyen), 6 100 à 7 300 (Haut), 16 000 (Très haut), 26 000 (Hyper Max). Course de 30 GT en détail Haut, rendu logiciel : environ 8 % de temps d'image en plus.
+- Toit des GT à 1,20 m (avant 1,04 m, trop bas pour un pilote casqué) : le seuil de `tools/audit/silhouettes.js` a suivi.
+- `brake` (feux stop) accepte plusieurs feux par côté et des feux ronds : `[x, y, z, largeur, hauteur, [x de chaque feu], rond]`.
+
+## Hypercars, prototype, anciennes et drift (finitions, lot 5)
+
+Les dix modèles sont dans `js/05w-endurance.js`, sur la même coque creuse (`StockCar.shell`). Les outils de dessin viennent de `js/05u-fermees.js` (`Fermees.T` : `skin`, `mouth`, `splitter`, `diffuser`…). Les anciens blocs pleins ont été retirés.
+
+- Hypercars et prototype : nez bas entre deux ailes hautes, cabine en goutte, dérive dorsale, ouïes au-dessus des roues, vrai extracteur. Longueur : 4,93 à 5,12 m.
+- Anciennes : chromes, pare-chocs, logos sur les ailes hors des roues, sangles et attaches de capot.
+- Drift : élargisseurs d'ailes rivetés, échangeur dans la prise d'air, arceau. La Hachi garde ses phares escamotables.
+- `brake` accepte une huitième valeur : l'inclinaison du feu, pour suivre un arrière penché.
+- Capot moteur très étroit (`xbR` sous 0,33) : les rangées du pont arrière gardent toutes le même nombre de points, sinon la maille se déchire.
+- Suspension (`js/15zzyb-chassis.js`) : une voiture dont le passage de roue est fermé par une paroi n'a pas de bras dessinés. Ils traversaient l'aile et ressortaient sur le capot.
+
+## Vue cockpit et essuie-glaces (finitions, lot 3)
+
+`js/15zb-vehicules.js`.
+
+- Carrosserie creuse (`car.cabin`) : on voit les vrais montants, l'arceau et le toit ; seuls le volant, les bras et la planche de bord sont dessinés par-dessus.
+- Planche de bord : profil arrondi, casquette des compteurs, aérateurs, interrupteurs à voyant, coupe-circuit, plaque au nom de la voiture.
+- `Wipers` : sous la pluie, les bras balaient le pare-brise du joueur et des trois voitures les plus proches (moins de 22 m), à partir du détail Haut. Ils se couchent quand la pluie s'arrête. En vue cockpit, ils chassent les gouttes de l'écran.

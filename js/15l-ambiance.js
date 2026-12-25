@@ -240,6 +240,7 @@ const Drops = (() => {
     acc += dt * Weather.rain * (1 - (G._tunIn || 0)) * (14 + v * 0.25);          // lot 9 : pas de nouvelles gouttes sous un tunnel (celles qui sont là glissent) while (acc > 1 && list.length < max) { acc -= 1; list.push({ x: Math.random() * W, y: Math.random() * H * 0.9, r: (4 + Math.random() * 10) * H / 540, t: 0, life: 1.2 + Math.random() * 2.5, vy: 0 }); }
     if (acc > 1) acc = 1;
     for (const d of list) { d.t += dt * (1 + 2 * (G._tunIn || 0)); d.vy += dt * (6 + v * 0.9) * (d.r > 9 ? 1 : 0.3); d.y += d.vy * dt; if (v > 30) d.x += (d.x - W / 2) * dt * v / 90; }
+    const wb = ChaseCam.mode === 3 ? Wipers.blade() : null; if (wb) list = list.filter((d) => d.y > H * 0.62 || Math.min(Math.abs(d.x / W - wb[0]), Math.abs(d.x / W - wb[1])) > 0.07);          // vue cockpit : les balais chassent les gouttes
     list = list.filter((d) => d.t < d.life && d.y < H + 20);
     if ((tick = (tick + 1) % 2) !== 0) return;                    // dessin une image sur deux
     cx.clearRect(0, 0, W, H);
