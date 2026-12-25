@@ -21,7 +21,7 @@ const Fermees = (() => {
   /* lentille : une calotte posée dans la tôle, cerclée ; se lit de tous les côtés */
   const lens = (K, x, y, r, col, z, dir) => { const seg = K.L >= 3 ? 16 : 8; for (const s of [1, -1]) { const zz = z == null ? K.face(x, y) : z; K.B.addGeo(new THREE.SphereGeometry(r, seg, K.L >= 3 ? 5 : 3, 0, TAU, 0, Math.PI / 2).rotateX((dir || 1) * Math.PI / 2).scale(1, 1, 0.55), new THREE.Matrix4().makeTranslation(s * x, y, zz + (dir || 1) * r * 0.1), () => col, 0); } };
   /* prise d'air ou calandre : fond noir, lames */
-  const mouth = (K, q, n, o) => { const { BLACK, GUN } = K.C; skin(K, 'nose', q, BLACK, Object.assign({ one: 1 }, o)); if (K.L >= 2) for (let i = 1; i < n; i++) { const v = i / n, a = K.sp(q[0][0], q[3][0], v), b = K.sp(q[1][0], q[2][0], v), y = K.sp(q[0][1], q[3][1], v); for (const s of o && !o.one ? [1, -1] : [1]) for (const [x0, x1] of o && !o.one ? [[a, b]] : [[a, 0], [0, b]]) K.bar([s * x0, y, K.face(x0, y) + 0.014], [s * x1, y, K.face(x1, y) + 0.014], 0.009, (o && o.col) || GUN); } };
+  const mouth = (K, q, n, o) => { const { BLACK, GUN } = K.C; skin(K, 'nose', q, BLACK, Object.assign({ one: 1 }, o)); if (K.L === 2) n = Math.ceil(n / 2); if (K.L >= 2) for (let i = 1; i < n; i++) { const v = i / n, a = K.sp(q[0][0], q[3][0], v), b = K.sp(q[1][0], q[2][0], v), y = K.sp(q[0][1], q[3][1], v); for (const s of o && !o.one ? [1, -1] : [1]) for (const [x0, x1] of o && !o.one ? [[a, b]] : [[a, 0], [0, b]]) K.bar([s * x0, y, K.face(x0, y) + 0.014], [s * x1, y, K.face(x1, y) + 0.014], 0.009, (o && o.col) || GUN); } };
   /* phare en amande : logement noir, deux projecteurs, signature de jour */
   const almond = (K, q, day, r) => {
     const { BLACK, LITE, CHROME } = K.C; skin(K, 'nose', q, BLACK, { off: 0.008 });

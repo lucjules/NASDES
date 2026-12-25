@@ -63,7 +63,7 @@ const StockCar = (() => {
     /* flanc : à peine galbé, rentré vers le haut et vers le bas ; ailes un peu bombées au-dessus des roues */
     const flare = (z) => { let m = 0; for (const a of AX) { const d = Math.abs(z - a.z); m += fl[2] ? 1 - smooth01((d - fl[1]) / 0.07) : Math.exp(-((d / fl[1]) ** 2)); } return m; };
     const side = (z, y) => { const t = top(z), k = clamp((y - y0) / Math.max(0.1, t - y0), 0, 1), w = wid(z) * (1 - (S.tum || 0.035) * k * k - 0.018 * (1 - k) ** 3) + fl[0] * flare(z) * (fl[2] ? 1 - 0.8 * smooth01((k - fl[2]) / (1 - fl[2])) : smooth01(k * 1.6)); return Math.min(w, wm) - 0.1 * rond(z); };
-    const nz = [10, 16, 26, 44, 66][L], na = [6, 7, 9, 14, 20][L], M1 = [2, 2, 3, 6, 9][L], N1 = [1, 1, 2, 3, 5][L], D1 = (S.cen ? [2, 3, 5, 8, 12] : [1, 2, 3, 5, 7])[L], rs = 0.055;
+    const nz = [10, 16, 26, 44, 66][L], na = [6, 7, 9, 14, 20][L], M1 = [2, 2, 3, 6, 9][L], N1 = [1, 1, 2, 3, 5][L], D1 = (S.cen ? [2, 3, 4, 8, 12] : [1, 2, 3, 5, 7])[L], rs = 0.055;
     const zs = [z0, z1, cb, cf, rb]; for (let i = 1; i < nz; i++) { const z = sp(z0, z1, i / nz); if (AX.every((a) => Math.abs(z - a.z) > a.ra + 0.02)) zs.push(z); }
     if (fl[2]) for (const a of AX) for (const d of [fl[1], fl[1] + 0.07]) zs.push(a.z - d, a.z + d);
     if (L) for (const f of [0.35, 0.65, 0.88].slice(L > 2 ? 0 : 1)) zs.push(z1 - RC * (1 - f), z0 + RC * (1 - f));
@@ -92,7 +92,7 @@ const StockCar = (() => {
       if (open) grid(Z.filter((z) => z >= cb - 1e-6 && z <= cf + 1e-6).map((z) => [[s * (XB(z) - 0.012), y0 + 0.04, z], [s * XB(z), cen ? deckY(XB(z), z) : top(z), z]]), INNER, () => [-s, 0, 0], 1);          // panneau intérieur
     }
     /* faces avant et arrière, plancher */
-    for (const [z, d] of [[z1, 1], [z0, -1]]) { const Y = flankY(z).map((y) => [y, side(z, y)]), yb = top(z) - rs, wb = side(z, yb), nx = cen ? [4, 6, 10, 14, 20][L] : 4; for (let i = 1; i <= N1; i++) { const t = i / N1 * Math.PI / 2; Y.push([yb + rs * Math.sin(t), wb - rs * (1 - Math.cos(t))]); }          // même arrondi que l'épaule : pas de fente au coin
+    for (const [z, d] of [[z1, 1], [z0, -1]]) { const Y = flankY(z).map((y) => [y, side(z, y)]), yb = top(z) - rs, wb = side(z, yb), nx = cen ? [4, 6, 8, 14, 20][L] : 4; for (let i = 1; i <= N1; i++) { const t = i / N1 * Math.PI / 2; Y.push([yb + rs * Math.sin(t), wb - rs * (1 - Math.cos(t))]); }          // même arrondi que l'épaule : pas de fente au coin
       const P = Y.map(([y, w], k) => { const o = []; for (let i = 0; i <= nx; i++) { const x = sp(-w, w, i / nx); o.push([x, k === Y.length - 1 ? deckY(x, z) : y, z + d * 0.035 * (1 - (x / w) ** 2) * (k === 0 || k === Y.length - 1 ? 0 : 1)]); } return o; }); grid(P, (x, y) => (y < y0 + 0.07 ? DARK : flankCol(0.95, y, z, 1, 0, 0)), () => [0, 0, d], 1); }
     const za = ZR + AR.ra, zc = ZF - AF.ra, xi = S.xi || 0.52;
     box(2 * xi, 0.03, z1 - z0 - 0.1, 0, y0 + 0.015, (z0 + z1) / 2, DARK); pair(0.94 - xi, 0.03, zc - za - 0.02, (0.94 + xi) / 2, y0 + 0.015, (za + zc) / 2, DARK);
@@ -255,7 +255,7 @@ const StockCar = (() => {
     lathe([at(0.215, -h), at(0.29, -h), at(0.326, -h + 0.03), at(0.33, 0), at(0.326, h - 0.03), at(0.3, h - 0.004), at(0.225, h), at(0.212, h - 0.02)], (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? FLANK : TIRE));
     lathe([at(0.214, h - 0.02), at(0.219, h + 0.004), at(0.205, h - 0.005), at(0.193, h - 0.05), at(0.188, -h + 0.03), at(0, -h + 0.03)], (cx) => (Math.abs(cx) > x + h - 0.04 ? hub : BLACK));
     lathe([at(0, -h - 0.001), at(0.215, -h - 0.001)].reverse(), () => BLACK);
-    const k = spk || (L >= 3 ? 10 : 5), sw = spk ? 0.36 / spk : L >= 3 ? 0.036 : 0.062, R = new THREE.Matrix4();
+    const k = L < 3 ? 5 : spk || 10, sw = spk && L >= 3 ? 0.36 / spk : L >= 3 ? 0.036 : 0.062, R = new THREE.Matrix4();
     for (let i = 0; i < k; i++) { const g = new THREE.BoxGeometry(0.03, 0.155 * f, sw); deform(g, (p) => { if (p.y > 0) p.x += s * 0.022; p.z *= 1 - 0.25 * (p.y / 0.155 / f + 0.5) * -1; }); g.translate(0, 0.118 * f, 0); R.makeRotationX(i * TAU / k).premultiply(M.makeTranslation(s * (x + h - 0.055), y, z)); B.addGeo(g, R, () => hub, 0); }
     const cyl = (r, l, dx, col, m) => B.addGeo(new THREE.CylinderGeometry(r, r, l, m).rotateZ(Math.PI / 2), M.makeTranslation(s * (x + dx), y, z), () => col, 0);
     cyl(0.056, 0.05, h - 0.05, hub, L >= 3 ? 16 : 8); cyl(0.032, 0.03, h - 0.018, YEL, 6);
