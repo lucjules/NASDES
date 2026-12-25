@@ -235,7 +235,7 @@ const Game = {
     const sky = this.raceSky();
     Weather.sun = { night: 0, grey: 3, day: 8, hot: 12, dusk: 5, dawn: 2, golden: 7 }[sky] || 8;
     Weather.make(dryOnly(D.id, tid) ? Object.assign({}, career ? this.venue.weather : null, { rainP: 0 }) : career ? this.venue.weather : null, career ? 1 : this.dailyWeather != null ? this.dailyWeather : sp && MODE2[sp.id] && MODE2[sp.id].rain ? 2 : sp ? (sp.id === 'endu' ? 1 : 0) : this.profile.opt.weather, mulberry32(seed ^ 0x51ed270b), sky);
-    this.sponsors = career ? pickSponsors(this.profile.raceNo, mulberry32(seed ^ 0x9e3779b9), { lap: lapRef(tdef, D), speed: speedRef(tdef, D) }) : []; /* les primes passent à l'échelle de la catégorie plus bas, avec Diff.pay (lot G : elles l'étaient deux fois) */ this.passes = 0; this.passCool = {}; this.ahead = null; this.report = null; this.raceSpent = 0; if (career && this.career) this.career.inRace = { round: this.career.round | 0, spent: 0 };      // course rapide : à armes égales, sans argent ni contrats
+    this.sponsors = career ? pickSponsors(this.profile.raceNo, mulberry32(seed ^ 0x9e3779b9), { lap: lapRef(tdef, D), speed: speedRef(tdef, D), disc: D && D.id, field: D && D.field }) : []; /* les primes passent à l'échelle de la catégorie plus bas, avec Diff.pay (lot G : elles l'étaient deux fois) */ this.passes = 0; this.passCool = {}; this.ahead = null; this.report = null; this.raceSpent = 0; if (career && this.career) this.career.inRace = { round: this.career.round | 0, spent: 0 };      // course rapide : à armes égales, sans argent ni contrats
     this.wkRun = career && !sp ? Weekend.runSes(this.career) : null;          // R4 : la course du week-end qui se prépare (sprint, course, duels)
     this._hr = null; this._hPact = null;          // R6 : radio et pacte du récit, posés par recitRace
     R.laps = sp && sp.id === 'duo' ? Rules.laps(this, false) : sp ? (sp.id === 'ta' ? 5 : sp.id === 'start' ? 1 : Math.max(3, Math.round(10 * TRACKS.inter.lapEst / lapRef(tdef, D) * (sp.id === 'endu' ? 3 : 1)))) : Rules.laps(this, career);      // même durée de course quel que soit le circuit                                // réglages du joueur (nombre de tours : pris en compte à chaque nouvelle course)
@@ -629,6 +629,7 @@ const Game = {
   /* ---------- stands : demande, entrée, réparation, sortie ---------- */
   togglePit() {
     const p = this.player;
+    if (!Rules.pits() || !Sport.of(this).laps) { this.toast(T('Pas de stands dans cette épreuve'), 1400); return; }
     if (PitGame.on) { PitGame.press(this); return; }                                                      // mini-jeu des mécanos
     if (this.profile.opt.pitmode === 1 && this.race.state === 'green' && !p.out) {                     // stands pilotés : limiteur dans la voie, sinon simple annonce
       if (Track.inPit(p.pj.s, p.pj.lat)) { p.limiter = !p.limiter; this.toast(p.limiter ? 'Limiteur activé' : 'Limiteur coupé', 1000); return; }
@@ -877,7 +878,7 @@ const Game = {
        véhicule (avant : +200 kg au niveau 5 sur un kart de 170 kg, plus du double, et un bélier dans les contacts) */
     const D0 = this.curDisc, rm = D0 && D0.k ? clamp(Math.max((VEH_DIM[D0.body] || [0, 0, 0])[2], CFG.car.mass + (D0.k.mass || 0)) / CFG.car.mass, 0.05, 2) : 1;
     car.mass = CFG.car.mass + (Career2.applyBranches(U, cr ? this.profile.br : ZERO_UP, car.P, CFG.car.mass + E.body.mass * U.body + KL.mass) - CFG.car.mass) * rm; if (cr) Career2.applySkills(cr, car.P); setVehDim(car, this.curDisc ? this.curDisc.body : 'stock'); car.inertia = carInertia(car);
-    if (car === this.player) car.S = Object.assign({}, this.playerSetup());
+    if (car === this.player) car.S = Sport.setup(this.playerSetup(), this.curDisc && this.curDisc.id);          // seulement les réglages que cette voiture possède (05z-sports.js)
     if (this.curDisc) applyDiscipline(car, this.curDisc);
     /* audit 8 (lot A2) : en carrière, la voiture de ton écurie, avec ses qualités et son défaut ; en course rapide avec des voitures
        différentes, la voiture standard, équilibrée (elle vaut la moyenne des concepts) */
@@ -950,7 +951,7 @@ const Game = {
       case 'clean': return ok && p.dmg <= o.target;
       case 'top': return ok && p.finishPos <= o.target;
       case 'nostop': return ok && p.pitStops === 0;
-      case 'podium': return ok && p.finishPos <= o.target;
+      case 'podium': case 'win': return ok && p.finishPos <= o.target;
     }
     return false;
   },
@@ -1267,22 +1268,24 @@ const Game = {
   /* ---------- réglages de la voiture ---------- */
   showSetup() { setPhysMode(this.mode === 'career' ? this.career.phys : this.profile.opt.phys); this.setupOpen = true; this.renderSetup(); $('setup').classList.add('on'); },
   closeSetup() { this.setupOpen = false; $('setup').classList.remove('on'); if (this.garageOpen) this.renderGarage(); },
-  setupEffects() {             // ce que changent les réglages actuels, par rapport à une voiture neutre (à 252 km/h)
-    const pr = this.profile, S = pr.setup, K = Tyres.fold(S.comp, Tyres.menuDisc()), mk = (set) => ({ P: this.player.P, dz: { f: 0, r: 0, l: 0, rt: 0 }, draft: 0, dmg: 0, tire: 0, vf: 70, th: 0, comp: K, tt: COMP[K].topt, fuel: FUEL.tank * S.fuel / 10, S: set });
+  setupV() { return Math.min(70, 0.85 * this.player.P.vMax); },          // vitesse de l'estimation : 250 km/h, ou moins pour les voitures lentes (avant : « à 250 km/h » sur une tondeuse)
+  setupDisc() { return this.mode === 'career' && this.career && CAT[this.career.cat] ? CAT[this.career.cat].disc : this.curDisc ? this.curDisc.id : 'stock'; },
+  setupEffects() {             // ce que changent les réglages actuels, par rapport à une voiture neutre
+    const pr = this.profile, S = Sport.setup(pr.setup, this.setupDisc()), K = Tyres.fold(S.comp, Tyres.menuDisc()), mk = (set) => ({ P: this.player.P, dz: { f: 0, r: 0, l: 0, rt: 0 }, draft: 0, dmg: 0, tire: 0, vf: this.setupV(), th: 0, comp: K, tt: COMP[K].topt, fuel: FUEL.tank * S.fuel / 10, S: set });
     const zero = Object.assign({}, S, { df: 0, press: 0, camber: 0, bal: 0, stiff: 0, bias: 0, gear: 0 }), a = carPerf(mk(zero), {}), b = carPerf(mk(S), {});
     return { v: (b.vMax - a.vMax) * 3.6, g: (b.grip / a.grip - 1) * 100, a: (b.accel / a.accel - 1) * 100, br: (b.brake / a.brake - 1) * 100 };
   },
   renderSetup() {
-    const S = this.profile.setup, D = Tyres.menuDisc(), fx = this.setupEffects(), sg = (x, d) => (x > 0 ? '+' : '') + x.toFixed(d).replace('.', ',');
+    const S = this.profile.setup, dId = this.setupDisc(), Sp = Sport.of(dId), D = Tyres.menuDisc(), fx = this.setupEffects(), sg = (x, d) => (x > 0 ? '+' : '') + x.toFixed(d).replace('.', ',');
     $('suSub').textContent = T(Phys.real ? 'Mode réaliste : les réglages ont leur plein effet.' : Phys.mode ? 'Mode simulation : les réglages ont leur plein effet.' : 'Mode arcade : les réglages ont la moitié de leur effet.') + ' ' + T('Les changements sont conservés pour ce profil.');
-    let h = '<div class="pre">' + SETUP_PRESETS.map((p) => '<div class="comp" data-su="preset:' + p.id + '" role="button">' + T(p.name) + '</div>').join('') + '</div>';
-    for (const d of SETUP_DEF) h += '<div class="stp"><div class="sl"><b>' + T(d.label) + '</b><small>' + T(d.hint) + '</small></div><div class="pm' + (S[d.key] <= -5 ? ' no' : '') + '" data-su="' + d.key + ':-1" role="button">−</div><div class="val">' + (S[d.key] > 0 ? '+' : '') + S[d.key] + '</div><div class="pm' + (S[d.key] >= 5 ? ' no' : '') + '" data-su="' + d.key + ':1" role="button">+</div></div>';
+    let h = '<div class="pre">' + SETUP_PRESETS.filter((p) => Sp.setup.length >= 5 || p.id === 'balanced').map((p) => '<div class="comp" data-su="preset:' + p.id + '" role="button">' + T(p.name) + '</div>').join('') + '</div>';
+    for (const d of SETUP_DEF) if (Sp.setup.includes(d.key)) h += '<div class="stp"><div class="sl"><b>' + T(d.label) + '</b><small>' + T(d.hint) + '</small></div><div class="pm' + (S[d.key] <= -5 ? ' no' : '') + '" data-su="' + d.key + ':-1" role="button">−</div><div class="val">' + (S[d.key] > 0 ? '+' : '') + S[d.key] + '</div><div class="pm' + (S[d.key] >= 5 ? ' no' : '') + '" data-su="' + d.key + ':1" role="button">+</div></div>';
     h += '<h3 class="sech">' + T('GOMMES DE DÉPART') + '</h3><div class="pre">' + Tyres.list(D).map((i) => '<div class="comp' + (Tyres.fold(S.comp, D) === i ? ' on' : '') + '" data-su="comp:' + i + '" role="button"><i style="background:' + Tyres.info(i, D).col + '"></i>' + T(Tyres.info(i, D).name) + '</div>').join('') + '</div>';
-    if (!(DISC[D] || D || {}).energy) h += '<div class="stp"><div class="sl"><b>' + T('Carburant au départ') + '</b><small>' + T('Simulation : moins d\'essence = voiture plus légère, mais arrêt plus tôt') + '</small></div><div class="pm" data-su="fuel:-1" role="button">−</div><div class="val">' + S.fuel * 10 + ' %</div><div class="pm" data-su="fuel:1" role="button">+</div></div>';
+    if (REFUEL_DISC.has(dId)) h += '<div class="stp"><div class="sl"><b>' + T('Carburant au départ') + '</b><small>' + T('Simulation : moins d\'essence = voiture plus légère, mais arrêt plus tôt') + '</small></div><div class="pm" data-su="fuel:-1" role="button">−</div><div class="val">' + S.fuel * 10 + ' %</div><div class="pm" data-su="fuel:1" role="button">+</div></div>';
     $('suRows').innerHTML = h;
     const ef = (lab, v, d, unit) => '<div class="effect"><span>' + lab + '</span><em class="' + (v > 0.05 ? 'up' : v < -0.05 ? 'dn' : '') + '">' + sg(v, d) + unit + '</em></div>';
-    $('suSide').innerHTML = '<h3 class="sech" style="margin-top:0">' + T('EFFET ESTIMÉ (À 250 KM/H)') + '</h3>' + ef(T('Vitesse de pointe'), fx.v, 1, ' km/h') + ef(T('Adhérence en virage'), fx.g, 1, ' %') + ef(T('Accélération'), fx.a, 1, ' %') + ef(T('Freinage'), fx.br, 1, ' %') +
-      '<div class="note" style="margin-top:10px">' + T('Conseil : sur un superspeedway, moins d\'appui et des rapports longs ; sur un short track ou sous la pluie, plus d\'appui.') + '</div>';
+    $('suSide').innerHTML = '<h3 class="sech" style="margin-top:0">' + T('EFFET ESTIMÉ (À {v} KM/H)', { v: Math.round(this.setupV() * 0.36) * 10 }) + '</h3>' + ef(T('Vitesse de pointe'), fx.v, 1, ' km/h') + ef(T('Adhérence en virage'), fx.g, 1, ' %') + ef(T('Accélération'), fx.a, 1, ' %') + ef(T('Freinage'), fx.br, 1, ' %') +
+      (!Sp.setup.includes('df') ? '' : '<div class="note" style="margin-top:10px">' + T('Conseil : sur un superspeedway, moins d\'appui et des rapports longs ; sur un short track ou sous la pluie, plus d\'appui.') + '</div>');
   },
   setupAct(a) {
     const S = this.profile.setup, [k, v] = a.split(':');
@@ -1355,7 +1358,7 @@ const Game = {
     this._rcGrid = 0;
     if (R.state === 'menu') { R.state = 'grid'; R.t = 0; if (this.mode === 'career' && !this.special) this.recitRace(); } else if (this.mode === 'career') { this.enterHub(); return; } else this.startRace();
     const wk = this.mode === 'career' && !this.special && R.state === 'grid' && Weekend.on(this.career);          // R4 : séances du week-end avant la course (passées, simulées ou jouées)
-    const q = wk ? Weekend.go(this) : this.profile.opt.qualy && !this.special && R.state === 'grid';
+    const q = wk ? Weekend.go(this) : this.profile.opt.qualy && !this.special && R.state === 'grid' && Sport.of(this).quali;          // derby, camions monstres, drift : pas de tour chronométré, on part de la place choisie
     if (q) Qualy.start(this);           // qualifications au format de la série (carrière) ou du réglage (course rapide)
     else if (R.state === 'grid' && !this.qm) Tele.want(this);          // R8 : avant-course télé (sinon après les qualifications, Qualy.go)
     if (wk && this.wkRun && this.wkRun.k === 'sprint') this.flagBanner = { txt: T('COURSE SPRINT'), cls: 'fin', until: this.time + 2.4 };
@@ -1450,7 +1453,7 @@ const Game = {
         if (!(c.bestLap <= c.lastLap)) c.bestLap = c.lastLap;
         const fl = !R.rolling && (!R.fl || c.lastLap < R.fl.t);          // audit 8 (lot D) : meilleur tour de la course (encart des chronos, tour de classement)
         if (fl) R.fl = { t: c.lastLap, c };
-        if (c === this.player && !R.rolling) { this.onPlayerLap(idx, c.lastLap, c.rank); if (idx < R.laps && !this._lapSaid) this[fl ? 'toast' : 'detail'](fl ? T('Tour {n} : {t} · meilleur tour en course', { n: idx, t: fmtTime(c.lastLap) }) : T('Tour {n} : {t}', { n: idx, t: fmtTime(c.lastLap) }), 2200); }
+        if (c === this.player && !R.rolling) { this.onPlayerLap(idx, c.lastLap, c.rank); if (idx < R.laps && !this._lapSaid && Sport.of(this).chrono) this[fl ? 'toast' : 'detail'](fl ? T('Tour {n} : {t} · meilleur tour en course', { n: idx, t: fmtTime(c.lastLap) }) : T('Tour {n} : {t}', { n: idx, t: fmtTime(c.lastLap) }), 2200); }
       }
       if (idx >= 1 && Phys.fuel && !c.lapPart) { const used = c.fuelAtLap - c.fuel; if (used > 0.8 * FUEL.k) c.fuelPerLap = c.fuelPerLap ? 0.6 * c.fuelPerLap + 0.4 * used : used; c.fuelAtLap = c.fuel; }
       c.lapStart = tCross; c.lapIdx = idx; c.lapPart = false;
@@ -1582,7 +1585,7 @@ const Game = {
   soloRun() { const s = this.special, m = s && MODE2[s.id]; return !!s && (s.id === 'ta' || !!(m && (m.solo || m.custom))); },
   drawResults() {
     const o = this.order, p = this.player, R = this.race, lead = o[0], solo = this.soloRun();
-    $('resTitle').textContent = T(p.out ? 'ABANDON' : solo ? (this.special.id === 'ta' ? 'CHRONO TERMINÉ' : 'LEÇON TERMINÉE') : p.rank === 1 ? 'VICTOIRE !' : 'ARRIVÉE');
+    $('resTitle').textContent = T(p.dsq ? 'DISQUALIFIÉ' : p.out ? 'ABANDON' : solo ? (this.special.id === 'ta' ? 'CHRONO TERMINÉ' : 'LEÇON TERMINÉE') : p.rank === 1 ? 'VICTOIRE !' : 'ARRIVÉE');
     $('againTxt').textContent = T(this.mode === 'career' ? 'CONTINUER' : 'COURSE SUIVANTE');
     $('resSub').textContent = p.out ? T(p.retired ? 'Abandon volontaire' : 'Voiture trop abîmée (dégâts 100 %)') + ' · ' + T('tour {a}/{b}', { a: Math.min(p.lapNo, R.laps), b: R.laps })
       : solo ? (MODE2[this.special.id] ? T(MODE2[this.special.id].goal) : T('Meilleur tour') + ' : ' + fmtTime(p.bestLap))
@@ -1642,16 +1645,16 @@ const Game = {
   /* R9 : classement façon télé : places gagnées depuis la grille, écart (ou score), meilleur tour (le plus rapide en violet),
      et en carrière les points de la manche et la place au championnat avec sa flèche */
   resTable() {
-    const o = this.order, p = this.player, lead = o[0], score = this.scoreRace(), ch = this.resChamp();
+    const o = this.order, p = this.player, lead = o[0], score = this.scoreRace(), ch = this.resChamp(), tm = Sport.of(this).chrono;          // derby, drift : pas de temps au tour
     let fl = Infinity; for (const c of o) if (c.bestLap > 0 && c.bestLap < fl) fl = c.bestLap;
     this._dod = this.dodPick();
     const mv = (c) => { if (score || !(c.grid > 0) || c.out) return '<s class="mv"></s>'; const d = c.grid - c.rank; return '<s class="mv ' + (d > 0 ? 'up' : d < 0 ? 'dn' : 'eq') + '">' + (d > 0 ? '▲' + d : d < 0 ? '▼' + (-d) : '–') + '</s>'; };
     const val = (c) => (!score && c.finished && c === lead ? fmtTime(c.finishTime) : this.gapText(c)) + (c.penAdded > 0 ? ' <small class="pn">' + T('dont {s} s de pén.', { s: c.penAdded }) + '</small>' : '');          // audit 8 (lot E) : pénalité ajoutée au temps
-    let h = '<div class="row rhead"><b>' + T('P') + '</b><s class="mv"></s><i></i><span>' + T('Pilote') + '</span><em>' + T(this.qm && score ? 'État' : score ? 'Score' : 'Écart') + '</em><u class="bl">' + T('Meilleur tour') + '</u>' + (ch ? '<small class="pt">' + T('Pts') + '</small><small class="ch">' + T('Champ.') + '</small>' : '') + '</div>';
+    let h = '<div class="row rhead"><b>' + T('P') + '</b><s class="mv"></s><i></i><span>' + T('Pilote') + '</span><em>' + T(this.qm && score ? 'État' : score ? 'Score' : 'Écart') + '</em><u class="bl">' + (tm ? T('Meilleur tour') : '') + '</u>' + (ch ? '<small class="pt">' + T('Pts') + '</small><small class="ch">' + T('Champ.') + '</small>' : '') + '</div>';
     for (const c of o) {
       if (c !== p && c.gone && this.soloRun()) continue;          // leçon seul en piste : les 21 autres n'étaient pas là (avant : 21 « abandons »)
       const best = c.bestLap > 0 && isFinite(c.bestLap), f = best && c.bestLap === fl;
-      h += '<div class="row' + (c === p ? ' me' : '') + (c === this._dod ? ' dodr' : '') + '"><b>' + c.rank + '</b>' + mv(c) + '<i style="background:' + hex6(c.color) + '"></i><span>#' + c.num + ' ' + c.name + '</span><em>' + val(c) + '</em><u class="bl' + (f ? ' fl' : '') + '">' + (best ? fmtTime(c.bestLap) : '—') + '</u>' + (ch ? ch.cell(c) : '') + '</div>';
+      h += '<div class="row' + (c === p ? ' me' : '') + (c === this._dod ? ' dodr' : '') + '"><b>' + c.rank + '</b>' + mv(c) + '<i style="background:' + hex6(c.color) + '"></i><span>#' + c.num + ' ' + c.name + '</span><em>' + val(c) + '</em><u class="bl' + (f ? ' fl' : '') + '">' + (!tm ? '' : best ? fmtTime(c.bestLap) : '—') + '</u>' + (ch ? ch.cell(c) : '') + '</div>';
     }
     const l = $('resList'); if (l._h !== h) { l._h = h; l.innerHTML = h; }
   },

@@ -149,7 +149,7 @@ Object.assign(Game, {
       if (this._p2p) this.p2pAi(c, green);
       // drapeaux bleus : une voiture plus rapide (autre classe, ou qui prend un tour) arrive juste derrière
       let blue = null;
-      if (green && !c.pit) for (const b of live) { if (b === c || b.pit) continue; const gap = Track.wrapDelta(c.pj.s, b.pj.s); if (gap > 1 && gap < 32 && ((b.cls || 0) < (c.cls || 0) || b.dist > c.dist + Track.total * 0.5)) { blue = b; break; } }
+      if (green && !c.pit && Sport.of(this).blue) for (const b of live) { if (b === c || b.pit) continue; const gap = Track.wrapDelta(c.pj.s, b.pj.s); if (gap > 1 && gap < 32 && ((b.cls || 0) < (c.cls || 0) || b.dist > c.dist + Track.total * 0.5)) { blue = b; break; } }
       c.blueBy = blue;          // R3 : l'observateur annonce le drapeau bleu au joueur (15zzd-radio.js), même en pilote automatique
       if (c.ai) {
         if (blue) { c.blueT = 1.6; c.restartLat = clamp(c.pj.lat + (blue.pj.lat >= c.pj.lat ? -3.2 : 3.2), -Track.HW + 1.5, Track.HW - 1.5); }
@@ -157,8 +157,8 @@ Object.assign(Game, {
       } else if (c === this.player) {
         if (blue) {
           if (!this._blueShown || this.time - this._blueShown > 6) { this._blueShown = this.time; this.flagBanner = { txt: T('DRAPEAU BLEU'), cls: 'blue', until: this.time + 2 }; this.detail(T('Drapeau bleu : laisse passer {n}', { n: blue.name }), 2200); }
-          c.blueHold = (c.blueHold || 0) + step;
-          if (c.blueHold > 9 && !c.pen && !this.noPen) { c.blueHold = 0; Rules.penalize(this, c, 'blue'); }
+          if (Math.hypot(c.vx, c.vz) > 6) c.blueHold = (c.blueHold || 0) + step;          // arrêté ou coincé : il ne gêne pas exprès, le compteur attend
+          if (c.blueHold > 9 && !c.pen && !this.noPen && Sport.of(this).blue === 'pen') { c.blueHold = 0; Rules.penalize(this, c, 'blue'); }
         } else c.blueHold = Math.max(0, (c.blueHold || 0) - step * 0.5);
       }
     }

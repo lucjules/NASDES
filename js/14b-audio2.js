@@ -291,11 +291,11 @@ const Chatter = (() => {
     if (p.lapNo >= R.laps && !S.lastLap && R.t > 15) { S.lastLap = true; radio('lastLap', null, 3); if (L && ld[1]) cast('lastLap', { a: L.name, b: ld[1].name }, 0, 3); }
     else if (!S.half && L && L.lapNo > R.laps / 2 && R.laps >= 6) { S.half = true; cast('half', { a: L.name }, 1, 1); }
     if (S.t > S.near && opt().cast === 2) { S.near = S.t + 2; Voix.want(ld.slice(0, 3).concat(p.lapNo > 1 ? [] : ld.slice(3, 5)).map((c) => c.name)); }          // les noms des premiers, prêts avant d'en avoir besoin
-    if (L) {          // audit 6 : le nouveau leader doit tenir 3 s avant d'être annoncé (peloton de super-ovale : des échanges à chaque ligne droite)
+    if (L && Sport.of(G).laps) {          // audit 6 : le nouveau leader doit tenir 3 s avant d'être annoncé (peloton de super-ovale : des échanges à chaque ligne droite)
       if (L.id !== S.leadC) { S.leadC = L.id; S.leadT = S.t; }
       if (S.t - S.leadT >= 3 && L.id !== S.lead) { if (S.lead >= 0 && S.t > 25) { if (L === p) radio('lead', null, 2, { still: () => p.rank === 1 }); else cast('lead', { a: L.name }, null, 2); } S.lead = L.id; }
     }
-    if (R.fl && R.fl.c === p && R.fl.t !== S.flT && p.lapNo >= 3 && !p.finished) { S.flT = R.fl.t; radio('fastLap', { t: fmtTime(R.fl.t) }, 1, { ttl: 6 }); }          // audit 8 (lot D) : tu signes le meilleur tour de la course
+    if (R.fl && Sport.of(G).chrono && R.fl.c === p && R.fl.t !== S.flT && p.lapNo >= 3 && !p.finished) { S.flT = R.fl.t; radio('fastLap', { t: fmtTime(R.fl.t) }, 1, { ttl: 6 }); }          // audit 8 (lot D) : tu signes le meilleur tour de la course
     if (G.passes > S.passes) { if (S.t - S.passT > 40 && p.rank > 1) { const n = p.rank; radio('gain', { n }, 1, { ttl: 4, still: () => p.rank === n }); } S.passT = S.t; S.passes = G.passes; }
     // carburant, pneus, dégâts
     if (Phys.fuel && !p.out && RaceK.fuel > 0) {

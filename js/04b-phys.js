@@ -29,11 +29,17 @@ const COMP = [
    D : la discipline (par défaut, celle de la course en cours). */
 const TYRE_CHOICE = new Set(['gp', 'hyper', 'indy']);
 const Tyres = {
-  SLICK: Object.assign({}, COMP[1], { name: 'Slicks', letter: 'S', col: '#dfe4ea' }),
+  SLICK: Object.assign({}, COMP[1], { name: 'Slicks', letter: 'S', col: '#dfe4ea', single: true }), _one: {},
+  /* gomme unique : son nom suit le sport et le sol (05z-sports.js) ; « Slicks » s'affichait jusque sur les tondeuses et la terre battue */
+  one(D) {
+    D = D || Game.curDisc; if (!D || !D.tracks) return Tyres.SLICK;
+    const def = D === Game.curDisc && Track.def ? Track.def : TRACKS[D.tracks[0]], n = Sport.of(D.id).tyre || (def && def.surface === 'dirt' ? 'Pneus terre' : '');
+    return n ? Tyres._one[n] || (Tyres._one[n] = Object.assign({}, Tyres.SLICK, { name: n })) : Tyres.SLICK;
+  },
   free(D) { D = D || Game.curDisc; return !!D && TYRE_CHOICE.has(D.id); },
   fold(k, D) { return k == null || k === 3 || Tyres.free(D) ? k : 1; },          // la gomme permise la plus proche
   list(D) { return Tyres.free(D) ? [0, 1, 2, 3] : [1, 3]; },                     // choix proposés dans les menus (index COMP)
-  info(k, D) { return k === 3 || Tyres.free(D) ? COMP[k] || COMP[1] : Tyres.SLICK; },          // nom, lettre et couleur à afficher
+  info(k, D) { return k === 3 || Tyres.free(D) ? COMP[k] || COMP[1] : Tyres.one(D); },          // nom, lettre et couleur à afficher
   menuDisc() { return Game.mode === 'career' && Game.career ? catDisc(Game.career) : DISC[(CAT[quickCfg().cat] || CAT.stock).disc]; },          // discipline préparée dans les menus (avant le départ)
   step(k, d, D) { const L = Tyres.list(D); return L[clamp(L.indexOf(Tyres.fold(k, D)) + d, 0, L.length - 1)]; }
 };

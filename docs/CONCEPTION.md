@@ -9,8 +9,8 @@ Question posée partout : « Est-ce qu'un passionné de cette catégorie trouver
 |---|---|---|---|
 | 1 | En drift, on ne peut pas drifter | Meilleur angle possible aux commandes : 13° pendant 0,5 s en Arcade, 7° en Réaliste ; les points demandent 14°. Pas de frein à main. L'adversaire, lui, ne glisse qu'à l'image (`driftVis`) et marque 19 090 points | corrigé (lot 1) |
 | 2 | Sur la terre, on ne glisse pas non plus en Réaliste | Sprint car 6°, modified 7°, midget 7°, rallycross 8° | corrigé (lot 1) |
-| 3 | Rouler à contresens ne provoque rien | 8 catégories essayées, 10 s à contresens : aucun message, aucune règle dans le code | fil « Adapter les règles à chaque sport » |
-| 4 | Les mêmes commissaires partout | Foncer dans les autres 30 s : rien en karting ni en tondeuse ; avertissements et pénalités « purgées au prochain arrêt » en drift et en camion monstre, qui n'ont pas d'arrêt ; « pas de dépassement dans la zone » pendant un derby | fil « Adapter les règles à chaque sport » |
+| 3 | Rouler à contresens ne provoque rien | 8 catégories essayées, 10 s à contresens : aucun message, aucune règle dans le code | corrigé (PR 90) |
+| 4 | Les mêmes commissaires partout | Foncer dans les autres 30 s : rien en karting ni en tondeuse ; avertissements et pénalités « purgées au prochain arrêt » en drift et en camion monstre, qui n'ont pas d'arrêt ; « pas de dépassement dans la zone » pendant un derby | corrigé (PR 90) |
 | 5 | On attend trop avant de conduire | Course rapide, du chargement au feu vert, sans rien passer : 28 à 63 s (départ lancé : 52 à 63 s) | fait (lot 1) : 9 s au départ arrêté, 25 s au départ lancé |
 
 ## Absurde
@@ -21,11 +21,11 @@ Question posée partout : « Est-ce qu'un passionné de cette catégorie trouver
 | 7 | Le public est à la même distance partout | Premier rang à 28-38 m du bord de la piste sur les 12 lieux mesurés (30 m derrière le mur, fixe dans `04-world.js`) : petit ovale, kartodrome, stade, ville, grand circuit | fil « Rendre chaque lieu crédible » |
 | 8 | Le mur suit la piste à distance constante | 57 circuits sur 71 : aucun dégagement plus large au bout des lignes droites ou dans les virages rapides | fil « Rendre chaque lieu crédible » |
 | 9 | Le même portique avec feux partout | Pelouse des tondeuses, stade des camions monstres, arène de derby ; bas-côté en asphalte à ligne jaune autour de la terre et de l'herbe | fil « Rendre chaque lieu crédible » |
-| 10 | L'écran de stratégie d'une grande équipe partout | Plans à 1 et 2 arrêts en karting, derby, midget ; mélange de carburant et répartition des freins sur une tondeuse | fil « Adapter les règles à chaque sport » |
-| 11 | Les mêmes réglages partout, avec les mêmes effets | Appui aérodynamique sur une tondeuse, un kart, une voiture de derby ; effets identiques dans les 6 catégories mesurées | fil « Adapter les règles à chaque sport » |
+| 10 | L'écran de stratégie d'une grande équipe partout | Plans à 1 et 2 arrêts en karting, derby, midget ; mélange de carburant et répartition des freins sur une tondeuse | corrigé (PR 90) |
+| 11 | Les mêmes réglages partout, avec les mêmes effets | Appui aérodynamique sur une tondeuse, un kart, une voiture de derby ; effets identiques dans les 6 catégories mesurées | corrigé (PR 90) |
 | 12 | Des Grands Prix sur des circuits trop petits | 14 des 28 circuits font moins de 3,3 km (le plus court : 1,8 km) ; les vrais vont de 3,3 à 7 km | fil du week-end de Grand Prix |
 | 13 | Le kart a deux fiches contraires | La fiche décrit un kart à boîte (48 ch, 135 km/h), le jeu lui donne un seul rapport | corrigé (lot 1) : boîte à six rapports |
-| 14 | Des qualifications au chrono en derby | Règles « Complet » en course rapide | fil « Adapter les règles à chaque sport » |
+| 14 | Des qualifications au chrono en derby | Règles « Complet » en course rapide | corrigé (PR 90) |
 
 ## Le test à l'aveugle
 

@@ -63,7 +63,7 @@ const Moments = (() => {
       }
       finN = R.finishCount;
     }
-    if (R.state !== 'green' || rolling) return;
+    if (R.state !== 'green' || rolling || !Sport.of(G).laps) return;          // derby : le classement suit les dégâts, personne n'y double personne
     /* changement en tête, à chaque pas : tous, même aux stands (un aller-retour en roues à roues prolonge le même temps fort) */
     const ld = G.order.find((c) => live(c) && !c.out);
     if (ld) {
@@ -90,7 +90,7 @@ const Moments = (() => {
     }
     prev.clear(); for (const c of G.cars) prev.set(c.idx, c.rank);
     /* meilleur tour de la course : un seul temps fort, le dernier */
-    if (G.time - R.greenTime > 20) {
+    if (G.time - R.greenTime > 20 && Sport.of(G).chrono) {
       let bc = null, bt = best; for (const c of G.cars) if (!c.absent && isFinite(c.bestLap) && c.bestLap < bt - 1e-4) { bt = c.bestLap; bc = c; }
       if (bc) { best = bt; const i = L.findIndex((m) => m.k === 'fl'); if (i >= 0) L.splice(i, 1); add({ k: 'fl', a: bc.idx, lt: bt, sc: 3 }); }
       else if (best === Infinity) for (const c of G.cars) if (isFinite(c.bestLap)) best = Math.min(best, c.bestLap);
