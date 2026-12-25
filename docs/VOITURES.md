@@ -142,3 +142,14 @@ Les dix modèles sont dans `js/05x-terre-fermees.js`, ajoutés à `Fermees.ALL` 
 - **Camions monstres** : réglage `rolling: false`. La coque est dessinée à hauteur de pick-up, puis `rig` (`after`) la monte de 1,30 m et dessine le châssis en tubes, les ponts, les bras, les amortisseurs et les pneus. Un compresseur trop haut bouche la vue cockpit.
 - **Triangles** (Très haut) : tondeuse 10 800, late 13 900, derby 14 100, rallycross 15 000 à 18 100, legends 15 200, camions monstres 17 200 à 18 100.
 - Phares et feux stop : `LAMPS` (`06b-night.js`), `BRAKE_POS` (`05-car.js`), `lamp` et `brake` (`05s-modeles.js`), à recaler si le dessin bouge.
+
+## Voitures lointaines
+
+Aux niveaux Haut et plus, une voiture loin de la caméra est dessinée avec une carrosserie allégée (`FarBody`, `js/15zzp-ombres.js`) :
+la même silhouette, construite à un niveau de détail plus bas.
+
+- Distance : 50 m en Haut, 40 m en Très haut et Hyper, 70 m en Hyper Max. Avec un téléobjectif, c'est plus loin ; sur téléphone, un peu moins.
+- Les voitures de même livrée partagent la forme. Elle est préparée derrière l'écran de chargement.
+- Les roues tournent et les salissures suivent. Le joueur, une voiture personnalisée et une voiture abîmée gardent leur vraie carrosserie.
+- Mesure : 30 GT sur `road` en Hyper, 1 418 000 triangles avant, 1 186 000 après (budget 1 200 000) :
+  `node tools/harness/rendu.js --levels=6 --discs=gt:road --cars=30 --budget --noshots`.
