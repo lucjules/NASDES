@@ -207,7 +207,7 @@ const Fermees = (() => {
       front(K) {
         const { LITE, CHROME, BLACK, DARK } = K.C; mouth(K, [[-0.86, 0.72], [0.86, 0.72], [0.86, 1.06], [-0.86, 1.06]], 6, { one: 1, col: CHROME });
         for (const y of [0.97, 0.82]) { skin(K, 'nose', rect(0.56, 0.84, y - 0.065, y + 0.065), DARK, { off: 0.016 }); if (K.L < 2) skin(K, 'nose', rect(0.6, 0.8, y - 0.04, y + 0.04), LITE, { off: 0.024 }); else { for (const x of [0.63, 0.77]) { lens(K, x, y, 0.055, CHROME, K.face(x, y) + 0.02); lens(K, x, y, 0.038, LITE, K.face(x, y) + 0.04); } } }
-        K.box(1.98, 0.17, 0.1, 0, 0.56, K.z1 + 0.05, DARK, 2); if (K.L >= 2) K.box(1.98, 0.02, 0.105, 0, 0.6, K.z1 + 0.055, CHROME, 2); splitter(K, 1.9, 0.27, 0.14, { rod: 0.6 }); K.box(1.8, 0.2, 0.04, 0, 0.37, K.z1 - 0.02, BLACK, 2);
+        K.box(1.98, 0.17, 0.1, 0, 0.56, K.z1 + 0.05, DARK, 2); if (K.L >= 2) K.box(1.996, 0.02, 0.105, 0, 0.6, K.z1 + 0.061, CHROME, 2); splitter(K, 1.9, 0.27, 0.14, { rod: 0.6 }); K.box(1.8, 0.2, 0.04, 0, 0.37, K.z1 - 0.02, BLACK, 2);
       },
       rear(K) {
         const { BLACK, TAIL, DARK } = K.C; rearSkin(K, rect(0.78, 0.94, 0.8, 1.16), BLACK, 0.006); rearSkin(K, rect(0.795, 0.925, 0.98, 1.145), TAIL, 0.014); rearSkin(K, rect(0.795, 0.925, 0.815, 0.88), TAIL, 0.014); if (K.L >= 1) rearSkin(K, rect(0.795, 0.925, 0.895, 0.965), K.C.CHROME, 0.014);
