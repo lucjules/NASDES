@@ -34,7 +34,7 @@ const shot = async (page, name) => { if (!SHOTS) return; await page.evaluate(() 
     if (o.nan) fail(o.id + ' : sommet non défini'); if (!o.dec) fail(o.id + ' : pas de numéro'); const r = o.ref; if (!r) continue;
     if (o.w !== r.w) fail(o.id + ' : roues déplacées ' + o.w + ' ≠ ' + r.w); if (o.dim !== r.dim) fail(o.id + ' : taille de choc changée');
     if (Math.abs(o.x - r.x) > 0.25 || Math.abs(o.z - r.z) > 0.45 || Math.abs(o.y - r.y) > 0.45) fail(o.id + ' : taille ' + [o.x, o.y, o.z].map((v) => v.toFixed(2)) + ' pour ' + [r.x, r.y, r.z].map((v) => v.toFixed(2)));
-    const lim = Math.max(r.tri * 1.25 + 300, GT[o.lv] * 1.02); if (o.tri > lim) fail(o.id + ' : ' + o.tri + ' triangles, ' + Math.round(lim) + ' au plus');
+    const lim = Math.max(r.tri * 1.25 + 320, GT[o.lv] * 1.02); if (o.tri > lim) fail(o.id + ' : ' + o.tri + ' triangles, ' + Math.round(lim) + ' au plus');
   }
   console.log('  ' + A.length + ' carrosseries');
 

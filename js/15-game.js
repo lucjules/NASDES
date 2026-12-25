@@ -1724,6 +1724,7 @@ const Game = {
       const op = on ? clamp((v - 50) / 26, 0, 1) * (sf === 2 ? 0.55 : 0.3) : 0; if (Math.abs((el._op || 0) - op) > 0.01) { el._op = op; el.style.opacity = op.toFixed(2); }
       if (op > 0) el.style.transform = 'scale(' + (1 + Math.random() * 0.03).toFixed(3) + ') rotate(' + ((Math.random() - 0.5) * 2).toFixed(2) + 'deg)'; }
     const hideBody = ChaseCam.mode === 3 && this.race.state !== 'menu' && !Photo.on && !Replay.on.v && !this.overlayOpen();       // cockpit : on est dans la voiture, à la place du pilote
+    Wipers.update(this);          // essuie-glaces
     Cockpit.set(this, hideBody && !p.gone ? p : null);          // la voiture reste visible (capot, roues) ; volant, mains et tableau de bord (15zb-vehicules.js)
     this._hid = hideBody;
     if (Duo.on) { Duo.render(this); if (Photo.shot) Photo.save(this.renderer.domElement); return; }
