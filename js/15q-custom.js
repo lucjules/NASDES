@@ -348,7 +348,7 @@ function tintLamps(car, hex) {
   };
   const pl = G.playerLivery;
   G.playerLivery = function (kind) {
-    const lv = pl.call(this, kind), P = this.root.meta.paint, n = (x, d) => (x == null ? d : x);
+    const lv = pl.call(this, kind), M = this.root.meta.paint, n = (x, d) => (x == null ? d : x), P = this.mode === 'career' && !this.special && Patron.ace(this.career) ? Object.assign({}, M, { hc1: -1, hc2: -1, hpat: 0, suit: -1 }) : M;          // pilote engagé : pas ton casque ni ta combinaison
     return Object.assign(lv, { cust: 1, z3: n(P.z3, -1), rimSt: P.rimSt | 0, tyre: P.tyre | 0, neon: n(P.neon, -1), lamp: P.lamp | 0, lampC: n(P.lampC, 0xffffff), hc1: n(P.hc1, -1), hc2: n(P.hc2, -1), hpat: P.hpat | 0, suit: n(P.suit, -1),
       glv: n(P.glv, -1), gst: P.gst | 0, npos: P.npos | 0, nout: P.nout | 0, nsh: P.nsh | 0, snd: P.snd | 0, stk: (P.stk || []).map((s) => Object.assign({}, s)) }, kind === 'kart' && KartFun.mine() ? { fk: KartFun.mine() } : null);          // Kart fun : ton kart et ta tenue (15zzzi-kartfun.js)
   };

@@ -221,7 +221,7 @@ const MFD = (() => {
     if (off(G, page)) page = 0;
     const rows = rowsOf(G, page); sel[page] = clamp(sel[page], 0, Math.max(0, rows.length - 1));
     const pad = !!(Input.state && Input.state.pad), touch = !pad && document.body.classList.contains('touch');
-    let h = '<div class="mh">' + TABS.map((p, i) => off(G, i) ? '' : '<span class="tab' + (i === page ? ' on' : '') + '" data-mf="p:' + i + '">' + (i + 1) + ' ' + T(p) + '</span>').join('') + (document.body.classList.contains('touch') ? '<span class="tab tx" data-mf="x:0" aria-label="' + esc(T('Fermer')) + '">✕</span>' : '') + '</div><div class="mb">';
+    let h = '<div class="mh">' + TABS.map((p, i) => off(G, i) ? '' : '<span class="tab' + (i === page ? ' on' : '') + '" data-mf="p:' + i + '">' + (i + 1) + ' ' + T(p) + '</span>').join('') + (document.body.classList.contains('touch') ? '<span class="tab tx" data-mf="x:0" aria-label="' + esc(T('Fermer')) + '">✕</span>' : '') + '</div><div class="mcorps">';
     rows.forEach((r, i) => { h += '<div class="mr' + (i === sel[page] ? ' sel' : '') + '" data-mf="r:' + i + '"><span>' + esc(r.label) + '</span><b data-mf="d:' + i + '">‹</b><em>' + r.val + '</em><b data-mf="i:' + i + '">›</b><i class="mk' + (r.tip ? '' : ' off') + '"' + (r.tip ? ' data-mf="t:' + i + '" title="' + esc(T('Conseil de l\'ingénieur : {t}', { t: r.tip })) + '"' : '') + '>★</i></div>'; });
     const hr = rows[sel[page]];
     if (hr && hr.tip) h += '<div class="mhint mtip">★ ' + esc(T('Ingénieur : {t}', { t: hr.tip })) + ' · ' + esc(T(pad ? 'Y pour suivre' : touch ? 'touche ★ pour suivre' : 'Entrée pour suivre')) + '</div>';

@@ -2145,7 +2145,7 @@ Object.assign(I18N.en, {
   'Tourne dans le virage : fais tourner le volant, en bas à gauche.': 'Steer through the corner: turn the wheel, bottom left.',
   'Freine avant le virage : appuie sur la pédale FREIN.': 'Brake before the corner: press the BRAKE pedal.',
   'Dernière étape : touche le bouton STANDS pour demander un arrêt.': 'Last step: tap the PIT button to request a stop.',
-  'USURE PNEUS': 'TYRE WEAR',
+  'PNEUS': 'TYRES',
   'Astuce : la ligne droite entre les points {a} et {b} fait {m} m, choisis-la pour les stands.': 'Tip: the straight between points {a} and {b} is {m} m long, pick it for the pits.',
   'Astuce : écarte d\'environ {d} m les points {a} et {b}, ou adoucis les virages à leurs bouts.': 'Tip: move points {a} and {b} about {d} m further apart, or soften the corners at their ends.',
   'RELANCE EN FILE INDIENNE': 'SINGLE-FILE RESTART',

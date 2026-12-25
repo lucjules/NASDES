@@ -24,9 +24,9 @@
 
 <div id="hud">
   <div id="left">
-    <div class="panel" id="spdBox"><div><span id="spd">0</span> <small id="spdUnit">km/h</small><b id="gearN">N</b></div><div id="rpm"><i id="rpmFill"></i></div><div id="mech"></div><div id="gaps"><span id="gapA"></span><span id="gapB"></span></div><div id="surf"></div>
+    <div class="panel" id="spdBox"><div><span id="spd">0</span> <small id="spdUnit">km/h</small><b id="gearN">N</b></div><div id="rpm"><i id="rpmFill"></i></div><div id="erBar" hidden><i id="erFill"></i></div><div id="mech"></div><div id="gaps"><span id="gapA"></span><span id="gapB"></span></div><div id="surf"></div>
       <div id="dmg"><span>DÉGÂTS</span> <b id="dmgPct">0%</b><div class="bar"><i id="dmgFill"></i></div></div>
-      <div id="tire"><span>USURE PNEUS</span> <b id="tirePct">0%</b><div class="bar"><i id="tireFill"></i></div></div>
+      <div id="tire"><span>PNEUS</span> <b id="tirePct">0%</b><div class="bar"><i id="tireFill"></i></div></div>
       <div id="fuel" style="display:none"><span>CARBURANT</span> <b id="fuelTxt"></b><div class="bar"><i id="fuelFill"></i></div></div></div>
     <div class="panel" id="tower"></div>
   </div>
@@ -41,6 +41,7 @@
     <div id="money"></div>
     <div id="pitLine"></div><div id="pitBar"><i id="pitFill"></i></div>
   </div><div class="panel" id="chrono" style="display:none"></div><div class="panel" id="wx"></div><canvas id="minimap"></canvas></div>
+  <div id="hudBL"></div><div id="hudBR"></div>
 </div>
 <div id="mirror"></div>
 <div id="spotL" class="spot"></div><div id="spotR" class="spot"></div><div id="elimHud"></div><div id="funHud"></div><div id="delta"></div><div id="tyres"></div><div id="relative"></div><div id="standings"></div>
@@ -239,6 +240,7 @@
 <script src="js/05k-circuits5.js"></script>
 <script src="js/05l-ponts.js"></script>
 <script src="js/05m-reel.js"></script>
+<script src="js/05y-epoques.js"></script>
 <script src="js/05n-finition.js"></script>
 <script src="js/05o-pieces.js"></script>
 <script src="js/05p-paysage.js"></script>

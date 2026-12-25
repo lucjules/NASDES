@@ -15,7 +15,7 @@
   /* les lignes d'un compte, dans l'ordre où on les lit ; own : la caisse d'un pilote-patron */
   const LINES = {
     in: [['sal', 'Salaire'], ['race', 'Primes de course'], ['goal', 'Objectif de l\'écurie tenu'], ['car2', 'Primes de la deuxième voiture'], ['spon', 'Sponsors'], ['part', 'Partenaires'], ['merch', 'Produits dérivés'], ['ctr', 'Prime des constructeurs'], ['sale', 'Vente de l\'écurie']],
-    out: [['garage', 'Garage'], ['wage', 'Salaire du coéquipier'], ['prim', 'Primes de l\'équipe'], ['share', 'Bénéfices partagés avec l\'équipe'], ['staff', 'Personnel'], ['rd', 'R&D et pièces'], ['fac', 'Usine'], ['team', 'Achat d\'écurie et droits d\'entrée'], ['prep', 'Préparateur et simulateur'], ['agent', 'Agent'], ['kit', 'Casques'], ['seat', 'Volant payant'], ['costs', 'Frais de course']]
+    out: [['garage', 'Garage'], ['wage', 'Salaires des pilotes'], ['prim', 'Primes de l\'équipe'], ['share', 'Bénéfices partagés avec l\'équipe'], ['staff', 'Personnel'], ['rd', 'R&D et pièces'], ['fac', 'Usine'], ['team', 'Achat d\'écurie et droits d\'entrée'], ['prep', 'Préparateur et simulateur'], ['agent', 'Agent'], ['kit', 'Casques'], ['seat', 'Volant payant'], ['costs', 'Frais de course']]
   };
   /* un achat du pilote : le nom, ce que ça change, le bouton avec son prix */
   const deal = (a, name, sub, price, money) => '<div class="wkstep moneyrow"><div><span>' + name + '</span><small>' + sub + '</small></div>' + chip(a, fmtMoney(price), false, money < price) + '</div>';

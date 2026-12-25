@@ -34,7 +34,9 @@ Object.assign(Game, {
     if (!this._ncDrawn) { this._ncDrawn = true; this.renderDriverForm(); }
     const seg = (key, list, cur) => '<div class="qchips">' + list.map(([v, t]) => '<div class="chip' + (v === cur ? ' on' : '') + '" data-nc="' + key + ':' + v + '" role="button">' + t + '</div>').join('') + '</div>';
     const rule = CAREER_RULES.find((r) => r[0] === n.rules.rules) || CAREER_RULES[0], DM = SETTINGS.find((s) => s.key === 'dmg');
-    let h = this.bossForm(n) + '<div class="qsec"><div class="qh">' + T('Niveau des adversaires') + ' <b id="ncSkillV">' + n.skill + ' · ' + skillName(n.skill) + '</b></div><input type="range" id="ncSkill" class="qrange" min="0" max="100" step="1" value="' + n.skill + '" aria-label="' + T('Niveau des adversaires') + '"><div class="qnote">' + T('Modifiable entre deux courses : plus dur, plus de gains.') + '</div></div>' +
+    /* époque de départ (05y-epoques.js) ; la règle change ensuite au fil des saisons (13k-intersaison.js). Montré seulement quand la carrière sait suivre une époque */
+    const era = Inter.eraOf && Epoques.has(n.cat) ? Epoques.get(n.cat, n.era) : null;
+    let h = (era ? '<div class="qsec" id="ncEra"><div class="qh">' + T('Époque de départ') + '</div>' + seg('era', Epoques.list(n.cat).map((e) => [e.id, T(e.name)]), era.id) + '<div class="qnote">' + T(era.desc) + ' ' + T('Le règlement change ensuite au fil des saisons.') + '</div></div>' : '') + this.bossForm(n) + '<div class="qsec"><div class="qh">' + T('Niveau des adversaires') + ' <b id="ncSkillV">' + n.skill + ' · ' + skillName(n.skill) + '</b></div><input type="range" id="ncSkill" class="qrange" min="0" max="100" step="1" value="' + n.skill + '" aria-label="' + T('Niveau des adversaires') + '"><div class="qnote">' + T('Modifiable entre deux courses : plus dur, plus de gains.') + '</div></div>' +
       '<div class="qsec"><div class="qh">' + T('Longueur de saison') + '</div>' + seg('season', SEASON_LEN.map((s, i) => [i, T(s.name)]), n.seasonLen) + '</div>' +
       '<div class="qsec"><div class="qh">' + T('Durée des courses') + '</div>' + seg('race', RACE_LEN.map((s, i) => [i, T(s.name)]), n.raceLen) + '</div>' +
       '<div class="qsec"><div class="qh">' + T('Règles') + '</div>' + seg('rules', CAREER_RULES.map(([v, t]) => [v, T(t)]), n.rules.rules) + '<div class="qnote">' + T(rule[2]) + '</div>';
@@ -50,6 +52,7 @@ Object.assign(Game, {
     const n = this.nc, [k, v] = a.split(/:(.*)/);
     if (k === 'cat') { if (catPlayable(CAT[v])) n.cat = v; }
     else if (k === 'role') n.role = v === 'boss' ? 'boss' : 'drv'; else if (k === 'bcpt') this.bossNc(n).cpt = clamp(+v | 0, 0, CONCEPTS.length - 1);          // audit 8 (lot G)
+    else if (k === 'era') n.era = Epoques.clean(n.cat, v);
     else if (k === 'season') n.seasonLen = +v; else if (k === 'race') n.raceLen = +v; else if (k === 'phys') n.phys = +v;
     else if (k === 'rules') n.rules.rules = v; else if (k === 'dmg') n.rules.dmg = +v; else if (k.startsWith('rule-')) n.rules[k.slice(5)] = +v;
     this.readDriverForm(); this.renderNewc();
@@ -59,7 +62,7 @@ Object.assign(Game, {
     if (!catPlayable(CAT[n.cat])) { this.toast(T('Catégorie verrouillée'), 1600); return; }
     this.readDriverForm();
     const dn = this.ncDriver && this.ncDriver.name ? this.ncDriver.name : T('Toi'), bs = n.role === 'boss' ? Object.assign({}, this.bossNc(n)) : null; if (bs) bs.name = Ecuries.clean(bs.name, Ecuries.NAME) || Ecuries.clean(T('Écurie {n}', { n: dn }), Ecuries.NAME);          // audit 8 (lot G)
-    const c = Career.start(1, (Math.random() * 2147483000 + 1) | 0, { boss: bs, cat: n.cat, skill: n.skill, seasonLen: n.seasonLen, raceLen: n.raceLen, rules: n.rules, phys: n.phys });
+    const c = Career.start(1, (Math.random() * 2147483000 + 1) | 0, { boss: bs, cat: n.cat, era: n.era, skill: n.skill, seasonLen: n.seasonLen, raceLen: n.raceLen, rules: n.rules, phys: n.phys });
     this.root.career = c; this.linkCareer();
     const dd = this.ncDriver || Career2.defaults().driver; this.career.driver = JSON.parse(JSON.stringify(dd)); this.root.meta.paint.num = dd.num; this.applyPaint && this.applyPaint(); this._ncDrawn = false; this.ncDriver = null; this.nc = null;
     Career2.sponsorOffers(this.career); if (bs) Career2.mail(this.career, this.career.boss.name, 'Bienvenue chez toi', 'Ton écurie est née. Dans la page Écurie et argent : recrute ton coéquipier, signe un partenaire et règle le budget avant la première course.'); else Career2.mail(this.career, 'Écurie', 'Bienvenue', 'Bienvenue dans l\'équipe. Choisis ton sponsor de saison dans ÉCURIE, et bonne chance pour ta première course !');
@@ -84,7 +87,7 @@ Object.assign(Game, {
     if (tab === 'home') $('hubBody').innerHTML = this.hubHomeHtml();
     else if (tab === 'next') $('hubBody').innerHTML = this.hubNextHtml();
     else {
-      const subs = tab === 'money' && own ? [['contract', 'Ton écurie'], ['purse', 'Comptes'], ['team', 'Les écuries'], ['sponsor', 'Sponsor'], ['par', 'Autres catégories'], ['driver', 'Mon pilote']] : HUB_SUB[tab], cur = subs.some((x) => x[0] === this.hubSubTab[tab]) ? this.hubSubTab[tab] : subs[0][0];
+      const subs = tab === 'money' && own ? [['contract', 'Ton écurie'], ['svt', 'Technique'], ['svp', 'Pilotes'], ['svc', 'Commercial'], ['purse', 'Comptes'], ['team', 'Les écuries']].concat(this.hubSubTab.money === 'sponsor' ? [['sponsor', 'Sponsor']] : [], [['par', 'Autres catégories'], ['driver', 'Mon pilote']]) : HUB_SUB[tab], cur = subs.some((x) => x[0] === this.hubSubTab[tab]) ? this.hubSubTab[tab] : subs[0][0];
       $('hubBody').innerHTML = '<div class="hsubs">' + subs.map(([id, t]) => '<div class="chip' + (id === cur ? ' on' : '') + '" data-hs="' + tab + ':' + id + '" role="button">' + T(t) + (id === 'inbox' && n ? ' <i class="nbadge">' + n + '</i>' : '') + '</div>').join('') + '</div><div id="hubPanel"></div>';
       const h = this.hubPanelHtml(cur);
       if (h != null) $('hubPanel').innerHTML = h;
@@ -103,7 +106,8 @@ Object.assign(Game, {
     if (cur === 'tech') return this.c4TechHtml();
     if (cur === 'cal') return this.hubCalHtml();
     if (cur === 'trophies') return cols(this.goalsHtml(), this.vitrineHtml());
-    if (cur === 'contract') return Patron.on(cr) ? this.bossHub(cr) : cols(Pilote.on(cr) ? this.pilotCards() : '', this.bossMarket(cr) + this.hubContractSide());
+    if (Patron.on(cr) && (cur === 'contract' || cur === 'svt' || cur === 'svp' || cur === 'svc')) return this.bossHub(cr, cur);
+    if (cur === 'contract') return cols(Pilote.on(cr) ? this.pilotCards() : '', this.bossMarket(cr) + this.hubContractSide());
     if (cur === 'sponsor' && !cr.sponsorOffers.length) return cols(this.hubContractSide(), '<div class="hcard"><h3>' + T('SPONSOR DE SAISON') + '</h3><div class="note">' + T(cr.contract ? 'Contrat signé pour la saison. De nouvelles offres arrivent à l\'intersaison.' : 'Pas d\'offre pour l\'instant : elles arrivent à l\'intersaison.') + '</div></div>');
     if (cur === 'par') return cols(this.crossHtml() || '<div class="hcard"><h3>' + T('OFFRES D\'AUTRES CATÉGORIES') + '</h3><div class="note">' + T('Pas d\'offre d\'une autre catégorie : elles arrivent après une bonne saison (podium du championnat ou montée).') + '</div></div>', this.c4ParHtml());
     if (cur === 'table') {
@@ -125,13 +129,13 @@ Object.assign(Game, {
     const cr = this.career, own = Patron.on(cr), due = Career4.pressDue(cr), d = Pilote.on(cr) ? Pilote.dcOf(cr) : null;
     const box = (go, t, v) => '<div class="hinfo" data-hx="go:' + go + '" role="button"><span>' + T(t) + '</span><b>' + escH(v) + '</b></div>';
     return (due ? '<div class="hpress" data-hx="press" role="button"><b>' + T('Conférence de presse') + '</b><span>' + T('Les journalistes t\'attendent') + '</span></div>' : '<i></i>') +
-      '<div class="hside">' + (own ? box('money:contract', 'Ton écurie', this.bossTodo(cr)[0] || cr.boss.name) : d && d.goal ? box('money:contract', 'Objectif de l\'écurie', Pilote.goalText(d.goal)) : '') +
+      '<div class="hside">' + (own ? this.bossDuo(cr) + box('money:contract', 'Ton écurie', this.bossTodo(cr)[0] || cr.boss.name) : d && d.goal ? box('money:contract', 'Objectif de l\'écurie', Pilote.goalText(d.goal)) : '') +
       box('car:mgmt', 'Études de la voiture', this.hubStudy(cr)) + (cr.round > 0 ? box('season:table', 'Championnat', ord(Career.rankOf(cr, 0)) + ' · ' + cr.table[0].p + ' ' + T('pts')) : '') + '</div>';
   },
   /* où en est la pièce la plus avancée du bureau d'études */
   hubStudy(cr) {
     const L = Dev.on(cr) ? (cr.rd.proj || []) : [], p = L.find((x) => x.ph === 'f') || L[0]; if (!p) return T('Aucune étude en cours');
-    const n = T(Dev.partName(cr, p.d, (cr.rd[p.d] | 0) + 1));
+    const n = T(Dev.partName(cr, p.d, p.cp ? Dev.top(cr, p.d) : Dev.next(cr, p.d)));
     return n + ' · ' + (p.ph !== 'f' ? T('étude à {n} %', { n: Math.min(99, Math.round(100 * p.pts / Math.max(1, p.n))) }) : p.f > 0 ? T(p.f > 1 ? 'prête dans {n} courses' : 'prête dans {n} course', { n: p.f }) : T('montée après la prochaine course'));
   },
   /* week-end à part (RDV, 13e-catcareer.js) : son nom, et ce qu'il change */

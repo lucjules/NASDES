@@ -150,7 +150,10 @@ const step = (page, n, dt) => page.evaluate(([n, dt]) => { const G = NASDES.Game
   await page.keyboard.press('KeyU');
   await page.evaluate(() => { MFD.nav(NASDES.Game, 'right'); const G = NASDES.Game; G.update(0.3); G.render(); });
   /* (Game.toast retraduit un texte déjà traduit : « Plan A: … » n'est pas une clé) */
-  const sc = await page.evaluate(() => ({ head: document.querySelector('#mfd .mh').textContent, txt: document.querySelector('#mfd .mb').textContent.slice(0, 160), missing: [...I18N.missing].filter((k) => /arrêt|plan|moteur|Mélange|hybride|Pneus|Carburant/i.test(k) && !/^Plan [ABC]: /.test(k)) }));
+  /* lignes l'une sous l'autre et dans l'écran, sans couvrir les instruments (elles s'étaient rangées côte à côte, coupées, sans qu'aucun banc le voie) */
+  const lay = await page.evaluate(() => { const r = [...document.querySelectorAll('#mfd .mr')].map((e) => e.getBoundingClientRect()), m = document.getElementById('mfd').getBoundingClientRect(), i = document.getElementById('spdBox').getBoundingClientRect(); return { n: r.length, col: r.every((b, k) => !k || b.top >= r[k - 1].bottom - 1), dans: r.every((b) => b.left >= m.left - 8 && b.right <= m.right + 8) && m.right <= innerWidth && m.top >= 0, libre: m.bottom <= i.top }; });
+  ok(lay.n > 3 && lay.col && lay.dans && lay.libre, 'page rapide : lignes empilées, dans l\'écran, au-dessus des instruments ' + JSON.stringify(lay));
+  const sc = await page.evaluate(() => ({ head: document.querySelector('#mfd .mh').textContent, txt: document.querySelector('#mfd .mcorps').textContent.slice(0, 160), missing: [...I18N.missing].filter((k) => /arrêt|plan|moteur|Mélange|hybride|Pneus|Carburant/i.test(k) && !/^Plan [ABC]: /.test(k)) }));
   console.log('Stock-car (anglais) :', JSON.stringify(sc));
   ok(/STRAT\./.test(sc.head) && /WEATHER/.test(sc.head) && sc.missing.length === 0, 'anglais : en-têtes traduits, aucune clé manquante');
   await page.screenshot({ path: path.join(out, 'stock-page1-en.png') });
