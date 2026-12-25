@@ -22,6 +22,26 @@ Tout est dans une seule table : `js/02b-lieux.js`. Le genre du lieu est déduit 
 
 Le recul est la distance entre le mur et le premier rang.
 
+## Dégagements dans les virages
+
+Avant, 57 circuits sur 71 avaient un mur à distance constante. C'est juste pour un ovale, une rue, un kartodrome ou une arène, pas pour un
+circuit routier. Seize circuits ont maintenant des protections variables (`rails`, `js/04g-barriers.js`) : près de la piste en ligne droite,
+elles s'écartent à l'extérieur des virages.
+
+| Circuits | Dégagement | Profondeur |
+|---|---|---|
+| Collines (`road`), `vallon`, `pont`, `sarthe` | gravier | 18 à 24 m |
+| `roadl` | asphalte puis gravier | 22 m |
+| `roads`, `roval`, `rovalin`, `corniche`, `clairvent` | asphalte | 10 à 24 m |
+| `desert` | sable | 26 m |
+| `viaduc`, `foret`, `mont` | gravier | 12 à 14 m |
+| `col`, `ring` | gravier étroit : la route de montagne reste serrée | 8 à 9 m |
+
+- Côté intérieur, la place déjà libre compte dans le dégagement (`large`) : la barrière ne recule que du reste.
+- Sur un pont, dans un tunnel ou à un croisement, le mur reste au bord (`Barriers.ouvrage`).
+- Devant une tribune, la protection est toujours un muret à grillage.
+- Même course avant et après, sur dix circuits : le meneur parcourt la même distance à 1 % près.
+
 ## Ce que lit le reste du jeu
 
 - `Track.lieu` : la fiche du lieu. `Track.standGap` : le recul. `Track.standLat` : position du premier rang.

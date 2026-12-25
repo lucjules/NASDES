@@ -10,6 +10,7 @@
    et le relevage du décor posé le long des rampes.
    ===================================================================== */
 TRACKS.pont = { id: 'pont', name: 'Saut-de-Mouton', width: 16, bankDeg: 0, bankRamp: 1, apron: 5, apronOuter: 5, wallGap: 6, infield: 24, lapEst: 72, speedGoal: 62, theme: 'hills', noLake: true,
+  rails: { kind: 'armco', near: 6, run: 'gravel', depth: 20 },
   pal: { grass: [0x4a9a52, 0x43904c], hills: [0x4f8a5e, 0x457e55, 0x5a9468, 0x3f7550] },
   bridge: { h: 8, flat: 40, ramp: 125 },
   segs: [['S', 560], ['A', -45, 160, 0], ['A', -90, 65, 0], ['S', 860.94], ['A', 70, 90, 0], ['S', 160], ['A', 65, 75, 0], ['S', 120], ['A', -25, 90, 0], ['A', 50, 90, 0], ['A', -25, 90, 0], ['S', 110],
