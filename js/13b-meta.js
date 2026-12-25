@@ -125,18 +125,25 @@ const Meta = (() => {
     return m;
   }
 
+  /* une année de plus : le niveau d'un pilote monte, tient ou baisse ; vrai s'il arrête */
+  function ageing(d, rng) {
+    d.age++;
+    if (d.age < 27) d.skill = clamp(d.skill + (d.pot - d.skill) * 0.35 + 0.01, 0, 1);
+    else if (d.age > 33) d.skill = clamp(d.skill - 0.015 - (d.age - 34) * 0.004, 0, 1);
+    else d.skill = clamp(d.skill + (rng() - 0.5) * 0.03, 0, 1);
+    return d.age >= 42 || (d.age >= 36 && rng() < (d.age - 35) * 0.12) || d.skill < 0.1;
+  }
+
   /* fin de saison : vieillissement, retraites, jeunes talents, forme des écuries, satisfaction, offres. st = classement final, rank = place du joueur */
   function endSeason(c, st, rank, promoted) {
     const rng = mulberry32((c.seed ^ (c.season * 7919)) | 0), news = [], champ = st[0].id, cs = c.owner ? null : teamStandings(c), cc = cs && cs[0].p > 0 ? cs[0].t : -1;
     if (cc >= 0 && typeof Career2 !== 'undefined' && c.inbox) Career2.mail(c, 'Paddock', 'Titre des constructeurs', cc === ptOf(c) ? 'Ton écurie, {t}, est championne des constructeurs avec {p} points. L\'usine en profite : la voiture progresse pendant l\'intersaison.' : '{t} est championne des constructeurs avec {p} points. Sa voiture progresse pendant l\'intersaison.', { t: TEAMS[cc].name, p: cs[0].p });          // audit 8 (lot A3)
+    if (Patron.ace(c)) { const d = c.boss.d0, r = c.table[0]; d.wins += r.w; d.starts += Career.races(c); d.rookie = false; if (champ === 0) d.titles++; }          // le pilote engagé que tu conduis (son âge : Patron.season)
     for (let id = 1; id < NC; id++) {
+      if (Patron.isYou(c, id)) continue;          // ton propre pilote, dans l'autre voiture
       const d = c.drivers[id], r = c.table[id]; d.wins += r.w; d.starts += Career.races(c); d.rookie = false; d.grudge *= 0.5;
       if (id === champ) d.titles++;
-      d.age++;
-      if (d.age < 27) d.skill = clamp(d.skill + (d.pot - d.skill) * 0.35 + 0.01, 0, 1);
-      else if (d.age > 33) d.skill = clamp(d.skill - 0.015 - (d.age - 34) * 0.004, 0, 1);
-      else d.skill = clamp(d.skill + (rng() - 0.5) * 0.03, 0, 1);
-      if (d.age >= 42 || (d.age >= 36 && rng() < (d.age - 35) * 0.12) || d.skill < 0.1) {          // retraite : un jeune talent prend le volant (même numéro)
+      if (ageing(d, rng)) {          // retraite : un jeune talent prend le volant (même numéro)
         const nd = rookie(rng); c.legends.push({ name: d.name, titles: d.titles, wins: d.wins, age: d.age, season: c.season }); while (c.legends.length > 14) c.legends.shift();
         news.push({ k: 'retire', p: { old: d.name, nu: nd.name, titles: d.titles, wins: d.wins, age: d.age } }); c.drivers[id] = nd;
       }
@@ -201,7 +208,7 @@ const Meta = (() => {
     return best >= 4 && bid && bid !== c.rival ? bid : 0;
   }
   const upgradesMaxed = (up) => ['engine', 'tires', 'body', 'crew'].every((k) => up[k] >= CFG.eco.maxLevel);
-  return { TBK, NT, LAST, ptOf, teamOf, mateOf, team, livery, teamIds, teamStandings, init, devBonus, teamBonus, paceMul, endSeason, acceptOffer, recordRace, grudgeRival, salaryFor, rookie, gen, upgradesMaxed };
+  return { TBK, NT, LAST, ptOf, teamOf, mateOf, team, livery, teamIds, teamStandings, init, ageing, devBonus, teamBonus, paceMul, endSeason, acceptOffer, recordRace, grudgeRival, salaryFor, rookie, gen, upgradesMaxed };
 })();
 
 /* ---------- histoire : séquences racontées au QG ; chaque séquence a une condition, un titre, un texte (avec paramètres) et parfois un choix ---------- */

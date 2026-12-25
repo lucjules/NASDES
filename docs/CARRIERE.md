@@ -55,3 +55,27 @@ Après chaque manche, la Gazette du paddock raconte la course (`js/15zzzf-journa
 - Seuls les faits sont sauvegardés (`career.jr`, 40 courses et 30 bilans au plus) : le texte suit la langue choisie.
 
 Banc : `node tools/harness/journal.js`.
+
+## Patron d'écurie
+
+Un patron a deux pilotes et choisit, avant chaque week-end, lequel il conduit (accueil de la carrière, ou Écurie et argent). Une fois la première séance courue, c'est fixé jusqu'à l'épreuve suivante.
+
+- Au départ, l'un des deux est ton propre pilote : pas de salaire, pas de contrat. Tu peux le remplacer, puis le faire revenir.
+- Fin de saison : l'écurie est jugée sur le mieux classé de ses deux pilotes.
+- Une pièce se fabrique pour les deux voitures, ou pour une seule : 40 % de points en moins, une manche plus tôt, 35 % moins cher, mais l'autre pilote perd du moral. On peut ensuite la fabriquer pour lui. Les ateliers à un seul projet (kart, terre, drift) font toujours les deux.
+
+Dans le code, le joueur reste la voiture 0. Changer de pilote échange **tout** entre 0 et le coéquipier (`Patron.swap`, `js/13m-patron.js`) : points, contrat, moral, pièces, pénalités, duels. Toute nouvelle donnée rattachée à un pilote ou à une voiture doit être ajoutée dans `swap`.
+`c.rd` : pièces de la voiture conduite ; `c.boss.rd2` : pièces de l'autre. Projets : `w` (0 les deux, 1 la tienne, 2 l'autre), `cp` (copie).
+
+### Les trois services
+
+Technique, Pilotes et Commercial ont chacun leur page (Écurie et argent). Chacun se confie à l'équipe ou se reprend en main, à tout moment (`c.boss.auto`, `Patron.manage`).
+
+- L'équipe est prudente : elle garde de quoi courir trois courses, et prévient par message. Elle n'engage jamais quelqu'un à la place du pilote que tu conduis.
+- Nouvelle carrière : Technique et Commercial sont confiés, Pilotes non. Ancienne carrière : tu gardes la main partout.
+- **Cote auprès des fans** (0 à 100) : les résultats des deux voitures la font bouger à chaque course. Cinq distinctions par saison donnent un coup de pouce. Elle ouvre les gros sponsors (10, 40), les places de partenaires (25, 60) et facilite le recrutement (80). Réglages : `PATRON_FAN`, `PATRON_DIS`.
+- **Responsable commercial** : +6 % sur les sponsors et partenaires par niveau, et des fans plus vite.
+
+### Époque de départ
+
+`c.era` garde l'identifiant de l'époque choisie à la création (`docs/EPOQUES.md`). Le choix n'apparaît que si la catégorie a des époques et si `Inter.eraOf` existe : sans lui, la carrière ne saurait pas les suivre.

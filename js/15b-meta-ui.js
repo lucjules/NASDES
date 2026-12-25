@@ -134,9 +134,9 @@ Object.assign(Game, {
   /* ---------- peinture de la voiture du joueur ---------- */
   applyPaint() {
     const m = this.root.meta, p = this.player, P = m.paint; if (Garage.on(this) && this.race.state === 'menu') p.kind = Garage.kind(this);          // au garage, la voiture montrée est celle de la catégorie choisie
-    const lv = this.playerLivery(p.kind || 'stock'), Rl = Garage.rules(this, lv, null, null, false), body = Rl.body, acc = Rl.acc, sig = JSON.stringify(lv) + body + ':' + acc + ':' + P.num + ':' + (p.kind || 'stock') + ':' + CarLOD.lv;
+    const lv = this.playerLivery(p.kind || 'stock'), Rl = Garage.rules(this, lv, null, null, false), body = Rl.body, acc = Rl.acc, sig = JSON.stringify(lv) + body + ':' + acc + ':' + this.carNum(p) + ':' + (p.kind || 'stock') + ':' + CarLOD.lv;
     if (p._paintSig === sig) return; p._paintSig = sig;
-    p.color = body; p.accent = acc; p.num = P.num; p.fxPal = null;
+    p.color = body; p.accent = acc; p.num = this.carNum(p); p.fxPal = null;
     rebuildCar(p, p.kind || 'stock', lv); if (Look.level >= 0) Look.reapply(this);
     if (typeof PitPaint !== 'undefined') PitPaint.paint(this);          // la boîte du joueur prend sa nouvelle couleur
   },
