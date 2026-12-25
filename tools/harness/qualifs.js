@@ -153,7 +153,7 @@ async function partC(br) {
   say('  ' + r.brkTxt.join(' | ') + ' → P' + (r.me && r.me.pos) + ' (' + (r.me && r.me.segName) + ') · groupes ' + JSON.stringify(r.groups));
   if (!r.me || r.me.segName !== 'Q1') fail('éliminé : le joueur devrait être classé parmi les éliminés de Q1');
   if (!/Éliminé/.test(r.brkTxt[0] || '') || !/\(ko\)/.test(r.brkTxt[0] || '')) fail('éliminé : écran « Éliminé » absent');
-  if (r.n !== 20 || !r.groups.Q3 || !r.groups.Q2) fail('éliminé : la suite (Q2, Q3) n\'a pas été simulée');
+  if (r.n !== Object.values(r.groups).reduce((a, b) => a + b, 0) || r.n < 20 || !r.groups.Q3 || !r.groups.Q2) fail('éliminé : la suite (Q2, Q3) n\'a pas été simulée');
   if (errs.length) fail('erreurs : ' + errs.slice(0, 3).join(' / '));
   await ctx.close();
 }
