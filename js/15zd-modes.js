@@ -173,7 +173,7 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
       set('gapA', ah ? '▲ ' + ah.tag + ' +' + fmtInt(Math.max(0, drPts(this, ah) - me)) + ' ' + T('pts') : '');
       set('gapB', be ? '▼ ' + be.tag + ' −' + fmtInt(Math.max(0, me - drPts(this, be))) + ' ' + T('pts') : '');
     }
-    if (!Dz) { if (this._derbyHud) { this._derbyHud = false; for (const id of ['lapLast', 'lapBest']) { const el = $(id); if (el && el.parentNode) el.parentNode.style.display = ''; } } return; }
+    if (!Dz) { if (this._derbyHud) { this._derbyHud = false; for (const id of ['lapLast', 'lapBest']) { const el = $(id); if (el && el.parentNode) el.parentNode.style.display = ''; } } if (dr !== !!this._driftHud) { this._driftHud = dr; for (const id of ['lapLast', 'lapBest']) $(id).parentNode.style.display = dr ? 'none' : ''; } return; }          // drift : des points, pas de temps au tour
     this._derbyHud = true;
     const n = this.cars.filter((c) => !c.absent).length, a = this.cars.filter(alive).length;
     set('lapNo', T('SURVIVANTS {a}/{b}', { a, b: n }));

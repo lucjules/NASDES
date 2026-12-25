@@ -405,17 +405,26 @@ const OBJ = {
   nostop: { tier: 1, kind: 'end', make: () => ({ target: 0, reward: 1400, text: ['Finir sans passer aux stands'] }) },
   lap: { tier: 1, kind: 'live', make: (r, x) => { const t = Math.max(0.946 * x.lap, x.lap * (0.9915 - 0.0056 * (r - 1))); return { target: t, reward: 2200, text: ['Réussir un tour en moins de {t} s', { t: pct1(t) }] }; } },
   podium: { tier: 2, kind: 'end', make: () => ({ target: 3, reward: 4500, text: ['Terminer sur le podium'] }) },
+  win: { tier: 2, kind: 'end', make: () => ({ target: 1, reward: 3000, text: ['Gagner la course'] }) },          // drift à deux et petits plateaux (« podium » y serait donné)
   led: { tier: 2, kind: 'live', make: () => ({ target: 1, reward: 3000, text: ['Passer la ligne en tête'] }) }
 };
 function pickSponsors(raceNo, rng, ctx) {   // un contrat facile, un moyen, un difficile ; marques distinctes
-  const tiers = [[], [], []]; for (const id in OBJ) tiers[OBJ[id].tier].push(id);
+  /* les contrats suivent le sport (05z-sports.js) : pas de « meilleur tour » en derby ni de « sans arrêt » là où personne ne s'arrête ; un petit
+     plateau (6 voitures en rallycross) demande des places en rapport : « dans les 10 premiers » y était donné */
+  const tiers = [[], [], []], X = ctx && ctx.disc ? Sport.of(ctx.disc).obj : [], F = ctx && ctx.field || 22, small = F <= 8;
+  for (const id in OBJ) if (!X.includes(id) && (id === 'win' ? small : !(small && id === 'podium'))) tiers[OBJ[id].tier].push(id);
+  if (!tiers[1].length) tiers[1].push('win');          // drift : un seul adversaire
+  if (tiers[1][0] === 'win') tiers[2].length = 0;
   const brands = BRANDS.slice(); for (let i = brands.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = brands[i]; brands[i] = brands[j]; brands[j] = t; }
   return tiers.map((ids, tier) => {
+    if (!ids.length) return null;
     const id = ids[Math.floor(rng() * ids.length)], o = OBJ[id].make(raceNo, ctx || { lap: 35.5, speed: 76.4 });
+    if (id === 'top' && small) { o.target = Math.max(2, Math.ceil(F / 2)); o.text = ['Finir dans les {n} premiers', { n: o.target }]; }
+    if (id === 'pass' && o.target > F - 4) { o.target = small ? Math.min(o.target, F - 2) : F - 4; o.text = ['Doubler {n} voitures', { n: o.target }]; }
     const brandFr = brands.pop(), r = { id, tier, kind: OBJ[id].kind, target: o.target, reward: o.reward, prog: 0, done: false };
     Object.defineProperty(r, 'text', { get: () => T(o.text[0], o.text[1]), enumerable: false });      // le texte et la marque suivent la langue choisie
     Object.defineProperty(r, 'brand', { get: () => T(brandFr), enumerable: false });
     return r;
-  });
+  }).filter(Boolean);
 }
 

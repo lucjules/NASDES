@@ -46,20 +46,21 @@ const Eng = (() => {
     if (us > 0.1) { out.push(T('Elle sous-vire : {p} % du temps en virage, le volant en butée.', { p: Math.round(us * 100) })); add('bal', 1); add('camber', 1); }
     if (os > 0.06) { out.push(T('L\'arrière décroche : {p} % du temps en virage à contre-braquer.', { p: Math.round(os * 100) })); add('bal', -1); add('stiff', -1); if (os > 0.12) add('bias', -1); }
     if (lim > 0.2) { out.push(T('Tu es au rupteur {p} % du temps en ligne droite : rapports trop courts.', { p: Math.round(lim * 100) })); add('gear', 1); }
-    else if (lim < 0.02 && tel.straight > 30 && us < 0.05 && os < 0.03) { out.push(T('La voiture est saine : on peut gagner en vitesse de pointe.')); add('df', -1); }
+    else if (lim < 0.02 && tel.straight > 30 && us < 0.05 && os < 0.03) { out.push(T('La voiture est saine : on peut gagner en vitesse de pointe.')); add(fields().includes('df') ? 'df' : 'gear', fields().includes('df') ? -1 : 1); }
     if (Phys.temp && tel.ttN > 60) {
       const C = COMP[tel.comp] || COMP[1], dT = tel.tt / tel.ttN - C.topt;
       if (dT < -10) { out.push(T('Pneus trop froids : {d} °C sous leur fenêtre.', { d: Math.round(-dT) })); add('press', 1); add('camber', 1); }
       else if (dT > 12) { out.push(T('Pneus trop chauds : {d} °C au-dessus de leur fenêtre.', { d: Math.round(dT) })); add('press', -1); add('camber', -1); }
     }
     if (tel.laps >= 2 && tel.wear / tel.laps > 0.06) { out.push(T('Ils s\'usent vite : {p} % par tour.', { p: Math.round(100 * tel.wear / tel.laps) })); add('camber', -1); add('press', 1); }
-    for (const k in ch) { ch[k] = clamp(S[k] + ch[k], -5, 5) - S[k]; if (!ch[k]) delete ch[k]; }
+    for (const k in ch) { if (!fields().includes(k)) { delete ch[k]; continue; } ch[k] = clamp(S[k] + ch[k], -5, 5) - S[k]; if (!ch[k]) delete ch[k]; }
     if (!out.length) out.push(T('Rien à redire : la voiture est bien réglée pour ta façon de piloter.'));
     return { ready: true, lines: out, ch };
   }
   /* réglage simple : position (−5..5) déduite des vrais réglages */
-  function simpleVal(S, it) { let a = 0, n = 0; for (const k in it.ch) { a += S[k] * Math.sign(it.ch[k]); n++; } return clamp(Math.round(a / n), -5, 5); }
-  function simpleMove(S, key, d) { const it = SIMPLE.find((x) => x.key === key); if (!it) return; for (const k in it.ch) S[k] = clamp(S[k] + d * it.ch[k], -5, 5); }
+  const fields = () => Sport.of(Game.setupDisc()).setup;          // réglages que la voiture possède (05z-sports.js)
+  function simpleVal(S, it) { const F = fields(); let a = 0, n = 0; for (const k in it.ch) if (F.includes(k)) { a += S[k] * Math.sign(it.ch[k]); n++; } return clamp(Math.round(a / Math.max(1, n)), -5, 5); }
+  function simpleMove(S, key, d) { const it = SIMPLE.find((x) => x.key === key); if (!it) return; const F = fields(); for (const k in it.ch) if (F.includes(k)) S[k] = clamp(S[k] + d * it.ch[k], -5, 5); }
   /* carrière : le circuit de la prochaine manche (celui dont on règle la voiture) */
   function nextTrack(G) { try { return G.mode === 'career' && G.career ? Career.venue(G.career).track : null; } catch (e) { return null; } }
   const dk = (k, d) => T(((SETUP_DEF.find((x) => x.key === k) || {}).label) || k) + ' ' + (d > 0 ? '+' : '−') + Math.abs(d);
@@ -83,7 +84,7 @@ const Eng = (() => {
     const r = rs.apply(this, arguments), S = this.profile.setup, tr = Eng.nextTrack(this);
     // réglage simple, en tête
     let h = '<h3 class="sech" style="margin-top:0">' + T('RÉGLAGE SIMPLE') + '</h3>';
-    for (const it of Eng.SIMPLE) { const v = Eng.simpleVal(S, it); h += '<div class="stp"><div class="sl"><b>' + T(it.label) + '</b><small>' + T(it.hint) + '</small></div><div class="pm' + (v <= -5 ? ' no' : '') + '" data-su="simple:' + it.key + ':-1" role="button" aria-label="' + T(it.label) + ' −">−</div><div class="val">' + (v > 0 ? '+' : '') + v + '</div><div class="pm' + (v >= 5 ? ' no' : '') + '" data-su="simple:' + it.key + ':1" role="button" aria-label="' + T(it.label) + ' +">+</div></div>'; }
+    for (const it of Eng.SIMPLE) { if (!Object.keys(it.ch).some((k) => Sport.of(this.setupDisc()).setup.includes(k))) continue; const v = Eng.simpleVal(S, it); h += '<div class="stp"><div class="sl"><b>' + T(it.label) + '</b><small>' + T(it.hint) + '</small></div><div class="pm' + (v <= -5 ? ' no' : '') + '" data-su="simple:' + it.key + ':-1" role="button" aria-label="' + T(it.label) + ' −">−</div><div class="val">' + (v > 0 ? '+' : '') + v + '</div><div class="pm' + (v >= 5 ? ' no' : '') + '" data-su="simple:' + it.key + ':1" role="button" aria-label="' + T(it.label) + ' +">+</div></div>'; }
     h += '<h3 class="sech">' + T('RÉGLAGE DÉTAILLÉ') + '</h3>';
     const rows = $('suRows'); if (rows) rows.insertAdjacentHTML('afterbegin', h);
     // Sam

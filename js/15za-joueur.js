@@ -74,9 +74,10 @@
   /* barre d'aide */
   let helpUntil = 0;
   const HELP = ['Flèches ou ZQSD / WASD · E stands · C caméra · M rétroviseur · R replacer · B flashback · P pause · Entrée ×2 rejouer · H aide',
-    'Flèches ou ZQSD / WASD · E réparer · C caméra · M rétroviseur · R replacer · B flashback · P pause · Entrée ×2 rejouer · H aide'];
-  const helpText = () => { const t = T(HELP[G.curDisc && NO_STOPS.has(G.curDisc.id) && !/^(freg|fe|tour|heavy)$/.test(G.curDisc.id) ? 1 : 0]), el = $('help'); if (el.textContent !== t) el.textContent = t; };          // séries sans arrêt prévu : on ne rentre que pour réparer
-  const showHelp = (s) => { helpUntil = performance.now() + s * 1000; document.body.classList.remove('helpoff'); helpText(); };
+    'Flèches ou ZQSD / WASD · E réparer · C caméra · M rétroviseur · R replacer · B flashback · P pause · Entrée ×2 rejouer · H aide',
+    'Flèches ou ZQSD / WASD · C caméra · M rétroviseur · R replacer · B flashback · P pause · Entrée ×2 rejouer · H aide'];          // arène sans stands
+  const helpText = () => { const t = T(HELP[!Rules.pits() || !Sport.of(G).laps ? 2 : G.curDisc && NO_STOPS.has(G.curDisc.id) && !/^(freg|fe|tour|heavy)$/.test(G.curDisc.id) ? 1 : 0]), el = $('help'); if (el.textContent !== t) el.textContent = t; };          // séries sans arrêt prévu : on ne rentre que pour réparer
+  const showHelp = (s) => { helpUntil = performance.now() + s * 1000; document.body.classList.remove('helpoff'); document.body.classList.toggle('nopit', !Rules.pits() || !Sport.of(G).laps); helpText(); };
   /* R7 : appelés par Game.startRace et Game.tickSystems (avant : surcouches) */
   G.showHelp = showHelp;
   G.helpTick = function () { const off = !this.paused && performance.now() > helpUntil; if (document.body.classList.contains('helpoff') !== off) document.body.classList.toggle('helpoff', off); };

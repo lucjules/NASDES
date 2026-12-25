@@ -181,7 +181,7 @@ const Rules = {
   /* chaque image : vitesse imposée sous neutralisation, file de relance, voiture de sécurité, direction de course */
   update(G, dt) {
     const R = G.race, pace = CFG.race.paceSpeed;
-    PaceCar.update(dt, G);
+    PaceCar.update(dt, G); this.wrongWay(G, dt);
     if (R.flag === 'yellow' && R.cphase) {
       const run = G.order.filter((c) => !c.gone && !c.out && !c.pit), one = R.cphase === 'restart' && this.singleFile(G);
       for (const c of G.cars) { c.capV = 0; c.restartLat = null; }
@@ -271,7 +271,7 @@ const Rules = {
      relais) coûte ce que coûte un arrêt, plus 10 s.
      Avant : hors monoplaces, kart et rallycross, TOUTE faute valait un passage par les stands (même quatre sorties de piste) ; un passage
      non fait, une règle sautée ou un tour joker oublié coûtaient un tour entier. */
-  PEN: { speed: 5, limits: 5, apron: 5, blue: 5, jump: 5, start: 10, yellow: 10, contact: 5, line: 5, squeeze: 5, brake: 5, rejoin: 5, loss: 5, gain: 5, relay: 'dt', twoComp: 'skip', mstop: 'skip', relayMiss: 'skip', joker: 10 },
+  PEN: { speed: 5, limits: 5, apron: 5, blue: 5, jump: 5, start: 10, yellow: 10, contact: 5, line: 5, squeeze: 5, brake: 5, rejoin: 5, loss: 5, gain: 5, wrong: 10, relay: 'dt', twoComp: 'skip', mstop: 'skip', relayMiss: 'skip', joker: 10 },
   CONV: { dt: 20, sg: 30 }, LATE: { dt: 30, sg: 40 }, SG_STOP: 10,
   pits() { return !(CFG.pit.none || !CFG.pit.K); },
   /* temps perdu par un passage dans la voie des stands : la voie au limiteur et ses bretelles, contre la vitesse moyenne de course */
@@ -290,6 +290,7 @@ const Rules = {
     if (!car || car.absent || R.formation) return null;                   // tour de formation : on se remet en place (avant : surcouche de 15n-race.js)
     if (why === 'yellow' && R.rolling) why = 'start';                     // départ lancé : doubler avant la ligne
     if ((G.noPen && why !== 'jump') || G.derby || R.state !== 'green') return null;          // course rapide sans pénalités (le faux départ reste puni, 15zk) ; derby : ni tours ni stands
+    if (!Sport.of(G).contact && ((why !== 'jump' && why !== 'wrong') || G.scoreRace())) return null;          // sports sans commissaires (camions monstres, drift) : seuls le faux départ et le contresens y sont punis
     let k = o.k != null ? o.k : this.PEN[why] != null ? this.PEN[why] : 5, conv = '';
     if (k === 'skip') k = this.skipS(G);
     if (k === 'dt' || k === 'sg') { if (!this.pits() || car.pen || R.laps - car.lapNo < 3) { conv = k; k = this.CONV[k]; } }
@@ -317,9 +318,9 @@ const Rules = {
     fin.sort((a, b) => laps(b) - laps(a) || a.finishTime - b.finishTime).forEach((x, i) => { x.finishPos = i + 1; });
   },
   /* au départ de chaque course (Game.startRace) ; avant : Game.penReset de 15zw-monoplaces.js */
-  penReset(G) { for (const c of G.cars) { c.penS = 0; c.penF = 0; c.penTot = 0; c.penAdded = 0; c.cpen = 0; c._stw = null; } G.stewards = []; G.race.inq = []; },
+  penReset(G) { for (const c of G.cars) { c.penS = 0; c.penF = 0; c.penTot = 0; c.penAdded = 0; c.cpen = 0; c._stw = null; c.dsq = ''; } this.ww = null; this.wwSign(false); G.stewards = []; G.race.inq = []; },
   WHY: { speed: 'vitesse dans les stands', apron: 'dépassement sous la ligne jaune', yellow: 'dépassement sous drapeau jaune', contact: 'collision provoquée',
-    line: 'changement de ligne', squeeze: 'adversaire tassé', brake: 'freinage anormal', rejoin: 'retour en piste dangereux', loss: 'perte de contrôle', gain: 'dépassement hors de la piste', late: 'pénalité non effectuée',
+    line: 'changement de ligne', squeeze: 'adversaire tassé', brake: 'freinage anormal', rejoin: 'retour en piste dangereux', loss: 'perte de contrôle', gain: 'dépassement hors de la piste', wrong: 'contresens', late: 'pénalité non effectuée',
     twoComp: 'règle des deux gommes', mstop: 'arrêt obligatoire non effectué', joker: 'tour joker oublié', relayMiss: 'relais non fait' },
 
   /* ---------- commissaires : les contacts entre voitures (audit 8, lot E) ----------
@@ -332,7 +333,8 @@ const Rules = {
   contact(G, ev) {
     const R = G.race;
     if (!ev.b || ev._ruled || R.state !== 'green' || R.formation || R.rolling || G.derby) return; ev._ruled = true;
-    const a = ev.a, b = ev.b; if (ev.vn < 4 || a.pit || b.pit || a.gone || b.gone || a.absent || b.absent || a.finished || b.finished) { this.mark(G, a, b); return; }
+    const K = Sport.of(G).contact; if (!K) return;          // sport sans commissaires
+    const a = ev.a, b = ev.b; if (ev.vn < 4 * K || a.pit || b.pit || a.gone || b.gone || a.absent || b.absent || a.finished || b.finished) { this.mark(G, a, b); return; }
     const L = R.inq || (R.inq = []), p = G.player;
     const same = L.find((q) => !q.done && ((q.x === a && q.y === b) || (q.x === b && q.y === a)) && G.time - q.t < 3);          // le même accrochage : jugé une fois, sur le choc le plus fort
     if (same) { if (ev.vn > same.vn) same.vn = ev.vn; this.mark(G, a, b); return; }
@@ -341,7 +343,7 @@ const Rules = {
       lap1: Math.min(a.lapNo || 1, b.lapNo || 1) <= 1, done: false };          // premier tour : peloton serré, on est indulgent (seuls les chocs graves sont punis), comme en vrai
     Humeur.hit(G, off, vic, a, b, ev.vn);          // rancune de la victime (10-ai.js)
     L.push(q);
-    if ((a === p || b === p) && off && ev.vn >= 6 && !G.noPen) G.detail(T('Incident noté avec #{n} : les commissaires regardent', { n: (a === p ? b : a).num }), 1800);
+    if ((a === p || b === p) && off && ev.vn >= 6 * K && !G.noPen) G.detail(T('Incident noté avec #{n} : les commissaires regardent', { n: (a === p ? b : a).num }), 1800);
   },
   /* qui est fautif, sur le moment */
   fault(G, a, b, ev) {
@@ -356,6 +358,9 @@ const Rules = {
     const W = (c) => (pre ? (c === a ? ev.aw : ev.bw) : c.w) || 0, slip = (c) => (Math.hypot(VX(c), VZ(c)) > 8 ? Math.abs(normAngle(Math.atan2(VX(c), VZ(c)) - c.th)) : 0);          // dérive (cap contre trajectoire) et lacet d'avant le choc
     const r2 = (x) => Math.round(x * 100) / 100, out = (o) => { o.g = { nl: r2(nl), ovl: r2(ovl), ta: r2(toward(a, b)), tb: r2(toward(b, a)), sa: Math.round(slip(a) * 57.3), sb: Math.round(slip(b) * 57.3), wa: r2(W(a)), wb: r2(W(b)) }; return o; };          // ce que le commissaire a vu (banc penal.js)
     const spun = (c) => c.out || (c.stillT || 0) > 0.3 || Math.abs(normAngle(c.th - c.pj.th)) > 0.6;
+    /* 0. à contresens : toujours fautif (une voiture qui part en tête-à-queue garde sa vitesse dans le bon sens : elle n'est pas concernée) */
+    const back0 = (c) => VX(c) * tx + VZ(c) * tz < -3 && Math.cos(c.th - c.pj.th) < 0;
+    if (Sport.of(G).wrong && back0(a) !== back0(b)) { const o = back0(a) ? a : b; return out({ off: o, vic: o === a ? b : a, why: 'wrong', d: 'à contresens face à {v}' }); }
     /* 1. retour en piste : celle qui revient du dégagement est fautive, si l'autre roulait sur la piste */
     const oa = now - (H(a).off == null ? -99 : H(a).off) < 1.2, ob = now - (H(b).off == null ? -99 : H(b).off) < 1.2;
     if (oa !== ob) { const r = oa ? a : b, o = oa ? b : a; if (Math.sign(r.pj.lat) * lv(r) < -0.5) return out({ off: r, vic: o, why: 'rejoin', d: 'retour en piste devant {v}' }); }
@@ -407,24 +412,25 @@ const Rules = {
      la 4e un stop-and-go. */
   judge(G) {
     const R = G.race, L = R.inq; if (!L || !L.length) return;
-    const p = G.player, nm = (c) => '#' + c.num + ' ' + c.name;
+    const p = G.player, nm = (c) => '#' + c.num + ' ' + c.name, K = Sport.of(G).contact || 1;          // K : seuils du sport (05z-sports.js) : un kart lancé à 60 km/h ne tape jamais aussi fort qu'une monoplace
     for (const q of L) {
       if (q.done || G.time - q.t < 2.5) continue; q.done = true;
-      if (G.noPen) { if (q.off && q.vic && (q.vic.out || q.vn >= 14)) Humeur.cost(G, q.off, q.vic, true); continue; }          // sans pénalités, les commissaires se taisent, mais les pilotes n'oublient pas
+      if (G.noPen) { if (q.off && q.vic && (q.vic.out || q.vn >= 14 * K)) Humeur.cost(G, q.off, q.vic, true); continue; }          // sans pénalités, les commissaires se taisent, mais les pilotes n'oublient pas
       const o = q.off, v = q.vic, rec = { t: q.at, a: o ? o.id : q.x.id, b: v ? v.id : q.y.id, why: q.why, d: q.d, vn: Math.round(q.vn * 10) / 10, res: 'race', s: 0, k: '', lap: q.x.lapNo, me: q.x === p || q.y === p, g: q.g };
       if (o && v && !o.gone && !o.absent && R.state === 'green') {
         const spun = v.out || (v.stillT || 0) > 0.5 || Math.abs(normAngle(v.th - v.pj.th)) > 1.0, lost = v.rank > q.k0, pushed = !!(v._stw && v._stw.off >= q.t), dmg = v.dmg - q.dm0;
-        const heavy = v.out || v.gone || q.vn >= 14 || (spun && q.vn >= 10), cons = heavy || spun || lost || pushed || dmg >= 8;
+        const heavy = v.out || v.gone || q.vn >= 14 * K || (spun && q.vn >= 10 * K) || q.why === 'wrong', cons = heavy || spun || lost || pushed || dmg >= 8;
         let sev = heavy ? 10 : cons ? 5 : 0;
         if (cons) Humeur.cost(G, o, v, heavy || spun);
         if (q.lap1 && !heavy) sev = 0;
         if (q.soft) sev = heavy ? 5 : 0;          // perte de contrôle : seulement si la victime est hors d'usage ou le choc très fort, et jamais d'avertissement
-        if (!sev && q.vn >= 6 && !q.soft) { o.warn = (o.warn || 0) + 1; if (o.warn >= 2 && !q.lap1) { o.warn = 0; sev = 5; } else rec.res = 'warn'; }
+        if (!sev && q.vn >= 6 * K && !q.soft) { o.warn = (o.warn || 0) + 1; if (o.warn >= 2 && !q.lap1) { o.warn = 0; sev = 5; } else rec.res = 'warn'; }
         else if (!sev) rec.res = 'noted';
         if (sev) {
           o.cpen = (o.cpen || 0) + 1;
           const r = this.penalize(G, o, q.why, { k: o.cpen >= 4 ? 'sg' : o.cpen >= 3 ? 'dt' : sev, vid: v.id, d: q.d, at: q.at });
-          if (r) { rec.res = 'pen'; rec.s = r.s; rec.k = r.k; } else rec.res = 'noted';
+          if (o === p && o.cpen >= 6 && r) { rec.res = 'pen'; rec.k = 'sg'; this.blackFlag(G, 'conduite dangereuse'); }          // sixième accrochage provoqué : drapeau noir
+          else if (r) { rec.res = 'pen'; if (o === p && o.cpen === 5) G.toast(T('Dernier avertissement : encore un accrochage et c\'est le drapeau noir'), 3400); rec.s = r.s; rec.k = r.k; } else rec.res = 'noted';
         }
         rec.cons = heavy ? 'heavy' : spun ? 'spun' : lost ? 'lost' : pushed ? 'off' : dmg >= 8 ? 'dmg' : '';
       } else rec.res = q.why === 'domino' ? 'domino' : 'race';
@@ -436,9 +442,38 @@ const Rules = {
       else if (o === p && rec.res === 'pen') G.toast(T('Commissaires : {d}', { d: det }), 2600);
       else if (v === p && o && rec.res === 'pen') G.toast(T('{n} : {p} ({w})', { n: nm(o), p: rec.k === 'dt' ? T('passage par les stands') : rec.k === 'sg' ? T('stop-and-go') : T('{s} s de pénalité', { s: rec.s }), w: T(this.WHY[q.why] || q.why) }), 2800);
       else if (v === p && o && rec.res === 'warn') G.detail(T('{n} : avertissement des commissaires', { n: nm(o) }), 2200);
-      else if (rec.me && q.vn >= 6 && (rec.res === 'race' || rec.res === 'noted' || rec.res === 'domino')) G.detail(T(rec.res === 'domino' ? 'Commissaires : effet domino, pas de sanction' : 'Commissaires : accident de course, pas de sanction'), 2200);
+      else if (rec.me && q.vn >= 6 * K && (rec.res === 'race' || rec.res === 'noted' || rec.res === 'domino')) G.detail(T(rec.res === 'domino' ? 'Commissaires : effet domino, pas de sanction' : 'Commissaires : accident de course, pas de sanction'), 2200);
     }
     R.inq = L.filter((q) => !q.done);
+  },
+  /* ---------- contresens (joueur) ----------
+     Avant : on pouvait faire toute la course à l'envers, face au peloton, sans un mot. Maintenant : un panneau au bout d'une seconde (3 s en
+     marche arrière : on a le droit de reculer pour se dégager), 10 s de pénalité au bout de 6 s ou 60 m, et au bout de 10 s la voiture est
+     remise dans le bon sens. À la troisième fois, drapeau noir. En ligne : ni replacement ni drapeau noir (la touche R replace). En qualifications : ni
+     pénalité (le tour est déjà perdu). Un tête-à-queue ne
+     déclenche rien : la voiture glisse encore dans le bon sens, puis elle s'arrête. */
+  ww: null,
+  wrongWay(G, dt) {
+    const R = G.race, p = G.player, W = this.ww || (this.ww = { t: 0, d: 0, ok: 0, n: 0, pen: false, on: false });
+    const live = Sport.of(G).wrong && (R.state === 'green' || R.state === 'qualy') && !p.pit && !p.out && !p.gone && !p.finished && !p.ai && !p.flip && Math.abs(p.pj.lat) < Track.HW + 8;          // plus loin : dans un dégagement ou un raccourci, le sens de la piste ne veut plus rien dire
+    const al = live ? p.vx * Math.sin(p.pj.th) + p.vz * Math.cos(p.pj.th) : 0, nose = live && Math.cos(p.th - p.pj.th) < -0.3;
+    if (live && al < -2.5) { W.t += dt * (nose ? 1 : 0.33); W.d -= al * dt; W.ok = 0; }
+    else if (!live || al > 2.5) { W.ok += dt; if (!live || W.ok > 0.6) { W.t = 0; W.d = 0; W.pen = false; } }          // reparti dans le bon sens
+    const on = W.t > 1; if (on !== W.on) { W.on = on; this.wwSign(on); if (on) Sound.beep(330, 0.35, 0.2); }
+    if (!on || W.t < 2) return;
+    if (!W.pen && R.state === 'green' && (W.t > 6 || W.d > 60)) { W.pen = true; W.n++; if (W.n >= 3 && this.blackFlag(G, 'contresens')) return; this.penalize(G, p, 'wrong'); }
+    if (W.t > 10 && !G.netRun) { W.t = 0; W.d = 0; W.pen = false; G.replacePlayer(); G.toast(T('Les commissaires t\'ont remis dans le bon sens'), 2600); }
+  },
+  wwSign(on) {
+    let el = $('wrongWay'); if (!el) { if (!on) return; el = document.createElement('div'); el.id = 'wrongWay'; el.setAttribute('role', 'alert'); document.body.appendChild(el); }
+    if (on) el.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><path d="M11 24h26"/></svg><div><b>' + T('CONTRESENS') + '</b><span>' + T(Input.state.touch ? 'Fais demi-tour' : 'Fais demi-tour, ou R pour te replacer') + '</span></div>';
+    el.classList.toggle('on', on);
+  },
+  /* drapeau noir (joueur, avec les pénalités seulement, jamais en ligne) : disqualifié, la course s'arrête là */
+  blackFlag(G, why) {
+    const p = G.player; if (G.noPen || G.netRun || p.out || p.finished || !Sport.of(G).contact || G.special) return false;
+    G.flagBanner = { txt: T('DRAPEAU NOIR'), cls: 'red', until: G.time + 4 }; G.toast(T('Disqualifié : {w}', { w: T(why) }), 4000);
+    this.wwSign(false); p.dsq = 'flag'; p.out = true; G.stats.outs++; G.onPlayerOut(); return true;
   }
 };
 
