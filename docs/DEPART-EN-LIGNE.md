@@ -11,6 +11,7 @@ Mis à jour le 24 décembre 2026.
 | Chrono d'un retardataire compté depuis son arrivée | son temps de course était plus court que celui des autres |
 | Machine restée figée : le temps perdu était oublié | chrono en retard jusqu'à l'arrivée |
 | Anti-triche : l'empreinte d'un joueur très lent partait trop rarement | sous une image par seconde, un joueur honnête était exclu du salon |
+| Anti-triche : un appareil figé quelques secondes rattrape ensuite son retard plus vite que l'horloge | vu comme une « adhérence impossible » : joueur honnête exclu. L'arbitre compte maintenant en temps vécu par la voiture (`S.u`, `w.late`, `js/15zzz-arbitre.js`) |
 | Menu resté ouvert (peinture, réglages) au lancement | la course partait derrière le menu |
 | Joueur revenu au salon pendant une course | il pouvait encore cliquer sur « Je suis prêt » |
 

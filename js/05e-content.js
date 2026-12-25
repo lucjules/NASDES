@@ -87,7 +87,7 @@ function contentBody(kind, bodyHex, accentHex, lv) {
     if (typeof rimSpokes === 'function') { rimSpokes(B, M, rx + Math.sign(x) * 0.185, r, z, r * 0.6, hub); WHEEL_LOG.push({ x: rx + Math.sign(x) * 0.16, y: r, z, r: r * 0.52, xi: x - Math.sign(x) * w / 2 }); } CarFinish.tyreBand(B, x + Math.sign(x) * w / 2, r, z);
   };
   const head = (x, y, z, s, always) => { HEAD_LOG = [x, y, z];          // casque : toujours visible dans un cockpit ouvert
-    if (!always) { if (typeof helmet === 'function') helmet(B, x, y, z, s, acc); return; }
+    if (CarLOD.park) return; if (!always) { if (typeof helmet === 'function') helmet(B, x, y, z, s, acc); return; }
     const hcol = helmCol(acc), H = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y, z));
     B.addGeo(new THREE.SphereGeometry(0.16, CarLOD.lv >= 2 ? 10 : 6, CarLOD.lv >= 2 ? 8 : 4), H, (cx, cy, cz, nx, ny, nz) => (nz > 0.45 && Math.abs(ny) < 0.45 ? dark : hcol), 0);
   };

@@ -83,7 +83,7 @@ const SW = 320, SH = 192, FW = 200, FH = 180;
       if (p.glassMesh) { const G2 = p.glassMesh.geometry.attributes.position.array; for (let i = 0; i + 8 < G2.length; i += 9) add(G2, i, i + 3, i + 6); }
       let z0 = 1e9, z1 = -1e9; for (let i = 2; i < pts.length; i += 3) { z0 = Math.min(z0, pts[i]); z1 = Math.max(z1, pts[i]); }
       const nb = Math.ceil((z1 - z0) / 0.1) + 1, top = new Array(nb).fill(0), half = new Array(nb).fill(0); let roofW = 0, H = 0;
-      for (let i = 0; i < pts.length; i += 3) { const k = Math.floor((pts[i + 2] - z0) / 0.1); top[k] = Math.max(top[k], pts[i + 1]); if (pts[i + 1] > 0.25) half[k] = Math.max(half[k], Math.abs(pts[i])); H = Math.max(H, pts[i + 1]); }
+      for (let i = 0; i < pts.length; i += 3) { const k = Math.floor((pts[i + 2] - z0) / 0.1); top[k] = Math.max(top[k], pts[i + 1]); if (pts[i + 1] > 0.25) half[k] = Math.max(half[k], Math.abs(pts[i])); if (p.kind !== 'stock' || Math.abs(pts[i]) > 0.35) H = Math.max(H, pts[i + 1]); }          // stock-car : l'antenne radio, un fil à 0,30 m de l'axe, n'est pas le toit
       for (let i = 0; i < pts.length; i += 3) if (pts[i + 1] > H - 0.06) roofW = Math.max(roofW, Math.abs(pts[i]));
       out.geo = { z0: +z0.toFixed(2), z1: +z1.toFixed(2), top: top.map((v) => +v.toFixed(3)), half: half.map((v) => +v.toFixed(3)), H: +H.toFixed(3), roofW: +roofW.toFixed(3), wz: WL.map((w) => w.z) };
       return out;

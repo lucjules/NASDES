@@ -19,7 +19,7 @@ const tt = (page, cat, track) => page.evaluate(([c, t]) => { const G = NASDES.Ga
 /* roule jusqu'au record (ou jusqu'à l'arrivée) */
 /* le jeu se met tout seul en pause quand la page perd le focus ou l'image 3D (machine de GitHub chargée) ; sim() n'avance alors plus. On reprend, comme le joueur, et on le dit */
 async function resume(page) { const why = await page.evaluate(() => { const G = NASDES.Game; if (!G.paused) return ''; const w = !document.hasFocus() ? 'focus perdu' : document.hidden ? 'page cachée' : G.renderer.getContext().isContextLost() ? 'image 3D perdue' : 'image 3D revenue ou autre'; G.setPause(false); return w; }); if (why) console.log('note  course en pause (' + why + ') : reprise'); }
-async function roll(page, end, max = 700) { let r; for (let t = 0; t < max; t += 10) { await resume(page); r = await L.sim(page, 10, { drawEvery: 0 }); if (r.err) { ok(false, r.err); return r; } if (end ? r.finished : r.best > 0 && isFinite(r.best)) return r; } ok(false, 'pas de tour en ' + max + ' s'); return r; }
+async function roll(page, end, max = 700) { let r; for (let t = 0; t < max; t += 10) { await resume(page); r = await L.sim(page, 10, { drawEvery: 0 }); if (r.err) { ok(false, r.err); return r; } if (end ? r.finished : r.best > 0 && isFinite(r.best)) return r; } ok(false, 'pas de tour en ' + max + ' s ' + JSON.stringify(r)); return r; }
 
 (async () => {
   const br = await L.browser();

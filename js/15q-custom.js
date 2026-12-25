@@ -112,7 +112,7 @@ function readLiveryCode(txt, meta) {
   /* casque (deux couleurs, 4 décors) et épaules dans la couleur de la combinaison */
   const hm = helmet;
   helmet = function (B, x, y, z, s, col) {
-    const L = CUR_LV; if (!L || CarLOD.lv < 3) return hm(B, x, y, z, s, col);
+    const L = CUR_LV; if (!L || CarLOD.lv < 3 || CarLOD.park) return hm(B, x, y, z, s, col);
     const c1 = L.hc1 >= 0 ? rgb(L.hc1) : col, c2 = L.hc2 >= 0 ? rgb(L.hc2) : [0.95, 0.96, 0.97], vis = [0.06, 0.07, 0.09], hp = L.hpat | 0;
     const M = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y, z));
     B.addGeo(new THREE.SphereGeometry(0.16, 12, 10), M, (cx, cy, cz, nx, ny, nz) => {
@@ -126,6 +126,7 @@ function readLiveryCode(txt, meta) {
       if (hp === 6) return Math.abs(ly - 0.035 * (2 * Math.abs(((lx * 9 + 10) % 2) - 1) - 1)) < 0.022 ? c2 : c1;          // zigzag
       return c1;
     }, 0);
+    if (B.arms) return;          // la carrosserie a déjà dessiné le buste, les bras et les gants (stock-car, 05t-stockcar.js)
     const suit = rgb(L.suit >= 0 ? L.suit : L._body != null ? L._body : 0x333a44);
     const S = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y - 0.24 * s, z - 0.02 * s));
     B.addGeo(new THREE.BoxGeometry(0.44, 0.22, 0.26), S, () => suit, 0);

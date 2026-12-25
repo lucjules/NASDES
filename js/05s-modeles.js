@@ -7,7 +7,7 @@
    - Un modèle change la carrosserie, l'emplacement du moteur, les feux et le son. Il ne change ni la vitesse, ni la tenue de route,
      ni la taille pour les chocs : comme avec l'équivalence des performances des vraies séries. Ce sont les écuries (13j-concepts.js)
      qui rendent une voiture meilleure en ligne droite ou en virage.
-   - Modèle 0 : la voiture d'origine (05-car.js, 05c, 05e, 05g). Les autres sont dessinés ici, avec les roues à la même place.
+   - Modèle 0 : la voiture d'origine (05c, 05e, 05g). Les trois stock-cars sont à part (05t-stockcar.js). Les autres sont dessinés ici, avec les roues à la même place.
    - Constructeurs et modèles inventés, comme les écuries et les circuits.
    ===================================================================== */
 const MODELES = {
@@ -33,9 +33,9 @@ const MODELES = {
     { name: 'Kitano Yama', desc: 'Berline à malle, prise d\'air sur le capot et aileron haut.', lamp: [0.62, 0.76, 2.06], brake: [0.62, 0.86, -2.085, 0.36, 0.12] }
   ],
   stock: [
-    { name: 'Redstone Grizzly', desc: 'Haute et carrée, flancs droits.' },
-    { name: 'Halcyon Breaker', desc: 'Nez plongeant et toit qui file jusqu\'à la malle.', lamp: [0.6, 0.52, 2.24], brake: [0.6, 0.66, -2.28, 0.5, 0.08] },
-    { name: 'Ironwood Rapid', desc: 'Grande calandre droite, vraie malle.', lamp: [0.68, 0.64, 2.26], brake: [0.68, 0.66, -2.29, 0.24, 0.2] }
+    { name: 'Redstone Grizzly', desc: 'Haute et carrée, flancs droits.', lamp: [0.5, 0.58, 2.31], brake: [0.54, 0.74, -2.32, 0.44, 0.12] },
+    { name: 'Halcyon Breaker', desc: 'Nez plongeant et toit qui file jusqu\'à la malle.', lamp: [0.49, 0.52, 2.22], brake: [0.44, 0.7, -2.33, 0.52, 0.05] },
+    { name: 'Ironwood Rapid', desc: 'Grande calandre droite, vraie malle.', lamp: [0.6, 0.64, 2.3], brake: [0.64, 0.74, -2.32, 0.24, 0.2] }
   ],
   truck: [
     { name: 'Redstone Hauler', desc: 'Le pick-up de travail, tout en angles.' },
@@ -191,12 +191,6 @@ const Modeles = (() => {
       if (wg) { const wy = wg === 1 ? 0.95 : 1.32; K.box(w - 0.04, 0.07, 0.42, 0, wy, z + 0.14, acc, 1); K.pair(0.05, wy - y + 0.06, 0.12, 0.55, (wy + y) / 2 - 0.03, z + 0.2, DARK, 1); return; }
       put(new THREE.BoxGeometry(w, 0.24, 0.025).rotateX(-0.42), 0, y + 0.09, z, acc, 0, 1); K.pair(0.025, 0.22, 0.26, w / 2 + 0.01, y + 0.08, z + 0.07, acc, 1);
     };
-    /* ce que toutes les stock-cars partagent : lame, jupes, échappements latéraux, filet de fenêtre, volets et rails de toit, rétroviseurs, pilote */
-    K.nascar = (hx) => {
-      K.box(1.9, 0.05, 0.3, 0, 0.2, 2.42, DARK, 2); K.pair(0.06, 0.1, 2.5, 0.96, 0.2, 0, DARK); K.pair(0.2, 0.12, 0.1, 0.88, 0.98, 0.5, DARK, 'mir'); K.fins(5, 0.32, 0.13, 0.34, 0.25, -2.22); K.head(0.36, 1.02, -0.38, 1);
-      if (L >= 1) { for (const sx of [1, -1]) { K.box(0.4, 0.012, 0.24, sx * 0.22, K.roof(sx * 0.22, -0.62) + 0.004, -0.62, DARK); K.box(0.02, 0.035, 0.9, sx * 0.56, K.roof(sx * 0.56, -0.45) + 0.01, -0.45, DARK); }
-        for (let k = 0; k < 5; k++) CarFinish.bar(B, [hx + 0.015, 0.93, -0.1 - k * 0.14], [hx - 0.09, 1.24, -0.12 - k * 0.14], 0.012, DARK); }
-    };
     /* ce que toutes les voitures de tourisme partagent : ailes carrées rapportées, lame, jupes, diffuseur, sortie d'air de toit, rétroviseurs */
     K.tourer = (zn) => {
       K.axle(1.35, 0.8, 0.33, 0.3, { in: 0.72, out: 0.975, th: 0.1, span: 1.4 }); K.axle(-1.35, 0.8, 0.33, 0.3, { in: 0.72, out: 0.975, th: 0.1, span: 1.4 });
@@ -339,23 +333,6 @@ const Modeles = (() => {
       K.wing(1.66, 0.36, 1.47, -1.85, 0.55, { ep: 0.24, dz: 0.02 });
       const yr = K.roof(0, -0.03); K.box(0.42, 0.08, 0.22, 0, yr + 0.015, -0.03, DARK); K.box(1.76, 0.08, 0.28, 0, 0.27, 2.06, DARK, 2);
       K.pair(0.34, 0.32, 0.03, 0.82, 0.3, -1.72, DARK); K.pair(0.2, 0.12, 0.1, 0.86, 1.1, 0.55, DARK, 'mir'); K.head(0.35, 1.13, -0.35, 1);
-    },
-    /* Halcyon Breaker : la stock-car profilée. Nez bas, toit fuyant qui rejoint la malle */
-    stock1(K) {
-      K.hull({ z: [-2.42, 2.42], r: 0.12, w: 0.98, wid: [[-2.42, 0.92], [-1.4, 0.98], [0, 0.95], [1.5, 0.98], [2.42, 0.86]], tum: 0.05, hipIn: 0.55, top: [[-2.42, 0.88], [-1.2, 0.9], [0.4, 0.86], [1.4, 0.78], [2.42, 0.53]], bot: [[-2.42, 0.26], [-2, 0.19], [2, 0.18], [2.42, 0.2]], hip: [[1.5, 0.06, 0.55], [-1.5, 0.04, 0.55]], lo: 0.18, mid: 0.52 });
-      K.cab([-2.02, 0.96, 0.84, 0.85], [-0.95, 0.06, 0.66, 1.33], { r: 0.1, crown: 0.02, pil: [[0, 0.2]] });
-      K.axle(1.5, 0.86, 0.33, 0.34); K.axle(-1.5, 0.86, 0.33, 0.34);
-      K.box(1.1, 0.13, 0.05, 0, 0.33, 2.4, DARK); K.lay(0.36, 0.2, 0.6, 2.2, WARM, 0.03); K.lay(0.5, 0.5, 0, 1.45, DARK); K.pair(0.5, 0.08, 0.05, 0.62, 0.7, -2.41, TAIL); K.box(1.7, 0.12, 0.04, 0, 0.42, -2.41, DARK); K.exh(0.4, 0.28, -2.43, 0.06);
-      K.spoil(1.82, 0.88, -2.36); K.nascar(0.83);
-    },
-    /* Ironwood Rapid : la stock-car carrée. Calandre verticale, pavillon court, malle bien dessinée */
-    stock2(K) {
-      K.hull({ z: [-2.42, 2.4], r: 0.07, w: 0.98, wid: [[-2.42, 0.94], [0, 0.97], [2.4, 0.93]], tum: 0.02, top: [[-2.42, 0.87], [-1.2, 0.89], [0.6, 0.89], [2.4, 0.8]], bot: [[-2.42, 0.26], [-2, 0.19], [2, 0.18], [2.4, 0.2]], lo: 0.18, mid: 0.52, crown: 0.02 });
-      K.cab([-1.62, 0.82, 0.86, 0.87], [-1.12, 0.12, 0.72, 1.35], { r: 0.06, crown: 0.01, pil: [[0, 0.2], [0.48, 0.52]] });
-      K.axle(1.5, 0.86, 0.33, 0.34); K.axle(-1.5, 0.86, 0.33, 0.34);
-      K.box(1.0, 0.24, 0.04, 0, 0.6, 2.4, DARK); for (let k = 0; k < 3; k++) K.box(0.96, 0.025, 0.03, 0, 0.53 + k * 0.07, 2.425, CHROME); K.box(1.6, 0.13, 0.04, 0, 0.33, 2.4, DARK); K.pair(0.3, 0.17, 0.05, 0.69, 0.64, 2.4, WARM); K.lay(0.18, 0.5, 0.42, 1.4, DARK);
-      K.pair(0.24, 0.2, 0.05, 0.72, 0.66, -2.42, TAIL); K.box(1.1, 0.16, 0.04, 0, 0.64, -2.42, DARK); K.exh(0.4, 0.28, -2.43, 0.06);
-      K.spoil(1.84, 0.87, -2.36); K.nascar(0.86);
     },
     /* Ironwood Timber : le pick-up moderne. Capot haut et bombé, double cabine, benne courte et bâchée */
     truck1(K) {

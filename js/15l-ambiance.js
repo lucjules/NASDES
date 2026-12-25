@@ -30,7 +30,7 @@ function rimSpokes(B, M, x, y, z, r, col) {
   for (let k = 0; k < 5; k++) { R.makeRotationX(k * TAU / 5).premultiply(M.makeTranslation(x + sx * 0.005, y, z)); B.addGeo(new THREE.BoxGeometry(0.03, r * 1.1, 0.05).translate(0, r * 0.45, 0), R, () => col, 0); }
 }
 function helmet(B, x, y, z, s, col) {
-  if (CarLOD.lv < 3) return; const M = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y, z));
+  if (CarLOD.lv < 3 || CarLOD.park) return; const M = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y, z));
   B.addGeo(new THREE.SphereGeometry(0.16, 10, 8), M, (cx, cy, cz, nx, ny, nz) => (nz > 0.45 && Math.abs(ny) < 0.45 ? [0.06, 0.07, 0.09] : col), 0);
 }
 /* vitres : en Hyper, les triangles de vitre passent dans un maillage transparent (on voit le pilote) */

@@ -155,6 +155,7 @@ const Arbitre = (() => {
   }
   const back = (B, t, dtW) => { for (let i = B.length - 1; i >= 0; i--) if (B[i].t <= t - dtW) return i; return -1; };
   const capMax = (B, j, key) => { let m = 0; for (let i = j; i < B.length; i++) if (B[i][key] > m) m = B[i][key]; return m; };
+  const lived = (S, P) => Math.max(S.u - P.u, 0.5 * (S.t - P.t));          // temps vécu entre deux relevés (s)
   function feed(t, s, rt) {
     const w = W.get(s.g); if (!w || w.dsq) return;
     if (!bench) { const n = clk(); if (n - (w.posT || 0) > 2) w.hbT = n; w.posT = n; }          // ses positions reviennent après un trou (l'un des deux était figé) : son empreinte arrive juste après
@@ -168,27 +169,33 @@ const Arbitre = (() => {
     w.dr = Math.max(c.draft || 0, w.dr * dec); w.pu = Math.max(c.push || 0, w.pu * dec); w.ta = Math.max(c.tail || 0, w.ta * dec);
     const v = Math.hypot(s.vx, s.vz), vf = s.vx * Math.sin(s.th) + s.vz * Math.cos(s.th), cp = {};
     caps(w, c, s.th, vf, cp);
-    const S = { t, rt, x: s.x, z: s.z, s: w.pj.s, cum: 0, v, cv: cp.v, ca: cp.a, cg: cp.g, vp: NaN, ang: NaN };
+    const S = { t, rt, x: s.x, z: s.z, s: w.pj.s, cum: 0, v, cv: cp.v, ca: cp.a, cg: cp.g, vp: NaN, ang: NaN, u: 0 };
     if (prev) {
       const dx = s.x - prev.x, dz = s.z - prev.z, dd = Math.hypot(dx, dz), ds = Track.wrapDelta(S.s, prev.s);
+      /* temps vécu par sa voiture (S.u) : un appareil qui se fige, qui rame ou qui calcule par paquets avance par à-coups, puis rattrape l'horloge. Entre
+         deux relevés, sa voiture a vécu (distance / vitesse annoncée) s. Le temps perdu est mis de côté (w.late, 30 s au plus) et lui seul peut être
+         repris : au total il n'avance jamais plus que l'horloge. Les contrôles ci-dessous comptent en temps vécu */
+      { const e = (prev.v + v) / 2, du = e > 1 ? dd / e : dtp; if (w.late == null || idle || w.idle) w.late = 0.5;
+        const g = Math.min(w.late, du - dtp, 0.5);          // au plus 0,5 s d'un relevé au suivant (envoyés tous les 0,05 s de course) : le retard ne cache pas une téléportation
+         w.late = Math.min(w.late - g, 30); S.u = prev.u + dtp + g; }
       S.cum = prev.cum + ds; if (dd > 0.2) S.ang = Math.atan2(dx, dz);
-      const p2 = B.length >= 2 ? B[B.length - 2] : null; if (p2) S.vp = Math.hypot(s.x - p2.x, s.z - p2.z) / (t - p2.t);
+      const p2 = B.length >= 2 ? B[B.length - 2] : null; if (p2) S.vp = Math.hypot(s.x - p2.x, s.z - p2.z) / lived(S, p2);
       if (!idle && !w.idle) {
         /* téléportation : avance sur la piste au-delà de ce que permet la vitesse (un replacement de côté ne fait pas avancer) */
-        if (ds > Math.max(prev.cv, cp.v) * 1.25 * dtp + 6 + K.TP) strike(w, 'tp', 3, 0, rt);
+        if (ds > Math.max(prev.cv, cp.v) * 1.25 * Math.max(dtp, S.u - prev.u) + 6 + K.TP) strike(w, 'tp', 3, 0, rt);
         /* vitesse annoncée */
         const M = w.mx; if (v / cp.v > M.v) M.v = v / cp.v;
         if (v > K.V * cp.v) { w.vT += dtp; w.vM = Math.max(w.vM || 0, v / cp.v); if (w.vT >= K.VT) { strike(w, 'v', w.vM > K.V2 ? 2 : 1, 2, rt); w.vT = 0; w.vM = 0; } } else { w.vT = 0; w.vM = 0; }
         if (v > K.VX * cp.v) { if (w.vx2) strike(w, 'vx', 3, 0, rt); w.vx2 = true; } else w.vx2 = false;
         /* avance sur la piste en 1 s et en 5 s (raccourcis, simulation accélérée) */
-        let j = back(B, t, 1); if (j >= 0 && t - B[j].t < 1.6) { const r = (S.cum - B[j].cum) / (t - B[j].t), m = Math.max(capMax(B, j, 'cv'), cp.v); if (r / m > M.p1) M.p1 = r / m; if (r > K.P1 * m) strike(w, 'p1', 1, 2, rt); }
-        j = back(B, t, 5); if (j >= 0 && t - B[j].t < 6) { const r = (S.cum - B[j].cum) / (t - B[j].t), m = Math.max(capMax(B, j, 'cv'), cp.v); if (r / m > M.p5) M.p5 = r / m; if (r > K.P5 * m) strike(w, 'p5', 2, 5, rt); }
+        let j = back(B, t, 1); if (j >= 0 && t - B[j].t < 1.6) { const r = (S.cum - B[j].cum) / lived(S, B[j]), m = Math.max(capMax(B, j, 'cv'), cp.v); if (r / m > M.p1) M.p1 = r / m; if (r > K.P1 * m) strike(w, 'p1', 1, 2, rt); }
+        j = back(B, t, 5); if (j >= 0 && t - B[j].t < 6) { const r = (S.cum - B[j].cum) / lived(S, B[j]), m = Math.max(capMax(B, j, 'cv'), cp.v); if (r / m > M.p5) M.p5 = r / m; if (r > K.P5 * m) strike(w, 'p5', 2, 5, rt); }
         if (!derby) {
           /* accélération sur 1,5 s : la plus faible des deux mesures, positions et vitesse annoncée. Un ordinateur qui rame fait
              avancer sa course moins vite que l'horloge (puis reprend) : les positions seules y voyaient de fausses accélérations */
           j = back(B, t, 1.5);
           if (j >= 0 && t - B[j].t < 2.2 && S.vp >= 0 && B[j].vp >= 0) {
-            const dT = t - B[j].t, cap = Math.max(1e-3, Math.max(capMax(B, j, 'ca'), cp.a));
+            const dT = lived(S, B[j]), cap = Math.max(1e-3, Math.max(capMax(B, j, 'ca'), cp.a));
             const r = Math.min(S.vp - B[j].vp, S.v - B[j].v) / dT / cap;
             if (r > M.lon) M.lon = r;
             if (r > K.LON) { if (!w.lonOn) { w.lonOn = true; w.lonEv.push(t); } if (r > K.LON2 && !w.lonDbl) { w.lonDbl = true; w.lonEv.push(t); } } else if (r < K.LON * 0.8) { w.lonOn = false; w.lonDbl = false; }
@@ -198,7 +205,7 @@ const Arbitre = (() => {
           /* virages : changement de cap de la trajectoire sur 0,5 s × vitesse, contre l'adhérence la plus favorable */
           j = back(B, t, 0.5);
           if (j >= 0 && t - B[j].t < 0.9 && S.ang === S.ang && B[j].ang === B[j].ang) {
-            const T0 = t - B[j].t, L = Math.hypot(S.x - B[j].x, S.z - B[j].z), vv = L / T0;
+            const T0 = lived(S, B[j]), L = Math.hypot(S.x - B[j].x, S.z - B[j].z), vv = L / T0;
             if (vv > 12) {
               let da = S.ang - B[j].ang; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
               const r = Math.abs(da) / T0 * vv / Math.max(1e-3, Math.max(capMax(B, j, 'cg'), cp.g));
