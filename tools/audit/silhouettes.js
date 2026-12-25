@@ -12,7 +12,7 @@
    Ce qui décide, ce sont les traits de chaque catégorie, mesurés en mètres sur la caisse et les vitres (sans aileron, rétroviseurs ni
    roues ; par tranche de 10 cm en longueur : hauteur du dessus et demi-largeur) :
    · stock-car : toit haut (≥ 1,30 m) et large, vitres presque droites (largeur du toit / largeur ≥ 0,7) ;
-   · GT : toit bas (≤ 1,06 m), long capot (du nez au pied du pare-brise ≥ 36 % de la longueur) ;
+   · GT : toit bas (≤ 1,25 m, comme les vraies), long capot (du nez au pied du pare-brise ≥ 36 % de la longueur) ;
    · Hypercar : dérive dorsale (entre la bulle et l'aileron, le dessus ne descend pas sous 0,85 m) ;
    · rétro : long capot et malle courte (rapport ≥ 2, au-dessus de la ceinture de caisse), longueur ≥ 5,3 m ;
    · drift : ailes élargies (débord ≥ 10 cm sur la portière), trois volumes (malle ≥ 3 cm plus haute que le capot) ;
@@ -118,7 +118,7 @@ const SW = 320, SH = 192, FW = 200, FH = 180;
   const mh = (g) => Math.max(...g.half), Lg = (g) => g.z1 - g.z0;
   const SIG = {
     stock: (g) => [['toit haut', g.H, 1.3, 1], ['toit large, vitres presque droites (largeur du toit / largeur)', g.roofW / mh(g), 0.7, 1]],
-    gt: (g) => { let k = g.top.length - 1; while (k > 0 && g.top[k] < 0.8) k--; return [['toit bas', g.H, 1.06, -1], ['long capot (du nez au pied du pare-brise, part de la longueur)', (g.z1 - (g.z0 + k * 0.1)) / Lg(g), 0.36, 1]]; },
+    gt: (g) => { let k = g.top.length - 1; while (k > 0 && g.top[k] < 0.93) k--; return [['toit bas', g.H, 1.25, -1], ['long capot (du nez au pied du pare-brise, part de la longueur)', (g.z1 - (g.z0 + k * 0.1)) / Lg(g), 0.36, 1]]; },
     hyper: (g) => [['dérive dorsale (dessus le plus bas entre la bulle et l\'aileron)', Math.min(...span(g, -2.0, -0.9, 'top')), 0.85, 1]],
     vintage: (g) => { const belt = g.top[bin(g, Math.max(...g.wz))] + 0.15; let kf = g.top.length - 1, kr = 0; while (kf > 0 && g.top[kf] < belt) kf--; while (kr < g.top.length - 1 && g.top[kr] < belt) kr++;
       return [['long capot, malle courte (longueur du capot / de la malle)', (g.z1 - (g.z0 + kf * 0.1)) / (kr * 0.1), 2, 1], ['longue (années 1970)', Lg(g), 5.3, 1]]; },

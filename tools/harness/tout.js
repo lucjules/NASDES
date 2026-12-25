@@ -93,10 +93,10 @@ const G = {
     { n: 'menu-carriere', c: H + 'menu-carriere.js --out=%c', t: 600 },
     { n: 'trophees', c: H + 'trophees.js --out=%c', t: 600 },
     { n: 'ecurie', c: H + 'ecurie.js --out=%c', t: 600 },
-    { n: 'weekend-1', c: H + 'weekend.js --skip=C,D --cats=kart,freg,late,stock,mod,truck', t: 900 },
-    { n: 'weekend-2', c: H + 'weekend.js --skip=A,C,D --cats=retro,sprint,gt,endu,indy,gp', t: 900 },
-    { n: 'weekend-3', c: H + 'weekend.js --skip=A,C,D --cats=hyper,legends,midget,smod,rx,drift', t: 900 },
-    { n: 'weekend-4', c: H + 'weekend.js --skip=A,C,D --cats=fe,derby,mower,monster,tour,heavy', t: 900 },
+    { n: 'weekend-1', c: H + 'weekend.js --skip=C,D --part=1/4', t: 900 },
+    { n: 'weekend-2', c: H + 'weekend.js --skip=A,C,D --part=2/4', t: 900 },
+    { n: 'weekend-3', c: H + 'weekend.js --skip=A,C,D --part=3/4', t: 900 },
+    { n: 'weekend-4', c: H + 'weekend.js --skip=A,C,D --part=4/4', t: 900 },
     { n: 'weekend-simule', c: H + 'weekend.js --skip=A,B', t: 900 }
   ],
   categories: [
@@ -145,15 +145,17 @@ const RAPIDE = {
   1: ('coach temps-forts tele podium son musique standings volant inclinaison patron-ui ecuries menu-carriere chevauchements chevauchements-tout').split(' ')
 };
 const tronc = (n) => n.replace(/-\d+$/, ''), mode = (n) => process.env.OVALIA_RAPIDE || (RAPIDE[2].includes(tronc(n)) ? '2' : RAPIDE[1].includes(tronc(n)) ? '1' : '0');
-/* durées mesurées sur GitHub (s, déc. 2026), pour répartir les bancs entre les machines ; un banc absent compte 300 s */
+/* durées mesurées sur GitHub (s, déc. 2026), pour répartir les bancs entre les machines ; un banc absent compte 200 s */
 const DUREE = {
-  'ui-en-1': 700, 'ui-en-2': 700, 'ui-en-3': 700, tribunes: 1130, mfd: 840, weekend: 720, patron: 720, 'numeros-1': 690, 'numeros-2': 700, tele: 645, radio: 635, penal: 610,
-  qualifs: 605, volant: 605, 'disciplines-1': 600, 'disciplines-2': 600, 'disciplines-3': 600, 'disciplines-4': 600, 'pilote-1': 650, 'pilote-2': 450, races: 555,
-  'temps-forts': 555, podium: 550, direction: 500, 'anti-triche': 460, intersaison: 450, recit: 435, 'contexte-1': 420, 'contexte-2': 420, 'contexte-3': 420,
-  silhouettes: 355, 'en-ligne': 345, determinism: 275, chevauchements: 220, synchro: 210, standings: 200, histoire: 185, ecuries: 180, flashback: 175, garage: 175, modeles: 90,
-  public: 420, fiches: 160, coach: 400, confort: 250, inclinaison: 120, voix: 120, categories: 150, 'secteurs-drs': 140, 'weekend-simule': 135, 'project-check': 130, reprise: 120, attaque: 240, caracteres: 120, achats: 110, nav: 100, sauvegarde: 95, 'menu-carriere': 80, trophees: 80, 'patron-ui': 80,
+  'ui-en-1': 120, 'ui-en-2': 430, 'ui-en-3': 310, tribunes: 1130, mfd: 840, patron: 240, 'numeros-1': 690, 'numeros-2': 700, tele: 645, radio: 360, 
+  volant: 605, 'disciplines-1': 600, 'disciplines-2': 600, 'disciplines-3': 600, 'disciplines-4': 600, 
+  'temps-forts': 555, podium: 550, direction: 390, 'contexte-1': 420, 'contexte-2': 420, 'contexte-3': 420,
+  silhouettes: 355, 'en-ligne': 345, determinism: 275, chevauchements: 220, synchro: 210, standings: 200, histoire: 65, ecuries: 180, flashback: 175, garage: 175, modeles: 90,
+  public: 420, fiches: 160, coach: 270, confort: 250, inclinaison: 120, voix: 120, categories: 150, 'secteurs-drs': 140, 'weekend-simule': 135, 'project-check': 130, reprise: 120, attaque: 190, caracteres: 120, achats: 56, nav: 100, sauvegarde: 95, 'menu-carriere': 80, trophees: 80, 'patron-ui': 80,
   ecurie: 70, defi: 120, modes: 250, son: 70, musique: 40, reflets: 2220, 'courses-longues': 1440, 'chevauchements-tout': 1190, 'ui-fr-1': 630, 'ui-fr-2': 630, 'ui-fr-3': 630,
-  'anti-triche-ia': 600, memoire: 550, 'contexte-max': 355, niveaux: 430, depart: 70, 'save-migration': 55, reglages: 40, developpement: 15, statique: 1
+  'anti-triche-ia': 600, memoire: 550, 'contexte-max': 355, niveaux: 430, depart: 70, 'save-migration': 55, reglages: 40, developpement: 15, statique: 1,
+  'races-1': 200, 'races-2': 200, 'races-3': 200, 'races-4': 200, 'penal-1': 280, 'penal-2': 280, 'penal-3': 60, 'qualifs-1': 70, 'qualifs-2': 125, 'pilote-1': 230, 'pilote-2': 230, 'pilote-3': 430,
+  'recit-1': 180, 'recit-2': 120, 'intersaison-1': 115, 'intersaison-2': 90, 'weekend-1': 310, 'weekend-2': 310, 'weekend-3': 310, 'weekend-4': 310, 'anti-triche-1': 300, 'anti-triche-2': 300, rapide: 150
 };
 /* --tranche=3/18 : la troisième de 18 parts de durées voisines (le plus long d'abord, à la machine la moins chargée). Plusieurs bancs (--par)
    tournent ensemble sur une machine : un banc ordinaire y pèse sa durée divisée par --par ; un banc « seul », sa durée entière. */
