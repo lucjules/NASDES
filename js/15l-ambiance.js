@@ -317,8 +317,9 @@ const Amb = (() => {
     brakes.count = k; if (k) { brakes.instanceMatrix.needsUpdate = true; if (brakes.instanceColor) brakes.instanceColor.needsUpdate = true; }
   }
   /* ---- salissures et gomme (Hyper et plus) : le bas de caisse se couvre de terre ou de gomme, une voiture par image ---- */
+  const MUD = [[0.1, 0.1, 0.11], [0.36, 0.26, 0.17]].map((c) => c.map(lin)), mud = () => MUD[Track.def && Track.def.surface === 'dirt' ? 1 : 0];          // gomme, ou terre ; sert aussi aux voitures lointaines (15zzp-ombres.js)
   function wearUpdate(G, dt) {
-    const dirtT = Track.def && Track.def.surface === 'dirt', base = dirtT ? [0.36, 0.26, 0.17].map(lin) : [0.1, 0.1, 0.11].map(lin);
+    const dirtT = Track.def && Track.def.surface === 'dirt', base = mud();
     for (const c of G.cars) { if (!c || c.absent || c.gone) continue; const v = Math.abs(c.vf || 0), off = c.pj && Math.abs(c.pj.lat) > Track.HW; c.dirt = Math.min(0.7, (c.dirt || 0) + dt * v / 60 * (0.0025 * (dirtT ? 5 : 1) + Weather.wet * 0.006 + (off ? 0.03 : 0))); }
     const c = G.cars[frame % G.cars.length]; if (!c || c.absent || !c.restPos || (c.dirt || 0) - (c.dirtAp || 0) < 0.03) return;
     const ca = c.bodyMesh.geometry.attributes.color, A = ca.array, R = c.restPos, d0 = c.dirtAp || 0, d1 = c.dirt;
@@ -356,7 +357,7 @@ const Amb = (() => {
      (Hyper Max : le cube de reflets est recalculé), sans attendre l'image de simulation suivante (rien ne bouge en pause) */
   function envSync(G) { const on = Look.level >= 4 && G.race.state !== 'menu' && !Duo.on; if (on && cube) cubeUpdate(G, true); envSet(G, on); }
   function envRefresh(G) { const R = G.race; envSet(G, Look.level >= 4 && !!R && R.state !== 'menu' && !Duo.on); }          // refonte R16 : le reflet du ciel vient d'être refait (15zm-rendu2.js), sans refaire le cube
-  return { onStart, update, setPath, progress, envSync, envRefresh, get fxK() { return fxK; }, skyBlend };
+  return { onStart, update, mud, setPath, progress, envSync, envRefresh, get fxK() { return fxK; }, skyBlend };
 })();
 
 /* ---------- branchements ---------- */

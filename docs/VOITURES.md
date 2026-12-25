@@ -115,3 +115,14 @@ Les dix modèles sont dans `js/05w-endurance.js`, sur la même coque creuse (`St
 - Planche de bord : profil arrondi, casquette des compteurs, aérateurs, interrupteurs à voyant, coupe-circuit, plaque au nom de la voiture.
 - Mains gantées fermées sur la jante et bras à coude (`HAND`, `limb`), pour toutes les catégories ; avant, des boîtes.
 - `Wipers` : sous la pluie, les bras balaient le pare-brise du joueur et des trois voitures les plus proches (moins de 22 m), à partir du détail Haut. Ils se couchent quand la pluie s'arrête. En vue cockpit, ils chassent les gouttes de l'écran.
+
+## Voitures lointaines
+
+Aux niveaux Haut et plus, une voiture loin de la caméra est dessinée avec une carrosserie allégée (`FarBody`, `js/15zzp-ombres.js`) :
+la même silhouette, construite à un niveau de détail plus bas.
+
+- Distance : 50 m en Haut, 40 m en Très haut et Hyper, 70 m en Hyper Max. Avec un téléobjectif, c'est plus loin ; sur téléphone, un peu moins.
+- Les voitures de même livrée partagent la forme. Elle est préparée derrière l'écran de chargement.
+- Les roues tournent et les salissures suivent. Le joueur, une voiture personnalisée et une voiture abîmée gardent leur vraie carrosserie.
+- Mesure : 30 GT sur `road` en Hyper, 1 418 000 triangles avant, 1 186 000 après (budget 1 200 000) :
+  `node tools/harness/rendu.js --levels=6 --discs=gt:road --cars=30 --budget --noshots`.
