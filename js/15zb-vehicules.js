@@ -84,7 +84,7 @@ const WheelRig = (() => {
 {
   /* la tête du pilote, notée à chaque construction (helmet est aussi utilisé par les silhouettes à cockpit ouvert) */
   const hm = helmet; helmet = function (B, x, y, z) { HEAD_LOG = [x, y, z]; return hm.apply(this, arguments); };
-  const rb = rebuildCar; rebuildCar = function (car) { HEAD_LOG = null; const r = rb.apply(this, arguments); car.head = HEAD_LOG; car._wrGeo = null; car._hoodY = null; if (car.wRig) WheelRig.drop(car); return r; };
+  const rb = rebuildCar; rebuildCar = function (car) { HEAD_LOG = WIPE_LOG = CABIN_LOG = null; const r = rb.apply(this, arguments); car.head = HEAD_LOG; car.wipe = WIPE_LOG; car.cabin = CABIN_LOG; car._wp = null; car._wrGeo = null; car._hoodY = null; if (car.wRig) WheelRig.drop(car); return r; };
   const sc = syncCar;
   syncCar = function (car, dt) {
     sc.apply(this, arguments);
@@ -92,6 +92,47 @@ const WheelRig = (() => {
     catch (e) { if (!syncCar._werr) { syncCar._werr = 1; console.warn(e); } }
   };
 }
+
+/* =====================================================================
+   Essuie-glaces : sous la pluie, les deux bras balaient le pare-brise des voitures à carrosserie creuse (05t-stockcar.js), pour le
+   joueur et les voitures toutes proches, dans toutes les vues. Au sec, ils finissent leur course et se couchent.
+   Les sommets des bras (pièces 5 et 6 de la carrosserie) tournent autour de leur axe : aucun objet en plus.
+   ===================================================================== */
+const Wipers = (() => {
+  const NEAR = 22, OPEN = 1.5, A = new THREE.Vector3(), U = new THREE.Vector3(), W = new THREE.Vector3(), Q = new THREE.Quaternion(); let last = 0, list = [], mine = null;
+  /* sommets de chaque bras, axe (perpendiculaire au pare-brise), repérés une fois par carrosserie */
+  function prep(c) {
+    const g = c.geo, pt = g.userData.part; if (!pt || !c.wipe || !c.restPos) return null;
+    const arms = c.wipe.map(([tag, a, e0, e1]) => { const v = []; for (let i = 0; i < pt.length; i++) if (pt[i] === tag) v.push(i); U.set(e0[0] - a[0], e0[1] - a[1], e0[2] - a[2]); W.set(e1[0] - a[0], e1[1] - a[1], e1[2] - a[2]); A.crossVectors(U, W); if (A.z < 0) A.negate(); return { v, a, ax: A.clone().normalize() }; });
+    return { g, arms, ph: 0, at: 0, ver: -1 };
+  }
+  function turn(c, w, ang) {
+    const P = w.g.attributes.position, R = c.restPos; if (R.length !== P.array.length) return;
+    const full = P.version !== w.ver; P.clearUpdateRanges();          // la tôle vient de changer (choc) : tout renvoyer
+    for (const m of w.arms) {
+      if (!m.v.length) continue; Q.setFromAxisAngle(m.ax, ang); let lo = 1e9, hi = -1;
+      for (const i of m.v) { U.set(R[i * 3] - m.a[0], R[i * 3 + 1] - m.a[1], R[i * 3 + 2] - m.a[2]).applyQuaternion(Q); P.array[i * 3] = U.x + m.a[0]; P.array[i * 3 + 1] = U.y + m.a[1]; P.array[i * 3 + 2] = U.z + m.a[2]; if (i < lo) lo = i; if (i > hi) hi = i; }
+      if (!full) P.addUpdateRange(lo * 3, (hi - lo + 1) * 3);
+    }
+    P.needsUpdate = true; w.ver = P.version; w.at = ang;
+  }
+  function update(G) {
+    const now = performance.now(), dt = clamp((now - last) / 1000, 0, 0.05); last = now; mine = null;
+    const st = G.race && G.race.state, rain = st && st !== 'menu' && !(G._tunIn > 0.5) ? Weather.rain : 0, p = G.player; if (!p) return;
+    if (rain > 0.05 && Look.level >= 2) { list = [p]; for (const c of G.cars) if (c !== p && !c.gone && c.wipe && list.length < 4 && (c.x - p.x) ** 2 + (c.z - p.z) ** 2 < NEAR * NEAR) list.push(c); }
+    const all = new Set(list); for (const c of G.cars) if (c._wp && c._wp.at) all.add(c);
+    for (const c of all) {
+      if (!c.wipe) continue; let w = c._wp; if (!w || w.g !== c.geo) w = c._wp = prep(c); if (!w) continue;
+      const go = rain > 0.05 && list.includes(c); if (!go && !w.ph) { if (w.at) turn(c, w, 0); continue; }
+      w.ph += dt * TAU / (rain > 0.45 ? 0.95 : 1.5); if (w.ph >= TAU) w.ph = go ? w.ph - TAU : 0;
+      turn(c, w, OPEN * (0.5 - 0.5 * Math.cos(w.ph))); if (c === p) mine = w;
+    }
+    if (rain <= 0.05) list = [];
+  }
+  /* où passent les balais du joueur à l'écran (0 à 1), pour chasser les gouttes (15l-ambiance.js) */
+  const blade = () => { if (!mine || !mine.ph) return null; const u = mine.at / OPEN; return [0.52 - 0.5 * (1 - u), 1 - 0.5 * (1 - u)]; };
+  return { update, blade };
+})();
 
 /* =====================================================================
    Vue cockpit (touche C) : avant, toute la voiture du joueur était cachée et l'écran était vide.
@@ -102,7 +143,9 @@ const WheelRig = (() => {
 const Cockpit = (() => {
   const CLOSED = { stock: 1, late: 1, gt: 1, hyper: 1, proto: 1, vintage: 1, truck: 1, legends: 1, derby: 1, drift: 1, rx: 1, monster: 1, mod: 1, tour: 1, heavy: 1 };
   const NONE = {};
-  const dark = new THREE.MeshLambertMaterial({ color: 0x1a1c21 }), trim = new THREE.MeshLambertMaterial({ color: 0x3a3e47 }), glove = new THREE.MeshLambertMaterial({ color: 0x17181c }), roof = new THREE.MeshLambertMaterial({ color: 0x2a2d34 });
+  /* un peu de lumière propre : à l'ombre du toit, l'habitacle reste lisible (avant : tout noir) */
+  const mt = (c, k) => new THREE.MeshLambertMaterial({ color: c, emissive: new THREE.Color(c).multiplyScalar(k == null ? 0.35 : k), side: THREE.DoubleSide });
+  const dark = mt(0x24272e), trim = mt(0x4a4f5a), glove = mt(0x24262c), roof = mt(0x343840), pad = mt(0x2b2e36), panel = mt(0x3d424c);
   const BOX = new THREE.BoxGeometry(1, 1, 1), Y = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), W2 = new THREE.Vector3(), Q = new THREE.Quaternion();
   let car = null, kind = '', root = null, spin = null, gloves = [], arms = [], shoulders = [], cv = null, cx = null, tex = null, txt = '', on = false, near0 = 0;
   /* audit 6 : l'habitacle a sa propre scène, dessinée par-dessus l'image (avant : volant, mains et planche de bord étaient
@@ -122,7 +165,7 @@ const Cockpit = (() => {
   const NET = { stock: 1, late: 1, legends: 1, truck: 1 };          // filet de fenêtre côté pilote (à gauche)
   const styleOf = (k) => STYLE[k] || 'rally';
   const LEDC = { g: 0x2cff6a, r: 0xff2a2a, b: 0x3a7bff, y: 0xffd23f, off: 0x15181d };
-  const carbon = new THREE.MeshLambertMaterial({ color: 0x15161a }), rubber = new THREE.MeshLambertMaterial({ color: 0x0c0d10 }), metal = new THREE.MeshLambertMaterial({ color: 0x8a9099 }), netM = new THREE.MeshLambertMaterial({ color: 0x0b0c0e });
+  const carbon = mt(0x1c1e23), rubber = mt(0x16181c), metal = mt(0x8a9099, 0.15), netM = new THREE.MeshLambertMaterial({ color: 0x0b0c0e });
   const GRIP = new THREE.CylinderGeometry(0.021, 0.024, 0.125, 10), BTN = new THREE.CylinderGeometry(0.0075, 0.0075, 0.006, 10), ROT = new THREE.CylinderGeometry(0.011, 0.011, 0.012, 12), HUB = new THREE.CylinderGeometry(0.036, 0.036, 0.05, 14);
   const BCOL = [0xff3b3b, 0x3a7bff, 0x2fd36b, 0xffd23f, 0xf2f4f7, 0xff8a1f, 0xb05cff, 0x2fd3c8];
   const SC = 1.5;          // l'écran est dessiné en 256 × 96 points, dans une toile 1,5 fois plus fine
@@ -247,6 +290,38 @@ const Cockpit = (() => {
     }
     return rr;
   }
+  /* planche de bord : un profil arrondi tiré sur toute la largeur, creusé devant le pilote ; dessus mat contre les reflets,
+     aérateurs, panneau d'interrupteurs, écran des chronos, plaque au nom de la voiture */
+  function dash(c, E, hw, acc) {
+    const C = c.cabin, xw = C ? C.xb - 0.02 : hw * 0.95, zf = C ? Math.max(C.cf - 0.03, E[2] + 1.0) : E[2] + 1.28, y = C ? Math.min(C.yA - 0.005, E[1] - 0.19) : E[1] - 0.36, zd = E[2] + 0.86;
+    const P = [[zf, y - 0.015], [zf - (zf - zd) * 0.5, y + 0.006], [zd + 0.05, y], [zd + 0.012, y - 0.014], [zd, y - 0.04], [zd + 0.012, y - 0.13], [zd + 0.05, y - 0.2], [zd + 0.1, y - 0.36]], nx = 14, pos = [], idx = [];
+    for (let i = 0; i <= nx; i++) { const u = i / nx * 2 - 1, x = u * xw; for (let j = 0; j < P.length; j++) pos.push(x, P[j][1], P[j][0] - (j ? 0.07 * u * u : 0)); }
+    const nP = P.length; for (let i = 0; i < nx; i++) for (let j = 0; j + 1 < nP; j++) { const a = i * nP + j, b = a + nP; idx.push(a, b, b + 1, a, b + 1, a + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); root.add(new THREE.Mesh(g, pad));
+    const fz = (x) => zd - 0.07 * (x / xw) ** 2 - 0.004, SG = E[0] >= 0 ? -1 : 1, cx0 = E[0] + SG * 0.36;          // côté du passager
+    for (let i = 0; i < 12; i++) { const x = (i / 11 * 2 - 1) * (xw - 0.05); box(root, 0.055, 0.004, 0.004, x, y - 0.03, fz(x) - 0.002, acc); }          // couture
+    for (const x of [E[0] - SG * 0.27, cx0 + SG * 0.17]) if (Math.abs(x) < xw - 0.04) {          // aérateurs
+      const r = new THREE.Mesh(VENT, metal); r.position.set(x, y - 0.085, fz(x)); root.add(r); box(root, 0.056, 0.056, 0.004, x, y - 0.085, fz(x) + 0.004, rubber); for (const k of [-1, 0, 1]) box(root, 0.052, 0.005, 0.008, x, y - 0.085 + k * 0.015, fz(x), panel);
+    }
+    /* panneau central, tourné vers le pilote : interrupteurs à voyant, coupe-circuit, tirette d'extincteur */
+    const pn = new THREE.Group(); pn.position.set(cx0, y - 0.1, fz(cx0) - 0.012); pn.rotation.y = -SG * 0.28; root.add(pn); box(pn, 0.2, 0.15, 0.012, 0, 0, 0, panel);
+    if (style === 'stock') for (let i = 0; i < 5; i++) { const x = -0.07 + i * 0.035; box(pn, 0.022, 0.05, 0.004, x, -0.01, -0.008, rubber); const t = box(pn, 0.009, 0.03, 0.01, x, -0.004, -0.018, i ? metal : acc); t.rotation.x = -0.5; }          // rangée d'interrupteurs
+    else for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) { const x = -0.066 + i * 0.044, yy = 0.018 - r * 0.052; box(pn, 0.03, 0.034, 0.008, x, yy, -0.008, rubber); const l = new THREE.MeshBasicMaterial({ color: [0x3ddc84, 0x3ddc84, 0xffb020, 0x4db5ff, 0x3ddc84, 0x2a2e36, 0xff4b3e, 0x2a2e36][r * 4 + i], toneMapped: false }); box(pn, 0.018, 0.005, 0.004, x, yy + 0.009, -0.0135, l); }
+    box(pn, 0.05, 0.02, 0.01, 0.06, 0.055, -0.008, RED); box(pn, 0.05, 0.02, 0.01, -0.06, 0.055, -0.008, YEL);
+    /* plaque au nom de la voiture, côté passager */
+    const n = Modeles.get(kind, c.mdl); if (n && Math.abs(cx0 + SG * 0.42) < xw - 0.1) {
+      const k = document.createElement('canvas'); k.width = 256; k.height = 48; const q = k.getContext('2d'); q.fillStyle = '#c9ced6'; q.font = 'italic 700 26px sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(n.name, 128, 25, 246);
+      const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; const o = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.049), new THREE.MeshBasicMaterial({ map: t, transparent: true })), x = cx0 + SG * 0.42; o.position.set(x, y - 0.075, fz(x) - 0.008); o.rotation.y = Math.PI; root.add(o);
+    }
+    if (C) return;
+    box(root, 0.24, 0.3, 0.7, 0, y - 0.36, E[2] + 0.5, dark);          // tunnel
+  }
+  /* casquette des compteurs */
+  function cowl(x, y, z, w) {
+    const g = new THREE.CylinderGeometry(w * 0.62, w * 0.66, 0.2, 20, 1, true, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).scale(1, 0.62, 1), o = new THREE.Mesh(g, pad); o.position.set(x, y - w * 0.16, z - 0.015); root.add(o);
+    box(root, w * 1.22, w * 0.62, 0.03, x, y - w * 0.12, z - 0.055, dark);
+  }
+  const VENT = new THREE.TorusGeometry(0.036, 0.006, 6, 20), RED = mt(0xc8242c), YEL = mt(0xd8a21c);
   function build(c) {
     clear(); car = c; kind = c.kind; if (NONE[kind]) return;
     const E = eye(c), closed = CLOSED[kind], hw = (c.hw || 1) * 0.8, acc = new THREE.MeshLambertMaterial({ color: c.accent != null ? c.accent : 0xffd23f });
@@ -267,16 +342,14 @@ const Cockpit = (() => {
     arms = [box(root, 1, 1, 1, 0, 0, 0, suit), box(root, 1, 1, 1, 0, 0, 0, suit)];
     shoulders = [new THREE.Vector3(E[0] + 0.21, E[1] - 0.45, E[2] - 0.08), new THREE.Vector3(E[0] - 0.21, E[1] - 0.45, E[2] - 0.08)];
     if (closed) {
-      box(root, hw * 1.9, 0.1, 0.55, 0, E[1] - 0.41, E[2] + 1.0, dark);                                     // planche de bord
+      dash(c, E, hw, acc);
       if (!yoke) {          // proto, hypercar : l'écran est sur le volant (pas de second écran sur la planche)
-        box(root, 0.42, 0.13, 0.16, E[0], E[1] - 0.31, E[2] + 0.9, dark);                                   // bloc des compteurs
-        const s = screen(); s.scale.set(0.3, 0.1, 1); s.position.set(E[0], E[1] - 0.3, E[2] + 0.818); s.rotation.y = Math.PI; root.add(s);
+        const gw = style === 'gt' ? 0.21 : 0.3, gy = E[1] - (style === 'gt' ? 0.275 : 0.29); cowl(E[0], gy, E[2] + 0.9, gw);          // bloc des compteurs sous sa casquette
+        const s = screen(); s.scale.set(gw, gw * 0.34, 1); s.position.set(E[0], gy, E[2] + 0.818); s.rotation.y = Math.PI; root.add(s);
       }
       if (style === 'stock') {
         shift = box(root, 0.05, 0.03, 0.025, E[0], E[1] - 0.228, E[2] + 0.86, new THREE.MeshBasicMaterial({ color: 0x2a0b0b, toneMapped: false }));   // voyant de changement de rapport
-        box(root, 0.2, 0.07, 0.02, E[0] - 0.33, E[1] - 0.33, E[2] + 0.86, trim);                            // rangée d'interrupteurs
-        for (let i = 0; i < 5; i++) { const t = box(root, 0.009, 0.026, 0.009, E[0] - 0.41 + i * 0.04, E[1] - 0.322, E[2] + 0.846, i === 0 ? acc : metal); t.rotation.x = -0.5; }
-        if (NET[kind]) {          // filet de fenêtre, côté pilote
+        if (NET[kind] && !c.cabin) {          // filet de fenêtre, côté pilote (carrosserie creuse : le sien se voit déjà)
           const x = hw * 1.17, y0 = E[1] - 0.27, y1 = E[1] + 0.12, z0 = E[2] - 0.3, z1 = E[2] + 0.6;
           for (let i = 0; i <= 5; i++) { const z = z0 + (z1 - z0) * i / 5; box(root, 0.008, y1 - y0, 0.012, x, (y0 + y1) / 2, z, netM); }
           for (let i = 0; i <= 3; i++) { const y = y0 + (y1 - y0) * i / 3; box(root, 0.008, 0.012, z1 - z0, x, y, (z0 + z1) / 2, netM); }
@@ -284,7 +357,7 @@ const Cockpit = (() => {
       }
       /* pavillon, haut du pare-brise et montants : la caisse vue de l'intérieur n'existe pas (ses faces regardent dehors), on
          voyait donc le ciel à travers le toit et le haut du pare-brise flottait hors de l'écran (31 cm au-dessus des yeux) */
-      const yt = E[1] + 0.17, zt = E[2] + 0.55;
+      const yt = E[1] + 0.17, zt = E[2] + 0.55; if (!c.cabin) {          // carrosserie creuse (05t-stockcar.js) : ses vrais montants, son toit et son arceau se voient déjà
       for (const sd of [1, -1]) {
         bar(box(root, 1, 1, 1, 0, 0, 0, dark), new THREE.Vector3(sd * hw * 1.18, E[1] - 0.36, E[2] + 1.15), new THREE.Vector3(sd * hw * 1.06, yt, zt), 0.05);   // montants de pare-brise
         bar(box(root, 1, 1, 1, 0, 0, 0, dark), new THREE.Vector3(sd * hw * 1.2, E[1] - 0.3, E[2] + 1.05), new THREE.Vector3(sd * hw * 1.2, E[1] - 0.3, E[2] - 0.6), 0.07);   // bas des vitres de portière
@@ -292,6 +365,7 @@ const Cockpit = (() => {
       }
       box(root, hw * 2.1, 0.06, 0.12, 0, yt, zt, dark);                                                     // haut du pare-brise
       box(root, hw * 2.3, 0.04, 1.6, 0, yt + 0.03, zt - 0.86, roof);                                        // pavillon
+      }
       box(root, 0.2, 0.05, 0.02, 0, yt - 0.06, zt - 0.03, trim);                                            // rétroviseur intérieur
     }
     root.visible = false;
