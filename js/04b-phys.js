@@ -36,9 +36,10 @@ const Tyres = {
     const def = D === Game.curDisc && Track.def ? Track.def : TRACKS[D.tracks[0]], n = Sport.of(D.id).tyre || (def && def.surface === 'dirt' ? 'Pneus terre' : '');
     return n ? Tyres._one[n] || (Tyres._one[n] = Object.assign({}, Tyres.SLICK, { name: n })) : Tyres.SLICK;
   },
+  DRY: new Set(['dirt', 'sprint', 'midget']),          // jamais de course sous la pluie : pas de pneus pluie à proposer
   free(D) { D = D || Game.curDisc; return !!D && TYRE_CHOICE.has(D.id); },
-  fold(k, D) { return k == null || k === 3 || Tyres.free(D) ? k : 1; },          // la gomme permise la plus proche
-  list(D) { return Tyres.free(D) ? [0, 1, 2, 3] : [1, 3]; },                     // choix proposés dans les menus (index COMP)
+  fold(k, D) { D = D || Game.curDisc; return k === 3 && D && Tyres.DRY.has(D.id) ? 1 : k == null || k === 3 || Tyres.free(D) ? k : 1; },          // la gomme permise la plus proche
+  list(D) { D = D || Game.curDisc; return Tyres.free(D) ? [0, 1, 2, 3] : D && Tyres.DRY.has(D.id) ? [1] : [1, 3]; },                     // choix proposés dans les menus (index COMP)
   info(k, D) { return k === 3 || Tyres.free(D) ? COMP[k] || COMP[1] : Tyres.one(D); },          // nom, lettre et couleur à afficher
   menuDisc() { return Game.mode === 'career' && Game.career ? catDisc(Game.career) : DISC[(CAT[quickCfg().cat] || CAT.stock).disc]; },          // discipline préparée dans les menus (avant le départ)
   step(k, d, D) { const L = Tyres.list(D); return L[clamp(L.indexOf(Tyres.fold(k, D)) + d, 0, L.length - 1)]; }
@@ -76,6 +77,16 @@ const SETUP_DEF = [
   { key: 'bias', label: 'Répartition des freins', hint: 'Vers l\'arrière (+) : plus de freinage mais voiture instable' },
   { key: 'gear', label: 'Rapports de boîte', hint: 'Longs (+) : vitesse de pointe ; courts (−) : accélération' }
 ];
+/* les mêmes réglages, avec les mots de chaque sport (docs/CONCEPTION.md, lot 2). Avant : « Raideur de suspension » sur un kart,
+   « Rapports de boîte » sur une tondeuse à courroie. Les réglages qui n'existent pas sont retirés par Sport (05z-sports.js). Les effets ne changent pas : [français, aide, anglais, aide en anglais] */
+const SETUP_SPORT = {
+  kart: { stiff: ['Raideur de l\'arbre arrière', 'Raide : réponse plus vive, usure plus forte ; souple : plus de confort', 'Rear axle stiffness', 'Stiff: sharper response, more wear; soft: more comfort'],
+    gear: ['Couronne', 'Petite (+) : vitesse de pointe ; grande (−) : accélération', 'Rear sprocket', 'Small (+): top speed; large (−): acceleration'] },
+  mower: { gear: ['Poulies', 'Longues (+) : vitesse de pointe ; courtes (−) : accélération', 'Pulleys', 'Tall (+): top speed; short (−): acceleration'] },
+  dirt: { df: ['Écart entre roues gauches et droites', 'Plus d\'écart : la voiture tourne mieux, mais elle traîne en ligne droite', 'Tyre stagger', 'More stagger: the car turns better, but drags on the straights'] }
+};
+for (const k in SETUP_SPORT) for (const q in SETUP_SPORT[k]) { const x = SETUP_SPORT[k][q]; for (const i of [0, 1]) if (!I18N.en[x[i]]) I18N.en[x[i]] = x[i + 2]; }
+const setupDef = (D) => { const X = SETUP_SPORT[(D && D.id) || D]; return X ? SETUP_DEF.map((d) => (X[d.key] ? Object.assign({}, d, { label: X[d.key][0], hint: X[d.key][1] }) : d)) : SETUP_DEF; };
 const SETUP_PRESETS = [
   { id: 'balanced', name: 'Équilibré', v: { df: 0, press: 0, camber: 0, bal: 0, stiff: 0, bias: 0, gear: 0 } },
   { id: 'speed', name: 'Vitesse de pointe', v: { df: -3, press: 1, camber: -1, bal: 0, stiff: 0, bias: 0, gear: 3 } },

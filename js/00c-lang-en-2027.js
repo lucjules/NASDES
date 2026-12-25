@@ -919,7 +919,30 @@ Object.assign(I18N.en, {
   "Pneus lisses, un petit boost électrique à chaque tour et le premier aileron mobile.": "Slick tyres, a small electric boost every lap and the first movable wing.",
   "Large et longue, avec énormément d'appui : la plus rapide en virage. Une batterie à gérer.": "Wide and long, with massive downforce: the fastest in corners. A battery to manage.",
   "Grosses roues et appui sous la voiture : on suit de plus près. Lourde dans les virages lents.": "Big wheels and downforce from under the car: you can follow closer. Heavy in slow corners.",
-  "Plus petite, à moitié électrique, avec des ailerons qui bougent devant et derrière.": "Smaller, half electric, with wings that move front and rear."
+  "Plus petite, à moitié électrique, avec des ailerons qui bougent devant et derrière.": "Smaller, half electric, with wings that move front and rear.",
+  /* carrière adaptée à chaque sport (docs/CONCEPTION.md, lot 2) */
+  "Départ : résultat des qualifications": "Start: qualifying result",
+  "Départ : résultat des manches qualificatives": "Start: heat race results",
+  "3 min au plus": "3 min max",
+  "Pour bien commencer : lance la course et découvre le circuit. Les réglages et les contrats peuvent attendre.": "To get started: launch the race and learn the track. Setup and contracts can wait.",
+  "Coupe de la Pelouse": "Lawn Cup",
+  "Ovale d'herbe du comté · court, bosselé, tout le monde au coude à coude": "County grass oval · short, bumpy, everyone side by side",
+  "Fête de la Fauche": "Mowing Festival",
+  "Herbe sèche de fin d'été · ça glisse un peu plus": "Dry late-summer grass · a bit more slippery",
+  "Grand Prix de la Rosée": "Morning Dew Cup",
+  "Herbe humide au petit matin · freine plus tôt": "Damp grass at sunrise · brake earlier",
+  "Grande Finale du Comté": "County Grand Final",
+  "Finale des tondeuses · points ×1,5": "Mower final · points ×1.5",
+  "Foire aux Épaves": "Scrap Fair",
+  "Arène en terre · le dernier qui roule gagne": "Dirt arena · last one rolling wins",
+  "Carambolage du Stade": "Stadium Pile-Up",
+  "Stade couvert · beaucoup de place pour prendre de l'élan": "Indoor stadium · plenty of room for a run-up",
+  "Finale de la Ferraille": "Scrapyard Final",
+  "Finale de derby · points ×1,5": "Derby final · points ×1.5",
+  "Choc des Colosses": "Clash of the Giants",
+  "Finale des Titans": "Titans Final",
+  "Finale des camions monstres · points ×1,5": "Monster truck final · points ×1.5",
+  "Feu vert ! Le dernier qui roule gagne !": "Green flag! Last one rolling wins!"
 });
 /* règles propres à chaque sport (05z-sports.js) */
 Object.assign(I18N.en, {

@@ -186,6 +186,10 @@ const Chatter = (() => {
     flip: ['{a} part en tonneau ! Quel accident !'], engine: ['Casse moteur pour {a} : abandon.'],
     win: ['{a} remporte la course !'], win2: ['Quelle performance. {b} termine deuxième.']
   };
+  /* ce que les commentateurs ne disent pas dans un sport où ce n'est pas vrai (docs/CONCEPTION.md, lot 2) : au derby, ni tours, ni leader, ni drapeau
+     jaune pour un choc ; en drift, la tête se joue aux points, pas à la position en piste */
+  const CAST_NOT = { derby: new Set(['lead', 'half', 'lastLap', 'crash', 'yellow', 'green', 'stage']), drift: new Set(['lead', 'half', 'lastLap', 'crash', 'stage']) };
+  const CAST_OWN = { derby: { go: ['Feu vert ! Le dernier qui roule gagne !'] } };
   const NAMES = ['Marc', 'Julie'];
   /* R3 · niveau de bavardage (option « chat » : 0 silencieux · 1 essentiel · 2 complet). Un message de niveau 2 ne passe qu'en « complet » ;
      en « silencieux », seules les réponses à tes questions (MFD, page Radio) passent. Clés absentes : niveau 2. */
@@ -211,7 +215,7 @@ const Chatter = (() => {
   function jlog(ev, it) { JOURNAL.push({ t: +S.t.toFixed(2), ev, ch: it.ch, key: it.key, prio: it.prio, text: it.text }); if (JOURNAL.length > 4000) JOURNAL.shift(); }
   function post(ch, key, par, prio, o) {
     o = o || {}; if (!S || !chanOpt(ch)) return true; prio = prio || 1;
-    const id = ch === 'R' && Game.curDisc ? Game.curDisc.id : '';
+    const sp = Game.curDisc ? Game.curDisc.id : '', id = ch === 'R' ? sp : ''; if (ch === 'C' && CAST_NOT[sp] && CAST_NOT[sp].has(key)) return true;
     if (RADIO_NONE.has(id) || (RADIO_ONEWAY.has(id) && !ONEWAY.has(key))) return true;          // la vraie série n'a pas de radio, ou seulement celle de la direction de course
     if (ch === 'R' && !o.ask && (LEVEL[key] || 2) > level()) return true;                       // coupé par le niveau de bavardage : considéré comme traité
     let mute = false;          // voix seule, sans encadré
@@ -221,7 +225,7 @@ const Chatter = (() => {
     }
     if (prio < 3 && !o.wait && S.t - last[ch] < (ch === 'C' ? 9 : prio === 1 ? 12 : 0)) return false;      // bavardage trop rapproché : l'appelant réessaiera
     if (!o.ask && (Q.some((q) => q.ch === ch && q.key === key) || (cur[ch] && cur[ch].key === key && S.t - cur[ch].t0 < 3))) return true;   // déjà en file ou à l'instant
-    const tab = ch === 'R' ? RADIO : CAST, tpl = pick(tab[key] || [key]), text = o.text || T(tpl, par);
+    const tab = ch === 'R' ? RADIO : CAST_OWN[sp] && CAST_OWN[sp][key] ? CAST_OWN[sp] : CAST, tpl = pick(tab[key] || [key]), text = o.text || T(tpl, par);
     const it = { ch, key, text, prio, born: S.t, ttl: o.ttl || (prio >= 3 ? 6 : 14), still: o.still || null, who: o.who | 0, pitch: o.pitch || 1, rate: o.rate || 1.02, ask: !!o.ask, fact: o.fact || null, onShow: o.onShow || null, make: o.make || null, say: o.say || Dire.of(ch, key, tpl, par), mute };
     Q.push(it); Q.sort((a, b) => b.prio - a.prio || (a.ch === b.ch ? 0 : a.ch === 'R' ? -1 : 1) || a.born - b.born);
     while (Q.length > 6) jlog('drop', Q.pop());

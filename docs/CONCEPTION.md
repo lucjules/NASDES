@@ -71,3 +71,39 @@ Banc : `node tools/harness/glisse.js`.
 - Karts à boîte : départ arrêté sur une grille serrée en quinconce, comme en vrai (`Starts.kartStand`), au lieu d'un tour de lancement.
 - Départ lancé : le feu vert tombe au plus tard 14 s après le début du lancement (28 s avant).
 - Mesures : 9 s au départ arrêté, 25 s au départ lancé (28 à 63 s avant) ; pas plus d'accrochages dans les 20 secondes qui suivent.
+
+## Seconde recherche : la carrière et les écrans de chaque sport
+
+Toutes les pages de carrière, l'écran des réglages et les phrases des commentateurs, relevés dans les 24 catégories puis comparés.
+
+| Problème trouvé | Preuve | État |
+|---|---|---|
+| Le même arbre de pièces partout | 13 pièces identiques dans 24 catégories : freins carbone et pistolets pneumatiques sur une tondeuse | fait (lot 2) |
+| Des arrêts plus courts là où l'on ne s'arrête jamais | branche « Stands » en karting, derby, terre, drift… | fait (lot 2) |
+| Les tondeuses ne courent jamais sur l'herbe | carrière : trois kartings en boucle, finale « Championship Final 400 » | fait (lot 2) |
+| Derby, monstres et tondeuses suivent la saison des stock-cars | 12 manches, finale de stock-car | fait (lot 2) |
+| Camions monstres sur les pistes de rallycross | note « tour joker obligatoire » | fait (lot 2) |
+| Sprint cars et midgets sur l'asphalte | ovales courts goudronnés au calendrier | fait (lot 2) |
+| Un championnat de drift qui commence sur la glace | première manche au Lac Gelé, −1 °C | fait (lot 2) |
+| Le derby annoncé en « 20 tours » | il se finit au dernier qui roule, en 3 minutes au plus | fait (lot 2) |
+| « Départ : tirage au sort » | les qualifications ou les manches qualificatives fixent la grille | fait (lot 2) |
+| « Lance les qualifications » | dit aussi dans les sports sans qualifications | fait (lot 2) |
+| Choix du carburant sans ravitaillement | le jeu remplaçait la valeur choisie | fait (lot 2) |
+| « Appui aérodynamique » et « Raideur de suspension » sur un kart | un kart n'a ni aileron ni suspension | fait (lot 2) |
+| Des « Slicks » sur la terre et l'herbe, des pneus pluie dans des séries qui ne courent pas sous la pluie | écran des réglages | fait (lot 2) |
+| L'ingénieur corrige la glisse en drift et sur terre | « L'arrière décroche » : c'est le but | fait (lot 2) |
+| Commentaires faux au derby et en drift | « C'est le dernier tour », « Gros accrochage, drapeau jaune » en plein derby | fait (lot 2) |
+
+## Lot 2 : la carrière adaptée à chaque sport
+
+- **Pièces** (`TECH_KIT`, `js/13f-career4.js`) : quinze listes de noms selon le sport. Mêmes places et mêmes identifiants : une carrière commencée
+  garde ses pièces. Sans arrêt en course, la branche « Stands » devient « Préparation » (usure, accélération, dégâts). Sans aspiration, la pièce
+  qui la travaillait donne autre chose.
+- **Calendriers** (`SPORT_OUT`, `SPORT_HOME`, `js/13e-catcareer.js`) : neuf épreuves nouvelles pour les tondeuses, le derby et les monstres, avec leurs
+  finales. Une saison déjà commencée garde son calendrier (`calS`, comme `calC`) ; le nouveau arrive à la saison suivante.
+- **Réglages** (`SETUP_SPORT`, `js/04b-phys.js`) : mêmes effets, mots du sport (couronne et arbre arrière du kart, poulies de la tondeuse, écart entre roues sur terre). Les réglages
+  absents d'une voiture viennent de `js/05z-sports.js` (PR 90).
+- **Pneus** : noms par sport dans `js/05z-sports.js` (PR 90). Modifieds, sprint cars et midgets n'ont plus de pneus pluie.
+- **Commentateurs** (`CAST_NOT`, `CAST_OWN`, `js/14b-audio2.js`).
+
+Règle : un nouvel écran ou une nouvelle phrase commune se vérifie dans une tondeuse, un derby et une midget avant d'être gardée.
