@@ -141,7 +141,7 @@ const Foule = (() => {
   const FILL = { gp: 1, indy: 0.96, stock: 0.96, monster: 1, hyper: 0.92, derby: 0.9, drift: 0.9, fe: 0.86, truck: 0.86, heavy: 0.9, tour: 0.8, rx: 0.82, sprint: 0.82, proto: 0.76, gt: 0.76, dirt: 0.76, midget: 0.7, late: 0.7, retro: 0.7, mower: 0.6, legends: 0.55, smod: 0.55, freg: 0.5, kart: 0.42 };
   const st = { cheer: 0.15, green: 99, fin: 99, evW: 0, evT: 0, evD: 4, ola: null, olaT: 3, ranks: new Map(), scan: 0, bat: null, prev: '', night: 0 };
   const f = {}, V = CROWD_U.uHot.value;
-  function place(v, s, r, w) { Track.frame(s, f); const lat = Track.wallLat - 36.5; v.set(f.x + f.lx * lat, f.z + f.lz * lat, r, w); }          // au milieu des gradins, à hauteur de l'abscisse s
+  function place(v, s, r, w) { Track.frame(s, f); const lat = Track.standLat - 6; v.set(f.x + f.lx * lat, f.z + f.lz * lat, r, w); }          // au milieu des gradins, à hauteur de l'abscisse s
   function start(G) {
     const d = G.curDisc || {}, cr = G.mode === 'career' && !G.special ? G.career : null, p = G.player;
     const base = FILL[d.id] != null ? FILL[d.id] : 0.8, calm = (G.special && G.special.id === 'ta') ? 0.35 : 1;
@@ -170,10 +170,11 @@ const Foule = (() => {
   }
   function ola(G, dt, ok) {
     const U = CROWD_U.uOla.value; if (st.ola) {
-      const o = st.ola; o.r += 26 * dt; U.set(o.x, o.z, o.r, ok ? 1.2 : 0); if (o.r > o.L || !ok) { st.ola = null; U.w = 0; st.olaT = 5 + (api.stat.ola % 3) * 3; } return;
+      const o = st.ola; o.r += Math.min(26, o.L / 2) * dt;          // une petite tribune : au moins deux secondes
+      U.set(o.x, o.z, o.r, ok ? 1.2 : 0); if (o.r > o.L || !ok) { st.ola = null; U.w = 0; st.olaT = 5 + (api.stat.ola % 3) * 3; } return;
     }
     if (!ok) return; st.olaT -= dt; if (st.olaT > 0) return; let best = null, bd = 1e9; const ps = G.player && G.player.pj ? G.player.pj.s : 0;          // la tribune la plus proche du joueur
-    for (const z of Track.stands || []) { const L = z[1] - z[0]; if (L < 60) continue; const d = Math.abs(Track.wrapDelta((z[0] + z[1]) / 2, ps)); if (d < bd) { bd = d; best = z; } }
+    for (const z of Track.stands || []) { const L = z[1] - z[0]; if (L < 20) continue; const d = Math.abs(Track.wrapDelta((z[0] + z[1]) / 2, ps)); if (d < bd) { bd = d; best = z; } }
     if (!best) { st.olaT = 20; return; } const v = V[3], x = v.x, y = v.y, r = v.z, w = v.w; place(v, best[0] - 6, 1, 0); st.ola = { x: v.x, z: v.y, r: 0, L: best[1] - best[0] + 14 }; v.set(x, y, r, w); api.stat.ola++;
   }
   function update(G, dt) {
