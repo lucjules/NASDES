@@ -93,6 +93,8 @@ Toutes les pages de carrière, l'écran des réglages et les phrases des comment
 | Des « Slicks » sur la terre et l'herbe, des pneus pluie dans des séries qui ne courent pas sous la pluie | écran des réglages | fait (lot 2) |
 | L'ingénieur corrige la glisse en drift et sur terre | « L'arrière décroche » : c'est le but | fait (lot 2) |
 | Commentaires faux au derby et en drift | « C'est le dernier tour », « Gros accrochage, drapeau jaune » en plein derby | fait (lot 2) |
+| En Arcade, un kart ne freine presque jamais | 1 à 6 % du tour selon le kartodrome (13 à 18 % en Réaliste) ; au Kart Arena, 101 km/h au virage le plus lent | à faire |
+| Un camion monstre coûte le prix d'une tondeuse | même échelle d'argent (`js/13n-argent.js`) | à faire |
 
 ## Lot 2 : la carrière adaptée à chaque sport
 
