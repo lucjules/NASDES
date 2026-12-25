@@ -165,7 +165,7 @@ const Terre = (() => {
       K.grid(g, (x, y, z) => pt(s, (y - bot) / (sd(z) - bot), z, [s, 0, 0]), [s, 0, 0], 1, 0, INNER); if (L > 1) tube(g.map((r) => r[3]).filter((p, i) => L > 2 ? i % 2 === 0 || i === m : i % 3 === 0 || i === m), 0.012, DARK);          // bord roulé de l'échancrure
     }
     K.grid([[[-S.hw, bot, S.ck], [S.hw, bot, S.ck]], [[-S.hw, bot, S.cow], [S.hw, bot, S.cow]], [[-0.3, bot, S.nose - 0.3], [0.3, bot, S.nose - 0.3]]], DARK, [0, -1, 0], 1, 0, INNER);          // plancher
-    K.grid([[[-S.hw, bot, S.cow], [S.hw, bot, S.cow]], [[-S.hw, y0 - 0.02, S.cow - 0.004], [S.hw, y0 - 0.02, S.cow - 0.004]]], INNER, [0, 0, -1], 1);          // cloison
+    K.grid([[[-S.hw, bot, S.cow - 0.01], [S.hw, bot, S.cow - 0.01]], [[-S.hw, y0 - 0.02, S.cow - 0.012], [S.hw, y0 - 0.02, S.cow - 0.012]]], INNER, [0, 0, -1], 1);          // cloison
     K.pod({ z: [S.tail, S.ck + 0.04], w: S.tankW, top: S.tankTop, bot: S.tankBot, e: 3, ease: 1, paint: pt, caps: [null, INNER] });
     if (L > 1) { const zc = mix(S.tail, S.ck, 0.62), t = curve(S.tankTop)(zc); cyl('y', 0.06, 0.03, 0.12, t, zc, CHROME, 14); for (const z of [mix(S.tail, S.ck, 0.35), mix(S.tail, S.ck, 0.75)]) { const W = curve(S.tankW)(z) + 0.006, T0 = curve(S.tankTop)(z) + 0.004, B0 = curve(S.tankBot)(z), P = []; for (let i = 0; i <= 12; i++) { const a = Math.PI * i / 12, c = Math.cos(a), q = Math.sin(a), k = (Math.abs(c) ** 3 + q ** 3) ** (-1 / 3); P.push([W * c * k, (T0 + B0) / 2 + (T0 - B0) / 2 * q * k, z]); } tube(P, 0.007, GUN); } }          // bouchon et sangles du réservoir
 
