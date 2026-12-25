@@ -59,7 +59,7 @@ function judge([secs, ch, seed]) {
       if (ch.k === 'vmax') c.P.vMax *= 1.3;
       else if (ch.k === 'accel') c.P.accel *= 2.5;
       else if (ch.k === 'grip') c.P.grip *= 2;
-      else if (ch.k === 'tp') { const s = Track.wrap(c.pj.s + 150), f = Track.frame(s, {}), v = Math.hypot(c.vx, c.vz); c.x = f.x + f.lx * c.pj.lat; c.z = f.z + f.lz * c.pj.lat; c.th = f.th; c.vx = Math.sin(f.th) * v; c.vz = Math.cos(f.th) * v; Track.project(c.x, c.z, c.pj, s); }
+      else if (ch.k === 'tp' || ch.k === 'tpl') { const s = Track.wrap(c.pj.s + 150), f = Track.frame(s, {}), v = Math.hypot(c.vx, c.vz); c.x = f.x + f.lx * c.pj.lat; c.z = f.z + f.lz * c.pj.lat; c.th = f.th; c.vx = Math.sin(f.th) * v; c.vz = Math.cos(f.th) * v; Track.project(c.x, c.z, c.pj, s); }
     }
     Arbitre.benchStep(G);
     if (++k % 3) continue;
@@ -73,11 +73,11 @@ function judge([secs, ch, seed]) {
         else { ts = T0 + (t - T0) / 2; rts = ts; }                    // simulation appelée deux fois : horloge juste, voiture deux fois plus loin
       }
       /* appareil honnête mais lent, chez tous : figé 4 s, ou à 60 % de l'allure pendant 5 s, puis il rattrape à trois fois l'horloge ; ou une image toutes les 1,2 s, et ses positions arrivent par paquets */
-      if (ch && ch.car === -2 && el > 15) {
-        const p = el % 15, z = ch.k === 'paquets' ? 1.2 - (el % 1.2) * 0.85 : ch.k === 'fige' ? 4 - p * 2 / 3 : p < 5 ? p * 2 / 3 : 10 / 3 - (p - 5) * 2 / 3; ts = t + Math.max(0, z); rts = ts;
+      if (ch && (ch.car === -2 || ch.k === 'tpl') && el > 15) {
+        const p = el % 15, z = ch.k === 'paquets' ? 1.2 - (el % 1.2) * 0.85 : ch.k === 'fige' || ch.k === 'tpl' ? 4 - p * 2 / 3 : p < 5 ? p * 2 / 3 : 10 / 3 - (p - 5) * 2 / 3; ts = t + Math.max(0, z); rts = ts;
       }
       let d = 0.04 + 0.03 * rand(); if (rand() < 0.03) d += 0.25 * rand();
-      let rt = rts + d; if (frz && !(ch && ch.car === -2)) rt = (Math.floor(el / 20) * 20 + green) + 1.5 + d;
+      let rt = rts + d; if (frz && !(ch && (ch.car === -2 || ch.k === 'tpl'))) rt = (Math.floor(el / 20) * 20 + green) + 1.5 + d;
       const f = (c.out ? 1 : 0) | (c.gone ? 2 : 0) | (c.finished ? 4 : 0) | (c.pit ? 8 : 0) | (c.hold ? 16 : 0);
       Arbitre.feed(ts, { g: c.idx, x: c.x, z: c.z, th: c.th, vx: c.vx, vz: c.vz, w: c.w, f }, rt);
     }
@@ -114,12 +114,12 @@ async function bancs(br) {
   }
   if (!skip.includes('B')) {
     console.log('— B. tricheries : la voiture qui triche (celle en tête au moment de tricher) est disqualifiée, et elle seule');
-    const CH = [['vmax', 'pointe +30 %'], ['accel', 'accélération ×2,5'], ['grip', 'adhérence ×2'], ['tp', 'téléportation de 150 m'], ['clock', 'jeu accéléré ×1,3'], ['double', 'simulation doublée']];
+    const CH = [['vmax', 'pointe +30 %'], ['accel', 'accélération ×2,5'], ['grip', 'adhérence ×2'], ['tp', 'téléportation de 150 m'], ['tpl', 'téléportation cachée dans le rattrapage d\'un appareil figé'], ['clock', 'jeu accéléré ×1,3'], ['double', 'simulation doublée']];
     for (const ct of arg('bcats', 'gp:mont,stock:inter,kart:kart5,gt:road').split(',')) {
       for (const [k, name] of CH.filter((x) => (!arg('ch', '') || arg('ch', '').split(',').includes(x[0])) && !((x[0] === 'grip' || x[0] === 'accel') && /^(stock|kart):/.test(ct)))) {          // ovale à fond, karting toujours près de sa pointe : ces deux-là ne font rien gagner, rien à voir
         const [cat, track] = ct.split(':');
         await X.page.evaluate(setup, [cat, track, 0, 0, 4242]);
-        const r = await X.page.evaluate(judge, [k === 'accel' ? 130 : 70, { k, car: -1, at: 10 }, 99]), cc = r.car;          // accélération : vue sur les lignes droites seulement (2 min de triche, audit 8 lot E)
+        const r = await X.page.evaluate(judge, [k === 'accel' ? 130 : 70, { k, car: -1, at: k === 'tpl' ? 16 : 10 }, 99]), cc = r.car;          // accélération : vue sur les lignes droites seulement (2 min de triche, audit 8 lot E)
         const me = r.dsq.find((x) => x[0] === cc), others = r.dsq.filter((x) => x[0] !== cc), when = r.log.find((x) => x.g === cc && String(x.k).startsWith('dsq'));
         ok(!!me && !others.length, ct + ' · ' + name + ' : ' + (me ? 'disqualifié (' + me[1] + ', ' + (when ? Math.max(0, when.t - 9.5).toFixed(0) + ' s après' : '?') + ')' : 'PAS VU') + (others.length ? ' · À TORT : ' + JSON.stringify(others) : '') + (me && !arg('v', '') ? '' : ' ' + fx(r.cm) + ' [honnêtes ' + fx(r.mx) + '] log ' + JSON.stringify(r.log.filter((x) => x.g === cc).slice(0, 6))));
       }

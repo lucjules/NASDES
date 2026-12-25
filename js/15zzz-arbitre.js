@@ -176,7 +176,8 @@ const Arbitre = (() => {
          deux relevés, sa voiture a vécu (distance / vitesse annoncée) s. Le temps perdu est mis de côté (w.late, 30 s au plus) et lui seul peut être
          repris : au total il n'avance jamais plus que l'horloge. Les contrôles ci-dessous comptent en temps vécu */
       { const e = (prev.v + v) / 2, du = e > 1 ? dd / e : dtp; if (w.late == null || idle || w.idle) w.late = 0.5;
-        const g = Math.min(w.late, du - dtp); w.late = Math.min(w.late - g, 30); S.u = prev.u + dtp + g; }
+        const g = Math.min(w.late, du - dtp, 0.5);          // au plus 0,5 s d'un relevé au suivant (envoyés tous les 0,05 s de course) : le retard ne cache pas une téléportation
+         w.late = Math.min(w.late - g, 30); S.u = prev.u + dtp + g; }
       S.cum = prev.cum + ds; if (dd > 0.2) S.ang = Math.atan2(dx, dz);
       const p2 = B.length >= 2 ? B[B.length - 2] : null; if (p2) S.vp = Math.hypot(s.x - p2.x, s.z - p2.z) / lived(S, p2);
       if (!idle && !w.idle) {
