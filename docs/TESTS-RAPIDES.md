@@ -10,7 +10,7 @@ Les bancs jouaient déjà les courses en accéléré (`L.sim`, pas fixe de 1/60 
 | À chaque course, herbe, arbres et tribunes étaient reconstruits (les trois quarts du temps en carrière) | mode rapide 2 : en plus, pas de décor, seulement les barrières |
 | La position de chaque voiture sur la piste recalculait les mêmes sinus (un tiers du temps d'une course) | calculés une fois par circuit (`js/03-track.js`) : le jeu en profite aussi |
 | Au lancement, la place des stands était calculée pour les 71 circuits, juste pour dessiner leurs vignettes | seulement le tracé (`Track.sketch`) : le jeu s'ouvre plus vite |
-| Chaque envoi relançait tous les bancs, sur 18 machines | sur une branche, seulement les bancs des fichiers changés, sur juste ce qu'il faut de machines |
+| Chaque envoi relançait tous les bancs, sur 18 machines | sur une branche, seulement les bancs des fichiers changés, sur juste ce qu’il faut de machines (10 au plus) |
 | Des machines finissaient en 10 minutes, d'autres en 32 | durées remesurées, bancs trop longs coupés, trois bancs à la fois par machine |
 
 ## Les trois modes
@@ -34,7 +34,14 @@ et **chaque lundi tout tourne en jeu complet**, bancs longs compris (à la deman
 
 - Branche de travail : les bancs des fichiers changés (`--modifies`, comparé au point de départ de la branche ; `--plan` compte les machines).
   `lib.js`, `serve.js`, `faux-serveur.js`, `vendor/` ou `bancs.yml` changés : tout est relancé.
-- Après une fusion, sur `main` : tous les bancs, sur 8 machines au plus, pour ne pas bloquer les branches.
+- Après une fusion, sur `main` : tous les bancs, sur 6 machines au plus, pour ne pas bloquer les branches.
+- Dès qu'une demande est fusionnée ou fermée, les bancs de sa branche s'arrêtent : `main` refait tout.
+
+### Mise en ligne « Failed » en série (25 décembre 2026)
+
+Le site n'était pas cassé. GitHub prête 20 machines ; les bancs de cinq branches déjà fusionnées les occupaient. La mise en ligne attendait
+une machine, et chaque fusion suivante annulait celle qui attendait. D'où l'arrêt des bancs à la fusion, et 10 machines au plus par branche
+(6 pour `main`). Si cela revient : ne plus rien fusionner jusqu'à ce que « pages build and deployment » soit vert.
 
 ## Pour un nouveau banc
 
