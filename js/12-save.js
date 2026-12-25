@@ -127,7 +127,7 @@ const Save = (() => {
     if (typeof CareerLife !== 'undefined') CareerLife.sanitize(c, o);      // vie de carrière : école, offres, épreuves annexes, objectifs
     if (typeof Career4 !== 'undefined') Career4.sanitize(c, o);            // 2e époque : technique, réseau, presse, mercato, relève, manager, série parallèle
     o.dc = sanDc(c, o);                                                   // refonte R0 : bloc de la carrière pilote (v4)
-    o.boss = Patron.san(c.boss);                                          // audit 8 (lot G) : l'écurie du pilote-patron
+    o.boss = Patron.san(c.boss, o.rd);                                          // audit 8 (lot G) : l'écurie du pilote-patron
     if (o.boss && (o.owner || o.storySlot)) o.boss = null; if (o.boss) { o.boss.t = o.team = o.dc.team; }          // jamais deux écuries à soi ; la place de l'écurie est celle du pilote
     o.wk = typeof Weekend !== 'undefined' ? Weekend.san(c.wk) : null;          // refonte R4 : le week-end en cours (séances faites, grille, pénalités, parc fermé)
     o.rc = typeof Recit !== 'undefined' && c.rc ? Recit.san(c.rc, o.id) : null;          // refonte R6 : le récit de la carrière (scènes de l'histoire, relations, choix)

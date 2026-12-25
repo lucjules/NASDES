@@ -193,7 +193,7 @@ const Career4 = (() => {
   }
   function hallEntry(c) {
     const g = genStats(c), seasons = Math.max(1, c.season - c.genStart + 1);
-    return { name: Career2.nameOf(c), nat: c.driver.nat, num: c.driver.num, seasons, titles: g.titles, wins: g.wins, podiums: g.podiums, races: g.races, fans: c.fansMax, legacy: g.titles * 100 + g.wins * 10 + g.podiums * 3 + seasons + Math.round(c.fansMax / 2000), owner: c.owner ? c.owner.name : '' };
+    return { name: Career2.ownName(c), nat: c.driver.nat, num: c.driver.num, seasons, titles: g.titles, wins: g.wins, podiums: g.podiums, races: g.races, fans: c.fansMax, legacy: g.titles * 100 + g.wins * 10 + g.podiums * 3 + seasons + Math.round(c.fansMax / 2000), owner: c.owner ? c.owner.name : '' };
   }
   function enterHall(c) {             // le pilote actuel entre au Hall of Fame de la carrière et dans la dynastie
     const e = hallEntry(c);

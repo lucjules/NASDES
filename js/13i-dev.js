@@ -90,6 +90,10 @@ const DEV_REGS = {
 };
 const DEV_FAC_PRICE = 3000;          // prix d'un niveau d'usine (× niveau visé × paie de la division × économie de la catégorie)
 
+/* une pièce pour une seule voiture (pilote-patron) : étude plus courte, fabrication plus rapide, mais deux pièces séparées coûtent plus cher
+   qu'une série de deux ; mood : ce qu'en pensent le pilote servi et l'autre */
+const DEV_ONE = { pts: 0.6, fab: 1, cost: 0.65, mood: [4, -7] };
+
 const Dev = (() => {
   const C = CFG.career;
   const profId = (cat) => {
@@ -111,28 +115,48 @@ const Dev = (() => {
   const ptsMul = (c) => (1 + 0.15 * facLv(c)) * (c.rd.reg && c.rd.reg.s === c.season && regOf(c) && regOf(c).pts ? regOf(c).pts : 1);
   const regOf = (c) => { const P = prof(c); if (!P || !P.regs || !c.rd.reg) return null; return DEV_REGS[P.regs].find((r) => r.id === c.rd.reg.id) || null; };
   const blocked = (c, d) => { const r = regOf(c); return !!(r && c.rd.reg.s === c.season && r.block === d); };
-  const need = (c, d) => 45 * ((c.rd[d] | 0) + 1);          // même rythme que la R&D d'avant
+  /* niveau de la prochaine pièce : au-dessus de la mieux équipée des deux voitures */
+  const top = (c, d) => Math.max(c.rd[d] | 0, Patron.on(c) ? c.boss.rd2[d] | 0 : 0), next = (c, d) => top(c, d) + 1;
+  const gap = (c, d) => (Patron.on(c) ? (c.rd[d] | 0) - (c.boss.rd2[d] | 0) : 0);          // > 0 : ta voiture est en avance ; < 0 : l'autre
+  const canOne = (c) => { const P = prof(c); return !!P && P.slots > 1 && Patron.on(c); };          // un petit atelier fait la même pièce pour les deux
+  const need = (c, d, one) => Math.round(45 * next(c, d) * (one ? DEV_ONE.pts : 1));          // même rythme que la R&D d'avant
   const chance = (c) => { const P = prof(c); if (!P) return 1; return clamp(1 - P.risk + 0.04 * facLv(c) + 0.03 * (c.rd.rel | 0), 0.5, P.risk > 0 ? 0.97 : 1); };
   const fabOf = (c, d) => { const P = prof(c); return P ? P.fab + (P.id === 'f1' && d === 'aero' ? 1 : 0) : 0; };          // Grand Prix : les pièces aéro passent aussi par la soufflerie
-  const fabPrice = (c, d) => Patron.on(c) ? Patron.fabPrice(c, d) : Math.round(250 * ((c.rd[d] | 0) + 1) * pay(c) * ecoOf(c) / 10) * 10;
-  /* état d'un département pour l'interface : 'max' · 'run' (projet en cours) · 'block' (règlement) · 'full' (plus de place) · 'ok' */
+  const fabPrice = (c, d, one) => Patron.on(c) ? Patron.fabPrice(c, d, one) : Math.round(250 * ((c.rd[d] | 0) + 1) * pay(c) * ecoOf(c) / 10) * 10;
+  /* état d'un département pour l'interface : 'max' · 'run' (projet en cours) · 'block' (règlement) · 'full' (plus de place) · 'gap' (une voiture en
+     avance : l'autre doit d'abord recevoir la pièce) · 'ok' */
   function deptState(c, d) {
     const P = prof(c); if (!P || !P.depts.includes(d)) return 'off';
-    if ((c.rd[d] | 0) >= RD_MAX) return 'max';
     if ((c.rd.proj || []).some((p) => p.d === d)) return 'run';
+    if (gap(c, d)) return (c.rd.proj || []).length >= P.slots ? 'full' : 'gap';
+    if ((c.rd[d] | 0) >= RD_MAX) return 'max';
     if (blocked(c, d)) return 'block';
     if ((c.rd.proj || []).length >= P.slots) return 'full';
     return 'ok';
   }
-  function start(c, d) {
-    if (deptState(c, d) !== 'ok') return false;
-    c.rd.proj = c.rd.proj || []; c.rd.focus = d; c.rd.proj.push({ d, ph: 'r', pts: 0, n: need(c, d), f: 0, tries: 0 });
+  /* w : 0, la pièce des deux voitures ; 1, celle que tu conduis ; 2, l'autre */
+  function start(c, d, w) {
+    if (deptState(c, d) !== 'ok') return false; w = canOne(c) ? w | 0 : 0;
+    const p = { d, ph: 'r', pts: 0, n: need(c, d, w), f: 0, tries: 0 }; if (w) { p.w = w; Patron.mood(c, DEV_ONE.mood[0], w - 1); Patron.mood(c, DEV_ONE.mood[1], 2 - w); }
+    c.rd.proj = c.rd.proj || []; c.rd.focus = d; c.rd.proj.push(p);
+    return true;
+  }
+  /* la même pièce pour l'autre voiture : rien à étudier, une manche de fabrication, montage sûr */
+  function copy(c, d) {
+    if (deptState(c, d) !== 'gap') return false; const k = Patron.fabPrice(c, d, 1); if (c.money < k || !Patron.fits(c, k)) return false;
+    c.money -= k; Inter.book(c, 'rd', k); const w = gap(c, d) > 0 ? 2 : 1; c.rd.proj = c.rd.proj || []; c.rd.proj.push({ d, ph: 'f', pts: 1, n: 1, f: 1, tries: 0, w, cp: 1 }); Patron.mood(c, 3, w - 1);
     return true;
   }
   function stop(c, d) { const i = (c.rd.proj || []).findIndex((p) => p.d === d); if (i < 0) return false; c.rd.proj.splice(i, 1); return true; }
   /* bonus de la voiture : niveaux des départements × poids de la catégorie (k = 1 : exactement la R&D d'avant) */
   function bonus(c) {
-    const r = c.rd, s = c.staff || { eng: 0 }, P = prof(c), k = (d) => kOf(P, d);
+    if (Patron.on(c)) { const o = Object.assign({}, c.rd); for (const d in DEV_DEPTS) o[d] = Math.min(c.rd[d] | 0, c.boss.rd2[d] | 0); return bonusOf(c, o, c.staff); }          // ce que les deux voitures ont en commun ; le reste : extra
+    return bonusOf(c, c.rd, c.staff || { eng: 0 });
+  }
+  /* pilote-patron : ce qu'une seule voiture a en plus (s : 0, la tienne ; 1, l'autre) */
+  const extra = (c, s) => { const o = {}; for (const d in DEV_DEPTS) o[d] = Math.max(0, gap(c, d) * (s ? -1 : 1)); return bonusOf(c, o, { eng: 0 }); };
+  function bonusOf(c, r, s) {
+    const P = prof(c), k = (d) => kOf(P, d);
     const ae = (r.aero | 0) * k('aero'), en = (r.engine | 0) * k('engine'), ch = (r.chassis | 0) * k('chassis'), re = (r.rel | 0) * k('rel'), cg = P ? P.chGrip : 0;
     return { vMax: 0.25 * en, accel: 0.12 * en, grip: 0.12 * ae + cg * ch, brake: 0.1 * ae, armor: 0.015 * ch + 0.012 * re, wear: 0.015 * ch + 0.012 * re + 0.03 * (s.eng | 0) };
   }
@@ -142,7 +166,7 @@ const Dev = (() => {
     const P = prof(c); if (!P) return;
     let pr = c.rd.proj = (c.rd.proj || []).filter((p) => p && DEV_DEPTS[p.d]);
     /* usine à l'arrêt : l'écurie lance un projet dans le département prioritaire (comme la R&D d'avant), sinon dans le premier libre */
-    if (!pr.length) { for (const d of [c.rd.focus].concat(P.depts)) if (start(c, d)) break; pr = c.rd.proj; }
+    if (!pr.length) { for (const d of [c.rd.focus].concat(P.depts)) if (start(c, d) || copy(c, d)) break; pr = c.rd.proj; }
     const gain = Math.round(R.rdGain * ptsMul(c) * (1 - (typeof Inter !== 'undefined' ? Inter.prep(c) : 0))); R.rdGain = gain; R.dev = [];          // audit 8 (lot J) : la part consacrée à la génération suivante
     const rs = pr.filter((p) => p.ph === 'r');
     if (!rs.length) c.rd.pts = Math.min(1e5, c.rd.pts + gain);          // aucun projet en recherche : les points attendent
@@ -150,17 +174,17 @@ const Dev = (() => {
     const rng = mulberry32(((c.seed ^ (c.season * 7919 + c.round * 131 + 17)) >>> 0) || 1);
     for (const p of pr.slice()) {
       if (p.ph === 'r' && p.pts >= p.n) {
-        const extra = p.pts - p.n, cost = ownFac(c) ? fabPrice(c, p.d) : 0;
+        const extra = p.pts - p.n, cost = ownFac(c) ? fabPrice(c, p.d, p.w) : 0;
         if (cost > c.money) { p.pts = p.n; continue; }          // pas assez d'argent pour fabriquer : on attend
-        c.money -= cost; if (Patron.on(c)) Inter.book(c, 'rd', cost); c.rd.pts += extra; p.ph = 'f'; p.f = fabOf(c, p.d); p.pts = p.n;
-        R.dev.push({ k: 'fab', d: p.d, lv: (c.rd[p.d] | 0) + 1, cost });
+        c.money -= cost; if (Patron.on(c)) Inter.book(c, 'rd', cost); c.rd.pts += extra; p.ph = 'f'; p.f = Math.max(0, fabOf(c, p.d) - (p.w ? DEV_ONE.fab : 0)); p.pts = p.n;
+        R.dev.push({ k: 'fab', d: p.d, lv: next(c, p.d), cost });
         if (p.f > 0) continue;          // fabrication : une ou deux manches ; sans fabrication (karting), la pièce est montée tout de suite
       }
       if (p.ph === 'f') {
         if (p.f > 0) { p.f--; if (p.f > 0) continue; }
         /* montage : réussite, demi-réussite (on retravaille la pièce) ou échec (retour à l'étude) */
-        const lv = (c.rd[p.d] | 0) + 1, name = partName(c, p.d, lv), x = rng(), ok = chance(c);
-        if (x < ok) { c.rd[p.d] = Math.min(RD_MAX, lv); stop(c, p.d); R.levelUps.push({ prog: p.d, lvl: c.rd[p.d] }); R.dev.push({ k: 'ok', d: p.d, lv, name }); mail(c, 'Nouvelle pièce : {part}', 'Montée sur la voiture et validée en piste : {dept} niveau {n}.', { part: name, dept: DEV_DEPTS[p.d].name, n: lv }, !!c.deleg); }
+        const lv = p.cp ? top(c, p.d) : next(c, p.d), name = partName(c, p.d, lv), x = rng(), ok = p.cp ? 2 : chance(c), two = Patron.on(c);
+        if (x < ok) { if (p.w !== 2) c.rd[p.d] = Math.min(RD_MAX, lv); if (two && p.w !== 1) c.boss.rd2[p.d] = Math.min(RD_MAX, lv); stop(c, p.d); R.levelUps.push({ prog: p.d, lvl: Math.min(RD_MAX, lv) }); R.dev.push({ k: 'ok', d: p.d, lv, name }); if (p.w) mail(c, 'Nouvelle pièce : {part}', 'Montée sur la voiture de {m} et validée en piste : {dept} niveau {n}.', { part: name, dept: DEV_DEPTS[p.d].name, n: lv, m: Patron.drv(c, p.w - 1).name }, true); else mail(c, 'Nouvelle pièce : {part}', 'Montée sur la voiture et validée en piste : {dept} niveau {n}.', { part: name, dept: DEV_DEPTS[p.d].name, n: lv }, !!c.deleg); }
         else { p.ph = 'r'; p.pts = Math.round(p.n * 0.7); p.tries++; R.dev.push({ k: 'fail', d: p.d, lv, name }); mail(c, 'Pièce décevante : {part}', 'En piste, elle ne donne pas ce que prévoyait la soufflerie : retour à l\'étude, une partie du travail est gardée.', { part: name }, !!c.deleg); }
       }
     }
@@ -189,8 +213,10 @@ const Dev = (() => {
     if (!P.regs || (gs && gs.kind === 'gen')) { c.rd.reg = null; if (gs && gs.kind === 'gen') c.rd.proj = []; return null; }
     const rng = mulberry32(((c.seed ^ (c.season * 104729 + 3)) >>> 0) || 1), L0 = DEV_REGS[P.regs], L = gs ? L0.filter((x) => !x.fx) : L0, r = L[Math.floor(rng() * L.length)];
     c.rd.reg = { s: c.season, id: r.id };
-    if (r.fx) for (const d in r.fx) c.rd[d] = Math.max(0, (c.rd[d] | 0) - Math.floor((c.rd[d] | 0) * r.fx[d] + 0.5));
-    if (r.bop) { let bd = null; for (const d of P.depts) if (!bd || (c.rd[d] | 0) > (c.rd[bd] | 0)) bd = d; if (bd && c.rd[bd] > 0) c.rd[bd]--; }
+    for (const q of Patron.on(c) ? [c.rd, c.boss.rd2] : [c.rd]) {          // les deux voitures d'un pilote-patron
+      if (r.fx) for (const d in r.fx) q[d] = Math.max(0, (q[d] | 0) - Math.floor((q[d] | 0) * r.fx[d] + 0.5));
+      if (r.bop) { let bd = null; for (const d of P.depts) if (!bd || (q[d] | 0) > (q[bd] | 0)) bd = d; if (bd && q[bd] > 0) q[bd]--; }
+    }
     if (r.block) c.rd.proj = (c.rd.proj || []).filter((p) => p.d !== r.block);
     if (r.tr && Array.isArray(c.tr) && !gs) c.tr = c.tr.map((x) => clamp(0.6 + (x - 0.6) * r.tr, 0.15, 0.97));
     mail(c, 'Règlement {s} : {name}', r.desc, { s: c.season, name: r.name });
@@ -206,12 +232,12 @@ const Dev = (() => {
   function san(r, o) {
     o.rel = Math.round(clamp(typeof r.rel === 'number' && isFinite(r.rel) ? r.rel : 0, 0, RD_MAX));
     o.fac = Math.round(clamp(typeof r.fac === 'number' && isFinite(r.fac) ? r.fac : 0, 0, 5));
-    o.proj = Array.isArray(r.proj) ? r.proj.slice(0, 3).filter((p) => p && typeof p === 'object' && DEV_DEPTS[p.d]).map((p) => ({ d: p.d, ph: p.ph === 'f' ? 'f' : 'r', pts: clamp(+p.pts || 0, 0, 1e5), n: clamp(+p.n || 45, 1, 1e5), f: clamp(p.f | 0, 0, 3), tries: clamp(p.tries | 0, 0, 99) })) : [];
+    o.proj = Array.isArray(r.proj) ? r.proj.slice(0, 3).filter((p) => p && typeof p === 'object' && DEV_DEPTS[p.d]).map((p) => Object.assign({ d: p.d, ph: p.ph === 'f' ? 'f' : 'r', pts: clamp(+p.pts || 0, 0, 1e5), n: clamp(+p.n || 45, 1, 1e5), f: clamp(p.f | 0, 0, 3), tries: clamp(p.tries | 0, 0, 99) }, p.w === 1 || p.w === 2 ? { w: p.w } : null, p.cp === 1 && (p.w === 1 || p.w === 2) && p.ph === 'f' ? { cp: 1 } : null)) : [];
     { const seen = {}; o.proj = o.proj.filter((p) => !seen[p.d] && (seen[p.d] = 1)); }
     o.reg = r.reg && typeof r.reg === 'object' && typeof r.reg.id === 'string' ? { s: Math.round(clamp(+r.reg.s || 1, 1, 999)), id: r.reg.id.slice(0, 12) } : null;
     return o;
   }
-  return { prof, profId, on, partName, facLv, facPrice, ownFac, chance, need, fabOf, fabPrice, deptState, start, stop, bonus, race, season, buyFac, regOf, blocked, ptsMul, san };
+  return { prof, profId, on, partName, facLv, facPrice, ownFac, chance, need, fabOf, fabPrice, next, top, gap, canOne, deptState, start, copy, stop, bonus, extra, race, season, buyFac, regOf, blocked, ptsMul, san };
 })();
 
 /* nouvelle saison : le règlement tombe juste après le passage à la saison suivante ; Career.endSeason appelle Dev.season (audit 8,

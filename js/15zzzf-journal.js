@@ -134,7 +134,7 @@ const Journal = (() => {
 
   /* ---------- écriture ---------- */
   /* sans nom choisi, le pilote est « le n° 24 » ; fix : du, au, d'Okafor, et la majuscule en tête de phrase */
-  const meName = (c) => (c.driver && c.driver.name) || T(HT('le n° {n}', 'number {n}'), { n: c.driver ? c.driver.num : 0 });
+  const meName = (c) => Patron.ace(c) || (c.driver && c.driver.name) || T(HT('le n° {n}', 'number {n}'), { n: c.driver ? c.driver.num : 0 });
   function fix(s) {
     if (I18N.lang !== 'en') s = s.replace(/\bde le n°/g, 'du n°').replace(/(^|\s)à le n°/g, '$1au n°').replace(/\bde (?=[AEIOUYÉÈ])/g, 'd\'');
     return s.replace(/(^|[.!?] )(le n°|number )/g, (m, a, b) => a + b[0].toUpperCase() + b.slice(1));

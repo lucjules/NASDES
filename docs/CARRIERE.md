@@ -55,3 +55,14 @@ Après chaque manche, la Gazette du paddock raconte la course (`js/15zzzf-journa
 - Seuls les faits sont sauvegardés (`career.jr`, 40 courses et 30 bilans au plus) : le texte suit la langue choisie.
 
 Banc : `node tools/harness/journal.js`.
+
+## Patron d'écurie
+
+Un patron a deux pilotes et choisit, avant chaque week-end, lequel il conduit (accueil de la carrière, ou Écurie et argent). Une fois la première séance courue, c'est fixé jusqu'à l'épreuve suivante.
+
+- Au départ, l'un des deux est ton propre pilote : pas de salaire, pas de contrat. Tu peux le remplacer, puis le faire revenir.
+- Fin de saison : l'écurie est jugée sur le mieux classé de ses deux pilotes.
+- Une pièce se fabrique pour les deux voitures, ou pour une seule : 40 % de points en moins, une manche plus tôt, 35 % moins cher, mais l'autre pilote perd du moral. On peut ensuite la fabriquer pour lui. Les ateliers à un seul projet (kart, terre, drift) font toujours les deux.
+
+Dans le code, le joueur reste la voiture 0. Changer de pilote échange **tout** entre 0 et le coéquipier (`Patron.swap`, `js/13m-patron.js`) : points, contrat, moral, pièces, pénalités, duels. Toute nouvelle donnée rattachée à un pilote ou à une voiture doit être ajoutée dans `swap`.
+`c.rd` : pièces de la voiture conduite ; `c.boss.rd2` : pièces de l'autre. Projets : `w` (0 les deux, 1 la tienne, 2 l'autre), `cp` (copie).

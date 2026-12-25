@@ -24,15 +24,16 @@
         : '<div class="note">' + T('C\'est l\'usine de ton écurie : elle grandit avec la force de l\'écurie.') + '</div>') + '</div>';
     if (reg && cr.rd.reg.s === cr.season) h += '<div class="pcard dvreg"><h3>' + T('RÈGLEMENT DE LA SAISON') + '</h3><div class="big2">' + T(reg.name) + '</div><div class="note" style="margin:0">' + T(reg.desc) + '</div></div>';
     h += '<div class="pcard"><h3>' + T('DÉPARTEMENTS') + '</h3>' + P.depts.map((d) => {
-      const D = DEV_DEPTS[d], lv = cr.rd[d] | 0, st = Dev.deptState(cr, d), pr = (cr.rd.proj || []).find((p) => p.d === d), nx = Dev.partName(cr, d, lv + 1);
+      const D = DEV_DEPTS[d], lv = cr.rd[d] | 0, st = Dev.deptState(cr, d), pr = (cr.rd.proj || []).find((p) => p.d === d), nx = Dev.partName(cr, d, pr && pr.cp ? Dev.top(cr, d) : Dev.next(cr, d)), own = Patron.on(cr), who = (w) => (w ? ' <small class="dvw">' + esc(T('pour {m}', { m: Patron.drv(cr, w - 1).name })) + '</small>' : ''), ga = Dev.gap(cr, d);
       let line = '', act = '';
-      if (pr && pr.ph === 'r') { line = T('Étude : {p}', { p: '<b>' + esc(T(nx)) + '</b>' }) + bar(pr.pts / pr.n) + '<small class="dvsm">' + Math.floor(pr.pts) + ' / ' + pr.n + ' ' + T('points') + (pr.tries ? ' · ' + T('nouvel essai') : '') + '</small>'; act = '<span class="chip" data-pn="dvstop:' + d + '" role="button">' + T('Arrêter') + '</span>'; }
-      else if (pr && pr.ph === 'f') { line = pr.f > 0 ? T('Fabrication : {p}', { p: '<b>' + esc(T(nx)) + '</b>' }) + ' · ' + T(pr.f > 1 ? 'encore {n} courses' : 'encore {n} course', { n: pr.f }) : T('Montage de {p} après la prochaine course', { p: '<b>' + esc(T(nx)) + '</b>' }); }
+      if (pr && pr.ph === 'r') { line = T('Étude : {p}', { p: '<b>' + esc(T(nx)) + '</b>' }) + bar(pr.pts / pr.n) + '<small class="dvsm">' + Math.floor(pr.pts) + ' / ' + pr.n + ' ' + T('points') + who(pr.w) + (pr.tries ? ' · ' + T('nouvel essai') : '') + '</small>'; act = '<span class="chip" data-pn="dvstop:' + d + '" role="button">' + T('Arrêter') + '</span>'; }
+      else if (pr && pr.ph === 'f') { line = pr.f > 0 ? T('Fabrication : {p}', { p: '<b>' + esc(T(nx)) + '</b>' }) + who(pr.w) + ' · ' + T(pr.f > 1 ? 'encore {n} courses' : 'encore {n} course', { n: pr.f }) : T('Montage de {p} après la prochaine course', { p: '<b>' + esc(T(nx)) + '</b>' }) + who(pr.w); }
+      else if (st === 'gap') { const k = Patron.fabPrice(cr, d, 1); line = T('{p} : montée seulement sur la voiture de {m}', { p: esc(T(Dev.partName(cr, d, Dev.top(cr, d)))), m: esc(Patron.drv(cr, ga > 0 ? 0 : 1).name) }); act = '<span class="chip on' + (cr.money < k ? ' off' : '') + '" data-pn="dvcopy:' + d + '" role="button">' + T('La fabriquer pour {m}', { m: esc(Patron.drv(cr, ga > 0 ? 1 : 0).name) }) + ' · ' + fmtMoney(k) + '</span>'; }
       else if (st === 'max') line = T('Niveau maximal');
       else if (st === 'block') line = T('Bloqué par le règlement cette saison');
-      else { line = T('Prochaine pièce : {p}', { p: esc(T(nx)) }) + ' · ' + T('{n} points', { n: Dev.need(cr, d) }); act = st === 'ok' ? '<span class="chip on" data-pn="dvgo:' + d + '" role="button">' + T('Lancer l\'étude') + '</span>' : '<span class="chip off" title="' + esc(T('Tous les projets sont occupés')) + '">' + T('Complet') + '</span>'; }
-      return '<div class="dvdept"><div class="row2"><span><b>' + T(D.name) + '</b> ' + pips(lv, RD_MAX) + '</span><em>' + act + '</em></div><div class="note" style="margin:0">' + T(D.fx) + '</div><div class="dvline">' + line + '</div></div>';
-    }).join('') + '<div class="note">' + T('Une pièce passe par l\'étude (points de R&D), la fabrication puis le montage. Les écuries rivales développent aussi : surveille tes messages.') + '</div></div>';
+      else { line = T('Prochaine pièce : {p}', { p: esc(T(nx)) }) + ' · ' + T('{n} points', { n: Dev.need(cr, d) }) + (st === 'ok' && Dev.canOne(cr) ? '<div class="chips dvone">' + [1, 2].map((w) => '<span class="chip" data-pn="dvgo:' + d + ':' + w + '" role="button">' + T('Pour {m} seul', { m: esc(Patron.drv(cr, w - 1).name) }) + ' · ' + T('{n} points', { n: Dev.need(cr, d, 1) }) + '</span>').join('') + '</div>' : ''); act = st === 'ok' ? '<span class="chip on" data-pn="dvgo:' + d + '" role="button">' + T(Dev.canOne(cr) ? 'Pour les deux voitures' : 'Lancer l\'étude') + '</span>' : '<span class="chip off" title="' + esc(T('Tous les projets sont occupés')) + '">' + T('Complet') + '</span>'; }
+      return '<div class="dvdept"><div class="row2"><span><b>' + T(D.name) + '</b> ' + pips(lv, RD_MAX) + (own && ga ? ' ' + pips(cr.boss.rd2[d] | 0, RD_MAX) : '') + '</span><em>' + act + '</em></div><div class="note" style="margin:0">' + T(D.fx) + '</div><div class="dvline">' + line + '</div></div>';
+    }).join('') + (Dev.canOne(cr) ? '<div class="note">' + T('Pour les deux voitures : moins cher au total, mais plus long. Pour un seul pilote : prête plus tôt, et l\'autre le prend mal.') + '</div>' : '') + '<div class="note">' + T('Une pièce passe par l\'étude (points de R&D), la fabrication puis le montage. Les écuries rivales développent aussi : surveille tes messages.') + '</div></div>';
     return h;
   }
 
@@ -49,9 +50,10 @@
   const pa = Game.panelAct;
   Game.panelAct = function (a) {
     const cr = this.career;
-    if (cr && /^dv(go|stop|fac)\b/.test(a)) {
-      const [k, v] = a.split(':');
-      if (k === 'dvgo') { if (Dev.start(cr, v)) this.toast(T('Étude lancée : {p}', { p: T(Dev.partName(cr, v, (cr.rd[v] | 0) + 1)) }), 1800); }
+    if (cr && /^dv(go|copy|stop|fac)\b/.test(a)) {
+      const [k, v, w] = a.split(':');
+      if (k === 'dvgo') { if (Dev.start(cr, v, +w || 0)) this.toast(T('Étude lancée : {p}', { p: T(Dev.partName(cr, v, Dev.next(cr, v))) }), 1800); }
+      else if (k === 'dvcopy') { const n = Patron.fabPrice(cr, v, 1); if (Dev.copy(cr, v)) this.toast(T('Pièce commandée : montée après la prochaine course'), 1800); else { this.toast(cr.money < n ? T('Pas assez d\'argent : il manque {m}', { m: fmtMoney(n - cr.money) }) : T('Plafond de dépenses atteint : il reste {m} pour cette saison', { m: fmtMoney(Patron.room(cr)) }), 2000); return; } }
       else if (k === 'dvstop') Dev.stop(cr, v);
       else if (k === 'dvfac') { const pr = Dev.facPrice(cr); if (!Dev.buyFac(cr)) { this.toast(T('Pas assez d\'argent : il manque {m}', { m: fmtMoney(Math.max(0, pr - cr.money)) }), 1800); return; } this.toast(T('{lab} agrandi', { lab: T(Dev.prof(cr).lab) }), 1800); }
       this.persist(); this.renderPanel(); return;
