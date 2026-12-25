@@ -73,6 +73,7 @@ const Showroom = (() => {
     D.pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.5, 12), mat(0x2a2f3a, 0.5, 0.6)); D.pole.position.set(0, -1.2, -0.05); mon.add(D.pole);
     /* écrans de télémétrie du garage d'usine */
     D.tele = new THREE.Group(); sc.add(D.tele); const tm = new THREE.MeshBasicMaterial({ map: teleTex(), toneMapped: false }); for (const x of [-3.05, -2.0, -0.95]) { const s = new THREE.Mesh(new THREE.PlaneGeometry(0.93, 0.55), tm); s.position.set(x, 1.2, -6.575); D.tele.add(s); }
+    D.stand = trolley(); D.stand.visible = false; sc.add(D.stand);
     /* les trois mécaniciens et ce qu'ils tiennent */
     const add = (m) => { m.castShadow = m.receiveShadow = q === 2; m.visible = false; sc.add(m); return m; };
     crew = [0, 1, 2].map((i) => { const m = Mecanos.make(mat, i); sc.add(m.root); return m; });
@@ -204,22 +205,35 @@ const Showroom = (() => {
     for (const m of [wheelM, rackI]) { m.castShadow = m.receiveShadow = q === 2; sc.add(m); }
   }
   function drop() {
-    if (car) sc.remove(car);
+    if (car) sc.remove(car); if (D) D.stand.visible = false;
     if (prev) { prev.bodyMesh.geometry.dispose(); prev.decals.geometry.dispose(); if (prev.glassMesh) prev.glassMesh.geometry.dispose(); prev = null; }
     if (wheelM) { sc.remove(wheelM); sc.remove(rackI); wheelM.geometry.dispose(); rackI.dispose(); wheelM = rackI = null; }
     car = null; sig = '';
   }
   function place() {
     sc.add(car); car.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(car), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3()), up = off >= 0 ? 0.13 : 0;
+    const box = new THREE.Box3().setFromObject(car), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3()), kart = prev.kind === 'kart', up = off >= 0 ? 0.13 : kart ? 0.46 : 0;
     car.position.set(-c.x, -box.min.y + up, -c.z); car.userData.L = Math.max(2.5, sz.length()); car.userData.size = sz; car.updateMatrixWorld(true);
-    D.blob.scale.set(sz.x * 1.35, sz.z * 1.18, 1);
+    D.blob.scale.set(sz.x * 1.35, sz.z * 1.18, 1); D.stand.visible = kart;
     /* le moyeu où l'on travaille : la roue arrière gauche (la caméra tourne autour de l'avant gauche : ni le numéro ni le nez ne sont cachés) */
     let w = null; for (const o of prev.wheels || []) if (o.x > 0 && (!w || o.z < w.z)) w = o; const p = car.position;
     car.userData.hub = w ? { x: (off >= 0 ? 0.87 : w.x) + p.x, y: w.y + p.y, z: w.z + p.z } : null;
     /* un point de la carrosserie à essuyer, du côté opposé, vers l'avant */
-    let hit = null; const ray = new THREE.Raycaster(), O = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0); for (const zz of [0.2, 0.02, -0.12]) for (let y = Math.min(1.02, sz.y * 0.75); y > 0.25 && !hit; y -= 0.09) { ray.set(O.set(-4, y, sz.z * zz), X); hit = ray.intersectObject(prev.bodyMesh)[0] || null; if (hit && hit.point.x > -sz.x * 0.2) hit = null; }
+    let hit = null; const ray = new THREE.Raycaster(), O = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0); for (const zz of [0.2, 0.02, -0.12]) for (let y = Math.min(1.02, sz.y * 0.75 + up); y > (kart ? up + 0.08 : 0.25) && !hit; y -= 0.09) { ray.set(O.set(-4, y, sz.z * zz), X); hit = ray.intersectObject(prev.bodyMesh)[0] || null; if (hit && hit.point.x > -sz.x * 0.2) hit = null; }
     car.userData.rub = hit ? { x: hit.point.x, y: hit.point.y, z: hit.point.z } : null;
+  }
+  /* le chariot : au garage, un kart se pose à hauteur de main (deux longerons, quatre pieds croisés, quatre roulettes) */
+  function trolley() {
+    const g = new THREE.Group(), tube = mat(0x3a4150, 0.4, 0.7), rub = mat(0x14161b, 0.9), Y = new THREE.Vector3(0, 1, 0);
+    const bar = (a, b, r, m) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 10), m); o.position.copy(A).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(Y, d.normalize()); o.castShadow = q === 2; g.add(o); };
+    for (const x of [-0.24, 0.24]) {
+      bar([x, 0.47, -0.52], [x, 0.47, 0.5], 0.016, tube); bar([x, 0.49, -0.46], [x, 0.49, -0.3], 0.021, rub); bar([x, 0.49, 0.28], [x, 0.49, 0.44], 0.021, rub);
+      bar([x, 0.1, -0.5], [x, 0.47, 0.42], 0.014, tube); bar([x, 0.1, 0.5], [x, 0.47, -0.42], 0.014, tube);
+      for (const z of [-0.5, 0.5]) { bar([x - 0.016, 0.06, z], [x + 0.016, 0.06, z], 0.06, rub); bar([x, 0.06, z], [x, 0.12, z], 0.012, tube); }
+    }
+    for (const z of [-0.5, 0.5]) bar([-0.24, 0.12, z], [0.24, 0.12, z], 0.014, tube);
+    bar([-0.24, 0.285, -0.04], [0.24, 0.285, -0.04], 0.014, tube);
+    return g;
   }
   /* les trois mécaniciens, aux couleurs de l'écurie. Stock-car : l'un change la roue arrière gauche avec l'autre, qui va la chercher au râtelier ;
      ailleurs : l'un resserre les écrous, l'autre essuie la carrosserie. L'ingénieur lit sa tablette. Au garage (peinture), il est seul, à l'écart */

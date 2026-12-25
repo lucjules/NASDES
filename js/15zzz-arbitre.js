@@ -71,7 +71,7 @@ const Arbitre = (() => {
     [Track, 'project'], [Track, 'surfaceAt'], [Track, 'wrapDelta'], [Track, 'wrap'], [Track, 'slopeAt'], [Track, 'inPit'], [Track, 'gravelAt'],
     [PU, 'perf'], [Mech, 'perf'], [Mech, 'step'], [Pieces, 'perf'], [Gearbox, 'step'], [AI, 'control'], [CatchUp, 'update'],
     [NetRace, 'pre'], [NetRace, 'post'], [NetRace, 'onState'], [NetRace, 'onFin'], [NetRace, 'onEnd'], [NetRace, 'hostEnd'], [NetCodec, 'encode'], [NetCodec, 'decode'],
-    [NetPeer.prototype, 'send'], [NetPeer.prototype, 'sendState'], [NetTrack.prototype, 'push'], [NetTrack.prototype, 'at'], [typeof RTCDataChannel !== 'undefined' ? RTCDataChannel.prototype : null, 'send'], [JSON, 'stringify'],
+    [KartFun, 'perf'], [KartFun, 'step'], [KartFun, 'boost'], [KartFun, 'lane'], [NetPeer.prototype, 'send'], [NetPeer.prototype, 'sendState'], [NetTrack.prototype, 'push'], [NetTrack.prototype, 'at'], [typeof RTCDataChannel !== 'undefined' ? RTCDataChannel.prototype : null, 'send'], [JSON, 'stringify'],
     [performance, 'now'], [Date, 'now'], [window, 'requestAnimationFrame'], [Math, 'min'], [Math, 'max'], [Math, 'sqrt'], [Math, 'hypot'], [Math, 'exp'], [Math, 'pow']
   ].filter(([o, k]) => o && typeof o[k] === 'function');
   const V = { hits: 0, what: '', fns: [], sig: '', data: null, phys: null, wall: 0, sim: 0, fast: 0, mono: null, warnT: -99 };
@@ -131,7 +131,7 @@ const Arbitre = (() => {
   const S_V = Object.assign(setupDefaults(), { df: -5, press: 5 }), S_G = Object.assign(setupDefaults(), { df: 5, press: -5 }), S_0 = setupDefaults();
   function caps(w, c, th, vf, out) {
     const pr = w.pr || (w.pr = Object.create(c));
-    pr.P = refP || w.P0; pr.dmg = 0; pr.pz = null; pr.tire = 0; pr.fuel = 0; pr.flat = 0; pr.lost = 0; pr.heat = 88; pr.flip = null; pr.boostT = 0; pr.hold = false; pr.capV = 0; pr.grain = 0; pr.sideD = 0; pr.vl = 0;
+    pr.P = refP || w.P0; pr.dmg = 0; pr.pz = null; pr.tire = 0; pr.fuel = 0; pr.flat = 0; pr.lost = 0; pr.heat = 88; pr.flip = null; pr.boostT = 0; pr.hold = false; pr.capV = 0; pr.fbT = w.tb > 0 ? 1 : 0; pr.fdir = c.fun ? 1 : 0; pr.grain = 0; pr.sideD = 0; pr.vl = 0;
     pr.eng = 2; pr.mix = 2; if (c.ers != null) { pr.ers = 100; pr.ersMode = 2; } pr.attackT = c.energy != null ? 1 : 0;
     pr.push = w.pu > 0.01 ? 1 : 0; pr.tail = w.ta > 0.01 ? 1 : 0;
     pr.pj = w.pj; pr.wetRef = true; pr.vf = vf; pr.th = th; pr.surface = 0;
@@ -165,6 +165,7 @@ const Arbitre = (() => {
     Track.project(s.x, s.z, w.pj, prev ? prev.s : c.pj.s);
     const f = s.f | 0, idle = !!(f & (NetCodec.F_OUT | NetCodec.F_GONE)), dtp = prev ? t - prev.t : 0;
     if (f & NetCodec.F_PIT) w.pit = true;
+    w.tb = c.fun && f & NetCodec.F_TURBO ? 2.5 : Math.max(0, (w.tb || 0) - dtp);          // Kart fun : la pointe du turbo est permise pendant le turbo annoncé, et le temps que la vitesse retombe
     const dec = Math.exp(-dtp / 3);
     w.dr = Math.max(c.draft || 0, w.dr * dec); w.pu = Math.max(c.push || 0, w.pu * dec); w.ta = Math.max(c.tail || 0, w.ta * dec);
     const v = Math.hypot(s.vx, s.vz), vf = s.vx * Math.sin(s.th) + s.vz * Math.cos(s.th), cp = {};
