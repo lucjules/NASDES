@@ -63,7 +63,7 @@ Sources : règlement sportif 2025 du championnat d'Europe de courses de camions 
 
 `js/15zwb-route.js` crée les deux catégories. Chaque autre système a sa ligne dans sa propre table :
 
-- carrosseries et modèles : `js/05s-modeles.js` (`tour`, `heavy`) ; taille, moteur, feux : `js/05-car.js`, `js/06b-night.js` ;
+- carrosseries et modèles : `js/05u-fermees.js` (`tour`), `js/05s-modeles.js` (`heavy`) ; taille, moteur, feux : `js/05-car.js`, `js/06b-night.js` ;
 - fiche réelle : `js/05m-reel.js` ; sons : `js/14c-moteurs.js` ; fumée et vapeur : `diesel` dans `js/06-fx.js` ;
 - week-end et points : `js/15zze-weekend.js` ; développement : `js/13i-dev.js`, `js/13k-intersaison.js` ; concepts : `js/13j-concepts.js`.
 

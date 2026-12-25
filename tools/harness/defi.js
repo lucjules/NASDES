@@ -60,7 +60,7 @@ async function roll(page, end, max = 700) { let r; for (let t = 0; t < max; t +=
   ok(/Alice te défie/.test(seen) && await B.evaluate(() => !NASDES.Game.storyOpen && !location.hash), 'Bob, première visite : le défi d\'abord, sans bienvenue ni tutoriel'); await shot(B, 'recu');
   await B.keyboard.press('Enter'); await B.waitForFunction(() => NASDES.Game.special && NASDES.Game.special.id === 'ta' && Ghost.rival, null, { timeout: 60000 });
   ok(await B.evaluate(() => NASDES.Game.special.gk === 'stock:short' && Ghost.rival.name === 'Alice'), 'Entrée : départ contre le fantôme d\'Alice');
-  await B.waitForFunction(() => !document.querySelector('.loader.on,#loader.on'), null, { timeout: 60000 }).catch(() => {});
+  await B.waitForFunction(() => !NASDES.Game._loadHold && !document.querySelector('#raceLoad.on'), null, { timeout: 60000 });          // l'écran de chargement retient la course (avant : mauvais nom d'écran ; sur une machine lente, les 700 s passaient avant qu'il s'enlève)
   await B.evaluate(() => { const G = NASDES.Game; window.__T = []; const t0 = G.toast; G.toast = function (m, ms) { window.__T.push(m); return t0.call(this, m, ms); }; });
   await roll(B, false); await L.sim(B, 5, { drawEvery: 30 }); await shot(B, 'course');
   const d = await B.evaluate(() => { const G = NASDES.Game, p = G.player, R = Ghost.ref(G), x = p.dist - p.lapIdx * Track.total, t = G.time - p.lapStart, i = R.findIndex((q) => q[0] > x), a = R[i - 1], b = R[i], w = t - (a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])); return { aff: parseFloat(document.getElementById('delta').textContent.replace('−', '-')), w, fin: R[R.length - 1], tot: Track.total }; });
