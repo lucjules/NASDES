@@ -113,4 +113,5 @@ Les dix modèles sont dans `js/05w-endurance.js`, sur la même coque creuse (`St
 
 - Carrosserie creuse (`car.cabin`) : on voit les vrais montants, l'arceau et le toit ; seuls le volant, les bras et la planche de bord sont dessinés par-dessus.
 - Planche de bord : profil arrondi, casquette des compteurs, aérateurs, interrupteurs à voyant, coupe-circuit, plaque au nom de la voiture.
+- Mains gantées fermées sur la jante et bras à coude (`HAND`, `limb`), pour toutes les catégories ; avant, des boîtes.
 - `Wipers` : sous la pluie, les bras balaient le pare-brise du joueur et des trois voitures les plus proches (moins de 22 m), à partir du détail Haut. Ils se couchent quand la pluie s'arrête. En vue cockpit, ils chassent les gouttes de l'écran.
