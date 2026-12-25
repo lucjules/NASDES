@@ -242,7 +242,7 @@ Object.assign(THEMES3, {
   /* Kartodrome des Tilleuls : piles de pneus, tilleuls, club-house et gradins */
   kartpark(c) {
     const { N, LV, MAX, rnd, put, inner, outer, clear, free, BOX, CYL, yaw, ds, S } = c, TY = rgb(0x1a1c20), cyl = new THREE.CylinderGeometry(0.36, 0.36, 0.27, 8);
-    for (let i = 0; i < N; i += Math.max(1, Math.round((LV >= 1 ? 3 : 6) / ds))) for (const lat of [Track.HW + 1.6, -(Track.HW + 1.6)]) { if (!free(i, 6)) continue; const p = c.pt(i, lat, 0);
+    for (let i = 0; i < N; i += Math.max(1, Math.round((LV >= 1 ? 3 : 6) / ds))) for (const lat of [Track.HW + 1.6, -(Track.HW + 1.6)]) { if (!free(i, 6) || KartFun.widen(i * ds, lat) > 0.1) continue; const p = c.pt(i, lat, 0);          // pas au milieu d'un raccourci du Kart fun
       for (let h = 0; h < 2; h++) c.B.addGeo(cyl, c.M.makeTranslation(p[0], 0.14 + h * 0.27, p[2]), (cx, cy, cz, nx, ny) => (h === 1 && ny > 0.5 ? (((i / 4) | 0) & 1 ? rgb(0xe8e8e8) : rgb(0xd62839)) : TY), 0); }
     woods(c, [40, 110, 200, 280][LV], 2, 8, 9, (x, z, a, b) => leafyAt(c, x, z, 9 + b * 6, [rgb(0x4f8a3a), rgb(0x5a9640), rgb(0x46803a)][(a * 3) | 0]));
     const f = Track.frame(0, {}), sg = -1, r = Math.atan2(f.lx, f.lz);          // club-house et gradins du côté opposé aux stands

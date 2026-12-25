@@ -126,7 +126,7 @@ const Barriers = (() => {
     for (let k = 0; k < n; k++) {
       const s = k + 0.5, pitIn = Track.innerAt ? Track.innerAt(s) : Track.infLat, pz = pitZone(s);
       let oL = Track.wallLat, oM = M(P.outer), iL = pitIn, iM = pitIn !== Track.infLat ? M('wall') : M(P.inner);
-      if (P.kartLine) { oL = -(HW + 1.6) + 0.42; oM = M('tyre'); if (!pz) { iL = Math.min(iL, HW + 1.6 - 0.42); iM = M('tyre'); } }
+      if (P.kartLine) { oL = -(HW + 1.6) + 0.42 - KartFun.widen(s, -1); oM = M('tyre'); if (!pz) { iL = Math.min(iL, HW + 1.6 - 0.42 + KartFun.widen(s, 1)); iM = M('tyre'); } }          // raccourcis du mode Kart fun
       else if (P.hayLine) { oL = -(HW + 1.3) + 0.3; oM = M('hay'); if (!pz) { iL = Math.min(iL, HW + 1.3 - 0.3); iM = M('hay'); } }
       else if (tyreR[k]) {
         if (tyreS[k] > 0) { oL = Track.wallLat + 1.25; oM = M('tyre'); }                                      // virage vers l'intérieur : pneus devant le mur extérieur
@@ -281,7 +281,8 @@ function buildBarriers(B, LEVEL) {
       // karting : vraies piles de pneus (2 de haut), bande rouge et blanche sur le dessus
       /* piles espacées de 86 cm mesurés sur place (avant : 86 cm le long de la piste ; à l'intérieur d'un virage serré, ou là où deux
          alignements se rejoignent, les piles s'emboîtaient et leurs dessus rouge et blanc se mélangeaient) */
-      for (let s = r.s0; s < r.s1; s += 0.08) { const c = r.lat - toTrack * 0.42; Track.frame(s, f); const x = f.x + f.lx * c, z = f.z + f.lz * c;
+      const LN = r.side < 0 ? D.oLat : D.iLat, line = (s) => { const k = Math.floor(s - 0.5), a = LN[(k + D.n) % D.n], b = LN[(k + 1 + D.n) % D.n]; return Math.abs(a - b) < 1.2 ? lerp(a, b, s - 0.5 - k) : r.lat; };          // dans un biais (stands, raccourcis), la ligne est continue : plus de trou entre deux mètres
+      for (let s = r.s0; s < r.s1; s += 0.08) { const c = line(s) - toTrack * 0.42; Track.frame(s, f); const x = f.x + f.lx * c, z = f.z + f.lz * c;
         if (stackNear(x, z)) continue;
         const y0 = Track.heightAt(f.bank, c) + Track.bridgeY(s, x, z); stackAdd(x, z); tyreStack(x, y0, z, ((s / 6) | 0) & 1 ? WH : RED); }
     } else if (r.mat === 'tyre') {
