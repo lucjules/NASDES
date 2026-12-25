@@ -60,7 +60,7 @@ function cats2Body(kind, bodyHex, accentHex, lv) {
     const rx = x + Math.sign(x) * (w / 2 - 0.17); S.makeScale(1, r / 0.33, r / 0.33).premultiply(M.makeTranslation(rx, r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0);
     rimSpokes(B, M, rx + Math.sign(x) * 0.185, r, z, r * 0.6, hub); WHEEL_LOG.push({ x: rx + Math.sign(x) * 0.16, y: r, z, r: r * 0.52, xi: x - Math.sign(x) * w / 2 }); CarFinish.tyreBand(B, x + Math.sign(x) * w / 2, r, z);
   };
-  const head = (x, y, z, s) => { HEAD_LOG = [x, y, z]; if (CarLOD.park) return; const hcol = helmCol(acc), H = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y, z)); B.addGeo(new THREE.SphereGeometry(0.16, CarLOD.lv >= 2 ? 10 : 6, CarLOD.lv >= 2 ? 8 : 4), H, (cx, cy, cz, nx, ny, nz) => (nz > 0.45 && Math.abs(ny) < 0.45 ? dark : hcol), 0); };
+  const head = (x, y, z, s) => { HEAD_LOG = [x, y, z]; if (CarLOD.park) return; const H = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y, z)); B.addGeo(new THREE.SphereGeometry(0.16, ...helmSeg(CarLOD.lv >= 2 ? 10 : 6, CarLOD.lv >= 2 ? 8 : 4)), H, helmTone(x, y, z, s, acc), 0); };
   const side = (a, b) => bodyColorFn(lv.pat || 'stripe', body, acc, dark, a, b);
   const shell = (w, h, l, x, y, z, r, col, kind2, fn) => { const g = lodBox(w, h, l, kind2 || 'body', r); if (fn) deform(g, fn); B.addGeo(g, M.makeTranslation(x, y, z), col); };
   if (kind === 'kart') {          // kart aux vraies proportions (1,85 × 1,40 m, empattement 1,05 m) : châssis tubulaire au ras du sol, nez, pontons,
@@ -138,9 +138,9 @@ function cats2Body(kind, bodyHex, accentHex, lv) {
   } else if (kind === 'mower') {                                  // tondeuse autoportée : capot, siège, pilote, plateau de coupe
     shell(1.0, 0.55, 1.3, 0, 0.62, 0.55, 0.14, side(0.5, 0.72), 'body');
     box(1.12, 0.16, 1.0, 0, 0.22, 0.1, dark, 0); box(0.7, 0.18, 0.6, 0, 0.7, -0.5, dark, 0); box(0.7, 0.6, 0.1, 0, 1.0, -0.78, dark, 0);          // refonte R14 : plateau et voies resserrés à 1,25 m hors tout (fiche REAL ; avant 1,58 m)
-    box(0.5, 0.55, 0.36, 0, 1.12, -0.5, acc, 0); B.addGeo(new THREE.CylinderGeometry(0.17, 0.17, 0.04, 12).rotateX(-0.9), M.makeTranslation(0, 1.08, 0.05), () => dark, 0);
+    if (!CarLOD.park) box(0.5, 0.55, 0.36, 0, 1.12, -0.5, acc, 0); B.addGeo(new THREE.CylinderGeometry(0.17, 0.17, 0.04, 12).rotateX(-0.9), M.makeTranslation(0, 1.08, 0.05), () => dark, 0);
     for (const sx of [-1, 1]) { wheel(sx * 0.38, 0.75, 0.2, 0.18); wheel(sx * 0.46, -0.55, 0.34, 0.3); }
-    const H = new THREE.Matrix4().makeTranslation(0, 1.55, -0.48); B.addGeo(new THREE.SphereGeometry(0.15, 8, 6), H, () => skin, 0); HEAD_LOG = [0, 1.55, -0.48]; box(0.36, 0.1, 0.36, 0, 1.68, -0.48, acc, 0);      // visage et casquette
+    const H = new THREE.Matrix4().makeTranslation(0, 1.55, -0.48); HEAD_LOG = [0, 1.55, -0.48]; if (!CarLOD.park) { B.addGeo(new THREE.SphereGeometry(0.15, 8, 6), H, () => skin, 0); box(0.36, 0.1, 0.36, 0, 1.68, -0.48, acc, 0); }      // visage et casquette
   } else {                                                        // camion monstre : roues géantes, châssis haut, pick-up perché
     for (const sx of [-1, 1]) for (const sz of [1.6, -1.6]) wheel(sx * 1.3, sz, 0.95, 0.8);
     box(1.6, 0.25, 4.2, 0, 1.15, 0, dark, 0); for (const sx of [-1, 1]) for (const sz of [1.6, -1.6]) box(0.12, 0.9, 0.12, sx * 0.7, 1.55, sz, chrome, 0);

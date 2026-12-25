@@ -79,7 +79,7 @@ const Look = (() => {
     /* ombres fines (carte 2048, le décor projette aussi ses ombres) : Hyper et plus, et Très haut (finitions : GFX_LV.sh) */
     const hi = l >= 3 || !!(G.profile && G.profile.opt && typeof Gfx !== 'undefined' && Gfx.conf(G.profile.opt).sh >= 3);
     if (l === level && hi === shHi) return; level = l; shHi = hi;
-    const world = []; G.envGroup.traverse((o) => { if (o.isMesh && o.material && o.material.vertexColors && !o.material.map) world.push(o); });
+    const world = []; G.envGroup.traverse((o) => { if (o.isMesh && o.material && o.material.vertexColors && !o.material.map && !o.userData.plain) world.push(o); });
     for (const o of world) { grain(o.material); const u = o.material.userData; if (u.uGrain) u.uGrain.value = l >= 4 ? 1.25 : l >= 1 ? 1 : 0; if (u.uRelief) u.uRelief.value = l >= 4 ? 1 : 0; o.receiveShadow = l >= 2; o.castShadow = hi; }
     // ombres portées (qualité haute)
     const R = G.renderer, sun = G.sun; shadowsOn = l >= 2;

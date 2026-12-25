@@ -7,63 +7,115 @@
    Maintenant : bassin, buste aux épaules plus larges que la taille, cou et tête, casque à visière ou casquette, bras en deux
    parties (coude) avec gants, jambes en deux parties (genou) avec chaussures. Les genoux et les coudes se plient d'eux-mêmes
    selon l'angle de la cuisse et du bras : la marche, la course, l'appui à genoux et le port d'une pièce ont l'air naturels.
-   Tous les personnages partagent 9 maillages (9 appels de dessin, contre 11 avant), placés à la suite :
+   Finitions, lot 6 : membres ronds, tenue de deux couleurs, gants et chaussures ; de près, un second dessin plus fin avec un visage.
+   Tous les personnages partagent 9 maillages (18 quand la caméra est tout près), placés à la suite :
    commissaires, puis garagistes, puis équipes des stands (on ne dessine que jusqu'au dernier personnage visible).
    ===================================================================== */
 const Fig = (() => {
   const RANGES = { marshal: [0, 48], garage: [48, 160], pit: [208, CFG.race.maxCars * 8] };
   const N = RANGES.pit[0] + RANGES.pit[1];
-  const ZERO = new THREE.Matrix4().makeScale(0, 0, 0), col = new THREE.Color();
-  /* géométrie d'une pièce, avec couleurs par sommet : 1 = couleur de la tenue (multipliée par la couleur de l'instance), plus sombre = gants, semelles, visière */
-  function paint(g, f) {
-    const p = g.attributes.position, c = new Float32Array(p.count * 3);
-    for (let i = 0; i < p.count; i++) { const k = f(p.getX(i), p.getY(i), p.getZ(i)); c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = k; }
-    g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g;
+  const ZERO = new THREE.Matrix4().makeScale(0, 0, 0), col = new THREE.Color(), colA = new THREE.Color();
+  /* géométrie d'une pièce : chaque triangle a une teinte (gris, ou [r, g, b]) et une matière aPt : 0 = couleur principale de la tenue,
+     1 = seconde couleur de l'équipe, 2 = couleur propre (gants, chaussures, visière), la même pour tous */
+  const rgb3 = (k) => (typeof k === 'number' ? [k, k, k] : k);
+  function paint(g0, f) {
+    const g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position, n = p.count, c = new Float32Array(n * 3), m = new Float32Array(n);
+    for (let i = 0; i < n; i += 3) {
+      const r = f((p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3), k = rgb3(r[0]);
+      for (let j = i; j < i + 3; j++) { c.set(k, j * 3); m[j] = r[1]; }
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('aPt', new THREE.BufferAttribute(m, 1)); return g;
   }
-  function merge(list) {          // petites géométries non indexées mises bout à bout (position, normale, couleur)
-    const gs = list.map((g) => (g.index ? g.toNonIndexed() : g)), n = gs.reduce((a, g) => a + g.attributes.position.count, 0), out = new THREE.BufferGeometry();
-    for (const a of ['position', 'normal', 'color']) { const arr = new Float32Array(n * 3); let o = 0; for (const g of gs) { arr.set(g.attributes[a].array, o); o += g.attributes[a].array.length; } out.setAttribute(a, new THREE.BufferAttribute(arr, 3)); }
+  const SIZE = { position: 3, normal: 3, color: 3, aPt: 1 };
+  function merge(gs) {          // petites géométries non indexées mises bout à bout
+    const n = gs.reduce((a, g) => a + g.attributes.position.count, 0), out = new THREE.BufferGeometry();
+    for (const a in SIZE) { const arr = new Float32Array(n * SIZE[a]); let o = 0; for (const g of gs) { arr.set(g.attributes[a].array, o); o += g.attributes[a].array.length; } out.setAttribute(a, new THREE.BufferAttribute(arr, SIZE[a])); }
     return out;
   }
-  const box = (w, h, d, x, y, z, k) => paint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), () => k);
-  /* buste : plus large aux épaules qu'à la taille, légèrement bombé devant */
-  const torsoG = (() => { const g = new THREE.BoxGeometry(0.44, 0.56, 0.25, 1, 2, 1).translate(0, 0.28, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = 0.78 + 0.22 * (y / 0.56); p.setX(i, p.getX(i) * k); if (p.getZ(i) > 0 && y > 0.2 && y < 0.5) p.setZ(i, p.getZ(i) * 1.12); } g.computeVertexNormals(); return merge([paint(g, (x, y) => (y > 0.5 ? 0.9 : 1)), box(0.18, 0.06, 0.2, 0, 0.58, 0, 0.85)]); })();          // col
-  const pelvisG = merge([box(0.36, 0.2, 0.23, 0, -0.02, 0, 1), box(0.37, 0.05, 0.24, 0, 0.09, 0, 0.45)]);          // bassin et ceinture
-  const headG = merge([paint(new THREE.CylinderGeometry(0.055, 0.06, 0.1, 6).translate(0, 0.04, 0), () => 1), paint(new THREE.SphereGeometry(0.115, 8, 6).scale(0.92, 1.05, 1).translate(0, 0.19, 0.01), () => 1)]);
-  /* casque (visière sombre devant) ; une casquette s'obtient en l'aplatissant (voir hat) */
-  const helmG = paint(new THREE.SphereGeometry(0.142, 9, 6, 0, Math.PI * 2, 0, Math.PI * 0.62).scale(1, 1.02, 1.1).translate(0, 0.17, -0.012), (x, y, z) => (z > 0.07 && y < 0.25 && y > 0.12 ? 0.12 : 1));
-  const capG = merge([paint(new THREE.SphereGeometry(0.125, 8, 4, 0, Math.PI * 2, 0, Math.PI * 0.45).translate(0, 0.205, 0), () => 1), box(0.17, 0.018, 0.12, 0, 0.215, 0.13, 1)]);
-  const uArmG = box(0.11, 0.3, 0.12, 0, -0.15, 0, 1);
-  const fArmG = merge([box(0.1, 0.27, 0.1, 0, -0.135, 0, 1), box(0.085, 0.1, 0.075, 0, -0.32, 0.01, 0.28)]);          // avant-bras et gant
-  const thighG = box(0.155, 0.42, 0.17, 0, -0.21, 0, 1);
-  const shinG = merge([box(0.13, 0.36, 0.14, 0, -0.18, 0, 1), box(0.13, 0.08, 0.27, 0, -0.4, 0.05, 0.16)]);          // tibia et chaussure
+  /* tube : anneaux ovales [hauteur, demi-largeur, demi-profondeur, décalage en z], du haut vers le bas, à n côtés, aux normales lisses */
+  function tube(S, n, f) {
+    const p = [], ix = [];
+    S.forEach(([y, a, b, z]) => { for (let i = 0; i < n; i++) { const t = (i + 0.5) / n * Math.PI * 2; p.push(Math.sin(t) * a, y, Math.cos(t) * (b == null ? a : b) + (z || 0)); } });
+    for (let j = 0; j + 1 < S.length; j++) for (let i = 0; i < n; i++) { const q = j * n + i, r = j * n + (i + 1) % n; ix.push(q, q + n, r, r, q + n, r + n); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return paint(g, f);
+  }
+  const box = (w, h, d, x, y, z, k, m) => paint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), () => [k, m == null ? 2 : m]);
+  const ball = (r, u, v, sx, sy, sz, x, y, z, f) => paint(new THREE.SphereGeometry(r, u, v).scale(sx, sy, sz).translate(x, y, z), f);
+  const BLACK = 0.035, HAIR = [0.05, 0.035, 0.025], WHITE = 0.85, VISOR = [0.02, 0.03, 0.05];
+  /* les pièces, en deux finesses. lo : de loin (370 triangles par personnage, moins qu'avant). fin : de près (visage, casque audio, poches,
+     bandes de couleur, genouillères, semelles). Mêmes articulations, donc mêmes gestes */
+  function parts(fin, headset) {
+    const n = fin ? 16 : 8, m = fin ? 10 : 5, P = {};
+    const suit = (x, y) => (y > 0.555 ? [0.05, 2] : y > 0.41 ? [1, 1] : fin && Math.abs(x) > 0.165 ? [1, 1] : [1, 0]);
+    P.torso = [tube(fin ? [[0.6, 0.066, 0.064], [0.56, 0.1, 0.078], [0.51, 0.18, 0.103], [0.42, 0.212, 0.126], [0.3, 0.2, 0.13, 0.004], [0.14, 0.172, 0.12, 0.002], [-0.02, 0.17, 0.115]] : [[0.6, 0.07, 0.066], [0.5, 0.185, 0.105], [0.4, 0.212, 0.128], [-0.02, 0.17, 0.115]], n, suit)];
+    if (fin) P.torso.push(box(0.22, 0.085, 0.012, 0, 0.31, -0.13, WHITE), box(0.075, 0.035, 0.01, 0.085, 0.345, 0.128, WHITE), box(0.012, 0.36, 0.01, 0, 0.2, 0.127, 0.05), box(0.075, 0.11, 0.035, -0.1, 0.03, -0.125, BLACK), box(0.006, 0.12, 0.006, -0.125, 0.14, -0.13, BLACK));          // écusson du dos et de la poitrine, fermeture, radio à la ceinture
+    P.pelvis = [tube(fin ? [[0.12, 0.172, 0.118], [0.075, 0.176, 0.122], [0.04, 0.168, 0.118], [-0.05, 0.176, 0.124], [-0.12, 0.13, 0.1], [-0.15, 0.03, 0.03]] : [[0.12, 0.172, 0.118], [0.05, 0.174, 0.12], [-0.13, 0.13, 0.1]], fin ? n : 6, (x, y) => (y > 0.07 ? [BLACK, 2] : [1, 0]))];
+    if (fin) P.pelvis.push(box(0.045, 0.036, 0.012, 0, 0.097, 0.12, 0.6));          // boucle
+    const face = (x, y, z) => (z < -0.02 && y > 0.15 || y > 0.265 ? [HAIR, 2] : [1, 0]);
+    P.head = [tube([[0.12, 0.05, 0.052], [-0.04, 0.056, 0.058]], fin ? 10 : 5, () => [0.92, 0]), fin ? ball(0.105, 18, 14, 0.88, 1.16, 1, 0, 0.19, 0.008, face) : ball(0.108, 7, 5, 0.9, 1.12, 1, 0, 0.19, 0.008, face)];
+    if (fin) {
+      P.head.push(ball(0.018, 8, 6, 0.85, 1.3, 1, 0, 0.172, 0.112, () => [1.04, 0]), box(0.044, 0.007, 0.012, 0, 0.128, 0.098, [0.32, 0.12, 0.1]));
+      for (const s of [1, -1]) P.head.push(ball(0.0115, 8, 6, 1.25, 0.85, 0.7, s * 0.036, 0.204, 0.0975, () => [0.9, 2]), ball(0.0062, 6, 5, 1, 1, 0.7, s * 0.036, 0.204, 0.1045, () => [0.02, 2]), box(0.034, 0.007, 0.01, s * 0.037, 0.225, 0.097, HAIR), ball(0.024, 8, 6, 0.45, 1, 0.75, s * 0.093, 0.185, 0, () => [0.95, 0]));
+    }
+    /* casque intégral : coque, bande de la seconde couleur, visière sombre */
+    const sph = (r, u, v, a0, al, t0, tl) => new THREE.SphereGeometry(r, u, v, a0, al, t0, tl), H0 = Math.PI / 2;
+    P.helm = fin ? [paint(sph(0.146, 20, 11, 0, Math.PI * 2, 0, Math.PI * 0.7).scale(0.96, 1.04, 1.08).translate(0, 0.178, -0.004), (x, y, z) => [1, Math.abs(x) < 0.03 && y > 0.2 ? 1 : 0]), paint(sph(0.149, 12, 3, H0 - 1.05, 2.1, Math.PI * 0.37, Math.PI * 0.17).scale(0.96, 1.04, 1.09).translate(0, 0.178, -0.004), () => [VISOR, 2])]
+      : [paint(sph(0.146, 8, 4, 0, Math.PI * 2, 0, Math.PI * 0.68).scale(0.96, 1.04, 1.08).translate(0, 0.178, -0.004), () => [1, 0]), paint(sph(0.153, 4, 1, H0 - 1, 2, Math.PI * 0.36, Math.PI * 0.18).scale(0.96, 1.04, 1.08).translate(0, 0.178, -0.002), () => [VISOR, 2])];
+    P.cap = fin ? [paint(sph(0.114, 18, 7, 0, Math.PI * 2, 0, 1.45).scale(0.93, 1.05, 1.06).translate(0, 0.216, 0), () => [1, 0]), paint(new THREE.CylinderGeometry(0.086, 0.09, 0.012, 16, 1, false, -Math.PI / 2, Math.PI).scale(0.95, 1, 1.2).rotateX(0.14).translate(0, 0.228, 0.085), () => [0.85, 0]), box(0.05, 0.03, 0.008, 0, 0.272, 0.1, WHITE)]
+      : [paint(sph(0.12, 7, 2, 0, Math.PI * 2, 0, 1.45).scale(0.93, 1.05, 1.06).translate(0, 0.212, 0), () => [1, 0]), box(0.16, 0.014, 0.12, 0, 0.225, 0.13, 0.85, 0)];
+    if (fin && headset) { for (const s of [1, -1]) P.cap.push(paint(new THREE.CylinderGeometry(0.036, 0.04, 0.032, 12).rotateZ(Math.PI / 2).translate(s * 0.106, 0.185, 0), () => [0.06, 2])); P.cap.push(paint(new THREE.TorusGeometry(0.118, 0.008, 5, 14, Math.PI).translate(0, 0.21, -0.01), () => [0.06, 2]), box(0.006, 0.006, 0.09, 0.098, 0.145, 0.05, 0.06)); }          // casque audio et son micro
+    P.uArm = [tube(fin ? [[0.068, 0.002], [0.06, 0.03], [0.045, 0.056], [0, 0.071], [-0.07, 0.065], [-0.13, 0.06], [-0.17, 0.058], [-0.3, 0.05], [-0.335, 0.03]] : [[0.055, 0.04], [0, 0.072], [-0.32, 0.05]], m, (x, y) => (fin ? (y > -0.05 || (y < -0.12 && y > -0.17) ? [1, 1] : [1, 0]) : y > -0.02 ? [1, 1] : [1, 0]))];
+    P.fArm = [tube(fin ? [[0.035, 0.028], [0.01, 0.049], [-0.07, 0.052], [-0.225, 0.039], [-0.235, 0.045], [-0.28, 0.043], [-0.3, 0.035, 0.025], [-0.345, 0.045, 0.026], [-0.385, 0.041, 0.022], [-0.42, 0.018, 0.012]] : [[0.02, 0.05], [-0.24, 0.042]], m, (x, y) => (y < -0.226 ? [0.05, 2] : [1, 0]))];
+    P.fArm.push(fin ? box(0.02, 0.07, 0.022, 0, -0.33, 0.034, 0.05) : box(0.08, 0.15, 0.06, 0, -0.32, 0.005, 0.05));
+    P.thigh = [tube(fin ? [[0.05, 0.05], [0.01, 0.088], [-0.1, 0.092], [-0.3, 0.072], [-0.4, 0.064], [-0.46, 0.04]] : [[0.03, 0.088], [-0.44, 0.064]], m, (x, y, z) => (fin && Math.abs(x) > 0.045 && Math.abs(z) < 0.04 ? [1, 1] : [1, 0]))];
+    P.shin = [tube(fin ? [[0.04, 0.036], [0.015, 0.061], [-0.06, 0.066], [-0.1, 0.066], [-0.31, 0.049], [-0.35, 0.052]] : [[0.02, 0.063], [-0.36, 0.05]], m, (x, y, z) => (fin && y > -0.09 && z > 0.02 ? [0.07, 2] : [1, 0]))];
+    if (fin) P.shin.push(paint(sph(0.055, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.62).scale(0.95, 1.1, 2.4).translate(0, -0.402, 0.045), () => [0.05, 2]), tube([[-0.3, 0.054], [-0.4, 0.056]], 10, () => [0.05, 2]), box(0.104, 0.028, 0.272, 0, -0.426, 0.045, 0.3)); else P.shin.push(box(0.11, 0.09, 0.26, 0, -0.395, 0.045, 0.05));
+    const out = {}; for (const k in P) out[k] = merge(P[k]); return out;
+  }
+  /* roue portée aux stands (axe x, rayon 0,33) : flancs arrondis, bande de la couleur de la gomme (couleur de l'instance), jante à dix branches, écrou */
+  function wheelGeo() {
+    const S = [[0.1, 0.2], [0.13, 0.222], [0.131, 0.245], [0.131, 0.268], [0.125, 0.306], [0.1, 0.33], [-0.1, 0.33], [-0.125, 0.306], [-0.131, 0.268], [-0.131, 0.245], [-0.13, 0.222], [-0.1, 0.2]], g = [];
+    g.push(tube(S, 18, (x, y, z) => { const r = Math.hypot(x, z), a = Math.atan2(z, x); return Math.abs(y) > 0.128 && r > 0.243 && r < 0.268 && Math.abs(Math.sin(a)) > 0.3 ? [1, 0] : [0.012, 2]; }));
+    g.push(tube([[0.105, 0.206], [0.1, 0.19], [-0.1, 0.19], [-0.105, 0.206]], 18, () => [0.3, 2]), paint(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 18), () => [0.02, 2]));
+    for (let i = 0; i < 5; i++) g.push(paint(new THREE.BoxGeometry(0.39, 0.17, 0.034).rotateY(i * Math.PI / 5), () => [0.45, 2]));
+    g.push(paint(new THREE.CylinderGeometry(0.034, 0.034, 0.21, 6), () => [[0.62, 0.42, 0.08], 2]));
+    return merge(g).rotateZ(Math.PI / 2);
+  }
+  const GEO = {}, geos = (fin, hs) => { const k = (fin ? 1 : 0) + (hs ? 2 : 0); return GEO[k] || (GEO[k] = parts(fin, hs)); };
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
-  const mk = (geo, n) => { const im = new THREE.InstancedMesh(geo, mat, n); im.frustumCulled = false; for (let i = 0; i < n; i++) { im.setMatrixAt(i, ZERO); im.setColorAt(i, col.setRGB(1, 1, 1)); } im.count = 0; return im; };
+  mat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPt; attribute vec3 aAcc;').replace('#include <color_vertex>', '#include <color_vertex>\nif (aPt > 1.5) vColor.rgb = color; else if (aPt > 0.5) vColor.rgb = color * aAcc;'); };
+  mat.customProgramCacheKey = () => 'personnages';
+  const mk = (geo, n) => {          // géométrie clonée : la seconde couleur (aAcc) appartient à la réserve
+    const g = geo.clone(), im = new THREE.InstancedMesh(g, mat, n); g.setAttribute('aAcc', new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3)); im.frustumCulled = false;
+    for (let i = 0; i < n; i++) { im.setMatrixAt(i, ZERO); im.setColorAt(i, col.setRGB(1, 1, 1)); } im.count = 0; return im;
+  };
   const mB = new THREE.Matrix4(), mP = new THREE.Matrix4(), mT = new THREE.Matrix4(), mX = new THREE.Matrix4(), mO = new THREE.Matrix4(), mS = new THREE.Matrix4();
   const SKIN = [0xe8c4a0, 0xc99a74, 0x9b6b48, 0xf0d2b6, 0x7a5236];
   /* finitions 6 : une « réserve » de personnages = ses 9 maillages ; celle de la piste (N places) et d'autres, petites, pour d'autres scènes
      (le garage de l'écurie à l'accueil, 15zl-accueil.js) : un maillage ne peut être que dans une seule scène */
-  function pool(N) {
-  const pelvis = mk(pelvisG, N), torso = mk(torsoG, N), head = mk(headG, N), helm = mk(helmG, N), cap = mk(capG, N), uArm = mk(uArmG, N * 2), fArm = mk(fArmG, N * 2), thigh = mk(thighG, N * 2), shin = mk(shinG, N * 2);
+  function pool(N, fin, headset) {
+  const PG = geos(fin, headset), pelvis = mk(PG.pelvis, N), torso = mk(PG.torso, N), head = mk(PG.head, N), helm = mk(PG.helm, N), cap = mk(PG.cap, N), uArm = mk(PG.uArm, N * 2), fArm = mk(PG.fArm, N * 2), thigh = mk(PG.thigh, N * 2), shin = mk(PG.shin, N * 2);
   const ALL = [pelvis, torso, head, helm, cap, uArm, fArm, thigh, shin], K2 = new Set([uArm, fArm, thigh, shin]);
+  const acc = (im, i) => im.geometry.attributes.aAcc.setXYZ(i, colA.r, colA.g, colA.b);
   const on = new Uint8Array(N); let dirty = true, top = 0;
   /* o : { x, y, z, yaw, hip (hauteur du bassin), lean (buste penché en avant), lL, lR (cuisses : + vers l'arrière), kL, kR (genoux, sinon automatiques),
-          aL, aR (bras : − vers l'avant), eL, eR (coudes), out (bras écartés), look (tête), suit, pants, helm (couleur, ou −1 : casquette, −2 : rien), skin } */
+          aL, aR (bras : − vers l'avant), eL, eR (coudes), out (bras écartés), look (tête), turn (tête, de côté), suit, acc (seconde couleur), pants, helm (couleur, ou −1 : casquette, −2 : rien), skin } */
   function set(i, o) {
     if (i < 0 || i >= N) return;
     on[i] = 1; dirty = true;
     mB.makeRotationY(o.yaw || 0).setPosition(o.x, (o.y || 0) + (o.hip == null ? 0.86 : o.hip), o.z);
     const suit = o.suit != null ? o.suit : 0x3b6fd8, pants = o.pants != null ? o.pants : suit, hk = o.helm == null ? 0xf2f4f7 : o.helm;
+    colA.setHex(o.acc != null ? o.acc : 0x1b2130); acc(pelvis, i); acc(torso, i); acc(helm, i); for (let s = 0; s < 2; s++) { acc(uArm, i * 2 + s); acc(thigh, i * 2 + s); }
     pelvis.setMatrixAt(i, mB); pelvis.setColorAt(i, col.setHex(pants));
     mT.multiplyMatrices(mB, mX.makeRotationX(o.lean || 0)).multiply(mX.makeTranslation(0, 0.1, 0)); torso.setMatrixAt(i, mT); torso.setColorAt(i, col.setHex(suit));
-    mO.multiplyMatrices(mT, mX.makeTranslation(0, 0.58, 0)).multiply(mX.makeRotationX((o.look || 0) - (o.lean || 0) * 0.6)); head.setMatrixAt(i, mO); head.setColorAt(i, col.setHex(o.skin != null ? o.skin : SKIN[i % SKIN.length]));
+    mO.multiplyMatrices(mT, mX.makeTranslation(0, 0.58, 0)).multiply(mX.makeRotationX((o.look || 0) - (o.lean || 0) * 0.6)); if (o.turn) mO.multiply(mX.makeRotationY(o.turn)); head.setMatrixAt(i, mO); head.setColorAt(i, col.setHex(o.skin != null ? o.skin : SKIN[i % SKIN.length]));
     if (hk >= 0) { helm.setMatrixAt(i, mO); helm.setColorAt(i, col.setHex(hk)); cap.setMatrixAt(i, ZERO); }
     else if (hk === -1) { cap.setMatrixAt(i, mO); cap.setColorAt(i, col.setHex(o.capCol != null ? o.capCol : suit)); helm.setMatrixAt(i, ZERO); }
     else { helm.setMatrixAt(i, ZERO); cap.setMatrixAt(i, ZERO); }
     const out = o.out || 0.08;
     for (let s = 0; s < 2; s++) {
       const sg = s ? -1 : 1, a = (s ? o.aR : o.aL) || 0, e = s ? o.eR : o.eL, l = (s ? o.lR : o.lL) || 0, k = s ? o.kR : o.kL, j = i * 2 + s;
-      mO.multiplyMatrices(mT, mX.makeTranslation(sg * 0.255, 0.52, 0)).multiply(mX.makeRotationZ(sg * out)).multiply(mX.makeRotationX(a)); uArm.setMatrixAt(j, mO); uArm.setColorAt(j, col.setHex(suit));
+      mO.multiplyMatrices(mT, mX.makeTranslation(sg * 0.232, 0.505, 0)).multiply(mX.makeRotationZ(sg * out)).multiply(mX.makeRotationX(a)); uArm.setMatrixAt(j, mO); uArm.setColorAt(j, col.setHex(suit));
       const el = e != null ? e : 0.22 + Math.max(0, -a - 0.4) * 0.35 + Math.max(0, a) * 0.25;          // coude : un peu plié, davantage quand le bras travaille devant
       mS.multiplyMatrices(mO, mX.makeTranslation(0, -0.3, 0)).multiply(mX.makeRotationX(-el)); fArm.setMatrixAt(j, mS); fArm.setColorAt(j, col.setHex(suit));
       mO.multiplyMatrices(mB, mX.makeTranslation(sg * 0.095, 0, 0)).multiply(mX.makeRotationX(l)); thigh.setMatrixAt(j, mO); thigh.setColorAt(j, col.setHex(pants));
@@ -78,13 +130,30 @@ const Fig = (() => {
   function flush() {
     if (!dirty) return; dirty = false;
     let t = N; while (t > 0 && !on[t - 1]) t--; top = t;
-    for (const im of ALL) { im.count = K2.has(im) ? top * 2 : top; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+    for (const im of ALL) { im.count = K2.has(im) ? top * 2 : top; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.geometry.attributes.aAcc.needsUpdate = true; }
   }
+  /* centre de la main s (0 gauche, 1 droite) du personnage i : pour lui mettre un objet dans les mains */
+  function hand(i, s, out) { fArm.getMatrixAt(i * 2 + s, mS); return out.set(0, -0.36, 0.01).applyMatrix4(mS); }
+  function at(i, out) { pelvis.getMatrixAt(i, out); return out; }
   function add(scene) { for (const im of ALL) if (!im.parent) scene.add(im); }
-  return { set, off, flush, add, get top() { return top; }, meshes: ALL };
+  return { N, set, off, flush, add, hand, at, get top() { return top; }, meshes: ALL };
   }
   /* marche ou course : cuisses et bras en opposition (genoux et coudes suivent d'eux-mêmes), léger balancement du bassin */
   function gait(ph, amp) { const s = Math.sin(ph); return { lL: s * amp, lR: -s * amp, aL: -s * amp * 0.85, aR: s * amp * 0.85, bob: Math.abs(Math.cos(ph)) * 0.035 * Math.min(1, amp * 1.6) }; }
-  const main = pool(N);
-  return { RANGES, N, set: main.set, off: main.off, gait, flush: main.flush, add: main.add, get top() { return main.top; }, meshes: main.meshes, pool };
+  /* les personnages de la piste : la réserve de loin, et une petite réserve détaillée pour ceux qui sont tout près de la caméra (dès Haut).
+     Un personnage passe de l'une à l'autre quand il est posé : à 17 m il devient détaillé, à 20 m il redevient simple */
+  const main = pool(N), FN = 18, fine = pool(FN, true, true), slot = new Int8Array(N).fill(-1), used = new Int16Array(FN).fill(-1);
+  for (const im of fine.meshes) im.castShadow = true;
+  const free = (i) => { const k = slot[i]; if (k >= 0) { fine.off(k); used[k] = -1; slot[i] = -1; } };
+  function set(i, o) {
+    if (i < 0 || i >= N) return;
+    const G = typeof Game !== 'undefined' ? Game : null, c = G && G.camera && G.sceneryLevel() >= 2 ? G.camera.position : null;
+    const d = c ? (c.x - o.x) ** 2 + (c.z - o.z) ** 2 + (c.y - (o.y || 0)) ** 2 : 1e9; let k = slot[i];
+    if (d > (k >= 0 ? 400 : 289)) { free(i); k = -1; } else if (k < 0 && (k = used.indexOf(-1)) >= 0) { used[k] = i; slot[i] = k; main.off(i); }
+    if (k >= 0) fine.set(k, o.skin != null ? o : Object.assign(FO, o, { skin: SKIN[i % SKIN.length] })); else main.set(i, o);
+  }
+  const FO = {};
+  const off = (i) => { if (i >= 0 && i < N) { free(i); main.off(i); } };
+  return { RANGES, N, set, off, gait, flush() { main.flush(); fine.flush(); }, add(sc) { main.add(sc); fine.add(sc); }, get top() { return main.top; }, meshes: main.meshes, fine,
+    at: (i, out) => (slot[i] >= 0 ? fine.at(slot[i], out) : main.at(i, out)), pool, wheelGeo, mat, SKIN };
 })();

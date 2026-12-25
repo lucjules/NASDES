@@ -10,7 +10,7 @@ const HUB_TABS = [['home', 'Course'], ['car', 'Voiture'], ['season', 'Saison'], 
 const HUB_SUB = {
   car: [['car', 'Voiture'], ['mgmt', 'Études'], ['tech', 'Technique']],
   season: [['cal', 'Calendrier'], ['table', 'Classement'], ['journal', 'Journal'], ['inbox', 'Messages'], ['legacy', 'Palmarès'], ['trophies', 'Objectifs et trophées']],
-  money: [['contract', 'Contrat'], ['team', 'Offres et écuries'], ['sponsor', 'Sponsor'], ['par', 'Autres catégories'], ['driver', 'Mon pilote']]
+  money: [['contract', 'Contrat'], ['purse', 'Mon argent'], ['team', 'Offres et écuries'], ['sponsor', 'Sponsor'], ['par', 'Autres catégories'], ['driver', 'Mon pilote']]
 };
 const CAREER_RULES = [['full', 'Réalistes', 'Qualifications, voiture de sécurité, manches, stands pilotés, pénalités et pannes.'], ['simple', 'Simplifiées', 'Ni qualifications, ni drapeau jaune, ni manches ; stands pilotés (arrêt dans la boîte automatique) ; ni pénalités, ni pannes.'], ['custom', 'Sur mesure', 'Chaque règle à la carte.']];
 
@@ -44,7 +44,7 @@ Object.assign(Game, {
     $('ncOpts').innerHTML = h;
     const k = CAT[n.cat], races = Math.max(5, CAT_SEASON[n.cat].races + SEASON_LEN[n.seasonLen].d);
     $('ncGo').innerHTML = T('COMMENCER EN {k}', { k: T(k.name).toUpperCase() });
-    $('ncNote').textContent = n.role === 'boss' ? T('Ton écurie prend la dernière place du plateau : une voiture modeste, deux pilotes · {n} manches', { n: races }) : T('Départ modeste : {m}, voiture fournie par une petite écurie · {n} manches', { m: fmtMoney(Math.round(CFG.eco.startMoney * k.eco / 50) * 50), n: races });
+    $('ncNote').textContent = n.role === 'boss' ? T('Ton écurie prend la dernière place du plateau : une voiture modeste, deux pilotes · {n} manches', { n: races }) : T('Départ modeste : {m}, voiture fournie par une petite écurie · {n} manches', { m: fmtMoney(Argent.round(CFG.eco.startMoney * Argent.ecoCat(k.id, false))), n: races });
   },
   newcAct(a) {
     const n = this.nc, [k, v] = a.split(/:(.*)/);
@@ -84,7 +84,7 @@ Object.assign(Game, {
     if (tab === 'home') $('hubBody').innerHTML = this.hubHomeHtml();
     else if (tab === 'next') $('hubBody').innerHTML = this.hubNextHtml();
     else {
-      const subs = tab === 'money' && own ? [['contract', 'Ton écurie'], ['team', 'Les écuries'], ['sponsor', 'Sponsor'], ['par', 'Autres catégories'], ['driver', 'Mon pilote']] : HUB_SUB[tab], cur = subs.some((x) => x[0] === this.hubSubTab[tab]) ? this.hubSubTab[tab] : subs[0][0];
+      const subs = tab === 'money' && own ? [['contract', 'Ton écurie'], ['purse', 'Comptes'], ['team', 'Les écuries'], ['sponsor', 'Sponsor'], ['par', 'Autres catégories'], ['driver', 'Mon pilote']] : HUB_SUB[tab], cur = subs.some((x) => x[0] === this.hubSubTab[tab]) ? this.hubSubTab[tab] : subs[0][0];
       $('hubBody').innerHTML = '<div class="hsubs">' + subs.map(([id, t]) => '<div class="chip' + (id === cur ? ' on' : '') + '" data-hs="' + tab + ':' + id + '" role="button">' + T(t) + (id === 'inbox' && n ? ' <i class="nbadge">' + n + '</i>' : '') + '</div>').join('') + '</div><div id="hubPanel"></div>';
       const h = this.hubPanelHtml(cur);
       if (h != null) $('hubPanel').innerHTML = h;
@@ -99,6 +99,7 @@ Object.assign(Game, {
   hubPanelHtml(cur) {
     const cr = this.career, cols = (a, b) => '<div class="hcols"><div class="hcol">' + a + '</div><div class="hcol">' + b + '</div></div>';
     if (cur === 'car') return this.hubCarHtml();
+    if (cur === 'purse') return this.purseHtml(this.root.meta);
     if (cur === 'tech') return this.c4TechHtml();
     if (cur === 'cal') return this.hubCalHtml();
     if (cur === 'trophies') return cols(this.goalsHtml(), this.vitrineHtml());
@@ -205,15 +206,16 @@ Object.assign(Game, {
       const act = cur ? '<span class="tg">' + T('Au volant') + '</span>' : !ok ? '<span class="ncprog"><i style="width:' + Math.round(100 * a / b) + '%"></i></span><small class="ncp">' + T(m.need.text) + ' · ' + a + ' / ' + b + '</small>'
         : own ? '<div class="chip" data-hx="model:' + m.id + '" role="button">' + T('Prendre cette voiture') + '</div>' : '<div class="chip" data-hx="buy:' + m.id + '" role="button">' + T('Acheter · {m}', { m: fmtMoney(CatCareer.modelPrice(cr, m)) }) + '</div>';
       return '<div class="hmodel' + (cur ? ' on' : '') + (ok ? '' : ' off') + '"><b>' + (ok ? '' : ICON.lock) + T(m.name) + '</b><span>' + T(kl.desc) + '</span>' + act + '</div>';
-    }).join('') + '</div><div class="note">' + T(cr.owner || Patron.on(cr) ? 'Propriétaire : tu achètes et entretiens tes voitures.' : 'Sous contrat : ton écurie te fournit les voitures débloquées ; les améliorations restent à ta charge.') + '</div></div>';
+    }).join('') + '</div><div class="note">' + T(cr.owner || Patron.on(cr) ? 'Propriétaire : tu achètes et entretiens tes voitures.' : 'Sous contrat : ton écurie te fournit les voitures débloquées et paie leurs améliorations.') + '</div></div>';
     if (Career4.canDeleg(cr)) h += '<div class="hcard"><h3>' + T('GESTION') + '</h3><div class="qchips"><div class="chip' + (cr.deleg ? ' on' : '') + '" data-hx="deleg:1" role="button">' + T('L\'écurie s\'en occupe') + '</div><div class="chip' + (cr.deleg ? '' : ' on') + '" data-hx="deleg:0" role="button">' + T('Je décide de tout') + '</div></div><div class="note">' +
-      T(cr.deleg ? 'Ton écurie choisit les études, les pièces, la préparation physique et le sponsor si tu n\'en as pas signé. Ton argent reste à toi : les améliorations ci-dessous sont ton choix.' : 'Tu lances toi-même les études et les pièces, et tu choisis ton sponsor.') + '</div></div>';
+      T(cr.deleg ? 'Ton écurie choisit les études, les pièces, les améliorations (selon ta priorité), la préparation physique et le sponsor si tu n\'en as pas signé. Ton argent reste à toi.' : 'Tu lances toi-même les études, les pièces et les améliorations, avec les points de l\'écurie, et tu choisis ton sponsor.') + '</div></div>';
     const lv = ['engine', 'tires', 'body', 'crew'].map((k) => '<div class="row2"><span>' + T({ engine: 'Moteur', tires: 'Pneus et tenue de route', body: 'Carrosserie', crew: 'Équipe aux stands' }[k]) + '</span><em>' + T('niv. {n}/{m}', { n: cr.up[k], m: E.maxLevel }) + '</em></div>').join('');
-    h += '<div class="hcard"><h3>' + T('AMÉLIORATIONS DE CETTE VOITURE') + '</h3>' + lv + '<div class="qchips" style="margin-top:10px"><div class="chip on" data-hx="garage" role="button">' + T('Améliorer ▸') + '</div><div class="chip" data-hx="setup" role="button">' + T('Réglages ▸') + '</div><div class="chip" data-hx="paint" role="button">' + T('Livrée ▸') + '</div></div></div>';
-    return '<div class="hcols"><div class="hcol">' + h + '</div><div class="hcol"><div class="hcard hcarart">' + carArt(this) + '</div></div></div>';
+    const up = Argent.pilot(cr) ? this.prioCard(cr) : '<div class="hcard"><h3>' + T('AMÉLIORATIONS DE CETTE VOITURE') + '</h3>' + lv + '<div class="qchips" style="margin-top:10px"><div class="chip on" data-hx="garage" role="button">' + T('Améliorer ▸') + '</div><div class="chip" data-hx="setup" role="button">' + T('Réglages ▸') + '</div><div class="chip" data-hx="paint" role="button">' + T('Livrée ▸') + '</div></div></div>';
+    return '<div class="hcols"><div class="hcol">' + h + '</div><div class="hcol"><div class="hcard hcarart">' + carArt(this) + '</div>' + up + '</div></div>';
   },
   hubAct(a, el) {
     const cr = this.career, [k, v] = a.split(/:(.*)/), S = this.profile.setup;
+    if (this.purseAct(k, v)) return;
     if (k === 'wksim') { this.wkSim(+v); return; }
     if (k === 'setup' && Weekend.on(cr) && Weekend.state(cr).parc) { this.toast(T('Parc fermé : réglages bloqués jusqu\'à la course'), 2200); return; }
     if (k === 'setup') { this.showSetup(); return; }
@@ -221,6 +223,7 @@ Object.assign(Game, {
     if (k === 'garage') { this.hideHub(); this.showGarage(); return; }
     if (k === 'paint') { this.openPanel('paint', () => this.renderHub()); return; }
     if (k === 'deleg') { cr.deleg = +v ? 1 : 0; Career4.manage(cr); }
+    if (k === 'prio') cr.prio = clamp(+v | 0, 0, Argent.PRIO.length - 1);          // l'écurie la suivra au prochain achat
     else if (k === 'comp') S.comp = +v; else if (k === 'fuel') S.fuel = +v; else if (k === 'cam') { Save.opt.cam = +v; ChaseCam.mode = +v; }
     else if (k.startsWith('aid-')) cr.aids[k.slice(4)] = +v;
     else if (k === 'model') { if (CatCareer.selectModel(cr, v)) { this.applyUpgrades(this.player); this.toast(T('Voiture : {m}', { m: T(CARMODEL[v].name) }), 1600); } }

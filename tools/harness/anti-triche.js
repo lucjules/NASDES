@@ -18,7 +18,7 @@
       physique (annulées, session marquée : ni record, ni salon, ni sauvegarde en ligne) ; contre-la-montre avec une voiture
       modifiée (remise d'origine, tentative pas comptée) ; défi de la semaine idem (pas de médaille) ; contre-la-montre sur une
       machine lente (processeur ×4) et ralenti « fait main » : le temps de jeu suit le temps réel.
-   Usage : node tools/harness/anti-triche.js [--skip=A,B,C,D] [--sec=90] [--cats=gp:mont,...] [--bcats=gt:road,...] [--ch=vmax,grip,...] [--v=1]
+   Usage : node tools/harness/anti-triche.js [--skip=A,B,C,D] [--sec=90] [--cats=gp:mont,...] [--bcats=gt:road,...] [--lent=gt:road,... (appareils lents)] [--ch=vmax,grip,...] [--v=1]
    (--v : ratios relevés pour chaque triche). Code de sortie 1 au premier échec. */
 const L = require('./lib.js');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
@@ -31,11 +31,23 @@ const SAVE0 = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 0 }, me
 
 /* une course rapide comme en ligne (mêmes réglages que NetRace.begin), le joueur en pilote automatique */
 function setup([cat, track, phys, wx, seed]) {
-  const G = Game;
+  const G = Game, fun = cat === 'fun'; if (fun) cat = 'kart';
   const q = Save.sanQCfg(Object.assign(Save.QUICK_DEF(), { cat, track, laps: 4, skill: 100, weather: wx, sky: 'day', dmg: 1, phys, field: 14, rules: 'simple', start: 0, assist: -1, autogas: -1, hint: -1, cu: 0, wear: 0, mstop: 0, tyre: 0, stype: 1, aggr: 0 }));
-  Save.quick.last = q; G.hideQuick(); G.setMode('quick'); G.trackOverride = null; G.raceDiscId = null; G.champRun = false;
+  Save.quick.last = q; G.hideQuick(); G.setMode('quick'); G.trackOverride = null; G.raceDiscId = null; G.champRun = false; G.qm = fun ? { id: 'fun' } : null;          // fun : mode Kart fun, comme un salon réglé dessus (Game.netFun)
   G.startRace(seed); G.race.state = 'menu'; G.beginRace();
-  G.player.ctrl = (c, d) => { if (!c.ai) AI.make(c, G.rng, c.pj.lat, false); return AI.control(c, d, G); }; G.playerCtrl = G.player.ctrl;
+  G.player.ctrl = (c, d) => { if (!c.ai) AI.make(c, G.rng, c.pj.lat, false); return AI.control(c, d, G); };
+  if (fun) {          // le joueur dérape dans tous les virages, lâche ses turbos et coupe par les raccourcis : le plus rapide des pilotes honnêtes
+    const p = G.player; AI.make(p, G.rng, 0, false); const ai = p.ai; p.ai = null; ai.skill = 1;
+    p.ctrl = (c, d) => {
+      c.ai = ai; AI.control(c, d, G); c.ai = null; const t = Math.abs(c.w * c.vf) > 11 && Math.sign(c.w) === Math.sign(c.steer);
+      Input.state.brake = (c.fdir ? t || c.fch < 0.45 : t && Math.abs(c.steer) > 0.25) ? 1 : 0;
+      for (const q of KartFun.layout().cuts) if (Math.abs(Track.wrapDelta(q.s, c.pj.s)) < q.half + 4) {
+        const R = Track.cornerRadius(c.pj.s, 0), vl = c.vx * c.pj.lx + c.vz * c.pj.lz, e = q.side * (Track.HW + 1.4) - c.pj.lat;
+        c.steer = clamp(((isFinite(R) ? c.vf / R * q.side : 0) + e * 0.35 - vl * 0.35 - c.w) * 0.8 + c.steer * 0.4, -1, 1);
+      }
+    };
+  }
+  G.playerCtrl = G.player.ctrl;
   return Track.id;
 }
 /* la course, jugée : relevés à 20 Hz ; réseau simulé (retard 40–70 ms, pointes, 5 % de pertes, gel du receveur de 1,5 s toutes les 20 s) ;
@@ -78,7 +90,7 @@ function judge([secs, ch, seed]) {
       }
       let d = 0.04 + 0.03 * rand(); if (rand() < 0.03) d += 0.25 * rand();
       let rt = rts + d; if (frz && !(ch && (ch.car === -2 || ch.k === 'tpl'))) rt = (Math.floor(el / 20) * 20 + green) + 1.5 + d;
-      const f = (c.out ? 1 : 0) | (c.gone ? 2 : 0) | (c.finished ? 4 : 0) | (c.pit ? 8 : 0) | (c.hold ? 16 : 0);
+      const f = (c.out ? 1 : 0) | (c.gone ? 2 : 0) | (c.finished ? 4 : 0) | (c.pit ? 8 : 0) | (c.hold ? 16 : 0) | (c.fbT > 0 ? 128 : 0);
       Arbitre.feed(ts, { g: c.idx, x: c.x, z: c.z, th: c.th, vx: c.vx, vz: c.vz, w: c.w, f }, rt);
     }
   }
@@ -93,7 +105,7 @@ async function bancs(br) {
   const X = await L.open(br, 'fixedres=1', { storage: SAVE0, viewport: { width: 320, height: 180 } });
   if (!skip.includes('A')) {
     console.log('— A. courses honnêtes : personne ne doit être disqualifié');
-    const list = arg('cats', 'kart:kart1,kart:kart5,late:short,stock:roval,stock:eight,stock:giant,mod:dirt,truck:tri,retro:super,sprint:dirt3,gt:road,gt:col,endu:sarthe,indy:super,indy:road,gp:mont,gp:roads,hyper:ring,legends:bowl,midget:dirtlong,smod:inter,rx:rx2,drift:glace,fe:urbain,derby:derbyarena,mower:lawn,monster:stadium,freg:pont').split(',');
+    const list = arg('cats', 'kart:kart1,kart:kart5,fun:kart1,fun:kart3,fun:kart5,late:short,stock:roval,stock:eight,stock:giant,mod:dirt,truck:tri,retro:super,sprint:dirt3,gt:road,gt:col,endu:sarthe,indy:super,indy:road,gp:mont,gp:roads,hyper:ring,legends:bowl,midget:dirtlong,smod:inter,rx:rx2,drift:glace,fe:urbain,derby:derbyarena,mower:lawn,monster:stadium,freg:pont').split(',');
     let n = 0;
     for (const [i, ct] of list.entries()) {
       for (const [phys, wx] of [[0, 0], [2, i % 3 === 0 ? 2 : 0]]) {
@@ -105,7 +117,7 @@ async function bancs(br) {
         ok(!r.dsq.length, ct + ' · ' + ['Arcade', 'Simulation', 'Réaliste'][phys] + (wx ? ' · pluie' : '') + ' : ' + (r.dsq.length ? 'DISQUALIFIÉ À TORT ' + JSON.stringify(r.dsq) : 'personne') + ' [max ' + fx(r.mx) + ']' + (st.length ? ' (fautes isolées : ' + st.map((x) => x.g + ':' + x.k + '@' + x.t).join(' ') + ')' : ''));
       }
     }
-    for (const ct of ['gt:road', 'gp:mont', 'kart:kart5', 'stock:inter']) for (const [k, name] of [['fige', 'appareil figé 4 s qui rattrape son retard'], ['lent', 'appareil lent qui rattrape son retard'], ['paquets', 'appareil très lent, positions par paquets']]) {
+    for (const ct of arg('lent', 'gt:road,gp:mont,kart:kart5,fun:kart3,stock:inter').split(',').filter(Boolean)) for (const [k, name] of [['fige', 'appareil figé 4 s qui rattrape son retard'], ['lent', 'appareil lent qui rattrape son retard'], ['paquets', 'appareil très lent, positions par paquets']]) {
       const [cat, track] = ct.split(':'); await X.page.evaluate(setup, [cat, track, 0, 0, 950]);
       const r = await X.page.evaluate(judge, [75, { k, car: -2, at: 0 }, 55]);
       ok(!r.dsq.length, ct + ' · ' + name + ' : ' + (r.dsq.length ? 'DISQUALIFIÉ À TORT ' + JSON.stringify(r.dsq) : 'personne') + ' [max ' + fx(r.mx) + ']');
@@ -115,8 +127,8 @@ async function bancs(br) {
   if (!skip.includes('B')) {
     console.log('— B. tricheries : la voiture qui triche (celle en tête au moment de tricher) est disqualifiée, et elle seule');
     const CH = [['vmax', 'pointe +30 %'], ['accel', 'accélération ×2,5'], ['grip', 'adhérence ×2'], ['tp', 'téléportation de 150 m'], ['tpl', 'téléportation cachée dans le rattrapage d\'un appareil figé'], ['clock', 'jeu accéléré ×1,3'], ['double', 'simulation doublée']];
-    for (const ct of arg('bcats', 'gp:mont,stock:inter,kart:kart5,gt:road').split(',')) {
-      for (const [k, name] of CH.filter((x) => (!arg('ch', '') || arg('ch', '').split(',').includes(x[0])) && !((x[0] === 'grip' || x[0] === 'accel') && /^(stock|kart):/.test(ct)))) {          // ovale à fond, karting toujours près de sa pointe : ces deux-là ne font rien gagner, rien à voir
+    for (const ct of arg('bcats', 'gp:mont,stock:inter,kart:kart5,fun:kart3,gt:road').split(',')) {
+      for (const [k, name] of CH.filter((x) => (!arg('ch', '') || arg('ch', '').split(',').includes(x[0])) && !((x[0] === 'grip' || x[0] === 'accel') && /^(stock|kart|fun):/.test(ct)))) {          // ovale à fond, karting toujours près de sa pointe : ces deux-là ne font rien gagner, rien à voir
         const [cat, track] = ct.split(':');
         await X.page.evaluate(setup, [cat, track, 0, 0, 4242]);
         const r = await X.page.evaluate(judge, [k === 'accel' ? 130 : 70, { k, car: -1, at: k === 'tpl' ? 16 : 10 }, 99]), cc = r.car;          // accélération : vue sur les lignes droites seulement (2 min de triche, audit 8 lot E)

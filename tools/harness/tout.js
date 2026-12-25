@@ -129,6 +129,7 @@ const G = {
     { n: 'en-ligne', c: H + 'en-ligne.js', t: 1200, seul: 1 },
     { n: 'synchro', c: H + 'synchro.js', t: 900, seul: 1 },
     { n: 'mise-a-jour', c: H + 'mise-a-jour.js', t: 300 },
+    { n: 'kart-en-ligne', c: H + 'modes.js --only=net --out=%c', t: 900, seul: 1 },
     { n: 'defi', c: H + 'defi.js --out=%c', t: 600 },
     { n: 'modes', c: H + 'modes.js --out=%c', t: 700 },
     { n: 'sauvegarde', c: H + 'sauvegarde.js', t: 600, seul: 1 },
@@ -142,7 +143,7 @@ const G = {
 const RAPIDE = {
   2: ('fiches determinism project-check save-migration nav reglages races secteurs-drs depart penal attaque direction caracteres reprise flashback ' +
     'courses-longues mfd radio confort voix categories qualifs ui-en ui-fr pilote recit calendrier journal developpement achats intersaison patron histoire ' +
-    'equilibre weekend weekend-simule en-ligne synchro defi modes sauvegarde anti-triche anti-triche-ia').split(' '),
+    'equilibre weekend weekend-simule en-ligne kart-en-ligne synchro defi modes sauvegarde anti-triche anti-triche-ia').split(' '),
   1: ('coach temps-forts tele podium son musique standings volant inclinaison patron-ui ecuries chevauchements chevauchements-tout').split(' ')
 };
 const tronc = (n) => n.replace(/-\d+$/, ''), mode = (n) => process.env.OVALIA_RAPIDE || (RAPIDE[2].includes(tronc(n)) ? '2' : RAPIDE[1].includes(tronc(n)) ? '1' : '0');
@@ -153,7 +154,7 @@ const DUREE = {
   'temps-forts': 375, podium: 456, direction: 388, 'contexte-1': 420, 'contexte-2': 420, 'contexte-3': 420,
   silhouettes: 355, 'en-ligne': 305, determinism: 199, chevauchements: 93, synchro: 168, standings: 61, histoire: 64, ecuries: 146, flashback: 34, garage: 175, modeles: 90,
   public: 420, fiches: 92, coach: 269, confort: 122, inclinaison: 23, voix: 34, categories: 61, 'secteurs-drs': 71, 'weekend-simule': 143, 'project-check': 66, reprise: 78, attaque: 189, caracteres: 36, achats: 56, nav: 49, sauvegarde: 80, 'menu-carriere': 54, trophees: 118, 'patron-ui': 45,
-  ecurie: 57, defi: 44, modes: 68, son: 66, musique: 36, reflets: 2220, 'courses-longues': 1440, 'chevauchements-tout': 1190, 'ui-fr-1': 630, 'ui-fr-2': 630, 'ui-fr-3': 630,
+  ecurie: 57, defi: 44, 'kart-en-ligne': 90, modes: 68, son: 66, musique: 36, reflets: 2220, 'courses-longues': 1440, 'chevauchements-tout': 1190, 'ui-fr-1': 630, 'ui-fr-2': 630, 'ui-fr-3': 630,
   'anti-triche-ia': 600, memoire: 550, 'contexte-max': 355, niveaux: 430, depart: 14, 'save-migration': 20, reglages: 14, developpement: 6, statique: 1,
   'races-1': 103, 'races-2': 103, 'races-3': 123, 'races-4': 107, 'penal-1': 280, 'penal-2': 280, 'penal-3': 60, 'qualifs-1': 67, 'qualifs-2': 125, 'pilote-1': 174, 'pilote-2': 170, 'pilote-3': 434,
   'recit-1': 91, 'recit-2': 100, 'intersaison-1': 113, 'intersaison-2': 91, 'weekend-1': 300, 'weekend-2': 300, 'weekend-3': 300, 'weekend-4': 300, 'anti-triche-1': 300, 'anti-triche-2': 300, rapide: 55, calendrier: 13, 'mise-a-jour': 60, journal: 20
@@ -184,7 +185,8 @@ const TABLE = [
   [/catcareer|career|weekend|save/, ['calendrier']],
   [/journal|temps-forts|career|save/, ['journal']],
   [/defi|quick|modes3|15g-ui|comptes/, ['defi']],
-  [/modes|quick|15c-rules|flashback|15-game/, ['modes']],
+  [/modes|kartfun|quick|15c-rules|flashback|15-game/, ['modes']],
+  [/kartfun|reseau|salon|arbitre/, ['kart-en-ligne']],
   [/trophees/, ['trophees']],
   [/modeles|bodies|05-car|content|cats2|garage|quick|save|salon/, ['modeles']],
   [/ecurie|patron/, ['patron', 'patron-ui', 'ecuries', 'ecurie']],

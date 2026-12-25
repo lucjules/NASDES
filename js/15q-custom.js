@@ -11,17 +11,17 @@ const CUSTOM = {
   TYRE: ['Pneus noirs', 'Lettres blanches', 'Lettres jaunes', 'Flanc blanc'],
   NEON: [0x22e5ff, 0xff2bd6, 0x39ff6a, 0xff8a1a, 0x9b5cff, 0xff2a2a, 0x2a6bff, 0xffffff],
   LAMP: [{ name: 'Blanc', c: null }, { name: 'Halogène jaune', c: 0xffd27a }, { name: 'Xénon bleuté', c: 0xc9dcff }, { name: 'LED', c: 0xf0f6ff }, { name: 'Ambre rétro', c: 0xffad42 }, { name: 'Couleur libre', c: -1 }],
-  HPAT: ['Uni', 'Bande', 'Bicolore', 'Visière cerclée', 'Couronne', 'Damier', 'Zigzag'],
+  HPAT: ['Uni', 'Bande', 'Bicolore', 'Visière cerclée', 'Couronne', 'Damier', 'Zigzag', 'Flammes', 'Éclair', 'Étoiles', 'Chrome'],
   GST: ['Gants unis', 'Gants bicolores', 'Gants dorés'],
-  /* R11 : la collection. Ce qui se gagne en carrière (victoires, titres, défis, licences) ; rien ne s'achète */
-  NEED: { rimSt: [null, null, null, null, null, 'lic_a'], hpat: [null, null, null, null, 'champion', 'wins20', 'medals6'], gst: [null, 'podium10', 'div3'] },
+  /* R11 : la collection. Ce qui se gagne en carrière (victoires, titres, défis, licences) ; kit_… : les casques de créateur, achetés avec l'argent du pilote (13n-argent.js) */
+  NEED: { rimSt: [null, null, null, null, null, 'lic_a'], hpat: [null, null, null, null, 'champion', 'wins20', 'medals6', 'kit_flam', 'kit_eclair', 'kit_etoile', 'kit_chrome'], gst: [null, 'podium10', 'div3'] },
   NPOS: ['Portières et toit', 'Portières', 'Toit'],
   NOUT: ['Contour fin', 'Contour épais', 'Sans contour'],
   SND: ['Standard', 'Grave', 'Rageur'],
   STK: ['Étoile', 'Rond', 'Éclair', 'Flamme', 'Cœur', 'Damier', 'Couronne', 'Ailes'],
   ZONES: ['Capot', 'Portières', 'Toit', 'Arrière'],
   SIZES: [0.2, 0.28, 0.38, 0.5, 0.64],
-  FIELDS: { rimSt: [0, 5], tyre: [0, 3], neon: [-1, 7], lamp: [0, 5], hpat: [0, 6], npos: [0, 2], nout: [0, 2], nsh: [0, 1], snd: [0, 2], gst: [0, 2] },
+  FIELDS: { rimSt: [0, 5], tyre: [0, 3], neon: [-1, 7], lamp: [0, 5], hpat: [0, 10], npos: [0, 2], nout: [0, 2], nsh: [0, 1], snd: [0, 2], gst: [0, 2] },
   KEYS: ['c', 'a', 'pat', 'bc', 'ac', 'font', 'ncol', 'rim', 'wing', 'logo', 'z3', 'rimSt', 'tyre', 'neon', 'lamp', 'lampC', 'hc1', 'hc2', 'hpat', 'suit', 'glv', 'gst', 'npos', 'nout', 'nsh', 'snd', 'stk'],
   SLOTS: 5, MAXSTK: 6
 };
@@ -109,23 +109,12 @@ function readLiveryCode(txt, meta) {
     if (ty === 3) { for (let k = 0; k < 30; k++) mark(k * TAU / 30, TAU * rr / 30 * 1.08, 0.05 * sc); return; }
     for (const a0 of [0, Math.PI]) for (let k = -3; k <= 3; k++) mark(a0 + k * 0.15, 0.024 * sc, 0.045 * sc * (k % 2 ? 0.8 : 1));      // deux mots en arc sur chaque flanc
   };
-  /* casque (deux couleurs, 4 décors) et épaules dans la couleur de la combinaison */
+  /* casque (deux couleurs, 11 décors) et épaules dans la couleur de la combinaison */
   const hm = helmet;
   helmet = function (B, x, y, z, s, col) {
     const L = CUR_LV; if (!L || CarLOD.lv < 3 || CarLOD.park) return hm(B, x, y, z, s, col);
-    const c1 = L.hc1 >= 0 ? rgb(L.hc1) : col, c2 = L.hc2 >= 0 ? rgb(L.hc2) : [0.95, 0.96, 0.97], vis = [0.06, 0.07, 0.09], hp = L.hpat | 0;
     const M = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y, z));
-    B.addGeo(new THREE.SphereGeometry(0.16, 12, 10), M, (cx, cy, cz, nx, ny, nz) => {
-      if (nz > 0.45 && Math.abs(ny) < 0.45) return vis;
-      const lx = (cx - x) / s, ly = (cy - y) / s;
-      if (hp === 1) return Math.abs(lx) < 0.035 ? c2 : c1;
-      if (hp === 2) return ly > 0.01 ? c1 : c2;
-      if (hp === 3) return nz > 0.15 && Math.abs(ny) < 0.62 ? c2 : c1;
-      if (hp === 4) return ly > 0.085 ? (Math.abs(Math.sin(Math.atan2(lx, (cz - z) / s) * 5)) > 0.55 && ly > 0.11 ? [0.98, 0.78, 0.16] : [0.9, 0.68, 0.12]) : c1;          // couronne dorée
-      if (hp === 5) return (Math.floor(lx * 22 + 10) + Math.floor(ly * 22 + 10)) & 1 ? c2 : c1;          // damier
-      if (hp === 6) return Math.abs(ly - 0.035 * (2 * Math.abs(((lx * 9 + 10) % 2) - 1) - 1)) < 0.022 ? c2 : c1;          // zigzag
-      return c1;
-    }, 0);
+    B.addGeo(new THREE.SphereGeometry(0.16, ...helmSeg(12, 10)), M, helmTone(x, y, z, s, col), 0);
     if (B.arms) return;          // la carrosserie a déjà dessiné le buste, les bras et les gants (stock-car, 05t-stockcar.js)
     const suit = rgb(L.suit >= 0 ? L.suit : L._body != null ? L._body : 0x333a44);
     const S = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y - 0.24 * s, z - 0.02 * s));
@@ -212,7 +201,7 @@ const STICKERS = (() => {
         let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
         for (let i = g0; i < g0 + 25; i++) { const x = dp.getX(i), y = dp.getY(i), z = dp.getZ(i); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
         const ex = x1 - x0, ey = y1 - y0, ez = z1 - z0; if (ez < 0.05) continue;
-        if (ex < 0.5 * Math.min(ey, ez)) NR.push({ f: Math.sign(x0 + x1), a0: y0, a1: y1, z0, z1 }); else if (ey < 0.5 * Math.min(ex, ez)) NR.push({ f: 0, a0: x0, a1: x1, z0, z1 });
+        if (ex < 0.5 * Math.min(ey, ez)) NR.push({ f: Math.sign(x0 + x1), a0: y0, a1: y1, z0, z1 }); else NR.push({ f: 0, a0: x0, a1: x1, z0, z1 });          // à plat ou en pente (plaque frontale du kart) : vu du dessus
       } }
     const clear = (f, a, z, hh) => !NR.some((r) => r.f === f && z + hh > r.z0 - 0.02 && z - hh < r.z1 + 0.02 && a + hh > r.a0 - 0.02 && a - hh < r.a1 + 0.02);
     const dodge = (f, a, z, h, ang, lo, hi) => {          // centre z et demi-taille de l'autocollant ; f : 1 ou -1 (portières, les deux en miroir), 0 (dessus)
@@ -361,7 +350,7 @@ function tintLamps(car, hex) {
   G.playerLivery = function (kind) {
     const lv = pl.call(this, kind), P = this.root.meta.paint, n = (x, d) => (x == null ? d : x);
     return Object.assign(lv, { cust: 1, z3: n(P.z3, -1), rimSt: P.rimSt | 0, tyre: P.tyre | 0, neon: n(P.neon, -1), lamp: P.lamp | 0, lampC: n(P.lampC, 0xffffff), hc1: n(P.hc1, -1), hc2: n(P.hc2, -1), hpat: P.hpat | 0, suit: n(P.suit, -1),
-      glv: n(P.glv, -1), gst: P.gst | 0, npos: P.npos | 0, nout: P.nout | 0, nsh: P.nsh | 0, snd: P.snd | 0, stk: (P.stk || []).map((s) => Object.assign({}, s)) });
+      glv: n(P.glv, -1), gst: P.gst | 0, npos: P.npos | 0, nout: P.nout | 0, nsh: P.nsh | 0, snd: P.snd | 0, stk: (P.stk || []).map((s) => Object.assign({}, s)) }, kind === 'kart' && KartFun.mine() ? { fk: KartFun.mine() } : null);          // Kart fun : ton kart et ta tenue (15zzzi-kartfun.js)
   };
   /* livrée enregistrée pour la catégorie : appliquée au départ de chaque course de cette catégorie (R4 : appelée au début de Game.startRace) */
   G.catLivery = function () {

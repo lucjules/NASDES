@@ -249,6 +249,7 @@ function stepCar(car, h) {
   // surface sous la voiture, caractéristiques effectives
   let surf = Track.surfaceAt(pj.lat);
   if (surf === 2 && Track.inPit(pj.s, pj.lat)) surf = 0;     // dalle des stands
+  else if (surf && car.fun && KartFun.lane(pj.s, pj.lat)) surf = 0;          // raccourci du mode Kart fun
   else if (surf === 2 && Track.gravelAt && Track.gravelAt(pj.s, pj.lat)) surf = 3;          // bac à gravier : on s'y enfonce et on ralentit fort
   else if (surf === 2 && Track.def.rails && Barriers.runoff(pj.s, pj.lat) === 1) surf = 1;          // dégagement en asphalte (rambardes variables) : adhérence du bas-côté
   car.surface = surf;

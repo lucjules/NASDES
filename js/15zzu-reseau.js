@@ -9,7 +9,7 @@
    ===================================================================================================================== */
 const NET_LOCAL = /[?&]net=local\b/.test(location.search);
 const NET_ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }];
-const NET_VER = 4;          // 3 : départ à l'heure commune, salons publics annoncés en direct ; 4 : même durée de feux pour tous, chrono calé sur l'heure du départ
+const NET_VER = 5;          // 5 : Kart fun ; 3 : départ à l'heure commune, salons publics annoncés en direct ; 4 : même durée de feux pour tous, chrono calé sur l'heure du départ
 
 class NetEmitter {
   constructor() { this._h = new Map(); }
@@ -188,7 +188,7 @@ class NetPeer extends NetEmitter {
    voiture : n° global, x, z (f32), cap (u16), vx, vz (×100, i16), lacet (×1000, i16), volant (×127, i8), gaz, frein (u8), drapeaux (u8) */
 const NetCodec = {
   SZ: 23,
-  F_OUT: 1, F_GONE: 2, F_FIN: 4, F_PIT: 8, F_HOLD: 16,
+  F_OUT: 1, F_GONE: 2, F_FIN: 4, F_PIT: 8, F_HOLD: 16, F_LEFT: 32, F_RIGHT: 64, F_TURBO: 128,          // les trois derniers : dérapage et turbo du Kart fun
   encode(type, list, t) {
     const n = Math.min(list.length, 64), buf = new ArrayBuffer(10 + n * this.SZ), v = new DataView(buf);
     v.setUint8(0, type); v.setUint8(1, n); v.setFloat64(2, t, true);
@@ -198,7 +198,7 @@ const NetCodec = {
       v.setUint8(o, g); v.setFloat32(o + 1, c.x, true); v.setFloat32(o + 5, c.z, true); v.setUint16(o + 9, Math.round(th / TAU * 65535), true);
       v.setInt16(o + 11, clamp(Math.round(c.vx * 100), -32767, 32767), true); v.setInt16(o + 13, clamp(Math.round(c.vz * 100), -32767, 32767), true); v.setInt16(o + 15, clamp(Math.round((c.w || 0) * 1000), -32767, 32767), true);
       v.setInt8(o + 17, clamp(Math.round((c.steer || 0) * 127), -127, 127)); v.setUint8(o + 18, clamp(Math.round((c.thr || 0) * 255), 0, 255)); v.setUint8(o + 19, clamp(Math.round((c.brk || 0) * 255), 0, 255));
-      v.setUint8(o + 20, (c.out ? 1 : 0) | (c.gone ? 2 : 0) | (c.finished ? 4 : 0) | (c.pit ? 8 : 0) | (c.hold ? 16 : 0));
+      v.setUint8(o + 20, (c.out ? 1 : 0) | (c.gone ? 2 : 0) | (c.finished ? 4 : 0) | (c.pit ? 8 : 0) | (c.hold ? 16 : 0) | (c.fvs > 0 ? 32 : c.fvs < 0 ? 64 : 0) | (c.fbT > 0 ? 128 : 0));
       v.setUint16(o + 21, clamp(c.lapNo | 0, 0, 65535), true);
       o += this.SZ;
     }

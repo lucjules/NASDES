@@ -1,11 +1,7 @@
 'use strict';
 /* =====================================================================
    15zo. KARTING COMPLET (plan 2027, lot 5)
-   1. Le kart refait (« atelier de carrosserie », première pièce) : châssis en tubes apparent, carénages arrondis (nez, pontons,
-      pare-chocs arrière), plaque numéro avant, siège coque, petit volant, essieu arrière avec disque de frein et couronne,
-      moteur à droite du pilote, radiateur à gauche, pot de détente et silencieux, pilote articulé (casque à visière, gants).
-      4 niveaux de détail ; mêmes roues (elles tournent et braquent, 15zb-vehicules.js) ; mêmes dimensions que la fiche
-      (1,82 × 1,40 m, empattement 1,05 m).
+   1. Le modèle du kart et de son pilote : js/05t-kart.js.
    2. Conduite : pas de différentiel (essieu rigide : le kart « pousse » tant que la roue arrière intérieure touche le sol,
       puis tourne mieux quand elle se lève), freins sur l'arrière seulement (un gros freinage en courbe fait partir l'arrière),
       poids du pilote (lest jusqu'au poids minimum de 175 kg, au-delà le kart est plus lourd). La roue intérieure se lève à l'image.
@@ -13,101 +9,14 @@
    4. Kartodromes : tente de départ, tableau des temps, fanions, paddock (camionnettes, auvents, karts sur chariot), rambarde
       avec les parents ; et le décor propre à chacun (vignes, cabines de plage, grue, portique et podium, chalet).
    ===================================================================== */
-const Kart2 = (() => {
-  const Y = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), ONE = new THREE.Vector3(1, 1, 1), M = new THREE.Matrix4(), S = new THREE.Matrix4();
-  /* le kart (mêmes conventions que les autres silhouettes : +z vers l'avant, +x à gauche, sol à y = 0) */
-  function body(bodyHex, accentHex, lv) {
-    lv = lv || {};
-    const L = Math.min(3, CarLOD.lv), seg = [4, 4, 6, 8][L], ls = [4, 6, 8, 10][L], cs = [1, 1, 2, 2][L], B = new GeoBuilder();
-    const bodyC = rgb(bodyHex), acc = rgb(accentHex), dark = [0.07, 0.08, 0.1], tire = [0.05, 0.05, 0.06], flank = [0.1, 0.1, 0.12];
-    const steel = lv.chassis != null ? rgb(lv.chassis) : [0.66, 0.68, 0.72], alu = [0.74, 0.76, 0.8], seatC = [0.09, 0.1, 0.13], glove = [0.12, 0.12, 0.14];
-    const hub = lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : [0.8, 0.82, 0.86], suit = suitCol(bodyC), suitD = mix3(bodyC, [1, 1, 1], 0.12), suitC = CUR_LV ? suit : suitD, hcol = helmCol(mix3(acc, [1, 1, 1], 0.3));
-    const side = (a, b) => bodyColorFn(lv.pat || 'stripe', bodyC, acc, dark, a, b);
-    const at = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], len = Math.hypot(dx, dy, dz) || 1e-3; Q.setFromUnitVectors(Y, V.set(dx / len, dy / len, dz / len)); M.compose(P.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), Q, ONE); return len; };
-    const tube = (a, b, r, col, n) => { const len = at(a, b); B.addGeo(new THREE.CylinderGeometry(r, r, len, n || seg, 1, true), M, () => col, 0); };
-    const cone = (a, b, ra, rb, col) => { const len = at(a, b); B.addGeo(new THREE.CylinderGeometry(rb, ra, len, seg, 1, false), M, () => col, 0); };
-    const limb = (a, b, r, col) => { const len = at(a, b); B.addGeo(new THREE.CapsuleGeometry(r, Math.max(0.01, len - r), cs, ls), M, typeof col === 'function' ? col : () => col, 0); };
-    const box = (w, h, l, x, y, z, col, mask, part) => B.addGeo(mask ? rbox(w, h, l, 0.04) : new THREE.BoxGeometry(w, h, l), M.makeTranslation(x, y, z), typeof col === 'function' ? col : () => col, mask ? 1 : 0, part);
-    const KSEG = [[1, 1, 2], [2, 2, 3], [3, 2, 5], [4, 3, 7]][L];
-    const rbox = (w, h, l, r) => { const g = new THREE.BoxGeometry(w, h, l, KSEG[0], KSEG[1], KSEG[2]); g.setAttribute('orig', g.attributes.position.clone()); return L > 0 && r > 0 ? roundGeo(g, w / 2, h / 2, l / 2, r) : g; };
-    const shell = (w, h, l, x, y, z, r, col, fn, part) => { const g = rbox(w, h, l, r); if (fn) deform(g, fn); B.addGeo(g, M.makeTranslation(x, y, z), typeof col === 'function' ? col : () => col, 1, part); };
-    const kw = (x, z, r, w) => {          // roue de kart : jante aussi large que le pneu, moyeu ; notée pour les roues qui tournent et braquent
-      S.makeScale(w / 0.34, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x, r, z)); B.addGeo(wheelG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0);
-      S.makeScale((w + 0.008) / 0.36, r * 0.62 / 0.2, r * 0.62 / 0.2).premultiply(M.makeTranslation(x, r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && L < 3 ? hub : dark), 0);          // la jante dépasse de 4 mm (avant : face à face avec le flanc, les deux couleurs se battaient)
-      if (L >= 2) { const sx = Math.sign(x); B.addGeo(new THREE.CylinderGeometry(r * 0.28, r * 0.28, 0.05, seg).rotateZ(Math.PI / 2), M.makeTranslation(x + sx * (w / 2 - 0.01), r, z), () => alu, 0); }
-      WHEEL_LOG.push({ x: x + Math.sign(x) * w * 0.5, y: r, z, r: r * 0.5, w, tr: r, xi: x - Math.sign(x) * w * 0.5 }); CarFinish.tyreBand(B, x + Math.sign(x) * w * 0.5, r, z);
-    };
-    // --- châssis en tubes (32 mm), plancher, essieux
-    for (const sx of [-1, 1]) {
-      tube([sx * 0.2, 0.075, 0.74], [sx * 0.3, 0.075, 0.18], 0.016, steel); tube([sx * 0.3, 0.075, 0.18], [sx * 0.3, 0.075, -0.62], 0.016, steel);
-      tube([sx * 0.2, 0.075, 0.74], [sx * 0.46, 0.13, 0.52], 0.014, steel);                        // bras vers la fusée avant
-      if (L >= 1) tube([sx * 0.3, 0.075, -0.18], [sx * 0.52, 0.1, -0.05], 0.012, steel);           // support de ponton
-      if (L >= 1) tube([sx * 0.46, 0.06, 0.52], [sx * 0.46, 0.2, 0.52], 0.012, steel, 4);           // pivot de fusée
-    }
-    tube([-0.2, 0.075, 0.74], [0.2, 0.075, 0.74], 0.016, steel); tube([-0.3, 0.075, 0.18], [0.3, 0.075, 0.18], 0.014, steel); tube([-0.3, 0.075, -0.62], [0.3, 0.075, -0.62], 0.014, steel);
-    box(0.5, 0.012, 0.6, 0.04, 0.06, 0.38, dark, 0);                                                      // plancher (sous les jambes)
-    tube([-0.64, 0.145, -0.53], [0.64, 0.145, -0.53], 0.025, alu);                                     // essieu arrière (50 mm)
-    // --- carénages : nez, pontons, pare-chocs arrière (plastique, peints : se déforment aux chocs)
-    shell(0.96, 0.17, 0.24, 0, 0.15, 0.78, 0.05, () => bodyC, (p) => { const t = clamp((p.z + 0.12) / 0.24, 0, 1); if (p.y > 0) p.y -= 0.07 * t; p.x *= 1 - 0.08 * t; }, 2);
-    box(1.0, 0.05, 0.05, 0, 0.09, 0.9, acc, 0, 2);                                                       // lèvre du nez
-    { const g = new THREE.BoxGeometry(0.36, 0.24, 0.02); deform(g, (p) => { p.z -= (p.y + 0.12) * 0.3; }); B.addGeo(g, M.makeTranslation(0.04, 0.4, 0.5), (cx, cy, cz, nx, ny, nz) => (nz > 0.5 ? [0.94, 0.95, 0.96] : bodyC), 1); }   // plaque numéro avant (inclinée)
-    if (L >= 1) for (const sx of [-1, 1]) tube([0.04 + sx * 0.14, 0.12, 0.62], [0.04 + sx * 0.14, 0.31, 0.53], 0.009, steel, 4);
-    for (const sx of [-1, 1]) {
-      shell(0.2, 0.15, 0.64, sx * 0.47, 0.155, -0.005, 0.05, side(0.1, 0.18), (p) => { const t = Math.abs(p.z) / 0.32; if (p.y > 0) p.y -= 0.05 * t * t; if (p.z > 0.1) p.x *= 1 - 0.25 * (p.z - 0.1) / 0.22; });
-      kw(sx * 0.52, 0.52, 0.14, 0.13); kw(sx * 0.6, -0.53, 0.145, 0.2);
-    }
-    shell(1.3, 0.16, 0.15, 0, 0.17, -0.83, 0.05, (cx, cy, cz, nx, ny) => (ny > 0.6 ? acc : bodyC), (p) => { if (p.y > 0) p.z += 0.03; }, 1);   // pare-chocs arrière en plastique
-    // --- siège coque (incliné), réservoir, pédales
-    shell(0.4, 0.46, 0.3, 0.07, 0.3, -0.3, 0.06, seatC, (p) => { const t = (p.y + 0.23) / 0.46; p.z -= t * 0.16; if (p.z > 0.05 && p.y > -0.05) p.y -= 0.18 * (p.z - 0.05) / 0.1; });
-    if (L >= 1) box(0.2, 0.1, 0.2, 0.04, 0.12, 0.33, [0.88, 0.9, 0.92], 0);                              // réservoir entre les jambes
-    if (L >= 2) for (const sx of [-1, 1]) box(0.05, 0.1, 0.02, 0.04 + sx * 0.1, 0.13, 0.66, alu, 0);   // pédales
-    // --- direction : colonne et petit volant (Ø 30 cm), incliné vers le pilote
-    tube([0.04, 0.12, 0.62], [0.05, 0.5, 0.2], 0.012, steel, 4);
-    { const g = new THREE.TorusGeometry(0.15, 0.014, [3, 4, 5, 6][L], [8, 10, 14, 18][L]); g.rotateX(-0.9); B.addGeo(g, M.makeTranslation(0.05, 0.52, 0.17), () => dark, 0);
-      if (L >= 1) box(0.26, 0.04, 0.025, 0.05, 0.52, 0.17, dark, 0); }
-    // --- moteur à droite du pilote : carter, cylindre à ailettes, culasse ; boîte à air ; radiateur à gauche
-    box(0.2, 0.2, 0.26, -0.37, 0.22, -0.33, alu, 0);
-    { const c = new THREE.CylinderGeometry(0.075, 0.075, 0.16, seg); B.addGeo(c, M.makeTranslation(-0.37, 0.4, -0.33), () => [0.22, 0.23, 0.26], 0);
-      if (L >= 3) for (let k = 0; k < 4; k++) B.addGeo(new THREE.CylinderGeometry(0.1, 0.1, 0.012, seg), M.makeTranslation(-0.37, 0.34 + k * 0.035, -0.33), () => [0.3, 0.31, 0.34], 0);
-      B.addGeo(new THREE.CylinderGeometry(0.06, 0.08, 0.05, seg), M.makeTranslation(-0.37, 0.5, -0.33), () => alu, 0); }
-    box(0.18, 0.16, 0.22, -0.37, 0.3, -0.04, dark, 0);                                                    // boîte à air
-    if (L >= 1) box(0.04, 0.14, 0.32, -0.49, 0.18, -0.47, dark, 0);                                       // carter de chaîne
-    box(0.06, 0.3, 0.26, 0.4, 0.36, -0.12, (cx, cy, cz, nx) => (Math.abs(nx) > 0.6 ? [0.16, 0.17, 0.19] : alu), 0);   // radiateur (eau)
-    if (L >= 1) { tube([0.4, 0.2, -0.04], [0.32, 0.08, 0.02], 0.01, steel, 4); tube([0.4, 0.2, -0.2], [0.32, 0.08, -0.26], 0.01, steel, 4); }
-    // --- pot de détente (devant, se renfle puis s'affine) et silencieux derrière le siège
-    cone([-0.37, 0.42, -0.42], [-0.3, 0.36, -0.62], 0.035, 0.085, steel); cone([-0.3, 0.36, -0.62], [-0.2, 0.38, -0.76], 0.085, 0.04, steel);
-    tube([-0.2, 0.42, -0.78], [0.16, 0.42, -0.78], 0.07, steel); if (L >= 1) tube([0.16, 0.42, -0.78], [0.24, 0.42, -0.78], 0.03, dark, 6);
-    // --- frein arrière (disque et étrier) et couronne
-    B.addGeo(new THREE.CylinderGeometry(0.1, 0.1, 0.012, seg + 4).rotateZ(Math.PI / 2), M.makeTranslation(0.16, 0.145, -0.53), () => [0.42, 0.43, 0.46], 0);
-    box(0.05, 0.08, 0.06, 0.16, 0.22, -0.5, acc, 0);
-    if (L >= 1) B.addGeo(new THREE.CylinderGeometry(0.075, 0.075, 0.01, seg + 4).rotateZ(Math.PI / 2), M.makeTranslation(-0.45, 0.145, -0.53), () => [0.25, 0.26, 0.28], 0);
-    // --- pilote : jambes vers les pédales, buste incliné, bras vers le volant, gants, casque à visière
-    const X = 0.07, hip = [X, 0.2, -0.2]; if (CarLOD.park) { HEAD_LOG = [X, 0.97, -0.29]; return B.build(); }
-    for (const sx of [-1, 1]) {
-      const h = [X + sx * 0.1, 0.2, -0.18], kn = [X + sx * 0.12, 0.3, 0.2], ft = [X + sx * 0.09, 0.16, 0.6];
-      if (L >= 1) { limb(h, kn, 0.065, suitC); limb(kn, ft, 0.055, suitC); } else limb(h, ft, 0.065, suitC);
-      if (L >= 1) box(0.08, 0.08, 0.14, ft[0], 0.13, 0.64, dark, 0);                                      // chaussures
-      const sh = [X + sx * 0.19, 0.66, -0.3], el = [X + sx * 0.22, 0.53, -0.03], hd = [0.05 + sx * 0.14, 0.53, 0.17];
-      if (L >= 1) { limb(sh, el, 0.045, suitC); limb(el, hd, 0.04, suitC); } else limb(sh, hd, 0.045, suitC);
-      if (L >= 1) B.addGeo(new THREE.SphereGeometry(0.045, seg, Math.max(3, seg >> 1)), M.makeTranslation(hd[0], hd[1], hd[2]), () => glove, 0);
-    }
-    limb(hip, [X, 0.66, -0.31], 0.14, (cx, cy, cz, nx, ny, nz) => (L >= 2 && cy > 0.5 && cy < 0.56 ? acc : suitC));          // buste (bande de couleur sur la poitrine)
-    if (L >= 1) tube([X, 0.74, -0.31], [X, 0.84, -0.3], 0.055, suitC, 6);                                 // cou (minerve)
-    HEAD_LOG = [X, 0.97, -0.29];
-    { const hs = new THREE.SphereGeometry(0.155, [6, 8, 12, 14][L], [4, 6, 9, 11][L]); hs.scale(1, 1.05, 1.12);
-      B.addGeo(hs, M.makeTranslation(X, 0.97, -0.29), (cx, cy, cz, nx, ny, nz) => (nz > 0.5 && ny > -0.35 && ny < 0.4 ? [0.04, 0.05, 0.07] : L >= 2 && Math.abs(nx) < 0.18 && ny > 0.2 ? acc : hcol), 0);
-      if (L >= 2) box(0.18, 0.025, 0.05, X, 1.06, -0.16, dark, 0); }                                    // aileron du casque
-    return B.build();
-  }
-  return { body };
-})();
-
 /* ---------- branchements : silhouette, numéros ---------- */
 {
   const bb = buildBody;
-  buildBody = function (kind, bodyHex, accentHex, lv) { return kind === 'kart' ? Kart2.body(bodyHex, accentHex, lv) : bb.apply(this, arguments); };
-  // numéros : sur les pontons (côtés) et sur le nez (dessus)
-  if (typeof NEW_BODIES !== 'undefined') NEW_BODIES.kart = { sx: 0.572, y: 0.155, top: 0.215, sc: 0.2, tz: 0.79, tsc: 0.3 };
+  buildBody = function (kind, bodyHex, accentHex, lv) {
+    if (kind !== 'kart') return bb.apply(this, arguments);
+    const prev = CUR_LV; CUR_LV = lv && lv.cust ? Object.assign({ _body: bodyHex, _acc: accentHex }, lv) : null;          // la livrée du joueur : casque, combinaison, gants (comme 15q-custom.js)
+    try { return Kart.build(bodyHex, accentHex, lv); } finally { CUR_LV = prev; }
+  };
 }
 
 /* ---------- conduite du kart ----------
@@ -134,12 +43,14 @@ const KartDyn = (() => {
     car.kBias = 5;                                           // freins arrière seulement
     car.kScrub = 1 + 0.6 * (1 - lift);
     o.accel *= REF / mass(car);
+    if (car.fun) KartFun.perf(car, o);          // mode Kart fun (15zzzi-kartfun.js)
   }
   /* pose : un kart n'a pas de suspension, il roule peu ; il pivote autour de la ligne de ses roues extérieures, et la roue
      arrière intérieure se lève dans les virages rapides (jusqu'à 6,5 cm). La roue avant intérieure reste au sol. */
   const RISE = (q, a) => (Math.abs(q.cx) + 0.68) * Math.sin(a);
   function pose(car) {
     const R = car.wRig, off = car.flip || car.roof || car.ovRoll != null || car._sunk || car._jk || car.landT > 0;
+    if (car.fun) car.pivot.rotation.y = car.fyw;          // dérapage du mode Kart fun : le kart se met en travers
     if (off) {
       if (car._kPose) { car.pivot.position.x = 0; car.pivot.position.y = 0; car._kPose = false; if (R) for (let k = 0; k < R.W.length; k++) R.bones[k + 1].position.y = R.W[k].cy; }
       return;
