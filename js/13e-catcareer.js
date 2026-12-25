@@ -66,6 +66,7 @@ const EVENT_PLACE = {
   clairvent: ['de Clairvent', 'Clairvent'], montcendre: ['du Mont-Cendre', 'Mount Ash'],
   kartcup: ['du Kartodrome', 'Kart Arena'], tilleuls: ['des Tilleuls', 'Lime Trees'], vignes: ['des Vignes', 'Vineyard']
 };
+for (const v of ['vallonv', 'citynight', 'halles', 'docks', 'azur', 'mirage', 'gorges', 'colgp']) EVENT_PLACE[v + 'g'] = EVENT_PLACE[v];          // grands tracés du Grand Prix
 const EVENT_FORM = { gp: ['Grand Prix {d}', '{p} Grand Prix'], fe: ['E-Prix {d}', '{p} E-Prix'], freg: ['Coupe {d}', '{p} Cup'], gt: ['Trophée GT {d}', '{p} GT Trophy'], endu: ['6 Heures {d}', '6 Hours of {p}'],
   hyper: ['6 Heures {d}', '6 Hours of {p}'], drift: ['Drift {d}', '{p} Drift'], tour: ['Coupe Tourisme {d}', '{p} Touring Cup'], heavy: ['Poids lourds {d}', '{p} Big Rig Cup'], mower: ['Tondeuses {d}', '{p} Mower Race'] };
 /* la manche telle que la court cette catégorie : son nom, et jamais de pluie là où la série ne court pas mouillé (dryOnly, 05c-bodies.js) */
@@ -101,20 +102,22 @@ const CatCareer = (() => {
   const races = (c) => { const base = seasonOf(c).races, L = SEASON_LEN[c && c.seasonLen != null ? c.seasonLen : 1] || SEASON_LEN[1]; return Math.max(5, base + L.d); };
   const trackLen = (id) => { const d = TRACKS[id]; return d && d.segs ? d.segs.reduce((L, g) => L + (g[0] === 'S' ? g[1] : Math.abs(g[1]) * Math.PI / 180 * g[2]), 0) : 1e9; };          // longueur d'un tour (m)
   function venues(c) {
-    const D = catDisc(c), N = races(c), own = sportCal(c), out0 = own && SPORT_OUT[c.cat] || [], fin = CFG.career.venues.find((v) => v.id === seasonOf(c).final) || CFG.career.venues.find((v) => v.id === 'final');
+    const D = catDisc(c), N = races(c), own = sportCal(c), out0 = own && SPORT_OUT[c.cat] || [], fin0 = CFG.career.venues.find((v) => v.id === seasonOf(c).final) || CFG.career.venues.find((v) => v.id === 'final');
     const frais = c.calC > 0 && c.season >= c.calC;          // circuits ajoutés (05s-circuits8.js) : pas dans une saison déjà commencée
-    const rng = mulberry32((c.seed + c.season * 7919 + c.div * 104729) | 0), pool = CFG.career.venues.filter((v) => !FINALS.includes(v.id) && D.tracks.includes(v.track) && (!v.only || (own && v.only.includes(c.cat))) && !out0.includes(v.track) && !out0.includes(v.id) && (frais || !NEW_ROUNDS.has(D.id + ':' + v.track)));
+    const grand = D.id !== 'gp' || (c.calG > 0 && c.season >= c.calG);          // Grand Prix : circuits à leur vraie longueur (05sa-grands-traces.js) ; une saison déjà commencée garde les anciens
+    const fin = grand || fin0.track !== 'cityg' ? fin0 : Object.assign({}, fin0, { track: 'city', laps: 11 }), has = (t) => (D.tracks.includes(t) || !grand && GP_COURTS.includes(t)) && (!NEW_ROUNDS.has(D.id + ':' + t) || frais && (grand || !GRANDS[t]));
+    const rng = mulberry32((c.seed + c.season * 7919 + c.div * 104729) | 0), pool = CFG.career.venues.filter((v) => !FINALS.includes(v.id) && has(v.track) && (!v.only || (own && v.only.includes(c.cat))) && !out0.includes(v.track) && !out0.includes(v.id));
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
     if (c.ez && c.season === 1 && pool.length > 1) {          // première saison : la manche 1 se court sur le circuit le plus court, pour apprendre (avant : parfois le Super-ovale géant de 4,6 km)
       const ease = (v) => { const d = TRACKS[v.track] || {}; return Math.max(900, trackLen(v.track)) + ((d.bankDeg || 0) >= 20 ? 4000 : 0) + (v.pts > 1 ? 4000 : 0) + (v.sky === 'night' ? 300 : 0) + (v.grip < 1 ? 300 : 0); };          // court, mais ni cuvette très relevée ni manche spéciale
       const k = pool.reduce((m, v, i) => (ease(v) < ease(pool[m]) ? i : m), 0), t = pool[0]; pool[0] = pool[k]; pool[k] = t;
     }
     const neuf = c.calV > 0 && c.season >= c.calV;          // calendrier d'avant pour une saison déjà commencée : ses manches ne changent pas en route
-    const out = neuf ? spread(pool, N - 1, D.tracks.includes(fin.track) ? fin.track : D.tracks[0]) : []; if (!neuf) for (let i = 0; i < N - 1; i++) out.push(pool[i % pool.length]);      // une saison longue repasse sur certains circuits
+    const out = neuf ? spread(pool, N - 1, has(fin.track) ? fin.track : D.tracks[0]) : []; if (!neuf) for (let i = 0; i < N - 1; i++) out.push(pool[i % pool.length]);      // une saison longue repasse sur certains circuits
     const home = own && SPORT_HOME[c.cat];
     if (home && neuf) { const A = pool.filter((v) => v.track === home), B = spread(pool.filter((v) => v.track !== home), N, ''); if (A.length && B.length) for (let i = 0; i < out.length; i++) out[i] = i % 2 ? B[i >> 1] : A[(i >> 1) % A.length]; }
     // finale sur un circuit de la discipline ; si elle doit changer de circuit, la même durée (avant : mêmes tours, 3 min sur un petit ovale)
-    out.push(D.tracks.includes(fin.track) ? fin : Object.assign({}, fin, { track: D.tracks[0], laps: Math.max(3, Math.round(fin.laps * lapRef(fin.track, c.cat) / lapRef(D.tracks[0], c.cat))) }));
+    out.push(has(fin.track) ? fin : Object.assign({}, fin, { track: D.tracks[0], laps: Math.max(3, Math.round(fin.laps * lapRef(fin.track, c.cat) / lapRef(D.tracks[0], c.cat))) }));
     return (neuf ? special(c, out, D.id) : out).map((v) => eventVenue(v, c.cat, D.id));
   }
   /* n manches, chaque épreuve une fois avant de revenir, et le circuit vu il y a le plus longtemps d'abord (avant : jusqu'à trois fois de suite

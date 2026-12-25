@@ -33,3 +33,12 @@ ajout. Elle passe de 5 à 15 circuits, avec les deux nouveaux.
 
 27 courses, une par catégorie et par circuit : toutes finies, aucun abandon, aucune erreur. Triangles au départ : Mont-Cendre 1 266 000
 (Hautes-Crêtes : 1 317 000), Triangle des Moulins 951 000 (Trois-Croix : 963 000), Gare 660 000 (Ovale sous projecteurs : 695 000).
+
+## Grands tracés du Grand Prix (`js/05sa-grands-traces.js`)
+
+14 des 28 circuits offerts au Grand Prix faisaient moins de 3,3 km (le plus court : 1,8 km). Les vrais vont de 3,3 à 7 km.
+
+- Ces 14 circuits (`GP_COURTS`) ne sont plus proposés en Grand Prix. Les autres séries les gardent.
+- Huit lieux y reviennent en grand tracé : Vallon, Ville de nuit, Quartier des Halles, Docks du Levant, Port-Azur, Mirage, Viaduc des Gorges,
+  Col des Aiguilles, de 3,5 à 4,5 km. Même dessin et même décor : `grandir` allonge les droites et garde le rayon des virages.
+- Le Grand Prix a donc 22 circuits. Une saison déjà commencée garde les siens (`calG`), les nouveaux arrivent à la saison suivante.
