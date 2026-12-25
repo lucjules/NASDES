@@ -1,5 +1,7 @@
 # Public et stands vivants (lot 5 de la refonte)
 
+Distance du public, rangs et ligne de départ selon le type de circuit : [LIEUX.md](LIEUX.md).
+
 ## Le public (`js/06d-public.js`)
 
 | Avant | Maintenant |

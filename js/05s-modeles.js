@@ -70,26 +70,31 @@ const MODELES = {
   ]
 };
 const Modeles = (() => {
+  /* Grand Prix : le numéro de modèle est l'époque (05u-epoques.js), la même pour tout le plateau. Il n'est pas choisi ici mais avec la catégorie (Epoques, 05y-epoques.js) */
+  const ERA = 'f1', era = () => { const e = typeof Epoques !== 'undefined' ? Epoques.now('gp') : null, i = e ? EPOQUES_F1.findIndex((x) => x.id === e.id) : 0; return Math.max(0, i); };
   const list = (kind) => MODELES[kind || 'stock'] || null, count = (kind) => (list(kind) || [0]).length;
-  const get = (kind, i) => (list(kind) || [])[i | 0] || null;
-  const fit = (kind, i) => clamp(i | 0, 0, count(kind) - 1);
+  const get = (kind, i) => (kind === ERA ? EPOQUES_F1[i | 0] : (list(kind) || [])[i | 0]) || null;
+  const fit = (kind, i) => clamp(i | 0, 0, (kind === ERA ? EPOQUES_F1.length : count(kind)) - 1);
   /* code d'un modèle pour le son (14c-moteurs.js) : « gt1 » ; la voiture d'origine garde celui de sa catégorie */
   const key = (kind, i) => (i > 0 && get(kind, i) ? (kind || 'stock') + i : kind || 'stock');
   /* le modèle choisi par le joueur au garage ou en course rapide (meta.mdl : une valeur par silhouette) */
-  const own = (G, kind) => { const m = G && G.root && G.root.meta && G.root.meta.mdl; return fit(kind, m ? m[kind || 'stock'] : 0); };
+  const own = (G, kind) => { if (kind === ERA) return era(); const m = G && G.root && G.root.meta && G.root.meta.mdl; return fit(kind, m ? m[kind || 'stock'] : 0); };
   /* le modèle d'une écurie : toujours le même, d'une course et d'une saison à l'autre. L'écurie du pilote-patron roule avec le sien */
   function ofTeam(kind, ti, G) {
+    if (kind === ERA) return era();
     const cr = G && G.mode === 'career' ? G.career : null; if (cr && cr.started && Patron.on(cr) && cr.boss.t === ti) return own(G, kind);
     return ti >= 0 ? ti % count(kind) : 0;
   }
   /* voiture d'une IA : celle de son écurie ; sans écurie (défis), une de chaque à tour de rôle ; « voitures identiques » : la tienne */
   function forCar(kind, c, G) {
+    if (kind === ERA) return era();
     if (count(kind) < 2 || !G) return 0;
     if (G.mode === 'quick' && !G.special && !G.netRun && Save.quick && Save.quick.last.same) return mine(G, kind);
     return c.tm >= 0 ? ofTeam(kind, c.tm, G) : (c.id | 0) % count(kind);
   }
   /* voiture du joueur : celle de l'écurie qui l'emploie, sinon la sienne ; dans le garage, toujours la sienne */
   function mine(G, kind) {
+    if (kind === ERA) return era();
     if (count(kind) < 2 || !G) return 0;
     const t = G.panelOpen && G.panelKind === 'paint' ? -1 : teamOf(G); return t >= 0 ? ofTeam(kind, t, G) : own(G, kind);
   }

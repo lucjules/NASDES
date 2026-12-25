@@ -9,6 +9,7 @@
      fer à cheval (sections de couleur, vomitoires, toit continu, pylônes d'éclairage) · façades (immeubles, balcons, auvents)
    et le lieu peut ajouter : un club au-dessus des stands (04f-pits.js), une fête foraine qui tourne, un pylône des positions
    en direct, une passerelle au-dessus de la piste, un écran géant.
+   Le recul (lat0 = Track.standLat), les rangs et la longueur viennent du lieu : 02b-lieux.js.
    Emprise : une zone reste entre lat0 + 2,5 et lat0 − t × 1,8 − 6 (l'enveloppe que vérifient standsClear, le paysage, les arbres
    et les drapeaux). Le pylône, la passerelle et la fête foraine réservent leur place : le décor commun et celui du lieu n'y
    posent rien (GeoBuilder.zone, 04-world.js) ; le paysage les voit dans sa grille d'occupation.
@@ -23,31 +24,14 @@ const Tribunes = (() => {
   const RES = [];          // places réservées (pylône, passerelle, fête foraine) : [cx, cz, cos, sin, demi-longueur, demi-largeur, rayon]
   let EY = null, EL = null;          // bord haut de chaque échantillon (drapeaux, 15zc-decor.js)
 
-  /* ---- genre du lieu (§ 2.12 : « selon le genre du lieu ») ---- */
-  const KART = new Set(['kart', 'kartpark']), RX = new Set(['rx', 'quarry', 'pins', 'ombre', 'sables']), RUE = new Set(['city', 'urban', 'port', 'riviera']), CAMP = new Set(['country', 'forest', 'alpine', 'ring', 'mount', 'gorge']);
-  const hashId = (id) => { let h = 0; for (let k = 0; k < id.length; k++) h = (h * 31 + id.charCodeAt(k)) >>> 0; return h; };
-  function genre(d) {
-    const th = d.theme || '', id = d.id || '', segs = d.segs || [];
-    if (th === 'scrap' || th === 'stadium') return 'arene';
-    if (th === 'foire' || th === 'fair') return 'foire';
-    if (KART.has(th) || /^kart/.test(id)) return 'kart';
-    if (RX.has(th) || /^rx/.test(id)) return 'rx';
-    if (th === 'driftzone') return 'event';
-    if (d.surface === 'ice') return 'glace';
-    if (RUE.has(th) || id === 'remparts') return 'rue';
-    const oval = !d.cross && !d.bridge && segs.length > 0 && segs.every((g) => g[0] !== 'A' || g[1] > 0);          // que des virages à gauche
-    if (oval) return Track.dirt ? (Track.total < 1200 ? 'ovale' : 'terre') : Track.total < 1300 ? 'ovale' : 'speedway';
-    if (CAMP.has(th) || (th === 'hills' && d.terrain && hashId(id) & 1)) return 'campagne';
-    return 'routier';
-  }
-  /* type de chaque zone : la principale (9 rangs) et les autres (5 rangs), selon le genre ; une zone qui tourne de plus de 0,5 rad est « en virage » */
+  /* type de chaque zone : la principale et les autres, selon le genre ; une zone qui tourne de plus de 0,5 rad est « en virage » */
   function plan() {
-    const d = Track.def || {}, g = genre(d), f = {}, zones = [];
+    const g = Track.lieu.genre, f = {}, zones = [];
     const turn = (a, b) => { Track.frame(a, f); const t0 = f.th; Track.frame(b, f); let dt = f.th - t0; while (dt > Math.PI) dt -= TAU; while (dt < -Math.PI) dt += TAU; return Math.abs(dt) > 0.5; };
-    for (const [a, b, t] of Track.stands || []) {
-      const main = t >= 9, cor = !main && turn(a, b);
+    for (const [a, b, t, princ] of Track.stands || []) {
+      const main = !!princ, cor = !main && turn(a, b);
       const ty = { routier: main ? 'couverte' : cor ? 'virage' : Track.total > 4000 ? 'etages' : 'beton', campagne: main ? 'couverte' : 'talus', speedway: main ? 'etages' : cor ? 'virage' : 'beton',
-        ovale: main ? 'fer' : 'beton', terre: main ? 'beton' : 'tubes', foire: main ? 'tubes' : 'beton', rue: main ? 'tubes' : 'facades', kart: main ? 'beton' : 'talus', rx: main ? 'tubes' : 'talus',
+        ovale: main ? 'fer' : 'beton', terre: main ? 'beton' : 'tubes', foire: main ? 'tubes' : 'beton', rue: main ? 'tubes' : 'facades', kart: main ? 'tubes' : 'talus', rx: main ? 'tubes' : 'talus',
         glace: main ? 'tubes' : 'talus', event: main ? 'tubes' : 'beton', arene: 'fer' }[g];          // § 2.12 : fer à cheval pour les ovales courts, le derby et les arènes
       zones.push({ a, b, t, type: ty, main });
     }
@@ -133,10 +117,15 @@ const Tribunes = (() => {
   function build(B, BC, S, crowd, parent) {
     const P0 = plan(); api.last = P0; api.def = Track.def; api.dbg = api.debug ? { pos: [], tag: [] } : null; api.anim = null; api.spots = {}; api.runs = []; RES.length = 0;
     api._crowd = crowd; api._BC = BC; api.hold = []; api.rnd = []; BC.skip = () => false;          // BC.skip : la zone interdite se vérifie une fois par spectateur (sinon une moitié de spectateur manquerait, et les suivants seraient décalés)
-    const LV = S.level == null ? 2 : S.level, { N, ds, pt, ptf, lat0, LX, LZ, E } = S, F = lat0, STY = trackStyle(), UP = [0, 1, 0], DN = [0, -1, 0], PAL = Track.def.pal || {};
+    const LV = S.level == null ? 2 : S.level, { N, ds, hh, lat0, LX, LZ, E } = S, F = lat0, STY = trackStyle(), UP = [0, 1, 0], DN = [0, -1, 0], PAL = Track.def.pal || {};
     EY = new Float32Array(N); EL = new Float32Array(N);
     FOOT.clear(); IN.clear(); if (LV < 0 || !P0.zones.length) return; footprint(P0.zones, E, F);          // Ultra bas : pas de gradins (comme avant)
     const wrapI = (i) => (i > N ? i - N : i < 0 ? i + N : i);
+    /* socle : dans un virage relevé, le haut du mur est à plusieurs mètres du sol (4 à 9 m) ; posés par terre juste derrière, les premiers rangs
+       ne voyaient que le talus. Le premier rang part du haut du mur ; tout ce qui est au sol (y = 0) y reste, et le soubassement monte jusqu'au
+       socle. Pas pour les talus d'herbe ni les immeubles */
+    const BH = new Float32Array(N + 1), up = (i, f, y) => (y <= 0.03 ? y : y + BH[i] + (f ? (BH[Math.min(i + 1, N)] - BH[i]) * f : 0));
+    const pt = (i, lat, y) => S.pt(i, lat, up(i, 0, y)), ptf = (i, f, lat, y) => S.ptf(i, f, lat, up(i, f, y));
     const tw = (i) => [LX[i % N], 0, LZ[i % N]], aw = (i) => [-LX[i % N], 0, -LZ[i % N]], yawAt = (i) => Math.atan2(LX[i % N], LZ[i % N]);
     const tang = (i) => { const a = pt(Math.max(0, i - 1), F, 0), b = pt(Math.min(N, i + 1), F, 0), dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1; return [dx / l, 0, dz / l]; };
     /* pièces de base, entre l'échantillon i et le suivant (elles suivent la courbe de la piste) */
@@ -145,7 +134,7 @@ const Tribunes = (() => {
     const vertF = (i, f0, f1, lat, y0, y1, col, dir) => B.quad(ptf(i, f0, lat, y0), ptf(i, f0, lat, y1), ptf(i, f1, lat, y1), ptf(i, f1, lat, y0), col, dir > 0 ? tw(i) : aw(i));
     const slope = (i, la, ya, lb, yb, col, h) => B.quad(pt(i, la, ya), pt(i, lb, yb), pt(i + 1, lb, yb), pt(i + 1, la, ya), col, h || UP);
     const boxW = (x, y, z, sx, sy, sz, yaw, col) => { Q.setFromAxisAngle(YV, yaw); M.compose(V.set(x, y, z), Q, SC.set(sx, sy, sz)); B.addGeo(BOX, M, typeof col === 'function' ? col : () => col, 0); };
-    const boxL = (i, f, lat, y, along, h, across, col) => { const p = ptf(i, f, lat, y); boxW(p[0], p[1], p[2], along, h, across, yawAt(i), col); };          // y : centre
+    const boxL = (i, f, lat, y, along, h, across, col) => { const p = S.ptf(i, f, lat, 0), b = up(i, f, 1) - 1, sol = b > 0 && y - h / 2 <= 0.06; boxW(p[0], y + p[1] + (sol ? b / 2 : b), p[2], along, sol ? h + b : h, across, yawAt(i), col); };          // y : centre ; un poteau posé au sol s'allonge du socle
     const beam = (a, b, w, col) => { DV.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const l = DV.length(); if (l < 0.01) return; Q.setFromUnitVectors(YV, DV.normalize()); M.compose(V.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), Q, SC.set(w, l, w)); B.addGeo(BOX, M, () => col, 0); };
     /* pignon : colonnes [devant, derrière, haut, bas devant, bas derrière] dans le plan de l'échantillon i ; dir −1 au début d'une zone, +1 à la fin */
     const cap = (i, cols, dir, col) => { const t = tang(i), h = [t[0] * dir, 0, t[2] * dir]; for (const [la, lb, yt, ya, yb] of cols) B.quad(pt(i, la, ya || 0), pt(i, la, yt), pt(i, lb, yt), pt(i, lb, yb == null ? ya || 0 : yb), col, h); };
@@ -183,7 +172,7 @@ const Tribunes = (() => {
     };
     /* toit du lieu (repris de 04c-scenery.js) : 0 auvent incliné · 1 auvent courbe · 2 toit ondulé ; piliers tous les 8 échantillons */
     const ROOF = rgb(STY.roof), ROOF2 = ROOF.map((v) => v * 0.82), UNDER = rgb(0x262c3d), PIL = rgb(0x8a92a3), RK = STY.roof3;
-    const wave = (i) => (RK === 2 ? 0.9 * (1 + Math.sin(i * 0.8)) : 0);
+    const wave = (i) => (RK === 2 ? 0.4 * (1 + Math.sin(i * 0.8)) : 0);
     const roofSTY = (i, la, lb, yf, yb) => {
       const w0 = wave(i), w1 = wave(i + 1), rc = RK === 2 && ((i >> 1) & 1) ? ROOF2 : ROOF;
       if (RK === 1) {
@@ -197,6 +186,7 @@ const Tribunes = (() => {
       if (i % 8 === 0) { const ph = yf + (RK === 1 ? 0.75 : w0); boxL(i, 0, la, ph / 2, 0.4, ph, 0.4, PIL); }
       return RK === 2 ? yb + w0 * 0.4 : yb;
     };
+    const TOIT = -(Track.HW + 4.2);          // le bord d'un toit ne s'avance pas à moins de 4 m de la piste
     const S0 = rgb(STY.seat[0]), S1 = rgb(STY.seat[1]), BACKW = rgb(STY.back), CONC = rgb(0x9aa0a8), RAIL = rgb(0x6c7380), LAMP = rgb(0xfff4d0), HEAD = rgb(0x2b2f36), YEL = rgb(0xf2c230), WH = rgb(0xf2f4f7);
     const ACC = [rgb(STY.inner[1]), rgb(0x2f6fd6), rgb(0xf2c230), rgb(0xd62839), rgb(0x2e9e55)];
 
@@ -211,7 +201,7 @@ const Tribunes = (() => {
           rows(i, { D, H, n, bench: true, col: (t) => [sh(t & 1 ? S1 : S0, 0.78), sh(t & 1 ? S0 : S1, sec), sh(t & 1 ? S1 : S0, sec * 1.15)] });
           if (LV >= 1) { flat(i, lg, back, top, CONC); vert(i, lg, top, top + 2.05, GL, 1); vert(i, lg, top + 2.05, top + 2.6, GL2, 1); if (LV >= 2) vertF(i, 0, 0.05, lg + 0.02, top, top + 2.6, MUL, 1); }
           vert(i, back, 0, yb, BACKW, -1); if (LV < 1) vert(i, back + 0.02, top, yb, sh(BACKW, 1.2), 1);
-          EY[i] = roofSTY(i, F + 2.5, back - 0.3, yf, yb); EL[i] = back - 0.3;
+          EY[i] = roofSTY(i, Math.min(F + 2.5, TOIT), back - 0.3, yf, yb); EL[i] = back - 0.3;
         });
         ends(r, stairCols(F, D, H, n).concat(LV >= 1 ? [[lg, back, top + 2.6]] : []), CONC);
         return { D, H, top, back, front: F, roof: yb };
@@ -251,7 +241,7 @@ const Tribunes = (() => {
         return { D, H, top, back, front: F };
       },
       virage(r) {          // tribune de virage : plus raide, sections de couleur, toit à facettes et fermes, façade arrière nervurée
-        const D = 1.6, H = 1.3, n = r.nT, top = n * H, back = F - n * D - 0.4, yf = top + 3.4, yb = yf + 0.9, fr = F + 1.8, FAS = sh(ROOF, 0.75), BW2 = sh(BACKW, 0.8);
+        const D = 1.6, H = 1.3, n = r.nT, top = n * H, back = F - n * D - 0.4, yf = top + 3.4, yb = yf + 0.9, fr = Math.min(F + 1.8, TOIT), FAS = sh(ROOF, 0.75), BW2 = sh(BACKW, 0.8);
         const fin = (i) => { const t = tang(i), a = pt(i, fr, yf), b = pt(i, back - 0.2, yb), c = pt(i, back - 0.2, yb + 2.4); B.tri(a, b, c, HEAD, t); B.tri(a, b, c, HEAD, [-t[0], 0, -t[2]]); };
         each(r, (i, j) => {
           const sc = [S0, ACC[0], ACC[1]][((j / 10) | 0) % 3];
@@ -312,7 +302,7 @@ const Tribunes = (() => {
         return { D, H, top: topU, back, front: F, roof: yb, yf, Fu };
       },
       fer(r) {          // fer à cheval : sections de couleur, vomitoires, toit continu à bandeau, colonnes au fond
-        const D = 1.8, H = 1.15, n = r.nT, top = n * H, back = F - n * D - 0.6, yf = top + 4.4, yb = yf + 0.8, fr = F + 2.2, VOM = rgb(0x15181f), FAS = rgb(STY.inner[1]);
+        const D = 1.8, H = 1.15, n = r.nT, top = n * H, back = F - n * D - 0.6, yf = top + 4.4, yb = yf + 0.8, fr = Math.min(F + 2.2, TOIT), VOM = rgb(0x15181f), FAS = rgb(STY.inner[1]);
         const SECT = [S0, S1, sh(ACC[0], 0.85)];
         each(r, (i, j) => {
           const sc = SECT[((i / 12) | 0) % 3], vom = i % 12 === 6 && n >= 7, dark = (t) => vom && (t === 3 || t === 4);
@@ -354,6 +344,17 @@ const Tribunes = (() => {
       }
     };
 
+    /* ---- entre le mur et le premier rang : une allée de béton (au niveau du socle) quand le public est tout près, sinon une voie de service ---- */
+    function allee(runs) {
+      const near = F - E > -10.5, C1 = rgb(0x8f949b), C2 = rgb(0x878c93), ROAD = rgb(0x50565f), snow = Track.def.surface === 'ice', dirt = Track.dirt, A = snow ? [rgb(0xe6ecf2), rgb(0xdde4eb)] : dirt ? [rgb(0x94806a), rgb(0x8b7862)] : [C1, C2];
+      if (Track.def.id === 'lawn' || LV < 0) return;
+      for (const r of runs) for (let j = 0; j < r.n; j++) {
+        const i = (r.i0 + j) % N; if (r.type === 'talus' && near && P0.genre === 'kart') continue;
+        const b0 = BH[i], b1 = BH[i + 1], y = 0.05, q = (la, lb, c) => B.quad(S.pt(i, la, b0 + y), S.pt(i, lb, b0 + y), S.pt(i + 1, lb, b1 + y), S.pt(i + 1, la, b1 + y), c, UP);
+        if (near) { q(E - 0.05, r.type === 'facades' ? F + 1.4 : F, A[(i >> 2) & 1]); if (b0 + b1 > 0.2) B.quad(S.pt(i, E - 0.05, b0 * 0.85), S.pt(i, E - 0.05, b0 + y), S.pt(i + 1, E - 0.05, b1 + y), S.pt(i + 1, E - 0.05, b1 * 0.85), C2, tw(i)); }
+        else q(E - 2.5, E - 7, snow ? A[0] : ROAD);
+      }
+    }
     /* ---- suites d'échantillons de la même zone (la zone la plus haute qui couvre l'échantillon, comme standTiers) ---- */
     const zi = new Int16Array(N).fill(-1);
     for (let i = 0; i < N; i++) { const s = i * ds; let bt = 0; P0.zones.forEach((z, k) => { if (Track.wrap(s - z.a) <= z.b - z.a && z.t > bt) { bt = z.t; zi[i] = k; } }); }
@@ -363,10 +364,12 @@ const Tribunes = (() => {
     const key = (k) => (k < 0 ? '' : P0.zones[k].type + P0.zones[k].t);
     for (const r of runs) { const z = P0.zones[r.k]; r.nT = z.t; r.type = z.type; r.prevSame = key(zi[(r.i0 - 1 + N) % N]) === key(r.k) && runs.length > 1; r.nextSame = key(zi[(r.i0 + r.n) % N]) === key(r.k) && runs.length > 1;
       if (runs.length === 1 && r.n === N) r.prevSame = r.nextSame = true; }
+    for (const r of runs) if (r.type !== 'talus' && r.type !== 'facades') for (let j = 0; j <= r.n; j++) { const i = wrapI(r.i0 + j); BH[i] = Math.max(0, hh(i, -Track.HW)) * 1.12; if (i === N) BH[0] = BH[N]; else if (!i) BH[N] = BH[0]; }
+    allee(runs);
     for (const r of runs) {
       air = r.type === 'beton' || r.type === 'tubes' || r.type === 'talus'; const t0 = B.p.length, pr = TY[r.type](r);
-      rec(B, r.type, t0);
-      const sm = (r.i0 + r.n / 2) * ds; api.runs.push({ type: r.type, a: r.i0 * ds, b: (r.i0 + r.n) * ds, sMid: sm, nT: r.nT, lat: (pr.front + pr.back) / 2, top: pr.top, depth: pr.front - pr.back, prof: pr, i0: r.i0, n: r.n, main: P0.zones[r.k].main });
+      rec(B, r.type, t0); if (BH[(r.i0 + (r.n >> 1)) % N] > 0) for (let j = 0; j < r.n; j++) { const i = (r.i0 + j) % N; if (EY[i] > 0) EY[i] += BH[i]; }
+      const sm = (r.i0 + r.n / 2) * ds; api.runs.push({ type: r.type, a: r.i0 * ds, b: (r.i0 + r.n) * ds, sMid: sm, nT: r.nT, lat: (pr.front + pr.back) / 2, top: pr.top, depth: pr.front - pr.back, prof: pr, socle: BH[(r.i0 + (r.n >> 1)) % N], i0: r.i0, n: r.n, main: P0.zones[r.k].main });
     }
 
     /* ---- ajouts du lieu ---- */
@@ -383,8 +386,8 @@ const Tribunes = (() => {
     /* pylône des positions en direct, devant la tribune principale (routier, campagne, speedway) */
     if (mainRun && LV >= 1 && ['routier', 'campagne', 'speedway'].includes(g)) add('tour', () => {
       for (const jj of [6, 10, 3, 14]) {
-        const i = (mainRun.i0 + Math.min(mainRun.n - 1, jj)) % N, lat = E - 14, p = pt(i, lat, 0), yaw = yawAt(i), Hh = 19;
-        if (!clearAt(p[0], p[2], yaw, 2.5, 2.5, 6)) continue;
+        const i = (mainRun.i0 + Math.min(mainRun.n - 1, jj)) % N, lat = Math.min(E - Math.min(14, Math.max(3.2, Track.standGap * 0.5)), -(Track.HW + 5.5)), p = pt(i, lat, 0), yaw = yawAt(i), Hh = 19;
+        if (!clearAt(p[0], p[2], yaw, 2, 1.4, 2.5)) continue;
         boxW(p[0], Hh / 2, p[2], 2.6, Hh, 1.6, yaw, HEAD); boxW(p[0], Hh + 0.25, p[2], 3.0, 0.5, 2.0, yaw, rgb(0xd8dce2)); boxW(p[0], 0.3, p[2], 3.6, 0.6, 2.6, yaw, CONC);
         const m = board(128, 1024, 2.2, 17.2); m.position.set(p[0] + LX[i] * 0.81, Hh / 2 + 0.55, p[2] + LZ[i] * 0.81); m.rotation.y = yaw; parent.add(m); recMesh(m, 'tour');
         const bk = new THREE.Mesh(m.geometry, m.material); bk.position.set(p[0] - LX[i] * 0.81, Hh / 2 + 0.55, p[2] - LZ[i] * 0.81); bk.rotation.y = yaw + Math.PI; parent.add(bk);          // lisible des deux côtés
@@ -521,10 +524,10 @@ const Tribunes = (() => {
   /* deux vues de chaque type (banc) : depuis la piste, puis de plus haut, de l'autre côté */
   function views(ty) {
     const run = api.runs.find((r) => r.type === ty), sp = api.spots[ty]; let s, lat, y;
-    if (run) { s = run.sMid; lat = run.lat; y = run.top * 0.5; } else if (sp) ({ s, lat, y } = sp); else return [];
+    if (run) { s = run.sMid; lat = run.lat; y = run.top * 0.5 + run.socle; } else if (sp) ({ s, lat, y } = sp); else return [];
     const f = {}, at = (ss, l, yy) => { Track.frame(ss, f); const x = f.x + f.lx * l, z = f.z + f.lz * l, road = Math.abs(l) <= Track.HW ? Track.heightAt(f.bank, l) : 0; return [x, yy + road + (typeof decorLift === 'function' ? decorLift(x, z) : 0), z]; };          // sur la piste : à sa hauteur (virage relevé)
     const side = lat < 0 ? -1 : 1, look = at(s, lat, y);
     return [{ p: at(s - 30, side * (Track.HW - 1.5), 1.7), l: look }, { p: at(s - 75, -side * (Track.HW + 16), 26), l: look }];
   }
-  return Object.assign(api, { plan, genre, build, club, tick, edge, views, reserved, treeOk, dedans, count: () => RES.length });
+  return Object.assign(api, { plan, build, club, tick, edge, views, reserved, treeOk, dedans, count: () => RES.length });
 })();

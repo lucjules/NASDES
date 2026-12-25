@@ -109,7 +109,8 @@ const Loader = (() => {
     for (let i = 0; i < n; i++) {
       const s = i * Track.total / n - Track.halfL; Track.frame(s, f); const el = Track.elevAt(s), alt = [];
       const put = (lat, h) => { const x = f.x + f.lx * lat, z = f.z + f.lz * lat; if (onRoad(x, z)) return; let y = h + el; if (gnd) { const g = gnd(x, z); if (isFinite(g)) y = Math.max(y, g + h * 0.7); } alt.push({ x, z, y }); };
-      put(Track.wallLat - 13, 25); put(Track.wallLat - 9, 9);          // d'abord la nacelle haute (vue dégagée au-dessus des tribunes, des stands et des mâts), puis le poste bas
+      const e = typeof Tribunes !== 'undefined' ? Tribunes.edge(s) : null, bas = Math.min(9, Track.standGap - 1.5);          // devant les tribunes, le poste bas tient entre le mur et le premier rang ; le haut passe au-dessus de leur toit
+      put(Track.wallLat - 13, e ? Math.max(25, e.y + 6) : 25); put(Track.wallLat - (e ? bas : 9), 9);          // d'abord la nacelle haute (vue dégagée au-dessus des tribunes, des stands et des mâts), puis le poste bas
       if (Track.innerAt) put(Track.innerAt(s) + 7, 12);
       if (!alt.length) alt.push({ x: f.x + f.lx * (Track.wallLat - 9), z: f.z + f.lz * (Track.wallLat - 9), y: 9 + el });
       this.nodes.push({ s, x: alt[0].x, z: alt[0].z, y: alt[0].y, alt, tier: i % 3 ? 1 : 0 });
@@ -164,7 +165,7 @@ const Loader = (() => {
   };
 
   /* ---------- départ libre : faux départ ---------- */
-  const freeStart = (G2) => !!(G2.profile && G2.profile.opt.startLock === 1 && Starts.arrested(G2.startMode) && !G2.special && !(typeof Tuto !== 'undefined' && Tuto.on));
+  const freeStart = (G2) => !!(G2.profile && G2.profile.opt.startLock === 1 && Starts.arrested(G2.startMode) && !G2.special && Sport.of(G2).chrono && !(typeof Tuto !== 'undefined' && Tuto.on));
   Rules.WHY.jump = 'faux départ';
   const gi = G.init; G.init = function () {
     const r = gi.apply(this, arguments); if (!r && r !== undefined) return r;

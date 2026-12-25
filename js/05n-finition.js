@@ -100,13 +100,15 @@ const CarFinish = (() => {
   const WHITE = [0.92, 0.92, 0.9], RUB = [0.05, 0.05, 0.06], M = new THREE.Matrix4(), R = new THREE.Matrix4();
   const hexArr = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
   const KIND_DISC = { f1: 'gp', indy: 'indy' }, compCol = (c, kind) => hexArr(parseInt(String(Tyres.info(c, { id: KIND_DISC[kind] || '' }).col).replace('#', ''), 16) || 0);
-  function tyreBand(B, xo, r, z) {
+  function tyreBand(B, xo, r, z, T) {          // T : pneu d'une autre époque, sans bande de couleur, les lettres seules
     if (CarLOD.lv < 1 || !cur) return;
     const sx = Math.sign(xo) || 1, lv = CarLOD.lv, x = xo + sx * 0.003, ring = (r0, r1, seg, a0, al, col) => { const g = new THREE.RingGeometry(r0, r1, seg, 1, a0, al); g.rotateY(sx > 0 ? Math.PI / 2 : -Math.PI / 2); M.makeTranslation(x, r, z); B.addGeo(g, M, col, 0); };
     if (OPEN.has(cur.kind)) {
-      const s0 = B.p.length / 3, c = compCol(cur.comp, cur.kind);
-      ring(r * 0.66, r * 0.76, lv >= 3 ? 36 : lv >= 2 ? 28 : 20, 0, TAU, () => c);
-      (B.bands || (B.bands = [])).push([s0, B.p.length / 3 - s0]);
+      if (!T) {
+        const s0 = B.p.length / 3, c = compCol(cur.comp, cur.kind);
+        ring(r * 0.66, r * 0.76, lv >= 3 ? 36 : lv >= 2 ? 28 : 20, 0, TAU, () => c);
+        (B.bands || (B.bands = [])).push([s0, B.p.length / 3 - s0]);
+      }
       if (lv >= 2) for (const a0 of [0.35, 0.35 + Math.PI]) ring(r * 0.8, r * 0.86, 12, a0, 0.9, (cx, cy, cz) => { const a = Math.atan2(cy - r, cz - z); return hash2(Math.floor(a * 26) + 40, 7) > 0.3 ? WHITE : RUB; });
     } else {
       const seg = lv >= 2 ? 16 : 10;

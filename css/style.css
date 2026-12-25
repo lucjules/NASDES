@@ -1983,6 +1983,12 @@ body.replay #funHud,body.photo #funHud,body.paused #funHud,body.inmenu #funHud,b
 .funres{display:flex;align-items:baseline;gap:12px}.funres b{color:var(--y);font-size:30px;letter-spacing:4px}.funwon b{color:var(--y)}
 @media (max-width:560px){.qpick.fun{gap:6px}.funp{gap:2px}.funp .qpn{flex-basis:78px}}
 
+/* contresens (Rules.wrongWay, js/15c-rules.js) ; épreuves sans stands (05z-sports.js) */
+#wrongWay{display:none;position:fixed;top:21%;left:50%;transform:translateX(-50%);align-items:center;gap:14px;padding:10px 20px 10px 12px;border-radius:14px;background:rgba(150,12,20,.92);color:#fff;z-index:30;pointer-events:none;max-width:88vw}
+#wrongWay.on{display:flex}#wrongWay svg{flex:0 0 auto;width:52px;height:52px}#wrongWay circle{fill:#e0101c;stroke:#fff;stroke-width:2}#wrongWay path{stroke:#fff;stroke-width:8;fill:none}
+#wrongWay b{display:block;font:italic 800 clamp(24px,5.4vmin,40px)/1 var(--fd);letter-spacing:.03em}#wrongWay span{font-size:16px;font-weight:600}
+body.replay #wrongWay,body.photo #wrongWay,body.paused #wrongWay,body.inmenu #wrongWay,body.podium #wrongWay,body.resopen #wrongWay,body.flashback #wrongWay{display:none}
+body.nopit #btnPit{display:none}
 /* ---------- écran de course façon retransmission (ordinateur) ----------
    Le classement en haut à gauche, les tours en haut à droite, la carte en bas à gauche et tous les instruments de la voiture ensemble en
    bas à droite (avant : la vitesse au-dessus du classement, la batterie en haut au milieu, l'aileron mobile à côté). Au doigt : inchangé. */

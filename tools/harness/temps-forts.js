@@ -2,7 +2,7 @@
 'use strict';
 /* Banc du lot R10 (refonte) : ralentis et temps forts.
    A. Dix courses (familles variées, erreurs de l'IA fréquentes) : le banc relève LUI-MÊME, à chaque pas, chaque accident
-      (choc d'au moins 13 m/s, voiture hors d'usage, tonneau ; au derby : voiture éliminée) et chaque changement en tête,
+      (choc d'au moins 13 m/s, voiture hors d'usage, tonneau ; au derby : voiture éliminée) et chaque changement en tête (sauf au derby : on y compte les dégâts),
       puis vérifie que le résumé (Moments.plan) les montre tous, et qu'il dure de 30 à 60 s.
    B. Le résumé joué d'un bout à l'autre depuis l'écran de résultats (bouton RÉSUMÉ), extrait suivant, mode photo, Échap ;
       un temps fort de la liste rejoué dans le replay complet.
@@ -58,7 +58,7 @@ const TRUTH = () => {
   const om = G.onMech; G.onMech = function (car, kind) { if (kind === 'flip' && rec()) W.crash.push({ t: Replay.abs, id: car.idx, why: 'tonneau' }); return om.apply(this, arguments); };
   const ts = G.tickSystems; G.tickSystems = function () {
     const r = ts.apply(this, arguments), R = G.race;
-    if (rec() && R.state === 'green' && !R.rolling && !R.formation) { const ld = G.order.find((c) => !c.absent && !c.gone && !c.out); if (ld) { if (W.ld >= 0 && ld.idx !== W.ld) W.lead.push({ t: Replay.abs, id: ld.idx }); W.ld = ld.idx; } }
+    if (rec() && !derby() && R.state === 'green' && !R.rolling && !R.formation) { const ld = G.order.find((c) => !c.absent && !c.gone && !c.out); if (ld) { if (W.ld >= 0 && ld.idx !== W.ld) W.lead.push({ t: Replay.abs, id: ld.idx }); W.ld = ld.idx; } }
     return r;
   };
 };
