@@ -725,6 +725,7 @@ Object.assign(I18N.en, {
   "Berlinette basse, moteur V10 au milieu.": "Low coupé, mid-mounted V10.",
   "Toit rond, six cylindres à plat à l'arrière.": "Round roof, rear flat-six.",
   "Haute et carrée, gros V8 à l'avant.": "Tall and square, big front V8.",
+  "SALES": "DIRTY", "BRÛLANTS": "SCORCHED", "Batterie vide : elle se recharge au freinage": "Battery empty: it recharges under braking", "Batterie trop basse : elle se recharge au freinage": "Battery too low: it recharges under braking", "Pas de boost aux stands ni sous drapeau jaune": "No boost in the pits or under yellow",
   "Dérive dorsale et grand aileron, moteur V12.": "Dorsal fin and big wing, V12 engine.",
   "Sans aileron : la caisse et le fond plat font l'appui. V6 turbo.": "No wing: body and flat floor make the downforce. Turbo V6.",
   "Ailes carrées, prise d'air sur le toit, aileron en pont. V8 turbo.": "Square fenders, roof intake, bridge wing. Turbo V8.",

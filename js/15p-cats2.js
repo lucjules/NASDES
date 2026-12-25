@@ -67,8 +67,11 @@ Object.assign(Game, {
       if (c.gone || c.out || c.absent || c.ers == null) continue;
       if (c.ai && !yellow) {
         if (c.ers < 12) c.ersMode = 0; else if (c.ersMode === 0 && c.ers > 45) c.ersMode = 1;
-        if (c.ersMode !== 0) c.ersMode = !c.pit && ((c.ers > 30 && c._ahead) || (c.ers > 45 && c.ai.press > 0.6 && c.ai.trait !== 'cal')) ? 2 : 1;          // _ahead : voiture suivie de près (aspiration, updateDraft) ; refonte R13 : un poursuivant dans la seconde, on déploie pour se défendre (si la batterie le permet)
+        if (c.ersMode !== 0) c.ersMode = !c.pit && ((c.ers > 30 && c._ahead) || (c.ers > 45 && c.ai.press > 0.6 && c.ai.trait !== 'cal')) ? 2 : 1;
+        if (c.lapNo >= R.laps && c.ers > 12 && !c.pit) c.ersMode = 2;          // dernier tour : la batterie ne sert plus à rien après l'arrivée
+        // _ahead : voiture suivie de près (aspiration, updateDraft) ; refonte R13 : un poursuivant dans la seconde, on déploie pour se défendre (si la batterie le permet)
       }
+      if (c._ersBtn && (c.ers < 10 || c.pit || yellow)) { c._ersBtn = false; c.ersMode = 1; if (c === this.player && c.ers < 10) this.toast(T('Batterie vide : elle se recharge au freinage'), 1600); }          // allumé au bouton : s'éteint tout seul
       const m = c.ersMode == null ? 1 : c.ersMode, v = Math.hypot(c.vx, c.vz);
       const q = c.P.ersK ? 1.35 : 1, gain = q * dt * (c.brk || 0) * v * 0.115 * (m === 0 ? 1.3 : 1), use = yellow || c.pit ? 0 : q * dt * (c.thr || 0) * (m === 0 ? 0 : m === 2 ? 2.6 : 0.95);
       c.ers = clamp(c.ers + gain - use, 0, 100);
