@@ -1,0 +1,65 @@
+# Des tests plus rapides (25 décembre 2026)
+
+La demande : « un banc qui joue le jeu en vitesse × 10 mais qui garde les mêmes trucs ».
+
+Les bancs jouaient déjà les courses en accéléré (`L.sim`, pas fixe de 1/60 s, sans attendre l'écran). Le temps partait ailleurs.
+
+| Où partait le temps | Ce qui change |
+|---|---|
+| Le jeu dessinait la 3D sans carte graphique, même quand le banc ne regarde pas l'image | mode rapide 1 : les ordres de dessin ne font rien |
+| À chaque course, herbe, arbres et tribunes étaient reconstruits (les trois quarts du temps en carrière) | mode rapide 2 : en plus, pas de décor, seulement les barrières |
+| La position de chaque voiture sur la piste recalculait les mêmes sinus (un tiers du temps d'une course) | calculés une fois par circuit (`js/03-track.js`) : le jeu en profite aussi |
+| Au lancement, la place des stands était calculée pour les 71 circuits, juste pour dessiner leurs vignettes | seulement le tracé (`Track.sketch`) : le jeu s'ouvre plus vite |
+| Chaque envoi relançait tous les bancs, sur 18 machines | sur une branche, seulement les bancs des fichiers changés, sur juste ce qu'il faut de machines |
+| Des machines finissaient en 10 minutes, d'autres en 32 | durées remesurées, bancs trop longs coupés, trois bancs à la fois par machine |
+
+## Les trois modes
+
+`OVALIA_RAPIDE=0` : jeu complet. `1` : sans dessin. `2` : sans dessin ni décor. `tout.js` choisit pour chaque banc (liste `RAPIDE`) ;
+un banc absent de la liste garde le jeu complet : c'est le cas de tous ceux qui jugent une image. Un banc lancé seul, à la main, est en jeu complet.
+
+    node tools/harness/tout.js --modifies                     les bancs de ce que tu viens de changer, en mode rapide
+    OVALIA_RAPIDE=0 node tools/harness/tout.js --bancs=penal   le même banc, en jeu complet
+    OVALIA_RAPIDE=2 node tools/harness/weekend.js --cats=gp    un banc seul, en mode rapide
+
+## Est-ce le même jeu ?
+
+Oui pour la course : `rapide.js` fait courir chaque discipline en jeu complet et en mode rapide, et compare la position, la vitesse et les
+dégâts de toutes les voitures au bit près. Il vérifie aussi que le mode rapide est vraiment actif. Il tourne avec les autres bancs.
+
+Ce que le mode rapide ne voit pas : une erreur dans la construction du décor ou dans le dessin. Les bancs d'image (jeu complet) la voient,
+et **chaque lundi tout tourne en jeu complet**, bancs longs compris (à la demande : Actions › Bancs › Run workflow › « complet »).
+
+## Sur GitHub
+
+- Branche de travail : les bancs des fichiers changés (`--modifies`, comparé au point de départ de la branche ; `--plan` compte les machines).
+  `lib.js`, `serve.js`, `faux-serveur.js`, `vendor/` ou `bancs.yml` changés : tout est relancé.
+- Après une fusion, sur `main` : tous les bancs, sur 8 machines au plus, pour ne pas bloquer les branches.
+
+## Pour un nouveau banc
+
+1. L'ajouter dans `tout.js` (liste `G`, durée dans `DUREE`, fichiers concernés dans `TABLE`).
+2. Il ne juge aucune image : `RAPIDE[2]`. Il a besoin du décor (caméras, objets posés) mais pas de l'image : `RAPIDE[1]`. Sinon, rien.
+3. Entre deux `page.evaluate`, la boucle normale du jeu avance, plus ou moins selon la machine : pour comparer deux courses au bit près,
+   tout faire dans un seul appel.
+
+## Pièges
+
+- La page interdit les scripts écrits dans le HTML : une retouche pour un banc passe par le fichier servi (`serve.js`).
+- Les barrières (`Barriers.build`) sont créées par le décor mais comptent dans la course : le mode sans décor les garde.
+- Dans `sw.js`, une réponse téléchargée doit être lue tout de suite en entier : sinon les connexions se bloquent et le jeu n'est jamais gardé.
+
+## Plus de numéro de version dans sw.js
+
+Ce numéro changeait dans chaque branche : chaque fusion mettait toutes les autres pull requests en conflit, et elles repassaient leurs tests.
+Maintenant le jeu redemande ses fichiers à l'ouverture (il le faisait déjà), les compare à sa copie, et prend la nouvelle version d'un seul
+coup. Vérifié par `mise-a-jour.js`, y compris pour un joueur qui a encore l'ancienne version. `node tools/sw-version.js` ne change plus rien.
+
+## Outils trouvés sur GitHub
+
+| Outil | Ce qu'il fait | Décision |
+|---|---|---|
+| [timeweb](https://github.com/tungs/timeweb) | remplace l'horloge de la page et l'avance à la demande | pas pris : les bancs avancent déjà le jeu directement (`L.sim`) |
+| [Playwright Clock](https://playwright.dev/docs/clock) | la même chose, déjà dans l'outil que nous utilisons | à prendre si un banc attend surtout l'horloge |
+| [playwright-tia](https://github.com/MathiasPaulenko/playwright-tia) | ne lance que les tests qui utilisent un fichier changé | pas pris : il compte par fichier, et le jeu charge tous ses fichiers à chaque fois ; tout serait relancé |
+| [gamecheck](https://github.com/xallindrome-labs/gamecheck) | avance l'horloge d'un jeu image par image | page impossible à lire ce jour-là : jugé sur son résumé seulement, même idée que `L.sim` |

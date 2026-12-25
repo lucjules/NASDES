@@ -1,8 +1,10 @@
 # Bancs d'essai du jeu, à chaque envoi (audit 8, lot I).
 # Le programme exact est dans tools/harness/tout.js ; la même commande marche sur ta machine : node tools/harness/tout.js
-# - à chaque envoi : la vérification statique d'abord (30 s : le jeu peut-il s'ouvrir ?), puis tous les bancs répartis sur 18 machines à la fois
-#   (le dépôt est public : ces minutes sont gratuites ; GitHub en fait tourner jusqu'à 20 ensemble), et un verdict unique « Tout passe » ;
-# - chaque lundi matin, et à la demande (onglet Actions › Bancs › Run workflow › « longs ») : les bancs longs en plus ;
+# - envoi sur une branche de travail : la vérification statique d'abord (30 s : le jeu peut-il s'ouvrir ?), puis seulement les bancs des
+#   fichiers changés (tout.js --modifies), en mode rapide, sur juste ce qu'il faut de machines (tout.js --plan) ; verdict unique « Tout passe » ;
+# - envoi sur main (après une fusion) : tous les bancs, en mode rapide, sur 8 machines à la fois au plus, pour laisser passer les branches ;
+# - chaque lundi matin, et à la demande (onglet Actions › Bancs › Run workflow) : tous les bancs, longs compris, sans mode rapide.
+#   Le dépôt est public : ces minutes sont gratuites ; GitHub fait tourner jusqu'à 20 machines ensemble. Détail : docs/TESTS-RAPIDES.md ;
 # - les captures et les journaux de chaque groupe sont gardés 14 jours, en bas de la page de l'exécution (« Artifacts »).
 name: Bancs
 on:
@@ -14,6 +16,10 @@ on:
     inputs:
       longs:
         description: Ajouter les bancs longs
+        type: boolean
+        default: false
+      complet:
+        description: Sans mode rapide (dessin et décor partout)
         type: boolean
         default: false
 permissions:
@@ -30,23 +36,38 @@ jobs:
     name: Le jeu peut s'ouvrir
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      tranches: ${{ steps.plan.outputs.tranches }}
+      choix: ${{ steps.plan.outputs.choix }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0          # l'historique : pour savoir ce que la branche a changé depuis main
       - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: node tools/harness/statique.js
+      - name: Quels bancs, sur combien de machines ?
+        id: plan
+        env:
+          CHOIX: ${{ (github.event_name == 'schedule' || inputs.longs) && '--long' || (github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/main') && '--modifies' || '' }}
+        run: |
+          echo "choix=$CHOIX" >> "$GITHUB_OUTPUT"
+          node tools/harness/tout.js $CHOIX --par=3 --plan=18
   bancs:
     needs: statique
     name: tranche ${{ matrix.tranche }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ (github.event_name == 'schedule' || inputs.longs) && 350 || 75 }}
     strategy:
+      max-parallel: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && 8 || 18 }}
       fail-fast: false          # une tranche en échec n'arrête pas les autres : on voit tout d'un coup
       matrix:
-        tranche: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+        tranche: ${{ fromJSON(needs.statique.outputs.tranches) }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -59,12 +80,14 @@ jobs:
           npm install --no-save --no-package-lock --no-audit --no-fund playwright@$PLAYWRIGHT
           npx playwright install --with-deps --only-shell chromium
       - name: Bancs
-        run: node tools/harness/tout.js --tranche=${{ matrix.tranche }}/18 --par=2 --essais=2 --temps=3 --out="$RUNNER_TEMP/bancs" ${{ (github.event_name == 'schedule' || inputs.longs) && '--long' || '' }}
+        env:
+          OVALIA_RAPIDE: ${{ (github.event_name == 'schedule' || inputs.complet) && '0' || '' }}          # vide : chaque banc a son mode (RAPIDE, dans tout.js)
+        run: node tools/harness/tout.js ${{ needs.statique.outputs.choix }} --tranche=${{ matrix.tranche }} --par=3 --essais=2 --temps=3 --out="$RUNNER_TEMP/bancs"
       - name: Captures et journaux
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: bancs-${{ matrix.tranche }}
+          name: bancs-${{ strategy.job-index }}
           path: ${{ runner.temp }}/bancs
           retention-days: 14
           if-no-files-found: ignore

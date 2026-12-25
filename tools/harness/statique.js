@@ -5,11 +5,10 @@
    A. chaque fichier js se lit sans erreur de syntaxe, sans marque de fusion oubliée (<<<<<<<, =======, >>>>>>>) ;
    B. aucun nom global déclaré deux fois (const, let ou class dans deux scripts : le navigateur refuse alors le second en entier) ;
    C. index.html : chaque script, style, image et manifeste existe ; chaque js/*.js est chargé, une seule fois ; id uniques ;
-   D. sw.js : chaque script et style chargé par la page est dans la liste mise en cache, chaque fichier de la liste existe, et la
-      version correspond au contenu (sinon les joueurs gardent l'ancien jeu) ;
+   D. sw.js : chaque script et style chargé par la page est dans la liste mise en cache, chaque fichier de la liste existe ;
    E. manifestes et fixtures : JSON lisible.
    Usage : node tools/harness/statique.js [--root=dossier]     Code de sortie 1 au premier défaut (tous sont listés). */
-const fs = require('fs'), path = require('path'), vm = require('vm'), cp = require('child_process');
+const fs = require('fs'), path = require('path'), vm = require('vm');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const ROOT = path.resolve(arg('root', process.env.OVALIA_ROOT || path.join(__dirname, '..', '..')));
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8'), has = (f) => fs.existsSync(path.join(ROOT, f));
@@ -62,9 +61,8 @@ step('D. service worker', () => {
   const files = JSON.parse(m[1].replace(/'/g, '"')), css = [...html.matchAll(/<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)].map((x) => x[1].split('?')[0]);
   for (const f of files) if (f !== './' && !has(f)) ko('D. sw.js garde un fichier absent : ' + f);
   for (const f of scripts.concat(css)) if (!files.includes(f)) ko('D. ' + f + ' n\'est pas dans la liste de sw.js (jeu incomplet hors ligne)');
-  const r = cp.spawnSync(process.execPath, [path.join(ROOT, 'tools', 'sw-version.js'), '--check'], { encoding: 'utf8' });
-  if (r.status) ko('D. ' + (r.stderr || r.stdout).trim() + ' (lancer : node tools/sw-version.js)');
-  return files.length + ' fichiers en cache, version à jour';
+  if (/const VERSION\b/.test(read('sw.js'))) ko('D. sw.js a retrouvé un numéro de version (fusion ratée) : il n\'en faut plus');
+  return files.length + ' fichiers en cache';
 });
 
 step('E. JSON', () => {
