@@ -167,7 +167,7 @@ const Inter = (() => {
     return out;
   }
   /* ---------- comptes de la saison ---------- */
-  const FIN_IN = ['sal', 'race', 'spon', 'merch', 'goal', 'prize', 'car2', 'part', 'ctr', 'sale'], FIN_OUT = ['garage', 'prep', 'agent', 'kit', 'seat', 'costs', 'wage', 'prim', 'staff', 'rd', 'fac', 'team'];          // audit 8 (lot G) : la caisse du pilote-patron (2e voiture, partenaires, prime des constructeurs, vente ; coéquipier, personnel, R&D, usine, achat ou engagement)
+  const FIN_IN = ['sal', 'race', 'spon', 'merch', 'goal', 'prize', 'car2', 'part', 'ctr', 'sale'], FIN_OUT = ['garage', 'prep', 'agent', 'kit', 'seat', 'costs', 'wage', 'prim', 'share', 'staff', 'rd', 'fac', 'team'];          // audit 8 (lot G) : la caisse du pilote-patron (2e voiture, partenaires, prime des constructeurs, vente ; coéquipier, personnel, R&D, usine, achat ou engagement)
   function fin(c) {
     if (!c.fin || c.fin.s !== c.season) { const f = { s: c.season, m0: Math.round(c.money || 0) }; for (const k of FIN_IN.concat(FIN_OUT)) f[k] = 0; c.fin = f; }
     return c.fin;

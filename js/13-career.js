@@ -127,6 +127,7 @@ const Career = (() => {
     const ctr = Patron.on(d) ? Patron.ctrPrize(d) : null; if (ctr) { summary.boss = { cr: ctr.rank, cp: ctr.n, name: d.boss.name }; d.money += ctr.n; Inter.book(d, 'ctr', ctr.n); }          // audit 8 (lot G) : la prime des constructeurs va à l'écurie, donc au pilote-patron
     d.money += prize + reward + promo; if (broke) { d.money -= Math.min(d.money, d.debt); d.debt = 0; }      // les primes de fin de saison épongent la dette ; le reste est effacé
     if (typeof Inter !== 'undefined') { Inter.book(d, 'prize', prize + reward + promo); summary.trBefore = Array.isArray(d.tr) ? d.tr.map((x) => Math.round(x * 1000) / 1000) : null; }          // audit 8 (lot J) : comptes de la saison, hiérarchie d'avant
+    if (ctr) Patron.shareOut(d, nd);          // le pilote-patron partage ses bénéfices avec son équipe, toutes primes reçues
     d.hist.push({ season: d.season, div: d.div, rank, pts: me.p, prize: prize + reward + promo, res }); while (d.hist.length > 60) d.hist.shift();
     const newsK = Meta.endSeason(d, st, rank, res === 'promo');
     summary.news = (newsK || []).filter((n) => n.k === 'retire').map((n) => ({ old: n.p.old, nu: n.p.nu, age: n.p.age, titles: n.p.titles }));          // audit 8 (lot J) : retraites et nouveaux pilotes, pour l'intersaison

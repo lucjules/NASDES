@@ -36,6 +36,8 @@ reconnaissance. Les volants payants n'existent plus.
   d'avance : on ne peut donc pas le dépasser. Les salaires des pilotes et les frais de course n'y comptent pas.
 - **Primes de l'équipe** : une part de chaque prime revient aux mécaniciens et aux pilotes (40 % d'une victoire, 12 % d'une 10e place). Gagner
   rapporte donc toujours, mais une bonne écurie ne s'enrichit plus sans fin.
+- **Partage des bénéfices** : en fin de saison, l'écurie garde 8 W de réserve (plus s'il le faut pour monter de catégorie) et partage 60 % du
+  reste avec l'équipe. Le moral du coéquipier monte de 5 points.
 
 ## Anciennes sauvegardes
 
@@ -44,12 +46,12 @@ la caisse d'un patron suit ses nouvelles recettes. Les carrières d'histoire gar
 
 ## Régler et vérifier
 
-Changer `SCALE` (salaire et victoire par catégorie), `COST` (prix en points), `K.cap` et `K.prim`, puis lancer :
+Changer `SCALE` (salaire et victoire par catégorie), `COST` (prix en points), `K.cap`, `K.prim`, `K.keep` et `K.share`, puis lancer :
 
 - `node tools/audit/intersaison.js --seasons=4` : la voiture ne coûte rien au pilote, le salaire est le premier gain d'un pilote moyen, prix d'une écurie en saisons ;
 - `node tools/audit/patron.js --cats=gp` : jamais de dette pour une écurie bien gérée, plafond respecté, l'argent se dépense ;
 - `node tools/harness/achats.js --cats=kart` : chaque bouton d'achat fait son effet, avec la bonne monnaie.
 
 Mesuré le 25 décembre 2026 : en Grand Prix, un pilote moyen a gagné 1 944 000 € de salaire et 82 080 € de primes de course en quatre saisons ; un
-patron moyen passe de 3,5 à 5,3 W en cinq saisons. Limite connue : un patron champion chaque année finit par accumuler (29 W en sept
-saisons), le plafond l'empêchant de tout dépenser.
+patron moyen passe de 3,5 à 5,3 W en cinq saisons. Un patron champion se stabilise
+autour de 12 W (GP et karting, sept saisons ; 29 W en GP avant le partage des bénéfices), avec les mêmes résultats en piste.
