@@ -88,7 +88,8 @@ async function keys(br) {
   const o = await open(br, save()), { page, errs } = o, K = async (k) => { await page.keyboard.press(k); await page.waitForTimeout(120); }, t = '[clavier] ';
   await page.evaluate(() => { Nav.setDev('kb'); Nav.focus(document.getElementById('hbTro')); }); await K('Enter'); ok((await isOpen(page)).room, t + 'Entrée sur la pastille ouvre la salle');
   await K('KeyE'); ok(await page.evaluate(() => TrophyRoom.state.st === 'ach'), t + 'E : onglet suivant');
-  await page.evaluate(() => Nav.focus(document.querySelector('[data-tr="step:1"]'))); await K('Enter'); await K('Enter'); ok(await page.evaluate(() => TrophyRoom.state.sel === 1), t + 'Entrée deux fois sur › : le deuxième trophée');
+  await page.evaluate(() => Nav.focus(document.querySelector('[data-tr="step:1"]'))); const choisi = (n) => page.waitForFunction((n) => TrophyRoom.state.sel === n, n, { timeout: 8000 }).then(() => L.frames(page, 3)).then(() => true, () => false);          // le vrai changement, pas un délai fixe : une machine chargée est plus lente
+  await K('Enter'); await choisi(0); await K('Enter'); ok(await choisi(1), t + 'Entrée deux fois sur › : le deuxième trophée');
   await K('Escape'); let s = await isOpen(page); ok(!s.room && s.title, t + 'Échap : l\'accueil');
   await page.evaluate(() => { Nav.setDev('mouse'); TrophyRoom.show(NASDES.Game); }); await K('Enter'); s = await isOpen(page); ok(s.room && s.title, t + 'Entrée sans bouton choisi ne lance pas la carrière');
   await page.evaluate(() => TrophyRoom.close());

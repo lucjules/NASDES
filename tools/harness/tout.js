@@ -51,7 +51,7 @@ const G = {
     { n: 'tele', c: H + 'tele.js --shots=%c', t: 700 },
     { n: 'podium', c: H + 'podium.js --shots=%c', t: 1200, seul: 1 },
     { n: 'son', c: A + 'son.js', t: 300, seul: 1 },
-    { n: 'musique', c: A + 'musique.js', t: 300 }
+    { n: 'musique', c: A + 'musique.js', t: 300, seul: 1 }
   ],
   affichage: [
     { n: 'standings', c: H + 'standings.js --out=%c', t: 500 },
@@ -142,20 +142,20 @@ const RAPIDE = {
   2: ('fiches determinism project-check save-migration nav reglages races secteurs-drs depart penal attaque direction caracteres reprise flashback ' +
     'courses-longues mfd radio confort voix categories qualifs ui-en ui-fr pilote recit calendrier journal developpement achats intersaison patron histoire ' +
     'equilibre weekend weekend-simule en-ligne synchro defi modes sauvegarde anti-triche anti-triche-ia').split(' '),
-  1: ('coach temps-forts tele podium son musique standings volant inclinaison patron-ui ecuries menu-carriere chevauchements chevauchements-tout').split(' ')
+  1: ('coach temps-forts tele podium son musique standings volant inclinaison patron-ui ecuries chevauchements chevauchements-tout').split(' ')
 };
 const tronc = (n) => n.replace(/-\d+$/, ''), mode = (n) => process.env.OVALIA_RAPIDE || (RAPIDE[2].includes(tronc(n)) ? '2' : RAPIDE[1].includes(tronc(n)) ? '1' : '0');
-/* durées mesurées sur GitHub (s, déc. 2026), pour répartir les bancs entre les machines ; un banc absent compte 200 s */
+/* durées mesurées (s, déc. 2026, quatre bancs à la fois), pour répartir les bancs entre les machines ; un banc absent compte 200 s */
 const DUREE = {
-  'ui-en-1': 120, 'ui-en-2': 430, 'ui-en-3': 310, tribunes: 1130, mfd: 840, patron: 240, 'numeros-1': 690, 'numeros-2': 700, tele: 645, radio: 360, 
-  volant: 605, 'disciplines-1': 600, 'disciplines-2': 600, 'disciplines-3': 600, 'disciplines-4': 600, 
-  'temps-forts': 555, podium: 550, direction: 390, 'contexte-1': 420, 'contexte-2': 420, 'contexte-3': 420,
-  silhouettes: 355, 'en-ligne': 345, determinism: 275, chevauchements: 220, synchro: 210, standings: 200, histoire: 65, ecuries: 180, flashback: 175, garage: 175, modeles: 90,
-  public: 420, fiches: 160, coach: 270, confort: 250, inclinaison: 120, voix: 120, categories: 150, 'secteurs-drs': 140, 'weekend-simule': 135, 'project-check': 130, reprise: 120, attaque: 190, caracteres: 120, achats: 56, nav: 100, sauvegarde: 95, 'menu-carriere': 80, trophees: 80, 'patron-ui': 80,
-  ecurie: 70, defi: 120, modes: 250, son: 70, musique: 40, reflets: 2220, 'courses-longues': 1440, 'chevauchements-tout': 1190, 'ui-fr-1': 630, 'ui-fr-2': 630, 'ui-fr-3': 630,
-  'anti-triche-ia': 600, memoire: 550, 'contexte-max': 355, niveaux: 430, depart: 70, 'save-migration': 55, reglages: 40, developpement: 15, statique: 1,
-  'races-1': 200, 'races-2': 200, 'races-3': 200, 'races-4': 200, 'penal-1': 280, 'penal-2': 280, 'penal-3': 60, 'qualifs-1': 70, 'qualifs-2': 125, 'pilote-1': 230, 'pilote-2': 230, 'pilote-3': 430,
-  'recit-1': 180, 'recit-2': 120, 'intersaison-1': 115, 'intersaison-2': 90, 'weekend-1': 310, 'weekend-2': 310, 'weekend-3': 310, 'weekend-4': 310, 'anti-triche-1': 300, 'anti-triche-2': 300, rapide: 150
+  'ui-en-1': 117, 'ui-en-2': 430, 'ui-en-3': 306, tribunes: 1130, mfd: 75, patron: 242, 'numeros-1': 690, 'numeros-2': 700, tele: 247, radio: 357,
+  volant: 92, 'disciplines-1': 600, 'disciplines-2': 600, 'disciplines-3': 600, 'disciplines-4': 600,
+  'temps-forts': 375, podium: 456, direction: 388, 'contexte-1': 420, 'contexte-2': 420, 'contexte-3': 420,
+  silhouettes: 355, 'en-ligne': 305, determinism: 199, chevauchements: 93, synchro: 168, standings: 61, histoire: 64, ecuries: 146, flashback: 34, garage: 175, modeles: 90,
+  public: 420, fiches: 92, coach: 269, confort: 122, inclinaison: 23, voix: 34, categories: 61, 'secteurs-drs': 71, 'weekend-simule': 143, 'project-check': 66, reprise: 78, attaque: 189, caracteres: 36, achats: 56, nav: 49, sauvegarde: 80, 'menu-carriere': 54, trophees: 118, 'patron-ui': 45,
+  ecurie: 57, defi: 44, modes: 68, son: 66, musique: 36, reflets: 2220, 'courses-longues': 1440, 'chevauchements-tout': 1190, 'ui-fr-1': 630, 'ui-fr-2': 630, 'ui-fr-3': 630,
+  'anti-triche-ia': 600, memoire: 550, 'contexte-max': 355, niveaux: 430, depart: 14, 'save-migration': 20, reglages: 14, developpement: 6, statique: 1,
+  'races-1': 103, 'races-2': 103, 'races-3': 123, 'races-4': 107, 'penal-1': 280, 'penal-2': 280, 'penal-3': 60, 'qualifs-1': 67, 'qualifs-2': 125, 'pilote-1': 174, 'pilote-2': 170, 'pilote-3': 434,
+  'recit-1': 91, 'recit-2': 100, 'intersaison-1': 113, 'intersaison-2': 91, 'weekend-1': 300, 'weekend-2': 300, 'weekend-3': 300, 'weekend-4': 300, 'anti-triche-1': 300, 'anti-triche-2': 300, rapide: 55, calendrier: 13, journal: 20
 };
 /* --tranche=3/18 : la troisième de 18 parts de durées voisines (le plus long d'abord, à la machine la moins chargée). Plusieurs bancs (--par)
    tournent ensemble sur une machine : un banc ordinaire y pèse sa durée divisée par --par ; un banc « seul », sa durée entière. */
