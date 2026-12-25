@@ -77,6 +77,7 @@ const SETUP_DEF = [
   { key: 'bias', label: 'Répartition des freins', hint: 'Vers l\'arrière (+) : plus de freinage mais voiture instable' },
   { key: 'gear', label: 'Rapports de boîte', hint: 'Longs (+) : vitesse de pointe ; courts (−) : accélération' }
 ];
+const SETUP_FX = { df: 1, press: 1, camber: 1, bal: 1, stiff: 1, bias: 1, gear: 1 };          // poids de chaque réglage : la référence (Grand Prix) ; ceux des autres sports : 05z-sports.js
 const SETUP_PRESETS = [
   { id: 'balanced', name: 'Équilibré', v: { df: 0, press: 0, camber: 0, bal: 0, stiff: 0, bias: 0, gear: 0 } },
   { id: 'speed', name: 'Vitesse de pointe', v: { df: -3, press: 1, camber: -1, bal: 0, stiff: 0, bias: 0, gear: 3 } },
