@@ -37,7 +37,7 @@ Object.assign(Game, {
   qm: null,
   /* ---------- menu ---------- */
   qmTab() { return this.qTab === 'elim' || this.qTab === 'duel' || this.qTab === 'fun'; },
-  qmCat(k) { return catFree(k) && (this.qTab !== 'fun' || k.id === 'kart') && !(this.qmTab() && QM_NOT.has(k.disc)); },
+  qmCat(k) { return catFree(k) && (this.qTab !== 'fun' || k.id === 'kart') && !(this.qmTab() && QM_NOT.has(k.disc)) && !(this.qTab === 'tt' && !Sport.of(k.disc).chrono); },
   /* la voiture est au centre de l'écran, sauf quand un tournoi est en cours : son tableau prend la place */
   qStage() { return QUICK_STAGE.includes(this.qTab) && !(this.qTab === 'duel' && duelState(this.root.meta).run); },
   elimCars: (q) => Math.min(q.elN || 12, catMaxField(q.cat)),

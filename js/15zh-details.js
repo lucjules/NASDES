@@ -86,8 +86,8 @@ const CarDetail = (() => {
     /* feu de pluie */
     let rain = null;
     if (RAINL.has(kind)) {
-      const [y, z] = Monoplace.tail(kind);          // avant : cherché derrière l'échappement, il flottait entre les ailerons
-      rain = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.055, 0.03).translate(0, y, z - 0.006), RAIN); rain.visible = false; root.add(rain);          // position dans la forme : il suit la tôle (overlayFollow)
+      const at = Monoplace.tail(kind, car.mdl), [y, z] = at || [0, 0];          // avant : cherché derrière l'échappement, il flottait entre les ailerons
+      rain = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.055, 0.03).translate(0, y, z - 0.006), RAIN); rain.visible = false; if (at) root.add(rain); else rain = null;          // position dans la forme : il suit la tôle (overlayFollow)
     }
     /* roues */
     const lc = car.geo.userData.cust, cust = { rim: !!(lc && lc.rimSt === 2), tyre: !!(lc && lc.tyre) };          // jante pleine choisie par le joueur : pas de frein visible

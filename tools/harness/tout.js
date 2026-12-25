@@ -61,6 +61,8 @@ const G = {
     { n: 'voix', c: H + 'voix.js', t: 400 },
     { n: 'categories', c: H + 'categories.js --sec=15', t: 600 },
     { n: 'epoques', c: H + 'epoques.js', t: 600 },
+    { n: 'regles-1', c: H + 'regles.js --only=A,B', t: 400 },
+    { n: 'regles-2', c: H + 'regles.js --only=C,D', t: 400 },
     { n: 'volant', c: H + 'volant.js --out=%c', t: 600 },
     { n: 'inclinaison', c: H + 'inclinaison.js --out=%c', t: 400 },
     { n: 'qualifs-1', c: H + 'qualifs.js --shots=%c --skip=C,D,E,F', t: 900 },
@@ -143,7 +145,7 @@ const G = {
    besoin du décor, pour les caméras ou les objets posés). Un banc absent de ces listes garde le jeu complet. OVALIA_RAPIDE=0 : le jeu complet pour tous */
 const RAPIDE = {
   2: ('fiches determinism project-check save-migration nav reglages races secteurs-drs depart penal attaque direction caracteres reprise flashback ' +
-    'courses-longues mfd radio confort voix categories qualifs ui-en ui-fr pilote recit calendrier journal epoques developpement achats intersaison patron histoire ' +
+    'courses-longues mfd radio confort voix categories regles qualifs ui-en ui-fr pilote recit calendrier journal epoques developpement achats intersaison patron histoire ' +
     'equilibre weekend weekend-simule en-ligne kart-en-ligne synchro defi modes sauvegarde anti-triche anti-triche-ia').split(' '),
   1: ('coach temps-forts tele podium son musique standings volant inclinaison patron-ui ecuries chevauchements chevauchements-tout').split(' ')
 };
@@ -154,7 +156,7 @@ const DUREE = {
   volant: 92, 'disciplines-1': 600, 'disciplines-2': 600, 'disciplines-3': 600, 'disciplines-4': 600,
   'temps-forts': 375, podium: 456, direction: 388, 'contexte-1': 420, 'contexte-2': 420, 'contexte-3': 420,
   silhouettes: 355, 'en-ligne': 305, determinism: 199, chevauchements: 93, synchro: 168, standings: 61, histoire: 64, ecuries: 146, flashback: 34, garage: 175, modeles: 90,
-  public: 420, fiches: 92, coach: 269, confort: 122, inclinaison: 23, voix: 34, categories: 61, 'secteurs-drs': 71, 'weekend-simule': 143, 'project-check': 66, reprise: 78, attaque: 189, caracteres: 36, achats: 56, nav: 49, sauvegarde: 80, 'menu-carriere': 54, trophees: 118, 'patron-ui': 45,
+  public: 420, fiches: 92, coach: 269, confort: 122, inclinaison: 23, voix: 34, categories: 61, 'regles-1': 60, 'regles-2': 70, 'secteurs-drs': 71, 'weekend-simule': 143, 'project-check': 66, reprise: 78, attaque: 189, caracteres: 36, achats: 56, nav: 49, sauvegarde: 80, 'menu-carriere': 54, trophees: 118, 'patron-ui': 45,
   ecurie: 57, defi: 44, 'kart-en-ligne': 90, modes: 68, son: 66, musique: 36, reflets: 2220, 'courses-longues': 1440, 'chevauchements-tout': 1190, 'ui-fr-1': 630, 'ui-fr-2': 630, 'ui-fr-3': 630,
   'anti-triche-ia': 600, memoire: 550, 'contexte-max': 355, niveaux: 430, depart: 14, 'save-migration': 20, reglages: 14, developpement: 6, statique: 1,
   'races-1': 103, 'races-2': 103, 'races-3': 123, 'races-4': 107, 'penal-1': 280, 'penal-2': 280, 'penal-3': 60, 'qualifs-1': 67, 'qualifs-2': 125, 'pilote-1': 174, 'pilote-2': 170, 'pilote-3': 434,
@@ -202,6 +204,8 @@ const TABLE = [
   [/weekend|qualif|modes|quick|duo/, ['weekend', 'qualifs']],
   [/coach|15u-ui3/, ['coach', 'flashback']],
   [/phys|bodies|catcareer|audio2|radio|mfd|classement|strategie|circuits/, ['categories']],
+  [/05z-sports/, ['regles', 'categories', 'penal']],
+  [/rules|race\.js|strategie|mfd|quick|12-save|15-game|zd-modes/, ['regles']],
   [/camera|15u-ui3|audio2|radio|tele\.js|career2|career4/, ['confort']],
   [/radio|mfd|classement|standings|volant|ingenieur/, ['radio', 'mfd', 'volant', 'standings']],
   [/replay|camera|tele|temps-forts|podium|06c-figures/, ['tele', 'temps-forts', 'podium']],

@@ -158,7 +158,7 @@ Object.assign(Game, {
   const dh = document.createElement('div'); dh.id = 'driftHud'; dh.hidden = true; document.body.appendChild(dh);
   /* écran Course rapide : catégories fun dans un menu coulissant */
   G.qCats = function (q) {
-    const all = this.quickOpen && this.qmTab() ? CATEGORIES.filter((k) => this.qmCat(k)) : CATEGORIES, fun = all.filter((k) => k.fun);          // élimination, duels : sans derby ni drift
+    const all = this.quickOpen && (this.qmTab() || this.qTab === 'tt') ? CATEGORIES.filter((k) => this.qmCat(k)) : CATEGORIES, fun = all.filter((k) => k.fun);          // élimination, duels : sans derby ni drift
     let h = all.filter((k) => !k.fun).map((k) => {
       const ok = true, play = catFree(k), tip = !play ? T('Arrive avec le nouveau contenu') : T(k.desc);
       return '<div class="qcat' + (q.cat === k.id ? ' on' : '') + (play ? '' : ' off') + '"' + (play ? ' data-q="cat:' + k.id + '" role="button"' : ' aria-disabled="true"') + ' title="' + escH(tip) + '">' + catLogo(k.id, 'sm') + (ok ? '' : ICON.lock) + escH(T(k.name)) + '</div>';

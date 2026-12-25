@@ -16,6 +16,7 @@
    · option « arrêt obligatoire » en course rapide (sinon une pénalité : ce que coûte un arrêt, plus 10 s ; audit 8, lot E).
    ===================================================================== */
 const REFUEL_DISC = new Set(['stock', 'truck', 'retro', 'indy', 'gt', 'proto', 'hyper']);          // séries où l'on ravitaille en course (comme en vrai ; R14 : les anciennes aussi, aux bidons, comme dans les années 1970)
+const canRefuel = (D) => (D.refuel == null ? REFUEL_DISC.has(D.id) : D.refuel);          // une époque peut avoir sa propre règle (05y-epoques.js)
 const TYRE_CAP = 0.78;          // usure maximale d'un train : au-delà, la perte d'adhérence coûte plus qu'un arrêt (lot B : 0,86 avant la falaise d'usure, qui commence à 0,7)
 const STRAT_WIN = { early: 0, two: 0.3, std: 0.5, save: 0.8, late: 0.88 };          // moment de l'arrêt dans la fenêtre : 0 dès qu'elle s'ouvre (« undercut »), 1 au dernier moment (« overcut »)
 const STRAT_MARGIN = { early: 0.97, two: 0.95, std: 0.88, late: 0.82, save: 0.75 };          // part du train qu'on accepte d'user au relais suivant (choix de la gomme)
@@ -27,10 +28,10 @@ const Strat = {
   /* échelle de la course : nombre de relais selon sa durée, usure et consommation pour que chaque relais tienne */
   compute(G) {
     const R = G.race, D = G.curDisc, sp = G.special, q = typeof Save !== 'undefined' && Save.quick && Save.quick.last;
-    const mode = G.mode === 'quick' && !sp && q ? q.wear | 0 : 0;
+    const S = Sport.of(G), one = S.stops !== 'plan', w0 = G.mode === 'quick' && !sp && q ? q.wear | 0 : 0, mode = S.stops === 'none' && w0 === 1 ? 0 : w0;          // usure accélérée : pas dans un sport sans arrêt
     const sec = Math.max(60, (R.laps || 5) * lapRef(Track.def, D));
-    const n = sec <= 420 || (D && D.nostop) ? 1 : sec <= 1200 ? 2 : sec <= 2400 ? 3 : Math.ceil(sec / 800);
-    Object.assign(RaceK, { raceSec: sec, stints: n, mode, noRefuel: !!D && !(D.refuel == null ? REFUEL_DISC.has(D.id) : D.refuel), mstop: G.mode === 'quick' && !sp && !!q && !!q.mstop });
+    const n = one || sec <= 420 ? 1 : sec <= 1200 ? 2 : sec <= 2400 ? 3 : Math.ceil(sec / 800);
+    Object.assign(RaceK, { raceSec: sec, stints: n, mode, noRefuel: !!D && !canRefuel(D), mstop: G.mode === 'quick' && !sp && !!q && !!q.mstop && S.stops !== 'none' });
     if (mode === 1) { RaceK.wear = 1; RaceK.fuel = 1; }
     else if (mode === 2) { RaceK.wear = 0; RaceK.fuel = 0; RaceK.noRefuel = true; }
     else { const stint = sec / n; RaceK.wear = clamp(TYRE_SEC / stint, D && D.nostop ? 0.02 : 0.12, 1); RaceK.fuel = RaceK.noRefuel ? clamp(0.86 * TANK_SEC / sec, 0.04, 1) : clamp(TANK_SEC / (stint * 1.05), 0.08, 1); }          // sans ravitaillement : un plein couvre la course avec 14 % de marge (neutralisations, prolongation)
@@ -299,6 +300,8 @@ const Strat = {
     const ch = (key, i, label, on, extra) => '<div class="chip' + (on ? ' on' : '') + '" data-pl="' + key + ':' + i + '" role="button"' + (extra || '') + '>' + label + '</div>';
     const sg = (d) => (d > 0 ? '+' + d : d < 0 ? '−' + (-d) : '0');
     const inStop = !!(c && c.pit && (c.pit.stage === 'service' || c.pit.stage === 'in'));          // audit 7 : pendant l'arrêt, on règle CET arrêt
+    const Sp = Sport.of(this), box = Rules.pits();
+    if (Sp.stops === 'none' && (!box || !Sp.laps)) { $('pausePlan').innerHTML = ''; return; }          // arène sans stands, derby : rien à préparer
     let h = '<h3>' + T(inStop ? 'ARRÊT EN COURS : MODIFIABLE' : 'PLAN DU PROCHAIN ARRÊT') + '</h3>';
     h += '<div class="pr"><span>' + T('Pneus') + '</span><span class="chips">' + [[4, '4 neufs'], [2, '2 neufs'], [0, 'Aucun']].map(([v, n]) => ch('tyres', v, T(n), pl.tyres === v)).join('') + '</span></div>';
     if (pl.tyres === 4) h += '<div class="pr"><span>' + T('Gommes') + '</span><span class="chips">' + Tyres.list().map((i) => ch('comp', i, T(Tyres.info(i).name), Tyres.fold(pl.comp) === i)).join('') + '</span></div>';
@@ -308,11 +311,11 @@ const Strat = {
       h += '<div class="pr"><span>' + T('Carburant') + '<small class="plnote">' + T('réservoir {f} / {t} L', { f: c ? Math.round(c.fuel) : FUEL.tank, t: FUEL.tank }) + '</small></span><span class="chips">' + ch('fuel', 0, T('Auto'), pl.fuel === 0) + ch('fuel', 1, T('Plein'), pl.fuel === 1) +
         ch('lit', -5, '−', false, ' aria-label="' + T('5 litres de moins') + '"' + (lit <= 5 ? ' aria-disabled="true"' : '')) + ch('fuel', 2, T('+{n} L', { n: lit }) + (pl.fuel === 2 && lit > room ? ' <i class="plmax">' + T('(place : {n} L)', { n: room }) + '</i>' : ''), pl.fuel === 2) + ch('lit', 5, '+', false, ' aria-label="' + T('5 litres de plus') + '"' + (lit >= FUEL.tank ? ' aria-disabled="true"' : '')) + ch('fuel', 3, T('Aucun'), pl.fuel === 3) + '</span></div>';
     }
-    else if (Phys.fuel && RaceK.fuel > 0) h += '<div class="pr"><span>' + T('Carburant') + '</span><span class="note">' + T('Pas de ravitaillement dans cette catégorie : on part avec de quoi finir') + '</span></div>';
+    else if (Phys.fuel && RaceK.fuel > 0 && Sp.stops === 'plan') h += '<div class="pr"><span>' + T('Carburant') + '</span><span class="note">' + T('Pas de ravitaillement dans cette catégorie : on part avec de quoi finir') + '</span></div>';
     h += '<div class="pr"><span>' + T('Réparations') + '</span><span class="chips">' + [[0, 'Complètes'], [1, 'Rapides'], [2, 'Aucune']].map(([v, n]) => ch('rep', v, T(n), (pl.rep | 0) === v)).join('') + '</span></div>';
     /* appui et pression : changement par rapport au réglage actuel (affiché), borné de −5 à +5 */
     const cur = (k) => (c && c.S ? c.S[k] | 0 : 0), nowTo = (k) => { const a = cur(k), b = clamp(a + (pl[k] | 0), -5, 5); return '<small class="plnote">' + (b !== a ? T('réglage {a} → {b}', { a: sg(a), b: sg(b) }) : T('réglage actuel {a}', { a: sg(a) })) + '</small>'; };
-    h += '<div class="pr"><span>' + T('Appui') + nowTo('df') + '</span><span class="chips">' + [-2, -1, 0, 1, 2].map((d) => ch('df', d, sg(d), (pl.df | 0) === d)).join('') + '</span></div>';
+    if (Sp.setup.includes('df')) h += '<div class="pr"><span>' + T('Appui') + nowTo('df') + '</span><span class="chips">' + [-2, -1, 0, 1, 2].map((d) => ch('df', d, sg(d), (pl.df | 0) === d)).join('') + '</span></div>';
     h += '<div class="pr"><span>' + T('Pression') + nowTo('press') + '</span><span class="chips">' + [-2, -1, 0, 1, 2].map((d) => ch('press', d, sg(d), (pl.press | 0) === d)).join('') + '</span></div>';
     if (c && this.race && this.race.state !== 'menu') {
       const add = this.fuelAdd(c), t = this.planTime(c, add), cost = this.mode === 'career' ? Math.round(this.pitK() * (() => { const ty = c.flat && !pl.tyres ? 2 : pl.tyres, fx = (pl.rep | 0) === 0 ? c.dmg : (pl.rep | 0) === 1 ? c.dmg * 0.6 : 0; return Math.round((fx * CFG.eco.repairPerPct + CFG.eco.tireChange * ty / 4) * (1 - CFG.eco.up.crew.repair * this.profile.up.crew)) + Math.round(COMP[ty === 4 ? pl.comp : c.comp].price * ty / 4) + Math.round(add * FUEL.price); })()) : 0;
@@ -334,7 +337,7 @@ const Strat = {
   /* type de départ choisi en course rapide (arrêté ou lancé), sinon celui de la catégorie */
   const sm = Starts.mode; Starts.mode = function (G2) {
     const m = sm.call(this, G2), q = Save.quick && Save.quick.last;
-    if (m === 'grid' || G2.mode !== 'quick' || G2.special || !q || !q.stype) return m;
+    if (m === 'grid' || !Sport.of(G2).laps || G2.mode !== 'quick' || G2.special || !q || !q.stype) return m;
     return q.stype === 1 ? (Save.opt.formation && !G2.qm ? 'formation' : 'standing') : (Save.opt.formation ? 'rollform' : 'rolling');
   };
   /* équipe des stands : nombre de roues changées (animation) ; l'équipe se tient prête quand la voiture arrive dans la voie */
