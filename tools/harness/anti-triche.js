@@ -72,9 +72,9 @@ function judge([secs, ch, seed]) {
         if (ch.k === 'clock') { rts = T0 + (t - T0) / 1.3; }          // son jeu va 1,3 fois plus vite que le temps réel, son horloge aussi
         else { ts = T0 + (t - T0) / 2; rts = ts; }                    // simulation appelée deux fois : horloge juste, voiture deux fois plus loin
       }
-      /* appareil honnête mais lent, chez tous : figé 4 s, ou à 60 % de l'allure pendant 5 s, puis il rattrape à trois fois l'horloge */
-      if (ch && (ch.k === 'fige' || ch.k === 'lent') && el > 15) {
-        const p = el % 15, z = ch.k === 'fige' ? 4 - p * 2 / 3 : p < 5 ? p * 2 / 3 : 10 / 3 - (p - 5) * 2 / 3; ts = t + Math.max(0, z); rts = ts;
+      /* appareil honnête mais lent, chez tous : figé 4 s, ou à 60 % de l'allure pendant 5 s, puis il rattrape à trois fois l'horloge ; ou une image toutes les 1,2 s, et ses positions arrivent par paquets */
+      if (ch && ch.car === -2 && el > 15) {
+        const p = el % 15, z = ch.k === 'paquets' ? 1.2 - (el % 1.2) * 0.85 : ch.k === 'fige' ? 4 - p * 2 / 3 : p < 5 ? p * 2 / 3 : 10 / 3 - (p - 5) * 2 / 3; ts = t + Math.max(0, z); rts = ts;
       }
       let d = 0.04 + 0.03 * rand(); if (rand() < 0.03) d += 0.25 * rand();
       let rt = rts + d; if (frz && !(ch && ch.car === -2)) rt = (Math.floor(el / 20) * 20 + green) + 1.5 + d;
@@ -105,7 +105,7 @@ async function bancs(br) {
         ok(!r.dsq.length, ct + ' · ' + ['Arcade', 'Simulation', 'Réaliste'][phys] + (wx ? ' · pluie' : '') + ' : ' + (r.dsq.length ? 'DISQUALIFIÉ À TORT ' + JSON.stringify(r.dsq) : 'personne') + ' [max ' + fx(r.mx) + ']' + (st.length ? ' (fautes isolées : ' + st.map((x) => x.g + ':' + x.k + '@' + x.t).join(' ') + ')' : ''));
       }
     }
-    for (const ct of ['gt:road', 'gp:mont', 'kart:kart5', 'stock:inter']) for (const [k, name] of [['fige', 'appareil figé 4 s qui rattrape son retard'], ['lent', 'appareil lent qui rattrape son retard']]) {
+    for (const ct of ['gt:road', 'gp:mont', 'kart:kart5', 'stock:inter']) for (const [k, name] of [['fige', 'appareil figé 4 s qui rattrape son retard'], ['lent', 'appareil lent qui rattrape son retard'], ['paquets', 'appareil très lent, positions par paquets']]) {
       const [cat, track] = ct.split(':'); await X.page.evaluate(setup, [cat, track, 0, 0, 950]);
       const r = await X.page.evaluate(judge, [75, { k, car: -2, at: 0 }, 55]);
       ok(!r.dsq.length, ct + ' · ' + name + ' : ' + (r.dsq.length ? 'DISQUALIFIÉ À TORT ' + JSON.stringify(r.dsq) : 'personne') + ' [max ' + fx(r.mx) + ']');
