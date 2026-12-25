@@ -115,4 +115,4 @@ Object.assign(NEW_BODIES, { kart: { sx: 0.565, y: 0.15, top: 0.21, sc: 0.2, tz: 
   };
 }
 /* départs (OVALIA 4) : karting en file indienne, catégories de fête au drapeau */
-DISC.kart.start = 'single'; DISC.mower.start = 'flag'; DISC.derby.start = 'flag'; DISC.monster.start = 'flag';
+DISC.kart.start = 'standing'; DISC.mower.start = 'flag'; DISC.derby.start = 'flag'; DISC.monster.start = 'flag';

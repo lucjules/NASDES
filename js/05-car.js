@@ -116,6 +116,7 @@ class Car {
     setVehDim(this, 'stock'); this.mass = CFG.car.mass; this.inertia = carInertia(this);
     // commandes (remplies par le contrôleur : joueur ou IA)
     this.thr = 0; this.brk = 0; this.steer = 0;     // steer : +1 = gauche
+    this.sb = 0; this.sd = 0;                       // glissade : angle de caisse et côté du dérapage (slideStep)
     this.ctrl = null;
     // caractéristiques mécaniques (améliorables : étape e)
     this.P = Object.assign({}, CFG.carBase);
@@ -148,7 +149,7 @@ class Car {
   place(s, lat) {
     const f = Track.frame(s, {}); this.pj.s = Track.wrap(s);
     this.x = f.x + f.lx * lat; this.z = f.z + f.lz * lat; this.th = f.th;
-    this.vx = this.vz = this.w = 0; this.thr = this.brk = this.steer = 0; this.impact = 0;
+    this.vx = this.vz = this.w = 0; this.sb = this.sd = 0; this.thr = this.brk = this.steer = 0; this.impact = 0;
     this.vf = this.vl = this.vs = this.aLong = this.aLat = 0;          // plan 2027, lot 2 : sinon l'IA et l'usure des pneus lisaient au départ la vitesse de la course précédente
     Track.project(this.x, this.z, this.pj, this.pj.s);
     this.prevS = this.pj.s; this.visInit = false;
@@ -238,9 +239,46 @@ function carPerf(car, out) {
   return out;
 }
 
+/* ---- glissade : la caisse en travers de la trajectoire ----
+   car.sb : angle entre la caisse et la trajectoire (rad, positif = nez vers la gauche). stepCar calcule le mouvement dans l'axe de la
+   trajectoire (car.th − car.sb), puis tourne la caisse : la voiture reste conduisible à 40° de dérive, et une vraie perte
+   d'adhérence (car.vl) s'ajoute toujours par-dessus. Chocs, murs, caméra, traces et points lisent la vraie caisse (car.th).
+   • Terre : l'angle vient avec la charge du virage ; les gaz l'ouvrent, lever le pied au braquage le lance.
+   • Drift : volant + frein (ou volant à fond, gaz ouverts) lance le dérapage, car.sd garde son côté ; volant dans le virage = plus d'angle
+     et plus serré, contre-braquage = moins d'angle et plus large, contre-braquage franc = la voiture repart de l'autre côté. */
+const SL = { st: 0, brk: 0 };          // commandes rendues par slideStep : direction de la trajectoire et frein
+const sideSpeed = (c) => c.vx * Math.cos(c.th) - c.vz * Math.sin(c.th);          // vitesse de travers réelle de la caisse (traces, fumée, son)
+function slideStep(car, h, v, grip, thr, brk, surf) {
+  const A = car.P.slDeg * Math.PI / 180, dr = car.P.drift, st = clamp(car.steer, -1, 1); SL.st = car.steer; SL.brk = brk;
+  const ok = v > 6 && !car.out && !car.flip && !car.pit && !car.hold && surf < 2 && (dr || Track.dirtAt(car.pj.s));
+  let want = 0, tau = 0.24;
+  if (ok) {
+    const load = clamp((Math.abs(car.w) * v / grip - 0.3) / 0.6, 0, 1), side = Math.sign(car.w), fast = clamp((v - 6) / 6, 0, 1);
+    if (dr && !car.ai) {
+      if (!car.sd && v > 8 && Math.abs(st) > 0.3 && (brk > 0.2 || (thr > 0.7 && Math.abs(st) > 0.7 && load > 0.9))) car.sd = Math.sign(st);
+      if (car.sd) {
+        const k = st * car.sd, a = Math.abs(car.sb);
+        if (k < -0.55 && a < 0.14) car.sd = -car.sd;          // appel contre-appel : elle bascule dans l'autre sens
+        else {
+          want = k < -0.55 ? 0 : car.sd * A * clamp(0.62 + 0.42 * k + 0.12 * brk - (brk > 0.2 ? 0 : 0.55 * (1 - thr)), 0, 1.1); SL.brk = brk * 0.3;          // le frein sert de frein à main : il bloque l'arrière, il n'arrête pas la voiture
+          SL.st = car.sd * clamp(0.52 + 0.55 * k, -0.25, 1);
+          if (Math.abs(want) < 0.04 && a < 0.06) car.sd = 0;
+        }
+      }
+    } else want = side * A * smooth01(load) * fast * (dr ? 0.9 : clamp(0.62 + 0.38 * thr + (thr < 0.2 || brk > 0.2 ? 0.45 * Math.abs(st) : 0), 0, 1.15));
+  } else car.sd = 0;
+  if (dr && want && want * car.sb < 0) tau = 0.17;          // la bascule est plus vive que la mise en travers
+  car.sb += clamp((want - car.sb) * (1 - Math.exp(-h / tau)), -3.2 * h, 3.2 * h);
+  if (!want && Math.abs(car.sb) < 0.002) car.sb = 0;
+  return dr ? 2.4 * Math.abs(Math.sin(car.sb)) : 0;          // m/s² perdus en travers (gomme arrachée)
+}
+
 function stepCar(car, h) {
   const pj = car.pj;
   if (car.hold) { car.vx = 0; car.vz = 0; car.w = 0; }          // frein de parking (arrêt aux stands) : immobile, même si on la pousse
+  if (car.impact > 0) car.impact = Math.max(0, car.impact - 12 * h);          // un choc s'oublie en une demi-seconde (avant : jamais ; une touchette et le score de drift restait bloqué jusqu'à l'arrivée)
+  if (car.sb && car.touchT > 0 && car.impact > 5) { car.w *= 0.8; car.sb = car.sd = 0; }          // gros choc en travers : l'angle devient une vraie perte d'adhérence, à rattraper
+  car.th -= car.sb;          // axe de la trajectoire (voir slideStep) ; la caisse est remise en travers à l'intégration
   const sinT = Math.sin(car.th), cosT = Math.cos(car.th);
   let vf = car.vx * sinT + car.vz * cosT;          // vitesse selon l'axe de la voiture
   let vl = car.vx * cosT - car.vz * sinT;          // vitesse latérale (vers la gauche)
@@ -257,7 +295,9 @@ function stepCar(car, h) {
   const pf = carPerf(car), vMax = pf.vMax, accel = pf.accel, grip = pf.grip * gripK;
 
   // --- longitudinal ---
-  const flip = !!car.flip, thr = car.out || flip || (Phys.fuel && car.fuel <= 0) ? 0 : car.thr, brk = car.out ? Math.max(car.brk, 0.35) : flip ? 0 : car.brk;
+  const flip = !!car.flip, thr = car.out || flip || (Phys.fuel && car.fuel <= 0) ? 0 : car.thr, brk0 = car.out ? Math.max(car.brk, 0.35) : flip ? 0 : car.brk;
+  SL.st = car.steer; SL.brk = brk0; if (car.P.slDeg || car.sb) vf = Math.max(Math.min(vf, 6), vf - h * slideStep(car, h, Math.hypot(vf, vl), grip, thr, brk0, surf));
+  const brk = SL.brk;
   const gk = Gearbox.step(car, vf, h);                                              // boîte : 1 en automatique ; rupteur / sous-régime / embrayage en manuel   // une voiture hors d'usage (ou sans carburant) n'a plus de moteur
   if (thr > 0) {
     const k = clamp(vf / vMax, 0, 1.3);
@@ -291,7 +331,7 @@ function stepCar(car, h) {
   const dz = Track.dirt, sA = dz ? null : car.P.stab, sE = car.esp && !car.P.slide && !dz ? ESP_LV[car.esp] : null, sb = sA && sE ? (sE[0] < sA[0] ? sE : sA) : sA || sE;
   const capK = sb && car.w * vl < 0 && vf > 1 ? lerp(1.1, sb[2], smooth01((Math.atan2(Math.abs(vl), vf) * 57.3 - sb[0]) / (sb[1] - sb[0]))) : 1.1;
   const wCap = capK * grip / Math.max(sp, 4) * (1 + 0.012 * bal) * (1 - 0.010 * Math.max(0, -bias) * brk);      // équilibre : sur-vireur = la voiture tourne plus volontiers
-  const st = flip ? 0 : clamp(car.steer + car.pull, -1, 1);        // `pull` : la direction dérive après un choc
+  const st = flip ? 0 : clamp(SL.st + car.pull, -1, 1);        // `pull` : la direction dérive après un choc
   const shaped = Math.sign(st) * Math.pow(Math.abs(st), 1.25);
   const wTarget = shaped * Math.min(Math.abs(wGeom), wCap) * (vf >= 0 ? 1 : -1);
   // Quand la voiture dérape (cap ≠ trajectoire), les pneus ne guident plus : la rotation n'obéit plus au volant
@@ -316,7 +356,7 @@ function stepCar(car, h) {
   // --- intégration ---
   car.vx = vf * sinT + vl * cosT;
   car.vz = vf * cosT - vl * sinT;
-  car.th += car.w * h;
+  car.th += car.w * h + car.sb;
   car.x += car.vx * h; car.z += car.vz * h;
 
   // usure des pneus : charge latérale (virages), freinage et temps
