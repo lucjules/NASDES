@@ -135,7 +135,7 @@ const Moments = (() => {
   function record(G, lapTime) { if (!Replay.on.v && recording(G)) add({ k: 'record', a: G.player.idx, lt: lapTime, me: true, sc: 6 }); }
 
   /* ---------- résumé ---------- */
-  const inBuf = (m) => m.t - Replay.base >= 0 && m.t - Replay.base <= Replay.length + 0.05;
+  const inBuf = (m) => m.t - Replay.base >= 0 && m.t <= Replay.abs + 0.05;          // jusqu'à l'instant présent : la dernière image enregistrée a jusqu'à 0,13 s de retard, et un accident tombé dans cet écart n'était jamais proposé au ralenti
   function clipOf(G, m, k) {
     const w = WIN[m.k], B = Replay.base, len = Replay.length;
     const t0 = clamp(m.t - B - w[0] * k, 0, len), t1 = clamp((m.t2 || m.t) - B + w[1] * k, 0, len);

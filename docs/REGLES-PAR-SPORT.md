@@ -43,6 +43,8 @@ Accrochages répétés : au cinquième dont on est responsable, dernier avertiss
 - Page Stratégie et page Moteur cachées dans les sports sans arrêt ; mélange, mode moteur et répartition des freins seulement s'ils existent.
 - Atelier : seulement les réglages de la voiture. L'effet estimé est calculé à la vitesse de cette voiture. L'ingénieur ne conseille plus
   un réglage absent.
+- Un même réglage n'a plus le même poids partout (`SPORT_FX`) : l'aileron d'une voiture de tourisme vaut moins de la moitié de celui d'une
+  monoplace, la raideur compte plus en kart (le châssis est sa suspension), l'équilibre plus en drift. Grand Prix : inchangé.
 - Course rapide : pas d'arrêt obligatoire, de place de départ ni de nombre de tours là où cela n'a pas de sens ; les règles listées sont
   celles du sport choisi.
 - Contrats de sponsors : pas de « sans arrêt » en kart, pas de « meilleur tour » en derby, et des places à la taille du plateau.
