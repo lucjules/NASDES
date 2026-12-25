@@ -53,6 +53,8 @@ function screens(id) {
   if (only.includes('A')) jobs.push(() => session(async (page) => {
     const r = await page.evaluate(() => ({ no: DISCIPLINES.filter((D) => !SPORTS[D.id]).map((D) => D.id), key: Object.keys(SPORTS).filter((k) => !DISC[k] || Object.keys(SPORTS[k]).some((x) => !(x in SPORT_BASE))), su: Object.keys(SPORTS).filter((k) => SPORTS[k].setup.some((s) => !SETUP_DEF.some((d) => d.key === s)) || SPORTS[k].obj.some((o) => !OBJ[o])) }));
     ok(!r.no.length, 'A. une fiche par discipline ' + r.no); ok(!r.key.length, 'A. aucune clé inconnue ' + r.key); ok(!r.su.length, 'A. réglages et contrats connus ' + r.su);
+    const f = await page.evaluate(() => { const G = window.NASDES.Game, o = {}, S = Object.assign({}, G.profile.setup); const at = (id) => { const D = G.curDisc; G.curDisc = DISC[id]; Object.assign(G.profile.setup, { df: 5, press: 0, camber: 0, bal: 0, stiff: 0, bias: 0, gear: 0 }); const e = G.setupEffects(); G.curDisc = D; return e.v; }; for (const id of ['gp', 'gt', 'tour', 'kart']) o[id] = at(id); Object.assign(G.profile.setup, S); return { o, cap: Object.keys(SPORTS).filter((k) => ['df', 'press', 'camber', 'bias', 'gear'].some((x) => SPORTS[k].fx[x] > 1)) }; });
+    ok(f.o.gp < f.o.gt && f.o.gt < f.o.tour && f.o.kart === 0, 'A. +5 d\'appui en km/h : ' + Object.keys(f.o).map((k) => k + ' ' + f.o[k].toFixed(1)).join(', ')); ok(!f.cap.length, 'A. aucun réglage plus fort que la référence de l\'anti-triche ' + f.cap);
   }));
   if (only.includes('B')) jobs.push(() => session(async (page) => {
     for (const id of ['kart', 'monster']) {

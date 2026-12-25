@@ -877,7 +877,7 @@ const Game = {
        véhicule (avant : +200 kg au niveau 5 sur un kart de 170 kg, plus du double, et un bélier dans les contacts) */
     const D0 = this.curDisc, rm = D0 && D0.k ? clamp(Math.max((VEH_DIM[D0.body] || [0, 0, 0])[2], CFG.car.mass + (D0.k.mass || 0)) / CFG.car.mass, 0.05, 2) : 1;
     car.mass = CFG.car.mass + (Career2.applyBranches(U, cr ? this.profile.br : ZERO_UP, car.P, CFG.car.mass + E.body.mass * U.body + KL.mass) - CFG.car.mass) * rm; if (cr) Career2.applySkills(cr, car.P); setVehDim(car, this.curDisc ? this.curDisc.body : 'stock'); car.inertia = carInertia(car);
-    if (car === this.player) car.S = Sport.setup(this.playerSetup(), this.curDisc && this.curDisc.id);          // seulement les réglages que cette voiture possède (05z-sports.js)
+    car.fx = Sport.of(this).fx; if (car === this.player) car.S = Sport.setup(this.playerSetup(), this.curDisc && this.curDisc.id);          // seulement les réglages que cette voiture possède (05z-sports.js)
     if (this.curDisc) applyDiscipline(car, this.curDisc);
     /* audit 8 (lot A2) : en carrière, la voiture de ton écurie, avec ses qualités et son défaut ; en course rapide avec des voitures
        différentes, la voiture standard, équilibrée (elle vaut la moyenne des concepts) */
@@ -1270,7 +1270,7 @@ const Game = {
   setupV() { return Math.min(70, 0.85 * this.player.P.vMax); },          // vitesse de l'estimation : 250 km/h, ou moins pour les voitures lentes (avant : « à 250 km/h » sur une tondeuse)
   setupDisc() { return this.mode === 'career' && this.career && CAT[this.career.cat] ? CAT[this.career.cat].disc : this.curDisc ? this.curDisc.id : 'stock'; },
   setupEffects() {             // ce que changent les réglages actuels, par rapport à une voiture neutre
-    const pr = this.profile, S = Sport.setup(pr.setup, this.setupDisc()), K = Tyres.fold(S.comp, Tyres.menuDisc()), mk = (set) => ({ P: this.player.P, dz: { f: 0, r: 0, l: 0, rt: 0 }, draft: 0, dmg: 0, tire: 0, vf: this.setupV(), th: 0, comp: K, tt: COMP[K].topt, fuel: FUEL.tank * S.fuel / 10, S: set });
+    const pr = this.profile, S = Sport.setup(pr.setup, this.setupDisc()), K = Tyres.fold(S.comp, Tyres.menuDisc()), mk = (set) => ({ P: this.player.P, dz: { f: 0, r: 0, l: 0, rt: 0 }, draft: 0, dmg: 0, tire: 0, vf: this.setupV(), th: 0, comp: K, tt: COMP[K].topt, fuel: FUEL.tank * S.fuel / 10, S: set, fx: Sport.of(this.setupDisc()).fx });
     const zero = Object.assign({}, S, { df: 0, press: 0, camber: 0, bal: 0, stiff: 0, bias: 0, gear: 0 }), a = carPerf(mk(zero), {}), b = carPerf(mk(S), {});
     return { v: (b.vMax - a.vMax) * 3.6, g: (b.grip / a.grip - 1) * 100, a: (b.accel / a.accel - 1) * 100, br: (b.brake / a.brake - 1) * 100 };
   },
