@@ -16,11 +16,30 @@ CFG.career.venues.push(
   { id: 'fretro', name: 'Heritage 400', track: 'super', laps: 8, sky: 'day', weather: { rainP: 0.2, windMax: 5, temp: 27 }, grip: 1, wear: 1.1, mist: 1.1, pay: 1.4, pts: 1.5, note: 'Finale des anciennes · points ×1,5' },
   { id: 'fhyper', name: 'Hypercar Grand Final', track: 'road', laps: 8, sky: 'dusk', weather: { rainP: 0.3, windMax: 5, temp: 23 }, grip: 1, wear: 1.1, mist: 1.1, pay: 1.4, pts: 1.5, note: 'Finale · points ×1,5 · course longue' }
 );
-const FINALS = ['final', 'ftruck', 'fmod', 'fretro', 'fhyper', 'fgp', 'fendu', 'fkart', 'frx', 'ffe', 'fdrift', 'fshort', 'fgt'];
+/* calendriers propres à chaque sport (docs/CONCEPTION.md, lot 2) : avant, les tondeuses ne couraient que sur des kartings, les camions monstres sur
+   des pistes de rallycross, les sprint cars sur l'asphalte, et ces catégories de fête finissaient par « Championship Final 400 ».
+   out : circuits que la course rapide propose mais que ce championnat n'emploie pas ; only : manche réservée à ces catégories */
+CFG.career.venues.push(
+  { id: 'pelouse', only: ['mower'], name: 'Coupe de la Pelouse', track: 'lawn', laps: 14, sky: 'day', weather: { rainP: 0.2, windMax: 4, temp: 20 }, grip: 1, wear: 1, mist: 1, pay: 0.9, pts: 1, note: 'Ovale d\'herbe du comté · court, bosselé, tout le monde au coude à coude' },
+  { id: 'fauche', only: ['mower'], name: 'Fête de la Fauche', track: 'lawn', laps: 18, sky: 'golden', weather: { rainP: 0.1, windMax: 3, temp: 25 }, grip: 0.97, wear: 1, mist: 1, pay: 1, pts: 1, note: 'Herbe sèche de fin d\'été · ça glisse un peu plus' },
+  { id: 'rosee', only: ['mower'], name: 'Grand Prix de la Rosée', track: 'lawn', laps: 12, sky: 'dawn', weather: { rainP: 0.3, windMax: 2, temp: 11 }, grip: 0.94, wear: 1, mist: 1.05, pay: 1, pts: 1, note: 'Herbe humide au petit matin · freine plus tôt' },
+  { id: 'fmower', only: ['mower'], name: 'Grande Finale du Comté', track: 'lawn', laps: 22, sky: 'dusk', weather: { rainP: 0.1, windMax: 3, temp: 19 }, grip: 1, wear: 1, mist: 1, pay: 1.4, pts: 1.5, note: 'Finale des tondeuses · points ×1,5' },
+  { id: 'epaves', only: ['derby'], name: 'Foire aux Épaves', track: 'derbyarena', laps: 20, sky: 'day', weather: { rainP: 0.2, windMax: 3, temp: 22 }, grip: 1, wear: 1, mist: 1, pay: 1, pts: 1, note: 'Arène en terre · le dernier qui roule gagne' },
+  { id: 'stadederby', only: ['derby'], name: 'Carambolage du Stade', track: 'stadium', laps: 20, sky: 'night', weather: { rainP: 0, windMax: 2, temp: 20 }, grip: 1, wear: 1, mist: 1, pay: 1.1, pts: 1, note: 'Stade couvert · beaucoup de place pour prendre de l\'élan' },
+  { id: 'fderby', only: ['derby'], name: 'Finale de la Ferraille', track: 'derbyarena', laps: 20, sky: 'night', weather: { rainP: 0, windMax: 3, temp: 18 }, grip: 1, wear: 1, mist: 1, pay: 1.4, pts: 1.5, note: 'Finale de derby · points ×1,5' },
+  { id: 'colosses', only: ['monster'], name: 'Choc des Colosses', track: 'stadium', laps: 10, sky: 'night', weather: { rainP: 0, windMax: 2, temp: 19 }, grip: 1, wear: 1, mist: 1, pay: 1, pts: 1, note: 'Stade couvert de terre · deux sauts par tour' },
+  { id: 'fmonster', only: ['monster'], name: 'Finale des Titans', track: 'stadium', laps: 14, sky: 'night', weather: { rainP: 0, windMax: 2, temp: 20 }, grip: 1, wear: 1, mist: 1, pay: 1.4, pts: 1.5, note: 'Finale des camions monstres · points ×1,5' }
+);
+const SPORT_OUT = { sprint: ['short', 'fnight'], midget: ['short', 'fnight', 'gare'], derby: ['dirt', 'dirt3', 'lawn'], monster: ['rx1', 'rx2', 'rx3', 'rx4', 'rx5'], drift: ['mont', 'glace'] };          // circuit, ou manche
+SPORT_OUT.derby.push('titans');          // les deux sauts du stade, c'est pour les camions monstres
+const SPORT_HOME = { mower: 'lawn' };          // une manche sur deux au moins sur le terrain du sport
+const FINALS = ['final', 'ftruck', 'fmod', 'fretro', 'fhyper', 'fgp', 'fendu', 'fkart', 'frx', 'ffe', 'fdrift', 'fshort', 'fgt', 'fmower', 'fderby', 'fmonster'];
 /* calendrier de chaque catégorie : nombre de manches (saison normale) et finale */
 const CAT_SEASON = { stock: { races: 12, final: 'final' }, truck: { races: 10, final: 'ftruck' }, mod: { races: 10, final: 'fmod' }, retro: { races: 8, final: 'fretro' }, hyper: { races: 8, final: 'fhyper' },
   late: { races: 10, final: 'fshort' }, sprint: { races: 10, final: 'fmod' }, gt: { races: 10, final: 'fgt' }, indy: { races: 10, final: 'final' }, gp: { races: 12, final: 'fgp' }, endu: { races: 6, final: 'fendu' },
-  kart: { races: 8, final: 'fkart' }, rx: { races: 8, final: 'frx' }, fe: { races: 10, final: 'ffe' }, midget: { races: 10, final: 'fmod' }, legends: { races: 10, final: 'fshort' }, smod: { races: 10, final: 'fshort' }, drift: { races: 8, final: 'fdrift' } };
+  kart: { races: 8, final: 'fkart' }, rx: { races: 8, final: 'frx' }, fe: { races: 10, final: 'ffe' }, midget: { races: 10, final: 'fmod' }, legends: { races: 10, final: 'fshort' }, smod: { races: 10, final: 'fshort' }, drift: { races: 8, final: 'fdrift' },
+  mower: { races: 8, final: 'fmower' }, derby: { races: 6, final: 'fderby' }, monster: { races: 6, final: 'fmonster' } };
+const CAT_SEASON_OLD = CAT_SEASON.stock;          // tondeuses, derby et monstres suivaient le calendrier des stock-cars : une saison déjà commencée le garde (champ calS)
 const SEASON_LEN = [{ name: 'Courte', d: -4 }, { name: 'Normale', d: 0 }, { name: 'Longue', d: 4 }];
 const RACE_LEN = [{ name: 'Courtes', k: 0.7 }, { name: 'Moyennes', k: 1 }, { name: 'Longues', k: 1.45 }];
 /* modèles de voitures (dans chaque catégorie) : ils reprennent les caractéristiques des classes Standard / Sprint / Muscle */
@@ -44,10 +63,11 @@ const EVENT_PLACE = {
   mouton: ['du Saut-de-Mouton', 'Sheep\'s Leap'], troisvallees: ['des Trois Vallées', 'Three Valleys'], lacets: ['des Lacets', 'Switchbacks'], tirebouchon: ['du Tire-Bouchon', 'Corkscrew'], corbeau: ['du Mont-Corbeau', 'Mount Raven'],
   parcroyal: ['du Parc Royal', 'Royal Park'], combe: ['de la Combe', 'Combe'], plateau: ['du Plateau', 'Plateau'], dunes: ['des Dunes', 'Dunes'], cypres: ['des Cyprès', 'Cypress'], riviere: ['de la Rivière', 'River'],
   boisjoli: ['du Bois-Joli', 'Bois-Joli'], remparts: ['des Remparts', 'Ramparts'], grandspres: ['des Grands Prés', 'Great Meadows'], hautescretes: ['des Hautes-Crêtes', 'High Ridges'],
-  clairvent: ['de Clairvent', 'Clairvent'], montcendre: ['du Mont-Cendre', 'Mount Ash']
+  clairvent: ['de Clairvent', 'Clairvent'], montcendre: ['du Mont-Cendre', 'Mount Ash'],
+  kartcup: ['du Kartodrome', 'Kart Arena'], tilleuls: ['des Tilleuls', 'Lime Trees'], vignes: ['des Vignes', 'Vineyard']
 };
 const EVENT_FORM = { gp: ['Grand Prix {d}', '{p} Grand Prix'], fe: ['E-Prix {d}', '{p} E-Prix'], freg: ['Coupe {d}', '{p} Cup'], gt: ['Trophée GT {d}', '{p} GT Trophy'], endu: ['6 Heures {d}', '6 Hours of {p}'],
-  hyper: ['6 Heures {d}', '6 Hours of {p}'], drift: ['Drift {d}', '{p} Drift'], tour: ['Coupe Tourisme {d}', '{p} Touring Cup'], heavy: ['Poids lourds {d}', '{p} Big Rig Cup'] };
+  hyper: ['6 Heures {d}', '6 Hours of {p}'], drift: ['Drift {d}', '{p} Drift'], tour: ['Coupe Tourisme {d}', '{p} Touring Cup'], heavy: ['Poids lourds {d}', '{p} Big Rig Cup'], mower: ['Tondeuses {d}', '{p} Mower Race'] };
 /* la manche telle que la court cette catégorie : son nom, et jamais de pluie là où la série ne court pas mouillé (dryOnly, 05c-bodies.js) */
 function eventVenue(v, cat, discId) {
   const P = EVENT_PLACE[v.id]; let name = v.name, F = EVENT_FORM[cat];
@@ -76,12 +96,14 @@ const RDV_LONG = { endu: 1.5, hyper: 1.5 };          // endurance : la longue é
 
 const CatCareer = (() => {
   /* ---------- saison ---------- */
-  const races = (c) => { const base = (CAT_SEASON[c && c.cat] || CAT_SEASON.stock).races, L = SEASON_LEN[c && c.seasonLen != null ? c.seasonLen : 1] || SEASON_LEN[1]; return Math.max(5, base + L.d); };
+  const sportCal = (c) => !c || (c.calS > 0 && c.season >= c.calS);          // calendrier propre au sport : pas dans une saison déjà commencée
+  const seasonOf = (c) => { const k = c && c.cat; return !sportCal(c) && (k === 'mower' || k === 'derby' || k === 'monster') ? CAT_SEASON_OLD : CAT_SEASON[k] || CAT_SEASON.stock; };
+  const races = (c) => { const base = seasonOf(c).races, L = SEASON_LEN[c && c.seasonLen != null ? c.seasonLen : 1] || SEASON_LEN[1]; return Math.max(5, base + L.d); };
   const trackLen = (id) => { const d = TRACKS[id]; return d && d.segs ? d.segs.reduce((L, g) => L + (g[0] === 'S' ? g[1] : Math.abs(g[1]) * Math.PI / 180 * g[2]), 0) : 1e9; };          // longueur d'un tour (m)
   function venues(c) {
-    const D = catDisc(c), N = races(c), fin = CFG.career.venues.find((v) => v.id === (CAT_SEASON[c.cat] || CAT_SEASON.stock).final) || CFG.career.venues.find((v) => v.id === 'final');
+    const D = catDisc(c), N = races(c), own = sportCal(c), out0 = own && SPORT_OUT[c.cat] || [], fin = CFG.career.venues.find((v) => v.id === seasonOf(c).final) || CFG.career.venues.find((v) => v.id === 'final');
     const frais = c.calC > 0 && c.season >= c.calC;          // circuits ajoutés (05s-circuits8.js) : pas dans une saison déjà commencée
-    const rng = mulberry32((c.seed + c.season * 7919 + c.div * 104729) | 0), pool = CFG.career.venues.filter((v) => !FINALS.includes(v.id) && D.tracks.includes(v.track) && (frais || !NEW_ROUNDS.has(D.id + ':' + v.track)));
+    const rng = mulberry32((c.seed + c.season * 7919 + c.div * 104729) | 0), pool = CFG.career.venues.filter((v) => !FINALS.includes(v.id) && D.tracks.includes(v.track) && (!v.only || (own && v.only.includes(c.cat))) && !out0.includes(v.track) && !out0.includes(v.id) && (frais || !NEW_ROUNDS.has(D.id + ':' + v.track)));
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
     if (c.ez && c.season === 1 && pool.length > 1) {          // première saison : la manche 1 se court sur le circuit le plus court, pour apprendre (avant : parfois le Super-ovale géant de 4,6 km)
       const ease = (v) => { const d = TRACKS[v.track] || {}; return Math.max(900, trackLen(v.track)) + ((d.bankDeg || 0) >= 20 ? 4000 : 0) + (v.pts > 1 ? 4000 : 0) + (v.sky === 'night' ? 300 : 0) + (v.grip < 1 ? 300 : 0); };          // court, mais ni cuvette très relevée ni manche spéciale
@@ -89,6 +111,8 @@ const CatCareer = (() => {
     }
     const neuf = c.calV > 0 && c.season >= c.calV;          // calendrier d'avant pour une saison déjà commencée : ses manches ne changent pas en route
     const out = neuf ? spread(pool, N - 1, D.tracks.includes(fin.track) ? fin.track : D.tracks[0]) : []; if (!neuf) for (let i = 0; i < N - 1; i++) out.push(pool[i % pool.length]);      // une saison longue repasse sur certains circuits
+    const home = own && SPORT_HOME[c.cat];
+    if (home && neuf) { const A = pool.filter((v) => v.track === home), B = spread(pool.filter((v) => v.track !== home), N, ''); if (A.length && B.length) for (let i = 0; i < out.length; i++) out[i] = i % 2 ? B[i >> 1] : A[(i >> 1) % A.length]; }
     // finale sur un circuit de la discipline ; si elle doit changer de circuit, la même durée (avant : mêmes tours, 3 min sur un petit ovale)
     out.push(D.tracks.includes(fin.track) ? fin : Object.assign({}, fin, { track: D.tracks[0], laps: Math.max(3, Math.round(fin.laps * lapRef(fin.track, c.cat) / lapRef(D.tracks[0], c.cat))) }));
     return (neuf ? special(c, out, D.id) : out).map((v) => eventVenue(v, c.cat, D.id));
@@ -128,6 +152,7 @@ const CatCareer = (() => {
       return o;
     });
   }
+  const dist = (c, v) => (c.cat === 'derby' ? T('3 min au plus') : T('{n} tours', { n: v.laps }));          // le derby se finit au dernier qui roule, pas à un nombre de tours
   const lapsOf = (c, v) => Math.max(3, Math.round(v.laps * (RACE_LEN[c.raceLen != null ? c.raceLen : 1] || RACE_LEN[1]).k));
   /* ---------- voitures ---------- */
   const modelOk = (c, m) => { if (!m.need) return true; if (m.need.k === 'div') return c.div >= m.need.n || c.hist.some((h) => h.div >= m.need.n); if (m.need.k === 'wins') return c.totals.wins >= m.need.n; return false; };
@@ -179,7 +204,7 @@ const CatCareer = (() => {
   const progress = (meta, id) => (COND[id] ? COND[id](meta) : [1, 1]);
   /* débloque ce qui doit l'être ; renvoie les catégories nouvellement ouvertes */
   function checkUnlocks(meta) { const nu = []; for (const k of CATEGORIES) { if (Save.unlocked(k.id) || !COND[k.id]) continue; const [a, b] = progress(meta, k.id); if (a >= b && Save.unlockCat(k.id)) nu.push(k.id); } return nu; }
-  return { races, venues, lapsOf, modelOk, modelProg, modelPrice, owns, selectModel, buyModel, costs, cover, afterRace, afterSeason, progress, checkUnlocks, csOf };
+  return { races, dist, venues, lapsOf, modelOk, modelProg, modelPrice, owns, selectModel, buyModel, costs, cover, afterRace, afterSeason, progress, checkUnlocks, csOf };
 })();
 
 Object.assign(I18N.en, {

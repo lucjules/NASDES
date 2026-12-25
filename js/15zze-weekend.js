@@ -371,7 +371,7 @@ Object.assign(Game, {
     for (const s of P) {
       const done = w.done.includes(s.i), cur = s.i === nx, main = Weekend.isMain(cr, s.i);
       let sub = s.k === 'q' ? T(Weekend.QNAMES[s.f]) : s.k === 'sprint' ? T('{n} tours · points pour les {k} premiers', { n: Math.max(3, Math.round(this.venue.laps * (s.dist || 0.35))), k: (Weekend.BAREMES[s.pts] || []).length })
-        : main ? T('{n} tours', { n: this.venue.laps }) + (f.stages ? ' · ' + T('manches : points pour les 10 premiers') : '') : T('Simulée (niveau des pilotes)');
+        : main ? CatCareer.dist(this.career, this.venue) + (f.stages ? ' · ' + T('manches : points pour les 10 premiers') : '') : T('Simulée (niveau des pilotes)');
       if (main && f.gridPen && w.pen[0]) sub += ' · ' + T('pénalité : {n} places', { n: w.pen[0] });
       if (s.k === 'q' && f.parc) sub += ' · ' + T('parc fermé ensuite');
       let act = '';

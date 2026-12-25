@@ -1201,7 +1201,7 @@ const Game = {
     $('hubMoney').textContent = fmtMoney(cr.money);
     const tg = (t, cls) => '<span class="tg' + (cls ? ' ' + cls : '') + '">' + t + '</span>';
     const pct = (x) => (x >= 1 ? '+' : '−') + Math.round(Math.abs(x - 1) * 100) + ' %';
-    let tags = tg(T('{n} tours', { n: v.laps })) + tg('≈ ' + Math.round(v.laps * lapRef(v.track, cr.cat) / 6) / 10 + ' min');
+    let tags = tg(CatCareer.dist(cr, v)) + (cr.cat === 'derby' ? '' : tg('≈ ' + Math.round(v.laps * lapRef(v.track, cr.cat) / 6) / 10 + ' min'));
     if (v.grip < 1) tags += tg(T('adhérence') + ' ' + pct(v.grip), v.tone || '');
     if (v.wear !== 1) tags += tg(T('usure') + ' ' + pct(v.wear), v.tone || '');
     if (v.pts > 1) tags += tg(T('points ×{n}', { n: String(v.pts).replace('.', ',') }), 'hot');
@@ -1209,7 +1209,7 @@ const Game = {
     if (v.weather && v.weather.rainP >= 0.1) tags += tg(T('pluie possible {n} %', { n: Math.round(v.weather.rainP * 100) }), 'cool');
     const myRank = Career.rankOf(cr, 0), me = cr.table[0];
     let h = '<div class="hubcard"><h3>' + T('PROCHAINE MANCHE') + '</h3><div class="big">' + T(v.name) + '</div><div class="note" style="margin:0 0 2px;opacity:.7">' + T(TRACKS[v.track].name) + ' · ' + Math.round(TRACKS[v.track].len / 10) / 100 + ' km</div><div class="tags">' + tags + '</div><div class="note" style="margin:0;opacity:.8">' + T(v.note) + '</div>' +
-      '<div class="note" style="opacity:.8">' + (cr.round === 0 ? T('Départ : tirage au sort') : T('Départ : classement du championnat ({n})', { n: ord(myRank) })) + '</div></div>';
+      '<div class="note" style="opacity:.8">' + (Weekend.on(cr) ? T(Weekend.prog(cr).some((s) => s.k === 'q') ? 'Départ : résultat des qualifications' : 'Départ : résultat des manches qualificatives') : cr.round === 0 ? T('Départ : tirage au sort') : T('Départ : classement du championnat ({n})', { n: ord(myRank) })) + '</div></div>';
     h += '<div class="hubcard"><h3>' + T('CONTRATS DE LA MANCHE') + '</h3>';
     for (const o of this.sponsors) h += '<div class="sp t' + o.tier + '"><div><b>' + o.brand + '</b><span>' + o.text + '</span></div><em>+' + fmtMoney(o.reward) + '</em></div>';
     h += '</div>';
@@ -1282,7 +1282,7 @@ const Game = {
     const S = this.profile.setup, dId = this.setupDisc(), Sp = Sport.of(dId), D = Tyres.menuDisc(), fx = this.setupEffects(), sg = (x, d) => (x > 0 ? '+' : '') + x.toFixed(d).replace('.', ',');
     $('suSub').textContent = T(Phys.real ? 'Mode réaliste : les réglages ont leur plein effet.' : Phys.mode ? 'Mode simulation : les réglages ont leur plein effet.' : 'Mode arcade : les réglages ont la moitié de leur effet.') + ' ' + T('Les changements sont conservés pour ce profil.');
     let h = '<div class="pre">' + SETUP_PRESETS.filter((p) => Sp.setup.length >= 5 || p.id === 'balanced').map((p) => '<div class="comp" data-su="preset:' + p.id + '" role="button">' + T(p.name) + '</div>').join('') + '</div>';
-    for (const d of SETUP_DEF) if (Sp.setup.includes(d.key)) h += '<div class="stp"><div class="sl"><b>' + T(d.label) + '</b><small>' + T(d.hint) + '</small></div><div class="pm' + (S[d.key] <= -5 ? ' no' : '') + '" data-su="' + d.key + ':-1" role="button">−</div><div class="val">' + (S[d.key] > 0 ? '+' : '') + S[d.key] + '</div><div class="pm' + (S[d.key] >= 5 ? ' no' : '') + '" data-su="' + d.key + ':1" role="button">+</div></div>';
+    for (const d of setupDef(dId)) if (Sp.setup.includes(d.key)) h += '<div class="stp"><div class="sl"><b>' + T(d.label) + '</b><small>' + T(d.hint) + '</small></div><div class="pm' + (S[d.key] <= -5 ? ' no' : '') + '" data-su="' + d.key + ':-1" role="button">−</div><div class="val">' + (S[d.key] > 0 ? '+' : '') + S[d.key] + '</div><div class="pm' + (S[d.key] >= 5 ? ' no' : '') + '" data-su="' + d.key + ':1" role="button">+</div></div>';
     h += '<h3 class="sech">' + T('GOMMES DE DÉPART') + '</h3><div class="pre">' + Tyres.list(D).map((i) => '<div class="comp' + (Tyres.fold(S.comp, D) === i ? ' on' : '') + '" data-su="comp:' + i + '" role="button"><i style="background:' + Tyres.info(i, D).col + '"></i>' + T(Tyres.info(i, D).name) + '</div>').join('') + '</div>';
     if (canRefuel(Epoques.disc(DISC[dId]))) h += '<div class="stp"><div class="sl"><b>' + T('Carburant au départ') + '</b><small>' + T('Simulation : moins d\'essence = voiture plus légère, mais arrêt plus tôt') + '</small></div><div class="pm" data-su="fuel:-1" role="button">−</div><div class="val">' + S.fuel * 10 + ' %</div><div class="pm" data-su="fuel:1" role="button">+</div></div>';
     $('suRows').innerHTML = h;

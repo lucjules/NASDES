@@ -46,7 +46,7 @@ Object.assign(Game, {
     };
     let h = '<div class="hcard"><h3>' + T('ARBRE TECHNOLOGIQUE · {k}', { k: T(k.name).toUpperCase() }) + '</h3><div class="note">' + (Pilote.on(cr) ? T('Ton écurie développe la voiture avec les points gagnés en qualifications et en course : {p} disponibles. Plafond de la saison : {a} sur {b}.', { p: Pilote.dcOf(cr).dev.pts, a: sp, b: cap }) : T('Chaque catégorie a son arbre. Budget technique plafonné : {a} sur {b} dépensés cette saison.', { a: fmtMoney(sp), b: fmtMoney(cap) })) + '</div><div class="bar2"><i style="width:' + Math.round(100 * Math.min(1, sp / cap)) + '%"></i></div>' +
       '<div class="note">' + T('{n} pièces sur {m}', { n: own.length, m: TECH.length }) + '</div><div class="techg">';
-    for (let b = 0; b < 4; b++) h += '<div class="tcol"><h4>' + T(TECH_BR[b]) + '</h4>' + TECH.filter((n) => n.br === b).map((n) => nodeH(n.id)).join('') + '</div>';
+    for (let b = 0; b < 4; b++) h += '<div class="tcol"><h4>' + T(TECH_KIT.branch(cr.cat, b)) + '</h4>' + TECH.filter((n) => n.br === b).map((n) => nodeH(n.id)).join('') + '</div>';
     return h + '</div><h4 class="tsig">' + T(TECH_BR[4]) + '</h4>' + nodeH('sig') + '</div>';
   },
   c4ParHtml() {
