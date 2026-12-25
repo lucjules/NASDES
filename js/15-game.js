@@ -738,7 +738,7 @@ const Game = {
     const pl = this.plan, add = c.pit && c.pit.fuelAdd || 0, isP = c === this.player;
     const cost = isP ? Math.round((c.dmg * CFG.eco.repairPerPct + CFG.eco.tireChange) * (1 - CFG.eco.up.crew.repair * this.profile.up.crew)) + COMP[pl.comp].price + Math.round(add * FUEL.price) : 0;
     const twoT = !isP && this.twoTyres(c), tw = c.tire;
-    c.lastTyreLap = c.lapNo; c.resetDamage(); c.tire = twoT ? tw * 0.5 : 0; c.comp = isP ? pl.comp : c._humanCtrl ? (Weather.lineWet() > 0.3 ? 3 : c.comp === 3 && Weather.lineWet() < 0.2 ? 1 : c.comp) : this.aiComp(); c.tt = COMP[c.comp].topt - 22; c.fuel = Math.min(FUEL.tank, c.fuel + add); c.fuelAtLap = c.fuel;          // joueur 2 à 4 (écran partagé) : sa gomme, ou celle qu'il faut selon la pluie
+    c.lastTyreLap = c.lapNo; c.resetDamage(); c.gd = c.sf = 0; c.tire = twoT ? tw * 0.5 : 0; c.comp = isP ? pl.comp : c._humanCtrl ? (Weather.lineWet() > 0.3 ? 3 : c.comp === 3 && Weather.lineWet() < 0.2 ? 1 : c.comp) : this.aiComp(); c.tt = COMP[c.comp].topt - 22; c.fuel = Math.min(FUEL.tank, c.fuel + add); c.fuelAtLap = c.fuel;          // joueur 2 à 4 (écran partagé) : sa gomme, ou celle qu'il faut selon la pluie
     if (isP && c.S) { c.S.df = clamp(c.S.df + pl.df, -5, 5); c.S.press = clamp(c.S.press + pl.press, -5, 5); pl.df = pl.press = 0; }       // réglages ajustés pendant l'arrêt
     if (c === this.player) { const paid = this.spend(Math.round(cost * this.pitK())); this.detail(paid > 0 ? T('Réparation terminée · −{m}', { m: fmtMoney(paid) }) : T('Réparation terminée'), 2400); }
   },
@@ -881,7 +881,7 @@ const Game = {
        véhicule (avant : +200 kg au niveau 5 sur un kart de 170 kg, plus du double, et un bélier dans les contacts) */
     const D0 = this.curDisc, rm = D0 && D0.k ? clamp(Math.max((VEH_DIM[D0.body] || [0, 0, 0])[2], CFG.car.mass + (D0.k.mass || 0)) / CFG.car.mass, 0.05, 2) : 1;
     car.mass = CFG.car.mass + (Career2.applyBranches(U, cr ? this.profile.br : ZERO_UP, car.P, CFG.car.mass + E.body.mass * U.body + KL.mass) - CFG.car.mass) * rm; if (cr) Career2.applySkills(cr, car.P); setVehDim(car, this.curDisc ? this.curDisc.body : 'stock'); car.inertia = carInertia(car);
-    if (car === this.player) car.S = Sport.setup(this.playerSetup(), this.curDisc && this.curDisc.id);          // seulement les réglages que cette voiture possède (05z-sports.js)
+    car.fx = Sport.of(this).fx; if (car === this.player) car.S = Sport.setup(this.playerSetup(), this.curDisc && this.curDisc.id);          // seulement les réglages que cette voiture possède (05z-sports.js)
     if (this.curDisc) applyDiscipline(car, this.curDisc);
     /* audit 8 (lot A2) : en carrière, la voiture de ton écurie, avec ses qualités et son défaut ; en course rapide avec des voitures
        différentes, la voiture standard, équilibrée (elle vaut la moyenne des concepts) */
@@ -1201,7 +1201,7 @@ const Game = {
     $('hubMoney').textContent = fmtMoney(cr.money);
     const tg = (t, cls) => '<span class="tg' + (cls ? ' ' + cls : '') + '">' + t + '</span>';
     const pct = (x) => (x >= 1 ? '+' : '−') + Math.round(Math.abs(x - 1) * 100) + ' %';
-    let tags = tg(T('{n} tours', { n: v.laps })) + tg('≈ ' + Math.round(v.laps * lapRef(v.track, cr.cat) / 6) / 10 + ' min');
+    let tags = tg(CatCareer.dist(cr, v)) + (cr.cat === 'derby' ? '' : tg('≈ ' + Math.round(v.laps * lapRef(v.track, cr.cat) / 6) / 10 + ' min'));
     if (v.grip < 1) tags += tg(T('adhérence') + ' ' + pct(v.grip), v.tone || '');
     if (v.wear !== 1) tags += tg(T('usure') + ' ' + pct(v.wear), v.tone || '');
     if (v.pts > 1) tags += tg(T('points ×{n}', { n: String(v.pts).replace('.', ',') }), 'hot');
@@ -1209,7 +1209,7 @@ const Game = {
     if (v.weather && v.weather.rainP >= 0.1) tags += tg(T('pluie possible {n} %', { n: Math.round(v.weather.rainP * 100) }), 'cool');
     const myRank = Career.rankOf(cr, 0), me = cr.table[0];
     let h = '<div class="hubcard"><h3>' + T('PROCHAINE MANCHE') + '</h3><div class="big">' + T(v.name) + '</div><div class="note" style="margin:0 0 2px;opacity:.7">' + T(TRACKS[v.track].name) + ' · ' + Math.round(TRACKS[v.track].len / 10) / 100 + ' km</div><div class="tags">' + tags + '</div><div class="note" style="margin:0;opacity:.8">' + T(v.note) + '</div>' +
-      '<div class="note" style="opacity:.8">' + (cr.round === 0 ? T('Départ : tirage au sort') : T('Départ : classement du championnat ({n})', { n: ord(myRank) })) + '</div></div>';
+      '<div class="note" style="opacity:.8">' + (Weekend.on(cr) ? T(Weekend.prog(cr).some((s) => s.k === 'q') ? 'Départ : résultat des qualifications' : 'Départ : résultat des manches qualificatives') : cr.round === 0 ? T('Départ : tirage au sort') : T('Départ : classement du championnat ({n})', { n: ord(myRank) })) + '</div></div>';
     h += '<div class="hubcard"><h3>' + T('CONTRATS DE LA MANCHE') + '</h3>';
     for (const o of this.sponsors) h += '<div class="sp t' + o.tier + '"><div><b>' + o.brand + '</b><span>' + o.text + '</span></div><em>+' + fmtMoney(o.reward) + '</em></div>';
     h += '</div>';
@@ -1274,7 +1274,7 @@ const Game = {
   setupV() { return Math.min(70, 0.85 * this.player.P.vMax); },          // vitesse de l'estimation : 250 km/h, ou moins pour les voitures lentes (avant : « à 250 km/h » sur une tondeuse)
   setupDisc() { return this.mode === 'career' && this.career && CAT[this.career.cat] ? CAT[this.career.cat].disc : this.curDisc ? this.curDisc.id : 'stock'; },
   setupEffects() {             // ce que changent les réglages actuels, par rapport à une voiture neutre
-    const pr = this.profile, S = Sport.setup(pr.setup, this.setupDisc()), K = Tyres.fold(S.comp, Tyres.menuDisc()), mk = (set) => ({ P: this.player.P, dz: { f: 0, r: 0, l: 0, rt: 0 }, draft: 0, dmg: 0, tire: 0, vf: this.setupV(), th: 0, comp: K, tt: COMP[K].topt, fuel: FUEL.tank * S.fuel / 10, S: set });
+    const pr = this.profile, S = Sport.setup(pr.setup, this.setupDisc()), K = Tyres.fold(S.comp, Tyres.menuDisc()), mk = (set) => ({ P: this.player.P, dz: { f: 0, r: 0, l: 0, rt: 0 }, draft: 0, dmg: 0, tire: 0, vf: this.setupV(), th: 0, comp: K, tt: COMP[K].topt, fuel: FUEL.tank * S.fuel / 10, S: set, fx: Sport.of(this.setupDisc()).fx });
     const zero = Object.assign({}, S, { df: 0, press: 0, camber: 0, bal: 0, stiff: 0, bias: 0, gear: 0 }), a = carPerf(mk(zero), {}), b = carPerf(mk(S), {});
     return { v: (b.vMax - a.vMax) * 3.6, g: (b.grip / a.grip - 1) * 100, a: (b.accel / a.accel - 1) * 100, br: (b.brake / a.brake - 1) * 100 };
   },
@@ -1282,7 +1282,7 @@ const Game = {
     const S = this.profile.setup, dId = this.setupDisc(), Sp = Sport.of(dId), D = Tyres.menuDisc(), fx = this.setupEffects(), sg = (x, d) => (x > 0 ? '+' : '') + x.toFixed(d).replace('.', ',');
     $('suSub').textContent = T(Phys.real ? 'Mode réaliste : les réglages ont leur plein effet.' : Phys.mode ? 'Mode simulation : les réglages ont leur plein effet.' : 'Mode arcade : les réglages ont la moitié de leur effet.') + ' ' + T('Les changements sont conservés pour ce profil.');
     let h = '<div class="pre">' + SETUP_PRESETS.filter((p) => Sp.setup.length >= 5 || p.id === 'balanced').map((p) => '<div class="comp" data-su="preset:' + p.id + '" role="button">' + T(p.name) + '</div>').join('') + '</div>';
-    for (const d of SETUP_DEF) if (Sp.setup.includes(d.key)) h += '<div class="stp"><div class="sl"><b>' + T(d.label) + '</b><small>' + T(d.hint) + '</small></div><div class="pm' + (S[d.key] <= -5 ? ' no' : '') + '" data-su="' + d.key + ':-1" role="button">−</div><div class="val">' + (S[d.key] > 0 ? '+' : '') + S[d.key] + '</div><div class="pm' + (S[d.key] >= 5 ? ' no' : '') + '" data-su="' + d.key + ':1" role="button">+</div></div>';
+    for (const d of setupDef(dId)) if (Sp.setup.includes(d.key)) h += '<div class="stp"><div class="sl"><b>' + T(d.label) + '</b><small>' + T(d.hint) + '</small></div><div class="pm' + (S[d.key] <= -5 ? ' no' : '') + '" data-su="' + d.key + ':-1" role="button">−</div><div class="val">' + (S[d.key] > 0 ? '+' : '') + S[d.key] + '</div><div class="pm' + (S[d.key] >= 5 ? ' no' : '') + '" data-su="' + d.key + ':1" role="button">+</div></div>';
     h += '<h3 class="sech">' + T('GOMMES DE DÉPART') + '</h3><div class="pre">' + Tyres.list(D).map((i) => '<div class="comp' + (Tyres.fold(S.comp, D) === i ? ' on' : '') + '" data-su="comp:' + i + '" role="button"><i style="background:' + Tyres.info(i, D).col + '"></i>' + T(Tyres.info(i, D).name) + '</div>').join('') + '</div>';
     if (canRefuel(Epoques.disc(DISC[dId]))) h += '<div class="stp"><div class="sl"><b>' + T('Carburant au départ') + '</b><small>' + T('Simulation : moins d\'essence = voiture plus légère, mais arrêt plus tôt') + '</small></div><div class="pm" data-su="fuel:-1" role="button">−</div><div class="val">' + S.fuel * 10 + ' %</div><div class="pm" data-su="fuel:1" role="button">+</div></div>';
     $('suRows').innerHTML = h;
@@ -1535,7 +1535,7 @@ const Game = {
         set('gapA', ga < 60 ? '▲ ' + ah.tag + ' ' + ga.toFixed(1) + ' s' : ''); set('gapB', gb < 60 ? '▼ ' + be.tag + ' ' + gb.toFixed(1) + ' s' : ''); }
       MiniMap.draw(this);
       set('dmgPct', Math.round(p.dmg) + '%');
-      set('tirePct', Math.round(p.tire * 100) + ' %' + (Tyres.free() || p.comp === 3 ? ' · ' : '') + (Tyres.free() || p.comp === 3 ? Tyres.info(p.comp).letter : '') + (Phys.temp ? ' · ' + Math.round(p.tt) + '°' : ''));
+      set('tirePct', Math.round(p.tire * 100) + ' %' + (Tyres.free() || p.comp === 3 ? ' · ' : '') + (Tyres.free() || p.comp === 3 ? Tyres.info(p.comp).letter : '') + (p.gd > 0.25 ? ' · ' + T('SALES') : p.sf > 0.4 ? ' · ' + T('BRÛLANTS') : Phys.temp ? ' · ' + Math.round(p.tt) + '°' : ''));
       { const tf = $('tireFill'); tf.style.width = Math.round(p.tire * 100) + '%'; tf.style.background = UIC.lvl(p.tire, 0.45, 0.75); const fun = !!(this.curDisc && this.curDisc.fun), tb = $('tire'), d = fun && p.tire < 0.45 ? 'none' : ''; if (tb.style.display !== d) tb.style.display = d; }          // derby, tondeuses, camions monstres : l'usure ne s'affiche que si elle compte
       { const e = this.liveEarned(); set('money', this.mode === 'career' ? fmtMoney(this.profile.money) + (e > 0 ? '  +' + fmtMoney(e) : '') : ''); }
       { const fe = $('fuel'), on = Phys.fuel && RaceK.fuel > 0; fe.style.display = on ? 'block' : 'none';          // sans essence (Formule électrique, usure coupée) : rien à montrer

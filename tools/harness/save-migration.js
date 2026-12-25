@@ -45,7 +45,7 @@ const diff = (a, b, p, out) => {
     if (r.bak !== raw) pb.push('copie .v3 absente ou différente');
     if (!r.re.ok) pb.push('réimport refusé : ' + r.re.error);
     pb.push(...diff(r.ex, r.ex2, 'idempotence', []));
-    const strip = JSON.parse(JSON.stringify(r.ex)); delete strip.garage; strip.v = 3; for (const c of strip.careers) { delete c.dc; delete c.wk; delete c.rc; delete c.rr; delete c.aidsV; delete c.calV; delete c.calC; delete c.calG; delete c.ecoV; delete c.prio; delete c.deleg; delete c.jr; }          // R4 : week-end en cours (wk), R6 : récit (rc), R7 : résultats des manches (rr), aides d'histoire remises (aidsV), calendrier varié (calV), échelle de l'argent et priorité (ecoV, prio), gestion confiée (deleg), blocs neufs
+    const strip = JSON.parse(JSON.stringify(r.ex)); delete strip.garage; strip.v = 3; for (const c of strip.careers) { delete c.dc; delete c.wk; delete c.rc; delete c.rr; delete c.aidsV; delete c.calV; delete c.calC; delete c.calS; delete c.calG; delete c.ecoV; delete c.prio; delete c.deleg; delete c.jr; }          // R4 : week-end en cours (wk), R6 : récit (rc), R7 : résultats des manches (rr), aides d'histoire remises (aidsV), calendrier varié (calV), échelle de l'argent et priorité (ecoV, prio), gestion confiée (deleg), blocs neufs
     /* options ajoutées depuis la référence (R1 : tour, écarts ; R3 : radio) : valeurs par défaut, absentes de la v3 */
     for (const k of Object.keys(strip.opt || {})) if (v3ref.opt && !(k in v3ref.opt)) delete strip.opt[k];
     /* R5 : les carrières (hors histoire) deviennent des carrières de pilote ; ces champs changent exprès (vérifiés par tools/harness/pilote.js) */

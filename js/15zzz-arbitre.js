@@ -135,7 +135,7 @@ const Arbitre = (() => {
   const S_V = Object.assign(setupDefaults(), { df: -5, press: 5 }), S_G = Object.assign(setupDefaults(), { df: 5, press: -5 }), S_0 = setupDefaults();
   function caps(w, c, th, vf, out) {
     const pr = w.pr || (w.pr = Object.create(c));
-    pr.P = refP || w.P0; pr.dmg = 0; pr.pz = null; pr.tire = 0; pr.fuel = 0; pr.flat = 0; pr.lost = 0; pr.heat = 88; pr.flip = null; pr.boostT = 0; pr.hold = false; pr.capV = 0; pr.fbT = w.tb > 0 ? 1 : 0; pr.fdir = c.fun ? 1 : 0; pr.grain = 0; pr.sideD = 0; pr.vl = 0;
+    pr.P = refP || w.P0; pr.dmg = 0; pr.pz = null; pr.tire = 0; pr.fuel = 0; pr.flat = 0; pr.lost = 0; pr.heat = 88; pr.flip = null; pr.boostT = 0; pr.hold = false; pr.capV = 0; pr.fbT = w.tb > 0 ? 1 : 0; pr.fdir = c.fun ? 1 : 0; pr.grain = 0; pr.gd = pr.sf = 0; pr.sideD = 0; pr.vl = 0;
     pr.eng = 2; pr.mix = 2; if (c.ers != null) { pr.ers = 100; pr.ersMode = 2; } pr.attackT = c.energy != null ? 1 : 0; if (pr.P.pushV) pr.p2pT = 1;          // bouton de puissance de l'époque
     pr.push = w.pu > 0.01 ? 1 : 0; pr.tail = w.ta > 0.01 ? 1 : 0;
     pr.pj = w.pj; pr.wetRef = true; pr.vf = vf; pr.th = th; pr.surface = 0;

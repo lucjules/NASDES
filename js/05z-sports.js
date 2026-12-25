@@ -19,10 +19,12 @@
      maps     cartographies moteur et mélange réglables au volant
      bias     répartition de freinage réglable au volant
      setup    réglages d'atelier qui existent sur cette voiture (SETUP_DEF, 04b-phys.js)
+     fx       poids de chaque réglage (1 : comme en Grand Prix) ; un aileron de tourisme ne vaut pas celui d'une monoplace, le châssis d'un
+              kart est sa seule suspension. L'équilibre et la raideur peuvent dépasser 1 ; les autres jamais (l'anti-triche compte sur ce plafond)
      obj      contrats de sponsors impossibles ou gratuits dans ce sport (OBJ, 12-save.js)
    ===================================================================== */
 const SPORT_ALL = ['df', 'press', 'camber', 'bal', 'stiff', 'bias', 'gear'], SPORT_NOWING = SPORT_ALL.filter((k) => k !== 'df');
-const SPORT_BASE = { contact: 1, yellow: true, blue: 'pen', wrong: true, stops: 'plan', quali: true, laps: true, chrono: true, tyre: '', maps: true, bias: true, setup: SPORT_ALL, obj: [] };
+const SPORT_BASE = { contact: 1, yellow: true, blue: 'pen', wrong: true, stops: 'plan', quali: true, laps: true, chrono: true, tyre: '', maps: true, bias: true, setup: SPORT_ALL, fx: SETUP_FX, obj: [] };
 const SPORTS = (() => {
   const us = { contact: 1.4, blue: 'show' }, small = Object.assign({ stops: 'repair', maps: false, obj: ['nostop'] }, us);          // séries américaines ; petits ovales et terre
   const spec = { stops: 'repair', maps: false, obj: ['nostop'] };          // courses d'un seul relais, voiture sans cartographies
@@ -40,7 +42,14 @@ const SPORTS = (() => {
     derby: { contact: 0, chrono: false, tyre: 'Pneus de route', yellow: false, blue: '', wrong: false, stops: 'none', quali: false, laps: false, maps: false, bias: false, setup: ['press', 'gear'], obj: ['nostop', 'draft', 'pass', 'lap', 'led', 'finish', 'clean'] }
   };
 })();
-for (const k in SPORTS) SPORTS[k] = Object.assign({}, SPORT_BASE, SPORTS[k]);
+const SPORT_FX = {
+  hyper: { df: 0.9 }, proto: { df: 0.95 }, gt: { df: 0.75, stiff: 0.9 }, freg: { df: 0.8 }, fe: { df: 0.5, gear: 0.6 }, tour: { df: 0.45, bal: 1.2 },
+  heavy: { camber: 0.5, press: 0.7, stiff: 0.7, bias: 0.8 }, stock: { df: 0.6 }, truck: { df: 0.45 }, retro: { camber: 0.7, bal: 1.3 },
+  late: { df: 0.5, bal: 1.2 }, dirt: { df: 0.5, camber: 0.5, stiff: 1.3 }, sprint: { camber: 0.5, stiff: 1.4, bal: 1.2 },
+  legends: { camber: 0.7, bal: 1.3 }, midget: { camber: 0.5, stiff: 1.4, bal: 1.2 }, rx: { camber: 0.6, stiff: 1.3, bal: 1.3, bias: 0.8 },
+  kart: { camber: 0.5, stiff: 1.6, bal: 1.4 }, mower: { press: 0.6 }, monster: { press: 0.5, stiff: 0.6, gear: 0.8 }, drift: { camber: 0.8, bal: 1.6 }, derby: { press: 0.5, gear: 0.8 }
+};
+for (const k in SPORTS) SPORTS[k] = Object.assign({}, SPORT_BASE, SPORTS[k], { fx: Object.assign({}, SETUP_FX, SPORT_FX[k]) });
 const Sport = {
   /* fiche d'une discipline (id), ou de la course en cours (Game) */
   of(x) { const id = typeof x === 'string' ? x : x && x.curDisc ? x.curDisc.id : 'stock'; const S = SPORTS[id] || SPORT_BASE, e = Epoques.has(id) && Epoques.now(id); return e && e.drive ? Sport.era(S, e) : S; },

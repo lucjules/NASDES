@@ -48,6 +48,56 @@ const TECH_SIG = {
   kart: { name: 'Châssis flex', hint: '+2 % d\'accélération, +0,6 % d\'adhérence', fx: { accel: 0.02, grip: 0.006 } },
   drift: { name: 'Angle extrême', hint: '+1,2 % d\'adhérence, −3 % d\'usure des pneus', fx: { grip: 0.012, wear: -0.03 } }
 };
+/* les pièces de chaque sport (docs/CONCEPTION.md, lot 2). Avant : les treize mêmes pièces de voiture de Grand Prix partout, jusqu'aux freins en
+   carbone et aux pistolets pneumatiques d'une tondeuse. Mêmes places dans l'arbre et mêmes effets (équilibre et sauvegardes inchangés) ; seuls
+   changent les noms et, là où la série ne s'arrête pas aux stands, la quatrième branche, qui devient la préparation de l'atelier.
+   Chaque liste : trois pièces du moteur, trois de la 2e branche, trois du châssis, trois de la 4e ; [français, anglais] */
+const TECH_KIT = (() => {
+  const PREP = ['Préparation', 'Preparation'], AERO = ['Aérodynamique', 'Aerodynamics'], CAIS = ['Carrosserie', 'Bodywork'];
+  const ATEL = [['Pressions suivies', 'Tyre pressure log'], ['Moteur au banc', 'Dyno session'], ['Pièces de rechange', 'Spare parts']];
+  const K = {
+    kart: { b1: CAIS, b3: PREP, n: [['Carburateur réglé', 'Tuned carburettor'], ['Pot accordé', 'Tuned exhaust'], ['Clapets légers', 'Light reeds'], ['Siège mieux placé', 'Better seat position'], ['Lest bien réparti', 'Well-placed ballast'], ['Carénage affiné', 'Slim fairings'],
+      ['Arbre arrière adapté', 'Matched rear axle'], ['Disques ventilés', 'Vented discs'], ['Pare-chocs renforcés', 'Stronger bumpers']].concat(ATEL) },
+    mower: { b1: CAIS, b3: PREP, n: [['Régulateur retiré', 'Governor removed'], ['Poulies plus longues', 'Taller pulleys'], ['Volant moteur allégé', 'Light flywheel'], ['Siège abaissé', 'Lower seat'], ['Lames et carter déposés', 'Blades and deck removed'], ['Capot profilé', 'Sleek bonnet'],
+      ['Jantes élargies', 'Wider rims'], ['Frein à disque', 'Disc brake'], ['Arceau et cadre soudés', 'Welded frame']].concat(ATEL) },
+    derby: { b1: CAIS, b3: PREP, n: [['Carburateur surélevé', 'Raised carburettor'], ['Échappement vertical', 'Upright exhaust'], ['Boîte renforcée', 'Stronger gearbox'], ['Intérieur vidé', 'Gutted interior'], ['Batterie et réservoir déplacés', 'Battery and tank moved'], ['Capot boulonné', 'Bolted bonnet'],
+      ['Pneus increvables', 'Puncture-proof tyres'], ['Freins de camionnette', 'Van brakes'], ['Châssis soudé', 'Welded frame']].concat([['Radiateur protégé', 'Protected radiator'], ['Moteur au banc', 'Dyno session'], ['Portes sanglées', 'Strapped doors']]) },
+    monster: { b1: CAIS, b3: PREP, n: [['Compresseur plus gros', 'Bigger blower'], ['Injection au méthanol', 'Methanol injection'], ['Bloc aluminium', 'Aluminium block'], ['Coque en fibre', 'Fibreglass shell'], ['Quatre roues directrices', 'Four-wheel steering'], ['Carrosserie allégée', 'Lighter body'],
+      ['Amortisseurs à l\'azote', 'Nitrogen shocks'], ['Freins de pont', 'Pinion brakes'], ['Châssis tubulaire', 'Tube chassis']].concat(ATEL) },
+    terre: { b1: CAIS, b3: PREP, n: [['Injection réglée', 'Tuned injection'], ['Collecteurs d\'échappement', 'Exhaust headers'], ['Bloc aluminium', 'Aluminium block'], ['Panneaux redressés', 'Straight panels'], ['Lest reculé', 'Rearward ballast'], ['Nez abaissé', 'Lower nose'],
+      ['Barres de torsion', 'Torsion bars'], ['Frein arrière central', 'Inboard rear brake'], ['Arceau renforcé', 'Stronger roll cage']].concat(ATEL) },
+    rx: { b1: AERO, b3: PREP, n: [['Cartographie du turbo', 'Turbo mapping'], ['Admission optimisée', 'Optimised intake'], ['Échappement en titane', 'Titanium exhaust'], ['Aileron de toit', 'Roof wing'], ['Lame avant', 'Front splitter'], ['Bas de caisse', 'Side skirts'],
+      ['Amortisseurs de saut', 'Jump dampers'], ['Freins à quatre pistons', 'Four-piston brakes'], ['Protection sous caisse', 'Underbody guard']].concat(ATEL) },
+    drift: { b1: CAIS, b3: PREP, n: [['Cartographie du turbo', 'Turbo mapping'], ['Échangeur plus gros', 'Bigger intercooler'], ['Turbo sans temps mort', 'Anti-lag turbo'], ['Kit large', 'Wide-body kit'], ['Poids mieux réparti', 'Better weight balance'], ['Aileron réglable', 'Adjustable wing'],
+      ['Combinés filetés', 'Coilovers'], ['Frein à main hydraulique', 'Hydraulic handbrake'], ['Arceau soudé', 'Welded roll cage']].concat(ATEL) },
+    court: { b1: CAIS, b3: PREP, n: [['Carburateur réglé', 'Tuned carburettor'], ['Collecteurs d\'échappement', 'Exhaust headers'], ['Vilebrequin allégé', 'Light crankshaft'], ['Lest à gauche', 'Left-side weight'], ['Lame avant', 'Front splitter'], ['Capot abaissé', 'Lower bonnet'],
+      ['Ressorts par roue', 'Spring per wheel'], ['Freins ventilés', 'Vented brakes'], ['Châssis renforcé', 'Stronger chassis']].concat(ATEL) },
+    stock: { b1: AERO, n: [['Carburation réglée', 'Fuel tuning'], ['Collecteurs d\'échappement', 'Exhaust headers'], ['Vilebrequin allégé', 'Light crankshaft'], ['Lame avant', 'Front splitter'], ['Jupes latérales', 'Side skirts'], ['Ailes profilées', 'Shaped fenders'],
+      ['Ressorts par roue', 'Spring per wheel'], ['Freins ventilés', 'Vented brakes'], ['Cage renforcée', 'Stronger cage'], ['Pistolets à écrous', 'Wheel guns'], ['Plan de carburant', 'Fuel plan'], ['Équipe entraînée', 'Drilled crew']] },
+    retro: { b1: CAIS, n: [['Carburateur quatre corps', 'Four-barrel carburettor'], ['Collecteurs d\'échappement', 'Exhaust headers'], ['Culasses rodées', 'Lapped cylinder heads'], ['Becquet avant', 'Front air dam'], ['Lest abaissé', 'Lower ballast'], ['Calandre fermée', 'Closed grille'],
+      ['Amortisseurs doublés', 'Twin shocks'], ['Garnitures de course', 'Racing linings'], ['Arceau renforcé', 'Stronger roll cage'], ['Cric léger', 'Light jack'], ['Bidon à grand débit', 'Quick-fill can'], ['Équipe entraînée', 'Drilled crew']] },
+    fe: { b1: AERO, b3: PREP, n: [['Gestion de l\'onduleur', 'Inverter software'], ['Freinage récupératif', 'Regenerative braking'], ['Moteur allégé', 'Lighter motor'], ['Déflecteurs', 'Deflectors'], ['Fond plat', 'Flat floor'], ['Carénage des roues', 'Wheel fairings'],
+      ['Suspensions revues', 'Revised suspension'], ['Freins carbone', 'Carbon brakes'], ['Renforts de coque', 'Shell reinforcement'], ['Batterie mieux refroidie', 'Better battery cooling'], ['Logiciel d\'énergie', 'Energy software'], ['Pièces de rechange', 'Spare parts']] },
+    heavy: { b1: CAIS, b3: PREP, n: [['Cartographie du diesel', 'Diesel mapping'], ['Turbo double étage', 'Two-stage turbo'], ['Volant moteur allégé', 'Light flywheel'], ['Cabine abaissée', 'Lower cab'], ['Lest réglementaire centré', 'Centred ballast'], ['Déflecteur de cabine', 'Cab deflector'],
+      ['Barres antiroulis', 'Anti-roll bars'], ['Freins refroidis à l\'eau', 'Water-cooled brakes'], ['Longerons renforcés', 'Stronger frame rails']].concat(ATEL) },
+    tour: { b1: AERO, b3: PREP, n: [['Cartographie du turbo', 'Turbo mapping'], ['Admission optimisée', 'Optimised intake'], ['Bloc allégé', 'Lightened block'], ['Lame avant', 'Front splitter'], ['Aileron arrière', 'Rear wing'], ['Bas de caisse', 'Side skirts'],
+      ['Triangles réglables', 'Adjustable arms'], ['Freins à six pistons', 'Six-piston brakes'], ['Coque renforcée', 'Stronger shell']].concat(ATEL) },
+    freg: { b3: PREP, n: [['Cartographie moteur', 'Engine mapping'], ['Admission optimisée', 'Optimised intake'], ['Boîte affinée', 'Refined gearbox'], ['Déflecteurs', 'Deflectors'], ['Fond plat', 'Flat floor'], ['Aspiration travaillée', 'Improved slipstream'],
+      ['Suspensions revues', 'Revised suspension'], ['Plaquettes de course', 'Racing pads'], ['Renforts de coque', 'Shell reinforcement']].concat(ATEL) }
+  };
+  const OF = { kart: 'kart', mower: 'mower', derby: 'derby', monster: 'monster', mod: 'terre', sprint: 'terre', midget: 'terre', rx: 'rx', drift: 'drift', late: 'court', legends: 'court', smod: 'court', stock: 'stock', truck: 'stock', retro: 'retro', fe: 'fe', heavy: 'heavy', tour: 'tour', freg: 'freg' };
+  const FX = [{ hint: '−2 % d\'usure des pneus', fx: { wear: -0.02 } }, { hint: '+0,5 % d\'accélération', fx: { accel: 0.005 } }, { hint: '−4 % de dégâts', fx: { armor: -0.04 } }];          // préparation : à la place d'arrêts plus courts, sans objet dans une série qui ne s'arrête pas
+  const DRAFT = { hint: '+0,2 % de vitesse de pointe', fx: { vMax: 0.002 } };          // tondeuse, derby, monstres, drift : personne ne roule dans l'aspiration
+  const OWN = { derby: { 5: FX[2], 9: FX[2], sig: { name: 'Cage intégrale', hint: '−6 % de dégâts', fx: { armor: -0.06 } } }, mower: { 5: DRAFT }, monster: { 5: DRAFT }, drift: { 5: DRAFT } };
+  Object.assign(I18N.en, { 'Cage intégrale': 'Full roll cage', '−6 % de dégâts': '−6% damage', '+0,2 % de vitesse de pointe': '+0.2% top speed' });
+  for (const k in K) for (const p of K[k].n.concat([K[k].b1, K[k].b3].filter(Boolean))) if (!I18N.en[p[0]]) I18N.en[p[0]] = p[1];
+  for (const [a, b] of [['−2 % d\'usure des pneus', '−2% tyre wear'], ['+0,5 % d\'accélération', '+0.5% acceleration'], ['−4 % de dégâts', '−4% damage']]) if (!I18N.en[a]) I18N.en[a] = b;
+  return {
+    branch(cat, b) { const q = K[OF[cat]]; return q && b === 1 && q.b1 ? q.b1[0] : q && b === 3 && q.b3 ? q.b3[0] : TECH_BR[b]; },
+    node(cat, n) { const q = K[OF[cat]], i = TECH.indexOf(n); if (!q || i < 0 || i > 11) return n; return Object.assign({}, n, { name: q.n[i][0] }, (OWN[cat] && OWN[cat][i]) || (i > 8 && q.b3 ? FX[i - 9] : null)); },
+    sig: (cat) => OWN[cat] && OWN[cat].sig
+  };
+})();
 /* conférences de presse : 3 moments de la saison, 2 questions chacune ; réponses Modeste / Ambitieux / Esquive */
 const PRESS_Q = [
   { id: 'goal', when: 'open', q: 'Quel est ton objectif cette saison en {k} ?', a: ['Apprendre et progresser, course après course.', 'Le titre. Rien d\'autre.', 'On verra bien, la saison est longue.'] },
@@ -124,7 +174,7 @@ const Career4 = (() => {
   }
 
   /* ---------- arbre technologique (par catégorie) et budget plafonné (par catégorie et par saison) ---------- */
-  const node = (c, id) => { const n = TECH.find((t) => t.id === id); if (!n || id !== 'sig') return n; const s = TECH_SIG[fam(c)]; return Object.assign({}, n, { name: s.name, hint: s.hint, fx: s.fx }); };
+  const node = (c, id) => { const n = TECH.find((t) => t.id === id); if (!n) return n; if (id !== 'sig') return TECH_KIT.node(c.cat, n); const s = TECH_KIT.sig(c.cat) || TECH_SIG[fam(c)]; return Object.assign({}, n, { name: s.name, hint: s.hint, fx: s.fx }); };
   const owned = (c, cat) => (c.tech[cat || c.cat] || []);
   /* R5 : en carrière de pilote, l'écurie développe avec les points de développement gagnés aux essais (le pilote ne paie plus) */
   const techCost = (c, n) => (Pilote.on(c) ? 12 * n.t : round50(2000 * n.t * pay(c) * ecoOf(c)));

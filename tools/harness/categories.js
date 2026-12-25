@@ -20,10 +20,10 @@ let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'OK     ' : 
   if (shots) fs.mkdirSync(shots, { recursive: true });
   const { page, errs } = await L.open(br, 'menu=0&fixedres=1&seed=3', { storage, timeout: 120000 });
   const A = await page.evaluate(() => ({ tyres: DISCIPLINES.map((D) => [D.id, Tyres.list(D).length]), cal: CATEGORIES.filter((k) => !k.fun).map((k) => {
-    const out = []; for (let season = 1; season <= 5; season++) for (let div = 0; div < 3; div++) for (const v of CatCareer.venues({ cat: k.id, season, div, seed: 11 + season, calV: 1, calC: 1 })) out.push([v.name, v.track, v.weather ? v.weather.rainP : 0, !TRACKS[v.track].segs.some((s) => s[0] === 'A' && s[1] < 0) || TRACKS[v.track].surface === 'dirt', v.name in I18N.en]);
+    const out = []; for (let season = 1; season <= 5; season++) for (let div = 0; div < 3; div++) for (const v of CatCareer.venues({ cat: k.id, season, div, seed: 11 + season, calV: 1, calC: 1, calS: 1 })) out.push([v.name, v.track, v.weather ? v.weather.rainP : 0, !TRACKS[v.track].segs.some((s) => s[0] === 'A' && s[1] < 0) || TRACKS[v.track].surface === 'dirt', v.name in I18N.en]);
     return { id: k.id, disc: k.disc, out };
   }) }));
-  for (const [id, n] of A.tyres) if (n !== (CHOICE.includes(id) ? 4 : 2)) ok(false, 'A. ' + id + ' : ' + n + ' gommes proposées');
+  for (const [id, n] of A.tyres) if (n !== (CHOICE.includes(id) ? 4 : ['dirt', 'sprint', 'midget'].includes(id) ? 1 : 2)) ok(false, 'A. ' + id + ' : ' + n + ' gommes proposées');
   ok(A.tyres.length >= 22, 'A. gommes proposées : ' + A.tyres.length + ' disciplines');
   for (const c of A.cal) {
     const us = US.includes(c.disc), re = BAD[c.id] || (us && c.id !== 'indy' ? BAD.us : null), names = [...new Set(c.out.map((o) => o[0]))];

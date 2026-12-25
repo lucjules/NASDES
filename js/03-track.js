@@ -21,6 +21,7 @@ const TRACKS = {
   },
   roval: {      // ovale à double chicane sur la ligne arrière : virages à gauche ET à droite, bas-côtés herbeux des deux côtés
     id: 'roval', name: 'Roval', width: 22, bankDeg: 0, bankRamp: 1, apron: 5, apronOuter: 5, wallGap: 5, infield: 44, lapEst: 39, speedGoal: 66,
+    rails: { kind: 'wall', near: 5, run: 'asphalt', depth: 14 },
     segs: [['S', 520], ['A', 180, 170, 0], ['S', 105.725], ['A', -40, 120, 0], ['A', 80, 120, 0], ['A', -40, 120, 0], ['S', 105.725], ['A', 180, 170, 0]]
   }
 };
@@ -39,6 +40,7 @@ Object.assign(TRACKS, {
   },
   road: {       // circuit routier : virage 1 serré, enchaînement rapide, chicane, épingle
     id: 'road', name: 'Circuit routier', width: 18, bankDeg: 0, bankRamp: 1, apron: 5, apronOuter: 5, wallGap: 6, infield: 30, lapEst: 59.6, speedGoal: 62,
+    rails: { kind: 'armco', near: 6, run: 'gravel', depth: 22 },
     segs: [['S', 600], ['A', 90, 50, 0], ['S', 300], ['A', -35, 110, 0], ['A', 35, 110, 0], ['S', 70], ['A', 90, 200, 0], ['S', 248.373], ['A', -40, 55, 0], ['A', 80, 55, 0], ['A', -40, 55, 0], ['S', 150], ['A', 90, 40, 0], ['S', 616.187], ['A', 90, 90, 0]]          // audit 8, lot C : le virage 6 passe de 70 à 200 m de rayon (même sommet, lignes droites voisines raccourcies : tools/audit/elargir.js)
   }
 });
