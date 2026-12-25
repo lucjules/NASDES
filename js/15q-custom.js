@@ -114,7 +114,7 @@ function readLiveryCode(txt, meta) {
   helmet = function (B, x, y, z, s, col) {
     const L = CUR_LV; if (!L || CarLOD.lv < 3 || CarLOD.park) return hm(B, x, y, z, s, col);
     const M = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y, z));
-    B.addGeo(new THREE.SphereGeometry(0.16, ...helmSeg(12, 10)), M, helmTone(x, y, z, s, col), 0);
+    B.addGeo(new THREE.SphereGeometry(0.16, ...helmSeg(20, 14)), M, helmTone(x, y, z, s, col), 0);
     if (B.arms) return;          // la carrosserie a déjà dessiné le buste, les bras et les gants (stock-car, 05t-stockcar.js)
     const suit = rgb(L.suit >= 0 ? L.suit : L._body != null ? L._body : 0x333a44);
     const S = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y - 0.24 * s, z - 0.02 * s));

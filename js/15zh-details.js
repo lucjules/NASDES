@@ -17,9 +17,8 @@ const CarDetail = (() => {
   const NEAR = 60, NEAR_TOUCH = 35;          // téléphone : moins de voitures détaillées à la fois
   const RAINL = new Set(['f1', 'fr', 'indy', 'fe']);                                     // feu de pluie
   const COMPRING = new Set(['f1', 'fr', 'indy', 'fe']);                                  // monoplaces : écrou central doré
-  const DIFF = new Set(['f1', 'fr', 'indy', 'fe']);          // hypercars, prototypes et GT ont déjà leur diffuseur (avant : deux jeux d'ailettes l'un dans l'autre)
   const ANT = new Set(['stock', 'gt', 'truck', 'drift', 'tour']);
-  const NOEXH = new Set(['fe', 'kart', 'mower', 'heavy', 'sprint', 'midget', 'mod', 'rx', 'late', 'legends', 'derby', 'monster']), REAR = new Set(['f1', 'fr', 'indy', 'hyper', 'proto']);
+  const NOEXH = new Set(['f1', 'fr', 'indy', 'fe', 'smod', 'kart', 'mower', 'heavy', 'sprint', 'midget', 'mod', 'rx', 'late', 'legends', 'derby', 'monster']), REAR = new Set(['hyper', 'proto']);          // NOEXH : pas de tuyau à ajouter (ces voitures dessinent le leur)
   const NOHOOK = new Set(['f1', 'fr', 'indy', 'fe', 'kart', 'mower', 'sprint', 'midget', 'smod', 'mod', 'truck', 'heavy', 'rx', 'legends', 'derby', 'monster']);          // camion : son gros pare-chocs tient lieu de crochet          // lot 10 : pas de crochet sur un modifié de terre (il dépassait de 13 cm à l'arrière)
   const NOBRK = new Set(['kart', 'mower']);
   const MAT = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.45, roughness: 0.4 });
@@ -83,24 +82,18 @@ const CarDetail = (() => {
     }
     /* antenne */
     if (ANT.has(kind) && A.roof[0] > 0.8) { const [ry0, rz] = A.roof, ry = A.topAt(0.22, rz - 0.25, ry0); box(B, 0.06, 0.03, 0.06, 0.22, ry + 0.003, rz - 0.25, CARBON); cylY(B, 0.009, 0.36, 0.22, ry, rz - 0.25, CARBON); }          // socle posé sur le toit à cet endroit (avant : hauteur du point le plus haut, le socle flottait ou affleurait)
-    /* diffuseur à ailettes */
-    if (DIFF.has(kind)) {
-      const yd = Math.max(0.1, A.bot + 0.06), zr0 = A.rearAt(0, yd + 0.04, true), zr = zr0 == null ? A.minZ : zr0, wd = Math.min(1.5, A.hwR * 1.4);          // sous le pare-chocs, sans descendre plus bas que la caisse
-      box(B, wd, 0.1, 0.02, 0, yd + 0.01, zr - 0.006, CARBON);          // plaque 1,6 cm derrière la caisse (avant : sa face arrière affleurait celle de la caisse)
-      for (let k = 0; k < 5; k++) box(B, 0.016, 0.1, 0.16, (k - 2) * wd / 5, yd, zr + 0.02, CARBON, 0.25);          // ailettes qui remontent vers l'arrière
-    }
     const bg = B.build(); let body = null; if (bg.attributes.position && bg.attributes.position.count) root.add(body = new THREE.Mesh(bg, MAT)); else bg.dispose();          // karts, tondeuses : pas de pièce de caisse
     /* feu de pluie */
     let rain = null;
     if (RAINL.has(kind)) {
-      const E = NOEXH.has(kind) ? [0, 0.6, 0] : engineAt(car), y = (NOEXH.has(kind) ? 0.42 : Math.max(0.45, E[1] * 0.75)) + 0.14, z = A.rearAt(0, y);
-      rain = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.05, 0.03).translate(0, y, z - 0.02), RAIN); rain.visible = false; root.add(rain);          // position dans la forme : il suit la tôle (overlayFollow)
+      const [y, z] = Monoplace.tail(kind);          // avant : cherché derrière l'échappement, il flottait entre les ailerons
+      rain = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.055, 0.03).translate(0, y, z - 0.006), RAIN); rain.visible = false; root.add(rain);          // position dans la forme : il suit la tôle (overlayFollow)
     }
     /* roues */
     const lc = car.geo.userData.cust, cust = { rim: !!(lc && lc.rimSt === 2), tyre: !!(lc && lc.tyre) };          // jante pleine choisie par le joueur : pas de frein visible
     const wh = [];
     for (const q of A.W) {
-      if (q.cover) continue;          // roue cachée par la carrosserie : rien à montrer
+      if (q.cover || q.w.own) continue;          // roue cachée par la carrosserie, ou dessinée avec son disque et son écrou (05u-monoplaces.js) : rien à ajouter
       const { w, sx, tr } = q, g = new THREE.Group(); g.position.set(q.cx, w.y, w.z); root.add(g);
       const dx = (x) => x - q.cx, rd = Math.max(0.08, w.r || tr * 0.5), face = Math.abs(w.x);
       const Bs = new GeoBuilder();

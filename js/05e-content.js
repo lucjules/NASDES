@@ -77,52 +77,7 @@ CFG.career.venues.push(
 /* ---------- silhouettes : Late model, Sprint car, Monoplace, GT ---------- */
 function contentBody(kind, bodyHex, accentHex, lv) {
   if (Terre.has(kind)) return Terre.build(kind, bodyHex, accentHex, lv);          // voitures de terre (05v-terre.js)
-  lv = lv || {}; const mo = Modeles.build(kind, bodyHex, accentHex, lv); if (mo) return mo;          // un autre modèle de la catégorie (05s-modeles.js)
-  const body = rgb(bodyHex), acc = rgb(accentHex), dark = [0.07, 0.08, 0.1], glass = [0.13, 0.19, 0.27], tire = [0.05, 0.05, 0.06], flank = [0.1, 0.1, 0.12], chrome = [0.82, 0.84, 0.88];
-  const hub = lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : [0.62, 0.65, 0.7], LITE = [1, 0.95, 0.7], TAIL = [1, 0.15, 0.15];
-  const B = new GeoBuilder(), M = new THREE.Matrix4(), S = new THREE.Matrix4();
-  const box = (w, h, l, x, y, z, col, mask, part) => B.addGeo(mask ? lodBox(w, h, l, 'shell', 0.1) : new THREE.BoxGeometry(w, h, l), M.makeTranslation(x, y, z), typeof col === 'function' ? col : () => col, mask ? 1 : 0, part);
-  const wheel = (x, z, r, w, fl) => {          // fl (lot 10) : jante presque à fleur du pneu (2 cm au lieu de 8), comme les monoplaces du lot 9
-    S.makeScale(w / 0.34, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x, r, z)); B.addGeo(wheelG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0);
-    const rx = x + Math.sign(x) * (w / 2 - 0.17); S.makeScale(1, r / 0.33, r / 0.33).premultiply(M.makeTranslation(rx, r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0);
-    if (typeof rimSpokes === 'function') { rimSpokes(B, M, rx + Math.sign(x) * 0.185, r, z, r * 0.6, hub); WHEEL_LOG.push({ x: rx + Math.sign(x) * 0.16, y: r, z, r: r * 0.52, xi: x - Math.sign(x) * w / 2 }); } CarFinish.tyreBand(B, x + Math.sign(x) * w / 2, r, z);
-  };
-  const head = (x, y, z, s, always) => { HEAD_LOG = [x, y, z];          // casque : toujours visible dans un cockpit ouvert
-    if (CarLOD.park) return; if (!always) { if (typeof helmet === 'function') helmet(B, x, y, z, s, acc); return; }
-    const H = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y, z));
-    B.addGeo(new THREE.SphereGeometry(0.16, ...helmSeg(CarLOD.lv >= 2 ? 10 : 6, CarLOD.lv >= 2 ? 8 : 4)), H, helmTone(x, y, z, s, acc), 0);
-  };
-  const cab = (ny) => (ny > 0.6 ? body : ny < -0.5 ? dark : glass);
-  if (kind === 'indy') {                                  // monoplace : nez effilé, pontons, roues découvertes, ailerons
-    let g = lodBox(0.82, 0.5, 4.4, 'body', 0.18);
-    deform(g, (p) => { if (p.z > 0.5) { const t = Math.min((p.z - 0.5) / 1.7, 1); p.y -= yDrop(p.y, 0.25, 0.2, -0.06) * t; p.x *= 1 - 0.55 * t; } });
-    B.addGeo(g, M.makeTranslation(0, 0.42, 0.1), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.3, 0.5));
-    for (const sx of [-1, 1]) box(0.55, 0.38, 1.8, sx * 0.64, 0.36, -0.6, (cx, cy, cz, nx, ny) => (ny > 0.5 ? body : ny < -0.5 ? dark : acc), 1);
-    g = lodBox(0.6, 0.5, 1.6, 'cab', 0.14); deform(g, (p) => { if (p.y > 0) p.x *= 0.7; if (p.z > 0) p.y -= yDrop(p.y, 0.25, 0.2, 0) * (p.z / 0.8); });
-    B.addGeo(g, M.makeTranslation(0, 0.78, -1.2), () => body);
-    box(0.48, 0.05, 0.8, 0, 0.68, -0.15, dark, 0);
-    if (CarLOD.lv < 1) { box(1.9, 0.05, 0.45, 0, 0.12, 2.35, acc, 0, 2); box(1.2, 0.05, 0.45, 0, 1.02, -2.25, acc, 0, 1); }
-    else {          // R12 : écran de protection (vitre bombée dans un cadre), ailerons profilés, fond plat, protections des roues arrière, suspensions
-      /* écran : une seule face, tournée vers l'extérieur ; vu des yeux du pilote, elle est invisible (avant : plaque épaisse,
-         opaque en dessous du niveau Hyper, qui bouchait toute la vue cockpit) */
-      const sg = new THREE.PlaneGeometry(0.6, 0.46, 6, 3).rotateX(-Math.PI / 2), sp = sg.attributes.position; for (let i = 0; i < sp.count; i++) { const x = sp.getX(i); sp.setY(i, sp.getY(i) - 0.5 * x * x); }
-      B.addGeo(sg, new THREE.Matrix4().makeTranslation(0, 0.86, 0.16).multiply(new THREE.Matrix4().makeRotationX(0.85)), () => glass, 0);
-      CarFinish.tube(B, [[-0.29, 0.69, 0.33], [-0.2, 1.0, 0.0], [0, 1.03, -0.05], [0.2, 1.0, 0.0], [0.29, 0.69, 0.33]], 0.022, dark); CarFinish.tube(B, [[0, 0.66, 0.42], [0, 0.85, 0.2], [0, 1.03, -0.05]], 0.018, dark);
-      CarFinish.wing(B, 1.9, 0.45, 0.045, 0, 0.12, 2.35, 0.05, acc, 2); for (const sx of [-1, 1]) CarFinish.wing(B, 0.6, 0.16, 0.03, sx * 0.62, 0.17, 2.22, 0.35, acc, 2);
-      CarFinish.wing(B, 1.2, 0.42, 0.05, 0, 1.02, -2.27, 0.12, acc, 1); CarFinish.wing(B, 1.16, 0.15, 0.03, 0, 1.1, -2.14, 0.5, dark, 1); box(0.05, 0.36, 0.1, 0, 0.84, -2.2, dark, 0, 1);
-      box(1.3, 0.025, 2.6, 0, 0.08, -0.4, dark, 0);
-      for (const sx of [-1, 1]) {
-        box(0.2, 0.26, 0.42, sx * 0.92, 0.3, -1.98, dark, 0);
-        for (const [zz, ww] of [[1.55, 0.75], [-1.45, 0.7]]) { CarFinish.bar(B, [sx * 0.24, 0.44, zz + 0.14], [sx * ww, 0.42, zz], 0.026, dark); CarFinish.bar(B, [sx * 0.24, 0.44, zz - 0.14], [sx * ww, 0.42, zz], 0.026, dark); CarFinish.bar(B, [sx * 0.24, 0.28, zz + 0.15], [sx * ww, 0.24, zz], 0.026, dark); CarFinish.bar(B, [sx * 0.24, 0.28, zz - 0.15], [sx * ww, 0.24, zz], 0.026, dark); }
-      }
-    }
-    for (const sx of [-1, 1]) box(0.04, 0.2, 0.5, sx * 0.95, 0.2, 2.35, acc, 0, 2);
-    for (const sx of [-1, 1]) box(0.04, 0.42, 0.55, sx * 0.6, 0.84, -2.25, acc, 0, 1);
-    for (const sx of [-1, 1]) { wheel(sx * 0.8, 1.55, 0.31, 0.34); wheel(sx * 0.77, -1.45, 0.34, 0.42);          // R14 : largeur hors tout 1,97 m (fiche REAL ; avant 2,42 m)
-      box(0.12, 0.07, 0.08, sx * 0.42, 0.78, 0.25, dark, 0, sx > 0 ? 3 : 4); }
-    head(0, 0.8, -0.25, 0.9, true);
-  }
-  return B.build();
+  lv = lv || {}; return Modeles.build(kind, bodyHex, accentHex, lv) || Monoplace.build(kind, bodyHex, accentHex, lv);          // un autre modèle de la catégorie (05s-modeles.js), sinon la monoplace d'ovale (05u-monoplaces.js)
 }
 const NEW_BODIES = { late: { sx: 0.96, y: 0.48, top: 1.22 }, sprint: { sx: 0.51, y: 0.75, top: 2.24 }, indy: { sx: 0.42, y: 0.42, top: 0.7 }, gt: { sx: 1.01, y: 0.44, top: 1.04, tsc: 0.8, tz: -0.53 } };          // lot F : toit plus court et plus bas
 {

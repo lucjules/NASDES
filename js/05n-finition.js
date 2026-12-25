@@ -136,9 +136,10 @@ const CarFinish = (() => {
      Titane mat (matière métal, sans trame de carbone). */
   const HALO = [0.12, 0.13, 0.15];
   function halo(B, hy, dz) {
-    const lv = CarLOD.lv, tb = [8, 12, 16, 20, 24][Math.min(4, lv)], rd = [6, 8, 10, 12, 12][Math.min(4, lv)], y = hy || 0, z = dz || 0;
+    const lv = CarLOD.lv, tb = [8, 9, 12, 15, 24][Math.min(4, lv)], rd = [6, 6, 8, 10, 12][Math.min(4, lv)], y = hy || 0, z = dz || 0;
     const run = (pts, r) => { const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[1] + y, p[2] + z))); B.addGeo(new THREE.TubeGeometry(c, tb, r, rd, false), M.identity(), () => HALO, 0); };
     run([[0, 0.54, 0.67], [0, 0.79, 0.5], [0, 0.93, 0.36]], 0.03);          // pilier central
+    B.addGeo(new THREE.SphereGeometry(0.0345, rd, Math.max(4, rd >> 1)), M.makeTranslation(0, 0.93 + y, 0.36 + z), () => HALO, 0);          // jonction fermée : sans elle, on voyait à travers les tubes ouverts
     for (const sx of [-1, 1]) run([[0, 0.93, 0.36], [sx * 0.2, 0.955, 0.27], [sx * 0.3, 0.94, 0.06], [sx * 0.31, 0.9, -0.16], [sx * 0.28, 0.78, -0.33], [sx * 0.25, 0.56, -0.43]], 0.032);
   }
   /* petite boîte arrondie peu subdivisée (ailes élargies, prises d'air) : déformable aux chocs mais légère */

@@ -26,8 +26,7 @@ const helmSeg = (w, h) => (CUR_LV && CUR_LV.hpat >= 7 && CarLOD.lv >= 2 ? (CarLO
 function helmTone(x, y, z, s, col) {
   const L = CUR_LV, vis = [0.06, 0.07, 0.09], c1 = helmCol(col), c2 = L && L.hc2 >= 0 ? rgb(L.hc2) : [0.95, 0.96, 0.97], hp = L ? L.hpat | 0 : 0;
   return (cx, cy, cz, nx, ny, nz) => {
-    if (nz > 0.45 && Math.abs(ny) < 0.45) return vis;
-    const lx = (cx - x) / s, ly = (cy - y) / s;
+    const lx = (cx - x) / s, ly = (cy - y) / s; if (visorAt(lx, ly, (cz - z) / s)) return vis;          // 15l-ambiance.js
     if (hp === 1) return Math.abs(lx) < 0.035 ? c2 : c1;
     if (hp === 2) return ly > 0.01 ? c1 : c2;
     if (hp === 3) return nz > 0.15 && Math.abs(ny) < 0.62 ? c2 : c1;
