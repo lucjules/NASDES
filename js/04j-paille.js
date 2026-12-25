@@ -55,19 +55,19 @@ const Paille = (() => {
     return mk(p, n, uv);
   }
   /* botte ronde de diamètre 1 et de longueur 1, couchée selon x */
-  function round(N) {
+  function round(N, far) {          // far (prés) : 8 côtés, bouts plats, 32 triangles
     const p = [], n = [], uv = [], v = (x, y, z, a, b, c, t) => { p.push(x, y, z); n.push(a, b, c); uv.push(...t); };
     for (let i = 0; i < N; i++) {
-      const a = i / N * TAU, b = (i + 1) / N * TAU, A = [Math.cos(a), Math.sin(a)], B = [Math.cos(b), Math.sin(b)], r = 0.5, e = 0.47, k = 3, u0 = (i * k / N) % 1, u1 = u0 + k / N;
+      const a = i / N * TAU, b = (i + 1) / N * TAU, A = [Math.cos(a), Math.sin(a)], B = [Math.cos(b), Math.sin(b)], r = 0.5, e = far ? 0.5 : 0.47, k = 3, u0 = (i * k / N) % 1, u1 = u0 + k / N;
       const q = [[-e, A, u0, 0], [e, A, u0, 1], [e, B, u1, 1], [-e, B, u1, 0]]; for (const j of [0, 1, 2, 0, 2, 3]) { const [x, c, s, t] = q[j]; v(x, c[1] * r, c[0] * r, 0, c[1], c[0], uvIn(NET, s, t)); }
-      for (const s of [1, -1]) { const m = 0.46, end = (c) => uvIn(SPIR, 0.5 + c[0] * 0.46, 0.5 + c[1] * 0.46), T = (c, in_) => (in_ ? v(s * 0.5, c[1] * m, c[0] * m, s, 0, 0, end(c)) : v(s * e, c[1] * r, c[0] * r, 0, c[1], c[0], uvIn(SPIR, 0.5 + c[0] * 0.5, 0.5 + c[1] * 0.5)));
-        const f = s > 0 ? [B, A] : [A, B]; v(s * 0.5, 0, 0, s, 0, 0, uvIn(SPIR, 0.5, 0.5)); T(f[0], 1); T(f[1], 1); T(f[0], 1); T(f[0], 0); T(f[1], 0); T(f[0], 1); T(f[1], 0); T(f[1], 1); }
+      for (const s of [1, -1]) { const m = far ? 0.5 : 0.46, end = (c) => uvIn(SPIR, 0.5 + c[0] * 0.46, 0.5 + c[1] * 0.46), T = (c, in_) => (in_ ? v(s * 0.5, c[1] * m, c[0] * m, s, 0, 0, end(c)) : v(s * e, c[1] * r, c[0] * r, 0, c[1], c[0], uvIn(SPIR, 0.5 + c[0] * 0.5, 0.5 + c[1] * 0.5)));
+        const f = s > 0 ? [B, A] : [A, B]; v(s * 0.5, 0, 0, s, 0, 0, uvIn(SPIR, 0.5, 0.5)); T(f[0], 1); T(f[1], 1); if (far) continue; T(f[0], 1); T(f[0], 0); T(f[1], 0); T(f[0], 1); T(f[1], 0); T(f[1], 1); }
     }
     return mk(p, n, uv);
   }
   const litterGeo = () => { const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), u = g.attributes.uv; for (let i = 0; i < u.count; i++) { const t = uvIn(BRINS, u.getX(i), u.getY(i)); u.setXY(i, t[0], t[1]); } return g; };
   function mk(p, n, uv) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g; }
-  const geo = (k, far) => { const hi = lv >= 2 && !far, key = k + (hi ? 1 : 0); return geos[key] || (geos[key] = k === 'bale' ? square(hi) : k === 'round' ? round(hi ? 18 : 10) : litterGeo()); };
+  const geo = (k, far) => { const hi = lv >= 2 && !far, key = k + (far ? 'f' : hi ? 1 : 0); return geos[key] || (geos[key] = k === 'bale' ? square(hi) : k === 'round' ? far ? round(8, true) : round(hi ? 18 : 10) : litterGeo()); };
   const mat = (k) => new THREE.MeshLambertMaterial(k === 'litter' ? { map: map(), alphaTest: 0.35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 } : { map: map() });
 
   /* ---------- poser ---------- */
