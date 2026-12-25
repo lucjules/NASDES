@@ -167,7 +167,7 @@ const CatCareer = (() => {
     if (Pilote.on(c)) return { entry: 0, tyres: 0, parts: 0, repair: 0 };          // R5 : pilote sous contrat, l'écurie paie (plus de dette)
     const k = ecoOf(c) * (CFG.career.divs[c.div] || CFG.career.divs[0]).pay;
     const r = (n) => Math.round(n * k / 10) * 10;
-    return { dist, entry: r(300), tyres: r(14 * x.laps), parts: r(120 + (x.sim ? 60 : 0)), repair: r(22 * Math.min(100, x.dmg || 0)) };
+    return { entry: r(300), tyres: r(14 * x.laps), parts: r(120 + (x.sim ? 60 : 0)), repair: r(22 * Math.min(100, x.dmg || 0)) };
   }
   /* il manque de l'argent : on revend des pièces (moitié du prix), sinon la dette attend la fin de saison */
   function cover(c, upPrice) {
@@ -204,7 +204,7 @@ const CatCareer = (() => {
   const progress = (meta, id) => (COND[id] ? COND[id](meta) : [1, 1]);
   /* débloque ce qui doit l'être ; renvoie les catégories nouvellement ouvertes */
   function checkUnlocks(meta) { const nu = []; for (const k of CATEGORIES) { if (Save.unlocked(k.id) || !COND[k.id]) continue; const [a, b] = progress(meta, k.id); if (a >= b && Save.unlockCat(k.id)) nu.push(k.id); } return nu; }
-  return { races, venues, lapsOf, modelOk, modelProg, modelPrice, owns, selectModel, buyModel, costs, cover, afterRace, afterSeason, progress, checkUnlocks, csOf };
+  return { races, dist, venues, lapsOf, modelOk, modelProg, modelPrice, owns, selectModel, buyModel, costs, cover, afterRace, afterSeason, progress, checkUnlocks, csOf };
 })();
 
 Object.assign(I18N.en, {
