@@ -131,7 +131,7 @@ const Inter = (() => {
       Object.assign(car.up, emptyUp(), s ? s.up : lv ? { engine: lv, tires: lv, body: lv, crew: lv } : {}); Object.assign(car.br, emptyUp(), s ? s.br : lv >= 3 ? { engine: 1, tires: 1, body: 1, crew: 1 } : {});
     }
     for (const d of DEPTS) c.rd[d] = x && x.rd ? x.rd[d] | 0 : 0;
-    c.rd.pts = x ? x.pts | 0 : 0; c.rd.proj = [];
+    c.rd.pts = x ? x.pts | 0 : 0; c.rd.proj = []; Patron.evenUp(c);
     if (c.cars[c.car]) { c.up = c.cars[c.car].up; c.br = c.cars[c.car].br; }
   }
   /* changement d'écurie ou de catégorie : on range la voiture quittée, on prend celle de l'écurie rejointe (appelé par Pilote.accept) */
@@ -144,7 +144,8 @@ const Inter = (() => {
       const u = c.cars[id].up, b = c.cars[id].br;
       for (const k of ['engine', 'tires', 'body', 'crew']) { const n = kk(u[k]); if (id === c.car) lost.up += (u[k] | 0) - n; u[k] = n; if (n < 3) b[k] = n === 2 ? b[k] : 0; }
     }
-    for (const d of DEPTS) { const n = kk(c.rd[d]); lost.rd += (c.rd[d] | 0) - n; c.rd[d] = n; }
+    for (const d of DEPTS) { const n = kk(Math.max(c.rd[d] | 0, Patron.on(c) ? c.boss.rd2[d] | 0 : 0)); lost.rd += (c.rd[d] | 0) - n; c.rd[d] = n; }          // écurie : la nouvelle voiture reprend le meilleur des deux
+    Patron.evenUp(c); if (Patron.on(c)) c.rd.proj = (c.rd.proj || []).filter((p) => !p.cp);
     return lost;
   }
   /* ---------- nouvelle saison (appelé par Career.endSeason, après le passage à la saison suivante) ---------- */

@@ -146,7 +146,7 @@ const MiniMap = (() => {
   function init() {
     cv = $('minimap'); if (!cv || !cv.getContext) return;
     g = cv.getContext('2d'); dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = 132, h = 80; cv.width = w * dpr; cv.height = h * dpr; W = cv.width; H = cv.height;
+    const big = !document.body.classList.contains('touch'), w = big ? 196 : 132, h = big ? 132 : 80; cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = w * dpr; cv.height = h * dpr; W = cv.width; H = cv.height;
     const f = {}; pts = []; const n = 120;
     for (let i = 0; i < n; i++) { Track.frame(i * Track.total / n, f); pts.push([f.x, f.z]); }
     const xs = pts.map((q) => q[0]), zs = pts.map((q) => q[1]), pad = 10 * dpr;

@@ -36,7 +36,7 @@ const Game = {
 
     this.root = Save.load(); this.linkCareer(); this.profile = this.root; ChaseCam.mode = this.profile.opt.cam;
     this.player = new Car({ id: 0, num: 24, name: 'Toi', tag: 'TOI', color: 0xffc400, accent: 0x161b2e });
-    const myName = () => (this.mode === 'career' && this.career && this.career.started && this.career.driver && this.career.driver.name ? this.career.driver.name : '');
+    const myName = () => (this.mode === 'career' && this.career && this.career.started ? Patron.ace(this.career) || (this.career.driver && this.career.driver.name) || '' : '');
     Object.defineProperty(this.player, 'name', { get: () => myName() || T('Toi'), configurable: true }); Object.defineProperty(this.player, 'tag', { get: () => (myName() ? myName().split(' ').pop().slice(0, 3).toUpperCase() : T('TOI')), configurable: true });      // le nom du joueur suit la langue
     const raw = { steer: 0, thr: 0, brk: 0 }, assisted = { steer: 0, thr: 0, brk: 0 };
     this.playerCtrl = (car, dt) => {
@@ -292,7 +292,7 @@ const Game = {
     for (const c of this.cars) {
       if (c.absent) continue; if (c === this.player) { if ((c.kind || 'stock') !== D.body) { c.kind = D.body; c._paintSig = null; } this.applyPaint(); continue; }
       const L = LIVERIES[(c.id - 1) % LIVERIES.length], lv = Meta.livery(c.tm), col = lv ? lv[0] : L[0], acc = lv ? lv[1] : L[1]; let recol = col !== c.color || acc !== c.accent;          // audit 8 (lot A3) : les deux voitures d'une écurie ont la même livrée (numéro et casque différents)
-      const lk = lv ? c.tm % 8 : null; if (lk !== (c.logoK == null ? null : c.logoK)) recol = true;
+      { const n = this.carNum(c); if (n !== c.num) { c.num = n; recol = true; } } const lk = lv ? c.tm % 8 : null; if (lk !== (c.logoK == null ? null : c.logoK)) recol = true;
       c.color = col; c.accent = acc; c.logoK = lk; { const fk = KartFun.look(c); if (fk !== (c.fk || '')) { c.fk = fk; recol = true; } }          // Kart fun : chacun son kart et sa tenue
       if (recol || (c.kind || 'stock') !== D.body || c.mdl !== Modeles.forCar(D.body, c, this) || c.lod !== CarLOD.lv) rebuildCar(c, D.body);
       c.mass = CFG.car.mass; applyDiscipline(c, D); Concept.apply(c, cptOf(c), D.id); if (typeof Inter !== 'undefined') Inter.apply(c, genSp);
@@ -854,10 +854,19 @@ const Game = {
   pitK() { const c = this.mode === 'career' ? this.career : null; return !c || c.storyKey ? 1 : Argent.pilot(c) ? 0 : ecoOf(c); },          // prix d'un arrêt aux stands : rien pour un pilote sous contrat (l'écurie paie), à l'échelle de la caisse pour un patron
   /* audit 8 (lot G) : les deux voitures d'un pilote-patron sortent du même atelier. Pour chaque qualité, la moins bonne rattrape les deux
      tiers de son retard sur l'autre : ton garage et ta R&D aident la deuxième, et l'usine aide la tienne quand le garage est en retard */
-  bossKey() { const c = this.career; return this.curDisc ? this.curDisc.id + ':' + c.cat + ':' + c.season + ':' + c.boss.mate.n : ''; },
+  bossKey() { const c = this.career; return this.curDisc ? this.curDisc.id + ':' + c.cat + ':' + c.season + ':' + c.boss.car + ':' + c.boss.mate.n : ''; },
+  /* numéros de course : ceux des voitures. Un pilote-patron qui conduit sa voiture n° 2 prend le numéro de celle-ci, et l'autre pilote le sien */
+  bossSeat2() { const c = this.mode === 'career' && !this.special ? this.career : null; return !!c && Patron.on(c) && c.boss.car === 1; },
+  carNum(c) {
+    if (this.netRun) return c === this.player ? this.root.meta.paint.num : c.num; const two = this.bossSeat2(), m = two ? Meta.mateOf(this.career) : 0;
+    return c === this.player ? (two ? LIVERIES[(m - 1) % LIVERIES.length][2] : this.root.meta.paint.num) : two && c.id === m ? this.root.meta.paint.num : LIVERIES[(c.id - 1) % LIVERIES.length][2];
+  },
   bossCars() {
-    const cr = this.career, m = this.cars[Meta.mateOf(cr)], me = this.player; if (!m || !m.ownP || m.ownP.of !== this.bossKey()) return;
+    const cr = this.career, m = this.cars[Meta.mateOf(cr)], me = this.player, B = CFG.carBase;
+    const plus = (car, x) => { for (const k of ['vMax', 'grip', 'accel', 'brake']) car.P[k] *= 1 + x[k] / B[k]; car.P.wear *= 1 - x.wear; car.P.armor *= 1 - x.armor; };          // les pièces qu'une seule des deux voitures a reçues
+    if (!m || !m.ownP || m.ownP.of !== this.bossKey()) { plus(me, Dev.extra(cr, 0)); return; }
     for (const k of ['vMax', 'grip', 'accel', 'brake']) { const a = me.P[k], b = m.ownP[k]; me.P[k] = a < b ? a + (b - a) * 2 / 3 : a; m.P[k] = b < a ? b + (a - b) * 2 / 3 : b; }
+    m.P.wear = m.ownP.wear; m.P.armor = m.ownP.armor; plus(me, Dev.extra(cr, 0)); plus(m, Dev.extra(cr, 1));
   },
   applyUpgrades(car) {         // la voiture du joueur = voiture de base + niveaux achetés au garage
     const cr = this.mode === 'career' ? this.career : null, U = cr ? this.profile.up : ZERO_UP, E = CFG.eco.up, B = CFG.carBase;       // hors carrière : aucune amélioration, aucune classe, réglages de base
@@ -1501,6 +1510,8 @@ const Game = {
       { const me = $('mech'); let t = '', cls = ''; if (p.flat) { t = T('CREVAISON'); cls = 'bad'; } else if (p.heat > 108) { t = T('MOTEUR {n} °C', { n: Math.round(p.heat) }); cls = p.heat > 122 ? 'bad' : 'warn'; } else if (p.pit && p.pit.wing) t = ''; else if (p.lost & 2) t = T(partLost(p, 1)); else if (p.lost & 4) t = T(partLost(p, 2));
         if (me._t !== t) { me._t = t; me.textContent = t; me.className = cls; me.style.display = t ? 'block' : 'none'; } }
       { if (p.rank !== this._rkC) { this._rkC = p.rank; this._rkT = this.time; } if (this._rkS == null || this.time - this._rkT >= 0.6 || R.state !== 'green' || p.finished) this._rkS = p.rank; }          // audit 6 : la place affichée attend 0,6 s de stabilité (avant : elle clignotait dans les pelotons)
+      { const e = p.ers != null ? p.ers : p.energy, eb = $('erBar'); if (eb.hidden !== (e == null)) eb.hidden = e == null;
+        if (e != null) { const w = Math.round(e) + '%', ef = $('erFill'), c = e < 12 ? 'low' : p.attackT > 0 || (p.ers != null && p.ersMode === 2) ? 'use' : p.ers != null && p.ersMode === 0 ? 'rec' : ''; if (ef._w !== w) { ef._w = w; ef.style.width = w; } if (ef.className !== c) ef.className = c; } }          // batterie : bleu, orange quand on la dépense à fond, vert quand on recharge
       set('posN', 'P' + this._rkS); set('posT', '/' + N);
       set('lapNo', this.qm && this.qm.id === 'elim' ? T('EN PISTE : {n}', { n: this.elimLive().length }) : T('TOUR {a}/{b}', { a: Math.min(p.lapNo, R.laps), b: R.laps }));
       set('lapCur', p.lapIdx >= 0 ? fmtTime(this.time - p.lapStart) : '0:00.0');   // le chrono part à la ligne
@@ -1627,7 +1638,7 @@ const Game = {
   /* audit 8 (lot G) : la course vue par le patron : deuxième voiture, partenaires, coéquipier */
   resBoss(c) {
     const b = c.boss, g = (lab, val, cls) => '<div class="g' + (cls ? ' ' + cls : '') + '"><span>' + lab + '</span><em>' + val + '</em></div>';
-    return g(T('Deuxième voiture') + ' · ' + (b.mate ? 'P' + b.mate : T('abandon')), '+' + fmtMoney(b.car2)) + b.part.map((p) => g(escH(p.b) + (p.k === 'fix' ? '' : ' ' + (p.ok ? '✓' : '✗')), '+' + fmtMoney(p.n))).join('') + g(T('Salaire du coéquipier'), '−' + fmtMoney(b.wage), 'neg') + (b.prim ? g(T('Primes de l\'équipe'), '−' + fmtMoney(b.prim), 'neg') : '');
+    return g(T('Deuxième voiture') + ' · ' + (b.mate ? 'P' + b.mate : T('abandon')), '+' + fmtMoney(b.car2)) + b.part.map((p) => g(escH(p.b) + (p.k === 'fix' ? '' : ' ' + (p.ok ? '✓' : '✗')), '+' + fmtMoney(p.n))).join('') + g(T('Salaires des pilotes'), '−' + fmtMoney(b.wage), 'neg') + (b.prim ? g(T('Primes de l\'équipe'), '−' + fmtMoney(b.prim), 'neg') : '');
   },
   /* R9 : classement façon télé : places gagnées depuis la grille, écart (ou score), meilleur tour (le plus rapide en violet),
      et en carrière les points de la manche et la place au championnat avec sa flèche */
