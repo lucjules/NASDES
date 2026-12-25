@@ -109,3 +109,21 @@ Toutes les pages de carrière, l'écran des réglages et les phrases des comment
 - **Commentateurs** (`CAST_NOT`, `CAST_OWN`, `js/14b-audio2.js`).
 
 Règle : un nouvel écran ou une nouvelle phrase commune se vérifie dans une tondeuse, un derby et une midget avant d'être gardée.
+
+## Troisième recherche : personnages, fans, modes, en ligne
+
+Sept saisons simulées en tondeuse et en monoplace, deux ans de défis du jour tirés un par un, toutes les options du salon en ligne.
+
+| Problème | Preuve | État |
+|---|---|---|
+| Le meilleur pilote de tondeuse a autant de fans qu'une star du Grand Prix | 134 000 fans après 7 saisons ; un seul plafond (250 000) pour tous les sports | corrigé (lot 4) : `FANS_OF` |
+| Un « titre des constructeurs » en tondeuse et en karting, et une usine qui « en profite » | message de fin de saison, page Saison, écurie | corrigé (lot 4) : `Meta.ctr`, le mot reste au Grand Prix |
+| Des défis du jour impossibles à gagner | « gagne 10 places » en partant 6e ; « 15 dépassements » en drift ou en derby ; pluie sur un ovale où l'on ne court pas mouillé | corrigé (lot 4) : `Modes.fair` |
+| Un rallycross à 22 voitures dans les défis et les scénarios | la limite de la catégorie (6) n'était lue que dans les coupes | corrigé (lot 4) : `Rules.fieldSize` |
+| Des épreuves annexes de carrière qui n'existent pas dans le sport | contre-la-montre en derby, relance en double file en karting, panne sèche en tondeuse | corrigé (lot 4) : `sideList` |
+| Des phrases sur des pièces absentes | « mon aileron arrière » en karting, « ses rétroviseurs » en sprint car, « les stands sont là pour ça » sans stands, « range son casque après 39 ans » | corrigé (lot 4) |
+| Une durée à choisir pour un derby en ligne | un derby finit quand il ne reste qu'une voiture | corrigé (lot 4) : `netLaps` |
+| Deux caractères ne servent à rien dans certains sports | « Roi de la pluie » dans une série qui ne court que sur le sec, « Spécialiste des ovales » en karting ; le joueur ne les voit nulle part | laissé |
+| La monoplace électrique mène au Grand Prix | filière karting, régionale, électrique, Grand Prix ; un passionné attend une formule de promotion entre la régionale et le Grand Prix | à faire : nouvelle catégorie |
+
+Règle : un défi tiré au sort passe par `Modes.fair` ; une nouvelle catégorie reçoit son plafond de fans (`FANS_OF`).

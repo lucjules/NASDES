@@ -5,7 +5,7 @@
    (anciens défis et scénarios), coupe d'intersaison, objectifs de carrière, textes adaptés à la catégorie.
    ===================================================================== */
 const LIC_NAMES = ['aucune', 'C', 'B', 'A'];
-const CAT_LV = { late: 1, mod: 1, truck: 1, retro: 1, stock: 2, sprint: 2, gt: 2, indy: 3, hyper: 3, gp: 3, endu: 3, kart: 0, legends: 1, midget: 1, smod: 2, rx: 2, drift: 2, fe: 3, tour: 1, heavy: 2 };      // niveau de la catégorie : décide des offres d'autres écuries et des séries parallèles
+const CAT_LV = { mower: 0, derby: 0, monster: 1, freg: 1, late: 1, mod: 1, truck: 1, retro: 1, stock: 2, sprint: 2, gt: 2, indy: 3, hyper: 3, gp: 3, endu: 3, kart: 0, legends: 1, midget: 1, smod: 2, rx: 2, drift: 2, fe: 3, tour: 1, heavy: 2 };      // niveau de la catégorie : décide des offres d'autres écuries et des séries parallèles
 const SIDE_POOL = ['ta', 'start', 'rev', 'sclap', 'scfue', 'scrai', 'scdef', 'scrst'];
 const CAREER_GOALS = [
   { id: 'win1', text: 'Gagner une course', p: (c) => [Math.min(c.totals.wins, 1), 1], fans: 400 },
@@ -32,12 +32,18 @@ const CareerLife = (() => {
     o.catsRun = Array.isArray(c.catsRun) ? c.catsRun.filter((k, i, a) => CAT[k] && a.indexOf(k) === i) : [];
     if (!o.catsRun.includes(o.cat)) o.catsRun.push(o.cat);
   }
+  /* épreuves annexes qui existent dans ce sport : rien en derby ni en drift (ni chrono, ni place à gagner), pas de pluie dans une série qui ne court
+     que sur le sec, pas de prolongation en double file hors des courses américaines, pas de réservoir vide dans une course de quelques minutes */
+  function sideList(c) {
+    const id = catDisc(c).id, S = Sport.of(id), us = US_SERIES.has(id); if (!S.chrono) return [];
+    return SIDE_POOL.filter((k) => (k !== 'scrai' || !us) && (k !== 'scrst' || us) && (k !== 'scfue' || S.stops === 'plan') && (S.quali || k === 'ta' || k === 'rev') && (!(catDisc(c).field < 10) || (k !== 'sclap' && k !== 'scrai' && k !== 'start')));
+  }
   /* épreuve annexe : une toutes les 3 manches, facultative, sur un circuit de la catégorie */
   function side(c) {
     if (c.round % 3 !== 1 || c.round >= Career.races(c) - 1) return null;
     if (c.side && c.side.s === c.season && c.side.r === c.round) return c.side;
-    const rng = mulberry32((c.seed * 31 + c.season * 977 + c.round * 13) | 0), D = catDisc(c);
-    c.side = { s: c.season, r: c.round, id: SIDE_POOL[Math.floor(rng() * SIDE_POOL.length)], track: (D.base || D.tracks)[Math.floor(rng() * (D.base || D.tracks).length)], done: false, medal: 0 };
+    const rng = mulberry32((c.seed * 31 + c.season * 977 + c.round * 13) | 0), D = catDisc(c), L = sideList(c); if (!L.length) return null;
+    c.side = { s: c.season, r: c.round, id: L[Math.floor(rng() * L.length)], track: (D.base || D.tracks)[Math.floor(rng() * (D.base || D.tracks).length)], done: false, medal: 0 };
     return c.side;
   }
   const sidePrize = (c, medal) => Argent.round([0, 700, 1400, 2400][medal] * ecoOf(c) * (CFG.career.divs[c.div] || CFG.career.divs[0]).pay * 2);
@@ -69,7 +75,7 @@ const CareerLife = (() => {
 
 /* les récits citent la catégorie avec la division */
 {
-  storyView = function (b, c, x) { const p = b.p(c, x || {}); if (p.div && c && CAT[c.cat] && c.cat !== 'stock') p.div += ' (' + T(CAT[c.cat].name) + ')'; return { title: T(b.title), text: T(b.text, p), params: p }; };
+  storyView = function (b, c, x) { const p = b.p(c, x || {}); if (p.div && c && CAT[c.cat] && c.cat !== 'stock') p.div += ' (' + T(CAT[c.cat].name) + ')'; return { title: T(b.title), text: T(Meta.ctr(c, b.text), p), params: p }; };
 }
 
 Object.assign(Game, {
@@ -109,7 +115,7 @@ Object.assign(Game, {
   },
   goalsHtml() {
     const cr = this.career;
-    return '<div class="hcard"><h3>' + T('OBJECTIFS DE CARRIÈRE') + '</h3>' + CAREER_GOALS.filter((g) => cr.goals[g.id] || !(Career.divOf(cr.cat, cr.div).flat && (g.id === 'nat' || g.id === 'elite'))).map((g) => { const [a, b] = g.p(cr), ok = !!cr.goals[g.id]; return '<div class="wkstep"><b>' + (ok ? '✓' : '') + '</b><div><span>' + T(g.text) + '</span><small>' + (ok ? T('Atteint en saison {s}', { s: cr.goals[g.id] }) : a + ' / ' + b) + (g.fans ? ' · ' + T('+{n} fans', { n: fmtInt(g.fans) }) : '') + '</small></div></div>'; }).join('') + '</div>';
+    return '<div class="hcard"><h3>' + T('OBJECTIFS DE CARRIÈRE') + '</h3>' + CAREER_GOALS.filter((g) => cr.goals[g.id] || !(g.id === 'fans50' && Career2.fansCap(cr) < 70000) && !(Career.divOf(cr.cat, cr.div).flat && (g.id === 'nat' || g.id === 'elite'))).map((g) => { const [a, b] = g.p(cr), ok = !!cr.goals[g.id]; return '<div class="wkstep"><b>' + (ok ? '✓' : '') + '</b><div><span>' + T(g.text) + '</span><small>' + (ok ? T('Atteint en saison {s}', { s: cr.goals[g.id] }) : a + ' / ' + b) + (g.fans ? ' · ' + T('+{n} fans', { n: fmtInt(g.fans) }) : '') + '</small></div></div>'; }).join('') + '</div>';
   },
   crossHtml() {
     const cr = this.career; if (!cr.xoffers.length) return '';
