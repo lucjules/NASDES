@@ -58,15 +58,26 @@ const Radio = (() => {
     }
     return true;
   }
+  /* « à gauche », « à droite » : le côté doit aussi être le bon vu de ta voiture. En travers après un tête-à-queue, une voiture à droite de la piste
+     peut être à ta gauche */
+  function sideH(G, k) {
+    const p = G.player, sn = Math.sin(p.th), cs = Math.cos(p.th); let l = false, r = false;
+    for (const c of G.cars) {
+      if (c === p || !live(c)) continue;
+      const rx = c.x - p.x, rz = c.z - p.z, lat = rx * cs - rz * sn;
+      if (Math.abs(rx * sn + rz * cs) < 6.5 && Math.abs(lat) > 0.8 && Math.abs(lat) < 6) { if (lat > 0) l = true; else r = true; }
+    }
+    return k === 'B' ? l && r : k === 'L' ? l : r;
+  }
   const slow = (c) => Math.hypot(c.vx, c.vz) < 7;
   const aheadBy = (G, c) => Track.wrapDelta(c.pj.s, G.player.pj.s);
   function spotter(G, dt) {
     const p = G.player, ov = Line.ovalish(), go = Math.hypot(p.vx, p.vz) > 12 && !p.pit && !p.out && !p.finished;
     const k = go ? sideK(G) : '';
     if (k !== S.k) { S.k = k; S.kT = 0; } else S.kT += dt;
-    if (k && S.kT >= 0.25 && k !== S.said && S.t - (S.sayT[k] || -99) > (Game.profile.opt.msgs ? 3 : 10)) {
+    if (k && S.kT >= 0.25 && k !== S.said && sideH(G, k) && S.t - (S.sayT[k] || -99) > (Game.profile.opt.msgs ? 3 : 10)) {
       const key = ov ? (k === 'B' ? 'spot3' : k === 'L' ? 'spotIn' : 'spotOut') : k === 'B' ? 'spotB' : k === 'L' ? 'spotL' : 'spotR';
-      Chatter.radio(key, null, 3, { ttl: 1.2, still: () => sideK(G) === k, fact: { side: k }, onShow: () => { S.said = k; } }); S.sayT[k] = S.t;          // « dégagé » seulement après un appel vraiment dit
+      Chatter.radio(key, null, 3, { ttl: 1.2, still: () => sideK(G) === k && sideH(G, k), fact: { side: k }, onShow: () => { S.said = k; } }); S.sayT[k] = S.t;          // « dégagé » seulement après un appel vraiment dit
     }
     if (!k && S.said && S.kT >= 0.5 && clearH(G)) { Chatter.radio('spotClear', null, 3, { ttl: 1.5, still: () => sideK(G) === '' && clearH(G), fact: { side: '' } }); S.said = ''; }
     // voiture arrêtée devant (après le départ : sur la grille, tout le monde est à l'arrêt)
