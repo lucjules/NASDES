@@ -36,10 +36,11 @@ const Tyres = {
     const def = D === Game.curDisc && Track.def ? Track.def : TRACKS[D.tracks[0]], n = Sport.of(D.id).tyre || (def && def.surface === 'dirt' ? 'Pneus terre' : '');
     return n ? Tyres._one[n] || (Tyres._one[n] = Object.assign({}, Tyres.SLICK, { name: n })) : Tyres.SLICK;
   },
-  DRY: new Set(['dirt', 'sprint', 'midget']),          // jamais de course sous la pluie : pas de pneus pluie à proposer
-  free(D) { D = D || Game.curDisc; return !!D && TYRE_CHOICE.has(D.id); },
-  fold(k, D) { D = D || Game.curDisc; return k === 3 && D && Tyres.DRY.has(D.id) ? 1 : k == null || k === 3 || Tyres.free(D) ? k : 1; },          // la gomme permise la plus proche
-  list(D) { D = D || Game.curDisc; return Tyres.free(D) ? [0, 1, 2, 3] : D && Tyres.DRY.has(D.id) ? [1] : [1, 3]; },                     // choix proposés dans les menus (index COMP)
+  free(D) { return Tyres.n(D) > 1; },
+  n(D) { D = D || Game.curDisc; return D ? Epoques.comps(D.id) || (TYRE_CHOICE.has(D.id) ? 3 : 1) : 1; },          // nombre de gommes sèches (époques : 05y-epoques.js)
+  DRY: new Set(['dirt', 'sprint', 'midget']), dry(D) { D = D || Game.curDisc; return !!D && Tyres.DRY.has(D.id); },          // jamais de course sous la pluie : pas de pneus pluie à proposer
+  fold(k, D) { return k === 3 && Tyres.dry(D) ? 1 : k == null || k === 3 || Tyres.n(D) > (k | 0) && Tyres.n(D) > 1 ? k : 1; },          // la gomme permise la plus proche
+  list(D) { const n = Tyres.n(D); return n > 2 ? [0, 1, 2, 3] : n > 1 ? [0, 1, 3] : Tyres.dry(D) ? [1] : [1, 3]; },                     // choix proposés dans les menus (index COMP)
   info(k, D) { return k === 3 || Tyres.free(D) ? COMP[k] || COMP[1] : Tyres.one(D); },          // nom, lettre et couleur à afficher
   menuDisc() { return Game.mode === 'career' && Game.career ? catDisc(Game.career) : DISC[(CAT[quickCfg().cat] || CAT.stock).disc]; },          // discipline préparée dans les menus (avant le départ)
   step(k, d, D) { const L = Tyres.list(D); return L[clamp(L.indexOf(Tyres.fold(k, D)) + d, 0, L.length - 1)]; }

@@ -158,7 +158,7 @@ Object.assign(Game, {
   },
   defiGo() {
     this.m3Restore(); const r = this.defiKeep(); if (!r) return;
-    const q = quickCfg(); q.cat = r.cat; q.track = r.track; this.qTab = 'tt'; this.m2From = null; this.hideM2(); this.quickGo();
+    const q = quickCfg(); q.cat = r.cat; delete q.era; q.track = r.track; this.qTab = 'tt'; this.m2From = null; this.hideM2(); this.quickGo();
   },
   /* message au passage de la ligne : l'écart avec le temps à battre */
   defiLap(idx, t) {
