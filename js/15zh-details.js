@@ -78,8 +78,8 @@ const CarDetail = (() => {
     }
     /* crochets de remorquage */
     if (!NOHOOK.has(kind)) {
-      const hx = 0.32, hy = Math.max(0.34, A.bot + 0.14), zf = A.frontAt(hx, hy, true), zb = A.rearAt(-hx, hy, true);
-      if (zf != null) box(B, 0.05, 0.1, 0.09, hx, hy, zf + 0.036, RED); if (zb != null) box(B, 0.05, 0.1, 0.09, -hx, hy, zb - 0.036, RED);          // l'arrière du crochet entre dans la caisse, sans affleurer une de ses faces
+      const hx = 0.32, hy = Math.max(0.347, A.bot + 0.147), zf = A.frontAt(hx, hy, true), zb = A.rearAt(-hx, hy, true);
+      if (zf != null) box(B, 0.05, 0.1, 0.09, hx, hy, zf + 0.03, RED); if (zb != null) box(B, 0.05, 0.1, 0.09, -hx, hy, zb - 0.036, RED);          // l'arrière du crochet entre dans la caisse, sans affleurer une de ses faces
     }
     /* antenne */
     if (ANT.has(kind) && A.roof[0] > 0.8) { const [ry0, rz] = A.roof, ry = A.topAt(0.22, rz - 0.25, ry0); box(B, 0.06, 0.03, 0.06, 0.22, ry + 0.003, rz - 0.25, CARBON); cylY(B, 0.009, 0.36, 0.22, ry, rz - 0.25, CARBON); }          // socle posé sur le toit à cet endroit (avant : hauteur du point le plus haut, le socle flottait ou affleurait)
