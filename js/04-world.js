@@ -107,24 +107,24 @@ function buildWorld(parent) {
   }
 
   const PAL = Track.def.pal || {}, BRG = typeof trackBridge === 'function' ? (i) => trackBridge(i * ds) : () => false;          // couleurs du lieu ; sections en pont (OVALIA 3)
-  const DIRT = Track.dirt, A1 = rgb(Track.def.asph ? Track.def.asph[0] : DIRT ? 0x7a5333 : 0x3c424c), A2 = rgb(Track.def.asph ? Track.def.asph[1] : DIRT ? 0x744e30 : 0x383e48), D1 = rgb(0x7a5333), D2 = rgb(0x744e30), WHITE = rgb(0xf2f4f7), YELLOW = rgb(0xffd23f);
+  const LIEU = Track.lieu, DIRT = Track.dirt, A1 = rgb(Track.def.asph ? Track.def.asph[0] : DIRT ? 0x7a5333 : 0x3c424c), A2 = rgb(Track.def.asph ? Track.def.asph[1] : DIRT ? 0x744e30 : 0x383e48), D1 = rgb(0x7a5333), D2 = rgb(0x744e30), WHITE = rgb(0xf2f4f7), YELLOW = rgb(0xffd23f);
   const outerH = (i) => hh(i, -HW);
   // asphalte, bande plate jusqu'au mur, lignes
   // rallycross : portions de terre ; à la sortie de la terre, l'asphalte est sali par la terre projetée (avant : piste grise avec une simple tache de terre)
   const MIX = !!Track.def.mixed, mixA = (i, a, b) => [lerp(a[0], b[0], i), lerp(a[1], b[1], i), lerp(a[2], b[2], i)];
   const dirtK = (i) => { if (!MIX) return 0; const s = i * ds; if (Track.dirtAt(s)) return 1; let k = 0; for (let d = 4; d <= 36; d += 4) if (Track.dirtAt(s - d)) { k = Math.max(k, 0.55 * (1 - d / 40)); break; } return k; };
   strip(-HW, HW, 0, (i) => { const a = ((i / 12) | 0) & 1 ? A1 : A2, d = ((i / 12) | 0) & 1 ? D1 : D2, k = dirtK(i); return k >= 1 ? d : k > 0 ? mixA(k, a, d) : a; });
-  const APR0 = rgb(PAL.apron || 0x59606c), DAP = rgb(0x8a6440), APRf = (i) => { const k = dirtK(i); return k >= 1 ? DAP : k > 0 ? mixA(k, APR0, DAP) : APR0; };          // bas-côtés en terre sur les portions de terre
+  const APR0 = rgb(PAL.apron || (Track.def.id === 'lawn' ? 0x4c8a3a : DIRT ? 0x6a4a2e : 0x59606c)), DAP = rgb(0x8a6440), APRf = (i) => { const k = dirtK(i); return k >= 1 ? DAP : k > 0 ? mixA(k, APR0, DAP) : APR0; };          // bas-côtés en terre sur les portions de terre
   const APR = APR0, AO = Track.def.apronOuter, G1o = rgb(PAL.grass ? PAL.grass[0] : 0x3aa25b), G2o = rgb(PAL.grass ? PAL.grass[1] : 0x349655);
-  if (AO > 0) {                                                                  // bas-côté goudronné + ligne jaune + herbe jusqu'au mur, côté extérieur
-    strip(-HW - AO, -HW, 0, MIX ? APRf : () => APR); strip(-HW - AO, -HW - AO + 0.5, 0.05, () => YELLOW);
+  if (AO > 0) {                                                                  // bas-côté goudronné + herbe jusqu'au mur, côté extérieur
+    strip(-HW - AO, -HW, 0, MIX ? APRf : () => APR); 
     strip(Track.wallLat, -HW - AO, 0, (i) => (BRG(i) ? rgb(0x8d929a) : ((i / 6) | 0) & 1 ? G1o : null));          // herbe : une bande sur deux 8 mm plus bas (elle se replie sur elle-même dans les épingles)
     strip(Track.wallLat, -HW - AO, -0.008, (i) => (!BRG(i) && !(((i / 6) | 0) & 1) ? G2o : null));
   } else strip2(Track.wallLat, outerH, -HW, outerH, () => A1);
   if (!DIRT) { strip(-HW + 0.3, -HW + 0.9, 0.05, () => WHITE); strip(HW - 0.9, HW - 0.3, 0.05, () => WHITE); }
-  // accotement intérieur + ligne jaune + herbe striée
+  // accotement intérieur (ligne jaune sur les ovales goudronnés) + herbe striée
   strip(HW, Track.apronLat, 0, MIX ? APRf : () => APR);
-  strip(Track.apronLat - 0.5, Track.apronLat, 0.05, () => YELLOW);
+  if (LIEU.jaune) strip(Track.apronLat - 0.5, Track.apronLat, 0.05, () => YELLOW);          // la ligne jaune est celle des ovales goudronnés
   if (Track.kerbW) {          // audit 8 (lot H) : vibreurs, aux couleurs du circuit (Track.kerbs)
     const KC = [[0xd0312d, 0xf2f4f7], [0xd0312d, 0xf2f4f7], [0x1f5fbf, 0xf2f4f7], [0xd0312d, 0xffc93c], [0x1d8a4e, 0xf2f4f7]][[...String(Track.id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 5].map(rgb), kw = Track.kerbW;
     for (const sd of [1, -1]) strip(sd > 0 ? HW - 0.28 : -HW - kw, sd > 0 ? HW + kw : -HW + 0.28, 0.056, (i) => (Track.kerbAt((i + 0.5) * ds, sd * HW, true) && !BRG(i) ? KC[i & 1] : null));
@@ -148,11 +148,14 @@ function buildWorld(parent) {
   wall(Track.infLat, () => 0, 0.9, -1, (i) => (RAILS || BRG(i) || Track.innerAt(i * ds) !== Track.infLat || Track.innerAt((i + 1) * ds) !== Track.infLat ? null : ((i / 4) | 0) & 1 ? rgb(trackStyle().inner[0]) : rgb(trackStyle().inner[1])));     // ouverte devant les stands (04f-pits.js)
   // mur extérieur : béton + panneaux sponsors, et sa tranche
   const WALLC = rgb(trackStyle().wall);
-  if (!RAILS) wall(Track.wallLat, outerH, 1.3, +1, (i) => {
-    const k = (i / 10) | 0, inPanel = (i % 10) < 4;
-    return inPanel ? SPONSOR[(k + trackStyle().pan) % SPONSOR.length] : WALLC;
-  });
-  if (!RAILS) strip2(Track.wallLat, (i) => outerH(i) + 1.3, Track.wallLat - 0.5, (i) => outerH(i) + 1.3, () => rgb(0x6c7380));
+  const panels = (i) => ((i % 10) < 4 ? SPONSOR[(((i / 10) | 0) + trackStyle().pan) % SPONSOR.length] : WALLC);
+  /* le mur du lieu (02b-lieux.js) : béton à panneaux ; muret bas de kartodrome ; clôture de bois autour du pré des tondeuses ; congère sur la glace */
+  const MUR = RAILS ? '' : LIEU.mur, WH2 = MUR === 'bas' ? 0.85 : 1.3, hw2 = (i) => outerH(i) + WH2;
+  if (MUR === 'beton' || MUR === 'bas') { wall(Track.wallLat, outerH, WH2, +1, MUR === 'bas' ? (i) => ((i % 10) < 4 ? panels(i) : WHITE) : panels); strip2(Track.wallLat, hw2, Track.wallLat - 0.5, hw2, () => rgb(0x6c7380)); if (MUR === 'bas') wall(Track.wallLat - 0.5, outerH, WH2, -1, () => WALLC); }
+  else if (MUR === 'neige') { const SN = [rgb(0xf4f8fc), rgb(0xe6edf5)], hn = (i) => 0.75 + 0.35 * hash2(i % N, 19), sn = (i) => SN[(i >> 1) & 1]; strip2(Track.wallLat + 0.7, () => 0, Track.wallLat, hn, sn); strip2(Track.wallLat, hn, Track.wallLat - 0.9, hn, sn); strip2(Track.wallLat - 0.9, hn, Track.wallLat - 2.2, () => 0, sn); }
+  else if (MUR === 'bois') { const WD = rgb(0xf0ece2), PG = new THREE.BoxGeometry(0.14, 1.15, 0.14), PM = new THREE.Matrix4();
+    for (const y of [0.45, 0.9]) for (const dir of [1, -1]) for (let i = 0; i < N; i++) B.quad(pt(i, Track.wallLat, y), pt(i, Track.wallLat, y + 0.13), pt(i + 1, Track.wallLat, y + 0.13), pt(i + 1, Track.wallLat, y), WD, [LX[i] * dir, 0, LZ[i] * dir]);
+    for (let i = 0; i < N; i++) { const p = pt(i, Track.wallLat - 0.09, 0.57); B.addGeo(PG, PM.makeTranslation(p[0], p[1], p[2]), () => WD, 0); } }
   // talus extérieur + pelouse
   const E = Track.wallLat - 0.5;
   /* talus et pelouse sous la piste, pour la même raison. Leur bord loin du mur reste au sol : près d'un pont, un point de pelouse
@@ -179,7 +182,7 @@ function buildWorld(parent) {
 
   /* tribunes : dix types selon le genre du lieu (audit 8, lot F3 : js/04h-tribunes.js) ; avant, ici, les mêmes gradins partout,
      à contremarches de 45 cm ajourées au-dessus, et le même toit (04c-scenery.js) */
-  const tierD = 1.8, tierH = 1.15, lat0 = E - 30;
+  const tierD = 1.8, tierH = 1.15, lat0 = Track.standLat;
   const standTiers = (s) => { let n = 0; for (const z of Track.stands) if (Track.wrap(s - z[0]) <= z[1] - z[0]) n = Math.max(n, z[2]); return n; };      // zones de tribunes définies par la piste
   const crowd = [], BC = new GeoBuilder();          // BC : spectateurs (Moyen, Haut), un maillage à part qui bouge
   Tribunes.build(B, BC, { N, ds, pt, ptf, hh, E, lat0, LX, LZ, level: LEVEL, standTiers }, crowd, parent);
@@ -193,7 +196,7 @@ function buildWorld(parent) {
   Barriers.build(PitLayout.want.disc); buildBarriers(B, LEVEL); Cones.reset();
   // damier de la ligne d'arrivée
   const cw = (2 * HW) / 16;
-  for (let c = 0; c < 16; c++) for (let r = 0; r < 2; r++) {
+  if (Track.def.theme !== 'scrap') for (let c = 0; c < 16; c++) for (let r = 0; r < 2; r++) {          // une arène de derby n'a pas de ligne d'arrivée
     const la = -HW + c * cw, lb = la + cw, s0 = -1.5 + r * 1.5, s1 = s0 + 1.5;
     const col = (c + r) & 1 ? rgb(0x101010) : rgb(0xf4f4f4);
     const a = Track.frame(s0, {}), b = Track.frame(s1, {});
@@ -201,24 +204,7 @@ function buildWorld(parent) {
            [b.x + b.lx * lb, 0.08, b.z + b.lz * lb], [b.x + b.lx * la, 0.08, b.z + b.lz * la], col, UP);
   }
 
-  // portique d'arrivée
-  const gp = Track.frame(0, {});
-  const pil = new THREE.BoxGeometry(1.2, 8.5, 1.2), beam = new THREE.BoxGeometry(1.4, 1.6, 2 * (HW + 4) + 1.2);
-  for (const sgn of [-1, 1]) B.addGeo(pil, M.makeTranslation(gp.x, 4.25, gp.z + sgn * (HW + 4)), () => rgb(0x9aa3b2));
-  B.addGeo(beam, M.makeTranslation(gp.x, 9.3, gp.z), () => rgb(0x1a2036));
-  /* audit 8 : feux de départ sous le portique, face à la grille : 5 colonnes de 2 feux, allumés par StartLights.set (15n-race.js) */
-  if (typeof StartLights !== 'undefined') {
-    const lg = new THREE.Group(); lg.position.set(gp.x, 0, gp.z); lg.rotation.y = gp.th;          // repère local : z = sens de la course, x = travers
-    const panel = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.7, 0.36), new THREE.MeshLambertMaterial({ color: 0x0b0d14 })); panel.position.set(0, 7.6, -0.9); lg.add(panel);
-    const rod = new THREE.BoxGeometry(0.18, 0.5, 0.18), rodM = new THREE.MeshLambertMaterial({ color: 0x5a6070 });
-    for (const x of [-3, 3]) { const r = new THREE.Mesh(rod, rodM); r.position.set(x, 8.6, -0.9); lg.add(r); }
-    const disc = new THREE.CircleGeometry(0.3, 16); StartLights.lamps = [];
-    for (let k = 0; k < 5; k++) {
-      const m = new THREE.MeshBasicMaterial({ color: StartLights.OFF });
-      for (const y of [7.98, 7.22]) { const L = new THREE.Mesh(disc, m); L.position.set((k - 2) * 1.35, y, -1.09); L.rotation.y = Math.PI; L.userData.k = k; lg.add(L); StartLights.lamps.push(L); }
-    }
-    parent.add(lg); StartLights._k = '';
-  }
+  Depart.build(B, parent, LEVEL);          // portique, arche, banderole ou nacelle du starter : 04k-depart.js
   // montagnes et collines, loin (estompées par le brouillard) : des reliefs irréguliers à arêtes, plus des pyramides à 5 faces
   // (sommet décalé, flancs creusés, épaulements) ; neige au-dessus d'une limite qui varie, rochers sur les pentes raides
   const MOUNTS = [];          // [x, z, rayon] : le paysage (05p-paysage.js) ne pose rien dessous
@@ -295,8 +281,6 @@ function buildWorld(parent) {
     lake.rotation.x = -Math.PI / 2; lake.scale.set(2.3, 1.0, 1); lake.position.set(0, -0.3, 0); parent.add(lake);
   }
   if (scape) { Paysage.build(parent); Paille.flush(parent); }          // forêts, champs, villages, fermes, routes, parkings, éoliennes (sur le vrai sol : pas de liftWorld)
-  const bnM = new THREE.MeshBasicMaterial({ map: makeBannerTexture() }), bnG = new THREE.PlaneGeometry(2 * (HW + 4), 1.4);
-  for (const sd of [-1, 1]) { const banner = new THREE.Mesh(bnG, bnM); banner.rotation.y = sd * Math.PI / 2; banner.position.set(gp.x - 0.76 + sd * 0.02, 9.3, gp.z); parent.add(banner); }          // une face par côté : lisible dans les deux sens
   void pitArea;
 
   Night.attach(parent);                                                              // projecteurs de nuit (cachés le jour)

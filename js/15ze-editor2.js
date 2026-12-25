@@ -392,12 +392,12 @@ const UserObjs = (() => {
     const O = cf.apply(this, arguments);
     if (d && d.noStands && O.stands) O.stands.length = 0;          // « Tribunes automatiques : non »
     else if (d && d.objs && d.objs.length && O.stands && O.stands.length) {          // une tribune automatique laisse la place aux objets posés à la main
-      const pj = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 }, lat0 = O.wallLat - 30.5, cuts = [], out = [];
+      const pj = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 }, lat0 = O.standLat, cuts = [], out = [];
       for (const o of d.objs) { O.project(o[1] - O.cx, o[2] - O.cz, pj); cuts.push([pj.s, pj.lat]); }
-      for (const [a, b, t] of O.stands) {
+      for (const [a, b, t, main] of O.stands) {
         const l1 = lat0 + 12, l2 = lat0 - t * 1.8 - 16; let parts = [[a, b]];
         for (const [s, lat] of cuts) { if (lat > l1 || lat < l2) continue; const ss = a + ((s - a) % O.total + O.total) % O.total; parts = parts.flatMap(([x, y]) => (ss + 25 <= x || ss - 25 >= y ? [[x, y]] : [[x, ss - 25], [ss + 25, y]].filter(([q0, q1]) => q1 - q0 >= 30))); }
-        for (const [x, y] of parts) out.push([x, y, t]);
+        for (const [x, y] of parts) out.push([x, y, t, main]);
       }
       O.stands = out;
     }

@@ -220,12 +220,7 @@ const KartDecor = (() => {
       const p = at(-30, E - 12), r = p[2], nx = Math.sin(p[2]), nz = Math.cos(p[2]);
       if (clear(p[0], p[1], 9)) { put(BOX, p[0], 1.3, p[1], 6.1, 2.6, 2.44, r, C(0x2471a3)); put(BOX, p[0], 3.9, p[1], 6.1, 2.6, 2.44, r, C(0xe67e22));
         if (LV >= 1) { put(BOX, p[0] + nx * 1.23, 3.95, p[1] + nz * 1.23, 4.6, 1.0, 0.04, r, C(0x9fd3ff)); put(BOX, p[0] + nx * 1.9, 2.62, p[1] + nz * 1.9, 6.1, 0.1, 1.3, r, C(0x6b7280)); put(BOX, p[0] + nx * 2.5, 3.1, p[1] + nz * 2.5, 6.1, 0.9, 0.05, r, C(0xf2b134)); } }
-    } else if (id === 'kart6') {          // Valmont : portique de départ au-dessus de la piste, feux, podium
-      const p0 = at(-3, 0), r = p0[2], ox = Math.sin(r), oz = Math.cos(r), hw = Track.HW + 2.5;
-      for (const e of [-1, 1]) put(BOX, p0[0] + ox * e * hw, 3.2, p0[1] + oz * e * hw, 0.5, 6.4, 0.5, r, C(0x2a3038));
-      put(BOX, p0[0], 6.1, p0[1], 0.6, 1.1, hw * 2 + 0.5, r, C(0x2a3038));
-      if (LV >= 1) { put(BOX, p0[0] + Math.sin(r + Math.PI / 2) * 0.32, 6.1, p0[1] + Math.cos(r + Math.PI / 2) * 0.32, 0.04, 0.8, hw * 1.4, r, C(0x2f6fd6));
-        for (let k = -2; k <= 2; k++) put3(CYL, p0[0] - Math.sin(r + Math.PI / 2) * 0.33 + ox * k * 0.7, 5.6, p0[1] - Math.cos(r + Math.PI / 2) * 0.33 + oz * k * 0.7, 0.4, 0.06, 0.4, Math.PI / 2, r + Math.PI / 2, 0, C(0x5a0d12)); }
+    } else if (id === 'kart6') {          // Valmont : podium (l'arche de départ : 04k-depart.js)
       const pp = at(30, E - 9), pr = pp[2], qx = Math.sin(pr + Math.PI / 2), qz = Math.cos(pr + Math.PI / 2);
       if (clear(pp[0], pp[1], 8)) for (const [k, h, col] of [[0, 0.9, 0xf2b134], [-1, 0.65, 0xc9ced6], [1, 0.45, 0xb5733a]]) { put(BOX, pp[0] + qx * k * 1.3, h / 2, pp[1] + qz * k * 1.3, 1.25, h, 1.1, pr, WH); if (LV >= 1) put(BOX, pp[0] + qx * k * 1.3 + Math.sin(pr) * 0.56, h * 0.55, pp[1] + qz * k * 1.3 + Math.cos(pr) * 0.56, 0.5, h * 0.5, 0.02, pr, C(col)); }
     } else if (id === 'kart7') {          // Lac Blanc : chalet de bois au toit enneigé, cheminée, fenêtres éclairées
