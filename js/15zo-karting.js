@@ -94,8 +94,8 @@ const Kart2 = (() => {
     limb(hip, [X, 0.66, -0.31], 0.14, (cx, cy, cz, nx, ny, nz) => (L >= 2 && cy > 0.5 && cy < 0.56 ? acc : suitC));          // buste (bande de couleur sur la poitrine)
     if (L >= 1) tube([X, 0.74, -0.31], [X, 0.84, -0.3], 0.055, suitC, 6);                                 // cou (minerve)
     HEAD_LOG = [X, 0.97, -0.29];
-    { const hs = new THREE.SphereGeometry(0.155, [6, 8, 12, 14][L], [4, 6, 9, 11][L]); hs.scale(1, 1.05, 1.12);
-      B.addGeo(hs, M.makeTranslation(X, 0.97, -0.29), (cx, cy, cz, nx, ny, nz) => (nz > 0.5 && ny > -0.35 && ny < 0.4 ? [0.04, 0.05, 0.07] : L >= 2 && Math.abs(nx) < 0.18 && ny > 0.2 ? acc : hcol), 0);
+    { const hs = new THREE.SphereGeometry(0.155, ...helmSeg([6, 8, 12, 14][L], [4, 6, 9, 11][L])), tone = helmTone(X, 0.97, -0.29, 1, hcol), deco = !!(CUR_LV && CUR_LV.hpat); hs.scale(1, 1.05, 1.12);
+      B.addGeo(hs, M.makeTranslation(X, 0.97, -0.29), (cx, cy, cz, nx, ny, nz) => (nz > 0.5 && ny > -0.35 && ny < 0.4 ? [0.04, 0.05, 0.07] : L >= 2 && !deco && Math.abs(nx) < 0.18 && ny > 0.2 ? acc : tone(cx, cy, cz, nx, ny, 0)), 0);
       if (L >= 2) box(0.18, 0.025, 0.05, X, 1.06, -0.16, dark, 0); }                                    // aileron du casque
     return B.build();
   }
@@ -105,7 +105,10 @@ const Kart2 = (() => {
 /* ---------- branchements : silhouette, numéros ---------- */
 {
   const bb = buildBody;
-  buildBody = function (kind, bodyHex, accentHex, lv) { return kind === 'kart' ? Kart2.body(bodyHex, accentHex, lv) : bb.apply(this, arguments); };
+  buildBody = function (kind, bodyHex, accentHex, lv) { if (kind !== 'kart') return bb.apply(this, arguments);
+    const prev = CUR_LV; CUR_LV = lv && lv.cust ? Object.assign({ _body: bodyHex, _acc: accentHex }, lv) : null;          // la livrée du joueur : casque, combinaison (comme 15q-custom.js)
+    try { return Kart2.body(bodyHex, accentHex, lv); } finally { CUR_LV = prev; }
+  };
   // numéros : sur les pontons (côtés) et sur le nez (dessus)
   if (typeof NEW_BODIES !== 'undefined') NEW_BODIES.kart = { sx: 0.572, y: 0.155, top: 0.215, sc: 0.2, tz: 0.79, tsc: 0.3 };
 }

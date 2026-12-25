@@ -199,6 +199,7 @@ const Dev = (() => {
   function buyFac(c) {
     const P = prof(c); if (!P || !ownFac(c) || (c.rd.fac | 0) >= P.fac) return false;
     const k = facPrice(c); if (c.money < k) return false;
+    if (!Patron.fits(c, k)) return false;          // plafond de dépenses de la saison
     c.money -= k; if (Patron.on(c)) Inter.book(c, 'fac', k); c.rd.fac = (c.rd.fac | 0) + 1; return true;
   }
   /* sauvegarde : projets bornés (au plus 3), usine, règlement */
