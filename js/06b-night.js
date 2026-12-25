@@ -4,7 +4,7 @@
    Tout est instancié : 3 appels de dessin au plus pour la nuit, 1 pour la pluie.
    ===================================================================== */
 const Night = (() => {
-  let on = false, lite = false, lampPools = null, lampGroup = null, cones = null, spot = null, spotTarget = null, nCones = 0, halos = null, pool = [];
+  let on = false, lite = false, mats = null, lampPools = null, lampGroup = null, cones = null, spot = null, spotTarget = null, nCones = 0, halos = null, pool = [];
   /* position des phares (repère de la voiture) selon la silhouette ; les monoplaces et sprint cars n'en ont pas */
   /* lot 8 : phares du stock-car et du camion avancés de 6 % de moins (carrosseries raccourcies, 15zu-ovales.js) ; Legends reconstruite (05g-cats2.js) */
   const LAMPS = { stock: [0.5, 0.58, 2.31], truck: [0.7, 0.9, 2.62], vintage: [0.6, 0.61, 2.68], hyper: [0.7, 0.52, 2.15], late: [0.6, 0.5, 2.22], gt: [0.62, 0.58, 2.2], proto: [0.66, 0.58, 2.08], rx: [0.6, 0.71, 2.1], drift: [0.54, 0.57, 2.18], derby: [0.73, 0.685, 2.52], legends: [0.42, 0.82, 1.5], monster: [0.74, 2.225, 2.37], tour: [0.62, 0.6, 2.32], heavy: [0.95, 0.86, 2.78] };
@@ -47,7 +47,7 @@ const Night = (() => {
     poles.frustumCulled = heads.frustumCulled = false;
     poles.userData.noLift = heads.userData.noLift = pools.userData.noLift = true;          // déjà à la bonne hauteur (le décor soulevé ne les touche plus)
     lampPools = pools; pools.visible = !lite;
-    lampGroup = new THREE.Group(); lampGroup.add(heads, pools); lampGroup.visible = on; parent.add(poles, lampGroup);       // les mâts restent visibles le jour
+    lampGroup = new THREE.Group(); lampGroup.add(heads, pools); lampGroup.visible = on; parent.add(poles, lampGroup); mats = poles; poles.visible = on || Track.lieu.mats;       // les mâts restent visibles le jour là où ils sont permanents (02b-lieux.js) ; au pré, au kartodrome ou en forêt, on ne les installe que pour la nuit
   }
   /* phares : un faisceau au sol par voiture (un seul objet instancié) + un vrai projecteur sur la voiture du joueur */
   function init(scene, count) {
@@ -61,7 +61,7 @@ const Night = (() => {
   }
   function apply(night) {
     on = !!night;
-    if (lampGroup) lampGroup.visible = on;
+    if (lampGroup) lampGroup.visible = on; if (mats) mats.visible = on || Track.lieu.mats;
     if (cones) cones.visible = on && !lite; if (halos) halos.visible = on && Game.profile && Gfx.level(Game.profile.opt) >= 3;
     const lv = Game.profile ? Gfx.level(Game.profile.opt) : 4, nPool = !on ? 0 : lv >= 7 ? 5 : lv >= 6 ? 3 : lv >= 5 ? 2 : 0;          // finitions : Très haut (5) a 2 phares qui éclairent, Hyper 3, Hyper Max 5
     if (spot) spot.visible = on && lv >= 3;      // Moyen et plus : vrai projecteur sur ta voiture

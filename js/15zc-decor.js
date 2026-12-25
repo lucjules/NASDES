@@ -81,7 +81,7 @@ const Decor = (() => {
   /* ---------- drapeaux au-dessus du fond des tribunes : mât + toile qui flotte ---------- */
   let FLAG = null;
   function flags() {
-    const N = Math.round(Track.total / 2.5), ds = Track.total / N, lat0 = Track.wallLat - 0.5 - 30, f = {}, L = [];
+    const N = Math.round(Track.total / 2.5), ds = Track.total / N, lat0 = Track.standLat, f = {}, L = [];
     for (const [a, b, t] of Track.stands) {
       for (let s = a + 6; s < b - 4; s += 16) {          // audit 8 (lot F3) : au bord haut de chaque type de tribune (toit, garde-corps, bâche, haut du talus, toit d'immeuble)
         const e = typeof Tribunes !== 'undefined' ? Tribunes.edge(s) : { lat: lat0 - t * 1.8 - 1.5, y: t * 1.15 + 4 + 1.3 }; if (!e) continue;
