@@ -225,6 +225,7 @@ function carPerf(car, out) {
   if (car.comp === 3) g *= lerp(C.dry, 1 - C.wet * wet * Phys.wetK, smooth01(wet / 0.55));            // pneus pluie : peu d'adhérence sur le sec, très bons sur le mouillé
   else if (wet > 0.015) { const w = wet * Phys.wetK; g *= 1 - C.wet * w; g *= 1 - Phys.aqua * 0.22 * w * clamp((v - 50) / 25, 0, 1); }   // slicks sous la pluie + aquaplaning à haute vitesse
   if (Phys.temp) g *= tireTempGrip(car);
+  if (car.gd || car.sf) g *= 1 - (Phys.sim ? 1 : 0.6) * (0.14 * (car.gd || 0) + 0.08 * (car.sf || 0));          // pneus salis par l'herbe, ou gomme brûlée par une glissade (stepCar)
   if (P.rainK) g *= 1 + P.rainK * wet;
   if (P.aero) g *= aeroF(P.aero, v);          // appui aérodynamique (avant : aucun, l'adhérence était la même à 60 et à 340 km/h)
   const gB = g;          // adhérence des pneus (gomme, pluie, température, appui) : elle limite aussi le freinage
@@ -378,6 +379,12 @@ function stepCar(car, h) {
     let wm = C.wear * Phys.wearK * (S ? (1 + 0.06 * S.camber * F.camber * KS) * (1 - 0.05 * S.press * F.press * KS) * (1 + 0.02 * S.stiff * F.stiff * KS) : 1);
     if (car.comp === 3) wm *= 1 + 1.2 * clamp((0.36 - wet) / 0.12, 0, 1);                                                       // pneus pluie sur le sec : ils fondent
     car.tire = Math.min(1, car.tire + CFG.tire.rate * RaceK.wear * (car.P.wear || 1) * Cond.wear * wm * (CFG.tire.base + Math.pow(load, 1.5) + 0.3 * brk) * h);
+    /* surface de la gomme, dans tous les modes : l'herbe et le gravier la salissent, elle se nettoie en 300 m environ sur la piste ; une glissade la brûle,
+       elle revient en quelques secondes. Rien sur la terre battue ni en drift, où l'on roule ainsi ; une voiture d'époque, qui glisse toujours, le sent moins */
+    if (!Track.dirt && !car.fun && !car.P.slDeg) {
+      if (surf >= 2) car.gd = Math.min(1, (car.gd || 0) + h * (sp > 3 ? (surf === 3 ? 1.6 : 0.9) : 0)); else if (car.gd) { car.gd -= sp * h / 300; if (car.gd < 0.01) car.gd = 0; }
+      if (sl > 0.05 || car.sf) { car.sf = clamp((car.sf || 0) + h * ((surf < 2 && sp > 8 ? 1.1 * sl / (1 + (car.P.loose || 0)) : 0) - 0.28 * (car.sf || 0)), 0, 1); if (car.sf < 0.01) car.sf = 0; }
+    }
     if (Phys.temp) {                                                                                           // température : les virages et les freinages chauffent, l'air refroidit (plus quand c'est mouillé)
       /* audit 8 (lot B) : moins de chaleur (avant 6 : 106 à 115 °C en Grand Prix comme en stock-car, loin au-dessus des tendres) ; une glissade
          chauffe ; la gomme a sa chaleur (hk) et sa masse thermique (tm) */

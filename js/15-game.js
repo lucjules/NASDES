@@ -738,7 +738,7 @@ const Game = {
     const pl = this.plan, add = c.pit && c.pit.fuelAdd || 0, isP = c === this.player;
     const cost = isP ? Math.round((c.dmg * CFG.eco.repairPerPct + CFG.eco.tireChange) * (1 - CFG.eco.up.crew.repair * this.profile.up.crew)) + COMP[pl.comp].price + Math.round(add * FUEL.price) : 0;
     const twoT = !isP && this.twoTyres(c), tw = c.tire;
-    c.lastTyreLap = c.lapNo; c.resetDamage(); c.tire = twoT ? tw * 0.5 : 0; c.comp = isP ? pl.comp : c._humanCtrl ? (Weather.lineWet() > 0.3 ? 3 : c.comp === 3 && Weather.lineWet() < 0.2 ? 1 : c.comp) : this.aiComp(); c.tt = COMP[c.comp].topt - 22; c.fuel = Math.min(FUEL.tank, c.fuel + add); c.fuelAtLap = c.fuel;          // joueur 2 à 4 (écran partagé) : sa gomme, ou celle qu'il faut selon la pluie
+    c.lastTyreLap = c.lapNo; c.resetDamage(); c.gd = c.sf = 0; c.tire = twoT ? tw * 0.5 : 0; c.comp = isP ? pl.comp : c._humanCtrl ? (Weather.lineWet() > 0.3 ? 3 : c.comp === 3 && Weather.lineWet() < 0.2 ? 1 : c.comp) : this.aiComp(); c.tt = COMP[c.comp].topt - 22; c.fuel = Math.min(FUEL.tank, c.fuel + add); c.fuelAtLap = c.fuel;          // joueur 2 à 4 (écran partagé) : sa gomme, ou celle qu'il faut selon la pluie
     if (isP && c.S) { c.S.df = clamp(c.S.df + pl.df, -5, 5); c.S.press = clamp(c.S.press + pl.press, -5, 5); pl.df = pl.press = 0; }       // réglages ajustés pendant l'arrêt
     if (c === this.player) { const paid = this.spend(Math.round(cost * this.pitK())); this.detail(paid > 0 ? T('Réparation terminée · −{m}', { m: fmtMoney(paid) }) : T('Réparation terminée'), 2400); }
   },
@@ -1535,7 +1535,7 @@ const Game = {
         set('gapA', ga < 60 ? '▲ ' + ah.tag + ' ' + ga.toFixed(1) + ' s' : ''); set('gapB', gb < 60 ? '▼ ' + be.tag + ' ' + gb.toFixed(1) + ' s' : ''); }
       MiniMap.draw(this);
       set('dmgPct', Math.round(p.dmg) + '%');
-      set('tirePct', Math.round(p.tire * 100) + ' %' + (Tyres.free() || p.comp === 3 ? ' · ' : '') + (Tyres.free() || p.comp === 3 ? Tyres.info(p.comp).letter : '') + (Phys.temp ? ' · ' + Math.round(p.tt) + '°' : ''));
+      set('tirePct', Math.round(p.tire * 100) + ' %' + (Tyres.free() || p.comp === 3 ? ' · ' : '') + (Tyres.free() || p.comp === 3 ? Tyres.info(p.comp).letter : '') + (p.gd > 0.25 ? ' · ' + T('SALES') : p.sf > 0.4 ? ' · ' + T('BRÛLANTS') : Phys.temp ? ' · ' + Math.round(p.tt) + '°' : ''));
       { const tf = $('tireFill'); tf.style.width = Math.round(p.tire * 100) + '%'; tf.style.background = UIC.lvl(p.tire, 0.45, 0.75); const fun = !!(this.curDisc && this.curDisc.fun), tb = $('tire'), d = fun && p.tire < 0.45 ? 'none' : ''; if (tb.style.display !== d) tb.style.display = d; }          // derby, tondeuses, camions monstres : l'usure ne s'affiche que si elle compte
       { const e = this.liveEarned(); set('money', this.mode === 'career' ? fmtMoney(this.profile.money) + (e > 0 ? '  +' + fmtMoney(e) : '') : ''); }
       { const fe = $('fuel'), on = Phys.fuel && RaceK.fuel > 0; fe.style.display = on ? 'block' : 'none';          // sans essence (Formule électrique, usure coupée) : rien à montrer

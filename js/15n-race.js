@@ -171,10 +171,11 @@ Object.assign(Game, {
      mais pas autorisé, contour vert = autorisé (à la touche, il clignote : appuie), vert plein = ouvert. Push-to-pass : secondes qui restent */
   drsTagSync(green, DC) {
     const tag = $('drsTag'); if (!tag) return;
-    const R = this.race, p = this.player, show = (this._drsOn || this._p2p) && !!p && R.state !== 'menu' && R.state !== 'qualy';
+    const R = this.race, p = this.player, show = (this._drsOn || this._p2p || (!!p && p.ers != null)) && !!p && R.state !== 'menu' && R.state !== 'qualy';
     if (tag.hidden === show) tag.hidden = !show; if (!show) return;
     let txt = 'DRS', cls = '';
-    if (this._p2p && !(this._drsOn && DC.mode === 2 && (p.drs || (p.drsOk && p.drsIn)))) { txt = (this._push ? T(this._push.lab) : 'P2P') + ' ' + Math.ceil(p.p2pLeft || 0); cls = p.p2pT > 0 ? 'on' : green && p.lapNo >= this.pushFrom() && p.p2pLeft > 0 && !p.pit ? 'ok' : 'off'; }
+    if (this.battKey(p)) { txt = 'BOOST'; cls = p.ersMode === 2 ? 'on' : green && p.ers > 20 && !p.pit ? 'ok' : 'off'; }
+    else if (this._p2p && !(this._drsOn && DC.mode === 2 && (p.drs || (p.drsOk && p.drsIn)))) { txt = (this._push ? T(this._push.lab) : 'P2P') + ' ' + Math.ceil(p.p2pLeft || 0); cls = p.p2pT > 0 ? 'on' : green && p.lapNo >= this.pushFrom() && p.p2pLeft > 0 && !p.pit ? 'ok' : 'off'; }
     else {
       const en = green && (DC.rain || Weather.lineWet() < 0.3) && p.lapNo >= DC.lap;
       cls = p.drs ? 'on' : !en ? 'off' : p.drsOk ? (DC.mode === 2 && !p.ai ? (p.drsArm ? 'ok' : p.drsIn ? 'ok go' : 'ok') : 'ok') : '';
@@ -190,6 +191,12 @@ Object.assign(Game, {
   boost() {
     const D = this.curDisc, R = this.race, p = this.player; if (!p || R.state !== 'green' || this.paused) return;
     if (D && D.energy) { this.attack(); return; }
+    if (this.battKey(p)) {
+      if (p.ersMode === 2) { p.ersMode = 1; p._ersBtn = false; return; }
+      if (R.flag === 'yellow' || p.pit) { this.toast(T('Pas de boost aux stands ni sous drapeau jaune'), 1400); return; }
+      if (p.ers < 20) { this.toast(T('Batterie trop basse : elle se recharge au freinage'), 1600); return; }
+      p.ersMode = 2; p._ersBtn = true; return;
+    }
     if (this._p2p && !(this._drsOn && p.drsOk && p.drsIn && !p.drs && !p.drsArm && (this._drsC || {}).mode === 2)) {          // aileron et KERS sur la même touche : l'aileron d'abord, dès qu'il est permis
       if (p.p2pT > 0) { p.p2pT = 0; return; }
       if (this._push && this._push.gap && !(p.p2pLeft > 0)) { this.toast(T('Dépassement : il faut être à moins d\'une seconde à la détection'), 1600); return; }
@@ -207,6 +214,8 @@ Object.assign(Game, {
   },
   /* push-to-pass (audit 8, lot D) : quelques secondes de puissance en plus par course, pour les monoplaces d'ovale ; les adversaires s'en servent
      pour attaquer ou se défendre en ligne droite, en gardant de la réserve pour la fin */
+  /* la touche sert-elle à la batterie en ce moment ? Oui en hybride, quand ni l'aileron mobile ni le bouton de dépassement ne sont disponibles : une seule touche pour tout */
+  battKey(p) { return p.ers != null && !(this._p2p && (p.p2pT > 0 || p.p2pLeft > 0)) && (this._p2p || !(this._drsOn && (p.drs || p.drsOk))); },
   pushFrom() { return this._push && this._push.from || 2; },
   p2pStep(dt, green) {
     const lap = this._push && this._push.lap;
@@ -256,7 +265,7 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
     if (D.id === 'kart' && Starts.arrested(this.startMode)) Starts.kartStand(this);          // karts à boîte : grille arrêtée, plus serrée que celle des voitures
     this.gridSlots = this.cars.filter((c) => !c.absent).map((c) => ({ c, s: c.dist, lat: c.pj.lat, k: c.rank }));
     if (Starts.arrested(this.startMode)) R.goTime = Starts.lightsGo(this);
-    const tag = $('drsTag'); if (tag) { tag.hidden = !(this._drsOn || this._p2p); tag._t = tag._c = null; } this._drsHint = 0;
+    const tag = $('drsTag'); if (tag) { tag.hidden = !(this._drsOn || this._p2p || hasErs(D)); tag._t = tag._c = null; } this._drsHint = 0;
   };
   /* départ lancé : la grille part derrière la voiture de sécurité (ou deux par deux en karting), avant que la grille ne passe au décompte */
   G.racePre = function (dt) {
