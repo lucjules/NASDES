@@ -40,7 +40,7 @@ const Classement = (() => {
     if (a.finished) {
       const d = (isFinite(a.finishDist) ? a.finishDist : a.dist) - c.dist;
       if (d >= L) return '+' + Math.floor(d / L) + ' ' + T('T');
-      return '+' + Math.max(0, G.time - R.greenTime - a.finishTime + Math.max(0, d) / v).toFixed(1);
+      return '+' + Math.max(0, G.time - R.greenTime + (R.tOff || 0) - a.finishTime + Math.max(0, d) / v).toFixed(1);
     }
     const d = a.dist - c.dist;
     return d >= L ? '+' + Math.floor(d / L) + ' ' + T('T') : '+' + Math.max(0, d / v).toFixed(1);

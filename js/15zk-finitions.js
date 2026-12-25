@@ -179,7 +179,7 @@ const Loader = (() => {
         // l'arrêt, le frein seul passerait la marche arrière)
         const bh = (Input.state.brake || 0) > 0.5; if (bh) { car.thr = 0; car.brk = 0; car.hold = true; car._bh = true; } else if (car._bh) { car.hold = false; car._bh = false; }
         if (!car._jump && Math.hypot(car.x - car._gx, car.z - car._gz) > 0.25) {          // audit 8 : 0,25 m, comme un capteur de grille (avant 0,9 m : 0,3 s d'avance passaient inaperçues)
-          car._jump = true; car._jumpT = self.time; self.flagBanner = { txt: T('FAUX DÉPART'), cls: 'red', until: self.time + 2.4 }; self.toast(T('Faux départ ! {s} s de pénalité', { s: Rules.PEN.jump }), 3000);          // audit 8 (lot E) : en secondes dans toutes les catégories (avant : passage par les stands hors monoplaces)
+          car._jump = true; car._jumpT = self.time; self.flagBanner = { txt: T('FAUX DÉPART'), cls: 'red', until: self.time + 2.4 }; { const E = Rules.era(self); self.toast(E && E.pen !== 'sec' ? T('Faux départ ! Tu seras puni') : T('Faux départ ! {s} s de pénalité', { s: Rules.PEN.jump }), 3000); }          // audit 8 (lot E) : en secondes dans toutes les catégories (avant : passage par les stands hors monoplaces)
         }
         return;
       }

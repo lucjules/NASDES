@@ -36,6 +36,7 @@ const G = {
     { n: 'penal-1', c: A + 'penal.js --skip=B,C --seeds=1', t: 900 },
     { n: 'penal-2', c: A + 'penal.js --skip=B,C --seeds=2', t: 900 },
     { n: 'penal-3', c: A + 'penal.js --skip=A', t: 900 },
+    { n: 'direction-gp', c: H + 'direction-gp.js', t: 400 },
     { n: 'attaque', c: A + 'attaque.js --pairs=gt:road,stock:inter,gp:riviera,kart:kart2,late:short --seeds=1,2 --sec=90', t: 900 },
     { n: 'direction', c: A + 'direction.js', t: 900 },
     { n: 'caracteres', c: A + 'caracteres.js --out=%c', t: 600 },
@@ -146,7 +147,7 @@ const G = {
 /* mode rapide (docs/TESTS-RAPIDES.md). Ces bancs ne jugent aucune image : ils tournent sans dessin ni décor (2), ou sans dessin seulement (1 : ils ont
    besoin du décor, pour les caméras ou les objets posés). Un banc absent de ces listes garde le jeu complet. OVALIA_RAPIDE=0 : le jeu complet pour tous */
 const RAPIDE = {
-  2: ('fiches glisse determinism project-check save-migration nav reglages races secteurs-drs depart penal attaque direction caracteres reprise flashback ' +
+  2: ('direction-gp fiches glisse determinism project-check save-migration nav reglages races secteurs-drs depart penal attaque direction caracteres reprise flashback ' +
     'courses-longues mfd radio confort voix categories regles qualifs ui-en ui-fr pilote recit calendrier journal epoques piste-gp developpement achats intersaison patron histoire ' +
     'equilibre weekend weekend-simule en-ligne kart-en-ligne synchro defi modes sauvegarde anti-triche anti-triche-ia').split(' '),
   1: ('coach temps-forts tele podium son musique standings volant inclinaison patron-ui ecuries chevauchements chevauchements-tout').split(' ')
@@ -154,7 +155,7 @@ const RAPIDE = {
 const tronc = (n) => n.replace(/-\d+$/, ''), mode = (n) => process.env.OVALIA_RAPIDE || (RAPIDE[2].includes(tronc(n)) ? '2' : RAPIDE[1].includes(tronc(n)) ? '1' : '0');
 /* durées mesurées (s, déc. 2026, quatre bancs à la fois), pour répartir les bancs entre les machines ; un banc absent compte 200 s */
 const DUREE = {
-  glisse: 25, 'ui-en-1': 117, 'ui-en-2': 430, 'ui-en-3': 306, tribunes: 1130, mfd: 75, patron: 242, 'numeros-1': 690, 'numeros-2': 700, tele: 247, radio: 357,
+  'direction-gp': 90, glisse: 25, 'ui-en-1': 117, 'ui-en-2': 430, 'ui-en-3': 306, tribunes: 1130, mfd: 75, patron: 242, 'numeros-1': 690, 'numeros-2': 700, tele: 247, radio: 357,
   volant: 92, 'disciplines-1': 600, 'disciplines-2': 600, 'disciplines-3': 600, 'disciplines-4': 600,
   'temps-forts': 375, podium: 456, direction: 388, 'contexte-1': 420, 'contexte-2': 420, 'contexte-3': 420,
   silhouettes: 355, 'en-ligne': 305, determinism: 199, chevauchements: 93, synchro: 168, standings: 61, histoire: 64, ecuries: 146, flashback: 34, garage: 175, modeles: 90,
@@ -198,7 +199,7 @@ const TABLE = [
   [/trophees/, ['trophees']],
   [/modeles|bodies|05-car|content|cats2|garage|quick|save|salon/, ['modeles']],
   [/ecurie|patron/, ['patron', 'patron-ui', 'ecuries', 'ecurie']],
-  [/rules|race\.js|penal|arbitre|incidents|flashback|pits|07-pit|stands|strategie/, ['penal', 'direction', 'reprise', 'flashback', 'secteurs-drs']],
+  [/rules|race\.js|penal|arbitre|incidents|flashback|pits|07-pit|stands|strategie|zzzj-direction|epoques/, ['penal', 'direction', 'direction-gp', 'reprise', 'flashback', 'secteurs-drs']],
   [/04b-phys|05-car|matieres|04d-look|04-world/, ['sechage']],
   [/public|tribunes|pitlife|figures|07-pit|03b-pits/, ['public']],
   [/06-fx|terre/, ['effets', 'determinism', 'flashback']],

@@ -2057,3 +2057,15 @@ body:not(.touch) #radio:not(.lfree){bottom:56px}body:not(.touch) #cast:not(.lfre
 body.qgar :is(#wx,#btnPit,#hudBR,#lapBox,#tyres,#relative,#carMap,#help,#mfd,#delta,#spdBox,#gearBtns,#pedals,#pedalRow,#wheel,#mirror,#lapDelta){visibility:hidden!important}
 body.paused #qGar,body.photo #qGar{display:none}
 @media (max-height:480px){#qGar{width:min(400px,54vw);padding:9px 12px}#qGar h3{font-size:18px}#qGar p{margin-bottom:5px;font-size:12px}#qGar .ps{font-size:13px}#qGar .sets{gap:4px;margin-bottom:7px}#qGar .ts{min-height:44px}#qGar .ts small{font-size:10px}#qGar .ts b{width:23px;height:23px;line-height:15px;font-size:12px}}
+
+/* direction de course (js/15zzzj-direction.js) */
+#tvg u.rc{background:#2f6bff;color:#fff}#tvg u.rc.inq{background:#ff8a00;color:#0b1020}#tvg u.rc.ok{background:#1fae5b}#tvg u.rc.bw{background:linear-gradient(135deg,#0b1020 50%,#fff 50%);color:#ffd23f;text-shadow:0 0 3px #000,0 0 3px #000}
+#vscD{position:fixed;left:50%;top:max(64px,calc(env(safe-area-inset-top,0px) + 56px));transform:translateX(-50%);z-index:7;display:none;align-items:center;gap:10px;padding:5px 14px 5px 5px;border-radius:8px;background:rgba(8,12,24,.9);font:700 20px/1.2 var(--fd);font-variant-numeric:tabular-nums;pointer-events:none}
+#vscD.on{display:flex}#vscD b{padding:4px 9px;border-radius:5px;background:#ffd23f;color:#0b1020}#vscD.ok{color:#38e07b}#vscD.ko{color:#ff6b6b}
+#pitBoard{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:7;display:none;flex-direction:column;align-items:center;min-width:130px;padding:8px 14px;border:3px solid #e9edf6;border-radius:4px;background:#10131b;color:#ffe04d;font:800 22px/1.25 var(--fd);font-variant-numeric:tabular-nums;pointer-events:none}
+#pitBoard.on{display:flex}#pitBoard b{font-size:30px}#pitBoard small{font-size:14px;color:#fff}#pitBoard em{font-style:normal;font-size:17px;color:#fff}
+#redPanel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;display:none;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 16px);overflow:auto;padding:16px 18px;border-radius:12px;border-top:6px solid #e0262b;background:rgba(8,12,24,.94);font-weight:600}
+#redPanel.on{display:block}#redPanel h3{margin:0 0 6px;font:800 italic 26px/1 var(--fd);color:#ff6b6b}#redPanel p{margin:0 0 8px;font-size:15px}#redPanel .ps{font-size:17px;font-weight:700}
+#redPanel .sets{display:flex;gap:6px;margin:4px 0 12px}#redPanel .ts{flex:1 1 0;min-width:0;position:relative;padding:6px 2px;border:0;color:#fff;font:600 13px/1.15 Barlow,sans-serif}#redPanel .ts small{opacity:.8}#redPanel kbd{position:absolute;top:4px;right:6px;font:600 11px Barlow,sans-serif;opacity:.6}#redPanel .btn{display:block;margin:0;text-align:center}
+body.paused #redPanel,body.photo #redPanel,body.replay #redPanel,body.replay #vscD,body.photo #vscD,body.replay #pitBoard,body.photo #pitBoard,body.podium #pitBoard,body.resopen #pitBoard{display:none}
+body.dev-touch #redPanel kbd{display:none}

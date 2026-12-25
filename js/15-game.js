@@ -283,7 +283,7 @@ const Game = {
     }
     Rules.setupStages(this); HudX.reset();
     const rk = career ? (k) => Save.ceff(this.career, k) : !sp ? Save.qeff : null;         // règles : celles de la carrière ou de la course rapide
-    this.noCautions = (!!rk && !rk('yellow')) || D.sc === false;          // pas de voiture de sécurité avant qu'elle existe
+    this.noCautions = !!rk && !rk('yellow'); this.noSC = D.sc === false;          // noSC : pas de voiture de sécurité avant qu'elle existe, mais des drapeaux jaunes et le drapeau rouge
      this.noPen = !!rk && !rk('pen'); Mech.failOn = !rk || !!rk('fail');
     /* audit 8 (lot A2) : chaque écurie a sa voiture (deux qualités, un défaut, 13j-concepts.js) ; en course rapide, option « voitures
        identiques » ; les modes spéciaux (défis, contre-la-montre, à deux…) gardent des voitures identiques */
@@ -421,7 +421,7 @@ const Game = {
      départ lancé (15n-race.js), simulation, systèmes (R7), aides de course (15n), règles (15o-rules2.js), incidents (15z-incidents.js) */
   step(dt) {
     CarDetail.frame(dt);          // refonte R14 : anciennes surcouches de step, absorbées dans leur ordre : détails des voitures (15zh-details.js), avant l'image
-    const prev = this.race.state; this.racePre(dt); this.simStep(dt); this.tickSystems(dt); this.racePost(dt); this.rulesPost(prev, dt); this.incStep(dt);
+    const prev = this.race.state; this.racePre(dt); this.simStep(dt); this.tickSystems(dt); this.racePost(dt); this.rulesPost(prev, dt); this.incStep(dt); RedFlag.tick(this);
     /* puis ambiance (15l-ambiance.js), règles des catégories (15p-cats2.js), éclats et rayures (15s-pitlife.js), décor (15zc-decor.js),
        stratégie (15zj-strategie.js), état de la piste (15zn-matieres.js) */
     this.ambStep(dt); this.catsStep(dt); this.pitlifeStep(dt); this.decorStep(dt); this.stratStep(dt); this.trackStateStep(dt);
@@ -446,7 +446,7 @@ const Game = {
     Input.setSpeed(Math.hypot(this.player.vx, this.player.vz)); if (this.race.state === 'grid' || this.race.state === 'countdown') Input.recenterTilt(dt); Input.update(dt);
     if (this.calibOpen) this.updateCalib();
     this.updateDraft(dt);
-    if (R.state !== 'menu') { Weather.update(dt, R.state === 'green' ? this.time - (R.wxT0 != null ? R.wxT0 : R.greenTime) : 0); for (const c of this.cars) if (!c.gone) this.fuelStep(c, dt); }
+    if (R.state !== 'menu') { Weather.update(dt, R.redGrid ? R.wxT : R.state === 'green' ? this.time - (R.wxT0 != null ? R.wxT0 : R.greenTime) : 0); for (const c of this.cars) if (!c.gone) this.fuelStep(c, dt); }
     for (const c of this.cars) { c.scrapeSpd = 0; c.scrapeSoft = false; c.hitCool = Math.max(0, c.hitCool - dt); if (!c.gone && c.ctrl) c.ctrl(c, dt); }
     if (KartFun.active()) KartFun.step(this, dt);
     Impacts.length = 0;
@@ -580,7 +580,7 @@ const Game = {
     Moments.crash(this, car, 'out'); this.incident(car, 'out');
   },
   incident() {
-    const R = this.race; if (this.noCautions) return;                     // course rapide en règles simples : pas de voiture de sécurité
+    const R = this.race; if (this.noCautions || this.noSC) return;                     // course rapide en règles simples : pas de voiture de sécurité
     if (R.state !== 'green' || this.time - R.greenTime < 8) return;       // pas de caution dans la bagarre du départ
     if (this.special && this.special.id === 'tuto') return;               // jamais de neutralisation pendant le tutoriel
     if (R.flag === 'yellow') { R.clearT = 0; return; }                    // un nouvel accident prolonge la neutralisation
@@ -780,9 +780,10 @@ const Game = {
             PitCrew.leave(p.stall, c); p.stage = 'out';
             if (c === this.player && p.assist) { c.ctrl = this.playerCtrl; c.ai = null; c.hold = false; c.limiter = this.profile.opt.assist >= 1; this.toast(T('C\'est reparti : sors des stands au limiteur'), 1800); }      // stands pilotés : on rend le volant dès la fin du service
           }
-        } else if (ss > PT.endS) this.leavePit(c, true);
+        } else if (ss > PT.endS) this.leavePit(c, !p.miss);
         continue;
       }
+      if (c.ai && c !== this.player && !c.out && R.state === 'green' && c.stillT > 6 && Track.inPit(c.pj.s, c.pj.lat)) { const ss = Track.sSigned(c.pj.s); if (ss > PT.laneStart && ss < PT.laneEnd) { c.pit = { stage: 'out', stall: -1, sStall: ss, t: 0, dur: 0, age: 0, lat0: c.pj.lat, takeS: ss, pass: true, miss: true }; continue; } }          // arrêt abandonné, coincée dans la voie : on la guide jusqu'à la sortie (avant : la dépanneuse l'enlevait au bout de 20 s)
       const want = c === this.player ? this.pitReq && this.profile.opt.pitmode !== 1 : c.ai ? this.aiWantsPit(c) : typeof Duo !== 'undefined' && Duo.on && Duo.wantsPit(this, c);
       if (want && R.state === 'green' && !c.out) {
         const ss = Track.sSigned(c.pj.s);
@@ -1456,7 +1457,7 @@ const Game = {
         if (!(c.bestLap <= c.lastLap)) c.bestLap = c.lastLap;
         const fl = !R.rolling && (!R.fl || c.lastLap < R.fl.t);          // audit 8 (lot D) : meilleur tour de la course (encart des chronos, tour de classement)
         if (fl) R.fl = { t: c.lastLap, c };
-        if (c === this.player && !R.rolling) { this.onPlayerLap(idx, c.lastLap, c.rank); if (idx < R.laps && !this._lapSaid && Sport.of(this).chrono) this[fl ? 'toast' : 'detail'](fl ? T('Tour {n} : {t} · meilleur tour en course', { n: idx, t: fmtTime(c.lastLap) }) : T('Tour {n} : {t}', { n: idx, t: fmtTime(c.lastLap) }), 2200); }
+        if (c === this.player && !R.rolling) { Rules.board(this); this.onPlayerLap(idx, c.lastLap, c.rank); if (idx < R.laps && !this._lapSaid && Sport.of(this).chrono) this[fl ? 'toast' : 'detail'](fl ? T('Tour {n} : {t} · meilleur tour en course', { n: idx, t: fmtTime(c.lastLap) }) : T('Tour {n} : {t}', { n: idx, t: fmtTime(c.lastLap) }), 2200); }
       }
       if (idx >= 1 && Phys.fuel && !c.lapPart) { const used = c.fuelAtLap - c.fuel; if (used > 0.8 * FUEL.k) c.fuelPerLap = c.fuelPerLap ? 0.6 * c.fuelPerLap + 0.4 * used : used; c.fuelAtLap = c.fuel; }
       c.lapStart = tCross; c.lapIdx = idx; c.lapPart = false;
@@ -1465,7 +1466,7 @@ const Game = {
         R.laps++; R.gwc = (R.gwc || 0) + 1; this.flagBanner = { txt: 'PROLONGATION', cls: 'yel', until: this.time + 2.5 }; this.toast('Prolongation : il faudra 2 tours en vert', 2600);
       }
       if (idx >= R.laps && !c.finished) {
-        c.finished = true; c.finishPos = ++R.finishCount; c.finishTime = tCross - R.greenTime; c.finishDist = c.dist;
+        c.finished = true; c.finishPos = ++R.finishCount; c.finishTime = tCross - R.greenTime + (R.tOff || 0); c.finishDist = c.dist;
         Rules.finishPen(this, c);          // audit 8 (lot E) : secondes de pénalité restantes, reclassement (avant : surcouche de 15zw)
         if (c === this.player) this.onPlayerFinish();
       }
@@ -1498,7 +1499,7 @@ const Game = {
     this.podiumTick(dt);          // R9 : célébration d'arrivée, préparée pendant la course (15zf-extras.js, ancienne surcouche)
     const R = this.race, N = this.fieldN || this.cars.length;
     // bannière : décompte / départ / arrivée
-    if (R.state === 'grid') this.setBanner('PRÊT', '');
+    if (R.state === 'grid') this.setBanner(R.redGrid ? '' : 'PRÊT', '');
     else if (R.state === 'countdown') { const n = Math.max(1, Math.ceil(R.goTime - R.t)); this.setBanner(String(n), 'red'); if (this._cdN !== n) { this._cdN = n; Sound.beep(520, 0.14, 0.25); } }
     else if (R.state === 'green' && this.time - R.greenTime < 1.3) { this.setBanner('GO !', 'go'); if (this._cdN !== 0) { this._cdN = 0; Sound.beep(920, 0.5, 0.3); } }
     else if (R.state === 'finished' && R.endT < 3.5) this.setBanner(this.player.out ? 'ABANDON' : 'ARRIVÉE', this.player.out ? 'red' : 'fin');
@@ -1560,7 +1561,7 @@ const Game = {
     if (R.state === 'finished' && this.resT >= 0.4) { this.resT = 0; this.drawResults(); }
     /* R8 : anciennes surcouches : feux du départ arrêté (15n-race.js), jaune local et VSC (15z-incidents.js), bandeaux du lancement et des
        qualifications (15za-joueur.js), faux départ (15zk-finitions.js) ; R7 : commandes tactiles (15zg-phone.js) */
-    this.lightsHud(); this.incHud(); this.formHud(); this.jumpHud();
+    this.lightsHud(); this.incHud(); VscDelta.hud(this); this.formHud(); this.jumpHud();
     this.phoneHudTick(dt);
     this.qmHud();          // mode Élimination : temps avant la prochaine (15zzzh-modes4.js)
     this.scoreHud(dt);          // R14 : derby (survivants, temps restant) et drift (écarts en points) : 15zd-modes.js, ancienne surcouche
@@ -1578,7 +1579,7 @@ const Game = {
     if (lead.finished) {          // le vainqueur a passé la ligne : temps déjà écoulé depuis son arrivée + ce qu'il reste à faire
       const ref = isFinite(lead.finishDist) ? lead.finishDist : lead.dist, d = ref - c.dist;
       if (d >= Track.total) return '+' + Math.floor(d / Track.total) + ' ' + T('T');
-      return '+' + Math.max(0, this.time - R.greenTime - lead.finishTime + Math.max(0, d) / (Track.total / (lap(lead) || lap(c) || Track.def.lapEst || 40))).toFixed(1);          // même allure pour tous : l'ordre des écarts suit celui des voitures (avant : le 14e pouvait afficher un écart plus petit que le 13e)
+      return '+' + Math.max(0, this.time - R.greenTime + (R.tOff || 0) - lead.finishTime + Math.max(0, d) / (Track.total / (lap(lead) || lap(c) || Track.def.lapEst || 40))).toFixed(1);          // même allure pour tous : l'ordre des écarts suit celui des voitures (avant : le 14e pouvait afficher un écart plus petit que le 13e)
     }
     const d = lead.dist - c.dist;
     return d >= Track.total ? '+' + Math.floor(d / Track.total) + ' ' + T('T') : '+' + (d / v).toFixed(1);

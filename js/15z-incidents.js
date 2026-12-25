@@ -91,10 +91,13 @@ const Incidents = (() => {
     /* sous neutralisation, la zone la prolonge tant qu'il reste du travail sur la piste (épave, voiture arrêtée, débris) ; audit 7 : plus pendant que
        les commissaires rentrent à pied à leur poste (avant, la voiture de sécurité attendait leur retour : 110 à 160 s de neutralisation) */
     if (R.flag === 'yellow') { if ((want === 'sc' || z.flag === 'sc') && (z.work !== false || stoppedOn > 0)) prev.call(G); z.flag = want === 'sc' ? 'sc' : z.flag === 'none' ? 'local' : z.flag; return; }
+    const E = Rules.era(G);
+    if (G.noSC) { if (stoppedOn >= 4) G.redCheck(); want = 'local'; }          // avant les voitures de sécurité : jaune local, ou drapeau rouge
+    else if (E && !E.vsc && want === 'vsc') want = et > 12 ? 'sc' : 'local';          // pas encore de voiture virtuelle : la vraie, si l'épave reste là
     if (want === 'sc' && z.flag !== 'sc') {
       const before = R.flag; prev.call(G);                                                      // voiture de sécurité (règles d'origine : pas dans la bagarre du départ, drapeau rouge si besoin)
       if (R.flag === 'yellow' && before !== 'yellow') { z.flag = 'sc'; stopVSC(G, true); return; }
-      want = grp === 'road' ? 'vsc' : 'local';                                                // refusée (départ) : on reste en jaune local
+      want = grp === 'road' && !(E && !E.vsc) ? 'vsc' : 'local';                                                // refusée (départ) : on reste en jaune local
     }
     if (want === 'vsc' && G.time - R.greenTime > 8) { z.flag = 'vsc'; startVSC(G); return; }
     if (z.flag === 'none') {
@@ -107,11 +110,11 @@ const Incidents = (() => {
   function startVSC(G) {
     if (vsc) { vsc.end = -1; return; }
     vsc = { t: 0, end: -1, v: vscSpeed(G) }; G.race.vsc = true; G.stats.cautions++;
-    G.flagBanner = { txt: T('VOITURE DE SÉCURITÉ VIRTUELLE'), cls: 'yel', until: G.time + 2.6 }; G.detail(T('VSC : vitesse limitée sur tout le circuit, dépassements interdits'), 2600); Sound.horn();
+    G.flagBanner = { txt: T('VOITURE DE SÉCURITÉ VIRTUELLE'), cls: 'yel', until: G.time + 2.6 }; G.detail(T('VSC : vitesse limitée sur tout le circuit, dépassements interdits'), 2600); VscDelta.start(G); Sound.horn();
   }
   function stopVSC(G, silent) {
     if (!vsc) return; vsc = null; G.race.vsc = false; Caution.cap = 0;
-    if (!silent) G.clearYellow();
+    if (silent) VscDelta.off(G); else { VscDelta.end(G); G.clearYellow(); }
   }
   /* ---------- chaque image ---------- */
   function update(G, dt) {
@@ -175,7 +178,7 @@ const Incidents = (() => {
     if (vsc) {
       vsc.t += dt; if (R.flag === 'yellow' || R.red) { stopVSC(G, true); }
       else {
-        Caution.cap = vsc.v;
+        Caution.cap = vsc.v; VscDelta.tick(G, dt, vsc.v);
         if (!anyVsc && vsc.end < 0 && vsc.t > 10) { vsc.end = vsc.t; G.flagBanner = { txt: T('FIN DE LA VSC'), cls: 'yel', until: G.time + 2.4 }; }
         if (anyVsc) vsc.end = -1;
         if (vsc.end >= 0 && vsc.t - vsc.end > 3) stopVSC(G, false);
@@ -298,7 +301,7 @@ const Incidents = (() => {
     }
   }
   function zoneAt(s) { for (const z of zones) if (!z.end && z.flag !== 'none' && z.flag !== 'sc') { const d = Track.wrapDelta(s, z.s); if (d > -150 && d < 40) return z; } return null; }
-  function clear(G) { zones.length = 0; scanT = 0; if (vsc) { vsc = null; G.race.vsc = false; } }          // scanT : la recherche de débris repart du même pas (même graine = même course)
+  function clear(G) { zones.length = 0; scanT = 0; if (vsc) { vsc = null; G.race.vsc = false; VscDelta.off(G); } }          // scanT : la recherche de débris repart du même pas (même graine = même course)
 
   /* ---------- dépassements sous jaune (le joueur) ---------- */
   const prevRel = new Map(), pend = [];
