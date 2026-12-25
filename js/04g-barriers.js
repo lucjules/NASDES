@@ -55,6 +55,7 @@ const Barriers = (() => {
      (les lignes ne se croisent pas) et le dégagement se réduit s'il approche une autre portion de la piste ou une tribune.
      zones : [[segment début, segment fin, genre, distance]] pour changer de genre ou s'écarter sur une partie du tour.
      Retour par mètre et par côté : profondeur au-delà de la base, genre (0 rail, 1 béton, 2 pneus), dégagement (0 rien, 1 asphalte, 2 gravier, 3 les deux, 4 herbe) */
+  const ouvrage = (s) => !!(Track.cross && Track.nearCross(s, 34)) || (!!Track.bridge && Track.bridgeLift(s) > 0) || trackBridge(s) || trackTunnel(s);          // pont, tunnel, croisement : le mur reste au bord, dessiné par 04-world.js
   const KINDS = { armco: 0, wall: 1, tyre: 2 }, RUNS = { none: 0, asphalt: 1, gravel: 2, mixed: 3, grass: 4 };
   function railPlan(d, n) {
     const rl = d.rails, HW = Track.HW, deep = rl.run === 'none' ? 0 : (rl.depth || 22), PT = CFG.pit, pitMid = (PT.entryS + PT.exitS) / 2, pitHalf = Math.abs(PT.exitS - PT.entryS) / 2, kd = KINDS[rl.kind] || 0;
@@ -63,14 +64,15 @@ const Barriers = (() => {
       const s0 = Track.wrap(segS(d, a, 0)), len = Track.wrap(segS(d, b, 1) - segS(d, a, 0)) || Track.total, k0 = Math.floor(s0);
       for (let j = 0; j < len; j++) { const k = (k0 + j) % n; for (const sd of [0, 1]) { if (kind) K[sd][k] = KINDS[kind]; if (near != null) base[sd][k] = Math.max(0, near - rl.near); } }
     }
-    const tgt = [new Float32Array(n), new Float32Array(n)], cap = [new Float32Array(n).fill(1e9), new Float32Array(n).fill(1e9)], baseL = [-Track.wallLat, Track.infLat];
+    const large = Math.max(0, (d.infield || 0) - 8);          // champ intérieur déjà large (anciens circuits : 12 à 44 m) : cette place compte dans le dégagement, la barrière ne recule que du reste
+    const tgt = [new Float32Array(n), new Float32Array(n)], F = new Float32Array(n), cap = [new Float32Array(n).fill(1e9), new Float32Array(n).fill(1e9)], baseL = [-Track.wallLat, Track.infLat];
     for (let k = 0; k < n; k++) {
       const t = turn(k + 0.5); if (!(t.r < 1e5)) continue;
       const sd = t.side > 0 ? 0 : 1;          // côté extérieur du virage : 0 = côté du mur (lat < 0), 1 = côté intérieur de la boucle
       cap[1 - sd][k] = Math.max(0, t.r - baseL[1 - sd] - 9);          // côté intérieur d'un virage : la ligne ne passe jamais au-delà du centre (sinon elle se replie)
       if (!(t.r < 420) || !deep || (sd === 0 && Math.abs(g.bank) > 0.035)) continue;          // virage relevé : le mur reste au bord
       const dep = deep * (t.r < 45 ? 0.75 : t.r < 120 ? 1 : t.r < 250 ? 1.15 : 0.75), ext = clamp(t.r * 0.5, 25, 80);
-      for (let j = -14; j <= ext; j++) { const q = (k + j + n) % n; if (dep > tgt[sd][q]) tgt[sd][q] = dep; if (t.r < slowR[sd][q]) slowR[sd][q] = t.r; }
+      for (let j = -14; j <= ext; j++) { const q = (k + j + n) % n; const v = sd ? dep - large : dep; if (v > tgt[sd][q]) tgt[sd][q] = v; if (sd && large && dep > F[q]) F[q] = dep; if (t.r < slowR[sd][q]) slowR[sd][q] = t.r; }
     }
     const f = {}, pj = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 };
     const taper = (o) => { for (let pass = 0; pass < 2; pass++) { for (let k = 1; k < 2 * n; k++) { const a = (k - 1) % n, b = k % n; if (o[b] > o[a] + 0.7) o[b] = o[a] + 0.7; } for (let k = 2 * n - 2; k >= 0; k--) { const a = (k + 1) % n, b = k % n; if (o[b] > o[a] + 0.7) o[b] = o[a] + 0.7; } } };          // biais : 35° au plus
@@ -78,8 +80,9 @@ const Barriers = (() => {
       const o = D[sd];
       for (let k = 0; k < n; k++) {
         let v = Math.min(Math.max(tgt[sd][k], base[sd][k]), cap[sd][k]); const s = k + 0.5;
-        if (sd === 0 && Track.stands.some(([a, b]) => Track.wrap(s - a + 30) <= b - a + 60)) v = Math.min(v, base[sd][k]);          // tribunes : la piste longe le public
-        if (sd === 1 && PT.K && !PT.none && Math.abs(Track.wrapDelta(s, pitMid)) < pitHalf + 45) v = 0;          // stands : rien ne bouge côté voie des stands
+        if (sd === 0 && Track.stands.some(([a, b]) => Track.wrap(s - a + 30) <= b - a + 60)) { v = Math.min(v, base[sd][k]); K[0][k] = 1; }          // tribunes : la piste longe le public, derrière un muret et un grillage
+        if (sd === 1 && PT.K && !PT.none && Math.abs(Track.wrapDelta(s, pitMid)) < pitHalf + 45) { v = 0; F[k] = 0; }          // stands : rien ne bouge côté voie des stands
+        if (ouvrage(s)) { v = 0; F[k] = 0; }          // pont, tunnel, croisement : la protection reste au bord
         o[k] = v;
       }
       for (let k = 0; k < n; k++) o[k] = Math.min(o[k], cap[sd][k]);
@@ -101,14 +104,15 @@ const Barriers = (() => {
       }
       taper(o);
     }
-    return { D, K, slowR, run: RUNS[rl.run] == null ? 2 : RUNS[rl.run], sand: !!rl.sand || d.theme === 'desert' };
+    if (large) { taper(F); for (let k = 0; k < n; k++) F[k] = Math.min(F[k], D[1][k] + large); }
+    return { D, F: large ? F : D[1], K, slowR, run: RUNS[rl.run] == null ? 2 : RUNS[rl.run], sand: !!rl.sand || d.theme === 'desert' };
   }
   /* bornes du dégagement au mètre k, côté sd : [près de la piste, contre la protection] (écarts latéraux signés) ; null : aucun.
      Il s'ouvre en coin là où la protection s'écarte (le même dessin et la même surface pour la voiture) */
   function runBounds(k, sd) {
-    const RP = R.rails; if (!RP || !RP.run || RP.run === 4) return null; const dp = RP.D[sd][k]; if (dp < 0.3) return null;
+    const RP = R.rails; if (!RP || !RP.run || RP.run === 4) return null; const dp = sd ? RP.F[k] : RP.D[0][k]; if (dp < 0.3) return null;
     if (sd === 1 && R.pitT && R.pitT[k]) return null;
-    const AO = Track.def.apronOuter || 0, edge = sd === 0 ? -(Track.HW + AO + (RP.run === 1 ? 0 : 1.2)) : Track.apronLat + (RP.run === 1 ? 0 : 1.2), line = sd === 0 ? R.oLat[k] - 0.3 : R.iLat[k] + 0.3;
+    const AO = Track.def.apronOuter || 0, edge = sd === 0 ? -(Track.HW + AO + (RP.run === 1 ? 0 : 1.2)) : Track.apronLat + (RP.run === 1 ? 0 : 1.2), line = sd === 0 ? R.oLat[k] - 0.3 : Math.min(R.iLat[k] + 0.3, Track.apronLat + 8 + dp);
     return [line + (edge - line) * clamp(dp / 4, 0, 1), line];
   }
   /* zone des stands, côté intérieur : on n'y met ni pneus ni paille (la voie doit rester ouverte) */
@@ -209,7 +213,7 @@ const Barriers = (() => {
     Track.project(x, z, rq, rq.s); const k = idx(rq.s), l = rq.lat;
     return l < 0 ? R.rails.D[0][k] > 0.5 && l < Track.wallLat + 1.5 && l > R.oLat[k] - 4 : R.rails.D[1][k] > 0.5 && l > Track.infLat - 1.5 && l < R.iLat[k] + 4;
   }
-  return { build, outer, inner, outerMat, innerMat, divider, dividerMat, dividerSpan, plan, turn, runoff, runBounds, depth, inRunoff, get runs() { return R.runs; }, get data() { return R; } };
+  return { build, ouvrage, outer, inner, outerMat, innerMat, divider, dividerMat, dividerSpan, plan, turn, runoff, runBounds, depth, inRunoff, get runs() { return R.runs; }, get data() { return R; } };
 })();
 
 /* ---------- cônes que l'on peut renverser ---------- */
@@ -306,7 +310,7 @@ function buildBarriers(B, LEVEL) {
     const RP = D.rails, n = D.n, TT = Track.total, step = 2, GALV = rgb(0xb9bfc6), GALVD = rgb(0x7d848c), POSTC = rgb(0x6f757c), CON = rgb(0xd5d3cd), CON2 = rgb(0xc4c2bb), CONT = rgb(0xa9a7a0), FEN = rgb(0x59606c);
     const GV = Track.def.theme === 'volcan' ? [rgb(0x6e6660), rgb(0x67605a)] : RP.sand ? [rgb(0xe3c995), rgb(0xdcc28d)] : [rgb(0xc4b9a2), rgb(0xbcb199)], GVE = Track.def.theme === 'volcan' ? rgb(0x544d48) : RP.sand ? rgb(0xcfb27c) : rgb(0xa99c82), RA = [rgb(0x464c55), rgb(0x4b515a)];
     const postG = new THREE.BoxGeometry(0.12, 1.55, 0.12).translate(0, 0.78 - 0.4, 0), fpG = new THREE.BoxGeometry(0.1, 3.4, 0.1).translate(0, 1.7, 0);
-    const skip = (s) => (Track.cross && Track.nearCross(s, 34)) || (typeof trackBridge === 'function' && trackBridge(s)) || (typeof trackTunnel === 'function' && trackTunnel(s));
+    const skip = Barriers.ouvrage;
     const lat = (sd, s) => { const k = Math.min(n - 1, Math.floor(Track.wrap(s))); return sd === 0 ? D.oLat[k] : D.iLat[k]; };
     const mat = (sd, s) => { const k = Math.min(n - 1, Math.floor(Track.wrap(s))); return BARRIER_LIST[sd === 0 ? D.oMat[k] : D.iMat[k]]; };
     const own = (sd, s) => sd === 0 || !(D.pitT && D.pitT[Math.min(n - 1, Math.floor(Track.wrap(s)))]);          // biais des stands : pneus (plus haut)
