@@ -227,13 +227,13 @@ function buildTheme(B, S, parent) {
     sand.position.set(f.x - f.lx * (dist + 20), -0.22, f.z - f.lz * (dist + 20)); parent.add(sand);
     const ROCK = [rgb(0x8a8378), rgb(0x9a9284), rgb(0x7b756c)], TRUNK = rgb(0x8b6a43), PALM = rgb(0x2f8f46), DODE = new THREE.DodecahedronGeometry(1, 0);
     for (let i = 0; i < N; i += step) {
-      if (rnd(i, 21) < 0.5 && free(i)) { const p = outer(i, 10 + rnd(i, 23) * 20), h = 5 + rnd(i, 25) * 4; put(CYL, p[0], h / 2, p[2], 0.35, h, 0.35, 0, TRUNK); for (let k = 0; k < 5; k++) put(CONE, p[0] + Math.cos(k * 1.26) * 1.4, h + 0.1, p[2] + Math.sin(k * 1.26) * 1.4, 1.1, 0.5, 3.0, k * 1.26, PALM); }
+      if (rnd(i, 21) < 0.5 && free(i)) { const p = outer(i, 10 + rnd(i, 23) * 20), h = 5 + rnd(i, 25) * 4; if (Tribunes.treeOk(p[0], p[2], 3)) { put(CYL, p[0], h / 2, p[2], 0.35, h, 0.35, 0, TRUNK); for (let k = 0; k < 5; k++) put(CONE, p[0] + Math.cos(k * 1.26) * 1.4, h + 0.1, p[2] + Math.sin(k * 1.26) * 1.4, 1.1, 0.5, 3.0, k * 1.26, PALM); } }
       if (rnd(i, 27) < 0.35) { const p = inner(i, 20 + rnd(i, 29) * 40), s = 2 + rnd(i, 31) * 5; put(DODE, p[0], s * 0.4, p[2], s, s * 0.8, s, rnd(i, 33) * 6, ROCK[(rnd(i, 35) * 3) | 0]); }
     }
   } else if (th === 'hills') {                                   // collines : sapins serrés, clôtures de prés
     const PINE = [rgb(0x24683c), rgb(0x2c7444), rgb(0x1f5c35)], TRUNK = rgb(0x6b4b2f), FENCE = rgb(0xa58a63);
     for (let i = 0; i < N; i += Math.max(1, (step / 2) | 0)) {
-      for (const side of [0, 1]) { if (rnd(i, 41 + side) > 0.7) continue; const p = side ? inner(i, 12 + rnd(i, 43) * 50) : outer(i, 14 + rnd(i, 45) * 70), h = 7 + rnd(i, 47 + side) * 9; if (nearRoad(p[0], p[2], 1 + h * 0.23)) continue; put(CYL, p[0], 1, p[2], 0.5, 2, 0.5, 0, TRUNK); put(CONE, p[0], 2 + h / 2, p[2], h * 0.45, h, h * 0.45, 0, PINE[(rnd(i, 49) * 3) | 0]); }          // ni le tronc ni les branches sur une autre portion de piste
+      for (const side of [0, 1]) { if (rnd(i, 41 + side) > 0.7) continue; const p = side ? inner(i, 12 + rnd(i, 43) * 50) : outer(i, 14 + rnd(i, 45) * 70), h = 7 + rnd(i, 47 + side) * 9; if (nearRoad(p[0], p[2], 1 + h * 0.23) || !Tribunes.treeOk(p[0], p[2], h * 0.23)) continue; put(CYL, p[0], 1, p[2], 0.5, 2, 0.5, 0, TRUNK); put(CONE, p[0], 2 + h / 2, p[2], h * 0.45, h, h * 0.45, 0, PINE[(rnd(i, 49) * 3) | 0]); }          // ni le tronc ni les branches sur une autre portion de piste
       if (i % (step * 2) === 0 && free(i) && !(Track.def.rails && [-step, 0, step].some((k) => { const q = outer((i + k + N) % N, 9); return Barriers.inRunoff(q[0], q[2]); }))) { const p = outer(i, 9);          // pas à travers un dégagement (rambardes variables)
         const L = ds * step * 2, r = yaw(i) + Math.PI / 2, ux = Math.sin(r), uz = Math.cos(r);
         if ([-0.5, -0.25, 0, 0.25, 0.5].some((t) => nearRoad(p[0] + ux * L * t, p[2] + uz * L * t, 2))) continue;          // circuit sinueux : la clôture tombait sur une autre portion de la piste          // clôture de pré : deux lisses sur des piquets (avant : une planche pleine de 1,4 m, comme un mur)
@@ -241,9 +241,9 @@ function buildTheme(B, S, parent) {
         if (LV >= 0) for (let t = -L / 2; t <= L / 2 + 0.01; t += L / Math.max(1, Math.round(L / (LV >= 2 ? 3 : 6)))) put(BOX, p[0] + ux * t, 0.62, p[2] + uz * t, 0.1, 1.24, 0.1, r, FENCE); }
     }
   } else if (th === 'fair') {                                    // foire de comté : granges rouges, bottes de foin, grande roue
-    const RED = rgb(0xa8322d), ROOF = rgb(0x4b4f57), HAY = rgb(0xd9b55a), TRIM = rgb(0xf2f0e8);
+    const RED = rgb(0xa8322d), ROOF = rgb(0x4b4f57), TRIM = rgb(0xf2f0e8);
     for (let i = 0; i < N; i += step * 2) { if (!free(i)) continue; const p = outer(i, 30 + rnd(i, 51) * 30), r = yaw(i); put(BOX, p[0], 4, p[2], 14, 8, 10, r, RED); put(BOX, p[0], 8.6, p[2], 14.6, 1.2, 10.6, r, ROOF); put(BOX, p[0], 3, p[2], 4, 6, 10.2, r, TRIM);
-      for (let k = 0; k < 3; k++) { const q = outer(i + k, 14 + rnd(i + k, 53) * 6); put(CYL, q[0], 0.7, q[2], 1.4, 1.4, 1.4, rnd(i, 55 + k) * 3, HAY); } }
+      for (let k = 0; k < 3; k++) { const q = outer(i + k, 14 + rnd(i + k, 53) * 6); Paille.roll(B, q[0], 0, q[2], rnd(i, 55 + k) * 3, 1.4, 1.3, i * 3 + k); } }
     /* grande roue : avec la fête foraine qui tourne, derrière la tribune principale (audit 8, lot F3 : js/04h-tribunes.js) ; avant, une roue fixe ici */
   } else if (th === 'friday') {                                  // vendredi soir : buvettes éclairées, guirlandes
     const BOOTH = [rgb(0xd94f3d), rgb(0x2f7dd1), rgb(0xf2c230)], LAMP = rgb(0xfff2b0);

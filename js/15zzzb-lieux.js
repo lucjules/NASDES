@@ -46,7 +46,7 @@ TRACKS.lawn.asph = [0x5aa847, 0x468e38];          // bandes de tonte (avant 0x4f
       const { N, LV, MAX, rnd, put, inner, outer, clear, SPH, DODE } = c, TRUNK = rgb(0x8a5a3a), CROWN = [0x2f5a32, 0x3a6a3a, 0x355f2f].map(rgb), PINE = rgb(0x2c5233), SAND = [0xd8c08a, 0xcdb582, 0xe2cc9c].map(rgb);
       woods(c, [120, 300, 560, 820][LV], LV >= 2 ? 3 : 2, 7, 9, (x, z, a, b) => {          // pins parasols (tronc nu, couronne plate) et pins sylvestres
         const h = 13 + b * 8;
-        if (a < 0.65) { put(CYL6, x, h * 0.36, z, h * 0.04, h * 0.72, h * 0.04, 0, TRUNK); put(SPH, x, h * 0.8, z, h * 0.5, h * 0.2, h * 0.5, 0, leafShade(CROWN[(b * 3) | 0], h * 0.7, h * 0.2)); }
+        if (a < 0.65) { if (!Tribunes.treeOk(x, z, h * 0.26)) return; put(CYL6, x, h * 0.36, z, h * 0.04, h * 0.72, h * 0.04, 0, TRUNK); put(SPH, x, h * 0.8, z, h * 0.5, h * 0.2, h * 0.5, 0, leafShade(CROWN[(b * 3) | 0], h * 0.7, h * 0.2)); }
         else pineAt(c, x, z, h, PINE, false);
       });
       for (let k = 0; k < [6, 12, 20, 28][LV]; k++) { const i = (k * 61 + 13) % N, p = (k & 1 ? inner : outer)(i, 3 + rnd(k, 3) * 6), s = 2 + rnd(k, 5) * 3; if (clear(p[0], p[2], 2.5)) put(DODE, p[0], 0, p[2], s * 1.4, 0.35, s, rnd(k, 7) * 6, SAND[k % 3]); }          // bancs de sable
@@ -193,7 +193,7 @@ TRACKS.lawn.asph = [0x5aa847, 0x468e38];          // bandes de tonte (avant 0x4f
       spot(c, [0.8, 0.2, 0.85], 1, 12, 5, 3, (x, z, r) => { const at = veh(x, z, r), G = rgb(0x2f8f46);          // tracteur
         put(BOX, x, 1.3, z, 2.4, 1.6, 1.6, r, G); { const [px, pz] = at(1.7, 0); put(BOX, px, 1.0, pz, 1.4, 1.1, 1.1, r, G); }
         for (const l of [-1.05, 1.05]) { { const [px, pz] = at(-0.6, l); put3(c, CYL6, px, 0.8, pz, 1.6, 0.5, 1.6, Math.PI / 2, r, 0, BLK); } { const [px, pz] = at(1.8, l * 0.85); put3(c, CYL6, px, 0.45, pz, 0.9, 0.35, 0.9, Math.PI / 2, r, 0, BLK); } } });
-      const { N, rnd, outer, clear, free, yaw } = c; for (let k = 0; k < [6, 12, 18, 24][c.LV]; k++) { const i = (k * 41 + 3) % N; if (!free(i, 10)) continue; const p = outer(i, 1.6 + rnd(k, 3)); if (clear(p[0], p[2], 1)) put(BOX, p[0], 0.45, p[2], 1.2, 0.9, 0.9, yaw(i) + rnd(k, 5) - 0.5, rgb(0xd9c27a)); } },
+      const { N, rnd, outer, clear, free, yaw } = c; for (let k = 0; k < [6, 12, 18, 24][c.LV]; k++) { const i = (k * 41 + 3) % N; if (!free(i, 10)) continue; const p = outer(i, 1.6 + rnd(k, 3)); if (clear(p[0], p[2], 1)) Paille.pile(c.B, p[0], p[2], yaw(i) + rnd(k, 5) - 0.5, k * 7); } },
     /* Le Huit de la Foire : feux et panneaux de croisement, tentes rayées */
     foire(c) { const { put, BOX, clear } = c, f = {}, TRI = new THREE.CylinderGeometry(1, 1, 0.06, 3).rotateX(Math.PI / 2).rotateZ(Math.PI / 3), f2 = {};          // triangle pointe en haut
       for (const X of Track.cross || []) for (const sb of [X.sA, X.sB]) for (const side of [-1, 1]) { Track.frame(sb - (Track.HW + 16), f); Track.frame(sb - (Track.HW + 15), f2); const dl = Math.hypot(f2.x - f.x, f2.z - f.z) || 1, dx = (f2.x - f.x) / dl, dz = (f2.z - f.z) / dl, lat = side * (Track.HW + 2.4), x = f.x + f.lx * lat, z = f.z + f.lz * lat, r = Math.atan2(f.lx, f.lz); if (!clear(x, z, 1.2)) continue;
@@ -231,7 +231,7 @@ TRACKS.lawn.asph = [0x5aa847, 0x468e38];          // bandes de tonte (avant 0x4f
       spot(c, [0.62, 0.68, 0.56, 0.75], -1, 46, 26, 14, (x, z, r) => { const RED = rgb(0x9a3226), RF = rgb(0x5a5f68), A = [Math.cos(r), -Math.sin(r)]; put(BOX, x, 4, z, 22, 8, 13, r, RED); put(BOX, x, 9, z, 23, 2.4, 9, r, RF); put(BOX, x, 10.8, z, 23.2, 1.4, 4.4, r, RF); put(BOX, x + Math.sin(r) * 6.6, 2.8, z + Math.cos(r) * 6.6, 5, 5.6, 0.2, r, WH);
         for (const m of [15, 20.5]) { put(CYL, x + A[0] * m, 7, z + A[1] * m, 5, 14, 5, 0, rgb(0xb9bfc6)); put(SPH, x + A[0] * m, 14, z + A[1] * m, 5, 3, 5, 0, rgb(0x9aa3ad)); } });
       poles(c, c.LV >= 1 ? 55 : 110, 3); tents(c, [2, 3, 4, 5][c.LV], 7);
-      for (let k = 0; k < [6, 12, 20, 28][c.LV]; k++) { const i = (k * 41 + 3) % N; if (!free(i, 10)) continue; const p = outer(i, 1.6 + rnd(k, 3)); if (clear(p[0], p[2], 1)) put(BOX, p[0], 0.45, p[2], 1.2, 0.9, 0.9, yaw(i) + rnd(k, 5) - 0.5, rgb(0xd9c27a)); } },
+      for (let k = 0; k < [6, 12, 20, 28][c.LV]; k++) { const i = (k * 41 + 3) % N; if (!free(i, 10)) continue; const p = outer(i, 1.6 + rnd(k, 3)); if (clear(p[0], p[2], 1)) Paille.pile(c.B, p[0], p[2], yaw(i) + rnd(k, 5) - 0.5, k * 7); } },
     /* Aérodrome de Clairvent : hangars, tour de contrôle, avions garés, balises bleues, manche à air */
     aero(c) { const { N, LV, MAX, rnd, put, inner, outer, clear, free, fits, BOX, CYL, CONE, yaw } = c, CONC = rgb(0x9a9d9f), TEAL = [0x8fa3ad, 0xa8b2b8, 0x7f9099].map(rgb);
       const plane = (x, z, r, col) => { const F = [Math.sin(r), Math.cos(r)], A = [Math.cos(r), -Math.sin(r)], at = (l, a) => [x + F[0] * l + A[0] * a, z + F[1] * l + A[1] * a], P = (g, l, a, y, sx, sy, sz, cl) => { const p = at(l, a); put(g, p[0], y, p[1], sx, sy, sz, r, cl); };          // petit bimoteur à hélices

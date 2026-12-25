@@ -61,6 +61,20 @@ const Tribunes = (() => {
       if (Math.abs(dx * r[2] - dz * r[3]) <= r[4] && Math.abs(dx * r[3] + dz * r[2]) <= r[5]) return true; }
     return false;
   }
+  /* ---- emprise des tribunes, du mur de la piste à leur dos : aucun arbre dedans ni devant (avant : seule la place réservée aux
+     accessoires était gardée, et des sapins ou des palmiers poussaient au milieu des gradins) ---- */
+  const FOOT = new Set(), IN = new Set(), fkey = (x, z) => Math.floor(x / 2) * 100003 + Math.floor(z / 2);
+  function footprint(zones, E, F) {
+    const f = {};
+    for (const z of zones) for (let s = z.a; s <= z.b; s += 1.5) { Track.frame(Track.wrap(s), f); for (let l = E; l > F - z.t * 1.8 - 7.5; l -= 1.5) { const k = fkey(f.x + f.lx * l, f.z + f.lz * l); FOOT.add(k); if (l < F) IN.add(k); } }
+  }
+  const dedans = (x, z) => IN.has(fkey(x, z));          // dans les gradins eux-mêmes
+  /* un arbre de rayon r tient-il ici sans toucher une tribune ? */
+  function treeOk(x, z, r) {
+    if (!FOOT.size) return true; const q = Math.ceil(r / 2);
+    for (let a = -q; a <= q; a++) for (let b = -q; b <= q; b++) if (a * a + b * b <= (q + 0.5) * (q + 0.5) && FOOT.has(fkey(x + a * 2, z + b * 2))) { if (api.refus) api.refus.push([x, z, r]); return false; }
+    return true;
+  }
   /* banc : triangles et sommets construits, par étiquette */
   function rec(B, tag, from) { const D = api.dbg; if (!D) return; for (let q = from; q < B.p.length; q += 9) { for (let k = 0; k < 9; k++) D.pos.push(B.p[q + k]); D.tag.push(tag); } }
   function recMesh(m, tag) {
@@ -121,7 +135,7 @@ const Tribunes = (() => {
     api._crowd = crowd; api._BC = BC; api.hold = []; api.rnd = []; BC.skip = () => false;          // BC.skip : la zone interdite se vérifie une fois par spectateur (sinon une moitié de spectateur manquerait, et les suivants seraient décalés)
     const LV = S.level == null ? 2 : S.level, { N, ds, pt, ptf, lat0, LX, LZ, E } = S, F = lat0, STY = trackStyle(), UP = [0, 1, 0], DN = [0, -1, 0], PAL = Track.def.pal || {};
     EY = new Float32Array(N); EL = new Float32Array(N);
-    if (LV < 0 || !P0.zones.length) return;          // Ultra bas : pas de gradins (comme avant)
+    FOOT.clear(); IN.clear(); if (LV < 0 || !P0.zones.length) return; footprint(P0.zones, E, F);          // Ultra bas : pas de gradins (comme avant)
     const wrapI = (i) => (i > N ? i - N : i < 0 ? i + N : i);
     const tw = (i) => [LX[i % N], 0, LZ[i % N]], aw = (i) => [-LX[i % N], 0, -LZ[i % N]], yawAt = (i) => Math.atan2(LX[i % N], LZ[i % N]);
     const tang = (i) => { const a = pt(Math.max(0, i - 1), F, 0), b = pt(Math.min(N, i + 1), F, 0), dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1; return [dx / l, 0, dz / l]; };
@@ -512,5 +526,5 @@ const Tribunes = (() => {
     const side = lat < 0 ? -1 : 1, look = at(s, lat, y);
     return [{ p: at(s - 30, side * (Track.HW - 1.5), 1.7), l: look }, { p: at(s - 75, -side * (Track.HW + 16), 26), l: look }];
   }
-  return Object.assign(api, { plan, genre, build, club, tick, edge, views, reserved, count: () => RES.length });
+  return Object.assign(api, { plan, genre, build, club, tick, edge, views, reserved, treeOk, dedans, count: () => RES.length });
 })();

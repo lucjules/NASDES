@@ -48,6 +48,11 @@
 - Les voitures sont garées devant, vides (`CarLOD.park`), construites une par une après l'arrivée (`Podium.parkStep`).
 - Les autres fêtes (allée de la victoire, cloche, tas de ferraille, pelouse, camions monstres) ont aussi leur pilote avec sa coupe.
 
+## Le décor (lot 6)
+
+- **Arbres** : aucun arbre dans une tribune ni devant (`Tribunes.treeOk(x, z, rayon)`, `js/04h-tribunes.js`). Avant, 813 arbres étaient mal placés, sur 62 circuits de 71. Tout nouveau dessin d'arbre doit appeler `treeOk`. Les rochers ne sont plus posés dans les gradins (`Tribunes.dedans`).
+- **Paille** (`js/04j-paille.js`) : vraies bottes avec brins, ficelles et arêtes usées, posées le long de la piste sans trou ; bottes rondes dans les prés, les fermes et sur le podium des tondeuses. `Paille.bale`, `Paille.pile`, `Paille.roll`, puis `Paille.flush` dans `buildWorld`. En Bas et Ultra bas : de simples boîtes.
+
 ## Contrôles
 
 `node tools/harness/public.js` (option `--mesure` : temps par image). Le public et les équipes n'utilisent aucun tirage au sort de la course : le banc vérifie que l'arrivée est la même sans eux.

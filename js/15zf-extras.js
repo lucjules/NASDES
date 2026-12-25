@@ -268,8 +268,8 @@ const Podium = (() => {
       const w = box(4.2, 0.95, 1.9, rust[i % rust.length]); w.position.set(x, y, z); w.rotation.set((R() - 0.5) * 0.25, Math.PI / 2 + (R() - 0.5) * 0.5, (R() - 0.5) * 0.3); wreck.add(w);
     });
     /* tondeuses : bottes de foin en podium */
-    const hay = mk('hay'), hm = lam(0xd9b44a), hm2 = lam(0xb8902e);
-    const bale = (x, y, z) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.5, 14).rotateX(Math.PI / 2), [hm, hm2, hm2]); b.position.set(x, y, z); hay.add(b); };
+    const hay = mk('hay');
+    const bale = (x, y, z) => { const b = Paille.one('round', 1.1, 1.5); b.rotation.y = Math.PI / 2; b.castShadow = b.receiveShadow = true; b.position.set(x, y, z); hay.add(b); };
     for (const x of [-1.15, 0, 1.15]) { bale(x, 0.55, 0); bale(x, 1.65, 0); }
     for (const x of [-0.6, 0.6]) { bale(x - 3.1, 0.55, 0.2); bale(x + 3.1, 0.55, 0.2); }
     /* monster trucks : voitures écrasées */

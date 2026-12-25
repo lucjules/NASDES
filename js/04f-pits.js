@@ -202,8 +202,9 @@ function buildPitArea(B, LEVEL, parent) {
   } else if (kind === 'kart') {                                                          // blocs de plastique rouges et blancs
     for (let s = fa, i = 0; s < fb; s += 1.05, i++) put(BOX, s + 0.5, fl + 0.22, 0.32, 0.98, 0.64, 0.44, i & 1 ? WHITE : RED);
   } else if (kind === 'mower') {                                                         // bottes de paille
-    for (let s = fa, i = 0; s < fb; s += 1.25, i++) put(BOX, s + 0.6, fl + 0.3, 0.3, 1.2, 0.6, 0.6, rgb(hash2(i, 7) < 0.5 ? 0xd8b65a : 0xcfab4f));
-    if (rich) for (let s = fa, i = 0; s < fb; s += 2.5, i++) put(BOX, s + 1.2, fl + 0.3, 0.88, 1.2, 0.55, 0.6, rgb(0xd2b055));
+    const pf = {}, paille = (s, lat, h, n) => { Track.frame(Track.wrap(s), pf); Paille.bale(B, pf.x + pf.lx * lat, h * Paille.BH, pf.z + pf.lz * lat, Math.atan2(pf.lx, pf.lz), n, !h); };
+    for (let s = fa, i = 0; s < fb; s += 1.16, i++) paille(s + 0.58, fl + 0.3, 0, i);
+    if (rich) for (let s = fa, i = 0; s < fb; s += 2.32, i++) paille(s + 1.16, fl + 0.3, 1, i + 700);
   } else if (kind === 'derby' || kind === 'monster') {                                   // blocs de béton (jersey), plus hauts pour les monstres
     const h = kind === 'monster' ? 1.25 : 0.9;
     for (let s = fa, i = 0; s < fb; s += 3.05, i++) { put(BOX, s + 1.5, fl + 0.32, h / 2, 3, h, 0.64, rgb(0xb9bdc4)); if (i & 1) put(BOX, s + 1.5, fl - 0.01, h * 0.6, 2.4, 0.18, 0.02, YEL); }          // bande jaune 2 cm devant le bloc (avant : 5 mm)
