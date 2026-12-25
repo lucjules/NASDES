@@ -244,5 +244,5 @@ const Fermees = (() => {
   const ALL = { gt: GT, tour: TOUR, truck: TRUCK };
   const has = (kind) => !!ALL[kind];
   const build = (kind, bodyHex, accentHex, lv) => { const a = ALL[kind]; return StockCar.shell(a[clamp((lv && lv.mdl) | 0, 0, a.length - 1)], bodyHex, accentHex, lv); };
-  return { has, build, ALL, T: { skin, rect, lens, mouth, almond, roundLamp, splitter, diffuser, swan, seams, vents, rearSkin, pipes, sidePipe, lip, bed, cabSeam, gate, rearDoor, roofScoop } };          // T : outils de détail, pour les autres fichiers
+  return { has, build, ALL, T: { skin, rect, lens, mouth, almond, roundLamp, splitter, diffuser, swan, seams, vents, rearSkin, pipes, sidePipe, lip, bed, cabSeam, gate, rearDoor, roofScoop } };          // T : outils de détail, pour les autres fichiers, qui ajoutent aussi leurs voitures à ALL (05w-endurance.js, 05x-terre-fermees.js)
 })();

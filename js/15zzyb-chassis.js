@@ -63,6 +63,18 @@ const Chassis = (() => {
         for (let v = 0; v < 3; v++) { const o = (t + v) * 3, x = P[o] * sx; if (x < lo) lo = x; if (x > hi) hi = x; yc += P[o + 1]; zc += P[o + 2]; }
         bridged = hi >= xi - 0.08 && lo <= edge + 0.04 && Math.abs(zc / 3 - cz) < 0.35 && Math.abs(yc / 3 - cy) < r * 0.75;
       }
+      /* passage de roue fermé (coque creuse) : une paroi pleine passe au ras de la roue, à hauteur du moyeu. Pas de bras, ils traverseraient l'aile ;
+         une simple fusée si la paroi est à plus de 4 cm. */
+      let wall = null;
+      for (let t = 0; t + 2 < n && !bridged; t += 3) {
+        if (id[t] >= 0) continue;
+        let xl = 9, xh = -9, yl = 9, yh = -9, zl = 9, zh = -9;
+        for (let v = 0; v < 3; v++) { const o = (t + v) * 3, x = P[o] * sx, y = P[o + 1], z = P[o + 2]; xl = Math.min(xl, x); xh = Math.max(xh, x); yl = Math.min(yl, y); yh = Math.max(yh, y); zl = Math.min(zl, z); zh = Math.max(zh, z); }
+        if (xl >= xi - 0.16 && xh <= xi + 0.02 && xh - xl < 0.02 && yl < cy - r * 0.1 && yh > cy + r * 0.3 && zl < cz + 0.1 && zh > cz - 0.1) { bridged = true; wall = xl; }
+      }
+      if (wall != null && wall < xi - 0.04) {
+        const w0 = wall - 0.01, w1 = xi + 0.08; M.makeRotationZ(Math.PI / 2).premultiply(T.makeTranslation(sx * (w0 + w1) / 2, cy, cz)); B.addGeo(new THREE.CylinderGeometry(0.035, 0.035, w1 - w0, 6), M, () => STEEL, 0); any = true;
+      }
       if (bridged) continue;
       /* ancrage d'un bras sur la caisse : le point le plus extérieur à cette hauteur (fenêtre élargie si la caisse n'y est pas) */
       const pick = (Y) => {

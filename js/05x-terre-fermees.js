@@ -48,7 +48,7 @@ const TerreFermees = (() => {
         mouth(K, [[-0.5, 0.3], [0.5, 0.3], [0.4, 0.44], [-0.4, 0.44]], 4, { one: 1 }); if (K.L >= 1) K.box(0.5, 0.022, 0.02, 0, 0.62, K.face(0, 0.62) + 0.01, K.C.CHROME); if (K.L >= 2) for (const s of [1, -1]) { K.cyl(0.075, 0.05, s * 0.3, 0.54, K.face(0.3, 0.54) + 0.015, K.C.CHROME, 'z'); K.cyl(0.062, 0.02, s * 0.3, 0.54, K.face(0.3, 0.54) + 0.045, [1, 0.82, 0.3], 'z'); }          // antibrouillards jaunes
       },
       rear(K) {
-        const { BLACK, TAIL, CHROME, DARK } = K.C, z = K.z0 - 0.02; for (const y of [0.88, 0.74]) { lens(K, 0.62, y, 0.066, CHROME, z + 0.02, -1); lens(K, 0.62, y, 0.054, TAIL, z - 0.004, -1); } rearSkin(K, rect(-0.26, 0.26, 0.62, 0.74), DARK, 0.008, 1);
+        const { BLACK, TAIL, CHROME, DARK } = K.C, z = K.z0 - 0.02; for (const y of [0.88, 0.74]) { if (K.L >= 2) lens(K, 0.62, y, 0.066, CHROME, z + 0.02, -1); lens(K, 0.62, y, 0.054, TAIL, z - 0.004, -1); } rearSkin(K, rect(-0.26, 0.26, 0.62, 0.74), DARK, 0.008, 1);
         valance(K, 0.5); pipes(K, [[0.1, 0.48]], 0.045); rxWing(K, 1.6, -1.62, 0.36);
       },
       trim(K) { seams(K, [[0.56, 0.9], [0.52, 1.25], [0.42, 1.6], [0, 1.66]], null); vents(K, 0.12, 0.3, 1.3, 3, 0.08); rxCommon(K); } }),

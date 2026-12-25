@@ -17,7 +17,7 @@ const CarDetail = (() => {
   const NEAR = 60, NEAR_TOUCH = 35;          // téléphone : moins de voitures détaillées à la fois
   const RAINL = new Set(['f1', 'fr', 'indy', 'fe']);                                     // feu de pluie
   const COMPRING = new Set(['f1', 'fr', 'indy', 'fe']);                                  // monoplaces : écrou central doré
-  const DIFF = new Set(['f1', 'fr', 'indy', 'fe', 'hyper']);          // prototypes et GT ont déjà leur diffuseur (avant : deux jeux d'ailettes l'un dans l'autre)
+  const DIFF = new Set(['f1', 'fr', 'indy', 'fe']);          // hypercars, prototypes et GT ont déjà leur diffuseur (avant : deux jeux d'ailettes l'un dans l'autre)
   const ANT = new Set(['stock', 'gt', 'truck', 'drift', 'tour']);
   const NOEXH = new Set(['fe', 'kart', 'mower', 'heavy', 'sprint', 'midget', 'mod', 'rx', 'late', 'legends', 'derby', 'monster']), REAR = new Set(['f1', 'fr', 'indy', 'hyper', 'proto']);
   const NOHOOK = new Set(['f1', 'fr', 'indy', 'fe', 'kart', 'mower', 'sprint', 'midget', 'smod', 'mod', 'truck', 'heavy', 'rx', 'legends', 'derby', 'monster']);          // camion : son gros pare-chocs tient lieu de crochet          // lot 10 : pas de crochet sur un modifié de terre (il dépassait de 13 cm à l'arrière)
