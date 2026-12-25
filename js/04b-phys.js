@@ -79,7 +79,7 @@ const SETUP_DEF = [
   { key: 'gear', label: 'Rapports de boîte', hint: 'Longs (+) : vitesse de pointe ; courts (−) : accélération' }
 ];
 /* les mêmes réglages, avec les mots de chaque sport (docs/CONCEPTION.md, lot 2). Avant : « Raideur de suspension » sur un kart,
-   « Rapports de boîte » sur une tondeuse à courroie. Les réglages qui n'existent pas sont retirés par Sport (05z-sports.js). Les effets ne changent pas : [français, aide, anglais, aide en anglais] */
+   « Rapports de boîte » sur une tondeuse à courroie. Les réglages qui n'existent pas sont retirés par Sport (05z-sports.js). Leur poids vient aussi de cette fiche : [français, aide, anglais, aide en anglais] */
 const SETUP_SPORT = {
   kart: { stiff: ['Raideur de l\'arbre arrière', 'Raide : réponse plus vive, usure plus forte ; souple : plus de confort', 'Rear axle stiffness', 'Stiff: sharper response, more wear; soft: more comfort'],
     gear: ['Couronne', 'Petite (+) : vitesse de pointe ; grande (−) : accélération', 'Rear sprocket', 'Small (+): top speed; large (−): acceleration'] },
@@ -88,6 +88,7 @@ const SETUP_SPORT = {
 };
 for (const k in SETUP_SPORT) for (const q in SETUP_SPORT[k]) { const x = SETUP_SPORT[k][q]; for (const i of [0, 1]) if (!I18N.en[x[i]]) I18N.en[x[i]] = x[i + 2]; }
 const setupDef = (D) => { const X = SETUP_SPORT[(D && D.id) || D]; return X ? SETUP_DEF.map((d) => (X[d.key] ? Object.assign({}, d, { label: X[d.key][0], hint: X[d.key][1] }) : d)) : SETUP_DEF; };
+const SETUP_FX = { df: 1, press: 1, camber: 1, bal: 1, stiff: 1, bias: 1, gear: 1 };          // poids de chaque réglage : la référence (Grand Prix) ; ceux des autres sports : 05z-sports.js
 const SETUP_PRESETS = [
   { id: 'balanced', name: 'Équilibré', v: { df: 0, press: 0, camber: 0, bal: 0, stiff: 0, bias: 0, gear: 0 } },
   { id: 'speed', name: 'Vitesse de pointe', v: { df: -3, press: 1, camber: -1, bal: 0, stiff: 0, bias: 0, gear: 3 } },

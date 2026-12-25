@@ -18,7 +18,7 @@ const Gearbox = {
   list(car) { return GEARS.by[Epoques.gears(car.kind)] || GEARS[car.kind] || GEARS.std; },
   n(car) { return this.list(car).length; },
   cut(car) { return clamp(0.45 / Math.max(1, this.n(car) - 1), 0.06, 0.15); },
-  top(car, i) { const S = car.S, k = S ? 1 + 0.008 * S.gear * Phys.setupK : 1; return car.P.vMax * this.list(car)[i] * k; },
+  top(car, i) { const S = car.S, k = S ? 1 + 0.008 * S.gear * (car.fx || SETUP_FX).gear * Phys.setupK : 1; return car.P.vMax * this.list(car)[i] * k; },
   /* met à jour car.gear (1 à n) et car.rpm (0..1,05) ; renvoie le facteur de poussée (1 = normal) */
   step(car, vf, h) {
     if (car.gear == null) { car.gear = 1; car.rpm = 0; car.shiftT = 0; }

@@ -219,7 +219,7 @@ function carPerf(car, out) {
   out.grip = P.grip * clamp(1 - 0.24 * sus - 0.08 * fl - 0.10 * sd - 0.05 * tot, 0.55, 1) * (1 - PH.draftGrip * dk * (P.dirty == null ? 1 : P.dirty)) * tireWearGrip(car.tire) * Cond.grip;
   out.brake = P.brake * clamp(1 - 0.25 * tot, 0.6, 1);
   // --- gommes, météo, réglages de la voiture, carburant, vent
-  const v = Math.abs(car.vf), vr = Math.min(v / 70, 1.3), C = COMP[car.comp | 0] || COMP[1], S = car.S, K = Phys.setupK;
+  const v = Math.abs(car.vf), vr = Math.min(v / 70, 1.3), C = COMP[car.comp | 0] || COMP[1], S = car.S, K = Phys.setupK, F = car.fx || SETUP_FX;          // F : poids de chaque réglage dans ce sport (05z-sports.js)
   let g = C.grip, vm = 1, ac = 1, br = 1;
   const wet = Weather.wet > 0 ? wetAt(car) : 0;          // humidité sous la voiture : la trajectoire sèche avant le reste
   if (car.comp === 3) g *= lerp(C.dry, 1 - C.wet * wet * Phys.wetK, smooth01(wet / 0.55));            // pneus pluie : peu d'adhérence sur le sec, très bons sur le mouillé
@@ -229,9 +229,9 @@ function carPerf(car, out) {
   if (P.aero) g *= aeroF(P.aero, v);          // appui aérodynamique (avant : aucun, l'adhérence était la même à 60 et à 340 km/h)
   const gB = g;          // adhérence des pneus (gomme, pluie, température, appui) : elle limite aussi le freinage
   if (S) {
-    const df = P.flat ? 0 : S.df;          // sans ailerons, pas de réglage d'appui
-    g *= 1 + 0.018 * df * K * vr * vr + 0.008 * S.camber * K - 0.006 * S.press * K;
-    vm *= 1 - 0.012 * df * K + 0.004 * S.press * K + 0.008 * S.gear * K; ac *= 1 - 0.025 * S.gear * K; br *= 1 + 0.010 * S.bias * K - 0.005 * S.camber * K;
+    const df = P.flat ? 0 : S.df * F.df;          // sans ailerons, pas de réglage d'appui
+    g *= 1 + 0.018 * df * K * vr * vr + 0.008 * S.camber * F.camber * K - 0.006 * S.press * F.press * K;
+    vm *= 1 - 0.012 * df * K + 0.004 * S.press * F.press * K + 0.008 * S.gear * F.gear * K; ac *= 1 - 0.025 * S.gear * F.gear * K; br *= 1 + 0.010 * S.bias * F.bias * K - 0.005 * S.camber * F.camber * K;
   }
   if (Phys.fuel) { const fm = car.fuel * FUEL.kg / 1500; vm *= 1 - 0.08 * fm; ac *= 1 - 0.9 * fm; br *= 1 - 0.6 * fm; g *= 1 - 0.35 * fm; }
   vm *= 1 - 0.0045 * Phys.windK * Weather.head(car);
@@ -336,7 +336,7 @@ function stepCar(car, h) {
   if (car.touchT > 0) car.touchT -= h;
   const spS = car.touchT > 0 && thr > 0.2 && sp < 2 ? Math.max(sp, 1.6 * thr) : sp;
   const wGeom = spS * Math.tan(PH.maxSteer) / (car.wb || CFG.car.wheelbase) * (spS > sp ? 1 : Math.sign(vf));
-  const S = car.S, KS = Phys.setupK, bal = (S ? S.bal * KS : 0) + (car.kBal || 0), bias = (S ? S.bias * KS : 0) + (car.kBias || 0), stiff = S ? S.stiff * KS : 0;      // kBal / kBias : propres au kart (15zo-karting.js)
+  const S = car.S, KS = Phys.setupK, F = car.fx || SETUP_FX, bal = (S ? S.bal * F.bal * KS : 0) + (car.kBal || 0), bias = (S ? S.bias * F.bias * KS : 0) + (car.kBias || 0), stiff = S ? S.stiff * F.stiff * KS : 0;      // kBal / kBias : propres au kart (15zo-karting.js)
   /* audit 8 (lot B) : seuil de décrochage de la discipline (P.stab, 05c-bodies.js) ou aide de stabilité du joueur (car.esp, la plus serrée des deux) :
      rien sur la terre battue ; en survirage, au-delà de b0 degrés de dérive, le plafond de rotation descend de 1,1 × l'adhérence vers cl × l'adhérence (atteint à b1).
      Avant, tout surplus de braquage devenait glisse : 19° de dérive au plein braquage pour un Grand Prix, quand l'IA ne passe jamais 1,5° */
@@ -375,13 +375,13 @@ function stepCar(car, h) {
   if (!car.hold) {
     const wet = Weather.wet > 0 ? wetAt(car) : 0;          // des pneus pluie s'épargnent en roulant dans l'humide, à côté de la trajectoire sèche
     const C = COMP[car.comp | 0] || COMP[1], load = Math.min(Math.abs(car.aLat) / 24, 1.4);
-    let wm = C.wear * Phys.wearK * (S ? (1 + 0.06 * S.camber * KS) * (1 - 0.05 * S.press * KS) * (1 + 0.02 * S.stiff * KS) : 1);
+    let wm = C.wear * Phys.wearK * (S ? (1 + 0.06 * S.camber * F.camber * KS) * (1 - 0.05 * S.press * F.press * KS) * (1 + 0.02 * S.stiff * F.stiff * KS) : 1);
     if (car.comp === 3) wm *= 1 + 1.2 * clamp((0.36 - wet) / 0.12, 0, 1);                                                       // pneus pluie sur le sec : ils fondent
     car.tire = Math.min(1, car.tire + CFG.tire.rate * RaceK.wear * (car.P.wear || 1) * Cond.wear * wm * (CFG.tire.base + Math.pow(load, 1.5) + 0.3 * brk) * h);
     if (Phys.temp) {                                                                                           // température : les virages et les freinages chauffent, l'air refroidit (plus quand c'est mouillé)
       /* audit 8 (lot B) : moins de chaleur (avant 6 : 106 à 115 °C en Grand Prix comme en stock-car, loin au-dessus des tendres) ; une glissade
          chauffe ; la gomme a sa chaleur (hk) et sa masse thermique (tm) */
-      const heat = C.hk * (TIRE_HEAT * Math.pow(load, 1.5) + 2.1 * brk + 7 * sl) * (S ? 1 + 0.04 * S.press * KS + 0.02 * S.camber * KS : 1), cool = (car.tt - Weather.tTrack) * 0.045 * (0.4 + 0.6 * Math.min(sp / 70, 1)) * (1 + 1.4 * wet);
+      const heat = C.hk * (TIRE_HEAT * Math.pow(load, 1.5) + 2.1 * brk + 7 * sl) * (S ? 1 + 0.04 * S.press * F.press * KS + 0.02 * S.camber * F.camber * KS : 1), cool = (car.tt - Weather.tTrack) * 0.045 * (0.4 + 0.6 * Math.min(sp / 70, 1)) * (1 + 1.4 * wet);
       car.tt = clamp(car.tt + (heat - cool) / (C.tm || 1) * h, 0, 160);
     }
   }
