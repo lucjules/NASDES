@@ -1511,6 +1511,8 @@ const Game = {
       { const me = $('mech'); let t = '', cls = ''; if (p.flat) { t = T('CREVAISON'); cls = 'bad'; } else if (p.heat > 108) { t = T('MOTEUR {n} °C', { n: Math.round(p.heat) }); cls = p.heat > 122 ? 'bad' : 'warn'; } else if (p.pit && p.pit.wing) t = ''; else if (p.lost & 2) t = T(partLost(p, 1)); else if (p.lost & 4) t = T(partLost(p, 2));
         if (me._t !== t) { me._t = t; me.textContent = t; me.className = cls; me.style.display = t ? 'block' : 'none'; } }
       { if (p.rank !== this._rkC) { this._rkC = p.rank; this._rkT = this.time; } if (this._rkS == null || this.time - this._rkT >= 0.6 || R.state !== 'green' || p.finished) this._rkS = p.rank; }          // audit 6 : la place affichée attend 0,6 s de stabilité (avant : elle clignotait dans les pelotons)
+      { const e = p.ers != null ? p.ers : p.energy, eb = $('erBar'); if (eb.hidden !== (e == null)) eb.hidden = e == null;
+        if (e != null) { const w = Math.round(e) + '%', ef = $('erFill'), c = e < 12 ? 'low' : p.attackT > 0 || (p.ers != null && p.ersMode === 2) ? 'use' : p.ers != null && p.ersMode === 0 ? 'rec' : ''; if (ef._w !== w) { ef._w = w; ef.style.width = w; } if (ef.className !== c) ef.className = c; } }          // batterie : bleu, orange quand on la dépense à fond, vert quand on recharge
       set('posN', 'P' + this._rkS); set('posT', '/' + N);
       set('lapNo', this.qm && this.qm.id === 'elim' ? T('EN PISTE : {n}', { n: this.elimLive().length }) : T('TOUR {a}/{b}', { a: Math.min(p.lapNo, R.laps), b: R.laps }));
       set('lapCur', p.lapIdx >= 0 ? fmtTime(this.time - p.lapStart) : '0:00.0');   // le chrono part à la ligne

@@ -114,11 +114,12 @@ TOUCH_W.push({ id: 'tBar', name: 'Pause, caméra, plein écran' });
   const fe = $('feHud'), dh = $('driftHud'), atk = fe && fe.querySelector('button'), pz = $('pedalRow');          // ATTAQUE : au-dessus de la pédale GAZ (place libre, sous le pouce droit)
   const sideSync = () => {
     const touch = document.body.classList.contains('touch');
-    for (const el of [fe, dh]) { if (!el) continue; if (touch && el.parentNode !== side) side.appendChild(el); else if (!touch && el.parentNode === side) document.body.appendChild(el); }
+    for (const el of [fe, dh]) if (el && el.parentNode !== side) side.appendChild(el);          // batterie et points de drift : toujours avec les instruments
+    Lay.dock(G);
     if (atk && pz) {
       if (touch && atk.parentNode !== pz) { atk.classList.add('pedal'); atk.id = 'btnAtk'; pz.appendChild(atk); }
       else if (!touch && atk.parentNode === pz) { atk.classList.remove('pedal'); fe.appendChild(atk); }
-      if (atk.parentNode === pz) atk.hidden = !!fe.hidden;
+      if (atk.parentNode === pz) atk.hidden = !!fe.hidden || fe.classList.contains('hyb');          // le mode attaque n'existe qu'en Formule électrique (avant : un bouton sans effet en Grand Prix)
     }
   };
 

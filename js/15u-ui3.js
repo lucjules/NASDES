@@ -42,7 +42,7 @@ const HUD_W = [
 ];
 const TOUCH_W = [{ id: 'steerZone', name: 'Direction' }, { id: 'btnPit', name: 'Stands', box: 1 }, { id: 'gearBtns', name: 'Rapports + / −', box: 1 }, { id: 'btnBrake', name: 'Frein', box: 1 }, { id: 'btnGas', name: 'Gaz', box: 1 }];
 const HUD_PRESETS = [          // refonte R1 : chaque préréglage règle aussi la tour de classement (tower : 0 complète, 1 compacte ; twGap : 0 écart au leader, 1 intervalle)
-  { id: 'std', name: 'Classique', hide: [], opt: { map: 1, delta: 1, tyres: 0, relative: 1, tower: 0, twGap: 0, chrono: 1 }, pos: {} },
+  { id: 'std', name: 'Classique', hide: [], opt: { map: 1, delta: 1, tyres: 0, relative: 1, tower: 0, twGap: 0, chrono: 0 }, pos: {} },
   { id: 'ess', name: 'Essentiel', hide: ['wx', 'cast'], opt: { map: 1, delta: 1, tyres: 0, relative: 0, tower: 1, twGap: 0, chrono: 0 }, pos: {} },
   { id: 'min', name: 'Minimal', hide: ['tower', 'wx', 'cast'], opt: { map: 0, delta: 0, tyres: 0, relative: 1, tower: 1, twGap: 0, chrono: 0 }, pos: {} },
   { id: 'tv', name: 'Télé', hide: [], opt: { map: 1, delta: 1, tyres: 0, relative: 0, tower: 0, twGap: 1, chrono: 1 }, pos: { tower: [0.008, 0.02], spdBox: [0.5, 0.985], radio: [0.5, 0.02], cast: [0.5, 0.11] } },
@@ -77,6 +77,17 @@ const Lay = (() => {
     hudFree = document.createElement('div'); hudFree.id = 'hudFree'; $('hud').appendChild(hudFree);
     touchFree = document.createElement('div'); touchFree.id = 'touchFree'; $('touch').appendChild(touchFree);
     for (const w of HUD_W.concat(TOUCH_W)) { const el = $(w.id); if (el && w.box && !home.has(el)) home.set(el, { parent: el.parentNode, kids: Array.from(el.parentNode.children) }); }          // place d'origine dans sa colonne
+  }
+  /* sur ordinateur, les instruments vont en bas à droite et la carte en bas à gauche (façon retransmission) ; au doigt, ces coins sont ceux des pouces :
+     ils restent dans les colonnes du haut. La place d'origine suit, pour que l'éditeur de disposition remette l'élément au bon endroit */
+  function dock(G) {
+    const touch = document.body.classList.contains('touch'), key = touch ? 1 : 2; if (dock.key === key) return; ensureDom(); dock.key = key;
+    for (const [id, col, coin] of [['spdBox', 'left', 'hudBR'], ['minimap', 'right', 'hudBL']]) {
+      const el = $(id), h = home.get(el), P = $(touch ? col : coin); if (!el || !h) continue;
+      if (!h.col) h.col = h.kids; h.parent = P; h.kids = touch ? h.col : [el];
+      if (!el.classList.contains('lfree')) { let ref = null; if (touch) for (let j = h.col.indexOf(el) + 1; j < h.col.length; j++) if (h.col[j].parentNode === P) { ref = h.col[j]; break; } P.insertBefore(el, ref); }
+    }
+    MiniMap.init(); Classement.refit(); if (G.root && G.root.meta) apply(G);
   }
   function free(el, w, dst) { if (w.box && el.parentNode !== dst) dst.appendChild(el); el.classList.add('lfree'); if (w.box) el.style.position = 'absolute'; }
   function unfree(el, w) {
@@ -202,7 +213,7 @@ const Lay = (() => {
   document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true);
   window.addEventListener('keydown', (e) => { if (edit && (e.code === 'Escape' || e.code === 'Enter')) { e.preventDefault(); e.stopPropagation(); close(); } }, true);
   window.addEventListener('resize', () => { if (Game.root) apply(Game); });
-  return { apply, open, close, preset, data, anyFree, get editing() { return edit ? edit.mode : null; }, select(id) { sel = id; render(); }, act };
+  return { apply, dock, open, close, preset, data, anyFree, get editing() { return edit ? edit.mode : null; }, select(id) { sel = id; render(); }, act };
 })();
 
 /* ---------- télémétrie : trace par tranche de distance (≈ 8 m), pour chaque voiture ; tours complets du joueur gardés ---------- */
