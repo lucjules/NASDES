@@ -116,15 +116,15 @@ Object.assign(Game, {
       const b = $('gUp').querySelector('.buy[data-cat="' + k + '"]'); if (!b) continue; const card = b.closest('.card'), l = pr.up[k], B = BRANCHES[k];
       if (br[k]) { const t = card.querySelector('.ct b'); if (t) t.insertAdjacentHTML('beforeend', ' <span class="brn">· ' + T(B[br[k] - 1].name) + '</span>'); card.insertAdjacentHTML('beforeend', '<div class="cd brx" data-brx="' + k + '" role="button">' + T('Changer de voie (retour au niveau 2)') + '</div>'); }
       else if (l === 2) {
-        const price = this.upPrice(k, l), can = pr.money >= price;
-        b.outerHTML = B.map((o, i) => '<div class="buy br' + (can ? '' : ' no') + '" data-cat="' + k + '" data-br="' + (i + 1) + '" role="button"><b>' + T(o.name) + '</b> · ' + fmtMoney(price) + '<small>' + T(o.hint) + '</small></div>').join('');
+        const tag = this.upTag(k, l), can = tag.can;
+        b.outerHTML = B.map((o, i) => '<div class="buy br' + (can ? '' : ' no') + '" data-cat="' + k + '" data-br="' + (i + 1) + '" role="button"><b>' + T(o.name) + '</b> · ' + tag.txt + '<small>' + T(o.hint) + '</small></div>').join('');
       }
     }
   };
   const buy = G.buy;
   G.buy = function (cat, brn) {
     const pr = this.profile, br = pr.br || (pr.br = { engine: 0, tires: 0, body: 0, crew: 0 });
-    if (pr.up[cat] === 2 && !br[cat]) { if (!brn) return false; const ok = buy.call(this, cat); if (ok) { br[cat] = +brn; this.applyUpgrades(this.player); this.persist(); this.renderGarage(); } return ok; }
+    if (pr.up[cat] === 2 && !br[cat]) { if (!brn) return false; br[cat] = +brn; const ok = buy.call(this, cat); if (!ok) br[cat] = 0; else { br[cat] = +brn; this.applyUpgrades(this.player); this.persist(); this.renderGarage(); } return ok; }
     return buy.call(this, cat);
   };
   G.resetBranch = function (cat) { const pr = this.profile; if (!pr.br || !pr.br[cat]) return; pr.br[cat] = 0; pr.up[cat] = Math.min(pr.up[cat], 2); this.applyUpgrades(this.player); this.persist(); this.renderGarage(); };

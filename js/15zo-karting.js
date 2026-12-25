@@ -12,7 +12,11 @@
 /* ---------- branchements : silhouette, numéros ---------- */
 {
   const bb = buildBody;
-  buildBody = function (kind, bodyHex, accentHex, lv) { return kind === 'kart' ? Kart.build(bodyHex, accentHex, lv) : bb.apply(this, arguments); };
+  buildBody = function (kind, bodyHex, accentHex, lv) {
+    if (kind !== 'kart') return bb.apply(this, arguments);
+    const prev = CUR_LV; CUR_LV = lv && lv.cust ? Object.assign({ _body: bodyHex, _acc: accentHex }, lv) : null;          // la livrée du joueur : casque, combinaison, gants (comme 15q-custom.js)
+    try { return Kart.build(bodyHex, accentHex, lv); } finally { CUR_LV = prev; }
+  };
 }
 
 /* ---------- conduite du kart ----------

@@ -30,7 +30,7 @@ const CAR_MODELS = [
   { id: 'muscle', klass: 2, name: 'Puissante', price: 9000, need: { k: 'wins', n: 3, text: 'Gagner 3 courses' } }
 ];
 const CARMODEL = Object.fromEntries(CAR_MODELS.map((m) => [m.id, m]));
-const ecoOf = (c) => (c && CAT[c.cat] ? CAT[c.cat].eco : 1);
+const ecoOf = (c) => Argent.eco(c);          // échelle de l'argent : catégorie, pilote sous contrat ou patron (13n-argent.js)
 const catDisc = (c) => DISC[(CAT[c && c.cat] || CAT.stock).disc] || DISC.stock;
 
 /* nom de l'épreuve selon la catégorie : une même piste reçoit un Grand Prix, un E-Prix, les 6 Heures ou un 250. Avant, le nom était le même pour
@@ -191,7 +191,5 @@ Object.assign(I18N.en, {
   'Pluie annoncée': 'Rain forecast', 'L\'averse est presque sûre : garde de la marge et surveille le ciel.': 'A shower is almost certain: keep some margin and watch the sky.',
   'Canicule': 'Heatwave', 'Piste brûlante : les pneus s\'usent plus vite, évite de glisser.': 'Scorching track: tyres wear faster, avoid sliding.',
   'Départ à l\'aube': 'Dawn start', 'Air frais et piste froide : les premiers tours demandent de la douceur.': 'Cool air and a cold track: the first laps need a gentle touch.',
-  'GESTION': 'MANAGEMENT', 'L\'écurie s\'en occupe': 'The team handles it', 'Je décide de tout': 'I decide everything',
-  'Ton écurie choisit les études, les pièces, la préparation physique et le sponsor si tu n\'en as pas signé. Ton argent reste à toi : les améliorations ci-dessous sont ton choix.': 'Your team picks the projects, the parts, the fitness training and the sponsor if you have not signed one. Your money stays yours: the upgrades below are your choice.',
-  'Tu lances toi-même les études et les pièces, et tu choisis ton sponsor.': 'You start projects and parts yourself, and you pick your sponsor.'
+  'GESTION': 'MANAGEMENT', 'L\'écurie s\'en occupe': 'The team handles it', 'Je décide de tout': 'I decide everything'
 });
