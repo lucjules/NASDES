@@ -40,7 +40,7 @@ const CareerLife = (() => {
     c.side = { s: c.season, r: c.round, id: SIDE_POOL[Math.floor(rng() * SIDE_POOL.length)], track: (D.base || D.tracks)[Math.floor(rng() * (D.base || D.tracks).length)], done: false, medal: 0 };
     return c.side;
   }
-  const sidePrize = (c, medal) => Math.round([0, 700, 1400, 2400][medal] * ecoOf(c) * (CFG.career.divs[c.div] || CFG.career.divs[0]).pay * 2 / 50) * 50;
+  const sidePrize = (c, medal) => Argent.round([0, 700, 1400, 2400][medal] * ecoOf(c) * (CFG.career.divs[c.div] || CFG.career.divs[0]).pay * 2);
   /* offres d'écuries d'autres catégories : après une bonne saison (podium du championnat ou montée) */
   function crossOffers(c, rank, promoted) {
     c.xoffers = [];
@@ -48,8 +48,8 @@ const CareerLife = (() => {
     const rng = mulberry32((c.seed + c.season * 4243) | 0), tier = (CAT_LV[c.cat] || 1) + (c.div >= 2 ? 1 : 0), pool = CATEGORIES.filter((k) => k.id !== c.cat && !k.fun && k.disc && DISC[k.disc] && (CAT_LV[k.id] || 1) <= tier);      // les catégories reines se méritent en Élite
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
     for (const k of pool.slice(0, rng() < 0.5 ? 1 : 2)) {
-      const team = 1 + Math.floor(rng() * (TEAMS.length - 1)), div = k.eco < ecoOf(c) ? Math.min(2, c.div + 1) : Math.max(0, c.div - 1);
-      c.xoffers.push({ cat: k.id, team, div, salary: Math.round((350 + 2000 * (c.tr[team] || 0.5)) * CFG.career.divs[div].pay * k.eco / 10) * 10, years: 2 });
+      const team = 1 + Math.floor(rng() * (TEAMS.length - 1)), div = k.eco < CAT[c.cat].eco ? Math.min(2, c.div + 1) : Math.max(0, c.div - 1);
+      c.xoffers.push({ cat: k.id, team, div, salary: Argent.salary(c, team, 2, k.id, div), years: 2 });
     }
   }
   /* signer dans une autre catégorie : nouvelle voiture, nouveau championnat, la catégorie s'ouvre pour toutes les carrières */
@@ -142,7 +142,7 @@ Object.assign(Game, {
     const cs = this.careerSide, cr = this.root.career; if (!cs || !cr || !cr.started) return;
     const r = this.report && this.report.special, medal = r ? r.medal || 0 : 0;
     if (cs.kind === 'event' && cr.side) { cr.side.done = true; cr.side.medal = medal; const m = CareerLife.sidePrize(cr, medal); cr.money += m; Career2.addFans(cr, { pct: 0.01 * medal, add: 150 * medal }); if (r) r.careerPrize = m; }
-    else if (cs.kind === 'cup' && r && r.cup && r.cup.done) { const m = Math.round([0, 6000, 3500, 2000, 1000][Math.min(4, r.cup.me || 4)] * ecoOf(cr) / 50) * 50; cr.money += m; cr.cupOffer = null; cr.cup = null; Career2.mail(cr, 'Coupe d\'intersaison', 'Fin de la coupe', 'Tu termines {r} de la coupe : prime de {m}.', { r: ord(r.cup.me), m: fmtMoney(m) }); if (r) r.careerPrize = m; }
+    else if (cs.kind === 'cup' && r && r.cup && r.cup.done) { const m = Argent.round([0, 6000, 3500, 2000, 1000][Math.min(4, r.cup.me || 4)] * ecoOf(cr)); cr.money += m; cr.cupOffer = null; cr.cup = null; Career2.mail(cr, 'Coupe d\'intersaison', 'Fin de la coupe', 'Tu termines {r} de la coupe : prime de {m}.', { r: ord(r.cup.me), m: fmtMoney(m) }); if (r) r.careerPrize = m; }
     this.persist();
   };
   G.resSide = function () {          // R9 : appelé par Game.drawResults

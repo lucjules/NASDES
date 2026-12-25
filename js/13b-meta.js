@@ -78,7 +78,7 @@ const Meta = (() => {
     const pot = 0.45 + 0.5 * rng() * rng() + 0.1 * rng();
     return { name: keepName || gen(rng), age: 18 + Math.floor(rng() * 4), skill: 0.15 + 0.3 * rng(), pot: clamp(pot, 0.4, 1), trait: TRAIT_IDS[Math.floor(rng() * TRAIT_IDS.length)], aggr: 0.2 + 0.75 * rng(), wins: 0, titles: 0, starts: 0, grudge: 0, rookie: true };
   }
-  const salaryFor = (c, t) => Math.round((350 + 2000 * c.tr[t]) * C.divs[c.div].pay * ecoOf(c) / 10) * 10;
+  const salaryFor = (c, t) => (c.storyKey || c.owner ? Math.round((350 + 2000 * c.tr[t]) * C.divs[c.div].pay * ecoOf(c) / 10) * 10 : Argent.salary(c, t, 2));
 
   /* nouvelle carrière : pilotes (âge, niveau, trait), écurie de départ, développement, histoire */
   function init(c) {
@@ -172,7 +172,7 @@ const Meta = (() => {
   }
 
   /* après chaque manche : stats, records, grudge, R&D, salaire. order = voitures classées ; me = voiture du joueur ; venue = circuit ; renvoie un résumé pour l'écran de résultats */
-  function recordRace(c, order, venue, rank, out, beatRival) {
+  function recordRace(c, order, venue, rank, out, beatRival, sprint) {
     const R = { salary: 0, wages: 0, rdCost: 0, rdGain: 0, levelUps: [], record: false, fast: null };
     const tot = c.totals; tot.races++; tot.laps += Game.race.laps; if (out) tot.dnf++; else { if (rank === 1) tot.wins++; if (rank <= 3) tot.podiums++; }
     for (const id in c.drivers) c.drivers[id].grudge *= 0.85;
@@ -181,10 +181,11 @@ const Meta = (() => {
     if (best) { const rec = c.records[Track.id]; R.fast = { t: best.bestLap, who: best.id === 0 ? 0 : best.id }; if (!rec || best.bestLap < rec.t) { c.records[Track.id] = { t: Math.round(best.bestLap * 100) / 100, who: best.id === 0 ? '' : c.drivers[best.id].name, you: best.id === 0, season: c.season }; R.record = best.id === 0; } }
     // salaire de l'écurie, personnel, R&D
     const boss = Patron.on(c), bu = boss ? Patron.share(Game) : 1;          // audit 8 (lot G) : le pilote-patron paie son personnel et sa R&D
-    R.salary = c.salary; R.wages = boss ? Math.round(Patron.staffCost(c) * bu) : Pilote.on(c) ? 0 : (c.staff.eng + c.staff.tech) * 180;          /* R5 : l'écurie paie son personnel */
+    R.salary = sprint && Argent.pilot(c) ? 0 : c.salary /* un salaire par manche, pas un de plus pour le sprint */; R.wages = boss ? Math.round(Patron.staffCost(c) * bu) : Pilote.on(c) ? 0 : (c.staff.eng + c.staff.tech) * 180;          /* R5 : l'écurie paie son personnel */
     if (boss) { R.wages = Math.min(R.wages, Math.max(0, c.money)); Inter.book(c, 'staff', R.wages); } else if (typeof Inter !== 'undefined') Inter.book(c, 'sal', R.salary - R.wages);          // audit 8 (lot J) : comptes de la saison
     c.money += R.salary - R.wages;
     const cost = boss ? Math.round(Patron.rdCost(c) * bu) : Pilote.on(c) ? 0 : RD_BUDGET[c.rd.budget] * C.divs[c.div].pay * ecoOf(c); let bud = c.rd.budget;          // R5 : la R&D est payée par l'écurie
+    if (Argent.pilot(c)) { const d = Pilote.dcOf(c).dev, n = Argent.STUDY[bud | 0]; if (d.pts < n) bud = 0; else { d.pts -= n; d.spent += n; } }          // finitions, lot 4 : les études prennent des points à l'écurie, à chaque course
     if (cost > c.money) { bud = 0; if (!boss) c.rd.budget = 0; else R.rdStop = true; /* pas assez d'argent : rien cette fois, le réglage du patron reste */ } else c.money -= cost;
     if (boss && bud) Inter.book(c, 'rd', cost);
     R.rdCost = bud ? Math.round(cost) : 0; R.rdGain = Math.round(10 * (1 + 0.25 * c.staff.tech) * [0, 1, 2, 3.5][bud]);

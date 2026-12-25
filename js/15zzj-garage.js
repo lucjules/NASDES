@@ -12,7 +12,7 @@
    ===================================================================== */
 const Garage = (() => {
   const FIELD = { c: 'Peinture', a: 'Accent', pat: 'Motif', bc: 'Couleurs libres', ac: 'Couleurs libres', font: 'Police', wing: 'Aileron', hpat: 'Décor du casque', rimSt: 'Modèle de jantes', gst: 'Gants' };
-  const achName = (id) => { const a = typeof ACH !== 'undefined' ? ACH.find((q) => q.id === id) : null; return a ? a.name : id; };
+  const achName = (id) => { if (id.startsWith('kit_')) return 'à acheter en carrière (Mon argent)'; const a = typeof ACH !== 'undefined' ? ACH.find((q) => q.id === id) : null; return a ? a.name : id; };
   const fieldName = (k) => FIELD[k] || k;
   /* ---------- collection ---------- */
   function collection(meta) {
@@ -34,7 +34,7 @@ const Garage = (() => {
       const n = g.items.filter((x) => x.ok).length, lock = g.items.filter((x) => !x.ok);
       h += '<div class="collrow"><b>' + T(g.name) + '</b><em>' + n + '/' + g.items.length + '</em>' + (lock.length ? '<span>' + lock.map((x) => '🔒 ' + escH(T(x.name)) + ' <small>' + escH(T(achName(x.need))) + '</small>').join(' · ') + '</span>' : '<span class="all">' + T('tout gagné') + '</span>') + '</div>';
     }
-    h += '<div class="note">' + T('Tout se gagne en course : victoires, titres, défis et licences. Rien ne s\'achète, et aucune livrée ne change les performances.') + '</div></div>';
+    h += '<div class="note">' + T('Presque tout se gagne en course : victoires, titres, défis et licences. Seuls quatre casques s\'achètent, avec l\'argent d\'une carrière. Aucune livrée ne change les performances.') + '</div></div>';
     const R = rules(G, null, null, null, true);
     if (R.notes.length) h += '<div class="pcard rules" data-gs="color num coll"><h3>' + T('RÈGLEMENT EN COURSE') + '</h3>' + R.notes.map((x) => '<div class="note">' + x + '</div>').join('') + '</div>';
     return h;

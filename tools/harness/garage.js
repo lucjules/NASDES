@@ -132,7 +132,7 @@ async function partC(br) {
     const toasts = []; const t0 = G.toast; G.toast = function (s) { toasts.push(String(s)); return t0.apply(this, arguments); };
     const before = m.paint.hpat; G.panelAct('cu.set:hpat=4'); const refused = m.paint.hpat === before;
     const lock = document.querySelectorAll('#pnR .chip.lock').length;
-    for (const x of ACH) m.ach[x.id] = 1; G.renderPanel(); const b = count();
+    for (const x of ACH) m.ach[x.id] = 1; m.kit = Object.fromEntries(Argent.KIT.map((q) => [q.id, 1])) /* casques achetés en carrière */; G.renderPanel(); const b = count();
     G.panelAct('cu.set:hpat=4'); const taken = m.paint.hpat === 4; const lock2 = document.querySelectorAll('#pnR .chip.lock').length;
     G.closePanel();
     return { a, b, refused, taken, lock, lock2, toast: toasts[0] || '' };

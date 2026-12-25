@@ -35,7 +35,7 @@ carrière, dans le calendrier et dans la page Week-end, avec ce qui change au vo
 
 - Page Voiture, carte **Gestion** : « L'écurie s'en occupe » (au départ) ou « Je décide de tout ». L'écurie lance les études, choisit les
   pièces, la préparation physique, et le sponsor si tu n'en as pas signé avant la première course (`Career4.manage`).
-- Elle ne touche jamais à ton argent : les améliorations restent ton choix.
+- Elle ne touche jamais à ton argent. Elle améliore la voiture avec ses propres points, selon la priorité que tu donnes (page Voiture) : voir `docs/ARGENT.md`.
 - Un pilote-patron gère toujours lui-même son écurie.
 - La page Week-end ne garde que la course. Le réseau social et les rumeurs restent dans leurs pages.
 - Les messages qui répétaient l'écran d'arrivée sont retirés. Une simple nouvelle ne compte plus comme « non lue ».
