@@ -41,6 +41,8 @@ const Arbitre = (() => {
     LON: 1.3, LON2: 1.38, LONN: 3, LONW: 120,          // accélération sur 1,5 s > 1,3 × la meilleure possible à cette vitesse, 3 fois en 2 min (IA : 1,19 au plus, chocs compris) ;
                                      // au-delà de 1,38 × , l'épisode compte double. Audit 8 (lot E) : avant 3 fois en 30 s ; une GT à l'accélération ×2,5
                                      // ne dépasse le seuil qu'une fois par ligne droite (1,43 ×, un tour sur Circuit routier : 45 s) : jamais vue
+    LON1: 1.2, LON1N: 4,             // accélération trop forte mais répétée : > 1,2 × 4 fois dans les mêmes 2 min. Un Grand Prix ou une Formule régionale à ×2,5 plafonne à 1,30-1,37 ×
+                                     // (sous LON2) mais y revient à chaque relance (5 à 8 fois) ; un pilote honnête, appareil lent compris : jamais au-dessus de 1,2
     LAT: 1.6, LATF: 0.3, LATN: 40,   // virages : > 1,6 × l'adhérence la plus favorable pendant 30 % des virages sur 20 s (au moins 2 s de virage)
     CR: 1.25, CRN: 3, CRW: 8,        // virages serrés : vitesse au plus lent du virage > 1,25 × celle permise par l'adhérence la plus favorable sur la ligne idéale, 3 virages sur 8 (IA : 1,07 au plus)
                                      // audit 8 (lot A) : avant 1,08 (IA 0,92) ; la courbure de la ligne est maintenant exacte (elle était sous-estimée jusqu'à 27 % à
@@ -204,8 +206,9 @@ const Arbitre = (() => {
             const r = Math.min(S.vp - B[j].vp, S.v - B[j].v) / dT / cap;
             if (r > M.lon) M.lon = r;
             if (r > K.LON) { if (!w.lonOn) { w.lonOn = true; w.lonEv.push(t); } if (r > K.LON2 && !w.lonDbl) { w.lonDbl = true; w.lonEv.push(t); } } else if (r < K.LON * 0.8) { w.lonOn = false; w.lonDbl = false; }
-            while (w.lonEv.length && t - w.lonEv[0] > K.LONW) w.lonEv.shift();
-            if (w.lonEv.length >= K.LONN) { w.lonEv.length = 0; strike(w, 'lon', 3, 0, rt); }
+            if (r > K.LON1) { if (!w.lon1) { w.lon1 = true; w.lonLo.push(t); } } else if (r < K.LON1 * 0.8) w.lon1 = false;
+            for (const E of [w.lonEv, w.lonLo]) while (E.length && t - E[0] > K.LONW) E.shift();
+            if (w.lonEv.length >= K.LONN || w.lonLo.length >= K.LON1N) { w.lonEv.length = w.lonLo.length = 0; strike(w, 'lon', 3, 0, rt); }
           }
           /* virages : changement de cap de la trajectoire sur 0,5 s × vitesse, contre l'adhérence la plus favorable */
           j = back(B, t, 0.5);
@@ -360,7 +363,7 @@ const Arbitre = (() => {
   }
   const CW = 25;          // demi-largeur de la fenêtre autour du sommet (m)
   const opt = (P) => { try { return Line.ready ? Line.lapTime(P, 'line', 1) : 0; } catch (e) { return 0; } };
-  const mk = (c, g, P) => ({ g, mx: { v: 0, p1: 0, p5: 0, lon: 0, lat: 0, clk: 0, cor: 0, cor3: 0 }, t0: Game.time, lineU: NaN, lapU: NaN, P0: copy(P), buf: [], pj: { s: c.pj.s, lat: 0, th: 0, lx: 0, lz: -1, bank: 0 }, sc: [], cd: {}, vT: 0, vx2: false, lonOn: false, lonEv: [], lat: [], ck: [], clkW: 0, dr: 0, pu: 0, ta: 0, pit: false, idle: false, hbT: t0, lapIdx: c.lapIdx, opt: opt(P), dsq: '', pr: null, cw: null, cr: [] });
+  const mk = (c, g, P) => ({ g, mx: { v: 0, p1: 0, p5: 0, lon: 0, lat: 0, clk: 0, cor: 0, cor3: 0 }, t0: Game.time, lineU: NaN, lapU: NaN, P0: copy(P), buf: [], pj: { s: c.pj.s, lat: 0, th: 0, lx: 0, lz: -1, bank: 0 }, sc: [], cd: {}, vT: 0, vx2: false, lonOn: false, lonEv: [], lon1: false, lonLo: [], lat: [], ck: [], clkW: 0, dr: 0, pu: 0, ta: 0, pit: false, idle: false, hbT: t0, lapIdx: c.lapIdx, opt: opt(P), dsq: '', pr: null, cw: null, cr: [] });
   function begin() { on = false; bench = false; W.clear(); hostBad = ''; log = []; V.hits = 0; V.what = ''; }
   function arm(G) {
     G0 = G; refP = copy(G.player.P); derby = !!(G.derby || (G.curDisc && G.curDisc.id === 'derby'));

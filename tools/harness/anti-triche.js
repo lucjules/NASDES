@@ -18,7 +18,7 @@
       physique (annulées, session marquée : ni record, ni salon, ni sauvegarde en ligne) ; contre-la-montre avec une voiture
       modifiée (remise d'origine, tentative pas comptée) ; défi de la semaine idem (pas de médaille) ; contre-la-montre sur une
       machine lente (processeur ×4) et ralenti « fait main » : le temps de jeu suit le temps réel.
-   Usage : node tools/harness/anti-triche.js [--skip=A,B,C,D] [--sec=90] [--cats=gp:mont,...] [--bcats=gt:road,...] [--lent=gt:road,... (appareils lents)] [--ch=vmax,grip,...] [--v=1]
+   Usage : node tools/harness/anti-triche.js [--skip=A,B,C,D] [--sec=90] [--cats=gp:mont,...] [--bcats=gt:road,gp:road:accel,... (3e mot : cette triche seulement)] [--lent=gt:road,... (appareils lents)] [--ch=vmax,grip,...] [--v=1]
    (--v : ratios relevés pour chaque triche). Code de sortie 1 au premier échec. */
 const L = require('./lib.js');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
@@ -127,9 +127,9 @@ async function bancs(br) {
   if (!skip.includes('B')) {
     console.log('— B. tricheries : la voiture qui triche (celle en tête au moment de tricher) est disqualifiée, et elle seule');
     const CH = [['vmax', 'pointe +30 %'], ['accel', 'accélération ×2,5'], ['grip', 'adhérence ×2'], ['tp', 'téléportation de 150 m'], ['tpl', 'téléportation cachée dans le rattrapage d\'un appareil figé'], ['clock', 'jeu accéléré ×1,3'], ['double', 'simulation doublée']];
-    for (const ct of arg('bcats', 'gp:mont,stock:inter,kart:kart5,fun:kart3,gt:road').split(',')) {
+    for (const ct of arg('bcats', 'gp:mont,stock:inter,kart:kart5,fun:kart3,gt:road,gp:road:accel,gp:roads:accel,freg:pont:accel').split(',')) {
       for (const [k, name] of CH.filter((x) => (!arg('ch', '') || arg('ch', '').split(',').includes(x[0])) && !((x[0] === 'grip' || x[0] === 'accel') && /^(stock|kart|fun):/.test(ct)))) {          // ovale à fond, karting toujours près de sa pointe : ces deux-là ne font rien gagner, rien à voir
-        const [cat, track] = ct.split(':');
+        const [cat, track, seul] = ct.split(':'); if (seul && seul !== k) continue;          // gp:road:accel : cette triche seulement
         await X.page.evaluate(setup, [cat, track, 0, 0, 4242]);
         const r = await X.page.evaluate(judge, [k === 'accel' ? 130 : 70, { k, car: -1, at: k === 'tpl' ? 16 : 10 }, 99]), cc = r.car;          // accélération : vue sur les lignes droites seulement (2 min de triche, audit 8 lot E)
         const me = r.dsq.find((x) => x[0] === cc), others = r.dsq.filter((x) => x[0] !== cc), when = r.log.find((x) => x.g === cc && String(x.k).startsWith('dsq'));

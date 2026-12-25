@@ -15,6 +15,8 @@ Mis à jour le 24 décembre 2026.
 | Menu resté ouvert (peinture, réglages) au lancement | la course partait derrière le menu |
 | Joueur revenu au salon pendant une course | il pouvait encore cliquer sur « Je suis prêt » |
 
+Accélération truquée (×2,5) : elle passait en Grand Prix sur trois circuits et en Formule régionale au Pont, juste sous le seuil. L'arbitre compte maintenant aussi les accélérations un peu trop fortes mais répétées (plus de 1,2 fois la meilleure possible, 4 fois en 2 minutes ; `LON1` dans `js/15zzz-arbitre.js`). Aucun joueur honnête mesuré, appareil lent compris, ne dépasse 1,2.
+
 ## Ce que fait le jeu maintenant
 
 - Dès le clic de l'hôte, le bouton « Je suis prêt » se ferme chez tous et affiche « La course est lancée ».
