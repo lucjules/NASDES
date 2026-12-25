@@ -74,3 +74,13 @@ Stock-cars et camions sont dessinés un peu plus longs, puis raccourcis à leur 
 - Triangles par voiture : 1 440 (Bas), 2 400 (Moyen), 6 800 (Haut), 14 400 (Très haut), 21 000 (Hyper Max).
 - `CarLOD.park`, le temps d'une construction : voiture au garage, sans pilote (toutes les catégories) ; `off` : numéro de la roue démontée (stock-car).
 - Pour voir une voiture de près sans lancer de course : l'accueil et la page « Course » de la carrière la montrent toujours au moins au détail 3.
+
+## Le kart (finitions, lot 5)
+
+`js/05t-kart.js` dessine le kart et son pilote, pièce par pièce. Les roues et la taille n'ont pas changé.
+
+- Carénages en coque : nez et prises d'air, plaque frontale galbée, pontons, pare-chocs arrière. Numéros sur les côtés, la plaque et l'arrière (`DECAL_AT.kart`, `js/05c-bodies.js`).
+- Mécanique : tubes du châssis, direction, freins, essieu, chaîne, moteur, boîte à air, pot, radiateur, réservoir, pédales.
+- Pilote aux bonnes proportions, mains sur le volant, casque à visière. Au garage (`CarLOD.park`), le casque est posé dans le baquet.
+- Caméra de course plus proche et plus basse (`js/09-camera.js`). En vue cockpit, le plan proche est à 0,6 m pour cacher le volant de la carrosserie : celui de l'habitacle est dessiné à part.
+- Triangles par kart : 1 420 (Bas), 3 900 (Moyen), 8 600 (Haut), 13 800 (Très haut), 21 100 (Hyper Max).

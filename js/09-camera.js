@@ -33,11 +33,12 @@ const ChaseCam = {
     } else if (this.mode < 2) {
       /* distance et hauteur à la taille de la voiture (repris du lot 13) : kart 6,5 m derrière et 2,4 m de haut, monster truck 5,2 m de haut ;
          stock-car et GT presque inchangés. Avant : les mêmes pour un kart de 1,9 m et un camion monstre de 3,2 m de haut */
-      const L = 2 * (car.hl || 2.4), H = car.head ? car.head[1] : 1.1, ks = clamp(0.45 + 0.55 * L / 4.8, 0.62, 1.3), kh = Math.max(0, H - 1.1) * 0.9;
+      const L = 2 * (car.hl || 2.4), H = car.head ? car.head[1] : 1.1, ks = clamp(0.45 + 0.55 * L / 4.8, 0.62, 1.3) * (car.kind === 'kart' ? 0.76 : 1),          // kart : plus près encore, on voit le pilote travailler
+        kh = Math.max(0, H - 1.1) * 0.9;
       const dist = M.dist * ks + spd * 0.025 + S.nod * 0.7 * ks, hgt = M.h * ks + kh + spd * 0.012, ahead = M.ahead * ks;
       this.pos.x = car.x - hx * dist; this.pos.z = car.z - hz * dist;
       this.pos.y += (car.y + hgt - this.pos.y) * (1 - Math.exp(-dt * 6));
-      this.look.set(car.x + hx * ahead, car.y + 1.1, car.z + hz * ahead);
+      this.look.set(car.x + hx * ahead, car.y + (car.kind === 'kart' ? 0.75 : 1.1), car.z + hz * ahead);
     } else {
       const fx = Math.sin(car.th), fz = Math.cos(car.th);
       const at = (Modeles.get(car.kind, car.mdl) || {}).hood, hz2 = at ? at[1] : 0.7;          // poids lourds : devant le pare-brise, pas dans la cabine (05s-modeles.js)

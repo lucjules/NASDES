@@ -325,7 +325,7 @@ const Cockpit = (() => {
     const cam = G.camera;
     if (p) {
       if (car !== p || kind !== p.kind) build(p);
-      if (!on) { on = true; near0 = cam.near; cam.near = 0.2; cam.updateProjectionMatrix(); document.body.classList.add('cockpit'); }
+      if (!on) { on = true; near0 = cam.near; cam.near = p.kind === 'kart' ? 0.6 : 0.2; cam.updateProjectionMatrix(); document.body.classList.add('cockpit'); }          // kart : son propre volant et les bras du pilote, dans la carrosserie, restent derrière le plan proche (sinon deux volants)
       p.group.visible = !p.gone;
       if (p.decals) p.decals.visible = false; if (p.glassMesh) p.glassMesh.visible = false;
       if (root) {
@@ -351,7 +351,9 @@ const Cockpit = (() => {
     car.pivot.updateWorldMatrix(true, false); holder.matrix.copy(car.pivot.matrixWorld); holder.updateMatrixWorld(true);
     if (G.hemi) { hemi.color.copy(G.hemi.color); hemi.groundColor.copy(G.hemi.groundColor); hemi.intensity = G.hemi.intensity; }
     if (G.sun) { sunL.color.copy(G.sun.color); sunL.intensity = G.sun.intensity; sunL.position.copy(G.sun.position).sub(G.sun.target.position); }
+    const nr = cam.near; if (nr > 0.2) { cam.near = 0.2; cam.updateProjectionMatrix(); }          // l'habitacle est tout près : le plan proche du kart (0,6 m) couperait le volant et les mains
     r.autoClear = false; r.clearDepth(); r.render(cs, cam); r.autoClear = ac;
+    if (nr !== cam.near) { cam.near = nr; cam.updateProjectionMatrix(); }
   }
   /* regard vers le bas (degrés) : on voit son volant et l'avant du véhicule */
   const down = (c) => (c.kind === 'kart' ? 12 : CLOSED[c.kind] ? 4 : 7);
