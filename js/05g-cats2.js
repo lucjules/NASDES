@@ -111,22 +111,6 @@ function cats2Body(kind, bodyHex, accentHex, lv) {
     box(0.62, 0.4, 0.06, 0, 0.66, 1.56, chrome, 0, 2);
     for (const sx of [-1, 1]) { wheel(sx * 0.55, 0.93, 0.3, 0.22); wheel(sx * 0.55, -0.93, 0.3, 0.24); box(0.2, 0.2, 0.06, sx * 0.36, 0.85, 1.56, LITE, 0); box(0.12, 0.1, 0.05, sx * 0.4, 0.7, -1.56, TAIL, 0); }
     helmet(B, 0.2, 1.15, -0.35, 0.95, acc);
-  } else if (kind === 'drift') {                                  // drift : coupé de série élargi, grand aileron
-    /* audit 8 (lot F, § 2.15) : un coupé de série à trois volumes (capot, habitacle, malle) : caisse de série de 1,72 m (avant 1,86),
-       lunette arrière plus droite qui s'arrête sur une vraie malle, custodes à la couleur de la caisse ; élargisseurs d'ailes noirs
-       rapportés en arc autour de chaque roue (1,98 m hors tout ; avant, quatre pavés de couleur), bas de caisse, aileron sur mâts
-       posés sur la malle. Avant : la caisse en coin des GT, un peu plus étroite. */
-    let gb = lodBox(1.72, 0.6, 4.4, 'body', 0.12); deform(gb, (p) => { if (p.z > 1.3) { const t = Math.min((p.z - 1.3) / 0.9, 1); p.y -= yDrop(p.y, 0.3, 0.15, 0.03) * t; } if (p.z < -1.25 && p.y > 0) p.y += 0.04 * Math.min((-1.25 - p.z) / 0.5, 1); });
-    const top = (x, z) => 0.45 + topAt(gb, x, z);
-    B.addGeo(gb, M.makeTranslation(0, 0.45, 0), side(0.34, 0.54));          // caisse rabaissée : 15 cm du sol (avant 26)
-    shell(1.36, 0.4, 1.8, 0, 0.95, -0.3, 0.1, (cx, cy, cz, nx, ny) => (ny > 0.6 ? body : ny < -0.5 ? dark : cz < -0.75 && Math.abs(nx) > 0.5 ? body : glass), 'cab', (p) => { const k = (p.y + 0.2) / 0.4; p.x *= 1 - 0.24 * k; if (p.z > 0) p.z -= 0.62 * k * (p.z / 0.9); else p.z += 0.3 * k * (-p.z / 0.9); });          // pavillon bas de coupé (1,15 m), vitres très rentrées
-    /* élargisseurs : un arc autour de chaque roue, de 0,81 à 0,99 m du milieu, de 37 à 47 cm de l'axe de la roue, sur ± 72° */
-    for (const sx of [-1, 1]) for (const sz of [1.35, -1.35]) { const fl = new THREE.BoxGeometry(0.18, 1, 1, 1, 1, CarLOD.lv >= 2 ? 10 : 6); deform(fl, (p) => { const th = p.z * 2.5, r = 0.37 + 0.1 * (p.y + 0.5); p.x = sx * 0.9 + p.x; p.y = 0.33 + r * Math.cos(th); p.z = sz + r * Math.sin(th); }); B.addGeo(fl, M.identity(), () => dark, 1); }
-    for (const sx of [-1, 1]) { box(0.06, 0.1, 1.7, sx * 0.87, 0.18, 0, dark, 0); const yb = top(sx * 0.55, -2.0) - 0.01; box(0.05, 1.22 - yb, 0.12, sx * 0.55, (1.22 + yb) / 2, -2.0, dark, 0, 1); }          // bas de caisse ; mâts posés sur la malle (avant : 5 cm au-dessus)
-    box(1.9, 0.06, 0.4, 0, 1.25, -2.05, acc, 0, 1);
-    box(1.8, 0.06, 0.3, 0, 0.18, 2.2, dark, 0, 2);
-    for (const sx of [-1, 1]) { wheel(sx * 0.8, 1.35, 0.33, 0.36); wheel(sx * 0.78, -1.35, 0.33, 0.4); /* R14 : voies resserrées, roues sous la caisse */ box(0.2, 0.1, 0.1, sx * 0.76, 0.88, 0.4, dark, 0, sx > 0 ? 3 : 4); box(0.42, 0.08, 0.06, sx * 0.55, 0.56, 2.21, LITE, 0); box(0.42, 0.1, 0.06, sx * 0.55, 0.66, -2.21, TAIL, 0); }
-    helmet(B, 0.35, 0.92, -0.32, 0.95, acc);
   } else if (kind === 'derby') {                                  // derby : grosse berline cabossée, vitres retirées, pare-chocs renforcés
     shell(2.0, 0.72, 5.0, 0, 0.62, 0, 0.12, side(0.4, 0.66), 'body', (p) => { const h = hash2(Math.round(p.x * 7 + 50), Math.round(p.z * 5 + p.y * 9 + 50)); if (p.y > 0 || Math.abs(p.x) > 0.9) { p.y -= h * 0.08; p.x *= 1 - h * 0.04; } });
     shell(1.7, 0.6, 2.4, 0, 1.25, -0.3, 0.1, (cx, cy, cz, nx, ny) => (ny > 0.6 ? body : dark), 'cab');

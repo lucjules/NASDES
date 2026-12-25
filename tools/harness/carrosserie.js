@@ -139,7 +139,7 @@ const fs = require('fs'), path = require('path');
     };
   }, [gap, gap2]);
   const rows = [];
-  const kinds = ['stock', 'truck', 'mod', 'vintage', 'hyper', 'late', 'sprint', 'indy', 'gt', 'f1', 'fr', 'proto', 'kart', 'rx', 'fe', 'midget', 'legends', 'smod', 'drift', 'derby', 'mower', 'monster'].filter((k) => !only.length || only.includes(k));
+  const kinds = ['stock', 'truck', 'tour', 'mod', 'vintage', 'hyper', 'late', 'sprint', 'indy', 'gt', 'f1', 'fr', 'proto', 'kart', 'rx', 'fe', 'midget', 'legends', 'smod', 'drift', 'derby', 'mower', 'monster'].filter((k) => !only.length || only.includes(k));
   const shoot = async (r, which, pts) => {
     if (!shots || !pts.length) return;
     await page.evaluate((w) => __CR.paint(w, true), which);

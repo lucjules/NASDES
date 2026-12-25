@@ -55,85 +55,14 @@ function buildBody(kind, bodyHex, accentHex, lv) {
   const B = new GeoBuilder(), M = new THREE.Matrix4(), S = new THREE.Matrix4(), box = (w, h, l, x, y, z, col, mask, part) => B.addGeo(mask ? lodBox(w, h, l, 'shell', 0.12) : new THREE.BoxGeometry(w, h, l), M.makeTranslation(x, y, z), typeof col === 'function' ? col : () => col, mask ? 1 : 0, part);
   /* R14 : la jante affleure le pneu (1 cm en dehors ; avant 8 cm, 2 cm pour les roues apparentes) */
   const wheel = (x, z, r, w, fl) => { S.makeScale(w / 0.34, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x, r, z)); B.addGeo(wheelG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0); S.makeScale(1, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x + Math.sign(x) * (w / 2 - 0.17), r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0); const rx = x + Math.sign(x) * (w / 2 - 0.17); rimSpokes(B, M, rx + Math.sign(x) * 0.185, r, z, r * 0.6, hub); WHEEL_LOG.push({ x: rx + Math.sign(x) * 0.16, y: r, z, r: r * 0.52, xi: x - Math.sign(x) * w / 2 }); CarFinish.tyreBand(B, x + Math.sign(x) * w / 2, r, z); };
-  const side = bodyColorFn(lv.pat || 'stripe', body, acc, dark, kind === 'truck' ? 0.6 : kind === 'hyper' ? 0.3 : 0.45, kind === 'truck' ? 0.9 : kind === 'hyper' ? 0.5 : 0.66);
-  if (kind === 'truck') {
-    box(2.04, 0.95, 5.5, 0, 0.78, 0, side, 1);                                           // châssis + benne
-    if (CarLOD.lv < 1) box(1.96, 0.85, 1.9, 0, 1.68, 0.55, (cx, cy, cz, nx, ny, nz) => (ny > 0.6 ? body : nz > 0.5 || Math.abs(nx) > 0.5 ? glass : dark), 1);   // cabine
-    else {          // R12 : cabine au pare-brise incliné, vitres en haut seulement, portières et montants à la couleur de la caisse
-      const g = lodBox(1.96, 0.85, 1.9, 'cab', 0.12); deform(g, (p) => { if (p.y > 0) { p.x *= 0.95; if (p.z > 0) p.z -= 0.42 * (p.y / 0.425) * (p.z / 0.95); } });
-      B.addGeo(g, M.makeTranslation(0, 1.68, 0.55), (cx, cy, cz, nx, ny, nz) => (ny > 0.6 ? body : cy > 1.62 && (nz > 0.35 || (Math.abs(nx) > 0.5 && cz < 1.2 && cz > -0.2)) ? glass : ny < -0.5 ? dark : body), 1);
-    }
-    box(1.9, 0.5, 0.06, 0, 0.75, 2.76, dark, 0); box(1.9, 0.12, 0.3, 0, 0.3, 2.7, dark, 0, 2);
-    if (CarLOD.lv >= 1) {          // R12 : calandre chromée, pare-chocs, couvre-benne et hayon, ailes élargies, montants de pare-brise, déflecteur
-      for (let k = 0; k < 4; k++) box(1.3, 0.035, 0.03, 0, 0.6 + k * 0.1, 2.79, chrome, 0);
-      box(2.0, 0.16, 0.12, 0, 0.42, 2.8, dark, 0, 2); box(1.96, 0.02, 2.2, 0, 1.265, -1.45, dark, 0); box(1.96, 0.5, 0.03, 0, 1.0, -2.765, side, 0);
-      for (const sx of [-1, 1]) { for (const zz of [1.7, -1.75]) box(0.12, 0.14, 1.1, sx * 1.04, 0.86, zz, dark, 0); CarFinish.bar(B, [sx * 0.94, 1.64, 1.51], [sx * 0.92, 2.08, 1.08], 0.06, dark, 0); }          // montant le long du pare-brise incliné (avant : un poteau droit qui le dépassait)
-      box(1.7, 0.04, 0.3, 0, 2.12, 0.0, dark, 0);
-    }
-    box(1.95, 0.1, 0.4, 0, 1.36, -2.6, acc, 0, 1); helmet(B, 0.4, 1.62, 0.55, 1, acc);
-    for (const sx of [-1, 1]) { wheel(sx * 0.84, 1.7, 0.42, 0.4); wheel(sx * 0.84, -1.75, 0.42, 0.4);          // R14 : roues sous la caisse (2,08 m hors tout ; avant 2,36 m)
-      box(0.24, 0.14, 0.1, sx * 1.08, 1.7, 1.3, dark, 0, sx > 0 ? 3 : 4); box(0.36, 0.14, 0.06, sx * 0.62, 0.95, 2.79, [1, 0.95, 0.7], 0); box(0.4, 0.12, 0.06, sx * 0.62, 1.05, -2.76, [1, 0.15, 0.15], 0); }
-  } else if (kind === 'mod') {
+  const side = bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.45, 0.66);
+  if (kind === 'mod') {
     /* lot 10 : à la taille de la fiche (4,3 × 2,2 m, empattement 2,7 m ; 05m-reel.js) ; avant : 4,43 × 2,65 m, roues trop écartées et jantes hors des pneus */
     box(1.16, 0.5, 3.9, 0, 0.62, -0.05, side, 1);                                        // caisse étroite (finit 10 cm plus tôt : les échappements du niveau 6 dépassent derrière)
     box(1.0, 0.5, 1.2, 0, 1.1, -0.5, (cx, cy, cz, nx, ny) => (ny > 0.6 ? body : glass), 1);
     box(1.7, 0.06, 1.8, 0, 1.95, -0.6, acc, 0, 1); helmet(B, 0, 1.08, -0.45, 1, acc);       // grand aileron de toit
     for (const sx of [-1, 1]) { box(0.06, 0.9, 1.5, sx * 0.82, 1.55, -0.6, acc, 0, 1); wheel(sx * 0.88, 1.35, 0.36, 0.36, 1); wheel(sx * 0.83, -1.35, 0.4, 0.46, 1); box(0.2, 0.1, 0.1, sx * 0.62, 1.05, 0.3, dark, 0, sx > 0 ? 3 : 4); }
     box(1.3, 0.05, 0.3, 0, 0.32, 2.05, dark, 0, 2); box(0.3, 0.1, 0.06, 0.35, 0.65, 1.93, [1, 0.95, 0.7], 0); box(0.3, 0.1, 0.06, -0.35, 0.65, 1.93, [1, 0.95, 0.7], 0);
-  } else if (kind === 'vintage') {
-    /* audit 8 (lot F, § 2.15) : formes rondes des années 1970. Arrondis de 28 cm (avant 20), capot et malle bombés, hanches au-dessus
-       des roues, bouts arrondis ; toit en vinyle bombé, lunette fuyante ; pare-chocs chromés qui s'enroulent, quatre phares ronds
-       cerclés de chrome, becquet de malle. 5,40 m hors tout comme la fiche (avant 5,28). Avant : la caisse en coin des autres. */
-    const hip = (z) => Math.exp(-(((Math.abs(z) - 1.6) / 0.55) ** 2));
-    let g = lodBox(1.94, 0.64, 5.1, 'body', 0.28);
-    deform(g, (p) => { const r = Math.min(1, Math.abs(p.z) / 2.55), h = hip(p.z), up = clamp((p.y + 0.1) / 0.42, 0, 1);
-      p.y -= yDrop(p.y, 0.32, 0.12, 0) * r * r * r; p.x *= (1 - 0.07 * r * r) * (1 + 0.016 * h * up); if (Math.abs(p.x) > 0.5) p.y += 0.045 * h * up * clamp((Math.abs(p.x) - 0.5) / 0.3, 0, 1);
-      if (p.y > 0) p.y += 0.035 * (1 - Math.min(1, (p.x / 0.97) ** 2)); });
-    const top = (x, z) => 0.54 + topAt(g, x, z);
-    B.addGeo(g, M.makeTranslation(0, 0.54, 0), side);
-    g = lodBox(1.56, 0.48, 2.3, 'cab', 0.18); deform(g, (p) => { const k = (p.y + 0.24) / 0.48; p.x *= 1 - 0.15 * k; if (p.z > 0) p.z -= 0.5 * k * (p.z / 1.15); else p.z += 0.22 * k * (-p.z / 1.15); if (p.y > 0) p.y += 0.02 * k * (1 - Math.min(1, (p.x / 0.7) ** 2)); });
-    B.addGeo(g, M.makeTranslation(0, 1.12, -0.62), (cx, cy, cz, nx, ny) => (ny > 0.6 ? acc : ny < -0.5 ? dark : glass));          // toit long et droit, reculé : long capot, malle courte
-    for (const sz of [1, -1]) { const b = new THREE.BoxGeometry(2.0, 0.16, 0.18, 8, 1, 1); if (CarLOD.lv > 0) roundGeo(b, 1.0, 0.08, 0.09, 0.07); deform(b, (p) => { p.z -= sz * 0.14 * (p.x / 1.0) ** 2; });          /* 8 tranches à tous les niveaux : avec une seule (niveau Bas), les coins reculaient et le pare-chocs rentrait dans la caisse */ B.addGeo(b, M.makeTranslation(0, 0.36, sz * 2.6), () => chrome, 0, sz > 0 ? 2 : 0); }
-    box(1.6, 0.05, 0.16, 0, top(0, -2.38) + 0.02, -2.38, acc, 0, 1); helmet(B, 0.35, 1.05, -0.6, 1, acc);          // becquet de malle
-    box(0.62, 0.2, 0.04, 0, 0.6, 2.52, dark, 0); for (let k = 0; k < 3; k++) box(0.6, 0.012, 0.02, 0, 0.53 + k * 0.07, 2.545, chrome, 0);          // calandre
-    const lamp = new THREE.CylinderGeometry(0.095, 0.095, 0.04, CarLOD.lv >= 2 ? 16 : 10).rotateX(Math.PI / 2), ring = new THREE.CylinderGeometry(0.115, 0.115, 0.03, CarLOD.lv >= 2 ? 16 : 10).rotateX(Math.PI / 2);
-    for (const sx of [-1, 1]) { wheel(sx * 0.88, 1.55, 0.34, 0.32); wheel(sx * 0.88, -1.55, 0.34, 0.32); box(0.2, 0.12, 0.1, sx * 0.86, 1.0, 0.3, chrome, 0, sx > 0 ? 3 : 4);
-      for (const lx of [0.46, 0.72]) { B.addGeo(ring, M.makeTranslation(sx * lx, 0.62, 2.5), () => chrome, 0); B.addGeo(lamp, M.makeTranslation(sx * lx, 0.62, 2.525), () => [1, 0.95, 0.7], 0); }
-      box(0.42, 0.12, 0.05, sx * 0.6, 0.64, -2.53, [1, 0.15, 0.15], 0); }
-  } else if (kind === 'hyper') {                                // lot 11 (plan 2027) : à la fiche (5,00 × 2,00 m) ; avant, roues 11 cm hors de la caisse
-    /* audit 8 (lot F, § 2.15) : silhouette d'hypercar d'endurance. Nez bas entre deux ailes avant hautes, bulle du cockpit, ailes
-       arrière bombées, capot moteur prolongé par une dérive dorsale jusqu'à l'aileron, barre de feux sur toute la largeur. Avant : une
-       caisse en coin et une cabine posée dessus, comme la GT et la stock-car. */
-    let g = lodBox(1.96, 0.42, 4.9, 'body', 0.18);
-    deform(g, (p) => { if (p.z > 0.9) { const t = Math.min((p.z - 0.9) / 1.55, 1); p.y -= yDrop(p.y, 0.21, 0.2, 0) * t; } });
-    const top = (x, z) => 0.36 + topAt(g, x, z);
-    B.addGeo(g, M.makeTranslation(0, 0.36, 0), side);
-    for (const sx of [-1, 1]) {          // ailes avant (plongent vers le nez) et arrière (jusqu'à la poupe)
-      let f = lodBox(0.44, 0.3, 1.6, 'shell', 0.12); deform(f, (p) => { const u = p.z / 0.8; if (u > 0.1) p.y -= yDrop(p.y, 0.15, 0.17, 0.02) * Math.min(1, (u - 0.1) / 0.9) ** 1.5; if (u < -0.6) p.y -= yDrop(p.y, 0.15, 0.06, 0) * (-u - 0.6) / 0.4; });
-      B.addGeo(f, M.makeTranslation(sx * 0.78, 0.55, 1.5), side, 1);
-      f = lodBox(0.46, 0.32, 1.8, 'shell', 0.12); deform(f, (p) => { const u = p.z / 0.9; if (u > 0.5) p.y -= yDrop(p.y, 0.16, 0.08, 0) * (u - 0.5) / 0.5; if (u < -0.4) p.y -= yDrop(p.y, 0.16, 0.08, 0) * (-u - 0.4) / 0.6; });
-      B.addGeo(f, M.makeTranslation(sx * 0.77, 0.56, -1.55), side, 1);
-    }
-    g = lodBox(1.08, 0.42, 1.8, 'cab', 0.16); deform(g, (p) => { const k = (p.y + 0.21) / 0.42; p.x *= 1 - 0.3 * k; if (p.z > 0) p.z -= 0.62 * k * (p.z / 0.9); else p.z += 0.25 * k * (-p.z / 0.9); });
-    B.addGeo(g, M.makeTranslation(0, 0.76, -0.15), (cx, cy, cz, nx, ny) => (ny > 0.65 ? body : ny < -0.5 ? dark : glass));
-    g = lodBox(0.8, 0.22, 1.5, 'shell', 0.1); deform(g, (p) => { if (p.y > 0) p.y -= 0.07 * clamp((-p.z + 0.2) / 0.95, 0, 1); });          // capot moteur
-    B.addGeo(g, M.makeTranslation(0, 0.62, -1.42), side, 1);
-    /* dérive : du haut de la bulle (0,95 m) au-dessous de l'aileron (1,19 m), posée sur le capot moteur */
-    g = new THREE.BoxGeometry(0.03, 1, 1, 1, 1, 4); deform(g, (p) => { const u = 0.5 - p.z, v = p.y + 0.5; p.z = -0.72 - 1.4 * u; p.y = 0.62 + (0.94 + 0.25 * u - 0.62) * v; });
-    B.addGeo(g, M.identity(), () => body, 0);
-    box(1.88, 0.06, 0.5, 0, 1.22, -2.15, acc, 0, 1); for (const sx of [-1, 1]) { box(0.05, 0.4, 0.6, sx * 0.94, 1.06, -2.15, acc, 0, 1); const yb = top(sx * 0.45, -2.15); box(0.06, 1.2 - yb, 0.08, sx * 0.45, (1.2 + yb) / 2, -2.15, dark, 0, 1); }
-    box(1.94, 0.05, 0.3, 0, 0.14, 2.32, dark, 0, 2); helmet(B, 0, 0.78, -0.15, 0.85, acc);          // lame avant : 2 cm devant la caisse (avant : sa face avant affleurait celle de la caisse)
-    box(1.7, 0.05, 0.05, 0, 0.5, -2.465, [1, 0.12, 0.12], 0);          // barre de feux arrière
-    for (const sx of [-1, 1]) { wheel(sx * 0.77, 1.5, 0.34, 0.36, 1); wheel(sx * 0.74, -1.55, 0.35, 0.42, 1); box(0.2, 0.08, 0.12, sx * 0.74, 0.72, 0.9, dark, 0, sx > 0 ? 3 : 4);          /* rétroviseurs posés sur les ailes */ box(0.34, 0.06, 0.05, sx * 0.78, 0.5, 2.3, [0.9, 0.95, 1], 0); }
-  } else if (kind === 'hyper') {                                // lot 11 (plan 2027) : à la fiche (5,00 × 2,00 m) ; avant, roues 11 cm hors de la caisse
-    let g = lodBox(1.96, 0.46, 4.9, 'body', 0.2);
-    deform(g, (p) => { if (p.z > 1.0) { const t = Math.min((p.z - 1.0) / 1.45, 1); p.y -= yDrop(p.y, 0.23, 0.26, 0) * t; } if (Math.abs(p.x) > 0.6) p.y -= yDrop(p.y, 0.23, 0.08, 0) * clamp((Math.abs(p.x) - 0.6) / 0.08, 0, 1); });
-    B.addGeo(g, M.makeTranslation(0, 0.4, 0), side);
-    g = lodBox(1.1, 0.42, 1.7, 'cab', 0.16); deform(g, (p) => { if (p.y > 0) { p.x *= 0.75; if (p.z > 0) p.z -= 0.5 * (p.z / 0.85); } });
-    B.addGeo(g, M.makeTranslation(0, 0.82, -0.2), (cx, cy, cz, nx, ny) => (ny > 0.65 ? body : ny < -0.5 ? dark : glass));
-    box(1.88, 0.06, 0.5, 0, 1.22, -2.15, acc, 0, 1); for (const sx of [-1, 1]) { box(0.05, 0.4, 0.6, sx * 0.94, 1.06, -2.15, acc, 0, 1); box(0.06, 0.55, 0.08, sx * 0.45, 0.92, -2.15, dark, 0, 1); }
-    box(1.94, 0.05, 0.3, 0, 0.14, 2.32, dark, 0, 2); helmet(B, 0, 0.82, -0.2, 0.85, acc);          // lame avant : 2 cm devant la caisse (avant : sa face avant affleurait celle de la caisse)
-    for (const sx of [-1, 1]) { wheel(sx * 0.77, 1.5, 0.34, 0.36, 1); wheel(sx * 0.74, -1.55, 0.35, 0.42, 1); box(0.2, 0.08, 0.12, sx * 0.62, 0.92, 0.6, dark, 0, sx > 0 ? 3 : 4); box(0.5, 0.06, 0.05, sx * 0.6, 0.42, 2.4, [0.9, 0.95, 1], 0); box(0.8, 0.07, 0.05, sx * 0.45, 0.55, -2.42, [1, 0.12, 0.12], 0); }
   }
   return B.build();
 }
@@ -144,7 +73,7 @@ function buildBody(kind, bodyHex, accentHex, lv) {
    cachés par le cockpit ou enfoncés dedans (22 à 45 % visibles). x, y : première estimation ; fitDecals pose ensuite chaque numéro
    sur la coque. s : taille (m) ; front : numéro du dessus lisible de face (sinon, comme le toit d'une voiture fermée, de côté) */
 const DECAL_AT = {
-  hyper: { side: { x: 0.99, y: 0.36, z: -0.05, s: 0.38 }, top: { y: 0.5, z: 1.95, s: 0.34, front: 1 }, fin: { x: 0.016, y: 0.9, z: -1.5, s: 0.28 } },
+  hyper: { side: { x: 0.99, y: 0.36, z: -0.05, s: 0.38 }, top: { y: 0.45, z: 1.78, s: 0.32, front: 1 }, fin: { x: 0.016, y: 0.965, z: -1.5, s: 0.17 } },
   f1: { side: { x: 0.24, y: 0.73, z: -0.88, s: 0.26 }, top: { y: 0.55, z: 1.2, s: 0.3, front: 1 } },
   fr: { side: { x: 0.22, y: 0.71, z: -0.78, s: 0.25 }, top: { y: 0.55, z: 0.98, s: 0.28, front: 1 } },
   indy: { side: { x: 0.25, y: 0.72, z: -0.95, s: 0.26 }, top: { y: 0.55, z: 1.2, s: 0.3, front: 1 } },
