@@ -125,7 +125,7 @@ const Rules = {
     return Math.max(1, n);
   },
   laps(G, career) {
-    if (G.qm) return G.qmLaps();
+    if (G.qm || KartFun.active()) return G.qmLaps();
     const o = G.profile.opt, D = DIST[o.laps] || DIST[1], tdef = Track.def;
     if (career) { const w = G.wkRun; return w && w.dist ? Math.max(3, Math.round(G.venue.laps * w.dist)) : G.venue.laps; }          // carrière : tours de la manche ; R4 : course sprint plus courte (distance du format de la série)
     if (D.pct) return Math.max(3, Math.round((REAL_LAPS[Track.id] || 200) * D.pct / 100));

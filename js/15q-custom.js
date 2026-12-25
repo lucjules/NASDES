@@ -201,7 +201,7 @@ const STICKERS = (() => {
         let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
         for (let i = g0; i < g0 + 25; i++) { const x = dp.getX(i), y = dp.getY(i), z = dp.getZ(i); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
         const ex = x1 - x0, ey = y1 - y0, ez = z1 - z0; if (ez < 0.05) continue;
-        if (ex < 0.5 * Math.min(ey, ez)) NR.push({ f: Math.sign(x0 + x1), a0: y0, a1: y1, z0, z1 }); else if (ey < 0.5 * Math.min(ex, ez)) NR.push({ f: 0, a0: x0, a1: x1, z0, z1 });
+        if (ex < 0.5 * Math.min(ey, ez)) NR.push({ f: Math.sign(x0 + x1), a0: y0, a1: y1, z0, z1 }); else NR.push({ f: 0, a0: x0, a1: x1, z0, z1 });          // à plat ou en pente (plaque frontale du kart) : vu du dessus
       } }
     const clear = (f, a, z, hh) => !NR.some((r) => r.f === f && z + hh > r.z0 - 0.02 && z - hh < r.z1 + 0.02 && a + hh > r.a0 - 0.02 && a - hh < r.a1 + 0.02);
     const dodge = (f, a, z, h, ang, lo, hi) => {          // centre z et demi-taille de l'autocollant ; f : 1 ou -1 (portières, les deux en miroir), 0 (dessus)
@@ -350,7 +350,7 @@ function tintLamps(car, hex) {
   G.playerLivery = function (kind) {
     const lv = pl.call(this, kind), P = this.root.meta.paint, n = (x, d) => (x == null ? d : x);
     return Object.assign(lv, { cust: 1, z3: n(P.z3, -1), rimSt: P.rimSt | 0, tyre: P.tyre | 0, neon: n(P.neon, -1), lamp: P.lamp | 0, lampC: n(P.lampC, 0xffffff), hc1: n(P.hc1, -1), hc2: n(P.hc2, -1), hpat: P.hpat | 0, suit: n(P.suit, -1),
-      glv: n(P.glv, -1), gst: P.gst | 0, npos: P.npos | 0, nout: P.nout | 0, nsh: P.nsh | 0, snd: P.snd | 0, stk: (P.stk || []).map((s) => Object.assign({}, s)) });
+      glv: n(P.glv, -1), gst: P.gst | 0, npos: P.npos | 0, nout: P.nout | 0, nsh: P.nsh | 0, snd: P.snd | 0, stk: (P.stk || []).map((s) => Object.assign({}, s)) }, kind === 'kart' && KartFun.mine() ? { fk: KartFun.mine() } : null);          // Kart fun : ton kart et ta tenue (15zzzi-kartfun.js)
   };
   /* livrée enregistrée pour la catégorie : appliquée au départ de chaque course de cette catégorie (R4 : appelée au début de Game.startRace) */
   G.catLivery = function () {
