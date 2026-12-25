@@ -202,7 +202,7 @@ const StockCar = (() => {
       if (S.trim) S.trim(K); else CarFinish.bar(B, [-0.6, deckY(0.6, z1 - 0.3) + 0.002, z1 - 0.3], [0.6, deckY(0.6, z1 - 0.3) + 0.002, z1 - 0.3], w, BLACK);
       /* essuie-glaces : un bras et sa raclette couchés au bas du pare-brise */
       const scr = (x, k) => [sp(xb, xr, k) * x, sp(yA, yr, k) + 0.03, sp(cf, rf, k) + sp(1.6, 0.4, k) * (S.wbow || 0.05) * (1 - x * x) + 0.018];
-      for (const x of [0.42, -0.2]) { const a = scr(x, 0.02), m = scr(x + 0.2, 0.075), e0 = scr(x + 0.03, 0.045), e1 = scr(x + 0.46, 0.075); const tg = x > 0 ? 5 : 6; CarFinish.bar(B, a, m, 0.018, BLACK, tg); CarFinish.bar(B, e0, e1, 0.013, BLACK, tg); B.addGeo(new THREE.CylinderGeometry(0.02, 0.024, 0.03, 8), M.makeTranslation(a[0], a[1], a[2]), () => BLACK, 0); (WIPE_LOG = WIPE_LOG || []).push([tg, a, e0, e1]); }          // pièces 5 et 6 : elles balaient sous la pluie
+      for (const x of [0.42, -0.2]) { const a = scr(x, 0.02), m = scr(x + 0.2, 0.075), e0 = scr(x + 0.03, 0.045), e1 = scr(x + 0.46, 0.075); const tg = x > 0 ? 5 : 6; CarFinish.bar(B, a, m, 0.018, BLACK, tg); CarFinish.bar(B, e0, e1, 0.013, BLACK, tg); B.addGeo(new THREE.CylinderGeometry(0.02, 0.024, 0.03, 8), M.makeTranslation(a[0], a[1], a[2]), () => BLACK, 0); (WIPE_LOG = WIPE_LOG || []).push([tg, a, e1, scr(x, 0.5)]); }          // pièces 5 et 6 : elles balaient sous la pluie
       if (!S.win) CarFinish.bar(B, scr(0, 0.03), scr(0, 0.985), 0.012, DARK);          // renfort du pare-brise (un seul : ceux des côtés barraient la vue du pilote)
       if (!S.win) CarFinish.bar(B, [0.3, yr + 0.03, rb + 0.06], [0.3, yr + 0.3, rb], 0.008, BLACK);          // antenne radio
     }

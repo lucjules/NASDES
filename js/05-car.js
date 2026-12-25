@@ -41,7 +41,7 @@ const yDrop = (y, hh, top, bot) => (bot || 0) + (top - (bot || 0)) * clamp((y + 
 const ENGINE_AT = { kart: [-0.37, 0.38, -0.35], mower: [0, 0.75, 0.55], f1: [0, 0.85, -1.3], fr: [0, 0.8, -1.05], indy: [0, 0.85, -1.3], fe: [0, 0.6, -1.1], hyper: [0, 0.95, -1.3], proto: [0, 0.95, -1.3],
   monster: [0, 2.2, 1.3], sprint: [0, 1.05, 1.3], midget: [0, 0.95, 0.95], legends: [0, 0.95, 1.1], smod: [-0.3, 0.87, 1.4], truck: [0, 1.3, 1.9], heavy: [0, 1.2, 0.4] };
 const engineAt = (car) => (Modeles.get(car.kind, car.mdl) || {}).eng || ENGINE_AT[car.kind] || [0, 0.9, 1.7];          // un modèle peut avoir son moteur ailleurs (05s-modeles.js)
-let WIPE_LOG = null, CABIN_LOG = null;          // essuie-glaces (axe et raclette de chacun) et habitacle ouvert de la carrosserie construite (05t-stockcar.js ; animés dans 15zb-vehicules.js)
+let WIPE_LOG = null, CABIN_LOG = null;          // essuie-glaces (axe, bout de la raclette, point plus haut sur la vitre) et habitacle ouvert de la carrosserie construite (05t-stockcar.js ; animés dans 15zb-vehicules.js)
 let HEAD_LOG = null;          // position du casque du pilote, notée à la construction de la carrosserie (vue cockpit)
 /* longueur, largeur (m) de la boîte de collision, masse minimale (kg). Refonte R14 : boîtes aux dimensions des fiches REAL (05m-reel.js) ;
    avant, la berline d'époque, la monoplace d'ovale, la voiture de drift et celle du derby prenaient la boîte par défaut (4,80 × 1,96 m) */
