@@ -1,8 +1,17 @@
 'use strict';
 /* Outils communs aux bancs : serveur local + Chromium sans écran (Playwright, installé dans l'environnement).
-   Le rendu est logiciel (SwiftShader) : les COMPTES (triangles, appels de dessin) sont fiables, les TEMPS ne le sont pas. */
+   Le rendu est logiciel (SwiftShader) : les COMPTES (triangles, appels de dessin) sont fiables, les TEMPS ne le sont pas.
+   Mode rapide (docs/TESTS-RAPIDES.md), choisi banc par banc dans tout.js ou à la main, sans toucher au jeu :
+     OVALIA_RAPIDE=1 : la carte graphique simulée ne dessine rien (tout le reste tourne : course, sons, menus, calculs de l'image) ;
+     OVALIA_RAPIDE=2 : en plus, le décor du circuit n'est pas construit (serve.js). Les courses sont les mêmes au bit près (rapide.js le vérifie). */
 const { chromium } = require('playwright');
 const { start } = require('./serve.js');
+const RAPIDE = +process.env.OVALIA_RAPIDE || 0;
+/* les ordres de dessin ne font plus rien ; les textures, les programmes et la lecture d'une image restent vrais */
+const SANS_DESSIN = () => {
+  for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) if (C)
+    for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'clear', 'blitFramebuffer', 'generateMipmap']) if (C.prototype[k]) C.prototype[k] = function () {};
+};
 let srv = null, ready = null;
 function server() {          // une seule attente, partagée par les pages ouvertes en même temps
   return ready || (ready = new Promise((ok) => { srv = start(0, (s) => ok(s.address().port), require('./faux-serveur.js').hook); }));          // + faux serveur en ligne (?online=local)
@@ -15,6 +24,7 @@ async function tryOpen(br, q, opts) {
   opts = opts || {};
   const p = await server();
   const ctx = await br.newContext({ viewport: opts.viewport || { width: 1280, height: 720 }, deviceScaleFactor: opts.dpr || 1, locale: opts.locale || 'fr-FR', hasTouch: !!opts.touch, isMobile: !!opts.mobile, serviceWorkers: 'block' });
+  if (RAPIDE) await ctx.addInitScript(SANS_DESSIN);
   if (opts.init) await ctx.addInitScript(opts.init);          // R3 : script injecté avant le jeu (ex. synthèse vocale simulée)
   if (opts.storage) await ctx.addInitScript((s) => { try { for (const k in s) localStorage.setItem(k, s[k]); } catch (e) {} }, opts.storage);
   const page = await ctx.newPage(), errs = []; page.setDefaultTimeout(120000);          // captures, clics et attentes : une machine de GitHub est deux à trois fois plus lente

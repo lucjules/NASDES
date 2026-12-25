@@ -19,7 +19,8 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     setTimeout(tick, 1500);
   };
   navigator.serviceWorker.addEventListener('controllerchange', offer);
+  navigator.serviceWorker.addEventListener('message', (e) => { if (e.data === 'nouvelle-version') offer(); });
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => { try { r.update(); } catch (e) {} }).catch(() => {});
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => { try { r.update(); } catch (e) {} if (had) navigator.serviceWorker.controller.postMessage('verifier'); }).catch(() => {});
   });
 }

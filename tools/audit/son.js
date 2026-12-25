@@ -130,6 +130,7 @@ const wavOf = (l, r, sr) => { const n = l.length, b = Buffer.alloc(44 + n * 4); 
           const run = async (sec) => { const t0 = performance.now(), l = []; let q = t0; while (performance.now() - t0 < sec * 1000 || l.length < 5) { G.update(1 / 60); await wait(12); if (performance.now() - q > 90) { q = performance.now(); l.push(lv()); } }          /* une mesure toutes les 90 ms, cinq au moins, quelle que soit la machine */
             l.sort((a, b) => a - b); return l[l.length >> 1]; };
           const p = G.player; /* l'écran de chargement se ferme tout seul après quelques images : sans rendre la main, une machine lente bouclait ici sans fin */
+          for (const t0 = performance.now(); G._loadHold && performance.now() - t0 < 60000;) await wait(50);          /* tant qu'il est là, les feux attendent : on compte en vraies secondes, pas en pas de jeu */
           for (let i = 0; G.race.state !== 'green'; i++) { G.update(1 / 30); if (i % 60 === 59) await wait(0); if (i > 60000) return { err: 'pas de feu vert (' + G.race.state + ')' }; } AI.make(p, G.rng, p.pj.lat, false); p.ctrl = (c, dt) => AI.control(c, dt, G); for (let i = 0; i < 900; i++) G.update(1 / 60);
           o.course = await run(1.2); ChaseCam.mode = 4; o.tele = await run(1.2); ChaseCam.mode = 0;
           if (G.openReplay()) { Replay.seek(8, G); o.replay = await run(1.5); Replay.P.speed = 0.25; o.ralenti = await run(1); G.replayPlay(); await run(0.6); o.arret = lv(); G.closeReplay(true); }

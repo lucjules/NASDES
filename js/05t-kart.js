@@ -248,12 +248,15 @@ const Kart = (() => {
     /* casque : calotte, mentonnière, visière et son joint, aileron, prises d'air */
     function helm([x, y, z], worn) {
       const c1 = cust && cust.hc1 >= 0 ? rgb(cust.hc1) : cust ? acc : mix3(acc, [1, 1, 1], 0.12), c2 = cust && cust.hc2 >= 0 ? rgb(cust.hc2) : Math.abs(lumOf(c1) - lumOf(body)) > 0.15 ? body : WHITE, hp = cust ? cust.hpat | 0 : 1;
-      const E = L >= 3 ? [-0.8, -0.68, -0.52, -0.36, -0.2, -0.16, 0, 0.18, 0.34, 0.38, 0.52, 0.66, 0.8, 0.92, 0.985, 1] : L === 2 ? [-0.8, -0.5, -0.18, 0.1, 0.36, 0.62, 0.86, 1] : L ? [-0.8, -0.18, 0.36, 0.78, 1] : [-0.8, -0.18, 0.36, 1], nA = [8, 10, 14, 20, 30][L], AV = 1.22;          // hauteurs (sinus) ; la visière va de -0,18 à 0,36, sur ±70°
+      const fine = hp >= 7 && L >= 2 && !!CUR_LV, tone = fine ? helmTone(x, y, z, 0.86, c1) : null;          // décors de créateur : le dessin commun à toutes les voitures (05d-livery.js), sur des facettes plus fines
+      const E0 = L >= 3 ? [-0.8, -0.68, -0.52, -0.36, -0.2, -0.16, 0, 0.18, 0.34, 0.38, 0.52, 0.66, 0.8, 0.92, 0.985, 1] : L === 2 ? [-0.8, -0.5, -0.18, 0.1, 0.36, 0.62, 0.86, 1] : L ? [-0.8, -0.18, 0.36, 0.78, 1] : [-0.8, -0.18, 0.36, 1], nA = fine ? 48 : [8, 10, 14, 20, 30][L], AV = 1.22;          // hauteurs (sinus) ; la visière va de -0,18 à 0,36, sur ±70°
+      const E = fine ? E0.flatMap((e, i) => (i && e - E0[i - 1] > 0.1 ? [(e + E0[i - 1]) / 2, e] : [e])) : E0;
       const az = []; const nv = Math.round(nA * AV / Math.PI / 2) * 2; for (let i = 0; i <= nv; i++) az.push(-AV + 2 * AV * i / nv); for (let i = 1; i < nA - nv; i++) az.push(AV + (TAU - 2 * AV) * i / (nA - nv)); az.push(TAU - AV);
       const P = E.map((s) => { const c = Math.sqrt(Math.max(0, 1 - s * s)); return az.map((a) => { const f = Math.cos(a), jaw = s < 0 ? smooth01(-s / 0.5) * smooth01((f - 0.1) / 0.8) : 0; return [x + Math.sin(a) * c * 0.126 * (1 - 0.05 * jaw), y + s * 0.138, z + f * c * (f > 0 ? 0.142 : 0.158) + jaw * 0.05]; }); });
       const mid = (a, b) => (a + b) / 2, isV = (i, j) => j < nv && mid(E[i], E[i + 1]) > -0.19 && mid(E[i], E[i + 1]) < 0.37;
       skin(P, (cx, cy, cz, i, j) => {
-        const s = mid(E[i], E[i + 1]); if (isV(i, j)) return L >= 3 && (i === 4 || i === 8 || j === 0 || j === nv - 1) ? BLACK : VISOR; if (i === 0 && L >= 2) return BLACK;
+        const s = mid(E[i], E[i + 1]); if (isV(i, j)) return L >= 3 && (E[i] === -0.2 || E[i] === 0.34 || j === 0 || j === nv - 1) ? BLACK : VISOR; if (i === 0 && L >= 2) return BLACK;
+        if (tone) return tone(cx, cy, cz, 0, 0, 0);
         const lx = cx - x, ly = cy - y, nz = (cz - z) / 0.15, w = Math.atan2(lx, cz - z);
         if (hp === 1) return (Math.abs(az[j] + az[j + 1]) < 0.35 || Math.abs(az[j] + az[j + 1] - TAU) < 0.35) && s > 0.3 ? c2 : c1; if (hp === 2) return ly > 0.01 ? c1 : c2; if (hp === 3) return nz > 0.15 && s < 0.62 ? c2 : c1;
         if (hp === 4) return ly > 0.075 ? (Math.abs(Math.sin(w * 5)) > 0.55 && ly > 0.1 ? GOLD : [0.9, 0.68, 0.12]) : c1; if (hp === 5) return (Math.floor(lx * 24 + 10) + Math.floor(ly * 24 + 10)) & 1 ? c2 : c1; if (hp === 6) return Math.abs(ly - 0.035 * (2 * Math.abs(((lx * 9 + 10) % 2) - 1) - 1)) < 0.022 ? c2 : c1; return c1;

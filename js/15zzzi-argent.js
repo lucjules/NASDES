@@ -1,0 +1,106 @@
+'use strict';
+/* =====================================================================
+   Finitions, lot 4 · L'ARGENT DE LA CARRIÈRE (interface ; la logique est dans 13n-argent.js)
+   - Contrat et argent → « Mon argent » : le compte de la saison, ce que rapporte une course, le grand but (racheter une écurie) et ce que
+     le pilote s'offre : agent, préparation, casques ;
+   - Voiture : ce que l'écurie développe avec ses points, et la priorité donnée par le pilote.
+   ===================================================================== */
+(() => {
+  const G = Game, OUT = new Set(Inter.FIN_OUT);
+  const row = (a, b, cls) => '<div class="row2' + (cls ? ' ' + cls : '') + '"><span>' + a + '</span><em>' + b + '</em></div>';
+  const card = (title, body, cls) => '<div class="hcard' + (cls ? ' ' + cls : '') + '"><h3>' + title + '</h3>' + body + '</div>';
+  const note = (t) => '<div class="note">' + t + '</div>';
+  const chip = (a, t, on, off) => '<div class="chip' + (on ? ' on' : '') + (off ? ' off' : '') + '" data-hx="' + a + '" role="button"' + (off ? ' aria-disabled="true"' : '') + '>' + t + '</div>';
+  const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmtMoney(Math.abs(n));
+  /* les lignes d'un compte, dans l'ordre où on les lit ; own : la caisse d'un pilote-patron */
+  const LINES = {
+    in: [['sal', 'Salaire'], ['race', 'Primes de course'], ['goal', 'Objectif de l\'écurie tenu'], ['car2', 'Primes de la deuxième voiture'], ['spon', 'Sponsors'], ['part', 'Partenaires'], ['merch', 'Produits dérivés'], ['ctr', 'Prime des constructeurs'], ['sale', 'Vente de l\'écurie']],
+    out: [['garage', 'Garage'], ['wage', 'Salaire du coéquipier'], ['prim', 'Primes de l\'équipe'], ['share', 'Bénéfices partagés avec l\'équipe'], ['staff', 'Personnel'], ['rd', 'R&D et pièces'], ['fac', 'Usine'], ['team', 'Achat d\'écurie et droits d\'entrée'], ['prep', 'Préparateur et simulateur'], ['agent', 'Agent'], ['kit', 'Casques'], ['seat', 'Volant payant'], ['costs', 'Frais de course']]
+  };
+  /* un achat du pilote : le nom, ce que ça change, le bouton avec son prix */
+  const deal = (a, name, sub, price, money) => '<div class="wkstep moneyrow"><div><span>' + name + '</span><small>' + sub + '</small></div>' + chip(a, fmtMoney(price), false, money < price) + '</div>';
+  const done = (name, sub) => '<div class="wkstep moneyrow"><div><span>✓ ' + name + '</span><small>' + sub + '</small></div></div>';
+
+  Object.assign(G, {
+    finLines(f, way) { return LINES[way].map(([k, t]) => (f[k] ? row(T(t), signed(OUT.has(k) ? -f[k] : f[k])) : '')).join(''); },
+    /* ce que rapporte une course, d'après le contrat en cours */
+    payCard(cr) {
+      const at = (r) => fmtMoney(Argent.prize(cr, r)), k = cr.contract, g = cr.dc.goal;
+      return card(T('CE QUE RAPPORTE UNE COURSE'), row(T('Salaire, quoi qu\'il arrive'), '<b>' + fmtMoney(cr.salary) + '</b>') + row(T('Victoire'), '+' + at(1)) + row(T('Podium'), '+' + at(3) + ' ' + T('à') + ' ' + at(2)) + row(T('De la 4e à la 10e place'), '+' + at(10) + ' ' + T('à') + ' ' + at(4)) +
+        (k && k.per ? row(T('Sponsor') + ' · ' + escH(T(k.brand)), '+' + fmtMoney(k.per)) : '') + '<h4>' + T('EN FIN DE SAISON') + '</h4>' + (g ? row(escH(Pilote.goalText(g)), '+' + fmtMoney(Argent.goalPay(cr))) : '') + (k ? row(escH(k.text) + ' · ' + escH(T(k.brand)), '+' + fmtMoney(k.reward)) : '') +
+        note(T('Les réparations, les pneus et les améliorations sont payés par ton écurie.')));
+    },
+    purseHtml(meta) {
+      const cr = this.career, own = Patron.on(cr), f = Inter.fin(cr), inT = Inter.tot(f, Inter.FIN_IN), outT = Inter.tot(f, Inter.FIN_OUT), oth = cr.money - (f.m0 + inT - outT);
+      const none = !inT && !outT && !oth;
+      let L = card(T('MON COMPTE · SAISON {s}', { s: cr.season }), '<div class="purse">' + fmtMoney(cr.money) + '</div>' + row(T('Au début de la saison'), fmtMoney(f.m0)) +
+        (none ? note(T('Les lignes arrivent après ta première course.')) : this.finLines(f, 'in') + (oth > 0 ? row(T('Autres rentrées'), signed(oth)) : '') + this.finLines(f, 'out') + (oth < 0 ? row(T('Autres dépenses'), signed(oth)) : '')));
+      if (!own) L += this.payCard(cr);
+      let R = '';
+      const d = own ? null : Argent.dream(cr);
+      if (d) R += card(T('LE GRAND BUT : TON ÉCURIE'), '<div class="bar2 dream"><i style="width:' + Math.round(100 * d.k) + '%"></i></div>' + row(fmtMoney(cr.money), fmtMoney(d.price)) +
+        note(T('La moins chère en ce moment : {t}. Tu restes au volant et tu diriges tout : deux voitures, le personnel, l\'usine, le budget.', { t: '<b>' + escH(T(TEAMS[d.t].name)) + '</b>' }) + ' ' + T(d.open ? 'Le marché est ouvert : va dans Contrat.' : cr.season < 2 ? 'Le marché ouvre à la fin de ta première saison.' : 'Le marché ouvre entre deux saisons.')));
+      let h = own ? '' : Inter.hasAgent(cr) ? done(T('Agent'), T('Engagé pour la saison : offres +15 %, une offre de plus')) : deal('agent:1', T('Agent'), T('Pour la saison : offres +15 %, une offre de plus, ton nom circule'), Inter.agentPrice(cr), cr.money);
+      R += card(T('POUR TOI'), h + '<h4>' + T('PRÉPARATEUR ET SIMULATEUR') + '</h4>' + SKILLS.map((s) => { const lv = Career2.skillLv(cr, s.id), mx = XP_LV.length - 1, n = T(s.name) + ' · ' + T('niv. {l}/{m}', { l: lv, m: mx }); return lv >= mx ? done(n, T('Niveau maximal')) : deal('prep:' + s.id, n, '+' + Inter.PREP_XP + ' XP', Inter.prepPrice(cr, s.id), cr.money); }).join('') +
+        '<h4>' + T('CASQUES DE CRÉATEUR') + '</h4>' + Argent.KIT.map((q) => (Argent.hasKit(meta, q.id) ? done(T(q.name), T('À toi, dans toutes tes carrières · se choisit dans Livrée')) : deal('kit:' + q.id, T(q.name), T('Gardé pour toutes tes carrières'), Argent.kitPrice(cr, q), cr.money))).join(''));
+      return '<div class="hcols"><div class="hcol">' + L + '</div><div class="hcol">' + R + '</div></div>';
+    },
+    /* agent, préparation, casque ; vrai si l'action est la sienne */
+    purseAct(k, v) {
+      const cr = this.career, poor = () => this.toast(T('Pas assez d\'argent'), 1400);
+      if (k === 'prep') {
+        const r = Inter.buyPrep(cr, v), s = SKILLS.find((q) => q.id === v); if (!r) { poor(); return true; }
+        this.toast(r.up ? T('{s} passe au niveau {l}', { s: T(s.name), l: r.lv }) : T('{s} : +{n} XP', { s: T(s.name), n: Inter.PREP_XP }), 1800);
+      } else if (k === 'agent') { if (!Inter.buyAgent(cr)) { poor(); return true; } this.toast(T('Agent engagé : il négociera tes offres de fin de saison'), 2000); }
+      else if (k === 'kit') {
+        const q = Argent.buyKit(cr, this.root.meta, v); if (!q) { poor(); return true; }
+        this.root.meta.paint.hpat = q.hpat; if (this.applyPaint) this.applyPaint(); this.toast(T('Casque « {n} » : il est déjà sur ta tête', { n: T(q.name) }), 2200);
+      } else return false;
+      Sound.chime(); this.applyUpgrades(this.player); this.persist(); this.renderHub(); return true;
+    },
+    /* page Voiture : l'écurie paie, le pilote donne la priorité */
+    prioCard(cr) {
+      const pts = Pilote.dcOf(cr).dev.pts, p = Argent.PRIO[cr.prio | 0], E = CFG.eco;
+      const lv = Argent.UPS.map((k) => { const n = cr.up[k] | 0; return row((p.k === k ? '★ ' : '') + escH(Argent.upName(k)), '<span class="pips mini">' + Array.from({ length: E.maxLevel }, (_, i) => '<i' + (i < n ? ' class="on"' : '') + '></i>').join('') + '</span>' + (n < E.maxLevel ? ' ' + T('{n} pts', { n: Argent.upCost(n) }) : ' ' + T('max'))); }).join('');
+      return card(T('DÉVELOPPEMENT DE LA VOITURE'), row('<b>' + T('Points de l\'écurie') + '</b>', '<b>' + pts + '</b>') + lv + '<h4>' + T('TA PRIORITÉ') + '</h4><div class="qchips">' + Argent.PRIO.map((q, i) => chip('prio:' + i, T(q.name), (cr.prio | 0) === i)).join('') + '</div>' + note(T(p.hint)) +
+        note(T('L\'écurie paie avec ses points, jamais avec ton argent. Elle en gagne à chaque séance, et la fédération en donne davantage aux écuries mal classées.')) +
+        '<div class="qchips">' + chip('garage', T(cr.deleg ? 'Voir le détail ▸' : 'Améliorer ▸'), !cr.deleg) + chip('setup', T('Réglages ▸')) + chip('paint', T('Livrée ▸')) + '</div>');
+    }
+  });
+})();
+
+Object.assign(I18N.en, {
+  'Mon argent': 'My money', 'Comptes': 'Accounts', 'Primes de course': 'Race bonuses', 'Objectif de l\'écurie tenu': 'Team target met', 'Casques': 'Helmets',
+  'Podium': 'Podium', 'CE QUE RAPPORTE UNE COURSE': 'WHAT A RACE PAYS', 'Salaire, quoi qu\'il arrive': 'Salary, whatever happens', 'De la 4e à la 10e place': '4th to 10th place', 'à': 'to', 'EN FIN DE SAISON': 'AT THE END OF THE SEASON',
+  'ÉTUDES À CHAQUE COURSE': 'STUDIES AT EVERY RACE', 'Plus de points = des pièces plus vite. Ils sont pris sur ceux de l\'écurie : il en reste moins pour améliorer la voiture.': 'More points = parts sooner. They come out of the team\'s own points: less is left to upgrade the car.',
+  'Les réparations, les pneus et les améliorations sont payés par ton écurie.': 'Repairs, tyres and upgrades are paid for by your team.',
+  'MON COMPTE · SAISON {s}': 'MY ACCOUNT · SEASON {s}', 'Les lignes arrivent après ta première course.': 'Entries appear after your first race.', 'Autres rentrées': 'Other income',
+  'LE GRAND BUT : TON ÉCURIE': 'THE BIG GOAL: YOUR OWN TEAM', 'La moins chère en ce moment : {t}. Tu restes au volant et tu diriges tout : deux voitures, le personnel, l\'usine, le budget.': 'The cheapest right now: {t}. You keep driving and run everything: two cars, staff, factory, budget.',
+  'Le marché est ouvert : va dans Contrat.': 'The market is open: go to Contract.', 'Le marché ouvre à la fin de ta première saison.': 'The market opens at the end of your first season.', 'Le marché ouvre entre deux saisons.': 'The market opens between seasons.',
+  'Engagé pour la saison : offres +15 %, une offre de plus': 'Hired for the season: offers +15%, one extra offer', 'Pour la saison : offres +15 %, une offre de plus, ton nom circule': 'For the season: offers +15%, one extra offer, your name gets around',
+  'POUR TOI': 'FOR YOU', 'PRÉPARATEUR ET SIMULATEUR': 'TRAINER AND SIMULATOR', 'CASQUES DE CRÉATEUR': 'DESIGNER HELMETS', 'À toi, dans toutes tes carrières · se choisit dans Livrée': 'Yours, in all your careers · pick it in Livery', 'Gardé pour toutes tes carrières': 'Kept for all your careers',
+  'Casque « {n} » : il est déjà sur ta tête': '“{n}” helmet: already on your head', 'Flammes': 'Flames', 'Éclair': 'Lightning', 'Étoiles': 'Stars', 'Chrome': 'Chrome', 'à acheter en carrière (Mon argent)': 'buy it in career mode (My money)',
+  'DÉVELOPPEMENT DE LA VOITURE': 'CAR DEVELOPMENT', 'Points de l\'écurie': 'Team points', 'TA PRIORITÉ': 'YOUR PRIORITY', 'Équilibré': 'Balanced', 'max': 'max', 'Voir le détail ▸': 'See details ▸',
+  'La partie la plus en retard passe d\'abord.': 'The part furthest behind goes first.', 'Vitesse de pointe et accélération.': 'Top speed and acceleration.', 'Adhérence, freinage et usure des pneus.': 'Grip, braking and tyre wear.', 'Moins de dégâts dans les contacts.': 'Less damage in contacts.', 'Des arrêts plus courts.': 'Shorter pit stops.',
+  'L\'écurie paie avec ses points, jamais avec ton argent. Elle en gagne à chaque séance, et la fédération en donne davantage aux écuries mal classées.': 'The team pays with its points, never with your money. It earns some in every session, and the federation gives more to lower-ranked teams.',
+  'Nouvelle amélioration': 'New upgrade', '{p} : niveau {n}. L\'écurie l\'a payée avec ses points de développement.': '{p}: level {n}. The team paid for it with its development points.',
+  'Ton écurie choisit les études, les pièces, les améliorations (selon ta priorité), la préparation physique et le sponsor si tu n\'en as pas signé. Ton argent reste à toi.': 'Your team picks the projects, the parts, the upgrades (following your priority), the fitness training and the sponsor if you have not signed one. Your money stays yours.',
+  'Tu lances toi-même les études, les pièces et les améliorations, avec les points de l\'écurie, et tu choisis ton sponsor.': 'You start projects, parts and upgrades yourself, with the team\'s points, and you pick your sponsor.',
+  'Sous contrat : ton écurie te fournit les voitures débloquées et paie leurs améliorations.': 'Under contract: your team provides the unlocked cars and pays for their upgrades.',
+  'Prime d\'une victoire': 'Win bonus', 'Objectif tenu': 'Target met', '{n} points de l\'écurie': '{n} team points', 'Il manque {n} points de développement': '{n} development points short', 'Prime de résultat': 'Result bonus', 'Dotation et séances': 'Allowance and sessions',
+  'Écurie : pneus, réparations et améliorations à sa charge. Ta prime de résultat : jusqu\'à {a} pour une victoire.': 'Your team covers tyres, repairs and upgrades. Your result bonus: up to {a} for a win.',
+  'Plafond de dépenses de la saison': 'Season spending cap', 'encore {m}': '{m} left', 'Plafond de dépenses atteint : il reste {m} pour cette saison': 'Spending cap reached: {m} left for this season',
+  'Primes de l\'équipe': 'Team bonuses', 'Une bonne place coûte aussi : les mécaniciens et les pilotes touchent leur part de la prime ({a} pour une victoire).': 'A good result costs too: mechanics and drivers get their share of the prize ({a} for a win).',
+  'Bénéfices partagés avec l\'équipe': 'Profits shared with the team',
+  'En fin de saison, l\'écurie garde {a} de réserve et partage {p} % du reste avec l\'équipe : le moral du coéquipier monte.': 'At the end of the season, the team keeps {a} in reserve and shares {p}% of the rest with the crew: your team-mate\'s morale goes up.',
+  'Avec la caisse d\'aujourd\'hui : {m}.': 'With today\'s cash: {m}.',
+  'Dépensé': 'Spent', 'Réservé : R&D et personnel jusqu\'à la fin': 'Set aside: R&D and staff to the end', 'Encore libre': 'Still free',
+  'Garage, R&D, usine et personnel comptent dans le plafond. Les salaires des pilotes et les frais de course n\'y comptent pas.': 'Garage, R&D, factory and staff count towards the cap. Driver salaries and race costs do not.',
+  'dont {m} de caisse pour démarrer': 'including {m} of starting cash', 'objectif de l\'écurie {m}': 'team target {m}',
+  'Ton salaire tombe à chaque course : c\'est l\'essentiel de tes gains. Plus l\'écurie est forte, plus il est gros.': 'Your salary comes with every race: it is most of your income. The stronger the team, the bigger it is.',
+  'Mets de côté pour racheter une écurie : c\'est le grand but.': 'Save up to buy a team: that is the big goal.', 'Un agent : de meilleures offres et une offre de plus (Mon argent).': 'An agent: better offers and one extra offer (My money).',
+  'Le préparateur et le simulateur : de l\'expérience dans la compétence de ton choix (Mon argent).': 'The trainer and simulator: experience in the skill of your choice (My money).',
+  'La voiture ne te coûte rien : l\'écurie la développe avec ses points.': 'The car costs you nothing: the team develops it with its points.',
+  'Une saison au sommet (top 2, ou podium en division Élite), ou l\'objectif tenu dans une écurie qui te reconnaît, attire la catégorie au-dessus. L\'argent n\'y change rien.': 'A top season (top 2, or a podium in the Elite division), or the target met in a team that values you, attracts the category above. Money makes no difference.',
+  'Presque tout se gagne en course : victoires, titres, défis et licences. Seuls quatre casques s\'achètent, avec l\'argent d\'une carrière. Aucune livrée ne change les performances.': 'Almost everything is earned on track: wins, titles, challenges and licences. Only four helmets are bought, with a career\'s money. No livery changes performance.'
+});

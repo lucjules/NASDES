@@ -39,8 +39,10 @@
       const b = Patron.budget(cr), rd = cr.rd.budget | 0;
       const h = row(T('Sponsor principal'), signed(b.inn.spon), 'ok') + row(T('Partenaires (part fixe)'), signed(b.inn.part), 'ok') + row(T('Frais des deux voitures'), signed(-b.out.run), 'no') + row(T('Salaire du coéquipier'), signed(-b.out.wage), 'no') +
         (b.out.staff ? row(T('Personnel'), signed(-b.out.staff), 'no') : '') + (b.out.rd ? row(T('R&D'), signed(-b.out.rd), 'no') : '') + row(T('Avant les primes de course'), signed(b.fixed - b.spend), 'tot') +
-        note(b.even >= Math.min(20, Meta.NT * 2 - 2) ? T('Même avec deux voitures au fond du classement, le compte est bon.') : b.even ? T('À l\'équilibre si tes deux voitures finissent autour de la {r} place. Une victoire rapporte {w}.', { r: ord(b.even), w: fmtMoney(b.win) }) : T('Même une victoire ne couvre pas ces dépenses : réduis le budget.')) + (b.inn.bonus ? note(T('Primes possibles des partenaires : {m} par course.', { m: '+' + fmtMoney(b.inn.bonus) })) : '');
-      return [T('BUDGET D\'UNE COURSE'), h + '<div class="bsl">' + T('Budget de R&D par course') + '</div>' + chips(PATRON_K.rd.map((x, i) => chip('rd:' + i, i ? fmtMoney(Patron.rdCost(cr, i)) : T('Aucun'), rd === i)))];
+        note(b.even >= Math.min(20, Meta.NT * 2 - 2) ? T('Même avec deux voitures au fond du classement, le compte est bon.') : b.even ? T('À l\'équilibre si tes deux voitures finissent autour de la {r} place. Une victoire rapporte {w}.', { r: ord(b.even), w: fmtMoney(b.win) }) : T('Même une victoire ne couvre pas ces dépenses : réduis le budget.')) + note(T('Une bonne place coûte aussi : les mécaniciens et les pilotes touchent leur part de la prime ({a} pour une victoire).', { a: fmtMoney(Patron.primAt(cr, 1)) })) + (b.inn.bonus ? note(T('Primes possibles des partenaires : {m} par course.', { m: '+' + fmtMoney(b.inn.bonus) })) : '');
+      const cap = Patron.cap(cr), left = Patron.room(cr), capH = '<div class="bsl">' + T('Plafond de dépenses de la saison') + '</div>' + '<div class="bar2' + (left < cap * 0.15 ? ' warn' : '') + '"><i style="width:' + Math.round(100 * clamp(1 - left / cap, 0, 1)) + '%"></i></div>' + row(T('Dépensé'), fmtMoney(Patron.capUsed(cr))) + row(T('Réservé : R&D et personnel jusqu\'à la fin'), fmtMoney(Patron.capDue(cr))) + row('<b>' + T('Encore libre') + '</b>', '<b>' + fmtMoney(left) + '</b> / ' + fmtMoney(cap)) + note(T('Garage, R&D, usine et personnel comptent dans le plafond. Les salaires des pilotes et les frais de course n\'y comptent pas.')) +
+        note(T('En fin de saison, l\'écurie garde {a} de réserve et partage {p} % du reste avec l\'équipe : le moral du coéquipier monte.', { a: fmtMoney(Patron.reserve(cr)), p: Math.round(PATRON_K.share * 100) }) + (Patron.shareDue(cr) ? ' ' + T('Avec la caisse d\'aujourd\'hui : {m}.', { m: fmtMoney(Patron.shareDue(cr)) }) : ''));
+      return [T('BUDGET D\'UNE COURSE'), h + capH + '<div class="bsl">' + T('Budget de R&D par course') + '</div>' + chips(PATRON_K.rd.map((x, i) => chip('rd:' + i, i ? fmtMoney(Patron.rdCost(cr, i)) : T('Aucun'), rd === i)))];
     },
     mate(cr) {
       const d = Patron.mate(cr), m = cr.boss.mate, mid = Patron.mid(cr), hh = Pilote.h2hOf(cr), o = cr.boss.ord | 0; if (!d || !m) return null;
@@ -122,7 +124,7 @@
       const best = Math.min(...L.map((o) => o.price)), can = L.some((o) => o.ok), op = this.bossMk;
       return '<div class="' + (cls || 'hcard') + ' bscard"><h3>' + T('DEVENIR PATRON') + '</h3>' + note(T('Rachète une petite écurie : tu restes au volant, et tu choisis ton coéquipier, tes partenaires, le budget et le développement.')) +
         (op ? L.map((o) => { const t = TEAMS[o.t]; return '<div class="bsc' + (o.ok ? '' : ' no') + '"><div><b style="color:' + t.col + '">' + escH(T(t.name)) + '</b><br>' + stars(o.tr) + ' <small>' + T('usine niveau {n}', { n: o.fac }) + '</small></div><div class="bsr"><small>' + fmtMoney(o.price) + (o.ok ? '' : '<br>' + T('il manque {m}', { m: fmtMoney(o.price - cr.money) })) + '</small>' + (o.ok ? chip('buy:' + o.t, T('Racheter')) : '') + '</div></div>'; }).join('')
-          : row(T('À partir de'), fmtMoney(best), can ? 'ok' : 'no') + chips([chip('market', T('Voir les écuries à vendre ▸'))])) + '</div>';
+          : row(T('À partir de'), fmtMoney(best), can ? 'ok' : 'no') + note(T('dont {m} de caisse pour démarrer', { m: fmtMoney(Argent.round(Patron.W(cr) * PATRON_K.cash)) })) + chips([chip('market', T('Voir les écuries à vendre ▸'))])) + '</div>';
     },
     /* ---------- nouvelle carrière : pilote sous contrat ou pilote-patron ---------- */
     bossForm(n) {
@@ -171,11 +173,11 @@
       } else if (!on) return;
       else if (k === 'tab') { this.hubTab = 'money'; this.hubSubTab.money = 'contract'; }
       else if (k === 'edit') this.bossEd = !this.bossEd;
-      else if (k === 'rd') cr.rd.budget = clamp(+v | 0, 0, 3);
+      else if (k === 'rd') { if (!Patron.setRd(cr, +v)) { this.toast(T('Plafond de dépenses atteint : il reste {m} pour cette saison', { m: fmtMoney(Patron.room(cr)) }), 2200); return; } }
       else if (k === 'ord') cr.boss.ord = clamp(+v | 0, 0, PATRON_ORD.length - 1);
       else if (k === 'hire') { const d = Patron.hire(cr, +v); if (!d) return; this.toast(T('{m} rejoint ton écurie', { m: d.name }), 2000); }
       else if (k === 'part') { const o = Patron.partOffers(cr)[+v]; if (!o || !Patron.signPart(cr, o.b)) return; this.toast(T('Partenaire signé : {b}', { b: o.b }), 1600); }
-      else if (k === 'fac') { const p = Patron.facPrice(cr); if (!Dev.buyFac(cr)) return poor(p); this.toast(T('{lab} agrandi', { lab: T(Dev.prof(cr).lab) }), 1800); }
+      else if (k === 'fac') { const p = Patron.facPrice(cr); if (!Patron.fits(cr, p)) { this.toast(T('Plafond de dépenses atteint : il reste {m} pour cette saison', { m: fmtMoney(Patron.room(cr)) }), 2200); return; } if (!Dev.buyFac(cr)) return poor(p); this.toast(T('{lab} agrandi', { lab: T(Dev.prof(cr).lab) }), 1800); }
       else if (k === 'staff') { if (!this.bossStaff(v)) return; }
       else if (k === 'cpt') { if (!Patron.canCpt(cr) || !Patron.setCpt(cr, +v)) return; this.toast(T('Concept de la saison : {c}', { c: T(CONCEPTS[+v].name) }), 1800); this.applyUpgrades(this.player); }
       else if (k === 'sell') {
@@ -188,6 +190,7 @@
     /* embaucher : le même prix et le même compte depuis l'onglet Écurie et l'onglet R&D (15b-meta-ui.js) */
     bossStaff(p) {
       const cr = this.career, n = Patron.staffPrice(cr, p); if (cr.staff[p] >= STAFF.max) return false;
+      if (!Patron.fits(cr, n)) { this.toast(T('Plafond de dépenses atteint : il reste {m} pour cette saison', { m: fmtMoney(Patron.room(cr)) }), 2200); return false; }
       if (cr.money < n) { this.toast(T('Pas assez d\'argent : il manque {m}', { m: fmtMoney(n - cr.money) }), 1800); return false; }
       cr.money -= n; Inter.book(cr, 'staff', n); cr.staff[p]++; this.applyUpgrades(this.player); this.toast(T('{s} : niveau {n}', { s: T(STAFF[p].name), n: cr.staff[p] }), 1500); return true;
     },

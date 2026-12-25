@@ -39,7 +39,7 @@ const yDrop = (y, hh, top, bot) => (bot || 0) + (top - (bot || 0)) * clamp((y + 
 /* emplacement du moteur (repère de la voiture : x vers la gauche, y vers le haut, z vers l'avant) : la fumée et le feu en sortent.
    Moteur avant par défaut ; arrière ou central pour les monoplaces et les prototypes ; à droite du pilote sur un kart */
 const ENGINE_AT = { kart: [-0.37, 0.38, -0.35], mower: [0, 0.75, 0.55], f1: [0, 0.85, -1.3], fr: [0, 0.8, -1.05], indy: [0, 0.85, -1.3], fe: [0, 0.6, -1.1], hyper: [0, 0.95, -1.3], proto: [0, 0.95, -1.3],
-  monster: [0, 2.2, 1.3], sprint: [0, 1.05, 1.3], midget: [0, 0.95, 0.95], legends: [0, 0.95, 1.1], smod: [-0.17, 0.87, 0.95], truck: [0, 1.3, 1.9], heavy: [0, 1.2, 0.4] };
+  monster: [0, 2.2, 1.3], sprint: [0, 0.95, 0.88], midget: [0, 0.85, 0.78], mod: [0, 0.85, 1.0], legends: [0, 0.95, 1.1], smod: [-0.17, 0.87, 0.95], truck: [0, 1.3, 1.9], heavy: [0, 1.2, 0.4] };
 const engineAt = (car) => (Modeles.get(car.kind, car.mdl) || {}).eng || ENGINE_AT[car.kind] || [0, 0.9, 1.7];          // un modèle peut avoir son moteur ailleurs (05s-modeles.js)
 let WIPE_LOG = null, CABIN_LOG = null;          // essuie-glaces (axe, bout de la raclette, point plus haut sur la vitre) et habitacle ouvert de la carrosserie construite (05t-stockcar.js ; animés dans 15zb-vehicules.js)
 let HEAD_LOG = null;          // position du casque du pilote, notée à la construction de la carrosserie (vue cockpit)
@@ -60,8 +60,8 @@ const brakeMat = new THREE.MeshBasicMaterial({ color: 0xff3a30 }), brakeGeo = ((
 /* feux stop propres à chaque silhouette (x de chaque côté, hauteur, arrière, largeur, hauteur du feu), posés juste derrière ses feux arrière ;
    null : pas de feux stop (kart, monoplaces, sprint, tondeuse…). Avant, tous les véhicules avaient ceux de la voiture de série, à 2,45 m derrière le centre. */
 const BRAKE_POS = { stock: [0.54, 0.74, -2.47, 0.44, 0.12], truck: [0.86, 1.06, -2.727, 0.13, 0.17], vintage: [0.55, 0.64, -2.606, 0.12, 0.11, [0.4, 0.55, 0.7], 0, 0.15], hyper: [0.68, 0.545, -2.395, 0.36, 0.03, 0, 0, 0.15],
-  late: [0.6, 0.6, -2.295, 0.36, 0.1], gt: [0.56, 0.63, -2.254, 0.42, 0.045], proto: [0.7, 0.598, -2.293, 0.24, 0.028, 0, 0, 0.145], rx: [0.62, 0.86, -2.055, 0.3, 0.12], legends: [0.4, 0.7, -1.715, 0.12, 0.1],
-  drift: [0.545, 0.73, -2.165, 0.39, 0.085, 0, 0, 0.13], monster: [0.8, 2.3, -2.355, 0.4, 0.14], tour: [0.6, 0.82, -2.294, 0.36, 0.045], heavy: [0.92, 0.86, -2.855, 0.36, 0.16] };
+  late: [0.63, 0.7, -2.275, 0.32, 0.09], gt: [0.56, 0.63, -2.254, 0.42, 0.045], proto: [0.7, 0.598, -2.293, 0.24, 0.028, 0, 0, 0.145], rx: [0.735, 0.855, -2.055, 0.1, 0.2], legends: [0.44, 0.52, -1.64, 0.075, 0.075, [0.44], 1],
+  drift: [0.545, 0.73, -2.165, 0.39, 0.085, 0, 0, 0.13], monster: [0.91, 2.37, -2.35, 0.13, 0.17], tour: [0.6, 0.82, -2.294, 0.36, 0.045], heavy: [0.92, 0.86, -2.855, 0.36, 0.16] };
 const _brakeG = {};
 function brakeGeoFor(kind, mdl) {
   const k = Modeles.key(kind, mdl); if (k === 'stock') return brakeGeo; if (k in _brakeG) return _brakeG[k];

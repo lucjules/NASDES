@@ -20,6 +20,26 @@ const LIVERY = {
 };
 let CUR_LV = null;          // livrée du joueur pendant la construction de sa carrosserie (zone 3, jantes, casque : voir 15q-custom.js)
 const helmCol = (acc) => (CUR_LV && CUR_LV.hc1 >= 0 ? rgb(CUR_LV.hc1) : acc);          // casque des cockpits ouverts
+/* le casque du joueur : deux couleurs et 11 décors (CUSTOM.HPAT), le même dessin sur toutes les voitures, cockpit ouvert ou fermé.
+   Rend la couleur d'un point de la coque (centre x, y, z, taille s) ; hors livrée du joueur, la couleur unie. helmSeg : facettes, plus fines pour les décors de créateur */
+const helmSeg = (w, h) => (CUR_LV && CUR_LV.hpat >= 7 && CarLOD.lv >= 2 ? (CarLOD.lv >= 3 ? [48, 32] : [32, 22]) : CUR_LV && CUR_LV.hpat > 0 && CarLOD.lv >= 2 ? [Math.max(w, 16), Math.max(h, 12)] : [w, h]);
+function helmTone(x, y, z, s, col) {
+  const L = CUR_LV, vis = [0.06, 0.07, 0.09], c1 = helmCol(col), c2 = L && L.hc2 >= 0 ? rgb(L.hc2) : [0.95, 0.96, 0.97], hp = L ? L.hpat | 0 : 0;
+  return (cx, cy, cz, nx, ny, nz) => {
+    const lx = (cx - x) / s, ly = (cy - y) / s; if (visorAt(lx, ly, (cz - z) / s)) return vis;          // 15l-ambiance.js
+    if (hp === 1) return Math.abs(lx) < 0.035 ? c2 : c1;
+    if (hp === 2) return ly > 0.01 ? c1 : c2;
+    if (hp === 3) return nz > 0.15 && Math.abs(ny) < 0.62 ? c2 : c1;
+    if (hp === 4) return ly > 0.085 ? (Math.abs(Math.sin(Math.atan2(lx, (cz - z) / s) * 5)) > 0.55 && ly > 0.11 ? [0.98, 0.78, 0.16] : [0.9, 0.68, 0.12]) : c1;          // couronne dorée
+    if (hp === 5) return (Math.floor(lx * 22 + 10) + Math.floor(ly * 22 + 10)) & 1 ? c2 : c1;          // damier
+    if (hp === 6) return Math.abs(ly - 0.035 * (2 * Math.abs(((lx * 9 + 10) % 2) - 1) - 1)) < 0.022 ? c2 : c1;          // zigzag
+    if (hp === 7) { const a = Math.atan2(lx, (cz - z) / s), h = -0.045 + 0.07 * Math.abs(Math.sin(a * 4)) + 0.025 * Math.abs(Math.sin(a * 7 + 1)); return ly < h - 0.03 ? c2 : ly < h ? [c1[0] * 0.5 + c2[0] * 0.5, c1[1] * 0.5 + c2[1] * 0.5, c1[2] * 0.5 + c2[2] * 0.5] : c1; }          // flammes : elles montent du menton, avec un liseré
+    if (hp === 8) { const q = (cz - z) / s; return Math.abs(q - (ly > 0.03 ? 0.05 - ly * 0.7 : ly > -0.02 ? 0.07 - ly * 2.4 : 0.02 - ly * 0.7)) < 0.026 ? c2 : c1; }          // éclair, sur les deux côtés
+    if (hp === 9) { const a = Math.atan2(lx, (cz - z) / s) * 8 / TAU + 8, u = a - Math.floor(a) - 0.5, v = (ly - 0.045) * 9; return ly > 0.105 || Math.hypot(u, v) < 0.3 * (0.72 + 0.28 * Math.cos(5 * Math.atan2(v, u) - Math.PI / 2)) ? c2 : c1; }          // couronne d'étoiles
+    if (hp === 10) { const k = 0.5 + 0.5 * Math.sin(ly * 26 + 0.6), g = 0.42 + 0.55 * k; return Math.abs(ly + 0.01) < 0.02 ? c1 : [g * 0.95, g * 0.98, Math.min(1, g * 1.06)]; }          // chrome : reflets clairs et sombres, un filet de couleur
+    return c1;
+  };
+}
 const suitCol = (def) => (CUR_LV ? rgb(CUR_LV.suit >= 0 ? CUR_LV.suit : CUR_LV._body) : def);          // combinaison
 const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 /* fonction de couleur de la caisse selon le motif ; (cx,cy,cz) centre du triangle, (nx,ny,nz) normale */
@@ -86,4 +106,4 @@ function setLogos(car, brand) {
   car.logoMesh = new THREE.Mesh(LOGOS.geometry(brand % 8, car.kind || 'stock'), LOGOS.material()); car.pivot.add(car.logoMesh);
 }
 const brandIndex = (name) => { const s = String(name || '').toUpperCase(); const i = LIVERY.BRANDS.findIndex((b) => s.indexOf(b) === 0 || s.indexOf(b) >= 0); return i >= 0 ? i : (s.length ? s.charCodeAt(0) % 8 : -1); };
-const liveryOk = (meta, need) => !need || !!(meta && meta.ach && meta.ach[need]);
+const liveryOk = (meta, need) => !need || (need.startsWith('kit_') ? !!(meta && meta.kit && meta.kit[need.slice(4)]) : !!(meta && meta.ach && meta.ach[need]));          // kit_… : acheté en carrière (13n-argent.js)

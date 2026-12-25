@@ -181,7 +181,7 @@ const Monoplace = (() => {
     }
     if (CarLOD.park) return;
     if (L >= 3) { B.arms = true; helmet(B, hx, hy, hz, hs, helmCol(K.acc)); }
-    else K.B.addGeo(new THREE.SphereGeometry(0.16, L >= 2 ? 12 : 8, L >= 2 ? 8 : 5), new THREE.Matrix4().makeScale(hs, hs, hs).premultiply(new THREE.Matrix4().makeTranslation(hx, hy, hz)), (cx, cy, cz, nx, ny, nz) => (visorAt((cx - hx) / hs, (cy - hy) / hs, (cz - hz) / hs) ? DARK : helmCol(K.acc)), 0);
+    else B.addGeo(new THREE.SphereGeometry(0.16, ...helmSeg(L >= 2 ? 12 : 8, L >= 2 ? 8 : 5)), new THREE.Matrix4().makeScale(hs, hs, hs).premultiply(new THREE.Matrix4().makeTranslation(hx, hy, hz)), helmTone(hx, hy, hz, hs, K.acc), 0);          // même dessin de casque que les autres voitures (05d-livery.js)
     if (L < 2) return;
     B.addGeo(new THREE.CapsuleGeometry(0.125, 0.16, L >= 3 ? 4 : 2, L >= 3 ? 14 : 8).rotateZ(Math.PI / 2).scale(1, 1.25, 0.85), new THREE.Matrix4().makeTranslation(hx, hy - 0.27, hz + 0.02), () => K.suit, 0);
     for (const s of SG) {

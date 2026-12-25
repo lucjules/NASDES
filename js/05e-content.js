@@ -76,48 +76,8 @@ CFG.career.venues.push(
 
 /* ---------- silhouettes : Late model, Sprint car, Monoplace, GT ---------- */
 function contentBody(kind, bodyHex, accentHex, lv) {
-  lv = lv || {}; const mo = Modeles.build(kind, bodyHex, accentHex, lv); if (mo) return mo;          // un autre modèle de la catégorie (05s-modeles.js)
-  if (kind === 'indy') return Monoplace.build(kind, bodyHex, accentHex, lv);          // 05u-monoplaces.js
-  const body = rgb(bodyHex), acc = rgb(accentHex), dark = [0.07, 0.08, 0.1], glass = [0.13, 0.19, 0.27], tire = [0.05, 0.05, 0.06], flank = [0.1, 0.1, 0.12], chrome = [0.82, 0.84, 0.88];
-  const hub = lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : [0.62, 0.65, 0.7], LITE = [1, 0.95, 0.7], TAIL = [1, 0.15, 0.15];
-  const B = new GeoBuilder(), M = new THREE.Matrix4(), S = new THREE.Matrix4();
-  const box = (w, h, l, x, y, z, col, mask, part) => B.addGeo(mask ? lodBox(w, h, l, 'shell', 0.1) : new THREE.BoxGeometry(w, h, l), M.makeTranslation(x, y, z), typeof col === 'function' ? col : () => col, mask ? 1 : 0, part);
-  const wheel = (x, z, r, w, fl) => {          // fl (lot 10) : jante presque à fleur du pneu (2 cm au lieu de 8), comme les monoplaces du lot 9
-    S.makeScale(w / 0.34, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x, r, z)); B.addGeo(wheelG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0);
-    const rx = x + Math.sign(x) * (w / 2 - 0.17); S.makeScale(1, r / 0.33, r / 0.33).premultiply(M.makeTranslation(rx, r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0);
-    if (typeof rimSpokes === 'function') { rimSpokes(B, M, rx + Math.sign(x) * 0.185, r, z, r * 0.6, hub); WHEEL_LOG.push({ x: rx + Math.sign(x) * 0.16, y: r, z, r: r * 0.52, xi: x - Math.sign(x) * w / 2 }); } CarFinish.tyreBand(B, x + Math.sign(x) * w / 2, r, z);
-  };
-  const head = (x, y, z, s, always) => { HEAD_LOG = [x, y, z];          // casque : toujours visible dans un cockpit ouvert
-    if (CarLOD.park) return; if (!always) { if (typeof helmet === 'function') helmet(B, x, y, z, s, acc); return; }
-    const hcol = helmCol(acc), H = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y, z));
-    B.addGeo(new THREE.SphereGeometry(0.16, CarLOD.lv >= 2 ? 10 : 6, CarLOD.lv >= 2 ? 8 : 4), H, (cx, cy, cz, nx, ny, nz) => (nz > 0.45 && Math.abs(ny) < 0.45 ? dark : hcol), 0);
-  };
-  const cab = (ny) => (ny > 0.6 ? body : ny < -0.5 ? dark : glass);
-  if (kind === 'late') {                                         // late model : caisse en coin, nez bas, grand becquet plat
-    let g = lodBox(1.9, 0.56, 4.5, 'body', 0.14);
-    deform(g, (p) => { if (p.z > 0.8) { const t = Math.min((p.z - 0.8) / 1.45, 1); p.y -= yDrop(p.y, 0.28, 0.22, 0.02) * t; } if (p.z < -1.5 && p.y > 0) p.y += 0.06 * Math.min((-1.5 - p.z) / 0.75, 1); });
-    B.addGeo(g, M.makeTranslation(0, 0.48, 0), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.36, 0.56));
-    /* audit 8 (lot F, § 2.15) : cabine en pente d'un bout à l'autre, vitres rentrées dès le bas (avant : coupée à mi-hauteur, le bas
-       de la cabine dépassait comme le bord d'un chapeau, comme sur la stock-car et la rétro) */
-    g = lodBox(1.45, 0.46, 1.9, 'cab', 0.12); deform(g, (p) => { const k = (p.y + 0.23) / 0.46; p.x *= 1 - 0.22 * k; if (p.z > 0) p.z -= 0.7 * k * (p.z / 0.95); else p.z += 0.12 * k * (-p.z / 0.95); });
-    B.addGeo(g, M.makeTranslation(0, 0.98, -0.45), (cx, cy, cz, nx, ny) => cab(ny));
-    box(1.86, 0.32, 0.06, 0, 0.93, -2.24, acc, 0, 1); for (const sx of [-1, 1]) box(0.05, 0.32, 0.3, sx * 0.92, 0.93, -2.12, acc, 0, 1);
-    box(1.8, 0.05, 0.3, 0, 0.17, 2.3, dark, 0, 2);
-    for (const sx of [-1, 1]) { wheel(sx * 0.84, 1.42, 0.32, 0.32); wheel(sx * 0.84, -1.42, 0.32, 0.34); box(0.2, 0.1, 0.1, sx * 0.8, 0.95, 0.12, dark, 0, sx > 0 ? 3 : 4); box(0.3, 0.1, 0.06, sx * 0.55, 0.4, 2.26, LITE, 0); box(0.36, 0.1, 0.06, sx * 0.6, 0.6, -2.26, TAIL, 0); }
-    head(0.32, 0.97, -0.45, 1, false);
-  } else if (kind === 'sprint') {                                // sprint car : caisse étroite, cockpit ouvert en cage, aileron géant
-    /* lot 10 : à la taille de la fiche (4,3 m, empattement 2,2 m) ; R14 : 1,96 m hors tout (77 pouces, fiche de la principale série ; avant 2,3 m) */
-    box(1.0, 0.55, 3.0, 0, 0.75, -0.25, bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.62, 0.8), 1);
-    box(0.7, 0.36, 0.9, 0, 0.62, 1.65, body, 1);
-    box(0.98, 0.05, 1.0, 0, 1.58, -0.5, body, 0);                                                     // toit de la cage
-    for (const sx of [-1, 1]) for (const sz of [0, -1]) box(0.05, 0.55, 0.05, sx * 0.46, 1.3, -0.02 + sz * 0.96, dark, 0);
-    box(1.75, 0.06, 1.75, 0, 2.2, -0.45, acc, 0, 1); for (const sx of [-1, 1]) box(0.05, 0.95, 1.75, sx * 0.88, 1.8, -0.45, acc, 0, 1);
-    box(1.1, 0.04, 0.5, 0, 1.06, 1.85, acc, 0, 2); for (const sx of [-1, 1]) box(0.04, 0.25, 0.5, sx * 0.55, 0.95, 1.85, acc, 0, 2);
-    for (const sx of [-1, 1]) { wheel(sx * 0.8, 1.1, 0.36, 0.3, 1); wheel(sx * 0.72, -1.1, 0.47, 0.52, 1); box(0.08, 0.08, 1.2, sx * 0.76, 0.45, 0.0, chrome, 0); }
-    box(0.4, 0.3, 0.6, 0, 0.95, -1.9, dark, 0);                                                        // réservoir arrière
-    head(0, 1.2, -0.45, 1, true);
-  }
-  return B.build();
+  if (Terre.has(kind)) return Terre.build(kind, bodyHex, accentHex, lv);          // voitures de terre (05v-terre.js)
+  lv = lv || {}; return Modeles.build(kind, bodyHex, accentHex, lv) || Monoplace.build(kind, bodyHex, accentHex, lv);          // un autre modèle de la catégorie (05s-modeles.js), sinon la monoplace d'ovale (05u-monoplaces.js)
 }
 const NEW_BODIES = { late: { sx: 0.96, y: 0.48, top: 1.22 }, sprint: { sx: 0.51, y: 0.75, top: 2.24 }, indy: { sx: 0.42, y: 0.42, top: 0.7 }, gt: { sx: 1.01, y: 0.44, top: 1.04, tsc: 0.8, tz: -0.53 } };          // lot F : toit plus court et plus bas
 {
@@ -173,13 +133,13 @@ function buildTheme(B, S, parent) {
     sand.position.set(f.x - f.lx * (dist + 20), -0.22, f.z - f.lz * (dist + 20)); parent.add(sand);
     const ROCK = [rgb(0x8a8378), rgb(0x9a9284), rgb(0x7b756c)], TRUNK = rgb(0x8b6a43), PALM = rgb(0x2f8f46), DODE = new THREE.DodecahedronGeometry(1, 0);
     for (let i = 0; i < N; i += step) {
-      if (rnd(i, 21) < 0.5 && free(i)) { const p = outer(i, 10 + rnd(i, 23) * 20), h = 5 + rnd(i, 25) * 4; put(CYL, p[0], h / 2, p[2], 0.35, h, 0.35, 0, TRUNK); for (let k = 0; k < 5; k++) put(CONE, p[0] + Math.cos(k * 1.26) * 1.4, h + 0.1, p[2] + Math.sin(k * 1.26) * 1.4, 1.1, 0.5, 3.0, k * 1.26, PALM); }
+      if (rnd(i, 21) < 0.5 && free(i)) { const p = outer(i, 10 + rnd(i, 23) * 20), h = 5 + rnd(i, 25) * 4; if (Tribunes.treeOk(p[0], p[2], 3)) { put(CYL, p[0], h / 2, p[2], 0.35, h, 0.35, 0, TRUNK); for (let k = 0; k < 5; k++) put(CONE, p[0] + Math.cos(k * 1.26) * 1.4, h + 0.1, p[2] + Math.sin(k * 1.26) * 1.4, 1.1, 0.5, 3.0, k * 1.26, PALM); } }
       if (rnd(i, 27) < 0.35) { const p = inner(i, 20 + rnd(i, 29) * 40), s = 2 + rnd(i, 31) * 5; put(DODE, p[0], s * 0.4, p[2], s, s * 0.8, s, rnd(i, 33) * 6, ROCK[(rnd(i, 35) * 3) | 0]); }
     }
   } else if (th === 'hills') {                                   // collines : sapins serrés, clôtures de prés
     const PINE = [rgb(0x24683c), rgb(0x2c7444), rgb(0x1f5c35)], TRUNK = rgb(0x6b4b2f), FENCE = rgb(0xa58a63);
     for (let i = 0; i < N; i += Math.max(1, (step / 2) | 0)) {
-      for (const side of [0, 1]) { if (rnd(i, 41 + side) > 0.7) continue; const p = side ? inner(i, 12 + rnd(i, 43) * 50) : outer(i, 14 + rnd(i, 45) * 70), h = 7 + rnd(i, 47 + side) * 9; if (nearRoad(p[0], p[2], 1 + h * 0.23)) continue; put(CYL, p[0], 1, p[2], 0.5, 2, 0.5, 0, TRUNK); put(CONE, p[0], 2 + h / 2, p[2], h * 0.45, h, h * 0.45, 0, PINE[(rnd(i, 49) * 3) | 0]); }          // ni le tronc ni les branches sur une autre portion de piste
+      for (const side of [0, 1]) { if (rnd(i, 41 + side) > 0.7) continue; const p = side ? inner(i, 12 + rnd(i, 43) * 50) : outer(i, 14 + rnd(i, 45) * 70), h = 7 + rnd(i, 47 + side) * 9; if (nearRoad(p[0], p[2], 1 + h * 0.23) || !Tribunes.treeOk(p[0], p[2], h * 0.23)) continue; put(CYL, p[0], 1, p[2], 0.5, 2, 0.5, 0, TRUNK); put(CONE, p[0], 2 + h / 2, p[2], h * 0.45, h, h * 0.45, 0, PINE[(rnd(i, 49) * 3) | 0]); }          // ni le tronc ni les branches sur une autre portion de piste
       if (i % (step * 2) === 0 && free(i) && !(Track.def.rails && [-step, 0, step].some((k) => { const q = outer((i + k + N) % N, 9); return Barriers.inRunoff(q[0], q[2]); }))) { const p = outer(i, 9);          // pas à travers un dégagement (rambardes variables)
         const L = ds * step * 2, r = yaw(i) + Math.PI / 2, ux = Math.sin(r), uz = Math.cos(r);
         if ([-0.5, -0.25, 0, 0.25, 0.5].some((t) => nearRoad(p[0] + ux * L * t, p[2] + uz * L * t, 2))) continue;          // circuit sinueux : la clôture tombait sur une autre portion de la piste          // clôture de pré : deux lisses sur des piquets (avant : une planche pleine de 1,4 m, comme un mur)
@@ -187,9 +147,9 @@ function buildTheme(B, S, parent) {
         if (LV >= 0) for (let t = -L / 2; t <= L / 2 + 0.01; t += L / Math.max(1, Math.round(L / (LV >= 2 ? 3 : 6)))) put(BOX, p[0] + ux * t, 0.62, p[2] + uz * t, 0.1, 1.24, 0.1, r, FENCE); }
     }
   } else if (th === 'fair') {                                    // foire de comté : granges rouges, bottes de foin, grande roue
-    const RED = rgb(0xa8322d), ROOF = rgb(0x4b4f57), HAY = rgb(0xd9b55a), TRIM = rgb(0xf2f0e8);
+    const RED = rgb(0xa8322d), ROOF = rgb(0x4b4f57), TRIM = rgb(0xf2f0e8);
     for (let i = 0; i < N; i += step * 2) { if (!free(i)) continue; const p = outer(i, 30 + rnd(i, 51) * 30), r = yaw(i); put(BOX, p[0], 4, p[2], 14, 8, 10, r, RED); put(BOX, p[0], 8.6, p[2], 14.6, 1.2, 10.6, r, ROOF); put(BOX, p[0], 3, p[2], 4, 6, 10.2, r, TRIM);
-      for (let k = 0; k < 3; k++) { const q = outer(i + k, 14 + rnd(i + k, 53) * 6); put(CYL, q[0], 0.7, q[2], 1.4, 1.4, 1.4, rnd(i, 55 + k) * 3, HAY); } }
+      for (let k = 0; k < 3; k++) { const q = outer(i + k, 14 + rnd(i + k, 53) * 6); Paille.roll(B, q[0], 0, q[2], rnd(i, 55 + k) * 3, 1.4, 1.3, i * 3 + k); } }
     /* grande roue : avec la fête foraine qui tourne, derrière la tribune principale (audit 8, lot F3 : js/04h-tribunes.js) ; avant, une roue fixe ici */
   } else if (th === 'friday') {                                  // vendredi soir : buvettes éclairées, guirlandes
     const BOOTH = [rgb(0xd94f3d), rgb(0x2f7dd1), rgb(0xf2c230)], LAMP = rgb(0xfff2b0);

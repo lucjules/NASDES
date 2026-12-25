@@ -14,7 +14,7 @@ const CREDITS = [
 
 /* ---------- vignettes des circuits : le tracé réel, calculé une fois au chargement ---------- */
 const TRACK_SVG = (() => {
-  const out = {};
+  const out = {}; Track.sketch = true;
   try {
     for (const id of Object.keys(TRACKS)) {
       Track.configure(TRACKS[id]);
@@ -27,7 +27,7 @@ const TRACK_SVG = (() => {
       out[id] = 'M' + P.map(([x, z]) => { const u = rot ? z - cz : x - cx, v = rot ? x - cx : z - cz; return (80 + u * k).toFixed(1) + ' ' + (50 + v * k).toFixed(1); }).join('L') + 'Z';
     }
   } catch (e) { /* vignette absente : on affichera un ovale générique */ }
-  Track.configure(TRACKS.inter);
+  Track.sketch = false; Track.configure(TRACKS.inter);
   return out;
 })();
 const trackSvg = (id, cls) => '<svg class="' + (cls || 'trk') + '" viewBox="0 0 160 100" aria-hidden="true"><path d="' + (TRACK_SVG[id] || 'M50 22H110A28 28 0 0 1 110 78H50A28 28 0 0 1 50 22Z') + '"/></svg>';

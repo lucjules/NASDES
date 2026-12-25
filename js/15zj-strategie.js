@@ -279,7 +279,7 @@ const Strat = {
     if (c.S) { c.S.df = clamp(c.S.df + (pl.df | 0), -5, 5); c.S.press = clamp(c.S.press + (pl.press | 0), -5, 5); } pl.df = pl.press = 0;
     if (ty > 0 && c.compsUsed) c.compsUsed.add(c.comp);
     c.svcStops = (c.svcStops || 0) + (ty > 0 ? 1 : 0); c._tw = null;
-    const paid = this.spend(cost); this.detail(paid > 0 ? T('Arrêt terminé · −{m}', { m: fmtMoney(paid) }) : T('Arrêt terminé'), 2400);
+    const paid = this.spend(Math.round(cost * this.pitK())); this.detail(paid > 0 ? T('Arrêt terminé · −{m}', { m: fmtMoney(paid) }) : T('Arrêt terminé'), 2400);
   };
   /* arrêt obligatoire (course rapide) : vérifié en entrant dans le dernier tour, comme la règle des deux gommes */
   G.stratStep = function (dt) {          // refonte R14 : appelé par Game.step (ancienne surcouche)
@@ -315,7 +315,7 @@ const Strat = {
     h += '<div class="pr"><span>' + T('Appui') + nowTo('df') + '</span><span class="chips">' + [-2, -1, 0, 1, 2].map((d) => ch('df', d, sg(d), (pl.df | 0) === d)).join('') + '</span></div>';
     h += '<div class="pr"><span>' + T('Pression') + nowTo('press') + '</span><span class="chips">' + [-2, -1, 0, 1, 2].map((d) => ch('press', d, sg(d), (pl.press | 0) === d)).join('') + '</span></div>';
     if (c && this.race && this.race.state !== 'menu') {
-      const add = this.fuelAdd(c), t = this.planTime(c, add), cost = this.mode === 'career' ? (() => { const ty = c.flat && !pl.tyres ? 2 : pl.tyres, fx = (pl.rep | 0) === 0 ? c.dmg : (pl.rep | 0) === 1 ? c.dmg * 0.6 : 0; return Math.round((fx * CFG.eco.repairPerPct + CFG.eco.tireChange * ty / 4) * (1 - CFG.eco.up.crew.repair * this.profile.up.crew)) + Math.round(COMP[ty === 4 ? pl.comp : c.comp].price * ty / 4) + Math.round(add * FUEL.price); })() : 0;
+      const add = this.fuelAdd(c), t = this.planTime(c, add), cost = this.mode === 'career' ? Math.round(this.pitK() * (() => { const ty = c.flat && !pl.tyres ? 2 : pl.tyres, fx = (pl.rep | 0) === 0 ? c.dmg : (pl.rep | 0) === 1 ? c.dmg * 0.6 : 0; return Math.round((fx * CFG.eco.repairPerPct + CFG.eco.tireChange * ty / 4) * (1 - CFG.eco.up.crew.repair * this.profile.up.crew)) + Math.round(COMP[ty === 4 ? pl.comp : c.comp].price * ty / 4) + Math.round(add * FUEL.price); })()) : 0;
       const bits = [T('Arrêt estimé : {s} s', { s: (Math.round(t * 10) / 10).toLocaleString(I18N.lang === 'en' ? 'en-GB' : 'fr-FR') })];
       if (add > 0.5) bits.push(T('+{n} L', { n: Math.round(add) })); else if (Phys.fuel && !RaceK.noRefuel && pl.fuel !== 3 && FUEL.tank - c.fuel < 1) bits.push(T('réservoir plein'));
       if (cost > 0) bits.push(T('coût {m}', { m: fmtMoney(cost) }));

@@ -262,7 +262,8 @@ async function partD(br) {
 (async () => {
   const br = await L.browser(), t0 = Date.now();
   const all = ['kart', 'freg', 'late', 'stock', 'mod', 'truck', 'retro', 'sprint', 'gt', 'endu', 'indy', 'gp', 'hyper', 'legends', 'midget', 'smod', 'rx', 'drift', 'fe', 'derby', 'mower', 'monster', 'tour', 'heavy'];
-  const cats = ONLY ? ONLY.split(',') : all;
+  const [PI, PN] = arg('part', '1/1').split('/').map(Number);          // --part=2/4 : le deuxième quart des catégories (plusieurs machines)
+  const cats = (ONLY ? ONLY.split(',') : all).filter((c, i) => i % PN === PI - 1);
   try {
     if (!SKIP.includes('A')) await partA(br);
     if (!SKIP.includes('B')) await partB(br, cats);

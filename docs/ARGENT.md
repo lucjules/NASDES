@@ -1,0 +1,57 @@
+# L'argent de la carrière
+
+Refait en décembre 2026 sur le modèle des jeux de F1 récents : l'écurie paie la voiture, le pilote touche un salaire, et la montée dépend
+des résultats, jamais du compte en banque. Logique : `js/13n-argent.js` ; écrans : `js/15zzzi-argent.js`.
+
+## Pilote sous contrat
+
+**Ce qu'il gagne**
+
+| Gain | Quand | Combien |
+|---|---|---|
+| Salaire | chaque manche, quoi qu'il arrive (rien de plus pour le sprint) | selon la catégorie, l'écurie et le statut |
+| Prime de résultat | de la 1re à la 10e place | la moitié pour un 3e, 5 % pour un 10e |
+| Sponsor | un peu par course, une prime si l'objectif est tenu | selon la reconnaissance |
+| Objectif de l'écurie | fin de saison, s'il est tenu | trois salaires |
+
+Repères en première division, difficulté moyenne (salaire / victoire) : karting 200 / 500, late model 1 500 / 2 500, GT 8 000 / 10 000,
+Grand Prix 60 000 / 50 000. Les montants ne dépendent plus de la durée choisie pour les courses.
+
+**Ce qu'il s'offre** (Contrat et argent → Mon argent) : un agent, des séances de préparation, quatre casques de créateur gardés pour toutes ses
+carrières. Et le grand but : **racheter une écurie**. La moins chère vaut environ deux à quatre saisons de gains d'un bon pilote.
+
+**La voiture** se paie avec les **points de l'écurie** (page Voiture). Elle en gagne à chaque séance, et reçoit une dotation après chaque
+course, plus forte pour les écuries mal classées. Le pilote donne une **priorité** (équilibré, moteur, pneus, carrosserie, stands) : l'écurie
+la suit si elle s'occupe de la gestion. Les études et l'embauche du personnel prennent sur les mêmes points.
+
+**Monter de catégorie** : un titre, un très bon classement, ou l'objectif tenu avec une place dans les six premiers et assez de
+reconnaissance. Les volants payants n'existent plus.
+
+## Pilote-patron
+
+`W` = la prime d'une victoire de sa saison. Tout est à cette échelle (`PATRON_K`, `js/13m-patron.js`).
+
+- **Rachat** : le prix comprend une caisse de départ (1,5 W), pour ne pas commencer à sec.
+- **Plafond de dépenses** : garage, R&D, usine et personnel, 1,2 W par course. La R&D et la paie des courses restantes sont réservées
+  d'avance : on ne peut donc pas le dépasser. Les salaires des pilotes et les frais de course n'y comptent pas.
+- **Primes de l'équipe** : une part de chaque prime revient aux mécaniciens et aux pilotes (40 % d'une victoire, 12 % d'une 10e place). Gagner
+  rapporte donc toujours, mais une bonne écurie ne s'enrichit plus sans fin.
+- **Partage des bénéfices** : en fin de saison, l'écurie garde 8 W de réserve (plus s'il le faut pour monter de catégorie) et partage 60 % du
+  reste avec l'équipe. Le moral du coéquipier monte de 5 points.
+
+## Anciennes sauvegardes
+
+`ecoV: 2` marque la nouvelle échelle. À la première lecture, salaire, offres et sponsor sont recalculés. L'argent d'un pilote ne bouge pas ;
+la caisse d'un patron suit ses nouvelles recettes. Les carrières d'histoire gardent leurs montants.
+
+## Régler et vérifier
+
+Changer `SCALE` (salaire et victoire par catégorie), `COST` (prix en points), `K.cap`, `K.prim`, `K.keep` et `K.share`, puis lancer :
+
+- `node tools/audit/intersaison.js --seasons=4` : la voiture ne coûte rien au pilote, le salaire est le premier gain d'un pilote moyen, prix d'une écurie en saisons ;
+- `node tools/audit/patron.js --cats=gp` : jamais de dette pour une écurie bien gérée, plafond respecté, l'argent se dépense ;
+- `node tools/harness/achats.js --cats=kart` : chaque bouton d'achat fait son effet, avec la bonne monnaie.
+
+Mesuré le 25 décembre 2026 : en Grand Prix, un pilote moyen a gagné 1 944 000 € de salaire et 82 080 € de primes de course en quatre saisons ; un
+patron moyen passe de 3,5 à 5,3 W en cinq saisons. Un patron champion se stabilise
+autour de 12 W (GP et karting, sept saisons ; 29 W en GP avant le partage des bénéfices), avec les mêmes résultats en piste.

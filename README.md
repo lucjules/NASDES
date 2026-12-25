@@ -200,6 +200,8 @@ Scripts classiques (pas de modules, pas de build) chargés dans l'ordre de `inde
 | `js/15zzyb-chassis.js` | châssis d'un bloc · bras de suspension, supports des pièces qui flottaient, déformation de toute la voiture (roues, pilote, vitres) avec la tôle |
 | `js/15zzz-arbitre.js` | anti-triche · garde permanente (tous les modes), verrous contre la console, arbitre des courses en ligne |
 | `js/04h-tribunes.js`, `05r-circuits7.js` | audit 8 · dix types de tribunes ; deux circuits de Grand Prix rapides |
+| `js/04i-enseignes.js` | finitions 6 · noms d'écurie, écrans vivants et faces de roue des stands |
+| `js/04j-paille.js` | finitions 6 · bottes de paille (barrières, stands, prés, podium des tondeuses) |
 | `js/05s-circuits8.js` | six circuits : triangle, petit ovale, terre, rallycross, aérodrome, volcan (docs/CIRCUITS.md) |
 | `js/13j-concepts.js`, `13k-intersaison.js` | audit 8 · concept de voiture par écurie ; intersaison et générations de voitures (logique pure) |
 | `js/13l-ecuries.js`, `13m-patron.js` | audit 8 · identité et éditeur des écuries ; pilote-patron, ton écurie à toi (logique pure) |
@@ -308,7 +310,7 @@ Le plan est dans [`docs/PLAN_REFONTE.md`](docs/PLAN_REFONTE.md) ; chaque lot a s
 - **R16 · audit final** ([rapport](docs/refonte/R16.md)) : tous les bancs, menus au clavier, à la manette et au tactile, captures des 22 disciplines, relecture des deux langues.
 
 ## État de la vérification
-Tous les bancs d'essai se lancent avec `node tools/harness/tout.js` ; GitHub les lance à chaque envoi (onglet Actions, « Bancs » ; `.github/workflows/bancs.yml`). Avant de publier : `node tools/harness/statique.js` dit en une seconde si le jeu peut s'ouvrir.
+Tous les bancs d'essai se lancent avec `node tools/harness/tout.js` ; GitHub lance ceux des fichiers changés à chaque envoi, et tous après une fusion ([tests rapides](docs/TESTS-RAPIDES.md) ; onglet Actions, « Bancs » ; `.github/workflows/bancs.yml`). Avant de publier : `node tools/harness/statique.js` dit en une seconde si le jeu peut s'ouvrir.
 
 Testé en navigateur sans affichage (Chromium + Playwright, rendu logiciel) : fermeture et projection des 20 circuits, tours d'IA sur les 12 nouveaux (temps de référence calés), rendu comparé image par image entre Three.js r128 et r187, les 6 niveaux graphiques (dont le croisement du 8), courses complètes de l'IA sur tous les circuits et toutes les catégories, boîte manuelle et automatique, pannes et pièces détachées, aspiration (train de 4 voitures ≈ 2 % plus rapide qu'une voiture seule), voiture de sécurité → relance en double file → drapeau vert, manches, prolongation, pénalités, stands pilotés et mini-jeu, qualifications, carrière simulée sur 25 saisons (sauvegarde ≈ 10 Ko), tous les modes (médailles et licences), écran partagé, tutoriel, HUD avancé, accessibilité, livrée, rendu par niveau de qualité, bus de mixage, couverture de l'anglais, hors ligne, menus téléphone.
 

@@ -55,7 +55,7 @@ function buildScenery(B, S, parent) {
   const leaf = (col, y0, H) => (cx, cy, cz, nx, ny) => { const k = (0.68 + 0.34 * clamp((cy - y0) / H, 0, 1)) * (ny < -0.25 ? 0.72 : 1); return [col[0] * k, col[1] * k, col[2] * k]; };
   const put = (g, x, y, z, sx, sy, sz, fn) => B.addGeo(g, T4.compose(V.set(x, y, z), Q, SC.set(sx, sy, sz)), fn, 0);
   function tree(x, z, sc, h) {
-    if (TS === 'none' || onRoad(x, z) || (typeof trackGorge === 'function' && trackGorge(x, z))) return;
+    if (TS === 'none' || onRoad(x, z) || !Tribunes.treeOk(x, z, 2.6 * sc) || (typeof trackGorge === 'function' && trackGorge(x, z))) return;
     const id = (h * 1000) | 0, snowy = TS === 'snow', sp = snowy ? 0 : Math.floor(hash2(id, 7) * 6), j = 0.86 + hash2(id, 11) * 0.26, yel = hash2(id, 13) * 0.1;
     const g0 = GREENS[(h * 977 | 0) % GREENS.length], col = snowy && h > 0.35 ? [0.93, 0.96, 1] : [g0[0] * j + yel * 0.6, g0[1] * j + yel * 0.3, g0[2] * j];
     Q.setFromAxisAngle(YAX, hash2(id, 17) * 6.283);

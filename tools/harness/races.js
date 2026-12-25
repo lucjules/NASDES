@@ -2,11 +2,12 @@
 'use strict';
 /* Banc de courses : pour chaque discipline et chacun de ses circuits, une course complète en pilote automatique
    (simulation à pas fixe, sans attendre l'affichage). Compte les erreurs, les arrivées, les abandons et les temps au tour.
-   Usage : node tools/harness/races.js [--out=races.json] [--max=40] [--laps=3] [--seeds=1] [--disc=stock,kart] [--tracks=gare,cendre] [--phys=0]
+   Usage : node tools/harness/races.js [--out=races.json] [--max=40] [--laps=3] [--seeds=1] [--disc=stock,kart] [--tracks=gare,cendre] [--phys=0] [--part=1/4]
    Sert de banc de non-régression (« 201 courses » des audits : --seeds=… pour monter en nombre). */
 const L = require('./lib.js'), fs = require('fs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const out = arg('out', ''), max = +arg('max', 40), laps = +arg('laps', 3), seeds = +arg('seeds', 1), only = arg('disc', ''), tracks = arg('tracks', ''), phys = +arg('phys', 0), maxSec = +arg('secmax', 900);
+const [PI, PN] = arg('part', '1/1').split('/').map(Number);          // --part=2/4 : le deuxième quart des --max premières courses (plusieurs machines ou plusieurs processus)
 (async () => {
   const br = await L.browser(), storage = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 1, qv: 3, phys } }) };
   const { page, errs } = await L.open(br, 'menu=0&fixedres=1&seed=1', { storage });
@@ -14,6 +15,7 @@ const out = arg('out', ''), max = +arg('max', 40), laps = +arg('laps', 3), seeds
   const res = []; let n = 0;
   outer: for (let s = 1; s <= seeds; s++) for (const [disc, tid] of jobs) {
     if (n++ >= max) break outer;
+    if ((n - 1) % PN !== PI - 1) continue;
     const e0 = errs.length;
     const r = await page.evaluate(([disc, tid, seed, laps, maxSec, phys]) => {
       const G = NASDES.Game, AI = NASDES.AI; let err = null; G.profile.opt.phys = phys;          // course rapide : le mode de conduite est celui de la course rapide
