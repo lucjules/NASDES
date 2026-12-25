@@ -142,7 +142,7 @@ const EOFF = {
     const o = off.apply(this, arguments);
     if (!e || e.key !== 'b1' || e.outcome === 'fail' || st.path !== 'V') return o;
     const ask = { t: T(EOFF.ask), fx: { join: 'arbelot', path: 'E' }, then: [{ w: 'claire', t: T(EOFF.ok) }] };
-    if (o) {          // les offres de Formule électrique, puis celle d'Arbelot
+    if (o) {          // les offres de Formule Espoirs, puis celle d'Arbelot
       const h = o.cards.find((c) => c.ask); if (!h) return o;
       o.cards.splice(o.cards.indexOf(h), 0, { w: 'claire', t: T(EOFF.intro) }); h.ask.push(ask); o.eoff = 1; return o;
     }

@@ -7,7 +7,9 @@
       deviennent des carrières ; drapeaux des choix, scènes vues, relations, licence et réputation gardés ; plus d'emplacement d'histoire.
    C. Jalons dans une autre catégorie (GT) : première victoire, premier podium, titre, mauvaise passe, coéquipier, transfert.
    D. Accueil : la porte CARRIÈRE remplace HISTOIRE, plus de hub Histoire, Entrée reprend la carrière (FR et EN).
-   Usage : node tools/harness/recit.js [--skip=A,B,C,D] [--out=journal.txt] */
+   E. Voie Vitesse : le chapitre suit la catégorie courue (Formule régionale, Formule Espoirs, Grand Prix) ; un récit déjà dans la saison
+      électrique la continue après passage par la sauvegarde, puis va au Grand Prix ; toutes les scènes de la saison jouées une fois.
+   Usage : node tools/harness/recit.js [--skip=A,B,C,D,E] [--out=journal.txt] */
 const fs = require('fs'), path = require('path');
 const L = require('./lib.js');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
@@ -164,6 +166,37 @@ async function partD(br) {
   }
 }
 
+async function partE(br) {
+  say('E. Voie Vitesse : Formule Espoirs, et récits commencés en électrique');
+  const { page, errs, ctx } = await L.open(br, '', { storage: SAVE0 });
+  const r = await page.evaluate(() => {
+    const H = NASDES.Hist, out = {}, rng = mulberry32(5), clone = (o) => JSON.parse(JSON.stringify(o));
+    const mk = (cat, flags, seen, ladder) => {          // une carrière de la voie Vitesse, acte 1 et saisons d'avant faits
+      const c = Career.start(1, 909, { cat, skill: 50, seasonLen: 0, raceLen: 0 }); if (ladder != null) c.dc.ladder = ladder; Recit.init(c); c.rc.path = 'V';
+      for (const k of ['s1', 's2', 's3'].concat(flags)) c.rc.flags['d_' + k] = 1; for (const k of seen || []) c.rc.seen[k] = 1; return c;
+    };
+    const play = (c, from) => {          // les manches jusqu'à la fin de la saison : scènes dues, résultats, bilan
+      const n = Career.races(c);
+      for (let k = from; k < n; k++) { c.round = k; Recit.autoAll(c, rng); Recit.afterRace(c, { rank: 1, beat: 1 }, null); }
+      const key = Recit.sync(c).stage; c.round = 0; Recit.endSeason(c, { rank: 1, pts: 200, season: c.season, div: c.div }); Recit.autoAll(c, rng); return key;
+    };
+    const miss = (c, key) => HIST_SCENES.filter((s) => s.k === key && !Object.keys(c.rc.seen).some((x) => x === s.id || x.startsWith(s.id + ':'))).map((s) => s.id);
+    out.stages = [['freg', []], ['fesp', ['b1']], ['fe', ['b1']], ['gp', ['b1', 'b2s']], ['gp', ['b1', 'b2a']]].map(([k, f]) => k + '>' + Recit.sync(mk(k, f)).stage).join(' ');
+    const a = mk('fesp', ['b1']); out.esp = { key: play(a, 0), miss: miss(a, 'b2s'), done: !!a.rc.flags.d_b2s, q: a.rc.q.length, ach: !!(NASDES.Game.root.meta.sflags || {}).h_espoirs };
+    a.cat = 'gp'; a.div = 0; out.esp.next = Recit.sync(a).stage; out.esp.seenEl = Object.keys(a.rc.seen).filter((k) => k.startsWith('b2a')).length;
+    /* sauvegarde d'avant : quatre manches de la saison électrique déjà courues, filière 'mono' */
+    const o = mk('fe', ['b1'], ['b2a_new', 'b2a_attack', 'b2a_spon', 'b2a_regen'], 'mono'); o.round = 4; o.rc.cur = { n: 4, teo: 1, w: 2, pod: 3 };
+    const b = Save.sanitize({ v: Save.SAVE_V, career: clone(o) }).career; out.old = { stage: Recit.sync(b).stage, cur: JSON.stringify(b.rc.cur) === JSON.stringify(o.rc.cur), seen: Object.keys(o.rc.seen).every((k) => b.rc.seen[k]) };
+    Object.assign(out.old, { key: play(b, 4), miss: miss(b, 'b2a') }); b.cat = 'gp'; b.div = 0; out.old.next = Recit.sync(b).stage;
+    return out;
+  });
+  say('  ' + JSON.stringify(r)); const eq = (x, y, m) => { if (x !== y) fail(m + ' : ' + x + ' (attendu ' + y + ')'); };
+  eq(r.stages, 'freg>b1 fesp>b2s fe>b2a gp>b3r gp>b3r', 'chapitre de chaque catégorie');
+  eq(r.esp.key + ' ' + r.esp.next + ' ' + r.esp.done + ' ' + r.esp.ach, 'b2s b3r true true', 'saison de Formule Espoirs'); eq(r.esp.miss.join(), '', 'scènes de Formule Espoirs jamais jouées'); eq(r.esp.seenEl, 0, 'scènes électriques vues en Formule Espoirs'); eq(r.esp.q, 0, 'file du récit');
+  eq(r.old.stage + ' ' + r.old.key + ' ' + r.old.next, 'b2a b2a b3r', 'récit déjà en électrique'); eq(r.old.miss.join(), '', 'scènes électriques jamais jouées'); eq(r.old.cur && r.old.seen, true, 'récit déjà en électrique changé par la lecture');
+  if (errs.length) fail('erreurs de page ' + errs.slice(0, 2).join(' / ')); await ctx.close();
+}
+
 (async () => {
   const br = await L.browser(), t0 = Date.now();
   try {
@@ -171,6 +204,7 @@ async function partD(br) {
     if (!SKIP.includes('B')) await partB(br);
     if (!SKIP.includes('C')) await partC(br);
     if (!SKIP.includes('D')) await partD(br);
+    if (!SKIP.includes('E')) await partE(br);
   } catch (e) { fail('banc : ' + (e && e.stack || e)); }
   say((fails ? fails + ' ÉCHEC(S)' : 'TOUT PASSE') + ' · ' + Math.round((Date.now() - t0) / 1000) + ' s');
   if (OUT) fs.writeFileSync(OUT, log.join('\n') + '\n');

@@ -102,7 +102,8 @@ Avant, dans la filière des monoplaces, la voiture électrique menait au Grand P
 **Carrières déjà commencées** : une carrière électrique d'avant garde sa route vers le Grand Prix. Rien n'est ajouté à la sauvegarde : ces carrières portent la filière `mono`,
 les nouvelles portent `elec` (`ladderOf`, `js/13g-pilote.js`). Son argent, ses fans, sa saison et son contrat ne changent pas. Banc : `tools/harness/pilote.js`, partie C.
 
-Le récit écrit de la voie Vitesse (`js/15zv-voie-vitesse.js`) passe encore par une saison électrique : c'est une histoire, elle n'a pas été changée.
+Le récit de la voie Vitesse (`js/15zv-voie-vitesse.js`) suit la même route : Formule régionale, Formule Espoirs (saison `b2s`), Grand Prix. La saison électrique (`b2a`) reste
+écrite pour qui choisit l'électrique et pour les récits qui y étaient déjà. Le jeu prend toujours le chapitre de la catégorie courue ; aucune sauvegarde n'est modifiée.
 
 ## Où c'est dans le code
 
