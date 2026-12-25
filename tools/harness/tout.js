@@ -41,6 +41,7 @@ const G = {
     { n: 'caracteres', c: A + 'caracteres.js --out=%c', t: 600 },
     { n: 'reprise', c: A + 'reprise.js', t: 600 },
     { n: 'flashback', c: H + 'flashback.js', t: 300 },
+    { n: 'glisse', c: H + 'glisse.js', t: 300 },
     { n: 'coach', c: H + 'coach.js --out=%c', t: 900 },
     { n: 'fluidite', c: H + 'fluidite.js --out=%c', t: 600 },
     { n: 'courses-longues', c: H + 'races.js --max=120', t: 3000, long: 1 },
@@ -60,6 +61,7 @@ const G = {
     { n: 'confort', c: H + 'confort.js', t: 600 },
     { n: 'voix', c: H + 'voix.js', t: 400 },
     { n: 'categories', c: H + 'categories.js --sec=15', t: 600 },
+    { n: 'epoques', c: H + 'epoques.js', t: 600 },
     { n: 'regles-1', c: H + 'regles.js --only=A,B', t: 400 },
     { n: 'regles-2', c: H + 'regles.js --only=C,D', t: 400 },
     { n: 'volant', c: H + 'volant.js --out=%c', t: 600 },
@@ -143,15 +145,15 @@ const G = {
 /* mode rapide (docs/TESTS-RAPIDES.md). Ces bancs ne jugent aucune image : ils tournent sans dessin ni décor (2), ou sans dessin seulement (1 : ils ont
    besoin du décor, pour les caméras ou les objets posés). Un banc absent de ces listes garde le jeu complet. OVALIA_RAPIDE=0 : le jeu complet pour tous */
 const RAPIDE = {
-  2: ('fiches determinism project-check save-migration nav reglages races secteurs-drs depart penal attaque direction caracteres reprise flashback ' +
-    'courses-longues mfd radio confort voix categories regles qualifs ui-en ui-fr pilote recit calendrier journal developpement achats intersaison patron histoire ' +
+  2: ('fiches glisse determinism project-check save-migration nav reglages races secteurs-drs depart penal attaque direction caracteres reprise flashback ' +
+    'courses-longues mfd radio confort voix categories regles qualifs ui-en ui-fr pilote recit calendrier journal epoques developpement achats intersaison patron histoire ' +
     'equilibre weekend weekend-simule en-ligne kart-en-ligne synchro defi modes sauvegarde anti-triche anti-triche-ia').split(' '),
   1: ('coach temps-forts tele podium son musique standings volant inclinaison patron-ui ecuries chevauchements chevauchements-tout').split(' ')
 };
 const tronc = (n) => n.replace(/-\d+$/, ''), mode = (n) => process.env.OVALIA_RAPIDE || (RAPIDE[2].includes(tronc(n)) ? '2' : RAPIDE[1].includes(tronc(n)) ? '1' : '0');
 /* durées mesurées (s, déc. 2026, quatre bancs à la fois), pour répartir les bancs entre les machines ; un banc absent compte 200 s */
 const DUREE = {
-  'ui-en-1': 117, 'ui-en-2': 430, 'ui-en-3': 306, tribunes: 1130, mfd: 75, patron: 242, 'numeros-1': 690, 'numeros-2': 700, tele: 247, radio: 357,
+  glisse: 25, 'ui-en-1': 117, 'ui-en-2': 430, 'ui-en-3': 306, tribunes: 1130, mfd: 75, patron: 242, 'numeros-1': 690, 'numeros-2': 700, tele: 247, radio: 357,
   volant: 92, 'disciplines-1': 600, 'disciplines-2': 600, 'disciplines-3': 600, 'disciplines-4': 600,
   'temps-forts': 375, podium: 456, direction: 388, 'contexte-1': 420, 'contexte-2': 420, 'contexte-3': 420,
   silhouettes: 355, 'en-ligne': 305, determinism: 199, chevauchements: 93, synchro: 168, standings: 61, histoire: 64, ecuries: 146, flashback: 34, garage: 175, modeles: 90,
@@ -183,12 +185,14 @@ const TABLE = [
   [/track|circuits|karting|ovale|terre|monoplaces|endurance/, ['races', 'disciplines', 'chevauchements']],
   [/world|scenery|look|gfx|tribunes|barriers|rendu|matieres|ombres|ultrabas|paysage|night|lieux|decor|perf/, ['tribunes', 'contexte', 'chevauchements', 'reglages']],
   [/05[tuw]-|bodies|livery|cats|chassis|content|pieces|garage|vehicules|modeles/, ['numeros', 'silhouettes', 'garage', 'disciplines']],
+  [/04b-phys|05-car|05b-mech|05c-bodies|cats2|15zd-modes|strategie/, ['glisse']],
   [/career|carriere|meta|pilote|recit|histoire|voie-|13[a-z]-|developpement|intersaison|save/, ['save-migration', 'pilote', 'recit', 'intersaison', 'histoire', 'achats', 'developpement']],
   [/catcareer|career|weekend|save/, ['calendrier']],
   [/journal|temps-forts|career|save/, ['journal']],
   [/defi|quick|modes3|15g-ui|comptes/, ['defi']],
   [/modes|kartfun|quick|15c-rules|flashback|15-game/, ['modes']],
   [/kartfun|reseau|salon|arbitre/, ['kart-en-ligne']],
+  [/epoques|05-car|05b-mech|05m-reel|05c-|quick|intersaison|15n-race/, ['epoques']],
   [/trophees/, ['trophees']],
   [/modeles|bodies|05-car|content|cats2|garage|quick|save|salon/, ['modeles']],
   [/ecurie|patron/, ['patron', 'patron-ui', 'ecuries', 'ecurie']],

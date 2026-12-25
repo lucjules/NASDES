@@ -19,18 +19,21 @@
    Audit 8 (lot D) : nombre de zones et longueur minimale réglables (Drs.cfg) ; jamais sur un ovale (relevé, sans virage à droite) */
 const DRS_GAP = [0.5, 0.8, 1.0, 1.2, 1.5], DRS_MIN = [150, 220, 300, 400], DRS_K = [[1.0, 1.04], [1.5, 1.06], [2.2, 1.08]];          // force : poussée (m/s²) et plafond (× vitesse de pointe)
 const DRS_SINGLE = new Set(['f1', 'fr', 'indy', 'fe']);          // monoplaces (réglage « DRS : catégories »)
+const PUSH_MODES = new Set(['ta', 'duo']);          // modes spéciaux où les commandes de l'époque marchent aussi
 const Drs = {
   key: '', list: [],
   /* réglages du joueur (profil en cours) */
   cfg(G) {
     const o = (G && G.profile && G.profile.opt) || {}, k = DRS_K[o.drsK == null ? 1 : o.drsK] || DRS_K[1];
+    if (G && G.curDisc && G.curDisc.active) return { mode: o.drs === 0 ? 0 : 1, gap: Infinity, lap: 1, zones: 6, min: 200, acc: k[0], cap: k[1], rain: false, cat: 0 };          // ailerons actifs (époque 2026) : tout le monde, à chaque ligne droite, sans rien toucher
     return { mode: o.drs == null ? 2 : o.drs, gap: DRS_GAP[o.drsGap == null ? 2 : o.drsGap] || 1, lap: (o.drsLap == null ? 2 : o.drsLap) + 1, zones: (o.drsZones == null ? 2 : o.drsZones) + 1,
       min: DRS_MIN[o.drsMin == null ? 1 : o.drsMin] || 220, acc: k[0], cap: k[1], rain: !!o.drsRain, cat: o.drsCat | 0 };
   },
   oval() { const d = Track.def; return !!d && d.bankDeg > 0 && !(d.segs || []).some((q) => q[0] === 'A' && q[1] < 0); },
   /* la course a-t-elle un DRS ? Grand Prix (DISC.drs), ou plus large selon le réglage ; jamais sur ovale, sur terre, en derby ou en drift */
   on(G) {
-    const D = (G && G.curDisc) || DISC.stock, C = Drs.cfg(G); if (!C.mode || G.special || Drs.oval() || Track.dirt || D.scoring === 'drift' || D.id === 'derby' || D.energy) return false;
+    const D = (G && G.curDisc) || DISC.stock, C = Drs.cfg(G); if (!C.mode || (G.special && !(D.active && PUSH_MODES.has(G.special.id))) || Drs.oval() || Track.dirt || D.scoring === 'drift' || D.id === 'derby' || D.energy) return false;
+    if (D.era) return !!D.drs || !!D.active;          // l'époque décide : pas d'aileron mobile avant qu'il existe
     return !!D.drs || (C.cat >= 1 && DRS_SINGLE.has(D.body)) || C.cat >= 2;
   },
   zones() {
@@ -65,6 +68,11 @@ const Starts = {
     const g = G.cars.filter((c) => !c.absent).sort((a, b) => a.rank - b.rank), d0 = Starts.preDist();
     g.forEach((c, k) => { const lane = k % 2 === 0 ? 1 : -1, s0 = -(d0 + 6 * Math.floor(k / 2)); c.startLane = lane; c.place(s0, lane * Starts.PAIR_LAT); c.dist = s0; c.prevS = c.pj.s; if (c.ai) { c.ai.lat = lane * Starts.PAIR_LAT; c.ai.baseLat = lane * Starts.PAIR_LAT; } });
   },
+  /* karts à boîte : deux colonnes en quinconce, 5 m entre deux rangées (un kart fait 1,8 m ; la grille des voitures en laissait 9) */
+  kartStand(G) {
+    const x = Math.min(2.4, Track.HW - 1.4);
+    G.cars.filter((c) => !c.absent).sort((a, b) => a.rank - b.rank).forEach((c, k) => { const s0 = -(4 + 5 * Math.floor(k / 2) + (k % 2) * 2.5), lat = k % 2 === 0 ? x : -x; c.startLane = k % 2 === 0 ? 1 : -1; c.place(s0, lat); c.dist = s0; c.prevS = c.pj.s; if (c.ai) { c.ai.lat = lat; c.ai.baseLat = c.startLane * Starts.PAIR_LAT; } });
+  },
   SINGLE_V: 15,                                                                    // karting : allure du lancement (54 km/h)
   /* audit 8 : comme en Grand Prix, un feu par seconde, puis extinction entre 0,2 et 2,8 s après le 5e (avant : 0,8 s d'intervalle et une
      extinction 1,1 à 2,9 s après) ; le joueur ne peut pas deviner l'instant, il doit réagir */
@@ -93,7 +101,7 @@ function reDiscipline(c, from, to) {
   const a = from.k, b = to.k, P = c.P, dirt = Track.def && Track.def.surface === 'dirt', r = (x, y) => (x ? y / x : 1), real = !!c.realOf;
   if (real) Real.apply(c, from, -1);          // mode Réaliste (plan 2027, lot 2) : on retire la fiche de la classe d'origine…
   P.vMax *= r(a.vMax, b.vMax); P.accel *= r(a.accel, b.accel); P.grip *= r(a.grip * (dirt && a.dirt ? a.dirt : 1), b.grip * (dirt && b.dirt ? b.dirt : 1)); P.brake *= r(a.brake, b.brake); P.wear *= r(a.wear, b.wear); P.draftK = (P.draftK || 1) * r(a.draft, b.draft);
-  setVehDim(c, to.body); c.mass = Math.max(c.minMass, c.mass + b.mass - a.mass); c.inertia = carInertia(c); P.aero = AERO_OF[to.id] != null ? AERO_OF[to.id] : P.aero;
+  setVehDim(c, to.body); c.mass = Math.max(c.minMass, c.mass + b.mass - a.mass); c.inertia = carInertia(c); P.aero = AERO_OF[to.id] != null ? Epoques.aero(to.id) : P.aero;
   if (real) Real.apply(c, to);          // … et on pose celle de la nouvelle
 }
 
@@ -126,6 +134,7 @@ Object.assign(Game, {
           let best = 1e9; const v = Math.max(20, Math.hypot(c.vx, c.vz)); if (!live0) live0 = this.cars.filter((o) => !o.gone && !o.out && !o.absent);
           for (const o of live0) { if (o === c || o.pit) continue; const d = o.dist - c.dist; if (d > 0 && d < best) best = d; }
           c.drsGap = best / v; c.drsZ = z; c.drsOk = en && c.lapNo >= DC.lap && c.drsGap < DC.gap; c.drsArm = false;
+          if (en && c.push2 && c.push2.gap) { c.p2pLeft = c.drsGap < 1 && c.lapNo >= 2 ? c.push2.gap : 0; if (c === this.player && c.p2pLeft) this.toast(T('Dépassement disponible : {n} s de puissance', { n: c.p2pLeft }), 1500); }          // 2026 : à moins d'une seconde, quelques secondes de batterie en plus
         }
         const z = c.drsZ, inZ = !!z && Drs.inside(s, z.a, z.b);
         if (z && !inZ && Drs.inside(s, z.b, z.b + 200)) { c.drsZ = null; c.drsOk = false; c.drsArm = false; }              // zone finie
@@ -165,7 +174,7 @@ Object.assign(Game, {
     const R = this.race, p = this.player, show = (this._drsOn || this._p2p) && !!p && R.state !== 'menu' && R.state !== 'qualy';
     if (tag.hidden === show) tag.hidden = !show; if (!show) return;
     let txt = 'DRS', cls = '';
-    if (this._p2p) { txt = 'P2P ' + Math.ceil(p.p2pLeft || 0); cls = p.p2pT > 0 ? 'on' : green && p.lapNo >= 2 && p.p2pLeft > 0 && !p.pit ? 'ok' : 'off'; }
+    if (this._p2p && !(this._drsOn && DC.mode === 2 && (p.drs || (p.drsOk && p.drsIn)))) { txt = (this._push ? T(this._push.lab) : 'P2P') + ' ' + Math.ceil(p.p2pLeft || 0); cls = p.p2pT > 0 ? 'on' : green && p.lapNo >= this.pushFrom() && p.p2pLeft > 0 && !p.pit ? 'ok' : 'off'; }
     else {
       const en = green && (DC.rain || Weather.lineWet() < 0.3) && p.lapNo >= DC.lap;
       cls = p.drs ? 'on' : !en ? 'off' : p.drsOk ? (DC.mode === 2 && !p.ai ? (p.drsArm ? 'ok' : p.drsIn ? 'ok go' : 'ok') : 'ok') : '';
@@ -181,10 +190,11 @@ Object.assign(Game, {
   boost() {
     const D = this.curDisc, R = this.race, p = this.player; if (!p || R.state !== 'green' || this.paused) return;
     if (D && D.energy) { this.attack(); return; }
-    if (this._p2p) {
+    if (this._p2p && !(this._drsOn && p.drsOk && p.drsIn && !p.drs && !p.drsArm && (this._drsC || {}).mode === 2)) {          // aileron et KERS sur la même touche : l'aileron d'abord, dès qu'il est permis
       if (p.p2pT > 0) { p.p2pT = 0; return; }
-      if (R.flag === 'yellow' || p.pit || p.lapNo < 2) { this.toast(T('Push-to-pass : pas au premier tour ni sous drapeau jaune'), 1400); return; }
-      if (!(p.p2pLeft > 0)) { this.toast(T('Push-to-pass : plus de réserve'), 1400); return; }
+      if (this._push && this._push.gap && !(p.p2pLeft > 0)) { this.toast(T('Dépassement : il faut être à moins d\'une seconde à la détection'), 1600); return; }
+      if (R.flag === 'yellow' || p.pit || p.lapNo < this.pushFrom()) { this.toast(T(this._push ? 'Pas au premier tour ni sous drapeau jaune' : 'Push-to-pass : pas au premier tour ni sous drapeau jaune'), 1400); return; }
+      if (!(p.p2pLeft > 0)) { this.toast(T(!this._push ? 'Push-to-pass : plus de réserve' : this._push.lap ? 'Réserve vide jusqu\'au prochain tour' : 'Plus de réserve'), 1400); return; }
       p.p2pT = Math.min(P2P_MAX, p.p2pLeft); return;
     }
     if (!this._drsOn) return;
@@ -197,19 +207,23 @@ Object.assign(Game, {
   },
   /* push-to-pass (audit 8, lot D) : quelques secondes de puissance en plus par course, pour les monoplaces d'ovale ; les adversaires s'en servent
      pour attaquer ou se défendre en ligne droite, en gardant de la réserve pour la fin */
+  pushFrom() { return this._push && this._push.from || 2; },
   p2pStep(dt, green) {
+    const lap = this._push && this._push.lap;
     for (const c of this.cars) {
+      if (lap && c.p2pLap !== c.lapNo) { c.p2pLap = c.lapNo; c.p2pLeft = lap; }          // KERS : la réserve revient à chaque tour
       if (!(c.p2pT > 0)) continue;
       const u = Math.min(dt, c.p2pT); c.p2pT -= dt; c.p2pLeft = Math.max(0, (c.p2pLeft || 0) - u);
       if (!green || c.pit || c.p2pLeft <= 0 || c.gone || c.out) c.p2pT = 0;
     }
   },
   p2pAi(c, green) {
-    if (!c.ai || !green || c.pit || c.p2pT > 0 || !(c.p2pLeft > 0) || c.lapNo < 2 || c.finished) return;
+    if (!c.ai || !green || c.pit || c.p2pT > 0 || !(c.p2pLeft > 0) || c.lapNo < this.pushFrom() || c.finished) return;
     const R = this.race, o = this.order, i = c.rank - 1, v = Math.hypot(c.vx, c.vz), vr = Math.max(30, v);
     if (v < c.P.vMax * 0.6 || Track.cornerRadius(Track.wrap(c.pj.s + 80), 0) < 450) return;          // seulement lancé, en ligne droite
     const left = Math.max(1, R.laps - c.lapNo + 1), a = i > 0 ? o[i - 1] : null, b = i < o.length - 1 ? o[i + 1] : null;
     const ga = a && !a.gone && !a.out ? (a.dist - c.dist) / vr : 99, gb = b && !b.gone && !b.out ? (c.dist - b.dist) / vr : 99;
+    if (this._push && (this._push.lap || this._push.gap)) { c.p2pT = Math.min(3.5, c.p2pLeft); return; }          // rendu à chaque tour, ou gagné à la détection : rien à garder
     const share = c.p2pLeft / left;
     if ((ga < 0.9 && share > 3) || (gb < 0.45 && b.p2pT > 0 && share > 3) || left <= 1) c.p2pT = Math.min(8, c.p2pLeft);
   }
@@ -234,10 +248,12 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
     }
     /* audit 8 (lot D) : DRS selon les réglages (catégories, force), push-to-pass des monoplaces d'ovale (réserve ≈ 12 % de la durée de course, 20 à 200 s) */
     const DC = this._drsC = Drs.cfg(this); this._drsOn = Drs.on(this);
-    this._p2p = !!(this.profile.opt.p2p !== 0 && D.body === 'indy' && !this.special && !D.energy && !this._drsOn);
-    const p2p = this._p2p ? clamp(Math.round(0.12 * R.laps * (Track.def.lapEst || 40) / 5) * 5, 20, 200) : 0;
-    for (const c of this.cars) { c.compsUsed = new Set([c.comp]); c.drs = false; c.drsOk = false; c.drsZ = null; c._drsS = null; c.drsGap = NaN; c.drsArm = false; c.drsIn = false; c.drsA = DC.acc; c.drsCap = DC.cap; c.p2pT = 0; c.p2pLeft = p2p; c.blueT = 0; c.blueHold = 0; c._twoChecked = false; }
+    const pu = this._push = D.push && (!this.special || PUSH_MODES.has(this.special.id)) ? D.push : null;          // bouton de puissance de l'époque : turbo, KERS, dépassement (05y-epoques.js)
+    this._p2p = !!pu || !!(this.profile.opt.p2p !== 0 && D.body === 'indy' && !this.special && !D.energy && !this._drsOn);
+    const p2p = pu && !pu.race ? pu.lap || 0 : this._p2p ? clamp(Math.round((pu ? pu.race : 0.12) * R.laps * (Track.def.lapEst || 40) / 5) * 5, 20, 200) : 0;
+    for (const c of this.cars) { c.compsUsed = new Set([c.comp]); c.drs = false; c.drsOk = false; c.drsZ = null; c._drsS = null; c.drsGap = NaN; c.drsArm = false; c.drsIn = false; c.drsA = DC.acc; c.drsCap = DC.cap; c.p2pT = 0; c.p2pLeft = p2p; c.p2pLap = 0; c.push2 = pu; c.blueT = 0; c.blueHold = 0; c._twoChecked = false; }
     if (this.startMode === 'single') Starts.kartGrid(this);            // karting : deux par deux, sur la pré-grille
+    if (D.id === 'kart' && Starts.arrested(this.startMode)) Starts.kartStand(this);          // karts à boîte : grille arrêtée, plus serrée que celle des voitures
     this.gridSlots = this.cars.filter((c) => !c.absent).map((c) => ({ c, s: c.dist, lat: c.pj.lat, k: c.rank }));
     if (Starts.arrested(this.startMode)) R.goTime = Starts.lightsGo(this);
     const tag = $('drsTag'); if (tag) { tag.hidden = !(this._drsOn || this._p2p); tag._t = tag._c = null; } this._drsHint = 0;
@@ -250,7 +266,7 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
       for (const c of this.cars) if (!c.absent) c.startLane = c.pj.lat >= 0 ? 1 : -1;          // chacun garde la file de sa place de grille
       const form = this.startMode === 'formation' || this.startMode === 'rollform'; R.formation = this.startMode === 'formation';
       Rules.caution(this, form ? 'formation' : 'start'); this.stats.cautions = Math.max(0, this.stats.cautions - 1);
-      const paceT = Math.min(this.startMode === 'rollform' ? 25 : 12, (this.startMode === 'rollform' ? 1.0 : 0.5) * Track.total / CFG.race.paceSpeed);          // la relance se prépare à mi-tour, au plus 12 s (25 s avec formation) : audit 6, le lancement durait 70 à 110 s sur les grands circuits
+      const paceT = Math.min(this.startMode === 'rollform' ? 25 : 6, (this.startMode === 'rollform' ? 1.0 : 0.5) * Track.total / CFG.race.paceSpeed);          // la relance se prépare à mi-tour, au plus 6 s (25 s avec formation) : audit 6, le lancement durait 70 à 110 s sur les grands circuits
       R.flagT = CFG.race.cautionMin - paceT; R.clearT = 8;          // (cette ligne était restée dans le commentaire : le lancement durait 35 s de plus)
       this.flagBanner = { txt: T(form ? 'TOUR DE FORMATION' : 'TOUR DE LANCEMENT'), cls: 'yel', until: this.time + 3 };
       if (this.startMode === 'single') { PaceCar.hide(); R.cphase = 'restart'; R.restartT = 0; R.single = true; this.flagBanner = { txt: T('LANCEMENT : DEUX PAR DEUX'), cls: 'yel', until: this.time + 3 }; }          // karting : pas de voiture de sécurité

@@ -45,7 +45,7 @@ const REAL = {
 
 const Real = (() => {
   const G9 = 9.81, cache = {};
-  const discOf = (id) => (typeof DISC !== 'undefined' && DISC[id]) || DISCIPLINES.find((d) => d.id === id);
+  const discOf = (id) => Epoques.disc((typeof DISC !== 'undefined' && DISC[id]) || DISCIPLINES.find((d) => d.id === id)), sheetOf = (id, d) => (d && d.era ? Epoques.get(id, d.era).sheet : REAL[id]);          // fiche de l'époque en cours (05y-epoques.js)
   /* surface de référence de la fiche : adhérence de la piste (terre : celle du premier circuit de terre de la discipline) */
   function surfK(d, R) {
     if (R.surf !== 'dirt') return { lat: 1, brk: 1, dirtK: 1 };
@@ -58,9 +58,8 @@ const Real = (() => {
   function dBrk(B, a, v1) { let v = v1, x = 0; const h = 0.002; while (v > 0.05) { const d = B * aeroF(a, v); v -= d * h; x += v * h; } return x; }
   /* facteurs à appliquer aux caractéristiques « jeu » d'une discipline pour qu'elle ait celles de sa fiche */
   function factors(id) {
-    if (cache[id]) return cache[id];
-    const R = REAL[id], d = discOf(id); if (!R || !d) return null;
-    const B = CFG.carBase, k = d.k, a = AERO_OF[id] || 0, S = surfK(d, R);
+    const d = discOf(id), R = sheetOf(id, d), key = d && d.era ? d.era : id; if (cache[key]) return cache[key]; if (!R || !d) return null;
+    const B = CFG.carBase, k = d.k, a = Epoques.aero(id), S = surfK(d, R);
     const vT = R.v / 3.6, v1 = R.acc[0] / 3.6, vb = R.brk[0] / 3.6, vg = Math.min(100, R.brk[0]) / 3.6;
     let lo = 0.5, hi = 40; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (tAcc(m, vT, v1) > R.acc[1]) lo = m; else hi = m; }
     const A = (lo + hi) / 2;
@@ -74,9 +73,9 @@ const Real = (() => {
       a: A / (B.accel * k.accel) / (1 - 0.9 * fm0),
       b: brake / (B.brake * k.brake * S.brk) / (1 - 0.6 * fm0),
       g: R.g * G9 / (B.grip * k.grip * S.lat * aeroF(a, vg)) / (1 - 0.35 * fm0),
-      m: R.m, base: Math.max((typeof VEH_DIM !== 'undefined' && VEH_DIM[d.body] ? VEH_DIM[d.body][2] : 700), CFG.car.mass + (k.mass || 0))
+      m: R.m, base: Math.max(d.minM ? d.minM : (typeof VEH_DIM !== 'undefined' && VEH_DIM[d.body] ? VEH_DIM[d.body][2] : 700), CFG.car.mass + (k.mass || 0))
     };
-    return (cache[id] = F);
+    return (cache[key] = F);
   }
   /* dévers : avec un frottement μ et une pente β, la voiture tient à μ' = (μ + tan β) / (1 − μ tan β) ; on renvoie μ'/μ */
   function bankK(grip, bank) {
@@ -96,8 +95,8 @@ const Real = (() => {
   }
   /* mesure « jeu » d'une discipline, de façon analytique (le banc mesure, lui, la vraie voiture en course) */
   function gameSheet(id, real) {
-    const R = REAL[id], d = discOf(id); if (!R || !d) return null;
-    const B = CFG.carBase, k = d.k, a = AERO_OF[id] || 0, S = surfK(d, R), F = real ? factors(id) : { v: 1, a: 1, b: 1, g: 1, m: null };
+    const d = discOf(id), R = sheetOf(id, d); if (!R || !d) return null;
+    const B = CFG.carBase, k = d.k, a = Epoques.aero(id), S = surfK(d, R), F = real ? factors(id) : { v: 1, a: 1, b: 1, g: 1, m: null };
     const fm = real ? 0.5 * FUEL.tank * FUEL.kg / 1500 : 0;          // R14 : à mi-course, réservoir à moitié plein (voir factors)
     const vMax = B.vMax * k.vMax * F.v * (1 - 0.08 * fm), A = B.accel * k.accel * F.a * (1 - 0.9 * fm), Br = B.brake * k.brake * S.brk * F.b * (1 - 0.6 * fm), vg = Math.min(100, R.brk[0]) / 3.6;
     return { v: vMax * 3.6, acc: tAcc(A, vMax, R.acc[0] / 3.6), brk: dBrk(Br, a, R.brk[0] / 3.6), g: B.grip * k.grip * S.lat * aeroF(a, vg) * F.g * (1 - 0.35 * fm) / G9, m: real ? F.m : Math.max(VEH_DIM[d.body] ? VEH_DIM[d.body][2] : 700, CFG.car.mass + (k.mass || 0)) };

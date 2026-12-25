@@ -356,7 +356,7 @@ Object.assign(Game, {
     if (k === 'ghuse') {
       const g = GhostShare.list()[+v]; if (!g) return;
       if (!catFree(CAT[g.cat])) { this.toast(T('Catégorie verrouillée'), 1600); return; }
-      GhostShare.add(g); q.cat = g.cat; q.track = g.track; q.ghost = 2; this.qTab = 'tt'; return redraw();
+      GhostShare.add(g); q.cat = g.cat; delete q.era; q.track = g.track; q.ghost = 2; this.qTab = 'tt'; return redraw();
     }
     return qa.call(this, a, el);
   };

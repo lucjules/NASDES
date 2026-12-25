@@ -64,7 +64,7 @@ const Arbitre = (() => {
   };
   /* empreinte des réglages du jeu, hors course : envoyée en entrant dans un salon (un jeu pas à jour, ou modifié avant d'entrer,
      ne court pas avec les autres : on lui dit de se mettre à jour) */
-  const base = () => fnv(JSON.stringify([CFG.phys, CFG.car, CFG.tire, CFG.carBase, COMP, PU.ENG, PU.MIX]));
+  const base = () => fnv(JSON.stringify([CFG.phys, CFG.car, CFG.tire, CFG.carBase, COMP, PU.ENG, PU.MIX, EPOQUES]));
   /* les fonctions dont dépend la course (relevées au départ : une fonction remplacée ensuite est remise) */
   const FNS = () => [[window, 'stepCar'], [window, 'carPerf'], [window, 'collideCars'], [window, 'tireTempGrip'], [window, 'aeroF'], [window, 'syncCar'],
     [Game, 'update'], [Game, 'simStep'], [Game, 'progress'], [Game, 'updateRanking'], [Game, 'updateDraft'], [Game, 'carOut'], [Game, 'tow'], [Game, 'replacePlayer'],
@@ -136,7 +136,7 @@ const Arbitre = (() => {
   function caps(w, c, th, vf, out) {
     const pr = w.pr || (w.pr = Object.create(c));
     pr.P = refP || w.P0; pr.dmg = 0; pr.pz = null; pr.tire = 0; pr.fuel = 0; pr.flat = 0; pr.lost = 0; pr.heat = 88; pr.flip = null; pr.boostT = 0; pr.hold = false; pr.capV = 0; pr.fbT = w.tb > 0 ? 1 : 0; pr.fdir = c.fun ? 1 : 0; pr.grain = 0; pr.sideD = 0; pr.vl = 0;
-    pr.eng = 2; pr.mix = 2; if (c.ers != null) { pr.ers = 100; pr.ersMode = 2; } pr.attackT = c.energy != null ? 1 : 0;
+    pr.eng = 2; pr.mix = 2; if (c.ers != null) { pr.ers = 100; pr.ersMode = 2; } pr.attackT = c.energy != null ? 1 : 0; if (pr.P.pushV) pr.p2pT = 1;          // bouton de puissance de l'époque
     pr.push = w.pu > 0.01 ? 1 : 0; pr.tail = w.ta > 0.01 ? 1 : 0;
     pr.pj = w.pj; pr.wetRef = true; pr.vf = vf; pr.th = th; pr.surface = 0;
     pr.draft = Math.min(1.25, w.dr + 0.25); pr.S = w.pit ? S_V : S_0; pr.comp = 1; pr.tt = COMP[1].topt;
@@ -405,7 +405,7 @@ const Arbitre = (() => {
      plus au ralenti, ce qui facilitait le tour) et un jeu accéléré ou ralenti se voit. */
   const JS = JSON.stringify, SI = window.setInterval.bind(window);          // relevés au chargement : une console ne peut plus les remplacer pour nous
   const tget = (f) => { try { const v = f(); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } };
-  const TBL = () => ({ CFG: tget(() => CFG), COMP: tget(() => COMP), PU: tget(() => PU), PHYS_MODES: tget(() => PHYS_MODES), DISC: tget(() => DISC), CAT: tget(() => CAT), CARMODEL: tget(() => CARMODEL),
+  const TBL = () => ({ CFG: tget(() => CFG), COMP: tget(() => COMP), PU: tget(() => PU), PHYS_MODES: tget(() => PHYS_MODES), DISC: tget(() => DISC), EPOQUES: tget(() => EPOQUES), CAT: tget(() => CAT), CARMODEL: tget(() => CARMODEL),
     CAR_CLASSES: tget(() => CAR_CLASSES), PIECES: tget(() => PIECES), BRANCHES: tget(() => BRANCHES), AERO_OF: tget(() => AERO_OF), GEARS: tget(() => GEARS), FUEL: tget(() => FUEL), REAL: tget(() => REAL),
     REAL_LAPS: tget(() => REAL_LAPS), VEH_DIM: tget(() => VEH_DIM), VEH_REV: tget(() => VEH_REV), VEH_WB: tget(() => VEH_WB), SETUP_DEF: tget(() => SETUP_DEF), SETUP_PRESETS: tget(() => SETUP_PRESETS),
     SKILLS: tget(() => SKILLS), STAFF: tget(() => STAFF), TECH: tget(() => TECH), TECH_BR: tget(() => TECH_BR), ZERO_UP: tget(() => ZERO_UP), SPD_K: tget(() => SPD_K), LAP_K: tget(() => LAP_K), TRAITS: tget(() => TRAITS),
