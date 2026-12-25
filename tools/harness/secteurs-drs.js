@@ -23,7 +23,7 @@ const out = arg('out', 'secteurs-drs-out'), sec = +arg('sec', 300);
 const fails = [], ok = (c, msg) => { console.log((c ? 'ok   ' : 'ÉCHEC') + ' ' + msg); if (!c) fails.push(msg); };
 
 async function race(br, disc, track, opt, field) {
-  const storage = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: Object.assign({ quality: 1, qv: 3, laps: 2, weather: 0 }, opt || {}), meta: { tuto: 1 } }) };
+  const storage = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: Object.assign({ quality: 1, qv: 3, hudv: 1, chrono: 1, laps: 2, weather: 0 }, opt || {}), meta: { tuto: 1 } }) };
   const o = await L.open(br, 'menu=0&fixedres=1&seed=11', { storage, viewport: { width: 1600, height: 900 } });
   await o.page.evaluate(([d, tr, n]) => { const G = NASDES.Game; G.setMode('quick'); Save.quick.last.field = n; G.trackOverride = tr; G.raceDiscId = d; G.startRace(); }, [disc, track, field || 20]);
   return o;

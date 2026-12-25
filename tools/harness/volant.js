@@ -77,7 +77,7 @@ const step = (page, n, dt) => page.evaluate(([n, dt]) => { const G = NASDES.Game
     ok(m.on && m.tabs.length === 5 && /MÉTÉO/.test(m.tabs.join('|')), 'U : écran ouvert, cinq onglets ' + JSON.stringify(m.tabs));
     ok(m.scr && /STRATÉGIE/.test(m.scr.page) && m.scr.label, 'écran du volant : page et ligne choisies ' + JSON.stringify(m.scr));
     await page.keyboard.press('Digit2');
-    const w = await page.evaluate(() => ({ radar: document.querySelectorAll('#mfd .mw i').length, txt: document.querySelector('#mfd .mb').textContent.slice(0, 220) }));
+    const w = await page.evaluate(() => ({ radar: document.querySelectorAll('#mfd .mw i').length, txt: document.querySelector('#mfd .mcorps').textContent.slice(0, 220) }));
     ok(w.radar >= 1 && /Piste/.test(w.txt), 'page 2 · MÉTÉO : radar (' + w.radar + ' tours) et conditions');
     /* conseil : moteur trop chaud → Préservation, suivi avec Entrée ; le bouton du volant s'enfonce */
     const adv = await page.evaluate(() => {
