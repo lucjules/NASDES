@@ -2035,4 +2035,4 @@ body:not(.touch) #radio:not(.lfree){bottom:56px}body:not(.touch) #cast:not(.lfre
 #qGar .gb{display:flex;gap:8px;align-items:center}#qGar .gb .btn{margin:0}#qGar .gb [data-g=out]{flex:1;text-align:center}#qGar .gb .off{opacity:.4;pointer-events:none}#qGar .gb .on{background:var(--accent);color:#0b1020}
 body.qgar :is(#wx,#btnPit,#hudBR,#lapBox,#tyres,#relative,#carMap,#help,#mfd,#delta,#spdBox,#gearBtns,#pedals,#pedalRow,#wheel,#mirror,#lapDelta){visibility:hidden!important}
 body.paused #qGar,body.photo #qGar{display:none}
-@media (max-height:480px){#qGar{width:min(400px,54vw);padding:9px 12px}#qGar h3{font-size:18px}#qGar p{margin-bottom:5px;font-size:12px}#qGar .ps{font-size:13px}#qGar .sets{gap:4px;margin-bottom:7px}#qGar .ts{min-height:44px}#qGar .ts small{font-size:10px}}
+@media (max-height:480px){#qGar{width:min(400px,54vw);padding:9px 12px}#qGar h3{font-size:18px}#qGar p{margin-bottom:5px;font-size:12px}#qGar .ps{font-size:13px}#qGar .sets{gap:4px;margin-bottom:7px}#qGar .ts{min-height:44px}#qGar .ts small{font-size:10px}#qGar .ts b{width:23px;height:23px;line-height:15px;font-size:12px}}
