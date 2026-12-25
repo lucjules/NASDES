@@ -36,7 +36,7 @@ const StockCar = (() => {
      à l'arrière ; arch : lunette bombée ; bg : part vitrée de la lunette [de, à], du bas (0) au toit (1) ; win : vitres de portières ;
      head : casque ; seat : assise ; bow : nez et poupe arrondis vus du dessus ; front, rear, trim : dessin propre au modèle ;
      bare : ni vitres ni essuie-glaces (derby) ; rolling : false, sans les roues (camion monstre, qui dessine les siennes) ; after : retouche finale, sur toute la voiture */
-  function build(bodyHex, accentHex, lv) { return shell(SPEC[clamp((lv && lv.mdl) | 0, 0, SPEC.length - 1)], bodyHex, accentHex, lv); }
+  function build(bodyHex, accentHex, lv) { const m = lv && lv.mdl; if (Modeles.isEra('stock', m)) return shell(Modeles.get('stock', m).S, bodyHex, accentHex, lv); return shell(SPEC[clamp((lv && lv.mdl) | 0, 0, SPEC.length - 1)], bodyHex, accentHex, lv); }
   function shell(S, bodyHex, accentHex, lv) {
     lv = lv || {};
     const L = CarLOD.lv, B = new GeoBuilder(), M = new THREE.Matrix4(), I = new THREE.Matrix4(), body = rgb(bodyHex), acc = rgb(accentHex);

@@ -94,12 +94,12 @@ const Garage = (() => {
   }
   /* silhouette de la voiture montrée au garage */
   function kind(G) { return V.kind || (DISC[(CAT[G.custCat()] || CAT.stock).disc] || DISC.stock).body || 'stock'; }
-  /* onglet Voiture : ta voiture dans chaque catégorie qui en a plusieurs (05s-modeles.js) */
+  /* onglet Voiture : ta voiture dans chaque catégorie qui en a plusieurs, à l'époque en cours (05s-modeles.js) */
   function cars(G) {
     const k = kind(G);
     return Object.keys(MODELES).sort((a, b) => (b === k) - (a === k)).map((b) => {
-      const i = Modeles.own(G, b), D = DISCIPLINES.find((d) => d.body === b);
-      return '<div class="pcard" data-gs="car"><h3>' + escH(T(D.name).toUpperCase()) + '</h3><div class="chips">' + MODELES[b].map((m, j) => '<div class="chip' + (i === j ? ' on' : '') + '" data-pn="g3.car:' + b + '=' + j + '" role="button">' + escH(m.name) + '</div>').join('') + '</div><div class="note">' + escH(T(MODELES[b][i].desc)) + '</div></div>';
+      const E = Modeles.eras(b), L = E ? E.map((n) => Modeles.get(b, n)) : MODELES[b], i = Modeles.saved(G, b) % L.length, D = DISCIPLINES.find((d) => d.body === b);
+      return '<div class="pcard" data-gs="car"><h3>' + escH(T(D.name).toUpperCase()) + '</h3><div class="chips">' + L.map((m, j) => '<div class="chip' + (i === j ? ' on' : '') + '" data-pn="g3.car:' + b + '=' + j + '" role="button">' + escH(m.name) + '</div>').join('') + '</div><div class="note">' + escH(T(L[i].desc)) + '</div></div>';
     }).join('') + '<div class="pcard" data-gs="car"><div class="note">' + T('Toutes les voitures d\'une catégorie ont les mêmes performances : choisis celle qui te plaît. Quand tu cours pour une écurie, tu conduis la sienne.') + '</div></div>';
   }
   function bar() {

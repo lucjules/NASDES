@@ -62,6 +62,21 @@ Clés `f1` (`gp22`) et `f11` à `f17` de `MOTEURS` ; le numéro est celui de la 
 | `gp22` | V6 hybride | 13 200 | inchangé |
 | `gp26` | V6, moitié électrique | 12 800 | le sifflement électrique s'entend nettement |
 
+## Les moteurs des autres époques
+
+La clé de `MOTEURS` est l'identifiant de l'époque ; l'époque par défaut garde le moteur d'aujourd'hui.
+
+| Époque | Moteur | Zone rouge | Caractère |
+| --- | --- | --- | --- |
+| `sk70` | gros V8 | 7 000 tr/min | grave, carburateur qui avale l'air |
+| `sk87` | V8 | 7 600 | plus nasal, plus mordant |
+| `sk03` | V8 | 9 500 | clair et haut perché |
+| `en70` | 12 cylindres à plat | 8 500 | dense et métallique, la turbine siffle derrière |
+| `en88` | 6 cylindres turbo | 8 400 | sourd, grand souffle au lever de pied |
+| `en14` | V4 turbo hybride | 9 000 | rauque et irrégulier, sifflement électrique |
+| `rx86` | 4 cylindres gros turbo | 8 000 | le turbo bafouille entre deux virages |
+| `rxe` | électrique | 13 000 | sifflement grave des réducteurs |
+
 Volumes accordés au banc `tools/audit/son.js --parts=A`, qui vérifie aussi qu'aucune paire de moteurs ne se ressemble (4 dB d'écart de timbre au moins).
 
 # La musique

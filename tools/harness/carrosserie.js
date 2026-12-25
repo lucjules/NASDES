@@ -103,7 +103,7 @@ const fs = require('fs'), path = require('path');
     const c = NASDES.Game.player, S = {};
     window.__CR = {
       run(kind, lv, hits) {
-        CarLOD.lv = lv; const era = EPOQUES_F1.findIndex((e) => e.id === kind); rebuildCar(c, era < 0 ? kind : 'f1', era < 0 ? null : { mdl: era });          /* « gp60 » : la monoplace d'une époque */ c.resetDamage(); HEAD = c.head;
+        CarLOD.lv = lv; const era = EPOQUES_F1.findIndex((e) => e.id === kind); const old = /^(stock|hyper|rx)(\d)$/.exec(kind); rebuildCar(c, era >= 0 ? 'f1' : old ? old[1] : kind, era >= 0 ? { mdl: era } : old ? { mdl: +old[2] } : null);          /* « gp60 » : la monoplace d'une époque ; « stock3 » : une voiture d'époque (05xa) */ c.resetDamage(); HEAD = c.head;
         const nb = c.geo.attributes.position.count, P = all(c, true), n = P.length / 3, pt = c.geo.userData.part;
         const skip = new Uint8Array(n), id = pieces(P, n, skip);
         S.neuf = groups(P, n, id, skip); S.nb = nb;
@@ -139,7 +139,7 @@ const fs = require('fs'), path = require('path');
     };
   }, [gap, gap2]);
   const rows = [];
-  const kinds = ['stock', 'truck', 'tour', 'mod', 'vintage', 'hyper', 'late', 'sprint', 'indy', 'gt', 'f1', 'fr', 'proto', 'kart', 'rx', 'fe', 'midget', 'legends', 'smod', 'drift', 'derby', 'mower', 'monster', 'gp60', 'gp70', 'gp80', 'gp00', 'gp10', 'gp18', 'gp26'].filter((k) => !only.length || only.includes(k) || (/^gp/.test(k) && only.includes('f1')));
+  const kinds = ['stock', 'truck', 'tour', 'mod', 'vintage', 'hyper', 'late', 'sprint', 'indy', 'gt', 'f1', 'fr', 'proto', 'kart', 'rx', 'fe', 'midget', 'legends', 'smod', 'drift', 'derby', 'mower', 'monster', 'gp60', 'gp70', 'gp80', 'gp00', 'gp10', 'gp18', 'gp26', ...[3, 4, 5, 6, 7, 8].flatMap((i) => ['stock' + i, 'hyper' + i]), 'rx3', 'rx4', 'rx5', 'rx6'].filter((k) => !only.length || only.includes(k) || (/\d$/.test(k) && only.includes(k.slice(0, -1))) || (/^gp/.test(k) && only.includes('f1')));
   const shoot = async (r, which, pts) => {
     if (!shots || !pts.length) return;
     await page.evaluate((w) => __CR.paint(w, true), which);
