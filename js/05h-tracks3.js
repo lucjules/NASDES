@@ -214,7 +214,7 @@ function buildTerrain(parent, LV) {
     const PT = CFG.pit, pitMid = (PT.entryS + PT.exitS) / 2, pitHalf = Math.abs(PT.exitS - PT.entryS) / 2, nearPit = (s, m) => Math.abs(Track.wrapDelta(s, pitMid)) < pitHalf + m;
     const BOX = new THREE.BoxGeometry(1, 1, 1), CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 10), CONE = new THREE.ConeGeometry(0.5, 1, 8), DODE = new THREE.DodecahedronGeometry(1, 0), SPH = new THREE.SphereGeometry(0.5, 8, 6);
     const Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), SC = new THREE.Vector3();
-    const put = (g, x, y, z, sx, sy, sz, rot, col, Bx) => { Q.setFromAxisAngle(Y, rot || 0); M.compose(P.set(x, y, z), Q, SC.set(sx, sy, sz)); (Bx || B).addGeo(g, M, typeof col === 'function' ? col : () => col, 0); };
+    const put = (g, x, y, z, sx, sy, sz, rot, col, Bx) => { if (g === DODE && Tribunes.dedans(x, z)) return; Q.setFromAxisAngle(Y, rot || 0); M.compose(P.set(x, y, z), Q, SC.set(sx, sy, sz)); (Bx || B).addGeo(g, M, typeof col === 'function' ? col : () => col, 0); };
     const yaw = (i) => Math.atan2(S.LX[i], S.LZ[i]), wrapI = (i) => ((i % N) + N) % N;
     const step = Math.max(1, Math.round((LV === 0 ? 60 : 30) / ds)), outer = (i, d) => pt(wrapI(i), E - d, 0), inner = (i, d) => pt(wrapI(i), Track.infLat + d, 0);
     const free = (i, m) => !standTiers(i * ds) && !nearPit(i * ds, m || 30) && !trackTunnel(i * ds) && !trackBridge(i * ds);
@@ -235,10 +235,12 @@ function buildTerrain(parent, LV) {
 /* arbres réutilisables : sapin (3 étages), feuillu (boule), sapin enneigé ; le feuillage s'assombrit vers le bas et dessous (plan 2027, lot 4) */
 const leafShade = (col, y0, H) => (cx, cy, cz, nx, ny) => { const k = (0.7 + 0.32 * clamp((cy - y0) / H, 0, 1)) * (ny < -0.25 ? 0.74 : 1); return [col[0] * k, col[1] * k, col[2] * k]; };
 function pineAt(c, x, z, h, col, snowy) {
+  if (!Tribunes.treeOk(x, z, h * 0.32)) return;
   const { put, CYL, CONE } = c; put(CYL, x, h * 0.12, z, h * 0.06, h * 0.24, h * 0.06, 0, [0.42, 0.29, 0.18]);
   for (let k = 0; k < (c.LV >= 2 ? 3 : 2); k++) { const r = h * (0.32 - k * 0.08), y = h * (0.34 + k * 0.22); put(CONE, x, y, z, r * 2, h * 0.36, r * 2, k, snowy && k === 2 ? [0.94, 0.96, 1] : snowy ? (cx, cy, cz, nx, ny) => (ny > 0.55 ? [0.92, 0.95, 1] : col) : leafShade(col, h * 0.2, h * 0.8)); }
 }
 function leafyAt(c, x, z, h, col) {
+  if (!Tribunes.treeOk(x, z, h * 0.35)) return;
   const { put, CYL, SPH } = c; put(CYL, x, h * 0.25, z, h * 0.07, h * 0.5, h * 0.07, 0, [0.4, 0.3, 0.2]);
   put(SPH, x, h * 0.68, z, h * 0.62, h * 0.55, h * 0.62, 0, leafShade(col, h * 0.42, h * 0.55)); if (c.LV >= 2) put(SPH, x + h * 0.14, h * 0.82, z - h * 0.1, h * 0.4, h * 0.36, h * 0.4, 0, leafShade(col.map((v) => v * 1.08), h * 0.42, h * 0.55));
 }
@@ -350,7 +352,7 @@ const THEMES3 = {
       if (rnd(i, 3 + side) > 0.6) continue; const p = side ? inner(i, 20 + rnd(i, 5) * 80) : outer(i, 25 + rnd(i, 7) * 120), w = 14 + rnd(i, 9) * 30; if (!clear(p[0], p[2], w * 0.8)) continue;
       put(SPH, p[0], -w * 0.06, p[2], w, w * 0.32, w * 1.6, rnd(i, 11) * 3, SAND[(rnd(i, 13) * 3) | 0]);
     }
-    const cactus = (x, z, h) => { put(CYL, x, h / 2, z, 0.7, h, 0.7, 0, CACT); put(SPH, x, h, z, 0.7, 0.6, 0.7, 0, CACT); if (LV >= 1) for (const s of [-1, 1]) { const ah = h * (0.35 + 0.2 * (s + 1) / 2); put(CYL, x + s * 0.9, ah, z, 0.5, 0.45, 0.5, 0, CACT); put(CYL, x + s * 1.2, ah + h * 0.15, z, 0.5, h * 0.32, 0.5, 0, CACT); put(SPH, x + s * 1.2, ah + h * 0.31, z, 0.5, 0.45, 0.5, 0, CACT); } };
+    const cactus = (x, z, h) => { if (!Tribunes.treeOk(x, z, 1.8)) return; put(CYL, x, h / 2, z, 0.7, h, 0.7, 0, CACT); put(SPH, x, h, z, 0.7, 0.6, 0.7, 0, CACT); if (LV >= 1) for (const s of [-1, 1]) { const ah = h * (0.35 + 0.2 * (s + 1) / 2); put(CYL, x + s * 0.9, ah, z, 0.5, 0.45, 0.5, 0, CACT); put(CYL, x + s * 1.2, ah + h * 0.15, z, 0.5, h * 0.32, 0.5, 0, CACT); put(SPH, x + s * 1.2, ah + h * 0.31, z, 0.5, 0.45, 0.5, 0, CACT); } };
     for (let i = 0; i < N; i += Math.max(1, (step / 2) | 0)) {
       if (rnd(i, 15) < [0.2, 0.35, 0.5, 0.75][LV]) { const p = rnd(i, 17) < 0.5 ? inner(i, 6 + rnd(i, 19) * 50) : outer(i, 6 + rnd(i, 21) * 70); if (clear(p[0], p[2], 6)) cactus(p[0], p[2], 3.5 + rnd(i, 23) * 4); }
       if (rnd(i, 25) < 0.3) { const p = outer(i, 4 + rnd(i, 27) * 40), s = 1.2 + rnd(i, 29) * 4; if (clear(p[0], p[2], 4)) put(DODE, p[0], s * 0.3, p[2], s * 1.2, s * 0.7, s, rnd(i, 31) * 6, RED[(rnd(i, 33) * 3) | 0]); }
@@ -373,7 +375,7 @@ const THEMES3 = {
       if (rnd(i * 3 + row, 3 + side) > 0.7) continue; const d0 = 5 + row * 9 + rnd(i * 3 + row, 5 + side) * 8, p = side ? inner(i, d0) : outer(i, d0 + 2); if (!clear(p[0], p[2], 6)) continue;
       const h = 9 + rnd(i * 3 + row, 7 + side) * 11; if (rnd(i * 3 + row, 9) < 0.4) pineAt(c, p[0], p[2], h * 1.2, PINE, false); else leafyAt(c, p[0], p[2], h, LEAF[(rnd(i * 3 + row, 11) * LEAF.length) | 0]);
     }
-    for (let k = 0; k < (LV >= 2 ? 18 : 8); k++) { const i = (k * 53 + 7) % N, p = outer(i, 3 + rnd(k, 13) * 4), r = yaw(i); if (!clear(p[0], p[2], 2)) continue; for (let n = 0; n < 3; n++) put(CYL, p[0] + Math.cos(r) * (n - 1) * 0.7, 0.35 + (n === 1 ? 0.6 : 0), p[2] - Math.sin(r) * (n - 1) * 0.7 * 0, 0.65, 4.5, 0.65, r, rgb(0x7a5a3a)); }
+    for (let k = 0; k < (LV >= 2 ? 18 : 8); k++) { const i = (k * 53 + 7) % N, p = outer(i, 3 + rnd(k, 13) * 4), r = yaw(i); if (!clear(p[0], p[2], 2)) continue; for (let n = 0; n < 3; n++) put3(c, CYL, p[0] + Math.cos(r) * (n - 1) * 0.36, 0.33 + (n === 1 ? 0.56 : 0), p[2] - Math.sin(r) * (n - 1) * 0.36, 0.65, 4.5, 0.65, Math.PI / 2, r, 0, rgb(0x7a5a3a)); }          // troncs couchés en tas (avant : dressés, comme des poteaux)
     for (let k = 0; k < 30; k++) { const i = (k * 41 + 3) % N, p = (k & 1 ? inner : outer)(i, 2 + rnd(k, 15) * 12), s = 1 + rnd(k, 17) * 2; if (clear(p[0], p[2], 3)) put(DODE, p[0], s * 0.3, p[2], s, s * 0.7, s * 1.1, rnd(k, 19) * 6, (cx, cy, cz, nx, ny) => (ny > 0.4 ? rgb(0x4f7a3a) : rgb(0x6d7466))); }          // rochers moussus
     { const f = Track.frame(Track.total * 0.3, {}), x = f.x + f.lx * (Track.infLat + 22), z = f.z + f.lz * (Track.infLat + 22), r = Math.atan2(f.lx, f.lz);          // cabane en rondins
       put(BOX, x, 2, z, 8, 4, 6, r, rgb(0x8b5a34)); put(CONE, x, 5.2, z, 11, 2.6, 8, r + Math.PI / 4, rgb(0x4a3a2e)); put(BOX, x, 1.4, z, 1.2, 2.4, 6.1, r, rgb(0x5a3a22)); }

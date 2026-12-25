@@ -200,6 +200,8 @@ Scripts classiques (pas de modules, pas de build) chargés dans l'ordre de `inde
 | `js/15zzyb-chassis.js` | châssis d'un bloc · bras de suspension, supports des pièces qui flottaient, déformation de toute la voiture (roues, pilote, vitres) avec la tôle |
 | `js/15zzz-arbitre.js` | anti-triche · garde permanente (tous les modes), verrous contre la console, arbitre des courses en ligne |
 | `js/04h-tribunes.js`, `05r-circuits7.js` | audit 8 · dix types de tribunes ; deux circuits de Grand Prix rapides |
+| `js/04i-enseignes.js` | finitions 6 · noms d'écurie, écrans vivants et faces de roue des stands |
+| `js/04j-paille.js` | finitions 6 · bottes de paille (barrières, stands, prés, podium des tondeuses) |
 | `js/05s-circuits8.js` | six circuits : triangle, petit ovale, terre, rallycross, aérodrome, volcan (docs/CIRCUITS.md) |
 | `js/13j-concepts.js`, `13k-intersaison.js` | audit 8 · concept de voiture par écurie ; intersaison et générations de voitures (logique pure) |
 | `js/13l-ecuries.js`, `13m-patron.js` | audit 8 · identité et éditeur des écuries ; pilote-patron, ton écurie à toi (logique pure) |
