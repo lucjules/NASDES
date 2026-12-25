@@ -84,3 +84,4 @@ Stock-cars et camions sont dessinés un peu plus longs, puis raccourcis à leur 
 - Pilote aux bonnes proportions, mains sur le volant, casque à visière. Au garage (`CarLOD.park`), le casque est posé dans le baquet.
 - Caméra de course plus proche et plus basse (`js/09-camera.js`). En vue cockpit, le plan proche est à 0,6 m pour cacher le volant de la carrosserie : celui de l'habitacle est dessiné à part.
 - Triangles par kart : 1 420 (Bas), 3 900 (Moyen), 8 600 (Haut), 13 800 (Très haut), 21 100 (Hyper Max).
+- Au garage de l'accueil, le kart est posé sur un chariot (`trolley`, 15zl-accueil.js) : les mécaniciens travaillent à hauteur de main.
