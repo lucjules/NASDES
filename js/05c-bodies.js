@@ -77,7 +77,7 @@ const DECAL_AT = {
 };
 function buildBodyDecals(kind, num, mdl) {
   kind = kind || 'stock';
-  const A = DECAL_AT[kind];
+  const A = kind === 'f1' && mdl > 0 ? Modeles.get(kind, mdl).decal : DECAL_AT[kind];          // Grand Prix : une place par époque (05u-epoques.js)
   if (A) {
     const S = A.side, U = A.top, F = A.fin, Q = [[[S.x, S.y, S.z], [0, 0, -1], [0, 1, 0], S.s], [[-S.x, S.y, S.z], [0, 0, 1], [0, 1, 0], S.s],
       A.plate || (U.front ? [[0, U.y, U.z], [1, 0, 0], [0, 0, -1], U.s] : [[0, U.y, U.z], [0, 0, -1], [-1, 0, 0], U.s])];

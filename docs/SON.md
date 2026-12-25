@@ -47,6 +47,23 @@ se règle au banc, pour que toutes les catégories soient au même niveau.
 
 Limite : ces mesures ne remplacent pas l'oreille. Un moteur qui sonne faux se corrige avec `res`, `tube`, `grain` et `fall`.
 
+## Les moteurs du Grand Prix, époque par époque
+
+Clés `f1` (`gp22`) et `f11` à `f17` de `MOTEURS` ; le numéro est celui de la carrosserie (`js/05u-epoques.js`).
+
+| Époque | Moteur | Zone rouge | Caractère |
+| --- | --- | --- | --- |
+| `gp60` | V8 | 9 500 tr/min | grave et ouvert, admission bruyante, longs échappements |
+| `gp70` | V8 à vilebrequin plat | 11 000 | rauque et métallique |
+| `gp80` | V6 turbo | 12 000 | étouffé, gros souffle du turbo, décharge et détonations au lever de pied |
+| `gp00` | V10 | 19 000 | le hurlement, le plus aigu de tous |
+| `gp10` | V8 | 18 000 | aigu mais plus rêche, crépite au lever de pied |
+| `gp18` | V6 hybride | 12 500 | sourd, turbo et machine électrique par-dessus |
+| `gp22` | V6 hybride | 13 200 | inchangé |
+| `gp26` | V6, moitié électrique | 12 800 | le sifflement électrique s'entend nettement |
+
+Volumes accordés au banc `tools/audit/son.js --parts=A`, qui vérifie aussi qu'aucune paire de moteurs ne se ressemble (4 dB d'écart de timbre au moins).
+
 # La musique
 
 ## Ce qui n'allait pas
