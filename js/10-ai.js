@@ -451,7 +451,7 @@ const AI = (() => {
     T.frame(pj.s + Ld, tmp);
     let aimLat = pit ? ai.lat + (Pit.targetLat(pit, ss + Ld) - Pit.targetLat(pit, ss)) : ai.lat + (ai.lw > 0 ? ai.lw * (Line.latAt(pj.s + Ld) - ai.lsL) : 0);   // aux stands on vise l'écart latéral À VENIR de la trajectoire ; sur la ligne aussi
     if (!pit && (close || side) && lo <= hi) aimLat = clamp(aimLat, lo, hi);          // lot 7 : une voiture à côté, on ne plonge pas vers la corde (ou l'extérieur) à travers elle
-    const ax = tmp.x + tmp.lx * aimLat - car.x, az = tmp.z + tmp.lz * aimLat - car.z, err = normAngle(Math.atan2(ax, az) - car.th);
+    const ax = tmp.x + tmp.lx * aimLat - car.x, az = tmp.z + tmp.lz * aimLat - car.z, err = normAngle(Math.atan2(ax, az) - car.th + (car.sb || 0));
     let wDes = v * 2 * Math.sin(err) / Math.max(4, Math.hypot(ax, az));          // R13 : courbure de poursuite sur la vraie distance au point visé (avant : la distance le long de l'axe, plus longue en virage)
     /* audit 8 (lot A) : sur la ligne, en air libre, direction par la courbure de la ligne (anticipée de 0,15 s, le temps que la voiture pivote)
        corrigée par l'écart de cap et l'écart latéral (pulsation 2 rad/s, amortissement 0,75). La poursuite d'un point à 30-50 m tournait

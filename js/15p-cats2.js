@@ -6,7 +6,7 @@
    derby : dégâts ×2,2, voiture détruite à 100 %, le dernier qui roule gagne · plateau réduit selon la catégorie ·
    écran Course rapide : les catégories fun dans un menu coulissant.
    ===================================================================== */
-const DriftScore = { combo: 1, t: 0, calm: 0, pts: 0 };
+const DriftScore = { combo: 1, t: 0, calm: 0, pts: 0, tip: false };
 /* refonte R14 · budget d'énergie de la formule électrique. Comme en vrai, la batterie ne suffit pas à faire toute la course à fond :
    en Simulation et en Réaliste, il manque 5 % (lever de pied avant les freinages, comme les pilotes de la série) ; en Arcade, il en
    reste 3 %. La consommation d'un tour à fond est calculée sur le profil de vitesse de la ligne (Line.lapTime) : plein gaz en
@@ -110,6 +110,7 @@ Object.assign(Game, {
     const off = Math.abs(p.pj.lat) > Track.HW + 1 || p.impact > 2;
     if (deg > 14 && deg < 110 && v > 14 && !off) { S.t += dt; S.calm = 0; if (S.t > 1.5) { S.t = 0; S.combo = Math.min(5, S.combo + 1); } S.pts += dt * Math.min(deg, 60) * v * 0.06 * S.combo; }
     else { S.calm += dt; if (S.calm > 0.7 || off) { S.combo = 1; S.t = 0; } }
+    if (p.sd) S.tip = true; else if (!S.tip && !p.ai && this.time - R.greenTime > 9) { S.tip = true; this.toast(T('Drift : volant + frein pour partir en travers, puis gaz. Contre-braque pour changer de côté'), 4200); }          // une seule fois, et seulement si le joueur n'a pas encore dérapé
     p.driftPts = Math.round(S.pts);
     const el = $('driftHud'); if (el) { const txt = T('DRIFT {p}', { p: fmtInt(p.driftPts) }) + (S.combo > 1 ? ' ×' + S.combo : ''); if (el._t !== txt) { el._t = txt; el.textContent = txt; } el.classList.toggle('hot', deg > 14 && v > 14 && !off); }
   },
@@ -134,7 +135,7 @@ Object.assign(Game, {
       c.energy = D.energy ? 100 : null; c.ers = HYBRID.has(D.id) ? 80 : null; c.ersMode = 1; c.eng = 1; c.mix = 1; c.eRate = eRate; c.eCap = 0; c.eOut = false; c.attacks = D.energy ? 2 : 0; c.attackT = 0; c.attackLap = Math.max(2, Math.round(R.laps * (0.3 + 0.4 * this.rand())));
       c.driftPts = 0; c.elim = 0; if (D.dmgK && c.P) c.P.armor = (c.P.armor || 1) * D.dmgK;
     }
-    Object.assign(DriftScore, { combo: 1, t: 0, calm: 0, pts: 0 });
+    Object.assign(DriftScore, { combo: 1, t: 0, calm: 0, pts: 0, tip: false });
     const fe = $('feHud'), dh = $('driftHud'); if (fe) { fe.hidden = !D.energy && !HYBRID.has(D.id); fe.classList.toggle('hyb', !D.energy); fe._t = ''; } if (dh) dh.hidden = D.scoring !== 'drift';
     if (D.joker && this.player) this.toast(T('Rallycross : prends une fois le tour joker (couloir intérieur balisé)'), 3400);
   };

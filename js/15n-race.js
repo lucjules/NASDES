@@ -65,6 +65,11 @@ const Starts = {
     const g = G.cars.filter((c) => !c.absent).sort((a, b) => a.rank - b.rank), d0 = Starts.preDist();
     g.forEach((c, k) => { const lane = k % 2 === 0 ? 1 : -1, s0 = -(d0 + 6 * Math.floor(k / 2)); c.startLane = lane; c.place(s0, lane * Starts.PAIR_LAT); c.dist = s0; c.prevS = c.pj.s; if (c.ai) { c.ai.lat = lane * Starts.PAIR_LAT; c.ai.baseLat = lane * Starts.PAIR_LAT; } });
   },
+  /* karts à boîte : deux colonnes en quinconce, 5 m entre deux rangées (un kart fait 1,8 m ; la grille des voitures en laissait 9) */
+  kartStand(G) {
+    const x = Math.min(2.4, Track.HW - 1.4);
+    G.cars.filter((c) => !c.absent).sort((a, b) => a.rank - b.rank).forEach((c, k) => { const s0 = -(4 + 5 * Math.floor(k / 2) + (k % 2) * 2.5), lat = k % 2 === 0 ? x : -x; c.startLane = k % 2 === 0 ? 1 : -1; c.place(s0, lat); c.dist = s0; c.prevS = c.pj.s; if (c.ai) { c.ai.lat = lat; c.ai.baseLat = c.startLane * Starts.PAIR_LAT; } });
+  },
   SINGLE_V: 15,                                                                    // karting : allure du lancement (54 km/h)
   /* audit 8 : comme en Grand Prix, un feu par seconde, puis extinction entre 0,2 et 2,8 s après le 5e (avant : 0,8 s d'intervalle et une
      extinction 1,1 à 2,9 s après) ; le joueur ne peut pas deviner l'instant, il doit réagir */
@@ -238,6 +243,7 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
     const p2p = this._p2p ? clamp(Math.round(0.12 * R.laps * (Track.def.lapEst || 40) / 5) * 5, 20, 200) : 0;
     for (const c of this.cars) { c.compsUsed = new Set([c.comp]); c.drs = false; c.drsOk = false; c.drsZ = null; c._drsS = null; c.drsGap = NaN; c.drsArm = false; c.drsIn = false; c.drsA = DC.acc; c.drsCap = DC.cap; c.p2pT = 0; c.p2pLeft = p2p; c.blueT = 0; c.blueHold = 0; c._twoChecked = false; }
     if (this.startMode === 'single') Starts.kartGrid(this);            // karting : deux par deux, sur la pré-grille
+    if (D.id === 'kart' && Starts.arrested(this.startMode)) Starts.kartStand(this);          // karts à boîte : grille arrêtée, plus serrée que celle des voitures
     this.gridSlots = this.cars.filter((c) => !c.absent).map((c) => ({ c, s: c.dist, lat: c.pj.lat, k: c.rank }));
     if (Starts.arrested(this.startMode)) R.goTime = Starts.lightsGo(this);
     const tag = $('drsTag'); if (tag) { tag.hidden = !(this._drsOn || this._p2p); tag._t = tag._c = null; } this._drsHint = 0;
@@ -250,7 +256,7 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
       for (const c of this.cars) if (!c.absent) c.startLane = c.pj.lat >= 0 ? 1 : -1;          // chacun garde la file de sa place de grille
       const form = this.startMode === 'formation' || this.startMode === 'rollform'; R.formation = this.startMode === 'formation';
       Rules.caution(this, form ? 'formation' : 'start'); this.stats.cautions = Math.max(0, this.stats.cautions - 1);
-      const paceT = Math.min(this.startMode === 'rollform' ? 25 : 12, (this.startMode === 'rollform' ? 1.0 : 0.5) * Track.total / CFG.race.paceSpeed);          // la relance se prépare à mi-tour, au plus 12 s (25 s avec formation) : audit 6, le lancement durait 70 à 110 s sur les grands circuits
+      const paceT = Math.min(this.startMode === 'rollform' ? 25 : 6, (this.startMode === 'rollform' ? 1.0 : 0.5) * Track.total / CFG.race.paceSpeed);          // la relance se prépare à mi-tour, au plus 6 s (25 s avec formation) : audit 6, le lancement durait 70 à 110 s sur les grands circuits
       R.flagT = CFG.race.cautionMin - paceT; R.clearT = 8;          // (cette ligne était restée dans le commentaire : le lancement durait 35 s de plus)
       this.flagBanner = { txt: T(form ? 'TOUR DE FORMATION' : 'TOUR DE LANCEMENT'), cls: 'yel', until: this.time + 3 };
       if (this.startMode === 'single') { PaceCar.hide(); R.cphase = 'restart'; R.restartT = 0; R.single = true; this.flagBanner = { txt: T('LANCEMENT : DEUX PAR DEUX'), cls: 'yel', until: this.time + 3 }; }          // karting : pas de voiture de sécurité

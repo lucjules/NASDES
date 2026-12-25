@@ -61,7 +61,7 @@ async function run(br, J) {
     const pass = G.cars.map(() => new Map()), now = () => G.time;
     const realGap = (a, b) => { const k = Math.floor(b.dist / 5), t = pass[a.idx].get(k); return t == null ? null : now() - t; };
     const COMP_ = (k) => (COMP[k] || COMP[1]);
-    let fLap = p.lapNo, fAt = p.fuel, fUsed = 0; const fuelLap = () => fUsed > 0.5 ? fUsed : FUEL_LPS * RaceK.fuel * lapRef(Track.def, G.curDisc);
+    let fLap = p.lapNo, fAt = p.fuel, fUsed = 0; const fuelLap = () => fUsed > 0.5 ? fUsed : FUEL.lps * RaceK.fuel * lapRef(Track.def, G.curDisc);
     /* la situation recalculée par le banc */
     function sidesWorld(wide) {
       let l = false, r = false; const sn = Math.sin(p.th), cs = Math.cos(p.th), F = wide ? 6.8 : 4.4, A = wide ? 0.7 : 1.3, B = wide ? 6.2 : 4.8;
