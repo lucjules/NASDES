@@ -225,7 +225,7 @@ const Inter = (() => {
     o.cgen = {};
     if (c.cgen && typeof c.cgen === 'object') for (const k of Object.keys(c.cgen).slice(0, 24)) { const g = c.cgen[k]; if (typeof CAT !== 'undefined' && CAT[k] && g && typeof g === 'object') o.cgen[k] = { n: I(g.n, 0, 99, 0), from: I(g.from, 1, 999, 1), len: I(g.len, 3, 5, 4), prep: clamp(typeof g.prep === 'number' && isFinite(g.prep) ? g.prep : 0, 0, 0.5) }; }
     o.agent = I(c.agent, 0, 999, 0);
-    { const e = Epoques.keep('gp', c.era); if (e) o.era = e; }
+    { const e = Epoques.keep(Epoques.catOf(c.era), c.era); if (e) o.era = e; }
   }
   /* le résumé de fin de saison : ce que l'intersaison affiche (statut, duel, objectif, comptes, voiture, hiérarchie) */
   function sanSm(m, o) {
