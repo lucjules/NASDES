@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   9k. COURSE RAPIDE : un écran, six onglets (Course, Élimination, Duels, Contre-la-montre, Championnat, Défis) ; À deux s'ouvre depuis En ligne.
+   9k. COURSE RAPIDE : un écran, six onglets (Course, Kart fun, Survie et duels, Contre-la-montre, Championnat, Défis) ; À deux s'ouvre depuis En ligne.
    Course, À deux et Contre-la-montre : la voiture choisie au centre (Showroom), des flèches pour en changer, le circuit et les
    réglages courants à droite. Toutes les catégories, tous les circuits et les autres options s'ouvrent par-dessus (qView).
    Tout le monde a la même voiture ; le joueur part dernier (ou à la place choisie) avec un léger rattrapage
@@ -9,9 +9,9 @@
    ===================================================================== */
 const ZERO_UP = { engine: 0, tires: 0, body: 0, crew: 0 };
 const SETUP_BASE = setupDefaults();
-const QUICK_TABS = [['race', 'Course'], ['elim', 'Élimination'], ['duel', 'Duels'], ['duo', 'À deux'], ['tt', 'Contre-la-montre'], ['champ', 'Championnat'], ['daily', 'Défis'], ['week', 'Défis']];
+const QUICK_TABS = [['race', 'Course'], ['fun', 'Kart fun'], ['elim', 'Survie et duels'], ['duel', 'Survie et duels'], ['duo', 'À deux'], ['tt', 'Contre-la-montre'], ['champ', 'Championnat'], ['daily', 'Défis'], ['week', 'Défis']];
 const QUICK_FIELDS = [0, 8, 12, 16, 22, 30];
-const QUICK_TITLES = { race: 'COURSE RAPIDE', elim: 'ÉLIMINATION', duel: 'DUELS', duo: 'À DEUX', tt: 'CONTRE-LA-MONTRE', daily: 'DÉFIS', week: 'DÉFIS', champ: 'CHAMPIONNAT', story: 'ANCIENS CHAPITRES', edit: 'ÉDITEUR DE CIRCUITS' };
+const QUICK_TITLES = { race: 'COURSE RAPIDE', fun: 'KART FUN', elim: 'ÉLIMINATION', duel: 'DUELS', duo: 'À DEUX', tt: 'CONTRE-LA-MONTRE', daily: 'DÉFIS', week: 'DÉFIS', champ: 'CHAMPIONNAT', story: 'ANCIENS CHAPITRES', edit: 'ÉDITEUR DE CIRCUITS' };
 const QARR = ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>'];
 const fmtKm = (m) => (Math.round(m / 10) / 100).toLocaleString(I18N.lang === 'en' ? 'en-GB' : 'fr-FR') + ' km';
 const QUICK_SKIES = [['day', 'Jour'], ['hot', 'Plein soleil'], ['dusk', 'Crépuscule'], ['night', 'Nuit'], ['grey', 'Couvert']];
@@ -19,7 +19,7 @@ const QUICK_RULES = [['simple', 'Simple', 'Pas de qualifications, ni drapeau jau
 const QUICK_WEAR = [[0, 'Réalistes', 'Les pneus et le plein durent selon la longueur de la course : 0 arrêt en course courte, 1 à 3 en course longue'], [1, 'Accélérés', 'Pneus et carburant s\'usent vite : beaucoup d\'arrêts, même en course courte'], [2, 'Désactivés', 'Ni usure des pneus ni consommation']];
 const QUICK_RULE_ROWS = [['qualy', 'Qualifications'], ['yellow', 'Drapeaux jaunes et voiture de sécurité'], ['stages', 'Manches et prolongation (stock-cars)'], ['pitmode', 'Stands pilotés (limiteur, arrêt dans ta boîte)'], ['pitgame', 'Mini-jeu des mécanos'], ['pen', 'Pénalités'], ['fail', 'Pannes (crevaisons, casse moteur, surchauffe)']];
 const QUICK_LEVELS = [[30, 'Faciles'], [50, 'Normaux'], [70, 'Forts']];          // choix courants ; le curseur de 0 à 100 est dans les options
-const QUICK_STAGE = ['race', 'elim', 'duel', 'tt', 'duo'];          // onglets avec la voiture au centre
+const QUICK_STAGE = ['race', 'fun', 'elim', 'duel', 'tt', 'duo'];          // onglets avec la voiture au centre
 const DUO_AI = [[0, 'Aucun'], [1, 'Quelques-uns'], [2, 'Plateau complet']];
 
 /* ---------- rattrapage : un léger gain de vitesse quand tu es loin derrière, qui disparaît dans le top 5 ---------- */
@@ -117,7 +117,10 @@ Object.assign(Game, {
     this.quickOpen = true; this.syncMenu(); this.menuBar('quick', this.qTab === 'duo' ? 'tMulti' : 'tQuick'); this.renderQuick(); $('quick').classList.add('on');
   },
   /* catégorie jouable dans cet onglet, circuit de la catégorie */
-  qFix(q) { if (!this.qmCat(CAT[q.cat])) q.cat = 'stock'; const D = DISC[CAT[q.cat].disc]; if (!D.tracks.includes(q.track)) q.track = D.tracks[0]; },
+  qFix(q) {
+    if (this.qTab === 'fun') { if (q.cat !== 'kart') { this._qCat = [q.cat, q.track]; q.cat = 'kart'; } } else if (this._qCat) { if (q.cat === 'kart') [q.cat, q.track] = this._qCat; this._qCat = null; }          // Kart fun ne change pas la catégorie choisie ailleurs
+    if (!this.qmCat(CAT[q.cat])) q.cat = 'stock'; const D = DISC[CAT[q.cat].disc]; if (!D.tracks.includes(q.track)) q.track = D.tracks[0];
+  },
   hideQuick() { if (!this.quickOpen) return; this.quickOpen = false; $('quick').classList.remove('on'); this.syncMenu(); },
   /* retour : la liste ouverte se ferme d'abord */
   quickBack() { if (this.qView) { this.quickAct('view:'); return; } this.hideQuick(); this.showTitle(); },
@@ -222,6 +225,7 @@ Object.assign(Game, {
   },
   /* sous la voiture : changer de catégorie avec les flèches, ou ouvrir la liste ; et le bouton qui referme une liste */
   qPick(q) {
+    if (this.qTab === 'fun') return this.funPickHtml();
     return '<div class="qpick"><div class="qsb" data-q="catm:-1" role="button" aria-label="' + T('Catégorie précédente') + '">' + QARR[0] + '</div>' +
       '<div class="qpn" data-q="view:cat" role="button"><b>' + escH(T(CAT[q.cat].name)) + '</b><small>' + T('Toutes les catégories') + '</small></div>' +
       '<div class="qsb" data-q="catm:1" role="button" aria-label="' + T('Catégorie suivante') + '">' + QARR[1] + '</div>' + this.qModel(q) + '</div>' +
@@ -280,6 +284,7 @@ Object.assign(Game, {
     const q = quickCfg(), [k, v] = a.split(/:(.*)/);
     const redraw = () => { this.persist(); this.renderQuick(); };
     if (k === 'tab') { this.qTab = v; this.qView = ''; this.qFix(q); this.renderQuick(); return; }
+    if (k === 'karts' || k === 'suits') { this.funPick(k, +v); return redraw(); }
     if (k === 'duquit') { this.duelQuit(); return; }
     if (k === 'view') { this.qView = this.qView === v ? '' : v; this._qSeen = ''; this.renderQuick(); return; }
     if (k === 'catm') { const L = CATEGORIES.filter((x) => this.qmCat(x)).sort((x, y) => (x.fun ? 1 : 0) - (y.fun ? 1 : 0)), i = L.findIndex((x) => x.id === q.cat); return this.quickAct('cat:' + L[(i + (+v) + L.length) % L.length].id, el); }
@@ -311,6 +316,7 @@ Object.assign(Game, {
     const k = CAT[q.cat]; if (!catFree(k)) { this.toast(T('Catégorie verrouillée'), 1600); return; }
     const D = DISC[k.disc]; if (!D.tracks.includes(q.track)) q.track = D.tracks[0];
     this.persist(); this.hideQuick(); Save.clearOver();
+    if (tab === 'fun') { this.funGo(); return; }
     if (tab === 'elim') { this.elimGo(); return; }
     if (tab === 'duel') { this.duelGo(); return; }
     if (tab === 'duo') { Duo.start(this, q.track, k.disc, q.duoAi, q.duoN || 2); return; }
@@ -332,6 +338,7 @@ Object.assign(Game, {
     pr.raceNo++; this.checkTrophies(null, rank, out, p); this.persist();
     this.report = { quick: true, rank, out, retired: p.retired, start: this.startRank, passes: this.passes, best: p.bestLap, vmax: p.topSpeed || 0, n: this.fieldN || this.order.length,
       payPos: 0, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: 0, money: pr.money, rivalPay: 0 };
+    if (KartFun.active()) this.funSettle();
   },
   /* bouton « retour » des résultats (R9 : les cas particuliers des modules, autrefois 7 surcouches, dans l'ordre où elles s'appliquaient) */
   resultsBack() {

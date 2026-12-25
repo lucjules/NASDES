@@ -64,6 +64,7 @@ const DECAL_AT = {
   indy: { side: { x: 0.2, y: 0.76, z: -1.05, s: 0.32 }, top: { y: 0.5, z: 1.3, s: 0.32, front: 1 } },
   fe: { side: { x: 0.55, y: 0.36, z: -0.35, s: 0.28 }, top: { y: 0.5, z: 1.2, s: 0.3, front: 1 } },
   heavy: { side: { x: 1.2, y: 1.42, z: 0.72, s: 0.62 }, top: { y: 2.62, z: 0.9, s: 0.85, front: 1 } },          // portière et toit de la cabine
+  kart: { side: { x: 0.64, y: 0.135, z: -0.04, s: 0.13 }, plate: [[0.05, 0.374, 0.505], [1, 0, 0], [0, 0.912, -0.41], 0.21], rear: [[0, 0.152, -0.921], [-1, 0, 0], [0, 1, 0], 0.125] },          // pontons, plaque frontale et pare-chocs arrière (posés tels quels)
   sprint: { side: { x: 0.84, y: 1.97, z: -0.42, s: 0.5 }, top: { y: 2.15, z: -0.5, s: 0.66 }, fin: { x: 0.36, y: 0.96, z: -1.34, s: 0.34 } },          // joues et dessus de l'aileron, flancs du réservoir
   mod: { side: { x: 0.7, y: 0.58, z: -0.08, s: 0.5 }, top: { y: 1.95, z: -0.6, s: 0.66 }, fin: { x: 0.83, y: 1.76, z: -0.6, s: 0.4 } },          // portières, dessus et joues de l'aileron
   midget: { side: { x: 0.32, y: 0.71, z: 0.66, s: 0.3 }, top: { y: 0.98, z: -0.93, s: 0.36 }, fin: { x: 0.31, y: 0.82, z: -0.86, s: 0.3 } },          // capot et réservoir
@@ -74,7 +75,8 @@ function buildBodyDecals(kind, num, mdl) {
   const A = DECAL_AT[kind];
   if (A) {
     const S = A.side, U = A.top, F = A.fin, Q = [[[S.x, S.y, S.z], [0, 0, -1], [0, 1, 0], S.s], [[-S.x, S.y, S.z], [0, 0, 1], [0, 1, 0], S.s],
-      U.front ? [[0, U.y, U.z], [1, 0, 0], [0, 0, -1], U.s] : [[0, U.y, U.z], [0, 0, -1], [-1, 0, 0], U.s]];
+      A.plate || (U.front ? [[0, U.y, U.z], [1, 0, 0], [0, 0, -1], U.s] : [[0, U.y, U.z], [0, 0, -1], [-1, 0, 0], U.s])];
+    if (A.rear) Q.push(A.rear);
     if (F && !mdl) Q.push([[F.x, F.y, F.z], [0, 0, -1], [0, 1, 0], F.s], [[-F.x, F.y, F.z], [0, 0, 1], [0, 1, 0], F.s]);          // dérive (Hypercar) : ses deux faces
     return buildDecalGeometry(num, Q);
   }
@@ -141,7 +143,7 @@ function fitDecals(dg, body, wheels, G) {
 /* reconstruit la carrosserie d'une voiture (changement de discipline ou de peinture) */
 function rebuildCar(car, kind, lv) {
   car.mdl = lv && lv.mdl != null ? Modeles.fit(kind, lv.mdl) : Modeles.forCar(kind, car, Game);          // modèle de la catégorie (05s-modeles.js)
-  CarFinish.begin(kind, car.comp); let g; try { g = buildBody(kind, car.color, car.accent, car.mdl ? Object.assign({}, lv, { mdl: car.mdl }) : lv); } finally { CarFinish.end(); }          // R12 : matières des sommets, bande des pneus
+  CarFinish.begin(kind, car.comp); let g; try { g = buildBody(kind, car.color, car.accent, car.mdl || car.fk ? Object.assign({}, lv, car.mdl ? { mdl: car.mdl } : { fk: car.fk }) : lv); } finally { CarFinish.end(); }          // R12 : matières des sommets, bande des pneus
   CarFinish.prep(g); car._bandComp = car.comp; car.bodyMesh.geometry.dispose(); car.geo = g; car.bodyMesh.geometry = g;
   car.restPos = g.attributes.position.array.slice(); car.baseCol = g.attributes.color.array.slice(); car.dentAmt = new Float32Array(g.attributes.position.count);
   car.decals.geometry.dispose(); car.decals.geometry = buildBodyDecals(kind, car.num, car.mdl); fitDecals(car.decals.geometry, g, typeof WHEEL_LOG !== 'undefined' ? WHEEL_LOG : null); car.kind = kind || 'stock'; setVehDim(car, car.kind); { const bg = brakeGeoFor(car.kind, car.mdl); car.noBrakeLt = !bg; if (bg) car.brakeMesh.geometry = bg; } car.lost = 0; car.lod = CarLOD.lv;

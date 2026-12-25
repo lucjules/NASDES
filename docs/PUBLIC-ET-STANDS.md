@@ -29,6 +29,30 @@
 - Humeurs : `humeur()`. Rôles : liste `ROLE` et `pose()`.
 - Zone commune (moins de boîtes que de voitures) : les équipes sont neutres, aucune voiture ne leur est attribuée.
 
+## Finitions des stands (lot 6)
+
+| Avant | Maintenant |
+|---|---|
+| Enseignes vides | Nom de l'écurie et numéro de la voiture sur chaque stand, le muret, les remorques et les tentes ; repeints à chaque départ (`js/04i-enseignes.js`) |
+| Écrans bleus unis | Classement en direct, plan du circuit, courbes, gommes, météo, secteurs, moteur |
+| Pneus sans jante | Jante, écrous et bande de couleur de la gomme, au sol, sur les râteliers et dans les mains |
+| Personnages en blocs | Corps arrondi, visage, gants, chaussures, combinaison à deux couleurs, casque ou casquette avec radio (`js/06c-figures.js`) |
+
+- Tout tient en trois maillages (enseignes, écrans, roues) et deux images, quel que soit le nombre de stands.
+- Les personnages à moins de 17 m de la caméra passent en version détaillée (18 au plus, à partir de Haut) ; les autres gardent une version légère. Le Grand Prix à 30 voitures reste dans le budget : 546 000 triangles en Haut, 1 082 000 en Hyper.
+- Poser une enseigne : `Enseignes.name(k, matrice, largeur, face)`, avec au moins 1 cm d'écart avec la paroi (sinon elle scintille ; `chevauchements.js` le vérifie).
+
+## Le podium (`js/15zf-extras.js`)
+
+- Les pilotes sont sur les marches, lèvent leur coupe puis arrosent au champagne. Les mécaniciens applaudissent au pied.
+- Les voitures sont garées devant, vides (`CarLOD.park`), construites une par une après l'arrivée (`Podium.parkStep`).
+- Les autres fêtes (allée de la victoire, cloche, tas de ferraille, pelouse, camions monstres) ont aussi leur pilote avec sa coupe.
+
+## Le décor (lot 6)
+
+- **Arbres** : aucun arbre dans une tribune ni devant (`Tribunes.treeOk(x, z, rayon)`, `js/04h-tribunes.js`). Avant, 813 arbres étaient mal placés, sur 62 circuits de 71. Tout nouveau dessin d'arbre doit appeler `treeOk`. Les rochers ne sont plus posés dans les gradins (`Tribunes.dedans`).
+- **Paille** (`js/04j-paille.js`) : vraies bottes avec brins, ficelles et arêtes usées, posées le long de la piste sans trou ; bottes rondes dans les prés, les fermes et sur le podium des tondeuses. `Paille.bale`, `Paille.pile`, `Paille.roll`, puis `Paille.flush` dans `buildWorld`. En Bas et Ultra bas : de simples boîtes.
+
 ## Contrôles
 
 `node tools/harness/public.js` (option `--mesure` : temps par image). Le public et les équipes n'utilisent aucun tirage au sort de la course : le banc vérifie que l'arrivée est la même sans eux.

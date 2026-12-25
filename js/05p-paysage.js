@@ -343,7 +343,7 @@ gl_Position = projectionMatrix * mvPosition;`;
     const B = new GeoBuilder(), F = new GeoBuilder(), Bt = [], k3 = [0.35, 0.6, 0.85, 1][LV];
     const trees = new Map();          // tuiles de 500 m → { p, s, c, k }
     const tree = (x, z, sp, h, tint) => {
-      if (G.noTrees && sp !== 7) return; const y = groundY(x, z) - 0.25, key = Math.floor(x / 500) + ',' + Math.floor(z / 500); let t = trees.get(key); if (!t) trees.set(key, t = { p: [], s: [], c: [], k: [] });
+      if ((G.noTrees && sp !== 7) || !Tribunes.treeOk(x, z, h * 0.3)) return; const y = groundY(x, z) - 0.25, key = Math.floor(x / 500) + ',' + Math.floor(z / 500); let t = trees.get(key); if (!t) trees.set(key, t = { p: [], s: [], c: [], k: [] });
       const S = h / SP[sp].f; t.p.push(x, y, z); t.s.push(S); t.k.push(sp); t.c.push(tint[0], tint[1], tint[2]);
     };
     const tint = (k) => { const a = 0.82 + R() * 0.3, y = (R() - 0.4) * 0.12; return k === 6 ? [a + 0.06, a + 0.06, a + 0.08] : [a + y, a + y * 0.5, a - y * 0.4]; };
@@ -475,7 +475,7 @@ gl_Position = projectionMatrix * mvPosition;`;
         if (crop === 'vine' && LV >= 2) for (let q = -W / 2 + 1.3; q < W / 2 - 1; q += 2.6) for (let p = -L / 2 + 2; p < L / 2 - 10; p += 18) {          // rangs de vigne
           const xx = x + ux * (p + 8) + vx * q, zz = z + uz * (p + 8) + vz * q; put(B, u.box, xx, groundY(xx, zz) - 0.1, zz, 0.8, 1.35, 16, Math.atan2(ux, uz), rgb(0x3f6a2e)); }
         if ((crop === 'hay' || (crop === 'wheat' && R() < 0.3)) && LV >= 2) for (let k = 0; k < 4 + R() * 10; k++) {          // bottes rondes dans les prés fauchés
-          const p = (R() - 0.5) * L * 0.8, q = (R() - 0.5) * W * 0.8, xx = x + ux * p + vx * q, zz = z + uz * p + vz * q; QT.setFromEuler(new THREE.Euler(Math.PI / 2, R() * 6, 0, 'YXZ')); MT.compose(VT.set(xx, groundY(xx, zz) + 0.75, zz), QT, ST.set(1.6, 1.3, 1.6)); B.addGeo(u.cyl, MT, () => rgb(0xcbb36a), 0); }
+          const p = (R() - 0.5) * L * 0.8, q = (R() - 0.5) * W * 0.8, xx = x + ux * p + vx * q, zz = z + uz * p + vz * q; Paille.roll(B, xx, groundY(xx, zz) - 0.03, zz, R() * 6, 1.6, 1.3, k + nFields * 17, true); }
         claimRect(x, z, Math.atan2(ux, uz), L, W, 2);
         if (P.hedges && LV >= 1) { const pt = (p, q) => [x + ux * p + vx * q, z + uz * p + vz * q];          // haies dans le chemin, le long de deux côtés
           if (R() < 0.5 * P.hedges) hedges.push([...pt(-L / 2, -W / 2 - 3), ...pt(L / 2, -W / 2 - 3)]); if (R() < 0.5 * P.hedges) hedges.push([...pt(L / 2 + 3, -W / 2), ...pt(L / 2 + 3, W / 2)]); }
