@@ -104,7 +104,7 @@ La sprint car, la midget et la modified sont dessinées par `js/05v-terre.js` (`
 - **Pas de phares** sur ces trois voitures : elles courent sous les projecteurs.
 - **Triangles** (détail Bas à Hyper Max) : sprint 1 630 à 25 892, midget 1 438 à 19 700, modified 1 544 à 21 290. La stock-car va de 1 476 à 21 336.
 
-À relancer après un changement : `carrosserie.js --only=sprint,midget,mod` et `tools/audit/numeros.js`.
+À relancer après un changement : `carrosserie.js --only=sprint,midget,mod`, `chevauchements.js --skip=B,C --kinds=mod` et `tools/audit/numeros.js`.
 
 La tondeuse est dans le même fichier (`mower`) : capot étroit, plateau de coupe, garde-boue roulés, siège bas, pilote à califourchon.
 

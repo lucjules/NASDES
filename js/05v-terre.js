@@ -229,7 +229,7 @@ const Terre = (() => {
     }
     K.grid(line(zT, zB, N).map((z) => [-1, -0.6, 0, 0.6, 1].map((u) => [u * (Xr - 0.03), top(z), z])), (x, y, z) => deck(x, 1, z, [0, 1, 0]), [0, 1, 0], 1, 0, INNER);          // plage arrière
     K.grid([[[-Xr, 0.42, zT], [Xr, 0.42, zT]], [[-Xr + 0.01, 0.7, zT], [Xr - 0.01, 0.7, zT]], [[-Xr + 0.03, top(zT), zT], [Xr - 0.03, top(zT), zT]]], (x, y) => (y < 0.56 ? DARK : body), [0, 0, -1], 1, 0, INNER);
-    K.grid([[[-X, y1, zB], [X, y1, zB]], [[-X, y1, zA], [X, y1, zA]]], DARK, [0, -1, 0], 1, 0, INNER); box(0.8, 0.02, 1.0, 0, 0.44, -1.4, DARK); box(0.52, 0.26, 0.5, 0, 0.56, -1.66, BELT);          // plancher, réservoir de sécurité
+    K.grid([[[-X, y1, zB], [X, y1, zB]], [[-X, y1, zA], [X, y1, zA]]], DARK, [0, -1, 0], 1, 0, INNER); box(0.8, 0.02, 1.0, 0, 0.44, -1.4, DARK); box(0.52, 0.24, 0.5, 0, 0.57, -1.66, BELT);          // plancher, réservoir de sécurité
     K.grid([[[-wi, y1, 0.5], [wi, y1, 0.5]], [[-wi, top(0.5), 0.5], [wi, top(0.5), 0.5]]], INNER, [0, 0, -1], 1); K.grid([[[-wi, y1, zB - 0.02], [wi, y1, zB - 0.02]], [[-wi, top(zB), zB - 0.02], [wi, top(zB), zB - 0.02]]], INNER, [0, 0, 1], 1);          // cloisons
 
     /* capot à arêtes, filtre à air, collecteurs, calandre */
