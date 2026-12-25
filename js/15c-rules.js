@@ -195,7 +195,7 @@ const Rules = {
       if (R.cphase === 'restart') {
         R.restartT += dt; const ld = run[0];
         const ss = ld ? Track.sSigned(ld.pj.s) : 0;
-        const late = R.cwhy === 'start' || R.cwhy === 'formation' ? 28 : 70;          // départ : vert au plus tard 28 s après le départ de la voiture de sécurité, même loin de la ligne (le bout de tour ne compte pas)
+        const late = R.cwhy === 'start' ? 14 : R.cwhy === 'formation' ? 28 : 70;          // départ : vert au plus tard 14 s (28 avec tour de formation) après le départ de la voiture de sécurité, même loin de la ligne (le bout de tour ne compte pas)
         if ((PaceCar.state === 'off' && ld && ss > -200 && ss < -20) || R.restartT > late) this.greenFlag(G);
       }
     }

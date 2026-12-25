@@ -43,8 +43,8 @@ const BCam = {
   build() {                     // un poste de caméra tous les ~300 m, au-delà du mur extérieur, en hauteur
     const n = Math.max(6, Math.round(Track.total / 300)), f = {}; this.nodes = [];
     for (let i = 0; i < n; i++) {
-      const s = i * Track.total / n - Track.halfL; Track.frame(s, f);
-      this.nodes.push({ s, x: f.x + f.lx * (Track.wallLat - 9), z: f.z + f.lz * (Track.wallLat - 9), y: 9 + Track.elevAt(s) });
+      const s = i * Track.total / n - Track.halfL; Track.frame(s, f); const lat = Track.wallLat - Math.min(9, Track.standGap - 1.5);          // entre le mur et le premier rang
+      this.nodes.push({ s, x: f.x + f.lx * lat, z: f.z + f.lz * lat, y: 9 + Track.elevAt(s) });
     }
     this.tvNode = 0; this.trackId = Track.id;
   },

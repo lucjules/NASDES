@@ -193,7 +193,7 @@ gl_Position = projectionMatrix * mvPosition;`;
     const ns = Math.ceil(Track.total / 3), PX = new Float32Array(ns), PZ = new Float32Array(ns), LXs = new Float32Array(ns), LZs = new Float32Array(ns), CO = new Float32Array(ns), CI = new Float32Array(ns), SS = new Float32Array(ns);
     const PT = CFG.pit, pitMid = (PT.entryS + PT.exitS) / 2, pitHalf = Math.abs(PT.exitS - PT.entryS) / 2, pitOn = PT.K && !PT.none;
     const deep = Math.max(PT.slabOut || 0, PT.bldOut || 0, Track.apronLat + 10);
-    const lat0 = Track.wallLat - 30.5;
+    const lat0 = Track.standLat;
     for (let k = 0; k < ns; k++) {
       const s = k * Track.total / ns; Track.frame(s, f); PX[k] = f.x; PZ[k] = f.z; LXs[k] = f.lx; LZs[k] = f.lz; SS[k] = s;
       x0 = Math.min(x0, f.x); x1 = Math.max(x1, f.x); z0 = Math.min(z0, f.z); z1 = Math.max(z1, f.z);

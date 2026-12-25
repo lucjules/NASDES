@@ -22,12 +22,13 @@ const PAD = () => {
   Object.defineProperty(navigator, 'getGamepads', { value: () => (gp.on ? [mk(), null, null, null] : [null, null, null, null]), configurable: true });
 };
 /* une course rapide prête sur la grille, par le même chemin que le bouton « Course » (beginRace → avant-course) */
-async function go(page, disc, tid, seed) {
-  return page.evaluate(([disc, tid, seed]) => {
+async function go(page, disc, tid, seed, encore) {          // encore : rejouer sans oublier les circuits déjà présentés
+  return page.evaluate(([disc, tid, seed, encore]) => {
+    if (!encore) Tele.oublie();
     const G = NASDES.Game; G.hideTitle && G.hideTitle(); G.endSpecial(); G.setMode('quick');
     G.trackOverride = tid; G.raceDiscId = disc; G.startRace(seed); G.race.laps = 6; G.race.state = 'menu'; G.beginRace();
     const I = Tele.intro; return I ? { T: I.T, S: I.S.map((x) => x[2]), oval: I.oval, mode: G.startMode } : null;
-  }, [disc, tid, seed]);
+  }, [disc, tid, seed, encore]);
 }
 const st = (page) => page.evaluate(() => { const G = NASDES.Game, p = G.player; return { intro: !!Tele.intro, k: Tele.intro ? Tele.intro.k : '', t: Tele.intro ? +Tele.intro.t.toFixed(2) : 0, Rt: +G.race.t.toFixed(3), state: G.race.state, px: +p.x.toFixed(2), pz: +p.z.toFixed(2), enterAt: G._enterAt || 0, cam: ChaseCam.mode }; });
 const step = (page, sec) => L.sim(page, sec, { drawEvery: 0, auto: false });
@@ -56,6 +57,7 @@ async function partA(br, D) {
   await step(page, 3); const s2 = await st(page);
   if (!(s2.Rt > 0)) fail(D.name + ' : la grille ne repart pas après l\'avant-course');
   say('  ' + D.name + ' (' + D.track + ', départ ' + I.mode + ') : ' + I.S.join(' → ') + ' · ' + I.T + ' s au plus · grille immobile, chrono arrêté, puis départ (t ' + s2.Rt + ' s)');
+  if (await go(page, D.disc, D.track, 7, true)) fail(D.name + ' : l\'avant-course revient alors que ce circuit vient d\'être présenté');
   /* passer : Entrée, bouton A, toucher */
   const how = [];
   for (const [nm, act] of [['Entrée', async () => { await page.keyboard.press('Enter'); }], ['bouton A', async () => { await page.evaluate(() => { window.__gp.on = true; window.__gp.b[0] = true; }); await step(page, 0.05); await page.evaluate(() => { window.__gp.b[0] = false; }); }], ['toucher', async () => { await page.mouse.click(640, 300); }]]) {

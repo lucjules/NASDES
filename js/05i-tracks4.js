@@ -144,8 +144,8 @@ Object.assign(THEMES3, {
     }
     const st = Math.max(1, Math.round([30, 20, 13, 10][LV] / ds));          // immeubles en terrasses
     for (let i = 0; i < N; i += st) for (const side of [0, 1]) {
-      if (!free(i, 14) || rnd(i, 3 + side) > 0.82) continue;
-      const dep = 9 + rnd(i, 9) * 4, d0 = 3 + rnd(i, 5 + side) * 5 + dep / 2, p = side ? inner(i, d0) : outer(i, d0); if (!clear(p[0], p[2], 6) || !land(p, dep)) continue;
+      const rg = side ? 0 : c.standTiers(i * ds); if ((!rg && !free(i, 14)) || rnd(i, 3 + side) > 0.82) continue;
+      const dep = 9 + rnd(i, 9) * 4, d0 = (rg ? Track.standGap + rg * 1.8 + 7 : 3) + rnd(i, 5 + side) * 5 + dep / 2, p = side ? inner(i, d0) : outer(i, d0); if (!clear(p[0], p[2], 6) || !land(p, dep)) continue;
       const r = yaw(i), w = 9 + rnd(i, 7) * 9, fl = 2 + ((rnd(i, 11) * (LV >= 2 ? 6 : 4)) | 0), h = fl * 3.1, col = WALL[(rnd(i, 13) * WALL.length) | 0];
       put(BOX, p[0], h / 2, p[2], w, h, dep, r, col); put(PYR, p[0], h + 0.8, p[2], w * 1.06, 1.6, dep * 1.06, r, ROOF[i & 1]);
       if (LV >= 1) { const lx = S.LX[i] * (side ? -1 : 1), lz = S.LZ[i] * (side ? -1 : 1), fx = p[0] + lx * (dep / 2 + 0.06), fz = p[2] + lz * (dep / 2 + 0.06);          // fenêtres et volets côté piste
@@ -248,7 +248,7 @@ Object.assign(THEMES3, {
     const f = Track.frame(0, {}), sg = -1, r = Math.atan2(f.lx, f.lz);          // club-house et gradins du côté opposé aux stands
     { const lat = sg * (Track.HW + 16), x = f.x + f.lx * lat, z = f.z + f.lz * lat; if (clear(x, z, 8)) { put(BOX, x, 2.6, z, 26, 5.2, 10, r, rgb(0xeef0f2)); put(BOX, x, 5.4, z, 28, 0.4, 12, r, rgb(0x2a3038));
       if (LV >= 1) put(BOX, x - f.lx * sg * 5.05, 3, z - f.lz * sg * 5.05, 22, 1.6, 0.1, r, rgb(0x2f3a48)); if (LV >= 2) for (let k = -2; k <= 2; k++) put(CYL6, x + Math.sin(r + Math.PI / 2) * k * 5, 8, z + Math.cos(r + Math.PI / 2) * k * 5, 0.06, 5, 0.06, 0, rgb(0xdddddd)); } }
-    { const f2 = Track.frame(-45, {}), r2 = Math.atan2(f2.lx, f2.lz); for (let t = 0; t < 4; t++) { const lat = sg * (Track.HW + 5 + t * 1.2), x = f2.x + f2.lx * lat, z = f2.z + f2.lz * lat; if (!clear(x, z, 3.5)) continue;
+    { const f2 = Track.frame(-45, {}), r2 = Math.atan2(f2.lx, f2.lz); for (let t = 0; t < 4; t++) { const lat = sg * (Track.HW + 8.3 + t * 1.2), x = f2.x + f2.lx * lat, z = f2.z + f2.lz * lat; if (!clear(x, z, 3.5)) continue;
       put(BOX, x, 0.25 + t * 0.5, z, 30, 0.5 + t * 1.0, 1.2, r2, rgb(0x9aa3ad)); if (LV >= 2) for (let k = 0; k < 14; k++) if (rnd(k, t + 3) < 0.6) put(BOX, x + Math.sin(r2 + Math.PI / 2) * (k - 6.5) * 2, 1.0 + t * 0.5 + 0.45, z + Math.cos(r2 + Math.PI / 2) * (k - 6.5) * 2, 0.5, 0.9, 0.4, r2, [rgb(0xd62839), rgb(0x2f6fd6), rgb(0xf2b134), rgb(0x2a9d8f), rgb(0xeeeeee)][(k + t) % 5]); } }
     if (MAX) for (let k = 0; k < 10; k++) { const i = (k * 37 + 3) % N, p = outer(i, 4); if (clear(p[0], p[2], 2.5)) { put(CYL6, p[0], 2.5, p[2], 0.06, 5, 0.06, 0, rgb(0xdddddd)); put(BOX, p[0] + 0.5, 4.5, p[2], 1, 0.7, 0.03, 0, (cx) => ((Math.floor(cx * 4) & 1) ? rgb(0x111111) : rgb(0xffffff))); } }
   },

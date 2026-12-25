@@ -6,12 +6,12 @@
 /* ---------- boîte de vitesses. Automatique pour tous ; le joueur peut passer en manuel ----------
    En automatique la poussée reste celle du modèle de base (équilibre inchangé) : les rapports servent au son et à l'affichage.
    En manuel : rupteur au-delà du régime maxi, moteur qui « s'étouffe » sous-régime, coupure au passage.
-   audit 8 (lot H) : chaque catégorie a le nombre de rapports de la vraie (avant : 4 pour toutes, du kart à prise directe au Grand Prix à huit
-   rapports). Vitesse en haut de chaque rapport, en fraction de la vitesse max ; la coupure par passage est réglée pour que la montée
+   audit 8 (lot H) : chaque catégorie a le nombre de rapports de la vraie (avant : 4 pour toutes, du kart au Grand Prix à huit
+   rapports). Le kart est un kart à boîte (six rapports, départ arrêté), comme sa fiche REAL (05m-reel.js). Vitesse en haut de chaque rapport, en fraction de la vitesse max ; la coupure par passage est réglée pour que la montée
    complète coûte à peu près la même chose qu'avant (0,45 s) : aucune catégorie n'est avantagée en manuel. */
 const GEARS = (() => {
   const S = { 1: [1.02], 2: [0.62, 1.02], 3: [0.46, 0.74, 1.02], 4: [0.40, 0.60, 0.80, 1.02], 5: [0.34, 0.52, 0.69, 0.86, 1.02], 6: [0.30, 0.45, 0.60, 0.74, 0.88, 1.02], 7: [0.27, 0.40, 0.53, 0.66, 0.78, 0.90, 1.02], 8: [0.25, 0.36, 0.47, 0.58, 0.69, 0.80, 0.91, 1.02] };
-  const N = { stock: 5, truck: 4, late: 4, mod: 3, vintage: 4, sprint: 1, midget: 1, smod: 2, legends: 5, gt: 6, hyper: 7, proto: 7, indy: 6, f1: 8, fr: 6, kart: 1, fe: 1, rx: 6, drift: 4, derby: 3, mower: 1, monster: 2, tour: 6, heavy: 5 }, o = {};          // poids lourds : seize rapports en vrai, mais cinq seulement servent en course (les longs)
+  const N = { stock: 5, truck: 4, late: 4, mod: 3, vintage: 4, sprint: 1, midget: 1, smod: 2, legends: 5, gt: 6, hyper: 7, proto: 7, indy: 6, f1: 8, fr: 6, kart: 6, fe: 1, rx: 6, drift: 4, derby: 3, mower: 1, monster: 2, tour: 6, heavy: 5 }, o = {};          // poids lourds : seize rapports en vrai, mais cinq seulement servent en course (les longs)
   for (const k in N) o[k] = S[N[k]]; o.std = S[4]; o.by = S; return o;          // by : par nombre de rapports (époques, 05y-epoques.js)
 })();
 const Gearbox = {

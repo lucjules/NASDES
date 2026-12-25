@@ -232,6 +232,8 @@ const Track = (() => {
       const e = O.halfL - 4, a1 = arcs[0].u0 - O.halfL, a2 = arcs[1].u0 - O.halfL, m1 = a1 + arcs[0].len / 2, m2 = a2 + arcs[1].len / 2, bk = O.stands.length > 3 ? [O.stands[3]] : [];
       if (e < m1 && m2 < u - e) O.stands = [[-e, e, 9], [e, m1, 9], [m1, a1 + arcs[0].len * 0.88, 5], [a2 + arcs[1].len * 0.12, m2, 5], [m2, u - e, 9]].concat(bk);
     }
+    /* le lieu (02b-lieux.js) décide du recul du public, du nombre de rangs et de la longueur de la tribune principale */
+    O.lieu = Lieux.fiche(d, u); O.standGap = O.lieu.recul; O.standLat = O.wallLat - 0.5 - O.standGap; O.stands = Lieux.tribunes(O.lieu, O.stands, O.halfL);
     O.pit = makePit(O.L, R1); d.len = u;
     O.gripK = d.gripK || 1; O.dirt = d.surface === 'dirt'; O.cross = null; O.bridge = null;
     if (d.cross || d.bridge) {                                                       // croisement : abscisses des deux passages au même point

@@ -39,6 +39,7 @@ const Assist = (() => {
   function help(car, raw, out) {
     const L = LV[level]; if (!L) { laneOn = false; return out; }
     const pj = car.pj, v = Math.hypot(car.vx, car.vz);
+    if (car.sd) { laneOn = false; return out; }          // dérapage lancé par le joueur (drift) : il garde la main
     if (car.out || car.pit || car.finished || car.surface !== 0 || v < 20 || Math.abs(car.vl) > 5.5 || Math.abs(pj.lat) > T.HW) { laneOn = false; return out; }   // pas d'aide à l'arrêt, hors piste, en glissade, aux stands
     const pf = carPerf(car, _p), grip = pf.grip, mag = Math.abs(raw.steer);
     // --- direction
@@ -46,7 +47,7 @@ const Assist = (() => {
     lane = clamp(lane, -T.HW + 3.4, T.HW - 3.4);                          // jamais plus près que 3,4 m des murs
     const Ld = Math.max(16, 0.55 * v + 6);
     T.frame(pj.s + Ld, tmp);
-    const err = normAngle(Math.atan2(tmp.x + tmp.lx * lane - car.x, tmp.z + tmp.lz * lane - car.z) - car.th);
+    const err = normAngle(Math.atan2(tmp.x + tmp.lx * lane - car.x, tmp.z + tmp.lz * lane - car.z) - car.th + (car.sb || 0));
     if (Math.abs(err) < 0.5) {
       const wDes = v * 2 * Math.sin(err) / Ld, wCap = 1.1 * grip / Math.max(v, 4), x = clamp(wDes / wCap, -1, 1);
       const xs = Math.sign(x) * Math.pow(Math.abs(x), 1 / 1.25);
