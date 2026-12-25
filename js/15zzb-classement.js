@@ -23,7 +23,7 @@ const Classement = (() => {
   const vRef = (G, c) => Track.total / (lapOf(c) || lapOf(G.order[0]) || Track.def.lapEst || 40);
   const noSec = (G) => NO_SECTORS.has((G.curDisc || {}).id);          // séries sans chronos par secteur
   const special = (G) => !!(G.derby || (G.curDisc && G.curDisc.scoring === 'drift'));        // derby, drift : écarts propres au mode (15zd-modes.js)
-  const letter = (c) => { const k = Tyres.info(c.comp); return I18N.lang === 'en' ? (k === Tyres.SLICK ? 'S' : LETTER_EN[k.id]) || k.letter : k.letter; };
+  const letter = (c) => { const k = Tyres.info(c.comp); return I18N.lang === 'en' ? (k.single ? 'S' : LETTER_EN[k.id]) || k.letter : k.letter; };
   const tyreAge = (c) => Math.max(0, (c.lapNo || 1) - Math.max(1, c.lastPitLap));
   const t3 = (t) => { if (!isFinite(t) || t <= 0) return '—'; const m = Math.floor(t / 60), s = t - m * 60; return (m ? m + ':' + (s < 10 ? '0' : '') : '') + s.toFixed(3); };
   const lapsDone = (G, c) => (c.finished ? G.race.laps : Math.max(0, Math.min(G.race.laps, c.lapIdx | 0)));

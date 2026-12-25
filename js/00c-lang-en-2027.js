@@ -920,3 +920,38 @@ Object.assign(I18N.en, {
   "Grosses roues et appui sous la voiture : on suit de plus près. Lourde dans les virages lents.": "Big wheels and downforce from under the car: you can follow closer. Heavy in slow corners.",
   "Plus petite, à moitié électrique, avec des ailerons qui bougent devant et derrière.": "Smaller, half electric, with wings that move front and rear."
 });
+/* règles propres à chaque sport (05z-sports.js) */
+Object.assign(I18N.en, {
+  "Pneus terre": "Dirt tyres",
+  "Pneus de camion": "Truck tyres",
+  "Pneus d'époque": "Period tyres",
+  "Pneus mixtes": "Mixed-surface tyres",
+  "Pneus gazon": "Turf tyres",
+  "Pneus géants": "Giant tyres",
+  "Semi-slicks": "Semi-slicks",
+  "Pneus de route": "Road tyres",
+  "Gagner la course": "Win the race",
+  "Pas de stands dans cette épreuve": "No pits in this event",
+  "EFFET ESTIMÉ (À {v} KM/H)": "ESTIMATED EFFECT (AT {v} KM/H)",
+  "DISQUALIFIÉ": "DISQUALIFIED",
+  "contresens": "driving the wrong way",
+  "à contresens face à {v}": "wrong way, facing {v}",
+  "Dernier avertissement : encore un accrochage et c'est le drapeau noir": "Final warning: one more collision and it's the black flag",
+  "Les commissaires t'ont remis dans le bon sens": "The marshals turned you around",
+  "CONTRESENS": "WRONG WAY",
+  "Fais demi-tour": "Turn around",
+  "Fais demi-tour, ou R pour te replacer": "Turn around, or press R to reset",
+  "DRAPEAU NOIR": "BLACK FLAG",
+  "Disqualifié : {w}": "Disqualified: {w}",
+  "{n} voitures · environ {m} min": "{n} cars · about {m} min",
+  "{n} voitures · 3 min au plus": "{n} cars · 3 min at most",
+  "But": "Goal",
+  "Percute les autres : le dernier qui roule gagne.": "Hit the others: the last one running wins.",
+  "Drapeaux jaunes": "Yellow flags",
+  "Avec : {l}.": "With: {l}.",
+  "Sans : {l}.": "Without: {l}.",
+  "Un train et un plein durent toute la course : pas d'arrêt prévu dans cette catégorie": "One set and one tank last the whole race: no stop planned in this category",
+  "Au moins un arrêt avec changement de pneus, sinon une pénalité : le temps d'un arrêt, plus 10 s": "At least one stop with a tyre change, otherwise a penalty: the time of a stop, plus 10 s",
+  "Flèches ou ZQSD / WASD · C caméra · M rétroviseur · R replacer · B flashback · P pause · Entrée ×2 rejouer · H aide": "Arrows or WASD · C camera · M mirror · R reset · B flashback · P pause · Enter ×2 restart · H help",
+  "Pas d'arrêt prévu dans cette catégorie": "No stop planned in this category"
+});
