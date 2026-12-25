@@ -35,7 +35,7 @@ const Strat = {
     else if (mode === 2) { RaceK.wear = 0; RaceK.fuel = 0; RaceK.noRefuel = true; }
     else { const stint = sec / n; RaceK.wear = clamp(TYRE_SEC / stint, D && D.nostop ? 0.02 : 0.12, 1); RaceK.fuel = RaceK.noRefuel ? clamp(0.86 * TANK_SEC / sec, 0.04, 1) : clamp(TANK_SEC / (stint * 1.05), 0.08, 1); }          // sans ravitaillement : un plein couvre la course avec 14 % de marge (neutralisations, prolongation)
     if (mode === 1) RaceK.noRefuel = false;          // rythme d'avant : on ravitaille partout (sinon on ne finirait pas)
-    if (D && D.energy) { RaceK.fuel = 0; RaceK.noRefuel = true; }          // électrique : une batterie, pas d'essence
+    if (D && (D.energy || D.elec)) { RaceK.fuel = 0; RaceK.noRefuel = true; }          // électrique : une batterie, pas d'essence
   },
   /* carburant pour tenir `sec` secondes (avec marge) */
   need(c, sec) { return Math.min(FUEL.tank, sec * FUEL.lps * RaceK.fuel * (c.P && c.P.fuelK || 1) * 1.06 + 2 * FUEL.k); },

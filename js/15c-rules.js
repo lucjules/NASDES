@@ -322,7 +322,7 @@ const Rules = {
     fin.sort((a, b) => laps(b) - laps(a) || a.finishTime - b.finishTime).forEach((x, i) => { x.finishPos = i + 1; });
   },
   /* au départ de chaque course (Game.startRace) ; avant : Game.penReset de 15zw-monoplaces.js */
-  penReset(G) { for (const c of G.cars) { c.penS = 0; c.penF = 0; c.penTot = 0; c.penAdded = 0; c.cpen = 0; c._stw = null; c.dsq = ''; } this.ww = null; this.wwSign(false); G.stewards = []; G.race.inq = []; },
+  penReset(G) { for (const c of G.cars) { c.penS = 0; c.penF = 0; c.penTot = 0; c.penAdded = 0; c.cpen = 0; c._stw = null; c.dsq = ''; } this.ww = null; this.wwSign(false); G.stewards = []; G.race.inq = []; G.qualyRes = null; },
   WHY: { speed: 'vitesse dans les stands', apron: 'dépassement sous la ligne jaune', yellow: 'dépassement sous drapeau jaune', contact: 'collision provoquée',
     line: 'changement de ligne', squeeze: 'adversaire tassé', brake: 'freinage anormal', rejoin: 'retour en piste dangereux', loss: 'perte de contrôle', gain: 'dépassement hors de la piste', wrong: 'contresens', late: 'pénalité non effectuée',
     twoComp: 'règle des deux gommes', mstop: 'arrêt obligatoire non effectué', joker: 'tour joker oublié', relayMiss: 'relais non fait' },

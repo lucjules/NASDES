@@ -13,7 +13,7 @@ Toute la grille court avec la même génération de voiture : c'est l'époque. L
 | `gp22` | 2022 à 2025 | V6 hybride | on suit de près (époque par défaut) |
 | `gp26` | 2026 | V6, moitié électrique | ailerons actifs avant et arrière |
 
-Autres catégories : liste posée, choix pas encore ouvert dans le jeu (`READY`, `js/05y-epoques.js`). L'époque par défaut (en gras) est la voiture déjà dans le jeu.
+Autres catégories (`READY`, dans `js/05y-epoques.js`, dit celles où le choix est ouvert). L'époque par défaut (en gras) est la voiture déjà dans le jeu.
 
 | Catégorie | Identifiants | Ce qui change au volant |
 | --- | --- | --- |

@@ -2553,5 +2553,10 @@ Object.assign(I18N.en, {
   'vitesse sous voiture virtuelle': 'speeding under the virtual safety car',
   'Pas de radio à cette époque : regarde le panneau sur la ligne': 'No radio in this era: watch the pit board on the line',
   'Faux départ ! Tu seras puni': 'Jump start! You will be penalised',
-  'Limites de piste : dernier avertissement, la prochaine sera punie': 'Track limits: final warning, the next one is a penalty'
+  'Limites de piste : dernier avertissement, la prochaine sera punie': 'Track limits: final warning, the next one is a penalty',
+  'STRATÉGIE CONSEILLÉE': 'SUGGESTED STRATEGY',
+  'Plan {p}': 'Plan {p}',
+  'tour {n}': 'lap {n}',
+  'En pole position': 'On pole position',
+  'Ligne {n}': 'Row {n}'
 });
