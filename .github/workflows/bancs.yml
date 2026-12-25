@@ -2,7 +2,7 @@
 # Le programme exact est dans tools/harness/tout.js ; la même commande marche sur ta machine : node tools/harness/tout.js
 # - envoi sur une branche de travail : la vérification statique d'abord (30 s : le jeu peut-il s'ouvrir ?), puis seulement les bancs des
 #   fichiers changés (tout.js --modifies), en mode rapide, sur juste ce qu'il faut de machines (tout.js --plan) ; verdict unique « Tout passe » ;
-# - envoi sur main (après une fusion) : tous les bancs, en mode rapide, sur 8 machines à la fois au plus, pour laisser passer les branches ;
+# - envoi sur main (après une fusion) : tous les bancs, en mode rapide, sur 6 machines à la fois au plus, pour laisser passer les branches et la mise en ligne ;
 # - chaque lundi matin, et à la demande (onglet Actions › Bancs › Run workflow) : tous les bancs, longs compris, sans mode rapide.
 #   Le dépôt est public : ces minutes sont gratuites ; GitHub fait tourner jusqu'à 20 machines ensemble. Détail : docs/TESTS-RAPIDES.md ;
 # - les captures et les journaux de chaque groupe sont gardés 14 jours, en bas de la page de l'exécution (« Artifacts »).
@@ -10,6 +10,7 @@ name: Bancs
 on:
   push:
   pull_request:
+    types: [opened, synchronize, reopened, closed]          # closed : sert seulement à arrêter les bancs de la branche (voir concurrency)
   schedule:
     - cron: '23 3 * * 1'
   workflow_dispatch:
@@ -24,15 +25,17 @@ on:
         default: false
 permissions:
   contents: read
-concurrency:          # un nouvel envoi sur la même branche arrête les bancs du précédent
-  group: bancs-${{ github.ref }}
+# Un nouvel envoi sur la même branche arrête les bancs du précédent. La fusion (ou la fermeture) de la demande les arrête aussi : main refait
+# tout, et GitHub ne prête que 20 machines. Sans cela, la mise en ligne du site attend son tour, et la fusion suivante l'annule.
+concurrency:
+  group: bancs-${{ (github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository) && format('refs/heads/{0}', github.event.pull_request.head.ref) || github.ref }}
   cancel-in-progress: true
 env:
   PLAYWRIGHT: 1.63.0          # la même version que l'environnement de développement
 jobs:
   statique:
     # une demande de fusion venue de ce dépôt est déjà vérifiée par l'envoi de sa branche ; celles d'un autre dépôt le sont ici
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    if: github.event_name != 'pull_request' || (github.event.action != 'closed' && github.event.pull_request.head.repo.full_name != github.repository)
     name: Le jeu peut s'ouvrir
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -53,14 +56,14 @@ jobs:
           CHOIX: ${{ (github.event_name == 'schedule' || inputs.longs) && '--long' || (github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/main') && '--modifies' || '' }}
         run: |
           echo "choix=$CHOIX" >> "$GITHUB_OUTPUT"
-          node tools/harness/tout.js $CHOIX --par=3 --plan=18
+          node tools/harness/tout.js $CHOIX --par=3 --plan=10
   bancs:
     needs: statique
     name: tranche ${{ matrix.tranche }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ (github.event_name == 'schedule' || inputs.longs) && 350 || 75 }}
     strategy:
-      max-parallel: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && 8 || 18 }}
+      max-parallel: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && 6 || 10 }}
       fail-fast: false          # une tranche en échec n'arrête pas les autres : on voit tout d'un coup
       matrix:
         tranche: ${{ fromJSON(needs.statique.outputs.tranches) }}

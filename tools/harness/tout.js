@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* Tous les bancs qui rendent un verdict, lancés par groupes (audit 8, lot I). La même commande sert sur ta machine et sur GitHub
-   (.github/workflows/bancs.yml), qui répartit tous les bancs sur 18 machines à chaque envoi.
+   (.github/workflows/bancs.yml), qui répartit tous les bancs sur 10 machines au plus à chaque envoi.
    - chaque banc tourne dans son processus, avec un temps limite ; ses sorties vont dans <out>/<banc>.txt, ses captures dans <out>/captures/<banc>/ ;
    - un banc échoue si son code de sortie n'est pas 0, s'il dépasse son temps, ou s'il écrit une ligne « ÉCHEC » ;
    - les bancs sensibles à la charge (seul: 1) passent après les autres, un par un ;
