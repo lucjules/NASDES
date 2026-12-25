@@ -1789,6 +1789,21 @@ body.dev-kb #troom,body.dev-pad #troom{padding-bottom:44px}
 #quick.stage:not([data-view=""]) .qpick{display:none}
 #quick.stage:not([data-view=""]) .qclose{display:block;position:absolute;z-index:3;top:max(clamp(12px,3.4vmin,36px),env(safe-area-inset-top));right:calc(var(--qs) + 24px);font-size:16px;padding:10px 18px}
 #quick[data-view="cat"] .qmain>:not(:nth-child(1)),#quick[data-view="trk"] .qmain>:not(:nth-child(2)),#quick[data-view="opt"] .qmain>:nth-child(-n+2){display:none}
+/* époques (05y-epoques.js) : la vue de choix garde la voiture à l'écran, les cartes sont en bas */
+#quick.stage[data-view="era"] .qmain,#quick.stage[data-view="era"] .qclose{display:none}
+.qera{position:absolute;left:0;right:var(--qs);bottom:0;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:14px 20px max(14px,env(safe-area-inset-bottom)) max(var(--gx),env(safe-area-inset-left));background:rgba(11,16,32,.92)}
+.qeh{display:flex;align-items:center;justify-content:space-between;gap:16px}.qeh>b{font:800 clamp(22px,4.4vmin,38px)/1.05 var(--fd)}.qeh .chip{font-size:16px;padding:10px 22px}
+.qei p{margin:0 0 8px;font-size:16px}.qer{display:flex;flex-wrap:wrap;align-items:center;gap:6px 26px}.qef{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:14px;color:var(--mute)}.qef b{color:var(--ink)}.qei .qtags{margin:0}
+.qel{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+.qec{cursor:pointer;box-sizing:border-box;min-height:64px;padding:9px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+.qec b{font-size:14px;line-height:1.15}.qec small{font-size:12px;color:var(--mute)}.qec:hover{border-color:var(--ink)}.qec.on{border-color:var(--y)}.qec.on small{color:var(--y)}
+.qmera>span{cursor:pointer;display:flex;flex-direction:column}.qmera small{font-size:12px;color:var(--y)}
+body.dev-kb .qera,body.dev-pad .qera{padding-bottom:46px}
+.qmain .qel{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-bottom:10px}
+.m2col .qel{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}.m2col .qei{margin-top:10px}
+@media (max-width:1100px){.qel{grid-template-columns:repeat(4,minmax(0,1fr))}.qec{min-height:52px}}
+@media (max-height:520px) and (orientation:landscape){.qera{gap:6px;padding-top:8px}.qei p{font-size:13px;margin-bottom:4px}.qei .qtags,.qec small{display:none}.qec{min-height:40px;padding:6px 8px;justify-content:center}.qec b{font-size:12px}.qeh .chip{padding:7px 16px}}
+@media (max-width:620px){.qera{position:static;gap:8px;padding:12px 16px}.qel{grid-template-columns:repeat(2,minmax(0,1fr))}.qec{min-height:48px}.qei .qtags{display:none}}
 /* le rappel des commandes se place au-dessus de la barre ; ce qui est en bas remonte d'autant */
 #title.on~#navHints,#quick.on~#navHints,#hub.on~#navHints,#m2[data-scr=multi].on~#navHints{bottom:calc(clamp(50px,10vmin,88px) + env(safe-area-inset-bottom) + 6px)}
 #settings.on~#navHints,#panel.on~#navHints,#story.on~#navHints,#howto.on~#navHints,#calib.on~#navHints{bottom:max(8px,env(safe-area-inset-bottom))}

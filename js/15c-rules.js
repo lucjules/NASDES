@@ -19,16 +19,16 @@ function lapRef(t, k) {
   const d = typeof t === 'string' ? TRACKS[t] : t; if (!d) return 40;
   const id = k && typeof k === 'object' ? k.id : k, di = id && typeof CAT !== 'undefined' && CAT[id] ? CAT[id].disc : id;
   if (d.user && d.segs && di && di !== 'stock') { const v = userLap(d, di); if (v) return v; }
-  return (d.lapEst || 40) * (LAP_K[di] || 1) / (LAP_K[d.lapCat] || 1);
+  return (d.lapEst || 40) * (LAP_K[di] || 1) * Epoques.lapK(di) / (LAP_K[d.lapCat] || 1);
 }
 /* circuit de l'éditeur : le modèle de tour est refait avec la pointe, l'accélération, l'adhérence et le freinage de la catégorie
    (audit 6 : avec un simple coefficient, l'estimation était fausse de 20 % en GT et de 85 % en karting sur un grand circuit, où la pointe compte plus) */
 function userLap(d, di) {
-  const D = typeof DISC !== 'undefined' && DISC[di]; if (!D || !D.k || typeof CE === 'undefined' || !CE.lapModel) return 0;
-  const c = d._lapD || (d._lapD = {}); if (c[di]) return c[di];
-  const k = D.k, M = CE.MODEL, dirt = d.surface === 'dirt' && k.dirt ? k.dirt : 1, a = typeof AERO_OF !== 'undefined' ? AERO_OF[di] || 0 : 0;
+  const D = typeof DISC !== 'undefined' && Epoques.disc(DISC[di]); if (!D || !D.k || typeof CE === 'undefined' || !CE.lapModel) return 0;
+  const c = d._lapD || (d._lapD = {}), key = D.era || di; if (c[key]) return c[key];
+  const k = D.k, M = CE.MODEL, dirt = d.surface === 'dirt' && k.dirt ? k.dirt : 1, a = typeof AERO_OF !== 'undefined' ? Epoques.aero(di) : 0;
   const m = { aLat: M.aLat * k.grip * dirt * (1 + 0.5 * a), acc: M.acc * k.accel, brk: M.brk * k.brake * (1 + 0.3 * a), vTop: M.vTop * k.vMax, k: M.k };          // appui : un peu plus de grip et de freinage en moyenne
-  return (c[di] = CE.lapModel(d.segs, d.gripK || 1, m).lap * (LAP_FIX[di] || 1));
+  return (c[key] = CE.lapModel(d.segs, d.gripK || 1, m).lap * (LAP_FIX[di] || 1));
 }
 const LAP_FIX = { kart: 0.84 };          // correction par catégorie après mesure (karting : tours réels 16 % plus courts que le modèle, médiane de 9 circuits dessinés)
 /* vitesse de pointe atteignable face à la vitesse-objectif d'un circuit (speedGoal, réglée en stock-car) : même simulation */
@@ -37,7 +37,7 @@ const SPD_K = { stock: 1, gt: 1.13, gp: 1.32, hyper: 1.24, proto: 1.16, fe: 1.22
 function speedRef(t, k) {
   const d = typeof t === 'string' ? TRACKS[t] : t; if (!d) return 60;
   const id = k && typeof k === 'object' ? k.id : k, di = id && typeof CAT !== 'undefined' && CAT[id] ? CAT[id].disc : id;
-  return (d.speedGoal || 60) * (SPD_K[di] || 1) / (SPD_K[d.lapCat] || 1);
+  return (d.speedGoal || 60) * (SPD_K[di] || 1) * Epoques.spdK(di) / (SPD_K[d.lapCat] || 1);
 }
 const REAL_LAPS = { short: 400, inter: 267, super: 188, roval: 109 };   // tours d'une vraie course sur ce tracé (100 %)
 const DIST = [{ min: 5 }, { min: 7 }, { min: 10 }, { pct: 5 }, { pct: 10 }, { pct: 25 }, { pct: 50 }, { pct: 100 }];

@@ -16,6 +16,7 @@
    · option « arrêt obligatoire » en course rapide (sinon une pénalité : ce que coûte un arrêt, plus 10 s ; audit 8, lot E).
    ===================================================================== */
 const REFUEL_DISC = new Set(['stock', 'truck', 'retro', 'indy', 'gt', 'proto', 'hyper']);          // séries où l'on ravitaille en course (comme en vrai ; R14 : les anciennes aussi, aux bidons, comme dans les années 1970)
+const canRefuel = (D) => (D.refuel == null ? REFUEL_DISC.has(D.id) : D.refuel);          // une époque peut avoir sa propre règle (05y-epoques.js)
 const TYRE_CAP = 0.78;          // usure maximale d'un train : au-delà, la perte d'adhérence coûte plus qu'un arrêt (lot B : 0,86 avant la falaise d'usure, qui commence à 0,7)
 const STRAT_WIN = { early: 0, two: 0.3, std: 0.5, save: 0.8, late: 0.88 };          // moment de l'arrêt dans la fenêtre : 0 dès qu'elle s'ouvre (« undercut »), 1 au dernier moment (« overcut »)
 const STRAT_MARGIN = { early: 0.97, two: 0.95, std: 0.88, late: 0.82, save: 0.75 };          // part du train qu'on accepte d'user au relais suivant (choix de la gomme)
@@ -29,10 +30,10 @@ const Strat = {
     const S = Sport.of(G), one = S.stops !== 'plan', w0 = G.mode === 'quick' && !sp && q ? q.wear | 0 : 0, mode = S.stops === 'none' && w0 === 1 ? 0 : w0;          // usure accélérée : pas dans un sport sans arrêt
     const sec = Math.max(60, (R.laps || 5) * lapRef(Track.def, D));
     const n = one || sec <= 420 ? 1 : sec <= 1200 ? 2 : sec <= 2400 ? 3 : Math.ceil(sec / 800);
-    Object.assign(RaceK, { raceSec: sec, stints: n, mode, noRefuel: !!D && !REFUEL_DISC.has(D.id), mstop: G.mode === 'quick' && !sp && !!q && !!q.mstop && S.stops !== 'none' });
+    Object.assign(RaceK, { raceSec: sec, stints: n, mode, noRefuel: !!D && !canRefuel(D), mstop: G.mode === 'quick' && !sp && !!q && !!q.mstop && S.stops !== 'none' });
     if (mode === 1) { RaceK.wear = 1; RaceK.fuel = 1; }
     else if (mode === 2) { RaceK.wear = 0; RaceK.fuel = 0; RaceK.noRefuel = true; }
-    else { const stint = sec / n; RaceK.wear = clamp(TYRE_SEC / stint, 0.12, 1); RaceK.fuel = RaceK.noRefuel ? clamp(0.86 * TANK_SEC / sec, 0.04, 1) : clamp(TANK_SEC / (stint * 1.05), 0.08, 1); }          // sans ravitaillement : un plein couvre la course avec 14 % de marge (neutralisations, prolongation)
+    else { const stint = sec / n; RaceK.wear = clamp(TYRE_SEC / stint, D && D.nostop ? 0.02 : 0.12, 1); RaceK.fuel = RaceK.noRefuel ? clamp(0.86 * TANK_SEC / sec, 0.04, 1) : clamp(TANK_SEC / (stint * 1.05), 0.08, 1); }          // sans ravitaillement : un plein couvre la course avec 14 % de marge (neutralisations, prolongation)
     if (mode === 1) RaceK.noRefuel = false;          // rythme d'avant : on ravitaille partout (sinon on ne finirait pas)
     if (D && D.energy) { RaceK.fuel = 0; RaceK.noRefuel = true; }          // électrique : une batterie, pas d'essence
   },

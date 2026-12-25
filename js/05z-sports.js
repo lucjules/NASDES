@@ -52,7 +52,10 @@ const SPORT_FX = {
 for (const k in SPORTS) SPORTS[k] = Object.assign({}, SPORT_BASE, SPORTS[k], { fx: Object.assign({}, SETUP_FX, SPORT_FX[k]) });
 const Sport = {
   /* fiche d'une discipline (id), ou de la course en cours (Game) */
-  of(x) { const id = typeof x === 'string' ? x : x && x.curDisc ? x.curDisc.id : 'stock'; return SPORTS[id] || SPORT_BASE; },
+  of(x) { const id = typeof x === 'string' ? x : x && x.curDisc ? x.curDisc.id : 'stock'; const S = SPORTS[id] || SPORT_BASE, e = Epoques.has(id) && Epoques.now(id); return e && e.drive ? Sport.era(S, e) : S; },
+  /* à une autre époque (05y-epoques.js) : pas d'aileron à régler s'il n'y en a pas, pas d'arrêt prévu, pas de cartographies avec une boîte à levier */
+  _era: {},
+  era(S, e) { return Sport._era[e.id] || (Sport._era[e.id] = Object.assign({}, S, { tyre: e.drive.flat ? 'Pneus d\'époque' : S.tyre, stops: e.nostop ? 'repair' : S.stops, maps: S.maps && e.rules.shift !== 'h', bias: S.bias && !e.drive.flat, setup: e.drive.flat ? S.setup.filter((k) => k !== 'df' && k !== 'bias') : S.setup, obj: e.nostop ? S.obj.concat('nostop') : S.obj })); },
   /* les réglages que cette voiture n'a pas reviennent à zéro (une ancienne sauvegarde pouvait en contenir) : copie, la sauvegarde ne change pas */
   setup(S, id) { const o = Object.assign({}, S), L = Sport.of(id).setup; for (const k of SPORT_ALL) if (!L.includes(k)) o[k] = 0; return o; },
   /* pages de l'écran multifonction sans objet dans ce sport */

@@ -70,7 +70,7 @@ Object.assign(Game, {
         if (c.ersMode !== 0) c.ersMode = !c.pit && ((c.ers > 30 && c._ahead) || (c.ers > 45 && c.ai.press > 0.6 && c.ai.trait !== 'cal')) ? 2 : 1;          // _ahead : voiture suivie de près (aspiration, updateDraft) ; refonte R13 : un poursuivant dans la seconde, on déploie pour se défendre (si la batterie le permet)
       }
       const m = c.ersMode == null ? 1 : c.ersMode, v = Math.hypot(c.vx, c.vz);
-      const gain = dt * (c.brk || 0) * v * 0.115 * (m === 0 ? 1.3 : 1), use = yellow || c.pit ? 0 : dt * (c.thr || 0) * (m === 0 ? 0 : m === 2 ? 2.6 : 0.95);
+      const q = c.P.ersK ? 1.35 : 1, gain = q * dt * (c.brk || 0) * v * 0.115 * (m === 0 ? 1.3 : 1), use = yellow || c.pit ? 0 : q * dt * (c.thr || 0) * (m === 0 ? 0 : m === 2 ? 2.6 : 0.95);
       c.ers = clamp(c.ers + gain - use, 0, 100);
     }
     const el = $('feHud'), p = this.player;
@@ -78,7 +78,7 @@ Object.assign(Game, {
   },
   energyStep(dt) {
     const D = this.curDisc, R = this.race; if (!D || R.state !== 'green') return;
-    if (HYBRID.has(D.id)) this.ersStep(dt);
+    if (hasErs(D)) this.ersStep(dt);
     if (!D.energy) return;
     for (const c of this.cars) {
       if (c.gone || c.out || c.absent || c.energy == null || c.finished) continue;          // R14 : la batterie s'arrête à l'arrivée (avant : le tour de décélération la vidait, et la voiture rentrait au ralenti au milieu de celles qui finissaient)
@@ -132,11 +132,11 @@ Object.assign(Game, {
     const eRate = D.energy ? feRate(this, R.laps) : 0;          // R14 : budget d'énergie calculé sur le circuit (voir feRate)
     for (const c of this.cars) {
       c.jokerDone = false; c._jokerPen = false; c._inJ = false; c.jokerLap = 2 + Math.floor(this.rand() * Math.max(1, R.laps - 3));
-      c.energy = D.energy ? 100 : null; c.ers = HYBRID.has(D.id) ? 80 : null; c.ersMode = 1; c.eng = 1; c.mix = 1; c.eRate = eRate; c.eCap = 0; c.eOut = false; c.attacks = D.energy ? 2 : 0; c.attackT = 0; c.attackLap = Math.max(2, Math.round(R.laps * (0.3 + 0.4 * this.rand())));
+      c.energy = D.energy ? 100 : null; c.ers = hasErs(D) ? 80 : null; c.ersMode = 1; c.eng = 1; c.mix = 1; c.eRate = eRate; c.eCap = 0; c.eOut = false; c.attacks = D.energy ? 2 : 0; c.attackT = 0; c.attackLap = Math.max(2, Math.round(R.laps * (0.3 + 0.4 * this.rand())));
       c.driftPts = 0; c.elim = 0; if (D.dmgK && c.P) c.P.armor = (c.P.armor || 1) * D.dmgK;
     }
     Object.assign(DriftScore, { combo: 1, t: 0, calm: 0, pts: 0, tip: false });
-    const fe = $('feHud'), dh = $('driftHud'); if (fe) { fe.hidden = !D.energy && !HYBRID.has(D.id); fe.classList.toggle('hyb', !D.energy); fe._t = ''; } if (dh) dh.hidden = D.scoring !== 'drift';
+    const fe = $('feHud'), dh = $('driftHud'); if (fe) { fe.hidden = !D.energy && !hasErs(D); fe.classList.toggle('hyb', !D.energy); fe._t = ''; } if (dh) dh.hidden = D.scoring !== 'drift';
     if (D.joker && this.player) this.toast(T('Rallycross : prends une fois le tour joker (couloir intérieur balisé)'), 3400);
   };
   G.catsStep = function (dt) { this.jokerStep(dt); this.energyStep(dt); this.driftStep(dt); this.derbyStep(); };          // refonte R14 : appelé par Game.step (ancienne surcouche)

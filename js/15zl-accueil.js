@@ -268,6 +268,11 @@ const Showroom = (() => {
     cam.lookAt(0, 0.7, 0); cam.fov = wide ? 32 : qk ? 60 : 46;
     const px = !wide ? 0 : qk ? qside(size.x) / 2 : hb ? size.x * 0.075 : 0;          // course rapide : au milieu de la place laissée par le panneau de droite
     cam.setViewOffset(size.x, size.y, px, size.y * (wide ? (hb ? 0.09 : 0.07) : qk ? (document.querySelector('#quick .qmdl') ? 0.27 : 0.235) : hb ? 0 : 0.04), size.x, size.y);          // un peu au-dessus du milieu : la barre et les boutons sont en bas
+    const er = qk && wide && document.querySelector('#quick .qera');          // choix de l'époque : la voiture tient au-dessus des cartes
+    if (er) {
+      const tb = document.querySelector('#quick .qtabs'), y1 = er.getBoundingClientRect().top / innerHeight, y0 = Math.min(y1 - 0.12, (tb && tb.offsetParent ? tb.getBoundingClientRect().bottom : 0) / innerHeight);
+      cam.fov = 2 * Math.atan(Math.tan(16 * Math.PI / 180) * Math.max(1, 0.36 / (y1 - y0))) * 180 / Math.PI; cam.setViewOffset(size.x, size.y, px, size.y * (0.5 - (y0 + y1) / 2), size.x, size.y);
+    }
     cam.updateProjectionMatrix(); }
     { const t = performance.now(); if (slow && !q && clock == null && sig === drawnSig && t - drawn < 30 && !Garage.on(G)) return true; drawn = t; drawnSig = sig; }          // l'image d'avant reste à l'écran
     const sh = R.shadowMap.enabled, tm = R.toneMapping, ex = R.toneMappingExposure; R.shadowMap.enabled = q === 2; R.toneMapping = q ? THREE.NeutralToneMapping : THREE.NoToneMapping; R.toneMappingExposure = 1;
