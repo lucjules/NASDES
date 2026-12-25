@@ -15,6 +15,7 @@ Object.assign(Game, {
     this.toast(T('Course interrompue : la piste est nettoyée, réparations autorisées'), 3400); Sound.horn();
   },
   redFlagResume() {
+    if (RedFlag.standing(this)) { RedFlag.grid(this); return; }          // nouveau départ sur la grille (15zzzj-direction.js)
     const R = this.race, run = this.order.filter((c) => !c.gone && !c.out && !c.absent); R.red = false;
     const ld = run[0]; if (!ld) return; const s0 = ld.pj.s;
     run.forEach((c, k) => { const s = s0 - 14 * k, old = c.pj.s; c.pit = null; c.place(s, 0); c.dist += Track.wrapDelta(c.pj.s, old); c.prevS = c.pj.s; c.vx = c.vz = 0; c.stillT = 0; c.resetDamage(); c.capV = 0; });
@@ -23,8 +24,8 @@ Object.assign(Game, {
   },
   /* ---------- limites de piste (circuits routiers) ---------- */
   trackLimits(dt) {          // audit 6 : la même règle pour les adversaires (avant : joueur seulement)
-    const R = this.race, o = Save.opt;
-    if (!o.limits || this.noPen || R.state !== 'green' || R.flag === 'yellow' || !(Track.def.apronOuter > 0) || Track.dirt) { for (const c of this.cars) c._offT = 0; return; }
+    const R = this.race, o = Save.opt, E = Rules.era(this);
+    if (!o.limits || (E && !E.limits) || this.noPen || R.state !== 'green' || R.flag === 'yellow' || !(Track.def.apronOuter > 0) || Track.dirt) { for (const c of this.cars) c._offT = 0; return; }
     for (const c of this.cars) {
       if (c.gone || c.out || c.absent || c.pit || c.finished) { c._offT = 0; continue; }
       const off = Math.abs(c.pj.lat) > Track.HW + 1.1;
@@ -33,7 +34,7 @@ Object.assign(Game, {
       else if (c._offT > 0.3) {
         c._offT = 0; c.limitsN = (c.limitsN || 0) + 1;
         if (c.limitsN >= 4) { c.limitsN = 0; Rules.penalize(this, c, 'limits'); }
-        else if (c === this.player) this.toast(T('Limites de piste : avertissement {n}/3', { n: c.limitsN }), 2000);
+        else { if (c.limitsN === 3 && E) Rules.rc(this, 'bw', c); if (c === this.player) this.toast(c.limitsN === 3 ? T('Limites de piste : dernier avertissement, la prochaine sera punie') : T('Limites de piste : avertissement {n}/3', { n: c.limitsN }), 2000); }
       } else c._offT = 0;
     }
   },
@@ -74,16 +75,17 @@ Rules.WHY.limits = 'limites de piste';
 {
   const G = Game;
   /* drapeau rouge : après un gros accident, une fois par course */
-  const inc = G.incident; G.incident = function () {
-    inc.apply(this, arguments); const R = this.race;
-    if (!Save.opt.redflag || this.noCautions || R.redDone || R.red || R.flag !== 'yellow' || R.formation) return;
+  const inc = G.incident; G.incident = function () { inc.apply(this, arguments); this.redCheck(); };
+  G.redCheck = function () {          // sans voiture de sécurité (vieilles époques), le drapeau rouge tombe directement
+    const R = this.race;
+    if (!Save.opt.redflag || this.noCautions || R.redDone || R.red || R.state !== 'green' || (R.flag !== 'yellow' && !this.noSC) || R.formation || R.rolling || !Sport.of(this).yellow || Incidents.group(this) === 'local') return;
     const stopped = this.cars.filter((c) => !c.absent && !c.gone && !c.pit && (c.out || (c.dmg >= 50 && (c.stillT || 0) > 0.8)) && Math.abs(c.pj.lat) < Track.HW + 3 && (c.lapNo || 1) >= 1).length;          // accidentées, sur la piste (pas les voitures arrêtées à leur stand ni celles qui freinent derrière)
     const ld = this.order.find((c) => !c.gone && !c.out); if (stopped >= 4 && ld && R.laps - ld.lapNo > 2) this.redFlag();
   };
   /* R8 : appelé par Game.step après le pas de simulation (avant : surcouche de update) ; prev : l'état de la course avant le pas */
   G.rulesPost = function (prev, dt) {
     const R = this.race, cr = this.mode === 'career' && this.career;
-    if (R.red) { R.redT += dt; for (const c of this.cars) if (!c.gone && !c.out) c.capV = 6; if (R.redT > 2.6) this.redFlagResume(); }
+    if (R.red) { R.redT += dt; for (const c of this.cars) if (!c.gone && !c.out) c.capV = 6; if (R.redT > (RedFlag.standing(this) ? 5 : 2.6)) this.redFlagResume(); }
     if (R.state === 'green') { this.trackLimits(dt); this.teamOrders(dt); }
     const p = this.player;
     if (p._orderT > 0) { p._orderT -= dt; const m = p._orderFor; if (m && Track.wrapDelta(m.pj.s, p.pj.s) > 3) { p._orderT = 0; p._orderFor = null; this.detail(T('Merci, consigne respectée'), 1600); } else if (p._orderT <= 0 && cr) { cr.sat = Math.max(0, cr.sat - 6); this.toast(T('Consigne ignorée : ton écurie est mécontente'), 2400); p._orderFor = null; } }
@@ -106,7 +108,7 @@ Rules.WHY.limits = 'limites de piste';
     // grille inversée partielle : les 8 premiers de la grille dans l'ordre inverse (sans qualifications)
     if (cr && Save.opt.revgrid && !this.special) { const grid = this.cars.filter((c) => !c.absent).sort((a, b) => a.rank - b.rank), head = grid.slice(0, 8).reverse(); Rules.regrid(this, head.concat(grid.slice(8))); this.gridSlots = this.cars.filter((c) => !c.absent).map((c) => ({ c, s: c.dist, lat: c.pj.lat, k: c.rank })); }
     for (const c of this.cars) { c.limitsN = 0; c.grain = 0; }
-    this.race.redDone = false; this.race.red = false;
+    this.race.redDone = false; this.race.red = false; this.race.redGrid = false; this.race.tOff = 0; this.rcLog = []; RedFlag.reset(); VscDelta.off(this);
   };
   /* IA adaptative : après chaque course, le niveau des adversaires suit tes résultats */
   G.aiAdapt = function () {          // R8 : appelé par Game.settle

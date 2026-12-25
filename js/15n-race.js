@@ -294,7 +294,8 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
   /* départ arrêté : 5 feux rouges, sur le portique et dans l'encart des feux (audit 8 : avant, une ligne de ●○ dans le bandeau) */
   G.lightsHud = function () {
     const R = this.race, standing = this.startMode === 'standing' || this.startMode === 'formation';
-    if ((R.state === 'grid' || R.state === 'countdown') && standing && !R.formation) {
+    if (R.redGrid && R.state === 'grid' && R.t < 0) StartLights.set(0, '', true);          // drapeau rouge : le choix des pneus d'abord
+    else if ((R.state === 'grid' || R.state === 'countdown') && standing && !R.formation) {
       const n = R.state === 'countdown' ? Starts.litN(R) : 0, real = this.profile.opt.startLock === 1 && !this.special;
       StartLights.set(n, 'red'); this.setBanner('', '');
       const cap = $('lightsCap'), tx = T(real ? 'Attends l\'extinction des feux · frein + gaz : tu gardes les tours, lâche le frein au départ' : 'Accélère à l\'extinction des feux');

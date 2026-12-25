@@ -142,7 +142,8 @@ const Flashback = (() => {
     while (ring.length > 2 && ring[ring.length - 1].t - ring[0].t > KEEP) ring.shift();
     sync();
   }
-  function reset() { if (on) close(false); dueOut = false; ring = []; acc = EVERY; used = 0; buildStops(); sync(); }
+  function reset(keep) { if (on) close(false); dueOut = false; ring = []; acc = EVERY; if (keep !== true) used = 0;          // keep : nouveau départ après un drapeau rouge, le compte continue
+    buildStops(); sync(); }
 
   /* ---------- l'écran du flashback ---------- */
   const fmt = (s) => (s < 0 ? '−' : '') + Math.abs(s).toFixed(1).replace('.', I18N.lang === 'en' ? '.' : ',') + ' s';

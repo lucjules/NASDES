@@ -216,6 +216,7 @@ const Chatter = (() => {
   function post(ch, key, par, prio, o) {
     o = o || {}; if (!S || !chanOpt(ch)) return true; prio = prio || 1;
     const sp = Game.curDisc ? Game.curDisc.id : '', id = ch === 'R' ? sp : ''; if (ch === 'C' && CAST_NOT[sp] && CAST_NOT[sp].has(key)) return true;
+    if (ch === 'R') { const E = Rules.era(Game); if (E && !E.radio) { if (o.ask) Game.toast(T('Pas de radio à cette époque : regarde le panneau sur la ligne'), 2000); return true; } }
     if (RADIO_NONE.has(id) || (RADIO_ONEWAY.has(id) && !ONEWAY.has(key))) return true;          // la vraie série n'a pas de radio, ou seulement celle de la direction de course
     if (ch === 'R' && !o.ask && (LEVEL[key] || 2) > level()) return true;                       // coupé par le niveau de bavardage : considéré comme traité
     let mute = false;          // voix seule, sans encadré

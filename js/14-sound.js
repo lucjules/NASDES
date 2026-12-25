@@ -183,7 +183,7 @@ const SETTINGS = [
   { key: 'laps', g: 'race', label: 'Durée de course', hint: 'En minutes, ou en % de la vraie distance (100 % ≈ 1 à 3 h) · course suivante', opts: ['5 min', '7 min', '10 min', '5 %', '10 %', '25 %', '50 %', '100 %'] },
   { key: 'formation', g: 'race', label: 'Tour de formation', hint: 'Un tour derrière la voiture de sécurité avant le départ, pour chauffer les pneus', opts: ['Non', 'Oui'] },
   { key: 'qualyFmt', g: 'race', label: 'Format des qualifications', hint: 'Course rapide. Un tour lancé · deux manches d\'un tour (les 10 meilleurs en 2e manche) · élimination en direct Q1, Q2, Q3 · celui de la série choisie (Q1/Q2/Q3, Fast 12 et Fast 6, hyperpole, manches…). En carrière, toujours celui de la série.', opts: ['Un tour', 'Deux manches', 'Élimination', 'Format de la série'] },
-  { key: 'redflag', g: 'race', label: 'Drapeau rouge', hint: 'Après un gros accident, la course est interrompue puis reprend derrière la voiture de sécurité', opts: ['Non', 'Oui'] },
+  { key: 'redflag', g: 'race', label: 'Drapeau rouge', hint: 'Après un gros accident, la course est interrompue : réparations et pneus au choix, puis nouveau départ', opts: ['Non', 'Oui'] },
   /* audit 8 (lot D) : aileron mobile (15n-race.js, Drs) */
   { key: 'drs', g: 'race', label: 'DRS (aileron mobile)', hint: 'À la touche : tu l\'ouvres toi-même quand il est autorisé (X, bouton X de la manette, ou le repère DRS sur écran tactile) ; les adversaires décident seuls. Automatique : il s\'ouvre tout seul', opts: ['Désactivé', 'Automatique', 'À la touche'] },
   { key: 'drsGap', g: 'race', dep: (o) => o.drs > 0, label: 'DRS : écart à la détection', hint: 'Écart maximal avec la voiture de devant au point de détection', opts: ['0,5 s', '0,8 s', '1,0 s', '1,2 s', '1,5 s'] },

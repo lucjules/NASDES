@@ -122,14 +122,14 @@ const Tele = (() => {
 
   /* ===================== HABILLAGE EN COURSE ===================== */
   let box = null, pitEl = null, flagEl = null;
-  const H = { q: [], cur: null, t: 0, best: Infinity, penN: 0, batT: 0, lastBat: -99, fin: 0, last: 0, pit: null, flag: '' };
+  const H = { q: [], cur: null, t: 0, best: Infinity, penN: 0, rcN: 0, batT: 0, lastBat: -99, fin: 0, last: 0, pit: null, flag: '' };
   function dom() {
     if (box) return;
     box = document.createElement('div'); box.id = 'tvg'; box.setAttribute('aria-live', 'polite'); document.body.appendChild(box);
     pitEl = document.createElement('div'); pitEl.id = 'tvPit'; document.body.appendChild(pitEl);
     flagEl = document.createElement('div'); flagEl.id = 'tvFlag'; document.body.appendChild(flagEl);
   }
-  function reset() { H.q.length = 0; H.cur = null; H.t = 0; H.best = Infinity; H.penN = 0; H.batT = 0; H.lastBat = -99; H.fin = 0; H.last = 0; H.pit = null; H.flag = ''; if (box) { box.className = ''; box.innerHTML = ''; } if (pitEl) pitEl.className = ''; if (flagEl) flagEl.className = ''; Game.tvBattle = null; }
+  function reset() { H.q.length = 0; H.cur = null; H.t = 0; H.best = Infinity; H.penN = 0; H.rcN = 0; H.batT = 0; H.lastBat = -99; H.fin = 0; H.last = 0; H.pit = null; H.flag = ''; if (box) { box.className = ''; box.innerHTML = ''; } if (pitEl) pitEl.className = ''; if (flagEl) flagEl.className = ''; Game.tvBattle = null; }
   /* un bandeau : k (sorte), html, durée, priorité (plus grand d'abord) */
   function push(k, html, dur, pr) {
     const o = opt(); if (!o.msgs && k !== 'fin' && !(k === 'last' && !(o.radio && o.chat))) return;          // Essentiels : le drapeau à damier ; le dernier tour si la radio ne l'annonce pas
@@ -181,6 +181,8 @@ const Tele = (() => {
       if (!rolling) { let bc = null, bt = H.best; for (const c of G.cars) if (!c.absent && isFinite(c.bestLap) && c.bestLap < bt - 1e-4) { bt = c.bestLap; bc = c; } if (bc) { const first = H.best === Infinity; H.best = bt; if (!first || rt > 20) push('fl', '<u class="fl">' + T('MEILLEUR TOUR') + '</u>' + who(bc) + ' <b>' + lapStr(bt) + '</b>', 4, 3); } }
       /* pénalités */
       const L = G.penLog || []; while (H.penN < L.length) { const e = L[H.penN++], c = G.cars[e.id]; if (c) push('pen', '<u class="pen">' + T('PÉNALITÉ') + '</u>' + who(c) + ' <b>' + esc(T((Rules.WHY && Rules.WHY[e.why]) || e.why)) + '</b>', 4.5, 5); }
+      /* direction de course : incidents, enquêtes (15zzzj-direction.js) */
+      const M = G.rcLog || []; H.rcN = Math.min(H.rcN, M.length); while (H.rcN < M.length) { const e = M[H.rcN++], a = G.cars[e.a], b = G.cars[e.b], K = Rules.RC[e.k]; if (a && K && G.time - e.t < 6 && Rules.rcNear(G, b ? [e.a, e.b] : [e.a])) push('rc', '<u class="rc ' + K[1] + '">' + T(K[0]) + '</u>' + who(a) + (b ? ' <em>·</em> ' + who(b) : ''), 3.5, 4); }
       /* dernier tour, drapeau à damier */
       const ld = G.order.find((c) => !c.gone && !c.out && !c.absent);
       if (ld && R.laps > 1 && !rolling && ld.lapNo === R.laps && !H.last && R.state === 'green') { H.last = 1; push('last', '<u class="w">' + T('DERNIER TOUR') + '</u>' + who(ld) + ' ' + T('en tête'), 3.5, 4); }
