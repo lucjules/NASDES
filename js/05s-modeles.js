@@ -7,8 +7,7 @@
    - Un modèle change la carrosserie, l'emplacement du moteur, les feux et le son. Il ne change ni la vitesse, ni la tenue de route,
      ni la taille pour les chocs : comme avec l'équivalence des performances des vraies séries. Ce sont les écuries (13j-concepts.js)
      qui rendent une voiture meilleure en ligne droite ou en virage.
-   - Modèle 0 : la voiture d'origine (05c, 05e, 05g). Les trois stock-cars sont à part (05t-stockcar.js). Les autres sont dessinés ici, avec les roues à la même place.
-   - Constructeurs et modèles inventés, comme les écuries et les circuits.
+   - Modèle 0 : la voiture d'origine. Voitures à carrosserie creuse à part : stock-cars (05t), GT, tourisme, camions (05u), hypercars, prototype, anciennes, drift (05w). Les autres sont dessinés ici, avec les roues à la même place.
    ===================================================================== */
 const MODELES = {
   gt: [

@@ -43,7 +43,7 @@
   const row = (K, x0, x1, y, h, col, off, one) => rearSkin(K, rect(x0, x1, y - h / 2, y + h / 2), col, off, one);
 
   /* ---------- endurance : deux grandes ailes, une bulle étroite entre elles, un capot moteur qui file jusqu'à la poupe ---------- */
-  const endu = (o) => Object.assign({ gap: 0.036, y0: 0.1, up: 0.14, wm: 0.995, fl: [0.028, 0.46], hx: [0.36, 0.16], win: 1, sill: [0.13, 0.045], zd: 0.72, mid: 0.4, xi: 0.522, wbow: 0.12, crown: 0.025, q: [1, 1], bg: [1, 1], arch: 0.05, bow: [0.16, 0.05], zm: 0.36, xm: 0.76, ym: 0.17, tum: 0.05, reach: 0.6, spk: 12, hs: 0.86, pr: 0.9 }, o);
+  const endu = (o) => Object.assign({ gap: 0.04, y0: 0.1, up: 0.14, wm: 0.995, fl: [0.028, 0.46], hx: [0.36, 0.16], win: 1, sill: [0.13, 0.045], zd: 0.72, mid: 0.4, xi: 0.522, wbow: 0.12, crown: 0.025, q: [1, 1], bg: [1, 1], arch: 0.05, bow: [0.16, 0.05], zm: 0.36, xm: 0.76, ym: 0.17, tum: 0.05, reach: 0.6, spk: 12, hs: 0.86, pr: 0.9 }, o);
   const HAX = [[1.5, 0.77, 0.34, 0.36], [-1.55, 0.74, 0.35, 0.42]];
   /* ouïes au-dessus des roues, prise d'air derrière la roue avant, trappes et prises rapides */
   const enduTrim = (K) => {

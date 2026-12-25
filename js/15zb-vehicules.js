@@ -103,7 +103,7 @@ const Wipers = (() => {
   /* sommets de chaque bras, axe (perpendiculaire au pare-brise), repérés une fois par carrosserie */
   function prep(c) {
     const g = c.geo, pt = g.userData.part; if (!pt || !c.wipe || !c.restPos) return null;
-    const arms = c.wipe.map(([tag, a, e0, e1]) => { const v = []; for (let i = 0; i < pt.length; i++) if (pt[i] === tag) v.push(i); U.set(e0[0] - a[0], e0[1] - a[1], e0[2] - a[2]); W.set(e1[0] - a[0], e1[1] - a[1], e1[2] - a[2]); A.crossVectors(U, W); if (A.z < 0) A.negate(); return { v, a, ax: A.clone().normalize() }; });
+    const arms = c.wipe.map(([tag, a, e, u]) => { const v = []; for (let i = 0; i < pt.length; i++) if (pt[i] === tag) v.push(i); U.set(e[0] - a[0], e[1] - a[1], e[2] - a[2]); W.set(u[0] - a[0], u[1] - a[1], u[2] - a[2]); A.crossVectors(U, W); if (A.z < 0) A.negate(); return { v, a, ax: A.clone().normalize() }; });
     return { g, arms, ph: 0, at: 0, ver: -1 };
   }
   function turn(c, w, ang) {
