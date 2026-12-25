@@ -57,7 +57,7 @@ const Loader = (() => {
   /* après la construction : on prépare les effets (compilation) derrière l'écran, puis 3 images dessinées avant de le retirer */
   function after(G) {
     if (armed) return; armed = true; G._loadHold = true; hold = 3; if (el) fill(G, false);
-    requestAnimationFrame(() => { try { if (G.renderer && G.scene && G.camera) prepare(G); if (G.podiumPrepAll) G.podiumPrepAll(); } catch (e) {} try { warmDents(G.cars); } catch (e) { console.warn('bosses', e); } });          // R9 : la célébration d'arrivée aussi
+    requestAnimationFrame(() => { try { if (G.renderer && G.scene && G.camera) prepare(G); if (G.podiumPrepAll) G.podiumPrepAll(); } catch (e) {} try { FarBody.warm(G); } catch (e) { console.warn('voitures lointaines', e); } try { warmDents(G.cars); } catch (e) { console.warn('bosses', e); } });          // R9 : la célébration d'arrivée aussi
   }
   /* exécute fn après avoir affiché l'écran (deux images : il est vraiment peint avant le gros calcul) */
   function run(G, fn) {
