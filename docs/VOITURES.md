@@ -75,6 +75,24 @@ Stock-cars et camions sont dessinés un peu plus longs, puis raccourcis à leur 
 - `CarLOD.park`, le temps d'une construction : voiture au garage, sans pilote (toutes les catégories) ; `off` : numéro de la roue démontée (stock-car).
 - Pour voir une voiture de près sans lancer de course : l'accueil et la page « Course » de la carrière la montrent toujours au moins au détail 3.
 
+## GT, tourisme et camions (finitions, lot 3)
+
+La coque de la stock-car est devenue commune : `StockCar.shell(réglages, …)` (`js/05t-stockcar.js`, réglages expliqués au-dessus de la fonction). Les dix modèles sont dans `js/05u-fermees.js`.
+
+- Un modèle : quelques courbes et trois dessins, `front` (nez), `rear` (poupe), `trim` (capot, flancs). Phares, grilles et ouïes sont posés sur la tôle avec `skin` et en suivent la courbe.
+- Propre à ces voitures : capot creusé entre les ailes (`cen`, `hx`), cabine resserrée vers l'arrière (`xbR`, `xrR`, `yrR`), lunette bombée ou en partie pleine (`arch`, `bg`), vitres de portières (`win`), nez arrondi (`bow`), aileron en col de cygne, extracteur.
+- Triangles : environ 1 500 (Bas), 3 700 (Moyen), 6 100 à 7 300 (Haut), 16 000 (Très haut), 26 000 (Hyper Max). Course de 30 GT en détail Haut, rendu logiciel : environ 8 % de temps d'image en plus.
+- Toit des GT à 1,20 m (avant 1,04 m, trop bas pour un pilote casqué) : le seuil de `tools/audit/silhouettes.js` a suivi.
+- `brake` (feux stop) accepte plusieurs feux par côté et des feux ronds : `[x, y, z, largeur, hauteur, [x de chaque feu], rond]`.
+
+## Vue cockpit et essuie-glaces (finitions, lot 3)
+
+`js/15zb-vehicules.js`.
+
+- Carrosserie creuse (`car.cabin`) : on voit les vrais montants, l'arceau et le toit ; seuls le volant, les bras et la planche de bord sont dessinés par-dessus.
+- Planche de bord : profil arrondi, casquette des compteurs, aérateurs, interrupteurs à voyant, coupe-circuit, plaque au nom de la voiture.
+- `Wipers` : sous la pluie, les bras balaient le pare-brise du joueur et des trois voitures les plus proches (moins de 22 m), à partir du détail Haut. Ils se couchent quand la pluie s'arrête. En vue cockpit, ils chassent les gouttes de l'écran.
+
 ## Les voitures de terre à châssis tubulaire (finitions, lot 5)
 
 La sprint car, la midget et la modified sont dessinées par `js/05v-terre.js` (`Terre.build`). `buildBody`, `contentBody` et `cats2Body` lui passent la main dès leur première ligne quand `Terre.has(kind)` est vrai : il n'y a plus d'ancienne version de ces trois voitures ailleurs.
@@ -87,3 +105,17 @@ La sprint car, la midget et la modified sont dessinées par `js/05v-terre.js` (`
 - **Triangles** (détail Bas à Hyper Max) : sprint 1 630 à 25 892, midget 1 438 à 19 700, modified 1 544 à 21 290. La stock-car va de 1 476 à 21 336.
 
 À relancer après un changement : `carrosserie.js --only=sprint,midget,mod` et `tools/audit/numeros.js`.
+
+La tondeuse est dans le même fichier (`mower`) : capot étroit, plateau de coupe, garde-boue roulés, siège bas, pilote à califourchon.
+
+## Rallycross, late models, legends, derby et camions monstres (finitions, lot 5)
+
+Les dix modèles sont dans `js/05x-terre-fermees.js`, ajoutés à `Fermees.ALL` : même coque creuse que la stock-car, mêmes outils de détail que les GT (`Fermees.T`).
+
+- **Rallycross** : ailes carrées, sabot, bavettes, prise d'air de toit, double aileron sur mâts.
+- **Late models** : caisse en coin, becquet sur jambes de force, phares en autocollant. Au-dessus des roues avant, l'aile doit rester à 0,765 m au moins, sinon le pneu la traverse.
+- **Legends** : ailes rondes, calandre en écu, phares sur pied.
+- **Derby** : réglage `bare` (ni vitres, ni essuie-glaces, ni rétroviseurs), barreaux de pare-brise, chaînes de capot. `crush` froisse la tôle.
+- **Camions monstres** : réglage `rolling: false`. La coque est dessinée à hauteur de pick-up, puis `rig` (`after`) la monte de 1,30 m et dessine le châssis en tubes, les ponts, les bras, les amortisseurs et les pneus. Un compresseur trop haut bouche la vue cockpit.
+- **Triangles** (Très haut) : tondeuse 10 800, late 13 900, derby 14 100, rallycross 15 000 à 18 100, legends 15 200, camions monstres 17 200 à 18 100.
+- Phares et feux stop : `LAMPS` (`06b-night.js`), `BRAKE_POS` (`05-car.js`), `lamp` et `brake` (`05s-modeles.js`), à recaler si le dessin bouge.

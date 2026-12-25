@@ -71,8 +71,8 @@ const LOGOS = (() => {
     const u0 = (brand % 2) / 2, v1 = 1 - Math.floor(brand / 2) / 4, u1 = u0 + 0.5, v0 = v1 - 0.25, pos = [], uv = [], idx = [];
     const H = { stock: [0.89, 1.5, 0.99], vintage: [0.94, 1.5, 0.97], truck: [1.26, 2.0, 1.03] }[kind || 'stock'] || [0.89, 1.5, 0.99];          // lot F : « vintage » (avant « retro », le nom de la discipline : les anciennes n'avaient jamais de logos) ; rebuildCar pose ensuite chaque logo sur la coque
     const quad = (c, r, u, w, h) => { const b = pos.length / 3; for (const [a, bb, uu, vv] of [[-1, -1, u0, v0], [1, -1, u1, v0], [1, 1, u1, v1], [-1, 1, u0, v1]]) { pos.push(c[0] + r[0] * a * w + u[0] * bb * h, c[1] + r[1] * a * w + u[1] * bb * h, c[2] + r[2] * a * w + u[2] * bb * h); uv.push(uu, vv); } idx.push(b, b + 1, b + 2, b, b + 2, b + 3); };
-    quad([0, H[0] - 0.06, H[1]], [1, 0, 0], [0, 0, -1], 0.42, 0.11);          // lisible de face, comme à la télévision (avant : à l'envers)
-    const A = !kind || kind === 'stock' ? [0.825, 0.26, 0.065] : [0.62, 0.45, 0.11];          // stock-car : sur l'aile, au-dessus du passage de roue
+    quad([0, H[0] - 0.06, H[1]], [1, 0, 0], [0, 0, -1], kind === 'truck' ? 0.34 : 0.42, kind === 'truck' ? 0.09 : 0.11);          // lisible de face, comme à la télévision (avant : à l'envers)
+    const A = !kind || kind === 'stock' ? [0.825, 0.26, 0.065] : kind === 'truck' ? [1.1, 0.4, 0.1] : [0.62, 0.45, 0.11];          // stock-car, camion : sur l'aile, au-dessus du passage de roue
     quad([H[2], A[0], -1.55], [0, 0, -1], [0, 1, 0], A[1], A[2]);
     quad([-H[2], A[0], -1.55], [0, 0, 1], [0, 1, 0], A[1], A[2]);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;

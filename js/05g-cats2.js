@@ -90,13 +90,6 @@ function cats2Body(kind, bodyHex, accentHex, lv) {
     box(0.04, 0.12, 0.3, -0.49, 0.17, -0.47, dark, 0);                                                 // carter de chaîne
     B.addGeo(new THREE.CylinderGeometry(0.035, 0.035, 0.36, 8).rotateX(Math.PI / 2), M.makeTranslation(-0.38, 0.44, -0.6), () => steel, 0);   // tube d'échappement
     B.addGeo(new THREE.CylinderGeometry(0.075, 0.075, 0.42, 10).rotateZ(Math.PI / 2), M.makeTranslation(-0.2, 0.44, -0.78), () => steel, 0);  // silencieux
-  } else if (kind === 'rx') {                                     // rallycross : petite traction haute, grand becquet, bavettes
-    shell(1.88, 0.68, 4.0, 0, 0.66, 0, 0.2, side(0.48, 0.7), 'body', (p) => { if (p.z > 1.0) { const t = Math.min((p.z - 1) / 1.0, 1); p.y -= yDrop(p.y, 0.34, 0.16, 0) * t; } });
-    shell(1.55, 0.56, 2.0, 0, 1.28, -0.45, 0.14, (cx, cy, cz, nx, ny) => (ny > 0.6 ? body : ny < -0.5 ? dark : glass), 'cab', (p) => { if (p.y > 0) { p.x *= 0.85; if (p.z > 0) p.z -= 0.55 * (p.z / 1.0); } });
-    box(1.6, 0.06, 0.5, 0, 1.6, -1.5, acc, 0, 1); for (const sx of [-1, 1]) box(0.05, 0.25, 0.5, sx * 0.8, 1.5, -1.5, acc, 0, 1);
-    box(0.5, 0.12, 0.5, 0, 1.6, 0.2, dark, 0); box(1.9, 0.1, 0.3, 0, 0.25, 2.05, dark, 0, 2);
-    for (const sx of [-1, 1]) { wheel(sx * 0.8, 1.3, 0.34, 0.34); wheel(sx * 0.8, -1.25, 0.34, 0.34); /* R14 : voies resserrées, roues sous la caisse */ box(0.36, 0.35, 0.04, sx * 0.84, 0.28, -1.72, dark, 0); box(0.2, 0.1, 0.1, sx * 0.82, 1.05, 0.35, dark, 0, sx > 0 ? 3 : 4); box(0.3, 0.14, 0.06, sx * 0.6, 0.72, 2.02, LITE, 0); box(0.3, 0.12, 0.06, sx * 0.62, 0.86, -2.02, TAIL, 0); }
-    helmet(B, 0.35, 1.2, -0.45, 1, acc);
   } else if (kind === 'fe') {                                     // formule électrique : nez bas, ailes au-dessus des roues arrière, aileron arrière bas
     /* lot 9 : à la taille de la fiche (5,0 × 1,7 m, empattement 2,97 m ; 05m-reel.js) ; avant : 4,92 × 2,54 m, carénages hors des roues */
     shell(0.78, 0.42, 4.7, 0, 0.36, 0.1, 0.16, side(0.26, 0.42), 'body', (p) => { if (p.z > 0.4) { const t = Math.min((p.z - 0.4) / 1.95, 1); p.y -= yDrop(p.y, 0.21, 0.18, -0.06) * t; p.x *= 1 - 0.55 * t; } if (p.z < -1.3) { const t = Math.min((-p.z - 1.3) / 1.05, 1); p.x *= 1 - 0.3 * t; } });
@@ -109,14 +102,6 @@ function cats2Body(kind, bodyHex, accentHex, lv) {
     box(1.2, 0.05, 0.32, 0, 0.82, -2.32, acc, 0, 1); for (const sx of [-1, 1]) box(0.04, 0.3, 0.4, sx * 0.6, 0.74, -2.3, acc, 0, 1);
     for (const sx of [-1, 1]) { wheel(sx * 0.675, 1.62, 0.33, 0.27, 1); wheel(sx * 0.66, -1.35, 0.34, 0.3, 1); }
     head(0, 0.72, -0.15, 0.88);
-  } else if (kind === 'legends') {                                // legends : petit coupé des années 30, ailes rondes, calandre chromée
-    /* lot 8 : à la taille de la fiche ; R14 : fiche revérifiée (3,2 × 1,55 m, empattement 1,85 m) ; avant : 3,4 m, empattement 2,2 m */
-    shell(1.1, 0.6, 3.1, 0, 0.62, 0, 0.24, side(0.5, 0.66), 'body');
-    shell(0.92, 0.6, 1.3, 0, 1.2, -0.35, 0.14, (cx, cy, cz, nx, ny) => (ny > 0.6 ? body : ny < -0.5 ? dark : glass), 'cab');
-    for (const sx of [-1, 1]) for (const sz of [0.93, -0.93]) { const g = lodBox(0.36, 0.34, 1.0, 'shell', 0.15); B.addGeo(g, M.makeTranslation(sx * 0.56, 0.72, sz), () => acc, 1); }
-    box(0.62, 0.4, 0.06, 0, 0.66, 1.56, chrome, 0, 2);
-    for (const sx of [-1, 1]) { wheel(sx * 0.55, 0.93, 0.3, 0.22); wheel(sx * 0.55, -0.93, 0.3, 0.24); box(0.2, 0.2, 0.06, sx * 0.36, 0.85, 1.56, LITE, 0); box(0.12, 0.1, 0.05, sx * 0.4, 0.7, -1.56, TAIL, 0); }
-    helmet(B, 0.2, 1.15, -0.35, 0.95, acc);
   } else if (kind === 'smod') {                                   // super-modified : aileron géant décalé à gauche, moteur à l'air
     /* lot 10 : à la taille de la fiche (4,0 × 2,1 m, empattement 2,6 m ; 05m-reel.js) ; avant : 4,10 × 2,60 m (aileron de 1,9 m décalé de 35 cm, jantes hors des pneus) */
     box(1.0, 0.55, 3.5, 0, 0.62, -0.05, side(0.55, 0.72), 1); box(0.7, 0.32, 0.7, 0, 0.52, 1.75, body, 1);
@@ -140,25 +125,6 @@ function cats2Body(kind, bodyHex, accentHex, lv) {
     box(1.8, 0.06, 0.3, 0, 0.18, 2.2, dark, 0, 2);
     for (const sx of [-1, 1]) { wheel(sx * 0.8, 1.35, 0.33, 0.36); wheel(sx * 0.78, -1.35, 0.33, 0.4); /* R14 : voies resserrées, roues sous la caisse */ box(0.2, 0.1, 0.1, sx * 0.76, 0.88, 0.4, dark, 0, sx > 0 ? 3 : 4); box(0.42, 0.08, 0.06, sx * 0.55, 0.56, 2.21, LITE, 0); box(0.42, 0.1, 0.06, sx * 0.55, 0.66, -2.21, TAIL, 0); }
     helmet(B, 0.35, 0.92, -0.32, 0.95, acc);
-  } else if (kind === 'derby') {                                  // derby : grosse berline cabossée, vitres retirées, pare-chocs renforcés
-    shell(2.0, 0.72, 5.0, 0, 0.62, 0, 0.12, side(0.4, 0.66), 'body', (p) => { const h = hash2(Math.round(p.x * 7 + 50), Math.round(p.z * 5 + p.y * 9 + 50)); if (p.y > 0 || Math.abs(p.x) > 0.9) { p.y -= h * 0.08; p.x *= 1 - h * 0.04; } });
-    shell(1.7, 0.6, 2.4, 0, 1.25, -0.3, 0.1, (cx, cy, cz, nx, ny) => (ny > 0.6 ? body : dark), 'cab');
-    box(2.1, 0.3, 0.3, 0, 0.45, 2.55, chrome, 0, 2); box(2.1, 0.3, 0.3, 0, 0.45, -2.55, chrome, 0);
-    for (const sx of [-1, 1]) { wheel(sx * 0.86, 1.6, 0.34, 0.32); wheel(sx * 0.86, -1.6, 0.34, 0.32); /* R14 : roues sous la caisse */ box(0.3, 0.2, 0.05, sx * 0.62, 0.72, 2.51, LITE, 0); }
-    helmet(B, 0.42, 1.2, -0.3, 1, acc);
-  } else if (kind === 'mower') {                                  // tondeuse autoportée : capot, siège, pilote, plateau de coupe
-    shell(1.0, 0.55, 1.3, 0, 0.62, 0.55, 0.14, side(0.5, 0.72), 'body');
-    box(1.12, 0.16, 1.0, 0, 0.22, 0.1, dark, 0); box(0.7, 0.18, 0.6, 0, 0.7, -0.5, dark, 0); box(0.7, 0.6, 0.1, 0, 1.0, -0.78, dark, 0);          // refonte R14 : plateau et voies resserrés à 1,25 m hors tout (fiche REAL ; avant 1,58 m)
-    box(0.5, 0.55, 0.36, 0, 1.12, -0.5, acc, 0); B.addGeo(new THREE.CylinderGeometry(0.17, 0.17, 0.04, 12).rotateX(-0.9), M.makeTranslation(0, 1.08, 0.05), () => dark, 0);
-    for (const sx of [-1, 1]) { wheel(sx * 0.38, 0.75, 0.2, 0.18); wheel(sx * 0.46, -0.55, 0.34, 0.3); }
-    const H = new THREE.Matrix4().makeTranslation(0, 1.55, -0.48); B.addGeo(new THREE.SphereGeometry(0.15, 8, 6), H, () => skin, 0); HEAD_LOG = [0, 1.55, -0.48]; box(0.36, 0.1, 0.36, 0, 1.68, -0.48, acc, 0);      // visage et casquette
-  } else {                                                        // camion monstre : roues géantes, châssis haut, pick-up perché
-    for (const sx of [-1, 1]) for (const sz of [1.6, -1.6]) wheel(sx * 1.3, sz, 0.95, 0.8);
-    box(1.6, 0.25, 4.2, 0, 1.15, 0, dark, 0); for (const sx of [-1, 1]) for (const sz of [1.6, -1.6]) box(0.12, 0.9, 0.12, sx * 0.7, 1.55, sz, chrome, 0);
-    shell(2.3, 0.8, 4.6, 0, 2.15, 0, 0.18, side(1.95, 2.3), 'body');
-    shell(1.9, 0.72, 1.6, 0, 2.9, 0.15, 0.14, (cx, cy, cz, nx, ny, nz) => (ny > 0.6 ? body : nz > 0.5 || Math.abs(nx) > 0.5 ? glass : dark), 'cab');
-    box(2.2, 0.1, 0.4, 0, 2.55, -2.35, acc, 0, 1); for (const sx of [-1, 1]) { box(0.3, 0.16, 0.06, sx * 0.7, 2.25, 2.32, LITE, 0); box(0.4, 0.14, 0.06, sx * 0.8, 2.3, -2.32, TAIL, 0); }
-    helmet(B, 0.4, 2.86, 0.15, 1, acc);          // 1 cm plus haut : les gants ne touchent plus le plancher de la cabine (deux faces à 2 mm)
   }
   return B.build();
 }

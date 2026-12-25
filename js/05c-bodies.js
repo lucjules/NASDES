@@ -55,25 +55,8 @@ function buildBody(kind, bodyHex, accentHex, lv) {
   const B = new GeoBuilder(), M = new THREE.Matrix4(), S = new THREE.Matrix4(), box = (w, h, l, x, y, z, col, mask, part) => B.addGeo(mask ? lodBox(w, h, l, 'shell', 0.12) : new THREE.BoxGeometry(w, h, l), M.makeTranslation(x, y, z), typeof col === 'function' ? col : () => col, mask ? 1 : 0, part);
   /* R14 : la jante affleure le pneu (1 cm en dehors ; avant 8 cm, 2 cm pour les roues apparentes) */
   const wheel = (x, z, r, w, fl) => { S.makeScale(w / 0.34, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x, r, z)); B.addGeo(wheelG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? flank : tire), 0); S.makeScale(1, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x + Math.sign(x) * (w / 2 - 0.17), r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && CarLOD.lv < 3 ? hub : dark), 0); const rx = x + Math.sign(x) * (w / 2 - 0.17); rimSpokes(B, M, rx + Math.sign(x) * 0.185, r, z, r * 0.6, hub); WHEEL_LOG.push({ x: rx + Math.sign(x) * 0.16, y: r, z, r: r * 0.52, xi: x - Math.sign(x) * w / 2 }); CarFinish.tyreBand(B, x + Math.sign(x) * w / 2, r, z); };
-  const side = bodyColorFn(lv.pat || 'stripe', body, acc, dark, kind === 'truck' ? 0.6 : kind === 'hyper' ? 0.3 : 0.45, kind === 'truck' ? 0.9 : kind === 'hyper' ? 0.5 : 0.66);
-  if (kind === 'truck') {
-    box(2.04, 0.95, 5.5, 0, 0.78, 0, side, 1);                                           // châssis + benne
-    if (CarLOD.lv < 1) box(1.96, 0.85, 1.9, 0, 1.68, 0.55, (cx, cy, cz, nx, ny, nz) => (ny > 0.6 ? body : nz > 0.5 || Math.abs(nx) > 0.5 ? glass : dark), 1);   // cabine
-    else {          // R12 : cabine au pare-brise incliné, vitres en haut seulement, portières et montants à la couleur de la caisse
-      const g = lodBox(1.96, 0.85, 1.9, 'cab', 0.12); deform(g, (p) => { if (p.y > 0) { p.x *= 0.95; if (p.z > 0) p.z -= 0.42 * (p.y / 0.425) * (p.z / 0.95); } });
-      B.addGeo(g, M.makeTranslation(0, 1.68, 0.55), (cx, cy, cz, nx, ny, nz) => (ny > 0.6 ? body : cy > 1.62 && (nz > 0.35 || (Math.abs(nx) > 0.5 && cz < 1.2 && cz > -0.2)) ? glass : ny < -0.5 ? dark : body), 1);
-    }
-    box(1.9, 0.5, 0.06, 0, 0.75, 2.76, dark, 0); box(1.9, 0.12, 0.3, 0, 0.3, 2.7, dark, 0, 2);
-    if (CarLOD.lv >= 1) {          // R12 : calandre chromée, pare-chocs, couvre-benne et hayon, ailes élargies, montants de pare-brise, déflecteur
-      for (let k = 0; k < 4; k++) box(1.3, 0.035, 0.03, 0, 0.6 + k * 0.1, 2.79, chrome, 0);
-      box(2.0, 0.16, 0.12, 0, 0.42, 2.8, dark, 0, 2); box(1.96, 0.02, 2.2, 0, 1.265, -1.45, dark, 0); box(1.96, 0.5, 0.03, 0, 1.0, -2.765, side, 0);
-      for (const sx of [-1, 1]) { for (const zz of [1.7, -1.75]) box(0.12, 0.14, 1.1, sx * 1.04, 0.86, zz, dark, 0); CarFinish.bar(B, [sx * 0.94, 1.64, 1.51], [sx * 0.92, 2.08, 1.08], 0.06, dark, 0); }          // montant le long du pare-brise incliné (avant : un poteau droit qui le dépassait)
-      box(1.7, 0.04, 0.3, 0, 2.12, 0.0, dark, 0);
-    }
-    box(1.95, 0.1, 0.4, 0, 1.36, -2.6, acc, 0, 1); helmet(B, 0.4, 1.62, 0.55, 1, acc);
-    for (const sx of [-1, 1]) { wheel(sx * 0.84, 1.7, 0.42, 0.4); wheel(sx * 0.84, -1.75, 0.42, 0.4);          // R14 : roues sous la caisse (2,08 m hors tout ; avant 2,36 m)
-      box(0.24, 0.14, 0.1, sx * 1.08, 1.7, 1.3, dark, 0, sx > 0 ? 3 : 4); box(0.36, 0.14, 0.06, sx * 0.62, 0.95, 2.79, [1, 0.95, 0.7], 0); box(0.4, 0.12, 0.06, sx * 0.62, 1.05, -2.76, [1, 0.15, 0.15], 0); }
-  } else if (kind === 'vintage') {
+  const side = bodyColorFn(lv.pat || 'stripe', body, acc, dark, kind === 'hyper' ? 0.3 : 0.45, kind === 'hyper' ? 0.5 : 0.66);
+  if (kind === 'vintage') {
     /* audit 8 (lot F, § 2.15) : formes rondes des années 1970. Arrondis de 28 cm (avant 20), capot et malle bombés, hanches au-dessus
        des roues, bouts arrondis ; toit en vinyle bombé, lunette fuyante ; pare-chocs chromés qui s'enroulent, quatre phares ronds
        cerclés de chrome, becquet de malle. 5,40 m hors tout comme la fiche (avant 5,28). Avant : la caisse en coin des autres. */
@@ -146,7 +129,7 @@ const DECAL_AT = {
   sprint: { side: { x: 0.84, y: 1.97, z: -0.42, s: 0.5 }, top: { y: 2.15, z: -0.5, s: 0.66 }, fin: { x: 0.36, y: 0.96, z: -1.34, s: 0.34 } },          // joues et dessus de l'aileron, flancs du réservoir
   mod: { side: { x: 0.7, y: 0.58, z: -0.08, s: 0.5 }, top: { y: 1.95, z: -0.6, s: 0.66 }, fin: { x: 0.83, y: 1.76, z: -0.6, s: 0.4 } },          // portières, dessus et joues de l'aileron
   midget: { side: { x: 0.32, y: 0.71, z: 0.66, s: 0.3 }, top: { y: 0.98, z: -0.93, s: 0.36 }, fin: { x: 0.31, y: 0.82, z: -0.86, s: 0.3 } },          // capot et réservoir
-  mower: { side: { x: 0.51, y: 0.62, z: -0.15, s: 0.62 }, top: { y: 0.9, z: 0.55, s: 0.5, front: 1 } }          // tondeuse : sur le capot, lisible de face (avant : sous le siège, 35 à 47 % visible)
+  mower: { side: { x: 0.26, y: 0.56, z: 0.62, s: 0.32 }, top: { y: 0.78, z: 0.6, s: 0.34, front: 1 } }          // tondeuse : sur le capot
 };
 function buildBodyDecals(kind, num, mdl) {
   kind = kind || 'stock';

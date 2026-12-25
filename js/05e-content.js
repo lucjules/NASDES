@@ -93,19 +93,7 @@ function contentBody(kind, bodyHex, accentHex, lv) {
     B.addGeo(new THREE.SphereGeometry(0.16, CarLOD.lv >= 2 ? 10 : 6, CarLOD.lv >= 2 ? 8 : 4), H, (cx, cy, cz, nx, ny, nz) => (nz > 0.45 && Math.abs(ny) < 0.45 ? dark : hcol), 0);
   };
   const cab = (ny) => (ny > 0.6 ? body : ny < -0.5 ? dark : glass);
-  if (kind === 'late') {                                         // late model : caisse en coin, nez bas, grand becquet plat
-    let g = lodBox(1.9, 0.56, 4.5, 'body', 0.14);
-    deform(g, (p) => { if (p.z > 0.8) { const t = Math.min((p.z - 0.8) / 1.45, 1); p.y -= yDrop(p.y, 0.28, 0.22, 0.02) * t; } if (p.z < -1.5 && p.y > 0) p.y += 0.06 * Math.min((-1.5 - p.z) / 0.75, 1); });
-    B.addGeo(g, M.makeTranslation(0, 0.48, 0), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.36, 0.56));
-    /* audit 8 (lot F, § 2.15) : cabine en pente d'un bout à l'autre, vitres rentrées dès le bas (avant : coupée à mi-hauteur, le bas
-       de la cabine dépassait comme le bord d'un chapeau, comme sur la stock-car et la rétro) */
-    g = lodBox(1.45, 0.46, 1.9, 'cab', 0.12); deform(g, (p) => { const k = (p.y + 0.23) / 0.46; p.x *= 1 - 0.22 * k; if (p.z > 0) p.z -= 0.7 * k * (p.z / 0.95); else p.z += 0.12 * k * (-p.z / 0.95); });
-    B.addGeo(g, M.makeTranslation(0, 0.98, -0.45), (cx, cy, cz, nx, ny) => cab(ny));
-    box(1.86, 0.32, 0.06, 0, 0.93, -2.24, acc, 0, 1); for (const sx of [-1, 1]) box(0.05, 0.32, 0.3, sx * 0.92, 0.93, -2.12, acc, 0, 1);
-    box(1.8, 0.05, 0.3, 0, 0.17, 2.3, dark, 0, 2);
-    for (const sx of [-1, 1]) { wheel(sx * 0.84, 1.42, 0.32, 0.32); wheel(sx * 0.84, -1.42, 0.32, 0.34); box(0.2, 0.1, 0.1, sx * 0.8, 0.95, 0.12, dark, 0, sx > 0 ? 3 : 4); box(0.3, 0.1, 0.06, sx * 0.55, 0.4, 2.26, LITE, 0); box(0.36, 0.1, 0.06, sx * 0.6, 0.6, -2.26, TAIL, 0); }
-    head(0.32, 0.97, -0.45, 1, false);
-  } else if (kind === 'indy') {                                  // monoplace : nez effilé, pontons, roues découvertes, ailerons
+  if (kind === 'indy') {                                  // monoplace : nez effilé, pontons, roues découvertes, ailerons
     let g = lodBox(0.82, 0.5, 4.4, 'body', 0.18);
     deform(g, (p) => { if (p.z > 0.5) { const t = Math.min((p.z - 0.5) / 1.7, 1); p.y -= yDrop(p.y, 0.25, 0.2, -0.06) * t; p.x *= 1 - 0.55 * t; } });
     B.addGeo(g, M.makeTranslation(0, 0.42, 0.1), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.3, 0.5));
@@ -133,33 +121,6 @@ function contentBody(kind, bodyHex, accentHex, lv) {
     for (const sx of [-1, 1]) { wheel(sx * 0.8, 1.55, 0.31, 0.34); wheel(sx * 0.77, -1.45, 0.34, 0.42);          // R14 : largeur hors tout 1,97 m (fiche REAL ; avant 2,42 m)
       box(0.12, 0.07, 0.08, sx * 0.42, 0.78, 0.25, dark, 0, sx > 0 ? 3 : 4); }
     head(0, 0.8, -0.25, 0.9, true);
-  } else {                                                       // GT : large et basse, long capot, cabine reculée, poupe fuyante, aileron sur mâts
-    /* lot 11 (plan 2027) : à la fiche (4,60 × 2,04 m, empattement 2,70 m) ; avant, roues 10 cm hors de la caisse et empattement de 2,90 m.
-       Audit 8 (lot F, § 2.15) : basse et longue. Caisse de 46 cm (avant 52), toit à 1,0 m (avant 1,09), cabine reculée de 35 cm derrière
-       un capot de 1,7 m, pare-brise couché et lunette qui file jusqu'à la poupe ; ailes qui dépassent du capot et de la malle (vues de
-       profil, les bosses des roues), nez plongeant. Avant, la même coque que la stock-car et l'Hypercar, un peu plus basse. */
-    let g = lodBox(2.0, 0.46, 4.62, 'body', 0.2);
-    deform(g, (p) => { if (p.z > 1.0) { const t = Math.min((p.z - 1.0) / 1.31, 1); p.y -= yDrop(p.y, 0.23, 0.2, 0) * t * t; } if (p.z < -1.85) p.y -= yDrop(p.y, 0.23, 0.06, 0) * Math.min((-1.85 - p.z) / 0.46, 1); });
-    const hood = (x, z) => 0.4 + topAt(g, x, z);
-    B.addGeo(g, M.makeTranslation(0, 0.4, 0), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.3, 0.5));
-    g = lodBox(1.36, 0.4, 2.3, 'cab', 0.15); deform(g, (p) => { const k = (p.y + 0.2) / 0.4; p.x *= 1 - 0.24 * k; if (p.z > 0) p.z -= 0.78 * k * (p.z / 1.15); else p.z += 0.82 * k * (-p.z / 1.15); });
-    B.addGeo(g, M.makeTranslation(0, 0.82, -0.55), (cx, cy, cz, nx, ny) => (ny > 0.65 ? body : ny < -0.5 ? dark : glass));
-    /* ailes : au-dessus du capot et de la malle (avant : sous le niveau Bas, il n'y en avait pas) */
-    for (const sx of [-1, 1]) for (const zz of [1.35, -1.35]) { const g2 = CarFinish.rbox(0.36, 0.3, 1.06, 0.12); deform(g2, (p) => { if (p.y < 0) p.x *= 0.7; p.y -= 0.05 * (p.z / 0.53) * (p.z / 0.53); }); B.addGeo(g2, M.makeTranslation(sx * 0.82, 0.6, zz), bodyColorFn(lv.pat || 'stripe', body, acc, dark, 0.3, 0.5), 1); }
-    const post = (sx) => { const yb = hood(sx * 0.5, -1.97) - 0.02; box(0.05, 1.12 - yb, 0.12, sx * 0.5, (1.12 + yb) / 2, -1.97, dark, 0, 1); };          // mâts posés sur la malle (avant : 18 cm au-dessus)
-    if (CarLOD.lv < 1) box(1.8, 0.05, 0.4, 0, 1.14, -2.02, acc, 0, 1);
-    else {          // R12 : aileron profilé sur mâts en col de cygne, dérives, ailettes de plongée, ouïes du capot, diffuseur
-      CarFinish.wing(B, 1.8, 0.38, 0.05, 0, 1.14, -2.02, 0.12, acc, 1); for (const sx of [-1, 1]) box(0.03, 0.22, 0.44, sx * 0.91, 1.12, -2.02, dark, 0, 1);
-      for (const sx of [-1, 1]) { box(0.06, 0.05, 0.3, sx * 0.5, 1.2, -1.9, dark, 0, 1);
-        box(0.24, 0.014, 0.12, sx * 0.86, 0.3, 2.2, dark, 0, 2); for (let k = 0; k < 3; k++) { const zz = 1.2 - k * 0.09; box(0.34, 0.01, 0.03, sx * 0.42, hood(sx * 0.42, zz) + 0.004, zz, dark, 0); } }
-      for (let k = -2; k <= 2; k++) box(0.016, 0.14, 0.36, k * 0.3, 0.2, -2.15, dark, 0);
-    }
-    for (const sx of [-1, 1]) post(sx);
-    box(1.96, 0.04, 0.32, 0, 0.12, 2.28, dark, 0, 2);
-    for (const sx of [-1, 1]) { wheel(sx * 0.79, 1.35, 0.34, 0.36, 1); wheel(sx * 0.775, -1.35, 0.35, 0.4, 1); box(0.18, 0.1, 0.1, sx * 0.8, hood(sx * 0.8, 0.3) + 0.07, 0.3, dark, 0, sx > 0 ? 3 : 4);
-      const hy = hood(sx * 0.6, 2.05), hl = new THREE.BoxGeometry(0.4, 0.05, 0.24).rotateX(Math.atan2(hood(sx * 0.6, 1.93) - hood(sx * 0.6, 2.17), 0.24)); B.addGeo(hl, M.makeTranslation(sx * 0.6, hy + 0.005, 2.05), () => [0.9, 0.95, 1], 0);          // phares couchés sur le nez, dans sa pente
-      box(0.6, 0.07, 0.06, sx * 0.5, 0.5, -2.32, TAIL, 0); }
-    head(0.3, 0.78, -0.62, 0.9, false);
   }
   return B.build();
 }
