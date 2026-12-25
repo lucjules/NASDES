@@ -58,7 +58,7 @@ const MFD = (() => {
   function applyPlan(G, i) {
     const c = G.player, L = plans(G, c), p = L[i]; if (!p) return;
     G.stratPlan = { i, n: p.n, laps: p.laps.slice(), comps: p.comps.slice(), litres: p.litres.slice(), stops: c.pitStops };
-    if (p.n) { G.plan.tyres = 4; G.plan.comp = p.comps[0]; if (p.litres.length && Phys.fuel && !RaceK.noRefuel) { G.plan.fuel = 2; G.plan.litres = clamp(p.litres[0], 5, FUEL.tank); } }
+    if (p.n) { G.plan.tyres = 4; G.plan.comp = p.comps[0]; if (p.litres.length && Phys.fuel && !RaceK.noRefuel) { G.plan.fuel = 2; G.plan.litres = clamp(p.litres[0], FUEL.step, FUEL.tank); } }
     if (G.toast) G.toast(T('Plan {p} : {t}', { p: 'ABC'[i], t: planText(p) }), 2400);
   }
   /* après un arrêt : le plan suivi passe au relais suivant */
@@ -67,7 +67,7 @@ const MFD = (() => {
     if (P.stops == null) P.stops = c.pitStops;          // R3 : le compteur d'arrêts est porté par le plan (un plan posé d'ailleurs n'est pas décalé à tort)
     if (c.pitStops === P.stops) return;
     P.stops = c.pitStops; P.laps.shift(); P.comps.shift(); (P.litres || []).shift(); P.n = P.laps.length;
-    if (P.n) { G.plan.tyres = 4; G.plan.comp = P.comps[0]; if (P.litres.length && Phys.fuel && !RaceK.noRefuel) { G.plan.fuel = 2; G.plan.litres = clamp(P.litres[0], 5, FUEL.tank); } }
+    if (P.n) { G.plan.tyres = 4; G.plan.comp = P.comps[0]; if (P.litres.length && Phys.fuel && !RaceK.noRefuel) { G.plan.fuel = 2; G.plan.litres = clamp(P.litres[0], FUEL.step, FUEL.tank); } }
   }
   /* temps perdu par un arrêt maintenant, et place estimée à la sortie */
   function exitEst(G, c) {
@@ -123,7 +123,7 @@ const MFD = (() => {
       if (pl.tyres === 4) rows.push(tipped({ label: T('Gomme'), val: compTag(pl.comp), dec: act('comp:' + Tyres.step(pl.comp, -1)), inc: act('comp:' + Tyres.step(pl.comp, 1)) }, pl.comp !== a.comp ? compName(a.comp) : null, act('comp:' + a.comp)));
       if (Phys.fuel && !RaceK.noRefuel && RaceK.fuel > 0) {
         rows.push(opt(T('Carburant'), ['Auto', 'Plein', 'Au litre'], pl.fuel | 0, (i) => G.planAct('fuel:' + i)));
-        if (pl.fuel === 2) rows.push({ label: T('Litres à ajouter'), val: T('+{n} L', { n: Strat.litres(G) }), dec: act('lit:-5'), inc: act('lit:5') });
+        if (pl.fuel === 2) rows.push({ label: T('Litres à ajouter'), val: T('+{n} L', { n: Strat.litres(G) }), dec: act('lit:-' + FUEL.step), inc: act('lit:' + FUEL.step) });
       }
       rows.push(opt(T('Réparations'), ['Complètes', 'Rapides', 'Aucune'], pl.rep | 0, (i) => G.planAct('rep:' + i), null, (c.dmg || 0) > 35 || c.lost ? 0 : (c.dmg || 0) > 8 ? 1 : 2));
       if (c.S) {
@@ -179,14 +179,14 @@ const MFD = (() => {
       if (D.energy && c.energy != null) h += line(T('Batterie'), '<u class="mg"><i style="width:' + Math.round(c.energy) + '%"></i></u> ' + Math.round(c.energy) + ' %', c.energy < 10 ? 'warn' : '');
       if (Phys.fuel && RaceK.fuel > 0 && !D.energy) {
         const per = Strat.lapFuel(G, c), left = Strat.left(G, c), can = per > 0 ? c.fuel / per : 99, m = can - left;
-        h += line(T('Carburant'), T('{f} L · {n} tours', { f: Math.round(c.fuel), n: can.toFixed(1) }));
+        h += line(T('Carburant'), T('{f} L · {n} tours', { f: FUEL.txt(c.fuel), n: can.toFixed(1) }));
         h += line(T('Marge à l\'arrivée'), (m >= 0 ? '+' : '') + m.toFixed(1) + ' ' + T('tour(s)'), m < 0 ? 'warn' : '');
       }
       if (G._drsOn) {          // audit 8 (lot D) : réglages du DRS (tour d'ouverture, écart, mode)
         const C = G._drsC || Drs.cfg(G), z = Drs.zones(), st = c.drs ? T('OUVERT') : c.drsOk ? T(C.mode === 2 ? 'autorisé : appuie dans la zone' : 'disponible dans la zone') : c.lapNo < C.lap ? T('à partir du tour {n}', { n: C.lap }) : isFinite(c.drsGap) ? T('écart à la détection {g} s (il faut moins de {m} s)', { g: c.drsGap.toFixed(2), m: C.gap }) : '—';
         h += line(T('Aileron mobile'), st, c.drs ? 'ok' : ''); h += line(T('Zones'), String(z.length));
       }
-      if (G._p2p) h += line(T('Push-to-pass'), c.p2pT > 0 ? T('ACTIF {s} s', { s: Math.ceil(c.p2pT) }) : T('{s} s de réserve', { s: Math.ceil(c.p2pLeft || 0) }), c.p2pT > 0 ? 'ok' : '');
+      if (G._p2p) h += line(T(G._push ? G._push.lab : 'Push-to-pass'), c.p2pT > 0 ? T('ACTIF {s} s', { s: Math.ceil(c.p2pT) }) : T('{s} s de réserve', { s: Math.ceil(c.p2pLeft || 0) }), c.p2pT > 0 ? 'ok' : '');
       if (Phys.sim) h += line(T('Température moteur'), Math.round(c.heat || 88) + ' °C', (c.heat || 0) > 118 ? 'warn' : '');
     } else if (key === 'radio') {
       h += Radio.info(G);

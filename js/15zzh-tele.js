@@ -27,16 +27,20 @@ const Tele = (() => {
   /* ===================== AVANT-COURSE ===================== */
   let I = null, ov = null;          // I : l'avant-course en cours ; ov : son calque
   const ovalTrack = () => { const d = Track.def; if (!d || !d.segs) return false; const A = d.segs.filter((s) => s[0] === 'A'); return A.length > 0 && A.every((s) => s[3] === A[0][3]) && d.segs.every((s) => s[0] === 'S' || s[0] === 'A'); };
+  /* course rapide : l'avant-course présente un circuit qu'on découvre (version courte), une fois par circuit et par catégorie. Avant : 20 s à
+     chaque course, même en rejouant dix fois la même. En carrière, chaque manche garde la sienne */
+  const vus = new Set(), cle = (G) => (G.curDisc || DISC.stock).id + ':' + (Track.def && Track.def.id), rapide = (G) => G.mode === 'quick' && !G.special;
   function eligible(G) {
     const o = opt(), R = G.race;
     if (!o.tvintro || Replay.on.v || G.qualy || G.netRun || R.state !== 'grid') return false;          // course en ligne : départ commun, pas d'avant-course
     const sp = G.special; if (sp && (sp.id === 'ta' || sp.id === 'duo')) return false;          // contre-la-montre, duo : pas de grille à montrer
+    if (rapide(G) && vus.has(cle(G))) return false;
     return G.cars.filter((c) => !c.absent).length > 1;
   }
   /* les plans : [début, fin, nom] (secondes) */
   function plan(G) {
     const D = G.curDisc || DISC.stock, us = typeof US_SERIES !== 'undefined' ? US_SERIES.has(D.id) : ovalTrack();          // R14 : « start your engines » dans les séries américaines, sur tous leurs circuits (avant : sur les tracés ovales, quelle que soit la série)
-    const full = opt().tvintro === 2, oval = us && !(G.startMode === 'standing' || G.startMode === 'formation' || G.startMode === 'single' || G.startMode === 'flag');
+    const full = opt().tvintro === 2 && !rapide(G), oval = us && !(G.startMode === 'standing' || G.startMode === 'formation' || G.startMode === 'single' || G.startMode === 'flag');
     const S = []; let t = 0; const add = (k, d) => { S.push([t, t + d, k]); t += d; };
     if (full) { add('fly', 6); add('wx', 4); add('grid', 8); } else { add('wx', 3.5); add('grid', 5); }
     if (oval) add('eng', full ? 3.5 : 2.5); else add('me', full ? 2.5 : 1.5);
@@ -44,7 +48,7 @@ const Tele = (() => {
   }
   function start(G) {
     if (I || !eligible(G)) return false;
-    const P = plan(G);
+    const P = plan(G); vus.add(cle(G));
     I = { t: 0, S: P.S, T: P.T, oval: P.oval, k: '', grid: G.cars.filter((c) => !c.absent).sort((a, b) => a.rank - b.rank), s0: Track.wrap(G.player.pj.s + 60), cam0: ChaseCam.mode };
     G.intro = I;
     if (!ov) { ov = document.createElement('div'); ov.id = 'tvIntro'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', T('Avant-course')); document.body.appendChild(ov); ov.addEventListener('pointerdown', (e) => { if (!I) return; e.preventDefault(); e.stopPropagation(); skip(G); }); }
@@ -74,7 +78,7 @@ const Tele = (() => {
       const sk = { night: 'Nuit', grey: 'Couvert', dusk: 'Crépuscule', hot: 'Canicule' }[sky] || 'Ensoleillé';
       const st = wet > 0.6 ? 'Piste mouillée' : wet > 0.15 ? 'Piste humide' : 'Piste sèche';
       const fc = P.forecast > 0 ? T('Pluie : {p} %', { p: Math.round(P.forecast * 100) }) : T('Pas de pluie annoncée');
-      h = (opt().tvintro === 2 ? '' : head) + '<i class="tvwx">' + T('MÉTÉO ET PISTE') + '</i><div class="tvrows">' +
+      h = (opt().tvintro === 2 && !rapide(G) ? '' : head) + '<i class="tvwx">' + T('MÉTÉO ET PISTE') + '</i><div class="tvrows">' +
         '<div><span>' + T('Ciel') + '</span><em>' + T(sk) + '</em></div><div><span>' + T('Air · piste') + '</span><em>' + Math.round(W.tAir) + ' °C · ' + Math.round(W.tTrack) + ' °C</em></div>' +
         '<div><span>' + T('Vent') + '</span><em>' + Math.round(W.windSpd * 3.6) + ' km/h</em></div><div><span>' + T('État') + '</span><em>' + T(st) + '</em></div><div><span>' + T('Prévision') + '</span><em>' + fc + '</em></div></div>';
     } else if (k === 'grid') h = '<i class="tvwx">' + T('LA GRILLE') + '</i>';
@@ -241,5 +245,5 @@ const Tele = (() => {
   function init() { window.addEventListener('keydown', onKey, true); }
   /* une grille de course est prête (Game.beginRace, Qualy.go) : l'avant-course si le réglage le veut */
   function want(G) { return start(G); }
-  return { init, tick, want, skip: () => skip(Game), reset, subject, get on() { return !!I; }, get intro() { return I; } };
+  return { init, tick, want, oublie: () => vus.clear(), skip: () => skip(Game), reset, subject, get on() { return !!I; }, get intro() { return I; } };
 })();

@@ -65,7 +65,7 @@ const Concept = (() => {
     for (const k of C.p) s[k] += UP; s[C.m] += DOWN; return s;
   }
   const on = (disc) => !CONCEPT_OFF.has(disc);
-  const noAero = (disc) => !(typeof AERO_OF !== 'undefined' && AERO_OF[disc] >= 0.1);          // moins de 0,1 : l'appui ne se sent pas (et un défaut le ramènerait à zéro)
+  const noAero = (disc) => !(typeof AERO_OF !== 'undefined' && Epoques.aero(disc) >= 0.1);          // moins de 0,1 : l'appui ne se sent pas (et un défaut le ramènerait à zéro)
   /* applique le concept ci aux caractéristiques de la voiture, APRÈS la discipline (applyDiscipline) : car.P.aero y est posé */
   function apply(car, ci, disc) {
     car.cpt = -1; if (!car.P || !on(disc)) return;
@@ -88,7 +88,7 @@ const Concept = (() => {
     if (s.hs) {
       if (noAero(disc)) { P.brake *= 1 + K.br0 * f('hs'); P.grip *= 1 + K.g0 * f('hs'); }
       else {          // appui : les virages rapides ; l'adhérence de base compense la perte des virages lents (aeroF vers 80 km/h : x² − 0,33 ≈ −0,23)
-        const a = P.aero || 0, a2 = Math.max(0, a + f('hs') * Math.max(K.hsMin, K.hs * (AERO_OF[disc] || 0)));
+        const a = P.aero || 0, a2 = Math.max(0, a + f('hs') * Math.max(K.hsMin, K.hs * Epoques.aero(disc)));
         P.grip *= 1 + 0.23 * (a2 - a); P.aero = a2;
       }
     }

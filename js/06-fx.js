@@ -244,7 +244,7 @@ const CarFx = (() => {
 
   /* fumée de pneus : épaisse, elle reste sur place, s'étale et monte lentement ; p : force (0 à 1) ; front : roues avant */
   function tyre(c, dt, p, dc, front) {
-    const th = c.th + (c.driftVis || 0), sn = Math.sin(th), cs = Math.cos(th), W = axles(c), sm = SMALL.has(c.kind) ? 0.6 : 1, dn = FX.dens;
+    const th = c.th, sn = Math.sin(th), cs = Math.cos(th), W = axles(c), sm = SMALL.has(c.kind) ? 0.6 : 1, dn = FX.dens;
     const n = flow(c, front ? '_fxF' : '_fxT', (16 + 60 * p) * dt * dn * (dc > 60 ? 0.55 : 1)), S = 0.62 * sm * (dc > 60 ? 1.35 : 1) * (dn < 0.7 ? 1.25 : 1);
     for (let i = 0; i < n; i++) {
       const sd = rnd() < 0.5 ? 1 : -1, q = at(c, sd * (front ? W.fx : W.rx) + (rnd() - 0.5) * 0.25, (front ? W.fz : W.rz) - rnd() * 0.5, sn, cs), g = 0.86 + rnd() * 0.1, u = rnd() * dt;
@@ -293,7 +293,7 @@ const CarFx = (() => {
   /* une voiture, une image */
   function step(G, c, dt, dc, wet) {
     if (dc > 130 || !Track.def) return;
-    const spd = Math.hypot(c.vx, c.vz), slip = Math.abs(c.vl || 0);
+    const spd = Math.hypot(c.vx, c.vz), slip = Math.abs(sideSpeed(c));
     if (c.flip) { tumble(c, dt, spd); return; }
     if (c.air || spd < 2) return;
     const S = soil(c);

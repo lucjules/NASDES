@@ -36,15 +36,33 @@ const Tyres = {
     const def = D === Game.curDisc && Track.def ? Track.def : TRACKS[D.tracks[0]], n = Sport.of(D.id).tyre || (def && def.surface === 'dirt' ? 'Pneus terre' : '');
     return n ? Tyres._one[n] || (Tyres._one[n] = Object.assign({}, Tyres.SLICK, { name: n })) : Tyres.SLICK;
   },
-  free(D) { D = D || Game.curDisc; return !!D && TYRE_CHOICE.has(D.id); },
-  fold(k, D) { return k == null || k === 3 || Tyres.free(D) ? k : 1; },          // la gomme permise la plus proche
-  list(D) { return Tyres.free(D) ? [0, 1, 2, 3] : [1, 3]; },                     // choix proposés dans les menus (index COMP)
+  free(D) { return Tyres.n(D) > 1; },
+  n(D) { D = D || Game.curDisc; return D ? Epoques.comps(D.id) || (TYRE_CHOICE.has(D.id) ? 3 : 1) : 1; },          // nombre de gommes sèches (époques : 05y-epoques.js)
+  fold(k, D) { return k == null || k === 3 || Tyres.n(D) > (k | 0) && Tyres.n(D) > 1 ? k : 1; },          // la gomme permise la plus proche
+  list(D) { const n = Tyres.n(D); return n > 2 ? [0, 1, 2, 3] : n > 1 ? [0, 1, 3] : [1, 3]; },                     // choix proposés dans les menus (index COMP)
   info(k, D) { return k === 3 || Tyres.free(D) ? COMP[k] || COMP[1] : Tyres.one(D); },          // nom, lettre et couleur à afficher
   menuDisc() { return Game.mode === 'career' && Game.career ? catDisc(Game.career) : DISC[(CAT[quickCfg().cat] || CAT.stock).disc]; },          // discipline préparée dans les menus (avant le départ)
   step(k, d, D) { const L = Tyres.list(D); return L[clamp(L.indexOf(Tyres.fold(k, D)) + d, 0, L.length - 1)]; }
 };
 /* carburant : réservoir (L), consommation à plein gaz et pleine vitesse (L/s), masse du litre (kg), durée de remplissage (s/L), prix du litre */
-const FUEL = { tank: 90, rate: 0.42, kg: 0.74, pitSec: 0.12, price: 3 };
+const FUEL = {
+  /* réservoir de chaque catégorie (litres, ordres de grandeur réels ; détail : docs/CONCEPTION.md). La Formule électrique n'en a pas :
+     la valeur sert seulement au calcul du poids */
+  TANK: { kart: 9, mower: 5, legends: 21, derby: 20, rx: 25, drift: 40, freg: 45, midget: 60, stock: 68, truck: 68, indy: 70, proto: 75, monster: 75, retro: 83, late: 83,
+    hyper: 90, smod: 90, sprint: 95, dirt: 100, tour: 100, gt: 120, gp: 145, heavy: 200 },
+  price: 3
+};
+/* valeurs de la catégorie en cours : non énumérables, car le gardien anti-triche (15zzz-arbitre.js) relève les valeurs fixes de FUEL */
+Object.defineProperties(FUEL, {
+  tank: { get() { const D = typeof Game === 'undefined' ? null : Game.curDisc; return (D && this.TANK[D.id]) || 90; } },
+  k: { get() { return this.tank / 90; } },          // consommation, seuils et boutons suivent la taille du réservoir : un plein dure le même temps partout
+  rate: { get() { return 0.42 * this.k; } },          // L/s plein gaz à pleine vitesse
+  lps: { get() { return 0.3 * this.k; } },          // consommation moyenne en course à RaceK.fuel = 1 (L/s, mesurée en simulation)
+  kg: { get() { return 0.74 / this.k; } },          // poids ressenti par litre : 9 L sur un kart pèsent autant, en proportion, que 90 L sur une grande voiture
+  pitSec: { get() { return 0.12 / this.k; } },          // s par litre au ravitaillement
+  step: { get() { return this.tank < 30 ? 1 : 5; } },          // boutons + et − du plan d'arrêt
+  txt: { value: (l) => { return l < 20 && FUEL.tank < 30 ? l.toFixed(1).replace('.', I18N.lang === 'en' ? '.' : ',') : String(Math.round(l)); } },          // « 8,4 » sur un kart, « 62 » sur une grande voiture
+});
 /* échelle de la course (OVALIA 5, 15zj-strategie.js) : usure des pneus et consommation suivent la durée de la course ;
    noRefuel : pas de ravitaillement (Grand Prix, formules, ovales courts…) ; mstop : un arrêt obligatoire */
 const RaceK = { wear: 1, fuel: 1, stints: 1, raceSec: 0, mode: 0, noRefuel: false, mstop: false };

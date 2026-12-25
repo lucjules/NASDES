@@ -32,13 +32,14 @@ const Assist = (() => {
   /* aide de stabilité (audit 8, lot B ; réglage « esp ») : en survirage, passé le seuil de l'aide (ESP_LV, 05-car.js), le gaz est réduit
      (moyenne : jusqu'à −45 %, complète : −80 %) ; le plafond de rotation, lui, est dans stepCar */
   function stab(car, out) {
-    const e = ESP_LV[car.esp]; if (!e || car.P.slide || Track.dirt || car.vf < 8 || car.w * car.vl >= 0) return;          // pas sur les séries qui glissent exprès (SLIDE_DISC)
+    const e = espLv(car); if (!e || car.P.slide || Track.dirt || car.vf < 8 || car.w * car.vl >= 0) return;          // pas sur les séries qui glissent exprès (SLIDE_DISC)
     const b = Math.atan2(Math.abs(car.vl), car.vf) * 57.3; if (b <= e[1]) return;
     out.thr *= 1 - (car.esp === 2 ? 0.8 : 0.45) * smooth01((b - e[1]) / 4); act = Math.max(act, 0.6);
   }
   function help(car, raw, out) {
     const L = LV[level]; if (!L) { laneOn = false; return out; }
     const pj = car.pj, v = Math.hypot(car.vx, car.vz);
+    if (car.sd) { laneOn = false; return out; }          // dérapage lancé par le joueur (drift) : il garde la main
     if (car.out || car.pit || car.finished || car.surface !== 0 || v < 20 || Math.abs(car.vl) > 5.5 || Math.abs(pj.lat) > T.HW) { laneOn = false; return out; }   // pas d'aide à l'arrêt, hors piste, en glissade, aux stands
     const pf = carPerf(car, _p), grip = pf.grip, mag = Math.abs(raw.steer);
     // --- direction
@@ -46,7 +47,7 @@ const Assist = (() => {
     lane = clamp(lane, -T.HW + 3.4, T.HW - 3.4);                          // jamais plus près que 3,4 m des murs
     const Ld = Math.max(16, 0.55 * v + 6);
     T.frame(pj.s + Ld, tmp);
-    const err = normAngle(Math.atan2(tmp.x + tmp.lx * lane - car.x, tmp.z + tmp.lz * lane - car.z) - car.th);
+    const err = normAngle(Math.atan2(tmp.x + tmp.lx * lane - car.x, tmp.z + tmp.lz * lane - car.z) - car.th + (car.sb || 0));
     if (Math.abs(err) < 0.5) {
       const wDes = v * 2 * Math.sin(err) / Ld, wCap = 1.1 * grip / Math.max(v, 4), x = clamp(wDes / wCap, -1, 1);
       const xs = Math.sign(x) * Math.pow(Math.abs(x), 1 / 1.25);
