@@ -15,7 +15,7 @@
   /* les lignes d'un compte, dans l'ordre où on les lit ; own : la caisse d'un pilote-patron */
   const LINES = {
     in: [['sal', 'Salaire'], ['race', 'Primes de course'], ['goal', 'Objectif de l\'écurie tenu'], ['car2', 'Primes de la deuxième voiture'], ['spon', 'Sponsors'], ['part', 'Partenaires'], ['merch', 'Produits dérivés'], ['ctr', 'Prime des constructeurs'], ['sale', 'Vente de l\'écurie']],
-    out: [['garage', 'Garage'], ['wage', 'Salaire du coéquipier'], ['prim', 'Primes de l\'équipe'], ['staff', 'Personnel'], ['rd', 'R&D et pièces'], ['fac', 'Usine'], ['team', 'Achat d\'écurie et droits d\'entrée'], ['prep', 'Préparateur et simulateur'], ['agent', 'Agent'], ['kit', 'Casques'], ['seat', 'Volant payant'], ['costs', 'Frais de course']]
+    out: [['garage', 'Garage'], ['wage', 'Salaire du coéquipier'], ['prim', 'Primes de l\'équipe'], ['share', 'Bénéfices partagés avec l\'équipe'], ['staff', 'Personnel'], ['rd', 'R&D et pièces'], ['fac', 'Usine'], ['team', 'Achat d\'écurie et droits d\'entrée'], ['prep', 'Préparateur et simulateur'], ['agent', 'Agent'], ['kit', 'Casques'], ['seat', 'Volant payant'], ['costs', 'Frais de course']]
   };
   /* un achat du pilote : le nom, ce que ça change, le bouton avec son prix */
   const deal = (a, name, sub, price, money) => '<div class="wkstep moneyrow"><div><span>' + name + '</span><small>' + sub + '</small></div>' + chip(a, fmtMoney(price), false, money < price) + '</div>';
@@ -91,6 +91,9 @@ Object.assign(I18N.en, {
   'Écurie : pneus, réparations et améliorations à sa charge. Ta prime de résultat : jusqu\'à {a} pour une victoire.': 'Your team covers tyres, repairs and upgrades. Your result bonus: up to {a} for a win.',
   'Plafond de dépenses de la saison': 'Season spending cap', 'encore {m}': '{m} left', 'Plafond de dépenses atteint : il reste {m} pour cette saison': 'Spending cap reached: {m} left for this season',
   'Primes de l\'équipe': 'Team bonuses', 'Une bonne place coûte aussi : les mécaniciens et les pilotes touchent leur part de la prime ({a} pour une victoire).': 'A good result costs too: mechanics and drivers get their share of the prize ({a} for a win).',
+  'Bénéfices partagés avec l\'équipe': 'Profits shared with the team',
+  'En fin de saison, l\'écurie garde {a} de réserve et partage {p} % du reste avec l\'équipe : le moral du coéquipier monte.': 'At the end of the season, the team keeps {a} in reserve and shares {p}% of the rest with the crew: your team-mate\'s morale goes up.',
+  'Avec la caisse d\'aujourd\'hui : {m}.': 'With today\'s cash: {m}.',
   'Dépensé': 'Spent', 'Réservé : R&D et personnel jusqu\'à la fin': 'Set aside: R&D and staff to the end', 'Encore libre': 'Still free',
   'Garage, R&D, usine et personnel comptent dans le plafond. Les salaires des pilotes et les frais de course n\'y comptent pas.': 'Garage, R&D, factory and staff count towards the cap. Driver salaries and race costs do not.',
   'dont {m} de caisse pour démarrer': 'including {m} of starting cash', 'objectif de l\'écurie {m}': 'team target {m}',

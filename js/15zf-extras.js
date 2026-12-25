@@ -92,10 +92,10 @@ const Backfire = (() => {
       }
       if (!(c._pop > 0)) continue;
       c._pop -= dt;
-      const sn = Math.sin(c.th), cs = Math.cos(c.th), E = engineAt(c), rz = -(c.hl || 2.4) + 0.05, outs = REAR.has(c.kind) ? [[0, Math.max(0.45, E[1] * 0.75)]] : [[0.4, 0.3], [-0.4, 0.3]];
-      for (const [ox, oy] of outs) {
+      const sn = Math.sin(c.th), cs = Math.cos(c.th), E = engineAt(c), rz0 = -(c.hl || 2.4) + 0.05, outs = Terre.EXH[c.kind] || (REAR.has(c.kind) ? [[0, Math.max(0.45, E[1] * 0.75)]] : [[0.4, 0.3], [-0.4, 0.3]]);
+      for (const [ox, oy, oz] of outs) {
         if (rnd() < 0.2) continue;
-        const x = c.x + cs * ox + sn * rz, z = c.z - sn * ox + cs * rz, blue = rnd() < 0.25;
+        const rz = oz == null ? rz0 : oz, x = c.x + cs * ox + sn * rz, z = c.z - sn * ox + cs * rz, blue = rnd() < 0.25;
         FX.smoke(x - sn * 0.3, c.y + oy, z - cs * 0.3, c.vx * 0.85 - sn * 6, 0.25, c.vz * 0.85 - cs * 6, 0.36 + rnd() * 0.24, 0.1 + rnd() * 0.08, 1, 0.42 + rnd() * 0.3, 0.08, 0.92, FX.KIND.FIRE);          // flamme orange
         FX.smoke(x, c.y + oy, z, c.vx * 0.9 - sn * 3, 0.1, c.vz * 0.9 - cs * 3, 0.18 + rnd() * 0.1, 0.07, blue ? 0.55 : 1, blue ? 0.7 : 0.92, blue ? 1 : 0.55, 1, FX.KIND.FIRE);          // cœur clair (parfois bleu)
       }

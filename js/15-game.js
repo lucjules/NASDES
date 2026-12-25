@@ -207,6 +207,7 @@ const Game = {
     /* refonte R14 : les 10 dernières surcouches de startRace sont absorbées, dans leur ordre d'exécution. Avant la course : pénalités
        en secondes remises à zéro (15zw-monoplaces.js), état des voitures d'une course à l'autre (15zr-physique2.js), tunnels (15r-tracks3.js) */
     Rules.penReset(this); this.carReset(); this.tunReset();
+    FarBody.reset(this);          // voitures lointaines (15zzp-ombres.js)
     this.loaderStart();          // R8 : écran de chargement (ancienne surcouche de 15zk-finitions.js)
     this.extrasStart();          // R9 : traces effacées, podium refermé (15zf-extras.js, ancienne surcouche)
     this._driftDone = false;          // R7 : anciennes surcouches de 15zd-modes.js (score de drift) et 15x-editor.js (circuit dessiné en course rapide)

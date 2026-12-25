@@ -24,6 +24,7 @@ const PATRON_K = {
   cap: 1.2,                      // plafond de dépenses de la saison (garage, R&D, usine, personnel) : part de W × nombre de courses
   title: [0.15, 0.2],          // sponsor principal : part fixe, part selon l'image de l'écurie
   prim: [0.4, 0.3, 0.25, 0.12],          // primes reversées à l'équipe (mécaniciens et pilote) : victoire, 2e, 3e, 4e à 10e ; part de la prime de la voiture
+  keep: 8, share: 0.6,          // fin de saison : réserve que l'écurie garde (en W), et part du reste partagée entre l'équipe
   ctr: 0.22                      // prime des constructeurs : part de W × nombre de courses, pour la 1re place (−15 % par place)
 };
 const PATRON_ORD = [
@@ -184,6 +185,13 @@ const Patron = (() => {
   /* prime des constructeurs, en fin de saison (avant la remise à zéro du classement) */
   function ctrPrize(c) { const i = Meta.teamStandings(c).findIndex((r) => r.t === c.boss.t); return i < 0 ? { rank: 0, n: 0 } : { rank: i + 1, n: R50(W(c) * Career.races(c) * K.ctr * Math.pow(0.85, i)) }; }
 
+  /* partage des bénéfices, en fin de saison : au-delà d'une réserve, l'équipe touche sa part. Le plafond empêchant de tout dépenser, une
+     écurie qui gagne s'enrichissait sans fin. La réserve suffit toujours pour engager l'écurie dans la catégorie au-dessus et y démarrer.
+     div : la division de la saison prochaine, si elle est connue */
+  function reserve(c, div) { const up = Pilote.nextCat(c.cat); return R50(Math.max(K.keep * W(c), K.keep * winPay(c, c.cat, div == null ? c.div : div), up && CAT[up] ? 2 * entryPrice(c, up) : 0)); }
+  const shareDue = (c, div) => R50(Math.max(0, c.money - reserve(c, div)) * K.share);
+  function shareOut(c, div) { const n = shareDue(c, div); if (n > 0) { c.money -= n; Inter.book(c, 'share', n); mood(c, 5); } return n; }
+
   /* ---------- fonder, racheter, vendre ---------- */
   const make = (o) => ({ t: o.t, name: Ecuries.clean(o.name, Ecuries.NAME) || 'Mon écurie', col: o.col, c2: o.c2, cpt: o.cpt == null ? -1 : o.cpt, cs: 0, since: o.since, how: o.how, ord: 0, mate: null, part: [], cand: [], hist: [] });
   function seat(c, t) {          // le pilote prend le volant n° 1 de la place t, sans contrat ni salaire
@@ -283,6 +291,6 @@ const Patron = (() => {
     if (Array.isArray(x.hist)) b.hist = x.hist.slice(-40).filter((h) => h && typeof h === 'object').map((h) => ({ s: I(h.s, 1, 999, 1), cat: CAT[h.cat] ? h.cat : 'stock', div: I(h.div, 0, C.divs.length - 1, 0), r: I(h.r, 0, 99, 0), p: I(h.p, 0, 99999, 0), w: I(h.w, 0, 99, 0) }));
     return b;
   }
-  return { on, W, winPay, share, payAt, primAt, base, image, title, mate, mid, mateWage, deal, cands, canHire, hire, paceK, mood, slots, partOffers, signPart, rdCost, staffCost, staffPrice, facPrice, fabPrice, costs, race, budget, cap, capUsed, capDue, setRd, room, fits, ctrPrize,
+  return { on, W, winPay, share, payAt, primAt, base, image, title, mate, mid, mateWage, deal, cands, canHire, hire, paceK, mood, slots, partOffers, signPart, rdCost, staffCost, staffPrice, facPrice, fabPrice, costs, race, budget, cap, capUsed, capDue, setRd, room, fits, ctrPrize, reserve, shareDue, shareOut,
     found, open, priceOf, market, buy, value, canSell, sell, endSeason, enter, entryPrice, season, canCpt, setCpt, rename, facMax, san };
 })();

@@ -115,3 +115,41 @@ Les dix modèles sont dans `js/05w-endurance.js`, sur la même coque creuse (`St
 - Planche de bord : profil arrondi, casquette des compteurs, aérateurs, interrupteurs à voyant, coupe-circuit, plaque au nom de la voiture.
 - Mains gantées fermées sur la jante et bras à coude (`HAND`, `limb`), pour toutes les catégories ; avant, des boîtes.
 - `Wipers` : sous la pluie, les bras balaient le pare-brise du joueur et des trois voitures les plus proches (moins de 22 m), à partir du détail Haut. Ils se couchent quand la pluie s'arrête. En vue cockpit, ils chassent les gouttes de l'écran.
+
+## Les voitures de terre à châssis tubulaire (finitions, lot 5)
+
+La sprint car, la midget et la modified sont dessinées par `js/05v-terre.js` (`Terre.build`). `buildBody`, `contentBody` et `cats2Body` lui passent la main dès leur première ligne quand `Terre.has(kind)` est vrai : il n'y a plus d'ancienne version de ces trois voitures ailleurs.
+
+- **Ce qu'on voit** : arceau et châssis en tubes, poste de pilotage creux avec baquet, harnais, volant et compteurs, moteur à cornets, échappements, suspensions, pneus à pavés, jantes à anneau, grillage devant le pilote. Rien ne traverse les roues.
+- **Outils** (`Terre.kit`) : `tube`, `pod` (coque arrondie), `paint` (deux couleurs, avec une hauteur entre 0 et 1), `shock`, `wing`, `driver`, `wheel`.
+- **Numéros** : `DECAL_AT` (`05c`). Ceux de l'aileron du haut demandent un aileron presque plat, sinon ils sont coupés.
+- **Flammes d'échappement** : `Terre.EXH` donne la sortie, lue par `15zf-extras.js`.
+- **Pas de phares** sur ces trois voitures : elles courent sous les projecteurs.
+- **Triangles** (détail Bas à Hyper Max) : sprint 1 630 à 25 892, midget 1 438 à 19 700, modified 1 544 à 21 290. La stock-car va de 1 476 à 21 336.
+
+À relancer après un changement : `carrosserie.js --only=sprint,midget,mod`, `chevauchements.js --skip=B,C --kinds=mod` et `tools/audit/numeros.js`.
+
+La tondeuse est dans le même fichier (`mower`) : capot étroit, plateau de coupe, garde-boue roulés, siège bas, pilote à califourchon.
+
+## Rallycross, late models, legends, derby et camions monstres (finitions, lot 5)
+
+Les dix modèles sont dans `js/05x-terre-fermees.js`, ajoutés à `Fermees.ALL` : même coque creuse que la stock-car, mêmes outils de détail que les GT (`Fermees.T`).
+
+- **Rallycross** : ailes carrées, sabot, bavettes, prise d'air de toit, double aileron sur mâts.
+- **Late models** : caisse en coin, becquet sur jambes de force, phares en autocollant. Au-dessus des roues avant, l'aile doit rester à 0,765 m au moins, sinon le pneu la traverse.
+- **Legends** : ailes rondes, calandre en écu, phares sur pied.
+- **Derby** : réglage `bare` (ni vitres, ni essuie-glaces, ni rétroviseurs), barreaux de pare-brise, chaînes de capot. `crush` froisse la tôle.
+- **Camions monstres** : réglage `rolling: false`. La coque est dessinée à hauteur de pick-up, puis `rig` (`after`) la monte de 1,30 m et dessine le châssis en tubes, les ponts, les bras, les amortisseurs et les pneus. Un compresseur trop haut bouche la vue cockpit.
+- **Triangles** (Très haut) : tondeuse 10 800, late 13 900, derby 14 100, rallycross 15 000 à 18 100, legends 15 200, camions monstres 17 200 à 18 100.
+- Phares et feux stop : `LAMPS` (`06b-night.js`), `BRAKE_POS` (`05-car.js`), `lamp` et `brake` (`05s-modeles.js`), à recaler si le dessin bouge.
+
+## Voitures lointaines
+
+Aux niveaux Haut et plus, une voiture loin de la caméra est dessinée avec une carrosserie allégée (`FarBody`, `js/15zzp-ombres.js`) :
+la même silhouette, construite à un niveau de détail plus bas.
+
+- Distance : 50 m en Haut, 40 m en Très haut et Hyper, 70 m en Hyper Max. Avec un téléobjectif, c'est plus loin ; sur téléphone, un peu moins.
+- Les voitures de même livrée partagent la forme. Elle est préparée derrière l'écran de chargement.
+- Les roues tournent et les salissures suivent. Le joueur, une voiture personnalisée et une voiture abîmée gardent leur vraie carrosserie.
+- Mesure : 30 GT sur `road` en Hyper, 1 418 000 triangles avant, 1 186 000 après (budget 1 200 000) :
+  `node tools/harness/rendu.js --levels=6 --discs=gt:road --cars=30 --budget --noshots`.

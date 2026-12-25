@@ -69,6 +69,7 @@ const GpuTime = (() => {
 const CarFar = (() => {
   let was = false;
   function apply(G, cam) {
+    FarBody.apply(G, cam);          // carrosserie allégée (15zzp-ombres.js)
     const on = !(typeof Duo !== 'undefined' && Duo.on) && !(typeof Photo !== 'undefined' && Photo.on);
     if (!on && !was) return; was = on;
     /* niveaux de détail 1 et plus : numéros, logos et autocollants s'effacent aussi au loin, là où ils ne font que quelques pixels
