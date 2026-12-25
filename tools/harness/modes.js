@@ -130,7 +130,7 @@ async function duels(br) {
 /* F. Kart fun en ligne : un hôte et un invité, reliés par le faux serveur */
 async function net(br) {
   const port = await L.server(); await fetch('http://127.0.0.1:' + port + '/sb/__reset');
-  const opts = (fun) => ({ storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 0, qv: 3, lang: 1 }, meta: { tuto: 1, seen: { how: 1, intro: 1 }, fun } }) }, viewport: out ? { width: 1280, height: 720 } : { width: 480, height: 270 } });
+  const opts = (fun) => ({ storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 0, qv: 3, lang: 1 }, meta: { tuto: 1, seen: { how: 1, intro: 1 }, fun } }) }, viewport: out && !L.lente ? { width: 1280, height: 720 } : { width: 480, height: 270 }, timeout: 180000 });          // deux jeux à la fois : petite image sur une machine lente (la page de l'invité ne s'ouvrait plus en 90 s)
   const A = await L.open(br, 'online=local&fixedres=1', opts({ st: 40, n: 5, k: 2, s: 1 })), B = await L.open(br, 'online=local&fixedres=1', opts({ st: 60, n: 5, k: 5, s: 4 }));
   const wait = (X, fn, a, ms) => X.page.waitForFunction(fn, a, { timeout: ms || 30000 }).then(() => true, () => false);
   await A.page.evaluate(async () => { await Online.register('Alice'); await NetRoom.create(false); }); await wait(A, () => NetRoom.on && !!NetRoom.code);
