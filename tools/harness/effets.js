@@ -44,7 +44,11 @@ const names = arg('scenes', Object.keys(SC).join(',')).split(',');
       const far = () => { for (const c of G.cars) if (c !== p && Math.abs(Track.wrapDelta(c.pj.s, p.pj.s)) < 70) put(c, p.pj.s + 200 + c.idx * 9, 0, 30); };          // le joueur seul devant la caméra
       const flat = () => { let b = 0, bk = 1e9; for (let s = 60; s < Track.total - 60; s += 10) { let q = 0; for (let d = -30; d <= 90; d += 10) q += Math.abs(Track.curvAt(s + d)); if (q < bk && !Track.inPit(s, Track.apronLat + 3)) { bk = q; b = s; } } return b; };          // une ligne droite
       if (k === 'bord') { const s = flat(); p.pj.s = s; far(); hold = (t) => put(p, s + t * 45, Track.apronLat + 2.2, 45); }
-      if (k === 'gravier') { const g = (Track.gravel || [])[0]; if (g) { const lat = (g[2] + g[3]) / 2; p.pj.s = g[0]; far(); hold = (t) => put(p, g[0] + 4 + t * 32, lat, 32); } else err = 'pas de bac à gravier'; }
+      if (k === 'gravier') {          // Track.gravelAt : ce que sent la voiture, avec ou sans rambardes variables (Track.gravel est vide sur un circuit à rambardes, 04g-barriers.js)
+        let s0 = -1, lat = 0; const plein = (s, l) => { for (let d = 0; d <= 32; d += 2) if (!Track.gravelAt(Track.wrap(s + d), l)) return false; return true; };
+        for (let s = 0; s < Track.total && s0 < 0; s += 5) for (let a = Track.HW + 3; a < Track.HW + 30; a += 1) for (const l of [-a, a]) if (s0 < 0 && plein(s, l - 1.5) && plein(s, l + 1.5)) { s0 = s; lat = l; }
+        if (s0 >= 0) { p.pj.s = s0; far(); hold = (t) => { if (t > H && p.surface !== 3) err = 'le bac ne ralentit pas (surface ' + p.surface + ')'; put(p, s0 + 4 + t * 32, lat, 32); }; } else err = 'pas de bac à gravier';
+      }
       if (k === 'derive') { const s = flat(); p.pj.s = s; far(); hold = (t) => put(p, s + t * 32, 0, 32, 0.55); }
       if (k === 'depart') { for (let i = 0; i < 1500 && G.race.state !== 'green'; i++) step(); }
       if (k === 'choc') { const s = flat(), o = G.cars.find((c) => c !== p && !c.gone); p.pj.s = s; far(); put(p, s, 0, 62); put(o, s + 16, 0.7, 0, 1.2); }
