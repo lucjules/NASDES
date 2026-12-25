@@ -74,3 +74,16 @@ Stock-cars et camions sont dessinés un peu plus longs, puis raccourcis à leur 
 - Triangles par voiture : 1 440 (Bas), 2 400 (Moyen), 6 800 (Haut), 14 400 (Très haut), 21 000 (Hyper Max).
 - `CarLOD.park`, le temps d'une construction : voiture au garage, sans pilote (toutes les catégories) ; `off` : numéro de la roue démontée (stock-car).
 - Pour voir une voiture de près sans lancer de course : l'accueil et la page « Course » de la carrière la montrent toujours au moins au détail 3.
+
+## Les voitures de terre à châssis tubulaire (finitions, lot 5)
+
+La sprint car, la midget et la modified sont dessinées par `js/05v-terre.js` (`Terre.build`). `buildBody`, `contentBody` et `cats2Body` lui passent la main dès leur première ligne quand `Terre.has(kind)` est vrai : il n'y a plus d'ancienne version de ces trois voitures ailleurs.
+
+- **Ce qu'on voit** : arceau et châssis en tubes, poste de pilotage creux avec baquet, harnais, volant et compteurs, moteur à cornets, échappements, suspensions, pneus à pavés, jantes à anneau, grillage devant le pilote. Rien ne traverse les roues.
+- **Outils** (`Terre.kit`) : `tube`, `pod` (coque arrondie), `paint` (deux couleurs, avec une hauteur entre 0 et 1), `shock`, `wing`, `driver`, `wheel`.
+- **Numéros** : `DECAL_AT` (`05c`). Ceux de l'aileron du haut demandent un aileron presque plat, sinon ils sont coupés.
+- **Flammes d'échappement** : `Terre.EXH` donne la sortie, lue par `15zf-extras.js`.
+- **Pas de phares** sur ces trois voitures : elles courent sous les projecteurs.
+- **Triangles** (détail Bas à Hyper Max) : sprint 1 630 à 25 892, midget 1 438 à 19 700, modified 1 544 à 21 290. La stock-car va de 1 476 à 21 336.
+
+À relancer après un changement : `carrosserie.js --only=sprint,midget,mod` et `tools/audit/numeros.js`.

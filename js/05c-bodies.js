@@ -48,7 +48,7 @@ function applyDiscipline(car, d) {
 
 /* ---------- silhouettes : même découpage en pièces (1 aileron, 2 lame avant, 3-4 rétroviseurs), mêmes roues ---------- */
 function buildBody(kind, bodyHex, accentHex, lv) {
-  lv = lv || {};
+  lv = lv || {}; if (Terre.has(kind)) return Terre.build(kind, bodyHex, accentHex, lv);          // voitures de terre (05v-terre.js)
   const mo = Modeles.build(kind, bodyHex, accentHex, lv); if (mo) return mo;          // un autre modèle de la catégorie (05s-modeles.js)
   if (!kind || kind === 'stock') return buildCarGeometry(bodyHex, accentHex, lv);
   const body = rgb(bodyHex), acc = rgb(accentHex), dark = [0.07, 0.08, 0.1], glass = [0.13, 0.19, 0.27], tire = [0.05, 0.05, 0.06], hub = lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : [0.62, 0.65, 0.7], chrome = [0.82, 0.84, 0.88], flank = [0.1, 0.1, 0.12];
@@ -73,13 +73,6 @@ function buildBody(kind, bodyHex, accentHex, lv) {
     box(1.95, 0.1, 0.4, 0, 1.36, -2.6, acc, 0, 1); helmet(B, 0.4, 1.62, 0.55, 1, acc);
     for (const sx of [-1, 1]) { wheel(sx * 0.84, 1.7, 0.42, 0.4); wheel(sx * 0.84, -1.75, 0.42, 0.4);          // R14 : roues sous la caisse (2,08 m hors tout ; avant 2,36 m)
       box(0.24, 0.14, 0.1, sx * 1.08, 1.7, 1.3, dark, 0, sx > 0 ? 3 : 4); box(0.36, 0.14, 0.06, sx * 0.62, 0.95, 2.79, [1, 0.95, 0.7], 0); box(0.4, 0.12, 0.06, sx * 0.62, 1.05, -2.76, [1, 0.15, 0.15], 0); }
-  } else if (kind === 'mod') {
-    /* lot 10 : à la taille de la fiche (4,3 × 2,2 m, empattement 2,7 m ; 05m-reel.js) ; avant : 4,43 × 2,65 m, roues trop écartées et jantes hors des pneus */
-    box(1.16, 0.5, 3.9, 0, 0.62, -0.05, side, 1);                                        // caisse étroite (finit 10 cm plus tôt : les échappements du niveau 6 dépassent derrière)
-    box(1.0, 0.5, 1.2, 0, 1.1, -0.5, (cx, cy, cz, nx, ny) => (ny > 0.6 ? body : glass), 1);
-    box(1.7, 0.06, 1.8, 0, 1.95, -0.6, acc, 0, 1); helmet(B, 0, 1.08, -0.45, 1, acc);       // grand aileron de toit
-    for (const sx of [-1, 1]) { box(0.06, 0.9, 1.5, sx * 0.82, 1.55, -0.6, acc, 0, 1); wheel(sx * 0.88, 1.35, 0.36, 0.36, 1); wheel(sx * 0.83, -1.35, 0.4, 0.46, 1); box(0.2, 0.1, 0.1, sx * 0.62, 1.05, 0.3, dark, 0, sx > 0 ? 3 : 4); }
-    box(1.3, 0.05, 0.3, 0, 0.32, 2.05, dark, 0, 2); box(0.3, 0.1, 0.06, 0.35, 0.65, 1.93, [1, 0.95, 0.7], 0); box(0.3, 0.1, 0.06, -0.35, 0.65, 1.93, [1, 0.95, 0.7], 0);
   } else if (kind === 'vintage') {
     /* audit 8 (lot F, § 2.15) : formes rondes des années 1970. Arrondis de 28 cm (avant 20), capot et malle bombés, hanches au-dessus
        des roues, bouts arrondis ; toit en vinyle bombé, lunette fuyante ; pare-chocs chromés qui s'enroulent, quatre phares ronds
@@ -150,6 +143,9 @@ const DECAL_AT = {
   indy: { side: { x: 0.2, y: 0.76, z: -1.05, s: 0.32 }, top: { y: 0.5, z: 1.3, s: 0.32, front: 1 } },
   fe: { side: { x: 0.55, y: 0.36, z: -0.35, s: 0.28 }, top: { y: 0.5, z: 1.2, s: 0.3, front: 1 } },
   heavy: { side: { x: 1.2, y: 1.42, z: 0.72, s: 0.62 }, top: { y: 2.62, z: 0.9, s: 0.85, front: 1 } },          // portière et toit de la cabine
+  sprint: { side: { x: 0.84, y: 1.97, z: -0.42, s: 0.5 }, top: { y: 2.15, z: -0.5, s: 0.66 }, fin: { x: 0.36, y: 0.96, z: -1.34, s: 0.34 } },          // joues et dessus de l'aileron, flancs du réservoir
+  mod: { side: { x: 0.7, y: 0.58, z: -0.08, s: 0.5 }, top: { y: 1.95, z: -0.6, s: 0.66 }, fin: { x: 0.83, y: 1.76, z: -0.6, s: 0.4 } },          // portières, dessus et joues de l'aileron
+  midget: { side: { x: 0.32, y: 0.71, z: 0.66, s: 0.3 }, top: { y: 0.98, z: -0.93, s: 0.36 }, fin: { x: 0.31, y: 0.82, z: -0.86, s: 0.3 } },          // capot et réservoir
   mower: { side: { x: 0.51, y: 0.62, z: -0.15, s: 0.62 }, top: { y: 0.9, z: 0.55, s: 0.5, front: 1 } }          // tondeuse : sur le capot, lisible de face (avant : sous le siège, 35 à 47 % visible)
 };
 function buildBodyDecals(kind, num, mdl) {
@@ -169,7 +165,7 @@ function buildBodyDecals(kind, num, mdl) {
       if (Math.abs(x) > 0.9) { p.setX(i, Math.sign(x) * K.sx); p.setY(i, (yy - 0.52) * sc + K.y); if (sc !== 1) p.setZ(i, (z + 0.15) * sc - 0.15); }
       else { p.setY(i, K.top); if (ts !== 1 || K.tz != null) { p.setX(i, x * ts); p.setZ(i, (z + 0.5) * ts + (K.tz != null ? K.tz : -0.5)); } } }
   } else {
-    const sx = { truck: 1.03, mod: 0.64, vintage: 0.97, hyper: 0.99 }[kind] || 1, y = { truck: 0.85, mod: 0.62, vintage: 0.52, hyper: 0.42 }[kind] || 0.52, top = { truck: 2.11, mod: 2.0, vintage: 1.36, hyper: 1.04 }[kind] || 1.325;
+    const sx = { truck: 1.03, vintage: 0.97, hyper: 0.99 }[kind] || 1, y = { truck: 0.85, vintage: 0.52, hyper: 0.42 }[kind] || 0.52, top = { truck: 2.11, vintage: 1.36, hyper: 1.04 }[kind] || 1.325;
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), yy = p.getY(i); if (Math.abs(x) > 0.9) { p.setX(i, Math.sign(x) * sx); p.setY(i, yy - 0.52 + y); } else p.setY(i, top); }
   }
   p.needsUpdate = true; return g;

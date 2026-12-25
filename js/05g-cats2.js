@@ -51,6 +51,7 @@ CFG.career.venues.push(
 
 /* ---------- silhouettes ---------- */
 function cats2Body(kind, bodyHex, accentHex, lv) {
+  if (Terre.has(kind)) return Terre.build(kind, bodyHex, accentHex, lv);          // voitures de terre (05v-terre.js)
   lv = lv || {}; const mo = Modeles.build(kind, bodyHex, accentHex, lv); if (mo) return mo;          // un autre modèle de la catégorie (05s-modeles.js)
   const body = rgb(bodyHex), acc = rgb(accentHex), dark = [0.07, 0.08, 0.1], glass = [0.13, 0.19, 0.27], tire = [0.05, 0.05, 0.06], flank = [0.1, 0.1, 0.12], chrome = [0.82, 0.84, 0.88], skin = [0.93, 0.76, 0.62];
   const hub = lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : [0.62, 0.65, 0.7], B = new GeoBuilder(), M = new THREE.Matrix4(), S = new THREE.Matrix4(), LITE = [1, 0.95, 0.7], TAIL = [1, 0.15, 0.15];
@@ -108,12 +109,6 @@ function cats2Body(kind, bodyHex, accentHex, lv) {
     box(1.2, 0.05, 0.32, 0, 0.82, -2.32, acc, 0, 1); for (const sx of [-1, 1]) box(0.04, 0.3, 0.4, sx * 0.6, 0.74, -2.3, acc, 0, 1);
     for (const sx of [-1, 1]) { wheel(sx * 0.675, 1.62, 0.33, 0.27, 1); wheel(sx * 0.66, -1.35, 0.34, 0.3, 1); }
     head(0, 0.72, -0.15, 0.88);
-  } else if (kind === 'midget') {                                 // midget : toute petite monoplace de terre avec arceau
-    /* lot 10 : à la taille de la fiche ; R14 : fiche revérifiée (3,05 × 1,65 m, empattement 1,9 m, règlement de la série nationale) ; avant : 3,3 × 1,9 m, empattement 2,1 m */
-    box(0.8, 0.5, 2.4, 0, 0.6, 0, side(0.5, 0.68), 1); box(0.6, 0.3, 0.5, 0, 0.55, 1.35, body, 1);
-    for (const sx of [-1, 1]) for (const sz of [0.2, -0.55]) box(0.05, 0.6, 0.05, sx * 0.38, 1.15, sz, dark, 0); box(0.84, 0.05, 0.85, 0, 1.45, -0.17, body, 0);
-    for (const sx of [-1, 1]) { wheel(sx * 0.64, 0.98, 0.3, 0.26, 1); wheel(sx * 0.62, -0.92, 0.4, 0.42, 1); box(0.06, 0.06, 1.0, sx * 0.52, 0.4, 0.03, chrome, 0); }
-    box(0.5, 0.2, 0.3, 0, 0.6, -1.3, dark, 0, 1); head(0, 1.05, -0.2, 0.95);
   } else if (kind === 'legends') {                                // legends : petit coupé des années 30, ailes rondes, calandre chromée
     /* lot 8 : à la taille de la fiche ; R14 : fiche revérifiée (3,2 × 1,55 m, empattement 1,85 m) ; avant : 3,4 m, empattement 2,2 m */
     shell(1.1, 0.6, 3.1, 0, 0.62, 0, 0.24, side(0.5, 0.66), 'body');
