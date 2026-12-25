@@ -226,7 +226,8 @@ const Game = {
     this.applyOptions(); const career = this.mode === 'career'; this.gridMode = this.mode; Replay.reset(this.cars); Moments.reset(this); Chatter.reset();
     const sp = this.special;
     if (sp && (sp.id === 'endu' || (MODE2[sp.id] && MODE2[sp.id].sim))) setPhysMode(1); else if (sp && sp.id !== 'duo') setPhysMode(0);
-    const D = this.curDisc = career ? catDisc(this.career) : sp && !this.raceDiscId ? DISC.stock : DISC[this.raceDiscId] || DISCIPLINES[this.profile.opt.disc] || DISC.stock;      // carrière : la discipline de sa catégorie
+    Epoques.sync(this);          // l'époque de la grille, avant toute mesure de la voiture (05y-epoques.js)
+    const D = this.curDisc = Epoques.disc(career ? catDisc(this.career) : sp && !this.raceDiscId ? DISC.stock : DISC[this.raceDiscId] || DISCIPLINES[this.profile.opt.disc] || DISC.stock);      // carrière : la discipline de sa catégorie
     let tid = career ? this.venue.track : (this.trackOverride || TRACK_ORDER[this.profile.opt.track]);
     if (!career && !D.tracks.includes(tid)) { tid = D.tracks[0]; this.toast(T('{d} : circuit remplacé par {t}', { d: T(D.name), t: T(TRACKS[tid].name) }), 2600); }
     PitLayout.want = { disc: D.id, n: Rules.fieldSize(this, tid) };                              // stands adaptés à la catégorie et au plateau (03b-pits.js)
@@ -281,7 +282,8 @@ const Game = {
     }
     Rules.setupStages(this); HudX.reset();
     const rk = career ? (k) => Save.ceff(this.career, k) : !sp ? Save.qeff : null;         // règles : celles de la carrière ou de la course rapide
-    this.noCautions = !!rk && !rk('yellow'); this.noPen = !!rk && !rk('pen'); Mech.failOn = !rk || !!rk('fail');
+    this.noCautions = (!!rk && !rk('yellow')) || D.sc === false;          // pas de voiture de sécurité avant qu'elle existe
+     this.noPen = !!rk && !rk('pen'); Mech.failOn = !rk || !!rk('fail');
     /* audit 8 (lot A2) : chaque écurie a sa voiture (deux qualités, un défaut, 13j-concepts.js) ; en course rapide, option « voitures
        identiques » ; les modes spéciaux (défis, contre-la-montre, à deux…) gardent des voitures identiques */
     const cptSeed = career ? this.career.seed : 0, cptOn = career || (!sp && !Save.quick.last.same), cptOf = (c) => (cptOn ? Concept.forTeam(c.tm, cptSeed) : -1);
@@ -1266,7 +1268,7 @@ const Game = {
     const S = this.profile.setup, D = Tyres.menuDisc(), fx = this.setupEffects(), sg = (x, d) => (x > 0 ? '+' : '') + x.toFixed(d).replace('.', ',');
     $('suSub').textContent = T(Phys.real ? 'Mode réaliste : les réglages ont leur plein effet.' : Phys.mode ? 'Mode simulation : les réglages ont leur plein effet.' : 'Mode arcade : les réglages ont la moitié de leur effet.') + ' ' + T('Les changements sont conservés pour ce profil.');
     let h = '<div class="pre">' + SETUP_PRESETS.map((p) => '<div class="comp" data-su="preset:' + p.id + '" role="button">' + T(p.name) + '</div>').join('') + '</div>';
-    for (const d of SETUP_DEF) h += '<div class="stp"><div class="sl"><b>' + T(d.label) + '</b><small>' + T(d.hint) + '</small></div><div class="pm' + (S[d.key] <= -5 ? ' no' : '') + '" data-su="' + d.key + ':-1" role="button">−</div><div class="val">' + (S[d.key] > 0 ? '+' : '') + S[d.key] + '</div><div class="pm' + (S[d.key] >= 5 ? ' no' : '') + '" data-su="' + d.key + ':1" role="button">+</div></div>';
+    for (const d of SETUP_DEF) if (d.key !== 'df' || !Epoques.flat(D.id)) h += '<div class="stp"><div class="sl"><b>' + T(d.label) + '</b><small>' + T(d.hint) + '</small></div><div class="pm' + (S[d.key] <= -5 ? ' no' : '') + '" data-su="' + d.key + ':-1" role="button">−</div><div class="val">' + (S[d.key] > 0 ? '+' : '') + S[d.key] + '</div><div class="pm' + (S[d.key] >= 5 ? ' no' : '') + '" data-su="' + d.key + ':1" role="button">+</div></div>';
     h += '<h3 class="sech">' + T('GOMMES DE DÉPART') + '</h3><div class="pre">' + Tyres.list(D).map((i) => '<div class="comp' + (Tyres.fold(S.comp, D) === i ? ' on' : '') + '" data-su="comp:' + i + '" role="button"><i style="background:' + Tyres.info(i, D).col + '"></i>' + T(Tyres.info(i, D).name) + '</div>').join('') + '</div>';
     h += '<div class="stp"><div class="sl"><b>' + T('Carburant au départ') + '</b><small>' + T('Simulation : moins d\'essence = voiture plus légère, mais arrêt plus tôt') + '</small></div><div class="pm" data-su="fuel:-1" role="button">−</div><div class="val">' + S.fuel * 10 + ' %</div><div class="pm" data-su="fuel:1" role="button">+</div></div>';
     $('suRows').innerHTML = h;
@@ -1729,7 +1731,7 @@ const Game = {
     this.toast(T('Rétroviseur : {n}', { n: T(['Auto', 'Oui', 'Non'][o.mirror]) }), 1200);
   },
   render() {
-    if (this.careersOpen || this.settingsOpen || (this.quickOpen && (this.qView || !this.qStage()))) return;           // écrans opaques : inutile de dessiner la scène en dessous
+    if (this.careersOpen || this.settingsOpen || (this.quickOpen && ((this.qView && this.qView !== 'era') || !this.qStage()))) return;           // écrans opaques : inutile de dessiner la scène en dessous
     const cam = this.camera, p = this.player;
     if (Photo.on) Photo.apply(cam);
     this.sky.position.copy(cam.position);

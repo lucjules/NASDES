@@ -32,7 +32,7 @@ const Assist = (() => {
   /* aide de stabilité (audit 8, lot B ; réglage « esp ») : en survirage, passé le seuil de l'aide (ESP_LV, 05-car.js), le gaz est réduit
      (moyenne : jusqu'à −45 %, complète : −80 %) ; le plafond de rotation, lui, est dans stepCar */
   function stab(car, out) {
-    const e = ESP_LV[car.esp]; if (!e || car.P.slide || Track.dirt || car.vf < 8 || car.w * car.vl >= 0) return;          // pas sur les séries qui glissent exprès (SLIDE_DISC)
+    const e = espLv(car); if (!e || car.P.slide || Track.dirt || car.vf < 8 || car.w * car.vl >= 0) return;          // pas sur les séries qui glissent exprès (SLIDE_DISC)
     const b = Math.atan2(Math.abs(car.vl), car.vf) * 57.3; if (b <= e[1]) return;
     out.thr *= 1 - (car.esp === 2 ? 0.8 : 0.45) * smooth01((b - e[1]) / 4); act = Math.max(act, 0.6);
   }

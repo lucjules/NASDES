@@ -60,6 +60,7 @@ const G = {
     { n: 'confort', c: H + 'confort.js', t: 600 },
     { n: 'voix', c: H + 'voix.js', t: 400 },
     { n: 'categories', c: H + 'categories.js --sec=15', t: 600 },
+    { n: 'epoques', c: H + 'epoques.js', t: 600 },
     { n: 'volant', c: H + 'volant.js --out=%c', t: 600 },
     { n: 'inclinaison', c: H + 'inclinaison.js --out=%c', t: 400 },
     { n: 'qualifs-1', c: H + 'qualifs.js --shots=%c --skip=C,D,E,F', t: 900 },
@@ -142,7 +143,7 @@ const G = {
    besoin du décor, pour les caméras ou les objets posés). Un banc absent de ces listes garde le jeu complet. OVALIA_RAPIDE=0 : le jeu complet pour tous */
 const RAPIDE = {
   2: ('fiches determinism project-check save-migration nav reglages races secteurs-drs depart penal attaque direction caracteres reprise flashback ' +
-    'courses-longues mfd radio confort voix categories qualifs ui-en ui-fr pilote recit calendrier journal developpement achats intersaison patron histoire ' +
+    'courses-longues mfd radio confort voix categories qualifs ui-en ui-fr pilote recit calendrier journal epoques developpement achats intersaison patron histoire ' +
     'equilibre weekend weekend-simule en-ligne kart-en-ligne synchro defi modes sauvegarde anti-triche anti-triche-ia').split(' '),
   1: ('coach temps-forts tele podium son musique standings volant inclinaison patron-ui ecuries chevauchements chevauchements-tout').split(' ')
 };
@@ -187,6 +188,7 @@ const TABLE = [
   [/defi|quick|modes3|15g-ui|comptes/, ['defi']],
   [/modes|kartfun|quick|15c-rules|flashback|15-game/, ['modes']],
   [/kartfun|reseau|salon|arbitre/, ['kart-en-ligne']],
+  [/epoques|05-car|05b-mech|05m-reel|05c-|quick|intersaison|15n-race/, ['epoques']],
   [/trophees/, ['trophees']],
   [/modeles|bodies|05-car|content|cats2|garage|quick|save|salon/, ['modeles']],
   [/ecurie|patron/, ['patron', 'patron-ui', 'ecuries', 'ecurie']],

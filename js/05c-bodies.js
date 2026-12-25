@@ -41,9 +41,11 @@ const SLIDE_DISC = new Set(['drift', 'dirt', 'rx', 'sprint', 'midget', 'derby', 
 /* applique la discipline aux caractéristiques d'une voiture (après le calcul de base) */
 function applyDiscipline(car, d) {
   const k = (d || DISCIPLINES[0]).k, P = car.P, dirt = Track.def && Track.def.surface === 'dirt';
-  P.aero = AERO_OF[(d || DISCIPLINES[0]).id] || 0; P.stab = STAB_OF[(d || DISCIPLINES[0]).id] || null; P.slide = SLIDE_DISC.has((d || DISCIPLINES[0]).id);
+  P.aero = d && d.era ? d.aero : AERO_OF[(d || DISCIPLINES[0]).id] || 0; P.stab = d && d.era ? d.stab : STAB_OF[(d || DISCIPLINES[0]).id] || null; P.slide = SLIDE_DISC.has((d || DISCIPLINES[0]).id);
   P.vMax *= k.vMax; P.accel *= k.accel; P.grip *= k.grip * (dirt && k.dirt ? k.dirt : 1); P.brake *= k.brake; P.wear *= k.wear; P.draftK = (P.draftK || 1) * k.draft;
   setVehDim(car, (d || DISCIPLINES[0]).body); car.mass = Math.max(car.minMass, (car.mass || CFG.car.mass) + k.mass); car.inertia = carInertia(car);         // taille et poids réels du véhicule
+  for (const x of ['dirty', 'pwr', 'lag', 'loose', 'flat', 'ersK', 'pushV', 'pushA']) { if (d && d.drive && d.drive[x]) P[x] = d.drive[x]; else delete P[x]; }          // conduite de l'époque (05y-epoques.js) ; rien ne reste de la précédente
+  if (d && d.drive && !d.drive.dirty) P.dirty = 0;
 }
 
 /* ---------- silhouettes : même découpage en pièces (1 aileron, 2 lame avant, 3-4 rétroviseurs), mêmes roues ---------- */
