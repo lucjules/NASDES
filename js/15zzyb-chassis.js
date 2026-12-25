@@ -63,6 +63,13 @@ const Chassis = (() => {
         for (let v = 0; v < 3; v++) { const o = (t + v) * 3, x = P[o] * sx; if (x < lo) lo = x; if (x > hi) hi = x; yc += P[o + 1]; zc += P[o + 2]; }
         bridged = hi >= xi - 0.08 && lo <= edge + 0.04 && Math.abs(zc / 3 - cz) < 0.35 && Math.abs(yc / 3 - cy) < r * 0.75;
       }
+      /* passage de roue fermé (coque creuse) : une paroi pleine passe au ras de la roue, à hauteur du moyeu. Rien à relier : les bras traverseraient l'aile. */
+      for (let t = 0; t + 2 < n && !bridged; t += 3) {
+        if (id[t] >= 0) continue;
+        let xl = 9, xh = -9, yl = 9, yh = -9, zl = 9, zh = -9;
+        for (let v = 0; v < 3; v++) { const o = (t + v) * 3, x = P[o] * sx, y = P[o + 1], z = P[o + 2]; xl = Math.min(xl, x); xh = Math.max(xh, x); yl = Math.min(yl, y); yh = Math.max(yh, y); zl = Math.min(zl, z); zh = Math.max(zh, z); }
+        bridged = xl >= xi - 0.14 && xh <= xi + 0.02 && xh - xl < 0.02 && yl < cy - r * 0.3 && yh > cy + r * 0.3 && zl < cz + 0.1 && zh > cz - 0.1;
+      }
       if (bridged) continue;
       /* ancrage d'un bras sur la caisse : le point le plus extérieur à cette hauteur (fenêtre élargie si la caisse n'y est pas) */
       const pick = (Y) => {

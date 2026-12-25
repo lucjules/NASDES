@@ -244,5 +244,7 @@ const Fermees = (() => {
   const ALL = { gt: GT, tour: TOUR, truck: TRUCK };
   const has = (kind) => !!ALL[kind];
   const build = (kind, bodyHex, accentHex, lv) => { const a = ALL[kind]; return StockCar.shell(a[clamp((lv && lv.mdl) | 0, 0, a.length - 1)], bodyHex, accentHex, lv); };
-  return { has, build, ALL };
+  /* outils de détail et liste ouverte : d'autres fichiers ajoutent leurs voitures (05w-endurance.js) */
+  const T = { skin, rect, lens, mouth, almond, roundLamp, splitter, diffuser, swan, seams, vents, rearSkin, pipes, sidePipe, lip };
+  return { has, build, ALL, T };
 })();
