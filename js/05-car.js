@@ -38,7 +38,7 @@ const yDrop = (y, hh, top, bot) => (bot || 0) + (top - (bot || 0)) * clamp((y + 
    Avant, tous les véhicules avaient la boîte d'une voiture (4,8 × 1,96 m) : 30 karts sur une piste de 12 m se percutaient sans cesse. */
 /* emplacement du moteur (repère de la voiture : x vers la gauche, y vers le haut, z vers l'avant) : la fumée et le feu en sortent.
    Moteur avant par défaut ; arrière ou central pour les monoplaces et les prototypes ; à droite du pilote sur un kart */
-const ENGINE_AT = { kart: [-0.37, 0.38, -0.35], mower: [0, 0.75, 0.55], f1: [0, 0.85, -1.3], fr: [0, 0.8, -1.05], indy: [0, 0.85, -1.3], fe: [0, 0.6, -1.1], hyper: [0, 0.95, -1.3], proto: [0, 0.95, -1.3],
+const ENGINE_AT = { kart: [-0.37, 0.38, -0.35], mower: [0, 0.75, 0.55], f1: [0, 0.85, -1.3], fr: [0, 0.8, -1.05], fs: [0, 0.83, -1.2], indy: [0, 0.85, -1.3], fe: [0, 0.6, -1.1], hyper: [0, 0.95, -1.3], proto: [0, 0.95, -1.3],
   monster: [0, 2.2, 1.3], sprint: [0, 0.95, 0.88], midget: [0, 0.85, 0.78], mod: [0, 0.85, 1.0], legends: [0, 0.95, 1.1], smod: [-0.17, 0.87, 0.95], truck: [0, 1.3, 1.9], heavy: [0, 1.2, 0.4] };
 const engineAt = (car) => (Modeles.get(car.kind, car.mdl) || {}).eng || ENGINE_AT[car.kind] || [0, 0.9, 1.7];          // un modèle peut avoir son moteur ailleurs (05s-modeles.js)
 let WIPE_LOG = null, CABIN_LOG = null;          // essuie-glaces (axe, bout de la raclette, point plus haut sur la vitre) et habitacle ouvert de la carrosserie construite (05t-stockcar.js ; animés dans 15zb-vehicules.js)
@@ -736,6 +736,6 @@ function syncCar(car, dt, blobs) {
   car.pivot.rotation.set(car.dp + hop, 0, car.dr + hop * 0.8);
   if (blobs) { car.group.updateMatrixWorld(true); _bm.multiplyMatrices(car.group.matrixWorld, _bl); blobs.setMatrixAt(car.idx, _bm); }
   if (car._bandComp !== car.comp) CarFinish.band(car);          // R12 : la bande des pneus suit la gomme montée
-  if (car.kind === 'f1' && (car.drs || car._flap)) drsFlap(car, dt);          // audit 8 (lot D) : le volet de l'aileron s'ouvre avec le DRS (05f-gp.js)
+  if ((car.kind === 'f1' || car.kind === 'fs') && (car.drs || car._flap)) drsFlap(car, dt);          // audit 8 (lot D) : le volet de l'aileron s'ouvre avec le DRS (05f-gp.js)
 }
 

@@ -29,13 +29,13 @@ const NO_STOPS = new Set(['kart', 'rx', 'drift', 'derby', 'mower', 'monster', 'l
 const dryOnly = (discId, trackId) => { const d = TRACKS[trackId]; return US_SERIES.has(discId) && !!d && !!d.segs && (d.surface === 'dirt' || !d.segs.some((s) => s[0] === 'A' && s[1] < 0)); };
 
 /* appui aérodynamique par discipline (audit 6) : 0 = aucun ; les monoplaces et prototypes en ont beaucoup (voir aeroF, 05-car.js) */
-const AERO_OF = { gp: 0.45, hyper: 0.4, proto: 0.32, indy: 0.3, sprint: 0.2, fe: 0.18, gt: 0.15, smod: 0.12, dirt: 0.08, stock: 0.06, truck: 0.04, late: 0.04, midget: 0.04, rx: 0.04, drift: 0.03, tour: 0.08 };
+const AERO_OF = { gp: 0.45, fesp: 0.38, hyper: 0.4, proto: 0.32, indy: 0.3, sprint: 0.2, fe: 0.18, gt: 0.15, smod: 0.12, dirt: 0.08, stock: 0.06, truck: 0.04, late: 0.04, midget: 0.04, rx: 0.04, drift: 0.03, tour: 0.08 };
 /* seuil de décrochage par discipline (audit 8, lot B) : [b0, b1, cl], dérive en degrés. En survirage, au-delà de b0 la rotation visée n'est plus
    plafonnée à 1,1 × l'adhérence : le plafond descend vers cl × l'adhérence (atteint à b1), le braquage en trop élargit la trajectoire
    (sous-virage) au lieu de faire partir l'arrière. Voitures à appui : fenêtre étroite ; GT, ovales, anciennes : de plus en plus large ;
    rien pour le karting (glisse propre au kart, 15zo-karting.js). Le drift, la terre, le rallycross, les sprint cars, les midgets et les
    engins de foire glissent exprès : l'aide de stabilité du joueur ne s'y applique pas (SLIDE_DISC). Voir stepCar (05-car.js). */
-const STAB_OF = { gp: [1.5, 4, 0.95], freg: [1.5, 4, 0.95], indy: [1.5, 4, 0.95], fe: [1.5, 4, 0.95], hyper: [1.5, 4, 0.95], proto: [1.8, 4.5, 0.95], gt: [2, 5, 0.96],
+const STAB_OF = { gp: [1.5, 4, 0.95], freg: [1.5, 4, 0.95], fesp: [1.5, 4, 0.95], indy: [1.5, 4, 0.95], fe: [1.5, 4, 0.95], hyper: [1.5, 4, 0.95], proto: [1.8, 4.5, 0.95], gt: [2, 5, 0.96],
   stock: [2.5, 6, 0.97], truck: [2.5, 6, 0.97], late: [3, 7, 0.97], smod: [3, 7, 0.97], legends: [3.5, 8, 0.98], retro: [3.5, 8, 0.98], tour: [2.5, 6, 0.97], heavy: [3, 7, 0.97] };
 const SLIDE_DISC = new Set(['drift', 'dirt', 'rx', 'sprint', 'midget', 'derby', 'mower', 'monster']);
 /* angle de caisse en glissade (degrés, voir slideStep, 05-car.js) : en virage, ces voitures roulent vraiment en travers.
@@ -67,6 +67,7 @@ const DECAL_AT = {
   hyper: { side: { x: 0.99, y: 0.36, z: -0.05, s: 0.38 }, top: { y: 0.45, z: 1.78, s: 0.32, front: 1 }, fin: { x: 0.016, y: 0.965, z: -1.5, s: 0.17 } },
   f1: { side: { x: 0.24, y: 0.73, z: -0.88, s: 0.26 }, top: { y: 0.55, z: 1.2, s: 0.3, front: 1 } },
   fr: { side: { x: 0.22, y: 0.71, z: -0.78, s: 0.25 }, top: { y: 0.55, z: 0.98, s: 0.28, front: 1 } },
+  fs: { side: { x: 0.23, y: 0.72, z: -0.84, s: 0.25 }, top: { y: 0.55, z: 1.08, s: 0.28, front: 1 } },
   indy: { side: { x: 0.25, y: 0.72, z: -0.95, s: 0.26 }, top: { y: 0.55, z: 1.2, s: 0.3, front: 1 } },
   fe: { side: { x: 0.25, y: 0.68, z: -0.84, s: 0.21 }, top: { y: 0.5, z: 1.1, s: 0.28, front: 1 } },
   smod: { side: { x: 0.46, y: 0.66, z: -0.2, s: 0.32 }, top: { y: 2.0, z: -0.4, s: 0.8 } },          // flanc au-dessus de l'échappement, dessus de l'aileron

@@ -66,7 +66,7 @@ const Career2 = (() => {
   /* chaque sport a son public (docs/CONCEPTION.md, lot 4) : le meilleur pilote de tondeuse du monde n'a pas 130 000 fans. La vente de produits dérivés suit la
      part du plafond : l'argent gagné reste celui de la catégorie. Celui qui dépasse déjà le plafond garde ses fans */
   const FANS_CAP = 250000, FANS_OF = { mower: 12000, kart: 20000, derby: 25000, legends: 25000, midget: 40000, mod: 40000, smod: 40000, freg: 40000, late: 50000, tour: 60000, sprint: 80000, heavy: 80000, rx: 80000,
-    truck: 100000, monster: 120000, drift: 120000, retro: 120000, fe: 120000, gt: 120000, endu: 150000, indy: 180000, hyper: 200000 };
+    truck: 100000, fesp: 100000, monster: 120000, drift: 120000, retro: 120000, fe: 120000, gt: 120000, endu: 150000, indy: 180000, hyper: 200000 };
   const fansCap = (c) => (c.storyKey ? FANS_CAP : FANS_OF[c.cat] || FANS_CAP);
   function addFans(c, k) {
     const cap = fansCap(c), room = Math.max(0, 1 - c.fans / cap), pct = k.pct || 0, add = (k.add || 0) * Math.max(0.15, cap / FANS_CAP);

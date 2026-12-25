@@ -15,11 +15,11 @@
    ===================================================================== */
 const CarDetail = (() => {
   const NEAR = 60, NEAR_TOUCH = 35;          // téléphone : moins de voitures détaillées à la fois
-  const RAINL = new Set(['f1', 'fr', 'indy', 'fe']);                                     // feu de pluie
-  const COMPRING = new Set(['f1', 'fr', 'indy', 'fe']);                                  // monoplaces : écrou central doré
+  const RAINL = new Set(['f1', 'fr', 'fs', 'indy', 'fe']);                                     // feu de pluie
+  const COMPRING = new Set(['f1', 'fr', 'fs', 'indy', 'fe']);                                  // monoplaces : écrou central doré
   const ANT = new Set(['stock', 'gt', 'truck', 'drift', 'tour']);
-  const NOEXH = new Set(['f1', 'fr', 'indy', 'fe', 'smod', 'kart', 'mower', 'heavy', 'sprint', 'midget', 'mod', 'rx', 'late', 'legends', 'derby', 'monster']), REAR = new Set(['hyper', 'proto']);          // NOEXH : pas de tuyau à ajouter (ces voitures dessinent le leur)
-  const NOHOOK = new Set(['f1', 'fr', 'indy', 'fe', 'kart', 'mower', 'sprint', 'midget', 'smod', 'mod', 'truck', 'heavy', 'rx', 'legends', 'derby', 'monster']);          // camion : son gros pare-chocs tient lieu de crochet          // lot 10 : pas de crochet sur un modifié de terre (il dépassait de 13 cm à l'arrière)
+  const NOEXH = new Set(['f1', 'fr', 'fs', 'indy', 'fe', 'smod', 'kart', 'mower', 'heavy', 'sprint', 'midget', 'mod', 'rx', 'late', 'legends', 'derby', 'monster']), REAR = new Set(['hyper', 'proto']);          // NOEXH : pas de tuyau à ajouter (ces voitures dessinent le leur)
+  const NOHOOK = new Set(['f1', 'fr', 'fs', 'indy', 'fe', 'kart', 'mower', 'sprint', 'midget', 'smod', 'mod', 'truck', 'heavy', 'rx', 'legends', 'derby', 'monster']);          // camion : son gros pare-chocs tient lieu de crochet          // lot 10 : pas de crochet sur un modifié de terre (il dépassait de 13 cm à l'arrière)
   const NOBRK = new Set(['kart', 'mower']);
   const MAT = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.45, roughness: 0.4 });
   const RAIN = new THREE.MeshBasicMaterial({ color: 0xff2418, toneMapped: false });

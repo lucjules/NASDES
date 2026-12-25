@@ -19,14 +19,14 @@ CFG.career.venues.push(
   { id: 'fendu', name: 'Grande Finale d\'Endurance', track: 'roadl', laps: 16, sky: 'golden', weather: { rainP: 0.35, windMax: 5, temp: 21 }, grip: 1, wear: 1.1, mist: 1.1, pay: 1.5, pts: 1.5, note: 'Du soleil couchant à la nuit · points ×1,5 · relais' }
 );
 
-/* ---------- silhouettes : f1 et fr dans 05u-monoplaces.js ---------- */
+/* ---------- silhouettes : f1, fr et fs dans 05u-monoplaces.js ---------- */
 /* volets mobiles (audit 8, lot D) : quand le DRS s'ouvre, le volet arrière pivote autour de son bord de fuite et son bord d'attaque se lève
    d'environ 8 cm (la fente entre le plan principal et le volet s'ouvre, comme en vrai) ; il se referme en 0,1 s au freinage.
    Un volet est l'élément d'aileron (pièce part) posé en (y, z) avec l'angle a et la corde c (Monoplace.flaps, 05u-monoplaces.js et 05u-epoques.js ;
    niveau de détail ≥ 1). Une époque peut n'en avoir aucun, ou deux : en 2026, l'aileron avant s'ouvre aussi. x0 : début du volet depuis l'axe.
    Ses sommets sont repérés une fois sur la forme au repos, puis tournés (positions et normales) seulement quand l'angle change */
 function drsFlap(car, dt) {
-  const FS = Monoplace.flaps(car.mdl); if (!FS || !(car.lod >= 1) || !car.geo) return;
+  const FS = Monoplace.flaps(car.kind, car.mdl); if (!FS || !(car.lod >= 1) || !car.geo) return;
   const geo = car.geo, A = geo.attributes.position.array, N = geo.attributes.normal, NA = N ? N.array : null, R = car.restPos;
   if (!car._flap || car._flap.geo !== geo) {
     const part = geo.userData.part; if (!R || !part) return;
@@ -58,7 +58,7 @@ function drsFlap(car, dt) {
   }
   if (moved) { geo.attributes.position.needsUpdate = true; if (N) N.needsUpdate = true; }
 }
-Object.assign(NEW_BODIES, { f1: { sx: 0.4, y: 0.4, top: 0.62 }, fr: { sx: 0.36, y: 0.4, top: 0.6 }, proto: { sx: 0.94, y: 0.42, top: 0.98 } });
+Object.assign(NEW_BODIES, { f1: { sx: 0.4, y: 0.4, top: 0.62 }, fr: { sx: 0.36, y: 0.4, top: 0.6 }, fs: { sx: 0.385, y: 0.4, top: 0.61 }, proto: { sx: 0.94, y: 0.42, top: 0.98 } });
 {
-  const bb = buildBody; buildBody = function (kind, bodyHex, accentHex, lv) { return kind === 'f1' || kind === 'fr' ? Monoplace.build(kind, bodyHex, accentHex, lv) : bb(kind, bodyHex, accentHex, lv); };
+  const bb = buildBody; buildBody = function (kind, bodyHex, accentHex, lv) { return kind === 'f1' || kind === 'fr' || kind === 'fs' ? Monoplace.build(kind, bodyHex, accentHex, lv) : bb(kind, bodyHex, accentHex, lv); };
 }

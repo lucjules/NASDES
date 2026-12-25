@@ -63,7 +63,7 @@ const RECIT_SCENES = [
 ];
 
 const Recit = (() => {
-  const PATH_OF = { mono: 'V', ovale: 'O', terre: 'O', endu: 'E' };
+  const PATH_OF = { mono: 'V', elec: 'V', ovale: 'O', terre: 'O', endu: 'E' };
   const MS = Object.fromEntries(RECIT_SCENES.map((s) => [s.id, s]));
   const on = (c) => !!c && Pilote.on(c) && !!c.rc;
   const seasons = () => (typeof HIST_SEASONS !== 'undefined' ? HIST_SEASONS : {});
@@ -150,7 +150,7 @@ const Recit = (() => {
     if (!on(c)) return; const st = c.rc;
     if (change && !st.flags.m_move && !st.q.includes('m:m_move')) st.q.push('m:m_move');
     if (!o.cat || !st.flags.d_s3) return;          // la voie suit la catégorie où l'on monte (même après le choix du gala)
-    const p = PATH_OF[Pilote.ladderOf(o.cat).id]; if (p) { st.path = p; if (typeof HIST_PATH_ACH !== 'undefined' && HIST_PATH_ACH && HIST_PATH_ACH[p]) Hist.award(HIST_PATH_ACH[p]); }
+    const p = PATH_OF[Pilote.ladderOf(o.cat, c).id]; if (p) { st.path = p; if (typeof HIST_PATH_ACH !== 'undefined' && HIST_PATH_ACH && HIST_PATH_ACH[p]) Hist.award(HIST_PATH_ACH[p]); }
   }
   /* ---------- file des scènes à jouer au QG ----------
      next(c) : la prochaine scène (objet scène, étape à utiliser) ou null ; la file est vidée au fur et à mesure */

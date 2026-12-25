@@ -18,7 +18,7 @@
    la sortie du virage, fermeture 70 m avant le freinage suivant, point de détection 150 m avant l'ouverture. Calculées une fois par circuit.
    Audit 8 (lot D) : nombre de zones et longueur minimale réglables (Drs.cfg) ; jamais sur un ovale (relevé, sans virage à droite) */
 const DRS_GAP = [0.5, 0.8, 1.0, 1.2, 1.5], DRS_MIN = [150, 220, 300, 400], DRS_K = [[1.0, 1.04], [1.5, 1.06], [2.2, 1.08]];          // force : poussée (m/s²) et plafond (× vitesse de pointe)
-const DRS_SINGLE = new Set(['f1', 'fr', 'indy', 'fe']);          // monoplaces (réglage « DRS : catégories »)
+const DRS_SINGLE = new Set(['f1', 'fr', 'fs', 'indy', 'fe']);          // monoplaces (réglage « DRS : catégories »)
 const PUSH_MODES = new Set(['ta', 'duo']);          // modes spéciaux où les commandes de l'époque marchent aussi
 const Drs = {
   key: '', list: [],
@@ -285,8 +285,8 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
   G.racePost = function (dt) {
     const R = this.race;
     if (R.state === 'green' || R.state === 'finished') this.raceAids(dt);
-    // Grand Prix : règle des deux gommes (sur le sec), vérifiée en entrant dans le dernier tour
-    const D = this.curDisc; if (D && D.twoComp && R.state === 'green' && R.laps >= 6 && Weather.wet < 0.3 && !(this.maxWet > 0.3) && !R.formation) for (const c of this.cars) {
+    // Grand Prix, Formule Espoirs : règle des deux gommes (sur le sec), vérifiée en entrant dans le dernier tour
+    if (Tyres.two(this) && R.state === 'green' && R.laps >= 6 && Weather.wet < 0.3 && !(this.maxWet > 0.3) && !R.formation) for (const c of this.cars) {
       if (c.gone || c.out || c._twoChecked || c.lapNo < R.laps) continue; c._twoChecked = true;
       if (c.compsUsed && c.compsUsed.size < 2) Rules.penalize(this, c, 'twoComp', { fin: true });          // audit 8 (lot E) : ce que coûte un arrêt, plus 10 s (avant : un tour entier)
     }
@@ -358,13 +358,13 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
   /* pas de « tour » pendant le lancement : au début de Game.onPlayerLap (R8) */
   /* gommes utilisées (deux gommes), arrêts : l'IA de Grand Prix change de gomme, relais en endurance */
   const rp = G.repair; G.repair = function (c) {
-    rp.call(this, c); const D = this.curDisc;
-    if (D && D.twoComp && c.ai && c.compsUsed && c.compsUsed.size === 1 && c.compsUsed.has(c.comp) && c.comp !== 3) c.comp = c.comp === 1 ? (this.rand() < 0.5 ? 0 : 2) : 1;
+    rp.call(this, c);
+    if (Tyres.two(this) && c.ai && c.compsUsed && c.compsUsed.size === 1 && c.compsUsed.has(c.comp) && c.comp !== 3) c.comp = c.comp === 1 ? (this.rand() < 0.5 ? 0 : 2) : 1;
     if (c.compsUsed) c.compsUsed.add(c.comp);
   };
   const ap = G.aiWantsPit; G.aiWantsPit = function (c) {
-    const want = ap.call(this, c); if (want) return true; const R = this.race, D = this.curDisc;
-    if (!D || !D.twoComp || !c.ai || c.pit || c.out || c.gone || c.finished || Weather.wet > 0.3 || this.maxWet > 0.3 || R.laps < 6) return false;
+    const want = ap.call(this, c); if (want) return true; const R = this.race;
+    if (!Tyres.two(this) || !c.ai || c.pit || c.out || c.gone || c.finished || Weather.wet > 0.3 || this.maxWet > 0.3 || R.laps < 6) return false;
     return c.compsUsed && c.compsUsed.size < 2 && c.lapNo > R.laps * (0.4 + 0.25 * ((c.idx * 37) % 10) / 10) && c.lapNo < R.laps - 1 && c.lapNo - c.lastPitLap >= 2;
   };
   const sv = G.serviceTime; G.serviceTime = function (c) {

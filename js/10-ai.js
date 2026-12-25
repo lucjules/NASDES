@@ -29,7 +29,7 @@ const AI = (() => {
   const T = Track, tmp = {};
   const LANE_W = 3.2;
   const latV = (o) => o.vx * Math.cos(o.pj.th) - o.vz * Math.sin(o.pj.th);          // vitesse en travers de la piste (+ : vers les lat croissantes)
-  const ONE_MOVE = new Set(['gp', 'fe']);          // refonte R13 : en Grand Prix et en Formule électrique, un seul changement de direction pour défendre
+  const ONE_MOVE = new Set(['gp', 'fesp', 'fe']);          // refonte R13 : en Grand Prix, en Formule Espoirs et en Formule électrique, un seul changement de direction pour défendre
   let LANE_MIN = -T.HW + 2.6, LANE_MAX = T.HW - 2.6;
   let LINE_TW = 1;                                                            // poids de la ligne de course sur ce circuit (lot 7) : 1 en circuit, moins sur ovale (les couloirs restent)
   const smart = () => LINE_TW > 0.5;                                          // attaque « au bon moment » (voir control) partout, sauf sur les superspeedways, où tout le peloton roule à fond dans l'aspiration

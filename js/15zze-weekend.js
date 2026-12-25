@@ -18,7 +18,7 @@ const Weekend = (() => {
   const BAREMES = {
     gp: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],                                  // monoplaces, GT, prototypes, électrique (règlement 2025)
     sprint8: [8, 7, 6, 5, 4, 3, 2, 1],                                         // course sprint du Grand Prix
-    freg: [10, 8, 6, 5, 4, 3, 2, 1],                                           // course sprint de la formule régionale (grille inversée)
+    freg: [10, 8, 6, 5, 4, 3, 2, 1],                                           // course sprint de la formule régionale et de la Formule Espoirs (grille inversée)
     cup: [40].concat(seq(35, 1, 39)),                                          // stock-cars : 40 au vainqueur, puis 35, 34… 1 ; les abandons sont classés
     stage: [10, 9, 8, 7, 6, 5, 4, 3, 2, 1],                                    // points de manche (10 premiers)
     indy: [50, 40, 35, 32, 30, 28, 26, 24, 22, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5],
@@ -39,6 +39,7 @@ const Weekend = (() => {
   const FORMATS = {
     gp: { pts: 'gp', dnf: 0, parc: true, twoComp: true, gridPen: true, ses: [q('ko'), RACE],
       sprint: { every: 4, at: 2, ses: [q('ko', { tag: 'sq' }), run('sprint', { pts: 'sprint8', dist: 0.33 }), q('ko'), RACE] } },
+    fesp: { pts: 'gp', dnf: 0, parc: true, twoComp: true, ses: [q('time'), run('sprint', { pts: 'freg', dist: 0.6, rev: 10 }), RACE] },          // sprint avec les dix premiers à l'envers, sans arrêt ; la grande course avec deux gommes
     freg: { pts: 'gp', dnf: 0, parc: true, ses: [q('ko'), run('sprint', { pts: 'freg', dist: 0.6, rev: 10 }), RACE] },
     tour: { pts: 'tour', dnf: 0, parc: true, ses: [q('ko'), run('sprint', { pts: 'tour', dist: 0.7, rev: 10 }), RACE] },          // deux courses, la première avec les dix premiers à l'envers
     heavy: { pts: 'heavy', dnf: 0, parc: true, ses: [q('ko'), run('sprint', { pts: 'stage', dist: 0.7, rev: 8 }), RACE] },          // points du sprint : 10, 9, 8… et huit premiers à l'envers

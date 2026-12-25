@@ -6,7 +6,7 @@
    relève (un jeune reprend le volant) et dynastie, mode manager (un pilote engagé conduit ta voiture),
    série parallèle dans une 2e catégorie, rival et sponsors propres à la famille de la catégorie, trophées en plus.
    ===================================================================== */
-const CAT_FAM = { stock: 'oval', late: 'oval', truck: 'oval', legends: 'oval', smod: 'oval', retro: 'oval', derby: 'oval', mod: 'dirt', sprint: 'dirt', midget: 'dirt', rx: 'dirt', monster: 'dirt', gt: 'road', endu: 'road', gp: 'road', hyper: 'road', indy: 'road', fe: 'road', tour: 'road', heavy: 'road', kart: 'kart', mower: 'kart', drift: 'drift' };
+const CAT_FAM = { stock: 'oval', late: 'oval', truck: 'oval', legends: 'oval', smod: 'oval', retro: 'oval', derby: 'oval', mod: 'dirt', sprint: 'dirt', midget: 'dirt', rx: 'dirt', monster: 'dirt', gt: 'road', endu: 'road', gp: 'road', hyper: 'road', indy: 'road', fe: 'road', fesp: 'road', tour: 'road', heavy: 'road', kart: 'kart', mower: 'kart', drift: 'drift' };
 const famOf = (cat) => CAT_FAM[cat] || 'oval';
 /* sponsors : chaque famille de catégories a ses marques */
 const FAM_BRANDS = {
@@ -82,10 +82,12 @@ const TECH_KIT = (() => {
       ['Barres antiroulis', 'Anti-roll bars'], ['Freins refroidis à l\'eau', 'Water-cooled brakes'], ['Longerons renforcés', 'Stronger frame rails']].concat(ATEL) },
     tour: { b1: AERO, b3: PREP, n: [['Cartographie du turbo', 'Turbo mapping'], ['Admission optimisée', 'Optimised intake'], ['Bloc allégé', 'Lightened block'], ['Lame avant', 'Front splitter'], ['Aileron arrière', 'Rear wing'], ['Bas de caisse', 'Side skirts'],
       ['Triangles réglables', 'Adjustable arms'], ['Freins à six pistons', 'Six-piston brakes'], ['Coque renforcée', 'Stronger shell']].concat(ATEL) },
+    fesp: { n: [['Cartographie moteur', 'Engine mapping'], ['Turbo mieux refroidi', 'Better turbo cooling'], ['Boîte affinée', 'Refined gearbox'], ['Volets d\'aileron avant', 'Front wing flaps'], ['Fond plat', 'Flat floor'], ['Volet mobile plus rapide', 'Quicker movable flap'],
+      ['Suspensions revues', 'Revised suspension'], ['Freins carbone', 'Carbon brakes'], ['Renforts de coque', 'Shell reinforcement'], ['Pistolets à écrous', 'Wheel guns'], ['Plan de pneus', 'Tyre plan'], ['Équipe entraînée', 'Drilled crew']] },
     freg: { b3: PREP, n: [['Cartographie moteur', 'Engine mapping'], ['Admission optimisée', 'Optimised intake'], ['Boîte affinée', 'Refined gearbox'], ['Déflecteurs', 'Deflectors'], ['Fond plat', 'Flat floor'], ['Aspiration travaillée', 'Improved slipstream'],
       ['Suspensions revues', 'Revised suspension'], ['Plaquettes de course', 'Racing pads'], ['Renforts de coque', 'Shell reinforcement']].concat(ATEL) }
   };
-  const OF = { kart: 'kart', mower: 'mower', derby: 'derby', monster: 'monster', mod: 'terre', sprint: 'terre', midget: 'terre', rx: 'rx', drift: 'drift', late: 'court', legends: 'court', smod: 'court', stock: 'stock', truck: 'stock', retro: 'retro', fe: 'fe', heavy: 'heavy', tour: 'tour', freg: 'freg' };
+  const OF = { kart: 'kart', mower: 'mower', derby: 'derby', monster: 'monster', mod: 'terre', sprint: 'terre', midget: 'terre', rx: 'rx', drift: 'drift', late: 'court', legends: 'court', smod: 'court', stock: 'stock', truck: 'stock', retro: 'retro', fe: 'fe', heavy: 'heavy', tour: 'tour', freg: 'freg', fesp: 'fesp' };
   const FX = [{ hint: '−2 % d\'usure des pneus', fx: { wear: -0.02 } }, { hint: '+0,5 % d\'accélération', fx: { accel: 0.005 } }, { hint: '−4 % de dégâts', fx: { armor: -0.04 } }];          // préparation : à la place d'arrêts plus courts, sans objet dans une série qui ne s'arrête pas
   const DRAFT = { hint: '+0,2 % de vitesse de pointe', fx: { vMax: 0.002 } };          // tondeuse, derby, monstres, drift : personne ne roule dans l'aspiration
   const OWN = { derby: { 5: FX[2], 9: FX[2], sig: { name: 'Cage intégrale', hint: '−6 % de dégâts', fx: { armor: -0.06 } } }, mower: { 5: DRAFT }, monster: { 5: DRAFT }, drift: { 5: DRAFT } };

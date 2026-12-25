@@ -29,7 +29,7 @@ const SPORTS = (() => {
   const us = { contact: 1.4, blue: 'show' }, small = Object.assign({ stops: 'repair', maps: false, obj: ['nostop'] }, us);          // séries américaines ; petits ovales et terre
   const spec = { stops: 'repair', maps: false, obj: ['nostop'] };          // courses d'un seul relais, voiture sans cartographies
   return {
-    gp: {}, hyper: {}, proto: {}, gt: {}, indy: {},
+    gp: {}, fesp: { maps: false }, hyper: {}, proto: {}, gt: {}, indy: {},
     freg: spec, tour: Object.assign({ contact: 1.2 }, spec), heavy: Object.assign({}, spec, { tyre: 'Pneus de camion', contact: 1.2, setup: SPORT_NOWING }), fe: Object.assign({}, spec),
     stock: us, truck: us, retro: Object.assign({}, us, { tyre: 'Pneus d\'époque', maps: false, bias: false, setup: ['press', 'camber', 'bal', 'stiff', 'gear'] }),
     late: small, smod: small, dirt: small, sprint: small,
@@ -43,7 +43,7 @@ const SPORTS = (() => {
   };
 })();
 const SPORT_FX = {
-  hyper: { df: 0.9 }, proto: { df: 0.95 }, gt: { df: 0.75, stiff: 0.9 }, freg: { df: 0.8 }, fe: { df: 0.5, gear: 0.6 }, tour: { df: 0.45, bal: 1.2 },
+  hyper: { df: 0.9 }, proto: { df: 0.95 }, gt: { df: 0.75, stiff: 0.9 }, freg: { df: 0.8 }, fesp: { df: 0.9 }, fe: { df: 0.5, gear: 0.6 }, tour: { df: 0.45, bal: 1.2 },
   heavy: { camber: 0.5, press: 0.7, stiff: 0.7, bias: 0.8 }, stock: { df: 0.6 }, truck: { df: 0.45 }, retro: { camber: 0.7, bal: 1.3 },
   late: { df: 0.5, bal: 1.2 }, dirt: { df: 0.5, camber: 0.5, stiff: 1.3 }, sprint: { camber: 0.5, stiff: 1.4, bal: 1.2 },
   legends: { camber: 0.7, bal: 1.3 }, midget: { camber: 0.5, stiff: 1.4, bal: 1.2 }, rx: { camber: 0.6, stiff: 1.3, bal: 1.3, bias: 0.8 },

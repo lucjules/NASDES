@@ -51,7 +51,7 @@ const PitCrew = (() => {
   /* t ≥ 0 : arrêt en cours depuis t secondes ; t < 0 : la voiture arrive (d = distance restante), l'équipe se tient prête */
   function draw(stall, car, t, d) {
     if (stall < 0 || stall >= MAXC || !car) return;
-    cars[stall] = car; back.delete(stall); accC = car.accent != null ? car.accent : 0x1b2130; { const D = car.kind === 'f1' ? { id: 'gp' } : car.kind === 'indy' ? { id: 'indy' } : null; bandC = D ? parseInt(String(Tyres.info(car.comp | 0, D).col).replace('#', ''), 16) || 0x17181b : 0x17181b; }
+    cars[stall] = car; back.delete(stall); accC = car.accent != null ? car.accent : 0x1b2130; { const D = car.kind === 'f1' ? { id: 'gp' } : car.kind === 'fs' ? { id: 'fesp' } : car.kind === 'indy' ? { id: 'indy' } : null; bandC = D ? parseInt(String(Tyres.info(car.comp | 0, D).col).replace('#', ''), 16) || 0x17181b : 0x17181b; }
     const gs = gearOf(stall);
     const p = car.pit || {}, wait = t < 0, n = clamp(PT.crew || 6, 1, PER);
     const f = Track.frame(PT.stall0 + PT.gap * stall, fr), FX = Math.sin(f.th), FZ = Math.cos(f.th), LX = f.lx, LZ = f.lz;

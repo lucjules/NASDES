@@ -139,7 +139,7 @@ const fs = require('fs'), path = require('path');
     };
   }, [gap, gap2]);
   const rows = [];
-  const kinds = ['stock', 'truck', 'tour', 'mod', 'vintage', 'hyper', 'late', 'sprint', 'indy', 'gt', 'f1', 'fr', 'proto', 'kart', 'rx', 'fe', 'midget', 'legends', 'smod', 'drift', 'derby', 'mower', 'monster', 'gp60', 'gp70', 'gp80', 'gp00', 'gp10', 'gp18', 'gp26', ...[3, 4, 5, 6, 7, 8].flatMap((i) => ['stock' + i, 'hyper' + i]), 'rx3', 'rx4', 'rx5', 'rx6'].filter((k) => !only.length || only.includes(k) || (/\d$/.test(k) && only.includes(k.slice(0, -1))) || (/^gp/.test(k) && only.includes('f1')));
+  const kinds = ['stock', 'truck', 'tour', 'mod', 'vintage', 'hyper', 'late', 'sprint', 'indy', 'gt', 'f1', 'fs', 'fr', 'proto', 'kart', 'rx', 'fe', 'midget', 'legends', 'smod', 'drift', 'derby', 'mower', 'monster', 'gp60', 'gp70', 'gp80', 'gp00', 'gp10', 'gp18', 'gp26', ...[3, 4, 5, 6, 7, 8].flatMap((i) => ['stock' + i, 'hyper' + i]), 'rx3', 'rx4', 'rx5', 'rx6'].filter((k) => !only.length || only.includes(k) || (/\d$/.test(k) && only.includes(k.slice(0, -1))) || (/^gp/.test(k) && only.includes('f1')));
   const shoot = async (r, which, pts) => {
     if (!shots || !pts.length) return;
     await page.evaluate((w) => __CR.paint(w, true), which);

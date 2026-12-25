@@ -10,7 +10,7 @@ for (const id in TRACKS) if (TRACKS[id].field && FIELD[id] == null) FIELD[id] = 
    médiane de 194 courses simulées.
    Avant, durées de course, minutes affichées et médailles du chrono prenaient le temps du stock-car pour toutes les catégories :
    une course « 5 min » durait 4 min en Formule GP, l'or était donné en monoplace et inaccessible en tondeuse */
-const LAP_K = { stock: 1, gt: 0.96, gp: 0.85, hyper: 0.86, proto: 0.94, fe: 0.91, indy: 0.89, truck: 1.08, retro: 1.14, late: 1.04, legends: 1.2, smod: 0.99, dirt: 0.98,
+const LAP_K = { stock: 1, gt: 0.96, gp: 0.85, fesp: 0.88, hyper: 0.86, proto: 0.94, fe: 0.91, indy: 0.89, truck: 1.08, retro: 1.14, late: 1.04, legends: 1.2, smod: 0.99, dirt: 0.98,
   midget: 1.04, sprint: 0.95, rx: 1.02, drift: 1.1, monster: 1.27, kart: 1.34, mower: 1.78, derby: 1.5, tour: 1.05, heavy: 1.38 };
 /* audit 6 : camion, rétro, Legends et monster recalés après leur rééquilibrage (camion +3 %, rétro +4 %, Legends +7 %, monster +22 % :
    médiane des tours en course sur leurs circuits, 18 courses). Derby : pas recalé, la course s'arrête au temps */
@@ -32,7 +32,7 @@ function userLap(d, di) {
 }
 const LAP_FIX = { kart: 0.84 };          // correction par catégorie après mesure (karting : tours réels 16 % plus courts que le modèle, médiane de 9 circuits dessinés)
 /* vitesse de pointe atteignable face à la vitesse-objectif d'un circuit (speedGoal, réglée en stock-car) : même simulation */
-const SPD_K = { stock: 1, gt: 1.13, gp: 1.32, hyper: 1.24, proto: 1.16, fe: 1.22, indy: 1.14, truck: 0.95, retro: 0.86, late: 0.95, legends: 0.7, smod: 1, dirt: 1.11,
+const SPD_K = { stock: 1, gt: 1.13, gp: 1.32, fesp: 1.27, hyper: 1.24, proto: 1.16, fe: 1.22, indy: 1.14, truck: 0.95, retro: 0.86, late: 0.95, legends: 0.7, smod: 1, dirt: 1.11,
   midget: 1.1, sprint: 1.22, rx: 1.17, drift: 1.07, monster: 0.75, kart: 0.56, mower: 0.37, derby: 0.8, tour: 0.99, heavy: 0.7 };          // tondeuse : 2/3 de la pointe d'un kart (mesuré sur le même kartodrome) ; monster et Legends : pointe abaissée (audit 6)
 function speedRef(t, k) {
   const d = typeof t === 'string' ? TRACKS[t] : t; if (!d) return 60;
@@ -170,7 +170,7 @@ const Rules = {
     else if (k >= 0) G.toast(T(R.cwhy === 'start' || R.cwhy === 'formation' ? 'Départ lancé : file {f}, P{r}' : 'Relance : file {f}, P{r}', { f: T((G.player.startLane && R.rolling ? G.player.startLane > 0 : k % 2 === 0) ? 'intérieure' : 'extérieure'), r: k + 1 }), 2600);
   },
   /* audit 6 : Grand Prix, formule électrique, endurance et GT relancent en file indienne derrière la voiture de sécurité (le départ lancé reste en double file) */
-  singleFile(G) { const R = G.race, D = G.curDisc; return !!D && /^(gp|freg|fe|proto|hyper|gt|tour|heavy)$/.test(D.id) && R.cwhy !== 'start' && R.cwhy !== 'formation'; },
+  singleFile(G) { const R = G.race, D = G.curDisc; return !!D && /^(gp|fesp|freg|fe|proto|hyper|gt|tour|heavy)$/.test(D.id) && R.cwhy !== 'start' && R.cwhy !== 'formation'; },
   greenFlag(G) {
     const R = G.race, ld = G.order.find((c) => !c.gone && !c.out);
     R.cphase = ''; PaceCar.hide(); R.rsT = G.time;          // heure de la relance : l'IA reste prudente quelques secondes (10-ai.js)

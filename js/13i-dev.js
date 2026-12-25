@@ -99,7 +99,7 @@ const Dev = (() => {
   const profId = (cat) => {
     if (!cat || cat === 'derby' || cat === 'mower' || cat === 'monster') return null;
     if (cat === 'kart') return 'kart'; if (cat === 'gp') return 'f1'; if (cat === 'drift' || cat === 'heavy') return cat;
-    if (cat === 'indy' || cat === 'fe' || cat === 'freg') return 'formula';
+    if (cat === 'indy' || cat === 'fe' || cat === 'freg' || cat === 'fesp') return 'formula';
     const f = typeof famOf === 'function' ? famOf(cat) : 'oval';
     return f === 'dirt' ? 'dirt' : f === 'road' ? 'road' : 'oval';
   };

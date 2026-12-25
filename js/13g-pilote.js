@@ -4,7 +4,7 @@
    Tu es pilote, pas patron : une écurie t'engage (durée, salaire, statut de 1er ou 2e pilote, objectifs), tu te mesures à ton
    coéquipier, tes résultats te font reconnaître par les écuries (académies), tes séances rapportent des points de développement
    que l'écurie dépense sur la voiture (13n-argent.js) et dans son arbre technique (13f-career4.js) ; une bonne saison ouvre une offre de la catégorie au-dessus,
-   dans la filière choisie (monoplaces, ovale, endurance, terre).
+   dans la filière choisie (monoplaces, électrique, ovale, endurance, terre).
    Retirés des carrières (hors Histoire) : propriétaire d'écurie, mode manager, achat de voitures, dépenses de course et dette.
    L'argent (salaire, primes, dépenses du pilote) : 13n-argent.js.
    Le bloc de sauvegarde est `dc` (12-save.js, sanDc) ; la migration v5 convertit les anciennes carrières (migrate).
@@ -14,15 +14,18 @@ const Pilote = (() => {
   const NC = CFG.race.cars, C = CFG.career;
   /* ---------- filières : de la catégorie d'entrée à la catégorie reine ---------- */
   const LADDERS = [
-    { id: 'mono', name: 'Monoplaces', cats: ['kart', 'freg', 'fe', 'gp'], alt: { fe: ['indy'] } },
+    { id: 'mono', name: 'Monoplaces', cats: ['kart', 'freg', 'fesp', 'gp'], alt: { freg: ['fe'], fesp: ['fe', 'indy'] } },
+    { id: 'elec', name: 'Électrique', cats: ['kart', 'freg', 'fe'], alt: { fe: ['fesp', 'indy'] } },          // voie à part : elle quitte les monoplaces après la régionale ; on peut revenir par la Formule Espoirs
     { id: 'ovale', name: 'Ovale', cats: ['late', 'truck', 'stock'], alt: { stock: ['retro'] } },
     { id: 'endu', name: 'Endurance', cats: ['gt', 'endu', 'hyper'], alt: {} },
     { id: 'terre', name: 'Terre', cats: ['midget', 'mod', 'sprint'], alt: { sprint: ['smod'] } },
     { id: 'libre', name: 'Disciplines à part', cats: ['indy', 'retro', 'legends', 'smod', 'rx', 'drift', 'tour', 'heavy', 'derby', 'mower', 'monster'], alt: {}, flat: true, up: { tour: 'gt' } }          // up : le tourisme mène au GT
   ];
-  const ladderOf = (cat) => LADDERS.find((L) => !L.flat && L.cats.includes(cat)) || LADDERS[LADDERS.length - 1];
-  const tierOf = (cat) => { const L = ladderOf(cat); return L.flat ? 0 : L.cats.indexOf(cat); };
-  const nextCat = (cat) => { const L = ladderOf(cat); if (L.flat) return (L.up && L.up[cat]) || null; return L.cats[L.cats.indexOf(cat) + 1] || null; };
+  /* carrière électrique commencée quand elle menait au Grand Prix (filière 'mono' dans la sauvegarde, ou aucune) : elle garde cette route */
+  const OLD_ELEC = { id: 'mono', name: 'Monoplaces', cats: ['kart', 'freg', 'fe', 'gp'], alt: { fe: ['indy'] } };
+  const ladderOf = (cat, c) => (cat === 'fe' && c && c.cat === 'fe' && c.dc && c.dc.ladder !== 'elec' ? OLD_ELEC : LADDERS.find((L) => !L.flat && L.cats.includes(cat)) || LADDERS[LADDERS.length - 1]);          // c : la carrière, quand il y en a une
+  const tierOf = (cat, c) => { const L = ladderOf(cat, c); return L.flat ? 0 : L.cats.indexOf(cat); };
+  const nextCat = (cat, c) => { const L = ladderOf(cat, c); if (L.flat) return (L.up && L.up[cat]) || null; return L.cats[L.cats.indexOf(cat) + 1] || null; };
   /* point d'entrée selon la difficulté : débutant jusqu'au 2e échelon de la filière, normal jusqu'au 3e, expert partout */
   const maxEntry = (level) => (level | 0) + 1;
   const entryOk = (cat, level) => tierOf(cat) <= maxEntry(level);
@@ -109,7 +112,7 @@ const Pilote = (() => {
     sm.status = d.status;
     d.dev.pts += WINTER; d.years = Math.max(0, d.years - 1); c.contractLeft = d.years;
     // filière : une bonne saison ouvre la catégorie au-dessus
-    const up = nextCat(c.cat), good = rank <= 2 || (c.div === C.divs.length - 1 && rank <= 3) || (gOk && rank <= 6 && d.recog[d.team] >= 60);          // finitions, lot 4 : ou l'objectif tenu dans une écurie qui te reconnaît ; jamais l'argent
+    const up = nextCat(c.cat, c), good = rank <= 2 || (c.div === C.divs.length - 1 && rank <= 3) || (gOk && rank <= 6 && d.recog[d.team] >= 60);          // finitions, lot 4 : ou l'objectif tenu dans une écurie qui te reconnaît ; jamais l'argent
     const offers = [];
     const pick = (t, status, cat, kind) => {
       const yrs = 1 + Math.floor(rng() * 3), sal = salaryFor(c, t, status, cat, cat && cat !== c.cat ? 0 : c.div) * (ag ? 1.15 : 1);
@@ -120,7 +123,7 @@ const Pilote = (() => {
       const byRec = TEAMS.map((t, i) => i).sort((a, b) => d.recog[b] - d.recog[a]);
       pick(byRec[0], 2, up, d.recog[byRec[0]] >= 70 ? 'academy' : 'promo');
     }
-    for (const alt of (ladderOf(c.cat).alt[c.cat] || [])) if (good && CAT[alt] && rng() < 0.6) pick(Math.floor(rng() * TEAMS.length), 2, alt, 'alt');
+    for (const alt of (ladderOf(c.cat, c).alt[c.cat] || [])) if (good && CAT[alt] && rng() < 0.6) pick(Math.floor(rng() * TEAMS.length), 2, alt, 'alt');
     if (d.years <= 0 || c.sat < 25 || rank <= 3) {
       const level = clamp((NC - rank) / (NC - 1) * 0.6 + d.recog.reduce((a, b) => a + b, 0) / TEAMS.length / 100 * 0.4, 0, 1), target = 0.25 + 0.7 * level;
       const cand = TEAMS.map((t, i) => ({ i, k: Math.abs(c.tr[i] - target) - d.recog[i] / 400 })).filter((o) => o.i !== d.team).sort((a, b) => a.k - b.k);
@@ -180,7 +183,7 @@ const Pilote = (() => {
     o.rep = clamp((o.rep || 0) + Math.min(25, money / (4000 * eco)), 0, 100);
     o.money = 0; o.debt = 0; o.salary = d.salary; o.contractLeft = d.years; o.team = d.team;
     if (!d.goal) d.goal = { id: 'top', n: 10 };
-    if (!d.ladder) d.ladder = ladderOf(o.cat).id;
+    if (!d.ladder) d.ladder = ladderOf(o.cat, o).id;
     if (!d.h2h) d.h2h = { s: o.season || 1, q: [0, 0], r: [0, 0] }; if (!d.poles) d.poles = null;
     d.legacy.from = Math.min(d.legacy.from || 5, 4);
     return credits;
