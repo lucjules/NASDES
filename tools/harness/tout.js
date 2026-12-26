@@ -41,6 +41,8 @@ const G = {
     { n: 'promesses-1', c: H + 'promesses.js --part=1/2', t: 400 },
     { n: 'promesses-2', c: H + 'promesses.js --part=2/2', t: 400 },
     { n: 'tours-vrais', c: A + 'tours-vrais.js', t: 400 },
+    { n: 'tenir', c: H + 'tenir.js', t: 400 },          // une voiture neuve, conduite comme un joueur, finit la course
+    { n: 'tenir-tout', c: H + 'tenir.js --tout', t: 3000, long: 1 },
     { n: 'attaque', c: A + 'attaque.js --pairs=gt:road,stock:inter,gp:riviera,kart:kart2,late:short --seeds=1,2 --sec=90', t: 900 },
     { n: 'direction', c: A + 'direction.js', t: 900 },
     { n: 'caracteres', c: A + 'caracteres.js --out=%c', t: 600 },
@@ -154,7 +156,7 @@ const G = {
 /* mode rapide (docs/TESTS-RAPIDES.md). Ces bancs ne jugent aucune image : ils tournent sans dessin ni décor (2), ou sans dessin seulement (1 : ils ont
    besoin du décor, pour les caméras ou les objets posés). Un banc absent de ces listes garde le jeu complet. OVALIA_RAPIDE=0 : le jeu complet pour tous */
 const RAPIDE = {
-  2: ('promesses tours-vrais direction-gp fiches glisse determinism project-check save-migration nav reglages effets-reglages races secteurs-drs depart penal attaque direction caracteres reprise flashback ' +
+  2: ('tenir tenir-tout promesses tours-vrais direction-gp fiches glisse determinism project-check save-migration nav reglages effets-reglages races secteurs-drs depart penal attaque direction caracteres reprise flashback ' +
     'courses-longues mfd radio confort voix categories regles qualifs ui-en ui-fr pilote recit calendrier carriere-vraie journal epoques piste-gp developpement achats intersaison patron histoire ' +
     'equilibre weekend weekend-simule en-ligne arrivees-en-ligne kart-en-ligne synchro defi modes sauvegarde anti-triche anti-triche-ia').split(' '),
   1: ('coach temps-forts tele podium son musique standings volant inclinaison patron-ui ecuries chevauchements chevauchements-tout').split(' ')
@@ -162,7 +164,7 @@ const RAPIDE = {
 const tronc = (n) => n.replace(/-\d+$/, ''), mode = (n) => process.env.OVALIA_RAPIDE || (RAPIDE[2].includes(tronc(n)) ? '2' : RAPIDE[1].includes(tronc(n)) ? '1' : '0');
 /* durées mesurées (s, déc. 2026, quatre bancs à la fois), pour répartir les bancs entre les machines ; un banc absent compte 200 s */
 const DUREE = {
-  'promesses-1': 90, 'promesses-2': 90, 'tours-vrais': 90,
+  tenir: 90, 'tenir-tout': 800, 'promesses-1': 90, 'promesses-2': 90, 'tours-vrais': 90,
   'direction-gp': 90, glisse: 25, 'ui-en-1': 117, 'ui-en-2': 430, 'ui-en-3': 306, tribunes: 1130, mfd: 75, patron: 242, 'numeros-1': 690, 'numeros-2': 700, tele: 247, radio: 357,
   volant: 92, 'disciplines-1': 600, 'disciplines-2': 600, 'disciplines-3': 600, 'disciplines-4': 600,
   'temps-forts': 375, podium: 456, direction: 388, 'contexte-1': 420, 'contexte-2': 420, 'contexte-3': 420,
@@ -206,6 +208,7 @@ const TABLE = [
   [/defi|quick|modes3|15g-ui|comptes/, ['defi']],
   [/modes|kartfun|quick|15c-rules|flashback|15-game/, ['modes']],
   [/kartfun|reseau|salon|arbitre/, ['kart-en-ligne']],
+  [/05-car|04b-phys|05m-reel|05g-cats2|15p-cats2|strategie|assist/, ['tenir']],
   [/05-car|cats2|15n-race|physique2/, ['piste-gp']],
   [/epoques|05-car|05b-mech|05m-reel|05c-|quick|intersaison|15n-race/, ['epoques']],
   [/trophees/, ['trophees']],

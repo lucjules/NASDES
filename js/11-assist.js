@@ -12,12 +12,12 @@ const Assist = (() => {
     { w: 0.95, kLim: 0.95, brake: 1 }];       // forte : conduite quasi automatique, le joueur gère gaz, frein et dépassements
   let lane = 0, laneOn = false, level = 0, act = 0, sMem = 0;
   /* vitesse maximale tenable d'ici 260 m dans le couloir latT (limite d'adhérence × k, avec anticipation du freinage) */
-  function limitAhead(car, grip, latT, k) {
+  function limitAhead(car, grip, latT, k, dec = 10) {
     const s = car.pj.s, a = car.P.aero || 0, gf = grip / (_p.bankK || 1), g0 = a ? gf / aeroF(a, car.vf) : gf, rb = Phys.real; let best = 1e9;          // appui : adhérence à la vitesse du virage ; dévers du virage visé (mode Réaliste)
     for (let d = 0; d <= 260; d += 20) {
       const r = T.cornerRadius(s + d, latT); if (r === Infinity) continue;
       const lim = cornerSpeed(k, rb ? g0 * Real.bankAt(g0, s + d) : g0, a, Math.max(40, r));
-      best = Math.min(best, Math.sqrt(lim * lim + 2 * 10 * d));
+      best = Math.min(best, Math.sqrt(lim * lim + 2 * dec * d));
     }
     return best;
   }
@@ -65,7 +65,7 @@ const Assist = (() => {
     }
     return out;
   }
-  const limit = (car, k) => limitAhead(car, carPerf(car, _p).grip, car.pj.lat, k);
+  const limit = (car, k, dec) => limitAhead(car, carPerf(car, _p).grip, car.pj.lat, k, dec);          // dec : ralentissement compté (m/s²) ; plus il est doux, plus on est prévenu tôt
   return { apply, limit, set level(v) { level = v; laneOn = false; }, get level() { return level; }, get active() { return act; }, reset() { laneOn = false; act = 0; } };
 })();
 

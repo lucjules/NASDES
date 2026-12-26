@@ -170,6 +170,27 @@ Méthode : un pilote automatique choisit une option au menu, court, et on lit c�
 Bancs permanents : `promesses` (chaque choix du menu face à la course) et `tours-vrais` (temps au tour ; après un changement de conduite ou un nouveau
 circuit : `node tools/audit/tours-vrais.js --ecrire`).
 
+## Cinquième recherche (26 décembre 2026) : un vrai joueur peut-il finir ?
+
+La personne a trouvé elle-même qu'en Formule électrique, en début de carrière, la batterie se vide au dernier tour et la voiture reste bloquée à 175 km/h.
+
+**Pourquoi quatre recherches l'ont raté.** Tous les essais faisaient conduire la voiture du joueur par l'IA, et l'IA économise toute seule : elle connaît la
+réserve et lève le pied avant les freinages. Le banc de la batterie disait « aucune panne » parce qu'il ne comptait même que les adversaires. Un joueur, lui,
+garde le pied au plancher. Nouvelle règle : **ce qui touche le joueur s'essaie avec une conduite de joueur**, voiture neuve, pédales à fond, aucun savoir caché.
+
+| Problème | Preuve | État |
+|---|---|---|
+| Batterie vide dans le dernier tour, toujours | 9 courses sur 9 (3 conduites, 3 durées), à zéro de 12 à 82 s | corrigé : budget calculé pour le joueur (`FE_USE`, `FE_GO`) ; à fond en Arcade, il reste de la marge |
+| Aucun avertissement avant la panne, ni pendant | seul un « −3 sur le plan » difficile à comprendre | corrigé : « +4 % à l'arrivée », la radio prévient, et l'écran dit « LÈVE LE PIED » au bon endroit |
+| Batterie vide : 55 % de la vitesse, course perdue | 167 à 179 km/h | corrigé : 80 % |
+| « Mode attaque : la batterie, elle, ne revient pas » : il ne coûtait rien | à fond, on consommait même un peu moins avec | corrigé : 10 % de plus pendant l'attaque |
+| Essence juste : « lève le pied avant les freinages », sans dire où | même message que pour la batterie | corrigé : même aide à l'écran |
+| Écran partagé : les joueurs 2 à 4 avaient la batterie d'un adversaire | lecture du code | corrigé |
+
+Les 23 autres catégories où l'on court jusqu'à l'arrivée ont été essayées de la même façon : essence, pneus et moteur tiennent.
+
+Banc permanent : `tenir` (`--tout` pour toutes les catégories, conduites et durées ; `--mesure` pour recaler `FE_USE` après un changement de conduite).
+
 ## Salon en ligne et classements (26 décembre 2026)
 
 Même question que la quatrième recherche, posée au jeu à plusieurs : **ce que le salon annonce est-il ce que chacun joue, et tout le monde voit-il la
