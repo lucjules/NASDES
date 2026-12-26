@@ -365,7 +365,8 @@ const UserObjs = (() => {
         put(box, 0, 4.4, -0.35, 13.2, 4.2, 0.25, rgb(0x7a828e));
         const k = (ti.length / 6) % 6, u0 = (k % 2) / 2, v1 = 1 - Math.floor(k / 2) / 3, v0 = v1 - 1 / 3, base = tp.length / 3;
         for (const [lx, ly] of [[-6.5, 2.4], [6.5, 2.4], [6.5, 6.4], [-6.5, 6.4]]) { v.set(lx, ly, -0.2).applyMatrix4(O); tp.push(v.x, v.y, v.z); }
-        tu.push(u0 + 0.5, v0, u0, v0, u0, v1, u0 + 0.5, v1);          // vu de face, le texte se lit à l'endroit ti.push(base, base + 1, base + 2, base, base + 2, base + 3);
+        tu.push(u0 + 0.5, v0, u0, v0, u0, v1, u0 + 0.5, v1);          // vu de face, le texte se lit à l'endroit
+        ti.push(base, base + 1, base + 2, base, base + 2, base + 3);
       } else if (kind === 'house') {          // bâtiment : murs, toit à deux pans, porte et fenêtres
         const wall = rgb([0xd9cbb2, 0xc8d2dc, 0xe3d6c4][(rnd() * 3) | 0]), roof = rgb([0x8c3b2e, 0x4a5568, 0x6b4f3a][(rnd() * 3) | 0]);
         put(box, 0, 3, 0, 16, 6, 10, wall);

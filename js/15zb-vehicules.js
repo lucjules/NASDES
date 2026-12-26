@@ -79,8 +79,15 @@ const WheelRig = (() => {
     const R = car.wRig; if (!R || typeof Chassis === 'undefined') return;
     for (let k = 0; k < R.W.length; k++) {
       const q = R.W[k], b = R.bones[k + 1], o = Chassis.off(car, k), x = q.cx + o[0], y = q.cy + o[1], z = q.cz + o[2];
-      if (b.position.x !== x || b.position.y !== y || b.position.z !== z) { b.position.set(x, y, z); R.mesh.skeleton.boneInverses[k + 1].makeTranslation(-x, -y, -z); }
+      if (q.px !== x || q.py !== y || q.pz !== z) { q.px = x; q.py = y; q.pz = z; R.mesh.skeleton.boneInverses[k + 1].makeTranslation(-x, -y, -z); }
+      q.w.sy = car.kind === 'kart' ? q.w.sy || 0 : debat(car, x, y, z); b.position.set(x, y + q.w.sy, z);          // kart : pas de suspension, c'est KartDyn.pose qui lève la roue intérieure
     }
+  }
+  /* débattement de la suspension : la caisse plonge et se penche (dp, dr), la roue garde sa hauteur au-dessus de la route.
+     Avant, les roues basculaient avec la caisse : au freinage, l'avant s'enfonçait de 3 à 12 cm dans la piste */
+  function debat(car, x, y, z) {
+    if (car.flip || car.roof || car.ovRoll != null) return 0;
+    const p = car.dp || 0, r = car.dr || 0; return clamp((y + z * Math.sin(p) - x * Math.sin(r) * Math.cos(p)) / (Math.cos(r) * Math.cos(p)) - y, -0.3, 0.3);
   }
   return { step, drop, setup, place, tag, skin, NEAR };
 })();

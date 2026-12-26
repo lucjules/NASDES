@@ -443,7 +443,7 @@ const Chassis = (() => {
     try {
       for (const c of this.cars || []) {
         if (c.wRig) WheelRig.place(c);
-        const D = c.det; if (D && D.wh) for (const w of D.wh) { const o = Chassis.off(c, w.k); w.g.position.set(w.bx + o[0], w.by + o[1], w.bz + o[2]); }
+        const D = c.det; if (D && D.wh) for (const w of D.wh) { const o = Chassis.off(c, w.k); w.g.position.set(w.bx + o[0], w.by + o[1] + (c.wRig && c.wRig.mesh.visible ? w.src.sy || 0 : 0), w.bz + o[2]); }
       }
     } catch (e) { if (!Game._chsErr) { Game._chsErr = 1; console.warn(e); } }
     return gr.apply(this, arguments);
