@@ -61,12 +61,12 @@ l'étape 2 ; rejouable.
 
 ## Un classement pour chaque circuit (`ovalia-4-tous-les-tableaux.sql`)
 
-**À appliquer au projet** (éditeur SQL de Supabase, coller le fichier, exécuter). À passer après l'étape 3 ; rejouable.
+Déjà appliqué au projet (migration `ovalia_4_tous_les_tableaux`, 26 décembre 2026). À passer après l'étape 3 ; rejouable.
 
 - 134 des 329 tableaux que le jeu propose au chrono manquaient dans la base (tourisme, poids lourds, Formule Espoirs, grands
   tracés…) : le temps y était refusé sans que le joueur le sache. Le fichier les ajoute, sans toucher aux anciens ni aux temps déjà envoyés.
 - `ovalia_board` dit si le tableau existe (`open`).
-- Tant que ce fichier n'est pas appliqué, le jeu garde ces temps sur l'appareil (12 au plus) et les propose de nouveau à chaque ouverture.
+- Si un tableau manque, le jeu garde le temps sur l'appareil (12 au plus) et le propose de nouveau à chaque ouverture.
 - Un circuit ou une catégorie en plus : `node tools/harness/planchers.js` donne les lignes à ajouter ; le banc `arrivees-en-ligne` échoue si un
   tableau manque.
 - Tous les modes de conduite (Arcade, Simulation, Réaliste) partagent le même classement. Les voitures d'époque n'en ont pas, et l'écran le dit.
