@@ -131,6 +131,7 @@ const NetRoom = {
     if (m.t === 'po' && isFinite(m.a)) { P.ping = Math.round(clamp((netNow() - m.a) * 1000, 0, 9999)); return; }
     if (m.t === 'cs' && isFinite(m.a)) { P.p.send({ t: 'cs', a: +m.a, h: netNow() }); return; }          // mesure d'horloge de l'invité
     if (m.t === 'ld') { P.loaded = true; NetRace.checkGo(); return; }
+    if (m.t === 'me') { if (NetRace.live && P.g > 0 && !P.me && m.ft > 0) P.me = { ft: +m.ft, pts: Math.max(0, m.pts | 0) }; return; }          // son arrivée, à sa propre montre
     if (m.t === 'quit') { NetRace.humanLeft(P); return; }
   },
   drop(id) {
@@ -334,7 +335,7 @@ const Lobby = {
    une machine qui rame fait plusieurs pas par image au lieu de rouler au ralenti. Le chrono de course part de l'heure du départ commun, pas du
    moment où chacun arrive : un retardataire, ou une machine restée figée, a le même temps de course que les autres (shift). */
 const NetRace = {
-  live: false, starting: false, t0Ok: false, released: false, myG: 0, tr: new Map(), hum: {}, sendAcc: 0, loadedSent: false, goT: 0, endSent: false, finSent: new Set(), ended: false, goAt: 0, lock: null,
+  live: false, starting: false, t0Ok: false, released: false, myG: 0, tr: new Map(), hum: {}, sendAcc: 0, loadedSent: false, goT: 0, endSent: false, finSent: new Map(), meSent: false, settleDue: false, ended: false, goAt: 0, lock: null,          // settleDue : ta course est finie, le bilan (statistiques, étoiles) attend le classement officiel
   loc(g) { return g === this.myG ? 0 : g === 0 ? this.myG : g; },
   glob(L) { return this.loc(L); },          // (l'échange est symétrique)
   /* départ : même graine, mêmes réglages ; host : la grille est calculée ici puis envoyée */
@@ -344,7 +345,7 @@ const NetRace = {
     const H = Object.keys(hum).length, myG = clamp(m.you | 0, 0, 63);
     const q = Save.sanQCfg(Object.assign(Save.QUICK_DEF(), { cat: cfg.cat, track: netTracks(cfg.cat).includes(m.track) ? m.track : cfg.track, laps: cfg.laps, skill: cfg.skill, weather: cfg.weather, sky: cfg.sky, dmg: cfg.dmg, phys: cfg.phys, era: cfg.era,
       field: clamp(H + cfg.ai, 1, catMaxField(cfg.cat)), rules: 'simple', start: 0, assist: -1, autogas: -1, hint: -1, cu: 0, wear: 0, mstop: 0, tyre: 0, stype: 1, aggr: 0 }));
-    Object.assign(this, { live: true, t0Ok: false, released: false, myG, tr: new Map(), hum, sendAcc: 0, loadedSent: false, goT: 0, endSent: false, finSent: new Set(), ended: false, waitT: 0, left: null, champRes: null, goAt: 0, lock: null, ldN: 0, ldT0: netNow(), lastPre: 0 });
+    Object.assign(this, { live: true, t0Ok: false, released: false, myG, tr: new Map(), hum, sendAcc: 0, loadedSent: false, goT: 0, endSent: false, finSent: new Map(), meSent: false, settleDue: false, ended: false, waitT: 0, left: null, champRes: null, goAt: 0, lock: null, ldN: 0, ldT0: netNow(), lastPre: 0 });
     if (!host) NetClock.burst();          // horloge fraîche juste avant le départ
     R0.st = 'race';
     if (!G._qBak) G._qBak = Save.quick.last;
@@ -359,7 +360,7 @@ const NetRace = {
       netApplyPaint(c, hum[g].paint, hum[g].n);
     }
     for (const c of G.cars) {
-      c.net = 0; c._ns = null; c._nsOk = false;
+      c.net = 0; c._ns = null; c._nsOk = false; c._gapEnd = ''; c._meOk = false;
       if (c.absent || c === G.player) continue;
       const g = this.glob(c.idx);
       if (!host || hum[g]) { c.net = 1; c._ns = {}; this.tr.set(g, new NetTrack()); }
@@ -391,7 +392,7 @@ const NetRace = {
     this.ended = false; this.starting = true; R0.st = 'race'; for (const P of R0.peers.values()) P.ready = false; R0.sendRoom();
     const hum = { 0: { n: netName(), paint: netPaint(G), id: R0.self } };
     for (const P of R0.peers.values()) P.g = -1;
-    ps.forEach((P, i) => { P.g = i + 1; P.loaded = false; hum[P.g] = { n: P.n, paint: P.paint, id: P.id }; });
+    ps.forEach((P, i) => { P.g = i + 1; P.loaded = false; P.me = null; hum[P.g] = { n: P.n, paint: P.paint, id: P.id }; });
     R0.cfg.ai = Math.min(R0.cfg.ai, R0.maxAi());
     let track = R0.cfg.track;
     if (R0.cfg.rounds > 1) {
@@ -477,7 +478,7 @@ const NetRace = {
     for (const c of G.cars) {
       if (!c.net || c.absent || !c._nsOk) continue;
       const f = c._ns.f | 0;
-      c.out = !!(f & NetCodec.F_OUT);
+      c.out = !!(f & NetCodec.F_OUT); c.dmg = c._ns.dmg || 0; if (!this.ended && !c._meOk) c.driftPts = c._ns.pts || 0;          // ses dégâts et ses points sont ceux qu'il voit chez lui
       if (f & NetCodec.F_GONE) { if (!c.gone) { c.gone = true; c.group.visible = false; } } else if (c.gone) { c.gone = false; c.group.visible = true; }
     }
     this.sendAcc += dt;
@@ -489,20 +490,37 @@ const NetRace = {
         for (const P of NetRoom.peers.values()) if (P.g > 0 && P.p.open) P.p.sendState(buf);
       } else if (NetRoom.hostPeer && NetRoom.hostPeer.open) NetRoom.hostPeer.sendState(NetCodec.encode(2, [{ c: G.player, g: this.myG }], now));
     }
+    if (!NetRoom.host && !this.meSent && G.player.finished && !G.derby && NetRoom.hostPeer) { this.meSent = true; NetRoom.hostPeer.send({ t: 'me', ft: G.player.finishTime, pts: Math.round(DriftScore.pts) }); }
     if (NetRoom.host && this.released) {
-      for (const c of G.cars) {
-        if (c.absent || !c.finished || this.finSent.has(c.idx)) continue;
-        this.finSent.add(c.idx);
+      this.meApply(G);
+      if (!G.derby) for (const c of G.cars) {          // (derby : l'hôte donne tout le classement à la fin)
+        const k = c.finishPos + '|' + c.finishTime;
+        if (c.absent || !c.finished || this.finSent.get(c.idx) === k) continue;
+        this.finSent.set(c.idx, k);
         const msg = { t: 'fin', g: this.glob(c.idx), pos: c.finishPos, ft: isFinite(c.finishTime) ? c.finishTime : 0 };
         for (const P of NetRoom.peers.values()) if (P.g > 0 && P.p.open) P.p.send(msg);
       }
       /* fin automatique : tous les humains arrivés (ou partis) et l'hôte aussi ; 4 s pour les dernières arrivées */
       if (!this.endSent && R.state === 'finished') {
-        const hs = Object.keys(this.hum).map(Number).map((g) => G.cars[this.loc(g)]).filter((c) => c && !c.absent && !(this.left && this.left.has(c.idx))), done = hs.every((c) => c.finished || c.out);
+        const done = !G.derby && !this.running(G).length;
         this.waitT = done ? (this.waitT || 0) + dt : 0;
         if (this.waitT > 4 || R.endT > 240) this.hostEnd(G);
       }
     }
+  },
+  /* pilotes (humains) encore en course */
+  running(G) { return Object.keys(this.hum).map((g) => G.cars[this.loc(+g)]).filter((c) => c && !c.absent && !(this.left && this.left.has(c.idx)) && !c.finished && !c.out && !c.derbyOut); },
+  /* hôte : chacun arrive à SA montre (toutes partent du même feu vert). Avant, l'hôte comptait l'arrivée des autres quand il la voyait, avec le retard du
+     réseau : à l'arrivée au coude à coude, il gagnait toujours. Le temps annoncé est accepté dans la limite de ce retard, puis les arrivées sont remises en ordre */
+  meApply(G) {
+    let any = false;
+    for (const P of NetRoom.peers.values()) {
+      const c = P.me && P.g > 0 ? G.cars[this.loc(P.g)] : null; if (!c || !c.finished || c.dsq || c._meOk) continue;
+      c._meOk = true; any = true; const seen = c.finishTime;
+      c.finishTime = clamp(P.me.ft, seen - NET_DELAY - 0.4 - (P.ping | 0) / 1000, seen + 0.5);
+      c.driftPts = Math.min(P.me.pts, Math.round(18 * Math.max(0, c.dist)));          // 18 points par mètre : le plus qu'un dérapage parfait peut donner (driftStep)
+    }
+    if (any && !G.derby) G.cars.filter((c) => c.finished && !c.absent).sort((a, b) => a.finishTime - b.finishTime).forEach((c, i) => { c.finishPos = i + 1; });
   },
   /* arrivée décidée par l'hôte */
   onFin(G, m) {
@@ -516,12 +534,17 @@ const NetRace = {
   /* fin de course (hôte) : classement final, points du championnat */
   hostEnd(G) {
     if (this.endSent) return; this.endSent = true;
+    const cut = this.running(G).length > 0, derby = !!G.derby, drift = !!(G.curDisc && G.curDisc.scoring === 'drift'), act = G.cars.filter((c) => !c.absent);
+    if (drift) {          // aux points ; qui n'a pas fini est compté au prorata de sa distance, comme hors ligne
+      const full = G.race.laps * Track.total; for (const c of act) { if (c === G.player && !c.finished) c.driftPts = Math.round(DriftScore.pts); if (!c.finished) c.driftPts = Math.round((c.driftPts || 0) * clamp(full / Math.max(Track.total * 0.5, c.dist || 0), 1, 3)); }
+      act.filter((c) => !c.dsq && !(c.out && !c.finished)).sort((a, b) => b.driftPts - a.driftPts).forEach((c, i) => { c.finished = true; c.finishPos = i + 1; if (!(c.finishTime > 0)) c.finishTime = G.time - G.race.greenTime; });
+    }
     G.updateRanking();
-    const act = G.cars.filter((c) => !c.absent), fin = act.filter((c) => c.finished).sort((a, b) => a.finishPos - b.finishPos), rest = act.filter((c) => !c.finished).sort((a, b) => a.rank - b.rank);
-    const ord = fin.concat(rest), res = ord.map((c, i) => ({ g: this.glob(c.idx), pos: i + 1, out: c.out && !c.finished ? 1 : 0, dsq: c.dsq ? 1 : 0 }));
+    const fin = act.filter((c) => c.finished && !derby).sort((a, b) => a.finishPos - b.finishPos), rest = act.filter((c) => !c.finished || derby).sort((a, b) => a.rank - b.rank);
+    const ord = fin.concat(rest), res = ord.map((c, i) => ({ g: this.glob(c.idx), pos: i + 1, out: c.out && !c.finished ? 1 : 0, dsq: c.dsq ? 1 : 0, pts: drift ? c.driftPts | 0 : 0 }));
     const C = NetRoom.champ;
     if (C && C.r < C.tracks.length) {
-      const fin2 = ord.filter((c) => !(c.out && !c.finished));
+      const fin2 = ord.filter((c) => !c.dsq && (derby || !(c.out && !c.finished)));          // derby : éliminé n'est pas un abandon, chacun a sa place
       for (const c of ord) {
         const g = this.glob(c.idx), h = this.hum[g], key = h ? 'h:' + h.id : 'a:' + c.idx, k = fin2.indexOf(c) + 1;
         if (c.dsq) { delete C.pts[key]; delete C.wins[key]; delete C.names[key]; continue; }          // disqualifié pour triche : sorti du championnat (15zzz-arbitre.js)
@@ -529,7 +552,7 @@ const NetRace = {
       }
       C.r++;
     }
-    const msg = { t: 'end', res, champ: C ? { r: C.r, n: C.tracks.length, table: champNetTable(C).slice(0, 12) } : null };
+    const msg = { t: 'end', cut: cut ? 1 : 0, res, champ: C ? { r: C.r, n: C.tracks.length, table: champNetTable(C).slice(0, 12) } : null };
     for (const P of NetRoom.peers.values()) if (P.g > 0 && P.p.open) P.p.send(msg);
     this.onEnd(G, msg, true);
     NetRoom.sendRoom();          // course finie : ceux qui attendent au salon peuvent se dire prêts
@@ -539,9 +562,13 @@ const NetRace = {
     const R = G.race;
     if (Array.isArray(m.res)) for (const x of m.res.slice(0, 64)) {
       const c = G.cars[this.loc(x.g | 0)]; if (!c || c.absent) continue;
-      if (!x.out) { c.finished = true; c.finishPos = clamp(x.pos | 0, 1, 64); }
+      if (G.derby) { c.finishPos = clamp(x.pos | 0, 1, 64); continue; }
+      if (x.pts > 0) { c.driftPts = x.pts | 0; if (c === G.player) DriftScore.pts = c.driftPts; }
+      if (!x.out) { if (!c.finished && !(c.finishTime > 0)) c._gapEnd = G.gapText(c); c.finished = true; c.finishPos = clamp(x.pos | 0, 1, 64); }          // _gapEnd : pas arrivé à la fin de la course, il garde l'écart du moment
     }
-    const me = G.player;
+    if (G.derby) G.derby.done = true;
+    const me = G.player; G.updateRanking();
+    if (!self && m.cut && R.state !== 'finished' && !G.derby) G.toast(T('L\'hôte a arrêté la course : chacun est classé à sa place du moment'), 4200);
     if (!self && R.state !== 'finished') {          // la course s'arrête (l'hôte l'a finie) : classé à sa place
       if (G.paused) G.setPause(false);
       R.state = 'finished'; R.endT = 0; G.resT = 9;
@@ -549,6 +576,7 @@ const NetRace = {
       try { G.leavePit(me, false); } catch (e) { /* */ }
       AI.make(me, G.rng, me.pj.lat, false); me.ctrl = (c, dt) => AI.control(c, dt, G);
     }
+    if (this.settleDue) { this.settleDue = false; G.settle(); }
     this.champRes = m.champ && Array.isArray(m.champ.table) ? { r: clamp(m.champ.r | 0, 0, 5), n: clamp(m.champ.n | 0, 1, 5), table: m.champ.table.slice(0, 12).map((x) => ({ n: netNameSan(x.n), p: clamp(x.p | 0, 0, 9999), me: x.k === 'h:' + NetRoom.self })) } : null;
     G.updateRanking(); G.resT = 9;
   },
@@ -564,7 +592,7 @@ const NetRace = {
   /* l'hôte est parti pendant la course : l'IA reprend toutes les marionnettes, la course se finit ici */
   orphan(G) {
     for (const c of G.cars) if (c.net && !c.absent) { c.net = 0; c._ns = null; AI.make(c, G.rng, c.pj.lat, false); c.ctrl = (cc, dt) => AI.control(cc, dt, G); }
-    this.released = true; this.ended = true; this.tr = new Map(); this.lock = null;
+    this.released = true; this.ended = true; this.tr = new Map(); this.lock = null; if (this.settleDue) { this.settleDue = false; G.settle(); }
     G.toast(T('L\'hôte s\'est déconnecté : l\'IA reprend les voitures, la course continue.'), 3600);
   },
   /* fin de la course chez soi (retour au salon ou au menu) */
@@ -573,6 +601,7 @@ const NetRace = {
     const R0 = NetRoom;
     if (R0.on && R0.host && !this.endSent && G.race.state !== 'menu') this.hostEnd(G);
     if (R0.on && !R0.host && R0.hostPeer && !this.ended) R0.hostPeer.send({ t: 'quit' });
+    if (this.settleDue) { this.settleDue = false; this.ended = true; G.settle(); this.ended = false; }          // parti avant la fin : le bilan garde ta place à l'arrivée
     for (const c of G.cars) { if (c.net) { c.net = 0; c._ns = null; c.ctrl = (cc, dt) => AI.control(cc, dt, G); } }
     Object.assign(this, { live: false, released: false, tr: new Map(), left: null, goAt: 0, lock: null });
     G.netRun = false; G.runPaused = false; NetTick.stop(); try { Podium.end(); } catch (e) { /* */ }
@@ -735,6 +764,14 @@ Online.enter.olRoom = 'oljoin';
     Track.project(car.x, car.z, car.pj, car.pj.s);
     car.surface = Track.surfaceAt(car.pj.lat);
   };
+  /* le bilan d'une course en ligne (statistiques, trophées, étoiles) attend le classement officiel de l'hôte : avant, il gardait la place vue en passant la
+     ligne, et l'écran pouvait dire « VICTOIRE ! » et « Arrivée 2e / 2 » en même temps */
+  const stl = G.settle;
+  G.settle = function () {
+    const N = NetRace; if (!N.live || N.ended) return stl.apply(this, arguments);
+    N.settleDue = true; const rg = $('resGains'); if (rg) { rg._h = ''; rg.innerHTML = ''; }
+  };
+  const gtx = G.gapText; G.gapText = function (c) { return this.netRun && c._gapEnd && !c.dsq ? c._gapEnd : gtx.apply(this, arguments); };
   /* une marionnette n'abandonne pas chez soi (c'est l'autre bout qui décide), pas de dépanneuse */
   const co = G.carOut; G.carOut = function (c) { if (c && c.net) return; return co.apply(this, arguments); };
   const tw = G.tow; G.tow = function (c) { if (c && c.net) return; return tw.apply(this, arguments); };
@@ -777,6 +814,8 @@ Online.enter.olRoom = 'oljoin';
     if (!this.netRun) return r;
     try {
       const at = $('againTxt'); if (at) at.textContent = T('RETOUR AU SALON');
+      const p = this.player;
+      if (NetRace.live && !NetRace.ended && !p.dsq && !p.out) { $('resTitle').textContent = T('ARRIVÉE'); $('resSub').textContent = T('Place provisoire : {r}', { r: ord(p.rank) }); }          // tant que les autres roulent, rien n'est officiel
       const rg = $('resGains'); if (!rg) return r;
       const C = NetRace.champRes, wait = NetRoom.on && !NetRace.ended;
       let h = wait ? '<div class="note">' + (NetRoom.host ? T('Les autres pilotes finissent leur course…') : T('En attente de l\'arrivée des autres pilotes…')) + '</div>' : '';
@@ -792,6 +831,7 @@ Online.enter.olRoom = 'oljoin';
 }
 
 Object.assign(I18N.en, {
+  'Place provisoire : {r}': 'Provisional place: {r}', 'L\'hôte a arrêté la course : chacun est classé à sa place du moment': 'The host stopped the race: everyone is classified where they were', 'Score de drift : {p} points': 'Drift score: {p} points',
   'Pilote': 'Driver', 'Pas de flashback en course en ligne': 'No flashback in an online race',
   'Course seule': 'Single race', 'Championnat · 3 manches': 'Championship · 3 rounds', 'Championnat · 5 manches': 'Championship · 5 rounds',
   'Connexion au serveur de salons impossible : réessaie plus tard.': 'Cannot reach the room server: try again later.',
