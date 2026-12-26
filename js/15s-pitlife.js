@@ -139,7 +139,7 @@ const Garages = (() => {
     for (let i = 0; i < people.length; i++) {
       const p = people[i], ph = p.ph, a = still ? 0 : t * p.sp + ph;
       let s = p.sk, lat = L0 + 0.7, face = Math.PI, bend = 0, armL = -0.15, armR = -0.15, drop = 0, carry = false, hop = 0, lL = 0, lR = 0, kL, kR, eL, eR, hat = -1, capC = 0x1f2633;          // casquette sombre (celle du chef de boîte aux couleurs de l'équipe)
-      const md = still ? NONE : moods[p.k] || NONE; let hip = 0, suit = p.shirt, y0 = 0, tilt = 0;
+      const md = still ? NONE : moods[p.k] || NONE; let genou = false, hip = 0, suit = p.shirt, y0 = 0, tilt = 0;
       if (p.role === 0) { s = p.sk - p.gap * 0.05; lat = L1 - 1.25; face = 0; armL = -1.1 + (still ? 0 : Math.sin(a * 5) * 0.25); armR = -1.2 + (still ? 0 : Math.sin(a * 5 + 1.7) * 0.3); bend = 0.25; eL = 0.7; eR = 0.8; lL = -0.05; lR = 0.12; }          // établi
       else if (p.role === 1) {          // va et vient dans la boîte (en Hyper Max, un pneu dans les bras)
         const w = still ? 0 : Math.sin(a * 0.6); s = p.sk + w * p.gap * 0.28; lat = L0 + 1.5; face = Math.cos(a * 0.6) >= 0 ? Math.PI / 2 : -Math.PI / 2;
@@ -148,17 +148,17 @@ const Garages = (() => {
       else if (p.role === 2) { s = p.sk - p.gap * 0.22; armL = armR = -0.35; eL = eR = 1.5; capC = p.shirt; face = Math.PI + (still ? 0 : Math.sin(a * 0.3) * 0.35); lL = 0.05; lR = -0.05; }          // surveille la voie (bras croisés), applaudit sa voiture
       else if (p.role === 4) { const w = LEAN[CFG.pit.kind]; lat = L0 + (w || 0.75); s = p.sk + p.gap * 0.12; if (w) { bend = 0.32; armL = armR = -1.05; eL = eR = 0.35; lL = 0.12; lR = -0.02; } else { armL = armR = -0.35; eL = eR = 1.5; } face = Math.PI + (still ? 0 : Math.sin(a * 0.35) * 0.3); }          // accoudé au muret (bras croisés derrière un grillage)
       else if (p.role === 5) { const d = Math.min(1.2, L1 - L0 - 0.6); lat = L0 + 0.2 + Math.min(1.1, (L1 - L0 - 0.2) / 2) - d / 2 + 0.24; s = p.sk - p.gap * 0.18 + 0.35; y0 = 1.2; hip = 0.12; lL = lR = -1.45; kL = kR = 1.4; armL = -0.8; armR = -0.95 + (still ? 0 : Math.max(0, Math.sin(a * 0.9)) * 0.25); eL = 1.0; eR = 1.0; bend = 0.12; capC = p.shirt; }          // chef assis sur le chariot d'équipe
-      else if (p.role === 6) { const by = CFG.pit.kind; s = p.sk + p.gap * (by === 'oval' ? 0.25 : by === 'kart' ? 0.22 : by === 'mower' ? -0.3 : 0.05); lat = L0 + (by === 'oval' ? 1.75 : 1.5); face = Math.PI; drop = 0.36; bend = 0.4; lL = -1.25; lR = -0.7; armL = -1.15 + (still ? 0 : Math.sin(a * 3) * 0.14); armR = -1.1 + (still ? 0 : Math.sin(a * 3 + 2) * 0.14); eL = 0.4; eR = 0.5; }          // accroupi aux pneus, à la caisse à outils
+      else if (p.role === 6) { const by = CFG.pit.kind; s = p.sk + p.gap * (by === 'oval' ? 0.25 : by === 'kart' ? 0.22 : by === 'mower' ? -0.3 : 0.05); lat = L0 + (by === 'oval' ? 1.75 : 1.5); face = Math.PI; genou = true; bend = 0.4; armL = -1.15 + (still ? 0 : Math.sin(a * 3) * 0.14); armR = -1.1 + (still ? 0 : Math.sin(a * 3 + 2) * 0.14); eL = 0.4; eR = 0.5; }          // accroupi aux pneus, à la caisse à outils
       else if (p.role === 7) { lat = p.lat; y0 = 0.16; hip = 0.72; bend = 0.18; lL = -0.9; lR = -0.75; armL = -0.95; armR = -0.95 + (still ? 0 : Math.max(0, Math.sin(a * 1.3)) * 0.18); eL = eR = 0.6; suit = 0xe8ebef; capC = p.shirt; }          // ingénieur au poste de chronométrage, face à la piste
-      else { s = p.sk + p.gap * 0.18; lat = L1 - 2.05; face = 0; drop = 0.36; bend = 0.45; lL = -1.25; lR = -0.7; armL = -1.3 + (still ? 0 : Math.sin(a * 11) * 0.12); armR = -1.0; eL = 0.5; eR = 0.6; }          // meuleuse, accroupi
+      else { s = p.sk + p.gap * 0.18; lat = L1 - 2.05; face = 0; genou = true; bend = 0.45; armL = -1.3 + (still ? 0 : Math.sin(a * 11) * 0.12); armR = -1.0; eL = 0.5; eR = 0.6; }          // meuleuse, accroupi
       if (md.k && p.role !== 3) {          // l'équipe réagit (celui de la meuleuse n'a rien vu) ; assis, on ne lève que les bras
         const deb = p.role !== 5 && p.role !== 0, dt = t - md.t;
         if (md.k === 'fete' || md.k === 'joie') {
           armL = -2.75 + Math.sin(t * 9 + ph) * 0.3; armR = -2.75 + Math.sin(t * 9 + ph + 1) * 0.3; eL = eR = 0.15; carry = false; bend = 0;
-          if (deb) { face = Math.PI; drop = 0; hip = 0; y0 = 0; lL = 0.05; lR = -0.05; hop = Math.abs(Math.sin(t * 7 + ph)) * (md.k === 'fete' ? 0.26 : 0.14); if (p.role === 7) lat += 0.25; }
+          if (deb) { face = Math.PI; genou = false; drop = 0; hip = 0; y0 = 0; lL = 0.05; lR = -0.05; hop = Math.abs(Math.sin(t * 7 + ph)) * (md.k === 'fete' ? 0.26 : 0.14); if (p.role === 7) lat += 0.25; }
         } else if (md.k === 'triste') {
           if (dt < 7) { armL = armR = -2.5; eL = eR = 2.1; } else { armL = armR = 0.05; eL = eR = 0.1; } tilt = 0.45; carry = false;          // les mains sur la tête, puis les bras ballants
-          if (p.role === 1 || p.role === 6) { s = p.sk + (p.role === 1 ? 0.6 : -0.5); lat = L0 + 1.3; face = Math.PI; drop = 0; bend = 0.08; lL = 0.04; lR = -0.04; hop = 0; }
+          if (p.role === 1 || p.role === 6) { s = p.sk + (p.role === 1 ? 0.6 : -0.5); lat = L0 + 1.3; face = Math.PI; genou = false; drop = 0; bend = 0.08; lL = 0.04; lR = -0.04; hop = 0; }
         } else if (md.k === 'appel' && (p.role === 2 || p.role === 4)) { face = Math.PI; bend = 0; armR = -2.5 + Math.sin(t * 8) * 0.45; eR = 0.35; armL = -0.4; eL = 0.3; }          // grand signe du bras : « ici ! »
       }
       const P = at(s, lat, hop + y0);
@@ -167,7 +167,7 @@ const Garages = (() => {
       }
       p.face = p.face == null || still ? face : p.role === 1 ? face : p.face + (face - p.face) * 0.14; const yaw = base.yaw + p.face;
       FO.x = P.x; FO.y = P.y; FO.z = P.z; FO.yaw = yaw; FO.hip = (hip || 0.86) - drop; FO.lean = bend; FO.look = tilt; FO.lL = lL; FO.lR = lR; FO.kL = kL; FO.kR = kR; FO.aL = armL; FO.aR = armR; FO.eL = eL; FO.eR = eR;
-      FO.suit = suit; FO.acc = p.role === 7 ? p.shirt : p.acc; FO.pants = 0x1f2633; FO.helm = hat; FO.capCol = capC; FO.skin = undefined; Fig.set(GB + i, FO);
+      FO.plant = false; if (genou) Fig.kneel(FO, 1); FO.suit = suit; FO.acc = p.role === 7 ? p.shirt : p.acc; FO.pants = 0x1f2633; FO.helm = hat; FO.capCol = capC; FO.skin = undefined; Fig.set(GB + i, FO);
       if (carry) { Q.setFromAxisAngle(Y, yaw); M.compose(V.set(P.x + Math.sin(yaw) * 0.4, P.y + 0.86 - drop + 0.42, P.z + Math.cos(yaw) * 0.4), Q, S1); crew.setMatrixAt(i, M); } else crew.setMatrixAt(i, NOWHERE);
     }
     crew.instanceMatrix.needsUpdate = true; Fig.flush();

@@ -69,7 +69,8 @@ const WheelRig = (() => {
     for (let k = 0; k < R.W.length; k++) {
       const q = R.W[k], b = R.bones[k + 1], r = Math.max(0.12, q.w.tr || q.w.y);
       b.rotation.x = (b.rotation.x + d / r) % (Math.PI * 2);
-      b.rotation.y = q.front ? ang : 0; q.w.ry = b.rotation.y;
+      b.rotation.y = q.front ? ang : 0; b.scale.setScalar(car._whOff && (car._whOff >> k) & 1 ? 0.001 : 1);          // roue démontée pendant un arrêt (07-pit.js)
+      q.w.ry = b.rotation.y;
     }
     place(car);
   }

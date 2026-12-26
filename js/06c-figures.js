@@ -81,6 +81,16 @@ const Fig = (() => {
     g.push(paint(new THREE.CylinderGeometry(0.034, 0.034, 0.21, 6), () => [[0.62, 0.42, 0.08], 2]));
     return merge(g).rotateZ(Math.PI / 2);
   }
+  /* pistolet pneumatique : douille vers +z (bout à 0,215), poignée sous le corps ; mêmes cotes que celui du garage (06f-garage.js) */
+  function gunGeo() {
+    const c = (r, r2, h, y, z, k, tilt) => paint(new THREE.CylinderGeometry(r2, r, h, 8).rotateX(Math.PI / 2 + (tilt || 0)).translate(0, y, z), () => [k, 2]);
+    return merge([c(0.044, 0.042, 0.18, 0, 0, [0.6, 0.07, 0.08]), c(0.036, 0.024, 0.05, 0, 0.11, 0.55), c(0.02, 0.02, 0.09, 0, 0.17, 0.7), box(0.036, 0.15, 0.048, 0, -0.1, -0.026, 0.035), box(0.02, 0.04, 0.02, 0, -0.185, -0.036, [0.7, 0.5, 0.15])]);
+  }
+  /* cric rouleur, vu de profil : châssis bas, quatre roulettes, bras de levage et sa coupelle (vers +z) */
+  function jackGeo() {
+    const w = (x, z, r) => paint(new THREE.CylinderGeometry(r, r, 0.04, 8).rotateZ(Math.PI / 2).translate(x, r, z), () => [0.02, 2]), R = [0.55, 0.06, 0.07];
+    return merge([box(0.05, 0.09, 0.8, 0.13, 0.09, 0, R), box(0.05, 0.09, 0.8, -0.13, 0.09, 0, R), box(0.3, 0.05, 0.2, 0, 0.1, -0.3, R), paint(new THREE.BoxGeometry(0.1, 0.05, 0.5).rotateX(-0.12).translate(0, 0.12, 0.12), () => [0.5, 2]), paint(new THREE.CylinderGeometry(0.06, 0.05, 0.03, 10).translate(0, 0.165, 0.34), () => [0.04, 2]), w(0.18, 0.34, 0.055), w(-0.18, 0.34, 0.055), w(0.18, -0.32, 0.04), w(-0.18, -0.32, 0.04)]);
+  }
   const GEO = {}, geos = (fin, hs) => { const k = (fin ? 1 : 0) + (hs ? 2 : 0); return GEO[k] || (GEO[k] = parts(fin, hs)); };
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
   mat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPt; attribute vec3 aAcc;').replace('#include <color_vertex>', '#include <color_vertex>\nif (aPt > 1.5) vColor.rgb = color; else if (aPt > 0.5) vColor.rgb = color * aAcc;'); };
@@ -90,6 +100,11 @@ const Fig = (() => {
     for (let i = 0; i < n; i++) { im.setMatrixAt(i, ZERO); im.setColorAt(i, col.setRGB(1, 1, 1)); } im.count = 0; return im;
   };
   const mB = new THREE.Matrix4(), mP = new THREE.Matrix4(), mT = new THREE.Matrix4(), mX = new THREE.Matrix4(), mO = new THREE.Matrix4(), mS = new THREE.Matrix4();
+  const mI = new THREE.Matrix4(), vS = new THREE.Vector3(), vH = new THREE.Vector3(), vD = new THREE.Vector3(), vZ = new THREE.Vector3(), vE = new THREE.Vector3(), vX = new THREE.Vector3(), vY = new THREE.Vector3(), vF = new THREE.Vector3();
+  /* hauteur du bassin pour que le pied ou le genou le plus bas touche le sol (plant) ; avant : à genoux, un pied était 17 cm sous la piste */
+  function plant(o) { let h = 0; for (let s = 0; s < 2; s++) { const l = (s ? o.lR : o.lL) || 0, k = s ? o.kR : o.kL, kn = k != null ? k : l < 0 ? -l : 0.08 + l * 0.9, y = 0.42 * Math.cos(l); h = Math.max(h, y + 0.065, y + 0.44 * Math.cos(l + kn) + (Math.sin(l + kn) > 0 ? 0.16 : -0.08) * Math.sin(l + kn)); } return h; }
+  /* un genou au sol, l'autre pied à plat ; k : de debout (0) à genoux (1) */
+  function kneel(o, k) { o.lL = -1.5 * k; o.kL = 1.5 * k; o.lR = 0.3 * k; o.kR = 1.5 * k; o.plant = true; return o; }
   const SKIN = [0xe8c4a0, 0xc99a74, 0x9b6b48, 0xf0d2b6, 0x7a5236];
   /* finitions 6 : une « réserve » de personnages = ses 9 maillages ; celle de la piste (N places) et d'autres, petites, pour d'autres scènes
      (le garage de l'écurie à l'accueil, 15zl-accueil.js) : un maillage ne peut être que dans une seule scène */
@@ -102,7 +117,7 @@ const Fig = (() => {
           aL, aR (bras : − vers l'avant), eL, eR (coudes), out (bras écartés), look (tête), turn (tête, de côté), suit, acc (seconde couleur), pants, helm (couleur, ou −1 : casquette, −2 : rien), skin } */
   function set(i, o) {
     if (i < 0 || i >= N) return;
-    on[i] = 1; dirty = true;
+    on[i] = 1; dirty = true; if (o.plant) o.hip = plant(o);
     mB.makeRotationY(o.yaw || 0).setPosition(o.x, (o.y || 0) + (o.hip == null ? 0.86 : o.hip), o.z);
     const suit = o.suit != null ? o.suit : 0x3b6fd8, pants = o.pants != null ? o.pants : suit, hk = o.helm == null ? 0xf2f4f7 : o.helm;
     colA.setHex(o.acc != null ? o.acc : 0x1b2130); acc(pelvis, i); acc(torso, i); acc(helm, i); for (let s = 0; s < 2; s++) { acc(uArm, i * 2 + s); acc(thigh, i * 2 + s); }
@@ -113,16 +128,27 @@ const Fig = (() => {
     else if (hk === -1) { cap.setMatrixAt(i, mO); cap.setColorAt(i, col.setHex(o.capCol != null ? o.capCol : suit)); helm.setMatrixAt(i, ZERO); }
     else { helm.setMatrixAt(i, ZERO); cap.setMatrixAt(i, ZERO); }
     const out = o.out || 0.08;
+    mI.copy(mT).invert();
     for (let s = 0; s < 2; s++) {
-      const sg = s ? -1 : 1, a = (s ? o.aR : o.aL) || 0, e = s ? o.eR : o.eL, l = (s ? o.lR : o.lL) || 0, k = s ? o.kR : o.kL, j = i * 2 + s;
+      const sg = s ? -1 : 1, H = s ? o.hR : o.hL, a = (s ? o.aR : o.aL) || 0, e = s ? o.eR : o.eL, l = (s ? o.lR : o.lL) || 0, k = s ? o.kR : o.kL, j = i * 2 + s;
       mO.multiplyMatrices(mT, mX.makeTranslation(sg * 0.232, 0.505, 0)).multiply(mX.makeRotationZ(sg * out)).multiply(mX.makeRotationX(a)); uArm.setMatrixAt(j, mO); uArm.setColorAt(j, col.setHex(suit));
+      if (H) reach(sg, H, j, suit); else {
       const el = e != null ? e : 0.22 + Math.max(0, -a - 0.4) * 0.35 + Math.max(0, a) * 0.25;          // coude : un peu plié, davantage quand le bras travaille devant
       mS.multiplyMatrices(mO, mX.makeTranslation(0, -0.3, 0)).multiply(mX.makeRotationX(-el)); fArm.setMatrixAt(j, mS); fArm.setColorAt(j, col.setHex(suit));
+      }
       mO.multiplyMatrices(mB, mX.makeTranslation(sg * 0.095, 0, 0)).multiply(mX.makeRotationX(l)); thigh.setMatrixAt(j, mO); thigh.setColorAt(j, col.setHex(pants));
       const kn = k != null ? k : l < 0 ? -l : 0.08 + l * 0.9;          // genou : tibia vertical quand la cuisse est devant (à genoux, pas en avant), plié quand elle est derrière
       mS.multiplyMatrices(mO, mX.makeTranslation(0, -0.42, 0)).multiply(mX.makeRotationX(kn)); shin.setMatrixAt(j, mS); shin.setColorAt(j, col.setHex(pants));
     }
   }
+  /* la main va où est l'objet : H, point du monde ; l'épaule et le coude suivent (repère du buste, bras 0,30 m, avant-bras et main 0,36 m) */
+  function reach(sg, H, j, suit) {
+    vS.set(sg * 0.232, 0.505, 0); vH.set(H[0], H[1], H[2]).applyMatrix4(mI).sub(vS); let d = vH.length(); if (d > 0.655) { vH.multiplyScalar(0.655 / d); d = 0.655; } d = Math.max(d, 0.08); vD.copy(vH).normalize();
+    const a = clamp((0.09 - 0.1296 + d * d) / (2 * d), -0.3, 0.3), h = Math.sqrt(Math.max(0, 0.09 - a * a)); vZ.set(sg * 0.55, -0.75, -0.5).addScaledVector(vD, -vD.dot(vZ)).normalize(); vE.copy(vD).multiplyScalar(a).addScaledVector(vZ, h);
+    bone(vS, vE, mO); mO.premultiply(mT); uArm.setMatrixAt(j, mO); uArm.setColorAt(j, col.setHex(suit)); vE.add(vS); vH.add(vS).sub(vE); bone(vE, vH, mS); mS.premultiply(mT); fArm.setMatrixAt(j, mS); fArm.setColorAt(j, col.setHex(suit));
+  }
+  /* os accroché en a, couché le long de v (son axe −y), le coude vers l'arrière */
+  function bone(a, v, out) { vY.copy(v).normalize().negate(); vX.crossVectors(vY, vZ).negate(); if (vX.lengthSq() < 1e-6) vX.set(1, 0, 0); vX.normalize(); vF.crossVectors(vX, vY); return out.makeBasis(vX, vY, vF).setPosition(a); }
   function off(i) {
     if (i < 0 || i >= N || !on[i]) return; on[i] = 0; dirty = true;
     for (const im of ALL) if (K2.has(im)) { im.setMatrixAt(i * 2, ZERO); im.setMatrixAt(i * 2 + 1, ZERO); } else im.setMatrixAt(i, ZERO);
@@ -135,8 +161,10 @@ const Fig = (() => {
   /* centre de la main s (0 gauche, 1 droite) du personnage i : pour lui mettre un objet dans les mains */
   function hand(i, s, out) { fArm.getMatrixAt(i * 2 + s, mS); return out.set(0, -0.36, 0.01).applyMatrix4(mS); }
   function at(i, out) { pelvis.getMatrixAt(i, out); return out; }
+  /* point le plus bas des genoux et des chaussures (bancs d'essai) */
+  function low(i) { let y = 9; for (let s = 0; s < 2; s++) { shin.getMatrixAt(i * 2 + s, mS); for (const [a, b] of [[-0.06, 0], [-0.44, -0.08], [-0.44, 0.16]]) y = Math.min(y, vS.set(0, a, b).applyMatrix4(mS).y); } return y; }
   function add(scene) { for (const im of ALL) if (!im.parent) scene.add(im); }
-  return { N, set, off, flush, add, hand, at, get top() { return top; }, meshes: ALL };
+  return { N, set, off, flush, add, hand, at, low, get top() { return top; }, meshes: ALL };
   }
   /* marche ou course : cuisses et bras en opposition (genoux et coudes suivent d'eux-mêmes), léger balancement du bassin */
   function gait(ph, amp) { const s = Math.sin(ph); return { lL: s * amp, lR: -s * amp, aL: -s * amp * 0.85, aR: s * amp * 0.85, bob: Math.abs(Math.cos(ph)) * 0.035 * Math.min(1, amp * 1.6) }; }
@@ -155,5 +183,6 @@ const Fig = (() => {
   const FO = {};
   const off = (i) => { if (i >= 0 && i < N) { free(i); main.off(i); } };
   return { RANGES, N, set, off, gait, flush() { main.flush(); fine.flush(); }, add(sc) { main.add(sc); fine.add(sc); }, get top() { return main.top; }, meshes: main.meshes, fine,
-    at: (i, out) => (slot[i] >= 0 ? fine.at(slot[i], out) : main.at(i, out)), pool, wheelGeo, mat, SKIN };
+    low: (i) => (slot[i] >= 0 ? fine.low(slot[i]) : main.low(i)), hand: (i, s, out) => (slot[i] >= 0 ? fine.hand(slot[i], s, out) : main.hand(i, s, out)),
+    at: (i, out) => (slot[i] >= 0 ? fine.at(slot[i], out) : main.at(i, out)), pool, wheelGeo, gunGeo, jackGeo, kneel, mat, SKIN };
 })();

@@ -45,7 +45,7 @@ const Incidents = (() => {
     broomB = new THREE.InstancedMesh(new THREE.BoxGeometry(0.62, 0.09, 0.16).translate(0.16, 0.06, 0.95), new THREE.MeshLambertMaterial({ color: 0x2b2f36 }), MAXF);
     for (const m of [flag, broomH, broomB]) { m.frustumCulled = false; for (let i = 0; i < m.count; i++) m.setMatrixAt(i, ZERO); G.scene.add(m); }
   }
-  const MO = {}, MAN = { lean: 0, hip: 0.86, lL: 0, lR: 0, kL: undefined, kR: undefined, aL: 0, aR: 0, eL: undefined, eR: undefined, out: 0.1, look: 0 };
+  const MO = {}, MAN = { plant: false, lean: 0, hip: 0.86, lL: 0, lR: 0, kL: undefined, kR: undefined, aL: 0, aR: 0, eL: undefined, eR: undefined, out: 0.1, look: 0 };
   function man(k, x, y, z, yaw, o) {
     Object.assign(MO, MAN, o); MO.x = x; MO.y = y; MO.z = z; MO.yaw = yaw; MO.suit = 0xff7a1a; MO.acc = 0xf2f4f7; MO.pants = 0xe86a10; MO.helm = -1; MO.capCol = 0xf2f4f7; MO.skin = undefined;
     Fig.set(Fig.RANGES.marshal[0] + k, MO);
@@ -163,7 +163,7 @@ const Incidents = (() => {
           /* marche (ou course quand il traverse) ; au travail : penché, il ramasse (bras qui vont et viennent) ou balaie (mains sur le manche) */
           const g = Fig.gait(G.time * (m.run ? 12 : 8.5) + m.ph, walk ? (m.run ? 0.75 : 0.5) : 0), wk = m.st === 'work', pk = wk && !sw ? Math.sin(G.time * 5 + m.ph) : 0;
           man(fi, m.x, gy + (walk ? g.bob : 0), m.z, m.yaw || 0, wk
-            ? (sw ? { lean: bend, lL: -0.15, lR: 0.25, aL: -0.75, aR: -0.45, eL: 0.7, eR: 0.5 } : { lean: bend + 0.25, hip: 0.74, lL: -0.55, lR: 0.2, aL: -1.25 + 0.35 * pk, aR: -1.25 - 0.35 * pk, eL: 0.2, eR: 0.2, look: 0.3 })
+            ? (sw ? { lean: bend, lL: -0.15, lR: 0.25, aL: -0.75, aR: -0.45, eL: 0.7, eR: 0.5 } : { lean: bend + 0.25, plant: true, lL: -0.75, kL: 1.05, lR: 0.1, kR: 0.75, aL: -1.25 + 0.35 * pk, aR: -1.25 - 0.35 * pk, eL: 0.2, eR: 0.2, look: 0.3 })
             : sw ? { lL: g.lL, lR: g.lR, aL: g.aL, aR: -0.6, eR: 0.9 } : { lL: g.lL, lR: g.lR, aL: g.aL, aR: g.aR });
           if (sw && bi < MAXF) {          // balai : il balaie (va-et-vient) au travail, le porte sinon
             const swing = m.st === 'work' ? Math.sin(G.time * 7 + m.ph) * 0.55 : 0.25;
