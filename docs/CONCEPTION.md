@@ -223,6 +223,7 @@ simulant une saison dans les 25 catégories. Banc : `tools/harness/carriere-vrai
 | Bilan de saison avec les noms de la saison suivante | un pilote parti à la retraite était remplacé par le débutant jusque dans le classement | corrigé |
 | « La voiture progresse pendant l'intersaison » pouvait reculer | tirage au sort de ±0,03 | corrigé : jamais de recul |
 | Prime de promotion sans promotion | championnats du monde (une seule division) | corrigé |
+| Avec une pénalité en secondes à l'arrivée, points et prime d'une place, une autre place au classement | 10 s ajoutées en Grand Tourisme : payé 10e, classé 19e une fois tout le monde arrivé | corrigé : les voitures qui finiront avant ton temps pénalisé sont classées tout de suite (`Rules.penPast`) |
 | L'offre du champion et celle de l'agent, payé, pouvaient disparaître | liste coupée à six, dans l'ordre d'arrivée | corrigé |
 | Objectif « Fonder ton écurie » et trophées « manager », « 1 000 000 de fans » impossibles | le mode manager n'existe plus, le public plafonne à 250 000 | corrigé : écurie rachetée, victoire et titre de patron, 150 000 fans |
 | « 10 000 fans ! » envoyé plusieurs fois ; « Choisis ton sponsor dans ÉCURIE », page disparue | messages | corrigé |
