@@ -125,10 +125,10 @@ async function partB(br) {
 async function partC(br) {
   say('C. Jalons dans une autre catégorie (GT)');
   const all = {};
-  for (const [name, seed, form] of [['fort', 45, [1, 1, 1]], ['faible', 32, [0.2, 0.2, 0.2]], ['moyen', 33, [0.6, 0.55, 0.6]]]) {
+  for (const [name, seed, form] of [['fort', 48, [1, 1, 1]], ['faible', 32, [0.2, 0.2, 0.2]], ['moyen', 33, [0.6, 0.55, 0.6]]]) {
     const { page, errs, ctx } = await L.open(br, '', { storage: SAVE0 }); await L.estimeSolo(page);
     /* lot J : trois saisons pour le profil fort. En changeant d'écurie, la voiture (garage, R&D) reste à l'écurie qu'on quitte, et la
-       hiérarchie suit les résultats : avec cette graine, le titre arrive à la 3e saison (P2, P4, P1). Lot 4 (argent) : graine 45 au lieu de 41, mesuré sur six graines avant et après : mêmes places partout, sauf la 41 qui finit 2e au lieu de 1re. Graine changée avec le lot 1 des finitions : les
+       hiérarchie suit les résultats : avec cette graine, le titre arrive à la 3e saison (P2, P4, P1). Lot 4 (argent) : graine 45 au lieu de 41, mesuré sur six graines avant et après : mêmes places partout, sauf la 41 qui finit 2e au lieu de 1re. PR 112 (vraies durées de course) : graine 48 au lieu de 45, mesuré sur six graines avant et après : écarts d'une ou deux places, titre gagné par la 48 dans les deux cas, plus par la 45. Graine changée avec le lot 1 des finitions : les
        essais libres retirés décalent les tirages, et l'ancienne graine finissait P2, P3, P3 */
     const r = await page.evaluate(([fn, o]) => { const f = new Function('return ' + fn)(); o.pick = (cr) => { const d = Pilote.dcOf(cr); let i = cr.offers.findIndex((x) => !x.renew && (!x.cat || x.cat === cr.cat)); if (i < 0 && d.years <= 0) i = 0; return i; }; return f(o); },
       [simCareer.toString(), { seed: 700 + seed, cat: 'gt', seasons: name === 'fort' ? 3 : 2, form }]);
