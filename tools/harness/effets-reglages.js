@@ -91,6 +91,36 @@ const L = require('./lib.js');
   ok(!all.miss.length, 'chaque réglage se trouve dans un écran' + (all.miss.length ? ' : manquent ' + all.miss.join(', ') : ''));
   ok(all.solo === '2400021' && all.net === '1211111' && all.ta === '1211111' && Math.abs(all.mist - all.mist1) < 1e-9, 'règles de course : les tiennes en solo, communes en ligne et en contre-la-montre (' + [all.solo, all.net, all.ta].join(' ') + ')');
 
+  /* 6. options de carrière : lest, grille inversée, ordres d'équipe, adaptations */
+  const car6 = await page.evaluate(() => {
+    const G = NASDES.Game, out = {}, keep = Object.assign({}, Save.opt); NASDES.Hist.auto = mulberry32(11);
+    const neuve = (cat, set) => { Object.assign(Save.opt, { ballast: 0, revgrid: 0, teamOrders: 0, aiAdapt: 0, coach: 0 }, set); const c = Career.start(1, 4242, { cat, skill: 50, seasonLen: 0, raceLen: 0 }); G.root.career = c; G.linkCareer(); G.setMode('career'); return G.career; };
+    const grille = () => G.cars.filter((c) => !c.absent).sort((a, b) => a.rank - b.rank).map((c) => c.id);
+    /* lest : le joueur le garde après un passage par les réglages, et la voiture y perd partout */
+    { const cr = neuve('kart', { ballast: 1 }); G.startRace(3); const c = G.player, a = carPerf(c, {}), m = c.mass; cr.table[0].w = 5; G.startRace(3); const b = carPerf(c, {}), m1 = c.mass; G.applyUpgrades(c);
+      out.lest = c.lest === 50 && m1 > m && Math.abs(c.mass - m1) < 0.01 && m1 - m < 10 && b.accel < a.accel && b.brake < a.brake && b.grip < a.grip; cr.table[0].w = 0; G.startRace(3); out.sans = Math.abs(c.mass - m) < 0.01; }
+    /* grille : la même manche avec et sans l'option, jusqu'au départ, avec des qualifications simulées puis sans qualifications */
+    const depart = (inv, q) => { const cr = neuve('gt', { revgrid: inv }); if (q) { const w = Weekend.state(cr); w.done.push(0); w.grid = Career.grid(cr, mulberry32(5)).slice().reverse(); } G.startRace(77); const qg = grille(); Weekend.applyGrid(G); return [qg.join(' '), grille()]; };
+    for (const q of [0, 1]) { const [, n] = depart(0, q), [h, o] = depart(1, q); out['grille' + q] = o.join(' ') === n.slice(0, 8).reverse().concat(n.slice(8)).join(' ') && h === o.join(' '); }
+    /* ordres d'équipe : le 2e pilote, 20 m devant, laisse passer le 1er en moins de 20 s ; rien sans l'option */
+    const ordre = (on) => {
+      const cr = neuve('stock', { teamOrders: on }); cr.dc.status = 1; G.startRace(12); const p = G.player, ai = (c, d) => { if (!c.ai) AI.make(c, G.rng, 0, false); return AI.control(c, d, G); }; G.playerCtrl = p.ctrl = ai;
+      for (let k = 0; k < 6000 && (G.race.state !== 'green' || G.race.rolling); k++) G.update(1 / 60);
+      const m = G.cars.find((c) => c !== p && c.tm === p.tm && !c.absent); for (const c of G.cars) if (c !== p && c !== m) c.gone = true;
+      const s = Track.wrap(p.pj.s + 20), f = Track.frame(s, {}), v = Math.hypot(p.vx, p.vz); m.place(s, 0); m.dist = p.dist + 20; m.prevS = m.pj.s; m.vx = Math.sin(f.th) * v; m.vz = Math.cos(f.th) * v; G._toT = 0;
+      let t = 0; while (t < 20 && m.dist > p.dist) { G.update(1 / 60); t += 1 / 60; } G.playerCtrl = p.ctrl = null; return t;
+    };
+    out.ordre = [ordre(0), ordre(1)];
+    /* adaptations : trois victoires de suite */
+    const suite = (set) => { const cr = neuve('stock', set); G.applyOptions(); const p0 = Diff.pace; for (let k = 0; k < 3; k++) { Career.coach(cr, 1, !!Save.opt.coach); G.report = {}; G.player.out = false; G.player.finishPos = 1; G.aiAdapt(); } G.applyOptions(); return Diff.pace / p0 - 1; };
+    out.coach = suite({ coach: 1 }); out.adapt = suite({ aiAdapt: 1 }); out.rien = suite({});
+    Object.assign(Save.opt, keep); NASDES.Hist.auto = null; G.setMode(null); return out;
+  });
+  ok(car6.lest && car6.sans, 'lest des vainqueurs : pris au départ, gardé après les réglages, retiré ensuite');
+  ok(car6.grille0 && car6.grille1, 'grille inversée : la grille du QG est celle du départ, 8 premiers retournés, avec et sans qualifications');
+  ok(car6.ordre[1] < 18 && car6.ordre[0] > 19.9, 'ordres d\'équipe : ton coéquipier, 2e pilote, te laisse passer en ' + car6.ordre[1].toFixed(0) + ' s (sans l\'option : il reste devant)');
+  ok(car6.coach > 0 && car6.coach <= 0.0201 && car6.adapt > 0 && Math.abs(car6.rien) < 1e-9, 'adaptations : trois victoires rendent les adversaires plus rapides (' + [car6.coach, car6.adapt].map((x) => '+' + (100 * x).toFixed(1) + ' %').join(', ') + ')');
+
   ok(!errs.length, 'aucune erreur de page' + (errs.length ? ' : ' + errs.slice(0, 3).join(' | ') : ''));
   console.log(bad ? 'ÉCHEC' : 'TOUT PASSE'); await br.close(); L.close(); process.exit(bad ? 1 : 0);
 })();

@@ -541,6 +541,7 @@ Object.assign(I18N.en, {
   "Un tour derrière la voiture de sécurité avant le départ, pour chauffer les pneus ; pas pour les départs au drapeau ni en ligne": "One lap behind the safety car before the start, to warm the tyres; not for flag starts or online",
   "Départ, règles, DRS, adversaires": "Start, rules, DRS, opponents",
   "Course rapide et carrière, dès la prochaine course. En ligne et dans les défis, les règles sont les mêmes pour tous.": "Quick race and career, from the next race. Online and in challenges, the rules are the same for everyone.",
+  "{n} premiers inversés": "top {n} reversed",
   "DIRECTION DE COURSE": "RACE CONTROL", "DRS ET PUISSANCE": "DRS AND POWER", "ADVERSAIRES": "OPPONENTS",
   "Habillage télé": "TV graphics",
   "Bandeaux en course : arrêts, drapeaux, arrivée ; bagarres, meilleur tour et pénalités avec « Messages en course : Tous »": "In-race banners: stops, flags, finish; battles, fastest lap and penalties with “Race messages: All”",
