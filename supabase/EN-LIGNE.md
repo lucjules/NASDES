@@ -14,7 +14,7 @@ Les **comptes d'OVALIA sont à part** : pas de Supabase Auth, aucun lien avec le
 | **Amis et messages** : demande d'ami par pseudo, qui est en ligne (menu, course, salon), invitations à un salon, « X a battu ton temps » | boutons Amis et Messages en haut de l'accueil, bandeau d'invitation | `js/15zzw-comptes.js` |
 | **Classements du monde** au contre-la-montre (par catégorie et circuit) et aux défis de la semaine (médailles, chrono de la semaine) | onglets Contre-la-montre et Défis de la semaine | `js/15zzt-classements.js` |
 | **Fantômes** des meilleurs pilotes, téléchargés en un appui | classement du contre-la-montre | `js/15zzt-classements.js` |
-| **Course entre amis** : un salon avec un code de 6 caractères (ou un lien), jusqu'à 8 pilotes avec couleur et numéro, discussion (messages rapides ; texte libre dans les salons privés), « je suis prêt », l'IA complète la grille, l'hôte choisit tout, REVANCHE en un appui | Accueil › MULTIJOUEUR | `js/15zzv-salon.js`, `js/15zzx-menus.js` |
+| **Course entre amis** : un salon avec un code de 6 caractères (ou un lien), jusqu'à 8 pilotes (moins si la catégorie en fait courir moins : 2 en drift) avec couleur et numéro, discussion (messages rapides ; texte libre dans les salons privés), « je suis prêt », l'IA complète la grille, l'hôte choisit tout, REVANCHE en un appui | Accueil › MULTIJOUEUR | `js/15zzv-salon.js`, `js/15zzx-menus.js` |
 | **Championnat en ligne** en 3 ou 5 manches (barème F1, circuits enchaînés) | réglage « Format » du salon | `js/15zzv-salon.js` |
 | **Salons publics** (liste en direct : un salon créé, passé en public, rempli ou fermé apparaît ou change en une ou deux secondes chez ceux qui regardent, sans rien toucher) et **partie rapide** (rejoint un salon public libre, sinon en ouvre un) | Accueil › MULTIJOUEUR | `js/15zzv-salon.js`, `js/15zzx-menus.js` |
 
@@ -59,6 +59,18 @@ l'étape 2 ; rejouable.
   (`ovalia:ghost`). Au chrono de la semaine, le fantôme reste facultatif mais il est vérifié s'il est là.
 - Les fonctions de lecture des fantômes ne sont pas appelables de l'extérieur.
 
+## Un classement pour chaque circuit (`ovalia-4-tous-les-tableaux.sql`)
+
+**À appliquer au projet** (éditeur SQL de Supabase, coller le fichier, exécuter). À passer après l'étape 3 ; rejouable.
+
+- 134 des 329 tableaux que le jeu propose au chrono manquaient dans la base (tourisme, poids lourds, Formule Espoirs, grands
+  tracés…) : le temps y était refusé sans que le joueur le sache. Le fichier les ajoute, sans toucher aux anciens ni aux temps déjà envoyés.
+- `ovalia_board` dit si le tableau existe (`open`).
+- Tant que ce fichier n'est pas appliqué, le jeu garde ces temps sur l'appareil (12 au plus) et les propose de nouveau à chaque ouverture.
+- Un circuit ou une catégorie en plus : `node tools/harness/planchers.js` donne les lignes à ajouter ; le banc `arrivees-en-ligne` échoue si un
+  tableau manque.
+- Tous les modes de conduite (Arcade, Simulation, Réaliste) partagent le même classement. Les voitures d'époque n'en ont pas, et l'écran le dit.
+
 ## Anti-triche des courses en ligne (`js/15zzz-arbitre.js`)
 
 Trois protections, qui se complètent :
@@ -80,7 +92,7 @@ Trois protections, qui se complètent :
 Sanction : le tricheur est **DSQ** chez tous (tour des positions, classement, résultats, discussion), sans place ni points de
 championnat, **exclu du salon** et ne peut pas y revenir (ni sous le même pseudo). Un **hôte** qui triche ne peut pas être exclu
 (c'est son salon) : chez chaque invité, il est classé DSQ et la course est déclarée non valable.
-Version du jeu en ligne : 3 (départ à l'heure commune, salons publics annoncés en direct ; les versions ne se mélangent pas).
+Version du jeu en ligne : `NET_VER` (js/15zzu-reseau.js ; les versions ne se mélangent pas).
 
 **Gardien permanent** (hors ligne aussi, dans tous les modes) : une fois le jeu chargé, les fonctions de la simulation et toutes
 les tables qui font la performance d'une voiture (réglages, catégories, modèles, gommes, moteurs, circuits…) sont relevées et
@@ -106,6 +118,10 @@ record fait avec une voiture ou un jeu modifiés en cours de route n'est pas env
   le temps de revenir à l'heure), personne ne part en retard.
 - Règles d'une course en ligne : départ arrêté commun (les feux s'éteignent en même temps pour tous), pas de drapeau jaune,
   de pénalités ni de pannes, pas de flashback, pas d'avant-course télé ; même voiture pour tous, pas de rattrapage.
+- **Une seule arrivée** : chacun franchit la ligne à sa propre montre et l'annonce ; l'hôte l'accepte dans la limite du retard du réseau, remet les
+  arrivées en ordre et envoie le classement. Le bilan (statistiques, trophées, étoiles) attend ce classement officiel.
+- **Drift et derby** : les points et les dégâts d'une voiture sont ceux de son pilote, envoyés avec sa position. Chacun déclare sa propre élimination ;
+  l'hôte prononce la fin du derby.
 - La pause ne fige pas la course : l'IA conduit pendant la pause, et la course continue quand l'onglet est caché.
 - Un joueur qui part : l'IA reprend sa voiture. L'hôte qui part : l'IA reprend les voitures chez chacun et la course se finit.
 

@@ -187,7 +187,8 @@ Object.assign(M2S, {
           : '<span class="m2tag">' + (R0.pub ? T('Public') : T('Avec le code')) + '</span>') + '</div>';
       /* les places */
       let S = '<div class="m2slots">';
-      for (let i = 0; i < ROOM_MAX; i++) {
+      const cap = Math.max(R0.cap(c), pl.length);          // les places de CETTE catégorie (le drift se court à deux)
+      for (let i = 0; i < cap; i++) {
         const x = pl[i];
         if (x) {
           const me = x.id === R0.self, col = me ? mine.b : x.c, num = me ? mine.num : x.num;
@@ -200,7 +201,7 @@ Object.assign(M2S, {
       }
       S += '</div>';
       const mx = R0.maxAi(c), nAi = Math.min(c.ai, mx), nCars = Math.min(catMaxField(c.cat), pl.length + nAi);
-      S += '<div class="m2ai">' + T('Places libres : {f} · l\'ordinateur ajoute {a} pour faire {n} au départ', { f: Math.max(0, ROOM_MAX - pl.length), a: '<b>' + T(nAi > 1 ? '{n} voitures' : '{n} voiture', { n: nAi }) + '</b>', n: nCars }) + '</div>';
+      S += '<div class="m2ai">' + T('Places libres : {f} · l\'ordinateur ajoute {a} pour faire {n} au départ', { f: cap - pl.length, a: '<b>' + T(nAi > 1 ? '{n} voitures' : '{n} voiture', { n: nAi }) + '</b>', n: nCars }) + '</div>';
       /* inviter un ami : la liste */
       if (M2.ask === 'inv') {
         const F = Social.friends == null ? null : Social.friends.filter((f) => f.k === 'ok');
@@ -215,12 +216,12 @@ Object.assign(M2S, {
         (R0.pub ? '' : '<input id="m2Chat" class="m2in" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="' + T('Écrire…') + '" aria-label="' + T('Écrire un message') + '" data-enter="rsay">') + '</div></div>';
       /* la course */
       const C = host ? (R0.champ ? { tracks: R0.champ.tracks, r: R0.champ.r, table: champNetTable(R0.champ).map((x) => ({ n: x.n, p: x.p, me: x.k === 'h:' + R0.self })) } : null) : R0.champ;
-      const k = CAT[c.cat], W = SETTINGS.find((s) => s.key === 'weather'), trk = C && C.r < C.tracks.length ? C.tracks[C.r] : c.track;
+      const k = CAT[c.cat], W = SETTINGS.find((s) => s.key === 'weather'), DM = SETTINGS.find((s) => s.key === 'dmg'), trk = C && C.r < C.tracks.length ? C.tracks[C.r] : c.track;
       let Rr = '<div class="m2card m2race"><div class="m2mh"><b>' + T('LA COURSE') + '</b><span>' + (c.rounds > 1 ? T('CHAMPIONNAT · {n} MANCHES', { n: c.rounds }) : T('UNE COURSE')) + '</span></div>' +
         '<div class="m2trk">' + trackSvg(trk, 'trk big') + '</div><div class="m2kv">' +
         '<div><span>' + T('Circuit') + '</span><b>' + escH(T(TRACKS[trk].name)) + '</b></div><div><span>' + T('Catégorie') + '</span><b>' + escH(netCatName(c.cat, c.fun, c.era)) + '</b></div>' +
         '<div><span>' + T('Durée') + '</span><b>' + escH(netDur(c)) + '</b></div><div><span>' + T('Ordinateur') + '</span><b>' + T(nAi > 1 ? '{n} voitures' : '{n} voiture', { n: nAi }) + (nAi ? ' · ' + escH(skillName(c.skill)) : '') + '</b></div>' +
-        '<div><span>' + T('Météo') + '</span><b>' + T(W.opts[c.weather]) + ' · ' + T((QUICK_SKIES.find((s) => s[0] === c.sky) || QUICK_SKIES[0])[1]) + '</b></div><div><span>' + T('Conduite') + '</span><b>' + T(PHYS_MODES[c.phys].name) + '</b></div></div>' +
+        '<div><span>' + T('Météo') + '</span><b>' + (c.weather === 1 && dryOnly(k.disc, trk) ? T('Sec') : T(W.opts[c.weather])) + ' · ' + T((QUICK_SKIES.find((s) => s[0] === c.sky) || QUICK_SKIES[0])[1]) + '</b></div><div><span>' + T('Conduite') + '</span><b>' + T(PHYS_MODES[c.phys].name) + '</b></div>' + (c.fun ? '' : '<div><span>' + T('Dégâts') + '</span><b>' + T(DM.opts[c.dmg]) + '</b></div>') + '</div>' +
         (host ? (R0.st === 'race' ? '' : m2Btn('redit', T('Modifier la course'))) : '') + '</div>';
       if (C && C.table && C.table.length) Rr += '<div class="m2card"><div class="m2mh"><b>' + T('CHAMPIONNAT') + '</b><span>' + T('après {a} manche(s) sur {b}', { a: C.r, b: C.tracks.length }) + '</span></div><div class="chtab">' + C.table.slice(0, 8).map((x, i) => '<div class="' + (x.me ? 'me' : '') + '"><em>' + (i + 1) + '</em><span>' + escH(x.n) + '</span><small></small><b>' + x.p + '</b></div>').join('') + '</div></div>';
       Rr += '<div class="m2liv">' + carArt(G) + '<span>' + T('Ta livrée · #{n}', { n: mine.num }) + '</span>' + m2Btn('rpaint', T('Modifier')) + '</div>';
@@ -350,7 +351,11 @@ const see = (q) => [...box.querySelectorAll(q)].find((x) => x.offsetParent);    
   const rb = G.resultsBack;
   G.resultsBack = function () {
     if (!this.netRun) return rb.apply(this, arguments);
-    $('results').classList.remove('on'); NetRace.stop(this); this.race.state = 'menu';
+    /* l'hôte fait rouler la course : s'il part, elle s'arrête pour tout le monde. On le prévient, un second appui confirme */
+    if (NetRoom.host && NetRace.live && !NetRace.ended && NetRace.running(this).some((c) => c !== this.player) && !(netNow() - (this._netAsk || -99) < 8)) {
+      this._netAsk = netNow(); this.toast(T('Les autres roulent encore : si tu pars, leur course s\'arrête. Appuie encore pour partir.'), 4200); return;
+    }
+    this._netAsk = null; $('results').classList.remove('on'); NetRace.stop(this); this.race.state = 'menu';
     this.hub = 'multi'; this.showM2(NetRoom.on ? 'room' : 'multi');
   };
   G.onAgain = (function (oa) {
@@ -358,8 +363,8 @@ const see = (q) => [...box.querySelectorAll(q)].find((x) => x.offsetParent);    
       if (!this.netRun) return oa.apply(this, arguments);
       const R0 = NetRoom, all = NetRace.ended || !R0.on;
       this.resultsBack();
-      if (!R0.on) return;
-      if (R0.host) { if (all) setTimeout(() => { if (R0.on && R0.host && R0.st !== 'race') NetRace.hostStart(this); }, 300); else this.toast(T('Les autres finissent leur course : relance quand ils sont revenus'), 2600); }
+      if (!R0.on || this.netRun && NetRace.live) return;
+      if (R0.host) { if (all) setTimeout(() => { if (R0.on && R0.host && R0.st !== 'race') NetRace.hostStart(this); }, 300); else this.toast(T('Course arrêtée pour tout le monde : relance quand ils sont prêts'), 2600); }
       else { R0.ready = true; if (R0.hostPeer) R0.hostPeer.send({ t: 'rdy', r: 1 }); R0.say2('rem'); }
     };
   })(G.onAgain);
@@ -412,7 +417,7 @@ Object.assign(I18N.en, {
   'Durée de chaque manche': 'Length of each round', 'Voitures de l\'ordinateur': 'Computer cars', 'Niveau de l\'ordinateur': 'Computer level', 'puis les suivants': 'then the next ones',
   'Les pilotes du salon voient les changements en validant. Ceux qui étaient prêts devront confirmer à nouveau.': 'Room drivers see the changes once you confirm. Those who were ready will have to confirm again.',
   'VALIDER': 'CONFIRM', 'Recherche d\'une course…': 'Looking for a race…', 'ANNULER': 'CANCEL', 'Options': 'Options', 'Suivant': 'Next',
-  'Les autres finissent leur course : relance quand ils sont revenus': 'The others are finishing their race: restart when they are back',
+  'Course arrêtée pour tout le monde : relance quand ils sont prêts': 'Race stopped for everyone: restart when they are ready', 'Les autres roulent encore : si tu pars, leur course s\'arrête. Appuie encore pour partir.': 'The others are still racing: if you leave, their race stops. Press again to leave.',
   'RETOUR': 'BACK', 'REVANCHE': 'REMATCH', 'REVANCHE ?': 'REMATCH?', 'RETOUR AU SALON': 'BACK TO THE ROOM',
   'QG': 'HQ', 'Week-end': 'Weekend', 'Classement': 'Standings', 'Préparer': 'Prepare', 'Essais': 'Practice', '{n} amélioration à ta portée': '{n} upgrade within reach', '{n} améliorations à ta portée': '{n} upgrades within reach', 'Réglages et développement': 'Setup and development', 'La saison commence': 'The season starts', '{n} non lu': '{n} unread', 'Rien de nouveau': 'Nothing new', 'Forme, objectifs, trophées': 'Form, goals, trophies', 'Les journalistes t\'attendent': 'The journalists are waiting', 'Objectif : {g}': 'Goal: {g}',
   'MES CARRIÈRES': 'MY CAREERS', 'Menu principal': 'Main menu', 'En ligne': 'Online', 'Éditeur': 'Editor', 'Carrière': 'Career', 'Course rapide': 'Quick race', 'Garage': 'Garage', 'Réglages': 'Settings', 'Saison {s}': 'Season {s}',
