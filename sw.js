@@ -79,6 +79,7 @@ const FILES = [
   'js/06f-garage.js',
   'js/07-pit.js',
   'js/08-input.js',
+  'js/08b-doigt.js',
   'js/09-camera.js',
   'js/09b-replay.js',
   'js/10-ai.js',
