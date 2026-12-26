@@ -153,7 +153,31 @@ Méthode : un pilote automatique choisit une option au menu, court, et on lit c�
 Bancs permanents : `promesses` (chaque choix du menu face à la course) et `tours-vrais` (temps au tour ; après un changement de conduite ou un nouveau
 circuit : `node tools/audit/tours-vrais.js --ecrire`).
 
-<<<<<<< HEAD
+## Salon en ligne et classements (26 décembre 2026)
+
+Même question que la quatrième recherche, posée au jeu à plusieurs : **ce que le salon annonce est-il ce que chacun joue, et tout le monde voit-il la
+même arrivée ?** Trois joueurs, 25 catégories, réglages tirés au sort. Circuit, durée, conduite, nombre de voitures, météo, heure, usure et règles étaient
+déjà identiques chez tous. Le reste :
+
+| Problème | Preuve | État |
+|---|---|---|
+| Sur la grille, chacun se voyait devant la voiture d'à côté | toutes les catégories | corrigé par la grille unique (`Starts.slot`) ; au derby, même ordre chez tous |
+| L'hôte gagnait les arrivées au coude à coude | il comptait l'arrivée des autres quand il la voyait, avec le retard du réseau | corrigé : chacun donne le temps de sa montre (`NetRace.meApply`) |
+| Drift : des points différents sur chaque écran, qui montaient encore après l'arrivée | 2 561 points chez soi, 3 520 chez l'adversaire | corrigé : les points viennent du pilote |
+| Drift : « VICTOIRE ! » à côté de « Arrivée 2e / 2 » | le bilan était figé en passant la ligne | corrigé : le bilan attend le classement officiel, l'écran dit « Place provisoire » |
+| Derby : 8e dans son bilan, 1er au classement | chaque appareil calculait les dégâts de tout le monde | corrigé : chacun ses dégâts, l'hôte prononce la fin |
+| Derby : l'hôte éliminé arrêtait la course des autres | lecture du code, puis banc | corrigé : le derby continue |
+| « Places libres : 6 » en drift, où l'on court à deux | 8 places affichées partout | corrigé : `NetRoom.cap`, aussi dans la liste publique |
+| Les dégâts choisis par l'hôte n'étaient pas montrés aux invités | carte « La course » | corrigé |
+| Météo « Variable » annoncée là où la série ne court que sur le sec | ovales | corrigé : « Sec » |
+| Salon public en championnat : le circuit de la première manche, toujours | annonce du salon | corrigé : la manche à venir |
+| L'hôte qui revient au salon arrête la course de tous, et l'écran disait « les autres finissent leur course » | `resultsBack` | corrigé : prévenu, un second appui confirme ; les invités lisent que l'hôte a arrêté |
+| 134 classements du monde sur 329 n'existaient pas, et l'écran promettait « le premier record sera le tien ! » | temps refusé sans un mot ; le chrono de la semaine du 26 décembre en faisait partie | corrigé dans le jeu (temps gardé, écran honnête) ; la base attend `supabase/ovalia-4-tous-les-tableaux.sql` |
+| Une voiture d'époque affichait le classement de la voiture d'aujourd'hui | contre-la-montre | corrigé : l'écran dit qu'il n'y en a pas |
+| Deux temps différents affichés égaux au classement | dixièmes seulement | corrigé : centièmes |
+
+Banc permanent : `arrivees-en-ligne`.
+
 ## Carrière : ce qui est annoncé, ce qui arrive
 
 Recherche du 26 décembre 2026 : chaque promesse de la carrière (argent, objectifs, offres, améliorations, messages) comparée à ce que fait le jeu, en
@@ -190,29 +214,3 @@ Règles : une prime affichée se calcule avec `Argent.next` (la même formule qu
 le tableau de drift est dans `cr.wk.duel` (`Weekend.duel`, `js/15zze-weekend.js`).
 Un message qui annonce un gain passe par `Career2.mark` puis `Career2.gains` ; une compétence sans effet se déclare dans `Career2.useless` ; les
 améliorations utiles viennent d'`Argent.upsOf`.
-=======
-## Salon en ligne et classements (26 décembre 2026)
-
-Même question que la quatrième recherche, posée au jeu à plusieurs : **ce que le salon annonce est-il ce que chacun joue, et tout le monde voit-il la
-même arrivée ?** Trois joueurs, 25 catégories, réglages tirés au sort. Circuit, durée, conduite, nombre de voitures, météo, heure, usure et règles étaient
-déjà identiques chez tous. Le reste :
-
-| Problème | Preuve | État |
-|---|---|---|
-| Sur la grille, chacun se voyait devant la voiture d'à côté | toutes les catégories | corrigé par la grille unique (`Starts.slot`) ; au derby, même ordre chez tous |
-| L'hôte gagnait les arrivées au coude à coude | il comptait l'arrivée des autres quand il la voyait, avec le retard du réseau | corrigé : chacun donne le temps de sa montre (`NetRace.meApply`) |
-| Drift : des points différents sur chaque écran, qui montaient encore après l'arrivée | 2 561 points chez soi, 3 520 chez l'adversaire | corrigé : les points viennent du pilote |
-| Drift : « VICTOIRE ! » à côté de « Arrivée 2e / 2 » | le bilan était figé en passant la ligne | corrigé : le bilan attend le classement officiel, l'écran dit « Place provisoire » |
-| Derby : 8e dans son bilan, 1er au classement | chaque appareil calculait les dégâts de tout le monde | corrigé : chacun ses dégâts, l'hôte prononce la fin |
-| Derby : l'hôte éliminé arrêtait la course des autres | lecture du code, puis banc | corrigé : le derby continue |
-| « Places libres : 6 » en drift, où l'on court à deux | 8 places affichées partout | corrigé : `NetRoom.cap`, aussi dans la liste publique |
-| Les dégâts choisis par l'hôte n'étaient pas montrés aux invités | carte « La course » | corrigé |
-| Météo « Variable » annoncée là où la série ne court que sur le sec | ovales | corrigé : « Sec » |
-| Salon public en championnat : le circuit de la première manche, toujours | annonce du salon | corrigé : la manche à venir |
-| L'hôte qui revient au salon arrête la course de tous, et l'écran disait « les autres finissent leur course » | `resultsBack` | corrigé : prévenu, un second appui confirme ; les invités lisent que l'hôte a arrêté |
-| 134 classements du monde sur 329 n'existaient pas, et l'écran promettait « le premier record sera le tien ! » | temps refusé sans un mot ; le chrono de la semaine du 26 décembre en faisait partie | corrigé dans le jeu (temps gardé, écran honnête) ; la base attend `supabase/ovalia-4-tous-les-tableaux.sql` |
-| Une voiture d'époque affichait le classement de la voiture d'aujourd'hui | contre-la-montre | corrigé : l'écran dit qu'il n'y en a pas |
-| Deux temps différents affichés égaux au classement | dixièmes seulement | corrigé : centièmes |
-
-Banc permanent : `arrivees-en-ligne`.
->>>>>>> origin/main
