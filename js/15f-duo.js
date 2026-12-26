@@ -52,7 +52,7 @@ const Duo = (() => {
       S.car = car; car.ai = null; car.ctrl = ctrlFor(i); car._humanCtrl = null; car.hold = false; car.absent = false; S.kb = 0; S.pitReq = false; S.autoWhy = ''; for (const k in S.keys) S.keys[k] = false;
       car.name = T('Joueur {n}', { n: i + 1 }); car.tag = 'J' + (i + 1);
       if (!S.cam) { S.cam = new THREE.PerspectiveCamera(70, 1, 0.5, 4500); S.cc = Object.assign(Object.create(ChaseCam), { mode: 0, ready: false, heading: 0, pos: new THREE.Vector3(), look: new THREE.Vector3(), shake: 0, fovSm: 70, hs: Object.assign({}, ChaseCam.hs, { car: null }), _f: {} }); }          // chaque joueur a ses propres ressorts de caméra
-      S.cc.ready = false;
+      S.cc.ready = false; if (car.eRate > 0) car.eRate = feRate(G, G.race.laps, car);          // Formule électrique : batterie d'un joueur, pas d'un adversaire (15p-cats2.js)
     }
     for (let i = n; i <= 3; i++) P[i].car = null;
     layout(); resize(G);

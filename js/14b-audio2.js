@@ -166,7 +166,7 @@ const Chatter = (() => {
     spotL: ['Voiture à gauche !'], spotR: ['Voiture à droite !'], spotB: ['Voitures des deux côtés, reste droit !'],
     spotIn: ['À l\'intérieur !', 'Voiture en bas !'], spotOut: ['À l\'extérieur !', 'Voiture en haut !'], spot3: ['Trois de front, tu es au milieu !'], spotClear: ['Dégagé !', 'C\'est libre.'],          // lot 8 : spotter de l'ovale
     yellow: ['Drapeau jaune. Ralentis et reste en file.', 'Drapeau jaune, drapeau jaune. Doucement.'], green: ['Drapeau vert, on repart !', 'C\'est vert, vas-y !'],
-    fuelLow: ['Carburant : {n} tours restants. Pense aux stands.'], fuelSave: ['Carburant : {n} tours, et il en reste {m}. Lève le pied avant les freinages.'], fuelCrit: ['Réservoir presque vide ! Rentre aux stands maintenant !'],
+    fuelLow: ['Carburant : {n} tours restants. Pense aux stands.'], fuelSave: ['Carburant : {n} tours, et il en reste {m}. Lève le pied avant les freinages.'], battSave: ['Batterie juste pour finir. Lève le pied avant les freinages.'], battOut: ['Batterie vide. Freine fort pour la recharger un peu.'], fuelCrit: ['Réservoir presque vide ! Rentre aux stands maintenant !'],
     tyres: ['Les pneus sont usés ({n} %). Un arrêt serait bien.'], rain: ['La pluie arrive. Prudence dans les virages !'], rainHard: ['Piste très glissante. Reste fluide, pas de geste brusque.'], dry: ['La piste sèche. Tu peux attaquer à nouveau.'],
     lastLap: ['Dernier tour ! Donne tout.', 'Dernier tour. Reste concentré jusqu\'à la ligne.'], fastLap: ['Meilleur tour de la course : {t}. Superbe.', 'Tour le plus rapide en piste, {t}. Continue.'], lead: ['Tu prends la tête ! Garde le rythme.', 'Tu es en tête. Tout va bien, continue comme ça.'], gain: ['Joli dépassement, tu es P{n}.', 'P{n} ! Continue comme ça.'],          // fastLap : audit 8, lot D
     dmg1: ['Voiture abîmée ({n} %). Ménage-la.'], dmg2: ['Gros dégâts ! Évite tout contact maintenant.'], finPen: ['Arrivée P{n}, mais avec {s} secondes de pénalité. Le classement va encore bouger.'], elim: ['Tu es éliminé. On fera mieux à la prochaine.'], joker: ['Il te reste le tour joker à faire. Prends le couloir intérieur avant l\'arrivée.'], crash: ['Ça va ? Réponds si tu m\'entends !'],
@@ -194,14 +194,14 @@ const Chatter = (() => {
   const NAMES = ['Marc', 'Julie'];
   /* R3 · niveau de bavardage (option « chat » : 0 silencieux · 1 essentiel · 2 complet). Un message de niveau 2 ne passe qu'en « complet » ;
      en « silencieux », seules les réponses à tes questions (MFD, page Radio) passent. Clés absentes : niveau 2. */
-  const LEVEL = { go: 1, yellow: 1, green: 1, fuelLow: 1, fuelSave: 1, fuelCrit: 1, lastLap: 1, dmg2: 1, crash: 1, penalty: 1, penSec: 1, penSG: 1, penFin: 1, warn: 1, flat: 1, engine: 1, flip: 1, win: 1, podium: 1, fin: 1, out: 1, finPen: 1, elim: 1, joker: 1, goElim: 1, lastLapMe: 1, lastLapB: 1,
+  const LEVEL = { go: 1, yellow: 1, green: 1, fuelLow: 1, fuelSave: 1, battSave: 1, battOut: 1, fuelCrit: 1, lastLap: 1, dmg2: 1, crash: 1, penalty: 1, penSec: 1, penSG: 1, penFin: 1, warn: 1, flat: 1, engine: 1, flip: 1, win: 1, podium: 1, fin: 1, out: 1, finPen: 1, elim: 1, joker: 1, goElim: 1, lastLapMe: 1, lastLapB: 1,
     spotL: 1, spotR: 1, spotB: 1, spotIn: 1, spotOut: 1, spot3: 1, spotClear: 1, wreck: 1, blue: 1, pitWin: 1, boxNow: 1, tyreHot: 1 };
   /* radio à sens unique (sprint cars, midgets) : ce que dit la direction de course, rien d'autre */
   const ONEWAY = new Set(['yellow', 'green', 'lastLap', 'wreck', 'blue', 'warn', 'penalty', 'penSG', 'penSec', 'penFin']);
   /* « Messages en course : Essentiels » : de la radio, seulement ce qui ne se lit pas déjà dans un bandeau, un message ou un indicateur de l'écran
      (les drapeaux, les pénalités, les voitures à côté sur un circuit routier y sont) ; l'observateur ne parle que sur les ovales, comme en vrai.
      Les commentateurs racontent les grands moments à la voix seule (V), sans encadré ; à l'écran, rien d'eux sauf un tonneau. Les réponses à tes questions passent toujours */
-  const ESS = { V: ['go', 'goElim', 'lead', 'lastLap', 'lastLapMe', 'lastLapB', 'flip', 'win', 'winMe', 'win2', 'pod'], R: ['elim', 'joker', 'fuelLow', 'fuelSave', 'fuelCrit', 'lastLap', 'dmg2', 'heat', 'rain', 'wreck', 'spotIn', 'spotOut', 'spot3', 'pitWin', 'boxNow', 'tyreHot', 'tyreGone'], C: ['flip'] };
+  const ESS = { V: ['go', 'goElim', 'lead', 'lastLap', 'lastLapMe', 'lastLapB', 'flip', 'win', 'winMe', 'win2', 'pod'], R: ['elim', 'joker', 'fuelLow', 'fuelSave', 'battSave', 'battOut', 'fuelCrit', 'lastLap', 'dmg2', 'heat', 'rain', 'wreck', 'spotIn', 'spotOut', 'spot3', 'pitWin', 'boxNow', 'tyreHot', 'tyreGone'], C: ['flip'] };
   /* R3 · file d'attente : une seule voix à la fois, un seul message par encadré (radio, commentateurs).
      post() met en file ; pump() (chaque image) affiche le suivant quand l'encadré et la voix sont libres.
      Priorité 3 : passe devant et coupe un message de priorité plus basse ; 2 : attend son tour ; 1 : bavardage, abandonné si la radio a parlé il y a moins de 12 s.
@@ -312,6 +312,10 @@ const Chatter = (() => {
       } else if (!S.fuelLow && !S.fuelCrit && laps < 2.6 && laps < remain) { if (radio('fuelLow', { n: laps.toFixed(1) }, 2, { ttl: 8 })) S.fuelLow = true; }
       if (!RaceK.noRefuel && !S.fuelCrit && laps < 1.1 && laps < remain) { if (radio('fuelCrit', null, 3)) S.fuelCrit = true; }
       if (S.fuelLow && laps > 4) { S.fuelLow = S.fuelCrit = false; }
+    }
+    if (p.energy != null && !p.out && !p.finished) {          // Formule électrique : même conseil que pour l'essence (avant : silence jusqu'à la panne)
+      if (p.feLift && !p.eOut && !S.batt) { if (radio('battSave', null, 2, { ttl: 8, still: () => p.feLift && !p.eOut })) S.batt = S.t; } else if (!p.feLift && S.batt && S.t - S.batt > 60) S.batt = 0;
+      if (p.eOut && !S.battOut && radio('battOut', null, 3)) S.battOut = true;
     }
     if (p.tire > 0.72 && !S.tyres) { if (radio('tyres', { n: Math.round(p.tire * 100) }, 2, { still: () => !p.pit })) S.tyres = true; } else if (S.tyres && p.tire < 0.3) S.tyres = false;
     if (p.dmg >= 35 && !S.dmg1) { if (radio('dmg1', { n: Math.round(p.dmg) }, 2)) S.dmg1 = true; }

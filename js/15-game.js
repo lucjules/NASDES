@@ -1551,6 +1551,7 @@ const Game = {
       $('assistTag').classList.toggle('on', Assist.active > 0.3 && R.state === 'green');
       { let w = '', hard = false; const v = Math.hypot(p.vx, p.vz);
         if (this.profile.opt.hint && R.state === 'green' && !p.out && !p.pit && !p.finished && p.surface === 0 && v > 25) { const over = v - Assist.limit(p, 1.0); if (over > 1.5) { w = T(over > 7 ? 'FREINE !' : 'LÂCHE'); hard = over > 7; } }
+        if (!w && (p.feLift || p.fuelSave) && R.state === 'green' && R.flag !== 'yellow' && !p.ai && !p.out && !p.pit && !p.finished && v > 25 && p.brk < 0.1 && v > Assist.limit(p, 1.0, 6)) w = T('LÈVE LE PIED');          // batterie ou essence trop justes : dire où lever le pied, pas seulement qu'il le faut
         const we = $('warn'); if (we._t !== w) { we._t = w; we.textContent = w; } we.classList.toggle('on', !!w); we.classList.toggle('hard', hard); } $('mode').classList.toggle('yel', R.flag === 'yellow');
       $('flagFrame').classList.toggle('on', R.flag === 'yellow');
       { const o = this.order, i = p.rank - 1, on = R.state === 'green' && !p.out && !p.finished, vr = Math.max(30, Math.hypot(p.vx, p.vz));
