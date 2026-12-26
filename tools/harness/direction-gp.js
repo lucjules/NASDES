@@ -22,7 +22,7 @@ const start = (p, era, phys) => p.evaluate(([era, phys]) => { const G = NASDES.G
     await p.keyboard.press('Digit2'); await p.keyboard.press('Enter'); await sim(p, 1);
     const c = await p.evaluate(() => { const p = NASDES.Game.player; return { comp: p.comp, tire: p.tire, on: $('redPanel').classList.contains('on') }; }); ok(c.comp === 0 && c.tire < 0.05 && !c.on, 'A. tendres neuves montées, panneau fermé');
     await sim(p, 14); const d = await p.evaluate(() => { const G = NASDES.Game; return { st: G.race.state, red: G.race.redGrid, lap: G.order[0].lapNo, best: Math.min(...G.cars.map((c) => c.bestLap || 99)) }; }); ok(d.st === 'green' && !d.red && d.lap >= a.lap, 'A. reparti aux feux, tours gardés (tour ' + d.lap + ')');
-    await sim(p, 130); await sim(p, 130); const e = await p.evaluate(() => { const G = NASDES.Game, w = G.cars.find((c) => c.finishPos === 1); return { t: w && w.finishTime, best: Math.min(...G.cars.filter((c) => c.bestLap > 0).map((c) => c.bestLap)) }; });
+    for (let k = 0; k < 5; k++) await sim(p, 100); const e = await p.evaluate(() => { const G = NASDES.Game, w = G.cars.find((c) => c.finishPos === 1); return { t: w && w.finishTime, best: Math.min(...G.cars.filter((c) => c.bestLap > 0).map((c) => c.bestLap)) }; });
     ok(e.t > 230 && e.best > 35, 'A. arrivée : ' + (e.t || 0).toFixed(1) + ' s, meilleur tour ' + e.best.toFixed(1) + ' s (pas de faux tour court)');
   }));
   const vsc = (phys, cap, m, test) => page(async (p) => {
