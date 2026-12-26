@@ -86,7 +86,7 @@ const add = (nm, disc, opt, cam, mode, ec) => cas.push({ nm, disc, opt, cam, mod
 async function liste(br) {
   const { page, ctx } = await L.open(br, 'menu=0&fixedres=1', {}); const D = await page.evaluate(() => DISCIPLINES.map((d) => d.id)); await ctx.close();
   const E = Object.keys(ECRANS), O = Object.keys(OPTS);
-  const M = ['qualif', 'chrono', 'elim', 'duel', 'fun', 'endurance', 'duo', 'jaune', 'penalites', 'stands', 'pluie', 'tuto', 'mfd', 'rouge'];
+  const M = ['qualif', 'chrono', 'elim', 'duel', 'fun', 'endurance', 'duo', 'jaune', 'penalites', 'stands', 'pluie', 'tuto', 'mfd', 'rouge', 'flashback', 'ralenti', 'resume', 'photo'];
   if (COMPLET) {
     for (const e of E) { for (const d of D) for (const c of [0, 3]) add(d, d, 'tout', c, 'course', e); for (const o of O) add('gp', 'gp', o, 3, 'course', e); for (const m of M) for (const o of ['tout', 'defaut']) add('gp', 'gp', o, o === 'tout' ? 2 : 3, m, e); }
     return;
@@ -130,6 +130,10 @@ async function joue(br, C) {
           if (C.mode === 'pluie' && s === 12) { Weather.rain = 1; }
           if (C.mode === 'penalites' && s % 12 === 0) { Rules.penalize(G, G.player, ['limits', 'yellow', 'contact'][(s / 12) % 3]); }
           if (s % 15 === 7) G.player.dz.f += 8;
+          if (C.mode === 'flashback' && s === 12) Flashback.open();
+          if (C.mode === 'ralenti' && s === 12) G.openReplay();
+          if (C.mode === 'resume' && s === 12) G.openSummary();
+          if (C.mode === 'photo' && s === 12) G.openPhoto(G.player);
         }
         if (G.qualy && G.qualy.phase === 'garage') Qualy.out(G);
         try { __sim(0.5); } catch (e) { return { err: String(e.stack || e).split('\n').slice(0, 3).join(' | ') }; }
