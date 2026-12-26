@@ -29,7 +29,7 @@ const Radio = (() => {
   let S = null, gapEach = false, answer = '';
   const fresh = () => ({ cs: Chatter.state, k: '', kT: 0, said: '', sayT: {}, clrT: 0, wreck: new Map(), blueT: -99, plan: null, planStops: 0, winFor: null, boxFor: null, hotT: 0, hot: false, hotSaid: -99, cliffFor: -1, goneFor: -1, lap: 0, mate: null, mateAh: null, mateT: -99 });
   const lapOk = (c) => (c && isFinite(c.lastLap) && c.lastLap > 0 && c.lastLap < 1e5 ? c.lastLap : 0);
-  const lapT = (G, c) => lapOk(c) || lapRef(Track.def, G.curDisc);
+  const lapT = (G, c) => lapOk(c) || lapRace(Track.def, G.curDisc);
   const vRef = (G, c) => Track.total / lapT(G, c);
   const compName = (k) => T(Tyres.info(k).name);
   const live = (c) => c && !c.gone && !c.absent && !c.finished && !c.pit;

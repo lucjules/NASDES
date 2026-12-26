@@ -14,7 +14,7 @@ const QM_NOT = new Set(['derby', 'drift']);          // ces catégories ont déj
 
 const qmName = (id) => (id === 0 ? T('Toi') : LIVERIES[(id - 1) % LIVERIES.length][3]);
 const duelState = (meta) => meta.duel || (meta.duel = { titles: 0, run: null });
-const duelLaps = (track, cat) => Math.max(1, Math.round(DUEL.sec / lapRef(track, cat)));
+const duelLaps = (track, cat) => Math.max(1, Math.round((DUEL.sec - 5) / (lapReal(track, cat) * 1.03)));
 /* tournoi : w[r] = les pilotes du tour r, deux par deux ; le joueur est le 0 */
 const duelFoe = (run) => { const L = run.w[run.r], i = L.indexOf(0); return L[i ^ 1]; };
 
@@ -106,7 +106,7 @@ Object.assign(Game, {
     this.qmRace({ id: 'duel', r: run.r, foe: duelFoe(run) }, cfg);
   },
   /* nombre de tours (Rules.laps) : en élimination, plus qu'on n'en fera ; c'est le chrono qui décide */
-  qmLaps() { const L = lapRef(Track.def, this.curDisc); return KartFun.active() ? Math.max(2, Math.round(FUN.sec / (L * FUN.pace))) : this.qm.id === 'elim' ? Math.ceil(this.elimSec(Save.quick.last.field) * 1.3 / L) + 3 : Math.max(1, Math.round(DUEL.sec / L)); },
+  qmLaps() { const L = lapReal(Track.def, this.curDisc); return KartFun.active() ? Math.max(2, Math.round(FUN.sec / (lapRef(Track.def, this.curDisc) * FUN.pace))) : this.qm.id === 'elim' ? Math.ceil(this.elimSec(Save.quick.last.field) * 1.3 / L) + 3 : duelLaps(Track.def, this.curDisc); },
   /* fin de Game.startRace */
   qmStart() {
     const Q = this.qm; for (const c of this.cars) { c.elim = 0; c.elimT = 0; }
