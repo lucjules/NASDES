@@ -47,7 +47,7 @@ const course = ({ cat, phys, len, tid, style, seed, mesure }) => {
   if (MESURE) for (const l of N || [0]) for (const t of CIRCUITS) for (const m of P || [0, 1, 2]) add('fe', m, l, t, 'fond');
   else if (arg('cats', null)) for (const c of arg('cats')) for (const m of P || [1]) for (const l of N || [1]) add(c, m, l, null, 'fond');
   else {
-    CIRCUITS.forEach((t, i) => { if (!TOUT) { add('fe', 0, 0, t, 'fond'); add('fe', 1 + i % 2, 0, t, 'averti'); } else for (const m of P || [0, 1, 2]) for (const l of N || [0, 1, 2]) add('fe', m, l, t, m ? 'averti' : 'fond'); });
+    CIRCUITS.forEach((t, i) => { if (!TOUT) { add('fe', 0, 0, t, 'fond'); add('fe', 1 + i % 2, 0, t, 'averti'); } else for (const m of P || [0, 1, 2]) for (const l of N || [0, 1, 2]) add('fe', m, l, t, +m ? 'averti' : 'fond'); });
     let cats = ['kart', 'gp', 'stock'];
     if (FE) cats = []; else if (TOUT) { const { page, ctx } = await L.open(br, 'menu=0', { storage: SAVE }); cats = await page.evaluate(() => Object.keys(CAT).filter((c) => c !== 'fe' && c !== 'derby')); await ctx.close(); }          // derby : on ne finit pas, on survit
     for (const c of cats) for (const l of TOUT ? [1, 2] : [0]) add(c, 1, l, null, 'fond');
