@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* Banc de navigation sans souris (refonte R7) : tout le jeu au clavier seul, puis à la manette simulée.
-   A. Clavier : chaque entrée de la barre des menus (flèches + Entrée), retour par Échap ; les 6 groupes de réglages ;
+   A. Clavier : chaque entrée de la barre des menus (flèches + Entrée), retour par Échap ; les 7 pages de réglages ;
       une course rapide lancée, mise en pause, abandonnée, puis retour aux menus ; le QG de carrière et ses 7 onglets (Q / E).
    B. Manette (navigator.getGamepads remplacé) : croix, A, B, LB / RB ; icônes de la manette dans le rappel des commandes.
    Aucune souris : seuls des appuis de touches (page.keyboard) ou de boutons de manette simulée.
@@ -82,7 +82,7 @@ async function partA(br) {
   };
   await tiles(TILES, () => Game.titleOpen && !Game.cedOpen && !Game.quickOpen && !Game.m2Open, 'l\'accueil');
   say('  menus ouverts au clavier puis refermés par Échap : ' + got.join(' · '));
-  /* réglages : 6 groupes */
+  /* réglages : 7 pages */
   await reach(page, '#tSettings', key); await key('Enter'); await until(page, () => Game.settingsOpen);
   const groups = await page.evaluate(() => [...document.querySelectorAll('#setNav [data-g]')].map((e) => e.dataset.g));
   if (groups.length !== 7) fail('réglages : ' + groups.length + ' groupes (attendu 7)');
@@ -149,16 +149,18 @@ async function partA(br) {
       if (inRace) fail('course : la navigation des menus reste active en course');
       await key('Escape'); await page.waitForTimeout(250);
       s = await st(page); if (!s.pause) fail('course : Échap ne met pas en pause');
-      if (!(await reach(page, '#btnQuit', key))) fail('pause : « Abandonner » jamais atteint');
+      if (!(await reach(page, '#btnLeave', key))) fail('pause : « Quitter la course » jamais atteint');
       else {
-        await key('Enter'); await page.waitForTimeout(200); await key('Enter');
+        await key('Enter'); await page.waitForTimeout(200);
+        if (!(await reach(page, '#btnQuit', key))) fail('pause : « Abandonner » jamais atteint');
+        await key('Enter');
         const res = await until(page, () => document.getElementById('results').classList.contains('on'), 20000);
         if (!res) fail('pause : l\'abandon au clavier n\'amène pas aux résultats');
         await page.waitForTimeout(300); await key('Escape');
         const bk = await until(page, () => Game.titleOpen || Game.quickOpen, 6000);
         s = await st(page);
         if (!bk) fail('résultats : Échap ne revient pas aux menus');
-        say('  course rapide : lancée à l\'Entrée' + (tv ? ', avant-course passée à l\'Entrée' : '') + ', pause à Échap, abandon (2 × Entrée), résultats, Échap → ' + (s.quick ? 'course rapide' : s.title ? 'accueil' : '?'));
+        say('  course rapide : lancée à l\'Entrée' + (tv ? ', avant-course passée à l\'Entrée' : '') + ', pause à Échap, Quitter puis Abandonner, résultats, Échap → ' + (s.quick ? 'course rapide' : s.title ? 'accueil' : '?'));
         if (s.quick) { await key('Escape'); await until(page, () => Game.titleOpen); }
       }
     }

@@ -24,7 +24,7 @@ const doigts = async (ctx, page) => {
   /* A · les réglages : une longue liste pleine de boutons */
   {
     const { ctx, page, errs } = await phone(br, 'menu=1', {}), d = await doigts(ctx, page);
-    await page.evaluate(() => { const G = NASDES.Game; G.showSettings(); window.__n = 0; const so = G.setOpt; G.setOpt = function () { window.__n++; return so.apply(this, arguments); }; });
+    await page.evaluate(() => { const G = NASDES.Game; G.setGroup = 'drive'; G.showSettings(); G.setGroup = 'drive'; G.renderSettings(); window.__n = 0; const so = G.setOpt; G.setOpt = function () { window.__n++; return so.apply(this, arguments); }; });
     await page.waitForTimeout(400);
     const chip = () => page.evaluate(() => { const z = document.getElementById('setRows').getBoundingClientRect(); const c = [...document.querySelectorAll('#setRows .chip[data-k]:not(.on)')].map((e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, k: e.dataset.k, v: +e.dataset.v }; }).filter((r) => r.y > z.top + 60 && r.y < z.bottom - 20); return c[c.length - 1]; });
     const etat = () => page.evaluate(() => ({ n: window.__n, top: Math.round(document.getElementById('setRows').scrollTop) }));
