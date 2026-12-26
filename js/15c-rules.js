@@ -338,9 +338,21 @@ const Rules = {
     for (const q of G.race.inq || []) if (q.off === c && !q.done) { if (!q.J) this.weigh(G, q); this.rule(G, q, true); }          // enquête en cours à l'arrivée : jugée sur la ligne
     const s = (c.penS || 0) + (c.penF || 0);
     if (s > 0) { c.finishTime += s; c.penAdded = s; c.penS = 0; c.penF = 0; if (c === G.player) G.toast(T('{s} s de pénalité ajoutées à ton temps', { s }), 3000); }
+    if (c === G.player && !G.netRun) this.penPast(G);
     const fin = G.cars.filter((x) => x.finished && !x.absent); if (!fin.some((x) => x.penAdded)) return;
     const laps = (x) => Math.round((x.finishDist || 0) / Track.total);
     fin.sort((a, b) => laps(b) - laps(a) || a.finishTime - b.finishTime).forEach((x, i) => { x.finishPos = i + 1; });
+  },
+  /* la course se règle quand tu passes la ligne : une voiture encore en piste qui finira avant ton temps pénalisé (ou celui d'un adversaire) est classée
+     tout de suite, au temps qu'il lui reste à cette allure. Avant : points et prime de la 16e place, puis 18e au classement affiché */
+  penPast(G) {
+    const R = G.race, lim = Math.max(...G.cars.map((x) => (x.finished && !x.absent && x.penAdded ? x.finishTime : 0))), now = G.time - R.greenTime + (R.tOff || 0), ok = (t) => isFinite(t) && t > 0;
+    for (const x of G.cars) {
+      if (x.finished || x.out || x.gone || x.absent) continue;
+      const pen = (x.penS || 0) + (x.penF || 0), lap = ok(x.lastLap) ? x.lastLap : ok(x.bestLap) ? x.bestLap : lapRace(Track.def, G.curDisc), t = now + Math.max(0, R.laps - x.dist / Track.total) * lap + pen;
+      if (t >= lim) continue;
+      x.finished = true; x.finishPos = ++R.finishCount; x.finishTime = t; x.finishDist = R.laps * Track.total; x.penAdded = pen; x.penS = 0; x.penF = 0;
+    }
   },
   /* au départ de chaque course (Game.startRace) ; avant : Game.penReset de 15zw-monoplaces.js */
   penReset(G) { for (const c of G.cars) { c.penS = 0; c.penF = 0; c.penTot = 0; c.penAdded = 0; c.cpen = 0; c._stw = null; c.dsq = ''; } this.ww = null; this.wwSign(false); G.stewards = []; G.race.inq = []; G.qualyRes = null; },
