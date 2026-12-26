@@ -43,6 +43,14 @@ const escH = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '
 /* ---------- vignette 3D de la voiture du joueur (rendue hors écran, mise en cache) ---------- */
 const Thumb = (() => {
   const cache = {}, W = 520, H = 230; let sc = null, cam = null, rt = null;
+  /* copie de la voiture au repos, à dessiner hors de la course (ici, et vue de dessus pour le schéma : 15zzm-schema.js) */
+  function bare(p) {
+    const g = p.group.clone(true); g.visible = true; g.position.set(0, 0, 0); g.rotation.set(0, 0, 0);
+    g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } if (o === p.brakeMesh) o.visible = false; });
+    { const sk = []; g.traverse((o) => { if (o.isSkinnedMesh) sk.push(o); }); for (const s of sk) { s.visible = false; const n = s.geometry.attributes.position.count; g.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && !o.visible && o.geometry.attributes.position && o.geometry.attributes.position.count === n) o.visible = true; }); } }          // R11 : carrosserie à squelette (WheelRig) : ses os restent sur la voiture de course, on montre la carrosserie simple
+    if (g.children[0]) g.children[0].rotation.set(0, 0, 0);
+    return g;
+  }
   function car(G) {
     const p = G.player; if (!p || !G.renderer || GLGuard.lost) return '';          // refonte R15 : contexte WebGL perdu, la vignette serait vide (et gardée)
     const sig = (p._paintSig || '') + '|' + (p.kind || 'stock');
@@ -54,10 +62,7 @@ const Thumb = (() => {
         const d = new THREE.DirectionalLight(0xffffff, 0.85 * LUX); d.position.set(-6, 9, 7); sc.add(d);
         cam = new THREE.PerspectiveCamera(24, W / H, 0.1, 200); rt = new THREE.WebGLRenderTarget(W, H, { colorSpace: THREE.SRGBColorSpace });
       }
-      const g = p.group.clone(true); g.visible = true; g.position.set(0, 0, 0); g.rotation.set(0, 0, 0);
-      g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } if (o === p.brakeMesh) o.visible = false; });
-      { const sk = []; g.traverse((o) => { if (o.isSkinnedMesh) sk.push(o); }); for (const s of sk) { s.visible = false; const n = s.geometry.attributes.position.count; g.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && !o.visible && o.geometry.attributes.position && o.geometry.attributes.position.count === n) o.visible = true; }); } }          // R11 : carrosserie à squelette (WheelRig) : ses os restent sur la voiture de course, on montre la carrosserie simple
-      if (g.children[0]) g.children[0].rotation.set(0, 0, 0);
+      const g = bare(p);
       sc.add(g); g.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(g), c = box.getCenter(new THREE.Vector3()), L = box.getSize(new THREE.Vector3()).length();
       cam.position.set(c.x + L * 1.02, c.y + L * 0.4, c.z + L * 0.86); cam.lookAt(c.x, c.y - L * 0.03, c.z); cam.updateProjectionMatrix();
@@ -72,7 +77,7 @@ const Thumb = (() => {
       return (cache[sig] = cv.toDataURL('image/png'));
     } catch (e) { return ''; }
   }
-  return { car };
+  return { car, bare };
 })();
 const carArt = (G) => { const u = Thumb.car(G); return u ? '<img class="carimg" src="' + u + '" alt="">' : ''; };
 

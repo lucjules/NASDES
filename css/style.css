@@ -476,19 +476,10 @@ body.duo #stage::after{content:'';position:fixed;left:0;right:0;top:calc(50% - 2
 #tyres .ty{border:3px solid #38e07b;border-radius:8px;background:rgba(10,14,26,.75);padding:2px 4px;font-size:10px;font-weight:800;display:flex;flex-direction:column;align-items:center;line-height:1.15}
 #tyres .ty b{opacity:.7;font-size:9px;letter-spacing:.08em}#tyres .ty em{font-style:normal;opacity:.8}
 /* schéma de la voiture (15zzm-schema.js) : vue de dessus, pièces colorées selon leur état */
-#carMap{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:66px;z-index:3;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:2px;
+#carMap{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));min-width:66px;z-index:3;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:2px;
   padding:5px 4px 4px;border-radius:10px;background:rgba(10,14,26,.62);opacity:0;transition:opacity .35s;visibility:hidden}
 #carMap.on{opacity:1;visibility:visible}
-#carMap svg{width:56px;height:112px;display:block;overflow:visible}
-#carMap svg rect{stroke:rgba(5,8,16,.85);stroke-width:.8;transition:fill .25s}
-#carMap svg rect[data-t]{fill:#141821;stroke-width:2.2}
-#carMap svg .cm-cab{fill:#0b0f19;stroke:rgba(255,255,255,.25)}
-#carMap svg .cm-shell{fill:#1a2030;stroke:rgba(255,255,255,.3)}
-#carMap svg rect[data-p="floor"]{fill-opacity:.42;stroke:none}
-#carMap svg rect.lost{stroke:#ff4545;stroke-dasharray:2 1.5;fill-opacity:.4}
-#carMap svg rect.hit{animation:cmHit .3s steps(2) 4}
-#carMap svg rect.flat{animation:cmHit .5s steps(2) infinite}
-@keyframes cmHit{50%{fill:#fff;stroke:#fff}}
+#carMap canvas{height:112px;width:auto;max-width:76px;display:block}
 #carMap span{font-size:8px;font-weight:800;letter-spacing:.04em;line-height:1.1;text-align:center;max-width:110px;white-space:normal;text-shadow:0 1px 2px #000}
 #carMap span:empty{display:none}
 body.touch #carMap{bottom:calc(46vh)}body.touch #carMap.withTy{left:128px}
@@ -790,10 +781,6 @@ body.cb1 .btn{background:var(--y)}
 
 /* OVALIA 3 · lot 3 : zones de température des pneus, choix des gommes en roulant */
 .ty .tz{display:flex;gap:2px;margin-top:3px}.ty .tz u{flex:1;height:4px;border-radius:2px;text-decoration:none}.ty .tg{display:block;font-size:10px;color:#ffd23f}
-#pitPick{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;background:rgba(11,16,32,.86);border:1px solid #25304f;border-radius:12px;padding:8px 10px;z-index:6;max-width:calc(100vw - 32px)}
-#pitPick[hidden]{display:none}#pitPick b{font:600 13px/1.2 Barlow,sans-serif;color:#a7b1cc;width:100%;text-align:center}
-#pitPick button{font:600 14px/1 Barlow,sans-serif;color:#eef2ff;background:#131a30;border:1px solid #25304f;border-radius:8px;padding:8px 10px;min-height:40px;cursor:pointer}#pitPick button.on{background:#ffd23f;color:#0b1020;border-color:#ffd23f}#pitPick kbd{font:inherit;opacity:.6;margin-right:5px}
-body.replay #pitPick,body.photo #pitPick{display:none}
 
 /* OVALIA 3 · lot 4 : batterie (formule électrique), points de drift, menu coulissant des catégories fun */
 #feHud{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:rgba(11,16,32,.8);border:1px solid #25304f;border-radius:10px;padding:6px 8px 6px 12px;font:600 14px/1 Barlow,sans-serif;color:#eef2ff;z-index:5}
@@ -1217,38 +1204,55 @@ body.inmenu #hradio{display:none}
 #enduBar>b{font:800 13px var(--fd);letter-spacing:.12em;color:#7fd8ff}#enduBar .qchips{margin:0}
 body.endurace #enduClock{display:block}body.endumate #enduBar{display:flex}body.endumate #touch{display:none}
 body.inmenu #enduClock,body.inmenu #enduBar,body.layedit #enduClock,body.layedit #enduBar,body.photo #enduClock,body.photo #enduBar,body.replay #enduClock,body.replay #enduBar,#results.on~#enduClock,#results.on~#enduBar,body.paused #enduBar{display:none}
-/* refonte R2 · écran multifonction */
-#mfd{display:none;position:fixed;right:max(12px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:8;width:min(380px,46vw);max-height:86vh;overflow:hidden;display:none;flex-direction:column;background:rgba(10,14,26,.93);border:1px solid rgba(255,255,255,.16);border-radius:12px;font-size:clamp(11px,1.6vh,13px);font-weight:700;font-variant-numeric:tabular-nums;pointer-events:auto;box-shadow:0 8px 28px rgba(0,0,0,.45)}
+/* menu rapide en course (15zzc-mfd.js, docs/ECRAN.md) */
+#mfd{display:none;position:fixed;right:max(12px,env(safe-area-inset-right));z-index:8;width:min(400px,46vw);overflow:hidden;flex-direction:column;background:rgba(8,12,24,.9);border:1px solid rgba(255,255,255,.14);border-radius:12px;font-size:clamp(12px,1.6vh,14px);font-weight:600;font-variant-numeric:tabular-nums;pointer-events:auto;cursor:default}
 #mfd.on{display:flex}
-#mfd .mh{display:flex;border-bottom:1px solid rgba(255,255,255,.12)}
-#mfd .tab{flex:1;text-align:center;padding:7px 4px;font-size:.82em;letter-spacing:.08em;opacity:.55;cursor:pointer;white-space:nowrap}
+#mfd .mh{display:flex;flex:none;border-bottom:1px solid rgba(255,255,255,.12)}
+#mfd .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 5px;opacity:.55;cursor:pointer}
+#mfd .tab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#mfd .tab em{font:700 .78em/1 var(--fd);letter-spacing:.04em}
 #mfd .tab.on{opacity:1;color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
-#mfd .mcorps{padding:6px 10px;overflow:hidden}
-#mfd .mr{display:flex;align-items:center;gap:6px;padding:3px 6px;margin:0 -6px;border-radius:6px;line-height:1.5}
+#mfd .tab.cur{background:var(--accent);color:#0b1020}
+#mfd .tab.tx{display:none}
+#mfd .mcorps{padding:7px 10px;overflow:hidden}
+#mfd .mr{display:flex;align-items:center;gap:6px;padding:3px 6px;margin:0 -6px;border-radius:6px;line-height:1.5;cursor:pointer}
 #mfd .mr span{flex:1;opacity:.85}
 #mfd .mr em{font-style:normal;min-width:7.5em;text-align:center;white-space:nowrap}
-#mfd .mr b{width:1.4em;text-align:center;opacity:.35;cursor:pointer}
-#mfd .mr.sel{background:rgba(255,210,63,.18)}#mfd .mr.sel b{opacity:1;color:var(--accent)}
-#mfd .mhint{font-size:.82em;opacity:.65;padding:2px 0 4px}
-#mfd .ms{font-size:.78em;letter-spacing:.08em;opacity:.6;padding:7px 0 2px}
-#mfd .mi{display:flex;justify-content:space-between;gap:10px;line-height:1.5}
+#mfd .mr b{width:1.4em;text-align:center;opacity:.35;font-size:1.35em;line-height:1}
+#mfd .mr.sel{background:rgba(255,210,63,.2)}#mfd .mr.sel b{opacity:1;color:var(--accent)}
+#mfd .mgo em{color:var(--accent)}
+#mfd .big{padding:7px 10px;margin:0 -4px 6px;font-weight:800;background:rgba(255,255,255,.09)}#mfd .big span{opacity:1}
+#mfd .big.sel{background:var(--accent);color:#0b1020}#mfd .big.sel em,#mfd .big.sel .mk{color:inherit;text-shadow:none}
+#mfd .big.on:not(.sel){box-shadow:inset 0 0 0 2px var(--accent)}
+#mfd .mk{font-style:normal;width:1.1em;text-align:center;color:#ffd23f}#mfd .mk.off{visibility:hidden}
+#mfd .mhint{font-size:.86em;opacity:.7;padding:2px 0 4px}#mfd .mhint.mtip{color:#ffe08a;opacity:.95}
+#mfd .ms{font-size:.8em;letter-spacing:.05em;opacity:.65;padding:7px 0 2px}
+#mfd .mi{display:flex;align-items:center;justify-content:space-between;gap:10px;line-height:1.5}
 #mfd .mi span{opacity:.75}#mfd .mi b{text-align:right}
-#mfd .mq{font-weight:600;line-height:1.35;padding:2px 0 4px;color:#ffe08a}          /* R3 : dernière réponse de l'ingénieur */
+#mfd .mq{line-height:1.35;padding:2px 0 4px;color:#ffe08a}
 #mfd .mi.on b{color:var(--accent)}#mfd .mi.warn b{color:#ff6b6b}#mfd .mi.ok b{color:#38e07b}
 #mfd .mp{font-style:normal;display:inline-block;width:1.4em;text-align:center;border:1px solid rgba(255,255,255,.35);border-radius:4px}#mfd .mp.on{border-color:var(--accent);color:var(--accent)}
 #mfd .mc{display:inline-block;width:.7em;height:.7em;border-radius:50%;margin-right:5px;vertical-align:-1px}
 #mfd .mg{display:inline-block;width:70px;height:7px;border-radius:4px;background:rgba(255,255,255,.15);vertical-align:1px;overflow:hidden}#mfd .mg i{display:block;height:100%;background:#38e07b}
-#mfd .mt{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:2px 0}
+#mfd .mt{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;padding:2px 0}
 #mfd .mt div{display:flex;flex-direction:column;align-items:center;border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:2px 0}#mfd .mt div.warn{border-color:#ff6b6b}
-#mfd .mt small{font-size:.75em;opacity:.65}#mfd .mt em{font-style:normal;opacity:.8;font-size:.9em}
-#mfd .mf{font-size:.75em;opacity:.55;text-align:center;padding:5px 8px;border-top:1px solid rgba(255,255,255,.1)}
-/* Finitions 9 : conseils de l'ingénieur (★), radar de la page Météo, cinq onglets */
-#mfd .tab{padding:7px 2px;font-size:.76em;letter-spacing:.05em}
-#mfd .mk{font-style:normal;width:1.1em;text-align:center;color:#ffd23f;cursor:pointer;text-shadow:0 0 6px rgba(255,210,63,.6)}#mfd .mk.off{visibility:hidden}
-#mfd .mhint.mtip{color:#ffe08a;opacity:.95}
-#mfd .tab.tx{flex:none;width:2.4em;opacity:.9;font-size:.95em}
+#mfd .mt small{font-size:.78em;opacity:.7}#mfd .mt em{font-style:normal;opacity:.8;font-size:.9em}
+#mfd .mf{flex:none;font-size:.8em;opacity:.65;text-align:center;padding:5px 8px;border-top:1px solid rgba(255,255,255,.1)}
+/* la fenêtre d'arrêt */
+#mfd .mfen{position:relative;height:14px;margin:9px 0 3px;border-radius:4px;background:rgba(255,255,255,.14)}
+#mfd .mfen>*{position:absolute;top:0;bottom:0}#mfd .mfen u{left:0;border-radius:4px 0 0 4px;background:rgba(255,255,255,.22)}
+#mfd .mfen i{background:#38e07b;border-radius:3px}#mfd .mfen b{width:3px;margin-left:-1px;background:#ff4545}
+#mfd .mfen em{width:12px;height:12px;top:1px;margin-left:-6px;border-radius:50%;background:#fff;border:3px solid #0b1020}
+#mfd .mfl{display:flex;justify-content:space-between;gap:8px}#mfd .mfl span{opacity:.6}#mfd .mfl b.on{color:var(--accent)}#mfd .mfl b.ok{color:#38e07b}#mfd .mfl b.warn{color:#ff6b6b}
+/* le radar */
+#mfd .mwx,#mfd .mcarr{display:flex;gap:12px;align-items:center}#mfd :is(.mwx,.mcarr)>div{flex:1;min-width:0}
+#mfd .mrad{flex:none;width:142px;height:142px}#mfd .mrad .f{fill:#101a30;stroke:rgba(255,255,255,.3)}#mfd .mrad .g{fill:none;stroke:rgba(255,255,255,.13);stroke-width:.8}
+#mfd .mrad .t{fill:none;stroke:#fff;stroke-width:2.2;stroke-linejoin:round}#mfd .mrad .w{fill:none;stroke:#ffd23f;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#mfd .mw{display:flex;gap:3px;padding:6px 0 5px}#mfd .mw i{flex:1;font-style:normal;font-size:.8em;text-align:center;padding:6px 0;border-radius:4px;background:rgba(255,255,255,.1);cursor:pointer}#mfd .mw i.on{box-shadow:inset 0 0 0 2px var(--accent)}
+#mfd .mcar{flex:none;height:190px;width:auto;max-width:130px}
 body.mfd #btnMfd{background:rgba(255,210,63,.35)}
-#mfd .mw{display:flex;gap:3px;padding:3px 0 5px}#mfd .mw i{flex:1;font-style:normal;font-size:.68em;text-align:center;padding:6px 0;border-radius:4px;background:rgba(255,255,255,.1)}
+body:not(.tzones) #btnMfd{display:none}
+#btnPit.ctx{background:rgba(255,196,0,.95);color:#111}
 body.mfd #relative{display:none!important}
 body.replay #mfd,body.photo #mfd{display:none!important}
 body.mfd #minimap{visibility:hidden}
@@ -1998,7 +2002,7 @@ body.replay #funHud,body.photo #funHud,body.paused #funHud,body.inmenu #funHud,b
 #wrongWay.on{display:flex}#wrongWay svg{flex:0 0 auto;width:52px;height:52px}#wrongWay circle{fill:#e0101c;stroke:#fff;stroke-width:2}#wrongWay path{stroke:#fff;stroke-width:8;fill:none}
 #wrongWay b{display:block;font:italic 800 clamp(24px,5.4vmin,40px)/1 var(--fd);letter-spacing:.03em}#wrongWay span{font-size:16px;font-weight:600}
 body.replay #wrongWay,body.photo #wrongWay,body.paused #wrongWay,body.inmenu #wrongWay,body.podium #wrongWay,body.resopen #wrongWay,body.flashback #wrongWay{display:none}
-body.nopit #btnPit{display:none}
+
 /* ---------- écran de course façon retransmission (ordinateur) ----------
    Le classement en haut à gauche, les tours en haut à droite, la carte en bas à gauche et tous les instruments de la voiture ensemble en
    bas à droite (avant : la vitesse au-dessus du classement, la batterie en haut au milieu, l'aileron mobile à côté). Au doigt : inchangé. */
@@ -2029,14 +2033,12 @@ body:not(.touch) #lapBox{background:rgba(8,12,24,.74)}
 body:not(.touch) #carMap:not(.lfree){left:auto;right:calc(max(12px,env(safe-area-inset-right)) + 272px*var(--hs,1));bottom:max(12px,env(safe-area-inset-bottom));background:rgba(8,12,24,.74);transform-origin:bottom right}
 body:not(.touch) #carMap.on:not(.lfree){transform:scale(var(--hs,1))}
 body:not(.touch) #relative:not(.lfree),body:not(.touch) #mfd{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 184px*var(--hs,1))}
-body:not(.touch) #mfd{top:auto;transform:none;max-height:calc(100vh - 206px*var(--hs,1) - 150px*var(--hs,1) - 24px)}
+body:not(.touch) #mfd{max-height:calc(100vh - 206px*var(--hs,1) - 150px*var(--hs,1) - 24px)}
 body:not(.touch).mfd #minimap{visibility:visible}
 body:not(.touch) #tyres:not(.lfree){left:calc(max(12px,env(safe-area-inset-left)) + 206px*var(--hs,1));bottom:max(12px,env(safe-area-inset-bottom))}
 body:not(.touch) #help{white-space:normal;max-width:calc(100vw - 2*360px*var(--hs,1));text-align:center;border-radius:12px}
 body:not(.touch) :is(#tire,#dmg){white-space:nowrap}
 body:not(.touch) #radio:not(.lfree){bottom:56px}body:not(.touch) #cast:not(.lfree){bottom:108px}
-#mfd .mi{align-items:center}
-#mfd .mr b{font-size:1.35em;line-height:1}
 @media (max-height:800px){body:not(.touch) #mfd{font-size:12px}body:not(.touch) #mfd :is(.mr,.mi){line-height:1.3;padding-top:2px;padding-bottom:2px}body:not(.touch) #mfd .mhint:not(.mtip){display:none}body:not(.touch) #mfd .ms{padding-top:4px}}
 /* qualifications de Grand Prix : le garage (js/15zzy-qualifs.js), les trains de pneus (js/05z-trains.js) */
 #qGar{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:7;display:none;width:min(430px,calc(100vw - 24px));padding:14px 16px;border-radius:12px;background:rgba(8,12,24,.88);font-weight:600}
@@ -2089,10 +2091,18 @@ body.txt1 :is(#toast,#radio,#cast,#tuto):not(.lfree){max-width:calc(var(--cor,92
 :is(#toast,#warn,#cash,#enduClock):not(.lfree){white-space:normal;text-align:center}
 #banner{left:50%;right:auto;width:max-content;transform:translateX(-50%)}#banner.long{left:50%;right:auto}
 #toast{width:max-content;border-radius:16px}
-@media (max-height:460px){#mirror:not(.lfree){width:min(27vw,250px)}#lights{gap:4px}#lights b{font-size:11px;line-height:1.15}#lights i::before,#lights i::after{width:15px;height:15px}#qualy{font-size:13px;row-gap:3px}#tuto{padding:7px 12px;gap:3px;width:min(430px,92vw)}#tuto span{font-size:14px;line-height:1.2}#pitPick{padding:5px 6px;gap:4px;max-width:var(--cor,calc(100vw - 32px))}#pitPick b{font-size:12px}#pitPick button{padding:6px;min-height:36px;font-size:13px}#banner.long{font-size:26px}}
+@media (max-height:460px){#mirror:not(.lfree){width:min(27vw,250px)}#lights{gap:4px}#lights b{font-size:11px;line-height:1.15}#lights i::before,#lights i::after{width:15px;height:15px}#qualy{font-size:13px;row-gap:3px}#tuto{padding:7px 12px;gap:3px;width:min(430px,92vw)}#tuto span{font-size:14px;line-height:1.2}#banner.long{font-size:26px}}
 body:has(#redPanel.on) :is(#hud,#touch,#mirror,#tBar,#tyres,#carMap,#relative,#delta,#lights){visibility:hidden}          /* drapeau rouge : la course est arrêtée, le panneau est seul à l'écran */
-/* écran multifonction au doigt : entre les boutons du haut et les pédales ; il prend la place du chrono et du bouton STANDS (la ligne « Arrêt ce tour » fait la même chose), et défile */
-body.touch #mfd{top:calc(max(6px,env(safe-area-inset-top)) + 44px);transform:none;max-height:calc(var(--bas,60vh) - max(6px,env(safe-area-inset-top)) - 44px)}
-body.touch #mfd .mcorps{overflow-y:auto;touch-action:pan-y;scrollbar-width:none}
-body.touch.mfd :is(#lapBox,#chrono,#wx,#btnPit){visibility:hidden}
-@media (max-height:520px){body.touch #mfd :is(.mf,.mhint:not(.mtip)){display:none}}
+/* menu rapide au doigt : entre les boutons du haut et les pédales, à la place du chrono et du bouton MENU ; touches larges d'un pouce, la page défile */
+body.touch #mfd{top:calc(max(6px,env(safe-area-inset-top)) + 44px);width:min(420px,52vw);font-size:14px;background:rgba(8,12,24,.94);max-height:calc(var(--bas,60vh) - max(6px,env(safe-area-inset-top)) - 44px)}
+body.touch #mfd .tab{min-height:42px;justify-content:center}body.touch #mfd .tab:not(.on) em{display:none}body.touch #mfd .tab svg{width:22px;height:22px}
+body.touch #mfd .tab.tx{display:flex;flex:none;width:44px;opacity:.9;font-size:17px}
+body.touch #mfd .mcorps{overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none;padding:6px 8px}
+body.touch #mfd .mr{min-height:44px;padding:0 0 0 8px;margin:0 0 4px;background:rgba(255,255,255,.06)}body.touch #mfd .mr em{min-width:0;flex:1.1;white-space:normal;line-height:1.15}
+body.touch #mfd .mr b{opacity:1;flex:none;width:48px;height:44px;line-height:42px;font-size:26px;border-radius:6px;background:rgba(255,255,255,.13);color:var(--accent)}
+body.touch #mfd .mk{flex:none;width:36px;line-height:44px;font-size:18px}body.touch #mfd .mk.off{display:none}
+body.touch #mfd .big{min-height:48px;background:var(--accent);color:#0b1020;font-size:16px}body.touch #mfd .big :is(em,.mk){color:inherit;text-shadow:none}
+body.touch #mfd .big.on{background:#38e07b;box-shadow:none}
+body.touch #mfd .mw i{padding:11px 0}
+body.touch.mfd :is(#lapBox,#chrono,#wx,#btnPit:not(.ctx)){visibility:hidden}
+@media (max-height:520px){body.touch #mfd :is(.mf,.mhint){display:none}body.touch #mfd .mrad{width:104px;height:104px}body.touch #mfd .mi{line-height:1.35}body.touch #mfd .mcarr{align-items:flex-start}body.touch #mfd .mcar{height:148px}}

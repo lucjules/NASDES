@@ -40,7 +40,7 @@ const HUD_W = [
   { id: 'delta', name: 'Delta au meilleur tour', opt: 'delta' }, { id: 'tyres', name: 'État des 4 pneus', opt: 'tyres' }, { id: 'carMap', name: 'Schéma de la voiture', opt: 'carmap' }, { id: 'relative', name: 'Classement relatif', opt: 'relative' },
   { id: 'mirror', name: 'Rétroviseur' }, { id: 'radio', name: 'Radio d\'équipe' }, { id: 'cast', name: 'Commentateurs' }, { id: 'nowPlay', name: 'Radio musicale' }
 ];
-const TOUCH_W = [{ id: 'steerZone', name: 'Direction' }, { id: 'btnPit', name: 'Stands', box: 1 }, { id: 'gearBtns', name: 'Rapports + / −', box: 1 }, { id: 'btnBrake', name: 'Frein', box: 1 }, { id: 'btnGas', name: 'Gaz', box: 1 }];
+const TOUCH_W = [{ id: 'steerZone', name: 'Direction' }, { id: 'btnPit', name: 'Menu rapide', box: 1 }, { id: 'gearBtns', name: 'Rapports + / −', box: 1 }, { id: 'btnBrake', name: 'Frein', box: 1 }, { id: 'btnGas', name: 'Gaz', box: 1 }];
 const HUD_PRESETS = [          // refonte R1 : chaque préréglage règle aussi la tour de classement (tower : 0 complète, 1 compacte ; twGap : 0 écart au leader, 1 intervalle)
   { id: 'std', name: 'Classique', hide: [], opt: { map: 1, delta: 1, tyres: 0, relative: 1, tower: 0, twGap: 0, chrono: 0 }, pos: {} },
   { id: 'ess', name: 'Essentiel', hide: ['wx', 'cast'], opt: { map: 1, delta: 1, tyres: 0, relative: 0, tower: 1, twGap: 0, chrono: 0 }, pos: {} },

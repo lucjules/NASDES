@@ -59,7 +59,7 @@ const Sport = {
   /* les réglages que cette voiture n'a pas reviennent à zéro (une ancienne sauvegarde pouvait en contenir) : copie, la sauvegarde ne change pas */
   setup(S, id) { const o = Object.assign({}, S), L = Sport.of(id).setup; for (const k of SPORT_ALL) if (!L.includes(k)) o[k] = 0; return o; },
   /* pages de l'écran multifonction sans objet dans ce sport */
-  noPage(G, key) { const s = Sport.of(G); return s.stops === 'none' && (key === 'strat' || key === 'engine') || !s.laps && key === 'meteo'; },
+  noPage(G, key) { const s = Sport.of(G); return key === 'strat' ? !s.laps || !Rules.pits() : key === 'engine' ? s.stops === 'none' : key === 'meteo' && !s.laps; },
   /* règles de la course rapide qui n'existent pas dans ce sport : on ne les propose pas */
   rule(id, k) {
     const s = Sport.of(id);

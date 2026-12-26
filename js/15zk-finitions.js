@@ -17,7 +17,7 @@ const Loader = (() => {
   window.addEventListener('pointerdown', mark, true); window.addEventListener('keydown', mark, true);
   const TIPS = [
     'Échap ou P : pause et plan du prochain arrêt (pneus, carburant au litre, appui, pression).',
-    'E (ou STANDS) : demander un arrêt ; dans la voie, le limiteur se met avec la même touche.',
+    'Le menu rapide (flèches, croix ou bouton MENU) demande l\'arrêt et règle ce que fera l\'équipe ; dans la voie, E met le limiteur.',
     'C : changer de caméra (poursuite, capot, cockpit, TV, hélicoptère).',
     'Jaune local : ralentis et ne double pas dans le secteur ; les commissaires travaillent.',
     'Sous voiture de sécurité, on garde sa place : dépasser coûte une pénalité.',

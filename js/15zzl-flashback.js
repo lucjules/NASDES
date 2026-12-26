@@ -260,7 +260,9 @@ const Flashback = (() => {
     return true;
   }
   /* une image pendant le flashback (à la place de Game.update) */
-  let padPrev = {};
+  let padPrev = {}, arrow = 0;          // arrow : flèche tenue
+  window.addEventListener('keyup', (e) => { if (/^Arrow(Left|Right)$/.test(e.code)) arrow = 0; }, true);
+  window.addEventListener('blur', () => { arrow = 0; });
   function frame(dt) {
     if (!F) return;
     { const now = performance.now(); if (F.last) dt = Math.max(dt, Math.min(0.25, (now - F.last) / 1000)); F.last = now; }          // temps réel : même vitesse de rembobinage quelles que soient les images par seconde
@@ -268,7 +270,7 @@ const Flashback = (() => {
     Input.update(dt);
     const k = Input.keys, g = Input.firstPad(), pr = (i) => !!(g && g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5));
     let dir = holdDir;
-    if (k.left) dir = -1; else if (k.right) dir = 1;
+    if (arrow) dir = arrow; else if (k.left) dir = -1; else if (k.right) dir = 1;
     if (g) {
       if (pr(14) || pr(4)) dir = -1; else if (pr(15) || pr(5)) dir = 1; else if (g.axes && Math.abs(g.axes[0] || 0) > 0.4) dir = Math.sign(g.axes[0]);
       const a = pr(0), b = pr(1);
@@ -319,7 +321,8 @@ const Flashback = (() => {
     const c = e.code;
     if (c === 'Enter' || c === 'NumpadEnter') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) resume(); return; }
     if (c === 'Escape' || c === 'Backspace' || Input.actionOf(c) === 'flash') { e.preventDefault(); e.stopPropagation(); if (!e.repeat && !(Input.actionOf(c) === 'flash' && F && F.out)) close(true); return; }
-    const a = Input.actionOf(c); if (a === 'left' || a === 'right' || c === 'ArrowLeft' || c === 'ArrowRight') { auto = 0; return; }
+    const a = Input.actionOf(c); if (/^Arrow(Left|Right)$/.test(c)) { auto = 0; arrow = c === 'ArrowLeft' ? -1 : 1; e.preventDefault(); e.stopPropagation(); return; }
+    if (a === 'left' || a === 'right') { auto = 0; return; }
     e.stopPropagation();
   }, true);
 
