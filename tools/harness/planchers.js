@@ -1,20 +1,21 @@
 #!/usr/bin/env node
 'use strict';
-/* Planchers des classements du monde (supabase/ovalia-3-anti-triche.sql) : pour chaque tableau de ovalia_refs (catégorie × circuit),
+/* Planchers des classements du monde (supabase/ovalia-4-tous-les-tableaux.sql) : pour chaque catégorie et chaque circuit que le jeu propose au chrono,
    le jeu calcule dans le navigateur, pour chaque niveau de physique (Arcade, Simulation, Réaliste) :
    - le tour parfait de la ligne idéale avec la voiture dans ses meilleurs réglages (gommes, réglages, moteur, batterie) ;
    - la vitesse de pointe la plus favorable ;
    - la longueur du circuit.
    Il en sort min_ms (85 % du tour parfait le plus rapide : en dessous, le temps est impossible), vmax (m/s) et len_m, en SQL.
-   Usage : node tools/harness/planchers.js > /tmp/planchers.sql   (ou --json) */
-const fs = require('fs'), path = require('path');
+   et ref_ms, le temps au tour réel de la catégorie (lapReal, 15c-rules.js).
+   Usage : node tools/harness/planchers.js > /tmp/planchers.sql   (ou --json ; --part=1/3 : un tiers des tableaux, pour lancer trois morceaux à la fois) */
 const L = require('./lib.js');
 const SAVE0 = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 0 }, meta: { tuto: 1, seen: { how: 1, intro: 1 } } }) };
-const sql = fs.readFileSync(path.join(__dirname, '..', '..', 'supabase', 'ovalia-1-en-ligne.sql'), 'utf8'), re = /\('([a-z0-9_]+:[a-z0-9_]+)',(\d+)\)/g;
-const boards = []; { let m; while ((m = re.exec(sql))) boards.push([m[1], +m[2]]); }
+const PART = (process.argv.find((a) => a.startsWith('--part=')) || '--part=1/1').slice(7).split('/').map(Number);
+/* les tableaux : ce que le jeu propose, pas une liste recopiée à la main (134 circuits y manquaient) */
+const listBoards = () => CATEGORIES.filter((k) => catFree(k)).flatMap((k) => DISC[k.disc].tracks.filter((t) => !TRACKS[t].user).map((t) => k.id + ':' + t));
 
 function measure([cat, track]) {
-  const G = Game, out = { opt: Infinity, vmax: 0, len: 0, n: 0 };
+  const G = Game, out = { opt: Infinity, vmax: 0, len: 0, n: 0, ref: Math.round(lapReal(track, cat, 0) * 1000) };
   for (const phys of [0, 1, 2]) {
     const q = Save.sanQCfg(Object.assign(Save.QUICK_DEF(), { cat, track, laps: 3, weather: 0, sky: 'day', phys, field: 1, rules: 'simple', start: 0, wear: 0, tyre: 0 }));
     Save.quick.last = q; G.hideQuick(); G.setMode('quick'); G.trackOverride = null; G.raceDiscId = null; G.champRun = false;
@@ -46,15 +47,16 @@ function measure([cat, track]) {
   const br = await L.browser();
   const X = await L.open(br, 'fixedres=1', { storage: SAVE0, viewport: { width: 320, height: 180 } });
   const rows = [];
-  for (const [b, ref] of boards) {
+  const boards = (await X.page.evaluate(listBoards)).filter((b, i) => i % PART[1] === PART[0] - 1);
+  for (const b of boards) {
     const [cat, track] = b.split(':');
     let r; try { r = await X.page.evaluate(measure, [cat, track]); } catch (e) { r = null; }
     if (!r || !r.n || !isFinite(r.opt)) { console.error('pas mesuré : ' + b); continue; }
-    rows.push({ b, ref, min: Math.floor(r.opt * 0.85 * 1000), opt: +r.opt.toFixed(2), vmax: +r.vmax.toFixed(1), len: Math.round(r.len) });
+    const ref = r.ref; rows.push({ b, ref, min: Math.floor(r.opt * 0.85 * 1000), opt: +r.opt.toFixed(2), vmax: +r.vmax.toFixed(1), len: Math.round(r.len) });
     console.error(b.padEnd(20) + ' réf ' + (ref / 1000).toFixed(1) + ' s · parfait ' + r.opt.toFixed(1) + ' s · plancher ' + (r.opt * 0.85).toFixed(1) + ' s · pointe ' + (r.vmax * 3.6).toFixed(0) + ' km/h · ' + Math.round(r.len) + ' m');
   }
   if (X.errs.length) console.error('erreurs de page : ' + X.errs.slice(0, 3).join(' / '));
   if (process.argv.includes('--json')) console.log(JSON.stringify(rows));
-  else console.log('update public.ovalia_refs r set min_ms = v.m, vmax = v.v, len_m = v.l from (values\n  ' + rows.map((x) => "('" + x.b + "'," + x.min + ',' + x.vmax + ',' + x.len + ')').join(',\n  ') + '\n) as v(b, m, v, l) where r.board = v.b;');
+  else console.log('insert into public.ovalia_refs (board, ref_ms, min_ms, vmax, len_m) values\n  ' + rows.map((x) => "('" + x.b + "'," + x.ref + ',' + x.min + ',' + x.vmax + ',' + x.len + ')').join(',\n  ') + '\non conflict (board) do nothing;');
   await X.ctx.close(); await br.close(); L.close(); process.exit(0);
 })();

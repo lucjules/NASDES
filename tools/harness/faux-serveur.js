@@ -19,6 +19,11 @@ const FLOOR = new Map();
   const sql = fs.readFileSync(path.join(__dirname, '..', '..', 'supabase', 'ovalia-3-anti-triche.sql'), 'utf8'), re = /\('([a-z0-9_]+:[a-z0-9_]+)',(\d+),([\d.]+),(\d+)\)/g;
   let m; while ((m = re.exec(sql))) FLOOR.set(m[1], { min: +m[2], vmax: +m[3], len: +m[4] });
 }
+/* étape 4 (supabase/ovalia-4-tous-les-tableaux.sql) : les tableaux ajoutés, sans toucher aux anciens */
+{
+  const sql = fs.readFileSync(path.join(__dirname, '..', '..', 'supabase', 'ovalia-4-tous-les-tableaux.sql'), 'utf8'), re = /\('([a-z0-9_]+:[a-z0-9_]+)',(\d+),(\d+),([\d.]+),(\d+)\)/g;
+  let m; while ((m = re.exec(sql))) if (!REFS.has(m[1])) { REFS.set(m[1], +m[2]); FLOOR.set(m[1], { min: +m[3], vmax: +m[4], len: +m[5] }); }
+}
 /* copie de public.ovalia_ghost_ok : le fantôme est-il celui d'un vrai tour de ce temps-là, sur ce circuit ? */
 function ghostOk(code, cat, track, tMs, vmax, len) {
   if (typeof code !== 'string' || code.length > 40000 || !/^OVG1\.[A-Za-z0-9_-]+$/.test(code)) return false;
@@ -221,7 +226,7 @@ const RPC = {
     if (!p_board || p_board.length > 64) raise('board');
     const L = sortedTimes(p_board), lim = Math.max(1, Math.min(p_limit == null ? 20 : p_limit, 50));
     let me = null; if (p_secret) { const pid = db.bySecret.get(p_secret); if (pid) { const r = rankOf(p_board, pid); if (r) me = { r, t: L[r - 1].t }; } }
-    return { top: L.slice(0, lim).map((o, i) => ({ r: i + 1, p: o.p, n: db.players.get(o.p).name, t: o.t, g: !!o.ghost })), me, total: L.length };
+    return { top: L.slice(0, lim).map((o, i) => ({ r: i + 1, p: o.p, n: db.players.get(o.p).name, t: o.t, g: !!o.ghost })), me, open: REFS.has(p_board.replace(/^(tt|wk:\d{6}):/, '')), total: L.length };
   },
   ovalia_ghost({ p_board, p_player }) {
     const o = (db.times.get(p_board) || new Map()).get(p_player); if (!o || !o.ghost) return null;

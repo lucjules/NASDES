@@ -59,14 +59,14 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
   /* derby : la tôle encaisse moins à chaque choc (sinon tout le monde est détruit en 30 s) */
   const DERBY_DMG = 0.42;
   const hu = G.hurt; G.hurt = function (car, amount) {
-    if (this.derby && this.derby.done) return;          // derby terminé : les épaves ne bougent plus de classement (ni « ABANDON » après coup)
+    if (this.derby && (this.derby.done || car.derbyOut)) return;          // derby terminé : les épaves ne bougent plus de classement (ni « ABANDON » après coup)
     if (this.derby) { const a = Array.prototype.slice.call(arguments); a[1] = amount * DERBY_DMG; return hu.apply(this, a); }
     return hu.apply(this, arguments);
   };
   /* élimination, fin du derby, classement */
   const order = (g) => g.cars.filter((c) => !c.absent).sort((a, b) => {
     const la = alive(a), lb = alive(b); if (la !== lb) return la ? -1 : 1;
-    if (la) return a.dmg - b.dmg;          // survivants : le moins abîmé devant
+    if (la) return Math.round(a.dmg) - Math.round(b.dmg) || (net(g) ? NetRace.glob(a.idx) - NetRace.glob(b.idx) : a.dmg - b.dmg);          // survivants : le moins abîmé devant (en ligne, à égalité : le même ordre chez tous)
     return (b.elim || 0) - (a.elim || 0);          // éliminés : le dernier éliminé devant
   });
   function eliminate(g, c, why) {

@@ -57,6 +57,8 @@ const NetRoom = {
   /* une course est lancée (dès le clic de l'hôte, jusqu'à la fin pour tous) : plus personne ne peut se dire prêt */
   locked() { return this.st === 'race' && !(this.host && NetRace.ended); },
   humans() { return 1 + [...this.peers.values()].filter((P) => P.hi).length; },
+  nextTrack() { const C = this.champ; return C && C.r < C.tracks.length ? C.tracks[C.r] : this.cfg.track; },          // la prochaine course (en championnat : la manche à venir)
+  cap(c) { return Math.min(ROOM_MAX, catMaxField((c || this.cfg).cat)); },          // places du salon : jamais plus que ce que la catégorie fait courir (le drift : 2)
   maxAi(c) { return Math.max(0, catMaxField((c || this.cfg).cat) - this.humans()); },
   /* later : on laisse partir les derniers messages (au revoir) avant de couper */
   reset(later) {
@@ -121,7 +123,7 @@ const NetRoom = {
   hostMsg(P, m) {
     if (m.t === 'hi') {
       if (m.v !== NET_VER) { P.p.send({ t: 'bye', why: 'ver' }); setTimeout(() => P.p.close('ver'), 300); return; }
-      if (!P.hi && (this.humans() >= ROOM_MAX || this.humans() >= catMaxField(this.cfg.cat))) { P.p.send({ t: 'bye', why: 'full' }); setTimeout(() => P.p.close('full'), 300); return; }
+      if (!P.hi && (this.humans() >= this.cap())) { P.p.send({ t: 'bye', why: 'full' }); setTimeout(() => P.p.close('full'), 300); return; }
       P.n = netNameSan(m.n); P.paint = netPaintSan(m.paint); P.hi = true; P.ready = false;
       this.cfg.ai = Math.min(this.cfg.ai, this.maxAi());
       Game.toast(T('{n} rejoint le salon', { n: P.n }), 1800); this.sendRoom(); return;
@@ -251,7 +253,7 @@ function champNetTable(C) { return Object.keys(C.pts).map((k) => ({ k, n: C.name
    Qui ouvre la liste demande « who » : les hôtes répondent aussitôt. La liste se tient à jour seule tant qu'elle est à l'écran. */
 const Lobby = {
   sig: null, watch: null, list: new Map(), bc: new Map(), gone: new Map(), watching: false, _sig: '',
-  meta() { const R = NetRoom; return { c: R.code, n: netName(), k: R.cfg.cat, f: R.cfg.fun, e: R.cfg.era, t: R.cfg.track, p: R.humans(), m: ROOM_MAX, s: R.st === 'race' ? 'race' : 'lobby', v: NET_VER }; },
+  meta() { const R = NetRoom; return { c: R.code, n: netName(), k: R.cfg.cat, f: R.cfg.fun, e: R.cfg.era, t: R.nextTrack(), p: R.humans(), m: R.cap(), s: R.st === 'race' ? 'race' : 'lobby', v: NET_VER }; },
   async announce(force) {
     const R = NetRoom; if (!R.on || !R.host || !R.pub) return;
     if (this.sig && !force) { const m = this.meta(); this.sig.track(m); this.shout(m); return; }
@@ -279,7 +281,7 @@ const Lobby = {
     try { s.bcast({ k: 'down', id: NetRoom.self }); } catch (e) { /* */ }
     setTimeout(() => s.leave(), 200);          // le temps que l'annonce de fermeture parte
   },
-  ok(m) { return m && typeof m === 'object' && roomCodeOk(m.c) && m.v === NET_VER && CAT[m.k] && TRACKS[m.t] && typeof m.n === 'string' && m.n.length <= 40 && Number.isInteger(m.p) && m.p >= 1 && m.p <= ROOM_MAX && m.m === ROOM_MAX && (m.s === 'lobby' || m.s === 'race'); },
+  ok(m) { return m && typeof m === 'object' && roomCodeOk(m.c) && m.v === NET_VER && CAT[m.k] && TRACKS[m.t] && typeof m.n === 'string' && m.n.length <= 40 && Number.isInteger(m.p) && m.p >= 1 && m.p <= ROOM_MAX && Number.isInteger(m.m) && m.m >= 2 && m.m <= ROOM_MAX && (m.s === 'lobby' || m.s === 'race'); },
   /* la liste sert-elle encore ? (écrans Multijoueur et Salons publics, onglet En ligne, partie rapide en recherche) */
   needed() { const G = Game; return !!((G.m2Open && (G.m2Scr === 'multi' || G.m2Scr === 'pubs')) || (G.quickOpen && G.qTab === 'online' && !NetRoom.on) || NetRoom.busy === 'find'); },
   async start() {
@@ -562,7 +564,7 @@ const NetRace = {
     const R = G.race;
     if (Array.isArray(m.res)) for (const x of m.res.slice(0, 64)) {
       const c = G.cars[this.loc(x.g | 0)]; if (!c || c.absent) continue;
-      if (G.derby) { c.finishPos = clamp(x.pos | 0, 1, 64); continue; }
+      if (G.derby) { c.finishPos = clamp(x.pos | 0, 1, 64); if (c === G.player) { c.derbyOut = c.derbyOut || c.out; c.out = c.retired = false; } continue; }          // éliminé, on garde sa place
       if (x.pts > 0) { c.driftPts = x.pts | 0; if (c === G.player) DriftScore.pts = c.driftPts; }
       if (!x.out) { if (!c.finished && !(c.finishTime > 0)) c._gapEnd = G.gapText(c); c.finished = true; c.finishPos = clamp(x.pos | 0, 1, 64); }          // _gapEnd : pas arrivé à la fin de la course, il garde l'écart du moment
     }
