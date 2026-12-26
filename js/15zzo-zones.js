@@ -155,7 +155,7 @@ const TZones = (() => {
   const ao = G.applyOptions; G.applyOptions = function () { const r = ao.apply(this, arguments); try { TZones.render(); } catch (e) { console.warn(e); } return r; };
   const rs = G.renderSettings; G.renderSettings = function () {
     rs.apply(this, arguments);
-    if (this.setGroup !== 'ctrl' || this.setView === 'race' || !Input.state.touch) return;
+    if (this.setGroup !== 'ctrl' || !Input.state.touch) return;
     const rows = $('setRows'); if (!rows || !rows.firstElementChild) return;
     const n = TZones.list().length, on = this.profile.opt.scheme === 3;
     rows.firstElementChild.insertAdjacentHTML('afterend', '<div class="srow"><div class="sl"><b>' + T('Zones tactiles libres') + '</b><small>' + T(on ? 'Actives : {n} zones' : 'Découpe l\'écran en zones : chacune tourne, accélère, freine, change de rapport…', { n }) + '</small></div><div class="chips"><div class="chip" data-sa="tzedit" role="button">' + T('Modifier ▸') + '</div>' + (on ? '' : '<div class="chip" data-sa="tzuse" role="button">' + T('Utiliser') + '</div>') + '</div></div>');

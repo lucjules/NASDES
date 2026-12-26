@@ -78,6 +78,19 @@ const L = require('./lib.js');
   });
   ok(!ui.arcade && ui.sim, 'essence au départ : proposée seulement quand elle compte'); ok(ui.presets, 'préréglages : ni gommes ni essence changées'); ok(ui.wear, 'effet estimé : l\'usure des pneus est affichée');
 
+  /* 5. chaque réglage se trouve dans un écran ; en ligne et dans les épreuves à classement, les règles sont communes */
+  const all = await page.evaluate(() => {
+    const G = NASDES.Game, seen = new Set(), out = {}, grab = () => document.querySelectorAll('[data-k]').forEach((e) => seen.add(e.dataset.k));
+    G.setMode(null); G.titleOpen = true; Save.opt.drs = 2; G.showSettings(); for (const g of SET_GROUPS) { G.setGroup = g.id; G.renderSettings(); grab(); } G.closeSettings(); G.renderCalib(); grab();
+    const ailleurs = new Set(['skill', 'phys', 'weather', 'disc', 'track', 'laps', 'qualy', 'stages', 'dmg', 'galaQ']);          // course rapide et carrière ; galaQ : jamais un réglage à l'écran
+    out.miss = SETTINGS.filter((S) => !seen.has(S.key) && !ailleurs.has(S.key) && !['touch', 'pad', 'mouse', 'motion', 'post'].includes(S.only) && !S.dep).map((S) => S.key);
+    const keep = Object.assign({}, Save.opt); Object.assign(Save.opt, { drsK: 2, drsGap: 4, p2p: 0, limits: 0, redflag: 0, chaos: 2, drs: 1 });
+    const see = () => { const o = Save.raceOpt(G); return [o.drsK, o.drsGap, o.p2p, o.limits, o.redflag, o.chaos, o.drs].join(''); };
+    out.solo = see(); G.netRun = true; out.net = see(); G.netRun = false; G.startSpecial('ta'); out.ta = see(); out.mist = Diff.mist; G.endSpecial(); Object.assign(Save.opt, keep); G.applyOptions(); out.mist1 = Diff.mist; return out;
+  });
+  ok(!all.miss.length, 'chaque réglage se trouve dans un écran' + (all.miss.length ? ' : manquent ' + all.miss.join(', ') : ''));
+  ok(all.solo === '2400021' && all.net === '1211111' && all.ta === '1211111' && Math.abs(all.mist - all.mist1) < 1e-9, 'règles de course : les tiennes en solo, communes en ligne et en contre-la-montre (' + [all.solo, all.net, all.ta].join(' ') + ')');
+
   ok(!errs.length, 'aucune erreur de page' + (errs.length ? ' : ' + errs.slice(0, 3).join(' | ') : ''));
   console.log(bad ? 'ÉCHEC' : 'TOUT PASSE'); await br.close(); L.close(); process.exit(bad ? 1 : 0);
 })();

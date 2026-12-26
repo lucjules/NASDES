@@ -24,7 +24,7 @@ const Drs = {
   key: '', list: [],
   /* réglages du joueur (profil en cours) */
   cfg(G) {
-    const o = (G && G.profile && G.profile.opt) || {}, k = DRS_K[o.drsK == null ? 1 : o.drsK] || DRS_K[1];
+    const o = Save.raceOpt(G), k = DRS_K[o.drsK == null ? 1 : o.drsK] || DRS_K[1];
     if (G && G.curDisc && G.curDisc.active) return { mode: o.drs === 0 ? 0 : 1, gap: Infinity, lap: 1, zones: 6, min: 200, acc: k[0], cap: k[1], rain: false, cat: 0 };          // ailerons actifs (époque 2026) : tout le monde, à chaque ligne droite, sans rien toucher
     return { mode: o.drs == null ? 2 : o.drs, gap: DRS_GAP[o.drsGap == null ? 2 : o.drsGap] || 1, lap: (o.drsLap == null ? 2 : o.drsLap) + 1, zones: (o.drsZones == null ? 2 : o.drsZones) + 1,
       min: DRS_MIN[o.drsMin == null ? 1 : o.drsMin] || 220, acc: k[0], cap: k[1], rain: !!o.drsRain, cat: o.drsCat | 0 };
@@ -258,7 +258,7 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
     /* audit 8 (lot D) : DRS selon les réglages (catégories, force), push-to-pass des monoplaces d'ovale (réserve ≈ 12 % de la durée de course, 20 à 200 s) */
     const DC = this._drsC = Drs.cfg(this); this._drsOn = Drs.on(this);
     const pu = this._push = D.push && (!this.special || PUSH_MODES.has(this.special.id)) ? D.push : null;          // bouton de puissance de l'époque : turbo, KERS, dépassement (05y-epoques.js)
-    this._p2p = !!pu || !!(this.profile.opt.p2p !== 0 && D.body === 'indy' && !this.special && !D.energy && !this._drsOn);
+    this._p2p = !!pu || !!(Save.raceOpt(this).p2p !== 0 && D.body === 'indy' && !this.special && !D.energy && !this._drsOn);
     const p2p = pu && !pu.race ? pu.lap || 0 : this._p2p ? clamp(Math.round((pu ? pu.race : 0.12) * R.laps * (Track.def.lapEst || 40) / 5) * 5, 20, 200) : 0;
     for (const c of this.cars) { c.compsUsed = new Set([c.comp]); c.drs = false; c.drsOk = false; c.drsZ = null; c._drsS = null; c.drsGap = NaN; c.drsArm = false; c.drsIn = false; c.drsA = DC.acc; c.drsCap = DC.cap; c.p2pT = 0; c.p2pLeft = p2p; c.p2pLap = 0; c.push2 = pu; c.blueT = 0; c.blueHold = 0; c._twoChecked = false; }
     if (this.startMode === 'single') Starts.kartGrid(this);            // karting : deux par deux, sur la pré-grille

@@ -76,17 +76,23 @@ const Thumb = (() => {
 })();
 const carArt = (G) => { const u = Thumb.car(G); return u ? '<img class="carimg" src="' + u + '" alt="">' : ''; };
 
-/* ---------- réglages : 6 groupes (R7) ; les options de course sont à part ---------- */
+/* ---------- réglages : 7 groupes. « Course » : les règles qui ne se choisissent ni en course rapide ni en carrière (avant : aucun écran ne les montrait) ---------- */
 const SET_GROUPS = [
   { id: 'hud', name: 'Affichage', desc: 'Langue, unités, écran de course, sauvegarde' },
   { id: 'ctrl', name: 'Commandes', desc: 'Touches, manette, volant, tactile' },
   { id: 'snd', name: 'Son', desc: 'Volumes, musique, radio, commentaires' },
   { id: 'gfx', name: 'Graphismes', desc: 'Qualité, effets, images par seconde' },
   { id: 'drive', name: 'Aides', desc: 'Aides au pilotage, boîte, caméra, tutoriel' },
+  { id: 'race', name: 'Course', desc: 'Départ, règles, DRS, adversaires' },
   { id: 'acc', name: 'Accessibilité', desc: 'Couleurs, taille du texte, mouvements, une main' }
 ];
 const SET_REGROUP = {
-  race: ['skill', 'phys', 'weather', 'disc', 'track', 'laps', 'formation', 'qualy', 'qualyFmt', 'redflag', 'limits', 'drs', 'drsGap', 'drsLap', 'drsZones', 'drsMin', 'drsK', 'drsRain', 'drsCat', 'p2p', 'ballast', 'revgrid', 'teamOrders', 'aiAdapt', 'chaos', 'stages', 'dmg', 'coach'],
+  start: ['startLock', 'formation', 'qualyFmt'],
+  rules: ['redflag', 'limits'],
+  drs: ['drs', 'drsGap', 'drsLap', 'drsZones', 'drsMin', 'drsK', 'drsRain', 'drsCat', 'p2p'],
+  foes: ['chaos', 'aiAdapt', 'coach'],
+  carr: ['teamOrders', 'ballast', 'revgrid'],
+  race: ['skill', 'phys', 'weather', 'disc', 'track', 'laps', 'qualy', 'stages', 'dmg'],          // choisis en course rapide et en carrière : pas ici
   drive: ['pitmode', 'pitgame', 'assist', 'esp', 'hint', 'gearbox', 'clutch', 'autogas', 'cam', 'mirror'],
   gfx: ['quality', 'draw', 'fpsCap', 'battery', 'showFps', 'sfx', 'fxBlur', 'fxDof', 'fxVig', 'fxGrade', 'fxBloom'],
   snd: ['vol', 'veng', 'vfx', 'vmus', 'vvoice', 'vrate', 'racemusic', 'station', 'radio', 'chat', 'cast', 'music'],
@@ -97,7 +103,7 @@ const SET_REGROUP = {
 for (const g in SET_REGROUP) for (const k of SET_REGROUP[g]) { const S = SETTINGS.find((x) => x.key === k); if (S) S.g = g; }
 
 Object.assign(Game, {
-  setGroup: 'hud', setView: 'all',
+  setGroup: 'hud',
   /* ---------- accueil ---------- */
   /* Accueil : ta voiture en grand dans son garage (Showroom, 15zl-accueil.js), la prochaine course de ta carrière, un gros bouton
      pour y aller, et la barre des menus en bas. */
@@ -189,13 +195,13 @@ Object.assign(Game, {
   },
   /* ---------- réglages ---------- */
   renderSettings() {
-    const race = this.setView === 'race';
-    $('setTitle').textContent = T(race ? 'OPTIONS DE COURSE' : 'RÉGLAGES');
-    $('settings').classList.toggle('race', race);
-    $('setNav').innerHTML = race ? '' : SET_GROUPS.map((g) => '<div class="sgrp' + (g.id === this.setGroup ? ' on' : '') + '" data-g="' + g.id + '" role="button"><b>' + T(g.name) + '</b><span>' + T(g.desc) + '</span></div>').join('');
+    $('setTitle').textContent = T('RÉGLAGES');
+    $('setNav').innerHTML = SET_GROUPS.map((g) => '<div class="sgrp' + (g.id === this.setGroup ? ' on' : '') + '" data-g="' + g.id + '" role="button"><b>' + T(g.name) + '</b><span>' + T(g.desc) + '</span></div>').join('');
     let h = '';
-    if (race) h = '<div class="note lead">' + T(this.mode === 'career' ? 'Ces options s\'appliquent à tes courses de carrière.' : 'Ces options s\'appliquent à la course rapide.') + '</div>' + this.optRows(['race']);
-    else if (this.setGroup === 'ctrl') h = '<div class="srow"><div class="sl"><b>' + T('Calibrage des commandes') + '</b><small>' + T('Sensibilité, zone morte, touches, manette, volant, commandes tactiles — avec un test en direct') + '</small></div><div class="chips"><div class="chip on" data-sa="calib" role="button">' + T('Ouvrir ▸') + '</div></div></div>' + this.optRows(['ctrl']);
+    if (this.setGroup === 'race') {
+      h = '<div class="note lead">' + T('Course rapide et carrière, dès la prochaine course. En ligne et dans les défis, les règles sont les mêmes pour tous.') + '</div>';
+      for (const [g, t] of [['start', 'DÉPART'], ['rules', 'DIRECTION DE COURSE'], ['drs', 'DRS ET PUISSANCE'], ['foes', 'ADVERSAIRES'], ['carr', 'CARRIÈRE']]) { const r = this.optRows([g]); if (r) h += '<h3 class="sech">' + T(t) + '</h3>' + r; }
+    } else if (this.setGroup === 'ctrl') h = '<div class="srow"><div class="sl"><b>' + T('Calibrage des commandes') + '</b><small>' + T('Sensibilité, zone morte, touches, manette, volant, commandes tactiles — avec un test en direct') + '</small></div><div class="chips"><div class="chip on" data-sa="calib" role="button">' + T('Ouvrir ▸') + '</div></div></div>' + this.optRows(['ctrl']);
     else if (this.setGroup === 'hud') {
       h = this.optRows(['hud']);
       h += '<h3 class="sech">' + T('SAUVEGARDE') + '</h3>' +
@@ -215,9 +221,8 @@ Object.assign(Game, {
     $('setRows').innerHTML = h;
     $('setNote').textContent = Save.ok ? T('Les réglages sont enregistrés automatiquement.') : T('Sauvegarde indisponible : les réglages seront perdus à la fermeture.');
   },
-  showSettings(view) {
-    this.setView = view === 'race' ? 'race' : 'all';
-    const menu = this.setView === 'all' && (this.titleOpen || this.quickOpen || this.hubOpen || this.m2Open);          // en pause, pas de barre : la course attend dessous
+  showSettings() {
+    const menu = (this.titleOpen || this.quickOpen || this.hubOpen || this.m2Open);          // en pause, pas de barre : la course attend dessous
     if (menu && !this.settingsOpen && this.barAt) { this.barBack = this.barAt; this.menuBar('settings', 'tSettings'); }
     this.settingsOpen = true; this.renderSettings(); $('settings').classList.add('on');
   },

@@ -181,7 +181,7 @@ const SETTINGS = [
   { key: 'disc', g: 'race', only: 'quick', label: 'Discipline', hint: 'Chaque discipline a sa voiture et ses circuits (un circuit non autorisé est remplacé)', opts: ['Stock-car', 'Camions', 'Modifieds (terre)', 'Anciennes (années 70)', 'Hypercars'] },
   { key: 'track', g: 'race', only: 'quick', label: 'Circuit', hint: 'Forme du circuit de la course rapide (la durée de course reste la même)', opts: ['Short track', 'Ovale moyen', 'Superspeedway', 'Roval', 'Terre battue', 'Tri-ovale', 'Circuit en 8', 'Circuit routier'] },
   { key: 'laps', g: 'race', label: 'Durée de course', hint: 'En minutes, ou en % de la vraie distance (100 % ≈ 1 à 3 h) · course suivante', opts: ['5 min', '7 min', '10 min', '5 %', '10 %', '25 %', '50 %', '100 %'] },
-  { key: 'formation', g: 'race', label: 'Tour de formation', hint: 'Un tour derrière la voiture de sécurité avant le départ, pour chauffer les pneus', opts: ['Non', 'Oui'] },
+  { key: 'formation', g: 'race', label: 'Tour de formation', hint: 'Un tour derrière la voiture de sécurité avant le départ, pour chauffer les pneus ; pas pour les départs au drapeau ni en ligne', opts: ['Non', 'Oui'] },
   { key: 'qualyFmt', g: 'race', label: 'Format des qualifications', hint: 'Course rapide. Un tour lancé · deux manches d\'un tour (les 10 meilleurs en 2e manche) · élimination en direct Q1, Q2, Q3 · celui de la série choisie (Q1/Q2/Q3, Fast 12 et Fast 6, hyperpole, manches…). En carrière, toujours celui de la série.', opts: ['Un tour', 'Deux manches', 'Élimination', 'Format de la série'] },
   { key: 'redflag', g: 'race', label: 'Drapeau rouge', hint: 'Après un gros accident, la course est interrompue : réparations et pneus au choix, puis nouveau départ', opts: ['Non', 'Oui'] },
   /* audit 8 (lot D) : aileron mobile (15n-race.js, Drs) */
@@ -221,7 +221,7 @@ const SETTINGS = [
   { key: 'fpsCap', g: 'view', label: 'Images par seconde', hint: '30 économise la batterie ; Illimité suit l\'écran (30 en Ultra bas)', opts: ['30', '60', 'Illimité'] },
   { key: 'battery', g: 'view', label: 'Économie de batterie', hint: 'Course limitée à 30 images/s, menus à 15 images/s et en résolution réduite', opts: ['Non', 'Oui'] },
   { key: 'showFps', g: 'view', label: 'Compteur d\'images/s', opts: ['Masqué', 'Affiché'] },
-  { key: 'fxBlur', g: 'view', only: 'post', label: 'Flou de vitesse', opts: ['Non', 'Oui'] },
+  { key: 'fxBlur', g: 'view', only: 'post', dep: (o) => o.sfx > 0 && !o.motion, label: 'Flou de vitesse', opts: ['Non', 'Oui'] },
   { key: 'fxDof', g: 'view', only: 'post', label: 'Profondeur de champ', hint: 'Le lointain est légèrement flou', opts: ['Non', 'Oui'] },
   { key: 'fxVig', g: 'view', only: 'post', label: 'Vignettage', opts: ['Non', 'Oui'] },
   { key: 'fxGrade', g: 'view', only: 'post', label: 'Étalonnage des couleurs', opts: ['Non', 'Oui'] },
@@ -250,7 +250,7 @@ const SETTINGS = [
   { key: 'chrono', g: 'view', label: 'Meilleurs secteurs', hint: 'Encart en course : meilleur temps de chaque secteur et son auteur, meilleur tour, tour idéal', opts: ['Non', 'Oui'] },
   { key: 'relative', g: 'view', label: 'Classement relatif', hint: 'Les voitures juste devant et derrière toi, avec les écarts', opts: ['Non', 'Oui'] },
   /* R8 : retransmission télé (15zzh-tele.js) */
-  { key: 'tvintro', g: 'hud', label: 'Avant-course télé', hint: 'Survol du circuit, météo, grille, moteurs : passable d\'un appui', opts: ['Non', 'Court', 'Complet'] },
+  { key: 'tvintro', g: 'hud', label: 'Avant-course télé', hint: 'Météo, grille, moteurs ; Complet ajoute le survol du circuit en carrière. En course rapide : version courte, une fois par circuit. Un appui la passe', opts: ['Non', 'Court', 'Complet'] },
   { key: 'tvgfx', g: 'hud', label: 'Habillage télé', hint: 'Bandeaux en course : arrêts, drapeaux, arrivée ; bagarres, meilleur tour et pénalités avec « Messages en course : Tous »', opts: ['Non', 'Oui'] },
   { key: 'tvcam', g: 'hud', label: 'Caméra télé', hint: 'La caméra de retransmission pendant les neutralisations, ou toute la course', opts: ['Non', 'Neutralisations', 'Toujours'] },
   { key: 'irep', g: 'hud', label: 'Ralenti sous neutralisation', hint: 'Après un accident, la neutralisation propose de le revoir au ralenti (T ou bouton Vue) ; la course attend', opts: ['Non', 'Proposé', 'Automatique'] },

@@ -24,7 +24,7 @@ Object.assign(Game, {
   },
   /* ---------- limites de piste (circuits routiers) ---------- */
   trackLimits(dt) {          // audit 6 : la même règle pour les adversaires (avant : joueur seulement)
-    const R = this.race, o = Save.opt, E = Rules.era(this);
+    const R = this.race, o = Save.raceOpt(this), E = Rules.era(this);
     if (!o.limits || (E && !E.limits) || this.noPen || R.state !== 'green' || R.flag === 'yellow' || !(Track.def.apronOuter > 0) || Track.dirt) { for (const c of this.cars) c._offT = 0; return; }
     for (const c of this.cars) {
       if (c.gone || c.out || c.absent || c.pit || c.finished) { c._offT = 0; continue; }
@@ -78,7 +78,7 @@ Rules.WHY.limits = 'limites de piste';
   const inc = G.incident; G.incident = function () { inc.apply(this, arguments); this.redCheck(); };
   G.redCheck = function () {          // sans voiture de sécurité (vieilles époques), le drapeau rouge tombe directement
     const R = this.race;
-    if (!Save.opt.redflag || this.noCautions || R.redDone || R.red || R.state !== 'green' || (R.flag !== 'yellow' && !this.noSC) || R.formation || R.rolling || !Sport.of(this).yellow || Incidents.group(this) === 'local') return;
+    if (!Save.raceOpt(this).redflag || this.noCautions || R.redDone || R.red || R.state !== 'green' || (R.flag !== 'yellow' && !this.noSC) || R.formation || R.rolling || !Sport.of(this).yellow || Incidents.group(this) === 'local') return;
     const stopped = this.cars.filter((c) => !c.absent && !c.gone && !c.pit && (c.out || (c.dmg >= 50 && (c.stillT || 0) > 0.8)) && Math.abs(c.pj.lat) < Track.HW + 3 && (c.lapNo || 1) >= 1).length;          // accidentées, sur la piste (pas les voitures arrêtées à leur stand ni celles qui freinent derrière)
     const ld = this.order.find((c) => !c.gone && !c.out); if (stopped >= 4 && ld && R.laps - ld.lapNo > 2) this.redFlag();
   };
@@ -113,13 +113,13 @@ Rules.WHY.limits = 'limites de piste';
   /* IA adaptative : après chaque course, le niveau des adversaires suit tes résultats */
   G.aiAdapt = function () {          // R8 : appelé par Game.settle
     const p = this.player, R = this.race;
-    if (!Save.opt.aiAdapt || this.special || !this.report) return;
+    if (!Save.opt.aiAdapt || this.special || this.netRun || !this.report) return;
     const n = this.fieldN || 22, rank = p.out ? n : (p.finishPos || p.rank), d = rank <= 3 ? 3 : rank > n * 0.66 ? -3 : 0; if (!d) return;
     if (this.mode === 'career' && this.career) this.career.skill = clamp(this.career.skill + d, 0, 100); else if (Save.quick && Save.quick.last) Save.quick.last.skill = clamp(Save.quick.last.skill + d, 0, 100);
     this.detail(T('IA adaptative : niveau des adversaires {d}', { d: (d > 0 ? '+' : '') + d }), 2200); this.persist(); void R;
   };
   /* erreurs de l'IA : calmes, normales ou chaotiques */
-  const ao = G.applyOptions; G.applyOptions = function () { ao.call(this); const k = [0.45, 1, 2.2][Save.opt.chaos == null ? 1 : Save.opt.chaos]; if (Diff.mist != null) Diff.mist *= k; };
+  const ao = G.applyOptions; G.applyOptions = function () { ao.call(this); const k = [0.45, 1, 2.2][Save.raceOpt(this).chaos]; if (Diff.mist != null) Diff.mist *= k; };
   /* gommes choisies en roulant : clic ou touches 1 à 4 */
   document.addEventListener('pointerdown', (e) => { const b = e.target.closest && e.target.closest('[data-pc]'); if (!b) return; e.preventDefault(); Game.plan.comp = +b.dataset.pc; const el = $('pitPick'); if (el) el._k = null; Game.toast(T('Gommes : {c}', { c: T(Tyres.info(+b.dataset.pc).name) }), 1200); });
   document.addEventListener('keydown', (e) => { const el = $('pitPick'); if (!el || el.hidden) return; const m = /^Digit([1-4])$/.exec(e.code); if (!m) return; const i = Tyres.list()[+m[1] - 1]; if (i == null) return; Game.plan.comp = i; el._k = null; Game.toast(T('Gommes : {c}', { c: T(Tyres.info(i).name) }), 1200); });
