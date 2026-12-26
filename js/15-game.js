@@ -462,7 +462,11 @@ const Game = {
     Impacts.length = 0;
     const n = Math.max(1, Math.ceil(dt * PH.hz)), h = dt / n;
     for (let i = 0; i < n; i++) { for (const c of this.cars) if (!c.gone) stepCar(c, h); collideCars(this.cars); }
-    for (const c of this.cars) if (!c.gone) this.progress(c, dt);
+    const n0 = this.race.finishCount, was = this.player.finished; for (const c of this.cars) if (!c.gone) this.progress(c, dt);
+    /* plusieurs voitures sur la ligne dans la même image : classées à l'instant du passage, puis seulement le bilan du joueur
+       (avant : fait dès son passage, il pouvait donner les points de la place gagnée à celui qui la perdait juste après) */
+    if (this.race.finishCount > n0 + 1 && !this.cars.some((c) => c.penAdded)) this.cars.filter((c) => c.finished && c.finishPos > n0).sort((a, b) => a.finishTime - b.finishTime).forEach((c, i) => { c.finishPos = n0 + i + 1; });
+    if (this.player.finished && !was) this.onPlayerFinish();
     { const racing = R.state === 'green' || R.state === 'finished'; for (const c of this.cars) { const wasOut = c.out; Mech.step(c, dt, racing); if (c.out && !wasOut && !c.gone) this.carOut(c); } Parts.update(dt, this.cars, R.flag === 'yellow'); }
     this.updateRanking();
     this.detectPasses(); this.trackObjectives(dt);
@@ -1485,7 +1489,6 @@ const Game = {
       if (idx >= R.laps && !c.finished) {
         c.finished = true; c.finishPos = ++R.finishCount; c.finishTime = tCross - R.greenTime + (R.tOff || 0); c.finishDist = c.dist;
         Rules.finishPen(this, c);          // audit 8 (lot E) : secondes de pénalité restantes, reclassement (avant : surcouche de 15zw)
-        if (c === this.player) this.onPlayerFinish();
       }
     }
     c.lapNo = Math.max(1, idx + 1);

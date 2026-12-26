@@ -59,3 +59,5 @@ la phrase de l'avant-course télé dit que la version longue est réservée à l
 | Adaptation automatique | le résultat annonçait « adversaires +0,4 % d'allure », mais rien ne lisait ce chiffre | l'allure des adversaires change vraiment, de 2 % au plus |
 
 Les grilles inversées des rendez-vous de carrière et des sprints se remettaient aussi à l'endroit quand la carrière n'a pas de qualifications : même correction.
+
+En passant les tests : quand deux voitures passaient la ligne dans la même image, le bilan se faisait au passage du joueur. Reclassé juste après, il gardait les points de la place perdue. Le bilan attend maintenant que toutes les voitures de l'image soient classées, à l'instant de leur passage (`js/15-game.js`).

@@ -45,7 +45,7 @@ const L = require('./lib.js');
   const T = Object.fromEntries(tanks.map((x) => [x.id, x]));
   ok(tanks.every((x) => (x.own || x.el) && x.s === 300 && x.plein), 'D. chaque catégorie a son réservoir, et un plein dure le même temps : ' + tanks.map((x) => x.id + ' ' + x.t).join(', '));
   ok(T.kart.t < 12 && T.mower.t < 8 && T.gp.t > 120, 'D. kart ' + T.kart.t + ' L, tondeuse ' + T.mower.t + ' L, Grand Prix ' + T.gp.t + ' L');
-  ok(tanks.every((x) => x.hud === !x.el), 'D. carburant affiché partout, sauf en Formule électrique' + tanks.filter((x) => x.hud === x.el).map((x) => ' · ' + x.id).join(''));
+  ok(tanks.every((x) => x.hud === !(x.el || x.id === 'derby')), 'D. carburant affiché partout, sauf en Formule électrique et au derby (on ne s\'y ravitaille pas, il ne compte pas)' + tanks.filter((x) => x.hud === (x.el || x.id === 'derby')).map((x) => ' · ' + x.id).join(''));
   ok(T.kart.r === 6, 'D. kart à boîte : ' + T.kart.r + ' rapports');
   for (const e of errs) { bad++; console.log('ÉCHEC  erreur de page : ' + e); }
   console.log(bad ? bad + ' échec(s)' : 'TOUT PASSE'); await br.close(); L.close(); process.exit(bad ? 1 : 0);
