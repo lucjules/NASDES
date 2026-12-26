@@ -138,3 +138,4 @@ const Marques = (() => {
   function html(name) { const k = typeof name === 'number' ? name : of(name); if (k < 0) return ''; tex(); return '<span class="mq"><img src="' + url(k) + '" alt="' + MARQUES[k].n + '" width="150" height="50"><i>' + T(MARQUES[k].s) + '</i></span>'; }
   return { N, tex, uv, mat, sheet, plane, draw, of, clean, names, pool, team, car, html };
 })();
+for (const m of MARQUES) I18N.en[m.n] = m.n;          // un nom de marque ne se traduit pas
