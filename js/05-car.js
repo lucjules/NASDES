@@ -134,7 +134,7 @@ class Car {
     this.tire = 0;                                    // usure des pneus 0 (neufs) .. 1 (lisses)
     this.comp = 1; this.tt = 90; this.fuel = FUEL.tank; this.fuelPerLap = 0; this.S = null;   // gommes (index COMP), température des pneus (°C), carburant (L), consommation mesurée, réglages (joueur seulement)
     // visuel
-    this.y = 0; this.vp = 0; this.vr = 0; this.dp = 0; this.dr = 0; this.visInit = false;
+    this.y = 0; this.vp = this.vb = 0; this.vr = 0; this.dp = 0; this.dr = 0; this.visInit = false;
     this.group = new THREE.Group(); this.group.rotation.order = 'YXZ';
     this.pivot = new THREE.Group(); this.pivot.rotation.order = 'YXZ'; this.group.add(this.pivot);
     CarFinish.begin('stock', this.comp); try { this.geo = CarFinish.prep(buildCarGeometry(this.color, this.accent)); } finally { CarFinish.end(); }
@@ -713,20 +713,25 @@ function syncCar(car, dt, blobs) {
   const pj = car.pj, onTrack = Math.abs(pj.lat) <= Track.HW;
   const tb = onTrack ? Math.tan(pj.bank) : 0;
   const sinT = Math.sin(car.th), cosT = Math.cos(car.th);
-  const sF = -tb * (pj.lx * sinT + pj.lz * cosT) + (Track.hasRelief || Track.bridge ? Track.slopeAt(pj.s) * (pj.lx * cosT - pj.lz * sinT) : 0), sL = -tb * (pj.lx * cosT - pj.lz * sinT);          // relief : la voiture suit la pente
+  const sF = -tb * (pj.lx * sinT + pj.lz * cosT), sL = -tb * (pj.lx * cosT - pj.lz * sinT);
+  /* relief : la voiture est posée sur ses deux essieux, sa pente et sa hauteur viennent des deux mêmes points de la route (avant : la hauteur suivait
+     tout de suite et la pente avec un dixième de seconde de retard ; à pleine vitesse la voiture montait à plat, comme un ascenseur) */
+  let ry = 0, rp = 0;
+  if (Track.hasRelief || Track.bridge) { const e = Math.max(0.6, (car.hl || 2.4) * 0.6), d = e * (pj.lx * cosT - pj.lz * sinT), a = Track.elevAt(pj.s + d), b = Track.elevAt(pj.s - d); ry = (a + b) / 2; rp = -Math.atan((a - b) / (2 * e)); }
   const tp = -Math.atan(sF), tr = Math.atan(sL);
   const k = car.visInit ? 1 - Math.exp(-dt * 10) : 1;
-  car.vp += (tp - car.vp) * k; car.vr += (tr - car.vr) * k;
+  car.vb += (tp - car.vb) * k; car.vr += (tr - car.vr) * k;
   // dynamique de caisse : roulis vers l'extérieur du virage, cabrage à l'accélération
   const dr = clamp(car.aLat * 0.0016, -0.07, 0.07), dp = clamp(-car.aLong * 0.004, -0.06, 0.06);
   const kd = car.visInit ? 1 - Math.exp(-dt * 8) : 1;
   car.dr += (dr - car.dr) * kd; car.dp += (dp - car.dp) * kd;
   if (!isFinite(car.dr)) car.dr = 0;
   if (!isFinite(car.dp)) car.dp = 0;
-  if (!isFinite(car.vp)) car.vp = 0;
+  if (!isFinite(car.vb)) car.vb = 0;
+  car.vp = car.vb + rp;          // vb : part du dévers, adoucie ; rp : pente de la route, sans retard
   if (!isFinite(car.vr)) car.vr = 0;
   car.visInit = true;
-  car.y = Track.heightAt(pj.bank, pj.lat) + (Track.hasRelief || Track.bridge ? Track.elevAt(pj.s) : 0);
+  car.y = Track.heightAt(pj.bank, pj.lat) + ry;
   car.brakeMesh.visible = car.brk > 0.15 && car.vf > 3 && !car.noBrakeLt;
   // tonneau (animation) ou voiture sur le toit ; en replay, valeurs enregistrées
   let roll = 0, lift = 0;

@@ -4,7 +4,7 @@
    ===================================================================== */
 const ChaseCam = {
   mode: 0, ready: false, heading: 0, pos: new THREE.Vector3(), look: new THREE.Vector3(), shake: 0, fovSm: 70,
-  hs: { roll: 0, yaw: 0, ox: 0, oz: 0, vx: 0, vz: 0, nod: 0, gear: 0, kerb: 0, soft: 0, ph: 0, vib: 0, car: null }, _f: {},          // roulis de la poursuite, regard et tête du cockpit (repris du lot 13)
+  hs: { roll: 0, yaw: 0, ox: 0, oz: 0, vx: 0, vz: 0, nod: 0, gear: 0, kerb: 0, soft: 0, ph: 0, vib: 0, pente: 0, car: null }, _f: {},          // roulis de la poursuite, regard et tête du cockpit (repris du lot 13)
   modes: [{ name: 'Poursuite', dist: 9.2, h: 3.3, ahead: 14 }, { name: 'Poursuite haute', dist: 16, h: 6.8, ahead: 20 }, { name: 'Capot' }, { name: 'Cockpit' }, { name: 'TV' }, { name: 'Hélico' }],
   snap() { this.ready = false; },
   next() { this.mode = (this.mode + 1) % this.modes.length; return this.modes[this.mode].name; },
@@ -25,8 +25,10 @@ const ChaseCam = {
     this.heading += normAngle(tgt - this.heading) * (1 - Math.exp(-dt * 6));
     const hx = Math.sin(this.heading), hz = Math.cos(this.heading);
     const M = this.modes[this.mode], calm = !!(Game.profile && Game.profile.opt.motion), S = this.hs;
-    if (S.car !== car) { S.car = car; S.roll = S.yaw = S.ox = S.oz = S.vx = S.vz = S.nod = S.gear = S.kerb = S.soft = S.vib = 0; }
+    if (S.car !== car) { S.car = car; S.roll = S.yaw = S.ox = S.oz = S.vx = S.vz = S.nod = S.gear = S.kerb = S.soft = S.vib = 0; S.pente = Math.tan((car.vb || 0) - (car.vp || 0)); }
     S.nod += ((calm ? 0 : clamp((car.aLong || 0) / 30, -1, 1)) - S.nod) * (1 - Math.exp(-dt * 4));          // -1 : gros freinage, 1 : pleine accélération
+    /* pente de la route sous la voiture (positive en montée) : la vue se couche avec elle (avant : elle restait à l'horizontale, la voiture semblait monter à plat) */
+    S.pente += (Math.tan((car.vb || 0) - (car.vp || 0)) - S.pente) * (1 - Math.exp(-dt * (this.mode >= 2 ? 14 : 5)));
     if (this.mode === 3) {       // cockpit : dans les yeux du pilote (position de son casque, propre à chaque véhicule), regard légèrement vers l'intérieur du virage
       const fx = Math.sin(car.th), fz = Math.cos(car.th), h = car.head, ex = h ? h[0] : 0, ey = h ? h[1] + 0.06 : 1.12, ez = h ? h[2] + 0.12 : 0.15;
       this.pos.set(car.x + fx * ez + fz * ex, car.y + ey, car.z + fz * ez - fx * ex);
@@ -38,14 +40,18 @@ const ChaseCam = {
         kh = Math.max(0, H - 1.1) * 0.9;
       const dist = M.dist * ks + spd * 0.025 + S.nod * 0.7 * ks, hgt = M.h * ks + kh + spd * 0.012, ahead = M.ahead * ks;
       this.pos.x = car.x - hx * dist; this.pos.z = car.z - hz * dist;
-      this.pos.y += (car.y + hgt - this.pos.y) * (1 - Math.exp(-dt * 6));
-      this.look.set(car.x + hx * ahead, car.y + (car.kind === 'kart' ? 0.75 : 1.1), car.z + hz * ahead);
+      this.pos.y += (car.y + hgt - S.pente * dist * 0.4 - this.pos.y) * (1 - Math.exp(-dt * 6));
+      this.look.set(car.x + hx * ahead, car.y + (car.kind === 'kart' ? 0.75 : 1.1) + S.pente * ahead * 0.6, car.z + hz * ahead);
     } else {
       const fx = Math.sin(car.th), fz = Math.cos(car.th);
       const at = (Modeles.get(car.kind, car.mdl) || {}).hood, hz2 = at ? at[1] : 0.7;          // poids lourds : devant le pare-brise, pas dans la cabine (05s-modeles.js)
       const hy = at ? at[0] : typeof Cockpit !== 'undefined' ? Cockpit.hood(car) : 1.35;          // au-dessus de la caisse, même sur un camion monstre (15zb-vehicules.js)
       this.pos.set(car.x + fx * hz2, car.y + hy, car.z + fz * hz2);
       this.look.set(car.x + hx * 30, car.y + hy - 0.35, car.z + hz * 30);
+    }
+    if (this.mode >= 2) {          // capot, cockpit : l'œil est fixé à la caisse, il bascule avec elle
+      const fx = Math.sin(car.th), fz = Math.cos(car.th), ah = (this.pos.x - car.x) * fx + (this.pos.z - car.z) * fz, up = this.pos.y - car.y;
+      this.pos.x -= fx * up * S.pente; this.pos.z -= fz * up * S.pente; this.pos.y += ah * S.pente; this.look.y += 30 * S.pente;
     }
     /* secousses : des ondes lentes et douces, plus de sauts au hasard à chaque image (avant : 8 mm par image en cockpit, et jusqu'à 1 m après un choc,
        pendant qu'un vibreur ne se voyait pas). Vibreur : 11 à 15 battements par seconde ; herbe, gravier : 6, plus amples ; chocs : amortis */
