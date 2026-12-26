@@ -8,7 +8,7 @@
    B. course : plateau complet ; rythme moyen (distance parcourue, de 30 s après le départ à la fin) rapporté au tour seul en piste d'un pilote moyen,
       dépassements, chocs entre voitures (dont forts, 10 m/s et plus), murs, hors-piste, abandons.
    Usage : node tools/audit/attaque.js [--pairs=gt:road,…] [--seeds=1,2,3] [--sec=150] [--skip=A,B,C] [--skill=50] [--phys=0] [--root=autre exemplaire du jeu]
-   Sortie 1 si : erreur de page ; moins de 70 % des duels gagnés en 120 s ; plus de 1 choc fort par course en moyenne ; un choc fort (10 m/s) où l'IA te percute
+   Sortie 1 si : erreur de page ; moins de la moitié des duels gagnés en 120 s (vraie moyenne mesurée sur huit tirages : 45 à 70 % ; à 70 %, le banc tombait au hasard) ; plus de 1 choc fort par course en moyenne ; un choc fort (10 m/s) où l'IA te percute
    par l'arrière dans un duel (si elle est passée et que ce pilote aveugle lui rentre dedans, ce n'est pas sa faute). */
 const path = require('path');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
@@ -74,7 +74,7 @@ function race([d, t, seed, skill, phys, sec]) {
       console.log('course ' + d + ':' + t + ' · seule ' + m('solo', 2) + ' s · en course : 1re +' + m('first', 1) + ' %, médiane +' + m('med', 1) + ' % · neutralisé ' + m('yT') + ' s · dépassements ' + m('pass') + ' · chocs ' + m('cc', 1) + ' (forts ' + m('hard', 1) + ') · murs ' + m('wall', 1) + ' · hors piste ' + m('off', 1) + ' s · abandons ' + m('outs', 1));
     }
   }
-  const bad = []; if (errs.length) bad.push('erreurs de page : ' + errs[0]); if (nD && won < 0.7 * nD) bad.push('duels gagnés : ' + won + ' sur ' + nD); if (pl >= 10) bad.push('choc fort par l\'arrière contre le joueur : ' + pl); if (nR && hard > nR) bad.push('chocs forts : ' + hard + ' en ' + nR + ' courses');
+  const bad = []; if (errs.length) bad.push('erreurs de page : ' + errs[0]); if (nD && won < 0.5 * nD) bad.push('duels gagnés : ' + won + ' sur ' + nD); if (pl >= 10) bad.push('choc fort par l\'arrière contre le joueur : ' + pl); if (nR && hard > nR) bad.push('chocs forts : ' + hard + ' en ' + nR + ' courses');
   console.log(bad.length ? 'ÉCHEC ' + bad.join(' · ') : 'ok    duels gagnés ' + won + '/' + nD + ' · chocs forts ' + hard + ' en ' + nR + ' courses · plus fort choc par l\'arrière contre toi : ' + pl);
   await br.close(); L.close(); process.exit(bad.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

@@ -61,18 +61,30 @@ const Starts = {
     return st === 'standing' ? (Save.opt.formation ? 'formation' : 'standing') : (Save.opt.formation ? 'rollform' : 'rolling');
   },
   arrested: (m) => m === 'standing' || m === 'formation' || m === 'flag',          // départ arrêté (feux ou drapeau)
-  /* karting : deux par deux, serrés (6 m entre les rangées), sur une pré-grille avant la ligne ; chaque kart garde son côté jusqu'au départ */
+  /* une seule règle pour toutes les grilles (départ, après les qualifications, défis). Départ arrêté : en quinconce, chaque place un peu derrière la
+     précédente, comme en vrai ; avant, les deux voitures d'une rangée étaient exactement à la même hauteur, et le joueur parti dernier sur 30
+     était compté 29e. Départ lancé : deux de front, c'est la vraie formation, et l'ordre de la grille tient jusqu'au feu vert (Game.updateRanking).
+     Karting : plus serré (un kart fait 1,8 m) ; en file (single) : sur une pré-grille avant la ligne */
   PAIR_LAT: 1.6,
   preDist: () => clamp(Track.total * 0.4, 220, 420),
-  kartGrid(G) {
-    const g = G.cars.filter((c) => !c.absent).sort((a, b) => a.rank - b.rank), d0 = Starts.preDist();
-    g.forEach((c, k) => { const lane = k % 2 === 0 ? 1 : -1, s0 = -(d0 + 6 * Math.floor(k / 2)); c.startLane = lane; c.place(s0, lane * Starts.PAIR_LAT); c.dist = s0; c.prevS = c.pj.s; if (c.ai) { c.ai.lat = lane * Starts.PAIR_LAT; c.ai.baseLat = lane * Starts.PAIR_LAT; } });
+  slot(G, k) {
+    const m = Starts.mode(G), kart = !!G.curDisc && G.curDisc.id === 'kart', row = Math.floor(k / 2), odd = k % 2, side = odd ? -1 : 1;
+    if (m === 'single') return { s: -(Starts.preDist() + 6 * row), lat: side * Starts.PAIR_LAT, lane: side, base: side * Starts.PAIR_LAT };
+    if (kart) return { s: -(4 + 5 * row + odd * 2.5), lat: side * Math.min(2.4, Track.HW - 1.4), lane: side, base: side * Starts.PAIR_LAT };
+    const roll = m === 'rolling' || m === 'rollform';
+    return { s: -(8 + (roll ? CFG.race.gridGap : Starts.gap(G)) * (row + (roll ? 0 : odd * 0.5))), lat: side * Math.min(4, Track.HW - 1.6), lane: side };
   },
-  /* karts à boîte : deux colonnes en quinconce, 5 m entre deux rangées (un kart fait 1,8 m ; la grille des voitures en laissait 9) */
-  kartStand(G) {
-    const x = Math.min(2.4, Track.HW - 1.4);
-    G.cars.filter((c) => !c.absent).sort((a, b) => a.rank - b.rank).forEach((c, k) => { const s0 = -(4 + 5 * Math.floor(k / 2) + (k % 2) * 2.5), lat = k % 2 === 0 ? x : -x; c.startLane = k % 2 === 0 ? 1 : -1; c.place(s0, lat); c.dist = s0; c.prevS = c.pj.s; if (c.ai) { c.ai.lat = lat; c.ai.baseLat = c.startLane * Starts.PAIR_LAT; } });
+  /* départ arrêté : 16 m entre deux voitures d'une même file (8 m entre deux places, comme en Grand Prix), moins si la grille débordait dans le dernier
+     virage ; à 9 m, les voitures se gênaient au premier virage des circuits en ville */
+  gap(G) {
+    const n = Math.ceil(G.cars.filter((c) => !c.absent).length / 2); let L = 8; while (L < 8 + 16 * n && Track.cornerRadius(Track.wrap(-L), 0) > 120) L += 8;
+    return clamp((L - 8) / Math.max(1, n), CFG.race.gridGap, 16);
   },
+  /* pose une voiture à la place k (0 : pole) */
+  put(G, c, k) {
+    const q = Starts.slot(G, k); c.place(q.s, q.lat); c.dist = q.s; c.prevS = c.pj.s; c.rank = c.gpos = k + 1; c.startLane = q.lane; return q;
+  },
+  settle(c, q) { if (c.ai && q.base != null) { c.ai.lat = q.lat; c.ai.baseLat = q.base; } },          // kart : l'adversaire garde la file de sa grille
   SINGLE_V: 15,                                                                    // karting : allure du lancement (54 km/h)
   /* audit 8 : comme en Grand Prix, un feu par seconde, puis extinction entre 0,2 et 2,8 s après le 5e (avant : 0,8 s d'intervalle et une
      extinction 1,1 à 2,9 s après) ; le joueur ne peut pas deviner l'instant, il doit réagir */
@@ -259,10 +271,8 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
     const DC = this._drsC = Drs.cfg(this); this._drsOn = Drs.on(this);
     const pu = this._push = D.push && (!this.special || PUSH_MODES.has(this.special.id)) ? D.push : null;          // bouton de puissance de l'époque : turbo, KERS, dépassement (05y-epoques.js)
     this._p2p = !!pu || !!(Save.raceOpt(this).p2p !== 0 && D.body === 'indy' && !this.special && !D.energy && !this._drsOn);
-    const p2p = pu && !pu.race ? pu.lap || 0 : this._p2p ? clamp(Math.round((pu ? pu.race : 0.12) * R.laps * (Track.def.lapEst || 40) / 5) * 5, 20, 200) : 0;
+    const p2p = pu && !pu.race ? pu.lap || 0 : this._p2p ? clamp(Math.round((pu ? pu.race : 0.12) * R.laps * lapRace(Track.def, D) / 5) * 5, 20, 200) : 0;
     for (const c of this.cars) { c.compsUsed = new Set([c.comp]); c.drs = false; c.drsOk = false; c.drsZ = null; c._drsS = null; c.drsGap = NaN; c.drsArm = false; c.drsIn = false; c.drsA = DC.acc; c.drsCap = DC.cap; c.p2pT = 0; c.p2pLeft = p2p; c.p2pLap = 0; c.push2 = pu; c.blueT = 0; c.blueHold = 0; c._twoChecked = false; }
-    if (this.startMode === 'single') Starts.kartGrid(this);            // karting : deux par deux, sur la pré-grille
-    if (D.id === 'kart' && Starts.arrested(this.startMode)) Starts.kartStand(this);          // karts à boîte : grille arrêtée, plus serrée que celle des voitures
     this.gridSlots = this.cars.filter((c) => !c.absent).map((c) => ({ c, s: c.dist, lat: c.pj.lat, k: c.rank }));
     if (Starts.arrested(this.startMode)) R.goTime = Starts.lightsGo(this);
     const tag = $('drsTag'); if (tag) { tag.hidden = !(this._drsOn || this._p2p || hasErs(D)); tag._t = tag._c = null; } this._drsHint = 0;
@@ -339,7 +349,7 @@ Rules.WHY.blue = 'drapeau bleu ignoré'; Rules.WHY.twoComp = 'règle des deux go
     if (R.single && (R.flag !== 'yellow' || !R.cphase)) R.single = false;
     if (!(R.rolling && R.flag === 'yellow' && R.cphase)) return;
     const kart = R.single, V = kart ? Starts.SINGLE_V : CFG.race.paceSpeed, LAT = kart ? Starts.PAIR_LAT : 3.3, GAP = kart ? 6 : 10;
-    const run = G2.order.filter((c) => !c.gone && !c.out && !c.pit), last = {};
+    const run = G2.order.filter((c) => !c.gone && !c.out && !c.pit).sort((a, b) => b.dist - a.dist), last = {};          // par position réelle : le classement affiché, lui, reste celui de la grille
     run.forEach((c, i) => {          // chacun règle son allure sur la voiture de devant dans sa file : on ne double pas pendant le lancement
       const lane = c.startLane || (i % 2 === 0 ? 1 : -1), a = last[lane]; last[lane] = c; c.restartLat = lane * LAT;
       if (i === 0) { if (kart) c.capV = V; return; }

@@ -78,13 +78,13 @@ const carArt = (G) => { const u = Thumb.car(G); return u ? '<img class="carimg" 
 
 /* ---------- réglages : 7 groupes. « Course » : les règles qui ne se choisissent ni en course rapide ni en carrière (avant : aucun écran ne les montrait) ---------- */
 const SET_GROUPS = [
-  { id: 'hud', name: 'Affichage', desc: 'Langue, unités, écran de course, sauvegarde' },
+  { id: 'hud', name: 'Affichage', desc: 'Langue, unités, sauvegarde' },
   { id: 'ctrl', name: 'Commandes', desc: 'Touches, manette, volant, tactile' },
   { id: 'snd', name: 'Son', desc: 'Volumes, musique, radio, commentaires' },
   { id: 'gfx', name: 'Graphismes', desc: 'Qualité, effets, images par seconde' },
   { id: 'drive', name: 'Aides', desc: 'Aides au pilotage, boîte, caméra, tutoriel' },
   { id: 'race', name: 'Course', desc: 'Départ, règles, DRS, adversaires' },
-  { id: 'acc', name: 'Accessibilité', desc: 'Couleurs, taille du texte, mouvements, une main' }
+  { id: 'acc', name: 'Accessibilité', desc: 'Couleurs, texte, une main' }
 ];
 const SET_REGROUP = {
   start: ['startLock', 'formation', 'qualyFmt'],

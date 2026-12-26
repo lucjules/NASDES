@@ -22,3 +22,28 @@ Banc : `node tools/harness/effets-reglages.js`.
 
 Modes moteur mesurés au tour, moteur froid (Grand Prix) : Puissance −0,8 % de temps et +7 % de carburant ; Préservation +1,1 % et −6 % ;
 mélange pauvre +0,8 % et −14 % ; riche −0,4 % et +12 % ; hybride Récupération +1,35 %, Dépassement −1,25 %.
+
+## Lot 2 : la page « Course » de RÉGLAGES
+
+Vingt options existaient sans qu'aucun écran ne les propose : feux au départ, tour de formation, format des qualifications, drapeau rouge, limites
+de piste, DRS (8 options), push-to-pass, erreurs de l'IA, IA adaptative, adaptation automatique, ordres d'équipe, lest, grille inversée.
+Elles ont leur page. Celles qui se choisissent déjà en course rapide et en carrière (durée, météo, dégâts…) n'y sont pas.
+
+Effet mesuré en course, avant de les montrer :
+
+| Option | Mesure |
+|---|---|
+| Tour de formation | un tour derrière la voiture de sécurité (Grand Prix, stock-car, kart, rallycross) ; aucun effet au drapeau : la phrase le dit |
+| Feux réalistes, gaz pendant les feux | la voiture part, faux départ pénalisé ; assistés : elle attend, puis 0,3 s de retard |
+| Format des qualifications | quatre formats différents, propres à la série en Grand Prix, ovale et GT |
+| Drapeau rouge | cinq voitures arrêtées : course interrompue, ou neutralisée si l'option est coupée |
+| Limites de piste | trois avertissements, puis 5 s |
+| DRS | écart, tour, zones, longueur, force, pluie et catégories changent le temps d'ouverture et la vitesse comme annoncé |
+| Erreurs de l'IA | fautes × 0,45, × 1 ou × 2,2. Sur deux courses par choix, l'écart d'abandons reste dans le bruit |
+| Lest, grille inversée, ordres d'équipe, adaptations | lus dans le code, pas mesurés en course |
+
+En ligne et dans les épreuves à classement, `Save.raceOpt` donne les mêmes règles à tous (seul le DRS automatique ou à la touche reste au choix) :
+sinon un DRS « Fort » aurait donné un avantage.
+
+Corrigé aussi : « Flou de vitesse » n'est plus proposé quand les effets de vitesse ou les mouvements sont coupés (il ne faisait rien) ;
+la phrase de l'avant-course télé dit que la version longue est réservée à la carrière.

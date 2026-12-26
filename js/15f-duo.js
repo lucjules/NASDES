@@ -76,7 +76,7 @@ const Duo = (() => {
     if (S.pitReq) return true;
     let why = '';
     if (c.flat && c.lapNo <= R.laps) why = T('crevaison');
-    else if (Phys.fuel && !RaceK.noRefuel && c.lapNo - (c.lastPitLap || 0) >= 1) { const per = c.fuelPerLap || FUEL.rate * RaceK.fuel * 0.8 * lapRef(Track.def, G.curDisc), need = (Math.max(0, R.laps - (c.dist || 0) / Track.total) + 0.3) * per; if (c.fuel < per * 1.15 && c.fuel < need) why = T('carburant'); }
+    else if (Phys.fuel && !RaceK.noRefuel && c.lapNo - (c.lastPitLap || 0) >= 1) { const per = c.fuelPerLap || FUEL.rate * RaceK.fuel * 0.8 * lapRace(Track.def, G.curDisc), need = (Math.max(0, R.laps - (c.dist || 0) / Track.total) + 0.3) * per; if (c.fuel < per * 1.15 && c.fuel < need) why = T('carburant'); }
     if (why && S.autoWhy !== why) { S.autoWhy = why; G.toast(T('Joueur {n} : arrêt automatique ({w})', { n: i + 1, w: why }), 2200); }
     return !!why;
   }
