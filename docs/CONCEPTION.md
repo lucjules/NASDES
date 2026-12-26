@@ -135,7 +135,7 @@ simulant une saison dans les 25 catégories. Banc : `tools/harness/carriere-vrai
 
 | Problème | Preuve | État |
 |---|---|---|
-| Le championnat de drift n'avait que deux pilotes | on courait à deux, toujours contre son coéquipier ; les 20 autres finissaient la saison à 0 point | corrigé : un vrai tableau de 16, de l'huitième de finale à la finale, un adversaire différent à chaque duel |
+| Le championnat de drift n'avait que deux pilotes | on courait à deux, toujours contre son coéquipier ; les 20 autres finissaient la saison à 0 point | corrigé : un vrai tableau de 16, des huitièmes de finale à la finale, un adversaire différent à chaque duel |
 | En rallycross, quatre pilotes couraient toute la saison et les autres une manche sur neuf | 9 pilotes à 0 point, toi 4e au pire si tu finissais ; même défaut, moins fort, chez les monstres (12 voitures), les tondeuses, les modifieds et les petits ovales (16 à 18) | corrigé : les places se gagnent en qualifications, les non qualifiés sont classés derrière et marquent |
 | Une victoire payée moins que la prime annoncée | rallycross : 6 000 € annoncés, 4 000 € payés ; drift : 5 000 € et 1 150 € | corrigé : la place est payée telle quelle |
 | Primes de la manche annoncées sans son bonus | la finale paie 40 % de plus, « Mon argent » ne le disait pas | corrigé : « Ce que rapporte la prochaine course » donne les montants exacts, avec le rival, la course sprint et le classement final |
