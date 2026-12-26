@@ -149,6 +149,22 @@ Méthode : un pilote automatique choisit une option au menu, court, et on lit c�
 | Écarts en secondes gonflés d'un quart au premier tour | même temps de référence | corrigé (`lapRace`) |
 | Le vainqueur prenait le « meilleur tour » après l'arrivée | tour de rentrée chronométré | corrigé |
 | À contresens, en s'arrêtant un instant toutes les 9 s, on n'était jamais replacé | trois pénalités, aucun replacement | corrigé : replacé dès la 2e fois |
+| « Légende » faisait plus d'erreurs que « Facile » | fautes : 0,65 en Facile, 1,4 en Difficile | corrigé : l'ordre est remis à l'endroit, divisions comprises |
+| Grand Prix et Formule Espoirs de 5 min : parti 22e, gagné avec 10 s d'avance | tous les adversaires s'arrêtaient pour leur deuxième gomme ; en règles « Simples », le joueur n'était pas puni de l'oublier | corrigé : règle à partir de 6 min (toujours en carrière), punie même en « Simples », comme l'arrêt obligatoire, le tour joker et les relais (`Rules.FORMAT`) |
+| Derby : le plateau restait en tas, à pousser sans rien casser | 20 voitures sur 20 en piste à la fin, vitesse moyenne de 8 km/h | corrigé : une voiture collée recule pour reprendre de l'élan ; la tôle fatigue après une minute |
+| Derby : « Kowalski remporte la course ! » alors que 12 voitures roulaient encore | le derby s'arrête quand le joueur est détruit | corrigé : le commentateur et les résultats disent que le classement se fait aux dégâts |
+| Derby : essence, « Stands conseillés », meilleur tour | aucun stand, aucun tour | retirés ; la colonne s'appelle « Dégâts » |
+| Sur la grille, de l'essence pour 5,6 tours dans une course de 6 sans arrêt prévu | marge de 5 % seulement | corrigé : 30 % sans arrêt prévu, 12 % par relais |
+| Après un départ lancé, 1,8 tour d'essence affiché au lieu de 3,5 ; des adversaires rentraient pour rien | le premier tour mesuré en comptait deux | corrigé |
+| « Box, box ! » dans une course où personne n'a besoin de s'arrêter | plan calculé avant la mesure du 2e tour | corrigé : l'ingénieur attend la mesure |
+| « Pense aux stands » pour l'essence en Grand Prix, drift ou kart | pas de ravitaillement dans ces sports | corrigé : « lève le pied avant les freinages » |
+| Le 13e avec un écart plus petit que le 12e | chaque écart calculé avec l'allure de sa propre voiture | corrigé : l'allure du meneur pour tous |
+| « Podium ! » après avoir perdu un duel | 2e sur 2 | corrigé (`isPod` : plus de trois partants) |
+| « Toi mène devant Tanaka », « Toi termine deuxième » | phrases écrites pour les adversaires | corrigé : phrases pour le joueur |
+| Élimination : « Rossi remporte la course ! » quand on est éliminé 9e | les autres courent encore | corrigé |
+| « Course terminée, P11 », puis 18e au classement | 10 s de pénalité ajoutées après | corrigé : l'ingénieur annonce la pénalité |
+| Rallycross : tour joker rappelé une seule fois, sur la grille, et jugé avant le dernier tour | le dernier tour compte pourtant | corrigé : rappel à deux tours de la fin, jugé après le couloir du dernier tour |
+| Camions monstres, terre : « STAND » et nombre d'arrêts au classement | on y répare, on ne s'arrête pas | corrigé : « RÉPARE » |
 
 Bancs permanents : `promesses` (chaque choix du menu face à la course) et `tours-vrais` (temps au tour ; après un changement de conduite ou un nouveau
 circuit : `node tools/audit/tours-vrais.js --ecrire`).

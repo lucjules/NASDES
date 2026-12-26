@@ -19,7 +19,7 @@ const Tele = (() => {
   const opt = () => (typeof Save !== 'undefined' && Save.opt) || {};
   const fr = () => typeof I18N === 'undefined' || I18N.lang !== 'en';
   const dec = (v, n) => { const s = v.toFixed(n); return fr() ? s.replace('.', ',') : s; };
-  const lapStr = (t) => { const s = fmtTime(t); return fr() ? s.replace('.', ',') : s; };
+  const lapStr = (t) => fmtTime(t);          // comme partout ailleurs à l'écran (« 0:21.1 »)
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[c]));
   const live = (c) => c && !c.absent && !c.gone && !c.out;
   const vRef = (G) => Track.total / lapRace(Track.def, G.curDisc);
@@ -208,7 +208,7 @@ const Tele = (() => {
     if (H.t <= 0) {
       H.t = 0.25;
       /* meilleur tour de la course */
-      if (!rolling) { let bc = null, bt = H.best; for (const c of G.cars) if (!c.absent && isFinite(c.bestLap) && c.bestLap < bt - 1e-4) { bt = c.bestLap; bc = c; } if (bc) { const first = H.best === Infinity; H.best = bt; if (!first || rt > 20) push('fl', '<u class="fl">' + T('MEILLEUR TOUR') + '</u>' + who(bc) + ' <b>' + lapStr(bt) + '</b>', 4, 3); } }
+      if (!rolling && Sport.of(G).chrono) { let bc = null, bt = H.best; for (const c of G.cars) if (!c.absent && isFinite(c.bestLap) && c.bestLap < bt - 1e-4) { bt = c.bestLap; bc = c; } if (bc) { const first = H.best === Infinity; H.best = bt; if (!first || rt > 20) push('fl', '<u class="fl">' + T('MEILLEUR TOUR') + '</u>' + who(bc) + ' <b>' + lapStr(bt) + '</b>', 4, 3); } }
       /* pénalités */
       const L = G.penLog || []; while (H.penN < L.length) { const e = L[H.penN++], c = G.cars[e.id]; if (c) push('pen', '<u class="pen">' + T('PÉNALITÉ') + '</u>' + who(c) + ' <b>' + esc(T((Rules.WHY && Rules.WHY[e.why]) || e.why)) + '</b>', 4.5, 5); }
       /* direction de course : incidents, enquêtes (15zzzj-direction.js) */

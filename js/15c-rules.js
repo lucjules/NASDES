@@ -35,6 +35,8 @@ function lapReal(t, k, ph = Phys.mode | 0) {
   return v * (ph === 2 ? TOUR_REAL[di] || 1.2 : ph === 1 ? 1.01 : 1);
 }
 const lapRace = (t, k) => lapReal(t, k) * 1.04;          // au milieu du peloton : l'allure qui sert aux écarts, à l'essence et aux arrêts tant qu'aucun tour n'est mesuré
+/* un podium : dans les trois premiers, s'il y a plus de trois partants (en drift et en duel, perdre donnait « Podium ! » et comptait comme un podium) */
+const isPod = (r) => r === 1 || (r > 1 && r <= 3 && ((Game.mode === 'career' && Game.career ? (catDisc(Game.career) || {}).field : Game.fieldN) || 22) > 3);
 /* durée d'une course (s) : le vainqueur tourne 3 % moins vite que seul en piste, et perd 5 s au départ */
 const raceSecs = (n, t, k, ph) => 5 + n * lapReal(t, k, ph) * 1.03;
 const lapsForMin = (min, t, k, ph) => Math.max(3, Math.round((min * 60 - 5) / (lapReal(t, k, ph) * 1.03)));
@@ -307,11 +309,14 @@ const Rules = {
   skipS(G) { return Math.max(15, Math.ceil((this.laneLoss(G) + CFG.pit.base + 10) / 5) * 5); },          // une règle sautée ne fait jamais gagner de temps
   /* why : motif (Rules.WHY) ; o (facultatif) : { k: sanction imposée (secondes, 'dt', 'sg', 'skip'), fin: secondes ajoutées au temps
      seulement (règle vérifiée au dernier tour), vid : la victime, d : le détail, at : l'instant du replay } ; rend la décision ou null */
+  /* le format de la course, puni même en règles « Simples » : les adversaires s'y plient tous. Avant, en Grand Prix, ils s'arrêtaient pour leur deuxième
+     gomme, le joueur non, et il gagnait en partant dernier */
+  FORMAT: new Set(['jump', 'twoComp', 'mstop', 'joker', 'relay', 'relayMiss']),
   penalize(G, car, why, o) {
     const R = G.race; o = o || {};
     if (!car || car.absent || R.formation) return null;                   // tour de formation : on se remet en place (avant : surcouche de 15n-race.js)
     if (why === 'yellow' && R.rolling) why = 'start';                     // départ lancé : doubler avant la ligne
-    if ((G.noPen && why !== 'jump') || G.derby || (R.state !== 'green' && !o.post)) return null;          // course rapide sans pénalités (le faux départ reste puni, 15zk) ; derby : ni tours ni stands
+    if ((G.noPen && !this.FORMAT.has(why)) || G.derby || (R.state !== 'green' && !o.post)) return null;          // course rapide sans pénalités (le faux départ reste puni, 15zk) ; derby : ni tours ni stands
     if (!Sport.of(G).contact && ((why !== 'jump' && why !== 'wrong') || G.scoreRace())) return null;          // sports sans commissaires (camions monstres, drift) : seuls le faux départ et le contresens y sont punis
     const E = this.era(G);
     if (E && ((!E.pen && why !== 'jump' && why !== 'wrong') || (why === 'speed' && !E.limiter))) return null;          // époque sans commissaires, ou sans vitesse limitée aux stands

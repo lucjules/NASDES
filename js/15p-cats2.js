@@ -50,7 +50,8 @@ Object.assign(Game, {
       else if (c._inJ) { c._inJ = false; if (R.flag !== 'yellow') c.capV = 0; }
       if (c.ai && !c.jokerDone && c.lapNo >= c.jokerLap) { const ds = Track.wrapDelta(Z.s0, c.pj.s); if (ds > -5 && ds < 120) c.restartLat = Track.HW + 4.2; else if (Track.wrap(c.pj.s) > Z.s1 && c.restartLat === Track.HW + 4.2) c.restartLat = null; }
       if (c.jokerDone && c.restartLat === Track.HW + 4.2) c.restartLat = null;
-      if (!c.jokerDone && !c._jokerPen && c.lapNo >= R.laps) {          // audit 8 (lot E) : plus que ce que le tour joker fait perdre, au moins 10 s (avant : un tour entier)
+      if (c === this.player && !c.jokerDone && !c._jokerSaid && c.lapNo >= Math.max(2, R.laps - 2) && c.lapNo <= R.laps) { c._jokerSaid = true; if (Sport.of(this).laps) Chatter.radio('joker', null, 3); this.toast(T('Tour joker à faire avant l\'arrivée : couloir intérieur balisé'), 3000); }          // rappel (avant : dit une seule fois, sur la grille)
+      if (!c.jokerDone && !c._jokerPen && c.dist > (R.laps - 1) * Track.total + Z.s1 + 10) {          // le dernier tour compte encore : on juge après la sortie du couloir ;          // audit 8 (lot E) : plus que ce que le tour joker fait perdre, au moins 10 s (avant : un tour entier)
         c._jokerPen = true; const L = Math.max(0, Z.s1 - Z.s0), vR = Track.total / Math.max(20, lapRace(Track.def, D));
         Rules.penalize(this, c, 'joker', { k: Math.max(10, Math.ceil((L / 21 - L / vR + 5) / 5) * 5), fin: true });
       }
@@ -134,7 +135,7 @@ Object.assign(Game, {
     const D = this.curDisc || DISC.stock, R = this.race; this._elim = 0;
     const eRate = D.energy ? feRate(this, R.laps) : 0;          // R14 : budget d'énergie calculé sur le circuit (voir feRate)
     for (const c of this.cars) {
-      c.jokerDone = false; c._jokerPen = false; c._inJ = false; c.jokerLap = 2 + Math.floor(this.rand() * Math.max(1, R.laps - 3));
+      c.jokerDone = false; c._jokerPen = false; c._jokerSaid = false; c._inJ = false; c.jokerLap = 2 + Math.floor(this.rand() * Math.max(1, R.laps - 3));
       c.energy = D.energy ? 100 : null; c.ers = hasErs(D) ? 80 : null; c.ersMode = 1; c.eng = 1; c.mix = 1; c.eRate = eRate; c.eCap = 0; c.eOut = false; c.attacks = D.energy ? 2 : 0; c.attackT = 0; c.attackLap = Math.max(2, Math.round(R.laps * (0.3 + 0.4 * this.rand())));
       c.driftPts = 0; c.elim = 0; if (D.dmgK && c.P) c.P.armor = (c.P.armor || 1) * D.dmgK;
     }

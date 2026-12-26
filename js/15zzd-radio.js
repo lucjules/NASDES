@@ -98,7 +98,7 @@ const Radio = (() => {
   }
 
   /* ---------- ingénieur : stratégie, alertes ---------- */
-  function planOf(G) { return G.stratPlan || S.plan; }
+  function planOf(G) { return G.stratPlan || (Strat.cal.done ? S.plan : null); }          // avant la mesure du 2e tour, l'estimation d'essence est trop prudente : elle faisait dire « Box, box ! » dans une course sans arrêt
   function engineer(G, dt) {
     const p = G.player, R = G.race;
     if (!S.plan && R.laps >= 6) { try { const L = MFD.plans(G, p); S.plan = L[0] ? { laps: L[0].laps.slice(), comps: L[0].comps.slice() } : { laps: [], comps: [] }; } catch (e) { S.plan = { laps: [], comps: [] }; } S.planStops = p.pitStops; }

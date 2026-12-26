@@ -33,7 +33,7 @@ const Strat = {
     Object.assign(RaceK, { raceSec: sec, stints: n, mode, noRefuel: !!D && !canRefuel(D), mstop: G.mode === 'quick' && !sp && !!q && !!q.mstop && S.stops !== 'none' });
     if (mode === 1) { RaceK.wear = clamp(2.4 * TYRE_SEC / sec, 1, 2.4); RaceK.fuel = clamp(1.8 * TANK_SEC / sec, 1, 1.8); }          // « même en course courte » : au moins un ou deux arrêts en 5 min (avant : le même rythme qu'en réaliste, aucun arrêt)
     else if (mode === 2) { RaceK.wear = 0; RaceK.fuel = 0; RaceK.noRefuel = true; }
-    else { const stint = sec / n; RaceK.wear = clamp(TYRE_SEC / stint, D && D.nostop ? 0.02 : 0.12, 1); RaceK.fuel = RaceK.noRefuel ? clamp(0.86 * TANK_SEC / sec, 0.04, 1) : clamp(TANK_SEC / (stint * 1.05), 0.08, 1); }          // sans ravitaillement : un plein couvre la course avec 14 % de marge (neutralisations, prolongation)
+    else { const stint = sec / n; RaceK.wear = clamp(TYRE_SEC / stint, D && D.nostop ? 0.02 : 0.12, 1); RaceK.fuel = RaceK.noRefuel ? clamp(0.8 * TANK_SEC / sec, 0.04, 1) : clamp(TANK_SEC / (stint * (n > 1 ? 1.12 : 1.3)), 0.08, 1); }          // avec ravitaillement : 12 % de marge par relais, 30 % si aucun arrêt n'est prévu (à 5 %, l'écran annonçait sur la grille moins de tours d'essence que de tours de course, sans arrêt prévu) ; sans : un plein couvre la course avec 20 % de marge ; à 14 %, le drift finissait sur la réserve (neutralisations, prolongation)
     if (mode === 1) RaceK.noRefuel = false;          // rythme d'avant : on ravitaille partout (sinon on ne finirait pas)
     if (D && (D.energy || D.elec)) { RaceK.fuel = 0; RaceK.noRefuel = true; }          // électrique : une batterie, pas d'essence
   },

@@ -87,7 +87,7 @@ const Career2 = (() => {
   /* après une course : fans, expérience, messages (écurie, sponsor, rival, presse) */
   function afterRace(c, r) {
     const dvK = [1, 1.6, 2.6, 4][c.div] || 1, rank = r.rank;
-    const k = r.out ? { pct: -0.01, add: 20 } : rank === 1 ? { pct: 0.12, add: 900 * dvK } : rank <= 3 ? { pct: 0.06, add: 400 * dvK } : rank <= 10 ? { pct: 0.02, add: 120 * dvK } : { pct: 0.003, add: 30 * dvK };
+    const k = r.out ? { pct: -0.01, add: 20 } : rank === 1 ? { pct: 0.12, add: 900 * dvK } : isPod(rank) ? { pct: 0.06, add: 400 * dvK } : rank <= 10 ? { pct: 0.02, add: 120 * dvK } : { pct: 0.003, add: 30 * dvK };
     k.add += r.passes * 6 + (r.flip ? 300 : 0);
     addFans(c, k);
     const xp = gainXp(c, r);
@@ -107,7 +107,7 @@ const Career2 = (() => {
   };
   /* tons : 0 = modeste, 1 = provocateur, 2 = diplomate */
   function interview(c, r) {
-    const rv = r.rivalName || 'ton rival', key = r.rivalClose ? 'rival' : r.out ? 'out' : r.rank === 1 ? 'win' : r.rank <= 3 ? 'podium' : r.rank <= 12 ? 'mid' : 'bad';
+    const rv = r.rivalName || 'ton rival', key = r.rivalClose ? 'rival' : r.out ? 'out' : r.rank === 1 ? 'win' : isPod(r.rank) ? 'podium' : r.rank <= 12 ? 'mid' : 'bad';
     return { key, q: IV[key].q, a: IV[key].a, p: { rv } };
   }
   /* une interview après cette course ? (réglage « Interviews et conférences ») Grands moments : ta première victoire de la saison ou un duel chaud

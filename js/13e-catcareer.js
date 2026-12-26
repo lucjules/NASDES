@@ -187,7 +187,7 @@ const CatCareer = (() => {
   function afterRace(meta, c, rank, out, track) {
     const s = csOf(meta, c.cat); s.races++;
     if (!out && rank === 1) { s.wins++; if (c.div >= 1) s.natWins++; if (track === 'road' || track === 'roval') s.roadWins++; }
-    if (!out && rank && rank <= 3) s.podiums++;
+    if (!out && rank && isPod(rank)) s.podiums++;
   }
   function afterSeason(meta, c, sm) { const s = csOf(meta, c.cat); s.best = Math.min(s.best, sm.rank); if (sm.rank === 1) s.titles[sm.div] = (s.titles[sm.div] || 0) + 1; }
   const sum = (meta, f) => Object.keys(meta.cs).reduce((a, k) => a + f(meta.cs[k], k), 0);

@@ -71,7 +71,7 @@ const Dire = (() => {
     wreck: (q) => eng(q.w === T('à gauche') ? 'wreckL' : q.w === T('à droite') ? 'wreckR' : 'wreckM'), blue: () => eng('blue'), pitWin: (q) => eng('pitWin', q.l, 'pitWin0'), tyreHot: () => eng('tyreHot'), tyreCliff: () => eng('tyreCliff'), pWing: () => eng('pWing'), pSusp: () => eng('pSusp')
   };
   const K = {
-    go: () => com('cGo'), lead: (q) => com('lead', q.a), crash: (q) => com('crash', q.a), flip: (q) => com('flip', q.a), engine: (q) => com('engine', q.a), lastLap: (q) => com('lastLap', q.a), half: () => com('half'), stage: () => com('stage'),
+    go: () => com('cGo'), lead: (q) => com('lead', q.a), crash: (q) => com('crash', q.a), flip: (q) => com('flip', q.a), engine: (q) => com('engine', q.a), lastLap: (q) => com('lastLap', q.a), lastLapB: (q) => com('lastLap', q.a), half: () => com('half'), stage: () => com('stage'),
     win: (q) => com('win', q.a), win2: (q) => com('win2', q.b)
   };
   /* voix de chaque message sans version parlée : Marc ou Julie */
