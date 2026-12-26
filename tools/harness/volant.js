@@ -74,14 +74,14 @@ const step = (page, n, dt) => page.evaluate(([n, dt]) => { const G = NASDES.Game
       G.render(); const scr = MFD.screen();
       return { on: el.classList.contains('on'), tabs, scr };
     });
-    ok(m.on && m.tabs.length === 5 && /MÉTÉO/.test(m.tabs.join('|')), 'U : écran ouvert, cinq onglets ' + JSON.stringify(m.tabs));
-    ok(m.scr && /STRATÉGIE/.test(m.scr.page) && m.scr.label, 'écran du volant : page et ligne choisies ' + JSON.stringify(m.scr));
+    ok(m.on && m.tabs.length === 6 && /MÉTÉO/.test(m.tabs.join('|')), 'U : écran ouvert, cinq onglets ' + JSON.stringify(m.tabs));
+    ok(m.scr && /ARRÊT/.test(m.scr.page) && m.scr.label, 'écran du volant : page et ligne choisies ' + JSON.stringify(m.scr));
     await page.keyboard.press('Digit2');
     const w = await page.evaluate(() => ({ radar: document.querySelectorAll('#mfd .mw i').length, txt: document.querySelector('#mfd .mcorps').textContent.slice(0, 220) }));
     ok(w.radar >= 1 && /Piste/.test(w.txt), 'page 2 · MÉTÉO : radar (' + w.radar + ' tours) et conditions');
     /* conseil : moteur trop chaud → Préservation, suivi avec Entrée ; le bouton du volant s'enfonce */
     const adv = await page.evaluate(() => {
-      const G = NASDES.Game, p = G.player; p.heat = 121; p.eng = 2; MFD.page = 2; MFD.nav(G, 'up'); MFD.nav(G, 'up');
+      const G = NASDES.Game, p = G.player; p.heat = 121; p.eng = 2; MFD.close(G); MFD.toggle(G, 2);
       const star = document.querySelector('#mfd .mr.sel .mk:not(.off)'), hint = (document.querySelector('#mfd .mtip') || {}).textContent || '';
       return { star: !!star, hint, eng0: p.eng };
     });
@@ -93,7 +93,7 @@ const step = (page, n, dt) => page.evaluate(([n, dt]) => { const G = NASDES.Game
     /* manette : Y suit le conseil */
     const pad = await page.evaluate(() => {
       const b = []; for (let i = 0; i < 17; i++) b.push({ pressed: false, value: 0 }); window.__pad = { id: 'pad de test', index: 0, connected: true, buttons: b, axes: [0, 0, 0, 0], mapping: 'standard' }; navigator.getGamepads = () => [window.__pad];
-      const G = NASDES.Game, p = G.player; p.heat = 121; p.eng = 2; MFD.page = 2; MFD.nav(G, 'up'); MFD.nav(G, 'up');
+      const G = NASDES.Game, p = G.player; p.heat = 121; p.eng = 2; MFD.close(G); MFD.toggle(G, 2);
       const pit0 = G.pitReq; b[3].pressed = true; b[3].value = 1; for (let i = 0; i < 3; i++) G.update(1 / 60); b[3].pressed = false; b[3].value = 0; for (let i = 0; i < 3; i++) G.update(1 / 60);
       return { eng: p.eng, pitSame: G.pitReq === pit0 };
     });
@@ -115,7 +115,7 @@ const step = (page, n, dt) => page.evaluate(([n, dt]) => { const G = NASDES.Game
       const G = NASDES.Game; ChaseCam.mode = 3; MFD.toggle(G);
       for (let pg = 0; pg < 5; pg++) { MFD.page = pg; for (let k = 0; k < 6; k++) { MFD.nav(G, 'down'); G.update(1 / 60); } G.render(); }
       Weather.rain = 0.6; Weather.wet = 0.6; MFD.page = 1; MFD.nav(G, 'up'); G.render();
-      return { head: document.querySelector('#mfd .mh').textContent, missing: [...I18N.missing].filter((k) => !/^Plan [ABC]: /.test(k)) };
+      return { head: document.querySelector('#mfd .mh').textContent, missing: [...I18N.missing].filter((k) => !/^(Plan [ABC]|New controls): /.test(k)) };          // Game.toast repasse un texte déjà traduit
     });
     console.log('anglais :', JSON.stringify(en));
     ok(/WEATHER/.test(en.head) && en.missing.length === 0, 'anglais : onglets traduits, aucune clé manquante ' + JSON.stringify(en.missing.slice(0, 12)));

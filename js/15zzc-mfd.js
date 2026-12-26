@@ -16,7 +16,7 @@
 const MFD = (() => {
   const PAGES = ['ARRÊT', 'MÉTÉO', 'MOTEUR', 'VOITURE', 'RADIO'], KEYS_PG = ['strat', 'meteo', 'engine', 'car', 'radio'];
   const ICON = ['<path d="M14.5 5.5a4 4 0 0 0-5 5L4 16l3 3 5.5-5.500a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.500z"/>', '<path d="M7 15a4 4 0 0 1 .5-8 5 5 0 0 1 9.5 1.500A3.3 3.3 0 0 1 17 15M9 18l-1 2M13 18l-1 2M17 18l-1 2"/>', '<path d="M13 3 6 13h5l-1 8 7-10h-5z"/>', '<path d="M4 15v-3l2-5h12l2 5v3zM4 12h16M7 15v2.500M17 15v2.5"/>', '<path d="M5 13v-1a7 7 0 0 1 14 0v1M5 13h3v5H5zM16 13h3v5h-3zM19 18c0 2-2 3-5 3"/>'];
-  let open = false, page = 0, sel = [0, 0, 0, 0, 0], drawT = 9, prevY = false, scr = null, ahead = 0, tap = null;          // sel −1 : les onglets · ahead : tours d'avance du radar
+  let open = false, page = 0, sel = [0, 0, 0, 0, 0], drawT = 9, prevY = false, scr = null, ahead = 0, tap = false;          // sel −1 : les onglets · ahead : tours d'avance du radar
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
   const sg = (d) => (d > 0 ? '+' + d : d < 0 ? '−' + (-d) : '0');
   const pct = (x) => Math.round(clamp(x, 0, 1) * 100) + ' %';
@@ -74,7 +74,7 @@ const MFD = (() => {
     let pos = c.rank, fr = null, bk = null;          // fr, bk : les voitures juste devant et juste derrière à la sortie, et leur écart
     for (const o of G.order) {
       if (o === c || o.gone || o.out || o.finished) continue; const d = c.dist - o.dist, g = d / v - loss; if (d > 0 && g < 0) pos++;
-      if (o.pit) continue; if (g < 0 && (!fr || -g < fr.g)) fr = { o, g: -g }; else if (g >= 0 && (!bk || g < bk.g)) bk = { o, g };
+      if (o.pit) continue; if (g < 0 && (!fr || -g < fr.g)) fr = { tag: o.tag, g: -g }; else if (g >= 0 && (!bk || g < bk.g)) bk = { tag: o.tag, g };
     }
     return { loss, svc, pos, fr, bk };
   }
@@ -213,7 +213,7 @@ const MFD = (() => {
       else h += '<div class="ms">' + T(Sport.of(G).stops === 'plan' ? 'Course trop courte pour un plan d\'arrêts' : 'Pas d\'arrêt prévu dans cette catégorie : les stands servent à réparer') + '</div>';
       const svc = G.planTime(c, G.fuelAdd(c)), cost = planCost(G, c);
       if (!c.pit) {
-        const e = exitEst(G, c), g = (x) => esc(x.o.tag) + ' ' + x.g.toFixed(1) + ' s';
+        const e = exitEst(G, c), g = (x) => esc(x.tag) + ' ' + x.g.toFixed(1) + ' s';
         h += '<div class="ms">' + T('SI TU RENTRES MAINTENANT') + '</div>' + line(T('Place à la sortie'), 'P' + c.rank + ' → P' + e.pos + ' · −' + e.loss.toFixed(1) + ' s', e.pos > c.rank ? '' : 'ok');
         if (e.fr || e.bk) h += line(T('Autour de toi'), [e.fr ? T('devant {x}', { x: g(e.fr) }) : '', e.bk ? T('derrière {x}', { x: g(e.bk) }) : ''].filter(Boolean).join(' · '));
       }
@@ -291,7 +291,7 @@ const MFD = (() => {
     scr.k = page + '|' + sel[page] + '|' + scr.val + '|' + scr.tip + '|' + scr.page;
   }
   function setOpen(G, v, pg) {
-    const was = open; open = !!v && inRace(G); if (el) el.classList.toggle('on', open); document.body.classList.toggle('mfd', open); tap = null;
+    const was = open; open = !!v && inRace(G); if (el) el.classList.toggle('on', open); document.body.classList.toggle('mfd', open); tap = false;
     if (open) { if (!was) ahead = 0; if (pg != null) { page = pg; sel[pg] = 0; } drawT = 9; draw(G, true); } else scr = null;
     if (open !== was && typeof Cockpit !== 'undefined' && Cockpit.press) Cockpit.press('open');
     return open;
@@ -301,7 +301,7 @@ const MFD = (() => {
     const a = adv(G), P = Weather.plan, d = P.rainAt - raceT(G); if (G.pitReq || a.box) return 0;
     return P.rainAt >= 0 && d > 0 && d < 2.5 * lapRace(Track.def, G.curDisc || {}) && G.player.comp !== 3 ? 1 : page;
   }
-  function nav(G, k) {
+  function nav(G, k, doigt) {
     const rows = rowsOf(G, page), s = sel[page], r = rows[s];
     if (k === 'up') { if (s < 0) { setOpen(G, false); return; } sel[page]--; }
     else if (k === 'down') sel[page] = Math.min(rows.length - 1, s + 1);
@@ -309,7 +309,7 @@ const MFD = (() => {
     else if (k === 'left' && r) r.dec(); else if (k === 'right' && r) r.inc();
     else if (k === 'ok') { if (r && r.ok) r.ok(); else if (r && r.take) r.take(); else if (r && KEYS_PG[page] === 'radio') r.inc(); }
     if (typeof Cockpit !== 'undefined' && Cockpit.press) Cockpit.press(k);
-    if (open) { drawT = 0; draw(G, true); }
+    if (open) { drawT = 0; draw(G, !doigt); }
   }
   /* une touche du menu : fermé, elle l'ouvre ; vrai si elle a servi */
   function key(k) {
@@ -332,20 +332,16 @@ const MFD = (() => {
     if (!open || e.repeat || e.altKey || e.ctrlKey || e.metaKey || Input.actionOf(e.code) || (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) return;
     const d = /^Digit([1-5])$/.exec(e.code); if (!d || off(Game, +d[1] - 1)) return; e.preventDefault(); page = +d[1] - 1; sel[page] = Math.max(0, sel[page]); drawT = 0; draw(Game, true);
   }, true);
-  /* doigt et souris : l'action part quand le doigt se lève sans avoir glissé ; glisser fait défiler la page */
+  /* souris et doigt (08b-doigt.js : au doigt, l'appui n'arrive ici qu'une fois relevé sans avoir glissé ; glisser fait défiler la page) */
   document.addEventListener('pointerdown', (e) => {
     const t = open && e.target && e.target.closest ? e.target.closest('#mfd') : null; if (!t) return;
-    e.stopPropagation(); const b = e.target.closest('[data-mf]'); tap = { id: e.pointerId, x: e.clientX, y: e.clientY, a: b ? b.dataset.mf : '' };
-  }, true);
-  const lache = (e) => {
-    if (!tap || e.pointerId !== tap.id) return; const t = tap; tap = null; if (e.type !== 'pointerup' || !t.a || !open || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 12) return;
-    const [k, v] = t.a.split(':'), G = Game;
+    e.stopPropagation(); const b = e.target.closest('[data-mf]'), G = Game; if (!b) return; e.preventDefault();
+    const [k, v] = b.dataset.mf.split(':');
     if (k === 'x') { setOpen(G, false); return; }
     if (k === 'p') { page = +v; sel[page] = Math.max(0, sel[page]); } else if (k === 'w') ahead = +v;
-    else { sel[page] = +v; if (k !== 'r') { nav(G, k === 'd' ? 'left' : k === 'i' ? 'right' : 'ok'); return; } }
+    else { sel[page] = +v; if (k !== 'r') { nav(G, k === 'd' ? 'left' : k === 'i' ? 'right' : 'ok', true); return; } }
     drawT = 0; draw(G);
-  };
-  for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, lache, true);
+  }, true);
   Input.setCapture((i) => i === 3 && open && !Game.pitCtx());
   /* « Zones libres » au doigt : le bouton MENU n'existe pas toujours, un bouton rond de la barre du haut le remplace */
   const tbar = $('tBar');
@@ -356,7 +352,9 @@ const MFD = (() => {
     tbar.insertBefore(tb, $('tbFs') || null);
   }
   const el = document.createElement('div'), head = document.createElement('div'), corps = document.createElement('div'), foot = document.createElement('div');
-  el.id = 'mfd'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', T('Menu rapide')); head.className = 'mh'; corps.className = 'mcorps'; foot.className = 'mf'; el.append(head, corps, foot); document.body.appendChild(el);
+  el.id = 'mfd'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', T('Menu rapide')); head.className = 'mh'; corps.className = 'mcorps'; foot.className = 'mf'; el.append(head, corps, foot);
+  el.addEventListener('touchstart', () => { tap = true; }, { passive: true }); for (const n of ['touchend', 'touchcancel']) el.addEventListener(n, () => { tap = false; }, { passive: true });
+  document.body.appendChild(el);
 
   return { tick, plans, exitEst, adv, rowsOf, screen: () => scr, toggle: (G, pg) => setOpen(G, !open, open ? null : pg == null ? utile(G) : pg), close: (G) => setOpen(G, false), nav, get open() { return open; }, get page() { return page; }, set page(v) { page = clamp(v | 0, 0, PAGES.length - 1); }, PAGES };
 })();
