@@ -56,6 +56,10 @@ une machine, et chaque fusion suivante annulait celle qui attendait. D'où l'arr
 - Les barrières (`Barriers.build`) sont créées par le décor mais comptent dans la course : le mode sans décor les garde.
 - Dans `sw.js`, une réponse téléchargée doit être lue tout de suite en entier : sinon les connexions se bloquent et le jeu n'est jamais gardé.
 
+- Page « bloquée au chargement, en attente : 17-pwa.js » (26 décembre 2026) : `16-main.js` lançait la boucle du jeu avant la fin de la page, et le
+  dernier script attendait derrière les images à dessiner. `16-main.js` est maintenant le dernier script (vérifié par `statique.js`) et la boucle
+  part à `DOMContentLoaded`.
+
 ## Plus de numéro de version dans sw.js
 
 Ce numéro changeait dans chaque branche : chaque fusion mettait toutes les autres pull requests en conflit, et elles repassaient leurs tests.
