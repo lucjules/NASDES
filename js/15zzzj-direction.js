@@ -23,7 +23,7 @@ Object.assign(Rules, {
   board(G) {
     const E = this.era(G), p = G.player, R = G.race; if (!E || E.radio || p.finished || R.state !== 'green') return;
     let el = $('pitBoard'); if (!el) { el = document.createElement('div'); el.id = 'pitBoard'; document.body.appendChild(el); }
-    const a = G.order[p.rank - 2], b = G.order[p.rank], v = Track.total / (p.bestLap > 0 ? p.bestLap : Track.def.lapEst || 60), left = R.laps - p.lapNo + 1;
+    const a = G.order[p.rank - 2], b = G.order[p.rank], v = Track.total / (p.bestLap > 0 ? p.bestLap : lapRace(Track.def, G.curDisc)), left = R.laps - p.lapNo + 1;
     const gap = (c, s) => c && !c.gone && !c.out ? '<span>' + s + Math.min(99, Math.abs(c.dist - p.dist) / v).toFixed(1) + ' <small>' + escH(c.tag || c.name) + '</small></span>' : '';
     el.innerHTML = '<b>P' + p.rank + '</b>' + gap(a, '−') + gap(b, '+') + '<em>' + T(left > 1 ? '{n} tours' : 'Dernier tour', { n: left }) + '</em>';
     el.classList.add('on'); clearTimeout(this._bdT); this._bdT = setTimeout(() => el.classList.remove('on'), 5000);
@@ -72,7 +72,7 @@ const RedFlag = {
     run.forEach((c, i) => {
       const g = slots[Math.min(i, slots.length - 1)], late = Math.max(0, Math.floor((ld0 - c.dist) / L));          // les tours de retard restent
       if (c.pit) G.leavePit(c, false); Rules.gbEnd(c);
-      c.place(g.s, g.lat); c.dist = g.s + (base - late) * L - i * 0.001; c.prevS = c.pj.s; c.lapIdx = Math.floor(c.dist / L); c.lapNo = Math.max(1, c.lapIdx + 1); c.lapPart = c.lapIdx >= 0;          // le tour interrompu n'est pas chronométré
+      c.place(g.s, g.lat); c.gpos = i + 1; c.dist = g.s + (base - late) * L; c.prevS = c.pj.s; c.lapIdx = Math.floor(c.dist / L); c.lapNo = Math.max(1, c.lapIdx + 1); c.lapPart = c.lapIdx >= 0;          // le tour interrompu n'est pas chronométré
       c.secIdx = Math.floor(c.dist * 3 / L); c.secOk = false; c.lapStart = G.time;
       c.stillT = 0; c.capV = 0; c.restartLat = null; c.blueT = 0; c._gx = null; c._jump = false; c._offT = 0; c.resetDamage(); c.gd = c.sf = 0;
       if (c !== p) { const wet = Weather.lineWet() > 0.3; const deux = !wet && Tyres.two(G) && c.compsUsed && c.compsUsed.size < 2, k0 = c.comp; if (deux || c.tire > 0.2 || (c.comp === 3) !== wet) { c.comp = G.aiComp(); if (deux && c.comp === k0) c.comp = k0 === 1 ? 2 : 1; c.tire = 0; if (c.compsUsed) c.compsUsed.add(c.comp); } }

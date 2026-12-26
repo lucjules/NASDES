@@ -128,6 +128,31 @@ Sept saisons simulées en tondeuse et en monoplace, deux ans de défis du jour t
 
 Règle : un défi tiré au sort passe par `Modes.fair` ; une nouvelle catégorie reçoit son plafond de fans (`FANS_OF`).
 
+## Quatrième recherche (26 décembre 2026) : le menu et l'écran disent-ils la vérité ?
+
+La personne a trouvé elle-même un défaut que trois recherches avaient laissé passer : se mettre dernier sur la grille et se voir 29e sur 30. Les
+recherches d'avant comparaient les sports entre eux ; aucune ne vérifiait que ce que le joueur choisit est ce qui se passe. Nouvelle question,
+posée à chaque réglage, chaque chiffre et chaque phrase : **la course fait-elle exactement ce qui est écrit ?**
+
+Méthode : un pilote automatique choisit une option au menu, court, et on lit côte à côte le texte à l'écran et l'état réel de la course.
+
+| Problème | Preuve | État |
+|---|---|---|
+| Parti dernier sur 30, affiché 29e (et une place de trop à toutes les places paires) | les deux voitures d'une rangée étaient à égalité parfaite, et le joueur gagnait l'égalité | corrigé : une seule grille (`Starts.slot`), en quinconce au départ arrêté ; `Game.updateRanking` garde la grille jusqu'au feu vert |
+| « Grille inversée » plaçait le joueur avant-dernier | défi spécial | corrigé |
+| Au départ arrêté, 4,5 m entre deux places | 16 m entre deux voitures d'une même file en Grand Prix | corrigé (`Starts.gap`) : moins de chocs au premier virage en ville |
+| Une course « 5 min » durait 3 à 4 min | temps au tour de référence trop long de 5 à 35 % selon la catégorie | corrigé : vrais temps mesurés (`js/05zt-tours.js`, `lapReal`), 4,6 à 5,3 min |
+| « Usure accélérée : beaucoup d'arrêts, même en course courte » | 0 arrêt en 5 min, le même rythme qu'en « Réalistes » | corrigé : un arrêt en 5 min |
+| L'or du contre-la-montre donné à un pilote moyen en endurance, dur en kart | mêmes 92 % d'un temps de référence faux | corrigé : `ttGoal`, même exigence partout, selon la conduite choisie |
+| Une médaille gagnée en Grand Prix s'affichait aussi en kart sur le même circuit | rangée par circuit seulement | corrigé : par catégorie et par circuit (`ttKey`) |
+| Au départ, l'essence annonçait 8,4 tours pour une course de 9 | même temps de référence | corrigé (`lapRace`) |
+| Écarts en secondes gonflés d'un quart au premier tour | même temps de référence | corrigé (`lapRace`) |
+| Le vainqueur prenait le « meilleur tour » après l'arrivée | tour de rentrée chronométré | corrigé |
+| À contresens, en s'arrêtant un instant toutes les 9 s, on n'était jamais replacé | trois pénalités, aucun replacement | corrigé : replacé dès la 2e fois |
+
+Bancs permanents : `promesses` (chaque choix du menu face à la course) et `tours-vrais` (temps au tour ; après un changement de conduite ou un nouveau
+circuit : `node tools/audit/tours-vrais.js --ecrire`).
+
 ## Carrière : ce qui est annoncé, ce qui arrive
 
 Recherche du 26 décembre 2026 : chaque promesse de la carrière (argent, objectifs, offres, améliorations, messages) comparée à ce que fait le jeu, en

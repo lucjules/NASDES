@@ -90,7 +90,7 @@ async function run(br, J) {
     function gapTruth(it) {
       const o = G.order, a = p.rank > 1 ? o[p.rank - 2] : null, b = o[p.rank] || null;
       if ((a ? a.idx : -1) !== it.fact.a) return false;
-      const chk = (car, said, front) => { if (!car) return true; const g = front ? realGap(p, car) : realGap(car, p); if (g == null) return true; rep.gapErr.push(+(said - g).toFixed(2)); return Math.abs(said - g) <= Math.max(0.8, 0.3 * g); };
+      const chk = (car, said, front) => { if (!car) return true; const g0 = front ? realGap(p, car) : realGap(car, p); if (g0 == null) return true; const g = Math.max(0, g0); rep.gapErr.push(+(said - g).toFixed(2)); return Math.abs(said - g) <= Math.max(0.8, 0.3 * g); };
       return chk(a, it.fact.ga, true) && (!b || b.gone || chk(b, it.fact.gb, false));
     }
     Chatter.audit = (it) => {

@@ -29,7 +29,7 @@ const Radio = (() => {
   let S = null, gapEach = false, answer = '';
   const fresh = () => ({ cs: Chatter.state, k: '', kT: 0, said: '', sayT: {}, clrT: 0, wreck: new Map(), blueT: -99, plan: null, planStops: 0, winFor: null, boxFor: null, hotT: 0, hot: false, hotSaid: -99, cliffFor: -1, goneFor: -1, lap: 0, mate: null, mateAh: null, mateT: -99 });
   const lapOk = (c) => (c && isFinite(c.lastLap) && c.lastLap > 0 && c.lastLap < 1e5 ? c.lastLap : 0);
-  const lapT = (G, c) => lapOk(c) || lapRef(Track.def, G.curDisc);
+  const lapT = (G, c) => lapOk(c) || lapRace(Track.def, G.curDisc);
   const vRef = (G, c) => Track.total / lapT(G, c);
   const compName = (k) => T(Tyres.info(k).name);
   const live = (c) => c && !c.gone && !c.absent && !c.finished && !c.pit;
@@ -136,7 +136,7 @@ const Radio = (() => {
   /* ---------- réponses ---------- */
   function gaps(G) {
     const p = G.player, o = G.order, a = p.rank > 1 ? o[p.rank - 2] : null, b = o[p.rank] || null, v = vRef(G, p);
-    return { n: p.rank, a, b, ga: a ? (a.dist - p.dist) / v : 0, gb: b && !b.gone ? (p.dist - b.dist) / v : 0, lt: lapT(G, p) };
+    return { n: p.rank, a, b, ga: a ? Math.max(0, a.dist - p.dist) / v : 0, gb: b && !b.gone ? Math.max(0, p.dist - b.dist) / v : 0, lt: lapT(G, p) };
   }
   const gtxt = (g, lt) => (g >= lt * 0.98 ? T('un tour ou plus') : T('{g} s', { g: g.toFixed(1) }));
   const TYRE_STATE = ['Ils sont en bon état.', 'Ils tiendront encore quelques tours.', 'La falaise approche : il faut s\'arrêter bientôt.', 'Ils ont passé la falaise : rentre vite.'];

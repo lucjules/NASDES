@@ -162,7 +162,7 @@ const Save = (() => {
   function sanMeta(m) {                // commun à tout le jeu : trophées, médailles, compteurs, livrée, catégories débloquées
     const o = metaDefaults(); if (!m || typeof m !== 'object') return o;
     if (m.ach && typeof m.ach === 'object') for (const a of ACH) if (m.ach[a.id]) o.ach[a.id] = 1;
-    if (m.medals && typeof m.medals === 'object') for (const k of Object.keys(m.medals).slice(0, 300)) if (/^[a-z0-9]{2,6}:[a-z0-9_]{2,14}$/.test(k)) o.medals[k] = int(m.medals[k], 1, 3, 1);          // 2 lettres au moins : cup:gp, cup:gt, cup:rx, cup:fe (avant : ces médailles étaient perdues au rechargement)
+    if (m.medals && typeof m.medals === 'object') for (const k of Object.keys(m.medals).slice(0, 1200)) if (/^[a-z0-9]{2,6}:[a-z0-9_]{2,28}$/.test(k)) o.medals[k] = int(m.medals[k], 1, 3, 1);          // 2 lettres au moins : cup:gp, cup:gt, cup:rx, cup:fe (avant : ces médailles étaient perdues au rechargement)
     if (m.cnt && typeof m.cnt === 'object') for (const k in o.cnt) o.cnt[k] = num(m.cnt[k], 0, 1e7, 0);
     if (m.paint && typeof m.paint === 'object') { o.paint.c = int(m.paint.c, 0, PAINTS.length - 1, 0); o.paint.a = int(m.paint.a, 0, ACCENTS.length - 1, 0); o.paint.num = int(m.paint.num, 0, 99, 24);
       o.paint.pat = int(m.paint.pat, 0, LIVERY.PATTERNS.length - 1, 1); o.paint.bc = int(m.paint.bc, -1, 0xffffff, -1); o.paint.ac = int(m.paint.ac, -1, 0xffffff, -1); o.paint.font = int(m.paint.font, 0, LIVERY.FONTS.length - 1, 0);

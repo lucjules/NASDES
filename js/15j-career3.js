@@ -155,7 +155,7 @@ Object.assign(Game, {
   hubNextHtml() {
     const cr = this.career, v = this.venue || Career.venue(cr), st = Career.standings(cr), rv = this.cars[cr.rival], me = cr.table[0], myRank = Career.rankOf(cr, 0), dv = Career.divOf(cr.cat, cr.div);
     const tg = (t, cls) => '<span class="tg' + (cls ? ' ' + cls : '') + '">' + t + '</span>', pct = (x) => (x >= 1 ? '+' : '−') + Math.round(Math.abs(x - 1) * 100) + ' %';
-    let tags = tg(CatCareer.dist(cr, v)) + (cr.cat === 'derby' ? '' : tg('≈ ' + Math.round(v.laps * lapRef(v.track, cr.cat) / 6) / 10 + ' min'));
+    let tags = tg(CatCareer.dist(cr, v)) + (cr.cat === 'derby' ? '' : tg('≈ ' + Math.round(raceSecs(v.laps, v.track, cr.cat) / 60) + ' min'));
     tags = this.rdvTag(v) + tags;
     if (v.grip < 1) tags += tg(T('adhérence') + ' ' + pct(v.grip), v.tone || ''); if (v.wear !== 1) tags += tg(T('usure') + ' ' + pct(v.wear), v.tone || '');
     if (v.pts > 1) tags += tg(T('points ×{n}', { n: String(v.pts).replace('.', ',') }), 'hot');

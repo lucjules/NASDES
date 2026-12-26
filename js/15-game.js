@@ -254,7 +254,7 @@ const Game = {
     let gridCars;
     if (sp && sp.id === 'rev') {                                                                                // grille inversée : les plus rapides partent derrière, le joueur au fond
       const ais = act.filter((c) => c !== this.player).sort((a, b) => Career.skillOf(1234, a.id) - Career.skillOf(1234, b.id));
-      gridCars = ais.slice(0, act.length - 2); gridCars.push(...ais.slice(act.length - 2)); gridCars.splice(act.length - 2, 0, this.player);
+      gridCars = ais.concat(this.player);          // vraiment au fond (avant : avant-dernier)
     } else if (career) { const ids0 = Career.grid(this.career, this.rng), ids = Weekend.on(this.career) ? Weekend.gridIds(this.career, ids0) : ids0; gridCars = ids.map((id) => this.cars[id]).filter((c) => c && !c.absent); for (const c of act) if (!gridCars.includes(c)) gridCars.push(c); }          // carrière : départ selon le classement ; R4 : ou la grille du week-end (qualifications, manches, pénalités)                      // carrière : départ selon le classement du championnat
     else {
       const ais = act.filter((c) => c !== this.player);
@@ -266,16 +266,16 @@ const Game = {
     if (career) for (const o of this.sponsors) o.reward = Math.round(o.reward * Diff.pay * (Argent.pilot(this.career) ? 0.6 : 1) / 10) * 10;      // carrière : les primes de sponsors suivent les gains de la division
     for (let k = 0; k < gridCars.length; k++) {
       const car = gridCars[k];
-      const s = -(8 + CFG.race.gridGap * Math.floor(k / 2)), lat = k % 2 === 0 ? 4 : -4;
+      const q = Starts.slot(this, k), { s, lat } = q;
       car.comp = Tyres.fold(car === this.player ? this.playerSetup().comp : this.aiComp()); car.tt = COMP[car.comp].topt - 22 + 6 * this.rand(); car.tire = 0;
       car.fuel = car === this.player ? FUEL.tank * this.playerSetup().fuel / 10 : FUEL.tank * (0.9 + 0.1 * this.rand()); if (this.curDisc && this.curDisc.energy) car.fuel = FUEL.tank / 2;          // électrique : poids constant, sans essence
       car.fuelPerLap = 0; car.fuelAtLap = car.fuel;
-      car.resetDamage(); car.pit = null; car.hold = false; car.lockT = 0; car.pitStops = 0; car.lastPitLap = -99; car.lastTyreLap = -99; car.retired = false; car.place(s, lat);          // refonte R13 : frein de parking (hold) remis à zéro : une voiture encore arrêtée aux stands à la fin d'une course partait freinée à la suivante (même graine, course différente)
-      car.dist = s; car.prevS = car.pj.s; car.lapIdx = -1; car.lapStart = 0; car.lastLap = car.bestLap = NaN; car.lapNo = 1;
+      car.resetDamage(); car.pit = null; car.hold = false; car.lockT = 0; car.pitStops = 0; car.lastPitLap = -99; car.lastTyreLap = -99; car.retired = false; Starts.put(this, car, k);          // refonte R13 : frein de parking (hold) remis à zéro : une voiture encore arrêtée aux stands à la fin d'une course partait freinée à la suivante (même graine, course différente)
+      car.lapIdx = -1; car.lapStart = 0; car.lastLap = car.bestLap = NaN; car.lapNo = 1;
       car.secIdx = Math.floor(s * 3 / Track.total); car.secOk = false; car.secStart = 0; car.secLast = [NaN, NaN, NaN]; car.secBest = [NaN, NaN, NaN]; car.secCls = ['', '', '']; car.secLap = [-1, -1, -1]; car.grid = 0;          // R1 : temps des 3 secteurs, place de départ
-      car.finished = false; car.finishPos = 0; car.finishTime = NaN; car.finishDist = NaN; car.draft = 0; car.rank = k + 1;
+      car.finished = false; car.finishPos = 0; car.finishTime = NaN; car.finishDist = NaN; car.draft = 0;
       if (car === this.player) { car.ai = null; car.ctrl = this.playerCtrl; }
-      else { AI.make(car, this.rng, lat, true); const r = this.rand(); car.ai.strat = r < 0.2 ? 'early' : r < 0.4 ? 'late' : r < 0.55 ? 'two' : r < 0.7 ? 'save' : 'std'; }   // stratégie de stands
+      else { AI.make(car, this.rng, lat, true); Starts.settle(car, q); const r = this.rand(); car.ai.strat = r < 0.2 ? 'early' : r < 0.4 ? 'late' : r < 0.55 ? 'two' : r < 0.7 ? 'save' : 'std'; }   // stratégie de stands
     }
     if (!career && !sp) {          // course rapide : la grille suit le niveau des pilotes, comme après des qualifications (audit 6 : grille au hasard, le talent ne comptait presque pas) ; R13 : aléa 0,45 au lieu de 0,3 (grille corrélée à 0,94 au talent : une course propre de 3 tours finissait presque dans l'ordre du talent)
       const ais = gridCars.filter((c) => c !== this.player && c.ai), sk = ais.map((c) => [c.ai.skill + 0.45 * this.rand(), c.ai.skill]).sort((a, b) => b[0] - a[0]);
@@ -379,8 +379,18 @@ const Game = {
 
   /* classement : les arrivés par ordre d'arrivée, puis les autres par distance parcourue */
   updateRanking() {
-    const o = this.order; o.length = 0;
+    const o = this.order, R = this.race; o.length = 0;
     for (const c of this.cars) if (!c.absent) o.push(c);
+    /* avant le départ, le classement est la grille ; pendant le lancement, (on n'a pas le droit de doubler), sous drapeau jaune et juste après le vert,
+       deux voitures côte à côte gardent leur ordre : il faut être nettement devant (H mètres) pour prendre la place. Avant, à égalité le joueur gagnait toujours une place */
+    const H = R.state === 'grid' ? Infinity : R.state !== 'green' ? 0 : R.rolling || R.formation ? 60 : R.flag === 'yellow' ? 2.5 : this.time - (R.greenTime || 0) < 8 ? 1.5 : 0;
+    if (H) {
+      const w = (c) => (c.elim ? 3 : c.gone ? 2 : c.finished ? 0 : 1), key = R.state === 'grid' ? 'gpos' : 'rank';
+      o.sort((a, b) => w(a) - w(b) || (a.elim ? b.elim - a.elim : a.finished && !a.gone ? a.finishPos - b.finishPos : (a[key] || 99) - (b[key] || 99)));
+      for (let i = 1; i < o.length; i++) for (let j = i; j > 0 && w(o[j]) === 1 && w(o[j - 1]) === 1 && o[j].dist - o[j - 1].dist > H; j--) { const t = o[j]; o[j] = o[j - 1]; o[j - 1] = t; }
+      for (let i = 0; i < o.length; i++) o[i].rank = i + 1;
+      return;
+    }
     o.sort((a, b) => (a.elim || b.elim ? (!a.elim ? -1 : !b.elim ? 1 : b.elim - a.elim) : a.gone !== b.gone ? (a.gone ? 1 : -1) : a.finished !== b.finished ? (a.finished ? -1 : 1) : a.finished ? a.finishPos - b.finishPos : b.dist - a.dist));
     for (let i = 0; i < o.length; i++) o[i].rank = i + 1;
   },
@@ -472,7 +482,7 @@ const Game = {
     if (R.state === 'green') { const sp = Math.hypot(p.vx, p.vz); if (sp > (p.topSpeed || 0)) p.topSpeed = sp; if (Weather.wet > this.maxWet) this.maxWet = Weather.wet; }
     if (R.endT >= 0) R.endT += dt;
     if (R.state === 'green' && R.finishCount > 0 && !p.finished && !p.out && !this.special) {          // le vainqueur a passé la ligne : le joueur a un tour et demi pour finir (avant : la course l'attendait sans fin s'il restait coincé)
-      R.waitT = (R.waitT || 0) + dt; const w = this.cars.find((c) => c.finishPos === 1), best = w && isFinite(w.bestLap) ? w.bestLap : lapRef(Track.def, this.curDisc);
+      R.waitT = (R.waitT || 0) + dt; const w = this.cars.find((c) => c.finishPos === 1), best = w && isFinite(w.bestLap) ? w.bestLap : lapRace(Track.def, this.curDisc);
       if (R.waitT > Math.max(45, 1.5 * best + 20)) this.onTimeLimit();
     }
     ChaseCam.update(Tele.subject(this), dt, this.camera); Look.update(this); Duo.update(this, dt); Modes.update(this, dt); HudX.update(this, dt); Tuto.update(this, dt);
@@ -652,7 +662,7 @@ const Game = {
   /* carburant à ajouter à l'arrêt : le joueur suit son plan (auto = juste de quoi finir + marge), les adversaires toujours « auto » */
   fuelAdd(c) {
     if (!Phys.fuel || RaceK.noRefuel) return 0;
-    const R = this.race, left = Math.max(0, R.laps - (c.lapNo - 1)), per = c.fuelPerLap || FUEL.rate * RaceK.fuel * 0.8 * lapRef(Track.def, this.curDisc), room = FUEL.tank - c.fuel;
+    const R = this.race, left = Math.max(0, R.laps - (c.lapNo - 1)), per = c.fuelPerLap || FUEL.rate * RaceK.fuel * 0.8 * lapRace(Track.def, this.curDisc), room = FUEL.tank - c.fuel;
     const auto = Math.max(0, (left + 0.6) * per - c.fuel);
     if (c === this.player) { const f = this.plan.fuel; return clamp(f === 1 ? room : f === 2 ? Math.min(room, FUEL.tank / 2) : f === 3 ? 0 : auto, 0, room); }
     return clamp(auto, 0, room);
@@ -663,7 +673,7 @@ const Game = {
     if (c.flat && c.lapNo <= R.laps) return true;
     if (c.pen && c.lapNo <= R.laps && R.flag === 'green') return true;                                                  // pénalité : passage par les stands                                                                     // crevaison : on rentre tout de suite
     if (c.heat > 126 && c.lapNo - c.lastPitLap >= 2 && c.lapNo <= R.laps - 1) return true;                            // moteur qui chauffe : on nettoie la calandre
-    if (Phys.fuel && !RaceK.noRefuel && c.lapNo - c.lastPitLap >= 2) { const per = c.fuelPerLap || FUEL.rate * RaceK.fuel * 0.8 * lapRef(Track.def, this.curDisc), need = (Math.max(0, R.laps - (c.dist || 0) / Track.total) + 0.4) * per; if (c.fuel < per * 1.2 && c.fuel < need) return true; }   // carburant : on rentre quand il n'y en a plus assez pour finir (le moment de l'arrêt dans la fenêtre : 15zj-strategie.js)
+    if (Phys.fuel && !RaceK.noRefuel && c.lapNo - c.lastPitLap >= 2) { const per = c.fuelPerLap || FUEL.rate * RaceK.fuel * 0.8 * lapRace(Track.def, this.curDisc), need = (Math.max(0, R.laps - (c.dist || 0) / Track.total) + 0.4) * per; if (c.fuel < per * 1.2 && c.fuel < need) return true; }   // carburant : on rentre quand il n'y en a plus assez pour finir (le moment de l'arrêt dans la fenêtre : 15zj-strategie.js)
     const lw = Weather.wet > 0 ? Weather.lineWet() : 0;
     if (lw > (Weather.rain > 0.1 ? 0.5 : 0.65) && c.comp !== 3 && c.lapNo - c.lastTyreLap >= 2 && c.lapNo <= R.laps - 1) return true;          // piste détrempée : pneus pluie
     /* la trajectoire sèche : retour aux slicks, chacun à son heure (l'agressif tente tôt, le prudent attend que ce soit sûr), et pas pour un ou deux
@@ -1206,7 +1216,7 @@ const Game = {
     $('hubMoney').textContent = fmtMoney(cr.money);
     const tg = (t, cls) => '<span class="tg' + (cls ? ' ' + cls : '') + '">' + t + '</span>';
     const pct = (x) => (x >= 1 ? '+' : '−') + Math.round(Math.abs(x - 1) * 100) + ' %';
-    let tags = tg(CatCareer.dist(cr, v)) + (cr.cat === 'derby' ? '' : tg('≈ ' + Math.round(v.laps * lapRef(v.track, cr.cat) / 6) / 10 + ' min'));
+    let tags = tg(CatCareer.dist(cr, v)) + (cr.cat === 'derby' ? '' : tg('≈ ' + Math.round(raceSecs(v.laps, v.track, cr.cat) / 60) + ' min'));
     if (v.grip < 1) tags += tg(T('adhérence') + ' ' + pct(v.grip), v.tone || '');
     if (v.wear !== 1) tags += tg(T('usure') + ' ' + pct(v.wear), v.tone || '');
     if (v.pts > 1) tags += tg(T('points ×{n}', { n: String(v.pts).replace('.', ',') }), 'hot');
@@ -1444,7 +1454,7 @@ const Game = {
       const sec = Math.floor(c.dist * 3 / Track.total);
       if (sec !== c.secIdx) {
         const fw = sec === c.secIdx + 1, tc = fw ? this.time - dt * (c.dist - sec * Track.total / 3) / Math.max(1e-6, c.dist - prev) : this.time;
-        if (fw && c.secOk && !R.rolling && !c.lapPart) {
+        if (fw && c.secOk && !R.rolling && !c.lapPart && !c.finished) {
           const k = ((sec - 1) % 3 + 3) % 3, v = tc - c.secStart, sb = R.sb || (R.sb = [null, null, null]);
           /* audit 8 (lot D) : couleur figée au moment où le secteur tombe, comme à la télé : violet = meilleur de la course, vert = ton meilleur, jaune = plus lent */
           const cl = c.secCls || (c.secCls = ['', '', '']), sl = c.secLap || (c.secLap = [-1, -1, -1]);
@@ -1458,7 +1468,7 @@ const Game = {
     const idx = Math.floor(c.dist / Track.total);
     if (idx > c.lapIdx) {
       const tCross = this.time - dt * (c.dist - idx * Track.total) / Math.max(1e-6, c.dist - prev);
-      if (idx >= 1 && !c.lapPart) {          // (pas le bout de tour entre le drapeau vert d'un départ lancé et la ligne : 15n-race.js)
+      if (idx >= 1 && !c.lapPart && !c.finished) {          // le tour de rentrée ne compte pas : le vainqueur y prenait le « meilleur tour » après l'arrivée (pas le bout de tour entre le drapeau vert d'un départ lancé et la ligne : 15n-race.js)
         c.lastLap = tCross - c.lapStart;
         if (!(c.bestLap <= c.lastLap)) c.bestLap = c.lastLap;
         const fl = !R.rolling && (!R.fl || c.lastLap < R.fl.t);          // audit 8 (lot D) : meilleur tour de la course (encart des chronos, tour de classement)
@@ -1546,7 +1556,7 @@ const Game = {
       { const tf = $('tireFill'); tf.style.width = Math.round(p.tire * 100) + '%'; tf.style.background = UIC.lvl(p.tire, 0.45, 0.75); const fun = !!(this.curDisc && this.curDisc.fun), tb = $('tire'), d = fun && p.tire < 0.45 ? 'none' : ''; if (tb.style.display !== d) tb.style.display = d; }          // derby, tondeuses, camions monstres : l'usure ne s'affiche que si elle compte
       { const e = this.liveEarned(); set('money', this.mode === 'career' ? fmtMoney(this.profile.money) + (e > 0 ? '  +' + fmtMoney(e) : '') : ''); }
       { const fe = $('fuel'), on = Phys.fuel && RaceK.fuel > 0; fe.style.display = on ? 'block' : 'none';          // sans essence (Formule électrique, usure coupée) : rien à montrer
-        if (on) { const per = p.fuelPerLap || FUEL.rate * RaceK.fuel * 0.8 * lapRef(Track.def, this.curDisc), laps = per > 0 ? p.fuel / per : 99; set('fuelTxt', FUEL.txt(p.fuel) + ' L' + (per > 0 ? ' · ' + T('{n} tours', { n: laps.toFixed(1) }) : '')); const ff = $('fuelFill'); ff.style.width = Math.round(p.fuel / FUEL.tank * 100) + '%'; ff.style.background = laps < 1.5 ? '#ff4545' : laps < 3 ? '#ffb020' : '#38e07b'; } }
+        if (on) { const per = p.fuelPerLap || FUEL.rate * RaceK.fuel * 0.8 * lapRace(Track.def, this.curDisc), laps = per > 0 ? p.fuel / per : 99; set('fuelTxt', FUEL.txt(p.fuel) + ' L' + (per > 0 ? ' · ' + T('{n} tours', { n: laps.toFixed(1) }) : '')); const ff = $('fuelFill'); ff.style.width = Math.round(p.fuel / FUEL.tank * 100) + '%'; ff.style.background = laps < 1.5 ? '#ff4545' : laps < 3 ? '#ffb020' : '#38e07b'; } }
       { const W = Weather, wx = W.rain > 0.08 ? T('PLUIE') + ' ' + Math.round(W.rain * 100) + ' %' : W.wet > 0.1 ? T('PISTE HUMIDE') : T('SEC');
         const hd = Weather.head(p), wind = W.windSpd >= 1 ? ' · ' + T('vent') + ' ' + Math.round(W.windSpd) + ' m/s ' + (hd > 1 ? '↓' : hd < -1 ? '↑' : '') : '';
         set('wx', wx + ' · ' + T('piste') + ' ' + Math.round(W.tTrack) + ' °C' + wind); }
@@ -1581,11 +1591,11 @@ const Game = {
     if (c.finished) return c === lead ? T('FIN') : '+' + ((c.finishTime - lead.finishTime)).toFixed(1);
     if (c === lead) return T('LEADER');
     // écart en secondes : distance de retard divisée par la vitesse moyenne réelle d'un tour (et non plus une vitesse fixe de 234 km/h, fausse pour un kart)
-    const R = this.race, lap = (x) => (x && isFinite(x.lastLap) && x.lastLap > 0 && x.lastLap < 1e6 ? x.lastLap : 0), v = Track.total / (lap(c) || lap(lead) || Track.def.lapEst || 40);
+    const R = this.race, lap = (x) => (x && isFinite(x.lastLap) && x.lastLap > 0 && x.lastLap < 1e6 ? x.lastLap : 0), v = Track.total / (lap(c) || lap(lead) || lapRace(Track.def, this.curDisc));
     if (lead.finished) {          // le vainqueur a passé la ligne : temps déjà écoulé depuis son arrivée + ce qu'il reste à faire
       const ref = isFinite(lead.finishDist) ? lead.finishDist : lead.dist, d = ref - c.dist;
       if (d >= Track.total) return '+' + Math.floor(d / Track.total) + ' ' + T('T');
-      return '+' + Math.max(0, this.time - R.greenTime + (R.tOff || 0) - lead.finishTime + Math.max(0, d) / (Track.total / (lap(lead) || lap(c) || Track.def.lapEst || 40))).toFixed(1);          // même allure pour tous : l'ordre des écarts suit celui des voitures (avant : le 14e pouvait afficher un écart plus petit que le 13e)
+      return '+' + Math.max(0, this.time - R.greenTime + (R.tOff || 0) - lead.finishTime + Math.max(0, d) / (Track.total / (lap(lead) || lap(c) || lapRace(Track.def, this.curDisc)))).toFixed(1);          // même allure pour tous : l'ordre des écarts suit celui des voitures (avant : le 14e pouvait afficher un écart plus petit que le 13e)
     }
     const d = lead.dist - c.dist;
     return d >= Track.total ? '+' + Math.floor(d / Track.total) + ' ' + T('T') : '+' + (d / v).toFixed(1);

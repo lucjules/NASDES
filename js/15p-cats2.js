@@ -51,7 +51,7 @@ Object.assign(Game, {
       if (c.ai && !c.jokerDone && c.lapNo >= c.jokerLap) { const ds = Track.wrapDelta(Z.s0, c.pj.s); if (ds > -5 && ds < 120) c.restartLat = Track.HW + 4.2; else if (Track.wrap(c.pj.s) > Z.s1 && c.restartLat === Track.HW + 4.2) c.restartLat = null; }
       if (c.jokerDone && c.restartLat === Track.HW + 4.2) c.restartLat = null;
       if (!c.jokerDone && !c._jokerPen && c.lapNo >= R.laps) {          // audit 8 (lot E) : plus que ce que le tour joker fait perdre, au moins 10 s (avant : un tour entier)
-        c._jokerPen = true; const L = Math.max(0, Z.s1 - Z.s0), vR = Track.total / Math.max(20, lapRef(Track.def, D) * 0.94);
+        c._jokerPen = true; const L = Math.max(0, Z.s1 - Z.s0), vR = Track.total / Math.max(20, lapRace(Track.def, D));
         Rules.penalize(this, c, 'joker', { k: Math.max(10, Math.ceil((L / 21 - L / vR + 5) / 5) * 5), fin: true });
       }
     }

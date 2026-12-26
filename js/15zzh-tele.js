@@ -22,7 +22,7 @@ const Tele = (() => {
   const lapStr = (t) => { const s = fmtTime(t); return fr() ? s.replace('.', ',') : s; };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[c]));
   const live = (c) => c && !c.absent && !c.gone && !c.out;
-  const vRef = (G) => Track.total / ((Track.def && Track.def.lapEst) || 40);
+  const vRef = (G) => Track.total / lapRace(Track.def, G.curDisc);
 
   /* ===================== AVANT-COURSE ===================== */
   let I = null, ov = null;          // I : l'avant-course en cours ; ov : son calque

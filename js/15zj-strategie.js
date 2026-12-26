@@ -28,10 +28,10 @@ const Strat = {
   compute(G) {
     const R = G.race, D = G.curDisc, sp = G.special, q = typeof Save !== 'undefined' && Save.quick && Save.quick.last;
     const S = Sport.of(G), one = S.stops !== 'plan', w0 = G.mode === 'quick' && !sp && q ? q.wear | 0 : 0, mode = S.stops === 'none' && w0 === 1 ? 0 : w0;          // usure accélérée : pas dans un sport sans arrêt
-    const sec = Math.max(60, (R.laps || 5) * lapRef(Track.def, D));
-    const n = one || sec <= 420 ? 1 : sec <= 1200 ? 2 : sec <= 2400 ? 3 : Math.ceil(sec / 800);
+    const sec = Math.max(60, (R.laps || 5) * lapRace(Track.def, D));
+    const n = one || sec <= 460 ? 1 : sec <= 1200 ? 2 : sec <= 2400 ? 3 : Math.ceil(sec / 800);
     Object.assign(RaceK, { raceSec: sec, stints: n, mode, noRefuel: !!D && !canRefuel(D), mstop: G.mode === 'quick' && !sp && !!q && !!q.mstop && S.stops !== 'none' });
-    if (mode === 1) { RaceK.wear = 1; RaceK.fuel = 1; }
+    if (mode === 1) { RaceK.wear = clamp(2.4 * TYRE_SEC / sec, 1, 2.4); RaceK.fuel = clamp(1.8 * TANK_SEC / sec, 1, 1.8); }          // « même en course courte » : au moins un ou deux arrêts en 5 min (avant : le même rythme qu'en réaliste, aucun arrêt)
     else if (mode === 2) { RaceK.wear = 0; RaceK.fuel = 0; RaceK.noRefuel = true; }
     else { const stint = sec / n; RaceK.wear = clamp(TYRE_SEC / stint, D && D.nostop ? 0.02 : 0.12, 1); RaceK.fuel = RaceK.noRefuel ? clamp(0.86 * TANK_SEC / sec, 0.04, 1) : clamp(TANK_SEC / (stint * 1.05), 0.08, 1); }          // sans ravitaillement : un plein couvre la course avec 14 % de marge (neutralisations, prolongation)
     if (mode === 1) RaceK.noRefuel = false;          // rythme d'avant : on ravitaille partout (sinon on ne finirait pas)
@@ -75,7 +75,7 @@ const Strat = {
   fuelNeed(G, c, left) { return (left * 1.06 + 0.5) * Strat.lapFuel(G, c); },
   /* consommation par tour au rythme de course (calibrée au 2e tour ; avant : estimation) — un tour neutralisé ne la fait pas baisser */
   perLap: 0,
-  lapFuel(G, c) { const k = c.P && c.P.fuelK || 1, est = (Strat.perLap || FUEL.lps * RaceK.fuel * lapRef(Track.def, G.curDisc)) * k; return Math.max(est, Math.min(c.fuelPerLap || 0, est * 1.3)); },          // mesure de la voiture bornée : un tour anormal (départ) ne fausse pas tout
+  lapFuel(G, c) { const k = c.P && c.P.fuelK || 1, est = (Strat.perLap || FUEL.lps * RaceK.fuel * lapRace(Track.def, G.curDisc)) * k; return Math.max(est, Math.min(c.fuelPerLap || 0, est * 1.3)); },          // mesure de la voiture bornée : un tour anormal (départ) ne fausse pas tout
   withLapFuel(c, fn) { if (!Phys.fuel) return fn(); const keep = c.fuelPerLap; c.fuelPerLap = Strat.lapFuel(Game, c) * 1.04; try { return fn(); } finally { c.fuelPerLap = keep; } },
   /* calibrage dès le 2e tour : usure et consommation mesurées sur le temps de course au vert de chaque voiture (sans arrêt, drapeau jaune,
      tour de formation ni économie de carburant ; pas besoin d'un tour entier au vert : les neutralisations à répétition ne le bloquent pas),
@@ -95,7 +95,7 @@ const Strat = {
       }
       e.tire = c.tire; e.fuel = c.fuel; e.comp = c.comp; e.dist = c.dist || 0; ts.push(e.t);
     }
-    ts.sort((x, y) => x - y); const tm = ts.length ? ts[ts.length >> 1] : 0, L1 = lapRef(Track.def, G.curDisc);
+    ts.sort((x, y) => x - y); const tm = ts.length ? ts[ts.length >> 1] : 0, L1 = lapRace(Track.def, G.curDisc);
     const late = Math.min(8, Math.max(3, Math.ceil(R.laps * 0.45)));          // course courte : on calibre avant la mi-course, même avec peu de mesures
     if (tm >= 1.2 * L1 || (lead >= late && tm >= 0.3 * L1) || lead >= Math.min(12, late + 2)) Strat.calApply(G);
   },
@@ -107,7 +107,7 @@ const Strat = {
     /* temps au tour au rythme de course : vitesse mesurée au vert (le meilleur tour ne suffit pas : si les premiers tours se courent sous drapeau jaune,
        il vaut le double et toute l'échelle était fausse) */
     const vg = med((e) => e.d / e.t), lapG = vg > 5 ? Track.total / vg : 0, lapB = bl.length >= 3 ? bl[bl.length >> 1] * 1.02 : 0;
-    const n = Math.max(1, RaceK.stints), Ls = R.laps / n, lapT = lapG || lapB || lapRef(Track.def, G.curDisc) * 0.94, oldW = RaceK.wear, oldF = RaceK.fuel;
+    const n = Math.max(1, RaceK.stints), Ls = R.laps / n, lapT = lapG || lapB || lapRace(Track.def, G.curDisc), oldW = RaceK.wear, oldF = RaceK.fuel;
     RaceK.raceSec = R.laps * lapT;
     /* ce qui reste à couvrir, à partir de la voiture médiane : carburant dans le réservoir + pleins prévus, pneus actuels + trains prévus */
     const live = G.cars.filter((c) => !c.absent && !c.gone && !c.out && !c.finished), mid = (f) => { const a = live.map(f).sort((x, y) => x - y); return a[a.length >> 1]; };

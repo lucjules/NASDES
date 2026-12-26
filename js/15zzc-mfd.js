@@ -31,7 +31,7 @@ const MFD = (() => {
   function plans(G, c) {
     const R = G.race, D = G.curDisc || {}, left = Strat.left(G, c), wet = Weather.lineWet() > 0.3 || Weather.rain > 0.1;
     if (R.laps < 3 || left < 1.5 || !Strat.stops || (Sport.of(G).stops !== 'plan' && RaceK.mode !== 1 && !RaceK.mstop)) return [];          // sport sans arrêt prévu : pas de plan
-    const st = Strat.stops(G, c, left), nMin = st.later, lapT = lapRef(Track.def, D), now = c.lapNo;
+    const st = Strat.stops(G, c, left), nMin = st.later, lapT = lapRace(Track.def, D), now = c.lapNo;
     const need2 = Tyres.two(G) && !wet && !(G.maxWet > 0.3) && !!c.compsUsed && c.compsUsed.size < 2 && R.laps >= 6;
     const refuel = Phys.fuel && !RaceK.noRefuel && RaceK.fuel > 0, out = [], seen = new Set();
     for (let n of [nMin, nMin + 1, nMin + 2]) {
@@ -71,7 +71,7 @@ const MFD = (() => {
   }
   /* temps perdu par un arrêt maintenant, et place estimée à la sortie */
   function exitEst(G, c) {
-    const D = G.curDisc, v = Track.total / (lapOf(c) || lapRef(Track.def, D)), len = Math.max(120, CFG.pit.exitS - CFG.pit.entryS);
+    const D = G.curDisc, v = Track.total / (lapOf(c) || lapRace(Track.def, D)), len = Math.max(120, CFG.pit.exitS - CFG.pit.entryS);
     const lane = Math.max(0, len / CFG.pit.limit - len / v) + 3, svc = G.planTime ? G.planTime(c, G.fuelAdd(c)) : CFG.pit.base, loss = lane + svc;
     let pos = c.rank;
     for (const o of G.order) { if (o === c || o.gone || o.out || o.finished) continue; const d = c.dist - o.dist; if (d > 0 && d / v < loss) pos++; }
@@ -81,7 +81,7 @@ const MFD = (() => {
   /* ---------- conseils de l'ingénieur (★) : ce qu'il choisirait à ta place, d'après la course ---------- */
   const raceT = (G) => { const R = G.race; return R.state === 'green' ? G.time - (R.wxT0 != null ? R.wxT0 : R.greenTime) : 0; };
   function adv(G) {
-    const c = G.player, D = G.curDisc || {}, W = Weather, P = W.plan, lt = lapOf(c) || lapRef(Track.def, D), v = Track.total / lt;
+    const c = G.player, D = G.curDisc || {}, W = Weather, P = W.plan, lt = lapOf(c) || lapRace(Track.def, D), v = Track.total / lt;
     let ahead = 99, behind = 99;
     for (const o of G.order) { if (o === c || o.gone || o.out || o.finished || o.pit) continue; const d = (o.dist - c.dist) / v; if (d > 0 && d < ahead) ahead = d; else if (d < 0 && -d < behind) behind = -d; }
     const left = Strat.left(G, c), fuelOn = Phys.fuel && RaceK.fuel > 0 && !D.energy;
@@ -150,7 +150,7 @@ const MFD = (() => {
     const line = (a, b, cls) => '<div class="mi' + (cls ? ' ' + cls : '') + '"><span>' + a + '</span><b>' + b + '</b></div>';
     if (key === 'meteo') {
       /* radar : la pluie des prochains tours (d'après le plan de la météo), conditions, et ce qu'en dit l'ingénieur */
-      const W = Weather, P = W.plan, rt = raceT(G), lt = lapOf(c) || lapRef(Track.def, D), n = clamp(R.laps - c.lapNo + 1, 1, 10);
+      const W = Weather, P = W.plan, rt = raceT(G), lt = lapOf(c) || lapRace(Track.def, D), n = clamp(R.laps - c.lapNo + 1, 1, 10);
       h += '<div class="ms">' + T('RADAR') + '</div><div class="mw">';
       for (let k = 0; k < n; k++) {
         const t = rt + (k + 0.5) * lt, r = k === 0 ? W.rain : P.rainAt >= 0 && t >= P.rainAt && t < P.rainEnd ? P.peak : 0;
