@@ -1068,7 +1068,7 @@ Object.assign(I18N.en, {
   "Au moins un arrêt avec changement de pneus, sinon une pénalité : le temps d'un arrêt, plus 10 s": "At least one stop with a tyre change, otherwise a penalty: the time of a stop, plus 10 s",
   "Flèches ou ZQSD / WASD · C caméra · M rétroviseur · R replacer · B flashback · P pause · Entrée ×2 rejouer · H aide": "Arrows or WASD · C camera · M mirror · R reset · B flashback · P pause · Enter ×2 restart · H help",
   "Pas d'arrêt prévu dans cette catégorie": "No stop planned in this category",
-  "{d} % à l'arrivée": "{d}% at the flag",
+  "à la fin {d} %": "{d}% at the end",
   "LÈVE LE PIED": "LIFT OFF",
   "Batterie juste pour finir. Lève le pied avant les freinages.": "Battery is tight for the finish. Lift off before the braking zones.",
   "Batterie vide. Freine fort pour la recharger un peu.": "Battery empty. Brake hard to recharge it a little."

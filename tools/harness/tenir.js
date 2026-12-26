@@ -38,7 +38,7 @@ const course = ({ cat, phys, len, tid, style, seed, mesure }) => {
     pneu = Math.max(pneu, p.tire || 0); if (i % 6 === 0) { G.updateHud(0.1); dit = dit || !!p.feLift; }
     if (i % 30 === 0 && !G.pitReq && !p.pit && Sport.of(G).stops === 'plan' && RaceK.stints > 1 && p.tire > 0.72 && R.laps - p.lapNo >= 1) G.togglePit();          // l'ingénieur prévient avant la falaise d'usure : un joueur s'arrête
   }
-  return { tr: Track.id, tours: R.laps, s: Math.round(G.time - R.greenTime), fini: !!p.finished, dist: p.dist / (R.laps * Track.total), rang: p.rank, vide, sec, pneu, cap: TYRE_CAP, reste: p.energy, essence: Phys.fuel && RaceK.fuel > 0 ? p.fuel / FUEL.tank : null, dit, use: p.energy == null ? 0 : (100 - p.energy) / 5 };
+  return { tr: Track.id, tours: R.laps, s: Math.round(G.time - R.greenTime), fini: !!p.finished, dist: p.dist / (R.laps * Track.total), rang: p.rank, vide, sec, pneu, choc: p.dmg, cap: TYRE_CAP, reste: p.energy, essence: Phys.fuel && RaceK.fuel > 0 ? p.fuel / FUEL.tank : null, dit, use: p.energy == null ? 0 : (100 - p.energy) / 5 };
 };
 
 (async () => {
@@ -60,8 +60,8 @@ const course = ({ cat, phys, len, tid, style, seed, mesure }) => {
         const r = await page.evaluate(course, j), nom = `${j.cat} ${r.tr}, ${MODE[j.phys]}, ${j.style}, ${r.tours} tours`;
         if (MESURE) console.log(`${nom} : ${r.use.toFixed(2)} fois le budget de base`);
         else {
-          const pb = [!r.fini && 'pas finie (' + Math.round(r.dist * 100) + ' %)', r.vide > 1 && 'batterie vide ' + r.vide.toFixed(0) + ' s', r.sec > 0 && 'panne sèche', r.pneu > r.cap + 0.04 && 'pneus à ' + Math.round(r.pneu * 100) + ' %', errs[0]].filter(Boolean); if (pb.length) bad++;
-          console.log((pb.length ? 'ÉCHEC  ' : 'OK     ') + nom + (r.reste != null ? ` : batterie ${r.reste.toFixed(1)} % à l'arrivée` + (r.dit ? ', prévenu' : '') : '') + (r.essence != null ? ` : essence ${Math.round(r.essence * 100)} %` : '') + `, pneus ${Math.round(r.pneu * 100)} %` + (pb.length ? ' → ' + pb.join(', ') : ''));
+          const pb = [!r.fini && r.choc < 35 && 'pas finie (' + Math.round(r.dist * 100) + ' %)', r.vide > 1 && 'batterie vide ' + r.vide.toFixed(0) + ' s', r.sec > 0 && 'panne sèche', r.pneu > r.cap + 0.04 && 'pneus à ' + Math.round(r.pneu * 100) + ' %', errs[0]].filter(Boolean); if (pb.length) bad++;
+          console.log((pb.length ? 'ÉCHEC  ' : 'OK     ') + nom + (r.reste != null ? ` : batterie ${r.reste.toFixed(1)} % à l'arrivée` + (r.dit ? ', prévenu' : '') : '') + (r.essence != null ? ` : essence ${Math.round(r.essence * 100)} %` : '') + `, pneus ${Math.round(r.pneu * 100)} %` + (r.fini ? '' : ', arrêtée à ' + Math.round(r.dist * 100) + ' % (choc : ' + Math.round(r.choc) + ' % de dégâts)') + (pb.length ? ' → ' + pb.join(', ') : ''));
         }
       } catch (e) { bad++; console.log('ÉCHEC  ' + j.cat + ' : ' + String(e).slice(0, 300)); }
       await ctx.close();

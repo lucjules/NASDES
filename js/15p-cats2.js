@@ -18,7 +18,7 @@ const DriftScore = { combo: 1, t: 0, calm: 0, pts: 0, tip: false };
    course n'usait que 26 à 69 % de la batterie (Arcade, Simulation), et 5 % en Réaliste, où les freins, moins forts, restent
    appuyés plus longtemps : personne n'avait jamais à économiser. */
 const FE_NEED = [0.97, 1.05, 1.05], FE_RES = 3, FE_REGEN = 1.7;          // FE_RES : l'IA vise d'arriver avec 3 % de réserve (10-ai.js)
-const FE_FIT = { city: [0.733, 0.75, 0.866], roads: [0.761, 0.746, 0.787], rovalin: [0.859, 0.676, 0.818], corniche: [0.855, 0.849, 0.809] }, FE_FIT0 = [0.802, 0.755, 0.82];
+const FE_FIT = { city: [1.156, 1.143, 1.056], roads: [1.059, 1.066, 1.072], rovalin: [1.187, 1.037, 0.982], corniche: [1.058, 1.027, 0.971] }, FE_FIT0 = [1.115, 1.068, 1.02];          // remesuré le 26 décembre 2026 : la conduite avait changé depuis, une course à fond demandait 1,2 à 1,6 batterie et 6 à 21 adversaires tombaient en panne
 const FE_BREF = 29, feRegen = (dec, v, vm) => FE_REGEN * clamp(dec / FE_BREF, 0, 1) * Math.min(1, 2 * v / vm);          // récupération selon la décélération demandée (pédale × force des freins), pleine à 29 m/s² (les freins de la Simulation)
 /* batterie du joueur : budget calculé sur SA voiture, puis FE_ME (par mode). Le budget d'avant était mesuré sur des adversaires, qui lèvent le pied tout
    seuls avant les freinages : un joueur à fond, même avec une voiture neuve de début de carrière, tombait à zéro dans le dernier tour et restait bloqué
@@ -26,7 +26,7 @@ const FE_BREF = 29, feRegen = (dec, v, vm) => FE_REGEN * clamp(dec / FE_BREF, 0,
    circuit et par mode, tools/harness/tenir.js --mesure ; ailleurs, FE_USE0). FE_GO : part de la batterie que cette course à fond doit user :
    le trafic fait varier la consommation de 15 % d'une course à l'autre, donc en Arcade FE_USE est le pire cas relevé (on finit en général avec 10 à 25 %) ; en Simulation et en Réaliste c'est tout juste, et l'écran dit quand et où lever le pied.
    FE_LOW : vitesse gardée batterie vide. FE_ATK : ce que le mode attaque consomme en plus (avant : rien, alors que le jeu prévenait du contraire) */
-const FE_USE = { city: [1.4, 1.42, 0.95], roads: [1.32, 1.25, 1.11], rovalin: [1.28, 1.5, 1.03], corniche: [1.18, 1.15, 1.15] }, FE_USE0 = [1.3, 1.35, 1.08];
+const FE_USE = { city: [0.89, 0.93, 0.78], roads: [0.95, 0.87, 0.81], rovalin: [0.93, 0.98, 0.86], corniche: [0.95, 0.95, 0.96] }, FE_USE0 = [0.94, 0.95, 0.87];
 const FE_GO = [0.95, 0.97, 0.97], FE_LOW = 0.8, FE_ATK = 1.1;
 function feRate(G, laps, c) {
   c = c || G.cars.find((x) => !x.absent && x !== G.player) || G.player; const mode = Phys.mode | 0, need = c === G.player || !c.ai ? FE_GO[mode] / (FE_USE[Track.id] || FE_USE0)[mode] : FE_NEED[mode], p = carPerf(c), a = (c.P && c.P.aero) || 0;
@@ -110,16 +110,16 @@ Object.assign(Game, {
     }
     const el = $('feHud'), p = this.player; if (el && p.energy != null) {
       const m = this.feLeft(p), dv = m == null ? null : Math.round(m);          // ce qu'il restera (ou manquera) à l'arrivée à ce rythme
-      const txt = T('Batterie {e} % · attaques {a}', { e: Math.round(p.energy), a: p.attacks }) + (dv != null ? ' · ' + T('{d} % à l\'arrivée', { d: (dv < 0 ? '−' : '+') + Math.abs(dv) }) : '') + (p.attackT > 0 ? ' · ' + T('MODE ATTAQUE {s} s', { s: Math.ceil(p.attackT) }) : ''); if (el._t !== txt) { el._t = txt; el.firstChild.textContent = txt; } el.classList.toggle('low', p.energy < 15); el.classList.toggle('atk', p.attackT > 0); }
+      const txt = T('Batterie {e} % · attaques {a}', { e: Math.round(p.energy), a: p.attacks }) + (dv != null ? ' · ' + T('à la fin {d} %', { d: (dv < 0 ? '−' : '+') + Math.abs(dv) }) : '') + (p.attackT > 0 ? ' · ' + T('MODE ATTAQUE {s} s', { s: Math.ceil(p.attackT) }) : ''); if (el._t !== txt) { el._t = txt; el.firstChild.textContent = txt; } el.classList.toggle('low', p.energy < 15); el.classList.toggle('atk', p.attackT > 0); }
   },
   /* ce que le joueur consomme par mètre, hors mode attaque et hors drapeau jaune ; prévision à l'arrivée ; quand il manquera de la batterie, l'ingénieur prévient et
      l'écran dit où lever le pied (updateHud) jusqu'à ce qu'il y ait de nouveau de la marge */
   feWatch(c, e0, d, yellow) {
     if (!yellow && !(c.attackT > 0) && !c.pit) { c.feU += e0 - c.energy; c.feD += d; }
     const m = this.feLeft(c); if (m == null || c.ai) { c.feLift = false; return; }
-    c.feLift = c.feLift ? m < 4 : m < 2;
+    c.feLift = c.feLift ? m < 3 : m < 1;
   },
-  feLeft(c) { return c.feD > 0.6 * Track.total ? c.energy - c.feU / c.feD * Math.max(0, this.race.laps * Track.total - c.dist) : null; },
+  feLeft(c) { return c.feD > Track.total ? c.energy - c.feU / c.feD * Math.max(0, this.race.laps * Track.total - c.dist) : null; },
   attack() {
     const p = this.player, D = this.curDisc; if (!D || !D.energy || this.race.state !== 'green' || !(p.attacks > 0) || p.attackT > 0) return;
     p.attacks--; p.attackT = 45; this.flagBanner = { txt: T('MODE ATTAQUE'), cls: 'blue', until: this.time + 1.6 };

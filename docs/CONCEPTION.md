@@ -181,10 +181,11 @@ garde le pied au plancher. Nouvelle règle : **ce qui touche le joueur s'essaie 
 | Problème | Preuve | État |
 |---|---|---|
 | Batterie vide dans le dernier tour, toujours | 9 courses sur 9 (3 conduites, 3 durées), à zéro de 12 à 82 s | corrigé : budget calculé pour le joueur (`FE_USE`, `FE_GO`) ; à fond en Arcade, il reste de la marge |
-| Aucun avertissement avant la panne, ni pendant | seul un « −3 sur le plan » difficile à comprendre | corrigé : « +4 % à l'arrivée », la radio prévient, et l'écran dit « LÈVE LE PIED » au bon endroit |
+| Aucun avertissement avant la panne, ni pendant | seul un « −3 sur le plan » difficile à comprendre | corrigé : « à la fin +4 % », la radio prévient, et l'écran dit « LÈVE LE PIED » au bon endroit |
 | Batterie vide : 55 % de la vitesse, course perdue | 167 à 179 km/h | corrigé : 80 % |
 | « Mode attaque : la batterie, elle, ne revient pas » : il ne coûtait rien | à fond, on consommait même un peu moins avec | corrigé : 10 % de plus pendant l'attaque |
 | Essence juste : « lève le pied avant les freinages », sans dire où | même message que pour la batterie | corrigé : même aide à l'écran |
+| Les adversaires tombaient aussi en panne, 6 à 21 par course | la conduite avait changé depuis le calage : une course à fond demandait 1,2 à 1,6 batterie au lieu de 0,97 à 1,05 ; le banc `batterie-fe` n'était pas dans la liste des tests | corrigé : remesuré (`FE_FIT`), 12 courses sans panne, banc ajouté à la liste |
 | Écran partagé : les joueurs 2 à 4 avaient la batterie d'un adversaire | lecture du code | corrigé |
 
 Les 23 autres catégories où l'on court jusqu'à l'arrivée ont été essayées de la même façon : essence, pneus et moteur tiennent.
