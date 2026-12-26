@@ -8,6 +8,7 @@
    E. sponsors du plus sûr au plus payé ; changer de catégorie change le contrat ; les noms du bilan de saison sont ceux de la saison finie ;
       le constructeur champion ne recule jamais ; les messages disent les fans vraiment gagnés ;
    F. garage : chiffres de la vraie voiture, pas d'équipe aux stands là où l'on ne s'arrête pas ; compétences sans effet signalées.
+   G. pénalité en secondes à l'arrivée : la place payée est celle du classement une fois tout le monde arrivé.
    Usage : node tools/harness/carriere-vraie.js [--only=A,B] */
 const L = require('./lib.js');
 const only = (process.argv.find((x) => x.startsWith('--only=')) || '').split('=')[1];
@@ -97,6 +98,18 @@ const PARTS = {
     }));
     ok(r.every((x) => Math.abs(x.v - x.real) < 0.1), 'F. garage : la vitesse affichée est celle de la voiture (' + r.map((x) => x.cat + ' ' + x.v).join(', ') + ' km/h)');
     ok(r.every((x) => x.crew === x.stops && (x.spent > 0) === x.stops), 'F. équipe aux stands : proposée et payée seulement où l\'on s\'arrête');
+  },
+  G: async (page) => {
+    const r = await page.evaluate(() => ['late', 'gt', 'freg'].map((cat) => {
+      const G = NASDES.Game, R = G.race, cr = neuve(cat); Weekend.simUpTo(G, Weekend.mainIdx(Weekend.prog(cr))); const t0 = {}; for (const id in cr.table) t0[id] = cr.table[id].p;
+      G.startRace(G.raceSeed()); R.state = 'menu'; G.beginRace(); const p = G.player; AI.make(p, G.rng, p.pj.lat, false); p.ctrl = (c, dt) => AI.control(c, dt, G); R.laps = 3; R.stages = [];
+      let n = 0, pen = false; for (; n < 60 * 900 && !G.report; n++) { G.paused = false; if (!pen && p.lapNo >= 3) { pen = true; p.penS = 10; } G.update(1 / 60); }
+      if (!G.report) throw new Error(cat + ' ' + R.state + ' ' + n + ' tour ' + p.lapNo + ' t ' + R.t + ' ' + !!G.intro);
+      const raw = G.cars.filter((c) => c.finishTime < p.finishTime - p.penAdded).length + 1, rank = G.report.career.rank, pts = cr.table[0].p - t0[0];
+      for (n = 0; n < 60 * 40; n++) { G.paused = false; G.update(1 / 60); }
+      return { cat, raw, rank, fin: p.rank, add: p.penAdded, pts, want: Math.round(Weekend.points(cat, 'race', p.rank, false) * (G.venue.pts || 1)) };
+    }));
+    ok(r.every((x) => x.add >= 10 && x.rank === x.fin && x.pts === x.want), 'G. 10 s de pénalité à l\'arrivée : la place payée est la place finale (' + r.map((x) => x.cat + ' passé ' + x.raw + 'e, payé ' + x.rank + 'e, classé ' + x.fin + 'e, ' + x.pts + '/' + x.want + ' pts').join(' · ') + ')');
   }
 };
 (async () => {
