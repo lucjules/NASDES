@@ -114,7 +114,7 @@ Object.assign(Game, {
 
   /* ---------- conférence de presse (fenêtre du récit) ---------- */
   showPress(w) {
-    const cr = this.career, Q = Career4.pressQs(w), P = this.c4Params(); m0 = Career2.mark(cr); let i = 0;
+    const cr = this.career, Q = Career4.pressQs(w), P = this.c4Params(), m0 = Career2.mark(cr); let i = 0;
     const step = () => {
       if (i >= Q.length) {
         Career4.pressDone(cr, w); this.storyOpen = false; $('story').classList.remove('on');
