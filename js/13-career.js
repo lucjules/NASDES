@@ -68,15 +68,15 @@ const Career = (() => {
      R4 : barème de la série (Weekend.points, 15zze-weekend.js) ; kind 'sprint' : barème du sprint, ni victoire ni podium comptés, la manche
      n'avance pas. Abandons : 0 point, ou classés après les arrivants (stock-cars, Indy, terre, derby). Carrières de l'Histoire : ancien barème. */
   function record(d, order, v, kind) {
-    const wasZero = standings(d).every((r) => r.p === 0), before0 = rankOf(d, 0), fin = order.filter((c) => !c.out), rk = {}, all = {};
-    fin.forEach((c, i) => { rk[c.id] = i + 1; }); order.forEach((c, i) => { all[c.id] = c.out ? fin.length + order.slice(0, i).filter((o) => o.out).length + 1 : rk[c.id]; });
+    const wasZero = standings(d).every((r) => r.p === 0), before0 = rankOf(d, 0), fin = order.filter((c) => !c.out && !c.dnq), rk = {}, all = {};          // dnq : non qualifié, classé après tous les partants (petit plateau)
+    fin.forEach((c, i) => { rk[c.id] = i + 1; }); order.forEach((c, i) => { all[c.id] = c.dnq ? i + 1 : c.out ? fin.length + order.slice(0, i).filter((o) => o.out).length + 1 : rk[c.id]; });
     const sprint = kind === 'sprint', wk = typeof Weekend !== 'undefined' && Weekend.on(d), mult = sprint ? 1 : (v && v.pts) || 1;
     let mine = 0, rivalPts = 0, rivalRank = 0;
     for (const c of order) {
       const out = !!c.out, r = d.table[c.id], pts = wk ? Math.round(Weekend.points(d.cat, sprint ? 'sprint' : 'race', all[c.id], out) * mult) : racePoints(rk[c.id], out, sprint ? mult * 0.35 : mult);
       r.p += pts; if (!sprint) { if (!out && rk[c.id] === 1) r.w++; if (!out && rk[c.id] <= 3) r.t++; if (out) r.d++; }
       if (c.id === 0) mine = pts;
-      if (c.id === d.rival) { rivalPts = pts; rivalRank = out ? 0 : rk[c.id]; }
+      if (c.id === d.rival) { rivalPts = pts; rivalRank = out ? 0 : all[c.id]; }
     }
     const me = order.find((c) => c.id === 0), myRank = me && !me.out ? rk[0] : 0;
     if (!sprint) { d.rr = (d.rr || []).slice(0, d.round).concat([[myRank, mine]]); d.round = Math.min(races(d), d.round + 1); }          // R7 : résultat de chaque manche de la saison (calendrier du QG)
@@ -113,11 +113,13 @@ const Career = (() => {
     }
     return '';
   }
+  /* prime du classement final, et celle de la division au-dessus */
+  const seasonPrize = (d, rank) => Argent.round(C.seasonPay * dm(d).pay * ecoOf(d) * Argent.seasonK(d) * Math.pow(0.85, rank - 1));
   /* fin de saison : prime, contrat, montée / descente ; prépare la saison suivante ; renvoie le résumé affiché */
   function endSeason(d) {
     const other = Patron.lead(d);          // écurie : la saison se juge sur le mieux classé des deux pilotes
     const dv = dm(d), st = standings(d), rank = st.findIndex((r) => r.id === 0) + 1, me = d.table[0], ok = contractOk(d, rank);
-    const eco = ecoOf(d) * Argent.seasonK(d), prize = Argent.round(C.seasonPay * dv.pay * eco * Math.pow(0.85, rank - 1));
+    const eco = ecoOf(d) * Argent.seasonK(d), prize = seasonPrize(d, rank);
     let res = 'stay', promo = 0, nd = d.div;
     if (dv.promote > 0 && d.div < C.divs.length - 1 && rank <= dv.promote) { res = 'promo'; nd = d.div + 1; promo = Argent.round(2000 * C.divs[nd].pay * eco); }
     else if (dv.relegate > 0 && d.div > 0 && rank > NC - dv.relegate) { res = 'releg'; nd = d.div - 1; }
@@ -148,6 +150,6 @@ const Career = (() => {
     d.summary = summary;
     return summary;
   }
-  return { divOf, divName, histDiv, races, mkContract, contractText, skillOf, aggrOf, venues, venue, emptyTable, standings, rankOf, racePoints, aiAge, start, grid, record, coach, contractOk, contractProgress, endSeason, pickContract };
+  return { divOf, divName, histDiv, races, mkContract, contractText, skillOf, aggrOf, venues, venue, emptyTable, standings, rankOf, racePoints, aiAge, start, grid, record, coach, contractOk, contractProgress, seasonPrize, endSeason, pickContract };
 })();
 

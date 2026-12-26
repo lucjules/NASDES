@@ -127,3 +127,23 @@ Sept saisons simulées en tondeuse et en monoplace, deux ans de défis du jour t
 | La monoplace électrique mène au Grand Prix | filière karting, régionale, électrique, Grand Prix ; un passionné attend une formule de promotion entre la régionale et le Grand Prix | corrigé : Formule Espoirs, l'électrique devient une voie à part ([CATEGORIES.md](CATEGORIES.md)) |
 
 Règle : un défi tiré au sort passe par `Modes.fair` ; une nouvelle catégorie reçoit son plafond de fans (`FANS_OF`).
+
+## Carrière : ce qui est annoncé, ce qui arrive
+
+Recherche du 26 décembre 2026 : chaque promesse de la carrière (argent, objectifs, offres, améliorations, messages) comparée à ce que fait le jeu, en
+simulant une saison dans les 25 catégories. Banc : `tools/harness/carriere-vraie.js`.
+
+| Problème | Preuve | État |
+|---|---|---|
+| Le championnat de drift n'avait que deux pilotes | on courait à deux, toujours contre son coéquipier ; les 20 autres finissaient la saison à 0 point | corrigé : un vrai tableau de 16, de l'huitième de finale à la finale, un adversaire différent à chaque duel |
+| En rallycross, quatre pilotes couraient toute la saison et les autres une manche sur neuf | 9 pilotes à 0 point, toi 4e au pire si tu finissais ; même défaut, moins fort, chez les monstres (12 voitures), les tondeuses, les modifieds et les petits ovales (16 à 18) | corrigé : les places se gagnent en qualifications, les non qualifiés sont classés derrière et marquent |
+| Une victoire payée moins que la prime annoncée | rallycross : 6 000 € annoncés, 4 000 € payés ; drift : 5 000 € et 1 150 € | corrigé : la place est payée telle quelle |
+| Primes de la manche annoncées sans son bonus | la finale paie 40 % de plus, « Mon argent » ne le disait pas | corrigé : « Ce que rapporte la prochaine course » donne les montants exacts, avec le rival, la course sprint et le classement final |
+| Une course sprint simulée ne payait rien | la même, conduite, payait | corrigé |
+| L'écran des gains ne tombait pas juste | salaire, sponsor et produits dérivés comptés dans le solde mais pas écrits ; « Inscription −0 € » pour un pilote qui ne paie rien | corrigé : les lignes font le total |
+| « Course éclair, pour les mêmes primes » payait 60 % de plus | reste d'un temps où la prime suivait la distance | corrigé |
+| « La course la plus longue de la saison » ne l'était pas | toujours faux en endurance, une fois sur cinq en Grand Prix | corrigé : « bien plus longue que d'habitude » |
+| « Départ : résultat des qualifications » sans qualifications | carrière réglée sans qualifications : la grille suit le championnat | corrigé |
+
+Règles : une prime affichée se calcule avec `Argent.next` (la même formule que le règlement) ; un sport à petit plateau passe par `Weekend.qualify` ;
+le tableau de drift est dans `cr.wk.duel` (`Weekend.duel`, `js/15zze-weekend.js`).

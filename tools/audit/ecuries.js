@@ -7,8 +7,7 @@
       ton écurie, et le pilote dont tu prends le baquet court pour la dernière écurie ;
    B. course de carrière : les deux voitures d'une écurie ont la même livrée (carrosserie, accent, sponsor), le même concept, des
       numéros différents ; ta voiture prend les couleurs de ton écurie ;
-   C. plateaux réduits (16, 18, 20) : écuries entières, la tienne et celle de ton rival toujours là ; sur 22 manches, chaque autre
-      écurie saute autant de manches à une près (écart ≤ 1) ;
+   C. plateaux réduits (16, 18, 20) : complets, ton coéquipier et ton rival toujours là ; les autres places se gagnent en qualifications
    D. course rapide (9, 22, 30 voitures) : écuries par deux dans l'ordre, invitées au-delà de 22 ; toi, sans écurie ;
    E. classement des constructeurs = somme des points des deux pilotes ; titre des constructeurs : +0,03 de force à l'intersaison ;
    F. sauvegarde d'une carrière à 7 écuries : forces et reconnaissance gardées, les 4 nouvelles ajoutées (force de base, reconnaissance 10) ;
@@ -66,26 +65,24 @@ const KEY = 'ovalia.save.v3', SAVE0 = { [KEY]: JSON.stringify({ v: 3, meta: { tu
   ok(!B.bad.length, 'B. livrée, sponsor et concept communs, numéros différents' + (B.bad.length ? ' : ' + B.bad.join(' ; ') : ''));
   ok(B.myCol === B.teamCol, 'B. ta voiture aux couleurs de ton écurie');
 
-  /* C. plateaux réduits */
+  /* C. plateaux réduits : les places se gagnent en qualifications (Weekend.qualify), ton coéquipier et ton rival sont là */
   const C = await page.evaluate(() => {
-    const G = NASDES.Game, cr = G.career, pt = Meta.ptOf(cr), rt = Meta.teamOf(cr.rival, cr), res = {}, skip = {};
+    const G = NASDES.Game, cr = G.career, mate = Meta.mateOf(cr), res = {}, seen = {};
     for (const n of [16, 18, 20]) {
-      let whole = true, mine = true, riv = true;
+      let size = true, mine = true, riv = true;
       for (let r = 0; r < 22; r++) {
-        cr.round = r; const keep = Rules.entries(G, n), cnt = {};
-        for (const c of keep) if (c !== G.player || pt >= 0) { const t = Meta.teamOf(c.id, cr); cnt[t] = (cnt[t] || 0) + 1; }
-        if (keep.size !== n || Object.values(cnt).some((k) => k !== 2)) whole = false;
-        if (cnt[pt] !== 2) mine = false; if (rt !== pt && cnt[rt] !== 2) riv = false;
-        if (n === 16) for (let t = 0; t < TEAMS.length; t++) if (!cnt[t]) skip[t] = (skip[t] || 0) + 1;
+        cr.round = r; const keep = Rules.entries(G, n), ids = [...keep].map((c) => c.id);
+        if (keep.size !== n || new Set(ids).size !== n) size = false; if (!ids.includes(mate)) mine = false; if (!ids.includes(cr.rival)) riv = false;
+        if (n === 16) for (const id of ids) seen[id] = (seen[id] || 0) + 1;
       }
-      res[n] = { whole, mine, riv };
+      res[n] = { size, mine, riv };
     }
     cr.round = 0;
-    const sk = Object.keys(skip).filter((t) => +t !== pt && +t !== rt).map((t) => skip[t]);
-    return { res, sk, spread: sk.length ? Math.max(...sk) - Math.min(...sk) : 0 };
+    const L = []; for (let id = 1; id < CFG.race.cars; id++) if (id !== mate && id !== cr.rival) L.push(id); L.sort((a, b) => Weekend.level(cr, b) - Weekend.level(cr, a)); const avg = (q) => q.reduce((t, id) => t + (seen[id] || 0), 0) / q.length;
+    return { res, top: avg(L.slice(0, 6)), low: avg(L.slice(-6)) };
   });
-  for (const n of [16, 18, 20]) ok(C.res[n].whole && C.res[n].mine && C.res[n].riv, 'C. plateau de ' + n + ' : écuries entières, la tienne et celle du rival présentes');
-  ok(C.spread <= 1, 'C. 22 manches à 16 voitures : manches sautées par écurie ' + C.sk.join(', ') + ' (écart ' + C.spread + ' ≤ 1)');
+  for (const n of [16, 18, 20]) ok(C.res[n].size && C.res[n].mine && C.res[n].riv, 'C. plateau de ' + n + ' : complet, ton coéquipier et ton rival présents');
+  ok(C.top > C.low + 5, 'C. 22 manches à 16 voitures : les six meilleurs en courent ' + C.top.toFixed(1) + ', les six moins bons ' + C.low.toFixed(1));
 
   /* D. course rapide */
   const D = await page.evaluate(() => {

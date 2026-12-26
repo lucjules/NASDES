@@ -97,23 +97,17 @@ const Rules = {
     G.fieldN = Math.min(n, keep.size);
   },
   /* audit 8 (lot A3) : les engagés, écurie par écurie (deux pilotes chacune). Hors carrière, les baquets vont dans l'ordre (ids 1-2 = écurie 0…),
-     ce qui garde des écuries entières. En carrière : toi, ton coéquipier, puis les écuries entières ; quand le plateau est réduit (petits
-     ovales, catégories à 16 ou 18 voitures), les écuries qui sautent la manche changent d'une manche à l'autre ; au-delà de 22 voitures, invitées */
+     ce qui garde des écuries entières. En carrière, quand le plateau est réduit (petits ovales, catégories à 16 ou 18 voitures,
+     finale de rallycross à 6), les places se gagnent en qualifications (Weekend.qualify) ; au-delà de 22 voitures, des invités */
   entries(G, n) {
     if (G.qm && G.qm.id === 'duel') return new Set([G.player, G.cars[G.qm.foe]]);          // duel : toi et ton adversaire
     const keep = new Set([G.player]), cr = G.mode === 'career' && !G.special && G.career && G.career.started ? G.career : null;
     if (!cr || (typeof Hist !== 'undefined' && Hist.season(cr))) { const qt = !cr && G.quickTeam ? G.quickTeam() : -1; if (qt >= 0) { const m = G.cars.find((c) => c.id === 2 * qt + 1); if (m && n > 1) keep.add(m); } /* lot G : l'écurie choisie en course rapide : ton coéquipier est toujours au départ */ for (const c of G.cars) if (keep.size < n && c.idx > 0) keep.add(c); return keep; }          // histoire : ses saisons comptent les pilotes dans l'ordre
-    const NC = CFG.race.cars, NT = TEAMS.length, pt = Meta.ptOf(cr), by = [], rt = cr.rival > 0 ? Meta.teamOf(cr.rival, cr) : -1;
-    for (const c of G.cars) if (c.id > 0) { const t = Meta.teamOf(c.id, cr); (by[t] || (by[t] = [])).push(c); }
-    const order = []; if (pt >= 0) order.push(pt); if (rt >= 0 && rt !== pt) order.push(rt);          // ton écurie, puis celle de ton rival
-    /* rotation des autres écuries : la fenêtre des m écuries engagées avance de m à chaque manche, donc d'une manche à l'autre chacune
-       saute autant de manches à une près (avant : un décalage de 3 sur les 11 écuries, la tienne et celle du rival comprises : sur une
-       saison de 22 manches à 16 voitures, de 6 à 10 manches sautées selon l'écurie) */
-    const oth = []; for (let t = 0; t < NT; t++) if (t !== pt && t !== rt) oth.push(t);
-    const used = 1 + order.reduce((a, t) => a + (by[t] ? by[t].length : 0), 0), m = Math.max(0, Math.floor((n - used) / 2)), k = oth.length ? ((cr.round | 0) * Math.max(1, m) + (cr.season | 0) * 5) % oth.length : 0;
-    for (let j = 0; j < oth.length; j++) order.push(oth[(j + k) % oth.length]);
-    for (let t = NT; t < by.length; t++) order.push(t);          // invitées (ids ≥ 22) en dernier
-    for (const t of order) for (const c of by[t] || []) if (keep.size < n && (c.id < NC || t >= NT)) keep.add(c);
+    const NC = CFG.race.cars, run = Weekend.runSes(cr), car = (id) => { const c = G.cars.find((x) => x.id === id); if (c && keep.size < n) keep.add(c); };
+    if (run && run.k === 'duels') { car(Weekend.foe(cr)); return keep; }          // drift : ton adversaire du tableau
+    if (n >= 12) { car(Meta.mateOf(cr)); if (cr.rival > 0) car(cr.rival); }          // il y a de la place : ton coéquipier et ton rival sont toujours là
+    for (const id of Weekend.qualify(cr)) car(id);          // les autres places se gagnent en qualifications
+    for (const c of G.cars) if (c.id >= NC && keep.size < n) keep.add(c);          // au-delà de 22 : les invités
     return keep;
   },
   /* même calcul que setupField (et la limite de la catégorie, 15p), mais avant de charger le circuit : sert à dessiner le bon nombre de boîtes */

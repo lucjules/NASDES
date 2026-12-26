@@ -25,9 +25,11 @@
     finLines(f, way) { return LINES[way].map(([k, t]) => (f[k] ? row(T(t), signed(OUT.has(k) ? -f[k] : f[k])) : '')).join(''); },
     /* ce que rapporte une course, d'après le contrat en cours */
     payCard(cr) {
-      const at = (r) => fmtMoney(Argent.prize(cr, r)), k = cr.contract, g = cr.dc.goal;
-      return card(T('CE QUE RAPPORTE UNE COURSE'), row(T('Salaire, quoi qu\'il arrive'), '<b>' + fmtMoney(cr.salary) + '</b>') + row(T('Victoire'), '+' + at(1)) + row(T('Podium'), '+' + at(3) + ' ' + T('à') + ' ' + at(2)) + row(T('De la 4e à la 10e place'), '+' + at(10) + ' ' + T('à') + ' ' + at(4)) +
-        (k && k.per ? row(T('Sponsor') + ' · ' + escH(T(k.brand)), '+' + fmtMoney(k.per)) : '') + '<h4>' + T('EN FIN DE SAISON') + '</h4>' + (g ? row(escH(Pilote.goalText(g)), '+' + fmtMoney(Argent.goalPay(cr))) : '') + (k ? row(escH(k.text) + ' · ' + escH(T(k.brand)), '+' + fmtMoney(k.reward)) : '') +
+      const N = Argent.next(cr), at = (r) => fmtMoney(N.at(r)), k = cr.contract, g = cr.dc.goal, sp = (n) => '+' + fmtMoney(Career.seasonPrize(cr, n));
+      const pod = Math.min(3, N.last), low = N.last > 3 ? row(T('De la 4e à la {n}e place', { n: N.last }), '+' + at(N.last) + ' ' + T('à') + ' ' + at(4)) : '';
+      return card(T('CE QUE RAPPORTE LA PROCHAINE COURSE'), row(T('Salaire, quoi qu\'il arrive'), '<b>' + fmtMoney(cr.salary) + '</b>') + row(T('Victoire'), '+' + at(1)) + (pod > 1 ? row(T('Podium'), pod > 2 ? '+' + at(3) + ' ' + T('à') + ' ' + at(2) : '+' + at(2)) : '') + low +
+        row(T('Devancer ton rival'), '+' + fmtMoney(N.rival)) + (k && k.per ? row(T('Sponsor') + ' · ' + escH(T(k.brand)), '+' + fmtMoney(k.per)) : '') + (N.sprint ? note(T('Course sprint de ce week-end : {p} % de ces primes, sans salaire.', { p: Math.round(N.sprint * 100) })) : '') +
+        '<h4>' + T('EN FIN DE SAISON') + '</h4>' + (g ? row(escH(Pilote.goalText(g)), '+' + fmtMoney(Argent.goalPay(cr))) : '') + (k ? row(escH(k.text) + ' · ' + escH(T(k.brand)), '+' + fmtMoney(k.reward)) : '') + row(T('Classement final, du champion au dernier'), sp(1) + ' ' + T('à') + ' ' + sp(CFG.race.cars)) +
         note(T('Les réparations, les pneus et les améliorations sont payés par ton écurie.')));
     },
     purseHtml(meta) {
@@ -70,8 +72,14 @@
 })();
 
 Object.assign(I18N.en, {
+  'Départ : côte à côte, un contre un': 'Start: side by side, one on one', '{n} tours par duel': '{n} laps per battle', 'Huitième de finale': 'Round of 16', 'Quart de finale': 'Quarter-final', 'Demi-finale': 'Semi-final', 'Finale': 'Final',
+  'HUITIÈME DE FINALE': 'ROUND OF 16', 'QUART DE FINALE': 'QUARTER-FINAL', 'DEMI-FINALE': 'SEMI-FINAL', 'FINALE': 'FINAL',
+  'DUEL GAGNÉ': 'BATTLE WON', '{n} est éliminé': '{n} is out', 'LE TABLEAU': 'THE BRACKET', 'ÉLIMINÉ': 'KNOCKED OUT', '{n} est battu : l\'épreuve est à toi': '{n} is beaten: the event is yours', 'battu par {n} · {r} de l\'épreuve sur {k}': 'beaten by {n} · {r} of {k} in the event',
+  'Les points et l\'argent arrivent à la fin du tableau : plus tu vas loin, plus ils montent.': 'Points and money come at the end of the bracket: the further you go, the bigger they get.',
+  '{n} pilotes non qualifiés pour cette course : ils sont classés derrière.': '{n} drivers did not qualify for this race: they are classified behind.',
+  'Course sprint simulée': 'Simulated sprint race', '{r} de la course sprint : prime de {m}.': '{r} in the sprint race: {m} bonus.',
   'Mon argent': 'My money', 'Comptes': 'Accounts', 'Primes de course': 'Race bonuses', 'Objectif de l\'écurie tenu': 'Team target met', 'Casques': 'Helmets',
-  'Podium': 'Podium', 'CE QUE RAPPORTE UNE COURSE': 'WHAT A RACE PAYS', 'Salaire, quoi qu\'il arrive': 'Salary, whatever happens', 'De la 4e à la 10e place': '4th to 10th place', 'à': 'to', 'EN FIN DE SAISON': 'AT THE END OF THE SEASON',
+  'Podium': 'Podium', 'CE QUE RAPPORTE LA PROCHAINE COURSE': 'WHAT THE NEXT RACE PAYS', 'Devancer ton rival': 'Beating your rival', 'Course sprint de ce week-end : {p} % de ces primes, sans salaire.': 'This weekend\'s sprint race: {p}% of these bonuses, no salary.', 'Classement final, du champion au dernier': 'Final standings, from champion to last', 'Salaire, quoi qu\'il arrive': 'Salary, whatever happens', 'De la 4e à la {n}e place': '4th to {n}th place', 'à': 'to', 'EN FIN DE SAISON': 'AT THE END OF THE SEASON',
   'ÉTUDES À CHAQUE COURSE': 'STUDIES AT EVERY RACE', 'Plus de points = des pièces plus vite. Ils sont pris sur ceux de l\'écurie : il en reste moins pour améliorer la voiture.': 'More points = parts sooner. They come out of the team\'s own points: less is left to upgrade the car.',
   'Les réparations, les pneus et les améliorations sont payés par ton écurie.': 'Repairs, tyres and upgrades are paid for by your team.',
   'MON COMPTE · SAISON {s}': 'MY ACCOUNT · SEASON {s}', 'Les lignes arrivent après ta première course.': 'Entries appear after your first race.', 'Autres rentrées': 'Other income',
@@ -88,7 +96,7 @@ Object.assign(I18N.en, {
   'Tu lances toi-même les études, les pièces et les améliorations, avec les points de l\'écurie, et tu choisis ton sponsor.': 'You start projects, parts and upgrades yourself, with the team\'s points, and you pick your sponsor.',
   'Sous contrat : ton écurie te fournit les voitures débloquées et paie leurs améliorations.': 'Under contract: your team provides the unlocked cars and pays for their upgrades.',
   'Prime d\'une victoire': 'Win bonus', 'Objectif tenu': 'Target met', '{n} points de l\'écurie': '{n} team points', 'Il manque {n} points de développement': '{n} development points short', 'Prime de résultat': 'Result bonus', 'Dotation et séances': 'Allowance and sessions',
-  'Écurie : pneus, réparations et améliorations à sa charge. Ta prime de résultat : jusqu\'à {a} pour une victoire.': 'Your team covers tyres, repairs and upgrades. Your result bonus: up to {a} for a win.',
+  'Écurie : pneus, réparations et améliorations à sa charge. Ta prime pour une victoire à la prochaine course : {a}.': 'Your team covers tyres, repairs and upgrades. Your bonus for winning the next race: {a}.',
   'Plafond de dépenses de la saison': 'Season spending cap', 'encore {m}': '{m} left', 'Plafond de dépenses atteint : il reste {m} pour cette saison': 'Spending cap reached: {m} left for this season',
   'Primes de l\'équipe': 'Team bonuses', 'Une bonne place coûte aussi : les mécaniciens et les pilotes touchent leur part de la prime ({a} pour une victoire).': 'A good result costs too: mechanics and drivers get their share of the prize ({a} for a win).',
   'Bénéfices partagés avec l\'équipe': 'Profits shared with the team',

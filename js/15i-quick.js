@@ -359,7 +359,7 @@ Object.assign(Game, {
   },
   /* bouton « retour » des résultats (R9 : les cas particuliers des modules, autrefois 7 surcouches, dans l'ordre où elles s'appliquaient) */
   resultsBack() {
-    if (this.backDirt() || this.backHist() || this.backEditor() || this.backModes() || this.backSide()) return;
+    if (this.backDirt() || this.backTour() || this.backHist() || this.backEditor() || this.backModes() || this.backSide()) return;
     $('results').classList.remove('on');
     if (this.mode === 'career' && !this.special) { this.careerContinue(true); return; }
     const sp = this.special, tab = !sp ? 'race' : sp.id === 'duo' ? 'duo' : sp.id === 'ta' ? 'tt' : sp.id === 'daily' ? 'daily' : null;

@@ -39,8 +39,17 @@ const Argent = (() => {
   }
   const win = (c) => of(c.cat)[1] * divK(c.div);
   const bonusK = (rank) => { if (!(rank >= 1)) return 0; const i = Math.min(rank - 1, BONUS.length), a = Math.floor(i), x = BONUS[a] || 0, y = BONUS[a + 1] || 0; return x + (y - x) * (i - a); };
-  /* prime d'une place, sous contrat, au niveau de difficulté de la carrière */
-  const prize = (c, r) => round(CFG.eco.payTop * (CFG.career.divs[c.div] || CFG.career.divs[0]).pay * diffFromSkill(c.skill).pay * ecoOf(c) * bonusK(r));
+  /* prime d'une place, sous contrat, au niveau de difficulté de la carrière. v : la manche (Career.venue), dont les primes comptent :
+     c'est exactement ce que paie Game.settle */
+  const fieldOf = (c, v) => (c.cat === 'drift' ? CFG.race.cars : Math.min(CFG.race.cars, catDisc(c).field || 99, v && FIELD[v.track] || 99));          // drift : la place est celle du tableau complet
+  const prize = (c, r, v) => round(CFG.eco.payTop * (CFG.career.divs[c.div] || CFG.career.divs[0]).pay * diffFromSkill(c.skill).pay * ecoOf(c) * (v ? v.pay : 1) * bonusK(r));
+  /* la prochaine course, ligne par ligne, pour « Mon argent » : places payées, rival, part de la course sprint */
+  function next(c) {
+    const v = Career.venue(c), n = fieldOf(c, v); let last = 0; for (let r = 1; r <= n && prize(c, r, v) > 0; r++) last = r;
+    const s = Weekend.on(c) && Weekend.prog(c).find((x) => x.k === 'sprint');
+    return { v, n, last, at: (r) => prize(c, r, v), rival: Math.round(CFG.career.rivalPay * (CFG.career.divs[c.div] || CFG.career.divs[0]).pay * diffFromSkill(c.skill).pay * v.pay * ecoOf(c) / 10) * 10, sprint: s ? clamp(sprintLaps(v, s) / Math.max(1, v.laps), 0.2, 1) : 0 };
+  }
+  const sprintLaps = (v, s) => Math.max(3, Math.round(v.laps * (s.dist || 0.35)));
   const goalPay = (c) => round(3 * (c.dc ? c.dc.salary : c.salary));          // objectif de l'écurie tenu : trois salaires, en fin de saison
   /* une saison ordinaire dans la catégorie : les prix de ce que le pilote s'offre en suivent l'échelle */
   const ref = (c) => (of(c.cat)[0] * divK(c.div) + 0.4 * win(c)) * Math.max(6, Career.races(c));
@@ -117,5 +126,5 @@ const Argent = (() => {
     for (const q of o.offers || []) if (q.kind !== 'seat') q.salary = salary(o, q.team, q.status || 2, q.cat, q.cat ? 0 : o.div);
     for (const q of o.xoffers || []) q.salary = salary(o, q.team, 2, q.cat, q.div);
   }
-  return { V, SCALE, BOSS, BONUS, PRIO, KIT, UPS, SEASON, upName, pilot, eco, ecoCat, seasonK, round, salary, win, bonusK, prize, goalPay, STUDY, ref, upCost, staffCost, grant, buyUp, auto, startUp, kitPrice, hasKit, buyKit, sanKit, dream, rescale, migrate };
+  return { V, SCALE, BOSS, BONUS, PRIO, KIT, UPS, SEASON, upName, pilot, eco, ecoCat, seasonK, round, salary, win, bonusK, prize, next, sprintLaps, goalPay, STUDY, ref, upCost, staffCost, grant, buyUp, auto, startUp, kitPrice, hasKit, buyKit, sanKit, dream, rescale, migrate };
 })();
