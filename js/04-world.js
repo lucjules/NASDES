@@ -195,6 +195,7 @@ function buildWorld(parent) {
   Paille.reset(LEVEL); const pitArea = buildPitArea(B, LEVEL, parent);
   // ---- protections solides : pneus, paille, murs absorbants (04g-barriers.js)
   Barriers.build(PitLayout.want.disc); buildBarriers(B, LEVEL); Cones.reset();
+  Decors.panneaux(B, parent, LEVEL);          // 200, 150, 100, 50 m avant les gros freinages (05pb-decors.js)
   // damier de la ligne d'arrivée
   const cw = (2 * HW) / 16;
   if (Track.def.theme !== 'scrap') for (let c = 0; c < 16; c++) for (let r = 0; r < 2; r++) {          // une arène de derby n'a pas de ligne d'arrivée

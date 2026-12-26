@@ -17,8 +17,8 @@
    Niveaux : rien en Ultra bas ; densité croissante de Bas à Hyper Max (scen 0 à 3).
    ===================================================================== */
 const Paysage = (() => {
-  /* familles de lieux (thème du circuit) ; null : lieu déjà bâti (ville, port), rien à ajouter */
-  const FAMILY = { city: null, urban: null, port: null, riviera: null,
+  /* familles de lieux (thème du circuit) ; ville, halles, port, midi : quartiers bâtis (05pb-decors.js) */
+  const FAMILY = { city: 'ville', urban: 'halles', port: 'port', riviera: 'midi',
     forest: 'forest', ring: 'forest', pins: 'forest', ombre: 'forest', alpine: 'mountain', mount: 'mountain', gorge: 'mountain', ice: 'snow', desert: 'desert', quarry: 'rock',
     bowl: 'industrial', scrap: 'industrial', stadium: 'industrial', driftzone: 'industrial', sea: 'sea', sables: 'desert', volcan: 'lava' };
   /* espèces (cartes de l'atlas) : 0 feuillu, 1 chêne, 2 sapin, 3 peuplier, 4 bouleau, 5 buisson, 6 sapin enneigé, 7 broussaille sèche
@@ -37,6 +37,9 @@ const Paysage = (() => {
     lava: { forest: 0.86, mix: [[2, 3], [5, 2]], scrub: 0.35, fields: 0, crops: 0, villages: 0.3, farms: 0.2, turbines: 0, hedges: 0, rocks: 1.8 },          // coulées de lave froides : roche noire, quelques pins au loin (def.scape)
     dry: { forest: 0.8, mix: [[1, 5], [5, 3], [7, 2], [0, 1]], scrub: 0.5, fields: 0.8, crops: 1, dry: 1, villages: 0.4, farms: 0.8, turbines: 0.6, hedges: 0, rocks: 0.6 },          // collines sèches : chênes épars, broussailles, foin doré, ranchs (def.scape)
     park: { forest: 0.3, mix: [[0, 5], [1, 4], [4, 1.5], [3, 1]], fields: 0.4, crops: 0, villages: 0.5, farms: 0.3, turbines: 0, hedges: 0.5 },          // parc royal : futaie de feuillus, allées, prés (def.scape)
+    ville: { bati: 'ville', mix: [] }, halles: { bati: 'halles', mix: [] }, port: { bati: 'port', mix: [] }, midi: { bati: 'midi', mix: [] },          // des rues et des quartiers, pas de campagne (05pb-decors.js)
+    dunes: { forest: 0.8, mix: [[5, 4], [2, 1]], scrub: 1.4, fields: 0, crops: 0, villages: 0.4, farms: 0, turbines: 0.8, hedges: 0 },          // dunes : oyats, buissons, quelques pins (def.scape)
+    toscane: { forest: 0.74, mix: [[1, 4], [5, 3], [0, 1]], scrub: 0.2, fields: 1, crops: 1, vignes: 1, villages: 1, farms: 1, turbines: 0, hedges: 0.3 },          // collines de vignes et d'oliviers (def.scape)
     industrial: { forest: 0.72, mix: [[0, 3], [1, 2], [3, 1], [5, 1]], fields: 0, crops: 0, villages: 0, farms: 0, turbines: 0, hedges: 0, sheds: 1 }
   };
   const family = (d) => (d && d.scape && d.scape in FP ? d.scape : d && d.theme && d.theme in FAMILY ? FAMILY[d.theme] : 'country');          // def.scape : paysage choisi par le circuit (finitions 5)
@@ -249,12 +252,13 @@ gl_Position = projectionMatrix * mvPosition;`;
     /* eau et reliefs : lac de l'infield, mer, rivière de la gorge, montagnes du fond */
     const lake = !(d.id === 'roval' || d.noLake || d.id === 'road'), lr = clamp(Track.R1 * 0.3, 22, 60);
     let seaN = null; if (d.theme === 'sea') { const f0 = Track.frame(0, {}), dd = shoreDist(f0, 70); seaN = { x: f0.x - f0.lx * dd, z: f0.z - f0.lz * dd, nx: -f0.lx, nz: -f0.lz }; }
-    const pitZ = typeof pitFootprint === 'function' ? pitFootprint() : null;
+    const pitZ = typeof pitFootprint === 'function' ? pitFootprint() : null, eau = Decors.masque();
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
       const c = j * nx + i, x = cx(i), z = cz(j);
       if (lake && (x / (2.3 * lr + 18)) ** 2 + (z / (lr + 18)) ** 2 < 1) block[c] |= 2;
       if (seaN && (x - seaN.x) * seaN.nx + (z - seaN.z) * seaN.nz > -12) block[c] |= 2;
       if (typeof trackGorge === 'function' && trackGorge(x, z)) block[c] |= 2;
+      if (eau && eau(x, z)) block[c] |= 2;
       if (marg[c] < 60 && pitZ && pitZ(x, z)) block[c] |= 4;
       for (const m of MOUNTS) if ((x - m[0]) ** 2 + (z - m[1]) ** 2 < (m[2] * 0.8) ** 2) block[c] |= 8;
     }
@@ -357,7 +361,8 @@ gl_Position = projectionMatrix * mvPosition;`;
     const spots = (count, m0, m1, gap, taken) => { const out = []; for (let t = 0; t < count * 40 && out.length < count; t++) {
       const x = x0 + R() * G.nx * C, z = z0 + R() * G.nz * C, c = at(x, z); if (c < 0 || block[c] || use[c] || marg[c] < m0 || marg[c] > m1) continue;
       if (taken.concat(out).some((q) => Math.hypot(q[0] - x, q[1] - z) < gap)) continue; out.push([x, z]); } return out; };
-    const towns = [], roads = [];
+    const towns = [], roads = [], out = new THREE.Group(); out.name = 'paysage';
+    const kit = { B, F, G, P, LV, at, free, claim, areaFree, treeAt, roads, out, info: {} }; Decors.avant(kit);          // ce que le nom du circuit promet, et les quartiers des villes : le reste du pays se range autour
     /* ---------- villages ---------- */
     if (P.villages && LV >= 0) {
       const nv = clampI(Math.round(area * 0.12 * P.villages), 1, LV >= 2 ? 5 : 3);
@@ -404,7 +409,7 @@ gl_Position = projectionMatrix * mvPosition;`;
       }
     }
     /* ---------- routes : de chaque village vers le large (elles contournent la piste) ---------- */
-    if (fam !== 'industrial' || true) {
+    if (!P.bati) {
       const grow = (sx, sz, ang, len, w) => { const pts = [[sx, sz]]; let x = sx, z = sz, a = ang, bend = 0;
         for (let t = 0; t < len; t += 24) {
           bend = bend * 0.8 + (R() - 0.5) * 0.18; a += bend;
@@ -430,7 +435,7 @@ gl_Position = projectionMatrix * mvPosition;`;
       }
       return nCar;
     };
-    if (LV >= 1) {
+    if (LV >= 1 && !P.bati) {
       const st = (Track.stands || [])[0];
       if (st) {          // la grande tribune : sur la ligne droite des stands, côté extérieur
         const sA = st[0], sB = st[1], f = Track.frame((sA + sB) / 2, {}), L = Math.min(sB - sA, 360), m0 = (() => { let best = null; for (let off = 0; off < 140; off += 8) { const x = f.x - f.lx * (-Track.wallLat + 40 + off), z = f.z - f.lz * (-Track.wallLat + 40 + off), c = at(x, z); if (c >= 0 && marg[c] > 4 && !block[c] && !use[c]) { best = off; break; } } return best; })();
@@ -455,7 +460,7 @@ gl_Position = projectionMatrix * mvPosition;`;
       const phi = hv(3, 5) * Math.PI, ux = Math.cos(phi), uz = Math.sin(phi), vx = -uz, vz = ux, ext = Math.hypot(G.nx, G.nz) * C / 2, mx = x0 + G.nx * C / 2, mz = z0 + G.nz * C / 2;
       const cut = (span, a, b) => { const o = [-span]; while (o[o.length - 1] < span) o.push(o[o.length - 1] + a + R() * b); return o; };
       const U1 = cut(ext, 80, 110), V1 = cut(ext, 70, 80), hills = Track.def.theme === 'hills' || Track.def.theme === 'country';
-      const CROPS = P.dry ? [['hay', 3], ['wheat', 2.5], ['barley', 1.5], ['plow', 1], ['meadow', 1], ['vine', 1.4]] : P.crops ? [['meadow', 3], ['hay', 1.5], ['wheat', 3], ['barley', 2], ['plow', 2], ['corn', 1.5], ['colza', 0.7]].concat(hills ? [['vine', 1.6]] : []) : [['meadow', 2], ['hay', 1]];
+      const CROPS = P.vignes ? [['vine', 5], ['wheat', 1.5], ['hay', 1.5], ['meadow', 1]] : P.dry ? [['hay', 3], ['wheat', 2.5], ['barley', 1.5], ['plow', 1], ['meadow', 1], ['vine', 1.4]] : P.crops ? [['meadow', 3], ['hay', 1.5], ['wheat', 3], ['barley', 2], ['plow', 2], ['corn', 1.5], ['colza', 0.7]].concat(hills ? [['vine', 1.6]] : []) : [['meadow', 2], ['hay', 1]];
       const INNER = [['meadow', 4], ['hay', 1]];          // dans l'infield : des prés fauchés, pas de cultures
       const pal = rgb(G.PAL.ground || 0x3a9b57), mix2 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
       const g0 = fam === 'dry' ? rgb(0xa8a466) : fam === 'mountain' ? rgb(0x7f9e55) : fam === 'forest' ? rgb(0x6f9448) : rgb(0x6d9c4c);
@@ -516,13 +521,13 @@ gl_Position = projectionMatrix * mvPosition;`;
       if (c0) { const a = R() * Math.PI, u = unit(); for (let k = -3; k <= 3; k++) { const x = c0[0] + Math.cos(a) * k * 230, z = c0[1] + Math.sin(a) * k * 230, c = at(x, z); if (c < 0 || marg[c] < 500 || (block[c] & 10) || use[c] === 3) continue;
         const y = groundY(x, z), H = 78; put(B, u.tow, x, y - 1, z, 3.6, H + 1, 3.6, 0, rgb(0xe8ebef)); const yaw = a + Math.PI / 2; put(B, u.box, x, y + H, z, 3.2, 3.4, 9, yaw, rgb(0xe2e5ea)); rot0.push([x + Math.sin(yaw) * 5, y + H + 1.7, z + Math.cos(yaw) * 5, yaw, R() * 6]); } }
     }
+    Decors.apres(kit);
     /* ---------- routes dessinées ---------- */
     const ROAD = rgb(0x52565d), LINE = rgb(0xe9ecef);
     for (const r of roads) { ribbon(F, r.pts, r.w, r.town ? rgb(0x6a6d72) : ROAD, 0.16);
       if (LV >= 2 && !r.town) for (let k = 0; k + 1 < r.pts.length; k++) { const [ax, az] = r.pts[k], [bx, bz] = r.pts[k + 1]; ribbon(F, [[ax + (bx - ax) * 0.2, az + (bz - az) * 0.2], [ax + (bx - ax) * 0.55, az + (bz - az) * 0.55]], 0.2, LINE, 0.2); } }
 
     /* ---------- maillages ---------- */
-    const out = new THREE.Group(); out.name = 'paysage';
     if (B.p.length) { const mat = new THREE.MeshLambertMaterial({ vertexColors: true }); for (const g of B.buildChunks(320)) { const m = new THREE.Mesh(g, mat); m.userData.noLift = true; out.add(m); } }
     if (F.p.length) { const mat = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); for (const g of F.buildChunks(400)) { const m = new THREE.Mesh(g, mat); m.userData.noLift = true; m.userData.flat = true; out.add(m); } }
     if (trees.size) {
@@ -546,7 +551,7 @@ gl_Position = projectionMatrix * mvPosition;`;
     }
     parent.add(out);
     let nInst = 0; for (const t of trees.values()) nInst += t.k.length;
-    const info = { fam, lv: LV, trees: nInst, towns: towns.length, roads: roads.length, fields: G.nFields || 0, tris: (B.p.length + F.p.length) / 9, ms: Math.round(performance.now() - t0) };
+    const info = { fam, lv: LV, trees: nInst, towns: towns.length, roads: roads.length, fields: G.nFields || 0, lots: kit.info.lots || 0, tris: (B.p.length + F.p.length) / 9, ms: Math.round(performance.now() - t0) };
     Paysage.last = info; G = null;
     return info;
   }
@@ -561,5 +566,5 @@ gl_Position = projectionMatrix * mvPosition;`;
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); m.geometry.dispose(); m.geometry = g; m.material.vertexColors = true; m.material.color.setRGB(1, 1, 1); m.material.needsUpdate = true;
   }
-  return { prepare, build, mountains, tintGround, family, groundY, atlas, last: null };
+  return { prepare, build, mountains, tintGround, family, groundY, atlas, kit: { unit, put, loc, shade, house, footY, R }, last: null };
 })();
