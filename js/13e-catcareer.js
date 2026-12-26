@@ -86,8 +86,8 @@ function eventVenue(v, cat, discId) {
    laps : distance ; pay : primes (elles suivent déjà la distance) ; inv : tant de premiers partent dans l'ordre inverse (15zze-weekend.js) */
 const RDV = {
   nuit: { name: 'Nocturne', note: 'Course sous les projecteurs : la piste est froide, les pneus chauffent moins vite.', cls: 'night', not: ['freg', 'retro'], sky: 'night' },
-  classique: { name: 'Grande classique', note: 'La course la plus longue de la saison : ménage tes pneus, les primes sont plus grosses.', cls: 'hot', not: ['rx', 'drift', 'derby', 'monster', 'mower'], laps: 1.6, pay: 1.2 },
-  court: { name: 'Course éclair', note: 'Distance réduite : tout se joue dès le départ, pour les mêmes primes.', cls: 'hot', cats: ['kart', 'legends', 'smod', 'midget', 'sprint', 'mod', 'freg', 'fesp', 'tour', 'heavy'], laps: 0.6, pay: 1.6 },
+  classique: { name: 'Grande classique', note: 'Course bien plus longue que d\'habitude : ménage tes pneus, les primes sont plus grosses.', cls: 'hot', not: ['rx', 'drift', 'derby', 'monster', 'mower'], laps: 1.6, pay: 1.2 },
+  court: { name: 'Course éclair', note: 'Distance réduite : tout se joue dès le départ, pour les mêmes primes.', cls: 'hot', cats: ['kart', 'legends', 'smod', 'midget', 'sprint', 'mod', 'freg', 'fesp', 'tour', 'heavy'], laps: 0.6 },
   inverse: { name: 'Grille inversée', note: 'Les 8 premiers des séances partent dans l\'ordre inverse : il faudra doubler.', cls: 'cool', cats: ['late', 'legends', 'smod', 'mod', 'sprint', 'midget'], inv: 8 },
   pluie: { name: 'Pluie annoncée', note: 'L\'averse est presque sûre : garde de la marge et surveille le ciel.', cls: 'cool', not: ['drift'], sky: 'grey', weather: { rainP: 0.9 } },
   chaud: { name: 'Canicule', note: 'Piste brûlante : les pneus s\'usent plus vite, évite de glisser.', cls: 'hot', not: [], sky: 'hot', weather: { rainP: 0, temp: 34 }, wear: 1.25 },
@@ -155,8 +155,8 @@ const CatCareer = (() => {
       return o;
     });
   }
-  const dist = (c, v) => (c.cat === 'derby' ? T('3 min au plus') : T('{n} tours', { n: v.laps }));          // le derby se finit au dernier qui roule, pas à un nombre de tours
-  const lapsOf = (c, v) => Math.max(3, Math.round(v.laps * (RACE_LEN[c.raceLen != null ? c.raceLen : 1] || RACE_LEN[1]).k));
+  const dist = (c, v) => (c.cat === 'derby' ? T('3 min au plus') : T(c.cat === 'drift' ? '{n} tours par duel' : '{n} tours', { n: v.laps }));          // le derby se finit au dernier qui roule, pas à un nombre de tours
+  const lapsOf = (c, v) => Math.max(c.cat === 'drift' ? 2 : 3, Math.round(v.laps * (RACE_LEN[c.raceLen != null ? c.raceLen : 1] || RACE_LEN[1]).k * (c.cat === 'drift' ? 0.4 : 1)));          // drift : jusqu'à quatre duels dans la même épreuve
   /* ---------- voitures ---------- */
   const modelOk = (c, m) => { if (!m.need) return true; if (m.need.k === 'div') return c.div >= m.need.n || c.hist.some((h) => h.div >= m.need.n); if (m.need.k === 'wins') return c.totals.wins >= m.need.n; return false; };
   const modelProg = (c, m) => { if (!m.need) return [1, 1]; if (m.need.k === 'div') return [modelOk(c, m) ? 1 : 0, 1]; return [Math.min(c.totals.wins, m.need.n), m.need.n]; };
@@ -213,7 +213,7 @@ const CatCareer = (() => {
 
 Object.assign(I18N.en, {
   'Nocturne': 'Night race', 'Course sous les projecteurs : la piste est froide, les pneus chauffent moins vite.': 'Racing under the lights: the track is cold and tyres warm up more slowly.',
-  'Grande classique': 'Classic', 'La course la plus longue de la saison : ménage tes pneus, les primes sont plus grosses.': 'The longest race of the season: look after your tyres, the prize money is bigger.',
+  'Grande classique': 'Classic', 'Course bien plus longue que d\'habitude : ménage tes pneus, les primes sont plus grosses.': 'A much longer race than usual: look after your tyres, the prize money is bigger.',
   'Course éclair': 'Short race', 'Distance réduite : tout se joue dès le départ, pour les mêmes primes.': 'Reduced distance: everything is decided from the start, for the same prize money.',
   'Grille inversée': 'Inverted grid', 'Les 8 premiers des séances partent dans l\'ordre inverse : il faudra doubler.': 'The top 8 from the sessions start in reverse order: you will have to overtake.',
   'Grille inversée : les {n} premiers partent dans l\'ordre inverse.': 'Inverted grid: the top {n} start in reverse order.',

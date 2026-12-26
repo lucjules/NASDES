@@ -129,6 +129,14 @@ const PAGE_FNS = () => {
     check(cr, before, kind) {
       const G = NASDES.Game, core = G.order.filter((c) => cr.table[c.id]), fin = core.filter((c) => !c.out), stage = G.race.stagePts || {}, v = G.venue, mult = kind === 'sprint' ? 1 : (v.pts || 1);
       const bad = []; let freeSum = 0, sum = 0;
+      /* drift : le tableau de 16 se joue en plusieurs duels, la place vient du tableau et non de l'arrivée : on recompte les points distribués */
+      if (cr.cat === 'drift') {
+        const got = []; for (let id = 0; id < CFG.race.cars; id++) { const g = cr.table[id].p - before[id]; if (g) got.push(g); } got.sort((a, b) => b - a);
+        const want = []; for (let k = 1; k <= 16; k++) want.push(Math.round(Weekend.points('drift', 'race', k, false) * mult));
+        const me = cr.table[0].p - before[0], rk = G.report.career.rank;
+        if (got.join() !== want.join()) bad.push('tableau ' + got.join('/') + '≠' + want.join('/')); if (me !== (want[rk - 1] || 0)) bad.push('0:' + me + '≠' + (want[rk - 1] || 0));
+        return { bad, freeSum: 0, sum: got.reduce((a, b) => a + b, 0), n: got.length, me: rk, out: 0 };
+      }
       core.forEach((c, i) => {
         const rank = c.out ? fin.length + core.slice(0, i).filter((o) => o.out).length + 1 : fin.indexOf(c) + 1;
         const want = Math.round(Weekend.points(cr.cat, kind, rank, c.out) * mult) + (kind === 'race' ? stage[c.id] || 0 : 0), got = cr.table[c.id].p - before[c.id];
@@ -155,7 +163,8 @@ async function partB(br, cats) {
         const before = W.snap(cr), round0 = cr.round; G.beginRace();
         let q = null;
         if (G.race.state === 'qualy') { const fmt = Qualy.code(G), x = W.run(1500); q = { fmt, t: Math.round(x.t), ok: x.phase === 'qres', my: G.qualyRes && (G.qualyRes.find((o) => o.id === 0) || {}).pos }; if (x.err) return { err: x.err, steps }; if (G.qresOpen) Qualy.go(G); }
-        const kind = ses.k === 'sprint' ? 'sprint' : 'race', laps0 = G.race.laps, x = W.run(1500, kind === 'sprint' ? 2 : 3);
+        const kind = ses.k === 'sprint' ? 'sprint' : 'race', laps0 = G.race.laps; let x = W.run(1500, kind === 'sprint' ? 2 : 3);
+        for (let d = 0; d < 4 && !x.err && G.report && G.report.tour && !G.report.career; d++) { G.againTour(); if (G.race.state === 'menu') G.beginRace(); x = W.run(1500, 3); }          // drift : duel gagné, le tour suivant
         if (x.err) return { err: x.err, steps };
         if (!G.report || !G.report.career) return { err: 'pas de résultat (' + x.phase + ', ' + x.t + ' s)', steps };
         const ck = W.check(cr, before, kind);
@@ -210,11 +219,11 @@ async function partC(br, cats) {
       const G = NASDES.Game, W = window.__wk, sp = ['gp', 'gt', 'hyper', 'indy'].includes(cat), cr = W.career(cat, 900 + cat.length, sp ? 2 : 1), P = Weekend.prog(cr), main = Weekend.mainIdx(P), seen = [];
       let sprintPts = null;
       for (const s of P) {
-        if (s.i === main) break;
+        if (s.i === main) break;          // qualifications notées du drift : tirées à l'ouverture du QG, qui annonce l'adversaire ; rien à simuler
         const btn = [...document.querySelectorAll('#hubBody [data-hx^="wksim:' + s.i + '"]')].length;
         const b0 = W.snap(cr); G.hubAct('wksim:' + s.i);
         if (s.k === 'sprint') sprintPts = Object.values(W.snap(cr)).reduce((a, v) => a + v, 0) - Object.values(b0).reduce((a, v) => a + v, 0);
-        seen.push(s.k + (btn ? '' : '(sans bouton)') + (cr.wk.res[s.i] ? ' P' + cr.wk.res[s.i] : ''));
+        seen.push(s.k + (btn || (s.k === 'dq' && cr.wk.res[s.i]) ? '' : '(sans bouton)') + (cr.wk.res[s.i] ? ' P' + cr.wk.res[s.i] : ''));
       }
       const saved = JSON.stringify(Save.sanitize({ career: JSON.parse(JSON.stringify(G.career)) }).career.wk), kept = saved === JSON.stringify(Weekend.san(cr.wk));
       /* grille posée : chaque voiture dans la bonne rangée (deux voitures d'une rangée ont la même distance : leur ordre au classement peut s'inverser) */

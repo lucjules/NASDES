@@ -711,7 +711,7 @@ reliait deux coéquipiers. Pas de classement des constructeurs. En course rapide
 - **Ton premier coéquipier est un pilote confirmé**, 8e du plateau sur 20 (le rival à part). Tiré au hasard, il pouvait être le plus
   lent du plateau : dans la carrière « faible » du banc du récit, tu le battais à chaque course et le jalon « coéquipier » ne se jouait
   jamais. Avec un coéquipier médian, essayé d'abord, le duel restait trop serré pour se déclencher.
-- **Plateaux réduits** (petits ovales, catégories à 16 ou 18 voitures) : on garde des écuries entières. Toi, ton coéquipier et
+- **Plateaux réduits** (remplacé le 26 décembre 2026 par des places gagnées en qualifications, voir CONCEPTION.md) (petits ovales, catégories à 16 ou 18 voitures) : on garde des écuries entières. Toi, ton coéquipier et
   l'écurie de ton rival courent toujours ; les autres écuries tournent, par une fenêtre qui avance d'une manche à l'autre. Sur une
   saison de 22 manches à 16 voitures, chaque écurie saute 7 ou 8 manches. La première version, un simple décalage, faisait sauter de
   6 à 10 manches selon l'écurie.

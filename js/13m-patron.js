@@ -291,7 +291,7 @@ const Patron = (() => {
   }
   /* rachat, à l'intersaison : les trois plus petites écuries ; le prix suit leur force */
   const open = (c) => !!c && Pilote.on(c) && c.round === 0 && !(c.wk && c.wk.s === c.season && c.wk.done.length);
-  const priceOf = (c, t) => R50(W(c) * (K.cash + Career.races(c) * (0.3 + 1.4 * Math.max(0, c.tr[t] - 0.18))));
+  const priceOf = (c, t) => R50(W(c) * (K.cash + Career.races(c) * (0.36 + 1.6 * Math.max(0, c.tr[t] - 0.18))));
   function market(c) {
     if (!open(c) || on(c) || c.season < 2 || (typeof Recit !== 'undefined' && Recit.act1(c))) return [];
     return TEAMS.map((q, i) => i).sort((a, b) => c.tr[a] - c.tr[b]).slice(0, 3).map((t) => ({ t, tr: c.tr[t], price: priceOf(c, t), fac: Math.round(c.tr[t] * facMax(c) * 0.7), ok: c.money >= priceOf(c, t) }));

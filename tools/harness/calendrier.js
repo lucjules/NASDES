@@ -32,7 +32,7 @@ const ok = (c, m) => { console.log((c ? 'ok    ' : 'ÉCHEC ') + m); if (!c) bad+
         if (q && i && V[i - 1].rdv === v.rdv) r.pb.push(at + ' : ' + v.rdv + ' deux fois de suite');
         if (v.weather && v.weather.rainP > 0 && dryOnly(D, v.track)) r.pb.push(at + ' : pluie sur ' + v.track);
         if (!fin && V.slice(0, i).some((x) => x.track === v.track)) { r.again++; if (!q && !Weekend.isSprint(k.id, i, V.length)) r.bare++; }
-        if (!(CatCareer.lapsOf(c, v) >= 3) || !Number.isInteger(CatCareer.lapsOf(c, v))) r.pb.push(at + ' : tours ' + v.laps);
+        if (!(CatCareer.lapsOf(c, v) >= (k.id === 'drift' ? 2 : 3 /* drift : deux tours par duel, jusqu'à quatre duels */)) || !Number.isInteger(CatCareer.lapsOf(c, v))) r.pb.push(at + ' : tours ' + v.laps);
       });
     }
     return r;

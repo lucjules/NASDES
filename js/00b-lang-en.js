@@ -1027,7 +1027,7 @@ Object.assign(I18N.en, {
 "Altitude · air frais, pneus froids au départ": "Altitude · cool air, cold tyres at the start",
 "Chaleur écrasante · moteurs qui chauffent": "Scorching heat · engines run hot",
 "Bienvenue": "Welcome",
-"Bienvenue dans l'équipe. Choisis ton sponsor de saison dans ÉCURIE, et bonne chance pour ta première course !": "Welcome to the team. Choose your season sponsor under TEAM, and good luck in your first race!",
+"Bienvenue dans l'équipe. Choisis ton sponsor de saison dans Contrat et argent, et bonne chance pour ta première course !": "Welcome to the team. Choose your season sponsor under Contract and money, and good luck in your first race!",
 "Coastal Classic 300": "Coastal Classic 300",
 "Mountain 200": "Mountain 200",
 "Desert 500": "Desert 500",

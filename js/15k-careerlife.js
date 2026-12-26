@@ -15,7 +15,7 @@ const CAREER_GOALS = [
   { id: 'title', text: 'Remporter un titre', p: (c) => [Math.min(c.totals.titles, 1), 1], fans: 2500 },
   { id: 'win10', text: 'Gagner 10 courses', p: (c) => [Math.min(c.totals.wins, 10), 10], fans: 3000 },
   { id: 'xcat', text: 'Courir dans une deuxième catégorie', p: (c) => [Math.max(0, Math.min(1, (c.catsRun || []).length - 1)), 1], fans: 1200 },
-  { id: 'owner', text: 'Fonder ton écurie', p: (c) => [c.owner ? 1 : 0, 1], fans: 2000 },
+  { id: 'owner', text: 'Fonder ton écurie', p: (c) => [c.owner || Patron.on(c) ? 1 : 0, 1], fans: 2000 },
   { id: 'fans50', text: 'Atteindre 50 000 fans', p: (c) => [Math.min(Math.floor(c.fansMax / 1000), 50), 50], fans: 0 }
 ];
 
@@ -62,15 +62,18 @@ const CareerLife = (() => {
   function acceptCross(c, i) {
     const o = c.xoffers[i]; if (!o) return false;
     if (!c.catsRun.includes(c.cat)) c.catsRun.push(c.cat);          // la catégorie qu'on quitte compte aussi
+    /* pilote sous contrat : le même chemin qu'une offre d'écurie (contrat, objectif, garage de l'écurie). Avant : la fiche affichait encore l'ancienne écurie et l'ancien objectif */
+    if (Pilote.on(c)) Pilote.accept(c, { team: o.team, years: o.years, salary: o.salary, status: 2, goal: Pilote.goalFor(c, o.team, 2, mulberry32((c.seed ^ (c.season * 4243)) >>> 0 || 1)), cat: o.cat, div: o.div, kind: 'alt' });
     c.cat = o.cat; c.div = o.div; c.team = o.team; c.salary = o.salary; c.contractLeft = o.years; c.sat = 55; c.offers = []; c.xoffers = []; c.sid = 1;
     c.table = Career.emptyTable(); c.round = 0; c.chase = [];
-    c.cars = {}; c.owned = ['std']; c.car = 'std'; CatCareer.selectModel(c, 'std');
+    if (Pilote.on(c)) { if (c.sponsorOffers.length) Career2.sponsorOffers(c); } else { c.cars = {}; c.owned = ['std']; c.car = 'std'; CatCareer.selectModel(c, 'std'); }
     if (!c.catsRun.includes(o.cat)) c.catsRun.push(o.cat);
     Save.unlockCat(o.cat); return true;
   }
   /* objectifs atteints (renvoie les nouveaux) */
-  function goals(c) { const nu = []; for (const g of CAREER_GOALS) { if (c.goals[g.id]) continue; const [a, b] = g.p(c); if (a >= b) { c.goals[g.id] = c.season; c.fans += g.fans; nu.push(g); } } return nu; }
-  return { defaults, sanitize, side, sidePrize, crossOffers, acceptCross, goals };
+  const goalFans = (c, g) => Math.round(g.fans * Math.max(0.15, Career2.fansCap(c) / 250000) / 10) * 10;          // à l'échelle du public de la catégorie, comme les autres gains de fans
+  function goals(c) { const nu = []; for (const g of CAREER_GOALS) { if (c.goals[g.id]) continue; const [a, b] = g.p(c); if (a >= b) { c.goals[g.id] = c.season; c.fans += goalFans(c, g); c.fansMax = Math.max(c.fansMax, c.fans); nu.push(g); } } return nu; }
+  return { defaults, sanitize, side, sidePrize, crossOffers, acceptCross, goals, goalFans };
 })();
 
 /* les récits citent la catégorie avec la division */
@@ -115,7 +118,7 @@ Object.assign(Game, {
   },
   goalsHtml() {
     const cr = this.career;
-    return '<div class="hcard"><h3>' + T('OBJECTIFS DE CARRIÈRE') + '</h3>' + CAREER_GOALS.filter((g) => cr.goals[g.id] || !(g.id === 'fans50' && Career2.fansCap(cr) < 70000) && !(Career.divOf(cr.cat, cr.div).flat && (g.id === 'nat' || g.id === 'elite'))).map((g) => { const [a, b] = g.p(cr), ok = !!cr.goals[g.id]; return '<div class="wkstep"><b>' + (ok ? '✓' : '') + '</b><div><span>' + T(g.text) + '</span><small>' + (ok ? T('Atteint en saison {s}', { s: cr.goals[g.id] }) : a + ' / ' + b) + (g.fans ? ' · ' + T('+{n} fans', { n: fmtInt(g.fans) }) : '') + '</small></div></div>'; }).join('') + '</div>';
+    return '<div class="hcard"><h3>' + T('OBJECTIFS DE CARRIÈRE') + '</h3>' + CAREER_GOALS.filter((g) => cr.goals[g.id] || !(g.id === 'fans50' && Career2.fansCap(cr) < 70000) && !(Career.divOf(cr.cat, cr.div).flat && (g.id === 'nat' || g.id === 'elite'))).map((g) => { const [a, b] = g.p(cr), ok = !!cr.goals[g.id]; return '<div class="wkstep"><b>' + (ok ? '✓' : '') + '</b><div><span>' + T(g.text) + '</span><small>' + (ok ? T('Atteint en saison {s}', { s: cr.goals[g.id] }) : a + ' / ' + b) + (g.fans ? ' · ' + T('+{n} fans', { n: fmtInt(CareerLife.goalFans(cr, g)) }) : '') + '</small></div></div>'; }).join('') + '</div>';
   },
   crossHtml() {
     const cr = this.career; if (!cr.xoffers.length) return '';

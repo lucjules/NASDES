@@ -240,13 +240,13 @@ const Strat = {
   /* durée de l'arrêt du joueur : pneus (4 / 2 / 0), réparations (complètes / rapides / aucune), carburant en parallèle */
   G.planTime = function (c, add) {
     const pl = this.plan, L = this.profile.up.crew, U = CFG.eco.up.crew, ty = pl.tyres == null ? 4 : pl.tyres, rp = pl.rep | 0;
-    const tyresN = c.flat && ty === 0 ? 2 : ty, base = Math.max(1.2, CFG.pit.base - U.stop * L), per = Math.max(0.04, CFG.pit.perPct - U.perPct * L);
+    const tyresN = c.flat && ty === 0 ? 2 : ty, base = Math.max(1.2, CFG.pit.base - U.stop * L), per = Math.max(0.04, CFG.pit.perPct - U.perPct * L) * (c.P.repairK || 1);          // repairK : voie « Précision » de l'équipe (13c-career2.js)
     const tT = tyresN === 4 ? base : tyresN === 2 ? base * 0.6 : 0.8, rT = rp === 0 ? per * c.dmg : rp === 1 ? per * c.dmg * 0.35 : 0;
     return Math.max((tT + rT) * (c.P.pitK || 1), (add || 0) * FUEL.pitSec * (1 - 0.05 * L));
   };
   const sv = G.serviceTime; G.serviceTime = function (c) {
     if (c !== this.player) return sv.call(this, c);
-    const t0 = sv.call(this, c), plain = (() => { const L = this.profile.up.crew, U = CFG.eco.up.crew; return Math.max(Math.max(1.2, CFG.pit.base - U.stop * L) + Math.max(0.04, CFG.pit.perPct - U.perPct * L) * c.dmg, 0) * (c.P.pitK || 1); })();
+    const t0 = sv.call(this, c), plain = (() => { const L = this.profile.up.crew, U = CFG.eco.up.crew; return Math.max(Math.max(1.2, CFG.pit.base - U.stop * L) + Math.max(0.04, CFG.pit.perPct - U.perPct * L) * (c.P.repairK || 1) * c.dmg, 0) * (c.P.pitK || 1); })();
     const extra = Math.max(0, t0 - Math.max(plain, this.fuelAdd(c) * FUEL.pitSec * (1 - 0.05 * this.profile.up.crew)));          // ce que les règles ajoutent (relais en endurance…)
     return this.planTime(c, this.fuelAdd(c)) + extra;
   };
@@ -269,7 +269,7 @@ const Strat = {
       c.fuel = Math.min(FUEL.tank, c.fuel + (c.pit && c.pit.fuelAdd || 0)); const k = Strat.pickNext(this, c, c.comp, need2 ? prev : null); c.fuel = f0;
       if (k != null) { this.plan.comp = k; this.plan.tyres = 4; }
     }
-    const pl = this.plan, add = c.pit && c.pit.fuelAdd || 0, crewK = 1 - CFG.eco.up.crew.repair * this.profile.up.crew;
+    const pl = this.plan, add = c.pit && c.pit.fuelAdd || 0, crewK = (1 - CFG.eco.up.crew.repair * this.profile.up.crew) * (c.P.repairK || 1);
     let ty = pl.tyres == null ? 4 : pl.tyres; const rmode = pl.rep | 0; if (c.flat && ty === 0) ty = 2;          // une crevaison : on change au moins le train touché
     const fixed = rmode === 0 ? c.dmg : rmode === 1 ? c.dmg * 0.6 : 0, comp = ty === 4 ? Tyres.fold(pl.comp) : c.comp;
     const cost = Math.round((fixed * CFG.eco.repairPerPct + CFG.eco.tireChange * ty / 4) * crewK) + Math.round(COMP[comp].price * ty / 4) + Math.round(add * FUEL.price);

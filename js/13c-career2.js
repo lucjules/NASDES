@@ -24,7 +24,7 @@ const BRANCHES = {
   engine: [{ name: 'Puissance', hint: 'Plus de vitesse et d\'accélération, moteur plus fragile et plus chaud' }, { name: 'Fiabilité', hint: 'Gain de puissance réduit, casse et surchauffe beaucoup plus rares' }],
   tires: [{ name: 'Adhérence', hint: 'Plus d\'adhérence en virage, mais les pneus s\'usent plus vite' }, { name: 'Longévité', hint: 'Usure très réduite, un peu moins d\'adhérence' }],
   body: [{ name: 'Aéro', hint: 'Aspiration plus efficace, carrosserie un peu plus fragile' }, { name: 'Blindage', hint: 'Beaucoup moins de dégâts, voiture plus lourde' }],
-  crew: [{ name: 'Vitesse', hint: 'Arrêts encore plus courts' }, { name: 'Précision', hint: 'Mini-jeu plus facile, réparations moins chères' }]
+  crew: [{ name: 'Vitesse', hint: 'Arrêts encore plus courts' }, { name: 'Précision', hint: 'Mini-jeu des mécanos plus facile, réparations plus rapides' }]
 };
 
 const Career2 = (() => {
@@ -57,7 +57,7 @@ const Career2 = (() => {
     else if (b.tires === 2) { P.grip -= 0.05 * n('tires'); P.wear *= 1 - 0.07 * n('tires'); }
     if (b.body === 1) { P.draftK = (P.draftK || 1) * (1 + 0.06 * n('body')); P.armor *= 1 + 0.04 * n('body'); }
     else if (b.body === 2) { P.armor *= 1 - 0.06 * n('body'); m += 30 * n('body'); }
-    if (b.crew === 1) P.pitK = 1 - 0.08 * n('crew'); else if (b.crew === 2) { P.pitZone = 1 + 0.25 * n('crew'); P.repairK = 1 - 0.05 * n('crew'); }
+    if (b.crew === 1) P.pitK = 1 - 0.08 * n('crew'); else if (b.crew === 2) { P.pitZone = 1 + 0.25 * n('crew'); P.repairK = 1 - 0.1 * n('crew'); }
     return mass + m;
   }
   /* ---------- fans : grandissent avec les résultats, rapportent un peu d'argent à chaque course ---------- */
@@ -89,11 +89,11 @@ const Career2 = (() => {
     const dvK = [1, 1.6, 2.6, 4][c.div] || 1, rank = r.rank;
     const k = r.out ? { pct: -0.01, add: 20 } : rank === 1 ? { pct: 0.12, add: 900 * dvK } : rank <= 3 ? { pct: 0.06, add: 400 * dvK } : rank <= 10 ? { pct: 0.02, add: 120 * dvK } : { pct: 0.003, add: 30 * dvK };
     k.add += r.passes * 6 + (r.flip ? 300 : 0);
-    addFans(c, k);
+    const f0 = c.fansMax; addFans(c, k);
     const xp = gainXp(c, r);
     /* pas de message pour ce que l'écran d'arrivée montre déjà (victoire, abandon, résultat décevant, compétence) : trop de messages à lire */
     if (c.heat >= 3 && r.rivalAhead === false && rank) mail(c, '{rv}', 'Tu ne perds rien pour attendre', 'Profite de ta place. À la prochaine, je ne te laisserai pas un centimètre.', { rv: r.rivalName });
-    if (c.fans >= 10000 && c.fansMax - c.fans < 1 && !c._f10) { c._f10 = 1; mail(c, 'Presse', '10 000 fans !', 'Ton nom circule dans les tribunes. Les sponsors regardent.'); }
+    if (f0 < 10000 && c.fansMax >= 10000) mail(c, 'Presse', '10 000 fans !', 'Ton nom circule dans les tribunes. Les sponsors regardent.');
     return { xp, merch: merch(c) };
   }
   /* ---------- interviews : une question selon la course, trois tons de réponse ---------- */
@@ -119,6 +119,22 @@ const Career2 = (() => {
     if (!big || (Math.floor(last / 100) === c.season && at - last < 4)) return false;
     c.ivAt = at; if (r.rank === 1) c.ivWin = c.season; return true;
   }
+  /* ce qui a vraiment changé, une fois les plafonds et les arrondis passés : c'est ce que les messages affichent (docs/CONCEPTION.md) */
+  const mark = (c) => ({ fans: c.fans, rep: c.rep, sat: c.sat, heat: c.heat });
+  function gains(c, m) {
+    const s = (v) => (v > 0 ? '+' : '−') + fmtInt(Math.abs(v)), out = [], d = (k) => Math.round(c[k]) - Math.round(m[k]);
+    if (d('fans')) out.push(T('{v} fans', { v: s(d('fans')) })); if (d('rep')) out.push(T('Réputation {v}', { v: s(d('rep')) })); if (d('sat')) out.push(T('Moral de l\'écurie {v}', { v: s(d('sat')) })); if (d('heat')) out.push(T('Rivalité {v}', { v: s(d('heat')) }));
+    return out;
+  }
+  /* compétence qui ne peut pas servir dans la catégorie courue : la raison, sinon '' */
+  function useless(c, id) {
+    const D = catDisc(c), t = D.base || D.tracks || [];
+    if (id === 'rain' && t.length && t.every((k) => dryOnly(D.id, k))) return 'Sans effet ici : cette série ne court pas sous la pluie.';
+    if (id === 'fuel' && !(PHYS_MODES[c.phys | 0] || PHYS_MODES[0]).fuel) return 'Sans effet ici : l\'essence ne compte pas dans ce mode de conduite.';
+    if (id === 'fuel' && Sport.of(D.id).stops === 'none') return 'Sans effet ici : le plein suffit toujours pour finir la course.';
+    if (id === 'pass' && ['mower', 'derby', 'monster', 'drift'].includes(D.id)) return 'Sans effet ici : on n\'y roule pas dans l\'aspiration.';
+    return '';
+  }
   function answer(c, iv, tone) {
     const fx = { rep: 0, sat: 0, fans: 0, heat: 0, rec: 0 };
     if (tone === 0) { fx.rep = 2; fx.sat = 3; }
@@ -132,12 +148,19 @@ const Career2 = (() => {
   }
   /* ---------- sponsor de saison : 3 offres, logo sur la voiture, paiement par course + prime d'objectif ---------- */
   const SP_COL = ['#e63946', '#1d6fd8', '#2a9d5c', '#f4b400', '#ff7a1a', '#7b4dd6', '#0ea5e9', '#111827'];
+  /* objectifs proposés, par difficulté : [objectif, cible (une par division), prime de base]. Avant : tirés au hasard, le plus payé pouvait être le plus facile */
+  const GOALS_BY = [
+    [['top', [14, 12, 10], 3000], ['clean', 0, 3000]],
+    [['top', [8, 6, 5], 4500], ['rival', 1, 4500], ['podiums', 1, 4500]],
+    [['top', [3, 3, 2], 6500], ['podiums', 3, 6500], ['win', [2, 2, 1], 6500]]
+  ];
   function sponsorOffers(c) {
     const rng = mulberry32((c.seed + c.season * 977) | 0), dv = C.divs[c.div], fansK = 1 + Math.min(1.5, c.fans / (fansCap(c) * 0.16));
-    const out = [];
+    const out = [], seen = new Set();
     for (let i = 0; i < 3 && !(Patron.on(c) && i && !Patron.fanAt(c, i === 1 ? 10 : 40)); i++) {          // écurie : la cote auprès des fans ouvre les gros sponsors
+      const g = GOALS_BY[i].filter((x) => !seen.has(x[0])), [id, n, base] = g[(rng() * g.length) | 0], target = Array.isArray(n) ? n[Math.min(c.div, 2)] : n; seen.add(id);          // du plus sûr au plus dur : la prime monte avec l'objectif
       const k = Career.pickContract(c, rng), per = Patron.on(c) ? Patron.title(c, i) : Argent.round((300 + 250 * i) * dv.pay * fansK * ecoOf(c) * Argent.seasonK(c));          // audit 8 (lot J) : à l'échelle de la catégorie ; lot G : le sponsor principal d'une écurie paie plus que celui d'un pilote
-      out.push({ id: k.id, brand: k.brand, target: k.target, reward: Argent.round(k.reward * (1 + 0.25 * i) * fansK), per, col: SP_COL[(rng() * SP_COL.length) | 0], risk: i });
+      out.push({ id, brand: k.brand, target, reward: Argent.round(base * dv.pay * ecoOf(c) * Argent.seasonK(c) * fansK), per, col: SP_COL[(rng() * SP_COL.length) | 0], risk: i });
     }
     c.sponsorOffers = out; return out;
   }
@@ -194,5 +217,5 @@ const Career2 = (() => {
     if (c.contract && o.contract) { o.contract.per = int(c.contract.per, 0, 1e6, 0); o.contract.col = str(c.contract.col, 9, ''); }
   }
   function sanHall(h) { return Array.isArray(h) ? h.slice(0, 12).filter((e) => e && typeof e === 'object').map((e) => ({ name: String(e.name || '').replace(/[<>]/g, '').slice(0, 20), nat: NATS.some((n) => n[0] === e.nat) ? e.nat : 'FR', num: Math.round(clamp(+e.num || 0, 0, 99)), seasons: Math.round(clamp(+e.seasons || 0, 0, 999)), titles: Math.round(clamp(+e.titles || 0, 0, 999)), wins: Math.round(clamp(+e.wins || 0, 0, 1e5)), podiums: Math.round(clamp(+e.podiums || 0, 0, 1e5)), races: Math.round(clamp(+e.races || 0, 0, 1e6)), fans: Math.round(clamp(+e.fans || 0, 0, 1e9)), legacy: Math.round(clamp(+e.legacy || 0, 0, 1e7)), owner: String(e.owner || '').replace(/[<>]/g, '').slice(0, 28) })) : []; }
-  return { defaults, lvl, skillLv, nameOf, ownName, applySkills, applyBranches, addFans, fansCap, merch, gainXp, mail, unread, afterRace, interview, wantsInterview, answer, IV, sponsorOffers, pickSponsor, maybeChase, CHASE_N, canFound, found, mateSalary, canRetire, retire, sanitize, sanHall };
+  return { defaults, mark, gains, useless, lvl, skillLv, nameOf, ownName, applySkills, applyBranches, addFans, fansCap, merch, gainXp, mail, unread, afterRace, interview, wantsInterview, answer, IV, sponsorOffers, pickSponsor, maybeChase, CHASE_N, canFound, found, mateSalary, canRetire, retire, sanitize, sanHall };
 })();
