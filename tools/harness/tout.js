@@ -137,6 +137,7 @@ const G = {
   ],
   enligne: [
     { n: 'en-ligne', c: H + 'en-ligne.js', t: 1200, seul: 1 },
+    { n: 'arrivees-en-ligne', c: H + 'arrivees-en-ligne.js', t: 600, seul: 1 },
     { n: 'synchro', c: H + 'synchro.js', t: 900, seul: 1 },
     { n: 'mise-a-jour', c: H + 'mise-a-jour.js', t: 300 },
     { n: 'kart-en-ligne', c: H + 'modes.js --only=net --out=%c', t: 900, seul: 1 },
@@ -153,7 +154,7 @@ const G = {
 const RAPIDE = {
   2: ('promesses tours-vrais direction-gp fiches glisse determinism project-check save-migration nav reglages races secteurs-drs depart penal attaque direction caracteres reprise flashback ' +
     'courses-longues mfd radio confort voix categories regles qualifs ui-en ui-fr pilote recit calendrier journal epoques piste-gp developpement achats intersaison patron histoire ' +
-    'equilibre weekend weekend-simule en-ligne kart-en-ligne synchro defi modes sauvegarde anti-triche anti-triche-ia').split(' '),
+    'equilibre weekend weekend-simule en-ligne arrivees-en-ligne kart-en-ligne synchro defi modes sauvegarde anti-triche anti-triche-ia').split(' '),
   1: ('coach temps-forts tele podium son musique standings volant inclinaison patron-ui ecuries chevauchements chevauchements-tout').split(' ')
 };
 const tronc = (n) => n.replace(/-\d+$/, ''), mode = (n) => process.env.OVALIA_RAPIDE || (RAPIDE[2].includes(tronc(n)) ? '2' : RAPIDE[1].includes(tronc(n)) ? '1' : '0');
@@ -163,7 +164,7 @@ const DUREE = {
   'direction-gp': 90, glisse: 25, 'ui-en-1': 117, 'ui-en-2': 430, 'ui-en-3': 306, tribunes: 1130, mfd: 75, patron: 242, 'numeros-1': 690, 'numeros-2': 700, tele: 247, radio: 357,
   volant: 92, 'disciplines-1': 600, 'disciplines-2': 600, 'disciplines-3': 600, 'disciplines-4': 600,
   'temps-forts': 375, podium: 456, direction: 388, 'contexte-1': 420, 'contexte-2': 420, 'contexte-3': 420,
-  silhouettes: 355, 'en-ligne': 305, determinism: 199, chevauchements: 93, synchro: 168, standings: 61, histoire: 64, ecuries: 146, flashback: 34, garage: 175, modeles: 90,
+  silhouettes: 355, 'en-ligne': 305, 'arrivees-en-ligne': 150, determinism: 199, chevauchements: 93, synchro: 168, standings: 61, histoire: 64, ecuries: 146, flashback: 34, garage: 175, modeles: 90,
   public: 420, fiches: 92, coach: 269, confort: 122, inclinaison: 23, voix: 34, categories: 61, 'regles-1': 60, 'regles-2': 70, 'secteurs-drs': 71, 'weekend-simule': 143, 'project-check': 66, reprise: 78, attaque: 189, caracteres: 36, achats: 56, nav: 49, sauvegarde: 80, 'menu-carriere': 54, trophees: 118, 'patron-ui': 45,
   ecurie: 57, defi: 44, 'kart-en-ligne': 90, modes: 68, son: 66, musique: 36, reflets: 2220, 'courses-longues': 1440, 'chevauchements-tout': 1190, 'ui-fr-1': 630, 'ui-fr-2': 630, 'ui-fr-3': 630,
   'anti-triche-ia': 600, memoire: 550, 'contexte-max': 355, niveaux: 430, depart: 14, 'save-migration': 20, reglages: 14, developpement: 6, statique: 1,
@@ -222,7 +223,8 @@ const TABLE = [
   [/camera|15u-ui3|audio2|radio|tele\.js|career2|career4/, ['confort']],
   [/radio|mfd|classement|standings|volant|ingenieur/, ['radio', 'mfd', 'volant', 'standings']],
   [/replay|camera|tele|temps-forts|podium|06c-figures/, ['tele', 'temps-forts', 'podium']],
-  [/enligne|reseau|salon|comptes|sauvegarde|classements|supabase/, ['en-ligne', 'synchro', 'sauvegarde', 'anti-triche']]
+  [/enligne|reseau|salon|comptes|sauvegarde|classements|supabase/, ['en-ligne', 'arrivees-en-ligne', 'synchro', 'sauvegarde', 'anti-triche']],
+  [/zd-modes|circuits|grands-traces|content/, ['arrivees-en-ligne']]          // derby et drift en ligne ; un circuit ajouté doit avoir son classement du monde
 ];
 function modifies(all) {
   const ref = arg('modifies', '') === '1' ? 'origin/main' : arg('modifies', '');

@@ -316,7 +316,7 @@ const Rules = {
     const R = G.race; o = o || {};
     if (!car || car.absent || R.formation) return null;                   // tour de formation : on se remet en place (avant : surcouche de 15n-race.js)
     if (why === 'yellow' && R.rolling) why = 'start';                     // départ lancé : doubler avant la ligne
-    if ((G.noPen && !this.FORMAT.has(why)) || G.derby || (R.state !== 'green' && !o.post)) return null;          // course rapide sans pénalités (le faux départ reste puni, 15zk) ; derby : ni tours ni stands
+    if ((G.noPen && why !== 'jump' && (G.netRun || !this.FORMAT.has(why))) || G.derby || (R.state !== 'green' && !o.post)) return null;          // course rapide sans pénalités (le faux départ reste puni, 15zk) ; derby : ni tours ni stands
     if (!Sport.of(G).contact && ((why !== 'jump' && why !== 'wrong') || G.scoreRace())) return null;          // sports sans commissaires (camions monstres, drift) : seuls le faux départ et le contresens y sont punis
     const E = this.era(G);
     if (E && ((!E.pen && why !== 'jump' && why !== 'wrong') || (why === 'speed' && !E.limiter))) return null;          // époque sans commissaires, ou sans vitesse limitée aux stands

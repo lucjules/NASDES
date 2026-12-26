@@ -37,8 +37,8 @@ const Tyres = {
     return n ? Tyres._one[n] || (Tyres._one[n] = Object.assign({}, Tyres.SLICK, { name: n })) : Tyres.SLICK;
   },
   free(D) { return Tyres.n(D) > 1; },
-  /* règle des deux gommes dans la course en cours : toujours en carrière ; ailleurs, à partir de 6 minutes (à 5 minutes, un arrêt coûterait toute la course) ; jamais pendant un sprint */
-  two(G) { const D = G.curDisc; return !!(D && D.twoComp) && (G.mode === 'career' || RaceK.raceSec >= 360) && !(G.wkRun && G.wkRun.k === 'sprint'); },
+  /* règle des deux gommes dans la course en cours : toujours en carrière ; ailleurs, à partir de 6 minutes (à 5 minutes, un arrêt coûterait toute la course) ; jamais pendant un sprint, ni en ligne (les gommes des autres joueurs ne sont pas connues) */
+  two(G) { const D = G.curDisc; return !!(D && D.twoComp) && !G.netRun && (G.mode === 'career' || RaceK.raceSec >= 360) && !(G.wkRun && G.wkRun.k === 'sprint'); },
   n(D) { D = D || Game.curDisc; return D ? Epoques.comps(D.id) || (TYRE_CHOICE.has(D.id) ? 3 : 1) : 1; },          // nombre de gommes sèches (époques : 05y-epoques.js)
   DRY: new Set(['dirt', 'sprint', 'midget']), dry(D) { D = D || Game.curDisc; return !!D && Tyres.DRY.has(D.id); },          // jamais de course sous la pluie : pas de pneus pluie à proposer
   fold(k, D) { return k === 3 && Tyres.dry(D) ? 1 : k == null || k === 3 || Tyres.n(D) > (k | 0) && Tyres.n(D) > 1 ? k : 1; },          // la gomme permise la plus proche
