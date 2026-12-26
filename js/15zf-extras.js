@@ -377,7 +377,7 @@ const Podium = (() => {
     if (typeof Cockpit !== 'undefined') Cockpit.set(G, null);          // vue cockpit : la carrosserie du joueur redevient entière avant d'être copiée
     for (const k of SG) grp[k].visible = false;
     for (const p of P) { p.life = 0; p.y = -50; } for (const s of S) { s.life = 0; s.y = -50; }
-    const g = style === 'classes' ? 'podium' : style; grp[g].visible = true; if (grp.ads) grp.ads.visible = g !== 'podium';          // le podium a son propre panneau de fond
+    const g = style === 'classes' ? 'podium' : style; grp[g].visible = true; if (grp.ads) { grp.ads.visible = g !== 'podium'; grp.ads.position.y = g === 'lane' ? -2.7 : 0; }          // le podium a son propre panneau de fond
     if (style === 'podium') podiumSeats(top3);
     else if (style === 'classes') {
       const by = {}; for (const c of G.order) { if (c.gone || c.absent) continue; const k = c.cls || 0; (by[k] = by[k] || []).push(c); }

@@ -361,7 +361,7 @@ const UserObjs = (() => {
       } else if (kind === 'tyre') {          // mur de pneus : 8 piles de 4, bande blanche en haut
         for (let q = 0; q < 8; q++) for (let k = 0; k < 4; k++) put(cyl, -3.5 + q, 0.17 + k * 0.33, 0, 0.46, 0.31, 0.46, k === 3 && q % 2 ? WHITE : k === 3 ? RED : DARK);
       } else if (kind === 'sign') {          // panneau publicitaire sur deux poteaux (face imprimée vers l'avant)
-        for (const px of [-5, 5]) put(box, px, 3, -0.15, 0.3, 6, 0.3, GREY);
+        for (const px of [-5, 5]) put(box, px, 3, -0.62, 0.3, 6, 0.3, GREY);          // poteaux derrière : ils ne cachent pas le logo
         put(box, 0, 4.4, -0.35, 13.2, 4.2, 0.25, rgb(0x7a828e));
         const [u0, v0, u1, v1] = Marques.uv((ti.length / 6) * 5, false), base = tp.length / 3;
         for (const [lx, ly] of [[-6.5, 2.4], [6.5, 2.4], [6.5, 6.4], [-6.5, 6.4]]) { v.set(lx, ly, -0.2).applyMatrix4(O); tp.push(v.x, v.y, v.z); }

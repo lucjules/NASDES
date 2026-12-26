@@ -56,7 +56,7 @@ const LOGOS = (() => {
     return best;
   }
   /* un logo épouse la tôle : juste assez de facettes pour ne jamais passer dessous */
-  function patch(R, V, q, main, out) {
+  function patch(R, V, q, main, out, lod) {
     const [i0, j0, w, h] = q, { D, F, nx } = R, at = (x, y) => { let i = clamp(Math.round(i0 + x * w - 0.5), i0, i0 + w - 1), j = clamp(Math.round(j0 + y * h - 0.5), j0, j0 + h - 1), v = -1e9; if (F[j * nx + i] || D[j * nx + i] > -1e8) v = D[j * nx + i]; return v; };
     const ref = at(0.5, 0.5); let G = null, pen = 1;
     for (const [m, n] of [[1, 1], [2, 1], [3, 2], [5, 2], [8, 3]]) {
@@ -65,7 +65,7 @@ const LOGOS = (() => {
         const v = D[(j0 + j) * nx + i0 + i]; if (!(v > -1e8)) continue; const x = (i + 0.5) / w * m, y = (j + 0.5) / h * n, a = Math.min(m - 1, Math.floor(x)), b = Math.min(n - 1, Math.floor(y)), fx = x - a, fy = y - b, k = b * (m + 1) + a;
         const s = (G[k] * (1 - fx) + G[k + 1] * fx) * (1 - fy) + (G[k + m + 1] * (1 - fx) + G[k + m + 2] * fx) * fy; pen = Math.max(pen, v - s); gap = Math.max(gap, s - v);
       }
-      if (pen < 0.008 && gap < 0.03) break;
+      if ((pen < 0.008 && gap < 0.03) || (lod < 2 && m === 5)) break;
     }
     const { m, n } = G, off = Math.min(pen, 0.03) + 0.009, P = [], t = [], ix = [], fr = V.r[1] < 0, fu = V.u[1] < 0;
     for (let b = 0; b <= n; b++) for (let a = 0; a <= m; a++) { const p = [0, 0, 0]; p[V.r[0]] = R.a0 + (i0 + a / m * w) * C; p[V.u[0]] = R.b0 + (j0 + b / n * h) * C; p[V.ax] = V.sg * (G[b * (m + 1) + a] + off); P.push(p); t.push([fr ? 1 - a / m : a / m, fu ? 1 - b / n : b / n]); }
@@ -73,22 +73,22 @@ const LOGOS = (() => {
     out.push({ P, t, ix, main, part: R.Q[(j0 + (h >> 1)) * nx + i0 + (w >> 1)] });
   }
   /* toutes les places d'une carrosserie */
-  function slots(g, dec, few) {
+  function slots(g, dec, lod) {          // lod : détail des voitures ; 0 : la marque principale seule, 1 : deux partenaires par côté au plus
     const P = g.attributes.position.array; let hh = P.length | 0; for (const A of [P, dec || []]) for (let i = 0; i < A.length; i += A === P ? 101 : 7) hh = (hh * 31 + Math.round(A[i] * 500)) | 0;
-    const key = hh + (few ? 'b' : ''); if (seen.has(key)) return seen.get(key);
+    const key = hh + ':' + Math.min(lod, 2); if (seen.has(key)) return seen.get(key);
     const out = [];
     for (const V of VIEWS) {
       const R = relief(V, g, dec), take = (q) => { for (let j = Math.max(0, q[1] - 1); j < Math.min(R.ny, q[1] + q[3] + 1); j++) for (let i = Math.max(0, q[0] - 1); i < Math.min(R.nx, q[0] + q[2] + 1); i++) R.F[j * R.nx + i] = 0; };
       let S = sums(R), w0 = 0;
-      for (let w = Math.round(V.big[0] / C); w >= V.big[1] / C; w -= Math.max(1, Math.round(w * 0.07))) { const q = find(R, S, w, V); if (q) { patch(R, V, q, true, out); take(q); w0 = w; break; } }
-      if (!w0 || few) continue;
-      for (let k = 0, w = Math.min(Math.round(V.small / C), Math.round(w0 * 0.72)); k < V.n && w >= 0.17 / C;) { S = sums(R); const q = find(R, S, w, V); if (q) { patch(R, V, q, false, out); take(q); k++; } else w -= Math.max(1, Math.round(w * 0.1)); }
+      for (let w = Math.round(V.big[0] / C); w >= V.big[1] / C; w -= Math.max(1, Math.round(w * 0.07))) { const q = find(R, S, w, V); if (q) { patch(R, V, q, true, out, lod); take(q); w0 = w; break; } }
+      if (!w0 || lod <= 0) continue; const most = lod === 1 ? Math.min(2, V.n) : V.n;
+      for (let k = 0, w = Math.min(Math.round(V.small / C), Math.round(w0 * 0.72)); k < most && w >= 0.17 / C;) { S = sums(R); const q = find(R, S, w, V); if (q) { patch(R, V, q, false, out, lod); take(q); k++; } else w -= Math.max(1, Math.round(w * 0.1)); }
     }
     if (seen.size > 80) seen.clear(); seen.set(key, out); return out;
   }
   /* maillage des logos d'une voiture ; B : ses marques, la principale d'abord */
   function geometry(car, B) {
-    const dp = car.decals && car.decals.geometry && car.decals.geometry.attributes.position, L = slots(car.geo, dp ? dp.array : null, CarLOD.lv <= 0), pos = [], uv = [], idx = [], part = []; let k = 0;
+    const dp = car.decals && car.decals.geometry && car.decals.geometry.attributes.position, L = slots(car.geo, dp ? dp.array : null, CarLOD.lv), pos = [], uv = [], idx = [], part = []; let k = 0;
     if (!L.length) return null;
     for (const s of L) {
       if (s.main) k = 0; const r = Marques.uv(B[s.main ? 0 : 1 + (k++ % Math.max(1, B.length - 1))] != null ? B[s.main ? 0 : 1 + ((k - 1) % Math.max(1, B.length - 1))] : B[0], true), n = pos.length / 3;
