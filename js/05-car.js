@@ -238,6 +238,7 @@ function carPerf(car, out) {
     vm *= 1 - 0.012 * df * K + 0.004 * S.press * F.press * K + 0.008 * S.gear * F.gear * K; ac *= 1 - 0.025 * S.gear * F.gear * K; br *= 1 + 0.010 * S.bias * F.bias * K - 0.005 * S.camber * F.camber * K;
   }
   if (Phys.fuel) { const fm = car.fuel * FUEL.kg / 1500; vm *= 1 - 0.08 * fm; ac *= 1 - 0.9 * fm; br *= 1 - 0.6 * fm; g *= 1 - 0.35 * fm; }
+  if (car.lest) { const fm = car.lest / 1500; vm *= 1 - 0.08 * fm; ac *= 1 - 0.9 * fm; br *= 1 - 0.6 * fm; g *= 1 - 0.35 * fm; }          // lest des vainqueurs (15o-rules2.js) : le même effet qu'un poids d'essence
   vm *= 1 - 0.0045 * Phys.windK * Weather.head(car);
   out.grip *= g * Track.gripK; out.vMax *= vm; out.accel *= ac; out.brake *= br * clamp(gB * (Track.dirt ? 0.8 : Track.gripK) * Cond.grip * tireWearGrip(car.tire), 0.25, 1.5);      // le freinage suit l'adhérence : pluie, glace, terre, pneus froids ou usés (avant : seule la terre battue comptait). L'IA et les aides le savent
   if (car.push || car.tail) out.vMax *= 1 + 0.028 * (car.push || 0) + 0.02 * Math.min(1, car.tail || 0);

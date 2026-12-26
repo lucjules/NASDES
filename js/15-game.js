@@ -255,7 +255,7 @@ const Game = {
     if (sp && sp.id === 'rev') {                                                                                // grille inversée : les plus rapides partent derrière, le joueur au fond
       const ais = act.filter((c) => c !== this.player).sort((a, b) => Career.skillOf(1234, a.id) - Career.skillOf(1234, b.id));
       gridCars = ais.concat(this.player);          // vraiment au fond (avant : avant-dernier)
-    } else if (career) { const ids0 = Career.grid(this.career, this.rng), ids = Weekend.on(this.career) ? Weekend.gridIds(this.career, ids0) : ids0; gridCars = ids.map((id) => this.cars[id]).filter((c) => c && !c.absent); for (const c of act) if (!gridCars.includes(c)) gridCars.push(c); }          // carrière : départ selon le classement ; R4 : ou la grille du week-end (qualifications, manches, pénalités)                      // carrière : départ selon le classement du championnat
+    } else if (career) { const ids0 = this.wkBase = Career.grid(this.career, this.rng), ids = Weekend.on(this.career) ? Weekend.gridIds(this.career, ids0) : ids0; gridCars = ids.map((id) => this.cars[id]).filter((c) => c && !c.absent); for (const c of act) if (!gridCars.includes(c)) gridCars.push(c); }          // carrière : départ selon le classement ; R4 : ou la grille du week-end (qualifications, manches, pénalités)                      // carrière : départ selon le classement du championnat
     else {
       const ais = act.filter((c) => c !== this.player);
       for (let i = ais.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); const t = ais[i]; ais[i] = ais[j]; ais[j] = t; }
@@ -303,7 +303,7 @@ const Game = {
     Humeur.start(this);          // lot 4 de la refonte : les pilotes accrochés aux courses d'avant s'en souviennent (10-ai.js)
     if (career && this.career.heat >= 3) { const rv = this.cars[this.career.rival]; if (rv && rv.ai && !rv.absent) { rv.ai.foe = this.player.id; rv.ai.revenge = 1e6; rv.ai.hotRv = true; } }       // rivalité chaude : le rival te colle et te ferme la porte
     this.player.ownP = null; if (career && Patron.on(this.career)) { const m = this.cars[Meta.mateOf(this.career)]; if (m && m.ai && !m.absent) m.ownP = Object.assign({ of: this.bossKey() }, m.P); }          // audit 8 (lot G) : la deuxième voiture du pilote-patron, telle qu'elle sort de l'usine (bossCars)
-    this.applyUpgrades(this.player);
+    this.player.lest = 0; this.applyUpgrades(this.player);
     this.player.topSpeed = 0; this.maxWet = 0; this.startRank = this.player.rank;
     if (sp && sp.id === 'ta') { for (const c of this.cars) if (c !== this.player) { c.gone = true; c.out = true; c.absent = true; c.group.visible = false; } this.fieldN = 1; this.updateRanking(); }       // contre-la-montre : seul sur la piste (les autres ne comptent pas)       // contre-la-montre : seul sur la piste
     PitLayout.assign(this); PitPaint.paint(this);                                                            // boîtes : une par voiture (le joueur au milieu), ou zone commune si la place manque ; couleurs des vraies voitures
@@ -462,7 +462,11 @@ const Game = {
     Impacts.length = 0;
     const n = Math.max(1, Math.ceil(dt * PH.hz)), h = dt / n;
     for (let i = 0; i < n; i++) { for (const c of this.cars) if (!c.gone) stepCar(c, h); collideCars(this.cars); }
-    for (const c of this.cars) if (!c.gone) this.progress(c, dt);
+    const n0 = this.race.finishCount, was = this.player.finished; for (const c of this.cars) if (!c.gone) this.progress(c, dt);
+    /* plusieurs voitures sur la ligne dans la même image : classées à l'instant du passage, puis seulement le bilan du joueur
+       (avant : fait dès son passage, il pouvait donner les points de la place gagnée à celui qui la perdait juste après) */
+    if (this.race.finishCount > n0 + 1 && !this.cars.some((c) => c.penAdded)) this.cars.filter((c) => c.finished && c.finishPos > n0).sort((a, b) => a.finishTime - b.finishTime).forEach((c, i) => { c.finishPos = n0 + i + 1; });
+    if (this.player.finished && !was) this.onPlayerFinish();
     { const racing = R.state === 'green' || R.state === 'finished'; for (const c of this.cars) { const wasOut = c.out; Mech.step(c, dt, racing); if (c.out && !wasOut && !c.gone) this.carOut(c); } Parts.update(dt, this.cars, R.flag === 'yellow'); }
     this.updateRanking();
     this.detectPasses(); this.trackObjectives(dt);
@@ -809,7 +813,7 @@ const Game = {
     if (this.mode === 'career') {
       const cr = this.career, dv = C.divs[cr.div] || C.divs[0], v = Career.venue(cr), dk = diffFromSkill(cr.skill);
       this.venue = v;
-      Diff.line = dk.line; Diff.pace = dv.pace * dk.pace; Diff.mist = dv.mist * dk.mist * v.mist; Diff.prog = 1; Diff.pay = dv.pay * dk.pay * v.pay * ecoOf(cr);         // division × niveau choisi × manche × échelle de la catégorie
+      Diff.line = dk.line; Diff.pace = dv.pace * dk.pace * (1 + (o.coach ? cr.coach.adj : 0)); Diff.mist = dv.mist * dk.mist * v.mist; Diff.prog = 1; Diff.pay = dv.pay * dk.pay * v.pay * ecoOf(cr);         // division × niveau choisi × manche × échelle de la catégorie
       Cond.grip = v.grip; Cond.wear = v.wear; Cond.mist = v.mist; Cond.pay = v.pay; Cond.pts = v.pts;
     } else {
       this.venue = null;
@@ -891,7 +895,7 @@ const Game = {
     /* kilos de la carrosserie renforcée, de la classe et des branches : prévus pour une voiture de série (1,5 t), ramenés à la taille du
        véhicule (avant : +200 kg au niveau 5 sur un kart de 170 kg, plus du double, et un bélier dans les contacts) */
     const D0 = this.curDisc, rm = D0 && D0.k ? clamp(Math.max((VEH_DIM[D0.body] || [0, 0, 0])[2], CFG.car.mass + (D0.k.mass || 0)) / CFG.car.mass, 0.05, 2) : 1;
-    car.mass = CFG.car.mass + (Career2.applyBranches(U, cr ? this.profile.br : ZERO_UP, car.P, CFG.car.mass + E.body.mass * U.body + KL.mass) - CFG.car.mass) * rm; if (cr) Career2.applySkills(cr, car.P); setVehDim(car, this.curDisc ? this.curDisc.body : 'stock'); car.inertia = carInertia(car);
+    car.mass = CFG.car.mass + (Career2.applyBranches(U, cr ? this.profile.br : ZERO_UP, car.P, CFG.car.mass + E.body.mass * U.body + KL.mass) - CFG.car.mass) * rm; if (cr) Career2.applySkills(cr, car.P); setVehDim(car, this.curDisc ? this.curDisc.body : 'stock'); if (car.lest) car.mass += car.lest * rm; car.inertia = carInertia(car);
     car.fx = Sport.of(this).fx; if (car === this.player) car.S = Sport.setup(this.playerSetup(), this.curDisc && this.curDisc.id);          // seulement les réglages que cette voiture possède (05z-sports.js)
     if (this.curDisc) applyDiscipline(car, this.curDisc);
     /* audit 8 (lot A2) : en carrière, la voiture de ton écurie, avec ses qualités et son défaut ; en course rapide avec des voitures
@@ -1485,7 +1489,6 @@ const Game = {
       if (idx >= R.laps && !c.finished) {
         c.finished = true; c.finishPos = ++R.finishCount; c.finishTime = tCross - R.greenTime + (R.tOff || 0); c.finishDist = c.dist;
         Rules.finishPen(this, c);          // audit 8 (lot E) : secondes de pénalité restantes, reclassement (avant : surcouche de 15zw)
-        if (c === this.player) this.onPlayerFinish();
       }
     }
     c.lapNo = Math.max(1, idx + 1);
