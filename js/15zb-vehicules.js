@@ -110,7 +110,7 @@ const WheelRig = (() => {
    Les sommets des bras (pièces 5 et 6 de la carrosserie) tournent autour de leur axe : aucun objet en plus.
    ===================================================================== */
 const Wipers = (() => {
-  const NEAR = 22, OPEN = 1.5, A = new THREE.Vector3(), U = new THREE.Vector3(), W = new THREE.Vector3(), Q = new THREE.Quaternion(); let last = 0, list = [], mine = null;
+  const NEAR = 22, OPEN = 1.5, A = new THREE.Vector3(), U = new THREE.Vector3(), W = new THREE.Vector3(), Q = new THREE.Quaternion(); let last = 0, list = [];
   /* sommets de chaque bras, axe (perpendiculaire au pare-brise), repérés une fois par carrosserie */
   function prep(c) {
     const g = c.geo, pt = g.userData.part; if (!pt || !c.wipe || !c.restPos) return null;
@@ -128,7 +128,7 @@ const Wipers = (() => {
     P.needsUpdate = true; w.ver = P.version; w.at = ang;
   }
   function update(G) {
-    const now = performance.now(), dt = clamp((now - last) / 1000, 0, 0.05); last = now; mine = null;
+    const now = performance.now(), dt = clamp((now - last) / 1000, 0, 0.05); last = now;
     const st = G.race && G.race.state, rain = st && st !== 'menu' && !(G._tunIn > 0.5) ? Weather.rain : 0, p = G.player; if (!p) return;
     if (rain > 0.05 && Look.level >= 2) { list = [p]; for (const c of G.cars) if (c !== p && !c.gone && c.wipe && list.length < 4 && (c.x - p.x) ** 2 + (c.z - p.z) ** 2 < NEAR * NEAR) list.push(c); }
     const all = new Set(list); for (const c of G.cars) if (c._wp && c._wp.at) all.add(c);
@@ -136,13 +136,11 @@ const Wipers = (() => {
       if (!c.wipe) continue; let w = c._wp; if (!w || w.g !== c.geo) w = c._wp = prep(c); if (!w) continue;
       const go = rain > 0.05 && list.includes(c); if (!go && !w.ph) { if (w.at) turn(c, w, 0); continue; }
       w.ph += dt * TAU / (rain > 0.45 ? 0.95 : 1.5); if (w.ph >= TAU) w.ph = go ? w.ph - TAU : 0;
-      turn(c, w, OPEN * (0.5 - 0.5 * Math.cos(w.ph))); if (c === p) mine = w;
+      turn(c, w, OPEN * (0.5 - 0.5 * Math.cos(w.ph)));
     }
     if (rain <= 0.05) list = [];
   }
-  /* où passent les balais du joueur à l'écran (0 à 1), pour chasser les gouttes (15l-ambiance.js) */
-  const blade = () => { if (!mine || !mine.ph) return null; const u = mine.at / OPEN; return [0.52 - 0.5 * (1 - u), 1 - 0.5 * (1 - u)]; };
-  return { update, blade };
+  return { update };
 })();
 
 /* =====================================================================
