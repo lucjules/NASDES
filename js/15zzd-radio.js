@@ -136,7 +136,7 @@ const Radio = (() => {
   /* ---------- réponses ---------- */
   function gaps(G) {
     const p = G.player, o = G.order, a = p.rank > 1 ? o[p.rank - 2] : null, b = o[p.rank] || null, v = vRef(G, p);
-    return { n: p.rank, a, b, ga: a ? (a.dist - p.dist) / v : 0, gb: b && !b.gone ? (p.dist - b.dist) / v : 0, lt: lapT(G, p) };
+    return { n: p.rank, a, b, ga: a ? Math.max(0, a.dist - p.dist) / v : 0, gb: b && !b.gone ? Math.max(0, p.dist - b.dist) / v : 0, lt: lapT(G, p) };
   }
   const gtxt = (g, lt) => (g >= lt * 0.98 ? T('un tour ou plus') : T('{g} s', { g: g.toFixed(1) }));
   const TYRE_STATE = ['Ils sont en bon état.', 'Ils tiendront encore quelques tours.', 'La falaise approche : il faut s\'arrêter bientôt.', 'Ils ont passé la falaise : rentre vite.'];
