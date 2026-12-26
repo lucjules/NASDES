@@ -67,9 +67,10 @@ const HELP = () => {
       const q = await p.evaluate(() => { const G = __go({ cat: 'gp', track: 'road', laps: 1, phys: 1 }); __green(G); const two = Tyres.two(G); G.player.lapNo = G.race.laps; G.racePost(1 / 60); return [two, G.noPen, G.penLog.some((x) => x.why === 'twoComp' && x.s >= 15)]; });
       ok(q.every(Boolean), 'deux gommes en course plus longue : oubliées, elles sont punies même en règles « Simples »');
     } else {
-      const d = await p.evaluate(() => { const G = __go({ cat: 'derby', track: 'derbyarena', phys: 1 }); __green(G); const n = G.cars.filter((c) => !c.absent).length; let slow = 0, k = 0; G.onPlayerOut = () => {};
+      const one = () => p.evaluate(() => { const G = __go({ cat: 'derby', track: 'derbyarena', phys: 1 }); __green(G); const n = G.cars.filter((c) => !c.absent).length; let slow = 0, k = 0; G.onPlayerOut = () => {};
         for (let i = 0; i < 60 * 100 && !G.derby.done; i++) { G.player.dmg = Math.min(G.player.dmg, 60); G.update(1 / 60); if (i % 60) continue; const A = G.cars.filter((c) => c !== G.player && !c.absent && !c.out); k++; if (A.reduce((a, c) => a + Math.hypot(c.vx, c.vz), 0) / A.length < 3) slow++; }
         return [slow / k, G.cars.reduce((a, c) => a + c.dmg, 0) / n]; });
+      const D = [await one(), await one(), await one()], d = [0, 1].map((i) => D.reduce((a, x) => a + x[i], 0) / 3);          // moyenne de trois : un seul derby va de 1 à 25 % d'arrêt selon les chocs
       ok(d[0] < 0.25 && d[1] > 30, 'derby : le plateau roule et s\'abîme (à l\'arrêt ' + Math.round(d[0] * 100) + ' % du temps, dégâts moyens ' + Math.round(d[1]) + ' %)');
     }
   }
