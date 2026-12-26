@@ -198,7 +198,7 @@ const Meta = (() => {
   /* après chaque manche : stats, records, grudge, R&D, salaire. order = voitures classées ; me = voiture du joueur ; venue = circuit ; renvoie un résumé pour l'écran de résultats */
   function recordRace(c, order, venue, rank, out, beatRival, sprint) {
     const R = { salary: 0, wages: 0, rdCost: 0, rdGain: 0, levelUps: [], record: false, fast: null };
-    const tot = c.totals; tot.races++; tot.laps += Game.race.laps; if (out) tot.dnf++; else { if (rank === 1) tot.wins++; if (rank <= 3) tot.podiums++; }
+    const tot = c.totals; tot.races++; tot.laps += Game.race.laps; if (out) tot.dnf++; else { if (rank === 1) tot.wins++; if (isPod(rank)) tot.podiums++; }
     for (const id in c.drivers) c.drivers[id].grudge *= 0.85;
     // meilleur tour de la course : record du circuit
     let best = null; for (const x of order) if (isFinite(x.bestLap) && (!best || x.bestLap < best.bestLap)) best = x;
@@ -216,7 +216,7 @@ const Meta = (() => {
     if (typeof Dev !== 'undefined' && Dev.on(c)) Dev.race(c, R);          // finitions : projets (recherche, fabrication, montage), usine, rivaux (13i-dev.js)
     else { c.rd.pts += R.rdGain; const f = c.rd.focus;
       while (c.rd[f] < RD_MAX && c.rd.pts >= 45 * (c.rd[f] + 1)) { c.rd.pts -= 45 * (c.rd[f] + 1); c.rd[f]++; R.levelUps.push({ prog: f, lvl: c.rd[f] }); } }
-    c.sat = clamp(c.sat + (out ? -3 : rank <= 3 ? 3 : rank <= 8 ? 1 : -1), 0, 100);
+    c.sat = clamp(c.sat + (out ? -3 : isPod(rank) ? 3 : rank <= 8 ? 1 : -1), 0, 100);
     c.rep = clamp(c.rep + (out ? -0.4 : (12 - rank) * 0.1) + (beatRival ? 0.5 : 0), 0, 100);
     return R;
   }
@@ -238,10 +238,10 @@ const STORY = [
   { id: 'boss_podium', when: (c, x) => Patron.on(c) && x.summary && c.boss.hist.length && c.boss.hist[c.boss.hist.length - 1].r === 1, title: 'La meilleure écurie du plateau', text: '{team} est championne des constructeurs. Les deux voitures ont compté, et tout l\'atelier a sa photo avec la coupe.', p: (c) => ({ team: c.boss.name }) },
   { id: 'rival_intro', when: (c, x) => c.season === 1 && c.round === 0 && (c.story.seen.prologue || c.story.seen.boss_start), title: 'Un visage familier', text: '{rival} a déjà couru ici. Les mécanos disent que c\'est le pilote à battre cette saison. Finis devant lui et les sponsors te remarqueront.', p: (c) => ({ rival: c.drivers[c.rival].name }) },
   { id: 'first_race', when: (c, x) => x.last && c.totals.races === 1, title: 'Premier week-end', text: 'Ton premier week-end de course est terminé : {r}. Les ingénieurs ont déjà de quoi travailler. Le plus dur, c\'est la régularité.', p: (c, x) => ({ r: x.last.out ? T('un abandon') : ord(x.last.rank) }) },
-  { id: 'first_podium', when: (c, x) => x.last && !x.last.out && x.last.rank <= 3 && c.totals.podiums === 1, title: 'Sur le podium', text: 'Premier podium ! La foule te réclame au micro. {rival} t\'a regardé monter sur le podium sans un mot.', p: (c) => ({ rival: c.drivers[c.rival].name }) },
+  { id: 'first_podium', when: (c, x) => x.last && !x.last.out && isPod(x.last.rank) && c.totals.podiums === 1, title: 'Sur le podium', text: 'Premier podium ! La foule te réclame au micro. {rival} t\'a regardé monter sur le podium sans un mot.', p: (c) => ({ rival: c.drivers[c.rival].name }) },
   { id: 'first_win', when: (c, x) => x.last && !x.last.out && x.last.rank === 1 && c.totals.wins === 1, title: 'La première victoire', text: 'Le drapeau à damier est pour toi. Ta première victoire en carrière sur {venue}. Les sponsors appellent déjà.', p: (c, x) => ({ venue: x.last.venue }) },
   { id: 'first_dnf', when: (c, x) => x.last && x.last.out && c.totals.dnf === 1, title: 'Un mur, une leçon', text: 'Un abandon, ça arrive à tous. Les pilotes expérimentés disent qu\'on apprend plus d\'un mur que d\'un podium. Le plus important, c\'est la course d\'après.', p: () => ({}) },
-  { id: 'rain_podium', when: (c, x) => x.last && !x.last.out && x.last.rank <= 3 && x.last.wet > 0.4, title: 'Maître de la pluie', text: 'Sur piste détrempée, tu as gardé la tête froide. Les commentateurs parlent déjà de ton « toucher de pluie ».', p: () => ({}) },
+  { id: 'rain_podium', when: (c, x) => x.last && !x.last.out && isPod(x.last.rank) && x.last.wet > 0.4, title: 'Maître de la pluie', text: 'Sur piste détrempée, tu as gardé la tête froide. Les commentateurs parlent déjà de ton « toucher de pluie ».', p: () => ({}) },
   { id: 'night_race', when: (c, x) => x.last && x.last.sky === 'night', title: 'Sous les projecteurs', text: 'Course de nuit : les phares percent l\'obscurité, les tribunes brillent. Une atmosphère que peu de pilotes oublient.', p: () => ({}) },
   { id: 'grudge', when: (c, x) => x.grudge > 0, title: 'Rancune', text: '{who} ne t\'a pas pardonné ce contact. Il va maintenant te chercher sur la piste : tu as un nouveau rival.', p: (c, x) => ({ who: c.drivers[x.grudge].name }) },
   { id: 'sponsor_choice', when: (c, x) => c.season >= 2 && c.round === 3 && !x.summary && !Patron.on(c), title: 'Un sponsor insistant', text: 'Un sponsor te propose un contrat risqué : {a} tout de suite, mais ton écurie attend des résultats. Ou un accord prudent à {b} sans pression.', p: (c) => ({ a: fmtMoney(sponsorCash(c, 'risk')), b: fmtMoney(sponsorCash(c, 'safe')) }), choices: [{ id: 'risk', label: 'Contrat risqué (+{a}, pression de l\'écurie)' }, { id: 'safe', label: 'Accord prudent (+{b})' }] },
@@ -269,7 +269,7 @@ const markStory = (c, b, p) => { c.story.seen[b.id] = c.season; c.story.log.push
 
 /* ---------- trophées : conditions évaluées après chaque course et en fin de saison ; rewards : débloquent des peintures, des classes, de l'argent ---------- */
 const ACH = [
-  { id: 'first_finish', name: 'Premier drapeau à damier', desc: 'Terminer une course.', ok: (m, x) => x.rep && !x.rep.out },
+  { id: 'first_finish', name: 'Premier drapeau à damier', desc: 'Terminer une course.', ok: (m, x) => x.rep && !x.rep.out && !Game.player.derbyOut },
   { id: 'first_win', name: 'Vainqueur', desc: 'Gagner une course.', ok: (m, x) => x.rep && x.rep.rank === 1 },
   { id: 'wins5', name: 'Cinq victoires', desc: 'Gagner 5 courses au total.', ok: (m) => m.cnt.wins >= 5 },
   { id: 'wins20', name: 'Vingt victoires', desc: 'Gagner 20 courses au total.', ok: (m) => m.cnt.wins >= 20 },
@@ -305,7 +305,7 @@ const Ach = {
   },
   /* met à jour les compteurs avec le rapport de course */
   count(meta, rep, p) {
-    const c = meta.cnt; c.races++; if (rep) { if (!rep.out) { if (rep.rank === 1) c.wins++; if (rep.rank <= 3) c.podiums++; } c.passes += rep.passes || 0; if (rep.career && rep.career.beat) c.rival++; }
+    const c = meta.cnt; c.races++; if (rep) { if (!rep.out) { if (rep.rank === 1) c.wins++; if (isPod(rep.rank)) c.podiums++; } c.passes += rep.passes || 0; if (rep.career && rep.career.beat) c.rival++; }
     if (p) { c.laps += Math.max(0, Math.min(p.lapNo, Game.race.laps) - 1) + (p.finished ? 1 : 0); c.vmax = Math.max(c.vmax, p.topSpeed || 0); }
   },
   paintOk: (meta, i) => !PAINTS[i].need || !!meta.ach[PAINTS[i].need],

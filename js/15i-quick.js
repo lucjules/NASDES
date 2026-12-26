@@ -15,7 +15,7 @@ const QUICK_TITLES = { race: 'COURSE RAPIDE', fun: 'KART FUN', elim: 'ÉLIMINATI
 const QARR = ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>'];
 const fmtKm = (m) => (Math.round(m / 10) / 100).toLocaleString(I18N.lang === 'en' ? 'en-GB' : 'fr-FR') + ' km';
 const QUICK_SKIES = [['day', 'Jour'], ['hot', 'Plein soleil'], ['dusk', 'Crépuscule'], ['night', 'Nuit'], ['grey', 'Couvert']];
-const QUICK_RULES = [['simple', 'Simple', 'Pas de qualifications, ni drapeau jaune, ni manches ; stands pilotés (arrêt dans la boîte automatique) ; ni pénalités, ni pannes.'], ['full', 'Complet', 'Qualifications, voiture de sécurité, manches, stands pilotés, pénalités et pannes.'], ['custom', 'Personnalisé', 'Chaque règle à la carte.']];
+const QUICK_RULES = [['simple', 'Simple', 'Pas de qualifications, ni drapeau jaune, ni manches ; stands pilotés (arrêt dans la boîte automatique) ; ni pénalités de conduite, ni pannes.'], ['full', 'Complet', 'Qualifications, voiture de sécurité, manches, stands pilotés, pénalités et pannes.'], ['custom', 'Personnalisé', 'Chaque règle à la carte.']];
 const QUICK_WEAR = [[0, 'Réalistes', 'Les pneus et le plein durent selon la longueur de la course : 0 arrêt en course courte, 1 à 3 en course longue'], [1, 'Accélérés', 'Pneus et carburant s\'usent vite : beaucoup d\'arrêts, même en course courte'], [2, 'Désactivés', 'Ni usure des pneus ni consommation']];
 const QUICK_RULE_ROWS = [['qualy', 'Qualifications'], ['yellow', 'Drapeaux jaunes et voiture de sécurité'], ['stages', 'Manches et prolongation (stock-cars)'], ['pitmode', 'Stands pilotés (limiteur, arrêt dans ta boîte)'], ['pitgame', 'Mini-jeu des mécanos'], ['pen', 'Pénalités'], ['fail', 'Pannes (crevaisons, casse moteur, surchauffe)']];
 const QUICK_LEVELS = [[30, 'Faciles'], [50, 'Normaux'], [70, 'Forts']];          // choix courants ; le curseur de 0 à 100 est dans les options
@@ -350,7 +350,7 @@ Object.assign(Game, {
   settleQuick() {
     if (this.qm && this.qm.id === 'duel') { this.duelSettle(); return; }          // duels : ni victoires ni podiums comptés pour une course à deux
     const p = this.player, pr = this.profile, out = p.out, rank = out ? 0 : (p.finishPos || p.rank), st = pr.stats;
-    st.races++; st.passes += this.passes; if (out) st.dnf++; else { if (rank === 1) st.wins++; if (rank <= 3) st.podiums++; }
+    st.races++; st.passes += this.passes; if (out) st.dnf++; else { if (rank === 1) st.wins++; if (isPod(rank)) st.podiums++; }
     if (isFinite(p.bestLap) && (!st.bestLap || p.bestLap < st.bestLap)) st.bestLap = Math.round(p.bestLap * 100) / 100;
     pr.raceNo++; this.checkTrophies(null, rank, out, p); this.persist();
     this.report = { quick: true, rank, out, retired: p.retired, start: this.startRank, passes: this.passes, best: p.bestLap, vmax: p.topSpeed || 0, n: this.fieldN || this.order.length,

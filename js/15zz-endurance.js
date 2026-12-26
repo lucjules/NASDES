@@ -97,7 +97,7 @@ const Endu = (() => {
     if (bk != null && !p.pit) {
       if (E.drv === 'me') {
         if (E.skip) return;
-        if (p.lapNo >= R.laps && !Gm.noPen) {          // dernier tour et relais toujours pas fait : par relais manqué, ce que coûte un arrêt plus 10 s (sinon rouler seul faisait gagner les arrêts ; avant l'audit 8, lot E : un tour entier par relais)
+        if (p.lapNo >= R.laps) {          // dernier tour et relais toujours pas fait : par relais manqué, ce que coûte un arrêt plus 10 s (sinon rouler seul faisait gagner les arrêts ; avant l'audit 8, lot E : un tour entier par relais)
           E.skip = E.b.length - E.k; if (p.pen && p.pen.why === 'relay') p.pen = null; Gm.pitReq = false;
           const r = Rules.penalize(Gm, p, 'relayMiss', { k: Rules.skipS(Gm) * E.skip, fin: true }); E.skipS = r ? r.s : 0; paint(Gm); return;
         }

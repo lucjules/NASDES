@@ -20,7 +20,7 @@ const Classement = (() => {
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
   const put = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };
   const lapOf = (x) => (x && isFinite(x.lastLap) && x.lastLap > 0 && x.lastLap < 1e6 ? x.lastLap : 0);
-  const vRef = (G, c) => Track.total / (lapOf(c) || lapOf(G.order[0]) || lapRace(Track.def, G.curDisc));
+  const vRef = (G) => { const a = G.order[0], t = lapOf(a); return Track.total / (t ? Math.min(t, 1.15 * a.bestLap) : lapRace(Track.def, G.curDisc)); };          // allure du meneur, comme Game.gapText : la somme des intervalles donne l'écart affiché
   const noSec = (G) => NO_SECTORS.has((G.curDisc || {}).id);          // séries sans chronos par secteur
   const special = (G) => !!(G.derby || (G.curDisc && G.curDisc.scoring === 'drift'));        // derby, drift : écarts propres au mode (15zd-modes.js)
   const letter = (c) => { const k = Tyres.info(c.comp); return I18N.lang === 'en' ? (k.single ? 'S' : LETTER_EN[k.id]) || k.letter : k.letter; };
@@ -36,7 +36,7 @@ const Classement = (() => {
     if (c.gone || c.out) return T('ABD');
     if (!a) return G.gapText(c);
     if (c.finished) return '+' + Math.max(0, c.finishTime - a.finishTime).toFixed(1);
-    const v = vRef(G, c);
+    const v = vRef(G);
     if (a.finished) {
       const d = (isFinite(a.finishDist) ? a.finishDist : a.dist) - c.dist;
       if (d >= L) return '+' + Math.floor(d / L) + ' ' + T('T');
@@ -69,16 +69,17 @@ const Classement = (() => {
     for (const c of o) {
       if (isFinite(c.bestLap) && (!fl || c.bestLap < fl.bestLap)) fl = c;
       if (!c.gone && !seen[c.comp]) { seen[c.comp] = 1; nComp++; }
-      if (c.pitStops > 0) stops = true;
+      if (c.pitStops > 0 && Sport.of(G).stops === 'plan') stops = true;          // sports où l'on ne fait que réparer : ni gomme ni nombre d'arrêts à suivre
     }
     return { fl, tyres: nComp > 1 || stops || (G.race.laps >= 8 && !NO_STOPS.has((G.curDisc || {}).id)) };
   }
+  const stand = () => T(Sport.of(Game).stops === 'plan' ? 'STAND' : 'RÉPARE');          // camions monstres, terre, karting : pas d'arrêt aux stands, une réparation
   /* état : abandon > aux stands > pénalité > meilleur tour */
   function status(c, fl) {
     if (c.dsq) return ['ab', T('DSQ')];
     if (c.elim && Game.qm) return ['ab', ''];          // élimination : « ÉLIMINÉ » est déjà dans la colonne des écarts
     if (c.gone || c.out) return ['ab', T('ABD')];
-    if (c.pit) return ['pit', T('STAND')];
+    if (c.pit) return ['pit', stand()];
     if (c.pen) return ['pen', c.pen.serving ? T('PÉN.') : c.pen.k === 'sg' ? T('S&G') : '⚠'];          // passage par les stands ou stop-and-go à faire
     { const ps = (c.penS || 0) + (c.penF || 0); if (ps > 0) return ['pen', '+' + ps + 's']; }          // audit 8 (lot E) : secondes à purger ou ajoutées à l'arrivée
     if (c === fl) return ['fl', '◷'];
@@ -160,13 +161,13 @@ const Classement = (() => {
   const relBuf = []; let relT = -1;
   function relative(G, el) {
     if (el._h && Math.abs(G.time - relT) < 0.25) return; relT = G.time;          // au plus 4 fois par seconde
-    const p = G.player, L = Track.total, v = vRef(G, p); relBuf.length = 0;
+    const p = G.player, L = Track.total, v = vRef(G); relBuf.length = 0;
     for (const c of G.order) if (c !== p && !c.gone && !c.absent && !c.finished) relBuf.push([c, Track.wrapDelta(c.pj.s, p.pj.s)]);
     const ahead = relBuf.filter((x) => x[1] >= 0).sort((a, b) => a[1] - b[1]).slice(0, 3).reverse();
     const behind = relBuf.filter((x) => x[1] < 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
     const line = ([c, d]) => {
       const lap = Math.round(((c.dist - p.dist) - d) / L), cls = lap > 0 ? ' up' : lap < 0 ? ' dn' : '';
-      return '<div class="rl' + cls + '"><b>' + c.rank + '</b><span>' + angry(G, c) + esc(c.tag) + (c.pit ? ' <small>' + T('STAND') + '</small>' : '') + '</span><em>' + (Math.abs(d / v) < 0.05 ? '0.0' : (d >= 0 ? '+' : '−') + Math.abs(d / v).toFixed(1)) + '</em></div>';
+      return '<div class="rl' + cls + '"><b>' + c.rank + '</b><span>' + angry(G, c) + esc(c.tag) + (c.pit ? ' <small>' + stand() + '</small>' : '') + '</span><em>' + (Math.abs(d / v) < 0.05 ? '0.0' : (d >= 0 ? '+' : '−') + Math.abs(d / v).toFixed(1)) + '</em></div>';
     };
     let h = ''; for (const x of ahead) h += line(x);
     h += '<div class="rl me"><b>' + p.rank + '</b><span>' + T('TOI') + '</span><em></em></div>';

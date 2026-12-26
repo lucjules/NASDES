@@ -306,7 +306,7 @@ const Career4 = (() => {
     const rng = mulberry32((c.seed + c.season * 101 + c.round * 7) | 0), me = x.myName, v = x.venue;
     if (x.out) { post(c, 'press', 'Abandon de {n} à {v}.', { n: me, v }, 0.4, rng); post(c, 'fan', 'Pas de chance aujourd\'hui. Reviens plus fort !', {}, 0.5, rng); }
     else if (x.rank === 1) { post(c, 'press', '{n} s\'impose à {v} ! Quelle course.', { n: me, v }, 2, rng); post(c, 'fan', 'INCROYABLE {n} !!! 🏆', { n: me }, 1.5, rng); }
-    else if (x.rank <= 3) { post(c, 'press', 'Podium pour {n} à {v}.', { n: me, v }, 1, rng); post(c, 'fan', 'Encore le podium ! On y croit pour le titre.', {}, 0.8, rng); }
+    else if (isPod(x.rank)) { post(c, 'press', 'Podium pour {n} à {v}.', { n: me, v }, 1, rng); post(c, 'fan', 'Encore le podium ! On y croit pour le titre.', {}, 0.8, rng); }
     else if (x.rank <= 10) post(c, 'fan', 'Course correcte de {n}, mais on attend mieux.', { n: me }, 0.4, rng);
     else post(c, 'fan', 'Week-end à oublier pour {n}…', { n: me }, 0.3, rng);
     if (x.rivalAhead && x.rivalName) post(c, 'rival', FAM_RIVAL[fam(c)].taunt, { rv: x.rivalName }, 0.8, rng);

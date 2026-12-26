@@ -5,9 +5,11 @@
       retient l'écran des résultats. Le défaut d'origine : dernier sur 30, on se voyait 29e.
    B. options : nombre de voitures, nombre de tours, météo, départ, gommes, voitures identiques, règles à la carte.
    C. durée : une course « 5 min » dure de 4 à 6 min dans une catégorie rapide, une moyenne et une lente ; médailles du chrono dans l'ordre.
-   Usage : node tools/harness/promesses.js [--part=1/2] [--only=A,B,C] */
+   D. arrêts : en « 5 min », l'essence affichée couvre la course et rien n'oblige à s'arrêter ; une règle annoncée est punie même en règles « Simples » ;
+      au derby, les voitures ne restent pas coincées en tas.
+   Usage : node tools/harness/promesses.js [--part=1/2] [--only=A,B,C,D] */
 const L = require('./lib.js'), arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
-const [PI, PN] = arg('part', '1/1').split('/').map(Number), ONLY = arg('only', 'A,B,C').split(','), mine = (i) => i % PN === PI - 1;
+const [PI, PN] = arg('part', '1/1').split('/').map(Number), ONLY = arg('only', 'A,B,C,D').split(','), mine = (i) => i % PN === PI - 1;
 const SAVE = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 1, qv: 3, tvintro: 0 }, meta: { tuto: 1, seen: { how: 1, intro: 1 } } }) };
 let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'ok    ' : 'ÉCHEC ') + t); };
 const HELP = () => {
@@ -52,6 +54,24 @@ const HELP = () => {
       ok(m > 4 && m < 6, cat + ' : une course « 5 min » dure ' + m.toFixed(1) + ' min (hors neutralisation)');
     }
     ok(await p.evaluate(() => Object.keys(CAT).every((c) => { const t = DISC[CAT[c].disc].tracks[0]; return ttGoal(3, t, c) < ttGoal(2, t, c) && ttGoal(2, t, c) < ttGoal(1, t, c) && ttMedal(lapReal(t, c), t, c) === 3 && ttMedal(lapReal(t, c) * 1.12, t, c) === 0; })), 'médailles du chrono : même exigence dans toutes les catégories');
+  }
+  if (ONLY.includes('D')) {
+    const cats = (await p.evaluate(() => CATEGORIES.map((k) => k.id))).filter((c, i) => c !== 'derby' && mine(i));
+    const r = await p.evaluate((cats) => cats.map((cat) => {
+      const G = __go({ cat, track: DISC[CAT[cat].disc].tracks[0], phys: 1 }); for (let i = 0; i < 20; i++) G.update(1 / 60);
+      return [cat, RaceK.fuel > 0 ? G.player.fuel / Strat.lapFuel(G, G.player) / G.race.laps : 9, Tyres.two(G)];
+    }), cats), low = r.filter((x) => x[1] < 1.08), two = r.filter((x) => x[2]);
+    ok(!low.length, "l'essence affichée au départ couvre la course" + (low.length ? ' : ' + low.map((x) => x[0] + ' ' + x[1].toFixed(2)).join(', ') : ''));
+    ok(!two.length, 'pas de deuxième gomme imposée en 5 min' + (two.length ? ' : ' + two.map((x) => x[0]).join(', ') : ''));
+    if (mine(0)) {
+      const q = await p.evaluate(() => { const G = __go({ cat: 'gp', track: 'road', laps: 1, phys: 1 }); __green(G); const two = Tyres.two(G); G.player.lapNo = G.race.laps; G.racePost(1 / 60); return [two, G.noPen, G.penLog.some((x) => x.why === 'twoComp' && x.s >= 15)]; });
+      ok(q.every(Boolean), 'deux gommes en course plus longue : oubliées, elles sont punies même en règles « Simples »');
+    } else {
+      const d = await p.evaluate(() => { const G = __go({ cat: 'derby', track: 'derbyarena', phys: 1 }); __green(G); const n = G.cars.filter((c) => !c.absent).length; let slow = 0, k = 0; G.onPlayerOut = () => {};
+        for (let i = 0; i < 60 * 100 && !G.derby.done; i++) { G.player.dmg = Math.min(G.player.dmg, 60); G.update(1 / 60); if (i % 60) continue; const A = G.cars.filter((c) => c !== G.player && !c.absent && !c.out); k++; if (A.reduce((a, c) => a + Math.hypot(c.vx, c.vz), 0) / A.length < 3) slow++; }
+        return [slow / k, G.cars.reduce((a, c) => a + c.dmg, 0) / n]; });
+      ok(d[0] < 0.25 && d[1] > 30, 'derby : le plateau roule et s\'abîme (à l\'arrêt ' + Math.round(d[0] * 100) + ' % du temps, dégâts moyens ' + Math.round(d[1]) + ' %)');
+    }
   }
   ok(!errs.length, 'aucune erreur de page' + (errs[0] ? ' : ' + errs[0] : '')); console.log(bad ? bad + ' échec(s)' : 'Tout est bon'); await br.close(); L.close && L.close(); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

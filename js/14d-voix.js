@@ -33,6 +33,7 @@ const Dire = (() => {
     rivalA: ['Ton rival est juste devant. Va le chercher.', 'Your rival is right ahead. Go and get them.'], rivalB: ['Ton rival est juste derrière. Ferme la porte.', 'Your rival is right behind. Close the door.'],
     mateBy: ['Ton coéquipier vient de te passer. Reprends-lui la place !', 'Your team-mate just got past. Take it back!'], mateGone: ['Tu passes ton coéquipier. Bien joué !', 'You\'re past your team-mate. Nicely done!'],
     stage: ['La manche est terminée. Bien, on continue.', 'That\'s the end of the stage. Good, keep going.'],
+    fuelSave: ['Carburant juste. Lève le pied avant les freinages.', 'Fuel is tight. Lift off before the braking zones.'],
     penSec: ['On prend {n} secondes de pénalité. On les fera au prochain arrêt.', 'We have a {n} second penalty. We\'ll serve it at the next stop.', [5, 10, 15, 20, 30]], penFin: ['On prend {n} secondes de pénalité, ajoutées à l\'arrivée.', 'We have a {n} second penalty, added at the finish.', [5, 10, 15, 20, 30]], pen0: ['On a une pénalité de temps.', 'We have a time penalty.'],
     wreckL: ['Accident devant ! Voiture arrêtée à gauche.', 'Crash ahead! Car stopped on the left.'], wreckR: ['Accident devant ! Voiture arrêtée à droite.', 'Crash ahead! Car stopped on the right.'], wreckM: ['Accident devant ! Voiture arrêtée au milieu de la piste.', 'Crash ahead! Car stopped in the middle of the track.'],
     blue: ['Drapeau bleu, laisse passer.', 'Blue flag, let them through.'], pitWin: ['La fenêtre d\'arrêt est ouverte. On vise le tour {n}.', 'The pit window is open. We\'re aiming for lap {n}.', LAPS], pitWin0: ['La fenêtre d\'arrêt est ouverte.', 'The pit window is open.'],
@@ -67,15 +68,15 @@ const Dire = (() => {
   /* ce que dit la radio pour un message à nombres ou à noms ; les autres sont dits tels quels */
   const R = {
     gain: (q) => eng('gain', q.n), fin: (q) => eng('fin', q.n, 'fin0'), fuelLow: (q) => (Math.floor(+q.n) >= 2 ? eng('fuelLow', Math.min(3, Math.floor(+q.n))) : eng('fuelLow1')), tyres: () => eng('tyres'), fastLap: () => eng('fastLap'), dmg1: () => eng('dmg1'), heat: () => eng('heat'),
-    rival: (q) => eng(q.d === T('devant') ? 'rivalA' : 'rivalB'), mateBy: () => eng('mateBy'), mateGone: () => eng('mateGone'), stage: () => eng('stage'), penSec: (q) => eng('penSec', q.s, 'pen0'), penFin: (q) => eng('penFin', q.s, 'pen0'),
+    rival: (q) => eng(q.d === T('devant') ? 'rivalA' : 'rivalB'), mateBy: () => eng('mateBy'), mateGone: () => eng('mateGone'), stage: () => eng('stage'), penSec: (q) => eng('penSec', q.s, 'pen0'), penFin: (q) => eng('penFin', q.s, 'pen0'), fuelSave: () => eng('fuelSave'), finPen: (q) => eng('penFin', q.s, 'pen0'),
     wreck: (q) => eng(q.w === T('à gauche') ? 'wreckL' : q.w === T('à droite') ? 'wreckR' : 'wreckM'), blue: () => eng('blue'), pitWin: (q) => eng('pitWin', q.l, 'pitWin0'), tyreHot: () => eng('tyreHot'), tyreCliff: () => eng('tyreCliff'), pWing: () => eng('pWing'), pSusp: () => eng('pSusp')
   };
   const K = {
-    go: () => com('cGo'), lead: (q) => com('lead', q.a), crash: (q) => com('crash', q.a), flip: (q) => com('flip', q.a), engine: (q) => com('engine', q.a), lastLap: (q) => com('lastLap', q.a), half: () => com('half'), stage: () => com('stage'),
+    go: () => com('cGo'), lead: (q) => com('lead', q.a), crash: (q) => com('crash', q.a), flip: (q) => com('flip', q.a), engine: (q) => com('engine', q.a), lastLap: (q) => com('lastLap', q.a), lastLapB: (q) => com('lastLap', q.a), half: () => com('half'), stage: () => com('stage'),
     win: (q) => com('win', q.a), win2: (q) => com('win2', q.b)
   };
   /* voix de chaque message sans version parlée : Marc ou Julie */
-  const JULIE = new Set(['night', 'yellow', 'rain', 'rainHard', 'dry', 'half', 'engine', 'win2', 'pod']);
+  const JULIE = new Set(['night', 'yellow', 'rain', 'rainHard', 'dry', 'half', 'halfMe', 'engine', 'win2', 'pod']);
   const whoOf = (key) => (JULIE.has(key) ? 1 : 0);
   function of(ch, key, tpl, par) {
     const f = (ch === 'R' ? R : K)[key]; if (f) { const x = f(par || {}); return x ? [x] : null; }
