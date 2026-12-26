@@ -2,7 +2,7 @@
 'use strict';
 /* Images du décor d'un circuit, sans courir (docs/DECORS.md) : vue du ciel oblique, plan coté (numéros de segments, quadrillage de 200 m)
    et vues à hauteur de pilote. Usage : node tools/audit/decor.js --out=dossier --tracks=riviere,remparts [--q=5] [--vues=ciel,plan,0.1,0.5]
-   Un nombre = une vue de pilote à cette fraction du tour ; « 0.5g » / « 0.5d » : le regard tourné de 40° à gauche ou à droite.
+   « s14_0.3 » = une vue au segment 14, fraction 0.3. Un nombre = une vue de pilote à cette fraction du tour ; « 0.5g » / « 0.5d » : le regard tourné de 40° à gauche ou à droite ; « G » et « D » : de 80° ; « c » : depuis le cockpit (sinon caméra de poursuite).
    Affiche aussi les triangles et appels de dessin de la vue de pilote, et le temps de construction du monde. */
 const L = require('../harness/lib.js'), fs = require('fs'), path = require('path');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
@@ -23,8 +23,8 @@ const out = arg('out', 'decor'), tracks = arg('tracks', 'riviere').split(','), q
         const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, D = Math.max(x1 - x0, z1 - z0); let cam; const fog = S.fog;
         if (v === 'ciel') { cam = new THREE.PerspectiveCamera(50, W / H, 5, 9000); Track.frame(0, f); cam.position.set(cx - f.lx * D * 0.8, D * 0.5, cz - f.lz * D * 0.8); cam.lookAt(cx, 0, cz); S.fog = null; }
         else if (v === 'plan') { const h = Math.max(z1 - z0, (x1 - x0) * H / W) / 2 + 250, w = h * W / H; cam = new THREE.OrthographicCamera(-w, w, h, -h, 1, 4000); cam.position.set(cx, 1500, cz); cam.up.set(0, 0, -1); cam.lookAt(cx, 0, cz); S.fog = null; }
-        else { const s = parseFloat(v) * Track.total, g = {}; Track.frame(s, f); Track.frame(s + 4, g); cam = new THREE.PerspectiveCamera(62, W / H, 0.3, 5000); const y = Track.elevAt(((s % Track.total) + Track.total) % Track.total) + 1.6, dx = g.x - f.x, dz = g.z - f.z, a = v.endsWith('g') ? 0.7 : v.endsWith('d') ? -0.7 : 0, c = Math.cos(a), q = Math.sin(a);
-          cam.position.set(f.x, y, f.z); cam.lookAt(f.x + dx * c + dz * q, y + 0.15, f.z + dz * c - dx * q); }
+        else { const s = v[0] === 's' ? segS(Track.def, parseInt(v.slice(1)), parseFloat(v.split('_')[1])) : parseFloat(v) * Track.total, g = {}; Track.frame(s, f); Track.frame(s + 4, g); cam = new THREE.PerspectiveCamera(62, W / H, 0.3, 5000); let y = Track.elevAt(((s % Track.total) + Track.total) % Track.total) + 1.6, dx = g.x - f.x, dz = g.z - f.z, a = v.endsWith('g') ? 0.7 : v.endsWith('d') ? -0.7 : v.endsWith('G') ? 1.4 : v.endsWith('D') ? -1.4 : 0, c = Math.cos(a), q = Math.sin(a);
+          if (!v.includes('c')) { y += 1.7; cam.position.set(f.x - dx * 1.7, y, f.z - dz * 1.7); } else cam.position.set(f.x, y, f.z); cam.lookAt(cam.position.x + dx * c + dz * q, y + 0.05, cam.position.z + dz * c - dx * q); }
         cam.updateMatrixWorld(true); S.traverse((o) => { if (o.isSkyDome) o.position.copy(cam.position); });
         R.setRenderTarget(null); R.info.autoReset = false; R.info.reset(); R.render(S, cam); const inf = [R.info.render.triangles, R.info.render.calls]; R.info.autoReset = true; S.fog = fog;
         const c2 = document.createElement('canvas'); c2.width = W; c2.height = H; const g = c2.getContext('2d'); g.drawImage(R.domElement, 0, 0, W, H);

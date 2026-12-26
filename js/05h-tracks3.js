@@ -174,9 +174,10 @@ function buildTerrain(parent, LV) {
       let tp = 0; for (const [a, b] of TN) { const ds = Math.max(0, Track.wrapDelta(a, pj.s), Track.wrapDelta(pj.s, b)); tp = Math.max(tp, 1 - smooth01(ds / 60)); }
       if (tp > 0) { const out = pj.lat > 0 ? pj.lat - Track.apronLat : Track.wallLat - pj.lat; h += tp * 30 * smooth01((out - 13) / 26) * (1 - smooth01((al - 220) / 140)) * (0.8 + 0.2 * Math.sin(pj.s * 0.03)); }
     }
-    if (DUNE) { const dh = DUNE * duneAt(x, z) * smooth01((al - (HW + 26) - Barriers.depth(pj.s, pj.lat)) / 46) * (1 - duneMask(pj.s, pj.lat, x, z)); h += dh; DH[k] = dh; }          // dunes de sable (désert)
+    if (DUNE) { const dh = DUNE * duneAt(x, z) * (SABLE ? smooth01((al - (HW + 9) - Barriers.depth(pj.s, pj.lat)) / 20) * (0.45 + 0.55 * smooth01(0.5 + 0.8 * Math.sin(x * 0.019 + Math.sin(z * 0.013) * 2) * Math.cos(z * 0.017 - x * 0.006))) : smooth01((al - (HW + 26) - Barriers.depth(pj.s, pj.lat)) / 46)) * (1 - duneMask(pj.s, pj.lat, x, z)); h += dh; DH[k] = dh; }          // dunes de sable (désert)
     if (G) { const gd = gorgeDist(x, z); if (gd < G.w) h = h * smooth01((gd - 18) / (G.w - 18)) - 1.4 * (1 - smooth01((gd - 14) / 10)); }          // vallée : le sol redescend vers la rivière
     h = Decors.sol(h, x, z, pj);          // cours d'eau, buttes, rivage (05pb-decors.js)
+    { const e = Math.min(i, j, nx - i, nz - j) * cell; if (e < 120) h = -1.3 + (h + 1.3) * smooth01(e / 120); }          // le pays redescend en pente douce vers le sol plat (avant : une marche de plusieurs mètres au bord du terrain)
     if (i === 0 || j === 0 || i === nx || j === nz) h = -1.3;          // bord : rejoint le sol plat
     H[k] = h; pos[k * 3] = x; pos[k * 3 + 1] = h - 0.32; pos[k * 3 + 2] = z;
   }

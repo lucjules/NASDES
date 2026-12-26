@@ -25,7 +25,7 @@ const Decors = (() => {
     if (R0 && R0.def === d && R0.total === Track.total) return R0;
     const C = new THREE.CatmullRomCurve3(E.pts.map(([x, z]) => new THREE.Vector3(x, 0, z))), P = C.getSpacedPoints(Math.round(C.getLength() / 12)).map((p) => [p.x, p.z]), q = {}, w = E.w;
     for (let it = 0; it < 8; it++) {          // derrière les protections : la berge commence après le dégagement
-      for (const p of P) { Track.project(p[0], p[1], q); const lim = (q.lat < 0 ? Math.max(-Barriers.outer(q.s), Track.HW + 14) : Math.max(Barriers.inner(q.s), Track.HW + 14)) + w / 2 + 24, a = Math.abs(q.lat); if (a < lim) { const m = (lim - a) * (q.lat < 0 ? -1 : 1); p[0] += q.lx * m; p[1] += q.lz * m; } }
+      for (const p of P) { Track.project(p[0], p[1], q); const lim = (q.lat < 0 ? Math.max(-Barriers.outer(q.s), Track.HW + 14) : Math.max(Barriers.inner(q.s), Track.HW + 14)) + w / 2 + 19, a = Math.abs(q.lat); if (a < lim) { const m = (lim - a) * (q.lat < 0 ? -1 : 1); p[0] += q.lx * m; p[1] += q.lz * m; } }
       if (it < 7) for (let k = 1; k + 1 < P.length; k++) { P[k][0] = (P[k - 1][0] + P[k][0] * 2 + P[k + 1][0]) / 4; P[k][1] = (P[k - 1][1] + P[k][1] * 2 + P[k + 1][1]) / 4; }
     }
     return (R0 = { def: d, total: Track.total, P, w });
@@ -66,7 +66,7 @@ const Decors = (() => {
   function vue(x, z) {
     const F = FICHE[Track.def.id]; if (!F) return false;
     if (F.vue) for (const [a, b, c, e] of F.vue) if (x > a && x < c && z > b && z < e) return true;
-    const R = F.eau && river(); return !!R && riverDist(R, x, z) < R.w / 2 + 34;
+    const R = F.eau && river(); return !!R && riverDist(R, x, z) < R.w / 2 + 80;
   }
 
   /* =================== pièces communes =================== */
@@ -98,12 +98,16 @@ const Decors = (() => {
     if (k.LV >= 1) for (let q = 0, n = Math.round(L / 2.6); q < n; q++) { const p = at((li + lo) / 2 + ((q + 0.5) / n - 0.5) * L); for (const e of [-2.2, 2.2]) box(k, p[0] + Math.cos(r) * e, y + 13.6, p[1] - Math.sin(r) * e, 0.6, 1.2, 1.4, r, STONE); }
     for (const e of [-1, 1]) { const p = at(e * (L / 2 - 2.2) + (li + lo) / 2); for (const q of [-2.36, 2.36]) box(k, p[0] + Math.cos(r) * q, y + 8.8, p[1] - Math.sin(r) * q, 0.08, 3.6, 1.8, r, e > 0 ? rgb(0xb3212f) : rgb(0xd9a62e)); }          // bannières
   }
-  /* vieille ville : maisons serrées en anneaux autour d'une église, quatre rues */
+  /* vieille ville : maisons serrées autour d'une église, ruelles, enceinte (sauf si walls est donné : simple village) */
   function oldTown(k, x, z, rings, walls) {
-    const { house } = K(), R = K().R, W = walls || [0xe8d8b8, 0xdcc49c, 0xe4cfae, 0xcfb48c, 0xeee2c8].map(rgb); let n = 0;
-    for (let q = 0; q < rings; q++) { const rr = 27 + q * 17, m = Math.floor(TAU * rr / 9.6); for (let j = 0; j < m; j++) { const a = (j + 0.5) * TAU / m, st = Math.abs(((a / (TAU / 4)) % 1) - 0.5); if (st < 3.2 / rr) continue; const px = x + Math.sin(a) * rr, pz = z + Math.cos(a) * rr; if (!k.libre(px, pz, 10)) continue;
-      if (house(k.B, px, pz, a + Math.PI / 2, 8.5 + R() * 1.5, 8.6 + R() * 1.6, 5.5 + R() * 4.5, W[(R() * W.length) | 0], TILE[(R() * 3) | 0], { slope: 0.4, chim: k.LV >= 2 && R() < 0.4, win: k.LV >= 1 && (k.LV >= 2 || q === rings - 1) })) n++; } }
-    for (let a = -rings * 17 - 20; a <= rings * 17 + 20; a += 8) for (let b = -rings * 17 - 20; b <= rings * 17 + 20; b += 8) if (Math.hypot(a, b) < rings * 17 + 18) k.claim(x + a, z + b, 4, 3);
+    const { house } = K(), R = K().R, W = walls || [0xe8d8b8, 0xdcc49c, 0xe4cfae, 0xcfb48c, 0xeee2c8].map(rgb), RT = rings * 17 + 16, P = []; let n = 0;
+    for (let t = 0; t < rings * rings * 90; t++) {          // maisons serrées sans ordre, le long de ruelles qui tournent autour de l'église
+      const a = R() * TAU, rr = 22 + Math.sqrt(R()) * (RT - 22), px = x + Math.sin(a) * rr, pz = z + Math.cos(a) * rr, st = Math.abs((((a + rr * 0.004) / (TAU / 5)) % 1) - 0.5) * TAU / 5 * rr;
+      if (st < 5 || !k.libre(px, pz, 10) || P.some((p) => (p[0] - px) ** 2 + (p[1] - pz) ** 2 < 104)) continue; P.push([px, pz]);
+      if (house(k.B, px, pz, a + (R() < 0.75 ? Math.PI / 2 : 0) + (R() - 0.5) * 0.35, 7.5 + R() * 2, 8 + R() * 3, 5.5 + R() * 5, W[(R() * W.length) | 0], TILE[(R() * 3) | 0], { slope: 0.4, chim: k.LV >= 2 && R() < 0.4, win: k.LV >= 1 && (k.LV >= 2 || rr > RT - 24) })) n++; }
+    { const N = Math.round(TAU * (RT + 9) / 11), at = (q) => { const a = q * TAU / N; return [x + Math.sin(a) * (RT + 9), z + Math.cos(a) * (RT + 9)]; };          // l'enceinte de la vieille ville
+      if (!walls) for (let q = 0; q < N; q++) { const a = at(q), b = at(q + 1), ya = Paysage.groundY(a[0], a[1]), yb = Paysage.groundY(b[0], b[1]); if (!k.libre(a[0], a[1], 8) || !k.libre(b[0], b[1], 8)) continue; wall(k, a, b, 7, ya, yb); if (q % 8 === 0) tower(k, a[0], a[1], ya, 3.4, 11, true); } }
+    for (let a = -RT - 14; a <= RT + 14; a += 8) for (let b = -RT - 14; b <= RT + 14; b += 8) if (Math.hypot(a, b) < RT + 14) k.claim(x + a, z + b, 4, 3);
     const y = Paysage.groundY(x, z); box(k, x, y - 2, z, 13, 14, 26, 0.4, STONE); part(k, 'roof', x, y + 12, z, 14, 7, 27, 0.4, (a, b, c, nx, ny) => (Math.abs(ny) < 0.2 ? STONE : TILE[1])); const t = K().loc(x, z, 0.4, 0, -16); box(k, t[0], y - 2, t[1], 7, 34, 7, 0.4, STONE2); part(k, 'pyr', t[0], y + 32, t[1], 7.6, 13, 7.6, 0.4, SLATE);
     return n;
   }
@@ -161,7 +165,7 @@ const Decors = (() => {
   /* =================== les fiches =================== */
   const FICHE = {
     /* Circuit de la Rivière : elle longe la piste sur tout l'ouest, avec ponts, péniches, moulin à eau et peupliers ; belvédère au sommet */
-    riviere: { eau: { w: 34, pts: [[-300, 1700], [-420, 1150], [-560, 760], [-640, 500], [-745, 330], [-810, 110], [-770, -70], [-700, -230], [-560, -350], [-440, -470], [-300, -470], [-130, -390], [10, -340], [130, -400], [210, -600], [170, -950], [260, -1600]] },
+    riviere: { eau: { w: 42, pts: [[-300, 1700], [-420, 1150], [-560, 760], [-640, 500], [-745, 330], [-810, 110], [-770, -70], [-700, -230], [-560, -350], [-440, -470], [-300, -470], [-130, -390], [10, -340], [130, -400], [210, -600], [170, -950], [260, -1600]] },
       lieu(k) {
         const R = river(), P = R.P, q = {}, L = P.map((p) => { Track.project(p[0], p[1], q); return Math.abs(q.lat); }), tg = (i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
         const near = P.map((p, i) => i).filter((i) => L[i] < 170), i0 = near[0], i1 = near[near.length - 1];
@@ -181,11 +185,12 @@ const Decors = (() => {
         belvedere(k, 12, 0.5, 26);
       } },
     /* Circuit des Remparts : murailles le long de la piste, deux portes au-dessus, vieille ville sur sa butte, citadelle au sommet */
-    remparts: { buttes: [[-60, 110, 55, 215, 19], [305, -195, 34, 96, 44]],
+    remparts: { buttes: [[-60, 110, 60, 225, 25], [305, -195, 34, 96, 44]],
       lieu(k) {
         const d = Track.def, S = (i, f) => segS(d, i, f);
         gate(k, S(2, 0.45)); gate(k, S(20, 0.4)); rempart(k, S(18, 0.1), S(25, 0.9), 1, 9, 9); rempart(k, S(2, 0.05), S(2, 0.95), 1, 9, 9);
         oldTown(k, -60, 110, [3, 4, 6, 7][k.LV]);
+        for (let a = -330; a <= 330; a += 8) for (let b = -230; b <= 230; b += 8) if (a * a / 1.9 + b * b < 52000) k.claim(-60 + a, 110 + b, 4, 7);          // prés autour de la ville : on la voit depuis la piste
         const [cx, cz] = this.buttes[1], y = Paysage.groundY(cx, cz), c = [[-27, -27], [27, -27], [27, 27], [-27, 27]].map(([a, b]) => K().loc(cx, cz, 0.35, a, b));          // la citadelle
         for (let q = 0; q < 4; q++) { const a = c[q], b = c[(q + 1) % 4], n = 5; for (let t = 0; t < n; t++) wall(k, [a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n], [a[0] + (b[0] - a[0]) * (t + 1) / n, a[1] + (b[1] - a[1]) * (t + 1) / n], 11, y - 2, y - 2); tower(k, a[0], a[1], y - 6, 6, 24, true); }
         box(k, cx, y - 3, cz, 19, 37, 19, 0.35, STONE); box(k, cx, y + 33, cz, 21, 1, 21, 0.35, STONE2); for (let q = -4; q <= 4; q++) for (const [a, b] of [[q * 2.4, -10], [q * 2.4, 10], [-10, q * 2.4], [10, q * 2.4]]) { const p = K().loc(cx, cz, 0.35, a, b); box(k, p[0], y + 34, p[1], 1.4, 1.5, 1.4, 0.35, STONE); }
@@ -198,37 +203,39 @@ const Decors = (() => {
       for (let q = 0; q < [6, 12, 20, 28][k.LV]; q++) { const a = at(-200 + q * 5.2, 9), c = [rgb(0x2f6fd6), rgb(0xd62839), rgb(0x1f8a4a), rgb(0xf2b134)][q % 4]; box(k, a[0], -0.3, a[1], 2.6, 2.7, 2.6, r, q & 1 ? WH : c); part(k, 'pyr', a[0], 2.4, a[1], 3.1, 1.2, 3.1, r, c); }          // cabanes
       const PK = rgb(0x9a8464), g = {}; for (let s = 0, n = 0; s < Track.total; s += k.LV >= 2 ? 1.6 : 5) { if (Math.sin(s * 0.013) < 0.15) continue; Track.frame(s, g); for (const sd of [1, -1]) { const lat = sd > 0 ? Barriers.inner(s) + 7 : Barriers.outer(s) - 7, x = g.x + g.lx * lat, z = g.z + g.lz * lat; if ((sd > 0 && nearPit(s, 50)) || !k.libre(x, z, 0)) continue; const y = Paysage.groundY(x, z); box(k, x, y - 0.2, z, 0.09, 1.35 + (n % 3) * 0.1, 0.12, 0, PK); if (n++ % 2 === 0) box(k, x, y + 0.75, z, 0.05, 0.08, 3.4, g.th, PK); } } void R; } },          // ganivelles qui retiennent le sable
     /* Circuit des Cyprès : ses arbres sont des cyprès (05e-content.js), routes bordées, et un village perché */
-    cypres: { buttes: [[60, 40, 60, 250, 30]], lieu(k) { oldTown(k, 60, 40, [2, 3, 4, 4][k.LV]); },
+    cypres: { buttes: [[60, 40, 60, 250, 30]], lieu(k) { oldTown(k, 60, 40, [2, 3, 4, 4][k.LV], [0xe8d8b8, 0xdcc49c, 0xe4cfae].map(rgb)); },
       apres(k) { let n = 0; for (const rd of k.roads) { if (rd.town) continue; for (let q = 1; q < rd.pts.length && n < 420; q++) { const [ax, az] = rd.pts[q - 1], [bx, bz] = rd.pts[q], l = Math.hypot(bx - ax, bz - az) || 1; for (const t of [0.25, 0.75]) for (const sd of [-1, 1]) { const x = ax + (bx - ax) * t - (bz - az) / l * sd * 6, z = az + (bz - az) * t + (bx - ax) / l * sd * 6; if (!k.libre(x, z, 10)) continue; cypress(k, x, z, 11 + K().R() * 5); n++; } } } } },
     /* Autodrome du Parc Royal : le château au bout de sa perspective, bassin et ifs taillés */
-    parc: { vue: [[62, 215, 158, 520]], lieu(k) {
+    parc: { vue: [[62, 215, 158, 520], [10, 360, 210, 520]], lieu(k) {
       const x = 110, z = 190, y = Paysage.groundY(x, z), CR = rgb(0xe9dfc8), CR2 = rgb(0xd8cbb0), G1 = rgb(0x5fa04a), YEW = rgb(0x2f5a30);
       box(k, x, y - 2, z, 74, 17, 17, 0, CR); box(k, x, y + 14.6, z, 75, 0.7, 18, 0, CR2); K().put(k.B, K().unit().roof, x, y + 15.2, z, 18, 8, 75, Math.PI / 2, SLATE);
       for (const e of [-1, 1]) { box(k, x + e * 42, y - 2, z + 3, 18, 21, 24, 0, CR); part(k, 'pyr', x + e * 42, y + 19, z + 3, 18.6, 12, 24.6, 0, SLATE); windows(k, x + e * 42, z, 0, 17, y + 1, 4, 4, 15.05, 4.4); }
       box(k, x, y - 2, z + 2, 16, 23, 21, 0, CR2); part(k, 'dome', x, y + 21, z + 2, 15, 18, 15, 0, SLATE); part(k, 'cyl', x, y + 29, z + 2, 2.4, 5, 2.4, 0, CR); windows(k, x, z, 0, 66, y + 1, 20, 3, 8.6, 4.6); for (let q = -2; q <= 2; q++) part(k, 'cyl', x + q * 3.4, y, z + 13.4, 1.1, 14, 1.1, 0, WH);
       for (let a = 215; a < 505; a += 12) for (let b = -42; b <= 42; b += 12) k.claim(x + b, a, 6, 7); k.claim(x, z, 56, 6);
+      for (let a = 366; a < 505; a += 12) for (let b = -96; b <= 96; b += 12) k.claim(x + b, a, 6, 7);
       for (let a = 0; a < 20; a++) { const za = 214 + a * 12; if (!k.libre(x, za + 12, 12)) break; for (const [u, w, col] of [[-27, 26, a & 1 ? G1 : rgb(0x569444)], [27, 26, a & 1 ? G1 : rgb(0x569444)], [-10, 7, rgb(0xd9cba6)], [10, 7, rgb(0xd9cba6)]]) { const v = [[u - w / 2, 0], [u + w / 2, 0], [u + w / 2, 12], [u - w / 2, 12]].map(([p, q]) => [x + p, Paysage.groundY(x + p, za + q) + 0.14, za + q]); k.F.quad(v[0], v[1], v[2], v[3], col, [0, 1, 0]); }
         for (const e of [-1, 1]) { const yy = Paysage.groundY(x + e * 15, za + 6); part(k, 'cone', x + e * 15, yy, za + 6, 3, 5.5, 3, 0, YEW); if (a >= 2 && a < 15) box(k, x + e * 6, yy - 0.4, za + 6, 0.8, 0.95, 12, 0, CR2); } if (a >= 2 && a < 15) box(k, x, Paysage.groundY(x, za + 6) - 0.4, za + 6, 11.4, 0.75, 12, 0, rgb(0x4d8fae)); }
     } },
     /* Tri-ovale des Trois-Croix : trois grandes croix de pierre sur un tertre, derrière la ligne opposée */
-    tri: { lieu(k) { const f = Track.frame(segS(Track.def, 4, 0.5), {}), lat = Track.wallLat - 95, x = f.x + f.lx * lat, z = f.z + f.lz * lat, r = Math.atan2(f.lx, f.lz), y = Paysage.groundY(x, z); part(k, 'dome', x, y - 1, z, 100, 15, 60, r, rgb(0x4f9a4c)); k.claim(x, z, 60, 6);
-      for (const [a, H] of [[-22, 15], [0, 21], [22, 15]]) { const p = K().loc(x, z, r, a, 0), y0 = y + (a ? 4.6 : 6); box(k, p[0], y0 - 1, p[1], 4.6, 2.4, 4.6, r, STONE2); box(k, p[0], y0, p[1], 1.9, H, 1.9, r, STONE); box(k, p[0], y0 + H * 0.66, p[1], H * 0.52, 1.9, 1.7, r, STONE); } } },
+    tri: { lieu(k) { const f = Track.frame(segS(Track.def, 4, 0.5), {}), lat = Track.wallLat - 46, x = f.x + f.lx * lat, z = f.z + f.lz * lat, r = Math.atan2(f.lx, f.lz), y = Paysage.groundY(x, z); part(k, 'dome', x, y - 1, z, 100, 12, 56, r, rgb(0x4f9a4c)); k.claim(x, z, 60, 6);
+      for (const [a, H] of [[-24, 19], [0, 27], [24, 19]]) { const p = K().loc(x, z, r, a, 0), y0 = y + (a ? 4.6 : 6); box(k, p[0], y0 - 1, p[1], 4.6, 2.4, 4.6, r, STONE2); box(k, p[0], y0, p[1], 1.9, H, 1.9, r, STONE); box(k, p[0], y0 + H * 0.66, p[1], H * 0.52, 1.9, 1.7, r, STONE); } } },
     /* Short track du Pré-Fleuri : le pré est en fleurs */
     short: { lieu(k) { flowers(k, [300, 900, 1800, 2600][k.LV]); } },
     /* Terre battue des Saules : saules pleureurs autour de l'étang */
     dirt: { lieu(k) { const lr = clamp(Track.R1 * 0.3, 22, 60); for (let q = 0; q < 14; q++) { const a = q * TAU / 14 + 0.2, x = Math.cos(a) * (2.3 * lr + 15), z = Math.sin(a) * (lr + 14), c = k.at(x, z); if (c < 0 || k.G.marg[c] < 4) continue; willow(k, x, z, 8 + K().R() * 3); } } },
     /* Forêt des Brumes : nappes de brume entre les arbres */
     foret: { lieu(k) { if (k.LV < 1) return; const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
-      const n = [0, 14, 26, 36][k.LV], m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), color: 0xdfe6e8, transparent: true, opacity: 0.24, depthWrite: false }), n), M = new THREE.Matrix4(), f = {}, R = K().R;
-      for (let q = 0; q < n; q++) { const s = (q + R() * 0.6) / n * Track.total; Track.frame(s, f); const lat = (q & 1 ? 1 : -1) * (Track.HW + 26 + R() * 30), x = f.x + f.lx * lat, z = f.z + f.lz * lat, w = 50 + R() * 40; M.makeScale(w, 1, w * 0.7); M.setPosition(x, Paysage.groundY(x, z) + 1.6 + R() * 2.4, z); m.setMatrixAt(q, M); } m.frustumCulled = false; m.renderOrder = 2; m.userData.noLift = true; k.out.add(m); } }
+      const n = [0, 14, 26, 36][k.LV], m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), color: 0xdfe6e8, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide }), n), M = new THREE.Matrix4(), f = {}, R = K().R;
+      for (let q = 0; q < n; q++) { const s = (q + R() * 0.6) / n * Track.total; Track.frame(s, f); const lat = (q & 1 ? 1 : -1) * (Track.HW + 18 + R() * 34), x = f.x + f.lx * lat, z = f.z + f.lz * lat, w = 50 + R() * 40; M.makeRotationY(f.th + (R() - 0.5) * 1.2 + (q % 3 ? Math.PI / 2 : 0)); M.scale(new THREE.Vector3(w, 13 + R() * 9, 1)); M.setPosition(x, Paysage.groundY(x, z) + 3 + R() * 2, z); m.setMatrixAt(q, M); } m.frustumCulled = false; m.renderOrder = 2; m.userData.noLift = true; k.out.add(m); } }
   };
   function belvedere(k, seg, fr, off) {          // terrasse à balustrade et kiosque à colonnes, tournés vers le pays
     const s = segS(Track.def, seg, fr), f = Track.frame(s, {}); for (const sd of [1, -1]) { const lat = sd > 0 ? Barriers.inner(s) + off : Barriers.outer(s) - off, x = f.x + f.lx * lat, z = f.z + f.lz * lat; if (!k.libre(x, z, 8)) continue; const y = Paysage.groundY(x, z);
       part(k, 'cyl', x, y - 6, z, 24, 7.2, 24, 0, STONE); for (let q = 0; q < 20; q++) { const a = q * TAU / 20; box(k, x + Math.sin(a) * 11.4, y + 1.2, z + Math.cos(a) * 11.4, 3.3, 1, 0.35, a, STONE2); } for (let q = 0; q < 8; q++) { const a = q * TAU / 8; part(k, 'cyl', x + Math.sin(a) * 5, y + 1.2, z + Math.cos(a) * 5, 0.8, 7, 0.8, 0, WH); } part(k, 'cyl', x, y + 8.2, z, 12.4, 1.1, 12.4, 0, STONE); part(k, 'dome', x, y + 9.3, z, 11.6, 9, 11.6, 0, rgb(0x6f9a8a)); part(k, 'cone', x, y + 13.6, z, 0.8, 3, 0.8, 0, rgb(0xd9a62e)); k.claim(x, z, 16, 6); return; } }
   function cypress(k, x, z, h) { const y = Paysage.groundY(x, z), G = rgb(0x2c4a2c); part(k, 'cone', x, y + h * 0.28, z, h * 0.17, h * 0.72, h * 0.17, 0, G); part(k, 'cyl', x, y, z, h * 0.14, h * 0.3, h * 0.14, 0, [G[0] * 0.8, G[1] * 0.8, G[2] * 0.8]); }
   function willow(k, x, z, h) { if (!Tribunes.treeOk(x, z, h * 0.5)) return; const y = Paysage.groundY(x, z), A = rgb(0x7f9f4a), B = rgb(0x6a8c3e); part(k, 'cyl', x, y - 0.3, z, 0.9, h * 0.6, 0.9, 0, WOOD); part(k, 'dome', x, y + h * 0.55, z, h * 1.05, h * 0.75, h * 1.05, 0, A); for (let q = 0; q < 14; q++) { const a = q * TAU / 14, l = h * (0.42 + 0.14 * (q % 3)); box(k, x + Math.sin(a) * h * 0.47, y + h * 0.6 - l, z + Math.cos(a) * h * 0.47, h * 0.17, l, 0.25, a, q & 1 ? A : B); } k.claim(x, z, 5, 6); }
-  function flowers(k, n) { const R = K().R, G = k.G, m = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.55, 0.55).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xffffff }), n), M = new THREE.Matrix4(), C = new THREE.Color(), PAL = [0xe8384f, 0xf6d23a, 0xffffff, 0xb06be0, 0xff8fc0]; let q = 0;
-    for (let t = 0; t < n * 12 && q < n; t++) { const px = G.x0 + G.nx * G.C / 2 + (R() - 0.5) * 520, pz = G.z0 + G.nz * G.C / 2 + (R() - 0.5) * 420; if (!k.libre(px, pz, 1)) continue; const col = PAL[(R() * PAL.length) | 0]; for (let b = 0; b < 9 && q < n; b++) { const x = px + (R() - 0.5) * 7, z = pz + (R() - 0.5) * 7; if (!k.libre(x, z, 0)) continue; M.makeTranslation(x, Paysage.groundY(x, z) + 0.35 + R() * 0.2, z); m.setMatrixAt(q, M); m.setColorAt(q++, C.setHex(col)); } } m.count = q; m.computeBoundingSphere(); m.userData.noLift = true; k.out.add(m); }
+  function flowers(k, n) { const R = K().R, m = new THREE.InstancedMesh(new THREE.ConeGeometry(0.3, 0.34, 4, 1, true).rotateX(Math.PI), new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), n), M = new THREE.Matrix4(), C = new THREE.Color(), PAL = [0xe8384f, 0xf6d23a, 0xffffff, 0xb06be0, 0xff8fc0]; let f = {}; let q = 0;          // dans la pelouse, entre la piste et le muret intérieur, et un peu au-delà
+    for (let t = 0; t < n * 6 && q < n; t++) { const s = R() * Track.total, l0 = Track.apronLat + 3, l1 = Track.infLat + 26; if (nearPit(s, 40)) continue; Track.frame(s, f); const lt = l0 + R() * (l1 - l0), col = PAL[(R() * PAL.length) | 0];
+      for (let b = 0; b < 11 && q < n; b++) { const lat = Math.max(l0, lt + (R() - 0.5) * 6), ds = (R() - 0.5) * 9, x = f.x + f.lx * lat + Math.sin(f.th) * ds, z = f.z + f.lz * lat + Math.cos(f.th) * ds; if (Math.abs(lat - Track.infLat) < 1.2) continue; M.makeTranslation(x, 0.16 + R() * 0.12, z); m.setMatrixAt(q, M); m.setColorAt(q++, C.setHex(col)); } } m.count = q; m.computeBoundingSphere(); m.userData.noLift = true; k.out.add(m); }
 
   /* =================== appels du paysage =================== */
   function avant(k) {
