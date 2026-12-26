@@ -76,34 +76,52 @@ const Thumb = (() => {
 })();
 const carArt = (G) => { const u = Thumb.car(G); return u ? '<img class="carimg" src="' + u + '" alt="">' : ''; };
 
-/* ---------- réglages : 7 groupes. « Course » : les règles qui ne se choisissent ni en course rapide ni en carrière (avant : aucun écran ne les montrait) ---------- */
+/* ---------- réglages : 7 pages. En haut de chaque page, les choix que presque tout le monde regarde ; le reste est replié par thème (SET_FOLDS) ---------- */
 const SET_GROUPS = [
-  { id: 'hud', name: 'Affichage', desc: 'Langue, unités, sauvegarde' },
+  { id: 'game', name: 'Partie', desc: 'Langue, aide, sauvegarde' },
+  { id: 'drive', name: 'Pilotage', desc: 'Aides, boîte, caméra, flashbacks' },
   { id: 'ctrl', name: 'Commandes', desc: 'Touches, manette, volant, tactile' },
-  { id: 'snd', name: 'Son', desc: 'Volumes, musique, radio, commentaires' },
-  { id: 'gfx', name: 'Graphismes', desc: 'Qualité, effets, images par seconde' },
-  { id: 'drive', name: 'Aides', desc: 'Aides au pilotage, boîte, caméra, tutoriel' },
   { id: 'race', name: 'Course', desc: 'Départ, règles, DRS, adversaires' },
-  { id: 'acc', name: 'Accessibilité', desc: 'Couleurs, texte, une main' }
+  { id: 'hud', name: 'Affichage', desc: 'Écran de course, texte, couleurs' },
+  { id: 'gfx', name: 'Graphismes', desc: 'Qualité, fluidité, photo' },
+  { id: 'snd', name: 'Son', desc: 'Volumes, musique, voix' }
 ];
+/* thèmes repliés de chaque page : [liste de SET_REGROUP, titre, ce qu'on y trouve] */
+const SET_FOLDS = {
+  drive: [['drive2', 'Stands et départ', 'Mini-jeu, embrayage, voiture de sécurité']],
+  ctrl: [['vib', 'Vibrations', 'Chocs, vibreurs, sauts, rapports, alertes']],
+  race: [['rules', 'Direction de course', 'Drapeau rouge, limites de piste'], ['drs', 'DRS et puissance', 'Ouverture, zones, force, push-to-pass'], ['carr', 'Carrière', 'Ordres d\'équipe, lest, grille inversée, interviews']],
+  hud: [['hudc', 'Classement et écarts', 'Tour de classement, écarts, secteurs, delta'], ['hudv', 'Ma voiture', 'Pneus, schéma des dégâts, observateur'], ['tv', 'Retransmission télé', 'Avant-course, bandeaux, caméra, ralentis']],
+  gfx: [['gfx2', 'Fluidité et batterie', 'Images par seconde, distance, test'], ['post', 'Effets d\'image', 'Vitesse, flou, halo, couleurs']],
+  snd: [['voix', 'Radio et commentateurs', 'Ingénieur, bavardage, voix'], ['mus', 'Musique', 'Station, course, menus']]
+};
 const SET_REGROUP = {
+  game: ['lang', 'units'],
   start: ['startLock', 'formation', 'qualyFmt'],
   rules: ['redflag', 'limits'],
   drs: ['drs', 'drsGap', 'drsLap', 'drsZones', 'drsMin', 'drsK', 'drsRain', 'drsCat', 'p2p'],
   foes: ['chaos', 'aiAdapt', 'coach'],
-  carr: ['teamOrders', 'ballast', 'revgrid'],
+  carr: ['teamOrders', 'ballast', 'revgrid', 'press'],
   race: ['skill', 'phys', 'weather', 'disc', 'track', 'laps', 'qualy', 'stages', 'dmg'],          // choisis en course rapide et en carrière : pas ici
-  drive: ['pitmode', 'pitgame', 'assist', 'esp', 'hint', 'gearbox', 'clutch', 'autogas', 'cam', 'mirror'],
-  gfx: ['quality', 'draw', 'fpsCap', 'battery', 'showFps', 'sfx', 'fxBlur', 'fxDof', 'fxVig', 'fxGrade', 'fxBloom'],
-  snd: ['vol', 'veng', 'vfx', 'vmus', 'vvoice', 'vrate', 'racemusic', 'station', 'radio', 'chat', 'cast', 'music'],
-  hud: ['lang', 'units', 'hud', 'msgs', 'press', 'map', 'tower', 'twGap', 'chrono', 'spot', 'delta', 'tyres', 'carmap', 'relative', 'tvintro', 'tvgfx', 'tvcam', 'irep'],
-  acc: ['cb', 'txt', 'motion', 'onehand'],
-  ctrl: ['vib']
+  drive: ['assist', 'esp', 'hint', 'gearbox', 'autogas', 'flash', 'cam', 'mirror'],
+  drive2: ['pitmode', 'pitgame', 'clutch', 'scHold'],
+  gfx: ['quality'],
+  gfx2: ['fpsCap', 'draw', 'battery', 'showFps'],
+  post: ['sfx', 'fxBlur', 'fxDof', 'fxVig', 'fxGrade', 'fxBloom'],
+  snd: ['vol', 'veng', 'vfx', 'vmus', 'vvoice'],
+  voix: ['radio', 'chat', 'cast', 'vrate'],
+  mus: ['station', 'racemusic', 'music'],
+  hud: ['hud', 'msgs', 'map', 'txt', 'cb', 'motion'],
+  hudc: ['tower', 'twGap', 'chrono', 'relative', 'delta'],
+  hudv: ['tyres', 'carmap', 'spot'],
+  tv: ['tvintro', 'tvgfx', 'tvcam', 'irep'],
+  ctrl: ['onehand'],
+  vib: ['vib', 'vibHit', 'vibKerb', 'vibLand', 'vibGear', 'vibAlert']
 };
 for (const g in SET_REGROUP) for (const k of SET_REGROUP[g]) { const S = SETTINGS.find((x) => x.key === k); if (S) S.g = g; }
 
 Object.assign(Game, {
-  setGroup: 'hud',
+  setGroup: 'game', setFold: '',          // setFold : le thème déplié
   /* ---------- accueil ---------- */
   /* Accueil : ta voiture en grand dans son garage (Showroom, 15zl-accueil.js), la prochaine course de ta carrière, un gros bouton
      pour y aller, et la barre des menus en bas. */
@@ -197,29 +215,34 @@ Object.assign(Game, {
   renderSettings() {
     $('setTitle').textContent = T('RÉGLAGES');
     $('setNav').innerHTML = SET_GROUPS.map((g) => '<div class="sgrp' + (g.id === this.setGroup ? ' on' : '') + '" data-g="' + g.id + '" role="button"><b>' + T(g.name) + '</b><span>' + T(g.desc) + '</span></div>').join('');
-    let h = '';
-    if (this.setGroup === 'race') {
-      h = '<div class="note lead">' + T('Course rapide et carrière, dès la prochaine course. En ligne et dans les défis, les règles sont les mêmes pour tous.') + '</div>';
-      for (const [g, t] of [['start', 'DÉPART'], ['rules', 'DIRECTION DE COURSE'], ['drs', 'DRS ET PUISSANCE'], ['foes', 'ADVERSAIRES'], ['carr', 'CARRIÈRE']]) { const r = this.optRows([g]); if (r) h += '<h3 class="sech">' + T(t) + '</h3>' + r; }
-    } else if (this.setGroup === 'ctrl') h = '<div class="srow"><div class="sl"><b>' + T('Calibrage des commandes') + '</b><small>' + T('Sensibilité, zone morte, touches, manette, volant, commandes tactiles — avec un test en direct') + '</small></div><div class="chips"><div class="chip on" data-sa="calib" role="button">' + T('Ouvrir ▸') + '</div></div></div>' + this.optRows(['ctrl']);
-    else if (this.setGroup === 'hud') {
-      h = this.optRows(['hud']);
-      h += '<h3 class="sech">' + T('SAUVEGARDE') + '</h3>' +
-        '<div class="srow"><div class="sl"><b>' + T('Exporter ou importer') + '</b><small>' + T('Exporter pour garder une copie ou changer d\'appareil ; importer pour restaurer.') + '</small></div><div class="chips"><div class="chip" data-sa="export" role="button">' + T('Exporter') + '</div><div class="chip" data-sa="import" role="button">' + T('Importer') + '</div></div></div>' +
+    const row = (t, sub, chips) => '<div class="srow"><div class="sl"><b>' + T(t) + '</b>' + (sub ? '<small>' + T(sub) + '</small>' : '') + '</div><div class="chips">' + chips + '</div></div>';
+    const chip = (a, t, cls) => '<div class="chip' + (cls ? ' ' + cls : '') + '" data-sa="' + a + '" role="button">' + T(t) + '</div>';
+    const g = this.setGroup, race = this.paused && this.race.state !== 'menu'; let h = '';
+    if (g === 'game') {
+      h = this.optRows(['game']) +
+        row('Comment jouer', 'Commandes, règles de course, stands, carrière', chip('how', 'Ouvrir ▸') + chip('tuto', 'Tutoriel ▸')) +
+        row('Sauvegarde', 'Exporter pour garder une copie ou changer d\'appareil ; importer pour restaurer.', chip('export', 'Exporter') + chip('import', 'Importer')) +
         '<textarea id="slText" rows="2" spellcheck="false" aria-label="' + T('Sauvegarde') + '" placeholder="' + T('Colle ici une sauvegarde puis touche Importer (sinon un fichier sera demandé)') + '"></textarea><div class="note" id="slMsg"></div>' +
-        '<div class="srow"><div class="sl"><b>' + T('Tout effacer') + '</b><small>' + T('Carrières, trophées, livrée et réglages : repartir de zéro.') + '</small></div><div class="chips"><div class="chip danger" data-sa="wipe" role="button">' + T('Effacer') + '</div></div></div>' +
-        '<h3 class="sech">' + T('À PROPOS') + '</h3>' +
-        '<div class="srow"><div class="sl"><b>' + T('Crédits') + '</b><small>' + T('Les outils, polices et pictogrammes utilisés par le jeu.') + '</small></div><div class="chips"><div class="chip" data-sa="credits" role="button" aria-expanded="false">' + T('Voir') + '</div></div></div>' +
-        '<div class="credits" id="slCred" hidden></div>';
-    } else if (this.setGroup === 'drive') {
-      h = this.optRows(['drive']) + '<h3 class="sech">' + T('AIDE') + '</h3>' +
-        '<div class="srow"><div class="sl"><b>' + T('Comment jouer') + '</b><small>' + T('Commandes, règles de course, stands, carrière') + '</small></div><div class="chips"><div class="chip" data-sa="how" role="button">' + T('Ouvrir ▸') + '</div><div class="chip" data-sa="tuto" role="button">' + T('Tutoriel ▸') + '</div></div></div>';
-    } else if (this.setGroup === 'gfx') {
-      h = this.optRows(['gfx']) + (Gfx.conf(this.profile.opt).look < 3 ? '<div class="note">' + T('Effets d\'image (flou de vitesse, profondeur de champ, halo…) : ils se règlent en Hyper et Hyper Max, les seuls niveaux qui les calculent.') + '</div>' : '') + this.benchRow();
-      if (document.fullscreenEnabled || document.webkitFullscreenEnabled) h += '<div class="srow"><div class="sl"><b>' + T('Plein écran') + '</b></div><div class="chips"><div class="chip" data-sa="fs" role="button">' + T('Basculer') + '</div></div></div>';
-    } else h = this.optRows([this.setGroup]);
+        row('Tout effacer', 'Carrières, trophées, livrée et réglages : repartir de zéro.', chip('wipe', 'Effacer', 'danger')) +
+        row('Crédits', 'Les outils, polices et pictogrammes utilisés par le jeu.', chip('credits', 'Voir')) + '<div class="credits" id="slCred" hidden></div>';
+    } else if (g === 'ctrl') h = row('Touches et essai en direct', 'Choisis tes touches, règle ta manette, ton volant ou le tactile, et essaie tout de suite', chip('calib', 'Ouvrir ▸', 'on')) + this.optRows(['ctrl']);
+    else if (g === 'race') h = '<div class="note lead">' + T('Course rapide et carrière, dès la prochaine course. En ligne et dans les défis, les règles sont les mêmes pour tous.') + '</div>' + this.optRows(['start']) + this.optRows(['foes']);
+    else if (g === 'gfx') h = this.optRows(['gfx']) + (document.fullscreenEnabled || document.webkitFullscreenEnabled ? row('Plein écran', '', chip('fs', 'Basculer')) : '') + (race ? row('Photo de la course', 'Tourne autour de la voiture et enregistre l\'image', chip('photo', 'Ouvrir ▸')) : '');
+    else h = this.optRows([g]);
+    for (const [id, t, d] of SET_FOLDS[g] || []) {
+      let b = this.optRows([id]); if (id === 'gfx2') b += this.benchRow();
+      if (id === 'post' && Gfx.conf(this.profile.opt).look < 3) b += '<div class="note">' + T('Effets d\'image (flou de vitesse, profondeur de champ, halo…) : ils se règlent en Hyper et Hyper Max, les seuls niveaux qui les calculent.') + '</div>';
+      if (!b) continue; const on = this.setFold === id;
+      h += '<div class="sfold' + (on ? ' on' : '') + '"><div class="sfh" data-sf="' + id + '" role="button" aria-expanded="' + on + '"><div><b>' + T(t) + '</b><small>' + T(d) + '</small></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div><div class="sfb"' + (on ? '' : ' hidden') + '>' + b + '</div></div>';
+    }
     $('setRows').innerHTML = h;
     $('setNote').textContent = Save.ok ? T('Les réglages sont enregistrés automatiquement.') : T('Sauvegarde indisponible : les réglages seront perdus à la fermeture.');
+  },
+  /* un thème replié s'ouvre à sa place, un seul à la fois */
+  foldSetting(id) {
+    this.setFold = this.setFold === id ? '' : id;
+    for (const f of document.querySelectorAll('#setRows .sfold')) { const h = f.firstElementChild, on = h.dataset.sf === this.setFold; f.classList.toggle('on', on); h.setAttribute('aria-expanded', on); f.lastElementChild.hidden = !on; }
+    const o = document.querySelector('#setRows .sfold.on'); if (o) o.scrollIntoView({ block: 'start', behavior: 'smooth' });
   },
   showSettings() {
     const menu = (this.titleOpen || this.quickOpen || this.hubOpen || this.m2Open);          // en pause, pas de barre : la course attend dessous
@@ -229,6 +252,7 @@ Object.assign(Game, {
   settingsAct(a, el) {
     if (a === 'calib') this.showCalib('settings');
     else if (a === 'fs') this.toggleFullscreen();
+    else if (a === 'photo') { this.closeSettings(); this.openPhoto(this.player); }
     else if (a === 'bench') { this.runBench(true); this.renderSettings(); }
     else if (a === 'export') this.exportSave();
     else if (a === 'import') this.importSave();

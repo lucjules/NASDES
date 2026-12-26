@@ -71,7 +71,7 @@ function buildWorld(parent) {
     return [x, l && Track.bridgeZone(x, z) ? y + l : y, z]; };      // point intermédiaire entre deux échantillons
 
   /* ruban collé à la surface (suit le devers) entre deux écarts latéraux */
-  const crossSkip = (i, latA, latB) => { if (!Track.cross) return false; const s = i * ds, road = Math.abs(latA) <= HW + 0.01 && Math.abs(latB) <= HW + 0.01; if (road) return Track.nearCross(s, HW + 3, 'B'); if (Track.nearCross(s, 36)) return true; const p = pt(i, (latA + latB) / 2, 0), q = pt(i, latA, 0), r = pt(i, latB, 0); return Track.onOtherRoad(p[0], p[2], s, 4) || Track.onOtherRoad(q[0], q[2], s, 4) || Track.onOtherRoad(r[0], r[2], s, 4); };
+  const crossSkip = (i, latA, latB) => { if (!Track.cross) return false; const s = i * ds, road = Math.abs(latA) <= HW + 0.01 && Math.abs(latB) <= HW + 0.01; if (road) return Track.nearCross(s, HW, 'B') && Track.nearCross(s + ds, HW, 'B');          /* la branche coupée va jusqu'au bord de l'autre (avant : 3 m d'herbe en travers de la route) */ if (Track.nearCross(s, 36)) return true; const p = pt(i, (latA + latB) / 2, 0), q = pt(i, latA, 0), r = pt(i, latB, 0); return Track.onOtherRoad(p[0], p[2], s, 4) || Track.onOtherRoad(q[0], q[2], s, 4) || Track.onOtherRoad(r[0], r[2], s, 4); };
   /* la chaussée, ses lignes, ses vibreurs et ses bas-côtés portent leur place sur la piste : 1 + position en travers (0 à 1), distance (0 à 1).
      Le shader du décor y lit la carte de la piste qui sèche (04d-look.js) ; 0 partout ailleurs */
   B.tk = new Map(); const SURF = Math.max(HW + 2.5, Math.abs(Track.apronLat || 0), HW + (Track.def.apronOuter || 0)) + 0.01;
@@ -276,7 +276,7 @@ function buildWorld(parent) {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000, 16, 16), new THREE.MeshLambertMaterial({ color: PAL.ground || 0x3a9b57 }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = Track.def.terrain ? -1.6 : -0.4; parent.add(ground);
   if (scape) Paysage.tintGround(ground);
-  if (Track.def.terrain && typeof buildTerrain === 'function') buildTerrain(parent, LEVEL);          // sol en relief autour de la piste (OVALIA 3)   // bien sous la piste : pas de z-fighting
+  if (Track.def.terrain && typeof buildTerrain === 'function') { buildTerrain(parent, LEVEL); trouerSol(ground); }          // sol en relief autour de la piste (OVALIA 3)   // bien sous la piste : pas de z-fighting
   if (Track.def.id !== 'roval' && !Track.def.noLake && Track.def.id !== 'road') {                                                       // lac de l'infield, proportionné à la piste
     const lr = clamp(Track.R1 * 0.3, 22, 60), lake = new THREE.Mesh(new THREE.CircleGeometry(lr, 28), new THREE.MeshLambertMaterial({ color: 0x3b9ad9 }));
     lake.rotation.x = -Math.PI / 2; lake.scale.set(2.3, 1.0, 1); lake.position.set(0, -0.3, 0); parent.add(lake);

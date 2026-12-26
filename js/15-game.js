@@ -103,6 +103,7 @@ const Game = {
       if (this.howOpen) return this.closeHow();
       if (this.newcOpen) { this.hideNewc(); return this.showCareers(); }
       if (this.titleOpen || this.garageOpen || this.hubOpen || this.seasonOpen) return;
+      if (this.paused && PauseMenu.back()) return;          // une question posée dans la pause : retour au menu pause
       this.setPause(!this.paused);
     });
     $('btnAgain').addEventListener('pointerdown', (e) => { e.preventDefault(); this.onAgain(); });
@@ -129,16 +130,15 @@ const Game = {
     tap('calBack', () => this.closeCalib());
     tap('btnSetup', () => this.showSetup()); tap('suBack', () => this.closeSetup());
     $('suRows').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-su]') : null; if (c) { e.preventDefault(); this.setupAct(c.dataset.su); } });
-    $('pausePlan').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-pl]') : null; e.stopPropagation(); if (c) { e.preventDefault(); this.planAct(c.dataset.pl); } });
     $('ncDriver').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-kit]') : null; if (c) { e.preventDefault(); this.kitAct(c.dataset.kit); } });
     $('ncDriver').addEventListener('input', () => this.readDriverForm());
     $('slFile').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => this.doImport(String(r.result)); r.onerror = () => this.slotMsg(T('Fichier illisible')); r.readAsText(f); e.target.value = ''; });
-    $('setNav').addEventListener('pointerdown', (e) => { const g = e.target.closest ? e.target.closest('[data-g]') : null; if (!g) return; e.preventDefault(); this.setGroup = g.dataset.g; this.renderSettings(); $('setRows').scrollTop = 0; });
-    tap('btnSetBack', () => this.closeSettings()); tap('btnHowBack', () => this.closeHow());
+    $('setNav').addEventListener('pointerdown', (e) => { const g = e.target.closest ? e.target.closest('[data-g]') : null; if (!g) return; e.preventDefault(); this.setGroup = g.dataset.g; this.setFold = ''; this.renderSettings(); $('setRows').scrollTop = 0; });
+    tap('btnSetBack', () => this.closeSettings()); tap('btnHowBack', () => this.closeHow()); $('howTabs').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-hw]') : null; if (!c) return; e.preventDefault(); this.howTab = +c.dataset.hw; this.renderHow(); });
     tap('tuSkip', () => Tuto.stop(this, false)); tap('btnTuto', () => { this.closeHow(); if (this.paused) this.setPause(false); Tuto.start(this); });
     tap('qySkip', () => Qualy.finish(this, true)); tap('qrGo', () => Qualy.go(this));
     tap('btnGup', () => this.shiftGear(1)); tap('btnGdn', () => this.shiftGear(-1));
-    tap('btnReplay', () => this.openReplay()); tap('btnPausePhoto', () => this.openPhoto(this.player));
+    tap('btnReplay', () => this.openReplay());
     tap('rpPlay', () => this.replayPlay()); tap('rpSpeed', () => this.replaySpeed()); tap('rpCam', () => this.replayCam()); tap('rpPrev', () => this.replayFocus(-1)); tap('rpNext', () => this.replayFocus(1)); tap('rpMkPrev', () => this.replayMark(-1)); tap('rpMkNext', () => this.replayMark(1));
     tap('rpPhoto', () => this.openPhoto(Replay.P.fcar || this.player)); tap('rpClose', () => this.closeReplay());
     $('resGains').addEventListener('pointerdown', (e) => { const x = e.target.closest ? e.target.closest('[data-hl]') : null; if (!x) return; e.preventDefault(); e.stopPropagation(); if (x.dataset.hl === 'sum') this.openSummary(); else this.openMoment(x.dataset.hl); });          // R10 : résumé et temps forts
@@ -154,7 +154,6 @@ const Game = {
       sk.addEventListener('input', () => Replay.seek(sk.value / 1000 * Replay.length, this));
       $('phFov').addEventListener('input', (e) => { Photo.fov = +e.target.value; }); }
     this.bindPhotoDrag();
-    tap('btnResume', () => this.setPause(false)); tap('btnPauseSet', () => this.showSettings()); tap('btnPauseHow', () => this.showHow());
     $('setRows').addEventListener('change', (e) => { const r = e.target; if (r.classList && r.classList.contains('srange')) this.setOpt(r.dataset.k, +r.value); });
     $('setRows').addEventListener('input', (e) => {          // curseur : la valeur et le son suivent le doigt, la sauvegarde se fait au lâcher
       const r = e.target; if (!r.classList || !r.classList.contains('srange')) return; const k = r.dataset.k, v = clamp(Math.round(+r.value), 0, 100), row = r.closest('.srow'), lab = row && row.querySelector('.srv');
@@ -162,17 +161,11 @@ const Game = {
       if (k === 'vol') Sound.setVolume(v / 100); else if (k === 'veng' || k === 'vfx' || k === 'vmus') { const o = this.profile.opt; Sound.setMix({ eng: volOf(k === 'veng' ? v : o.veng), fx: volOf(k === 'vfx' ? v : o.vfx), mus: volOf(k === 'vmus' ? v : o.vmus, 60) }); }
     });
     $('setRows').addEventListener('pointerdown', (e) => {
+      const f = e.target.closest ? e.target.closest('[data-sf]') : null; if (f) { e.preventDefault(); this.foldSetting(f.dataset.sf); return; }
       const c = e.target.closest ? e.target.closest('.chip') : null; if (!c) return; e.preventDefault();
       if (c.dataset.sa) this.settingsAct(c.dataset.sa, c); else this.setOpt(c.dataset.k, +c.dataset.v);
     });
     $('calRows').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('.chip') : null; if (!c) return; e.preventDefault(); if (c.dataset.act) this.calAct(c.dataset.act); else if (c.dataset.k) this.setOpt(c.dataset.k, +c.dataset.v); });
-    $('pause').addEventListener('pointerdown', () => this.setPause(false));
-    const q = $('btnQuit'); let qT = 0;
-    q.addEventListener('pointerdown', (e) => {
-      e.stopPropagation(); e.preventDefault();
-      if (performance.now() - qT < 3000) { q.textContent = T('ABANDONNER LA COURSE'); qT = 0; this.retirePlayer(); }
-      else { qT = performance.now(); q.textContent = T('CONFIRMER L\'ABANDON ?'); setTimeout(() => { if (qT && performance.now() - qT >= 2900) { q.textContent = T('ABANDONNER LA COURSE'); qT = 0; } }, 3000); }
-    });
     document.addEventListener('visibilitychange', () => { if (document.hidden && !this.overlayOpen() && this.race.state !== 'menu') this.setPause(true); });
     /* autre fenêtre devant le jeu (Alt+Tab, deuxième écran) : les touches sont lâchées et la voiture partait seule dans le mur ; pause.
        En ligne, la course continue de toute façon : on ne prend pas le volant au joueur pour un clic à côté */
@@ -308,7 +301,7 @@ const Game = {
     if (sp && sp.id === 'ta') { for (const c of this.cars) if (c !== this.player) { c.gone = true; c.out = true; c.absent = true; c.group.visible = false; } this.fieldN = 1; this.updateRanking(); }       // contre-la-montre : seul sur la piste (les autres ne comptent pas)       // contre-la-montre : seul sur la piste
     PitLayout.assign(this); PitPaint.paint(this);                                                            // boîtes : une par voiture (le joueur au milieu), ou zone commune si la place manque ; couleurs des vraies voitures
     this.stratPlan = null;          // R3 : le plan A/B/C choisi au MFD ne vaut que pour cette course
-    this.plan = { comp: Weather.plan.rainAt >= 0 && Weather.plan.rainAt < 8 ? 3 : 1, fuel: 0, df: 0, press: 0 };            // plan du prochain arrêt aux stands (réglable en pause)
+    this.plan = { comp: Weather.plan.rainAt >= 0 && Weather.plan.rainAt < 8 ? 3 : 1, fuel: 0, df: 0, press: 0 };            // plan du prochain arrêt aux stands (réglable dans le menu rapide)
     this.updateRanking();
     ChaseCam.snap();
     this.hudT = this.towerT = 9;
@@ -360,15 +353,7 @@ const Game = {
   replacePlayer() {          // touche R : remet la voiture sur la piste (voie centrale), à l'arrêt
     const c = this.player; c.place(c.pj.s, clamp(c.pj.lat, -6, 6)); c.draft = 0; ChaseCam.snap();
   },
-  setPause(p) { this.paused = p; $('pause').classList.toggle('on', p); if (p) { $('standings').classList.remove('on'); MFD.close(this); } { const q = $('qualy'); if (q) q.style.visibility = p ? 'hidden' : ''; } if (p) this.renderPauseObj(); Sound.hold(p); },      // le bandeau des qualifications passait sur le menu pause (audit 6)
-  renderPauseObj() {
-    let h = this.sponsors.length ? '<h3>' + T('CONTRATS EN COURS') + '</h3>' : '';      // pas de titre sans contrat (course rapide)
-    for (const o of this.sponsors) {
-      const pr = o.id === 'pass' ? ' (' + Math.min(o.prog, o.target) + '/' + o.target + ')' : o.id === 'draft' ? ' (' + Math.floor(o.prog) + '/' + o.target + ' s)' : '';
-      h += '<div class="sp t' + o.tier + (o.done ? ' ok' : '') + '"><div><b>' + o.brand + '</b><span>' + o.text + pr + '</span></div><em>' + (o.done ? '✓ ' : '') + '+' + fmtMoney(o.reward) + '</em></div>';
-    }
-    $('pauseObj').innerHTML = h; this.renderPausePlan();
-  },
+  setPause(p) { this.paused = p; $('pause').classList.toggle('on', p); if (p) { $('standings').classList.remove('on'); MFD.close(this); } { const q = $('qualy'); if (q) q.style.visibility = p ? 'hidden' : ''; } if (p) PauseMenu.open(); Sound.hold(p); },      // le bandeau des qualifications passait sur le menu pause (audit 6)
   toast(msg, ms) {
     const t = $('toast'); t.textContent = T(msg); t.classList.add('on');
     clearTimeout(this._tt); let n = 0;
@@ -1077,7 +1062,7 @@ const Game = {
     if (this.titleOpen) this.showTitleInfo();
     if (this.settingsOpen) this.renderSettings(); if (this.calibOpen) this.renderCalib(); if (this.careersOpen) this.renderCareers(); if (this.quickOpen) this.renderQuick();
     if (this.garageOpen) this.renderGarage(); if (this.hubOpen) this.renderHub(); if (this.newcOpen) this.renderNewc(); if (this.seasonOpen) this.showSeason();
-    if (this.paused) this.renderPauseObj(); if (this.howOpen) this.renderHow();
+    if (this.paused) PauseMenu.render(); if (this.howOpen) this.renderHow();
     try { translateDom(document.body); } catch (e) {}
   },
   showTitle() {
@@ -1115,21 +1100,22 @@ const Game = {
     if (this.settingsOpen) this.renderSettings(); if (this.calibOpen) this.renderCalib();
   },
   closeSettings() { this.settingsOpen = false; $('settings').classList.remove('on'); if (this.barBack) { this.menuBar(...this.barBack); this.barBack = null; } },
-  showHow() { this.howOpen = true; this.renderHow(); $('howto').classList.add('on'); },
+  showHow() { this.howOpen = true; this.howTab = 0; this.renderHow(); $('howto').classList.add('on'); },
+  /* « Comment jouer » : quatre pages courtes ; les commandes sont celles de l'appareil utilisé, avec les touches choisies par le joueur
+     (avant : clavier, tactile et manette mélangés, à côté de neuf paragraphes) */
   renderHow() {
-    const kv = (a, b) => '<div class="kv"><b>' + T(a) + '</b><span>' + b + '</span></div>', hd = (t, top) => '<h3' + (top ? ' style="margin-top:12px"' : '') + '>' + T(t) + '</h3>';
-    $('howL').innerHTML = hd('COMMANDES') + kv('Gaz', '↑ · Z · W') + kv('Frein / marche arrière', '↓ · S · ' + T('Espace')) + kv('Direction', '← → · Q D · A D') + kv('Stands', T('E (arrêt auto)')) + kv('Caméra', 'C') + kv('Replacer la voiture', 'R') + kv('Flashback', 'B') + kv('Rétroviseur', 'M') + kv('DRS / mode attaque / push-to-pass', 'X') + kv('Station de radio', 'N') + kv('Pause · réglages', 'P · ' + T('Échap')) + kv('Recommencer', T('Entrée')) +
-      hd('TACTILE', 1) + kv('Volant, flèches ou inclinaison', T('au choix dans RÉGLAGES · CALIBRAGE')) + kv('GAZ · FREIN', T('boutons à droite')) + kv('STANDS', T('au-dessus du frein')) +
-      hd('MANETTE ET VOLANT DE JEU', 1) + kv('Direction', T('stick gauche ou volant')) + kv('GAZ · FREIN', T('gâchettes RT · LT ou pédales')) + kv('DRS / mode attaque / push-to-pass', T('bouton X')) + kv('Touches', T('réassignables dans le calibrage'));
-    $('howR').innerHTML = hd('RÈGLES') + ['Course sur ovale, dans le sens inverse des aiguilles d\'une montre. À chaque arrivée : <b>gain de position</b>, <b>prime par dépassement</b> et <b>contrats de sponsors</b>, à dépenser au <b>garage</b>.',
-      '<b>Sillage</b> : roule juste derrière une voiture pour gagner de la vitesse en ligne droite (mais perdre de l\'appui en virage).',
-      '<b>Drapeau jaune</b> après un accident : allure limitée, dépassements interdits, épaves évacuées.',
-      '<b>Dégâts</b> : vitesse et direction en souffrent. Aux <b>stands</b> (touche E), la voiture est réparée et chausse des pneus neufs, contre de l\'argent. À 100 % de dégâts, la voiture abandonne.',
-      '<b>Pneus</b> : ils s\'usent surtout en virage et font perdre de l\'adhérence.',
-      '<b>Carrière</b> : saisons de 6 manches, classement aux points, contrat de saison, rival. Les meilleurs montent de division, les derniers descendent.',
-      '<b>Simulation</b> (au choix) : la température des pneus compte, la voiture consomme du carburant (un arrêt est nécessaire) et les réglages ont leur plein effet. L\'arcade est plus indulgente.',
-      '<b>Météo</b> : la pluie rend la piste glissante ; les pneus pluie sont bien meilleurs sur le mouillé, bien pires sur le sec. Le vent de face ralentit en ligne droite. Prépare le plan de ton prochain arrêt depuis la pause.',
-      '<b>Aides</b> (RÉGLAGES) : l\'aide à la conduite garde ton couloir quand tu lâches la direction et coupe le gaz avant un mur ; les conseils affichent LÂCHE / FREINE avant un virage ; le début de course est protégé (moins de dégâts).'].map((x) => '<p>' + T(x) + '</p>').join('');
+    const kv = (a, b) => (b ? '<div class="kv"><b>' + T(a) + '</b><span>' + escH(b) + '</span></div>' : ''), S = Input.state, k = (...a) => a.map(keyTxt).filter(Boolean).join('  '), arrows = !!keyTxt('mUp');
+    const cmd = S.pad ? kv('Direction', T('stick gauche ou volant')) + kv('Accélérer et freiner', T('gâchettes RT · LT ou pédales')) + kv('DRS / mode attaque / push-to-pass', T('bouton X')) + (arrows ? kv('Menu rapide (arrêt, moteur, pneus)', T('croix')) : kv('Écran multifonction', 'L3')) + kv('Pause', 'Start')
+      : S.touch ? kv('Direction', T('à gauche : volant, flèches, glissière ou inclinaison, au choix dans Réglages')) + kv('Accélérer et freiner', T('les deux pédales à droite')) + kv('Pause, caméra, flashback, menu rapide', T('les boutons ronds en haut'))
+        : kv('Accélérer et freiner', k('gas', 'brake')) + kv('Tourner', k('left', 'right')) + (arrows ? kv('Menu rapide (arrêt, moteur, pneus)', '↑ ↓ ← →') + kv('Page arrêt, limiteur', k('pit')) : kv('Stands', k('pit')) + kv('Écran multifonction', 'U')) + kv('DRS / mode attaque / push-to-pass', k('boost')) +
+          kv('Caméra', k('cam')) + kv('Rétroviseur', k('mirror')) + kv('Flashback', k('flash')) + kv('Replacer la voiture', k('reset')) + kv('Pause', k('pause') + '  ' + T('Échap'));
+    const P = (l) => l.map((x) => '<p>' + T(x) + '</p>').join('');
+    const TABS = [['Commandes', cmd + '<div class="note">' + T('Tout se change dans Réglages, Commandes.') + '</div>'],
+      ['Conduire', P(['<b>Freine avant le virage</b>, tourne, puis remets les gaz en sortie. « Conseils de pilotage » affiche LÂCHE et FREINE au bon moment.', '<b>Sillage</b> : juste derrière une voiture, tu vas plus vite en ligne droite, mais tu perds de l\'appui en virage.', '<b>Trop difficile ?</b> Réglages, Pilotage : l\'aide à la conduite et l\'aide de stabilité.'])],
+      ['Pneus et stands', P(['<b>Pneus</b> : ils s\'usent surtout en virage et perdent de l\'adhérence.', '<b>Arrêt</b> : pneus neufs et réparations. Il se prépare et se demande en course, dans le menu rapide.', '<b>Pluie</b> : passe aux pneus pluie quand la piste est mouillée ; sur le sec, ils sont bien moins bons.', '<b>Dégâts</b> : la voiture va moins vite et tire d\'un côté. À 100 %, elle abandonne.'])],
+      ['Drapeaux', P(['<b>Jaune</b> : accident devant. Ralentis, interdit de doubler.', '<b>Bleu</b> : une voiture qui te prend un tour arrive. Laisse-la passer.', '<b>Rouge</b> : course arrêtée, puis nouveau départ.', '<b>Noir</b> : trop de fautes, disqualifié.'])]];
+    $('howTabs').innerHTML = TABS.map(([n], i) => '<div class="chip' + (i === this.howTab ? ' on' : '') + '" data-hw="' + i + '" role="button">' + T(n) + '</div>').join('');
+    $('howL').innerHTML = TABS[this.howTab][1];
   },
   closeHow() { this.howOpen = false; $('howto').classList.remove('on'); },
   /* calibrage : les commandes tactiles restent visibles au-dessus du panneau ; la barre montre ce que le jeu reçoit réellement */
@@ -1586,7 +1572,7 @@ const Game = {
     /* R8 : anciennes surcouches : feux du départ arrêté (15n-race.js), jaune local et VSC (15z-incidents.js), bandeaux du lancement et des
        qualifications (15za-joueur.js), faux départ (15zk-finitions.js) ; R7 : commandes tactiles (15zg-phone.js) */
     this.lightsHud(); this.incHud(); VscDelta.hud(this); this.formHud(); this.jumpHud();
-    this.phoneHudTick(dt); HudPlace.tick(dt);
+    this.phoneHudTick(dt); Coince.tick(dt); HudPlace.tick(dt);
     this.qmHud();          // mode Élimination : temps avant la prochaine (15zzzh-modes4.js)
     this.scoreHud(dt);          // R14 : derby (survivants, temps restant) et drift (écarts en points) : 15zd-modes.js, ancienne surcouche
   },
