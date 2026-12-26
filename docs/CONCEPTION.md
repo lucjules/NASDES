@@ -254,3 +254,57 @@ Règles : une prime affichée se calcule avec `Argent.next` (la même formule qu
 le tableau de drift est dans `cr.wk.duel` (`Weekend.duel`, `js/15zze-weekend.js`).
 Un message qui annonce un gain passe par `Career2.mark` puis `Career2.gains` ; une compétence sans effet se déclare dans `Career2.useless` ; les
 améliorations utiles viennent d'`Argent.upsOf`.
+
+## Sixième recherche (26 décembre 2026, soir) : regarder et mesurer, au lieu de lire
+
+### Pourquoi les recherches d'avant ont regardé à côté
+
+- Elles partaient du code, des textes et des chiffres. Un défaut qui ne se voit qu'à l'image, au mouvement ou au toucher leur échappait.
+- Chacune reprenait la forme de la dernière plainte (glisse, puis promesses, puis superpositions). Personne ne balayait le reste.
+- Un point était « fait » quand le code existait, pas quand un joueur le voyait.
+- Un pilote automatique conduisait. Au téléphone, les bancs appuyaient sans jamais glisser, et n'essayaient pas les cinq directions.
+- Aucune liste de ce qui **manque** : on ne trouve pas une absence en lisant ce qui est là.
+
+### La méthode
+
+1. Photographier tout : 25 catégories sous quatre angles, dont la vue de derrière, et 71 circuits en quatre points, puis 18 vus du ciel.
+2. Mesurer ce qui doit obéir au monde réel : le premier objet sous un rayon vertical doit être la route ; les roues restent au sol ; la voiture suit la pente.
+3. Chercher ce qui est identique dans les 25 catégories alors que ça devrait changer.
+4. Comparer chaque nom et chaque texte de circuit avec ce qu'on voit.
+5. Chercher le code mort : une instruction avalée par le commentaire de sa propre ligne ne fait aucune erreur.
+6. Au téléphone, glisser sur l'écran et regarder quel réglage a changé.
+
+### Ce qu'elle a trouvé
+
+État au 26 décembre à 20 h 30. « Envoyé » : le fil a reçu le constat, la correction n'est pas vérifiée. À la vérification finale, refaire la mesure ou l'image, pas relire le code.
+
+| N° | Défaut | Preuve | Fil | État |
+|---|---|---|---|---|
+| 1 | La route disparaît sous l'herbe sur 7 circuits : bois, cypres, plateau, lacets, combe, dunes, vallees. Jusqu'à 1 910 m sur 2 672 (plateau) | rayon vertical et images ; le sol plat est à −1,6 m, la route descend jusqu'à −22 m | pause, doigt et piste | annoncé corrigé, pas encore sur main |
+| 2 | « Code-barres » sur la piste | `15zn-matieres.js`, ligne avalée par un commentaire | pause, doigt et piste | fusionné (PR 126) |
+| 3 | En roulant, la voiture monte à plat : jusqu'à 3° de retard sur la pente | mesure à 55 m/s sur vallon, rx1, col | pause, doigt et piste | en cours |
+| 4 | Au freinage, les roues basculent avec la caisse : à 1,5 g, l'avant s'enfonce de 3 à 12 cm dans la route | point le plus bas de la voiture, 5 catégories | pause, doigt et piste | envoyé |
+| 5 | Roulis et plongée identiques pour toutes les catégories (1,8° et 3,4° à 2 g) | `syncCar`, 6 catégories mesurées | pause, doigt et piste | envoyé |
+| 6 | Autres lignes avalées : jet d'eau de la fontaine (`05i-tracks4.js`), transparence des nuages (`15-game.js`) | lecture du code | pause, doigt et piste | envoyé |
+| 7 | Schéma des dégâts : 3 dessins pour 25 catégories | `CarMap`, `15zzm-schema.js` | écran de course | envoyé |
+| 8 | Au téléphone, toucher l'en-tête du classement change un réglage enregistré | glissement, directions 0, 1 et 2 | écran de course | envoyé |
+| 9 | Bouton STANDS affiché en rallycross | image ; règle du sport à contrôler | écran de course | envoyé, à confirmer |
+| 10 | Pneus arrière cachés vus de derrière : stock-car, late, anciennes, rallycross, GT, proto, hypercar, drift | images | hypercars et voitures | envoyé |
+| 11 | Lames du diffuseur qui dépassent comme un peigne : GT, proto, hypercar, drift | images | hypercars et voitures | envoyé |
+| 12 | Hypercar et proto se confondent, plusieurs monoplaces aussi ; mêmes jantes, livrée, numéro et lettrage de pneu presque partout | images | hypercars et voitures | envoyé |
+| 13 | Pilote de la tondeuse fait d'un bloc et d'une boule | images | hypercars et voitures | envoyé |
+| 14 | Page « Préparer » : 393 mots, 22 commandes, 7,3 écrans de haut au téléphone ; 15 sous-pages dans la carrière ; aucun jour entre deux courses | mesure sur `carriere.json` | carrière et argent | envoyé |
+| 15 | La Rivière sans rivière, les Remparts sans remparts ni citadelle, les Dunes sans dunes | vue du ciel et texte de l'épreuve | décor des circuits, fil proposé | à faire |
+| 16 | Ville de nuit et Docks : le milieu du circuit est un vide gris | vue du ciel | décor des circuits, fil proposé | à faire |
+| 17 | Aucun panneau de distance avant les freinages | images et recherche dans le code | décor des circuits, fil proposé | à faire |
+| 18 | Bandes sombres d'asphalte peintes sur la terre (rx5) et sur le béton (clairvent), qui s'arrêtent net | images | décor des circuits, fil proposé | à faire |
+| 19 | Mêmes spectateurs en blocs et ligne de départ semblable d'un circuit à l'autre | images | décor des circuits, fil proposé | à faire |
+| 20 | Croisement du Huit : des objets posés au niveau de la piste, vers 616 m | mesure seule, pas regardé | décor des circuits, fil proposé | à contrôler |
+
+Contrôlé sans défaut : hors des 7 circuits du n° 1, la route est dégagée au milieu et près des deux bords ; à l'arrêt, les 25 voitures touchent le sol à quelques centimètres près (l'épave de derby s'enfonce de 7 cm).
+
+### Limites
+
+- Pas de vrai test à l'aveugle : les exemples de la personne étaient connus avant de chercher. Les n° 1, 4, 5, 8, 10, 11 et 15 à 18 ne figuraient dans aucun de ses messages du 26 décembre au soir ni dans les listes ci-dessus.
+- Pas regardé : les sons, l'histoire, le salon en ligne, les rediffusions, toutes les époques de stock-car et de rallycross, les circuits sous la pluie et de nuit. La direction « inclinaison » n'a pas été essayée au glissement.
+- Les menus ont été peu examinés, car un autre fil les refait entièrement. Ils sont à regarder après.
