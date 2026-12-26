@@ -121,7 +121,7 @@ function buildWorld(parent) {
     strip(Track.wallLat, -HW - AO, 0, (i) => (BRG(i) ? rgb(0x8d929a) : ((i / 6) | 0) & 1 ? G1o : null));          // herbe : une bande sur deux 8 mm plus bas (elle se replie sur elle-même dans les épingles)
     strip(Track.wallLat, -HW - AO, -0.008, (i) => (!BRG(i) && !(((i / 6) | 0) & 1) ? G2o : null));
   } else strip2(Track.wallLat, outerH, -HW, outerH, () => A1);
-  if (!DIRT) { strip(-HW + 0.3, -HW + 0.9, 0.05, () => WHITE); strip(HW - 0.9, HW - 0.3, 0.05, () => WHITE); }
+  if (!DIRT) { const WL = (i) => (MIX && Track.dirtAt(i * ds) ? null : WHITE); strip(-HW + 0.3, -HW + 0.9, 0.05, WL); strip(HW - 0.9, HW - 0.3, 0.05, WL); }          // pas de ligne peinte sur la terre
   // accotement intérieur (ligne jaune sur les ovales goudronnés) + herbe striée
   strip(HW, Track.apronLat, 0, MIX ? APRf : () => APR);
   if (LIEU.jaune) strip(Track.apronLat - 0.5, Track.apronLat, 0.05, () => YELLOW);          // la ligne jaune est celle des ovales goudronnés

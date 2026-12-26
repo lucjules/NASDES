@@ -12,22 +12,22 @@
      mur        'beton' (panneaux) · 'bas' (muret de kartodrome) · 'bois' (clôture) · 'neige' (congère)
      grillage   'partout' · 'public' (devant les tribunes seulement) · 'non'
      jaune      ligne jaune au bord du bas-côté : les ovales en ont une, pas les autres
-     mats       projecteurs le long de la piste : toujours debout, ou seulement pour une course de nuit
+     mats       projecteurs toujours debout : 'stade' (pylônes) · 'rue' (lampadaires) ; sinon, des tours mobiles amenées pour une course de nuit (06b-night.js)
    ===================================================================== */
 const Lieux = (() => {
   const G = {
-    routier:   { recul: 12, rangs: [9, 5], demi: 240, depart: 'grand', mur: 'beton', grillage: 'partout', mats: true },
+    routier:   { recul: 12, rangs: [9, 5], demi: 240, depart: 'grand', mur: 'beton', grillage: 'partout' },
     campagne:  { recul: 13, rangs: [8, 5], demi: 130, depart: 'grand', mur: 'beton', grillage: 'public' },
-    speedway:  { recul: 8, rangs: [9, 5], demi: 240, depart: 'nacelle', mur: 'beton', grillage: 'partout', jaune: true, mats: true },
-    ovale:     { recul: 4.5, rangs: [9, 5], demi: 240, depart: 'nacelle', mur: 'beton', grillage: 'partout', jaune: true, mats: true },
-    terre:     { recul: 5.5, rangs: [8, 5], demi: 240, depart: 'nacelle', mur: 'beton', grillage: 'partout', mats: true },
-    foire:     { recul: 5.5, rangs: [7, 4], demi: 110, depart: 'nacelle', mur: 'beton', grillage: 'partout', mats: true },
-    rue:       { recul: 4.5, rangs: [7, 5], demi: 110, depart: 'treillis', mur: 'beton', grillage: 'partout', mats: true },
+    speedway:  { recul: 8, rangs: [9, 5], demi: 240, depart: 'nacelle', mur: 'beton', grillage: 'partout', jaune: true, mats: 'stade' },
+    ovale:     { recul: 4.5, rangs: [9, 5], demi: 240, depart: 'nacelle', mur: 'beton', grillage: 'partout', jaune: true, mats: 'stade' },
+    terre:     { recul: 5.5, rangs: [8, 5], demi: 240, depart: 'nacelle', mur: 'beton', grillage: 'partout', mats: 'stade' },
+    foire:     { recul: 5.5, rangs: [7, 4], demi: 110, depart: 'nacelle', mur: 'beton', grillage: 'partout', mats: 'stade' },
+    rue:       { recul: 4.5, rangs: [7, 5], demi: 110, depart: 'treillis', mur: 'beton', grillage: 'partout', mats: 'rue' },
     kart:      { recul: 5, rangs: [4, 3], demi: 60, depart: 'leger', mur: 'bas', grillage: 'non' },
     rx:        { recul: 9, rangs: [5, 4], demi: 45, depart: 'treillis', mur: 'beton', grillage: 'public' },
     glace:     { recul: 7, rangs: [4, 3], demi: 45, depart: 'gonflable', mur: 'neige', grillage: 'non' },
-    event:     { recul: 9.5, rangs: [6, 4], demi: 50, depart: 'treillis', mur: 'beton', grillage: 'public', mats: true },
-    arene:     { recul: 3.5, rangs: [9, 5], demi: 240, depart: 'panneau', mur: 'beton', grillage: 'partout', mats: true }
+    event:     { recul: 9.5, rangs: [6, 4], demi: 50, depart: 'treillis', mur: 'beton', grillage: 'public', mats: 'stade' },
+    arene:     { recul: 3.5, rangs: [9, 5], demi: 240, depart: 'panneau', mur: 'beton', grillage: 'partout', mats: 'stade' }
   };
   /* cas particuliers. zones : tribunes placées à la main, [début, fin, rangs, principale] ; aux kartodromes, elles tiennent entre le tableau
      des temps, la tente de départ et le club-house (15zo-karting.js, 05i-tracks4.js) */

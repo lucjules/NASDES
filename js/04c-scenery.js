@@ -24,13 +24,22 @@ function buildScenery(B, S, parent) {
   const { N, ds, pt, hh, E, lat0, tierD, tierH, standTiers, M, UP, strip, outerH } = S, PT = CFG.pit;
   const LV = S.level == null ? 2 : S.level, dens = LV < 0 ? 0 : [0.35, 0.7, 1, 1.6][LV];          // 3 : Hyper (décor dense)                                            // niveau de détail : 0 léger · 1 moyen · 2 complet
   // ---- bandes de gomme dans les virages (la trajectoire basse et la haute)
-  const RUB = rgb(0x30353d), RUB2 = rgb(0x343a43);
-  const inCorner = (i) => isFinite(Track.cornerRadius(i * ds, 0));
-  const noRub = Track.dirt || Track.def.surface === 'ice';          // pas de gomme sur la terre ni sur la glace
+  /* La gomme assombrit l'asphalte du circuit au lieu de poser son propre gris (deux dalles noires sur le béton clair, et sur la terre du
+     rallycross). Elle monte et s'efface sur une quarantaine de mètres, en long comme en travers, et il n'y en a ni sur la terre ni sur la glace */
+  const noRub = Track.dirt || Track.def.surface === 'ice', AS = (Track.def.asph || [0x3c424c, 0x383e48]).map(rgb);
+  const RW = Math.max(1, Math.round(42 / ds)), rubK = new Float32Array(N);
+  if (!noRub) {
+    const bare = (i) => !isFinite(Track.cornerRadius(i * ds, 0)) || Track.dirtAt(i * ds) || (Track.def.mixed && Track.dirtAt(i * ds - 36));
+    let d = RW; for (let q = 0; q < 2 * N; q++) { const i = q % N; d = bare(i) ? 0 : Math.min(RW, d + 1); rubK[i] = d / RW; }
+    d = RW; for (let q = 2 * N - 1; q >= 0; q--) { const i = q % N; d = bare(i) ? 0 : Math.min(RW, d + 1); rubK[i] = Math.min(rubK[i], d / RW); }
+  }
+  const rub = (w) => (i) => { const k = 1 - 0.17 * w * rubK[i], c = AS[((i / 12) | 0) & 1]; return rubK[i] > 0.02 ? [c[0] * k, c[1] * k, c[2] * k] : null; };
   /* toujours sur la piste : sur une piste étroite (karting, 9 m), les bandes débordaient sur l'herbe et sur la piste voisine */
   const rIa = Math.min(1.5, Track.HW - 2.5), rIb = Math.min(6.5, Track.HW - 0.5), rOa = Math.max(-8, -Track.HW + 0.5), rOb = Math.max(rOa + 1.5, Math.min(-4, rOa + 4));
-  if (!noRub) strip(rIa, rIb, 0.03, (i) => inCorner(i) ? (((i / 12) | 0) & 1 ? RUB : RUB2) : null);
-  if (!noRub) strip(rOa, rOb, 0.03, (i) => inCorner(i) ? (((i / 12) | 0) & 1 ? RUB2 : RUB) : null);
+  if (!noRub) for (const [a, b] of [[rIa, rIb], [rOa, rOb]]) {
+    if (LV < 2) { strip(a, b, 0.03, rub(0.75)); continue; }
+    const e = (b - a) * 0.22; strip(a, a + e, 0.03, rub(0.45)); strip(a + e, b - e, 0.03, rub(1)); strip(b - e, b, 0.03, rub(0.45));
+  }
   // ---- grillage pare-débris derrière le mur : poteaux + deux lisses
   const postG = new THREE.BoxGeometry(0.14, 4.2, 0.14), RAIL = rgb(0x59606c), POST = rgb(0x7d8594);
   const fl = Track.wallLat - 0.3, inTun = (i) => typeof trackTunnel === 'function' && trackTunnel(i * ds);          // pas de grillage dans un tunnel (OVALIA 3)

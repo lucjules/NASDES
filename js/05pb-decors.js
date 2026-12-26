@@ -206,13 +206,13 @@ const Decors = (() => {
     cypres: { buttes: [[60, 40, 60, 250, 30]], lieu(k) { oldTown(k, 60, 40, [2, 3, 4, 4][k.LV], [0xe8d8b8, 0xdcc49c, 0xe4cfae].map(rgb)); },
       apres(k) { let n = 0; for (const rd of k.roads) { if (rd.town) continue; for (let q = 1; q < rd.pts.length && n < 420; q++) { const [ax, az] = rd.pts[q - 1], [bx, bz] = rd.pts[q], l = Math.hypot(bx - ax, bz - az) || 1; for (const t of [0.25, 0.75]) for (const sd of [-1, 1]) { const x = ax + (bx - ax) * t - (bz - az) / l * sd * 6, z = az + (bz - az) * t + (bx - ax) / l * sd * 6; if (!k.libre(x, z, 10)) continue; cypress(k, x, z, 11 + K().R() * 5); n++; } } } } },
     /* Autodrome du Parc Royal : le château au bout de sa perspective, bassin et ifs taillés */
-    parc: { vue: [[62, 215, 158, 520], [10, 360, 210, 520]], lieu(k) {
+    parc: { vue: [[62, 215, 158, 560], [10, 360, 215, 560]], lieu(k) {
       const x = 110, z = 190, y = Paysage.groundY(x, z), CR = rgb(0xe9dfc8), CR2 = rgb(0xd8cbb0), G1 = rgb(0x5fa04a), YEW = rgb(0x2f5a30);
       box(k, x, y - 2, z, 74, 17, 17, 0, CR); box(k, x, y + 14.6, z, 75, 0.7, 18, 0, CR2); K().put(k.B, K().unit().roof, x, y + 15.2, z, 18, 8, 75, Math.PI / 2, SLATE);
       for (const e of [-1, 1]) { box(k, x + e * 42, y - 2, z + 3, 18, 21, 24, 0, CR); part(k, 'pyr', x + e * 42, y + 19, z + 3, 18.6, 12, 24.6, 0, SLATE); windows(k, x + e * 42, z, 0, 17, y + 1, 4, 4, 15.05, 4.4); }
       box(k, x, y - 2, z + 2, 16, 23, 21, 0, CR2); part(k, 'dome', x, y + 21, z + 2, 15, 18, 15, 0, SLATE); part(k, 'cyl', x, y + 29, z + 2, 2.4, 5, 2.4, 0, CR); windows(k, x, z, 0, 66, y + 1, 20, 3, 8.6, 4.6); for (let q = -2; q <= 2; q++) part(k, 'cyl', x + q * 3.4, y, z + 13.4, 1.1, 14, 1.1, 0, WH);
-      for (let a = 215; a < 505; a += 12) for (let b = -42; b <= 42; b += 12) k.claim(x + b, a, 6, 7); k.claim(x, z, 56, 6);
-      for (let a = 366; a < 505; a += 12) for (let b = -96; b <= 96; b += 12) k.claim(x + b, a, 6, 7);
+      for (let a = 215; a < 515; a += 12) for (let b = -42; b <= 42; b += 12) k.claim(x + b, a, 6, 7); k.claim(x, z, 56, 6);
+      for (let a = 366; a < 515; a += 12) for (let b = -96; b <= 96; b += 12) k.claim(x + b, a, 6, 7);
       for (let a = 0; a < 20; a++) { const za = 214 + a * 12; if (!k.libre(x, za + 12, 12)) break; for (const [u, w, col] of [[-27, 26, a & 1 ? G1 : rgb(0x569444)], [27, 26, a & 1 ? G1 : rgb(0x569444)], [-10, 7, rgb(0xd9cba6)], [10, 7, rgb(0xd9cba6)]]) { const v = [[u - w / 2, 0], [u + w / 2, 0], [u + w / 2, 12], [u - w / 2, 12]].map(([p, q]) => [x + p, Paysage.groundY(x + p, za + q) + 0.14, za + q]); k.F.quad(v[0], v[1], v[2], v[3], col, [0, 1, 0]); }
         for (const e of [-1, 1]) { const yy = Paysage.groundY(x + e * 15, za + 6); part(k, 'cone', x + e * 15, yy, za + 6, 3, 5.5, 3, 0, YEW); if (a >= 2 && a < 15) box(k, x + e * 6, yy - 0.4, za + 6, 0.8, 0.95, 12, 0, CR2); } if (a >= 2 && a < 15) box(k, x, Paysage.groundY(x, za + 6) - 0.4, za + 6, 11.4, 0.75, 12, 0, rgb(0x4d8fae)); }
     } },
@@ -220,7 +220,7 @@ const Decors = (() => {
     tri: { lieu(k) { const f = Track.frame(segS(Track.def, 4, 0.5), {}), lat = Track.wallLat - 46, x = f.x + f.lx * lat, z = f.z + f.lz * lat, r = Math.atan2(f.lx, f.lz), y = Paysage.groundY(x, z); part(k, 'dome', x, y - 1, z, 100, 12, 56, r, rgb(0x4f9a4c)); k.claim(x, z, 60, 6);
       for (const [a, H] of [[-24, 19], [0, 27], [24, 19]]) { const p = K().loc(x, z, r, a, 0), y0 = y + (a ? 4.6 : 6); box(k, p[0], y0 - 1, p[1], 4.6, 2.4, 4.6, r, STONE2); box(k, p[0], y0, p[1], 1.9, H, 1.9, r, STONE); box(k, p[0], y0 + H * 0.66, p[1], H * 0.52, 1.9, 1.7, r, STONE); } } },
     /* Short track du Pré-Fleuri : le pré est en fleurs */
-    short: { lieu(k) { flowers(k, [300, 900, 1800, 2600][k.LV]); } },
+    short: { lieu(k) { flowers(k, [500, 1600, 3200, 4500][k.LV]); } },
     /* Terre battue des Saules : saules pleureurs autour de l'étang */
     dirt: { lieu(k) { const lr = clamp(Track.R1 * 0.3, 22, 60); for (let q = 0; q < 14; q++) { const a = q * TAU / 14 + 0.2, x = Math.cos(a) * (2.3 * lr + 15), z = Math.sin(a) * (lr + 14), c = k.at(x, z); if (c < 0 || k.G.marg[c] < 4) continue; willow(k, x, z, 8 + K().R() * 3); } } },
     /* Forêt des Brumes : nappes de brume entre les arbres */
