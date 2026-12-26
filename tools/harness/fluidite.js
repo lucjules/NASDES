@@ -61,8 +61,9 @@ async function affichage(br) {
     const { ctx, page } = await L.open(br, 'menu=0&fixedres=1&seed=3', { storage: save({ cam: 3 }), viewport: { width: W, height: H } });
     await page.evaluate(AUTO + 'running = false;'); await page.addStyleTag({ content: '*{transition:none!important}' });
     for (const [disc, tid] of [['stock', 'short'], ['gp', 'road'], ['fe', 'urbain'], ['drift', 'roads'], ['dirt', 'dirt']]) {
-      const r = await page.evaluate(([disc, tid]) => {
-        const G = Game, bad = new Set(); G.raceDiscId = disc; G.trackOverride = tid; G.startRace(3); ChaseCam.mode = 3; __auto();
+      const r = await page.evaluate(async ([disc, tid]) => {
+        const G = Game, bad = new Set(), image = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));          // l'écran se range juste avant chaque image : on mesure ce qui est peint
+        G.raceDiscId = disc; G.trackOverride = tid; G.startRace(3); ChaseCam.mode = 3; __auto();
         const IDS = ['banner', 'toast', 'lights', 'mirror', 'feHud', 'driftHud', 'tower', 'spdBox', 'lapBox', 'relative'];
         const box = (id) => {
           const e = document.getElementById(id); if (!e) return null; const s = getComputedStyle(e); if (s.display === 'none' || s.visibility === 'hidden') return null;
@@ -72,7 +73,7 @@ async function affichage(br) {
           const b = e.getBoundingClientRect(); return b.width > 8 ? b : null;
         };
         for (let k = 0; k < 36; k++) {
-          for (let i = 0; i < (k < 24 ? 10 : 45); i++) G.update(1 / 30); if (k === 28) ChaseCam.mode = 0; G.render();
+          for (let i = 0; i < (k < 24 ? 10 : 45); i++) G.update(1 / 30); if (k === 28) ChaseCam.mode = 0; G.render(); await image();
           const B = IDS.map((id) => [id, box(id)]).filter((x) => x[1]);
           for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i][1], b = B[j][1], ea = document.getElementById(B[i][0]), eb = document.getElementById(B[j][0]); if (eb.contains(ea)) { if (a.left < b.left - 1 || a.right > b.right + 1 || a.bottom > b.bottom + 1) bad.add(B[i][0] + ' dépasse de ' + B[j][0]); continue; } if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 8) bad.add(B[i][0] + ' sur ' + B[j][0] + ' à ' + G.race.t.toFixed(0) + ' s « ' + (document.getElementById(B[i][0]).innerText || '').trim().slice(0, 24).replace(/\n/g, ' ') + ' »'); }
         }
