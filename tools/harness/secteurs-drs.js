@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* Banc du lot D de l'audit 8 : chronos et secteurs en course, DRS réglable, volet de l'aileron, push-to-pass.
-   Usage : node tools/harness/secteurs-drs.js [--out=dossier] [--sec=300]
+   Usage : node tools/harness/secteurs-drs.js [--out=dossier] [--sec=600]
    Vérifie :
    - secteurs : pour chaque voiture, S1 + S2 + S3 du dernier tour = son dernier tour (à 0,02 s près) ; meilleurs secteurs de la course
      (R.sb) ≤ les meilleurs secteurs de chaque pilote ; meilleur tour (R.fl) = le plus petit meilleur tour ; couleurs figées (violet, vert,
@@ -19,7 +19,7 @@
    - aucune erreur de page. Sortie 1 si un contrôle échoue. */
 const L = require('./lib.js'), fs = require('fs'), path = require('path');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
-const out = arg('out', 'secteurs-drs-out'), sec = +arg('sec', 300);
+const out = arg('out', 'secteurs-drs-out'), sec = +arg('sec', 600);
 const fails = [], ok = (c, msg) => { console.log((c ? 'ok   ' : 'ÉCHEC') + ' ' + msg); if (!c) fails.push(msg); };
 
 async function race(br, disc, track, opt, field) {

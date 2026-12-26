@@ -177,3 +177,40 @@ déjà identiques chez tous. Le reste :
 | Deux temps différents affichés égaux au classement | dixièmes seulement | corrigé : centièmes |
 
 Banc permanent : `arrivees-en-ligne`.
+
+## Carrière : ce qui est annoncé, ce qui arrive
+
+Recherche du 26 décembre 2026 : chaque promesse de la carrière (argent, objectifs, offres, améliorations, messages) comparée à ce que fait le jeu, en
+simulant une saison dans les 25 catégories. Banc : `tools/harness/carriere-vraie.js`.
+
+| Problème | Preuve | État |
+|---|---|---|
+| Le championnat de drift n'avait que deux pilotes | on courait à deux, toujours contre son coéquipier ; les 20 autres finissaient la saison à 0 point | corrigé : un vrai tableau de 16, des huitièmes de finale à la finale, un adversaire différent à chaque duel |
+| En rallycross, quatre pilotes couraient toute la saison et les autres une manche sur neuf | 9 pilotes à 0 point, toi 4e au pire si tu finissais ; même défaut, moins fort, chez les monstres (12 voitures), les tondeuses, les modifieds et les petits ovales (16 à 18) | corrigé : les places se gagnent en qualifications, les non qualifiés sont classés derrière et marquent |
+| Une victoire payée moins que la prime annoncée | rallycross : 6 000 € annoncés, 4 000 € payés ; drift : 5 000 € et 1 150 € | corrigé : la place est payée telle quelle |
+| Primes de la manche annoncées sans son bonus | la finale paie 40 % de plus, « Mon argent » ne le disait pas | corrigé : « Ce que rapporte la prochaine course » donne les montants exacts, avec le rival, la course sprint et le classement final |
+| Une course sprint simulée ne payait rien | la même, conduite, payait | corrigé |
+| L'écran des gains ne tombait pas juste | salaire, sponsor et produits dérivés comptés dans le solde mais pas écrits ; « Inscription −0 € » pour un pilote qui ne paie rien | corrigé : les lignes font le total |
+| « Course éclair, pour les mêmes primes » payait 60 % de plus | reste d'un temps où la prime suivait la distance | corrigé |
+| « La course la plus longue de la saison » ne l'était pas | toujours faux en endurance, une fois sur cinq en Grand Prix | corrigé : « bien plus longue que d'habitude » |
+| « Départ : résultat des qualifications » sans qualifications | carrière réglée sans qualifications : la grille suit le championnat | corrigé |
+| « Plus la prime est grosse, plus l'objectif est difficile » : faux | objectif tiré au hasard : la plus grosse prime pouvait demander le plus facile | corrigé : trois niveaux, du plus sûr au plus dur, la prime monte avec |
+| Signer dans une autre catégorie gardait l'ancien contrat | fiche du pilote : ancienne écurie, ancien salaire, ancien objectif, ancienne filière | corrigé : même chemin que les autres offres |
+| Le garage montrait les chiffres d'une stock-car | 268 km/h pour un kart (vrai : 131), une tondeuse (83), un Grand Prix (364) ; « +200 kg » sur un kart | corrigé : les chiffres de ta voiture |
+| « Équipe aux stands » vendue là où l'on ne s'arrête jamais | karting, tondeuse, rallycross, monstres, drift, derby : un quart des points de l'écurie pour rien | corrigé : retirée, l'écurie n'y dépense plus |
+| Voie « Précision » : « réparations moins chères » | la valeur n'était lue nulle part | corrigé : réparations 10 % plus rapides par niveau, et moins chères pour un patron |
+| Voie « Aéro » choisie seule par l'écurie en tondeuse, drift, derby, monstres | elle ne sert qu'à l'aspiration : il ne restait que le défaut | corrigé : l'écurie y prend « Blindage », et l'écran le dit |
+| Entraînement payant pour une compétence sans effet | Pluie dans une série qui ne court que sur le sec, Économie sans essence, Dépassement sans aspiration | corrigé : plus vendu, la raison est écrite |
+| « Fans +6 % » alors que le plafond freine | à 240 000 fans, +6 % en donnait 576 | corrigé : le vrai nombre de fans, de réputation et de moral |
+| « Un sponsor insistant : 2 500 € » payait un autre montant | selon la catégorie | corrigé |
+| Bilan de saison avec les noms de la saison suivante | un pilote parti à la retraite était remplacé par le débutant jusque dans le classement | corrigé |
+| « La voiture progresse pendant l'intersaison » pouvait reculer | tirage au sort de ±0,03 | corrigé : jamais de recul |
+| Prime de promotion sans promotion | championnats du monde (une seule division) | corrigé |
+| L'offre du champion et celle de l'agent, payé, pouvaient disparaître | liste coupée à six, dans l'ordre d'arrivée | corrigé |
+| Objectif « Fonder ton écurie » et trophées « manager », « 1 000 000 de fans » impossibles | le mode manager n'existe plus, le public plafonne à 250 000 | corrigé : écurie rachetée, victoire et titre de patron, 150 000 fans |
+| « 10 000 fans ! » envoyé plusieurs fois ; « Choisis ton sponsor dans ÉCURIE », page disparue | messages | corrigé |
+
+Règles : une prime affichée se calcule avec `Argent.next` (la même formule que le règlement) ; un sport à petit plateau passe par `Weekend.qualify` ;
+le tableau de drift est dans `cr.wk.duel` (`Weekend.duel`, `js/15zze-weekend.js`).
+Un message qui annonce un gain passe par `Career2.mark` puis `Career2.gains` ; une compétence sans effet se déclare dans `Career2.useless` ; les
+améliorations utiles viennent d'`Argent.upsOf`.

@@ -47,7 +47,7 @@ Object.assign(Game, {
       if (Career2.canRetire(cr)) h += '<div class="pcard"><h3>' + T('RETRAITE') + '</h3><div class="note">' + T('Mettre fin à ta carrière : ton bilan entre au Hall of Fame, tes déblocages sont conservés.') + '</div><div class="btn small" data-pn="retire" role="button">' + (this._retireAsk ? T('CONFIRMER LA RETRAITE ?') : T('PRENDRE MA RETRAITE')) + '</div></div>';
       L.innerHTML = h;
       let s = '<h3 class="sech" style="margin-top:0">' + T('COMPÉTENCES') + '</h3>';
-      for (const sk of SKILLS) { const xp = cr.xp[sk.id] || 0, lv = Career2.lvl(xp), nx = XP_LV[Math.min(lv + 1, 5)], pv = XP_LV[lv]; s += '<div class="pcard"><div class="row2"><span><b>' + T(sk.name) + '</b></span><em>' + T('Niv. {l}/{m}', { l: lv, m: 5 }) + '</em></div>' + bar(lv >= 5 ? 1 : (xp - pv) / (nx - pv)) + '<div class="note">' + T(sk.hint) + '</div></div>'; }
+      for (const sk of SKILLS) { const xp = cr.xp[sk.id] || 0, lv = Career2.lvl(xp), nx = XP_LV[Math.min(lv + 1, 5)], pv = XP_LV[lv]; s += '<div class="pcard"><div class="row2"><span><b>' + T(sk.name) + '</b></span><em>' + T('Niv. {l}/{m}', { l: lv, m: 5 }) + '</em></div>' + bar(lv >= 5 ? 1 : (xp - pv) / (nx - pv)) + '<div class="note">' + T(sk.hint) + (Career2.useless(cr, sk.id) ? '. ' + T(Career2.useless(cr, sk.id)) : '') + '</div></div>'; }
       R.innerHTML = s;
     } else if (k === 'inbox') {
       $('pnTitle').textContent = T('MESSAGES'); $('pnSub').textContent = T('{n} non lus', { n: Career2.unread(cr) });
@@ -89,8 +89,8 @@ Object.assign(Game, {
     $('stBtns').onpointerdown = (e) => {
       const c = e.target.closest ? e.target.closest('[data-ch]') : null; if (!c) return; e.preventDefault();
       if (c.dataset.ch === 'pass') { $('story').classList.remove('on'); this.storyOpen = false; done(); return; }
-      const fx = Career2.answer(cr, iv, +c.dataset.ch);
-      const parts = []; if (fx.rep) parts.push(T('Réputation {v}', { v: (fx.rep > 0 ? '+' : '') + fx.rep })); if (fx.fans) parts.push(T('Fans +{v} %', { v: Math.round(fx.fans * 100) })); if (fx.sat) parts.push(T('Écurie {v}', { v: (fx.sat > 0 ? '+' : '') + fx.sat })); if (fx.heat) parts.push(T('Rivalité +{v}', { v: fx.heat }));
+      const m0 = Career2.mark(cr), fx = Career2.answer(cr, iv, +c.dataset.ch);
+      const parts = Career2.gains(cr, m0);
       if (fx.ended) { parts.push(T('Réconciliation avec ton rival')); Career2.mail(cr, cr.drivers[cr.rival] ? cr.drivers[cr.rival].name : 'Rival', 'Paix des braves', 'Merci pour tes mots. On se bat sur la piste, plus ailleurs.'); }
       if (parts.length) this.toast(parts.join(' · '), 2400);
       this.persist(); $('story').classList.remove('on'); this.storyOpen = false; done();
@@ -116,8 +116,8 @@ Object.assign(Game, {
       const b = $('gUp').querySelector('.buy[data-cat="' + k + '"]'); if (!b) continue; const card = b.closest('.card'), l = pr.up[k], B = BRANCHES[k];
       if (br[k]) { const t = card.querySelector('.ct b'); if (t) t.insertAdjacentHTML('beforeend', ' <span class="brn">· ' + T(B[br[k] - 1].name) + '</span>'); card.insertAdjacentHTML('beforeend', '<div class="cd brx" data-brx="' + k + '" role="button">' + T('Changer de voie (retour au niveau 2)') + '</div>'); }
       else if (l === 2) {
-        const tag = this.upTag(k, l), can = tag.can;
-        b.outerHTML = B.map((o, i) => '<div class="buy br' + (can ? '' : ' no') + '" data-cat="' + k + '" data-br="' + (i + 1) + '" role="button"><b>' + T(o.name) + '</b> · ' + tag.txt + '<small>' + T(o.hint) + '</small></div>').join('');
+        const tag = this.upTag(k, l), can = tag.can, cr2 = this.mode === 'career' ? this.career : null;
+        b.outerHTML = B.map((o, i) => '<div class="buy br' + (can ? '' : ' no') + '" data-cat="' + k + '" data-br="' + (i + 1) + '" role="button"><b>' + T(o.name) + '</b> · ' + tag.txt + '<small>' + T(o.hint) + (k === 'body' && !i && cr2 && Career2.useless(cr2, 'pass') ? '. ' + T(Career2.useless(cr2, 'pass')) : '') + '</small></div>').join('');
       }
     }
   };

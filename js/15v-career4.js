@@ -114,11 +114,11 @@ Object.assign(Game, {
 
   /* ---------- conférence de presse (fenêtre du récit) ---------- */
   showPress(w) {
-    const cr = this.career, Q = Career4.pressQs(w), P = this.c4Params(); let i = 0; const sum = { rep: 0, sat: 0, fans: 0, heat: 0 };
+    const cr = this.career, Q = Career4.pressQs(w), P = this.c4Params(), m0 = Career2.mark(cr); let i = 0;
     const step = () => {
       if (i >= Q.length) {
         Career4.pressDone(cr, w); this.storyOpen = false; $('story').classList.remove('on');
-        const parts = []; if (sum.rep) parts.push(T('Réputation {v}', { v: (sum.rep > 0 ? '+' : '') + sum.rep })); if (sum.fans) parts.push(T('Fans +{v} %', { v: Math.round(sum.fans * 100) })); if (sum.sat) parts.push(T('Écurie {v}', { v: (sum.sat > 0 ? '+' : '') + sum.sat }));
+        const parts = Career2.gains(cr, m0);
         if (parts.length) this.toast(parts.join(' · '), 2600);
         this.persist(); this.c4Trophies(); if (this.hubOpen) this.renderHub(); return;
       }
@@ -127,7 +127,7 @@ Object.assign(Game, {
       $('stBtns').innerHTML = q.a.map((t, j) => '<div class="btn alt iv" data-ch="' + j + '" role="button"><small>' + T(PRESS_TONE[j]) + '</small>' + escH(T(t, P)) + '</div>').join('');
       $('stBtns').onpointerdown = (e) => {
         const c = e.target.closest ? e.target.closest('[data-ch]') : null; if (!c) return; e.preventDefault();
-        const fx = Career4.pressAnswer(cr, q, +c.dataset.ch); for (const k in sum) sum[k] += fx[k] || 0; i++; step();
+        Career4.pressAnswer(cr, q, +c.dataset.ch); i++; step();
       };
     };
     this.storyOpen = true; $('story').classList.add('on'); step();
@@ -297,8 +297,8 @@ Object.assign(Game, {
     const done = (msg) => { if (msg) this.toast(msg, 2200); this.applyUpgrades(this.player); this.persist(); this.c4Trophies(); this.renderHub(); };
     if (k === 'tech') { if (Career4.buyTech(cr, v)) done(T('Pièce développée : {n}', { n: T(Career4.node(cr, v).name) })); else this.toast(T('Impossible pour l\'instant'), 1600); return; }
     if (k === 'post') {
-      const fx = Career4.doPost(cr, +v, this.c4Params().rv); if (!fx) return;
-      const parts = [T('Fans +{v} %', { v: Math.round(fx.fans * 100) })]; if (fx.cash) parts.push('+' + fmtMoney(fx.cash)); if (fx.heat) parts.push(T('Rivalité +{v}', { v: fx.heat }));
+      const m0 = Career2.mark(cr), fx = Career4.doPost(cr, +v, this.c4Params().rv); if (!fx) return;
+      const parts = Career2.gains(cr, m0); if (fx.cash) parts.push('+' + fmtMoney(fx.cash));
       done((fx.viral ? T('Publication virale !') + ' · ' : '') + parts.join(' · ')); return;
     }
     if (k === 'press') { const w = Career4.pressDue(cr); if (w) this.showPress(w); return; }

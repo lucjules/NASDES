@@ -88,6 +88,7 @@ const G = {
     { n: 'recit-1', c: H + 'recit.js --skip=B,C,D', t: 600 },
     { n: 'recit-2', c: H + 'recit.js --skip=A', t: 600 },
     { n: 'calendrier', c: H + 'calendrier.js --out=%c', t: 300 },
+    { n: 'carriere-vraie', c: H + 'carriere-vraie.js', t: 300 },
     { n: 'journal', c: H + 'journal.js --out=%c', t: 300 },
     { n: 'developpement', c: H + 'developpement.js', t: 600 },
     { n: 'achats', c: H + 'achats.js', t: 900 },
@@ -153,7 +154,7 @@ const G = {
    besoin du décor, pour les caméras ou les objets posés). Un banc absent de ces listes garde le jeu complet. OVALIA_RAPIDE=0 : le jeu complet pour tous */
 const RAPIDE = {
   2: ('promesses tours-vrais direction-gp fiches glisse determinism project-check save-migration nav reglages races secteurs-drs depart penal attaque direction caracteres reprise flashback ' +
-    'courses-longues mfd radio confort voix categories regles qualifs ui-en ui-fr pilote recit calendrier journal epoques piste-gp developpement achats intersaison patron histoire ' +
+    'courses-longues mfd radio confort voix categories regles qualifs ui-en ui-fr pilote recit calendrier carriere-vraie journal epoques piste-gp developpement achats intersaison patron histoire ' +
     'equilibre weekend weekend-simule en-ligne arrivees-en-ligne kart-en-ligne synchro defi modes sauvegarde anti-triche anti-triche-ia').split(' '),
   1: ('coach temps-forts tele podium son musique standings volant inclinaison patron-ui ecuries chevauchements chevauchements-tout').split(' ')
 };
@@ -196,6 +197,7 @@ const TABLE = [
   [/04b-phys|05-car|05b-mech|05c-bodies|cats2|15zd-modes|strategie/, ['glisse']],
   [/career|carriere|meta|pilote|recit|histoire|voie-|13[a-z]-|developpement|intersaison|save/, ['save-migration', 'pilote', 'recit', 'intersaison', 'histoire', 'achats', 'developpement']],
   [/catcareer|career|weekend|save/, ['calendrier']],
+  [/career|pilote|argent|patron|weekend|intersaison|13k|rules|15-game/, ['carriere-vraie']],
   [/journal|temps-forts|career|save/, ['journal']],
   [/quick|15c-rules|15n-race|15-game|zd-modes|strategie|modes3|13b-meta/, ['promesses']],
   [/phys|05-car|05c-bodies|05b-mech|10-ai|10b-ligne|track|circuits|epoques|05zt-tours|cats2/, ['tours-vrais']],

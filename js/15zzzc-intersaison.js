@@ -44,13 +44,13 @@
       let h = row(T('Classement final'), ord(m.rank) + ' · ' + T('{n} pts', { n: m.pts }));
       if (last) h += row(T('Victoires · podiums · pôles'), last.wins + ' · ' + last.pods + ' · ' + last.poles);
       if (m.teams && m.teams.length && m.mt >= 0) { const k = m.teams.findIndex((r) => r.t === m.mt); if (k >= 0) h += row(T(Meta.ctr(cr, 'Ton écurie chez les constructeurs')), ord(k + 1)); }
-      if (m.h2h) { const mate = cr.drivers[Meta.mateOf(cr)]; h += row(T('Duel avec {m}', { m: mate ? escH(mate.name) : T('ton coéquipier') }), T('qualifs {a}–{b} · courses {c}–{d}', { a: m.h2h.q[0], b: m.h2h.q[1], c: m.h2h.r[0], d: m.h2h.r[1] }), m.h2h.r[0] + m.h2h.q[0] * 0.5 > m.h2h.r[1] + m.h2h.q[1] * 0.5 ? 'ok' : 'no'); }
+      if (m.h2h) { const mate = cr.drivers[Meta.mateOf(cr)]; h += row(T('Duel avec {m}', { m: m.mate ? escH(m.mate) : mate ? escH(mate.name) : T('ton coéquipier') }), T('qualifs {a}–{b} · courses {c}–{d}', { a: m.h2h.q[0], b: m.h2h.q[1], c: m.h2h.r[0], d: m.h2h.r[1] }), m.h2h.r[0] + m.h2h.q[0] * 0.5 > m.h2h.r[1] + m.h2h.q[1] * 0.5 ? 'ok' : 'no'); }
       if (m.goal) h += row((m.goal.ok ? '✓ ' : '✗ ') + T('Objectif de l\'écurie'), escH(Pilote.goalText(m.goal)) + (m.goal.pay ? ' · +' + fmtMoney(m.goal.pay) : ''), m.goal.ok ? 'ok' : 'no');
       if (m.status0) h += row(T('Statut'), m.status0 === m.status ? stat(m.status) : stat(m.status0) + ' → ' + stat(m.status), m.status < m.status0 ? 'ok' : m.status > m.status0 ? 'no' : '');
       if (m.cId) h += row((m.cOk ? '✓ ' : '✗ ') + T('Sponsor'), '<b>' + escH(T(m.cBrand)) + '</b> · ' + escH(Career.contractText(m.cId, m.cTarget)), m.cOk ? 'ok' : 'no');
       { const n = Journal.latest(cr); if (n && n.k === 's' && n.s === m.season) h += '<div class="jline" style="margin:10px 0 0"><small>' + T('La Gazette du paddock') + '</small><b>' + escH(Journal.title(cr, n)) + '</b></div>'; }          // le titre du journal ; l'article est dans la page Journal
       $('seInfo').innerHTML = card(T('TA SAISON'), h);
-      $('seTable').innerHTML = '<h3 class="seh">' + T('CLASSEMENT FINAL') + '</h3>' + this.standRows(m.top.map((r) => ({ id: r.id, p: r.p, w: r.w })), { rival: -1 }, dv) +
+      $('seTable').innerHTML = '<h3 class="seh">' + T('CLASSEMENT FINAL') + '</h3>' + this.standRows(m.top.map((r) => ({ id: r.id, p: r.p, w: r.w, n: r.n })), { rival: -1 }, dv) +
         (m.teams && m.teams.length ? '<h3 class="seh">' + T(Meta.ctr(cr, 'CONSTRUCTEURS')) + '</h3>' + this.teamRows(m.teams, m.mt, 3) : '');
     },
     /* 2. bilan financier */
@@ -114,7 +114,7 @@
       else r += note(T('Règlement stable : la nouvelle voiture garde {k} % du développement de l\'an dernier.', { k: Math.round(INTER_KEEP * 100) }));
       const rg = typeof Dev !== 'undefined' && Dev.regOf(cr); if (rg && m.reg && rg.id !== 'stable') r += row(T('Règlement'), escH(T(rg.name))) + note(escH(T(rg.desc)));
       let h = card(T('RÈGLEMENT'), r);
-      const up = cr.up || {}, PARTS = [['engine', 'Moteur'], ['tires', 'Pneus et tenue de route'], ['body', 'Carrosserie'], ['crew', 'Équipe aux stands']];
+      const up = cr.up || {}, PARTS = [['engine', 'Moteur'], ['tires', 'Pneus et tenue de route'], ['body', 'Carrosserie'], ['crew', 'Équipe aux stands']].filter((x) => Argent.upsOf(cr).includes(x[0]));
       h += card(T('TA VOITURE · SAISON {s}', { s: cr.season }), PARTS.map(([k, n]) => row(T(n), T('niveau {n}', { n: up[k] | 0 }))).join('') +
         (it ? note(it.lost.up || it.lost.rd ? T('La nouvelle voiture garde {k} % : {a} niveau(x) d\'améliorations et {b} niveau(x) de R&D en moins.', { k: Math.round(it.keep * 100), a: it.lost.up, b: it.lost.rd }) : T('La nouvelle voiture garde {k} % : aucun niveau perdu.', { k: Math.round(it.keep * 100) })) : ''));
       $('seInfo').innerHTML = h;
