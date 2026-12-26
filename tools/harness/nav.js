@@ -85,7 +85,7 @@ async function partA(br) {
   /* réglages : 6 groupes */
   await reach(page, '#tSettings', key); await key('Enter'); await until(page, () => Game.settingsOpen);
   const groups = await page.evaluate(() => [...document.querySelectorAll('#setNav [data-g]')].map((e) => e.dataset.g));
-  if (groups.length !== 6) fail('réglages : ' + groups.length + ' groupes (attendu 6)');
+  if (groups.length !== 7) fail('réglages : ' + groups.length + ' groupes (attendu 7)');
   const vis = [];
   for (const g of groups) {
     if (!(await reach(page, '#setNav [data-g="' + g + '"]', key))) { fail('réglages : groupe ' + g + ' jamais atteint'); continue; }
