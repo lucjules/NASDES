@@ -316,17 +316,21 @@ const Weekend = (() => {
   /* jusqu'à la séance i comprise (pas la course principale) */
   function simUpTo(G, i) { const cr = G.career; for (let j = nextIdx(cr), k = 0; j <= i && j < prog(cr).length && k < 20; j = nextIdx(cr), k++) { if (isMain(cr, j)) break; simSession(G, j); } }
   /* ids de la grille de la prochaine course : ordre du week-end, grille inversée (sprint), pénalités ; base = ordre du championnat */
+  /* grille inversée de la course principale : celle du week-end à part (RDV, 13e-catcareer.js), ou l'option de RÉGLAGES › Course (avant : elle retournait la
+     grille affichée au QG, puis le départ remettait l'ordre des qualifications) */
+  const invOf = (cr) => Career.venue(cr).inv || (Save.opt.revgrid && cr.cat !== 'drift' ? 8 : 0);
   function gridIds(cr, base) {
     const w = state(cr), s = runSes(cr), f = fmtOf(cr.cat);
     let ids = w.grid ? w.grid.filter((id) => base.includes(id)).concat(base.filter((id) => !w.grid.includes(id))) : base.slice();
     if (s && s.rev) ids = ids.slice(0, s.rev).reverse().concat(ids.slice(s.rev));
-    if (s && s.k === 'race') { const n = Career.venue(cr).inv; if (n) ids = ids.slice(0, n).reverse().concat(ids.slice(n)); }          // week-end à part : grille inversée (RDV, 13e-catcareer.js)
+    if (s && s.k === 'race') { const n = invOf(cr); if (n) ids = ids.slice(0, n).reverse().concat(ids.slice(n)); }
     if (s && s.k === 'race' && f.gridPen) ids = applyGridPen(ids, w.pen);
     return ids;
   }
   /* la grille du week-end posée sur la piste (après des séances simulées ou les qualifications) */
   function applyGrid(G) {
-    const cr = G.career, base = G.cars.filter((c) => !c.absent).sort((a, b) => a.rank - b.rank).map((c) => c.id);
+    const cr = G.career, base = (G.wkBase || []).filter((id) => G.cars[id] && !G.cars[id].absent);          // l'ordre du championnat, avant toute inversion (avant : la grille déjà inversée, donc remise à l'endroit)
+    for (const c of G.cars.filter((x) => !x.absent).sort((a, b) => a.rank - b.rank)) if (!base.includes(c.id)) base.push(c.id);
     Rules.regrid(G, gridIds(cr, base).map((id) => G.cars[id]).filter((c) => c && !c.absent));
   }
   /* DÉMARRER au QG : les séances simulées d'avant la course le sont ; true = jouer les qualifications d'abord */
@@ -352,7 +356,7 @@ const Weekend = (() => {
     /* le classement des qualifications reste tel quel (avant : il était remplacé par la grille de la course, inversée pour le sprint de la
        formule régionale, avec les temps des qualifications : le plus rapide paraissait 10e) ; la grille et son explication à part */
     G.qualyGrid = ids;
-    G.qualyNote = s && s.rev ? T('{s} : les {n} premiers des qualifications partent dans l\'ordre inverse.', { s: name(s), n: s.rev }) : s && s.k === 'race' && Career.venue(cr).inv ? T('Grille inversée : les {n} premiers partent dans l\'ordre inverse.', { n: Career.venue(cr).inv }) : s && s.k === 'race' && f.gridPen && Object.keys(w.pen).some((id) => w.pen[id] > 0) ? T('Pénalités de grille (moteurs changés) appliquées.') : '';
+    G.qualyNote = s && s.rev ? T('{s} : les {n} premiers des qualifications partent dans l\'ordre inverse.', { s: name(s), n: s.rev }) : s && s.k === 'race' && invOf(cr) ? T('Grille inversée : les {n} premiers partent dans l\'ordre inverse.', { n: invOf(cr) }) : s && s.k === 'race' && f.gridPen && Object.keys(w.pen).some((id) => w.pen[id] > 0) ? T('Pénalités de grille (moteurs changés) appliquées.') : '';
     if (w.pen[0] && s && s.k === 'race') G.toast(T('Pénalité : {n} places sur la grille (moteur changé)', { n: w.pen[0] }), 3000);
   }
   /* avant Career.record : moteurs cassés → pénalité de grille à la manche suivante (séries qui en ont) */
@@ -377,7 +381,8 @@ const Weekend = (() => {
   function gridNote(cr) {
     if (cr.cat === 'drift') return T('Départ : côte à côte, un contre un');
     const P = prog(cr), r = runIdx(cr), L = P.slice(0, r < 0 ? P.length : r).filter((s) => ['heats', 'prefinal', 'lcq', 'survival'].includes(s.k) || (s.k === 'q' && Save.ceff(cr, 'qualy'))), s = L[L.length - 1];
-    return s ? T(s.k === 'q' ? 'Départ : résultat des qualifications' : 'Départ : résultat des manches qualificatives') : cr.round === 0 ? T('Départ : tirage au sort') : T('Départ : classement du championnat ({n})', { n: ord(Career.rankOf(cr, 0)) });
+    const inv = P[r] && P[r].k === 'race' && invOf(cr) ? ' · ' + T('{n} premiers inversés', { n: invOf(cr) }) : '';
+    return (s ? T(s.k === 'q' ? 'Départ : résultat des qualifications' : 'Départ : résultat des manches qualificatives') : cr.round === 0 ? T('Départ : tirage au sort') : T('Départ : classement du championnat ({n})', { n: ord(Career.rankOf(cr, 0)) })) + inv;
   }
   /* sauvegarde : le week-end en cours, borné */
   function san(w) {

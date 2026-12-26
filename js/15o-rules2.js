@@ -41,18 +41,25 @@ Object.assign(Game, {
   /* ---------- ordres d'équipe (carrière) ---------- */
   teamOrders(dt) {
     const p = this.player, R = this.race, cr = this.mode === 'career' && this.career; this._toT = (this._toT || 0) - dt;
+    /* le coéquipier qui te laisse passer s'écarte et lève le pied, 15 s au plus, jusqu'à ce que tu sois devant (avant : il s'écartait
+       sans ralentir, et gardait sa place) */
+    const y = this._toM; if (y) {
+      const ds = Track.wrapDelta(y.pj.s, p.pj.s); y._toY -= dt;
+      if (y._toY <= 0 || ds < -2 || ds > 70 || R.flag === 'yellow' || R.state !== 'green' || y.pit || p.pit || y.out || y.gone) { if (y.capV === y._toC) y.capV = 0; y._toC = 0; y.blueT = Math.min(y.blueT || 0, 0.5); this._toM = null; if (ds < -2 && y.ai) y.ai.cool = Math.max(y.ai.cool || 0, 25); }          // la place est à toi : il ne la reprend pas aussitôt
+      else if (!y.capV || y.capV === y._toC) { y.capV = y._toC = Math.max(12, 0.82 * Rules.vNeed(y)); y.blueT = 1; }
+    }
     if (!cr || !Save.opt.teamOrders || cr.owner || R.state !== 'green' || R.flag === 'yellow' || this._toT > 0) return;
     const mates = this.cars.filter((c) => c !== p && !c.absent && !c.out && !c.gone && c.ai && p.tm >= 0 && c.tm === p.tm); if (!mates.length) return;          // audit 8 (lot A3) : ton coéquipier (un seul : deux pilotes par écurie)
     for (const m of mates) {
       const ds = Track.wrapDelta(m.pj.s, p.pj.s), myRank = Career.rankOf(cr, 0), hisRank = Career.rankOf(cr, m.id), st = Patron.on(cr) ? [3, 1, 0][cr.boss.ord | 0] : Pilote.on(cr) ? Pilote.dcOf(cr).status : 0;          // R5 : statut de 1er ou 2e pilote ; audit 8 (lot G) : la consigne du patron (3 : course libre, 1 : priorité à toi, 0 : au mieux classé des deux)
       if (st === 3) continue;
       if (ds > 4 && ds < 40 && (st === 1 || (st !== 2 && myRank < hisRank) || (st === 2 && myRank < hisRank && m.id !== Pilote.mateOf(cr))) && R.laps - p.lapNo > 2) {          // le coéquipier, devant et moins bien classé au championnat, te laisse passer
-        m.blueT = 6; m.restartLat = clamp(m.pj.lat + (p.pj.lat >= m.pj.lat ? -3.2 : 3.2), -Track.HW + 1.5, Track.HW - 1.5); this._toT = 25;
+        this._toM = m; m._toY = 15; m._toC = 0; m.blueT = 6; m.restartLat = clamp(m.pj.lat + (p.pj.lat >= m.pj.lat ? -3.2 : 3.2), -Track.HW + 1.5, Track.HW - 1.5); this._toT = 25;
         this.toast(T('Ordre d\'équipe : {n} te laisse passer', { n: m.name }), 2600);
         return;
       }
       if (ds < -4 && ds > -40 && st !== 1 && (myRank > hisRank || (st === 2 && m.id === Pilote.mateOf(cr))) && R.laps - p.lapNo > 2) {          // il est mieux classé et juste derrière : on te demande de le laisser passer
-        this._toT = 30; p._orderFor = m; p._orderT = 12; this.toast(T('Ordre d\'équipe : laisse passer {n}', { n: m.name }), 3000);
+        this._toT = 30; p._orderFor = m; p._orderT = 20; this.toast(T('Ordre d\'équipe : laisse passer {n}', { n: m.name }), 3000);
         return;
       }
     }
@@ -88,7 +95,9 @@ Rules.WHY.limits = 'limites de piste';
     if (R.red) { R.redT += dt; for (const c of this.cars) if (!c.gone && !c.out) c.capV = 6; if (R.redT > (RedFlag.standing(this) ? 5 : 2.6)) this.redFlagResume(); }
     if (R.state === 'green') { this.trackLimits(dt); this.teamOrders(dt); }
     const p = this.player;
-    if (p._orderT > 0) { p._orderT -= dt; const m = p._orderFor; if (m && Track.wrapDelta(m.pj.s, p.pj.s) > 3) { p._orderT = 0; p._orderFor = null; this.detail(T('Merci, consigne respectée'), 1600); } else if (p._orderT <= 0 && cr) { cr.sat = Math.max(0, cr.sat - 6); this.toast(T('Consigne ignorée : ton écurie est mécontente'), 2400); p._orderFor = null; } }
+    if (p._orderT > 0) { p._orderT -= dt; const m = p._orderFor;
+      if (m && (R.flag === 'yellow' || p.pit || m.pit || m.out || m.gone || Track.wrapDelta(m.pj.s, p.pj.s) < -60)) { p._orderT = 0; p._orderFor = null; }          // il s'arrête, abandonne ou décroche : la consigne tombe
+      else if (m && Track.wrapDelta(m.pj.s, p.pj.s) > 1) { p._orderT = 0; p._orderFor = null; this.detail(T('Merci, consigne respectée'), 1600); } else if (p._orderT <= 0 && cr) { cr.sat = Math.max(0, cr.sat - 6); this.toast(T('Consigne ignorée : ton écurie est mécontente'), 2400); p._orderFor = null; } }
     // départ arrêté avec embrayage (boîte manuelle) : trop de gaz = patinage, pas assez = calage
     if (prev === 'countdown' && R.state === 'green' && Starts.arrested(this.startMode) && Save.opt.clutch && this.profile.opt.gearbox === 1) {
       const th = Input.state.throttle || 0;
@@ -103,10 +112,10 @@ Rules.WHY.limits = 'limites de piste';
   /* week-end sprint : R4, moteur du week-end (15zze-weekend.js) ; les surcouches Rules.laps, Career.record et beginRace sont retirées */
   G.rulesStart = function () {          // R8 : appelé par Game.startRace
     const cr = this.mode === 'career' && this.career;
-    // lest des vainqueurs : 10 kg par victoire de la saison (50 kg au plus)
-    if (cr && Save.opt.ballast) for (const c of this.cars) { if (c.absent) continue; const w = (cr.table[c.id] && cr.table[c.id].w) || 0, kg = Math.min(50, 10 * w); if (kg) { c.mass += kg; c.inertia = carInertia(c); c.P.accel *= 1 - kg / 2400; } }
-    // grille inversée partielle : les 8 premiers de la grille dans l'ordre inverse (sans qualifications)
-    if (cr && Save.opt.revgrid && !this.special) { const grid = this.cars.filter((c) => !c.absent).sort((a, b) => a.rank - b.rank), head = grid.slice(0, 8).reverse(); Rules.regrid(this, head.concat(grid.slice(8))); this.gridSlots = this.cars.filter((c) => !c.absent).map((c) => ({ c, s: c.dist, lat: c.pj.lat, k: c.rank })); }
+    /* lest des vainqueurs : 10 kg par victoire de la saison (50 kg au plus), pour une voiture de 1,5 t ; ramené à la taille des autres. Gardé dans car.lest :
+       avant, un passage par les réglages ou le garage avant le départ l'enlevait au joueur, et son poids ne jouait que sur l'accélération */
+    for (const c of this.cars) c.lest = c._toC = 0; this._toM = null;
+    if (cr && Save.opt.ballast) for (const c of this.cars) { if (c.absent) continue; const w = (cr.table[c.id] && cr.table[c.id].w) || 0, kg = Math.min(50, 10 * w); if (kg) { c.lest = kg; c.mass += kg * clamp(c.mass / CFG.car.mass, 0.05, 2); c.inertia = carInertia(c); } }
     for (const c of this.cars) { c.limitsN = 0; c.grain = 0; }
     this.race.redDone = false; this.race.red = false; this.race.redGrid = false; this.race.tOff = 0; this.rcLog = []; RedFlag.reset(); VscDelta.off(this);
   };
