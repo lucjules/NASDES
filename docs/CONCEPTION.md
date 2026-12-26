@@ -188,7 +188,7 @@ déjà identiques chez tous. Le reste :
 | Météo « Variable » annoncée là où la série ne court que sur le sec | ovales | corrigé : « Sec » |
 | Salon public en championnat : le circuit de la première manche, toujours | annonce du salon | corrigé : la manche à venir |
 | L'hôte qui revient au salon arrête la course de tous, et l'écran disait « les autres finissent leur course » | `resultsBack` | corrigé : prévenu, un second appui confirme ; les invités lisent que l'hôte a arrêté |
-| 134 classements du monde sur 329 n'existaient pas, et l'écran promettait « le premier record sera le tien ! » | temps refusé sans un mot ; le chrono de la semaine du 26 décembre en faisait partie | corrigé dans le jeu (temps gardé, écran honnête) ; la base attend `supabase/ovalia-4-tous-les-tableaux.sql` |
+| 134 classements du monde sur 329 n'existaient pas, et l'écran promettait « le premier record sera le tien ! » | temps refusé sans un mot ; le chrono de la semaine du 26 décembre en faisait partie | corrigé dans le jeu (temps gardé, écran honnête) et dans la base (`supabase/ovalia-4-tous-les-tableaux.sql`, appliqué) |
 | Une voiture d'époque affichait le classement de la voiture d'aujourd'hui | contre-la-montre | corrigé : l'écran dit qu'il n'y en a pas |
 | Deux temps différents affichés égaux au classement | dixièmes seulement | corrigé : centièmes |
 
