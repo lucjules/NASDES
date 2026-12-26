@@ -280,10 +280,10 @@ améliorations utiles viennent d'`Argent.upsOf`.
 
 | N° | Défaut | Preuve | Fil | État |
 |---|---|---|---|---|
-| 1 | La route disparaît sous l'herbe sur 7 circuits : bois, cypres, plateau, lacets, combe, dunes, vallees. Jusqu'à 1 910 m sur 2 672 (plateau) | rayon vertical et images ; le sol plat est à −1,6 m, la route descend jusqu'à −22 m | pause, doigt et piste | annoncé corrigé, pas encore sur main |
+| 1 | La route disparaît sous l'herbe sur 7 circuits : bois, cypres, plateau, lacets, combe, dunes, vallees. Jusqu'à 1 910 m sur 2 672 (plateau) | rayon vertical et images ; le sol plat est à −1,6 m, la route descend jusqu'à −22 m | pause, doigt et piste | corrigé (PR 128), mesure refaite : route dégagée sur les 7 |
 | 2 | « Code-barres » sur la piste | `15zn-matieres.js`, ligne avalée par un commentaire | pause, doigt et piste | fusionné (PR 126) |
-| 3 | En roulant, la voiture monte à plat : jusqu'à 3° de retard sur la pente | mesure à 55 m/s sur vallon, rx1, col | pause, doigt et piste | en cours |
-| 4 | Au freinage, les roues basculent avec la caisse : à 1,5 g, l'avant s'enfonce de 3 à 12 cm dans la route | point le plus bas de la voiture, 5 catégories | pause, doigt et piste | envoyé |
+| 3 | En roulant, la voiture monte à plat : jusqu'à 3° de retard sur la pente | mesure à 55 m/s sur vallon, rx1, col | pause, doigt et piste | corrigé (PR 128), mesure refaite : 0,2° au plus sur ces trois circuits |
+| 4 | Au freinage, les roues basculent avec la caisse : à 1,5 g, l'avant s'enfonce de 3 à 12 cm dans la route | point le plus bas de la voiture, 5 catégories | pause, doigt et piste | envoyé ; toujours là après la PR 128 |
 | 5 | Roulis et plongée identiques pour toutes les catégories (1,8° et 3,4° à 2 g) | `syncCar`, 6 catégories mesurées | pause, doigt et piste | envoyé |
 | 6 | Autres lignes avalées : jet d'eau de la fontaine (`05i-tracks4.js`), transparence des nuages (`15-game.js`) | lecture du code | pause, doigt et piste | envoyé |
 | 7 | Schéma des dégâts : 3 dessins pour 25 catégories | `CarMap`, `15zzm-schema.js` | écran de course | envoyé |
@@ -294,17 +294,23 @@ améliorations utiles viennent d'`Argent.upsOf`.
 | 12 | Hypercar et proto se confondent, plusieurs monoplaces aussi ; mêmes jantes, livrée, numéro et lettrage de pneu presque partout | images | hypercars et voitures | envoyé |
 | 13 | Pilote de la tondeuse fait d'un bloc et d'une boule | images | hypercars et voitures | envoyé |
 | 14 | Page « Préparer » : 393 mots, 22 commandes, 7,3 écrans de haut au téléphone ; 15 sous-pages dans la carrière ; aucun jour entre deux courses | mesure sur `carriere.json` | carrière et argent | envoyé |
-| 15 | La Rivière sans rivière, les Remparts sans remparts ni citadelle, les Dunes sans dunes | vue du ciel et texte de l'épreuve | décor des circuits, fil proposé | à faire |
-| 16 | Ville de nuit et Docks : le milieu du circuit est un vide gris | vue du ciel | décor des circuits, fil proposé | à faire |
-| 17 | Aucun panneau de distance avant les freinages | images et recherche dans le code | décor des circuits, fil proposé | à faire |
-| 18 | Bandes sombres d'asphalte peintes sur la terre (rx5) et sur le béton (clairvent), qui s'arrêtent net | images | décor des circuits, fil proposé | à faire |
-| 19 | Mêmes spectateurs en blocs et ligne de départ semblable d'un circuit à l'autre | images | décor des circuits, fil proposé | à faire |
-| 20 | Croisement du Huit : des objets posés au niveau de la piste, vers 616 m | mesure seule, pas regardé | décor des circuits, fil proposé | à contrôler |
+| 15 | La Rivière sans rivière, les Remparts sans remparts ni citadelle, les Dunes sans dunes | vue du ciel et texte de l'épreuve | décor des circuits | envoyé |
+| 16 | Ville de nuit et Docks : le milieu du circuit est un vide gris | vue du ciel | décor des circuits | envoyé |
+| 17 | Aucun panneau de distance avant les freinages | images et recherche dans le code | décor des circuits | envoyé |
+| 18 | Bandes sombres d'asphalte peintes sur la terre (rx5) et sur le béton (clairvent), qui s'arrêtent net | images | décor des circuits | envoyé |
+| 19 | Mêmes spectateurs en blocs et ligne de départ semblable d'un circuit à l'autre | images | décor des circuits | envoyé |
+| 20 | Croisement du Huit : des objets posés au niveau de la piste, vers 616 m | mesure seule, pas regardé | décor des circuits | à contrôler |
+| 21 | Au niveau graphique « Bas », toutes les tribunes sont vides, en course comme en rediffusion ; le public apparaît à partir de « Moyen » | mêmes vues à quatre niveaux | décor des circuits | envoyé |
+| 22 | La « Ville de nuit », annoncée « Rues éclairées », a la piste la plus sombre des sept circuits de nuit regardés : 19 sur 255 devant la voiture, contre 44 en pleine campagne (Collines) et 97 au Môle | luminosité d'une image par circuit | décor des circuits | envoyé |
+| 23 | Rediffusion : la vue « Hélico », prise aussi par « Auto », est si haute que les voitures sont minuscules ; aucune vue embarquée | images, GT et stock-car | proposé au coordinateur | à faire |
+| 24 | Rediffusion au téléphone : boutons de 25 à 29 px de haut | mesure en 844 × 390 | menus et pause | envoyé |
 
 Contrôlé sans défaut : hors des 7 circuits du n° 1, la route est dégagée au milieu et près des deux bords ; à l'arrêt, les 25 voitures touchent le sol à quelques centimètres près (l'épave de derby s'enfonce de 7 cm).
+
+Regardé ensuite, le même soir : sons (`tools/audit/son.js`, parties A à E), jeu en ligne (`en-ligne.js`, comptes, amis, classements, course à trois) et récit de carrière (`recit.js`, 24 scènes de l'acte 1 sur 24 vues) passent tous ; pas de défaut trouvé. Les n° 10, 11 et 18 ont été revus aux niveaux Bas, Moyen, Très haut et Hyper : ils ne dépendent pas du niveau graphique.
 
 ### Limites
 
 - Pas de vrai test à l'aveugle : les exemples de la personne étaient connus avant de chercher. Les n° 1, 4, 5, 8, 10, 11 et 15 à 18 ne figuraient dans aucun de ses messages du 26 décembre au soir ni dans les listes ci-dessus.
-- Pas regardé : les sons, l'histoire, le salon en ligne, les rediffusions, toutes les époques de stock-car et de rallycross, les circuits sous la pluie et de nuit. La direction « inclinaison » n'a pas été essayée au glissement.
+- Pas regardé : toutes les époques de stock-car et de rallycross, et les 79 circuits un par un de nuit et sous la pluie (12 vues seulement). Les sons ont été mesurés, pas écoutés. Le jeu en ligne a tourné contre le faux serveur, pas entre de vrais appareils.
 - Les menus ont été peu examinés, car un autre fil les refait entièrement. Ils sont à regarder après.
