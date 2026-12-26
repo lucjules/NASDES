@@ -9,7 +9,7 @@
    ===================================================================================================================== */
 const NET_LOCAL = /[?&]net=local\b/.test(location.search);
 const NET_ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }];
-const NET_VER = 8;          // 8 : grille en quinconce ; 7 : époques du stock-car, des hypercars et du rallycross ; 6 : époque choisie par l'hôte ; 5 : Kart fun ; 3 : départ à l'heure commune, salons publics annoncés en direct ; 4 : même durée de feux pour tous, chrono calé sur l'heure du départ
+const NET_VER = 9;          // 9 : dégâts et points de drift envoyés, temps d'arrivée donné par chacun ; 8 : grille en quinconce ; 7 : époques du stock-car, des hypercars et du rallycross ; 6 : époque choisie par l'hôte ; 5 : Kart fun ; 3 : départ à l'heure commune, salons publics annoncés en direct ; 4 : même durée de feux pour tous, chrono calé sur l'heure du départ
 
 class NetEmitter {
   constructor() { this._h = new Map(); }
@@ -183,11 +183,11 @@ class NetPeer extends NetEmitter {
   }
 }
 
-/* ---------- positions : 23 octets par voiture ----------
+/* ---------- positions : 28 octets par voiture ----------
    en-tête : type (1 = hôte → invités, 2 = invité → hôte), n, heure de l'envoyeur (f64, secondes) ;
-   voiture : n° global, x, z (f32), cap (u16), vx, vz (×100, i16), lacet (×1000, i16), volant (×127, i8), gaz, frein (u8), drapeaux (u8) */
+   voiture : n° global, x, z (f32), cap (u16), vx, vz (×100, i16), lacet (×1000, i16), volant (×127, i8), gaz, frein (u8), drapeaux (u8), tour (u16), dégâts (u8), points de drift (u32) */
 const NetCodec = {
-  SZ: 23,
+  SZ: 28,
   F_OUT: 1, F_GONE: 2, F_FIN: 4, F_PIT: 8, F_HOLD: 16, F_LEFT: 32, F_RIGHT: 64, F_TURBO: 128,          // les trois derniers : dérapage et turbo du Kart fun
   encode(type, list, t) {
     const n = Math.min(list.length, 64), buf = new ArrayBuffer(10 + n * this.SZ), v = new DataView(buf);
@@ -198,8 +198,9 @@ const NetCodec = {
       v.setUint8(o, g); v.setFloat32(o + 1, c.x, true); v.setFloat32(o + 5, c.z, true); v.setUint16(o + 9, Math.round(th / TAU * 65535), true);
       v.setInt16(o + 11, clamp(Math.round(c.vx * 100), -32767, 32767), true); v.setInt16(o + 13, clamp(Math.round(c.vz * 100), -32767, 32767), true); v.setInt16(o + 15, clamp(Math.round((c.w || 0) * 1000), -32767, 32767), true);
       v.setInt8(o + 17, clamp(Math.round((c.steer || 0) * 127), -127, 127)); v.setUint8(o + 18, clamp(Math.round((c.thr || 0) * 255), 0, 255)); v.setUint8(o + 19, clamp(Math.round((c.brk || 0) * 255), 0, 255));
-      v.setUint8(o + 20, (c.out ? 1 : 0) | (c.gone ? 2 : 0) | (c.finished ? 4 : 0) | (c.pit ? 8 : 0) | (c.hold ? 16 : 0) | (c.fvs > 0 ? 32 : c.fvs < 0 ? 64 : 0) | (c.fbT > 0 ? 128 : 0));
+      v.setUint8(o + 20, (c.out || c.derbyOut ? 1 : 0) | (c.gone ? 2 : 0) | (c.finished ? 4 : 0) | (c.pit ? 8 : 0) | (c.hold ? 16 : 0) | (c.fvs > 0 ? 32 : c.fvs < 0 ? 64 : 0) | (c.fbT > 0 ? 128 : 0));
       v.setUint16(o + 21, clamp(c.lapNo | 0, 0, 65535), true);
+      v.setUint8(o + 23, clamp(Math.round(c.dmg || 0), 0, 255)); v.setUint32(o + 24, clamp(Math.round((c === Game.player ? DriftScore.pts : c.driftPts) || 0), 0, 1e7), true);
       o += this.SZ;
     }
     return buf;
@@ -212,7 +213,7 @@ const NetCodec = {
       const x = v.getFloat32(o + 1, true), z = v.getFloat32(o + 5, true);
       if (isFinite(x) && isFinite(z) && Math.abs(x) < 1e5 && Math.abs(z) < 1e5)
         cars.push({ g: v.getUint8(o), x, z, th: v.getUint16(o + 9, true) / 65535 * Math.PI * 2, vx: v.getInt16(o + 11, true) / 100, vz: v.getInt16(o + 13, true) / 100, w: v.getInt16(o + 15, true) / 1000,
-          steer: v.getInt8(o + 17) / 127, thr: v.getUint8(o + 18) / 255, brk: v.getUint8(o + 19) / 255, f: v.getUint8(o + 20), lap: v.getUint16(o + 21, true) });
+          steer: v.getInt8(o + 17) / 127, thr: v.getUint8(o + 18) / 255, brk: v.getUint8(o + 19) / 255, f: v.getUint8(o + 20), lap: v.getUint16(o + 21, true), dmg: v.getUint8(o + 23), pts: v.getUint32(o + 24, true) });
       o += this.SZ;
     }
     return isFinite(t) ? { type, t, cars } : null;
@@ -236,10 +237,10 @@ class NetTrack {
       const k = clamp((rt - a.t) / Math.max(1e-4, b.t - a.t), 0, 1);
       let dth = b.th - a.th; if (dth > Math.PI) dth -= Math.PI * 2; else if (dth < -Math.PI) dth += Math.PI * 2;
       out.x = a.x + (b.x - a.x) * k; out.z = a.z + (b.z - a.z) * k; out.th = a.th + dth * k; out.vx = a.vx + (b.vx - a.vx) * k; out.vz = a.vz + (b.vz - a.vz) * k; out.w = a.w + (b.w - a.w) * k;
-      out.steer = b.steer; out.thr = b.thr; out.brk = b.brk; out.f = b.f; out.lap = b.lap;
+      out.steer = b.steer; out.thr = b.thr; out.brk = b.brk; out.f = b.f; out.lap = b.lap; out.dmg = b.dmg; out.pts = b.pts;
     } else {
       const e = clamp(rt - b.t, 0, 0.3);          // plus de nouvelles : on prolonge la trajectoire un court instant, puis la voiture attend
-      out.x = b.x + b.vx * e; out.z = b.z + b.vz * e; out.th = b.th + b.w * e; out.vx = b.vx; out.vz = b.vz; out.w = b.w; out.steer = b.steer; out.thr = b.thr; out.brk = b.brk; out.f = b.f; out.lap = b.lap;
+      out.x = b.x + b.vx * e; out.z = b.z + b.vz * e; out.th = b.th + b.w * e; out.vx = b.vx; out.vz = b.vz; out.w = b.w; out.steer = b.steer; out.thr = b.thr; out.brk = b.brk; out.f = b.f; out.lap = b.lap; out.dmg = b.dmg; out.pts = b.pts;
     }
     return out;
   }
