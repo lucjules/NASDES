@@ -156,6 +156,7 @@ const G = {
     { n: 'kart-en-ligne', c: H + 'modes.js --only=net --out=%c', t: 900, seul: 1 },
     { n: 'defi', c: H + 'defi.js --out=%c', t: 600 },
     { n: 'modes', c: H + 'modes.js --out=%c', t: 700 },
+    { n: 'doigt', c: H + 'doigt.js --out=%c', t: 400 },
     { n: 'sauvegarde', c: H + 'sauvegarde.js', t: 600, seul: 1 },
     { n: 'anti-triche-1', c: H + 'anti-triche.js --skip=A,B,D', t: 1200, seul: 1 },
     { n: 'anti-triche-2', c: H + 'anti-triche.js --skip=A,B,C', t: 1200, seul: 1 },
@@ -168,12 +169,12 @@ const RAPIDE = {
   2: ('tenir tenir-tout batterie-fe promesses tours-vrais direction-gp fiches glisse determinism project-check save-migration nav reglages effets-reglages races secteurs-drs depart penal attaque direction caracteres reprise flashback ' +
     'courses-longues mfd radio confort voix categories regles qualifs ui-en ui-fr pilote recit calendrier carriere-vraie journal epoques piste-gp developpement achats intersaison patron histoire ' +
     'equilibre weekend weekend-simule en-ligne arrivees-en-ligne kart-en-ligne synchro defi modes sauvegarde anti-triche anti-triche-ia').split(' '),
-  1: ('coach temps-forts tele podium son musique standings volant inclinaison patron-ui ecuries chevauchements chevauchements-tout').split(' ')
+  1: ('doigt coach temps-forts tele podium son musique standings volant inclinaison patron-ui ecuries chevauchements chevauchements-tout').split(' ')
 };
 const tronc = (n) => n.replace(/-\d+$/, ''), mode = (n) => process.env.OVALIA_RAPIDE || (RAPIDE[2].includes(tronc(n)) ? '2' : RAPIDE[1].includes(tronc(n)) ? '1' : '0');
 /* durées mesurées (s, déc. 2026, quatre bancs à la fois), pour répartir les bancs entre les machines ; un banc absent compte 200 s */
 const DUREE = {
-  tenir: 90, 'batterie-fe-1': 250, 'batterie-fe-2': 250, 'tenir-tout': 800, 'promesses-1': 90, 'promesses-2': 90, 'tours-vrais': 90,
+  doigt: 60,  tenir: 90, 'batterie-fe-1': 250, 'batterie-fe-2': 250, 'tenir-tout': 800, 'promesses-1': 90, 'promesses-2': 90, 'tours-vrais': 90,
   'direction-gp': 90, glisse: 25, 'ui-en-1': 117, 'ui-en-2': 430, 'ui-en-3': 306, tribunes: 1130, mfd: 75, patron: 242, 'numeros-1': 350, 'numeros-2': 350, 'numeros-3': 350, 'numeros-4': 350,
   'superpositions-1': 220, 'superpositions-2': 220, 'superpositions-3': 220, 'superpositions-4': 220, 'superpositions-5': 220, tele: 247, radio: 357,
   volant: 92, 'disciplines-1': 600, 'disciplines-2': 600, 'disciplines-3': 600, 'disciplines-4': 600,
@@ -199,6 +200,7 @@ const SOCLE = ['statique', 'nav', 'determinism', 'save-migration', 'races'];
 const COMMUN = /^tools\/harness\/(lib|serve|faux-serveur)\.js$|^\.github\/workflows\/bancs|^vendor\//;          // sert à tous les bancs : tout est relancé
 const TABLE = [
   [/04b-phys|05-car|05b-mech|08-input|14-sound|15-game|ingenieur|mfd|15h-menus/, ['effets-reglages', 'reglages']],
+  [/doigt|08-input|15zzo-zones|15zg-phone|css\//, ['doigt']],
   [/^sw\.js|17-pwa|sw-version/, ['mise-a-jour']],
   [/^(docs|graphify-out)\/|\.md$/, []],
   [/lang|i18n/, ['ui-en', 'fiches']],
