@@ -3,14 +3,14 @@
    5f. CONTENU OVALIA 2 (lot 7) : 4 nouvelles disciplines (Late models, Sprint cars, Monoplaces, GT) avec leurs silhouettes,
    8 nouveaux circuits et 4 variantes, relief doux et bosses (moteur de piste), décor propre à chaque lieu.
    Les tracés sont des suites de droites et d'arcs refermées par le calcul (outil hors du jeu) ; les temps au tour sont des estimations.
-   hills : [position (fraction du tour depuis la ligne), hauteur (m), largeur (fraction du tour)] · bumps : [position, amplitude (m)]
+   hills : [position (fraction du tour depuis la ligne), hauteur (m), largeur (fraction du tour)] · bumps : [position, amplitude (m)], pour la terre et le rallycross seulement : le goudron d'un circuit est lisse
    La ligne droite des stands reste toujours plate.
    ===================================================================== */
 Object.assign(TRACKS, {
   vallon: { id: 'vallon', name: 'Vallon', width: 16, bankDeg: 0, bankRamp: 1, apron: 4, apronOuter: 4, wallGap: 6, infield: 30, lapEst: 54, speedGoal: 60, theme: 'hills',
     rails: { kind: 'armco', near: 6, run: 'gravel', depth: 18 },
     segs: [['S', 520], ['A', 90, 60, 0], ['S', 150], ['A', -45, 90, 0], ['A', 75, 80, 0], ['S', 488.635], ['A', 120, 55, 0], ['S', 517.743], ['A', -60, 70, 0], ['A', 90, 60, 0], ['S', 150], ['A', 90, 100, 0]],
-    hills: [[0.3, 7, 0.07], [0.48, 10, 0.06], [0.64, 5, 0.05], [0.8, 6, 0.06]], bumps: [[0.42, 0.18], [0.7, 0.15]] },
+    hills: [[0.3, 7, 0.07], [0.48, 10, 0.06], [0.64, 5, 0.05], [0.8, 6, 0.06]] },
   fnight: { id: 'fnight', name: 'Ovale sous projecteurs', width: 20, bankDeg: 10, bankRamp: 50, apron: 3, apronOuter: 0, wallGap: 1, infield: 30, lapEst: 22.5, speedGoal: 54, theme: 'friday',
     segs: [['S', 240], ['A', 180, 80, 1], ['S', 240], ['A', 180, 80, 1]] },
   dirtlong: { id: 'dirtlong', name: 'Terre longue', width: 22, bankDeg: 8, bankRamp: 60, apron: 3, apronOuter: 0, wallGap: 1, infield: 32, lapEst: 32, speedGoal: 47, surface: 'dirt', gripK: 0.68, theme: 'fair',
@@ -18,7 +18,7 @@ Object.assign(TRACKS, {
   city: { id: 'city', name: 'Ville de nuit', width: 16, bankDeg: 0, bankRamp: 1, apron: 1.5, apronOuter: 1.5, wallGap: 1.5, infield: 4, lapEst: 46, speedGoal: 52, theme: 'city', asph: [0x30343b, 0x2d3138], noLake: true,
     pal: { grass: [0x8e9298, 0x878b91], talus: 0x7a7e85, ground: 0x6c7077, hills: [0x7f8a98, 0x8994a2, 0x76818f, 0x919aa6], peaks: 0.45, trees: 'none' },          // trottoirs et places en béton, pas de pelouse (avant : un stade au milieu de l'herbe)
     segs: [['S', 400], ['A', 90, 45, 0], ['S', 160], ['A', 90, 42, 0], ['S', 110], ['A', -90, 42, 0], ['S', 150], ['A', 90, 42, 0], ['S', 214], ['A', 90, 45, 0], ['S', 386], ['A', 90, 50, 0]],
-    hills: [[0.45, 2.5, 0.08]], bumps: [[0.36, 0.1], [0.62, 0.12]] },
+    hills: [[0.45, 2.5, 0.08]] },
   giant: { id: 'giant', name: 'Super-ovale géant', width: 28, bankDeg: 16, bankRamp: 260, apron: 4, apronOuter: 0, wallGap: 1, infield: 54, lapEst: 67, speedGoal: 82, theme: 'giant',
     segs: [['S', 1100], ['A', 180, 380, 1], ['S', 1100], ['A', 180, 380, 1]] },
   paper: { id: 'paper', name: 'Trombone', width: 20, bankDeg: 3, bankRamp: 40, apron: 3, apronOuter: 0, wallGap: 1, infield: 30, lapEst: 27, speedGoal: 55, theme: 'town',
@@ -28,8 +28,7 @@ Object.assign(TRACKS, {
     segs: [['S', 1200], ['A', 90, 45, 0], ['S', 80], ['A', 60, 120, 0], ['A', -40, 90, 0], ['S', 86.903], ['A', 70, 60, 0], ['S', 1054.324], ['A', -30, 100, 0], ['A', 120, 70, 0], ['S', 200], ['A', 90, 150, 0]],
     hills: [[0.45, 4, 0.06], [0.7, 5, 0.08]] },
   oldcon: { id: 'oldcon', name: 'Vieux béton', width: 20, bankDeg: 10, bankRamp: 90, apron: 2, apronOuter: 0, wallGap: 0.5, infield: 34, lapEst: 31, speedGoal: 70, theme: 'old', asph: [0x6a6e72, 0x64686c],
-    segs: [['S', 420], ['A', 180, 140, 1], ['S', 420], ['A', 180, 140, 1]],
-    bumps: [[0.18, 0.12], [0.26, 0.16], [0.34, 0.1], [0.61, 0.14], [0.69, 0.18], [0.77, 0.12], [0.92, 0.1]] },
+    segs: [['S', 420], ['A', 180, 140, 1], ['S', 420], ['A', 180, 140, 1]] },
   /* variantes */
   rovalin: { id: 'rovalin', aiR: 14, name: 'Roval intérieur', width: 22, bankDeg: 0, bankRamp: 1, apron: 5, apronOuter: 5, wallGap: 5, infield: 30, lapEst: 50, speedGoal: 64, noLake: true,
     rails: { kind: 'wall', near: 5, run: 'asphalt', depth: 14 },
@@ -72,7 +71,7 @@ CFG.career.venues.push(
   { id: 'giant500', name: 'Giant 500', track: 'giant', laps: 7, sky: 'golden', weather: { rainP: 0.2, windMax: 7, temp: 27 }, grip: 1, wear: 1.05, mist: 1, pay: 1.15, pts: 1, note: 'Super-ovale géant · peloton en train, aspiration' },
   { id: 'paperclip', name: 'Paperclip 200', track: 'paper', laps: 14, sky: 'day', weather: { rainP: 0.2, windMax: 4, temp: 24 }, grip: 1, wear: 1.1, mist: 1.1, pay: 1, pts: 1, note: 'Ovale plat aux virages serrés · beaucoup de contact' },
   { id: 'cornichev', name: 'Corniche GP', track: 'corniche', laps: 6, sky: 'golden', weather: { rainP: 0.2, windMax: 8, temp: 25 }, grip: 1, wear: 1, mist: 1, pay: 1.1, pts: 1, note: 'Bord de mer · très longue ligne droite, vent du large' },
-  { id: 'oldconc', name: 'Old Concrete 300', track: 'oldcon', laps: 12, sky: 'hot', weather: { rainP: 0.15, windMax: 4, temp: 30 }, grip: 0.98, wear: 1.15, mist: 1.1, pay: 1, pts: 1, note: 'Vieil ovale bosselé · murs tout près' },
+  { id: 'oldconc', name: 'Old Concrete 300', track: 'oldcon', laps: 12, sky: 'hot', weather: { rainP: 0.15, windMax: 4, temp: 30 }, grip: 0.98, wear: 1.15, mist: 1.1, pay: 1, pts: 1, note: 'Vieil ovale de béton · murs tout près' },
   { id: 'dawnroval', name: 'Infield Roval Dawn', track: 'rovalin', laps: 8, sky: 'dawn', weather: { rainP: 0.25, windMax: 4, temp: 17 }, grip: 1, wear: 1, mist: 1, pay: 1.05, pts: 1, note: 'Roval par l\'intérieur · épingle et brume du matin' },
   { id: 'shortgp', name: 'Short Course Sprint', track: 'roads', laps: 9, sky: 'day', weather: { rainP: 0.3, windMax: 4, temp: 21 }, grip: 1, wear: 1, mist: 1, pay: 1, pts: 1, note: 'Routier court · chicane et freinages' },
   { id: 'longgp', name: 'Grand Circuit Endurance', track: 'roadl', laps: 6, sky: 'dusk', weather: { rainP: 0.3, windMax: 5, temp: 20 }, grip: 1, wear: 1.05, mist: 1, pay: 1.1, pts: 1, note: 'Routier long · usure et carburant comptent' },
