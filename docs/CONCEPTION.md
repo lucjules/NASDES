@@ -280,10 +280,10 @@ améliorations utiles viennent d'`Argent.upsOf`.
 
 | N° | Défaut | Preuve | Fil | État |
 |---|---|---|---|---|
-| 1 | La route disparaît sous l'herbe sur 7 circuits : bois, cypres, plateau, lacets, combe, dunes, vallees. Jusqu'à 1 910 m sur 2 672 (plateau) | rayon vertical et images ; le sol plat est à −1,6 m, la route descend jusqu'à −22 m | pause, doigt et piste | annoncé corrigé, pas encore sur main |
+| 1 | La route disparaît sous l'herbe sur 7 circuits : bois, cypres, plateau, lacets, combe, dunes, vallees. Jusqu'à 1 910 m sur 2 672 (plateau) | rayon vertical et images ; le sol plat est à −1,6 m, la route descend jusqu'à −22 m | pause, doigt et piste | corrigé (PR 128), mesure refaite : route dégagée sur les 7 |
 | 2 | « Code-barres » sur la piste | `15zn-matieres.js`, ligne avalée par un commentaire | pause, doigt et piste | fusionné (PR 126) |
-| 3 | En roulant, la voiture monte à plat : jusqu'à 3° de retard sur la pente | mesure à 55 m/s sur vallon, rx1, col | pause, doigt et piste | en cours |
-| 4 | Au freinage, les roues basculent avec la caisse : à 1,5 g, l'avant s'enfonce de 3 à 12 cm dans la route | point le plus bas de la voiture, 5 catégories | pause, doigt et piste | envoyé |
+| 3 | En roulant, la voiture monte à plat : jusqu'à 3° de retard sur la pente | mesure à 55 m/s sur vallon, rx1, col | pause, doigt et piste | corrigé (PR 128), mesure refaite : 0,2° au plus sur ces trois circuits |
+| 4 | Au freinage, les roues basculent avec la caisse : à 1,5 g, l'avant s'enfonce de 3 à 12 cm dans la route | point le plus bas de la voiture, 5 catégories | pause, doigt et piste | envoyé ; toujours là après la PR 128 |
 | 5 | Roulis et plongée identiques pour toutes les catégories (1,8° et 3,4° à 2 g) | `syncCar`, 6 catégories mesurées | pause, doigt et piste | envoyé |
 | 6 | Autres lignes avalées : jet d'eau de la fontaine (`05i-tracks4.js`), transparence des nuages (`15-game.js`) | lecture du code | pause, doigt et piste | envoyé |
 | 7 | Schéma des dégâts : 3 dessins pour 25 catégories | `CarMap`, `15zzm-schema.js` | écran de course | envoyé |
