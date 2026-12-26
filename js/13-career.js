@@ -121,7 +121,7 @@ const Career = (() => {
     const dv = dm(d), st = standings(d), rank = st.findIndex((r) => r.id === 0) + 1, me = d.table[0], ok = contractOk(d, rank);
     const eco = ecoOf(d) * Argent.seasonK(d), prize = seasonPrize(d, rank);
     let res = 'stay', promo = 0, nd = d.div;
-    if (dv.promote > 0 && d.div < C.divs.length - 1 && rank <= dv.promote) { res = 'promo'; nd = d.div + 1; promo = dv.flat ? 0 /* championnat du monde : pas de division à gagner, donc pas de prime de promotion */ : Argent.round(2000 * C.divs[nd].pay * eco); }
+    if (dv.promote > 0 && d.div < C.divs.length - 1 && rank <= dv.promote) { res = 'promo'; nd = d.div + 1; promo = divOf(d.cat, d.div).flat ? 0 /* championnat du monde : pas de division à gagner, donc pas de prime de promotion */ : Argent.round(2000 * C.divs[nd].pay * eco); }
     else if (dv.relegate > 0 && d.div > 0 && rank > NC - dv.relegate) { res = 'releg'; nd = d.div - 1; }
     let broke = false;
     if ((d.debt || 0) > 0) { broke = true; if (res === 'promo') { res = 'stay'; nd = d.div; promo = 0; } else if (res === 'stay' && d.div > 0) { res = 'releg'; nd = d.div - 1; } }        // pas de faillite : des dettes en fin de saison empêchent de monter, ou font redescendre d'une division

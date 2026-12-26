@@ -28,7 +28,8 @@ async function run(br, CAT) {
   await tap('#hubPanel [data-hx="garage"]');
   for (let i = 0; i < 2; i++) { const a = await S(); await tap('#gUp .buy[data-cat="engine"]'); const b = await S(); ok('garage : moteur niveau ' + (i + 1), b.up[0] === String(+a.up[0] + 1) && b.pts < a.pts && b.money === a.money, (await toast()) + ' ' + a.pts + ' → ' + b.pts + ' points'); }
   { const a = await S(); await tap('#gUp .buy[data-cat="engine"][data-br="1"]'); const b = await S(); ok('garage : voie du moteur au niveau 3', b.up[0] === '3' && b.pts < a.pts && JSON.parse(b.br).engine === 1, await toast()); }
-  for (const k of ['tires', 'body', 'crew']) { const a = await S(); await tap('#gUp .buy[data-cat="' + k + '"]'); const b = await S(); ok('garage : ' + k, b.pts < a.pts && b.money === a.money, await toast()); }
+  const stops = await page.evaluate(() => Argent.upsOf(NASDES.Game.career).includes('crew')); ok('garage : équipe aux stands ' + (stops ? 'proposée' : 'absente, personne ne s\'arrête dans ce sport'), stops === !!(await page.$('#gUp .buy[data-cat="crew"]')));
+  for (const k of ['tires', 'body'].concat(stops ? ['crew'] : [])) { const a = await S(); await tap('#gUp .buy[data-cat="' + k + '"]'); const b = await S(); ok('garage : ' + k, b.pts < a.pts && b.money === a.money, await toast()); }
   const P = await page.evaluate(() => { const G = NASDES.Game, c = G.career, up = c.up, v1 = (G.applyUpgrades(G.player), G.player.P.vMax); c.up = { engine: 0, tires: 0, body: 0, crew: 0 }; G.applyUpgrades(G.player); const v0 = G.player.P.vMax; c.up = up; G.applyUpgrades(G.player); return [v0, v1]; });
   ok('la voiture prend les améliorations achetées', P[1] > P[0], 'pointe ' + (P[0] * 3.6).toFixed(1) + ' → ' + (P[1] * 3.6).toFixed(1) + ' km/h');
   await page.evaluate(() => { const G = NASDES.Game; G.hideGarage(); G.enterHub(); });
@@ -57,7 +58,7 @@ async function run(br, CAT) {
   for (const ts of tabs) { await page.evaluate((ts) => { const G = NASDES.Game, [t, id] = ts.split(':'); G.hubTab = t; G.hubSubTab[t] = id; G.renderHub(); }, ts); }
   ok('tous les sous-onglets du QG affichés', errs.length === 0, tabs.length + ' sous-onglets');
   await page.evaluate(() => { const G = NASDES.Game; G.hubTab = 'car'; G.hubSubTab.car = 'mgmt'; G.renderHub(); });
-  { const a = await S(); const t = await tap('#hubPanel [data-pn="hire:tech"]'); const b = await S(); ok('R&D après la tournée : technicien', b.staff !== a.staff && b.pts < a.pts, t + ' ' + a.staff + ' → ' + b.staff); }
+  { await page.evaluate(() => { Pilote.dcOf(NASDES.Game.career).dev.pts = 400; }); const a = await S(); const t = await tap('#hubPanel [data-pn="hire:tech"]'); const b = await S(); ok('R&D après la tournée : technicien', b.staff !== a.staff && b.pts < a.pts, t + ' ' + a.staff + ' → ' + b.staff); }
   await page.evaluate(() => { const G = NASDES.Game; G.hubTab = 'car'; G.hubSubTab.car = 'car'; G.renderHub(); });
   { await tap('#hubPanel [data-hx="paint"]'); const o = await page.evaluate(() => document.getElementById('panel').classList.contains('on') && !!document.querySelector('#panel .box')); ok('livrée ouverte depuis le QG', o); }
   /* la voiture du joueur prend bien les améliorations achetées */
