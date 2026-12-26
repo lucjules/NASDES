@@ -142,7 +142,7 @@ const Inter = (() => {
     const lost = { up: 0, rd: 0 };
     for (const id in c.cars) {
       const u = c.cars[id].up, b = c.cars[id].br;
-      for (const k of ['engine', 'tires', 'body', 'crew']) { const n = kk(u[k]); if (id === c.car) lost.up += (u[k] | 0) - n; u[k] = n; if (n < 3) b[k] = n === 2 ? b[k] : 0; }
+      for (const k of ['engine', 'tires', 'body', 'crew']) { const n = kk(u[k]); if (id === c.car && Argent.upsOf(c).includes(k)) lost.up += (u[k] | 0) - n; u[k] = n; if (n < 3) b[k] = n === 2 ? b[k] : 0; }
     }
     for (const d of DEPTS) { const n = kk(Math.max(c.rd[d] | 0, Patron.on(c) ? c.boss.rd2[d] | 0 : 0)); lost.rd += (c.rd[d] | 0) - n; c.rd[d] = n; }          // écurie : la nouvelle voiture reprend le meilleur des deux
     Patron.evenUp(c); if (Patron.on(c)) c.rd.proj = (c.rd.proj || []).filter((p) => !p.cp);

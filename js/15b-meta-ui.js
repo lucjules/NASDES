@@ -21,11 +21,11 @@ Object.assign(Game, {
     const v = storyView(b, cr, x); $('stTitle').textContent = v.title; $('stText').textContent = v.text;
     const act = (choice) => {
       markStory(cr, b, v.params);
-      const m = Argent.round((choice === 'risk' ? 2500 : 800) * ecoOf(cr)); if (choice === 'risk') { cr.money += m; cr.sat = clamp(cr.sat - 5, 0, 100); this.toast(T('+{m} · l\'écurie attend des résultats', { m: fmtMoney(m) }), 2400); }
+      const m = sponsorCash(cr, choice); if (choice === 'risk') { cr.money += m; cr.sat = clamp(cr.sat - 5, 0, 100); this.toast(T('+{m} · l\'écurie attend des résultats', { m: fmtMoney(m) }), 2400); }
       else if (choice === 'safe') { cr.money += m; this.toast(T('+{m}', { m: fmtMoney(m) }), 1600); }
       this.persist(); $('story').classList.remove('on'); this.storyOpen = false; this.syncMenu(); this.storyChain(x, done, n + 1);
     };
-    $('stBtns').innerHTML = (b.choices ? b.choices.map((c) => '<div class="btn alt" data-ch="' + c.id + '" role="button">' + T(c.label) + '</div>').join('') : '<div class="btn" data-ch="" role="button">' + T('CONTINUER') + '</div>');
+    $('stBtns').innerHTML = (b.choices ? b.choices.map((c) => '<div class="btn alt" data-ch="' + c.id + '" role="button">' + T(c.label, v.params) + '</div>').join('') : '<div class="btn" data-ch="" role="button">' + T('CONTINUER') + '</div>');
     $('stBtns').onpointerdown = (e) => { const c = e.target.closest ? e.target.closest('[data-ch]') : null; if (c) { e.preventDefault(); act(c.dataset.ch); } };
     this.storyOpen = true; $('story').classList.add('on');
   },

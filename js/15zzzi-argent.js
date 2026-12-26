@@ -43,7 +43,7 @@
       if (d) R += card(T('LE GRAND BUT : TON ÉCURIE'), '<div class="bar2 dream"><i style="width:' + Math.round(100 * d.k) + '%"></i></div>' + row(fmtMoney(cr.money), fmtMoney(d.price)) +
         note(T('La moins chère en ce moment : {t}. Tu restes au volant et tu diriges tout : deux voitures, le personnel, l\'usine, le budget.', { t: '<b>' + escH(T(TEAMS[d.t].name)) + '</b>' }) + ' ' + T(d.open ? 'Le marché est ouvert : va dans Contrat.' : cr.season < 2 ? 'Le marché ouvre à la fin de ta première saison.' : 'Le marché ouvre entre deux saisons.')));
       let h = own ? '' : Inter.hasAgent(cr) ? done(T('Agent'), T('Engagé pour la saison : offres +15 %, une offre de plus')) : deal('agent:1', T('Agent'), T('Pour la saison : offres +15 %, une offre de plus, ton nom circule'), Inter.agentPrice(cr), cr.money);
-      R += card(T('POUR TOI'), h + '<h4>' + T('PRÉPARATEUR ET SIMULATEUR') + '</h4>' + SKILLS.map((s) => { const lv = Career2.skillLv(cr, s.id), mx = XP_LV.length - 1, n = T(s.name) + ' · ' + T('niv. {l}/{m}', { l: lv, m: mx }); return lv >= mx ? done(n, T('Niveau maximal')) : deal('prep:' + s.id, n, '+' + Inter.PREP_XP + ' XP', Inter.prepPrice(cr, s.id), cr.money); }).join('') +
+      R += card(T('POUR TOI'), h + '<h4>' + T('PRÉPARATEUR ET SIMULATEUR') + '</h4>' + SKILLS.map((s) => { const lv = Career2.skillLv(cr, s.id), mx = XP_LV.length - 1, n = T(s.name) + ' · ' + T('niv. {l}/{m}', { l: lv, m: mx }); const no = Career2.useless(cr, s.id); return lv >= mx ? done(n, T('Niveau maximal')) : no ? done(n, T(no)) : deal('prep:' + s.id, n, '+' + Inter.PREP_XP + ' XP', Inter.prepPrice(cr, s.id), cr.money); }).join('') +
         '<h4>' + T('CASQUES DE CRÉATEUR') + '</h4>' + Argent.KIT.map((q) => (Argent.hasKit(meta, q.id) ? done(T(q.name), T('À toi, dans toutes tes carrières · se choisit dans Livrée')) : deal('kit:' + q.id, T(q.name), T('Gardé pour toutes tes carrières'), Argent.kitPrice(cr, q), cr.money))).join(''));
       return '<div class="hcols"><div class="hcol">' + L + '</div><div class="hcol">' + R + '</div></div>';
     },
@@ -62,9 +62,9 @@
     },
     /* page Voiture : l'écurie paie, le pilote donne la priorité */
     prioCard(cr) {
-      const pts = Pilote.dcOf(cr).dev.pts, p = Argent.PRIO[cr.prio | 0], E = CFG.eco;
-      const lv = Argent.UPS.map((k) => { const n = cr.up[k] | 0; return row((p.k === k ? '★ ' : '') + escH(Argent.upName(k)), '<span class="pips mini">' + Array.from({ length: E.maxLevel }, (_, i) => '<i' + (i < n ? ' class="on"' : '') + '></i>').join('') + '</span>' + (n < E.maxLevel ? ' ' + T('{n} pts', { n: Argent.upCost(n) }) : ' ' + T('max'))); }).join('');
-      return card(T('DÉVELOPPEMENT DE LA VOITURE'), row('<b>' + T('Points de l\'écurie') + '</b>', '<b>' + pts + '</b>') + lv + '<h4>' + T('TA PRIORITÉ') + '</h4><div class="qchips">' + Argent.PRIO.map((q, i) => chip('prio:' + i, T(q.name), (cr.prio | 0) === i)).join('') + '</div>' + note(T(p.hint)) +
+      const pts = Pilote.dcOf(cr).dev.pts, p0 = Argent.PRIO[cr.prio | 0] || Argent.PRIO[0], p = p0.k && !Argent.upsOf(cr).includes(p0.k) ? Argent.PRIO[0] : p0, E = CFG.eco;
+      const has = Argent.upsOf(cr), lv = has.map((k) => { const n = cr.up[k] | 0; return row((p.k === k ? '★ ' : '') + escH(Argent.upName(k)), '<span class="pips mini">' + Array.from({ length: E.maxLevel }, (_, i) => '<i' + (i < n ? ' class="on"' : '') + '></i>').join('') + '</span>' + (n < E.maxLevel ? ' ' + T('{n} pts', { n: Argent.upCost(n) }) : ' ' + T('max'))); }).join('');
+      return card(T('DÉVELOPPEMENT DE LA VOITURE'), row('<b>' + T('Points de l\'écurie') + '</b>', '<b>' + pts + '</b>') + lv + '<h4>' + T('TA PRIORITÉ') + '</h4><div class="qchips">' + Argent.PRIO.map((q, i) => (q.k && !has.includes(q.k) ? '' : chip('prio:' + i, T(q.name), p === q))).join('') + '</div>' + note(T(p.hint)) +
         note(T('L\'écurie paie avec ses points, jamais avec ton argent. Elle en gagne à chaque séance, et la fédération en donne davantage aux écuries mal classées.')) +
         '<div class="qchips">' + chip('garage', T(cr.deleg ? 'Voir le détail ▸' : 'Améliorer ▸'), !cr.deleg) + chip('setup', T('Réglages ▸')) + chip('paint', T('Livrée ▸')) + '</div>');
     }
@@ -88,6 +88,27 @@ Object.assign(I18N.en, {
   'Engagé pour la saison : offres +15 %, une offre de plus': 'Hired for the season: offers +15%, one extra offer', 'Pour la saison : offres +15 %, une offre de plus, ton nom circule': 'For the season: offers +15%, one extra offer, your name gets around',
   'POUR TOI': 'FOR YOU', 'PRÉPARATEUR ET SIMULATEUR': 'TRAINER AND SIMULATOR', 'CASQUES DE CRÉATEUR': 'DESIGNER HELMETS', 'À toi, dans toutes tes carrières · se choisit dans Livrée': 'Yours, in all your careers · pick it in Livery', 'Gardé pour toutes tes carrières': 'Kept for all your careers',
   'Casque « {n} » : il est déjà sur ta tête': '“{n}” helmet: already on your head', 'Flammes': 'Flames', 'Éclair': 'Lightning', 'Étoiles': 'Stars', 'Chrome': 'Chrome', 'à acheter en carrière (Mon argent)': 'buy it in career mode (My money)',
+  '{v} fans': '{v} fans',
+  'Moral de l\'écurie {v}': 'Team morale {v}',
+  'Rivalité {v}': 'Rivalry {v}',
+  'Sans effet ici : cette série ne court pas sous la pluie.': 'No effect here: this series does not race in the rain.',
+  'Sans effet ici : l\'essence ne compte pas dans ce mode de conduite.': 'No effect here: fuel does not count in this driving mode.',
+  'Sans effet ici : le plein suffit toujours pour finir la course.': 'No effect here: a full tank always lasts the race.',
+  'Sans effet ici : on n\'y roule pas dans l\'aspiration.': 'No effect here: there is no slipstreaming.',
+  'Mini-jeu des mécanos plus facile, réparations plus rapides': 'Easier pit crew mini-game, faster repairs',
+  'Vitesse max {v} km/h · accélération {a} %': 'Top speed {v} km/h · acceleration {a}%',
+  'Adhérence {g} % · usure {w} % · freinage {b} %': 'Grip {g}% · wear {w}% · braking {b}%',
+  'Dégâts {d} % · masse +{m} kg (pousse mieux)': 'Damage {d}% · mass +{m} kg (pushes harder)',
+  'Arrêt −{s} s': 'Stop −{s} s',
+  'Un sponsor te propose un contrat risqué : {a} tout de suite, mais ton écurie attend des résultats. Ou un accord prudent à {b} sans pression.': 'A sponsor offers you a risky deal: {a} right now, but your team expects results. Or a safe deal at {b} with no pressure.',
+  'Contrat risqué (+{a}, pression de l\'écurie)': 'Risky deal (+{a}, pressure from the team)',
+  'Accord prudent (+{b})': 'Safe deal (+{b})',
+  'Avoir ta propre écurie.': 'Own your own team.',
+  'Patron gagnant': 'Winning boss',
+  'Gagner une course avec ta propre écurie.': 'Win a race with your own team.',
+  'Patron champion': 'Champion boss',
+  'Remporter un titre avec ta propre écurie.': 'Win a title with your own team.',
+  'Atteindre 150 000 fans.': 'Reach 150,000 fans.',
   'DÉVELOPPEMENT DE LA VOITURE': 'CAR DEVELOPMENT', 'Points de l\'écurie': 'Team points', 'TA PRIORITÉ': 'YOUR PRIORITY', 'Équilibré': 'Balanced', 'max': 'max', 'Voir le détail ▸': 'See details ▸',
   'La partie la plus en retard passe d\'abord.': 'The part furthest behind goes first.', 'Vitesse de pointe et accélération.': 'Top speed and acceleration.', 'Adhérence, freinage et usure des pneus.': 'Grip, braking and tyre wear.', 'Moins de dégâts dans les contacts.': 'Less damage in contacts.', 'Des arrêts plus courts.': 'Shorter pit stops.',
   'L\'écurie paie avec ses points, jamais avec ton argent. Elle en gagne à chaque séance, et la fédération en donne davantage aux écuries mal classées.': 'The team pays with its points, never with your money. It earns some in every session, and the federation gives more to lower-ranked teams.',
@@ -109,6 +130,6 @@ Object.assign(I18N.en, {
   'Mets de côté pour racheter une écurie : c\'est le grand but.': 'Save up to buy a team: that is the big goal.', 'Un agent : de meilleures offres et une offre de plus (Mon argent).': 'An agent: better offers and one extra offer (My money).',
   'Le préparateur et le simulateur : de l\'expérience dans la compétence de ton choix (Mon argent).': 'The trainer and simulator: experience in the skill of your choice (My money).',
   'La voiture ne te coûte rien : l\'écurie la développe avec ses points.': 'The car costs you nothing: the team develops it with its points.',
-  'Une saison au sommet (top 2, ou podium en division Élite), ou l\'objectif tenu dans une écurie qui te reconnaît, attire la catégorie au-dessus. L\'argent n\'y change rien.': 'A top season (top 2, or a podium in the Elite division), or the target met in a team that values you, attracts the category above. Money makes no difference.',
+  'Une saison au sommet (top 2, ou podium en division Élite), ou l\'objectif tenu avec une place dans les six premiers et une reconnaissance de 60 dans ton écurie, attire la catégorie au-dessus. L\'argent n\'y change rien.': 'A top season (top 2, or a podium in the Elite division), or the target met with a top-six finish and 60 recognition in your team, attracts the category above. Money makes no difference.',
   'Presque tout se gagne en course : victoires, titres, défis et licences. Seuls quatre casques s\'achètent, avec l\'argent d\'une carrière. Aucune livrée ne change les performances.': 'Almost everything is earned on track: wins, titles, challenges and licences. Only four helmets are bought, with a career\'s money. No livery changes performance.'
 });

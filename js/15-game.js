@@ -679,7 +679,7 @@ const Game = {
     if (this.twoTyres(c)) t = Math.max(1.6, this.fuelAdd(c) * FUEL.pitSec, CFG.pit.base * 0.6);       // 2 pneus seulement : arrêt express
     else {
       const L = c === this.player ? this.profile.up.crew : 0, U = CFG.eco.up.crew;
-      const tires = Math.max(1.2, CFG.pit.base - U.stop * L) + Math.max(0.04, CFG.pit.perPct - U.perPct * L) * c.dmg;
+      const tires = Math.max(1.2, CFG.pit.base - U.stop * L) + Math.max(0.04, CFG.pit.perPct - U.perPct * L) * (c.P.repairK || 1) * c.dmg;
       t = Math.max(tires * (c.P.pitK || 1), this.fuelAdd(c) * FUEL.pitSec * (1 - 0.05 * L));      // gommes et réparations ; le carburant se remplit en parallèle
     }
     /* pénalité en secondes : purgée à l'arrêt, la voiture attend avant le travail (une seule fois par arrêt, même si la durée est
@@ -1040,7 +1040,7 @@ const Game = {
       Career2.mail(cr, 'OVALIA', 'Catégorie débloquée', '{k} est ouverte : tu peux y lancer une nouvelle carrière.', { k: T(k.name) });
     }
     if (!cr.catsRun.includes(cr.cat)) cr.catsRun.push(cr.cat);
-    for (const g of CareerLife.goals(cr)) { this.toast(T('Objectif atteint : {g}', { g: T(g.text) }), 3000); Career2.mail(cr, 'OVALIA', 'Objectif atteint', '{g} : +{n} fans.', { g: T(g.text), n: fmtInt(g.fans) }); }
+    for (const g of CareerLife.goals(cr)) { this.toast(T('Objectif atteint : {g}', { g: T(g.text) }), 3000); Career2.mail(cr, 'OVALIA', 'Objectif atteint', '{g} : +{n} fans.', { g: T(g.text), n: fmtInt(CareerLife.goalFans(cr, g)) }); }
     this.persist();
   },
 
@@ -1049,7 +1049,7 @@ const Game = {
     const meta = this.root.meta, career = this.mode === 'career', cr = this.career, rep = { rank, out, passes: this.passes, career: cs };
     Ach.count(meta, rep, p);
     const x = { rep, dmg: p.dmg, start: this.startRank || 99, wet: this.maxWet || 0, sky: this.venue ? this.venue.sky : 'day', sim: !!Phys.sim, promoLevel: career ? cr.div : 0,
-      champion: !!(cs && cs.summary && cs.summary.rank === 1), seasonsDone: career ? cr.hist.length : 0, teamChange: false, maxed: Meta.upgradesMaxed(this.profile.up), gold: false };
+      champion: !!(cs && cs.summary && cs.summary.rank === 1), seasonsDone: career ? cr.hist.length : 0, teamChange: false, maxed: Meta.upgradesMaxed(this.profile.up, career ? cr : null), gold: false };
     for (const a of Ach.check(meta, x)) { this.toast(T('Trophée : {n}', { n: T(a.name) }), 3600); Sound.chime(); }
   },
   /* ---------- menus : titre, réglages, calibrage, aide, pause ---------- */
@@ -1183,7 +1183,7 @@ const Game = {
     const lv = this.ncLevel, L = CFG.career.levels[lv], o = Save.opt;
     this.readDriverForm(); const cr0 = Career.start(lv, (Math.random() * 2147483000 + 1) | 0); cr0.phys = this.ncPhys; cr0.cat = 'stock'; this.root.career = cr0; this.linkCareer();
     const dd = this.ncDriver || Career2.defaults().driver; this.career.driver = JSON.parse(JSON.stringify(dd)); this.root.meta.paint.num = dd.num; this.applyPaint && this.applyPaint(); this._ncDrawn = false; this.ncDriver = null;
-    Career2.sponsorOffers(this.career); Career2.mail(this.career, 'Écurie', 'Bienvenue', 'Bienvenue dans l\'équipe. Choisis ton sponsor de saison dans ÉCURIE, et bonne chance pour ta première course !');
+    Career2.sponsorOffers(this.career); Career2.mail(this.career, 'Écurie', 'Bienvenue', 'Bienvenue dans l\'équipe. Choisis ton sponsor de saison dans Contrat et argent, et bonne chance pour ta première course !');
     o.assist = L.assist; o.dmg = L.dmg; o.coach = 1; o.hint = 0; o.autogas = Input.state.touch && lv === 0 ? 1 : 0;
     this.setMode('career'); this.persist(); this.hideNewc(); this.showCalib('hub');
   },
@@ -1247,7 +1247,7 @@ const Game = {
       if (r.id === 0) cls.push('me'); else if (r.id === cr.rival) cls.push('rv');
       if (dv.promote && rank === dv.promote + 1) cls.push('cut'); else if (dv.relegate && rank === N - dv.relegate + 1) cls.push('cut');
       if (dv.promote && rank <= dv.promote) cls.push('up'); else if (dv.relegate && rank > N - dv.relegate) cls.push('dn');
-      h += '<div class="' + cls.join(' ') + '"><b>' + rank + '</b><i style="background:' + hex6(c.color) + '"></i><span>' + (cr.chase && cr.chase.includes(r.id) ? '◆ ' : '') + (r.id === cr.rival ? '★ ' : '') + '#' + c.num + ' ' + c.name + (r.w ? ' · ' + (r.w === 1 ? T('1 vict.') : r.w + ' ' + T('vict.')) : '') + '</span><em>' + r.p + '</em></div>';
+      h += '<div class="' + cls.join(' ') + '"><b>' + rank + '</b><i style="background:' + hex6(c.color) + '"></i><span>' + (cr.chase && cr.chase.includes(r.id) ? '◆ ' : '') + (r.id === cr.rival ? '★ ' : '') + '#' + c.num + ' ' + (r.n ? escH(r.n) : c.name) + (r.w ? ' · ' + (r.w === 1 ? T('1 vict.') : r.w + ' ' + T('vict.')) : '') + '</span><em>' + r.p + '</em></div>';
     });
     return h;
   },
@@ -1327,25 +1327,27 @@ const Game = {
     const p = this.upPrice(cat, lvl); return { can: this.profile.money >= p, txt: fmtMoney(p) };
   },
   renderGarage() {
-    const pr = this.profile, E = CFG.eco, U = E.up, B = CFG.carBase, kmh = (v) => Math.round(v * 3.6);
+    const pr = this.profile, E = CFG.eco, U = E.up;
     const team = this.mode === 'career' && Argent.pilot(this.career); $('gMoney').textContent = team ? T('{n} points de l\'écurie', { n: Pilote.dcOf(this.career).dev.pts }) : fmtMoney(pr.money);
     const st = pr.stats;
     $('gSub').textContent = T('Course n°{n}', { n: pr.raceNo }) + ' · ' + T(st.races > 1 ? '{n} courses' : '{n} course', { n: st.races }) + ' · ' + T(st.wins > 1 ? '{n} victoires' : '{n} victoire', { n: st.wins }) + ' · ' + T(st.podiums > 1 ? '{n} podiums' : '{n} podium', { n: st.podiums }) + (st.bestLap ? ' · ' + T('record {t} s', { t: pct1(st.bestLap) }) : '');
+    /* les chiffres de TA voiture, voie choisie et catégorie comprises, comparés au niveau 0 (avant : ceux d'une stock-car, 268 km/h même en kart) */
+    const me = this.player, at = (k, l) => { const was = pr.up[k]; pr.up[k] = l; this.applyUpgrades(me); pr.up[k] = was; return Object.assign({ m: me.mass }, me.P); }, up = (a, b) => { const x = pct1(Math.abs(a / b - 1) * 100); return (a < b ? '−' : '+') + x; };
     const cats = [
-      ['engine', 'MOTEUR', (l) => T('Vitesse max {v} km/h · accélération +{a} %', { v: kmh(B.vMax + U.engine.vMax * l), a: pct1(U.engine.accel * l / B.accel * 100) })],
-      ['tires', 'PNEUS & TENUE DE ROUTE', (l) => T('Adhérence +{g} % · usure −{w} % · freinage +{b} %', { g: pct1(U.tires.grip * l / B.grip * 100), w: Math.round(U.tires.wear * l * 100), b: pct1(U.tires.brake * l / B.brake * 100) })],
-      ['body', 'CARROSSERIE', (l) => T('Dégâts −{d} % · masse +{m} kg (pousse mieux)', { d: Math.round(U.body.armor * l * 100), m: U.body.mass * l })],
-      ['crew', 'ÉQUIPE AUX STANDS', (l) => T('Arrêt −{s} s · réparations −{r} %', { s: pct1(U.crew.stop * l), r: Math.round(U.crew.repair * l * 100) })]
-    ];
+      ['engine', 'MOTEUR', (l, a, z) => T('Vitesse max {v} km/h · accélération {a} %', { v: pct1(a.vMax * 3.6), a: up(a.accel, z.accel) })],
+      ['tires', 'PNEUS & TENUE DE ROUTE', (l, a, z) => T('Adhérence {g} % · usure {w} % · freinage {b} %', { g: up(a.grip, z.grip), w: up(a.wear, z.wear), b: up(a.brake, z.brake) })],
+      ['body', 'CARROSSERIE', (l, a, z) => T('Dégâts {d} % · masse +{m} kg (pousse mieux)', { d: up(a.armor, z.armor), m: Math.round(a.m - z.m) })],
+      ['crew', 'ÉQUIPE AUX STANDS', (l) => (team ? T('Arrêt −{s} s', { s: pct1(U.crew.stop * l) }) : T('Arrêt −{s} s · réparations −{r} %', { s: pct1(U.crew.stop * l), r: Math.round(U.crew.repair * l * 100) }))]
+    ].filter((x) => Argent.upsOf(this.mode === 'career' ? this.career : null).includes(x[0]));
     let h = '';
     for (const [k, name, desc] of cats) {
-      const l = pr.up[k], max = l >= E.maxLevel, tag = max ? null : this.upTag(k, l), can = !max && tag.can;
+      const l = pr.up[k], max = l >= E.maxLevel, z = at(k, 0), now = at(k, l), nxt = max ? null : at(k, l + 1), tag = max ? null : this.upTag(k, l), can = !max && tag.can;
       let pips = ''; for (let i = 0; i < E.maxLevel; i++) pips += '<i' + (i < l ? ' class="on"' : '') + '></i>';
       h += '<div class="card"><div class="ct"><b>' + T(name) + '</b><span>' + T('Niv. {l}/{m}', { l, m: E.maxLevel }) + '</span></div><div class="pips">' + pips + '</div>' +
-        '<div class="cd">' + T('Actuel : {d}', { d: desc(l) }) + '</div>' + (max ? '<div class="cd mx">' + T('Niveau maximal') + '</div>' : '<div class="cd nx">' + T('Suivant : {d}', { d: desc(l + 1) }) + '</div>') +
+        '<div class="cd">' + T('Actuel : {d}', { d: desc(l, now, z) }) + '</div>' + (max ? '<div class="cd mx">' + T('Niveau maximal') + '</div>' : '<div class="cd nx">' + T('Suivant : {d}', { d: desc(l + 1, nxt, z) }) + '</div>') +
         '<div class="buy' + (can ? '' : ' no') + (max ? ' max' : '') + '" data-cat="' + k + '" role="button">' + (max ? T('MAXIMUM') : T('AMÉLIORER') + ' · ' + tag.txt) + '</div></div>';
     }
-    $('gUp').innerHTML = h;
+    this.applyUpgrades(me); $('gUp').innerHTML = h;
     let sp = '<h3>' + T('CONTRATS DE LA COURSE N°{n}', { n: pr.raceNo }) + '</h3>';
     for (const o of this.sponsors) sp += '<div class="sp t' + o.tier + '"><div><b>' + o.brand + '</b><span>' + o.text + '</span></div><em>+' + fmtMoney(o.reward) + '</em></div>';
     if (team) sp += '<div class="note">' + T('Écurie : pneus, réparations et améliorations à sa charge. Ta prime pour une victoire à la prochaine course : {a}.', { a: fmtMoney(Argent.prize(this.career, 1, Career.venue(this.career))) }) + '</div>';

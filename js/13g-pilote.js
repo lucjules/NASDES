@@ -137,7 +137,8 @@ const Pilote = (() => {
     const free = (i) => i !== d.team && !offers.some((o) => o.team === i && !o.cat), byTr = TEAMS.map((t, i) => i).filter(free).sort((a, b) => c.tr[b] - c.tr[a]);
     if (byTr.length && (rank === 1 || (rank <= 3 && d.recog[byTr[0]] >= 70))) pick(byTr[0], 1, '', rank === 1 ? 'champ' : 'academy');
     if (ag) { const t = byTr.find(free); if (t != null) pick(t, d.recog[t] >= 60 && c.tr[t] < 0.75 ? 1 : 2, '', 'agent'); }
-    c.offers = offers.slice(0, 6);
+    while (offers.length > 6) { let i = offers.length - 1; while (i > 0 && offers[i].kind) i--; offers.splice(offers[i].kind ? offers.length - 1 : i, 1); }          // six au plus : l'offre du champion et celle de l'agent, payé, restent toujours
+    c.offers = offers;
     sm.offerUp = offers.some((o) => o.cat && o.cat === up);
   }
   /* signer une offre : écurie, durée, salaire, statut, objectif ; une offre d'une autre catégorie fait changer de catégorie */
@@ -160,14 +161,14 @@ const Pilote = (() => {
       const m = c.drivers[mateOf(c)], x = o.team < Meta.LAST ? c.drivers[2 * o.team + 2] : null;
       if (m) Career2.mail(c, TEAMS[o.team].name, 'Ton coéquipier', '{m} sera ton coéquipier chez {t}.' + (x ? ' {x} te cède son baquet et court pour {l}.' : ''), { m: m.name, t: TEAMS[o.team].name, x: x ? x.name : '', l: TEAMS[Meta.LAST].name });
     }
-    if (o.cat && o.cat !== c.cat && CAT[o.cat]) moveCat(c, o.cat);
+    if (o.cat && o.cat !== c.cat && CAT[o.cat]) moveCat(c, o.cat, o.div);
     if (car) Inter.load(c);          // ... et l'on prend celle de l'écurie rejointe (la sienne si l'on y revient)
     d.h2h = { s: c.season, q: [0, 0], r: [0, 0] };
     c.offers = []; return change;
   }
   /* changement de catégorie (filière) : nouvelle saison au premier niveau, classement vierge, voiture de base */
-  function moveCat(c, cat) {
-    c.cat = cat; c.div = 0; c.sid = 1; c.round = 0; c.table = Career.emptyTable(); c.chase = []; c.wk = null;
+  function moveCat(c, cat, div) {
+    c.cat = cat; c.div = div | 0; c.sid = 1; c.round = 0; c.table = Career.emptyTable(); c.chase = []; c.wk = null;
     if (typeof CatCareer !== 'undefined' && CatCareer.modelOk && typeof CARMODEL !== 'undefined' && CARMODEL[c.car] && !CatCareer.modelOk(c, CARMODEL[c.car])) c.car = 'std';
     dcOf(c).ladder = ladderOf(cat).id;
     c.contract = Career.pickContract(c, mulberry32(((c.seed + c.season * 53) >>> 0) || 1));

@@ -5,6 +5,9 @@
    B. petits plateaux (drift, rallycross, camions monstres…) : tout le championnat marque, les absents sont classés derrière ;
    C. drift : le tableau de 16 se joue duel par duel, se sauvegarde, s'arrête à la défaite, et la place finale est celle du tableau ;
    D. course sprint simulée : payée ; écran des gains : les lignes font le total.
+   E. sponsors du plus sûr au plus payé ; changer de catégorie change le contrat ; les noms du bilan de saison sont ceux de la saison finie ;
+      le constructeur champion ne recule jamais ; les messages disent les fans vraiment gagnés ;
+   F. garage : chiffres de la vraie voiture, pas d'équipe aux stands là où l'on ne s'arrête pas ; compétences sans effet signalées.
    Usage : node tools/harness/carriere-vraie.js [--only=A,B] */
 const L = require('./lib.js');
 const only = (process.argv.find((x) => x.startsWith('--only=')) || '').split('=')[1];
@@ -70,6 +73,30 @@ const PARTS = {
       return { gain, place, sum, tot, zero: /−0 €/.test(box.textContent) };
     });
     ok(r.place > 10 || r.gain > 0, 'D. course sprint simulée, ' + r.place + 'e : ' + r.gain + ' €'); ok(r.sum === r.tot && !r.zero, 'D. écran des gains : les lignes font ' + r.sum + ', le total dit ' + r.tot);
+  },
+  E: async (page) => {
+    const r = await page.evaluate(() => {
+      const G = NASDES.Game, out = {}, hard = (o) => (o.id === 'clean' ? 0 : o.id === 'rival' ? 1 : o.id === 'win' ? 2 : o.id === 'podiums' ? (o.target > 1 ? 2 : 1) : o.target >= 10 ? 0 : o.target >= 5 ? 1 : 2); let bad = 0, n = 0;
+      for (const cat of ['kart', 'stock', 'gp']) { const cr = neuve(cat); for (let s = 1; s < 40; s++) { cr.season = s; cr.div = s % 3; const L = Career2.sponsorOffers(cr); n++; if (L.length !== 3 || L.some((o, i) => (i < 2 || cr.div < 2) && hard(o) !== i || (i && (o.reward <= L[i - 1].reward || o.per <= L[i - 1].per))) || new Set(L.map((o) => o.id + o.target)).size < 3) bad++; } }
+      out.spon = { n, bad };
+      { const cr = neuve('kart'); cr.xoffers = [{ cat: 'freg', team: 4, div: 1, salary: 900, years: 2 }]; CareerLife.acceptCross(cr, 0); const d = cr.dc; out.cross = cr.cat === 'freg' && cr.div === 1 && cr.team === 4 && d.team === 4 && d.salary === 900 && cr.salary === 900 && d.years === 2 && d.status === 2 && !!d.goal && d.ladder === Pilote.ladderOf('freg').id; }
+      { const cr = neuve('gt'); for (const id in cr.drivers) cr.drivers[id].age = 43; const nm = {}; for (const id in cr.drivers) nm[id] = cr.drivers[id].name; const mate = nm[Meta.mateOf(cr)]; let g = 0, ok = true;
+        while (cr.season === 1 && g++ < 40) { Weekend.simUpTo(G, Weekend.mainIdx(Weekend.prog(cr))); G.startRace(G.raceSeed()); G.race.state = 'menu'; G.wkSimRace(); }
+        const m = cr.summary; for (const x of m.top) if (x.id && x.n !== nm[x.id]) ok = false; out.names = { ok, gone: m.top.filter((x) => x.id && cr.drivers[x.id].name !== nm[x.id]).length, mate: m.mate === mate }; }
+      { let down = 0, seen = 0; for (let k = 0; k < 60; k++) { const cr = neuve('stock'); cr.seed = 100 + k; const T0 = Meta.teamIds ? k % 7 : 0; for (let id = 0; id < 22; id++) { const t = Meta.teamOf(id, cr); cr.table[id].p = t === T0 ? 500 : 100 - id; } const was = cr.tr.slice(), top = Meta.teamStandings(cr)[0].t; Meta.endSeason(cr, Career.standings(cr), Career.rankOf(cr, 0), false); seen++; if (cr.tr[top] <= was[top] && was[top] < 0.96) down++; } out.ctr = { seen, down }; }
+      { const cr = neuve('stock'); cr.fans = 240000; cr.fansMax = 240000; const m = Career2.mark(cr), f = cr.fans; Career2.answer(cr, { key: 'win' }, 1); out.fans = Career2.gains(cr, m)[0].replace(/\D/g, '') === String(cr.fans - f); }
+      return out;
+    });
+    ok(!r.spon.bad, 'E. sponsors : ' + r.spon.n + ' saisons, plus la prime est grosse, plus l\'objectif est difficile (' + r.spon.bad + ' faux)'); ok(r.cross, 'E. signer dans une autre catégorie change le contrat, l\'objectif et la filière');
+    ok(r.names.ok && r.names.mate && r.names.gone > 10, 'E. bilan de saison : les bons noms, même pour les ' + r.names.gone + ' pilotes partis'); ok(!r.ctr.down, 'E. constructeur champion : ' + r.ctr.seen + ' saisons, la voiture progresse toujours'); ok(r.fans, 'E. les fans annoncés sont les fans gagnés');
+  },
+  F: async (page) => {
+    const r = await page.evaluate(() => ['kart', 'mower', 'gp', 'stock'].map((cat) => {
+      const G = NASDES.Game, cr = neuve(cat); G.startRace(3); cr.up.engine = 2; G.showGarage(); const c = [...document.querySelectorAll('#gUp .card')], v = parseFloat(c[0].querySelector('.cd').textContent.replace(',', '.').replace(/^.*?max /, '')), o = { cat, v, real: G.player.P.vMax * 3.6, crew: c.length === 4, stops: Sport.of(G).stops !== 'none' }; G.hideGarage();
+      cr.prio = 4; Pilote.dcOf(cr).dev.pts = 4000; Argent.auto(cr); o.spent = cr.up.crew; o.rain = !!Career2.useless(cr, 'rain'); return o;
+    }));
+    ok(r.every((x) => Math.abs(x.v - x.real) < 0.1), 'F. garage : la vitesse affichée est celle de la voiture (' + r.map((x) => x.cat + ' ' + x.v).join(', ') + ' km/h)');
+    ok(r.every((x) => x.crew === x.stops && (x.spent > 0) === x.stops), 'F. équipe aux stands : proposée et payée seulement où l\'on s\'arrête');
   }
 };
 (async () => {
