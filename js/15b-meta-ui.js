@@ -103,8 +103,8 @@ Object.assign(Game, {
     }
   },
   specialGoal(id) {
-    const L = lapRef(this.spTrack, DISC[this.raceDiscId] ? this.raceDiscId : 'stock');
-    return { ta: T('Or : meilleur tour sous {g} s · Argent : sous {s} s · Bronze : sous {b} s.', { g: (L * 0.92).toFixed(1), s: (L * 0.955).toFixed(1), b: L.toFixed(1) }),
+    const g = (m) => ttGoal(m, this.spTrack, DISC[this.raceDiscId] ? this.raceDiscId : 'stock').toFixed(1);
+    return { ta: T('Or : meilleur tour sous {g} s · Argent : sous {s} s · Bronze : sous {b} s.', { g: g(3), s: g(2), b: g(1) }),
       start: T('Or : être dans les 4 premiers à la fin du tour · Argent : 7 premiers · Bronze : 11 premiers.'), endu: T('Or : podium · Argent : top 8 · Bronze : finir la course.'), rev: T('Or : gagner · Argent : top 4 · Bronze : top 9.') }[id];
   },
   panelAct(a) {
@@ -156,7 +156,7 @@ Object.assign(Game, {
   settleSpecial() {
     const p = this.player, sp = this.special, meta = this.root.meta, out = p.out, rank = out ? 0 : (p.finishPos || p.rank);
     const medal = medalFor(sp.id, { best: p.bestLap, rank, out });
-    const key = sp.id + ':' + sp.track, old = meta.medals[key] || 0; if (medal > old) meta.medals[key] = medal;
+    const key = sp.gk ? ttKey(sp.gk) : sp.id + ':' + sp.track, old = meta.medals[key] || 0; if (medal > old) meta.medals[key] = medal;
     const first = medal > old; let gold = false;
     Ach.count(meta, { rank, out, passes: this.passes }, p);
     const got = Ach.check(meta, { rep: { rank, out }, dmg: p.dmg, start: 99, wet: 0, sky: 'day', sim: false, promoLevel: 0, champion: false, seasonsDone: 0, teamChange: false, maxed: false, gold: medal === 3 });

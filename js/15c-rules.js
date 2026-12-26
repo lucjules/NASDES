@@ -21,6 +21,28 @@ function lapRef(t, k) {
   if (d.user && d.segs && di && di !== 'stock') { const v = userLap(d, di); if (v) return v; }
   return (d.lapEst || 40) * (LAP_K[di] || 1) * Epoques.lapK(di) / (LAP_K[d.lapCat] || 1);
 }
+/* vrai temps au tour d'un pilote moyen (05zt-tours.js), pour tout ce que le joueur lit : nombre de tours d'une course « 5 min », minutes affichées,
+   médailles du chrono. lapRef, plus lent de 5 à 35 % selon la catégorie, reste l'échelle interne (usure, sponsors). ph : mode de conduite.
+   Circuit de l'éditeur : l'écart habituel de la catégorie avec lapRef */
+const _tourK = {};
+function lapReal(t, k, ph = Phys.mode | 0) {
+  const id = k && typeof k === 'object' ? k.id : k, di = id && CAT[id] ? CAT[id].disc : id || 'stock', T0 = TOURS[di] || TOURS.stock || {}, tid = typeof t === 'string' ? t : Object.keys(T0).find((x) => TRACKS[x] === t);
+  let v = tid && T0[tid] ? T0[tid] * Epoques.lapK(di) : 0;
+  if (!v) {
+    if (!_tourK[di]) { const L = Object.keys(T0).filter((x) => TRACKS[x]).map((x) => T0[x] * Epoques.lapK(di) / lapRef(x, di)).sort((a, b) => a - b); _tourK[di] = L[L.length >> 1] || 0.8; }
+    v = lapRef(t, k) * _tourK[di];
+  }
+  return v * (ph === 2 ? TOUR_REAL[di] || 1.2 : ph === 1 ? 1.01 : 1);
+}
+const lapRace = (t, k) => lapReal(t, k) * 1.04;          // au milieu du peloton : l'allure qui sert aux écarts, à l'essence et aux arrêts tant qu'aucun tour n'est mesuré
+/* durée d'une course (s) : le vainqueur tourne 3 % moins vite que seul en piste, et perd 5 s au départ */
+const raceSecs = (n, t, k, ph) => 5 + n * lapReal(t, k, ph) * 1.03;
+const lapsForMin = (min, t, k, ph) => Math.max(3, Math.round((min * 60 - 5) / (lapReal(t, k, ph) * 1.03)));
+/* contre-la-montre : l'or se gagne au rythme d'un bon pilote dans toutes les catégories (avant : donné en endurance, dur en kart) */
+const TT_K = [0, 1.09, 1.04, 1.01];
+const ttGoal = (m, t, k, ph) => lapReal(t, k, ph) * TT_K[m];
+const ttMedal = (sec, t, k, ph) => (sec > 0 && isFinite(sec) ? [3, 2, 1].find((m) => sec <= ttGoal(m, t, k, ph)) || 0 : 0);
+const ttKey = (gk) => 'ta:' + gk.replace(':', '_');          // médaille du chrono : par catégorie et par circuit (gk = « catégorie:circuit »)
 /* circuit de l'éditeur : le modèle de tour est refait avec la pointe, l'accélération, l'adhérence et le freinage de la catégorie
    (audit 6 : avec un simple coefficient, l'estimation était fausse de 20 % en GT et de 85 % en karting sur un grand circuit, où la pointe compte plus) */
 function userLap(d, di) {
@@ -129,7 +151,7 @@ const Rules = {
     const o = G.profile.opt, D = DIST[o.laps] || DIST[1], tdef = Track.def;
     if (career) { const w = G.wkRun; return w && w.dist ? Math.max(3, Math.round(G.venue.laps * w.dist)) : G.venue.laps; }          // carrière : tours de la manche ; R4 : course sprint plus courte (distance du format de la série)
     if (D.pct) return Math.max(3, Math.round((REAL_LAPS[Track.id] || 200) * D.pct / 100));
-    return Math.max(3, Math.round(D.min * 60 / 42 * TRACKS.inter.lapEst / lapRef(tdef, G.curDisc)));        // ~42 s par tour sur l'ovale moyen (tours de chauffe et neutralisations compris)
+    return lapsForMin(D.min, tdef, G.curDisc);
   },
   /* manches et prolongation : règles des séries de stock-cars (NASCAR) seulement ; ni en karting, ni en monoplace, ni en endurance */
   stageSeries: (G) => !!Weekend.fmtOf((G.curDisc || DISC.stock).id).stages,          // R4 : lu dans le tableau des formats (15zze-weekend.js)
@@ -183,7 +205,7 @@ const Rules = {
     const R = G.race, pace = CFG.race.paceSpeed;
     PaceCar.update(dt, G); this.wrongWay(G, dt);
     if (R.flag === 'yellow' && R.cphase) {
-      const run = G.order.filter((c) => !c.gone && !c.out && !c.pit), one = R.cphase === 'restart' && this.singleFile(G);
+      const run = G.order.filter((c) => !c.gone && !c.out && !c.pit).sort((a, b) => b.dist - a.dist), one = R.cphase === 'restart' && this.singleFile(G);
       for (const c of G.cars) { c.capV = 0; c.restartLat = null; }
       run.forEach((c, i) => {
         if (i === 0) {
@@ -279,7 +301,7 @@ const Rules = {
     const PT = CFG.pit; if (!this.pits()) return 0;
     /* la voie longe la ligne droite des stands : on y roulerait bien plus vite que la moyenne du tour (gt:road : 10 s perdues en vrai pour un
        passage, 7 s estimées avec la seule moyenne) ; 85 % de la vitesse de pointe, au moins la moyenne */
-    const vAvg = Track.total / Math.max(20, lapRef(Track.def, G.curDisc) * 0.94), vR = Math.max(vAvg, G.player && G.player.P ? 0.85 * carPerf(G.player, this._pp).vMax : 0), lane = PT.laneEnd - PT.laneStart, ramp = (PT.laneStart - PT.entryS) + (PT.exitS - PT.laneEnd);
+    const vAvg = Track.total / Math.max(20, lapRace(Track.def, G.curDisc)), vR = Math.max(vAvg, G.player && G.player.P ? 0.85 * carPerf(G.player, this._pp).vMax : 0), lane = PT.laneEnd - PT.laneStart, ramp = (PT.laneStart - PT.entryS) + (PT.exitS - PT.laneEnd);
     return clamp(lane / PT.limit - lane / vR + ramp * (2 / (vR + PT.limit) - 1 / vR), 6, 40);
   },
   skipS(G) { return Math.max(15, Math.ceil((this.laneLoss(G) + CFG.pit.base + 10) / 5) * 5); },          // une règle sautée ne fait jamais gagner de temps
@@ -482,7 +504,8 @@ const Rules = {
     const on = W.t > 1; if (on !== W.on) { W.on = on; this.wwSign(on); if (on) Sound.beep(330, 0.35, 0.2); }
     if (!on || W.t < 2) return;
     if (!W.pen && R.state === 'green' && (W.t > 6 || W.d > 60)) { W.pen = true; W.n++; if (W.n >= 3 && this.blackFlag(G, 'contresens')) return; this.penalize(G, p, 'wrong'); }
-    if (W.t > 10 && !G.netRun) { W.t = 0; W.d = 0; W.pen = false; G.replacePlayer(); G.toast(T('Les commissaires t\'ont remis dans le bon sens'), 2600); }
+    if ((W.t > 10 || (W.pen && W.n >= 2)) && !G.netRun) {          // dès la 2e fois, tout de suite (en s'arrêtant un instant toutes les 9 s, on n'était jamais replacé)
+      W.t = 0; W.d = 0; W.pen = false; G.replacePlayer(); G.toast(T('Les commissaires t\'ont remis dans le bon sens'), 2600); }
   },
   wwSign(on) {
     let el = $('wrongWay'); if (!el) { if (!on) return; el = document.createElement('div'); el.id = 'wrongWay'; el.setAttribute('role', 'alert'); document.body.appendChild(el); }
@@ -562,8 +585,7 @@ const Qualy = {
 /* replace la grille dans l'ordre donné (après les qualifications) */
 Rules.regrid = function (G, order) {
   order.forEach((car, k) => {
-    const s = -(8 + CFG.race.gridGap * Math.floor(k / 2)), lat = k % 2 === 0 ? 4 : -4;
-    car.place(s, lat); car.dist = s; car.prevS = car.pj.s; car.lapIdx = -1; car.lapStart = 0; car.lapNo = 1; car.rank = k + 1; car.draft = 0;
+    const q = Starts.put(G, car, k), lat = q.lat; car.lapIdx = -1; car.lapStart = 0; car.lapNo = 1; car.draft = 0;
     /* nouvelle place, mêmes tirages ; la voiture garde ses caractéristiques de la course (avant : AI.make(…, true) remettait celles
        d'une voiture de série, sans la catégorie ni la fiche réelle : après les qualifications ou la grille du week-end, les karts
        adverses avaient 2,2 fois la vitesse de pointe d'un kart, et les monoplaces ou les GT celle d'une voiture de série) ; le pilote
@@ -571,10 +593,10 @@ Rules.regrid = function (G, order) {
     if (car !== G.player) {
       const keep = car.ai, P0 = Object.assign({}, car.P);
       AI.make(car, G.rng, lat, false); Object.assign(car.P, P0);
+      Starts.settle(car, q);
       if (keep) for (const k of ['skill', 'trait', 'aggr', 'react', 'wob', 'ph', 'lineK', 'lOff', 'strat', 'revenge', 'foe', 'mem', 'memOn', 'hotRv']) if (keep[k] !== undefined) car.ai[k] = keep[k];
     }
   });
-  if (Starts.mode(G) === 'single') Starts.kartGrid(G);            // karting : en file indienne (ancienne surcouche de 15n-race.js)
   G.gridSlots = G.cars.filter((c) => !c.absent).map((c) => ({ c, s: c.dist, lat: c.pj.lat, k: c.rank }));          // le tour de formation ramène chacun à sa place de qualification
   G.updateRanking(); G.startRank = G.player.rank;
 };

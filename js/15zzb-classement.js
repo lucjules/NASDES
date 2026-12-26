@@ -20,7 +20,7 @@ const Classement = (() => {
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
   const put = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };
   const lapOf = (x) => (x && isFinite(x.lastLap) && x.lastLap > 0 && x.lastLap < 1e6 ? x.lastLap : 0);
-  const vRef = (G, c) => Track.total / (lapOf(c) || lapOf(G.order[0]) || Track.def.lapEst || 40);
+  const vRef = (G, c) => Track.total / (lapOf(c) || lapOf(G.order[0]) || lapRace(Track.def, G.curDisc));
   const noSec = (G) => NO_SECTORS.has((G.curDisc || {}).id);          // séries sans chronos par secteur
   const special = (G) => !!(G.derby || (G.curDisc && G.curDisc.scoring === 'drift'));        // derby, drift : écarts propres au mode (15zd-modes.js)
   const letter = (c) => { const k = Tyres.info(c.comp); return I18N.lang === 'en' ? (k.single ? 'S' : LETTER_EN[k.id]) || k.letter : k.letter; };

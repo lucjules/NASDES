@@ -330,7 +330,7 @@ const Amb = (() => {
   }
   /* ---- branchements ---- */
   function onStart(G) {
-    const sky = G.raceSky(), path = SKY_PATH[sky], dur = G.race.laps * lapRef(Track.def, G.curDisc);
+    const sky = G.raceSky(), path = SKY_PATH[sky], dur = G.race.laps * lapRace(Track.def, G.curDisc);
     // le ciel évolue aussi en endurance et sur les manches courtes (avant : jamais sous 4 min, jamais en mode Endurance)
     evo = path && dur >= 150 && (!G.special || G.special.id === 'endu') && !(typeof Tuto !== 'undefined' && Tuto.on) ? { path, dur } : null; green = 0;
     if (heat) heat.fill(0);
@@ -353,7 +353,7 @@ const Amb = (() => {
     Drops.update(G, dt);
   }
   /* lot 11 (plan 2027) : chemin du ciel imposé (endurance : le jour, la nuit puis l'aube, en temps accéléré), parcouru sur toute la course */
-  function setPath(G, path, k) { if (!path || path.length < 2) return; evo = { path, dur: Math.max(150, G.race.laps * lapRef(Track.def, G.curDisc)), k: k || 1 }; green = 0; skyBlend(G, 0); }
+  function setPath(G, path, k) { if (!path || path.length < 2) return; evo = { path, dur: Math.max(150, G.race.laps * lapRace(Track.def, G.curDisc)), k: k || 1 }; green = 0; skyBlend(G, 0); }
   const progress = (G) => { if (!evo) return 0; let lead = 0; for (const c of G.cars) if (!c.absent && !c.gone && c.dist > lead) lead = c.dist; return clamp(Math.max(green / evo.dur, lead / Math.max(1, G.race.laps * Track.total) / (evo.k || 0.85)), 0, 1); };
   /* refonte R15 : après une perte du contexte WebGL, remettre tout de suite les reflets sur la peinture, le vitrage et les flaques
      (Hyper Max : le cube de reflets est recalculé), sans attendre l'image de simulation suivante (rien ne bouge en pause) */

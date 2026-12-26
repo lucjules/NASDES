@@ -9,7 +9,7 @@
    ===================================================================================================================== */
 const NET_LOCAL = /[?&]net=local\b/.test(location.search);
 const NET_ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }];
-const NET_VER = 7;          // 7 : époques du stock-car, des hypercars et du rallycross ; 6 : époque choisie par l'hôte ; 5 : Kart fun ; 3 : départ à l'heure commune, salons publics annoncés en direct ; 4 : même durée de feux pour tous, chrono calé sur l'heure du départ
+const NET_VER = 8;          // 8 : grille en quinconce ; 7 : époques du stock-car, des hypercars et du rallycross ; 6 : époque choisie par l'hôte ; 5 : Kart fun ; 3 : départ à l'heure commune, salons publics annoncés en direct ; 4 : même durée de feux pour tous, chrono calé sur l'heure du départ
 
 class NetEmitter {
   constructor() { this._h = new Map(); }
