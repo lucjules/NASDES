@@ -91,6 +91,7 @@ body.lay-hud #chrono{display:block!important;z-index:81}
 #pitBar i{display:block;height:100%;width:0;background:#38e07b}
 #fps{position:fixed;left:8px;bottom:4px;font:11px/1 monospace;opacity:.55;pointer-events:none;display:none}
 body.debug #fps,body.showfps #fps{display:block}
+body:is(.replay,.photo,.podium) #fps{display:none}          /* flashback, ralenti, photo, podium : leur barre du bas prend cette place */
 
 #banner{position:fixed;top:22%;left:0;right:0;text-align:center;font-weight:900;font-style:italic;font-size:clamp(54px,18vmin,150px);
   letter-spacing:.04em;pointer-events:none;text-shadow:0 4px 14px rgba(0,0,0,.6);opacity:0;transition:opacity .15s}

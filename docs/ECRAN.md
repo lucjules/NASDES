@@ -43,5 +43,6 @@ La taille de l'affichage et la taille du texte se multiplient (`hudScale`). Avan
 
 `node tools/harness/superpositions.js` joue de vraies courses et mesure toutes les demi-secondes ce qui est peint à l'écran, sans liste à la main.
 Échec si deux éléments se touchent, si un texte en recouvre un autre, si quelque chose sort de l'écran, ou si un élément essentiel a dû être caché.
+Le tirage passe aussi par le flashback, le ralenti, le résumé et le mode photo : le compteur d'images s'y cache, leur barre du bas prend sa place.
 
 Pourquoi les recherches d'avant l'avaient raté : elles regardaient chaque élément seul, ou des images prises au hasard, jamais tout ce qui s'affiche ensemble.
