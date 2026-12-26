@@ -2097,3 +2097,11 @@ body.touch #mfd{top:calc(max(6px,env(safe-area-inset-top)) + 44px);transform:non
 body.touch #mfd .mcorps{overflow-y:auto;touch-action:pan-y;scrollbar-width:none}
 body.touch.mfd :is(#lapBox,#chrono,#wx,#btnPit){visibility:hidden}
 @media (max-height:520px){body.touch #mfd :is(.mf,.mhint:not(.mtip)){display:none}}
+/* logo d'une marque (04a-marques.js) : cartes de contrat, choix du logo au garage */
+.mq{display:inline-flex;align-items:center;gap:10px;max-width:100%;margin:2px 0 6px}
+.mq img{width:150px;height:50px;border-radius:6px;display:block;flex:none;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.mq i{font-style:normal;color:var(--mute);font-size:13px;line-height:1.2}
+.chip.mqc{padding:4px}
+.mqc .mq{margin:0}
+.mqc .mq img{width:96px;height:32px;border-radius:4px}
+.mqc .mq i{display:none}

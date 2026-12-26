@@ -55,7 +55,7 @@ Object.assign(Game, {
       for (const m of cr.inbox) m.read = true; this.persist(); this.syncInboxBadge();
     } else if (k === 'sponsor') {
       $('pnTitle').textContent = T('SPONSOR DE SAISON'); $('pnSub').textContent = T('Son logo sera sur ta voiture toute la saison.');
-      L.innerHTML = cr.sponsorOffers.map((o, i) => '<div class="pcard"><div class="big" style="color:' + Ecuries.uiCol(parseInt(o.col.slice(1), 16) || 0) + '">' + o.brand + '</div>' + row(T('Par course'), fmtMoney(o.per)) + row(T('Objectif de saison'), Career.contractText(o.id, o.target)) + row(T('Prime si réussi'), fmtMoney(o.reward)) + '<div class="note">' + T(['Prudent : objectif facile', 'Équilibré', 'Ambitieux : objectif difficile, gros gains'][o.risk]) + '</div><div class="btn" data-pn="spons:' + i + '" role="button">' + T('SIGNER') + '</div></div>').join('');
+      L.innerHTML = cr.sponsorOffers.map((o, i) => '<div class="pcard">' + Marques.html(o.brand) + row(T('Par course'), fmtMoney(o.per)) + row(T('Objectif de saison'), Career.contractText(o.id, o.target)) + row(T('Prime si réussi'), fmtMoney(o.reward)) + '<div class="note">' + T(['Prudent : objectif facile', 'Équilibré', 'Ambitieux : objectif difficile, gros gains'][o.risk]) + '</div><div class="btn" data-pn="spons:' + i + '" role="button">' + T('SIGNER') + '</div></div>').join('');
     } else if (k === 'hall') {
       $('pnTitle').textContent = T('HALL OF FAME');
       L.innerHTML = this.hallHtml();

@@ -293,7 +293,7 @@ const Game = {
     for (const c of this.cars) {
       if (c.absent) continue; if (c === this.player) { if ((c.kind || 'stock') !== D.body) { c.kind = D.body; c._paintSig = null; } this.applyPaint(); continue; }
       const L = LIVERIES[(c.id - 1) % LIVERIES.length], lv = Meta.livery(c.tm), col = lv ? lv[0] : L[0], acc = lv ? lv[1] : L[1]; let recol = col !== c.color || acc !== c.accent;          // audit 8 (lot A3) : les deux voitures d'une écurie ont la même livrée (numéro et casque différents)
-      { const n = this.carNum(c); if (n !== c.num) { c.num = n; recol = true; } } const lk = lv ? c.tm % 8 : null; if (lk !== (c.logoK == null ? null : c.logoK)) recol = true;
+      { const n = this.carNum(c); if (n !== c.num) { c.num = n; recol = true; } } const lk = lv ? Marques.team(c.tm, D.id, 1)[0] : null; if (lk !== (c.logoK == null ? null : c.logoK)) recol = true;
       c.color = col; c.accent = acc; c.logoK = lk; { const fk = KartFun.look(c); if (fk !== (c.fk || '')) { c.fk = fk; recol = true; } }          // Kart fun : chacun son kart et sa tenue
       if (recol || (c.kind || 'stock') !== D.body || c.mdl !== Modeles.forCar(D.body, c, this) || c.lod !== CarLOD.lv) rebuildCar(c, D.body);
       c.mass = CFG.car.mass; applyDiscipline(c, D); Concept.apply(c, cptOf(c), D.id); if (typeof Inter !== 'undefined') Inter.apply(c, genSp);

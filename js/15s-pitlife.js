@@ -109,7 +109,7 @@ const Garages = (() => {
     crew = new THREE.InstancedMesh(TYRE, new THREE.MeshLambertMaterial({ color: 0x16171b }), people.length); crew.frustumCulled = false; parent.add(crew);
     for (let i = 0; i < people.length; i++) crew.setMatrixAt(i, M3.makeScale(0, 0, 0));
     const shirts = (by) => {          // tenues aux couleurs de la voiture de la boîte
-      owners = by || []; people.forEach((p) => { const c = by && by[p.k]; p.shirt = c ? c.color : [0x2a7fd4, 0x5d6470][p.k & 1]; p.acc = c ? c.accent : 0x1b2130; });
+      owners = by || []; people.forEach((p) => { const c = by && by[p.k]; p.shirt = c ? c.color : [0x2a7fd4, 0x5d6470][p.k & 1]; p.acc = c ? c.accent : 0x1b2130; p.br = c && c.spo ? c.spo[0] : -1; });
       pose(t, lv < 2);
     };
     shirts(null); PitPaint.hook(shirts);
@@ -167,7 +167,7 @@ const Garages = (() => {
       }
       p.face = p.face == null || still ? face : p.role === 1 ? face : p.face + (face - p.face) * 0.14; const yaw = base.yaw + p.face;
       FO.x = P.x; FO.y = P.y; FO.z = P.z; FO.yaw = yaw; FO.hip = (hip || 0.86) - drop; FO.lean = bend; FO.look = tilt; FO.lL = lL; FO.lR = lR; FO.kL = kL; FO.kR = kR; FO.aL = armL; FO.aR = armR; FO.eL = eL; FO.eR = eR;
-      FO.suit = suit; FO.acc = p.role === 7 ? p.shirt : p.acc; FO.pants = 0x1f2633; FO.helm = hat; FO.capCol = capC; FO.skin = undefined; Fig.set(GB + i, FO);
+      FO.suit = suit; FO.acc = p.role === 7 ? p.shirt : p.acc; FO.br = p.br == null ? -1 : p.br; FO.pants = 0x1f2633; FO.helm = hat; FO.capCol = capC; FO.skin = undefined; Fig.set(GB + i, FO);
       if (carry) { Q.setFromAxisAngle(Y, yaw); M.compose(V.set(P.x + Math.sin(yaw) * 0.4, P.y + 0.86 - drop + 0.42, P.z + Math.cos(yaw) * 0.4), Q, S1); crew.setMatrixAt(i, M); } else crew.setMatrixAt(i, NOWHERE);
     }
     crew.instanceMatrix.needsUpdate = true; Fig.flush();

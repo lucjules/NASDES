@@ -163,10 +163,18 @@ const Podium = (() => {
     const pts = [[0, 0], [0.043, 0], [0.045, 0.02], [0.045, 0.17], [0.017, 0.25], [0.017, 0.32], [0.02, 0.32], [0.02, 0.335], [0, 0.335]].map(([x, y]) => new THREE.Vector2(x, y)), g = new THREE.Group();
     g.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 12), lam(0x1f5a34, { emissive: 0x0a2413 }))); const f = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.03, 0.1, 12), lam(0xf2c037)), l = new THREE.Mesh(new THREE.CylinderGeometry(0.0465, 0.0465, 0.08, 12), lam(0xf6efdc)); f.position.y = 0.285; l.position.y = 0.1; g.add(f, l); return g;
   }
+  /* marques du panneau de fond : celles des trois premiers, en quinconce, celle du vainqueur la plus présente */
+  let wallAds = null;
+  function brands() {
+    if (!wallAds) return; for (const m of [...wallAds.children]) { m.geometry.dispose(); wallAds.remove(m); }
+    const L = [0, 1, 0, 2].map((i) => (top[i] || top[0] || G0.player).spo || [0]), S = Marques.sheet(false);
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) { const x = -3.36 + c * 1.68 + (r & 1 ? 0.4 : -0.4), y = STG + 0.55 + r * 0.8, B = L[(r * 2 + c) % 4], k = B[(r + c) % Math.min(2, B.length)]; if (Math.abs(x) <= 3.45) S.q(k, [x - 0.72, y - 0.24, 0], [x + 0.72, y - 0.24, 0], [x + 0.72, y + 0.24, 0], [x - 0.72, y + 0.24, 0]); }
+    const m = S.mesh('mur'); m.position.set(0, 0, PZ - 1.64); m.receiveShadow = true; wallAds.add(m);
+  }
   /* un pilote : at (x, y, z, direction), t0 (début), mode : 'pod' (salut, coupe, champagne), 'cup' (salut, coupe), 'clap' (il applaudit), 'bell' (il sonne la cloche, puis la coupe) */
   function actor(i, c, x, y, z, yaw, mode, t0) {
     if (!c) { act[i] = null; return; } const L = c.livery || {}, suit = L.suit >= 0 ? L.suit : c.color;
-    act[i] = { x, y, z, yaw, mode, t0: t0 || 0, suit, acc: c.accent, skin: Fig.SKIN[(c.id * 7 + 1) % Fig.SKIN.length], cap: L.hc1 >= 0 ? L.hc1 : c.accent };
+    act[i] = { x, y, z, yaw, mode, t0: t0 || 0, suit, acc: c.accent, br: (c.spo || [-1])[0], skin: Fig.SKIN[(c.id * 7 + 1) % Fig.SKIN.length], cap: L.hc1 >= 0 ? L.hc1 : c.accent };
   }
   const fan = (c, x, y, z, yaw) => { if (c && fans.length < crw.N) fans.push({ c, x, y, z, yaw, ph: R() * 6, sp: 6 + R() * 2.5 }); };
   function poseDriver(i, dt) {
@@ -183,7 +191,7 @@ const Podium = (() => {
     else if (v < 6.7) { hold = 'bot'; aL = -1.35 + Math.sin(u * 26) * 0.12; aR = -1.2 + Math.sin(u * 26) * 0.12; eL = eR = 0.95; out = 0.22; }
     else if (v < 9.6) { hold = 'jet'; aL = -1.75; aR = -1.55; eL = eR = 0.6; out = 0.3; lean = -0.08; yaw += (i === 1 ? 1 : i === 2 ? -1 : Math.sin(u * 2.2)) * 0.75 + Math.sin(u * 3.1) * 0.25; hop = Math.max(0, Math.sin(u * 6)) * 0.04; }
     else { hold = 'sol2'; wave(); }
-    Object.assign(FO, { x: a.x, y: a.y + hop, z: a.z, yaw, hip, lean, look, lL, lR, kL: undefined, kR: undefined, aL, aR, eL, eR, out, turn: 0, suit: a.suit, pants: a.suit, acc: a.acc, helm: -1, capCol: a.cap, skin: a.skin }); drv.set(i, FO); drv.hand(i, 0, hA); drv.hand(i, 1, hB);
+    Object.assign(FO, { x: a.x, y: a.y + hop, z: a.z, yaw, hip, lean, look, lL, lR, kL: undefined, kR: undefined, aL, aR, eL, eR, out, turn: 0, suit: a.suit, pants: a.suit, acc: a.acc, br: a.br, helm: -1, capCol: a.cap, skin: a.skin }); drv.set(i, FO); drv.hand(i, 0, hA); drv.hand(i, 1, hB);
     /* la coupe : au pied du pilote, dans ses mains (tenue sous la vasque), puis reposée ; la bouteille : dans ses mains */
     if (a.mode !== 'clap') {
       cup0.visible = true; cup0.rotation.set(0, yaw, 0);
@@ -199,7 +207,7 @@ const Podium = (() => {
     for (let i = 0; i < 3; i++) poseDriver(i, dt);
     for (let k = 0; k < crw.N; k++) {
       const f = fans[k]; if (!f) { crw.off(k); continue; } const s = Math.sin(t * f.sp + f.ph), up = Math.sin(t * 0.9 + f.ph) > -0.35;
-      Object.assign(FO, { x: f.x, y: f.y + (up ? Math.max(0, s) * 0.1 : 0), z: f.z, yaw: f.yaw, hip: 0.86, lean: 0, look: -0.15, lL: 0.04, lR: -0.04, kL: undefined, kR: undefined, aL: up ? -2.7 + s * 0.2 : -1.15, aR: up ? -2.8 - s * 0.2 : -1.15, eL: up ? 0.25 : 1, eR: up ? 0.2 : 1, out: up ? 0.12 : 0.16 + 0.3 * Math.abs(s), turn: 0, suit: f.c.color, pants: 0x1f2633, acc: f.c.accent, helm: -1, capCol: f.c.accent, skin: Fig.SKIN[(k * 3 + f.c.id) % Fig.SKIN.length] });
+      Object.assign(FO, { x: f.x, y: f.y + (up ? Math.max(0, s) * 0.1 : 0), z: f.z, yaw: f.yaw, hip: 0.86, lean: 0, look: -0.15, lL: 0.04, lR: -0.04, kL: undefined, kR: undefined, aL: up ? -2.7 + s * 0.2 : -1.15, aR: up ? -2.8 - s * 0.2 : -1.15, eL: up ? 0.25 : 1, eR: up ? 0.2 : 1, out: up ? 0.12 : 0.16 + 0.3 * Math.abs(s), turn: 0, suit: f.c.color, pants: 0x1f2633, acc: f.c.accent, br: (f.c.spo || [-1])[0], helm: -1, capCol: f.c.accent, skin: Fig.SKIN[(k * 3 + f.c.id) % Fig.SKIN.length] });
       crw.set(k, FO);
     }
     drv.flush(); crw.flush();
@@ -212,14 +220,7 @@ const Podium = (() => {
     const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 48).rotateX(-Math.PI / 2), lam(0x4b515c)); floor.receiveShadow = true; scene.add(floor);
     // fond : mur de stand et bandeau de sponsors
     const wall = box(80, 9, 0.6, lam(0x1c2740)); wall.position.set(0, 4.5, -9); scene.add(wall);
-    if (typeof makeAdAtlas === 'function') {
-      if (!_adTex) _adTex = makeAdAtlas();
-      for (let k = 0; k < 6; k++) {
-        const g = new THREE.PlaneGeometry(6.6, 2.06), u = g.attributes.uv, u0 = (k % 2) * 0.5, v1 = 1 - Math.floor(k / 2) / 3, v0 = v1 - 1 / 3;
-        for (let i = 0; i < u.count; i++) u.setXY(i, u0 + u.getX(i) * 0.5, v0 + u.getY(i) * (v1 - v0));
-        const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: _adTex })); m.position.set(-17.5 + k * 7, 6.4, -8.68); (grp.ads || (scene.add(grp.ads = new THREE.Group()), grp.ads)).add(m);
-      }
-    }
+    { const S = Marques.sheet(false); for (let k = 0; k < 6; k++) { const x = -17.5 + k * 7; S.q(k * 4 + 1, [x - 3.3, 5.3, -8.68], [x + 3.3, 5.3, -8.68], [x + 3.3, 7.5, -8.68], [x - 3.3, 7.5, -8.68]); } scene.add(grp.ads = new THREE.Group()); grp.ads.add(S.mesh('net')); }
     const mk = (k) => { const g = new THREE.Group(); g.visible = false; scene.add(g); grp[k] = g; return g; };
     /* podium à 3 marches et trophées (aussi pour l'endurance, une classe après l'autre) */
     const pod = mk('podium');
@@ -232,8 +233,7 @@ const Podium = (() => {
     const top0 = box(8.9, 0.86, 0.34, lam(0x11182a)); top0.position.set(0, STG + 4.55, PZ - 1.72); pod.add(top0);
     const ti = chk(8.5, 0.72, 'PODIUM'); ti.position.set(0, STG + 4.55, PZ - 1.54); pod.add(ti);
     for (const sx of [-1, 1]) { const q = box(0.26, STG + 4.6, 0.26, lam(0x2b3448)); q.position.set(sx * 4.35, (STG + 4.6) / 2, PZ - 1.7); pod.add(q); }
-    if (_adTex) { const p = [], uv = [], ix = []; for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) { const w = 0.72, h = 0.225, x = -3.36 + c * 1.68 + (r & 1 ? 0.4 : -0.4), y = STG + 0.55 + r * 0.8, k = (r * 2 + c) % 6, u0 = (k % 2) * 0.5, v1 = 1 - Math.floor(k / 2) / 3, n = p.length / 3; if (Math.abs(x) > 3.45) continue; p.push(x - w, y - h, 0, x + w, y - h, 0, x + w, y + h, 0, x - w, y + h, 0); uv.push(u0, v1 - 1 / 3, u0 + 0.5, v1 - 1 / 3, u0 + 0.5, v1, u0, v1); ix.push(n, n + 1, n + 2, n, n + 2, n + 3); }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: _adTex })); m.position.set(0, 0, PZ - 1.64); m.receiveShadow = true; pod.add(m); }
+    wallAds = new THREE.Group(); pod.add(wallAds);
     for (let i = 0; i < 3; i++) {
       const side = lam(0xe4e8ee), front = new THREE.MeshLambertMaterial({ map: numTex(i + 1, COLS[i]) }), b = box(1.7, H[i], 1.5, [side, side, lam(0x39435a), side, front, side]); b.position.set(X[i], STG + H[i] / 2, PZ); pod.add(b);
     }
@@ -331,7 +331,7 @@ const Podium = (() => {
   function parkStep(G, list) {
     for (const c of list) {
       if (parked.has(c)) continue; let g = null; const lv = CarLOD.lv, lg = HEAD_LOG;
-      try { CarLOD.park = { off: -1 }; const k = new Car({ num: c.num, color: c.color, accent: c.accent }); k.idx = c.idx; k.tm = c.tm; k.comp = c.comp; if (c.logoK != null) k.logoK = c.logoK; rebuildCar(k, c.kind, Object.assign({}, c.livery, { mdl: c.mdl }));
+      try { CarLOD.park = { off: -1 }; const k = new Car({ num: c.num, color: c.color, accent: c.accent }); k.idx = c.idx; k.tm = c.tm; k.comp = c.comp; k.spoFix = c.spo; rebuildCar(k, c.kind, Object.assign({}, c.livery, { mdl: c.mdl }));
         if (k.brakeMesh) k.brakeMesh.visible = false; k.bodyMesh.material = c.bodyMesh.material; g = k.group; g.traverse((o) => { if (o.isLight) o.visible = false; if (o.isMesh) o.castShadow = o === k.bodyMesh; }); k.bodyMesh.receiveShadow = true; } catch (e) { console.warn(e); } finally { CarLOD.park = null; CarLOD.lv = lv; HEAD_LOG = lg; }
       parked.set(c, g); return;
     }
@@ -373,11 +373,11 @@ const Podium = (() => {
   function start(G, top3, me) {
     for (let i = 0; i < 40 && pending(G); i++) prepStep(G);          // pas préparée pendant la course (course très courte, banc) : tout de suite
     for (let i = 0; i < 3; i++) parkStep(G, top3); fans.length = 0; act.fill(null);
-    G0 = G; t = 0; on = true; top = top3; meIn = me; style = styleOf(G); cls = null; clsI = -1; TT = 10;
+    G0 = G; t = 0; on = true; top = top3; meIn = me; brands(); style = styleOf(G); cls = null; clsI = -1; TT = 10;
     if (typeof Cockpit !== 'undefined') Cockpit.set(G, null);          // vue cockpit : la carrosserie du joueur redevient entière avant d'être copiée
     for (const k of SG) grp[k].visible = false;
     for (const p of P) { p.life = 0; p.y = -50; } for (const s of S) { s.life = 0; s.y = -50; }
-    const g = style === 'classes' ? 'podium' : style; grp[g].visible = true; if (grp.ads) grp.ads.visible = g !== 'podium';          // le podium a son propre panneau de fond
+    const g = style === 'classes' ? 'podium' : style; grp[g].visible = true; if (grp.ads) { grp.ads.visible = g !== 'podium'; grp.ads.position.y = g === 'lane' ? -2.7 : 0; }          // le podium a son propre panneau de fond
     if (style === 'podium') podiumSeats(top3);
     else if (style === 'classes') {
       const by = {}; for (const c of G.order) { if (c.gone || c.absent) continue; const k = c.cls || 0; (by[k] = by[k] || []).push(c); }
