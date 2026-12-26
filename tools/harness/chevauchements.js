@@ -8,12 +8,12 @@
    B. Circuits : le sol (piste, bas-côtés, vibreurs, marquages, voie des stands) et les murs près de la piste, faces de couleurs
       ou de matières différentes à moins de 8 mm (1,5 mm au sol, toujours vu en biais).
    C. Sur la piste : rien du décor posé sur l'asphalte, et la couche de gomme jamais cachée sous la route.
-   Usage : node tools/harness/chevauchements.js [--skip=A,B,C] [--quality=1..7 (voitures, 7 par défaut)] [--kinds=f1,gt] [--tracks=road,kart1] [--detail] [--src (ligne de code de chaque pièce)] [--json=fichier (circuits)] */
+   Usage : node tools/harness/chevauchements.js [--skip=A,B,C] [--quality=1..7 (voitures, 7 par défaut)] [--kinds=f1,gt] [--tracks=road,kart1] [--mdl=1 : autre modèle de la catégorie] [--detail] [--src (ligne de code de chaque pièce)] [--json=fichier (circuits)] */
 const L = require('./lib.js');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const JSON_OUT = arg('json', ''), ALL = [];
 const GFX_NAMES_H = ['', 'Ultra bas', 'Bas', 'Moyen', 'Haut', 'Très haut', 'Hyper', 'Hyper Max'];
-const SKIP = arg('skip', '').split(','), SRC = process.argv.includes('--src'), QA = +arg('quality', 7), KINDS = arg('kinds', ''), TRACKS = arg('tracks', ''), DETAIL = process.argv.includes('--detail');
+const SKIP = arg('skip', '').split(','), SRC = process.argv.includes('--src'), QA = +arg('quality', 7), MDL = +arg('mdl', 0), KINDS = arg('kinds', ''), TRACKS = arg('tracks', ''), DETAIL = process.argv.includes('--detail');
 let nFail = 0;
 const say = (s) => console.log(s);
 
@@ -136,9 +136,10 @@ async function partA(br) {
   const want = KINDS ? KINDS.split(',') : null, done = new Set();
   for (const [disc, body, track, era] of kinds) {
     if (done.has(body + era) || (want && !want.includes(body) && !want.includes(disc))) continue; done.add(body + era);
-    const r = await page.evaluate(([disc, track, era]) => {
+    const r = await page.evaluate(([disc, track, era, mdl]) => {
       const G = NASDES.Game; const old = /^(stock|hyper|rx)(\d)$/.exec(era), rk = old ? ERA_BODIES[old[1]][old[2] - 3] : null;
       if (rk) { Epoques.set(old[1], rk.id); (G.root.meta.mdl = G.root.meta.mdl || {})[old[1]] = ERA_BODIES[old[1]].filter((e) => e.id === rk.id).indexOf(rk); } else if (era) Epoques.set('gp', era); else for (const k of ['stock', 'hyper', 'rx']) Epoques.set(k, '');
+      if (mdl) (G.root.meta.mdl = G.root.meta.mdl || {})[DISC[disc].body || 'stock'] = mdl;
       G.raceDiscId = disc; G.trackOverride = track; G.startRace(3);
       const p = G.player; for (let i = 0; i < 6; i++) { G.update(1 / 60); G.render(); }
       p.pivot.updateWorldMatrix(true, true);
@@ -146,7 +147,7 @@ async function partA(br) {
       p.pivot.traverse((o) => { if (o.isMesh && o.visible) meshes.push(o); });
       const T = __ov.tris(meshes, inv);
       return { kind: p.kind + (p.mdl || ''), n: T.length, det: !!p.pivot.getObjectByName('carDetail'), hits: __ov.pairs(T, 0.002, 0.0004, 0.12, 0.04) };
-    }, [disc, track, era]);
+    }, [disc, track, era, MDL]);
     const G = group(r.hits, 0.12);
     const bad = G.filter((g) => g.ar >= 0.002 || g.n >= 3);
     say('  ' + (bad.length ? 'ÉCHEC ' : 'OK    ') + (/^gp/.test(era) ? era : r.kind).padEnd(8) + ' ' + r.n + ' triangles' + (r.det ? ', détails' : '') + ' · ' + (G.length ? G.length + ' endroit(s)' : 'aucun chevauchement'));

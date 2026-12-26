@@ -183,7 +183,21 @@ La sprint car, la midget et la modified sont dessinées par `js/05v-terre.js` (`
 
 À relancer après un changement : `carrosserie.js --only=sprint,midget,mod`, `chevauchements.js --skip=B,C --kinds=mod` et `tools/audit/numeros.js`.
 
-La tondeuse est dans le même fichier (`mower`) : capot étroit, plateau de coupe, garde-boue roulés, siège bas, pilote à califourchon.
+La tondeuse est dans le même fichier (`mower`) : capot étroit, plateau de coupe, garde-boue roulés, siège bas, pilote à califourchon. Moteur deux cylindres apparent, pare-chocs, pilote articulé (jambes, bottes, gants).
+
+Ajouts du 27 décembre 2026, visibles dès le niveau 2 : pilote de `Terre.kit` à combinaison deux tons, harnais et vrai casque ; cache-culbuteurs, fils de bougie, persiennes, disques de frein, nervures et vérins d'aileron. La super modified (`05u-monoplaces.js`) reçoit les mêmes pièces.
+
+## Les poids lourds
+
+`js/05va-lourds.js` (`Lourds.build`) dessine les trois tracteurs, à partir des outils de `Terre.kit`.
+
+- **Ce qu'on voit** : cabine creuse à coins arrondis, tableau de bord, arceau, pilote, essuie-glaces, calandre à barres, sellette, réservoirs, flexibles, roues jumelées à écrous, cheminées à pare-chaleur, feux de gabarit.
+- **Numéros** : un modèle peut avoir sa propre place avec `decal` dans `MODELES`, sinon c'est `DECAL_AT`.
+- **Triangles** : environ 12 500 au niveau 2, 23 000 au niveau 3. La grille est de 16 camions : 450 000 triangles en Très haut, 930 000 en Hyper, dans les limites. À 30 camions, la limite serait dépassée.
+- **Piège** : le plancher et l'arceau suivent l'arrondi de la cabine (`rc`), sinon ils percent les coins.
+- **À relancer** : `carrosserie.js --only=heavy,heavy1,heavy2`, puis `chevauchements.js --skip=B,C --kinds=heavy --mdl=0` (1, 2).
+
+Pour juger une forme d'un coup d'œil : `node tools/audit/planche.js --cars=heavy,mower --views=av,ar,cote --lv=2`.
 
 ## Rallycross, late models, legends, derby et camions monstres (finitions, lot 5)
 
