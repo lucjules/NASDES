@@ -668,16 +668,18 @@ function overlayFollow(car) {
   const B = car.geo.attributes.position.array, R = car.restPos, D = car.det;
   for (const m of [car.decals, car.logoMesh, car.stkMesh, car.brakeMesh, D && D.body, D && D.rain]) {
     if (!m || !m.geometry || !m.geometry.attributes.position) continue;
-    const dented = car.dents > 0 || (m.geometry.userData.skin && m.geometry.userData.skin.moved);
+    const lp = car.lost && m === car.logoMesh ? m.geometry.userData.part : null;          // pièce arrachée : ses logos partent avec elle
+    const dented = car.dents > 0 || lp || (m.geometry.userData.skin && m.geometry.userData.skin.moved);
     if (!dented) continue;
     if (m === car.brakeMesh && !m.geometry.userData.own) { const c = m.geometry.clone(); c.userData = { own: 1 }; m.geometry = c; }          // feux stop : forme partagée par toute la discipline, copiée pour cette voiture
     const sk = overlayBind(car, m), a = m.geometry.attributes.position.array;
     for (let i = 0; i < sk.n; i++) {
+      if (lp && lp[i] && (car.lost >> lp[i]) & 1) { a[i * 3] = a[i * 3 + 2] = 0; a[i * 3 + 1] = -0.5; continue; }
       let dx = 0, dy = 0, dz = 0;
       for (let k = 0; k < OVL_K; k++) { const ww = sk.w[i * OVL_K + k]; if (!ww) continue; const j = sk.id[i * OVL_K + k] * 3; dx += ww * (B[j] - R[j]); dy += ww * (B[j + 1] - R[j + 1]); dz += ww * (B[j + 2] - R[j + 2]); }
       a[i * 3] = sk.rest[i * 3] + dx; a[i * 3 + 1] = sk.rest[i * 3 + 1] + dy; a[i * 3 + 2] = sk.rest[i * 3 + 2] + dz;
     }
-    sk.moved = car.dents > 0; m.geometry.attributes.position.needsUpdate = true; m.geometry.computeBoundingSphere();
+    sk.moved = car.dents > 0 || !!lp; m.geometry.attributes.position.needsUpdate = true; m.geometry.computeBoundingSphere();
   }
 }
 /* derrière l'écran de chargement : décors de chaque voiture rattachés à sa tôle, et trois bosses sur une copie pour que le navigateur ait

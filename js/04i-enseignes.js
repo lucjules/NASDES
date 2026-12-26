@@ -49,7 +49,7 @@ const Enseignes = (() => {
   function fit(g, txt, x, y, w, size) { let s = size; do { g.font = '800 ' + s + 'px ' + FONT; s -= 3; } while (g.measureText(txt).width > w && s > 14); g.fillText(txt, x, y); }
   /* nom affiché : l'écurie, sinon le pilote ; sans écurie, le joueur court pour « OVALIA » ; zone commune : une marque */
   function label(c, k) {
-    if (!c) return AD_NAMES[k % AD_NAMES.length]; const t = Meta.team(c.tm); if (t) return T(t.name);
+    if (!c) return MARQUES[k % MARQUES.length].n; const t = Meta.team(c.tm); if (t) return T(t.name);
     return typeof Game !== 'undefined' && c === Game.player ? 'OVALIA' : c.name;
   }
   function paint(by) {

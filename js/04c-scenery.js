@@ -4,21 +4,6 @@
    Presque tout est fusionné dans la géométrie du décor (1 appel de dessin) ; seuls les panneaux (1 texture) et les nuages ont leur propre objet.
    ===================================================================== */
 const GREENS = [0x2f7d3e, 0x3a8f48, 0x2a6e3a, 0x4a9a52, 0x357f45].map(rgb), TRUNK = rgb(0x6b4a2b);
-const AD_NAMES = ['NITROX', 'VOLTA BANK', 'NORDIK', 'KESTREL', 'TURBO-COLA', 'APEX OIL'], AD_COL = ['#e63946', '#1d6fd8', '#2a9d5c', '#f4b400', '#ff7a1a', '#7b4dd6'];
-
-/* texture des panneaux : 6 cases de 512×160, chacune une marque fictive */
-function makeAdAtlas() {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 480; const g = c.getContext('2d');
-  for (let k = 0; k < 6; k++) {
-    const x = (k % 2) * 512, y = Math.floor(k / 2) * 160;
-    g.fillStyle = AD_COL[k]; g.fillRect(x, y, 512, 160); g.fillStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.moveTo(x + 330, y); g.lineTo(x + 420, y); g.lineTo(x + 330 - 90 + 40, y + 160); g.lineTo(x + 240, y + 160); g.fill();
-    g.fillStyle = '#fff'; g.font = 'italic 900 70px "Arial Black",Impact,Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(AD_NAMES[k], x + 256, y + 84);
-    g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 8; g.strokeRect(x + 4, y + 4, 504, 152);
-  }
-  return AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
-}
-let _adTex = null;
-
 /* S : contexte fourni par buildWorld (maillages d'échantillons de la piste, aides de placement) */
 function buildScenery(B, S, parent) {
   const { N, ds, pt, hh, E, lat0, tierD, tierH, standTiers, M, UP, strip, outerH } = S, PT = CFG.pit;
@@ -95,23 +80,36 @@ function buildScenery(B, S, parent) {
       tree(p[0], p[2], sc * 0.9, hash2(i, 55));
     }
   }
-  // ---- panneaux publicitaires hors de la piste : une seule texture, un seul maillage
+  // ---- publicité (04a-marques.js) : une seule image, un maillage pour les grands panneaux, un pour les murs
   if (LV < 0) return;          // Ultra bas : pas de panneaux
-  if (!_adTex) _adTex = makeAdAtlas();
-  const pos = [], uv = [], idx = [], pillG2 = new THREE.BoxGeometry(0.3, 6, 0.3), nBoards = Math.max(4, Math.round(Track.total / 420));
-  let nAd = 0;
-  for (let b = 0; b < nBoards && nAd < 10; b++) {
+  const AD = Marques.sheet(false), WALLS = Marques.sheet(false), L0 = Marques.pool(PitLayout.want.disc), PQ = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 }, close2 = (x, z, s, m) => { Track.project(x, z, PQ); return Math.abs(Track.wrapDelta(PQ.s, s)) > 40 && Math.abs(PQ.lat) < Track.HW + m; }, brand = (q) => L0[(q * 7 + trackStyle().pan * 3) % L0.length];
+  /* grands panneaux sur poteaux : un tous les 200 m environ, là où il n'y a ni public ni stands */
+  const pillG2 = new THREE.BoxGeometry(0.3, 6, 0.3), nBoards = clamp(Math.round(Track.total / 200), 4, LV >= 2 ? 26 : 14); let nAd = 0;
+  for (let b = 0; b < nBoards; b++) {
     const s = (b + 0.5) * Track.total / nBoards - Track.halfL, f = Track.frame(s, {});
     if (standTiers(s) || nearPit(s, 50)) continue;
-    const k = nAd % 6, w = 6.5, h = 2.0, u0 = (k % 2) / 2, v1 = 1 - Math.floor(k / 2) / 3, v0 = v1 - 1 / 3, base = pos.length / 3;
-    const i = Math.round((((s % Track.total) + Track.total) % Track.total) / ds) % N, y = outerH(i) + 6.4, lat = E - 5, x = f.x + f.lx * lat, z = f.z + f.lz * lat, tx = f.lz, tz = -f.lx;
-    pos.push(x - tx * w, y - h, z - tz * w, x + tx * w, y - h, z + tz * w, x + tx * w, y + h, z + tz * w, x - tx * w, y + h, z - tz * w);
-    uv.push(u0, v0, u0 + 0.5, v0, u0 + 0.5, v1, u0, v1); idx.push(base, base + 1, base + 2, base, base + 2, base + 3); nAd++;
+    const w = 6.3, h = 2.1, i = Math.round((((s % Track.total) + Track.total) % Track.total) / ds) % N, y = outerH(i) + 6.4, lat = (Track.def.rails ? Barriers.outer(s) : Track.wallLat) - 5.5, x = f.x + f.lx * lat, z = f.z + f.lz * lat, tx = f.lz, tz = -f.lx;
+    if (close2(x, z, s, 14)) continue;
+    AD.q(brand(nAd++), [x - tx * w, y - h, z - tz * w], [x + tx * w, y - h, z + tz * w], [x + tx * w, y + h, z + tz * w], [x - tx * w, y + h, z - tz * w]);
     for (const d of [-5, 5]) B.addGeo(pillG2, M.makeTranslation(x + tx * d, 3.0, z + tz * d), () => POST, 0);
   }
-  if (nAd) {
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-    g.computeVertexNormals(); const back = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x7a828e, side: THREE.BackSide })); back.userData.noLift = true; parent.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: _adTex })), back);          // texte côté piste ; dos gris (avant : « XORTIN » vu de derrière)
+  /* les murs : des bandes de trois plaques de la même marque, puis un vide ; derrière le rail ou les pneus sur les circuits à rambardes */
+  const RL = !!Track.def.rails, MUR = RL ? 'rail' : Track.lieu.mur, bas = MUR === 'bas', pw = RL ? 3.6 : bas ? 1.9 : 3.0, ph = pw / 3, y0 = RL ? 0.95 : bas ? 0.11 : 0.16;
+  if (MUR === 'beton' || bas || RL) {
+    const at = (s, lat, y) => { const q = ((s % Track.total) + Track.total) % Track.total / ds, i = Math.floor(q) % N, k = q - Math.floor(q), a = pt(i, lat, outerH(i) + y), b = pt(i + 1, lat, outerH(i + 1) + y); return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)]; };
+    const side = (sd, latOf, gap) => { const run = pw * 3 + 0.3, n = Math.floor(Track.total / (run + gap));
+      for (let g = 0; g < n; g++) for (let c = 0; c < 3; c++) {
+        const s = g * Track.total / n + c * (pw + 0.06) + 0.5, e = s + pw, la = latOf(s), lb = latOf(e); if (!(Math.abs(la - lb) < 0.6) || inTun(Math.floor(s / ds) % N) || Barriers.ouvrage && Barriers.ouvrage(s)) continue;
+        const a = at(s, la, y0), b = at(e, lb, y0); if (Track.cross && (Track.nearCross(s, 40) || Track.onOtherRoad(a[0], a[2], s, 5))) continue; if (close2(a[0], a[2], s, RL ? 6 : 1)) continue;
+        const up = (p) => [p[0], p[1] + ph, p[2]], fl2 = Math.abs(a[1] - b[1]) < 0.8; if (!fl2) continue;
+        const kb = brand(g * 2 + (sd < 0 ? 0 : 1)); if (sd < 0) WALLS.q(kb, b, a, up(a), up(b)); else WALLS.q(kb, a, b, up(b), up(a));
+      } };
+    side(-1, RL ? (s) => Barriers.outer(s) - 0.95 : () => Track.wallLat + 0.03, RL ? 26 : 14);
+    if (RL) side(1, (s) => (nearPit(s, 60) ? NaN : Barriers.inner(s) + 0.95), 34);
+  }
+  for (const [A, id, two] of [[AD, 'net', 1], [WALLS, 'mur', RL]]) {
+    const m = A.mesh(id); if (!m) continue; parent.add(m);
+    if (two) { const back = new THREE.Mesh(m.geometry, new THREE.MeshLambertMaterial({ color: 0x7a828e, side: THREE.BackSide })); back.userData.noLift = true; parent.add(back); }          // dos gris : vu de derrière, pas de texte à l'envers
   }
 }
 

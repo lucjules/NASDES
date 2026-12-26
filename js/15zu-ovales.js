@@ -106,6 +106,4 @@ for (const k in FIT_Z) if (BRAKE_POS[k]) BRAKE_POS[k][2] *= FIT_Z[k];
   };
   const bd = buildBodyDecals;
   buildBodyDecals = function (kind, num, mdl) { const g = bd.apply(this, arguments), k = fz(kind, mdl); if (k && g) g.scale(1, 1, k); return g; };
-  const lg = LOGOS.geometry;
-  LOGOS.geometry = function (brand, kind) { const g = lg.apply(this, arguments), k = FIT_Z[kind || 'stock']; if (k && g) g.scale(1, 1, k); return g; };
 })();

@@ -71,7 +71,7 @@
     },
     parts(cr) {
       const n = Patron.slots(cr), P = cr.boss.part, L = P.length < n ? Patron.partOffers(cr) : [], w = Patron.W(cr), $m = (x) => fmtMoney(Math.round(w * x / 10) * 10);
-      const line = (o) => '<div><b>' + escH(o.b) + '</b><br><small>' + T(PATRON_PART[o.k].t) + '</small></div><div class="bsr"><small>' + $m(o.p) + ' ' + T('par course') + (o.x ? '<br>' + T('prime {m}', { m: '+' + $m(o.x) }) : '') + '</small>';
+      const line = (o) => '<div><b>' + escH(o.b) + '</b><br>' + Marques.html(o.b) + '<br><small>' + T(PATRON_PART[o.k].t) + '</small></div><div class="bsr"><small>' + $m(o.p) + ' ' + T('par course') + (o.x ? '<br>' + T('prime {m}', { m: '+' + $m(o.x) }) : '') + '</small>';
       let h = note(T('Partenaires signés : {a} sur {b}. La cote auprès des fans ouvre les places suivantes.', { a: P.length, b: n })) + P.map((o) => '<div class="bsc on">' + line(o) + '</div></div>').join('');
       if (L.length) h += '<div class="bsl">' + T('Propositions pour cette saison') + '</div>' + L.map((o, i) => '<div class="bsc">' + line(o) + chip('part:' + i, T('Signer')) + '</div></div>').join('');
       return [T('PARTENAIRES'), h];
@@ -92,7 +92,7 @@
     },
     spon(cr) {
       const k = cr.contract, n = cr.sponsorOffers.length, lv = cr.boss.com;
-      return [T('SPONSOR PRINCIPAL'), (k ? row('<b>' + escH(k.brand) + '</b>', fmtMoney(k.per || 0) + ' ' + T('par course')) + row(T('Objectif'), escH(Career.contractText(k.id, k.target))) + row(T('Prime'), fmtMoney(k.reward)) : '') + (n ? note(T(n > 1 ? '{n} offres attendent ta réponse.' : 'Une offre attend ta réponse.', { n })) + chips([chip('go:money:sponsor', T('Voir les offres ▸'), true)]) : note(T('De nouvelles offres arrivent à l\'intersaison. La cote auprès des fans en ouvre de plus grosses.'))) +
+      return [T('SPONSOR PRINCIPAL'), (k ? Marques.html(k.brand) + row(T('Par course'), fmtMoney(k.per || 0)) + row(T('Objectif'), escH(Career.contractText(k.id, k.target))) + row(T('Prime'), fmtMoney(k.reward)) : '') + (n ? note(T(n > 1 ? '{n} offres attendent ta réponse.' : 'Une offre attend ta réponse.', { n })) + chips([chip('go:money:sponsor', T('Voir les offres ▸'), true)]) : note(T('De nouvelles offres arrivent à l\'intersaison. La cote auprès des fans en ouvre de plus grosses.'))) +
         '<div class="bsl">' + T('Responsable commercial') + '</div>' + row(T('Sponsors et partenaires paient plus (+6 % par niveau), les fans viennent plus vite.'), T('niveau {n}/{m}', { n: lv, m: STAFF.max })) + (lv < STAFF.max ? buy(cr, 'staff:com', T(lv ? 'Améliorer' : 'Engager'), Patron.staffPrice(cr, 'com')) : '')];
     },
     works(cr) {

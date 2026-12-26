@@ -57,7 +57,7 @@ const PATRON_DIS = [
   { id: 'win', n: 1, t: 'Gagner une course' }, { id: 'pod', n: 3, t: 'Trois podiums' }, { id: 'duo', n: 3, t: 'Trois fois deux voitures dans les dix premiers' },
   { id: 'fin', n: 5, t: 'Cinq courses finies avec les deux voitures' }, { id: 'part', n: 2, t: 'Deux nouvelles pièces' }
 ];
-const PATRON_BRANDS = ['Lumen Énergies', 'Brasero Outillage', 'Mistral Voyages', 'Pixel & Fils', 'Granit Transports', 'Sirocco Climatisation', 'Alto Musique', 'Cristal Eaux', 'Boréal Vêtements', 'Tandem Mobilité', 'Falaise Peintures', 'Quartz Horlogerie'];
+const PATRON_BRANDS = MARQUES.map((m) => m.n);
 
 const Patron = (() => {
   const C = CFG.career, NC = CFG.race.cars, K = PATRON_K;
@@ -423,7 +423,7 @@ const Patron = (() => {
     for (const d in b.rd2) b.rd2[d] = I(x.rd2 ? x.rd2[d] : rd && rd[d], 0, RD_MAX, 0);          // ... et les deux voitures ont les mêmes pièces
     b.fan = F(x.fan, 0, 100, clamp(+rep || 10, 10, 100)); b.com = I(x.com, 0, STAFF.max, 0); for (const k of SVC) b.auto[k] = x.auto && x.auto[k] ? 1 : 0;          // écurie d'avant les services : tu gardes la main partout
     if (x.dis && typeof x.dis === 'object') { b.dis.s = I(x.dis.s, 0, 999, 0); for (const q of PATRON_DIS) { const n = I(x.dis.n && x.dis.n[q.id], 0, 99, 0); if (n) b.dis.n[q.id] = n; if (Array.isArray(x.dis.got) && x.dis.got.includes(q.id)) b.dis.got.push(q.id); } }
-    if (Array.isArray(x.part)) b.part = x.part.slice(0, 3).filter((p) => p && PATRON_PART[p.k]).map((p) => ({ b: S(p.b, 30) || 'Partenaire', k: p.k, p: F(p.p, 0, 0.5, 0), x: F(p.x, 0, 0.5, 0) }));
+    if (Array.isArray(x.part)) b.part = x.part.slice(0, 3).filter((p) => p && PATRON_PART[p.k]).map((p) => ({ b: Marques.clean(S(p.b, 30) || 'Partenaire'), k: p.k, p: F(p.p, 0, 0.5, 0), x: F(p.x, 0, 0.5, 0) }));
     if (Array.isArray(x.cand)) b.cand = x.cand.slice(0, 8).map((o) => { if (!o || typeof o !== 'object') return null; if (o.id) return { id: I(o.id, 1, NC - 1, 1), n: S(o.n, 24) }; const d = sanDrv(o.d); return d ? { id: 0, d } : null; }).filter(Boolean);
     if (Array.isArray(x.hist)) b.hist = x.hist.slice(-40).filter((h) => h && typeof h === 'object').map((h) => ({ s: I(h.s, 1, 999, 1), cat: CAT[h.cat] ? h.cat : 'stock', div: I(h.div, 0, C.divs.length - 1, 0), r: I(h.r, 0, 99, 0), p: I(h.p, 0, 99999, 0), w: I(h.w, 0, 99, 0) }));
     return b;

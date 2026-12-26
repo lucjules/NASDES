@@ -48,7 +48,7 @@ const Fig = (() => {
     const n = fin ? 16 : 8, m = fin ? 10 : 5, P = {};
     const suit = (x, y) => (y > 0.555 ? [0.05, 2] : y > 0.41 ? [1, 1] : fin && Math.abs(x) > 0.165 ? [1, 1] : [1, 0]);
     P.torso = [tube(fin ? [[0.6, 0.066, 0.064], [0.56, 0.1, 0.078], [0.51, 0.18, 0.103], [0.42, 0.212, 0.126], [0.3, 0.2, 0.13, 0.004], [0.14, 0.172, 0.12, 0.002], [-0.02, 0.17, 0.115]] : [[0.6, 0.07, 0.066], [0.5, 0.185, 0.105], [0.4, 0.212, 0.128], [-0.02, 0.17, 0.115]], n, suit)];
-    if (fin) P.torso.push(box(0.22, 0.085, 0.012, 0, 0.31, -0.13, WHITE), box(0.075, 0.035, 0.01, 0.085, 0.345, 0.128, WHITE), box(0.012, 0.36, 0.01, 0, 0.2, 0.127, 0.05), box(0.075, 0.11, 0.035, -0.1, 0.03, -0.125, BLACK), box(0.006, 0.12, 0.006, -0.125, 0.14, -0.13, BLACK));          // écusson du dos et de la poitrine, fermeture, radio à la ceinture
+    if (fin) P.torso.push(box(0.012, 0.36, 0.01, 0, 0.2, 0.127, 0.05), box(0.075, 0.11, 0.035, -0.1, 0.03, -0.125, BLACK), box(0.006, 0.12, 0.006, -0.125, 0.14, -0.13, BLACK));          // fermeture, radio à la ceinture (les marques : patchGeo)
     P.pelvis = [tube(fin ? [[0.12, 0.172, 0.118], [0.075, 0.176, 0.122], [0.04, 0.168, 0.118], [-0.05, 0.176, 0.124], [-0.12, 0.13, 0.1], [-0.15, 0.03, 0.03]] : [[0.12, 0.172, 0.118], [0.05, 0.174, 0.12], [-0.13, 0.13, 0.1]], fin ? n : 6, (x, y) => (y > 0.07 ? [BLACK, 2] : [1, 0]))];
     if (fin) P.pelvis.push(box(0.045, 0.036, 0.012, 0, 0.097, 0.12, 0.6));          // boucle
     const face = (x, y, z) => (z < -0.02 && y > 0.15 || y > 0.265 ? [HAIR, 2] : [1, 0]);
@@ -81,6 +81,17 @@ const Fig = (() => {
     g.push(paint(new THREE.CylinderGeometry(0.034, 0.034, 0.21, 6), () => [[0.62, 0.42, 0.08], 2]));
     return merge(g).rotateZ(Math.PI / 2);
   }
+  /* logos de la combinaison (04a-marques.js) : un sur le dos, un sur la poitrine, courbés comme le buste ; la case de la marque dépend du personnage */
+  let PATCH = null;
+  function patches(n) {
+    if (!PATCH) {
+      const p = [], t = [], ix = [], nr = [], r = Marques.uv(0, true), add = (w, y, h, sg) => { const S = 6, b = p.length / 3; for (let j = 0; j < 2; j++) for (let i = 0; i <= S; i++) { const k = i / S, x = (k - 0.5) * w * sg, z = sg * (0.142 * Math.sqrt(1 - (x / 0.235) ** 2)); p.push(x, y + (j - 0.5) * h, z); nr.push(x * 3, 0, sg); t.push(lerp(r[0], r[2], k), j ? r[3] : r[1]); } for (let i = 0; i < S; i++) ix.push(b + i, b + i + 1, b + i + S + 1, b + i + 1, b + i + S + 2, b + i + S + 1); };
+      add(0.29, 0.335, 0.097, -1); add(0.2, 0.365, 0.067, 1); const g = PATCH = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nr, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(t, 2)); g.setIndex(ix);
+      PATCH.mat = new THREE.MeshLambertMaterial({ map: Marques.tex(), transparent: true, alphaTest: 0.3 });
+      PATCH.mat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aBr;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv += aBr;'); }; PATCH.mat.customProgramCacheKey = () => 'marques-tenues';
+    }
+    const g = PATCH.clone(), im = new THREE.InstancedMesh(g, PATCH.mat, n); g.setAttribute('aBr', new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2)); im.frustumCulled = false; im.count = 0; for (let i = 0; i < n; i++) im.setMatrixAt(i, ZERO); return im;
+  }
   const GEO = {}, geos = (fin, hs) => { const k = (fin ? 1 : 0) + (hs ? 2 : 0); return GEO[k] || (GEO[k] = parts(fin, hs)); };
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
   mat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPt; attribute vec3 aAcc;').replace('#include <color_vertex>', '#include <color_vertex>\nif (aPt > 1.5) vColor.rgb = color; else if (aPt > 0.5) vColor.rgb = color * aAcc;'); };
@@ -95,11 +106,11 @@ const Fig = (() => {
      (le garage de l'écurie à l'accueil, 15zl-accueil.js) : un maillage ne peut être que dans une seule scène */
   function pool(N, fin, headset) {
   const PG = geos(fin, headset), pelvis = mk(PG.pelvis, N), torso = mk(PG.torso, N), head = mk(PG.head, N), helm = mk(PG.helm, N), cap = mk(PG.cap, N), uArm = mk(PG.uArm, N * 2), fArm = mk(PG.fArm, N * 2), thigh = mk(PG.thigh, N * 2), shin = mk(PG.shin, N * 2);
-  const ALL = [pelvis, torso, head, helm, cap, uArm, fArm, thigh, shin], K2 = new Set([uArm, fArm, thigh, shin]);
+  const logo = fin ? patches(N) : null, U0 = logo && Marques.uv(0, true), ALL = [pelvis, torso, head, helm, cap, uArm, fArm, thigh, shin].concat(logo || []), K2 = new Set([uArm, fArm, thigh, shin]);
   const acc = (im, i) => im.geometry.attributes.aAcc.setXYZ(i, colA.r, colA.g, colA.b);
   const on = new Uint8Array(N); let dirty = true, top = 0;
   /* o : { x, y, z, yaw, hip (hauteur du bassin), lean (buste penché en avant), lL, lR (cuisses : + vers l'arrière), kL, kR (genoux, sinon automatiques),
-          aL, aR (bras : − vers l'avant), eL, eR (coudes), out (bras écartés), look (tête), turn (tête, de côté), suit, acc (seconde couleur), pants, helm (couleur, ou −1 : casquette, −2 : rien), skin } */
+          aL, aR (bras : − vers l'avant), eL, eR (coudes), out (bras écartés), look (tête), turn (tête, de côté), suit, acc (seconde couleur), br (marque sur la tenue, 04a-marques.js), pants, helm (couleur, ou −1 : casquette, −2 : rien), skin } */
   function set(i, o) {
     if (i < 0 || i >= N) return;
     on[i] = 1; dirty = true;
@@ -108,6 +119,7 @@ const Fig = (() => {
     colA.setHex(o.acc != null ? o.acc : 0x1b2130); acc(pelvis, i); acc(torso, i); acc(helm, i); for (let s = 0; s < 2; s++) { acc(uArm, i * 2 + s); acc(thigh, i * 2 + s); }
     pelvis.setMatrixAt(i, mB); pelvis.setColorAt(i, col.setHex(pants));
     mT.multiplyMatrices(mB, mX.makeRotationX(o.lean || 0)).multiply(mX.makeTranslation(0, 0.1, 0)); torso.setMatrixAt(i, mT); torso.setColorAt(i, col.setHex(suit));
+    if (logo) { if (o.br >= 0) { const u = Marques.uv(o.br, true); logo.geometry.attributes.aBr.setXY(i, u[0] - U0[0], u[1] - U0[1]); logo.setMatrixAt(i, mT); } else logo.setMatrixAt(i, ZERO); }
     mO.multiplyMatrices(mT, mX.makeTranslation(0, 0.58, 0)).multiply(mX.makeRotationX((o.look || 0) - (o.lean || 0) * 0.6)); if (o.turn) mO.multiply(mX.makeRotationY(o.turn)); head.setMatrixAt(i, mO); head.setColorAt(i, col.setHex(o.skin != null ? o.skin : SKIN[i % SKIN.length]));
     if (hk >= 0) { helm.setMatrixAt(i, mO); helm.setColorAt(i, col.setHex(hk)); cap.setMatrixAt(i, ZERO); }
     else if (hk === -1) { cap.setMatrixAt(i, mO); cap.setColorAt(i, col.setHex(o.capCol != null ? o.capCol : suit)); helm.setMatrixAt(i, ZERO); }
@@ -130,7 +142,7 @@ const Fig = (() => {
   function flush() {
     if (!dirty) return; dirty = false;
     let t = N; while (t > 0 && !on[t - 1]) t--; top = t;
-    for (const im of ALL) { im.count = K2.has(im) ? top * 2 : top; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.geometry.attributes.aAcc.needsUpdate = true; }
+    for (const im of ALL) { im.count = K2.has(im) ? top * 2 : top; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; (im.geometry.attributes.aAcc || im.geometry.attributes.aBr).needsUpdate = true; }
   }
   /* centre de la main s (0 gauche, 1 droite) du personnage i : pour lui mettre un objet dans les mains */
   function hand(i, s, out) { fArm.getMatrixAt(i * 2 + s, mS); return out.set(0, -0.36, 0.01).applyMatrix4(mS); }

@@ -29,10 +29,10 @@ const PitCrew = (() => {
   const ss = smooth01;
   let dirty = true;
   /* silhouette : hanche en (x, y, z), orientation, buste penché, jambes et bras (angles autour de l'axe des épaules) */
-  const PO = {}; let accC = 0x1b2130, bandC = 0x17181b;          // seconde couleur de l'équipe qu'on dessine, bande de gomme de ses roues
+  const PO = {}; let accC = 0x1b2130, brC = -1, bandC = 0x17181b;          // seconde couleur et marque de l'équipe qu'on dessine, bande de gomme de ses roues
   function pose(i, x, y, z, yaw, hip, lean, lL, lR, aL, aR, suit, helm, kL, kR, eL, eR) {
     PO.x = x; PO.y = y; PO.z = z; PO.yaw = yaw; PO.hip = hip; PO.lean = lean; PO.lL = lL; PO.lR = lR; PO.aL = aL; PO.aR = aR; PO.suit = suit; PO.pants = suit === 0xd9dde3 ? suit : dark(suit); PO.helm = helm;
-    PO.acc = accC; PO.kL = kL; PO.kR = kR; PO.eL = eL; PO.eR = eR; PO.skin = undefined; Fig.set(FB + i, PO);
+    PO.acc = accC; PO.br = brC; PO.kL = kL; PO.kR = kR; PO.eL = eL; PO.eR = eR; PO.skin = undefined; Fig.set(FB + i, PO);
     LAST[i * 4] = x; LAST[i * 4 + 1] = y; LAST[i * 4 + 2] = z; LAST[i * 4 + 3] = yaw;
   }
   const darkC = new THREE.Color(), dark = (hex) => darkC.setHex(hex).multiplyScalar(0.55).getHex();          // pantalon de la combinaison : la couleur de l'équipe, plus sombre
@@ -51,7 +51,7 @@ const PitCrew = (() => {
   /* t ≥ 0 : arrêt en cours depuis t secondes ; t < 0 : la voiture arrive (d = distance restante), l'équipe se tient prête */
   function draw(stall, car, t, d) {
     if (stall < 0 || stall >= MAXC || !car) return;
-    cars[stall] = car; back.delete(stall); accC = car.accent != null ? car.accent : 0x1b2130; { const D = car.kind === 'f1' ? { id: 'gp' } : car.kind === 'fs' ? { id: 'fesp' } : car.kind === 'indy' ? { id: 'indy' } : null; bandC = D ? parseInt(String(Tyres.info(car.comp | 0, D).col).replace('#', ''), 16) || 0x17181b : 0x17181b; }
+    cars[stall] = car; back.delete(stall); accC = car.accent != null ? car.accent : 0x1b2130; brC = (car.spo || [-1])[0]; { const D = car.kind === 'f1' ? { id: 'gp' } : car.kind === 'fs' ? { id: 'fesp' } : car.kind === 'indy' ? { id: 'indy' } : null; bandC = D ? parseInt(String(Tyres.info(car.comp | 0, D).col).replace('#', ''), 16) || 0x17181b : 0x17181b; }
     const gs = gearOf(stall);
     const p = car.pit || {}, wait = t < 0, n = clamp(PT.crew || 6, 1, PER);
     const f = Track.frame(PT.stall0 + PT.gap * stall, fr), FX = Math.sin(f.th), FZ = Math.cos(f.th), LX = f.lx, LZ = f.lz;
@@ -225,11 +225,11 @@ const PitCrew = (() => {
       const wl = PT.eqIn - 0.45, wds = clamp(ds, -PT.gap * 0.42, PT.gap * 0.42), wx = f.x + Math.sin(f.th) * wds + f.lx * wl, wz = f.z + Math.cos(f.th) * wds + f.lz * wl;
       to.push({ x, y: LAST[i * 4 + 1], z, yaw: LAST[i * 4 + 3], wx, wz, d: Math.hypot(wx - x, wz - z), wait: dl < PT.stallLat - 0.3 ? 1.5 : 0.35 + j * 0.09 });
     }
-    back.set(stall, { t: 0, to, suit: car && car.color != null ? car.color : 0x3b6fd8, acc: car && car.accent != null ? car.accent : 0x1b2130 });
+    back.set(stall, { t: 0, to, suit: car && car.color != null ? car.color : 0x3b6fd8, acc: car && car.accent != null ? car.accent : 0x1b2130, br: car && car.spo ? car.spo[0] : -1 });
   }
   function step(dt) {
     for (const [stall, b] of back) {
-      b.t += dt; accC = b.acc; let busy = false;
+      b.t += dt; accC = b.acc; brC = b.br; let busy = false;
       b.to.forEach((m, j) => {
         const i = stall * PER + j, k = b.t - m.wait, u = m.d > 0.05 ? k * 4.4 / m.d : 1; if (m.fini) return; busy = true;
         const suit = j === 7 ? 0xffd23f : b.suit;

@@ -183,16 +183,16 @@ const Showroom = (() => {
     build1(G, 'c|' + c.id, kind, num, ti, Patron.on(c) ? -1 : c.team);
   }
   /* team : l'écurie dont on montre le modèle (05s-modeles.js), −1 : la voiture du joueur */
-  function build1(G, tag, kind, num, ti, team) { show(G, tag, kind, num, ti.body, ti.acc, Object.assign(G.playerLivery(kind), { mdl: team >= 0 ? Modeles.ofTeam(kind, team) : Modeles.own(G, kind) })); }
+  function build1(G, tag, kind, num, ti, team) { show(G, tag, kind, num, ti.body, ti.acc, Object.assign(G.playerLivery(kind), { mdl: team >= 0 ? Modeles.ofTeam(kind, team) : Modeles.own(G, kind) }), team >= 0 ? Marques.team(team, kind) : null); }
   /* la voiture du joueur, telle qu'il la peint (garage) ou telle qu'il a couru avec */
-  function syncCar(G) { const p = G.player; if (p && p.group) show(G, 'p' + (p._paintSig || ''), p.kind || 'stock', p.num, p.color, p.accent, Object.assign({}, p.livery, { mdl: p.mdl }), p.logoK); }
+  function syncCar(G) { const p = G.player; if (p && p.group) show(G, 'p' + (p._paintSig || ''), p.kind || 'stock', p.num, p.color, p.accent, Object.assign({}, p.livery, { mdl: p.mdl }), p.spo); }
   /* construit la voiture montrée : personne au volant (sauf pour choisir le casque), détail d'au moins « Très haut » (elle est seule à l'image) */
-  function show(G, tag, kind, num, col, acc, lv, logoK) {
+  function show(G, tag, kind, num, col, acc, lv, spo) {
     const pn = Garage.on(G), drv = pn && Garage.V.view === 'helmet', of = !pn && kind === 'stock' ? 2 : -1, s = [tag, kind, num, col, acc, drv, of, JSON.stringify(lv)].join('|');
     if (car && s === sig) return;
     drop(); sig = s; off = of; const old = CarLOD.lv; CarLOD.lv = q ? Math.max(G.lookLevel() >= 4 ? 4 : 3, old) : 2; CarLOD.park = drv ? null : { off: of };
     try {
-      prev = new Car({ num, color: col, accent: acc }); if (logoK != null) prev.logoK = logoK; rebuildCar(prev, kind, lv);
+      prev = new Car({ num, color: col, accent: acc }); if (spo) prev.spoFix = spo; rebuildCar(prev, kind, lv);
       if (of >= 0) spare(kind, lv, acc);
     } finally { CarLOD.lv = old; CarLOD.park = null; }
     prev.brakeMesh.visible = false; prev.bodyMesh.material = carM; car = prev.group; place();

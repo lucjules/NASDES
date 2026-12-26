@@ -29,7 +29,7 @@ Le jeu est servi en HTTPS par tous les hébergeurs ci-dessus, ce qui est **oblig
 - **Licences** : Three.js r187 (MIT) est inclus dans `vendor/three.min.js` (regroupé en script classique, la mention de licence est en tête du fichier) ; les polices Barlow et Barlow Condensed (SIL Open Font License, texte dans `fonts/OFL.txt`) sont dans `fonts/` ; aucun autre asset externe (sons, formes et textures sont générés par le code).
 - **Public mineur** (ados) : le jeu ne collecte aucune donnée et n'affiche aucune publicité. Les sauvegardes restent dans le navigateur (`localStorage`) — elles peuvent être exportées/importées depuis **Réglages → Général**.
 - **Tester sur de vrais appareils** : fps sur téléphone d'entrée de gamme (et en qualité haute : ombres et reflets), inclinaison (gyroscope), manette / volant, écran partagé avec deux manettes, voix de synthèse (très variable selon les navigateurs).
-- **Logos et marques de la livrée** : les 8 marques de sponsors (NITROX, VOLTA…) sont inventées ; vérifie qu'aucune ne ressemble trop à une marque réelle avant publication.
+- **Logos et marques de la livrée** : les 24 marques de sponsors (Zourka, Voltigou… liste dans `docs/SPONSORS.md`) sont inventées ; vérifie qu'aucune ne ressemble trop à une marque réelle avant publication.
 
 ## Paramètres d'URL utiles
 `?menu=0` démarre directement une course · `?track=short|inter|super|roval|dirt|tri|eight|road` force le circuit de la course rapide · `?seed=7` course reproductible · `?debug=1` affiche les fps · `?fixedres=1` désactive la résolution adaptative · `?touch=1` force l'interface tactile.
