@@ -71,7 +71,14 @@ const HudPlace = (() => {
     const s = getComputedStyle(probe), m = (k) => Math.max(4, parseFloat(s['padding' + k]) || 0), W = innerWidth, H = innerHeight, B = { l: m('Left'), a: m('Top'), r: W - m('Right'), b: H - m('Bottom') };
     serre(); basMfd();
     const P = []; let L = B.l, R = B.r; const tw = el('tower'); if (tw && !tw._px && !tw.classList.contains('lfree')) { const r = rect(tw, 'tower'); if (r) L = Math.max(L, r.r); }
-    for (const id of FIXES) { const r = rect(el(id), id); if (!r) continue; P.push(r); if (id === 'mfd' || r.r - r.l > W * 0.4) continue; if (r.r < W * 0.45) L = Math.max(L, r.r); else if (r.l > W * 0.55 && r.a < H * 0.4) R = Math.min(R, r.l); }
+    for (const id of FIXES) {
+      const e = el(id); let r = rect(e, id); if (!r) continue;
+      if (e._px || e._py || e.classList.contains('lfree')) {          // placé librement près d'un bord, puis agrandi (écarts, dégâts) : il reste dans l'écran
+        const px = e._px || 0, py = e._py || 0, fr = e.classList.contains('lfree'), x = fr ? Math.max(0, B.l - r.l + px) || Math.min(0, B.r - r.r + px) : 0, y = fr ? Math.max(0, B.a - r.a + py) || Math.min(0, B.b - r.b + py) : 0;
+        pose(e, x, y); r = rect(e, id);
+      }
+      P.push(r); if (id === 'mfd' || r.r - r.l > W * 0.4) continue; if (r.r < W * 0.45) L = Math.max(L, r.r); else if (r.l > W * 0.55 && r.a < H * 0.4) R = Math.min(R, r.l);
+    }
     /* largeur libre entre les deux colonnes : les messages passent à la ligne au lieu de déborder dessus */
     const c = Math.max(180, Math.floor(R - L - 4 * ECART)); if (c !== cor) { cor = c; document.body.style.setProperty('--cor', c + 'px'); }
     for (const id of ORDRE) {

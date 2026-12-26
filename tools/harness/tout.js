@@ -62,7 +62,9 @@ const G = {
   affichage: [
     { n: 'standings', c: H + 'standings.js --out=%c', t: 500 },
     { n: 'mfd', c: H + 'mfd.js --out=%c', t: 600 },
-    { n: 'superpositions', c: H + 'superpositions.js --images=%c', t: 1200 },
+    { n: 'superpositions-1', c: H + 'superpositions.js --part=1/3 --images=%c', t: 900 },
+    { n: 'superpositions-2', c: H + 'superpositions.js --part=2/3 --images=%c', t: 900 },
+    { n: 'superpositions-3', c: H + 'superpositions.js --part=3/3 --images=%c', t: 900 },
     { n: 'radio', c: H + 'radio.js --out=%c', t: 900 },
     { n: 'confort', c: H + 'confort.js', t: 600 },
     { n: 'voix', c: H + 'voix.js', t: 400 },

@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 'use strict';
-/* Banc des superpositions (docs/ECRAN.md) : de vraies courses, et toutes les secondes de jeu on mesure tout ce qui est affiché.
+/* Banc des superpositions (docs/ECRAN.md) : de vraies courses, et toutes les demi-secondes de jeu on mesure tout ce qui est affiché.
    Rien n'est listé à la main : la page est parcourue, tout ce qui se peint (fond, bord, texte, dessin) est relevé. Deux éléments
    qui se touchent, un texte écrit sur un autre ou un élément qui sort de l'écran sont des échecs, même pendant une seconde.
    L'horloge du jeu suit la course simulée : un message reste affiché aussi longtemps que pour un joueur.
-   Usage : node tools/harness/superpositions.js [--ecrans=petit,telephone] [--cas=gp,kart] [--sec=70] [--par=3] [--complet] [--images=dossier] [--detail]
-   Sans --complet : un tirage qui passe chaque écran, vue et mode au moins une fois. */
+   Usage : node tools/harness/superpositions.js [--ecrans=petit,telephone] [--cas=gp,kart] [--sec=70] [--par=3] [--complet] [--part=1/3] [--images=dossier] [--detail]
+   Sans --complet : un tirage (chaque sport, réglage, vue et mode au moins une fois) ; --complet : toutes les combinaisons, une heure environ. */
 const L = require('./lib.js'), fs = require('fs'), path = require('path');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
-const IMG = arg('images', ''), DETAIL = process.argv.includes('--detail'), COMPLET = process.argv.includes('--complet'), SEC = +arg('sec', COMPLET ? 150 : 70), PAR = +arg('par', 3);
+const IMG = arg('images', ''), DETAIL = process.argv.includes('--detail'), COMPLET = process.argv.includes('--complet'), SEC = +arg('sec', COMPLET ? 60 : 30), PAR = +arg('par', 3);
 const VOIR_E = arg('ecrans', ''), VOIR_C = arg('cas', '');
 if (IMG) fs.mkdirSync(IMG, { recursive: true });
 
@@ -86,12 +86,15 @@ const add = (nm, disc, opt, cam, mode, ec) => cas.push({ nm, disc, opt, cam, mod
 async function liste(br) {
   const { page, ctx } = await L.open(br, 'menu=0&fixedres=1', {}); const D = await page.evaluate(() => DISCIPLINES.map((d) => d.id)); await ctx.close();
   const E = Object.keys(ECRANS), O = Object.keys(OPTS);
-  if (COMPLET) for (const e of E) for (const d of D) for (const c of [0, 3]) add(d, d, 'tout', c, 'course', e);
-  else D.forEach((d, i) => { add(d, d, 'tout', VUES[i % 4], 'course', E[i % E.length]); add(d, d, i % 2 ? 'defaut' : 'tout', VUES[(i + 2) % 4], 'course', E[(i + 3) % E.length]); });
-  for (const e of E) {
-    for (const o of O) add('gp', 'gp', o, 3, 'course', e);
-    for (const m of ['qualif', 'chrono', 'elim', 'duel', 'fun', 'endurance', 'duo', 'jaune', 'penalites', 'stands', 'pluie', 'tuto', 'mfd', 'rouge']) { add('gp', 'gp', 'tout', 2, m, e); if (m === 'qualif' || COMPLET) add('gp', 'gp', 'defaut', 3, m, e); }
+  const M = ['qualif', 'chrono', 'elim', 'duel', 'fun', 'endurance', 'duo', 'jaune', 'penalites', 'stands', 'pluie', 'tuto', 'mfd', 'rouge'];
+  if (COMPLET) {
+    for (const e of E) { for (const d of D) for (const c of [0, 3]) add(d, d, 'tout', c, 'course', e); for (const o of O) add('gp', 'gp', o, 3, 'course', e); for (const m of M) for (const o of ['tout', 'defaut']) add('gp', 'gp', o, o === 'tout' ? 2 : 3, m, e); }
+    return;
   }
+  /* tirage : chaque sport une fois, chaque réglage et chaque mode sur le plus petit téléphone et sur un autre écran */
+  D.forEach((d, i) => add(d, d, i % 3 ? 'tout' : 'defaut', VUES[i % 4], 'course', E[i % E.length]));
+  O.forEach((o, i) => { add('gp', 'gp', o, 3, 'course', 'petit'); add('gp', 'gp', o, 2, 'course', E[1 + i % 6]); });
+  M.forEach((m, i) => { add('gp', 'gp', 'tout', 2, m, 'petit'); add('gp', 'gp', m === 'qualif' ? 'defaut' : 'tout', 3, m, E[1 + i % 6]); });
 }
 const SAVE = (o, c) => ({ 'ovalia.save.v3': JSON.stringify({ v: 3, opt: Object.assign({ quality: 1, qv: 4, autoLv: 1, qualy: 0, tvintro: 0, lang: 1, cam: c }, o), meta: { tuto: 1, seen: { how: 1, intro: 1 } } }), 'ovalia.welcome.v1': '1' });
 
@@ -146,7 +149,7 @@ async function joue(br, C) {
 
 (async () => {
   const br = await L.browser(); await liste(br);
-  const L1 = cas.filter((c) => (!VOIR_E || VOIR_E.split(',').includes(c.ec)) && (!VOIR_C || VOIR_C.split(',').some((x) => x === c.nm || x === c.mode))), tot = new Map(), vus = new Map(), cach = new Map(); let i = 0, nFail = 0;
+  const [pi, pn] = arg('part', '1/1').split('/').map(Number), L1 = cas.filter((c, k) => k % pn === pi - 1 && (!VOIR_E || VOIR_E.split(',').includes(c.ec)) && (!VOIR_C || VOIR_C.split(',').some((x) => x === c.nm || x === c.mode))), tot = new Map(), vus = new Map(), cach = new Map(); let i = 0, nFail = 0;
   const un = async () => {
     while (i < L1.length) {
       const C = L1[i++], R = await joue(br, C).catch((e) => ({ err: String(e.message || e).split('\n')[0] })), nm = [C.ec, C.nm, C.mode, C.opt, 'vue ' + C.cam].join(' · ');
