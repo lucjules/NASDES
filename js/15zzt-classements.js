@@ -5,6 +5,7 @@
      avec son fantôme (le code « OVG1. » des fantômes partagés, 15w-modes3.js) ; on peut télécharger celui des 20 premiers.
    - Défis de la semaine : le chrono de la semaine (« wk:semaine:catégorie:circuit ») et le tableau des médailles des trois défis.
    Sans pilote en ligne ou sans réseau, rien ne part ; un record fait hors ligne attend et part à la connexion suivante.
+   Un circuit que la base ne connaît pas encore : le temps est gardé (Q.k) et reproposé à chaque ouverture du jeu, au lieu d'être jeté sans rien dire.
    ===================================================================================================================== */
 const Boards = {
   cache: new Map(),          // clé → { at, data, err, busy }
@@ -27,7 +28,7 @@ const Boards = {
   },
   drop(key) { this.cache.delete(key); },
   /* ---------- envois en attente (gardés sur l'appareil) ---------- */
-  loadQ() { if (this.q) return this.q; try { const o = JSON.parse(localStorage.getItem(this.QK) || 'null'); this.q = o && typeof o === 'object' ? { b: o.b || {}, w: o.w || {} } : { b: {}, w: {} }; } catch (e) { this.q = { b: {}, w: {} }; } return this.q; },
+  loadQ() { if (this.q) return this.q; try { const o = JSON.parse(localStorage.getItem(this.QK) || 'null'); this.q = o && typeof o === 'object' ? { b: o.b || {}, w: o.w || {}, k: o.k || {}, ws: o.ws } : { b: {}, w: {}, k: {} }; } catch (e) { this.q = { b: {}, w: {}, k: {} }; } return this.q; },
   saveQ() { try { localStorage.setItem(this.QK, JSON.stringify(this.q)); } catch (e) { /* plein : tant pis, ce sera pour le prochain record */ } },
   queueTime(board, t, g) {
     const Q = this.loadQ(), o = Q.b[board]; if (o && o.t <= t) return;
@@ -36,10 +37,15 @@ const Boards = {
     this.saveQ();
   },
   queueWeek(w, m, tt) { const Q = this.loadQ(); Q.w[w] = { m: m.slice(0, 3), tt: tt || 0 }; for (const k of Object.keys(Q.w)) if (+k < w - 1) delete Q.w[k]; this.saveQ(); },
+  /* tableau pas encore ouvert dans la base : le temps attend sur l'appareil */
+  keepTime(b, o) { const K = this.loadQ().k; if (!K[b] || o.t < K[b].t) K[b] = o; const ks = Object.keys(K); if (ks.length > 12) delete K[ks[0]]; },
+  retried: false,
   busy: false,
   async flush(Gm) {
     if (!Online.ready() || this.busy) return;
-    const Q = this.loadQ(); if (!Object.keys(Q.b).length && !Object.keys(Q.w).length) return;
+    const Q = this.loadQ(); let mute = false;
+    if (!this.retried) { this.retried = mute = true; for (const b of Object.keys(Q.k)) if (!Q.b[b] || Q.b[b].t > Q.k[b].t) Q.b[b] = Q.k[b]; }          // une fois par ouverture du jeu
+    if (!Object.keys(Q.b).length && !Object.keys(Q.w).length) return;
     this.busy = true;
     try {
       for (const b of Object.keys(Q.b)) {
@@ -47,11 +53,13 @@ const Boards = {
         try {
           const r = await Online.rpc('ovalia_submit_time', { p_secret: Online.me.s, p_board: b, p_t_ms: Math.round(o.t * 1000), p_ghost: o.g });
           if (Q.b[b] === o) delete Q.b[b];          // (un meilleur temps arrivé pendant l'envoi reste dans la file)
-          this.saveQ(); this.drop(b);
+          delete Q.k[b]; this.saveQ(); this.drop(b);
           if (r && r.improved && r.rank) Gm.toast(T('Classement du monde : {r} sur {n}', { r: ord(r.rank), n: r.total }), 2600);
         } catch (e) {
           if (e.code === 'net' || e.code === 'rate' || e.code === 'server') throw e;          // on réessaiera plus tard
-          if (Q.b[b] === o) delete Q.b[b]; this.saveQ();          // refusé pour de bon (circuit sans tableau, semaine finie…) : on n'insiste pas
+          if (Q.b[b] === o) delete Q.b[b];          // refusé pour de bon (semaine finie, temps impossible…) : on n'insiste pas
+          if (e.code === 'board') { const seen = !!Q.k[b]; this.keepTime(b, o); if (!seen && !mute) Gm.toast(T('Pas encore de classement du monde ici : ton temps est gardé et partira dès l\'ouverture'), 3200); } else delete Q.k[b];
+          this.saveQ();
           if (e.code === 'time' || e.code === 'ghost') Gm.toast(Online.say(e), 2600);          // temps impossible ou tour truqué (supabase/ovalia-3-anti-triche.sql)
         }
       }
@@ -74,15 +82,16 @@ Object.assign(Game, {
     const e = Boards.get(key, this), d = e.data, med = key.startsWith('med:');
     let body = '';
     if (!d) body = '<div class="qnote">' + (e.err ? escH(O.say(e.err)) : T('Chargement…')) + '</div>';
+    else if (!med && (!d.top || !d.top.length) && (d.open === false || Boards.loadQ().k[key])) body = '<div class="qnote">' + T('Pas encore de classement du monde sur ce circuit avec cette catégorie. Ton record est gardé sur ton appareil.') + '</div>';
     else if (!d.top || !d.top.length) body = '<div class="qnote">' + (med ? T('Personne n\'a encore de médaille cette semaine. À toi de jouer !') : T('Personne n\'a encore de temps ici. Le premier record sera le tien !')) + '</div>';
     else {
       body = '<div class="oltab">' + d.top.map((x) => {
         const me = med ? (d.me && d.me.r === x.r) : x.p === O.me.id;
         const right = med ? '<span class="m3dots olmd">' + (x.m || [0, 0, 0]).map((v) => '<i class="' + (v ? 'm' + v : '') + '"></i>').join('') + '</span><b>' + (x.s | 0) + '</b>'
-          : '<b>' + fmtTime(x.t / 1000) + '</b>' + (x.g && !me ? '<span class="chip olgh" data-q="olgh:' + key + '|' + x.p + '" role="button" title="' + T('Courir contre ce fantôme') + '">' + T('Fantôme') + '</span>' : '<span></span>');
+          : '<b>' + defiTime(x.t / 1000) + '</b>' + (x.g && !me ? '<span class="chip olgh" data-q="olgh:' + key + '|' + x.p + '" role="button" title="' + T('Courir contre ce fantôme') + '">' + T('Fantôme') + '</span>' : '<span></span>');
         return '<div class="' + (me ? 'me' : '') + '"><em>' + x.r + '</em><span>' + escH(x.n) + '</span>' + right + '</div>';
       }).join('') + '</div>';
-      body += '<div class="qnote">' + (d.me ? T('Ta place : {r} sur {n}', { r: ord(d.me.r), n: d.total }) + (med ? '' : ' · ' + fmtTime(d.me.t / 1000)) : T(med ? '{n} pilote(s) classé(s). Pas encore de médaille pour toi.' : '{n} pilote(s) classé(s). Pas encore de temps pour toi.', { n: d.total })) + '</div>';
+      body += '<div class="qnote">' + (d.me ? T('Ta place : {r} sur {n}', { r: ord(d.me.r), n: d.total }) + (med ? '' : ' · ' + defiTime(d.me.t / 1000)) : T(med ? '{n} pilote(s) classé(s). Pas encore de médaille pour toi.' : '{n} pilote(s) classé(s). Pas encore de temps pour toi.', { n: d.total })) + '</div>';
     }
     return '<div class="qsec olb" data-olb="' + key + '">' + head + body + '</div>';
   },
@@ -126,7 +135,7 @@ Online.parts.push({
         const r = d && GhostShare.decode(d.g); if (!r) { Gm.toast(T('Fantôme indisponible'), 1800); return; }
         r.name = String(d.n || r.name || '').slice(0, 24); GhostShare.add(r);
         const q = quickCfg(); q.ghost = 2; if (Gm.qTab === 'tt') { q.cat = r.cat; q.track = r.track; }
-        Gm.persist(); Gm.toast(T('Fantôme de {n} prêt ({t}) : lance la course !', { n: r.name || T('Anonyme'), t: fmtTime(r.t) }), 2800);
+        Gm.persist(); Gm.toast(T('Fantôme de {n} prêt ({t}) : lance la course !', { n: r.name || T('Anonyme'), t: defiTime(r.t) }), 2800);
         if (Gm.quickOpen) Gm.renderQuick();
       }, (e) => Gm.toast(Online.say(e), 2200)).finally(() => { Online.busy = ''; });
       return true;
@@ -144,7 +153,8 @@ Online.parts.push({
     const tab = this.qTab; if (!Online.cfg || (tab !== 'tt' && tab !== 'week')) return;
     const main = document.querySelector('#qkBody .qmain'); if (!main) return;
     let h = '';
-    if (tab === 'tt') { const q = quickCfg(); if (TRACKS[q.track] && !TRACKS[q.track].user) h = this.boardBox(Boards.ttKey(q.cat, q.track), T('Classement du monde')); }
+    if (tab === 'tt') { const q = quickCfg(); if (TRACKS[q.track] && !TRACKS[q.track].user) h = Epoques.has(q.cat) && Epoques.keep(q.cat, q.era) ? '<div class="qsec olb"><div class="qh">' + T('Classement du monde') + '</div><div class="qnote">' + T('Les voitures d\'époque n\'ont pas de classement du monde : ton record reste sur ton appareil.') + '</div></div>'
+      : this.boardBox(Boards.ttKey(q.cat, q.track), T('Classement du monde')); }
     else {
       const W = Week.make(), sel = W.list[clamp(this.wkSel | 0, 0, 2)];
       h = this.boardBox(Boards.medKey(W.w), T('Médailles de la semaine')) + (sel.type === 'tt' ? this.boardBox(Boards.wkKey(W.w, sel.cat, sel.track), T('Chrono de la semaine')) : '');
@@ -169,6 +179,9 @@ Online.parts.push({
 }
 
 Object.assign(I18N.en, {
+  'Pas encore de classement du monde ici : ton temps est gardé et partira dès l\'ouverture': 'No world leaderboard here yet: your time is kept and will be sent once it opens',
+  'Pas encore de classement du monde sur ce circuit avec cette catégorie. Ton record est gardé sur ton appareil.': 'No world leaderboard yet for this track with this category. Your record is kept on your device.',
+  'Les voitures d\'époque n\'ont pas de classement du monde : ton record reste sur ton appareil.': 'Cars from past eras have no world leaderboard: your record stays on your device.',
   'Actualiser': 'Refresh', 'Crée ton pilote en ligne pour entrer au classement du monde et courir contre les fantômes des meilleurs.': 'Create your online driver to enter the world leaderboard and race the ghosts of the best.',
   'Chargement…': 'Loading…', 'Personne n\'a encore de médaille cette semaine. À toi de jouer !': 'Nobody has a medal this week yet. Your turn!',
   'Personne n\'a encore de temps ici. Le premier record sera le tien !': 'Nobody has a time here yet. The first record will be yours!',
