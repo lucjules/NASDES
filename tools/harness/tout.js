@@ -66,9 +66,11 @@ const G = {
   affichage: [
     { n: 'standings', c: H + 'standings.js --out=%c', t: 500 },
     { n: 'mfd', c: H + 'mfd.js --out=%c', t: 600 },
-    { n: 'superpositions-1', c: H + 'superpositions.js --part=1/3 --images=%c', t: 900 },
-    { n: 'superpositions-2', c: H + 'superpositions.js --part=2/3 --images=%c', t: 900 },
-    { n: 'superpositions-3', c: H + 'superpositions.js --part=3/3 --images=%c', t: 900 },
+    { n: 'superpositions-1', c: H + 'superpositions.js --part=1/5 --par=2 --images=%c', t: 900 },
+    { n: 'superpositions-2', c: H + 'superpositions.js --part=2/5 --par=2 --images=%c', t: 900 },
+    { n: 'superpositions-3', c: H + 'superpositions.js --part=3/5 --par=2 --images=%c', t: 900 },
+    { n: 'superpositions-4', c: H + 'superpositions.js --part=4/5 --par=2 --images=%c', t: 900 },
+    { n: 'superpositions-5', c: H + 'superpositions.js --part=5/5 --par=2 --images=%c', t: 900 },
     { n: 'radio', c: H + 'radio.js --out=%c', t: 900 },
     { n: 'confort', c: H + 'confort.js', t: 600 },
     { n: 'voix', c: H + 'voix.js', t: 400 },
@@ -123,8 +125,10 @@ const G = {
     { n: 'disciplines-2', c: H + 'disciplines.js --out=%c --level=4 --sec=6 --part=2/4', t: 900 },
     { n: 'disciplines-3', c: H + 'disciplines.js --out=%c --level=4 --sec=6 --part=3/4', t: 900 },
     { n: 'disciplines-4', c: H + 'disciplines.js --out=%c --level=4 --sec=6 --part=4/4', t: 900 },
-    { n: 'numeros-1', c: A + 'numeros.js --shots=%c --part=1/2', t: 600 },
-    { n: 'numeros-2', c: A + 'numeros.js --shots=%c --part=2/2', t: 600 },
+    { n: 'numeros-1', c: A + 'numeros.js --shots=%c --part=1/4', t: 600 },
+    { n: 'numeros-2', c: A + 'numeros.js --shots=%c --part=2/4', t: 600 },
+    { n: 'numeros-3', c: A + 'numeros.js --shots=%c --part=3/4', t: 600 },
+    { n: 'numeros-4', c: A + 'numeros.js --shots=%c --part=4/4', t: 600 },
     { n: 'silhouettes', c: A + 'silhouettes.js', t: 600 }
   ],
   image: [
@@ -170,7 +174,8 @@ const tronc = (n) => n.replace(/-\d+$/, ''), mode = (n) => process.env.OVALIA_RA
 /* durées mesurées (s, déc. 2026, quatre bancs à la fois), pour répartir les bancs entre les machines ; un banc absent compte 200 s */
 const DUREE = {
   tenir: 90, 'batterie-fe-1': 250, 'batterie-fe-2': 250, 'tenir-tout': 800, 'promesses-1': 90, 'promesses-2': 90, 'tours-vrais': 90,
-  'direction-gp': 90, glisse: 25, 'ui-en-1': 117, 'ui-en-2': 430, 'ui-en-3': 306, tribunes: 1130, mfd: 75, patron: 242, 'numeros-1': 690, 'numeros-2': 700, tele: 247, radio: 357,
+  'direction-gp': 90, glisse: 25, 'ui-en-1': 117, 'ui-en-2': 430, 'ui-en-3': 306, tribunes: 1130, mfd: 75, patron: 242, 'numeros-1': 350, 'numeros-2': 350, 'numeros-3': 350, 'numeros-4': 350,
+  'superpositions-1': 220, 'superpositions-2': 220, 'superpositions-3': 220, 'superpositions-4': 220, 'superpositions-5': 220, tele: 247, radio: 357,
   volant: 92, 'disciplines-1': 600, 'disciplines-2': 600, 'disciplines-3': 600, 'disciplines-4': 600,
   'temps-forts': 375, podium: 456, direction: 388, 'contexte-1': 420, 'contexte-2': 420, 'contexte-3': 420,
   silhouettes: 355, 'en-ligne': 305, 'arrivees-en-ligne': 150, determinism: 199, chevauchements: 93, synchro: 168, standings: 61, histoire: 64, ecuries: 146, flashback: 34, garage: 175, modeles: 90,
