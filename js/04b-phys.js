@@ -73,17 +73,17 @@ const RaceK = { wear: 1, fuel: 1, stints: 1, raceSec: 0, mode: 0, noRefuel: fals
 /* réglages de la voiture : de −5 à +5, 0 = neutre (appui : 0 = neutre aussi). Sauvegardés par profil (course rapide / carrière). */
 const SETUP_DEF = [
   { key: 'df', label: 'Appui aérodynamique', hint: 'Plus d\'appui : adhérence en virage, mais moins de vitesse de pointe' },
-  { key: 'press', label: 'Pression des pneus', hint: 'Haute : moins d\'usure et de traînée, moins d\'adhérence ; basse : l\'inverse' },
+  { key: 'press', label: 'Pression des pneus', hint: 'Basse (−) : plus d\'adhérence, mais les pneus chauffent, s\'usent et freinent la voiture ; haute (+) : l\'inverse' },
   { key: 'camber', label: 'Carrossage', hint: 'Plus de carrossage : adhérence en virage, mais usure et chauffe en plus' },
   { key: 'bal', label: 'Équilibre', hint: 'Sous-vireur (−) : stable ; survireur (+) : vif mais la voiture décroche plus tôt' },
-  { key: 'stiff', label: 'Raideur de suspension', hint: 'Raide : réponse plus vive, usure plus forte ; souple : plus de confort' },
-  { key: 'bias', label: 'Répartition des freins', hint: 'Vers l\'arrière (+) : plus de freinage mais voiture instable' },
+  { key: 'stiff', label: 'Raideur de suspension', hint: 'Raide (+) : la voiture répond plus vite au volant, mais use plus ses pneus ; souple (−) : l\'inverse' },
+  { key: 'bias', label: 'Répartition des freins', hint: 'Vers l\'arrière (+) : freine plus fort, mais l\'arrière décroche au freinage ; vers l\'avant (−) : stable, mais freine moins et tourne moins' },
   { key: 'gear', label: 'Rapports de boîte', hint: 'Longs (+) : vitesse de pointe ; courts (−) : accélération' }
 ];
 /* les mêmes réglages, avec les mots de chaque sport (docs/CONCEPTION.md, lot 2). Avant : « Raideur de suspension » sur un kart,
    « Rapports de boîte » sur une tondeuse à courroie. Les réglages qui n'existent pas sont retirés par Sport (05z-sports.js). Leur poids vient aussi de cette fiche : [français, aide, anglais, aide en anglais] */
 const SETUP_SPORT = {
-  kart: { stiff: ['Raideur de l\'arbre arrière', 'Raide : réponse plus vive, usure plus forte ; souple : plus de confort', 'Rear axle stiffness', 'Stiff: sharper response, more wear; soft: more comfort'],
+  kart: { stiff: ['Raideur de l\'arbre arrière', 'Raide (+) : le kart répond plus vite au volant, mais use plus ses pneus ; souple (−) : l\'inverse', 'Rear axle stiffness', 'Stiff (+): the kart responds faster to the wheel, but wears its tyres more; soft (−): the opposite'],
     gear: ['Couronne', 'Petite (+) : vitesse de pointe ; grande (−) : accélération', 'Rear sprocket', 'Small (+): top speed; large (−): acceleration'] },
   mower: { gear: ['Poulies', 'Longues (+) : vitesse de pointe ; courtes (−) : accélération', 'Pulleys', 'Tall (+): top speed; short (−): acceleration'] },
   dirt: { df: ['Écart entre roues gauches et droites', 'Plus d\'écart : la voiture tourne mieux, mais elle traîne en ligne droite', 'Tyre stagger', 'More stagger: the car turns better, but drags on the straights'] }

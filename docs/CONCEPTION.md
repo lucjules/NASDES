@@ -33,9 +33,10 @@ La personne avait donné trois repères : le drift, le réservoir du kart, les g
 (n° 1, 6 et 7). Limite : ils étaient connus avant de commencer, le test n'est donc pas complètement aveugle. Pour les gradins, la mesure
 est de 28 à 38 m, pas 15.
 
-## Mesures non concluantes
+## Les réglages (26 décembre)
 
-Modes moteur (Puissance, Normal, Économie) : une seule course par mode, écarts dans le bruit. À reprendre avant de conclure.
+Chaque réglage a été comparé à sa phrase. Les modes moteur agissent (mesuré dans toutes les catégories qui en ont), mais « Puissance » ne coûtait rien en
+Arcade. Liste, mesures et corrections : [REGLAGES.md](REGLAGES.md).
 
 ## Lot 1 : glisse, réservoirs, kart à boîte
 

@@ -248,7 +248,7 @@ Object.assign(I18N.en, {
 "Mélange carburant": "Fuel mix",
 "Pauvre": "Lean",
 "Riche": "Rich",
-"Puissance : plus vite, mais le moteur chauffe et casse plus facilement": "Power: faster, but the engine runs hotter and breaks more easily",
+"Puissance : plus vite pendant 40 s environ, puis le moteur surchauffe et perd sa force. Préservation : il refroidit et casse moins": "Power: faster for about 40 s, then the engine overheats and loses power. Preservation: it cools down and breaks less",
 "Pauvre : 15 % de carburant en moins, un peu moins de puissance": "Lean: 15% less fuel, a little less power",
 "Déploiement hybride": "Hybrid deployment",
 "Récupération": "Harvest",

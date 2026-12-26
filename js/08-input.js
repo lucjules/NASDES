@@ -99,6 +99,9 @@ const Input = (() => {
   const firstPad = () => { try { const l = navigator.getGamepads ? navigator.getGamepads() : []; for (const g of l) if (g && g.connected) return g; } catch (e) {} return null; };
   const isWheel = (g) => /wheel|g29|g920|g923|g27|driving force|t150|t300|t248|fanatec|momo|racing/i.test(g.id || '');
   const ax = (g, i) => (g.axes && i >= 0 && i < g.axes.length ? g.axes[i] : 0);
+  /* sensibilité d'une commande analogique : au-dessus de 1, on arrive au braquage complet plus tôt ; en dessous, le centre est plus fin
+     mais le bout de course braque toujours à fond (avant : 70 % limitait la voiture à 70 % de son braquage) */
+  const feel = (v, k) => (k < 1 ? Math.sign(v) * Math.pow(Math.min(1, Math.abs(v)), 1 / k) : clamp(v * k, -1, 1));
   const dz = (v, d) => { const a = Math.abs(v); return a < d ? 0 : Math.sign(v) * (a - d) / (1 - d); };
   /* axes appris pour un volant : { steer: {i, inv}, gas: {i, rest, full}, brake: {i, rest, full} } (sauvegardés dans les touches) */
   const padMap = {};
@@ -115,11 +118,11 @@ const Input = (() => {
     const wheelDev = isWheel(g) || padMap.steer;
     if (wheelDev) {
       const sm = padMap.steer; let s = sm ? ax(g, sm.i) * (sm.inv ? -1 : 1) : ax(g, 0);
-      padOut.steer = -dz(s, 0.02) * cfg.padK;                       // volant à droite (axe +) => steer négatif
+      padOut.steer = feel(-dz(s, 0.02 + cfg.dead), cfg.padK);                       // volant à droite (axe +) => steer négatif
       if (padMap.gas) padOut.gas = pedal(g, padMap.gas); else padOut.gas = pressed(g, 7) || pressed(g, 0) ? 1 : 0;
       if (padMap.brake) padOut.brake = pedal(g, padMap.brake); else padOut.brake = pressed(g, 6) || pressed(g, 1) ? 1 : 0;
     } else {
-      padOut.steer = -dz(ax(g, 0), 0.12) * cfg.padK;
+      padOut.steer = feel(-dz(ax(g, 0), 0.12 + cfg.dead), cfg.padK);
       if (free(g, 14)) padOut.steer = 1; else if (free(g, 15)) padOut.steer = -1;
       const rt = g.buttons[7] ? g.buttons[7].value : 0, lt = g.buttons[6] ? g.buttons[6].value : 0;
       padOut.gas = Math.max(rt, pressed(g, 0) ? 1 : 0); padOut.brake = Math.max(lt, pressed(g, 1) ? 1 : 0);
@@ -195,16 +198,16 @@ const Input = (() => {
     const tgt = (keys.left || lPtr !== -1 || zone.l ? 1 : 0) - (keys.right || rPtr !== -1 || zone.r ? 1 : 0);
     // le clavier émule un volant analogique : montée progressive, retour au centre rapide ; à haute vitesse la montée est plus lente (micro-corrections plus faciles)
     const sp = clamp((speed - 30) / 40, 0, 1);
-    const rate = tgt === 0 ? 6 * cfg.ret : (kb !== 0 && Math.sign(tgt) !== Math.sign(kb) ? 9 : 3.2 * (1 - cfg.speedK * sp));
+    const rate = tgt === 0 ? 6 * cfg.ret : (kb !== 0 && Math.sign(tgt) !== Math.sign(kb) ? 9 : 3.2 * (1 - cfg.speedK * sp)) * (tgt === 0 ? 1 : cfg.sens);          // sensibilité au clavier : la vitesse du braquage
     kb += clamp(tgt - kb, -rate * dt, rate * dt);
     if (wheelPtr === -1 && wheel !== 0) { wheel *= Math.exp(-dt * 12); if (Math.abs(wheel) < 0.004) wheel = 0; }
     const kc = cfg.curve === 1 ? kb : Math.sign(kb) * Math.pow(Math.abs(kb), 1 + (cfg.curve - 1) * (1 + sp));
-    let s = clamp((kc - wheel / cfg.wheelMax) * cfg.sens, -1, 1);     // volant horaire = droite = steer négatif
-    if (cfg.dead > 0) { const a = Math.abs(s); s = a < cfg.dead ? 0 : Math.sign(s) * (a - cfg.dead) / (1 - cfg.dead); }
-    if (zone.steer != null && Math.abs(zone.steer) > Math.abs(s)) s = clamp(zone.steer * cfg.sens, -1, 1);
+    const ana = (v) => feel(dz(v, cfg.dead), cfg.sens);
+    let s = clamp(kc + ana(-wheel / cfg.wheelMax), -1, 1);     // volant horaire = droite = steer négatif
+    if (zone.steer != null) { const z = ana(zone.steer); if (Math.abs(z) > Math.abs(s)) s = z; }
     const P = pollPad(), tl = updateTilt(dt);
-    if (Math.abs(P.steer) > Math.abs(s)) s = clamp(P.steer * cfg.sens, -1, 1);
-    if (Math.abs(tl) > Math.abs(s)) s = clamp(tl * cfg.sens, -1, 1);
+    { const p = feel(P.steer, cfg.sens); if (Math.abs(p) > Math.abs(s)) s = p; }          // sa zone morte est déjà retirée (pollPad)
+    { const t = ana(tl); if (Math.abs(t) > Math.abs(s)) s = t; }
     st.steer = s;
     st.throttle = keys.up || gasPtr !== -1 || zone.g ? 1 : P.gas;
     st.brake = keys.down || brkPtr !== -1 || zone.b ? 1 : P.brake;
