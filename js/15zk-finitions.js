@@ -285,8 +285,6 @@ const Loader = (() => {
   const at = (key, ...items) => { const i = SETTINGS.findIndex((s) => s.key === key); SETTINGS.splice(i < 0 ? SETTINGS.length : i + 1, 0, ...items); };
   at('formation', { key: 'startLock', g: 'race', label: 'Feux au départ arrêté', hint: 'Réalistes : attends toi-même l\'extinction des feux (frein + gaz pour garder les tours, lâche le frein au départ) ; un faux départ est pénalisé · Assistés : la voiture attend l\'extinction ; garder l\'accélérateur enfoncé pendant les feux fait partir avec 0,3 s de retard', opts: ['Assistés', 'Réalistes (faux départ pénalisé)'] });
   at('assist', { key: 'scHold', g: 'drive', label: 'Pas de dépassement sous voiture de sécurité', hint: 'Sous neutralisation, ta voiture garde d\'elle-même ses distances avec celle de devant (les adversaires le font toujours)', opts: ['Non', 'Oui'] });
-  for (const k of ['startLock']) if (SET_REGROUP.race.indexOf(k) < 0) SET_REGROUP.race.splice(SET_REGROUP.race.indexOf('formation') + 1, 0, k);
-  if (SET_REGROUP.drive.indexOf('scHold') < 0) SET_REGROUP.drive.splice(SET_REGROUP.drive.indexOf('assist') + 1, 0, 'scHold');
 
   /* ---------- réglages de la voiture : boutons en butée grisés (carburant compris) ---------- */
   const rs = G.renderSetup; if (rs) G.renderSetup = function () {

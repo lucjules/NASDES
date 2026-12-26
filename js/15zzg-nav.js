@@ -133,7 +133,7 @@ const Nav = (() => {
     const g = G(); if (!g || !menuOn()) return;
     const t = e.target, typing = t && t.matches && t.matches('input:not([type=range]):not([type=checkbox]):not([type=radio]),textarea,select');
     const c = e.code, dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[c];
-    if (typing && !(c === 'Escape' || c === 'Tab' || ((c === 'ArrowUp' || c === 'ArrowDown') && t.matches('input')))) return;
+    if (typing && !(c === 'Escape' || c === 'Tab' || ((c === 'ArrowUp' || c === 'ArrowDown') && t.matches('input')) || (dir && t.matches('textarea') && !t.value))) return;          // zone de texte vide : les flèches en sortent
     if (c === 'Tab') { setDev('kb'); return; }
     if (dir) { setDev('kb'); if (t && t.matches && t.matches('input[type=range]') && dir[0]) return; e.preventDefault(); e.stopImmediatePropagation(); move(dir[0], dir[1]); return; }
     if (c === 'Enter' || c === 'NumpadEnter' || c === 'Space') {

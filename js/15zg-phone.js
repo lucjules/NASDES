@@ -3,7 +3,7 @@
    15zg. AUDIT JOUEUR 2 · TÉLÉPHONE
    - en course, sur écran tactile : barre de boutons PAUSE, CAMÉRA, PLEIN ÉCRAN en haut au milieu
      (avant : aucun moyen de mettre en pause ni de changer de caméra au doigt) ; elle se déplace dans l'éditeur de disposition ;
-   - plein écran aussi sur l'accueil et dans la pause ; en plein écran, le téléphone se bloque à l'horizontale s'il le permet ;
+   - plein écran aussi sur l'accueil et dans Réglages, Graphismes ; en plein écran, le téléphone se bloque à l'horizontale s'il le permet ;
    - le témoin DRS est collé au compteur de vitesse (avant : au milieu de l'écran, juste devant la voiture) ;
    - radio et commentateurs en haut de l'écran sur téléphone (avant : en bas, par-dessus la voiture) ;
    - Hyper et Hyper Max se choisissent aussi sur téléphone (04e-gfx.js) : un avertissement s'affiche la première fois.
@@ -33,7 +33,6 @@ TOUCH_W.push({ id: 'tBar', name: 'Pause, caméra, plein écran' });
   const onFs = () => {
     const on = fsOn();
     for (const id of ['tbFs', 'tFs']) { const b = $(id); if (b) { b.innerHTML = on ? ICON.fsOff : ICON.fs; b.setAttribute('aria-label', T(on ? 'Quitter le plein écran' : 'Plein écran')); } }
-    const pb = $('btnPauseFs'); if (pb) pb.textContent = T(on ? 'QUITTER LE PLEIN ÉCRAN' : 'PLEIN ÉCRAN');
     if (on && Input.state.touch) { try { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => {}); } catch (e) {} }
   };
   document.addEventListener('fullscreenchange', onFs); document.addEventListener('webkitfullscreenchange', onFs);
@@ -80,28 +79,16 @@ TOUCH_W.push({ id: 'tBar', name: 'Pause, caméra, plein écran' });
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); G.toggleFullscreen(); });
     title.appendChild(b);
   }
-  /* pause : bouton plein écran, et « touche l'écran » au lieu de « P » sur téléphone */
-  const pb = document.querySelector('#pause .pbtns');
-  if (pb) {
-    const b = document.createElement('div'); b.className = 'btn alt'; b.id = 'btnPauseFs'; b.setAttribute('role', 'button'); b.textContent = T('PLEIN ÉCRAN');
-    b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); G.toggleFullscreen(); });
-    pb.appendChild(b);
-    /* replacer la voiture (touche R au clavier) : avant, aucun moyen au doigt de se sortir d'un tonneau ou d'un mur */
-    const r = document.createElement('div'); r.className = 'btn alt'; r.id = 'btnPauseReset'; r.setAttribute('role', 'button'); r.textContent = T('REPLACER LA VOITURE');
-    r.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); G.setPause(false); G.replacePlayer(); });
-    pb.insertBefore(r, $('btnPauseSet') || null);
-  }
   const syncFs = () => {
     const show = fsOk() && !appMode();
-    fsb.style.display = show ? '' : 'none'; const t = $('tFs'); if (t) t.style.display = show ? '' : 'none'; const p = $('btnPauseFs'); if (p) p.style.display = show ? '' : 'none';
+    fsb.style.display = show ? '' : 'none'; const t = $('tFs'); if (t) t.style.display = show ? '' : 'none';
     for (const k of bar.children) k.setAttribute('aria-label', T(k.dataset.lab));
     onFs();
   };
   syncFs();
   const sp = G.setPause; G.setPause = function (p) {
     sp.call(this, p); document.body.classList.toggle('paused', !!p); if (p && wake) wake.release().catch(() => {});
-    if (p) { const rb = $('btnPauseReset'), pl = this.player; if (rb) rb.style.display = this.race.state === 'green' && pl && !pl.out && !pl.finished && !pl.pit ? '' : 'none';
-      const s = document.querySelector('#pause > small'); if (s) s.textContent = T(Input.state.touch ? 'Touche l\'écran pour reprendre' : 'P ou toucher l\'écran pour reprendre'); syncFs(); }
+    if (p) syncFs();
   };
 
   /* témoin DRS : à côté du compteur (à droite, ou à gauche si le compteur a été déplacé à droite de l'écran) ;
