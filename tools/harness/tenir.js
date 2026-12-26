@@ -9,10 +9,10 @@
    Usage : node tools/harness/tenir.js            les 4 circuits de la Formule électrique et trois autres catégories
            node tools/harness/tenir.js --tout     toutes les catégories, et la Formule électrique dans les 3 conduites et les 3 durées
            node tools/harness/tenir.js --mesure   ce qu'un joueur à fond consomme du budget de base : sert à caler FE_USE (js/15p-cats2.js)
-           [--cats=kart,gp] [--phys=0,1,2] [--len=0,1,2] [--seed=777] */
+           [--cats=kart,gp] [--phys=0,1,2] [--len=0,1,2] [--seed=777] [--fe] (Formule électrique seule) [--part=1/2] */
 const L = require('./lib.js');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=')[1].split(',') : d; };
-const TOUT = process.argv.includes('--tout'), MESURE = process.argv.includes('--mesure'), CIRCUITS = ['city', 'roads', 'rovalin', 'corniche'], MODE = ['Arcade', 'Simulation', 'Réaliste'];
+const TOUT = process.argv.includes('--tout'), MESURE = process.argv.includes('--mesure'), FE = process.argv.includes('--fe'), CIRCUITS = ['city', 'roads', 'rovalin', 'corniche'], MODE = ['Arcade', 'Simulation', 'Réaliste'];
 const SAVE = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 1, qv: 4 }, meta: { tuto: 1 } }) };
 
 const course = ({ cat, phys, len, tid, style, seed, mesure }) => {
@@ -44,14 +44,15 @@ const course = ({ cat, phys, len, tid, style, seed, mesure }) => {
 (async () => {
   const br = await L.browser(), jobs = [], seed = +arg('seed', ['777'])[0], P = arg('phys', null), N = arg('len', null); let bad = 0;
   const add = (cat, phys, len, tid, style) => jobs.push({ cat, phys: +phys, len: +len, tid, style, seed, mesure: MESURE });
-  if (MESURE) for (const t of CIRCUITS) for (const m of [0, 1, 2]) add('fe', m, 0, t, 'fond');
+  if (MESURE) for (const l of N || [0]) for (const t of CIRCUITS) for (const m of P || [0, 1, 2]) add('fe', m, l, t, 'fond');
   else if (arg('cats', null)) for (const c of arg('cats')) for (const m of P || [1]) for (const l of N || [1]) add(c, m, l, null, 'fond');
   else {
-    CIRCUITS.forEach((t, i) => { if (!TOUT) { add('fe', 0, 0, t, 'fond'); add('fe', 1 + i % 2, 0, t, 'averti'); } else for (const m of P || [0, 1, 2]) { for (const l of N || [0, 1, 2]) add('fe', m, l, t, 'fond'); add('fe', m, 1, t, 'averti'); } });
+    CIRCUITS.forEach((t, i) => { if (!TOUT) { add('fe', 0, 0, t, 'fond'); add('fe', 1 + i % 2, 0, t, 'averti'); } else for (const m of P || [0, 1, 2]) for (const l of N || [0, 1, 2]) add('fe', m, l, t, m ? 'averti' : 'fond'); });
     let cats = ['kart', 'gp', 'stock'];
-    if (TOUT) { const { page, ctx } = await L.open(br, 'menu=0', { storage: SAVE }); cats = await page.evaluate(() => Object.keys(CAT).filter((c) => c !== 'fe' && c !== 'derby')); await ctx.close(); }          // derby : on ne finit pas, on survit
+    if (FE) cats = []; else if (TOUT) { const { page, ctx } = await L.open(br, 'menu=0', { storage: SAVE }); cats = await page.evaluate(() => Object.keys(CAT).filter((c) => c !== 'fe' && c !== 'derby')); await ctx.close(); }          // derby : on ne finit pas, on survit
     for (const c of cats) for (const l of TOUT ? [1, 2] : [0]) add(c, 1, l, null, 'fond');
   }
+  const [pi, pn] = arg('part', ['1/1'])[0].split('/').map(Number); jobs.splice(0, jobs.length, ...jobs.filter((_, i) => i % pn === pi - 1));
   await Promise.all([0, 1, 2, 3].map(async () => {
     while (jobs.length) {
       const j = jobs.shift(), { page, errs, ctx } = await L.open(br, 'menu=0&fixedres=1&seed=4', { storage: SAVE });

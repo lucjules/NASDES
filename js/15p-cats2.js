@@ -24,10 +24,10 @@ const FE_BREF = 29, feRegen = (dec, v, vm) => FE_REGEN * clamp(dec / FE_BREF, 0,
    seuls avant les freinages : un joueur à fond, même avec une voiture neuve de début de carrière, tombait à zéro dans le dernier tour et restait bloqué
    à 55 % de sa vitesse, sans un mot du jeu. FE_USE : ce qu'un joueur à fond, sans jamais lever le pied, consomme par rapport à ce budget (mesuré par
    circuit et par mode, tools/harness/tenir.js --mesure ; ailleurs, FE_USE0). FE_GO : part de la batterie que cette course à fond doit user :
-   en Arcade il reste une bonne marge ; en Simulation et en Réaliste c'est tout juste, et l'écran dit quand et où lever le pied.
+   le trafic fait varier la consommation de 15 % d'une course à l'autre, donc en Arcade FE_USE est le pire cas relevé (on finit en général avec 10 à 25 %) ; en Simulation et en Réaliste c'est tout juste, et l'écran dit quand et où lever le pied.
    FE_LOW : vitesse gardée batterie vide. FE_ATK : ce que le mode attaque consomme en plus (avant : rien, alors que le jeu prévenait du contraire) */
-const FE_USE = { city: [1.2, 1.24, 0.95], roads: [1.1, 1.17, 1.11], rovalin: [1.1, 1.48, 1.06], corniche: [1.04, 1.16, 1.17] }, FE_USE0 = [1.15, 1.3, 1.1];
-const FE_GO = [0.85, 0.97, 0.97], FE_LOW = 0.8, FE_ATK = 1.1;
+const FE_USE = { city: [1.4, 1.42, 0.95], roads: [1.32, 1.25, 1.11], rovalin: [1.28, 1.5, 1.03], corniche: [1.18, 1.15, 1.15] }, FE_USE0 = [1.3, 1.35, 1.08];
+const FE_GO = [0.95, 0.97, 0.97], FE_LOW = 0.8, FE_ATK = 1.1;
 function feRate(G, laps, c) {
   c = c || G.cars.find((x) => !x.absent && x !== G.player) || G.player; const mode = Phys.mode | 0, need = c === G.player || !c.ai ? FE_GO[mode] / (FE_USE[Track.id] || FE_USE0)[mode] : FE_NEED[mode], p = carPerf(c), a = (c.P && c.P.aero) || 0;
   const P = { vMax: p.vMax, accel: p.accel, brake: p.brake, grip: (AI.gripOf ? AI.gripOf(c) : p.grip) / (a ? aeroF(a, c.vf || 0) : 1), aero: a }, o = {};
