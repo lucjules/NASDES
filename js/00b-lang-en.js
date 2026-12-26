@@ -702,7 +702,7 @@ Object.assign(I18N.en, {
 "Feu vert ! Le dernier sera éliminé, encore et encore, jusqu'au vainqueur !": "Green light! The last car goes out, again and again, until we have a winner!",
 "Arrivée P{n}, mais avec {s} secondes de pénalité. Le classement va encore bouger.": "You cross the line P{n}, but with a {s}-second penalty. The order will still change.",
 "Cette manche est pour toi !": "This stage is yours!",
-"Tu es éliminé, P{n}. On fera mieux à la prochaine.": "You're out, P{n}. We'll do better next time.",
+"Tu es éliminé. On fera mieux à la prochaine.": "You're out. We'll do better next time.",
 "Il te reste le tour joker à faire. Prends le couloir intérieur avant l'arrivée.": "You still have your joker lap to do. Take the inside lane before the finish.",
 "Tour joker à faire avant l'arrivée : couloir intérieur balisé": "Joker lap still to do before the finish: marked inside lane",
 "Drapeau jaune, drapeau jaune. Doucement.": "Yellow flag, yellow flag. Take it easy.",

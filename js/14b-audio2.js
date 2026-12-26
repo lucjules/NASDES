@@ -169,7 +169,7 @@ const Chatter = (() => {
     fuelLow: ['Carburant : {n} tours restants. Pense aux stands.'], fuelSave: ['Carburant : {n} tours, et il en reste {m}. Lève le pied avant les freinages.'], fuelCrit: ['Réservoir presque vide ! Rentre aux stands maintenant !'],
     tyres: ['Les pneus sont usés ({n} %). Un arrêt serait bien.'], rain: ['La pluie arrive. Prudence dans les virages !'], rainHard: ['Piste très glissante. Reste fluide, pas de geste brusque.'], dry: ['La piste sèche. Tu peux attaquer à nouveau.'],
     lastLap: ['Dernier tour ! Donne tout.', 'Dernier tour. Reste concentré jusqu\'à la ligne.'], fastLap: ['Meilleur tour de la course : {t}. Superbe.', 'Tour le plus rapide en piste, {t}. Continue.'], lead: ['Tu prends la tête ! Garde le rythme.', 'Tu es en tête. Tout va bien, continue comme ça.'], gain: ['Joli dépassement, tu es P{n}.', 'P{n} ! Continue comme ça.'],          // fastLap : audit 8, lot D
-    dmg1: ['Voiture abîmée ({n} %). Ménage-la.'], dmg2: ['Gros dégâts ! Évite tout contact maintenant.'], finPen: ['Arrivée P{n}, mais avec {s} secondes de pénalité. Le classement va encore bouger.'], elim: ['Tu es éliminé, P{n}. On fera mieux à la prochaine.'], joker: ['Il te reste le tour joker à faire. Prends le couloir intérieur avant l\'arrivée.'], crash: ['Ça va ? Réponds si tu m\'entends !'],
+    dmg1: ['Voiture abîmée ({n} %). Ménage-la.'], dmg2: ['Gros dégâts ! Évite tout contact maintenant.'], finPen: ['Arrivée P{n}, mais avec {s} secondes de pénalité. Le classement va encore bouger.'], elim: ['Tu es éliminé. On fera mieux à la prochaine.'], joker: ['Il te reste le tour joker à faire. Prends le couloir intérieur avant l\'arrivée.'], crash: ['Ça va ? Réponds si tu m\'entends !'],
     pitIn: ['Entre aux stands, on t\'attend.'], pitOut: ['Bon arrêt. Sors proprement, attention au trafic.', 'C\'est bon, vas-y ! Pneus froids, doucement au premier virage.'],
     win: ['Victoire ! Magnifique, bravo à toute l\'équipe !', 'Oui ! Tu as gagné ! Quelle course !'], podium: ['Podium ! Superbe course.', 'C\'est un podium ! Très beau travail.'], fin: ['Course terminée, P{n}. On analysera ça.'], out: ['Course terminée pour toi. On fera mieux la prochaine fois.'],
     rival: ['Ton rival {n} est juste {d} toi.'],
@@ -343,7 +343,7 @@ const Chatter = (() => {
     S.done = true; const p = G.player, win = G.cars.find((c) => c.finishPos === 1), sec = G.cars.find((c) => c.finishPos === 2);
     Q.length = 0;                             // la course est finie : ce qui attendait n'a plus de sens
     if (p.out) radio('out', null, 3);
-    else if (G.qm && G.qm.id === 'elim' && p.elim) { radio('elim', { n: p.finishPos || p.rank }, 3); return; }          // éliminé : les autres courent encore, il n'y a ni vainqueur ni deuxième à annoncer
+    else if (G.qm && G.qm.id === 'elim' && p.elim) { radio('elim', null, 3); return; }          // éliminé : les autres courent encore, il n'y a ni vainqueur ni deuxième à annoncer
     else if (p.penAdded > 0) { radio('finPen', { n: p.finishPos || p.rank, s: p.penAdded }, 3); Sfx.cheer(); return; }          // avec une pénalité, ni ta place ni le vainqueur ne sont sûrs (avant : « P11 », puis 18e au classement)
     else { const pos = p.finishPos || p.rank; radio(pos === 1 ? 'win' : isPod(pos) ? 'podium' : 'fin', { n: pos }, 3); }
     if (win === p) { cast('winMe', null, 0, 3); if (sec) cast('win2', { b: sec.name }, 1, 3); }
