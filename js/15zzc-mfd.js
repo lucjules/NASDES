@@ -86,7 +86,7 @@ const MFD = (() => {
     for (const o of G.order) { if (o === c || o.gone || o.out || o.finished || o.pit) continue; const d = (o.dist - c.dist) / v; if (d > 0 && d < ahead) ahead = d; else if (d < 0 && -d < behind) behind = -d; }
     const left = Strat.left(G, c), fuelOn = Phys.fuel && RaceK.fuel > 0 && !D.energy;
     let m = null; if (fuelOn) { const per = Strat.lapFuel(G, c); m = (per > 0 ? c.fuel / per : 99) - left; }
-    const heat = Phys.sim ? c.heat || 88 : 88, eng = (c.pz || Pieces.ZERO).eng || 0, rt = raceT(G);
+    const heat = c.heat || 88, eng = (c.pz || Pieces.ZERO).eng || 0, rt = raceT(G);
     const rainSoon = P.rainAt > rt && P.rainAt - rt < lt * 1.2 && P.peak > 0.6;
     const lw = W.lineWet(), wantWet = lw > 0.45 || (W.rain > 0.3 && W.wet > 0.25) || rainSoon;          // humidité de la trajectoire : c'est elle qui choisit la gomme
     let comp = 3;
@@ -132,7 +132,7 @@ const MFD = (() => {
       }
     } else if (key === 'engine') {
       const save = a.heat > 112 || a.eng > 40 || (a.m != null && a.m < -0.3), fight = a.ahead < 1 || a.behind < 0.6;
-      if (!D.energy && Sport.of(G).maps) rows.push(opt(T('Mode moteur'), ['Préservation', 'Normal', 'Puissance'], c.eng == null ? 1 : c.eng, (i) => { c.eng = i; }, T('Puissance : plus vite, mais le moteur chauffe et casse plus facilement'), save ? 0 : fight && a.heat < 104 && (a.m == null || a.m > 0.6) ? 2 : 1));
+      if (!D.energy && Sport.of(G).maps) rows.push(opt(T('Mode moteur'), ['Préservation', 'Normal', 'Puissance'], c.eng == null ? 1 : c.eng, (i) => { c.eng = i; }, T('Puissance : plus vite pendant 40 s environ, puis le moteur surchauffe et perd sa force. Préservation : il refroidit et casse moins'), save ? 0 : fight && a.heat < 104 && (a.m == null || a.m > 0.6) ? 2 : 1));
       if (!D.energy && Sport.of(G).maps && Phys.fuel && RaceK.fuel > 0) rows.push(opt(T('Mélange carburant'), ['Pauvre', 'Standard', 'Riche'], c.mix == null ? 1 : c.mix, (i) => { c.mix = i; }, T('Pauvre : 15 % de carburant en moins, un peu moins de puissance'), a.m == null ? null : a.m < -0.15 ? 0 : a.m > 1.5 && a.ahead < 1.5 ? 2 : 1));
       if (c.ers != null) rows.push(opt(T('Déploiement hybride'), ['Récupération', 'Équilibré', 'Dépassement'], c.ersMode == null ? 1 : c.ersMode, (i) => { c.ersMode = i; }, T('Dépassement : plus de poussée, la batterie se vide vite'), c.ers < 15 ? 0 : fight && c.ers > 30 ? 2 : 1));
       if (D.energy) rows.push(tipped({ label: T('Mode attaque'), val: c.attackT > 0 ? T('ACTIF {s} s', { s: Math.ceil(c.attackT) }) : T('{n} restant(s)', { n: c.attacks | 0 }), dec: () => {}, inc: () => G.attack(), hint: T('→ : déclencher (45 s de puissance en plus)') }, (c.attacks | 0) > 0 && !(c.attackT > 0) && a.ahead < 1.2 ? T('Déclencher') : null, () => G.attack()));
@@ -187,7 +187,7 @@ const MFD = (() => {
         h += line(T('Aileron mobile'), st, c.drs ? 'ok' : ''); h += line(T('Zones'), String(z.length));
       }
       if (G._p2p) h += line(T(G._push ? G._push.lab : 'Push-to-pass'), c.p2pT > 0 ? T('ACTIF {s} s', { s: Math.ceil(c.p2pT) }) : T('{s} s de réserve', { s: Math.ceil(c.p2pLeft || 0) }), c.p2pT > 0 ? 'ok' : '');
-      if (Phys.sim) h += line(T('Température moteur'), Math.round(c.heat || 88) + ' °C', (c.heat || 0) > 118 ? 'warn' : '');
+      if (Phys.sim || c.eng === 2) h += line(T('Température moteur'), Math.round(c.heat || 88) + ' °C', (c.heat || 0) > 118 ? 'warn' : '');
     } else if (key === 'radio') {
       h += Radio.info(G);
     } else {
@@ -207,7 +207,7 @@ const MFD = (() => {
       void z;
       h += line(T('Suspension, alignement'), Math.abs(c.pull || 0) < 0.02 ? T('alignée') : T(c.pull > 0 ? 'tire à gauche' : 'tire à droite'), Math.abs(c.pull || 0) >= 0.02 ? 'warn' : '');
       if (c.flat) h += line(T('Crevaison'), T('OUI'), 'warn');
-      if (Phys.sim) h += line(T('Moteur'), Math.round(c.heat || 88) + ' °C' + ((c.grille || 0) > 0.05 ? ' · ' + T('calandre {p}', { p: pct(c.grille) }) : ''), (c.heat || 0) > 118 ? 'warn' : '');
+      if (Phys.sim || c.eng === 2) h += line(T('Moteur'), Math.round(c.heat || 88) + ' °C' + ((c.grille || 0) > 0.05 ? ' · ' + T('calandre {p}', { p: pct(c.grille) }) : ''), (c.heat || 0) > 118 ? 'warn' : '');
     }
     return h;
   }

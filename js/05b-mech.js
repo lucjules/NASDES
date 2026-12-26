@@ -175,17 +175,19 @@ const Mech = (() => {
     const v = Math.hypot(car.vx, car.vz);
     // envol : une voiture qui tourne en marche arrière très vite se soulève
     if (v > 45 && (car.vf < -18 || Math.abs(car.vl) > 32) && rnd() < 0.35 * dt) startFlip(car, 22 + rnd() * 6);
-    if (!sim()) return;
-    if (!failOn) { car.heat = 88; return; }
+    /* mode moteur : « Puissance » chauffe dans tous les modes de conduite ; après 40 s environ, au-dessus de 118 °C, le moteur perd plus qu'il ne gagne (Mech.perf)
+       et il faut le laisser refroidir. Avant : +10 °C seulement en simulation, rien en arcade, donc un gain gratuit */
+    const eng = car.eng === 2 ? 34 : car.eng === 0 ? -10 : 0;
+    if (!sim() || !failOn) { car.heat += (88 + eng - car.heat) * Math.min(1, dt / 18); return; }
     // crevaison d'usure
     if (car.tire > 0.86 && !car.flat && rnd() < 0.03 * (car.tire - 0.86) / 0.14 * dt * (v > 30 ? 1 : 0)) puncture(car, 'wear');
     // surchauffe : calandre bouchée, aspiration prolongée, air chaud
     car.exposure = clamp((car.exposure || 0) + (car.draft > 0.6 ? dt : -dt * 0.6), 0, 60);
     if (car.draft > 0.7 && rnd() < 0.004 * dt) car.grille = Math.min(1, (car.grille || 0) + 0.25);           // papier, gomme, débris collés sur la calandre
-    const target = 88 + (car.P.heatAdd || 0) + (car.eng === 2 ? 10 : car.eng === 0 ? -5 : 0) + 26 * (car.grille || 0) + 0.3 * (car.pz ? car.pz.cool : 0) + 0.35 * car.exposure + 0.4 * (Weather.tAir - 25) - (car.draft < 0.2 ? 4 : 0);
+    const target = 88 + (car.P.heatAdd || 0) + eng + 26 * (car.grille || 0) + 0.3 * (car.pz ? car.pz.cool : 0) + 0.35 * car.exposure + 0.4 * (Weather.tAir - 25) - (car.draft < 0.2 ? 4 : 0);
     car.heat += (target - car.heat) * Math.min(1, dt / 18);
     // casse moteur : très rare, beaucoup plus probable en surchauffe ou avec un moteur poussé
-    const fragile = (car.P.fragile || 1) * (car.eng === 2 ? 1.8 : 1) * (1 + (car.pz ? car.pz.eng : 0) / 20),          // moteur touché par un choc : il casse bien plus facilement          // R2 : mode moteur « puissance » = moteur plus chaud et plus fragile
+    const fragile = (car.P.fragile || 1) * (car.eng === 2 ? 1.8 : car.eng === 0 ? 0.5 : 1) * (1 + (car.pz ? car.pz.eng : 0) / 20),          // moteur touché par un choc : il casse bien plus facilement          // R2 : mode moteur « puissance » = moteur plus chaud et plus fragile
            hot = car.heat > 132 ? 1 + (car.heat - 132) * 4 : 1;
     if (rnd() < 7.6e-6 * fragile * hot * dt) blowEngine(car);                             // ≈ 1 casse pour 10 courses de 10 min à 22 voitures
   }

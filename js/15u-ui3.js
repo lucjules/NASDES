@@ -445,7 +445,7 @@ const Telem = (() => {
   const chip = (a, t, on) => '<div class="chip' + (on ? ' on' : '') + '" data-sa="' + a + '" role="button">' + T(t) + '</div>';
   const rs = G.renderSettings;
   G.renderSettings = function () {
-    rs.apply(this, arguments); if (this.setView === 'race') return;
+    rs.apply(this, arguments);
     const rows = $('setRows'), L = Lay.data(this);
     if (this.setGroup === 'hud') rows.insertAdjacentHTML('afterbegin', row('Disposition de l\'affichage', 'Préréglages, ou déplace, masque et agrandis chaque élément du HUD', HUD_PRESETS.map((p) => chip('hudp:' + p.id, p.name, L.hud.p === p.id)).join('') + (L.hud.p === 'custom' ? chip('hudp:custom', 'Personnalisé', true) : '') + chip('hudedit', 'Modifier ▸', false)));
     if (this.setGroup === 'ctrl' && Input.state.touch) { const n = Object.keys(L.touch.pos).length; rows.firstElementChild.insertAdjacentHTML('afterend', row('Disposition des commandes tactiles', n ? 'Disposition personnalisée' : 'Déplace et agrandis le volant, les pédales et les boutons', chip('touchedit', 'Modifier ▸', false) + (n || Object.keys(L.touch.sz).length ? chip('touchreset', 'Par défaut', false) : ''))); }

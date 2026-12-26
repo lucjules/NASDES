@@ -205,6 +205,9 @@ const PU = {
     if (car.ers != null) { const d = car.ersMode == null ? 1 : car.ersMode; const q = car.P.ersK || 1; if (car.ers <= 0 || d === 0) { out.vMax *= 1 - 0.015 * q; out.accel *= 1 - 0.06 * q; } else if (d === 2) { out.vMax *= 1 + 0.015 * q; out.accel *= 1 + 0.06 * q; } }
   }
 };
+/* usure des pneus due aux réglages (1 = voiture neutre) : lue par la conduite et par l'écran des réglages.
+   La chaleur suit le même sens : un pneu peu gonflé s'écrase, il accroche plus, chauffe et s'use (avant : il refroidissait, et la pression basse faisait perdre du temps) */
+const setupWear = (S, F, K) => (1 + 0.06 * S.camber * F.camber * K) * (1 - 0.05 * S.press * F.press * K) * (1 + 0.02 * S.stiff * F.stiff * K);
 /* humidité de la piste sous une voiture ; sans position connue, celle de toute la piste */
 const wetAt = (car) => (car.pj ? TrackState.wetAt(car.pj.s, car.pj.lat, car.wetRef) : Weather.wet);
 function carPerf(car, out) {
@@ -350,7 +353,7 @@ function stepCar(car, h) {
   const wTarget = shaped * Math.min(Math.abs(wGeom), wCap) * (vf >= 0 ? 1 : -1);
   // Quand la voiture dérape (cap ≠ trajectoire), les pneus ne guident plus : la rotation n'obéit plus au volant
   // et s'éteint lentement => un tête-à-queue dure plusieurs secondes au lieu d'être amorti en 0,1 s.
-  const slip = Math.abs(vl) / (sp + 3), sl = smooth01((slip - (0.1 - 0.012 * bal - 0.01 * Math.max(0, bias) * brk)) / 0.5);      // sur-vireur / freins arrière : la voiture décroche plus tôt
+  const slip = Math.abs(vl) / (sp + 3), sl = smooth01((slip - (0.1 - 0.012 * bal - 0.01 * bias * brk)) / 0.5);      // sur-vireur / freins arrière : la voiture décroche plus tôt ; freins avant : plus tard
   // les pneus ne peuvent changer la rotation que d'une quantité limitée par seconde (adhérence saturée) : un choc
   // qui lance la voiture en rotation à haute vitesse ne s'éteint donc pas en un instant, le glissement a le temps de s'installer
   const maxDw = (PH.yawAcc + PH.yawAccLow * (1 - Math.min(sp / 40, 1))) * h;
@@ -377,7 +380,7 @@ function stepCar(car, h) {
   if (!car.hold) {
     const wet = Weather.wet > 0 ? wetAt(car) : 0;          // des pneus pluie s'épargnent en roulant dans l'humide, à côté de la trajectoire sèche
     const C = COMP[car.comp | 0] || COMP[1], load = Math.min(Math.abs(car.aLat) / 24, 1.4);
-    let wm = C.wear * Phys.wearK * (S ? (1 + 0.06 * S.camber * F.camber * KS) * (1 - 0.05 * S.press * F.press * KS) * (1 + 0.02 * S.stiff * F.stiff * KS) : 1);
+    let wm = C.wear * Phys.wearK * (S ? setupWear(S, F, KS) : 1);
     if (car.comp === 3) wm *= 1 + 1.2 * clamp((0.36 - wet) / 0.12, 0, 1);                                                       // pneus pluie sur le sec : ils fondent
     car.tire = Math.min(1, car.tire + CFG.tire.rate * RaceK.wear * (car.P.wear || 1) * Cond.wear * wm * (CFG.tire.base + Math.pow(load, 1.5) + 0.3 * brk) * h);
     /* surface de la gomme, dans tous les modes : l'herbe et le gravier la salissent, elle se nettoie en 300 m environ sur la piste ; une glissade la brûle,
@@ -389,7 +392,7 @@ function stepCar(car, h) {
     if (Phys.temp) {                                                                                           // température : les virages et les freinages chauffent, l'air refroidit (plus quand c'est mouillé)
       /* audit 8 (lot B) : moins de chaleur (avant 6 : 106 à 115 °C en Grand Prix comme en stock-car, loin au-dessus des tendres) ; une glissade
          chauffe ; la gomme a sa chaleur (hk) et sa masse thermique (tm) */
-      const heat = C.hk * (TIRE_HEAT * Math.pow(load, 1.5) + 2.1 * brk + 7 * sl) * (S ? 1 + 0.04 * S.press * F.press * KS + 0.02 * S.camber * F.camber * KS : 1), cool = (car.tt - Weather.tTrack) * 0.045 * (0.4 + 0.6 * Math.min(sp / 70, 1)) * (1 + 1.4 * wet);
+      const heat = C.hk * (TIRE_HEAT * Math.pow(load, 1.5) + 2.1 * brk + 7 * sl) * (S ? 1 - 0.02 * S.press * F.press * KS + 0.02 * S.camber * F.camber * KS : 1), cool = (car.tt - Weather.tTrack) * 0.045 * (0.4 + 0.6 * Math.min(sp / 70, 1)) * (1 + 1.4 * wet);
       car.tt = clamp(car.tt + (heat - cool) / (C.tm || 1) * h, 0, 160);
     }
   }

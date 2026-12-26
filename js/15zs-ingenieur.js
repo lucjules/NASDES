@@ -8,9 +8,10 @@
    - préréglages Qualif, Course et Départ (en plus des existants) ;
    - carrière : un réglage mémorisé par circuit (profile.setups), repris à chaque visite.
    ===================================================================== */
+/* les préréglages ne touchent ni aux gommes ni à l'essence : « Qualif » laissait sinon 30 % d'essence et des tendres pour la course */
 SETUP_PRESETS.push(
-  { id: 'qualy', name: 'Qualif', v: { df: 1, press: -1, camber: 2, bal: 1, stiff: 1, bias: 0, gear: 0, comp: 0, fuel: 3 } },
-  { id: 'race', name: 'Course', v: { df: 0, press: 1, camber: -1, bal: -1, stiff: 0, bias: 0, gear: 0, comp: 1, fuel: 10 } },
+  { id: 'qualy', name: 'Qualif', v: { df: 1, press: -1, camber: 2, bal: 1, stiff: 1, bias: 0, gear: 0 } },
+  { id: 'race', name: 'Course', v: { df: 0, press: 1, camber: -1, bal: -1, stiff: 0, bias: 0, gear: 0 } },
   { id: 'start', name: 'Départ', v: { df: 1, press: 0, camber: 0, bal: -1, stiff: 0, bias: -1, gear: -2 } }
 );
 const Eng = (() => {
@@ -50,8 +51,8 @@ const Eng = (() => {
     else if (lim < 0.02 && tel.straight > 30 && us < 0.05 && (os < 0.03 || SLIDE_DEG[tel.disc])) { out.push(T('La voiture est saine : on peut gagner en vitesse de pointe.')); add(fields().includes('df') ? 'df' : 'gear', fields().includes('df') ? -1 : 1); }
     if (Phys.temp && tel.ttN > 60) {
       const C = COMP[tel.comp] || COMP[1], dT = tel.tt / tel.ttN - C.topt;
-      if (dT < -10) { out.push(T('Pneus trop froids : {d} °C sous leur fenêtre.', { d: Math.round(-dT) })); add('press', 1); add('camber', 1); }
-      else if (dT > 12) { out.push(T('Pneus trop chauds : {d} °C au-dessus de leur fenêtre.', { d: Math.round(dT) })); add('press', -1); add('camber', -1); }
+      if (dT < -10) { out.push(T('Pneus trop froids : {d} °C sous leur fenêtre.', { d: Math.round(-dT) })); add('press', -1); add('camber', 1); }
+      else if (dT > 12) { out.push(T('Pneus trop chauds : {d} °C au-dessus de leur fenêtre.', { d: Math.round(dT) })); add('press', 1); add('camber', -1); }
     }
     if (tel.laps >= 2 && tel.wear / tel.laps > 0.06) { out.push(T('Ils s\'usent vite : {p} % par tour.', { p: Math.round(100 * tel.wear / tel.laps) })); add('camber', -1); add('press', 1); }
     for (const k in ch) { if (!fields().includes(k)) { delete ch[k]; continue; } ch[k] = clamp(S[k] + ch[k], -5, 5) - S[k]; if (!ch[k]) delete ch[k]; }

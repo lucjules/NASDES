@@ -165,7 +165,7 @@
     else { c.restartLat = null; c.ai.lapK = slow; }
   }
   function runs(G, Q, dt) {
-    const L = Track.total, o = Save.opt, lim = o.limits && !G.noPen && Track.def.apronOuter > 0 && !Track.dirt;
+    const L = Track.total, o = Save.raceOpt(G), lim = o.limits && !G.noPen && Track.def.apronOuter > 0 && !Track.dirt;
     for (const [c, r] of Q.runs) {
       if (r.ph === 'done') continue;
       if (r.ph === 'wait') {
@@ -330,7 +330,7 @@
       return;
     }
     // limites de piste (même règle qu'en course, js/15o-rules2.js) : sortie franche de plus de 0,3 s → tour annulé
-    const o = Save.opt;
+    const o = Save.raceOpt(G);
     if (!me.bad && o.limits && !G.noPen && Track.def.apronOuter > 0 && !Track.dirt) {
       const off = Math.abs(p.pj.lat) > Track.HW + 1.1 && v > 22;
       me.offT = off ? me.offT + dt : 0;

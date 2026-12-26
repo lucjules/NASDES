@@ -389,9 +389,13 @@ const Save = (() => {
       box = sanBox(d); draft = null; write(); return { ok: true };
     } catch (e) { return { ok: false, error: 'json' }; }
   }
+  /* règles de course (RÉGLAGES › Course) lues par la course en cours : les choix du joueur, sauf en ligne et dans les épreuves à classement,
+     où tout le monde a les mêmes règles ; seule la façon d'ouvrir l'aileron (à la touche ou automatique) reste la sienne */
+  const DEF = optDefaults(), COMMON = Object.freeze(Object.assign({}, DEF, { drs: 2 })), COMMON_AUTO = Object.freeze(Object.assign({}, DEF, { drs: 1 }));
+  const raceOpt = (G) => (G && (G.netRun || G.special) ? (box.opt.drs === 1 ? COMMON_AUTO : COMMON) : (G && G.profile && G.profile.opt) || box.opt);
   /* compatibilité des tests : une « racine » complète (garage + meta + carrière) bornée */
   function sanitize(d) { const o = sanQuick(d); o.meta = sanMeta(d && d.meta); o.career = sanCareer(d && d.career); return o; }
-  return { SAVE_V, get garage() { return box.garage; }, load, save, wipe, sanRules, ceff, careerOpt, sanQCfg, QUICK_DEF, RULESETS, SKIES, qeff, clearOver: (k) => { if (k) delete over[k]; else over = {}; }, setUser, get quick() { return box.quick; }, careers, selectCareer, newDraft, deleteCareer, unlocked, unlockCat, exportText, importText, sanitize, sanOpt, careerDefaults, OPT_MAX, KEY_ACTIONS, MAX_CAREERS,
+  return { SAVE_V, get garage() { return box.garage; }, load, save, wipe, sanRules, ceff, careerOpt, sanQCfg, QUICK_DEF, RULESETS, SKIES, qeff, clearOver: (k) => { if (k) delete over[k]; else over = {}; }, setUser, get quick() { return box.quick; }, careers, selectCareer, newDraft, deleteCareer, unlocked, unlockCat, exportText, importText, sanitize, sanOpt, careerDefaults, raceOpt, OPT_MAX, KEY_ACTIONS, MAX_CAREERS,
     get ok() { return ok; }, get note() { return note; }, get stories() { return box.stories || (box.stories = []); }, get opt() { return box.opt; }, get keys() { return box.keys; }, get pad() { return box.pad; }, get cur() { return box.cur; }, get count() { return box.careers.length; }, writeBox: write };
 })();
 
