@@ -371,7 +371,10 @@ const Game = {
   },
   toast(msg, ms) {
     const t = $('toast'); t.textContent = T(msg); t.classList.add('on');
-    clearTimeout(this._tt); this._tt = setTimeout(() => t.classList.remove('on'), ms || 1400);
+    clearTimeout(this._tt); let n = 0;
+    /* pas de place à l'écran (15zzzk-place.js) : le message attend son tour, six secondes au plus, au lieu de passer sans être vu */
+    const fin = () => { if (t._pc && n < 12) { n++; this._tt = setTimeout(fin, 500); } else if (n && n < 20) { n = 20; this._tt = setTimeout(fin, 1300); } else t.classList.remove('on'); };
+    this._tt = setTimeout(fin, ms || 1400);
   },
 
   /* message de détail (les autres pilotes, ce qui se lit déjà ailleurs à l'écran) : seulement avec « Messages en course : Tous » */
@@ -832,7 +835,7 @@ const Game = {
     Sound.setMix({ eng: volOf(o.veng), fx: volOf(o.vfx), mus: volOf(o.vmus, 60) });
     const B = document.body, st = document.documentElement.style;
     B.classList.toggle('arrows', o.scheme === 1); B.classList.toggle('slide', o.scheme === 2); IN.wheelMax = [1.22, 1.75, 2.62][o.wheelang == null ? 1 : o.wheelang]; B.classList.toggle('lefty', !!o.hand); B.classList.toggle('autogas', !!o.autogas);
-    st.setProperty('--ts', TSIZES[o.tsize]); st.setProperty('--to', TOPACS[o.topac]); st.setProperty('--hs', HUDS[o.hud]);
+    st.setProperty('--ts', TSIZES[o.tsize]); st.setProperty('--to', TOPACS[o.topac]); st.setProperty('--hs', hudScale(o));
     this.applyQuality(); this.applyLod(); Look.apply(this, this.lookLevel()); this.applyDraw();
     B.classList.toggle('showfps', !!o.showFps);
     B.classList.toggle('nomap', !o.map); B.classList.toggle('manual', o.gearbox === 1);
@@ -914,7 +917,7 @@ const Game = {
     const paid = Math.min(this.profile.money, n); this.profile.money -= paid; this.raceSpent += paid; if (this.career && this.career.inRace) this.career.inRace.spent += paid; this.persist(); return paid;
   },
   cashPop(txt) {
-    const e = $('cash'); e.textContent = txt; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); Sound.chime();
+    const e = $('cash'); e.textContent = txt; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); clearTimeout(this._ct); this._ct = setTimeout(() => e.classList.remove('on'), 1800); Sound.chime();
   },
   passBonus() { return this.mode === 'career' && Argent.pilot(this.career) ? 0 : CFG.eco.passBonus * Diff.pay; },          // prime d'un dépassement : division, niveau, manche et économie de la catégorie (Diff.pay)
   passPay() { return Math.round(Math.min(this.passes, CFG.eco.passCap) * this.passBonus()); },          // audit 8 (lot G) : le montant affiché en course est celui qui est payé (avant : sans Diff.pay à l'écran, et l'économie de la catégorie comptée deux fois au règlement)
@@ -1582,7 +1585,7 @@ const Game = {
     /* R8 : anciennes surcouches : feux du départ arrêté (15n-race.js), jaune local et VSC (15z-incidents.js), bandeaux du lancement et des
        qualifications (15za-joueur.js), faux départ (15zk-finitions.js) ; R7 : commandes tactiles (15zg-phone.js) */
     this.lightsHud(); this.incHud(); VscDelta.hud(this); this.formHud(); this.jumpHud();
-    this.phoneHudTick(dt);
+    this.phoneHudTick(dt); HudPlace.tick(dt);
     this.qmHud();          // mode Élimination : temps avant la prochaine (15zzzh-modes4.js)
     this.scoreHud(dt);          // R14 : derby (survivants, temps restant) et drift (écarts en points) : 15zd-modes.js, ancienne surcouche
   },

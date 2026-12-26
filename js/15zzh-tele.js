@@ -166,30 +166,6 @@ const Tele = (() => {
     if (H.q.some((x) => x.k === k && x.html === html)) return; H.q.push({ k, html, dur, pr }); H.q.sort((a, b) => b.pr - a.pr);
   }
   const who = (c) => '<i style="background:' + hex6(c.color) + '"></i><small>' + c.num + '</small> ' + esc(c.tag || c.name);
-  /* rectangles à ne pas couvrir : la colonne et la fenêtre relative */
-  function keepOut() { const r = []; for (const id of ['tower', 'relative']) { const e = $id(id); if (!e) continue; const b = e.getBoundingClientRect(); if (b.width > 2 && b.height > 2 && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none') r.push(b); } return r; }
-  const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-  const SLIDE = 18;          // le glissement de l'animation tvIn (css/style.css : translateX(-18px))
-  /* place un bandeau hors de la colonne et de la fenêtre relative (et de l'autre bandeau affiché) ; s'il n'y a aucune place libre, il reste caché plutôt que de les masquer */
-  function place(el, other) {
-    const K = keepOut(), A = other && other.classList.contains('on') && other.style.visibility !== 'hidden' ? K.concat([other.getBoundingClientRect()]) : K;
-    el.style.top = ''; el.style.bottom = ''; el.style.left = ''; el.style.visibility = '';
-    const W = innerWidth, Hh = innerHeight, w = el.offsetWidth, h = el.offsetHeight, tw = K[0];
-    const spots = [[W / 2 - w / 2, Hh * 0.74 - h], [W / 2 - w / 2, Hh * 0.17], [W / 2 - w / 2, Hh * 0.6 - h], [tw ? tw.right + 24 : 12, Hh * 0.17], [tw ? tw.right + 24 : 12, Hh * 0.74 - h]];
-    if (document.body.classList.contains('cockpit')) spots.push(spots.shift());          // vue cockpit (finitions 9) : le bas de l'écran est au volant, le bandeau commence en haut
-    for (const [x, y] of spots) {
-      if (x < 0 || x + w > W) continue;
-      const r = { left: x - SLIDE, right: x + w, top: y, bottom: y + h };          // refonte R16 : le bandeau entre en glissant de la gauche (tvIn) ; il ne doit pas mordre la colonne pendant ce temps
-      if (!A.some((k) => hit(r, k))) { el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(y) + 'px'; return true; }
-    }
-    el.style.visibility = 'hidden'; return false;
-  }
-  /* la colonne ou la fenêtre relative a pu changer de taille depuis : on revérifie */
-  function keepClear(el, other) {
-    if (!el || !el.classList.contains('on')) return;
-    const b = el.getBoundingClientRect();
-    if (el.style.visibility === 'hidden' || keepOut().some((k) => hit(b, k))) place(el, other);
-  }
   function battle(G) {
     const o = G.order, v = vRef(G), n = Math.min(o.length, 14); let best = null;
     for (let i = 1; i < n; i++) {
@@ -224,7 +200,7 @@ const Tele = (() => {
       if (G.tvBattle && G.time > G.tvBattle.until) { G.tvBattle = null; G.towerT = 9; }
       /* drapeaux : neutralisation, drapeau rouge */
       const fl = R.red ? 'red' : R.flag === 'yellow' && R.cphase && !rolling ? 'yel' : '';
-      if (fl !== H.flag) { H.flag = fl; flagEl.className = fl ? 'on ' + fl : ''; flagEl.textContent = fl === 'red' ? T('DRAPEAU ROUGE') : fl ? T('NEUTRALISATION') + (Incidents && Incidents.vsc ? ' · VSC' : ' · ' + T('voiture de sécurité')) : ''; if (fl) place(flagEl); }
+      if (fl !== H.flag) { H.flag = fl; flagEl.className = fl ? 'on ' + fl : ''; flagEl.textContent = fl === 'red' ? T('DRAPEAU ROUGE') : fl ? T('NEUTRALISATION') + (Incidents && Incidents.vsc ? ' · VSC' : ' · ' + T('voiture de sécurité')) : ''; }
       /* chrono de l'arrêt au stand du joueur */
       const st = p.pit && p.pit.stage;
       if (st === 'service' && !H.pit) H.pit = { t0: G.time, end: 0 };
@@ -232,14 +208,13 @@ const Tele = (() => {
       if (H.pit) {
         const tt = (H.pit.end || G.time) - H.pit.t0;
         pitEl.innerHTML = '<u>' + T('ARRÊT AU STAND') + '</u><b>' + dec(tt, 1) + ' s</b>';
-        if (!pitEl.classList.contains('on')) { pitEl.className = 'on'; place(pitEl, box); }
+        if (!pitEl.classList.contains('on')) { pitEl.className = 'on'; }
         if (H.pit.end && G.time - H.pit.end > 3.5) { H.pit = null; pitEl.className = ''; }
       }
-      keepClear(box, pitEl); keepClear(pitEl, box);
     }
     /* le bandeau en cours, puis le suivant */
     if (H.cur) { H.cur.left -= dt; if (H.cur.left <= 0) { H.cur = null; box.className = ''; } }
-    if (!H.cur && H.q.length) { H.cur = H.q.shift(); H.cur.left = H.cur.dur; box.innerHTML = H.cur.html; box.className = 'on k-' + H.cur.k; place(box, pitEl); }
+    if (!H.cur && H.q.length) { H.cur = H.q.shift(); H.cur.left = H.cur.dur; box.innerHTML = H.cur.html; box.className = 'on k-' + H.cur.k; }          // place à l'écran : 15zzzk-place.js
   }
 
   /* ===================== CAMÉRA TÉLÉ ===================== */
