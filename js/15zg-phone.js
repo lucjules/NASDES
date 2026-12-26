@@ -134,16 +134,8 @@ TOUCH_W.push({ id: 'tBar', name: 'Pause, caméra, plein écran' });
     lastQ = q; return aq.apply(this, arguments);
   };
 
-  /* téléphone : les commentateurs se rangent sous la radio (avant : deux messages sur deux lignes se chevauchaient) */
-  const BASE = 'calc(max(6px, env(safe-area-inset-top)) + 48px)';
-  let stackT = 0;
-  const stack = () => {
-    const ra = $('radio'), ca = $('cast'); if (!ra || !ca) return;
-    if (!document.body.classList.contains('touch') || ca.classList.contains('lfree') || ra.classList.contains('lfree')) { if (ca._stk) { ca.style.top = ''; ca._stk = 0; } return; }
-    const top = ra.classList.contains('on') ? Math.round(ra.getBoundingClientRect().bottom + 6) + 'px' : BASE;
-    if (ca._stk !== top) { ca.style.top = top; ca._stk = top; }
-  };
-  G.phoneHudTick = function (dt) { stackT -= dt || 0.016; if (stackT <= 0) { stackT = 0.2; stack(); sideSync(); } tiltTick(); wakeTick(dt); };          // R7 : appelé par Game.updateHud
+  let syncT = 0;
+  G.phoneHudTick = function (dt) { syncT -= dt || 0.016; if (syncT <= 0) { syncT = 0.2; sideSync(); } tiltTick(); wakeTick(dt); };          // R7 : appelé par Game.updateHud
 
   /* résultats et grille de départ ouverts : la course est finie ou pas commencée, on range les commandes et la radio */
   const resSync = () => document.body.classList.toggle('resopen', ['results', 'qres'].some((id) => { const e = $(id); return e && e.classList.contains('on'); }));

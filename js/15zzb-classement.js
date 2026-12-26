@@ -90,24 +90,24 @@ const Classement = (() => {
   function rowsFit(G, el) {
     const now = performance.now(); if (!fitDirty && now - fitT < 2000) return fitN;
     fitDirty = false; fitT = now;
-    const r = el.getBoundingClientRect(), rw = el.querySelector('.row'), hd = el.querySelector('.hd');
+    const q = el.getBoundingClientRect(), r = { left: q.left - (el._px || 0), right: q.right - (el._px || 0), top: q.top - (el._py || 0), width: q.width }, rw = el.querySelector('.row'), hd = el.querySelector('.hd');
     const rh = rw ? rw.getBoundingClientRect().height : 0;
     if (!r.width || !rh) { fitT = 0; return (fitN = 99); }          // pas encore de rangée : on remesurera dès la prochaine image (avant : 99 rangées gardées 2 s, la tour passait sur la barre d'aide)
     let bottom = innerHeight - 14;          // s'arrête au-dessus des widgets du coin bas gauche (4 pneus, schéma des dégâts) au lieu de passer dessous
-    for (const id of ['tyres', 'carMap', 'help', 'minimap']) { const w = $(id); if (!w || getComputedStyle(w).display === 'none') continue; const b = w.getBoundingClientRect(); if (b.height && b.left < r.right && b.top > r.top + 60) bottom = Math.min(bottom, b.top - 8); }
-    fitN = Math.max(5, Math.floor((bottom - r.top - (hd ? hd.getBoundingClientRect().height : 0) - 14) / rh));
+    for (const id of ['tyres', 'carMap', 'help', 'minimap', 'steerZone', 'pedalZone']) { const w = $(id); if (!w || getComputedStyle(w).display === 'none') continue; const b = w.getBoundingClientRect(); if (b.height && b.left < r.right && b.right > r.left && b.top > r.top + 60) bottom = Math.min(bottom, b.top - 8); }
+    fitN = Math.floor((bottom - r.top - (hd ? hd.getBoundingClientRect().height : 0) - 14) / rh); if (fitN < 2) fitN = 4;          // place comptée sous le compteur ; s'il n'y en a pas du tout, la tour va se ranger ailleurs (15zzzk-place.js)
     if (document.body.classList.contains('touch')) fitN = Math.min(fitN, 6);
     return fitN;
   }
   /* rangées à montrer quand tout ne tient pas : le podium, puis toi, puis ton rival, puis tes voisins ; un séparateur vaut ~1/3 de rangée */
   function pick(n, max, pi, ri) {
     const out = []; if (n <= max) { for (let i = 0; i < n; i++) out.push(i); return out; }
-    const pr = [0, 1, 2]; if (pi >= 0) pr.push(pi); if (ri >= 0) pr.push(ri);
+    const pr = max < 5 ? [0] : [0, 1, 2]; if (pi >= 0) pr.push(pi); if (ri >= 0) pr.push(ri);
     if (pi >= 0) for (let k = 1; k < n; k++) { if (pi - k >= 0) pr.push(pi - k); if (pi + k < n) pr.push(pi + k); }
     else for (let k = 3; k < n; k++) pr.push(k);
     const set = new Set();
     const cost = () => { const a = [...set].sort((x, y) => x - y); let s = a.length, prev = -1; for (const i of a) { if (i > prev + 1) s += 0.35; prev = i; } return s; };
-    for (const i of pr) { if (set.has(i) || i >= n) continue; set.add(i); if (i !== pi && i > 2 && cost() > max) { set.delete(i); break; } }        // le podium et toi : toujours
+    for (const i of pr) { if (set.has(i) || i >= n) continue; set.add(i); if (i !== pi && !(max >= 5 && i < 3) && cost() > max) { set.delete(i); break; } }        // le podium et toi : toujours
     return [...set].sort((x, y) => x - y);
   }
 
