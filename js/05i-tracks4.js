@@ -162,7 +162,8 @@ Object.assign(THEMES3, {
         const r = yaw(i0), cream = rgb(0xf4ead2); put(BOX, x, 7, z, 40, 14, 22, r, cream); put(BOX, x, 14.6, z, 42, 1.2, 23, r, rgb(0xe2d3b0)); put(SPH, x, 15, z, 11, 9, 11, 0, rgb(0x6f9a8a));
         for (const e of [-1, 1]) { const ex = x + Math.sin(r + Math.PI / 2) * e * 17, ez = z + Math.cos(r + Math.PI / 2) * e * 17; put(CYL, ex, 10, ez, 4, 20, 4, 0, cream); put(CONE, ex, 21.5, ez, 4.6, 3, 4.6, 0, rgb(0x6f9a8a)); }
         if (LV >= 1) for (let k = -4; k <= 4; k++) put(CYL, x + Math.sin(r + Math.PI / 2) * k * 4 - f.lx * sg * 11.5, 4.5, z + Math.cos(r + Math.PI / 2) * k * 4 - f.lz * sg * 11.5, 0.9, 9, 0.9, 0, rgb(0xfbf6ea));
-        const gx = x - f.lx * sg * 18, gz = z - f.lz * sg * 18; put(CYL, gx, 0.35, gz, 8, 0.7, 8, 0, rgb(0xe6dcc8)); put(CYL, gx, 0.52, gz, 7, 0.4, 7, 0, rgb(0x5aa8d0));          // eau 2 cm au-dessus de la margelle (avant : à la même hauteur, l'eau et la pierre se mélangeaient) if (LV >= 2) put(CYL, gx, 1.6, gz, 0.5, 2.4, 0.5, 0, rgb(0xe6dcc8));
+        const gx = x - f.lx * sg * 18, gz = z - f.lz * sg * 18; put(CYL, gx, 0.35, gz, 8, 0.7, 8, 0, rgb(0xe6dcc8)); put(CYL, gx, 0.52, gz, 7, 0.4, 7, 0, rgb(0x5aa8d0));          // eau 2 cm au-dessus de la margelle (avant : à la même hauteur, l'eau et la pierre se mélangeaient)
+        if (LV >= 2) put(CYL, gx, 1.6, gz, 0.5, 2.4, 0.5, 0, rgb(0xe6dcc8));
         break; }
     }
     if (MAX) for (let k = 0; k < 24; k++) { const i = (k * 61 + 17) % N; if (!inSeg(i * ds, pR.slice(0, 2))) continue; const p = (k & 1 ? inner : outer)(i, 7 + rnd(k, 31) * 4); if (!clear(p[0], p[2], 5)) continue;          // parasols du front de mer

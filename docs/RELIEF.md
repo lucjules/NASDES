@@ -6,4 +6,6 @@
 - **La caméra suit** (`js/09-camera.js`, `pente`) : complètement en vue capot et cockpit, en partie en poursuite.
 - **Le Huit de la Foire** : la route va jusqu'au croisement (avant : 3 m d'herbe de chaque côté).
 
+- **Freinage et virages** : seule la caisse plonge et se penche, les roues restent posées (`WheelRig.place`, `js/15zb-vehicules.js`). Souplesse par type de voiture dans `SUSP` (`js/05-car.js`), en degrés par g : presque rien pour un kart, beaucoup pour un camion monstre. Un nouveau type de caisse se règle là.
+
 Banc : `node tools/harness/route.js` (79 circuits, environ une minute et demie en deux parts). `--circuits=vallees,bois` pour quelques-uns, `--niveau=0` pour la qualité basse.
