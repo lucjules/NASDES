@@ -52,6 +52,7 @@ step('C. page', () => {
   for (const u of refs) if (!has(u)) ko('C. index.html appelle un fichier absent : ' + u);
   for (const f of jsDir) { const k = scripts.filter((s) => s === f).length; if (k !== 1) ko('C. ' + f + (k ? ' chargé ' + k + ' fois' : ' n\'est pas chargé par index.html')); }
   const ids = {}; for (const m of html.matchAll(/\sid="([^"]+)"/g)) ids[m[1]] = (ids[m[1]] || 0) + 1;
+  if (scripts[scripts.length - 1] !== 'js/16-main.js') ko('C. js/16-main.js doit être le dernier script : il lance le jeu, ce qui viendrait après attendrait son tour');
   for (const k in ids) if (ids[k] > 1) ko('C. id en double dans index.html : ' + k);
   return refs.length + ' fichiers, ' + Object.keys(ids).length + ' id uniques';
 });
