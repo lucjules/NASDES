@@ -84,6 +84,7 @@ async function partB(br, D, vp, tag) {
   for (let i = 0; i < 480; i++) {
     await L.sim(page, 0.25, { drawEvery: 0, auto: true });
     if (i === 160 && !pen) { pen = true; await page.evaluate(() => { const G = NASDES.Game, c = G.order[3]; if (c) { const np = G.noPen; G.noPen = false; c.pen = null; Rules.penalize(G, c, 'contact'); G.noPen = np; } }); }
+    await L.frames(page, 2);          // l'écran se range juste avant chaque image (15zzzk-place.js) : on mesure ce qui est peint
     const r = await page.evaluate(() => {
       const box = (id) => { const e = document.getElementById(id); if (!e) return null; const s = getComputedStyle(e); if (s.display === 'none' || s.visibility === 'hidden') return null; const b = e.getBoundingClientRect(); return b.width > 2 && b.height > 2 ? { l: b.left, r: b.right, t: b.top, b: b.bottom } : null; };
       const K = [box('tower'), box('relative')].filter(Boolean), V = ['tvg', 'tvPit', 'tvFlag'].map((id) => [id, box(id)]).filter((x) => x[1]);
