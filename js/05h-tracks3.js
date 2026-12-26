@@ -13,11 +13,10 @@ Object.assign(TRACKS, {
     pal: { grass: [0x6a9a52, 0x62914c], talus: 0x7d7a72, ground: 0x5f8550, hills: [0x6f7b86, 0x7c8590, 0x66727d, 0x8a929c], peaks: 2.6, snow: true, rise: 70, rock: 0x86827a, snowLine: 34 },
     rails: { kind: 'armco', near: 2, run: 'gravel', depth: 8 },
     segs: [['S', 450], ['A', 90, 45, 0], ['S', 260], ['A', -165, 24, 0], ['S', 230], ['A', 165, 26, 0], ['S', 327.395], ['A', 70, 80, 0], ['A', -40, 60, 0], ['S', 180], ['A', 110, 50, 0], ['S', 730.505], ['A', 60, 70, 0], ['A', 70, 90, 0]],
-    hills: [[0.27, 34, 0.085], [0.45, 26, 0.08], [0.66, 12, 0.07]], bumps: [[0.38, 0.12], [0.58, 0.1]] },
+    hills: [[0.27, 34, 0.085], [0.45, 26, 0.08], [0.66, 12, 0.07]] },
   urbain: { id: 'urbain', aiR: 14, name: 'Quartier des Halles', width: 13, bankDeg: 0, bankRamp: 1, apron: 1.5, apronOuter: 1.5, wallGap: 1.5, infield: 5, lapEst: 62, speedGoal: 52, theme: 'urban', noLake: true, asph: [0x3a3f47, 0x363b43],
     pal: { grass: [0xa9adb3, 0xa2a6ac], talus: 0x8d9198, ground: 0x7d8189, hills: [0x8f9aa8, 0x99a3b0, 0x86919f, 0xa1aab6], peaks: 0.45, trees: 'none' },
-    segs: [['S', 420], ['A', 90, 30, 0], ['S', 200], ['A', -90, 28, 0], ['S', 140], ['A', 90, 30, 0], ['S', 260], ['A', 90, 35, 0], ['S', 375.381], ['A', -25, 40, 0], ['A', 50, 40, 0], ['A', -25, 40, 0], ['S', 180], ['A', 90, 30, 0], ['S', 513], ['A', 90, 40, 0]],
-    bumps: [[0.3, 0.07], [0.52, 0.09], [0.77, 0.07]] },
+    segs: [['S', 420], ['A', 90, 30, 0], ['S', 200], ['A', -90, 28, 0], ['S', 140], ['A', 90, 30, 0], ['S', 260], ['A', 90, 35, 0], ['S', 375.381], ['A', -25, 40, 0], ['A', 50, 40, 0], ['A', -25, 40, 0], ['S', 180], ['A', 90, 30, 0], ['S', 513], ['A', 90, 40, 0]] },
   bowl: { id: 'bowl', name: 'Cuvette de Granit', width: 18, bankDeg: 30, bankRamp: 40, apron: 3, apronOuter: 0, wallGap: 1, infield: 26, lapEst: 18.5, speedGoal: 52, theme: 'bowl', bankBonus: 0.9,
     segs: [['S', 200], ['A', 180, 75, 1], ['S', 200], ['A', 180, 75, 1]] },
   glace: { id: 'glace', aiR: 14, name: 'Lac Gelé', width: 16, bankDeg: 0, bankRamp: 1, apron: 3, apronOuter: 3, wallGap: 4, infield: 18, lapEst: 38.5, speedGoal: 46, theme: 'ice', noLake: true, surface: 'ice', gripK: 0.56, asph: [0xd5e2ee, 0xcbd9e6],
@@ -27,21 +26,20 @@ Object.assign(TRACKS, {
     pal: { grass: [0x4f8a45, 0x488140], talus: 0x7b766b, ground: 0x4d7d45, hills: [0x5d7a5a, 0x6a6f63, 0x55734f, 0x707a6a], peaks: 1.8, rise: 45, rock: 0x8a8478 },
     rails: { kind: 'armco', near: 3, run: 'gravel', depth: 14 },
     segs: [['S', 500], ['A', 75, 70, 0], ['S', 196.077], ['A', -60, 240, 0], ['S', 96.077], ['A', 120, 45, 0], ['S', 531.763], ['A', 105, 60, 0], ['S', 857.724], ['A', -30, 80, 0], ['A', 150, 55, 0]],          // audit 8, lot C : le virage 3 passe de 60 à 240 m de rayon (même sommet, lignes droites voisines raccourcies : tools/audit/elargir.js)
-    tunnels: [[2, 0.12, 0.88], [4, 0.1, 0.9]], gorge: { seg: 6, f: 0.5, w: 70 }, hills: [[0.42, 17, 0.1], [0.2, 8, 0.05]], bumps: [[0.62, 0.1]] },
+    tunnels: [[2, 0.12, 0.88], [4, 0.1, 0.9]], gorge: { seg: 6, f: 0.5, w: 70 }, hills: [[0.42, 17, 0.1], [0.2, 8, 0.05]] },
   desert: { id: 'desert', aiR: 14, name: 'Mirage', width: 18, bankDeg: 0, bankRamp: 1, apron: 5, apronOuter: 5, wallGap: 6, infield: 30, lapEst: 60.5, speedGoal: 68, theme: 'desert', noLake: true, terrain: true, asph: [0x48443f, 0x44403b],
     pal: { grass: [0xd9b77f, 0xd2b078], talus: 0xc9a46a, ground: 0xd6b27a, hills: [0xb8693e, 0xc27a4a, 0xa95f38, 0xcc8a58], mesa: true, trees: 'none', rise: 10, dunes: 9, rock: 0xc98f5c },
     rails: { kind: 'armco', near: 6, run: 'gravel', depth: 26 },
     segs: [['S', 800], ['A', 60, 120, 0], ['S', 300], ['A', 120, 60, 0], ['S', 786.296], ['A', -45, 100, 0], ['A', 90, 70, 0], ['S', 427.84], ['A', 135, 80, 0], ['S', 200]],
-    hills: [[0.33, 5, 0.06], [0.62, 7, 0.07]], bumps: [[0.47, 0.12], [0.8, 0.1]] },
+    hills: [[0.33, 5, 0.06], [0.62, 7, 0.07]] },
   foret: { id: 'foret', aiR: 14, name: 'Forêt des Brumes', width: 13, bankDeg: 0, bankRamp: 1, apron: 2, apronOuter: 2, wallGap: 3, infield: 14, lapEst: 44.5, speedGoal: 54, theme: 'forest', noLake: true, terrain: true,
     pal: { grass: [0x3f7a3a, 0x3a7236], talus: 0x355f30, ground: 0x3b6a36, hills: [0x2f5e3a, 0x2a5534, 0x356a40, 0x2c5a37], peaks: 1.3, rise: 18, rock: 0x6d7466 },
     rails: { kind: 'armco', near: 3, run: 'gravel', depth: 12 },
     segs: [['S', 380], ['A', 70, 50, 0], ['A', -50, 60, 0], ['S', 200], ['A', 120, 40, 0], ['S', 57.059], ['A', -80, 45, 0], ['A', 100, 50, 0], ['S', 150], ['A', 60, 80, 0], ['S', 511.779], ['A', 140, 45, 0]],
-    hills: [[0.26, 8, 0.06], [0.46, 12, 0.07], [0.72, 9, 0.06]], bumps: [[0.35, 0.12], [0.55, 0.14], [0.86, 0.1]] },
+    hills: [[0.26, 8, 0.06], [0.46, 12, 0.07], [0.72, 9, 0.06]] },
   port: { id: 'port', aiR: 14, name: 'Docks du Levant', width: 16, bankDeg: 0, bankRamp: 1, apron: 3, apronOuter: 3, wallGap: 2, infield: 10, lapEst: 56.5, speedGoal: 54, theme: 'port', noLake: true, asph: [0x3d4148, 0x393d44],
     pal: { grass: [0x9a9ea3, 0x94989d], talus: 0x7d8186, ground: 0x878b91, hills: [0x7f8c99, 0x8996a2, 0x76838f, 0x93a0ab], peaks: 0.6, trees: 'none' },
-    segs: [['S', 600], ['A', 90, 35, 0], ['S', 250], ['A', 90, 35, 0], ['S', 350], ['A', -90, 30, 0], ['S', 150], ['A', 90, 30, 0], ['S', 200], ['A', 90, 40, 0], ['S', 440], ['A', 90, 50, 0]],
-    bumps: [[0.36, 0.08], [0.58, 0.08]] }
+    segs: [['S', 600], ['A', 90, 35, 0], ['S', 250], ['A', 90, 35, 0], ['S', 350], ['A', -90, 30, 0], ['S', 150], ['A', 90, 30, 0], ['S', 200], ['A', 90, 40, 0], ['S', 440], ['A', 90, 50, 0]] }
 });
 TRACK_ORDER.push('col', 'urbain', 'bowl', 'glace', 'viaduc', 'desert', 'foret', 'port');
 for (const [d, ts] of [['stock', ['bowl', 'desert']], ['truck', ['bowl']], ['late', ['bowl']], ['retro', ['bowl']], ['legends', ['bowl']], ['dirt', ['glace']], ['sprint', ['glace']],
@@ -56,7 +54,7 @@ CFG.career.venues.push(
   { id: 'icelake', name: 'Trophée du Lac Gelé', track: 'glace', laps: 9, sky: 'dawn', weather: { rainP: 0, windMax: 4, temp: -9 }, grip: 1, wear: 0.8, mist: 1.15, pay: 1.1, pts: 1, note: 'Course sur glace · adhérence très faible, neige qui tombe' },
   { id: 'gorges', name: 'Viaduc des Gorges', track: 'viaduc', laps: 5, sky: 'golden', weather: { rainP: 0.25, windMax: 6, temp: 18 }, grip: 1, wear: 1, mist: 1, pay: 1.15, pts: 1, note: 'Deux tunnels et un viaduc au-dessus de la rivière' },
   { id: 'mirage', name: 'Mirage 300', track: 'desert', laps: 6, sky: 'hot', weather: { rainP: 0.02, windMax: 8, temp: 39 }, grip: 0.97, wear: 1.2, mist: 1, pay: 1.15, pts: 1, note: 'Désert brûlant · très longue ligne droite, pneus à surveiller' },
-  { id: 'brumes', name: 'Forêt des Brumes', track: 'foret', laps: 7, sky: 'dawn', weather: { rainP: 0.35, windMax: 3, temp: 14 }, grip: 1, wear: 1, mist: 1.05, pay: 1.05, pts: 1, note: 'Route étroite sous les arbres · bosses et racines' },
+  { id: 'brumes', name: 'Forêt des Brumes', track: 'foret', laps: 7, sky: 'dawn', weather: { rainP: 0.35, windMax: 3, temp: 14 }, grip: 1, wear: 1, mist: 1.05, pay: 1.05, pts: 1, note: 'Route étroite sous les arbres · montées et descentes' },
   { id: 'docks', name: 'Docks du Levant GP', track: 'port', laps: 7, sky: 'dusk', weather: { rainP: 0.3, windMax: 7, temp: 20 }, grip: 1, wear: 1, mist: 1, pay: 1.1, pts: 1, note: 'Port industriel · conteneurs, grues et quais' }
 );
 
@@ -206,6 +204,21 @@ function buildTerrain(parent, LV) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals();
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); m.userData.noLift = true; m.receiveShadow = true; parent.add(m);
   return m;
+}
+
+/* le grand sol plat de 9 km s'arrête au bord du terrain en relief (avant : il passait aussi dessous, et recouvrait la route partout où un
+   circuit descend plus bas que lui : la piste disparaissait sous l'herbe sur sept circuits). Les lignes de sa grille les plus proches
+   du bord du terrain y sont amenées, puis les mailles du milieu sont retirées */
+function trouerSol(ground) {
+  const T = TERRAIN; if (!T || T.def !== Track.def) return;
+  const g = ground.geometry, p = g.attributes.position, X = [T.x0, T.x0 + T.nx * T.cell], Y = [-(T.z0 + T.nz * T.cell), -T.z0], n = Math.round(Math.sqrt(p.count)), xs = [], ys = [];
+  for (let i = 0; i < n; i++) { xs.push(p.getX(i)); ys.push(p.getY(i * n)); }
+  const caler = (v, [a, b]) => { const pres = (q, no) => { let m = -1; v.forEach((e, i) => { if (i !== no && (m < 0 || Math.abs(e - q) < Math.abs(v[m] - q))) m = i; }); return m; }, i = pres(a, -1), j = pres(b, i); v[i] = a; v[j] = b; v.sort((q, r) => (v0 < 0 ? q - r : r - q)); };
+  let v0 = xs[0]; caler(xs, X); v0 = ys[0]; caler(ys, Y);
+  for (let k = 0; k < p.count; k++) p.setXY(k, xs[k % n], ys[Math.floor(k / n)]);
+  const I = g.index.array, out = [], dans = (v, [a, b]) => v > a - 0.01 && v < b + 0.01;
+  for (let k = 0; k < I.length; k += 3) { const t = [I[k], I[k + 1], I[k + 2]]; if (!t.every((e) => dans(p.getX(e), X) && dans(p.getY(e), Y))) out.push(...t); }
+  g.setIndex(out); g.computeBoundingSphere();
 }
 
 /* ---------- décors des 8 lieux ---------- */

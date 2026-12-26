@@ -52,7 +52,7 @@ const Phys2 = (() => {
      pénalité de vitesse, suspension, file de départ pour les relances, fenêtre d'arrêt aux stands…) ; la course suivante partait donc un peu différemment. On les remet comme sur une voiture neuve. */
   const GONE = ['boostT', '_inLane', '_offT', '_pop', '_pfc', 'lapPart', 'speedPen', 'lastZone', 'touchT', 'tsAcc', 'sideD', 'push', '_ahead', 'startLane', 'gd', 'sf', '_ersBtn', '_rk', '_gb', '_spT', '_win'];
   G.carReset = function () {          // refonte R14 : appelé au début de Game.startRace (ancienne surcouche, partie « avant »)
-    for (const c of this.cars || []) { for (const k of GONE) delete c[k]; c.y = c.vp = c.vr = c.dp = c.dr = 0; c._d = 0; c.tail = 0; c.gear = 1; c.rpm = 0.18; c._thrP = 0; c.shiftT = 0; c.surface = 0; }
+    for (const c of this.cars || []) { for (const k of GONE) delete c[k]; c.y = c.vp = c.vb = c.vr = c.dp = c.dr = 0; c._d = 0; c.tail = 0; c.gear = 1; c.rpm = 0.18; c._thrP = 0; c.shiftT = 0; c.surface = 0; }
   };
   G.physStart = function () {          // refonte R14 : appelé à la fin de Game.startRace (ancienne surcouche, partie « après »)
     for (const c of this.cars || []) { c._wpx = c.x; c._wpz = c.z; }

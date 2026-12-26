@@ -1582,7 +1582,7 @@ Object.assign(I18N.en, {
 "Super-ovale géant · peloton en train, aspiration": "Giant superoval · nose-to-tail pack, drafting",
 "Ovale plat aux virages serrés · beaucoup de contact": "Flat oval with tight turns · lots of contact",
 "Bord de mer · très longue ligne droite, vent du large": "Seaside · very long straight, sea breeze",
-"Vieil ovale bosselé · murs tout près": "Old bumpy oval · walls very close",
+"Vieil ovale de béton · murs tout près": "Old concrete oval · walls very close",
 "Roval par l'intérieur · épingle et brume du matin": "Roval through the infield · hairpin and morning mist",
 "Routier court · chicane et freinages": "Short road course · chicane and braking",
 "Routier long · usure et carburant comptent": "Long road course · wear and fuel matter",
@@ -1702,7 +1702,7 @@ Object.assign(I18N.en, {
   'Course sur glace · adhérence très faible, neige qui tombe': 'Ice racing · very low grip, falling snow',
   'Deux tunnels et un viaduc au-dessus de la rivière': 'Two tunnels and a viaduct over the river',
   'Désert brûlant · très longue ligne droite, pneus à surveiller': 'Scorching desert · very long straight, watch your tyres',
-  'Route étroite sous les arbres · bosses et racines': 'Narrow road under the trees · bumps and roots',
+  'Route étroite sous les arbres · montées et descentes': 'Narrow road under the trees · ups and downs',
   'Port industriel · conteneurs, grues et quais': 'Industrial port · containers, cranes and quays'
 });
 /* OVALIA 3 · lot 8 : 10 nouveaux circuits */

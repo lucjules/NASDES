@@ -131,18 +131,20 @@ const TrackState = (() => {
   }
   /* image : un ruban sur toute la largeur de la piste, qui multiplie la couleur du revêtement (gomme : plus sombre ; gravillons : grains sombres) */
   const VS = 'varying vec2 vUv; varying vec3 vWP; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vWP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
-  const FS = 'uniform sampler2D tState; uniform float uSrgb; uniform float uWet; varying vec2 vUv; varying vec3 vWP;\n' +
+  const FS = 'uniform sampler2D tState; uniform float uSrgb; uniform float uWet; uniform float uGrain; varying vec2 vUv; varying vec3 vWP;\n' +
     'float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }\n' +
     'void main() { vec4 st = texture2D(tState, vUv); float d = length(vWP - cameraPosition), fade = 1.0 - smoothstep(160.0, 320.0, d);\n' +
-    ' float gr = smoothstep(0.62, 0.92, h21(floor(vWP.xz * 11.0))) * smoothstep(0.04, 0.45, st.g) * (1.0 - smoothstep(20.0, 70.0, d));\n' +
+    /* gravillons : un grain rond et décalé dans une case sur trois (avant : la case entière, on voyait un damier) ; aucun sur la terre */
+    ' vec2 gp = vWP.xz * 13.0, gc = floor(gp), go = 0.3 + 0.4 * vec2(h21(gc + 3.1), h21(gc + 7.7)); float gz = 0.1 + 0.16 * h21(gc + 5.3);\n' +
+    ' float gr = uGrain * step(0.66, h21(gc)) * (1.0 - smoothstep(gz * 0.6, gz, length(gp - gc - go))) * smoothstep(0.04, 0.45, st.g) * (1.0 - smoothstep(12.0, 35.0, d));\n' +
     ' float f = 1.0 - (0.42 * st.r * (1.0 - 0.75 * (1.0 - exp(-6.0 * uWet)) * (1.0 - st.b)) + 0.1 * st.g + 0.4 * gr) * fade;\n' +
     ' f = mix(f, pow(f, 1.0 / 2.2), uSrgb); gl_FragColor = vec4(vec3(f), 1.0); }';
   let mat = null;
   function buildMesh(G) {
     if (mesh) { if (mesh.parent) mesh.parent.remove(mesh); mesh.geometry.dispose(); }
-    if (!mat) mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { tState: { value: tex }, uSrgb: { value: 1 }, uWet: { value: 0 } }, transparent: true, depthWrite: false, fog: false, toneMapped: false,
+    if (!mat) mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { tState: { value: tex }, uSrgb: { value: 1 }, uWet: { value: 0 }, uGrain: { value: 1 } }, transparent: true, depthWrite: false, fog: false, toneMapped: false,
       blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendEquation: THREE.AddEquation, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-    mat.uniforms.tState.value = tex;
+    mat.uniforms.tState.value = tex; mat.uniforms.uGrain.value = Track.dirt ? 0 : 1;
     /* mêmes rangées que l'asphalte (04-world.js, un pas de 2,5 m) et, sur une piste relevée, assez de colonnes pour rester à plat
        là où l'inclinaison change : avant (pas de 4 m, 4 colonnes), la couche passait par endroits sous l'asphalte ou sous les
        traces de gomme (jusqu'à 20 cm dans la Cuvette), et la gomme disparaissait par triangles */
@@ -153,7 +155,8 @@ const TrackState = (() => {
       const s = (i / nr) * T; Track.frame(s, F); const y0 = Track.elevAt(s);
       for (let j = 0; j < C; j++) {
         const lat = -hw + (2 * hw * j) / (C - 1), o = i * C + j;
-        pos[o * 3] = F.x + F.lx * lat; pos[o * 3 + 1] = Track.heightAt(F.bank || 0, lat) + y0 + 0.04;          // au-dessus des traces de gomme du décor (3 cm), sous les lignes blanches (5 cm) pos[o * 3 + 2] = F.z + F.lz * lat;
+        pos[o * 3] = F.x + F.lx * lat; pos[o * 3 + 2] = F.z + F.lz * lat;
+        pos[o * 3 + 1] = Track.heightAt(F.bank || 0, lat) + y0 + 0.04;          // au-dessus des traces de gomme du décor (3 cm), sous les lignes blanches (5 cm)
         uv[o * 2] = j / (C - 1); uv[o * 2 + 1] = s / T;
       }
     }
