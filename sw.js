@@ -201,6 +201,7 @@ const FILES = [
   'js/15zzzi-kartfun.js',
   'js/15zzzj-direction.js',
   'js/15zzzk-place.js',
+  'js/15zzzl-pause.js',
   'js/16-main.js',
   'js/17-pwa.js',
   'fonts/barlow-condensed-latin-700-normal.woff2',

@@ -860,13 +860,5 @@ Object.assign(Game, {
     if (!(this._edBack && sp && sp.id === 'ta' && TRACKS[sp.track] && TRACKS[sp.track].user)) return false;
     $('results').classList.remove('on'); this.showEditor(sp.track); return true;
   };
-  // pendant un essai : « RETOUR À L'ÉDITEUR » dans le menu pause (avant : il fallait repasser par l'accueil)
-  const edTest = () => { const sp = G.special; return !!(G._edBack && sp && sp.id === 'ta' && TRACKS[sp.track] && TRACKS[sp.track].user); };
-  const pb = document.querySelector('#pause .pbtns');
-  if (pb) {
-    const bt = document.createElement('div'); bt.className = 'btn alt'; bt.id = 'btnPauseEd'; bt.setAttribute('role', 'button'); bt.style.display = 'none';
-    bt.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); const id = G.special && G.special.track; G.loaded(() => { G.goHome(); if (id) G.showEditor(id); }); });
-    pb.insertBefore(bt, pb.children[1] || null);
-  }
-  const sp0 = G.setPause; G.setPause = function (p) { const bt = $('btnPauseEd'); if (bt) { bt.textContent = T('RETOUR À L\'ÉDITEUR'); bt.style.display = p && edTest() ? '' : 'none'; } return sp0.apply(this, arguments); };
+  // pendant un essai, « RETOUR À L'ÉDITEUR » est dans le menu pause (15zzzl-pause.js)
 }
