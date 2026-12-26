@@ -96,7 +96,6 @@ body.debug #fps,body.showfps #fps{display:block}
   letter-spacing:.04em;pointer-events:none;text-shadow:0 4px 14px rgba(0,0,0,.6);opacity:0;transition:opacity .15s}
 #banner.on{opacity:1}
 #banner.long{left:20%;right:20%;top:20%;font-size:clamp(28px,7.5vmin,76px);line-height:1.05}          /* texte long : il recouvrait le classement, la vitesse et le chrono */
-@media (min-height:461px){#banner.on~#toast{top:48%}#banner.on.long~#toast{top:38%}}          /* le message passe sous le bandeau au lieu de s'écrire dessus */
 #banner.yel{color:#ffd23f}#banner.go{color:#38e07b}#banner.red{color:#ff5a5a}#banner.fin{color:#ffd23f}
 #banner.blue{color:#4da3ff}#banner.lights{font-style:normal;letter-spacing:.12em;font-size:clamp(40px,11vmin,96px)}          /* OVALIA 3 : drapeau bleu, feux de départ */
 #drsTag{position:fixed;left:50%;bottom:calc(118px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font:800 15px/1 'Barlow Condensed',sans-serif;letter-spacing:.08em;padding:5px 10px;border-radius:6px;background:rgba(11,16,32,.75);color:#7a8399;border:1px solid #25304f;pointer-events:none;z-index:5}
@@ -477,8 +476,8 @@ body.duo #stage::after{content:'';position:fixed;left:0;right:0;top:calc(50% - 2
 #tyres .ty b{opacity:.7;font-size:9px;letter-spacing:.08em}#tyres .ty em{font-style:normal;opacity:.8}
 /* schéma de la voiture (15zzm-schema.js) : vue de dessus, pièces colorées selon leur état */
 #carMap{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:66px;z-index:3;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:2px;
-  padding:5px 4px 4px;border-radius:10px;background:rgba(10,14,26,.62);opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s;visibility:hidden}
-#carMap.on{opacity:1;transform:none;visibility:visible}
+  padding:5px 4px 4px;border-radius:10px;background:rgba(10,14,26,.62);opacity:0;transition:opacity .35s;visibility:hidden}
+#carMap.on{opacity:1;visibility:visible}
 #carMap svg{width:56px;height:112px;display:block;overflow:visible}
 #carMap svg rect{stroke:rgba(5,8,16,.85);stroke-width:.8;transition:fill .25s}
 #carMap svg rect[data-t]{fill:#141821;stroke-width:2.2}
@@ -517,7 +516,7 @@ body.cb1 #mech.bad,body.cb1 #warn.hard{background:rgba(224,123,0,.95)}body.cb1 #
 body.cb2 #flagFrame.on{box-shadow:inset 0 0 0 10px #ff8fd0}body.cb2 #banner.yel,body.cb2 #banner.fin{color:#ff8fd0}body.cb2 .spot{filter:hue-rotate(250deg)}
 /* taille du texte */
 body.txt1 .box,body.txt1 #toast,body.txt1 #radio,body.txt1 #cast,body.txt1 #tuto{zoom:1.15}body.txt2 .box,body.txt2 #toast,body.txt2 #radio,body.txt2 #cast,body.txt2 #tuto{zoom:1.3}
-body.txt1{--hs:1.15}body.txt2{--hs:1.3}
+
 /* réduire les mouvements */
 body.lessmotion *,body.lessmotion *::before,body.lessmotion *::after{animation:none!important;transition:none!important}
 body.lessmotion #speedfx{display:none}
@@ -801,11 +800,6 @@ body.replay #pitPick,body.photo #pitPick{display:none}
 #feHud button{font:800 14px/1 'Barlow Condensed',sans-serif;letter-spacing:.06em;background:#4da3ff;color:#0b1020;border:0;border-radius:7px;padding:8px 10px;min-height:36px;cursor:pointer}
 #driftHud{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);font:800 italic 28px/1 'Barlow Condensed',sans-serif;color:#f15bb5;text-shadow:0 3px 10px rgba(0,0,0,.6);pointer-events:none;z-index:5}
 #driftHud.hot{color:#ffd23f}
-/* rétroviseur affiché (vue cockpit) : hybride, batterie, drift et feux de départ passent dessous (avant : par-dessus le miroir) */
-#mirror.on~#feHud,#mirror.on~#driftHud{top:calc(16px + min(34vw,340px)*.3 + env(safe-area-inset-top,0px))}
-#mirror.on~#lights{top:max(14%,calc(18px + min(34vw,340px)*.3 + env(safe-area-inset-top,0px)))}
-#mirror.on~#lights.on~#feHud,#mirror.on~#lights.on~#driftHud{visibility:hidden}
-#mirror.on~#banner{top:25%}
 body.replay #feHud,body.replay #driftHud,body.photo #feHud,body.photo #driftHud{display:none}
 .qcat.funbtn{border-style:dashed}
 .fundrawer{position:fixed;top:0;right:0;bottom:0;width:min(360px,88vw);background:#0f152a;border-left:1px solid #25304f;box-shadow:-12px 0 30px rgba(0,0,0,.45);padding:calc(18px + env(safe-area-inset-top,0px)) 16px 16px;display:flex;flex-direction:column;gap:10px;transform:translateX(105%);visibility:hidden;transition:transform .25s ease,visibility 0s .25s;z-index:40;overflow-y:auto}      /* fermé : hors de l'écran ET inaccessible au clavier / lecteur d'écran */
@@ -1310,10 +1304,11 @@ body.tvintro #hud,body.tvintro #relative,body.tvintro #delta,body.tvintro #tyres
 #tvIntro .tvskip{position:absolute;right:max(20px,3vw);bottom:max(14px,3vh);padding:6px 12px;border-radius:999px;background:rgba(6,10,22,.8);color:#dfe5f3;font-size:13px;display:flex;gap:6px;align-items:center}
 #tvIntro .tvskip kbd{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:5px;border:1px solid #3a4666;background:#141b30;font:700 11px var(--fd)}
 #tvIntro .tvskip .pb{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:10px;background:#3ddc84;color:#0b1020;font:800 11px var(--fd);font-style:normal}
-@keyframes tvIn{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}          /* 18 px : Tele.place (15zzh-tele.js, SLIDE) en tient compte pour ne pas mordre la colonne */
+@keyframes tvIn{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}@keyframes tvFondu{from{opacity:0}to{opacity:1}}
 #tvg,#tvPit,#tvFlag{position:fixed;z-index:24;display:none;pointer-events:none;color:#fff;font-size:15px;white-space:nowrap}
 #tvg.on,#tvPit.on,#tvFlag.on{display:flex}
-#tvg{align-items:center;gap:8px;padding:0 16px 0 0;max-width:min(760px,92vw);overflow:hidden;background:linear-gradient(90deg,rgba(6,10,22,.93),rgba(6,10,22,.78));border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.35);animation:tvIn .3s ease-out}
+#tvg,#tvPit,#tvFlag{left:0;right:0;margin:0 auto;width:max-content;max-width:min(760px,var(--cor,92vw));bottom:26%}body.cockpit :is(#tvg,#tvPit,#tvFlag){bottom:auto;top:17%}
+#tvg{align-items:center;flex-wrap:wrap;gap:2px 8px;padding:0 16px 0 0;overflow:hidden;background:linear-gradient(90deg,rgba(6,10,22,.93),rgba(6,10,22,.78));border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.35);animation:tvFondu .3s ease-out}
 #tvg u{text-decoration:none;align-self:stretch;display:flex;align-items:center;padding:7px 12px;font:800 14px var(--fd);letter-spacing:.04em;background:var(--y);color:#0b1020}
 #tvg u.pen{background:#ff4d4f;color:#fff}#tvg u.fl{background:#a14dff;color:#fff}#tvg u.chk{background:#fff;color:#0b1020}#tvg u.bat{background:#ff8a00;color:#0b1020}
 #tvg i{display:inline-block;width:4px;height:16px;border-radius:2px;vertical-align:middle}#tvg small{font:700 12px var(--fd);opacity:.85}#tvg b{font-weight:800}#tvg em{font-style:normal;color:#ff8a00}
@@ -1359,7 +1354,7 @@ body.resopen #tvg,body.resopen #tvPit,body.resopen #tvFlag,body.resopen #relativ
 body:not(.replay) #hlCap,body.photo #hlCap{display:none!important}
 body.replay #navHints{display:none!important}          /* R10 : le rappel des commandes recouvrait la barre du replay */
 body.summary #rpTrack,body.summary #rpSpeed,body.summary #rpMkPrev,body.summary #rpMkNext,body.irq #rpTrack,body.irq #rpSpeed,body.irq #rpMkPrev,body.irq #rpMkNext,body.irq #rpPrev,body.irq #rpNext,body.irq #rpCam{display:none}
-#hlAsk{position:fixed;right:max(14px,env(safe-area-inset-right));top:38%;z-index:25;display:none;align-items:center;gap:10px;padding:0 12px 0 0;color:#fff;font-size:14px;background:rgba(6,10,22,.9);border:1px solid rgba(255,210,63,.55);border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.4);cursor:pointer;animation:tvIn .3s ease-out}
+#hlAsk{position:fixed;right:max(14px,env(safe-area-inset-right));top:38%;z-index:25;display:none;align-items:center;gap:10px;padding:0 12px 0 0;color:#fff;font-size:14px;background:rgba(6,10,22,.9);border:1px solid rgba(255,210,63,.55);border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.4);cursor:pointer;animation:tvFondu .3s ease-out}
 #hlAsk.on{display:flex}#hlAsk u{text-decoration:none;align-self:stretch;display:flex;align-items:center;padding:8px 10px;font:800 13px var(--fd);letter-spacing:.06em;background:#ff4d4f;color:#fff;border-radius:5px 0 0 5px}
 #hlAsk b{font:800 12px var(--fd);letter-spacing:.06em;color:#0b1020;background:var(--y,#ffd23f);padding:4px 8px;border-radius:4px}
 body.replay #hlAsk,body.photo #hlAsk,body.inmenu #hlAsk{display:none!important}
@@ -1971,9 +1966,9 @@ mark.hm{background:none;color:#ff6b6b;font-weight:900;margin-right:3px}#standing
 
 /* élimination et duels (js/15zzzh-modes4.js) */
 #elimHud{display:none;position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);grid-template-columns:auto auto;align-items:center;gap:0 14px;padding:7px 16px;border-radius:12px;background:var(--panel);pointer-events:none;z-index:3;white-space:nowrap}
-#elimHud.on{display:grid}#mirror.on~#elimHud{top:calc(min(34vw,340px)*.3 + 20px + env(safe-area-inset-top,0px))}
+#elimHud.on{display:grid}
 #elimHud small{font-size:11px;font-weight:700;letter-spacing:.08em}#elimHud b{grid-row:1/3;grid-column:2;min-width:2.2em;text-align:right;font:800 32px/1 var(--fd);font-variant-numeric:tabular-nums}#elimHud span{font-size:14px;font-weight:700}
-#elimHud.hot b{color:var(--y)}#elimHud.me{background:#b3202b;color:#fff}#elimHud.me b{color:#fff}#elimHud.on~#delta{top:calc(72px*var(--hs,1))}#mirror.on~#elimHud.on~#delta{top:calc(178px*var(--hs,1))}
+#elimHud.hot b{color:var(--y)}#elimHud.me{background:#b3202b;color:#fff}#elimHud.me b{color:#fff}
 body.replay #elimHud,body.photo #elimHud,body.paused #elimHud,body.inmenu #elimHud,body.podium #elimHud,body.resopen #elimHud,body.flashback #elimHud{display:none}
 .qnote.qmrule{font-size:15px;line-height:1.4;text-align:center}
 .dboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.dcol{display:flex;flex-direction:column;gap:10px;min-width:0}.dls{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:10px}.dcol h3{margin:0;font:700 17px/1.1 var(--fd)}
@@ -2085,3 +2080,18 @@ body.dev-touch #redPanel kbd{display:none}
 #tvIntro .tvst{display:flex;align-items:center;gap:10px;margin-top:8px;font:700 18px var(--fd)}#tvIntro .tvst.alt{opacity:.7}#tvIntro .tvst u{text-decoration:none;min-width:58px;color:var(--y)}#tvIntro .tvst s{text-decoration:none}
 @media (max-height:480px){#tvIntro .tvrow{bottom:68px;gap:8px}#tvIntro .tvrow div{padding:6px 12px;gap:10px}#tvIntro .tvgrid.gp{top:8px;bottom:8px;gap:2px 10px}#tvIntro .tvgrid.gp div{font-size:13px;padding:2px 10px}#tvIntro .tvgrid.gp b{font-size:14px}#tvIntro .tvgrid.gp i.tvty{width:17px;height:17px;font-size:9px;line-height:11px}#tvIntro .tvgrid.gp div:nth-child(even){transform:translateY(7px)}}
 @media (prefers-reduced-motion:reduce){#tvIntro .tvrow div{animation:none}}
+/* une place pour chaque chose (15zzzk-place.js) : --cor est la largeur libre entre la colonne de gauche et celle de droite ; .pcache : pas de place, l'élément attend */
+#placeBord{position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.pcache{visibility:hidden!important}
+:is(#radio,#cast,#toast,#banner,#warn,#cash,#nowPlay,#lights b,#elimHud,#enduClock,#wrongWay,#hlAsk,#qBreak,#tuto,#qualy):not(.lfree){max-width:var(--cor,92vw)}
+body.txt1 :is(#toast,#radio,#cast,#tuto):not(.lfree){max-width:calc(var(--cor,92vw)/1.15)}body.txt2 :is(#toast,#radio,#cast,#tuto):not(.lfree){max-width:calc(var(--cor,92vw)/1.3)}
+:is(#toast,#warn,#cash,#enduClock):not(.lfree){white-space:normal;text-align:center}
+#banner{left:50%;right:auto;width:max-content;transform:translateX(-50%)}#banner.long{left:50%;right:auto}
+#toast{width:max-content;border-radius:16px}
+@media (max-height:460px){#mirror:not(.lfree){width:min(27vw,250px)}#lights{gap:4px}#lights b{font-size:11px;line-height:1.15}#lights i::before,#lights i::after{width:15px;height:15px}#qualy{font-size:13px;row-gap:3px}#tuto{padding:7px 12px;gap:3px;width:min(430px,92vw)}#tuto span{font-size:14px;line-height:1.2}#pitPick{padding:5px 8px;gap:4px}#pitPick button{padding:6px 8px;min-height:36px}#banner.long{font-size:26px}}
+body:has(#redPanel.on) :is(#hud,#touch,#mirror,#tBar,#tyres,#carMap,#relative,#delta,#lights){visibility:hidden}          /* drapeau rouge : la course est arrêtée, le panneau est seul à l'écran */
+/* écran multifonction au doigt : entre les boutons du haut et les pédales ; il prend la place du chrono et du bouton STANDS (la ligne « Arrêt ce tour » fait la même chose), et défile */
+body.touch #mfd{top:calc(max(6px,env(safe-area-inset-top)) + 44px);transform:none;max-height:calc(var(--bas,60vh) - max(6px,env(safe-area-inset-top)) - 44px)}
+body.touch #mfd .mcorps{overflow-y:auto;touch-action:pan-y;scrollbar-width:none}
+body.touch.mfd :is(#lapBox,#chrono,#wx,#btnPit){visibility:hidden}
+@media (max-height:520px){body.touch #mfd :is(.mf,.mhint:not(.mtip)){display:none}}

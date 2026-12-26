@@ -94,7 +94,7 @@ const Lay = (() => {
     if (w.box) { const h = home.get(el); if (h && el.parentNode !== h.parent) { const i = h.kids.indexOf(el); let ref = null; for (let j = i + 1; j < h.kids.length; j++) if (h.kids[j].parentNode === h.parent) { ref = h.kids[j]; break; } h.parent.insertBefore(el, ref); } }
     el.classList.remove('lfree'); for (const k of ['left', 'top', 'right', 'bottom', 'transform', 'transformOrigin', 'margin', 'position']) el.style[k] = '';
   }
-  const scaleOf = (G, mode, w, s) => { const o = G.profile.opt; return (mode === 'touch' ? TSIZES[o.tsize] : w.hs ? HUDS[o.hud] : 1) * LAY_SZ[s == null ? 1 : s]; };
+  const scaleOf = (G, mode, w, s) => { const o = G.profile.opt; return (mode === 'touch' ? TSIZES[o.tsize] : w.hs ? hudScale(o) : 1) * LAY_SZ[s == null ? 1 : s]; };
   function setScale(el, k) { el.style.transformOrigin = '0 0'; el.style.transform = 'scale(' + k.toFixed(3) + ')'; el.style.right = 'auto'; el.style.bottom = 'auto'; el.style.margin = '0'; }
   /* x, y : point d'ancrage en fraction de l'écran ; le côté d'ancrage (bord ou centre) dépend de la zone, pour qu'un élément qui grandit reste collé à son bord */
   function place(el, x, y) {
@@ -115,7 +115,7 @@ const Lay = (() => {
       else if (el.classList.contains('lfree')) unfree(el, w);
     }
   }
-  function apply(G) { if (!G.root || !G.root.meta) return; ensureDom(); applyMode(G, 'hud'); applyMode(G, 'touch'); tiltPedal(); }
+  function apply(G) { if (!G.root || !G.root.meta) return; ensureDom(); applyMode(G, 'hud'); applyMode(G, 'touch'); tiltPedal(); if (typeof HudPlace !== 'undefined') HudPlace.maj(); }
   /* direction à l'inclinaison : le frein prend la place du volant, un pouce par pédale (sauf s'il a été placé à la main) */
   function tiltPedal() {
     const b = $('btnBrake'); if (b.classList.contains('lfree')) return; const row = $('pedalRow'), to = document.body.classList.contains('tilt') ? $('steerZone') : row;

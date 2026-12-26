@@ -62,6 +62,7 @@ const G = {
   affichage: [
     { n: 'standings', c: H + 'standings.js --out=%c', t: 500 },
     { n: 'mfd', c: H + 'mfd.js --out=%c', t: 600 },
+    { n: 'superpositions', c: H + 'superpositions.js --images=%c', t: 1200 },
     { n: 'radio', c: H + 'radio.js --out=%c', t: 900 },
     { n: 'confort', c: H + 'confort.js', t: 600 },
     { n: 'voix', c: H + 'voix.js', t: 400 },
@@ -155,7 +156,7 @@ const G = {
    besoin du décor, pour les caméras ou les objets posés). Un banc absent de ces listes garde le jeu complet. OVALIA_RAPIDE=0 : le jeu complet pour tous */
 const RAPIDE = {
   2: ('promesses tours-vrais direction-gp fiches glisse determinism project-check save-migration nav reglages effets-reglages races secteurs-drs depart penal attaque direction caracteres reprise flashback ' +
-    'courses-longues mfd radio confort voix categories regles qualifs ui-en ui-fr pilote recit calendrier carriere-vraie journal epoques piste-gp developpement achats intersaison patron histoire ' +
+    'courses-longues mfd superpositions radio confort voix categories regles qualifs ui-en ui-fr pilote recit calendrier carriere-vraie journal epoques piste-gp developpement achats intersaison patron histoire ' +
     'equilibre weekend weekend-simule en-ligne arrivees-en-ligne kart-en-ligne synchro defi modes sauvegarde anti-triche anti-triche-ia').split(' '),
   1: ('coach temps-forts tele podium son musique standings volant inclinaison patron-ui ecuries chevauchements chevauchements-tout').split(' ')
 };

@@ -274,6 +274,7 @@ const SETTINGS = [
 ];
 const PADK = [0.8, 1, 1.25], TILTK = [0.7, 0.52, 0.35];
 const SENS = [0.7, 0.85, 1, 1.15, 1.3], DEADZ = [0, 0.05, 0.1, 0.15], RETS = [0.7, 1, 1.4], TSIZES = [0.8, 1, 1.2, 1.4], TOPACS = [0.55, 0.8, 1], HUDS = [0.85, 1, 1.2];
+const hudScale = (o) => Math.min(1.35, HUDS[o.hud] * [1, 1.15, 1.3][o.txt | 0]);          // taille de l'affichage × taille du texte (avant : la seconde effaçait la première)
 const KCURVES = [[1, 0], [1.3, 0.25], [1.6, 0.4]];     // [courbe, ralentissement de la montée à haute vitesse]
 const VOLUMES = [0, 0.3, 0.6, 1];          // ancienne échelle (4 crans), gardée pour les vieilles sauvegardes
 const volOf = (v, d) => clamp(v == null ? (d == null ? 100 : d) : v, 0, 100) / 100;          // volumes en pourcentage (curseurs), 0 à 100
