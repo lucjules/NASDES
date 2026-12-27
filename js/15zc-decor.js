@@ -35,7 +35,8 @@ const Decor = (() => {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float ph = instanceMatrix[3].x * 0.31 + instanceMatrix[3].z * 0.17;' +
           (along ? ' transformed.z += sin(uTime * ' + freq + ' - position.x * 2.6 + ph) * ' + amp + ' * position.x; transformed.y += sin(uTime * ' + (freq * 0.7).toFixed(2) + ' + position.x * 1.7 + ph) * 0.05 * position.x; }'
-            : ' transformed.x += sin(uTime * ' + freq + ' + ph) * ' + amp + ' * position.y; transformed.z += cos(uTime * ' + (freq * 0.8).toFixed(2) + ' + ph * 1.3) * ' + (amp * 0.6).toFixed(3) + ' * position.y; }'));
+            : ' transformed *= smoothstep(1.5, 3.5, distance(cameraPosition, (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz));' +          // une caméra au ras du sol (rediffusion, photo) : pas de brin géant collé à l'objectif
+              ' transformed.x += sin(uTime * ' + freq + ' + ph) * ' + amp + ' * position.y; transformed.z += cos(uTime * ' + (freq * 0.8).toFixed(2) + ' + ph * 1.3) * ' + (amp * 0.6).toFixed(3) + ' * position.y; }'));
     };
     return m;
   }

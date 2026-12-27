@@ -137,7 +137,7 @@ Object.assign(Game, {
   /* la prochaine pièce prête */
   hubStudy(cr) {
     const L = Dev.jobs(cr).slice().sort((a, b) => a.l - b.l), p = L[0]; if (!p) return T('Aucune pièce en préparation');
-    return Dev.nameOf(cr, p.d) + ' · ' + Temps.endOf(cr, p) + (L.length > 1 ? ' · ' + T('+{n} autre(s)', { n: L.length - 1 }) : '');
+    return Dev.nameOf(cr, p.d) + ' · ' + Temps.endOf(cr, p) + (L.length > 1 ? ' · ' + T(L.length > 2 ? '+{n} autres' : '+{n} autre', { n: L.length - 1 }) : '');
   },
   /* week-end à part (RDV, 13e-catcareer.js) : son nom, et ce qu'il change */
   rdvTag(v, note) { const r = v.rdv && RDV[v.rdv]; return r ? '<span class="tg rdv ' + r.cls + '"' + (note ? ' title="' + escH(T(r.note)) + '"' : '') + '>' + escH(T(r.name)) + '</span> ' : ''; },

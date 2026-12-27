@@ -65,5 +65,6 @@ Object.assign(I18N.en, {
   'Journée libre : que fais-tu ?': 'Free day: what will you do?', 'Journée avec le sponsor': 'Day with the sponsor', 'Journée à l\'atelier': 'Day at the workshop', 'Rencontre avec les fans': 'Meet the fans', 'ta popularité monte': 'your popularity grows', 'toutes les pièces avancent de {n} jours': 'every part moves forward {n} days', '+{n} points': '+{n} points',
   'Pièce montée : {p}': 'Part fitted: {p}', 'Choisir la suivante ▸': 'Pick the next one ▸', 'Pièce décevante : {p}': 'Disappointing part: {p}', 'Elle repart à l\'atelier : prête le {d}.': 'Back to the workshop: ready on {d}.', 'Des sponsors te font une offre': 'Sponsors are making you an offer', 'Un seul pour la saison : compare les objectifs.': 'Only one for the season: compare the targets.',
   'CE QUI SE JOUE': 'WHAT IS AT STAKE', '{a} – {b} en course': '{a} – {b} in races', 'pièce prête': 'part ready', 'journée libre': 'free day', 'dans {n} j': 'in {n} d',
-  'Jour de course': 'Race day', 'La voiture': 'The car', 'Aucune pièce en préparation': 'No part in progress', '+{n} autre(s)': '+{n} more'
+  'Jour de course': 'Race day', 'La voiture': 'The car', 'Aucune pièce en préparation': 'No part in progress', '+{n} autre': '+{n} more', '+{n} autres': '+{n} more', 'Tes relations': 'Your relationships',
+  'tour {l} ({c})': 'lap {l} ({c})', 'Pour l\'instant : {b} ({t}, prime {m}). Signer une offre le remplace.': 'For now: {b} ({t}, bonus {m}). Signing an offer replaces it.', 'Si tu rentres maintenant': 'If you pit now'
 });

@@ -58,6 +58,8 @@ Object.assign(Game, {
   recitCard() {
     const cr = this.career; if (!Recit.on(cr)) return '';
     const st = Recit.sync(cr), S = HIST_SEASONS[st.stage], row = (a, b) => '<div class="row2"><span>' + a + '</span><em>' + b + '</em></div>';
+    const keys = (S && S.path ? (S.rels || ['marcel']) : st.flags.d_s3 ? ['odile', 'sam'] : ['teo', 'odile', 'sam']).filter((k) => st.rel[k]);          // une relation à zéro n'apprend rien
+    if (!S && !keys.length && !st.lic) return '';          // rien à raconter pour l'instant : pas de carte
     const sg = (k) => (k === 'team' ? T('équipe') : HIST_WHO[k] ? HIST_WHO[k].n.split(' ')[0] : k) + ' ' + (st.rel[k] > 0 ? '+' : '') + (st.rel[k] || 0);
     let h = '<div class="hcard hstory"><h3>' + T('RÉCIT') + (S ? ' · ' + escH(T(S.t).toUpperCase()) + (st.att ? ' · ' + T('REBOND') : '') : '') + '</h3>';
     if (S) {
@@ -65,9 +67,8 @@ Object.assign(Game, {
       if (g) { h += '<div class="note">' + T('Objectif : {g}.', { g: Hist.goalsText(g, S) }) + '</div>'; chk.alts.forEach((alt, i) => { if (i) h += '<div class="hor">' + T('ou') + '</div>'; for (const x of alt) h += '<div class="wkstep"><b>' + (x.ok ? '✓' : '') + '</b><div><span>' + escH(x.t) + '</span><small>' + x.v + '</small></div></div>'; }); }
       else h += '<div class="note">' + T('Coupe facultative : rien à perdre, tout à apprendre.') + '</div>';
     } else h += '<div class="note">' + T('Ta carrière s\'écrit course après course : première victoire, mauvaise passe, coéquipier, transferts.') + '</div>';
-    const keys = S && S.path ? (S.rels || ['marcel']) : st.flags.d_s3 ? ['odile', 'sam'] : ['teo', 'odile', 'sam'];
-    h += row(T('Réputation'), st.rep + ' / 100') + row(T('Licence'), st.lic ? LIC_NAMES[st.lic] : T('aucune'));
-    return h + '<div class="tags">' + keys.map((k) => '<span class="tg">' + escH(sg(k)) + '</span>').join('') + '</div></div>';
+    h += row(T('Réputation'), st.rep + ' / 100') + (st.lic ? row(T('Licence'), LIC_NAMES[st.lic]) : '');
+    return h + (keys.length ? row(T('Tes relations'), keys.map((k) => escH(sg(k))).join(' · ')) : '') + '</div>';
   },
   /* panneau des offres : statut, objectif, catégorie au-dessus, académie */
   offerExtra(cr, o) {

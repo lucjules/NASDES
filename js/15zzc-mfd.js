@@ -51,7 +51,7 @@ const MFD = (() => {
   }
   function planText(p) {
     if (!p.n) return T('Sans arrêt');
-    return T(p.n > 1 ? '{n} arrêts' : '{n} arrêt', { n: p.n }) + ' · ' + p.laps.map((l, i) => T('T{l}', { l }) + ' ' + Tyres.info(p.comps[i]).letter).join(', ');
+    return T(p.n > 1 ? '{n} arrêts' : '{n} arrêt', { n: p.n }) + ' · ' + p.laps.map((l, i) => T('tour {l} ({c})', { l, c: compName(p.comps[i]).toLowerCase() })).join(', ');
   }
   function applyPlan(G, i) {
     const c = G.player, L = plans(G, c), p = L[i]; if (!p) return;
@@ -188,6 +188,13 @@ const MFD = (() => {
       (W.windSpd >= 0.5 ? '<path d="M-5 0h10m-4-4 4 4-4 4" class="w" transform="translate(' + (ux * 50).toFixed(0) + ' ' + (uz * 50).toFixed(0) + ') rotate(' + (Math.atan2(W.windZ, W.windX) * 57.3).toFixed(0) + ')"/>' : '') + '</svg>';
   }
 
+  /* page Arrêt : ce qui décide de s'arrêter, juste sous la demande, visible sans défiler même au téléphone */
+  function hautArret(G) {
+    const c = G.player; let h = Sport.of(G).stops === 'plan' ? fenetre(G, c, plans(G, c)) : '';
+    if (!c.pit) { const e = exitEst(G, c); h += '<div class="mi' + (e.pos > c.rank ? '' : ' ok') + '"><span>' + T('Si tu rentres maintenant') + '</span><b>P' + c.rank + ' → P' + e.pos + ' · −' + e.loss.toFixed(1) + ' s</b></div>'; }
+    return h;
+  }
+
   /* ---------- informations ---------- */
   function infoOf(G, pg) {
     const c = G.player, D = G.curDisc || {}, R = G.race, key = KEYS_PG[pg]; let h = '';
@@ -208,13 +215,12 @@ const MFD = (() => {
     }
     if (key === 'strat') {
       const L = plans(G, c), P = G.stratPlan;
-      if (Sport.of(G).stops === 'plan') h += fenetre(G, c, L);
       if (L.length) h += '<div class="ms">' + T('PLANS DE L\'INGÉNIEUR') + '</div>' + L.map((p, i) => line('<i class="mp' + (P && P.i === i ? ' on' : '') + '">' + 'ABC'[i] + '</i>', planText(p), P && P.i === i ? 'on' : '')).join('');
       else h += '<div class="ms">' + T(Sport.of(G).stops === 'plan' ? 'Course trop courte pour un plan d\'arrêts' : 'Pas d\'arrêt prévu dans cette catégorie : les stands servent à réparer') + '</div>';
       const svc = G.planTime(c, G.fuelAdd(c)), cost = planCost(G, c);
       if (!c.pit) {
         const e = exitEst(G, c), g = (x) => esc(x.tag) + ' ' + x.g.toFixed(1) + ' s';
-        h += '<div class="ms">' + T('SI TU RENTRES MAINTENANT') + '</div>' + line(T('Place à la sortie'), 'P' + c.rank + ' → P' + e.pos + ' · −' + e.loss.toFixed(1) + ' s', e.pos > c.rank ? '' : 'ok');
+        h += '<div class="ms">' + T('SI TU RENTRES MAINTENANT') + '</div>';
         if (e.fr || e.bk) h += line(T('Autour de toi'), [e.fr ? T('devant {x}', { x: g(e.fr) }) : '', e.bk ? T('derrière {x}', { x: g(e.bk) }) : ''].filter(Boolean).join(' · '));
       }
       h += line(T('Durée de l\'arrêt'), svc.toFixed(1) + ' s' + (cost > 0 ? ' · ' + fmtMoney(cost) : ''));
@@ -238,7 +244,7 @@ const MFD = (() => {
       h += Radio.info(G);
     } else {
       const ty = typeof HudX !== 'undefined' && HudX.tyres ? HudX.tyres(c) : [];
-      h += '<div class="mcarr"><canvas class="mcar"></canvas><div><div class="ms">' + T('PNEUS (USURE)') + ' · ' + compName(c.comp) + ' · ' + T('{n} tours', { n: Math.max(0, (c.lapNo || 1) - Math.max(1, c.lastPitLap)) }) + (c.S ? ' · ' + T('pression {p}', { p: sg(c.S.press | 0) }) : '') + '</div><div class="mt">';
+      h += '<div class="mcarr"><canvas class="mcar"></canvas><div><div class="ms">' + T('PNEUS (USURE)') + ' · ' + compName(c.comp) + ' · ' + ((n) => T(n > 1 ? '{n} tours' : '{n} tour', { n }))(Math.max(0, (c.lapNo || 1) - Math.max(1, c.lastPitLap))) + (c.S ? ' · ' + T('pression {p}', { p: sg(c.S.press | 0) }) : '') + '</div><div class="mt">';
       for (const [n, w, temp] of ty) h += '<div class="' + (w > 0.75 ? 'warn' : '') + '"><small>' + T(n) + '</small><b>' + pct(w) + '</b><em>' + (Phys.temp ? Math.round(temp) + '°' : '') + '</em></div>';
       h += '</div>' + (Phys.temp ? line(T('Cœur des pneus'), Math.round(c.tt || 0) + ' °C · ' + T('idéal {t} °C', { t: (COMP[c.comp] || COMP[1]).topt })) : '');
       const lost = c.lost || 0, dm = (v) => Math.round(v || 0) + ' %';
@@ -276,6 +282,7 @@ const MFD = (() => {
       const c = i === s ? ' sel' : '';
       if (r.big || r.ok) h += '<div class="mr mgo' + (r.big ? ' big' : '') + (r.on ? ' on' : '') + c + '" data-mf="k:' + i + '" role="button"><span>' + esc(r.label) + '</span><em>' + r.val + '</em><i class="mk' + (r.tip ? '' : ' off') + '">★</i></div>';
       else h += '<div class="mr' + c + '" data-mf="r:' + i + '"><span>' + esc(r.label) + '</span><b data-mf="d:' + i + '" role="button">‹</b><em>' + r.val + '</em><b data-mf="i:' + i + '" role="button">›</b><i class="mk' + (r.tip ? '' : ' off') + '"' + (r.tip ? ' data-mf="t:' + i + '" title="' + esc(T('Conseil de l\'ingénieur : {t}', { t: r.tip })) + '"' : '') + '>★</i></div>';
+      if (i === 0 && KEYS_PG[page] === 'strat') h += hautArret(G);
     });
     const hr = rows[sel[page]];
     if (hr && hr.tip) h += '<div class="mhint mtip">★ ' + esc(T('Ingénieur : {t}', { t: hr.tip })) + ' · ' + esc(pad ? T('Y pour suivre') : touch ? T('touche ★ pour suivre') : T('{k} pour suivre', { k: kl('mOk') })) + '</div>';

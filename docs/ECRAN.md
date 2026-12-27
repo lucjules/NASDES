@@ -22,7 +22,7 @@ C'est le seul endroit où l'on demande un arrêt au stand et où l'on prépare c
 
 | Page | Contenu |
 | --- | --- |
-| Arrêt | demande, plan de l'ingénieur, pneus, essence, réparations ; la course en une barre avec la fenêtre d'arrêt (vert) et la limite des pneus ou de l'essence (rouge) ; place à la sortie, voitures autour, durée et coût |
+| Arrêt | demande ; juste dessous, sans défiler, la course en une barre avec la fenêtre d'arrêt (vert) et la limite des pneus ou de l'essence (rouge), et la place à la sortie ; puis plan de l'ingénieur, pneus, essence, réparations, voitures autour, durée et coût |
 | Météo | radar : le circuit au centre, la pluie qui arrive avec le vent ; on l'avance tour par tour. Il lit `Weather.plan`, donc il dit vrai. L'anneau : 2 tours |
 | Moteur | modes moteur, mélange, hybride, mode attaque |
 | Voiture | schéma, pneus, dégâts, freins, flashback, replacer |
