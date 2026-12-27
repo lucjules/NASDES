@@ -302,8 +302,8 @@ améliorations utiles viennent d'`Argent.upsOf`.
 | 20 | Croisement du Huit : des objets posés au niveau de la piste, vers 616 m | mesure seule, pas regardé | décor des circuits | à contrôler |
 | 21 | Au niveau graphique « Bas », toutes les tribunes sont vides, en course comme en rediffusion ; le public apparaît à partir de « Moyen » | mêmes vues à quatre niveaux | décor des circuits | envoyé |
 | 22 | La « Ville de nuit », annoncée « Rues éclairées », a la piste la plus sombre des sept circuits de nuit regardés : 19 sur 255 devant la voiture, contre 44 en pleine campagne (Collines) et 97 au Môle | luminosité d'une image par circuit | décor des circuits | envoyé |
-| 23 | Rediffusion : la vue « Hélico », prise aussi par « Auto », est si haute que les voitures sont minuscules ; aucune vue embarquée | images, GT et stock-car | proposé au coordinateur | à faire |
-| 24 | Rediffusion au téléphone : boutons de 25 à 29 px de haut | mesure en 844 × 390 | menus et pause | envoyé |
+| 23 | Rediffusion : la vue « Hélico », prise aussi par « Auto », est si haute que les voitures sont minuscules ; aucune vue embarquée | images, GT et stock-car | rediffusions | fait : voiture deux à trois fois plus grande, vue « Embarquée » ajoutée ([REDIFFUSIONS.md](REDIFFUSIONS.md)) |
+| 24 | Rediffusion au téléphone : boutons de 25 à 29 px de haut | mesure en 844 × 390 | menus et pause | fait : 42 px mesurés |
 
 Contrôlé sans défaut : hors des 7 circuits du n° 1, la route est dégagée au milieu et près des deux bords ; à l'arrêt, les 25 voitures touchent le sol à quelques centimètres près (l'épave de derby s'enfonce de 7 cm).
 

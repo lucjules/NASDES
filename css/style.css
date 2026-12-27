@@ -2096,7 +2096,7 @@ body.touch #mfd .mcorps{overflow-y:auto;touch-action:pan-y;scrollbar-width:none}
 body.touch.mfd :is(#lapBox,#chrono,#wx,#btnPit){visibility:hidden}
 @media (max-height:520px){body.touch #mfd :is(.mf,.mhint:not(.mtip)){display:none}}
 
-/* ---------- carrière : les jours qui défilent (15zzzl-jours.js) et la page Voiture (15zzyc-developpement.js) ---------- */
+/* ---------- carrière : les jours qui défilent (15zzzm-jours.js) et la page Voiture (15zzyc-developpement.js) ---------- */
 #hubDays{display:none}#hub.days #hubDays{flex:none;display:flex;gap:6px;overflow:hidden}
 .hday{flex:1 1 0;min-width:52px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border-radius:10px;background:rgba(11,16,32,.88);border:2px solid transparent;text-align:center}
 .hday small{font-size:12px;color:var(--mute)}.hday b{font:800 clamp(18px,3vmin,26px)/1 var(--fd)}.hday i{font-style:normal;font-size:11px;font-weight:700;line-height:14px;min-height:14px;white-space:nowrap;color:var(--ok)}
@@ -2114,3 +2114,11 @@ body.touch.mfd :is(#lapBox,#chrono,#wx,#btnPit){visibility:hidden}
 @media (max-height:520px){.hday{padding:3px 2px;min-width:44px}.hday small{font-size:11px;line-height:1.1}.hday i{font-size:10px;line-height:11px;min-height:11px}.hnew{padding:6px 12px;gap:4px}.hfree{gap:4px}.hfree .chip{padding:5px 10px}}
 @media (max-width:760px){.hnews{width:100%}.hday:nth-child(n+8){display:none}.dvcols .hcol:last-child{order:-1}}
 @media (max-width:480px){.dvit{flex-direction:column;align-items:stretch;gap:8px}.dvb{max-width:none}}
+/* logo d'une marque (04a-marques.js) : cartes de contrat, choix du logo au garage */
+.mq{display:inline-flex;align-items:center;gap:10px;max-width:100%;margin:2px 0 6px}
+.mq img{width:150px;height:50px;border-radius:6px;display:block;flex:none;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.mq i{font-style:normal;color:var(--mute);font-size:13px;line-height:1.2}
+.chip.mqc{padding:4px}
+.mqc .mq{margin:0}
+.mqc .mq img{width:96px;height:32px;border-radius:4px}
+.mqc .mq i{display:none}

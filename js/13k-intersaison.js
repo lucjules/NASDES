@@ -110,7 +110,7 @@ const Inter = (() => {
       if (k.wear) P.wear *= k.wear; if (k.draft) P.draftK = (P.draftK || 1) * k.draft;
       if (k.mass) { car.mass *= k.mass; if (typeof carInertia === 'function') car.inertia = carInertia(car); }
     }
-    const m = car.bodyMesh; if (m && m.scale) { const x = s ? s[0] : 1, y = s ? s[1] : 1, z = s ? s[2] : 1; m.scale.set(x, y, z); if (car.decals && car.decals.scale) car.decals.scale.set(x, y, z); }
+    const m = car.bodyMesh; if (m && m.scale) { const x = s ? s[0] : 1, y = s ? s[1] : 1, z = s ? s[2] : 1; m.scale.set(x, y, z); for (const q of [car.decals, car.logoMesh]) if (q) q.scale.set(x, y, z); }
   }
   /* ---------- la voiture de l'écurie ---------- */
   const DEPTS = ['aero', 'chassis', 'engine', 'rel'];

@@ -94,8 +94,8 @@
       if (!own) h += this.bossMarket(cr, 'pcard');          // audit 8 (lot G) : racheter une écurie
       $('seInfo').innerHTML = h;
       const k = cr.contract;
-      let s = card(T('SPONSOR DE LA SAISON'), k ? '<div class="big">' + escH(T(k.brand)) + '</div>' + note(escH(k.text) + ' · ' + T('prime {m}', { m: fmtMoney(k.reward) }) + (k.per ? ' · ' + T('{m} par course', { m: fmtMoney(k.per) }) : '')) : note(T('Aucun sponsor pour l\'instant.')));
-      if (cr.sponsorOffers && cr.sponsorOffers.length) s += '<h3 class="seh">' + T('CHOISIS TON SPONSOR') + '</h3>' + note(T('Plus la prime est grosse, plus l\'objectif est difficile.')) + cr.sponsorOffers.map((o, i) => card('', '<div class="big" style="color:' + Ecuries.uiCol(parseInt(o.col.slice(1), 16) || 0) + '">' + escH(T(o.brand)) + '</div>' +
+      let s = card(T('SPONSOR DE LA SAISON'), k ? Marques.html(k.brand) + note(escH(k.text) + ' · ' + T('prime {m}', { m: fmtMoney(k.reward) }) + (k.per ? ' · ' + T('{m} par course', { m: fmtMoney(k.per) }) : '')) : note(T('Aucun sponsor pour l\'instant.')));
+      if (cr.sponsorOffers && cr.sponsorOffers.length) s += '<h3 class="seh">' + T('CHOISIS TON SPONSOR') + '</h3>' + note(T('Plus la prime est grosse, plus l\'objectif est difficile.')) + cr.sponsorOffers.map((o, i) => card('', Marques.html(o.brand) +
         row(T('Par course'), fmtMoney(o.per)) + row(T('Objectif'), escH(Career.contractText(o.id, o.target))) + row(T('Prime'), fmtMoney(o.reward)) + '<div class="btn" data-spon="' + i + '" role="button" style="margin-top:6px">' + T('CHOISIR') + '</div>')).join('');
       $('seTable').innerHTML = s + (own ? this.bossCards(cr, ['parts', 'budget'], 'pcard') : '');
     },

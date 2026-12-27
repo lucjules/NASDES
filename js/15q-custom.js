@@ -40,7 +40,7 @@ function custPaint(src, dst) {
 function sanePaint(src, meta) {
   src = src && typeof src === 'object' ? src : {};
   const o = { c: _ci(src.c, 0, PAINTS.length - 1, 0), a: _ci(src.a, 0, ACCENTS.length - 1, 0), pat: _ci(src.pat, 0, LIVERY.PATTERNS.length - 1, 1), bc: _ci(src.bc, -1, 0xffffff, -1), ac: _ci(src.ac, -1, 0xffffff, -1),
-    font: _ci(src.font, 0, LIVERY.FONTS.length - 1, 0), ncol: _ci(src.ncol, 0, LIVERY.NUMCOL.length - 1, 0), rim: _ci(src.rim, 0, LIVERY.RIMS.length - 1, 0), wing: _ci(src.wing, 0, LIVERY.WINGS.length - 1, 0), logo: _ci(src.logo, -1, 7, -1) };
+    font: _ci(src.font, 0, LIVERY.FONTS.length - 1, 0), ncol: _ci(src.ncol, 0, LIVERY.NUMCOL.length - 1, 0), rim: _ci(src.rim, 0, LIVERY.RIMS.length - 1, 0), wing: _ci(src.wing, 0, LIVERY.WINGS.length - 1, 0), logo: _ci(src.logo, -1, MARQUES.length - 1, -1) };
   if (meta) {
     if (!Ach.paintOk(meta, o.c)) o.c = 0;
     if (!liveryOk(meta, LIVERY.PATTERNS[o.pat].need)) o.pat = 1;
@@ -271,7 +271,7 @@ function tintLamps(car, hex) {
     const L = lv && lv.cust ? lv : null; if (!L) { setNeon(car, -1); return; }
     const lc = (CUSTOM.LAMP[L.lamp | 0] || CUSTOM.LAMP[0]).c; car.lampCol = lc === -1 ? L.lampC : lc; car.sndVar = L.snd | 0;
     if (car.lampCol != null) tintLamps(car, car.lampCol);
-    decalPos(car, L.npos | 0);
+    decalPos(car, L.npos | 0); if (L.npos) setLogos(car);          // un numéro déplacé : les logos lui laissent sa nouvelle place
     if (L.nout || L.nsh) car.decals.material = custAtlas(L.font | 0, L.ncol == null ? 0xffffff : L.ncol, L.nout | 0, L.nsh | 0);
     if (L.stk && L.stk.length) { const g = STICKERS.geometry(car, L.stk); if (g) { car.stkMesh = new THREE.Mesh(g, STICKERS.material()); car.pivot.add(car.stkMesh); } }
     setNeon(car, L.neon);

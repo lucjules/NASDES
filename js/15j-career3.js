@@ -180,7 +180,7 @@ Object.assign(Game, {
     let R = this.pressBtn(cr); if (Pilote.on(cr)) R += this.recitCard() + (d ? '' : this.bossNext(cr));
     R += '<div class="hcard"><h3>' + T('CE QUI SE JOUE') + '</h3>' + (d && d.goal ? row(escH(Pilote.goalText(d.goal)), Pilote.goalProgress(cr)) : '') + row(T('Championnat'), (cr.round > 0 ? ord(myRank) + ' / ' + st.length + ' · ' : '') + me.p + ' ' + T('pts')) +
       (mate ? row(T('Coéquipier') + ' · ' + escH('#' + mate.num + ' ' + mate.name), T('{a} – {b} en course', { a: h2.r[0], b: h2.r[1] })) : '') + (rv ? row('<b style="color:#ff8a8a">★ ' + T('Rival') + '</b> · ' + escH('#' + rv.num + ' ' + rv.name), cr.table[rv.id].p + ' ' + T('pts')) : '') +
-      (cr.contract ? row(escH(T(cr.contract.brand)) + ' · ' + cr.contract.text, Career.contractProgress(cr) + ' · +' + fmtMoney(cr.contract.reward)) : '') + '</div>';
+      (cr.contract ? row(escH(cr.contract.brand) + ' · ' + cr.contract.text, Career.contractProgress(cr) + ' · +' + fmtMoney(cr.contract.reward)) : '') + '</div>';
     if (this.sponsors.length) R += '<div class="hcard"><h3>' + T('CONTRATS DE LA MANCHE') + '</h3>' + this.sponsors.map((o) => '<div class="sp t' + o.tier + '"><div><b>' + o.brand + '</b><span>' + o.text + '</span></div><em>+' + fmtMoney(o.reward) + '</em></div>').join('') + '</div>';
     if (cr.last) R += '<div class="note">' + T('Dernière manche : {r} · +{p} pts ({v})', { r: cr.last.rank ? ord(cr.last.rank) : T('abandon'), p: cr.last.pts, v: T(cr.last.venue) }) + '</div>';
     return '<div class="hcols"><div class="hcol">' + L + '</div><div class="hcol">' + R + '</div></div>';
@@ -203,7 +203,7 @@ Object.assign(Game, {
   hubContractSide() {
     const cr = this.career, rv = this.cars[cr.rival], me = cr.table[0];
     let R = '';
-    if (cr.contract) R += '<div class="hcard"><h3>' + T('CONTRAT DE SAISON') + '</h3><div class="sp t2"><div><b>' + T(cr.contract.brand) + '</b><span>' + cr.contract.text + ' · ' + Career.contractProgress(cr) + '</span></div><em>+' + fmtMoney(cr.contract.reward) + '</em></div></div>';
+    if (cr.contract) R += '<div class="hcard"><h3>' + T('CONTRAT DE SAISON') + '</h3>' + Marques.html(cr.contract.brand) + '<div class="sp t2"><div><b>' + cr.contract.brand + '</b><span>' + cr.contract.text + ' · ' + Career.contractProgress(cr) + '</span></div><em>+' + fmtMoney(cr.contract.reward) + '</em></div></div>';
     if (rv) R += '<div class="hcard"><h3>' + T('RIVAL') + '</h3><div><b style="color:#ff8a8a">★ #' + rv.num + ' ' + rv.name + '</b> · ' + T('{p} pts (toi : {m})', { p: cr.table[rv.id].p, m: me.p }) + '</div></div>';
     return R;
   },

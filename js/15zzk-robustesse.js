@@ -75,11 +75,12 @@ const CarFar = (() => {
     /* niveaux de détail 1 et plus : numéros, logos et autocollants s'effacent aussi au loin, là où ils ne font que quelques pixels
        (avant : jusqu'à 3 appels de dessin par voiture, même à l'autre bout du circuit) */
     const gc = Gfx.conf(G.profile.opt), F = gc.ultra ? 40 : CarLOD.lv <= 0 ? 55 : CarLOD.lv === 1 ? 85 : CarLOD.lv === 2 ? 120 : Look.level >= 4 ? 190 : 150;
-    const cx = cam.position.x, cz = cam.position.z, FAR2 = F * F;          // Ultra bas : 40 m
+    const cx = cam.position.x, cz = cam.position.z, zoom = Math.max(1, 0.625 / Math.tan(Math.max(1, cam.fov) * Math.PI / 360)), FAR2 = F * F * zoom * zoom;          // au téléobjectif (TV, hélico), une voiture loin est grande à l'image : elle garde ses numéros ; Ultra bas : 40 m
     for (const c of G.cars) {
       if (c === G.player || c.absent) continue;          // le joueur : ses numéros dépendent aussi de la vue cockpit (15zb-vehicules.js) ; absente : cachée par les règles
-      const vis = !(on && (c.x - cx) * (c.x - cx) + (c.z - cz) * (c.z - cz) > FAR2);
-      for (const m of [c.decals, c.logoMesh, c.stkMesh]) if (m && m.visible !== vis) m.visible = vis;
+      const d2 = (c.x - cx) * (c.x - cx) + (c.z - cz) * (c.z - cz), vis = !(on && d2 > FAR2), near = !(on && d2 > FAR2 * 0.3);          // sponsors : plus petits que les numéros, effacés avant eux
+      for (const m of [c.decals, c.stkMesh]) if (m && m.visible !== vis) m.visible = vis;
+      if (c.logoMesh && c.logoMesh.visible !== near) c.logoMesh.visible = near;
     }
   }
   return { apply };
