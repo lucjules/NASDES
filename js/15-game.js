@@ -985,7 +985,7 @@ const Game = {
     if (this.special) { this.settleSpecial(); return; }
     if (this.mode !== 'career') { this.settleQuick(); return; }
     const p = this.player, E = CFG.eco, pr = this.profile, tour = this._tour, out = p.out && !tour; this._tour = null;          // tour : le tableau de drift est fini, avec son classement complet (15zze-weekend.js)
-    const rank = tour ? tour.order.indexOf(0) + 1 : out ? 0 : (p.finishPos || p.rank);
+    const rank = tour ? tour.order.indexOf(0) + 1 : out ? 0 : (p.finishPos || p.rank), was = Compteurs.snap(this.career);          // les compteurs avant la course, pour l'écran d'arrivée
     const sc = this.payScale();                                   // longueur de course × difficulté
     /* la place compte telle quelle : sur un petit plateau, les absents sont des non qualifiés, classés derrière toi (avant : elle était étirée à 22
        voitures, et gagner une finale de rallycross à 6 ne payait que les deux tiers de la prime annoncée, un duel de drift le quart). L'histoire,
@@ -1041,6 +1041,7 @@ const Game = {
       cs.sold = CatCareer.cover(cr); cs.debt = cr.debt || 0; if (cs.sold.length) this.applyUpgrades(this.player);
       CatCareer.afterRace(this.root.meta, cr, rank, out, Track.id);
     }
+    if (cs) { const now = Compteurs.snap(this.career); cs.cnt = { key: Compteurs.trustKey(this.career), m0: was.money, m1: now.money, t0: was.trust, t1: now.trust, p0: was.pieces, p1: now.pieces, pts: this.career.table[0].p }; }
     const news = cs && !cs.sprint ? Journal.race(this, cs) : null;          // la course dans le journal (15zzzf-journal.js), avant la remise à zéro du classement
     if (cs && cs.done) { cs.summary = Career.endSeason(this.career); Journal.season(this.career, cs.summary); const c2 = this.career; c2.age++; c2.chase = []; Career2.sponsorOffers(c2); if (c2.owner) { c2.offers = []; c2.ownTr = clamp(c2.ownTr + 0.02 * (c2.staff.eng + c2.staff.tech) + 0.003 * Math.min(6, Dev.made(c2)), 0.3, 0.95); } CatCareer.afterSeason(this.root.meta, c2, cs.summary); }       // prime de saison, contrat, montée / descente (le résumé reste affiché jusqu'au clic)
     const st = pr.stats; st.races++; st.earned += total; st.passes += this.passes;
@@ -1053,7 +1054,8 @@ const Game = {
   },
   /* R5 : anciennes surcouches de 15j-career3.js (catégories débloquées) et 15k-careerlife.js (catégories courues, objectifs de carrière) */
   careerAfter() {
-    const cr = this.career; Career4.manage(cr);
+    const cr = this.career, J0 = Dev.on(cr) ? Dev.jobs(cr).map((p) => p.d) : [], cs = this.report && this.report.career; Career4.manage(cr);
+    if (cs && Dev.on(cr)) cs.auto = Dev.jobs(cr).filter((p) => !J0.includes(p.d)).map((p) => ({ n: Dev.nameOf(cr, p.d), d: Temps.endOf(cr, p) }));          // ce que l'équipe a commandé toute seule avec les gains, dit sur l'écran d'arrivée
     for (const id of CatCareer.checkUnlocks(this.root.meta)) {             // une catégorie s'ouvre (pour toutes les carrières)
       const k = CAT[id]; this.toast(T('Catégorie débloquée : {k}', { k: T(k.name) }), 3200);
       Career2.mail(cr, 'OVALIA', 'Catégorie débloquée', '{k} est ouverte : tu peux y lancer une nouvelle carrière.', { k: T(k.name) });
@@ -1578,51 +1580,13 @@ const Game = {
       if (rg._h !== html2) { rg._h = html2; rg.innerHTML = html2; }
     } else if (r) {
       $('btnGarage').textContent = T(this.mode === 'career' ? 'VOITURE' : 'GARAGE');
-      const g = (lab, val, cls) => '<div class="g' + (cls ? ' ' + cls : '') + '"><span>' + lab + '</span><em>' + val + '</em></div>';
-      let gh = '<h3>' + T('GAINS') + '</h3>' + g(r.out ? T('Abandon') : T('Position P{n}', { n: r.rank }), '+' + fmtMoney(r.payPos));
-      if (r.passPay) gh += g(T('Dépassements × {n}', { n: r.passes }) + (r.passes > CFG.eco.passCap ? ' ' + T('(plafonné)') : ''), '+' + fmtMoney(r.passPay));
-      for (const o of r.sponsors) gh += '<div class="sp t0 ' + (o.done ? 'ok' : 'no') + '" style="border-left-color:' + (o.done ? '#38e07b' : '#ff5a5a') + '"><div><b>' + o.brand + '</b><span>' + o.text + '</span></div><em>' + (o.done ? '+' + fmtMoney(o.reward) : '✗') + '</em></div>';
-      if (r.career) {
-        const c = r.career, mv = c.after - c.before;
-        gh += g(T('Rival ★ {n}', { n: c.rival }), c.beat ? '+' + fmtMoney(r.rivalPay) + ' ' + T('devancé') : T('devant toi'));
-      }
-      /* chaque ligne comptée dans le total est écrite (avant : ni le salaire, ni le sponsor de saison, ni les produits dérivés d'un pilote sous contrat) */
-      const q0 = r.career && r.career.meta, sal = q0 && !r.career.boss && q0.salary > 0 && Argent.pilot(this.career) ? q0.salary : 0;
-      if (sal) gh += g(T('Salaire'), '+' + fmtMoney(sal));
-      if (r.career && (r.career.boss || r.career.spon)) gh += g(T(r.career.boss ? 'Sponsor principal' : 'Sponsor de saison'), '+' + fmtMoney(r.career.spon || 0));
-      if (r.career && r.career.merch) gh += g(T('Produits dérivés'), '+' + fmtMoney(r.career.merch));
-      gh += g(T('TOTAL'), '+' + fmtMoney(r.total + sal - (r.career && r.career.bossIn || 0)), 'tot');          // la deuxième voiture, les partenaires et le salaire du coéquipier sont comptés plus bas, avec l'écurie
-      if (r.spent > 0) gh += g(T('Déjà payé aux stands'), '−' + fmtMoney(r.spent), 'neg');
-      if (r.career && r.career.costs && r.career.costTotal > 0) {          // un pilote sous contrat ne paie rien : pas de colonne de zéros
-        const k = r.career.costs; gh += '<h3 style="margin-top:12px">' + T('DÉPENSES') + '</h3>' + g(T('Inscription'), '−' + fmtMoney(k.entry), 'neg') + g(T('Pneus et entretien'), '−' + fmtMoney(k.tyres + k.parts), 'neg') + (k.repair ? g(T('Réparations'), '−' + fmtMoney(k.repair), 'neg') : '');
-        if (r.career.sold && r.career.sold.length) gh += '<div class="coachnote">' + T('Pas assez d\'argent : {n} amélioration(s) revendue(s) à moitié prix.', { n: r.career.sold.length }) + '</div>';
-        if (r.career.debt) gh += '<div class="coachnote"><b>' + T('Dette : {m}. Si elle n\'est pas remboursée en fin de saison, pas de montée — ou une descente.', { m: fmtMoney(r.career.debt) }) + '</b></div>';
-      }
-      gh += g(T('Solde'), fmtMoney(r.money));
-      if (r.career && r.career.meta) {
-        const q = r.career.meta;
-        gh += '<h3 style="margin-top:12px">' + T('ÉCURIE') + '</h3>' + (r.career.boss ? this.resBoss(r.career) : sal ? '' : g(T('Salaire'), '+' + fmtMoney(q.salary))) + (q.wages ? g(T('Personnel'), '−' + fmtMoney(q.wages), 'neg') : '') + (q.record ? g(T('Record du circuit !'), '★') : '');
-      }
-      if (r.career) {
-        const c = r.career, mv = c.before - c.after;
-        gh += '<h3 style="margin-top:12px">' + T('CHAMPIONNAT') + '</h3>' + g(T('Points de la manche'), '+' + c.pts, 'tot') + g(T('Classement'), ord(c.after) + (mv > 0 ? ' (▲' + mv + ')' : mv < 0 ? ' (▼' + (-mv) + ')' : ''));
-        if (c.coach) gh += '<div class="coachnote">' + T('Adaptation : adversaires {n} % d\'allure.', { n: (c.coach > 0 ? '+' : '') + String(c.coach).replace('.', ',') }) + '</div>';
-        if (c.dnq) gh += '<div class="coachnote">' + T('{n} pilotes non qualifiés pour cette course : ils sont classés derrière.', { n: c.dnq }) + '</div>';
-        if (c.done) gh += '<div class="coachnote"><b>' + T('Dernière manche de la saison : le bilan arrive.') + '</b></div>';
-        if (c.stagePts) gh += '<div class="coachnote">' + T('Points de manches inclus : +{p}', { p: c.stagePts }) + '</div>';
-        if (c.duel) { const P = (x) => (x ? 'P' + x : T('ABD')), D = c.duel; gh += g(T('Duel avec {n}', { n: D.n }), P(D.a) + ' · ' + P(D.b), D.a && (!D.b || D.a < D.b) ? 'ok' : '') + (D.r ? g(T('Duel de la saison'), T('courses {a}-{b} · qualifs {c}-{d}', { a: D.r[0], b: D.r[1], c: D.q[0], d: D.q[1] })) : ''); }          // audit 8 (lot A3)
-        if (c.ctr) gh += g(T(Meta.ctr(this.career, 'Constructeurs')), ord(c.ctr));
-      }
-      const rg = $('resGains'); if (rg._h !== gh) { rg._h = gh; rg.innerHTML = gh; }
+      const gh = r.career && r.career.cnt ? this.bilanHtml(r) : '';          // carrière : ce que la course t'a donné (15zzzp-bilan.js) ; ailleurs, chaque mode écrit le sien plus bas
+      const rg = $('resGains'); if (gh ? rg._h !== gh : rg.querySelector('.rbil')) { rg._h = gh; rg.innerHTML = gh; }
+      if (gh) this.bilanRun(r);
     }
     /* R9 : ce que chaque module ajoute (autrefois 10 surcouches), dans l'ordre où elles s'appliquaient */
     this.resQuick(); this.resQm(); this.resSide(); this.resPar(); this.resModes(); this.resSync(); this.resScore(); this.resHist(); this.resDirt(); this.resTour(); this.resEndu();
     this.resDod(); this.resCoach(); this.resHl(); this.resSteward(); this.resJournal(); this.resDefi();
-  },
-  /* audit 8 (lot G) : la course vue par le patron : deuxième voiture, partenaires, coéquipier */
-  resBoss(c) {
-    const b = c.boss, g = (lab, val, cls) => '<div class="g' + (cls ? ' ' + cls : '') + '"><span>' + lab + '</span><em>' + val + '</em></div>';
-    return g(T('Deuxième voiture') + ' · ' + (b.mate ? 'P' + b.mate : T('abandon')), '+' + fmtMoney(b.car2)) + b.part.map((p) => g(escH(p.b) + (p.k === 'fix' ? '' : ' ' + (p.ok ? '✓' : '✗')), '+' + fmtMoney(p.n))).join('') + g(T('Salaires des pilotes'), '−' + fmtMoney(b.wage), 'neg') + (b.prim ? g(T('Primes de l\'équipe'), '−' + fmtMoney(b.prim), 'neg') : '');
   },
   /* R9 : classement façon télé : places gagnées depuis la grille, écart (ou score), meilleur tour (le plus rapide en violet),
      et en carrière les points de la manche et la place au championnat avec sa flèche */

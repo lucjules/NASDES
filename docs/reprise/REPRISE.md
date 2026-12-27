@@ -31,7 +31,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 4. Avant la course | Pneus pluie au stand **en ligne** ; le reste est **écrit**, deux tests en échec | PR 147 ; PR 165, branche `claude/project-thread-5tfrl2`, `docs/AVANT-COURSE.md` |
 | 5. Personnages | Base en ligne, pas encore visible en jouant. Pilote au volant **commencé** | PR 151 et 153 ; PR 157, branche `claude/project-thread-q3cq2q` |
 | 6. Création d'écurie | **En ligne** | PR 149 et 166, `docs/CARRIERE.md` (« Créer son écurie ») |
-| 7. Points | Les noms sont **en ligne** ; écran d'après-course en cours | `docs/POINTS.md` |
+| 7. Points | **En ligne** | `docs/POINTS.md` |
 | 8. Discussions, kart | **Commencé** | PR 161, branche `claude/project-thread-hs2r8c`, `docs/SCENES.md` |
 | 9. Arrivées, première partie | **Commencé** : kart seulement | PR 159, branche `claude/project-thread-xhsrfc`, `docs/ARRIVEES.md` |
 | 10. Arrivées, deuxième partie | Pas commencé | Même branche que le lot 9 |
@@ -86,8 +86,9 @@ En ligne depuis la reprise :
   ton écurie. Vu en Hyper Max et au petit téléphone (debout et couché), pas sur un vrai téléphone.
 
 - Lot 7, les noms : Points, Pièces à dépenser, Confiance de l'écurie (ou Cote auprès des fans pour un patron), Ton argent, avec leur symbole, en français et en anglais (`docs/POINTS.md`).
+- Lot 7, l'écran d'après-course : ta place, puis les points, les pièces, la confiance et l'argent qui montent l'un après l'autre, avec la raison et le détail (`js/15zzzp-bilan.js`).
 
-Reste : l'écran animé d'après-course (lot 7), puis le lot 15.
+Reste : le lot 15.
 
 À savoir pour les autres fils : le visage du joueur est `career.driver.look`. `Profils.joueur(career, sport)` et `Toi.of(career)` le lisent tous les deux : pas de deuxième réglage.
 Les textes de l'acte 1 (karting) ont une version « ton écurie » (`st.own`) : garder les deux.
@@ -171,9 +172,6 @@ Rien n'est codé.
 3. Remplacer les mécaniciens du garage, les équipes aux stands, puis les pilotes des voitures fermées et des monoplaces.
 4. Visage du joueur : **fait** avec le lot 6 (`driver.look`, réglé à la création, lu par `Profils.joueur` à travers `Toi`).
 5. Mesurer la fluidité. Piège : `js/06k-pilotes.js` reste juste avant `js/17-pwa.js` dans `index.html`.
-
-### Lot 7 : points
-Détail : `docs/reprise/ECURIE.md`. Un seul nom par chose (Points, Pièces à dépenser, Confiance de l'écurie, Argent) et un seul écran animé après la course.
 
 ### Lots 8 et 16 : discussions en 3D
 1. PR 161 : trouver pourquoi l'image reste noire quand la scène tourne toute seule. C'est peut-être un vrai défaut.

@@ -235,6 +235,7 @@ const FILES = [
   'js/15zzzl-pause.js',
   'js/15zzzm-jours.js',
   'js/15zzzo-creation.js',
+  'js/15zzzp-bilan.js',
   'js/15zzzn-vues.js',
   'js/16-main.js',
   'js/17-pwa.js',
