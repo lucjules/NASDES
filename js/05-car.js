@@ -705,6 +705,9 @@ function flushDents(car, budget) {       // applique au plus `budget` déformati
   return n;
 }
 
+/* souplesse des suspensions : [roulis, plongée] en degrés par g (avant : les mêmes pour toutes, 0,9 et 2,2 ; un kart plongeait comme un camion) */
+const SUSP = { kart: [0.9, 0.2], f1: [0.35, 0.45], fs: [0.45, 0.5], fr: [0.45, 0.5], fe: [0.45, 0.5], indy: [0.4, 0.45], hyper: [0.55, 0.6], proto: [0.6, 0.7], gt: [0.9, 1], tour: [1.5, 1.5], stock: [1.8, 1.6], late: [2, 1.5], mod: [2, 1.6], smod: [1.2, 1.2],
+  sprint: [2, 1.6], midget: [2, 1.6], legends: [2, 1.8], rx: [2.6, 2.4], drift: [2, 1.8], derby: [3, 2.6], vintage: [3, 2.6], truck: [2, 1.8], heavy: [2.4, 1.8], monster: [4, 3.4], mower: [2.5, 2] };
 /* ---- synchronise le maillage avec l'état physique (pose sur le devers + roulis/tangage) ---- */
 const _bm = new THREE.Matrix4(), _bl = new THREE.Matrix4().makeTranslation(0, 0.1, 0).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2));
 const _zero = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -722,7 +725,7 @@ function syncCar(car, dt, blobs) {
   const k = car.visInit ? 1 - Math.exp(-dt * 10) : 1;
   car.vb += (tp - car.vb) * k; car.vr += (tr - car.vr) * k;
   // dynamique de caisse : roulis vers l'extérieur du virage, cabrage à l'accélération
-  const dr = clamp(car.aLat * 0.0016, -0.07, 0.07), dp = clamp(-car.aLong * 0.004, -0.06, 0.06);
+  const su = SUSP[car.kind] || SUSP.stock, dr = clamp(car.aLat / 9.81, -2.5, 2.5) * su[0] * Math.PI / 180, dp = clamp(-car.aLong / 9.81, -2.5, 2.5) * su[1] * Math.PI / 180;          // la caisse seule : les roues restent au sol (WheelRig.place, 15zb-vehicules.js)
   const kd = car.visInit ? 1 - Math.exp(-dt * 8) : 1;
   car.dr += (dr - car.dr) * kd; car.dp += (dp - car.dp) * kd;
   if (!isFinite(car.dr)) car.dr = 0;

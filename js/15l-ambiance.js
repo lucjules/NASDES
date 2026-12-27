@@ -220,7 +220,7 @@ const Post = (() => {
   return { render, wanted };
 })();
 
-/* ---------- gouttes sur la caméra (Moyen et plus) ---------- */
+/* ---------- gouttes sur la caméra (Moyen et plus) : vues extérieures et capot ; pas dans l'habitacle, elles couleraient sur le tableau de bord ---------- */
 const Drops = (() => {
   let cv = null, cx = null, spr = null, list = [], acc = 0, tick = 0, shown = false;
   function sprite() {
@@ -234,15 +234,15 @@ const Drops = (() => {
     $('stage').insertAdjacentElement('afterend', cv); cx = cv.getContext('2d'); spr = sprite();
   }
   function update(G, dt) {
-    const on = Look.level >= 1 && Weather.rain > 0.05 && ChaseCam.mode < 4 && !Replay.on.v && !Photo.on && !Duo.on && G.race.state !== 'menu' && !G.overlayOpen() && !G.profile.opt.motion;
+    const on = Look.level >= 1 && Weather.rain > 0.05 && ChaseCam.mode < 3 && !Replay.on.v && !Photo.on && !Duo.on && G.race.state !== 'menu' && !G.overlayOpen() && !G.profile.opt.motion;
     if (!on) { if (shown) { shown = false; cv.style.display = 'none'; list.length = 0; } return; }
     ensure(); if (!shown) { shown = true; cv.style.display = 'block'; }
     const W = Math.round(innerWidth / 2), H = Math.round(innerHeight / 2); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     const v = Math.hypot(G.player.vx, G.player.vz), max = Look.level >= 3 ? 70 : 40;
-    acc += dt * Weather.rain * (1 - (G._tunIn || 0)) * (14 + v * 0.25);          // lot 9 : pas de nouvelles gouttes sous un tunnel (celles qui sont là glissent) while (acc > 1 && list.length < max) { acc -= 1; list.push({ x: Math.random() * W, y: Math.random() * H * 0.9, r: (4 + Math.random() * 10) * H / 540, t: 0, life: 1.2 + Math.random() * 2.5, vy: 0 }); }
+    acc += dt * Weather.rain * (1 - (G._tunIn || 0)) * (14 + v * 0.25);          // lot 9 : pas de nouvelles gouttes sous un tunnel (celles qui sont là glissent)
+    while (acc > 1 && list.length < max) { acc -= 1; list.push({ x: Math.random() * W, y: Math.random() * H * 0.9, r: (4 + Math.random() * 10) * H / 540, t: 0, life: 1.2 + Math.random() * 2.5, vy: 0 }); }
     if (acc > 1) acc = 1;
     for (const d of list) { d.t += dt * (1 + 2 * (G._tunIn || 0)); d.vy += dt * (6 + v * 0.9) * (d.r > 9 ? 1 : 0.3); d.y += d.vy * dt; if (v > 30) d.x += (d.x - W / 2) * dt * v / 90; }
-    const wb = ChaseCam.mode === 3 ? Wipers.blade() : null; if (wb) list = list.filter((d) => d.y > H * 0.62 || Math.min(Math.abs(d.x / W - wb[0]), Math.abs(d.x / W - wb[1])) > 0.07);          // vue cockpit : les balais chassent les gouttes
     list = list.filter((d) => d.t < d.life && d.y < H + 20);
     if ((tick = (tick + 1) % 2) !== 0) return;                    // dessin une image sur deux
     cx.clearRect(0, 0, W, H);
@@ -314,7 +314,7 @@ const Amb = (() => {
       const c = G.cars[i]; if (!c || c.absent || c.gone || !c.group.visible || !c.wheels) continue;
       const v = Math.abs(c.vf || 0), h = heat[i] = clamp(heat[i] + (c.brk > 0.2 ? c.brk * v / 55 * 1.4 : 0) * dt - (0.18 + v * 0.004) * dt, 0, 1); if (h < 0.04) continue;
       CC.setRGB(h, h * h * 0.42, h * h * h * h * 0.12); c.pivot.updateMatrixWorld();
-      for (const w of c.wheels) { if (k >= brakes.instanceMatrix.count) break; M5.makeScale(0.24, w.r, w.r).premultiply(M4.makeTranslation(w.gx != null ? w.gx : w.x + Math.sign(w.x) * 0.029, w.y, w.z));          /* audit 2 : contre la face de la jante, derrière les rayons (avant : à l'intérieur de la jante pleine, donc invisible) */ if (w.ry) M5.premultiply(M4.makeTranslation(-w.cx, 0, -w.z)).premultiply(M4.makeRotationY(w.ry)).premultiply(M4.makeTranslation(w.cx, 0, w.z)); M5.premultiply(c.pivot.matrixWorld); brakes.setMatrixAt(k, M5); brakes.setColorAt(k, CC); k++; }
+      for (const w of c.wheels) { if (k >= brakes.instanceMatrix.count) break; M5.makeScale(0.24, w.r, w.r).premultiply(M4.makeTranslation(w.gx != null ? w.gx : w.x + Math.sign(w.x) * 0.029, w.y + (c.wRig && c.wRig.mesh.visible ? w.sy || 0 : 0), w.z));          /* audit 2 : contre la face de la jante, derrière les rayons (avant : à l'intérieur de la jante pleine, donc invisible) */ if (w.ry) M5.premultiply(M4.makeTranslation(-w.cx, 0, -w.z)).premultiply(M4.makeRotationY(w.ry)).premultiply(M4.makeTranslation(w.cx, 0, w.z)); M5.premultiply(c.pivot.matrixWorld); brakes.setMatrixAt(k, M5); brakes.setColorAt(k, CC); k++; }
     }
     brakes.count = k; if (k) { brakes.instanceMatrix.needsUpdate = true; if (brakes.instanceColor) brakes.instanceColor.needsUpdate = true; }
   }
