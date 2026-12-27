@@ -23,6 +23,8 @@
   /* une voiture vue de côté, aux deux couleurs de l'écurie : l'aperçu de l'éditeur */
   const flag = (a, b, id) => '<svg class="bsflag" viewBox="0 0 120 34" aria-hidden="true"' + (id ? ' id="' + id + '"' : '') + '><path class="a" d="M4 24q0-7 9-8l18-2q12-9 27-9h10q14 0 24 9l16 2q9 1 9 8v2q0 2-3 2H7q-3 0-3-2z" fill="' + hex6(a) + '" stroke="rgba(255,255,255,.4)"/><path class="b" d="M5 21h112v3H5z" fill="' + hex6(b) + '"/><path d="M37 14q9-6 21-6h9q12 0 19 6z" fill="#0b0f18"/><circle cx="28" cy="27" r="6.5" fill="#15171c"/><circle cx="93" cy="27" r="6.5" fill="#15171c"/><circle class="b" cx="28" cy="27" r="3" fill="' + hex6(b) + '"/><circle class="b" cx="93" cy="27" r="3" fill="' + hex6(b) + '"/></svg>';
   const paintFlag = (id, a, b) => { const s = $(id); if (!s) return; s.querySelectorAll('.a').forEach((e) => e.setAttribute('fill', hex6(a))); s.querySelectorAll('.b').forEach((e) => e.setAttribute('fill', hex6(b))); };
+  /* usure du moteur : courses faites depuis la dernière révision */
+  const wearRow = (cr) => { const e = cr.boss.eng, n = Motoriste.eng(cr).r, k = clamp(1 - e.u / n, 0, 1), l = Motoriste.late(cr); return row(T('Révision'), l > 0 ? '<b class="neg">' + T('à faire') + '</b>' : T('dans {n} course(s)', { n: Math.max(1, Math.ceil(n - e.u)) }), l > 0 ? 'no' : '') + bar(k, 0.15, 0.4); };
   const age = (d) => T('{n} ans', { n: d.age });
 
   /* ---------- les cartes du patron : chacune rend [titre, contenu] ---------- */
@@ -101,11 +103,29 @@
       for (const p of ['eng', 'tech']) { const lv = cr.staff[p] | 0; h += row('<b>' + T(STAFF[p].name) + '</b>', pips(lv, STAFF.max)) + note(T(STAFF[p].desc)) + (lv < STAFF.max ? buy(cr, 'staff:' + p, T('Engager'), Patron.staffPrice(cr, p)) : ''); }
       return [T('USINE ET PERSONNEL'), h + note(T('Salaire du personnel : {m} par course.', { m: fmtMoney(Patron.staffCost(cr)) }))];
     },
+    /* le moteur et le châssis (13p-moteurs.js) ; une écurie d'avant garde son concept tant qu'elle n'a pas choisi de moteur */
     car(cr) {
-      const dId = catDisc(cr).id, b = cr.boss, ci = Concept.forTeam(b.t, cr.seed), can = Patron.canCpt(cr); if (!Concept.on(dId)) return null;
-      const h = '<div class="cptl"><span>' + escH(T(CONCEPTS[ci] ? CONCEPTS[ci].name : '')) + '</span>' + Concept.chips(ci, dId) + '</div>' + note(escH(T('Voiture {c}', { c: Concept.text(ci, dId) }))) +
-        (can ? '<div class="bsl">' + T('Choisir le concept de la saison') + '</div>' + CONCEPTS.map((x, i) => (i === ci ? '' : '<div class="cptl bsk" data-bs="cpt:' + i + '" role="button"><span>' + escH(T(x.name)) + '</span>' + Concept.chips(i, dId) + '</div>')).join('') : note(T('Le concept se choisit une fois par saison, avant la première séance.')));
-      return [T('TES DEUX VOITURES'), h];
+      const dId = catDisc(cr).id, ci = Concept.forTeam(cr.boss.t, cr.seed), S = Motoriste.setOf(cr.cat), on = Motoriste.on(cr), e = cr.boss.eng;
+      const lab = on ? row(T(S.a.l), '<b>' + escH(T(Motoriste.eng(cr).n)) + '</b>') + row(T(S.b.l), '<b>' + escH(T(Motoriste.cha(cr).n)) + '</b>') : '<div class="cptl"><span>' + escH(T(CONCEPTS[ci] ? CONCEPTS[ci].name : '')) + '</span></div>';
+      return [T('TES DEUX VOITURES'), lab + (Concept.on(dId) || on ? '<div class="cptl"><span></span>' + Concept.chips(ci, dId) + '</div>' : '') + (on ? wearRow(cr) + row(T('Contrat'), T(e.y > 1 ? '{n} saisons' : 'jusqu\'à la fin de la saison', { n: e.y })) : '') + chips([chip('go:car:motor', T('Moteur et châssis ▸'), true)])];
+    },
+    /* page Voiture, Moteur et châssis : ce que tu as, et ce que tu peux signer */
+    motorNow(cr) {
+      if (!Motoriste.on(cr)) return [T('TON MOTEUR'), note(T('Ton écurie roule encore avec la voiture de ses débuts. Choisis un motoriste avant la première séance d\'une saison : la voiture prendra ses qualités, et ses défauts.')) + CARDS.car.call(this, cr)[1]];
+      const e = cr.boss.eng, x = Motoriste.eng(cr), dId = catDisc(cr).id, m = x.g ? x.gx : MOTEUR_K.loyalMax;
+      return [T('TON MOTEUR'), '<div class="engbig">' + this.engBadge(x, 56) + '<div><b>' + escH(T(x.n)) + '</b><br><small>' + escH(T(Motoriste.cha(cr).n)) + (e.wk ? ' · ' + T('moteur d\'usine') : '') + '</small></div></div><div class="cptl"><span>' + T('Voiture') + '</span>' + Motoriste.chips(cr, dId) + '</div>' +
+        wearRow(cr) + note(T(Motoriste.late(cr) > 0 ? 'La révision est dépassée : le moteur perd de la puissance et peut casser à chaque tour.' : 'Une révision est à faire toutes les {n} courses. Au-delà, il perd de la puissance et casse plus facilement.', { n: x.r })) +
+        (e.u > 0 ? buy(cr, 'rev', T('Réviser les deux moteurs'), Motoriste.revPrice(cr)) : '') +
+        row(T('Contrat'), T(e.y > 1 ? '{n} saisons' : 'jusqu\'à la fin de la saison', { n: e.y })) + row(T('Saisons ensemble'), String(e.fid)) + bar(Math.min(1, e.fid / m), 0, 0) +
+        note(T(e.wk ? 'Le motoriste te confie le même moteur que son équipe d\'usine, tant que tu restes devant.' : x.g ? 'Ce motoriste apprend avec toi : il progresse beaucoup à chaque saison passée ensemble.' : 'Plus vous restez ensemble, mieux il te connaît. Après deux saisons et un championnat dans les trois premiers, il te confie un moteur d\'usine.'))];
+    },
+    motorA(cr) {
+      const S = Motoriste.setOf(cr.cat).a, can = Motoriste.canA(cr), cur = Motoriste.on(cr) ? Motoriste.eng(cr).id : '', two = Motoriste.on(cr) && cr.boss.eng.two;
+      return [T('CE QUE TU PEUX SIGNER'), can ? (cur ? chips([chip('two:0', T('Une saison'), !two), chip('two:1', T('Deux saisons, 12 % moins cher'), two)]) : '') + this.engList(cr.cat, 'a', cur, { act: 'eng', cr }) : note(T(Motoriste.canB(cr) ? 'Ton contrat court encore une saison.' : 'Le moteur se choisit à l\'intersaison, avant la première séance.'))];
+    },
+    motorB(cr) {
+      const S = Motoriste.setOf(cr.cat).b, can = Motoriste.canB(cr);
+      return [T(S.t).toUpperCase(), can ? this.engList(cr.cat, 'b', Motoriste.on(cr) ? Motoriste.cha(cr).id : '', { act: 'cha', cr }) : note(T('Il se change à chaque intersaison, avant la première séance.'))];
     },
     hist(cr) {
       const H = cr.boss.hist; if (!H.length) return null;
@@ -119,7 +139,22 @@
     }
   };
 
+  /* l'emblème d'un motoriste : une forme et une couleur à lui, tirées de son nom ; un dessin simple qui se lit en petit */
+  const EMB = ['M24 3 43 14v20L24 45 5 34V14z', 'M24 3a21 21 0 1 0 0 42 21 21 0 0 0 0-42z', 'M6 6h36v22c0 9-9 14-18 17C15 42 6 37 6 28z', 'M24 2 46 24 24 46 2 24z'], ECOL = ['#e4572e', '#4d7ea8', '#2a9d5c', '#c99a2e', '#8b5fbf', '#d1495b', '#1f9e9e'];
+  const hashS = (s) => { let h = 7; for (const c of s) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return h >>> 0; };
+
   Object.assign(G, {
+    engBadge(x, n) { const h = hashS(x.id), L = T(x.n).replace(/^(L'|Les |La |Le |Atelier du |Atelier |Moteurs |Maison |Garage |Moteur |Bloc |Coupé |Berline |Berlinette )/, '').charAt(0).toUpperCase(); return '<svg class="engb" viewBox="0 0 48 48" width="' + n + '" height="' + n + '" aria-hidden="true"><path d="' + EMB[h % 4] + '" fill="' + ECOL[h % 7] + '"/><path d="' + EMB[h % 4] + '" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/><text x="24" y="33" text-anchor="middle" font-size="26" font-weight="900" font-style="italic" fill="#fff" font-family="sans-serif">' + escH(L) + '</text></svg>'; },
+    /* les cartes d'un choix (moteur ou châssis) : emblème, phrase, jauges, prix. o : { act : nom de l'action, cr : carrière (prix réels), nc : dans « Nouvelle carrière » } */
+    engList(cat, slot, cur, o) {
+      const L = Motoriste.setOf(cat)[slot].L, dId = CAT[cat].disc, G4 = [['v', 'Vitesse'], ['tr', 'Reprise'], ['sol', 'Solidité']], at = o.nc ? 'data-nc' : 'data-bs';
+      return '<div class="englist">' + L.map((x) => {
+        const no = x.fan && (!o.cr || o.cr.boss.fan < x.fan), q = Motoriste.gauges(x), k = o.cr ? Patron.W(o.cr) : 0;
+        const price = slot === 'a' ? (k ? fmtMoney(Math.round(k * 2 * PATRON_K.parts * MOTEUR_K.part * x.p / 10) * 10) + ' ' + T('par course') : '') : x.p === 1 ? '' : T(x.p < 1 ? 'moins cher' : 'plus cher');
+        return '<div class="engc' + (x.id === cur ? ' on' : '') + (no ? ' off' : '') + '" ' + (no ? 'aria-disabled="true"' : at + '="' + o.act + ':' + x.id + '" role="button" tabindex="0"') + '>' + (slot === 'a' ? this.engBadge(x, 40) : '') + '<div class="engt"><b>' + escH(T(x.n)) + '</b>' + (price ? '<em>' + price + '</em>' : '') + '<p>' + escH(T(x.d)) + '</p>' +
+          (slot === 'a' ? '<div class="engg">' + G4.map(([g, t]) => '<span>' + T(t) + '<i><u style="width:' + Math.round(q[g] * 100) + '%"></u></i></span>').join('') + '</div>' : Motoriste.chipsOf(x.s, dId)) + (no ? '<small>' + T('Cote auprès des fans demandée : {n}', { n: x.fan }) + '</small>' : '') + '</div></div>';
+      }).join('') + '</div>';
+    },
     bossEd: false, bossAsk: false, teSel: 0, teCode: '',
     bossCards(cr, list, cls) { return list.map((k) => { const x = CARDS[k].call(this, cr); return x ? '<div class="' + (cls || 'hcard') + ' bscard"><h3>' + x[0] + '</h3>' + x[1] + '</div>' : ''; }).join(''); },
     /* numéro peint sur la voiture k (0 : n° 1, 1 : n° 2) */
@@ -145,7 +180,8 @@
       if (my('c') && cr.sponsorOffers.length && cr.round === 0) todo.push(T('un sponsor principal à choisir'));
       if (my('c') && b.part.length < Patron.slots(cr) && Patron.partOffers(cr).length) todo.push(T('un partenaire à signer'));
       if (my('p') && Patron.canHire(cr)) todo.push(T('le recrutement est ouvert'));
-      if (my('t') && Patron.canCpt(cr) && Concept.on(catDisc(cr).id)) todo.push(T('le concept de la voiture à choisir'));
+      if ((!svc || svc === 't') && (Motoriste.on(cr) ? cr.boss.eng.s === cr.season && Motoriste.canA(cr) && cr.season > 1 : Motoriste.canA(cr))) todo.push(T('le moteur de la saison à choisir'));
+      if (my('t') && Motoriste.due(cr)) todo.push(T('les moteurs à réviser'));
       return todo;
     },
     /* QG, prochaine course : l'essentiel, et ce qui attend une décision */
@@ -168,13 +204,13 @@
       const seg = (v, t) => '<div class="chip' + ((n.role === 'boss' ? 'boss' : 'drv') === v ? ' on' : '') + '" data-nc="role:' + v + '" role="button">' + t + '</div>';
       let h = '<div class="qsec"><div class="qh">' + T('Ton rôle') + '</div><div class="qchips">' + seg('drv', T('Pilote sous contrat')) + seg('boss', T('Pilote-patron')) + '</div><div class="qnote">' + T(n.role === 'boss' ? 'Tu fondes ton écurie : tu engages deux pilotes et tu choisis à chaque course lequel tu conduis. Tu gardes tout l\'argent, et tu paies tout.' : 'Une écurie t\'engage et paie tout ; tu touches un salaire. Tu pourras racheter une écurie plus tard.') + '</div>';
       if (n.role === 'boss') {
-        const b = this.bossNc(n), dId = CAT[n.cat].disc;
+        const b = this.bossNc(n); if (!Motoriste.find(n.cat, 'a', b.eng.id)) b.eng.id = Motoriste.DEF(n.cat).id; if (!Motoriste.find(n.cat, 'b', b.eng.ch)) b.eng.ch = Motoriste.DEF(n.cat).ch;
         h += '<div class="bsed">' + flag(b.col, b.c2, 'ncFlag') + text('nc.name', b.name, T('Nom de l\'écurie'), Ecuries.NAME) + chips([color('nc.col', b.col, T('Carrosserie')), color('nc.c2', b.c2, T('Accent'))]) + '</div>';
-        if (Concept.on(dId)) h += '<div class="qh" style="margin-top:10px">' + T('Concept de tes voitures') + '</div>' + CONCEPTS.map((x, i) => '<div class="cptl bsk' + (b.cpt === i ? ' on' : '') + '" data-nc="bcpt:' + i + '" role="button"><span>' + escH(T(x.name)) + '</span>' + Concept.chips(i, dId) + '</div>').join('') + '<div class="qnote">' + T('Deux qualités et un défaut. Tu pourras en changer à chaque intersaison.') + '</div>';
+for (const q of ['a', 'b']) h += '<div class="qh" style="margin-top:10px">' + T(Motoriste.setOf(n.cat)[q].t) + '</div>' + this.engList(n.cat, q, q === 'a' ? b.eng.id : b.eng.ch, { act: q === 'a' ? 'beng' : 'bcha', nc: true });
       }
       return h + '</div>';
     },
-    bossNc(n) { if (!n.boss) { const P = this.root.meta.paint; n.boss = { name: '', col: P.bc >= 0 ? P.bc : PAINTS[P.c].c, c2: P.ac >= 0 ? P.ac : ACCENTS[P.a], cpt: 0 }; } return n.boss; },
+    bossNc(n) { if (!n.boss) { const P = this.root.meta.paint; n.boss = { name: '', col: P.bc >= 0 ? P.bc : PAINTS[P.c].c, c2: P.ac >= 0 ? P.ac : ACCENTS[P.a], cpt: -1, eng: { id: '', ch: '' } }; } return n.boss; },
     /* ---------- éditeur d'écuries (panneau) ---------- */
     teamEdPanel(L, R) {
       const N = Ecuries.count(this.root), i = clamp(this.teSel | 0, 0, Ecuries.NT - 1), v = Ecuries.view(this.root, i), cr = this.root.career, mine = cr && cr.started && Patron.on(cr) && cr.boss.t === i ? cr.boss : null, dId = (CAT[quickCfg().cat] || CAT.stock).disc;
@@ -219,6 +255,9 @@
       else if (k === 'part') { const o = Patron.partOffers(cr)[+v]; if (!o || !Patron.signPart(cr, o.b)) return; this.toast(T('Partenaire signé : {b}', { b: o.b }), 1600); }
       else if (k === 'fac') { const p = Patron.facPrice(cr); if (!Patron.fits(cr, p)) { this.toast(T('Plafond de dépenses atteint : il reste {m} pour cette saison', { m: fmtMoney(Patron.room(cr)) }), 2200); return; } if (!Dev.buyFac(cr)) return poor(p); this.toast(T('{lab} agrandi', { lab: T(Dev.prof(cr).lab) }), 1800); }
       else if (k === 'staff') { if (!this.bossStaff(v)) return; }
+      else if (k === 'eng' || k === 'cha') { const s = k === 'eng' ? 'a' : 'b'; if (!Motoriste.pick(cr, s, v)) return; Ecuries.sync(this.root); this.applyUpgrades(this.player); this.toast(T('Signé : {b}', { b: T(Motoriste.find(cr.cat, s, v).n) }), 1600); }
+      else if (k === 'two') { if (!Motoriste.setTwo(cr, +v)) return; }
+      else if (k === 'rev') { if (!Motoriste.service(cr)) return poor(Motoriste.revPrice(cr)); this.applyUpgrades(this.player); this.toast(T('Moteurs révisés : ils sont comme neufs.'), 1800); }
       else if (k === 'cpt') { if (!Patron.canCpt(cr) || !Patron.setCpt(cr, +v)) return; this.toast(T('Concept de la saison : {c}', { c: T(CONCEPTS[+v].name) }), 1800); this.applyUpgrades(this.player); }
       else if (k === 'sell') {
         if (!this.bossAsk) this.bossAsk = true;
