@@ -103,7 +103,7 @@ const fs = require('fs'), path = require('path');
     const c = NASDES.Game.player, S = {};
     window.__CR = {
       run(kind, lv, hits) {
-        CarLOD.lv = lv; const era = EPOQUES_F1.findIndex((e) => e.id === kind); const old = /^(stock|hyper|rx|heavy)(\d)$/.exec(kind); rebuildCar(c, era >= 0 ? 'f1' : old ? old[1] : kind, era >= 0 ? { mdl: era } : old ? { mdl: +old[2] } : null);          /* « gp60 » : la monoplace d'une époque ; « stock3 » : une voiture d'époque (05xa) */ c.resetDamage(); HEAD = c.head;
+        CarLOD.lv = lv; CarLOD.of = () => lv; const era = EPOQUES_F1.findIndex((e) => e.id === kind); const old = /^(stock|hyper|rx|heavy)(\d)$/.exec(kind); rebuildCar(c, era >= 0 ? 'f1' : old ? old[1] : kind, era >= 0 ? { mdl: era } : old ? { mdl: +old[2] } : null);          /* « gp60 » : la monoplace d'une époque ; « stock3 » : une voiture d'époque (05xa) */ c.resetDamage(); HEAD = c.head;
         const nb = c.geo.attributes.position.count, P = all(c, true), n = P.length / 3, pt = c.geo.userData.part;
         const skip = new Uint8Array(n), id = pieces(P, n, skip);
         S.neuf = groups(P, n, id, skip); S.nb = nb;
