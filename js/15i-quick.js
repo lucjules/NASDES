@@ -220,7 +220,7 @@ Object.assign(Game, {
       (Sp.stops === 'none' ? '' : '<div class="srow"><div class="sl"><b>' + T('Arrêt obligatoire') + '</b><small>' + T('Au moins un arrêt avec changement de pneus, sinon une pénalité : le temps d\'un arrêt, plus 10 s') + '</small></div>' + this.qChips('mstop', [[0, T('Non')], [1, T('Oui')]], q.mstop | 0) + '</div>') +
       '<div class="srow"><div class="sl"><b>' + T('Règles') + '</b><small>' + this.qRuleTxt(dSp, rules[0]) + '</small></div>' + this.qChips('rules', QUICK_RULES.map(([v, n]) => [v, T(n)]), q.rules) + '</div>' +
       (q.rules === 'custom' ? QUICK_RULE_ROWS.filter(([k]) => Sport.rule(dSp, k)).map(([k, n]) => row(T(n), this.qChips('rule-' + k, [[0, T('Non')], [1, T('Oui')]], q[k]))).join('') : '');
-    const aid = ['assist', 'autogas', 'hint'].map((k) => { const S = SETTINGS.find((s) => s.key === k); return row(T(S.label), this.qChips('aid-' + k, [[-1, T('Comme dans Réglages')]].concat(S.opts.map((o, i) => [i, T(o)])), q[k])); }).join('') +
+    const aid = ['assist', 'autogas', 'hint'].map((k) => { const S = SETTINGS.find((s) => s.key === k); return row(T(k === 'assist' ? 'Direction et freinage assistés' : S.label), this.qChips('aid-' + k, [[-1, T('Comme dans Réglages')]].concat(S.opts.map((o, i) => [i, T(o)])), q[k])); }).join('') +
       '<div class="srow"><div class="sl"><b>' + T('Rattrapage') + '</b><small>' + T('Loin derrière, ta voiture gagne jusqu\'à 2,5 % de vitesse ; le gain disparaît dans le top 5. Un voyant ⇡ s\'affiche quand il agit.') + '</small></div>' + this.qChips('cu', [[0, T('Non')], [1, T('Oui')]], q.cu === 0 ? 0 : 1) + '</div>';
     return [['wx', 'Météo et dégâts', wx], ['car', 'Voiture', car], ['foe', 'Adversaires', foe], ['rul', 'Règles', rul], ['aid', 'Aides', aid]];
   },

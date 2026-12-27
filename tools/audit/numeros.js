@@ -34,6 +34,7 @@ const W = 768, MINPX = 60, NEED = 0.9;
       const p = G.player; p.setNumber ? p.setNumber(88) : 0;
       for (let i = 0; i < 6; i++) { G.update(1 / 60); G.render(); }
       const R = G.renderer, piv = p.pivot, par = piv.parent, sc = new THREE.Scene();
+      window.__image = true;          // mode rapide : seules les images mesurées sont dessinées (lib.js)
       const measure = (liv) => {
       const dg = p.decals.geometry, nV = dg.attributes.position.count, Q = Math.round(nV / 25);
       /* une couleur par numéro (grille de 25 sommets) */
@@ -97,7 +98,7 @@ const W = 768, MINPX = 60, NEED = 0.9;
       const heavy = Object.assign({}, lv0 || {}, { cust: 1, npos: 0, nout: 1, nsh: 1, stk: [{ s: 5, c: 0xffffff, z: 1, u: -4, v: 0, r: 4, a: 0 }, { s: 1, c: 0xffd000, z: 1, u: -2, v: 2, r: 4, a: 1 }, { s: 0, c: 0xffffff, z: 2, u: 0, v: 0, r: 4, a: 0 }, { s: 2, c: 0x22ccff, z: 2, u: -4, v: -2, r: 4, a: 2 }, { s: 3, c: 0xff6600, z: 0, u: 0, v: 0, r: 4, a: 0 }, { s: 6, c: 0xffffff, z: 3, u: 0, v: 0, r: 4, a: 0 }] });
       rebuildCar(p, p.kind, heavy); p.pivot.updateMatrixWorld(true);
       const charge = measure('chargée');
-      rebuildCar(p, p.kind, lv0);
+      window.__image = false; rebuildCar(p, p.kind, lv0);
       const res = serie.res.map((q, k) => { const h = charge.res[k] || { best: 0, view: '' }; return Object.assign({}, h.view && h.best < q.best ? Object.assign({}, h, { liv: 'chargée' }) : Object.assign({}, q, { liv: 'série' }), { s: q.view ? q.best : null, c: h.view ? h.best : null }); });
       const where = serie.where, Q = serie.Q, views = serie.views.concat(charge.views);
       const keep = wantShots ? res.map((q) => (views.find((v) => v.name === q.view && v.liv === q.liv) || {}).shot || null) : [];
