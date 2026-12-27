@@ -26,6 +26,8 @@ const COMP = [
   /* entre les slicks et la pluie : les plus rapides de 17 à 45 % d'humidité environ (Tyres.best) */
   { id: 'inter', name: 'Intermédiaires', letter: 'I', grip: 0.985, wear: 1.1, wet: 0.12, dry: 0.93, topt: 88, tm: 0.8, hk: 1, cw: 30, hw: 24, price: 140, col: '#43c96a', sat: 0.3, aqua: 0.12, seche: 0.05 }
 ];
+/* usure d'une gomme rainurée : elle fond quand la piste est trop sèche pour elle (1 : usure normale) */
+const fond = (C, wet) => (C.sat ? 1 + 1.2 * clamp((C.seche + 0.12 - wet) / 0.12, 0, 1) : 1);
 /* adhérence d'une gomme seule sur une piste humide (wet), à la vitesse v ; wetK, aqua : réglages du mode de conduite ; one : gomme unique tout temps.
    sat : humidité où une gomme rainurée travaille vraiment ; seche : humidité sous laquelle elle fond (stepCar) */
 function compWet(C, wet, v, wetK, aqua, one) {

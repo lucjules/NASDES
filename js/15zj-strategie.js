@@ -91,7 +91,7 @@ const Strat = {
       let e = C.s.get(c); if (!e) { e = { t: 0, w: 0, f: 0, d: 0, tire: c.tire, fuel: c.fuel, comp: c.comp, dist: c.dist || 0 }; C.s.set(c, e); }
       if (green && !c.pit && !c.fuelSave && c.lapNo >= 2 && c.comp === e.comp) {
         const dW = c.tire - e.tire, dF = e.fuel - c.fuel, dD = (c.dist || 0) - e.dist;
-        if (dW >= 0 && dF >= 0 && dD >= 0) { e.t += dt; e.w += dW / COMP[c.comp].wear; e.f += dF; e.d += dD; }
+        if (dW >= 0 && dF >= 0 && dD >= 0) { e.t += dt; e.w += dW / (COMP[c.comp].wear * fond(COMP[c.comp], Weather.wet > 0 ? wetAt(c) : 0)); e.f += dF; e.d += dD; }
       }
       e.tire = c.tire; e.fuel = c.fuel; e.comp = c.comp; e.dist = c.dist || 0; ts.push(e.t);
     }

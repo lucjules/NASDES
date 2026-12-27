@@ -9,8 +9,8 @@
    ===================================================================== */
 const Previ = {
   /* un tour prend (1 / adhérence)^alpha fois plus longtemps. Plus on roule vite en moyenne, plus le tour se gagne en ligne droite, où l'adhérence
-     compte peu. Mesuré sur 60 s de course, neuf cas par catégorie : kart 0,65 ; tourisme et Grand Prix 0,25 (docs/AVANT-COURSE.md) */
-  get alpha() { return clamp(0.65 - (Previ.v - 30) * 0.016, 0.25, 0.65); },
+     compte peu. Mesuré seul en piste, pédales de joueur, sur 26 circuits de 11 catégories : kart 0,22 à 0,33 ; rapides 0,17 à 0,25 (docs/AVANT-COURSE.md) */
+  get alpha() { return clamp(0.35 - Previ.v * 0.0021, 0.18, 0.32); },
   SECHE: 5,          // la trajectoire sèche cinq fois plus vite que le reste, au passage des voitures (TrackState, 15zn-matieres.js)
   /* t0 : temps de course déjà passé ; n tours de T secondes. Rend [{ rain, lw }], moyennes de chaque tour */
   sky(t0, n, T) {
@@ -28,8 +28,10 @@ const Previ = {
     }
     return out;
   },
-  /* adhérence d'une gomme usée (w) sur une piste humide (lw), à la vitesse moyenne du tour */
-  grip(k, lw, w, one) { const C = COMP[k]; return C.grip * compWet(C, lw, Previ.v, Phys.wetK, Phys.aqua, one) * tireWearGrip(Math.min(1, w)); },
+  /* adhérence d'une gomme usée (w) sur une piste humide (lw), à la vitesse moyenne du tour. L'eau refroidit la gomme (mesuré : slicks −13 % dès 60 %
+     d'humidité, pneus pluie −5 % sous le déluge) */
+  froid: (C, lw) => (!Phys.temp ? 1 : C.sat ? 1 - 0.055 * lw : 1 - 0.13 * Math.min(1, lw / 0.6)),
+  grip(k, lw, w, one) { const C = COMP[k]; return C.grip * compWet(C, lw, Previ.v, Phys.wetK, Phys.aqua, one) * Previ.froid(C, lw) * tireWearGrip(Math.min(1, w)); },
   v: 45,
   /* o : { comps, n, T, sky, wm (usure par tour en Moyennes), loss (s par arrêt), max (arrêts au plus), two (deux gommes sèches), fuel (tours par plein, ou 99) }
      rend, pour chaque départ et chaque nombre d'arrêts possible : { start, n, laps, comps, t, w }, du plus rapide au plus lent */
@@ -39,8 +41,9 @@ const Previ = {
     const run = (k, s) => {
       const id = k * 1000 + s; if (seg[id]) return seg[id]; const S = [0], W = [0], C = COMP[k]; let w = 0, t = 0;
       for (let i = s; i < N; i++) {
-        const lw = o.sky[i].lw, dw = o.wm * C.wear * (C.sat ? 1 + 1.2 * clamp((C.seche + 0.12 - lw) / 0.12, 0, 1) : 1);
-        t += o.T * Math.pow(1 / Math.max(0.2, Previ.grip(k, lw, w + dw / 2, one)), Previ.alpha); w += dw; S.push(t + (w > 1 ? (w - 1) * 40 : 0)); W.push(w);
+        const lw = o.sky[i].lw, dw = o.wm * C.wear * fond(C, lw);
+        t += o.T * Math.pow(1 / Math.max(0.2, Previ.grip(k, lw, w + dw / 2, one)), Previ.alpha); w += dw; S.push(t + (w > 1 ? (w - 1) * (o.lock ? 12 : 40) : 0));          // pneus à la corde : risque de crevaison
+        W.push(w);
       }
       return (seg[id] = { S, W });
     };

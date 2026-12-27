@@ -401,7 +401,7 @@ function stepCar(car, h) {
     const wet = Weather.wet > 0 ? wetAt(car) : 0;          // des pneus pluie s'épargnent en roulant dans l'humide, à côté de la trajectoire sèche
     const C = COMP[car.comp | 0] || COMP[1], load = Math.min(Math.abs(car.aLat) / 24, 1.4);
     let wm = C.wear * Phys.wearK * (S ? setupWear(S, F, KS) : 1);
-    if (C.sat) wm *= 1 + 1.2 * clamp((C.seche + 0.12 - wet) / 0.12, 0, 1);                                                       // pneus pluie sur le sec : ils fondent
+    wm *= fond(C, wet);                                                       // pneus pluie sur le sec : ils fondent
     car.tire = Math.min(1, car.tire + CFG.tire.rate * RaceK.wear * (car.P.wear || 1) * Cond.wear * wm * (CFG.tire.base + Math.pow(load, 1.5) + 0.3 * brk + 3 * car.lockK + 1.5 * (car.spinK || 0)) * h);
     /* surface de la gomme, dans tous les modes : l'herbe et le gravier la salissent, elle se nettoie en 300 m environ sur la piste ; une glissade la brûle,
        elle revient en quelques secondes. Rien sur la terre battue ni en drift, où l'on roule ainsi ; une voiture d'époque, qui glisse toujours, le sent moins */

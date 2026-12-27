@@ -28,7 +28,10 @@ Pas d'écran en ligne, à deux sur le même écran, dans les défis et quand l'I
 ## Dans le code
 
 - `js/15zjb-previsions.js` : `Previ.sky` rejoue la météo tour par tour (mêmes règles que `Weather.update`). `Previ.solve` cherche les meilleurs tours d'arrêt et les meilleures gommes.
-- Un tour prend (1 / adhérence)^alpha fois plus longtemps. Mesuré sur 60 s de course, neuf cas : kart 0,65 ; tourisme et Grand Prix 0,25.
+- Un tour prend (1 / adhérence)^alpha fois plus longtemps. Mesuré seul en piste, avec des pédales de joueur, sur 26 circuits : 0,22 à 0,33 en kart,
+  0,17 à 0,25 sur les circuits rapides. L'adhérence compte la gomme, l'eau, l'usure et le froid (`Previ.froid`).
+- Vérifié en courant : cinq averses en kart, 60 karts en pneus pluie contre les mêmes en slicks. Le conseil a le bon sens cinq fois sur cinq
+  (avant ce réglage, il se trompait quand la pluie arrivait au tiers de la course), à 8 secondes près sur 4 min 30.
 - `js/15zzzn-avant.js` : l'écran. `G.tyLock` : pneus gardés toute la course (`Tyres.locked`).
 - `js/05z-sports.js`, champ `tyres` : `free` (change au stand), `grid` (choisi sur la grille), `one` (un seul pneu).
 - `compWet` (`js/04b-phys.js`) : adhérence de chaque gomme selon l'eau. Une nouvelle gomme rainurée a besoin de `sat`, `aqua` et `seche`.
