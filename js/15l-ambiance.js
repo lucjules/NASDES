@@ -306,18 +306,33 @@ const Amb = (() => {
   function buildBrakes(G) {
     const n = G.cars.length * 4; heat = new Float32Array(G.cars.length);
     brakes = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 0.025, 18).rotateZ(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), n);
-    brakes.frustumCulled = false; brakes.count = 0; G.scene.add(brakes);
+    brakes.name = 'disquesRougis'; brakes.frustumCulled = false; brakes.count = 0; G.scene.add(brakes);
   }
+  /* la chaleur change avec la course ou le replay (à sa vitesse, arrêtée avec lui) */
   function brakesUpdate(G, dt) {
-    if (!brakes) buildBrakes(G); let k = 0;
+    if (!brakes) buildBrakes(G); if (Look.level < 3) return;
+    if (Replay.on.v) dt = Replay.P.playing && !Replay.P.done ? dt * Replay.P.speed : 0;
+    for (let i = 0; i < G.cars.length; i++) {
+      const c = G.cars[i]; if (!c || c.absent || c.gone || !c.wheels) continue;
+      const v = Math.abs(c.vf || 0); heat[i] = clamp(heat[i] + (c.brk > 0.2 ? c.brk * v / 55 * 1.4 : 0) * dt - (0.18 + v * 0.004) * dt, 0, 1);
+    }
+  }
+  /* posés juste avant chaque image, sur les roues telles qu'elles sont dessinées : suspension, saut, roue déplacée par un choc.
+     Avant : posés pendant le pas de course ; pendant un flashback ou un ralenti ils restaient en l'air là où la voiture avait freiné,
+     et une roue enfoncée par un choc laissait son disque à l'ancienne place */
+  function brakesDraw(G) {
+    if (!brakes) return; let k = 0;
     if (Look.level >= 3) for (let i = 0; i < G.cars.length; i++) {
-      const c = G.cars[i]; if (!c || c.absent || c.gone || !c.group.visible || !c.wheels) continue;
-      const v = Math.abs(c.vf || 0), h = heat[i] = clamp(heat[i] + (c.brk > 0.2 ? c.brk * v / 55 * 1.4 : 0) * dt - (0.18 + v * 0.004) * dt, 0, 1); if (h < 0.04) continue;
-      CC.setRGB(h, h * h * 0.42, h * h * h * h * 0.12); c.pivot.updateMatrixWorld();
-      for (const w of c.wheels) { if (k >= brakes.instanceMatrix.count) break; M5.makeScale(0.24, w.r, w.r).premultiply(M4.makeTranslation(w.gx != null ? w.gx : w.x + Math.sign(w.x) * 0.029, w.y + (c.wRig && c.wRig.mesh.visible ? w.sy || 0 : 0), w.z));          /* audit 2 : contre la face de la jante, derrière les rayons (avant : à l'intérieur de la jante pleine, donc invisible) */ if (w.ry) M5.premultiply(M4.makeTranslation(-w.cx, 0, -w.z)).premultiply(M4.makeRotationY(w.ry)).premultiply(M4.makeTranslation(w.cx, 0, w.z)); M5.premultiply(c.pivot.matrixWorld); brakes.setMatrixAt(k, M5); brakes.setColorAt(k, CC); k++; }
+      const c = G.cars[i], h = heat[i]; if (!(h >= 0.04) || !c || c.absent || c.gone || !c.group.visible || !c.wheels) continue;
+      const rig = c.wRig && c.wRig.mesh.visible;
+      CC.setRGB(h, h * h * 0.42, h * h * h * h * 0.12); c.pivot.updateWorldMatrix(true, false);
+      for (let j = 0; j < c.wheels.length; j++) { const w = c.wheels[j]; if (k >= brakes.instanceMatrix.count) break; M5.makeScale(0.24, w.r, w.r).premultiply(M4.makeTranslation(w.gx != null ? w.gx : w.x + Math.sign(w.x) * 0.029, w.y, w.z));          /* audit 2 : contre la face de la jante, derrière les rayons (avant : à l'intérieur de la jante pleine, donc invisible) */ if (rig && w.ry) M5.premultiply(M4.makeTranslation(-w.cx, 0, -w.z)).premultiply(M4.makeRotationY(w.ry)).premultiply(M4.makeTranslation(w.cx, 0, w.z)); const o = Chassis.off(c, j); M5.premultiply(M4.makeTranslation(o[0], o[1] + (rig ? w.sy || 0 : 0), o[2])); M5.premultiply(c.pivot.matrixWorld); brakes.setMatrixAt(k, M5); brakes.setColorAt(k, CC); k++; }
     }
     brakes.count = k; if (k) { brakes.instanceMatrix.needsUpdate = true; if (brakes.instanceColor) brakes.instanceColor.needsUpdate = true; }
   }
+  /* flashback (15zzl-flashback.js) : chaleur copiée avec la course ; entre deux copies a et b (part u), un mélange */
+  const heatSnap = () => (heat ? heat.slice() : null);
+  function heatLoad(a, b, u) { if (heat && a) for (let i = 0; i < heat.length; i++) heat[i] = b ? lerp(a[i], b[i], u) : a[i]; }
   /* ---- salissures et gomme (Hyper et plus) : le bas de caisse se couvre de terre ou de gomme, une voiture par image ---- */
   const MUD = [[0.1, 0.1, 0.11], [0.36, 0.26, 0.17]].map((c) => c.map(lin)), mud = () => MUD[Track.def && Track.def.surface === 'dirt' ? 1 : 0];          // gomme, ou terre ; sert aussi aux voitures lointaines (15zzp-ombres.js)
   function wearUpdate(G, dt) {
@@ -359,7 +374,7 @@ const Amb = (() => {
      (Hyper Max : le cube de reflets est recalculé), sans attendre l'image de simulation suivante (rien ne bouge en pause) */
   function envSync(G) { const on = Look.level >= 4 && G.race.state !== 'menu' && !Duo.on; if (on && cube) cubeUpdate(G, true); envSet(G, on); }
   function envRefresh(G) { const R = G.race; envSet(G, Look.level >= 4 && !!R && R.state !== 'menu' && !Duo.on); }          // refonte R16 : le reflet du ciel vient d'être refait (15zm-rendu2.js), sans refaire le cube
-  return { onStart, update, mud, setPath, progress, envSync, envRefresh, get fxK() { return fxK; }, skyBlend };
+  return { onStart, update, brakesUpdate, brakesDraw, heatSnap, heatLoad, mud, setPath, progress, envSync, envRefresh, get fxK() { return fxK; }, skyBlend };
 })();
 
 /* ---------- branchements ---------- */

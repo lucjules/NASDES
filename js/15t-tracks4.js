@@ -30,9 +30,17 @@
   }
   const sc = syncCar;
   syncCar = function (car, dt) {
+    const moved = !car.visInit;          // voiture posée ailleurs (place) : nouveau départ, remise en piste
     sc.apply(this, arguments);
+    if (car.ovLift != null) {          // replay, flashback : le vol enregistré, sans rien simuler (avant : un rembobinage rapide des bosses faisait décoller les voitures, 3 m trop haut)
+      if (car.ovAir) { car.y += car.ovAir; car.group.position.y += car.ovAir; car.group.rotation.x += car.ovPitch || 0; }
+      if (car.landT > 0) car.pivot.position.y = 0; return;
+    }
     const d = Track.def;
     if (!d || !d.jumps || car.gone || car.hold || !(dt > 0)) { car.air = null; car._gy = null; car._vyG = null; return; }
+    /* une voiture déplacée n'a pas sauté : la différence de hauteur entre les deux endroits passait pour une vitesse, et au nouveau départ après un
+       drapeau rouge tout le plateau montait jusqu'à 18 m */
+    if (moved || (car._gy != null && Math.abs(car.y - car._gy) > dt * (Math.hypot(car.vx, car.vz) + 3))) { car.air = null; car._gy = car._vyG = null; if (car.landT > 0) { car.landT = 0; car.pivot.position.y = 0; } }
     const g = car.y;          // hauteur du sol sous la voiture (fixée par syncCar)
     if (car.air) {
       const A = car.air; A.vy -= GRAV * dt; A.y += A.vy * dt; A.t += dt;
@@ -49,5 +57,5 @@
     if (car.landT > 0) { car.landT -= dt; car.pivot.position.y = -0.12 * Math.sin(Math.max(0, car.landT) / 0.25 * Math.PI); }          // la suspension s'écrase à la réception
     car._gy = g;
   };
-  Game.airStart = function () { for (const c of this.cars || []) { c.air = null; c._gy = null; c._vyG = null; c.landT = 0; } };          // refonte R14 : appelé par Game.startRace (ancienne surcouche)
+  Game.airStart = function () { for (const c of this.cars || []) { c.air = null; c._gy = null; c._vyG = null; if (c.landT > 0) c.pivot.position.y = 0; c.landT = 0; } };          // landT : course relancée en pleine réception, la caisse restait enfoncée dans ses roues ; refonte R14 : appelé par Game.startRace
 }

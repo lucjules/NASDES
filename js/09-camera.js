@@ -6,7 +6,7 @@ const ChaseCam = {
   mode: 0, ready: false, heading: 0, pos: new THREE.Vector3(), look: new THREE.Vector3(), shake: 0, fovSm: 70,
   hs: { roll: 0, yaw: 0, ox: 0, oz: 0, vx: 0, vz: 0, nod: 0, gear: 0, kerb: 0, soft: 0, ph: 0, vib: 0, pente: 0, car: null }, _f: {},          // roulis de la poursuite, regard et tête du cockpit (repris du lot 13)
   modes: [{ name: 'Poursuite', dist: 9.2, h: 3.3, ahead: 14 }, { name: 'Poursuite haute', dist: 16, h: 6.8, ahead: 20 }, { name: 'Capot' }, { name: 'Cockpit' }, { name: 'TV' }, { name: 'Hélico' }],
-  snap() { this.ready = false; },
+  snap() { this.ready = false; this.hs.car = null; },          // hs : pente et mouvements de tête repris de zéro
   next() { this.mode = (this.mode + 1) % this.modes.length; return this.modes[this.mode].name; },
   orbit(car, cam) {            // menus : la caméra tourne lentement autour de la voiture du joueur sur la grille
     const a = performance.now() * 0.00012, r = 13;
