@@ -294,14 +294,14 @@ améliorations utiles viennent d'`Argent.upsOf`.
 | 12 | Hypercar et proto se confondent, plusieurs monoplaces aussi ; mêmes jantes, livrée, numéro et lettrage de pneu presque partout | images | hypercars et voitures | envoyé |
 | 13 | Pilote de la tondeuse fait d'un bloc et d'une boule | images | hypercars et voitures | envoyé |
 | 14 | Page « Préparer » : 393 mots, 22 commandes, 7,3 écrans de haut au téléphone ; 15 sous-pages dans la carrière ; aucun jour entre deux courses | mesure sur `carriere.json` | carrière et argent | envoyé |
-| 15 | La Rivière sans rivière, les Remparts sans remparts ni citadelle, les Dunes sans dunes | vue du ciel et texte de l'épreuve | décor des circuits | envoyé |
-| 16 | Ville de nuit et Docks : le milieu du circuit est un vide gris | vue du ciel | décor des circuits | envoyé |
-| 17 | Aucun panneau de distance avant les freinages | images et recherche dans le code | décor des circuits | envoyé |
-| 18 | Bandes sombres d'asphalte peintes sur la terre (rx5) et sur le béton (clairvent), qui s'arrêtent net | images | décor des circuits | envoyé |
-| 19 | Mêmes spectateurs en blocs et ligne de départ semblable d'un circuit à l'autre | images | décor des circuits | envoyé |
-| 20 | Croisement du Huit : des objets posés au niveau de la piste, vers 616 m | mesure seule, pas regardé | décor des circuits | à contrôler |
-| 21 | Au niveau graphique « Bas », toutes les tribunes sont vides, en course comme en rediffusion ; le public apparaît à partir de « Moyen » | mêmes vues à quatre niveaux | décor des circuits | envoyé |
-| 22 | La « Ville de nuit », annoncée « Rues éclairées », a la piste la plus sombre des sept circuits de nuit regardés : 19 sur 255 devant la voiture, contre 44 en pleine campagne (Collines) et 97 au Môle | luminosité d'une image par circuit | décor des circuits | envoyé |
+| 15 | La Rivière sans rivière, les Remparts sans remparts ni citadelle, les Dunes sans dunes | vue du ciel et texte de l'épreuve | décor des circuits | corrigé ([DECORS.md](DECORS.md)), avec les autres noms qui mentaient |
+| 16 | Ville de nuit et Docks : le milieu du circuit est un vide gris | vue du ciel | décor des circuits | corrigé, vu du ciel et de la piste |
+| 17 | Aucun panneau de distance avant les freinages | images et recherche dans le code | décor des circuits | corrigé : 200, 150, 100 et 50 m |
+| 18 | Bandes sombres d'asphalte peintes sur la terre (rx5) et sur le béton (clairvent), qui s'arrêtent net | images | décor des circuits | corrigé, sur tous les circuits mixtes |
+| 19 | Mêmes spectateurs en blocs et ligne de départ semblable d'un circuit à l'autre | images | décor des circuits | corrigé : dix tenues, quatre portiques, trois tribunes |
+| 20 | Croisement du Huit : des objets posés au niveau de la piste, vers 616 m | mesure seule, pas regardé | décor des circuits | regardé : rien sur la piste au croisement |
+| 21 | Au niveau graphique « Bas », toutes les tribunes sont vides, en course comme en rediffusion ; le public apparaît à partir de « Moyen » | mêmes vues à quatre niveaux | décor des circuits | corrigé : public peint en Bas |
+| 22 | La « Ville de nuit », annoncée « Rues éclairées », a la piste la plus sombre des sept circuits de nuit regardés : 19 sur 255 devant la voiture, contre 44 en pleine campagne (Collines) et 97 au Môle | luminosité d'une image par circuit | décor des circuits | corrigé : 59 avant, 75 après, moyenne de 8 points du tour |
 | 23 | Rediffusion : la vue « Hélico », prise aussi par « Auto », est si haute que les voitures sont minuscules ; aucune vue embarquée | images, GT et stock-car | proposé au coordinateur | à faire |
 | 24 | Rediffusion au téléphone : boutons de 25 à 29 px de haut | mesure en 844 × 390 | menus et pause | envoyé |
 

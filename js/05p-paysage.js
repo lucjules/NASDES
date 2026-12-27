@@ -477,7 +477,7 @@ gl_Position = projectionMatrix * mvPosition;`;
         const far = marg[at(x, z)] > 450, alongU = crop === 'vine' || R() < 0.5, rowW = (LV >= 3 ? ROW[crop] : LV >= 2 ? ROW[crop] * 2.5 : LV >= 1 ? Math.max(ROW[crop] * 2, 9) : 1e3) * (far ? 2.5 : 1);
         /* les sillons suivent l'un ou l'autre côté de la parcelle (loin de la piste : moins de sillons, plus larges) */
         if (alongU) fieldRect(F, x, z, Math.atan2(ux, uz), L, W, C3[crop], rowW, far); else fieldRect(F, x, z, Math.atan2(vx, vz), W, L, C3[crop], rowW, far);
-        if (crop === 'vine' && LV >= 2) for (let q = -W / 2 + 1.3; q < W / 2 - 1; q += 2.6) for (let p = -L / 2 + 2; p < L / 2 - 10; p += 18) {          // rangs de vigne
+        if (crop === 'vine' && LV >= 2) for (let q = -W / 2 + 1.3; q < W / 2 - 1; q += far ? 10.4 : LV >= 3 && !P.vignes ? 2.6 : 5.2) for (let p = -L / 2 + 2; p < L / 2 - 10; p += 18) {          // rangs de vigne ; un sur deux au pays des vignes, un sur quatre au loin (12 triangles par botte de rang)
           const xx = x + ux * (p + 8) + vx * q, zz = z + uz * (p + 8) + vz * q; put(B, u.box, xx, groundY(xx, zz) - 0.1, zz, 0.8, 1.35, 16, Math.atan2(ux, uz), rgb(0x3f6a2e)); }
         if ((crop === 'hay' || (crop === 'wheat' && R() < 0.3)) && LV >= 2) for (let k = 0; k < 4 + R() * 10; k++) {          // bottes rondes dans les prés fauchés
           const p = (R() - 0.5) * L * 0.8, q = (R() - 0.5) * W * 0.8, xx = x + ux * p + vx * q, zz = z + uz * p + vz * q; Paille.roll(B, xx, groundY(xx, zz) - 0.03, zz, R() * 6, 1.6, 1.3, k + nFields * 17, true); }

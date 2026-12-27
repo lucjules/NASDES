@@ -74,11 +74,11 @@ const Decors = (() => {
   const part = (k, g, x, y, z, sx, sy, sz, r, col) => K().put(k.B, K().unit()[g], x, y, z, sx, sy, sz, r, col);
   /* couronne de merlons sur un cylindre ou un carré */
   const crown = (k, x, y, z, r, n, col) => { for (let q = 0; q < n; q++) { const a = q * TAU / n; box(k, x + Math.sin(a) * r, y, z + Math.cos(a) * r, Math.max(0.9, r * 2.2 / n * 1.6), 1.3, 0.6, a, col); } };
-  function tower(k, x, z, y, r, H, roof) { part(k, 'cyl', x, y - 4, z, r * 2, H + 4, r * 2, 0, STONE); part(k, 'cyl', x, y + H - 1.6, z, r * 2 + 0.9, 1.6, r * 2 + 0.9, 0, STONE2); if (roof) part(k, 'cone', x, y + H, z, r * 2 + 1.6, r * 2.4, r * 2 + 1.6, 0, TILE[1]); else if (k.LV >= 1) crown(k, x, y + H, z, r + 0.2, 8, STONE); }
+  function tower(k, x, z, y, r, H, roof) { part(k, 'cyl', x, y - 4, z, r * 2, H + 3.8, r * 2, 0, STONE); part(k, 'cyl', x, y + H - 1.6, z, r * 2 + 0.9, 1.6, r * 2 + 0.9, 0, STONE2); if (roof) part(k, 'cone', x, y + H, z, r * 2 + 1.6, r * 2.4, r * 2 + 1.6, 0, TILE[1]); else if (k.LV >= 1) crown(k, x, y + H, z, r + 0.2, 8, STONE); }
   /* mur d'enceinte crénelé entre deux points, posé au sol */
   function wall(k, a, b, H, y0, y1) {
     const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), r = Math.atan2(dx, dz), y = Math.max(y0, y1), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2;
-    box(k, x, y - 5, z, 2.4, H + 5, L + 0.3, r, STONE); box(k, x, y + H - 1.2, z, 2.9, 0.35, L + 0.3, r, STONE2);
+    box(k, x, y - 5, z, 2.4, H + 5, L + 0.3, r, STONE); box(k, x, y + H - 1.2, z, 2.9, 0.35, L + 0.2, r, STONE2);
     if (k.LV >= 1) { const n = Math.max(1, Math.round(L / 2.6)); for (let q = 0; q < n; q++) { const t = (q + 0.5) / n; for (const e of k.LV >= 2 ? [-0.9, 0.9] : [0.9]) box(k, a[0] + dx * t + Math.cos(r) * e, y + H, a[1] + dz * t - Math.sin(r) * e, 0.6, 1.2, 1.5, r, STONE); } }
     if (k.LV >= 2) for (const e of [-1.24, 1.24]) box(k, x + Math.cos(r) * e, y + H * 0.45, z - Math.sin(r) * e, 0.06, 1.5, 0.35, r, rgb(0x3a352c));          // archère
   }

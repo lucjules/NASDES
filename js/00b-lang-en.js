@@ -1031,16 +1031,16 @@ Object.assign(I18N.en, {
 });
 
 Object.assign(I18N.en, {
-"Nuit en ville · virages à droite, freinages forts": "City at night · right-handers, heavy braking",
-"Bord de mer · vent fort, aspiration capricieuse": "Seaside · strong wind, tricky drafting",
-"Altitude · air frais, pneus froids au départ": "Altitude · cool air, cold tyres at the start",
+"Nuit · virages à droite, freinages forts": "Night · right-handers, heavy braking",
+"Plaine ouverte · vent fort, aspiration capricieuse": "Open plains · strong wind, tricky drafting",
+"Petit matin · air frais, pneus froids au départ": "Early morning · cool air, cold tyres at the start",
 "Chaleur écrasante · moteurs qui chauffent": "Scorching heat · engines run hot",
 "Bienvenue": "Welcome",
 "Bienvenue dans l'équipe. Choisis ton sponsor de saison dans Contrat et argent, et bonne chance pour ta première course !": "Welcome to the team. Choose your season sponsor under Contract and money, and good luck in your first race!",
-"Coastal Classic 300": "Coastal Classic 300",
-"Mountain 200": "Mountain 200",
-"Desert 500": "Desert 500",
-"City Roval Nights": "City Roval Nights"
+"Windy Plains 300": "Windy Plains 300",
+"Cold Morning 200": "Cold Morning 200",
+"Heatwave 500": "Heatwave 500",
+"Midnight Roval": "Midnight Roval"
 });
 
 /* Lot 12 : contenu */
@@ -1480,7 +1480,7 @@ Object.assign(I18N.en, {
 "Foire du comté · terre sèche et glissante": "County fair · dry, slippery dirt",
 "Circuit en 8 · le croisement, les contacts": "Figure eight · the crossing, the contact",
 "Circuit routier en vallée · freinages et relances": "Valley road course · braking and acceleration",
-"Roval du port · vent de mer, chicanes": "Harbour roval · sea wind, chicanes",
+"Roval · vent de travers, chicanes": "Roval · crosswind, chicanes",
 "Finale · points ×1,5": "Final · points ×1.5",
 "Finale sur terre · points ×1,5": "Dirt final · points ×1.5",
 "Finale des anciennes · points ×1,5": "Classics final · points ×1.5",

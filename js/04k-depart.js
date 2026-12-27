@@ -57,7 +57,7 @@ const Depart = (() => {
       } else if (v === 2) {          // galerie vitrée posée sur deux tours claires : la direction de course voit la grille d'en haut
         for (const lat of [lo - 0.6, li + (pit ? 0 : 0.6)]) { put(BOX, 0, lat, 6.1, pit && lat > 0 ? 1.2 : 3.4, 12.2, pit && lat > 0 ? 0.9 : 2.2, CLAIR); if (LV >= 1) for (let y = 2; y < 11; y += 2.6) put(BOX, 0, lat, y, pit && lat > 0 ? 1.24 : 3.46, 0.3, pit && lat > 0 ? 0.94 : 2.26, ACC); }
         put(BOX, 0, mid, 8.75, 2.8, 0.5, span, DARK); put(BOX, 0, mid, 10.9, 2.5, 1.5, span, rgb(0x5f8fb4)); put(BOX, 0, mid, 11.85, 3.4, 0.4, span + 1.4, ACC);
-        if (LV >= 1) for (let l = lo + 1.5; l < li; l += 2.4) put(BOX, 0, l, 10.9, 2.56, 1.5, 0.12, WH);
+        if (LV >= 1) for (let l = lo + 1.5; l < li; l += 2.4) put(BOX, 0, l, 10.92, 2.56, 1.4, 0.12, WH);
         put(BOX, 0, mid, 9.6, 2.66, 1.3, span, DARK); banner(0, mid, 9.55, wb, 1.25, 1.36); feux(7.5);
       } else {          // potence : un mât haubané d'un seul côté
         put(BOX, 0, lo - 0.4, 7, 1.3, 14, 1.0, CLAIR); put(BOX, 0, lo - 0.4, 0.5, 2.6, 1, 2, GREY); put(BOX, 0, lo - 0.4, 14.1, 1.4, 0.3, 1.1, ACC); const lf = Math.min(li, HW + 1.5), w = lf - lo;

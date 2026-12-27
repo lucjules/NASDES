@@ -203,6 +203,7 @@ Scripts classiques (pas de modules, pas de build) chargés dans l'ordre de `inde
 | `js/04h-tribunes.js`, `05r-circuits7.js` | audit 8 · dix types de tribunes ; deux circuits de Grand Prix rapides |
 | `js/04i-enseignes.js` | finitions 6 · noms d'écurie, écrans vivants et faces de roue des stands |
 | `js/04j-paille.js` | finitions 6 · bottes de paille (barrières, stands, prés, podium des tondeuses) |
+| `js/05pb-decors.js` | le décor promis par le nom de chaque circuit, panneaux de freinage ([`docs/DECORS.md`](docs/DECORS.md)) |
 | `js/02b-lieux.js`, `04k-depart.js` | à chaque type de lieu sa distance du public, ses rangs, ses murs ; la ligne de départ ([`docs/LIEUX.md`](docs/LIEUX.md)) |
 | `js/05s-circuits8.js` | six circuits : triangle, petit ovale, terre, rallycross, aérodrome, volcan (docs/CIRCUITS.md) |
 | `js/13j-concepts.js`, `13k-intersaison.js` | audit 8 · concept de voiture par écurie ; intersaison et générations de voitures (logique pure) |
