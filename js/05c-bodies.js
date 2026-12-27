@@ -146,7 +146,7 @@ function fitDecals(dg, body, wheels) {
     const hs = []; for (let i = 0; i < G; i++) if (H[i]) hs.push(sg * D[i]); hs.sort((x, y) => y - x); const ref = hs[Math.floor(0.2 * (hs.length - 1))];          // vers l'extérieur ; la surface la plus extérieure qui porte au moins un cinquième de la grille
     for (let i = 0; i < G; i++) { const e = H[i] ? sg * D[i] : ref; a[(g0 + i) * 3 + ax] += sg * (e > ref || e < ref - 0.08 ? ref : e); }
   }
-  dg.attributes.position.needsUpdate = true; dg.computeBoundingSphere();
+  dg.attributes.position.needsUpdate = true; dg.computeVertexNormals(); dg.computeBoundingSphere();
 }
 /* reconstruit la carrosserie d'une voiture (changement de discipline ou de peinture) */
 function rebuildCar(car, kind, lv) {

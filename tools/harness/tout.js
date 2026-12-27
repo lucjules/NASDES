@@ -14,191 +14,174 @@ const fs = require('fs'), os = require('os'), path = require('path'), cp = requi
 const arg = (k, d) => { const a = process.argv.find((x) => x === '--' + k || x.startsWith('--' + k + '=')); return a ? (a.includes('=') ? a.split('=').slice(1).join('=') : '1') : d; };
 const OUT = path.resolve(arg('out', path.join(os.tmpdir(), 'ovalia-bancs'))), PAR = +arg('par', 3), TRY = +arg('essais', 1), SLOW = +arg('temps', 1), LONG = arg('long', '') === '1';
 const H = 'harness/', A = 'audit/';
-/* n : nom · c : commande (%c : dossier des captures) · t : temps limite (s) · seul · long */
+/* Un banc par ligne, et tout ce qui le concerne sur sa ligne : deux branches qui ajoutent chacune un banc ne se gênent plus.
+   n : nom · c : commande (%c : dossier des captures) · t : temps limite (s) · seul · long
+   d : durée sur une machine de GitHub (s, trois bancs à la fois ; ici, compter la moitié), pour répartir les bancs et lancer les plus longs d'abord (absente : 200)
+   r : mode rapide (docs/TESTS-RAPIDES.md), pour un banc qui ne juge aucune image, ou seulement celles qu'il allume lui-même (L.image). 2 : ni dessin ni
+       décor ; 1 : sans dessin seulement (il lui faut le décor : caméras, objets posés) ; absent : le jeu complet. OVALIA_RAPIDE=0 : le jeu complet pour tous */
 const G = {
   base: [
-    { n: 'statique', c: H + 'statique.js', t: 60 },
-    { n: 'fiches', c: H + 'fiches.js', t: 400 },
-    { n: 'determinism', c: H + 'determinism.js', t: 500 },
-    { n: 'rapide', c: H + 'rapide.js', t: 400 },          // le mode rapide donne les mêmes courses que le jeu complet
-    { n: 'project-check', c: H + 'project-check.js', t: 300 },
-    { n: 'save-migration', c: H + 'save-migration.js', t: 300 },
-    { n: 'nav', c: H + 'nav.js', t: 400 },
-    { n: 'effets-reglages', c: H + 'effets-reglages.js', t: 120 },          // chaque option fait ce que dit sa phrase
-    { n: 'reglages', c: H + 'reglages.js', t: 500 }
+    { n: 'statique', c: H + 'statique.js', t: 60, d: 1 },
+    { n: 'fiches', c: H + 'fiches.js', t: 400, d: 131, r: 2 },
+    { n: 'determinism', c: H + 'determinism.js', t: 500, d: 181, r: 2 },
+    { n: 'rapide', c: H + 'rapide.js', t: 400, d: 117 },          // le mode rapide donne les mêmes courses que le jeu complet
+    { n: 'project-check', c: H + 'project-check.js', t: 300, d: 145, r: 2 },
+    { n: 'save-migration', c: H + 'save-migration.js', t: 300, d: 41, r: 2 },
+    { n: 'nav', c: H + 'nav.js', t: 400, d: 56, r: 2 },
+    { n: 'effets-reglages', c: H + 'effets-reglages.js', t: 120, d: 16, r: 2 },          // chaque option fait ce que dit sa phrase
+    { n: 'reglages', c: H + 'reglages.js', t: 500, d: 34, r: 2 },
   ],
   course: [
-    { n: 'races-1', c: H + 'races.js --max=40 --part=1/4', t: 600 },
-    { n: 'races-2', c: H + 'races.js --max=40 --part=2/4', t: 600 },
-    { n: 'races-3', c: H + 'races.js --max=40 --part=3/4', t: 600 },
-    { n: 'races-4', c: H + 'races.js --max=40 --part=4/4', t: 600 },
-    { n: 'secteurs-drs', c: H + 'secteurs-drs.js --out=%c', t: 500 },
-    { n: 'depart', c: A + 'depart.js --pairs=gp:road,gt:road', t: 300 },
-    { n: 'penal-1', c: A + 'penal.js --skip=B,C --seeds=1', t: 900 },
-    { n: 'penal-2', c: A + 'penal.js --skip=B,C --seeds=2', t: 900 },
-    { n: 'penal-3', c: A + 'penal.js --skip=A', t: 900 },
-    { n: 'direction-gp', c: H + 'direction-gp.js', t: 400 },
-    { n: 'promesses-1', c: H + 'promesses.js --part=1/2', t: 400 },
-    { n: 'promesses-2', c: H + 'promesses.js --part=2/2', t: 400 },
-    { n: 'tours-vrais', c: A + 'tours-vrais.js', t: 400 },
-    { n: 'tenir', c: H + 'tenir.js', t: 400 },          // une voiture neuve, conduite comme un joueur, finit la course
-    { n: 'batterie-fe-1', c: H + 'batterie-fe.js --tracks=city,roads', t: 1200 },          // les adversaires de la Formule électrique finissent aussi
-    { n: 'batterie-fe-2', c: H + 'batterie-fe.js --tracks=rovalin,corniche', t: 1200 },
-    { n: 'tenir-tout', c: H + 'tenir.js --tout', t: 3000, long: 1 },
-    { n: 'attaque', c: A + 'attaque.js --pairs=gt:road,stock:inter,gp:riviera,kart:kart2,late:short --seeds=1,2 --sec=90', t: 900 },
-    { n: 'direction', c: A + 'direction.js', t: 900 },
-    { n: 'caracteres', c: A + 'caracteres.js --out=%c', t: 600 },
-    { n: 'reprise', c: A + 'reprise.js', t: 600 },
-    { n: 'flashback', c: H + 'flashback.js', t: 300 },
-    { n: 'enchainements', c: H + 'enchainements.js', t: 300 },
-    { n: 'glisse', c: H + 'glisse.js', t: 300 },
-    { n: 'coach', c: H + 'coach.js --out=%c', t: 900 },
-    { n: 'fluidite', c: H + 'fluidite.js --out=%c', t: 600 },
-    { n: 'courses-longues', c: H + 'races.js --max=120', t: 3000, long: 1 },
-    { n: 'memoire', c: H + 'memoire.js', t: 1500, long: 1 }
+    { n: 'races-1', c: H + 'races.js --max=40 --part=1/4', t: 600, d: 203, r: 2 },
+    { n: 'races-2', c: H + 'races.js --max=40 --part=2/4', t: 600, d: 195, r: 2 },
+    { n: 'races-3', c: H + 'races.js --max=40 --part=3/4', t: 600, d: 288, r: 2 },
+    { n: 'races-4', c: H + 'races.js --max=40 --part=4/4', t: 600, d: 210, r: 2 },
+    { n: 'secteurs-drs', c: H + 'secteurs-drs.js --out=%c', t: 500, d: 126, r: 2 },
+    { n: 'depart', c: A + 'depart.js --pairs=gp:road,gt:road', t: 300, d: 28, r: 2 },
+    { n: 'penal-1', c: A + 'penal.js --skip=B,C --seeds=1', t: 900, d: 278, r: 2 },
+    { n: 'penal-2', c: A + 'penal.js --skip=B,C --seeds=2', t: 900, d: 428, r: 2 },
+    { n: 'penal-3', c: A + 'penal.js --skip=A', t: 900, d: 46, r: 2 },
+    { n: 'direction-gp', c: H + 'direction-gp.js', t: 400, d: 99, r: 2 },
+    { n: 'promesses-1', c: H + 'promesses.js --part=1/2', t: 400, d: 66, r: 2 },
+    { n: 'promesses-2', c: H + 'promesses.js --part=2/2', t: 400, d: 288, r: 2 },
+    { n: 'tours-vrais', c: A + 'tours-vrais.js', t: 400, d: 82, r: 2 },
+    { n: 'tenir', c: H + 'tenir.js', t: 400, d: 162, r: 2 },          // une voiture neuve, conduite comme un joueur, finit la course
+    { n: 'batterie-fe-1', c: H + 'batterie-fe.js --tracks=city,roads', t: 1200, d: 294, r: 2 },          // les adversaires de la Formule électrique finissent aussi
+    { n: 'batterie-fe-2', c: H + 'batterie-fe.js --tracks=rovalin,corniche', t: 1200, d: 533, r: 2 },
+    { n: 'tenir-tout', c: H + 'tenir.js --tout', t: 3000, d: 1280, r: 2, long: 1 },
+    { n: 'attaque', c: A + 'attaque.js --pairs=gt:road,stock:inter,gp:riviera,kart:kart2,late:short --seeds=1,2 --sec=90', t: 900, d: 208, r: 2 },
+    { n: 'direction', c: A + 'direction.js', t: 900, d: 326, r: 2 },
+    { n: 'caracteres', c: A + 'caracteres.js --out=%c', t: 600, d: 61, r: 2 },
+    { n: 'reprise', c: A + 'reprise.js', t: 600, d: 173, r: 2 },
+    { n: 'flashback', c: H + 'flashback.js', t: 300, d: 186, r: 2 },
+    { n: 'image', c: H + 'image.js', t: 300, d: 48 },
+    { n: 'enchainements', c: H + 'enchainements.js', t: 300, d: 139, r: 2 },
+    { n: 'glisse', c: H + 'glisse.js', t: 300, d: 25, r: 2 },
+    { n: 'coach', c: H + 'coach.js --out=%c', t: 900, d: 230, r: 1 },
+    { n: 'fluidite', c: H + 'fluidite.js --out=%c', t: 600, d: 338 },
+    { n: 'courses-longues', c: H + 'races.js --max=120', t: 3000, d: 2304, r: 2, long: 1 },
+    { n: 'memoire', c: H + 'memoire.js', t: 1500, d: 880, long: 1 },
   ],
   spectacle: [
-    { n: 'temps-forts', c: H + 'temps-forts.js --shots=%c', t: 700 },
-    { n: 'rediffusion', c: H + 'rediffusion.js', t: 500 },
-    { n: 'plafonds', c: H + 'plafonds.js', t: 400 },
-    { n: 'vues', c: H + 'vues.js', t: 400 },
-    { n: 'tele', c: H + 'tele.js --shots=%c', t: 700 },
-    { n: 'podium', c: H + 'podium.js --shots=%c', t: 1200, seul: 1 },
-    { n: 'son', c: A + 'son.js', t: 300, seul: 1 },
-    { n: 'musique', c: A + 'musique.js', t: 300, seul: 1 }
+    { n: 'temps-forts', c: H + 'temps-forts.js --shots=%c', t: 700, d: 466, r: 1 },
+    { n: 'rediffusion', c: H + 'rediffusion.js', t: 500, d: 95, r: 1 },
+    { n: 'plafonds', c: H + 'plafonds.js', t: 400, d: 96, r: 1 },
+    { n: 'vues', c: H + 'vues.js', t: 400, d: 240, r: 1 },
+    { n: 'tele', c: H + 'tele.js --shots=%c', t: 700, d: 471, r: 1 },
+    { n: 'podium', c: H + 'podium.js --shots=%c', t: 1200, d: 483, r: 1, seul: 1 },
+    { n: 'son', c: A + 'son.js', t: 300, d: 75, r: 1, seul: 1 },
+    { n: 'musique', c: A + 'musique.js', t: 300, d: 24, r: 1, seul: 1 },
   ],
   affichage: [
-    { n: 'standings', c: H + 'standings.js --out=%c', t: 500 },
-    { n: 'mfd', c: H + 'mfd.js --out=%c', t: 600 },
-    { n: 'pneus-pluie', c: H + 'pneus-pluie.js', t: 300 },
-    { n: 'superpositions-1', c: H + 'superpositions.js --part=1/5 --par=2 --images=%c', t: 900 },
-    { n: 'superpositions-2', c: H + 'superpositions.js --part=2/5 --par=2 --images=%c', t: 900 },
-    { n: 'superpositions-3', c: H + 'superpositions.js --part=3/5 --par=2 --images=%c', t: 900 },
-    { n: 'superpositions-4', c: H + 'superpositions.js --part=4/5 --par=2 --images=%c', t: 900 },
-    { n: 'superpositions-5', c: H + 'superpositions.js --part=5/5 --par=2 --images=%c', t: 900 },
-    { n: 'radio', c: H + 'radio.js --out=%c', t: 900 },
-    { n: 'confort', c: H + 'confort.js', t: 600 },
-    { n: 'voix', c: H + 'voix.js', t: 400 },
-    { n: 'categories', c: H + 'categories.js --sec=15', t: 600 },
-    { n: 'piste-gp', c: H + 'piste-gp.js', t: 400 },
-    { n: 'epoques-1', c: H + 'epoques.js --part=gp', t: 600 },
-    { n: 'epoques-2', c: H + 'epoques.js --part=autres', t: 600 },
-    { n: 'regles-1', c: H + 'regles.js --only=A,B', t: 400 },
-    { n: 'regles-2', c: H + 'regles.js --only=C,D', t: 400 },
-    { n: 'volant', c: H + 'volant.js --out=%c', t: 600 },
-    { n: 'inclinaison', c: H + 'inclinaison.js --out=%c', t: 400 },
-    { n: 'qualifs-1', c: H + 'qualifs.js --shots=%c --skip=C,D,E,F', t: 900 },
-    { n: 'qualifs-2', c: H + 'qualifs.js --shots=%c --skip=A,B', t: 900 },
-    { n: 'ui-en-1', c: H + 'ui.js --lang=en --part=1/3', t: 900 },
-    { n: 'ui-en-2', c: H + 'ui.js --lang=en --part=2/3', t: 900 },
-    { n: 'ui-en-3', c: H + 'ui.js --lang=en --part=3/3', t: 900 },
-    { n: 'ui-fr-1', c: H + 'ui.js --lang=fr --part=1/3', t: 900, long: 1 },
-    { n: 'ui-fr-2', c: H + 'ui.js --lang=fr --part=2/3', t: 900, long: 1 },
-    { n: 'ui-fr-3', c: H + 'ui.js --lang=fr --part=3/3', t: 900, long: 1 },
+    { n: 'standings', c: H + 'standings.js --out=%c', t: 500, d: 170, r: 1 },
+    { n: 'mfd', c: H + 'mfd.js --out=%c', t: 600, d: 188, r: 2 },
+    { n: 'pneus-pluie', c: H + 'pneus-pluie.js', t: 300, d: 64, r: 2 },
+    { n: 'superpositions-1', c: H + 'superpositions.js --part=1/5 --par=2 --images=%c', t: 900, d: 466, r: 2 },
+    { n: 'superpositions-2', c: H + 'superpositions.js --part=2/5 --par=2 --images=%c', t: 900, d: 327, r: 2 },
+    { n: 'superpositions-3', c: H + 'superpositions.js --part=3/5 --par=2 --images=%c', t: 900, d: 562, r: 2 },
+    { n: 'superpositions-4', c: H + 'superpositions.js --part=4/5 --par=2 --images=%c', t: 900, d: 442, r: 2 },
+    { n: 'superpositions-5', c: H + 'superpositions.js --part=5/5 --par=2 --images=%c', t: 900, d: 535, r: 2 },
+    { n: 'radio', c: H + 'radio.js --out=%c', t: 900, d: 328, r: 2 },
+    { n: 'confort', c: H + 'confort.js', t: 600, d: 154, r: 2 },
+    { n: 'voix', c: H + 'voix.js', t: 400, d: 58, r: 2 },
+    { n: 'categories', c: H + 'categories.js --sec=15', t: 600, d: 103, r: 2 },
+    { n: 'piste-gp', c: H + 'piste-gp.js', t: 400, d: 73, r: 2 },
+    { n: 'epoques-1', c: H + 'epoques.js --part=gp', t: 600, d: 149, r: 2 },
+    { n: 'epoques-2', c: H + 'epoques.js --part=autres', t: 600, d: 104, r: 2 },
+    { n: 'regles-1', c: H + 'regles.js --only=A,B', t: 400, d: 61, r: 2 },
+    { n: 'regles-2', c: H + 'regles.js --only=C,D', t: 400, d: 52, r: 2 },
+    { n: 'volant', c: H + 'volant.js --out=%c', t: 600, d: 285, r: 1 },
+    { n: 'inclinaison', c: H + 'inclinaison.js --out=%c', t: 400, d: 101, r: 1 },
+    { n: 'qualifs-1', c: H + 'qualifs.js --shots=%c --skip=C,D,E,F', t: 900, d: 212, r: 2 },
+    { n: 'qualifs-2', c: H + 'qualifs.js --shots=%c --skip=A,B', t: 900, d: 375, r: 2 },
+    { n: 'ui-en-1', c: H + 'ui.js --lang=en --part=1/3', t: 900, d: 229, r: 2 },
+    { n: 'ui-en-2', c: H + 'ui.js --lang=en --part=2/3', t: 900, d: 905, r: 2 },
+    { n: 'ui-en-3', c: H + 'ui.js --lang=en --part=3/3', t: 900, d: 355, r: 2 },
+    { n: 'ui-fr-1', c: H + 'ui.js --lang=fr --part=1/3', t: 900, d: 1008, r: 2, long: 1 },
+    { n: 'ui-fr-2', c: H + 'ui.js --lang=fr --part=2/3', t: 900, d: 1008, r: 2, long: 1 },
+    { n: 'ui-fr-3', c: H + 'ui.js --lang=fr --part=3/3', t: 900, d: 1008, r: 2, long: 1 },
   ],
   carriere: [
-    { n: 'pilote-1', c: H + 'pilote.js --cats=kart --skip=B', t: 900 },
-    { n: 'pilote-2', c: H + 'pilote.js --cats=late,midget --skip=B', t: 900 },
-    { n: 'pilote-3', c: H + 'pilote.js --cats=gt,rx', t: 900 },
-    { n: 'recit-1', c: H + 'recit.js --skip=B,C,D', t: 600 },
-    { n: 'recit-2', c: H + 'recit.js --skip=A', t: 600 },
-    { n: 'calendrier', c: H + 'calendrier.js --out=%c', t: 300 },
-    { n: 'carriere-vraie', c: H + 'carriere-vraie.js', t: 300 },
-    { n: 'journal', c: H + 'journal.js --out=%c', t: 300 },
-    { n: 'developpement', c: H + 'developpement.js', t: 600 },
-    { n: 'achats', c: H + 'achats.js', t: 900 },
-    { n: 'intersaison-1', c: A + 'intersaison.js --cats=gp,stock --seasons=6', t: 900 },
-    { n: 'intersaison-2', c: A + 'intersaison.js --cats=gt,kart --seasons=6', t: 900 },
-    { n: 'patron', c: A + 'patron.js', t: 900 },
-    { n: 'histoire', c: H + 'story.js', t: 900 },
-    { n: 'equilibre', c: H + 'equilibre.js', t: 1500, long: 1 }
+    { n: 'pilote-1', c: H + 'pilote.js --cats=kart --skip=B', t: 900, d: 655, r: 2 },
+    { n: 'pilote-2', c: H + 'pilote.js --cats=late,midget --skip=B', t: 900, d: 533, r: 2 },
+    { n: 'pilote-3', c: H + 'pilote.js --cats=gt,rx', t: 900, d: 882, r: 2 },
+    { n: 'recit-1', c: H + 'recit.js --skip=B,C,D', t: 600, d: 344, r: 2 },
+    { n: 'recit-2', c: H + 'recit.js --skip=A', t: 600, d: 186, r: 2 },
+    { n: 'calendrier', c: H + 'calendrier.js --out=%c', t: 300, d: 28, r: 2 },
+    { n: 'carriere-vraie', c: H + 'carriere-vraie.js', t: 300, d: 177, r: 2 },
+    { n: 'mon-ecurie', c: H + 'mon-ecurie.js', t: 300, d: 24, r: 2 },
+    { n: 'journal', c: H + 'journal.js --out=%c', t: 300, d: 53, r: 2 },
+    { n: 'developpement', c: H + 'developpement.js', t: 600, d: 29, r: 2 },
+    { n: 'achats', c: H + 'achats.js', t: 900, d: 75, r: 2 },
+    { n: 'intersaison-1', c: A + 'intersaison.js --cats=gp,stock --seasons=6', t: 900, d: 108, r: 2 },
+    { n: 'intersaison-2', c: A + 'intersaison.js --cats=gt,kart --seasons=6', t: 900, d: 139, r: 2 },
+    { n: 'patron', c: A + 'patron.js', t: 900, d: 437, r: 2 },
+    { n: 'histoire', c: H + 'story.js', t: 900, d: 85, r: 2 },
+    { n: 'equilibre', c: H + 'equilibre.js', t: 1500, r: 2, long: 1 },
   ],
   qg: [
-    { n: 'patron-ui', c: A + 'patron-ui.js --shots=%c', t: 600 },
-    { n: 'ecuries', c: A + 'ecuries.js --out=%c', t: 600 },
-    { n: 'menu-carriere', c: H + 'menu-carriere.js --out=%c', t: 600 },
-    { n: 'trophees', c: H + 'trophees.js --out=%c', t: 600 },
-    { n: 'ecurie', c: H + 'ecurie.js --out=%c', t: 600 },
-    { n: 'weekend-1', c: H + 'weekend.js --skip=C,D --part=1/4', t: 900 },
-    { n: 'weekend-2', c: H + 'weekend.js --skip=A,C,D --part=2/4', t: 900 },
-    { n: 'weekend-3', c: H + 'weekend.js --skip=A,C,D --part=3/4', t: 900 },
-    { n: 'weekend-4', c: H + 'weekend.js --skip=A,C,D --part=4/4', t: 900 },
-    { n: 'weekend-simule', c: H + 'weekend.js --skip=A,B', t: 900 }
+    { n: 'patron-ui', c: A + 'patron-ui.js --shots=%c', t: 600, d: 183, r: 1 },
+    { n: 'ecuries', c: A + 'ecuries.js --out=%c', t: 600, d: 238, r: 1 },
+    { n: 'menu-carriere', c: H + 'menu-carriere.js --out=%c', t: 600, d: 163 },
+    { n: 'trophees', c: H + 'trophees.js --out=%c', t: 600, d: 230 },
+    { n: 'ecurie', c: H + 'ecurie.js --out=%c', t: 600, d: 309 },
+    { n: 'weekend-1', c: H + 'weekend.js --skip=C,D --part=1/4', t: 900, d: 505, r: 2 },
+    { n: 'weekend-2', c: H + 'weekend.js --skip=A,C,D --part=2/4', t: 900, d: 594, r: 2 },
+    { n: 'weekend-3', c: H + 'weekend.js --skip=A,C,D --part=3/4', t: 900, d: 526, r: 2 },
+    { n: 'weekend-4', c: H + 'weekend.js --skip=A,C,D --part=4/4', t: 900, d: 824, r: 2 },
+    { n: 'weekend-simule', c: H + 'weekend.js --skip=A,B', t: 900, d: 396, r: 2 },
   ],
   categories: [
-    { n: 'disciplines-1', c: H + 'disciplines.js --out=%c --level=4 --sec=6 --part=1/4', t: 900 },
-    { n: 'disciplines-2', c: H + 'disciplines.js --out=%c --level=4 --sec=6 --part=2/4', t: 900 },
-    { n: 'disciplines-3', c: H + 'disciplines.js --out=%c --level=4 --sec=6 --part=3/4', t: 900 },
-    { n: 'disciplines-4', c: H + 'disciplines.js --out=%c --level=4 --sec=6 --part=4/4', t: 900 },
-    { n: 'numeros-1', c: A + 'numeros.js --shots=%c --part=1/4', t: 600 },
-    { n: 'numeros-2', c: A + 'numeros.js --shots=%c --part=2/4', t: 600 },
-    { n: 'numeros-3', c: A + 'numeros.js --shots=%c --part=3/4', t: 600 },
-    { n: 'numeros-4', c: A + 'numeros.js --shots=%c --part=4/4', t: 600 },
-    { n: 'silhouettes', c: A + 'silhouettes.js', t: 600 }
+    { n: 'disciplines-1', c: H + 'disciplines.js --out=%c --level=4 --sec=6 --part=1/4', t: 900, d: 509, r: 1 },
+    { n: 'disciplines-2', c: H + 'disciplines.js --out=%c --level=4 --sec=6 --part=2/4', t: 900, d: 458, r: 1 },
+    { n: 'disciplines-3', c: H + 'disciplines.js --out=%c --level=4 --sec=6 --part=3/4', t: 900, d: 355, r: 1 },
+    { n: 'disciplines-4', c: H + 'disciplines.js --out=%c --level=4 --sec=6 --part=4/4', t: 900, d: 572, r: 1 },
+    { n: 'numeros-1', c: A + 'numeros.js --shots=%c --part=1/4', t: 600, d: 350, r: 2 },
+    { n: 'numeros-2', c: A + 'numeros.js --shots=%c --part=2/4', t: 600, d: 337, r: 2 },
+    { n: 'numeros-3', c: A + 'numeros.js --shots=%c --part=3/4', t: 600, d: 380, r: 2 },
+    { n: 'numeros-4', c: A + 'numeros.js --shots=%c --part=4/4', t: 600, d: 139, r: 2 },
+    { n: 'silhouettes', c: A + 'silhouettes.js', t: 600, d: 373, r: 2 },
   ],
   image: [
-    { n: 'tribunes', c: A + 'tribunes.js', t: 720 },
-    { n: 'garage', c: H + 'garage.js --shots=%c', t: 600 },
-    { n: 'mecanos', c: H + 'mecanos.js', t: 300 },
-    { n: 'modeles', c: H + 'modeles.js --shots=%c', t: 500 },
-    { n: 'effets', c: H + 'effets.js --out=%c', t: 700 },
-    { n: 'sechage', c: H + 'sechage.js --out=%c', t: 500 },
-    { n: 'public', c: H + 'public.js --out=%c', t: 700 },
-    { n: 'chevauchements', c: H + 'chevauchements.js --skip=A --tracks=road,vallon,short,kart1,rx1,sarthe,mont,city', t: 900 },
-    { n: 'contexte-1', c: H + 'contexte.js --levels=3,4 --discs=kart:kart1 --out=%c', t: 700 },
-    { n: 'contexte-2', c: H + 'contexte.js --levels=3,4 --discs=stock:short --out=%c', t: 700 },
-    { n: 'contexte-3', c: H + 'contexte.js --levels=3,4 --discs=gp:road --out=%c', t: 700 },
+    { n: 'tribunes', c: A + 'tribunes.js', t: 720, d: 300, r: 1 },
+    { n: 'garage', c: H + 'garage.js --shots=%c', t: 600, d: 438 },
+    { n: 'mecanos', c: H + 'mecanos.js', t: 300, d: 138, r: 1 },
+    { n: 'perso', c: H + 'perso.js', t: 120, d: 16 },
+    { n: 'modeles', c: H + 'modeles.js --shots=%c', t: 500, d: 425 },
+    { n: 'effets', c: H + 'effets.js --out=%c', t: 700, d: 872 },
+    { n: 'sechage', c: H + 'sechage.js --out=%c', t: 500, d: 399 },
+    { n: 'public', c: H + 'public.js --out=%c', t: 700, d: 694 },
+    { n: 'chevauchements', c: H + 'chevauchements.js --skip=A --tracks=road,vallon,short,kart1,rx1,sarthe,mont,city', t: 900, d: 131, r: 1 },
+    { n: 'contexte-1', c: H + 'contexte.js --levels=3,4 --discs=kart:kart1 --out=%c', t: 700, d: 1083 },
+    { n: 'contexte-2', c: H + 'contexte.js --levels=3,4 --discs=stock:short --out=%c', t: 700, d: 506 },
+    { n: 'contexte-3', c: H + 'contexte.js --levels=3,4 --discs=gp:road --out=%c', t: 700, d: 390 },
     { n: 'carrosserie', c: H + 'carrosserie.js', t: 1500, long: 1 },
-    { n: 'chevauchements-tout', c: H + 'chevauchements.js', t: 3000, long: 1 },
-    { n: 'reflets', c: H + 'reflets.js', t: 3000, long: 1 },
-    { n: 'niveaux', c: H + 'niveaux.js', t: 1500, long: 1, seul: 1 },
-    { n: 'contexte-max', c: H + 'contexte.js --levels=7 --discs=kart:kart1,stock:short', t: 900, long: 1 }
+    { n: 'chevauchements-tout', c: H + 'chevauchements.js', t: 3000, d: 1904, r: 1, long: 1 },
+    { n: 'reflets', c: H + 'reflets.js', t: 3000, d: 3552, long: 1 },
+    { n: 'niveaux', c: H + 'niveaux.js', t: 1500, d: 688, long: 1, seul: 1 },
+    { n: 'contexte-max', c: H + 'contexte.js --levels=7 --discs=kart:kart1,stock:short', t: 900, d: 568, long: 1 },
   ],
   enligne: [
-    { n: 'en-ligne', c: H + 'en-ligne.js', t: 1200, seul: 1 },
-    { n: 'arrivees-en-ligne', c: H + 'arrivees-en-ligne.js', t: 600, seul: 1 },
-    { n: 'synchro', c: H + 'synchro.js', t: 900, seul: 1 },
-    { n: 'mise-a-jour', c: H + 'mise-a-jour.js', t: 300 },
-    { n: 'kart-en-ligne', c: H + 'modes.js --only=net --out=%c', t: 900, seul: 1 },
-    { n: 'defi', c: H + 'defi.js --out=%c', t: 600 },
-    { n: 'modes', c: H + 'modes.js --out=%c', t: 700 },
-    { n: 'route-1', c: H + 'route.js --part=1/2', t: 400 }, { n: 'route-2', c: H + 'route.js --part=2/2', t: 400 },
-    { n: 'doigt', c: H + 'doigt.js --out=%c', t: 400 },
-    { n: 'sauvegarde', c: H + 'sauvegarde.js', t: 600, seul: 1 },
-    { n: 'anti-triche-1', c: H + 'anti-triche.js --skip=A,B,D', t: 1200, seul: 1 },
-    { n: 'anti-triche-2', c: H + 'anti-triche.js --skip=A,B,C', t: 1200, seul: 1 },
-    { n: 'anti-triche-ia', c: H + 'anti-triche.js --skip=C,D', t: 2400, seul: 1, long: 1 }
+    { n: 'en-ligne', c: H + 'en-ligne.js', t: 1200, d: 285, r: 2, seul: 1 },
+    { n: 'arrivees-en-ligne', c: H + 'arrivees-en-ligne.js', t: 600, d: 147, r: 2, seul: 1 },
+    { n: 'synchro', c: H + 'synchro.js', t: 900, d: 182, r: 2, seul: 1 },
+    { n: 'mise-a-jour', c: H + 'mise-a-jour.js', t: 300, d: 110 },
+    { n: 'kart-en-ligne', c: H + 'modes.js --only=net --out=%c', t: 900, d: 64, r: 2, seul: 1 },
+    { n: 'defi', c: H + 'defi.js --out=%c', t: 600, d: 113, r: 2 },
+    { n: 'modes', c: H + 'modes.js --out=%c', t: 700, d: 210, r: 2 },
+    { n: 'route-1', c: H + 'route.js --part=1/2', t: 400, d: 65, r: 1 },
+    { n: 'route-2', c: H + 'route.js --part=2/2', t: 400, d: 81, r: 1 },
+    { n: 'doigt', c: H + 'doigt.js --out=%c', t: 400, d: 125, r: 1 },
+    { n: 'sauvegarde', c: H + 'sauvegarde.js', t: 600, d: 75, r: 2, seul: 1 },
+    { n: 'anti-triche-1', c: H + 'anti-triche.js --skip=A,B,D', t: 1200, d: 182, r: 2, seul: 1 },
+    { n: 'anti-triche-2', c: H + 'anti-triche.js --skip=A,B,C', t: 1200, d: 73, r: 2, seul: 1 },
+    { n: 'anti-triche-ia', c: H + 'anti-triche.js --skip=C,D', t: 2400, d: 960, r: 2, seul: 1, long: 1 },
   ]
 };
-/* mode rapide (docs/TESTS-RAPIDES.md). Ces bancs ne jugent aucune image, ou seulement celles qu'ils allument eux-mêmes (L.image) : ils tournent sans dessin ni décor (2), ou sans dessin seulement (1 : ils ont
-   besoin du décor, pour les caméras ou les objets posés). Un banc absent de ces listes garde le jeu complet. OVALIA_RAPIDE=0 : le jeu complet pour tous */
-const RAPIDE = {
-  2: ('tenir tenir-tout batterie-fe promesses tours-vrais direction-gp fiches glisse determinism project-check save-migration nav reglages effets-reglages races secteurs-drs depart penal attaque direction caracteres reprise flashback enchainements ' +
-    'courses-longues mfd pneus-pluie radio confort voix categories regles qualifs ui-en ui-fr pilote recit calendrier carriere-vraie journal epoques piste-gp developpement achats intersaison patron histoire ' +
-    'equilibre weekend weekend-simule en-ligne arrivees-en-ligne kart-en-ligne synchro defi modes sauvegarde anti-triche anti-triche-ia numeros silhouettes superpositions').split(' '),
-  1: ('mecanos route doigt coach temps-forts rediffusion plafonds vues tele podium son musique standings volant inclinaison patron-ui ecuries chevauchements chevauchements-tout tribunes disciplines').split(' ')
-};
-const tronc = (n) => n.replace(/-\d+$/, ''), mode = (n) => process.env.OVALIA_RAPIDE || (RAPIDE[2].includes(tronc(n)) ? '2' : RAPIDE[1].includes(tronc(n)) ? '1' : '0');
-/* durées mesurées sur les machines de GitHub (s, 27 déc. 2026, trois bancs à la fois ; ici, compter la moitié), pour répartir les bancs entre les machines et lancer les plus
-   longs d'abord ; un banc absent compte 200 s. Les remettre à jour avec le journal d'un passage sur main */
-const DUREE = {
-  achats: 75, 'anti-triche-1': 182, 'anti-triche-2': 73, 'anti-triche-ia': 960, 'arrivees-en-ligne': 147, attaque: 208, 'batterie-fe-1': 294, 'batterie-fe-2': 533, calendrier: 28,
-  caracteres: 61, 'carriere-vraie': 177, categories: 103, chevauchements: 131, 'chevauchements-tout': 1904, coach: 230, confort: 154, 'contexte-1': 1083, 'contexte-2': 506,
-  'contexte-3': 390, 'contexte-max': 568, 'courses-longues': 2304, defi: 113, depart: 28, determinism: 181, developpement: 29, direction: 326, 'direction-gp': 99, 'disciplines-1': 509,
-  'disciplines-2': 458, 'disciplines-3': 355, 'disciplines-4': 572, doigt: 125, ecurie: 309, ecuries: 238, effets: 872, 'effets-reglages': 16, 'en-ligne': 285, enchainements: 139,
-  'epoques-1': 149, 'epoques-2': 104, fiches: 131, flashback: 186, fluidite: 338, garage: 438, glisse: 25, histoire: 85, inclinaison: 101, 'intersaison-1': 108, 'intersaison-2': 139,
-  journal: 53, 'kart-en-ligne': 64, mecanos: 138, memoire: 880, 'menu-carriere': 163, mfd: 188, 'mise-a-jour': 110, modeles: 425, modes: 210, musique: 24, nav: 56, niveaux: 688,
-  'numeros-1': 350, 'numeros-2': 337, 'numeros-3': 380, 'numeros-4': 139, patron: 437, 'patron-ui': 183, 'penal-1': 278, 'penal-2': 428, 'penal-3': 46, 'pilote-1': 655, 'pilote-2': 533,
-  'pilote-3': 882, 'piste-gp': 73, plafonds: 96, 'pneus-pluie': 64, podium: 483, 'project-check': 145, 'promesses-1': 66, 'promesses-2': 288, public: 694, 'qualifs-1': 212,
-  'qualifs-2': 375, 'races-1': 203, 'races-2': 195, 'races-3': 288, 'races-4': 210, radio: 328, rapide: 117, 'recit-1': 344, 'recit-2': 186, rediffusion: 95, reflets: 3552, reglages: 34,
-  'regles-1': 61, 'regles-2': 52, reprise: 173, 'route-1': 65, 'route-2': 81, sauvegarde: 75, 'save-migration': 41, sechage: 399, 'secteurs-drs': 126, silhouettes: 373, son: 75,
-  standings: 170, statique: 1, 'superpositions-1': 466, 'superpositions-2': 327, 'superpositions-3': 562, 'superpositions-4': 442, 'superpositions-5': 535, synchro: 182, tele: 471,
-  'temps-forts': 466, tenir: 162, 'tenir-tout': 1280, 'tours-vrais': 82, tribunes: 300, trophees: 230, 'ui-en-1': 229, 'ui-en-2': 905, 'ui-en-3': 355, 'ui-fr-1': 1008, 'ui-fr-2': 1008,
-  'ui-fr-3': 1008, voix: 58, volant: 285, vues: 240, 'weekend-1': 505, 'weekend-2': 594, 'weekend-3': 526, 'weekend-4': 824, 'weekend-simule': 396
-};
+const tronc = (n) => n.replace(/-\d+$/, '');
 /* --tranche=3/18 : la troisième de 18 parts de durées voisines (le plus long d'abord, à la machine la moins chargée). Plusieurs bancs (--par)
    tournent ensemble sur une machine : un banc ordinaire y pèse sa durée divisée par --par ; un banc « seul », sa durée entière. */
-const CIBLE = 720, poids = (b) => (DUREE[b.n] || 200) / (b.seul ? 1 : PAR);
+const CIBLE = 720, poids = (b) => (b.d || 200) / (b.seul ? 1 : PAR);
 function tranche(all, spec) {
   const [i, n] = spec.split('/').map(Number), load = Array(n).fill(0), out = [], w = poids;
   for (const b of all.slice().sort((x, y) => w(y) - w(x))) { const k = load.indexOf(Math.min(...load)); load[k] += w(b); if (k === i - 1) out.push(b); }
@@ -209,6 +192,7 @@ function tranche(all, spec) {
 const SOCLE = ['statique', 'nav', 'determinism', 'save-migration', 'races'];
 const COMMUN = /^tools\/harness\/(lib|serve|faux-serveur)\.js$|^\.github\/workflows\/bancs|^vendor\//;          // sert à tous les bancs : tout est relancé
 const TABLE = [
+  [/15zh-details|05p-paysage|05-car|05t-stock|05d-livery|05db-logos|04a-marques|15q-custom|15x-editor|15ze-editor2|harness\/image/, ['image']],
   [/04b-phys|05-car|05b-mech|08-input|14-sound|15-game|ingenieur|mfd|15h-menus/, ['effets-reglages', 'reglages']],
   [/plafonds|09-camera|track|circuits|04-world|ponts|decors/, ['plafonds']],
   [/09-camera|09b-replay|zzzn-vues/, ['vues']],
@@ -239,10 +223,12 @@ const TABLE = [
   [/epoques|05-car|05b-mech|05m-reel|05c-|quick|intersaison|15n-race/, ['epoques']],
   [/trophees/, ['trophees']],
   [/modeles|bodies|05-car|content|cats2|garage|quick|save|salon/, ['modeles']],
-  [/ecurie|patron/, ['patron', 'patron-ui', 'ecuries', 'ecurie']],
+  [/moteurs|patron|concepts|ecurie|career|save/, ['mon-ecurie']],
+  [/ecurie|patron|13p-moteurs/, ['patron', 'patron-ui', 'ecuries', 'ecurie']],
   [/rules|race\.js|penal|arbitre|incidents|flashback|pits|07-pit|stands|strategie|zzzj-direction|epoques/, ['penal', 'direction', 'direction-gp', 'reprise', 'flashback', 'secteurs-drs']],
   [/04b-phys|05-car|matieres|04d-look|04-world/, ['sechage']],
   [/public|tribunes|pitlife|figures|07-pit|03b-pits/, ['public']],
+  [/06[ghi]-|^perso|tools.perso/, ['perso']],
   [/06[cef]-|07-pit|accueil|15zb-vehicules/, ['mecanos']],
   [/06-fx|terre/, ['effets', 'determinism', 'flashback']],
   [/04g-barriers|03-track|05h-tracks3/, ['effets', 'chevauchements']],          // dégagements : le bac à gravier doit rester là où le banc des effets le cherche
@@ -277,6 +263,7 @@ function modifies(all) {
   console.log(files.length + ' fichier(s) changé(s) depuis ' + ref);
   return all.filter((b) => want.has(stem(b.n)));
 }
+{ const vu = new Set(); for (const b of Object.values(G).flat()) { if (vu.has(b.n)) { console.error('Banc écrit deux fois : ' + b.n + ' (fusion à relire)'); process.exit(2); } vu.add(b.n); } }
 const groups = arg('groupes', Object.keys(G).join(',')).split(','), only = arg('bancs', '').split(',').filter(Boolean);
 for (const g of groups) if (!G[g]) { console.error('Groupe inconnu : ' + g + ' (' + Object.keys(G).join(', ') + ')'); process.exit(2); }
 for (const n of only) if (!Object.values(G).flat().some((b) => b.n === n)) { console.error('Banc inconnu : ' + n); process.exit(2); }
@@ -298,7 +285,7 @@ function run(b, k) {
   return new Promise((done) => {
     const cap = path.join(OUT, 'captures', b.n), a = b.c.replace('%c', cap).split(' '), file = path.join(OUT, b.n + (k ? '-essai' + (k + 1) : '') + '.txt'), t0 = Date.now();
     if (b.c.includes('%c')) fs.mkdirSync(cap, { recursive: true });
-    const p = cp.spawn(process.execPath, [path.join(ROOT, 'tools', a[0])].concat(a.slice(1)), { cwd: OUT, env: Object.assign({}, process.env, { OVALIA_RAPIDE: mode(b.n) }), detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'] });          // cwd : un banc qui écrit « à côté de lui » n'écrit jamais dans le jeu
+    const p = cp.spawn(process.execPath, [path.join(ROOT, 'tools', a[0])].concat(a.slice(1)), { cwd: OUT, env: Object.assign({}, process.env, { OVALIA_RAPIDE: process.env.OVALIA_RAPIDE || String(b.r || 0) }), detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'] });          // cwd : un banc qui écrit « à côté de lui » n'écrit jamais dans le jeu
     let txt = '', late = false; live.add(p);
     const stop = () => { try { process.kill(process.platform === 'win32' ? p.pid : -p.pid, 'SIGKILL'); } catch (e) { /* déjà fini */ } };          // tout le groupe : le navigateur part avec le banc
     p.stop = stop;
@@ -320,7 +307,7 @@ async function bench(b) {
 }
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { for (const p of live) p.stop(); process.exit(130); });
 (async () => {
-  fs.mkdirSync(OUT, { recursive: true }); const t0 = Date.now(), q = list.filter((b) => !b.seul).sort((x, y) => (DUREE[y.n] || 200) - (DUREE[x.n] || 200)), alone = list.filter((b) => b.seul);
+  fs.mkdirSync(OUT, { recursive: true }); const t0 = Date.now(), q = list.filter((b) => !b.seul).sort((x, y) => (y.d || 200) - (x.d || 200)), alone = list.filter((b) => b.seul);
   await Promise.all(Array.from({ length: PAR }, async () => { while (q.length) await bench(q.shift()); }));
   for (const b of alone) await bench(b);
   const bad = list.filter((b) => !b.ok), md = ['## Bancs : ' + (bad.length ? bad.length + ' échec(s) sur ' + list.length : list.length + ' sur ' + list.length + ' passent') + ' · ' + (arg('tranche', '') ? 'tranche ' + arg('tranche', '') : groups.join(', ')) + ' · ' + Math.round((Date.now() - t0) / 60000) + ' min', '',

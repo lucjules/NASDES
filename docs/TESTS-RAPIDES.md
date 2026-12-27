@@ -15,8 +15,8 @@ Les bancs jouaient déjà les courses en accéléré (`L.sim`, pas fixe de 1/60 
 
 ## Les trois modes
 
-`OVALIA_RAPIDE=0` : jeu complet. `1` : sans dessin. `2` : sans dessin ni décor. `tout.js` choisit pour chaque banc (liste `RAPIDE`) ;
-un banc absent de la liste garde le jeu complet : c'est le cas de tous ceux qui jugent une image. Un banc lancé seul, à la main, est en jeu complet.
+`OVALIA_RAPIDE=0` : jeu complet. `1` : sans dessin. `2` : sans dessin ni décor. `tout.js` choisit pour chaque banc (`r:` sur sa ligne) ;
+un banc sans `r` garde le jeu complet : c'est le cas de tous ceux qui jugent une image. Un banc lancé seul, à la main, est en jeu complet.
 
     node tools/harness/tout.js --modifies                     les bancs de ce que tu viens de changer, en mode rapide
     OVALIA_RAPIDE=0 node tools/harness/tout.js --bancs=penal   le même banc, en jeu complet
@@ -63,8 +63,9 @@ une machine, et chaque fusion suivante annulait celle qui attendait. D'où l'arr
 
 ## Pour un nouveau banc
 
-1. L'ajouter dans `tout.js` (liste `G`, durée dans `DUREE`, fichiers concernés dans `TABLE`).
-2. Il ne juge aucune image : `RAPIDE[2]`. Il a besoin du décor (caméras, objets posés) mais pas de l'image : `RAPIDE[1]`. Sinon, rien.
+1. Une seule ligne dans `tout.js` (liste `G`) : nom, commande, temps limite `t`, durée `d` (temps mesuré ici × 2), mode `r` ; et ses fichiers dans `TABLE`.
+2. Il ne juge aucune image : `r: 2`. Il a besoin du décor (caméras, objets posés) mais pas de l'image : `r: 1`. Il juge une ou deux images : `r: 1` et
+   `L.image(page)` juste pour elles. Sinon, rien (jeu complet, lent).
 3. Entre deux `page.evaluate`, la boucle normale du jeu avance, plus ou moins selon la machine : pour comparer deux courses au bit près,
    tout faire dans un seul appel.
 

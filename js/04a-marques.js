@@ -100,7 +100,7 @@ const Marques = (() => {
   /* matières partagées : 'car' (autocollants des voitures), 'mur' (panneaux éclairés par la scène), 'net' (panneaux lumineux) */
   function mat(id) {
     if (mats[id]) return mats[id]; const map = tex();
-    return (mats[id] = id === 'car' ? new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) : id === 'net' ? new THREE.MeshBasicMaterial({ map }) : new THREE.MeshLambertMaterial({ map, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    return (mats[id] = id === 'car' ? decalSkin(map, -2, { alphaTest: 0.3 }) : id === 'net' ? new THREE.MeshBasicMaterial({ map }) : new THREE.MeshLambertMaterial({ map, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   }
   /* plusieurs panneaux dans un seul maillage ; q(k, a, b, c, d) : coins bas gauche, bas droit, haut droit, haut gauche */
   function sheet(cut) {

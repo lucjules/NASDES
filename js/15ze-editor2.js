@@ -208,11 +208,11 @@ const CE2 = (() => {
     const a = P[k], b = P[(k + 1) % n], ua = a[0], ub = b[0] <= ua ? b[0] + 1 : b[0], uu = u < ua ? u + 1 : u, f = clamp((uu - ua) / Math.max(1e-6, ub - ua), 0, 1);
     return a[1] + (b[1] - a[1]) * (1 - Math.cos(Math.PI * f)) / 2;
   }
-  function elevRange(d, T) {          // dénivelé (mêmes formules que le moteur de piste)
-    const hills = d.hills || [], prof = d.prof || []; if (!hills.length && !prof.length) return 0;
+  function elevRange(d, T) {          // point le plus bas et le plus haut (mêmes formules que le moteur de piste)
+    const hills = d.hills || [], prof = d.prof || []; if (!hills.length && !prof.length) return [0, 0];
     const flat = d.segs[0][1] / 2 + 25, dist = (a, b) => { const x = Math.abs(a - b) % T; return x > T / 2 ? T - x : x; }; let lo = 1e9, hi = -1e9;
     for (let i = 0; i < T; i += 8) { const sw = i > T / 2 ? i - T : i, m = smooth01((Math.abs(sw) - flat) / 140); let h = prof.length ? profAt(prof, i / T) : 0; for (const [u, hh, w] of hills) { const sg = w * T, dd = dist(i, u * T); h += hh * Math.exp(-0.5 * (dd / sg) * (dd / sg)); } h *= m; lo = Math.min(lo, h); hi = Math.max(hi, h); }
-    return hi - lo;
+    return [lo, hi];
   }
   function makeDef(c, S) {
     const d = CE.makeDef(c, S), D = Math.PI / 2 - S.th0;
@@ -220,7 +220,8 @@ const CE2 = (() => {
     if (S.segs.some((s) => s[0] === 'A' && s[3] >= 2)) d.bankRamp = 30;          // relèvement virage par virage (le moteur lit l'angle de chaque arc)
     d.cw = !!c.dir; d.noStands = c.st === 0;
     d.objs = (c.ob || []).map((o) => { const r = toRaw(S, o[1], o[2]); return [o[0], r[0], r[1], o[3] * D2R + D]; });
-    d.dz = elevRange(d, S.total);
+    const [lo, hi] = elevRange(d, S.total); d.dz = hi - lo;
+    if (lo < -0.15) d.terrain = true;          // la route descend sous le sol plat : sol en relief, percé au-dessus d'elle, quel que soit le décor (avant : un toit d'herbe sur sept décors sur dix)
     if (S.bridge) { const h = S.segs[0][1] / 2, w = (x) => ((x - h) % S.total + S.total) % S.total; d.bridge = { h: 8, flat: S.bridge.flat, ramp: S.bridge.ramp, up: w(S.bridge.uUp) < w(S.bridge.uLow) ? 'A' : 'B' }; }          // A : le passage qui vient en premier depuis la ligne
     return d;
   }

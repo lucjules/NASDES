@@ -172,8 +172,9 @@ const Tribunes = (() => {
       }
     };
     /* toit du lieu (repris de 04c-scenery.js) : 0 auvent incliné · 1 auvent courbe · 2 toit ondulé ; piliers tous les 8 échantillons */
-    const ROOF = rgb(STY.roof), ROOF2 = ROOF.map((v) => v * 0.82), UNDER = rgb(0x262c3d), PIL = rgb(0x8a92a3), RK = STY.roof3;
-    const wave = (i) => (RK === 2 ? 0.4 * (1 + Math.sin(i * 0.8)) : 0);
+    const ROOF = rgb(STY.roof), ROOF2 = ROOF.map((v) => v * 0.82), UNDER = rgb(0xd8dde6), PIL = rgb(0x8a92a3), RK = STY.roof3;
+    /* dessous du toit : tôle claire (avant : presque noir, le toit ondulé avait l'air d'un drap noir au-dessus du public) */
+    const wave = (i) => (RK === 2 ? 0.2 * (1 + Math.sin(i * 0.8)) : 0);
     const roofSTY = (i, la, lb, yf, yb) => {
       const w0 = wave(i), w1 = wave(i + 1), rc = RK === 2 && ((i >> 1) & 1) ? ROOF2 : ROOF;
       if (RK === 1) {
