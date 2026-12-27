@@ -42,7 +42,7 @@ const SW = 320, SH = 192, FW = 200, FH = 180;
       const p = G.player, R = G.renderer, piv = p.pivot, par = piv.parent, sc = new THREE.Scene();
       const pos0 = piv.position.clone(), rot0 = piv.rotation.clone();
       sc.add(piv); piv.position.set(0, 0, 0); piv.rotation.set(0, 0, 0); piv.updateMatrixWorld(true);
-      const out = { kind: p.kind };
+      const out = { kind: p.kind }; window.__image = true;          // mode rapide : seules les images mesurées sont dessinées (lib.js)
       /* planche : vue de trois quarts avant, vraies matières */
       if (wantShot) {
         const sc2 = sc; sc2.add(new THREE.AmbientLight(0xffffff, 1.1)); const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(4, 6, 3); sc2.add(dl); sc2.background = new THREE.Color(0xd8dee6);
@@ -69,7 +69,7 @@ const SW = 320, SH = 192, FW = 200, FH = 180;
       cam = new THREE.OrthographicCamera(-Wm / 2, Wm / 2, FH * Wm / FW, 0, 0.1, 40); cam.position.set((bb.min.x + bb.max.x) / 2, bb.min.y, 15); cam.lookAt((bb.min.x + bb.max.x) / 2, bb.min.y, 0); cam.updateProjectionMatrix();
       out.front = mask(cam, FW, FH);
       for (const [o, m, v] of saved) { o.material = m; o.visible = v; }
-      sc.background = null; par.add(piv); piv.position.copy(pos0); piv.rotation.copy(rot0); piv.updateMatrixWorld(true);
+      window.__image = false; sc.background = null; par.add(piv); piv.position.copy(pos0); piv.rotation.copy(rot0); piv.updateMatrixWorld(true);
       out.L = +Lm.toFixed(2); out.W = +Wm.toFixed(2); out.H = +(bb.max.y - bb.min.y).toFixed(2);
       /* traits de chaque catégorie, en mètres, sur les sommets de la caisse et des vitres (sans aileron, rétroviseurs ni roues) :
          par tranche de 10 cm en longueur, hauteur du dessus et demi-largeur (au-dessus de 25 cm du sol) */
