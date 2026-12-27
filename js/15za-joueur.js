@@ -71,14 +71,16 @@
     const t = ['gas', 'left', 'brake', 'right'].map(L).join(' ') + ' ' + T('conduire') + ' · ' + ['mUp', 'mDown', 'mLeft', 'mRight'].map(L).join(' ') + ' ' + T(!box ? 'menu rapide' : none ? 'menu rapide : réparer, météo, voiture' : 'menu rapide : arrêt, météo, moteur') + ' · ' +
       [['cam', 'caméra'], ['mirror', 'rétroviseur'], ['reset', 'replacer'], ['flash', 'flashback'], ['pause', 'pause']].map(([a, n]) => L(a) + ' ' + T(n)).join(' · ') + ' · H ' + T('aide');
     if (el.textContent !== t) el.textContent = t;
-    if (!Input.state.touch && !Input.state.pad && G.root && G.root.meta && !G.root.meta.cmd && G.race.state !== 'menu') {          // une fois : la conduite aux flèches était la règle jusqu'ici
-      G.root.meta.cmd = 1; G.persist(); if (L('mUp') === '↑') G.toast(T('Nouvelles commandes : {k} pour conduire, les flèches pour le menu rapide (à changer dans Réglages)', { k: ['gas', 'left', 'brake', 'right'].map(L).join(' ') }), 6500);
-    }
   };
   const showHelp = (s) => { helpUntil = performance.now() + s * 1000; document.body.classList.remove('helpoff'); helpText(); };
   /* R7 : appelés par Game.startRace et Game.tickSystems (avant : surcouches) */
   G.showHelp = showHelp;
-  G.helpTick = function () { const off = !this.paused && performance.now() > helpUntil; if (document.body.classList.contains('helpoff') !== off) document.body.classList.toggle('helpoff', off); };
+  /* une fois : la conduite aux flèches était la règle jusqu'ici. Dit sur la grille d'une vraie course : au lancement du jeu, l'accueil le cachait (cmd à 1 : annonce perdue ainsi, à redire) */
+  const nouvelles = () => {
+    const m = G.root && G.root.meta, L = Input.keyLabel; if (!m || m.cmd === 2 || Input.state.touch || Input.state.pad || G.paused || !['countdown', 'green'].includes(G.race.state) || document.body.classList.contains('inmenu')) return;
+    m.cmd = 2; G.persist(); if (L('mUp') === '↑') G.toast(T('Nouvelles commandes : {k} pour conduire, les flèches pour le menu rapide (à changer dans Réglages)', { k: ['gas', 'left', 'brake', 'right'].map(L).join(' ') }), 6500);
+  };
+  G.helpTick = function () { const off = !this.paused && performance.now() > helpUntil; if (document.body.classList.contains('helpoff') !== off) document.body.classList.toggle('helpoff', off); nouvelles(); };
   window.addEventListener('keydown', (e) => { if (e.code === 'KeyH' && !e.repeat && !(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) showHelp(8); });
 }
 
