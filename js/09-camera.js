@@ -10,7 +10,7 @@ const ChaseCam = {
   next() { this.mode = (this.mode + 1) % this.modes.length; return this.modes[this.mode].name; },
   orbit(car, cam) {            // menus : la caméra tourne lentement autour de la voiture du joueur sur la grille
     const a = performance.now() * 0.00012, r = 13;
-    cam.position.set(car.x + Math.cos(a) * r, car.y + 3.4, car.z + Math.sin(a) * r); cam.lookAt(car.x, car.y + 0.9, car.z);
+    cam.position.set(car.x + Math.cos(a) * r, car.y + 3.4, car.z + Math.sin(a) * r); Plafonds.borne(cam.position, car); cam.lookAt(car.x, car.y + 0.9, car.z);
     this.ready = false; this.shake = 0; this.fovSm = 58; if (Math.abs(cam.fov - 58) > 0.05) { cam.fov = 58; cam.updateProjectionMatrix(); }
   },
   update(car, dt, cam) {
@@ -38,9 +38,14 @@ const ChaseCam = {
          stock-car et GT presque inchangés. Avant : les mêmes pour un kart de 1,9 m et un camion monstre de 3,2 m de haut */
       const L = 2 * (car.hl || 2.4), H = car.head ? car.head[1] : 1.1, ks = clamp(0.45 + 0.55 * L / 4.8, 0.62, 1.3) * (car.kind === 'kart' ? 0.76 : 1),          // kart : plus près encore, on voit le pilote travailler
         kh = Math.max(0, H - 1.1) * 0.9;
-      const dist = M.dist * ks + spd * 0.025 + S.nod * 0.7 * ks, hgt = M.h * ks + kh + spd * 0.012, ahead = M.ahead * ks;
+      let dist = M.dist * ks + spd * 0.025 + S.nod * 0.7 * ks, hgt = M.h * ks + kh + spd * 0.012; const ahead = M.ahead * ks;
+      /* tunnel, pont, portique, toit d'une salle : la caméra passe dessous, et se rapproche d'autant (09c-plafonds.js) */
+      const back = car.pj ? dist * Math.cos(this.heading - car.pj.th) : 0, top = car.pj ? Plafonds.at(car.pj.s - back) : 99;
+      if (top < hgt) { dist *= 0.55 + 0.45 * Math.max(0, top / hgt); hgt = top; }
       this.pos.x = car.x - hx * dist; this.pos.z = car.z - hz * dist;
       this.pos.y += (car.y + hgt - S.pente * dist * 0.4 - this.pos.y) * (1 - Math.exp(-dt * 6));
+      if (top < 99) this.pos.y = Math.min(this.pos.y, Math.max(car.y + 0.9, Track.elevAt(car.pj.s - back) + top));
+      Plafonds.dedans(this.pos);
       this.look.set(car.x + hx * ahead, car.y + (car.kind === 'kart' ? 0.75 : 1.1) + S.pente * ahead * 0.6, car.z + hz * ahead);
     } else {
       const fx = Math.sin(car.th), fz = Math.cos(car.th);
