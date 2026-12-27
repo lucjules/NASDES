@@ -16,7 +16,7 @@ const out = arg('out', '/tmp/menu-carriere-out');
 const fails = [], ok = (c, msg) => { console.log((c ? 'ok    ' : 'ÉCHEC ') + msg); if (!c) fails.push(msg); };
 const FX = path.join(__dirname, 'fixtures');
 const base = JSON.parse(fs.readFileSync(path.join(FX, 'saves-v4/carriere.json'), 'utf8'));
-const save = (cat, lang) => { const s = JSON.parse(JSON.stringify(base)); s.careers[0].cat = cat; if (lang) s.opt.lang = lang; return JSON.stringify(s); };
+const save = (cat, lang) => { const s = JSON.parse(JSON.stringify(base)); s.careers[0].cat = cat; s.meta = Object.assign(s.meta || {}, { cmd: 1 }); if (lang) s.opt.lang = lang; return JSON.stringify(s); };
 const PAGES = ['car', 'season', 'money'];
 
 async function open(br, storage, viewport) {
