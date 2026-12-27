@@ -1,7 +1,7 @@
 # Reste à faire : volant, vent, replays, photo (lot 17 de la refonte)
 
 Pause du 27 décembre 2026. En ligne : plafonds (PR 148), sept vues réglables (PR 150, docs/CAMERAS.md), aides séparées (PR 155, docs/AIDES.md).
-Rien de ce qui suit n'est commencé dans le code.
+Chaque partie faite renvoie à son document.
 
 ## 1. Retour de force du volant
 
@@ -30,12 +30,7 @@ Objectif : plus fort en Nez et Embarquées, étouffé en voiture fermée (`Cockp
 
 ## 3. Replays gardés
 
-Objectif : garder une course, la retrouver dans une liste après avoir fermé le jeu, la revoir avec toutes les caméras, la supprimer.
-
-- Aujourd'hui, `Replay` (js/09b-replay.js) garde la course en mémoire seulement : 15 positions par seconde et par voiture, 7 ou 9 nombres (`NV`), 16 Mo au plus (8 sur téléphone).
-- Prévu : IndexedDB, bouton « Garder ce replay » en fin de course, liste avec circuit, date, sport et taille, nombre limité.
-- À enregistrer avec les positions : circuit, sport, époque, liste des voitures (modèle, couleurs, numéro, nom), météo, heure, événements, `base`, version du format.
-- Difficulté : rejouer sans course en cours. Il faut remonter le circuit et les voitures avant d'ouvrir le replay, et refuser proprement un circuit d'éditeur supprimé.
+Fait : voir `docs/REPLAYS.md`.
 
 ## 4. Photo
 

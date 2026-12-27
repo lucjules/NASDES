@@ -68,6 +68,7 @@ const G = {
     { n: 'plafonds', c: H + 'plafonds.js', t: 400, d: 96, r: 1 },
     { n: 'vues', c: H + 'vues.js', t: 400, d: 240, r: 1 },
     { n: 'aides', c: H + 'aides.js', t: 120, d: 24, r: 2 },
+    { n: 'replays-gardes', c: H + 'replays-gardes.js', t: 500, d: 200, r: 1 },          // garder une course, fermer le jeu, la revoir, l'effacer
     { n: 'tele', c: H + 'tele.js --shots=%c', t: 700, d: 471, r: 1 },
     { n: 'podium', c: H + 'podium.js --shots=%c', t: 1200, d: 483, r: 1, seul: 1 },
     { n: 'son', c: A + 'son.js', t: 300, d: 75, r: 1, seul: 1 },
@@ -197,6 +198,7 @@ const TABLE = [
   [/04b-phys|05-car|05b-mech|08-input|14-sound|15-game|ingenieur|mfd|15h-menus/, ['effets-reglages', 'reglages']],
   [/plafonds|09-camera|track|circuits|04-world|ponts|decors/, ['plafonds']],
   [/09-camera|09b-replay|zzzn-vues/, ['vues']],
+  [/09b-replay|zzzo-replays|15zzi-temps-forts/, ['replays-gardes']],
   [/05-car|11-assist|11b-traj|10b-ligne|12-save/, ['aides']],
   [/track|circuits|04-world|05e-content|05-car|matieres|relief/, ['route']],
   [/doigt|08-input|15zzo-zones|15zg-phone|css\//, ['doigt']],

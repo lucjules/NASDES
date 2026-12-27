@@ -267,7 +267,7 @@ const Amb = (() => {
     Weather.sun = Math.max(-1, evo.sun0 + lerp(SKY_SUN(P[i]), SKY_SUN(P[i + 1]), f) - SKY_SUN(P[0]));
     Weather.tAir = evo.air0 + lerp(SKY_AIR(P[i]), SKY_AIR(P[i + 1]), f) - SKY_AIR(P[0]);
     const night = P[i] === 'night' ? P[i + 1] === 'night' || f < 0.4 : P[i + 1] === 'night' && f > 0.6;          // lot 11 : plusieurs heures de nuit de suite (avant : les projecteurs s'éteignaient au début de chaque tranche), et l'aube les éteint
-    if (night !== !!L.night) { L.night = night; Night.apply(night); G.detail(night ? T('Les projecteurs s\'allument') : T('Le jour se lève : les projecteurs s\'éteignent'), 1800); }
+    if (night !== !!L.night) { L.night = night; Night.apply(night); if (!Replay.on.v) G.detail(night ? T('Les projecteurs s\'allument') : T('Le jour se lève : les projecteurs s\'éteignent'), 1800); }
   }
   /* ---- reflets en temps réel (Hyper Max) : un cube de reflets autour de la voiture du joueur ---- */
   /* refonte R15 : une face du cube par image, à tour de rôle (le cube entier est refait toutes les 6 images) ; avant, les 6 faces et le
@@ -374,7 +374,7 @@ const Amb = (() => {
      (Hyper Max : le cube de reflets est recalculé), sans attendre l'image de simulation suivante (rien ne bouge en pause) */
   function envSync(G) { const on = Look.level >= 4 && G.race.state !== 'menu' && !Duo.on; if (on && cube) cubeUpdate(G, true); envSet(G, on); }
   function envRefresh(G) { const R = G.race; envSet(G, Look.level >= 4 && !!R && R.state !== 'menu' && !Duo.on); }          // refonte R16 : le reflet du ciel vient d'être refait (15zm-rendu2.js), sans refaire le cube
-  return { onStart, update, brakesUpdate, brakesDraw, heatSnap, heatLoad, mud, setPath, progress, envSync, envRefresh, get fxK() { return fxK; }, skyBlend };
+  return { onStart, sky: (G, u) => { if (evo) skyBlend(G, u); }, get path() { return evo ? { path: evo.path, k: evo.k || 0 } : null; }, update, brakesUpdate, brakesDraw, heatSnap, heatLoad, mud, setPath, progress, envSync, envRefresh, get fxK() { return fxK; }, skyBlend };
 })();
 
 /* ---------- branchements ---------- */

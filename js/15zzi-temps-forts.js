@@ -39,6 +39,7 @@ const Moments = (() => {
   /* flashback (15zzl-flashback.js) : les temps forts d'après l'instant choisi disparaissent ; la question du ralenti se referme */
   const fbState = () => ({ L, prev, leader, scanT, finN, best, started, nid, passCool, hitCool, asked, flagWas });
   function fbSet(o) { L = o.L; leader = o.leader; scanT = o.scanT; finN = o.finN; best = o.best; started = o.started; nid = o.nid; asked = o.asked; flagWas = o.flagWas; ask = null; due = false; showAsk(null); cap(null); }
+  const load = (list) => { reset(); L = (list || []).slice(); nid = L.reduce((a, m) => Math.max(a, m.id || 0), 0); };          // replay gardé (js/15zzzo-replays.js)
   function reset() {
     L = []; prev.clear(); passCool.clear(); hitCool.clear(); leader = -1; scanT = 0; finN = 0; best = Infinity; started = false; nid = 0;
     ask = null; asked = new Set(); flagWas = false; padWas = false; due = false; showAsk(null); cap(null);
@@ -275,5 +276,5 @@ const Moments = (() => {
       e.preventDefault(); go(Game);
     });
   }
-  return { init, reset, tick, hit, crash, steward, record, plan, covered, capTick, askTick, openDue, label, line, top, WIN, MUST, get list() { return L; }, get asking() { return ask; }, get count() { return L.length; }, fbState, fbSet };
+  return { init, reset, load, tick, hit, crash, steward, record, plan, covered, capTick, askTick, openDue, label, line, top, WIN, MUST, get list() { return L; }, get asking() { return ask; }, get count() { return L.length; }, fbState, fbSet };
 })();

@@ -127,15 +127,24 @@ const Replay = (() => {
   /* par voiture : x, z, cap, présente, roulis et hauteur du tonneau, abscisse sur la piste ; circuits à sauts : hauteur du vol et cabrage en plus.
      L'abscisse garde la voiture sur la bonne branche d'un circuit à pont (avant : en sautant d'un instant à l'autre, elle passait 8 m au-dessus) */
   let NV = 7, MAXN = CHUNK * MAXMIN, spare = null;
-  let chunks = [], n = 0, ncars = 0, acc = 0, events = [], ev0 = 0, savedGone = [], base = 0;          // R10 : base = secondes déjà sorties du tampon (les temps forts gardent un temps absolu)
+  let chunks = [], n = 0, ncars = 0, acc = 0, events = [], ev0 = 0, savedGone = [], base = 0, uid = 0, held = false;          // uid : change à chaque course ; held : les blocs servent encore à un enregistrement (js/15zzzo-replays.js), on n'en réutilise aucun. R10 : base = secondes déjà sorties du tampon (les temps forts gardent un temps absolu)
   const on = { v: false };
   const P = { t: 0, speed: 1, playing: true, cam: 0, focus: 0, fcar: null, clips: null, ci: 0, done: false, keep: false };          // R10 : clips = suite d'extraits (résumé, ralenti instantané)
   const prev = [], o1 = {};
-  function reset(cars) { chunks = []; spare = null; n = 0; acc = 0; base = 0; ncars = cars.length; size(); events = []; ev0 = 0; on.v = false; for (let i = 0; i < ncars; i++) prev[i] = { x: 0, z: 0, th: 0, v: 0 }; }
+  /* le temps qu'il faisait : pluie, eau, trajectoire sèche et avancée du ciel, toutes les 2 s, en temps absolu. Avant : un replay montrait
+     toute la course sous le ciel de l'arrivée. Le ralenti instantané et le flashback n'y touchent pas : la course continue derrière */
+  let amb = [], amb0 = null; const AMB = 30;
+  const ambNow = () => [Weather.rain, Weather.wet, Weather.dry, Amb.progress(Game)], ambSet = (a, G) => { Weather.rain = a[0]; Weather.wet = a[1]; Weather.dry = a[2]; Amb.sky(G, a[3]); };
+  function ambAt(G) {
+    if (P.keep || !amb.length) return; const t = base + P.t; let i = 0; while (i < amb.length - 1 && amb[i + 1][0] <= t) i++;
+    const a = amb[i], b = amb[i + 1] || a, k = b === a ? 0 : clamp((t - a[0]) / (b[0] - a[0]), 0, 1); ambSet([1, 2, 3, 4].map((j) => lerp(a[j], b[j], k)), G);
+  }
+  function reset(cars) { uid++; held = false; amb = []; chunks = []; spare = null; n = 0; acc = 0; base = 0; ncars = cars.length; size(); events = []; ev0 = 0; on.v = false; for (let i = 0; i < ncars; i++) prev[i] = { x: 0, z: 0, th: 0, v: 0 }; }
   function size() { NV = Track.def && Track.def.jumps ? 9 : 7; MAXN = CHUNK * clamp(Math.floor(CAP() / (CHUNK * Math.max(1, ncars) * NV * 4)), 5, MAXMIN); }
   function put(cars) {
     if (!n && !chunks.length) size();          // première image : le circuit de la course est chargé (il ne l'est pas encore à reset)
-    if (n >= MAXN) { spare = chunks.shift(); n -= CHUNK; const d = CHUNK * STEP; base += d; for (const e of events) e.t -= d; events = events.filter((e) => e.t >= 0); }          // la plus vieille minute s'en va
+    if (n % AMB === 0) amb.push([+(base + n * STEP).toFixed(2), ...ambNow().map((v) => +v.toFixed(3))]);
+    if (n >= MAXN) { const old = chunks.shift(); spare = held ? null : old; held = false; n -= CHUNK; const d = CHUNK * STEP; base += d; for (const e of events) e.t -= d; events = events.filter((e) => e.t >= 0); }          // la plus vieille minute s'en va
     const ci = (n / CHUNK) | 0; if (!chunks[ci]) { const sz = CHUNK * ncars * NV; chunks[ci] = spare && spare.length === sz ? spare : new Float32Array(sz); spare = null; }
     const o0 = (n % CHUNK) * ncars * NV, ch = chunks[ci];
     for (let i = 0; i < ncars; i++) { const c = cars[i], o = o0 + i * NV; ch[o] = c.x; ch[o + 1] = c.z; ch[o + 2] = c.th; ch[o + 3] = c.gone ? 0 : 1; ch[o + 4] = c.visRoll || 0; ch[o + 5] = c.visLift || 0; ch[o + 6] = c.pj ? c.pj.s : 0;
@@ -162,7 +171,7 @@ const Replay = (() => {
     if (!available()) return false;
     on.v = true; P.t = 0; P.speed = 1; P.playing = true; P.cam = 0; P.focus = G.player.idx; P.clips = clips && clips.length ? clips : null; P.ci = 0; P.done = false; P.keep = !!keep;
     savedGone = G.cars.map((c) => c.gone);
-    if (!keep) FX.clear(); if (P.clips) clipGo(G, 0); else seek(0, G); return true;
+    amb0 = keep ? null : ambNow(); if (!keep) FX.clear(); if (P.clips) clipGo(G, 0); else seek(0, G); return true;
   }
   function clipGo(G, i) {
     const c = P.clips[i]; if (!c) return; P.ci = i; P.speed = c.sp || 1; P.playing = true; P.done = false;
@@ -171,11 +180,13 @@ const Replay = (() => {
   function stop(G) {
     if (!on.v) return; on.v = false; P.clips = null; P.done = false;
     G.cars.forEach((c, i) => { c.gone = savedGone[i]; c.group.visible = !c.gone; c.ovRoll = c.ovLift = null; c.ovAir = c.ovPitch = 0; });
+    if (amb0) { ambSet(amb0, G); amb0 = null; }
     if (!P.keep) FX.clear(); P.keep = false; if (G.camera) { G.camera.fov = 70; G.camera.updateProjectionMatrix(); }
   }
   function seek(t, G) { P.t = clamp(t, 0, length()); ev0 = events.findIndex((e) => e.t >= P.t); if (ev0 < 0) ev0 = events.length; place(G, 0, true); direct(G); }
   /* place les voitures à l'instant courant ; dt > 0 : on en déduit vitesse et accélérations (pour le roulis / cabrage de la caisse) */
   function place(G, dt, jump) {
+    ambAt(G);
     for (const c of G.cars) {
       sample(c.idx, P.t, o1); const pv = prev[c.idx];
       if (Math.abs(dt) > 1e-4 && !jump) {          // dt < 0 : lecture à l'envers (flashback, 15zzl-flashback.js)
@@ -227,11 +238,14 @@ const Replay = (() => {
   const fbSnap = () => ({ a: Math.round(base / STEP) + n, acc });
   function fbLoad(v) {
     const k = v.a - Math.round(base / STEP); if (k < 1 || k > n) return false;
-    n = k; acc = v.acc; const t = now(); events = events.filter((e) => e.t <= t); ev0 = 0; return true;
+    n = k; acc = v.acc; const t = now(); events = events.filter((e) => e.t <= t); amb = amb.filter((a) => a[0] <= base + t); ev0 = 0; return true;
   }
+  /* replays gardés (js/15zzzo-replays.js) : ce qu'il faut pour revoir la course plus tard, et le retour en mémoire */
+  function grab() { held = true; return { CHUNK, NV, nc: ncars, n, base, chunks: chunks.slice(), events: events.map((e) => Object.assign({}, e)), amb: amb.slice() }; }
+  function load(S, cars) { reset(cars); NV = S.NV; n = S.n; base = S.base; chunks = S.chunks; events = S.events || []; amb = S.amb || []; MAXN = Math.ceil(n / CHUNK) * CHUNK; }
   const bytes = () => chunks.reduce((a, c) => a + (c ? c.byteLength : 0), 0) + (spare ? spare.byteLength : 0);          // R10 : mémoire du tampon, bornée à MAXN images (25 min au plus ; R15 : et au plafond en octets)
   const mem = () => ({ bytes: bytes(), cap: MAXN * ncars * NV * 4, budget: CAP(), minutes: n * STEP / 60, maxMin: MAXN / CHUNK, events: events.length });          // refonte R15 : banc tools/harness/memoire.js
-  return { on, P, STEP, get MAXN() { return MAXN; }, mem, reset, record, evt, start, stop, chase, seek, update, available, now, clipGo, get abs() { return base + now(); }, get base() { return base; }, get bytes() { return bytes(); }, get cap() { return MAXN * ncars * NV * 4; }, get n() { return n; }, get length() { return length(); }, get events() { return events; }, scrub, fbSnap, fbLoad };
+  return { on, P, STEP, CHUNK, grab, load, get uid() { return uid; }, get MAXN() { return MAXN; }, mem, reset, record, evt, start, stop, chase, seek, update, available, now, clipGo, get abs() { return base + now(); }, get base() { return base; }, get bytes() { return bytes(); }, get cap() { return MAXN * ncars * NV * 4; }, get n() { return n; }, get length() { return length(); }, get events() { return events; }, scrub, fbSnap, fbLoad };
 })();
 
 /* ---------- mode photo : caméra libre en orbite autour d'une voiture, capture en PNG ---------- */

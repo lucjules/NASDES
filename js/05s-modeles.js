@@ -98,6 +98,7 @@ const Modeles = (() => {
   }
   /* voiture d'une IA : celle de son écurie ; sans écurie (défis), une de chaque à tour de rôle ; « voitures identiques » : la tienne */
   function forCar(kind, c, G) {
+    if (c.rjMdl != null) return c.rjMdl;          // replay gardé : le modèle de la course filmée (js/15zzzo-replays.js)
     const E = eras(kind); if (!G || (E ? E.length : count(kind)) < 2) return E ? E[0] : 0;
     if (G.mode === 'quick' && !G.special && !G.netRun && Save.quick && Save.quick.last.same) return mine(G, kind);
     return c.tm >= 0 ? ofTeam(kind, c.tm, G) : E ? inEra(kind, c.id) : (c.id | 0) % count(kind);

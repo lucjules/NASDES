@@ -1235,7 +1235,7 @@ Object.assign(I18N.en, {
 "Exporter ou importer": "Export or import",
 "Colle ici une sauvegarde puis touche Importer (sinon un fichier sera demandé)": "Paste a save here then tap Import (otherwise a file will be requested)",
 "Tout effacer": "Erase everything",
-"Carrières, trophées, livrée et réglages : repartir de zéro.": "Careers, trophies, livery and settings: start from scratch.",
+"Carrières, trophées, livrée, réglages et replays gardés : repartir de zéro.": "Careers, trophies, livery, settings and kept replays: start from scratch.",
 "Effacer": "Erase",
 "Comment jouer": "How to play",
 "Commandes, règles de course, stands, carrière": "Controls, race rules, pit stops, career",

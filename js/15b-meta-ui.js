@@ -61,7 +61,8 @@ Object.assign(Game, {
         $('pnSub').textContent = T('Choisis une offre ou garde ta situation actuelle.');
         R.innerHTML = '<h3 class="sech" style="margin-top:0">' + T('OFFRES') + '</h3>' + cr.offers.map((o, i) => '<div class="pcard"><div class="big" style="color:' + TEAMS[o.team].col + '">' + T(TEAMS[o.team].name) + (o.renew ? ' · ' + T('renouvellement') : '') + '</div>' + row(T('Force de la voiture'), stars(cr.tr[o.team], 5)) + (Concept.on(dId) ? '<div class="cptl"><span>' + T('Voiture') + '</span>' + Concept.chips(cpt(o.team), dId) + '</div>' : '') + row(T('Salaire par course'), fmtMoney(o.salary)) + row(T('Durée'), T(o.years > 1 ? '{n} saisons' : '{n} saison', { n: o.years })) + (o.bonus ? row(T('Prime de signature'), fmtMoney(o.bonus)) : '') + (o.status ? this.offerExtra(cr, o) : '') + '<div class="btn" style="margin-top:6px" data-pn="accept:' + i + '" role="button">' + T(o.renew ? 'RENOUVELER' : 'SIGNER') + '</div></div>').join('');
       } else R.innerHTML = '<div class="pcard"><div class="note">' + T('Pas d\'offre pour le moment : les écuries te contactent en fin de saison, ou quand ton contrat se termine.') + '</div></div>';
-    } else if (k === 'teamed') this.teamEdPanel(L, R);          // audit 8 (lot G) : éditeur d'écuries (15zzzd-ecurie.js)
+    } else if (k === 'replays') Rejeux.panel(L, R);          // js/15zzzo-replays.js
+    else if (k === 'teamed') this.teamEdPanel(L, R);          // audit 8 (lot G) : éditeur d'écuries (15zzzd-ecurie.js)
     else if (k === 'legacy') {
       $('pnTitle').textContent = T('PALMARÈS'); const t = cr.totals;
       let h = '<div class="pcard"><h3>' + T('CARRIÈRE') + '</h3>' + row(T('Courses'), t.races) + row(T('Victoires'), t.wins) + row(T('Podiums'), t.podiums) + row(T('Abandons'), t.dnf) + row(T('Titres'), t.titles) + row(T('Tours courus'), t.laps) + '</div>';
@@ -99,6 +100,7 @@ Object.assign(Game, {
   },
   panelAct(a) {
     if (/^g3\./.test(a)) { Garage.act(this, a); return; }          // R11 : commandes du garage 3D
+    if (/^rj\./.test(a)) { Rejeux.act(a); return; }
     const cr = this.career, m = this.root.meta, [k, v] = a.split(':');
     if (k === 'accept') { const changed = Meta.acceptOffer(cr, +v); if (changed) { m.ach.team_change = 1; this.toast(T('Contrat signé : {t}', { t: T(TEAMS[cr.team].name) }), 2400); } this.applyUpgrades(this.player); this.persist(); this.closePanel(); return; }
     if (k === 'jr') { this.jSel = +v; this.renderPanel(this.panel); return; }          // une ancienne édition du journal
