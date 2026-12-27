@@ -452,7 +452,7 @@ const Chassis = (() => {
   const rb = rebuildCar;
   rebuildCar = function (car) {
     const bm = car.brakeMesh; if (bm && bm.geometry && bm.geometry.userData.own) { const old = bm.geometry; bm.geometry = brakeGeo; old.dispose(); }
-    const r = rb.apply(this, arguments);
+    const lv0 = CarLOD.lv; let r; CarLOD.lv = CarLOD.of(car); try { r = rb.apply(this, arguments); } finally { CarLOD.lv = lv0; }          // détail propre à cette voiture
     try { if (car.geo && car.restPos) Chassis.prep(car); } catch (e) { console.warn(e); }          // repérage fait au chargement, pas au premier choc (à-coup en course)
     return r;
   };
