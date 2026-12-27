@@ -183,7 +183,7 @@ Object.assign(Game, {
   funSide(q, lv) {
     const m = KartFun.meta(), nx = KartFun.next(m.st);
     return this.qSide(q, T('{n} karts · environ 3 min', { n: FUN.field }),
-      this.qFuns() + '<div class="qnote qmrule">' + T('Freine en tournant pour déraper, relâche le frein : turbo ! Suis la terre pour couper les virages.') + '<br><b class="funst">★ ' + m.st + '</b> ' + (nx ? T('{n} à {s} étoiles', { n: escH(KartFun.label(nx[0], nx[1])), s: nx[2] }) : T('Tout est débloqué !')) + '</div>' + lv, T('DÉPART'), T('Plus d\'options'));
+      this.qFuns() + '<div class="qnote qmrule"><span class="qmlong">' + T('Freine en tournant pour déraper, relâche le frein : turbo ! Suis la terre pour couper les virages.') + '<br></span><b class="funst">★ ' + m.st + '</b> ' + (nx ? T('{n} à {s} étoiles', { n: escH(KartFun.label(nx[0], nx[1])), s: nx[2] }) : T('Tout est débloqué !')) + '</div>' + lv, T('DÉPART'), T('Plus d\'options'));
   },
   funGo() {
     const q = this.qmCopy(); this.funSee = ''; q.cat = 'kart'; q.field = FUN.field; q.start = FUN.start; q.same = 1; q.dmg = 0; q.phys = 0; q.tm = 0;

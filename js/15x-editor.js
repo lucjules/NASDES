@@ -268,7 +268,7 @@ function circSan(m, o) {
 }
 circSan.ids = [];
 /* chaque discipline garde sa liste d'origine pour les tirages au sort (défi du jour, coupes, semaine, épreuves annexes) : tes circuits n'y entrent pas */
-for (const D of DISCIPLINES) D.base = D.tracks.filter((id) => !(TRACKS[id] && TRACKS[id].user));
+for (const D of DISCIPLINES) D.base = D.tracks.filter((id) => !(TRACKS[id] && (TRACKS[id].user || TRACKS[id].salle)));          // ni circuit créé, ni kart en salle : coupes, défis et semaines gardent leurs tirages
 {
   /* après un chargement, un effacement ou un import : seuls les circuits de la sauvegarde restent inscrits (circSan note ceux qu'elle vient de lire) */
   for (const k of ['load', 'wipe', 'importText']) {

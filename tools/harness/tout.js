@@ -160,7 +160,7 @@ const G = {
     { n: 'mise-a-jour', c: H + 'mise-a-jour.js', t: 300 },
     { n: 'kart-en-ligne', c: H + 'modes.js --only=net --out=%c', t: 900, seul: 1 },
     { n: 'defi', c: H + 'defi.js --out=%c', t: 600 },
-    { n: 'modes', c: H + 'modes.js --out=%c', t: 700 },
+    { n: 'modes', c: H + 'modes.js --out=%c', t: 700 }, { n: 'salles', c: H + 'salles.js', t: 600 },
     { n: 'route-1', c: H + 'route.js --part=1/2', t: 400 }, { n: 'route-2', c: H + 'route.js --part=2/2', t: 400 },
     { n: 'doigt', c: H + 'doigt.js --out=%c', t: 400 },
     { n: 'sauvegarde', c: H + 'sauvegarde.js', t: 600, seul: 1 },
@@ -175,12 +175,12 @@ const RAPIDE = {
   2: ('tenir tenir-tout batterie-fe promesses tours-vrais direction-gp fiches glisse determinism project-check save-migration nav reglages effets-reglages races secteurs-drs depart penal attaque direction caracteres reprise flashback enchainements ' +
     'courses-longues mfd pneus-pluie radio confort voix categories regles qualifs ui-en ui-fr pilote recit calendrier carriere-vraie journal epoques piste-gp developpement achats intersaison patron histoire ' +
     'equilibre weekend weekend-simule en-ligne arrivees-en-ligne kart-en-ligne synchro defi modes sauvegarde anti-triche anti-triche-ia').split(' '),
-  1: ('mecanos route doigt coach temps-forts rediffusion plafonds tele podium son musique standings volant inclinaison patron-ui ecuries chevauchements chevauchements-tout').split(' ')
+  1: ('salles mecanos route doigt coach temps-forts rediffusion plafonds tele podium son musique standings volant inclinaison patron-ui ecuries chevauchements chevauchements-tout').split(' ')
 };
 const tronc = (n) => n.replace(/-\d+$/, ''), mode = (n) => process.env.OVALIA_RAPIDE || (RAPIDE[2].includes(tronc(n)) ? '2' : RAPIDE[1].includes(tronc(n)) ? '1' : '0');
 /* durées mesurées (s, déc. 2026, quatre bancs à la fois), pour répartir les bancs entre les machines ; un banc absent compte 200 s */
 const DUREE = {
-  doigt: 60, 'route-1': 100, 'route-2': 100, tenir: 90, 'batterie-fe-1': 250, 'batterie-fe-2': 250, 'tenir-tout': 800, 'promesses-1': 90, 'promesses-2': 90, 'tours-vrais': 90,
+  doigt: 60, salles: 60, 'route-1': 100, 'route-2': 100, tenir: 90, 'batterie-fe-1': 250, 'batterie-fe-2': 250, 'tenir-tout': 800, 'promesses-1': 90, 'promesses-2': 90, 'tours-vrais': 90,
   'direction-gp': 90, glisse: 25, 'ui-en-1': 117, 'ui-en-2': 430, 'ui-en-3': 306, tribunes: 1130, mfd: 75, 'pneus-pluie': 40, patron: 242, 'numeros-1': 350, 'numeros-2': 350, 'numeros-3': 350, 'numeros-4': 350,
   'superpositions-1': 220, 'superpositions-2': 220, 'superpositions-3': 220, 'superpositions-4': 220, 'superpositions-5': 220, tele: 247, radio: 357,
   volant: 92, 'disciplines-1': 600, 'disciplines-2': 600, 'disciplines-3': 600, 'disciplines-4': 600,
@@ -226,6 +226,7 @@ const TABLE = [
   [/quick|15c-rules|15n-race|15-game|zd-modes|strategie|modes3|13b-meta/, ['promesses']],
   [/phys|05-car|05c-bodies|05b-mech|10-ai|10b-ligne|track|circuits|epoques|05zt-tours|cats2/, ['tours-vrais']],
   [/defi|quick|modes3|15g-ui|comptes/, ['defi']],
+  [/salles|soiree|epoques|modes4|04-world|03-track|camera|plafonds/, ['salles']],
   [/modes|kartfun|quick|15c-rules|flashback|15-game/, ['modes']],
   [/05-car|05b-mech|10-ai|audio2|zzd-radio|schema|tele|classement|flashback|15-game|07-pit/, ['enchainements']],
   [/kartfun|reseau|salon|arbitre/, ['kart-en-ligne']],

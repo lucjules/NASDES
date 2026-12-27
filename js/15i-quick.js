@@ -192,7 +192,7 @@ Object.assign(Game, {
   qAdvPages(q) {
     const W = SETTINGS.find((s) => s.key === 'weather'), DM = SETTINGS.find((s) => s.key === 'dmg'), rules = QUICK_RULES.find((r) => r[0] === q.rules) || QUICK_RULES[0], row = (lab, body) => '<div class="srow"><div class="sl"><b>' + lab + '</b></div>' + body + '</div>';
     const dSp = CAT[q.cat].disc, Sp = Sport.of(dSp);
-    const wx = (dryOnly(CAT[q.cat].disc, q.track) ? '<div class="srow"><div class="sl"><b>' + T('Météo') + '</b><small>' + T('Cette série ne court pas sous la pluie sur ce circuit : « Variable » reste au sec') + '</small></div>' + this.qChips('weather', W.opts.map((o, i) => [i, T(o)]), q.weather) + '</div>'
+    const wx = (TRACKS[q.track].salle && !TRACKS[q.track].salle.ouvert ? '<div class="srow"><div class="sl"><b>' + T('Météo') + '</b><small>' + T('En salle, ni pluie ni vent') + '</small></div></div>' : dryOnly(CAT[q.cat].disc, q.track) ? '<div class="srow"><div class="sl"><b>' + T('Météo') + '</b><small>' + T('Cette série ne court pas sous la pluie sur ce circuit : « Variable » reste au sec') + '</small></div>' + this.qChips('weather', W.opts.map((o, i) => [i, T(o)]), q.weather) + '</div>'
           : row(T('Météo'), this.qChips('weather', W.opts.map((o, i) => [i, T(o)]), q.weather))) +
       row(T('Heure'), this.qChips('sky', QUICK_SKIES.map(([v, n]) => [v, T(n)]), q.sky)) +
       row(T('Dégâts'), this.qChips('dmg', DM.opts.map((o, i) => [i, T(o)]), q.dmg));

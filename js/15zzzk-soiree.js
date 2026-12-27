@@ -49,7 +49,7 @@ Object.assign(Game, {
   soirSide(q, lv) {
     const m = Soiree.meta(), r = Soiree.record(q.track);
     return this.qSide(q, T('{n} pilotes · environ {m} min', { n: SOIR.field, m: Math.round((SOIR.essais + SOIR.sec[0] + SOIR.sec[1] + SOIR.sec[2]) / 60) + 1 }),
-      this.qFuns() + '<div class="qnote qmrule">' + T('Essais, deux manches, puis la finale lumières baissées. Ton kart est tiré au sort à chaque fois.') + (m.w ? '<br>' + T('Soirées gagnées : {n}', { n: m.w }) : '') + '<br><b class="funst">' + T('Record de la salle : {t}, {n}', { t: fmtTime(r.t), n: r.name }) + '</b></div>' + lv, T('DÉPART'), T('Plus d\'options'));
+      this.qFuns() + '<div class="qnote qmrule"><span class="qmlong">' + T('Essais, deux manches, puis la finale lumières baissées. Ton kart est tiré au sort à chaque fois.') + (m.w ? '<br>' + T('Soirées gagnées : {n}', { n: m.w }) : '') + '<br></span><b class="funst">' + T('Record de la salle : {t}, {n}', { t: fmtTime(r.t), n: r.name }) + '</b></div>' + lv, T('DÉPART'), T('Plus d\'options'));
   },
   /* ---------- déroulé ---------- */
   soirGo(next) {
