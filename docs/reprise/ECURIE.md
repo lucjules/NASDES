@@ -9,7 +9,7 @@ Branche `claude/project-thread-w97wp3`. Mis en pause le 27 décembre 2026 à la 
 Les huit étapes marchent en jeu : toi (visage, corps, âge), passé, écurie et blason, couleurs, moteur, châssis à essayer en piste, partenaire, bâche.
 Toute nouvelle carrière commence en kart. Notice : `docs/CARRIERE.md`, « Créer son écurie ». Code : `js/15zzzo-creation.js`, `js/13q-toi.js`, `js/15zl-accueil.js`.
 
-Essais bons : creation, mon-ecurie, save-migration, ecuries, recit-1, intersaison-1, achats, ui-fr-1 à 3. Voir la PR pour patron-ui.
+Essais bons : creation, mon-ecurie, save-migration, ecuries, recit-1, intersaison-1, achats, ui-fr-1 à 3. `patron-ui` échoue encore : sa partie 1 se bloque sur un clic (page.click, `b.name`), à la suite de la nouvelle création ; cause pas encore cherchée.
 
 Avant de fusionner :
 1. Mettre la branche à jour sur main, puis `node tools/harness/statique.js`.
