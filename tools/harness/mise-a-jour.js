@@ -8,7 +8,11 @@
 const fs = require('fs'), os = require('os'), path = require('path');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const ICI = path.join(__dirname, '..', '..'), D = fs.mkdtempSync(path.join(os.tmpdir(), 'ovalia-maj-')), depuis = arg('depuis', '');
-for (const f of ['index.html', 'sw.js', 'manifest.webmanifest', 'manifest.en.webmanifest', 'css', 'js', 'fonts', 'icons', 'vendor', 'voix']) fs.cpSync(path.join(ICI, f), path.join(D, f), { recursive: true });
+// les dossiers à copier sont ceux que sw.js garde : un nouveau dossier du jeu n'a pas à être ajouté ici (perso/ manquait, la première visite n'aboutissait pas)
+const LISTE = (fs.readFileSync(path.join(ICI, 'sw.js'), 'utf8').match(/const FILES = \[([\s\S]*?)\]/) || [])[1] || '';
+const DOSSIERS = new Set(['sw.js', ...[...LISTE.matchAll(/'([^']+)'/g)].map((m) => m[1].replace(/^\.\//, '').split('/')[0]).filter(Boolean)]);
+if (DOSSIERS.size < 5) { console.error('liste FILES introuvable dans sw.js'); process.exit(2); }
+for (const f of DOSSIERS) fs.cpSync(path.join(ICI, f), path.join(D, f), { recursive: true });
 process.env.OVALIA_ROOT = D; process.env.OVALIA_RAPIDE = '';
 const { start } = require('./serve.js'), L = require('./lib.js');
 let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'OK     ' : 'ÉCHEC  ') + t); };
