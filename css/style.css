@@ -1290,7 +1290,7 @@ body.mfd #minimap{visibility:hidden}
 /* R7 : place réservée au rappel des commandes (clavier, manette) en bas des écrans de menu */
 body.dev-kb .scr,body.dev-pad .scr{padding-bottom:40px}
 /* ---------- R8 : avant-course télé et habillage de retransmission ---------- */
-body.tvintro #hud,body.tvintro #relative,body.tvintro #delta,body.tvintro #tyres,body.tvintro #carMap,body.tvintro .spot,body.tvintro #banner,body.tvintro #mirror,body.tvintro #touch,body.tvintro #flagFrame,body.tvintro #help,body.tvintro #cuOn,body.tvintro #lights,body.tvintro #radio,body.tvintro #cast,body.tvintro #toast{visibility:hidden}
+body.tvintro #hud,body.tvintro #relative,body.tvintro #delta,body.tvintro #tyres,body.tvintro #carMap,body.tvintro .spot,body.tvintro #banner,body.tvintro #mirror,body.tvintro #touch,body.tvintro #flagFrame,body.tvintro #help,body.tvintro #cuOn,body.tvintro #enduClock,body.tvintro #enduBar,body.tvintro #lights,body.tvintro #radio,body.tvintro #cast,body.tvintro #toast{visibility:hidden}
 #tvIntro{position:fixed;inset:0;z-index:40;display:none;pointer-events:auto;background:linear-gradient(180deg,rgba(4,8,18,.0) 55%,rgba(4,8,18,.55))}
 #tvIntro.on{display:block}
 #tvIntro .tvcard{position:absolute;left:max(24px,4vw);bottom:max(76px,12vh);max-width:min(560px,86vw);padding:14px 20px 16px;border-left:6px solid var(--y);background:linear-gradient(90deg,rgba(6,10,22,.92),rgba(6,10,22,.72));border-radius:4px 12px 12px 4px;color:#fff;animation:tvIn .35s ease-out}

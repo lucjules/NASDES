@@ -19,7 +19,7 @@
    cup     nom de la coupe ; gift : ce que donne la victoire, { k: 'helm' | 'liv', name } (dessins : 05d-livery.js) */
 const EPREUVES = [
   { id: 'peupliers', name: 'Les 24 Heures des Peupliers', when: 'Le jour, la nuit, l\'aube', col: '#ffb020', ico: 'moon', cats: ['hyper', 'gt'], tracks: ['sarthe', 'ring', 'foret'], skies: ['day', 'day', 'day'],
-    txt: 'Un de nos pilotes s\'est blessé et la course part dimanche. On t\'a vu rouler : le troisième volant est pour toi.', rule: 'Trois pilotes par voiture, trois classes en piste : tu prends le départ, tes deux coéquipiers assurent la nuit, tu finis à l\'aube.',
+    txt: 'Un de nos pilotes s\'est blessé et la course part dimanche. On t\'a vu rouler : le troisième volant est pour toi.', rule: 'Trois pilotes par voiture, trois classes en piste : tu pars à 15 h, tes deux coéquipiers assurent la nuit, tu reprends le volant au matin.',
     mini: { name: 'La Coupe d\'endurance', span: 'weeks' }, lv: 3, rep: 45, mo: [4, 5, 6, 7], start: 'roll', weather: 1, ct: 'endu', cup: 'Coupe des 24 Heures', gift: { k: 'liv', name: 'Vingt-quatre heures' },
     endu: (cat) => ({ st: ['me', 'mate', 'mate', 'me'], who: [null, 'Noa Lemaire', 'Ivo Brandt', null], start: 15, hours: 24, mk: 0.9, classes: cat === 'gt' ? [{ disc: 'hyper', share: 0.3, front: 1 }, { disc: 'proto', share: 0.3, front: 1 }] : [{ disc: 'proto', share: 0.3 }, { disc: 'gt', share: 0.35 }] }) },
   { id: 'glaces', name: 'Le Trophée des Glaces', when: 'Sur un lac gelé, le soir', col: '#7fd6ff', ico: 'flake', cats: ['kart', 'rx'], tracks: ['kart7', 'sapins', 'glace'], skies: ['night', 'dusk', 'night'],
