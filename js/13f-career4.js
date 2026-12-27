@@ -9,13 +9,7 @@
 const CAT_FAM = { stock: 'oval', late: 'oval', truck: 'oval', legends: 'oval', smod: 'oval', retro: 'oval', derby: 'oval', mod: 'dirt', sprint: 'dirt', midget: 'dirt', rx: 'dirt', monster: 'dirt', gt: 'road', endu: 'road', gp: 'road', hyper: 'road', indy: 'road', fe: 'road', fesp: 'road', tour: 'road', heavy: 'road', kart: 'kart', mower: 'kart', drift: 'drift' };
 const famOf = (cat) => CAT_FAM[cat] || 'oval';
 /* sponsors : chaque famille de catégories a ses marques */
-const FAM_BRANDS = {
-  oval: ['Big Lap Cola', 'Ironwood Outils', 'Route 66 Diner', 'Thunder Batteries', 'Eagle Assurances', 'Banque du Comté'],
-  dirt: ['Mud Monster', 'Graviers Leduc', 'Ranch Énergie', 'Dusty Boots', 'Tracteurs Morvan', 'Off-Road Radio'],
-  road: ['Lumen Horlogerie', 'Aerys Technologies', 'Carbone & Fils', 'Riviera Lunettes', 'Helix Cloud', 'Maison Aubert'],
-  kart: ['Kart\'Up', 'Mini Bolide', 'Gaufres Zoom', 'Casques Pixel', 'Vélocité Jouets', 'Club Junior'],
-  drift: ['Smoke Garage', 'Néon Tokyo', 'Pneus Sideways', 'Kaze Audio', 'Burnout Energy', 'Street Angle']
-};
+const FAM_BRANDS = Object.fromEntries(['oval', 'dirt', 'road', 'kart', 'drift'].map((f) => [f, Marques.names(f)]));
 /* rival : un profil et des piques propres à la famille ; le trait préféré oriente le choix du rival */
 const FAM_RIVAL = {
   oval: { name: 'Roi du mur', desc: 'Vétéran des ovales : il frotte, il pousse et ne lâche rien dans le dernier tour.', trait: 'oval', taunt: 'Au prochain ovale, je te colle au mur. Promis.' },
