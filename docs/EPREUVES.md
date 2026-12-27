@@ -36,3 +36,27 @@ Un seul système, qui remplace les épreuves annexes et l'inscription à une sé
 6. `node tools/harness/epreuves.js --ids=<id>`.
 
 `kart: 1` envoie l'invitation d'abord à un pilote de kart. Un circuit qui n'existe que pour une épreuve n'entre ni dans `TRACK_ORDER` ni dans les listes des catégories (sinon il lui faudrait un classement mondial) : voir l'Étang des Sapins, `js/05h-tracks3.js`.
+
+## Reprise : ce qui reste (pause du 27 décembre 2026)
+
+Le lot 13 (le système et les trois premières épreuves) est codé et vérifié en jeu sur la branche, mais pas fusionné. Le lot 14 n'est pas commencé.
+
+But final : les dix épreuves du plan, chacune avec sa règle et son ambiance ; on part, on court, la carrière est intacte au retour.
+
+1. Fusionner le lot 13 : se remettre à jour sur main, attendre « Tout passe », fusionner, vérifier la publication. Bancs pas encore passés en local : `podium`, `trophees`, `journal`, et la fin de `ui-en`.
+2. Lot 14, les sept autres épreuves. Idées de réalisation, pas encore essayées :
+
+| Épreuve | Réglages prévus | Ce qui manque au code |
+|---|---|---|
+| Les 500 du Grand Ovale | `indy`, circuit `giant`, 30 voitures, départ lancé, sans mini-championnat | rangs de trois : `Starts.slot` et les files du lancement (`js/15n-race.js`) ne connaissent que deux files |
+| La Montée du Belvédère | circuit `mont`, voiture au choix, seul contre la montre, `dur: false` | arrivée au sommet (vers 1 923 m du départ), avant la ligne ; deux montées, la meilleure compte ; temps des rivaux avec `Qualy.simLap` limité à ce morceau |
+| Le Duel des As | huit as inventés, un par sport, `legends` identiques dans `stadium`, deux par deux | trois duels à la suite (quart, demi, finale), comme `heats` |
+| La Ronde des Anciennes | époques `gp70`, `sk70`, `en70` ; trois rallyes | image d'époque (filtre sur l'écran, comme `body.flashback`), pas de radio, tenues d'époque |
+| Les 6 Heures des Tondeuses | `mower` sur `lawn`, `endu` de six heures, `kart: 1`, sans mini-championnat | vérifier les relais (la tondeuse n'a pas d'arrêt : `stops: 'none'`) ; fanfare |
+| Le Tour des Géants | `heavy`, 16 camions, nuit, `clairvent`, `pont`, `plateau` | fumée de couleur dans les virages (`FX.smoke`), public dans les virages |
+| Le Derby d'Hiver | `derby` sur `derbyarena`, pluie et boue, `dur: false`, sans mini-championnat | places d'un derby dans `Game.invSettle`, épaves décorées |
+
+3. Après le lot 14 : revoir les mois (`mo`) pour qu'un pilote de kart reçoive d'abord les Glaces et les Tondeuses, et que « quatre par saison » en donne quatre quand les dimanches libres suffisent (deux à trois aujourd'hui).
+4. La Nuit des Deux Étages et les soirées d'hiver en kart sont prévues avec le kart en salle : suivre « Ajouter une épreuve » plus haut.
+
+Pièges : `sanQCfg` refuse un circuit absent de `TRACK_ORDER`, d'où `Game.qm.trk` ; dans un banc, `c.rules.rules = 'custom'` et `c.rules.pitmode = 0` pour que le pilote automatique fasse ses relais ; la place se lit avec `finishPos` (pénalités comprises), pas `rank`.
