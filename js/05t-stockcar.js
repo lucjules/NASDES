@@ -149,7 +149,7 @@ const StockCar = (() => {
 
     /* ---------- roues ---------- */
     if (S.rolling !== false) AX.forEach((a, n) => [1, -1].forEach((s, i) => {
-      WHEEL_LOG.push({ x: s * (a.x + a.w / 2 - 0.01), y: a.r, z: a.z, r: a.r * 0.515, xi: s * (a.x - a.w / 2) });
+      WHEEL_LOG.push({ x: s * (a.x + a.w / 2 - 0.01), y: a.r, z: a.z, r: a.r * 0.515, xi: s * (a.x - a.w / 2), gx: S.fan ? undefined : s * (a.x + a.w / 2 - 0.082) });          // gx : le disque de frein, derrière les rayons (jante fermée : on ne le voit pas)
       if (CarLOD.park && CarLOD.park.off === n * 2 + i) { bareHub(s, a); return; }
       wheel(B, s, a.x, a.r, a.z, a.w, hub, L, a.r, S.spk, S.fan); CarFinish.tyreBand(B, s * (a.x + a.w / 2), a.r, a.z);
     }));
