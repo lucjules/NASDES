@@ -306,7 +306,7 @@ const Showroom = (() => {
   function drop() {
     uncover();
     if (car) sc.remove(car); if (D) D.stand.visible = false;
-    if (prev) { prev.bodyMesh.geometry.dispose(); prev.decals.geometry.dispose(); if (prev.glassMesh) prev.glassMesh.geometry.dispose(); prev = null; }
+    if (prev) { Pilotes.drop(prev); prev.bodyMesh.geometry.dispose(); prev.decals.geometry.dispose(); if (prev.glassMesh) prev.glassMesh.geometry.dispose(); prev = null; }
     if (wheelM) { sc.remove(wheelM); sc.remove(rackI); wheelM.geometry.dispose(); rackI.dispose(); wheelM = rackI = null; }
     car = null; sig = '';
   }

@@ -29,7 +29,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 2. Caméras | **En ligne**, vérification finale à faire | PR 148 et 150, `docs/CAMERAS.md` |
 | 3. Écran de course | Pas commencé |  |
 | 4. Avant la course | Pneus pluie au stand **en ligne** ; le reste est **écrit**, deux tests en échec | PR 147 ; PR 165, branche `claude/project-thread-5tfrl2`, `docs/AVANT-COURSE.md` |
-| 5. Personnages | Base en ligne, pas encore visible en jouant. Pilote au volant **commencé** | PR 151 et 153 ; PR 157, branche `claude/project-thread-q3cq2q` |
+| 5. Personnages | Base **en ligne** ; pilote au volant **en ligne** dans les voitures ouvertes ; le reste avance | PR 151, 153, 157, `docs/PERSONNAGES.md` |
 | 6. Création d'écurie | **En ligne** | PR 149 et 166, `docs/CARRIERE.md` (« Créer son écurie ») |
 | 7. Points | Pas commencé | `docs/reprise/ECURIE.md` |
 | 8. Discussions, kart | **Commencé** | PR 161, branche `claude/project-thread-hs2r8c`, `docs/SCENES.md` |
@@ -75,7 +75,12 @@ Chaque fil tient à jour **sa** partie, et seulement la sienne : ce qui est en l
 
 Lot 5. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thread-q3cq2q` (PR 157). Premier : les fils 7, 8 et 9 s'en servent.
 
-En ligne depuis la reprise : rien encore.
+En ligne depuis la reprise :
+- PR 157 : ton pilote a un vrai corps dans le kart, la tondeuse, les sprint cars, les midgets, les modifieds et les poids lourds ; casques sculptés ; banc `pilotes`.
+
+Reste : mécaniciens du garage et des stands, voitures fermées et monoplaces, retoucher son visage après la création, fluidité.
+
+Déjà utilisable par tous : `Perso` et `Profils` (`docs/PERSONNAGES.md`).
 
 ### Fil 2. Création d'écurie, points et local
 
@@ -164,8 +169,8 @@ Rien n'est codé.
 - En Cockpit, en virage serré, le bras passe devant l'écran et l'arceau est coupé.
 
 ### Lot 5 : personnages
-1. PR 157 : le kart est bon. Corriger le midget et le sprint car, où le bassin et une main percent la carrosserie.
-2. Vérifier la tondeuse, le cockpit, le Kart fun, le garage, le replay et l'écran partagé. Lancer les bancs, compléter `docs/PERSONNAGES.md`, fusionner.
+1. Voitures ouvertes : **fait** (PR 157). Vu en Hyper Max : cockpit, Kart fun, garage vue casque, replay, écran partagé.
+2. Le banc `pilotes` mesure que rien ne traverse la tôle ; `tools/perso/studio.js` et `tools/perso/contextes.js` font les images.
 3. Remplacer les mécaniciens du garage, les équipes aux stands, puis les pilotes des voitures fermées et des monoplaces.
 4. Visage du joueur : **fait** avec le lot 6 (`driver.look`, réglé à la création, lu par `Profils.joueur` à travers `Toi`).
 5. Mesurer la fluidité. Piège : `js/06k-pilotes.js` reste juste avant `js/17-pwa.js` dans `index.html`.

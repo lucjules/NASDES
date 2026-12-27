@@ -85,6 +85,7 @@ const FILES = [
   'js/06h-gestes.js',
   'js/06i-tenues.js',
   'js/06j-profils.js',
+  'js/06k-pilotes.js',
   'perso/chaussures.webp',
   'perso/cheveux-afro.webp',
   'perso/cheveux-chignon.webp',

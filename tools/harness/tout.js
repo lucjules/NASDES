@@ -149,6 +149,7 @@ const G = {
     { n: 'garage', c: H + 'garage.js --shots=%c', t: 600, d: 438 },
     { n: 'mecanos', c: H + 'mecanos.js', t: 300, d: 138, r: 1 },
     { n: 'perso', c: H + 'perso.js', t: 120, d: 16 },
+    { n: 'pilotes', c: H + 'pilotes.js', t: 400, d: 90, r: 2 },          // le corps du pilote ne traverse aucune voiture
     { n: 'modeles', c: H + 'modeles.js --shots=%c', t: 500, d: 425 },
     { n: 'effets', c: H + 'effets.js --out=%c', t: 700, d: 872 },
     { n: 'sechage', c: H + 'sechage.js --out=%c', t: 500, d: 399 },
@@ -232,7 +233,7 @@ const TABLE = [
   [/rules|race\.js|penal|arbitre|incidents|flashback|pits|07-pit|stands|strategie|zzzj-direction|epoques/, ['penal', 'direction', 'direction-gp', 'reprise', 'flashback', 'secteurs-drs']],
   [/04b-phys|05-car|matieres|04d-look|04-world/, ['sechage']],
   [/public|tribunes|pitlife|figures|07-pit|03b-pits/, ['public']],
-  [/06[ghi]-|^perso|tools.perso/, ['perso']],
+  [/06[ghij]-|^perso|tools.perso/, ['perso']], [/06[ghijk]-|^perso|tools.perso|05[tuvx]|05va|05c-bodies|05s-modeles|05ze|15q-custom|15l-ambiance/, ['pilotes']],
   [/06[cef]-|07-pit|accueil|15zb-vehicules/, ['mecanos']],
   [/06-fx|terre/, ['effets', 'determinism', 'flashback']],
   [/04g-barriers|03-track|05h-tracks3/, ['effets', 'chevauchements']],          // dégagements : le bac à gravier doit rester là où le banc des effets le cherche
