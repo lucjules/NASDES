@@ -95,7 +95,7 @@ Rien n'est codé.
 
 ### Lots 6 et 7 : écurie et points
 Détail : `docs/reprise/ECURIE.md` sur la branche `claude/project-thread-w97wp3` (PR 166). Le choix du moteur et du châssis est en ligne (PR 149). Les huit étapes de la création marchent en jeu, et toute nouvelle carrière commence en kart.
-1. Mettre la branche à jour sur main et lancer les bancs restants, listés dans ce document.
+1. Mettre la branche à jour sur main, réparer le banc `patron-ui` (il se bloque sur un clic, cause pas encore cherchée) et lancer les bancs restants, listés dans ce document.
 2. Brancher le niveau choisi sur les aides de conduite.
 3. Ouvrir une ancienne carrière et finir une course : elle doit continuer dans son sport.
 4. Regarder la bâche et les partenaires au téléphone, puis fusionner.
