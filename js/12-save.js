@@ -130,6 +130,7 @@ const Save = (() => {
     o.dc = sanDc(c, o);                                                   // refonte R0 : bloc de la carrière pilote (v4)
     o.boss = Patron.san(c.boss, c.rd, c.rep);                                          // audit 8 (lot G) : l'écurie du pilote-patron
     if (o.boss && (o.owner || o.storySlot)) o.boss = null; if (o.boss) { o.boss.t = o.team = o.dc.team; }          // jamais deux écuries à soi ; la place de l'écurie est celle du pilote
+    if (o.boss && Passe.is(c.past)) o.past = c.past;          // le passé choisi à la création de l'écurie (15zzzo-creation.js)
     o.wk = typeof Weekend !== 'undefined' ? Weekend.san(c.wk) : null;          // refonte R4 : le week-end en cours (séances faites, grille, pénalités, parc fermé)
     o.rc = typeof Recit !== 'undefined' && c.rc ? Recit.san(c.rc, o.id) : null;          // refonte R6 : le récit de la carrière (scènes de l'histoire, relations, choix)
     o.jr = typeof Journal !== 'undefined' ? Journal.san(c.jr) : [];          // le journal : les faits de chaque course (15zzzf-journal.js)
