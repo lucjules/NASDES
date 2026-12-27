@@ -2,29 +2,28 @@
 /* =====================================================================
    15zh. AUDIT JOUEUR 2 · DÉTAILS DES VOITURES EN HYPER MAX (toutes les silhouettes)
    Seulement en Hyper Max, et seulement pour les voitures à moins de 60 m de la caméra (35 m sur téléphone) :
-   - roues : disque de frein percé, étrier peint (couleur d'accent de la voiture), écrou central ; les pièces des roues avant braquent,
-     le disque et l'écrou tournent avec la roue (la bande ou le lettrage du pneu est dans la carrosserie, 05n-finition.js) ;
+   - roues : étrier peint (couleur d'accent de la voiture) derrière les rayons ; il braque avec la roue mais ne tourne pas avec elle.
+     Le disque, les rayons et l'écrou sont dans la carrosserie. Avant, un deuxième disque et un deuxième écrou étaient posés ici DEVANT
+     la jante : ils la cachaient en Hyper Max et l'écrou dépassait du pneu de 5 à 6 cm sur 19 catégories (banc : image) ;
    - (les suspensions apparentes sont maintenant dans la carrosserie, à tous les niveaux : 15zzyb-chassis.js) ;
    - sorties d'échappement (au même endroit que les flammes de 15zf-extras.js), crochets de remorquage rouges,
      antenne sur le toit des voitures fermées, diffuseur à ailettes (monoplaces, hypercars ; prototypes et GT ont le leur),
      feu de pluie rouge qui clignote sous la pluie (monoplaces).
    Les pièces sont calculées d'après la géométrie de chaque silhouette (pas de position écrite à la main par voiture),
-   regroupées en 1 objet pour la caisse et 2 par roue, et refaites quand la carrosserie change.
+   regroupées en 1 objet pour la caisse et 1 par roue, et refaites quand la carrosserie change.
    Rien sur une roue carénée (arrière de la Formule électrique) ni de frein derrière une jante pleine choisie par le joueur ;
    pas d'échappement en plus là où la voiture a déjà ses tuyaux (stock-cars).
    ===================================================================== */
 const CarDetail = (() => {
   const NEAR = 60, NEAR_TOUCH = 35;          // téléphone : moins de voitures détaillées à la fois
   const RAINL = new Set(['f1', 'fr', 'fs', 'indy', 'fe']);                                     // feu de pluie
-  const COMPRING = new Set(['f1', 'fr', 'fs', 'indy', 'fe']);                                  // monoplaces : écrou central doré
   const ANT = new Set(['stock', 'gt', 'truck', 'drift', 'tour']);
   const NOEXH = new Set(['f1', 'fr', 'fs', 'indy', 'fe', 'smod', 'kart', 'mower', 'heavy', 'sprint', 'midget', 'mod', 'rx', 'late', 'legends', 'derby', 'monster']), REAR = new Set(['hyper', 'proto']);          // NOEXH : pas de tuyau à ajouter (ces voitures dessinent le leur)
   const NOHOOK = new Set(['f1', 'fr', 'fs', 'indy', 'fe', 'kart', 'mower', 'sprint', 'midget', 'smod', 'mod', 'truck', 'heavy', 'rx', 'legends', 'derby', 'monster']);          // camion : son gros pare-chocs tient lieu de crochet          // lot 10 : pas de crochet sur un modifié de terre (il dépassait de 13 cm à l'arrière)
-  const NOBRK = new Set(['kart', 'mower']);
   const MAT = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.45, roughness: 0.4 });
   const RAIN = new THREE.MeshBasicMaterial({ color: 0xff2418, toneMapped: false });
   const M = new THREE.Matrix4(), R = new THREE.Matrix4();
-  const CARBON = [0.08, 0.08, 0.09], DISC = [0.56, 0.56, 0.6], CHROME = [0.72, 0.72, 0.76], HOT = [0.42, 0.36, 0.46], RED = [0.86, 0.08, 0.06];
+  const CARBON = [0.08, 0.08, 0.09], CHROME = [0.72, 0.72, 0.76], HOT = [0.42, 0.36, 0.46], RED = [0.86, 0.08, 0.06];
   const on = () => typeof Look !== 'undefined' && Look.level >= 4 && CarLOD.lv >= 3;
   const hexArr = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
 
@@ -48,7 +47,7 @@ const CarDetail = (() => {
     let ry = 0, rz = 0; for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; if (Math.abs(x) < 0.25 && Math.abs(z) < 1.3 && y > ry) { ry = y; rz = z; } }
     let hwR = 0.3; for (let i = 0; i < n; i++) if (P[i * 3 + 2] < minZ + 0.35 && P[i * 3 + 1] < 0.45 && (!mk || mk[i])) hwR = Math.max(hwR, Math.abs(P[i * 3]));
     const W = (car.wheels || []).map((w, k) => {
-      const sx = Math.sign(w.x) || 1, tr = w.tr || w.y, xi = Math.abs(w.xi != null ? w.xi : w.x - sx * 0.45), ax0 = Math.abs(w.x);
+      const sx = Math.sign(w.x) || 1, ax0 = Math.abs(w.x);
       /* flanc du pneu : la jante dépasse de 8 cm (6 cm devant le repère de la roue) ; roues de kart : le repère est sur le flanc.
          Avant (audit 2) : flanc cherché dans la forme, il se trompait sur la tondeuse (lettrage qui flottait à côté de la roue avant) et le kart (lettrage caché dans le pneu). */
       /* roue carénée (Formule électrique à l'arrière…) : un pan de carrosserie passe devant le moyeu, côté extérieur */
@@ -58,7 +57,7 @@ const CarDetail = (() => {
         for (let j = i; j < i + 3; j++) { const ax = P[j * 3] * sx, y = P[j * 3 + 1], z = P[j * 3 + 2]; lo = Math.min(lo, ax); hi = Math.max(hi, ax); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
         cover = lo > ax0 + 0.05 && hi - lo < 0.05 && lo < ax0 + 0.3 && y0 < w.y && y1 > w.y && z0 < w.z && z1 > w.z;
       }
-      return { k, w, sx, tr, xi, cover, outer: w.tr ? ax0 : ax0 - 0.06, cx: ((w.xi != null ? w.xi : w.x - sx * 0.45) + w.x) / 2 };
+      return { k, w, cover, cx: ((w.xi != null ? w.xi : w.x - sx * 0.45) + w.x) / 2 };
     });
     const topAt = (x, z, d) => { let m = null; for (let i = 0; i < n; i++) if ((!mk || mk[i]) && Math.abs(P[i * 3] - x) < 0.08 && Math.abs(P[i * 3 + 2] - z) < 0.08 && P[i * 3 + 1] < d + 0.05) m = m == null ? P[i * 3 + 1] : Math.max(m, P[i * 3 + 1]); return m == null ? d : m; };
     return { minZ, maxZ, rearAt, frontAt, topAt, bot, roof: [ry, rz], hwR, W };
@@ -90,30 +89,14 @@ const CarDetail = (() => {
       rain = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.055, 0.03).translate(0, y, z - 0.006), RAIN); rain.visible = false; if (at) root.add(rain); else rain = null;          // position dans la forme : il suit la tôle (overlayFollow)
     }
     /* roues */
-    const lc = car.geo.userData.cust, cust = { rim: !!(lc && lc.rimSt === 2), tyre: !!(lc && lc.tyre) };          // jante pleine choisie par le joueur : pas de frein visible
+    const lc = car.geo.userData.cust, cust = { rim: !!(lc && lc.rimSt === 2) };          // jante pleine choisie par le joueur : pas de frein visible
     const wh = [];
     for (const q of A.W) {
-      if (q.cover || q.w.own) continue;          // roue cachée par la carrosserie, ou dessinée avec son disque et son écrou (05u-monoplaces.js) : rien à ajouter
-      const { w, sx, tr } = q, g = new THREE.Group(); g.position.set(q.cx, w.y, w.z); root.add(g);
-      const dx = (x) => x - q.cx, rd = Math.max(0.08, w.r || tr * 0.5), face = Math.abs(w.x);
-      const Bs = new GeoBuilder();
-      /* la jante est un bloc plein dont la face dépasse le pneu de 2 cm : disque et étrier se posent contre cette face,
-         derrière les rayons (qui dépassent jusqu'à 4,5 cm), pour qu'on les voie entre les branches */
-      const rf = face + 0.02, brk = !NOBRK.has(kind) && !cust.rim;
-      if (brk) {
-        cylX(Bs, rd, 0.006, dx(sx * (rf + 0.004)), 0, 0, DISC, 24);                              // disque
-        cylX(Bs, rd * 0.45, 0.006, dx(sx * (rf + 0.007)), 0, 0, [0.2, 0.2, 0.22], 12);          // cloche
-        for (let k = 0; k < 10; k++) { const a = k * TAU / 10; cylX(Bs, rd * 0.055, 0.004, dx(sx * (rf + 0.008)), Math.cos(a) * rd * 0.74, Math.sin(a) * rd * 0.74, [0.04, 0.04, 0.05], 6); }      // perçages
-      }
-      cylX(Bs, Math.max(0.035, tr * 0.13), 0.05, dx(sx * (face + 0.04)), 0, 0, COMPRING.has(kind) ? [0.85, 0.66, 0.16] : CHROME, 6);           // écrou central
-      /* plus de bande ni de lettrage ici : chaque carrosserie a déjà les siens (CarFinish.tyreBand, dès le niveau Moyen) ; les deux se superposaient */
-      const spin = new THREE.Mesh(Bs.build(), MAT); g.add(spin);
-      if (brk) {
-        const Bc = new GeoBuilder(), a = 0.62;
-        M.makeTranslation(dx(sx * (rf + 0.0145)), Math.cos(a) * rd * 0.8, -Math.sin(a) * rd * 0.8).multiply(R.makeRotationX(-a)); add(Bc, new THREE.BoxGeometry(0.013, rd * 0.36, rd * 0.78), cal);          // devant le disque (avant : collé à sa face, les deux couleurs se mélangeaient)
-        g.add(new THREE.Mesh(Bc.build(), MAT));
-      }
-      wh.push({ k: q.k, g, spin, src: w, bx: q.cx, by: w.y, bz: w.z });
+      if (q.cover || q.w.own || q.w.gx == null || cust.rim) continue;          // roue carénée, déjà complète (05u-monoplaces.js), ou jante fermée : on ne verrait pas l'étrier
+      const { w } = q, rt = w.r / 0.515 / 0.33, g = new THREE.Group(), a = 0.62, Bc = new GeoBuilder(); g.position.set(q.cx, w.y, w.z); root.add(g);
+      /* devant le disque de la carrosserie, derrière les rayons */
+      M.makeTranslation(w.gx - q.cx, Math.cos(a) * 0.125 * rt, -Math.sin(a) * 0.125 * rt).multiply(R.makeRotationX(-a)); add(Bc, new THREE.BoxGeometry(0.018, 0.062 * rt, 0.125 * rt), cal);
+      g.add(new THREE.Mesh(Bc.build(), MAT)); wh.push({ k: q.k, g, src: w, bx: q.cx, by: w.y, bz: w.z });
     }
     for (const o of root.children) { o.castShadow = false; o.receiveShadow = false; }
     car.pivot.add(root);
@@ -136,8 +119,8 @@ const CarDetail = (() => {
     const D = car.det; D.root.visible = true;
     const bones = car.wRig && car.wRig.mesh.visible ? car.wRig.bones : null;
     for (const w of D.wh) {
-      w.g.rotation.y = w.src.ry || 0; if (bones && bones[w.k + 1]) w.spin.rotation.x = bones[w.k + 1].rotation.x;
-      const o = Chassis.off(car, w.k); w.g.position.set(w.bx + o[0], w.by + o[1] + (bones ? w.src.sy || 0 : 0), w.bz + o[2]);          // disque et étrier suivent la roue déplacée par un choc
+      w.g.rotation.y = w.src.ry || 0;
+      const o = Chassis.off(car, w.k); w.g.position.set(w.bx + o[0], w.by + o[1] + (bones ? w.src.sy || 0 : 0), w.bz + o[2]);          // l'étrier suit la roue déplacée par un choc
     }
     if (D.rain) D.rain.visible = (Weather.wet > 0.25 || Weather.rain > 0.15) && blink < 0.3;
   }

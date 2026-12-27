@@ -276,7 +276,7 @@ gl_Position = projectionMatrix * mvPosition;`;
   function unit() {
     if (U) return U;
     const box = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(); box.translate(0, 0.5, 0);
-    const roof = new THREE.BufferGeometry(), rp = [-0.5, 0, -0.5, 0, 1, -0.5, 0, 1, 0.5, -0.5, 0, -0.5, 0, 1, 0.5, -0.5, 0, 0.5, 0.5, 0, 0.5, 0, 1, 0.5, 0, 1, -0.5, 0.5, 0, 0.5, 0, 1, -0.5, 0.5, 0, -0.5, -0.5, 0, 0.5, 0, 1, 0.5, 0.5, 0, 0.5, 0.5, 0, -0.5, 0, 1, -0.5, -0.5, 0, -0.5];
+    const roof = new THREE.BufferGeometry(), rp = [-0.5, 0, -0.5, 0, 1, 0.5, 0, 1, -0.5, -0.5, 0, -0.5, -0.5, 0, 0.5, 0, 1, 0.5, 0.5, 0, 0.5, 0, 1, -0.5, 0, 1, 0.5, 0.5, 0, 0.5, 0.5, 0, -0.5, 0, 1, -0.5, -0.5, 0, 0.5, 0.5, 0, 0.5, 0, 1, 0.5, 0.5, 0, -0.5, -0.5, 0, -0.5, 0, 1, -0.5, -0.5, 0, -0.5, 0.5, 0, -0.5, 0.5, 0, 0.5, -0.5, 0, -0.5, 0.5, 0, 0.5, -0.5, 0, 0.5];          // faces tournées vers le dehors, et le dessous fermé (avant : tournées vers le dedans, on voyait à travers le toit depuis le haut)
     roof.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3));
     const cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 10, 1).toNonIndexed(); cyl.translate(0, 0.5, 0);
     const cone = new THREE.ConeGeometry(0.5, 1, 10, 1).toNonIndexed(); cone.translate(0, 0.5, 0);
