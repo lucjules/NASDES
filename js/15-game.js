@@ -208,7 +208,7 @@ const Game = {
     Incidents.clear(this); Cones.restore(); this.catLivery();          // R4 : anciennes surcouches de 15z-incidents.js (cônes relevés) et 15q-custom.js (livrée de la catégorie)
     seed = seed == null ? (Math.random() * 2147483647) | 0 : seed;
     this.seed = seed; this.rng = mulberry32(seed); this.simRng = mulberry32(((seed ^ 0x5bd1e995) >>> 0) || 1);
-    { const off = this.time; this.time = 0; this.time0 = 0; if (this._raisedAt != null) this._raisedAt -= off; this._blueShown = 0; this._rkT = -9; this._aidT = 0; this._fsT = 0; }          // l'horloge de jeu repart de 0 à chaque course : avec la même graine, les mêmes calculs donnent les mêmes arrondis (plan 2027, lot 2)
+    { const off = this.time; this.time = 0; this.time0 = 0; if (this._raisedAt != null) this._raisedAt -= off; this._blueShown = 0; this._rkT = -9; this._aidT = 0; this._fsT = 0; this._acT = 0; }          // l'horloge de jeu repart de 0 à chaque course : avec la même graine, les mêmes calculs donnent les mêmes arrondis (plan 2027, lot 2)
     const R = this.race; R.state = 'grid'; R.t = 0; R.goTime = CFG.race.goTime; /* avant : gardé de la course d'avant ; en ligne, chacun partait à une heure différente */ R.finishCount = 0; R.cut = false; R.endT = -1; R.waitT = 0; R.greenTime = 0; R.wxT0 = null; R.rolling = false; R.gridSet = false; R.flag = 'green'; R.flagT = R.clearT = R.noTrigT = 0;
     R.sb = [null, null, null]; R.fl = null;          // audit 8 (lot D) : meilleur temps de la course par secteur et meilleur tour, avec leur auteur ({ t, c })
     Caution.cap = 0; this.flagBanner = null; FX.clear(); Parts.clear(); this._cdN = -1; if (Replay.on.v) this.closeReplay(true); if (Photo.on) this.closePhoto(true);

@@ -2569,5 +2569,9 @@ Object.assign(I18N.en, {
   'Plan {p}': 'Plan {p}',
   'tour {n}': 'lap {n}',
   'En pole position': 'On pole position',
-  'Ligne {n}': 'Row {n}'
+  'Ligne {n}': 'Row {n}',
+  'Au-dessus de 30 % d\'humidité, les pneus pluie vont plus vite. Sans choix de ta part, l\'équipe suit la piste': 'Above 30% wetness, rain tyres are faster. Unless you choose, the crew follows the track',
+  'prêt pour la prochaine ligne droite': 'ready for the next straight',
+  's\'ouvre seul en ligne droite': 'opens by itself on the straights',
+  'Au stand : {c}': 'At the stop: {c}'
 });
