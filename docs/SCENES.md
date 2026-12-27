@@ -1,7 +1,12 @@
 # Discussions en 3D (lots 8 et 16)
 
-État au 27 décembre 2026 : **en pause, rien n'est en ligne**. Le code est écrit pour la saison de kart, mais il n'a jamais été
-affiché. Seule la vérification de syntaxe (`statique.js`) est passée.
+État au 27 décembre 2026 : **en pause, rien n'est en ligne**. Le code est écrit pour la saison de kart. Un seul essai a été fait :
+le lieu `tilleuls`, une carte, qualité basse, sans erreur (`captures/scenes/tilleuls-premier-essai.jpg`). Les autres lieux, les
+autres plans, Hyper Max, les sons et le bouton « Passer » n'ont jamais été essayés. Aucun banc de jeu n'a été lancé.
+
+**À vérifier en premier** : pendant cet essai automatique, l'image restait noire (`Scene3D.plan.t` bloqué à 0), alors qu'un appel
+direct à `Scene3D.image()` dessinait bien la scène. La boucle du jeu n'appelait donc pas `image()`. Cause non trouvée : soit
+la page d'essai, soit un vrai défaut du jeu. Suivre `frame()` dans `16-main.js` puis `render()` dans `15-game.js`.
 
 ## But final
 
