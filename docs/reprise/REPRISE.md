@@ -87,7 +87,7 @@ En ligne depuis la reprise :
 
 Reste : lot 7, puis lot 15.
 
-À savoir pour les autres fils : le visage du joueur est `career.driver.look`, lu par `Toi.of(career)` (`js/13q-toi.js`), qui rend une fiche pour `Perso.make`.
+À savoir pour les autres fils : le visage du joueur est `career.driver.look`. `Profils.joueur(career, sport)` et `Toi.of(career)` le lisent tous les deux : pas de deuxième réglage.
 Les textes de l'acte 1 (karting) ont une version « ton écurie » (`st.own`) : garder les deux.
 
 ### Fil 3. Avant-course, pneus pluie et écran de course
@@ -167,7 +167,7 @@ Rien n'est codé.
 1. PR 157 : le kart est bon. Corriger le midget et le sprint car, où le bassin et une main percent la carrosserie.
 2. Vérifier la tondeuse, le cockpit, le Kart fun, le garage, le replay et l'écran partagé. Lancer les bancs, compléter `docs/PERSONNAGES.md`, fusionner.
 3. Remplacer les mécaniciens du garage, les équipes aux stands, puis les pilotes des voitures fermées et des monoplaces.
-4. Visage du joueur : réglage à l'écran et sauvegarde (`driver.corps`, lu par `Profils.joueur`), à accorder avec le lot 6.
+4. Visage du joueur : **fait** avec le lot 6 (`driver.look`, réglé à la création, lu par `Profils.joueur` à travers `Toi`).
 5. Mesurer la fluidité. Piège : `js/06k-pilotes.js` reste juste avant `js/17-pwa.js` dans `index.html`.
 
 ### Lot 7 : points
