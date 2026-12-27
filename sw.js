@@ -59,6 +59,7 @@ const FILES = [
   'js/05n-finition.js',
   'js/05o-pieces.js',
   'js/05p-paysage.js',
+  'js/05pb-decors.js',
   'js/05q-circuits6.js',
   'js/05r-circuits7.js',
   'js/05s-circuits8.js',

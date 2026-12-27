@@ -10,7 +10,7 @@ CFG.career.venues.push(
   { id: 'county', name: 'County Fair Dirt', track: 'dirt', laps: 12, sky: 'hot', weather: { rainP: 0.05, windMax: 4, temp: 31 }, grip: 0.97, wear: 1.2, mist: 1.1, pay: 1, pts: 1, note: 'Foire du comté · terre sèche et glissante' },
   { id: 'eightn', name: 'Figure Eight Frenzy', track: 'eight', laps: 8, sky: 'dusk', weather: { rainP: 0.2, windMax: 3, temp: 23 }, grip: 1, wear: 1, mist: 1.2, pay: 1.05, pts: 1, note: 'Circuit en 8 · le croisement, les contacts' },
   { id: 'glen', name: 'Glen Valley GP', track: 'road', laps: 6, sky: 'day', weather: { rainP: 0.3, windMax: 4, temp: 21 }, grip: 1, wear: 1, mist: 1, pay: 1.05, pts: 1, note: 'Circuit routier en vallée · freinages et relances' },
-  { id: 'harbor', name: 'Harbor Roval', track: 'roval', laps: 9, sky: 'dusk', weather: { rainP: 0.25, windMax: 7, temp: 22 }, grip: 1, wear: 1, mist: 1.05, pay: 1.05, pts: 1, note: 'Roval du port · vent de mer, chicanes' },
+  { id: 'harbor', name: 'Stormwind Roval', track: 'roval', laps: 9, sky: 'dusk', weather: { rainP: 0.25, windMax: 7, temp: 22 }, grip: 1, wear: 1, mist: 1.05, pay: 1.05, pts: 1, note: 'Roval · vent de travers, chicanes' },
   { id: 'ftruck', name: 'Truck Finale 300', track: 'tri', laps: 7, sky: 'dusk', weather: { rainP: 0.25, windMax: 6, temp: 25 }, grip: 1, wear: 1.1, mist: 1.1, pay: 1.4, pts: 1.5, note: 'Finale · points ×1,5' },
   { id: 'fmod', name: 'Dirt Championship', track: 'dirt', laps: 16, sky: 'night', weather: { rainP: 0.2, windMax: 3, temp: 22 }, grip: 1, wear: 1.15, mist: 1.15, pay: 1.4, pts: 1.5, note: 'Finale sur terre · points ×1,5', tone: 'night' },
   { id: 'fretro', name: 'Heritage 400', track: 'super', laps: 8, sky: 'day', weather: { rainP: 0.2, windMax: 5, temp: 27 }, grip: 1, wear: 1.1, mist: 1.1, pay: 1.4, pts: 1.5, note: 'Finale des anciennes · points ×1,5' },
@@ -57,7 +57,7 @@ const catDisc = (c) => DISC[(CAT[c && c.cat] || CAT.stock).disc] || DISC.stock;
    EVENT_PLACE : manche → [lieu avec son article, lieu en anglais] ; EVENT_FORM : catégorie → [français, anglais], {d} lieu avec article, {p} lieu en anglais. */
 const EVENT_PLACE = {
   roadc: ['des Collines', 'Hills'], glen: ['de la Vallée', 'Valley'], shortgp: ['du Petit Circuit', 'Short Circuit'], longgp: ['du Grand Circuit', 'Grand Circuit'], vallonv: ['du Vallon', 'Vallon'],
-  citynight: ['des Grands Boulevards', 'Boulevards'], cornichev: ['de la Corniche', 'Corniche'], dawnroval: ['de l\'Aube', 'Dawn'], lake: ['du Lac', 'Lakeside'], city: ['du Centre-Ville', 'Downtown'], harbor: ['du Port', 'Harbor'],
+  citynight: ['des Grands Boulevards', 'Boulevards'], cornichev: ['de la Corniche', 'Corniche'], dawnroval: ['de l\'Aube', 'Dawn'], lake: ['du Lac', 'Lakeside'], city: ['de Minuit', 'Midnight'], harbor: ['du Grand Vent', 'Stormwind'],
   colgp: ['du Col des Aiguilles', 'Needles Pass'], halles: ['des Halles', 'Market Quarter'], icelake: ['du Lac Gelé', 'Frozen Lake'], gorges: ['des Gorges', 'Gorges'], mirage: ['du Mirage', 'Mirage'], brumes: ['des Brumes', 'Misty Forest'],
   docks: ['des Docks', 'Docks'], azur: ['de Port-Azur', 'Port-Azur'], sauvage: ['de la Boucle Sauvage', 'Wild Loop'], peupliers: ['des Peupliers', 'Poplars'], belvedere: ['du Mont-Belvédère', 'Mount Belvedere'], mole: ['du Môle', 'Pier'],
   mouton: ['du Saut-de-Mouton', 'Sheep\'s Leap'], troisvallees: ['des Trois Vallées', 'Three Valleys'], lacets: ['des Lacets', 'Switchbacks'], tirebouchon: ['du Tire-Bouchon', 'Corkscrew'], corbeau: ['du Mont-Corbeau', 'Mount Raven'],

@@ -9,7 +9,7 @@ const SPONSOR = [0xe63946, 0x1d6fd8, 0xf4b400, 0x2a9d5c, 0xffffff, 0xff7a1a].map
 function makeBannerTexture() {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 128;
   const g = c.getContext('2d');
-  g.fillStyle = '#12182a'; g.fillRect(0, 0, 1024, 128);
+  const fonds = ['#12182a', '#7a1420', '#0f4a34', '#123f7a', '#5a3410', '#3d1f5c', '#1b1d22']; g.fillStyle = fonds[[...String((Track.def && Track.def.id) || '')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 3) % fonds.length]; g.fillRect(0, 0, 1024, 128);          // la toile du lieu, à sa couleur
   const n = 8, cs = 128 / n;
   for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) {
     g.fillStyle = (i + j) & 1 ? '#fff' : '#111';
@@ -121,7 +121,7 @@ function buildWorld(parent) {
     strip(Track.wallLat, -HW - AO, 0, (i) => (BRG(i) ? rgb(0x8d929a) : ((i / 6) | 0) & 1 ? G1o : null));          // herbe : une bande sur deux 8 mm plus bas (elle se replie sur elle-même dans les épingles)
     strip(Track.wallLat, -HW - AO, -0.008, (i) => (!BRG(i) && !(((i / 6) | 0) & 1) ? G2o : null));
   } else strip2(Track.wallLat, outerH, -HW, outerH, () => A1);
-  if (!DIRT) { strip(-HW + 0.3, -HW + 0.9, 0.05, () => WHITE); strip(HW - 0.9, HW - 0.3, 0.05, () => WHITE); }
+  if (!DIRT) { const WL = (i) => (MIX && Track.dirtAt(i * ds) ? null : WHITE); strip(-HW + 0.3, -HW + 0.9, 0.05, WL); strip(HW - 0.9, HW - 0.3, 0.05, WL); }          // pas de ligne peinte sur la terre
   // accotement intérieur (ligne jaune sur les ovales goudronnés) + herbe striée
   strip(HW, Track.apronLat, 0, MIX ? APRf : () => APR);
   if (LIEU.jaune) strip(Track.apronLat - 0.5, Track.apronLat, 0.05, () => YELLOW);          // la ligne jaune est celle des ovales goudronnés
@@ -188,13 +188,14 @@ function buildWorld(parent) {
   const crowd = [], BC = new GeoBuilder();          // BC : spectateurs (Moyen, Haut), un maillage à part qui bouge
   Tribunes.build(B, BC, { N, ds, pt, ptf, hh, E, lat0, LX, LZ, level: LEVEL, standTiers }, crowd, parent);
 
-  if (BC.p.length) parent.add(Foule.aplats(BC, LEVEL >= 2 ? 18 : 12, Tribunes.rnd));          // public : js/06d-public.js
+  if (BC.p.length) parent.add(Foule.aplats(BC, LEVEL >= 2 ? 18 : 12, Tribunes.rnd)); if (Tribunes.toile && Tribunes.toile.length) parent.add(Foule.frise(Tribunes.toile, 0.84));          // public : js/06d-public.js
   const M = new THREE.Matrix4();
 
   // ---- complexe des stands, adapté à la catégorie et à la place disponible (04f-pits.js)
   Paille.reset(LEVEL); const pitArea = buildPitArea(B, LEVEL, parent);
   // ---- protections solides : pneus, paille, murs absorbants (04g-barriers.js)
   Barriers.build(PitLayout.want.disc); buildBarriers(B, LEVEL); Cones.reset();
+  Decors.panneaux(B, parent, LEVEL);          // 200, 150, 100, 50 m avant les gros freinages (05pb-decors.js)
   // damier de la ligne d'arrivée
   const cw = (2 * HW) / 16;
   if (Track.def.theme !== 'scrap') for (let c = 0; c < 16; c++) for (let r = 0; r < 2; r++) {          // une arène de derby n'a pas de ligne d'arrivée
