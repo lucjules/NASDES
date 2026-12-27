@@ -354,5 +354,8 @@ const Chatter = (() => {
     else if (win) { cast('win', { a: win.name }, 0, 3); if (p.finishPos > 1 && isPod(p.finishPos)) cast('pod', null, 1, 3); else if (sec && sec !== p) cast('win2', { b: sec.name }, 1, 3); }
     Sfx.cheer();
   }
-  return { reset, update, impact, finish, mech, stage, penalty, post, radio, RADIO, CAST, LEVEL, log: LOG, journal: JOURNAL, get queue() { return Q; }, get state() { return S; }, set audit(f) { audit = f; } };
+  /* flashback (15zzl-flashback.js) : le message affiché, la voix et la file parlaient de ce qui vient d'être effacé */
+  const fbState = () => ({ last });
+  function fbSet() { Q.length = 0; end('R', 'cut'); end('C', 'cut'); }
+  return { fbState, fbSet, reset, update, impact, finish, mech, stage, penalty, post, radio, RADIO, CAST, LEVEL, log: LOG, journal: JOURNAL, get queue() { return Q; }, get state() { return S; }, set audit(f) { audit = f; } };
 })();

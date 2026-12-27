@@ -121,7 +121,7 @@ const Garages = (() => {
     for (let k = 0; k < PT.count; k++) {
       const c = owners[k], m = moods[k] || (moods[k] = { k: '', t: 0, until: 0, rank: 0, fin: false, out: false, look: null }); m.look = null; if (!c) { m.k = ''; continue; }
       if (c.absent) { m.k = ''; continue; }
-      if (c.out || c.gone) { if (!m.out) { m.out = true; m.t = t; } m.k = 'triste'; continue; } m.out = false;
+      if ((c.out || c.gone) && !c.finished) { if (!m.out) { m.out = true; m.t = t; } m.k = 'triste'; continue; } m.out = false;
       const ds = c.pj ? Track.wrapDelta(c.pj.s, PT.stall0 + k * PT.gap) : 1e9, v = Math.hypot(c.vx, c.vz);
       if (c.finished && !m.fin) { m.fin = true; if (c.rank <= 3) { m.k = c.rank === 1 ? 'fete' : 'joie'; m.t = t; m.until = t + (c.rank === 1 ? 20 : 9); } } else if (!c.finished) m.fin = false;
       if (Math.abs(ds) < 60) m.look = c;

@@ -75,7 +75,7 @@ const Flashback = (() => {
   const skipOf = (o) => (o === G ? GAME_SKIP : o instanceof Car ? CAR_SKIP : null);
   const isStop = (v) => v instanceof Car || stopSet.has(v);
   /* modules à fermeture : fbState() donne leurs données (copiées comme le reste), fbSet() reprend les variables simples */
-  const MODS = () => [Parts, Incidents, PaceCar, Cones, Moments];
+  const MODS = () => [Parts, Incidents, PaceCar, Cones, Moments, Tele, CarMap, Chatter, Radio];
   const DATA = () => [Weather, Caution, Rules, Qualy, PitPlay, PitGame, CatchUp, typeof Endu !== 'undefined' ? Endu.on : null, typeof Chatter !== 'undefined' ? Chatter.state : null];
 
   function buildStops() {
@@ -115,7 +115,6 @@ const Flashback = (() => {
     G.cars.forEach((c, i) => { const k = cp.ctl[i]; if (k && k[0]) { c.ctrl = k[0]; if (k[1] || c._humanCtrl) c._humanCtrl = k[1]; } });
     if (cp.pc) G.playerCtrl = cp.pc;
     G.cars.forEach((c, i) => { body(c, cp.body[i]); c.group.visible = !c.gone; c.visInit = false; c._sk = null; c._bandComp = -1; });
-    if (typeof Chatter !== 'undefined' && Chatter.queue) Chatter.queue.length = 0;
     Voice.cancel(); Assist.reset();
     G.updateRanking(); G.hudT = G.towerT = 9;
   }

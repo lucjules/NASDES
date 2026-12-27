@@ -33,7 +33,7 @@ const Classement = (() => {
   function interval(G, o, i) {
     const c = o[i], a = o[i - 1], L = Track.total, R = G.race;
     if (c.dsq) return T('DSQ');
-    if (c.gone || c.out) return T('ABD');
+    if ((c.gone || c.out) && !c.finished) return T('ABD');
     if (!a) return G.gapText(c);
     if (c.finished) return '+' + Math.max(0, c.finishTime - a.finishTime).toFixed(1);
     const v = vRef(G);
@@ -78,7 +78,7 @@ const Classement = (() => {
   function status(c, fl) {
     if (c.dsq) return ['ab', T('DSQ')];
     if (c.elim && Game.qm) return ['ab', ''];          // élimination : « ÉLIMINÉ » est déjà dans la colonne des écarts
-    if (c.gone || c.out) return ['ab', T('ABD')];
+    if ((c.gone || c.out) && !c.finished) return ['ab', T('ABD')];
     if (c.pit) return ['pit', stand()];
     if (c.pen) return ['pen', c.pen.serving ? T('PÉN.') : c.pen.k === 'sg' ? T('S&G') : '⚠'];          // passage par les stands ou stop-and-go à faire
     { const ps = (c.penS || 0) + (c.penF || 0); if (ps > 0) return ['pen', '+' + ps + 's']; }          // audit 8 (lot E) : secondes à purger ou ajoutées à l'arrivée

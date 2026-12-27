@@ -340,3 +340,38 @@ dérivait un bruit en marches d'escalier : chaque bord de case donnait un pixel 
 Leçons : regarder toute l'image envoyée, pas seulement ce que le message nomme ; faire au moins une image au niveau 7 (`decor.js --q=7`) ; ne jamais dériver (`dFdx`) un bruit fait avec `floor`.
 
 Pas essayé sur un vrai téléphone.
+
+## Septième recherche (27 décembre 2026) : ce qui reste après une action
+
+### Pourquoi les recherches d'avant sont passées à côté
+
+- Elles regardaient des images fixes, un objet à la fois, ou le code. Aucune ne regardait la course **après** un flashback, une casse ou un arrêt.
+- Un bon nombre de ces défauts ne se voient ni sur une photo ni dans une fonction : la valeur est juste, mais elle appartient à un instant effacé.
+- Les bancs vérifiaient que l'action marche (« le flashback s'ouvre »), pas que tout le reste est revenu en place.
+
+### La méthode
+
+1. Courir deux fois la même course, au hasard près : une fois avec l'action, une fois sans. Comparer tout l'état du jeu (environ 16 000 valeurs, y compris les variables cachées dans les modules). Ce qui diffère est resté derrière l'action.
+2. Surveiller chaque pas de la course pendant l'action : hauteur, place, distance, caméra, voitures invisibles, places en double.
+3. Enchaîner des actions tirées au hasard (choc, tonneau, tête-à-queue, replacement, flashback, stand, pause, photo, ralenti, drapeau rouge, pluie, crevaison, caméras), puis relancer la course et la comparer à une course neuve.
+4. Regarder en images, en Hyper Max, l'instant d'avant, l'instant d'après, une seconde et quatre secondes plus tard.
+
+Couvert : GT, Grand Prix, stock-car, rallycross, camions, endurance, hypercars, monoplaces ovales, karting, camions monstres, midgets, tondeuses, derby, drift, Formule électrique ; Élimination, Duels et Kart fun ; circuits plats, à montées et à sauts ; vue de derrière et embarquée ; écran de téléphone.
+
+### Ce qu'elle a trouvé
+
+| Défaut | Cause | État |
+|---|---|---|
+| Une voiture qui casse **après** l'arrivée perd sa place : le vainqueur passait dernier, avec « ABANDON » à la place de sa victoire. Pareil pour les adversaires, avec leurs points de carrière | « hors course » passait avant « arrivée » dans le classement | corrigé : `car.hs` (hors service après l'arrivée), `Game.updateRanking` |
+| Une épave repart seule en marche arrière, jusqu'à 25 km/h | le frein d'une épave devenait la marche arrière une fois à l'arrêt | corrigé : `stepCar` |
+| Flashback pendant ou après un arrêt au stand : chrono figé puis négatif (« −2,9 s ») | l'habillage télé gardait l'heure effacée | corrigé : `Tele.fbState` |
+| Flashback après un choc : le schéma des dégâts clignote pour un dégât effacé, et l'ingénieur ne prévient plus si le choc se reproduit | mémoire du schéma jamais remontée | corrigé : `CarMap.fbState` |
+| Flashback : le message « gros choc » ou « la pluie arrive » reste affiché, puis la radio se tait plus longtemps que prévu | mémoire de la radio jamais remontée | corrigé : `Chatter.fbState`, `Radio.fbState` |
+| Repère DRS / BOOST encore allumé pendant les résultats | aucun test de fin de course | corrigé |
+| Drapeau rouge sur un circuit à sauts : 21 adversaires montent jusqu'à 18 m. Réception de saut interrompue : caisse enfoncée de 10 cm pour le reste de la course | vitesse verticale calculée à travers un déplacement | corrigé avec la hauteur du flashback, voir [FLASHBACK.md](FLASHBACK.md) |
+
+### Règle pour la suite
+
+Un module qui garde dans une variable cachée une heure (`G.time`, `Chatter.state.t`) ou un « déjà dit » doit donner `fbState()` et `fbSet()`, et entrer dans la liste `MODS` de `15zzl-flashback.js`. Banc : `node tools/harness/enchainements.js` (9 contrôles échouent sur le jeu d'avant).
+
+Pas couvert : course en ligne, deux joueurs sur un écran, vrai téléphone.

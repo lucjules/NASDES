@@ -201,7 +201,7 @@ const AI = (() => {
   function control(car, dt, G) {
     const ai = car.ai, pj = car.pj, R = G.race;
     if (ai && ai.skT !== ai.skill) tune(ai);          // audit 8 (lot A4) : talent changé depuis la création (voir tune)
-    if (car.out || car.gone) { car.thr = 0; car.brk = 0; car.steer = 0; return; }
+    if (car.out || car.hs || car.gone) { car.thr = 0; car.brk = 0; car.steer = 0; return; }
     if (car.flip) { car.thr = 0; car.brk = 0; car.steer = 0; return; }
     const yellow = R.flag === 'yellow';
     const zy = !yellow && !!(car._yh || car._zcap);          // audit 7 : jaune local (dans le secteur, ou en file à son approche) : vitesse imposée, pas de dépassement

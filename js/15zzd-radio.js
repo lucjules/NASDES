@@ -235,5 +235,6 @@ const Radio = (() => {
     const R = G.race; if (R.state !== 'green' || R.rolling || G.special || G.derby) { S.k = ''; S.said = ''; return; }
     spotter(G, dt); engineer(G, dt);
   }
-  return { update, ask, rows, info, sideK, text, QUESTIONS, TYRE_STATE, get gapEach() { return gapEach; }, set gapEach(v) { gapEach = !!v; }, get plan() { return S && planOf(Game); } };
+  const fbState = () => ({ S }), fbSet = (o) => { if (o.S) S = o.S; };          // flashback (15zzl-flashback.js) : ce que l'ingénieur croit avoir dit
+  return { fbState, fbSet, update, ask, rows, info, sideK, text, QUESTIONS, TYRE_STATE, get gapEach() { return gapEach; }, set gapEach(v) { gapEach = !!v; }, get plan() { return S && planOf(Game); } };
 })();

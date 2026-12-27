@@ -372,13 +372,13 @@ const Game = {
        deux voitures côte à côte gardent leur ordre : il faut être nettement devant (H mètres) pour prendre la place. Avant, à égalité le joueur gagnait toujours une place */
     const H = R.state === 'grid' ? Infinity : R.state !== 'green' ? 0 : R.rolling || R.formation ? 60 : R.flag === 'yellow' ? 2.5 : this.time - (R.greenTime || 0) < 8 ? 1.5 : 0;
     if (H) {
-      const w = (c) => (c.elim ? 3 : c.gone ? 2 : c.finished ? 0 : 1), key = R.state === 'grid' ? 'gpos' : 'rank';
-      o.sort((a, b) => w(a) - w(b) || (a.elim ? b.elim - a.elim : a.finished && !a.gone ? a.finishPos - b.finishPos : (a[key] || 99) - (b[key] || 99)));
+      const w = (c) => (c.elim ? 3 : c.finished ? 0 : c.gone ? 2 : 1), key = R.state === 'grid' ? 'gpos' : 'rank';
+      o.sort((a, b) => w(a) - w(b) || (a.elim ? b.elim - a.elim : a.finished ? a.finishPos - b.finishPos : (a[key] || 99) - (b[key] || 99)));
       for (let i = 1; i < o.length; i++) for (let j = i; j > 0 && w(o[j]) === 1 && w(o[j - 1]) === 1 && o[j].dist - o[j - 1].dist > H; j--) { const t = o[j]; o[j] = o[j - 1]; o[j - 1] = t; }
       for (let i = 0; i < o.length; i++) o[i].rank = i + 1;
       return;
     }
-    o.sort((a, b) => (a.elim || b.elim ? (!a.elim ? -1 : !b.elim ? 1 : b.elim - a.elim) : a.gone !== b.gone ? (a.gone ? 1 : -1) : a.finished !== b.finished ? (a.finished ? -1 : 1) : a.finished ? a.finishPos - b.finishPos : b.dist - a.dist));
+    o.sort((a, b) => (a.elim || b.elim ? (!a.elim ? -1 : !b.elim ? 1 : b.elim - a.elim) : a.finished !== b.finished ? (a.finished ? -1 : 1) : a.finished ? a.finishPos - b.finishPos : a.gone !== b.gone ? (a.gone ? 1 : -1) : b.dist - a.dist));
     for (let i = 0; i < o.length; i++) o[i].rank = i + 1;
   },
 
@@ -454,7 +454,7 @@ const Game = {
        (avant : fait dès son passage, il pouvait donner les points de la place gagnée à celui qui la perdait juste après) */
     if (this.race.finishCount > n0 + 1 && !this.cars.some((c) => c.penAdded)) this.cars.filter((c) => c.finished && c.finishPos > n0).sort((a, b) => a.finishTime - b.finishTime).forEach((c, i) => { c.finishPos = n0 + i + 1; });
     if (this.player.finished && !was) this.onPlayerFinish();
-    { const racing = R.state === 'green' || R.state === 'finished'; for (const c of this.cars) { const wasOut = c.out; Mech.step(c, dt, racing); if (c.out && !wasOut && !c.gone) this.carOut(c); } Parts.update(dt, this.cars, R.flag === 'yellow'); }
+    { const racing = R.state === 'green' || R.state === 'finished'; for (const c of this.cars) { const wasOut = c.out; Mech.step(c, dt, racing); if (c.out && !wasOut && !c.gone && !c.hs) this.carOut(c); if (c.finished && c.out && !c.dsq) { c.out = false; c.hs = true; } } Parts.update(dt, this.cars, R.flag === 'yellow'); }
     this.updateRanking();
     this.detectPasses(); this.trackObjectives(dt);
     this.processImpacts(dt);
@@ -595,9 +595,9 @@ const Game = {
     for (const c of this.cars) if (c.ai) c.ai.cool = Math.max(c.ai.cool, 2 + 2 * this.rand());
   },
   tow(c) {                     // la dépanneuse évacue l'épave : abandon
-    c.gone = true; c.out = true; c.group.visible = false; this.stats.tows++;
+    c.gone = true; if (c.finished) c.hs = true; else c.out = true; c.group.visible = false; this.stats.tows++;          // hs : hors service après l'arrivée, elle garde sa place
     for (let k = 0; k < 10; k++) FX.smoke(c.x + (Math.random() - 0.5) * 2, c.y + 0.6, c.z + (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, 1 + Math.random(), (Math.random() - 0.5) * 2, 1.1, 1.8, 0.5, 0.5, 0.5, 0.5);
-    if (c !== this.player) this.detail(T('Dépanneuse : #{n} {name} abandonne', { n: c.num, name: c.name }), 1800);
+    if (c !== this.player && !c.finished) this.detail(T('Dépanneuse : #{n} {name} abandonne', { n: c.num, name: c.name }), 1800);
   },
   updateCaution(dt) {
     const R = this.race, HWa = Track.apronLat;
@@ -617,7 +617,7 @@ const Game = {
         if (onTrack && c.stillT > 0.5 && !(c.out && c.stillT < 0.5)) blocking = true;
         // dépannage : épave hors d'usage immobile, voiture très abîmée ou bloquée trop longtemps (jamais le joueur valide)
         const stuck = c.stillT > 15 || (c.dmg >= 60 && c.stillT > 8);
-        if ((c.out && (c.stillT > 3 || c.outT > 8)) || (stuck && c !== this.player && !c.pit)) this.tow(c);          // jamais une voiture en réparation à son stand
+        if (((c.out || c.hs) && (c.stillT > 3 || c.outT > 8)) || (stuck && c !== this.player && !c.pit)) this.tow(c);          // jamais une voiture en réparation à son stand
       }
     }
     if (R.flag === 'yellow') {
@@ -1547,7 +1547,7 @@ const Game = {
   gapText(c) {
     const lead = this.order[0];
     if (this.qm && this.qm.id === 'elim') { const t = this.qmGap(c); if (t) return t; }
-    if (c.gone || c.out) return T('ABD');
+    if ((c.gone || c.out) && !c.finished) return T('ABD');          // cassée après la ligne : elle est arrivée
     if (c.finished) return c === lead ? T('FIN') : '+' + ((c.finishTime - lead.finishTime)).toFixed(1);
     if (c === lead) return T('LEADER');
     // écart en secondes : distance de retard divisée par la vitesse moyenne réelle d'un tour (et non plus une vitesse fixe de 234 km/h, fausse pour un kart)
