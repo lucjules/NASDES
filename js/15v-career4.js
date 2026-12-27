@@ -246,26 +246,6 @@ Object.assign(Game, {
     return bg.call(this);
   };
 
-  /* nouvelle carrière : rôle Pilote ou Manager ; rival au profil de la catégorie */
-  const rn = G.renderNewc; G.renderNewc = function () {
-    rn.call(this); const n = this.nc; if (!n) return; const role = n.role || 'drv';
-    /* R5 : plus de rôle de manager ; la filière de la catégorie choisie et le point d'entrée que permet la difficulté */
-    const L = Pilote.ladderOf(n.cat || 'stock'), tier = Pilote.tierOf(n.cat || 'stock'), lv = (n.skill == null ? 50 : n.skill) < 35 ? 0 : (n.skill == null ? 50 : n.skill) < 70 ? 1 : 2, ok = Pilote.entryOk(n.cat || 'stock', lv);
-    $('ncOpts').insertAdjacentHTML('afterbegin', '<div class="qsec"><div class="qh">' + T('Filière') + '</div><div class="note">' + (L.flat ? T('Discipline à part : pas de catégorie au-dessus.') : L.cats.map((k, i) => (i === tier ? '<b>' : '') + escH(T(CAT[k].name)) + (i === tier ? '</b>' : '')).join(' → ')) + (ok ? '' : '<br><span class="neg">' + T('Entrée trop haute pour ce niveau de difficulté : commence plus bas dans la filière, ou monte la difficulté.') + '</span>') + '</div></div>');
-  };
-  const na = G.newcAct; G.newcAct = function (a) {
-    return na.call(this, a);          // audit 8 (lot G) : « role: » sert de nouveau (pilote sous contrat ou pilote-patron, 15j-career3.js)
-  };
-  const sn = G.startNewCareer; G.startNewCareer = function () {
-    const role = this.nc && this.nc.role, n = this.nc;
-    if (n && n.cat) { const sk = n.skill == null ? 50 : n.skill, lv = sk < 35 ? 0 : sk < 70 ? 1 : 2; if (!Pilote.entryOk(n.cat, lv)) { this.toast(T('Entrée trop haute pour ce niveau de difficulté'), 2400); return; } }          // R5 : point d'entrée dans la filière
-    sn.call(this);
-    const cr = this.career; if (!cr || !cr.started || !cr.feed) return;
-    Career4.startRival(cr); if (cr.contract) cr.contract.brand = Career4.brandFor(cr, mulberry32((cr.seed + 7) | 0));
-    if (role === 'mgr' && !Pilote.on(cr)) { Career4.toManager(cr); cr.mgr.cand = Career4.candidates(cr); Career2.mail(cr, 'Agent', 'Ton pilote', '{d} pilotera pour toi. Tu peux changer de pilote avant la première manche : onglet Pilote, Forme et relève.', { d: cr.mgr.drv.name }); }
-    this.persist(); if (this.hubOpen) this.renderHub();
-  };
-
   /* QG : sous-onglets du lot 10 et cartes de la prochaine course */
   const rh = G.renderHub; G.renderHub = function () {
     rh.call(this); const cr = this.career; if (!cr || !cr.feed) return;

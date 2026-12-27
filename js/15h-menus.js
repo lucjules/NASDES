@@ -142,7 +142,7 @@ Object.assign(Game, {
       $('tCont').setAttribute('aria-label', T('Continuer') + ' : ' + who);
       $('tStorySub').textContent = list.length > 1 ? T('{n} carrières en cours', { n: list.length }) : T('1 carrière en cours');
     } else {
-      $('tContK').textContent = T('NOUVELLE CARRIÈRE'); $('tContName').textContent = T('Du kart au sommet'); $('tContSub').textContent = T('Choisis ta catégorie et ton pilote');
+      $('tContK').textContent = T('NOUVELLE CARRIÈRE'); $('tContName').textContent = T('Du kart au sommet'); $('tContSub').textContent = T('Crée ton écurie : ton kart, ton moteur, tes couleurs');
       $('tCont').setAttribute('aria-label', T('Nouvelle carrière')); $('tStorySub').textContent = '';
     }
   },
@@ -191,7 +191,7 @@ Object.assign(Game, {
     const list = Save.careers();
     let h = list.map((c) => this.careerCard(c)).join('');
     const full = list.length >= Save.MAX_CAREERS;
-    h += '<div class="ccard cnew' + (full ? ' off' : '') + '" data-cr="new" role="button" tabindex="0"><span class="cplus">' + ICON.plus + '</span><b>' + T('NOUVELLE CARRIÈRE') + '</b><span>' + (full ? T('Nombre maximal de carrières atteint : supprimes-en une') : T('Choisis ta catégorie et ton pilote')) + '</span></div>';
+    h += '<div class="ccard cnew' + (full ? ' off' : '') + '" data-cr="new" role="button" tabindex="0"><span class="cplus">' + ICON.plus + '</span><b>' + T('NOUVELLE CARRIÈRE') + '</b><span>' + (full ? T('Nombre maximal de carrières atteint : supprimes-en une') : T('Crée ton écurie : ton kart, ton moteur, tes couleurs')) + '</span></div>';
     $('crList').innerHTML = h;
     $('crCount').textContent = list.length ? (list.length > 1 ? T('{n} carrières en cours', { n: list.length }) : T('1 carrière en cours')) : T('Aucune carrière pour l\'instant');
     const CATS = CATEGORIES.filter((k) => !k.fun), n = CATS.filter((k) => Save.unlocked(k.id)).length;
