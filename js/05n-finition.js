@@ -98,6 +98,7 @@ const CarFinish = (() => {
 
   /* ---- pneus : bande de gomme (monoplaces) ou lettrage (les autres) sur le flanc extérieur ; xo : face extérieure du pneu, r : rayon ---- */
   const WHITE = [0.92, 0.92, 0.9], RUB = [0.05, 0.05, 0.06], M = new THREE.Matrix4(), R = new THREE.Matrix4();
+  const LETTERS = { stock: [0.96, 0.78, 0.12], truck: [0.96, 0.78, 0.12], late: [0.96, 0.78, 0.12], tour: [0.55, 0.8, 0.98], derby: null, mower: null, legends: [0.9, 0.88, 0.82] };          // couleur du lettrage selon la catégorie (sinon blanc)
   const hexArr = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
   const KIND_DISC = { f1: 'gp', fs: 'fesp', indy: 'indy' }, compCol = (c, kind) => hexArr(parseInt(String(Tyres.info(c, { id: KIND_DISC[kind] || '' }).col).replace('#', ''), 16) || 0);
   function tyreBand(B, xo, r, z, T) {          // T : pneu d'une autre époque, sans bande de couleur, les lettres seules
@@ -111,8 +112,10 @@ const CarFinish = (() => {
       }
       if (lv >= 2) for (const a0 of [0.35, 0.35 + Math.PI]) ring(r * 0.8, r * 0.86, 12, a0, 0.9, (cx, cy, cz) => { const a = Math.atan2(cy - r, cz - z); return hash2(Math.floor(a * 26) + 40, 7) > 0.3 ? WHITE : RUB; });
     } else {
+      const ink = cur.kind in LETTERS ? LETTERS[cur.kind] : WHITE; if (!ink) return;          // derby, tondeuse : pneus de casse, sans marque
+      if (cur.kind === 'legends') { ring(r * 0.6, r * 0.76, lv >= 3 ? 36 : 20, 0, TAU, () => ink); return; }          // flancs blancs des années 30
       const seg = lv >= 2 ? 16 : 10;
-      for (const a0 of [0.95, 0.95 + Math.PI]) ring(r * 0.72, r * 0.84, seg, a0, 1.25, (cx, cy, cz) => { const a = Math.atan2(cy - r, cz - z); return hash2(Math.floor(a * (seg / 1.25) * 1.0) + 11, 3) > 0.28 ? WHITE : RUB; });
+      for (const a0 of [0.95, 0.95 + Math.PI]) ring(r * 0.72, r * 0.84, seg, a0, 1.25, (cx, cy, cz) => { const a = Math.atan2(cy - r, cz - z); return hash2(Math.floor(a * (seg / 1.25) * 1.0) + 11, 3) > 0.28 ? ink : RUB; });
     }
   }
   /* la bande suit la gomme montée (appelé par syncCar quand car.comp change) */

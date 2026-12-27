@@ -8,12 +8,12 @@
    B. Circuits : le sol (piste, bas-côtés, vibreurs, marquages, voie des stands) et les murs près de la piste, faces de couleurs
       ou de matières différentes à moins de 8 mm (1,5 mm au sol, toujours vu en biais).
    C. Sur la piste : rien du décor posé sur l'asphalte, et la couche de gomme jamais cachée sous la route.
-   Usage : node tools/harness/chevauchements.js [--skip=A,B,C] [--quality=1..7 (voitures, 7 par défaut)] [--kinds=f1,gt,gp26,stock3 (catégorie ou époque)] [--tracks=road,kart1] [--mdl=1 : autre modèle de la catégorie] [--detail] [--src (ligne de code de chaque pièce)] [--json=fichier (circuits)] */
+   Usage : node tools/harness/chevauchements.js [--skip=A,B,C] [--quality=1..7 (voitures, 7 par défaut)] [--kinds=f1,gt,gp26 (catégorie, course ou époque de Grand Prix)] [--tracks=road,kart1] [--mdl=1 : un seul modèle de la catégorie] [--detail] [--src (ligne de code de chaque pièce)] [--json=fichier (circuits)] */
 const L = require('./lib.js');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const JSON_OUT = arg('json', ''), ALL = [];
 const GFX_NAMES_H = ['', 'Ultra bas', 'Bas', 'Moyen', 'Haut', 'Très haut', 'Hyper', 'Hyper Max'];
-const SKIP = arg('skip', '').split(','), SRC = process.argv.includes('--src'), QA = +arg('quality', 7), MDL = +arg('mdl', 0), KINDS = arg('kinds', ''), TRACKS = arg('tracks', ''), DETAIL = process.argv.includes('--detail');
+const SKIP = arg('skip', '').split(','), SRC = process.argv.includes('--src'), QA = +arg('quality', 7), MDL = arg('mdl', ''), KINDS = arg('kinds', ''), TRACKS = arg('tracks', ''), DETAIL = process.argv.includes('--detail');
 let nFail = 0;
 const say = (s) => console.log(s);
 
@@ -132,23 +132,23 @@ async function partA(br) {
   say('A. Voitures (' + GFX_NAMES_H[QA] + (QA === 7 ? ', détails compris)' : ')'));
   const { page, errs } = await L.open(br, 'fixedres=1&seed=3&menu=0', { storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: QA, qv: 4 }, meta: { tuto: 1, seen: { how: 1, intro: 1 } } }) }, timeout: 90000 });
   await page.evaluate(PAGE_LIB, SRC);
-  const kinds = await page.evaluate(() => DISCIPLINES.flatMap((d) => (d.body === 'f1' ? Epoques.list('gp').map((e) => [d.id, d.body, d.tracks[0], e.id]) : [[d.id, d.body || 'stock', d.tracks[0], '']].concat((ERA_BODIES[d.body || 'stock'] || []).map((e, i) => [d.id, d.body || 'stock', d.tracks[0], (d.body || 'stock') + (MODELES[d.body || 'stock'].length + i)])))));          // Grand Prix : une carrosserie par époque ; « stock3 » : une voiture d'époque (05xa)
+  const kinds = await page.evaluate(() => DISCIPLINES.flatMap((d) => (d.body === 'f1' ? Epoques.list('gp').map((e) => [d.id, d.body, d.tracks[0], e.id]) : Array.from({ length: Math.max(1, (MODELES[d.body || 'stock'] || []).length + (ERA_BODIES[d.body || 'stock'] || []).length) }, (_, i) => [d.id, d.body || 'stock', d.tracks[0], i ? 'm' + i : '']))));          // tous les modèles, voitures d'époque comprises (avant : l'époque n'était pas prise, la voiture du jour passait plusieurs fois)
   const want = KINDS ? KINDS.split(',') : null, done = new Set();
   for (const [disc, body, track, era] of kinds) {
+    if (MDL && /^(m\d+)?$/.test(era) && era !== (+MDL ? 'm' + MDL : '')) continue;
     if (done.has(body + era) || (want && !want.includes(body) && !want.includes(disc) && !want.includes(era))) continue; done.add(body + era);
-    const r = await page.evaluate(([disc, track, era, mdl]) => {
-      const G = NASDES.Game; const old = /^(stock|hyper|rx)(\d)$/.exec(era), rk = old ? ERA_BODIES[old[1]][old[2] - 3] : null;
-      if (rk) { Epoques.set(old[1], rk.id); (G.root.meta.mdl = G.root.meta.mdl || {})[old[1]] = ERA_BODIES[old[1]].filter((e) => e.id === rk.id).indexOf(rk); } else if (era) Epoques.set('gp', era); else for (const k of ['stock', 'hyper', 'rx']) Epoques.set(k, '');
-      { const q = Save.quick || (Save.quick = {}); q.last = Object.assign({}, q.last, { era: rk ? rk.id : era || '' }); }          // startRace relit l'époque dans la dernière course rapide : sans cela, toutes les époques rendraient la voiture d'aujourd'hui
-      if (mdl) (G.root.meta.mdl = G.root.meta.mdl || {})[DISC[disc].body || 'stock'] = mdl;
-      G.raceDiscId = disc; G.trackOverride = track; G.startRace(3);
+    const r = await page.evaluate(([disc, track, era]) => {
+      const G = NASDES.Game, mdl = /^m(\d+)$/.exec(era), key = disc + track;
+      { const q = Save.quick || (Save.quick = {}); q.last = Object.assign({}, q.last, { era: mdl ? '' : era }); }          // Grand Prix : startRace relit l'époque dans la dernière course rapide ; sans cela, les huit époques rendraient la voiture d'aujourd'hui
+      if (!mdl || G.__ov !== key) { G.raceDiscId = disc; G.trackOverride = track; G.startRace(3); G.__ov = key; }
+      if (mdl) { const p = G.player; p.mdl = +mdl[1]; rebuildCar(p, p.kind, { mdl: p.mdl }); }
       const p = G.player; for (let i = 0; i < 6; i++) { G.update(1 / 60); G.render(); }
       p.pivot.updateWorldMatrix(true, true);
       const inv = new THREE.Matrix4().copy(p.pivot.matrixWorld).invert(), meshes = [];
       p.pivot.traverse((o) => { if (o.isMesh && o.visible) meshes.push(o); });
       const T = __ov.tris(meshes, inv);
       return { kind: p.kind + (p.mdl || ''), n: T.length, det: !!p.pivot.getObjectByName('carDetail'), hits: __ov.pairs(T, 0.002, 0.0004, 0.12, 0.04) };
-    }, [disc, track, era, MDL]);
+    }, [disc, track, era]);
     const G = group(r.hits, 0.12);
     const bad = G.filter((g) => g.ar >= 0.002 || g.n >= 3);
     say('  ' + (bad.length ? 'ÉCHEC ' : 'OK    ') + (/^gp/.test(era) ? era : r.kind).padEnd(8) + ' ' + r.n + ' triangles' + (r.det ? ', détails' : '') + ' · ' + (G.length ? G.length + ' endroit(s)' : 'aucun chevauchement'));

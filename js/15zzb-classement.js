@@ -151,7 +151,7 @@ const Classement = (() => {
     const o = G.order, n = o.length, p = G.player, rv = G.mode === 'career' && G.career ? G.career.rival : -1, cm = colMode(G), M = marks(G, o);
     let max = rowsFit(G, el); if (G.profile.opt.tower === 1) max = Math.min(max, 8);
     const idx = pick(n, max, o.indexOf(p), rv >= 0 ? o.indexOf(G.cars[rv]) : -1);
-    let h = '<div class="hd" data-cl="gap"><span>' + (special(G) ? '' : T(COL_HD[cm])) + '</span><u data-cl="full" title="' + T('Classement complet (Tab)') + '">⤢</u></div>', prev = -1;
+    let h = '<div class="hd"' + (document.body.classList.contains('touch') ? '' : ' data-cl="gap"') + '><span>' + (special(G) ? '' : T(COL_HD[cm])) + '</span><u data-cl="full" title="' + T('Classement complet (Tab)') + '">⤢</u></div>', prev = -1;
     for (const i of idx) { if (i > prev + 1) h += '<div class="gap"></div>'; h += row(G, o, i, M, cm, rv); prev = i; }
     if (el.classList.contains('nt') === M.tyres) el.classList.toggle('nt', !M.tyres);
     put(el, h);

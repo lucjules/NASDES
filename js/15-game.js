@@ -89,7 +89,7 @@ const Game = {
     Garage.init(this);          // R11 : garage 3D (15zzj-garage.js)
     Moments.init();          // R10 : temps forts, ralenti instantané (15zzi-temps-forts.js)
     Tele.init();          // R8 : avant-course télé passable d'un appui (15zzh-tele.js)
-    Input.on('pit', () => this.togglePit());
+    Input.on('pit', () => this.pitAct()); Input.on('padY', () => { if (this.pitCtx() || Duo.on || this.qualy) this.pitAct(); else Input.camera(); });
     Input.on('pause', () => {
       if (Photo.on) return this.closePhoto();
       if (Replay.on.v) return this.closeReplay();
@@ -288,7 +288,7 @@ const Game = {
       const L = LIVERIES[(c.id - 1) % LIVERIES.length], lv = Meta.livery(c.tm), col = lv ? lv[0] : L[0], acc = lv ? lv[1] : L[1]; let recol = col !== c.color || acc !== c.accent;          // audit 8 (lot A3) : les deux voitures d'une écurie ont la même livrée (numéro et casque différents)
       { const n = this.carNum(c); if (n !== c.num) { c.num = n; recol = true; } } const lk = lv ? Marques.team(c.tm, D.id, 1)[0] : null; if (lk !== (c.logoK == null ? null : c.logoK)) recol = true;
       c.color = col; c.accent = acc; c.logoK = lk; { const fk = KartFun.look(c); if (fk !== (c.fk || '')) { c.fk = fk; recol = true; } }          // Kart fun : chacun son kart et sa tenue
-      if (recol || (c.kind || 'stock') !== D.body || c.mdl !== Modeles.forCar(D.body, c, this) || c.lod !== CarLOD.lv) rebuildCar(c, D.body);
+      if (recol || (c.kind || 'stock') !== D.body || c.mdl !== Modeles.forCar(D.body, c, this) || c.lod !== CarLOD.of(c)) rebuildCar(c, D.body);
       c.mass = CFG.car.mass; applyDiscipline(c, D); Concept.apply(c, cptOf(c), D.id); if (typeof Inter !== 'undefined') Inter.apply(c, genSp);
     }      // silhouette et caractéristiques de la discipline (masse remise à la base avant : sinon elle baissait d'une course à l'autre)
     if (sp) Modes.setup(this, sp);
@@ -631,12 +631,24 @@ const Game = {
     if (Phys.fuel && p.fuel <= 0 && !p.out && !p.pit && R.state === 'green' && p.stillT > 6) { this.toast('PANNE SÈCHE', 2500); this.retirePlayer(); }      // plus d'essence : abandon
   },
   /* ---------- stands : demande, entrée, réparation, sortie ---------- */
+  /* ce que fait la commande « Menu rapide · limiteur » en ce moment : 'game' le mini-jeu des mécanos, 'lim' le limiteur (stands pilotés, dans la voie), '' le menu */
+  pitCtx() {
+    const p = this.player; if (!p || this.paused) return ''; if (PitGame.on) return 'game';
+    return this.profile.opt.pitmode === 1 && this.race.state === 'green' && !p.out && !p.pit && Rules.pits() && Track.inPit(p.pj.s, p.pj.lat) ? 'lim' : '';
+  },
+  /* E, Y dans la voie, bouton MENU. Elle ne demande jamais un arrêt en course : cela se fait dans le menu rapide, et là seulement (15zzc-mfd.js) */
+  pitAct() {
+    const p = this.player, k = this.pitCtx();
+    if (k === 'game') { PitGame.press(this); return; }
+    if (k === 'lim') { p.limiter = !p.limiter; this.toast(p.limiter ? 'Limiteur activé' : 'Limiteur coupé', 1000); return; }
+    if (this.qualy || Duo.on) { this.togglePit(); return; }          // qualifications : retour au garage ; écran partagé : pas de place pour un menu par joueur
+    MFD.toggle(this, 0);
+  },
+  /* la demande d'arrêt elle-même, depuis le menu rapide */
   togglePit() {
     const p = this.player;
     if (!Rules.pits() || !Sport.of(this).laps) { this.toast(T('Pas de stands dans cette épreuve'), 1400); return; }
-    if (PitGame.on) { PitGame.press(this); return; }                                                      // mini-jeu des mécanos
-    if (this.profile.opt.pitmode === 1 && this.race.state === 'green' && !p.out) {                     // stands pilotés : limiteur dans la voie, sinon simple annonce
-      if (Track.inPit(p.pj.s, p.pj.lat)) { p.limiter = !p.limiter; this.toast(p.limiter ? 'Limiteur activé' : 'Limiteur coupé', 1000); return; }
+    if (this.profile.opt.pitmode === 1 && this.race.state === 'green' && !p.out) {                     // stands pilotés : simple annonce, le joueur entre lui-même
       this.pitReq = !this.pitReq; this.toast(this.pitReq ? T('Box ! Entre dans la voie des stands, limiteur ({k}), arrête-toi dans ta boîte', { k: pitKeyTxt() }) : 'Arrêt annulé', 2400); return;
     }
     if (this.qualy && this.qualy.gar && (this.qualy.phase === 'out' || this.qualy.phase === 'lap')) { Qualy.skip(this); return; }          // qualifications : retour au garage
@@ -1105,10 +1117,10 @@ const Game = {
   /* « Comment jouer » : quatre pages courtes ; les commandes sont celles de l'appareil utilisé, avec les touches choisies par le joueur
      (avant : clavier, tactile et manette mélangés, à côté de neuf paragraphes) */
   renderHow() {
-    const kv = (a, b) => (b ? '<div class="kv"><b>' + T(a) + '</b><span>' + escH(b) + '</span></div>' : ''), S = Input.state, k = (...a) => a.map(keyTxt).filter(Boolean).join('  '), arrows = !!keyTxt('mUp');
-    const cmd = S.pad ? kv('Direction', T('stick gauche ou volant')) + kv('Accélérer et freiner', T('gâchettes RT · LT ou pédales')) + kv('DRS / mode attaque / push-to-pass', T('bouton X')) + (arrows ? kv('Menu rapide (arrêt, moteur, pneus)', T('croix')) : kv('Écran multifonction', 'L3')) + kv('Pause', 'Start')
+    const kv = (a, b) => (b ? '<div class="kv"><b>' + T(a) + '</b><span>' + escH(b) + '</span></div>' : ''), S = Input.state, k = (...a) => a.map(keyTxt).filter(Boolean).join('  ');
+    const cmd = S.pad ? kv('Direction', T('stick gauche ou volant')) + kv('Accélérer et freiner', T('gâchettes RT · LT ou pédales')) + kv('DRS / mode attaque / push-to-pass', T('bouton X')) + kv('Menu rapide (arrêt, moteur, pneus)', T('croix')) + kv('Pause', 'Start')
       : S.touch ? kv('Direction', T('à gauche : volant, flèches, glissière ou inclinaison, au choix dans Réglages')) + kv('Accélérer et freiner', T('les deux pédales à droite')) + kv('Pause, caméra, flashback, menu rapide', T('les boutons ronds en haut'))
-        : kv('Accélérer et freiner', k('gas', 'brake')) + kv('Tourner', k('left', 'right')) + (arrows ? kv('Menu rapide (arrêt, moteur, pneus)', '↑ ↓ ← →') + kv('Page arrêt, limiteur', k('pit')) : kv('Stands', k('pit')) + kv('Écran multifonction', 'U')) + kv('DRS / mode attaque / push-to-pass', k('boost')) +
+        : kv('Accélérer et freiner', k('gas', 'brake')) + kv('Tourner', k('left', 'right')) + kv('Menu rapide (arrêt, moteur, pneus)', k('mUp', 'mDown', 'mLeft', 'mRight')) + kv('Page arrêt, limiteur', k('pit')) + kv('DRS / mode attaque / push-to-pass', k('boost')) +
           kv('Caméra', k('cam')) + kv('Rétroviseur', k('mirror')) + kv('Flashback', k('flash')) + kv('Replacer la voiture', k('reset')) + kv('Pause', k('pause') + '  ' + T('Échap'));
     const P = (l) => l.map((x) => '<p>' + T(x) + '</p>').join('');
     const TABS = [['Commandes', cmd + '<div class="note">' + T('Tout se change dans Réglages, Commandes.') + '</div>'],
@@ -1121,12 +1133,14 @@ const Game = {
   closeHow() { this.howOpen = false; $('howto').classList.remove('on'); },
   /* calibrage : les commandes tactiles restent visibles au-dessus du panneau ; la barre montre ce que le jeu reçoit réellement */
   renderCalib() {
-    const touch = Input.state.touch, pad = Input.state.pad, keyLab = (c) => ({ ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Space: T('Espace'), Escape: T('Échap'), Enter: T('Entrée') }[c] || String(c).replace(/^Key|^Digit/, ''));
-    const NAMES = { left: 'Gauche', right: 'Droite', gas: 'Gaz', brake: 'Frein / marche arrière', pit: 'Stands', cam: 'Caméra', reset: 'Replacer la voiture', pause: 'Pause', mirror: 'Rétroviseur', gearUp: 'Monter un rapport', gearDown: 'Descendre un rapport', flash: 'Flashback', boost: 'DRS / mode attaque / push-to-pass' };
+    const touch = Input.state.touch, pad = Input.state.pad, keyLab = Input.label;
+    const NAMES = { left: 'Gauche', right: 'Droite', gas: 'Gaz', brake: 'Frein / marche arrière', pit: 'Menu rapide · limiteur', cam: 'Caméra', reset: 'Replacer la voiture', pause: 'Pause', mirror: 'Rétroviseur', gearUp: 'Monter un rapport', gearDown: 'Descendre un rapport', flash: 'Flashback', boost: 'DRS / mode attaque / push-to-pass', mUp: 'Menu rapide : haut', mDown: 'Menu rapide : bas', mLeft: 'Menu rapide : gauche', mRight: 'Menu rapide : droite', mOk: 'Menu rapide : valider' };
     let h = this.optRows(['ctrl']);
     if (!touch) {
       h += '<h3 class="sech">' + T('TOUCHES DU CLAVIER') + '</h3>';
-      for (const a of Save.KEY_ACTIONS) h += '<div class="srow"><div class="sl"><b>' + T(NAMES[a]) + '</b></div><div class="chips"><div class="chip" data-act="key:' + a + '" role="button">' + keyLab(Input.keyName(a, Save.keys)) + '</div>' + (Save.keys[a] ? '<div class="chip" data-act="keyreset:' + a + '" role="button">↺</div>' : '') + '</div></div>';
+      const fl = Save.keys.gas === 'ArrowUp' && Save.keys.left === 'ArrowLeft';
+      h += '<div class="srow"><div class="sl"><b>' + T('Conduire avec') + '</b><small>' + T(fl ? 'Le menu rapide se commande avec {k}' : 'Les flèches commandent le menu rapide', { k: ['mUp', 'mDown', 'mLeft', 'mRight'].map(Input.keyLabel).join(' ') }) + '</small></div><div class="chips"><div class="chip' + (fl ? '' : ' on') + '" data-act="drive:0" role="button">' + ['KeyW', 'KeyA', 'KeyS', 'KeyD'].map(keyLab).join(' ') + '</div><div class="chip' + (fl ? ' on' : '') + '" data-act="drive:1" role="button">← ↑ ↓ →</div></div></div>';
+      for (const a of Save.KEY_ACTIONS) h += '<div class="srow"><div class="sl"><b>' + T(NAMES[a]) + '</b></div><div class="chips"><div class="chip" data-act="key:' + a + '" role="button">' + Input.keyLabel(a) + '</div>' + (Save.keys[a] ? '<div class="chip" data-act="keyreset:' + a + '" role="button">↺</div>' : '') + '</div></div>';
     }
     if (pad) {
       const m = Input.padMap;
@@ -1136,16 +1150,23 @@ const Game = {
     }
     if (Input.state.tilt === 'ok') h += '<div class="srow"><div class="sl"><b>' + T('Recentrer l\'inclinaison') + '</b><small>' + T('Tiens le téléphone comme en course, puis touche « Recentrer »') + '</small></div><div class="chips"><div class="chip" data-act="recenter" role="button">' + T('Recentrer') + '</div></div></div>';
     $('calRows').innerHTML = h;
-    $('calHint').textContent = pad ? T('Manette détectée : bouge le stick, appuie sur les gâchettes. La barre montre ce que le jeu reçoit.') : Input.state.tilt === 'ok' ? T('Tourne le téléphone comme un volant : la barre doit suivre. Règle ensuite l\'amplitude.') : touch ? T('Touche le volant (ou les flèches), GAZ et FREIN : la barre et les voyants doivent réagir. Règle ensuite la sensibilité et la taille.') : T('Appuie sur ← → ↑ ↓ : la barre doit suivre ta direction. Règle ensuite la sensibilité et le clavier.');
+    $('calHint').textContent = pad ? T('Manette détectée : bouge le stick, appuie sur les gâchettes. La barre montre ce que le jeu reçoit.') : Input.state.tilt === 'ok' ? T('Tourne le téléphone comme un volant : la barre doit suivre. Règle ensuite l\'amplitude.') : touch ? T('Touche le volant (ou les flèches), GAZ et FREIN : la barre et les voyants doivent réagir. Règle ensuite la sensibilité et la taille.') : T('Appuie sur {k} : la barre doit suivre ta direction. Règle ensuite la sensibilité et le clavier.', { k: ['left', 'right', 'gas', 'brake'].map(Input.keyLabel).join(' ') });
   },
   calAct(a) {
     const [kind, arg] = a.split(':');
     if (kind === 'key') {
       const chip = $('calRows').querySelector('[data-act="' + a + '"]'); if (chip) chip.textContent = T('Appuie sur une touche… (Échap : annuler)');
       Input.learnKey((code) => {
-        if (code) { const o = Input.actionOf(code); if (o && o !== arg) this.toast(T('Touche déjà utilisée'), 1400); else { Save.keys[arg] = code; Save.writeBox(); Input.setKeys(Save.keys); } }
+        if (code) {          // touche déjà prise : les deux actions échangent leurs touches ; celles du menu rapide en trouvent une autre toutes seules (Input : ALT)
+          const o = Input.actionOf(code), was = Input.keyName(arg);
+          if (o && o !== arg) { if (/^m[A-Z]/.test(o) && !Save.keys[o]) ; else { Save.keys[o] = was; this.toast(T('Touches échangées'), 1400); } }
+          Save.keys[arg] = code; Save.writeBox(); Input.setKeys(Save.keys);
+        }
         this.renderCalib();
       });
+    } else if (kind === 'drive') {          // ZQSD ou les flèches, d'un appui
+      for (const [a, c] of [['left', 'ArrowLeft'], ['right', 'ArrowRight'], ['gas', 'ArrowUp'], ['brake', 'ArrowDown']]) { if (+arg) Save.keys[a] = c; else delete Save.keys[a]; }
+      Save.writeBox(); Input.setKeys(Save.keys); this.renderCalib();
     } else if (kind === 'keyreset') { delete Save.keys[arg]; Save.writeBox(); Input.setKeys(Save.keys); this.renderCalib(); }
     else if (kind === 'learn') {
       const chip = $('calRows').querySelector('[data-act="' + a + '"]'); if (chip) chip.textContent = arg === 'steer' ? T('Tourne le volant à fond…') : T('Appuie à fond sur la pédale…');
@@ -1560,10 +1581,10 @@ const Game = {
       else if (this.boxDist != null && !pit) pl = T('Boîte : {d} m', { d: Math.max(0, Math.round(this.boxDist)) }) + (p.limiter ? ' · ' + T('LIMITEUR') : '');
       else if (pit) { if (pit.stage === 'in') pl = T('Stands · entrée'); else if (pit.stage === 'service') { pl = this.pitLabel ? this.pitLabel(pit) : T('Réparation {s} s', { s: Math.max(0, pit.dur - pit.t).toFixed(1) }); fr = pit.t / pit.dur; } else pl = T('Sortie des stands'); }
       else if (this.pitReq) pl = T('Stand demandé');
-      else if (p.dmg >= 30 && !p.out && R.state === 'green' && !this.derby) pl = T('Stands conseillés') + (Input.state.touch ? '' : ' · ' + (Input.state.pad ? T('Stands') : 'E'));
+      else if (p.dmg >= 30 && !p.out && R.state === 'green' && !this.derby) pl = T('Stands conseillés') + ' · ' + (Input.state.touch ? T('MENU') : Input.state.pad ? T('croix') : Input.keyLabel('pit'));
       set('pitLine', pl);
       $('pitBar').style.display = fr >= 0 ? 'block' : 'none'; if (fr >= 0) $('pitFill').style.width = Math.round(fr * 100) + '%';
-      $('btnPit').classList.toggle('on', this.pitReq || !!pit);
+      { const b = $('btnPit'), k = this.pitCtx(), t = T(k === 'game' ? 'APPUIE' : k === 'lim' ? 'LIMITEUR' : 'MENU'); if (b._t !== t) { b._t = t; b.textContent = t; b.classList.toggle('ctx', !!k); } b.classList.toggle('on', k === 'lim' ? !!p.limiter : this.pitReq || !!pit); }
       const f = $('dmgFill'); f.style.width = Math.round(p.dmg) + '%'; f.style.background = UIC.lvl(p.dmg, 35, 70);
     }
     if (this.towerT >= 0.25) { this.towerT = 0; this.drawTower(); }

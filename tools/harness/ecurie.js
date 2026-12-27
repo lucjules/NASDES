@@ -18,7 +18,7 @@ function save(cat, opts) {
   opts = opts || {};
   const s = JSON.parse(JSON.stringify(base));
   if (!cat) s.careers = []; else { const c = s.careers[0]; c.cat = cat; if (opts.free) c.contractLeft = 0; }
-  if (opts.lang) s.opt.lang = opts.lang;
+  if (opts.lang) s.opt.lang = opts.lang; s.meta.cmd = 1;          // « Nouvelles commandes » : message unique déjà traduit, tenu pour vu (comme menu-carriere.js)
   return JSON.stringify(s);
 }
 const CASES = [
