@@ -52,15 +52,16 @@ const KartDyn = (() => {
     const R = car.wRig, off = car.flip || car.roof || car.ovRoll != null || car._sunk || car._jk || car.landT > 0;
     if (car.fun) car.pivot.rotation.y = car.fyw;          // dérapage du mode Kart fun : le kart se met en travers
     if (off) {
-      if (car._kPose) { car.pivot.position.x = 0; car.pivot.position.y = 0; car._kPose = false; if (R) for (let k = 0; k < R.W.length; k++) R.bones[k + 1].position.y = R.W[k].cy; }
+      if (car._kPose) { car.pivot.position.x = 0; car.pivot.position.y = 0; car._kPose = false; if (R) for (let k = 0; k < R.W.length; k++) R.W[k].w.sy = 0; if (R) WheelRig.place(car); }
       return;
     }
     const sIn = Math.sign(car.aLat || 0) || 1, pd = Math.max(0, 0.5 * car.dr * sIn), pl = 0.065 * (car.kLift || 0) / 1.3, a = pd + pl, xo = -sIn * 0.68, phi = sIn * a;
     car.pivot.rotation.z = phi; car.pivot.position.x = xo * (1 - Math.cos(phi)); car.pivot.position.y = -xo * Math.sin(phi); car._kPose = true;
     if (R) for (let k = 0; k < R.W.length; k++) {
       const q = R.W[k], inner = Math.sign(q.cx) === sIn;
-      R.bones[k + 1].position.y = inner ? q.cy - RISE(q, q.front ? a : pd) : q.cy;
+      q.w.sy = inner ? -RISE(q, q.front ? a : pd) : 0;
     }
+    if (R) WheelRig.place(car);
   }
   return { perf, pose, mass, driverKg };
 })();

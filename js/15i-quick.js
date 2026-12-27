@@ -104,7 +104,7 @@ const catFree = (k) => !!(k && k.disc && DISC[k.disc]);          // course rapid
 const skillName = (v) => { let best = SKILL_PRESETS[0]; for (const p of SKILL_PRESETS) if (Math.abs(p[0] - v) < Math.abs(best[0] - v)) best = p; return T(best[1]); };
 
 Object.assign(Game, {
-  qTab: 'race', qAdv: false, quickOpen: false, qView: '',          // qView : liste ouverte par-dessus la voiture ('cat', 'trk', 'opt')
+  qTab: 'race', qAdv: false, qOpg: 'run', quickOpen: false, qView: '',          // qView : liste ouverte par-dessus la voiture ('cat', 'trk', 'opt')
   showQuick(tab) {
     this.endSpecial(); this.hideTitle(); this.hideGarage(); this.hideCareers && this.hideCareers(); $('results').classList.remove('on');
     if (this.mode !== 'quick') this.setMode('quick');
@@ -138,11 +138,11 @@ Object.assign(Game, {
       if (tab === 'race') {
         const N = quickField(q), st = q.start > 0 ? Math.min(q.start, N) : N;
         const Sp = this.qSport(q), withQ = Sp.quali && (q.rules === 'full' || (q.rules === 'custom' && q.qualy));
-        L += '<div class="qrow3">' + (!Sp.laps ? '' : this.qSection(T('Durée'), this.qChips('laps', SETTINGS.find((s) => s.key === 'laps').opts.map((o, i) => [i, T(o)]), q.laps) + '<div class="qnote">' + T('Les % sont une part de la vraie course (100 % ≈ 1 à 3 h).') + '</div>')) +
+        let P1 = '<div class="qrow3">' + (!Sp.laps ? '' : this.qSection(T('Durée'), this.qChips('laps', SETTINGS.find((s) => s.key === 'laps').opts.map((o, i) => [i, T(o)]), q.laps) + '<div class="qnote">' + T('Les % sont une part de la vraie course (100 % ≈ 1 à 3 h).') + '</div>')) +
           this.qSection(T('Niveau des adversaires') + ' <b id="qkSkillV">' + q.skill + ' · ' + skillName(q.skill) + '</b>', '<input type="range" id="qkSkill" class="qrange" min="0" max="100" step="1" value="' + q.skill + '" aria-label="' + T('Niveau des adversaires') + '">') +
           (!Sp.laps ? '' : this.qSection(T('Place de départ'), '<div class="qstep"><div class="qsb" data-q="start:-1" role="button" aria-label="' + T('Partir plus loin devant') + '">−</div><b>' + ord(st) + (st === N ? ' · ' + T('dernier') : '') + '</b><div class="qsb" data-q="start:1" role="button" aria-label="' + T('Partir plus loin derrière') + '">+</div></div>' + (withQ ? '<div class="qnote">' + T('Avec les qualifications, ta place dépend de ton tour. Si tu les passes, tu pars à cette place.') + '</div>' : ''))) + '</div>';
-        L += this.qTeam(q) + this.qAdvanced(q);
-        L += this.qFavs();
+        P1 += this.qTeam(q) + this.qFavs();
+        L += '<div class="qopts">' + this.qPager([['run', 'Course', P1]].concat(this.qAdvPages(q))) + '</div>';
         R = this.qSide(q, Sp.laps ? T('{n} voitures · environ {m} min', { n: N, m: quickMinutes(q) }) : T('{n} voitures · 3 min au plus', { n: N }),
           (Sp.laps ? this.qSection(T('Durée'), this.qLaps(q)) : this.qSection(T('But'), '<div class="qnote" style="display:block">' + T('Percute les autres : le dernier qui roule gagne.') + '</div>')) + this.qSection(T('Adversaires'), this.qChips('skill', QUICK_LEVELS.map(([v, n]) => [v, T(n)]), this.quickLv(q))), T('DÉPART'), T('Plus d\'options'));
       } else if (this.qmTab()) {          // Élimination, Duels (15zzzh-modes4.js)
@@ -188,48 +188,53 @@ Object.assign(Game, {
       (t0 ? '<div class="qseat">' + this.qChips('seat', [[1, T('Voiture n° 1')], [2, T('Voiture n° 2')]], q.seat === 2 ? 2 : 1) + '</div>' : '') +
       '<div class="qnote">' + (t0 ? T('Tu cours pour {t}, à ses couleurs. Ton coéquipier : {m}.', { t: escH(T(t0.name)), m: escH(this.quickMate(tm - 1, q.seat)) }) + (this.qModel(q) ? ' ' + T('Voiture : {v}.', { v: escH(Modeles.get(DISC[dId].body, this.qModelAt(q)).name) }) : '') + (cpt ? ' ' + Concept.chips(Concept.forTeam(tm - 1, 0), dId) : '') : T('Tu cours pour ton compte, avec ta livrée.')) + '</div>');
   },
-  qAdvanced(q) {
-    const W = SETTINGS.find((s) => s.key === 'weather'), DM = SETTINGS.find((s) => s.key === 'dmg'), rules = QUICK_RULES.find((r) => r[0] === q.rules) || QUICK_RULES[0];
-    const dSp = CAT[q.cat].disc, Sp = Sport.of(dSp), N = quickField(q), sky = QUICK_SKIES.find((s) => s[0] === q.sky) || QUICK_SKIES[0];
-    const sum = T('{n} voitures', { n: N }) + ' · ' + T(W.opts[q.weather]) + ', ' + T(sky[1]).toLowerCase() + ' · ' + T('dégâts {d}', { d: T(DM.opts[q.dmg]).toLowerCase() }) + ' · ' + T(PHYS_MODES[q.phys].name) + ' · ' + T('règles : {r}', { r: T(rules[1]).toLowerCase() }) + (q.cu ? ' · ' + T('rattrapage actif') : '');          // plan 2027, lot 2 : le coup de pouce se voit dans le résumé
-    let h = '<div class="qadv' + (this.qAdv ? ' open' : '') + '"><div class="qadvh" data-q="adv" role="button" aria-expanded="' + this.qAdv + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><b>' + T('Options avancées') + '</b><span>' + escH(sum) + '</span></div>';
-    if (this.qAdv) {
-      const row = (lab, body) => '<div class="srow"><div class="sl"><b>' + lab + '</b></div>' + body + '</div>';
-      h += '<div class="qadvb">' +
-        (() => { const mx = catMaxField(q.cat), list = QUICK_FIELDS.filter((v) => v <= mx); if (!list.includes(mx)) list.push(mx);          // seulement les nombres possibles dans cette catégorie
-          return '<div class="srow"><div class="sl"><b>' + T('Nombre de voitures') + '</b><small>' + T('Toi compris · {n} au maximum en {k}', { n: mx, k: T(CAT[q.cat].name) }) + '</small></div>' +
-            this.qChips('field', list.map((v) => [v, v ? String(v) : T('Auto ({n})', { n: Math.min(mx, FIELD[q.track] || 22) })]), q.field > mx ? mx : q.field) + '</div>'; })() +
-        (dryOnly(CAT[q.cat].disc, q.track) ? '<div class="srow"><div class="sl"><b>' + T('Météo') + '</b><small>' + T('Cette série ne court pas sous la pluie sur ce circuit : « Variable » reste au sec') + '</small></div>' + this.qChips('weather', W.opts.map((o, i) => [i, T(o)]), q.weather) + '</div>'
+  /* les options rangées en pages courtes (avant : une seule liste de vingt lignes, elle-même repliée sous « Options avancées ») */
+  qAdvPages(q) {
+    const W = SETTINGS.find((s) => s.key === 'weather'), DM = SETTINGS.find((s) => s.key === 'dmg'), rules = QUICK_RULES.find((r) => r[0] === q.rules) || QUICK_RULES[0], row = (lab, body) => '<div class="srow"><div class="sl"><b>' + lab + '</b></div>' + body + '</div>';
+    const dSp = CAT[q.cat].disc, Sp = Sport.of(dSp);
+    const wx = (dryOnly(CAT[q.cat].disc, q.track) ? '<div class="srow"><div class="sl"><b>' + T('Météo') + '</b><small>' + T('Cette série ne court pas sous la pluie sur ce circuit : « Variable » reste au sec') + '</small></div>' + this.qChips('weather', W.opts.map((o, i) => [i, T(o)]), q.weather) + '</div>'
           : row(T('Météo'), this.qChips('weather', W.opts.map((o, i) => [i, T(o)]), q.weather))) +
-        row(T('Heure'), this.qChips('sky', QUICK_SKIES.map(([v, n]) => [v, T(n)]), q.sky)) +
-        row(T('Dégâts'), this.qChips('dmg', DM.opts.map((o, i) => [i, T(o)]), q.dmg)) +
-        row(T('Mode de conduite'), this.qChips('phys', PHYS_MODES.map((m, i) => [i, T(m.name)]), q.phys)) +
-        '<div class="srow"><div class="sl"><b>' + T('Usure et carburant') + '</b><small>' + (Sp.stops === 'plan' || (q.wear | 0) === 2 ? T(QUICK_WEAR[q.wear | 0][2]) : (q.wear | 0) === 1 && Sp.stops === 'repair' ? T(QUICK_WEAR[1][2]) : T('Un train et un plein durent toute la course : pas d\'arrêt prévu dans cette catégorie')) + '</small></div>' + this.qChips('wear', QUICK_WEAR.filter(([v]) => v !== 1 || Sp.stops !== 'none').map(([v, n]) => [v, T(n)]), Sp.stops === 'none' && (q.wear | 0) === 1 ? 0 : q.wear | 0) + '</div>' +
-        (Tyres.n(DISC[CAT[q.cat].disc]) < 2 ? '' : '<div class="srow"><div class="sl"><b>' + T('Gommes au départ') + '</b><small>' + T(q.tyre ? 'Tes pneus pour le premier relais' : 'Auto : les mieux adaptées à la longueur du premier relais') + '</small></div>' + this.qChips('tyre', [[0, T('Auto')], [1, T('Tendres')], [2, T('Moyennes')], [3, T('Dures')]].slice(0, 1 + Tyres.n(DISC[CAT[q.cat].disc])), q.tyre | 0) + '</div>') +          // gomme unique : rien à choisir
-        (!Sp.laps ? '' : '<div class="srow"><div class="sl"><b>' + T('Départ') + '</b><small>' + T(['Comme dans la vraie catégorie', 'Feux, voitures arrêtées sur la grille', 'Derrière la voiture de sécurité, en roulant'][q.stype | 0]) + '</small></div>' + this.qChips('stype', [[0, T('Selon la catégorie')], [1, T('Arrêté')], [2, T('Lancé')]], q.stype | 0) + '</div>') +
-        '<div class="srow"><div class="sl"><b>' + T('Voitures') + '</b><small>' + T(q.same ? 'Toutes identiques : seul le pilotage fait la différence' : 'Chaque écurie a sa voiture, avec deux qualités et un défaut (ligne droite, virages rapides, virages lents, sorties de virage) : l\'ordre change selon le circuit. Sans écurie, la tienne est la voiture standard, qui les vaut en moyenne') + '</small></div>' + this.qChips('same', [[0, T('Différentes')], [1, T('Identiques')]], q.same | 0) + '</div>' +
-        (() => {          // audit 8 (lot J) : générations de voitures de la catégorie ; les anciennes restent jouables
+      row(T('Heure'), this.qChips('sky', QUICK_SKIES.map(([v, n]) => [v, T(n)]), q.sky)) +
+      row(T('Dégâts'), this.qChips('dmg', DM.opts.map((o, i) => [i, T(o)]), q.dmg));
+    const car = row(T('Mode de conduite'), this.qChips('phys', PHYS_MODES.map((m, i) => [i, T(m.name)]), q.phys)) +
+      '<div class="srow"><div class="sl"><b>' + T('Usure et carburant') + '</b><small>' + (Sp.stops === 'plan' || (q.wear | 0) === 2 ? T(QUICK_WEAR[q.wear | 0][2]) : (q.wear | 0) === 1 && Sp.stops === 'repair' ? T(QUICK_WEAR[1][2]) : T('Un train et un plein durent toute la course : pas d\'arrêt prévu dans cette catégorie')) + '</small></div>' + this.qChips('wear', QUICK_WEAR.filter(([v]) => v !== 1 || Sp.stops !== 'none').map(([v, n]) => [v, T(n)]), Sp.stops === 'none' && (q.wear | 0) === 1 ? 0 : q.wear | 0) + '</div>' +
+      (Tyres.n(DISC[CAT[q.cat].disc]) < 2 ? '' : '<div class="srow"><div class="sl"><b>' + T('Gommes au départ') + '</b><small>' + T(q.tyre ? 'Tes pneus pour le premier relais' : 'Auto : les mieux adaptées à la longueur du premier relais') + '</small></div>' + this.qChips('tyre', [[0, T('Auto')], [1, T('Tendres')], [2, T('Moyennes')], [3, T('Dures')]].slice(0, 1 + Tyres.n(DISC[CAT[q.cat].disc])), q.tyre | 0) + '</div>') +
+      '<div class="srow"><div class="sl"><b>' + T('Voitures') + '</b><small>' + T(q.same ? 'Toutes identiques : seul le pilotage fait la différence' : 'Chaque écurie a sa voiture, avec deux qualités et un défaut (ligne droite, virages rapides, virages lents, sorties de virage) : l\'ordre change selon le circuit. Sans écurie, la tienne est la voiture standard, qui les vaut en moyenne') + '</small></div>' + this.qChips('same', [[0, T('Différentes')], [1, T('Identiques')]], q.same | 0) + '</div>' +
+      (() => {          // audit 8 (lot J) : générations de voitures de la catégorie ; les anciennes restent jouables
           const L = typeof Inter !== 'undefined' ? Inter.gensOf(q.cat) : null; if (!L) return ''; const g = Math.min(q.cgen | 0, L.length - 1);
           return '<div class="srow"><div class="sl"><b>' + T('Génération') + '</b><small>' + escH(T(L[g].desc)) + '</small></div>' + this.qChips('cgen', L.map((x, i) => [i, T(x.name)]), g) + '</div>';
-        })() +
-        (() => {          // audit 8 (lot A3) : les écuries en piste (deux voitures chacune, même livrée), avec leur voiture (lot A2)
+        })();
+    const foe = (() => { const mx = catMaxField(q.cat), list = QUICK_FIELDS.filter((v) => v <= mx); if (!list.includes(mx)) list.push(mx);          // seulement les nombres possibles dans cette catégorie
+          return '<div class="srow"><div class="sl"><b>' + T('Nombre de voitures') + '</b><small>' + T('Toi compris · {n} au maximum en {k}', { n: mx, k: T(CAT[q.cat].name) }) + '</small></div>' +
+            this.qChips('field', list.map((v) => [v, v ? String(v) : T('Auto ({n})', { n: Math.min(mx, FIELD[q.track] || 22) })]), q.field > mx ? mx : q.field) + '</div>'; })() +
+      '<div class="srow"><div class="sl"><b>' + T('Combativité des adversaires') + '</b><small>' + T(['Comme leurs pilotes', 'Ils laissent de la place et prennent moins de risques', 'Ils attaquent, ferment la porte et se touchent plus'][q.aggr | 0]) + '</small></div>' + this.qChips('aggr', [[0, T('Normale')], [1, T('Calme')], [2, T('Agressive')]], q.aggr | 0) + '</div>' +
+      (() => {          // audit 8 (lot A3) : les écuries en piste (deux voitures chacune, même livrée), avec leur voiture (lot A2)
           const dId = (CAT[q.cat] || {}).disc, D = DISC[dId] || {}, n = Math.max(2, Math.min(q.field || FIELD[q.track] || 22, D.field || CFG.race.maxCars, CFG.race.maxCars)), nT = Math.ceil((n - 1) / 2), ids = [];
           for (let i = 0; i < nT; i++) if (Meta.team(i)) ids.push(i);
           const cpt = !q.same && Concept.on(dId);
           if (q.tm > 0 && !ids.includes(q.tm - 1) && Meta.team(q.tm - 1)) { ids.pop(); ids.push(q.tm - 1); }          // lot G : ton écurie est toujours au départ
           return '<div class="srow"><div class="sl" style="width:100%"><b>' + T('Écuries') + '</b><small>' + T('{n} écuries de deux voitures, à la même livrée.', { n: ids.length }) + '</small><div class="chips"><div class="chip" data-bs="teamed" role="button">' + T('Renommer, repeindre ▸') + '</div></div>' +
             ids.map((i) => { const t = Meta.team(i); return '<div class="cptl"><span><i class="tsw" style="background:' + hex6(t.body) + ';border-color:' + t.c2 + '"></i>' + escH(T(t.name)) + '</span>' + (cpt ? Concept.chips(Concept.forTeam(i, 0), dId) : '') + '</div>'; }).join('') + '</div></div>';
-        })() +
-        '<div class="srow"><div class="sl"><b>' + T('Combativité des adversaires') + '</b><small>' + T(['Comme leurs pilotes', 'Ils laissent de la place et prennent moins de risques', 'Ils attaquent, ferment la porte et se touchent plus'][q.aggr | 0]) + '</small></div>' + this.qChips('aggr', [[0, T('Normale')], [1, T('Calme')], [2, T('Agressive')]], q.aggr | 0) + '</div>' +
-        (Sp.stops === 'none' ? '' : '<div class="srow"><div class="sl"><b>' + T('Arrêt obligatoire') + '</b><small>' + T('Au moins un arrêt avec changement de pneus, sinon une pénalité : le temps d\'un arrêt, plus 10 s') + '</small></div>' + this.qChips('mstop', [[0, T('Non')], [1, T('Oui')]], q.mstop | 0) + '</div>') +
-        '<div class="srow"><div class="sl"><b>' + T('Règles') + '</b><small>' + this.qRuleTxt(dSp, rules[0]) + '</small></div>' + this.qChips('rules', QUICK_RULES.map(([v, n]) => [v, T(n)]), q.rules) + '</div>';
-      if (q.rules === 'custom') h += QUICK_RULE_ROWS.filter(([k]) => Sport.rule(dSp, k)).map(([k, n]) => row(T(n), this.qChips('rule-' + k, [[0, T('Non')], [1, T('Oui')]], q[k]))).join('');
-      h += '<h3 class="sech">' + T('AIDES POUR CETTE COURSE') + '</h3>';
-      for (const k of ['assist', 'autogas', 'hint']) { const S = SETTINGS.find((s) => s.key === k); h += row(T(S.label), this.qChips('aid-' + k, [[-1, T('Comme dans Réglages')]].concat(S.opts.map((o, i) => [i, T(o)])), q[k])); }
-      h += '<div class="srow"><div class="sl"><b>' + T('Rattrapage') + '</b><small>' + T('Loin derrière, ta voiture gagne jusqu\'à 2,5 % de vitesse ; le gain disparaît dans le top 5. Un voyant ⇡ s\'affiche quand il agit.') + '</small></div>' + this.qChips('cu', [[0, T('Non')], [1, T('Oui')]], q.cu === 0 ? 0 : 1) + '</div>';
-      h += '</div>';
-    }
-    return h + '</div>';
+        })();
+    const rul = (!Sp.laps ? '' : '<div class="srow"><div class="sl"><b>' + T('Départ') + '</b><small>' + T(['Comme dans la vraie catégorie', 'Feux, voitures arrêtées sur la grille', 'Derrière la voiture de sécurité, en roulant'][q.stype | 0]) + '</small></div>' + this.qChips('stype', [[0, T('Selon la catégorie')], [1, T('Arrêté')], [2, T('Lancé')]], q.stype | 0) + '</div>') +
+      (Sp.stops === 'none' ? '' : '<div class="srow"><div class="sl"><b>' + T('Arrêt obligatoire') + '</b><small>' + T('Au moins un arrêt avec changement de pneus, sinon une pénalité : le temps d\'un arrêt, plus 10 s') + '</small></div>' + this.qChips('mstop', [[0, T('Non')], [1, T('Oui')]], q.mstop | 0) + '</div>') +
+      '<div class="srow"><div class="sl"><b>' + T('Règles') + '</b><small>' + this.qRuleTxt(dSp, rules[0]) + '</small></div>' + this.qChips('rules', QUICK_RULES.map(([v, n]) => [v, T(n)]), q.rules) + '</div>' +
+      (q.rules === 'custom' ? QUICK_RULE_ROWS.filter(([k]) => Sport.rule(dSp, k)).map(([k, n]) => row(T(n), this.qChips('rule-' + k, [[0, T('Non')], [1, T('Oui')]], q[k]))).join('') : '');
+    const aid = ['assist', 'autogas', 'hint'].map((k) => { const S = SETTINGS.find((s) => s.key === k); return row(T(S.label), this.qChips('aid-' + k, [[-1, T('Comme dans Réglages')]].concat(S.opts.map((o, i) => [i, T(o)])), q[k])); }).join('') +
+      '<div class="srow"><div class="sl"><b>' + T('Rattrapage') + '</b><small>' + T('Loin derrière, ta voiture gagne jusqu\'à 2,5 % de vitesse ; le gain disparaît dans le top 5. Un voyant ⇡ s\'affiche quand il agit.') + '</small></div>' + this.qChips('cu', [[0, T('Non')], [1, T('Oui')]], q.cu === 0 ? 0 : 1) + '</div>';
+    return [['wx', 'Météo et dégâts', wx], ['car', 'Voiture', car], ['foe', 'Adversaires', foe], ['rul', 'Règles', rul], ['aid', 'Aides', aid]];
+  },
+  /* une rangée d'onglets, puis la page choisie ; les autres restent dans la page, cachées */
+  qPager(P) {
+    const cur = P.some((p) => p[0] === this.qOpg) ? this.qOpg : P[0][0];
+    return '<div class="qopt" role="tablist">' + P.map(([id, n]) => '<div class="chip' + (id === cur ? ' on' : '') + '" data-q="opg:' + id + '" role="button">' + T(n) + '</div>').join('') + '</div>' +
+      P.map(([id, , h]) => '<div class="qopg"' + (id === cur ? '' : ' hidden') + '>' + h + '</div>').join('');
+  },
+  /* championnat : les mêmes pages, repliées sous une ligne qui les résume */
+  qAdvanced(q) {
+    const W = SETTINGS.find((s) => s.key === 'weather'), DM = SETTINGS.find((s) => s.key === 'dmg'), rules = QUICK_RULES.find((r) => r[0] === q.rules) || QUICK_RULES[0], N = quickField(q), sky = QUICK_SKIES.find((s) => s[0] === q.sky) || QUICK_SKIES[0];
+    const sum = T('{n} voitures', { n: N }) + ' · ' + T(W.opts[q.weather]) + ', ' + T(sky[1]).toLowerCase() + ' · ' + T('dégâts {d}', { d: T(DM.opts[q.dmg]).toLowerCase() }) + ' · ' + T(PHYS_MODES[q.phys].name) + ' · ' + T('règles : {r}', { r: T(rules[1]).toLowerCase() }) + (q.cu ? ' · ' + T('rattrapage actif') : '');          // plan 2027, lot 2 : le coup de pouce se voit dans le résumé
+    return '<div class="qadv' + (this.qAdv ? ' open' : '') + '"><div class="qadvh" data-q="adv" role="button" aria-expanded="' + this.qAdv + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><b>' + T('Options avancées') + '</b><span>' + escH(sum) + '</span></div>' + (this.qAdv ? '<div class="qadvb">' + this.qPager(this.qAdvPages(q)) + '</div>' : '') + '</div>';
   },
   /* sous la voiture : changer de catégorie avec les flèches, ou ouvrir la liste ; et le bouton qui referme une liste */
   qPick(q) {
@@ -256,12 +261,12 @@ Object.assign(Game, {
   qModelAt(q) { const kind = DISC[CAT[q.cat].disc].body || 'stock', t = this.qTeamAt(q); return t >= 0 ? Modeles.ofTeam(kind, t) : Modeles.own(this, kind); },
   /* le panneau de droite : circuit, réglages courants, autres options, départ */
   qSide(q, sub, extra, goTxt, more) {
-    const len = TRACKS[q.track].len;
+    const len = TRACKS[q.track].len, full = this.qView === 'opt' && (this.qTab === 'race' || this.qTab === 'duo'); if (full) extra = '';          // options ouvertes : durée et adversaires y sont déjà
     return '<div class="qtp"><div class="qsb" data-q="trkm:-1" role="button" aria-label="' + T('Circuit précédent') + '">' + QARR[0] + '</div><div class="qprev">' + trackSvg(q.track, 'trk big') + '</div>' +
       '<div class="qsb" data-q="trkm:1" role="button" aria-label="' + T('Circuit suivant') + '">' + QARR[1] + '</div></div>' +
       '<div class="qtn" data-q="view:trk" role="button"><b class="qpname">' + escH(T(TRACKS[q.track].name)) + '</b><small>' + T('Tous les circuits') + '</small></div>' +
       '<div class="qpsub">' + (len ? fmtKm(len) + ' · ' : '') + escH(sub) + '</div>' + extra +
-      '<div class="qmore" data-q="view:opt" role="button">' + more + '</div>' +
+      '<div class="qmore" data-q="view:opt" role="button">' + (full ? T('Moins d\'options') : more) + '</div>' +
       '<div class="btn qgo" data-q="go" role="button">' + goTxt + ' <small>(' + T('Entrée') + ')</small></div>';
   },
   /* durées courantes (5, 7, 10 min) ; une durée en % choisie dans les options s'ajoute à la liste */
@@ -306,6 +311,7 @@ Object.assign(Game, {
     if (k === 'trkm') { const L = DISC[CAT[q.cat].disc].tracks, i = L.indexOf(q.track); return this.quickAct('track:' + L[(i + (+v) + L.length) % L.length], el); }
     if (k === 'mdl') { const b = DISC[CAT[q.cat].disc].body || 'stock', v1 = +v; Modeles.step(this, b, v1); return redraw(); }
     if (k === 'go') { this.quickGo(); return; }
+    if (k === 'opg') { this.qOpg = v; this.renderQuick(); const m = document.querySelector('#qkBody .qmain'); if (m && this.qTab === 'race') m.scrollTop = 0; return; }
     if (k === 'adv') { this.qAdv = !this.qAdv; this.renderQuick(); if (this.qAdv) this.revealAdv(); return; }
     if (k === 'cat') { if (!catFree(CAT[v])) return; q.cat = v; this.qView = this.qView === 'cat' && Epoques.has(v) ? 'era' : ''; const D = DISC[CAT[v].disc]; if (!D.tracks.includes(q.track)) q.track = D.tracks[0]; return redraw(); }
     if (k === 'era') { q.era = Epoques.keep(q.cat, v); if (!q.era) delete q.era; return redraw(); }

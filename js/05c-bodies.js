@@ -107,8 +107,8 @@ function buildBodyDecals(kind, num, mdl) {
    Référence de la grille : la surface la plus extérieure touchée par au moins un cinquième de ses sommets (une barre fine, un
    rétroviseur ne comptent pas). Un sommet qui ne touche rien, qui touche plus à l'extérieur qu'elle ou plus de 8 cm en retrait
    (la vitre au-dessus d'une portière basse) prend la référence : le numéro reste d'un seul tenant, jamais enfoncé. Avant : à une cote fixe par carrosserie, au-dessus de la tôle ou enfoncé dedans */
-function fitDecals(dg, body, wheels, G) {
-  G = G || 25; const C1 = G === 25 ? 4 : 1, C2 = G === 25 ? 20 : 3;          // G : sommets par pièce (25 : grille d'un numéro ; 4 : logo, coins dans l'ordre bas-gauche, bas-droite, haut-droite, haut-gauche)
+function fitDecals(dg, body, wheels) {
+  const G = 25, C1 = 4, C2 = 20;          // sommets par pièce (grille d'un numéro)
   const a = dg.attributes.position.array, n = dg.attributes.position.count, B = body && body.attributes.position ? body.attributes.position.array : null; if (!B) return;
   const nt = Math.floor(B.length / 9), OFF = 0.02, D = new Float32Array(G), H = new Uint8Array(G), cand = [];
   const W = (wheels || []).map((w) => ({ s: Math.sign(w.x || w.xi || 1), lo: Math.min(Math.abs(w.xi), Math.abs(w.x)) - 0.06, hi: Math.max(Math.abs(w.xi), Math.abs(w.x)) + 0.12, y: w.y, z: w.z, r2: (w.tr || w.y) * (w.tr || w.y) * 1.21 }));
@@ -156,6 +156,5 @@ function rebuildCar(car, kind, lv) {
   car.restPos = g.attributes.position.array.slice(); car.baseCol = g.attributes.color.array.slice(); car.dentAmt = new Float32Array(g.attributes.position.count);
   car.decals.geometry.dispose(); car.decals.geometry = buildBodyDecals(kind, car.num, car.mdl); fitDecals(car.decals.geometry, g, typeof WHEEL_LOG !== 'undefined' ? WHEEL_LOG : null); car.kind = kind || 'stock'; setVehDim(car, car.kind); { const bg = brakeGeoFor(car.kind, car.mdl); car.noBrakeLt = !bg; if (bg) car.brakeMesh.geometry = bg; } car.lost = 0; car.lod = CarLOD.lv;
   car.decals.material = lv && (lv.font || (lv.ncol != null && lv.ncol !== 0xffffff)) ? digitAtlas(lv.font | 0, lv.ncol == null ? 0xffffff : lv.ncol) : decalMat;
-  car.livery = lv || null; setLogos(car, lv && lv.logo != null ? lv.logo : car.logoK != null ? car.logoK : car.idx % 8);          // logoK : sponsor de l'écurie (audit 8, lot A3)
-  if (car.logoMesh) fitDecals(car.logoMesh.geometry, g, typeof WHEEL_LOG !== 'undefined' ? WHEEL_LOG : null, 4);          // lot F : logos posés sur la coque, comme les numéros (avant : à hauteur fixe)
+  car.livery = lv || null; setLogos(car);          // sponsors (05db-logos.js), une fois la tôle et les numéros en place
 }

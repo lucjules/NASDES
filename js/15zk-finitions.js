@@ -130,6 +130,22 @@ const Loader = (() => {
     const hit = (o) => { VB.set(car.x + px * o, car.y + 1, car.z + pz * o).sub(VA); const L = VB.length(); if (L < 4) return false; RC.set(VA, VB.divideScalar(L)); RC.near = 1.5; RC.far = L - 3; return RC.intersectObjects(list, false).length > 0; };
     const ok = !hit(0) || (!hit(1) && !hit(-1)); seen.set(k, ok); return ok;
   };
+  /* angle d'où l'hélicoptère voit la piste, par tranche de 30 m : 38°, sinon 57°, sinon 75° (presque au-dessus) ; la voiture et les 60 m devant elle */
+  const elSeen = new Map(), EL = [0.671, 1, 1.3], EF = {}; let elOf = null;
+  BCam.heliEl = function (car, d) {
+    const list = staticList(); if (elOf !== statics) { elOf = statics; elSeen.clear(); }
+    const T = Track.total, nb = Math.ceil(T / BK), b0 = Math.floor((((car.pj.s % T) + T) % T) / BK); let el = 0;
+    for (let i = 0; i < 3; i++) {
+      const b = (b0 + i) % nb, s = (b + 0.5) * BK, k = b * 1000 + Math.round(d); let v = elSeen.get(k);
+      if (v == null) {
+        const a = BCam.side({ pj: { s } }); Track.frame(s, EF); const y = Track.elevAt(s) + 1;
+        const free = (e, o) => { VA.set(EF.x, y, EF.z); VB.set(Math.cos(a + o) * Math.cos(e), Math.sin(e), Math.sin(a + o) * Math.cos(e)); VA.addScaledVector(VB, d); RC.set(VA, VB.negate()); RC.near = 1; RC.far = d - 3; return !RC.intersectObjects(list, false).length; };
+        v = EL.find((e) => free(e, 0) && free(e, 0.5) && free(e, -0.5)) || EL[2]; elSeen.set(k, v);
+      }
+      el = Math.max(el, v);
+    }
+    return el;
+  };
   BCam.tv = function (car, cam) {
     if (!this.nodes || this.trackId !== Track.id || !this.nodes[0].alt) this.build();
     staticList(); budget = 1;          // au plus une nouvelle mesure par image (un rayon le plus souvent)
@@ -285,8 +301,6 @@ const Loader = (() => {
   const at = (key, ...items) => { const i = SETTINGS.findIndex((s) => s.key === key); SETTINGS.splice(i < 0 ? SETTINGS.length : i + 1, 0, ...items); };
   at('formation', { key: 'startLock', g: 'race', label: 'Feux au départ arrêté', hint: 'Réalistes : attends toi-même l\'extinction des feux (frein + gaz pour garder les tours, lâche le frein au départ) ; un faux départ est pénalisé · Assistés : la voiture attend l\'extinction ; garder l\'accélérateur enfoncé pendant les feux fait partir avec 0,3 s de retard', opts: ['Assistés', 'Réalistes (faux départ pénalisé)'] });
   at('assist', { key: 'scHold', g: 'drive', label: 'Pas de dépassement sous voiture de sécurité', hint: 'Sous neutralisation, ta voiture garde d\'elle-même ses distances avec celle de devant (les adversaires le font toujours)', opts: ['Non', 'Oui'] });
-  for (const k of ['startLock']) if (SET_REGROUP.race.indexOf(k) < 0) SET_REGROUP.race.splice(SET_REGROUP.race.indexOf('formation') + 1, 0, k);
-  if (SET_REGROUP.drive.indexOf('scHold') < 0) SET_REGROUP.drive.splice(SET_REGROUP.drive.indexOf('assist') + 1, 0, 'scHold');
 
   /* ---------- réglages de la voiture : boutons en butée grisés (carburant compris) ---------- */
   const rs = G.renderSetup; if (rs) G.renderSetup = function () {

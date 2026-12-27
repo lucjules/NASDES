@@ -37,7 +37,7 @@ const diff = (a, b, p, out) => {
     const r = await page.evaluate((k) => {
       const ex = JSON.parse(Save.exportText()).data, bak = localStorage.getItem(k + '.v3');
       const re = Save.importText(Save.exportText()), ex2 = JSON.parse(Save.exportText()).data;
-      return { ex, bak, re, ex2, V: Save.SAVE_V, note: typeof Save.note === 'function' ? Save.note() : '', bases: TEAMS.map((t) => t.base) };
+      return { ex, bak, re, ex2, V: Save.SAVE_V, note: typeof Save.note === 'function' ? Save.note() : '', bases: TEAMS.map((t) => t.base), marques: MARQUES.map((m) => m.n) };
     }, KEY);
     const pb = [];
     if (errs.length) pb.push('erreurs de page : ' + errs.slice(0, 2).join(' ; '));
@@ -53,6 +53,8 @@ const diff = (a, b, p, out) => {
     for (const [i, c] of strip.careers.entries()) if (c.started) for (const k of CONV) { delete c[k]; if (ref.careers && ref.careers[i]) delete ref.careers[i][k]; }
     /* argent façon F1 25 (docs/ARGENT.md) : la prime du sponsor passe à la nouvelle échelle, jamais en dessous de l'ancienne */
     for (const [i, c] of strip.careers.entries()) { const a = c.contract, b = ref.careers && ref.careers[i] && ref.careers[i].contract; if (a && b && a.reward !== b.reward) { if (!(a.reward > b.reward && a.reward < b.reward * 40)) pb.push('prime du sponsor mal convertie : ' + b.reward + ' → ' + a.reward); delete a.reward; delete b.reward; } }
+    /* sponsors (docs/SPONSORS.md) : l'ancienne marque du contrat est remplacée par une marque de la nouvelle liste ; tout autre nom reste une différence */
+    for (const [i, c] of strip.careers.entries()) { const b = ref.careers && ref.careers[i] && ref.careers[i].contract; if (c.contract && b && !r.marques.includes(b.brand) && r.marques.includes(c.contract.brand)) b.brand = c.contract.brand; }
     /* R6 : plus d'emplacements d'histoire ; leurs carrières deviennent des carrières de pilote avec récit (vérifié par tools/harness/recit.js) */
     delete strip.stories; delete ref.stories; for (const c of ref.careers || []) { delete c.storySlot; delete c.storyKey; }
     /* R11 : gants (glv, gst) ajoutés à la livrée, à leur valeur par défaut, absents de la v3 ; une autre valeur reste une différence */

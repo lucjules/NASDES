@@ -99,3 +99,30 @@ La barre des menus reste en bas, sauf sur téléphone, depuis un salon en ligne 
 En stock-car, la voiture est sur chandelles, une roue démontée. Un mécanicien va chercher la roue au râtelier, la pose, l'autre serre les cinq écrous, contrôle, desserre, et la roue repart : environ 30 secondes. Ailleurs, l'un resserre les écrous et l'autre essuie la carrosserie. L'ingénieur lit sa tablette. Avec « Moins de mouvements », tout est immobile. Pendant qu'on peint la voiture, les mécaniciens s'écartent.
 
 Trois qualités : matières mates (Bas), reflets (Moyen), ombres et vernis (Haut et plus). `Showroom.clock = secondes` fige l'heure, pour les captures. En réglage Auto, le garage choisit seul : il part de la qualité basse, monte d'un cran si ses images prennent moins de 20 ms, redescend au-delà de 36 ms, et garde le résultat sur l'appareil (`ovalia.garage`).
+
+## Menus allégés (26 décembre 2026)
+
+Règle : un écran ne montre que ce qui sert à ce moment ; le reste a une seule place, facile à deviner.
+
+**Pause** (`js/15zzzl-pause.js`) : Reprendre, Recommencer, Réglages, Quitter la course. « Recommencer » et « Quitter » posent leur question sur place. Pas de « Recommencer » en carrière ni en ligne.
+
+| Retiré de la pause | Nouvelle place |
+| --- | --- |
+| Replacer la voiture | Touche R ; bouton à l'écran seulement si la voiture reste bloquée 2,5 s malgré le gaz ou le frein (`Coince`) |
+| Abandonner, Menu principal | « Quitter la course » |
+| Photo | Réglages › Graphismes (ouvert depuis la pause) |
+| Commandes, aide | Réglages › Commandes, Réglages › Partie |
+| Flashback | Sa touche et son bouton en course |
+| Plan d'arrêt | Menu rapide de la course |
+
+**Réglages** : sept pages (Partie, Pilotage, Commandes, Course, Affichage, Graphismes, Son). Les réglages rares sont dans des thèmes repliés (`SET_FOLDS`, `js/15h-menus.js`). Un nouveau réglage va dans `SET_REGROUP`, et dans `SET_FOLDS` s'il est rare.
+
+**Course rapide** : « Plus d'options » en six onglets (Course, Météo et dégâts, Voiture, Adversaires, Règles, Aides). La colonne de droite ne répète plus la durée ni les adversaires quand les options sont ouvertes.
+
+**Comment jouer** : quatre onglets, avec les vraies touches du joueur.
+
+**Clavier et manette** : dans une zone de texte vide, les flèches passent au bouton voisin (avant, on y restait coincé).
+
+Bancs : `nav`, `doigt`, `effets-reglages`, `reglages`, `superpositions`.
+
+**Rediffusion** : boutons de 42 px de haut au téléphone (25 à 29 avant).

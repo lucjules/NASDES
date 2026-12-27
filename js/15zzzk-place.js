@@ -12,14 +12,14 @@ const HudPlace = (() => {
   const FIXES = ['lapBox', 'chrono', 'minimap', 'spdBox', 'drsTag', 'feHud', 'driftHud', 'mfd', 'redPanel', 'mgrBar', 'enduBar', 'tiltBar', 'steerZone', 'btnPit', 'btnGup', 'btnGdn', 'btnBrake', 'btnGas', 'btnAtk', 'duo1', 'duo2', 'duo3', 'duo4'];
   /* du plus important au moins important ; d'abord ce qui reste affiché (un message ne le fait jamais bouger), puis les messages */
   const RESTE = ['tBar', 'tower', 'qualy', 'mirror', 'qBreak', 'tuto', 'elimHud', 'enduClock', 'vscD', 'wx', 'tyres', 'carMap', 'relative', 'delta'];
-  const PASSE = ['wrongWay', 'lights', 'pitgame', 'pitPick', 'funHud', 'banner', 'warn', 'toast', 'pitBoard', 'hlAsk', 'tvFlag', 'radio', 'cast', 'tvPit', 'tvg', 'assistTag', 'cash', 'nowPlay', 'help', 'fps'];
+  const PASSE = ['wrongWay', 'lights', 'pitgame', 'pitPick', 'stuck', 'funHud', 'banner', 'warn', 'toast', 'pitBoard', 'hlAsk', 'tvFlag', 'radio', 'cast', 'tvPit', 'tvg', 'assistTag', 'cash', 'nowPlay', 'help', 'fps'];
   const ORDRE = RESTE.concat(PASSE), PASSAGER = new Set(PASSE);
   const FONDU = new Set(['toast', 'banner', 'warn', 'cash', 'assistTag', 'carMap']);          // cachés par l'opacité : la classe « on » dit s'ils sont là
   const TEXTE = new Set(['banner']);          // une ligne large comme l'écran : seul le texte compte
   const COLONNE = new Set(['tower', 'wx']);          // rangés dans une colonne à l'échelle : le déplacement se compte dans cette échelle
   /* sur un petit écran, l'essentiel passe avant le confort : ces éléments-là laissent leur place à ceux d'ESSENTIEL, le temps du message */
   const CEDE = new Set(['wx', 'tyres', 'carMap', 'relative', 'delta', 'radio', 'cast', 'tvg', 'tvPit', 'tvFlag', 'hlAsk', 'nowPlay', 'enduClock']);
-  const ESSENTIEL = new Set(['tBar', 'mirror', 'qualy', 'qBreak', 'tuto', 'elimHud', 'vscD', 'wrongWay', 'lights', 'pitgame', 'pitPick', 'banner', 'warn', 'toast', 'pitBoard']);
+  const ESSENTIEL = new Set(['tBar', 'mirror', 'qualy', 'qBreak', 'tuto', 'elimHud', 'vscD', 'wrongWay', 'lights', 'pitgame', 'pitPick', 'stuck', 'banner', 'warn', 'toast', 'pitBoard']);
   const VITAL = new Set(['lights', 'wrongWay', 'pitPick', 'pitgame', 'warn']);          // ceux-là font même s'effacer le rétroviseur ou le classement
   const LOIN = { tBar: 40, wx: 70, mirror: 170 };          // au-delà de cette distance de sa place, mieux vaut attendre que se promener
   const ECART = 5;

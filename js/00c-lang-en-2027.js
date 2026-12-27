@@ -1072,5 +1072,27 @@ Object.assign(I18N.en, {
   "à la fin {d} %": "{d}% at the end",
   "LÈVE LE PIED": "LIFT OFF",
   "Batterie juste pour finir. Lève le pied avant les freinages.": "Battery is tight for the finish. Lift off before the braking zones.",
-  "Batterie vide. Freine fort pour la recharger un peu.": "Battery empty. Brake hard to recharge it a little."
+  "Batterie vide. Freine fort pour la recharger un peu.": "Battery empty. Brake hard to recharge it a little.",
+/* activités des marques (04a-marques.js) */
+  "Boisson énergisante": "Energy drink",
+  "Batteries": "Batteries",
+  "Soda": "Soda",
+  "Lubrifiants": "Lubricants",
+  "Téléphonie": "Phones",
+  "Compagnie aérienne": "Airline",
+  "Banque": "Bank",
+  "Assurances": "Insurance",
+  "Informatique": "Computing",
+  "Montres": "Watches",
+  "Tracteurs": "Tractors",
+  "Carrières et chantiers": "Quarries and building",
+  "Chips": "Crisps",
+  "Glaces": "Ice cream",
+  "Vêtements": "Clothing",
+  "Jeux vidéo": "Video games",
+  "Lavage auto": "Car wash",
+  "Café": "Coffee",
+  "Déménagement": "Removals",
+  "Lunettes": "Glasses",
+  "Matériel audio": "Audio gear"
 });
