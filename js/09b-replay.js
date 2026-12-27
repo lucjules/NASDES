@@ -78,7 +78,7 @@ const BCam = {
   },
   START: 1.7, WIDE: 2.6,
   heli(car, cam, t, k) {
-    k = k || 1;
+    k = k || 1; if (Plafonds.couvert(car.pj.s)) { Replay.chase(car, cam); return; }          // tunnel, salle : vue du ciel, on ne verrait que le toit
     if (cam.userData.tvNear) { cam.near = 0.5; cam.userData.tvNear = false; cam.updateProjectionMatrix(); }          // plan proche laissé par la caméra TV (voir Replay, poursuite)
     const a = k < 2 ? this.side(car) + 0.6 * Math.sin(t * 0.15) : t * 0.2, d = 38 + 18 * k, el = k < 2 ? this.climb(car, d, t) : 0.671, r = d * Math.cos(el), up = d * Math.sin(el), f = 0.08 * (k - 0.2), L = 2 * (car.hl || 2.4), sz = clamp(0.1 + 0.9 * L / 4.8, 0.42, 1.5);
     cam.position.set(car.x + Math.cos(a) * r, car.y + up, car.z + Math.sin(a) * r); cam.lookAt(car.x + car.vx * f, car.y, car.z + car.vz * f);
@@ -194,7 +194,7 @@ const Replay = (() => {
   const chase = (car, cam) => {
     if (cam.userData.tvNear) { cam.near = 0.5; cam.userData.tvNear = false; cam.updateProjectionMatrix(); }          // la caméra TV éloigne le plan proche (jusqu'à 12 m) : en poursuite, le sol devant l'objectif disparaissait
     const hx = Math.sin(car.th), hz = Math.cos(car.th), spd = Math.hypot(car.vx, car.vz), dist = 9.5 + spd * 0.02;
-    cam.position.set(car.x - hx * dist, car.y + 3.6, car.z - hz * dist); cam.lookAt(car.x + hx * 14, car.y + 1.1, car.z + hz * 14);
+    cam.position.set(car.x - hx * dist, car.y + 3.6, car.z - hz * dist); Plafonds.borne(cam.position, car); cam.lookAt(car.x + hx * 14, car.y + 1.1, car.z + hz * 14);
     if (Math.abs(cam.fov - 66) > 0.15) { cam.fov = 66; cam.updateProjectionMatrix(); }
   };
   /* caméra du replay : 0 = réalisateur automatique, 1 = poursuite, 2 = TV, 3 = hélico, 4 = embarquée */
@@ -231,7 +231,7 @@ const Replay = (() => {
   }
   const bytes = () => chunks.reduce((a, c) => a + (c ? c.byteLength : 0), 0) + (spare ? spare.byteLength : 0);          // R10 : mémoire du tampon, bornée à MAXN images (25 min au plus ; R15 : et au plafond en octets)
   const mem = () => ({ bytes: bytes(), cap: MAXN * ncars * NV * 4, budget: CAP(), minutes: n * STEP / 60, maxMin: MAXN / CHUNK, events: events.length });          // refonte R15 : banc tools/harness/memoire.js
-  return { on, P, STEP, get MAXN() { return MAXN; }, mem, reset, record, evt, start, stop, seek, update, available, now, clipGo, get abs() { return base + now(); }, get base() { return base; }, get bytes() { return bytes(); }, get cap() { return MAXN * ncars * NV * 4; }, get n() { return n; }, get length() { return length(); }, get events() { return events; }, scrub, fbSnap, fbLoad };
+  return { on, P, STEP, get MAXN() { return MAXN; }, mem, reset, record, evt, start, stop, chase, seek, update, available, now, clipGo, get abs() { return base + now(); }, get base() { return base; }, get bytes() { return bytes(); }, get cap() { return MAXN * ncars * NV * 4; }, get n() { return n; }, get length() { return length(); }, get events() { return events; }, scrub, fbSnap, fbLoad };
 })();
 
 /* ---------- mode photo : caméra libre en orbite autour d'une voiture, capture en PNG ---------- */
@@ -243,7 +243,7 @@ const Photo = {
   zoom(k) { this.dist = clamp(this.dist * k, 4, 60); },
   apply(cam) {
     const c = this.target; if (!c) return; const cp = Math.cos(this.pitch);
-    cam.position.set(c.x + Math.sin(this.yaw) * cp * this.dist, Math.max(0.6, c.y + 0.9 + Math.sin(this.pitch) * this.dist), c.z + Math.cos(this.yaw) * cp * this.dist); cam.lookAt(c.x, c.y + 0.9, c.z);
+    cam.position.set(c.x + Math.sin(this.yaw) * cp * this.dist, Math.max(0.6, c.y + 0.9 + Math.sin(this.pitch) * this.dist), c.z + Math.cos(this.yaw) * cp * this.dist); Plafonds.borne(cam.position, c); cam.lookAt(c.x, c.y + 0.9, c.z);
     if (Math.abs(cam.fov - this.fov) > 0.1) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
   },
   save(canvas) {                // à appeler juste après le rendu, dans la même image
