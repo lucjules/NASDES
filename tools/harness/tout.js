@@ -50,6 +50,7 @@ const G = {
     { n: 'caracteres', c: A + 'caracteres.js --out=%c', t: 600 },
     { n: 'reprise', c: A + 'reprise.js', t: 600 },
     { n: 'flashback', c: H + 'flashback.js', t: 300 },
+    { n: 'image', c: H + 'image.js', t: 300 },
     { n: 'enchainements', c: H + 'enchainements.js', t: 300 },
     { n: 'glisse', c: H + 'glisse.js', t: 300 },
     { n: 'coach', c: H + 'coach.js --out=%c', t: 900 },
@@ -183,7 +184,7 @@ const RAPIDE = {
 const tronc = (n) => n.replace(/-\d+$/, ''), mode = (n) => process.env.OVALIA_RAPIDE || (RAPIDE[2].includes(tronc(n)) ? '2' : RAPIDE[1].includes(tronc(n)) ? '1' : '0');
 /* durées mesurées (s, déc. 2026, quatre bancs à la fois), pour répartir les bancs entre les machines ; un banc absent compte 200 s */
 const DUREE = {
-  doigt: 60, 'route-1': 100, 'route-2': 100, tenir: 90, 'batterie-fe-1': 250, 'batterie-fe-2': 250, 'tenir-tout': 800, 'promesses-1': 90, 'promesses-2': 90, 'tours-vrais': 90,
+  image: 30, doigt: 60, 'route-1': 100, 'route-2': 100, tenir: 90, 'batterie-fe-1': 250, 'batterie-fe-2': 250, 'tenir-tout': 800, 'promesses-1': 90, 'promesses-2': 90, 'tours-vrais': 90,
   'direction-gp': 90, glisse: 25, 'ui-en-1': 117, 'ui-en-2': 430, 'ui-en-3': 306, tribunes: 1130, mfd: 75, 'pneus-pluie': 40, patron: 242, 'numeros-1': 350, 'numeros-2': 350, 'numeros-3': 350, 'numeros-4': 350,
   'superpositions-1': 220, 'superpositions-2': 220, 'superpositions-3': 220, 'superpositions-4': 220, 'superpositions-5': 220, tele: 247, radio: 357,
   volant: 92, 'disciplines-1': 600, 'disciplines-2': 600, 'disciplines-3': 600, 'disciplines-4': 600,
@@ -208,6 +209,7 @@ function tranche(all, spec) {
 const SOCLE = ['statique', 'nav', 'determinism', 'save-migration', 'races'];
 const COMMUN = /^tools\/harness\/(lib|serve|faux-serveur)\.js$|^\.github\/workflows\/bancs|^vendor\//;          // sert à tous les bancs : tout est relancé
 const TABLE = [
+  [/15zh-details|05p-paysage|05-car|05t-stock|05d-livery|05db-logos|04a-marques|15q-custom|15x-editor|15ze-editor2|harness\/image/, ['image']],
   [/04b-phys|05-car|05b-mech|08-input|14-sound|15-game|ingenieur|mfd|15h-menus/, ['effets-reglages', 'reglages']],
   [/plafonds|09-camera|track|circuits|04-world|ponts|decors/, ['plafonds']],
   [/09-camera|09b-replay|zzzn-vues/, ['vues']],

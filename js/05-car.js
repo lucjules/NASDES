@@ -13,7 +13,10 @@ const DIGITS = (() => {   // atlas 10x10 des numéros 0-99, généré par canvas
   }
   return AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
 })();
-const decalMat = new THREE.MeshBasicMaterial({ map: DIGITS, transparent: true, alphaTest: 0.35, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });          // audit 8 (lot F) : devant les autocollants (-3), le numéro reste lisible (avant : -2, sous eux)
+/* numéros, logos et autocollants : éclairés comme la peinture qui les porte. Avant : une matière sans lumière, ils brillaient la nuit et à l'ombre
+   off : qui passe devant l'autre (logo -2, autocollant -3, numéro -4) */
+const decalSkin = (map, off, o) => new THREE.MeshLambertMaterial(Object.assign({ map, transparent: true, alphaTest: 0.35, polygonOffset: true, polygonOffsetFactor: off, polygonOffsetUnits: off }, o));
+const decalMat = decalSkin(DIGITS, -4);          // audit 8 (lot F) : devant les autocollants (-3), le numéro reste lisible (avant : -2, sous eux)
 const carMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 const blobTex = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
