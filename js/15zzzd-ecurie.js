@@ -22,6 +22,8 @@
   const text = (f, v, t, n) => '<label class="bst"><span>' + t + '</span><input type="text" data-bsi="' + f + '" maxlength="' + n + '" value="' + escH(v) + '" autocomplete="off" spellcheck="false"></label>';
   /* une voiture vue de côté, aux deux couleurs de l'écurie : l'aperçu de l'éditeur */
   const flag = (a, b, id) => '<svg class="bsflag" viewBox="0 0 120 34" aria-hidden="true"' + (id ? ' id="' + id + '"' : '') + '><path class="a" d="M4 24q0-7 9-8l18-2q12-9 27-9h10q14 0 24 9l16 2q9 1 9 8v2q0 2-3 2H7q-3 0-3-2z" fill="' + hex6(a) + '" stroke="rgba(255,255,255,.4)"/><path class="b" d="M5 21h112v3H5z" fill="' + hex6(b) + '"/><path d="M37 14q9-6 21-6h9q12 0 19 6z" fill="#0b0f18"/><circle cx="28" cy="27" r="6.5" fill="#15171c"/><circle cx="93" cy="27" r="6.5" fill="#15171c"/><circle class="b" cx="28" cy="27" r="3" fill="' + hex6(b) + '"/><circle class="b" cx="93" cy="27" r="3" fill="' + hex6(b) + '"/></svg>';
+  /* le blason de l'écurie ; celles fondées avant les blasons gardent leur petite voiture */
+  const crest = (cr) => '<span class="bscr">' + (Blason.html(cr, 52) || flag(cr.boss.col, cr.boss.c2, 'bsFlag')) + '</span>';
   const paintFlag = (id, a, b) => { const s = $(id); if (!s) return; s.querySelectorAll('.a').forEach((e) => e.setAttribute('fill', hex6(a))); s.querySelectorAll('.b').forEach((e) => e.setAttribute('fill', hex6(b))); };
   /* usure du moteur : courses faites depuis la dernière révision */
   const wearRow = (cr) => { const e = cr.boss.eng, n = Motoriste.eng(cr).r, k = clamp(1 - e.u / n, 0, 1), l = Motoriste.late(cr); return row(T('Révision'), l > 0 ? '<b class="neg">' + T('à faire') + '</b>' : T('dans {n} course(s)', { n: Math.max(1, Math.ceil(n - e.u)) }), l > 0 ? 'no' : '') + bar(k, 0.15, 0.4); };
@@ -31,7 +33,7 @@
   const CARDS = {
     ident(cr) {
       const b = cr.boss, k = cr.tr.filter((x) => x > cr.tr[b.t]).length + 1, ct = Meta.teamStandings(cr), i = ct.findIndex((r) => r.t === b.t);
-      let h = '<div class="bsid">' + flag(b.col, b.c2, 'bsFlag') + '<div><b style="color:' + Ecuries.uiCol(b.col) + '">' + escH(b.name) + '</b><small>' + T(b.how === 'buy' ? 'Rachetée saison {s}' : 'Fondée saison {s}', { s: b.since }) + '</small></div></div>' +
+      let h = '<div class="bsid">' + crest(cr) + '<div><b style="color:' + Ecuries.uiCol(b.col) + '">' + escH(b.name) + '</b><small>' + T(b.how === 'buy' ? 'Rachetée saison {s}' : 'Fondée saison {s}', { s: b.since }) + '</small></div></div>' +
         row(T('Force de l\'écurie'), stars(cr.tr[b.t]) + ' ' + T('{r} sur {n} écuries', { r: ord(k), n: cr.tr.length })) + (cr.round > 0 && i >= 0 ? row(T(Meta.ctr(cr, 'Constructeurs')), ord(i + 1) + ' · ' + T('{n} pts', { n: ct[i].p })) : '') +
         note(T('La force suit d\'une saison à l\'autre ton usine, ton personnel, tes nouvelles pièces et tes résultats.'));
       if (this.bossEd) h += '<div class="bsed">' + text('b.name', b.name, T('Nom de l\'écurie'), Ecuries.NAME) + chips([color('b.col', b.col, T('Carrosserie')), color('b.c2', b.c2, T('Accent'))]) + '</div>';
@@ -187,7 +189,7 @@
     /* QG, prochaine course : l'essentiel, et ce qui attend une décision */
     bossNext(cr) {
       const b = cr.boss, B = Patron.budget(cr), ct = Meta.teamStandings(cr).findIndex((r) => r.t === b.t) + 1, todo = this.bossTodo(cr);
-      return '<div class="hcard bscard"><h3>' + T('TON ÉCURIE') + '</h3><div class="bsid">' + flag(b.col, b.c2) + '<div><b style="color:' + Ecuries.uiCol(b.col) + '">' + escH(b.name) + '</b><small>' + (cr.round > 0 && ct ? T(Meta.ctr(cr, '{r} chez les constructeurs'), { r: ord(ct) }) : T('Pilote-patron')) + '</small></div></div>' +
+      return '<div class="hcard bscard"><h3>' + T('TON ÉCURIE') + '</h3><div class="bsid">' + crest(cr) + '<div><b style="color:' + Ecuries.uiCol(b.col) + '">' + escH(b.name) + '</b><small>' + (cr.round > 0 && ct ? T(Meta.ctr(cr, '{r} chez les constructeurs'), { r: ord(ct) }) : T('Pilote-patron')) + '</small></div></div>' +
         [0, 1].map((k) => { const s = Patron.seatOf(cr, k), d = Patron.drv(cr, s); return row('#' + this.bossNum(cr, k) + ' ' + escH(d.name) + (s ? '' : ' · ' + T('tu le conduis')), stars(d.skill)); }).join('') + row(T('Avant les primes de course'), signed(B.fixed - B.spend), B.fixed >= B.spend ? 'ok' : 'no') +
         (todo.length ? note('<b>' + T('À décider :') + '</b> ' + todo.join(' · ')) : '') + chips([chip('tab', T('Diriger l\'écurie ▸'), true)]) + '</div>';
     },
@@ -269,7 +271,7 @@
     /* un champ : chaque frappe est gardée tout de suite (un bouton touché juste après ne perd rien) ; à la fin, l'écran est redessiné */
     bossInput(f, val, end) {
       const [s, k] = f.split('.'), num = parseInt(String(val).slice(1), 16) || 0, cr = this.career;
-      if (s === 'b' && Patron.on(cr)) { Patron.rename(cr, k === 'name' ? { name: val } : { [k]: num }); paintFlag('bsFlag', cr.boss.col, cr.boss.c2); }
+      if (s === 'b' && Patron.on(cr)) { Patron.rename(cr, k === 'name' ? { name: val } : { [k]: num }); for (const e of document.querySelectorAll('.bscr')) e.outerHTML = crest(cr); }
       else if (s === 't') { const v = Ecuries.view(this.root, this.teSel); if (k === 'n' && val === T(v.def)) val = v.def; Ecuries.set(this.root, this.teSel, { [k]: k === 'c' || k === 'a' ? num : val }); const w = Ecuries.view(this.root, this.teSel); paintFlag('teFlag', w.body, w.acc); }
       else return;
       this.bossLive(s);

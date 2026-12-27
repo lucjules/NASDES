@@ -750,9 +750,9 @@ body.cb1 .btn{background:var(--y)}
 .ncbl{display:flex;flex-wrap:wrap;gap:6px}.ncb{padding:4px;border-radius:10px;border:2px solid transparent;cursor:pointer}.ncb.on{border-color:var(--y);background:#1d2540}
 .nccard{padding:12px 14px;border-radius:12px;background:var(--surf);border:1px solid var(--line)}.nccard .nccrest{margin-bottom:8px}
 .ncfold{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;background:var(--surf);border:1px solid var(--line);cursor:pointer}.ncfold span{flex:1 1 auto;color:var(--mute);font-size:13.5px}.ncfold i{font-style:normal}
-.ncfoot{flex:none;display:flex;gap:10px}.ncfoot .btn{margin:0}#ncPrev{flex:0 0 auto}#ncGo{flex:1 1 auto}#ncNote{margin:0;font-size:13px;text-align:center;min-height:1.2em}
+.ncfoot{flex:none;display:flex;gap:10px}.ncfoot .btn{margin:0;display:flex;align-items:center;justify-content:center}#ncPrev{flex:0 0 auto}#ncGo{flex:1 1 auto}#ncNote{margin:0;font-size:13px;text-align:center;min-height:1.2em}
 #newc.show8 .ncpan{flex:0 1 auto;margin-top:auto}#newc.show8:not(.done8):has(#ncGo.wait) .ncpan{visibility:hidden}
-#newc .row2{display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:14.5px;line-height:1.3}#newc .row2 span{color:var(--mute)}#newc .row2 em{font-style:normal;font-weight:700;color:var(--ink);text-align:right}.ncspo .mq{margin:0 0 4px;max-width:70%}.ncspo .mq img{width:120px;height:40px}
+#newc .row2{display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:14.5px;line-height:1.3}#newc .row2 span{color:var(--mute);white-space:nowrap}#newc .row2 em{font-style:normal;font-weight:700;color:var(--ink);text-align:right}.ncspo .mq{margin:0 0 4px;max-width:70%}.ncspo .mq img{width:120px;height:40px}
 .nctabs .chip{flex:1 1 auto;text-align:center}.ncrgs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}.ncrg{display:grid;grid-template-columns:1fr 1fr;font-size:13px;font-weight:600}.ncrg span,.ncrg input{grid-column:1/-1;width:100%;margin:0;accent-color:var(--y)}.ncrg input{height:26px}.ncrg small{color:var(--mute)}.ncrg small:last-child{text-align:right}
 #hubTitle .blason{align-self:center}
 @media (max-width:1000px){.ncst span{display:none}}
@@ -1687,7 +1687,7 @@ svg.ti{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;str
 
 /* Audit 8 (lot G) · ton écurie et l'éditeur d'écuries (15zzzd-ecurie.js) */
 .bscard .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.bscard .note{margin-top:4px}
-.bsid{display:flex;align-items:center;gap:12px;margin:2px 0 8px}.bsid b{display:block;font-size:19px;line-height:1.15;overflow-wrap:anywhere}.bsid small{opacity:.75}
+.bsid{display:flex;align-items:center;gap:12px;margin:2px 0 8px}.bscr{flex:none;display:flex}.bsid b{display:block;font-size:19px;line-height:1.15;overflow-wrap:anywhere}.bsid small{opacity:.75}
 .bsflag{width:108px;height:31px;flex:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
 .bsed{margin:8px 0}.bsed .bsflag{width:150px;height:43px;margin-bottom:6px}.bsed .chips{margin-top:8px}
 .bst{display:block;margin:6px 0}.bst span{display:block;font-size:12px;opacity:.75;margin-bottom:3px}

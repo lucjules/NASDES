@@ -1,25 +1,12 @@
-# Reprendre : écurie, points, local (lots 6, 7 et 15)
+# Écurie, points, local (lots 6, 7 et 15)
 
-Branche `claude/project-thread-w97wp3`. Mis en pause le 27 décembre 2026 à la demande de dbvdc.
-
-## Fait et sur main
+## Fait
 - **Moteur et châssis au choix, sport par sport** (PR 149). Notice : `docs/CARRIERE.md`, « Moteur et châssis ». Banc : `mon-ecurie`.
+- **Créer son écurie en huit étapes** (lot 6, PR 166). Notice : `docs/CARRIERE.md`, « Créer son écurie ». Code : `js/15zzzo-creation.js`, `js/13q-toi.js`,
+  `js/15zl-accueil.js`. Bancs : `creation`, `patron-ui`. Carrières d'avant (pilote en stock-car et en kart, patron en GT sans blason ni moteur) ouvertes et
+  courues jusqu'à l'arrivée : elles restent dans leur sport.
 
-## Commencé : lot 6, créer son écurie (cette branche, en brouillon)
-Les huit étapes marchent en jeu : toi (visage, corps, âge), passé, écurie et blason, couleurs, moteur, châssis à essayer en piste, partenaire, bâche.
-Toute nouvelle carrière commence en kart. Notice : `docs/CARRIERE.md`, « Créer son écurie ». Code : `js/15zzzo-creation.js`, `js/13q-toi.js`, `js/15zl-accueil.js`.
-
-Essais bons : creation, mon-ecurie, save-migration, ecuries, recit-1, intersaison-1, achats, ui-fr-1 à 3. `patron-ui` échoue encore : sa partie 1 se bloque sur un clic (page.click, `b.name`), à la suite de la nouvelle création ; cause pas encore cherchée.
-
-Avant de fusionner :
-1. Mettre la branche à jour sur main, puis `node tools/harness/statique.js`.
-2. Lancer les essais restants : `node tools/harness/tout.js --bancs=recit-2,intersaison-2,pilote-1,pilote-2,pilote-3,garage,menu-carriere,developpement,carriere-vraie,journal,ecurie,patron,ui-en-3 --par=3`.
-3. Brancher le niveau choisi sur les aides : `startNewCareer` (15zzzo) ne règle pas `opt.assist`, `opt.brakeA`, `opt.rline`. À décider selon `CFG.career.levels`.
-4. Ouvrir une carrière d'avant (pilote, puis patron sans blason ni moteur) et finir une course : elle doit continuer dans son sport.
-5. Regarder sur téléphone la bâche et les trois partenaires avec le nouveau corps.
 Peut attendre : le sigle et le blason sur l'écran de course.
-
-But : un nouveau joueur a son écurie en cinq minutes sans lire de notice.
 
 ## Pas commencé : lot 7, les points
 Un seul nom par chose : « Points » (championnat), « Pièces à dépenser » (points de développement, avec leur symbole), « Confiance de l'écurie »

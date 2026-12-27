@@ -106,6 +106,7 @@ const Showroom = (() => {
     D.hemi.intensity = LUX * (q ? (pd ? 0.22 : 0.3) : pd ? 0.6 : 0.75); const f = q ? 1 : 0.6; const g = fx ? 0.72 : 1; spot.intensity = LUX * (pd ? 30 : 34 * g) * f; D.l2.intensity = LUX * (pd ? 9 : 22 * g) * f; D.l3.intensity = LUX * (pd ? 7 : 13 * g) * f;
     if (pd) { spot.position.set(5.2, 4.6, 7.5); D.l2.position.set(-0.6, 2.98, 0.2); D.l2.angle = 1.15; D.l3.position.set(0.5, 2.9, -3.2); D.l3.angle = 1.2; } else { spot.position.set(3.6, 6.6, 4.2); D.l2.position.set(-4.4, 6.4, 1.6); D.l2.angle = 0.72; D.l3.position.set(1.0, 6.6, -3.4); D.l3.angle = 0.95; }
     sc.environment = q ? envOf(R, pd) : null; sc.environmentIntensity = pd ? 0.6 : 0.85;
+    D.hemi0 = D.hemi.intensity; D.env0 = sc.environmentIntensity;
     sc.background.setHex(pd ? 0x060a14 : 0x0d1119); sc.fog.color.copy(sc.background);
   }
   /* ---------- l'écurie ---------- */
@@ -217,11 +218,12 @@ const Showroom = (() => {
     if (k) L.push({ id: 'sam', f: Toi.sam(ti.body, ti.acc), x: -hw - 0.75, z: -0.55, yaw: face(-hw - 0.75, -0.55, 0.6, 1.2), g: k === 4 ? 'montre' : 'mains_dos', vis: { sourire: 0.3 } });
     return L;
   }
-  /* la caméra de la création : le kart dans la place que laisse le panneau, plus près selon l'étape ; la bâche se regarde de face */
-  const NCV = [[0.45, 1.02, 0.95], [0.62, 1.3, 0.9], [0.1, 1.9, 1.3], [0.72, 1.15, 0.85], [2.62, 1.0, 0.8], [0.8, 1.05, 0.7], [0.5, 1.02, 0.75], [0.3, 1.75, 1.0]]; let ncv = null, ncp = null;
+  /* la caméra de la création : le kart dans la place que laisse le panneau, plus près selon l'étape ; la bâche se regarde de face.
+     NCN : recul en plus sur un écran étroit, pour garder tout le monde à l'image */
+  const NCV = [[0.45, 1.02, 0.95], [0.62, 1.3, 0.9], [0.1, 1.9, 1.3], [0.72, 1.15, 0.85], [2.62, 1.0, 0.8], [0.8, 1.05, 0.7], [0.5, 1.02, 0.75], [0.3, 1.75, 1.0]], NCN = [1, 1.45, 1.2, 1.25, 1.1, 1.3, 1.45, 1.6]; let ncv = null, ncp = null;
   function ncCam(n, L, size, wide, a, dt, reduce) {
     const v = NCV[n.step] || NCV[0], k = ncv && !reduce ? 1 - Math.exp(-dt * 3.2) : 1; ncv = ncv || v.slice(); for (let i = 0; i < 3; i++) ncv[i] += (v[i] - ncv[i]) * k;
-    const an = ncv[0] + (reduce ? 0 : 0.14 * Math.sin(spin * 1.6)), r = (L * 0.8 + 1.5) * ncv[1]; cam.position.set(Math.sin(an) * r, 0.9 + ncv[1] * 0.45, Math.cos(an) * r); cam.lookAt(0, ncv[2], 0); cam.fov = wide ? 36 : 46;
+    const an = ncv[0] + (reduce ? 0 : 0.14 * Math.sin(spin * 1.6)), r = (L * 0.8 + 1.5) * ncv[1] * (wide ? 1 : NCN[n.step] || 1); cam.position.set(Math.sin(an) * r, 0.9 + ncv[1] * 0.45, Math.cos(an) * r); cam.lookAt(0, ncv[2], 0); cam.fov = wide ? 36 : 46;
     const g = gensOk && n.step === 0 && GENS.get('moi');          // étape « Toi » : le visage de près, puis le corps en pied
     if (g) { const H = g.p.H, near = n.tab === 'face', x = g.p.root.position.x, z = g.p.root.position.z, d = (near ? 1.25 : n.tab === 'kit' ? 2.3 : 3.9) * (wide ? 1 : near ? 1.05 : 1.5), w = [x + Math.sin(0.35) * d, near ? H * 0.95 : H * 0.72, z + Math.cos(0.35) * d, x, near ? H * 0.9 : n.tab === 'kit' ? H * 0.66 : H * (wide ? 0.5 : 0.58), z]; ncp = ncp || w; for (let i = 0; i < 6; i++) ncp[i] += (w[i] - ncp[i]) * k; cam.position.set(ncp[0], ncp[1], ncp[2]); cam.lookAt(ncp[3], ncp[4], ncp[5]); } else ncp = null;
     const p = document.querySelector('#newc .ncpan'), b = p && p.getBoundingClientRect(), W = Math.max(1, innerWidth), H = Math.max(1, innerHeight), full = !b || n.pull && !n.shown;
@@ -232,6 +234,8 @@ const Showroom = (() => {
   function clothOf() {
     const S = car.userData.size, n = 56, X0 = -S.x / 2 - 0.5, Z0 = -S.z / 2 - 0.5, W = S.x + 1, Z = S.z + 1, cv = new THREE.Vector3(), H = new Float32Array(n * n), P = prev.bodyMesh.geometry.attributes.position;
     for (let i = 0; i < P.count; i++) { cv.fromBufferAttribute(P, i).applyMatrix4(prev.bodyMesh.matrixWorld); const a = Math.round((cv.x - X0) / W * (n - 1)), b = Math.round((cv.z - Z0) / Z * (n - 1)); if (a >= 0 && b >= 0 && a < n && b < n) H[b * n + a] = Math.max(H[b * n + a], cv.y + 0.07); }
+    /* chaque point couvre aussi ses voisins : la maille de la toile est plus lâche que celle-ci, un bout de tube passerait entre deux points */
+    { const H0 = H.slice(); for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { let m = 0; for (const o of [-n - 1, -n, -n + 1, -1, 0, 1, n - 1, n, n + 1]) m = Math.max(m, H0[j * n + i + o]); H[j * n + i] = m; } }
     /* la toile est tendue entre les points hauts : elle ne descend pas plus vite que sa pente */
     const sx = W / (n - 1), sz = Z / (n - 1), G2 = 2.6; for (let q = 0; q < 3; q++) for (const d of [1, -1]) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = d > 0 ? i : n - 1 - i, b = d > 0 ? j : n - 1 - j, o = b * n + a; if (a - d >= 0 && a - d < n) H[o] = Math.max(H[o], H[o - d] - sx * G2); if (b - d >= 0 && b - d < n) H[o] = Math.max(H[o], H[o - d * n] - sz * G2); }
     const at = (x, z) => { const u = (x - X0) / W * (n - 1), v = (z - Z0) / Z * (n - 1); if (u < 0 || v < 0 || u >= n - 1 || v >= n - 1) return 0.02; const a = u | 0, b = v | 0, f = u - a, g = v - b, o = b * n + a; return Math.max(0.02, (H[o] * (1 - f) + H[o + 1] * f) * (1 - g) + (H[o + n] * (1 - f) + H[o + n + 1] * f) * g); };
@@ -364,6 +368,7 @@ const Showroom = (() => {
     setTier(R, Garage.on(G) ? 'shop' : tierOf(cr || nc ? ti.cat : ql && CAT[ql.cat]), ti);
     dress(G, cr, ti); wallAds(); poseCrew(G, now / 1000, ti, reduce);
     gens(nc ? ncGens(nc, ti) : null, dt, nc); cover(G, nc, dt, ti, now / 1000, reduce);
+    if (D.hemi0 != null) { const u = nc && nc.step === 0 ? 1 : 0; D.hemi.intensity = D.hemi0 * (1 + 1.7 * u); sc.environmentIntensity = D.env0 * (1 + 0.7 * u); }          // étape « Toi » : le visage est éclairé de face, comme devant un miroir
     D.mon.visible = !hb && !nc;          // page « Course » : l'écran passerait derrière le nom de l'écurie, et la page dit déjà tout
     spin += dt * (reduce ? 0 : 0.18);
     const L = car ? car.userData.L : 4.5, a = 0.65 + 0.35 * Math.sin(spin), r = L * (hb ? 1.3 : 1.45) + 2.6;          // va-et-vient lent, toujours de trois quarts avant

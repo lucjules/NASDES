@@ -108,6 +108,9 @@ l'atelier et le kart derrière l'écran ; le bouton CONTINUER suffit partout, to
 
 1. **Toi** : visage, corps, casque et combinaison, âge au départ (10 à 20 ans). Rangé dans `career.driver.look` (`js/13q-toi.js`).
 2. **Ton passé** : enfant de mécano (pièces 10 % moins chères), champion du club (plus de fans), aidé par un commerçant (plus d'argent).
+   **Et au volant ?** : « Je débute », « J'ai déjà joué », « Je gère tout » règlent le niveau des adversaires et posent les aides dans les Réglages
+   (`CFG.career.levels`, `Game.ncAids`) ; « Mes réglages » ne touche à rien. Un nouveau joueur part sur « J'ai déjà joué » ; s'il a déjà une carrière ou
+   a changé ses aides, sur « Mes réglages ». L'essai du châssis se fait avec les aides choisies.
 3. **Ton écurie** : nom, sigle de trois lettres, blason (forme, fond, symbole).
 4. **Tes couleurs** : le kart, l'atelier et les tenues suivent aussitôt.
 5. **Ton moteur** et 6. **Ton châssis** : voir plus bas. Le châssis s'essaie en piste, trois tours, et les temps se comparent.
@@ -117,6 +120,9 @@ l'atelier et le kart derrière l'écran ; le bouton CONTINUER suffit partout, to
 La carrière n'est créée qu'à la dernière étape : revenir en arrière ne perd rien. L'écurie monte ensuite avec son pilote : à l'intersaison, jusqu'à
 quatre sports sont proposés, toujours à un prix payable, et une avance du sponsor garantit de quoi courir (`Patron.ways`, `Patron.enter`). Le pilote
 peut aussi signer ailleurs. Les carrières d'avant continuent telles quelles, dans leur sport.
+
+**L'histoire du karting suit** : `st.own` (posé par `Recit.sync`) dit que le joueur court dans sa propre écurie ; les cartes de `15zp-histoire-acte1.js` ont
+alors un autre texte (la camionnette, Sam qui monte ton moteur, pas de deuxième « premier sponsor »). `{age}` et `{nr}` donnent l'âge et le nombre de manches réels.
 
 **Montrer le joueur dans une scène** : `Perso.make(Toi.of(career, { coiffe, tenue }))` donne son visage, son âge du moment et sa combinaison. Une
 carrière d'avant reçoit un visage tiré de sa graine. `Toi.mere`, `Toi.pere` et `Toi.sam` donnent ses proches. `Blason.svg` et `Blason.draw` dessinent le blason.

@@ -30,8 +30,8 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 3. Écran de course | Pas commencé |  |
 | 4. Avant la course | Pneus pluie au stand **en ligne** ; le reste est **écrit**, deux tests en échec | PR 147 ; PR 165, branche `claude/project-thread-5tfrl2`, `docs/AVANT-COURSE.md` |
 | 5. Personnages | Base en ligne, pas encore visible en jouant. Pilote au volant **commencé** | PR 151 et 153 ; PR 157, branche `claude/project-thread-q3cq2q` |
-| 6. Création d'écurie | Moteur et châssis **en ligne** ; les huit étapes sont **écrites**, essais à finir | PR 149 ; PR 166, branche `claude/project-thread-w97wp3`, `docs/reprise/ECURIE.md` |
-| 7. Points | Pas commencé | `docs/reprise/ECURIE.md`, branche du lot 6 |
+| 6. Création d'écurie | **En ligne** | PR 149 et 166, `docs/CARRIERE.md` (« Créer son écurie ») |
+| 7. Points | Pas commencé | `docs/reprise/ECURIE.md` |
 | 8. Discussions, kart | **Commencé** | PR 161, branche `claude/project-thread-hs2r8c`, `docs/SCENES.md` |
 | 9. Arrivées, première partie | **Commencé** : kart seulement | PR 159, branche `claude/project-thread-xhsrfc`, `docs/ARRIVEES.md` |
 | 10. Arrivées, deuxième partie | Pas commencé | Même branche que le lot 9 |
@@ -39,7 +39,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 12. Nature et piste | **Commencé**, bien avancé | PR 158, branche `claude/project-thread-agponm`, `docs/NATURE.md` |
 | 13. Épreuves, première partie | **Écrit**, tests à finir puis à mettre en ligne | PR 162, branche `claude/project-thread-1as51q`, `docs/EPREUVES.md` |
 | 14. Épreuves, deuxième partie | Pas commencé | Fin de `docs/EPREUVES.md`, même branche |
-| 15. Ton local | Pas commencé | `docs/reprise/ECURIE.md`, branche du lot 6 |
+| 15. Ton local | Pas commencé | `docs/reprise/ECURIE.md` |
 | 16. Discussions, autres sports | Pas commencé | `docs/SCENES.md`, branche du lot 8 |
 | 17. Aides, volant, replay | Aides **en ligne** ; volant, vent, replays gardés et photo pas commencés | PR 155, `docs/AIDES.md` ; PR 156, branche `claude/project-thread-tx0lot`, `docs/SUITE-VOLANT-REPLAYS.md` |
 | 18. Kart en salle, un étage | **Écrit**, tests à finir puis à mettre en ligne | PR 164, branche `claude/project-thread-evzbdw`, `docs/SALLES.md` |
@@ -64,7 +64,6 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 162 | `claude/project-thread-1as51q` | Trois épreuves sur invitation (13, 14) |
 | 164 | `claude/project-thread-evzbdw` | Kart en salle, un étage (18, 19, 20) |
 | 165 | `claude/project-thread-5tfrl2` | Avant la course et pluie par sport (4) |
-| 166 | `claude/project-thread-w97wp3` | Création d'écurie (6, 7, 15) |
 
 Les autres branches `claude/project-thread-…` sont déjà fusionnées ou anciennes : rien à y reprendre pour ce plan.
 
@@ -82,7 +81,14 @@ En ligne depuis la reprise : rien encore.
 
 Lots 6, 7, 15. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thread-w97wp3` (PR 166).
 
-En ligne depuis la reprise : rien encore.
+En ligne depuis la reprise :
+- Lot 6 (PR 166) : créer son écurie en huit étapes, départ en kart, niveau au volant qui règle les aides et les adversaires, histoire du karting accordée à
+  ton écurie. Vu en Hyper Max et au petit téléphone (debout et couché), pas sur un vrai téléphone.
+
+Reste : lot 7, puis lot 15.
+
+À savoir pour les autres fils : le visage du joueur est `career.driver.look`, lu par `Toi.of(career)` (`js/13q-toi.js`), qui rend une fiche pour `Perso.make`.
+Les textes de l'acte 1 (karting) ont une version « ton écurie » (`st.own`) : garder les deux.
 
 ### Fil 3. Avant-course, pneus pluie et écran de course
 
@@ -164,13 +170,8 @@ Rien n'est codé.
 4. Visage du joueur : réglage à l'écran et sauvegarde (`driver.corps`, lu par `Profils.joueur`), à accorder avec le lot 6.
 5. Mesurer la fluidité. Piège : `js/06k-pilotes.js` reste juste avant `js/17-pwa.js` dans `index.html`.
 
-### Lots 6 et 7 : écurie et points
-Détail : `docs/reprise/ECURIE.md` sur la branche `claude/project-thread-w97wp3` (PR 166). Le choix du moteur et du châssis est en ligne (PR 149). Les huit étapes de la création marchent en jeu, et toute nouvelle carrière commence en kart.
-1. Mettre la branche à jour sur main, réparer le banc `patron-ui` (il se bloque sur un clic, cause pas encore cherchée) et lancer les bancs restants, listés dans ce document.
-2. Brancher le niveau choisi sur les aides de conduite.
-3. Ouvrir une ancienne carrière et finir une course : elle doit continuer dans son sport.
-4. Regarder la bâche et les partenaires au téléphone, puis fusionner.
-5. Lot 7, pas commencé : un seul nom par chose (Points, Pièces à dépenser, Confiance de l'écurie, Argent) et un seul écran animé après la course.
+### Lot 7 : points
+Détail : `docs/reprise/ECURIE.md`. Un seul nom par chose (Points, Pièces à dépenser, Confiance de l'écurie, Argent) et un seul écran animé après la course.
 
 ### Lots 8 et 16 : discussions en 3D
 1. PR 161 : trouver pourquoi l'image reste noire quand la scène tourne toute seule. C'est peut-être un vrai défaut.
