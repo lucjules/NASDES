@@ -31,9 +31,28 @@ function rimSpokes(B, M, x, y, z, r, col) {
 }
 /* visière : une bande dont les bords suivent les facettes de la sphère du casque (avant : en marches d'escalier) */
 const visorAt = (lx, ly, lz) => Math.abs(Math.atan2(lx, lz)) < 1.2 && Math.abs(ly) < 0.068;
+/* la forme du casque : plus étroit que profond, visière en retrait, mentonnière en avant, bas coupé au ras du cou (avant : une boule).
+   Les triangles sont coupés le long des bords du dessin (visière ; décor hp : bande, deux tons, couronne, damier) : bords nets, sans marches */
+function casqueForme(w, h, hp) {
+  const g = new THREE.SphereGeometry(0.16, w, h).toNonIndexed(), P = g.attributes.position.array; for (let i = 0; i < P.length; i += 3) {
+    let x = P[i] * 0.87, y = P[i + 1], z = P[i + 2] * 0.97; const f = z / 0.16, k = Math.abs(y) < 0.055 && Math.abs(Math.atan2(x, z)) < 1.1 ? 0.965 : 1, m = y < 0 && f > 0 ? smooth01(-y / 0.07) * f : 0;
+    x *= k * (1 - 0.06 * m); z = z * k + 0.03 * m; if (y < -0.118) y = -0.118 + (y + 0.118) * 0.2; P[i] = x; P[i + 1] = y; P[i + 2] = z;
+  }
+  const c = Math.cos(1.2), s = Math.sin(1.2), L = [[c, 0, -s, 0], [-c, 0, -s, 0]]; if (hp === 1) L.push([1, 0, 0, 0.035], [1, 0, 0, -0.035]); if (hp === 2) L.push([0, 1, 0, 0.01]); if (hp === 4) L.push([0, 1, 0, 0.085], [0, 1, 0, 0.11]);
+  if (hp === 5) for (let i = -3; i <= 3; i++) L.push([1, 0, 0, i / 22], [0, 1, 0, i / 22]); if (h !== 14) L.push([0, 1, 0, 0.068], [0, 1, 0, -0.068]);          // 14 rangées : deux d'entre elles tombent déjà au bord de la visière
+  let T = []; for (let i = 0; i < P.length; i += 9) T.push(Array.from(P.subarray(i, i + 9)));
+  for (const [a, b, d, e] of L) {
+    const O = []; for (const t of T) {
+      const D = [0, 3, 6].map((i) => t[i] * a + t[i + 1] * b + t[i + 2] * d - e), n = D.filter((v) => v > 1e-5).length, m = D.filter((v) => v < -1e-5).length; if (!n || !m) { O.push(t); continue; }
+      const q = [], r = []; for (let i = 0; i < 3; i++) { const j = (i + 1) % 3, A = t.slice(i * 3, i * 3 + 3), B = t.slice(j * 3, j * 3 + 3); if (D[i] >= -1e-5) q.push(A); if (D[i] <= 1e-5) r.push(A); if ((D[i] > 1e-5 && D[j] < -1e-5) || (D[i] < -1e-5 && D[j] > 1e-5)) { const u = D[i] / (D[i] - D[j]), M = A.map((v, l) => v + (B[l] - v) * u); q.push(M); r.push(M); } }
+      for (const p of [q, r]) for (let i = 2; i < p.length; i++) O.push([...p[0], ...p[i - 1], ...p[i]]);
+    } T = O;
+  }
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(T.flat(), 3)); o.computeVertexNormals(); g.dispose(); return o;
+}
 function helmet(B, x, y, z, s, col) {
   if (CarLOD.lv < 3 || CarLOD.park) return; const M = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(x, y, z));
-  B.addGeo(new THREE.SphereGeometry(0.16, 20, 14), M, (cx, cy, cz, nx, ny, nz) => (visorAt((cx - x) / s, (cy - y) / s, (cz - z) / s) ? [0.06, 0.07, 0.09] : col), 0);
+  B.addGeo(casqueForme(CarLOD.lv >= 4 ? 28 : 20, 14), M, (cx, cy, cz, nx, ny, nz) => (visorAt((cx - x) / s, (cy - y) / s, (cz - z) / s) ? [0.06, 0.07, 0.09] : col), 0);
 }
 /* vitres : en Hyper, les triangles de vitre passent dans un maillage transparent (on voit le pilote) */
 const GLASS_LIN = [0.13, 0.19, 0.27].map(lin);

@@ -43,6 +43,23 @@ Profils.autour('kart', n);                                                      
 
 **Accessoires** (`acc`, liste) : minerve, cotes (protège-côtes), gilet (presse), echarpe, cape, badge, medaille, sangles (retenue des bras). Chacun accepte `{ type, c1, c2 }` et épouse la carrure.
 
+## Pilotes : le corps au volant
+
+`js/06k-pilotes.js` assied le même corps dans les voitures, en course, au replay, en écran partagé et au garage (vue casque). Rien à appeler : la carrosserie dit où sont le siège, le volant et les pieds, et dessine seulement le casque.
+
+```js
+if (Pilotes.prend(L, { hip: [x, y, z], wheel: [x, y, z, rayon, inclinaison], feet: [écart, hauteur, devant], head: HEAD, suit, trim, glove })) helmet(…); else { /* anciennes formes : qualité basse, ou corps pas encore chargé */ }
+```
+
+- **Le joueur** : son personnage (`Profils.joueur`), vivant : ses mains suivent le volant, son buste se penche. **Les adversaires** : une pose figée par sport, partagée, un dessin par voiture.
+- Réglages facultatifs de la pose : `coude` (vers où ils pointent), `genoux` (écart), `cheville`, `prise`, `gros` (corpulence la plus forte qui tient dans la caisse).
+- À partir du niveau Haut pour le joueur, Très haut pour les autres ; dessous, et de loin, les formes simples restent.
+- Le casque (`helmet`, `casqueForme`, 15l-ambiance.js) a une vraie forme : visière en retrait, mentonnière, décor aux bords nets.
+
+Régler une pose : `node tools/perso/studio.js dossier --disc=sprint` donne une planche de près et mesure ce qui traverse la tôle (points roses). `node tools/perso/en-course.js` montre la même chose en course, avec le coût. Banc : `node tools/harness/pilotes.js` (tous les modèles, trois carrures, volant droit et braqué).
+
+**Piège** : `js/06k-pilotes.js` reste juste avant `js/17-pwa.js` dans `index.html` ; il entoure `rebuildCar` et `Game.render`, donc après tous ceux qui les changent.
+
 ## Coût
 
 | Niveau (`p.lod(n)`) | Triangles | Usage |

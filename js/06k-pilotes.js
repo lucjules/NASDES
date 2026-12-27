@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   6k. LE PILOTE DANS SA VOITURE OUVERTE (kart, tondeuse, sprint, midget, modifieds ; docs/PERSONNAGES.md)
+   6k. LE PILOTE DANS SA VOITURE OUVERTE (kart, tondeuse, sprint, midget, modifieds, poids lourds ; docs/PERSONNAGES.md)
    Le corps de Perso remplace les tubes dessinés par la carrosserie. Celle-ci garde le casque et dit où sont le siège, le volant et les pédales
    (Pilotes.prend, appelé par 05t-kart.js et 05v-terre.js) ; le corps s'assied, sa tête tombe dans le casque, ses mains sur la jante.
    - Le joueur : un corps vivant. Les mains suivent le volant, le buste se penche avec les forces.
@@ -9,9 +9,10 @@
    ===================================================================== */
 const Pilotes = (() => {
   let place = null, mine = false; const BAKE = new Map(), v = new THREE.Vector3(), w = new THREE.Vector3();
-  /* pose : { hip, wheel [x, y, z, rayon, inclinaison], feet [écart, hauteur, devant], head } dans le repère de la voiture → vrai si la carrosserie doit laisser la place */
+  /* pose : { hip, wheel [x, y, z, rayon, inclinaison], feet [écart, hauteur, devant], head, coude, genoux, cheville } dans le repère de la voiture → vrai si la carrosserie doit laisser la place.
+     Une pose se règle avec tools/perso/studio.js, qui mesure ce qui traverse la tôle */
   function prend(L, pose) { if (!mine || L < 3 || !Perso.ok || CarLOD.park) return false; place = pose; return true; }
-  const options = (P, q) => ({ siege: q.siege, dos: q.dos, volant: [P.wheel[0] - P.hip[0], P.wheel[1], P.wheel[2] - P.hip[2], P.wheel[3], P.wheel[4]], pieds: [P.feet[0], P.feet[1], P.feet[2] - P.hip[2]], braque: 0, objet: false });
+  const options = (P, q) => ({ siege: q.siege, dos: q.dos, volant: [P.wheel[0] - P.hip[0], P.wheel[1], P.wheel[2] - P.hip[2], P.wheel[3], P.wheel[4]], pieds: [P.feet[0], P.feet[1], P.feet[2] - P.hip[2]], braque: 0, objet: false, coude: P.coude, genoux: P.genoux, cheville: P.cheville, prise: P.prise, tete: P.tete });
   /* assied le corps : sa taille, puis le dos, puis le siège, jusqu'à ce que sa tête soit dans le casque */
   function assied(look, P) {
     const dy = P.head[1] - P.hip[1], dz = P.head[2] - P.hip[2], D = Math.hypot(dy, dz); let p = null, k = look.taille || Perso.tailleOf(look.age || 28, look.sexe === 'f' ? 1 : 0);
@@ -24,7 +25,14 @@ const Pilotes = (() => {
     }
     o.siege = q.siege; o.dos = q.dos; p.base = { siege: q.siege.slice(), dos: q.dos }; p.o = o; p.pose(Perso.GESTES.volant(0, p, o)); p.root.position.set(P.hip[0], 0, P.hip[2]); return p;
   }
-  const fiche = (car, c1, c2) => { const L = Profils.pilote(car.kind || 'stock', (car.id | 0) + 1, { c1, c2, c3: 0xf0f2f5, logos: (car.spo || []).filter((k) => k >= 0).slice(0, 3), num: car.num }); L.tenue = Object.assign({}, L.tenue, { manches: 'longues', gants: L.tenue.gants == null ? 0x1b1d22 : L.tenue.gants }); if (L.tenue.type === 'pilote_ouverte' || L.tenue.type === 'tshirt') L.tenue.type = 'pilote'; return L; };
+  /* le sport d'une carrosserie : DISCIPLINES (body → id) ; Profils connaît les deux noms */
+  const sport = (kind) => { const D = DISCIPLINES.find((d) => (d.body || 'stock') === kind); return D ? D.id : kind || 'stock'; };
+  /* la fiche de celui qui conduit : le joueur est celui qu'il a créé (Profils.joueur), au volant comme dans la voiture montrée au garage ; les autres sont tirés de leur numéro. Toujours manches longues et gants */
+  const moi = (car) => !car.id;          // le joueur, et la voiture montrée au garage (Showroom)
+  function fiche(car, c1, c2) {
+    const cat = sport(car.kind), me = moi(car), logos = cat === 'late' || cat === 'retro' ? [] : (car.spo || []).filter((k) => k >= 0).slice(0, 3), L = me ? Profils.joueur(Game.career, cat, { casque: true }) : Profils.pilote(cat, (car.id | 0) + 1, { c1, c2, c3: 0xf0f2f5, logos });
+    const T = L.tenue = Object.assign({}, L.tenue, { manches: 'longues', gants: L.tenue.gants == null ? 0x1b1d22 : L.tenue.gants, num: null, logos }); if (T.type === 'pilote_ouverte' || T.type === 'tshirt') T.type = 'pilote'; if (me) { T.c1 = c1; T.c2 = c2; } return L;
+  }
   /* la pose figée d'un sport : [détail 1, détail 2] */
   function fige(kind, P, L) {
     const key = kind + '|' + [P.hip, P.wheel, P.feet, P.head].join(';') + '|' + L.sexe; let B = BAKE.get(key); if (B) return B;
@@ -34,9 +42,10 @@ const Pilotes = (() => {
     B = [1, 2].map((l) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', N.attributes.position); g.setAttribute('normal', N.attributes.normal); g.setAttribute('uv', U); g.setIndex(p.cloth.userData.lods[l].index.clone()); return g; }); p.dispose(); BAKE.set(key, B); return B;
   }
   function drop(car) { const q = car.pil; if (!q) return; car.pil = null; if (q.p) q.p.dispose(); else if (q.m.parent) q.m.parent.remove(q.m); }
-  function attach(car, P) {
-    drop(car); if (!P || !car.pivot) return; const vif = car === Game.player, c = new THREE.Color(), hx = (k) => c.setRGB(k[0], k[1], k[2]).getHex(THREE.LinearSRGBColorSpace);
-    Perso.fin(Game.lookLevel() >= 2); const L = fiche(car, hx(P.suit), hx(P.trim)); if (P.glove) L.tenue.gants = hx(P.glove); if (P.motif != null) L.tenue.motif = P.motif;
+  /* look : une autre fiche que celle du conducteur (bancs) */
+  function attach(car, P, look) {
+    drop(car); if (!P || !car.pivot) return; const vif = moi(car), c = new THREE.Color(), hx = (k) => c.setRGB(k[0], k[1], k[2]).getHex(THREE.LinearSRGBColorSpace);
+    Perso.fin(Game.lookLevel() >= 2); const L = Object.assign(fiche(car, hx(P.suit), hx(P.trim)), look || {}); L.corpulence = clamp(L.corpulence || 0, -1, P.gros == null ? 0.4 : P.gros); L.ample = Math.min(L.ample == null ? 0.35 : L.ample, 0.35); L.muscle = Math.min(L.muscle || 0, 0.5); L.epaules = Math.min(L.epaules || 0, 0.2);          // la carrure qui tient entre les tôles if (P.glove) L.tenue.gants = hx(P.glove); if (P.motif != null) L.tenue.motif = P.motif;
     L.acc = L.acc.filter((k) => k === 'minerve'); if (vif) { const p = assied(L, P); p.skin.visible = false; if (p.hair) p.hair.visible = false; p.lod(CarLOD.lv >= 4 ? 0 : 1); car.pivot.add(p.root); car.pil = { p, P, m: p.root, st: 0, lz: 0, lx: 0 }; return; }
     const G = fige(car.kind || 'stock', P, L), m = new THREE.Mesh(G[1], Tenues.material(Tenues.of(L.tenue), Perso.finOn(), 512)); m.receiveShadow = true; car.pivot.add(m); car.pil = { m, G, l: 1 };
   }
@@ -53,9 +62,10 @@ const Pilotes = (() => {
   }
   /* le corps est arrivé après la construction des voitures (premier lancement) : elles sont refaites, sauf en pleine course */
   function pret(G) { if (!Perso.ok || !G.cars) return; for (const c of G.cars) if (!c.pil && ouvert(c.kind)) c.lod = -1; const p = G.player; if (p && !p.pil) { p._paintSig = null; if (ouvert(p.kind) && (!G.race || G.race.state === 'menu')) G.applyPaint(); } }
-  const ouvert = (k) => k === 'kart' || k === 'mower' || k === 'sprint' || k === 'midget' || k === 'dirt' || k === 'mod';
+  const AVEC = ['kart', 'mower', 'sprint', 'midget', 'mod', 'heavy'], ouvert = (k) => AVEC.includes(k);          // les carrosseries qui appellent prend
+  const SPORTS = () => DISCIPLINES.filter((d) => ouvert(d.body || 'stock')).map((d) => d.id);
   function build(fn, self, args) { const car = args[0], a = mine, b = place; mine = true; place = null; let r; try { r = fn.apply(self, args); } finally { const P = place; mine = a; place = b; try { attach(car, P); } catch (e) { console.warn(e); drop(car); } } return r; }
-  return { prend, build, step, drop, pret, assied, fiche, BAKE };
+  return { prend, build, step, drop, pret, assied, attach, fiche, BAKE, SPORTS };
 })();
 {
   const rb = rebuildCar; rebuildCar = function () { return Pilotes.build(rb, this, arguments); };
