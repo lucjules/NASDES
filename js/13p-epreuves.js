@@ -105,7 +105,8 @@ const Epreuves = (() => {
     e.res.push(rank); e.p = 0; e.g = 0;
     if (order.length) { r.money += prize(c, rank); }
     if (e.mini) order.forEach((id, i) => { if (PTS[i]) e.pts[id] = (e.pts[id] || 0) + PTS[i]; });
-    if (e.mini && e.k < 2) { e.k++; if (r.money) c.money += r.money; return r; }
+    const pay = () => { Inter.book(c, 'inv', r.money); c.money += r.money; return r; };          // sa ligne dans « Mon compte » et dans le bilan de la saison
+    if (e.mini && e.k < 2) { e.k++; return pay(); }
     r.done = true; e.st = 'done';
     if (e.mini) { r.champ = table(e).findIndex((x) => x.id === 0) + 1; if (e.res.some((x) => x > 0)) r.money += prize(c, r.champ, 1); }
     const best = Math.min(...e.res.filter((x) => x > 0), 99), R = e.mini ? r.champ : rank, ran = e.res.some((x) => x > 0) || order.length > 0;
@@ -116,7 +117,7 @@ const Epreuves = (() => {
       if (r.champ === 1) c.parTitles++;
       Career2.addFans(c, { pct: R === 1 ? 0.04 : R <= 3 ? 0.02 : 0.01, add: R === 1 ? 400 : 120 });
     }
-    c.money += r.money; return r;
+    return pay();
   }
   const table = (e) => { const T0 = Object.keys(e.pts).map((id) => ({ id: +id, p: e.pts[id] })); if (!T0.some((x) => x.id === 0)) T0.push({ id: 0, p: 0 }); return T0.sort((a, b) => b.p - a.p || a.id - b.id); };
   /* une manche qualificative : renvoie la suite, 'final', 'rep', ou '' si c'est fini pour ce soir */

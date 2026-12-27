@@ -5,7 +5,7 @@ Un seul système, qui remplace les épreuves annexes et l'inscription à une sé
 
 - Données et calendrier, sans écran : `js/13p-epreuves.js`
 - Lettre, page « Invitations » (Saison), course et retour au QG : `js/15zzzn-epreuves.js`
-- Banc : `node tools/harness/epreuves.js` (40 s en mode rapide) ; une seule épreuve : `--ids=glaces` ou `--ids=glaces:1` (deuxième voiture prêtée)
+- Banc : `node tools/harness/epreuves.js` (40 s en mode rapide), avec la preuve que la carrière est intacte : la même saison courue deux fois, sans puis avec l'épreuve (`--ids=temoin`) ; une seule épreuve : `--ids=glaces` ou `--ids=glaces:1` (deuxième voiture prêtée)
 
 ## Les règles
 
@@ -15,7 +15,7 @@ Un seul système, qui remplace les épreuves annexes et l'inscription à une sé
 - Trois réponses : non merci, juste cette course, ou le mini-championnat de trois manches quand il existe (`days` : le même week-end ; `weeks` : trois dimanches de suite).
 - Voiture prêtée, choix de la catégorie s'il y en a plusieurs, durée de 10, 20 ou 30 minutes. Essai compris : trois tours libres avant de partir.
 - Aucun point de championnat, aucune trace sur la voiture de carrière : `Game.qm = { id: 'inv' }` court avec des réglages provisoires, comme l'Élimination.
-- À gagner : de l'argent (une victoire vaut environ un sixième d'une saison), une coupe dans la vitrine jusqu'à la troisième place, un casque ou une livrée pour une victoire, et un contact : finir dans les cinq premiers fait venir une offre de cette catégorie en fin de saison.
+- À gagner : de l'argent (une victoire vaut environ un sixième d'une saison ; il a sa ligne dans « Mon compte »), une coupe dans la vitrine jusqu'à la troisième place, un casque ou une livrée pour une victoire, et un contact : finir dans les cinq premiers fait venir une offre de cette catégorie en fin de saison.
 - Le jour et la nuit défilent en accéléré dans les épreuves à relais (`endu.hours`).
 
 ## Les épreuves

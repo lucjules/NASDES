@@ -6,8 +6,9 @@
       mini-championnat « weeks » ; une lettre ignorée ne coûte rien ; la sauvegarde garde tout ;
    2. les gains : coupe, casque ou livrée, contacts, classement d'un mini-championnat, manche et repêchage ;
    3. chaque épreuve en vraie course : elle part, elle finit, on revient au QG, le championnat et la voiture sont intacts, les réglages de Course rapide aussi ;
-   4. la lettre, la page « Invitations » et le jour de l'épreuve s'affichent, en français et en anglais ; aucune erreur de page.
-   Usage : node tools/harness/epreuves.js [--ids=glaces,terre]   Code de sortie 1 au moindre problème. */
+   4. la même saison courue deux fois, avec et sans l'épreuve : mêmes courses, même championnat, même voiture ; seuls l'argent, les supporters et le palmarès changent ;
+   5. la lettre, la page « Invitations » et le jour de l'épreuve s'affichent, en français et en anglais ; aucune erreur de page.
+   Usage : node tools/harness/epreuves.js [--ids=glaces,terre | --ids=temoin (partie 4 seule)]   Code de sortie 1 au moindre problème. */
 const L = require('./lib.js'), fs = require('fs'), path = require('path');
 const FIX = fs.readFileSync(path.join(__dirname, 'fixtures', 'saves-v4', 'carriere.json'), 'utf8'), arg = (process.argv.find((a) => a.startsWith('--ids=')) || '').slice(6);
 let bad = 0; const fail = (m) => { bad++; console.log('  ✗ ' + m); }, ok = (m) => console.log('  ✓ ' + m), check = (c, m, x) => (c ? ok(m) : fail(m + (x === undefined ? '' : ' : ' + JSON.stringify(x))));
@@ -89,13 +90,43 @@ async function course(br, id, cat, log) {
   say(!errs.length, 'aucune erreur de page', errs.slice(0, 2)); await ctx.close();
 }
 
+/* la même saison, deux fois : une fois en disant non, une fois en courant l'épreuve. Tout ce qui suit (courses simulées jusqu'au bilan) doit être pareil,
+   sauf ce que l'épreuve donne : l'argent, les supporters, son palmarès, les compteurs du profil */
+const HASARD = () => { let s = 1; window.graine = (n) => { s = n >>> 0 || 1; }; Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+const PERMIS = [/^career\.(money|fans|fansMax|played|inv\.|feed\.\d+\.l$|stats\.earned|fin(\.|$)|finPrev\.|summary\.fin|sponsorOffers\.\d+\.reward|parTitles)/, /^meta\.(cnt|cmd|champ|kit|ach)/];
+async function temoin(br, id) {
+  const run = async (yes) => {
+    const { page: p, errs, ctx } = await L.open(br, 'fixedres=1&seed=1', { storage: { 'ovalia.save.v3': FIX }, init: HASARD }); await p.evaluate(FN); await L.estimeSolo(p);
+    await p.evaluate(([id, yes]) => { const G = NASDES.Game, e = poser(id, { min: 3 }), c = G.root.career; graine(5); NASDES.Hist.auto = mulberry32(11); c.rules.rules = 'custom'; c.rules.pitmode = 0; Epreuves.answer(c, e, yes ? 'one' : 'no'); while (Temps.get(c).d < Epreuves.day(c, e)) Temps.step(c); G.enterHub(); if (yes) G.hubMain(); }, [id, yes]);
+    if (yes) {
+      await p.waitForFunction(() => !Loader.busy && NASDES.Game.race.state !== 'menu', null, { timeout: 90000 });
+      for (let i = 0; i < 60; i++) { const q = await L.sim(p, 30, { dt: 1 / 30, drawEvery: 0 }); if (q.err || await p.evaluate(() => $('results').classList.contains('on'))) break; } await p.evaluate(() => NASDES.Game.invBack());
+    }
+    const o = await p.evaluate(() => {
+      const G = NASDES.Game, c = G.career, s0 = c.season, out = [], snap = () => out.push(JSON.stringify({ career: G.root.career, meta: G.root.meta, opt: G.root.opt })); NASDES.Hist.auto = mulberry32(11); snap();
+      const story = () => { for (let n = 0; n < 8 && $('story').classList.contains('on'); n++) $('stBtns').querySelector('[data-ch]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); };
+      for (let g = 0; g < 30 && c.season === s0 && !c.summary; g++) { graine(100 + c.round); G.enterHub(); story(); Weekend.simUpTo(G, Weekend.mainIdx(Weekend.prog(c))); G.startRace(G.raceSeed()); G.race.state = 'menu'; G.wkSimRace(); $('results').classList.remove('on'); snap(); }
+      return { out, end: c.summary && [c.summary.rank, c.summary.pts], inv: c.inv.h.length, fin: c.summary && c.summary.fin };
+    });
+    await ctx.close(); return Object.assign(o, { errs });
+  };
+  const [A, B] = await Promise.all([run(false), run(true)]), bad = new Set();
+  const diff = (a, b, k) => { if (JSON.stringify(a) === JSON.stringify(b)) return; if (a && b && typeof a === 'object' && typeof b === 'object') for (const i of new Set(Object.keys(a).concat(Object.keys(b)))) diff(a[i], b[i], (k ? k + '.' : '') + i); else if (!PERMIS.some((r) => r.test(k))) bad.add(k + ' : ' + JSON.stringify(a) + ' → ' + JSON.stringify(b)); };
+  A.out.forEach((a, i) => diff(JSON.parse(a), JSON.parse(B.out[i] || '{}'), ''));
+  console.log('4. La même saison avec et sans l\'épreuve (' + id + ')'); check(A.inv === 0 && B.inv === 1 && A.end && A.out.length > 5, 'une saison sans, une saison avec, jusqu\'au bilan : ' + (A.out.length - 1) + ' courses, ' + A.end, [A.inv, B.inv, A.end]);
+  check(!bad.size && JSON.stringify(A.end) === JSON.stringify(B.end), 'mêmes grilles, mêmes résultats, même championnat, même voiture, mêmes contrats', [...bad].slice(0, 8));
+  check(B.fin && B.fin.inv > 0 && B.fin.oth === A.fin.oth, 'le prix a sa ligne dans les comptes de la saison', B.fin); check(!A.errs.length && !B.errs.length, 'aucune erreur de page', A.errs.concat(B.errs).slice(0, 2));
+}
+
 (async () => {
   const br = await L.browser(); let jobs = [];
+  if (arg === 'temoin') { await temoin(br, 'glaces'); await br.close(); process.exit(bad ? 1 : 0); }
   if (!arg) await regles(br);
   { const o = await page(br); jobs = await o.page.evaluate(() => EPREUVES.map((ev) => [ev.id, 0])); await o.ctx.close(); }
   if (arg) jobs = arg.split(',').map((x) => [x.split(':')[0], +x.split(':')[1] || 0]);
   console.log('3. Chaque épreuve en vraie course'); const log = [], N = Math.min(3, jobs.length);
   await Promise.all(Array.from({ length: N }, async () => { while (jobs.length) { const [id, cat] = jobs.shift(); try { await course(br, id, cat, log); } catch (e) { log.push([false, id + ' · ' + String(e).slice(0, 200)]); } } }));
   for (const [c, m, x] of log) check(c, m, x);
+  if (!arg) await temoin(br, 'glaces');
   await br.close(); console.log(bad ? bad + ' problème(s)' : 'Tout est bon'); process.exit(bad ? 1 : 0);
 })();
