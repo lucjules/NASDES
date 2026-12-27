@@ -11,7 +11,7 @@ function buildScenery(B, S, parent) {
   // ---- bandes de gomme dans les virages (la trajectoire basse et la haute)
   /* La gomme assombrit l'asphalte du circuit au lieu de poser son propre gris (deux dalles noires sur le béton clair, et sur la terre du
      rallycross). Elle monte et s'efface sur une quarantaine de mètres, en long comme en travers, et il n'y en a ni sur la terre ni sur la glace */
-  const noRub = Track.dirt || Track.def.surface === 'ice', AS = (Track.def.asph || [0x4c4e52, 0x494b4f]).map(rgb);
+  const noRub = Track.dirt || Track.def.surface === 'ice', AS = (Track.def.asph || [0x5c5e62, 0x595b5f]).map(rgb);
   const RW = Math.max(1, Math.round(42 / ds)), rubK = new Float32Array(N);
   if (!noRub) {
     const bare = (i) => !isFinite(Track.cornerRadius(i * ds, 0)) || Track.dirtAt(i * ds) || (Track.def.mixed && Track.dirtAt(i * ds - 36));

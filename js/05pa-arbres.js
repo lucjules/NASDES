@@ -13,7 +13,7 @@ const Arbres = (() => {
   const NSP = 10, VIEWS = 8, CASE = 1.04;          // CASE : côté de la case de l'image, pour un arbre de hauteur 1
   /* R : rayon des arbres en volume (m) ; R0 : rayon du modèle détaillé ; px : côté d'une case de l'image */
   const LV = [{ R: 0, R0: 0, px: 96 }, { R: 45, R0: 0, px: 128 }, { R: 75, R0: 26, px: 160 }, { R: 120, R0: 48, px: 224 }];
-  let list = [], live = null, tex = null;
+  let list = [], live = null, pris = [];
 
   /* ---------- feuillage peint (4 × 2 cases de 256) : 0 feuilles larges, 1 rameaux de sapin, 2 rameaux enneigés, 3 écorce, 4 petites feuilles, 5 broussaille, 6 masse sombre, 7 palme ---------- */
   let rn = 1; const R = () => { rn = (rn + 0x6D2B79F5) | 0; let t = Math.imul(rn ^ (rn >>> 15), 1 | rn); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -76,11 +76,11 @@ const Arbres = (() => {
     };
     /* houppier : une masse sombre au centre de chaque lobe, des touffes de feuilles autour, plus claires en haut et dehors */
     const crown = (lobes, n, size, k, cy, ry, lo, hi) => {
-      const y0 = cy - ry, H = ry * 2, tot = lobes.reduce((a, l) => a + l[3] * l[3], 0), g = new THREE.IcosahedronGeometry(1, 0).attributes.position;
+      const y0 = cy - ry, H = ry * 2, tot = lobes.reduce((a, l) => a + l[3] * l[3] * l[4], 0), g = new THREE.IcosahedronGeometry(1, 0).attributes.position;
       for (const [lx, ly, lz, r, sy] of lobes) for (let i = 0; i < g.count; i += 3) { const v = [0, 1, 2].map((q) => [lx + g.getX(i + q) * r * 0.66, ly + g.getY(i + q) * r * 0.66 * sy, lz + g.getZ(i + q) * r * 0.66]), nn = [g.getX(i) + g.getX(i + 1) + g.getX(i + 2), g.getY(i) + g.getY(i + 1) + g.getY(i + 2) + 0.6, g.getZ(i) + g.getZ(i + 1) + g.getZ(i + 2)];
         v.forEach((p, q) => { P.push(p[0], p[1], p[2]); N.push(nn[0], nn[1], nn[2]); const w = cell(6, q === 1 ? 1 : 0, q === 2 ? 1 : 0); U.push(w[0], w[1]); const e = lo + (hi - lo) * clamp((p[1] - y0) / H, 0, 1) * 0.7; C.push(e * tone[0], e * tone[1], e * tone[2]); }); }
       for (const [lx, ly, lz, r, sy] of lobes) {
-        const m = Math.max(3, Math.round(n * r * r / tot));
+        const m = Math.max(3, Math.round(n * r * r * sy / tot));          // autant de feuilles par surface sur un lobe étiré
         for (let i = 0; i < m; i++) {
           const v = 1 - 2 * (i + 0.5) / m, a = i * 2.39996 + R() * 0.8, h = Math.sqrt(1 - v * v), dx = Math.cos(a) * h, dz = Math.sin(a) * h, k1 = 0.78 + R() * 0.2, p = [lx + dx * r * k1, ly + v * r * k1 * sy, lz + dz * r * k1];
           if (lobes.some((q) => q[0] !== lx && ((p[0] - q[0]) ** 2 + ((p[1] - q[1]) / q[4]) ** 2 + (p[2] - q[2]) ** 2) < (q[3] * 0.55) ** 2)) continue;          // caché dans un autre lobe
@@ -106,19 +106,19 @@ const Arbres = (() => {
         quad(7, p0[0], p0[1], p1[1], p1[0], [c * 0.3, 1, s * 0.3], k * 0.85, [[0, 0], [1, 0], [1, 0.5], [0, 0.5]]); quad(7, p1[0], p1[1], p2[1], p2[0], [c * 0.6, 0.8, s * 0.6], k, [[0, 0.5], [1, 0.5], [1, 1], [0, 1]]); }
     } else if (sp === 7) {          // broussaille
       const n = f ? 7 : 4; for (let i = 0; i < n; i++) { const a = i / n * 3.1416 + R() * 0.3, c = Math.cos(a), s = Math.sin(a), w = 0.55 + R() * 0.2, ox = (R() - 0.5) * 0.25, oz = (R() - 0.5) * 0.25, h = 0.75 + R() * 0.25; quad(5, [ox - c * w, -0.03, oz - s * w], [ox + c * w, -0.03, oz + s * w], [ox + c * w, h, oz + s * w], [ox - c * w, h, oz - s * w], [0, 1, 0], [0.7, 0.7, 1.15, 1.15]); }
-    } else if (sp === 5) crown([[0, 0.4, 0, 0.42, 0.95], [0.34, 0.33, 0.12, 0.34, 0.9], [-0.3, 0.34, -0.16, 0.35, 0.9]], f ? 80 : 20, f ? 0.16 : 0.22, 0, 0.42, 0.42, 0.62, 1.25);
-    else if (sp === 3) { limb([0, -0.03, 0], [0, 0.4, 0], 0.017, 0.01, f ? 6 : 4, 0.9); crown([[0, 0.3, 0, 0.12, 1.7], [0.01, 0.52, 0, 0.135, 1.8], [-0.01, 0.76, 0.01, 0.1, 2.2]], f ? 150 : 40, f ? 0.074 : 0.1, 4, 0.55, 0.44, 0.58, 1.2); }
+    } else if (sp === 5) crown([[0, 0.4, 0, 0.42, 0.95], [0.34, 0.33, 0.12, 0.34, 0.9], [-0.3, 0.34, -0.16, 0.35, 0.9]], f ? 110 : 34, f ? 0.14 : 0.19, 0, 0.42, 0.42, 0.62, 1.25);
+    else if (sp === 3) { limb([0, -0.03, 0], [0, 0.4, 0], 0.017, 0.01, f ? 6 : 4, 0.9); crown([[0, 0.26, 0, 0.11, 1.4], [0.012, 0.42, 0.01, 0.135, 1.5], [-0.012, 0.6, 0, 0.125, 1.5], [0.008, 0.76, -0.008, 0.095, 1.6], [0, 0.88, 0, 0.055, 2]], f ? 330 : 120, f ? 0.062 : 0.084, 4, 0.55, 0.44, 0.58, 1.2); }
     else if (sp === 4) {          // bouleau : écorce claire
       tone = [2.5, 2.7, 2.9]; limb([0, -0.03, 0], [0.015, 0.75, 0], 0.014, 0.007, f ? 6 : 4, 1); for (let i = 0; i < (f ? 4 : 0); i++) { const a = i * 2.4; limb([0.01, 0.4 + i * 0.08, 0], [Math.cos(a) * 0.16, 0.56 + i * 0.07, Math.sin(a) * 0.16], 0.006, 0.003, 3, 1); }
-      tone = [1, 1, 1]; crown([[0, 0.6, 0, 0.19, 1.15], [0.09, 0.78, 0.04, 0.15, 1.2], [-0.1, 0.72, -0.05, 0.14, 1.1], [0.02, 0.48, -0.1, 0.12, 0.9]], f ? 150 : 38, f ? 0.07 : 0.1, 4, 0.64, 0.34, 0.66, 1.25); }
+      tone = [1, 1, 1]; crown([[0, 0.6, 0, 0.19, 1.15], [0.09, 0.78, 0.04, 0.15, 1.2], [-0.1, 0.72, -0.05, 0.14, 1.1], [0.02, 0.48, -0.1, 0.12, 0.9]], f ? 210 : 70, f ? 0.062 : 0.084, 4, 0.64, 0.34, 0.66, 1.25); }
     else if (sp === 8) {          // pin parasol : tronc nu, couronne plate
       tone = [1.5, 1.1, 0.9]; limb([0, -0.03, 0], [0.02, 0.45, 0], 0.024, 0.017, f ? 7 : 4, 0.95); limb([0.02, 0.45, 0], [0, 0.8, 0.02], 0.017, 0.011, f ? 7 : 4, 1); for (let i = 0; i < (f ? 5 : 3); i++) { const a = i * 1.257 + 0.4; limb([0.01, 0.6, 0.01], [Math.cos(a) * 0.22, 0.8, Math.sin(a) * 0.22], 0.01, 0.005, 3, 1); }
-      tone = [0.72, 0.9, 0.86]; crown([[0, 0.89, 0, 0.2, 0.52], [0.2, 0.84, 0.08, 0.17, 0.5], [-0.16, 0.85, 0.15, 0.17, 0.5], [-0.1, 0.84, -0.2, 0.17, 0.5], [0.14, 0.85, -0.15, 0.16, 0.5]], f ? 160 : 44, f ? 0.085 : 0.115, 4, 0.86, 0.13, 0.6, 1.25); }
+      tone = [0.72, 0.9, 0.86]; crown([[0, 0.89, 0, 0.2, 0.52], [0.2, 0.84, 0.08, 0.17, 0.5], [-0.16, 0.85, 0.15, 0.17, 0.5], [-0.1, 0.84, -0.2, 0.17, 0.5], [0.14, 0.85, -0.15, 0.16, 0.5]], f ? 220 : 70, f ? 0.075 : 0.1, 4, 0.86, 0.13, 0.6, 1.25); }
     else {          // feuillus : tronc, branches maîtresses, houppier en plusieurs masses
       const oak = sp === 1, tw = oak ? 0.036 : 0.028; limb([0, -0.03, 0], [0.01, 0.34, 0], tw, tw * 0.72, f ? 7 : 4, 0.95);
       if (f) for (let i = 0; i < 5; i++) { const a = i * 2.4 + 0.5, r = 0.14 + R() * 0.08; limb([0.01, 0.28 + i * 0.03, 0], [Math.cos(a) * r, 0.52 + R() * 0.1, Math.sin(a) * r], tw * 0.5, tw * 0.22, 4, 0.9); }
       const L = oak ? [[0, 0.62, 0, 0.27, 0.95], [0.23, 0.55, 0.07, 0.2, 0.9], [-0.2, 0.56, 0.13, 0.21, 0.9], [-0.1, 0.55, -0.22, 0.2, 0.9], [0.15, 0.6, -0.18, 0.18, 0.95], [0.04, 0.78, 0.05, 0.2, 0.9]] : [[0, 0.62, 0, 0.23, 1.15], [0.16, 0.55, 0.08, 0.18, 1], [-0.15, 0.57, 0.1, 0.18, 1], [-0.05, 0.53, -0.17, 0.18, 1], [0.1, 0.74, -0.07, 0.17, 1.05], [-0.05, 0.82, 0.03, 0.16, 1]];
-      if (oak) tone = [0.86, 0.92, 0.84]; crown(L, f ? 250 : 62, f ? (oak ? 0.092 : 0.084) : oak ? 0.125 : 0.115, 0, 0.6, 0.36, 0.56, 1.28);
+      if (oak) tone = [0.86, 0.92, 0.84]; crown(L, f ? 380 : 110, f ? (oak ? 0.078 : 0.071) : oak ? 0.108 : 0.1, 0, 0.6, 0.36, 0.56, 1.28);
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.normalizeNormals(); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
     GEO.set(key, g); return g;
@@ -195,9 +195,10 @@ gl_Position = projectionMatrix * mvPosition;`);
   /* x, z : pied ; h : hauteur (m) ; t : teinte [r, g, b] ; y : hauteur du sol si elle est déjà connue (sinon, celle du décor, au moment de flush) */
   function add(x, z, sp, h, t, y) { if (GeoBuilder.zone && y === undefined && GeoBuilder.zone(x, z)) return; list.push([x, z, sp, h, t, y]); }
   const pending = () => list;
-  const reset = () => { list = []; live = null; };
+  const reset = () => { list = []; live = null; pris = []; };
+  const garde = (x, z, r) => { pris.push([x, z, r]); };          // place gardée par un objet (poste, tour de télévision…) : aucun arbre à moins de r mètres
   function flush(parent, level) {
-    const T = list, cfg = LV[clamp(level, 0, 3)]; list = []; live = null; if (level < 0 || !T.length) return;
+    const T = pris.length ? list.filter((a) => !pris.some((p) => (a[0] - p[0]) ** 2 + (a[1] - p[1]) ** 2 < (p[2] + (a[2] === 5 || a[2] === 7 ? 0 : a[3] * 0.18)) ** 2)) : list, cfg = LV[clamp(level, 0, 3)]; list = []; live = null; if (level < 0 || !T.length) return;
     const grp = new THREE.Group(); grp.name = 'arbres'; const n = T.length, X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n), H = new Float32Array(n), YAW = new Float32Array(n), SP = new Uint8Array(n), COL = new Float32Array(n * 3), tiles = new Map(), cells = new Map(), M4 = new THREE.Matrix4();
     for (let i = 0; i < n; i++) {
       const [x, z, sp, h, t, y] = T[i]; X[i] = x; Z[i] = z; SP[i] = sp; H[i] = h / K[sp]; YAW[i] = Math.floor(hash2(x * 3.1, z * 2.7) * 63) / 64; Y[i] = y === undefined ? decorLift(x, z) - 0.12 : y; COL.set(t, i * 3);
@@ -238,5 +239,5 @@ gl_Position = projectionMatrix * mvPosition;`);
       m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
   }
   const info = () => (live ? { n: live.n, near: live.near.reduce((a, m) => a + (m ? m.count : 0), 0), tris: live.near.reduce((a, m) => a + (m && m.count ? m.count * m.geometry.attributes.position.count / 3 : 0), 0) } : null);
-  return { add, tint, pending, reset, flush, step, regen, info, model, inNear, image: () => RT };
+  return { add, tint, garde, pending, reset, flush, step, regen, info, model, inNear, image: () => RT };
 })();

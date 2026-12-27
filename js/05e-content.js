@@ -15,7 +15,7 @@ Object.assign(TRACKS, {
     segs: [['S', 240], ['A', 180, 80, 1], ['S', 240], ['A', 180, 80, 1]] },
   dirtlong: { id: 'dirtlong', name: 'Terre longue', width: 22, bankDeg: 8, bankRamp: 60, apron: 3, apronOuter: 0, wallGap: 1, infield: 32, lapEst: 32, speedGoal: 47, surface: 'dirt', gripK: 0.68, theme: 'fair',
     segs: [['S', 330], ['A', 180, 110, 1], ['S', 330], ['A', 180, 110, 1]], bumps: [[0.3, 0.12], [0.33, 0.1], [0.78, 0.12], [0.81, 0.1]] },
-  city: { id: 'city', name: 'Ville de nuit', width: 16, bankDeg: 0, bankRamp: 1, apron: 1.5, apronOuter: 1.5, wallGap: 1.5, infield: 4, lapEst: 46, speedGoal: 52, theme: 'city', asph: [0x3f4144, 0x3c3e41], noLake: true,
+  city: { id: 'city', name: 'Ville de nuit', width: 16, bankDeg: 0, bankRamp: 1, apron: 1.5, apronOuter: 1.5, wallGap: 1.5, infield: 4, lapEst: 46, speedGoal: 52, theme: 'city', asph: [0x4e5053, 0x4b4d50], noLake: true,
     pal: { grass: [0x8e9298, 0x878b91], talus: 0x7a7e85, ground: 0x6c7077, hills: [0x7f8a98, 0x8994a2, 0x76818f, 0x919aa6], peaks: 0.45, trees: 'none' },          // trottoirs et places en béton, pas de pelouse (avant : un stade au milieu de l'herbe)
     segs: [['S', 400], ['A', 90, 45, 0], ['S', 160], ['A', 90, 42, 0], ['S', 110], ['A', -90, 42, 0], ['S', 150], ['A', 90, 42, 0], ['S', 214], ['A', 90, 45, 0], ['S', 386], ['A', 90, 50, 0]],
     hills: [[0.45, 2.5, 0.08]] },
@@ -135,15 +135,15 @@ function buildTheme(B, S, parent) {
     sea.position.set(cx, -0.25, cz); sea.userData.noLift = true; parent.add(sea);          // (avant : cette ligne était restée dans le commentaire ci-dessus : pas de mer du tout)
     const sand = new THREE.Mesh(new THREE.PlaneGeometry(9000, 50, 16, 1), new THREE.MeshLambertMaterial({ color: 0xe8d6a8 })); sand.rotation.x = -Math.PI / 2; sand.rotation.z = sea.rotation.z;
     sand.position.set(f.x - f.lx * (dist + 20), -0.22, f.z - f.lz * (dist + 20)); parent.add(sand);
-    const ROCK = [rgb(0x8a8378), rgb(0x9a9284), rgb(0x7b756c)], TRUNK = rgb(0x8b6a43), PALM = rgb(0x2f8f46), DODE = new THREE.DodecahedronGeometry(1, 0);
+    const ROCK = [rgb(0x8a8378), rgb(0x9a9284), rgb(0x7b756c)], DODE = new THREE.DodecahedronGeometry(1, 0);
     for (let i = 0; i < N; i += step) {
-      if (rnd(i, 21) < 0.5 && free(i) && Track.def.scape !== 'dunes') { const p = outer(i, 10 + rnd(i, 23) * 20), h = 5 + rnd(i, 25) * 4; if (Tribunes.treeOk(p[0], p[2], 3)) { put(CYL, p[0], h / 2, p[2], 0.35, h, 0.35, 0, TRUNK); for (let k = 0; k < 5; k++) put(CONE, p[0] + Math.cos(k * 1.26) * 1.4, h + 0.1, p[2] + Math.sin(k * 1.26) * 1.4, 1.1, 0.5, 3.0, k * 1.26, PALM); } }
+      if (rnd(i, 21) < 0.5 && free(i) && Track.def.scape !== 'dunes') { const p = outer(i, 10 + rnd(i, 23) * 20), h = 5 + rnd(i, 25) * 4; if (Tribunes.treeOk(p[0], p[2], 3)) Arbres.add(p[0], p[2], 9, h * 1.15, [1, 1, 1]); }
       if (rnd(i, 27) < 0.35) { const p = inner(i, 20 + rnd(i, 29) * 40), s = 2 + rnd(i, 31) * 5; put(DODE, p[0], s * 0.4, p[2], s, s * 0.8, s, rnd(i, 33) * 6, ROCK[(rnd(i, 35) * 3) | 0]); }
     }
   } else if (th === 'hills') {                                   // collines : sapins serrés, clôtures de prés
-    const PINE = [rgb(0x24683c), rgb(0x2c7444), rgb(0x1f5c35)], TRUNK = rgb(0x6b4b2f), FENCE = rgb(0xa58a63), CYP = Track.def.scape === 'toscane';          // toscane : des cyprès, étroits et sombres
+    const PINE = [rgb(0x24683c), rgb(0x2c7444), rgb(0x1f5c35)], FENCE = rgb(0xa58a63), CYP = Track.def.scape === 'toscane';          // toscane : des cyprès, étroits et sombres
     for (let i = 0; i < N; i += Math.max(1, (step / 2) | 0)) {
-      for (const side of [0, 1]) { if (rnd(i, 41 + side) > 0.7) continue; const p = side ? inner(i, 12 + rnd(i, 43) * 50) : outer(i, 14 + rnd(i, 45) * 70), h = 7 + rnd(i, 47 + side) * 9; if (nearRoad(p[0], p[2], 1 + h * 0.23) || !Tribunes.treeOk(p[0], p[2], h * 0.23)) continue; put(CYL, p[0], 1, p[2], 0.5, 2, 0.5, 0, TRUNK); if (CYP) put(CONE, p[0], 1 + h * 0.62, p[2], h * 0.2, h * 1.25, h * 0.2, 0, rgb(0x2c4a2c)); else put(CONE, p[0], 2 + h / 2, p[2], h * 0.45, h, h * 0.45, 0, PINE[(rnd(i, 49) * 3) | 0]); }          // ni le tronc ni les branches sur une autre portion de piste
+      for (const side of [0, 1]) { if (rnd(i, 41 + side) > 0.7) continue; const p = side ? inner(i, 12 + rnd(i, 43) * 50) : outer(i, 14 + rnd(i, 45) * 70), h = 7 + rnd(i, 47 + side) * 9; if (nearRoad(p[0], p[2], 1 + h * 0.23) || !Tribunes.treeOk(p[0], p[2], h * 0.23)) continue; Arbres.add(p[0], p[2], CYP ? 3 : 2, h * 1.2, CYP ? [0.42, 0.52, 0.42] : Arbres.tint(2, PINE[(rnd(i, 49) * 3) | 0])); }          // ni le tronc ni les branches sur une autre portion de piste
       if (i % (step * 2) === 0 && free(i) && !(Track.def.rails && [-step, 0, step].some((k) => { const q = outer((i + k + N) % N, 9); return Barriers.inRunoff(q[0], q[2]); }))) { const p = outer(i, 9);          // pas à travers un dégagement (rambardes variables)
         const L = ds * step * 2, r = yaw(i) + Math.PI / 2, ux = Math.sin(r), uz = Math.cos(r);
         if ([-0.5, -0.25, 0, 0.25, 0.5].some((t) => nearRoad(p[0] + ux * L * t, p[2] + uz * L * t, 2))) continue;          // circuit sinueux : la clôture tombait sur une autre portion de la piste          // clôture de pré : deux lisses sur des piquets (avant : une planche pleine de 1,4 m, comme un mur)
@@ -168,8 +168,8 @@ function buildTheme(B, S, parent) {
     for (let k = 0; k < 4; k++) put(BOX, x + Math.cos(k * TAU / 4) * 3, 9, z + Math.sin(k * TAU / 4) * 3, 0.35, 18, 0.35, 0, TANK);
     put(CYL, x, 21, z, 9, 6, 9, 0, TANK); put(CONE, x, 25, z, 9.4, 2.5, 9.4, 0, rgb(0x9aa3b2));
   } else if (th === 'old') {                                     // vieux béton : grillages rouillés, herbes folles, vieux bus
-    const RUST = rgb(0x8a4b2a), WEED = rgb(0x6f8a3a), BUS = rgb(0xd9a62e);
-    for (let i = 0; i < N; i += Math.max(1, (step / 2) | 0)) { if (rnd(i, 91) < 0.5) { const p = outer(i, 2 + rnd(i, 93) * 4); put(CONE, p[0], 0.4, p[2], 0.9, 0.8, 0.9, 0, WEED); } if (i % (step * 3) === 0 && free(i)) { const p = outer(i, 24), r = yaw(i); put(BOX, p[0], 2, p[2], 0.1, 4, ds * step * 3, r + Math.PI / 2, RUST); } }
+    const RUST = rgb(0x8a4b2a), BUS = rgb(0xd9a62e);
+    for (let i = 0; i < N; i += Math.max(1, (step / 2) | 0)) { if (rnd(i, 91) < 0.5) { const p = outer(i, 2 + rnd(i, 93) * 4); Arbres.add(p[0], p[2], 7, 0.6 + rnd(i, 95) * 0.5, [0.75, 1, 0.6]); } if (i % (step * 3) === 0 && free(i)) { const p = outer(i, 24), r = yaw(i); put(BOX, p[0], 2, p[2], 0.1, 4, ds * step * 3, r + Math.PI / 2, RUST); } }
     const f = Track.frame(Track.total * 0.5, {}), x = f.x + f.lx * (Track.infLat + 25), z = f.z + f.lz * (Track.infLat + 25); put(BOX, x, 1.6, z, 2.6, 2.8, 10, 0.4, BUS); put(BOX, x, 2.2, z, 2.65, 0.8, 9, 0.4, rgb(0x2a3340));
   }
 }

@@ -140,7 +140,7 @@ const Decors = (() => {
       const pu = pos(i, S[0]), pv = pos(j, S[1]), x = mx + ux * pu + vx * pv, z = mz + uz * pu + vz * pv, c = k.at(x, z); if (c < 0) continue; const m = G.marg[c]; if (m > reach || m < 8) continue; if (m > reach * 0.6 && R() < (m / reach - 0.6) * 1.6) continue;
       let ok = true; for (const [a, b] of [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1], [0, 1], [0, -1], [1, 0], [-1, 0]]) if (!k.free(x + ux * a * S[0] / 2 + vx * b * S[1] / 2, z + uz * a * S[0] / 2 + vz * b * S[1] / 2, 8)) { ok = false; break; } if (!ok) continue;
       const t = R(), col = WALLS[(R() * WALLS.length) | 0], d = S[0] - 2.5, w = S[1] - 2.5; made++;
-      if (kind === 'midi') { if (t < 0.82) K().house(k.B, x, z, rot + (R() < 0.5 ? 0 : Math.PI / 2) + (R() - 0.5) * 0.3, 9 + R() * 3, 10 + R() * 4, 4.5 + ((R() * 3) | 0) * 2.8, col, TILE[(R() * 3) | 0], { slope: 0.34, rh: 2.2, win: LV >= 2 ? undefined : false }); else for (let q = 0; q < 2; q++) { const px = x + (R() - 0.5) * 14, pz = z + (R() - 0.5) * 14, y = Paysage.groundY(px, pz), h = 8 + R() * 5; part(k, 'cyl', px, y - 0.5, pz, 0.5, h, 0.5, 0, WOOD); part(k, 'dome', px, y + h - 1.2, pz, h * 0.8, h * 0.5, h * 0.8, 0, rgb(0x3f6a34)); } continue; }          // pins parasols
+      if (kind === 'midi') { if (t < 0.82) K().house(k.B, x, z, rot + (R() < 0.5 ? 0 : Math.PI / 2) + (R() - 0.5) * 0.3, 9 + R() * 3, 10 + R() * 4, 4.5 + ((R() * 3) | 0) * 2.8, col, TILE[(R() * 3) | 0], { slope: 0.34, rh: 2.2, win: LV >= 2 ? undefined : false }); else for (let q = 0; q < 2; q++) { const px = x + (R() - 0.5) * 14, pz = z + (R() - 0.5) * 14, h = 8 + R() * 5; Arbres.add(px, pz, 8, h * 1.2, Arbres.tint(8, rgb(0x3f6a34)), Paysage.groundY(px, pz) - 0.15); } continue; }          // pins parasols
       if (kind === 'port') {
         flat(x, z, w + 2, d + 2, 0.1, t < 0.5 ? rgb(0x6d7278) : rgb(0x7a7f85));
         if (t < 0.5) { const rows = Math.floor(w / 9); for (let a = 0; a < rows; a++) for (let b = 0; b < 3; b++) { const hh = 1 + ((R() * 4.4) | 0); for (let q = 0; q < 2; q++) for (let h = 0; h < Math.max(1, hh - (q && R() < 0.5 ? 1 : 0)); h++) { const p = K().loc(x, z, rot, -w / 2 + 3 + a * 9 + q * 2.6, -d / 2 + 7 + b * 13.4); CONT.push(p[0], Paysage.groundY(p[0], p[1]) + 1.38 + h * 2.6, p[1]); } } }          // parc à conteneurs
@@ -272,52 +272,90 @@ const Decors = (() => {
     if (!p.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); parent.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: BTEX, side: THREE.DoubleSide, color: 0xe6e8ec })));
   }
   /* =================== repères le long des lignes droites (refonte F1 25, lot 12) =================== */
-  /* avant : de longues lignes droites vides, sans rien pour sentir la vitesse ni savoir où l'on est. Derrière la protection seulement :
-     postes de commissaires numérotés avec leur panneau lumineux (tous les 240 m, un côté puis l'autre), groupes d'oriflammes, tours de télévision au milieu des
-     plus longues, et sur les routes de campagne des bornes à bout rouge tous les 40 m */
-  let PTEX = null;
+  /* avant : de longues lignes droites vides, sans rien pour sentir la vitesse ni savoir où l'on est. Derrière la protection seulement.
+     Chaque ligne droite de 140 m et plus est partagée en places égales : des postes de commissaires numérotés, avec un vrai panneau lumineux
+     (feux, plus bas), des groupes d'oriflammes entre eux, une tour de télévision au milieu des plus longues, et sur les routes de campagne
+     des bornes à bout rouge tous les 40 m */
+  let PTEX = null, VOILE = null, LED = null;
   const POSTES = 24;
   function numeros() {
-    if (PTEX) return PTEX; const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const g = cv.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 44px "Arial Black",Impact,Arial,sans-serif';
-    for (let k = 0; k < POSTES; k++) { const x = (k % 8) * 64, y = (k >> 3) * 64; g.fillStyle = '#f36a10'; g.fillRect(x, y, 64, 64); g.fillStyle = '#fff'; g.fillText(k + 1, x + 32, y + 35, 54); }
-    g.fillStyle = '#0a0d10'; g.fillRect(0, 192, 512, 64); for (let i = 0; i < 16; i++) for (let j = 0; j < 8; j++) { g.fillStyle = (i + j) % 7 ? '#0f5a26' : '#1c8a3c'; g.fillRect(i * 8 + 2, 194 + j * 8, 4, 4); }
-    PTEX = new THREE.CanvasTexture(cv); PTEX.colorSpace = THREE.SRGBColorSpace; PTEX.anisotropy = 4; return PTEX;
+    if (PTEX) return PTEX; const cv = document.createElement('canvas'); cv.width = 512; cv.height = 192; const g = cv.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 46px "Arial Black",Impact,Arial,sans-serif';
+    for (let k = 0; k < POSTES; k++) { const x = (k % 8) * 64, y = (k >> 3) * 64; g.fillStyle = '#f7f8fa'; g.fillRect(x, y, 64, 64); g.fillStyle = '#12151c'; g.fillText(k + 1, x + 32, y + 35, 52); }
+    PTEX = new THREE.CanvasTexture(cv); PTEX.colorSpace = THREE.SRGBColorSpace; PTEX.anisotropy = 8; return PTEX;
+  }
+  function voile() {          // oriflamme : une voile étroite, arrondie en haut, bombée par le vent ; hauteur 1, mât en x = 0
+    if (VOILE) return VOILE; const p = [], N = 7, w = (t) => 0.2 * Math.pow(Math.sin(Math.PI * (0.14 + 0.8 * t)), 0.6) * (t > 0.86 ? Math.sqrt(Math.max(0, 1 - ((t - 0.86) / 0.14) ** 2)) : 1), z = (t, u) => 0.035 * Math.sin(u * 2.6 + t * 5);
+    for (let i = 0; i < N; i++) { const a = i / N, b = (i + 1) / N; for (let j = 0; j < 2; j++) { const P = (t, u) => [w(t) * u, 0.2 + 0.8 * t, z(t, u)], A = P(a, j / 2), B = P(a, (j + 1) / 2), C = P(b, (j + 1) / 2), D = P(b, j / 2); for (const T of [[A, B, C], [A, C, D], [B, A, C], [C, A, D]]) for (const q of T) p.push(q[0], q[1], q[2]); } }
+    VOILE = new THREE.BufferGeometry(); VOILE.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); VOILE.computeVertexNormals(); return VOILE;
+  }
+  function diodes() {          // grille de points lumineux du panneau : clairs, la couleur vient de l'état (feux)
+    if (LED) return LED; const cv = document.createElement('canvas'); cv.width = 256; cv.height = 160; const g = cv.getContext('2d'); g.fillStyle = '#5a5a5a'; g.fillRect(0, 0, 256, 160); g.fillStyle = '#fff'; for (let i = 0; i < 32; i++) for (let j = 0; j < 20; j++) { g.beginPath(); g.arc(i * 8 + 4, j * 8 + 4, 3.8, 0, 6.3); g.fill(); }
+    LED = srgbTex(new THREE.CanvasTexture(cv)); LED.anisotropy = 8; return LED;
+  }
+  function droites() {          // [début, longueur] des portions presque droites (rayon de plus de 450 m)
+    const T = Track.total, n = Math.floor(T / 10), ok = [], out = []; for (let i = 0; i < n; i++) ok.push(Math.abs(Track.cornerRadius(Track.wrap(i * T / n), 0)) >= 450);
+    const i0 = ok.indexOf(false); if (i0 < 0) return [[0, T]];
+    for (let i = 0, a = -1; i <= n; i++) { const o = i < n && ok[(i0 + i) % n]; if (o && a < 0) a = i; else if (!o && a >= 0) { if ((i - a) * T / n >= 140) out.push([(i0 + a) * T / n, (i - a) * T / n]); a = -1; } }
+    return out;
   }
   function jalons(B, parent, LV) {
-    const g0 = Track.lieu && Track.lieu.genre; Decors.postes = []; if (LV < 0 || !GENRES.has(g0)) return;
+    const g0 = Track.lieu && Track.lieu.genre; Decors.postes = []; Decors.mats = []; Decors.tours = []; lum = null; if (LV < 0 || !GENRES.has(g0)) return;
     const f = {}, p = [], n = [], u = [], BOX = new THREE.BoxGeometry(1, 1, 1), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), T = Track.total, V = new THREE.Vector3(), S = new THREE.Vector3();
     const ORANGE = rgb(0xf36a10), WHITE = rgb(0xf0f2f4), GREY = rgb(0x6b7280), DARK = rgb(0x23272e), COL = [0xd62839, 0x2f6fd6, 0xf2c230, 0x2e9e55, 0xf07a1e, 0xf4f4f4].map(rgb), PQ = {};
-    const droit = (s) => { for (const d of [-60, 0, 60]) if (Math.abs(Track.cornerRadius(Track.wrap(s + d), 0)) < 450) return false; return true; };
     const ici = (s, sd, m) => {          // place libre derrière la protection ? (ni public, ni stands, ni ouvrage, ni autre portion de piste)
       if (trackTunnel(s) || trackBridge(s) || Barriers.ouvrage(s) || nearPit(s, 40)) return null;
       const lat = sd < 0 ? Math.min(Track.wallLat, Barriers.outer(s)) - m : Math.max(Track.infLat, Barriers.inner(s)) + m;
       if (sd < 0) for (const z of Track.stands) if (Track.wrap(s - z[0] + 12) <= z[1] - z[0] + 24) return null;
       Track.frame(s, f); const x = f.x + f.lx * lat, z = f.z + f.lz * lat; if (GeoBuilder.zone && GeoBuilder.zone(x, z)) return null;
       Track.project(x, z, PQ); if (Math.abs(Track.wrapDelta(PQ.s, s)) > 30 && Math.abs(PQ.lat) < Track.HW + 14) return null;
-      return { x, z, r: f.th, sd };
+      return { x, z, r: f.th, sd, s };
     };
-    const box = (o, a, y, b, sx, sy, sz, c) => { const sn = Math.sin(o.r), cs = Math.cos(o.r); Q.setFromAxisAngle(Y, o.r); B.addGeo(BOX, M.compose(V.set(o.x + cs * a + sn * b, y, o.z - sn * a + cs * b), Q, S.set(sx, sy, sz)), () => c, 0); };          // a : en travers, b : en long
-    const face = (o, a, y, b, w, h, u0, v0, u1, v1) => { const sn = Math.sin(o.r), cs = Math.cos(o.r), P = (q, yy) => [o.x + cs * (a + q) + sn * b, yy, o.z - sn * (a + q) + cs * b], A = P(w / 2, y - h / 2), C = P(-w / 2, y - h / 2), D = P(-w / 2, y + h / 2), E = P(w / 2, y + h / 2);
+    const cherche = (s, sd, m) => { for (const d of [0, 14, -14, 28, -28, 45, -45]) for (const e of [sd, -sd]) { const o = ici(Track.wrap(s + d), e, m); if (o) return o; } return null; };          // la place voulue, sinon la plus proche
+    const at = (o, a, b) => { const sn = Math.sin(o.r), cs = Math.cos(o.r); return [o.x + cs * a + sn * b, o.z - sn * a + cs * b]; };          // a : en travers, b : en long
+    const box = (o, a, y, b, sx, sy, sz, c) => { const q = at(o, a, b); Q.setFromAxisAngle(Y, o.r); B.addGeo(BOX, M.compose(V.set(q[0], y, q[1]), Q, S.set(sx, sy, sz)), () => c, 0); };
+    const face = (o, a, y, b, w, h, u0, v0, u1, v1) => { const sn = Math.sin(o.r), cs = Math.cos(o.r), P = (q, yy) => { const t = at(o, a + q, b); return [t[0], yy, t[1]]; }, A = P(w / 2, y - h / 2), C = P(-w / 2, y - h / 2), D = P(-w / 2, y + h / 2), E = P(w / 2, y + h / 2);
       for (const [q, x, v] of [[A, u0, v0], [C, u1, v0], [D, u1, v1], [A, u0, v0], [D, u1, v1], [E, u0, v1]]) { p.push(q[0], q[1], q[2]); n.push(-sn, 0, -cs); u.push(x, v); } };
-    let k = 0; const PAS = 240;
-    for (let i = 0; i < Math.floor(T / PAS) && k < POSTES; i++) {
-      const s = (i + 0.45) * PAS; if (!droit(s)) continue; let sd = i & 1 ? 1 : -1, o = ici(s, sd, 1.7) || ici(s, sd = -sd, 1.7); if (!o) continue;
-      const c = (k % 8) / 8, r = 1 - (k >> 3) / 4; k++; Decors.postes.push([Math.round(s), k, sd]);
+    const L = droites(), pas = Math.max(230, L.reduce((a, d) => a + d[1], 0) / (POSTES - 2)), post = [], dr = []; let gr = 0;
+    for (const [a, len] of L) {
+      const m = Math.max(1, Math.round(len / pas)), e = len / m;
+      for (let q = 0; q < m; q++) { const o = cherche(a + (q + 0.5) * e, (post.length & 1) ? 1 : -1, 1.7); if (o) post.push(o); }
+      if (LV >= 1) for (let q = 0; q <= m; q++) { if (m > 1 && q === (m >> 1) && len > 380) { dr.push([a + q * e, 1]); continue; } if (q === 0 && len < 260) continue; dr.push([a + clamp(q * e, 45, len - 45), 0]); }
+    }
+    post.sort((a, b) => a.s - b.s); if (post.length > POSTES) post.length = POSTES;
+    const pan = post.length ? new THREE.InstancedMesh(new THREE.PlaneGeometry(1.5, 0.95), new THREE.MeshBasicMaterial({ map: diodes(), color: 0xffffff, toneMapped: false }), post.length) : null;
+    post.forEach((o, k) => { Arbres.garde(o.x, o.z, 3.5);          // le poste : abri blanc et orange, mât, numéro, panneau lumineux face aux voitures
+      const c = (k % 8) / 8, r = 1 - (k >> 3) / 3; Decors.postes.push([Math.round(o.s), k + 1, o.sd]);
       box(o, 0, 0.7, 0, 1.7, 1.4, 1.9, WHITE); box(o, 0, 1.15, 0, 1.76, 0.42, 1.96, ORANGE); for (const [a, b] of [[-0.75, -0.85], [0.75, -0.85], [-0.75, 0.85], [0.75, 0.85]]) box(o, a, 1.95, b, 0.08, 1.2, 0.08, GREY); box(o, 0, 2.6, 0, 2.2, 0.12, 2.4, ORANGE);
-      box(o, 0, 1.95, -2.2, 0.12, 3.9, 0.12, GREY); box(o, 0, 3.45, -2.2, 1.5, 0.95, 0.14, DARK); face(o, 0, 3.45, -2.29, 1.36, 0.8, 0.005, 0.01, 0.245, 0.24);          // panneau lumineux
-      box(o, 0, 2.45, -2.2, 1.0, 0.9, 0.08, WHITE); face(o, 0, 2.45, -2.26, 0.9, 0.8, c + 0.002, r - 0.246, c + 0.123, r - 0.004);
-    }
-    if (LV >= 1) for (let i = 0; i < Math.floor(T / 190); i++) {          // oriflammes : quatre mâts, une couleur par groupe
-      const s0 = (i + 0.8) * 190, C = COL[i % COL.length], C2 = COL[(i + 5) % COL.length]; if (!droit(s0)) continue; const sd = hash2(i, 5) < 0.5 ? -1 : 1;
-      for (let q = 0; q < 4; q++) { const o = ici(Track.wrap(s0 + q * 7), sd, 2.6); if (!o) continue; box(o, 0, 2.3, 0, 0.07, 4.6, 0.07, GREY); box(o, 0, 3.55, 0.42, 0.04, 2.3, 0.8, q & 1 ? C2 : C); box(o, 0, 2.15, 0.33, 0.04, 0.5, 0.6, q & 1 ? C : C2); }
-    }
-    if (LV >= 1) for (let i = 0; i < Math.floor(T / 700); i++) {          // tour de télévision : échafaudage, plate-forme, caméra
-      const o = ici((i + 0.5) * 700, i & 1 ? -1 : 1, 4.5); if (!o || !droit((i + 0.5) * 700)) continue; const H = 6.5;
+      for (const a of [-0.6, 0.6]) box(o, a, 1.7, -2.2, 0.1, 3.4, 0.1, GREY); box(o, 0, 3.75, -2.2, 1.72, 1.16, 0.2, DARK); box(o, 0, 4.4, -2.32, 1.72, 0.1, 0.44, DARK);          // caisson et casquette
+      box(o, 0, 2.6, -2.2, 1.16, 1.06, 0.1, ORANGE); face(o, 0, 2.6, -2.26, 1.0, 0.9, c + 0.004, r - 0.32, c + 0.121, r - 0.013);
+      const q = at(o, 0, -2.31); pan.setMatrixAt(k, M.compose(V.set(q[0], 3.75, q[1]), Q.setFromAxisAngle(Y, o.r + Math.PI), S.set(1, 1, 1))); pan.setColorAt(k, ETEINT);
+    });
+    if (pan) { pan.name = 'panneaux'; pan.computeBoundingSphere(); pan.boundingSphere.radius += 40; parent.add(pan); lum = { m: pan, s: post.map((o) => o.s), key: '', st: '', t: 0 }; }
+    for (const [s0, tour] of dr) {
+      if (!tour) {          // oriflammes : cinq mâts, deux couleurs par groupe, la voile tournée vers les voitures qui arrivent
+        const C = COL[gr % COL.length], C2 = COL[(gr + 5) % COL.length], sd = hash2(gr++, 5) < 0.5 ? -1 : 1; let k = 0;
+        for (let q = -2; q <= 2; q++) { const s = Track.wrap(s0 + q * 8), o = ici(s, sd, 2.4) || ici(s, -sd, 2.4); if (!o) continue; const H = 5.2, a = o.r + Math.PI + (o.sd < 0 ? -0.35 : 0.35) + (hash2(q, gr) - 0.5) * 0.3; k++; Arbres.garde(o.x, o.z, 1.6);
+          box(o, 0, H / 2, 0, 0.07, H, 0.07, GREY); B.addGeo(voile(), M.compose(V.set(o.x, 0, o.z), Q.setFromAxisAngle(Y, o.sd < 0 ? a : a + Math.PI), S.set(H, H, H)), (x, y) => { const t = y / H; return t > 0.38 && t < 0.5 || t > 0.9 ? C2 : C; }, 0); }
+        if (k) Decors.mats.push([Math.round(s0), k]); continue; }
+      const o = cherche(s0, gr & 1 ? 1 : -1, 4.5), H = 6.5, BL = rgb(0x2f6fd6); if (!o) continue; Decors.tours.push([Math.round(o.s), o.sd]); Arbres.garde(o.x, o.z, 3.5);          // tour de télévision : échafaudage, plate-forme, cadreur et sa caméra
       for (const a of [-1, 1]) for (const b of [-1, 1]) box(o, a, H / 2, b, 0.1, H, 0.1, GREY); for (let y = 1.6; y < H; y += 1.6) { box(o, 0, y, -1, 2, 0.07, 0.07, GREY); box(o, 0, y, 1, 2, 0.07, 0.07, GREY); box(o, -1, y, 0, 0.07, 0.07, 2, GREY); box(o, 1, y, 0, 0.07, 0.07, 2, GREY); }
-      box(o, 0, H, 0, 2.4, 0.12, 2.4, DARK); for (const [a, b, x, z] of [[0, -1.15, 2.3, 0.05], [0, 1.15, 2.3, 0.05], [-1.15, 0, 0.05, 2.3], [1.15, 0, 0.05, 2.3]]) box(o, a, H + 0.6, b, x, 0.9, z, rgb(0x2f6fd6)); box(o, 0, H + 1.35, 0, 0.35, 0.4, 0.8, DARK); box(o, 0, H + 0.7, 0, 0.08, 1.1, 0.08, DARK);
+      box(o, 0, H, 0, 2.4, 0.12, 2.4, DARK); for (const [a, b, x, z] of [[0, -1.15, 2.3, 0.05], [0, 1.15, 2.3, 0.05], [-1.15, 0, 0.05, 2.3], [1.15, 0, 0.05, 2.3]]) box(o, a, H + 0.5, b, x, 0.9, z, BL);
+      const v = o.sd < 0 ? 1 : -1; box(o, 0.45 * v, H + 0.75, -0.3, 0.09, 1.4, 0.09, DARK); box(o, 0.45 * v, H + 1.55, -0.3, 0.42, 0.42, 0.95, DARK); box(o, 0.45 * v, H + 1.55, -0.95, 0.3, 0.3, 0.4, GREY); box(o, 0.45 * v, H + 1.85, -0.2, 0.2, 0.16, 0.3, rgb(0xd62839));
+      box(o, 0.4 * v, H + 0.5, 0.45, 0.36, 0.9, 0.28, rgb(0x2b3346)); box(o, 0.4 * v, H + 1.22, 0.45, 0.5, 0.62, 0.3, rgb(0xe8eaee)); part({ B }, 'dome', o.x + Math.cos(o.r) * 0.4 * v + Math.sin(o.r) * 0.43, H + 1.55, o.z - Math.sin(o.r) * 0.4 * v + Math.cos(o.r) * 0.43, 0.28, 0.32, 0.28, 0, rgb(0xd9a47a)); box(o, 0.4 * v, H + 1.8, 0.4, 0.3, 0.1, 0.36, BL);
     }
     if (g0 === 'campagne') for (let i = 0; i < Math.floor(T / 40); i++) for (const sd of [-1, 1]) { const o = ici(i * 40, sd, 0.6); if (!o) continue; box(o, 0, 0.5, 0, 0.14, 1.0, 0.14, WHITE); box(o, 0, 0.85, 0, 0.16, 0.2, 0.16, rgb(0xd62839)); }
-    if (p.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: numeros(), side: THREE.DoubleSide, emissive: 0x606060, emissiveMap: numeros() })); m.name = 'postes'; parent.add(m); }
+    if (p.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: numeros(), side: THREE.DoubleSide, emissive: 0x303030, emissiveMap: numeros() })); m.name = 'postes'; parent.add(m); }
   }
-  return { sol, masque, vue, avant, apres, panneaux, jalons, freinages, river, bornes: [], postes: [], FICHE };
+  /* panneaux lumineux : éteints quand tout va bien ; jaune qui clignote avant un accident (300 m) et partout sous voiture de sécurité, réelle ou
+     virtuelle ; rouge à l'arrêt de la course ; vert après l'accident, et dix secondes quand la course part ou repart */
+  let lum = null; const ETEINT = new THREE.Color(0x0c0f0c), FEUX = { j: new THREE.Color(1.5, 0.85, 0), r: new THREE.Color(1.7, 0.02, 0.01), v: new THREE.Color(0.02, 1.3, 0.12) };
+  function feux(G) {
+    const L = lum, R = G.race; if (!L || !R || !L.m.parent) return;
+    const jaune = R.flag === 'yellow' && !R.rolling && !R.formation || !!Incidents.vsc, live = R.state === 'green' || R.state === 'finished', gen = !live || Replay.on.v ? '' : R.red ? 'r' : jaune ? 'j' : '';
+    if (gen !== L.st) { if (!gen && L.st && live) L.t = G.time + 10; L.st = gen; } if (live && !L.go) { L.go = 1; L.t = G.time + 10; } else if (!live) { L.go = 0; L.t = 0; }
+    const on = Math.floor(G.time * 2.5) & 1, zs = live && !gen && !Replay.on.v ? Incidents.zones : [], vert = !gen && G.time < L.t && !Replay.on.v; let key = '';
+    for (const s of L.s) { let c = gen || (vert ? 'v' : ''); if (!gen) for (const z of zs) { if (z.end || z.flag === 'none') continue; const d = Track.wrapDelta(s, z.s); if (d > -300 && d < 30) c = 'j'; else if (d >= 30 && d < 330 && c !== 'j') c = 'v'; } key += !c || (c !== 'v' && !on) ? '-' : c; }
+    if (key === L.key) return; L.key = key; for (let k = 0; k < L.s.length; k++) L.m.setColorAt(k, FEUX[key[k]] || ETEINT); L.m.instanceColor.needsUpdate = true;
+  }
+  return { sol, masque, vue, avant, apres, panneaux, jalons, feux, droites, freinages, river, bornes: [], postes: [], mats: [], tours: [], FICHE };
 })();

@@ -22,8 +22,8 @@ const Look = (() => {
     mat.needsUpdate = true;
   }
   /* herbe : touffes plus claires ou plus sombres, brins allongés près de la caméra, un peu de jaune par endroits (avant : un vert uni, sans relief ni brins).
-     Ne touche que les surfaces nettement vertes ; s'efface au loin pour ne pas scintiller. En Hyper Max, les brins sont plus marqués */
-  const GRASS = 'if (uGrain > 0.0) { float gm = clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) * 7.0 - 0.25, 0.0, 1.0); if (gm > 0.0) {\n' +
+     Ne touche que les surfaces nettement vertes, et pas les parois (gUp : un siège, un bandeau ou un camion vert n'est pas de l'herbe) ; s'efface au loin pour ne pas scintiller. En Hyper Max, les brins sont plus marqués */
+  const GRASS = 'float gUp = smoothstep(0.3, 0.55, abs(inverseTransformDirection(normalize(vNormal), viewMatrix).y));\nif (uGrain > 0.0) { float gm = gUp * clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) * 7.0 - 0.25, 0.0, 1.0); if (gm > 0.0) {\n' +
     '  float dc = length(vWP - cameraPosition), fd = 1.0 - smoothstep(18.0, 95.0, dc), cl = vn(vWP.xz * 0.23 + 3.1), cl2 = vn(vWP.xz * 1.1 + 9.7);\n' +
     '  vec2 bp = vec2(vWP.x * 11.0 + vn(vWP.xz * 1.7) * 5.0, vWP.z * 11.0 + vn(vWP.zx * 1.9) * 5.0); float bl = h21(floor(bp)) * 0.6 + vn(bp * 0.5) * 0.4;\n' +
     '  float t = (cl - 0.5) * 0.26 + (cl2 - 0.5) * 0.12 + (bl - 0.5) * 0.34 * fd * min(uGrain, 1.3);\n' +
@@ -44,9 +44,9 @@ const Look = (() => {
   const MATFX = '\nmH = 0.0;\nif (uMat > 0.0) {\n' +
     '  vec3 mc = diffuseColor.rgb; float mx = max(mc.r, max(mc.g, mc.b)), mn = min(mc.r, min(mc.g, mc.b)), msat = (mx - mn) / max(mx, 1e-3), mlum = dot(mc, vec3(0.2126, 0.7152, 0.0722));\n' +
     '  vec3 mwn = inverseTransformDirection(normalize(vNormal), viewMatrix); float mup = abs(mwn.y), mtop = smoothstep(0.55, 0.8, mup), mdc = length(vWP - cameraPosition), mnear = 1.0 - smoothstep(90.0, 260.0, mdc);\n' +
-    '  float wG = clamp((mc.g - max(mc.r, mc.b)) / max(mx, 1e-3) * 4.0 - 0.3, 0.0, 1.0);\n' +
+    '  float wG = gUp * clamp((mc.g - max(mc.r, mc.b)) / max(mx, 1e-3) * 4.0 - 0.3, 0.0, 1.0);\n' +
     '  float wD = clamp((mc.r - mc.b) / max(mx, 1e-3) * 2.2 - 0.6, 0.0, 1.0) * (1.0 - wG) * smoothstep(0.2, 0.35, mc.g / max(mc.r, 1e-3)) * (1.0 - smoothstep(0.35, 0.55, mlum) * smoothstep(0.8, 0.9, msat));\n' +
-    '  float wGr = (1.0 - wG) * (1.0 - wD) * (1.0 - smoothstep(0.45, 0.7, msat)), wA = wGr * (1.0 - smoothstep(0.09, 0.16, mlum)), wC = wGr - wA;\n' +
+    '  float wGr = (1.0 - wG) * (1.0 - wD) * (1.0 - smoothstep(0.45, 0.7, msat)), wA = wGr * (1.0 - smoothstep(0.13, 0.2, mlum)), wC = wGr - wA;\n' +
     '  vec2 mP = vWP.xz, mS = mix(vWP.xy, vWP.zy, step(abs(mwn.z), abs(mwn.x)));\n' +
     '  float mwb = smoothstep(0.3, 0.7, vn(mP * 0.05 + 17.0));\n' +
     '  vec4 ta = texture2D(tMat, mP * 0.5), tb = texture2D(tMat, vec2(0.8253 * mP.x - 0.5646 * mP.y, 0.5646 * mP.x + 0.8253 * mP.y) * 0.4262 + 0.37);\n' +

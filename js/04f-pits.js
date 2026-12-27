@@ -154,7 +154,7 @@ function buildPitArea(B, LEVEL, parent) {
   const tyres = (s, lat, n, r, col) => { dessus(s, lat, r * 0.72 * n + 0.012, r * 0.98, n % 3); for (let i = 0; i < n; i++) put(CYL, s, lat, r * 0.36 + i * r * 0.72, r * 2, r * 0.7, r * 2, (cx, cy, cz, nx, ny) => (i === n - 1 && ny > 0.5 ? rgb(col || 0x2a2c31) : rgb(0x1a1c20))); };
 
   const a = PT.stall0 - PT.gap * 0.5 - 4, b = PT.stall0 + (PT.count - 1) * PT.gap + PT.gap * 0.5 + 4, ramp = PT.laneOut + 1.2, apr = Track.apronLat;
-  const WHITE = rgb(0xf2f4f7), YEL = rgb(0xffd23f), RED = rgb(0xd62839), slabA = rgb(kind === 'kart' || kind === 'mower' ? 0x5f6266 : 0x56595e), slabB = rgb(kind === 'kart' || kind === 'mower' ? 0x5a5d61 : 0x515459);
+  const WHITE = rgb(0xf2f4f7), YEL = rgb(0xffd23f), RED = rgb(0xd62839), slabA = rgb(kind === 'kart' || kind === 'mower' ? 0x6a6d71 : 0x64676b), slabB = rgb(kind === 'kart' || kind === 'mower' ? 0x65686c : 0x5f6266);
   const DIRTY = Track.dirt || kind === 'derby' || kind === 'monster', SL = DIRTY ? [rgb(0x6d5a43), rgb(0x67553f)] : [slabA, slabB];
   const deepAt = (s) => (s > a && s < b ? PT.slabOut : Math.min(ramp, PT.laneOut + 1.2));
 

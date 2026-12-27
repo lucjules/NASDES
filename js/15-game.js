@@ -1752,6 +1752,7 @@ const Game = {
     Wipers.update(this);          // essuie-glaces
     Cockpit.set(this, hideBody && !p.gone ? p : null);          // la voiture reste visible (capot, roues) ; volant, mains et tableau de bord (15zb-vehicules.js)
     this._hid = hideBody;
+    Decors.feux(this);          // panneaux lumineux des commissaires (05pb-decors.js)
     if (Duo.on) { Duo.render(this); if (Photo.shot) Photo.save(this.renderer.domElement); return; }
     CarFar.apply(this, cam);          // refonte R15 : budgets des niveaux bas (15zzk-robustesse.js)
     Arbres.step(cam);          // arbres en volume autour de la caméra (05pa-arbres.js)
