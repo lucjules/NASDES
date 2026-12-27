@@ -154,12 +154,13 @@ const Career2 = (() => {
     [['top', [8, 6, 5], 4500], ['rival', 1, 4500], ['podiums', 1, 4500]],
     [['top', [3, 3, 2], 6500], ['podiums', 3, 6500], ['win', [2, 2, 1], 6500]]
   ];
-  function sponsorOffers(c) {
+  /* all : création de l'écurie, les trois offres sont là ; la prudente paie plus à chaque course, l'ambitieuse à la fin */
+  function sponsorOffers(c, all) {
     const rng = mulberry32((c.seed + c.season * 977) | 0), dv = C.divs[c.div], fansK = 1 + Math.min(1.5, c.fans / (fansCap(c) * 0.16));
     const out = [], seen = new Set();
-    for (let i = 0; i < 3 && !(Patron.on(c) && i && !Patron.fanAt(c, i === 1 ? 10 : 40)); i++) {          // écurie : la cote auprès des fans ouvre les gros sponsors
+    for (let i = 0; i < 3 && !(!all && Patron.on(c) && i && !Patron.fanAt(c, i === 1 ? 10 : 40)); i++) {          // écurie : la cote auprès des fans ouvre les gros sponsors
       const g = GOALS_BY[i].filter((x) => !seen.has(x[0])), [id, n, base] = g[(rng() * g.length) | 0], target = Array.isArray(n) ? n[Math.min(c.div, 2)] : n; seen.add(id);          // du plus sûr au plus dur : la prime monte avec l'objectif
-      const k = Career.pickContract(c, rng), per = Patron.on(c) ? Patron.title(c, i) : Argent.round((300 + 250 * i) * dv.pay * fansK * ecoOf(c) * Argent.seasonK(c));          // audit 8 (lot J) : à l'échelle de la catégorie ; lot G : le sponsor principal d'une écurie paie plus que celui d'un pilote
+      const k = Career.pickContract(c, rng), per = all ? Argent.round(Patron.title(c, 0) * [1.08, 1, 0.9][i]) : Patron.on(c) ? Patron.title(c, i) : Argent.round((300 + 250 * i) * dv.pay * fansK * ecoOf(c) * Argent.seasonK(c));          // audit 8 (lot J) : à l'échelle de la catégorie ; lot G : le sponsor principal d'une écurie paie plus que celui d'un pilote
       if (out.some((o) => o.brand === k.brand)) { const L = Marques.pool(c.cat).map((m) => MARQUES[m].n).filter((n) => !out.some((o) => o.brand === n)); k.brand = L[(c.season * 3 + i) % L.length]; }          // trois marques différentes
       out.push({ id, brand: k.brand, target, reward: Argent.round(base * dv.pay * ecoOf(c) * Argent.seasonK(c) * fansK), per, col: SP_COL[(rng() * SP_COL.length) | 0], risk: i });
     }
@@ -207,10 +208,11 @@ const Career2 = (() => {
       o.driver.name = str(d.name, 20, ''); o.driver.nat = NATS.some((n) => n[0] === d.nat) ? d.nat : 'FR'; o.driver.num = int(d.num, 0, 99, 24);
       if (Array.isArray(d.helmet)) o.driver.helmet = [int(d.helmet[0], 0, 0xffffff, 0xffc400), int(d.helmet[1], 0, 0xffffff, 0x111827), int(d.helmet[2], 0, HELMET_PAT.length - 1, 1)];
       if (Array.isArray(d.suit)) o.driver.suit = [int(d.suit[0], 0, 0xffffff, 0x111827), int(d.suit[1], 0, 0xffffff, 0xffc400)];
+      const lk = Toi.san(d.look); if (lk) o.driver.look = lk;          // visage et corps choisis à la création (13q-toi.js)
     }
     if (c.xp && typeof c.xp === 'object') for (const s of SKILLS) o.xp[s.id] = int(c.xp[s.id], 0, 9999, 0);
     o.fans = int(c.fans, 100, 1e8, 500); o.fansMax = int(c.fansMax, o.fans, 1e8, o.fans); o.heat = num(c.heat, 0, 10, 0); o.reconcile = int(c.reconcile, 0, 9, 0);
-    o.interviews = int(c.interviews, 0, 1e5, 0); if (c.ivAt) o.ivAt = int(c.ivAt, 0, 1e6, 0); if (c.ivWin) o.ivWin = int(c.ivWin, 0, 1e4, 0); o.age = int(c.age, 16, 70, 19); o.retired = c.retired === true; o.ownTr = num(c.ownTr, 0.3, 0.97, 0.55);
+    o.interviews = int(c.interviews, 0, 1e5, 0); if (c.ivAt) o.ivAt = int(c.ivAt, 0, 1e6, 0); if (c.ivWin) o.ivWin = int(c.ivWin, 0, 1e4, 0); o.age = int(c.age, 10, 70, 19); o.retired = c.retired === true; o.ownTr = num(c.ownTr, 0.3, 0.97, 0.55);
     if (Array.isArray(c.inbox)) o.inbox = c.inbox.slice(0, 40).filter((m) => m && typeof m === 'object').map((m) => { const p = {}; if (m.p && typeof m.p === 'object') for (const k of Object.keys(m.p).slice(0, 6)) { const v = m.p[k]; p[k.slice(0, 10)] = typeof v === 'number' ? num(v, -1e9, 1e9, 0) : str(v, 40, ''); } return { s: int(m.s, 1, 999, 1), r: int(m.r, 0, 20, 0), from: str(m.from, 30, ''), subj: str(m.subj, 60, ''), body: str(m.body, 200, ''), p, read: m.read === true }; });
     if (Array.isArray(c.chase)) o.chase = c.chase.slice(0, 8).map((x) => int(x, 0, CFG.race.cars - 1, 0));
     if (Array.isArray(c.sponsorOffers)) o.sponsorOffers = c.sponsorOffers.slice(0, 3).filter((x) => x && CFG.career.contracts.some((k) => k.id === x.id)).map((x) => ({ id: x.id, brand: Marques.clean(str(x.brand, 30, 'Sponsor')), target: int(x.target, 0, 999, 1), reward: int(x.reward, 0, 1e7, 0), per: int(x.per, 0, 1e6, 0), col: str(x.col, 9, '#e63946'), risk: int(x.risk, 0, 2, 0) }));

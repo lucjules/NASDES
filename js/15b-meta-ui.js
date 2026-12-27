@@ -141,7 +141,7 @@ Object.assign(Game, {
   /* règlement d'un mode spécial : médaille, record ; aucun argent */
   settleSpecial() {
     const p = this.player, sp = this.special, meta = this.root.meta, out = p.out, rank = out ? 0 : (p.finishPos || p.rank);
-    const medal = medalFor(sp.id, { best: p.bestLap, rank, out });
+    const medal = sp.essai ? 0 : medalFor(sp.id, { best: p.bestLap, rank, out });
     const key = sp.gk ? ttKey(sp.gk) : sp.id + ':' + sp.track, old = meta.medals[key] || 0; if (medal > old) meta.medals[key] = medal;
     const first = medal > old; let gold = false;
     Ach.count(meta, { rank, out, passes: this.passes }, p);

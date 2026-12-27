@@ -117,7 +117,7 @@ const Hist = (() => {
   const due = (st, on, r) => HIST_SCENES.filter((s) => stageOk(s, st) && s.on === on && (s.r == null || s.r === r) && !st.seen[seenKey(st, s)] && (!s.if || s.if(st)));
   function params(st) {
     const g = goals(st), last = st.hist[st.hist.length - 1], S = HIST_SEASONS[st.stage], tm = typeof HIST_TEAMS !== 'undefined' && HIST_TEAMS[st.team];
-    return { name: st.name, goals: goalsText(g, S), riv: rivalName(S), team: tm ? T(tm.n) : (() => { const c = careerOf(st); return c && TEAMS[c.team] ? T(TEAMS[c.team].name) : ''; })(), rank: last && last.rank ? ord(last.rank) : '—', wins: st.wins, tw: st.wins === 0 ? T('aucune victoire') : st.wins === 1 ? T('une victoire') : T('{n} victoires', { n: st.wins }) };
+    const cr = careerOf(st) || (Game.career && Game.career.rc === st ? Game.career : null); return { name: st.name, age: cr ? cr.age : 12, nr: cr ? Career.races(cr) : S && S.cal ? S.cal.length : 0, goals: goalsText(g, S), riv: rivalName(S), team: tm ? T(tm.n) : (() => { const c = careerOf(st); return c && TEAMS[c.team] ? T(TEAMS[c.team].name) : ''; })(), rank: last && last.rank ? ord(last.rank) : '—', wins: st.wins, tw: st.wins === 0 ? T('aucune victoire') : st.wins === 1 ? T('une victoire') : T('{n} victoires', { n: st.wins }) };
   }
   function award(id) {
     const m = Game.root && Game.root.meta; if (!m) return; m.sflags = m.sflags || {}; if (m.sflags[id]) return;
