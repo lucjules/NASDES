@@ -314,3 +314,29 @@ Regardé ensuite, le même soir : sons (`tools/audit/son.js`, parties A à E), j
 - Pas de vrai test à l'aveugle : les exemples de la personne étaient connus avant de chercher. Les n° 1, 4, 5, 8, 10, 11 et 15 à 18 ne figuraient dans aucun de ses messages du 26 décembre au soir ni dans les listes ci-dessus.
 - Pas regardé : toutes les époques de stock-car et de rallycross, et les 79 circuits un par un de nuit et sous la pluie (12 vues seulement). Les sons ont été mesurés, pas écoutés. Le jeu en ligne a tourné contre le faux serveur, pas entre de vrais appareils.
 - Les menus ont été peu examinés, car un autre fil les refait entièrement. Ils sont à regarder après.
+
+## Vérification finale des demandes du 26 décembre (27 décembre 2026)
+
+Chaque demande des deux messages rejouée comme un joueur, ordinateur (1280 × 720) et téléphone (844 × 390), sauvegarde vide comprise.
+
+| Demande | Vu dans le jeu | Corrigé ici |
+|---|---|---|
+| Bosses | aucun circuit goudronné, 79 mesurés | — |
+| Voiture qui se penche en montée | 79 circuits mesurés | — |
+| Hypercars | neuf voitures, quatre époques | — |
+| « Code-barres » | absent en terre et en rallycross | points noirs sur la piste et l'herbe en Hyper et Hyper Max (voir dessous) |
+| Mécanicien | pistolet sur l'écrou, tuyau branché | — |
+| Carrière demandée deux fois | un seul écran de création | la carte « Récit » vide et la ligne « Licence : aucune » ont disparu |
+| Sponsors | logos partout, contrats | offres côte à côte, avec le contrat qu'elles remplacent |
+| Temps qui passe, pièces, argent | jours, dates, page Mon argent | solde lisible devant les panneaux du garage |
+| Menu rapide | cinq pages, clavier et doigt | fenêtre d'arrêt et place à la sortie tout en haut (il fallait défiler, même sur ordinateur) ; plans en toutes lettres |
+| Pause, glissement du doigt | cinq directions | — |
+| Schéma des dégâts | 25 véhicules, 25 dessins | — |
+| Arrêt par le menu seulement, ZQSD | oui | — |
+| Nouvelle analyse | — | panneau « STANDS » lu à l'envers sur tous les circuits ; brin d'herbe géant collé à la caméra ; condition des catégories fermées absente au téléphone |
+
+**Points noirs.** Ils étaient sur la première image envoyée par la personne, et personne ne les avait relevés. Le relief fin du sol (`RELIEF`, `js/04d-look.js`)
+dérivait un bruit en marches d'escalier : chaque bord de case donnait un pixel noir. Seulement aux deux plus hauts niveaux, que les images d'essai n'utilisaient pas.
+Leçons : regarder toute l'image envoyée, pas seulement ce que le message nomme ; faire au moins une image au niveau 7 (`decor.js --q=7`) ; ne jamais dériver (`dFdx`) un bruit fait avec `floor`.
+
+Pas essayé sur un vrai téléphone.

@@ -263,8 +263,9 @@ function buildPitArea(B, LEVEL, parent) {
   // ---- panneau du limiteur, juste avant la voie, derrière la barrière
   const sS = PT.laneStart - 3, sl = ramp + 2.6, sp = P(sS, sl, 0);
   for (const d of [-1.9, 1.9]) put(BOX, sS, sl + d, 1.7, 0.2, 3.4, 0.2, rgb(0x9aa3b2));
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.4), new THREE.MeshBasicMaterial({ map: makePitSignTexture(K.kmh), side: THREE.DoubleSide }));
-  Track.frame(sS, fr); sign.position.set(sp[0], 3.3, sp[2]); sign.rotation.y = fr.th; parent.add(sign);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.4), new THREE.MeshBasicMaterial({ map: makePitSignTexture(K.kmh) }));
+  Track.frame(sS, fr); sign.position.set(sp[0], 3.3, sp[2]); sign.rotation.y = fr.th + Math.PI; parent.add(sign);          // face aux voitures qui arrivent (avant : le texte se lisait à l'envers)
+  put(BOX, sS + 0.15, sl, 3.3, 0.06, 2.4, 4.4, rgb(0x59606c));          // dos du panneau
   PitMarker.build(parent);
   return { sign };
 }
