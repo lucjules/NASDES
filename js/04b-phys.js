@@ -22,14 +22,24 @@ const COMP = [
   { id: 'soft', name: 'Tendres', letter: 'T', grip: 1.06, wear: 1.6, wet: 0.36, dry: 1, topt: 101, tm: 0.7, hk: 1.03, cw: 24, hw: 18, price: 180, col: '#ff5a5a' },
   { id: 'med', name: 'Moyennes', letter: 'M', grip: 1, wear: 1, wet: 0.36, dry: 1, topt: 101, tm: 1, hk: 1, cw: 28, hw: 24, price: 80, col: '#ffd23f' },
   { id: 'hard', name: 'Dures', letter: 'D', grip: 0.96, wear: 0.7, wet: 0.36, dry: 1, topt: 101, tm: 1.4, hk: 0.96, cw: 32, hw: 32, price: 0, col: '#f2f4f7' },
-  { id: 'rain', name: 'Pluie', letter: 'P', grip: 0.95, wear: 1.2, wet: 0.03, dry: 0.86, topt: 78, tm: 0.8, hk: 1, cw: 30, hw: 24, price: 140, col: '#4db5ff' }
+  { id: 'rain', name: 'Pluie', letter: 'P', grip: 0.95, wear: 1.2, wet: 0.03, dry: 0.86, topt: 78, tm: 0.8, hk: 1, cw: 30, hw: 24, price: 140, col: '#4db5ff', sat: 0.55, aqua: 0, seche: 0.24 },
+  /* entre les slicks et la pluie : les plus rapides de 17 à 45 % d'humidité environ (Tyres.best) */
+  { id: 'inter', name: 'Intermédiaires', letter: 'I', grip: 0.985, wear: 1.1, wet: 0.12, dry: 0.93, topt: 88, tm: 0.8, hk: 1, cw: 30, hw: 24, price: 140, col: '#43c96a', sat: 0.3, aqua: 0.12, seche: 0.05 }
 ];
+/* adhérence d'une gomme seule sur une piste humide (wet), à la vitesse v ; wetK, aqua : réglages du mode de conduite ; one : gomme unique tout temps.
+   sat : humidité où une gomme rainurée travaille vraiment ; seche : humidité sous laquelle elle fond (stepCar) */
+function compWet(C, wet, v, wetK, aqua, one) {
+  const fast = clamp((v - 50) / 25, 0, 1);
+  if (C.sat) return lerp(C.dry, (1 - C.wet * wet * wetK) * (1 - C.aqua * aqua * wet * fast), smooth01(wet / C.sat));          // peu d'adhérence sur le sec, bonnes sur le mouillé
+  if (wet <= 0.015) return 1;
+  const w = wet * wetK * one; return (1 - C.wet * w) * (1 - aqua * 0.22 * w * fast);          // slicks sous la pluie + aquaplaning à haute vitesse
+}
 /* gommes selon la série : seules le Grand Prix, la Formule Espoirs, les Hypercars et les Monoplaces à l'américaine choisissent entre tendres, moyennes et dures.
    Les autres ont une gomme sèche unique (celle de référence, COMP[1]) et les pneus pluie. Avant : trois gommes partout, jusqu'aux tondeuses.
    D : la discipline (par défaut, celle de la course en cours). */
 const TYRE_CHOICE = new Set(['gp', 'hyper', 'indy', 'fesp']);
 const Tyres = {
-  SLICK: Object.assign({}, COMP[1], { name: 'Slicks', letter: 'S', col: '#dfe4ea', single: true }), _one: {},
+  SLICK: Object.assign({}, COMP[1], { name: 'Slicks', letter: 'S', col: '#dfe4ea', single: true }), TAILLE: Object.assign({}, COMP[3], { name: 'Pneus taillés' }), _one: {},
   /* gomme unique : son nom suit le sport et le sol (05z-sports.js) ; « Slicks » s'affichait jusque sur les tondeuses et la terre battue */
   one(D) {
     D = D || Game.curDisc; if (!D || !D.tracks) return Tyres.SLICK;
@@ -40,10 +50,17 @@ const Tyres = {
   /* règle des deux gommes dans la course en cours : toujours en carrière ; ailleurs, à partir de 6 minutes (à 5 minutes, un arrêt coûterait toute la course) ; jamais pendant un sprint, ni en ligne (les gommes des autres joueurs ne sont pas connues) */
   two(G) { const D = G.curDisc; return !!(D && D.twoComp) && !G.netRun && (G.mode === 'career' || RaceK.raceSec >= 360) && !(G.wkRun && G.wkRun.k === 'sprint'); },
   n(D) { D = D || Game.curDisc; return D ? Epoques.comps(D.id) || (TYRE_CHOICE.has(D.id) ? 3 : 1) : 1; },          // nombre de gommes sèches (époques : 05y-epoques.js)
-  DRY: new Set(['dirt', 'sprint', 'midget']), dry(D) { D = D || Game.curDisc; return !!D && Tyres.DRY.has(D.id); },          // jamais de course sous la pluie : pas de pneus pluie à proposer
-  fold(k, D) { return k === 3 && Tyres.dry(D) ? 1 : k == null || k === 3 || Tyres.n(D) > (k | 0) && Tyres.n(D) > 1 ? k : 1; },          // la gomme permise la plus proche
-  list(D) { const n = Tyres.n(D); return n > 2 ? [0, 1, 2, 3] : n > 1 ? [0, 1, 3] : Tyres.dry(D) ? [1] : [1, 3]; },                     // choix proposés dans les menus (index COMP)
-  info(k, D) { return k === 3 || Tyres.free(D) ? COMP[k] || COMP[1] : Tyres.one(D); },          // nom, lettre et couleur à afficher
+  DRY: new Set(['dirt', 'sprint', 'midget']), dry(D) { D = D || Game.curDisc; return !!D && (Tyres.DRY.has(D.id) || Sport.of(D.id).tyres === 'one'); },          // jamais de course sous la pluie, ou un seul pneu pour tous les temps : pas de pneus pluie à proposer
+  rain: (k) => k >= 3,          // pluie ou intermédiaires
+  /* intermédiaires : Grand Prix, depuis les années 2000 */
+  inter(D) { D = D || Game.curDisc; if (!D || D.id !== 'gp') return false; const e = Epoques.now('gp'); return !e || e.rules.shift !== 'h'; },
+  /* la gomme rainurée qu'il faut à cette humidité de la trajectoire ; null : slicks */
+  best(lw, D) { return Tyres.dry(D) ? null : Tyres.inter(D) ? (lw > 0.45 ? 3 : lw > 0.17 ? 4 : null) : lw > 0.3 ? 3 : null; },
+  /* choix fait sur la grille et gardé toute la course (kart, rallycross) : posé par l'écran d'avant-course (15zzzn-avant.js) */
+  locked(G) { return !!G.tyLock; },
+  fold(k, D) { return k >= 3 ? (Tyres.dry(D) ? 1 : k === 4 && !Tyres.inter(D) ? 3 : k) : k == null || Tyres.n(D) > (k | 0) && Tyres.n(D) > 1 ? k : 1; },          // la gomme permise la plus proche
+  list(D) { const n = Tyres.n(D), L = n > 2 ? [0, 1, 2] : n > 1 ? [0, 1] : [1]; if (Tyres.inter(D)) L.push(4); if (!Tyres.dry(D)) L.push(3); return L; },                     // choix proposés dans les menus (index COMP)
+  info(k, D) { D = D || Game.curDisc; return k === 3 && D && D.id === 'rx' ? Tyres.TAILLE : k >= 3 || Tyres.free(D) ? COMP[k] || COMP[1] : Tyres.one(D); },          // nom, lettre et couleur à afficher
   menuDisc() { return Game.mode === 'career' && Game.career ? catDisc(Game.career) : DISC[(CAT[quickCfg().cat] || CAT.stock).disc]; },          // discipline préparée dans les menus (avant le départ)
   step(k, d, D) { const L = Tyres.list(D); return L[clamp(L.indexOf(Tyres.fold(k, D)) + d, 0, L.length - 1)]; }
 };

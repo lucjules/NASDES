@@ -119,7 +119,7 @@ const SET_REGROUP = {
   hud: ['hud', 'msgs', 'map', 'txt', 'cb', 'motion'],
   hudc: ['tower', 'twGap', 'chrono', 'relative', 'delta'],
   hudv: ['tyres', 'carmap', 'spot'],
-  tv: ['tvintro', 'tvgfx', 'tvcam', 'irep'],
+  tv: ['prep', 'tvintro', 'tvgfx', 'tvcam', 'irep'],
   ctrl: ['onehand'],
   vib: ['vib', 'vibHit', 'vibKerb', 'vibLand', 'vibGear', 'vibAlert']
 };

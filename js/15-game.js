@@ -197,7 +197,7 @@ const Game = {
   startRace(seed) {
     /* refonte R14 : les 10 dernières surcouches de startRace sont absorbées, dans leur ordre d'exécution. Avant la course : pénalités
        en secondes remises à zéro (15zw-monoplaces.js), état des voitures d'une course à l'autre (15zr-physique2.js), tunnels (15r-tracks3.js) */
-    Rules.penReset(this); this.carReset(); this.tunReset(); Trains.reset(this);
+    Rules.penReset(this); this.carReset(); this.tunReset(); Trains.reset(this); Avant.reset(this); RedFlag.plan(this);
     FarBody.reset(this);          // voitures lointaines (15zzp-ombres.js)
     this.loaderStart();          // R8 : écran de chargement (ancienne surcouche de 15zk-finitions.js)
     this.extrasStart();          // R9 : traces effacées, podium refermé (15zf-extras.js, ancienne surcouche)
@@ -227,6 +227,7 @@ const Game = {
     const sky = this.raceSky();
     Weather.sun = { night: 0, grey: 3, day: 8, hot: 12, dusk: 5, dawn: 2, golden: 7 }[sky] || 8;
     Weather.make(dryOnly(D.id, tid) ? Object.assign({}, career ? this.venue.weather : null, { rainP: 0 }) : career ? this.venue.weather : null, career ? 1 : this.dailyWeather != null ? this.dailyWeather : sp && MODE2[sp.id] && MODE2[sp.id].rain ? 2 : sp ? (sp.id === 'endu' ? 1 : 0) : this.profile.opt.weather, mulberry32(seed ^ 0x51ed270b), sky);
+    RedFlag.averse = dryOnly(D.id, tid) && !sp && !this.netRun ? (career ? (this.venue.weather || {}).holdP || (this.venue.weather || {}).rainP || 0 : this.profile.opt.weather === 1 ? 0.3 : 0) : 0;          // série qui ne court pas mouillé : l'averse interrompt la course (RedFlag.plan)
     this.sponsors = career ? pickSponsors(this.profile.raceNo, mulberry32(seed ^ 0x9e3779b9), { lap: lapRef(tdef, D), speed: speedRef(tdef, D), disc: D && D.id, field: D && D.field }) : []; /* les primes passent à l'échelle de la catégorie plus bas, avec Diff.pay (lot G : elles l'étaient deux fois) */ this.passes = 0; this.passCool = {}; this.ahead = null; this.report = null; this.raceSpent = 0; if (career && this.career) this.career.inRace = { round: this.career.round | 0, spent: 0 };      // course rapide : à armes égales, sans argent ni contrats
     this.wkRun = career && !sp ? Weekend.runSes(this.career) : null;          // R4 : la course du week-end qui se prépare (sprint, course, duels)
     this._hr = null; this._hPact = null;          // R6 : radio et pacte du récit, posés par recitRace
@@ -299,7 +300,7 @@ const Game = {
     if (sp && sp.id === 'ta') { for (const c of this.cars) if (c !== this.player) { c.gone = true; c.out = true; c.absent = true; c.group.visible = false; } this.fieldN = 1; this.updateRanking(); }       // contre-la-montre : seul sur la piste (les autres ne comptent pas)       // contre-la-montre : seul sur la piste
     PitLayout.assign(this); PitPaint.paint(this);                                                            // boîtes : une par voiture (le joueur au milieu), ou zone commune si la place manque ; couleurs des vraies voitures
     this.stratPlan = null;          // R3 : le plan A/B/C choisi au MFD ne vaut que pour cette course
-    this.plan = { comp: Weather.plan.rainAt >= 0 && Weather.plan.rainAt < 8 ? 3 : 1, fuel: 0, df: 0, press: 0 };            // plan du prochain arrêt aux stands (réglable dans le menu rapide)
+    this.plan = { comp: Weather.plan.rainAt >= 0 && Weather.plan.rainAt < 8 ? Tyres.fold(3) : 1, fuel: 0, df: 0, press: 0 };            // plan du prochain arrêt aux stands (réglable dans le menu rapide)
     this.updateRanking();
     ChaseCam.snap();
     this.hudT = this.towerT = 9;
@@ -430,7 +431,7 @@ const Game = {
       return;
     }
     this.time += dt;
-    const R = this.race; if (R.state !== 'menu' && !this.intro) R.t += dt;          // R8 : la grille attend la fin de l'avant-course télé
+    const R = this.race; if (R.state !== 'menu' && !this.intro && !this.avantOpen) R.t += dt;          // R8 : la grille attend la fin de l'avant-course télé
     if (R.state === 'grid' && R.t >= 2) R.state = 'countdown';
     if (R.state === 'countdown' && R.t >= R.goTime) {
       R.state = 'green'; R.greenTime = this.time; this.player.boostT = 15;
@@ -662,7 +663,7 @@ const Game = {
     this.toast(this.pitReq ? 'Stand demandé : le pilote auto entre au prochain passage devant les stands' : 'Arrêt aux stands annulé', 1800);          // audit 4 : avant « entrée en fin de virage 4 », faux hors des ovales
   },
   /* gommes d'un adversaire : pluie si la piste est mouillée, sinon un mélange tendre / medium / dure */
-  aiComp() { if (Weather.lineWet() > 0.3) return this.rand() < 0.85 ? 3 : 1; if (Weather.rain > 0.1 && this.rand() < 0.5) return 3; const r = this.rand(); return Tyres.fold(r < 0.25 ? 0 : r < 0.75 ? 1 : 2); },
+  aiComp() { if (!Tyres.dry()) { const lw = Weather.lineWet(), k = Tyres.best(Weather.rain > 0.3 ? Math.max(lw, 0.5) : lw); if (lw > 0.17 && k != null) return this.rand() < 0.85 ? k : 1; if (Weather.rain > 0.1 && this.rand() < 0.5) return Tyres.inter() ? 4 : 3; } const r = this.rand(); return Tyres.fold(r < 0.25 ? 0 : r < 0.75 ? 1 : 2); },
   fuelStep(c, dt) {            // consommation : plein gaz et pleine vitesse = FUEL.rate L/s
     if (!Phys.fuel || c.out || (c.pit && c.pit.stage === 'service')) return;
     const v = Math.hypot(c.vx, c.vz); c.fuel = Math.max(0, c.fuel - FUEL.rate * RaceK.fuel * (c.P.fuelK || 1) * PU.fuelK(c) * (0.35 + 0.65 * c.thr) * (0.5 + 0.5 * Math.min(v / 70, 1)) * dt);
@@ -683,15 +684,16 @@ const Game = {
     if (c.heat > 126 && c.lapNo - c.lastPitLap >= 2 && c.lapNo <= R.laps - 1) return true;                            // moteur qui chauffe : on nettoie la calandre
     if (Phys.fuel && !RaceK.noRefuel && c.lapNo - c.lastPitLap >= 2) { const per = c.fuelPerLap || FUEL.rate * RaceK.fuel * 0.8 * lapRace(Track.def, this.curDisc), need = (Math.max(0, R.laps - (c.dist || 0) / Track.total) + 0.4) * per; if (c.fuel < per * 1.2 && c.fuel < need) return true; }   // carburant : on rentre quand il n'y en a plus assez pour finir (le moment de l'arrêt dans la fenêtre : 15zj-strategie.js)
     const lw = Weather.wet > 0 ? Weather.lineWet() : 0;
-    if (lw > (Weather.rain > 0.1 ? 0.5 : 0.65) && c.comp !== 3 && c.lapNo - c.lastTyreLap >= 2 && c.lapNo <= R.laps - 1) return true;          // piste détrempée : pneus pluie
+    const change = !Tyres.dry() && !Tyres.locked(this), wetT = Tyres.rain(c.comp);
+    if (change && (c.comp === 4 ? lw > 0.62 : !wetT && lw > (Weather.rain > 0.1 ? (Tyres.inter() ? 0.35 : 0.5) : 0.65)) && c.lapNo - c.lastTyreLap >= 2 && c.lapNo <= R.laps - 1) return true;          // piste détrempée : pneus pluie
     /* la trajectoire sèche : retour aux slicks, chacun à son heure (l'agressif tente tôt, le prudent attend que ce soit sûr), et pas pour un ou deux
        tours sauf si les pneus pluie ont fondu. lastTyreLap : dernier vrai changement de pneus (boîte manquée, pénalité purgée : elle revient au tour suivant) (avant : tous ensemble, une fois la piste entière sèche) */
-    if (c.comp === 3 && lw < 0.05 + 0.27 * clamp(c.ai.aggr || 0, 0, 1) && Weather.rain < 0.05 && c.lapNo - c.lastTyreLap >= 2 && c.lapNo <= R.laps - (c.tire > 0.75 ? 1 : 3)) return true;
+    if (change && wetT && lw < 0.05 + 0.27 * clamp(c.ai.aggr || 0, 0, 1) && Weather.rain < 0.05 && c.lapNo - c.lastTyreLap >= 2 && c.lapNo <= R.laps - (c.tire > 0.75 ? 1 : 3)) return true;
     if (c.lapNo > R.laps || (c.lapNo > R.laps - 2 && c.dmg < 60)) return false;     // pas pour la dernière ligne droite (sauf voiture très abîmée)
     if (c.lapNo - c.lastPitLap < 3) return false;
     return c.dmg >= (R.flag === 'yellow' ? 15 : 30 + 14 * c.ai.aggr);                // les prudents rentrent plus tôt ; sous drapeau jaune, on en profite
   },
-  twoTyres(c) { return !!(c.ai && c.ai.strat === 'two' && c.dmg < 20) && (c.comp === 3) === (Weather.lineWet() > 0.3); },          // stratégie « 2 pneus » (arrêt express) ; jamais pour passer des pneus pluie aux slicks ou l'inverse (avant : la voiture repartait avec les mêmes)
+  twoTyres(c) { return !!(c.ai && c.ai.strat === 'two' && c.dmg < 20) && (Tyres.locked(this) || Tyres.rain(c.comp) === (Tyres.best(Weather.lineWet()) != null)); },          // stratégie « 2 pneus » (arrêt express) ; jamais pour passer des pneus pluie aux slicks ou l'inverse (avant : la voiture repartait avec les mêmes)
   serviceTime(c) {
     let t;
     if (this.twoTyres(c)) t = Math.max(1.6, this.fuelAdd(c) * FUEL.pitSec, CFG.pit.base * 0.6);       // 2 pneus seulement : arrêt express
@@ -756,7 +758,7 @@ const Game = {
     const pl = this.plan, add = c.pit && c.pit.fuelAdd || 0, isP = c === this.player;
     const cost = isP ? Math.round((c.dmg * CFG.eco.repairPerPct + CFG.eco.tireChange) * (1 - CFG.eco.up.crew.repair * this.profile.up.crew)) + COMP[pl.comp].price + Math.round(add * FUEL.price) : 0;
     const twoT = !isP && this.twoTyres(c), tw = c.tire;
-    c.lastTyreLap = c.lapNo; c.resetDamage(); c.gd = c.sf = 0; c.tire = twoT ? tw * 0.5 : 0; c.comp = isP ? pl.comp : c._humanCtrl ? (Weather.lineWet() > 0.3 ? 3 : c.comp === 3 && Weather.lineWet() < 0.2 ? 1 : c.comp) : this.aiComp(); c.tt = COMP[c.comp].topt - 22; c.fuel = Math.min(FUEL.tank, c.fuel + add); c.fuelAtLap = c.fuel;          // joueur 2 à 4 (écran partagé) : sa gomme, ou celle qu'il faut selon la pluie
+    c.lastTyreLap = c.lapNo; c.resetDamage(); c.gd = c.sf = 0; c.tire = twoT ? tw * 0.5 : 0; c.comp = isP ? pl.comp : c._humanCtrl ? (Tyres.best(Weather.lineWet()) || (Tyres.rain(c.comp) && Weather.lineWet() < 0.17 ? 1 : c.comp)) : Tyres.locked(this) ? c.comp : this.aiComp(); c.tt = COMP[c.comp].topt - 22; c.fuel = Math.min(FUEL.tank, c.fuel + add); c.fuelAtLap = c.fuel;          // joueur 2 à 4 (écran partagé) : sa gomme, ou celle qu'il faut selon la pluie
     if (isP && c.S) { c.S.df = clamp(c.S.df + pl.df, -5, 5); c.S.press = clamp(c.S.press + pl.press, -5, 5); pl.df = pl.press = 0; }       // réglages ajustés pendant l'arrêt
     if (c === this.player) { const paid = this.spend(Math.round(cost * this.pitK())); this.detail(paid > 0 ? T('Réparation terminée · −{m}', { m: fmtMoney(paid) }) : T('Réparation terminée'), 2400); }
   },
@@ -1072,7 +1074,7 @@ const Game = {
     for (const a of Ach.check(meta, x)) { this.toast(T('Trophée : {n}', { n: T(a.name) }), 3600); Sound.chime(); }
   },
   /* ---------- menus : titre, réglages, calibrage, aide, pause ---------- */
-  overlayOpen() { return this.panelOpen || this.storyOpen || this.setupOpen || this.titleOpen || this.settingsOpen || this.howOpen || this.hubOpen || this.newcOpen || this.seasonOpen || this.calibOpen || this.careersOpen || this.quickOpen; },
+  overlayOpen() { return this.avantOpen || this.panelOpen || this.storyOpen || this.setupOpen || this.titleOpen || this.settingsOpen || this.howOpen || this.hubOpen || this.newcOpen || this.seasonOpen || this.calibOpen || this.careersOpen || this.quickOpen; },
   syncMenu() { document.body.classList.toggle('inmenu', this.titleOpen || this.hubOpen || this.newcOpen || this.seasonOpen || this.careersOpen || this.quickOpen); },
   /* changement de langue : on redessine ce qui est ouvert */
   relang() {
@@ -1346,7 +1348,7 @@ const Game = {
     const wk = this.mode === 'career' && !this.special && R.state === 'grid' && Weekend.on(this.career);          // R4 : séances du week-end avant la course (passées, simulées ou jouées)
     const q = wk ? Weekend.go(this) : this.profile.opt.qualy && !this.special && R.state === 'grid' && Sport.of(this).quali;          // derby, camions monstres, drift : pas de tour chronométré, on part de la place choisie
     if (q) Qualy.start(this);           // qualifications au format de la série (carrière) ou du réglage (course rapide)
-    else if (R.state === 'grid' && !this.qm) Tele.want(this);          // R8 : avant-course télé (sinon après les qualifications, Qualy.go)
+    else if (R.state === 'grid') Avant.want(this);          // R8 : avant-course télé (sinon après les qualifications, Qualy.go)
     if (wk && this.wkRun && this.wkRun.k === 'sprint') this.flagBanner = { txt: T('COURSE SPRINT'), cls: 'fin', until: this.time + 2.4 };
   },
   onAgain() {                  // bouton principal des résultats (R9 : les cas des modules, autrefois 6 surcouches, dans l'ordre où elles s'appliquaient)
@@ -1355,6 +1357,7 @@ const Game = {
   onEnter() {                  // Entrée : démarrer (menu / garage / résultats) ou recommencer la course en cours
     if (Podium.on) { Podium.end(); return; }          // R9 : passe la célébration (ancienne surcouche de 15zf-extras.js)
     if (Replay.on.v || Photo.on) return;
+    if (this.avantOpen) { Avant.go(this); return; }
     if (this.qresOpen) { Qualy.go(this); return; }
     if (this.m2Open && this.m2Scr === 'defi' && !this.settingsOpen) { if (Defi.incoming && !Defi.incoming.bad) this.defiGo(); else this.defiLater(); return; }          // défi reçu : Entrée le relève
     if (this.settingsOpen || this.howOpen || this.calibOpen) return;
@@ -1517,7 +1520,7 @@ const Game = {
         set('gapA', ga < 60 ? '▲ ' + ah.tag + ' ' + ga.toFixed(1) + ' s' : ''); set('gapB', gb < 60 ? '▼ ' + be.tag + ' ' + gb.toFixed(1) + ' s' : ''); }
       MiniMap.draw(this);
       set('dmgPct', Math.round(p.dmg) + '%');
-      set('tirePct', Math.round(p.tire * 100) + ' %' + (Tyres.free() || p.comp === 3 ? ' · ' : '') + (Tyres.free() || p.comp === 3 ? Tyres.info(p.comp).letter : '') + (p.gd > 0.25 ? ' · ' + T('SALES') : p.sf > 0.4 ? ' · ' + T('BRÛLANTS') : Phys.temp ? ' · ' + Math.round(p.tt) + '°' : ''));
+      set('tirePct', Math.round(p.tire * 100) + ' %' + (Tyres.free() || Tyres.rain(p.comp) ? ' · ' : '') + (Tyres.free() || Tyres.rain(p.comp) ? Tyres.info(p.comp).letter : '') + (p.gd > 0.25 ? ' · ' + T('SALES') : p.sf > 0.4 ? ' · ' + T('BRÛLANTS') : Phys.temp ? ' · ' + Math.round(p.tt) + '°' : ''));
       { const tf = $('tireFill'); tf.style.width = Math.round(p.tire * 100) + '%'; tf.style.background = UIC.lvl(p.tire, 0.45, 0.75); const fun = !!(this.curDisc && this.curDisc.fun), tb = $('tire'), d = fun && p.tire < 0.45 ? 'none' : ''; if (tb.style.display !== d) tb.style.display = d; }          // derby, tondeuses, camions monstres : l'usure ne s'affiche que si elle compte
       { const e = this.liveEarned(); set('money', this.mode === 'career' ? fmtMoney(this.profile.money) + (e > 0 ? '  +' + fmtMoney(e) : '') : ''); }
       { const fe = $('fuel'), on = Phys.fuel && RaceK.fuel > 0 && !this.derby; fe.style.display = on ? 'block' : 'none';          // sans essence (Formule électrique, usure coupée) : rien à montrer

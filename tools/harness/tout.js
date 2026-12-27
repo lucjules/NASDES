@@ -69,6 +69,7 @@ const G = {
     { n: 'standings', c: H + 'standings.js --out=%c', t: 500 },
     { n: 'mfd', c: H + 'mfd.js --out=%c', t: 600 },
     { n: 'pneus-pluie', c: H + 'pneus-pluie.js', t: 300 },
+    { n: 'avant-course', c: H + 'avant-course.js', t: 300 },
     { n: 'superpositions-1', c: H + 'superpositions.js --part=1/5 --par=2 --images=%c', t: 900 },
     { n: 'superpositions-2', c: H + 'superpositions.js --part=2/5 --par=2 --images=%c', t: 900 },
     { n: 'superpositions-3', c: H + 'superpositions.js --part=3/5 --par=2 --images=%c', t: 900 },
@@ -172,7 +173,7 @@ const G = {
    besoin du décor, pour les caméras ou les objets posés). Un banc absent de ces listes garde le jeu complet. OVALIA_RAPIDE=0 : le jeu complet pour tous */
 const RAPIDE = {
   2: ('tenir tenir-tout batterie-fe promesses tours-vrais direction-gp fiches glisse determinism project-check save-migration nav reglages effets-reglages races secteurs-drs depart penal attaque direction caracteres reprise flashback enchainements ' +
-    'courses-longues mfd pneus-pluie radio confort voix categories regles qualifs ui-en ui-fr pilote recit calendrier carriere-vraie journal epoques piste-gp developpement achats intersaison patron histoire ' +
+    'courses-longues mfd pneus-pluie avant-course radio confort voix categories regles qualifs ui-en ui-fr pilote recit calendrier carriere-vraie journal epoques piste-gp developpement achats intersaison patron histoire ' +
     'equilibre weekend weekend-simule en-ligne arrivees-en-ligne kart-en-ligne synchro defi modes sauvegarde anti-triche anti-triche-ia').split(' '),
   1: ('mecanos route doigt coach temps-forts rediffusion tele podium son musique standings volant inclinaison patron-ui ecuries chevauchements chevauchements-tout').split(' ')
 };
@@ -180,7 +181,7 @@ const tronc = (n) => n.replace(/-\d+$/, ''), mode = (n) => process.env.OVALIA_RA
 /* durées mesurées (s, déc. 2026, quatre bancs à la fois), pour répartir les bancs entre les machines ; un banc absent compte 200 s */
 const DUREE = {
   doigt: 60, 'route-1': 100, 'route-2': 100, tenir: 90, 'batterie-fe-1': 250, 'batterie-fe-2': 250, 'tenir-tout': 800, 'promesses-1': 90, 'promesses-2': 90, 'tours-vrais': 90,
-  'direction-gp': 90, glisse: 25, 'ui-en-1': 117, 'ui-en-2': 430, 'ui-en-3': 306, tribunes: 1130, mfd: 75, 'pneus-pluie': 40, patron: 242, 'numeros-1': 350, 'numeros-2': 350, 'numeros-3': 350, 'numeros-4': 350,
+  'direction-gp': 90, glisse: 25, 'ui-en-1': 117, 'ui-en-2': 430, 'ui-en-3': 306, tribunes: 1130, mfd: 75, 'pneus-pluie': 40, 'avant-course': 45, patron: 242, 'numeros-1': 350, 'numeros-2': 350, 'numeros-3': 350, 'numeros-4': 350,
   'superpositions-1': 220, 'superpositions-2': 220, 'superpositions-3': 220, 'superpositions-4': 220, 'superpositions-5': 220, tele: 247, radio: 357,
   volant: 92, 'disciplines-1': 600, 'disciplines-2': 600, 'disciplines-3': 600, 'disciplines-4': 600,
   'temps-forts': 375, rediffusion: 90, podium: 456, direction: 388, 'contexte-1': 420, 'contexte-2': 420, 'contexte-3': 420,
@@ -249,6 +250,7 @@ const TABLE = [
   [/rules|race\.js|strategie|mfd|quick|12-save|15-game|zd-modes/, ['regles']],
   [/camera|15u-ui3|audio2|radio|tele\.js|career2|career4/, ['confort']],
   [/mfd|strategie|04b-phys|05z-sports/, ['pneus-pluie']],
+  [/avant|previsions|direction|04b-phys|05z-sports|15zzg-nav/, ['avant-course']],
   [/radio|mfd|classement|standings|volant|ingenieur/, ['radio', 'mfd', 'volant', 'standings']],
   [/replay|camera|tele|temps-forts|podium|06c-figures/, ['tele', 'temps-forts', 'rediffusion', 'podium']],
   [/enligne|reseau|salon|comptes|sauvegarde|classements|supabase/, ['en-ligne', 'arrivees-en-ligne', 'synchro', 'sauvegarde', 'anti-triche']],

@@ -43,8 +43,8 @@ const Tele = (() => {
     const full = opt().tvintro === 2 && !rapide(G), oval = us && !(G.startMode === 'standing' || G.startMode === 'formation' || G.startMode === 'single' || G.startMode === 'flag');
     const S = []; let t = 0; const add = (k, d) => { S.push([t, t + d, k]); t += d; };
     /* Grand Prix : les premières lignes en grand, une par une, puis toute la grille ; et la stratégie conseillée (docs/PRESENTATION.md) */
-    const gp = D.id === 'gp', rows = gp ? (full ? 5 : 3) : 0, st = gp && stratOf(G);
-    if (full) { add('fly', 6); add('wx', 4); } else add('wx', gp ? 3 : 3.5);
+    const gp = D.id === 'gp', rows = gp ? (full ? 5 : 3) : 0, st = gp && !G.prepDone && stratOf(G);          // prepDone : ciel et plans déjà vus sur l'écran d'avant-course (15zzzn-avant.js)
+    if (full) add('fly', 6); if (!G.prepDone) add('wx', full ? 4 : gp ? 3 : 3.5);
     if (rows) add('rows', rows * (full ? 1.7 : 1.4));
     add('grid', gp ? (full ? 5 : 3.5) : full ? 8 : 5);
     if (st) add('strat', full ? 4 : 3);

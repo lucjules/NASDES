@@ -139,7 +139,7 @@
   function enter(G, Q, c, r, s) {
     const f = Track.frame(s, {}), fs = flyStart(G.player), Ls = Line.ready ? Line.latAt(s) : 0, lat = clamp(-Math.sign(Ls || 1) * (Track.HW - 3), -(Track.HW - 3), Track.HW - 3);
     c.resetDamage(); c.gone = false; c.group.visible = true; c.capV = 0; c.restartLat = null; c.pit = null; c.hold = false; c.finished = false;
-    c.fuel = FUEL.tank * 0.5; c.tire = 0; if (Q.gar) c.comp = Weather.lineWet() > 0.3 ? 3 : Q.soft; c.tt = COMP[c.comp] ? COMP[c.comp].topt : c.tt;
+    c.fuel = FUEL.tank * 0.5; c.tire = 0; if (Q.gar) c.comp = Tyres.best(Weather.lineWet()) || Q.soft; c.tt = COMP[c.comp] ? COMP[c.comp].topt : c.tt;
     c.place(s, lat); c.dist = s - Track.total; c.prevS = c.pj.s; c.lapIdx = -1;
     const v0 = 0.85 * fs.v; c.vx = Math.sin(f.th) * v0; c.vz = Math.cos(f.th) * v0;
     const a = c.ai; a.qRun = 'out'; a.lapK = 0.92; a.mode = 'follow'; a.passTarget = null; a.inc = false; a.rj = false; a.rec = false; a.lw = 0; a.lsS = null; a.lat = lat;
@@ -381,7 +381,7 @@
   function toGarage(G) {
     const Q = G.qualy, p = G.player; Trains.stow(G); Q.phase = 'garage'; Q.go = false; Q.ff = false; Q.view = null;
     p.resetDamage(); placeMe(G, false); p.gone = true; p.group.visible = false; Q.me.delta = null; ChaseCam.snap();
-    Q.pick = Trains.of(G, Weather.lineWet() > 0.3 ? 3 : Q.soft)[0]; Q.gk = ''; drawGarage(G);
+    Q.pick = Trains.of(G, Tyres.best(Weather.lineWet()) || Q.soft)[0]; Q.gk = ''; drawGarage(G);
   }
   function leaveGarage(G) { const p = G.player, el = document.getElementById('qGar'); p.gone = false; p.group.visible = true; if (el) el.classList.remove('on'); document.body.classList.remove('qgar'); }
   const lastGo = (Q) => Q.D - 0.42 * Q.ref - Q.clock;          // temps restant pour passer la ligne avant le drapeau en partant maintenant
@@ -447,7 +447,7 @@
     const k = G.tyreSets.map((s) => s.k + ':' + Math.round(s.w * 100)).join() + '|' + G.tyreSets.indexOf(Q.pick);
     if (Q.gk !== k) {
       Q.gk = k; const wet = Weather.lineWet() > 0.15 || Weather.rain > 0.05;
-      el.querySelector('.sets').innerHTML = G.tyreSets.map((s, i) => (s.k === 3 && !wet ? '' : '<div class="ts' + (s === Q.pick ? ' on' : '') + '" data-set="' + i + '" role="button" aria-label="' + T(Tyres.info(s.k).name) + '" style="--c:' + Tyres.info(s.k).col + '"><b>' + Tyres.info(s.k).letter + '</b><small>' + (s.w < 0.005 ? T('neuf') : Math.max(1, Math.round(s.w * 100)) + ' %') + '</small></div>')).join('');
+      el.querySelector('.sets').innerHTML = G.tyreSets.map((s, i) => (Tyres.rain(s.k) && !wet ? '' : '<div class="ts' + (s === Q.pick ? ' on' : '') + '" data-set="' + i + '" role="button" aria-label="' + T(Tyres.info(s.k).name) + '" style="--c:' + Tyres.info(s.k).col + '"><b>' + Tyres.info(s.k).letter + '</b><small>' + (s.w < 0.005 ? T('neuf') : Math.max(1, Math.round(s.w * 100)) + ' %') + '</small></div>')).join('');
     }
     let n = 0; for (const c of G.cars) if (c !== p && !c.gone) n++;
     const fix = (Q.fix || 0) - Q.clock;
@@ -491,7 +491,7 @@
     const pole = rows[0], segOf = (r) => (r.seg != null ? r.seg : info.last);
     let h = '<div class="qrow head"><b>' + T('CLASSEMENT') + '</b><span>' + (skipped || !me || !isFinite(me.t) ? T('qualifications passées') : T('ta place : P{n} · {t}', { n: me.pos, t: t3(me.t) })) + '</span></div>';
     if (differs) h += '<div class="qnote">' + esc(G.qualyNote || T('La grille de la course n\'est pas l\'ordre des qualifications.')) + ' <b>' + T('Tu pars P{n}.', { n: gpos.get(0) }) + '</b></div>';
-    if (G.tyreSets) h += '<div class="qst"><span>' + T('Pneus du départ') + '</span>' + [...new Set(G.tyreSets.map((s) => s.k))].map((k) => { const s = Trains.of(G, k).find((x) => x.on) || Trains.of(G, k)[0]; return '<div class="ts' + (k === G.player.comp ? ' on' : '') + '" data-st="' + k + '" role="button" aria-label="' + T(Tyres.info(k).name) + '" style="--c:' + Tyres.info(k).col + '"><b>' + Tyres.info(k).letter + '</b><small>' + (s.w < 0.005 ? T('neuf') : Math.max(1, Math.round(s.w * 100)) + ' %') + '</small></div>'; }).join('') + '</div>';
+    if (G.tyreSets && !Avant.on()) h += '<div class="qst"><span>' + T('Pneus du départ') + '</span>' + [...new Set(G.tyreSets.map((s) => s.k))].map((k) => { const s = Trains.of(G, k).find((x) => x.on) || Trains.of(G, k)[0]; return '<div class="ts' + (k === G.player.comp ? ' on' : '') + '" data-st="' + k + '" role="button" aria-label="' + T(Tyres.info(k).name) + '" style="--c:' + Tyres.info(k).col + '"><b>' + Tyres.info(k).letter + '</b><small>' + (s.w < 0.005 ? T('neuf') : Math.max(1, Math.round(s.w * 100)) + ' %') + '</small></div>'; }).join('') + '</div>';
     const said = new Set();
     rows.forEach((r) => {
       const s = segOf(r);
