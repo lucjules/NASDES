@@ -51,6 +51,22 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 
 **Les pull requests en brouillon ne doivent pas être fusionnées telles quelles.** Elles laisseraient le jeu à moitié changé.
 
+### Toutes les pull requests en brouillon
+
+| Pull request | Branche | Contenu |
+| --- | --- | --- |
+| 156 | `claude/project-thread-tx0lot` | Note seulement : volant, vent, replays, photo (17) |
+| 157 | `claude/project-thread-q3cq2q` | Pilote au volant (5) |
+| 158 | `claude/project-thread-agponm` | Arbres, herbe, asphalte, repères (12) |
+| 159 | `claude/project-thread-xhsrfc` | Arrivées, kart seulement (9, 10) |
+| 161 | `claude/project-thread-hs2r8c` | Discussions en 3D, kart (8, 16) |
+| 162 | `claude/project-thread-1as51q` | Trois épreuves sur invitation (13, 14) |
+| 164 | `claude/project-thread-evzbdw` | Kart en salle, un étage (18, 19, 20) |
+| 165 | `claude/project-thread-5tfrl2` | Avant la course et pluie par sport (4) |
+| 166 | `claude/project-thread-w97wp3` | Création d'écurie (6, 7, 15) |
+
+Les autres branches `claude/project-thread-…` sont déjà fusionnées ou anciennes : rien à y reprendre pour ce plan.
+
 ## Ce qui reste, lot par lot
 
 ### Lot 2 : caméras
