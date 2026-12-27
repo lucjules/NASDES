@@ -241,6 +241,7 @@ const Kart = (() => {
     function pilot() {
       const X = 0.07, suit = cust ? suitCol(body) : body, dark = suit.map((v) => v * 0.72), trim = Math.abs(lumOf(acc) - lumOf(suit)) > 0.12 ? acc : WHITE, boot = PLAS, gs = cust ? cust.gst | 0 : 0, glove = gs === 2 ? GOLD : cust && cust.glv >= 0 ? rgb(cust.glv) : BLACK, cuff = gs === 1 ? (cust.hc2 >= 0 ? rgb(cust.hc2) : WHITE) : trim;
       B.arms = true;
+      if (Pilotes.prend(L, { hip: [X, 0.15, -0.21], wheel: [0.05, 0.472, 0.18, 0.148, 0.84], feet: [0.12, 0.13, 0.6], head: HEAD, suit, trim, glove })) { helm(HEAD, 1); return; }          // le vrai corps (06k-pilotes.js)
       /* buste : anneaux ovales le long du dos, du bassin au cou */
       const T = [[0.115, -0.2, 0.11, 0.085], [0.17, -0.27, 0.152, 0.112], [0.27, -0.315, 0.142, 0.1], [0.37, -0.345, 0.15, 0.106], [0.47, -0.372, 0.168, 0.112], [0.545, -0.39, 0.172, 0.1], [0.595, -0.4, 0.135, 0.082], [0.635, -0.403, 0.072, 0.066], [0.705, -0.396, 0.062, 0.062]].filter((r, i) => L >= 2 || i % 2 === 0), ns = [6, 6, 12, 16, 20][L], R = [];
       T.forEach(([y, z, a, b], i) => { const p = T[Math.max(0, i - 1)], q = T[Math.min(T.length - 1, i + 1)], dy = q[0] - p[0], dz = q[1] - p[1], n = Math.hypot(dy, dz), o = []; for (let j = 0; j < ns; j++) { const t = (j + 0.5) / ns * TAU, c = Math.cos(t) * a, d = Math.sin(t) * b * (Math.sin(t) > 0 ? 1 : 0.85); o.push([X + c, y - dz / n * d, z + dy / n * d]); } R.push(o); });

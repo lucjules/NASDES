@@ -115,7 +115,8 @@ const Terre = (() => {
       }
       HEAD_LOG = [hx, hy, hz]; if (CarLOD.park) return;
       const suit = suitCol(acc), glove = CUR_LV && CUR_LV.glv >= 0 ? rgb(CUR_LV.glv) : BLACK; B.arms = true;
-      if (L > 1) {          // buste, empiècement d'épaules, bras en deux segments, gants, harnais à boucle, collier
+      K.vif = Pilotes.prend(L, { hip: low ? [hx, hy - 0.68, hz + 0.08] : [hx, hy - 0.69, hz + 0.09], wheel: [hx, wy, wz, 0.155, 0.42], feet: low ? [0.35, 0.42, 0.06] : [0.1, hy - 0.78, hz + 0.86], head: h, suit, trim: acc, glove });          // le vrai corps (06k-pilotes.js)
+      if (K.vif) { helmet(B, hx, hy, hz, 1, helmCol(acc)); K.box(0.2, 0.012, 0.09, hx, hy + 0.075, hz + 0.16, BLACK, 0, 0.12); } else if (L > 1) {          // buste, empiècement d'épaules, bras en deux segments, gants, harnais à boucle, collier
         const hi = L > 2, geo = (g, x, y, z, col) => B.addGeo(g, M.makeTranslation(x, y, z), typeof col === 'function' ? col : () => col, 0), trim = [suit[0] * 0.55, suit[1] * 0.55, suit[2] * 0.55], limb = (a, b, r0, r1, col) => { const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(); B.addGeo(new THREE.CylinderGeometry(r1, r0, l, hi ? 9 : 6, 1, true), new THREE.Matrix4().compose(new THREE.Vector3((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1)), () => col, 0); }; K.limb = limb; K.trim = trim;
         geo(new THREE.CapsuleGeometry(0.16, 0.24, hi ? 4 : 2, hi ? 14 : 8).scale(1.15, 1, 0.75), hx, hy - 0.37, hz + 0.02, (cx, cy) => (cy > hy - 0.25 ? trim : suit));
         for (const s of [1, -1]) {
@@ -330,7 +331,7 @@ const Terre = (() => {
     box(0.36, 0.1, 0.07, 0, 0.83, 0.17, DARK); if (L > 1) { cyl('z', 0.04, 0.012, 0.08, 0.84, 0.13, CHROME, 14); cyl('z', 0.034, 0.014, 0.08, 0.84, 0.128, SCREEN, 14); cyl('z', 0.018, 0.02, -0.08, 0.84, 0.13, BELT, 8); tube([[0.29, 0.72, -0.24], [0.31, 0.92, -0.16]], 0.01, CHROME); cyl('y', 0.022, 0.04, 0.312, 0.935, -0.155, BLACK, 8); }
     tube([[0, 0.6, 0.2], [0, 1.0, 0.03]], 0.018, GUN);
     K.driver([0, 1.5, -0.5], 1.03, -0.02, 0.92, 1);
-    if (!CarLOD.park) { const suit = suitCol(acc); if (L < 1) pair(0.12, 0.4, 0.3, 0.28, 0.62, -0.05, suit); else if (L < 2) { sym([[0.1, 0.86, -0.42], [0.25, 0.95, -0.14], [0.3, 0.86, 0.0]], 0.066, suit); sym([[0.3, 0.88, -0.01], [0.33, 0.62, 0.06], [0.35, 0.46, 0.04]], 0.052, suit); pair(0.09, 0.08, 0.25, 0.355, 0.43, 0.1, BLACK); }
+    if (!CarLOD.park && !K.vif) { const suit = suitCol(acc); if (L < 1) pair(0.12, 0.4, 0.3, 0.28, 0.62, -0.05, suit); else if (L < 2) { sym([[0.1, 0.86, -0.42], [0.25, 0.95, -0.14], [0.3, 0.86, 0.0]], 0.066, suit); sym([[0.3, 0.88, -0.01], [0.33, 0.62, 0.06], [0.35, 0.46, 0.04]], 0.052, suit); pair(0.09, 0.08, 0.25, 0.355, 0.43, 0.1, BLACK); }
       else for (const s of [1, -1]) { const hp = [s * 0.1, 0.87, -0.4], kn = [s * 0.31, 0.93, -0.02], an = [s * 0.35, 0.5, 0.03]; K.limb(hp, kn, 0.09, 0.066, suit); B.addGeo(new THREE.SphereGeometry(0.078, L > 2 ? 12 : 8, L > 2 ? 8 : 5), new THREE.Matrix4().makeTranslation(...kn), () => K.trim, 0); K.limb(kn, an, 0.064, 0.05, suit); K.limb([s * 0.346, 0.55, 0.026], [s * 0.355, 0.41, 0.03], 0.057, 0.052, BLACK); B.addGeo(CarFinish.rbox(0.1, 0.075, 0.25, 0.025), new THREE.Matrix4().makeTranslation(s * 0.355, 0.43, 0.1), () => BLACK, 0); } }
     return K.B.build();
   }
