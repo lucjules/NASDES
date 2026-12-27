@@ -1,52 +1,82 @@
 /* ===================== schéma de la voiture (façon F1 25) =====================
    Vue de dessus de la voiture du joueur : chaque pièce prend la couleur de son état (05o-pieces.js), les pneus celle de leur usure.
-   Le moteur, la boîte et les radiateurs sont dessinés là où ils sont vraiment sur ce véhicule (avant, arrière, à côté du pilote).
+   La silhouette n'est pas dessinée à la main : c'est la vraie voiture 3D, vue de dessus une fois par course. Monoplace, poids lourd, kart, camion
+   monstre, chaque modèle et chaque époque ont donc la leur (avant : trois dessins pour vingt-cinq catégories). Les pièces sont découpées dedans, d'après
+   les ailerons et les roues de cette voiture ; le moteur, la boîte et les radiateurs sont là où ils sont vraiment.
    Réglage « Schéma de la voiture » : Non, Après un choc (quelques secondes après chaque choc, et tant qu'une pièce est très abîmée), Toujours. */
 const CarMap = (() => {
-  const G = Game, W = 60, H = 120;
-  let el = null, svg = null, lab = null, key = '', parts = {}, tyres = [], prev = null, lastHit = -99, tT = 0, blink = {}, said = {};
-  const MONO = new Set(['f1', 'fr', 'fs', 'fe', 'indy']), OPEN = new Set(['sprint', 'midget', 'mod', 'kart', 'mower']);
-  const r = (x, y, w, h, rx, attr) => '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="' + (rx || 1.5) + '" ' + (attr || '') + '/>';
-  const P = (k, x, y, w, h, rx) => r(x, y, w, h, rx, 'data-p="' + k + '"');
-  /* dessin propre à la silhouette : monoplace, roues apparentes (kart, sprint…), voiture fermée */
-  function build(car) {
-    const L = Pieces.layout(car), hl = car.hl || 2.4, hw = car.hw || 0.98, kd = car.kind || 'stock';
-    const X = (x) => clamp(30 - x / hw * 17, 10, 50), Y = (z) => clamp(60 - z / hl * 52, 12, 108);
-    const at = (k, w, h) => L[k].map((p) => P(k, X(p[0]) - w / 2, Y(p[1]) - h / 2, w, h, 2)).join('');
-    let s = '', ty;
-    if (MONO.has(kd)) {
-      ty = [[3, 14, 10, 18], [47, 14, 10, 18], [2, 82, 12, 22], [46, 82, 12, 22]];
-      s += P('floor', 16, 36, 28, 58, 5) + P('sFL', 13, 21, 15, 3, 1) + P('sFR', 32, 21, 15, 3, 1) + P('sRL', 14, 91, 13, 3, 1) + P('sRR', 33, 91, 13, 3, 1);
-      s += P('fw', 5, 3, 50, 6, 2) + P('fw', 27, 8, 6, 22, 3) + P('sideL', 12, 46, 9, 28, 4) + P('sideR', 39, 46, 9, 28, 4);
-      s += r(25, 30, 10, 20, 4, 'class="cm-cab"') + at('cool', 4, 12) + at('eng', 12, 16) + at('gbx', 8, 10) + P('rw', 9, 106, 42, 8, 2);
-    } else if (OPEN.has(kd)) {
-      ty = [[3, 16, 11, 20], [46, 16, 11, 20], [2, 80, 13, 24], [45, 80, 13, 24]];
-      s += P('floor', 19, 12, 22, 92, 6) + P('sFL', 14, 24, 8, 3, 1) + P('sFR', 38, 24, 8, 3, 1) + P('sRL', 15, 90, 7, 3, 1) + P('sRR', 38, 90, 7, 3, 1);
-      s += P('fw', 17, 3, 26, 8, 3) + P('sideL', 14, 44, 6, 32, 3) + P('sideR', 40, 44, 6, 32, 3);
-      s += r(24, 46, 12, 18, 4, 'class="cm-cab"') + at('cool', 5, 8) + at('eng', 11, 13) + at('gbx', 7, 8) + P('rw', 13, 106, 34, 8, 2);
-    } else {
-      ty = [[3, 17, 9, 20], [48, 17, 9, 20], [3, 82, 9, 20], [48, 82, 9, 20]];
-      s += r(9, 6, 42, 108, 11, 'class="cm-shell"') + P('floor', 14, 16, 32, 88, 6) + P('sFL', 11, 25, 7, 3, 1) + P('sFR', 42, 25, 7, 3, 1) + P('sRL', 11, 90, 7, 3, 1) + P('sRR', 42, 90, 7, 3, 1);
-      s += P('fw', 10, 3, 40, 9, 5) + P('sideL', 7, 30, 6, 60, 3) + P('sideR', 47, 30, 6, 60, 3);
-      s += r(17, 44, 26, 32, 5, 'class="cm-cab"') + at('eng', 16, 14) + at('cool', 22, 3) + at('gbx', 8, 12) + P('rw', 10, 108, 40, 9, 5);
+  const G = Game, H = 240;          // hauteur du dessin, en pixels
+  let el = null, cv = null, lab = null, prev = null, lastHit = -99, tT = 0, blink = {}, said = {}, scene = null, cam = null;
+  const shapes = new WeakMap(), SIDE = ['FL', 'FR', 'RL', 'RR'];
+  /* la voiture vue de dessus : couverture et ombres de chaque pixel (avant en haut, gauche à gauche) ; null si la carte graphique ne rend rien */
+  function photo(car, M) {
+    const R = G.renderer; if (!R || GLGuard.lost || !car.group) return null;
+    if (!scene) { scene = new THREE.Scene(); scene.add(new THREE.HemisphereLight(0xffffff, 0x555a66, 1.1 * LUX)); const d = new THREE.DirectionalLight(0xffffff, 0.9 * LUX); d.position.set(3, 9, 4); scene.add(d); cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 40); }
+    const g = Thumb.bare(car), rt = new THREE.WebGLRenderTarget(M.w, H, { colorSpace: THREE.SRGBColorSpace }), buf = new Uint8Array(M.w * H * 4);
+    scene.add(g); g.updateMatrixWorld(true);
+    cam.left = -M.w / 2 / M.k; cam.right = -cam.left; cam.top = H / 2 / M.k; cam.bottom = -cam.top; cam.position.set(0, 20, M.z0); cam.up.set(0, 0, 1); cam.lookAt(0, 0, M.z0); cam.updateProjectionMatrix();
+    const c0 = R.getClearColor(new THREE.Color()), a0 = R.getClearAlpha(), sh = R.shadowMap.enabled;
+    try { R.shadowMap.enabled = false; R.setRenderTarget(rt); R.setClearColor(0x000000, 0); R.clear(); R.render(scene, cam); R.readRenderTargetPixels(rt, 0, 0, M.w, H, buf); } finally { R.setRenderTarget(null); R.setClearColor(c0, a0); R.shadowMap.enabled = sh; scene.remove(g); rt.dispose(); }
+    let n = 0; const A = new Uint8Array(M.w * H), S = new Float32Array(M.w * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < M.w; x++) { const i = ((H - 1 - y) * M.w + x) * 4, o = y * M.w + x; A[o] = buf[i + 3]; if (A[o] > 60) n++; S[o] = 0.62 + 0.5 * (0.3 * buf[i] + 0.6 * buf[i + 1] + 0.1 * buf[i + 2]) / 255; }
+    return n > M.w * H * 0.05 ? { A, S } : null;
+  }
+  /* découpe : à quelle pièce appartient chaque pixel de la silhouette */
+  function shape(car) {
+    const id = car.geo || car; let F = shapes.get(id); if (F) return F;
+    const hl = car.hl || 2.4, hw = car.hw || 0.98, wb = (car.wb || 2.7) / 2, box = (k) => (car.geo ? Pieces.partBox(car, PART[k]) : null), wing = box('wing'), nose = box('splitter');
+    const W4 = [[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([sx, sz]) => (car.wheels || []).find((w) => Math.sign(w.x) === sx && Math.sign(w.z) === sz) || { x: sx * hw, xi: sx * (hw - 0.3), y: 0.33, z: sz * wb }).map((w) => ({ x: (w.x + w.xi) / 2, y: w.y, z: w.z, r: Math.abs(w.x - w.xi) / 2 }));          // x : flanc extérieur du pneu, xi : flanc intérieur
+    const zf = Math.max(hl, nose ? nose.cz + nose.sz / 2 : 0, W4[0].z + W4[0].y), zr = Math.min(-hl, wing ? wing.cz - wing.sz / 2 : 0, W4[2].z - W4[2].y), hx = Math.max(hw, ...W4.map((w) => Math.abs(w.x) + w.r), nose ? nose.sx / 2 : 0, wing ? Math.abs(wing.cx) + wing.sx / 2 : 0);
+    const k = Math.min((H - 12) / (zf - zr), 150 / (2 * hx)), M = { k, z0: (zf + zr) / 2, w: Math.ceil(2 * hx * k) + 12 };
+    const X = (x) => M.w / 2 - x * k, Y = (z) => H / 2 - (z - M.z0) * k;
+    let P = null; try { P = photo(car, M); } catch (e) { console.warn(e); }
+    if (!P) { P = { A: new Uint8Array(M.w * H), S: new Float32Array(M.w * H).fill(0.95) }; for (let y = 0; y < H; y++) for (let x = 0; x < M.w; x++) { const z = (H / 2 - y) / k + M.z0, q = Math.abs(M.w / 2 - x) / k; if (q < hw * 0.92 && Math.abs(z) < hl) P.A[y * M.w + x] = 255; } }
+    const zw = (b, z) => b && Math.abs(z - b.cz) < b.sz / 2 + 0.03, zone = new Uint8Array(M.w * H), N = (p) => PIECES.indexOf(p) + 1;
+    const noseZ = nose ? nose.cz - nose.sz / 2 : hl - 0.16 * hl, tailZ = -hl + 0.14 * hl;
+    for (let y = 0; y < H; y++) for (let x = 0; x < M.w; x++) {
+      const o = y * M.w + x; if (P.A[o] < 60) continue;
+      const cx = (M.w / 2 - x) / k, z = (H / 2 - y) / k + M.z0; let p = 'floor';
+      if (zw(wing, z) && Math.abs(cx - wing.cx) < wing.sx / 2 + 0.05) p = 'rw';
+      else if (z > noseZ) p = 'fw'; else if (!wing && z < tailZ) p = 'rw';
+      else {
+        const w = W4.findIndex((q) => Math.sign(q.x) === (cx < 0 ? -1 : 1) && Math.abs(z - q.z) < q.y + 0.06);
+        if (w >= 0 && Math.abs(cx) > Math.abs(W4[w].x) - W4[w].r - 0.26 * hw) p = 's' + SIDE[w]; else if (Math.abs(cx) > hw * 0.52) p = cx > 0 ? 'sideL' : 'sideR';
+      }
+      zone[o] = N(p);
     }
-    s += ty.map((t, i) => r(t[0], t[1], t[2], t[3], 3, 'data-t="' + i + '"')).join('');
-    return s;
+    /* mécanique : posée par-dessus, à sa vraie place */
+    const L = Pieces.layout(car), u = Math.min(hl / 2.5, 1.1), ins = [];
+    for (const [p, w, h] of [['gbx', 0.34, 0.5], ['cool', L.cool.length > 1 ? 0.2 : 0.95 * Math.min(1, hw), L.cool.length > 1 ? 0.75 : 0.14], ['eng', 0.52, 0.62]]) for (const q of L[p]) ins.push({ p, x: X(q[0]) - w * u * k / 2, y: Y(q[1]) - h * u * k / 2, w: w * u * k, h: h * u * k });
+    const ty = W4.map((w) => ({ x: X(w.x) - w.r * k, y: Y(w.z) - w.y * k, w: 2 * w.r * k, h: 2 * w.y * k }));
+    F = { M, P, zone, ins, ty, img: null }; if (car.geo) shapes.set(id, F); return F;
+  }
+  const rgb = (c) => { const m = /^#(..)(..)(..)/.exec(c); return m ? [1, 2, 3].map((i) => parseInt(m[i], 16)) : [120, 130, 150]; };
+  /* dessine la voiture dans un canevas, avec l'état de ses pièces et de ses pneus ; ne redessine que si une couleur a changé */
+  function paint(c, car, now) {
+    if (!c) return; const F = shape(car), M = F.M, Z = car.pz || Pieces.ZERO, tw = car.P && G.player === car ? HudX.tyres(car) : [], fw = car._flatW;
+    const cols = PIECES.map((k) => (lostOf(car, k) ? '' : blink[k] > now && Math.floor(now * 7) % 2 ? '#ffffff' : col(Z[k])));
+    const tc = F.ty.map((_, i) => (car.flat && fw && (i < 2) === (fw.z > 0) && (i % 2 === 0) === (fw.x > 0) ? UIC.bad() : UIC.lvl(tw[i] ? tw[i][1] : car.tire || 0, 0.45, 0.75)));
+    const key = cols.join() + tc.join(); if (c._f === F && c._k === key) return; c._f = F; c._k = key;
+    if (c.width !== M.w || c.height !== H) { c.width = M.w; c.height = H; }
+    const g = c.getContext('2d'), I = g.createImageData(M.w, H), C = cols.map((x) => (x ? rgb(x) : null)), z = F.zone;
+    for (let o = 0; o < z.length; o++) {
+      if (!z[o]) continue; const q = C[z[o] - 1], i = o * 4;
+      const edge = !z[o - 1] || !z[o + 1] || !z[o - M.w] || !z[o + M.w], cut = !edge && (z[o] !== z[o + 1] || z[o] !== z[o + M.w]), s = F.P.S[o] * (cut ? 0.35 : z[o] === 6 ? 0.55 : 0.88);          // fond plat : plus sombre, la mécanique se lit dessus
+      if (!q) { I.data[i] = I.data[i + 1] = I.data[i + 2] = edge ? 200 : 70; I.data[i + 3] = edge ? 200 : 90; continue; }
+      I.data[i] = Math.min(255, q[0] * s); I.data[i + 1] = Math.min(255, q[1] * s); I.data[i + 2] = Math.min(255, q[2] * s); I.data[i + 3] = F.P.A[o];
+    }
+    g.putImageData(I, 0, 0); g.lineJoin = 'round';
+    const rr = (r, e) => { g.beginPath(); if (g.roundRect) g.roundRect(r.x, r.y, r.w, r.h, e); else g.rect(r.x, r.y, r.w, r.h); };
+    for (const r of F.ins) { rr(r, 4); g.fillStyle = cols[PIECES.indexOf(r.p)] || '#444'; g.fill(); g.lineWidth = 3; g.strokeStyle = 'rgba(5,8,16,.9)'; g.stroke(); }
+    F.ty.forEach((r, i) => { rr(r, 5); g.fillStyle = '#10141d'; g.fill(); g.lineWidth = 5; g.strokeStyle = tc[i]; g.stroke(); });
   }
   function mount() {
     if (el) return;
     el = document.createElement('div'); el.id = 'carMap'; el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '"></svg><span></span>';
+    el.innerHTML = '<canvas></canvas><span></span>';
     const ref = document.getElementById('tyres'); (ref && ref.parentNode ? ref.parentNode : document.body).insertBefore(el, ref ? ref.nextSibling : null);
-    svg = el.firstChild; lab = el.lastChild;
-    draw({ kind: 'stock', hl: 2.4, hw: 0.98, wb: 2.7 });          // dessin d'exemple : l'éditeur de disposition le montre avant la première course
-  }
-  function draw(car) {
-    const k = (car.kind || 'stock') + ':' + (car.hl || 0).toFixed(2);
-    if (k === key) return; key = k;
-    svg.innerHTML = build(car); parts = {}; tyres = [];
-    for (const n of svg.querySelectorAll('[data-p]')) (parts[n.dataset.p] = parts[n.dataset.p] || []).push(n);
-    for (const n of svg.querySelectorAll('[data-t]')) tyres[+n.dataset.t] = n;
+    cv = el.firstChild; lab = el.lastChild;
+    paint(cv, { kind: 'stock', hl: 2.4, hw: 0.98, wb: 2.7 }, 0);          // dessin d'exemple : l'éditeur de disposition le montre avant la première course
   }
   const ORANGE = ['#ff8a2a', '#f2a03d', '#ff8a2a'];
   function col(v) { const m = UIC.m; return v < 10 ? UIC.good() : v < 40 ? UIC.warn() : v < 70 ? ORANGE[m] : UIC.bad(); }
@@ -65,7 +95,6 @@ const CarMap = (() => {
     const mode = o ? o.carmap | 0 : 0;
     if (!p || !mode || !R || R.state === 'menu' || !p.pz) { el.classList.remove('on'); return; }
     if ((tT += dt) < 0.12) return; tT = 0;
-    draw(p);
     const Z = p.pz, now = G.time;
     if (!prev) prev = Object.assign({}, Z);
     let worstK = '', worst = 0;
@@ -75,26 +104,16 @@ const CarMap = (() => {
       radio(p, k, v);
       prev[k] = v;
       if (v > worst) { worst = v; worstK = k; }
-      const ns = parts[k]; if (!ns) continue;
-      const lost = lostOf(p, k), c = lost ? 'rgba(60,66,80,.55)' : col(v), cls = (lost ? 'lost' : '') + (blink[k] > now ? ' hit' : '');
-      for (const n of ns) { if (n._c !== c) { n._c = c; n.setAttribute('fill', c); } if (n._k !== cls) { n._k = cls; n.setAttribute('class', cls); } }
-    }
-    const tw = HudX.tyres(p), fw = p._flatW;
-    for (let i = 0; i < 4; i++) {
-      const n = tyres[i]; if (!n) continue;
-      const flat = p.flat && fw ? (i < 2) === (fw.z > 0) && (i % 2 === 0) === (fw.x > 0) : false;
-      const c = flat ? UIC.bad() : UIC.lvl(tw[i] ? tw[i][1] : p.tire, 0.45, 0.75);
-      if (n._c !== c) { n._c = c; n.style.stroke = c; }
-      const cls = flat ? 'flat' : ''; if (n._k !== cls) { n._k = cls; n.setAttribute('class', cls); }
     }
     const lostAny = (p.lost & 6) !== 0;
     const show = mode === 2 || now - lastHit < 7 || worst >= 60 || lostAny || p.flat;
+    if (show) paint(cv, p, now);
     el.classList.toggle('on', show);
     el.classList.toggle('withTy', !!o.tyres && !el.classList.contains('lfree'));
     const t = worst >= 25 ? T(pieceName(p, worstK)).toUpperCase() + ' ' + Math.round(worst) + ' %' : '';
     if (lab._t !== t) { lab._t = t; lab.textContent = t; }
   }
-  return { mount, update, reset, build, get el() { return el; } };
+  return { mount, update, reset, shape, paint: (c) => { if (G.player) paint(c, G.player, G.time); }, get el() { return el; } };
 })();
 
 /* ---------- branchements ---------- */

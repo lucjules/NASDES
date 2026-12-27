@@ -376,13 +376,30 @@ const Monoplace = (() => {
       if (L >= 2) for (let k = 0; k < 4; k++) { const z = ez + 0.21 - k * 0.14; K.tube([[ex + s * 0.17, ey + 0.02, z], [ex + s * 0.33, ey - 0.04, z - 0.02], [s * 0.5, 0.5, z - 0.14]], 0.021, STEEL); } 
       if (L >= 1) K.tube([[s * 0.5, 0.52, 1.02], [s * 0.53, 0.42, 0.4], [s * 0.54, 0.36, -0.55]], 0.045, CHROME); if (L >= 1) for (const z of [0.85, -0.4]) CarFinish.bar(B, [s * 0.4, 0.4, z], [s * 0.53, z > 0 ? 0.48 : 0.37, z], 0.03, DARK); }
     if (L >= 2) { for (let k = 0; k < 8; k++) K.geo(new THREE.CylinderGeometry(0.032, 0.02, 0.09, 10), ex + (k & 1 ? 0.05 : -0.05), ey + 0.21, ez + 0.2 - (k >> 1) * 0.13, CHROME); K.cylX(0.07, 0.03, ex, ey, ez + 0.36, GUN); K.geo(new THREE.CylinderGeometry(0.075, 0.075, 0.025, 18).rotateX(Math.PI / 2), ex, ey - 0.02, ez + 0.33, STEEL); } else box(0.16, 0.08, 0.4, ex, ey + 0.2, ez, CHROME);
+    if (L >= 2) {          // caches-culbuteurs nervurés et bouchons, fils de bougies, poulies et courroie, rampes d'injection, magnéto
+      for (const s of SG) { for (let k = 0; k < 3; k++) K.geo(new THREE.BoxGeometry(0.014, 0.014, 0.54).translate((k - 1) * 0.035, 0.04, 0).rotateZ(-s * 0.6), ex + s * 0.2, ey + 0.11, ez, GUN); K.geo(new THREE.CylinderGeometry(0.02, 0.02, 0.03, 8).translate(0.03, 0.05, 0.2).rotateZ(-s * 0.6), ex + s * 0.2, ey + 0.11, ez, RED);
+        if (L >= 3) for (let k = 0; k < 4; k++) { const z = ez + 0.21 - k * 0.14; K.tube([[ex + s * 0.05, ey + 0.2, ez - 0.3], [ex + s * 0.27, ey + 0.13, z - 0.04], [ex + s * 0.21, ey + 0.03, z + 0.04]], 0.007, RED, 0, 5); }
+        K.tube([[ex + s * 0.09, ey + 0.2, ez + 0.26], [ex + s * 0.09, ey + 0.2, ez - 0.26]], 0.011, RED, 0, 1); }
+      K.geo(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 12), ex, ey + 0.2, ez - 0.32, BLACK);
+      for (const [x, y, q] of [[0, 0.1, 0.05], [0.13, 0.05, 0.035], [-0.13, 0.04, 0.035]]) K.geo(new THREE.CylinderGeometry(q, q, 0.022, L > 2 ? 16 : 9).rotateX(Math.PI / 2), ex + x, ey + y, ez + 0.345, CHROME);
+      for (const [a, b] of [[[0.04, 0.14], [0.155, 0.08]], [[-0.04, 0.14], [-0.155, 0.07]], [[0.14, 0.02], [0.04, -0.09]], [[-0.14, 0.01], [-0.04, -0.09]]]) CarFinish.bar(B, [ex + a[0], ey + a[1], ez + 0.35], [ex + b[0], ey + b[1], ez + 0.35], 0.016, BLACK);
+      /* coque : joints des panneaux, vis, ouïes, prise d'air du nez, bouchon d'essence, barre de poussée */
+      const hoop = (z) => { const [, w, a, b] = T(z), P = K.ring(w + 0.003, a, b + 0.003, 4.5, 0, mid(z)[1], xs(w), 0, N); return P; };
+      for (const z of [1.55, 0.28, -1.06]) for (const s of SG) { const P = hoop(z).filter((p) => p[1] > T(z)[2] + 0.1).map((p) => [s * p[0], p[1], z]); for (let i = 0; i + 1 < P.length; i++) CarFinish.bar(B, P[i], P[i + 1], 0.009, BLACK); }
+      const flank = (z, y) => { const P = hoop(z); for (let i = 0; i + 1 < P.length; i++) if (P[i][1] <= y && P[i + 1][1] >= y) return sp(P[i][0], P[i + 1][0], (y - P[i][1]) / Math.max(1e-6, P[i + 1][1] - P[i][1])); return T(z)[1]; };
+      for (const s of SG) { for (let k = 0; k < 5; k++) { const z = 1.45 - k * 0.055; box(0.014, 0.1, 0.022, s * flank(z, 0.44), 0.44, z, BLACK); } if (L >= 3) for (const z of [0.2, -0.95, -1.15]) for (const y of [0.34, 0.52, 0.66]) K.cylX(0.011, 0.01, s * flank(z, y), y, z, CHROME, 6); }
+      box(0.22, 0.09, 0.02, 0, 0.32, 2.055, BLACK); for (let k = 0; k < 3; k++) box(0.21, 0.008, 0.014, 0, 0.3 + k * 0.022, 2.066, STEEL);
+      K.geo(new THREE.CylinderGeometry(0.055, 0.06, 0.03, 14), 0.1, T(-1.25)[3] + 0.008, -1.25, CHROME);
+      for (const s of SG) K.tube([[s * 0.24, 0.62, -1.72], [s * 0.24, 0.62, -1.86], [s * 0.24, 0.42, -1.86]], 0.018, STEEL); K.tube([[-0.24, 0.62, -1.86], [0.24, 0.62, -1.86]], 0.018, STEEL, 0, 1);
+    }
     /* cage de sécurité */
     const rc = 0.024, yh = 1.42; for (const s of SG) { K.tube([[s * 0.4, 0.78, -0.92], [s * 0.38, 1.2, -0.9], [s * 0.29, yh, -0.84], [s * 0.27, yh - 0.02, -0.25], [s * 0.36, 1.1, 0.02], [s * 0.41, 0.74, 0.16]], rc, body); if (L >= 1) { K.tube([[s * 0.36, 1.2, -0.9], [s * 0.3, 0.84, -1.35]], rc * 0.8, body, 0, 1); K.tube([[s * 0.39, 0.98, -0.9], [s * 0.385, 0.99, 0.08]], rc * 0.8, body, 0, 1); } }
     K.tube([[-0.29, yh, -0.84], [0.29, yh, -0.84]], rc, body, 0, 1); K.tube([[-0.27, yh - 0.02, -0.25], [0.27, yh - 0.02, -0.25]], rc, body, 0, 1); if (L >= 2) { K.tube([[-0.37, 1.2, -0.9], [0.4, 0.82, -0.92]], rc * 0.8, body, 0, 1); box(0.3, 0.26, 0.05, HD[0], HD[1] - 0.02, HD[2] - 0.22, SEAT); }
     /* aileron géant : profil à deux éléments, joues pleines à la couleur de la caisse, mâts et vérins */
     const wx = -0.2, W = 0.74; foil([-W, 0, W].map((x) => [wx + x, 1.86, 0.24, 1.34, 0.17]), 0.075, acc, 1); foil([-W, 0, W].map((x) => [wx + x, 2.12, -1.04, 0.36, 0.42]), 0.1, body, 1);
     for (const s of SG) { plate([[0.3, 1.5], [0.3, 1.94], [0.12, 2.02], [-1.4, 2.32], [-1.46, 2.3], [-1.46, 1.68], [-1.2, 1.46], [0.1, 1.4]], wx + s * (W + 0.012), 0.02, s > 0 ? body : acc, 1); if (L >= 2) for (const z of [-0.2, -0.8]) CarFinish.bar(B, [wx + s * (W + 0.026), 1.45, z], [wx + s * (W + 0.026), 2.08, z - 0.05], 0.018, STEEL, 1);
-      K.tube([[s * 0.28, yh - 0.02, -0.26], [s * 0.3 + wx * 0.4, 1.87, -0.12]], 0.02, STEEL, 1, 1); K.tube([[s * 0.29, yh, -0.84], [s * 0.3 + wx * 0.4, 2.01, -0.95]], 0.02, STEEL, 1, 1); if (L >= 2) K.tube([[s * 0.3, 0.86, -1.35], [s * 0.3 + wx * 0.4, 1.98, -0.86]], 0.026, GUN, 1, 1); }
+      K.tube([[s * 0.28, yh - 0.02, -0.26], [s * 0.3 + wx * 0.4, 1.87, -0.12]], 0.02, STEEL, 1, 1); K.tube([[s * 0.29, yh, -0.84], [s * 0.3 + wx * 0.4, 2.01, -0.95]], 0.02, STEEL, 1, 1); if (L >= 2) { const lo = [s * 0.3, 0.86, -1.35], hi = [s * 0.3 + wx * 0.4, 1.98, -0.86], m = lo.map((v, k) => sp(v, hi[k], 0.6)); K.tube([lo, m], 0.026, GUN, 1, 1); K.tube([m, hi], 0.014, CHROME, 1, 1); } }
+    if (L >= 2) { for (const x of [-0.5, -0.17, 0.17, 0.5]) CarFinish.bar(B, [wx + x, 1.845, 0.1], [wx + x, 2.0, -0.95], 0.018, STEEL, 1); box(W * 2, 0.035, 0.01, wx, 2.285, -1.365, DARK, 1); for (const s of SG) for (const [a, b] of [[[0.29, 1.9], [0.12, 1.98]], [[0.12, 1.98], [-1.4, 2.28]], [[-1.18, 1.48], [0.1, 1.42]]]) CarFinish.bar(B, [wx + s * (W + 0.026), a[1], a[0]], [wx + s * (W + 0.026), b[1], b[0]], 0.016, STEEL, 1); }
     /* aileron avant, réservoir, pare-chocs */
     foil([-0.5, 0, 0.5].map((x) => [x, 0.36, 2.08, 0.3, 0.16]), 0.1, acc, 2); for (const s of SG) plate([[2.1, 0.28], [2.1, 0.42], [1.74, 0.52], [1.74, 0.3]], s * 0.5, 0.014, body, 2);
     box(0.4, 0.3, 0.12, 0, 0.5, -1.76, DARK); K.tube([[-0.3, 0.42, -1.66], [-0.28, 0.42, -1.84], [0.28, 0.42, -1.84], [0.3, 0.42, -1.66]], 0.02, STEEL);
@@ -391,7 +408,7 @@ const Monoplace = (() => {
     for (const s of SG) for (const [x, z, r, w, rr] of [[0.84, 1.25, 0.36, 0.3, 0.2], [0.76, -1.35, 0.44, 0.5, 0.2]]) {
       const xw = x - w / 2, f = z > 0; K.wheel(s, x, z, r, w, rr, 8); K.duct(s, xw, z, r, rr * 0.7); K.tube([[0, r - 0.03, z], [s * (xw - 0.106), r, z]], f ? 0.034 : 0.05, f ? STEEL : GUN, 0, 1);
       if (L >= 1) for (const [y, dy] of [[0.1, 0.08], [-0.105, -0.06]]) K.tube([[s * 0.36, r + dy + 0.02, z - (f ? 0.5 : -0.5)], [s * (xw - 0.05), r + y, z]], 0.016, STEEL, 0, 1);
-      if (L >= 1) { K.tube([[s * (xw - 0.1), r - 0.04, z - 0.05], [s * 0.34, r + 0.33, z - 0.08]], 0.032, GOLD, 0, 1); }          // amortisseur
+      if (L >= 1) { const p = [s * (xw - 0.1), r - 0.04, z - 0.05], q = [s * 0.34, r + 0.33, z - 0.08], at = (t) => [sp(p[0], q[0], t), sp(p[1], q[1], t), sp(p[2], q[2], t)]; if (L < 2) K.tube([p, q], 0.032, GOLD, 0, 1); else { K.tube([p, q], 0.014, CHROME, 0, 1); K.tube([at(0.3), at(0.95)], 0.026, GOLD, 0, 1); for (let k = 0; k < (L > 2 ? 6 : 3); k++) K.tube([at(0.33 + k * (L > 2 ? 0.1 : 0.2)), at(0.33 + k * (L > 2 ? 0.1 : 0.2) + 0.045)], 0.038, RED, 0, 1); K.cylX(0.13, 0.012, s * (xw - 0.12), r, z, STEEL, L > 2 ? 20 : 10); } }          // amortisseur
     }
     driver(K, HD, -0.14, 0.26, 1);
     return B.build();

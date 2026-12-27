@@ -71,7 +71,7 @@ const DECAL_AT = {
   indy: { side: { x: 0.25, y: 0.72, z: -0.95, s: 0.26 }, top: { y: 0.55, z: 1.2, s: 0.3, front: 1 } },
   fe: { side: { x: 0.25, y: 0.68, z: -0.84, s: 0.21 }, top: { y: 0.5, z: 1.1, s: 0.28, front: 1 } },
   smod: { side: { x: 0.46, y: 0.66, z: -0.2, s: 0.32 }, top: { y: 2.0, z: -0.4, s: 0.8 } },          // flanc au-dessus de l'échappement, dessus de l'aileron
-  heavy: { side: { x: 1.2, y: 1.42, z: 0.72, s: 0.62 }, top: { y: 2.62, z: 0.9, s: 0.85, front: 1 } },          // portière et toit de la cabine
+  heavy: { side: { x: 1.2, y: 1.42, z: 0.72, s: 0.62 }, top: { y: 2.65, z: 1.95, s: 0.6, front: 1 } },          // portière et avant du toit de la cabine
   kart: { side: { x: 0.64, y: 0.135, z: -0.04, s: 0.13 }, plate: [[0.05, 0.374, 0.505], [1, 0, 0], [0, 0.912, -0.41], 0.21], rear: [[0, 0.152, -0.921], [-1, 0, 0], [0, 1, 0], 0.125] },          // pontons, plaque frontale et pare-chocs arrière (posés tels quels)
   sprint: { side: { x: 0.84, y: 1.97, z: -0.42, s: 0.5 }, top: { y: 2.15, z: -0.5, s: 0.66 }, fin: { x: 0.36, y: 0.96, z: -1.34, s: 0.34 } },          // joues et dessus de l'aileron, flancs du réservoir
   mod: { side: { x: 0.7, y: 0.58, z: -0.08, s: 0.5 }, top: { y: 1.95, z: -0.6, s: 0.66 }, fin: { x: 0.83, y: 1.76, z: -0.6, s: 0.4 } },          // portières, dessus et joues de l'aileron
@@ -80,7 +80,7 @@ const DECAL_AT = {
 };
 function buildBodyDecals(kind, num, mdl) {
   kind = kind || 'stock';
-  const A = (Modeles.isEra(kind, mdl) && Modeles.get(kind, mdl).decal) || DECAL_AT[kind];          // voitures d'époque : leur place à elles (05u-epoques.js, 05xa-epoques-fermees.js)
+  const A = (Modeles.get(kind, mdl) || {}).decal || DECAL_AT[kind];          // voitures d'époque : leur place à elles (05u-epoques.js, 05xa-epoques-fermees.js)
   if (A) {
     const S = A.side, U = A.top, F = A.fin, Q = [[[S.x, S.y, S.z], [0, 0, -1], [0, 1, 0], S.s], [[-S.x, S.y, S.z], [0, 0, 1], [0, 1, 0], S.s],
       A.plate || (U.front ? [[0, U.y, U.z], [1, 0, 0], [0, 0, -1], U.s] : [[0, U.y, U.z], [0, 0, -1], [-1, 0, 0], U.s])];

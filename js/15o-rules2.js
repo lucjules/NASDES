@@ -63,15 +63,6 @@ Object.assign(Game, {
         return;
       }
     }
-  },
-  /* ---------- gommes choisies à l'approche des stands (sans pause) ---------- */
-  pitPicker() {
-    const p = this.player, R = this.race, el = $('pitPick'); if (!el) return;
-    const show = R.state === 'green' && !p.out && (this.pitReq || (p.pit && p.pit.stage === 'in')) && !this.paused && !Replay.on.v;
-    if (el._on !== show) { el._on = show; el.hidden = !show; }
-    if (!show) return;
-    const cur = Tyres.fold(this.plan.comp), key = cur + '|' + (Weather.lineWet() > 0.3 ? 1 : 0); if (el._k === key) return; el._k = key;
-    el.innerHTML = '<b>' + T('Gommes au prochain arrêt') + '</b>' + Tyres.list().map((i, n) => '<button type="button" data-pc="' + i + '" class="' + (i === cur ? 'on' : '') + '"><kbd>' + (n + 1) + '</kbd>' + T(Tyres.info(i).name) + '</button>').join('');
   }
 });
 Rules.WHY.limits = 'limites de piste';
@@ -107,7 +98,6 @@ Rules.WHY.limits = 'limites de piste';
     }
     if (p._stallT > 0) { p._stallT -= dt; if (p._stallT <= 0) p.hold = false; }
     if (p._spinT > 0) { p._spinT -= dt; const k = Math.exp(-1.6 * dt); p.vx *= k; p.vz *= k; }
-    this.pitPicker();
   };
   /* week-end sprint : R4, moteur du week-end (15zze-weekend.js) ; les surcouches Rules.laps, Career.record et beginRace sont retirées */
   G.rulesStart = function () {          // R8 : appelé par Game.startRace
@@ -129,10 +119,6 @@ Rules.WHY.limits = 'limites de piste';
   };
   /* erreurs de l'IA : calmes, normales ou chaotiques */
   const ao = G.applyOptions; G.applyOptions = function () { ao.call(this); const k = [0.45, 1, 2.2][Save.raceOpt(this).chaos]; if (Diff.mist != null) Diff.mist *= k; };
-  /* gommes choisies en roulant : clic ou touches 1 à 4 */
-  document.addEventListener('pointerdown', (e) => { const b = e.target.closest && e.target.closest('[data-pc]'); if (!b) return; e.preventDefault(); Game.plan.comp = +b.dataset.pc; const el = $('pitPick'); if (el) el._k = null; Game.toast(T('Gommes : {c}', { c: T(Tyres.info(+b.dataset.pc).name) }), 1200); });
-  document.addEventListener('keydown', (e) => { const el = $('pitPick'); if (!el || el.hidden) return; const m = /^Digit([1-4])$/.exec(e.code); if (!m) return; const i = Tyres.list()[+m[1] - 1]; if (i == null) return; Game.plan.comp = i; el._k = null; Game.toast(T('Gommes : {c}', { c: T(Tyres.info(i).name) }), 1200); });
-  const pp = document.createElement('div'); pp.id = 'pitPick'; pp.hidden = true; document.body.appendChild(pp);
 }
 
 /* ---------- pneus détaillés (Simulation) : intérieur, milieu, extérieur ; grainage quand on glisse sur des pneus froids ---------- */

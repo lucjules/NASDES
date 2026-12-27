@@ -59,10 +59,63 @@ const BCam = {
     const d = Math.hypot(car.x - N.x, car.z - N.z), fov = clamp(2 * Math.atan(10 / Math.max(d, 25)) * 180 / Math.PI, 12, 60);      // zoom : la voiture garde une taille à peu près constante
     if (Math.abs(cam.fov - fov) > 0.15) { cam.fov = fov; cam.updateProjectionMatrix(); }
   },
-  heli(car, cam, t) {
+  /* hélicoptère au téléobjectif : la voiture suivie remplit environ un sixième de l'image, à la taille de chaque véhicule (kart, camion…).
+     k : recul (1 = plan serré du replay ; START : le peloton au départ ; WIDE : vue d'ensemble, pour conduire ou montrer le circuit).
+     Avant : 84 m et 50° partout, les voitures faisaient quelques pixels */
+  /* côté intérieur du circuit, vu de la voiture (moyenne sur 240 m de piste, pour tourner en douceur) : de l'autre côté, sur les ovales et la
+     terre, le toit des tribunes cachait la voiture la moitié du temps */
+  _hf: {},
+  side(car) {
+    const w = Math.min(40, Track.total * 0.03), f = this._hf; let x = 0, z = 0;
+    for (let i = -3; i <= 3; i++) { Track.frame(car.pj.s + i * w, f); const q = 4 - Math.abs(i); x += f.lx * q; z += f.lz * q; }
+    return Math.atan2(z, x);
+  },
+  /* hauteur du plan serré (angle) : elle monte en douceur là où un immeuble ou un toit cacherait la voiture (heliEl, 15zk-finitions.js), mesurée un peu en avance */
+  _cl: { car: null, t: 0, v: 0.671 },
+  climb(car, d, t) {
+    const S = this._cl, dt = Math.abs(t - S.t), g = this.heliEl(car, d);
+    S.v = S.car === car && dt < 1 ? S.v + (g - S.v) * (1 - Math.exp(-dt * 2)) : g; S.car = car; S.t = t; return S.v;
+  },
+  START: 1.7, WIDE: 2.6,
+  heli(car, cam, t, k) {
+    k = k || 1;
     if (cam.userData.tvNear) { cam.near = 0.5; cam.userData.tvNear = false; cam.updateProjectionMatrix(); }          // plan proche laissé par la caméra TV (voir Replay, poursuite)
-    const a = t * 0.2, r = 66; cam.position.set(car.x + Math.cos(a) * r, car.y + 52, car.z + Math.sin(a) * r); cam.lookAt(car.x + car.vx * 0.2, car.y, car.z + car.vz * 0.2);
-    if (Math.abs(cam.fov - 50) > 0.15) { cam.fov = 50; cam.updateProjectionMatrix(); }
+    const a = k < 2 ? this.side(car) + 0.6 * Math.sin(t * 0.15) : t * 0.2, d = 38 + 18 * k, el = k < 2 ? this.climb(car, d, t) : 0.671, r = d * Math.cos(el), up = d * Math.sin(el), f = 0.08 * (k - 0.2), L = 2 * (car.hl || 2.4), sz = clamp(0.1 + 0.9 * L / 4.8, 0.42, 1.5);
+    cam.position.set(car.x + Math.cos(a) * r, car.y + up, car.z + Math.sin(a) * r); cam.lookAt(car.x + car.vx * f, car.y, car.z + car.vz * f);
+    const fov = clamp(2 * Math.atan(14 * k * (k < 2 ? 1 : 15 / 14) * (k < 2 ? sz * (cam.aspect < 1 ? 1.3 : 1) : 1) / Math.hypot(r, up)) * 180 / Math.PI, 8, 70);
+    if (Math.abs(cam.fov - fov) > 0.15) { cam.fov = fov; cam.updateProjectionMatrix(); }
+  },
+  /* caméra embarquée : sur le toit, ou sur l'arceau derrière le casque des voitures ouvertes ; elle penche avec la caisse. La place est
+     mesurée une fois par carrosserie, au-dessus de tout ce qui est devant elle ; sous un aileron de toit, elle descend à côté du casque.
+     Rend false si la voiture est couchée ou sur le toit : la caméra serait dans le sol */
+  _r: null, _os: { car: null, t: 0, q: new THREE.Quaternion() },
+  mount(car) {
+    if (car._onb && car._onb.g === car.geo) return car._onb;
+    const V = this._r || (this._r = { rc: new THREE.Raycaster(), o: new THREE.Vector3(), d: new THREE.Vector3(), i: new THREE.Matrix4(), e: new THREE.Vector3(), t: new THREE.Vector3(), u: new THREE.Vector3() });
+    const h = car.head || [0, 1.06, 0], z = h[2] - 0.55, M = car.pivot.matrixWorld; V.i.copy(M).invert(); let top = h[1];
+    for (const x of [-0.3, 0, 0.3]) for (const dz of [0, 0.35, 0.7]) {
+      V.o.set(x, 9, z + dz).applyMatrix4(M); V.d.set(0, -1, 0).transformDirection(M); V.rc.set(V.o, V.d);
+      const q = V.rc.intersectObject(car.bodyMesh, false)[0]; if (q) top = Math.max(top, q.point.applyMatrix4(V.i).y);
+    }
+    const open = car.kind === 'kart' || car.kind === 'mower', wing = !open && top > h[1] + 0.6, m = car._onb = { g: car.geo, x: wing ? h[0] : 0, y: open ? h[1] + 0.42 : wing ? h[1] + 0.2 : top + 0.3, z: open ? h[2] - 0.75 : wing ? h[2] + 0.2 : z, dn: open ? 4 : 2.1 };          // kart, tondeuse : sur une perche derrière le pilote, sinon on ne voit rien du véhicule
+    for (let i = 0; i < 9 && !wing && !open; i++) {          // toit trop long (camion) : on avance jusqu'à voir la piste au-dessus du bord
+      V.o.set(m.x, m.y, m.z).applyMatrix4(M); V.d.set(0, -0.4, 1).transformDirection(M); V.rc.set(V.o, V.d); const q = V.rc.intersectObject(car.bodyMesh, false)[0];
+      if (!q || q.distance > 1.2) break; m.z += 0.25;
+    }
+    return m;
+  },
+  onboard(car, cam) {
+    car.pivot.updateWorldMatrix(true, false); const M = car.pivot.matrixWorld, calm = !!(Game.profile && Game.profile.opt.motion);
+    if (M.elements[5] < 0.6) return false;
+    const m = this.mount(car), V = this._r;
+    V.e.set(m.x, m.y, m.z).applyMatrix4(M); V.t.set(m.x, m.y - m.dn, m.z + 14).applyMatrix4(M); V.u.set(0, 1, 0); if (!calm) V.u.transformDirection(M);
+    cam.position.copy(V.e); cam.up.copy(V.u); cam.lookAt(V.t); cam.up.set(0, 1, 0);
+    /* le regard suit la caisse avec un très léger retard : positions enregistrées 15 fois par seconde, un changement de cap faisait un à-coup */
+    const S = this._os, t = Replay.P.t, dt = Math.abs(t - S.t); if (S.car === car && dt < 0.3) S.q.slerp(cam.quaternion, 1 - Math.exp(-dt * 14)); else S.q.copy(cam.quaternion);
+    S.car = car; S.t = t; cam.quaternion.copy(S.q);
+    const fov = clamp(2 * Math.atan(Math.tan(44 * Math.PI / 180) / cam.aspect) * 180 / Math.PI, 50, 85);
+    if (Math.abs(cam.fov - fov) > 0.15 || cam.near !== 0.15) { cam.fov = fov; cam.near = 0.15; cam.updateProjectionMatrix(); }
+    cam.userData.tvNear = true; return true;          // plan proche à remettre pour les autres caméras
   }
 };
 
@@ -99,7 +152,7 @@ const Replay = (() => {
   }
   const length = () => Math.max(0, (n - 1) * STEP);
   const available = () => n >= 30;
-  /* clips (R10) : [{ t0, t1, sp, cam: 'tv' | 'chase' | 'heli', focus }] en temps du tampon ; sans clips, le replay complet */
+  /* clips (R10) : [{ t0, t1, sp, cam: 'tv' | 'chase' | 'heli' | 'onboard', focus }] en temps du tampon ; sans clips, le replay complet */
   function start(G, clips, keep) {          // keep : ralenti instantané en pleine course, les débris restent (ils décident des drapeaux)
     if (!available()) return false;
     on.v = true; P.t = 0; P.speed = 1; P.playing = true; P.cam = 0; P.focus = G.player.idx; P.clips = clips && clips.length ? clips : null; P.ci = 0; P.done = false; P.keep = !!keep;
@@ -138,17 +191,18 @@ const Replay = (() => {
     cam.position.set(car.x - hx * dist, car.y + 3.6, car.z - hz * dist); cam.lookAt(car.x + hx * 14, car.y + 1.1, car.z + hz * 14);
     if (Math.abs(cam.fov - 66) > 0.15) { cam.fov = 66; cam.updateProjectionMatrix(); }
   };
-  /* caméra du replay : 0 = réalisateur automatique, 1 = poursuite, 2 = TV, 3 = hélico */
+  /* caméra du replay : 0 = réalisateur automatique, 1 = poursuite, 2 = TV, 3 = hélico, 4 = embarquée */
+  const onboard = (car, cam) => { if (!BCam.onboard(car, cam)) chase(car, cam); };
   function direct(G) {
     const cam = G.camera; let fc = G.cars[P.focus] || G.player;
     const cl = P.clips && P.cam === 0 ? P.clips[P.ci] : null;
-    if (cl) { if (cl.cam === 'heli') BCam.heli(fc, cam, P.t); else if (cl.cam === 'chase') chase(fc, cam); else BCam.tv(fc, cam); }
+    if (cl) { if (cl.cam === 'heli') BCam.heli(fc, cam, P.t, BCam.START); else if (cl.cam === 'onboard') onboard(fc, cam); else if (cl.cam === 'chase') chase(fc, cam); else BCam.tv(fc, cam); }
     else if (P.cam === 0) {
       let hit = null; for (const e of events) { if (e.vn >= 9 && Math.abs(e.t - P.t) < 2.2) { hit = e; break; } }
       if (hit && G.cars[hit.id]) fc = G.cars[hit.id];
-      const phase = Math.floor(P.t / 8) % 3;                                // alternance de plans : TV, poursuite, hélico
-      if (hit || phase === 0) BCam.tv(fc, cam); else if (phase === 1) chase(fc, cam); else BCam.heli(fc, cam, P.t);
-    } else if (P.cam === 1) chase(fc, cam); else if (P.cam === 2) BCam.tv(fc, cam); else BCam.heli(fc, cam, P.t);
+      const phase = Math.floor(P.t / 8) % 4;                                // alternance de plans : TV, embarquée, hélico, poursuite
+      if (hit || phase === 0) BCam.tv(fc, cam); else if (phase === 1) onboard(fc, cam); else if (phase === 2) BCam.heli(fc, cam, P.t); else chase(fc, cam);
+    } else if (P.cam === 1) chase(fc, cam); else if (P.cam === 2) BCam.tv(fc, cam); else if (P.cam === 3) BCam.heli(fc, cam, P.t); else onboard(fc, cam);
     P.fcar = fc;
   }
   function update(dt, G) {

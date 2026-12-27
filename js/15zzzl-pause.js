@@ -57,7 +57,7 @@ const PauseMenu = (() => {
 
 /* =====================================================================
    VOITURE BLOQUÉE : le bouton « Replacer la voiture » n'apparaît que quand il sert (contre un mur, dans le décor, après un tonneau).
-   La touche (R) et la ligne du menu rapide (manette) marchent toujours. À la place du bouton du menu pause.
+   La touche (Retour arrière) et la ligne du menu rapide (manette) marchent toujours. À la place du bouton du menu pause.
    ===================================================================== */
 const Coince = (() => {
   const G = Game, el = document.createElement('div');
