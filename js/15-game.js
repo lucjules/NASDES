@@ -345,7 +345,7 @@ const Game = {
     this.scene.remove(this.envGroup);
     this.envGroup.traverse((o) => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) { if (m.map) m.map.dispose(); m.dispose(); } });
     this.envGroup = new THREE.Group(); this.scene.add(this.envGroup); buildWorld(this.envGroup); KartFun.decor(this.envGroup); Night.apply(Night.on); Look.reapply(this);
-    MiniMap.init(); ChaseCam.snap();
+    MiniMap.init(); ChaseCam.snap(); this.applyScene(Salles.sky(this.raceSky()));          // une salle a son éclairage (05sb-salles.js)
     return true;
   },
   replacePlayer() {          // touche R : remet la voiture sur la piste (voie centrale), à l'arrêt
@@ -826,7 +826,7 @@ const Game = {
     }
     Diff.dmg = CFG.dmgLevels[o.dmg];
     setPhysMode(this.mode === 'career' ? this.career.phys : o.phys);
-    this.applyScene(this.raceSky());
+    this.applyScene(Salles.sky(this.raceSky()));
     const IN = Input.cfg, kc = KCURVES[o.kcurve];
     IN.sens = SENS[o.sens]; IN.dead = DEADZ[o.dead]; IN.ret = RETS[o.ret]; IN.curve = kc[0]; IN.speedK = kc[1]; IN.padK = PADK[o.padk]; IN.tiltRange = TILTK[o.tiltk]; IN.tiltInv = !!o.tiltinv;
     Input.setTilt(o.scheme === 4);

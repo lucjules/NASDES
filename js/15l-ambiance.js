@@ -347,7 +347,7 @@ const Amb = (() => {
   function onStart(G) {
     const sky = G.raceSky(), path = SKY_PATH[sky], dur = G.race.laps * lapRace(Track.def, G.curDisc);
     // le ciel évolue aussi en endurance et sur les manches courtes (avant : jamais sous 4 min, jamais en mode Endurance)
-    evo = path && dur >= 150 && (!G.special || G.special.id === 'endu') && !(typeof Tuto !== 'undefined' && Tuto.on) ? { path, dur } : null; green = 0;
+    evo = path && dur >= 150 && (!G.special || G.special.id === 'endu') && !(typeof Tuto !== 'undefined' && Tuto.on) && !Salles.on() ? { path, dur } : null; green = 0;
     if (heat) heat.fill(0);
     fxK = Look.level >= 4 ? 2 : 1;
     if (evo) skyBlend(G, 0);
@@ -360,7 +360,7 @@ const Amb = (() => {
     }
     if (G.clouds) G.clouds.rotation.y += dt * (0.004 + (Weather.windSpd || 0) * 0.0012);          // les nuages dérivent
     Foule.update(G, dt);          // public : js/06d-public.js
-    if (typeof Tribunes !== 'undefined') Tribunes.tick(G, dt);          // audit 8 (lot F3) : grande roue, carrousel, pylône des positions, écran géant
+    Salles.update(G, dt); if (typeof Tribunes !== 'undefined') Tribunes.tick(G, dt);          // audit 8 (lot F3) : grande roue, carrousel, pylône des positions, écran géant
     const w = Weather.wet || 0; WET.uWet.value = w; WET.uWetR.value = L >= 4 ? w * 0.55 : 0;
     if (L >= 4 && R.state !== 'menu' && !Duo.on) { cubeUpdate(G); envSet(G, true); } else envSet(G, false);
     brakesUpdate(G, dt);

@@ -73,7 +73,7 @@ const Depart = (() => {
       if (LV >= 1) for (let l = lo, k = 0; l < li - 0.5; l += 1.2, k++) for (const a of [-w, w]) bar([a, l, k & 1 ? H + 0.9 : H], [a, Math.min(li, l + 1.2), k & 1 ? H : H + 0.9], 0.05, ALU);
       const w2 = Math.min(span * 0.8, 2 * HW); banner(0, mid, H + 0.1 + w2 / 18, w2, w2 / 9, 0.52); lights(0, H - 0.85, 0, 5, 1.2, 0.27);
     } else if (kind === 'leger') {
-      const H = 5; for (const lat of [lo, li]) for (const a of [-0.35, 0.35]) put(CYL, a, lat, H / 2, 0.12, H, 0.12, rgb(0xd62839));
+      const H = Track.def.salle ? Math.min(5, Track.def.salle.h - 1.3) : 5; for (const lat of [lo, li]) for (const a of [-0.35, 0.35]) put(CYL, a, lat, H / 2, 0.12, H, 0.12, rgb(0xd62839));
       for (const a of [-0.35, 0.35]) for (const y of [H, H + 0.8]) put(BOX, a, mid, y, 0.1, 0.1, span + 0.2, rgb(0xd62839));
       const w = Math.min(span * 0.9, 9); banner(0, mid, H + 0.4, w, 0.8, 0.42); lights(0, H - 0.45, 0, 5, 0.6, 0.15);
     } else if (kind === 'gonflable') {

@@ -30,6 +30,7 @@ const KartFun = (() => {
     const HW = Track.HW, PT = CFG.pit, f = {}, o = {}, cand = [];
     const pit = (s) => PT.K && !PT.none && Track.sSigned(s) > PT.entryS - 30 && Track.sSigned(s) < PT.exitS + 30;
     d.segs.forEach((g, i) => {
+      if (d.salle) return;          // en salle, pas de terre à couper : des tapis seulement
       if (g[0] !== 'A' || Math.abs(g[1]) < 48 || g[2] < 11) return;
       const side = g[1] > 0 ? 1 : -1, D = Math.min(4.6, g[2] - HW - 3, side < 0 ? -Track.wallLat - HW - EDGE - 0.9 : 9), s0 = segS(d, i, 0), len = segLen(g), mid = Track.wrap(s0 + len / 2), half = len / 2 + RAMP; if (D < 1.8) return;
       for (let u = -half; u <= half; u += 2) {          // ni stands, ni autre portion de piste derrière
