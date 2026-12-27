@@ -96,7 +96,7 @@ const SET_FOLDS = {
   drive: [['drive2', 'Stands et départ', 'Mini-jeu, embrayage, voiture de sécurité']],
   ctrl: [['vib', 'Vibrations', 'Chocs, vibreurs, sauts, rapports, alertes']],
   race: [['rules', 'Direction de course', 'Drapeau rouge, limites de piste'], ['drs', 'DRS et puissance', 'Ouverture, zones, force, push-to-pass'], ['carr', 'Carrière', 'Ordres d\'équipe, lest, grille inversée, interviews']],
-  hud: [['hudc', 'Classement et écarts', 'Tour de classement, écarts, secteurs, delta'], ['hudv', 'Ma voiture', 'Pneus, schéma des dégâts, observateur'], ['tv', 'Retransmission télé', 'Avant-course, bandeaux, caméra, ralentis']],
+  hud: [['hudc', 'Classement et écarts', 'Tour de classement, écarts, secteurs, delta'], ['hudv', 'Ma voiture', 'Pneus, schéma des dégâts, observateur'], ['tv', 'Retransmission télé', 'Avant-course, bandeaux, ralentis']],
   gfx: [['gfx2', 'Fluidité et batterie', 'Images par seconde, distance, test'], ['post', 'Effets d\'image', 'Vitesse, flou, halo, couleurs']],
   snd: [['voix', 'Radio et commentateurs', 'Ingénieur, bavardage, voix'], ['mus', 'Musique', 'Station, course, menus']]
 };
@@ -119,7 +119,7 @@ const SET_REGROUP = {
   hud: ['hud', 'msgs', 'map', 'txt', 'cb', 'motion'],
   hudc: ['tower', 'twGap', 'chrono', 'relative', 'delta'],
   hudv: ['tyres', 'carmap', 'spot'],
-  tv: ['tvintro', 'tvgfx', 'tvcam', 'irep'],
+  tv: ['tvintro', 'tvgfx', 'irep'],
   ctrl: ['onehand'],
   vib: ['vib', 'vibHit', 'vibKerb', 'vibLand', 'vibGear', 'vibAlert']
 };
@@ -233,7 +233,7 @@ Object.assign(Game, {
     } else if (g === 'ctrl') h = row('Touches et essai en direct', 'Choisis tes touches, règle ta manette, ton volant ou le tactile, et essaie tout de suite', chip('calib', 'Ouvrir ▸', 'on')) + this.optRows(['ctrl']);
     else if (g === 'race') h = '<div class="note lead">' + T('Course rapide et carrière, dès la prochaine course. En ligne et dans les défis, les règles sont les mêmes pour tous.') + '</div>' + this.optRows(['start']) + this.optRows(['foes']);
     else if (g === 'gfx') h = this.optRows(['gfx']) + (document.fullscreenEnabled || document.webkitFullscreenEnabled ? row('Plein écran', '', chip('fs', 'Basculer')) : '') + (race ? row('Photo de la course', 'Tourne autour de la voiture et enregistre l\'image', chip('photo', 'Ouvrir ▸')) : '');
-    else h = this.optRows([g]);
+    else h = this.optRows([g]) + (g !== 'drive' ? '' : race && !Duo.on ? row('Régler les vues', 'Champ, distance, hauteur, angle et secousses de chaque caméra, avec le résultat sous les yeux', chip('views', 'Ouvrir ▸')) : row('Régler les vues', 'Champ, distance, hauteur, angle et secousses : ouvre ce réglage en pause, pendant une course, pour voir le résultat', ''));
     for (const [id, t, d] of SET_FOLDS[g] || []) {
       let b = this.optRows([id]); if (id === 'gfx2') b += this.benchRow();
       if (id === 'post' && Gfx.conf(this.profile.opt).look < 3) b += '<div class="note">' + T('Effets d\'image (flou de vitesse, profondeur de champ, halo…) : ils se règlent en Hyper et Hyper Max, les seuls niveaux qui les calculent.') + '</div>';
@@ -257,6 +257,7 @@ Object.assign(Game, {
   settingsAct(a, el) {
     if (a === 'calib') this.showCalib('settings');
     else if (a === 'fs') this.toggleFullscreen();
+    else if (a === 'views') { this.closeSettings(); Vues.open(); }
     else if (a === 'photo') { this.closeSettings(); this.openPhoto(this.player); }
     else if (a === 'bench') { this.runBench(true); this.renderSettings(); }
     else if (a === 'export') this.exportSave();

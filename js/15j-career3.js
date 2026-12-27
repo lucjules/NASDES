@@ -50,7 +50,7 @@ Object.assign(Game, {
   newcAct(a) {
     const n = this.nc, [k, v] = a.split(/:(.*)/);
     if (k === 'cat') { if (catPlayable(CAT[v])) n.cat = v; }
-    else if (k === 'role') n.role = v === 'boss' ? 'boss' : 'drv'; else if (k === 'bcpt') this.bossNc(n).cpt = clamp(+v | 0, 0, CONCEPTS.length - 1);          // audit 8 (lot G)
+    else if (k === 'role') n.role = v === 'boss' ? 'boss' : 'drv'; else if (k === 'beng') this.bossNc(n).eng.id = v; else if (k === 'bcha') this.bossNc(n).eng.ch = v;          // audit 8 (lot G)
     else if (k === 'era') n.era = Epoques.clean(n.cat, v);
     else if (k === 'season') n.seasonLen = +v; else if (k === 'race') n.raceLen = +v; else if (k === 'phys') n.phys = +v;
     else if (k === 'rules') n.rules.rules = v; else if (k === 'dmg') n.rules.dmg = +v; else if (k.startsWith('rule-')) n.rules[k.slice(5)] = +v;
@@ -86,7 +86,7 @@ Object.assign(Game, {
     if (tab === 'home') $('hubBody').innerHTML = this.hubHomeHtml();
     else if (tab === 'next') $('hubBody').innerHTML = this.hubNextHtml();
     else {
-      const subs = tab === 'money' && own ? [['contract', 'Ton écurie'], ['svt', 'Technique'], ['svp', 'Pilotes'], ['svc', 'Commercial'], ['purse', 'Comptes'], ['team', 'Les écuries']].concat(this.hubSubTab.money === 'sponsor' ? [['sponsor', 'Sponsor']] : [], [['par', 'Autres catégories'], ['driver', 'Mon pilote']]) : HUB_SUB[tab], cur = subs.some((x) => x[0] === this.hubSubTab[tab]) ? this.hubSubTab[tab] : subs[0][0];
+      const subs = tab === 'money' && own ? [['contract', 'Ton écurie'], ['svt', 'Technique'], ['svp', 'Pilotes'], ['svc', 'Commercial'], ['purse', 'Comptes'], ['team', 'Les écuries']].concat(this.hubSubTab.money === 'sponsor' ? [['sponsor', 'Sponsor']] : [], [['par', 'Autres catégories'], ['driver', 'Mon pilote']]) : tab === 'car' && own ? [['car', 'Améliorer'], ['motor', 'Moteur et châssis'], ['gear', 'Ma voiture']] : HUB_SUB[tab], cur = subs.some((x) => x[0] === this.hubSubTab[tab]) ? this.hubSubTab[tab] : subs[0][0];
       $('hubBody').innerHTML = '<div class="hsubs">' + subs.map(([id, t]) => '<div class="chip' + (id === cur ? ' on' : '') + '" data-hs="' + tab + ':' + id + '" role="button">' + T(t) + (id === 'inbox' && n ? ' <i class="nbadge">' + n + '</i>' : '') + '</div>').join('') + '</div><div id="hubPanel"></div>';
       const h = this.hubPanelHtml(cur);
       if (h != null) $('hubPanel').innerHTML = h;
@@ -102,6 +102,7 @@ Object.assign(Game, {
     const cr = this.career, cols = (a, b) => '<div class="hcols"><div class="hcol">' + a + '</div><div class="hcol">' + b + '</div></div>';
     if (cur === 'car') return this.devHtml();
     if (cur === 'gear') return this.hubCarHtml();
+    if (cur === 'motor') return Patron.on(cr) ? cols(this.bossCards(cr, ['motorNow', 'motorB']), this.bossCards(cr, ['motorA'])) : '';
     if (cur === 'purse') return this.purseHtml(this.root.meta);
     if (cur === 'cal') return this.hubCalHtml();
     if (cur === 'inv') return this.invHtml();

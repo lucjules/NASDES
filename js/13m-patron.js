@@ -17,6 +17,7 @@
    - Sous contrat (13g-pilote.js), rien ne change : l'écurie paie, le pilote touche un salaire.
    c.boss = { t place, name, col, c2 couleurs, cpt concept, since saison, how 'new' | 'buy', ord consigne, mate { n nom, k salaire (part de W), y années, mo moral }, m0 le même contrat pour le pilote que tu conduis,
      car voiture conduite (0 : n° 1, 1 : n° 2), av place de ton propre pilote (0 : tu le conduis, 1 : l'autre voiture, −1 : il ne court pas), d0 pilote engagé que tu conduis (null : le tien), rd2 pièces de l'autre voiture,
+     eng moteur et châssis (13p-moteurs.js ; null : écurie d'avant, elle garde son concept),
      fan cote auprès des fans (0 à 100), com niveau du responsable commercial, auto { t, p, c } services confiés à l'équipe (1), dis { s saison, n compteurs, got } distinctions de la saison,
      part [ partenaires signés ], cand [ pilotes à recruter ], hist [ bilans ], cs saison du concept choisi }
    ===================================================================== */
@@ -228,7 +229,7 @@ const Patron = (() => {
   /* frais des deux voitures (CatCareer.costs) */
   function costs(c, x) {
     const w = W(c) * (x.u || 1), m = x.mate;
-    return { entry: R10(2 * K.entry * w), tyres: R10(2 * K.tyres * w), parts: R10(2 * K.parts * w), repair: R10(w * (K.rep * clamp((x.dmg || 0) / 100, 0, 1) + (m ? (m.out ? K.mateOut : K.mateRep * 0.5) : 0))) };
+    return { entry: R10(2 * K.entry * w), tyres: R10(2 * K.tyres * w), parts: R10(2 * K.parts * w * Motoriste.partsK(c)), repair: R10(w * (K.rep * clamp((x.dmg || 0) / 100, 0, 1) + (m ? (m.out ? K.mateOut : K.mateRep * 0.5) : 0))) };
   }
   /* recettes de l'écurie en plus de ta voiture : prime de la 2e voiture et partenaires ; moral du coéquipier */
   function race(c, r) {
@@ -239,6 +240,7 @@ const Patron = (() => {
     Inter.book(c, 'car2', out.car2); Inter.book(c, 'part', out.sum - out.car2); Inter.book(c, 'wage', out.wage); Inter.book(c, 'prim', out.prim);
     if (r.mate) mood(c, (r.mate.out ? -2 : r.mate.rank <= 5 ? 2.5 : r.mate.rank <= 11 ? 1 : -1) + [0.5, -1, 0][b.ord | 0]);
     if (r.mate && !r.mate.out && !r.out && r.mate.rank < r.rank && b.ord !== 1) mood(c, 0.5);
+    Motoriste.afterRace(c, u);
     { const L = [r.out ? 99 : r.rank, r.mate ? (r.mate.out ? 99 : r.mate.rank) : 50], best = Math.min(...L), k = u * 12 / Math.max(6, Career.races(c));
       for (const p of L) fans(c, k * (p === 1 ? 1.8 : p <= 3 ? 1.1 : p <= 5 ? 0.6 : p <= 10 ? 0.25 : p === 99 ? -0.5 : -0.3));
       if (u === 1) { if (best === 1) dis(c, 'win'); if (best <= 3) dis(c, 'pod'); if (r.mate && Math.max(...L) <= 10) dis(c, 'duo'); if (r.mate && Math.max(...L) < 99) dis(c, 'fin'); } }
@@ -248,7 +250,7 @@ const Patron = (() => {
   /* budget d'une course, pour l'écran : recettes sûres, dépenses, et les places qui équilibrent le compte */
   function budget(c) {
     const w = W(c), inn = { spon: (c.contract && c.contract.per) || 0, part: R10(c.boss.part.reduce((a, p) => a + p.p, 0) * w), bonus: R10(c.boss.part.reduce((a, p) => a + p.x, 0) * w) };
-    const k = costs(c, { dmg: 15, mate: { out: false } }), out = { wage: wages(c), staff: staffCost(c), run: k.entry + k.tyres + k.parts + k.repair };
+    const k = costs(c, { dmg: 15, mate: { out: false } }), out = { wage: wages(c), staff: staffCost(c), run: k.entry + k.tyres + k.parts + k.repair + Motoriste.revAvg(c) };
     const fixed = inn.spon + inn.part, spend = out.wage + out.staff + out.run; let even = 0;
     for (let p = 1; p <= NC - 1; p++) if (fixed + payAt(c, p) - primAt(c, p) + payAt(c, p + 1) - primAt(c, p + 1) >= spend) even = p;
     return { inn, out, fixed, spend, even, win: R10(w) };
@@ -271,7 +273,7 @@ const Patron = (() => {
   function shareOut(c, div) { const n = shareDue(c, div); if (n > 0) { c.money -= n; Inter.book(c, 'share', n); mood(c, 5); mood(c, 5, 0); } return n; }
 
   /* ---------- fonder, racheter, vendre ---------- */
-  const make = (o) => ({ t: o.t, name: Ecuries.clean(o.name, Ecuries.NAME) || 'Mon écurie', col: o.col, c2: o.c2, cpt: o.cpt == null ? -1 : o.cpt, cs: 0, since: o.since, how: o.how, ord: 0, mate: null, m0: null, car: 0, av: 0, d0: null, rd2: LV0(), fan: 10, com: 0, auto: { t: 1, p: 0, c: 1 }, dis: { s: 0, n: {}, got: [] }, part: [], cand: [], hist: [] });
+  const make = (o) => ({ t: o.t, name: Ecuries.clean(o.name, Ecuries.NAME) || 'Mon écurie', col: o.col, c2: o.c2, cpt: o.cpt == null ? -1 : o.cpt, cs: 0, since: o.since, how: o.how, eng: null, ord: 0, mate: null, m0: null, car: 0, av: 0, d0: null, rd2: LV0(), fan: 10, com: 0, auto: { t: 1, p: 0, c: 1 }, dis: { s: 0, n: {}, got: [] }, part: [], cand: [], hist: [] });
   function seat(c, t) {          // le pilote prend le volant n° 1 de la place t, sans contrat ni salaire
     const d = Pilote.dcOf(c); d.team = c.team = t; d.years = c.contractLeft = 3; d.salary = c.salary = 0; d.status = 1; d.goal = null; c.offers = []; c.sat = 60;
     d.recog[t] = Math.max(d.recog[t] || 0, 50); d.h2h = { s: c.season, q: [0, 0], r: [0, 0] };
@@ -280,7 +282,7 @@ const Patron = (() => {
   /* carrière neuve : la place de la plus petite écurie (o = { name, col, c2, cpt }) */
   function found(c, o) {
     const t = TEAMS.map((q, i) => i).sort((a, b) => c.tr[a] - c.tr[b])[0];
-    c.boss = make({ t, name: o.name, col: o.col, c2: o.c2, cpt: o.cpt, since: c.season, how: 'new' }); if (c.boss.cpt >= 0) c.boss.cs = c.season; c.boss.fan = clamp(c.rep, 10, 100);
+    c.boss = make({ t, name: o.name, col: o.col, c2: o.c2, cpt: o.cpt, since: c.season, how: 'new' }); if (c.boss.cpt >= 0) c.boss.cs = c.season; if (o.eng) Motoriste.start(c, o.eng); c.boss.fan = clamp(c.rep, 10, 100);
     Argent.rescale(c, Argent.BOSS / Argent.SEASON);          // le contrat tiré pour un pilote passe à l'échelle d'une écurie
     seat(c, t); c.staff = { eng: 0, tech: 0 }; c.rd.fac = 0; c.money = R50(K.start * W(c));
     scout(c); freeMate(c); c.contract = Object.assign(Career.mkContract(Object.assign({}, c.contract)), { per: title(c, 0) });
@@ -332,12 +334,15 @@ const Patron = (() => {
     if (c.money < (o.price | 0)) return false; const t = c.boss.t;
     c.money -= o.price | 0; Inter.book(c, 'team', o.price | 0); Inter.stash(c); Pilote.moveCat(c, o.cat); Inter.load(c);
     c.tr[t] = clamp(0.28 + (c.tr[t] - 0.28) * 0.5, 0.25, 0.7); c.rd.fac = Math.min(c.rd.fac | 0, facMax(c)); c.offers = []; Pilote.dcOf(c).h2h = { s: c.season, q: [0, 0], r: [0, 0] };
-    c.boss.cs = 0; c.boss.part = []; c.sponsorOffers = []; if (typeof Career2 !== 'undefined') Career2.sponsorOffers(c); if (c.contract) c.contract.per = title(c, 0);
+    c.boss.cs = 0; Motoriste.start(c, null); mail(c, 'Un nouveau sport, un nouveau moteur', 'En {k}, il te faut un autre matériel : choisis-le avant la première séance, dans Voiture, Moteur et châssis.', { k: CAT[o.cat].name }); resync();
+    c.boss.part = []; c.sponsorOffers = []; if (typeof Career2 !== 'undefined') Career2.sponsorOffers(c); if (c.contract) c.contract.per = title(c, 0);
     return true;
   }
   /* nouvelle saison (Career.endSeason, une fois la saison ouverte) : sponsor reconduit d'office, partenaires et recrues, contrat du coéquipier */
-  function season(c) {
-    if (!on(c)) return; const b = c.boss, d = mate(c), m = b.mate;
+  function season(c, rank) {
+    if (!on(c)) return; const b = c.boss, d = mate(c), m = b.mate, wk = Motoriste.season(c, rank | 0);
+    if (wk === 'works') mail(c, 'Ton moteur d\'usine', '{m} n\'a pas oublié votre saison : tu reçois maintenant le même moteur que son équipe d\'usine. Il pousse plus fort et coûte moins cher.', { m: Motoriste.eng(c).n }, true);
+    else if (wk === 'lost') mail(c, 'Retour au moteur client', '{m} garde ses moteurs d\'usine pour les écuries de tête. Un bon championnat te les rendra.', { m: Motoriste.eng(c).n }, true);
     b.part = []; b.cs = 0; if (c.contract) c.contract.per = R10(title(c, 0) * 0.85); { const of = c.offers; seat(c, b.t); c.offers = of; } scout(c);
     seat0(c); if (b.av === 1) { b.mate = { n: '', k: 0, y: 5, mo: 70 }; return; }
     if (!m || !d) { freeMate(c); return; }
@@ -385,6 +390,7 @@ const Patron = (() => {
       const s = b.av === 1 ? -1 : 1, d = s > 0 ? mate(c) : null;          // l'autre volant, sauf si ton propre pilote l'occupe
       if (d) for (const o of cands(c).filter((x) => x.st !== 'no' && x.d.skill > d.skill + 0.05).sort((x, y) => y.d.skill - x.d.skill)) if (sure() - (o.wage - wageOf(c, 1)) >= 0) { hire(c, o.i, 1); break; }
     }
+    if (b.auto.t && Motoriste.due(c) && left() > 0 && Motoriste.service(c)) say('Moteurs révisés : ils sont comme neufs.');
     if (b.auto.t && Dev.on(c)) {
       const P = Dev.prof(c), keys = () => Dev.shelves(c).reduce((a, x) => a.concat(x.L), []);
       for (let n = 0; n < 6; n++) {          // les pièces, la ligne la plus en retard d'abord, tant que la caisse le permet
@@ -400,7 +406,7 @@ const Patron = (() => {
   }
   function setAuto(c, k, v) { if (!on(c) || !SVC.includes(k)) return false; c.boss.auto[k] = v ? 1 : 0; if (v) manage(c); return true; }
 
-  const canCpt = (c) => canHire(c) && c.boss.cs !== c.season;
+  const canCpt = (c) => canHire(c) && !Motoriste.on(c) && c.boss.cs !== c.season;
   function setCpt(c, i) { if (!canHire(c) || !CONCEPTS[i]) return false; c.boss.cpt = i; c.boss.cs = c.season; resync(); return true; }
   function rename(c, p) { const b = c.boss; if (p.name != null) b.name = Ecuries.clean(p.name, Ecuries.NAME) || b.name; if (p.col != null) b.col = p.col; if (p.c2 != null) b.c2 = p.c2; resync(); }
 
@@ -413,7 +419,7 @@ const Patron = (() => {
   function san(x, rd, rep) {
     if (!x || typeof x !== 'object' || !(x.t >= 0 && x.t < TEAMS.length)) return null;
     const m = x.mate && typeof x.mate === 'object' ? x.mate : null, b = make({ t: I(x.t, 0, TEAMS.length - 1, 0), name: x.name, col: I(x.col, 0, 0xffffff, 0xffc400), c2: I(x.c2, 0, 0xffffff, 0x161b2e), cpt: I(x.cpt, -1, CONCEPTS.length - 1, -1), since: I(x.since, 1, 999, 1), how: x.how === 'buy' ? 'buy' : 'new' });
-    b.cs = I(x.cs, 0, 999, 0); b.ord = I(x.ord, 0, PATRON_ORD.length - 1, 0);
+    b.eng = Motoriste.san(x.eng); b.cs = I(x.cs, 0, 999, 0); b.ord = I(x.ord, 0, PATRON_ORD.length - 1, 0);
     const ctr = (q) => (q && typeof q === 'object' ? { n: S(q.n, 24), k: F(q.k, 0, 2, 0.1), y: I(q.y, 0, 5, 1), mo: F(q.mo, 0, 100, 60) } : null);
     b.mate = ctr(m); b.m0 = ctr(x.m0); b.car = I(x.car, 0, 1, 0); b.d0 = sanDrv(x.d0); b.av = b.d0 ? (x.av === 1 ? 1 : -1) : 0; if (!b.d0) b.m0 = null;          // écurie d'avant les deux pilotes : tu conduis le tien
     for (const d in b.rd2) b.rd2[d] = I(x.rd2 ? x.rd2[d] : rd && rd[d], 0, RD_MAX, 0);          // ... et les deux voitures ont les mêmes pièces

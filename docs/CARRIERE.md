@@ -105,6 +105,30 @@ Technique, Pilotes et Commercial ont chacun leur page (Écurie et argent). Chacu
 - **Cote auprès des fans** (0 à 100) : les résultats des deux voitures la font bouger à chaque course. Cinq distinctions par saison donnent un coup de pouce. Elle ouvre les gros sponsors (10, 40), les places de partenaires (25, 60) et facilite le recrutement (80). Réglages : `PATRON_FAN`, `PATRON_DIS`.
 - **Responsable commercial** : +6 % sur les sponsors et partenaires par niveau, et des fans plus vite.
 
+### Moteur et châssis
+
+`js/13p-moteurs.js`, page Voiture → Moteur et châssis. Une écurie choisit deux choses, différentes selon le sport :
+
+| Sport | Premier choix | Deuxième choix |
+|---|---|---|
+| Karting | motoriste : Brasero, Granite, Alizor, Petit-Louis | châssis souple, équilibré, raide |
+| Formule régionale, Espoirs, Legends (voitures identiques) | préparateur | ingénieur |
+| Grand Prix, Hypercars, Endurance | moteur hybride | philosophie de voiture |
+| Formule électrique | moteur électrique | gestion de batterie |
+| Monoplaces | un des deux motoristes | réglage ovale, mixte ou routier |
+| Stock-car, Camions, Late models, Anciennes | préparateur | alliance technique |
+| Modifieds, Sprint, Midgets, Super-modifieds | bloc moteur | préparateur |
+| GT, Tourisme | la voiture (donc son moteur) | soutien d'usine |
+| Poids lourds, Rallycross, Drift | moteur | pression du turbo |
+| Derby, Tondeuses, Monstres | une trouvaille | le reste de la machine |
+
+- Chaque choix donne des crans sur les quatre axes de `13j-concepts.js` et remplace le concept de voiture. Les deux voitures ont le même matériel.
+- **Solidité** : le moteur s'use à chaque course. Après sa révision (toutes les 2 à 8 courses), il perd de la puissance et casse de plus en plus. Le service technique révise tout seul s'il est confié à l'équipe.
+- **Contrat** : une ou deux saisons (12 % moins cher). On peut changer d'avis jusqu'à la première séance.
+- **Fidélité** : chaque saison ensemble fait gagner un peu partout. Le motoriste bon marché progresse trois fois plus vite. Après deux saisons et un championnat dans les trois premiers, le motoriste donne son moteur d'usine ; il le reprend si l'écurie finit au-delà de la 8e place.
+- **Prix** : le moteur prend la place du poste « pièces » d'une course et des révisions ; le budget moyen ne change pas.
+- Une écurie d'avant cette version garde son concept tant qu'elle n'a pas choisi de moteur.
+
 ### Époque de départ
 
 `c.era` garde l'identifiant de l'époque choisie à la création (`docs/EPOQUES.md`). Le choix n'apparaît que si la catégorie a des époques et si `Inter.eraOf` existe : sans lui, la carrière ne saurait pas les suivre.
