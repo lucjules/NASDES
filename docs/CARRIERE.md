@@ -101,6 +101,26 @@ Technique, Pilotes et Commercial ont chacun leur page (Écurie et argent). Chacu
 - **Cote auprès des fans** (0 à 100) : les résultats des deux voitures la font bouger à chaque course. Cinq distinctions par saison donnent un coup de pouce. Elle ouvre les gros sponsors (10, 40), les places de partenaires (25, 60) et facilite le recrutement (80). Réglages : `PATRON_FAN`, `PATRON_DIS`.
 - **Responsable commercial** : +6 % sur les sponsors et partenaires par niveau, et des fans plus vite.
 
+### Créer son écurie
+
+Toute nouvelle carrière commence en karting, à la tête de sa propre écurie (`js/15zzzo-creation.js`, essai : `creation.js`). Huit étapes, avec
+l'atelier et le kart derrière l'écran ; le bouton CONTINUER suffit partout, tout a déjà une bonne valeur.
+
+1. **Toi** : visage, corps, casque et combinaison, âge au départ (10 à 20 ans). Rangé dans `career.driver.look` (`js/13q-toi.js`).
+2. **Ton passé** : enfant de mécano (pièces 10 % moins chères), champion du club (plus de fans), aidé par un commerçant (plus d'argent).
+3. **Ton écurie** : nom, sigle de trois lettres, blason (forme, fond, symbole).
+4. **Tes couleurs** : le kart, l'atelier et les tenues suivent aussitôt.
+5. **Ton moteur** et 6. **Ton châssis** : voir plus bas. Le châssis s'essaie en piste, trois tours, et les temps se comparent.
+7. **Ton premier partenaire** : trois offres, de la prudente à l'ambitieuse. Son logo va sur la voiture.
+8. **La présentation** : la bâche tombe devant tes parents et Sam, ton mécano. Difficulté et règles sont repliées ici.
+
+La carrière n'est créée qu'à la dernière étape : revenir en arrière ne perd rien. L'écurie monte ensuite avec son pilote : à l'intersaison, jusqu'à
+quatre sports sont proposés, toujours à un prix payable, et une avance du sponsor garantit de quoi courir (`Patron.ways`, `Patron.enter`). Le pilote
+peut aussi signer ailleurs. Les carrières d'avant continuent telles quelles, dans leur sport.
+
+**Montrer le joueur dans une scène** : `Perso.make(Toi.of(career, { coiffe, tenue }))` donne son visage, son âge du moment et sa combinaison. Une
+carrière d'avant reçoit un visage tiré de sa graine. `Toi.mere`, `Toi.pere` et `Toi.sam` donnent ses proches. `Blason.svg` et `Blason.draw` dessinent le blason.
+
 ### Moteur et châssis
 
 `js/13p-moteurs.js`, page Voiture → Moteur et châssis. Une écurie choisit deux choses, différentes selon le sport :

@@ -753,6 +753,7 @@ body.cb1 .btn{background:var(--y)}
 .ncfoot{flex:none;display:flex;gap:10px}.ncfoot .btn{margin:0}#ncPrev{flex:0 0 auto}#ncGo{flex:1 1 auto}#ncNote{margin:0;font-size:13px;text-align:center;min-height:1.2em}
 #newc.show8 .ncpan{flex:0 1 auto;margin-top:auto}#newc.show8:not(.done8):has(#ncGo.wait) .ncpan{visibility:hidden}
 #newc .row2{display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:14.5px;line-height:1.3}#newc .row2 span{color:var(--mute)}#newc .row2 em{font-style:normal;font-weight:700;color:var(--ink);text-align:right}.ncspo .mq{margin:0 0 4px;max-width:70%}.ncspo .mq img{width:120px;height:40px}
+.nctabs .chip{flex:1 1 auto;text-align:center}.ncrgs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}.ncrg{display:grid;grid-template-columns:1fr 1fr;font-size:13px;font-weight:600}.ncrg span,.ncrg input{grid-column:1/-1;width:100%;margin:0;accent-color:var(--y)}.ncrg input{height:26px}.ncrg small{color:var(--mute)}.ncrg small:last-child{text-align:right}
 #hubTitle .blason{align-self:center}
 @media (max-width:1000px){.ncst span{display:none}}
 @media (max-width:760px) and (orientation:portrait){#newc::before{background:linear-gradient(180deg,rgba(7,11,22,.8),transparent 16%)}.ncpan{width:auto;align-self:stretch;margin:38vh 8px max(8px,env(safe-area-inset-bottom));padding:12px}#newc.show8 .ncpan{margin-top:auto}.ncsw{grid-template-columns:repeat(7,minmax(0,1fr))}.ncsw .sw,.ncsw .swp{aspect-ratio:auto;height:34px}}
@@ -796,8 +797,8 @@ body.cb1 .btn{background:var(--y)}
 .hubfoot .btn{margin:0;flex:0 1 auto;min-width:160px;display:flex;align-items:center;justify-content:center;gap:.35em}
 .hubfoot #hubGo{min-width:min(100%,320px);min-height:56px}
 @media (max-width:600px){.hubfoot .btn{min-width:0;padding-left:14px;padding-right:14px}.hubfoot #hubGo{flex:1 1 auto;min-width:0}}
-@media (max-height:520px){.nccat{min-height:96px;padding:9px 10px}.nccat b{font-size:18px}.nccat.off b{font-size:16px;gap:5px}.nccat:not(.off)>span{display:none}.nccat>span{font-size:12.5px;line-height:1.25}#ncCats{gap:8px}.hcard{padding:10px 12px}.hubfoot #hubGo{min-height:46px}}
-@media (max-width:760px){.ncgrid,.hcols{grid-template-columns:minmax(0,1fr)}#ncCats{grid-template-columns:repeat(2,minmax(0,1fr))}.hmodels{grid-template-columns:minmax(0,1fr)}.ncgrid{overflow-y:auto;grid-auto-rows:max-content;align-content:start}.ncmain,.ncside{overflow:visible}.ncfoot{flex-wrap:wrap;justify-content:stretch}.ncfoot .note{flex:1 1 100%}.ncfoot .btn.qgo{flex:1 1 100%}}
+@media (max-height:520px){.hcard{padding:10px 12px}.hubfoot #hubGo{min-height:46px}}
+@media (max-width:760px){.hcols{grid-template-columns:minmax(0,1fr)}.hmodels{grid-template-columns:minmax(0,1fr)}}
 .hcard .row2{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14.5px}
 .hcard .row2 em{font-style:normal;font-weight:700}
 
@@ -1639,9 +1640,8 @@ body.tzones #hud *{pointer-events:none!important}
 
 /* ---------- icônes et logos (chantier 3 ; js/00d-icones.js) ---------- */
 .clogo{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--cc,#5c7cfa);color:#fff;flex:none;vertical-align:middle;margin-right:9px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
-.clogo .gi,.qcat .clogo .gi,.nccat b .clogo .gi{width:21px;height:21px;fill:var(--ci,#fff);stroke:none;filter:drop-shadow(0 1px 0 rgba(0,0,0,.25))}
+.clogo .gi,.qcat .clogo .gi{width:21px;height:21px;fill:var(--ci,#fff);stroke:none;filter:drop-shadow(0 1px 0 rgba(0,0,0,.25))}
 .clogo.sm{width:22px;height:22px;border-radius:7px;margin-right:7px}.clogo.sm .gi,.qcat .clogo.sm .gi{width:15px;height:15px}
-.nccat>b{display:flex;align-items:center}.nccat.off .clogo{filter:grayscale(.85);opacity:.55}
 .qcat{display:inline-flex;align-items:center}.qcat.off .clogo{filter:grayscale(.85);opacity:.55}
 .ctag{display:inline-flex;align-items:center}.hcat{display:inline-flex;align-items:center}
 svg.ti{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px}

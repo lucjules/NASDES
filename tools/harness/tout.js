@@ -105,6 +105,7 @@ const G = {
     { n: 'calendrier', c: H + 'calendrier.js --out=%c', t: 300 },
     { n: 'carriere-vraie', c: H + 'carriere-vraie.js', t: 300 },
     { n: 'mon-ecurie', c: H + 'mon-ecurie.js', t: 300 },
+    { n: 'creation', c: H + 'creation.js', t: 300 },
     { n: 'journal', c: H + 'journal.js --out=%c', t: 300 },
     { n: 'developpement', c: H + 'developpement.js', t: 600 },
     { n: 'achats', c: H + 'achats.js', t: 900 },
@@ -176,7 +177,7 @@ const G = {
    besoin du décor, pour les caméras ou les objets posés). Un banc absent de ces listes garde le jeu complet. OVALIA_RAPIDE=0 : le jeu complet pour tous */
 const RAPIDE = {
   2: ('tenir tenir-tout batterie-fe promesses tours-vrais direction-gp fiches glisse determinism project-check save-migration nav reglages effets-reglages races secteurs-drs depart penal attaque direction caracteres reprise flashback enchainements ' +
-    'courses-longues mfd pneus-pluie radio confort voix categories regles qualifs ui-en ui-fr pilote recit calendrier carriere-vraie mon-ecurie journal epoques piste-gp developpement achats intersaison patron histoire ' +
+    'courses-longues mfd pneus-pluie radio confort voix categories regles qualifs ui-en ui-fr pilote recit calendrier carriere-vraie mon-ecurie creation journal epoques piste-gp developpement achats intersaison patron histoire ' +
     'equilibre weekend weekend-simule en-ligne arrivees-en-ligne kart-en-ligne synchro defi modes sauvegarde anti-triche anti-triche-ia').split(' '),
   1: ('mecanos route doigt coach temps-forts rediffusion plafonds vues tele podium son musique standings volant inclinaison patron-ui ecuries chevauchements chevauchements-tout').split(' ')
 };
@@ -193,7 +194,7 @@ const DUREE = {
   ecurie: 57, defi: 44, 'kart-en-ligne': 90, modes: 68, son: 66, musique: 36, reflets: 2220, 'courses-longues': 1440, 'chevauchements-tout': 1190, 'ui-fr-1': 630, 'ui-fr-2': 630, 'ui-fr-3': 630,
   'anti-triche-ia': 600, memoire: 550, 'contexte-max': 355, niveaux: 430, depart: 14, 'save-migration': 20, reglages: 14, 'effets-reglages': 6, developpement: 6, statique: 1,
   'races-1': 103, 'races-2': 103, 'races-3': 123, 'races-4': 107, 'penal-1': 280, 'penal-2': 280, 'penal-3': 60, 'qualifs-1': 67, 'qualifs-2': 125, 'pilote-1': 174, 'pilote-2': 170, 'pilote-3': 434,
-  'recit-1': 91, 'recit-2': 100, 'intersaison-1': 113, 'intersaison-2': 91, 'weekend-1': 300, 'weekend-2': 300, 'weekend-3': 300, 'weekend-4': 300, 'anti-triche-1': 300, 'anti-triche-2': 300, rapide: 55, calendrier: 13, 'mon-ecurie': 15, 'mise-a-jour': 60, journal: 20
+  'recit-1': 91, 'recit-2': 100, 'intersaison-1': 113, 'intersaison-2': 91, 'weekend-1': 300, 'weekend-2': 300, 'weekend-3': 300, 'weekend-4': 300, 'anti-triche-1': 300, 'anti-triche-2': 300, rapide: 55, calendrier: 13, creation: 60, 'mon-ecurie': 15, 'mise-a-jour': 60, journal: 20
 };
 /* --tranche=3/18 : la troisième de 18 parts de durées voisines (le plus long d'abord, à la machine la moins chargée). Plusieurs bancs (--par)
    tournent ensemble sur une machine : un banc ordinaire y pèse sa durée divisée par --par ; un banc « seul », sa durée entière. */
@@ -239,6 +240,7 @@ const TABLE = [
   [/trophees/, ['trophees']],
   [/modeles|bodies|05-car|content|cats2|garage|quick|save|salon/, ['modeles']],
   [/moteurs|patron|concepts|ecurie|career|save/, ['mon-ecurie']],
+  [/creation|toi|accueil|moteurs|patron|career|perso|sponsor/, ['creation']],
   [/ecurie|patron|13p-moteurs/, ['patron', 'patron-ui', 'ecuries', 'ecurie']],
   [/rules|race\.js|penal|arbitre|incidents|flashback|pits|07-pit|stands|strategie|zzzj-direction|epoques/, ['penal', 'direction', 'direction-gp', 'reprise', 'flashback', 'secteurs-drs']],
   [/04b-phys|05-car|matieres|04d-look|04-world/, ['sechage']],

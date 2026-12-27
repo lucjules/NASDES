@@ -85,7 +85,7 @@ const Passe = {
     /* ---------- l'état de l'écran ---------- */
     ncNew() {
       const col = COLS[(Math.random() * 9) | 0], c2 = col === 0xffc400 || col === 0x84cc16 ? 0x111827 : 0xffffff, d = Career2.defaults().driver;
-      return { cat: 'kart', step: 0, skill: 50, seasonLen: 1, raceLen: 1, rules: Save.sanRules(null), phys: 0, seed: (Math.random() * 2147483000 + 1) | 0, past: 'meca', drv: { name: '', nat: d.nat, num: d.num }, hc1: col, hc2: c2, hpat: 1, suit: col,
+      return { cat: 'kart', step: 0, tab: 'face', look: Toi.def((Math.random() * 1e9) | 0), age: 12, skill: 50, seasonLen: 1, raceLen: 1, rules: Save.sanRules(null), phys: 0, seed: (Math.random() * 2147483000 + 1) | 0, past: 'meca', drv: { name: '', nat: d.nat, num: d.num }, hc1: col, hc2: c2, hpat: 1, suit: col,
         name: '', sig: '', crest: Object.assign({}, Blason.DEF, { s: (Math.random() * 5) | 0, m: (Math.random() * 8) | 0 }), col, c2, pat: 1, eng: '', ch: '', two: false, spon: -1, open: false, touched: false };
     },
     showNewc() {
@@ -97,8 +97,8 @@ const Passe = {
     /* la carrière telle qu'elle sera : la même graine donne les mêmes offres */
     ncMake(n) {
       const c = Career.start(1, n.seed, { boss: { name: this.ncTeam(n), sig: this.ncSig(n), crest: n.crest, col: n.col, c2: n.c2, cpt: -1, eng: { id: n.eng, ch: n.ch, two: n.two } }, past: n.past, cat: n.cat, skill: n.skill, seasonLen: n.seasonLen, raceLen: n.raceLen, rules: n.rules, phys: n.phys });
-      Object.assign(c.driver, { name: n.drv.name, nat: n.drv.nat, num: n.drv.num, helmet: [n.hc1, n.hc2, n.hpat === 1 ? 1 : 0], suit: [n.suit, n.c2] });
-      Career2.sponsorOffers(c, true); if (n.spon >= 0) Career2.pickSponsor(c, n.spon);
+      Object.assign(c.driver, { name: n.drv.name, nat: n.drv.nat, num: n.drv.num, look: Toi.san(n.look), helmet: [n.hc1, n.hc2, n.hpat === 1 ? 1 : 0], suit: [n.suit, n.c2] });
+      c.age = n.age; Career2.sponsorOffers(c, true); if (n.spon >= 0) Career2.pickSponsor(c, n.spon);
       return c;
     },
     ncDraft(n) { const s = JSON.stringify([n.seed, n.past, n.eng, n.ch, n.two, n.spon, n.skill, n.seasonLen, n.raceLen, n.rules]); if (!n._d || n._ds !== s) { n._d = this.ncMake(n); n._ds = s; n._of = n.spon >= 0 ? this.ncMake(Object.assign({}, n, { spon: -1 })).sponsorOffers : n._d.sponsorOffers; } return n._d; },
@@ -115,9 +115,12 @@ const Passe = {
       const c = k >= 1 ? this.ncDraft(n) : null; $('ncNote').textContent = k < 7 ? T('Étape {a} sur {b}', { a: k + 1, b: 8 }) + (c ? ' · ' + T('caisse : {m}', { m: fmtMoney(c.money) }) : '') : n.shown ? T('« Alors, il te plaît ? On charge la camionnette à six heures. »') : '';
     },
     ncStep0(n) {
-      const d = n.drv;
-      return '<div class="dform"><label>' + T('Nom du pilote') + '<input id="ncName" maxlength="20" autocomplete="off" value="' + escH(d.name) + '" placeholder="' + T('Ton nom') + '"></label><label>' + T('Nationalité') + '<select id="ncNat">' + NATS.map((x) => '<option value="' + x[0] + '"' + (x[0] === d.nat ? ' selected' : '') + '>' + T(x[1]) + '</option>').join('') + '</select></label><label>' + T('Numéro') + '<input id="ncNum" type="number" min="0" max="99" value="' + d.num + '"></label></div>' +
-        h('Casque') + sw('hc1', n.hc1) + chips([0, 1, 2, 3].map((i) => btn('hpat:' + i, T(CUSTOM.HPAT[i]), n.hpat === i))) + (n.hpat ? h('Décor du casque') + sw('hc2', n.hc2) : '') + h('Combinaison') + sw('suit', n.suit);
+      const d = n.drv, l = n.look, tab = n.tab, tabs = '<div class="qchips nctabs">' + [['face', 'Visage'], ['body', 'Corps'], ['kit', 'Casque et combinaison']].map(([k, t]) => btn('tab:' + k, T(t), tab === k)).join('') + '</div>';
+      const rg = (k, v, t, a, b) => '<label class="ncrg"><span>' + T(t) + '</span><input type="range" data-ncr="' + k + '" min="-1" max="1" step="0.1" value="' + v + '" aria-label="' + T(t) + '"><small>' + (a ? T(a) : '−') + '</small><small>' + (b ? T(b) : '+') + '</small></label>', L = (k, A, cur) => chips(A.map((x, i) => btn(k + ':' + i, T(typeof x === 'string' ? x : x[0]), cur === i)));
+      if (tab === 'face') return tabs + '<div class="dform"><label>' + T('Nom du pilote') + '<input id="ncName" maxlength="20" autocomplete="off" value="' + escH(d.name) + '" placeholder="' + T('Ton nom') + '"></label><label>' + T('Nationalité') + '<select id="ncNat">' + NATS.map((x) => '<option value="' + x[0] + '"' + (x[0] === d.nat ? ' selected' : '') + '>' + T(x[1]) + '</option>').join('') + '</select></label><label>' + T('Numéro') + '<input id="ncNum" type="number" min="0" max="99" value="' + d.num + '"></label></div>' + h('Visage') + chips(Toi.VISAGES.map((x, i) => btn('lkv:' + i, String(i + 1), l.v === i)).concat([btn('lkr:1', T('Au hasard'))])) + h('Peau') + L('lkpeau', Toi.PEAUX, l.peau) + h('Cheveux') + L('lkcoupe', Toi.COUPES, l.coupe) + L('lkteinte', Toi.TEINTES, l.teinte) + h('Yeux') + L('lkoeil', Toi.YEUX, l.oeil) +
+        '<div class="ncfold" data-nc="fine:1" role="button" tabindex="0" aria-expanded="' + !!n.fine + '"><b>' + T('Affiner les traits') + '</b><span></span><i>' + (n.fine ? '▴' : '▾') + '</i></div>' + (n.fine ? '<div class="ncrgs">' + Toi.TRAITS.map(([k, t]) => rg('t.' + k, l.t[k] || 0, t)).join('') + '</div>' : '');
+      if (tab === 'body') return tabs + h('Silhouette') + chips([btn('lksexe:h', T('Garçon'), l.sexe === 'h'), btn('lksexe:f', T('Fille'), l.sexe === 'f')]) + h('Carrure') + L('lkcorps', Toi.CORPS, l.corps) + rg('taille', l.taille, 'Taille', 'petit gabarit', 'grand gabarit') + h('Âge au départ') + chips([10, 12, 14, 16, 18, 20].map((a) => btn('age:' + a, T('{n} ans', { n: a }), n.age === a))) + '<div class="qnote">' + T('Tu grandis à chaque saison. Ni la taille ni la carrure ne changent la vitesse du kart.') + '</div>';
+      return tabs + h('Casque') + sw('hc1', n.hc1) + chips([0, 1, 2, 3].map((i) => btn('hpat:' + i, T(CUSTOM.HPAT[i]), n.hpat === i))) + (n.hpat ? h('Décor du casque') + sw('hc2', n.hc2) : '') + h('Combinaison') + sw('suit', n.suit);
     },
     ncStep1(n) { return Object.keys(PASTS).map((id) => '<div class="ncpast' + (n.past === id ? ' on' : '') + '" data-nc="past:' + id + '" role="button" tabindex="0"><b>' + T(PASTS[id].n) + '</b><p>' + T(PASTS[id].d) + '</p><em>' + T(PASTS[id].f) + '</em></div>').join(''); },
     ncStep2(n) {
@@ -160,7 +163,10 @@ const Passe = {
       const n = this.nc, [k, v] = a.split(/:(.*)/); if (!n || (n.pull && !n.shown)) return; this.ncRead();
       if (k === 'go') { this.ncGo(+v); return; }
       if (k === 'try') { this.essaiGo(); return; }
-      if (k === 'past') n.past = Passe.is(v) ? v : n.past; else if (k === 'beng') { if (Motoriste.find(n.cat, 'a', v)) n.eng = v; } else if (k === 'bcha') { if (Motoriste.find(n.cat, 'b', v)) n.ch = v; } else if (k === 'two') n.two = v === '1';
+      if (k === 'tab') { n.tab = v; this._ncK = -1; } else if (k === 'fine') n.fine = !n.fine; else if (k === 'age') n.age = +v; else if (k === 'lksexe') { n.look.sexe = v; if (v === 'f' && n.look.coupe < 3) n.look.coupe = 5; } else if (k === 'lkv') { n.look.v = +v; n.look.t = {}; }
+      else if (k === 'lkr') { const s = n.look; n.look = Object.assign(Toi.def((Math.random() * 1e9) | 0), { sexe: s.sexe, corps: s.corps, taille: s.taille }); for (const [q] of Toi.TRAITS) n.look.t[q] = Math.round((Math.random() * 1.2 - 0.6) * 10) / 10; if (s.sexe === 'f') n.look.coupe = 3 + ((Math.random() * 5) | 0); }
+      else if (/^lk(peau|coupe|teinte|oeil|corps)$/.test(k)) n.look[k.slice(2)] = +v;
+      else if (k === 'past') n.past = Passe.is(v) ? v : n.past; else if (k === 'beng') { if (Motoriste.find(n.cat, 'a', v)) n.eng = v; } else if (k === 'bcha') { if (Motoriste.find(n.cat, 'b', v)) n.ch = v; } else if (k === 'two') n.two = v === '1';
       else if (k === 'spon') n.spon = +v; else if (k === 'cs') n.crest.s = +v; else if (k === 'ck') n.crest.k = +v; else if (k === 'cm') n.crest.m = +v;
       else if (k === 'col' || k === 'c2') { const was = n[k]; n[k] = +v; if (k === 'col') { if (n.hc1 === was) n.hc1 = +v; if (n.suit === was) n.suit = +v; } else if (n.hc2 === was) n.hc2 = +v; }          // le casque et la combinaison suivent, tant qu'ils sont assortis
       else if (k === 'hc1' || k === 'hc2' || k === 'suit' || k === 'hpat' || k === 'pat') n[k] = +v; else if (k === 'suitlk') { n.hc1 = n.suit = n.col; n.hc2 = n.c2; }
@@ -207,7 +213,8 @@ const Passe = {
   });
   $('newc').addEventListener('input', (e) => {
     const n = G.nc, t = e.target; if (!n) return;
-    if (t.dataset.ncc) { const [k] = [t.dataset.ncc]; G.newcAct(k + ':' + parseInt(t.value.slice(1), 16)); return; }
+    if (t.dataset.ncc) { G.newcAct(t.dataset.ncc + ':' + parseInt(t.value.slice(1), 16)); return; }
+    if (t.dataset.ncr) { const k = t.dataset.ncr, v = +t.value; if (k === 'taille') n.look.taille = v; else n.look.t[k.slice(2)] = v; return; }
     if (t.id === 'ncTeam' || t.id === 'ncSigI') { G.ncRead(); const s = $('ncSigI'); if (s && t.id === 'ncTeam') s.placeholder = G.ncSig(Object.assign({}, n, { sig: '' })); }
     else if (t.id === 'ncName' || t.id === 'ncNum') G.ncRead();
   });

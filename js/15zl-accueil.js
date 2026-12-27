@@ -45,7 +45,7 @@ const Showroom = (() => {
   }
   function free(o) { o.traverse((m) => { if (m.isMesh) { m.geometry.dispose(); for (const k of [].concat(m.material)) if (k.map && k.map !== signTex && k.map !== tvTex && k.map !== Marques.tex()) k.map.dispose(); } }); }
   /* le contexte graphique a été perdu, ou le niveau de graphismes a changé : tout est refait à la prochaine image */
-  function reset() { if (sc) { drop(); free(sc); } for (const k in ENV) { if (ENV[k]) ENV[k].dispose(); delete ENV[k]; } sc = null; D = null; crew = null; tierSig = dressSig = ''; wheelM = rackI = null; }
+  function reset() { gens(null); if (sc) { drop(); free(sc); } for (const k in ENV) { if (ENV[k]) ENV[k].dispose(); delete ENV[k]; } sc = null; D = null; crew = null; tierSig = dressSig = ''; wheelM = rackI = null; }
   function build(G) {
     q = hq(G); sc = new THREE.Scene(); sc.background = new THREE.Color(0x0a0e1a); sc.fog = new THREE.Fog(0x0a0e1a, 26, 64);
     cam = cam || new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 120); D = { deco: null };
@@ -185,11 +185,45 @@ const Showroom = (() => {
     const lv = Object.assign(G.playerLivery('kart'), { pat: LIVERY.PATTERNS[n.pat].id, hc1: n.hc1, hc2: n.hc2, hpat: n.hpat, suit: n.suit, stk: [], logo: -1, mdl: Modeles.own(G, 'kart') });
     show(G, 'n', 'kart', n.drv.num, ti.body, ti.acc, lv, n.spon >= 0 && n._d ? Marques.signed(n._d, -1, n._d.team, 'kart') : null);
   }
+  /* ---------- les personnages de l'atelier (06g-perso.js) : liste de { id, f : fiche, x, z, yaw, g : geste, vis : visage, voit : point regardé }.
+     Le corps se charge à la première demande ; en attendant, ou sans lui, les mécaniciens d'avant et le pilote au volant restent à l'image ---------- */
+  let gensOk = false, gensAsk = false; const GENS = new Map(); let gensT = 0;
+  function gens(L, dt, n) {
+    if (!L) { if (GENS.size) { for (const g of GENS.values()) g.p.dispose(); GENS.clear(); } return; }
+    if (!gensAsk) { gensAsk = true; Perso.fin(q > 0); Perso.load().then((v) => { gensOk = !!v; }); }
+    if (!gensOk) return; for (const m of crew) m.root.visible = false; D.gun.visible = D.rag.visible = D.line.visible = D.pad.visible = false;
+    const seen = new Set(), t = performance.now(); let made = 0;
+    for (const o of L) {
+      seen.add(o.id); let g = GENS.get(o.id); const s = JSON.stringify(o.f) + q;
+      if (!g || (g.s !== s && t - gensT > 140)) {          // un curseur qu'on fait glisser refait le corps sept fois par seconde au plus
+        if (!g && made++) continue; gensT = t; const p = Perso.make(o.f, g ? { t: g.p.t } : null); if (g) g.p.dispose(); p.ombre(q === 2); sc.add(p.root); g = { p, s, g: '' }; GENS.set(o.id, g);
+      }
+      g.p.root.position.set(o.x, 0, o.z); g.p.root.rotation.y = o.yaw; if (g.g !== o.g) { g.g = o.g; g.p.geste(o.g, o.o); } g.p.visage(o.vis || {}); g.p.regarde(o.voit || null); g.p.update(dt);
+    }
+    for (const [id, g] of GENS) if (!seen.has(id)) { g.p.dispose(); GENS.delete(id); }
+  }
+  const face = (x, z, tx, tz) => Math.atan2((tx || 0) - x, (tz || 0) - z), EYE = new THREE.Vector3();
+  /* qui est là, selon l'étape : toi seul, puis toi et Sam le mécano, et toute la famille devant la bâche */
+  function ncGens(n, ti) {
+    const S = car && car.userData.size, hw = S ? S.x / 2 : 0.7, hz = S ? S.z / 2 : 0.9, k = n.step, L = [], c = cam ? cam.position : EYE, kit = k === 0 && n.tab === 'kit' || k === 3;
+    const me = Toi.fiche(n.look, n.age, { tenue: Toi.suit(n.suit, n.c2, n.spon >= 0 ? n._d : null), coiffe: kit ? { type: 'integral', c1: n.hc1, c2: n.hc2, motif: n.hpat, leve: 0 } : null });
+    if (k === 7) {
+      const u = n.shown ? 2 : n.pull ? 1 : 0, x = -hw - 0.95, ey = EYE.set(0, 0.7, 0);
+      L.push({ id: 'moi', f: me, x: hw + 0.95, z: 0.55, yaw: face(hw + 0.95, 0.55), g: u === 2 ? 'mains_tete' : 'ecoute', vis: { sourire: u ? 0.9 : 0.3, haut: u ? 0.6 : 0.2 }, voit: ey }, { id: 'mere', f: Toi.mere(n.look), x, z: 0.75, yaw: face(x, 0.75), g: u === 2 ? 'applaudit' : 'main_coeur', vis: { sourire: u ? 1 : 0.4 }, voit: ey },
+        { id: 'pere', f: Toi.pere(n.look), x: x - 0.3, z: 0.05, yaw: face(x - 0.3, 0.05), g: u === 2 ? 'acclame' : 'bras_croises', vis: { sourire: u ? 0.8 : 0.2 }, voit: ey }, { id: 'sam', f: Toi.sam(ti.body, ti.acc), x: 0.1, z: -hz - 1.0 - (n.pullX || 0), yaw: 0, g: u === 1 ? 'tient_devant' : u ? 'hanches' : 'mains_dos', vis: { sourire: 0.6 }, voit: ey });
+      return L;
+    }
+    const X = k ? -hw - 0.55 : hw + 0.75, Z = k ? 0.6 : 0.45; L.push({ id: 'moi', f: me, x: X, z: Z, yaw: k ? face(X, Z, 0.4, 2.6) : face(X, Z, c.x, c.z), g: kit ? 'hanches' : k === 0 ? (n.tab === 'body' ? 'repos' : 'ecoute') : k === 5 ? 'bras_croises' : 'hanches', vis: { sourire: 0.35 }, voit: k ? null : c });
+    if (k) L.push({ id: 'sam', f: Toi.sam(ti.body, ti.acc), x: -hw - 0.75, z: -0.55, yaw: face(-hw - 0.75, -0.55, 0.6, 1.2), g: k === 4 ? 'montre' : 'mains_dos', vis: { sourire: 0.3 } });
+    return L;
+  }
   /* la caméra de la création : le kart dans la place que laisse le panneau, plus près selon l'étape ; la bâche se regarde de face */
-  const NCV = [[0.45, 1.02, 0.95], [0.62, 1.3, 0.9], [0.1, 1.9, 1.3], [0.72, 1.15, 0.85], [2.62, 1.0, 0.8], [0.8, 1.05, 0.7], [0.5, 1.02, 0.75], [0.3, 1.75, 1.0]]; let ncv = null;
+  const NCV = [[0.45, 1.02, 0.95], [0.62, 1.3, 0.9], [0.1, 1.9, 1.3], [0.72, 1.15, 0.85], [2.62, 1.0, 0.8], [0.8, 1.05, 0.7], [0.5, 1.02, 0.75], [0.3, 1.75, 1.0]]; let ncv = null, ncp = null;
   function ncCam(n, L, size, wide, a, dt, reduce) {
     const v = NCV[n.step] || NCV[0], k = ncv && !reduce ? 1 - Math.exp(-dt * 3.2) : 1; ncv = ncv || v.slice(); for (let i = 0; i < 3; i++) ncv[i] += (v[i] - ncv[i]) * k;
     const an = ncv[0] + (reduce ? 0 : 0.14 * Math.sin(spin * 1.6)), r = (L * 0.8 + 1.5) * ncv[1]; cam.position.set(Math.sin(an) * r, 0.9 + ncv[1] * 0.45, Math.cos(an) * r); cam.lookAt(0, ncv[2], 0); cam.fov = wide ? 36 : 46;
+    const g = gensOk && n.step === 0 && GENS.get('moi');          // étape « Toi » : le visage de près, puis le corps en pied
+    if (g) { const H = g.p.H, near = n.tab === 'face', x = g.p.root.position.x, z = g.p.root.position.z, d = (near ? 1.25 : n.tab === 'kit' ? 2.3 : 3.9) * (wide ? 1 : near ? 1.05 : 1.5), w = [x + Math.sin(0.35) * d, near ? H * 0.95 : H * 0.72, z + Math.cos(0.35) * d, x, near ? H * 0.9 : n.tab === 'kit' ? H * 0.66 : H * (wide ? 0.5 : 0.58), z]; ncp = ncp || w; for (let i = 0; i < 6; i++) ncp[i] += (w[i] - ncp[i]) * k; cam.position.set(ncp[0], ncp[1], ncp[2]); cam.lookAt(ncp[3], ncp[4], ncp[5]); } else ncp = null;
     const p = document.querySelector('#newc .ncpan'), b = p && p.getBoundingClientRect(), W = Math.max(1, innerWidth), H = Math.max(1, innerHeight), full = !b || n.pull && !n.shown;
     if (full) cam.setViewOffset(size.x, size.y, 0, 0, size.x, size.y); else if (wide) cam.setViewOffset(size.x, size.y, size.x * b.width / W / 2, 0, size.x, size.y); else cam.setViewOffset(size.x, size.y, 0, size.y * (H - b.top) / H / 2, size.x, size.y);
   }
@@ -207,7 +241,7 @@ const Showroom = (() => {
   function uncover() { if (cloth) { sc.remove(cloth.m); cloth.m.geometry.dispose(); cloth.m.material.dispose(); cloth = null; } }
   function cover(G, n, dt, ti, t, reduce) {
     if (!n || n.step !== 7) { uncover(); return; }
-    if (n.shown && !cloth) { crowd(ti, t, 1, reduce); return; }
+    if (n.shown && !cloth) { crowd(G, ti, t, 1, reduce, cloth ? 0 : 2.5); return; }
     if (cloth && cloth.sig !== sig) uncover(); if (!cloth) cloth = clothOf();
     const T0 = 2.6; if (n.pull) cloth.t = cloth.t < 0 ? 0 : cloth.t + (reduce ? T0 : dt); const u = clamp(cloth.t / T0, 0, 1), e = u * u * (3 - 2 * u), off2 = e * (cloth.Z + 0.9), A = cloth.m.geometry.attributes.position, p = cloth.p0;
     if (cloth.u !== u || !cloth.done) {
@@ -217,11 +251,11 @@ const Showroom = (() => {
       }
       A.needsUpdate = true; cloth.m.geometry.computeVertexNormals(); cloth.u = u; cloth.done = true;
     }
-    crowd(ti, t, u, reduce, off2); if (u >= 1 && n.pull) G.ncShown();
+    crowd(G, ti, t, u, reduce, off2); if (u >= 1 && n.pull) G.ncShown();
   }
   /* devant la bâche : le mécano la tire, la famille regarde, puis applaudit (le vrai corps des personnages vient de 06e-mecanos.js) */
-  function crowd(ti, t, u, reduce, off2) {
-    const hz = car.userData.size.z / 2, hw = car.userData.size.x / 2, clap = u >= 0.75 && !reduce ? Math.abs(Math.sin(t * 9)) * 0.09 : 0.02; D.gun.visible = D.rag.visible = D.line.visible = false; D.pad.visible = false;
+  function crowd(G, ti, t, u, reduce, off2) {
+    G.nc.pullX = Math.min(1.1, (off2 || 0) * 0.45); if (gensOk) return; const hz = car.userData.size.z / 2, hw = car.userData.size.x / 2, clap = u >= 0.75 && !reduce ? Math.abs(Math.sin(t * 9)) * 0.09 : 0.02; D.gun.visible = D.rag.visible = D.line.visible = false; D.pad.visible = false;
     Mecanos.stand(crew[0], { x: -0.2, z: -hz - 0.75 - Math.min(1.1, (off2 || 0) * 0.45), yaw: 0.1, lean: u > 0 && u < 1 ? -0.16 : 0, look: [0.05, 0], hands: u < 1 ? [[0.2, 0.98, 0.42], [-0.2, 0.98, 0.42]] : null, amp: u > 0 && u < 1 ? 0.5 : 0, dist: off2 || 0 }, t, reduce);
     const seen = [[crew[1], -hw - 1.15, 0.55, 0x3d5a80, 0x2b2d42], [crew[2], -hw - 1.35, -0.35, 0xb56576, 0x6d597a]]; for (const [m, x, z, a, b] of seen) { Mecanos.dress(m, a, b, -1); m.root.visible = true; Mecanos.stand(m, { x, z, yaw: Math.atan2(-x, -z), look: [0.05, 0], hands: u >= 0.75 ? [[0.05 + clap, 1.2, 0.32], [-0.05 - clap, 1.2, 0.32]] : null }, t + m.i, reduce); }
     crew[0].root.visible = true;
@@ -237,7 +271,7 @@ const Showroom = (() => {
   function syncCar(G) { const p = G.player; if (p && p.group) show(G, 'p' + (p._paintSig || ''), p.kind || 'stock', p.num, p.color, p.accent, Object.assign({}, p.livery, { mdl: p.mdl }), p.spo); }
   /* construit la voiture montrée : personne au volant (sauf pour choisir le casque), détail d'au moins « Très haut » (elle est seule à l'image) */
   function show(G, tag, kind, num, col, acc, lv, spo) {
-    const pn = Garage.on(G), drv = tag === 'n' && !(G.nc && G.nc.step === 7) || pn && Garage.V.view === 'helmet', of = !pn && kind === 'stock' ? 2 : -1, s = [tag, kind, num, col, acc, drv, of, JSON.stringify(lv), spo].join('|');
+    const pn = Garage.on(G), drv = tag === 'n' && !gensOk && !(G.nc && G.nc.step === 7) || pn && Garage.V.view === 'helmet', of = !pn && kind === 'stock' ? 2 : -1, s = [tag, kind, num, col, acc, drv, of, JSON.stringify(lv), spo].join('|');
     if (car && s === sig) return;
     drop(); sig = s; tag0 = tag; off = of; const old = CarLOD.lv; CarLOD.lv = q ? Math.max(G.lookLevel() >= 4 ? 4 : 3, old) : 2; CarLOD.park = drv ? null : { off: of };
     try {
@@ -329,7 +363,7 @@ const Showroom = (() => {
     const ql = Save.quick && Save.quick.last;
     setTier(R, Garage.on(G) ? 'shop' : tierOf(cr || nc ? ti.cat : ql && CAT[ql.cat]), ti);
     dress(G, cr, ti); wallAds(); poseCrew(G, now / 1000, ti, reduce);
-    cover(G, nc, dt, ti, now / 1000, reduce);
+    gens(nc ? ncGens(nc, ti) : null, dt, nc); cover(G, nc, dt, ti, now / 1000, reduce);
     D.mon.visible = !hb && !nc;          // page « Course » : l'écran passerait derrière le nom de l'écurie, et la page dit déjà tout
     spin += dt * (reduce ? 0 : 0.18);
     const L = car ? car.userData.L : 4.5, a = 0.65 + 0.35 * Math.sin(spin), r = L * (hb ? 1.3 : 1.45) + 2.6;          // va-et-vient lent, toujours de trois quarts avant

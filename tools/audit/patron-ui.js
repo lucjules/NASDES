@@ -17,6 +17,7 @@ const mk = (tag) => { const L2 = (out[tag] = []); return (c, m) => { L2.push((c 
     o.ev = (f, a) => p.evaluate(f, a); o.shot = async (n) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, n + '.png') }); };
     o.tap = async (s) => { const e = await p.$(s); if (!e) throw new Error('introuvable : ' + s); await e.dispatchEvent('pointerdown'); await p.waitForTimeout(90); };
     o.has = async (s) => !!(await p.$(s));
+    o.create = async () => { await o.ev(() => { const G = NASDES.Game; if (!G.nc) G.showNewc(); G.ncGo(7); G.nc.shown = 1; G.ncNext(); }); await p.waitForTimeout(400); await o.story(); };
     o.story = async () => { for (let i = 0; i < 12 && await o.ev(() => NASDES.Game.storyOpen); i++) { await o.tap('#stBtns [data-ch]'); await p.waitForTimeout(160); } };
     await o.ev(() => { const G = NASDES.Game; if (G.hideTitle) G.hideTitle(); });
     return o;
@@ -38,9 +39,9 @@ const mk = (tag) => { const L2 = (out[tag] = []); return (c, m) => { L2.push((c 
   /* 1. création, QG, éditeur, course rapide */
   const one = async () => {
     const ok = mk('1 · création, QG, éditeur, course rapide'), o = await open(1), { ev, tap, page, has } = o;
-    /* époque de départ : proposée dans les catégories à époques seulement, gardée dans la sauvegarde */
-    await ev(() => { if (!Inter.eraOf) { Inter.eraOf = (c) => c.era; window.eraStub = 1; } NASDES.Game.showNewc(); }); const e0 = await ev(() => { const G = NASDES.Game, k = G.nc.cat; G.nc.cat = 'late'; G.renderNewc(); const r = !!document.querySelector('#ncEra'); G.nc.cat = k; G.renderNewc(); return r; }), e1 = await ev(() => { const G = NASDES.Game; G.nc.cat = 'gp'; G.renderNewc(); return document.querySelectorAll('#ncEra .chip').length === Epoques.list('gp').length && document.querySelector('#ncEra .chip.on').dataset.nc; });
-    await tap('[data-nc="era:gp80"]'); await o.shot('epoque'); ok(!e0 && e1 === 'era:gp22' && await ev(() => { const G = NASDES.Game, c = Career.start(1, 5, { cat: 'gp', era: G.nc.era }), s = Save.sanCareer ? Save.sanCareer(JSON.parse(JSON.stringify(c))) : c; G.nc = null; if (window.eraStub) delete Inter.eraOf; return c.era === 'gp80' && s.era === 'gp80'; }), 'époque de départ : dans les catégories à époques seulement, enregistrée dans la carrière');
+    /* la création se fait en huit étapes ; le détail est dans tools/harness/creation.js. L'époque reste enregistrée dans la carrière */
+    ok(await ev(() => { const s = Save.sanitize({ career: JSON.parse(JSON.stringify(Career.start(1, 5, { cat: 'gp', era: 'gp80' }))) }).career; return s.era === 'gp80'; }), 'époque de départ enregistrée dans la carrière');
+    await ev(() => { const G = NASDES.Game; G.showNewc(); Object.assign(G.nc, { name: 'Écurie Tempête', col: 0x103a6b, c2: 0xffd23f, eng: 'brasero', spon: -1 }); G.ncGo(2); });
     await ev(() => NASDES.Game.showNewc()); await tap('[data-nc="role:boss"]'); await page.fill('[data-bsi="nc.name"]', 'Écurie Tempête'); await ev(() => { for (const [f, v] of [['nc.col', '#103a6b'], ['nc.c2', '#ffd23f']]) { const e = document.querySelector('[data-bsi="' + f + '"]'); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); } });
     await tap('[data-nc="cat:kart"]'); await tap('[data-nc="beng:brasero"]'); await tap('#ncGo'); await page.waitForTimeout(400); await o.story();
     const c = await ev(() => { const c = NASDES.Game.career; return { on: Patron.on(c), n: c.boss.name, t: TEAMS[c.boss.t].name, col: c.boss.col, c2: c.boss.c2, eng: c.boss.eng.id, m: c.money, w: Patron.W(c), sal: c.salary, tr: c.tr[c.boss.t] <= Math.min(...c.tr) }; });
@@ -113,7 +114,7 @@ const mk = (tag) => { const L2 = (out[tag] = []); return (c, m) => { L2.push((c 
   /* 3. téléphone en portrait et anglais */
   const three = async () => {
     const ok = mk('3 · portrait et anglais'), o = await open(2, { width: 390, height: 844 }), { ev, tap, page } = o;
-    await ev(() => NASDES.Game.showNewc()); await tap('[data-nc="role:boss"]'); await tap('#ncGo'); await page.waitForTimeout(300); await o.story(); const wide = [], chk = async (n) => { await page.waitForTimeout(60); const w = await ev(() => { const bad = [...document.querySelectorAll('.bscard,.bsc,.chip,.btn,.bst input,.tei')].filter((e) => e.offsetParent && (e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1)).map((e) => e.className + ' ' + e.textContent.slice(0, 24)); return bad; }); if (w.length) wide.push(n + ' : ' + w.slice(0, 3).join(' | ')); await o.shot('p-' + n); };
+    await ev(() => NASDES.Game.showNewc()); await o.create(); const wide = [], chk = async (n) => { await page.waitForTimeout(60); const w = await ev(() => { const bad = [...document.querySelectorAll('.bscard,.bsc,.chip,.btn,.bst input,.tei')].filter((e) => e.offsetParent && (e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1)).map((e) => e.className + ' ' + e.textContent.slice(0, 24)); return bad; }); if (w.length) wide.push(n + ' : ' + w.slice(0, 3).join(' | ')); await o.shot('p-' + n); };
     await tap('#hubTabs [data-ht="money"]'); await tap('[data-bs="edit"]'); await chk('ecurie'); await tap('[data-bs="teamed"]'); await tap('[data-bs="tesel:5"]'); await chk('editeur'); await tap('#pnBack');
     await ev(() => { const G = NASDES.Game, cr = G.career; Qualy.solo = (g, c) => ({ t: 60 + c.id * 0.01 }); cr.coach.form = [1, 1, 1]; Weekend.simUpTo(G, Weekend.mainIdx(Weekend.prog(cr))); G.startRace(G.raceSeed()); G.race.state = 'menu'; G.wkSimRace(); });
     /* le podium s'ouvre à l'image suivante : on attend que le jeu l'ait décidé, pas un délai fixe (une image peut durer plus d'une seconde sur GitHub) */
