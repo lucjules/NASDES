@@ -218,8 +218,11 @@ function liftWorld(parent) {
   const lift = (x, z) => { const gx = x * 0.5, gz = z * 0.5, ix = Math.floor(gx), iz = Math.floor(gz), fx = gx - ix, fz = gz - iz;          // grille de 2 m, interpolée (pas de marches)
     return (at(ix, iz) * (1 - fx) + at(ix + 1, iz) * fx) * (1 - fz) + (at(ix, iz + 1) * (1 - fx) + at(ix + 1, iz + 1) * fx) * fz; };
   DECOR_LIFT = { def: Track.def, lift };          // gardé pour le décor ajouté après coup (touffes d'herbe, drapeaux…)
+  /* un groupe posé à sa place monte d'un bloc. Avant : ses pièces, en coordonnées du groupe, prenaient la hauteur du centre du monde, et les
+     feux de départ flottaient au-dessus du portique ou cachaient le nom du circuit */
+  const bloc = new Set(); for (const g of parent.children) if (g.isGroup && !g.userData.noLift && g.position.lengthSq() > 1e-6) { let fixe = false; g.traverse((o) => { if (o.userData.noLift) fixe = true; }); if (fixe) continue; g.position.y += lift(g.position.x, g.position.z); g.traverse((o) => bloc.add(o)); }
   parent.traverse((o) => {
-    if (!o.isMesh || !o.geometry || o.userData.noLift) return;
+    if (!o.isMesh || !o.geometry || o.userData.noLift || bloc.has(o)) return;
     const g = o.geometry;
     if (o.isInstancedMesh) { for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, T); const e = T.elements; e[13] += lift(e[12], e[14]); o.setMatrixAt(i, T); } o.instanceMatrix.needsUpdate = true; if (o.boundingSphere) o.computeBoundingSphere(); return; }
     if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius > 2500) return;          // sol, mer, plage

@@ -9,7 +9,7 @@ const SPONSOR = [0xe63946, 0x1d6fd8, 0xf4b400, 0x2a9d5c, 0xffffff, 0xff7a1a].map
 function makeBannerTexture() {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 128;
   const g = c.getContext('2d');
-  g.fillStyle = '#12182a'; g.fillRect(0, 0, 1024, 128);
+  const fonds = ['#12182a', '#7a1420', '#0f4a34', '#123f7a', '#5a3410', '#3d1f5c', '#1b1d22']; g.fillStyle = fonds[[...String((Track.def && Track.def.id) || '')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 3) % fonds.length]; g.fillRect(0, 0, 1024, 128);          // la toile du lieu, à sa couleur
   const n = 8, cs = 128 / n;
   for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) {
     g.fillStyle = (i + j) & 1 ? '#fff' : '#111';
@@ -188,7 +188,7 @@ function buildWorld(parent) {
   const crowd = [], BC = new GeoBuilder();          // BC : spectateurs (Moyen, Haut), un maillage à part qui bouge
   Tribunes.build(B, BC, { N, ds, pt, ptf, hh, E, lat0, LX, LZ, level: LEVEL, standTiers }, crowd, parent);
 
-  if (BC.p.length) parent.add(Foule.aplats(BC, LEVEL >= 2 ? 18 : 12, Tribunes.rnd));          // public : js/06d-public.js
+  if (BC.p.length) parent.add(Foule.aplats(BC, LEVEL >= 2 ? 18 : 12, Tribunes.rnd)); if (Tribunes.toile && Tribunes.toile.length) parent.add(Foule.frise(Tribunes.toile, 0.84));          // public : js/06d-public.js
   const M = new THREE.Matrix4();
 
   // ---- complexe des stands, adapté à la catégorie et à la place disponible (04f-pits.js)
