@@ -1229,7 +1229,7 @@ body.inmenu #enduClock,body.inmenu #enduBar,body.layedit #enduClock,body.layedit
 #mfd .ms{font-size:.8em;letter-spacing:.05em;opacity:.65;padding:7px 0 2px}
 #mfd .mi{display:flex;align-items:center;justify-content:space-between;gap:10px;line-height:1.5}
 #mfd .mi span{opacity:.75}#mfd .mi b{text-align:right}
-#mfd .mq{line-height:1.35;padding:2px 0 4px;color:#ffe08a}
+#mfd .mqu{line-height:1.35;padding:2px 0 4px;color:#ffe08a}
 #mfd .mi.on b{color:var(--accent)}#mfd .mi.warn b{color:#ff6b6b}#mfd .mi.ok b{color:#38e07b}
 #mfd .mp{font-style:normal;display:inline-block;width:1.4em;text-align:center;border:1px solid rgba(255,255,255,.35);border-radius:4px}#mfd .mp.on{border-color:var(--accent);color:var(--accent)}
 #mfd .mc{display:inline-block;width:.7em;height:.7em;border-radius:50%;margin-right:5px;vertical-align:-1px}
@@ -2108,3 +2108,11 @@ body.touch.mfd :is(#lapBox,#chrono,#wx,#btnPit:not(.ctx)){visibility:hidden}
 /* menu ouvert au téléphone : le rétroviseur reste, juste à gauche du menu ; pneus et schéma lui laissent la place (ils sont dans le menu) */
 @media (max-height:520px){body.touch.mfd :is(#tyres,#carMap){visibility:hidden}body.touch.mfd #mirror:not(.lfree){left:auto;transform:none;top:calc(max(6px,env(safe-area-inset-top)) + 46px);right:calc(max(12px,env(safe-area-inset-right)) + min(420px,52vw) + 8px);width:min(27vw,48vw - 170px)}}
 @media (max-height:520px){body.touch #mfd :is(.mf,.mhint){display:none}body.touch #mfd .mrad{width:104px;height:104px}body.touch #mfd .mi{line-height:1.35}body.touch #mfd .mcarr{align-items:flex-start}body.touch #mfd .mcar{height:148px}}
+/* logo d'une marque (04a-marques.js) : cartes de contrat, choix du logo au garage */
+.mq{display:inline-flex;align-items:center;gap:10px;max-width:100%;margin:2px 0 6px}
+.mq img{width:150px;height:50px;border-radius:6px;display:block;flex:none;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.mq i{font-style:normal;color:var(--mute);font-size:13px;line-height:1.2}
+.chip.mqc{padding:4px}
+.mqc .mq{margin:0}
+.mqc .mq img{width:96px;height:32px;border-radius:4px}
+.mqc .mq i{display:none}

@@ -203,7 +203,7 @@ const MFD = (() => {
       h += line(T('Vent'), Math.round(W.windSpd * 3.6) + ' km/h') + '</div></div><div class="mw">';
       for (let k = 0; k < n; k++) { const r = k === 0 ? Math.max(W.rain, at(rt + lt * 0.5)) : at(rt + (k + 0.5) * lt); h += '<i data-mf="w:' + k + '" class="' + (k === ahead ? 'on' : '') + '"' + (r > 0.08 ? ' style="background:rgba(77,181,255,' + (0.3 + 0.7 * r).toFixed(2) + ')"' : '') + '>' + T('T{l}', { l: c.lapNo + k }) + '</i>'; }
       h += '</div>';
-      if (hasEng(G) && Radio.text) { const x = Radio.text(G, 'qWeather'); if (x) h += '<div class="ms">' + T('INGÉNIEUR') + '</div><div class="mq">' + esc(x.t) + '</div>'; }
+      if (hasEng(G) && Radio.text) { const x = Radio.text(G, 'qWeather'); if (x) h += '<div class="ms">' + T('INGÉNIEUR') + '</div><div class="mqu">' + esc(x.t) + '</div>'; }
       return h;
     }
     if (key === 'strat') {
