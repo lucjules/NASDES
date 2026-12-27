@@ -45,7 +45,7 @@ const Pilotes = (() => {
   /* look : une autre fiche que celle du conducteur (bancs) */
   function attach(car, P, look) {
     drop(car); if (!P || !car.pivot) return; const vif = moi(car), c = new THREE.Color(), hx = (k) => c.setRGB(k[0], k[1], k[2]).getHex(THREE.LinearSRGBColorSpace);
-    Perso.fin(Game.lookLevel() >= 2); const L = Object.assign(fiche(car, hx(P.suit), hx(P.trim)), look || {}); L.corpulence = clamp(L.corpulence || 0, -1, P.gros == null ? 0.4 : P.gros); L.ample = Math.min(L.ample == null ? 0.35 : L.ample, 0.35); L.muscle = Math.min(L.muscle || 0, 0.5); L.epaules = Math.min(L.epaules || 0, 0.2);          // la carrure qui tient entre les tôles if (P.glove) L.tenue.gants = hx(P.glove); if (P.motif != null) L.tenue.motif = P.motif;
+    Perso.fin(Game.lookLevel() >= 2); const L = Object.assign(fiche(car, hx(P.suit), hx(P.trim)), look || {}); L.corpulence = clamp(L.corpulence || 0, -1, P.gros == null ? 0.4 : P.gros); L.ample = Math.min(L.ample == null ? 0.35 : L.ample, 0.35); L.muscle = Math.min(L.muscle || 0, 0.5); L.epaules = Math.min(L.epaules || 0, 0.2); /* la carrure qui tient entre les tôles */ if (P.glove) L.tenue.gants = hx(P.glove); if (P.motif != null) L.tenue.motif = P.motif;
     L.acc = L.acc.filter((k) => k === 'minerve'); if (vif) { const p = assied(L, P); p.skin.visible = false; if (p.hair) p.hair.visible = false; p.lod(CarLOD.lv >= 4 ? 0 : 1); car.pivot.add(p.root); car.pil = { p, P, m: p.root, st: 0, lz: 0, lx: 0 }; return; }
     const G = fige(car.kind || 'stock', P, L), m = new THREE.Mesh(G[1], Tenues.material(Tenues.of(L.tenue), Perso.finOn(), 512)); m.receiveShadow = true; car.pivot.add(m); car.pil = { m, G, l: 1 };
   }
