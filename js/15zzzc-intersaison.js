@@ -136,7 +136,7 @@
         row(T('Place de la voiture'), T('{r} sur {n} écuries', { r: ord(cr.tr.filter((x) => x > cr.tr[me]).length + 1), n: cr.tr.length })) + row(T('Vitesse de pointe'), Math.round(P.vMax * 3.6) + ' km/h') +
         (it && it.kind === 'gen' ? note(T('Nouvelle génération : tout le plateau découvre sa voiture, la hiérarchie peut changer dès la première course.')) : ''));
       if (Pilote.on(cr)) h += card(T('HIVER À L\'USINE'), row(T('Points de développement'), '+' + Pilote.WINTER, 'ok') + note(T('L\'écurie a travaillé pendant l\'intersaison : ces points servent dès maintenant.')));
-      if (Patron.on(cr)) h += this.bossCards(cr, ['car'], 'pcard');          // audit 8 (lot G)
+      if (Patron.on(cr)) h += this.bossCards(cr, ['motorNow'].concat(Motoriste.canB(cr) ? ['motorA', 'motorB'] : []), 'pcard');          // audit 8 (lot G)
       $('seInfo').innerHTML = h;
       const k = cr.contract, rv = this.cars[cr.rival];
       $('seTable').innerHTML = card(T('TES OBJECTIFS'), (dc.goal ? row(T('Écurie'), escH(Pilote.goalText(dc.goal))) : '') + (k ? row(T('Sponsor'), '<b>' + escH(T(k.brand)) + '</b> · ' + escH(k.text) + ' · ' + fmtMoney(k.reward)) : '') +

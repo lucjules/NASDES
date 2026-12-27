@@ -48,7 +48,8 @@ const CONCEPT_KD = {
 /* catégories sans concept : leur intérêt est ailleurs (démolition, glisse, engins de foire) */
 const CONCEPT_OFF = new Set(['derby', 'drift', 'mower', 'monster']);
 const Concept = (() => {
-  const UP = 1, DOWN = -1, STD = 0.25;
+  const UP = 1, DOWN = -1, STD = 0.25, OWN = -3;          // OWN : la voiture de ton écurie, faite du moteur et du châssis choisis (13p-moteurs.js)
+  const boss = () => { const c = Game.root && Game.root.career; return Motoriste.on(c) ? c : null; };
   const cache = new Map();
   /* écurie → concept : dans l'ordre en course rapide (seed 0), mélangé par la graine de la carrière (chaque carrière a ses voitures).
      Lot A3 : 11 écuries (15 en course rapide) pour 7 concepts ; les écuries vont par blocs de 7 (b), chacun avec tous les concepts,
@@ -59,7 +60,7 @@ const Concept = (() => {
     if (seed) { const r = mulberry32(((seed ^ 0x5a17c0de) + b * 0x9e3779b9) >>> 0 || 1); for (let i = p.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = p[i]; p[i] = p[j]; p[j] = t; } }
     cache.set(key, p); return p;
   }
-  const forTeam = (ti, seed) => (ti >= 0 && Meta.team(ti) ? Meta.team(ti).cpt >= 0 ? Meta.team(ti).cpt /* audit 8 (lot G) : la voiture que le patron a choisie */ : perm(seed, Math.floor(ti / CONCEPTS.length))[ti % CONCEPTS.length] : -1);
+  const forTeam = (ti, seed) => (ti >= 0 && Meta.team(ti) ? Meta.team(ti).cpt >= 0 || Meta.team(ti).cpt === OWN ? Meta.team(ti).cpt /* audit 8 (lot G) : la voiture que le patron a choisie */ : perm(seed, Math.floor(ti / CONCEPTS.length))[ti % CONCEPTS.length] : -1);
   function steps(ci) {
     const s = { v: 0, hs: 0, ls: 0, tr: 0 }, C = CONCEPTS[ci]; if (!C) return s;
     for (const k of C.p) s[k] += UP; s[C.m] += DOWN; return s;
@@ -68,7 +69,9 @@ const Concept = (() => {
   const noAero = (disc) => !(typeof AERO_OF !== 'undefined' && Epoques.aero(disc) >= 0.1);          // moins de 0,1 : l'appui ne se sent pas (et un défaut le ramènerait à zéro)
   /* applique le concept ci aux caractéristiques de la voiture, APRÈS la discipline (applyDiscipline) : car.P.aero y est posé */
   function apply(car, ci, disc) {
-    car.cpt = -1; if (!car.P || !on(disc)) return;
+    car.cpt = -1; if (!car.P) return;
+    if (ci === OWN) { const c = boss(); if (c) { car.cpt = OWN; Motoriste.apply(car, c, disc); return; } ci = -2; }
+    if (!on(disc)) return;
     if (ci === -2) { car.cpt = -2; applySteps(car.P, stdSteps(disc), disc); return; }          // voiture standard : équilibrée
     if (!CONCEPTS[ci]) return;
     car.cpt = ci; applySteps(car.P, steps(ci), disc);
@@ -97,16 +100,18 @@ const Concept = (() => {
   const axText = (k, disc) => T(noAero(disc) && CONCEPT_AX[k].t0 ? CONCEPT_AX[k].t0 : CONCEPT_AX[k].t);
   /* « forte en ligne droite et en sortie de virage, faible dans les virages rapides » */
   function text(ci, disc) {
+    if (ci === OWN) return boss() ? Motoriste.text(boss()) : '';
     if (ci === -2 && on(disc)) return T('équilibrée, sans point fort ni point faible');
     const C = CONCEPTS[ci]; if (!C || !on(disc)) return '';
     return T('forte {a} et {b}, faible {c}', { a: axText(C.p[0], disc), b: axText(C.p[1], disc), c: axText(C.m, disc) });
   }
   /* petite fiche : qualités en vert, défaut en rouge */
   function chips(ci, disc) {
+    if (ci === OWN) return boss() ? Motoriste.chips(boss(), disc) : '';
     if (ci === -2 && on(disc)) return '<span class="cpt"><b>' + escH(T('Équilibrée')) + '</b></span>';
     const C = CONCEPTS[ci]; if (!C || !on(disc)) return '';
     return '<span class="cpt">' + C.p.map((k) => '<b class="cptp">+ ' + escH(axName(k, disc)) + '</b>').join(' ') + ' <b class="cptm">− ' + escH(axName(C.m, disc)) + '</b></span>';
   }
-  const name = (ci) => (CONCEPTS[ci] ? T(CONCEPTS[ci].name) : T('Standard'));
-  return { UP, DOWN, STD, perm, forTeam, steps, stdSteps, apply, applySteps, text, chips, name, axName, on, noAero };
+  const name = (ci) => (ci === OWN && boss() ? Motoriste.name(boss()) : CONCEPTS[ci] ? T(CONCEPTS[ci].name) : T('Standard'));
+  return { UP, DOWN, STD, OWN, perm, forTeam, steps, stdSteps, apply, applySteps, text, chips, name, axName, on, noAero };
 })();

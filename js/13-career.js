@@ -145,7 +145,7 @@ const Career = (() => {
        surcouche de 13i-dev.js appelait Dev.season après coup) */
     const gs = typeof Inter !== 'undefined' ? Inter.season(d, summary) : null;
     if (typeof Dev !== 'undefined') try { const reg = Dev.season(d, gs); if (reg) summary.reg = reg.id; } catch (e) { /* le développement ne bloque jamais la fin de saison */ }
-    if (Patron.on(d)) Patron.season(d);          // audit 8 (lot G) : contrat du coéquipier, recrues, partenaires de la nouvelle saison
+    if (Patron.on(d)) Patron.season(d, rank);          // audit 8 (lot G) : contrat du coéquipier, recrues, partenaires de la nouvelle saison
     if (other) Patron.unlead(d, summary);
     d.summary = summary;
     return summary;
