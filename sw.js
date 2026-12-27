@@ -66,6 +66,7 @@ const FILES = [
   'js/05sa-grands-traces.js',
   'js/05s-modeles.js',
   'js/05sb-salles.js',
+  'js/05sc-etages.js',
   'js/05t-stockcar.js',
   'js/05t-kart.js',
   'js/05u-epoques.js',

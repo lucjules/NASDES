@@ -251,7 +251,7 @@ const Cones = (() => {
       }
       if (c.fly) {
         c.vy -= 18 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.rx += c.w * dt;
-        Track.project(c.x, c.z, pj); const gy = (Track.elevAt ? Track.elevAt(pj.s) : 0) + Track.heightAt(pj.bank || 0, pj.lat);
+        Track.project(c.x, c.z, pj, null, c.y); const gy = (Track.elevAt ? Track.elevAt(pj.s) : 0) + Track.heightAt(pj.bank || 0, pj.lat);
         if (c.y <= gy) { c.y = gy; if (c.vy < -2.5) { c.vy *= -0.25; c.vx *= 0.6; c.vz *= 0.6; } else { c.fly = false; c.rx = Math.PI / 2; c.vx = c.vz = c.vy = c.w = 0; } }
         dirty = true;
       }

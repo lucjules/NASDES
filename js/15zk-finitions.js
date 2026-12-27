@@ -105,10 +105,10 @@ const Loader = (() => {
   };
   BCam.build = function () {
     const n = Math.max(6, Math.round(Track.total / 300)) * 3, f = {}, gnd = typeof groundAt === 'function' ? groundAt : null; this.nodes = [];          // un poste tous les ~100 m : un sur trois est un poste principal, les autres servent quand il ne voit rien
-    const onRoad = (x, z) => { Track.project(x, z, PJ); return Math.abs(PJ.lat) < Track.HW + 3; };          // jamais une caméra posée sur une autre partie du circuit
+    const onRoad = (x, z, el) => { Track.project(x, z, PJ, null, el); return Math.abs(PJ.lat) < Track.HW + 3; };          // jamais une caméra posée sur une autre partie du circuit
     for (let i = 0; i < n; i++) {
       const s = i * Track.total / n - Track.halfL; Track.frame(s, f); const el = Track.elevAt(s), alt = [];
-      const put = (lat, h) => { const x = f.x + f.lx * lat, z = f.z + f.lz * lat; if (onRoad(x, z)) return; let y = h + el; if (gnd) { const g = gnd(x, z); if (isFinite(g)) y = Math.max(y, g + h * 0.7); } const p = { x, z, y }; Plafonds.dedans(p, 1); alt.push(p); };          // salle : la caméra est accrochée au mur, sous le toit
+      const put = (lat, h) => { const x = f.x + f.lx * lat, z = f.z + f.lz * lat; if (onRoad(x, z, el)) return; let y = Track.etages ? el + Math.min(h, Plafonds.libre(s) - 0.7) : h + el; if (gnd) { const g = gnd(x, z); if (isFinite(g)) y = Math.max(y, g + h * 0.7); } const p = { x, z, y }; Plafonds.dedans(p, 1); alt.push(p); };          // salle : la caméra est accrochée au mur, sous le toit
       const e = typeof Tribunes !== 'undefined' ? Tribunes.edge(s) : null, bas = Math.min(9, Track.standGap - 1.5);          // devant les tribunes, le poste bas tient entre le mur et le premier rang ; le haut passe au-dessus de leur toit
       put(Track.wallLat - 13, e ? Math.max(25, e.y + 6) : 25); put(Track.wallLat - (e ? bas : 9), 9);          // d'abord la nacelle haute (vue dégagée au-dessus des tribunes, des stands et des mâts), puis le poste bas
       if (Track.innerAt) put(Track.innerAt(s) + 7, 12);

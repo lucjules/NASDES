@@ -55,7 +55,7 @@ const Incidents = (() => {
   function makeZone(G, c, kind) {
     const s = c.pj.s, side = c.pj.lat > Track.HW * 0.3 ? 1 : -1, sp = Track.wrap(s - 120);
     const z = { s, side, t: 0, kind, sev: 0, cars: [], parts: [], flag: 'none', calm: 0, crew: [], post: at(sp, edgeLat(sp, side)), postS: sp, postYaw: Math.atan2(fr.lx, fr.lz) };
-    z.post.y = ground(z.post.x, z.post.z).y;          // audit 7 : au niveau du sol (relief, virages relevés), pas à l'altitude 0
+    lieu = sp; z.post.y = ground(z.post.x, z.post.z).y; lieu = s;          // audit 7 : au niveau du sol (relief, virages relevés), pas à l'altitude 0
     const n = 3;
     for (let k = 0; k < n; k++) { const hs = Track.wrap(s - 8 + k * 6), h = at(hs, edgeLat(hs, side)); z.crew.push({ hx: h.x, hz: h.z, x: h.x, z: h.z, tx: h.x, tz: h.z, st: 'home', t: 0, job: null, ph: k * 1.7, gy: ground(h.x, h.z).y }); }
     zones.push(z); return z;
@@ -125,7 +125,7 @@ const Incidents = (() => {
     if ((scanT += dt) > 0.5) {
       scanT = 0; scanLitter(G);
       for (const p of Parts.list()) {
-        if (!p.rest || p.zone) continue; const q = Track.project(p.x, p.z, {});
+        if (!p.rest || p.zone) continue; const q = Track.project(p.x, p.z, {}, null, p.y);
         if (Math.abs(q.lat) > Track.HW + 3) { p.zone = -1; continue; }
         const fake = { pj: { s: q.s, lat: q.lat }, absent: false }, z = report(G, fake, 'debris', 0); if (!z) continue;
         p.zone = z; p.lat = q.lat; z.parts.push(p); decide(G, z, prevIncident);
@@ -226,8 +226,8 @@ const Incidents = (() => {
     for (const c of G.cars) { if (c.gone || c.out || c.pit || c.absent) continue; const d = Track.wrapDelta(s, c.pj.s), v = Math.hypot(c.vx, c.vz); if (d > -6 && d < v * secs + 12) return false; }
     return true;
   }
-  const _mp = {};
-  const ground = (x, zz) => { Track.project(x, zz, _mp); return { s: _mp.s, lat: _mp.lat, y: Track.heightAt(_mp.bank, _mp.lat) + Track.elevAt(_mp.s) }; };
+  const _mp = {}; let lieu = null;          // lieu : abscisse de la zone où l'on travaille, pour rester au bon étage
+  const ground = (x, zz) => { Track.project(x, zz, _mp, Track.etages ? lieu : null); return { s: _mp.s, lat: _mp.lat, y: Track.heightAt(_mp.bank, _mp.lat) + Track.elevAt(_mp.s) }; };
   const same = (a, b) => (a.car ? a.car === b.car : a.part ? a.part === b.part : !!(a.sweep && b.sweep) && (a.sweep.x - b.sweep.x) ** 2 + (a.sweep.z - b.sweep.z) ** 2 < 25);
   /* temps qu'il faut pour courir jusqu'à l'abri le plus proche (mur ou bas-côté intérieur) depuis ce point de la piste, plus une marge.
      Audit 7 : sans drapeau (règles simples) les voitures arrivent à pleine vitesse ; avec un délai fixe de 2,2 s, un commissaire au milieu
@@ -236,6 +236,7 @@ const Incidents = (() => {
   /* un commissaire : va au travail le plus proche, s'en occupe, revient à son poste. Sur la piste, il attend un trou dans le trafic
      et se met à l'abri si une voiture arrive (audit 7 : avant, ils marchaient au milieu des voitures lancées) */
   function work(G, z, m, jobs, dt) {
+    lieu = z.s;
     if (m.st === 'home' || m.st === 'back') {
       const j = jobs.find((q) => !z.crew.some((o) => o !== m && o.job && same(o.job, q)));
       if (j) { m.job = j; m.st = 'go'; }
