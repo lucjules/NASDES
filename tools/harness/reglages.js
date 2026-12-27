@@ -22,6 +22,8 @@ const L = require('./lib.js');
           const now = G.profile.opt[k];
           if (now !== v) { bad.push(k + '=' + v + ' : bloqué (relu ' + now + ')'); continue; }
           if (k === 'assist' && Assist.level !== v) bad.push(k + '=' + v + ' : pas appliqué (Assist.level ' + Assist.level + ')');
+          if (k === 'brakeA' && Assist.brake !== v) bad.push(k + '=' + v + ' : pas appliqué (Assist.brake ' + Assist.brake + ')');
+          if (k === 'abs' && !G.player.absOff !== !!v || k === 'tc' && G.player.tcOff !== 2 - v) bad.push(k + '=' + v + ' : pas appliqué');
           Save.clearOver(); relink();
           const later = G.profile.opt[k];
           if (later !== v) bad.push(k + '=' + v + ' : perdu au prochain lancement (relu ' + later + ')');
