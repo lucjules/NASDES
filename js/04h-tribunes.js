@@ -26,11 +26,11 @@ const Tribunes = (() => {
 
   /* type de chaque zone : la principale et les autres, selon le genre ; une zone qui tourne de plus de 0,5 rad est « en virage » */
   function plan() {
-    const g = Track.lieu.genre, f = {}, zones = [];
+    const g = Track.lieu.genre, f = {}, zones = [], id0 = [...String(Track.id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);          // la tribune principale change d'un circuit routier à l'autre
     const turn = (a, b) => { Track.frame(a, f); const t0 = f.th; Track.frame(b, f); let dt = f.th - t0; while (dt > Math.PI) dt -= TAU; while (dt < -Math.PI) dt += TAU; return Math.abs(dt) > 0.5; };
     for (const [a, b, t, princ] of Track.stands || []) {
       const main = !!princ, cor = !main && turn(a, b);
-      const ty = { routier: main ? 'couverte' : cor ? 'virage' : Track.total > 4000 ? 'etages' : 'beton', campagne: main ? 'couverte' : 'talus', speedway: main ? 'etages' : cor ? 'virage' : 'beton',
+      const h = (id0 * 2654435761 >>> 0) % 3, ty = { routier: main ? ['couverte', 'etages', 'virage'][h] : cor ? 'virage' : Track.total > 4000 ? 'etages' : 'beton', campagne: main ? 'couverte' : 'talus', speedway: main ? 'etages' : cor ? 'virage' : 'beton',
         ovale: main ? 'fer' : 'beton', terre: main ? 'beton' : 'tubes', foire: main ? 'tubes' : 'beton', rue: main ? 'tubes' : 'facades', kart: main ? 'tubes' : 'talus', rx: main ? 'tubes' : 'talus',
         glace: main ? 'tubes' : 'talus', event: main ? 'tubes' : 'beton', arene: 'fer' }[g];          // § 2.12 : fer à cheval pour les ovales courts, le derby et les arènes
       zones.push({ a, b, t, type: ty, main });
@@ -116,7 +116,7 @@ const Tribunes = (() => {
      ====================================================================================================================== */
   function build(B, BC, S, crowd, parent) {
     const P0 = plan(); api.last = P0; api.def = Track.def; api.dbg = api.debug ? { pos: [], tag: [] } : null; api.anim = null; api.spots = {}; api.runs = []; RES.length = 0;
-    api._crowd = crowd; api._BC = BC; api.hold = []; api.rnd = []; BC.skip = () => false;          // BC.skip : la zone interdite se vérifie une fois par spectateur (sinon une moitié de spectateur manquerait, et les suivants seraient décalés)
+    api._crowd = crowd; api._BC = BC; api.hold = []; api.rnd = []; api.toile = []; BC.skip = () => false;          // BC.skip : la zone interdite se vérifie une fois par spectateur (sinon une moitié de spectateur manquerait, et les suivants seraient décalés)
     const LV = S.level == null ? 2 : S.level, { N, ds, hh, lat0, LX, LZ, E } = S, F = lat0, STY = trackStyle(), UP = [0, 1, 0], DN = [0, -1, 0], PAL = Track.def.pal || {};
     EY = new Float32Array(N); EL = new Float32Array(N);
     FOOT.clear(); IN.clear(); if (LV < 0 || !P0.zones.length) return; footprint(P0.zones, E, F);          // Ultra bas : pas de gradins (comme avant)
@@ -139,20 +139,21 @@ const Tribunes = (() => {
     /* pignon : colonnes [devant, derrière, haut, bas devant, bas derrière] dans le plan de l'échantillon i ; dir −1 au début d'une zone, +1 à la fin */
     const cap = (i, cols, dir, col) => { const t = tang(i), h = [t[0] * dir, 0, t[2] * dir]; for (const [la, lb, yt, ya, yb] of cols) B.quad(pt(i, la, ya || 0), pt(i, la, yt), pt(i, lb, yt), pt(i, lb, yb == null ? ya || 0 : yb), col, h); };
     const stairCols = (f0, D, H, n, yB, low) => { const out = []; for (let t = 0; t < n; t++) { const la = f0 - t * D, lb = la - D; out.push([la, lb, (yB || 0) + (t + 1) * H, low ? low(la) : yB || 0, low ? low(lb) : yB || 0]); } return out; };
-    /* spectateurs : un par appel (foule 3D en Hyper ; aplats en Moyen : torse et tête, en Haut : avec deux bras ; personne en Bas).
+    /* spectateurs : un par appel (foule 3D en Hyper ; aplats en Moyen : torse et tête, en Haut : avec deux bras ; en Bas : une frise peinte).
        Ils s'assoient, se lèvent et s'agitent dans js/06d-public.js ; air : tribune sans toit (parapluies sous la pluie) */
-    let air = false;
+    let air = false; const HABITS = Foule.tenue().col.map(rgb);
     const one = (i, f, lat, y, hk, face) => {
       if (LV < 1) return; const q = ptf(i, f, lat, y); if (GeoBuilder.zone && GeoBuilder.zone(q[0], q[2])) return;
       if (LV >= 2) api.hold.push(q[0], q[1], q[2], yawAt(i) + (face ? Math.PI : 0), hk, air ? 1 : 0);
       if (LV >= 3) { crowd.push(q[0], q[1], q[2], yawAt(i) + (face ? Math.PI : 0), hk); return; }
       api.rnd.push(Foule.alea(hk)); const tt = face ? aw(i) : tw(i), w = (0.19 + hk * 0.05) / ds, hw = 0.1 / ds, yt = y + 0.44 + hk * 0.06;
-      BC.quad(ptf(i, f - w, lat, y), ptf(i, f - w, lat, yt), ptf(i, f + w, lat, yt), ptf(i, f + w, lat, y), CROWD[(hk * 977 | 0) % CROWD.length], tt);
+      BC.quad(ptf(i, f - w, lat, y), ptf(i, f - w, lat, yt), ptf(i, f + w, lat, yt), ptf(i, f + w, lat, y), HABITS[(hk * 977 | 0) % HABITS.length], tt);
       BC.quad(ptf(i, f - hw, lat, yt + 0.03), ptf(i, f - hw, lat, yt + 0.25), ptf(i, f + hw, lat, yt + 0.25), ptf(i, f + hw, lat, yt + 0.03), CROWD_SKIN[(hk * 331 | 0) % 3], tt);
-      if (LV >= 2) for (const s of [-1, 1]) BC.tri(ptf(i, f + s * w * 0.75, lat + 0.03, yt - 0.02), ptf(i, f + s * w * 1.05, lat + 0.03, yt - 0.1), ptf(i, f + s * w * 1.5, lat + 0.06, y + 0.86 + hk * 0.06), CROWD[(hk * 977 | 0) % CROWD.length], tt);          // main levée ; baissée au repos
+      if (LV >= 2) for (const s of [-1, 1]) BC.tri(ptf(i, f + s * w * 0.75, lat + 0.03, yt - 0.02), ptf(i, f + s * w * 1.05, lat + 0.03, yt - 0.1), ptf(i, f + s * w * 1.5, lat + 0.06, y + 0.86 + hk * 0.06), HABITS[(hk * 977 | 0) % HABITS.length], tt);          // main levée ; baissée au repos
     };
     /* une rangée : 2 places par échantillon en Hyper (12 % vides), 4 en Haut, 3 en Moyen (16 % vides), comme avant */
     const people = (i, lat, y, salt) => {
+      if (LV === 0) { const a = pt(i, lat, y - 0.05), b = pt(i + 1, lat, y - 0.05); if (!(GeoBuilder.zone && GeoBuilder.zone(a[0], a[2]))) api.toile.push(a[0], a[1], a[2], a[0], a[1] + 0.95, a[2], b[0], b[1] + 0.95, b[2], b[0], b[1], b[2], hash2(i, salt)); return; }          // frise peinte (Foule.frise)
       if (LV >= 3) { for (let k = 0; k < 2; k++) { const hk = hash2(i * 2 + k, salt); if (hk >= 0.12) one(i, (k + 0.5) / 2, lat, y, hk); } return; }
       const nk = LV === 2 ? 4 : LV === 1 ? 3 : 0;
       for (let k = 0; k < nk; k++) { const hk = hash2(i * 4 + k, salt); if (hk < 0.16) continue; one(i, (k + 0.5 + (hash2(i * 4 + k, salt + 4) - 0.5) * 0.3) / nk, lat, y, hk); }

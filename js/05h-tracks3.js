@@ -156,6 +156,7 @@ function buildTerrain(parent, LV) {
   for (let s = 0; s < Track.total; s += 8) { Track.frame(s, o); x0 = Math.min(x0, o.x); x1 = Math.max(x1, o.x); z0 = Math.min(z0, o.z); z1 = Math.max(z1, o.z); }
   const MG = LV >= 0 ? 340 : 170, cell = LV >= 3 ? 8 : LV >= 2 ? 11 : LV >= 0 ? 16 : 22; x0 -= MG; x1 += MG; z0 -= MG; z1 += MG;          // Ultra bas : mailles de 22 m (plan 2027, lot 3 : budget de 70 000 triangles) ; lot 7 : la marge de 340 m (170 m en Ultra bas, pour le budget) était tombée dans ce commentaire depuis le lot 3
   const nx = Math.ceil((x1 - x0) / cell), nz = Math.ceil((z1 - z0) / cell), W = nx + 1, n = W * (nz + 1);
+  const DH = new Float32Array(n), SABLE = P.sable != null ? rgb(P.sable) : null;          // dunes au milieu de l'herbe : le sable sur les crêtes, l'herbe dans les creux
   const H = new Float32Array(n), pos = new Float32Array(n * 3), col = new Float32Array(n * 3), rise = P.rise || 0, G = Feat.gorge, TN = Feat.tun;
   const fall = (lat, s) => { const a = Math.abs(lat) - (HW + 14) - (s == null ? 0 : Barriers.depth(s, lat)); return a <= 0 ? 1 : 1 - smooth01(a / 90); };          // rambardes variables : le sol reste plat jusqu'au fond du dégagement
   // dunes : pas sous les tribunes (côté extérieur) ni sous les stands (côté intérieur), où le décor doit rester à plat
@@ -173,8 +174,10 @@ function buildTerrain(parent, LV) {
       let tp = 0; for (const [a, b] of TN) { const ds = Math.max(0, Track.wrapDelta(a, pj.s), Track.wrapDelta(pj.s, b)); tp = Math.max(tp, 1 - smooth01(ds / 60)); }
       if (tp > 0) { const out = pj.lat > 0 ? pj.lat - Track.apronLat : Track.wallLat - pj.lat; h += tp * 30 * smooth01((out - 13) / 26) * (1 - smooth01((al - 220) / 140)) * (0.8 + 0.2 * Math.sin(pj.s * 0.03)); }
     }
-    if (DUNE) h += DUNE * duneAt(x, z) * smooth01((al - (HW + 26)) / 46) * (1 - duneMask(pj.s, pj.lat, x, z));          // dunes de sable (désert)
+    if (DUNE) { const dh = DUNE * duneAt(x, z) * (SABLE ? smooth01((al - (HW + 9) - Barriers.depth(pj.s, pj.lat)) / 20) * (0.45 + 0.55 * smooth01(0.5 + 0.8 * Math.sin(x * 0.019 + Math.sin(z * 0.013) * 2) * Math.cos(z * 0.017 - x * 0.006))) : smooth01((al - (HW + 26) - Barriers.depth(pj.s, pj.lat)) / 46)) * (1 - duneMask(pj.s, pj.lat, x, z)); h += dh; DH[k] = dh; }          // dunes de sable (désert)
     if (G) { const gd = gorgeDist(x, z); if (gd < G.w) h = h * smooth01((gd - 18) / (G.w - 18)) - 1.4 * (1 - smooth01((gd - 14) / 10)); }          // vallée : le sol redescend vers la rivière
+    h = Decors.sol(h, x, z, pj);          // cours d'eau, buttes, rivage (05pb-decors.js)
+    { const e = Math.min(i, j, nx - i, nz - j) * cell; if (e < 120) h = -1.3 + (h + 1.3) * smooth01(e / 120); }          // le pays redescend en pente douce vers le sol plat (avant : une marche de plusieurs mètres au bord du terrain)
     if (i === 0 || j === 0 || i === nx || j === nz) h = -1.3;          // bord : rejoint le sol plat
     H[k] = h; pos[k * 3] = x; pos[k * 3 + 1] = h - 0.32; pos[k * 3 + 2] = z;
   }
@@ -194,6 +197,7 @@ function buildTerrain(parent, LV) {
     const xw = x0 + i * cell, zw = z0 + j * cell, nn = Math.sin(xw * 0.013 + Math.sin(zw * 0.011) * 1.7) * Math.cos(zw * 0.009 - xw * 0.004), th0 = (DUNE ? 0.7 : 0.32) + nn * 0.08;
     const nse = hash2(i, j), base = nse < 0.5 ? g1 : g2, t = smooth01((sl - th0) / 0.25), te = DUNE ? 0 : smooth01((sl - th0 + 0.12) / 0.12) * (1 - t) * 0.5;
     let c = [base[0] + (EARTH[0] - base[0]) * te, base[1] + (EARTH[1] - base[1]) * te, base[2] + (EARTH[2] - base[2]) * te]; c = [c[0] + (rock[0] - c[0]) * t, c[1] + (rock[1] - c[1]) * t, c[2] + (rock[2] - c[2]) * t];
+    if (SABLE) { const u = smooth01((DH[k] / DUNE - 0.22 + nn * 0.12) / 0.3); c = [c[0] + (SABLE[0] - c[0]) * u, c[1] + (SABLE[1] - c[1]) * u, c[2] + (SABLE[2] - c[2]) * u]; }
     if (H[k] > snowL + nse * 8) c = snow;
     let sh = 0.9 + nse * 0.14;
     if (DUNE) { const gu = (hx * 0.94 + hz * 0.34) / (2 * cell); sh *= 1 + clamp(gu * 0.5, -0.2, 0.06); }          // dunes : face sous le vent plus sombre, pente au vent un peu plus claire
@@ -236,7 +240,7 @@ function trouerSol(ground) {
     const step = Math.max(1, Math.round((LV === 0 ? 60 : 30) / ds)), outer = (i, d) => pt(wrapI(i), E - d, 0), inner = (i, d) => pt(wrapI(i), Track.infLat + d, 0);
     const free = (i, m) => !standTiers(i * ds) && !nearPit(i * ds, m || 30) && !trackTunnel(i * ds) && !trackBridge(i * ds);
     const dansTribune = (q, m) => { if (q.lat > 0) return false; const k = Math.min(m, 14), t = Math.max(standTiers(q.s), standTiers(q.s - k), standTiers(q.s + k)); return t > 0 && q.lat > Track.standLat - t * 1.8 - 2 - k; };          // (avant : des rochers dans les gradins des carrières)
-    const clear = (x, z, m) => { const q = Track.project(x, z, {}); return !dansTribune(q, m || 8) && Math.abs(q.lat) > Track.HW + (m || 8) && !trackGorge(x, z) && !(q.lat > 0 && q.lat < 62 && nearPit(q.s, 45)); };          // loin de la piste, de la rivière et du complexe des stands
+    const clear = (x, z, m) => { const q = Track.project(x, z, {}); return !Decors.vue(x, z) && !dansTribune(q, m || 8) && Math.abs(q.lat) > Track.HW + (m || 8) && !trackGorge(x, z) && !(q.lat > 0 && q.lat < 62 && nearPit(q.s, 45)); };          // loin de la piste, de la rivière et du complexe des stands
     const B2 = new GeoBuilder();          // objets posés au sol réel (non soulevés avec la piste) : rivière, berges
     const pad = (x, z, r) => FLAT_PADS.push([x, z, r]);
     // emprise d'un objet de w (en travers de son axe) × d (le long de son axe) tourné de r : les 4 coins et le centre loin de la piste

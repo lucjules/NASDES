@@ -19,21 +19,40 @@ const Night = (() => {
     else { const r = g.createLinearGradient(0, h, 0, 0); r.addColorStop(0, 'rgba(255,248,220,.95)'); r.addColorStop(0.5, 'rgba(255,240,200,.35)'); r.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = r; g.beginPath(); g.moveTo(w * 0.42, h); g.lineTo(w * 0.58, h); g.lineTo(w * 0.97, 0); g.lineTo(w * 0.03, 0); g.closePath(); g.fill(); }
     const t = srgbTex(new THREE.CanvasTexture(c)); return t;
   };
-  /* projecteurs : un mât tous les ~80 m à l'extérieur, une tache de lumière sur la piste ; ajouté au décor du circuit (jeté avec lui).
-     Chaque mât est posé sur le vrai sol (relief, vallée) et la tache épouse la route : pente, virages relevés (avant : hauteur fixe,
+  /* projecteurs : à chaque genre de lieu les siens (Track.lieu.mats, 02b-lieux.js). Avant : la même poutre noire de 18 m tous les 80 m,
+     sans lampe le jour, sur presque tous les circuits.
+       'stade' : pylône à deux jambes et rampe de lampes, tous les ~160 m · 'rue' : lampadaire à crosse, tous les ~40 m
+       'mobile' : tour d'éclairage sur remorque, sortie seulement pour une course de nuit
+     Forme de face vers +z (la piste), pied à y = 0 ; [ce qui se voit le jour, ce qui brille la nuit] */
+  const box = (B, x, y, z, w, h, d, col) => B.addGeo(new THREE.BoxGeometry(w, h, d), new THREE.Matrix4().makeTranslation(x, y, z), () => col, 0);
+  function mat(genre) {
+    const B = new GeoBuilder(), L = new GeoBuilder(), z0 = GeoBuilder.zone, ACIER = rgb(0x8b929c), GRIS = rgb(0x5d646f), VERRE = rgb(0xc9ced6), HOT = rgb(0xffffff); GeoBuilder.zone = null;
+    const lampe = (x, y, z, w, h) => { box(B, x, y, z, w, h, 0.35, GRIS); box(B, x, y, z + 0.18, w * 0.86, h * 0.8, 0.04, VERRE); box(L, x, y, z + 0.21, w * 0.9, h * 0.86, 0.04, HOT); };
+    if (genre === 'stade') {
+      for (const e of [-1, 1]) box(B, e * 1.5, 8.5, 0, 0.34, 21, 0.34, ACIER); for (const y of [4, 8, 12, 16]) box(B, 0, y, 0, 3, 0.16, 0.16, ACIER);
+      for (const y of [17.8, 19.3]) { box(B, 0, y - 0.62, 0, 5.8, 0.14, 0.7, GRIS); for (let q = 0; q < 4; q++) lampe(-2.1 + q * 1.4, y, 0.3, 1.1, 0.95); }
+    } else if (genre === 'rue') {
+      box(B, 0, 0.3, 0, 0.42, 2.6, 0.42, GRIS); box(B, 0, 4.6, 0, 0.18, 9.4, 0.18, GRIS); box(B, 0, 9.25, 1.2, 0.13, 0.13, 2.5, GRIS); box(B, 0, 9.2, 2.6, 0.46, 0.16, 1.1, GRIS); box(L, 0, 9.1, 2.6, 0.4, 0.06, 1, HOT);
+    } else {
+      const J = rgb(0xe0a526); box(B, 0, 0.75, 0, 1.5, 0.95, 2.5, J); box(B, 0, 0.3, 0, 1.8, 0.5, 0.6, rgb(0x1c1f25)); for (const e of [-1, 1]) box(B, 0, 0.1, e * 1.5, 2.6, 0.16, 0.16, GRIS);
+      box(B, 0, 3.2, 0, 0.3, 4.4, 0.3, ACIER); box(B, 0, 6.6, 0, 0.18, 4.4, 0.18, ACIER); box(B, 0, 8.7, 0, 2.6, 0.12, 0.12, GRIS); for (const x of [-0.95, -0.32, 0.32, 0.95]) lampe(x, 9.1, 0.1, 0.54, 0.6);
+    }
+    GeoBuilder.zone = z0; return [B.build(), L.build()];
+  }
+  /* Chaque mât est posé sur le vrai sol (relief, vallée) et la tache épouse la route : pente, virages relevés (avant : hauteur fixe,
      mâts enterrés ou en l'air, taches coupées net sous la route) */
   function attach(parent) {
-    const T = Track, n = Math.max(8, Math.round(T.total / 80)), ds = T.total / n, f = {}, gnd = typeof groundAt === 'function' ? groundAt : () => 0;
-    const poles = new THREE.InstancedMesh(new THREE.BoxGeometry(0.4, 18, 0.4), new THREE.MeshLambertMaterial({ color: 0x2b3245 }), n);          // 2 m dans le sol : jamais en l'air
-    const heads = new THREE.InstancedMesh(new THREE.BoxGeometry(2.4, 0.7, 1.3), new THREE.MeshBasicMaterial({ color: 0xfff3c8 }), n);
-    for (let i = 0; i < n; i++) {
-      T.frame(i * ds, f); const lo = Math.min(T.wallLat, Barriers.outer(i * ds)) - 3, px = f.x + f.lx * lo, pz = f.z + f.lz * lo, y0 = gnd(px, pz);                    // derrière le mur extérieur
-      if (T.bridgeZone && T.bridgeZone(px, pz, 12)) { m4.makeScale(0, 0, 0); poles.setMatrixAt(i, m4); heads.setMatrixAt(i, m4); continue; }          // pont : pas de mât au milieu de la route du dessous ni à travers le tablier
-      m4.makeTranslation(px, y0 + 7, pz); poles.setMatrixAt(i, m4);
-      m4.makeTranslation(f.x + f.lx * (lo + 2.5), y0 + 16.2, f.z + f.lz * (lo + 2.5)); heads.setMatrixAt(i, m4);
+    const T = Track, genre = T.lieu.mats || 'mobile', RUE = genre === 'rue', n = Math.max(8, Math.round(T.total / (RUE ? 40 : 80))), ds = T.total / n, f = {}, gnd = typeof groundAt === 'function' ? groundAt : () => 0;
+    const nM = genre === 'stade' ? Math.max(4, Math.round(n / 2)) : n, dm = T.total / nM, [gM, gL] = mat(genre);
+    const poles = new THREE.InstancedMesh(gM, new THREE.MeshLambertMaterial({ vertexColors: true }), nM), heads = new THREE.InstancedMesh(gL, new THREE.MeshBasicMaterial({ color: RUE ? 0xffe0a8 : 0xfff3c8 }), nM);
+    for (let i = 0; i < nM; i++) {
+      T.frame(i * dm, f); const lo = Math.min(T.wallLat, Barriers.outer(i * dm)) - (RUE ? 1.2 : 3), px = f.x + f.lx * lo, pz = f.z + f.lz * lo, tun = typeof trackTunnel === 'function' && trackTunnel(i * dm);                    // derrière le mur extérieur
+      if (tun || (T.bridgeZone && T.bridgeZone(px, pz, 12))) m4.makeScale(0, 0, 0);          // tunnel, pont : pas de mât au milieu de la route du dessous ni à travers le tablier
+      else m4.compose(v3.set(px, gnd(px, pz), pz), q.setFromAxisAngle(Y, Math.atan2(f.lx, f.lz)), s3.set(1, 1, 1));
+      poles.setMatrixAt(i, m4); heads.setMatrixAt(i, m4);
     }
-    // taches : une bande qui suit la piste (21 × 11 points par tache), à 6 cm au-dessus de la surface réelle
-    const R = 20, C = 10, HW = T.HW, la = -(HW + 1.5), lb = HW + 3, RAD = 35, pos = [], uv = [], idx = [];
+    // taches : une bande qui suit la piste (21 × 11 points par tache, 13 × 7 en ville où elles sont deux fois plus serrées), à 6 cm au-dessus de la surface réelle
+    const R = RUE ? 12 : 20, C = RUE ? 6 : 10, HW = T.HW, la = -(HW + 1.5), lb = HW + 3, RAD = RUE ? 28 : 35, pos = [], uv = [], idx = [];
     for (let i = 0; i < n; i++) {
       const sc = i * ds, b = pos.length / 3;
       for (let r = 0; r <= R; r++) {
@@ -43,7 +62,7 @@ const Night = (() => {
       for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const a = b + r * (C + 1) + c, d = a + C + 1; idx.push(a, d, a + 1, a + 1, d, d + 1); }
     }
     const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); pg.setIndex(idx); pg.computeBoundingSphere();
-    const pools = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ map: glowTex(128, 128, 'disc'), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    const pools = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ map: glowTex(128, 128, 'disc'), transparent: true, opacity: RUE ? 0.5 : 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     poles.frustumCulled = heads.frustumCulled = false;
     poles.userData.noLift = heads.userData.noLift = pools.userData.noLift = true;          // déjà à la bonne hauteur (le décor soulevé ne les touche plus)
     lampPools = pools; pools.visible = !lite;

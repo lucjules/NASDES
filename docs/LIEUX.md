@@ -62,3 +62,5 @@ Un nouveau circuit prend la fiche de son genre. Pour un cas à part, ajouter une
 ## Contrôle
 
 `node tools/audit/tribunes.js --quality=4` (emprise et types, tous les circuits) et `node tools/harness/public.js`.
+
+Public, projecteurs et portiques selon le lieu, décor propre à chaque circuit : [DECORS.md](DECORS.md).
