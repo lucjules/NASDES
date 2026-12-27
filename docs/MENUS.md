@@ -108,7 +108,7 @@ Règle : un écran ne montre que ce qui sert à ce moment ; le reste a une seule
 
 | Retiré de la pause | Nouvelle place |
 | --- | --- |
-| Replacer la voiture | Touche R ; bouton à l'écran seulement si la voiture reste bloquée 2,5 s malgré le gaz ou le frein (`Coince`) |
+| Replacer la voiture | Touche Retour arrière ; bouton à l'écran seulement si la voiture reste bloquée 2,5 s malgré le gaz ou le frein (`Coince`) |
 | Abandonner, Menu principal | « Quitter la course » |
 | Photo | Réglages › Graphismes (ouvert depuis la pause) |
 | Commandes, aide | Réglages › Commandes, Réglages › Partie |

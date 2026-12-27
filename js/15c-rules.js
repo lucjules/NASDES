@@ -661,7 +661,7 @@ const PitGame = {
   start(G) {
     if (!G.profile.opt.pitgame) return;
     this.on = true; this.step = 0; this.x = 0; this.dir = 1; this.res = []; this.zone = 0.38 + Game.srand() * 0.24; this.w = G.player.P.pitZone || 1;
-    $('pitgame').classList.add('on'); this.render();
+    $('pitgame').classList.add('on'); $('pgKey').textContent = T(Input.state.touch ? 'Touche APPUIE dans la zone verte' : 'Appuie dans la zone verte : {k}', { k: pitKeyTxt() }); this.render();
   },
   stop() { if (!this.on) return; this.on = false; $('pitgame').classList.remove('on'); },
   update(G, dt) {

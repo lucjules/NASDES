@@ -8,20 +8,33 @@ const Input = (() => {
   /* calibrage (réglé par Game.applyOptions) : sens = amplitude de la direction · dead = zone morte autour du centre · ret = vitesse de retour au centre du clavier
      curve = finesse du clavier autour du centre (1 = linéaire) · speedK = le clavier devient plus progressif à haute vitesse */
   const cfg = { sens: 1, dead: 0, ret: 1, curve: 1, speedK: 0, padK: 1, tilt: false, tiltRange: 0.52, tiltInv: false, wheelMax: 1.75 };          // wheelMax : rotation du volant tactile pour braquer à fond (rad)
-  /* touches : actions du jeu -> codes clavier. Les flèches restent toujours actives pour direction / gaz / frein ; une touche choisie dans le calibrage remplace les autres de l'action. */
-  const DEFAULT_KEYS = { left: ['ArrowLeft', 'KeyA', 'KeyQ'], right: ['ArrowRight', 'KeyD'], gas: ['ArrowUp', 'KeyW', 'KeyZ'], brake: ['ArrowDown', 'KeyS', 'Space'],
-    pit: ['KeyE'], cam: ['KeyC'], reset: ['KeyR'], pause: ['KeyP', 'Escape'], mirror: ['KeyM'], gearUp: ['KeyF', 'ShiftLeft', 'ShiftRight'], gearDown: ['KeyV', 'ControlLeft', 'ControlRight'], flash: ['KeyB'], boost: ['KeyX'] };          // boost (audit 8, lot D) : DRS, mode attaque, push-to-pass
-  const FALLBACK = { left: 'ArrowLeft', right: 'ArrowRight', gas: 'ArrowUp', brake: 'ArrowDown' };
+  /* touches : actions du jeu -> codes clavier. Un code désigne une place sur le clavier, pas une lettre : KeyW, KeyA, KeyS, KeyD se lisent ZQSD sur un clavier français, WASD ailleurs (label).
+     On conduit avec ZQSD ; les flèches ouvrent le menu rapide (15zzc-mfd.js) et y circulent. Une touche choisie par le joueur remplace celles de l'action, et passe avant les touches
+     d'origine des autres : qui conduit aux flèches navigue dans le menu avec I K J L (ALT).
+     Replacer la voiture est loin de la main qui conduit (avant : R, entre E et la direction, un doigt qui glisse perdait la course). */
+  const DEFAULT_KEYS = { left: ['KeyA', 'KeyQ'], right: ['KeyD'], gas: ['KeyW', 'KeyZ'], brake: ['KeyS', 'Space'],
+    pit: ['KeyE', 'KeyU'], cam: ['KeyC'], reset: ['Backspace'], pause: ['KeyP', 'Escape'], mirror: ['KeyO', 'KeyM', 'Semicolon'], gearUp: ['KeyF', 'ShiftLeft', 'ShiftRight'], gearDown: ['KeyV', 'ControlLeft', 'ControlRight'], flash: ['KeyB'], boost: ['KeyX'],
+    mUp: ['ArrowUp'], mDown: ['ArrowDown'], mLeft: ['ArrowLeft'], mRight: ['ArrowRight'], mOk: ['Enter'] };          // m… : menu rapide · boost (audit 8, lot D) : DRS, mode attaque, push-to-pass
+  const ALT = { mUp: 'KeyI', mDown: 'KeyK', mLeft: 'KeyJ', mRight: 'KeyL', mOk: 'NumpadEnter' };
   const HOLD = { left: 'left', right: 'right', gas: 'up', brake: 'down' };      // action tenue -> champ de `keys`
-  const ONCE = { pit: 'pit', cam: 'camera', reset: 'reset', pause: 'pause', mirror: 'mirror', gearUp: 'gearUp', gearDown: 'gearDown', flash: 'flashback', boost: 'boost' };      // action ponctuelle -> nom du gestionnaire
-  let MAP = {};
+  const ONCE = { pit: 'pit', cam: 'camera', reset: 'reset', pause: 'pause', mirror: 'mirror', gearUp: 'gearUp', gearDown: 'gearDown', flash: 'flashback', boost: 'boost', mUp: 'menuUp', mDown: 'menuDown', mLeft: 'menuLeft', mRight: 'menuRight', mOk: 'menuOk' };      // action ponctuelle -> nom du gestionnaire
+  let MAP = {}, CODES = {};          // code -> action · action -> ses codes, le premier est celui qu'on montre
   function buildMap(custom) {
-    MAP = {};
-    for (const a in DEFAULT_KEYS) {
-      const codes = custom && custom[a] ? [custom[a]].concat(FALLBACK[a] ? [FALLBACK[a]] : []) : DEFAULT_KEYS[a];
-      if (a === 'pause') codes.push('Escape');
-      for (const c of codes) MAP[c] = a;
-    }
+    MAP = {}; CODES = {}; const C = custom || {}, put = (c, a) => { if (!MAP[c]) { MAP[c] = a; (CODES[a] = CODES[a] || []).push(c); } };
+    for (const a in DEFAULT_KEYS) if (C[a]) put(C[a], a);
+    for (const a in DEFAULT_KEYS) if (!C[a]) for (const c of DEFAULT_KEYS[a]) put(c, a);
+    put('Escape', 'pause'); for (const a in ALT) put(ALT[a], a);
+  }
+  /* nom d'une touche tel qu'il est écrit sur le clavier du joueur : la disposition donnée par le navigateur (Chrome, Edge), sinon ce que la touche a déjà
+     tapé, sinon la langue du système (clavier français : AZERTY) */
+  const NAMES = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Space: 'Espace', Escape: 'Échap', Enter: 'Entrée', Backspace: 'Retour arrière', NumpadEnter: 'Entrée', ShiftLeft: 'Maj', ShiftRight: 'Maj', ControlLeft: 'Ctrl', ControlRight: 'Ctrl' };
+  const AZERTY = { KeyQ: 'A', KeyA: 'Q', KeyW: 'Z', KeyZ: 'W', Semicolon: 'M', KeyM: ',' }, typed = {};
+  let layout = null;
+  if (navigator.keyboard && navigator.keyboard.getLayoutMap) navigator.keyboard.getLayoutMap().then((m) => { layout = m; }, () => {});
+  function label(c) {
+    if (NAMES[c]) return T(NAMES[c]);
+    const k = typed[c] || (layout && layout.get(c)) || (/^fr(-FR|-BE)?$/i.test(navigator.language || '') && AZERTY[c]);
+    return k ? k.toUpperCase() : String(c).replace(/^Key|^Digit/, '');
   }
   buildMap(null);
   let learnCb = null, learnPad = null, padPrev = [], padMemo = null, tiltWait = 0, tiltZero = 0, tiltRaw = 0, tiltVal = 0;
@@ -35,7 +48,7 @@ const Input = (() => {
   function setTouch(on) { if (st.touch !== on) { st.touch = on; document.body.classList.toggle('touch', on); } }
   let ctrl = false;
   let block = null;          // flashback (15zzl-flashback.js) : pendant le retour en arrière, les actions passent d'abord par lui
-  const act = (name) => { if (block && block(name)) return; if (handlers[name]) handlers[name](); };
+  const act = (name) => (block && block(name) ? true : handlers[name] ? handlers[name]() : undefined);          // le menu rapide répond vrai quand il a pris la touche
 
   function angleOf(e) {
     const cx = wheelRect.left + wheelRect.width / 2, cy = wheelRect.top + wheelRect.height / 2;
@@ -47,12 +60,14 @@ const Input = (() => {
     window.addEventListener('keydown', (e) => {
       ctrl = e.ctrlKey;
       if (learnCb) { e.preventDefault(); if (e.code !== 'Escape') { const cb = learnCb; learnCb = null; cb(e.code); } else { const cb = learnCb; learnCb = null; cb(null); } return; }     // apprentissage d'une touche
-      const a = MAP[e.code];
-      if (a && HOLD[a]) { keys[HOLD[a]] = true; e.preventDefault(); if (st.touch && !coarse) setTouch(false); return; }
+      if (e.key && e.key.length === 1 && !e.shiftKey && !e.altKey && !e.ctrlKey && /^(Key|Semicolon|Comma|Quote)/.test(e.code)) typed[e.code] = e.key;
+      const a = MAP[e.code], typing = e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+      if (a && /^m[A-Z]/.test(a)) { if (!typing && !(e.repeat && a === 'mOk') && act(ONCE[a])) { e.preventDefault(); return; } if (e.code !== 'Enter') return; }          // touches du menu rapide (tenues : elles se répètent) ; Entrée garde son rôle quand il est fermé
+      else if (a && HOLD[a]) { keys[HOLD[a]] = true; e.preventDefault(); if (st.touch && !coarse) setTouch(false); return; }
       if (a && e.ctrlKey && !document.body.classList.contains('inmenu')) e.preventDefault();          // Ctrl tenu pour rétrograder : pas de recherche (F), d'impression (P) ni de favori (D) du navigateur en pleine course
       if (e.repeat) return;
-      if (a && ONCE[a]) act(ONCE[a]);
-      else if (e.code === 'Enter') act('restart');
+      if (e.code === 'Enter' && (!a || a === 'mOk')) act('restart');
+      else if (a && ONCE[a]) act(ONCE[a]);
       else if (e.code === 'F3') { e.preventDefault(); document.body.classList.toggle('debug'); }
     });
     window.addEventListener('keyup', (e) => { ctrl = e.ctrlKey; const a = MAP[e.code]; if (a && HOLD[a]) { keys[HOLD[a]] = false; e.preventDefault(); } });
@@ -107,9 +122,11 @@ const Input = (() => {
   const padMap = {};
   function pedal(g, m) { if (!m) return 0; const v = ax(g, m.i), span = m.full - m.rest; return span === 0 ? 0 : clamp((v - m.rest) / span, 0, 1); }
   const padOut = { steer: 0, gas: 0, brake: 0, any: false };
-  const BTN = { gas: [0, 7], brake: [1, 6], pit: 3, cam: 5, reset: 4, pause: 9, mirror: 8, gearUp: 12, gearDown: 13, boost: 2 };          // audit 8 (lot D) : X = DRS / mode attaque / push-to-pass (avant : un 3e bouton de frein)
+  /* croix : menu rapide · LB / RB : rapports · Y : caméra (dans la voie des stands : limiteur, mécanos) */
+  const BTN = { gas: [0, 7], brake: [1, 6], padY: 3, pause: 9, mirror: 8, gearUp: 5, gearDown: 4, boost: 2, mUp: 12, mDown: 13, mLeft: 14, mRight: 15 }, PAD_ONCE = Object.assign({ padY: 'padY' }, ONCE), MENU_BTN = ['mUp', 'mDown', 'mLeft', 'mRight'];
+  let menuRep = 0;          // audit 8 (lot D) : X = DRS / mode attaque / push-to-pass (avant : un 3e bouton de frein)
   const pressed = (g, i) => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5));
-  const captures = [];          // refonte R2 : boutons pris par l'écran multifonction quand il est ouvert (croix, LB / RB) ; R7 : et par la navigation des menus. capture(i) → vrai
+  const captures = [];          // refonte R2 : bouton pris par le menu rapide quand il est ouvert (Y) ; R7 : et par la navigation des menus. capture(i) → vrai
   const free = (g, i) => pressed(g, i) && !captures.some((c) => c(i));
   function pollPad() {
     const g = firstPad(); padOut.steer = padOut.gas = padOut.brake = 0; padOut.any = false;
@@ -123,14 +140,15 @@ const Input = (() => {
       if (padMap.brake) padOut.brake = pedal(g, padMap.brake); else padOut.brake = pressed(g, 6) || pressed(g, 1) ? 1 : 0;
     } else {
       padOut.steer = feel(-dz(ax(g, 0), 0.12 + cfg.dead), cfg.padK);
-      if (free(g, 14)) padOut.steer = 1; else if (free(g, 15)) padOut.steer = -1;
       const rt = g.buttons[7] ? g.buttons[7].value : 0, lt = g.buttons[6] ? g.buttons[6].value : 0;
       padOut.gas = Math.max(rt, pressed(g, 0) ? 1 : 0); padOut.brake = Math.max(lt, pressed(g, 1) ? 1 : 0);
     }
     if (padOut.gas < 0.05) padOut.gas = 0; if (padOut.brake < 0.05) padOut.brake = 0;
     padOut.any = Math.abs(padOut.steer) > 0.05 || padOut.gas > 0 || padOut.brake > 0;
     // boutons ponctuels (front montant)
-    for (const k of ['pit', 'cam', 'reset', 'pause', 'mirror', 'gearUp', 'gearDown', 'boost']) { const on = free(g, BTN[k]); if (on && !padPrev[k]) act(ONCE[k]); padPrev[k] = on; }
+    const swap = wheelDev && /g29|g920|g923|g27/i.test(g.id || '');          // volants Logitech : la palette de droite est le bouton 4
+    for (const k of ['padY', 'pause', 'mirror', 'gearUp', 'gearDown', 'boost']) { const on = free(g, swap && k === 'gearUp' ? 4 : swap && k === 'gearDown' ? 5 : BTN[k]); if (on && !padPrev[k]) act(PAD_ONCE[k]); padPrev[k] = on; }
+    for (const k of MENU_BTN) { const on = free(g, BTN[k]), t = performance.now(); if (on && (!padPrev[k] || t > menuRep)) { menuRep = t + (padPrev[k] ? 130 : 400); act(ONCE[k]); } padPrev[k] = on; }
     // apprentissage d'un axe (volant) : on mesure l'axe qui bouge le plus par rapport au repos
     if (learnPad) {
       const L = learnPad, n = g.axes.length;
@@ -192,7 +210,7 @@ const Input = (() => {
   const cancelLearn = () => { learnCb = null; learnPad = null; };
   const learnAxis = (what, cb) => { learnPad = { what, cb, base: null }; };
   const setKeys = (custom) => buildMap(custom || null);
-  const keyName = (a, custom) => (custom && custom[a]) || DEFAULT_KEYS[a][0];
+  const keyName = (a) => (CODES[a] || DEFAULT_KEYS[a])[0], keyLabel = (a) => label(keyName(a));          // la touche qui fait vraiment l'action, et son nom sur ce clavier
 
   function update(dt) {
     const tgt = (keys.left || lPtr !== -1 || zone.l ? 1 : 0) - (keys.right || rPtr !== -1 || zone.r ? 1 : 0);
@@ -214,6 +232,6 @@ const Input = (() => {
     if (zone.on && zone.auto && !st.brake && !st.throttle) st.throttle = 1;
     if (st.touch && !document.body.classList.contains('arrows')) wheelRot.style.transform = 'rotate(' + (wheel * 57.2958).toFixed(1) + 'deg)';
   }
-  return { state: st, cfg, init, update, setSpeed: (v) => { speed = v; }, on: (n, f) => { handlers[n] = f; }, set block(f) { block = f; }, get keys() { return keys; }, get ctrl() { return ctrl; }, setKeys, actionOf: (c) => MAP[c] || null, learnKey, learnAxis, cancelLearn, keyName, setTilt, recenterTilt, tiltOk, padMap, DEFAULT_KEYS, firstPad, isWheel, setCapture: (f) => { captures.push(f); }, get learning() { return !!learnCb || !!learnPad; }, zone, act, setTouch, get padOut() { return padOut; }, get tiltValue() { return tiltVal; } };
+  return { state: st, cfg, init, camera: () => act('camera'), update, setSpeed: (v) => { speed = v; }, on: (n, f) => { handlers[n] = f; }, set block(f) { block = f; }, get keys() { return keys; }, get ctrl() { return ctrl; }, setKeys, actionOf: (c) => MAP[c] || null, learnKey, learnAxis, cancelLearn, keyName, keyLabel, label, setTilt, recenterTilt, tiltOk, padMap, DEFAULT_KEYS, firstPad, isWheel, setCapture: (f) => { captures.push(f); }, get learning() { return !!learnCb || !!learnPad; }, zone, act, setTouch, get padOut() { return padOut; }, get tiltValue() { return tiltVal; } };
 })();
 
