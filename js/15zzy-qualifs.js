@@ -35,12 +35,13 @@
   function code(G) {
     const cr = G.mode === 'career' && !G.special ? G.career : null;
     if (cr && Weekend.on(cr)) { const s = G.wkQ != null ? Weekend.prog(cr)[G.wkQ] : null; return Weekend.qCode(s ? s.f : Weekend.qualyCode(cr.cat)); }
+    if (Soiree.now()) return 'time';          // soirée en salle : une séance d'essais
     const o = Save.opt.qualyFmt | 0;          // (Weekend.qualyCode : en Grand Prix, le format de l'époque)
     return o === 3 ? Weekend.qCode(Weekend.qualyCode(G.curDisc ? G.curDisc.id : 'stock')) : ['one', 'two', 'ko'][o] || 'one';
   }
   /* les parties : nom et nombre de qualifiés (0 : la dernière) ; un plateau trop petit en a moins */
   function plan(cd, n) {
-    const names = Weekend.QPLAN[cd] || Weekend.QPLAN.one, keeps = Weekend.qKeeps(cd, n), segs = []; let size = n;
+    const names = Soiree.now() ? ['ESSAIS'] : Weekend.QPLAN[cd] || Weekend.QPLAN.one, keeps = Weekend.qKeeps(cd, n), segs = []; let size = n;
     for (let k = 0; k < names.length; k++) {
       const kp = k < names.length - 1 ? keeps[k] : 0; segs.push({ name: T(names[k]), keep: 0 });
       if (!(kp >= 1 && kp < size)) break;

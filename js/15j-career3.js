@@ -34,7 +34,7 @@ Object.assign(Game, {
     const seg = (key, list, cur) => '<div class="qchips">' + list.map(([v, t]) => '<div class="chip' + (v === cur ? ' on' : '') + '" data-nc="' + key + ':' + v + '" role="button">' + t + '</div>').join('') + '</div>';
     const rule = CAREER_RULES.find((r) => r[0] === n.rules.rules) || CAREER_RULES[0], DM = SETTINGS.find((s) => s.key === 'dmg');
     /* époque de départ (05y-epoques.js) ; la règle change ensuite au fil des saisons (13k-intersaison.js). Montré seulement quand la carrière sait suivre une époque */
-    const era = Inter.eraOf && Epoques.has(n.cat) ? Epoques.get(n.cat, n.era) : null;
+    const era = Inter.eraOf && Epoques.ages(n.cat) ? Epoques.get(n.cat, n.era) : null;
     let h = (era ? '<div class="qsec" id="ncEra"><div class="qh">' + T('Époque de départ') + '</div>' + seg('era', Epoques.list(n.cat).map((e) => [e.id, T(e.name)]), era.id) + '<div class="qnote">' + T(era.desc) + ' ' + T('Le règlement change ensuite au fil des saisons.') + '</div></div>' : '') + this.bossForm(n) + '<div class="qsec"><div class="qh">' + T('Niveau des adversaires') + ' <b id="ncSkillV">' + n.skill + ' · ' + skillName(n.skill) + '</b></div><input type="range" id="ncSkill" class="qrange" min="0" max="100" step="1" value="' + n.skill + '" aria-label="' + T('Niveau des adversaires') + '"><div class="qnote">' + T('Modifiable entre deux courses : plus dur, plus de gains.') + '</div></div>' +
       '<div class="qsec"><div class="qh">' + T('Longueur de saison') + '</div>' + seg('season', SEASON_LEN.map((s, i) => [i, T(s.name)]), n.seasonLen) + '</div>' +
       '<div class="qsec"><div class="qh">' + T('Durée des courses') + '</div>' + seg('race', RACE_LEN.map((s, i) => [i, T(s.name)]), n.raceLen) + '</div>' +

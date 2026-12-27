@@ -11,20 +11,23 @@
    d.sol(x, z) : hauteur du sol (m) à x et z comptés depuis le coin x-, z- de la piste ; absent, le sol est plat.
    ===================================================================== */
 Object.assign(CFG.career.skies, {          // el, az, nt, cov : 15zm-rendu2.js (le soleil au zénith donne l'ombre des lampes, juste sous le kart)
-  salle: { bg: 0x23272e, hemi: 0.72, sun: 0.42, sunCol: 0xfff4e2, tint: 0x8c97a4, el: 78, az: 20, nt: 0, cov: 1 },
-  scene: { bg: 0x1a1214, hemi: 0.6, sun: 0.4, sunCol: 0xffd9b0, tint: 0x6e5a56, el: 74, az: 30, nt: 0, cov: 1 }
+  salle: { bg: 0x23272e, hemi: 1.05, sun: 0.55, sol: 0xa9adb2, sunCol: 0xfff4e2, tint: 0x8c97a4, el: 78, az: 20, nt: 0, cov: 1 },
+  /* finale d'une soirée : lumières baissées, il reste les rubans des protections, l'écran et le salon */
+  salleN: { bg: 0x0a0c11, hemi: 0.3, sun: 0.12, sunCol: 0x9fb8ff, sol: 0x3a4660, tint: 0x20262e, el: 78, az: 20, nt: 0, cov: 1 },
+  sceneN: { bg: 0x0b070a, hemi: 0.3, sun: 0.12, sunCol: 0xffb090, sol: 0x5a3a44, tint: 0x20262e, el: 74, az: 30, nt: 0, cov: 1 },
+  scene: { bg: 0x1a1214, hemi: 0.98, sun: 0.5, sol: 0xa08a80, sunCol: 0xffd9b0, tint: 0x6e5a56, el: 74, az: 30, nt: 0, cov: 1 }
 });
 {
   const K = { aiR: 9, bankDeg: 0, bankRamp: 1, apron: 2, apronOuter: 2, wallGap: 3, infield: 10, lapCat: 'kart', noLake: true, theme: 'salle', kart: true, salleKart: 'kloc' };
   Object.assign(TRACKS, {
     /* une logistique désaffectée : béton lissé qui glisse, grand virage à fond le long des quais, retour en lacets entre les palettes */
-    halle: Object.assign({}, K, { id: 'halle', name: 'Halle aux Palettes', width: 8.5, lapEst: 42, speedGoal: 16, field: 10, gripK: 0.94, asph: [0x50555c, 0x4c5158],
-      salle: { h: 9, marge: [9, 9, 9, 15], ciel: 'salle', lum: [0.66, 1.12], pas: 15, sol: 0x8b8f94, mur: 0xaeb4ba, bande: 0x2f6fd6, plafond: 0x4a4f57, blocs: [0xf2b134, 0x24282e] },
+    halle: Object.assign({}, K, { id: 'halle', name: 'Halle aux Palettes', width: 8.5, lapEst: 31.5, speedGoal: 30, field: 10, gripK: 0.94, asph: [0x6b7077, 0x666b72],
+      salle: { record: 'Mado Vasseur', h: 9, marge: [9, 9, 9, 15], ciel: 'salle', lum: [0.66, 1.12], pas: 15, sol: 0x8b8f94, mur: 0xaeb4ba, bande: 0x2f6fd6, plafond: 0x757b84, blocs: [0xf2b134, 0x2f6fd6] },
       segs: [['S', 94], ['A', 90, 10, 0], ['S', 38], ['A', 90, 10, 0], ['A', 90, 9, 0], ['S', 18.194], ['A', -81.87, 9, 0], ['S', 4.043], ['A', -86.241, 10, 0], ['S', 21.354], ['A', 78.111, 10, 0], ['S', 2.257], ['A', 114.775, 10, 0], ['S', 6.731], ['A', -69.775, 9, 0], ['S', 8.407], ['A', -82.875, 9, 0], ['S', 9.518], ['A', -56.211, 10, 0], ['S', 13.065], ['A', 94.086, 9, 0], ['S', 0.334], ['A', 90, 10, 0], ['S', 38], ['A', 90, 10, 0]] }),
     /* départ sur la scène, plongée dans l'orchestre, montée entre les fauteuils jusqu'au fond de la salle, retour par la grande allée */
-    cinema: Object.assign({}, K, { id: 'cinema', name: 'Le Vieux Cinéma', width: 8, lapEst: 41, speedGoal: 16, field: 9, asph: [0x43363a, 0x3f3337],
+    cinema: Object.assign({}, K, { id: 'cinema', name: 'Le Vieux Cinéma', width: 8, lapEst: 31, speedGoal: 30, field: 9, asph: [0x64545a, 0x5f5056],
       sol: (x, z) => { const y = 54 - z; return y < 8 ? 1.8 : y < 22 ? 1.8 * (1 - smooth01((y - 8) / 14)) : 3.4 * smooth01((y - 22) / 34); },
-      salle: { h: 13, marge: [8, 8, 8, 13], ciel: 'scene', lum: [0.62, 1.1], pas: 17, sol: 0x6a2830, mur: 0x7a3a34, bande: 0xc79a4a, plafond: 0x2a1c20, blocs: [0xb3202c, 0xf0dcae], filet: 0xffc873, ecran: [21, 6.4] },
+      salle: { record: 'Le Projectionniste', h: 13, marge: [8, 8, 8, 13], ciel: 'scene', lum: [0.62, 1.1], pas: 17, sol: 0x6a2830, mur: 0x7a3a34, bande: 0xc79a4a, plafond: 0x5a3f42, blocs: [0xb3202c, 0xf0dcae], filet: 0xffc873, ecran: [21, 6.4] },
       segs: [['S', 43.5], ['A', 90, 8.5, 0], ['S', 1], ['A', 90, 8.5, 0], ['S', 23.5], ['A', -90, 8, 0], ['A', -90, 8, 0], ['S', 45], ['A', -90, 9, 0], ['S', 17], ['A', 90, 8, 0], ['S', 2], ['A', 90, 8, 0], ['S', 36], ['A', 90, 10, 0], ['S', 78], ['A', 90, 12, 0], ['S', 34], ['A', 90, 8, 0]] })
   });
 }
@@ -36,7 +39,7 @@ const Salles = (() => {
   const BOX = new THREE.BoxGeometry(1, 1, 1), CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 10), SPH = new THREE.SphereGeometry(0.5, 8, 6), UP = [0, 1, 0], DOWN = [0, -1, 0];
   const on = () => !!(Track.def && Track.def.salle), C = (h) => rgb(h), WH = C(0xf2f4f7), DK = C(0x24282e), STEEL = C(0x9aa3ad), TY = C(0x1a1c20);
   const SKIN = [0xf1c9a5, 0xd9a47a, 0xa8714f, 0x6e4a33].map(C), CLOTH = [0x2f6fd6, 0xd62839, 0x2a3038, 0xf2b134, 0x1d3f72, 0xe8e8e8, 0x7d3c98, 0xe67e22].map(C);
-  let R = null, board = null;          // R : la salle bâtie (murs, hauteurs) ; board : le tableau des temps
+  let lampes = [], rubans = [], halo = null, board = null;          // le tableau des temps
 
   /* ---------- la salle : ses murs, et de la place pour le décor ---------- */
   function plan() {
@@ -47,15 +50,12 @@ const Salles = (() => {
     const sol = d.sol ? (x, z) => d.sol(clamp(x - x0, 0, x1 - x0), clamp(z - z0, 0, z1 - z0)) : () => 0;
     /* aucune piste à moins de r mètres du bord, entre les hauteurs a et b (deux étages : chacun son décor) */
     const libre = (x, z, r, a, b) => { const q = (Track.HW + 1.8 + r) ** 2; for (const p of P) if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < q && (a == null || (p[2] > a - 3 && p[2] < b + 0.5))) return false; return true; };
-    return (R = { def: d, S, x0: x0 - m[0], x1: x1 + m[1], z0: z0 - m[2], z1: z1 + m[3], tx0: x0, tx1: x1, tz0: z0, tz1: z1, h: S.h, sol, libre, P });
+    return { def: d, S, x0: x0 - m[0], x1: x1 + m[1], z0: z0 - m[2], z1: z1 + m[3], tx0: x0, tx1: x1, tz0: z0, tz1: z1, h: S.h, sol, libre, P };
   }
-  /* hauteur du plafond au-dessus de (x, y, z), pour la caméra ; Infinity : à ciel ouvert */
-  function plafond(x, y, z) { if (!R || R.def !== Track.def || x < R.x0 || x > R.x1 || z < R.z0 || z > R.z1) return Infinity; return R.toit ? R.toit(x, y, z) : R.h; }
-
   /* ---------- construction ---------- */
   function world(parent) {
     const LV = Game.worldLevel = Game.sceneryLevel ? Game.sceneryLevel() : 2, d = Track.def, S = d.salle, H = plan(), HW = Track.HW, f = {};
-    const B = new GeoBuilder(), D = new GeoBuilder(), G = new GeoBuilder(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), Z = new THREE.Vector3();          // B : sol et piste (matières, ombres) · D : le reste · G : ce qui brille
+    const B = new GeoBuilder(), D = new GeoBuilder(), G = new GeoBuilder(), LA = new GeoBuilder(), FI = new GeoBuilder(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), Z = new THREE.Vector3();          // B : sol et piste (matières, ombres) · D : le reste · G : ce qui brille · LA : les lampes du toit · FI : le ruban des protections
     /* lumière peinte : plus claire sous chaque lampe */
     const nx = Math.max(1, Math.round((H.x1 - H.x0) / S.pas)), nz = Math.max(1, Math.round((H.z1 - H.z0) / S.pas)), px = (H.x1 - H.x0) / nx, pz = (H.z1 - H.z0) / nz;
     const lum = (x, z) => { const u = (x - H.x0) / px - 0.5, v = (z - H.z0) / pz - 0.5, a = 0.5 + 0.5 * Math.cos(TAU * u), b = 0.5 + 0.5 * Math.cos(TAU * v); return lerp(S.lum[0], S.lum[1], a * b * 0.75 + (a + b) * 0.125); };
@@ -70,14 +70,15 @@ const Salles = (() => {
     if (LV >= 0) { salon(c); (DECOR[d.id] || (() => {}))(c); }
     { const g = new THREE.Group(), DB = new GeoBuilder(); Depart.build(DB, g, LV); if (DB.p.length) g.add(new THREE.Mesh(DB.build(), new THREE.MeshLambertMaterial({ vertexColors: true }))); g.position.y = Track.elevAt(0); g.traverse((o) => { o.userData.plain = true; }); parent.add(g); }
 
-    const add = (b, mat, plain) => { if (!b.p.length) return; for (const g of b.buildChunks(48)) { const m = new THREE.Mesh(g, mat); m.userData.noLift = true; if (plain) m.userData.plain = true; parent.add(m); } };
-    add(B, new THREE.MeshLambertMaterial({ vertexColors: true })); add(D, new THREE.MeshLambertMaterial({ vertexColors: true }), true); add(G, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), true);
+    const add = (b, mat, plain, L) => { if (!b.p.length) return; for (const g of b.buildChunks(48)) { const m = new THREE.Mesh(g, mat); if (L) L.push(m); m.userData.noLift = true; if (plain) m.userData.plain = true; parent.add(m); } };
+    add(B, new THREE.MeshLambertMaterial({ vertexColors: true })); add(D, new THREE.MeshLambertMaterial({ vertexColors: true }), true); const BR = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }); add(G, BR, true); lampes = []; rubans = []; add(LA, BR, true, lampes); add(FI, BR, true, rubans); halos(parent);
+    { const o = new THREE.Object3D(); o.userData.salle = { x: (H.x0 + H.x1) / 2, z: (H.z0 + H.z1) / 2, a: Math.PI / 2, hw: (H.z1 - H.z0) / 2, hl: (H.x1 - H.x0) / 2, y: H.h }; parent.add(o); }          // les caméras restent dans la salle (09c-plafonds.js)
     CROWD_GRP = null;
     return { world: parent };
 
     /* la chaussée, ses lignes, le damier, les protections */
     function piste() {
-      const N = Math.round(Track.total / 1.5), ds = Track.total / N, A1 = C(d.asph[0]), A2 = C(d.asph[1]), BL = S.blocs.map(C), bh = 0.55, FIL = S.filet ? C(S.filet) : null;
+      const N = Math.round(Track.total / 1.5), ds = Track.total / N, A1 = C(d.asph[0]), A2 = C(d.asph[1]), BL = S.blocs.map(C), bh = 0.55, FIL = C(S.filet || 0x37e0ff);
       B.tk = new Map();
       const X = []; for (let i = 0; i <= N; i++) { Track.frame(i * ds, f); X.push([f.x, f.z, f.lx, f.lz, Track.elevAt(i * ds)]); }
       const pt = (i, lat, y) => { const q = X[i]; return [q[0] + q[2] * lat, q[4] + y, q[1] + q[3] * lat]; }, tk = (i, lat, y) => { const p = pt(i, lat, y); p.push(1 + clamp((lat + HW) / (2 * HW), 0, 1), i / N); return p; };
@@ -97,7 +98,7 @@ const Salles = (() => {
           D.quad(pt(i, l, -0.05), pt(i, l, bh), pt(i + 1, l, bh), pt(i + 1, l, -0.05), K1, [-sd * q[2], 0, -sd * q[3]]);
           D.quad(pt(i, l, bh), pt(i, e, bh), pt(i + 1, e, bh), pt(i + 1, l, bh), K2, UP);
           if (LV >= 0) D.quad(pt(i, e, -0.1), pt(i, e, bh), pt(i + 1, e, bh), pt(i + 1, e, -0.1), K3, [sd * q[2], 0, sd * q[3]]);
-          if (FIL && LV >= 0) G.quad(pt(i, l + sd * 0.16, bh + 0.012), pt(i, l + sd * 0.24, bh + 0.012), pt(i + 1, l + sd * 0.24, bh + 0.012), pt(i + 1, l + sd * 0.16, bh + 0.012), FIL, UP);
+          if (LV >= 0) FI.quad(pt(i, l + sd * 0.16, bh + 0.012), pt(i, l + sd * 0.24, bh + 0.012), pt(i + 1, l + sd * 0.24, bh + 0.012), pt(i + 1, l + sd * 0.16, bh + 0.012), FIL, UP);
         }
       }
     }
@@ -126,7 +127,7 @@ const Salles = (() => {
         const x = H.x0 + i * px, z = H.z0 + j * pz, cx = x + px / 2, cz = z + pz / 2;
         D.quad([x, H.h, z], [x + px, H.h, z], [x + px, H.h, z + pz], [x, H.h, z + pz], T, DOWN);
         if (S.lampes === false) continue;
-        glow(cx, yl, cz, S.neon ? px * 0.5 : 1.5, 0.08, S.neon ? 0.2 : 1.5, 0, LP); if (LV >= 1) { put(BOX, cx, yl + 0.14, cz, S.neon ? px * 0.5 + 0.1 : 1.7, 0.18, S.neon ? 0.3 : 1.7, 0, STEEL); if (yl < H.h - 0.5) for (const e of [-0.5, 0.5]) put(BOX, cx + e, (yl + H.h) / 2 + 0.1, cz, 0.03, H.h - yl - 0.2, 0.03, 0, DK); }
+        put(BOX, cx, yl, cz, S.neon ? px * 0.5 : 1.5, 0.08, S.neon ? 0.2 : 1.5, 0, LP, LA); if (LV >= 1) { put(BOX, cx, yl + 0.14, cz, S.neon ? px * 0.5 + 0.1 : 1.7, 0.18, S.neon ? 0.3 : 1.7, 0, STEEL); if (yl < H.h - 0.5) for (const e of [-0.5, 0.5]) put(BOX, cx + e, (yl + H.h) / 2 + 0.1, cz, 0.03, H.h - yl - 0.2, 0.03, 0, DK); }
       }
       if (S.fermes !== false && LV >= 0) for (let i = 0; i <= nx; i++) { const x = H.x0 + i * px; for (const y of [H.h - 0.12, H.h - 0.85]) put(BOX, x, y, (H.z0 + H.z1) / 2, 0.16, 0.14, H.z1 - H.z0, 0, T2);
         if (LV >= 1) for (let z = H.z0, k = 0; z < H.z1 - 0.5; z += 2.4, k++) put3(BOX, x, H.h - 0.48, z + 1.2, 0.06, 0.06, 2.5, (k & 1 ? 1 : -1) * 0.29, 0, 0, T2); }
@@ -172,12 +173,25 @@ const Salles = (() => {
   function ecran(G) {
     if (!board || board.def !== Track.def) return; const g = board.cv.getContext('2d'), L = G ? G.cars.filter((c) => !c.absent).sort((a, b) => a.rank - b.rank).slice(0, 8) : [], tm = (t) => (t > 0 && isFinite(t) ? fmtTime(t) : '–');
     const rows = L.map((c) => [c.rank, c === G.player ? T('Toi') : c.tag || c.name, tm(c.lastLap), tm(c.bestLap)]), k = JSON.stringify(rows); if (k === board.k) return; board.k = k;
-    g.fillStyle = '#0b0e14'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#ffd23f'; g.font = 'bold 26px Arial,sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(T(Track.def.name).toUpperCase(), 14, 20); g.textAlign = 'right'; g.font = '15px Arial,sans-serif'; g.fillText(T('Dernier'), 388, 22); g.fillText(T('Meilleur'), 498, 22);
+    g.fillStyle = '#0b0e14'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#ffd23f'; g.font = 'bold 26px Arial,sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(T(Track.def.name).toUpperCase(), 14, 20); const RC = Soiree.record(Track.def.id); g.font = '14px Arial,sans-serif'; g.fillStyle = '#9fb3c8'; g.fillText(T('Record de la salle : {t}, {n}', { t: fmtTime(RC.t), n: RC.name }), 14, 247); g.textAlign = 'right'; g.font = '15px Arial,sans-serif'; g.fillText(T('Dernier'), 388, 22); g.fillText(T('Meilleur'), 498, 22);
     let best = Infinity; for (const c of L) if (c.bestLap < best) best = c.bestLap;
-    rows.forEach((r, i) => { const y = 50 + i * 26, me = G && L[i] === G.player; if (me) { g.fillStyle = '#26324a'; g.fillRect(6, y - 13, 500, 26); } g.fillStyle = me ? '#ffd23f' : '#e8eef4'; g.font = 'bold 20px Arial,sans-serif'; g.textAlign = 'left'; g.fillText(String(r[0]), 14, y); g.fillText(String(r[1]).slice(0, 15), 48, y); g.textAlign = 'right'; g.fillText(r[2], 388, y); g.fillStyle = L[i].bestLap === best ? '#c77dff' : g.fillStyle; g.fillText(r[3], 498, y); });
+    rows.forEach((r, i) => { const y = 48 + i * 24.5, me = G && L[i] === G.player; if (me) { g.fillStyle = '#26324a'; g.fillRect(6, y - 12, 500, 24); } g.fillStyle = me ? '#ffd23f' : '#e8eef4'; g.font = 'bold 20px Arial,sans-serif'; g.textAlign = 'left'; g.fillText(String(r[0]), 14, y); g.fillText(String(r[1]).slice(0, 15), 48, y); g.textAlign = 'right'; g.fillText(r[2], 388, y); g.fillStyle = L[i].bestLap === best ? '#c77dff' : g.fillStyle; g.fillText(r[3], 498, y); });
     board.tex.needsUpdate = true;
   }
-  function update(G, dt) { if (!on() || !board) return; board.t += dt; if (board.t < 1 && board.t >= 0) return; board.t = 0; ecran(G); }
+  /* finale : une lueur de couleur sous chaque kart */
+  function halos(parent) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), r = g.createRadialGradient(32, 32, 4, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,.95)'); r.addColorStop(0.5, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+    halo = new THREE.InstancedMesh(new THREE.PlaneGeometry(3.4, 4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), 30); halo.count = 0; halo.frustumCulled = false; halo.userData.noLift = halo.userData.plain = true; parent.add(halo);
+  }
+  const HM = new THREE.Matrix4(), HC = new THREE.Color();
+  function lueurs(G) {
+    if (!halo) return; let n = 0; if (Soiree.finale()) for (const c of G.cars) { if (c.absent || c.gone || n >= 30) continue; const g = c.group; HM.makeRotationY(g.rotation.y).setPosition(g.position.x, g.position.y + 0.05, g.position.z); halo.setMatrixAt(n, HM); halo.setColorAt(n, HC.setHex(c.color).lerp(HW1, 0.15)); n++; }
+    halo.count = n; if (n) { halo.instanceMatrix.needsUpdate = true; halo.instanceColor.needsUpdate = true; }
+  }
+  const HW1 = new THREE.Color(1, 1, 1);
+  /* éclairage : celui de la salle, ou celui de la finale */
+  function sky(id) { if (!on()) return id; const f = Soiree.finale(); for (const m of lampes) m.visible = !f; for (const m of rubans) m.visible = f || !!Track.def.salle.filet; return Track.def.salle.ciel + (f ? 'N' : ''); }
+  function update(G, dt) { if (!on()) return; lueurs(G); if (!board) return; board.t += dt; if (board.t < 1 && board.t >= 0) return; board.t = 0; ecran(G); }
 
   /* ---------- le décor propre à chaque salle ---------- */
   const DECOR = {
@@ -224,5 +238,5 @@ const Salles = (() => {
       for (let x = H.tx0 + 14; x < H.tx1 - 26; x += 1.1) { const z = H.tz1 - 8.2; if (H.libre(x, z, 0.4)) { put(BOX, x, H.sol(x, z) - 0.2, z, 1.1, 0.7, 0.3, 0, BOIS); glow(x, H.sol(x, z) + 0.2, z, 0.16, 0.12, 0.16, 0, C(0xffd28a)); } }
     }
   };
-  return { on, plan, plafond, world, update, DECOR, get cur() { return R; }, sky: (id) => (on() ? Track.def.salle.ciel : id) };
+  return { on, world, update, DECOR, sky };
 })();

@@ -73,9 +73,9 @@ const Modeles = (() => {
   /* Époques (05y-epoques.js) : toute la grille roule avec des voitures de la même génération. Le numéro de modèle désigne aussi la carrosserie
      d'époque : au Grand Prix, c'est le rang dans EPOQUES_F1 (05u-epoques.js) ; ailleurs, les carrosseries d'époque suivent les modèles
      d'aujourd'hui (ERA_BODIES, 05xa-epoques-fermees.js), avec un ou plusieurs modèles par époque. Ce numéro n'est jamais enregistré. */
-  const CAT = { f1: 'gp', stock: 'stock', hyper: 'hyper', rx: 'rx' };
+  const CAT = { f1: 'gp', stock: 'stock', hyper: 'hyper', rx: 'rx', kart: 'kart' };
   const list = (kind) => MODELES[kind || 'stock'] || null, count = (kind) => (list(kind) || [0]).length;
-  const bodies = (kind) => (kind === 'f1' ? EPOQUES_F1 : ERA_BODIES[kind || 'stock']) || [], base = (kind) => (kind === 'f1' ? 0 : count(kind));
+  const bodies = (kind) => (kind === 'f1' ? EPOQUES_F1 : kind === 'kart' ? KARTS : ERA_BODIES[kind || 'stock']) || [], base = (kind) => (kind === 'f1' ? 0 : count(kind));
   const isEra = (kind, i) => i >= base(kind) && bodies(kind).length > 0 && (kind !== 'f1' || i > 0);
   /* numéros des modèles de l'époque en cours, ou null : la voiture d'aujourd'hui */
   const eras = (kind) => { const k = kind || 'stock', e = CAT[k] && Epoques.now(CAT[k]), o = []; if (e) bodies(k).forEach((x, i) => { if (x.id === e.id) o.push(base(k) + i); }); return o.length ? o : k === 'f1' ? [0] : null; };

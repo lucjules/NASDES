@@ -324,7 +324,7 @@ Object.assign(M2S, {
   const rq = G.renderQuick;
   G.renderQuick = function () {
     const keep = QUICK_TABS.slice(), tab = this.qTab, box = $('quick'), f = Nav.cur && box.contains(Nav.cur) && Nav.cur.dataset.q, seen = box.dataset.view;
-    const L = tab === 'duo' ? keep.filter((t) => t[0] === 'duo') : keep.filter((t) => t[0] !== 'duo' && t[0] !== 'online' && t[0] !== (tab === 'week' ? 'daily' : 'week') && t[0] !== (tab === 'duel' ? 'elim' : 'duel'));          // un seul onglet « Défis », un seul « Survie et duels »
+    const L = tab === 'duo' ? keep.filter((t) => t[0] === 'duo') : keep.filter((t) => t[0] !== 'duo' && t[0] !== 'online' && t[0] !== (tab === 'week' ? 'daily' : 'week') && t[0] !== (tab === 'duel' ? 'elim' : 'duel') && t[0] !== (tab === 'hall' ? 'fun' : 'hall'));          // un seul onglet « Défis », un seul « Survie et duels », un seul « Kart fun » (avec la soirée en salle)
     QUICK_TABS.length = 0; QUICK_TABS.push(...L);
     try { rq.apply(this, arguments); } finally { QUICK_TABS.length = 0; QUICK_TABS.push(...keep); }
     box.classList.toggle('qone', tab === 'duo'); box.classList.toggle('stage', this.qStage()); box.dataset.view = this.qView;
