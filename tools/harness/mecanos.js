@@ -51,7 +51,7 @@ const ok = (c, m) => { console.log((c ? 'ok    ' : 'ÉCHEC ') + m); if (!c) fail
     if (SHOTS) for (const k of [5, 25, 31]) { await page.evaluate((k) => { Showroom.clock = k; NASDES.Game.render(); }, k); fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, 'garage-' + cat + '-' + k + '.png') }); }
   }
   const cas = arg('stands', 'gp:road,stock:short,gt:road,kart:kart1').split(',').filter(Boolean);
-  await Promise.all(cas.map(async (c) => {
+  for (const c of cas) {          // une page à la fois : quatre chargements ensemble figent une machine de GitHub
     const o = await L.open(br, 'menu=0&fixedres=1&seed=3', { storage: { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 4, qv: 4, weather: 0, laps: 0 }, meta: { tuto: 1, seen: { how: 1, intro: 1 } } }) }, viewport: { width: 480, height: 270 } });
     const r = await o.page.evaluate(([disc, track]) => {
       const G = Game; running = false; G.raceDiscId = disc; G.trackOverride = track; G.startRace(3); for (let i = 0; i < 20; i++) G.update(1 / 60);
@@ -70,7 +70,7 @@ const ok = (c, m) => { console.log((c ? 'ok    ' : 'ÉCHEC ') + m); if (!c) fail
     }, c.split(':')), t = '[arrêt ' + c + '] ', cm = (x) => (x * 100).toFixed(1) + ' cm';
     ok(r.n > 10 && r.nut < 0.1, t + 'le pistolet est sur l\'écrou (' + cm(r.nut) + ', ' + r.n + ' instants)'); ok(r.hand < 0.06, t + 'la main tient le pistolet (' + cm(r.hand) + ', pistolet ' + r.ht + ' s)');
     ok(r.low > -0.03, t + 'personne sous la piste (' + cm(r.low) + ', mécanicien ' + r.lt + ' s' + ')'); ok(r.off > 3 && !r.end, t + 'la roue démontée quitte la voiture, puis revient'); errs.push(...o.errs); await o.ctx.close();
-  }));
+  }
   ok(!errs.length, 'aucune erreur' + (errs.length ? ' : ' + errs[0] : ''));
   await br.close(); L.close(); console.log(fails.length ? fails.length + ' ÉCHEC(S)' : 'TOUT EST BON'); process.exit(fails.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
