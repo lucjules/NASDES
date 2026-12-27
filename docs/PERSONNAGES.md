@@ -1,0 +1,50 @@
+# Personnages : un vrai corps, le même partout
+
+Un personnage vu de près sort de `Perso` : visage, cou, mains à cinq doigts, tenue qui plisse, chaussures, cheveux, casque ou casquette. Un enfant de douze ans et un vétéran viennent du même corps, réglé par une fiche.
+
+## S'en servir
+
+```js
+Perso.fin(true);                          // matières fines ; false pour la qualité « Bas » (à dire avant make)
+if (await Perso.load()) {                 // vrai si le corps est arrivé ; faux : garder les anciennes figures
+  const p = Perso.make({ sexe: 'f', age: 16, cheveux: 'queue', chev: 'roux', visage: { rond: 0.4 }, tenue: { type: 'pilote', c1: 0xc8202c, logos: [3, 7] }, coiffe: { type: 'casquette', logo: 3 } });
+  await Perso.images();                   // peaux et cheveux dessinés dès la première image
+  scene.add(p.root);                      // origine entre les pieds, mètres, regard vers +z
+  p.geste('salue'); p.visage({ sourire: 0.7 });
+  // à chaque image :  p.update(dt)       // rien ne bouge sans lui (0,03 ms par personnage)
+  // à la fin :        p.dispose()
+}
+```
+
+**Fiche** (tout est facultatif) : `sexe` 'h' ou 'f', `age` (4 à 85), `taille` en mètres, `corpulence` −1 à 1, `muscle` 0 à 1, `epaules`, `ample` (tenue large, 0 à 1), `peau` clair, claire, noir, noire, asie, asief, age, agee (le e final : visage de femme ; après 50 ans la peau claire devient « age » toute seule), `teint` (couleur qui nuance), `oeil` 0 brun, 1 bleu, 2 vert, 3 noir, `cheveux` court, epais, ras, afro, peigne, queue, chignon, long ou '' (chauve), `chev` brun, noir, chatain, blond, roux, gris, blanc ou une couleur, `barbe` 0 à 1, `visage` : rond, carre, fin, joues, nezLarge, nezLong, nezBosse, nezPointe, menton, machoire, bouche, levres, yeux, sourcils, oreilles, pommettes, cou, de −1 à 1. C'est ce que règle l'écran de création du pilote.
+
+**Tenues** (`tenue.type`) : pilote (`motif` 0 à 5), pilote_ouverte (haut ouvert, sous-vêtement), meca, meca_course, polo, tshirt (`motif: 1` rayé), chemise et chemisette (à carreaux, unies avec `motif: 1`), veste (`motif` 1 bicolore, 2 matelassée), costume, salopette. Réglages : `c1`, `c2`, `c3`, `pant` (pantalon), `gants` (couleur), `pieds` (couleur), `chaussure` 'bottine' ou 'godillot', `logos` (numéros de `Marques`), `num`, `nom`, `sale` 0 à 1.
+
+**Coiffes** (une, ou un tableau) : casquette (`c1`, `c2`, `vis`, `logo`, `envers`, `filet`), integral (`c1`, `c2`, `c3`, `motif` 0 à 5, `leve` : visière levée 0 à 1, `visiere` : teinte ; ensuite `p.coiffe.userData.visiere(k)`), ouvert (lunettes d'aviateur), audio, bonnet, chapeau (`cow: false` : bord plat), lunettes (soleil). `p.head` accepte tout autre objet, en mètres dans le repère du corps debout.
+
+**Gestes** (`Perso.GESTES`) : repos, ecoute, parle, bras_croises, hanches, mains_dos, poches, salue, applaudit, acclame, poing, leve, tient_devant, ramasse, secoue, arrose, boit, pointe, pouce, victoire, mains_tete, pleure, hausse, main_coeur, priere, telephone, radio, tablette, casque_bras, embrasse, porte, pousse, danse, marche, court, saute, assis, dort, volant, genou, accroupi, accoude, montre, essuie, cornes. `p.geste(nom, options)` fond depuis le précédent ; `options.plus(pose, p)` retouche la pose (règles en tête de `js/06h-gestes.js`). `p.pose(pose)` pose sans animer.
+
+**Vie** : `p.visage({ sourire, ouvre, haut, fronce, triste, effort, o, clin })` ; `p.parle(1)` puis `p.parle(0)` ; `p.regarde(vecteurDuMonde)`.
+
+**Objets** : `p.tient(objet, 'R')` met un objet dans la main ; à deux mains, `p.geste('leve')` ou `'tient_devant'`, puis `objet.position.copy(p.entre(v))` à chaque image.
+
+## Coût
+
+| Niveau (`p.lod(n)`) | Triangles | Usage |
+|---|---|---|
+| 0 | 32 000 | visage en gros plan, un à quatre personnages |
+| 1 | 13 000 | en pied, scène de dialogue, podium |
+| 2 | 4 500 | au-delà de 10 m, sans expression du visage |
+
+Trois à quatre dessins par personnage, plus son ombre (`p.ombre(false)` la coupe). Deux fiches égales partagent leur corps ; une tenue identique partage sa toile. La première création prend 30 à 80 ms, la suivante de même fiche 1 ms : créer pendant un fondu. Une foule reste en `Fig` (06c-figures.js).
+
+## Règles
+
+- Une main se donne par l'objet tenu, jamais par un angle de bras.
+- Toujours prévoir `Perso.load()` faux (vieux navigateur, hors réseau au premier lancement).
+- Une nouvelle tenue est un dessin de plus dans `PAINT` (js/06i-tenues.js), pas un nouveau corps.
+- Juger sur images : `node tools/perso/planche.js sortie.png "[{look:{age:12},geste:'salue'}]"`. Banc : `node tools/harness/perso.js`.
+
+## D'où vient le corps
+
+Forme, peaux, cheveux et chaussures viennent des données de MakeHuman, sous licence CC0 (domaine public, aucun nom à citer), prises dans le paquet npm `ara3d-data` 1.4.0 (données seulement, aucun code). `tools/perso/fabriquer.py` les réduit et fabrique `perso/` : `python3 tools/perso/fabriquer.py <assets du paquet> <paquet meshoptimizer>`. Le jeu n'a besoin ni de l'un ni de l'autre. Le vêtement, sa toile, les coiffes, le squelette simplifié et les gestes sont faits ici.
