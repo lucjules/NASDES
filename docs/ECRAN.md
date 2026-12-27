@@ -8,7 +8,7 @@ Sur ordinateur, la disposition est celle d'une retransmission :
 | Haut droite | place, tour, chronos, météo |
 | Bas gauche | carte du circuit |
 | Bas droite | rapport, vitesse, régime, batterie, aileron mobile, usure, dégâts ; à côté, la voiture vue de dessus, pièce par pièce |
-| Au-dessus des instruments | voitures voisines, ou la page rapide quand elle est ouverte (touche U, L3 à la manette) |
+| Au-dessus des instruments | voitures voisines, ou le menu rapide quand il est ouvert (flèches, croix de la manette) |
 
 Au doigt, les coins du bas sont sous les pouces : la vitesse et la carte restent en haut (`Lay.dock`, `js/15u-ui3.js`).
 
@@ -16,10 +16,40 @@ Au doigt, les coins du bas sont sous les pouces : la vitesse et la carte restent
 - L'encart des meilleurs secteurs est retiré par défaut (Réglages, Affichage, « Meilleurs secteurs »).
 - Pendant la présentation avant la course, ni feux, ni consignes, ni radio par-dessus les images. Sur l'écran d'arrivée, l'écran de course disparaît.
 
-## Piège
+## Le menu rapide (`js/15zzc-mfd.js`)
 
-La classe `.mb` est celle de la barre du menu. La page rapide l'utilisait aussi : ses lignes se rangeaient côte à côte et sortaient de l'écran.
-Elle utilise maintenant `.mcorps`, et `mfd.js` vérifie que les lignes sont l'une sous l'autre et dans l'écran.
+C'est le seul endroit où l'on demande un arrêt au stand et où l'on prépare ce que fera l'équipe. Cinq pages :
+
+| Page | Contenu |
+| --- | --- |
+| Arrêt | demande, plan de l'ingénieur, pneus, essence, réparations ; la course en une barre avec la fenêtre d'arrêt (vert) et la limite des pneus ou de l'essence (rouge) ; place à la sortie, voitures autour, durée et coût |
+| Météo | radar : le circuit au centre, la pluie qui arrive avec le vent ; on l'avance tour par tour. Il lit `Weather.plan`, donc il dit vrai. L'anneau : 2 tours |
+| Moteur | modes moteur, mélange, hybride, mode attaque |
+| Voiture | schéma, pneus, dégâts, freins, flashback, replacer |
+| Radio | questions à l'ingénieur |
+
+| | Ouvrir | Choisir, régler | Valider | Fermer |
+| --- | --- | --- | --- | --- |
+| Clavier | une flèche, E ou U | flèches | Entrée | E, ou ↑ depuis les onglets |
+| Manette | croix ou L3 | croix | Y | L3 |
+| Doigt | MENU | touches ‹ ›, glisser pour défiler | toucher | ✕ |
+
+- Il s'ouvre à la page utile : Arrêt si l'ingénieur le conseille, Météo si la pluie arrive, sinon la dernière.
+- La commande E / Y / MENU change de rôle dans la voie : limiteur (stands pilotés), puis mini-jeu des mécanos (`Game.pitCtx`). En course, elle ne demande jamais un arrêt.
+- Exceptions : en qualifications E ramène au garage ; en écran partagé E demande l'arrêt, faute de place pour un menu par joueur.
+- `noPage` (`js/05z-sports.js`) retire les pages sans objet : pas de page Arrêt en derby ; en kart ou en rallycross elle ne sert qu'à réparer.
+
+## Les touches (`js/08-input.js`)
+
+- Conduite : ZQSD, flèches pour le menu. Les codes désignent une place : c'est WASD sur un clavier anglais. `Input.label(code)` donne le nom écrit sur le clavier du joueur ; ne jamais écrire une lettre en dur.
+- Une touche choisie par le joueur passe toujours avant celles d'origine. S'il conduit aux flèches (un bouton dans les réglages des touches), le menu passe à I K J L.
+- Replacer la voiture : Retour arrière (R était entre E et la direction). Rétroviseur : O.
+- Manette : LB / RB rapports, Y caméra, X DRS ou attaque.
+
+## Le schéma des dégâts (`js/15zzm-schema.js`)
+
+La silhouette est la vraie voiture 3D vue de dessus, photographiée une fois par course : chaque catégorie, modèle et époque a la sienne sans dessin à faire.
+Les pièces sont découpées d'après les ailerons (`PART`), les roues (`car.wheels`) et l'emplacement du moteur (`Pieces.layout`).
 
 ## Une place pour chaque chose
 

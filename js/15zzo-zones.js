@@ -10,7 +10,7 @@ const TZ_ACTIONS = [
   { id: 'gasL', name: 'Gaz et gauche', sh: 'GAZ ◀' }, { id: 'gasR', name: 'Gaz et droite', sh: 'GAZ ▶' },
   { id: 'brakeL', name: 'Frein et gauche', sh: 'FREIN ◀' }, { id: 'brakeR', name: 'Frein et droite', sh: 'FREIN ▶' },
   { id: 'slide', name: 'Direction glissée', sh: '◀ ▶' },
-  { id: 'pit', name: 'Stands', sh: 'STANDS', once: 'pit' }, { id: 'gearUp', name: 'Rapport +', sh: '+', once: 'gearUp' }, { id: 'gearDown', name: 'Rapport −', sh: '−', once: 'gearDown' },
+  { id: 'pit', name: 'Menu rapide', sh: 'MENU', once: 'pit' }, { id: 'gearUp', name: 'Rapport +', sh: '+', once: 'gearUp' }, { id: 'gearDown', name: 'Rapport −', sh: '−', once: 'gearDown' },
   { id: 'cam', name: 'Caméra', sh: 'CAM', once: 'camera' }, { id: 'pause', name: 'Pause', sh: 'II', once: 'pause' }, { id: 'flash', name: 'Flashback', sh: '⟲', once: 'flashback' },
   { id: 'mirror', name: 'Rétroviseur', sh: 'RÉTRO', once: 'mirror' }, { id: 'reset', name: 'Replacer', sh: 'REPLACER', once: 'reset' }
 ];
