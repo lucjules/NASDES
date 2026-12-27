@@ -126,7 +126,7 @@ const Mecanos = (() => {
      Un second dessin en gris donne le relief : coutures, poches, plis ---------- */
   const hx = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0').slice(-6), shade = (n, k) => { const f = (s) => clamp(Math.round(((n >> s) & 255) * k + (k > 1 ? (k - 1) * 40 : 0)), 0, 255); return (f(16) << 16) | (f(8) << 8) | f(0); };
   const TB = 448;          // bas de la zone du buste
-  function cloth(x, bump, fit, top, acc) {
+  function cloth(x, bump, fit, top, acc, br) {          // br : marque cousue sur la poitrine et dans le dos (04a-marques.js)
     const rnd = (i) => { const v = Math.sin(i * 91.7) * 43758.5453; return v - Math.floor(v); }, G = (v) => 'rgb(' + v + ',' + v + ',' + v + ')';
     const F = (c, X, Y, W, H, g) => { x.fillStyle = bump ? G(g == null ? 128 : g) : hx(c); x.fillRect(X, Y, W, H); };
     const line = (P, c, w, g, dash) => { x.strokeStyle = bump ? G(g == null ? 70 : g) : c; x.lineWidth = w; x.setLineDash(dash || []); x.beginPath(); P.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.stroke(); x.setLineDash([]); };
@@ -144,6 +144,7 @@ const Mecanos = (() => {
       for (const X of [398, 560]) { F(shade(top, 0.9), X, 128, 66, 74, 150); F(shade(top, 0.78), X, 122, 66, 20, 168); line([[X, 128], [X, 202], [X + 66, 202], [X + 66, 128]], SEW, 2, 60); line([[X + 4, 142], [X + 62, 142]], 'rgba(255,255,255,.35)', 1.5, 100, dash); }
       F(0xf2f4f7, 566, 100, 54, 16, 160); x.fillStyle = bump ? G(160) : '#30343c'; x.fillRect(572, 105, 30, 6);          // étiquette au nom
     }
+    if (!bump && br >= 0) { Marques.draw(x, br, fit ? 600 : 530, fit ? 58 : 34, 132, 44, false); for (const X of [-150, 874]) Marques.draw(x, br, X, 122, 300, 100, false); }
     F(0x101216, 0, 296, 1024, 24, 175); F(0xaab0b8, 496, 293, 32, 30, 210); F(0x101216, 502, 299, 20, 18, 175); for (const X of [150, 360, 660, 870]) F(pant, X, 290, 12, 36, 190);          // ceinture, boucle, passants
     line([[512, 322], [512, TB]], SEW, 2, 60); for (const s of [-1, 1]) line([[512 + s * 90, 324], [512 + s * 150, 372]], SEW, 3, 50);          // braguette, poches
     for (const X of [70, 878]) { F(shade(pant, 1.25), X, 344, 76, 70, 150); line([[X, 344], [X, 414], [X + 76, 414], [X + 76, 344], [X, 344]], SEW, 2, 60); }          // poches arrière
@@ -169,9 +170,9 @@ const Mecanos = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 1024; const t = new THREE.CanvasTexture(c); t.anisotropy = 4; if (bump) cloth(c.getContext('2d'), true, fit, 0x888888, 0x888888); else t.colorSpace = THREE.SRGBColorSpace;
     return (TEX[k] = { c, t, sig: '' });
   }
-  function dress(m, top, capC) {
-    const f = fabric(WHO[m.i].fit), s = top + '|' + capC; m.mats.cap.color.setHex(capC); if (f.sig === s) return;
-    f.sig = s; cloth(f.c.getContext('2d'), false, WHO[m.i].fit, top, capC); f.t.needsUpdate = true;
+  function dress(m, top, capC, br) {
+    const f = fabric(WHO[m.i].fit), s = top + '|' + capC + '|' + br + '|' + Marques.ready; m.mats.cap.color.setHex(capC); if (f.sig === s) return;
+    f.sig = s; cloth(f.c.getContext('2d'), false, WHO[m.i].fit, top, capC, br); f.t.needsUpdate = true;
   }
 
   /* ---------- la peau : anneaux de tissu le long du buste et des membres ---------- */

@@ -37,7 +37,7 @@ const Marques = (() => {
   const N = MARQUES.length, COL = 4, ROW = Math.ceil(N / COL), CW = 512, CH = 170, W = CW * COL, H = 2048;          // plaques en haut (ROW rangs), autocollants dessous
   const FONT = ['italic 900 100px "Barlow Condensed","Arial Black",Impact,sans-serif', '900 100px "Barlow Condensed","Arial Black",Impact,sans-serif', 'bold 100px Georgia,"Times New Roman",serif', '900 100px "Trebuchet MS",Barlow,Verdana,sans-serif', '900 100px "Courier New",Barlow,monospace'];
   const FAM = { oval: 'o', dirt: 't', road: 'r', kart: 'k', drift: 'd' };
-  let cv = null, tx = null, mats = {};
+  let cv = null, tx = null, mats = {}, ready = 0;          // ready : 1 une fois les lettres du jeu chargées
 
   /* ---------- emblèmes : dessinés dans un carré de 100, centré en 0 ; a : couleur de l'emblème, b : couleur du fond (découpes) ---------- */
   const poly = (g, P) => { g.beginPath(); P.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
@@ -92,7 +92,7 @@ const Marques = (() => {
   function tex() {
     if (tx) return tx; const half = typeof Gfx !== 'undefined' && Gfx.touch && Gfx.touch() ? 0.5 : 1;
     cv = document.createElement('canvas'); cv.width = W * half; cv.height = H * half; paint(); tx = AnisoTex.add(srgbTex(new THREE.CanvasTexture(cv)));
-    if (document.fonts && document.fonts.load) Promise.all(['italic 900 40px "Barlow Condensed"', '900 40px "Barlow Condensed"', '700 40px Barlow'].map((f) => document.fonts.load(f))).then(() => { paint(); tx.needsUpdate = true; cards.clear(); }).catch(() => {});
+    if (document.fonts && document.fonts.load) Promise.all(['italic 900 40px "Barlow Condensed"', '900 40px "Barlow Condensed"', '700 40px Barlow'].map((f) => document.fonts.load(f))).then(() => { ready = 1; paint(); tx.needsUpdate = true; cards.clear(); }).catch(() => {});
     return tx;
   }
   /* case de la marque k dans l'image : [u0, v0, u1, v1] ; cut : l'autocollant détouré */
@@ -128,14 +128,17 @@ const Marques = (() => {
   function car(c, lv) {
     if (c.spoFix) return c.spoFix;          // voiture de présentation : les marques de son modèle
     const G = typeof Game !== 'undefined' ? Game : null, me = G && c === G.player, L = lv || c.livery, cat = KIND[c.kind || 'stock'] || (c.kind || 'stock'), cr = me && G.mode === 'career' && G.career && G.career.started ? G.career : null;
-    const main = L && L.logo != null && L.logo >= 0 ? L.logo : c.logoK != null && c.logoK >= 0 ? c.logoK : null, first = main != null ? [main % N] : [];
-    if (cr && cr.contract) first.push(of(cr.contract.brand)); if (cr && cr.boss && cr.boss.part) for (const p of cr.boss.part) first.push(of(p.b));
-    return [...new Set(first.concat(team(c.tm != null && c.tm >= 0 ? c.tm : c.idx, cat)))].slice(0, 6);
+    return signed(cr, L && L.logo >= 0 ? L.logo : c.logoK != null && c.logoK >= 0 ? c.logoK : -1, c.tm != null && c.tm >= 0 ? c.tm : c.idx, cat);
+  }
+  /* logo choisi (−1 : aucun), sponsor signé, partenaires du patron, puis marques de l'écurie tm */
+  function signed(cr, logo, tm, cat) {
+    const first = logo >= 0 ? [logo % N] : []; if (cr && cr.contract) first.push(of(cr.contract.brand)); if (cr && cr.boss && cr.boss.part) for (const p of cr.boss.part) first.push(of(p.b));
+    return [...new Set(first.concat(team(tm, KIND[cat] || cat)))].slice(0, 6);
   }
   /* ---------- le logo dans les menus : une image ---------- */
   const cards = new Map();
   function url(k) { if (cards.has(k)) return cards.get(k); const c = document.createElement('canvas'); c.width = 384; c.height = 128; draw(c.getContext('2d'), k, 0, 0, 384, 128, false); const u = c.toDataURL('image/png'); cards.set(k, u); return u; }
   function html(name) { const k = typeof name === 'number' ? name : of(name); if (k < 0) return ''; tex(); return '<span class="mq"><img src="' + url(k) + '" alt="' + MARQUES[k].n + '" width="150" height="50"><i>' + T(MARQUES[k].s) + '</i></span>'; }
-  return { N, tex, uv, mat, sheet, plane, draw, of, clean, names, pool, team, car, html };
+  return { N, tex, uv, mat, sheet, plane, draw, of, clean, names, pool, team, car, signed, html, get ready() { return ready; } };
 })();
 for (const m of MARQUES) I18N.en[m.n] = m.n;          // un nom de marque ne se traduit pas
