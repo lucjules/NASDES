@@ -171,7 +171,7 @@ const G = {
     { n: 'kart-en-ligne', c: H + 'modes.js --only=net --out=%c', t: 900, d: 64, r: 2, seul: 1 },
     { n: 'defi', c: H + 'defi.js --out=%c', t: 600, d: 113, r: 2 },
     { n: 'modes', c: H + 'modes.js --out=%c', t: 700, d: 210, r: 2 },
-    { n: 'salles', c: H + 'salles.js', t: 600, d: 90, r: 1 },
+    { n: 'salles', c: H + 'salles.js', t: 600, d: 200, r: 1 },
     { n: 'route-1', c: H + 'route.js --part=1/2', t: 400, d: 65, r: 1 },
     { n: 'route-2', c: H + 'route.js --part=2/2', t: 400, d: 81, r: 1 },
     { n: 'doigt', c: H + 'doigt.js --out=%c', t: 400, d: 125, r: 1 },

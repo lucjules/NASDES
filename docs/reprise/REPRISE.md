@@ -42,9 +42,9 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 15. Ton local | Pas commencé | `docs/reprise/ECURIE.md` |
 | 16. Discussions, autres sports | Pas commencé | `docs/SCENES.md`, branche du lot 8 |
 | 17. Aides, volant, replay | Aides **en ligne** ; volant, vent, replays gardés et photo pas commencés | PR 155, `docs/AIDES.md` ; PR 156, branche `claude/project-thread-tx0lot`, `docs/SUITE-VOLANT-REPLAYS.md` |
-| 18. Kart en salle, un étage | **Écrit**, tests à finir puis à mettre en ligne | PR 164, branche `claude/project-thread-evzbdw`, `docs/SALLES.md` |
-| 19. Kart en salle, deux étages | Pas commencé, tracés prêts | `docs/SALLES-RESTE.md`, même branche |
-| 20. Variété du kart | Pas commencé, deux tracés prêts | `docs/SALLES-RESTE.md`, même branche |
+| 18. Kart en salle, un étage | **En ligne** | PR 164, `docs/SALLES.md` |
+| 19. Kart en salle, deux étages | **Commencé** (fil 5), tracés prêts | `docs/SALLES-RESTE.md` |
+| 20. Variété du kart | Pas commencé, deux tracés prêts | `docs/SALLES-RESTE.md` |
 | 21. Contrôle final | À faire quand tout est en ligne | Voir plus bas |
 | Tests plus rapides | Premier gain en ligne | PR 154, fin de `docs/TESTS-RAPIDES.md` |
 
@@ -62,7 +62,6 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 159 | `claude/project-thread-xhsrfc` | Arrivées, kart seulement (9, 10) |
 | 161 | `claude/project-thread-hs2r8c` | Discussions en 3D, kart (8, 16) |
 | 162 | `claude/project-thread-1as51q` | Trois épreuves sur invitation (13, 14) |
-| 164 | `claude/project-thread-evzbdw` | Kart en salle, un étage (18, 19, 20) |
 | 165 | `claude/project-thread-5tfrl2` | Avant la course et pluie par sport (4) |
 
 Les autres branches `claude/project-thread-…` sont déjà fusionnées ou anciennes : rien à y reprendre pour ce plan.
@@ -106,7 +105,8 @@ En ligne depuis la reprise : rien encore.
 
 Lots 18, 19, 20. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thread-evzbdw` (PR 164).
 
-En ligne depuis la reprise : rien encore.
+En ligne depuis la reprise : le lot 18 (PR 164). Halle aux Palettes, Vieux Cinéma (tracé refait : le premier virage ne bouchonne plus), kart électrique, soirée avec accueil et comptoir, écho, course en ligne en salle.
+Reste : lots 19 et 20, chacun dans sa pull request. Pas essayé : un vrai téléphone.
 
 ### Fil 6. Épreuves sur invitation
 
@@ -205,8 +205,8 @@ Pas commencé. Cinq niveaux visibles, de la camionnette au siège, qui remplacen
 Retour de force (Chrome et Edge sur ordinateur, à valider avec un vrai volant), vent selon la vue, replays gardés après avoir fermé le jeu, réglages photo. Les étapes précises sont dans `docs/SUITE-VOLANT-REPLAYS.md` (PR 156).
 
 ### Lots 18 à 20 : kart en salle
-Détail et **tracés déjà dessinés** : `docs/SALLES-RESTE.md` sur la branche `claude/project-thread-evzbdw`.
-1. Lot 18, PR 164 : la Halle aux Palettes, le Vieux Cinéma, le kart électrique et la soirée sont codés, les tests locaux sont bons. Reprendre main, relancer `salles` et `plafonds`, fusionner. Pas essayé : une course en ligne en salle. Pas fait : l'accueil avec casque prêté, l'écho, la scène au comptoir.
+Détail et **tracés déjà dessinés** : `docs/SALLES-RESTE.md`.
+1. Lot 18 : fini, PR 164.
 2. Lot 19, dans une pull request à part : plusieurs étages par circuit, puis le Parking Moins-Deux et l'Usine Haute. Contrôler que les 79 circuits d'avant ne changent pas.
 3. Lot 20 : Grande Serre, Hangar Ouvert, mini-kart, kart d'endurance, soirées d'hiver. La Nuit des Deux Étages passe par le système d'invitations du lot 13.
 

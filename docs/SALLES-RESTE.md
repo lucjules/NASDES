@@ -1,14 +1,11 @@
-# Kart en salle : ce qui reste (pause du 27 décembre 2026)
+# Kart en salle : ce qui reste
 
-Branche `claude/project-thread-evzbdw`, pull request 164 (brouillon). Lots 18, 19 et 20 du plan de refonte.
+Lots 19 et 20 du plan de refonte. Le lot 18 est fini (pull request 164).
 
-## Lot 18, un étage : codé, à mettre en ligne
+## Lot 18, un étage : fini
 
-But : « On se sent enfermé dans une salle, et la caméra ne touche jamais le toit ».
-
-1. Prendre `main`, lancer `statique`, `salles`, `plafonds --circuits=halle,cinema`, lire « Tout passe » sur GitHub, passer la pull request en prête, fusionner, vérifier la publication.
-2. Pas essayé : une course en ligne dans une salle, un vrai téléphone. Au Vieux Cinéma, le premier virage bouchonne au premier tour (essayer 8 karts au lieu de 9).
-3. Prévu au plan, pas fait : accueil avec casque et combinaison prêtés, écho du son, scène au comptoir. Aujourd'hui, un ticket à l'écran suffit.
+Accueil avec casque prêté, écho, scène au comptoir, premier virage du Vieux Cinéma redessiné, course en ligne en salle au banc. Détail : `SALLES.md`.
+Pas essayé : un vrai téléphone.
 
 ## Lot 19, deux étages : rien dans le code, tracés prêts
 
