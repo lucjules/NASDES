@@ -2156,3 +2156,21 @@ body.touch.mfd :is(#lapBox,#chrono,#wx,#btnPit:not(.ctx)){visibility:hidden}
 .engt p{margin:3px 0 7px;font-size:13px;line-height:1.35;opacity:.88}.engt small{display:block;margin-top:5px;font-size:12px;color:#ffb547}
 .engg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-size:11px;font-weight:700}.engg i{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:3px;overflow:hidden}.engg u{display:block;height:100%;background:#7dff9d;border-radius:3px}
 .engbig{display:flex;align-items:center;gap:14px;margin:4px 0 10px}.engbig b{font-size:22px;line-height:1.1}
+
+/* ---------- régler les vues (15zzzn-vues.js) : à droite, la course reste visible à gauche ---------- */
+#camset{position:fixed;right:max(12px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);width:min(300px,40vw);max-height:calc(100vh - 16px);overflow:auto;box-sizing:border-box;display:none;flex-direction:column;gap:8px;padding:14px;border-radius:14px;background:rgba(8,11,22,.88);z-index:12}
+#camset.on{display:flex}
+#camset h2{margin:0;font-size:16px;letter-spacing:.06em}
+#camset .csv{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#camset .csv b{text-align:center;flex:1}
+#camset .btn{margin:0;min-width:44px;min-height:40px;box-sizing:border-box;display:flex;align-items:center;justify-content:center}
+#camset .csr{display:block}
+#camset .csr span,#camset .csr small{display:flex;justify-content:space-between}
+#camset .csr em{font-style:normal;color:var(--accent);font-weight:800}
+#camset .csr small{opacity:.7;font-size:12px}
+#camset .csr i{font-style:normal}
+#camset input[type=range]{width:100%;margin:4px 0;accent-color:var(--accent)}
+#camset .csb{display:flex;gap:8px}
+#camset .csb .btn{flex:1}
+body.camset :is(#pause,#hud,#touch,#banner,#toast,#help,#warn,#mirror,#flagFrame,#mfd,#radio,#cast){display:none!important}
+@media (max-height:460px){#camset{gap:3px;padding:8px 10px}#camset h2{display:none}#camset .csr small{display:none}#camset input[type=range]{margin:0}#camset .btn{min-height:36px}}

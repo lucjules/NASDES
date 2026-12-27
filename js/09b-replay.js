@@ -92,12 +92,12 @@ const BCam = {
   mount(car) {
     if (car._onb && car._onb.g === car.geo) return car._onb;
     const V = this._r || (this._r = { rc: new THREE.Raycaster(), o: new THREE.Vector3(), d: new THREE.Vector3(), i: new THREE.Matrix4(), e: new THREE.Vector3(), t: new THREE.Vector3(), u: new THREE.Vector3() });
-    const h = car.head || [0, 1.06, 0], z = h[2] - 0.55, M = car.pivot.matrixWorld; V.i.copy(M).invert(); let top = h[1];
+    const h = car.head || [0, 1.06, 0], z = h[2] - 0.55, M = car.pivot.matrixWorld; car.bodyMesh.updateWorldMatrix(true, false); V.i.copy(M).invert(); let top = h[1];
     for (const x of [-0.3, 0, 0.3]) for (const dz of [0, 0.35, 0.7]) {
       V.o.set(x, 9, z + dz).applyMatrix4(M); V.d.set(0, -1, 0).transformDirection(M); V.rc.set(V.o, V.d);
       const q = V.rc.intersectObject(car.bodyMesh, false)[0]; if (q) top = Math.max(top, q.point.applyMatrix4(V.i).y);
     }
-    const open = car.kind === 'kart' || car.kind === 'mower', wing = !open && top > h[1] + 0.6, m = car._onb = { g: car.geo, x: wing ? h[0] : 0, y: open ? h[1] + 0.42 : wing ? h[1] + 0.2 : top + 0.3, z: open ? h[2] - 0.75 : wing ? h[2] + 0.2 : z, dn: open ? 4 : 2.1 };          // kart, tondeuse : sur une perche derrière le pilote, sinon on ne voit rien du véhicule
+    const open = car.kind === 'kart' || car.kind === 'mower', wing = !open && top > h[1] + 0.6, m = car._onb = { g: car.geo, x: wing ? h[0] : 0, y: open ? h[1] + (car.kind === 'mower' ? 0.56 : 0.42) : wing ? h[1] + 0.2 : top + 0.3, z: open ? h[2] - 0.75 : wing ? h[2] + 0.2 : z, dn: open ? 4 : 2.1 };          // kart, tondeuse : sur une perche derrière le pilote, sinon on ne voit rien du véhicule
     for (let i = 0; i < 9 && !wing && !open; i++) {          // toit trop long (camion) : on avance jusqu'à voir la piste au-dessus du bord
       V.o.set(m.x, m.y, m.z).applyMatrix4(M); V.d.set(0, -0.4, 1).transformDirection(M); V.rc.set(V.o, V.d); const q = V.rc.intersectObject(car.bodyMesh, false)[0];
       if (!q || q.distance > 1.2) break; m.z += 0.25;
