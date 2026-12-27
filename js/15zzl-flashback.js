@@ -62,7 +62,7 @@ const Flashback = (() => {
   const G = Game;
   const EVERY = 0.25, KEEP = 15, LIMITS = [0, 1, 3, 5, 10, Infinity];
   const LABELS = ['Désactivés', '1 par course', '3 par course', '5 par course', '10 par course', 'Illimités'];
-  let ring = [], acc = 0, used = 0, on = false, F = null, stopSet = new Set(), el = null, btn = null, holdDir = 0, auto = 0, dueOut = false;
+  let ring = [], acc = 0, used = 0, on = false, F = null, stopSet = new Set(), el = null, btn = null, holdDir = 0, auto = 0, dueOut = false, shown = new Map();          // shown : tôle montrée pendant qu'on choisit l'instant (voiture → état)
 
   /* ---------- ce qui est copié ---------- */
   const NOKEY = (list) => { const o = Object.create(null); for (const k of list) o[k] = 1; return o; };
@@ -86,37 +86,65 @@ const Flashback = (() => {
     const wrap = MODS().map((m) => (m && m.fbState ? m.fbState() : null));
     const rec = Snap.take([G, ...G.cars, ...DATA(), ...wrap], isStop, skipOf);
     return {
-      t: G.race.t, rt: Math.max(0, Replay.now() - Replay.STEP), rec, wrap, pd: G.player.dmg || 0,
-      fx: FX.fbSnap(), skid: Skid.fbSnap(), rp: Replay.fbSnap(), tel: Telem.fbSnap(), hud: HudX.fbSnap(),
-      body: G.cars.map((c) => [c._dlog ? c._dlog.length : 0, c._slog ? c._slog.length : 0, c.lost | 0]),
+      t: G.race.t, ra: Math.max(0, Replay.abs - Replay.STEP), rec,          // ra : temps absolu du replay (le tampon oublie sa plus vieille minute dans les longues courses)
+      wrap, pd: G.player.dmg || 0,
+      fx: FX.fbSnap(), skid: Skid.fbSnap(), rp: Replay.fbSnap(), tel: Telem.fbSnap(), hud: HudX.fbSnap(), heat: Amb.heatSnap(), body: G.cars.map(bodyOf),
       ctl: G.cars.map((c) => [c.ctrl, c._humanCtrl]), pc: G.playerCtrl          // qui conduit : le joueur, ou l'IA des stands / du relais
     };
   }
-  /* tôle : remise à neuf puis chocs, pièces arrachées et rayures rejoués dans l'ordre, jusqu'à l'instant choisi */
-  function body(c, b) {
+  /* état de la tôle : chocs, rayures, pièces arrachées, et leurs journaux (une réparation aux stands en ouvre de nouveaux) */
+  function bodyOf(c) { const d = c._dlog || (c._dlog = []), s = c._slog || (c._slog = []); return [d.length, s.length, c.lost | 0, d, s]; }
+  /* tôle : remise à neuf puis chocs, pièces arrachées et rayures rejoués dans l'ordre, de l'état `at` à l'état b.
+     keep : seulement pour montrer l'instant choisi, les journaux restent entiers */
+  function body(c, b, at, keep) {
     if (!c.geo || !c.restPos || !b) return;
-    const dl = c._dlog || [], sl = c._slog || [];
-    if (dl.length === b[0] && sl.length === b[1] && (c.lost | 0) === b[2]) return;
+    const same = b.every((v, i) => v === at[i]), dl = b[3], sl = b[4], d0 = c._dlog, s0 = c._slog;
+    if (keep) shown.set(c, b); else { shown.delete(c); dl.length = Math.min(dl.length, b[0]); sl.length = Math.min(sl.length, b[1]); c._dlog = dl; c._slog = sl; }
+    if (same) return;
     const g = c.geo, pa = g.attributes.position, ca = g.attributes.color;
     if (!pa || pa.array.length !== c.restPos.length) return;
-    pa.array.set(c.restPos); if (ca && c.baseCol && ca.array.length === c.baseCol.length) ca.array.set(c.baseCol); if (c.dentAmt) c.dentAmt.fill(0);
-    dl.length = Math.min(dl.length, b[0]); c._dlog = null; try { for (const ev of dl) dentCar(c, ev); } finally { c._dlog = dl; }
-    c.lost = 0; for (let id = 1; id <= 4; id++) if (b[2] & (1 << id)) Mech.hidePart(c, id); c.lost = b[2];
-    if (typeof Scratch !== 'undefined') { Scratch.reset(c); sl.length = Math.min(sl.length, b[1]); c._slog = null; try { for (const s of sl) Scratch.add(c, s[0], s[1], s[2], s[3]); } finally { c._slog = sl; } }
+    pa.array.set(c.restPos); if (ca && c.baseCol && ca.array.length === c.baseCol.length) ca.array.set(c.baseCol); if (c.dentAmt) c.dentAmt.fill(0); Chassis.sync(c);          // sync : vitres remises à neuf aussi, avant de rejouer les chocs
+    c.lost = 0; c._dlog = null; try { for (let i = 0; i < b[0] && i < dl.length; i++) if (dl[i].hide) Mech.hidePart(c, dl[i].hide); else dentCar(c, dl[i]); } finally { c._dlog = keep ? d0 : dl; }
+    for (let id = 1; id <= 4; id++) if (b[2] & (1 << id)) Mech.hidePart(c, id); c.lost = b[2];
+    if (typeof Scratch !== 'undefined') { Scratch.reset(c); c._slog = null; try { for (let i = 0; i < b[1] && i < sl.length; i++) { const s = sl[i]; Scratch.add(c, s[0], s[1], s[2], s[3]); } } finally { c._slog = keep ? s0 : sl; } }
     pa.needsUpdate = true; if (ca) ca.needsUpdate = true; CarFinish.normals(g); g.computeBoundingSphere(); overlayFollow(c);
     c.dirtAp = 0; c._bandComp = -1;          // salissures et bande de gomme refaites aux images suivantes
   }
   function restore(cp) {
-    const lapsBefore = new Map(G.cars.map((c) => [c, c.lapIdx]));
+    const lapsBefore = new Map(G.cars.map((c) => [c, c.lapIdx])), at = G.cars.map((c) => shown.get(c) || bodyOf(c));          // at : tôle affichée, lue avant que les pièces perdues soient rendues
     PitCrew.clear();
     Snap.put(cp.rec, isStop, skipOf);
     MODS().forEach((m, i) => { if (m && m.fbSet && cp.wrap[i]) m.fbSet(cp.wrap[i]); });
-    FX.fbLoad(cp.fx); Skid.fbLoad(cp.skid); Replay.fbLoad(cp.rp); Telem.fbLoad(cp.tel, { lapsBefore }); HudX.fbLoad(cp.hud);
+    FX.fbLoad(cp.fx); Skid.fbLoad(cp.skid); Replay.fbLoad(cp.rp); Telem.fbLoad(cp.tel, { lapsBefore }); HudX.fbLoad(cp.hud); Amb.heatLoad(cp.heat);
     G.cars.forEach((c, i) => { const k = cp.ctl[i]; if (k && k[0]) { c.ctrl = k[0]; if (k[1] || c._humanCtrl) c._humanCtrl = k[1]; } });
     if (cp.pc) G.playerCtrl = cp.pc;
-    G.cars.forEach((c, i) => { body(c, cp.body[i]); c.group.visible = !c.gone; c.visInit = false; c._sk = null; c._bandComp = -1; });
+    G.cars.forEach((c, i) => { body(c, cp.body[i], at[i]); c.pivot.position.set(0, 0, 0); c.group.visible = !c.gone; c._sk = null; c._bandComp = -1; });
     Voice.cancel(); Assist.reset();
     G.updateRanking(); G.hudT = G.towerT = 9;
+  }
+
+  /* ---------- la course telle qu'elle était, pendant qu'on choisit l'instant ----------
+     Le replay ne rejoue que la position des voitures. Débris, pièces tombées, cônes, voiture de sécurité, traces de pneus, pneu crevé,
+     tôle et chaleur des freins viennent de la copie la plus proche (avant : ils restaient ceux de la fin, on voyait l'épave et ses
+     débris rouler avant l'accident). */
+  const VIS = ['flat', 'heat', 'comp', 'roof', 'dents', '_whOff', '_bmpOffF', '_bmpOffR'], VMOD = [Parts, PaceCar, Cones];
+  function visSnap() { const w = VMOD.map((m) => m.fbState()); return { w, rec: Snap.take([...w, ...G.cars.map((c) => c.dz)], isStop, skipOf), fx: FX.fbSnap(), heat: Amb.heatSnap(), body: G.cars.map(bodyOf), fw: G.cars.map((c) => c._flatW), pose: G.cars.map((c) => [c.group.position.clone(), c.group.rotation.clone(), c.pivot.position.clone(), c.pivot.rotation.clone()]) }; }
+  function visMods(w) { VMOD.forEach((m, i) => { m.fbSet(w[i]); if (m === PaceCar) m.update(0, G); }); }
+  function show(k) {
+    if (F.shown === k) return; F.shown = k; const cp = F.list[k], all = MODS();
+    const part = new Map(); for (const o of F.vis.rec.keys()) { const c = cp.rec.get(o); if (c) part.set(o, c); }
+    Snap.put(part, isStop, skipOf); visMods(VMOD.map((m) => cp.wrap[all.indexOf(m)]));
+    for (const c of G.cars) { const o = cp.rec.get(c); if (o) for (const f of VIS) c[f] = o[f]; }
+    FX.fbLoad(cp.fx); Skid.fbShow(cp.skid);
+  }
+  /* une voiture par image au plus (chaque choc rejoué prend quelques millièmes de seconde), la tienne d'abord */
+  function showBody() {
+    const cp = F.list[F.shown];
+    for (const c of [G.player, ...G.cars]) { const b = cp.body[c.idx], at = shown.get(c) || F.vis.body[c.idx]; if (b && !b.every((v, i) => v === at[i])) { body(c, b, at, true); return; } }
+  }
+  function showBack(f) {          // annulation : tout revient comme à l'ouverture
+    const V = f.vis; Snap.put(V.rec, isStop, skipOf); visMods(V.w); FX.fbLoad(V.fx); Skid.fbShow(null); Amb.heatLoad(V.heat);
+    G.cars.forEach((c, i) => { const at = shown.get(c); c.dents = f.live[i].dents; if (at) body(c, V.body[i], at); c._flatW = V.fw[i]; const p = V.pose[i]; c.group.position.copy(p[0]); c.group.rotation.copy(p[1]); c.pivot.position.copy(p[2]); c.pivot.rotation.copy(p[3]); });
   }
 
   /* ---------- enregistrement pendant la course ---------- */
@@ -203,24 +231,26 @@ const Flashback = (() => {
     const r = why(); if (r) { G.toast(T(r), 1800); return false; }
     if (Replay.on.v || Photo.on) return false;
     if (G.paused) G.setPause(false);
-    const list = ring.slice(), now = G.race.t, live = G.carSnap();          // avant Replay.start, qui déplace déjà les voitures
+    const list = ring.filter((x) => x.ra >= Replay.base); if (!list.length) { G.toast(T('Rien à rembobiner pour l\'instant'), 1600); return false; }
+    for (const x of list) x.rt = x.ra - Replay.base;
+    const vis = visSnap(), now = G.race.t, live = G.carSnap();          // avant Replay.start, qui déplace déjà les voitures
     if (!Replay.start(G, null, true)) { G.toast(T('Rien à rembobiner pour l\'instant'), 1600); return false; }
     on = true; ui(); help();
     const P = Replay.P; P.playing = false; P.cam = 1; P.focus = G.player.idx; P.speed = 1;
-    F = { list, now, live, t0: list[0].rt, t1: Replay.length, t: Replay.length, drag: false, idle: 0, snap: false, uiT: 0, last: 0 };
+    F = { list, now, live, vis, shown: -1, t0: list[0].rt, t1: Replay.length, t: Replay.length, drag: false, idle: 0, snap: false, uiT: 0, last: 0 };
     /* rembobinage automatique : jusqu'à 1,5 s avant le premier choc de l'accident (les 8 dernières secondes), sinon 3 s */
     { let first = -1; const n = list.length; for (let i = n - 1; i > 0 && list[n - 1].t - list[i].t < 8; i--) if (list[i].pd > list[i - 1].pd + 0.5) first = i - 1;
       F.goal = clamp(first >= 0 ? list[first].rt - 1.5 : F.t1 - 3, F.t0, F.t1); F.asp = Math.max(2.2, (F.t1 - F.goal) / 1.3); }
     auto = 1; holdDir = 0;
     document.body.classList.add('replay', 'flashback'); el.classList.add('on'); el.classList.remove('go');
-    Replay.scrub(F.t, G); ticks(); draw(true);
+    if (typeof Glow !== 'undefined') Glow.clear(); show(cpAt(F.t)); Replay.scrub(F.t, G); ticks(); draw(true);
     Input.block = action; whoosh(false); setTimeout(() => { if (on) Sound.hold(true); }, 480);
     return true;
   }
   /* fin : reprise (go) ou annulation (retour au direct, rien n'est compté) */
   function close(cancel) {
     if (!on) return; const f = F; on = false; F = null; holdDir = 0; auto = 0; Input.block = null;
-    Replay.stop(G); if (f && cancel !== false) G.carRestore(f.live);
+    if (f && cancel !== false) showBack(f); Replay.stop(G); if (f && cancel !== false) G.carRestore(f.live);
     document.body.classList.remove('replay', 'flashback'); if (el) el.classList.remove('on', 'out');
     Sound.hold(G.paused); ChaseCam.snap(); ChaseCam.update(G.player, 0.016, G.camera);
     if (G.camera) { G.camera.fov = 70; G.camera.updateProjectionMatrix(); }
@@ -287,7 +317,8 @@ const Flashback = (() => {
       const tgt = F.list[cpAt(F.t)].rt; F.t += (tgt - F.t) * Math.min(1, dt * 14); if (Math.abs(tgt - F.t) < 0.004) F.t = tgt;
     }
     F.t = clamp(F.t, F.t0, F.t1);
-    Replay.scrub(F.t, G);
+    const at = cpAt(F.t), a = F.list[at], b = F.list[at + 1]; show(at); Replay.scrub(F.t, G); showBody();
+    Amb.heatLoad(a.heat, b && b.heat, b ? clamp((F.t - a.rt) / Math.max(0.01, b.rt - a.rt), 0, 1) : 0); G.followView(dt);
     draw(false);
   }
 

@@ -425,7 +425,7 @@ const Game = {
   },
   simStep(dt) {
     if (Replay.on.v) {                                                    // replay : la simulation est figée, on ne fait que rejouer les positions enregistrées
-      Input.update(dt); Replay.update(dt, this); this.replaySound(dt); if (!Replay.P.keep) FX.update(dt, this.camera, this.renderer.domElement.height); this.updateReplayUi(dt); Moments.capTick(this);
+      Input.update(dt); Replay.update(dt, this); this.replaySound(dt); if (!Replay.P.keep) FX.update(dt, this.camera, this.renderer.domElement.height); else Amb.brakesUpdate(this, dt); this.followView(dt); this.updateReplayUi(dt); Moments.capTick(this);
       if (Replay.P.clips && Replay.P.done) { this._rpEnd = (this._rpEnd || 0) + dt; if (this._rpEnd > 1.2) this.closeReplay(); } else this._rpEnd = 0;          // R10 : fin du résumé ou du ralenti
       return;
     }
@@ -476,13 +476,16 @@ const Game = {
       R.waitT = (R.waitT || 0) + dt; const w = this.cars.find((c) => c.finishPos === 1), best = w && isFinite(w.bestLap) ? w.bestLap : lapRace(Track.def, this.curDisc);
       if (R.waitT > Math.max(45, 1.5 * best + 20)) this.onTimeLimit();
     }
-    ChaseCam.update(Tele.subject(this), dt, this.camera); Look.update(this); Duo.update(this, dt); Modes.update(this, dt); HudX.update(this, dt); Tuto.update(this, dt);
+    ChaseCam.update(Tele.subject(this), dt, this.camera); Duo.update(this, dt); Modes.update(this, dt); HudX.update(this, dt); Tuto.update(this, dt);
     FX.update(dt, this.camera, this.renderer.domElement.height);
     this.sky.position.copy(this.camera.position);
-    this.weatherLook(dt); Night.update(this.cars, this.player); Rain.update(this.camera, Weather.rain, dt);
+    this.followView(dt);
     Sound.update(p, this.cars, R.state === 'green' || R.state === 'finished' || R.state === 'qualy', R.state === 'grid' || R.state === 'countdown', ChaseCam.mode >= 4 && !Duo.on ? Sound.ear(this.camera, dt) : null); Sfx.update(this, dt); Chatter.update(this, dt); Radio.update(this, dt); try { Eng.step(this, dt); } catch (e) { /* relevé de l'ingénieur seulement */ }
     this.updateHud(dt);
   },
+  /* ce qui suit la caméra ou les voitures : ombres, lumière (tunnel), phares, pluie. Aussi pendant un replay, un ralenti ou un flashback
+     (avant : les phares, les ombres et la pluie y restaient à l'endroit où la course s'était arrêtée) */
+  followView(dt) { Look.update(this); this.weatherLook(dt); Night.update(this.cars, this.player); Rain.update(this.camera, Weather.rain, dt); },
   /* R7 : ce que les surcouches de update faisaient après chaque pas (rattrapage, fantôme, vibrations, barre d'aide, conseil quand
      on est coincé, IA du drift), y compris pendant un replay comme avant */
   tickSystems(dt) { CatchUp.update(this, dt); Ghost.update(this, dt); this.rumbleTick(dt); this.helpTick(); this.stuckTick(dt); this.driftTick(dt); this.qmTick(dt); Tele.tick(this, dt); Moments.tick(this, dt); Moments.askTick(this, dt); },          // R10 : temps forts, ralenti instantané (15zzi-temps-forts.js)          // R8 : avant-course, habillage et caméra télé
@@ -1760,7 +1763,7 @@ const Game = {
     const irq = how === 'irq';
     if (!irq) { $('results').classList.remove('on'); if (typeof Skid !== 'undefined') Skid.clear(); }          // R10 : ancienne surcouche de 15zf-extras.js (traces de pneus effacées)
     this._rpOrder = this.cars.slice().sort((a, b) => a.rank - b.rank);
-    this._irq = irq ? this.carSnap() : null;
+    this._irq = irq ? this.carSnap() : null; this._irqH = irq ? Amb.heatSnap() : null;
     if (!Replay.start(this, clips, irq)) { this._irq = null; if (!irq) $('results').classList.add('on'); return false; }
     document.body.classList.add('replay'); document.body.classList.toggle('summary', !!clips); document.body.classList.toggle('irq', irq);
     $('replay').classList.add('on'); Sound.hold(true); Sound.hold(false); this._rpT = 0; this._rpEnd = 0; this.replayMarks(); this.updateReplayUi(1, true); return true;
@@ -1793,7 +1796,7 @@ const Game = {
     if (Photo.on) this.closePhoto(true);
     const irq = this._irq; this._irq = null;
     if (!irq) Replay.seek(Replay.length, this);                             // les voitures retrouvent leur position finale
-    Replay.stop(this); if (irq) this.carRestore(irq);                        // ralenti instantané : exactement l'état d'avant
+    Replay.stop(this); if (irq) { this.carRestore(irq); Amb.heatLoad(this._irqH); }                        // ralenti instantané : exactement l'état d'avant
     document.body.classList.remove('replay', 'summary', 'irq'); $('replay').classList.remove('on'); Sound.hold(this.paused); Moments.capTick(this);
     ChaseCam.snap(); ChaseCam.update(this.player, 0.016, this.camera);
     if (!silent && this.race.state === 'finished') $('results').classList.add('on');

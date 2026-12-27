@@ -87,7 +87,7 @@ const WheelRig = (() => {
   /* débattement de la suspension : la caisse plonge et se penche (dp, dr), la roue garde sa hauteur au-dessus de la route.
      Avant, les roues basculaient avec la caisse : au freinage, l'avant s'enfonçait de 3 à 12 cm dans la piste */
   function debat(car, x, y, z) {
-    if (car.flip || car.roof || car.ovRoll != null) return 0;
+    if (car.ovRoll != null ? car.ovRoll : car.flip || car.roof) return 0;          // tonneau, sur le toit (ovRoll : replay, flashback ; avant, les roues s'y enfonçaient à chaque freinage)
     const p = car.dp || 0, r = car.dr || 0; return clamp((y + z * Math.sin(p) - x * Math.sin(r) * Math.cos(p)) / (Math.cos(r) * Math.cos(p)) - y, -0.3, 0.3);
   }
   return { step, drop, setup, place, tag, skin, NEAR };

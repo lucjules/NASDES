@@ -445,6 +445,7 @@ const Chassis = (() => {
         if (c.wRig) WheelRig.place(c);
         const D = c.det; if (D && D.wh) for (const w of D.wh) { const o = Chassis.off(c, w.k); w.g.position.set(w.bx + o[0], w.by + o[1] + (c.wRig && c.wRig.mesh.visible ? w.src.sy || 0 : 0), w.bz + o[2]); }
       }
+      Amb.brakesDraw(this);          // disques rougis (15l-ambiance.js), après les roues
     } catch (e) { if (!Game._chsErr) { Game._chsErr = 1; console.warn(e); } }
     return gr.apply(this, arguments);
   };

@@ -49,7 +49,8 @@ const KartDyn = (() => {
      arrière intérieure se lève dans les virages rapides (jusqu'à 6,5 cm). La roue avant intérieure reste au sol. */
   const RISE = (q, a) => (Math.abs(q.cx) + 0.68) * Math.sin(a);
   function pose(car) {
-    const R = car.wRig, off = car.flip || car.roof || car.ovRoll != null || car._sunk || car._jk || car.landT > 0;
+    const R = car.wRig, rp = car.ovRoll != null, off = (rp ? car.ovRoll : car.flip || car.roof) || car._sunk || car._jk || (!rp && car.landT > 0);
+    if (rp) car.kLift = smooth01((Math.abs(car.aLat || 0) / 9.81 - 1.1) / 0.6);          // replay : la roue se lève selon le virage rejoué, pas selon le dernier instant de course
     if (car.fun) car.pivot.rotation.y = car.fyw;          // dérapage du mode Kart fun : le kart se met en travers
     if (off) {
       if (car._kPose) { car.pivot.position.x = 0; car.pivot.position.y = 0; car._kPose = false; if (R) for (let k = 0; k < R.W.length; k++) R.W[k].w.sy = 0; if (R) WheelRig.place(car); }

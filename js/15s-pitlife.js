@@ -221,13 +221,13 @@ const DmgVis = (() => {
   /* appelé après syncCar : la voiture est posée, on ajoute ce qui pend, ce qui traîne et ce qui fume */
   function step(car, dt, LV, LK, cam) {
     if (car.gone || !car.group.visible) return;
-    const v = Math.hypot(car.vx, car.vz), near = cam ? (car.x - cam.x) ** 2 + (car.z - cam.z) ** 2 < 140 * 140 : true;
+    const v = Math.hypot(car.vx, car.vz), still = Flashback.on, near = !still && (cam ? (car.x - cam.x) ** 2 + (car.z - cam.z) ** 2 < 140 * 140 : true);          // still : pendant le flashback, rien ne jaillit (l'image est figée, les étincelles resteraient en l'air)
     for (const end of [1, -1]) {
       const dmg = end > 0 ? car.dz.f : car.dz.r, key = end > 0 ? '_bmpF' : '_bmpR', off = end > 0 ? '_bmpOffF' : '_bmpOffR';
       if (dmg < 28 || car[off]) { if (car[key]) car[key].visible = false; if (dmg < 28) car[off] = false; continue; }
       if (dmg >= 64) {          // le pare-chocs finit par tomber
         car[off] = true; if (car[key]) car[key].visible = false;
-        const sn = Math.sin(car.th), cs = Math.cos(car.th), b = bounds(car), zz = end > 0 ? b.max.z : b.min.z;
+        if (still) continue; const sn = Math.sin(car.th), cs = Math.cos(car.th), b = bounds(car), zz = end > 0 ? b.max.z : b.min.z;
         FX.debris(car.x + sn * zz, car.y + 0.2, car.z + cs * zz, car.vx * 0.5, car.vz * 0.5, -sn * end, -cs * end, 3, 2, [rgb(car.color), [0.1, 0.1, 0.12]], false);
         continue;
       }

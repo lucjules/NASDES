@@ -121,20 +121,25 @@ const BCam = {
 
 /* ---------- replay : on enregistre la position de chaque voiture 15 fois par seconde, puis on la rejoue (vitesse, caméras, réalisateur automatique) ---------- */
 const Replay = (() => {
-  const STEP = 1 / 15, NV = 6, CHUNK = 900, MAXMIN = 25;                  // 1 minute par bloc ; on garde au plus les 25 dernières minutes (audit 6 : avant, plus rien après 25 min, donc pas l'arrivée des courses longues)
+  const STEP = 1 / 15, CHUNK = 900, MAXMIN = 25;                  // 1 minute par bloc ; on garde au plus les 25 dernières minutes (audit 6 : avant, plus rien après 25 min, donc pas l'arrivée des courses longues)
   /* refonte R15 : plafond en octets (16 Mo, 8 Mo sur téléphone) : avec un grand plateau, on garde moins de minutes ; le bloc qui sort est réutilisé (avant : un nouveau bloc chaque minute) */
   const CAP = () => (Gfx.touch() ? 8 : 16) * 1048576;
-  let MAXN = CHUNK * MAXMIN, spare = null;
+  /* par voiture : x, z, cap, présente, roulis et hauteur du tonneau, abscisse sur la piste ; circuits à sauts : hauteur du vol et cabrage en plus.
+     L'abscisse garde la voiture sur la bonne branche d'un circuit à pont (avant : en sautant d'un instant à l'autre, elle passait 8 m au-dessus) */
+  let NV = 7, MAXN = CHUNK * MAXMIN, spare = null;
   let chunks = [], n = 0, ncars = 0, acc = 0, events = [], ev0 = 0, savedGone = [], base = 0;          // R10 : base = secondes déjà sorties du tampon (les temps forts gardent un temps absolu)
   const on = { v: false };
   const P = { t: 0, speed: 1, playing: true, cam: 0, focus: 0, fcar: null, clips: null, ci: 0, done: false, keep: false };          // R10 : clips = suite d'extraits (résumé, ralenti instantané)
   const prev = [], o1 = {};
-  function reset(cars) { chunks = []; spare = null; n = 0; acc = 0; base = 0; ncars = cars.length; MAXN = CHUNK * clamp(Math.floor(CAP() / (CHUNK * Math.max(1, ncars) * NV * 4)), 5, MAXMIN); events = []; ev0 = 0; on.v = false; for (let i = 0; i < ncars; i++) prev[i] = { x: 0, z: 0, th: 0, v: 0 }; }
+  function reset(cars) { chunks = []; spare = null; n = 0; acc = 0; base = 0; ncars = cars.length; size(); events = []; ev0 = 0; on.v = false; for (let i = 0; i < ncars; i++) prev[i] = { x: 0, z: 0, th: 0, v: 0 }; }
+  function size() { NV = Track.def && Track.def.jumps ? 9 : 7; MAXN = CHUNK * clamp(Math.floor(CAP() / (CHUNK * Math.max(1, ncars) * NV * 4)), 5, MAXMIN); }
   function put(cars) {
+    if (!n && !chunks.length) size();          // première image : le circuit de la course est chargé (il ne l'est pas encore à reset)
     if (n >= MAXN) { spare = chunks.shift(); n -= CHUNK; const d = CHUNK * STEP; base += d; for (const e of events) e.t -= d; events = events.filter((e) => e.t >= 0); }          // la plus vieille minute s'en va
     const ci = (n / CHUNK) | 0; if (!chunks[ci]) { const sz = CHUNK * ncars * NV; chunks[ci] = spare && spare.length === sz ? spare : new Float32Array(sz); spare = null; }
     const o0 = (n % CHUNK) * ncars * NV, ch = chunks[ci];
-    for (let i = 0; i < ncars; i++) { const c = cars[i], o = o0 + i * NV; ch[o] = c.x; ch[o + 1] = c.z; ch[o + 2] = c.th; ch[o + 3] = c.gone ? 0 : 1; ch[o + 4] = c.visRoll || 0; ch[o + 5] = c.visLift || 0; }
+    for (let i = 0; i < ncars; i++) { const c = cars[i], o = o0 + i * NV; ch[o] = c.x; ch[o + 1] = c.z; ch[o + 2] = c.th; ch[o + 3] = c.gone ? 0 : 1; ch[o + 4] = c.visRoll || 0; ch[o + 5] = c.visLift || 0; ch[o + 6] = c.pj ? c.pj.s : 0;
+      if (NV > 7) { const A = c.air; ch[o + 7] = A ? c.y - c._gy : 0; ch[o + 8] = A ? A.p - c.vp : 0; } }
     n++;
   }
   function record(dt, cars) {                                              // appelé à chaque image de simulation de la course
@@ -165,7 +170,7 @@ const Replay = (() => {
   }
   function stop(G) {
     if (!on.v) return; on.v = false; P.clips = null; P.done = false;
-    G.cars.forEach((c, i) => { c.gone = savedGone[i]; c.group.visible = !c.gone; c.ovRoll = c.ovLift = null; });
+    G.cars.forEach((c, i) => { c.gone = savedGone[i]; c.group.visible = !c.gone; c.ovRoll = c.ovLift = null; c.ovAir = c.ovPitch = 0; });
     if (!P.keep) FX.clear(); P.keep = false; if (G.camera) { G.camera.fov = 70; G.camera.updateProjectionMatrix(); }
   }
   function seek(t, G) { P.t = clamp(t, 0, length()); ev0 = events.findIndex((e) => e.t >= P.t); if (ev0 < 0) ev0 = events.length; place(G, 0, true); direct(G); }
@@ -176,11 +181,12 @@ const Replay = (() => {
       if (Math.abs(dt) > 1e-4 && !jump) {          // dt < 0 : lecture à l'envers (flashback, 15zzl-flashback.js)
         const vx = (o1.x - pv.x) / dt, vz = (o1.z - pv.z) / dt, w = normAngle(o1.th - pv.th) / dt, sn = Math.sin(o1.th), cs = Math.cos(o1.th), vf = vx * sn + vz * cs;
         c.aLong = clamp((vf - pv.v) / dt, -80, 80); c.brk = c.aLong < -7 ? 1 : 0; c.aLat = clamp(vf * w, -80, 80); c.vx = vx; c.vz = vz; c.vf = vf; c.vl = vx * cs - vz * sn; pv.v = vf;
-      } else if (jump) { c.vx = c.vz = c.vf = c.aLong = c.aLat = 0; pv.v = 0; c.visInit = false; }
+      } else if (jump) { c.vx = c.vz = c.vf = c.aLong = c.aLat = c.brk = 0; pv.v = 0; c.visInit = false; }
       c.x = o1.x; c.z = o1.z; c.th = o1.th; pv.x = o1.x; pv.z = o1.z; pv.th = o1.th;
-      Track.project(c.x, c.z, c.pj, jump ? undefined : c.pj.s);          // en gardant sa branche (circuit en 8, pont)
+      const f = clamp(P.t / STEP, 0, n - 1.001), i = Math.floor(f), a = f - i, mix = (k) => lerp(get(i, c.idx, k), get(i + 1, c.idx, k), a);
+      Track.project(c.x, c.z, c.pj, get(i, c.idx, 6));          // sur la branche enregistrée (circuit en 8, pont)
       if (!isFinite(c.aLong)) c.aLong = 0; if (!isFinite(c.aLat)) c.aLat = 0;
-      c.gone = !o1.vis; { const f = clamp(P.t / STEP, 0, n - 1.001), i = Math.floor(f), a = f - i; c.ovRoll = lerp(get(i, c.idx, 4), get(i + 1, c.idx, 4), a); c.ovLift = lerp(get(i, c.idx, 5), get(i + 1, c.idx, 5), a); }
+      c.gone = !o1.vis; c.ovRoll = mix(4); c.ovLift = mix(5); if (NV > 7) { c.ovAir = mix(7); c.ovPitch = mix(8); }
       syncCar(c, Math.max(Math.abs(dt), 1 / 60), G.blobs);
     }
     G.blobs.count = G.cars.length; G.blobs.instanceMatrix.needsUpdate = true;
