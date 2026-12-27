@@ -18,60 +18,11 @@ const CAREER_RULES = [['full', 'Réalistes', 'Qualifications, voiture de sécuri
 Object.assign(Game, {
   hubTab: 'home', hubSubTab: {}, nc: null,
 
-  /* ---------- nouvelle carrière ---------- */
-  showNewc() {
-    if (!this.nc) this.nc = { cat: 'stock', skill: 50, seasonLen: 1, raceLen: 1, rules: Save.sanRules(null), phys: 0 };
-    this.newcOpen = true; this.syncMenu(); this.renderNewc(); $('newc').classList.add('on');
-  },
-  renderNewc() {
-    const n = this.nc || (this.nc = { cat: 'stock', skill: 50, seasonLen: 1, raceLen: 1, rules: Save.sanRules(null), phys: 0 }), meta = this.root.meta;
-    $('ncCats').innerHTML = CATEGORIES.filter((k) => !k.fun).map((k) => {          // les catégories fun : course rapide seulement
-      const ok = Save.unlocked(k.id), play = catPlayable(k), [a, b] = CatCareer.progress(meta, k.id);
-      const tail = !ok ? '<span class="ncprog"><i style="width:' + Math.round(100 * a / b) + '%"></i></span><small class="ncp">' + a + ' / ' + b + '</small>' : !play ? '<small class="ncp">' + T('Arrive avec le nouveau contenu') + '</small>' : '<small class="ncp">' + T('{n} manches · {d}', { n: CAT_SEASON[k.id].races, d: T(DISC[k.disc].name) }) + '</small>';
-      return '<div class="nccat' + (n.cat === k.id ? ' on' : '') + (play ? '' : ' off') + '" style="--cc:' + k.col + '"' + (play ? ' data-nc="cat:' + k.id + '" role="button"' : ' aria-disabled="true"') + '><b>' + catLogo(k.id) + (ok ? '' : ICON.lock) + escH(T(k.name)) + '</b><span>' + escH(T(ok ? k.desc : k.cond)) + '</span>' + tail + '</div>';
-    }).join('');
-    if (!this._ncDrawn) { this._ncDrawn = true; this.renderDriverForm(); }
-    const seg = (key, list, cur) => '<div class="qchips">' + list.map(([v, t]) => '<div class="chip' + (v === cur ? ' on' : '') + '" data-nc="' + key + ':' + v + '" role="button">' + t + '</div>').join('') + '</div>';
-    const rule = CAREER_RULES.find((r) => r[0] === n.rules.rules) || CAREER_RULES[0], DM = SETTINGS.find((s) => s.key === 'dmg');
-    /* époque de départ (05y-epoques.js) ; la règle change ensuite au fil des saisons (13k-intersaison.js). Montré seulement quand la carrière sait suivre une époque */
-    const era = Inter.eraOf && Epoques.has(n.cat) ? Epoques.get(n.cat, n.era) : null;
-    let h = (era ? '<div class="qsec" id="ncEra"><div class="qh">' + T('Époque de départ') + '</div>' + seg('era', Epoques.list(n.cat).map((e) => [e.id, T(e.name)]), era.id) + '<div class="qnote">' + T(era.desc) + ' ' + T('Le règlement change ensuite au fil des saisons.') + '</div></div>' : '') + this.bossForm(n) + '<div class="qsec"><div class="qh">' + T('Niveau des adversaires') + ' <b id="ncSkillV">' + n.skill + ' · ' + skillName(n.skill) + '</b></div><input type="range" id="ncSkill" class="qrange" min="0" max="100" step="1" value="' + n.skill + '" aria-label="' + T('Niveau des adversaires') + '"><div class="qnote">' + T('Modifiable entre deux courses : plus dur, plus de gains.') + '</div></div>' +
-      '<div class="qsec"><div class="qh">' + T('Longueur de saison') + '</div>' + seg('season', SEASON_LEN.map((s, i) => [i, T(s.name)]), n.seasonLen) + '</div>' +
-      '<div class="qsec"><div class="qh">' + T('Durée des courses') + '</div>' + seg('race', RACE_LEN.map((s, i) => [i, T(s.name)]), n.raceLen) + '</div>' +
-      '<div class="qsec"><div class="qh">' + T('Règles') + '</div>' + seg('rules', CAREER_RULES.map(([v, t]) => [v, T(t)]), n.rules.rules) + '<div class="qnote">' + T(rule[2]) + '</div>';
-    if (n.rules.rules === 'custom') h += QUICK_RULE_ROWS.map(([k, t]) => '<div class="srow"><div class="sl"><b>' + T(t) + '</b></div>' + seg('rule-' + k, [[0, T('Non')], [1, T('Oui')]], n.rules[k]) + '</div>').join('');
-    h += '</div><div class="qsec"><div class="qh">' + T('Dégâts') + '</div>' + seg('dmg', DM.opts.map((o, i) => [i, T(o)]), n.rules.dmg) + '</div>' +
-      '<div class="qsec"><div class="qh">' + T('Mode de conduite') + '</div>' + seg('phys', PHYS_MODES.map((m, i) => [i, T(m.name)]), n.phys) + '</div>';
-    $('ncOpts').innerHTML = h;
-    const k = CAT[n.cat], races = Math.max(5, CAT_SEASON[n.cat].races + SEASON_LEN[n.seasonLen].d);
-    $('ncGo').innerHTML = T('COMMENCER EN {k}', { k: T(k.name).toUpperCase() });
-    $('ncNote').textContent = n.role === 'boss' ? T('Ton écurie prend la dernière place du plateau : une voiture modeste, deux pilotes · {n} manches', { n: races }) : T('Départ modeste : {m}, voiture fournie par une petite écurie · {n} manches', { m: fmtMoney(Argent.round(CFG.eco.startMoney * Argent.ecoCat(k.id, false))), n: races });
-  },
-  newcAct(a) {
-    const n = this.nc, [k, v] = a.split(/:(.*)/);
-    if (k === 'cat') { if (catPlayable(CAT[v])) n.cat = v; }
-    else if (k === 'role') n.role = v === 'boss' ? 'boss' : 'drv'; else if (k === 'beng') this.bossNc(n).eng.id = v; else if (k === 'bcha') this.bossNc(n).eng.ch = v;          // audit 8 (lot G)
-    else if (k === 'era') n.era = Epoques.clean(n.cat, v);
-    else if (k === 'season') n.seasonLen = +v; else if (k === 'race') n.raceLen = +v; else if (k === 'phys') n.phys = +v;
-    else if (k === 'rules') n.rules.rules = v; else if (k === 'dmg') n.rules.dmg = +v; else if (k.startsWith('rule-')) n.rules[k.slice(5)] = +v;
-    this.readDriverForm(); this.renderNewc();
-  },
-  startNewCareer() {
-    const n = this.nc || { cat: 'stock', skill: 50, seasonLen: 1, raceLen: 1, rules: Save.sanRules(null), phys: this.ncPhys || 0 };
-    if (!catPlayable(CAT[n.cat])) { this.toast(T('Catégorie verrouillée'), 1600); return; }
-    this.readDriverForm();
-    const dn = this.ncDriver && this.ncDriver.name ? this.ncDriver.name : T('Toi'), bs = n.role === 'boss' ? Object.assign({}, this.bossNc(n)) : null; if (bs) bs.name = Ecuries.clean(bs.name, Ecuries.NAME) || Ecuries.clean(T('Écurie {n}', { n: dn }), Ecuries.NAME);          // audit 8 (lot G)
-    const c = Career.start(1, (Math.random() * 2147483000 + 1) | 0, { boss: bs, cat: n.cat, era: n.era, skill: n.skill, seasonLen: n.seasonLen, raceLen: n.raceLen, rules: n.rules, phys: n.phys });
-    this.root.career = c; this.linkCareer();
-    const dd = this.ncDriver || Career2.defaults().driver; this.career.driver = JSON.parse(JSON.stringify(dd)); this.root.meta.paint.num = dd.num; this.applyPaint && this.applyPaint(); this._ncDrawn = false; this.ncDriver = null; this.nc = null;
-    Career2.sponsorOffers(this.career); if (bs) Career2.mail(this.career, this.career.boss.name, 'Bienvenue chez toi', 'Ton écurie est née. Dans la page Écurie et argent : recrute ton coéquipier, signe un partenaire et règle le budget avant la première course.'); else Career2.mail(this.career, 'Écurie', 'Bienvenue', 'Bienvenue dans l\'équipe. Choisis ton sponsor de saison dans Contrat et argent, et bonne chance pour ta première course !');
-    this.setMode('career'); this.persist(); this.hideNewc(); this.hubTab = 'home'; this.enterHub();
-  },
-
+  /* nouvelle carrière : 15zzzo-creation.js */
   /* ---------- QG : quatre pages ---------- */
   renderHub() {
     const cr = this.career, C = CFG.career, k = CAT[cr.cat] || CAT.stock, div = Career.divName(cr.cat, cr.div), own = Patron.on(cr);
-    $('hubTitle').innerHTML = escH(own ? cr.boss.name : T(TEAMS[Pilote.on(cr) ? Pilote.dcOf(cr).team : cr.team].name)) + ' <span class="hcat">' + catLogo(k.id, 'sm') + escH(T(k.name)) + '</span>';
+    $('hubTitle').innerHTML = Blason.html(cr, 40) + escH(own ? cr.boss.name : T(TEAMS[Pilote.on(cr) ? Pilote.dcOf(cr).team : cr.team].name)) + ' <span class="hcat">' + catLogo(k.id, 'sm') + escH(T(k.name)) + '</span>';
     $('hubSub').textContent = (div ? div + ' · ' : '') + T('Saison {s} · manche {a} sur {b}', { s: cr.season, a: Math.min(cr.round + 1, Career.races(cr)), b: Career.races(cr) }) + (cr.sid > 1 ? ' · ' + T('{n}e saison ici', { n: cr.sid }) : '');
     $('hubMoney').innerHTML = '<small>' + T('Mon compte') + '</small>' + fmtMoney(cr.money) + (cr.debt ? '<small class="neg">' + T('dette {m}', { m: fmtMoney(cr.debt) }) + '</small>' : '');
     const n = Career2.unread(cr), home = !cr.storyKey && !cr.mgr;

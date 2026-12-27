@@ -199,18 +199,6 @@
         (op ? L.map((o) => { const t = TEAMS[o.t]; return '<div class="bsc' + (o.ok ? '' : ' no') + '"><div><b style="color:' + t.col + '">' + escH(T(t.name)) + '</b><br>' + stars(o.tr) + ' <small>' + T('usine niveau {n}', { n: o.fac }) + '</small></div><div class="bsr"><small>' + fmtMoney(o.price) + (o.ok ? '' : '<br>' + T('il manque {m}', { m: fmtMoney(o.price - cr.money) })) + '</small>' + (o.ok ? chip('buy:' + o.t, T('Racheter')) : '') + '</div></div>'; }).join('')
           : row(T('À partir de'), fmtMoney(best), can ? 'ok' : 'no') + note(T('dont {m} de caisse pour démarrer', { m: fmtMoney(Argent.round(Patron.W(cr) * PATRON_K.cash)) })) + chips([chip('market', T('Voir les écuries à vendre ▸'))])) + '</div>';
     },
-    /* ---------- nouvelle carrière : pilote sous contrat ou pilote-patron ---------- */
-    bossForm(n) {
-      const seg = (v, t) => '<div class="chip' + ((n.role === 'boss' ? 'boss' : 'drv') === v ? ' on' : '') + '" data-nc="role:' + v + '" role="button">' + t + '</div>';
-      let h = '<div class="qsec"><div class="qh">' + T('Ton rôle') + '</div><div class="qchips">' + seg('drv', T('Pilote sous contrat')) + seg('boss', T('Pilote-patron')) + '</div><div class="qnote">' + T(n.role === 'boss' ? 'Tu fondes ton écurie : tu engages deux pilotes et tu choisis à chaque course lequel tu conduis. Tu gardes tout l\'argent, et tu paies tout.' : 'Une écurie t\'engage et paie tout ; tu touches un salaire. Tu pourras racheter une écurie plus tard.') + '</div>';
-      if (n.role === 'boss') {
-        const b = this.bossNc(n); if (!Motoriste.find(n.cat, 'a', b.eng.id)) b.eng.id = Motoriste.DEF(n.cat).id; if (!Motoriste.find(n.cat, 'b', b.eng.ch)) b.eng.ch = Motoriste.DEF(n.cat).ch;
-        h += '<div class="bsed">' + flag(b.col, b.c2, 'ncFlag') + text('nc.name', b.name, T('Nom de l\'écurie'), Ecuries.NAME) + chips([color('nc.col', b.col, T('Carrosserie')), color('nc.c2', b.c2, T('Accent'))]) + '</div>';
-for (const q of ['a', 'b']) h += '<div class="qh" style="margin-top:10px">' + T(Motoriste.setOf(n.cat)[q].t) + '</div>' + this.engList(n.cat, q, q === 'a' ? b.eng.id : b.eng.ch, { act: q === 'a' ? 'beng' : 'bcha', nc: true });
-      }
-      return h + '</div>';
-    },
-    bossNc(n) { if (!n.boss) { const P = this.root.meta.paint; n.boss = { name: '', col: P.bc >= 0 ? P.bc : PAINTS[P.c].c, c2: P.ac >= 0 ? P.ac : ACCENTS[P.a], cpt: -1, eng: { id: '', ch: '' } }; } return n.boss; },
     /* ---------- éditeur d'écuries (panneau) ---------- */
     teamEdPanel(L, R) {
       const N = Ecuries.count(this.root), i = clamp(this.teSel | 0, 0, Ecuries.NT - 1), v = Ecuries.view(this.root, i), cr = this.root.career, mine = cr && cr.started && Patron.on(cr) && cr.boss.t === i ? cr.boss : null, dId = (CAT[quickCfg().cat] || CAT.stock).disc;
@@ -281,7 +269,6 @@ for (const q of ['a', 'b']) h += '<div class="qh" style="margin-top:10px">' + T(
     /* un champ : chaque frappe est gardée tout de suite (un bouton touché juste après ne perd rien) ; à la fin, l'écran est redessiné */
     bossInput(f, val, end) {
       const [s, k] = f.split('.'), num = parseInt(String(val).slice(1), 16) || 0, cr = this.career;
-      if (s === 'nc' && this.nc) { const b = this.bossNc(this.nc); if (k === 'name') b.name = val; else b[k] = num; paintFlag('ncFlag', b.col, b.c2); return; }
       if (s === 'b' && Patron.on(cr)) { Patron.rename(cr, k === 'name' ? { name: val } : { [k]: num }); paintFlag('bsFlag', cr.boss.col, cr.boss.c2); }
       else if (s === 't') { const v = Ecuries.view(this.root, this.teSel); if (k === 'n' && val === T(v.def)) val = v.def; Ecuries.set(this.root, this.teSel, { [k]: k === 'c' || k === 'a' ? num : val }); const w = Ecuries.view(this.root, this.teSel); paintFlag('teFlag', w.body, w.acc); }
       else return;

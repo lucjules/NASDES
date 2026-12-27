@@ -154,12 +154,13 @@ const Career2 = (() => {
     [['top', [8, 6, 5], 4500], ['rival', 1, 4500], ['podiums', 1, 4500]],
     [['top', [3, 3, 2], 6500], ['podiums', 3, 6500], ['win', [2, 2, 1], 6500]]
   ];
-  function sponsorOffers(c) {
+  /* all : création de l'écurie, les trois offres sont là ; la prudente paie plus à chaque course, l'ambitieuse à la fin */
+  function sponsorOffers(c, all) {
     const rng = mulberry32((c.seed + c.season * 977) | 0), dv = C.divs[c.div], fansK = 1 + Math.min(1.5, c.fans / (fansCap(c) * 0.16));
     const out = [], seen = new Set();
-    for (let i = 0; i < 3 && !(Patron.on(c) && i && !Patron.fanAt(c, i === 1 ? 10 : 40)); i++) {          // écurie : la cote auprès des fans ouvre les gros sponsors
+    for (let i = 0; i < 3 && !(!all && Patron.on(c) && i && !Patron.fanAt(c, i === 1 ? 10 : 40)); i++) {          // écurie : la cote auprès des fans ouvre les gros sponsors
       const g = GOALS_BY[i].filter((x) => !seen.has(x[0])), [id, n, base] = g[(rng() * g.length) | 0], target = Array.isArray(n) ? n[Math.min(c.div, 2)] : n; seen.add(id);          // du plus sûr au plus dur : la prime monte avec l'objectif
-      const k = Career.pickContract(c, rng), per = Patron.on(c) ? Patron.title(c, i) : Argent.round((300 + 250 * i) * dv.pay * fansK * ecoOf(c) * Argent.seasonK(c));          // audit 8 (lot J) : à l'échelle de la catégorie ; lot G : le sponsor principal d'une écurie paie plus que celui d'un pilote
+      const k = Career.pickContract(c, rng), per = all ? Argent.round(Patron.title(c, 0) * [1.08, 1, 0.9][i]) : Patron.on(c) ? Patron.title(c, i) : Argent.round((300 + 250 * i) * dv.pay * fansK * ecoOf(c) * Argent.seasonK(c));          // audit 8 (lot J) : à l'échelle de la catégorie ; lot G : le sponsor principal d'une écurie paie plus que celui d'un pilote
       if (out.some((o) => o.brand === k.brand)) { const L = Marques.pool(c.cat).map((m) => MARQUES[m].n).filter((n) => !out.some((o) => o.brand === n)); k.brand = L[(c.season * 3 + i) % L.length]; }          // trois marques différentes
       out.push({ id, brand: k.brand, target, reward: Argent.round(base * dv.pay * ecoOf(c) * Argent.seasonK(c) * fansK), per, col: SP_COL[(rng() * SP_COL.length) | 0], risk: i });
     }

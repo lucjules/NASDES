@@ -6,7 +6,7 @@ const Game = {
   time: 0, paused: false, cars: [], player: null, order: [], hudT: 0, towerT: 0, resT: 0, fps: 60, rng: Math.random, seed: 0,
   race: { state: 'grid', t: 0, goTime: CFG.race.goTime, laps: CFG.race.laps, finishCount: 0, greenTime: 0, endT: -1, flag: 'green', flagT: 0, clearT: 0, noTrigT: 0 },
   stats: { mistakes: 0, impacts: 0, heavy: 0, cautions: 0, tows: 0, outs: 0, pits: 0 }, flagBanner: null, pitReq: false,
-  profile: null, root: null, career: null, mode: 'quick', venue: null, panelOpen: false, storyOpen: false, hubOpen: false, newcOpen: false, seasonOpen: false, calibOpen: false, careersOpen: false, setupOpen: false, ncPhys: 0, plan: { comp: 1, fuel: 0, df: 0, press: 0 }, ncLevel: 1, calibBack: null, sponsors: [], passes: 0, passCool: {}, ahead: null, report: null, raceSpent: 0, titleOpen: false, settingsOpen: false, howOpen: false,
+  profile: null, root: null, career: null, mode: 'quick', venue: null, panelOpen: false, storyOpen: false, hubOpen: false, newcOpen: false, seasonOpen: false, calibOpen: false, careersOpen: false, setupOpen: false, plan: { comp: 1, fuel: 0, df: 0, press: 0 }, ncLevel: 1, calibBack: null, sponsors: [], passes: 0, passCool: {}, ahead: null, report: null, raceSpent: 0, titleOpen: false, settingsOpen: false, howOpen: false,
   perf: { acc: 0, n: 0, good: 0, ratio: 1, min: 0.55, max: 1, adaptive: true },
   rand() { return this.rng(); },
   srand() { return this.simRng ? this.simRng() : Math.random(); },          // hasard de la simulation (pannes, débris, cônes, commissaires, mini-jeu des stands) : sa propre suite, tirée de la graine (plan 2027, lot 2)
@@ -102,7 +102,7 @@ const Game = {
       if (this.settingsOpen) return this.closeSettings();
       if (this.quickOpen) return this.quickBack();
       if (this.howOpen) return this.closeHow();
-      if (this.newcOpen) { this.hideNewc(); return this.showCareers(); }
+      if (this.newcOpen) { this.ncBackStep(); return; }
       if (this.titleOpen || this.hubOpen || this.seasonOpen) return;
       if (this.paused && PauseMenu.back()) return;          // une question posée dans la pause : retour au menu pause
       this.setPause(!this.paused);
@@ -119,18 +119,16 @@ const Game = {
     $('quick').addEventListener('input', (e) => { if (e.target.id !== 'qkSkill') return; const q = Save.quick.last; q.skill = +e.target.value; const v = $('qkSkillV'); if (v) v.textContent = q.skill + ' · ' + skillName(q.skill); });
     $('quick').addEventListener('change', (e) => { if (e.target.id === 'qkSkill') { this.persist(); this.quickLevel(); } });
     tap('hubGo', () => this.hubMain()); tap('hubMenu', () => this.hubBack()); tap('hubQuit', () => this.hubQuit()); tap('hubSet', () => this.showSettings());
-    tap('ncGo', () => this.startNewCareer());
+    tap('ncGo', () => this.ncNext()); tap('ncPrev', () => this.ncBackStep());
     $('newc').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-nc]') : null; if (!c) return; e.preventDefault(); this.newcAct(c.dataset.nc); });
     $('newc').addEventListener('input', (e) => { if (e.target.id !== 'ncSkill') return; this.nc.skill = +e.target.value; const v = $('ncSkillV'); if (v) v.textContent = this.nc.skill + ' · ' + skillName(this.nc.skill); });
     $('hub').addEventListener('pointerdown', (e) => { const t = e.target.closest ? e.target.closest('[data-ht],[data-hs],[data-hx],[data-pn]') : null; if (!t) return; e.preventDefault(); if (t.dataset.ht) this.hubGo(t.dataset.ht); else if (t.dataset.hs) { const [a, b] = t.dataset.hs.split(':'); this.hubSubTab[a] = b; this.renderHub(); $('hubBody').scrollTop = 0; } else if (t.dataset.hx) this.hubAct(t.dataset.hx, t); else this.panelAct(t.dataset.pn); });
     $('hub').addEventListener('input', (e) => { if (e.target.id !== 'hubSkill') return; this.career.skill = +e.target.value; const v = $('hubSkillV'); if (v) v.textContent = this.career.skill + ' · ' + skillName(this.career.skill); });
-    $('hub').addEventListener('change', (e) => { if (e.target.id === 'hubSkill') { this.applyOptions(); this.persist(); } }); tap('ncBack', () => { this.hideNewc(); this.showCareers(); });
+    $('hub').addEventListener('change', (e) => { if (e.target.id === 'hubSkill') { this.applyOptions(); this.persist(); } }); tap('ncBack', () => { this.nc = null; this.hideNewc(); this.showCareers(); });
     tap('seGo', () => this.seasonNext());          // audit 8 (lot J) : écran suivant de l'intersaison
     tap('calBack', () => this.closeCalib());
     tap('suBack', () => this.closeSetup());
     $('suRows').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-su]') : null; if (c) { e.preventDefault(); this.setupAct(c.dataset.su); } });
-    $('ncDriver').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-kit]') : null; if (c) { e.preventDefault(); this.kitAct(c.dataset.kit); } });
-    $('ncDriver').addEventListener('input', () => this.readDriverForm());
     $('slFile').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => this.doImport(String(r.result)); r.onerror = () => this.slotMsg(T('Fichier illisible')); r.readAsText(f); e.target.value = ''; });
     $('setNav').addEventListener('pointerdown', (e) => { const g = e.target.closest ? e.target.closest('[data-g]') : null; if (!g) return; e.preventDefault(); this.setGroup = g.dataset.g; this.setFold = ''; this.renderSettings(); $('setRows').scrollTop = 0; });
     tap('btnSetBack', () => this.closeSettings()); tap('btnHowBack', () => this.closeHow()); $('howTabs').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-hw]') : null; if (!c) return; e.preventDefault(); this.howTab = +c.dataset.hw; this.renderHow(); });
@@ -231,7 +229,7 @@ const Game = {
     this.sponsors = career ? pickSponsors(this.profile.raceNo, mulberry32(seed ^ 0x9e3779b9), { lap: lapRef(tdef, D), speed: speedRef(tdef, D), disc: D && D.id, field: D && D.field }) : []; /* les primes passent à l'échelle de la catégorie plus bas, avec Diff.pay (lot G : elles l'étaient deux fois) */ this.passes = 0; this.passCool = {}; this.ahead = null; this.report = null; this.raceSpent = 0; if (career && this.career) this.career.inRace = { round: this.career.round | 0, spent: 0 };      // course rapide : à armes égales, sans argent ni contrats
     this.wkRun = career && !sp ? Weekend.runSes(this.career) : null;          // R4 : la course du week-end qui se prépare (sprint, course, duels)
     this._hr = null; this._hPact = null;          // R6 : radio et pacte du récit, posés par recitRace
-    R.laps = sp && sp.id === 'duo' ? Rules.laps(this, false) : sp ? (sp.id === 'ta' ? 5 : sp.id === 'start' ? 1 : Math.max(3, Math.round(10 * TRACKS.inter.lapEst / lapRef(tdef, D) * (sp.id === 'endu' ? 3 : 1)))) : Rules.laps(this, career);      // même durée de course quel que soit le circuit                                // réglages du joueur (nombre de tours : pris en compte à chaque nouvelle course)
+    R.laps = sp && sp.id === 'duo' ? Rules.laps(this, false) : sp ? (sp.id === 'ta' ? (sp.essai ? 3 : 5) : sp.id === 'start' ? 1 : Math.max(3, Math.round(10 * TRACKS.inter.lapEst / lapRef(tdef, D) * (sp.id === 'endu' ? 3 : 1)))) : Rules.laps(this, career);      // même durée de course quel que soit le circuit                                // réglages du joueur (nombre de tours : pris en compte à chaque nouvelle course)
     this.rnd = career ? this.career.round : 0; AIProg.seed = career ? this.career.seed : (sp || (this.qm && this.qm.id === 'duel') ? 1234 : 0); AIProg.drivers = career ? this.career.drivers : null; AIProg.tr = career ? this.career.tr : null; AIProg.equal = !career;
     const tmOn = !sp || sp.id === 'cup' || sp.id === 'daily', tmC = career ? this.career : !sp ? this.quickTeam() : -1;          // audit 8 (lot A3) : écurie de chaque voiture (c.tm, −1 sans écurie : modes spéciaux, toi en course rapide si tu cours pour ton compte ; lot G : ou l'écurie choisie)
     /* toutes les voitures, même celles qui ne courent pas cette fois : sinon le vainqueur de la course d'avant, absent de celle-ci, gardait sa
@@ -296,6 +294,7 @@ const Game = {
     if (career && this.career.heat >= 3) { const rv = this.cars[this.career.rival]; if (rv && rv.ai && !rv.absent) { rv.ai.foe = this.player.id; rv.ai.revenge = 1e6; rv.ai.hotRv = true; } }       // rivalité chaude : le rival te colle et te ferme la porte
     this.player.ownP = null; if (career && Patron.on(this.career)) { const m = this.cars[Meta.mateOf(this.career)]; if (m && m.ai && !m.absent) m.ownP = Object.assign({ of: this.bossKey() }, m.P); }          // audit 8 (lot G) : la deuxième voiture du pilote-patron, telle qu'elle sort de l'usine (bossCars)
     this.player.lest = 0; this.applyUpgrades(this.player);
+    if (sp && sp.essai) Motoriste.tryOn(this.player, 'kart', sp.essai.eng, sp.essai.ch, D.id);          // création de l'écurie : le kart tel qu'on va le signer
     this.player.topSpeed = 0; this.maxWet = 0; this.startRank = this.player.rank;
     if (sp && sp.id === 'ta') { for (const c of this.cars) if (c !== this.player) { c.gone = true; c.out = true; c.absent = true; c.group.visible = false; } this.fieldN = 1; this.updateRanking(); }       // contre-la-montre : seul sur la piste (les autres ne comptent pas)       // contre-la-montre : seul sur la piste
     PitLayout.assign(this); PitPaint.paint(this);                                                            // boîtes : une par voiture (le joueur au milieu), ou zone commune si la place manque ; couleurs des vraies voitures
@@ -1202,21 +1201,7 @@ const Game = {
     this.endSpecial(); this.hideTitle(); this.setMode('career');
     if (!this.career.started) this.showNewc(); else this.enterHub();
   },
-  showNewc() { this.newcOpen = true; this.syncMenu(); this.renderNewc(); $('newc').classList.add('on'); },
   hideNewc() { this.newcOpen = false; $('newc').classList.remove('on'); this.syncMenu(); },
-  renderNewc() {
-    let h = ''; CFG.career.levels.forEach((L, i) => { h += '<div class="opt' + (this.ncLevel === i ? ' on' : '') + '" data-v="' + i + '" role="button"><b>' + T(L.name) + '</b><span>' + T(L.hint) + '</span></div>'; });
-    $('ncLevels').innerHTML = h; if (!this._ncDrawn) { this._ncDrawn = true; this.renderDriverForm(); }
-    $('ncPhys').innerHTML = PHYS_MODES.map((m, i) => '<div class="opt' + (this.ncPhys === i ? ' on' : '') + '" data-p="' + i + '" role="button"><b>' + T(m.name) + '</b><span>' + T(i === 2 ? 'La simulation, avec la vitesse, les freins et l\'adhérence de la vraie catégorie. Le dévers des ovales porte la voiture.' : i ? 'Température des pneus, carburant et arrêts de ravitaillement, réglages complets. Plus exigeant.' : 'Réglages doux, ni carburant ni température des pneus. Idéal pour débuter.') + '</span></div>').join('');
-  },
-  startNewCareer() {
-    const lv = this.ncLevel, L = CFG.career.levels[lv], o = Save.opt;
-    this.readDriverForm(); const cr0 = Career.start(lv, (Math.random() * 2147483000 + 1) | 0); cr0.phys = this.ncPhys; cr0.cat = 'stock'; this.root.career = cr0; this.linkCareer();
-    const dd = this.ncDriver || Career2.defaults().driver; this.career.driver = JSON.parse(JSON.stringify(dd)); this.root.meta.paint.num = dd.num; this.applyPaint && this.applyPaint(); this._ncDrawn = false; this.ncDriver = null;
-    Career2.sponsorOffers(this.career); Career2.mail(this.career, 'Écurie', 'Bienvenue', 'Bienvenue dans l\'équipe. Choisis ton sponsor de saison dans Contrat et argent, et bonne chance pour ta première course !');
-    o.assist = L.assist; o.dmg = L.dmg; o.coach = 1; o.hint = 0; o.autogas = Input.state.touch && lv === 0 ? 1 : 0;
-    this.setMode('career'); this.persist(); this.hideNewc(); this.showCalib('hub');
-  },
   raceSeed() { const c = this.career; return (hash2(c.seed, c.season * 16 + c.round) * 2147483000) | 0; },
   /* prépare la manche suivante (circuit, conditions, grille) et affiche le QG */
   enterHub() {
@@ -1359,7 +1344,7 @@ const Game = {
     if (this.qresOpen) { Qualy.go(this); return; }
     if (this.m2Open && this.m2Scr === 'defi' && !this.settingsOpen) { if (Defi.incoming && !Defi.incoming.bad) this.defiGo(); else this.defiLater(); return; }          // défi reçu : Entrée le relève
     if (this.settingsOpen || this.howOpen || this.calibOpen) return;
-    if (this.newcOpen) { this.startNewCareer(); return; }
+    if (this.newcOpen) { this.ncNext(); return; }
     if (this.seasonOpen) { this.seasonNext(); return; }
     if (this.quickOpen) { this.quickGo(); return; }
     if (this.titleOpen) { this.titleEnter(); return; }
