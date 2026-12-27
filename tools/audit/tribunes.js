@@ -32,8 +32,8 @@ const NAMES = { couverte: 'tribune principale couverte (loges, tour, passerelle)
     const r = await page.evaluate(([disc, track]) => {
       const G = NASDES.Game, has = typeof Tribunes !== 'undefined';
       if (has) Tribunes.debug = true;
-      G.raceDiscId = disc; G.trackOverride = track; G.startRace(3); G.update(1 / 60);
-      G.trackId = null; const t0 = performance.now(); G.setTrack(track); const ms = performance.now() - t0; G.update(1 / 60);
+      G.raceDiscId = disc; G.trackOverride = track; Epoques.sync(G); G.curDisc = Epoques.disc(DISC[disc]); PitLayout.want = { disc: G.curDisc.id, n: Rules.fieldSize(G, track) };          // comme startRace, sans refaire les voitures (la moitié du temps)
+      G.trackId = null; const t0 = performance.now(); G.setTrack(track); const ms = performance.now() - t0;
       let tris = 0, inst = 0, meshes = 0;
       G.envGroup.traverse((o) => { if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return; meshes++; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; if (o.isInstancedMesh) inst += n * o.count; else tris += n; });
       const out = { disc, track, name: Track.def.name ? T(Track.def.name) : track, ms: Math.round(ms), tris: Math.round(tris), inst: Math.round(inst), meshes, zones: (Track.stands || []).length };
@@ -41,16 +41,16 @@ const NAMES = { couverte: 'tribune principale couverte (loges, tour, passerelle)
       const P = Tribunes.last, D = Tribunes.dbg || { pos: [], tag: [] };
       out.plan = P.zones.map((z) => [Math.round(z.a), Math.round(z.b), z.t, z.type]); out.extras = P.extras.slice(); out.genre = P.genre; out.standTris = Math.round(D.pos.length / 9);
       /* emprise : sommets des tribunes (et des ajouts), projetés sur la piste */
-      const pz = typeof pitFootprint === 'function' ? pitFootprint() : null, q = {}, bad = { road: 0, pit: 0, under: 0, deck: 0 }, ex = { road: null, pit: null, under: null, deck: null };
+      const pz = typeof pitFootprint === 'function' ? pitFootprint() : null, q = {}, vu = new Map(), bad = { road: 0, pit: 0, under: 0, deck: 0 }, ex = { road: null, pit: null, under: null, deck: null };
       for (let t = 0; t < D.pos.length; t += 9) {
         const tag = D.tag[t / 9];
         for (let k = 0; k < 9; k += 3) {
           const x = D.pos[t + k], y = D.pos[t + k + 1], z = D.pos[t + k + 2];
           if (y < -0.5 && tag !== 'club') { bad.under++; ex.under = ex.under || [tag, +x.toFixed(1), +y.toFixed(1), +z.toFixed(1)]; }
-          Track.project(x, z, q); const d = Math.abs(q.lat) - Track.HW;
-          if (tag === 'pont') { if (d < 0 && y < 6) { bad.deck++; ex.deck = ex.deck || [+q.s.toFixed(0), +q.lat.toFixed(1), +y.toFixed(1)]; } continue; }
-          if (d < 4) { bad.road++; ex.road = ex.road || [tag, +q.s.toFixed(0), +q.lat.toFixed(1), +y.toFixed(1)]; }
-          if (pz && tag !== 'club' && pz(x, z)) { bad.pit++; ex.pit = ex.pit || [tag, +q.s.toFixed(0), +q.lat.toFixed(1)]; }
+          const cle = x + ' ' + z; let u = vu.get(cle); if (!u) { Track.project(x, z, q); vu.set(cle, u = { s: q.s, lat: q.lat }); } const d = Math.abs(u.lat) - Track.HW;          // un sommet sert à plusieurs triangles : projeté une fois
+          if (tag === 'pont') { if (d < 0 && y < 6) { bad.deck++; ex.deck = ex.deck || [+u.s.toFixed(0), +u.lat.toFixed(1), +y.toFixed(1)]; } continue; }
+          if (d < 4) { bad.road++; ex.road = ex.road || [tag, +u.s.toFixed(0), +u.lat.toFixed(1), +y.toFixed(1)]; }
+          if (pz && tag !== 'club' && pz(x, z)) { bad.pit++; ex.pit = ex.pit || [tag, +u.s.toFixed(0), +u.lat.toFixed(1)]; }
         }
       }
       out.bad = bad; out.ex = ex;
@@ -69,7 +69,7 @@ const NAMES = { couverte: 'tribune principale couverte (loges, tour, passerelle)
       for (let v = 0; v < views.length; v++) {
         /* rendu avec la caméra du banc et lecture de l'image dans la même tâche (la boucle du jeu redessine ensuite avec sa caméra, et l'interface est par-dessus) */
         const url = await page.evaluate((V) => { const G = NASDES.Game, c = G.camera, o = c.position.clone(), q = c.quaternion.clone(); c.position.set(V.p[0], V.p[1], V.p[2]); c.lookAt(V.l[0], V.l[1], V.l[2]); c.updateMatrixWorld();
-          G.renderer.render(G.scene, c); const u = G.renderer.domElement.toDataURL('image/jpeg', 0.85); c.position.copy(o); c.quaternion.copy(q); return u; }, views[v]);
+          window.__image = true; G.renderer.render(G.scene, c); const u = G.renderer.domElement.toDataURL('image/jpeg', 0.85); window.__image = false; c.position.copy(o); c.quaternion.copy(q); return u; }, views[v]);
         fs.writeFileSync(path.join(shots, ty + '-' + track + '-' + (v + 1) + '.jpg'), Buffer.from(url.split(',')[1], 'base64'));
       }
     }

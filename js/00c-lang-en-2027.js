@@ -1410,5 +1410,6 @@ Object.assign(I18N.en, {
 "Une avance pour démarrer": "An advance to get started",
 "Ton nouveau sponsor croit en ton écurie : il avance {m} pour lancer la saison en {k}.": "Your new sponsor believes in your team: it advances {m} to launch the season in {k}.",
 "Crée ton écurie : ton kart, ton moteur, tes couleurs": "Create your team: your kart, your engine, your colours",
-"Châtain": "Chestnut"
+"Châtain": "Chestnut",
+"{n} manches": "{n} rounds"
 });
