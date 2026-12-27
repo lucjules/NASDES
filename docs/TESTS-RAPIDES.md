@@ -10,7 +10,7 @@ Les bancs jouaient déjà les courses en accéléré (`L.sim`, pas fixe de 1/60 
 | À chaque course, herbe, arbres et tribunes étaient reconstruits (les trois quarts du temps en carrière) | mode rapide 2 : en plus, pas de décor, seulement les barrières |
 | La position de chaque voiture sur la piste recalculait les mêmes sinus (un tiers du temps d'une course) | calculés une fois par circuit (`js/03-track.js`) : le jeu en profite aussi |
 | Au lancement, la place des stands était calculée pour les 71 circuits, juste pour dessiner leurs vignettes | seulement le tracé (`Track.sketch`) : le jeu s'ouvre plus vite |
-| Chaque envoi relançait tous les bancs, sur 18 machines | sur une branche, seulement les bancs des fichiers changés, sur juste ce qu’il faut de machines (10 au plus) |
+| Chaque envoi relançait tous les bancs, sur 18 machines | sur une branche, seulement les bancs des fichiers changés, sur juste ce qu’il faut de machines (6 au plus) |
 | Des machines finissaient en 10 minutes, d'autres en 32 | durées remesurées, bancs trop longs coupés, trois bancs à la fois par machine |
 
 ## Les trois modes
@@ -21,6 +21,24 @@ un banc absent de la liste garde le jeu complet : c'est le cas de tous ceux qui 
     node tools/harness/tout.js --modifies                     les bancs de ce que tu viens de changer, en mode rapide
     OVALIA_RAPIDE=0 node tools/harness/tout.js --bancs=penal   le même banc, en jeu complet
     OVALIA_RAPIDE=2 node tools/harness/weekend.js --cats=gp    un banc seul, en mode rapide
+
+### Ne dessiner que les images jugées (27 décembre 2026)
+
+Un passage sur `main` prenait 95 minutes. Les bancs les plus lents jugent bien des images, mais la boucle du jeu redessinait toute la scène entre deux
+mesures. Maintenant, en mode rapide, `L.image(page)` (ou `window.__image = true` dans la page) rallume le vrai dessin, juste pour l'image voulue.
+
+| Banc | Avant | Après (même machine, mêmes voitures) | Ce qui change |
+|---|---|---|---|
+| numeros | 57 s | 14 s | sans décor, on ne dessine que les mesures ; images identiques au bit près |
+| silhouettes | 46 s | 10 s | pareil ; résultats identiques |
+| superpositions | 324 s | 97 s | il ne mesure que la page, jamais la 3D |
+| tribunes | 98 s (3 circuits) | 110 s (79 circuits) | pas de dessin, décor construit une fois, sans les voitures ; mêmes tribunes |
+| disciplines | 73 s | 35 s | une page pour toutes les catégories, pas de dessin pendant la capture |
+
+Vérifié en cassant le jeu exprès (un numéro caché, une erreur dans le jeu) : les bancs le voient toujours.
+
+Pièges : ce qui n'est préparé qu'une fois (reflets du ciel, schéma des dégâts) doit l'être dessin allumé, donc l'allumer avant `startRace` si l'image
+compte. Après `G.render()`, éteindre avant `page.screenshot` : l'image reste, et la boucle ne redessine pas derrière.
 
 ## Est-ce le même jeu ?
 
@@ -40,7 +58,7 @@ et **chaque lundi tout tourne en jeu complet**, bancs longs compris (à la deman
 ### Mise en ligne « Failed » en série (25 décembre 2026)
 
 Le site n'était pas cassé. GitHub prête 20 machines ; les bancs de cinq branches déjà fusionnées les occupaient. La mise en ligne attendait
-une machine, et chaque fusion suivante annulait celle qui attendait. D'où l'arrêt des bancs à la fusion, et 10 machines au plus par branche
+une machine, et chaque fusion suivante annulait celle qui attendait. D'où l'arrêt des bancs à la fusion, et 6 machines au plus par branche
 (6 pour `main`). Si cela revient : ne plus rien fusionner jusqu'à ce que « pages build and deployment » soit vert.
 
 ## Pour un nouveau banc

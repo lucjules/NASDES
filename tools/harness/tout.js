@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* Tous les bancs qui rendent un verdict, lancés par groupes (audit 8, lot I). La même commande sert sur ta machine et sur GitHub
-   (.github/workflows/bancs.yml), qui répartit tous les bancs sur 10 machines au plus à chaque envoi.
+   (.github/workflows/bancs.yml), qui répartit tous les bancs sur 10 machines au plus (6 pour une branche).
    - chaque banc tourne dans son processus, avec un temps limite ; ses sorties vont dans <out>/<banc>.txt, ses captures dans <out>/captures/<banc>/ ;
    - un banc échoue si son code de sortie n'est pas 0, s'il dépasse son temps, ou s'il écrit une ligne « ÉCHEC » ;
    - les bancs sensibles à la charge (seul: 1) passent après les autres, un par un ;
@@ -170,32 +170,35 @@ const G = {
     { n: 'anti-triche-ia', c: H + 'anti-triche.js --skip=C,D', t: 2400, seul: 1, long: 1 }
   ]
 };
-/* mode rapide (docs/TESTS-RAPIDES.md). Ces bancs ne jugent aucune image : ils tournent sans dessin ni décor (2), ou sans dessin seulement (1 : ils ont
+/* mode rapide (docs/TESTS-RAPIDES.md). Ces bancs ne jugent aucune image, ou seulement celles qu'ils allument eux-mêmes (L.image) : ils tournent sans dessin ni décor (2), ou sans dessin seulement (1 : ils ont
    besoin du décor, pour les caméras ou les objets posés). Un banc absent de ces listes garde le jeu complet. OVALIA_RAPIDE=0 : le jeu complet pour tous */
 const RAPIDE = {
   2: ('tenir tenir-tout batterie-fe promesses tours-vrais direction-gp fiches glisse determinism project-check save-migration nav reglages effets-reglages races secteurs-drs depart penal attaque direction caracteres reprise flashback enchainements ' +
     'courses-longues mfd pneus-pluie radio confort voix categories regles qualifs ui-en ui-fr pilote recit calendrier carriere-vraie journal epoques piste-gp developpement achats intersaison patron histoire ' +
-    'equilibre weekend weekend-simule en-ligne arrivees-en-ligne kart-en-ligne synchro defi modes sauvegarde anti-triche anti-triche-ia').split(' '),
-  1: ('mecanos route doigt coach temps-forts rediffusion plafonds vues tele podium son musique standings volant inclinaison patron-ui ecuries chevauchements chevauchements-tout').split(' ')
+    'equilibre weekend weekend-simule en-ligne arrivees-en-ligne kart-en-ligne synchro defi modes sauvegarde anti-triche anti-triche-ia numeros silhouettes superpositions').split(' '),
+  1: ('mecanos route doigt coach temps-forts rediffusion plafonds vues tele podium son musique standings volant inclinaison patron-ui ecuries chevauchements chevauchements-tout tribunes disciplines').split(' ')
 };
 const tronc = (n) => n.replace(/-\d+$/, ''), mode = (n) => process.env.OVALIA_RAPIDE || (RAPIDE[2].includes(tronc(n)) ? '2' : RAPIDE[1].includes(tronc(n)) ? '1' : '0');
-/* durées mesurées (s, déc. 2026, quatre bancs à la fois), pour répartir les bancs entre les machines ; un banc absent compte 200 s */
+/* durées mesurées sur les machines de GitHub (s, 27 déc. 2026, trois bancs à la fois ; ici, compter la moitié), pour répartir les bancs entre les machines et lancer les plus
+   longs d'abord ; un banc absent compte 200 s. Les remettre à jour avec le journal d'un passage sur main */
 const DUREE = {
-  doigt: 60, 'route-1': 100, 'route-2': 100, tenir: 90, 'batterie-fe-1': 250, 'batterie-fe-2': 250, 'tenir-tout': 800, 'promesses-1': 90, 'promesses-2': 90, 'tours-vrais': 90,
-  'direction-gp': 90, glisse: 25, 'ui-en-1': 117, 'ui-en-2': 430, 'ui-en-3': 306, tribunes: 1130, mfd: 75, 'pneus-pluie': 40, patron: 242, 'numeros-1': 350, 'numeros-2': 350, 'numeros-3': 350, 'numeros-4': 350,
-  'superpositions-1': 220, 'superpositions-2': 220, 'superpositions-3': 220, 'superpositions-4': 220, 'superpositions-5': 220, tele: 247, radio: 357,
-  volant: 92, 'disciplines-1': 600, 'disciplines-2': 600, 'disciplines-3': 600, 'disciplines-4': 600,
-  'temps-forts': 375, rediffusion: 90, plafonds: 60, vues: 150, podium: 456, direction: 388, 'contexte-1': 420, 'contexte-2': 420, 'contexte-3': 420,
-  silhouettes: 355, 'en-ligne': 305, 'arrivees-en-ligne': 150, determinism: 199, chevauchements: 93, synchro: 168, standings: 61, histoire: 64, ecuries: 146, flashback: 34, enchainements: 50, garage: 175, mecanos: 60, modeles: 90,
-  public: 420, fiches: 92, coach: 269, confort: 122, inclinaison: 23, voix: 34, categories: 61, 'regles-1': 60, 'regles-2': 70, 'secteurs-drs': 71, 'weekend-simule': 143, 'project-check': 66, reprise: 78, attaque: 189, caracteres: 36, achats: 56, nav: 49, sauvegarde: 80, 'menu-carriere': 54, trophees: 118, 'patron-ui': 45,
-  ecurie: 57, defi: 44, 'kart-en-ligne': 90, modes: 68, son: 66, musique: 36, reflets: 2220, 'courses-longues': 1440, 'chevauchements-tout': 1190, 'ui-fr-1': 630, 'ui-fr-2': 630, 'ui-fr-3': 630,
-  'anti-triche-ia': 600, memoire: 550, 'contexte-max': 355, niveaux: 430, depart: 14, 'save-migration': 20, reglages: 14, 'effets-reglages': 6, developpement: 6, statique: 1,
-  'races-1': 103, 'races-2': 103, 'races-3': 123, 'races-4': 107, 'penal-1': 280, 'penal-2': 280, 'penal-3': 60, 'qualifs-1': 67, 'qualifs-2': 125, 'pilote-1': 174, 'pilote-2': 170, 'pilote-3': 434,
-  'recit-1': 91, 'recit-2': 100, 'intersaison-1': 113, 'intersaison-2': 91, 'weekend-1': 300, 'weekend-2': 300, 'weekend-3': 300, 'weekend-4': 300, 'anti-triche-1': 300, 'anti-triche-2': 300, rapide: 55, calendrier: 13, 'mise-a-jour': 60, journal: 20
+  achats: 75, 'anti-triche-1': 182, 'anti-triche-2': 73, 'anti-triche-ia': 960, 'arrivees-en-ligne': 147, attaque: 208, 'batterie-fe-1': 294, 'batterie-fe-2': 533, calendrier: 28,
+  caracteres: 61, 'carriere-vraie': 177, categories: 103, chevauchements: 131, 'chevauchements-tout': 1904, coach: 230, confort: 154, 'contexte-1': 1083, 'contexte-2': 506,
+  'contexte-3': 390, 'contexte-max': 568, 'courses-longues': 2304, defi: 113, depart: 28, determinism: 181, developpement: 29, direction: 326, 'direction-gp': 99, 'disciplines-1': 509,
+  'disciplines-2': 458, 'disciplines-3': 355, 'disciplines-4': 572, doigt: 125, ecurie: 309, ecuries: 238, effets: 872, 'effets-reglages': 16, 'en-ligne': 285, enchainements: 139,
+  'epoques-1': 149, 'epoques-2': 104, fiches: 131, flashback: 186, fluidite: 338, garage: 438, glisse: 25, histoire: 85, inclinaison: 101, 'intersaison-1': 108, 'intersaison-2': 139,
+  journal: 53, 'kart-en-ligne': 64, mecanos: 138, memoire: 880, 'menu-carriere': 163, mfd: 188, 'mise-a-jour': 110, modeles: 425, modes: 210, musique: 24, nav: 56, niveaux: 688,
+  'numeros-1': 350, 'numeros-2': 337, 'numeros-3': 380, 'numeros-4': 139, patron: 437, 'patron-ui': 183, 'penal-1': 278, 'penal-2': 428, 'penal-3': 46, 'pilote-1': 655, 'pilote-2': 533,
+  'pilote-3': 882, 'piste-gp': 73, plafonds: 96, 'pneus-pluie': 64, podium: 483, 'project-check': 145, 'promesses-1': 66, 'promesses-2': 288, public: 694, 'qualifs-1': 212,
+  'qualifs-2': 375, 'races-1': 203, 'races-2': 195, 'races-3': 288, 'races-4': 210, radio: 328, rapide: 117, 'recit-1': 344, 'recit-2': 186, rediffusion: 95, reflets: 3552, reglages: 34,
+  'regles-1': 61, 'regles-2': 52, reprise: 173, 'route-1': 65, 'route-2': 81, sauvegarde: 75, 'save-migration': 41, sechage: 399, 'secteurs-drs': 126, silhouettes: 373, son: 75,
+  standings: 170, statique: 1, 'superpositions-1': 466, 'superpositions-2': 327, 'superpositions-3': 562, 'superpositions-4': 442, 'superpositions-5': 535, synchro: 182, tele: 471,
+  'temps-forts': 466, tenir: 162, 'tenir-tout': 1280, 'tours-vrais': 82, tribunes: 300, trophees: 230, 'ui-en-1': 229, 'ui-en-2': 905, 'ui-en-3': 355, 'ui-fr-1': 1008, 'ui-fr-2': 1008,
+  'ui-fr-3': 1008, voix: 58, volant: 285, vues: 240, 'weekend-1': 505, 'weekend-2': 594, 'weekend-3': 526, 'weekend-4': 824, 'weekend-simule': 396
 };
 /* --tranche=3/18 : la troisième de 18 parts de durées voisines (le plus long d'abord, à la machine la moins chargée). Plusieurs bancs (--par)
    tournent ensemble sur une machine : un banc ordinaire y pèse sa durée divisée par --par ; un banc « seul », sa durée entière. */
-const CIBLE = 360, poids = (b) => (DUREE[b.n] || 200) / (b.seul ? 1 : PAR);
+const CIBLE = 720, poids = (b) => (DUREE[b.n] || 200) / (b.seul ? 1 : PAR);
 function tranche(all, spec) {
   const [i, n] = spec.split('/').map(Number), load = Array(n).fill(0), out = [], w = poids;
   for (const b of all.slice().sort((x, y) => w(y) - w(x))) { const k = load.indexOf(Math.min(...load)); load[k] += w(b); if (k === i - 1) out.push(b); }
@@ -309,14 +312,15 @@ function run(b, k) {
   });
 }
 async function bench(b) {
-  let r, k = 0; for (; k < TRY; k++) { r = await run(b, k); if (r.ok) break; }
+  let r, k = 0, avant = null; for (; k < TRY; k++) { r = await run(b, k); if (r.ok) break; avant = r; }
+  if (r.ok && avant) r.note = avant.why.slice(0, 2).map((w) => 'NON JUGÉ au 1er essai : ' + w).concat(r.note);          // un banc qui passe une fois sur deux : dire pourquoi, sans aller ouvrir les journaux
   Object.assign(b, r, { again: r.ok && k > 0 ? k + 1 : 0 });
   console.log((r.ok ? 'OK     ' : 'ÉCHEC  ') + b.g + ' · ' + b.n + ' (' + r.s + ' s)' + (b.again ? ' · au ' + b.again + 'e essai' : '') + r.why.concat(r.note).map((w) => '\n         ' + w).join(''));
   if (!r.ok && process.env.GITHUB_ACTIONS) console.log('::error title=Banc ' + b.n + '::' + (r.why[0] || 'code de sortie ' + r.code).replace(/[\r\n]/g, ' '));
 }
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { for (const p of live) p.stop(); process.exit(130); });
 (async () => {
-  fs.mkdirSync(OUT, { recursive: true }); const t0 = Date.now(), q = list.filter((b) => !b.seul).sort((x, y) => y.t - x.t), alone = list.filter((b) => b.seul);
+  fs.mkdirSync(OUT, { recursive: true }); const t0 = Date.now(), q = list.filter((b) => !b.seul).sort((x, y) => (DUREE[y.n] || 200) - (DUREE[x.n] || 200)), alone = list.filter((b) => b.seul);
   await Promise.all(Array.from({ length: PAR }, async () => { while (q.length) await bench(q.shift()); }));
   for (const b of alone) await bench(b);
   const bad = list.filter((b) => !b.ok), md = ['## Bancs : ' + (bad.length ? bad.length + ' échec(s) sur ' + list.length : list.length + ' sur ' + list.length + ' passent') + ' · ' + (arg('tranche', '') ? 'tranche ' + arg('tranche', '') : groups.join(', ')) + ' · ' + Math.round((Date.now() - t0) / 60000) + ' min', '',
