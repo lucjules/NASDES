@@ -72,7 +72,7 @@
       [['cam', 'caméra'], ['mirror', 'rétroviseur'], ['reset', 'replacer'], ['flash', 'flashback'], ['pause', 'pause']].map(([a, n]) => L(a) + ' ' + T(n)).join(' · ') + ' · H ' + T('aide');
     if (el.textContent !== t) el.textContent = t;
     if (!Input.state.touch && !Input.state.pad && G.root && G.root.meta && !G.root.meta.cmd && G.race.state !== 'menu') {          // une fois : la conduite aux flèches était la règle jusqu'ici
-      G.root.meta.cmd = 1; G.persist(); if (L('mUp') === '↑') G.toast('Nouvelles commandes : {k} pour conduire, les flèches pour le menu rapide (à changer dans Réglages)', 6500, { k: ['gas', 'left', 'brake', 'right'].map(L).join(' ') });
+      G.root.meta.cmd = 1; if (L('mUp') === '↑') G.toast('Nouvelles commandes : {k} pour conduire, les flèches pour le menu rapide (à changer dans Réglages)', 6500, { k: ['gas', 'left', 'brake', 'right'].map(L).join(' ') });
     }
   };
   const showHelp = (s) => { helpUntil = performance.now() + s * 1000; document.body.classList.remove('helpoff'); helpText(); };

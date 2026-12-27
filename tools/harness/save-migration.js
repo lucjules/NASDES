@@ -77,6 +77,8 @@ const diff = (a, b, p, out) => {
     /* audit 8, lot G : écuries renommées (meta.teams), écurie et voiture choisies en course rapide (tm, seat), écurie du pilote-patron (boss) :
        neufs, à leur valeur par défaut ; une autre valeur reste une différence */
     if (strip.meta && strip.meta.teams && !Object.keys(strip.meta.teams).length) delete strip.meta.teams;
+    /* menu rapide : avis « Nouvelles commandes » déjà montré (meta.cmd), neuf */
+    if (strip.meta && !(ref.meta && 'cmd' in ref.meta)) delete strip.meta.cmd;
     /* refonte, lot 5 : modèle de voiture choisi par catégorie (meta.mdl), neuf, vide au départ */
     if (strip.meta && strip.meta.kit && !Object.keys(strip.meta.kit).length) delete strip.meta.kit;          // casques achetés en carrière
     if (strip.meta && strip.meta.mdl && !Object.keys(strip.meta.mdl).length) delete strip.meta.mdl;
