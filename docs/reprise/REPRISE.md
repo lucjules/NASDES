@@ -26,11 +26,11 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | --- | --- | --- |
 | 1. Ce qui gâche l'image | **En ligne** | PR 147 et 152, `docs/IMAGE.md` |
 | 2. Caméras | **En ligne**, vérification finale à faire | PR 148 et 150, `docs/CAMERAS.md` |
-| 3. Écran de course | Pas commencé | Branche `claude/project-thread-5tfrl2` |
-| 4. Avant la course | Pneus pluie au stand **en ligne** ; le reste est **écrit**, à tester | PR 147 ; branche `claude/project-thread-5tfrl2` |
+| 3. Écran de course | Pas commencé |  |
+| 4. Avant la course | Pneus pluie au stand **en ligne** ; le reste est **écrit**, deux tests en échec | PR 147 ; PR 165, branche `claude/project-thread-5tfrl2`, `docs/AVANT-COURSE.md` |
 | 5. Personnages | Base en ligne, pas encore visible en jouant. Pilote au volant **commencé** | PR 151 et 153 ; PR 157, branche `claude/project-thread-q3cq2q` |
-| 6. Création d'écurie | Moteur et châssis **en ligne** ; les huit étapes sont **écrites**, à tester | PR 149 ; branche `claude/project-thread-w97wp3` |
-| 7. Points | Pas commencé |  |
+| 6. Création d'écurie | Moteur et châssis **en ligne** ; les huit étapes sont **écrites**, essais à finir | PR 149 ; PR 166, branche `claude/project-thread-w97wp3`, `docs/reprise/ECURIE.md` |
+| 7. Points | Pas commencé | `docs/reprise/ECURIE.md`, branche du lot 6 |
 | 8. Discussions, kart | **Commencé** | PR 161, branche `claude/project-thread-hs2r8c`, `docs/SCENES.md` |
 | 9. Arrivées, première partie | **Commencé** : kart seulement | PR 159, branche `claude/project-thread-xhsrfc`, `docs/ARRIVEES.md` |
 | 10. Arrivées, deuxième partie | Pas commencé | Même branche que le lot 9 |
@@ -38,12 +38,12 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 12. Nature et piste | **Commencé**, bien avancé | PR 158, branche `claude/project-thread-agponm`, `docs/NATURE.md` |
 | 13. Épreuves, première partie | **Écrit**, tests à finir puis à mettre en ligne | PR 162, branche `claude/project-thread-1as51q`, `docs/EPREUVES.md` |
 | 14. Épreuves, deuxième partie | Pas commencé | Fin de `docs/EPREUVES.md`, même branche |
-| 15. Ton local | Pas commencé | |
+| 15. Ton local | Pas commencé | `docs/reprise/ECURIE.md`, branche du lot 6 |
 | 16. Discussions, autres sports | Pas commencé | `docs/SCENES.md`, branche du lot 8 |
 | 17. Aides, volant, replay | Aides **en ligne** ; volant, vent, replays gardés et photo pas commencés | PR 155, `docs/AIDES.md` ; PR 156, branche `claude/project-thread-tx0lot`, `docs/SUITE-VOLANT-REPLAYS.md` |
-| 18. Kart en salle, un étage | **Écrit**, tests à finir puis à mettre en ligne | Branche `claude/project-thread-evzbdw`, `docs/SALLES.md` |
-| 19. Kart en salle, deux étages | Pas commencé | |
-| 20. Variété du kart | Pas commencé | |
+| 18. Kart en salle, un étage | **Écrit**, tests à finir puis à mettre en ligne | PR 164, branche `claude/project-thread-evzbdw`, `docs/SALLES.md` |
+| 19. Kart en salle, deux étages | Pas commencé, tracés prêts | `docs/SALLES-RESTE.md`, même branche |
+| 20. Variété du kart | Pas commencé, deux tracés prêts | `docs/SALLES-RESTE.md`, même branche |
 | 21. Contrôle final | À faire quand tout est en ligne | Voir plus bas |
 | Tests plus rapides | Premier gain en ligne | PR 154, fin de `docs/TESTS-RAPIDES.md` |
 
@@ -56,13 +56,19 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 ### Lot 2 : caméras
 Regarder les sept vues en Hyper Max, dans plusieurs sports, sur ordinateur et téléphone. Relancer le banc `superpositions` : le rétroviseur s'affiche maintenant dans les vues Nez et Embarquées.
 
-### Lots 3 et 4 : écran de course et avant-course
-Le choix des pneus pluie au stand est en ligne (PR 147). L'écran d'avant-course (ciel, pluie tour par tour, deux plans comparés) et la pluie par sport sont écrits, mais **pas encore envoyés sur GitHub au moment de cette note** : regarder la branche `claude/project-thread-5tfrl2` et les pull requests ouvertes.
+### Lot 4 : avant la course
+Détail : `docs/AVANT-COURSE.md` sur la branche `claude/project-thread-5tfrl2` (PR 165). L'écran montre déjà le ciel, la pluie tour par tour, deux plans comparés et le choix des pneus. En kart, le choix vaut pour toute la course ; le Grand Prix a des intermédiaires ; sur ovale et sur terre, l'averse arrête la course.
+1. Intégrer main (il y a un conflit).
+2. Corriger deux bancs en échec : `weekend-1` (courses bloquées sur la grille, sans doute le bouton du nouvel écran) et `epoques-1` (contrôle des gommes, sans doute les intermédiaires). Causes non vérifiées.
+3. Lancer `anti-triche-1` et `2`, `weekend-2` à `4`, `tele`, `radio`, `superpositions`, `ui-en`, puis fusionner.
 
-Reste pour l'écran (lot 3) : chaque information une seule fois, éléments à couper et à déplacer, centre libre, écran presque vide en cockpit. Défauts connus :
-- « Dernier / Meilleur » vides et écran du volant faux en qualifications (place, T1/50) ;
-- en Cockpit, en virage serré, le bras passe devant l'écran et l'arceau est coupé ;
-- l'époque 2026 affiche encore des mots de l'ancien système (DRS).
+### Lot 3 : écran de course
+Rien n'est codé.
+- Chaque information une seule fois, éléments à couper et à déplacer, centre libre dans toutes les vues, Cockpit presque vide.
+- Qualifications : menu rapide sur une page, « Dernier / Meilleur » remplis, écran du volant juste (place, T1/50), gomme et « P » au classement.
+- Message « il faut moins de Infinity s », plan avec secteurs et zones d'aileron, cadrans des monoplaces, classement et rétroviseur plus grands.
+- Mots de l'époque 2026, un seul choix de DRS, aide des touches seulement aux premières courses.
+- En Cockpit, en virage serré, le bras passe devant l'écran et l'arceau est coupé.
 
 ### Lot 5 : personnages
 1. PR 157 : le kart est bon. Corriger le midget et le sprint car, où le bassin et une main percent la carrosserie.
@@ -72,7 +78,12 @@ Reste pour l'écran (lot 3) : chaque information une seule fois, éléments à c
 5. Mesurer la fluidité. Piège : `js/06k-pilotes.js` reste juste avant `js/17-pwa.js` dans `index.html`.
 
 ### Lots 6 et 7 : écurie et points
-Le choix du moteur et du châssis est en ligne (PR 149). La création de l'écurie en huit étapes, avec le départ en kart, est écrite sur la branche `claude/project-thread-w97wp3` : il reste les derniers essais et la mise en ligne. Vérifier que les anciennes carrières continuent. Le lot 7 (quatre compteurs clairs, un seul écran après la course) n'est pas commencé.
+Détail : `docs/reprise/ECURIE.md` sur la branche `claude/project-thread-w97wp3` (PR 166). Le choix du moteur et du châssis est en ligne (PR 149). Les huit étapes de la création marchent en jeu, et toute nouvelle carrière commence en kart.
+1. Mettre la branche à jour sur main et lancer les bancs restants, listés dans ce document.
+2. Brancher le niveau choisi sur les aides de conduite.
+3. Ouvrir une ancienne carrière et finir une course : elle doit continuer dans son sport.
+4. Regarder la bâche et les partenaires au téléphone, puis fusionner.
+5. Lot 7, pas commencé : un seul nom par chose (Points, Pièces à dépenser, Confiance de l'écurie, Argent) et un seul écran animé après la course.
 
 ### Lots 8 et 16 : discussions en 3D
 1. PR 161 : trouver pourquoi l'image reste noire quand la scène tourne toute seule. C'est peut-être un vrai défaut.
@@ -106,8 +117,9 @@ Pas commencé. Cinq niveaux visibles, de la camionnette au siège, qui remplacen
 Retour de force (Chrome et Edge sur ordinateur, à valider avec un vrai volant), vent selon la vue, replays gardés après avoir fermé le jeu, réglages photo. Les étapes précises sont dans `docs/SUITE-VOLANT-REPLAYS.md` (PR 156).
 
 ### Lots 18 à 20 : kart en salle
-1. Branche `claude/project-thread-evzbdw`, `docs/SALLES.md` : la Halle aux Palettes, le Vieux Cinéma, le kart électrique et la soirée en salle sont écrits. Finir les tests, puis mettre en ligne.
-2. Lot 19 : donner un vrai numéro d'étage à chaque morceau de piste. Aujourd'hui le moteur n'accepte qu'un pont par circuit (`Track.bridge`). Puis le Parking Moins-Deux et l'Usine Haute. Contrôler que les autres circuits n'ont pas changé.
+Détail et **tracés déjà dessinés** : `docs/SALLES-RESTE.md` sur la branche `claude/project-thread-evzbdw`.
+1. Lot 18, PR 164 : la Halle aux Palettes, le Vieux Cinéma, le kart électrique et la soirée sont codés, les tests locaux sont bons. Reprendre main, relancer `salles` et `plafonds`, fusionner. Pas essayé : une course en ligne en salle. Pas fait : l'accueil avec casque prêté, l'écho, la scène au comptoir.
+2. Lot 19, dans une pull request à part : plusieurs étages par circuit, puis le Parking Moins-Deux et l'Usine Haute. Contrôler que les 79 circuits d'avant ne changent pas.
 3. Lot 20 : Grande Serre, Hangar Ouvert, mini-kart, kart d'endurance, soirées d'hiver. La Nuit des Deux Étages passe par le système d'invitations du lot 13.
 
 ### Tests
