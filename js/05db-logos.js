@@ -94,7 +94,7 @@ const LOGOS = (() => {
       if (s.main) k = 0; const r = Marques.uv(B[s.main ? 0 : 1 + (k++ % Math.max(1, B.length - 1))] != null ? B[s.main ? 0 : 1 + ((k - 1) % Math.max(1, B.length - 1))] : B[0], true), n = pos.length / 3;
       s.P.forEach((p, i) => { pos.push(p[0], p[1], p[2]); uv.push(r[0] + (r[2] - r[0]) * s.t[i][0], r[1] + (r[3] - r[1]) * s.t[i][1]); part.push(s.part); }); for (const i of s.ix) idx.push(n + i);
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.userData.part = part; g.computeBoundingSphere(); return g;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.userData.part = part; g.computeVertexNormals(); g.computeBoundingSphere(); return g;
   }
   return { geometry, slots };
 })();
