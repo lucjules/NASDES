@@ -34,22 +34,22 @@ const ShadowLod = (() => {
   return { apply, get active() { return was; } };
 })();
 
-/* voitures lointaines (niveaux Haut et plus) : au-delà de 40 m (50 m en Haut, 70 m en Hyper Max ; plus loin avec un téléobjectif), la carrosserie
+/* voitures lointaines (niveaux Moyen et plus) : au-delà de 40 m (22 m en Moyen, 50 m en Haut, 70 m en Hyper Max ; plus loin avec un téléobjectif), la carrosserie
    complète (jusqu'à 25 000 triangles) laisse la place à la même en deux fois moins fin, ou trois. Les voitures de même livrée partagent
    cette forme. Les roues tournent et braquent comme sur la vraie (même squelette, 15zb-vehicules.js) ; les salissures suivent. Gardent
    leur carrosserie : le joueur, une voiture personnalisée, et une voiture vraiment abîmée (pièce perdue, tôle enfoncée) */
 const FarBody = (() => {
-  const DIST = [0, 0, 50, 40, 70], GAP = 4, DMG = 12;          // GAP : marge pour ne pas alterner à la limite ; DMG : dégâts à partir desquels la tôle se voit enfoncée de loin
+  const DIST = [0, 22, 50, 40, 70], GAP = 4, DMG = 12;          // GAP : marge pour ne pas alterner à la limite ; DMG : dégâts à partir desquels la tôle se voit enfoncée de loin
   const shapes = new Map();
   let st = new WeakMap(), budget = 0;
   /* carrosserie allégée, partagée. Construite comme rebuildCar (05c-bodies.js), sans toucher aux repères notés pour les vraies */
   function shape(car, lod) {
-    const key = [car.kind, car.color, car.accent, car.mdl | 0, car.comp, lod].join('|'); let S = shapes.get(key); if (S) return S;
+    const lk = teamLook(car), key = [car.kind, car.color, car.accent, car.mdl | 0, car.comp, lod, lk.pat, lk.rim].join('|'); let S = shapes.get(key); if (S) return S;
     if (budget <= 0) return null; budget--;
     const lv = CarLOD.lv, W = WHEEL_LOG, H = HEAD_LOG, P = WIPE_LOG, C = CABIN_LOG; let g, wheels;
     CarLOD.lv = lod; WHEEL_LOG = [];
     try {
-      CarFinish.begin(car.kind, car.comp); try { g = buildBody(car.kind, car.color, car.accent, car.mdl ? { mdl: car.mdl } : undefined); } finally { CarFinish.end(); }
+      CarFinish.begin(car.kind, car.comp); try { g = buildBody(car.kind, car.color, car.accent, car.mdl ? Object.assign(lk, { mdl: car.mdl }) : lk); } finally { CarFinish.end(); }
       CarFinish.prep(g); wheels = WHEEL_LOG;
     } finally { CarLOD.lv = lv; WHEEL_LOG = W; HEAD_LOG = H; WIPE_LOG = P; CABIN_LOG = C; }
     const t = WheelRig.tag({ geo: g, wheels });
@@ -93,7 +93,7 @@ const FarBody = (() => {
     const R = car.wRig, near = !!R && cam2 < WheelRig.NEAR * WheelRig.NEAR; if (R) R.mesh.visible = near; car.bodyMesh.visible = !near; if (car.glassMesh) car.glassMesh.visible = true;
   }
   function apply(G, cam) {
-    const lv = CarLOD.lv, on = lv >= 2 && !(typeof Photo !== 'undefined' && Photo.on) && !(typeof Duo !== 'undefined' && Duo.on);
+    const lv = CarLOD.lv, on = lv >= 1 && !(typeof Photo !== 'undefined' && Photo.on) && !(typeof Duo !== 'undefined' && Duo.on);
     const zoom = Math.max(1, 0.625 / Math.tan(Math.max(1, cam.fov) * Math.PI / 360)), lim = DIST[Math.min(4, lv)] * (Gfx.touch() ? 0.8 : 1) * zoom;
     budget = 1;          // une forme neuve par image au plus : pas d'à-coup sur la grille
     for (const c of G.cars) {
@@ -107,7 +107,7 @@ const FarBody = (() => {
     }
   }
   /* derrière l'écran de chargement : les formes de la grille, 5 à 15 ms chacune (sinon une par image, en course) */
-  function warm(G) { if (CarLOD.lv < 2) return; for (const c of G.cars) if (!c.absent && c !== G.player && !c.livery && c.geo) { budget = 1; shape(c, CarLOD.lv >= 3 ? 2 : 1); } }
+  function warm(G) { if (CarLOD.lv < 1) return; for (const c of G.cars) if (!c.absent && c !== G.player && !c.livery && c.geo) { budget = 1; shape(c, CarLOD.lv >= 3 ? 2 : 1); } }
   /* nouvelle course : tout est rendu, les formes utiles sont refaites */
   function reset(G) { for (const c of G.cars || []) { const F = st.get(c); if (F) { hide(c, F, 0); drop(c); } } st = new WeakMap(); for (const S of shapes.values()) S.g.dispose(); shapes.clear(); }
   return { apply, warm, reset, get count() { return shapes.size; }, of: (c) => { const F = st.get(c); return !!(F && F.on); } };
