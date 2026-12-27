@@ -104,7 +104,7 @@ Object.assign(I18N.en, {
   'Conduire': 'Driving', 'Pneus et stands': 'Tyres and pits', 'Drapeaux': 'Flags',
   '<b>Freine avant le virage</b>, tourne, puis remets les gaz en sortie. « Conseils de pilotage » affiche LÂCHE et FREINE au bon moment.': '<b>Brake before the corner</b>, turn, then get back on the throttle at the exit. “Driving tips” shows LIFT and BRAKE at the right moment.',
   '<b>Sillage</b> : juste derrière une voiture, tu vas plus vite en ligne droite, mais tu perds de l\'appui en virage.': '<b>Slipstream</b>: right behind a car you go faster on the straights, but you lose downforce in corners.',
-  '<b>Trop difficile ?</b> Réglages, Pilotage : l\'aide à la conduite et l\'aide de stabilité.': '<b>Too hard?</b> Settings, Driving: driving assist and stability assist.',
+  '<b>Trop difficile ?</b> Réglages, Pilotage : aides à la direction, au freinage, trajectoire au sol.': '<b>Too hard?</b> Settings, Driving: steering and braking assists, racing line.',
   '<b>Pneus</b> : ils s\'usent surtout en virage et perdent de l\'adhérence.': '<b>Tyres</b>: they wear mostly in corners and lose grip.',
   '<b>Arrêt</b> : pneus neufs et réparations. Il se prépare et se demande en course, dans le menu rapide.': '<b>Pit stop</b>: new tyres and repairs. You prepare and request it during the race, in the quick menu.',
   '<b>Pluie</b> : passe aux pneus pluie quand la piste est mouillée ; sur le sec, ils sont bien moins bons.': '<b>Rain</b>: switch to wet tyres when the track is wet; on a dry track they are much worse.',

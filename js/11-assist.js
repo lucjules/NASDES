@@ -1,16 +1,16 @@
 'use strict';
 /* =====================================================================
    8c. AIDES À LA CONDUITE — uniquement sur la voiture du joueur (niveau 0 : aucune · 1 : légère · 2 : forte)
-   • Tenue de couloir : quand le joueur lâche la direction, la voiture garde son couloir (poursuite de la ligne, comme l'IA) ; dès qu'il braque, l'aide s'efface.
-   • Protection de virage : le gaz est coupé (puis un peu de frein au niveau 2) quand la vitesse dépasse ce que l'adhérence permet dans le virage à venir.
+   Chaque aide a son réglage (docs/AIDES.md) : direction (`assist`), freinage (`brakeA`), stabilité (`esp`), et dans stepCar ABS (`abs`) et antipatinage (`tc`).
+   • Tenue de couloir (direction) : quand le joueur lâche la direction, la voiture garde son couloir (poursuite de la ligne, comme l'IA) ; dès qu'il braque, l'aide s'efface.
+   • Protection de virage (freinage) : le gaz est coupé (puis un peu de frein au niveau 2) quand la vitesse dépasse ce que l'adhérence permet dans le virage à venir.
    Le but : un clavier ou un doigt ne peut pas doser la direction au centième ; l'aide absorbe les micro-corrections sans supprimer la conduite.
    ===================================================================== */
 const Assist = (() => {
   const T = Track, tmp = {}, _p = { vMax: 0, accel: 0, grip: 0, brake: 0 };
-  const LV = [null,
-    { w: 0.72, kLim: 1.04, brake: 0 },        // légère : stabilise, coupe le gaz si on va tout droit dans le mur
-    { w: 0.95, kLim: 0.95, brake: 1 }];       // forte : conduite quasi automatique, le joueur gère gaz, frein et dépassements
-  let lane = 0, laneOn = false, level = 0, act = 0, sMem = 0;
+  const STEER = [0, 0.72, 0.95];          // poids de l'aide quand le joueur lâche la direction
+  const BRAKE = [null, { kLim: 1.04, brake: 0 }, { kLim: 0.95, brake: 1 }];          // légère : coupe le gaz si on va tout droit dans le mur ; forte : freine aussi
+  let lane = 0, laneOn = false, level = 0, blv = 0, act = 0, sMem = 0;
   /* vitesse maximale tenable d'ici 260 m dans le couloir latT (limite d'adhérence × k, avec anticipation du freinage) */
   function limitAhead(car, grip, latT, k, dec = 10) {
     const s = car.pj.s, a = car.P.aero || 0, gf = grip / (_p.bankK || 1), g0 = a ? gf / aeroF(a, car.vf) : gf, rb = Phys.real; let best = 1e9;          // appui : adhérence à la vitesse du virage ; dévers du virage visé (mode Réaliste)
@@ -37,7 +37,7 @@ const Assist = (() => {
     out.thr *= 1 - (car.esp === 2 ? 0.8 : 0.45) * smooth01((b - e[1]) / 4); act = Math.max(act, 0.6);
   }
   function help(car, raw, out) {
-    const L = LV[level]; if (!L) { laneOn = false; return out; }
+    const W = STEER[level], L = BRAKE[blv]; if (!W && !L) { laneOn = false; return out; }
     const pj = car.pj, v = Math.hypot(car.vx, car.vz);
     if (car.sd) { laneOn = false; return out; }          // dérapage lancé par le joueur (drift) : il garde la main
     if (car.out || car.pit || car.finished || car.surface !== 0 || v < 20 || Math.abs(car.vl) > 5.5 || Math.abs(pj.lat) > T.HW) { laneOn = false; return out; }   // pas d'aide à l'arrêt, hors piste, en glissade, aux stands
@@ -48,14 +48,15 @@ const Assist = (() => {
     const Ld = Math.max(16, 0.55 * v + 6);
     T.frame(pj.s + Ld, tmp);
     const err = normAngle(Math.atan2(tmp.x + tmp.lx * lane - car.x, tmp.z + tmp.lz * lane - car.z) - car.th + (car.sb || 0));
-    if (Math.abs(err) < 0.5) {
+    if (W && Math.abs(err) < 0.5) {
       const wDes = v * 2 * Math.sin(err) / Ld, wCap = 1.1 * grip / Math.max(v, 4), x = clamp(wDes / wCap, -1, 1);
       const xs = Math.sign(x) * Math.pow(Math.abs(x), 1 / 1.25);
-      const a = L.w * (1 - smooth01((mag - 0.05) / 0.45));                // poids de l'aide : 0 si le joueur braque franchement
+      const a = W * (1 - smooth01((mag - 0.05) / 0.45));                // poids de l'aide : 0 si le joueur braque franchement
       out.steer = raw.steer * (1 - a) + xs * a;
       if (a > 0.3 && Math.abs(xs) > 0.15) act = 1;
     }
     // --- vitesse : protection de virage
+    if (!L) return out;
     const lim = limitAhead(car, grip, pj.lat, L.kLim);
     if (v > lim) {
       const over = v - lim;
@@ -66,6 +67,6 @@ const Assist = (() => {
     return out;
   }
   const limit = (car, k, dec) => limitAhead(car, carPerf(car, _p).grip, car.pj.lat, k, dec);          // dec : ralentissement compté (m/s²) ; plus il est doux, plus on est prévenu tôt
-  return { apply, limit, set level(v) { level = v; laneOn = false; }, get level() { return level; }, get active() { return act; }, reset() { laneOn = false; act = 0; } };
+  return { apply, limit, set level(v) { level = v; laneOn = false; }, get level() { return level; }, set brake(v) { blv = v | 0; }, get brake() { return blv; }, get active() { return act; }, reset() { laneOn = false; act = 0; } };
 })();
 
