@@ -283,6 +283,8 @@ function slideStep(car, h, v, grip, thr, brk, surf) {
   return dr ? 2.4 * Math.abs(Math.sin(car.sb)) : 0;          // m/s² perdus en travers (gomme arrachée)
 }
 
+/* antipatinage : part de la puissance qui fait glisser l'arrière d'une voiture d'époque, avec l'aide complète, moyenne, sans aide */
+const TC_PO = [0.45, 0.7, 1], aidOff = (car) => !!(car.P.slDeg || Track.dirt || car.fun);          // ABS et antipatinage : sans objet sur terre, en drift, en rallycross et en Kart fun
 function stepCar(car, h) {
   const pj = car.pj;
   if (car.hold) { car.vx = 0; car.vz = 0; car.w = 0; }          // frein de parking (arrêt aux stands) : immobile, même si on la pousse
@@ -318,17 +320,31 @@ function stepCar(car, h) {
     if (P.pwr) {
       po = P.pwr * thr * sp * gk * (1 - Math.min(1, k));
       if (car.ai) { ac *= 1 - 0.6 * po * Math.min(1, Math.abs(car.aLat || 0) / Math.max(4, grip)); po = 0; }          // les adversaires dosent les gaz : ils perdent un peu de poussée au lieu de glisser
-      else if (car.esp) po *= car.esp === 2 ? 0.25 : 0.55;          // aide de stabilité : elle dose pour toi
+      else po *= TC_PO[car.tcOff | 0];          // antipatinage : il dose pour toi
+    }
+    /* sans antipatinage (réglage « tc », docs/AIDES.md) : trop de gaz en sortie de virage lent ou au départ, les roues arrière patinent :
+       moins de poussée, et l'arrière s'échappe si la voiture tourne. Juste avant (70 à 85 % de gaz au départ), les pneus donnent tout : 2 % de poussée en plus */
+    if (car.tcOff && !car.ai) {
+      const lat = Math.min(1, Math.abs(car.aLat || 0) / Math.max(4, grip)), low = 1 - clamp(vf / (0.5 * P.vMax), 0, 1), u = gk * (0.55 + 0.65 * low) * clamp(accel / Math.max(4, grip) / 0.45, 0.5, 1.6);
+      const live = surf < 2 && !aidOff(car) && !car.hold && vf > -1, want = live ? clamp((thr * u + 0.5 * lat * lat - 1) * 1.8, 0, 1) : 0, K = car.tcOff === 2 ? 1 : 0.35, top = live ? clamp((1 - 0.5 * lat * lat) / Math.max(0.1, u), 0.5, 1) : 1;          // top : les gaz qui suffisent
+      car.spinK = (car.spinK || 0) + (want * K - (car.spinK || 0)) * (1 - Math.exp(-h / 0.1)); if (live) ac *= (1 + 0.02 * K) * lerp(1, Math.min(1 / top, 1 / thr), K) * (1 - 0.6 * car.spinK); po = Math.min(0.7, po + 0.55 * car.spinK * lat);
     }
     vf += ac * h;
-  }
+  } else if (car.spinK) car.spinK = 0;
   if (car.drs && vf > 25 && vf < car.P.vMax * (car.drsCap || 1.06)) vf += (car.drsA || 1.5) * h;          // aileron mobile ouvert : moins de traînée (audit 8, lot D : réglable ; avant, surcouche de 15n-race.js)
   if (thr < 1) {   // résistance à l'avancement quand on lève le pied
     const c = (PH.coastA + PH.coastB * vf * vf) * (1 - thr) * h;
     vf = vf > 0 ? Math.max(0, vf - c) : Math.min(0, vf + c);
   }
+  /* sans ABS (réglage « abs ») : pédale trop enfoncée, les roues avant se bloquent : on freine moins bien, la voiture tire tout droit et la gomme
+     brûle. Le seuil baisse quand on tourne. Juste avant le blocage, on freine 3 % plus fort qu'avec l'ABS */
+  let bk = 1; car.lockK = 0;
+  if (car.absOff && !car.ai && brk > 0 && vf > 4 && surf < 2 && !dead && !aidOff(car)) {
+    const lim = 0.88 - 0.25 * Math.min(1, Math.abs(car.aLat || 0) / Math.max(4, grip)), q = car.lockK = smooth01((brk - lim) / 0.1) * smooth01((vf - 4) / 5);
+    bk = Math.min(brk * 1.2, 1.03) / brk * (1 - q) + 0.84 * q;
+  }
   if (brk > 0) {
-    if (vf > 0.3) vf = Math.max(0, vf - pf.brake * gripK * brk * h);          // sur l'herbe ou le gravier, on freine aussi mal qu'on tourne
+    if (vf > 0.3) vf = Math.max(0, vf - pf.brake * gripK * brk * bk * h);          // sur l'herbe ou le gravier, on freine aussi mal qu'on tourne
     else if (dead) vf = Math.min(0, vf + pf.brake * gripK * brk * h);          // épave : elle freine et s'arrête (avant : elle repartait toute seule en marche arrière)
     else if (thr <= 0) vf = Math.max(-(car.revMax || PH.revMax), vf - PH.revAccel * brk * h);   // marche arrière (vitesse propre au véhicule)
   }
@@ -351,7 +367,7 @@ function stepCar(car, h) {
      Avant, tout surplus de braquage devenait glisse : 19° de dérive au plein braquage pour un Grand Prix, quand l'IA ne passe jamais 1,5° */
   const dz = Track.dirt, sA = dz ? null : car.P.stab, sE = car.esp && !car.P.slide && !dz ? espLv(car) : null, sb = sA && sE ? (sE[0] < sA[0] ? sE : sA) : sA || sE;
   const capK = sb && car.w * vl < 0 && vf > 1 ? lerp(1.1, sb[2], smooth01((Math.atan2(Math.abs(vl), vf) * 57.3 - sb[0]) / (sb[1] - sb[0]))) : 1.1;
-  const wCap = capK * grip * (1 + 0.5 * po) / Math.max(sp, 4) * (1 + 0.012 * bal) * (1 - 0.010 * Math.max(0, -bias) * brk);      // équilibre : sur-vireur = la voiture tourne plus volontiers
+  const wCap = capK * grip * (1 + 0.5 * po) / Math.max(sp, 4) * (1 + 0.012 * bal) * (1 - 0.010 * Math.max(0, -bias) * brk) * (1 - 0.65 * car.lockK);      // équilibre : sur-vireur = la voiture tourne plus volontiers
   const st = flip ? 0 : clamp(SL.st + car.pull, -1, 1);        // `pull` : la direction dérive après un choc
   const shaped = Math.sign(st) * Math.pow(Math.abs(st), 1.25);
   const wTarget = shaped * Math.min(Math.abs(wGeom), wCap) * (vf >= 0 ? 1 : -1);
@@ -386,7 +402,7 @@ function stepCar(car, h) {
     const C = COMP[car.comp | 0] || COMP[1], load = Math.min(Math.abs(car.aLat) / 24, 1.4);
     let wm = C.wear * Phys.wearK * (S ? setupWear(S, F, KS) : 1);
     if (C.sat) wm *= 1 + 1.2 * clamp((C.seche + 0.12 - wet) / 0.12, 0, 1);                                                       // pneus pluie sur le sec : ils fondent
-    car.tire = Math.min(1, car.tire + CFG.tire.rate * RaceK.wear * (car.P.wear || 1) * Cond.wear * wm * (CFG.tire.base + Math.pow(load, 1.5) + 0.3 * brk) * h);
+    car.tire = Math.min(1, car.tire + CFG.tire.rate * RaceK.wear * (car.P.wear || 1) * Cond.wear * wm * (CFG.tire.base + Math.pow(load, 1.5) + 0.3 * brk + 3 * car.lockK + 1.5 * (car.spinK || 0)) * h);
     /* surface de la gomme, dans tous les modes : l'herbe et le gravier la salissent, elle se nettoie en 300 m environ sur la piste ; une glissade la brûle,
        elle revient en quelques secondes. Rien sur la terre battue ni en drift, où l'on roule ainsi ; une voiture d'époque, qui glisse toujours, le sent moins */
     if (!Track.dirt && !car.fun && !car.P.slDeg) {

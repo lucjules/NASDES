@@ -7,10 +7,13 @@
 const { chromium } = require('playwright');
 const { start } = require('./serve.js');
 const RAPIDE = +process.env.OVALIA_RAPIDE || 0;
-/* les ordres de dessin ne font plus rien ; les textures, les programmes et la lecture d'une image restent vrais */
+/* les ordres de dessin ne font plus rien ; les textures, les programmes et la lecture d'une image restent vrais.
+   generateMipmap aussi : une texture chargée pendant que rien ne se dessine doit rester bonne pour l'image d'après (sinon, logos noirs).
+   window.__image = true (L.image) : le vrai dessin revient, le temps des images que le banc juge ou garde */
 const SANS_DESSIN = () => {
+  window.__image = false;
   for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) if (C)
-    for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'clear', 'blitFramebuffer', 'generateMipmap']) if (C.prototype[k]) C.prototype[k] = function () {};
+    for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'clear', 'blitFramebuffer']) { const vrai = C.prototype[k]; if (vrai) C.prototype[k] = function (...a) { if (window.__image) return vrai.apply(this, a); }; }
 };
 let srv = null, ready = null;
 function server() {          // une seule attente, partagée par les pages ouvertes en même temps
@@ -82,8 +85,10 @@ async function estimeSolo(page) {
 }
 /* laisse passer n images du jeu : un appui simulé doit durer assez d'images pour être vu, quelle que soit la machine */
 const frames = (page, n = 3) => page.evaluate((n) => new Promise((ok) => { let k = 0; const f = () => (++k >= n ? ok() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
+/* allume (ou éteint) le vrai dessin en mode rapide ; sans effet en jeu complet */
+const image = (page, on = true) => page.evaluate((on) => { window.__image = on; }, on);
 async function shot(page, file) { await page.evaluate(() => window.NASDES.Game.render()); await page.screenshot({ path: file }); }
 function close() { if (srv) srv.close(); srv = null; }
 /* machine qui ne dit rien de la vitesse du jeu : GitHub (pas de carte graphique, programmes graphiques longs à compiler), ou ralentie exprès */
 const lente = !!process.env.GITHUB_ACTIONS || +process.env.OVALIA_LENT > 1;
-module.exports = { lente, server, browser, open, sim, estimeSolo, frames, shot, close, CLOCK };
+module.exports = { lente, server, browser, open, sim, estimeSolo, frames, image, shot, close, CLOCK };
