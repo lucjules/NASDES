@@ -203,7 +203,7 @@ const Post = (() => {
       rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples, depthTexture: new THREE.DepthTexture(w, h) });
       mat.uniforms.tColor.value = rt.texture; mat.uniforms.tDepth.value = rt.depthTexture; mat.uniforms.uRes.value.set(w, h);
     }
-    const U = mat.uniforms, p = G.player, o = G.profile.opt, racing = G.race.state === 'green' || G.race.state === 'finished', chase = ChaseCam.mode < 3 && !Photo.on && !Replay.on.v;
+    const U = mat.uniforms, p = G.player, o = G.profile.opt, racing = G.race.state === 'green' || G.race.state === 'finished', chase = ChaseCam.mode !== 3 && !Photo.on && !Replay.on.v;
     const calm = !!o.motion || !o.sfx || G.paused || !racing || G.overlayOpen();
     U.uNear.value = camera.near; U.uFar.value = camera.far;
     U.uSpeed.value = calm || !o.fxBlur ? 0 : clamp((Math.hypot(p.vx, p.vz) - 45) / 40, 0, 1) * (o.sfx === 2 ? 0.045 : 0.025);
@@ -234,7 +234,7 @@ const Drops = (() => {
     $('stage').insertAdjacentElement('afterend', cv); cx = cv.getContext('2d'); spr = sprite();
   }
   function update(G, dt) {
-    const on = Look.level >= 1 && Weather.rain > 0.05 && ChaseCam.mode < 3 && !Replay.on.v && !Photo.on && !Duo.on && G.race.state !== 'menu' && !G.overlayOpen() && !G.profile.opt.motion;
+    const on = Look.level >= 1 && Weather.rain > 0.05 && ChaseCam.mode !== 3 && !Replay.on.v && !Photo.on && !Duo.on && G.race.state !== 'menu' && !G.overlayOpen() && !G.profile.opt.motion;
     if (!on) { if (shown) { shown = false; cv.style.display = 'none'; list.length = 0; } return; }
     ensure(); if (!shown) { shown = true; cv.style.display = 'block'; }
     const W = Math.round(innerWidth / 2), H = Math.round(innerHeight / 2); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }

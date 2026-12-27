@@ -52,7 +52,7 @@ const Sound = (() => {
     eng.set(engOf(p));
     for (const c of cars) if (Moteurs.prepare(ctx, engOf(c))) break;          // les moteurs du peloton se calculent d'avance, un morceau par image : pas de saccade quand une autre catégorie approche
     /* ---- régime et charge ---- */
-    const dry = !rp && (p.out || p.gone || (Phys.fuel && p.fuel != null && p.fuel <= 0)), cock = at ? 0 : ChaseCam.mode === 3 ? 1 : ChaseCam.mode === 2 ? 0.5 : 0, inp = idle && p === Game.player && !p.ai ? Input.state.throttle || 0 : 0;
+    const dry = !rp && (p.out || p.gone || (Phys.fuel && p.fuel != null && p.fuel <= 0)), cock = at ? 0 : ChaseCam.mode === 3 ? 1 : ChaseCam.mode >= 2 ? 0.5 : 0, inp = idle && p === Game.player && !p.ai ? Input.state.throttle || 0 : 0;
     let r = running ? clamp(((p.rpm == null ? v / 75 : p.rpm) - 0.18) / 0.82, 0, 1.06) : 0, thr = running ? p.thr || 0 : 0;
     if (idle) { r = 0.62 * inp * (inp > 0.7 && (t * 11) % 1 < 0.4 ? 0.9 : 1); thr = inp; }          // sur la grille, le joueur fait monter le régime (limiteur de départ)
     else if (running && p.gear <= 1 && thr > 0.3 && v < 16) r = Math.max(r, 0.5 * thr * (1 - v / 16) + r * v / 16);          // l'embrayage patine : le moteur ne repart pas du ralenti
@@ -252,14 +252,13 @@ const SETTINGS = [
   /* R8 : retransmission télé (15zzh-tele.js) */
   { key: 'tvintro', g: 'hud', label: 'Avant-course télé', hint: 'Météo, grille, moteurs ; Complet ajoute le survol du circuit en carrière. En course rapide : version courte, une fois par circuit. Un appui la passe', opts: ['Non', 'Court', 'Complet'] },
   { key: 'tvgfx', g: 'hud', label: 'Habillage télé', hint: 'Bandeaux en course : arrêts, drapeaux, arrivée ; bagarres, meilleur tour et pénalités avec « Messages en course : Tous »', opts: ['Non', 'Oui'] },
-  { key: 'tvcam', g: 'hud', label: 'Caméra télé', hint: 'La caméra de retransmission pendant les neutralisations, ou toute la course', opts: ['Non', 'Neutralisations', 'Toujours'] },
   { key: 'irep', g: 'hud', label: 'Ralenti sous neutralisation', hint: 'Après un accident, la neutralisation propose de le revoir au ralenti (T ou bouton Vue) ; la course attend', opts: ['Non', 'Proposé', 'Automatique'] },
   { key: 'cb', g: 'acc', label: 'Mode daltonien', hint: 'Couleurs des drapeaux, jauges et indicateurs adaptées', opts: ['Non', 'Rouge-vert', 'Bleu-jaune'] },
   { key: 'txt', g: 'acc', label: 'Taille du texte', hint: 'Menus et affichage en course', opts: ['100 %', '115 %', '130 %'] },
   { key: 'motion', g: 'acc', label: 'Réduire les mouvements', hint: 'Pas de tremblements de caméra, de traînées ni de flashs', opts: ['Non', 'Oui'] },
   { key: 'onehand', g: 'acc', only: 'touch', label: 'Jouer d\'une main', hint: 'Gaz automatique, direction seule ; le frein reste disponible en petit', opts: ['Non', 'Oui'] },
-  { key: 'cam', g: 'view', label: 'Caméra', hint: 'Touche C ou bouton de la manette pour en changer en course', opts: ['Poursuite', 'Poursuite haute', 'Capot', 'Cockpit', 'TV', 'Hélico'] },
-  { key: 'mirror', g: 'view', label: 'Rétroviseur', hint: 'Auto : visible en vue Capot et Cockpit · touche M', opts: ['Auto', 'Oui', 'Non'] },
+  { key: 'cam', g: 'view', label: 'Caméra', hint: 'Touche C ou bouton de la manette pour en changer en course', opts: ['Poursuite proche', 'Poursuite loin', 'Capot', 'Cockpit', 'Nez', 'Embarquée', 'Embarquée décalée'] },
+  { key: 'mirror', g: 'view', label: 'Rétroviseur', hint: 'Auto : visible quand la caméra est sur la voiture · touche M', opts: ['Auto', 'Oui', 'Non'] },
   { key: 'sens', g: 'ctrl', label: 'Sensibilité de la direction', hint: 'Plus haut : la voiture braque plus vite ; plus bas : plus de précision autour du centre. Le braquage complet reste possible', opts: ['70 %', '85 %', '100 %', '115 %', '130 %'] },
   { key: 'dead', g: 'ctrl', label: 'Zone morte', hint: 'Ignore les petits mouvements autour du centre (volant tactile, manette, inclinaison ; sans effet au clavier)', opts: ['Aucune', '5 %', '10 %', '15 %'] },
   { key: 'kcurve', g: 'ctrl', label: 'Direction au clavier', hint: 'Progressif : corrections plus fines à haute vitesse', opts: ['Linéaire', 'Progressif', 'Très progressif'] },

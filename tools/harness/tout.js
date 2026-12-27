@@ -61,6 +61,7 @@ const G = {
     { n: 'temps-forts', c: H + 'temps-forts.js --shots=%c', t: 700 },
     { n: 'rediffusion', c: H + 'rediffusion.js', t: 500 },
     { n: 'plafonds', c: H + 'plafonds.js', t: 400 },
+    { n: 'vues', c: H + 'vues.js', t: 400 },
     { n: 'tele', c: H + 'tele.js --shots=%c', t: 700 },
     { n: 'podium', c: H + 'podium.js --shots=%c', t: 1200, seul: 1 },
     { n: 'son', c: A + 'son.js', t: 300, seul: 1 },
@@ -175,7 +176,7 @@ const RAPIDE = {
   2: ('tenir tenir-tout batterie-fe promesses tours-vrais direction-gp fiches glisse determinism project-check save-migration nav reglages effets-reglages races secteurs-drs depart penal attaque direction caracteres reprise flashback enchainements ' +
     'courses-longues mfd pneus-pluie radio confort voix categories regles qualifs ui-en ui-fr pilote recit calendrier carriere-vraie journal epoques piste-gp developpement achats intersaison patron histoire ' +
     'equilibre weekend weekend-simule en-ligne arrivees-en-ligne kart-en-ligne synchro defi modes sauvegarde anti-triche anti-triche-ia').split(' '),
-  1: ('mecanos route doigt coach temps-forts rediffusion plafonds tele podium son musique standings volant inclinaison patron-ui ecuries chevauchements chevauchements-tout').split(' ')
+  1: ('mecanos route doigt coach temps-forts rediffusion plafonds vues tele podium son musique standings volant inclinaison patron-ui ecuries chevauchements chevauchements-tout').split(' ')
 };
 const tronc = (n) => n.replace(/-\d+$/, ''), mode = (n) => process.env.OVALIA_RAPIDE || (RAPIDE[2].includes(tronc(n)) ? '2' : RAPIDE[1].includes(tronc(n)) ? '1' : '0');
 /* durées mesurées (s, déc. 2026, quatre bancs à la fois), pour répartir les bancs entre les machines ; un banc absent compte 200 s */
@@ -184,7 +185,7 @@ const DUREE = {
   'direction-gp': 90, glisse: 25, 'ui-en-1': 117, 'ui-en-2': 430, 'ui-en-3': 306, tribunes: 1130, mfd: 75, 'pneus-pluie': 40, patron: 242, 'numeros-1': 350, 'numeros-2': 350, 'numeros-3': 350, 'numeros-4': 350,
   'superpositions-1': 220, 'superpositions-2': 220, 'superpositions-3': 220, 'superpositions-4': 220, 'superpositions-5': 220, tele: 247, radio: 357,
   volant: 92, 'disciplines-1': 600, 'disciplines-2': 600, 'disciplines-3': 600, 'disciplines-4': 600,
-  'temps-forts': 375, rediffusion: 90, plafonds: 60, podium: 456, direction: 388, 'contexte-1': 420, 'contexte-2': 420, 'contexte-3': 420,
+  'temps-forts': 375, rediffusion: 90, plafonds: 60, vues: 150, podium: 456, direction: 388, 'contexte-1': 420, 'contexte-2': 420, 'contexte-3': 420,
   silhouettes: 355, 'en-ligne': 305, 'arrivees-en-ligne': 150, determinism: 199, chevauchements: 93, synchro: 168, standings: 61, histoire: 64, ecuries: 146, flashback: 34, enchainements: 50, garage: 175, mecanos: 60, modeles: 90,
   public: 420, fiches: 92, coach: 269, confort: 122, inclinaison: 23, voix: 34, categories: 61, 'regles-1': 60, 'regles-2': 70, 'secteurs-drs': 71, 'weekend-simule': 143, 'project-check': 66, reprise: 78, attaque: 189, caracteres: 36, achats: 56, nav: 49, sauvegarde: 80, 'menu-carriere': 54, trophees: 118, 'patron-ui': 45,
   ecurie: 57, defi: 44, 'kart-en-ligne': 90, modes: 68, son: 66, musique: 36, reflets: 2220, 'courses-longues': 1440, 'chevauchements-tout': 1190, 'ui-fr-1': 630, 'ui-fr-2': 630, 'ui-fr-3': 630,
@@ -207,6 +208,7 @@ const COMMUN = /^tools\/harness\/(lib|serve|faux-serveur)\.js$|^\.github\/workfl
 const TABLE = [
   [/04b-phys|05-car|05b-mech|08-input|14-sound|15-game|ingenieur|mfd|15h-menus/, ['effets-reglages', 'reglages']],
   [/plafonds|09-camera|track|circuits|04-world|ponts|decors/, ['plafonds']],
+  [/09-camera|09b-replay|zzzn-vues/, ['vues']],
   [/track|circuits|04-world|05e-content|05-car|matieres|relief/, ['route']],
   [/doigt|08-input|15zzo-zones|15zg-phone|css\//, ['doigt']],
   [/^sw\.js|17-pwa|sw-version/, ['mise-a-jour']],

@@ -84,7 +84,7 @@ const Sfx = (() => {
   function update(G, dt) {
     if (!A && !init()) return;
     if (!Sound.live()) return;
-    const p = G.player, R = G.race, run = R.state === 'green' || R.state === 'finished', v = Math.hypot(p.vx, p.vz), cock = ChaseCam.mode === 2 || ChaseCam.mode === 3;
+    const p = G.player, R = G.race, run = R.state === 'green' || R.state === 'finished', v = Math.hypot(p.vx, p.vz), cock = ChaseCam.mode >= 2;
     at(wind.g.gain, run ? Math.pow(clamp(v / 85, 0, 1), 2) * (cock ? 0.12 : 0.07) : 0, 0.2); at(wind.f.frequency, 700 + v * 14, 0.2);
     at(rain.g.gain, Weather.rain * (cock ? 0.09 : 0.055), 0.4);
     swell *= Math.exp(-dt / 2.4);

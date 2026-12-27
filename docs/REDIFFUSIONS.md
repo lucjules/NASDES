@@ -10,8 +10,8 @@ Le bouton « Caméra » passe par cinq vues : Auto, Poursuite, TV, Hélico, Emba
 - L'hélicoptère reste du côté intérieur du circuit (`BCam.side`) : de l'autre côté, le toit des tribunes cachait la voiture
   la moitié du temps sur les ovales et la terre.
 - En ville, il monte presque au-dessus de la piste là où un immeuble cacherait la voiture (`BCam.heliEl`, js/15zk-finitions.js).
-- Paramètre `k`, le recul : 1 plan serré, `START` pour le départ dans le résumé, `WIDE` pour l'ancienne vue large. `WIDE` reste
-  utilisé pour conduire en vue Hélico (il faut voir la route devant) et pour l'avant-course (météo, stratégie).
+- Paramètre `k`, le recul : 1 plan serré, `START` pour le départ dans le résumé, `WIDE` pour l'ancienne vue large. `WIDE` sert
+  à l’avant-course (météo, stratégie).
 - Au téléobjectif, les numéros et les logos restent affichés aux niveaux graphiques bas (`CarFar`, js/15zzk-robustesse.js).
 
 ## Embarquée (`BCam.onboard`)
