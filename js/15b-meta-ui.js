@@ -46,7 +46,7 @@ Object.assign(Game, {
     const stars = (v, n) => { const k2 = Math.round(clamp(v, 0, 1) * n); return '<span class="star">' + '★'.repeat(k2) + '<span style="opacity:.25">' + '★'.repeat(n - k2) + '</span></span>'; };
     const bar = (v, cls) => '<div class="bar2 ' + (cls || '') + '"><i style="width:' + Math.round(clamp(v, 0, 1) * 100) + '%"></i></div>';
     const row = (a, b) => '<div class="row2"><span>' + a + '</span><em>' + b + '</em></div>';
-    const need = (id) => { const a = ACH.find((q) => q.id === id); return a ? T(a.name) : ''; };
+    const need = needText;
     if (k === 'team' || k === 'offers') {
       $('pnTitle').textContent = T(k === 'offers' ? 'OFFRES D\'ÉCURIES' : 'ÉCURIE');
       const t = TEAMS[cr.team], dId = catDisc(cr).id, cpt = (i) => Concept.forTeam(i, cr.seed);          // audit 8 (lot A2) : concept de la voiture de chaque écurie
@@ -105,7 +105,7 @@ Object.assign(Game, {
     if (k === 'paint') { if (Ach.paintOk(m, +v)) m.paint.c = +v; else { this.toast(T('Peinture verrouillée'), 1200); return; } this.applyPaint(); }
     else if (k === 'accent') { m.paint.a = +v; this.applyPaint(); }
     else if (k === 'num') { m.paint.num = clamp(m.paint.num + +v, 0, 99); this.applyPaint(); }
-    else if (k === 'pat' || k === 'font' || k === 'wing') { const L = k === 'pat' ? LIVERY.PATTERNS : k === 'font' ? LIVERY.FONTS : LIVERY.WINGS, it = L[+v]; if (!it || !liveryOk(m, it.need)) { this.toast(T('Verrouillé : {n}', { n: it && it.need ? T(ACH.find((a) => a.id === it.need).name) : '' }), 1600); return; } m.paint[k] = +v; this.applyPaint(); }
+    else if (k === 'pat' || k === 'font' || k === 'wing') { const L = k === 'pat' ? LIVERY.PATTERNS : k === 'font' ? LIVERY.FONTS : LIVERY.WINGS, it = L[+v]; if (!it || !liveryOk(m, it.need)) { this.toast(T('Verrouillé : {n}', { n: it && it.need ? needText(it.need) : '' }), 1600); return; } m.paint[k] = +v; this.applyPaint(); }
     else if (k === 'ncol' || k === 'rim' || k === 'logo') { m.paint[k] = +v; this.applyPaint(); }
     else if (k === 'nocol') { m.paint[v] = -1; this.applyPaint(); }
     else if (k === 'class') { if (Ach.classOk(m, +v)) { m.klass = +v; this.applyUpgrades(this.player); } else { this.toast(T('Classe verrouillée'), 1200); return; } }

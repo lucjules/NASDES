@@ -220,7 +220,7 @@ const Game = {
     Epoques.sync(this);          // l'époque de la grille, avant toute mesure de la voiture (05y-epoques.js)
     const D = this.curDisc = Epoques.disc(career ? catDisc(this.career) : sp && !this.raceDiscId ? DISC.stock : DISC[this.raceDiscId] || DISCIPLINES[this.profile.opt.disc] || DISC.stock);      // carrière : la discipline de sa catégorie
     let tid = career ? this.venue.track : (this.trackOverride || TRACK_ORDER[this.profile.opt.track]);
-    if (!career && !trackOk(D, tid)) { tid = D.tracks[0]; this.toast(T('{d} : circuit remplacé par {t}', { d: T(D.name), t: T(TRACKS[tid].name) }), 2600); }
+    if (!career && !(this.qm && this.qm.id === 'inv') && !trackOk(D, tid)) { tid = D.tracks[0]; this.toast(T('{d} : circuit remplacé par {t}', { d: T(D.name), t: T(TRACKS[tid].name) }), 2600); }
     PitLayout.want = { disc: D.id, n: Rules.fieldSize(this, tid) };                              // stands adaptés à la catégorie et au plateau (03b-pits.js)
     this.setTrack(tid);
     const tdef = Track.def;
@@ -231,7 +231,7 @@ const Game = {
     this.wkRun = career && !sp ? Weekend.runSes(this.career) : null;          // R4 : la course du week-end qui se prépare (sprint, course, duels)
     this._hr = null; this._hPact = null;          // R6 : radio et pacte du récit, posés par recitRace
     R.laps = sp && sp.id === 'duo' ? Rules.laps(this, false) : sp ? (sp.id === 'ta' ? 5 : sp.id === 'start' ? 1 : Math.max(3, Math.round(10 * TRACKS.inter.lapEst / lapRef(tdef, D) * (sp.id === 'endu' ? 3 : 1)))) : Rules.laps(this, career);      // même durée de course quel que soit le circuit                                // réglages du joueur (nombre de tours : pris en compte à chaque nouvelle course)
-    this.rnd = career ? this.career.round : 0; AIProg.seed = career ? this.career.seed : (sp || (this.qm && this.qm.id === 'duel') ? 1234 : 0); AIProg.drivers = career ? this.career.drivers : null; AIProg.tr = career ? this.career.tr : null; AIProg.equal = !career;
+    this.rnd = career ? this.career.round : 0; AIProg.seed = career ? this.career.seed : (sp || (this.qm && (this.qm.id === 'duel' || this.qm.id === 'inv')) ? 1234 : 0); AIProg.drivers = career ? this.career.drivers : null; AIProg.tr = career ? this.career.tr : null; AIProg.equal = !career;
     const tmOn = !sp || sp.id === 'cup' || sp.id === 'daily', tmC = career ? this.career : !sp ? this.quickTeam() : -1;          // audit 8 (lot A3) : écurie de chaque voiture (c.tm, −1 sans écurie : modes spéciaux, toi en course rapide si tu cours pour ton compte ; lot G : ou l'écurie choisie)
     /* toutes les voitures, même celles qui ne courent pas cette fois : sinon le vainqueur de la course d'avant, absent de celle-ci, gardait sa
        première place, et le résumé annonçait sa victoire (petit plateau après un grand, contre-la-montre) */
@@ -250,6 +250,7 @@ const Game = {
     else {
       const ais = act.filter((c) => c !== this.player);
       for (let i = ais.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); const t = ais[i]; ais[i] = ais[j]; ais[j] = t; }
+      if (this.qm && this.qm.id === 'inv') { const sk = new Map(ais.map((c) => [c, Career.skillOf(1234, c.id) + 0.3 * this.rand()])); ais.sort((a, b) => sk.get(a) - sk.get(b)); }          // épreuve sur invitation : la grille suit le talent, et chaque pilote garde le sien d'une manche à l'autre
       const qs = Save.quick.last.start, slot = !sp ? (qs > 0 ? Math.min(qs - 1, act.length - 1) : act.length - 1) : Math.min(Math.round(CFG.race.playerSlot * act.length / 22), act.length - 1);
       gridCars = []; for (let k = 0; k < act.length; k++) gridCars.push(k === slot ? this.player : ais.pop());
     }
@@ -268,7 +269,7 @@ const Game = {
       if (car === this.player) { car.ai = null; car.ctrl = this.playerCtrl; }
       else { AI.make(car, this.rng, lat, true); Starts.settle(car, q); const r = this.rand(); car.ai.strat = r < 0.2 ? 'early' : r < 0.4 ? 'late' : r < 0.55 ? 'two' : r < 0.7 ? 'save' : 'std'; }   // stratégie de stands
     }
-    if (!career && !sp) {          // course rapide : la grille suit le niveau des pilotes, comme après des qualifications (audit 6 : grille au hasard, le talent ne comptait presque pas) ; R13 : aléa 0,45 au lieu de 0,3 (grille corrélée à 0,94 au talent : une course propre de 3 tours finissait presque dans l'ordre du talent)
+    if (!career && !sp && !(this.qm && this.qm.id === 'inv')) {          // course rapide : la grille suit le niveau des pilotes, comme après des qualifications (audit 6 : grille au hasard, le talent ne comptait presque pas) ; R13 : aléa 0,45 au lieu de 0,3 (grille corrélée à 0,94 au talent : une course propre de 3 tours finissait presque dans l'ordre du talent)
       const ais = gridCars.filter((c) => c !== this.player && c.ai), sk = ais.map((c) => [c.ai.skill + 0.45 * this.rand(), c.ai.skill]).sort((a, b) => b[0] - a[0]);
       ais.forEach((c, i) => { c.ai.skill = sk[i][1]; });
     }
@@ -1346,7 +1347,7 @@ const Game = {
     const wk = this.mode === 'career' && !this.special && R.state === 'grid' && Weekend.on(this.career);          // R4 : séances du week-end avant la course (passées, simulées ou jouées)
     const q = wk ? Weekend.go(this) : this.profile.opt.qualy && !this.special && R.state === 'grid' && Sport.of(this).quali;          // derby, camions monstres, drift : pas de tour chronométré, on part de la place choisie
     if (q) Qualy.start(this);           // qualifications au format de la série (carrière) ou du réglage (course rapide)
-    else if (R.state === 'grid' && !this.qm) Tele.want(this);          // R8 : avant-course télé (sinon après les qualifications, Qualy.go)
+    else if (R.state === 'grid' && (!this.qm || (this.qm.id === 'inv' && !this.qm.tr))) Tele.want(this);          // R8 : avant-course télé (sinon après les qualifications, Qualy.go)
     if (wk && this.wkRun && this.wkRun.k === 'sprint') this.flagBanner = { txt: T('COURSE SPRINT'), cls: 'fin', until: this.time + 2.4 };
   },
   onAgain() {                  // bouton principal des résultats (R9 : les cas des modules, autrefois 6 surcouches, dans l'ordre où elles s'appliquaient)
@@ -1504,7 +1505,7 @@ const Game = {
       set('lapLast', fmtTime(p.lastLap)); set('lapBest', fmtTime(p.bestLap)); Classement.chips(this);
       { const lb = $('lapBest'), ob = !!(R.fl && R.fl.c === p); if (lb._ob !== ob) { lb._ob = ob; lb.classList.toggle('ob', ob); } }          // audit 8 (lot D) : ton meilleur tour en violet quand c'est le meilleur de la course
       set('surf', p.surface === 3 ? T('BAC À GRAVIER') : p.surface === 2 ? T('HORS PISTE') : p.surface === 1 ? T('ACCOTEMENT') : '');
-      set('mode', R.flag === 'yellow' ? T('DRAPEAU JAUNE') : this.mode === 'career' ? T('S{s} · MANCHE {a}/{b}', { s: this.career.season, a: Math.min(this.rnd + 1, Career.races(this.career)), b: Career.races(this.career) }) : T(KartFun.active() ? 'KART FUN' : !this.qm ? 'COURSE' : this.qm.id === 'elim' ? 'ÉLIMINATION' : DUEL.rounds[this.qm.r]).toUpperCase());
+      set('mode', R.flag === 'yellow' ? T('DRAPEAU JAUNE') : this.mode === 'career' ? T('S{s} · MANCHE {a}/{b}', { s: this.career.season, a: Math.min(this.rnd + 1, Career.races(this.career)), b: Career.races(this.career) }) : T(KartFun.active() ? 'KART FUN' : !this.qm ? 'COURSE' : this.qm.id === 'elim' ? 'ÉLIMINATION' : this.qm.id === 'inv' ? this.qm.tag : DUEL.rounds[this.qm.r]).toUpperCase());
       $('assistTag').classList.toggle('on', Assist.active > 0.3 && R.state === 'green');
       { let w = '', hard = false; const v = Math.hypot(p.vx, p.vz);
         if (this.profile.opt.hint && R.state === 'green' && !p.out && !p.pit && !p.finished && p.surface === 0 && v > 25) { const over = v - Assist.limit(p, 1.0); if (over > 1.5) { w = T(over > 7 ? 'FREINE !' : 'LÂCHE'); hard = over > 7; } }
@@ -1670,7 +1671,7 @@ const Game = {
   },
   /* pilote du jour : le plus de places gagnées depuis la grille (au moins 2), sinon le vainqueur */
   dodPick() {
-    if (this.scoreRace() || this.soloRun() || this.qm) return null;
+    if (this.scoreRace() || this.soloRun() || (this.qm && (this.qm.id !== 'inv' || this.qm.tr))) return null;
     let best = null, bg = 1;
     for (const c of this.order) { if (c.absent || c.out || !(c.grid > 0)) continue; const g = c.grid - c.rank; if (g > bg) { best = c; bg = g; } }
     return best || this.order.find((c) => !c.out && !c.absent) || null;

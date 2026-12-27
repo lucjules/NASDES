@@ -103,7 +103,7 @@ const Argent = (() => {
     const q = KIT.find((x) => x.id === id); if (!q || !Pilote.on(c) || hasKit(meta, id)) return null; const p = kitPrice(c, q); if (c.money < p) return null;
     c.money -= p; Inter.book(c, 'kit', p); (meta.kit = meta.kit || {})[id] = 1; return q;
   }
-  const sanKit = (k) => { const o = {}; if (k && typeof k === 'object') for (const q of KIT) if (k[q.id]) o[q.id] = 1; return o; };
+  const sanKit = (k) => { const o = {}; if (k && typeof k === 'object') { for (const q of KIT) if (k[q.id]) o[q.id] = 1; for (const ev of EPREUVES) if (k[Epreuves.giftId(ev)]) o[Epreuves.giftId(ev)] = 1; } return o; };
   /* le grand but : la moins chère des écuries. Le marché ouvre à l'intersaison, dès la deuxième saison */
   function dream(c) {
     if (!pilot(c)) return null; let t = 0; for (let i = 1; i < TEAMS.length; i++) if (Patron.priceOf(c, i) < Patron.priceOf(c, t)) t = i;

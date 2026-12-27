@@ -30,7 +30,7 @@ const PauseMenu = (() => {
       btn('btnStay', T('RESTER EN COURSE'), '', '', ' data-nav="back"') +
       (cm || run ? btn('btnQuit', T('ABANDONNER'), T(cm ? 'Tu es classé parmi les abandons, et la course compte au championnat' : 'La course s\'arrête là et tu vois les résultats'), 'alt red') : '') +
       (cm ? '' : btn('btnPauseHome', T('MENU PRINCIPAL'), T('Sans abandon ni résultat'), 'alt'));
-    else h = btn('btnResume', T('REPRENDRE')) + (edTest() ? btn('btnPauseEd', T('RETOUR À L\'ÉDITEUR'), '', 'alt') : '') + (cm || net ? '' : btn('btnRestart', T('RECOMMENCER'), '', 'alt')) +
+    else h = btn('btnResume', T('REPRENDRE')) + (edTest() ? btn('btnPauseEd', T('RETOUR À L\'ÉDITEUR'), '', 'alt') : '') + (cm || net || (G.qm && G.qm.id === 'inv' && !G.qm.tr) ? '' : btn('btnRestart', T('RECOMMENCER'), '', 'alt')) +
       btn('btnPauseSet', T('RÉGLAGES'), '', 'alt') + btn('btnLeave', T('QUITTER LA COURSE'), '', 'alt');
     box.innerHTML = h; $('pzInfo').innerHTML = info(); $('pzNet').hidden = !net;
     /* contrats de la course (carrière) : à droite, à lire seulement */

@@ -2131,6 +2131,18 @@ body.touch.mfd :is(#lapBox,#chrono,#wx,#btnPit:not(.ctx)){visibility:hidden}
 @media (max-height:520px){.hday{padding:3px 2px;min-width:44px}.hday small{font-size:11px;line-height:1.1}.hday i{font-size:10px;line-height:11px;min-height:11px}.hnew{padding:6px 12px;gap:4px}.hfree{gap:4px}.hfree .chip{padding:5px 10px}}
 @media (max-width:760px){.hnews{width:100%}.hday:nth-child(n+8){display:none}.dvcols .hcol:last-child{order:-1}}
 @media (max-width:480px){.dvit{flex-direction:column;align-items:stretch;gap:8px}.dvb{max-width:none}}
+/* épreuves sur invitation (15zzzn-epreuves.js) : --ev est la couleur de l'épreuve */
+.evcard{position:relative;border-left-color:var(--ev);background:linear-gradient(120deg,color-mix(in srgb,var(--ev) 22%,#0b1020),#0b1020 62%)}.evcard>small{color:var(--ev);font-weight:700;padding-right:44px}.evcard>b{padding-right:44px}
+.evcard.today{border:2px solid var(--ev);border-left-width:6px}
+.evico{width:36px;height:36px;flex:none;fill:none;stroke:var(--ev);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.evcard>.evico{position:absolute;right:12px;top:10px}
+.hnew>.evrule{padding-left:10px;border-left:2px solid var(--ev);color:var(--mute)}.hnew>.evwin{font-weight:700}
+.evrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.evrow>small{min-width:92px;color:var(--mute)}.evans{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}.evans .chip small{display:block;font-weight:400;opacity:.8;font-size:12px}
+.chip.evgo{background:var(--ev);color:#0b1020;font-weight:700}
+.evline{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.evline:last-child{border-bottom:0}.evline>div{flex:1 1 auto;min-width:0}.evline b,.evline small{display:block}.evline small{color:var(--mute)}.evline em{font-style:normal;font-weight:700}.evline .evico{width:28px;height:28px}
+.evres{display:flex;align-items:center;gap:10px;margin-bottom:6px;font:800 20px/1.1 var(--fd)}
+.evgain{display:flex;flex-direction:column;gap:6px;margin-top:10px}.evgain>div{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center}.evgain .evico{grid-row:span 2;width:30px;height:30px;stroke:var(--y)}.evgain small{color:var(--mute)}
+.hday.evt{border-color:#7fd6ff}.hday.evt i{color:#7fd6ff}.evmid{color:var(--ev);font-weight:700}
+@media (max-height:520px){.evcard>.evico{width:26px;height:26px;top:6px}.evcard .evrule{display:none}.evrow>small{min-width:70px}}
 /* logo d'une marque (04a-marques.js) : cartes de contrat, choix du logo au garage */
 .mq{display:inline-flex;align-items:center;gap:10px;max-width:100%;margin:2px 0 6px}
 .mq img{width:150px;height:50px;border-radius:6px;display:block;flex:none;box-shadow:0 1px 4px rgba(0,0,0,.45)}

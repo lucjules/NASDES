@@ -22,6 +22,10 @@ Object.assign(TRACKS, {
   glace: { id: 'glace', aiR: 14, name: 'Lac Gelé', width: 16, bankDeg: 0, bankRamp: 1, apron: 3, apronOuter: 3, wallGap: 4, infield: 18, lapEst: 38.5, speedGoal: 46, theme: 'ice', noLake: true, surface: 'ice', gripK: 0.56, asph: [0xd5e2ee, 0xcbd9e6],
     pal: { grass: [0xeef3f8, 0xe5ecf3], apron: 0xb8c4d0, talus: 0xdfe8f0, ground: 0xe6edf4, hills: [0xdfe7ef, 0xcfd9e3, 0xe8eef4, 0xc5d0dc], peaks: 1.7, snow: true, trees: 'snow' },
     segs: [['S', 300], ['A', 150, 60, 0], ['S', 376.41], ['A', 30, 60, 0], ['S', 100], ['A', 120, 50, 0], ['S', 234.641], ['A', 60, 60, 0]] },
+  /* troisième lac du Trophée des Glaces (13p-epreuves.js). Il n'est ni dans TRACK_ORDER ni dans les listes des catégories : on n'y court que sur invitation, il n'a donc pas de classement mondial */
+  sapins: { id: 'sapins', aiR: 13, name: 'Étang des Sapins', width: 13, bankDeg: 0, bankRamp: 1, apron: 3, apronOuter: 3, wallGap: 4, infield: 12, lapEst: 45, speedGoal: 30, theme: 'ice', noLake: true, surface: 'ice', gripK: 0.62, asph: [0xcfe0ee, 0xc5d7e6],
+    pal: { grass: [0xeef3f8, 0xe5ecf3], apron: 0xb8c4d0, talus: 0xdfe8f0, ground: 0xe6edf4, hills: [0xdfe7ef, 0xcfd9e3, 0xe8eef4, 0xc5d0dc], peaks: 1.4, snow: true, trees: 'snow' },
+    segs: [['S', 150], ['A', 120, 30, 0], ['S', 90], ['A', -60, 26, 0], ['S', 110], ['A', 120, 34, 0], ['S', 150], ['A', 120, 30, 0], ['S', 90], ['A', -60, 26, 0], ['S', 110], ['A', 120, 34, 0]] },
   viaduc: { id: 'viaduc', aiR: 14, name: 'Viaduc des Gorges', width: 15, bankDeg: 0, bankRamp: 1, apron: 3, apronOuter: 2, wallGap: 3, infield: 18, lapEst: 62.5, speedGoal: 61, theme: 'gorge', noLake: true, terrain: true,
     pal: { grass: [0x4f8a45, 0x488140], talus: 0x7b766b, ground: 0x4d7d45, hills: [0x5d7a5a, 0x6a6f63, 0x55734f, 0x707a6a], peaks: 1.8, rise: 45, rock: 0x8a8478 },
     rails: { kind: 'armco', near: 3, run: 'gravel', depth: 14 },
