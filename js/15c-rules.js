@@ -338,6 +338,7 @@ const Rules = {
     for (const q of G.race.inq || []) if (q.off === c && !q.done) { if (!q.J) this.weigh(G, q); this.rule(G, q, true); }          // enquête en cours à l'arrivée : jugée sur la ligne
     const s = (c.penS || 0) + (c.penF || 0);
     if (s > 0) { c.finishTime += s; c.penAdded = s; c.penS = 0; c.penF = 0; if (c === G.player) G.toast(T('{s} s de pénalité ajoutées à ton temps', { s }), 3000); }
+    if (c.penMin && c.finishTime <= c.penMin) c.finishTime = c.penMin + 0.001 * c.finishPos;
     if (c === G.player && !G.netRun) this.penPast(G);
     const fin = G.cars.filter((x) => x.finished && !x.absent); if (!fin.some((x) => x.penAdded)) return;
     const laps = (x) => Math.round((x.finishDist || 0) / Track.total);
@@ -350,12 +351,12 @@ const Rules = {
     for (const x of G.cars) {
       if (x.finished || x.out || x.gone || x.absent) continue;
       const pen = (x.penS || 0) + (x.penF || 0), lap = ok(x.lastLap) ? x.lastLap : ok(x.bestLap) ? x.bestLap : lapRace(Track.def, G.curDisc), t = now + Math.max(0, R.laps - x.dist / Track.total) * lap + pen;
-      if (t >= lim) continue;
+      if (t >= lim) { x.penMin = G.player.finishTime; continue; }          // classée derrière toi au règlement : elle y reste, même si elle accélère dans son dernier tour
       x.finished = true; x.finishPos = ++R.finishCount; x.finishTime = t; x.finishDist = R.laps * Track.total; x.penAdded = pen; x.penS = 0; x.penF = 0;
     }
   },
   /* au départ de chaque course (Game.startRace) ; avant : Game.penReset de 15zw-monoplaces.js */
-  penReset(G) { for (const c of G.cars) { c.penS = 0; c.penF = 0; c.penTot = 0; c.penAdded = 0; c.cpen = 0; c._stw = null; c.dsq = ''; } this.ww = null; this.wwSign(false); G.stewards = []; G.race.inq = []; G.qualyRes = null; },
+  penReset(G) { for (const c of G.cars) { c.penS = 0; c.penF = 0; c.penTot = 0; c.penAdded = 0; c.penMin = 0; c.cpen = 0; c._stw = null; c.dsq = ''; } this.ww = null; this.wwSign(false); G.stewards = []; G.race.inq = []; G.qualyRes = null; },
   WHY: { speed: 'vitesse dans les stands', apron: 'dépassement sous la ligne jaune', yellow: 'dépassement sous drapeau jaune', contact: 'collision provoquée',
     line: 'changement de ligne', squeeze: 'adversaire tassé', brake: 'freinage anormal', rejoin: 'retour en piste dangereux', loss: 'perte de contrôle', gain: 'dépassement hors de la piste', wrong: 'contresens', late: 'pénalité non effectuée',
     twoComp: 'règle des deux gommes', mstop: 'arrêt obligatoire non effectué', joker: 'tour joker oublié', relayMiss: 'relais non fait' },

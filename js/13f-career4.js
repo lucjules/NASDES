@@ -2,7 +2,7 @@
 /* =====================================================================
    9n. CARRIÈRE, 2e ÉPOQUE (OVALIA 3 · lot 10) — logique pure, sans DOM :
    marché des transferts vivant (rumeurs puis transferts entre écuries), arbre technologique par catégorie
-   avec budget plafonné par saison, réseau social fictif et conférences de presse, vieillissement du pilote,
+   réseau social fictif et conférences de presse, vieillissement du pilote,
    relève (un jeune reprend le volant) et dynastie, mode manager (un pilote engagé conduit ta voiture),
    série parallèle dans une 2e catégorie, rival et sponsors propres à la famille de la catégorie, trophées en plus.
    ===================================================================== */
@@ -116,7 +116,7 @@ const PAR_PRIZE = [0, 8000, 5000, 3000, 1500];
 const Career4 = (() => {
   const C = CFG.career, NC = CFG.race.cars;
   const num = (x, a, b, d) => (typeof x === 'number' && isFinite(x) ? clamp(x, a, b) : d), int = (x, a, b, d) => Math.round(num(x, a, b, d)), str = (x, n, d) => (typeof x === 'string' ? x.replace(/[<>]/g, '').slice(0, n) : d);
-  const defaults = () => ({ deleg: 1, tech: {}, techSp: { s: 1, m: {} }, feed: [], posted: -1, press: { s: 0, done: [] }, pressN: 0, viral: false, mercato: [], rumors: [], fit: 100, trained: 0, gen: 1, genStart: 1, genBase: null, dyn: [], mgr: null, par: null, parTitles: 0, parHist: [], teamsRun: [], winCats: [], streak: 0, bestStreak: 0, dominant: false, techCapHit: false });
+  const defaults = () => ({ deleg: 1, tech: {}, feed: [], posted: -1, press: { s: 0, done: [] }, pressN: 0, viral: false, mercato: [], rumors: [], fit: 100, trained: 0, gen: 1, genStart: 1, genBase: null, dyn: [], mgr: null, par: null, parTitles: 0, parHist: [], teamsRun: [], winCats: [], streak: 0, bestStreak: 0, dominant: false, techCapHit: false });
   const pay = (c) => (C.divs[c.div] || C.divs[0]).pay;
   const round50 = (x) => Math.round(x / 50) * 50;
   const fam = (c) => famOf(c && c.cat);
@@ -169,32 +169,11 @@ const Career4 = (() => {
     return out;
   }
 
-  /* ---------- arbre technologique (par catégorie) et budget plafonné (par catégorie et par saison) ---------- */
+  /* ---------- arbre technologique (par catégorie) ---------- */
   const node = (c, id) => { const n = TECH.find((t) => t.id === id); if (!n) return n; if (id !== 'sig') return TECH_KIT.node(c.cat, n); const s = TECH_KIT.sig(c.cat) || TECH_SIG[fam(c)]; return Object.assign({}, n, { name: s.name, hint: s.hint, fx: s.fx }); };
   const owned = (c, cat) => (c.tech[cat || c.cat] || []);
-  /* R5 : en carrière de pilote, l'écurie développe avec les points de développement gagnés aux essais (le pilote ne paie plus) */
-  const techCost = (c, n) => (Pilote.on(c) ? 12 * n.t : round50(2000 * n.t * pay(c) * ecoOf(c)));
-  const techCap = (c) => (Pilote.on(c) ? 60 + 20 * c.div : round50(8000 * pay(c) * ecoOf(c) * (1 + 0.15 * c.div)));
-  const spent = (c) => (c.techSp.s === c.season ? c.techSp.m[c.cat] || 0 : 0);
-  function techState(c, id) {          // 'own' · 'ok' (achetable) · 'lock' (pré-requis) · 'cap' (budget de la saison atteint) · 'cash'
-    const n = node(c, id), have = owned(c);
-    if (have.includes(id)) return 'own';
-    const req = n.req ? [].concat(n.req) : [];
-    if (!req.every((r) => have.includes(r))) return 'lock';
-    const k = techCost(c, n);
-    if (spent(c) + k > techCap(c)) return 'cap';
-    if ((Pilote.on(c) ? Pilote.dcOf(c).dev.pts : c.money) < k) return 'cash';
-    return 'ok';
-  }
-  function buyTech(c, id) {
-    if (techState(c, id) !== 'ok') return false;
-    const k = techCost(c, node(c, id));
-    if (c.techSp.s !== c.season) c.techSp = { s: c.season, m: {} };
-    if (Pilote.on(c)) { const dv = Pilote.dcOf(c).dev; dv.pts -= k; dv.spent += k; } else c.money -= k; c.techSp.m[c.cat] = (c.techSp.m[c.cat] || 0) + k;
-    (c.tech[c.cat] = c.tech[c.cat] || []).push(id);
-    if (c.techSp.m[c.cat] >= techCap(c) * 0.9) c.techCapHit = true;
-    return true;
-  }
+  /* les pièces de cette liste se commandent avec les autres (13i-dev.js) : ici, seulement l'ordre dans lequel elles s'ouvrent */
+  const techOpen = (c, id) => { const n = node(c, id), have = owned(c); return !!n && !have.includes(id) && (n.req ? [].concat(n.req) : []).every((r) => have.includes(r)); };
   function techFx(c) {
     const f = { vMax: 0, accel: 0, grip: 0, brake: 0, wear: 0, armor: 0, draftK: 0, pitK: 0, fuelK: 0 };
     for (const id of owned(c)) { const n = node(c, id); if (n) for (const k in n.fx) f[k] += n.fx[k]; }
@@ -216,19 +195,13 @@ const Career4 = (() => {
   }
 
   /* ---------- gestion confiée à l'écurie (réglage de la page Voiture) : le pilote pilote ----------
-     Études lancées, pièces de l'arbre technique, améliorations de la voiture (selon la priorité du pilote), préparation physique, sponsor de
-     saison non choisi. Rien n'est pris sur l'argent du joueur.
+     Pièces commandées (selon la priorité du pilote), préparation physique, sponsor de saison non choisi. Rien n'est pris sur l'argent du joueur.
      Un pilote-patron choisit service par service (Patron.manage). */
   const canDeleg = (c) => Pilote.on(c) && !Patron.on(c) && !c.owner;
   function manage(c, start) {
     if (Patron.on(c)) { Patron.manage(c, start); return; }          // patron : service par service
     if (!canDeleg(c) || !c.deleg) return;
-    const pd = (Argent.PRIO[c.prio | 0] || Argent.PRIO[0]).d, lag = (d) => (c.rd[d] | 0) - (d === pd ? 1.5 : 0);
-    if (Dev.on(c)) for (let n = 0; n < 4; n++) {          // le département le plus en retard d'abord
-      const L = Dev.prof(c).depts.filter((d) => Dev.deptState(c, d) === 'ok').sort((a, b) => lag(a) - lag(b)); if (!L.length || !Dev.start(c, L[0])) break;
-    }
-    for (let n = 0; n < TECH.length; n++) { const t = TECH.filter((x) => techState(c, x.id) === 'ok').sort((a, b) => a.t - b.t)[0]; if (!t || !buyTech(c, t.id)) break; }
-    for (const u of Argent.auto(c)) if (c.inbox) Career2.mail(c, TEAMS[c.team].name, 'Nouvelle amélioration', '{p} : niveau {n}. L\'écurie l\'a payée avec ses points de développement.', { p: Argent.upName(u.k), n: u.lv }, true);
+    Dev.auto(c);
     if (c.fit < 95) train(c);
     if (start && c.round === 0 && c.sponsorOffers.length) Career2.pickSponsor(c, Math.min(1, c.sponsorOffers.length - 1));
   }
@@ -333,7 +306,7 @@ const Career4 = (() => {
   function pressAnswer(c, q, tone) {
     const base = [{ rep: 1, sat: 2, fans: 0.01 }, { rep: 0, sat: -1, fans: 0.03, heat: 1 }, { rep: -1, sat: 0, fans: 0 }][tone], ex = q.fx && q.fx[tone] || {}, fx = {};
     for (const k of ['rep', 'sat', 'fans', 'heat', 'rd']) fx[k] = (base[k] || 0) + (ex[k] || 0);
-    c.rep = clamp(c.rep + fx.rep, 0, 100); c.sat = clamp(c.sat + fx.sat, 0, 100); c.heat = clamp(c.heat + fx.heat, 0, 10); if (fx.fans) Career2.addFans(c, { pct: fx.fans }); if (fx.rd && c.rd) c.rd.pts += fx.rd;
+    c.rep = clamp(c.rep + fx.rep, 0, 100); c.sat = clamp(c.sat + fx.sat, 0, 100); c.heat = clamp(c.heat + fx.heat, 0, 10); if (fx.fans) Career2.addFans(c, { pct: fx.fans }); if (fx.rd) { fx.rd = Argent.pilot(c) ? Math.round(fx.rd / 3) : 0; if (fx.rd) Pilote.dcOf(c).dev.pts += fx.rd; }
     return fx;
   }
   function pressDone(c, w, rng) {
@@ -365,7 +338,6 @@ const Career4 = (() => {
     if (!c || typeof c !== 'object') return;
     const CATS = Object.keys(CAT), TIDS = TECH.map((t) => t.id), list = (a, n, f) => (Array.isArray(a) ? a.slice(0, n).filter((x) => x && typeof x === 'object').map(f) : []);
     if (c.tech && typeof c.tech === 'object') for (const k of CATS) if (Array.isArray(c.tech[k])) o.tech[k] = c.tech[k].filter((id, i, a) => TIDS.includes(id) && a.indexOf(id) === i);
-    if (c.techSp && typeof c.techSp === 'object') { o.techSp.s = int(c.techSp.s, 1, 999, 1); if (c.techSp.m && typeof c.techSp.m === 'object') for (const k of CATS) if (c.techSp.m[k] != null) o.techSp.m[k] = int(c.techSp.m[k], 0, 1e8, 0); }
     o.feed = list(c.feed, 40, (f) => ({ w: ['fan', 'press', 'rival', 'team', 'you'].includes(f.w) ? f.w : 'fan', t: str(f.t, 160, ''), p: f.p && typeof f.p === 'object' ? Object.fromEntries(Object.keys(f.p).slice(0, 6).map((k) => [str(k, 8, 'x'), str(String(f.p[k]), 40, '')])) : {}, l: int(f.l, 0, 1e9, 0), s: int(f.s, 1, 999, 1), r: int(f.r, 0, 99, 0) }));
     o.posted = int(c.posted, -1, 1e6, -1); o.pressN = int(c.pressN, 0, 1e5, 0); o.viral = c.viral === true;
     if (c.press && typeof c.press === 'object') o.press = { s: int(c.press.s, 0, 999, 0), done: Array.isArray(c.press.done) ? c.press.done.filter((w) => ['open', 'mid', 'final'].includes(w)).slice(0, 3) : [] };
@@ -385,7 +357,7 @@ const Career4 = (() => {
     o.winCats = Array.isArray(c.winCats) ? c.winCats.filter((k, i, a) => CAT[k] && a.indexOf(k) === i) : [];
     o.streak = int(c.streak, 0, 999, 0); o.bestStreak = int(c.bestStreak, 0, 999, 0); o.dominant = c.dominant === true; o.techCapHit = c.techCapHit === true;
   }
-  return { defaults, sanitize, canDeleg, manage, fam, brandFor, rivalFor, startRival, plan, rumors, mercato, node, owned, techCost, techCap, spent, techState, buyTech, techFx, techFull, fitMalus, trainCost, train, age, genStats, hallEntry, enterHall, relay, drvWage, candidates, hire, toManager, retireToMgr, PAR_N, parChoices, parOpen, parJoin, parReady, parPrize, parEnd, parSeasonEnd, post, afterRace, canPost, doPost, pressDue, pressQs, pressAnswer, pressDone, seasonEnd };
+  return { defaults, sanitize, canDeleg, manage, fam, brandFor, rivalFor, startRival, plan, rumors, mercato, node, owned, techOpen, techFx, techFull, fitMalus, trainCost, train, age, genStats, hallEntry, enterHall, relay, drvWage, candidates, hire, toManager, retireToMgr, PAR_N, parChoices, parOpen, parJoin, parReady, parPrize, parEnd, parSeasonEnd, post, afterRace, canPost, doPost, pressDue, pressQs, pressAnswer, pressDone, seasonEnd };
 })();
 
 /* ---------- trophées en plus : courses, carrière, gestion, médias ---------- */
@@ -415,7 +387,7 @@ ACH.push(
   { id: 'owner', name: 'Patron', desc: 'Avoir ta propre écurie.', ok: (m, x) => !!x.cr && (!!x.cr.owner || Patron.on(x.cr)) },
   { id: 'rich', name: 'Millionnaire', desc: 'Avoir 1 000 000 en caisse.', ok: (m, x) => !!x.cr && x.cr.money >= 1e6 },
   { id: 'tech_full', name: 'Laboratoire', desc: 'Terminer l\'arbre technologique d\'une catégorie.', ok: (m, x) => !!x.cr && Career4.techFull(x.cr) },
-  { id: 'tech_cap', name: 'Gestion au cordeau', desc: 'Utiliser au moins 90 % du budget technique plafonné d\'une saison.', ok: (m, x) => !!x.cr && x.cr.techCapHit },
+  { id: 'tech_cap', name: 'Gestion au cordeau', desc: 'Monter huit pièces sur ta voiture dans la même saison.', ok: (m, x) => !!x.cr && x.cr.techCapHit },
   { id: 'mgr_win', name: 'Patron gagnant', desc: 'Gagner une course avec ta propre écurie.', ok: (m, x) => !!x.cr && Patron.on(x.cr) && !!x.rep && x.rep.rank === 1 && !x.rep.out },
   { id: 'mgr_title', name: 'Patron champion', desc: 'Remporter un titre avec ta propre écurie.', ok: (m, x) => !!x.cr && Patron.on(x.cr) && !!x.champion },
   { id: 'fans10k', name: 'Star montante', desc: 'Atteindre 10 000 fans.', ok: (m, x) => !!x.cr && x.cr.fansMax >= 1e4 },

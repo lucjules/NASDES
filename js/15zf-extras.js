@@ -491,7 +491,7 @@ const Podium = (() => {
     const pre = R.state === 'grid' || R.state === 'countdown' || (R.state === 'green' && (R.rolling || R.formation));
     if ((pre || (R.state === 'green' && this.time - (R.greenTime || 0) > 4)) && !Replay.on.v && this.time - (this._podPrepT || 0) > 0.25) { this._podPrepT = this.time; if (podOk(this) && Podium.pending(this)) Podium.prepStep(this); }
     if (R.state === 'finished' && !this._podDone && R.endT > 0.6 && podOk(this) && !Replay.on.v && this.time - (this._podPrepT || 0) > 0.5) { this._podPrepT = this.time; Podium.parkStep(this, this.order.filter((c) => !c.gone).slice(0, 3)); }          // les voitures garées, une par demi-seconde
-    if (R.state === 'finished' && R.endT > 2.6 && !this._podDone && !Replay.on.v && !this.garageOpen) {
+    if (R.state === 'finished' && R.endT > 2.6 && !this._podDone && !Replay.on.v) {
       this._podDone = true;
       if (podOk(this) && !(this.qm && this.player.rank > 1)) { const top = this.order.filter((c) => !c.gone || this.qm).slice(0, 3);          // élimination : le podium si tu gagnes, avec les deux derniers éliminés
         if (top.length === 3) Podium.start(this, top, top.includes(this.player)); }

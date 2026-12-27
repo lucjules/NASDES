@@ -314,7 +314,7 @@ const Weekend = (() => {
     w.grid = order.map((f) => f.id); w.res[i] = order.findIndex((f) => f.id === 0) + 1; return w.res[i];
   }
   /* jusqu'à la séance i comprise (pas la course principale) */
-  function simUpTo(G, i) { const cr = G.career; for (let j = nextIdx(cr), k = 0; j <= i && j < prog(cr).length && k < 20; j = nextIdx(cr), k++) { if (isMain(cr, j)) break; simSession(G, j); } }
+  function simUpTo(G, i) { const cr = G.career; Temps.toRace(cr); for (let j = nextIdx(cr), k = 0; j <= i && j < prog(cr).length && k < 20; j = nextIdx(cr), k++) { if (isMain(cr, j)) break; simSession(G, j); } }
   /* ids de la grille de la prochaine course : ordre du week-end, grille inversée (sprint), pénalités ; base = ordre du championnat */
   /* grille inversée de la course principale : celle du week-end à part (RDV, 13e-catcareer.js), ou l'option de RÉGLAGES › Course (avant : elle retournait la
      grille affichée au QG, puis le départ remettait l'ordre des qualifications) */
@@ -401,6 +401,7 @@ Object.assign(Game, {
   /* « Simuler » au QG : toutes les séances jusqu'à i ; la course principale passe par wkSimRace (résultats, points, argent comme une course jouée) */
   wkSim(i) {
     const cr = this.career; if (!cr || !Weekend.on(cr)) return;
+    if (Temps.left(cr) > 0) { Temps.toRace(cr); this.applyUpgrades(this.player); }          // les jours d'avant la course passent d'abord
     Weekend.simUpTo(this, i);
     this.startRace(this.raceSeed()); this.race.state = 'menu';          // la grille et la distance de la prochaine course suivent le week-end
     if (Weekend.isMain(cr, i) && !Weekend.isLast(cr)) { if (Recit.due(cr, 'grid', cr.round + 1).length) { this.hideHub(); this.recitPlayDue('grid', cr.round + 1, () => this.wkSimRace()); } else this.wkSimRace(); return; }          // R6 : les scènes de grille du récit d'abord

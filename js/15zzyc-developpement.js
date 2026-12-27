@@ -1,67 +1,88 @@
 'use strict';
 /* =====================================================================
-   DÉVELOPPEMENT PAR CATÉGORIE (finitions, chantier 8) : l'onglet « Recherche et développement » du QG.
-   Atelier du karting, atelier course des ovales, bureau d'études des monoplaces et des GT, usine du Grand Prix (logique : 13i-dev.js).
-   Pour chaque département : niveau, prochaine pièce, projet en cours (étude, fabrication, montage), boutons Lancer / Arrêter.
-   Au-dessus : points de R&D, usine (niveau, amélioration), chance de réussite au montage, règlement de la saison.
-   Le budget par course, le personnel et les bonus restent ceux d'avant (15b-meta-ui.js).
+   PAGE « VOITURE » : UN SEUL ÉCRAN POUR AMÉLIORER LA VOITURE (logique : 13i-dev.js ; détail : docs/CARRIERE.md, « La voiture »).
+   En haut, ce qu'on a à dépenser et les pièces en préparation avec leur date de fin ; dessous, quatre rayons (moteur, tenue de route,
+   châssis, fiabilité et stands), où chaque pièce dit ce qu'elle coûte, quand elle sera prête et ce qu'elle change sur la piste ;
+   puis l'équipe technique. Mêmes gestes pour un pilote (points de développement) et pour un patron (euros).
    ===================================================================== */
 {
-  const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-  const bar = (v, cls) => '<div class="bar2 ' + (cls || '') + '"><i style="width:' + Math.round(clamp(v, 0, 1) * 100) + '%"></i></div>';
-  const row = (a, b) => '<div class="row2"><span>' + a + '</span><em>' + b + '</em></div>';
+  const row = (a, b) => '<div class="row2"><span>' + a + '</span><em>' + b + '</em></div>', note = (t) => '<div class="note">' + t + '</div>';
   const pips = (n, m) => '<span class="dvpips">' + Array.from({ length: m }, (_, i) => '<i' + (i < n ? ' class="on"' : '') + '></i>').join('') + '</span>';
-  const pct = (x) => Math.round(x * 100) + ' %';
+  const card = (t, h, cls) => '<div class="hcard' + (cls ? ' ' + cls : '') + '"><h3>' + t + '</h3>' + h + '</div>';
+  const chip = (a, t, on, off) => '<div class="chip' + (on ? ' on' : '') + (off ? ' off' : '') + '" data-hx="' + a + '" role="button"' + (off ? ' aria-disabled="true"' : '') + '>' + t + '</div>';
+  const nDays = (n) => T(n > 1 ? '{n} jours' : '{n} jour', { n });
 
-  function devHtml(G, cr) {
-    const P = Dev.prof(cr), fac = Dev.facLv(cr), reg = Dev.regOf(cr), gainNow = Math.round(10 * (1 + 0.25 * cr.staff.tech) * [0, 1, 2, 3.5][cr.rd.budget] * Dev.ptsMul(cr));
-    let h = '<div class="pcard dvhead"><h3>' + T(P.lab).toUpperCase() + '</h3><div class="note" style="margin-top:0">' + T(P.desc) + '</div>' +
-      row(T('Points de R&D par course'), '+' + gainNow + (cr.rd.pts >= 1 ? ' · ' + T('{n} en réserve', { n: Math.round(cr.rd.pts) }) : '')) +
-      row(T('Projets en même temps'), (cr.rd.proj || []).length + ' / ' + P.slots) +
-      (P.risk > 0 ? row(T('Réussite au montage'), pct(Dev.chance(cr))) : row(T('Montage'), T('immédiat et sûr'))) +
-      row(T(P.lab) + ' · ' + T('niveau'), pips(fac, P.fac)) +
-      (Dev.ownFac(cr) ? (fac < P.fac ? '<div class="btn' + (cr.money >= Dev.facPrice(cr) ? '' : ' alt') + '" style="margin-top:6px;padding:8px" data-pn="dvfac" role="button">' + T('AGRANDIR') + ' · ' + fmtMoney(Dev.facPrice(cr)) + '</div><div class="note">' + T('+15 % de points de R&D et des montages plus sûrs à chaque niveau.') + '</div>' : '')
-        : '<div class="note">' + T('C\'est l\'usine de ton écurie : elle grandit avec la force de l\'écurie.') + '</div>') + '</div>';
-    if (reg && cr.rd.reg.s === cr.season) h += '<div class="pcard dvreg"><h3>' + T('RÈGLEMENT DE LA SAISON') + '</h3><div class="big2">' + T(reg.name) + '</div><div class="note" style="margin:0">' + T(reg.desc) + '</div></div>';
-    h += '<div class="pcard"><h3>' + T('DÉPARTEMENTS') + '</h3>' + P.depts.map((d) => {
-      const D = DEV_DEPTS[d], lv = cr.rd[d] | 0, st = Dev.deptState(cr, d), pr = (cr.rd.proj || []).find((p) => p.d === d), nx = Dev.partName(cr, d, pr && pr.cp ? Dev.top(cr, d) : Dev.next(cr, d)), own = Patron.on(cr), who = (w) => (w ? ' <small class="dvw">' + esc(T('pour {m}', { m: Patron.drv(cr, w - 1).name })) + '</small>' : ''), ga = Dev.gap(cr, d);
-      let line = '', act = '';
-      if (pr && pr.ph === 'r') { line = T('Étude : {p}', { p: '<b>' + esc(T(nx)) + '</b>' }) + bar(pr.pts / pr.n) + '<small class="dvsm">' + Math.floor(pr.pts) + ' / ' + pr.n + ' ' + T('points') + who(pr.w) + (pr.tries ? ' · ' + T('nouvel essai') : '') + '</small>'; act = '<span class="chip" data-pn="dvstop:' + d + '" role="button">' + T('Arrêter') + '</span>'; }
-      else if (pr && pr.ph === 'f') { line = pr.f > 0 ? T('Fabrication : {p}', { p: '<b>' + esc(T(nx)) + '</b>' }) + who(pr.w) + ' · ' + T(pr.f > 1 ? 'encore {n} courses' : 'encore {n} course', { n: pr.f }) : T('Montage de {p} après la prochaine course', { p: '<b>' + esc(T(nx)) + '</b>' }) + who(pr.w); }
-      else if (st === 'gap') { const k = Patron.fabPrice(cr, d, 1); line = T('{p} : montée seulement sur la voiture de {m}', { p: esc(T(Dev.partName(cr, d, Dev.top(cr, d)))), m: esc(Patron.drv(cr, ga > 0 ? 0 : 1).name) }); act = '<span class="chip on' + (cr.money < k ? ' off' : '') + '" data-pn="dvcopy:' + d + '" role="button">' + T('La fabriquer pour {m}', { m: esc(Patron.drv(cr, ga > 0 ? 1 : 0).name) }) + ' · ' + fmtMoney(k) + '</span>'; }
-      else if (st === 'max') line = T('Niveau maximal');
-      else if (st === 'block') line = T('Bloqué par le règlement cette saison');
-      else { line = T('Prochaine pièce : {p}', { p: esc(T(nx)) }) + ' · ' + T('{n} points', { n: Dev.need(cr, d) }) + (st === 'ok' && Dev.canOne(cr) ? '<div class="chips dvone">' + [1, 2].map((w) => '<span class="chip" data-pn="dvgo:' + d + ':' + w + '" role="button">' + T('Pour {m} seul', { m: esc(Patron.drv(cr, w - 1).name) }) + ' · ' + T('{n} points', { n: Dev.need(cr, d, 1) }) + '</span>').join('') + '</div>' : ''); act = st === 'ok' ? '<span class="chip on" data-pn="dvgo:' + d + '" role="button">' + T(Dev.canOne(cr) ? 'Pour les deux voitures' : 'Lancer l\'étude') + '</span>' : '<span class="chip off" title="' + esc(T('Tous les projets sont occupés')) + '">' + T('Complet') + '</span>'; }
-      return '<div class="dvdept"><div class="row2"><span><b>' + T(D.name) + '</b> ' + pips(lv, RD_MAX) + (own && ga ? ' ' + pips(cr.boss.rd2[d] | 0, RD_MAX) : '') + '</span><em>' + act + '</em></div><div class="note" style="margin:0">' + T(D.fx) + '</div><div class="dvline">' + line + '</div></div>';
-    }).join('') + (Dev.canOne(cr) ? '<div class="note">' + T('Pour les deux voitures : moins cher au total, mais plus long. Pour un seul pilote : prête plus tôt, et l\'autre le prend mal.') + '</div>' : '') + '<div class="note">' + T('Une pièce passe par l\'étude (points de R&D), la fabrication puis le montage. Les écuries rivales développent aussi : surveille tes messages.') + '</div></div>';
-    return h;
-  }
-
-  const rp = Game.renderPanel;
-  Game.renderPanel = function () {
-    const r = rp.apply(this, arguments), cr = this.career;
-    if (this.panelKind === 'mgmt' && cr && Dev.on(cr)) {
-      const L = $('pnL'), cards = L ? L.querySelectorAll('.pcard') : [], keep = cards.length > 1 ? cards[cards.length - 1] : null;          // garde la carte du budget par course
-      if (L) { L.innerHTML = devHtml(this, cr); if (keep) L.appendChild(keep); }
-      $('pnTitle').textContent = T('DÉVELOPPEMENT') + ' · ' + T(Dev.prof(cr).lab);
+  Object.assign(Game, {
+    devMoney(cr, n) { return Dev.pts(cr) ? T('{n} pts', { n }) : fmtMoney(n); },
+    /* une pièce qui se prépare : barre, date de fin, accélérer, arrêter */
+    devJob(cr, p) {
+      const who = p.w ? ' <small>' + escH(T('pour {m}', { m: Patron.drv(cr, p.w - 1).name })) + '</small>' : '', can = Dev.canRush(cr, p), k = can ? Dev.rushPrice(cr, p) : 0;
+      return '<div class="dvjob"><div class="dvh"><b>' + escH(Dev.nameOf(cr, p.d)) + '</b>' + who + (p.tries ? ' <span class="tg hot">' + T('à retravailler') + '</span>' : '') + '<em>' + T('prête le {d}', { d: Temps.endOf(cr, p) }) + ' · ' + nDays(p.l) + '</em></div>' +
+        '<div class="bar2"><i style="width:' + Math.round(100 * clamp(1 - p.l / Math.max(1, p.n), 0.02, 1)) + '%"></i></div><div class="qchips">' +
+        (can ? chip('dv:rush:' + p.d, T(p.tries ? 'Réparer en 2 jours' : 'Accélérer (moitié du temps)') + ' · ' + fmtMoney(k), false, cr.money < k) : p.r ? '<span class="tg">' + T('accélérée') + '</span>' : '') + chip('dv:stop:' + p.d, T('Arrêter') + (Dev.back(p) ? ' (+' + this.devMoney(cr, Dev.back(p)) + ')' : '')) + '</div></div>';
+    },
+    /* une pièce du rayon */
+    devItem(cr, key) {
+      const st = Dev.state(cr, key), u = key.slice(0, 2) === 'u:' ? key.slice(2) : '', t = key.slice(0, 2) === 't:' ? key.slice(2) : '', D = DEV_DEPTS[key];
+      const lv = u ? cr.up[u] | 0 : D ? cr.rd[key] | 0 : 0, mx = u ? CFG.eco.maxLevel : D ? RD_MAX : 0, name = escH(Dev.nameOf(cr, key)) + (t ? ' <span class="tg">' + T('innovation') + '</span>' : ''), B = u ? BRANCHES[u] : null;
+      const way = u && cr.br[u] ? note(escH(T('Voie : {w}', { w: T(B[cr.br[u] - 1].name) })) + ' ' + chip('dv:way:' + u, T('Passer à {w}', { w: escH(T(B[2 - cr.br[u]].name)) }))) : '';
+      const head = (x) => '<div class="dvit' + (st === 'run' ? ' run' : '') + '"><div class="dvt"><b>' + name + '</b>' + (mx ? ' ' + pips(lv, mx) + (D && Dev.gap(cr, key) ? ' ' + pips(cr.boss.rd2[key] | 0, RD_MAX) : '') : '') + '<span>' + escH(Dev.fxOf(cr, key).join(' · ')) + '</span>' + x + '</div>';
+      if (st === 'max') return '<div class="dvit"><div class="dvt"><b>' + (u ? escH(T(DEV_UP[u])) : D ? escH(T(D.name)) : name) + '</b> ' + pips(mx, mx) + '<span>' + T('Niveau maximal') + '</span>' + way + '</div></div>';
+      if (st === 'run') { const p = Dev.job(cr, key); return head('<small>' + T('prête le {d}', { d: Temps.endOf(cr, p) }) + '</small>' + way) + '</div>'; }
+      if (st === 'block') return head('<small>' + T('Bloqué par le règlement cette saison') + '</small>') + '</div>';
+      if (st === 'lock') { const q = TECH.find((n) => n.id === t); return head('<small>' + T('Après : {p}', { p: escH([].concat(q.req || []).filter((r) => !Career4.owned(cr).includes(r)).map((r) => T(Career4.node(cr, r).name)).join(', ')) }) + '</small>') + '</div>'; }
+      if (D && Dev.gap(cr, key)) {          // patron : une voiture a la pièce, l'autre pas encore
+        const n = Patron.fabPrice(cr, key, 1), g = Dev.gap(cr, key); return '<div class="dvit"><div class="dvt"><b>' + escH(T(Dev.partName(cr, key, Dev.top(cr, key)))) + '</b><span>' + T('montée seulement sur la voiture de {m}', { m: escH(Patron.drv(cr, g > 0 ? 0 : 1).name) }) + '</span></div><div class="dvb">' + chip('dv:copy:' + key, T('Pour {m}', { m: escH(Patron.drv(cr, g > 0 ? 1 : 0).name) }) + ' · ' + fmtMoney(n), true, st !== 'gap') + '</div></div>';
+      }
+      const n = Dev.price(cr, key), why = st === 'full' ? T('atelier complet') : st === 'cash' ? Dev.pts(cr) ? T('il manque {n} pts', { n: n - Pilote.dcOf(cr).dev.pts }) : T('il manque {m}', { m: fmtMoney(n - cr.money) }) : st === 'cap' ? T('plafond de dépenses atteint') : '', off = st !== 'ok';
+      const when = '<small>' + nDays(Dev.days(cr, key)) + (why ? ' · <i class="neg">' + why + '</i>' : '') + '</small>', price = ' · ' + this.devMoney(cr, n);
+      let b;
+      if (u && lv === 2) b = B.map((o, i) => chip('dv:go:' + key + ':' + (i + 1), '<b>' + T(o.name) + '</b>' + price + '<small>' + escH(T(o.hint)) + (u === 'body' && !i && Career2.useless(cr, 'pass') ? '. ' + escH(T(Career2.useless(cr, 'pass'))) : '') + '</small>', false, off)).join('');
+      else b = chip('dv:go:' + key, T(D && Dev.canOne(cr) ? 'Pour les deux voitures' : 'Lancer') + price, true, off) + (D && Dev.canOne(cr) ? [1, 2].map((w) => chip('dv:go:' + key + ':' + w, T('{m} seul', { m: escH(Patron.drv(cr, w - 1).name) }) + ' · ' + fmtMoney(Dev.price(cr, key, w)) + ' · ' + nDays(Dev.days(cr, key, w)), false, off)).join('') : '');
+      return head(when + way) + '<div class="dvb">' + b + '</div></div>';
+    },
+    devHtml() {
+      const cr = this.career, P = Dev.prof(cr), J = Dev.jobs(cr).slice().sort((a, b) => a.l - b.l), pts = Dev.pts(cr), own = Patron.on(cr), reg = Dev.regOf(cr), free = Dev.slots(cr) - J.length;
+      /* ce qu'on a, qui décide, ce qui se prépare */
+      let L = card(T(pts ? 'POINTS DE DÉVELOPPEMENT' : 'TA CAISSE'), '<div class="purse">' + (pts ? T('{n} points', { n: Pilote.dcOf(cr).dev.pts }) : fmtMoney(cr.money)) + '</div>' +
+        note(T(pts ? 'Gagnés à chaque séance, plus si tu finis devant. Ils paient toutes les pièces de la voiture.' : 'Elle paie toutes les pièces de la voiture.')) + (own ? row(T('Encore libre sous le plafond de la saison'), fmtMoney(Patron.room(cr))) : ''));
+      if (Career4.canDeleg(cr)) {
+        const has = Argent.upsOf(cr), p0 = cr.prio | 0;
+        L += card(T('QUI CHOISIT LES PIÈCES ?'), '<div class="qchips">' + chip('deleg:1', T('L\'écurie s\'en occupe'), !!cr.deleg) + chip('deleg:0', T('Je décide de tout'), !cr.deleg) + '</div>' + (cr.deleg ? '<h4>' + T('TA PRIORITÉ') + '</h4><div class="qchips">' + Argent.PRIO.map((q, i) => (q.k && !has.includes(q.k) ? '' : chip('prio:' + i, T(q.name), p0 === i))).join('') + '</div>' + note(T((Argent.PRIO[p0] || Argent.PRIO[0]).hint)) : '') +
+          note(T(cr.deleg ? 'Ton écurie commande les pièces avec ses points, s\'occupe de ta préparation physique et signe un sponsor si tu n\'en as pas choisi. Ton argent reste à toi.' : 'Tu commandes toi-même les pièces, avec les points de l\'écurie, et tu choisis ton sponsor.')));
+      }
+      L += card(T('EN PRÉPARATION') + ' · ' + J.length + ' / ' + Dev.slots(cr), (J.length ? J.map((p) => this.devJob(cr, p)).join('') : note(T('L\'atelier est vide : choisis une pièce.'))) + (J.length && free > 0 ? note(T(free > 1 ? 'Encore {n} places à l\'atelier.' : 'Encore {n} place à l\'atelier.', { n: free })) : ''));
+      if (reg && cr.rd.reg.s === cr.season) L += card(T('RÈGLEMENT DE LA SAISON'), '<b>' + T(reg.name) + '</b>' + note(T(reg.desc)));
+      /* l'équipe technique */
+      const f = Dev.facLv(cr); let S = P ? row('<b>' + T(P.lab) + '</b>', pips(f, P.fac)) + note(T('Pièces des départements moins chères et montages plus sûrs à chaque niveau.') + (Dev.ownFac(cr) ? '' : ' ' + T('C\'est l\'usine de ton écurie : elle grandit avec la force de l\'écurie.'))) + (Dev.ownFac(cr) && f < P.fac ? '<div class="qchips">' + chip('dv:fac', T('Agrandir') + ' · ' + fmtMoney(Dev.facPrice(cr)), false, cr.money < Dev.facPrice(cr)) + '</div>' : '') +
+        (P.risk > 0 ? row(T('Réussite au montage'), Math.round(Dev.chance(cr) * 100) + ' %') : '') : '';
+      for (const p of ['eng', 'tech']) { const lv = cr.staff[p] | 0, n = this.staffPrice(cr, p); S += row('<b>' + T(STAFF[p].name) + '</b>', pips(lv, STAFF.max)) + note(T(STAFF[p].desc)) + (lv < STAFF.max ? '<div class="qchips">' + chip('dv:staff:' + p, T('Engager') + ' · ' + this.devMoney(cr, n), false, pts ? Pilote.dcOf(cr).dev.pts < n : cr.money < n) + '</div>' : ''); }
+      const team = card(T('L\'ÉQUIPE TECHNIQUE'), S + (pts ? '' : note(T('Salaire du personnel : {m} par course.', { m: fmtMoney(own ? Patron.staffCost(cr) : (cr.staff.eng + cr.staff.tech) * 180) }))));
+      const R = Dev.shelves(cr).map((x) => card(T(x.q.name).toUpperCase(), x.L.map((k) => this.devItem(cr, k)).join(''), 'dvshelf')).join('');
+      return '<div class="hcols dvcols"><div class="hcol">' + R + team + '</div><div class="hcol">' + L + '</div></div>';
+    },
+    staffPrice(cr, p) { const lv = cr.staff[p] | 0; return Patron.on(cr) ? Patron.staffPrice(cr, p) : Dev.pts(cr) ? Argent.staffCost(lv) : STAFF[p].price * (lv + 1); },
+    devAct(a) {
+      const cr = this.career, [k, ...q] = a.split(':'), way = /^[12]$/.test(q[q.length - 1]) ? +q.pop() : 0, key = q.join(':'), say = (t) => this.toast(t, 2000), name = key && k !== 'staff' && k !== 'way' ? Dev.nameOf(cr, key) : '';
+      const why = (n, st) => say(st === 'full' ? T('L\'atelier est complet : attends qu\'une pièce soit prête') : st === 'cap' || !Patron.fits(cr, n) ? T('Plafond de dépenses atteint : il reste {m} pour cette saison', { m: fmtMoney(Patron.room(cr)) }) : Dev.pts(cr) && k !== 'rush' ? T('Il manque {n} points de développement', { n: Math.max(0, n - Pilote.dcOf(cr).dev.pts) }) : T('Pas assez d\'argent : il manque {m}', { m: fmtMoney(Math.max(0, n - cr.money)) }));
+      if (k === 'go') { const st = Dev.state(cr, key, way), o = { w: way, br: way }; if (!Dev.start(cr, key, o)) { why(Dev.price(cr, key, DEV_DEPTS[key] ? way : 0), st); return; } say(T('Commandée : {p}, prête le {d}', { p: name, d: Temps.endOf(cr, Dev.job(cr, key)) })); }
+      else if (k === 'copy') { const st = Dev.state(cr, key); if (!Dev.copy(cr, key)) { why(Patron.fabPrice(cr, key, 1), st); return; } say(T('Commandée : {p}, prête le {d}', { p: name, d: Temps.endOf(cr, Dev.job(cr, key)) })); }
+      else if (k === 'rush') { const p = Dev.job(cr, key); if (!Dev.canRush(cr, p)) return; if (!Dev.rush(cr, key)) { why(Dev.rushPrice(cr, p)); return; } say(T('{p} : prête le {d}', { p: name, d: Temps.endOf(cr, p) })); }
+      else if (k === 'stop') { if (!Dev.stop(cr, key)) return; say(T('Arrêtée : {p}', { p: name })); }
+      else if (k === 'way') { if (!cr.br[key]) return; cr.br[key] = 3 - cr.br[key]; say(T('Voie : {w}', { w: T(BRANCHES[key][cr.br[key] - 1].name) })); }
+      else if (k === 'fac') { const n = Dev.facPrice(cr); if (!Dev.buyFac(cr)) { why(n); return; } say(T('{lab} agrandi', { lab: T(Dev.prof(cr).lab) })); }
+      else if (k === 'staff') {
+        const n = this.staffPrice(cr, key), lv = cr.staff[key] | 0; if (lv >= STAFF.max) return;
+        if (Patron.on(cr)) { if (!this.bossStaff(key)) return; }
+        else if (Dev.pts(cr)) { const d = Pilote.dcOf(cr).dev; if (d.pts < n) { why(n); return; } d.pts -= n; d.spent += n; cr.staff[key]++; }
+        else { if (cr.money < n) { why(n); return; } cr.money -= n; cr.staff[key]++; Inter.book(cr, 'staff', n); }
+        say(T('{s} : niveau {n}', { s: T(STAFF[key].name), n: cr.staff[key] }));
+      } else return;
+      Sound.chime(); this.applyUpgrades(this.player); this.persist(); this.renderHub();
     }
-    return r;
-  };
-  const pa = Game.panelAct;
-  Game.panelAct = function (a) {
-    const cr = this.career;
-    if (cr && /^dv(go|copy|stop|fac)\b/.test(a)) {
-      const [k, v, w] = a.split(':');
-      if (k === 'dvgo') { if (Dev.start(cr, v, +w || 0)) this.toast(T('Étude lancée : {p}', { p: T(Dev.partName(cr, v, Dev.next(cr, v))) }), 1800); }
-      else if (k === 'dvcopy') { const n = Patron.fabPrice(cr, v, 1); if (Dev.copy(cr, v)) this.toast(T('Pièce commandée : montée après la prochaine course'), 1800); else { this.toast(cr.money < n ? T('Pas assez d\'argent : il manque {m}', { m: fmtMoney(n - cr.money) }) : T('Plafond de dépenses atteint : il reste {m} pour cette saison', { m: fmtMoney(Patron.room(cr)) }), 2000); return; } }
-      else if (k === 'dvstop') Dev.stop(cr, v);
-      else if (k === 'dvfac') { const pr = Dev.facPrice(cr); if (!Dev.buyFac(cr)) { this.toast(T('Pas assez d\'argent : il manque {m}', { m: fmtMoney(Math.max(0, pr - cr.money)) }), 1800); return; } this.toast(T('{lab} agrandi', { lab: T(Dev.prof(cr).lab) }), 1800); }
-      this.persist(); this.renderPanel(); return;
-    }
-    return pa.apply(this, arguments);
-  };
-  /* messages : les valeurs (atelier, département, pièce, écurie) sont traduites à l'affichage */
-  const tp = (p) => { const o = {}; for (const k in p || {}) o[k] = typeof p[k] === 'string' ? T(p[k]) : p[k]; return o; };
+  });
+  /* messages : les valeurs (atelier, pièce, écurie) sont traduites à l'affichage, et l'effet d'une pièce est écrit à ce moment-là */
+  const tp = (p) => { const o = {}; for (const k in p || {}) o[k] = k === 'fx' ? Dev.fxOf(Game.career, p[k]).join(', ') : typeof p[k] === 'string' ? T(p[k]) : p[k]; return o; };
   const vals = (m) => m.from === '{lab}' || !!(m.p && (m.p.lab || m.p.d));
   const rp2 = Game.renderPanel;
   Game.renderPanel = function () {
@@ -80,35 +101,47 @@ Object.assign(I18N.en, {
   'Adhérence en virage et freinage': 'Cornering grip and braking', 'Tenue de route, usure des pneus et solidité': 'Handling, tyre wear and toughness',
   'Vitesse de pointe et accélération': 'Top speed and acceleration', 'Solidité, usure et montages plus sûrs': 'Toughness, wear and safer fitting',
   'Atelier': 'Workshop', 'Atelier course': 'Race shop', 'Bureau d\'études': 'Design office', 'Usine': 'Factory',
-  'Un atelier tout simple : une pièce à la fois, montée tout de suite.': 'A simple workshop: one part at a time, fitted straight away.',
   'Moteur et châssis d\'abord : sur la terre, la voiture doit glisser sans casser.': 'Engine and chassis first: on dirt, the car must slide without breaking.',
-  'Puissance et angle : un projet à la fois.': 'Power and angle: one project at a time.',
   'Sur les ovales : le châssis fait la différence, le moteur suit, l\'aéro est encadrée par les « packages » de la fédération.': 'On ovals: the chassis makes the difference, the engine follows, and aero is framed by the sanctioning body\'s "packages".',
-  'Trois départements, deux projets en même temps : l\'aéro compte beaucoup.': 'Three departments, two projects at a time: aero matters a lot.',
-  'L\'usine complète : quatre départements, trois projets, des pièces longues à fabriquer et parfois décevantes en piste. Un nouveau règlement chaque saison.': 'The full factory: four departments, three projects, parts that take long to build and sometimes disappoint on track. New regulations every season.',
-  'Quatre départements, deux projets ; la balance de performance rattrape les voitures trop en avance.': 'Four departments, two projects; balance of performance reins in cars that are too far ahead.',
-  'Points de R&D par course': 'R&D points per race', '{n} en réserve': '{n} in reserve', 'Projets en même temps': 'Projects at once', 'Réussite au montage': 'Fitting success',
-  'Montage': 'Fitting', 'immédiat et sûr': 'immediate and safe', 'niveau': 'level', 'AGRANDIR': 'EXPAND',
-  '+15 % de points de R&D et des montages plus sûrs à chaque niveau.': '+15% R&D points and safer fitting with each level.',
+  'Réussite au montage': 'Fitting success',
+  'Montage': 'Fitting', 'niveau': 'level', 
   'C\'est l\'usine de ton écurie : elle grandit avec la force de l\'écurie.': 'This is your team\'s factory: it grows with the team\'s strength.',
-  'RÈGLEMENT DE LA SAISON': 'THIS SEASON\'S REGULATIONS', 'DÉPARTEMENTS': 'DEPARTMENTS', 'Étude : {p}': 'Design: {p}', 'points': 'points', 'nouvel essai': 'second attempt',
-  'Arrêter': 'Stop', 'Fabrication : {p}': 'Manufacturing: {p}', 'encore {n} course': '{n} more race', 'encore {n} courses': '{n} more races',
-  'Montage de {p} après la prochaine course': '{p} fitted after the next race', 'Bloqué par le règlement cette saison': 'Blocked by the regulations this season',
-  'Prochaine pièce : {p}': 'Next part: {p}', '{n} points': '{n} points', 'Lancer l\'étude': 'Start design', 'Tous les projets sont occupés': 'All project slots are busy', 'Complet': 'Full',
-  'Une pièce passe par l\'étude (points de R&D), la fabrication puis le montage. Les écuries rivales développent aussi : surveille tes messages.': 'A part goes through design (R&D points), manufacturing, then fitting. Rival teams develop too: keep an eye on your messages.',
-  'DÉVELOPPEMENT': 'DEVELOPMENT', 'Étude lancée : {p}': 'Design started: {p}', '{lab} agrandi': '{lab} expanded',
-  'Pièce décevante : {p}': 'Disappointing part: {p}', 'lancée': 'started', 'retour à l\'étude': 'back to design', 'Points de R&D': 'R&D points',
-  'Nouvelle pièce : {part}': 'New part: {part}', 'Montée sur la voiture et validée en piste : {dept} niveau {n}.': 'Fitted to the car and proven on track: {dept} level {n}.',
-  'Pièce décevante : {part}': 'Disappointing part: {part}', 'En piste, elle ne donne pas ce que prévoyait la soufflerie : retour à l\'étude, une partie du travail est gardée.': 'On track it doesn\'t deliver what the wind tunnel promised: back to design, part of the work is kept.',
+  'RÈGLEMENT DE LA SAISON': 'THIS SEASON\'S REGULATIONS', 'points': 'points', 
+  'Arrêter': 'Stop', 
+  'Bloqué par le règlement cette saison': 'Blocked by the regulations this season',
+  '{n} points': '{n} points', 
+  '{lab} agrandi': '{lab} expanded',
+  
+  'innovation': 'innovation', 'Améliorer': 'Upgrade', 'Ma voiture': 'My car', 'POINTS DE DÉVELOPPEMENT': 'DEVELOPMENT POINTS', 'TA CAISSE': 'YOUR ACCOUNT', 'RÉGLAGES ET LIVRÉE': 'SETUP AND LIVERY',
+  'Gagnés à chaque séance, plus si tu finis devant. Ils paient toutes les pièces de la voiture.': 'Earned in every session, more if you finish ahead. They pay for every part of the car.', 'Elle paie toutes les pièces de la voiture.': 'It pays for every part of the car.',
+  'Encore libre sous le plafond de la saison': 'Still free under the season cap', 'QUI CHOISIT LES PIÈCES ?': 'WHO PICKS THE PARTS?',
+  'Ton écurie commande les pièces avec ses points, s\'occupe de ta préparation physique et signe un sponsor si tu n\'en as pas choisi. Ton argent reste à toi.': 'Your team orders the parts with its points, looks after your fitness and signs a sponsor if you have not picked one. Your money stays yours.',
+  'Tu commandes toi-même les pièces, avec les points de l\'écurie, et tu choisis ton sponsor.': 'You order the parts yourself, with the team\'s points, and you pick your sponsor.',
+  'EN PRÉPARATION': 'IN PROGRESS', 'En préparation': 'In progress', 'L\'atelier est vide : choisis une pièce.': 'The workshop is empty: pick a part.', 'Encore {n} place à l\'atelier.': '{n} workshop slot left.', 'Encore {n} places à l\'atelier.': '{n} workshop slots left.',
+  'L\'ÉQUIPE TECHNIQUE': 'THE TECHNICAL TEAM', 'Pièces des départements moins chères et montages plus sûrs à chaque niveau.': 'Cheaper department parts and safer fitting with each level.',
+  'Pièces des départements moins chères (25 % de travail en plus par niveau) et toutes prêtes 6 % plus vite': 'Cheaper department parts (25% more work per level), and every part ready 6% sooner',
+  'Tenue de route': 'Handling', 'Châssis et carrosserie': 'Chassis and bodywork', 'Fiabilité et stands': 'Reliability and pit crew', 'MOTEUR': 'ENGINE', 'TENUE DE ROUTE': 'HANDLING', 'CHÂSSIS ET CARROSSERIE': 'CHASSIS AND BODYWORK', 'FIABILITÉ ET STANDS': 'RELIABILITY AND PIT CREW',
+  'Moteur plus puissant': 'More powerful engine', 'Pneus et suspensions': 'Tyres and suspension', 'Carrosserie renforcée': 'Stronger bodywork', 'Équipe aux stands': 'Pit crew',
+  'prête le {d}': 'ready on {d}', 'à retravailler': 'being reworked', 'accélérée': 'sped up', 'Réparer en 2 jours': 'Fix in 2 days', 'Accélérer (moitié du temps)': 'Speed up (half the time)', 'Voie : {w}': 'Path: {w}', 'Passer à {w}': 'Switch to {w}', 'Après : {p}': 'After: {p}', 'Lancer': 'Order',
+  'montée seulement sur la voiture de {m}': 'only fitted to {m}\'s car', 'Pour {m}': 'For {m}', '{m} seul': '{m} only', 'atelier complet': 'workshop full', 'il manque {n} pts': '{n} pts short', 'il manque {m}': '{m} short', 'plafond de dépenses atteint': 'spending cap reached',
+  'L\'atelier est complet : attends qu\'une pièce soit prête': 'The workshop is full: wait for a part to be ready', 'Commandée : {p}, prête le {d}': 'Ordered: {p}, ready on {d}', '{p} : prête le {d}': '{p}: ready on {d}', 'Arrêtée : {p}': 'Stopped: {p}',
+  '+{n} km/h en pointe': '+{n} km/h top speed', '+{n} % d\'accélération': '+{n}% acceleration', '+{n} % d\'adhérence': '+{n}% grip', '+{n} % de freinage': '+{n}% braking', '−{n} % d\'usure des pneus': '−{n}% tyre wear', '−{n} % de dégâts': '−{n}% damage', '−{n} % de carburant': '−{n}% fuel', '+{n} % d\'aspiration': '+{n}% slipstream', 'arrêts au stand {n} s plus courts': 'pit stops {n} s shorter',
+  'Montée sur la voiture : {fx}.': 'Fitted to the car: {fx}.', 'Montée sur la voiture de {m} : {fx}.': 'Fitted to {m}\'s car: {fx}.',
+  'En piste, elle ne donne pas ce que prévoyaient les calculs : elle repart à l\'atelier pour {n} jours. Tu peux payer une réparation express.': 'On track it does not deliver what the numbers promised: it goes back to the workshop for {n} days. You can pay for an express fix.',
+  'Un petit atelier : deux pièces à la fois, vite prêtes.': 'A small workshop: two parts at a time, quickly ready.', 'Puissance et angle : deux pièces à la fois.': 'Power and angle: two parts at a time.', 'Trois pièces à la fois : l\'aéro compte beaucoup.': 'Three parts at a time: aero matters a lot.',
+  'L\'usine complète : quatre pièces à la fois, plus longues à fabriquer et parfois décevantes en piste. Un nouveau règlement chaque saison.': 'The full factory: four parts at a time, slower to build and sometimes disappointing on track. New regulations every season.', 'Trois pièces à la fois ; la balance de performance rattrape les voitures trop en avance.': 'Three parts at a time; balance of performance reins in cars that are too far ahead.',
+  'Monter huit pièces sur ta voiture dans la même saison.': 'Fit eight parts to your car in the same season.',
+  'Nouvelle pièce : {part}': 'New part: {part}', 
+  'Pièce décevante : {part}': 'Disappointing part: {part}',
   'Rumeur du paddock': 'Paddock rumour', '{team} a apporté une évolution ({part}). Leur voiture semble plus rapide.': '{team} brought an upgrade ({part}). Their car looks faster.',
   'Règlement {s} : {name}': 'Season {s} rules: {name}',
   'Nouveau règlement aérodynamique': 'New aerodynamic regulations', 'Les évolutions aéro de l\'an dernier ne servent plus qu\'à moitié : tout le plateau repart presque de zéro en aéro.': 'Last year\'s aero upgrades are only half as useful: the whole grid almost starts again from scratch in aero.',
-  'Moteurs gelés': 'Engine freeze', 'Aucun projet moteur cette saison : il faut trouver du temps ailleurs.': 'No engine projects this season: time must be found elsewhere.',
-  'Plafond budgétaire abaissé': 'Lower cost cap', '20 % de points de R&D en moins cette saison, pour tout le monde.': '20% fewer R&D points this season, for everyone.',
+  'Moteurs gelés': 'Engine freeze', 'Aucune pièce de moteur cette saison : il faut trouver du temps ailleurs.': 'No engine parts this season: time must be found elsewhere.',
+  'Plafond budgétaire abaissé': 'Lower cost cap', 'Les pièces coûtent 25 % de plus cette saison, pour tout le monde.': 'Parts cost 25% more this season, for everyone.',
   'Règlement stable': 'Stable regulations', 'Rien ne change : les écuries les mieux organisées prennent le large.': 'Nothing changes: the best-organised teams pull away.',
   'Nouveau package aéro': 'New aero package', 'Moins d\'appui pour tout le monde : les évolutions aéro perdent la moitié de leur effet.': 'Less downforce for everyone: aero upgrades lose half their effect.',
   'Voiture nouvelle génération': 'Next-generation car', 'Un châssis commun à tout le plateau : la moitié des évolutions châssis est perdue et les écarts se resserrent.': 'A common chassis for the whole field: half of the chassis upgrades are lost and the gaps close up.',
-  'Moteurs bridés': 'Restricted engines', 'Une bride d\'admission pour tous : pas de projet moteur cette saison.': 'An intake restrictor for everyone: no engine projects this season.',
+  'Moteurs bridés': 'Restricted engines', 'Une bride d\'admission pour tous : pas de pièce de moteur cette saison.': 'An intake restrictor for everyone: no engine parts this season.',
   'Même voiture que l\'an dernier : le travail de l\'atelier paie.': 'Same car as last year: the shop\'s work pays off.',
   'Nouvelle monoplace': 'New car', 'Le châssis change : la moitié des évolutions châssis est perdue.': 'The chassis changes: half of the chassis upgrades are lost.',
   'Aéro simplifiée': 'Simplified aero', 'Moins d\'appui pour suivre de près : un quart des évolutions aéro est perdu.': 'Less downforce to follow closely: a quarter of the aero upgrades are lost.',

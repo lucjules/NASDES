@@ -11,7 +11,6 @@ Object.assign(Game, {
     $('panel').addEventListener('pointerdown', (e) => { const c = e.target.closest ? e.target.closest('[data-pn]') : null; if (c) { e.preventDefault(); this.panelAct(c.dataset.pn); } });
     tap('pnBack', () => this.closePanel());
     $('panel').addEventListener('input', (e) => { const t = e.target; if (t && t.dataset && t.dataset.col) { this.root.meta.paint[t.dataset.col] = parseInt(t.value.slice(1), 16); this.applyPaint(); this.persist(); } });
-    tap('btnPaint', () => this.openPanel('paint'));
   },
 
   /* ---------- récit : une séquence à la fois, avec éventuellement un choix ---------- */
@@ -39,7 +38,7 @@ Object.assign(Game, {
   closePanel() {
     const g3 = this.panelKind === 'paint';
     this.panelOpen = false; $('panel').classList.remove('on'); document.body.classList.remove('garage3d'); if (g3) { this.applyPaint(); if (this.barBack) { this.menuBar(...this.barBack); this.barBack = null; } } const f = this.panelThen; this.panelThen = null;
-    if (this.garageOpen) this.renderGarage(); if (f) f(); else if (this.hubOpen) this.renderHub();
+    if (f) f(); else if (this.hubOpen) this.renderHub();
   },
   renderPanel() {
     const k = this.panelKind, cr = this.career, L = $('pnL'), R = $('pnR');
@@ -63,16 +62,7 @@ Object.assign(Game, {
         R.innerHTML = '<h3 class="sech" style="margin-top:0">' + T('OFFRES') + '</h3>' + cr.offers.map((o, i) => '<div class="pcard"><div class="big" style="color:' + TEAMS[o.team].col + '">' + T(TEAMS[o.team].name) + (o.renew ? ' · ' + T('renouvellement') : '') + '</div>' + row(T('Force de la voiture'), stars(cr.tr[o.team], 5)) + (Concept.on(dId) ? '<div class="cptl"><span>' + T('Voiture') + '</span>' + Concept.chips(cpt(o.team), dId) + '</div>' : '') + row(T('Salaire par course'), fmtMoney(o.salary)) + row(T('Durée'), T(o.years > 1 ? '{n} saisons' : '{n} saison', { n: o.years })) + (o.bonus ? row(T('Prime de signature'), fmtMoney(o.bonus)) : '') + (o.status ? this.offerExtra(cr, o) : '') + '<div class="btn" style="margin-top:6px" data-pn="accept:' + i + '" role="button">' + T(o.renew ? 'RENOUVELER' : 'SIGNER') + '</div></div>').join('');
       } else R.innerHTML = '<div class="pcard"><div class="note">' + T('Pas d\'offre pour le moment : les écuries te contactent en fin de saison, ou quand ton contrat se termine.') + '</div></div>';
     } else if (k === 'teamed') this.teamEdPanel(L, R);          // audit 8 (lot G) : éditeur d'écuries (15zzzd-ecurie.js)
-    else if (k === 'mgmt') {
-      $('pnTitle').textContent = T('DÉVELOPPEMENT'); $('pnSub').textContent = (Argent.pilot(cr) ? T('{n} points de l\'écurie', { n: Pilote.dcOf(cr).dev.pts }) : T('Argent : {m}', { m: fmtMoney(cr.money) })) + ' · ' + T('Points de R&D : {n}', { n: Math.round(cr.rd.pts) });
-      const own = Patron.on(cr);          // audit 8 (lot G) : pilote-patron, prix à l'échelle de sa saison
-      const PR = { aero: ['Aérodynamique', 'Adhérence et freinage'], engine: ['Moteur', 'Vitesse de pointe et accélération'], chassis: ['Châssis', 'Moins de dégâts et d\'usure'] };
-      let h = '<div class="pcard"><h3>' + T('PROGRAMME DE R&D') + '</h3>' + Object.keys(PR).map((p) => { const lv = cr.rd[p], nx = 45 * (lv + 1), foc = cr.rd.focus === p; return '<div style="margin-bottom:6px"><div class="row2"><span><b>' + T(PR[p][0]) + '</b> · ' + T('niveau {n}/{m}', { n: lv, m: RD_MAX }) + '</span><em>' + (foc ? '<span class="chip on" style="padding:3px 8px">' + T('prioritaire') + '</span>' : '<span class="chip" data-pn="focus:' + p + '" role="button" style="padding:3px 8px">' + T('prioriser') + '</span>') + '</em></div><div class="note" style="margin:0">' + T(PR[p][1]) + '</div>' + (lv < RD_MAX ? bar(foc ? cr.rd.pts / nx : 0) : '') + '</div>'; }).join('') + '</div>';
-      h += '<div class="pcard"><h3>' + T(Argent.pilot(cr) ? 'ÉTUDES À CHAQUE COURSE' : 'BUDGET PAR COURSE') + '</h3><div class="chips">' + RD_BUDGET.map((b, i) => '<div class="chip' + (cr.rd.budget === i ? ' on' : '') + '" data-pn="budget:' + i + '" role="button">' + (b ? Argent.pilot(cr) ? T('{n} pts', { n: Argent.STUDY[i] }) : fmtMoney(own ? Patron.rdCost(cr, i) : b * CFG.career.divs[cr.div].pay) : T('Aucun')) + '</div>').join('') + '</div><div class="note">' + (Argent.pilot(cr) ? T('Plus de points = des pièces plus vite. Ils sont pris sur ceux de l\'écurie : il en reste moins pour améliorer la voiture.') : T('Plus de budget = plus de points de R&D à chaque course. Les améliorations sont permanentes.') + (own ? ' ' + T('C\'est ta caisse qui paie.') : '')) + '</div></div>';
-      L.innerHTML = h;
-      R.innerHTML = '<div class="pcard"><h3>' + T('PERSONNEL') + '</h3>' + ['eng', 'tech'].map((p) => { const lv = cr.staff[p], pts = Argent.pilot(cr), pr = own ? Patron.staffPrice(cr, p) : pts ? Argent.staffCost(lv) : STAFF[p].price * (lv + 1), can = (pts ? Pilote.dcOf(cr).dev.pts : cr.money) >= pr; return '<div style="margin-bottom:8px"><div class="row2"><span><b>' + T(STAFF[p].name) + '</b></span><em>' + T('niveau {n}/{m}', { n: lv, m: STAFF.max }) + '</em></div><div class="note" style="margin:0">' + T(STAFF[p].desc) + '</div>' + (lv < STAFF.max ? '<div class="btn' + (can ? '' : ' alt') + '" style="margin-top:5px;padding:8px" data-pn="hire:' + p + '" role="button">' + T('AMÉLIORER') + ' · ' + (pts ? T('{n} pts', { n: pr }) : fmtMoney(pr)) + '</div>' : '<div class="note">' + T('Niveau maximal') + '</div>') + '</div>'; }).join('') + '<div class="note">' + (Pilote.on(cr) && !own ? T('Sous contrat, ton écurie paie le salaire du personnel.') : T('Salaire du personnel : {m} par course.', { m: fmtMoney(own ? Patron.staffCost(cr) : (cr.staff.eng + cr.staff.tech) * 180) })) + '</div></div>' +
-        '<div class="pcard"><h3>' + T('BONUS ACTUELS') + '</h3>' + (() => { const d = Meta.devBonus(cr), tb = Meta.teamBonus(cr); const sg = (x, dg, unit) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(dg).replace('.', ',') + unit; return row(T('Vitesse de pointe'), sg((d.vMax + tb * Meta.TBK.vMax) * 3.6, 1, ' km/h')) + row(T('Adhérence'), sg((d.grip + tb * Meta.TBK.grip) / CFG.carBase.grip * 100, 1, ' %')) + row(T('Usure des pneus'), (Math.round(d.wear * 100) ? '−' : '') + Math.round(d.wear * 100) + ' %') + row(T('Dégâts'), (Math.round(d.armor * 100) ? '−' : '') + Math.round(d.armor * 100) + ' %'); })() + '</div>';
-    } else if (k === 'legacy') {
+    else if (k === 'legacy') {
       $('pnTitle').textContent = T('PALMARÈS'); const t = cr.totals;
       let h = '<div class="pcard"><h3>' + T('CARRIÈRE') + '</h3>' + row(T('Courses'), t.races) + row(T('Victoires'), t.wins) + row(T('Podiums'), t.podiums) + row(T('Abandons'), t.dnf) + row(T('Titres'), t.titles) + row(T('Tours courus'), t.laps) + '</div>';
       h += '<div class="pcard"><h3>' + T('SAISONS') + '</h3>' + (cr.hist.length ? '<table class="tbl">' + cr.hist.slice().reverse().map((q) => '<tr><td>S' + q.season + '</td><td>' + T(Career.histDiv(cr, q).name) + '</td><td>' + ord(q.rank) + '</td><td>' + q.pts + ' pts' + (Career.histDiv(cr, q).flat ? '' : q.res === 'promo' ? ' ▲' : q.res === 'releg' ? ' ▼' : '') + '</td></tr>').join('') + '</table>' : '<div class="note">' + T('Aucune saison terminée.') + '</div>') + '</div>';
@@ -112,13 +102,7 @@ Object.assign(Game, {
     const cr = this.career, m = this.root.meta, [k, v] = a.split(':');
     if (k === 'accept') { const changed = Meta.acceptOffer(cr, +v); if (changed) { m.ach.team_change = 1; this.toast(T('Contrat signé : {t}', { t: T(TEAMS[cr.team].name) }), 2400); } this.applyUpgrades(this.player); this.persist(); this.closePanel(); return; }
     if (k === 'jr') { this.jSel = +v; this.renderPanel(this.panel); return; }          // une ancienne édition du journal
-    if (k === 'focus') cr.rd.focus = v;
-    else if (k === 'budget') { if (!Patron.on(cr)) cr.rd.budget = clamp(+v, 0, 3); else if (!Patron.setRd(cr, +v)) { this.toast(T('Plafond de dépenses atteint : il reste {m} pour cette saison', { m: fmtMoney(Patron.room(cr)) }), 2200); return; } }
-    else if (k === 'hire' && Patron.on(cr)) { if (!this.bossStaff(v)) return; }          // audit 8 (lot G)
-    else if (k === 'hire') { const lv = cr.staff[v], pr = STAFF[v].price * (lv + 1); if (lv >= STAFF.max) return;
-      if (Argent.pilot(cr)) { const d = Pilote.dcOf(cr).dev, n = Argent.staffCost(lv); if (d.pts < n) { this.toast(T('Il manque {n} points de développement', { n: n - d.pts }), 1800); return; } d.pts -= n; d.spent += n; cr.staff[v]++; this.applyUpgrades(this.player); this.persist(); this.renderPanel(); return; }          // sous contrat, l'écurie embauche avec ses points
-      if (cr.money < pr) { this.toast(T('Pas assez d\'argent : il manque {m}', { m: fmtMoney(pr - cr.money) }), 1600); return; } cr.money -= pr; cr.staff[v]++; this.applyUpgrades(this.player); }
-    else if (k === 'paint') { if (Ach.paintOk(m, +v)) m.paint.c = +v; else { this.toast(T('Peinture verrouillée'), 1200); return; } this.applyPaint(); }
+    if (k === 'paint') { if (Ach.paintOk(m, +v)) m.paint.c = +v; else { this.toast(T('Peinture verrouillée'), 1200); return; } this.applyPaint(); }
     else if (k === 'accent') { m.paint.a = +v; this.applyPaint(); }
     else if (k === 'num') { m.paint.num = clamp(m.paint.num + +v, 0, 99); this.applyPaint(); }
     else if (k === 'pat' || k === 'font' || k === 'wing') { const L = k === 'pat' ? LIVERY.PATTERNS : k === 'font' ? LIVERY.FONTS : LIVERY.WINGS, it = L[+v]; if (!it || !liveryOk(m, it.need)) { this.toast(T('Verrouillé : {n}', { n: it && it.need ? T(ACH.find((a) => a.id === it.need).name) : '' }), 1600); return; } m.paint[k] = +v; this.applyPaint(); }
@@ -144,7 +128,7 @@ Object.assign(Game, {
   /* ---------- modes spéciaux ---------- */
   startSpecial(mode, trackId) {
     this.special = { id: mode, track: trackId }; this.setMode('quick'); this.trackOverride = trackId; this.hideTitle();
-    this.startRace(); const R = this.race; R.state = 'grid'; R.t = 0; this.hideGarage();
+    this.startRace(); const R = this.race; R.state = 'grid'; R.t = 0;
   },
   /* livrée du joueur : motif, jantes, aileron, police et couleur du numéro, logo (sponsor de saison en carrière) ; kind : silhouette, pour le modèle de voiture (05s-modeles.js) */
   playerLivery(kind) {

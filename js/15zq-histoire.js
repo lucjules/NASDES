@@ -515,7 +515,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     this.special = { id: 'hist', track: d.track, disc: d.disc || 'kart', cfg: d, idx: k, sky: d.sky, sid: sid || (Hist.list()[0] || {}).id };
     this.setMode('quick'); this.trackOverride = d.track; this.raceDiscId = d.disc || 'kart'; this.dailyWeather = 0; this.hideTitle();
     this._hp = { k: 0, st: {}, lap: 1, grass: -99, said: {} };
-    this.startRace(); const R = this.race; R.state = 'grid'; R.t = 0; this.hideGarage();
+    this.startRace(); const R = this.race; R.state = 'grid'; R.t = 0;
   };
   const rsk = G.raceSky;
   G.raceSky = function () { const sp = this.special; if (sp && sp.id === 'hist') return sp.sky || 'day'; return rsk.call(this); };

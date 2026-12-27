@@ -93,10 +93,10 @@ const PARTS = {
   },
   F: async (page) => {
     const r = await page.evaluate(() => ['kart', 'mower', 'gp', 'stock'].map((cat) => {
-      const G = NASDES.Game, cr = neuve(cat); G.startRace(3); cr.up.engine = 2; G.showGarage(); const c = [...document.querySelectorAll('#gUp .card')], v = parseFloat(c[0].querySelector('.cd').textContent.replace(',', '.').replace(/^.*?max /, '')), o = { cat, v, real: G.player.P.vMax * 3.6, crew: c.length === 4, stops: Sport.of(G).stops !== 'none' }; G.hideGarage();
-      cr.prio = 4; Pilote.dcOf(cr).dev.pts = 4000; Argent.auto(cr); o.spent = cr.up.crew; o.rain = !!Career2.useless(cr, 'rain'); return o;
+      const G = NASDES.Game, cr = neuve(cat); G.startRace(3); cr.rd.proj = []; const vit = () => { G.applyUpgrades(G.player); return G.player.P.vMax * 3.6; }, v0 = vit(), v = parseFloat((Dev.fxOf(cr, 'u:engine')[0] || '').replace(',', '.').replace('+', '')); cr.up.engine++; const real = vit() - v0, keys = Dev.shelves(cr).reduce((a, x) => a.concat(x.L), []), o = { cat, v, real, crew: keys.includes('u:crew'), stops: Sport.of(G).stops !== 'none' };
+      cr.prio = 4; Pilote.dcOf(cr).dev.pts = 4000; Dev.auto(cr); o.spent = Dev.job(cr, 'u:crew') ? 1 : 0; o.rain = !!Career2.useless(cr, 'rain'); return o;
     }));
-    ok(r.every((x) => Math.abs(x.v - x.real) < 0.1), 'F. garage : la vitesse affichée est celle de la voiture (' + r.map((x) => x.cat + ' ' + x.v).join(', ') + ' km/h)');
+    ok(r.every((x) => Math.abs(x.v - x.real) < 0.1), 'F. page Voiture : le gain de vitesse affiché est celui de la voiture (' + r.map((x) => x.cat + ' +' + x.v + '/' + x.real.toFixed(2)).join(', ') + ' km/h)');
     ok(r.every((x) => x.crew === x.stops && (x.spent > 0) === x.stops), 'F. équipe aux stands : proposée et payée seulement où l\'on s\'arrête');
   },
   G: async (page) => {

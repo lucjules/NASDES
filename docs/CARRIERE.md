@@ -42,6 +42,31 @@ carrière, dans le calendrier et dans la page Week-end, avec ce qui change au vo
 
 Banc : `node tools/harness/calendrier.js`.
 
+## Les jours
+
+Logique : `js/13o-temps.js` ; écran : `js/15zzzm-jours.js`. Entre deux courses, la page « Course » montre une bande de jours et le bouton AVANCER.
+Un appui fait défiler les jours, un autre les arrête. Ils s'arrêtent seuls quand quelque chose arrive : pièce montée ou décevante, offres de
+sponsors, conférence de presse, journée libre (sponsor, atelier ou fans : le joueur choisit, ou avance sans choisir), jour de course.
+
+- La saison commence le 5 mars, la première course est le 15 ; ensuite une à quatre semaines entre deux courses, selon leur nombre.
+- La sauvegarde ne garde que `c.t = { s, d, a }` : saison, jour, manche dont la journée libre est passée.
+- Une course simulée ou lancée par un banc fait passer les jours qui restent (`Temps.toRace`).
+- Une carrière d'avant : au lendemain de sa dernière course, ou au week-end de course s'il est commencé.
+- Le jour de la course, une seule page : le week-end, les réglages, la stratégie, et ce qui se joue. L'ancienne page « Préparer » a disparu
+  (393 mots avant, 229 maintenant sur la même sauvegarde ; 7,3 écrans de haut au téléphone, 3,5 maintenant).
+
+## La voiture
+
+Logique : `js/13i-dev.js` ; écran : `js/15zzyc-developpement.js`. Une seule page (Voiture → Améliorer) remplace le garage, la recherche et
+l'arbre technique ; une seule monnaie : points de développement sous contrat, euros pour un patron. Quatre rayons (moteur, tenue de route, châssis,
+fiabilité et stands). Chaque pièce dit ce qu'elle change sur la piste, son prix et sa durée ; elle se paie à la commande et arrive à sa date.
+
+- Pièces en même temps : deux en karting et sur terre, trois sur les ovales, en GT et en monoplace, quatre en Grand Prix.
+- Une pièce de département peut décevoir : elle reste à l'atelier environ un tiers du temps, sans repayer.
+- Arrêter une pièce rend la part du travail qui reste à faire.
+- Repère : 20 à 25 pièces montées par saison de douze courses ; la première arrive avant la première course.
+- Banc : `node tools/harness/developpement.js`.
+
 ## Le journal
 
 Après chaque manche, la Gazette du paddock raconte la course (`js/15zzzf-journal.js`). À la fin de la saison, une édition spéciale fait le bilan.

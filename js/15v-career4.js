@@ -36,19 +36,6 @@ Object.assign(Game, {
   },
 
   /* ---------- sous-onglets ---------- */
-  c4TechHtml() {
-    const cr = this.career, k = CAT[cr.cat], cap = Career4.techCap(cr), sp = Career4.spent(cr), own = Career4.owned(cr);
-    const nodeH = (id) => {
-      const n = Career4.node(cr, id), st = Career4.techState(cr, id), cost = Career4.techCost(cr, n);
-      const pil = Pilote.on(cr), tail = st === 'own' ? '✓' : st === 'lock' ? ICON.lock : pil ? T('{n} pts', { n: cost }) : fmtMoney(cost);          // R5 : points de développement
-      const why = st === 'cap' ? T('plafond de la saison') : st === 'cash' ? T(pil ? 'pas assez de points de développement' : 'pas assez d\'argent') : '';
-      return '<div class="tnode ' + st + '"' + (st === 'ok' ? ' data-hx="tech:' + id + '" role="button"' : '') + '><b>' + escH(T(n.name)) + '</b><small>' + escH(T(n.hint)) + (why ? ' · ' + why : '') + '</small><em>' + tail + '</em></div>';
-    };
-    let h = '<div class="hcard"><h3>' + T('ARBRE TECHNOLOGIQUE · {k}', { k: T(k.name).toUpperCase() }) + '</h3><div class="note">' + (Pilote.on(cr) ? T('Ton écurie développe la voiture avec les points gagnés en qualifications et en course : {p} disponibles. Plafond de la saison : {a} sur {b}.', { p: Pilote.dcOf(cr).dev.pts, a: sp, b: cap }) : T('Chaque catégorie a son arbre. Budget technique plafonné : {a} sur {b} dépensés cette saison.', { a: fmtMoney(sp), b: fmtMoney(cap) })) + '</div><div class="bar2"><i style="width:' + Math.round(100 * Math.min(1, sp / cap)) + '%"></i></div>' +
-      '<div class="note">' + T('{n} pièces sur {m}', { n: own.length, m: TECH.length }) + '</div><div class="techg">';
-    for (let b = 0; b < 4; b++) h += '<div class="tcol"><h4>' + T(TECH_KIT.branch(cr.cat, b)) + '</h4>' + TECH.filter((n) => n.br === b).map((n) => nodeH(n.id)).join('') + '</div>';
-    return h + '</div><h4 class="tsig">' + T(TECH_BR[4]) + '</h4>' + nodeH('sig') + '</div>';
-  },
   c4ParHtml() {
     const cr = this.career, p = cr.par, chip = (a, t, on) => '<div class="chip' + (on ? ' on' : '') + '" data-hx="' + a + '" role="button">' + t + '</div>';
     let h = '<div class="hcard"><h3>' + T('SÉRIE PARALLÈLE') + '</h3><div class="note">' + T('Cours aussi dans une 2e catégorie pendant la saison : {n} manches, avec des primes au classement final. Une catégorie de ton niveau, ou plus accessible.', { n: Career4.PAR_N }) + '</div>';
@@ -295,7 +282,6 @@ Object.assign(Game, {
   const ha = G.hubAct; G.hubAct = function (a, el) {
     const cr = this.career, [k, v] = a.split(/:(.*)/);
     const done = (msg) => { if (msg) this.toast(msg, 2200); this.applyUpgrades(this.player); this.persist(); this.c4Trophies(); this.renderHub(); };
-    if (k === 'tech') { if (Career4.buyTech(cr, v)) done(T('Pièce développée : {n}', { n: T(Career4.node(cr, v).name) })); else this.toast(T('Impossible pour l\'instant'), 1600); return; }
     if (k === 'post') {
       const m0 = Career2.mark(cr), fx = Career4.doPost(cr, +v, this.c4Params().rv); if (!fx) return;
       const parts = Career2.gains(cr, m0); if (fx.cash) parts.push('+' + fmtMoney(fx.cash));

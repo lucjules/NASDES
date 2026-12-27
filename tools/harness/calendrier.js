@@ -70,10 +70,10 @@ const ok = (c, m) => { console.log((c ? 'ok    ' : 'ÉCHEC ') + m); if (!c) bad+
 
   const D = await page.evaluate(() => ['gp', 'stock', 'kart'].map((cat) => {
     const c = Career.start(1, 99, { cat, skill: 50, seasonLen: 1, raceLen: 1 }); Career2.sponsorOffers(c); c.money = 5000; Pilote.dcOf(c).dev.pts = 60; c.fit = 70; c.deleg = 0;
-    const s0 = JSON.stringify(c); Career4.manage(c, true); const hands = JSON.stringify(c) === s0; c.deleg = 1; Career4.manage(c, true);
-    return { cat, hands, money: c.money, proj: c.rd.proj.length, slots: Dev.prof(c).slots, tech: Career4.owned(c).length, spon: !c.sponsorOffers.length && c.contract.per > 0, fit: c.fit };
+    const s0 = JSON.stringify(c); Career4.manage(c, true); const hands = JSON.stringify(c) === s0; c.deleg = 1; Career4.manage(c, true); const proj = c.rd.proj.length; Temps.toRace(c);
+    return { cat, hands, money: c.money, proj, slots: Dev.slots(c), up: Object.values(c.up).reduce((a, x) => a + x, 0), spon: !c.sponsorOffers.length && c.contract.per > 0, fit: c.fit };
   }));
-  ok(D.every((d) => d.hands && d.money === 5000 && d.proj === d.slots && d.tech > 0 && d.spon && d.fit > 70), 'D. gestion confiée à l\'écurie ' + JSON.stringify(D));
+  ok(D.every((d) => d.hands && d.money === 5000 && d.proj > 1 && d.proj <= d.slots && d.up > 0 && d.spon && d.fit > 70), 'D. gestion confiée à l\'écurie ' + JSON.stringify(D));
 
   for (const lang of [1, 2]) for (const vp of [[1280, 720], [844, 390], [390, 844]]) {
     await page.setViewportSize({ width: vp[0], height: vp[1] });

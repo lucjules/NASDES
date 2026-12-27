@@ -3,8 +3,8 @@
    A. Carrières de 5 saisons simulées par le jeu lui-même (QG : séances simulées, course simulée, règlement, fin de saison, offres),
       sans 3D jouée : un pilote fort (forme au maximum) qui accepte les offres de la catégorie au-dessus, un pilote moyen qui reste.
       Vérifie : aucune erreur ; 5 saisons au bilan (dc.seasons) ; aucune dépense ni dette ; contrat renouvelé ou nouveau chaque fin de
-      contrat ; duel avec le coéquipier compté à chaque course ; points de développement gagnés aux essais et dépensés dans l'arbre
-      technique de l'écurie ; pas d'écurie à soi ni de mode manager ; pilote fort : offre de la catégorie au-dessus en 1 ou 2 saisons.
+      contrat ; duel avec le coéquipier compté à chaque course ; points de développement gagnés aux séances et dépensés en pièces
+      par l'écurie ; pas d'écurie à soi ni de mode manager ; pilote fort : offre de la catégorie au-dessus en 1 ou 2 saisons.
    B. Migration des 5 sauvegardes de test : v3 (tools/harness/fixtures/saves-v3) et v4 (fixtures/saves-v4, produites par la version R4)
       lues par la version actuelle (v6 depuis R6), propriétaire → pilote sous contrat de son ancienne écurie, manager → pilote, argent → réputation et
       crédits cosmétiques, dette effacée, carrière d'histoire → carrière pilote avec son récit (R6), export puis import identiques.
@@ -41,7 +41,7 @@ async function partA(br, cats) {
           document.getElementById('results').classList.remove('on');
           const h1 = cr.season === s0 ? Pilote.h2hOf(cr) : null; if (h1 && h1.r[0] + h1.r[1] !== hs + 1 && G.report.career.rank) out.h2hOk = false;
           if (cr.debt) out.debt = cr.debt; if (G.report.career.costTotal) out.spent += G.report.career.costTotal;
-          for (const id of TECH.map((n) => n.id)) if (Career4.techState(cr, id) === 'ok' && Career4.buyTech(cr, id)) out.techBought++;          // l'écurie développe la voiture
+          if (!cr.summary) { out.techBought += Dev.auto(cr).length; }          // l'écurie commande des pièces
           if (Career2.canFound(cr)) out.canFound = true;
           if (cr.summary) {
             const sm = cr.summary, d = Pilote.dcOf(cr), up = Pilote.nextCat(cr.cat, cr);

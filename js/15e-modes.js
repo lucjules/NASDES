@@ -110,8 +110,8 @@ const Modes = (() => {
   const ss = G.startSpecial;
   G.startSpecial = function (mode, trackId, extra) {
     this.cupDisc = null;
-    if (mode === 'daily') { const d = Modes.daily(); this.special = { id: 'daily', track: d.track, daily: d }; this.setMode('quick'); this.trackOverride = d.track; this.hideTitle(); this.raceDiscId = d.disc; this.dailyWeather = d.weather; this.startRace(); const R = this.race; R.state = 'grid'; R.t = 0; this.hideGarage(); return; }
-    if (mode === 'cup') { const st = Modes.cupState(this.root.meta, extra), tr = Modes.cupTrack(extra, st.r); this.special = { id: 'cup', track: tr, disc: extra, round: st.r }; this.setMode('quick'); this.trackOverride = tr; this.hideTitle(); this.raceDiscId = extra; this.startRace(); const R = this.race; R.state = 'grid'; R.t = 0; this.hideGarage(); return; }
+    if (mode === 'daily') { const d = Modes.daily(); this.special = { id: 'daily', track: d.track, daily: d }; this.setMode('quick'); this.trackOverride = d.track; this.hideTitle(); this.raceDiscId = d.disc; this.dailyWeather = d.weather; this.startRace(); const R = this.race; R.state = 'grid'; R.t = 0; return; }
+    if (mode === 'cup') { const st = Modes.cupState(this.root.meta, extra), tr = Modes.cupTrack(extra, st.r); this.special = { id: 'cup', track: tr, disc: extra, round: st.r }; this.setMode('quick'); this.trackOverride = tr; this.hideTitle(); this.raceDiscId = extra; this.startRace(); const R = this.race; R.state = 'grid'; R.t = 0; return; }
     this.raceDiscId = null; this.dailyWeather = null;
     return ss.call(this, mode, trackId);
   };

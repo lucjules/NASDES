@@ -63,7 +63,7 @@ const Duo = (() => {
     G.endSpecial(); G.special = { id: 'duo', track, disc: disc || null, ai, pl: n, n: ai === 0 ? n : ai === 1 ? Math.max(8, n + 4) : 0 };
     G.setMode('quick'); G.trackOverride = track; G.raceDiscId = disc || null; G.hideTitle(); on = true;
     document.body.classList.add('duo'); document.body.classList.toggle('duo3', n === 3); document.body.classList.toggle('duo4', n === 4);
-    G.startRace(); const R = G.race; R.state = 'grid'; R.t = 0; G.hideGarage();
+    G.startRace(); const R = G.race; R.state = 'grid'; R.t = 0;
   }
   function stop(G) {
     if (!on) return; on = false; document.body.classList.remove('duo', 'duo3', 'duo4'); G.resize();

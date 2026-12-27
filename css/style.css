@@ -107,14 +107,14 @@ body:is(.replay,.photo,.podium) #fps{display:none}          /* flashback, ralent
 @media (prefers-reduced-motion:reduce){#drsTag.ok.go{animation:none;background:rgba(56,224,123,.25)}}
 body.touch #drsTag{pointer-events:auto;cursor:pointer;padding:7px 12px}
 body.replay #drsTag,body.photo #drsTag{display:none}
-#results,#garage,#settings,#howto,#hub,#newc,#season,#calib,#slots,#setup,#panel,#story{position:fixed;top:0;left:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,18,.72);padding:16px}
-#results.on,#garage.on,#settings.on,#howto.on,#hub.on,#newc.on,#season.on,#calib.on,#slots.on,#setup.on,#panel.on,#story.on{display:flex}
-#results .box,#garage .box,#settings .box,#howto .box,#hub .box,#newc .box,#season .box,#calib .box,#slots .box,#setup .box,#panel .box,#story .box{background:rgba(12,18,34,.94);border:2px solid rgba(255,255,255,.2);border-radius:16px;padding:16px 18px;width:min(460px,100%);max-height:100%;display:flex;flex-direction:column}
+#results,#settings,#howto,#hub,#newc,#season,#calib,#slots,#setup,#panel,#story{position:fixed;top:0;left:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,18,.72);padding:16px}
+#results.on,#settings.on,#howto.on,#hub.on,#newc.on,#season.on,#calib.on,#slots.on,#setup.on,#panel.on,#story.on{display:flex}
+#results .box,#settings .box,#howto .box,#hub .box,#newc .box,#season .box,#calib .box,#slots .box,#setup .box,#panel .box,#story .box{background:rgba(12,18,34,.94);border:2px solid rgba(255,255,255,.2);border-radius:16px;padding:16px 18px;width:min(460px,100%);max-height:100%;display:flex;flex-direction:column}
 .box.wide{width:min(800px,100%)!important}
 #resList,#resGains,#gUp,#gSpons,#hubNext,#hubStand,#seInfo,#seTable,#ncLevels,#calRows{-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .cols{display:flex;flex-direction:column;gap:12px;min-height:0;flex:1 1 auto;overflow:auto;touch-action:pan-y}
 @media (min-width:700px){.cols{flex-direction:row;overflow:hidden}.cols>div{flex:1 1 0;overflow:auto;min-height:0}}
-#results h2,#garage h2,#settings h2,#howto h2,#hub h2,#newc h2,#season h2,#calib h2,#slots h2,#setup h2,#panel h2,#story h2{margin:0;font-size:clamp(22px,6vmin,34px);font-style:italic;letter-spacing:.06em;color:var(--accent)}
+#results h2,#settings h2,#howto h2,#hub h2,#newc h2,#season h2,#calib h2,#slots h2,#setup h2,#panel h2,#story h2{margin:0;font-size:clamp(22px,6vmin,34px);font-style:italic;letter-spacing:.06em;color:var(--accent)}
 #resSub{margin:2px 0 10px;opacity:.85;font-weight:700}
 #resList .row{display:flex;align-items:center;gap:8px;line-height:24px;font-variant-numeric:tabular-nums;font-weight:600;font-size:14px}
 #resList .row b{width:24px;text-align:right}
@@ -541,9 +541,9 @@ h2,h3,.logo,#banner,#spd,#pos,.hubcard .big,.pcard .big{font-family:var(--fd)}
 h2{font-weight:800;letter-spacing:.01em}
 #spd,#pos,#banner,.logo{font-weight:800}
 /* panneaux : surfaces pleines, filet fin, coins arrondis */
-#results .box,#garage .box,#settings .box,#howto .box,#hub .box,#newc .box,#season .box,#calib .box,#setup .box,#panel .box,#story .box{background:var(--surf);border:1px solid var(--line);border-radius:16px}
+#results .box,#settings .box,#howto .box,#hub .box,#newc .box,#season .box,#calib .box,#setup .box,#panel .box,#story .box{background:var(--surf);border:1px solid var(--line);border-radius:16px}
 #settings,#howto,#hub,#newc,#season,#calib,#setup,#panel{background:rgba(7,11,22,.9)}
-.box h2,#results h2,#garage h2,#settings h2,#howto h2,#hub h2,#newc h2,#season h2,#calib h2,#setup h2,#panel h2,#story h2,#qres h2{font-size:clamp(28px,5vmin,40px);line-height:1;font-style:normal;letter-spacing:.01em;color:var(--ink)}
+.box h2,#results h2,#settings h2,#howto h2,#hub h2,#newc h2,#season h2,#calib h2,#setup h2,#panel h2,#story h2,#qres h2{font-size:clamp(28px,5vmin,40px);line-height:1;font-style:normal;letter-spacing:.01em;color:var(--ink)}
 /* un seul jaune pour l'action principale */
 .btn{background:var(--y);color:var(--yInk);font-family:var(--fd);font-weight:800;font-size:clamp(17px,3.6vmin,22px);letter-spacing:.02em;border-radius:12px}
 .btn small{color:inherit}
@@ -645,8 +645,7 @@ body.cb1 .btn{background:var(--y)}
   #setNav{flex-direction:row;overflow-x:auto;overflow-y:hidden;flex:none}.sgrp{flex:none}.sgrp span{display:none}
   .hsub{display:none}
 }
-#garage .btns .btn,#hub .btns .btn{font-size:clamp(15px,2.9vmin,20px);line-height:1.05}
-#garage .btns .btn.small{font-size:12px}
+#hub .btns .btn{font-size:clamp(15px,2.9vmin,20px);line-height:1.05}
 
 /* =====================================================================
    OVALIA 2 · lot 2 : écran Course rapide (onglets, catégorie, circuits, options avancées, départ)
@@ -828,7 +827,7 @@ body.slide #wheel{width:clamp(170px,46vmin,290px);border-radius:999px;background
 #nowPlay.on{display:flex}#nowPlay i{font-style:normal;color:#c99bff}#nowPlay b{color:#c99bff;letter-spacing:.06em;font-size:11px}#nowPlay span{overflow:hidden;text-overflow:ellipsis}
 body.inmenu #nowPlay,body.replay #nowPlay,body.photo #nowPlay,body.duo #nowPlay{display:none!important}
 /* éditeur de disposition */
-body.layedit #settings,body.layedit #pause,body.layedit #title,body.layedit #results,body.layedit #garage,body.layedit #hub,body.layedit #calib,body.layedit #howto,body.layedit #qualy,body.layedit #toast,body.layedit #banner{display:none!important}
+body.layedit #settings,body.layedit #pause,body.layedit #title,body.layedit #results,body.layedit #hub,body.layedit #calib,body.layedit #howto,body.layedit #qualy,body.layedit #toast,body.layedit #banner{display:none!important}
 body.lay-hud #hud{visibility:visible!important;z-index:80}
 body.lay-hud #touch{visibility:hidden!important}
 body.lay-hud #delta,body.lay-hud #relative,body.lay-hud #mirror{display:block!important;z-index:81}
@@ -1267,8 +1266,8 @@ body.mfd #minimap{visibility:hidden}
 #navHints .pb{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 4px;border-radius:10px;font:800 11px var(--fd);font-style:normal;color:#0b1020}
 #navHints .pb-a{background:#3ddc84}#navHints .pb-b{background:#ff5a5f}#navHints .pb-s{background:#c9d2e6;border-radius:5px}
 @keyframes scrIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-#title.on .thome,#quick.on .scr,#careers.on .scr,#hub.on .scr,#settings.on .scr,#newc.on .scr,#garage.on .scr,#panel.on .box,#story.on .box,#results.on .box{animation:scrIn .16s ease-out}
-@media (prefers-reduced-motion:reduce){#title.on .thome,#quick.on .scr,#careers.on .scr,#hub.on .scr,#settings.on .scr,#newc.on .scr,#garage.on .scr,#panel.on .box,#story.on .box,#results.on .box{animation:none}}
+#title.on .thome,#quick.on .scr,#careers.on .scr,#hub.on .scr,#settings.on .scr,#newc.on .scr,#panel.on .box,#story.on .box,#results.on .box{animation:scrIn .16s ease-out}
+@media (prefers-reduced-motion:reduce){#title.on .thome,#quick.on .scr,#careers.on .scr,#hub.on .scr,#settings.on .scr,#newc.on .scr,#panel.on .box,#story.on .box,#results.on .box{animation:none}}
 /* refonte R7 : accueil en tuiles ; la voiture tourne dans son garage, derrière (Showroom) */
 #title{background:linear-gradient(180deg,rgba(10,14,26,.35),rgba(10,14,26,0) 30%,rgba(10,14,26,0) 52%,rgba(10,14,26,.88))}
 .tlink{cursor:pointer;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
@@ -1280,10 +1279,10 @@ body.mfd #minimap{visibility:hidden}
 .calrow .trk{width:56px;height:34px;flex:none}.calrow .trk path{stroke:var(--mute);stroke-width:8}
 .calrow>div{flex:1;min-width:0}.calrow span{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.calrow small{display:block;font-size:13px;color:var(--mute)}
 .calrow em{font-style:normal;font-weight:700;white-space:nowrap}
+.calmid{padding:6px 4px 6px 42px;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line)}
+.calrow small b{color:var(--txt,#fff);font-weight:700}
 .calrow.done{opacity:.72}.calrow.done>b{background:var(--ok,#3fbf6f);color:#08121f}
 .calrow.next{background:var(--surf2);border-radius:10px;border-bottom-color:transparent}.calrow.next>b{background:var(--y);color:#08121f}.calrow.next .trk path{stroke:var(--y)}.calrow.next em{color:var(--y)}
-#garage.on .box{animation:scrIn .16s ease-out}
-@media (prefers-reduced-motion:reduce){#garage.on .box{animation:none}}
 /* R7 : place réservée au rappel des commandes (clavier, manette) en bas des écrans de menu */
 body.dev-kb .scr,body.dev-pad .scr{padding-bottom:40px}
 /* ---------- R8 : avant-course télé et habillage de retransmission ---------- */
@@ -1372,7 +1371,7 @@ body.replay #hlAsk,body.photo #hlAsk,body.inmenu #hlAsk{display:none!important}
 #resGains .hlr.k-crash b,#resGains .hlr.k-contact b{color:#ff7a7c}#resGains .hlr.k-lead b{color:var(--y,#ffd23f)}#resGains .hlr.k-record b,#resGains .hlr.k-fl b{color:#c08bff}
 body.replay #tvg,body.replay #tvPit,body.replay #tvFlag{display:none!important}
 /* R11 · garage 3D : le panneau Personnaliser à gauche, ta voiture dans le box à droite (en haut sur téléphone) */
-body.garage3d #title,body.garage3d #quick,body.garage3d #careers,body.garage3d #hub,body.garage3d #garage,body.garage3d #hud,body.garage3d #touch,body.garage3d #tBar,body.garage3d #relative,body.garage3d #standings{visibility:hidden}
+body.garage3d #title,body.garage3d #quick,body.garage3d #careers,body.garage3d #hub,body.garage3d #hud,body.garage3d #touch,body.garage3d #tBar,body.garage3d #relative,body.garage3d #standings{visibility:hidden}
 body.garage3d #panel{background:linear-gradient(90deg,rgba(7,11,22,.94) 0,rgba(7,11,22,.75) 34%,rgba(7,11,22,0) 52%);justify-content:flex-start;cursor:grab}
 @media (max-aspect-ratio:6/5){body.garage3d #panel{background:linear-gradient(180deg,rgba(7,11,22,0) 0,rgba(7,11,22,0) 30%,rgba(7,11,22,.94) 42%);justify-content:flex-end}}
 .pcard.g3 .chips{display:flex;gap:6px;flex-wrap:wrap}.pcard.g3 .chip{min-width:40px;text-align:center}
@@ -1703,7 +1702,7 @@ svg.ti{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;str
 .qseat{margin-top:8px}
 
 /* salle des trophées (15zzze-trophees.js) : en-tête et carte du bas par-dessus la pièce en 3D ; l'écran d'où l'on vient reste ouvert, caché */
-body.troom :is(#title,#solo,#hub,#panel,#garage,#hud,#touch,#tBar,#relative,#standings){visibility:hidden}
+body.troom :is(#title,#solo,#hub,#panel,#hud,#touch,#tBar,#relative,#standings){visibility:hidden}
 #troom{position:fixed;inset:0;display:none;flex-direction:column;justify-content:space-between;z-index:12;color:var(--ink);font-family:var(--ft);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;padding:max(clamp(12px,3.4vmin,32px),env(safe-area-inset-top)) max(clamp(14px,5.6vw,72px),env(safe-area-inset-right)) max(clamp(12px,3vmin,28px),env(safe-area-inset-bottom)) max(clamp(14px,5.6vw,72px),env(safe-area-inset-left));background:linear-gradient(180deg,rgba(7,11,22,.82) 0,rgba(7,11,22,0) 130px,rgba(7,11,22,0) calc(100% - 130px),rgba(7,11,22,.82) 100%)}
 #troom.on{display:flex}#troom:active{cursor:grabbing}
 #troom .scrhead h2{font-family:var(--fd);font-weight:800;font-size:clamp(26px,5.4vmin,42px)}
@@ -1879,7 +1878,7 @@ body.dev-kb #hub.home .scr,body.dev-pad #hub.home .scr{padding-bottom:46px}
 @media (max-height:520px) and (orientation:landscape){
   #hub.on~#navHints{display:none}
   #hub.home .scr{gap:8px}#m2 .hbtn span,.hsteps{display:none}
-  .hside{width:min(300px,38vw);gap:6px}.hinfo{padding:5px 12px}.hinfo b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hduo~.hinfo:nth-child(4){display:none}
+  .hside{width:min(300px,38vw);gap:6px}.hinfo{padding:6px 12px}.hinfo span{display:none}.hinfo b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hduo~.hinfo:nth-child(4){display:none}
   .hpress{padding:8px 12px}.hnx>b,.hnx>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 @media (max-width:620px){
@@ -2108,6 +2107,25 @@ body.touch.mfd :is(#lapBox,#chrono,#wx,#btnPit:not(.ctx)){visibility:hidden}
 /* menu ouvert au téléphone : le rétroviseur reste, juste à gauche du menu ; pneus et schéma lui laissent la place (ils sont dans le menu) */
 @media (max-height:520px){body.touch.mfd :is(#tyres,#carMap){visibility:hidden}body.touch.mfd #mirror:not(.lfree){left:auto;transform:none;top:calc(max(6px,env(safe-area-inset-top)) + 46px);right:calc(max(12px,env(safe-area-inset-right)) + min(420px,52vw) + 8px);width:min(27vw,48vw - 170px)}}
 @media (max-height:520px){body.touch #mfd :is(.mf,.mhint){display:none}body.touch #mfd .mrad{width:104px;height:104px}body.touch #mfd .mi{line-height:1.35}body.touch #mfd .mcarr{align-items:flex-start}body.touch #mfd .mcar{height:148px}}
+
+/* ---------- carrière : les jours qui défilent (15zzzm-jours.js) et la page Voiture (15zzyc-developpement.js) ---------- */
+#hubDays{display:none}#hub.days #hubDays{flex:none;display:flex;gap:6px;overflow:hidden}
+.hday{flex:1 1 0;min-width:52px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border-radius:10px;background:rgba(11,16,32,.88);border:2px solid transparent;text-align:center}
+.hday small{font-size:12px;color:var(--mute)}.hday b{font:800 clamp(18px,3vmin,26px)/1 var(--fd)}.hday i{font-style:normal;font-size:11px;font-weight:700;line-height:14px;min-height:14px;white-space:nowrap;color:var(--ok)}
+.hday.past{opacity:.45}.hday.now{border-color:var(--y);background:#1d2540}.hday.now small{color:var(--y)}.hday.race{background:var(--y)}.hday.race b,.hday.race small,.hday.race i{color:#14181f}
+#hub.roll .hday.now b{color:var(--y)}
+.hnews{display:flex;flex-direction:column;gap:8px;width:clamp(240px,32vw,440px)}
+.hnew{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:clamp(8px,1.5vmin,14px) 16px;border-radius:12px;background:rgba(11,16,32,.94);border-left:4px solid var(--y)}
+.hnew.ok{border-color:var(--ok)}.hnew.bad{border-color:var(--bad)}.hnew>b{font:800 clamp(17px,2.6vmin,24px)/1.1 var(--fd)}.hnew>span{font-size:clamp(13px,1.9vmin,16px)}
+.hfree{display:flex;flex-direction:column;gap:6px;width:100%}.hfree .chip{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}.hfree .chip small{color:var(--ok);font-weight:600}
+.dvit{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.dvit:last-child{border-bottom:0;padding-bottom:0}
+.dvt{flex:1 1 auto;min-width:0}.dvt>b{font-size:16px}.dvt>span:not(.dvpips){display:block;color:var(--ok);font-weight:600;font-size:14px}.dvt>small{display:block;color:var(--mute);font-size:13px}.dvt .neg{font-style:normal;color:var(--bad)}
+.dvb{flex:0 0 auto;max-width:52%;display:flex;flex-direction:column;gap:6px;align-items:stretch}.dvb .chip{text-align:center}.dvb .chip small{display:block;font-weight:400;font-size:12px;opacity:.85}
+.dvit.run .dvt>b{color:var(--y)}
+.dvjob{padding:8px 0;border-bottom:1px solid var(--line)}.dvjob:last-of-type{border-bottom:0}.dvh{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}.dvh em{margin-left:auto;font-style:normal;font-size:13px;color:var(--mute)}.dvjob .bar2{margin:6px 0 8px}
+@media (max-height:520px){.hday{padding:3px 2px;min-width:44px}.hday small{font-size:11px;line-height:1.1}.hday i{font-size:10px;line-height:11px;min-height:11px}.hnew{padding:6px 12px;gap:4px}.hfree{gap:4px}.hfree .chip{padding:5px 10px}}
+@media (max-width:760px){.hnews{width:100%}.hday:nth-child(n+8){display:none}.dvcols .hcol:last-child{order:-1}}
+@media (max-width:480px){.dvit{flex-direction:column;align-items:stretch;gap:8px}.dvb{max-width:none}}
 /* logo d'une marque (04a-marques.js) : cartes de contrat, choix du logo au garage */
 .mq{display:inline-flex;align-items:center;gap:10px;max-width:100%;margin:2px 0 6px}
 .mq img{width:150px;height:50px;border-radius:6px;display:block;flex:none;box-shadow:0 1px 4px rgba(0,0,0,.45)}

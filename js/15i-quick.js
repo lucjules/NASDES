@@ -106,7 +106,7 @@ const skillName = (v) => { let best = SKILL_PRESETS[0]; for (const p of SKILL_PR
 Object.assign(Game, {
   qTab: 'race', qAdv: false, qOpg: 'run', quickOpen: false, qView: '',          // qView : liste ouverte par-dessus la voiture ('cat', 'trk', 'opt')
   showQuick(tab) {
-    this.endSpecial(); this.hideTitle(); this.hideGarage(); this.hideCareers && this.hideCareers(); $('results').classList.remove('on');
+    this.endSpecial(); this.hideTitle(); this.hideCareers && this.hideCareers(); $('results').classList.remove('on');
     if (this.mode !== 'quick') this.setMode('quick');
     if (this.race.state !== 'menu') this.race.state = 'menu';
     Ghost.hide(); Save.clearOver();

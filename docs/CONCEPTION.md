@@ -293,7 +293,7 @@ améliorations utiles viennent d'`Argent.upsOf`.
 | 11 | Lames du diffuseur qui dépassent comme un peigne : GT, proto, hypercar, drift | images | hypercars et voitures | envoyé |
 | 12 | Hypercar et proto se confondent, plusieurs monoplaces aussi ; mêmes jantes, livrée, numéro et lettrage de pneu presque partout | images | hypercars et voitures | envoyé |
 | 13 | Pilote de la tondeuse fait d'un bloc et d'une boule | images | hypercars et voitures | envoyé |
-| 14 | Page « Préparer » : 393 mots, 22 commandes, 7,3 écrans de haut au téléphone ; 15 sous-pages dans la carrière ; aucun jour entre deux courses | mesure sur `carriere.json` | carrière et argent | envoyé |
+| 14 | Page « Préparer » : 393 mots, 22 commandes, 7,3 écrans de haut au téléphone ; 15 sous-pages dans la carrière ; aucun jour entre deux courses | mesure sur `carriere.json` | carrière et argent | corrigé : voir `docs/CARRIERE.md`, « Les jours » et « La voiture » |
 | 15 | La Rivière sans rivière, les Remparts sans remparts ni citadelle, les Dunes sans dunes | vue du ciel et texte de l'épreuve | décor des circuits | corrigé ([DECORS.md](DECORS.md)), avec les autres noms qui mentaient |
 | 16 | Ville de nuit et Docks : le milieu du circuit est un vide gris | vue du ciel | décor des circuits | corrigé, vu du ciel et de la piste |
 | 17 | Aucun panneau de distance avant les freinages | images et recherche dans le code | décor des circuits | corrigé : 200, 150, 100 et 50 m |

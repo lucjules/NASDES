@@ -90,7 +90,7 @@ const Garage = (() => {
   /* ouverture : la voiture entière ; la barre des menus, sauf depuis un salon ou après une course (on y revient par RETOUR) */
   function open(G) {
     cur = 'color'; V.kind = null; view('all');
-    if (G.barAt && !G.garageOpen && !NetRoom.on) { G.barBack = G.barAt; G.menuBar('panel', 'tGar'); }
+    if (G.barAt && !NetRoom.on) { G.barBack = G.barAt; G.menuBar('panel', 'tGar'); }
   }
   /* silhouette de la voiture montrée au garage */
   function kind(G) { return V.kind || (DISC[(CAT[G.custCat()] || CAT.stock).disc] || DISC.stock).body || 'stock'; }

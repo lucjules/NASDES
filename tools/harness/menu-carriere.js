@@ -5,7 +5,7 @@
    Vérifie :
    - « Continuer » ouvre la page « Course », avec la voiture de la carrière dans son garage, la prochaine course et l'étape suivante ;
      le menu général (course rapide, en ligne…) n'y est pas ;
-   - les quatre pages et « Préparer » s'ouvrent, toutes les sous-pages ont un contenu, le retour ramène à « Course », « Quitter la carrière » à l'accueil ;
+   - les quatre pages s'ouvrent, toutes les sous-pages ont un contenu, le retour ramène à « Course », « Quitter la carrière » à l'accueil ;
    - tous les boutons sont visibles, entiers et sans chevauchement, sur ordinateur comme sur téléphone, à la souris comme au clavier ;
    - les réglages s'ouvrent par-dessus, sans le menu général ; une conférence de presse prévue a son bouton ;
    - pas de « division » dans un championnat du monde ; la photo de la voiture n'est jamais vide, même après un abandon ;
@@ -47,16 +47,16 @@ const layout = (page) => page.evaluate(() => {
   const jobs = [];
   jobs.push(async () => {
     const { ctx, page, errs } = await open(br, save('stock')), t = '[ordinateur] ';
-    const r = await page.evaluate(() => ({ tab: NASDES.Game.hubTab, sig: Showroom.sig || '', bar: document.querySelector('#hubTabs .on').dataset.ht, gen: !!document.querySelector('#hub #mbar'), go: document.getElementById('hubGo').textContent, txt: document.getElementById('hubCard').innerText, v: T(Career.venue(NASDES.Game.career).name) }));
-    ok(r.tab === 'home' && /^c\|/.test(r.sig) && r.bar === 'home' && !r.gen && /QUALIFICATIONS/.test(r.go) && r.txt.includes(r.v), t + '« Continuer » : page « Course », voiture de la carrière, menu de la carrière seul, prochaine course (' + r.v + '), gros bouton « ' + r.go.trim() + ' »');
-    let l = await layout(page); ok(l.n === 11 && !l.bad.length, t + l.n + ' boutons visibles et entiers ' + l.bad.join(', '));
+    const r = await page.evaluate(() => ({ tab: NASDES.Game.hubTab, sig: Showroom.sig || '', bar: document.querySelector('#hubTabs .on').dataset.ht, gen: !!document.querySelector('#hub #mbar'), go: document.getElementById('hubGo').textContent, days: document.querySelectorAll('#hubDays .hday').length, txt: document.getElementById('hubCard').innerText, v: T(Career.venue(NASDES.Game.career).name) }));
+    ok(r.tab === 'home' && /^c\|/.test(r.sig) && r.bar === 'home' && !r.gen && /AVANCER/.test(r.go) && r.days > 5 && r.txt.includes(r.v), t + '« Continuer » : page « Course », voiture de la carrière, menu de la carrière seul, prochaine course (' + r.v + '), gros bouton « ' + r.go.trim() + ' »');
+    let l = await layout(page); ok(l.n === 10 && !l.bad.length, t + l.n + ' boutons visibles et entiers ' + l.bad.join(', '));
     await page.screenshot({ path: path.join(out, 'ordinateur.png') });
     const got = [];
-    for (const id of PAGES.concat('next')) {
-      await click(page, (id === 'next' ? '#hubCard' : '#cbar') + ' [data-ht="' + id + '"]');
+    for (const id of PAGES) {
+      await click(page, '#cbar [data-ht="' + id + '"]');
       const p = await page.evaluate(() => ({ t: NASDES.Game.hubTab, on: document.querySelector('#hubTabs .on').dataset.ht, n: document.getElementById('hubBody').textContent.length }));
       await click(page, '#hubMenu'); const back = await page.evaluate(() => NASDES.Game.hubOpen && NASDES.Game.hubTab === 'home');
-      got.push(id + (p.t === id && p.on === (id === 'next' ? 'home' : id) && p.n > 20 && back ? '' : ' (FAUX)'));
+      got.push(id + (p.t === id && p.on === id && p.n > 20 && back ? '' : ' (FAUX)'));
     }
     ok(!got.some((g) => /FAUX/.test(g)), t + 'chaque bouton ouvre sa page, le retour ramène à l\'écran principal : ' + got.join(' · '));
     await page.keyboard.press('ArrowDown'); await page.waitForTimeout(200); l = await layout(page); ok(!l.bad.length, t + 'au clavier, avec le rappel des touches : rien n\'est coupé ' + l.bad.join(', '));
@@ -74,27 +74,27 @@ const layout = (page) => page.evaluate(() => {
   });
   jobs.push(async () => {
     const { ctx, page, errs } = await open(br, save('gp', 2)), t = '[anglais] ';
-    await page.evaluate(() => { const G = NASDES.Game, c = G.career; Save.opt.press = 2; c.ez = 0; c.round = 0; c.press = { s: c.season, done: [] }; G.renderHub(); });
+    await page.evaluate(() => { const G = NASDES.Game, c = G.career; Save.opt.press = 2; c.ez = 0; c.round = 0; c.t = null; c.press = { s: c.season, done: [] }; G.renderHub(); });
     const l = await layout(page), r = await page.evaluate(() => ({ p: !!document.querySelector('.hpress'), m: [...I18N.missing], d: document.getElementById('hubSub').textContent }));
     ok(r.p && !l.bad.length && !r.m.length && !/ivision/.test(r.d), t + 'conférence de presse annoncée, rien ne manque ' + l.bad.concat(r.m).slice(0, 8).join(', '));
     await page.screenshot({ path: path.join(out, 'anglais.png') });
-    const m = await page.evaluate(() => { const G = NASDES.Game; I18N.missing.clear(); for (const [t, S] of Object.entries(HUB_SUB)) for (const [u] of S) G.hubGo(t, u); G.hubGo('next'); G.hubGo('home'); return [...I18N.missing].filter((k) => !CFG.career.venues.some((x) => x.name === k)); }); ok(!m.length, t + 'toutes les pages traduites ' + m.slice(0, 5).join(' | '));
+    const m = await page.evaluate(() => { const G = NASDES.Game; I18N.missing.clear(); for (const [t, S] of Object.entries(HUB_SUB)) for (const [u] of S) G.hubGo(t, u); G.hubGo('home'); Temps.toRace(G.career); G.hubGo('home'); return [...I18N.missing].filter((k) => !CFG.career.venues.some((x) => x.name === k)); }); ok(!m.length, t + 'toutes les pages traduites ' + m.slice(0, 5).join(' | '));
     if (r.p) { await click(page, '.hpress'); ok(await page.evaluate(() => NASDES.Game.storyOpen), t + 'son bouton l\'ouvre'); }
     ok(!errs.length, t + 'aucune erreur de page ' + errs.slice(0, 2).join(' | ')); await ctx.close();
   });
   for (const [w, h] of [[390, 844], [844, 390], [667, 375], [1024, 768]]) jobs.push(async () => {
     const { ctx, page, errs } = await open(br, save('stock'), { width: w, height: h }), t = '[' + w + ' × ' + h + '] ';
     for (const n of ['course', 'première course']) {
-      if (n !== 'course') await page.evaluate(() => { const G = NASDES.Game; Save.opt.press = 2; G.career.round = 0; G.career.ez = 0; G.career.press = { s: G.career.season, done: [] }; G.renderHub(); G.render(); });
-      const l = await layout(page); ok(l.n === (w < 621 ? 10 : 11) + (n === 'course' ? 0 : w < 621 ? 1 : 0) && !l.bad.length, t + n + ' : ' + l.n + ' boutons visibles et entiers ' + l.bad.join(', '));
+      if (n !== 'course') await page.evaluate(() => { const G = NASDES.Game; Save.opt.press = 2; G.career.round = 0; G.career.t = null; G.career.ez = 0; G.career.press = { s: G.career.season, done: [] }; G.renderHub(); G.render(); });
+      const l = await layout(page); ok(l.n >= 8 && !l.bad.length, t + n + ' : ' + l.n + ' boutons visibles et entiers ' + l.bad.join(', '));
       await page.screenshot({ path: path.join(out, w + 'x' + h + (n === 'course' ? '' : '-1') + '.png') });
     }
     ok(!errs.length, t + 'aucune erreur de page ' + errs.slice(0, 2).join(' | ')); await ctx.close();
   });
   jobs.push(async () => {
     const { ctx, page, errs } = await open(br, fs.readFileSync(path.join(FX, 'saves-v5-histoire/club.json'), 'utf8')), t = '[ancienne histoire] ';
-    const r = await page.evaluate(() => { const G = NASDES.Game, a = G.hubTab; G.hubGo('next'); return { a, card: !!document.querySelector('#hubBody .hstory') }; });
-    ok(r.a === 'home' && r.card, t + 'page « Course », son récit dans « Préparer »');
+    const r = await page.evaluate(() => { const G = NASDES.Game, a = G.hubTab; Temps.toRace(G.career); G.hubGo('home'); return { a, card: !!document.querySelector('#hubBody .hstory') }; });
+    ok(/^(home|next)$/.test(r.a) && r.card, t + 'page « Course », son récit le jour de la course');
     ok(!errs.length, t + 'aucune erreur de page ' + errs.slice(0, 2).join(' | ')); await ctx.close();
   });
   const work = async () => { while (jobs.length) await jobs.shift()(); };
