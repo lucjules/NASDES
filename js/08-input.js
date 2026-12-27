@@ -13,10 +13,10 @@ const Input = (() => {
      d'origine des autres : qui conduit aux flèches navigue dans le menu avec I K J L (ALT).
      Replacer la voiture est loin de la main qui conduit (avant : R, entre E et la direction, un doigt qui glisse perdait la course). */
   const DEFAULT_KEYS = { left: ['KeyA', 'KeyQ'], right: ['KeyD'], gas: ['KeyW', 'KeyZ'], brake: ['KeyS', 'Space'],
-    pit: ['KeyE', 'KeyU'], cam: ['KeyC'], reset: ['Backspace'], pause: ['KeyP', 'Escape'], mirror: ['KeyO', 'KeyM', 'Semicolon'], gearUp: ['KeyF', 'ShiftLeft', 'ShiftRight'], gearDown: ['KeyV', 'ControlLeft', 'ControlRight'], flash: ['KeyB'], boost: ['KeyX'],
+    pit: ['KeyE', 'KeyU'], cam: ['KeyC'], reset: ['Backspace'], pause: ['KeyP', 'Escape'], mirror: ['KeyO', 'KeyM', 'Semicolon'], gearUp: ['KeyF', 'ShiftLeft', 'ShiftRight'], gearDown: ['KeyV', 'ControlLeft', 'ControlRight'], flash: ['KeyB'], boost: ['KeyX'], look: ['KeyR'],
     mUp: ['ArrowUp'], mDown: ['ArrowDown'], mLeft: ['ArrowLeft'], mRight: ['ArrowRight'], mOk: ['Enter'] };          // m… : menu rapide · boost (audit 8, lot D) : DRS, mode attaque, push-to-pass
   const ALT = { mUp: 'KeyI', mDown: 'KeyK', mLeft: 'KeyJ', mRight: 'KeyL', mOk: 'NumpadEnter' };
-  const HOLD = { left: 'left', right: 'right', gas: 'up', brake: 'down' };      // action tenue -> champ de `keys`
+  const HOLD = { left: 'left', right: 'right', gas: 'up', brake: 'down', look: 'look' };      // action tenue -> champ de `keys`
   const ONCE = { pit: 'pit', cam: 'camera', reset: 'reset', pause: 'pause', mirror: 'mirror', gearUp: 'gearUp', gearDown: 'gearDown', flash: 'flashback', boost: 'boost', mUp: 'menuUp', mDown: 'menuDown', mLeft: 'menuLeft', mRight: 'menuRight', mOk: 'menuOk' };      // action ponctuelle -> nom du gestionnaire
   let MAP = {}, CODES = {};          // code -> action · action -> ses codes, le premier est celui qu'on montre
   function buildMap(custom) {
@@ -63,7 +63,7 @@ const Input = (() => {
       if (e.key && e.key.length === 1 && !e.shiftKey && !e.altKey && !e.ctrlKey && /^(Key|Semicolon|Comma|Quote)/.test(e.code)) typed[e.code] = e.key;
       const a = MAP[e.code], typing = e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
       if (a && /^m[A-Z]/.test(a)) { if (!typing && !(e.repeat && a === 'mOk') && act(ONCE[a])) { e.preventDefault(); return; } if (e.code !== 'Enter') return; }          // touches du menu rapide (tenues : elles se répètent) ; Entrée garde son rôle quand il est fermé
-      else if (a && HOLD[a]) { keys[HOLD[a]] = true; e.preventDefault(); if (st.touch && !coarse) setTouch(false); return; }
+      else if (a && HOLD[a] && (a !== 'look' || !typing)) { keys[HOLD[a]] = true; e.preventDefault(); if (st.touch && !coarse) setTouch(false); return; }
       if (a && e.ctrlKey && !document.body.classList.contains('inmenu')) e.preventDefault();          // Ctrl tenu pour rétrograder : pas de recherche (F), d'impression (P) ni de favori (D) du navigateur en pleine course
       if (e.repeat) return;
       if (e.code === 'Enter' && (!a || a === 'mOk')) act('restart');
@@ -129,7 +129,7 @@ const Input = (() => {
   const captures = [];          // refonte R2 : bouton pris par le menu rapide quand il est ouvert (Y) ; R7 : et par la navigation des menus. capture(i) → vrai
   const free = (g, i) => pressed(g, i) && !captures.some((c) => c(i));
   function pollPad() {
-    const g = firstPad(); padOut.steer = padOut.gas = padOut.brake = 0; padOut.any = false;
+    const g = firstPad(); padOut.steer = padOut.gas = padOut.brake = padOut.lookX = 0; padOut.back = false; padOut.any = false;
     if (!g) { if (st.pad) st.pad = false; return padOut; }
     if (!st.pad) { st.pad = true; st.padName = g.id; }
     const wheelDev = isWheel(g) || padMap.steer;
@@ -143,6 +143,7 @@ const Input = (() => {
       const rt = g.buttons[7] ? g.buttons[7].value : 0, lt = g.buttons[6] ? g.buttons[6].value : 0;
       padOut.gas = Math.max(rt, pressed(g, 0) ? 1 : 0); padOut.brake = Math.max(lt, pressed(g, 1) ? 1 : 0);
     }
+    { const std = !wheelDev && g.mapping === 'standard', x = std ? ax(g, 2) : 0, y = std ? ax(g, 3) : 0; padOut.lookX = Math.abs(x) > 0.25 ? x : 0; padOut.back = y > 0.75 && Math.abs(x) < 0.6; }          // stick droit : regarder sur les côtés, ou derrière
     if (padOut.gas < 0.05) padOut.gas = 0; if (padOut.brake < 0.05) padOut.brake = 0;
     padOut.any = Math.abs(padOut.steer) > 0.05 || padOut.gas > 0 || padOut.brake > 0;
     // boutons ponctuels (front montant)
@@ -228,6 +229,7 @@ const Input = (() => {
     { const t = ana(tl); if (Math.abs(t) > Math.abs(s)) s = t; }
     st.steer = s;
     st.throttle = keys.up || gasPtr !== -1 || zone.g ? 1 : P.gas;
+    st.back = !!keys.look || !!P.back; st.lookX = P.lookX || 0;
     st.brake = keys.down || brkPtr !== -1 || zone.b ? 1 : P.brake;
     if (zone.on && zone.auto && !st.brake && !st.throttle) st.throttle = 1;
     if (st.touch && !document.body.classList.contains('arrows')) wheelRot.style.transform = 'rotate(' + (wheel * 57.2958).toFixed(1) + 'deg)';

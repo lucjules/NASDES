@@ -473,6 +473,6 @@ const Cockpit = (() => {
     }
     return (c._hoodY = Math.max(1.35, top + 0.12));
   }
-  return { set, eye, clear, down, overlay, hood, press, styleOf, get style() { return root ? style : ''; }, get parts() { return { leds: leds.length, btns: btns.length, rots: rots.length, shift: !!shift }; },
+  return { set, eye, clear, down, closed: (c) => !!CLOSED[c.kind], overlay, hood, press, styleOf, get style() { return root ? style : ''; }, get parts() { return { leds: leds.length, btns: btns.length, rots: rots.length, shift: !!shift }; },
     ledsOn: () => leds.filter((o) => o.material.color.getHex() !== LEDC.off).length, pressedN: () => btns.filter((o) => o.userData.t > performance.now()).length };
 })();
