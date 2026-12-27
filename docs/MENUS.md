@@ -92,8 +92,10 @@ La barre des menus reste en bas, sauf sur téléphone, depuis un salon en ligne 
 
 `Showroom` (`js/15zl-accueil.js`) assemble trois morceaux :
 
-- le décor (`js/06f-garage.js`) : atelier, garage d'usine ou tente au paddock selon la catégorie. Servantes à tiroirs, panneau d'outils, râtelier, cric, compresseur, bureau des ingénieurs. Un seul maillage ;
-- les mécaniciens (`js/06e-mecanos.js`) : corps articulé (coudes et genoux calculés d'après la main et le pied), gestes complets ;
+- le décor (`js/06f-garage.js`) : atelier, garage d'usine ou tente au paddock selon la catégorie. Servantes à tiroirs, panneau d'outils, râtelier, cric, compresseur (ou bouteilles d'air), desserte, moteur sur son support, étagères, rideau métallique, bureau des ingénieurs. Un seul maillage. L'étagère et le moteur sont retirés au niveau « Bas » ;
+- l'enseigne et le râtelier sont au milieu du mur du fond, et le garage se centre dans la place laissée par les cartes de droite (`hcards`, `js/15zl-accueil.js`). Mur libre pour des logos : fond, de x = 2,9 à 7,9, entre 2,4 et 3,6 m de haut ;
+- les mécaniciens (`js/06e-mecanos.js`) : une seule peau habillée, recalculée à chaque image (dos qui se courbe, coudes et genoux arrondis, plis), tissu peint (`cloth`), visage, mains à cinq doigts. Une main se décrit par l'objet tenu : `{ p : point, f : sens des doigts, n : sens de la paume, k : prise }` ; le bras suit. Si le bras est trop court, le personnage se penche ;
+- le pistolet se pose sur l'écrou lu sur la voiture (`hub.nut`), son tuyau finit sur la prise d'air (`BoxDecor.OUT`). Banc : `node tools/harness/mecanos.js` (écrou, tuyau, mains, pieds, et les arrêts aux stands) ;
 - la voiture, vide : personne au volant, sauf dans la vue « Casque ».
 
 En stock-car, la voiture est sur chandelles, une roue démontée. Un mécanicien va chercher la roue au râtelier, la pose, l'autre serre les cinq écrous, contrôle, desserre, et la roue repart : environ 30 secondes. Ailleurs, l'un resserre les écrous et l'autre essuie la carrosserie. L'ingénieur lit sa tablette. Avec « Moins de mouvements », tout est immobile. Pendant qu'on peint la voiture, les mécaniciens s'écartent.

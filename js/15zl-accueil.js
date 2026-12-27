@@ -43,7 +43,7 @@ const Showroom = (() => {
     try { const pm = new THREE.PMREMGenerator(R); ENV[k] = pm.fromScene(e, 0.02).texture; pm.dispose(); } catch (er) { ENV[k] = null; }
     return ENV[k];
   }
-  function free(o) { o.traverse((m) => { if (m.isMesh) { m.geometry.dispose(); for (const k of [].concat(m.material)) if (k.map && k.map !== signTex && k.map !== tvTex) k.map.dispose(); } }); }
+  function free(o) { o.traverse((m) => { if (m.isMesh) { m.geometry.dispose(); for (const k of [].concat(m.material)) if (k.map && k.map !== signTex && k.map !== tvTex && k.map !== Marques.tex()) k.map.dispose(); } }); }
   /* le contexte graphique a été perdu, ou le niveau de graphismes a changé : tout est refait à la prochaine image */
   function reset() { if (sc) { drop(); free(sc); } for (const k in ENV) { if (ENV[k]) ENV[k].dispose(); delete ENV[k]; } sc = null; D = null; crew = null; tierSig = dressSig = ''; wheelM = rackI = null; }
   function build(G) {
@@ -76,8 +76,8 @@ const Showroom = (() => {
     D.stand = trolley(); D.stand.visible = false; sc.add(D.stand);
     /* les trois mécaniciens et ce qu'ils tiennent */
     const add = (m) => { m.castShadow = m.receiveShadow = q === 2; m.visible = false; sc.add(m); return m; };
-    crew = [0, 1, 2].map((i) => { const m = Mecanos.make(mat, i); sc.add(m.root); return m; });
-    D.gun = add(BoxDecor.gunMesh(decoM)); D.rag = add(new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8).scale(0.3, 1, 1.25), mat(0xe9e4d6, 0.95)));
+    Mecanos.fine(q > 0); crew = [0, 1, 2].map((i) => { const m = Mecanos.make(mat, i); sc.add(m.root); return m; });
+    D.gun = add(BoxDecor.gunMesh(decoM)); D.line = add(Mecanos.hose(mat(0xe06a10, 0.6))); D.rag = add(new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 10).scale(0.16, 1, 1.25), mat(0xe9e4d6, 0.95)));
     D.pad = add(new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.012, 0.19), [0, 1, 2, 3, 4, 5].map((i) => (i === 2 ? new THREE.MeshBasicMaterial({ map: tm.map }) : mat(0x101216, 0.4))))); D.pad.visible = true;
   }
   function teleTex() {
@@ -102,7 +102,7 @@ const Showroom = (() => {
     if (rackI) { const m = new THREE.Matrix4(), L = D.deco.geometry.userData.rack; rackI.count = L.length; L.forEach(([x, y], i) => rackI.setMatrixAt(i, m.makeRotationY(-Math.PI / 2).setPosition(x, y, BoxDecor.RACK.z))); rackI.instanceMatrix.needsUpdate = true; rackI.visible = !pd; }
     if (D.floor.material.map) D.floor.material.map.dispose(); D.floor.material.map = BoxDecor.floorTex(pd); D.floor.material.color.setHex(pd ? 0x6b6e76 : fx ? 0xaab1bd : 0x858c98); if (q) D.floor.material.roughness = pd ? 0.92 : fx ? 0.2 : 0.3; D.floor.material.needsUpdate = true;
     D.neons.visible = !pd; D.tele.visible = fx; D.pole.visible = pd; D.arm.visible = !pd;
-    D.sign.position.set(fx ? -2 : pd ? 0 : -0.62, fx ? 2.35 : pd ? 2.55 : 2.15, pd ? -7.02 : -6.93); D.mon.position.set(pd ? -4.4 : -7.9, pd ? 1.9 : 2.7, pd ? -4.6 : -3.4); D.mon.rotation.y = pd ? 0.6 : 0.95;
+    D.sign.position.set(pd ? 0 : 0.4, fx ? 2.35 : pd ? 2.02 : 2.42, pd ? -7.02 : -6.93); D.mon.position.set(pd ? -4.4 : -7.9, pd ? 1.9 : 2.7, pd ? -4.6 : -3.4); D.mon.rotation.y = pd ? 0.6 : 0.95;
     D.hemi.intensity = LUX * (q ? (pd ? 0.22 : 0.3) : pd ? 0.6 : 0.75); const f = q ? 1 : 0.6; const g = fx ? 0.72 : 1; spot.intensity = LUX * (pd ? 30 : 34 * g) * f; D.l2.intensity = LUX * (pd ? 9 : 22 * g) * f; D.l3.intensity = LUX * (pd ? 7 : 13 * g) * f;
     if (pd) { spot.position.set(5.2, 4.6, 7.5); D.l2.position.set(-0.6, 2.98, 0.2); D.l2.angle = 1.15; D.l3.position.set(0.5, 2.9, -3.2); D.l3.angle = 1.2; } else { spot.position.set(3.6, 6.6, 4.2); D.l2.position.set(-4.4, 6.4, 1.6); D.l2.angle = 0.72; D.l3.position.set(1.0, 6.6, -3.4); D.l3.angle = 0.95; }
     sc.environment = q ? envOf(R, pd) : null; sc.environmentIntensity = pd ? 0.6 : 0.85;
@@ -181,15 +181,15 @@ const Showroom = (() => {
   /* la voiture de la carrière en cours (sa catégorie, son numéro, les couleurs de l'écurie sous contrat) ; elle remplace la copie de la voiture de course */
   function careerCar(G, c, ti) {
     const kind = (DISC[(CAT[c.cat] || CAT.stock).disc] || DISC.stock).body || 'stock', num = c.driver && c.driver.num != null ? c.driver.num : 24;
-    build1(G, 'c|' + c.id, kind, num, ti, Patron.on(c) ? -1 : c.team);
+    build1(G, 'c|' + c.id, kind, num, ti, Patron.on(c) ? -1 : c.team, Marques.signed(c, G.root.meta.paint.logo, c.team, kind));
   }
   /* team : l'écurie dont on montre le modèle (05s-modeles.js), −1 : la voiture du joueur */
-  function build1(G, tag, kind, num, ti, team) { show(G, tag, kind, num, ti.body, ti.acc, Object.assign(G.playerLivery(kind), { mdl: team >= 0 ? Modeles.ofTeam(kind, team) : Modeles.own(G, kind) }), team >= 0 ? Marques.team(team, kind) : null); }
+  function build1(G, tag, kind, num, ti, team, spo) { show(G, tag, kind, num, ti.body, ti.acc, Object.assign(G.playerLivery(kind), { mdl: team >= 0 ? Modeles.ofTeam(kind, team) : Modeles.own(G, kind) }), spo || (team >= 0 ? Marques.team(team, kind) : null)); }
   /* la voiture du joueur, telle qu'il la peint (garage) ou telle qu'il a couru avec */
   function syncCar(G) { const p = G.player; if (p && p.group) show(G, 'p' + (p._paintSig || ''), p.kind || 'stock', p.num, p.color, p.accent, Object.assign({}, p.livery, { mdl: p.mdl }), p.spo); }
   /* construit la voiture montrée : personne au volant (sauf pour choisir le casque), détail d'au moins « Très haut » (elle est seule à l'image) */
   function show(G, tag, kind, num, col, acc, lv, spo) {
-    const pn = Garage.on(G), drv = pn && Garage.V.view === 'helmet', of = !pn && kind === 'stock' ? 2 : -1, s = [tag, kind, num, col, acc, drv, of, JSON.stringify(lv)].join('|');
+    const pn = Garage.on(G), drv = pn && Garage.V.view === 'helmet', of = !pn && kind === 'stock' ? 2 : -1, s = [tag, kind, num, col, acc, drv, of, JSON.stringify(lv), spo].join('|');
     if (car && s === sig) return;
     drop(); sig = s; off = of; const old = CarLOD.lv; CarLOD.lv = q ? Math.max(G.lookLevel() >= 4 ? 4 : 3, old) : 2; CarLOD.park = drv ? null : { off: of };
     try {
@@ -205,6 +205,18 @@ const Showroom = (() => {
     g.translate(0, -0.33, 0); CarFinish.prep(g); wheelM = new THREE.Mesh(g, decoM); rackI = new THREE.InstancedMesh(g, decoM, 8); rackI.frustumCulled = false; tierSig = '';          // le décor replace les roues au râtelier
     for (const m of [wheelM, rackI]) { m.castShadow = m.receiveShadow = q === 2; sc.add(m); }
   }
+  /* sponsors de la voiture montrée sur le mur du fond, des deux côtés de l'enseigne */
+  function wallAds() {
+    const L = prev && prev.spo || [], s = tier + '|' + L.slice(0, 5); if (s === D.adSig) return; D.adSig = s;
+    if (D.ads) { sc.remove(D.ads); D.ads.geometry.dispose(); D.ads = null; } if (!L.length) return;
+    const S = Marques.sheet(false), pd = tier === 'paddock', fx = tier === 'factory', z = pd ? -7.0 : -6.94;
+    const put = (b, cx, cy, w) => S.q(b, [cx - w / 2, cy - w / 6, z], [cx + w / 2, cy - w / 6, z], [cx + w / 2, cy + w / 6, z], [cx - w / 2, cy + w / 6, z]);
+    /* un bloc de largeur w : la principale, puis deux rangs de deux partenaires */
+    const block = (cx, y, w) => { put(L[0], cx, y, w); L.slice(1, 5).forEach((b, i) => put(b, cx + ((i & 1) - 0.5) * w * 0.51, y - w * (i < 2 ? 0.265 : 0.44), w * 0.49)); };
+    if (pd) block(-2.75, 2.72, 1.5); else if (fx) block(-3.2, 2.98, 2.5); else block(-2.54, 2.78, 1.85);          // à gauche de l'enseigne : vu de l'accueil
+    if (!pd) block(5.4, 3.3, 3.2);          // à droite : vu en tournant autour de la voiture
+    D.ads = S.mesh('mur'); D.ads.receiveShadow = q === 2; sc.add(D.ads);
+  }
   function drop() {
     if (car) sc.remove(car); if (D) D.stand.visible = false;
     if (prev) { prev.bodyMesh.geometry.dispose(); prev.decals.geometry.dispose(); if (prev.glassMesh) prev.glassMesh.geometry.dispose(); prev = null; }
@@ -218,7 +230,13 @@ const Showroom = (() => {
     D.blob.scale.set(sz.x * 1.35, sz.z * 1.18, 1); D.stand.visible = kart;
     /* le moyeu où l'on travaille : la roue arrière gauche (la caméra tourne autour de l'avant gauche : ni le numéro ni le nez ne sont cachés) */
     let w = null; for (const o of prev.wheels || []) if (o.x > 0 && (!w || o.z < w.z)) w = o; const p = car.position;
-    car.userData.hub = w ? { x: (off >= 0 ? 0.87 : w.x) + p.x, y: w.y + p.y, z: w.z + p.z } : null;
+    const hub = car.userData.hub = w ? { x: (off >= 0 ? 0.87 : w.x) + p.x, y: w.y + p.y, z: w.z + p.z } : null;
+    /* bout de l'écrou (là où se pose la douille) et point le plus large de la roue (le mécanicien reste devant), lus sur la voiture elle-même */
+    if (hub) {
+      const own = off >= 0 && wheelM, P = (own ? wheelM : prev.bodyMesh).geometry.attributes.position, cy = own ? 0 : w.y, cz = own ? 0 : w.z; let nut = -9, face = -9;
+      for (let i = 0; i < P.count; i++) { const x = P.getX(i), d = Math.hypot(P.getY(i) - cy, P.getZ(i) - cz); if (x < (own ? -9 : 0) || d > w.y) continue; if (d < 0.05 && x > nut) nut = x; if (x > face) face = x; }
+      const x0 = own ? hub.x : p.x; hub.nut = nut > -9 ? nut + x0 : hub.x + 0.1; hub.face = face > -9 ? face + x0 : hub.nut;
+    }
     /* un point de la carrosserie à essuyer, du côté opposé, vers l'avant */
     let hit = null; const ray = new THREE.Raycaster(), O = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0); for (const zz of [0.2, 0.02, -0.12]) for (let y = Math.min(1.02, sz.y * 0.75 + up); y > (kart ? up + 0.08 : 0.25) && !hit; y -= 0.09) { ray.set(O.set(-4, y, sz.z * zz), X); hit = ray.intersectObject(prev.bodyMesh)[0] || null; if (hit && hit.point.x > -sz.x * 0.2) hit = null; }
     car.userData.rub = hit ? { x: hit.point.x, y: hit.point.y, z: hit.point.z } : null;
@@ -239,15 +257,17 @@ const Showroom = (() => {
   /* les trois mécaniciens, aux couleurs de l'écurie. Stock-car : l'un change la roue arrière gauche avec l'autre, qui va la chercher au râtelier ;
      ailleurs : l'un resserre les écrous, l'autre essuie la carrosserie. L'ingénieur lit sa tablette. Au garage (peinture), il est seul, à l'écart */
   function poseCrew(G, t, ti, reduce) {
-    const U = car && car.userData, S = U && U.size, pn = Garage.on(G), hw = S ? S.x / 2 : 1, hl = S ? S.z / 2 : 2.3; for (const m of crew) { Mecanos.dress(m, ti.body, ti.acc); m.root.visible = false; } D.gun.visible = D.rag.visible = false;
+    const U = car && car.userData, S = U && U.size, pn = Garage.on(G), hw = S ? S.x / 2 : 1, hl = S ? S.z / 2 : 2.3; for (const m of crew) { Mecanos.dress(m, ti.body, ti.acc, prev && prev.spo && prev.spo.length ? prev.spo[0] : -1); m.root.visible = false; } D.gun.visible = D.rag.visible = D.line.visible = false; const air = BoxDecor.OUT[tier], line = D.line;
     if (!pn && U && U.hub) {
-      if (wheelM) Mecanos.wheelJob(crew[0], crew[1], D.gun, wheelM, { hub: U.hub, side: 1, rack: BoxDecor.RACK }, t, reduce);
-      else { Mecanos.tighten(crew[0], D.gun, { hub: U.hub, side: 1 }, t, reduce); if (U.rub) Mecanos.polish(crew[1], D.rag, { p: U.rub, side: -1 }, t, reduce); }
+      if (wheelM) Mecanos.wheelJob(crew[0], crew[1], D.gun, wheelM, { hub: U.hub, side: 1, rack: BoxDecor.RACK, air, line }, t, reduce);
+      else { Mecanos.tighten(crew[0], D.gun, { hub: U.hub, side: 1, air, line }, t, reduce); if (U.rub) Mecanos.polish(crew[1], D.rag, { p: U.rub, side: -1 }, t, reduce); }
     }
     const z = pn ? -hl - 0.8 : wheelM ? hl * 0.35 : -hl * 0.45, x = pn ? -hw - 2 : -hw - 0.75;
     Mecanos.engineer(crew[2], D.pad, { x, z, yaw: Math.atan2(-x, -z) + (wheelM ? 0.25 : 0) }, t, reduce);
   }
   const qside = (w) => { const e = document.querySelector('#quick.stage .qside'); return e ? e.offsetWidth / Math.max(1, innerWidth) * w : 0; };
+  /* page « Course » de la carrière : largeur prise à droite par les cartes ; le garage se centre dans la place qui reste */
+  const hcards = (w) => { const e = document.querySelector('#hub .hinfo'); return e && e.offsetParent ? Math.max(0, innerWidth - e.getBoundingClientRect().left) / Math.max(1, innerWidth) * w : w * 0.26; };
   /* dessine le garage à la place de la scène de course ; vrai si dessiné */
   function render(G) {
     const qk = G.quickOpen && !Garage.on(G), hb = G.hubOpen && G.hubTab === 'home' && !Garage.on(G), ml = G.m2Open && G.m2Scr === 'multi' && !Garage.on(G); if (!(G.titleOpen || qk || hb || ml || Garage.on(G)) || !G.renderer) return false;          // R11 : aussi derrière le garage (panneau Personnaliser) ; derrière la course rapide, l'écran principal de la carrière et le menu En ligne (ta livrée, celle que voient les autres)
@@ -259,7 +279,7 @@ const Showroom = (() => {
     if (qk) quickCar(G, ti); else if (cr) careerCar(G, cr, ti); else syncCar(G);
     const ql = Save.quick && Save.quick.last;
     setTier(R, Garage.on(G) ? 'shop' : tierOf(cr ? ti.cat : ql && CAT[ql.cat]), ti);
-    dress(G, cr, ti); poseCrew(G, now / 1000, ti, reduce);
+    dress(G, cr, ti); wallAds(); poseCrew(G, now / 1000, ti, reduce);
     D.mon.visible = !hb;          // page « Course » : l'écran passerait derrière le nom de l'écurie, et la page dit déjà tout
     spin += dt * (reduce ? 0 : 0.18);
     const L = car ? car.userData.L : 4.5, a = 0.65 + 0.35 * Math.sin(spin), r = L * (hb ? 1.3 : 1.45) + 2.6;          // va-et-vient lent, toujours de trois quarts avant
@@ -267,7 +287,7 @@ const Showroom = (() => {
     if (Garage.on(G)) Garage.camera(cam, L, size, dt, reduce); else {
     cam.aspect = asp; cam.position.set(Math.sin(a) * r, 1.6 + L * 0.2, Math.cos(a) * r);
     cam.lookAt(0, 0.7, 0); cam.fov = wide ? 32 : qk ? 60 : 46;
-    const px = !wide ? 0 : qk ? qside(size.x) / 2 : hb ? size.x * 0.075 : 0;          // course rapide : au milieu de la place laissée par le panneau de droite
+    const px = !wide ? 0 : qk ? qside(size.x) / 2 : hb ? hcards(size.x) * 0.47 : 0;          // course rapide : au milieu de la place laissée par le panneau de droite
     cam.setViewOffset(size.x, size.y, px, size.y * (wide ? (hb ? 0.09 : 0.07) : qk ? (document.querySelector('#quick .qmdl') ? 0.27 : 0.235) : hb ? 0 : 0.04), size.x, size.y);          // un peu au-dessus du milieu : la barre et les boutons sont en bas
     const er = qk && wide && document.querySelector('#quick .qera');          // choix de l'époque : la voiture tient au-dessus des cartes
     if (er) {
@@ -280,5 +300,5 @@ const Showroom = (() => {
     R.setRenderTarget(null); R.render(sc, cam); R.shadowMap.enabled = sh; R.toneMapping = tm; R.toneMappingExposure = ex;
     return true;
   }
-  return { render, reset, set clock(t) { clock = t; }, get scene() { return sc; }, get car() { return car; }, get crew() { return crew; }, get tier() { return tier; }, get sig() { return sig; }, tierOf, teamOf: teamInfo, info: (G) => teamInfo(G, latest()) };
+  return { render, reset, set clock(t) { clock = t; }, set turn(a) { spin = a; }, get tools() { return D && { gun: D.gun, line: D.line, rag: D.rag, pad: D.pad, wheel: wheelM }; }, get scene() { return sc; }, get car() { return car; }, get crew() { return crew; }, get tier() { return tier; }, get sig() { return sig; }, tierOf, teamOf: teamInfo, info: (G) => teamInfo(G, latest()) };
 })();
