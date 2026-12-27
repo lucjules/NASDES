@@ -38,7 +38,7 @@ const Epreuves = (() => {
   const catId = (x) => (Array.isArray(x) ? x[0] : x), eraOf = (x) => (Array.isArray(x) ? x[1] : null);
   const can = (c) => !!(c && c.started && !c.storyKey && !c.mgr);
   const get = (c) => c.inv || (c.inv = { q: 2, s: 0, L: [], h: [], ct: {}, seen: {} });
-  const day = (c, e, k) => Temps.raceDay(c, e.rs[k == null ? e.k : k]) - DAYS, letter = (c, e) => Temps.raceDay(c, e.rs[0] - 1) + 2;
+  const day = (c, e, k) => Temps.raceDay(c, e.rs[Math.min(k == null ? e.k : k, e.rs.length - 1)]) - DAYS, letter = (c, e) => Temps.raceDay(c, e.rs[0] - 1) + 2;
   const weeks = (e) => e.mini && EPREUVE[e.id].mini && EPREUVE[e.id].mini.span === 'weeks', rounds = (e) => (e.mini ? 3 : 1);
   const over = (e) => e.st === 'done' || e.st === 'no';
   /* dimanches libres où une épreuve peut se glisser : jamais avant la première course, jamais juste avant la finale, jamais dans un intervalle d'une semaine */

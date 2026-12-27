@@ -145,6 +145,7 @@ Object.assign(Game, {
   /* écran principal : la prochaine course, à côté des boutons du bas */
   hubCardHtml() {
     const cr = this.career, v = this.venue || Career.venue(cr), wk = Weekend.on(cr), w = wk ? Weekend.state(cr) : null, P = wk ? Weekend.prog(cr) : [], nx = wk ? Weekend.nextIdx(cr) : -1;
+    const ev = Epreuves.today(cr); if (ev) return this.invHubCard(cr, ev);          // le jour d'une épreuve sur invitation : c'est elle qu'on va courir
     const rain = v.weather && v.weather.rainP >= 0.1;
     const n = Temps.left(cr), line = [Temps.label(Temps.raceDay(cr, cr.round)) + ' · ' + T(n > 1 ? 'dans {n} jours' : 'demain', { n }), CatCareer.dist(cr, v)].concat(rain ? T('pluie possible {n} %', { n: Math.round(v.weather.rainP * 100) }) : []);
     const steps = P.map((s) => '<span class="' + (w.done.includes(s.i) ? 'done' : s.i === nx ? 'cur' : '') + '">' + (w.done.includes(s.i) ? '✓ ' : '') + escH(Weekend.name(s)) + '</span>').join('');
@@ -194,7 +195,7 @@ Object.assign(Game, {
       const at = Temps.raceDay(cr, i), when = Temps.label(at) + (next && Temps.left(cr) > 0 ? ' · ' + T('dans {n} j', { n: Temps.left(cr) }) : '');
       const res = done ? (r ? (r[0] ? ord(r[0]) : T('abandon')) + ' · +' + r[1] + ' ' + T('pts') : '✓') : next ? T('prochaine') : '';
       const mid = next ? Dev.jobs(cr).slice().sort((a, b) => a.l - b.l).filter((p) => p.l <= Temps.left(cr)).map((p) => '<div class="calmid">' + escH(Temps.endOf(cr, p)) + ' · ' + T('pièce prête') + ' : ' + escH(Dev.nameOf(cr, p.d)) + '</div>').join('') + (Temps.left(cr) > 0 && Temps.get(cr).d < Temps.freeDay(cr) ? '<div class="calmid">' + escH(Temps.label(Temps.freeDay(cr))) + ' · ' + T('journée libre') + '</div>' : '') : '';
-      const inv = Epreuves.can(cr) ? Epreuves.list(cr).filter((e) => (e.st === 'yes' && e.rs.slice(e.k).includes(i)) || (e.st === 'ask' && e.rs[0] === i)).map((e) => '<div class="calmid evmid" style="--ev:' + EPREUVE[e.id].col + '">' + escH(Temps.label(at - 7)) + ' · ' + escH(T(EPREUVE[e.id].name)) + (e.st === 'ask' ? ' (' + T('à toi de répondre') + ')' : '') + '</div>').join('') : '';
+      const inv = Epreuves.can(cr) ? Epreuves.list(cr).filter((e) => (e.st === 'yes' && e.rs.slice(Math.min(e.k, e.rs.length - 1)).includes(i)) || (e.st === 'ask' && e.rs[0] === i)).map((e) => '<div class="calmid evmid" style="--ev:' + EPREUVE[e.id].col + '">' + escH(Temps.label(at - 7)) + ' · ' + escH(T(EPREUVE[e.id].name)) + (e.st === 'ask' ? ' (' + T('à toi de répondre') + ')' : '') + '</div>').join('') : '';
       return mid + inv + '<div class="calrow' + (done ? ' done' : '') + (next ? ' next' : '') + '"><b>' + (i + 1) + '</b>' + trackSvg(v.track, 'trk') + '<div><span>' + escH(T(v.name)) + '</span><small>' + this.rdvTag(v) + '<b>' + escH(when) + '</b> · ' + escH(T0 ? T(T0.name) : '') + (v.pts > 1 ? ' · ' + T('points ×{n}', { n: String(v.pts).replace('.', ',') }) : '') + (v.sky === 'night' && v.rdv !== 'nuit' ? ' · ' + T('de nuit') : '') + '</small></div><em>' + res + '</em></div>';
     }).join('');
     const me = cr.table[0], rk = cr.round > 0 ? ord(Career.rankOf(cr, 0)) : '—';

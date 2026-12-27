@@ -55,6 +55,10 @@ sponsors, conférence de presse, journée libre (sponsor, atelier ou fans : le j
 - Le jour de la course, une seule page : le week-end, les réglages, la stratégie, et ce qui se joue. L'ancienne page « Préparer » a disparu
   (393 mots avant, 229 maintenant sur la même sauvegarde ; 7,3 écrans de haut au téléphone, 3,5 maintenant).
 
+## Les épreuves sur invitation
+
+Un dimanche sans course peut accueillir une grande épreuve, sans rien changer au championnat : voir `docs/EPREUVES.md`.
+
 ## La voiture
 
 Logique : `js/13i-dev.js` ; écran : `js/15zzyc-developpement.js`. Une seule page (Voiture → Améliorer) remplace le garage, la recherche et

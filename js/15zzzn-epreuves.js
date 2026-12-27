@@ -8,8 +8,10 @@
 const EV_ICO = {          // dessins de 24 × 24, tracés d'un seul trait
   moon: 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5zM15 5h4M17 3v4', flake: 'M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5',
   flame: 'M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2.5-7C10.5 8 12 6 12 2zM12 20a2.5 2.5 0 0 1-2.5-2.5c0-2 2.5-3 2.5-5 0 2 2.5 3 2.5 5A2.5 2.5 0 0 1 12 20z',
+  helm: 'M3 14a9 9 0 0 1 18 0v4H9l-6-2zM11 12h10M11 12c0 2 1 3 3 3h7',
   cup: 'M7 3h10v6a5 5 0 0 1-10 0zM7 5H3c0 4 2 6 4.5 6M17 5h4c0 4-2 6-4.5 6M12 14v4M8 21h8M9 18h6'
 };
+const invPos = (c) => (c.out && !c.derbyOut ? 200 : 0) + (c.finishPos || 100 + c.rank);          // place à l'arrivée, pénalités comprises
 const evIcon = (id) => '<svg class="evico" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (EV_ICO[id] || EV_ICO.cup) + '"/></svg>';
 
 Object.assign(Game, {
@@ -22,7 +24,7 @@ Object.assign(Game, {
   invLetter(cr, e) {
     const ev = EPREUVE[e.id], D = Epreuves, chip = (k, t, on, c) => '<div class="chip' + (on ? ' on' : '') + (c || '') + '" data-hx="inv:' + e.id + ':' + k + '" role="button">' + t + '</div>', row = (n, h) => '<div class="evrow"><small>' + T(n) + '</small><div class="qchips">' + h + '</div></div>';
     const mini = ev.mini && D.miniOk(cr, e);
-    return '<div class="hnew evcard" style="--ev:' + ev.col + '">' + evIcon(ev.ico) + '<small>' + T('Invitation') + ' · ' + escH(Temps.label(D.day(cr, e, 0), true)) + '</small><b>' + escH(T(ev.name)) + '</b><span>' + escH(T(ev.txt)) + '</span><span class="evrule">' + escH(T(ev.rule)) + '</span>' +
+    return '<div class="hnew evcard lettre" style="--ev:' + ev.col + '">' + evIcon(ev.ico) + '<small>' + T('Invitation') + ' · ' + escH(Temps.label(D.day(cr, e, 0), true)) + '</small><b>' + escH(T(ev.name)) + '</b><span class="evtxt">' + escH(T(ev.txt)) + '</span><span class="evrule">' + escH(T(ev.rule)) + '</span>' +
       (ev.cats.length > 1 ? row('Voiture prêtée', ev.cats.map((x, i) => chip('cat' + i, escH(this.invCatName(x)), i === e.cat)).join('')) : '') +
       (ev.dur === false ? '' : row('Durée', D.DUR.map((m) => chip('min' + m, T('{n} min', { n: m }), m === e.min)).join(''))) +
       '<span class="evwin">' + escH(this.invWin(cr, ev)) + '</span>' +
@@ -37,6 +39,7 @@ Object.assign(Game, {
     return '<div class="hnew evcard today" style="--ev:' + ev.col + '">' + evIcon(ev.ico) + '<small>' + T('C\'est aujourd\'hui') + ' · ' + escH(this.invStage(e)) + '</small><b>' + escH(T(ev.name)) + '</b><span>' + escH(T(tr.name) + ' · ' + this.invCatName(ev.cats[e.cat])) + '</span><span class="evrule">' + escH(T(ev.rule)) + '</span>' +
       '<span class="evwin">' + T('Ni points de championnat, ni dégâts sur ta voiture de carrière.') + '</span><div class="evans">' + act('try', T(ev.tryTxt || 'S\'essayer : trois tours libres')) + act('drop', T(this._evAsk === e.id ? 'Confirmer : je renonce' : 'Renoncer')) + '</div></div>';
   },
+  invHubCard(cr, e) { const ev = EPREUVE[e.id], id = Epreuves.track(e); return trackSvg(id, 'trk') + '<div class="hnx"><b>' + escH(T(ev.name)) + '</b><span>' + escH([T(TRACKS[id].name), this.invCatName(ev.cats[e.cat]), T('course de carrière dans {n} jours', { n: Temps.left(cr) })].join(' · ')) + '</span></div>'; },
   /* ---------- la page « Invitations » (Saison) ---------- */
   invHtml() {
     const cr = this.career, I = Epreuves.get(cr), L = Epreuves.list(cr), ask = Epreuves.asked(cr), chip = (q, t) => '<div class="chip' + (I.q === q ? ' on' : '') + '" data-hx="invq:' + q + '" role="button">' + T(t) + '</div>';
@@ -82,7 +85,7 @@ Object.assign(Game, {
     this.persist(); this.daysStop(); this.hideHub(); $('results').classList.remove('on');
     if (!this._qBak) this._qBak = Save.quick.last; Save.quick.last = q; Save.clearOver();
     this.endSpecial(); this.setMode('quick'); this.trackOverride = null; this.raceDiscId = null; this.champRun = false;
-    this.qm = { id: 'inv', ev: e.id, k: e.k, p: e.p, tr: tr ? 1 : 0, min: e.min, ids, endu: tr ? null : this.invEndu(e), tag: tr ? 'ESSAI' : P ? P.name : ev.name, last: !P || e.p === 2 };
+    this.qm = { id: 'inv', ev: e.id, trk: Epreuves.track(e), k: e.k, p: e.p, tr: tr ? 1 : 0, min: e.min, ids, endu: tr ? null : this.invEndu(e), tag: tr ? 'ESSAI' : P ? P.name : ev.name, last: !P || e.p === 2 };
     this.startRace(); this.race.state = 'menu'; this.beginRace();
   },
   /* nombre de tours : trois à l'essai, sinon la durée choisie ; une manche qualificative en prend une part */
@@ -99,8 +102,8 @@ Object.assign(Game, {
     if (R.r.gift) { const k = Epreuves.giftId(EPREUVE[Q.ev]), m = this.root.meta; if ((m.kit = m.kit || {})[k]) R.r.gift = false; else m.kit[k] = 1; }
     this.persist(); this.c4Trophies();
   },
-  invRank() { const p = this.player, E = Endu.on; if (E && E.cls) { let r = 1; for (const c of this.cars) if (c !== p && !c.absent && (c.cls || 0) === (p.cls || 0) && c.rank < p.rank) r++; return r; } return p.finishPos || p.rank; },
-  invOrder() { const k = this.player.cls || 0; return this.order.filter((c) => !c.absent && (c.cls || 0) === k).map((c) => c.id); },
+  invRank() { const p = this.player, E = Endu.on; if (E && E.cls) { let r = 1; for (const c of this.cars) if (c !== p && !c.absent && (c.cls || 0) === (p.cls || 0) && invPos(c) < invPos(p)) r++; return r; } return p.finishPos || p.rank; },
+  invOrder() { const k = this.player.cls || 0; return this.order.filter((c) => !c.absent && (c.cls || 0) === k).sort((a, b) => invPos(a) - invPos(b)).map((c) => c.id); },
   resInv() {          // appelé par Game.resQm
     const r = this.report, R = r.inv, ev = EPREUVE[R.ev], set = (id, v) => { $(id).textContent = v; }, g = (a, b, c) => '<div class="g' + (c ? ' ' + c : '') + '"><span>' + a + '</span><em>' + b + '</em></div>';
     set('btnGarage', T('RETOUR AU QG'));
@@ -109,11 +112,11 @@ Object.assign(Game, {
     if (R.nx) { set('resTitle', T(R.nx === 'final' ? 'QUALIFIÉ !' : 'REPÊCHAGE')); h += '<div class="note"><b>' + T(R.nx === 'final' ? 'Tu es en finale. Elle part à minuit.' : 'Il reste une chance : les deux premiers du repêchage vont en finale.') + '</b></div>'; set('againTxt', T(R.nx === 'final' ? 'LA FINALE' : 'LE REPÊCHAGE')); }
     else if (x) {
       if (R.part === 1) set('resTitle', T('ÉLIMINÉ'));
-      h += g(T('Ta place'), r.out ? T('Abandon') : R.part === 1 ? T('pas de finale') : ord(r.rank)) + (x.money ? g(T('Prix de l\'épreuve'), '+' + fmtMoney(x.money), 'tot') : '');
+      const cl = Endu.on && Endu.on.cls; h += g(cl ? T('Ta place en {c}', { c: T(cl) }) : T('Ta place'), r.out ? T('Abandon') : R.part === 1 ? T('pas de finale') : ord(r.rank)) + (x.money ? g(T('Prix de l\'épreuve'), '+' + fmtMoney(x.money), 'tot') : '');
       if (R.e.mini) h += '<h3 style="margin-top:12px">' + escH(T(ev.mini.name)) + ' · ' + T(x.done ? 'classement final' : 'après {a} manches sur 3', { a: x.k + 1 }) + '</h3>' + this.invTable(this.root.career, R.e, 6);
       if (x.done) h += '<div class="evgain">' + (x.cup ? '<div>' + evIcon('cup') + '<b>' + escH(T(ev.cup)) + '</b><small>' + T(['', 'La coupe rejoint ta vitrine', 'La coupe d\'argent rejoint ta vitrine', 'La coupe de bronze rejoint ta vitrine'][x.cup]) + '</small></div>' : '') +
         (x.gift ? '<div>' + evIcon(ev.ico) + '<b>' + escH(T(ev.gift.name)) + '</b><small>' + T(ev.gift.k === 'helm' ? 'Nouveau casque, à choisir dans Livrée' : 'Nouvelle livrée, à choisir dans Livrée') + '</small></div>' : '') +
-        (x.ct ? '<div><b>' + escH(T(CAT[x.ct].name)) + '</b><small>' + T('Un patron a pris ton numéro : offre en fin de saison') + '</small></div>' : '') + '</div>';
+        (x.ct ? '<div>' + evIcon('helm') + '<b>' + escH(T(CAT[x.ct].name)) + '</b><small>' + T('Un patron a pris ton numéro : offre en fin de saison') + '</small></div>' : '') + '</div>';
       const more = R.e.st === 'yes' && !Epreuves.weeks(R.e); set('againTxt', T(more ? 'MANCHE SUIVANTE' : 'RETOUR AU QG')); $('btnGarage').style.display = more ? '' : 'none';
     }
     const rg = $('resGains'); if (rg._h !== h) { rg._h = h; rg.innerHTML = h; }
@@ -143,7 +146,7 @@ Object.assign(I18N.en, {
   'CETTE SAISON': 'THIS SEASON', 'Pas de lettre pour l\'instant : avance dans la saison.': 'No letter yet: move on through the season.', 'Tu ne recevras aucune lettre.': 'You will not receive any letters.', 'PALMARÈS DES ÉPREUVES': 'EVENT RECORD', 'Ta première épreuve s\'inscrira ici.': 'Your first event will be listed here.', 'CONTACTS': 'CONTACTS', 'Ils t\'ont vu rouler et te feront une offre en fin de saison : {l}.': 'They saw you race and will make you an offer at the end of the season: {l}.',
   'Forfait déclaré : rien ne change dans ta carrière': 'You withdrew: nothing changes in your career', 'Invitation déclinée': 'Invitation declined', 'Rendez-vous {d}': 'See you on {d}', 'ESSAI': 'PRACTICE', 'ESSAI TERMINÉ': 'PRACTICE OVER', 'COURIR L\'ÉPREUVE': 'RACE THE EVENT',
   'QUALIFIÉ !': 'QUALIFIED!', 'REPÊCHAGE': 'LAST CHANCE', 'Repêchage': 'Last chance', 'Manche': 'Heat', 'Tu es en finale. Elle part à minuit.': 'You made the final. It starts at midnight.', 'Il reste une chance : les deux premiers du repêchage vont en finale.': 'One chance left: the top two of the last-chance race go to the final.', 'LA FINALE': 'THE FINAL', 'LE REPÊCHAGE': 'LAST-CHANCE RACE',
-  'Ta place': 'Your position', 'pas de finale': 'no final', 'Prix de l\'épreuve': 'Event prize', 'classement final': 'final standings', 'après {a} manches sur 3': 'after {a} rounds of 3', 'La coupe rejoint ta vitrine': 'The cup joins your cabinet', 'La coupe d\'argent rejoint ta vitrine': 'The silver cup joins your cabinet', 'La coupe de bronze rejoint ta vitrine': 'The bronze cup joins your cabinet',
+  'course de carrière dans {n} jours': 'career race in {n} days', 'Ta place': 'Your position', 'Ta place en {c}': 'Your position in {c}', 'pas de finale': 'no final', 'Prix de l\'épreuve': 'Event prize', 'classement final': 'final standings', 'après {a} manches sur 3': 'after {a} rounds of 3', 'La coupe rejoint ta vitrine': 'The cup joins your cabinet', 'La coupe d\'argent rejoint ta vitrine': 'The silver cup joins your cabinet', 'La coupe de bronze rejoint ta vitrine': 'The bronze cup joins your cabinet',
   'Nouveau casque, à choisir dans Livrée': 'New helmet, pick it in Livery', 'Nouvelle livrée, à choisir dans Livrée': 'New livery, pick it in Livery', 'Un patron a pris ton numéro : offre en fin de saison': 'A team boss took your number: offer at the end of the season', 'avant la saison': 'before the season', 'La coupe d\'intersaison': 'The off-season cup', '{n} courses dans ta catégorie avant la nouvelle saison. Prix au classement final.': '{n} races in your category before the new season. Prize for the final standings.',
   'à gagner dans l\'épreuve « {n} »': 'win it in "{n}"', 'Épreuve sur invitation': 'Invitation event',
   'Les 24 Heures des Peupliers': 'The 24 Hours of Les Peupliers', 'Le jour, la nuit, l\'aube': 'Day, night, dawn', 'Un de nos pilotes s\'est blessé et la course part dimanche. On t\'a vu rouler : le troisième volant est pour toi.': 'One of our drivers is injured and the race starts on Sunday. We have seen you race: the third seat is yours.',
