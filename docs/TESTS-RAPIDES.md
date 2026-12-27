@@ -93,3 +93,12 @@ coup. Vérifié par `mise-a-jour.js`, y compris pour un joueur qui a encore l'an
 | [Playwright Clock](https://playwright.dev/docs/clock) | la même chose, déjà dans l'outil que nous utilisons | à prendre si un banc attend surtout l'horloge |
 | [playwright-tia](https://github.com/MathiasPaulenko/playwright-tia) | ne lance que les tests qui utilisent un fichier changé | pas pris : il compte par fichier, et le jeu charge tous ses fichiers à chaque fois ; tout serait relancé |
 | [gamecheck](https://github.com/xallindrome-labs/gamecheck) | avance l'horloge d'un jeu image par image | page impossible à lire ce jour-là : jugé sur son résumé seulement, même idée que `L.sim` |
+
+## Reste à faire sur les tests (pause du 27 décembre 2026)
+
+- Bancs encore lents en jeu complet, à passer à `r: 1` avec `L.image` : contexte (1083 s sur GitHub), effets (872), public (694), garage (438), modeles (425),
+  sechage (399). Et sans dessin mais longs : pilote-3 (882), ui-en-2 (905), weekend-4 (824), tele et temps-forts (470).
+- Remettre à jour les `d:` de `tout.js` après un passage complet sur `main`.
+- `superpositions` (petit · gp · tele) a signalé une fois sur trois « btnPit × drsTag » : défaut rare de l'écran ou du banc, cause non trouvée.
+- Une branche d'avant la PR 154 qui touche `tout.js` : prendre le fichier de `main`, y remettre ses lignes (`d` et `r` sur la ligne du banc). Ne pas
+  fusionner ce fichier avec `merge=union` : essayé, l'ancienne forme revient sans conflit et le fichier est cassé.

@@ -67,19 +67,11 @@ const G = {
     { n: 'rediffusion', c: H + 'rediffusion.js', t: 500, d: 95, r: 1 },
     { n: 'plafonds', c: H + 'plafonds.js', t: 400, d: 96, r: 1 },
     { n: 'vues', c: H + 'vues.js', t: 400, d: 240, r: 1 },
+    { n: 'aides', c: H + 'aides.js', t: 120, d: 24, r: 2 },
     { n: 'tele', c: H + 'tele.js --shots=%c', t: 700, d: 471, r: 1 },
     { n: 'podium', c: H + 'podium.js --shots=%c', t: 1200, d: 483, r: 1, seul: 1 },
     { n: 'son', c: A + 'son.js', t: 300, d: 75, r: 1, seul: 1 },
     { n: 'musique', c: A + 'musique.js', t: 300, d: 24, r: 1, seul: 1 },
-    { n: 'temps-forts', c: H + 'temps-forts.js --shots=%c', t: 700 },
-    { n: 'rediffusion', c: H + 'rediffusion.js', t: 500 },
-    { n: 'plafonds', c: H + 'plafonds.js', t: 400 },
-    { n: 'vues', c: H + 'vues.js', t: 400 },
-    { n: 'aides', c: H + 'aides.js', t: 120 },
-    { n: 'tele', c: H + 'tele.js --shots=%c', t: 700 },
-    { n: 'podium', c: H + 'podium.js --shots=%c', t: 1200, seul: 1 },
-    { n: 'son', c: A + 'son.js', t: 300, seul: 1 },
-    { n: 'musique', c: A + 'musique.js', t: 300, seul: 1 }
   ],
   affichage: [
     { n: 'standings', c: H + 'standings.js --out=%c', t: 500, d: 170, r: 1 },
@@ -188,29 +180,6 @@ const G = {
   ]
 };
 const tronc = (n) => n.replace(/-\d+$/, '');
-/* mode rapide (docs/TESTS-RAPIDES.md). Ces bancs ne jugent aucune image : ils tournent sans dessin ni décor (2), ou sans dessin seulement (1 : ils ont
-   besoin du décor, pour les caméras ou les objets posés). Un banc absent de ces listes garde le jeu complet. OVALIA_RAPIDE=0 : le jeu complet pour tous */
-const RAPIDE = {
-  2: ('aides tenir tenir-tout batterie-fe promesses tours-vrais direction-gp fiches glisse determinism project-check save-migration nav reglages effets-reglages races secteurs-drs depart penal attaque direction caracteres reprise flashback enchainements ' +
-    'courses-longues mfd pneus-pluie radio confort voix categories regles qualifs ui-en ui-fr pilote recit calendrier carriere-vraie mon-ecurie journal epoques piste-gp developpement achats intersaison patron histoire ' +
-    'equilibre weekend weekend-simule en-ligne arrivees-en-ligne kart-en-ligne synchro defi modes sauvegarde anti-triche anti-triche-ia').split(' '),
-  1: ('mecanos route doigt coach temps-forts rediffusion plafonds vues tele podium son musique standings volant inclinaison patron-ui ecuries chevauchements chevauchements-tout').split(' ')
-};
-const tronc = (n) => n.replace(/-\d+$/, ''), mode = (n) => process.env.OVALIA_RAPIDE || (RAPIDE[2].includes(tronc(n)) ? '2' : RAPIDE[1].includes(tronc(n)) ? '1' : '0');
-/* durées mesurées (s, déc. 2026, quatre bancs à la fois), pour répartir les bancs entre les machines ; un banc absent compte 200 s */
-const DUREE = {
-  image: 30, doigt: 60, 'route-1': 100, 'route-2': 100, tenir: 90, 'batterie-fe-1': 250, 'batterie-fe-2': 250, 'tenir-tout': 800, 'promesses-1': 90, 'promesses-2': 90, 'tours-vrais': 90,
-  'direction-gp': 90, glisse: 25, 'ui-en-1': 117, 'ui-en-2': 430, 'ui-en-3': 306, tribunes: 1130, mfd: 75, 'pneus-pluie': 40, patron: 242, 'numeros-1': 350, 'numeros-2': 350, 'numeros-3': 350, 'numeros-4': 350,
-  'superpositions-1': 220, 'superpositions-2': 220, 'superpositions-3': 220, 'superpositions-4': 220, 'superpositions-5': 220, tele: 247, radio: 357,
-  volant: 92, 'disciplines-1': 600, 'disciplines-2': 600, 'disciplines-3': 600, 'disciplines-4': 600,
-  'temps-forts': 375, rediffusion: 90, plafonds: 60, vues: 150, aides: 12, podium: 456, direction: 388, 'contexte-1': 420, 'contexte-2': 420, 'contexte-3': 420,
-  silhouettes: 355, 'en-ligne': 305, 'arrivees-en-ligne': 150, determinism: 199, chevauchements: 93, synchro: 168, standings: 61, histoire: 64, ecuries: 146, flashback: 34, enchainements: 50, garage: 175, mecanos: 60, perso: 10, modeles: 90,
-  public: 420, fiches: 92, coach: 269, confort: 122, inclinaison: 23, voix: 34, categories: 61, 'regles-1': 60, 'regles-2': 70, 'secteurs-drs': 71, 'weekend-simule': 143, 'project-check': 66, reprise: 78, attaque: 189, caracteres: 36, achats: 56, nav: 49, sauvegarde: 80, 'menu-carriere': 54, trophees: 118, 'patron-ui': 45,
-  ecurie: 57, defi: 44, 'kart-en-ligne': 90, modes: 68, son: 66, musique: 36, reflets: 2220, 'courses-longues': 1440, 'chevauchements-tout': 1190, 'ui-fr-1': 630, 'ui-fr-2': 630, 'ui-fr-3': 630,
-  'anti-triche-ia': 600, memoire: 550, 'contexte-max': 355, niveaux: 430, depart: 14, 'save-migration': 20, reglages: 14, 'effets-reglages': 6, developpement: 6, statique: 1,
-  'races-1': 103, 'races-2': 103, 'races-3': 123, 'races-4': 107, 'penal-1': 280, 'penal-2': 280, 'penal-3': 60, 'qualifs-1': 67, 'qualifs-2': 125, 'pilote-1': 174, 'pilote-2': 170, 'pilote-3': 434,
-  'recit-1': 91, 'recit-2': 100, 'intersaison-1': 113, 'intersaison-2': 91, 'weekend-1': 300, 'weekend-2': 300, 'weekend-3': 300, 'weekend-4': 300, 'anti-triche-1': 300, 'anti-triche-2': 300, rapide: 55, calendrier: 13, 'mon-ecurie': 15, 'mise-a-jour': 60, journal: 20
-};
 /* --tranche=3/18 : la troisième de 18 parts de durées voisines (le plus long d'abord, à la machine la moins chargée). Plusieurs bancs (--par)
    tournent ensemble sur une machine : un banc ordinaire y pèse sa durée divisée par --par ; un banc « seul », sa durée entière. */
 const CIBLE = 720, poids = (b) => (b.d || 200) / (b.seul ? 1 : PAR);

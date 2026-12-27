@@ -1,3 +1,1 @@
 graphify-out/graph.json merge=graphify
-# bancs : un par ligne ; deux branches qui en ajoutent un chacune se fusionnent toutes seules (tout.js refuse un nom écrit deux fois)
-tools/harness/tout.js merge=union
