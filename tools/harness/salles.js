@@ -4,8 +4,10 @@
    1 · chaque salle : la piste se referme, le kart est celui de la salle, il n'y pleut pas ; une course en pilote automatique : la caméra reste sous le toit
        et entre les murs, aucun kart ne traverse les protections, aucun saut de position, tous roulent encore à la fin ;
    2 · la soirée entière dans la première salle : essais, deux manches, finale, ticket ; grilles à l'envers puis aux points ;
-   3 · les tirages d'avant (défi du jour, semaine, coupes) ne contiennent aucune salle.
-   Usage : node tools/harness/salles.js [--only=halle,cinema|soiree] */
+   3 · les tirages d'avant (défi du jour, semaine, coupes) ne contiennent aucune salle ;
+   4 · en ligne (faux serveur) : deux joueurs et trois rivaux courent dans une salle ; même salle, même kart, même arrivée chez les deux, sans soirée ni
+       commissaire (chacun a sa voiture : personne n'est ralenti par l'autre appareil).
+   Usage : node tools/harness/salles.js [--only=halle,cinema|soiree|enligne] */
 const L = require('./lib.js');
 const only = (process.argv.find((x) => x.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean), want = (k) => !only.length || only.includes(k);
 const fails = [], ok = (c, m) => { console.log((c ? 'ok    ' : 'ÉCHEC ') + m); if (!c) fails.push(m); };
@@ -52,10 +54,26 @@ async function soiree(br) {
   ok(await page.evaluate(() => Soiree.meta().n === 1), t + 'la soirée est comptée'); ok(!errs.length, t + 'aucune erreur' + (errs.length ? ' : ' + errs[0] : '')); await ctx.close();
 }
 
+async function enligne(br) {
+  const t = '[en ligne] ', Q = 'online=local&fixedres=1', O = { storage: SAVE, viewport: { width: 640, height: 360 } }, A = await L.open(br, Q, O), B = await L.open(br, Q, O), duo = [A, B];
+  const at = (X, fn, a, ms) => X.page.waitForFunction(fn, a, { timeout: ms || 30000 }).then(() => true, () => false);
+  for (const [X, n] of [[A, 'Alice'], [B, 'Bob']]) await X.page.evaluate(async (n) => { await Online.register(n); Game.showQuick('online'); Game.playerCtrl = (c, d) => { if (!c.ai) AI.make(c, Game.rng, c.pj.lat, false); return AI.control(c, d, Game); }; }, n);
+  await A.page.click('[data-m="go:pubs"]'); await A.page.click('[data-m="pnew"]'); await A.page.waitForSelector('.m2rc b'); await B.page.click('[data-m="mquick"]'); ok(await at(A, () => NetRoom.list.length === 2), t + 'Bob rejoint le salon d\'Alice');
+  await A.page.click('[data-m="redit"]'); await A.page.waitForTimeout(200); await A.page.evaluate(() => { for (const [k, v] of [['ecat', 'kart'], ['etrk', 'cinema'], ['eai', '3'], ['eok', '']]) Game.m2Act(k, v); });
+  ok(await at(B, () => NetRoom.cfg && NetRoom.cfg.cat === 'kart' && NetRoom.cfg.track === 'cinema'), t + 'la salle choisie par l\'hôte arrive chez l\'invité'); await B.page.click('[data-m="rgo"]'); await at(A, () => NetRoom.list.some((x) => x.n === 'Bob' && x.r)); await A.page.click('[data-m="rgo"]');
+  let live = true; for (const X of duo) live = (await at(X, () => NetRace.live, null, 60000)) && live; ok(live, t + 'la course part chez les deux'); for (const X of duo) await X.page.evaluate(() => { Game.race.laps = 2; window.__cam = 0; setInterval(() => { const R = Plafonds.salles[0], c = Game.camera.position; if (R && Game.race.state === 'green' && c.y > R.y) window.__cam++; }, 100); });
+  const S = await Promise.all(duo.map((X) => X.page.evaluate(() => [Track.id, Game.curDisc.era, Salles.on(), Weather.wet, !!Soiree.now(), Comptoir.on].join(' ')))); ok(S[0] === 'cinema kloc true 0 false ' && S[0] === S[1], t + 'même salle, même kart, sec : ' + S.join(' / '));
+  await at(B, () => Game.race.state === 'green' && Game.player.dist > 60, null, 90000);
+  { const [a, b] = await Promise.all([A.page.evaluate(() => [Game.player.dist, Math.hypot(Game.player.vx, Game.player.vz), Game.player.y]), B.page.evaluate(() => { const c = Game.cars[NetRace.loc(0)]; return [c.dist, c.group.position.y]; })]); ok(a[0] > 30 && Math.abs(a[0] - b[0]) < 0.5 * a[1] + 12, t + 'Alice vue chez Bob suit la vraie (écart ' + Math.abs(a[0] - b[0]).toFixed(0) + ' m)'); }
+  let fin = true; for (const X of duo) fin = (await at(X, () => NetRace.ended, null, 240000)) && fin; ok(fin, t + 'arrivée chez les deux');
+  const F = await Promise.all(duo.map((X) => X.page.evaluate(() => JSON.stringify(Game.cars.filter((c) => !c.absent).map((c) => [NetRace.glob(c.idx), c.finished ? c.finishPos : 0]).sort((a, b) => a[0] - b[0]))))); ok(F[0] === F[1], t + 'même arrivée chez les deux ' + F[0] + (F[0] === F[1] ? '' : ' ≠ ' + F[1]));
+  const K = await Promise.all(duo.map((X) => X.page.evaluate(() => window.__cam))); ok(!K[0] && !K[1], t + 'caméra sous le toit chez les deux'); const E = A.errs.concat(B.errs); ok(!E.length, t + 'aucune erreur' + (E.length ? ' : ' + E[0] : '')); if (process.env.IMG) await B.page.screenshot({ path: process.env.IMG }); await A.ctx.close(); await B.ctx.close();
+}
+
 (async () => {
   const br = await L.browser(), { page, ctx } = await open(br);
   const ids = await page.evaluate(() => SALLES); ok(await page.evaluate(() => DISCIPLINES.every((d) => !(d.base || []).some((t) => TRACKS[t].salle))), 'aucune salle dans les tirages (jour, semaine, coupes)'); await ctx.close();
-  const jobs = ids.filter(want).map((id) => () => salle(br, id)); if (want('soiree')) jobs.unshift(() => soiree(br));
+  const jobs = ids.filter(want).map((id) => () => salle(br, id)); if (want('soiree')) jobs.unshift(() => soiree(br)); if (want('enligne')) jobs.push(() => enligne(br));
   const run = async () => { while (jobs.length) await jobs.shift()(); }; await Promise.all([run(), run(), run()]);
   await br.close(); L.close(); console.log(fails.length ? '\n' + fails.length + ' ÉCHEC(S)' : '\nTout est bon'); process.exit(fails.length ? 1 : 0);
 })();

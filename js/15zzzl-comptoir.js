@@ -26,13 +26,14 @@ const Comptoir = (() => {
     return L;
   }
   /* on se prépare : le corps se charge, puis une personne à la fois (30 à 80 ms chacune), derrière l'écran de chargement ou après l'arrivée */
-  function prevoir(G, quoi) { vide(); if (!Salles.on() || !Salles.guichet || G.netRun || Duo.on) return; veut = quoi; vu = false; tv = performance.now(); const moi = veut; Perso.load().then((ok) => { if (veut === moi && ok) { Perso.fin(G.sceneryLevel() >= 1); file = distribution(G); grp = new THREE.Group(); G.scene.add(grp); } else if (!ok) veut = ''; }).catch(() => { veut = ''; }); }
+  function prevoir(G, quoi) { vide(); if (!Salles.on() || !Salles.guichet || G.netRun || Duo.on) return; veut = quoi; vu = false; tv = 0; const moi = veut; Perso.load().then((ok) => { if (veut === moi && ok) { Perso.fin(G.sceneryLevel() >= 1); file = distribution(G); grp = new THREE.Group(); G.scene.add(grp); } else if (!ok) veut = ''; }).catch(() => { veut = ''; }); }
   function batir(G) {
     if (!veut || !grp || !file.length) return; const [k, L] = file.shift(), p = P[k] = Perso.make(L); p.lod(G.sceneryLevel() >= 3 ? 0 : G.sceneryLevel() >= 1 ? 1 : 2); if (G.sceneryLevel() < 2) p.ombre(false); p.root.visible = false; grp.add(p.root);
     if (!file.length) { if (veut === 'accueil') casque = unCasque(); else papier = ticket(G); vu = true; }
   }
-  /* l'écran de chargement reste tant que l'accueil n'est pas prêt (trois secondes au plus : au-delà, on part sans lui) */
-  function attend(G) { if (veut !== 'accueil' || vu || on) return false; if (performance.now() - tv > 3000) { vide(); return false; } batir(G); return !vu; }
+  /* l'écran de chargement reste tant que l'accueil n'est pas prêt. Trois secondes au plus pour que les corps arrivent (au-delà, on part sans lui),
+     comptées depuis la première image dessinée : la construction de la salle ne compte pas */
+  function attend(G) { if (veut !== 'accueil' || vu || on) return false; if (!tv) tv = performance.now(); if (!file.length && performance.now() - tv > 3000) { vide(); return false; } batir(G); return !vu; }
   const unCasque = () => { const h = new THREE.Group(); h.add(Coiffes.casque({ x: 0.078, z: 0.098, cz: 0, y: 0, top: 0.115 }, 1.06, { type: 'integral', c1: tenue.c1, c2: tenue.c3, c3: tenue.c2, motif: 1, leve: 0.3 })); grp.add(h); h.visible = false; return h; };
   function ticket(G) {
     const S = G.soir, c = document.createElement('canvas'), W = c.width = 300, H = c.height = 430, g = c.getContext('2d'), R = G.report && G.report.soir, laps = R ? R.laps : (S ? S.laps : []).concat(G.player.bestLap), rec = Soiree.record(Track.def.id), tm = (x) => (isFinite(x) && x > 0 ? fmtTime(x) : '–'), rk = G.player.out ? 0 : G.order.filter((x) => !x.absent).indexOf(G.player) + 1;
@@ -52,7 +53,7 @@ const Comptoir = (() => {
   function start(G) {
     if (!vu || !veut || !Salles.guichet) return false; on = veut; t = 0; eclair = 0; const C = Salles.guichet; if (C.gens) C.gens.visible = false;
     if (on === 'accueil') {
-      pose('caisse', 0.1, 0.78, Math.PI, 'parle').visage({ sourire: 0.5 }).parle(1); pose('moi', -0.42, -0.85, 0.3, 'ecoute').visage({ sourire: 0.3 }); pose('r1', -2.1, -0.75, 1.1, 'bras_croises'); pose('r2', 2.3, -0.95, -0.9, 'ecoute');
+      pose('caisse', 0.1, 0.78, Math.PI, 'parle').visage({ sourire: 0.5 }).parle(1); pose('moi', -0.42, -0.85, 0.3, 'ecoute').visage({ sourire: 0.3 }); pose('r1', -2.1, -0.75, 1.1, 'bras_croises'); pose('r2', -3.3, -1.05, 0.9, 'ecoute');
       casque.visible = true; casque.position.set(C.x - 0.15, C.y + 1.29, C.z - 0.1); casque.rotation.set(0, Math.PI + 0.5, 0); yeux(P.moi, P.caisse); yeux(P.caisse, P.moi);
       titre(T(HT('ACCUEIL', 'FRONT DESK')), T(HT('Casque et combinaison prêtés. Ton kart : {k}', 'Helmet and suit on loan. Your kart: {k}'), { k: T(Soiree.tirage(G.qm, 0)[0]) }), T(HT('EN PISTE ▸', 'TO THE TRACK ▸')));
     } else {
@@ -81,7 +82,7 @@ const Comptoir = (() => {
     } else {
       const p = papier.userData.papier, s = smooth01((t - 0.3) / 1.5); p.position.set(0, 0.16 + 0.15 * s, 0); p.scale.y = Math.max(0.02, s); p.position.y = 0.16 + 0.15 * s; p.rotation.x = -0.12;
       if (t < 2.7) { f(1.55 - 0.16 * k(0, 2.7), 1.62, -0.78, oeil); f(1.55, 1.44, -0.05, vise); }
-      else { f(lerp(-0.7, 0.35, k(2.7, 10)), 1.6, -3.05 + 0.25 * k(2.7, 7), oeil); f(P.rangs.includes('moi') ? 0.05 : 0.45, 1.28, -0.7, vise); }
+      else { const seul = P.rangs.includes('moi') ? 0 : 1; f(lerp(-0.7, 0.35 + 0.25 * seul, k(2.7, 10)), 1.6, -3.05 - 0.45 * seul + 0.25 * k(2.7, 7), oeil); f(0.05 + 0.45 * seul, 1.28, -0.7, vise); }          // hors des trois premiers, tu es à leur droite : la vue recule pour te garder
       if (at(5.4)) { P[P.rangs[0]].geste('boit'); for (const q of P.rangs.slice(1)) P[q].geste('leve', { objet: false }); }
       if (at(7.4)) for (const q of P.rangs) P[q].geste(q === P.rangs[0] ? 'poing' : 'applaudit');
       if ((G.qm && G.qm.photo || (G.report && G.report.soir && G.report.soir.photo)) && at(6.6)) { eclair = 1; if (Sound.beep) Sound.beep(1900, 0.05, 0.1); }
