@@ -111,6 +111,7 @@ const Mech = (() => {
     const a = geo.attributes.position.array; let n = 0;
     for (let i = 0; i < part.length; i++) if (part[i] === id) { a[i * 3] = 0; a[i * 3 + 1] = -0.5; a[i * 3 + 2] = 0; n++; }
     if (!n) return false;
+    if (car._dlog) car._dlog.push({ hide: id });          // flashback (15zzl-flashback.js) : arrachée entre deux chocs, elle ne bouge plus avec les suivants
     car.lost |= 1 << id; geo.attributes.position.needsUpdate = true; if (car.logoMesh) overlayFollow(car); return true;
   }
   function detach(car, id) { if (hidePart(car, id)) { Parts.spawn(car, id); return true; } return false; }

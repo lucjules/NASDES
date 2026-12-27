@@ -10,7 +10,7 @@
    ===================================================================== */
 const Skid = (() => {
   const N = 1800, N_LOW = 600;                 // segments en réserve (2 par roue et par mètre de glissade, environ) ; refonte R15 : 600 en Ultra bas et Bas
-  let mesh = null, pos, col, wr = 0, lo = 1e9, hi = -1, cap = N, used = 0, tw = 0;          // tw : segments écrits depuis le départ (flashback)          // used : segments déjà écrits (seuls ceux-là sont dessinés ; avant, les 1 800 l'étaient dès le départ)
+  let mesh = null, pos, col, wr = 0, lo = 1e9, hi = -1, cap = N, used = 0, tw = 0, all = null;          // tw : segments écrits depuis le départ (flashback)          // used : segments déjà écrits (seuls ceux-là sont dessinés ; avant, les 1 800 l'étaient dès le départ)
   const pj = { s: 0, lat: 0, th: 0, lx: 0, lz: 0, bank: 0 };
   function init(scene) {
     if (mesh) { if (!mesh.parent) scene.add(mesh); return; }
@@ -24,12 +24,19 @@ const Skid = (() => {
     mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.name = 'skidMarks'; mesh.userData.noLift = true;
     scene.add(mesh);
   }
-  function clear() { tw = 0; if (!mesh) return; col.fill(0); wr = 0; lo = 0; hi = N - 1; used = 0; mesh.geometry.setDrawRange(0, 0); }
+  function clear() { tw = 0; all = null; if (!mesh) return; col.fill(0); wr = 0; lo = 0; hi = N - 1; used = 0; mesh.geometry.setDrawRange(0, 0); }
   /* flashback (15zzl-flashback.js) : les traces laissées après l'instant choisi s'effacent */
+  const hide = (k) => { for (let j = 1; j <= k; j++) { const q = ((wr - j + cap) % cap) * 16; for (let v = 0; v < 4; v++) col[q + v * 4 + 3] = 0; } };
   function fbLoad(t0) {
-    const k = Math.min(Math.max(0, tw - t0), cap); tw = t0; if (!mesh || !k) return;
-    for (let j = 1; j <= k; j++) { const q = ((wr - j + cap) % cap) * 16; for (let v = 0; v < 4; v++) col[q + v * 4 + 3] = 0; }
-    wr = (wr - k + cap) % cap; lo = 0; hi = cap - 1;
+    fbShow(null); const k = Math.min(Math.max(0, tw - t0), cap); tw = t0; if (!mesh || !k) return;
+    hide(k); wr = (wr - k + cap) % cap; lo = 0; hi = cap - 1; send();
+  }
+  /* pendant qu'on choisit l'instant : les traces d'après sont cachées, sans être perdues (null : tout remontrer) */
+  function fbShow(t0) {
+    if (!mesh || (t0 == null && !all)) return;
+    if (all) col.set(all); else all = col.slice();
+    if (t0 == null) all = null; else hide(Math.min(Math.max(0, tw - t0), cap));
+    lo = 0; hi = cap - 1; send();
   }
   /* hauteur du sol sous un point de la piste (relèvement, relief) ; null hors de l'asphalte et des bas-côtés */
   function ground(x, z, hint) {
@@ -66,6 +73,9 @@ const Skid = (() => {
         c._sk[k] = p;
       }
     }
+    send();
+  }
+  function send() {
     if (hi >= lo) {
       const P = mesh.geometry.attributes.position, C = mesh.geometry.attributes.color;
       if (P.addUpdateRange) { P.clearUpdateRanges(); C.clearUpdateRanges(); P.addUpdateRange(lo * 12, (hi - lo + 1) * 12); C.addUpdateRange(lo * 16, (hi - lo + 1) * 16); }          // n'envoie que la partie modifiée
@@ -73,7 +83,7 @@ const Skid = (() => {
       P.needsUpdate = true; C.needsUpdate = true; lo = 1e9; hi = -1;
     }
   }
-  return { init, clear, update, get mesh() { return mesh; }, fbSnap: () => tw, fbLoad };
+  return { init, clear, update, get mesh() { return mesh; }, fbSnap: () => tw, fbLoad, fbShow };
 })();
 
 /* ---------- flammes d'échappement au lever de pied ---------- */
