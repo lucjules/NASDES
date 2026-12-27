@@ -7,6 +7,7 @@
 | Ce fichier | L'objectif, l'état de chaque lot, l'ordre conseillé, le texte à coller |
 | [PLAN-21-LOTS.md](PLAN-21-LOTS.md) | Le plan complet, avec les fiches des 25 sports et les images |
 | [REGLES-ET-PIEGES.md](REGLES-ET-PIEGES.md) | Les règles du projet et les pièges, à lire avant de coder |
+| [FILS.md](FILS.md) | La marche à suivre commune à tous les fils de travail |
 
 ## L'objectif
 
@@ -66,6 +67,76 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 166 | `claude/project-thread-w97wp3` | Création d'écurie (6, 7, 15) |
 
 Les autres branches `claude/project-thread-…` sont déjà fusionnées ou anciennes : rien à y reprendre pour ce plan.
+
+## Lots pris
+
+Chaque fil tient à jour **sa** partie, et seulement la sienne : ce qui est en ligne, ce qui reste. Compte : celui de la reprise (l'autre compte ne travaille pas pour le moment).
+
+### Fil 1. Personnages
+
+Lot 5. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thread-q3cq2q` (PR 157). Premier : les fils 7, 8 et 9 s'en servent.
+
+En ligne depuis la reprise : rien encore.
+
+### Fil 2. Création d'écurie, points et local
+
+Lots 6, 7, 15. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thread-w97wp3` (PR 166).
+
+En ligne depuis la reprise : rien encore.
+
+### Fil 3. Avant-course, pneus pluie et écran de course
+
+Lots 4, 3, contrôle du 2. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thread-5tfrl2` (PR 165).
+
+En ligne depuis la reprise : rien encore.
+
+### Fil 4. Arbres, nature et piste
+
+Lot 12. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thread-agponm` (PR 158).
+
+En ligne depuis la reprise : rien encore.
+
+### Fil 5. Kart en salle
+
+Lots 18, 19, 20. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thread-evzbdw` (PR 164).
+
+En ligne depuis la reprise : rien encore.
+
+### Fil 6. Épreuves sur invitation
+
+Lots 13, 14. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thread-1as51q` (PR 162).
+
+En ligne depuis la reprise : rien encore.
+
+### Fil 7. Podiums, un par sport
+
+Lots 9, 10. **En attente.** Branche de départ : `claude/project-thread-xhsrfc` (PR 159). Part quand le fil 1 a mis les personnages en ligne.
+
+En ligne depuis la reprise : rien encore.
+
+### Fil 8. Discussions en 3D
+
+Lots 8, 16. **En attente.** Branche de départ : `claude/project-thread-hs2r8c` (PR 161). Part quand le fil 1 a mis les personnages en ligne.
+
+En ligne depuis la reprise : rien encore.
+
+### Fil 9. Grille et garage de qualifications
+
+Lot 11. **En attente.** Pas encore de branche. Part quand le fil 1 a mis les personnages en ligne.
+
+En ligne depuis la reprise : rien encore.
+
+### Fil 10. Volant, replays gardés et photo
+
+Lot 17. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thread-tx0lot` (PR 156).
+
+En ligne depuis la reprise : rien encore.
+
+### Fil 11. Contrôle final en jeu
+
+Lot 21. **En attente.** Part en dernier, quand les dix autres ont fini.
+
+En ligne depuis la reprise : rien encore.
 
 ## Ce qui reste, lot par lot
 
