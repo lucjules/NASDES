@@ -85,7 +85,9 @@ const Passe = {
     /* ---------- l'état de l'écran ---------- */
     ncNew() {
       const col = COLS[(Math.random() * 9) | 0], c2 = col === 0xffc400 || col === 0x84cc16 ? 0x111827 : 0xffffff, d = Career2.defaults().driver;
-      return { cat: 'kart', step: 0, tab: 'face', look: Toi.def((Math.random() * 1e9) | 0), age: 12, skill: 50, seasonLen: 1, raceLen: 1, rules: Save.sanRules(null), phys: 0, seed: (Math.random() * 2147483000 + 1) | 0, past: 'meca', drv: { name: '', nat: d.nat, num: d.num }, hc1: col, hc2: c2, hpat: 1, suit: col,
+      /* « Et au volant ? » : un nouveau joueur part avec un petit coup de main ; qui a déjà une carrière ou touché à ses aides garde ses réglages (−1) */
+      const o = this.root.opt, o0 = Save.sanOpt(null), LV = CFG.career.levels, lv = Save.careers().length || Object.keys(LV[1].opt).some((k) => o[k] !== o0[k]) ? -1 : 1;
+      return { cat: 'kart', step: 0, tab: 'face', look: Toi.def((Math.random() * 1e9) | 0), age: 12, lv, skill: lv < 0 ? 50 : LV[lv].skill, seasonLen: 1, raceLen: 1, rules: Save.sanRules(null), phys: 0, seed: (Math.random() * 2147483000 + 1) | 0, past: 'meca', drv: { name: '', nat: d.nat, num: d.num }, hc1: col, hc2: c2, hpat: 1, suit: col,
         name: '', sig: '', crest: Object.assign({}, Blason.DEF, { s: (Math.random() * 5) | 0, m: (Math.random() * 8) | 0 }), col, c2, pat: 1, eng: '', ch: '', two: false, spon: -1, open: false, touched: false };
     },
     showNewc() {
@@ -122,7 +124,10 @@ const Passe = {
       if (tab === 'body') return tabs + h('Silhouette') + chips([btn('lksexe:h', T('Garçon'), l.sexe === 'h'), btn('lksexe:f', T('Fille'), l.sexe === 'f')]) + h('Carrure') + L('lkcorps', Toi.CORPS, l.corps) + rg('taille', l.taille, 'Taille', 'petit gabarit', 'grand gabarit') + h('Âge au départ') + chips([10, 12, 14, 16, 18, 20].map((a) => btn('age:' + a, T('{n} ans', { n: a }), n.age === a))) + '<div class="qnote">' + T('Tu grandis à chaque saison. Ni la taille ni la carrure ne changent la vitesse du kart.') + '</div>';
       return tabs + h('Casque') + sw('hc1', n.hc1) + chips([0, 1, 2, 3].map((i) => btn('hpat:' + i, T(CUSTOM.HPAT[i]), n.hpat === i))) + (n.hpat ? h('Décor du casque') + sw('hc2', n.hc2) : '') + h('Combinaison') + sw('suit', n.suit);
     },
-    ncStep1(n) { return Object.keys(PASTS).map((id) => '<div class="ncpast' + (n.past === id ? ' on' : '') + '" data-nc="past:' + id + '" role="button" tabindex="0"><b>' + T(PASTS[id].n) + '</b><p>' + T(PASTS[id].d) + '</p><em>' + T(PASTS[id].f) + '</em></div>').join(''); },
+    ncStep1(n) { return Object.keys(PASTS).map((id) => '<div class="ncpast' + (n.past === id ? ' on' : '') + '" data-nc="past:' + id + '" role="button" tabindex="0"><b>' + T(PASTS[id].n) + '</b><p>' + T(PASTS[id].d) + '</p><em>' + T(PASTS[id].f) + '</em></div>').join('') +
+      h('Et au volant ?') + chips(CFG.career.levels.map((l, i) => btn('lv:' + i, T(l.name), n.lv === i)).concat([btn('lv:-1', T('Mes réglages'), n.lv < 0)])) + '<div class="qnote">' + T(n.lv < 0 ? 'Tes aides à la conduite restent comme dans les Réglages.' : CFG.career.levels[n.lv].hint) + ' ' + T('Tout se change plus tard.') + '</div>'; },
+    /* le niveau choisi pose les aides dans les Réglages ; rend les valeurs d'avant (l'essai du châssis les remet en partant) */
+    ncAids(n) { const L = CFG.career.levels[n.lv], o = this.root.opt, was = {}; if (L) for (const k in L.opt) { was[k] = o[k]; o[k] = L.opt[k]; } return was; },
     ncStep2(n) {
       const pick = (key, L, cur, f) => '<div class="ncbl">' + L.map((x, i) => '<div class="ncb' + (cur === i ? ' on' : '') + '" data-nc="' + key + ':' + i + '" role="button" aria-label="' + T(x[0].length > 1 ? x[0] : x) + '">' + f(i) + '</div>').join('') + '</div>', B = (o) => Blason.svg(Object.assign({}, n.crest, o), n.col, n.c2, 44);
       return '<div class="nccrest"><span id="ncCrest">' + Blason.svg(n.crest, n.col, n.c2, 92) + '</span><div class="dform two"><label>' + T('Nom de l\'écurie') + '<input id="ncTeam" maxlength="' + Ecuries.NAME + '" autocomplete="off" spellcheck="false" value="' + escH(n.name) + '" placeholder="' + escH(this.ncTeam(Object.assign({}, n, { name: '' }))) + '"></label><label>' + T('Sigle') + '<input id="ncSigI" maxlength="3" autocomplete="off" spellcheck="false" value="' + escH(n.sig) + '" placeholder="' + escH(this.ncSig(Object.assign({}, n, { sig: '' }))) + '"></label></div></div>' +
@@ -166,7 +171,7 @@ const Passe = {
       if (k === 'tab') { n.tab = v; this._ncK = -1; } else if (k === 'fine') n.fine = !n.fine; else if (k === 'age') n.age = +v; else if (k === 'lksexe') { n.look.sexe = v; if (v === 'f' && n.look.coupe < 3) n.look.coupe = 5; } else if (k === 'lkv') { n.look.v = +v; n.look.t = {}; }
       else if (k === 'lkr') { const s = n.look; n.look = Object.assign(Toi.def((Math.random() * 1e9) | 0), { sexe: s.sexe, corps: s.corps, taille: s.taille }); for (const [q] of Toi.TRAITS) n.look.t[q] = Math.round((Math.random() * 1.2 - 0.6) * 10) / 10; if (s.sexe === 'f') n.look.coupe = 3 + ((Math.random() * 5) | 0); }
       else if (/^lk(peau|coupe|teinte|oeil|corps)$/.test(k)) n.look[k.slice(2)] = +v;
-      else if (k === 'past') n.past = Passe.is(v) ? v : n.past; else if (k === 'beng') { if (Motoriste.find(n.cat, 'a', v)) n.eng = v; } else if (k === 'bcha') { if (Motoriste.find(n.cat, 'b', v)) n.ch = v; } else if (k === 'two') n.two = v === '1';
+      else if (k === 'past') n.past = Passe.is(v) ? v : n.past; else if (k === 'beng') { if (Motoriste.find(n.cat, 'a', v)) n.eng = v; } else if (k === 'bcha') { if (Motoriste.find(n.cat, 'b', v)) n.ch = v; } else if (k === 'two') n.two = v === '1'; else if (k === 'lv') { n.lv = clamp(+v, -1, 2); if (n.lv >= 0) n.skill = CFG.career.levels[n.lv].skill; }
       else if (k === 'spon') n.spon = +v; else if (k === 'cs') n.crest.s = +v; else if (k === 'ck') n.crest.k = +v; else if (k === 'cm') n.crest.m = +v;
       else if (k === 'col' || k === 'c2') { const was = n[k]; n[k] = +v; if (k === 'col') { if (n.hc1 === was) n.hc1 = +v; if (n.suit === was) n.suit = +v; } else if (n.hc2 === was) n.hc2 = +v; }          // le casque et la combinaison suivent, tant qu'ils sont assortis
       else if (k === 'hc1' || k === 'hc2' || k === 'suit' || k === 'hpat' || k === 'pat') n[k] = +v; else if (k === 'suitlk') { n.hc1 = n.suit = n.col; n.hc2 = n.c2; }
@@ -188,7 +193,7 @@ const Passe = {
 
     /* ---------- la carrière commence ---------- */
     startNewCareer() {
-      const n = this.nc || (this.showNewc(), this.nc); this.ncRead(); if (n.spon < 0) n.spon = 0;
+      const n = this.nc || (this.showNewc(), this.nc); this.ncRead(); if (n.spon < 0) n.spon = 0; this.ncAids(n);
       const c = this.ncMake(n), P = this.root.meta.paint; this.root.career = c; this.linkCareer(); const cr = this.career;
       Object.assign(P, { num: n.drv.num, bc: n.col, ac: n.c2, pat: n.pat, hc1: n.hc1, hc2: n.hc2, hpat: n.hpat, suit: n.suit }); if (this.root.meta.livs && this.root.meta.livs.cat) delete this.root.meta.livs.cat.kart;          // la livrée gardée pour le karting d'avant l'aurait recouverte
       this.nc = null; if (this.applyPaint) this.applyPaint();
@@ -200,13 +205,13 @@ const Passe = {
     /* ---------- essayer avant de signer : trois tours seul, sans record ni médaille ---------- */
     essaiGo() {
       const n = this.nc; this.ncRead(); this.hideNewc();
-      this.endSpecial(); this.special = { id: 'ta', track: TRY_TRACK, disc: 'kart', gk: '', week: null, era: 'kart', essai: { eng: n.eng, ch: n.ch } };
+      this.endSpecial(); this.special = { id: 'ta', track: TRY_TRACK, disc: 'kart', gk: '', week: null, era: 'kart', essai: { eng: n.eng, ch: n.ch, was: this.ncAids(n) } };
       this.setMode('quick'); this.trackOverride = TRY_TRACK; this.raceDiscId = 'kart'; this.hideTitle(); if (typeof Ghost !== 'undefined') Ghost.hide();
       this.startRace(); const R = this.race; R.state = 'grid'; R.t = 0;
     },
     /* fin de l'essai, ou « Quitter » dans la pause : retour à l'étape du châssis, avec le meilleur tour */
     essaiBack() {
-      const sp = this.special; if (!sp || !sp.essai) return false; const t = this.player.bestLap, n = this.nc;
+      const sp = this.special; if (!sp || !sp.essai) return false; Object.assign(this.root.opt, sp.essai.was); const t = this.player.bestLap, n = this.nc;
       if (n && isFinite(t) && t > 0) { n.laps = n.laps || {}; n.laps[sp.essai.ch] = Math.min(t, n.laps[sp.essai.ch] || Infinity); }
       $('results').classList.remove('on'); if (this.paused) this.setPause(false); this.endSpecial(); this.raceDiscId = null; this.startRace(); this.race.state = 'menu'; this.showNewc(); return true;
     }

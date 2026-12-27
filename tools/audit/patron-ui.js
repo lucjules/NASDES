@@ -18,14 +18,15 @@ const mk = (tag) => { const L2 = (out[tag] = []); return (c, m) => { L2.push((c 
     o.tap = async (s) => { const e = await p.$(s); if (!e) throw new Error('introuvable : ' + s); await e.dispatchEvent('pointerdown'); await p.waitForTimeout(90); };
     o.has = async (s) => !!(await p.$(s));
     o.create = async () => { await o.ev(() => { const G = NASDES.Game; if (!G.nc) G.showNewc(); G.ncGo(7); G.nc.shown = 1; G.ncNext(); }); await p.waitForTimeout(400); await o.story(); };
-    o.story = async () => { for (let i = 0; i < 12 && await o.ev(() => NASDES.Game.storyOpen); i++) { await o.tap('#stBtns [data-ch]'); await p.waitForTimeout(160); } };
+    /* une carrière neuve commence en karting : son histoire s'ouvre sur le QG (lecteur #hscene, 15zq) et couvre les boutons. On la joue jusqu'au bout, en touchant la première réponse */
+    o.story = async () => { for (let i = 0; i < 160 && await o.ev(() => NASDES.Game.storyOpen); i++) { const hs = await o.has('#hscene.on'); await o.tap(!hs ? '#stBtns [data-ch]' : await o.has('#hscene [data-hc]') ? '#hscene [data-hc]' : '#hscene'); if (!hs) await p.waitForTimeout(160); } };
     await o.ev(() => { const G = NASDES.Game; if (G.hideTitle) G.hideTitle(); });
     return o;
   };
   /* une saison simulée par le jeu, par le même chemin que le bouton « Simuler » */
   const season = (o, form) => o.ev((form) => {
     const G = NASDES.Game, cr = G.career, B0 = CFG.carBase, $ = (id) => document.getElementById(id); Qualy.solo = (g, c) => ({ t: 60 * (1 - 0.5 * (c.P.vMax / B0.vMax - 1) - 0.35 * (c.P.grip / B0.grip - 1)) });
-    const st = () => { for (let n = 0; n < 9 && G.storyOpen; n++) { const x = $('stBtns').querySelector('[data-ch]'); if (x) x.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); } };
+    const st = () => { for (let n = 0; n < 160 && G.storyOpen; n++) { const h = $('hscene'), x = h && h.classList.contains('on') ? h.querySelector('[data-hc]') || h : $('stBtns').querySelector('[data-ch]'); if (x) x.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); } };
     const R = []; for (let n = 0; n < 40 && !cr.summary; n++) { G.enterHub(); st(); cr.coach.form = form.slice(); Weekend.simUpTo(G, Weekend.mainIdx(Weekend.prog(cr))); G.startRace(G.raceSeed()); G.race.state = 'menu'; G.wkSimRace(); R.push(G.report.rank); $('results').classList.remove('on'); }
     if (G.podiumOpen || $('podBar')) document.body.classList.remove('podium');
     return { R, season: cr.season, sum: !!cr.summary };
@@ -125,7 +126,7 @@ const mk = (tag) => { const L2 = (out[tag] = []); return (c, m) => { L2.push((c 
     ok(r.n > 5 && r.min >= 70 && r.right <= r.W, 'écran d\'arrivée en portrait : noms des pilotes visibles (' + r.min + ' px au moins), bouton entier (' + r.right + ' / ' + r.W + ')');
     await ev(() => { document.getElementById('results').classList.remove('on'); NASDES.Game.enterHub(); }); await o.story(); ok((await mid('hubGo')) <= 4, 'QG : texte du gros bouton centré'); await ev(() => NASDES.Game.hubGo('home')); await chk('accueil'); for (const k of ['contract', 'svt', 'svp', 'svc']) { await ev((k) => NASDES.Game.hubGo('money', k), k); await chk(k); } await ev(() => NASDES.Game.hubGo('season', 'inbox')); await chk('messages'); await ev(() => { const G = NASDES.Game; G.hideHub(); G.showQuick('race'); G.quickAct('view:opt'); }); await tap('[data-q="tm:4"]'); await chk('rapide');
     ok(!wide.length, 'rien ne dépasse de l\'écran (390 px)' + (wide.length ? ' : ' + wide.join(' ; ') : ''));
-    const miss = await ev(() => { const I = [...I18N.missing], fr = /[àâçéèêëîïôùûœ]|\b(le|la|les|de|des|du|une?|ton|tes|pour|avec|sur|par)\b/i; return I.filter((s) => fr.test(s)); }); ok(!miss.length, 'aucun texte français en anglais' + (miss.length ? ' : ' + miss.slice(0, 6).join(' | ') : ''));
+    const miss = await ev(() => { const I = [...I18N.missing], fr = /[àâçéèêëîïôùûœ]|\b(le|la|les|de|des|du|une?|ton|tes|pour|avec|sur|par)\b/i; return I.filter((s) => fr.test(s) && s !== 'Téo Brandt'); }); ok(!miss.length, 'aucun texte français en anglais' + (miss.length ? ' : ' + miss.slice(0, 6).join(' | ') : ''));
     ok(!o.errs.length, 'aucune erreur' + (o.errs[0] ? ' : ' + o.errs[0].slice(0, 300) : '')); await o.ctx.close();
   };
   await Promise.all([one, two, three].map((f) => f().catch((e) => { fails++; (out.erreurs = out.erreurs || []).push('ÉCHEC  ' + f.name + ' interrompu : ' + String(e && e.message || e).split('\n')[0]); })));

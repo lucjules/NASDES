@@ -1411,5 +1411,15 @@ Object.assign(I18N.en, {
 "Ton nouveau sponsor croit en ton écurie : il avance {m} pour lancer la saison en {k}.": "Your new sponsor believes in your team: it advances {m} to launch the season in {k}.",
 "Crée ton écurie : ton kart, ton moteur, tes couleurs": "Create your team: your kart, your engine, your colours",
 "Châtain": "Chestnut",
-"{n} manches": "{n} rounds"
+"{n} manches": "{n} rounds",
+"Et au volant ?": "And behind the wheel?",
+"Je débute": "I'm new to this",
+"J'ai déjà joué": "I've played before",
+"Je gère tout": "I'll handle everything",
+"Mes réglages": "My settings",
+"Le jeu t'aide à tourner et à freiner, la bonne ligne est dessinée sur la piste, et les adversaires roulent doucement.": "The game helps you steer and brake, the best line is drawn on the track, and your rivals take it easy.",
+"Un petit coup de main, la bonne ligne dans les virages, et des adversaires de bon niveau.": "A little help, the best line drawn through the corners, and decent rivals.",
+"Ni direction, ni freinage, ni ligne au sol : c'est toi qui conduis, contre des adversaires rapides.": "No steering, braking or racing line help: you do the driving, against fast rivals.",
+"Tes aides à la conduite restent comme dans les Réglages.": "Your driving assists stay as they are in Settings.",
+"Tout se change plus tard.": "You can change all of it later."
 });

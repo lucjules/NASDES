@@ -81,7 +81,7 @@ const Recit = (() => {
     }
     return '';
   }
-  const sync = (c) => { const st = c.rc; st.stage = stageOf(c); st.cid = c.id || st.cid; st.name = (c.driver && c.driver.name) || st.name; return st; };
+  const sync = (c) => { const st = c.rc; st.stage = stageOf(c); st.cid = c.id || st.cid; st.name = (c.driver && c.driver.name) || st.name; st.own = Patron.on(c) ? 1 : 0; return st; };          // own : l'écurie du joueur (texte des scènes)
   const act1 = (c) => on(c) && /^s[123]$/.test(sync(c).stage);
   /* manche de l'histoire ↔ manche de la carrière (k : 1..n) */
   function rOf(c, k) {
