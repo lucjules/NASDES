@@ -239,5 +239,6 @@ gl_Position = projectionMatrix * mvPosition;`);
       m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
   }
   const info = () => (live ? { n: live.n, near: live.near.reduce((a, m) => a + (m ? m.count : 0), 0), tris: live.near.reduce((a, m) => a + (m && m.count ? m.count * m.geometry.attributes.position.count / 3 : 0), 0) } : null);
-  return { add, tint, garde, pending, reset, flush, step, regen, info, model, inNear, image: () => RT };
+  const poses = () => live;          // pour les bancs : positions, espèces et listes d'affichage
+  return { add, tint, garde, pending, reset, flush, step, regen, info, model, inNear, poses, image: () => RT };
 })();

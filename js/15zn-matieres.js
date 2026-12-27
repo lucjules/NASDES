@@ -73,7 +73,7 @@ const Mat = (() => {
 
 const TrackState = (() => {
   const NL = 16;                       // cases en travers de la piste
-  let ns = 0, ds = 2, hw = 6, cw = 0.75, Rb = null, Mb = null, Db = null, Eb = null, K = null, wetOn = false, row = 0, best = 0,  tex = null, mesh = null, key = '', dirty = false, upT = 0;
+  let ns = 0, ds = 2, hw = 6, cw = 0.75, Ab = null, Rb = null, Mb = null, Db = null, Eb = null, K = null, wetOn = false, row = 0, best = 0,  tex = null, mesh = null, key = '', dirty = false, upT = 0;
   const F = {}, Fa = {}, Fb = {};
   /* lissage circulaire (moyenne glissante sur ±h cases) */
   function box(A, h) {
@@ -109,6 +109,7 @@ const TrackState = (() => {
       }
     }
     if (!tex || tex.image.height !== ns) { if (tex) tex.dispose(); tex = new THREE.DataTexture(new Uint8Array(NL * ns * 4), NL, ns, THREE.RGBAFormat); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.RepeatWrapping; }
+    Ab = null; if (Track.def.mixed) { Ab = new Uint8Array(ns); for (let i = 0; i < ns; i++) Ab[i] = Track.dirtAt(i * ds) ? 0 : 255; }          // rallycross : ni joints ni reprises d'asphalte sur les portions de terre
     upload(); key = Track.id + ':' + T;
     buildMesh(G);
   }
@@ -126,7 +127,7 @@ const TrackState = (() => {
   }
   function upload() {
     const D = tex.image.data;
-    for (let k = 0; k < ns * NL; k++) { D[k * 4] = Rb[k] * 255; D[k * 4 + 1] = Mb[k] * 255; D[k * 4 + 2] = Db[k] * 255; D[k * 4 + 3] = 255; }
+    for (let k = 0; k < ns * NL; k++) { D[k * 4] = Rb[k] * 255; D[k * 4 + 1] = Mb[k] * 255; D[k * 4 + 2] = Db[k] * 255; D[k * 4 + 3] = Ab ? Ab[(k / NL) | 0] : 255; }
     tex.needsUpdate = true; dirty = false;
   }
   /* image : un ruban sur toute la largeur de la piste, qui multiplie la couleur du revêtement (gomme : plus sombre ; gravillons : grains sombres) */
@@ -141,7 +142,7 @@ const TrackState = (() => {
     ' float gr = uGrain * step(0.66, h21(gc)) * (1.0 - smoothstep(gz * 0.6, gz, length(gp - gc - go))) * smoothstep(0.04, 0.45, st.g) * (1.0 - smoothstep(12.0, 35.0, d));\n' +
     /* vie de l'enrobé (refonte F1 25, lot 12), dans les coordonnées de la piste : x en travers, y le long (m). Bandes posées par la machine et leurs
        joints, reprises de chantier, fissures bouchées au goudron, stries de gomme dans le sens de la marche, traces de freinage sur la trajectoire */
-    ' float asp = 0.0; if (uGrain > 0.0) { vec2 q = vec2((vUv.x - 0.5) * uTrk.x, vUv.y * uTrk.y), px = vec2(max(fwidth(q.x), 0.002), 0.0); px.y = min(fwidth(vWP.x) + fwidth(vWP.z), 4.0);\n' +
+    ' float asp = 0.0; if (uGrain > 0.0 && st.a > 0.5) { vec2 q = vec2((vUv.x - 0.5) * uTrk.x, vUv.y * uTrk.y), px = vec2(max(fwidth(q.x), 0.002), 0.0); px.y = min(fwidth(vWP.x) + fwidth(vWP.z), 4.0);\n' +
     '  float lw = uTrk.x / 3.0, ln = floor(vUv.x * 3.0), wob = (vn(vec2(q.y * 0.09, 3.0)) - 0.5) * 0.1, dj = (fract(vUv.x * 3.0 + 0.5) - 0.5) * lw + wob; dj = ln < 0.5 && vUv.x < 0.1 ? 9.0 : vUv.x > 0.9 ? 9.0 : dj;\n' +
     '  float bay = floor(q.y / 62.0 + ln * 0.37), hb = h21(vec2(bay, ln + 2.0)); asp += 0.1 * (hb - 0.3) + 0.16 * trait(dj, 0.025, px.x) * step(0.25, h21(vec2(floor(q.y / 23.0), 4.0)));\n' +
     '  float yb = (fract(q.y / 62.0 + ln * 0.37) - 0.5) * 62.0; asp += 0.18 * trait(31.0 - abs(yb), 0.04, px.y) * step(0.45, hb);\n' +
