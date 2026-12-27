@@ -42,13 +42,13 @@ let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'OK     ' : 
       Chatter.radio('fuelLow', { n: 1 }, 3); Chatter.radio('yellow', null, 3); for (let i = 0; i < 30; i++) G.update(1 / 60);          // un message d'ingénieur, puis un de la direction de course
       for (const e of Chatter.journal) if (e.ch === 'R' && e.ev === 'post') keys.add(e.key);
       const vis = (e) => !!e && getComputedStyle(e).display !== 'none', sector = vis(document.getElementById('lapSec')) || vis(document.getElementById('chrono'));
-      MFD.toggle(G); const tabs = document.querySelectorAll('#mfd .tab').length; for (let i = 0; i < 6; i++) MFD.nav(G, 'next'); MFD.close(G);
+      MFD.toggle(G); const tabs = document.querySelectorAll('#mfd [data-mf^="p:"]').length; for (let i = 0; i < 6; i++) MFD.nav(G, 'next'); MFD.close(G);
       G.render(); return { keys: [...keys], comps: [...comps], plan, sector, tabs, state: G.race.state, tire: document.getElementById('tirePct').textContent };
     }, [id, sec]);
     if (shots) await page.screenshot({ path: path.join(shots, id + '.jpg'), type: 'jpeg', quality: 85 });
     const free = CHOICE.includes(id), radio = NONE.includes(id) ? !r.keys.length : ONEWAY.includes(id) ? r.keys.includes('yellow') && r.keys.every((k) => CONTROL.includes(k)) : r.keys.includes('fuelLow');
     ok(free || (r.comps.every((k) => k === 1) && r.plan === 1), 'C. ' + id + ' : gommes ' + r.comps + ', plan ' + r.plan + ', « ' + r.tire + ' »');
-    if (r.state === 'green') { ok(radio, 'C. ' + id + ' : radio ' + (r.keys.join(' ') || 'muette')); ok(r.tabs === (NONE.includes(id) || ONEWAY.includes(id) ? 4 : 5) - (NOSTOP.includes(id) ? 2 : 0) - (id === 'derby' ? 1 : 0), 'C. ' + id + ' : ' + r.tabs + ' pages'); ok(r.sector === !NOSEC.includes(id), 'C. ' + id + ' : secteurs ' + (r.sector ? 'affichés' : 'cachés')); }
+    if (r.state === 'green') { ok(radio, 'C. ' + id + ' : radio ' + (r.keys.join(' ') || 'muette')); ok(r.tabs === (NONE.includes(id) || ONEWAY.includes(id) ? 4 : 5) - (NOSTOP.includes(id) ? 1 : 0) - (id === 'derby' ? 2 : 0), 'C. ' + id + ' : ' + r.tabs + ' pages'); ok(r.sector === !NOSEC.includes(id), 'C. ' + id + ' : secteurs ' + (r.sector ? 'affichés' : 'cachés')); }
     else console.log('       C. ' + id + ' : course déjà finie (' + r.state + ')');
   }
   ok(!errs.length, 'erreurs de page : ' + (errs[0] || 'aucune'));
