@@ -50,7 +50,7 @@ const Kart = (() => {
     const geo = (g, x, y, z, col, rx, ry, rz) => { if (rx) g.rotateX(rx); if (ry) g.rotateY(ry); if (rz) g.rotateZ(rz); B.addGeo(g, M.makeTranslation(x, y, z), typeof col === 'function' ? col : () => col, 0); };
     const box = (w, h, l, x, y, z, col, rx, ry, rz) => geo(new THREE.BoxGeometry(w, h, l), x, y, z, col, rx, ry, rz);
     const rb = (w, h, l, r, x, y, z, col, rx) => { if (L < 2) return box(w, h, l, x, y, z, col, rx); const k = L >= 4 ? 4 : 3, g = roundGeo(new THREE.BoxGeometry(w, h, l, k, k, k), w / 2, h / 2, l / 2, r); g.deleteAttribute('orig'); geo(g, x, y, z, col, rx); };
-    const sg = [5, 7, 10, 16, 22][L], ns0 = (r) => (r < 0.013 ? Math.min(6, sg) : r < 0.042 ? Math.min(L >= 4 ? 12 : 10, sg) : sg);          // côtés d'un cylindre : selon sa taille à l'écran
+    const sg = [5, 7, 13, 18, 22][L], ns0 = (r) => (r < 0.013 ? Math.min(6, sg) : r < 0.042 ? Math.min(L >= 4 ? 12 : 10, sg) : sg);          // côtés d'un cylindre : selon sa taille à l'écran
     const cylX = (r, l, x, y, z, col, n, r2) => geo(new THREE.CylinderGeometry(r2 == null ? r : r2, r, l, n || ns0(r)), x, y, z, col, 0, 0, Math.PI / 2);
     const cylY = (r, l, x, y, z, col, n, r2) => geo(new THREE.CylinderGeometry(r2 == null ? r : r2, r, l, n || ns0(r)), x, y, z, col);
     const cylZ = (r, l, x, y, z, col, n) => geo(new THREE.CylinderGeometry(r, r, l, n || ns0(r)), x, y, z, col, Math.PI / 2);
@@ -158,7 +158,7 @@ const Kart = (() => {
     rb(0.15, 0.13, 0.22, 0.03, -0.37, 0.165, -0.27, STEEL); if (L) box(0.2, 0.02, 0.12, -0.34, 0.095, -0.27, GUN);
     rb(0.125, 0.13, 0.13, 0.022, -0.37, 0.285, -0.27, PLAS, -0.12); rb(0.13, 0.045, 0.135, 0.016, -0.37, 0.362, -0.262, acc, -0.12);
     if (L >= 1) { cylX(0.05, 0.03, -0.29, 0.17, -0.3, GUN); if (L >= 2) { cylX(0.03, 0.034, -0.288, 0.17, -0.3, BLACK); cylX(0.055, 0.02, -0.452, 0.17, -0.27, STEEL); for (const x of [-0.042, 0.042]) for (const z of [-0.045, 0.045]) cylY(0.007, 0.012, -0.37 + x, 0.39, -0.262 + z, CHROME, 6); } }
-    if (L >= 2) { cylY(0.011, 0.04, -0.37, 0.4, -0.262, WHITE, 8); pipe([[-0.37, 0.418, -0.262], [-0.36, 0.45, -0.24], [-0.32, 0.4, -0.2], [-0.29, 0.24, -0.24]], 0.0065, RED, 6); if (L >= 3) for (let k = 0; k < 4; k++) box(0.128, 0.006, 0.134, -0.37, 0.245 + k * 0.025, -0.274, GUN, -0.12); }
+    if (L >= 2) { cylY(0.011, 0.04, -0.37, 0.4, -0.262, WHITE, 8); pipe([[-0.37, 0.418, -0.262], [-0.36, 0.45, -0.24], [-0.32, 0.4, -0.2], [-0.29, 0.24, -0.24]], 0.0065, RED, 6); const nf = L >= 3 ? 5 : 4; for (let k = 0; k < nf; k++) box(0.146, 0.007, 0.152, -0.37, 0.24 + k * 0.1 / (nf - 1), -0.268 - k * 0.012 / (nf - 1), STEEL, -0.12); }          // ailettes du cylindre
     if (L) cylZ(0.026, 0.09, -0.38, 0.235, -0.12, GUN); if (L >= 2) { cylY(0.022, 0.05, -0.38, 0.195, -0.12, STEEL); cylZ(0.031, 0.02, -0.38, 0.235, -0.095, BLACK); }          // carburateur
     rb(0.12, 0.13, 0.2, 0.03, -0.385, 0.285, 0.035, PLAS); if (L >= 1) for (const x of [-0.415, -0.355]) cylZ(0.02, 0.07, x, 0.325, 0.155, BLACK); if (L >= 2) box(0.085, 0.004, 0.1, -0.385, 0.351, 0.03, acc);          // boîte à air et ses deux entrées
     const EXH = [[-0.36, 0.3, -0.33], [-0.35, 0.31, -0.42], [-0.31, 0.3, -0.54], [-0.2, 0.3, -0.65], [-0.05, 0.3, -0.69], [0.09, 0.3, -0.7]];
@@ -168,6 +168,21 @@ const Kart = (() => {
     { const rx = 0.455, rz = -0.13, t = -0.18; box(0.032, 0.2, 0.25, rx, 0.29, rz, GUN, 0, 0, t); box(0.05, 0.026, 0.27, rx + 0.02, 0.398, rz, STEEL, 0, 0, t); box(0.05, 0.026, 0.27, rx - 0.02, 0.182, rz, STEEL, 0, 0, t);          // radiateur incliné
       if (L >= 2) { const nf = L >= 3 ? 11 : 6; for (let k = 0; k < nf; k++) { const f = (k + 0.5) / nf - 0.5; box(0.042, 0.004, 0.246, rx + f * 0.17 * 0.18, 0.29 + f * 0.17, rz, BLACK, 0, 0, t); } cylY(0.016, 0.02, rx + 0.022, 0.42, rz + 0.09, CHROME, 10); }
       if (L >= 1) { pipe([[rx + 0.01, 0.395, rz - 0.13], [rx - 0.03, 0.42, -0.36], [0.28, 0.4, -0.56], [0.05, 0.43, -0.59], [-0.2, 0.42, -0.54], [-0.34, 0.375, -0.32]], 0.0125, BLUE); pipe([[rx - 0.02, 0.185, rz - 0.12], [0.42, 0.13, -0.3], [0.32, 0.1, -0.45], [0, 0.1, -0.62], [-0.24, 0.12, -0.45], [-0.31, 0.2, -0.33]], 0.0125, BLUE); } }
+
+    if (L >= 2) {          // petites pièces : supports de pontons, colliers, durites, sangles, poignée de démarreur, boulons du plancher et du siège
+      for (const s of [1, -1]) {
+        for (const z of [0.12, -0.22]) pipe([[s * 0.3, 0.075, z], [s * 0.44, 0.085, z]], 0.01, CHROME, 6, 1);
+        for (const [x, z] of [[0.13, 0.66], [0.16, 0.42], [0.2, 0.16]]) cylY(0.009, 0.006, s * x, 0.064, z, CHROME, 6);
+        cylX(0.02, 0.022, 0.07 + s * 0.245, 0.215, -0.33, STEEL, 8); cylX(0.034, 0.02, s * 0.475, WF.r, WF.z, STEEL, 6);          // boulon de siège, moyeu avant
+        for (const y of [0.095, 0.185]) cylY(0.013, 0.008, s * 0.424, y + 0.011, WF.z, GOLD, 6);
+        cylX(0.0315, 0.018, s * 0.34, WB.r, WB.z, GUN, 10);
+      }
+      for (const q of [[0.45, 0.414, -0.265], [-0.29, 0.392, -0.38]]) ball(0.0185, q[0], q[1], q[2], STEEL);          // colliers des durites d'eau
+      box(0.205, 0.006, 0.018, 0.05, 0.196, 0.27, BLACK); box(0.205, 0.006, 0.018, 0.05, 0.196, 0.4, BLACK);          // sangles du réservoir
+      rb(0.07, 0.05, 0.04, 0.01, 0.12, 0.09, 0.47, BLACK); pipe([[0.12, 0.1, 0.49], [0.15, 0.09, 0.55], [0.17, 0.11, 0.62]], 0.005, RED, 5);          // boîtier et faisceau
+      for (const x of [-0.04, 0, 0.04]) cylZ(0.0045, 0.004, 0.05 + x, 0.045 + 0.062, 0.832, CHROME, 6);
+      for (let k = 0; k < (L >= 3 ? 9 : 5); k++) { const n = L >= 3 ? 9 : 5, z = -0.29 - 0.22 * k / (n - 1); box(0.017, 0.006, 0.012, -0.455, 0.2145 - 0.0305 * (k / (n - 1) - 0.5) * 1.0, z, STEEL, -0.14); }          // maillons
+    }
 
     /* ---------- réservoir, pédales, colonne, volant ---------- */
     rb(0.2, 0.13, 0.2, 0.03, 0.05, 0.128, 0.32, TANK); if (L >= 1) cylY(0.028, 0.022, 0.09, 0.203, 0.35, RED, 12); if (L >= 3) pipe([[0.0, 0.2, 0.3], [-0.12, 0.17, 0.2], [-0.3, 0.12, 0.05], [-0.36, 0.19, -0.08]], 0.005, BRASS, 6);
@@ -227,12 +242,12 @@ const Kart = (() => {
       const X = 0.07, suit = cust ? suitCol(body) : body, dark = suit.map((v) => v * 0.72), trim = Math.abs(lumOf(acc) - lumOf(suit)) > 0.12 ? acc : WHITE, boot = PLAS, gs = cust ? cust.gst | 0 : 0, glove = gs === 2 ? GOLD : cust && cust.glv >= 0 ? rgb(cust.glv) : BLACK, cuff = gs === 1 ? (cust.hc2 >= 0 ? rgb(cust.hc2) : WHITE) : trim;
       B.arms = true;
       /* buste : anneaux ovales le long du dos, du bassin au cou */
-      const T = [[0.115, -0.2, 0.11, 0.085], [0.17, -0.27, 0.152, 0.112], [0.27, -0.315, 0.142, 0.1], [0.37, -0.345, 0.15, 0.106], [0.47, -0.372, 0.168, 0.112], [0.545, -0.39, 0.172, 0.1], [0.595, -0.4, 0.135, 0.082], [0.635, -0.403, 0.072, 0.066], [0.705, -0.396, 0.062, 0.062]].filter((r, i) => L >= 2 || i % 2 === 0), ns = [6, 6, 10, 14, 20][L], R = [];
+      const T = [[0.115, -0.2, 0.11, 0.085], [0.17, -0.27, 0.152, 0.112], [0.27, -0.315, 0.142, 0.1], [0.37, -0.345, 0.15, 0.106], [0.47, -0.372, 0.168, 0.112], [0.545, -0.39, 0.172, 0.1], [0.595, -0.4, 0.135, 0.082], [0.635, -0.403, 0.072, 0.066], [0.705, -0.396, 0.062, 0.062]].filter((r, i) => L >= 2 || i % 2 === 0), ns = [6, 6, 12, 16, 20][L], R = [];
       T.forEach(([y, z, a, b], i) => { const p = T[Math.max(0, i - 1)], q = T[Math.min(T.length - 1, i + 1)], dy = q[0] - p[0], dz = q[1] - p[1], n = Math.hypot(dy, dz), o = []; for (let j = 0; j < ns; j++) { const t = (j + 0.5) / ns * TAU, c = Math.cos(t) * a, d = Math.sin(t) * b * (Math.sin(t) > 0 ? 1 : 0.85); o.push([X + c, y - dz / n * d, z + dy / n * d]); } R.push(o); });
       const nr = R.length, NP = [2, 4, 7, 11, 14][L]; loft(R, (x, y, z, i, j) => (i >= nr - 2 ? dark : i < nr - 3 && Math.abs(Math.cos((j + 1) / ns * TAU)) > 0.8 ? trim : L >= 2 && i === 0 ? dark : L >= 2 && i === 4 ? trim : suit), 0);
       for (const s of [1, -1]) {
         /* bras : épaule, coude écarté, poignet ; main refermée sur la jante */
-        const sh = [X + s * 0.165, 0.55, -0.385], el = [X + s * 0.265, 0.405, -0.13], wr = [0.05 + s * 0.168, 0.468, 0.115], hd = [0.05 + s * 0.148, 0.474, 0.168], n = [4, 5, 7, 10, 12][L];
+        const sh = [X + s * 0.165, 0.55, -0.385], el = [X + s * 0.265, 0.405, -0.13], wr = [0.05 + s * 0.168, 0.468, 0.115], hd = [0.05 + s * 0.148, 0.474, 0.168], n = [4, 5, 8, 11, 12][L];
         if (L) ball(0.06, sh[0], sh[1], sh[2], suit); pipe([sh, [mixn(sh[0], el[0], 0.55), mixn(sh[1], el[1], 0.5) + 0.004, mixn(sh[2], el[2], 0.5)], el, [mixn(el[0], wr[0], 0.5), mixn(el[1], wr[1], 0.5), mixn(el[2], wr[2], 0.5)], wr], [0.058, 0.05, 0.043, 0.041, 0.031], (x, y, z, i) => (L >= 2 && i === Math.round(NP * 0.2) ? trim : suit), n, NP, true);
         if (L >= 1) pipe([[mixn(el[0], wr[0], 0.8), mixn(el[1], wr[1], 0.8), mixn(el[2], wr[2], 0.8)], wr], [0.039, 0.036], cuff, n, 1, true);
         ball(0.036, hd[0], hd[1], hd[2] - 0.006, glove, 0.8, 0.95, 1.15);
@@ -243,13 +258,18 @@ const Kart = (() => {
         pipe([[an[0], an[1] + 0.03, an[2] - 0.045], [an[0], an[1] - 0.004, an[2] + 0.02]], [0.043, 0.04], boot, n, 1, true);
         { const f = [[an[0], 0.105, 0.56, 0.034, 0.03], [an[0], 0.13, 0.6, 0.038, 0.036], [an[0], 0.17, 0.638, 0.04, 0.028], [an[0], 0.215, 0.652, 0.03, 0.018]], m = [4, 5, 7, 10, 12][L]; loft(f.map(([x, y, z, a, b]) => { const o = []; for (let j = 0; j < m; j++) { const t = (j + 0.5) / m * TAU, c = Math.cos(t) * a, d = Math.sin(t) * b; o.push([x + c, y + d * 0.55, z - d * 0.83]); } return o; }), (x, y, z, i, j) => (Math.sin((j + 1) / m * TAU) < -0.5 ? WHITE : i === 1 ? trim : boot), 0); }
       }
+      if (L >= 2) {          // combinaison : fermeture et col
+        const at = (t, w) => { const k = t * (T.length - 1), i = Math.min(T.length - 2, Math.floor(k)), f = k - i, a = T[i], b = T[i + 1], y = mixn(a[0], b[0], f), z = mixn(a[1], b[1], f), d = mixn(a[3], b[3], f) + 0.004; return [X + w, y + d * 0.25, z + d]; };
+        for (let k = 2; k < 6; k++) { const a = at(k / 8, 0), b = at((k + 1) / 8, 0); pipe([a, b], 0.0045, WHITE, 4, 1); }
+        { const g = new THREE.TorusGeometry(0.066, 0.016, 5, L >= 3 ? 16 : 10).rotateX(Math.PI / 2 - 0.1); geo(g, X, 0.632, -0.4, trim); }
+      }
       helm(HEAD, 1);
     }
     /* casque : calotte, mentonnière, visière et son joint, aileron, prises d'air */
     function helm([x, y, z], worn) {
       const c1 = cust && cust.hc1 >= 0 ? rgb(cust.hc1) : cust ? acc : mix3(acc, [1, 1, 1], 0.12), c2 = cust && cust.hc2 >= 0 ? rgb(cust.hc2) : Math.abs(lumOf(c1) - lumOf(body)) > 0.15 ? body : WHITE, hp = cust ? cust.hpat | 0 : 1;
       const fine = hp >= 7 && L >= 2 && !!CUR_LV, tone = fine ? helmTone(x, y, z, 0.86, c1) : null;          // décors de créateur : le dessin commun à toutes les voitures (05d-livery.js), sur des facettes plus fines
-      const E0 = L >= 3 ? [-0.8, -0.68, -0.52, -0.36, -0.2, -0.16, 0, 0.18, 0.34, 0.38, 0.52, 0.66, 0.8, 0.92, 0.985, 1] : L === 2 ? [-0.8, -0.5, -0.18, 0.1, 0.36, 0.62, 0.86, 1] : L ? [-0.8, -0.18, 0.36, 0.78, 1] : [-0.8, -0.18, 0.36, 1], nA = fine ? 48 : [8, 10, 14, 20, 30][L], AV = 1.22;          // hauteurs (sinus) ; la visière va de -0,18 à 0,36, sur ±70°
+      const E0 = L >= 3 ? [-0.8, -0.68, -0.52, -0.36, -0.2, -0.16, 0, 0.18, 0.34, 0.38, 0.52, 0.66, 0.8, 0.92, 0.985, 1] : L === 2 ? [-0.8, -0.5, -0.18, 0.1, 0.36, 0.62, 0.86, 1] : L ? [-0.8, -0.18, 0.36, 0.78, 1] : [-0.8, -0.18, 0.36, 1], nA = fine ? 48 : [8, 10, 18, 24, 30][L], AV = 1.22;          // hauteurs (sinus) ; la visière va de -0,18 à 0,36, sur ±70°
       const E = fine ? E0.flatMap((e, i) => (i && e - E0[i - 1] > 0.1 ? [(e + E0[i - 1]) / 2, e] : [e])) : E0;
       const az = []; const nv = Math.round(nA * AV / Math.PI / 2) * 2; for (let i = 0; i <= nv; i++) az.push(-AV + 2 * AV * i / nv); for (let i = 1; i < nA - nv; i++) az.push(AV + (TAU - 2 * AV) * i / (nA - nv)); az.push(TAU - AV);
       const P = E.map((s) => { const c = Math.sqrt(Math.max(0, 1 - s * s)); return az.map((a) => { const f = Math.cos(a), jaw = s < 0 ? smooth01(-s / 0.5) * smooth01((f - 0.1) / 0.8) : 0; return [x + Math.sin(a) * c * 0.126 * (1 - 0.05 * jaw), y + s * 0.138, z + f * c * (f > 0 ? 0.142 : 0.158) + jaw * 0.05]; }); });

@@ -8,7 +8,7 @@
    B. Circuits : le sol (piste, bas-côtés, vibreurs, marquages, voie des stands) et les murs près de la piste, faces de couleurs
       ou de matières différentes à moins de 8 mm (1,5 mm au sol, toujours vu en biais).
    C. Sur la piste : rien du décor posé sur l'asphalte, et la couche de gomme jamais cachée sous la route.
-   Usage : node tools/harness/chevauchements.js [--skip=A,B,C] [--quality=1..7 (voitures, 7 par défaut)] [--kinds=f1,gt] [--tracks=road,kart1] [--mdl=1 : un seul modèle de la catégorie] [--detail] [--src (ligne de code de chaque pièce)] [--json=fichier (circuits)] */
+   Usage : node tools/harness/chevauchements.js [--skip=A,B,C] [--quality=1..7 (voitures, 7 par défaut)] [--kinds=f1,gt,gp26 (catégorie, course ou époque de Grand Prix)] [--tracks=road,kart1] [--mdl=1 : un seul modèle de la catégorie] [--detail] [--src (ligne de code de chaque pièce)] [--json=fichier (circuits)] */
 const L = require('./lib.js');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const JSON_OUT = arg('json', ''), ALL = [];
@@ -136,10 +136,10 @@ async function partA(br) {
   const want = KINDS ? KINDS.split(',') : null, done = new Set();
   for (const [disc, body, track, era] of kinds) {
     if (MDL && /^(m\d+)?$/.test(era) && era !== (+MDL ? 'm' + MDL : '')) continue;
-    if (done.has(body + era) || (want && !want.includes(body) && !want.includes(disc))) continue; done.add(body + era);
+    if (done.has(body + era) || (want && !want.includes(body) && !want.includes(disc) && !want.includes(era))) continue; done.add(body + era);
     const r = await page.evaluate(([disc, track, era]) => {
       const G = NASDES.Game, mdl = /^m(\d+)$/.exec(era), key = disc + track;
-      if (!mdl && era) Epoques.set('gp', era);
+      { const q = Save.quick || (Save.quick = {}); q.last = Object.assign({}, q.last, { era: mdl ? '' : era }); }          // Grand Prix : startRace relit l'époque dans la dernière course rapide ; sans cela, les huit époques rendraient la voiture d'aujourd'hui
       if (!mdl || G.__ov !== key) { G.raceDiscId = disc; G.trackOverride = track; G.startRace(3); G.__ov = key; }
       if (mdl) { const p = G.player; p.mdl = +mdl[1]; rebuildCar(p, p.kind, { mdl: p.mdl }); }
       const p = G.player; for (let i = 0; i < 6; i++) { G.update(1 / 60); G.render(); }
