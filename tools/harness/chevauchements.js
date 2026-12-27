@@ -8,7 +8,7 @@
    B. Circuits : le sol (piste, bas-côtés, vibreurs, marquages, voie des stands) et les murs près de la piste, faces de couleurs
       ou de matières différentes à moins de 8 mm (1,5 mm au sol, toujours vu en biais).
    C. Sur la piste : rien du décor posé sur l'asphalte, et la couche de gomme jamais cachée sous la route.
-   Usage : node tools/harness/chevauchements.js [--skip=A,B,C] [--quality=1..7 (voitures, 7 par défaut)] [--kinds=f1,gt] [--tracks=road,kart1] [--mdl=1 : autre modèle de la catégorie] [--detail] [--src (ligne de code de chaque pièce)] [--json=fichier (circuits)] */
+   Usage : node tools/harness/chevauchements.js [--skip=A,B,C] [--quality=1..7 (voitures, 7 par défaut)] [--kinds=f1,gt,gp26,stock3 (catégorie ou époque)] [--tracks=road,kart1] [--mdl=1 : autre modèle de la catégorie] [--detail] [--src (ligne de code de chaque pièce)] [--json=fichier (circuits)] */
 const L = require('./lib.js');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
 const JSON_OUT = arg('json', ''), ALL = [];
@@ -135,10 +135,11 @@ async function partA(br) {
   const kinds = await page.evaluate(() => DISCIPLINES.flatMap((d) => (d.body === 'f1' ? Epoques.list('gp').map((e) => [d.id, d.body, d.tracks[0], e.id]) : [[d.id, d.body || 'stock', d.tracks[0], '']].concat((ERA_BODIES[d.body || 'stock'] || []).map((e, i) => [d.id, d.body || 'stock', d.tracks[0], (d.body || 'stock') + (MODELES[d.body || 'stock'].length + i)])))));          // Grand Prix : une carrosserie par époque ; « stock3 » : une voiture d'époque (05xa)
   const want = KINDS ? KINDS.split(',') : null, done = new Set();
   for (const [disc, body, track, era] of kinds) {
-    if (done.has(body + era) || (want && !want.includes(body) && !want.includes(disc))) continue; done.add(body + era);
+    if (done.has(body + era) || (want && !want.includes(body) && !want.includes(disc) && !want.includes(era))) continue; done.add(body + era);
     const r = await page.evaluate(([disc, track, era, mdl]) => {
       const G = NASDES.Game; const old = /^(stock|hyper|rx)(\d)$/.exec(era), rk = old ? ERA_BODIES[old[1]][old[2] - 3] : null;
       if (rk) { Epoques.set(old[1], rk.id); (G.root.meta.mdl = G.root.meta.mdl || {})[old[1]] = ERA_BODIES[old[1]].filter((e) => e.id === rk.id).indexOf(rk); } else if (era) Epoques.set('gp', era); else for (const k of ['stock', 'hyper', 'rx']) Epoques.set(k, '');
+      { const q = Save.quick || (Save.quick = {}); q.last = Object.assign({}, q.last, { era: rk ? rk.id : era || '' }); }          // startRace relit l'époque dans la dernière course rapide : sans cela, toutes les époques rendraient la voiture d'aujourd'hui
       if (mdl) (G.root.meta.mdl = G.root.meta.mdl || {})[DISC[disc].body || 'stock'] = mdl;
       G.raceDiscId = disc; G.trackOverride = track; G.startRace(3);
       const p = G.player; for (let i = 0; i < 6; i++) { G.update(1 / 60); G.render(); }

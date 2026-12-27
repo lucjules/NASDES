@@ -187,6 +187,15 @@ La tondeuse est dans le même fichier (`mower`) : capot étroit, plateau de coup
 
 Ajouts du 27 décembre 2026, visibles dès le niveau 2 : pilote de `Terre.kit` à combinaison deux tons, harnais et vrai casque ; cache-culbuteurs, fils de bougie, persiennes, disques de frein, nervures et vérins d'aileron. La super modified (`05u-monoplaces.js`) reçoit les mêmes pièces.
 
+## Le détail des monoplaces et du kart (27 décembre 2026)
+
+- **Outil** : `K.skin` (`05u-monoplaces.js`) pose un joint (`seam`), une vis (`dot`) ou une ouïe exactement sur une nappe déjà dessinée. Les détails communs aux monoplaces, époques comprises, sont dans le bloc « détails » de `build`, à partir du niveau 2.
+- **Reconnaître la catégorie de derrière** : Grand Prix, joues arrondies avec deux bandes de feux ; Formule Espoirs, aileron de requin et joues en carbone ; Formule régionale, aileron bas ; ovale, carénages peints derrière les roues arrière ; électrique, roues arrière carénées et barre de feu.
+- **Jantes** : `rim`, `hub`, `hub2` dans `SPEC` (couronne ajourée, disque plein, branches par deux). Le choix du joueur passe avant.
+- **Kart** : ailettes du cylindre, colliers, supports, maillons de chaîne, casque et combinaison plus fins dès le niveau 2.
+- **Triangles** : monoplaces 7 000 à 8 200 au niveau 2, 16 000 à 18 500 au niveau 3 ; kart 10 000 et 16 000. Mesuré avec 22 voitures en Hyper : Grand Prix 980 000, kart 967 000 (limite 1 200 000).
+- **Banc réparé** : `chevauchements.js` rejouait la voiture d'aujourd'hui à la place de chaque époque, parce que `startRace` relit l'époque dans la dernière course rapide. `--kinds=gp26` contrôle une seule époque.
+
 ## Les poids lourds
 
 `js/05va-lourds.js` (`Lourds.build`) dessine les trois tracteurs, à partir des outils de `Terre.kit`.
