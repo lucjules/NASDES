@@ -487,7 +487,7 @@ const Game = {
   },
   /* ce qui suit la caméra ou les voitures : ombres, lumière (tunnel), phares, pluie. Aussi pendant un replay, un ralenti ou un flashback
      (avant : les phares, les ombres et la pluie y restaient à l'endroit où la course s'était arrêtée) */
-  followView(dt) { Look.update(this); this.weatherLook(dt); Night.update(this.cars, this.player); Rain.update(this.camera, Weather.rain, dt); },
+  followView(dt) { Look.update(this); this.weatherLook(dt); Night.update(this.cars, this.player); Rain.update(this.camera, Weather.rain, dt); LigneSol.update(this); },
   /* R7 : ce que les surcouches de update faisaient après chaque pas (rattrapage, fantôme, vibrations, barre d'aide, conseil quand
      on est coincé, IA du drift), y compris pendant un replay comme avant */
   tickSystems(dt) { CatchUp.update(this, dt); Ghost.update(this, dt); this.rumbleTick(dt); this.helpTick(); this.stuckTick(dt); this.driftTick(dt); this.qmTick(dt); Tele.tick(this, dt); Moments.tick(this, dt); Moments.askTick(this, dt); },          // R10 : temps forts, ralenti instantané (15zzi-temps-forts.js)          // R8 : avant-course, habillage et caméra télé
@@ -499,7 +499,7 @@ const Game = {
   },
   hurt(car, amount, rx, rz, inx, inz, ev) {
     if (car.gone) return;
-    if (car === this.player && this.race.state === 'green') { const g = CFG.race.grace[this.profile.opt.assist] || CFG.race.grace[0]; if (this.time - this.race.greenTime < g[0]) amount *= g[1]; }
+    if (car === this.player && this.race.state === 'green') { const g = CFG.race.grace[Math.max(this.profile.opt.assist, this.profile.opt.brakeA)] || CFG.race.grace[0]; if (this.time - this.race.greenTime < g[0]) amount *= g[1]; }
     const wasOut = car.out, done = hitCar(car, amount, rx, rz, inx, inz);
     Mech.impact(car, ev, done, car.lastZone);
     const wx = car.x + rx, wz = car.z + rz, spd = ev.vn; Foule.choc(this, car, spd);
@@ -798,7 +798,7 @@ const Game = {
           if (p.t >= p.dur && this.laneClear(c)) {
             if (p.sg) { if (c.pen) c.pen.stopped = true; } else this.repair(c);
             PitCrew.leave(p.stall, c); p.stage = 'out';
-            if (c === this.player && p.assist) { c.ctrl = this.playerCtrl; c.ai = null; c.hold = false; c.limiter = this.profile.opt.assist >= 1; this.toast(T('C\'est reparti : sors des stands au limiteur'), 1800); }      // stands pilotés : on rend le volant dès la fin du service
+            if (c === this.player && p.assist) { c.ctrl = this.playerCtrl; c.ai = null; c.hold = false; c.limiter = Math.max(this.profile.opt.assist, this.profile.opt.brakeA) >= 1; this.toast(T('C\'est reparti : sors des stands au limiteur'), 1800); }      // stands pilotés : on rend le volant dès la fin du service
           }
         } else if (ss > PT.endS) this.leavePit(c, !p.miss);
         continue;
@@ -834,7 +834,7 @@ const Game = {
     Input.setTilt(o.scheme === 4);
     const lg = o.lang === 2 ? 'en' : o.lang === 1 ? 'fr' : detectLang();
     if (lg !== I18N.lang) { setLang(lg); this.relang(); }
-    Assist.level = o.assist; this.player.esp = o.esp | 0; this.player.manual = o.gearbox === 1;          // lot B : aide de stabilité
+    Assist.level = o.assist; Assist.brake = o.brakeA; this.player.esp = o.esp | 0; this.player.absOff = !o.abs; this.player.tcOff = 2 - o.tc; this.player.manual = o.gearbox === 1;          // lot B : aide de stabilité
     Sound.setMix({ eng: volOf(o.veng), fx: volOf(o.vfx), mus: volOf(o.vmus, 60) });
     const B = document.body, st = document.documentElement.style;
     B.classList.toggle('arrows', o.scheme === 1); B.classList.toggle('slide', o.scheme === 2); IN.wheelMax = [1.22, 1.75, 2.62][o.wheelang == null ? 1 : o.wheelang]; B.classList.toggle('lefty', !!o.hand); B.classList.toggle('autogas', !!o.autogas);
@@ -1130,7 +1130,7 @@ const Game = {
           kv('Caméra', k('cam')) + kv('Regarder derrière', k('look')) + kv('Rétroviseur', k('mirror')) + kv('Flashback', k('flash')) + kv('Replacer la voiture', k('reset')) + kv('Pause', k('pause') + '  ' + T('Échap'));
     const P = (l) => l.map((x) => '<p>' + T(x) + '</p>').join('');
     const TABS = [['Commandes', cmd + '<div class="note">' + T('Tout se change dans Réglages, Commandes.') + '</div>'],
-      ['Conduire', P(['<b>Freine avant le virage</b>, tourne, puis remets les gaz en sortie. « Conseils de pilotage » affiche LÂCHE et FREINE au bon moment.', '<b>Sillage</b> : juste derrière une voiture, tu vas plus vite en ligne droite, mais tu perds de l\'appui en virage.', '<b>Trop difficile ?</b> Réglages, Pilotage : l\'aide à la conduite et l\'aide de stabilité.'])],
+      ['Conduire', P(['<b>Freine avant le virage</b>, tourne, puis remets les gaz en sortie. « Conseils de pilotage » affiche LÂCHE et FREINE au bon moment.', '<b>Sillage</b> : juste derrière une voiture, tu vas plus vite en ligne droite, mais tu perds de l\'appui en virage.', '<b>Trop difficile ?</b> Réglages, Pilotage : aides à la direction, au freinage, trajectoire au sol.'])],
       ['Pneus et stands', P(['<b>Pneus</b> : ils s\'usent surtout en virage et perdent de l\'adhérence.', '<b>Arrêt</b> : pneus neufs et réparations. Il se prépare et se demande en course, dans le menu rapide.', '<b>Pluie</b> : passe aux pneus pluie quand la piste est mouillée ; sur le sec, ils sont bien moins bons.', '<b>Dégâts</b> : la voiture va moins vite et tire d\'un côté. À 100 %, elle abandonne.'])],
       ['Drapeaux', P(['<b>Jaune</b> : accident devant. Ralentis, interdit de doubler.', '<b>Bleu</b> : une voiture qui te prend un tour arrive. Laisse-la passer.', '<b>Rouge</b> : course arrêtée, puis nouveau départ.', '<b>Noir</b> : trop de fautes, disqualifié.'])]];
     $('howTabs').innerHTML = TABS.map(([n], i) => '<div class="chip' + (i === this.howTab ? ' on' : '') + '" data-hw="' + i + '" role="button">' + T(n) + '</div>').join('');
@@ -1215,7 +1215,7 @@ const Game = {
     this.readDriverForm(); const cr0 = Career.start(lv, (Math.random() * 2147483000 + 1) | 0); cr0.phys = this.ncPhys; cr0.cat = 'stock'; this.root.career = cr0; this.linkCareer();
     const dd = this.ncDriver || Career2.defaults().driver; this.career.driver = JSON.parse(JSON.stringify(dd)); this.root.meta.paint.num = dd.num; this.applyPaint && this.applyPaint(); this._ncDrawn = false; this.ncDriver = null;
     Career2.sponsorOffers(this.career); Career2.mail(this.career, 'Écurie', 'Bienvenue', 'Bienvenue dans l\'équipe. Choisis ton sponsor de saison dans Contrat et argent, et bonne chance pour ta première course !');
-    o.assist = L.assist; o.dmg = L.dmg; o.coach = 1; o.hint = 0; o.autogas = Input.state.touch && lv === 0 ? 1 : 0;
+    o.assist = o.brakeA = L.assist; if (lv === 0) o.rline = o.rline || 1; o.dmg = L.dmg; o.coach = 1; o.hint = 0; o.autogas = Input.state.touch && lv === 0 ? 1 : 0;
     this.setMode('career'); this.persist(); this.hideNewc(); this.showCalib('hub');
   },
   raceSeed() { const c = this.career; return (hash2(c.seed, c.season * 16 + c.round) * 2147483000) | 0; },

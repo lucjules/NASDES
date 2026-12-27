@@ -390,6 +390,7 @@ const Telem = (() => {
     if (p && !p.gone && (R.state === 'green' || R.state === 'finished')) {
       const v = Math.hypot(p.vx, p.vz);
       if ((p.surface >= 1 || Track.kerbAt(p.pj.s, p.pj.lat)) && v > 8 && !p.air) this.rumble('kerb', clamp(0.65 + v / 120, 0, 1), 110);          // continu tant que la roue est dessus (avant : 60 ms tous les 150 ms, trop faible pour être senti)
+      if (p.lockK > 0.3 || p.spinK > 0.25) this.rumble('kerb', clamp(0.35 + 0.5 * Math.max(p.lockK || 0, p.spinK || 0), 0, 1), 60);          // sans ABS ou sans antipatinage : on sent les roues se bloquer ou patiner
       if (p.gear && lastGear && p.gear !== lastGear) this.rumble('gear', 0.5, 35);
       else if (p.manual && p.rpm >= 1.02 && p.thr > 0.5) this.rumble('gear', 0.3, 30);
       lastGear = p.gear || 0;

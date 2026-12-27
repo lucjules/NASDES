@@ -302,7 +302,8 @@ const CarFx = (() => {
       const dry = 1 - 0.85 * wet;
       if (spd > 9 && slip > 4) tyre(c, dt * dry, clamp((slip - 4) / 9, 0, 1), dc);                          // glissade
       else if (spd < 24 && c.thr > 0.7 && !c.out && G.race.state === 'green' && G.time - G.race.greenTime < 4 && !ELEC.has(c.kind)) tyre(c, dt * dry * 0.8, 0.75 * (1 - spd / 24), dc);          // patinage au départ
-      if (c.lockT > 0 && spd > 9) tyre(c, dt * dry, 0.55, dc, true);                                         // refonte R13 : roues avant bloquées (erreur de l'IA, 10-ai.js)
+      if (c.spinK > 0.12 && spd > 2) tyre(c, dt * dry, clamp(c.spinK * 1.6, 0, 0.8), dc);          // sans antipatinage
+      if ((c.lockT > 0 || c.lockK > 0.3) && spd > 9) tyre(c, dt * dry, 0.55, dc, true);                                         // refonte R13 : roues avant bloquées (erreur de l'IA, 10-ai.js)
     }
     if (wet > 0.12 && spd > 10) spray(c, dt, wet, spd, dc);
     if (c.kind === 'heavy') diesel(c, dt, spd, dc);

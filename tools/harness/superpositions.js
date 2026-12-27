@@ -153,7 +153,7 @@ async function joue(br, C) {
 
 (async () => {
   const br = await L.browser(); await liste(br);
-  const [pi, pn] = arg('part', '1/1').split('/').map(Number), L1 = cas.filter((c, k) => k % pn === pi - 1 && (!VOIR_E || VOIR_E.split(',').includes(c.ec)) && (!VOIR_C || VOIR_C.split(',').some((x) => x === c.nm || x === c.mode))), tot = new Map(), vus = new Map(), cach = new Map(); let i = 0, nFail = 0;
+  const [pi, pn] = arg('part', '1/1').split('/').map(Number), L1 = cas.filter((c, k) => k % pn === pi - 1 && (!VOIR_E || VOIR_E.split(',').includes(c.ec)) && (!VOIR_C || VOIR_C.split(',').some((x) => x === c.opt || x === c.nm || x === c.mode))), tot = new Map(), vus = new Map(), cach = new Map(); let i = 0, nFail = 0;
   const un = async () => {
     while (i < L1.length) {
       const C = L1[i++], R = await joue(br, C).catch((e) => ({ err: String(e.message || e).split('\n')[0] })), nm = [C.ec, C.nm, C.mode, C.opt, 'vue ' + C.cam].join(' · ');

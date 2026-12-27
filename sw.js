@@ -113,6 +113,7 @@ const FILES = [
   'js/10-ai.js',
   'js/10b-ligne.js',
   'js/11-assist.js',
+  'js/11b-trajectoire.js',
   'js/12-save.js',
   'js/13-career.js',
   'js/13b-meta.js',

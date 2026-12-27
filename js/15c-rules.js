@@ -620,7 +620,7 @@ const PitPlay = {
     const p = G.player, PT = CFG.pit, R = G.race;
     if (G.profile.opt.pitmode !== 1 || p.out || p.gone || G.derby || R.state !== 'green') { p.limiter = false; return; }          // derby : l'arène n'a pas de stands (passer devant leur place prenait le volant au joueur)
     const ss = Track.sSigned(p.pj.s), inArea = Track.inPit(p.pj.s, p.pj.lat), lane = inArea && ss > PT.laneStart - 30 && ss < PT.laneEnd + 10;
-    if (lane && !p._inLane && G.profile.opt.assist >= 1) p.limiter = true;                 // aide : limiteur automatique en entrant dans la voie
+    if (lane && !p._inLane && Math.max(G.profile.opt.assist, G.profile.opt.brakeA) >= 1) p.limiter = true;                 // aide : limiteur automatique en entrant dans la voie
     if (!inArea) p.limiter = false;
     p._inLane = lane;
     // arrêt dans la boîte (zone commune : la place se réserve en entrant dans la voie, et se rend si on ressort sans s'arrêter)
