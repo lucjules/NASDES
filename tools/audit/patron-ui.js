@@ -42,7 +42,7 @@ const mk = (tag) => { const L2 = (out[tag] = []); return (c, m) => { L2.push((c 
     /* la création se fait en huit étapes ; le détail est dans tools/harness/creation.js. L'époque reste enregistrée dans la carrière */
     ok(await ev(() => { const s = Save.sanitize({ career: JSON.parse(JSON.stringify(Career.start(1, 5, { cat: 'gp', era: 'gp80' }))) }).career; return s.era === 'gp80'; }), 'époque de départ enregistrée dans la carrière');
     await ev(() => { const G = NASDES.Game; G.showNewc(); Object.assign(G.nc, { name: 'Écurie Tempête', col: 0x103a6b, c2: 0xffd23f, eng: 'brasero', spon: -1 }); G.ncGo(2); });
-    await tap('[data-nc="cat:kart"]'); await tap('[data-nc="beng:brasero"]'); await tap('#ncGo'); await page.waitForTimeout(400); await o.story();
+    await o.shot('creation'); await o.create();
     const c = await ev(() => { const c = NASDES.Game.career; return { on: Patron.on(c), n: c.boss.name, t: TEAMS[c.boss.t].name, col: c.boss.col, c2: c.boss.c2, eng: c.boss.eng.id, m: c.money, w: Patron.W(c), sal: c.salary, tr: c.tr[c.boss.t] <= Math.min(...c.tr) }; });
     ok(c.on && c.n === 'Écurie Tempête' && c.t === c.n && c.col === 0x103a6b && c.c2 === 0xffd23f && c.eng === 'brasero' && c.sal === 0 && c.tr, 'création : nom, couleurs, moteur, dernière force du plateau, pas de salaire (' + JSON.stringify(c) + ')');
     await tap('#hubTabs [data-ht="money"]'); const sub = async (k) => { await tap('[data-hs="money:' + k + '"]'); }; ok(await has('[data-bs="go:money:svt"]') && await has('[data-bs="go:money:svp"]') && await has('[data-bs="go:money:svc"]') && !await has('[data-bs="sell"]'), 'onglet Écurie : les cartes sont là, la vente attend une saison complète');
