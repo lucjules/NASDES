@@ -22,11 +22,26 @@ if (await Perso.load()) {                 // vrai si le corps est arrivé ; faux
 
 **Coiffes** (une, ou un tableau) : casquette (`c1`, `c2`, `vis`, `logo`, `envers`, `filet`), integral (`c1`, `c2`, `c3`, `motif` 0 à 5, `leve` : visière levée 0 à 1, `visiere` : teinte ; ensuite `p.coiffe.userData.visiere(k)`), ouvert (lunettes d'aviateur), audio, bonnet, chapeau (`cow: false` : bord plat), lunettes (soleil). `p.head` accepte tout autre objet, en mètres dans le repère du corps debout.
 
-**Gestes** (`Perso.GESTES`) : repos, ecoute, parle, bras_croises, hanches, mains_dos, poches, salue, applaudit, acclame, poing, leve, tient_devant, ramasse, secoue, arrose, boit, pointe, pouce, victoire, mains_tete, pleure, hausse, main_coeur, priere, telephone, radio, tablette, casque_bras, embrasse, porte, pousse, danse, marche, court, saute, assis, dort, volant, genou, accroupi, accoude, montre, essuie, cornes. `p.geste(nom, options)` fond depuis le précédent ; `options.plus(pose, p)` retouche la pose (règles en tête de `js/06h-gestes.js`). `p.pose(pose)` pose sans animer.
+**Gestes** (`Perso.GESTES`) : repos, ecoute, parle, bras_croises, hanches, mains_dos, poches, salue, applaudit, acclame, poing, leve, tient_devant, ramasse, secoue, arrose, boit, pointe, pouce, victoire, mains_tete, pleure, hausse, main_coeur, priere, telephone, radio, tablette, casque_bras, embrasse, porte, pousse, danse, marche, court, saute, assis, dort, volant, genou, accroupi, accoude, montre, essuie, cornes, filme, pneu. Certains gestes apportent leur objet (gobelet, téléphone, tablette, caméra, pneu) ; `objet: false` le retire. `p.geste(nom, options)` fond depuis le précédent ; `options.plus(pose, p)` retouche la pose (règles en tête de `js/06h-gestes.js`). `p.pose(pose)` pose sans animer.
 
 **Vie** : `p.visage({ sourire, ouvre, haut, fronce, triste, effort, o, clin })` ; `p.parle(1)` puis `p.parle(0)` ; `p.regarde(vecteurDuMonde)`.
 
 **Objets** : `p.tient(objet, 'R')` met un objet dans la main ; à deux mains, `p.geste('leve')` ou `'tient_devant'`, puis `objet.position.copy(p.entre(v))` à chaque image.
+
+## Profils : à chaque sport ses gens
+
+`js/06j-profils.js` donne des fiches prêtes, toujours les mêmes pour un même numéro. Chaque fiche porte aussi `geste` (ce que la personne fait) et, pour l'équipe et l'entourage, `role`.
+
+```js
+Profils.pilote('gp', n, { c1, c2, c3, logos, num, nom, age }, { casque: true, leve: 1 });   // un rival ; sans le 4e réglage : tête nue ou casquette
+Profils.joueur(carriere, 'kart', { casque: false });                                        // ton pilote : driver.corps + ses couleurs + l'âge du sport
+Profils.equipe('stock', n, { c1, c2, logos });                                              // chef de stand, porteur de pneus…
+Profils.autour('kart', n);                                                                  // mère, père, petite sœur, papi…
+```
+
+`look.casque` garde le casque du pilote même quand il ne le porte pas : `Coiffes.put` le dessine, pour le poser sur un établi ou le tenir. Le joueur garde son visage dans `carriere.driver.corps` : `sexe, peau, teint, oeil, cheveux, chev, barbe, visage, taille, corpulence, muscle`.
+
+**Accessoires** (`acc`, liste) : minerve, cotes (protège-côtes), gilet (presse), echarpe, cape, badge, medaille, sangles (retenue des bras). Chacun accepte `{ type, c1, c2 }` et épouse la carrure.
 
 ## Coût
 
