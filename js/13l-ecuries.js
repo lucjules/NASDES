@@ -63,7 +63,7 @@ const Ecuries = (() => {
       t.name = o.n || D.name; t.body = o.c != null ? o.c : hexN(D.col); t.col = uiCol(t.body); t.c2 = o.a != null ? hex6(o.a) : D.c2; t.base = D.base; t.cpt = -1; t.own = false;
       for (const k of [0, 1]) if (LIVERIES[seatK(i, k)]) LIVERIES[seatK(i, k)][3] = (o.d && o.d[k]) || drvDef(i, k);
     });
-    if (bs && REF[bs.t]) { const t = REF[bs.t]; t.name = bs.name; t.body = bs.col; t.col = uiCol(bs.col); t.c2 = hex6(bs.c2); t.cpt = bs.cpt; t.own = true; }
+    if (bs && REF[bs.t]) { const t = REF[bs.t]; t.name = bs.name; t.body = bs.col; t.col = uiCol(bs.col); t.c2 = hex6(bs.c2); t.cpt = bs.eng ? Concept.OWN : bs.cpt; t.own = true; }
     return REF;
   }
   /* une retouche de l'éditeur : p = { n } | { c } | { a } | { d0 } | { d1 } ; un champ vide ou d'origine revient au réglage du jeu */

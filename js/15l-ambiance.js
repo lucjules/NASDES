@@ -203,7 +203,7 @@ const Post = (() => {
       rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples, depthTexture: new THREE.DepthTexture(w, h) });
       mat.uniforms.tColor.value = rt.texture; mat.uniforms.tDepth.value = rt.depthTexture; mat.uniforms.uRes.value.set(w, h);
     }
-    const U = mat.uniforms, p = G.player, o = G.profile.opt, racing = G.race.state === 'green' || G.race.state === 'finished', chase = ChaseCam.mode < 3 && !Photo.on && !Replay.on.v;
+    const U = mat.uniforms, p = G.player, o = G.profile.opt, racing = G.race.state === 'green' || G.race.state === 'finished', chase = ChaseCam.mode !== 3 && !Photo.on && !Replay.on.v;
     const calm = !!o.motion || !o.sfx || G.paused || !racing || G.overlayOpen();
     U.uNear.value = camera.near; U.uFar.value = camera.far;
     U.uSpeed.value = calm || !o.fxBlur ? 0 : clamp((Math.hypot(p.vx, p.vz) - 45) / 40, 0, 1) * (o.sfx === 2 ? 0.045 : 0.025);
@@ -234,7 +234,7 @@ const Drops = (() => {
     $('stage').insertAdjacentElement('afterend', cv); cx = cv.getContext('2d'); spr = sprite();
   }
   function update(G, dt) {
-    const on = Look.level >= 1 && Weather.rain > 0.05 && ChaseCam.mode < 3 && !Replay.on.v && !Photo.on && !Duo.on && G.race.state !== 'menu' && !G.overlayOpen() && !G.profile.opt.motion;
+    const on = Look.level >= 1 && Weather.rain > 0.05 && ChaseCam.mode !== 3 && !Replay.on.v && !Photo.on && !Duo.on && G.race.state !== 'menu' && !G.overlayOpen() && !G.profile.opt.motion;
     if (!on) { if (shown) { shown = false; cv.style.display = 'none'; list.length = 0; } return; }
     ensure(); if (!shown) { shown = true; cv.style.display = 'block'; }
     const W = Math.round(innerWidth / 2), H = Math.round(innerHeight / 2); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
@@ -326,7 +326,7 @@ const Amb = (() => {
       const c = G.cars[i], h = heat[i]; if (!(h >= 0.04) || !c || c.absent || c.gone || !c.group.visible || !c.wheels) continue;
       const rig = c.wRig && c.wRig.mesh.visible;
       CC.setRGB(h, h * h * 0.42, h * h * h * h * 0.12); c.pivot.updateWorldMatrix(true, false);
-      for (let j = 0; j < c.wheels.length; j++) { const w = c.wheels[j]; if (k >= brakes.instanceMatrix.count) break; M5.makeScale(0.24, w.r, w.r).premultiply(M4.makeTranslation(w.gx != null ? w.gx : w.x + Math.sign(w.x) * 0.029, w.y, w.z));          /* audit 2 : contre la face de la jante, derrière les rayons (avant : à l'intérieur de la jante pleine, donc invisible) */ if (rig && w.ry) M5.premultiply(M4.makeTranslation(-w.cx, 0, -w.z)).premultiply(M4.makeRotationY(w.ry)).premultiply(M4.makeTranslation(w.cx, 0, w.z)); const o = Chassis.off(c, j); M5.premultiply(M4.makeTranslation(o[0], o[1] + (rig ? w.sy || 0 : 0), o[2])); M5.premultiply(c.pivot.matrixWorld); brakes.setMatrixAt(k, M5); brakes.setColorAt(k, CC); k++; }
+      for (let j = 0; j < c.wheels.length; j++) { const w = c.wheels[j]; if (k >= brakes.instanceMatrix.count) break; if (w.gx == null) continue; M5.makeScale(0.24, w.r, w.r).premultiply(M4.makeTranslation(w.gx, w.y, w.z));          /* derrière les rayons ; une jante fermée ne laisse rien voir (avant : posé devant la jante, il la couvrait d'un rond rouge) */ if (rig && w.ry) M5.premultiply(M4.makeTranslation(-w.cx, 0, -w.z)).premultiply(M4.makeRotationY(w.ry)).premultiply(M4.makeTranslation(w.cx, 0, w.z)); const o = Chassis.off(c, j); M5.premultiply(M4.makeTranslation(o[0], o[1] + (rig ? w.sy || 0 : 0), o[2])); M5.premultiply(c.pivot.matrixWorld); brakes.setMatrixAt(k, M5); brakes.setColorAt(k, CC); k++; }
     }
     brakes.count = k; if (k) { brakes.instanceMatrix.needsUpdate = true; if (brakes.instanceColor) brakes.instanceColor.needsUpdate = true; }
   }

@@ -217,23 +217,6 @@ const Tele = (() => {
     if (!H.cur && H.q.length) { H.cur = H.q.shift(); H.cur.left = H.cur.dur; box.innerHTML = H.cur.html; box.className = 'on k-' + H.cur.k; }          // place à l'écran : 15zzzk-place.js
   }
 
-  /* ===================== CAMÉRA TÉLÉ ===================== */
-  let tvOwn = false, tvPrev = 0;
-  function camTick(G) {
-    const R = G.race, m = opt().tvcam | 0, p = G.player;
-    const neut = R.state === 'green' && R.flag === 'yellow' && !!R.cphase && !R.rolling && !R.formation;
-    const want = !I && !Replay.on.v && R.state !== 'menu' && R.state !== 'qualy' && ((m === 1 && neut) || (m === 2 && (R.state === 'green' || R.state === 'finished')));
-    if (want && !tvOwn) { tvOwn = true; tvPrev = ChaseCam.mode; if (ChaseCam.mode < 4) ChaseCam.mode = 4; }
-    else if (!want && tvOwn) { tvOwn = false; ChaseCam.mode = tvPrev; ChaseCam.snap(); }
-    void p;
-  }
-  /* la voiture filmée : la tienne ; en « Toujours », si tu ne conduis pas, la bagarre en cours */
-  function subject(G) {
-    const p = G.player; if (!tvOwn || (opt().tvcam | 0) !== 2) return p;
-    const free = p._autoOn || p.finished || p.out || p.gone; if (!free) return p;
-    const b = G.tvBattle; return (b && G.cars[b.ids[1]]) || G.order.find((c) => live(c) && !c.finished) || p;
-  }
-
   /* ===================== CLAVIER, MANETTE ===================== */
   let padPrev = false;
   function onKey(e) {
@@ -248,7 +231,7 @@ const Tele = (() => {
     padPrev = any;
   }
   /* ===================== BRANCHEMENTS (appelés par le cœur) ===================== */
-  function tick(G, dt) { padTick(G); introTick(G, dt); gfxTick(G, dt); camTick(G); }
+  function tick(G, dt) { padTick(G); introTick(G, dt); gfxTick(G, dt); }
   function init() { window.addEventListener('keydown', onKey, true); }
   /* une grille de course est prête (Game.beginRace, Qualy.go) : l'avant-course si le réglage le veut */
   function want(G) { return start(G); }
@@ -259,5 +242,5 @@ const Tele = (() => {
     H.cur = null; H.q.length = 0; H.t = 0; H.flag = ''; if (!box) return;
     box.className = ''; flagEl.className = ''; if (!H.pit) pitEl.className = '';
   }
-  return { fbState, fbSet, init, tick, want, oublie: () => vus.clear(), skip: () => skip(Game), reset, subject, get on() { return !!I; }, get intro() { return I; } };
+  return { fbState, fbSet, init, tick, want, oublie: () => vus.clear(), skip: () => skip(Game), reset, get on() { return !!I; }, get intro() { return I; } };
 })();

@@ -2176,3 +2176,29 @@ body.avant #hud,body.avant #relative,body.avant #delta,body.avant #tyres,body.av
 @media (max-height:520px){.aqx{gap:8px;margin:0 auto}.aqx header{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}.aqx header p{margin:0;font-size:13px}.aqw{padding:8px 0;gap:18px}.aqs{font-size:13px;min-width:140px}.aqs b{font-size:16px}.aqp>b{font-size:14px}.aqr{margin-top:5px}.aqr>div{height:42px}.aqc{padding:8px 11px}.aqh b{font-size:15px}.aqb{margin:6px 0 5px}.aqd strong{font-size:18px}.aql{font-size:13px;padding-top:2px}.aqg{padding-top:4px}.aqa{gap:6px}.aqk{padding:4px 11px 4px 7px;gap:5px}.aqa~.aqg{margin-top:-6px}}
 @media (max-width:620px){.aqw{flex-direction:column;gap:12px}}
 #avant :focus{outline:none}#avant .navf{outline:3px solid #fff;outline-offset:2px}
+/* Refonte F1 25, lot 6 · le moteur et le châssis de ton écurie (15zzzd-ecurie.js) */
+.englist{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.engc{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;border:2px solid rgba(255,255,255,.14);background:rgba(8,12,24,.45);cursor:pointer}
+.engc:hover,.engc:focus-visible{border-color:rgba(255,210,63,.6)}.engc.on{border-color:#ffd23f;background:rgba(255,210,63,.1)}.engc.off{opacity:.5;cursor:default}
+.engb{flex:none}.engt{flex:1 1 auto;min-width:0}.engt>b{font-size:16px}.engt>em{float:right;font-style:normal;font-weight:700;font-size:12.5px;opacity:.85;margin-left:8px}
+.engt p{margin:3px 0 7px;font-size:13px;line-height:1.35;opacity:.88}.engt small{display:block;margin-top:5px;font-size:12px;color:#ffb547}
+.engg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-size:11px;font-weight:700}.engg i{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:3px;overflow:hidden}.engg u{display:block;height:100%;background:#7dff9d;border-radius:3px}
+.engbig{display:flex;align-items:center;gap:14px;margin:4px 0 10px}.engbig b{font-size:22px;line-height:1.1}
+
+/* ---------- régler les vues (15zzzn-vues.js) : à droite, la course reste visible à gauche ---------- */
+#camset{position:fixed;right:max(12px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);width:min(300px,40vw);max-height:calc(100vh - 16px);overflow:auto;box-sizing:border-box;display:none;flex-direction:column;gap:8px;padding:14px;border-radius:14px;background:rgba(8,11,22,.88);z-index:12}
+#camset.on{display:flex}
+#camset h2{margin:0;font-size:16px;letter-spacing:.06em}
+#camset .csv{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#camset .csv b{text-align:center;flex:1}
+#camset .btn{margin:0;min-width:44px;min-height:40px;box-sizing:border-box;display:flex;align-items:center;justify-content:center}
+#camset .csr{display:block}
+#camset .csr span,#camset .csr small{display:flex;justify-content:space-between}
+#camset .csr em{font-style:normal;color:var(--accent);font-weight:800}
+#camset .csr small{opacity:.7;font-size:12px}
+#camset .csr i{font-style:normal}
+#camset input[type=range]{width:100%;margin:4px 0;accent-color:var(--accent)}
+#camset .csb{display:flex;gap:8px}
+#camset .csb .btn{flex:1}
+body.camset :is(#pause,#hud,#touch,#banner,#toast,#help,#warn,#mirror,#flagFrame,#mfd,#radio,#cast){display:none!important}
+@media (max-height:460px){#camset{gap:3px;padding:8px 10px}#camset h2{display:none}#camset .csr small{display:none}#camset input[type=range]{margin:0}#camset .btn{min-height:36px}}

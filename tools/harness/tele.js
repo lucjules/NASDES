@@ -5,8 +5,8 @@
       passable d'un appui : touche Entrée, bouton A de la manette (simulée), toucher ; Entrée ne relance pas la course.
    B. habillage en course (2 min, pilote automatique, 2 tailles d'écran) : aucun bandeau ne couvre la colonne ni la fenêtre
       relative ; relevé des bandeaux montrés ; bagarre mise en avant dans la colonne ; pénalité forcée → bandeau.
-   C. caméra télé « Neutralisations » : la caméra de retransmission pendant une neutralisation, puis retour à la caméra d'avant ;
-      « Toujours » : caméra télé, et la bagarre filmée en pilote automatique ; chrono de l'arrêt au stand.
+   C. la caméra du joueur ne change pas toute seule pendant une neutralisation ;
+      chrono de l'arrêt au stand.
    Captures : --shots=dossier (avant-course et course de chaque discipline).
    Usage : node tools/harness/tele.js [--shots=docs/refonte/R8] [--out=fichier.txt] [--lang=fr|en] [--skip=A,B,C] */
 const L = require('./lib.js'), fs = require('fs'), path = require('path');
@@ -15,7 +15,7 @@ const SKIP = arg('skip', '').split(','), SHOTS = arg('shots', ''), OUT = arg('ou
 const lines = [], fails = [];
 const say = (s) => { lines.push(s); console.log(s); };
 const fail = (s) => { fails.push(s); say('  ÉCHEC : ' + s); };
-const storage = () => ({ [KEY]: JSON.stringify({ v: 3, opt: { quality: 1, qv: 3, qualy: 0, tvintro: 2, msgs: 1, tvgfx: 1, tvcam: 0, lang: LANG === 'en' ? 2 : 1 }, meta: { tuto: 1, seen: { how: 1, intro: 1 } } }) });
+const storage = () => ({ [KEY]: JSON.stringify({ v: 3, opt: { quality: 1, qv: 3, qualy: 0, tvintro: 2, msgs: 1, tvgfx: 1, lang: LANG === 'en' ? 2 : 1 }, meta: { tuto: 1, seen: { how: 1, intro: 1 } } }) });
 const PAD = () => {
   const gp = { b: new Array(17).fill(false), on: false }; window.__gp = gp;
   const mk = () => ({ id: 'manette simulée', index: 0, connected: true, mapping: 'standard', timestamp: performance.now(), axes: [0, 0, 0, 0], buttons: gp.b.map((p) => ({ pressed: p, touched: p, value: p ? 1 : 0 })) });
@@ -109,27 +109,13 @@ async function partB(br, D, vp, tag) {
 }
 
 async function partC(br, D) {
-  const s = storage(), o = JSON.parse(s[KEY]); o.opt.tvcam = 1; s[KEY] = JSON.stringify(o);
-  const { ctx, page, errs } = await L.open(br, 'fixedres=1&seed=1', { storage: s });
+  const { ctx, page, errs } = await L.open(br, 'fixedres=1&seed=1', { storage: storage() });
   await page.waitForTimeout(800);
   await go(page, D.disc, D.track, 12); await page.evaluate(() => { Tele.skip(); NASDES.Game.race.laps = 30; });
   await L.sim(page, 40, { drawEvery: 0, auto: true });
-  const c0 = (await st(page)).cam;
-  await page.evaluate(() => { const G = NASDES.Game; Rules.caution(G, 'debris'); });
-  await L.sim(page, 2, { drawEvery: 0, auto: true });
-  const c1 = await page.evaluate(() => ({ cam: ChaseCam.mode, flag: NASDES.Game.race.flag, ph: NASDES.Game.race.cphase }));
-  let k = 0, c2 = null; while (k++ < 240) { await L.sim(page, 0.5, { drawEvery: 0, auto: true }); c2 = await page.evaluate(() => ({ cam: ChaseCam.mode, flag: NASDES.Game.race.flag })); if (c2.flag !== 'yellow') break; }
-  await L.sim(page, 1, { drawEvery: 0, auto: true }); const c3 = (await st(page)).cam;
-  if (c1.flag !== 'yellow') fail(D.name + ' : la neutralisation forcée n\'a pas eu lieu');
-  else if (c1.cam !== 4) fail(D.name + ' : pas de caméra télé pendant la neutralisation (caméra ' + c1.cam + ')');
-  if (c3 !== c0) fail(D.name + ' : la caméra ne revient pas à la caméra d\'avant (' + c3 + ' au lieu de ' + c0 + ')');
-  say('  ' + D.name + ' : caméra ' + c0 + ' → neutralisation : caméra télé (' + c1.cam + ') → drapeau vert après ' + (k / 2) + ' s : caméra ' + c3);
-  /* « Toujours » : la caméra télé toute la course ; en pilote automatique, elle suit la bagarre (ou la tête) */
-  const al = await page.evaluate(() => { const G = NASDES.Game; Save.opt.tvcam = 2; for (let i = 0; i < 60; i++) G.update(1 / 60); const r = { cam: ChaseCam.mode, other: Tele.subject(G) !== G.player, auto: !!G.player._autoOn }; Save.opt.tvcam = 0; for (let i = 0; i < 30; i++) G.update(1 / 60); r.back = ChaseCam.mode; return r; });
-  if (al.cam !== 4) fail(D.name + ' : « Toujours » sans caméra télé (' + al.cam + ')');
-  if (al.auto && !al.other) fail(D.name + ' : « Toujours » en pilote automatique filme encore ta voiture');
-  if (al.back !== c0) fail(D.name + ' : la caméra ne revient pas après « Toujours »');
-  say('  ' + D.name + ' : « Toujours » : caméra télé (' + al.cam + '), voiture filmée ' + (al.other ? 'la bagarre ou la tête (pilote automatique)' : 'la tienne') + ', puis retour à la caméra ' + al.back);
+  /* la caméra reste celle du joueur, même pendant une neutralisation (la caméra télé en course a été retirée : on conduit) */
+  const c0 = (await st(page)).cam; await page.evaluate(() => { Rules.caution(NASDES.Game, 'debris'); }); await L.sim(page, 2, { drawEvery: 0, auto: true }); const c1 = await st(page);
+  if (c1.cam !== c0) fail(D.name + ' : la caméra a changé toute seule pendant la neutralisation (' + c1.cam + ')');
   /* chrono de l'arrêt au stand : l'arrêt du joueur, sans le simuler (seul l'habillage tourne) */
   const pit = await page.evaluate(() => {
     const G = NASDES.Game, p = G.player, keep = p.pit; p.pit = { stage: 'service' };
@@ -164,7 +150,7 @@ async function partC(br, D) {
   try {
     if (!SKIP.includes('A')) { say('A. Avant-course (' + LANG + ')'); for (const D of picks) await partA(br, D); }
     if (!SKIP.includes('B')) { say('B. Habillage en course'); for (const D of picks) { await partB(br, D, { width: 1280, height: 720 }, '1280'); await partB(br, D, { width: 844, height: 390 }, '844'); } }
-    if (!SKIP.includes('C')) { say('C. Caméra télé, chrono d\'arrêt'); await partC(br, picks[0]); }
+    if (!SKIP.includes('C')) { say('C. Chrono d\'arrêt'); await partC(br, picks[0]); }
   } catch (e) { fail('exception : ' + (e && e.stack || e)); }
   await br.close();
   say(fails.length ? fails.length + ' ÉCHEC(S) · ' + Math.round((Date.now() - t0) / 1000) + ' s' : 'TOUT PASSE · ' + Math.round((Date.now() - t0) / 1000) + ' s');
