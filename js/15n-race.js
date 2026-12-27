@@ -183,7 +183,7 @@ Object.assign(Game, {
      mais pas autorisé, contour vert = autorisé (à la touche, il clignote : appuie), vert plein = ouvert. Push-to-pass : secondes qui restent */
   drsTagSync(green, DC) {
     const tag = $('drsTag'); if (!tag) return;
-    const R = this.race, p = this.player, show = (this._drsOn || this._p2p || (!!p && p.ers != null)) && !!p && R.state !== 'menu' && R.state !== 'qualy';
+    const R = this.race, p = this.player, show = (this._drsOn || this._p2p || (!!p && p.ers != null)) && !!p && R.state !== 'menu' && R.state !== 'qualy' && R.state !== 'finished';
     if (tag.hidden === show) tag.hidden = !show; if (!show) return;
     let txt = 'DRS', cls = '';
     if (this.battKey(p)) { txt = 'BOOST'; cls = p.ersMode === 2 ? 'on' : green && p.ers > 20 && !p.pit ? 'ok' : 'off'; }

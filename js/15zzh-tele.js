@@ -252,5 +252,12 @@ const Tele = (() => {
   function init() { window.addEventListener('keydown', onKey, true); }
   /* une grille de course est prête (Game.beginRace, Qualy.go) : l'avant-course si le réglage le veut */
   function want(G) { return start(G); }
-  return { init, tick, want, oublie: () => vus.clear(), skip: () => skip(Game), reset, subject, get on() { return !!I; }, get intro() { return I; } };
+  /* flashback (15zzl-flashback.js) : le chrono de l'arrêt et les bandeaux reviennent à l'instant choisi (avant : ils gardaient l'heure
+     effacée, et le chrono du stand devenait négatif) ; le bandeau affiché et ceux en attente parlaient de ce qui n'a plus eu lieu */
+  const fbState = () => ({ H });
+  function fbSet() {
+    H.cur = null; H.q.length = 0; H.t = 0; H.flag = ''; if (!box) return;
+    box.className = ''; flagEl.className = ''; if (!H.pit) pitEl.className = '';
+  }
+  return { fbState, fbSet, init, tick, want, oublie: () => vus.clear(), skip: () => skip(Game), reset, subject, get on() { return !!I; }, get intro() { return I; } };
 })();

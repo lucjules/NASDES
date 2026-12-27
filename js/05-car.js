@@ -128,7 +128,7 @@ class Car {
     this.tag = opts.tag || 'TOI'; this.idx = 0; this.ai = null; this.rank = 0; this.draft = 0;
     this.finished = false; this.finishPos = 0; this.finishTime = NaN;
     // dégâts : par zone (avant, arrière, gauche, droite), total, dérive de direction, abandon (out) / retrait de la piste (gone)
-    this.dz = { f: 0, r: 0, l: 0, rt: 0 }; this.dmg = 0; this.pull = 0; this.out = false; this.gone = false; this.outT = 0; this.stillT = 0;
+    this.dz = { f: 0, r: 0, l: 0, rt: 0 }; this.dmg = 0; this.pull = 0; this.out = false; this.hs = false; this.gone = false; this.outT = 0; this.stillT = 0;
     this.vs = 0; this.scrapeSpd = 0; this.smokeAcc = 0; this.pend = []; this.dents = 0; this.hitCool = 0;
     this.pit = null; this.pitStops = 0; this.lastPitLap = -99; this.lastTyreLap = -99; this.retired = false; this.hold = false;   // stands ; hold : frein de parking
     this.tire = 0;                                    // usure des pneus 0 (neufs) .. 1 (lisses)
@@ -157,7 +157,7 @@ class Car {
   }
   /* remet la carrosserie et la mécanique à neuf */
   resetDamage() {
-    this.dz.f = this.dz.r = this.dz.l = this.dz.rt = 0; this.dmg = 0; this.pull = 0; this.out = false; this.gone = false;
+    this.dz.f = this.dz.r = this.dz.l = this.dz.rt = 0; this.dmg = 0; this.pull = 0; this.out = false; this.hs = false; this.gone = false;
     this.outT = 0; this.stillT = 0; this.scrapeSpd = 0; this.smokeAcc = 0; this.pend.length = 0; this.dents = 0; this.hitCool = 0; this._dlog = []; this._slog = [];
     const pa = this.geo.attributes.position, ca = this.geo.attributes.color;
     pa.array.set(this.restPos); ca.array.set(this.baseCol); this.dentAmt.fill(0);
@@ -303,7 +303,7 @@ function stepCar(car, h) {
   const pf = carPerf(car), vMax = pf.vMax, accel = pf.accel, grip = pf.grip * gripK;
 
   // --- longitudinal ---
-  const flip = !!car.flip, thr = car.out || flip || (Phys.fuel && car.fuel <= 0) ? 0 : car.thr, brk0 = car.out ? Math.max(car.brk, 0.35) : flip ? 0 : car.brk;
+  const flip = !!car.flip, dead = car.out || car.hs, thr = dead || flip || (Phys.fuel && car.fuel <= 0) ? 0 : car.thr, brk0 = dead ? Math.max(car.brk, 0.35) : flip ? 0 : car.brk;
   SL.st = car.steer; SL.brk = brk0; if (car.P.slDeg || car.sb) vf = Math.max(Math.min(vf, 6), vf - h * slideStep(car, h, Math.hypot(vf, vl), grip, thr, brk0, surf));
   const brk = SL.brk;
   const gk = Gearbox.step(car, vf, h);                                              // boîte : 1 en automatique ; rupteur / sous-régime / embrayage en manuel   // une voiture hors d'usage (ou sans carburant) n'a plus de moteur
@@ -327,6 +327,7 @@ function stepCar(car, h) {
   }
   if (brk > 0) {
     if (vf > 0.3) vf = Math.max(0, vf - pf.brake * gripK * brk * h);          // sur l'herbe ou le gravier, on freine aussi mal qu'on tourne
+    else if (dead) vf = Math.min(0, vf + pf.brake * gripK * brk * h);          // épave : elle freine et s'arrête (avant : elle repartait toute seule en marche arrière)
     else if (thr <= 0) vf = Math.max(-(car.revMax || PH.revMax), vf - PH.revAccel * brk * h);   // marche arrière (vitesse propre au véhicule)
   }
   const cap = car.capV || (car.capFree ? 0 : Caution.cap);          // capFree : sous voiture virtuelle, le joueur tient lui-même l'allure (15zzzj-direction.js)

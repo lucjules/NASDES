@@ -113,7 +113,10 @@ const CarMap = (() => {
     const t = worst >= 25 ? T(pieceName(p, worstK)).toUpperCase() + ' ' + Math.round(worst) + ' %' : '';
     if (lab._t !== t) { lab._t = t; lab.textContent = t; }
   }
-  return { mount, update, reset, shape, paint: (c) => { if (G.player) paint(c, G.player, G.time); }, get el() { return el; } };
+  /* flashback (15zzl-flashback.js) : une pièce remise à neuf ne clignote plus, et l'ingénieur pourra prévenir à nouveau */
+  const fbState = () => ({ prev, lastHit, blink, said });
+  function fbSet(o) { prev = o.prev; lastHit = o.lastHit; blink = o.blink; said = o.said; tT = 1; }
+  return { fbState, fbSet, mount, update, reset, shape, paint: (c) => { if (G.player) paint(c, G.player, G.time); }, get el() { return el; } };
 })();
 
 /* ---------- branchements ---------- */
