@@ -125,6 +125,14 @@ const Strat = {
     for (const c of G.cars) { if (c.wearLap && oldW > 0) c.wearLap *= RaceK.wear / oldW; if (c.fuelPerLap && oldF > 0) c.fuelPerLap *= RaceK.fuel / oldF; }
     C.res = { lapT: Math.round(lapT * 10) / 10, dw: +dw.toFixed(4), df: +df.toFixed(2), wear: +RaceK.wear.toFixed(3), fuel: +RaceK.fuel.toFixed(3), n: L.length, lap: Math.max(...G.cars.map((c) => c.lapNo || 0)) };
   },
+  /* gomme du prochain arrêt : tant que le joueur n'a rien choisi, l'équipe suit la piste (avant : elle remontait des slicks sous l'averse).
+     Son choix tient (monter des pneus pluie avant l'averse, par exemple), sauf si le temps a changé depuis et qu'il est devenu le mauvais */
+  autoComp(G) {
+    const c = G.player, pl = G.plan; if (!pl || !c || c.finished || c.out || (c.pit && c.pit.stage === 'service')) return;
+    const a = MFD.adv(G), ok = (pl.comp === 3) === a.wantWet; if (ok || (pl.man != null && pl.man === a.wantWet)) return;
+    pl.comp = a.comp; pl.man = null;
+    if (G.pitReq) G.toast(T('Au stand : {c}', { c: T(Tyres.info(a.comp).name).toLowerCase() }), 2600);
+  },
   litres(G) { const pl = G.plan; return pl.litres == null ? Math.round(FUEL.tank / 2) : pl.litres; },
   /* usure par tour en Medium : mesurée sur la voiture, sinon celle du plateau (arrêt dès les premiers tours), sinon celle prévue */
   wmOf(G, c, comp) {
@@ -278,7 +286,7 @@ const Strat = {
     if (ty) c.gd = c.sf = 0;
     if (ty === 4) { c.comp = Tyres.fold(pl.comp); c.tire = Trains.mount(this, c, c.comp); c.tt = COMP[c.comp].topt - 22; } else if (ty === 2) { c.tire *= 0.5; c.tt = Math.max(c.tt - 8, COMP[c.comp].topt - 25); }
     if (!RaceK.noRefuel) { c.fuel = Math.min(FUEL.tank, c.fuel + add); c.fuelAtLap = c.fuel; }
-    if (c.S) { c.S.df = clamp(c.S.df + (pl.df | 0), -5, 5); c.S.press = clamp(c.S.press + (pl.press | 0), -5, 5); } pl.df = pl.press = 0;
+    if (c.S) { c.S.df = clamp(c.S.df + (pl.df | 0), -5, 5); c.S.press = clamp(c.S.press + (pl.press | 0), -5, 5); } pl.df = pl.press = 0; pl.man = null;
     if (ty > 0 && c.compsUsed) c.compsUsed.add(c.comp);
     c.svcStops = (c.svcStops || 0) + (ty > 0 ? 1 : 0); c._tw = null;
     const paid = this.spend(Math.round(cost * this.pitK())); this.detail(paid > 0 ? T('Arrêt terminé · −{m}', { m: fmtMoney(paid) }) : T('Arrêt terminé'), 2400);
@@ -289,6 +297,7 @@ const Strat = {
     if (!Strat.cal.done) Strat.calStep(this, dt);
     if (R.flag === 'yellow' || R.formation || R.rolling) for (const c of this.cars) if (c._tw) c._tw.y = true;
     if (R.state === 'green' && (this._fsT = (this._fsT || 0) + dt) > 0.5) { this._fsT = 0; for (const c of this.cars) if (!c.gone && !c.absent) Strat.saveCheck(this, c); }
+    if (R.state === 'green' && (this._acT = (this._acT || 0) + dt) > 0.5) { this._acT = 0; Strat.autoComp(this); }
     if (!RaceK.mstop || R.state !== 'green' || R.formation || R.laps < 4) return;
     for (const c of this.cars) {
       if (c.gone || c.out || c._mstopChecked || c.lapNo < R.laps || c.absent) continue; c._mstopChecked = true;
@@ -329,6 +338,7 @@ const Strat = {
     const [k, v] = a.split(':'), pl = this.plan;
     if (k === 'lit') { pl.litres = clamp(Strat.litres(this) + (+v), FUEL.step, FUEL.tank); pl.fuel = 2; }
     else if (k in pl || k === 'tyres' || k === 'rep') pl[k] = +v;
+    if (k === 'comp') pl.man = MFD.adv(this).wantWet;          // choix du joueur, et le temps qu'il faisait alors (Strat.autoComp)
     /* audit 7 : changé pendant l'arrêt (pause dans la boîte) : le carburant et la durée sont recalculés (avant, seuls l'appui et la pression comptaient) */
     const c = this.player, p = c && c.pit;
     if (p && (p.stage === 'service' || p.stage === 'in') && p.dur != null) { const t = p.stage === 'service' ? p.t || 0 : 0; p.fuelAdd = this.fuelAdd(c); p.dur = Math.max(t + 0.3, this.serviceTime(c)); }

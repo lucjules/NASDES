@@ -36,6 +36,7 @@ reconnaissance. Les volants payants n'existent plus.
 
 - **Rachat** : le prix comprend une caisse de départ (1,5 W), pour ne pas commencer à sec.
 - **Plafond de dépenses** : pièces de la voiture, usine et personnel, 1,2 W par course. La paie des courses restantes est réservée
+- **Moteur** (`js/13p-moteurs.js`) : son prix remplace 65 % du poste « pièces » d’une course ; le reste part dans les révisions (10 % de W chacune). Du moins cher au plus cher, une saison varie de moins de 10 %.
   d'avance : on ne peut donc pas le dépasser. Les salaires des pilotes et les frais de course n'y comptent pas.
 - **Primes de l'équipe** : une part de chaque prime revient aux mécaniciens et aux pilotes (40 % d'une victoire, 12 % d'une 10e place). Gagner
   rapporte donc toujours, mais une bonne écurie ne s'enrichit plus sans fin.

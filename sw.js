@@ -86,6 +86,7 @@ const FILES = [
   'js/08b-doigt.js',
   'js/09-camera.js',
   'js/09b-replay.js',
+  'js/09c-plafonds.js',
   'js/10-ai.js',
   'js/10b-ligne.js',
   'js/11-assist.js',
