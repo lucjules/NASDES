@@ -108,7 +108,7 @@ const SET_REGROUP = {
   foes: ['chaos', 'aiAdapt', 'coach'],
   carr: ['teamOrders', 'ballast', 'revgrid', 'press'],
   race: ['skill', 'phys', 'weather', 'disc', 'track', 'laps', 'qualy', 'stages', 'dmg'],          // choisis en course rapide et en carrière : pas ici
-  drive: ['assist', 'esp', 'hint', 'gearbox', 'autogas', 'flash', 'cam', 'mirror'],
+  drive: ['assist', 'brakeA', 'abs', 'tc', 'esp', 'rline', 'hint', 'gearbox', 'autogas', 'flash', 'cam', 'mirror'],
   drive2: ['pitmode', 'pitgame', 'clutch', 'scHold'],
   gfx: ['quality'],
   gfx2: ['fpsCap', 'draw', 'battery', 'showFps'],
