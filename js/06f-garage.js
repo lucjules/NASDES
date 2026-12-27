@@ -9,7 +9,8 @@
 const BoxDecor = (() => {
   const RUB = [0.05, 0.05, 0.06], FLANK = [0.1, 0.1, 0.12], STEEL = [0.72, 0.74, 0.78], CHROME = [0.82, 0.84, 0.88], GUN = [0.34, 0.34, 0.36], BLACK = [0.035, 0.038, 0.045], CARB = [0.07, 0.08, 0.1];
   const RED = [0.62, 0.09, 0.11], GRAPH = [0.13, 0.15, 0.18], YEL = [0.95, 0.72, 0.05], ORANGE = [0.9, 0.4, 0.05], WHITE = [0.86, 0.88, 0.9], WOOD = [0.5, 0.36, 0.22];
-  const RACK = { x: 2.55, y: 1.42, z: -6.45 };
+  const RACK = { x: 0.4, y: 1.42, z: -6.45 };          // au milieu du mur du fond : les cartes du menu, à droite, ne le cachent plus
+  const OUT = { shop: [4.2, 0.36, -3.26], factory: [4.2, 1.24, -3.3], paddock: [2.3, 0.36, -4.16] };          // la prise d'air où se branche le tuyau du pistolet (06e-mecanos.js)
   const arr = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
   /* petite boîte à outils de formes, posée sur un GeoBuilder */
   function kit(B) {
@@ -65,7 +66,46 @@ const BoxDecor = (() => {
   }
   /* cric rouleur, pistolet pneumatique au sol, compresseur, extincteur, poubelle, chandelles */
   function jack(K, x, z, ry) { K.at(x, 0, z, ry); K.rbox(0.3, 0.09, 0.78, 0.02, 0, 0.1, 0, RED); K.box(0.1, 0.05, 0.42, 0, 0.17, 0.1, STEEL, -0.12); K.cyl(0.055, 0.03, 0, 0.21, 0.3, GUN); for (const sx of [-1, 1]) for (const [zz, r] of [[0.32, 0.05], [-0.32, 0.04]]) K.cyl(r, 0.04, sx * 0.17, r, zz, GUN, 0, Math.PI / 2); K.tube([[0, 0.14, -0.36], [0, 0.5, -0.6], [0, 0.95, -0.82]], 0.016, CHROME); K.cyl(0.018, 0.26, 0, 0.95, -0.82, BLACK, 0, Math.PI / 2); K.at(0, 0, 0); }
-  function compressor(K, x, z) { K.at(x, 0, z, 0.5); K.cyl(0.21, 0.85, 0, 0.36, 0, [0.12, 0.3, 0.62], 0, Math.PI / 2); for (const s of [-1, 1]) K.ball(0.2, s * 0.42, 0.36, 0, [0.12, 0.3, 0.62]); K.rbox(0.4, 0.26, 0.26, 0.03, 0.05, 0.72, 0, GRAPH); K.cyl(0.11, 0.05, -0.22, 0.72, 0, GUN, 0, Math.PI / 2); for (const s of [-1, 1]) K.cyl(0.09, 0.05, 0.3 * s, 0.09, 0.2 * s, RUB, Math.PI / 2, 0); K.cyl(0.035, 0.02, 0.3, 0.6, 0.15, WHITE, Math.PI / 2, 0); K.at(0, 0, 0); }
+  /* compresseur : cuve sur roues, moteur, courroie et son carter, manomètres, prise d'air en laiton face à la voiture (OUT) */
+  function compressor(K, x, z) {
+    const T = [0.12, 0.3, 0.62]; K.at(x, 0, z, 0); K.cyl(0.21, 0.85, 0, 0.36, 0, T, 0, Math.PI / 2); for (const s of [-1, 1]) K.ball(0.2, s * 0.42, 0.36, 0, T);
+    K.rbox(0.3, 0.24, 0.24, 0.03, 0.12, 0.72, 0, GRAPH); if (K.L >= 2) for (let i = 0; i < 7; i++) K.box(0.012, 0.2, 0.26, 0.02 + i * 0.034, 0.72, 0, GUN); K.cyl(0.085, 0.24, -0.22, 0.68, 0, GUN, 0, Math.PI / 2); K.rbox(0.05, 0.34, 0.3, 0.02, -0.38, 0.72, 0, RED);
+    for (const s of [-1, 1]) K.cyl(0.09, 0.05, 0.34 * s, 0.09, -0.19, RUB, Math.PI / 2, 0); for (const s of [-1, 1]) K.box(0.04, 0.17, 0.04, 0.34 * s, 0.085, 0.17, BLACK); K.tube([[0.5, 0.5, -0.12], [0.72, 0.72, -0.12], [0.74, 0.74, 0], [0.72, 0.72, 0.12], [0.5, 0.5, 0.12]], 0.014, CHROME);
+    for (const s of [0, 1]) { K.cyl(0.036, 0.022, 0.12 + s * 0.11, 0.6, 0.2, BLACK, Math.PI / 2, 0); K.cyl(0.03, 0.004, 0.12 + s * 0.11, 0.6, 0.213, WHITE, Math.PI / 2, 0); K.box(0.003, 0.024, 0.003, 0.12 + s * 0.11, 0.606, 0.217, RED, 0, 0, s ? 0.8 : -0.5); } K.tube([[0.25, 0.7, 0.12], [0.22, 0.66, 0.2], [0.17, 0.6, 0.18]], 0.008, CHROME);
+    K.cyl(0.022, 0.07, 0, 0.36, 0.215, [0.78, 0.58, 0.2], Math.PI / 2, 0); K.cyl(0.016, 0.03, 0, 0.36, 0.25, CHROME, Math.PI / 2, 0); K.at(0, 0, 0);
+  }
+  /* deux bouteilles d'air sur leur chariot, détendeur et manomètres (garage d'usine) */
+  function bottles(K, x, z) {
+    K.at(x, 0, z); for (const s of [-1, 1]) { K.cyl(0.115, 1.12, s * 0.13, 0.68, 0, s < 0 ? GRAPH : [0.55, 0.58, 0.62]); K.ball(0.114, s * 0.13, 1.24, 0, s < 0 ? GRAPH : [0.55, 0.58, 0.62]); K.cyl(0.03, 0.12, s * 0.13, 1.38, 0, [0.78, 0.58, 0.2]); K.cyl(0.045, 0.02, s * 0.13, 1.45, 0, BLACK); K.cyl(0.1, 0.05, s * 0.29, 0.1, -0.14, RUB, 0, Math.PI / 2); }
+    K.box(0.56, 0.03, 0.32, 0, 0.1, 0, RED); for (const y of [0.45, 0.95]) K.box(0.54, 0.045, 0.012, 0, y, 0.122, STEEL); for (const s of [-1, 1]) K.tube([[s * 0.27, 0.1, -0.14], [s * 0.27, 1.3, -0.14], [s * 0.2, 1.42, -0.2]], 0.014, RED, 4);
+    K.tube([[-0.13, 1.4, 0], [-0.08, 1.4, 0.1], [0, 1.3, 0.13]], 0.01, [0.78, 0.58, 0.2]); K.tube([[0.13, 1.4, 0], [0.08, 1.4, 0.1], [0, 1.3, 0.13]], 0.01, [0.78, 0.58, 0.2]); K.rbox(0.07, 0.07, 0.06, 0.015, 0, 1.28, 0.14, [0.78, 0.58, 0.2]);
+    for (const s of [-1, 1]) { K.cyl(0.034, 0.022, s * 0.065, 1.31, 0.16, BLACK, Math.PI / 2, 0); K.cyl(0.029, 0.004, s * 0.065, 1.31, 0.173, WHITE, Math.PI / 2, 0); } K.cyl(0.014, 0.05, 0, 1.24, 0.18, CHROME, Math.PI / 2, 0); K.at(0, 0, 0);
+  }
+  /* moteur en V sur son support : bloc, culasses, cache-culbuteurs, collecteurs, poulies, admission */
+  function engine(K, x, z, ry) {
+    if (K.L < 2) return;
+    K.at(x, 0, z, ry); for (const s of [-1, 1]) { K.box(0.06, 0.06, 0.95, s * 0.3, 0.09, 0, GUN); for (const e of [-1, 1]) K.cyl(0.05, 0.035, s * 0.3, 0.05, e * 0.42, RUB, 0, Math.PI / 2); K.box(0.05, 0.62, 0.05, s * 0.26, 0.4, -0.05, GUN); } K.box(0.62, 0.06, 0.06, 0, 0.09, -0.1, GUN);
+    K.rbox(0.36, 0.34, 0.56, 0.03, 0, 0.82, 0, [0.4, 0.42, 0.45]); K.rbox(0.28, 0.14, 0.5, 0.03, 0, 0.6, 0, GRAPH);
+    for (const s of [-1, 1]) { K.rbox(0.17, 0.2, 0.55, 0.02, s * 0.2, 1.02, 0, STEEL, 0, 0, -s * 0.75); K.rbox(0.13, 0.07, 0.52, 0.02, s * 0.29, 1.12, 0, RED, 0, 0, -s * 0.75); for (let i = 0; i < 4; i++) K.tube([[s * 0.29, 0.95, -0.2 + i * 0.135], [s * 0.42, 0.86, -0.2 + i * 0.12], [s * 0.4, 0.66, -0.12 + i * 0.06]], 0.021, [0.55, 0.45, 0.36]); K.tube([[s * 0.4, 0.68, 0.1], [s * 0.39, 0.6, -0.1], [s * 0.36, 0.55, -0.42]], 0.036, [0.5, 0.42, 0.35]); }
+    K.rbox(0.2, 0.1, 0.42, 0.03, 0, 1.13, 0, [0.6, 0.62, 0.66]); K.cyl(0.15, 0.08, 0, 1.25, 0, BLACK); K.cyl(0.155, 0.015, 0, 1.3, 0, CHROME); for (const [a, b, q] of [[0, 0.68, 0.085], [0.14, 0.85, 0.055], [-0.12, 0.88, 0.05], [0, 1.0, 0.045]]) K.cyl(q, 0.035, a, b, 0.31, GUN, Math.PI / 2, 0); K.tube([[-0.08, 0.68, 0.32], [-0.165, 0.89, 0.32], [0, 1.045, 0.32], [0.19, 0.86, 0.32], [0.08, 0.66, 0.32], [-0.08, 0.68, 0.32]], 0.008, BLACK, 24);
+    K.at(0, 0, 0);
+  }
+  /* étagère : montants, quatre tablettes, cartons, bidons, caisses */
+  function shelf(K, x, z, ry, w) {
+    if (K.L < 2) return;          // niveau « Bas » : le fond reste nu
+    K.at(x, 0, z, ry); for (const a of [-1, 1]) for (const b of [-1, 1]) K.box(0.04, 2.2, 0.04, a * w / 2, 1.1, b * 0.22, GUN);
+    const C = [[0.62, 0.47, 0.3], [0.1, 0.3, 0.62], GRAPH, RED, [0.55, 0.42, 0.27], ORANGE]; for (let j = 0; j < 4; j++) { const y = 0.12 + j * 0.62; K.box(w + 0.02, 0.03, 0.48, 0, y, 0, STEEL); let u = -w / 2 + 0.08, i = j * 2; while (u < w / 2 - 0.25 && j < 4) { const b = 0.2 + ((i * 7) % 5) * 0.045, h = 0.18 + ((i * 5) % 4) * 0.06, c = C[i % 6]; if (i % 3 === 2) { K.cyl(0.08, 0.24, u + 0.09, y + 0.135, 0, c); K.cyl(0.025, 0.04, u + 0.09, y + 0.27, 0, BLACK); u += 0.21; } else { K.box(b, h, 0.36, u + b / 2, y + 0.015 + h / 2, 0, c); K.box(b * 0.5, h * 0.35, 0.004, u + b / 2, y + 0.015 + h * 0.5, 0.186, WHITE); u += b + 0.05; } i++; } }
+    K.at(0, 0, 0);
+  }
+  /* petite desserte à roulettes, près de la voiture : douilles, écrous, chiffon, clé dynamométrique */
+  function cart(K, x, z, ry, col) {
+    K.at(x, 0, z, ry); for (const y of [0.24, 0.84]) { K.rbox(0.72, 0.03, 0.46, 0.01, 0, y, 0, col); for (const s of [-1, 1]) { K.box(0.72, 0.06, 0.012, 0, y + 0.03, s * 0.23, col); K.box(0.012, 0.06, 0.46, s * 0.36, y + 0.03, 0, col); } }
+    for (const a of [-1, 1]) for (const b of [-1, 1]) { K.box(0.03, 0.72, 0.03, a * 0.34, 0.5, b * 0.21, STEEL); K.cyl(0.05, 0.03, a * 0.32, 0.05, b * 0.19, RUB, 0, Math.PI / 2); K.box(0.02, 0.09, 0.03, a * 0.34, 0.11, b * 0.2, GUN); }
+    for (let i = 0; i < 6; i++) K.cyl(0.014 + i * 0.0025, 0.05, -0.27 + i * 0.055, 0.88, -0.13, CHROME); K.cyl(0.012, 0.44, 0.02, 0.875, 0.1, CHROME, 0, Math.PI / 2); K.cyl(0.017, 0.12, -0.2, 0.875, 0.1, RED, 0, Math.PI / 2); K.cyl(0.024, 0.04, 0.24, 0.875, 0.1, GUN);
+    K.rbox(0.15, 0.035, 0.12, 0.012, 0.22, 0.875, -0.08, WHITE, 0, 0.4); K.cyl(0.035, 0.18, 0.06, 0.95, -0.02, [0.1, 0.35, 0.75]); K.rbox(0.3, 0.16, 0.24, 0.02, -0.12, 0.34, 0, GRAPH); K.cyl(0.07, 0.2, 0.2, 0.36, 0, ORANGE); K.at(0, 0, 0);
+  }
+  /* rideau métallique sur le mur de gauche, avec ses glissières et son coffre */
+  function shutter(K, z, w, h) { for (let i = 0; i < Math.round(h / 0.16); i++) K.box(0.05, 0.13, w, -8.95, 0.1 + i * 0.16, z, [0.62, 0.65, 0.7], 0, 0, 0.12); for (const s of [-1, 1]) K.box(0.12, h, 0.1, -8.94, h / 2, z + s * (w / 2 + 0.05), GUN); K.rbox(0.4, 0.42, w + 0.3, 0.03, -8.85, h + 0.2, z, GRAPH); K.box(0.08, 0.05, 0.4, -8.9, 0.6, z, BLACK); for (let i = 0; i < 6; i++) K.box(0.012, 0.2, 0.09, -8.87, 1.0, z - w / 2 - 0.05 + (i % 2) * (w + 0.1), i < 2 ? YEL : BLACK); }
   function stand(K, x, z, h) { for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; K.tube([[x + Math.cos(a) * 0.035, h - 0.05, z + Math.sin(a) * 0.035], [x + Math.cos(a) * 0.13, 0.012, z + Math.sin(a) * 0.13]], 0.013, RED, 2); } K.cyl(0.022, 0.12, x, h - 0.06, z, STEEL); K.box(0.09, 0.02, 0.05, x, h - 0.01, z, GUN); }
   /* lampe d'atelier sur pied */
   function lampStand(K, x, z, ry) { K.at(x, 0, z, ry); for (const a of [0, 2.1, 4.2]) K.tube([[0, 0.5, 0], [Math.cos(a) * 0.38, 0.02, Math.sin(a) * 0.38]], 0.012, YEL, 2); K.cyl(0.016, 1.5, 0, 1.2, 0, YEL); K.rbox(0.62, 0.05, 0.05, 0.01, 0, 1.95, 0, YEL); for (const s of [-1, 1]) { K.rbox(0.27, 0.2, 0.07, 0.015, s * 0.17, 1.86, 0.05, YEL, -0.15); K.box(0.22, 0.15, 0.01, s * 0.17, 1.855, 0.093, [0.9, 0.95, 1], -0.15); } K.at(0, 0, 0); }
@@ -88,12 +128,13 @@ const BoxDecor = (() => {
       K.cyl(0.075, 0.42, -7.4, 1.72, -6.88, RED); K.ball(0.075, -7.4, 1.93, -6.88, RED); K.cyl(0.02, 0.08, -7.4, 2.03, -6.88, BLACK); K.tube([[-7.38, 2.03, -6.86], [-7.27, 1.9, -6.84], [-7.3, 1.6, -6.84]], 0.011, BLACK);
     }
     if (tier === 'shop') {
-      chest(K, -6.3, -6.5, 0, RED, 1.25, true); chest(K, -4.85, -6.5, 0, RED, 1.35); chest(K, -3.35, -6.5, 0, RED, 1.35); toolBoard(K, -4.1, 2.12, -6.95, 2.9);
-      L = rack(K, o.own ? 'own' : RUB); compressor(K, 5.4, -6.1); jack(K, -3.1, 1.7, 2.3); lampStand(K, -4.4, -3.1, 0.95);
+      chest(K, -6.3, -6.5, 0, RED, 1.25, true); chest(K, -4.85, -6.5, 0, RED, 1.35); chest(K, -3.35, -6.5, 0, RED, 1.35); toolBoard(K, -5.0, 2.16, -6.95, 2.7);
+      L = rack(K, o.own ? 'own' : RUB); compressor(K, OUT.shop[0], OUT.shop[2] - 0.265); jack(K, -3.1, 1.7, 2.3); lampStand(K, -4.4, -3.1, 0.95); engine(K, 3.75, -6.1, -0.5); shelf(K, 5.6, -6.65, 0, 1.7); shelf(K, 7.5, -6.65, 0, 1.7); cart(K, -2.15, -1.75, 0.35, RED); shutter(K, 1.5, 3.4, 3.3);
+      K.rbox(1.3, 0.8, 0.05, 0.02, -1.6, 0.42, -6.78, body, -0.12); K.rbox(1.2, 0.3, 0.05, 0.02, -1.5, 0.17, -6.62, GRAPH, -0.16);          // panneaux de carrosserie de rechange, contre le mur
       for (let i = 0; i < 3; i++) K.cyl(0.29, 0.86, -8.3, 0.43, -4.2 + i * 0.68, i === 1 ? [0.1, 0.28, 0.55] : GRAPH);
       for (let i = 0; i < 4; i++) tyre(K, -8.35, 0.16 + i * 0.31, -1.4, 0.34, 0.3, RUB, true); for (let i = 0; i < 3; i++) tyre(K, -8.25, 0.16 + i * 0.31, -0.6, 0.34, 0.3, RUB, true);
     } else if (fx) {
-      chest(K, -6.5, -6.5, 0, GRAPH, 1.3, true); chest(K, -5.05, -6.5, 0, GRAPH, 1.4); L = rack(K, o.own ? 'own' : body); jack(K, -3.1, 1.7, 2.3);
+      chest(K, -6.5, -6.5, 0, GRAPH, 1.3, true); chest(K, -5.05, -6.5, 0, GRAPH, 1.4); L = rack(K, o.own ? 'own' : body); jack(K, -3.1, 1.7, 2.3); bottles(K, OUT.factory[0], OUT.factory[2] - 0.205); cart(K, -2.3, -2.35, 0.35, GRAPH); shelf(K, 5.6, -6.65, 0, 1.7); shutter(K, 1.5, 3.4, 3.3); engine(K, 3.75, -6.1, -0.5);
       K.rbox(3.4, 0.05, 0.8, 0.01, -2.0, 0.76, -6.45, [0.16, 0.18, 0.22]); for (const x of [-3.6, -0.4]) { K.box(0.05, 0.74, 0.7, x, 0.37, -6.45, GUN); } K.box(3.1, 0.4, 0.03, -2.0, 0.5, -6.75, GRAPH);
       for (const x of [-3.05, -2.0, -0.95]) { K.rbox(0.98, 0.6, 0.04, 0.012, x, 1.2, -6.6, BLACK); K.box(0.05, 0.3, 0.05, x, 0.85, -6.65, GUN); K.box(0.3, 0.015, 0.18, x, 0.79, -6.62, GUN); K.box(0.42, 0.018, 0.14, x, 0.795, -6.25, BLACK); K.rbox(0.06, 0.03, 0.1, 0.008, x + 0.3, 0.8, -6.25, BLACK); }
       for (const x of [-2.75, -1.2]) { K.at(x, 0, -5.75, x > -2 ? 2.7 : 3.5); K.rbox(0.44, 0.07, 0.42, 0.02, 0, 0.5, 0, GRAPH); K.rbox(0.42, 0.5, 0.05, 0.02, 0, 0.84, -0.2, GRAPH, -0.1); K.cyl(0.025, 0.4, 0, 0.28, 0, GUN); for (let i = 0; i < 5; i++) K.tube([[0, 0.1, 0], [Math.cos(i * TAU / 5) * 0.27, 0.05, Math.sin(i * TAU / 5) * 0.27]], 0.014, GUN, 2); K.at(0, 0, 0); }
@@ -108,7 +149,7 @@ const BoxDecor = (() => {
       K.rbox(2.0, 0.045, 0.8, 0.01, -5.4, 0.74, -6.1, WHITE); for (const x of [-6.25, -4.55]) for (const s of [-1, 1]) K.tube([[x, 0.72, -6.1 + s * 0.3], [x, 0.01, -6.1 - s * 0.3]], 0.014, STEEL, 2);
       K.rbox(0.5, 0.24, 0.26, 0.02, -5.9, 0.89, -6.1, RED); K.cyl(0.05, 0.22, -5.3, 0.87, -6.2, ORANGE); K.cyl(0.035, 0.18, -5.1, 0.85, -6.05, [0.1, 0.35, 0.75]); K.box(0.32, 0.02, 0.22, -4.8, 0.775, -6.05, BLACK);
       chest(K, -2.2, -6.3, 0, RED, 1.1); K.rbox(0.34, 0.42, 0.18, 0.03, -3.4, 0.21, -6.4, RED); K.tube([[-3.5, 0.42, -6.4], [-3.4, 0.5, -6.4], [-3.3, 0.42, -6.4]], 0.014, RED);
-      for (const [x, z, n] of [[1.2, -6.4, 6], [1.62, -6.4, 5], [1.4, -6.05, 4]]) for (let i = 0; i < n; i++) tyre(K, x, 0.075 + i * 0.145, z, 0.15, 0.14, RUB, true);
+      compressor(K, OUT.paddock[0], OUT.paddock[2] - 0.265); for (const [x, z, n] of [[1.2, -6.4, 6], [1.62, -6.4, 5], [1.4, -6.05, 4]]) for (let i = 0; i < n; i++) tyre(K, x, 0.075 + i * 0.145, z, 0.15, 0.14, RUB, true);
       for (const [x, z] of [[-14, -16], [7, -19], [-26, -4]]) { K.box(0.16, 9, 0.16, x, 4.5, z, GRAPH); K.box(1.4, 0.5, 0.3, x, 9, z + 0.2, [1, 0.95, 0.7]); }
     }
     if (o.off) { const S = o.size, h = 0.33; for (const x of [-1, 1]) for (const z of [-0.95, 1.0]) stand(K, x * 0.5, z, h); }
@@ -118,13 +159,18 @@ const BoxDecor = (() => {
   }
   /* sol peint : dalles, joints, usure ; peint une fois par lieu */
   function floorTex(pd) {
-    const c = document.createElement('canvas'), n = 512; c.width = c.height = n; const x = c.getContext('2d'), rnd = (i) => { const v = Math.sin(i * 127.1) * 43758.5453; return v - Math.floor(v); };
-    x.fillStyle = pd ? '#8a8a8a' : '#e4e4e4'; x.fillRect(0, 0, n, n);
-    for (let i = 0; i < (pd ? 5200 : 1400); i++) { const v = rnd(i), d = pd ? 90 + v * 110 : 205 + v * 45; x.fillStyle = 'rgba(' + d + ',' + d + ',' + d + ',' + (pd ? 0.55 : 0.35) + ')'; x.fillRect(rnd(i + 0.3) * n, rnd(i + 0.7) * n, pd ? 2 : 1 + v * 3, pd ? 2 : 1); }
-    if (!pd) { x.strokeStyle = 'rgba(40,42,48,.5)'; x.lineWidth = 2; x.strokeRect(1, 1, n - 2, n - 2); }
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(pd ? 24 : 18, pd ? 24 : 18); t.anisotropy = 8; return t;
+    const c = document.createElement('canvas'), n = pd ? 512 : 1024; c.width = c.height = n; const x = c.getContext('2d'), rnd = (i) => { const v = Math.sin(i * 127.1) * 43758.5453; return v - Math.floor(v); };
+    const T = pd ? 1 : 4, d0 = n / T;
+    if (pd) { x.fillStyle = '#8a8a8a'; x.fillRect(0, 0, n, n); } else for (let i = 0; i < T * T; i++) { const v = 214 + Math.round(rnd(i + 0.5) * 18); x.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; x.fillRect((i % T) * d0, Math.floor(i / T) * d0, d0, d0); }          // chaque dalle a sa teinte
+    for (let i = 0; i < (pd ? 5200 : 9000); i++) { const v = rnd(i), d = pd ? 90 + v * 110 : 195 + v * 55; x.fillStyle = 'rgba(' + d + ',' + d + ',' + d + ',' + (pd ? 0.55 : 0.3) + ')'; x.fillRect(rnd(i + 0.3) * n, rnd(i + 0.7) * n, pd ? 2 : 1 + v * 2, pd ? 2 : 1); }
+    if (!pd) {          // joints, traces de roulage, taches d'huile effacées
+      for (let i = 0; i < 9; i++) { x.strokeStyle = 'rgba(50,52,58,' + (0.05 + rnd(i) * 0.06) + ')'; x.lineWidth = 9; x.beginPath(); const X = rnd(i + 0.2) * n, Y = rnd(i + 0.6) * n; x.moveTo(X, Y); x.quadraticCurveTo(X + (rnd(i + 0.8) - 0.5) * 200, Y + 90, X + (rnd(i + 0.4) - 0.5) * 260, Y + 220); x.stroke(); }
+      for (let i = 0; i < 7; i++) { const X = 60 + rnd(i + 5) * (n - 120), Y = 60 + rnd(i + 5.5) * (n - 120), R = 12 + rnd(i + 5.2) * 34, g = x.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, 'rgba(60,58,56,.2)'); g.addColorStop(0.8, 'rgba(60,58,56,.1)'); g.addColorStop(1, 'rgba(60,58,56,0)'); x.fillStyle = g; x.fillRect(X - R, Y - R, 2 * R, 2 * R); }
+      x.strokeStyle = 'rgba(40,42,48,.5)'; x.lineWidth = 3; for (let i = 0; i <= T; i++) { x.beginPath(); x.moveTo(i * d0, 0); x.lineTo(i * d0, n); x.moveTo(0, i * d0); x.lineTo(n, i * d0); x.stroke(); }
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(pd ? 24 : 4.5, pd ? 24 : 4.5); t.anisotropy = 8; return t;
   }
   /* pistolet pneumatique (nez vers +z), tablette, chiffon */
-  function gunMesh(mat) { const old = GeoBuilder.tagMat; GeoBuilder.tagMat = true; const B = new GeoBuilder(); GeoBuilder.tagMat = old; const K = kit(B); K.cyl(0.042, 0.17, 0, 0, 0, RED, Math.PI / 2, 0); K.cyl(0.046, 0.03, 0, 0, -0.09, BLACK, Math.PI / 2, 0); K.cyl(0.036, 0.05, 0, 0, 0.1, STEEL, Math.PI / 2, 0, 0.024); K.cyl(0.02, 0.07, 0, 0, 0.16, CHROME, Math.PI / 2, 0); K.rbox(0.036, 0.15, 0.048, 0.012, 0, -0.1, -0.02, BLACK, 0.12); K.box(0.014, 0.035, 0.014, 0, -0.06, 0.02, STEEL); K.tube([[0, -0.17, -0.02], [0, -0.26, -0.05], [0, -0.36, -0.16]], 0.01, ORANGE); const g = B.build(); CarFinish.prep(g); return new THREE.Mesh(g, mat); }
-  return { build, floorTex, gunMesh, kit, RACK };
+  function gunMesh(mat) { const old = GeoBuilder.tagMat; GeoBuilder.tagMat = true; const B = new GeoBuilder(); GeoBuilder.tagMat = old; const K = kit(B); K.cyl(0.042, 0.17, 0, 0, 0, RED, Math.PI / 2, 0); K.cyl(0.046, 0.03, 0, 0, -0.09, BLACK, Math.PI / 2, 0); K.cyl(0.036, 0.05, 0, 0, 0.1, STEEL, Math.PI / 2, 0, 0.024); K.cyl(0.02, 0.095, 0, 0, 0.1675, CHROME, Math.PI / 2, 0); K.cyl(0.0225, 0.012, 0, 0, 0.18, GUN, Math.PI / 2, 0); K.cyl(0.047, 0.012, 0, 0, 0.03, BLACK, Math.PI / 2, 0); K.box(0.03, 0.012, 0.09, 0, 0.044, -0.02, GRAPH); K.rbox(0.036, 0.15, 0.048, 0.012, 0, -0.1, -0.02, BLACK, 0.12); K.box(0.014, 0.035, 0.014, 0, -0.06, 0.02, STEEL); K.cyl(0.013, 0.035, 0, -0.18, -0.034, [0.78, 0.58, 0.2], 0.12, 0); /* raccord d'air : le tuyau (06e-mecanos.js) part d'ici */ const g = B.build(); CarFinish.prep(g); return new THREE.Mesh(g, mat); }
+  return { build, floorTex, gunMesh, kit, RACK, OUT };
 })();

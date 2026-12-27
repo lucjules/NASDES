@@ -116,13 +116,13 @@ Seize voitures dans `js/05xa-epoques-fermees.js` (`ERA_BODIES`), deux par époqu
 | Époque | Voitures | Ce qui les fait reconnaître |
 | --- | --- | --- |
 | `sk70` | Halcyon Faucon, Redstone Sultan 500 | nez pointu et aileron géant ; coupé fuyant, pare-chocs chromés |
-| `sk87` | Ironwood Regent, Halcyon Zéphyr | berline carrée ; première coque arrondie |
-| `sk03` | Redstone Comète, Ironwood Vaillant | coques lisses, phares en autocollants, béquet plat |
-| `en70` | Rheinau Zwölf, Valdoro Dodici | très basses, douze cylindres, turbine ou trompettes sur le capot |
-| `en88` | Rheinau Komet, Kitano Shinden | longue queue, tunnels, grand aileron, roues arrière cachées (Shinden) |
-| `en14` | Morvane Éclair, Rheinau Volta | ailes hautes, dérive, prises d'air sur les passages de roue |
+| `sk87` | Ironwood Regent, Halcyon Zéphyr | trois boîtes à angles droits ; première coque arrondie |
+| `sk03` | Redstone Comète, Ironwood Vaillant | un galet ; coque lisse, phares en autocollants, béquet plat |
+| `en70` | Rheinau Zwölf, Valdoro Dodici | toute ronde, poupe relevée et ronds blancs ; barquette sans toit, douze trompettes |
+| `en88` | Rheinau Komet, Kitano Shinden | longue queue, roues arrière cachées ; coin bas, aileron à trois étages |
+| `en14` | Morvane Éclair, Rheinau Volta | nez détaché entre deux ailes séparées, grande dérive |
 | `rx86` | Morvane Fureur, Rheinau Sturm | ailerons devant et derrière, phares longue portée ; pelle géante |
-| `rxe` | Kitano Raiden, Morvane Luciole | face pleine, bandeaux de lumière, éclair de sécurité |
+| `rxe` | Kitano Raiden, Morvane Luciole | un seul volume, face pleine, jantes carénées, bandeaux de lumière |
 
 - `Modeles.eras(kind)` donne les numéros de l'époque en cours, `Modeles.get(kind, i)` la fiche, `Modeles.snd(kind, i)` le moteur. Tout passe par là : grille, garage, course rapide.
 - Une forme se règle comme celles d'aujourd'hui (`StockCar.shell`, `js/05t-stockcar.js`). La longueur, pare-chocs compris, doit rester à 8 % de la fiche (`js/05y-epoques.js`).
@@ -211,12 +211,31 @@ Les dix modèles sont dans `js/05x-terre-fermees.js`, ajoutés à `Fermees.ALL` 
 - **Triangles** (Très haut) : tondeuse 10 800, late 13 900, derby 14 100, rallycross 15 000 à 18 100, legends 15 200, camions monstres 17 200 à 18 100.
 - Phares et feux stop : `LAMPS` (`06b-night.js`), `BRAKE_POS` (`05-car.js`), `lamp` et `brake` (`05s-modeles.js`), à recaler si le dessin bouge.
 
+## Vue de derrière, livrées et jantes
+
+En course, le joueur voit surtout l'arrière des voitures.
+
+- Le bas du bouclier remonte derrière les roues (`up`) et ses coins sont échancrés (`rc`) : les pneus arrière se voient. `rc: 0` pour les voitures à pare-chocs droit (pick-up, legends, derby).
+- L'extracteur (`diffuser`) tient entre les pneus arrière.
+- Chaque écurie adverse a son motif et ses jantes (`teamLook`, `js/05d-livery.js`), les mêmes pour ses deux voitures. Une livrée choisie par le joueur passe avant.
+- Lettrage des pneus selon la catégorie (`LETTERS`, `js/05n-finition.js`) : jaune en stock-car, pick-up et late, bleu en tourisme, flancs blancs en legends, rien en derby.
+
+Options de `StockCar.shell` ajoutées : `spy` (sans toit), `xc` (colonnes du capot creusé), `fan` (1 : jante carénée, 2 : jante en tôle), `hd` (sans poignée d'origine), `up`, `rc`.
+
+## Voir toutes les voitures d'un coup
+
+`node tools/audit/planche.js --cars=hyper,gt:1 --views=av,ar,dos,loin --lv=3 --out=/tmp/planche.jpg` : une image, une ligne par voiture. `--lv` est le niveau de détail (1 : Moyen, 2 : Haut, 3 : Très haut).
+
+## Détail selon le réglage
+
+`CarLOD.of(car)` : en Moyen (réglage Auto du téléphone) et en Haut, la voiture du joueur est au détail 3 ; en Moyen, les autres sont au détail 2 de près et 1 de loin. Avant, tout le plateau était au détail 1 en Moyen : des formes nues, sans joints ni vraies jantes.
+
 ## Voitures lointaines
 
-Aux niveaux Haut et plus, une voiture loin de la caméra est dessinée avec une carrosserie allégée (`FarBody`, `js/15zzp-ombres.js`) :
+Aux niveaux Moyen et plus, une voiture loin de la caméra est dessinée avec une carrosserie allégée (`FarBody`, `js/15zzp-ombres.js`) :
 la même silhouette, construite à un niveau de détail plus bas.
 
-- Distance : 50 m en Haut, 40 m en Très haut et Hyper, 70 m en Hyper Max. Avec un téléobjectif, c'est plus loin ; sur téléphone, un peu moins.
+- Distance : 22 m en Moyen, 50 m en Haut, 40 m en Très haut et Hyper, 70 m en Hyper Max. Avec un téléobjectif, c'est plus loin ; sur téléphone, un peu moins.
 - Les voitures de même livrée partagent la forme. Elle est préparée derrière l'écran de chargement.
 - Les roues tournent et les salissures suivent. Le joueur, une voiture personnalisée et une voiture abîmée gardent leur vraie carrosserie.
 - Mesure : 30 GT sur `road` en Hyper, 1 418 000 triangles avant, 1 186 000 après (budget 1 200 000) :

@@ -286,7 +286,7 @@ const Game = {
       const L = LIVERIES[(c.id - 1) % LIVERIES.length], lv = Meta.livery(c.tm), col = lv ? lv[0] : L[0], acc = lv ? lv[1] : L[1]; let recol = col !== c.color || acc !== c.accent;          // audit 8 (lot A3) : les deux voitures d'une écurie ont la même livrée (numéro et casque différents)
       { const n = this.carNum(c); if (n !== c.num) { c.num = n; recol = true; } } const lk = lv ? Marques.team(c.tm, D.id, 1)[0] : null; if (lk !== (c.logoK == null ? null : c.logoK)) recol = true;
       c.color = col; c.accent = acc; c.logoK = lk; { const fk = KartFun.look(c); if (fk !== (c.fk || '')) { c.fk = fk; recol = true; } }          // Kart fun : chacun son kart et sa tenue
-      if (recol || (c.kind || 'stock') !== D.body || c.mdl !== Modeles.forCar(D.body, c, this) || c.lod !== CarLOD.lv) rebuildCar(c, D.body);
+      if (recol || (c.kind || 'stock') !== D.body || c.mdl !== Modeles.forCar(D.body, c, this) || c.lod !== CarLOD.of(c)) rebuildCar(c, D.body);
       c.mass = CFG.car.mass; applyDiscipline(c, D); Concept.apply(c, cptOf(c), D.id); if (typeof Inter !== 'undefined') Inter.apply(c, genSp);
     }      // silhouette et caractéristiques de la discipline (masse remise à la base avant : sinon elle baissait d'une course à l'autre)
     if (sp) Modes.setup(this, sp);
@@ -352,8 +352,9 @@ const Game = {
     const c = this.player; c.place(c.pj.s, clamp(c.pj.lat, -6, 6)); c.draft = 0; ChaseCam.snap();
   },
   setPause(p) { this.paused = p; $('pause').classList.toggle('on', p); if (p) { $('standings').classList.remove('on'); MFD.close(this); } { const q = $('qualy'); if (q) q.style.visibility = p ? 'hidden' : ''; } if (p) PauseMenu.open(); Sound.hold(p); },      // le bandeau des qualifications passait sur le menu pause (audit 6)
-  toast(msg, ms) {
-    const t = $('toast'); t.textContent = T(msg); t.classList.add('on');
+  /* p : valeurs des {paramètres} du texte. La clé est traduite ici, une seule fois */
+  toast(msg, ms, p) {
+    const t = $('toast'); t.textContent = T(msg, p); t.classList.add('on');
     clearTimeout(this._tt); let n = 0;
     /* pas de place à l'écran (15zzzk-place.js) : le message attend son tour, six secondes au plus, au lieu de passer sans être vu */
     const fin = () => { if (t._pc && n < 12) { n++; this._tt = setTimeout(fin, 500); } else if (n && n < 20) { n = 20; this._tt = setTimeout(fin, 1300); } else t.classList.remove('on'); };

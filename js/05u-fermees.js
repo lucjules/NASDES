@@ -10,9 +10,9 @@ const Fermees = (() => {
   /* ---------- peau : un quadrilatère posé sur la tôle, à off mètres au-dessus ----------
      on : « deck » [x, z], « side » [z, y], « nose » et « tail » [x, y] ; des deux côtés de la voiture sauf si one */
   const skin = (K, on, q, col, o) => {
-    o = o || {}; const n = o.n || [1, 1, 2, 3, 5][K.L], off = o.off || 0.006, sp = K.sp;
+    o = o || {}; const off = o.off || (on === 'side' || on === 'deck' ? 0.0085 : 0.006), sp = K.sp, wide = on === 'nose' || on === 'tail' ? Math.max(Math.abs(q[1][0] - q[0][0]), Math.abs(q[2][0] - q[3][0])) : 0, n = o.n || Math.max([1, 1, 2, 3, 5][K.L], K.L ? Math.ceil(wide / [1, 0.42, 0.21, 0.14, 0.1][K.L]) : 0);          // une pièce large suit l'arrondi du nez ou de la poupe : avant, elle coupait tout droit et la tôle la mangeait
     for (const s of o.one ? [1] : [1, -1]) {
-      const P = []; for (let i = 0; i <= n; i++) { const r = []; for (let j = 0; j <= n; j++) { const u = i / n, v = j / n, a = sp(sp(q[0][0], q[1][0], u), sp(q[3][0], q[2][0], u), v), b = sp(sp(q[0][1], q[1][1], u), sp(q[3][1], q[2][1], u), v);
+      const P = []; const m = o.n || [1, 1, 2, 3, 5][K.L]; for (let i = 0; i <= n; i++) { const r = []; for (let j = 0; j <= m; j++) { const u = i / n, v = j / m, a = sp(sp(q[0][0], q[1][0], u), sp(q[3][0], q[2][0], u), v), b = sp(sp(q[0][1], q[1][1], u), sp(q[3][1], q[2][1], u), v);
         r.push(on === 'deck' ? [s * a, K.deckY(a, b) + off, b] : on === 'side' ? [s * (K.side(a, b) + off), b, a] : on === 'nose' ? [s * a, b + off * 0.5, K.face(a, b) + off] : [s * a, b, K.z0 - 0.035 * (1 - Math.min(1, a / K.side(K.z0, b)) ** 2) - off]); } P.push(r); }
       K.grid(P, col, on === 'deck' ? () => [0, 1, 0] : on === 'side' ? () => [s, 0, 0] : on === 'nose' ? () => [0, 0.5, 1] : () => [0, 0, -1], 0);
     }
@@ -21,7 +21,7 @@ const Fermees = (() => {
   /* lentille : une calotte posée dans la tôle, cerclée ; se lit de tous les côtés */
   const lens = (K, x, y, r, col, z, dir) => { const seg = K.L >= 3 ? 16 : 8; for (const s of [1, -1]) { const zz = z == null ? K.face(x, y) : z; K.B.addGeo(new THREE.SphereGeometry(r, seg, K.L >= 3 ? 5 : 3, 0, TAU, 0, Math.PI / 2).rotateX((dir || 1) * Math.PI / 2).scale(1, 1, 0.55), new THREE.Matrix4().makeTranslation(s * x, y, zz + (dir || 1) * r * 0.1), () => col, 0); } };
   /* prise d'air ou calandre : fond noir, lames */
-  const mouth = (K, q, n, o) => { const { BLACK, GUN } = K.C; skin(K, 'nose', q, BLACK, Object.assign({ one: 1 }, o)); if (K.L === 2) n = Math.ceil(n / 2); if (K.L >= 2) for (let i = 1; i < n; i++) { const v = i / n, a = K.sp(q[0][0], q[3][0], v), b = K.sp(q[1][0], q[2][0], v), y = K.sp(q[0][1], q[3][1], v); for (const s of o && !o.one ? [1, -1] : [1]) for (const [x0, x1] of o && !o.one ? [[a, b]] : [[a, 0], [0, b]]) K.bar([s * x0, y, K.face(x0, y) + 0.014], [s * x1, y, K.face(x1, y) + 0.014], 0.009, (o && o.col) || GUN); } };
+  const mouth = (K, q, n, o) => { const { BLACK, GUN } = K.C; skin(K, 'nose', q, BLACK, Object.assign({ one: 1 }, o)); if (K.L === 2) n = Math.ceil(n / 2); if (K.L >= 2) for (let i = 1; i < n; i++) { const v = i / n, a = K.sp(q[0][0], q[3][0], v), b = K.sp(q[1][0], q[2][0], v), y = K.sp(q[0][1], q[3][1], v); for (const s of o && !o.one ? [1, -1] : [1]) for (const [x0, x1] of o && !o.one ? [[a, b]] : [[a, 0], [0, b]]) for (let c = K.L >= 3 ? 3 : 1, j = 0; j < c; j++) { const xa = K.sp(x0, x1, j / c), xb = K.sp(x0, x1, (j + 1) / c); K.bar([s * xa, y, K.face(xa, y) + 0.02], [s * xb, y, K.face(xb, y) + 0.02], 0.009, (o && o.col) || GUN); } } };
   /* phare en amande : logement noir, deux projecteurs, signature de jour */
   const almond = (K, q, day, r) => {
     const { BLACK, LITE, CHROME } = K.C; skin(K, 'nose', q, BLACK, { off: 0.008 });
@@ -48,9 +48,11 @@ const Fermees = (() => {
     if (K.L >= 2 && o.canard) for (const [cy, l] of o.canard) for (const s of [1, -1]) { const zc = K.z1 - 0.16, g = new THREE.BoxGeometry(0.13, 0.014, l).rotateX(-0.22).rotateZ(s * -0.12); K.B.addGeo(g, new THREE.Matrix4().makeTranslation(s * (K.side(zc, cy) + 0.045), cy, zc), () => DARK, 0, 2); }
   };
   /* extracteur : fond noir qui remonte, ailettes verticales */
+  /* il tient entre les pneus arrière, que l'on voit de derrière ; ses ailettes pendent sous la rampe et la suivent (avant : un peigne plus large que les roues, qui traînait sous la caisse) */
   const diffuser = (K, w, y1, n, l) => {
-    const { BLACK, DARK } = K.C, z = K.z0; K.tri([-w / 2, K.y0, z + l], [w / 2, K.y0, z + l], [w / 2, y1, z - 0.07], BLACK, [0, -1, -0.3], 0); K.tri([-w / 2, K.y0, z + l], [w / 2, y1, z - 0.07], [-w / 2, y1, z - 0.07], BLACK, [0, -1, -0.3], 0); K.box(w, 0.022, 0.08, 0, y1, z - 0.05, DARK);
-    if (K.L >= 1) for (let i = 0; i < n; i++) { const x = (i / (n - 1) - 0.5) * (w - 0.02); K.box(0.014, y1 - K.y0 + 0.03, l + 0.04, x, (y1 + K.y0) / 2 - 0.02, z + l / 2 - 0.09, DARK); }
+    const { BLACK, DARK } = K.C, z = K.z0; w = Math.min(w, 2 * (K.AR.x - K.AR.w / 2) - 0.05); K.tri([-w / 2, K.y0, z + l], [w / 2, K.y0, z + l], [w / 2, y1, z - 0.07], BLACK, [0, -1, -0.3], 0); K.tri([-w / 2, K.y0, z + l], [w / 2, y1, z - 0.07], [-w / 2, y1, z - 0.07], BLACK, [0, -1, -0.3], 0); K.box(w, 0.022, 0.08, 0, y1, z - 0.05, DARK);
+    if (K.L < 1) return; n = Math.min(n, K.L >= 2 ? 7 : 5); const ya = (t) => K.sp(K.y0, y1, t), za = (t) => K.sp(z + l, z - 0.07, t);
+    for (let i = 0; i < n; i++) { const e = i === 0 || i === n - 1, x = (i / (n - 1) - 0.5) * (w - 0.02), h = e ? 0.13 : 0.085, P = [0.12, 0.6, 1].map((t) => [ya(t) + 0.004, Math.max(K.y0 - 0.02, ya(t) - h), za(t)]); for (const s of [1, -1]) K.grid(P.map(([a, b, c]) => [[x + s * 0.007, a, c], [x + s * 0.007, b, c]]), DARK, () => [s, 0, 0], 0); K.grid([[[x - 0.007, P[2][0], P[2][2]], [x + 0.007, P[2][0], P[2][2]]], [[x - 0.007, P[2][1], P[2][2]], [x + 0.007, P[2][1], P[2][2]]]], K.C.GUN, () => [0, 0, -1], 0); }
   };
   /* aileron sur mâts en col de cygne : ils partent de la malle et tiennent l'aile par le dessus */
   const swan = (K, span, chord, y, z, x, o) => {
@@ -75,7 +77,7 @@ const Fermees = (() => {
 
   /* ---------- GT ---------- */
   const GTA = [[1.35, 0.79, 0.34, 0.36], [-1.35, 0.775, 0.35, 0.4]];
-  const gt = (o) => Object.assign({ ax: GTA, gap: 0.06, y0: 0.13, up: 0.12, wm: 1.0, fl: [0.055, 0.46], hx: [0.42, 0.24], win: 1, sill: [0.09, 0.07], zd: 0.86, mid: 0.48, wbow: 0.09, crown: 0.03, bow: [0.16, 0.07], xi: 0.5, spk: 10, zm: 0.2, xm: 0.9, ym: 0.1, tum: 0.05, reach: 0.62 }, o);
+  const gt = (o) => Object.assign({ ax: GTA, gap: 0.06, y0: 0.13, up: 0.25, wm: 1.0, fl: [0.055, 0.46], hx: [0.42, 0.24], win: 1, sill: [0.09, 0.07], zd: 0.86, mid: 0.48, wbow: 0.09, crown: 0.03, bow: [0.16, 0.07], xi: 0.5, spk: 10, zm: 0.2, xm: 0.9, ym: 0.1, tum: 0.05, reach: 0.62 }, o);
   const GT = [
     /* Morvane Tempête : moteur à l'avant. Très long capot entre deux ailes hautes, cabine reculée, poupe courte et tombante */
     gt({ z: [-2.16, 2.12], top: [[-2.16, 0.78], [-1.7, 0.88], [-1.35, 0.905], [-0.6, 0.83], [0.4, 0.82], [1.0, 0.85], [1.35, 0.86], [1.8, 0.74], [2.12, 0.52]], cen: [[-2.16, 0.78], [-1.5, 0.84], [0.4, 0.83], [1.2, 0.79], [1.75, 0.68], [2.12, 0.5]],
@@ -148,8 +150,8 @@ const Fermees = (() => {
   ];
 
   /* ---------- tourisme : ailes carrées rapportées, lame, jupes, prise d'air de toit ---------- */
-  const tour = (o) => Object.assign({ ax: [[1.35, 0.8, 0.33, 0.3], [-1.35, 0.8, 0.33, 0.3]], gap: 0.055, y0: 0.14, up: 0.1, wm: 0.985, fl: [0.075, 0.44, 0.75], win: 1, sill: [0.09, 0.09], zd: 0.84, mid: 0.52, wbow: 0.06, bow: [0.09, 0.04], spk: 5, xm: 0.94, tum: 0.05, reach: 0.66, crown: 0.035 }, o);
-  const tourRear = (K) => { diffuser(K, 1.36, 0.34, 6, 0.4); pipes(K, [[0.52, 0.27]], 0.045); };
+  const tour = (o) => Object.assign({ ax: [[1.35, 0.8, 0.33, 0.3], [-1.35, 0.8, 0.33, 0.3]], gap: 0.055, y0: 0.14, up: 0.25, wm: 0.985, fl: [0.075, 0.44, 0.75], win: 1, sill: [0.09, 0.09], zd: 0.84, mid: 0.52, wbow: 0.06, bow: [0.09, 0.04], spk: 5, xm: 0.94, tum: 0.05, reach: 0.66, crown: 0.035 }, o);
+  const tourRear = (K) => { diffuser(K, 1.36, 0.42, 6, 0.4); pipes(K, [[0.44, 0.36]], 0.045); };
   const roofScoop = (K) => { const z = K.rf - 0.12, y = K.roofY(0, z); K.box(0.34, 0.05, 0.26, 0, y + 0.02, z - 0.04, K.C.DARK); K.box(0.3, 0.035, 0.01, 0, y + 0.022, z + 0.092, K.C.BLACK); K.bar([-0.32, K.roofY(0.32, K.rb + 0.2), K.rb + 0.2], [-0.32, K.roofY(0.32, K.rb + 0.2) + 0.28, K.rb + 0.12], 0.008, K.C.BLACK); };
   /* deuxième portière, sous la custode */
   const rearDoor = (K) => { const w = K.L >= 3 ? 0.009 : 0.013, z = K.mb - 0.1, a = K.y0 + 0.34, P = [[z, K.y0 + 0.09], [K.AR.z + K.AR.ra + 0.07, K.y0 + 0.09], [K.AR.z + K.AR.ra + 0.06, a]]; for (const s of [1, -1]) { K.box(0.016, 0.026, 0.13, s * (K.side(-0.7, K.top(-0.7) - 0.155) + 0.004), K.top(-0.7) - 0.155, -0.7, K.C.DARK); for (let i = 0; i < 2; i++) K.bar([s * (K.side(...P[i]) + 0.002), P[i][1], P[i][0]], [s * (K.side(...P[i + 1]) + 0.002), P[i + 1][1], P[i + 1][0]], w, K.C.BLACK); } };
@@ -157,7 +159,7 @@ const Fermees = (() => {
     /* Morvane Bourrasque : la berline. Trois volumes, calandre basse, grand aileron en col de cygne */
     tour({ z: [-2.24, 2.22], top: [[-2.24, 0.96], [-1.6, 1.0], [0.6, 0.95], [1.45, 0.89], [2.0, 0.8], [2.22, 0.7]], wid: [[-2.24, 0.86], [-1.35, 0.905], [0, 0.89], [1.35, 0.905], [2.22, 0.82]], cab: [-1.66, -1.12, -0.02, 0.84], yr: 1.42, yrR: 1.39, xr: 0.63, xrR: 0.6, xb: 0.79, xbR: 0.75, q: [0, 0], head: [0.34, 1.1, -0.36], hs: 0.98,
       front(K) {
-        splitter(K, 1.8, 0.11, 0.14, { rod: 0.5 }); mouth(K, [[-0.36, 0.54], [0.36, 0.54], [0.4, 0.66], [-0.4, 0.66]], 5, { one: 1, col: K.C.CHROME }); mouth(K, [[-0.62, 0.2], [0.62, 0.2], [0.54, 0.42], [-0.54, 0.42]], 6, { one: 1 });
+        splitter(K, 1.8, 0.11, 0.14, { rod: 0.5 }); mouth(K, [[-0.36, 0.54], [0.36, 0.54], [0.4, 0.66], [-0.4, 0.66]], 5, { one: 1, col: K.C.CHROME }); mouth(K, [[-0.62, 0.2], [0.62, 0.2], [0.54, 0.42], [-0.54, 0.42]], 6, { one: 1, off: 0.015 });
         almond(K, [[0.45, 0.55], [0.76, 0.56], [0.77, 0.67], [0.46, 0.665]], [[0.46, 0.56], [0.6, 0.562], [0.755, 0.57], [0.76, 0.65]], 0.046); skin(K, 'nose', [[0.66, 0.24], [0.78, 0.25], [0.78, 0.42], [0.7, 0.4]], K.C.BLACK);
       },
       rear(K) {
@@ -190,7 +192,7 @@ const Fermees = (() => {
   ];
 
   /* ---------- camions : pick-up de course, cabine courte, benne bâchée ---------- */
-  const truck = (o) => Object.assign({ ax: [[1.7, 0.84, 0.42, 0.4], [-1.75, 0.84, 0.42, 0.4]], gap: 0.075, y0: 0.36, up: 0.08, wm: 1.045, fl: [0.03, 0.62], mid: 0.72, zd: 1.06, xi: 0.58, wbow: 0.05, bow: [0.08, 0.02], xm: 1.03, ym: 0.12, spk: 8, seat: 0.94, reach: 0.7, crown: 0.045, pr: 1.35 }, o);
+  const truck = (o) => Object.assign({ ax: [[1.7, 0.84, 0.42, 0.4], [-1.75, 0.84, 0.42, 0.4]], gap: 0.075, y0: 0.36, up: 0.18, rc: 0, wm: 1.045, fl: [0.03, 0.62], mid: 0.72, zd: 1.06, xi: 0.58, wbow: 0.05, bow: [0.08, 0.02], xm: 1.03, ym: 0.12, spk: 8, seat: 0.94, reach: 0.7, crown: 0.045, pr: 1.35 }, o);
   /* benne : bâche tendue sous ses rebords, joint de cabine, hayon et poignée, becquet */
   const bed = (K, w) => {
     const { BLACK, DARK, CHROME } = K.C, za = K.z0 + 0.1, zb = K.cb - 0.05, lv = K.lv.wing | 0, y = K.deckY(0.4, K.z0 + 0.08);

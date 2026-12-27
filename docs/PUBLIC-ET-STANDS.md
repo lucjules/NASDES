@@ -27,6 +27,7 @@ Distance du public, rangs et ligne de départ selon le type de circuit : [LIEUX.
 | Rien au muret de la piste | Un poste de chronométrage pour deux boîtes, avec écrans et ingénieurs (circuits routiers et de ville) |
 | Équipes indifférentes (sauf en Hyper Max) | Dès Haut, chaque équipe suit sa voiture des yeux, applaudit une place gagnée, l'appelle quand elle entre aux stands, saute de joie à l'arrivée, se prend la tête en cas d'abandon |
 | Après l'arrêt, les mécaniciens disparaissaient d'un coup | Ils lèvent le poing et regagnent le muret en courant |
+| Pistolet, roue, cric et bec d'essence flottaient devant les mains ; un pied passait sous la piste ; la roue restait sur la voiture pendant qu'on la changeait | Les mains vont sur l'objet (`hL`, `hR` dans `Fig.set`), le genou et le pied touchent le sol (`Fig.kneel`, `plant`), la roue démontée disparaît de la voiture (`car._whOff`), chaque pistolet a son tuyau |
 
 - Humeurs : `humeur()`. Rôles : liste `ROLE` et `pose()`.
 - Zone commune (moins de boîtes que de voitures) : les équipes sont neutres, aucune voiture ne leur est attribuée.
