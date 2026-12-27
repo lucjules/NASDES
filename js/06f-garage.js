@@ -172,5 +172,5 @@ const BoxDecor = (() => {
   }
   /* pistolet pneumatique (nez vers +z), tablette, chiffon */
   function gunMesh(mat) { const old = GeoBuilder.tagMat; GeoBuilder.tagMat = true; const B = new GeoBuilder(); GeoBuilder.tagMat = old; const K = kit(B); K.cyl(0.042, 0.17, 0, 0, 0, RED, Math.PI / 2, 0); K.cyl(0.046, 0.03, 0, 0, -0.09, BLACK, Math.PI / 2, 0); K.cyl(0.036, 0.05, 0, 0, 0.1, STEEL, Math.PI / 2, 0, 0.024); K.cyl(0.02, 0.095, 0, 0, 0.1675, CHROME, Math.PI / 2, 0); K.cyl(0.0225, 0.012, 0, 0, 0.18, GUN, Math.PI / 2, 0); K.cyl(0.047, 0.012, 0, 0, 0.03, BLACK, Math.PI / 2, 0); K.box(0.03, 0.012, 0.09, 0, 0.044, -0.02, GRAPH); K.rbox(0.036, 0.15, 0.048, 0.012, 0, -0.1, -0.02, BLACK, 0.12); K.box(0.014, 0.035, 0.014, 0, -0.06, 0.02, STEEL); K.cyl(0.013, 0.035, 0, -0.18, -0.034, [0.78, 0.58, 0.2], 0.12, 0); /* raccord d'air : le tuyau (06e-mecanos.js) part d'ici */ const g = B.build(); CarFinish.prep(g); return new THREE.Mesh(g, mat); }
-  return { build, floorTex, gunMesh, kit, RACK, OUT };
+  return { build, floorTex, gunMesh, kit, RACK, OUT, tyre, chest, toolBoard, jack, compressor, engine, shelf, cart, shutter, stand, lampStand };          // les pièces servent aussi aux décors des scènes (06k-plateau.js)
 })();

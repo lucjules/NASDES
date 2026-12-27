@@ -324,17 +324,18 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
   function ensureDom() {
     if ($('hscene')) return;
     document.body.insertAdjacentHTML('beforeend',
-      '<div id="hscene" role="dialog" aria-modal="true" aria-label="' + T('Histoire') + '"><div class="hsdec"></div><div class="hsat"></div><div class="hsbox"><div class="hspor"></div><div class="hsmain"><div class="hswho"><b></b><small></small></div><div class="hstext" aria-live="polite"></div><div class="hsask"></div>' +
+      '<div id="hsnoir"></div><div id="hscene" role="dialog" aria-modal="true" aria-label="' + T('Histoire') + '"><div class="hsdec"></div><div class="hsat"></div><div class="hspass" role="button">' + T('Passer') + ' ▸▸</div><div class="hsbox"><div class="hspor"></div><div class="hsmain"><div class="hswho"><b></b><small></small></div><div class="hstext" aria-live="polite"></div><div class="hsask"></div>' +
       '<div class="hsfoot"><span class="hsdots"></span><span class="hsnext"></span></div><div class="hstimer"><i></i></div></div></div></div>' +
       '<div id="hradio" aria-live="polite"><div class="hrpor"></div><div><b></b><span></span></div></div>');
     const box = $('hscene');
     box.addEventListener('pointerdown', (e) => {
-      const b = e.target.closest ? e.target.closest('[data-hc]') : null; e.preventDefault(); e.stopPropagation();
+      const b = e.target.closest ? e.target.closest('[data-hc]') : null; e.preventDefault(); e.stopPropagation(); if (e.target.closest && e.target.closest('.hspass')) return skip();
       if (b) pick(+b.dataset.hc); else next();
     });
     document.addEventListener('keydown', (e) => {
       if (!SC) return;
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); next(); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); skip(); }
       else if (/^[1-4]$/.test(e.key)) { e.preventDefault(); e.stopPropagation(); pick(+e.key - 1); }
     }, true);
   }
@@ -342,19 +343,27 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
   function typeText(el, txt) {
     clearInterval(SC.ti); SC.full = true; el.textContent = txt;
     if (reduce() || txt.length < 4) return;
-    el.textContent = ''; SC.full = false; let n = 0;
-    SC.ti = setInterval(() => { n = Math.min(txt.length, n + 2); el.textContent = txt.slice(0, n); if (n >= txt.length) { clearInterval(SC.ti); SC.full = true; } }, 28);
+    el.textContent = ''; SC.full = false; let n = 0; Scene3D.parle(1);
+    SC.ti = setInterval(() => { n = Math.min(txt.length, n + 2); el.textContent = txt.slice(0, n); if (n >= txt.length) { clearInterval(SC.ti); SC.full = true; Scene3D.parle(0); } }, 28);
     SC.txt = txt; SC.el = el;
   }
-  function show() {
-    const c = SC.cards[SC.i], at = c.at || SC.s.at || 'tilleuls', A = HIST_AT[at] || HIST_AT.tilleuls, box = $('hscene');
-    box.style.background = 'linear-gradient(180deg,' + A[0] + ' 0%,' + A[1] + ' 140%)';
-    if (box._at !== at) { box._at = at; box.querySelector('.hsdec').innerHTML = decor(at); }
+  /* une carte : le lieu en 3D se prépare (Scene3D), puis le texte s'écrit ; sans la 3D, les portraits dessinés */
+  function show(again) {
+    const me = SC, c = SC.cards[SC.i], box = $('hscene'); clearInterval(SC.ti); clearInterval(SC.tt);
+    if (c.fx && !again) SC.fxs.push(c.fx);
+    if (again) return write(c);
+    SC.wait = true; box.classList.toggle('attend', !Scene3D.on || Scene3D.lieu !== ((c.d && c.d.lieu) || c.at || SC.s.at || 'tilleuls'));
+    const go = () => { if (SC !== me || me.cards[me.i] !== c) return; SC.wait = false; box.classList.remove('attend'); write(c); };
+    if (SC.sans3d || !Scene3D.carte(SC, c, go)) go();
+  }
+  function write(c) {
+    const at = (c.d && c.d.lieu) || c.at || SC.s.at || 'tilleuls', A = HIST_AT[at] || HIST_AT.tilleuls, box = $('hscene'), d3 = Scene3D.on;
+    box.classList.toggle('d3', d3); box.style.background = d3 ? 'none' : 'linear-gradient(180deg,' + A[0] + ' 0%,' + A[1] + ' 140%)';
+    if (!d3 && box._at !== at) { box._at = at; box.querySelector('.hsdec').innerHTML = decor(at); }
     box.querySelector('.hsat').textContent = T(place(at));
-    if (c.fx) SC.fxs.push(c.fx);
     const who = c.w ? (c.w === 'hero' ? { n: SC.st.name, r: '' } : W(c.w)) : null;
     box.classList.toggle('narr', !who); box.classList.toggle('bilan', !!c.bilan); box.classList.toggle('asking', !!c.ask);
-    box.querySelector('.hspor').innerHTML = who ? portrait(c.w) : '';
+    box.querySelector('.hspor').innerHTML = who && !d3 ? portrait(c.w) : '';
     box.querySelector('.hswho b').textContent = who ? T(who.n) : '';
     box.querySelector('.hswho small').textContent = who && who.r ? T(who.r) : '';
     const te = box.querySelector('.hstext'), ask = box.querySelector('.hsask');
@@ -371,15 +380,21 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     }
   }
   function next() {
-    if (!SC) return; const c = SC.cards[SC.i];
+    if (!SC || SC.wait) return; const c = SC.cards[SC.i];
     if (c.ask) return;
-    if (!SC.full) { clearInterval(SC.ti); SC.full = true; if (SC.el) SC.el.textContent = SC.txt; return; }
+    if (!SC.full) { clearInterval(SC.ti); SC.full = true; Scene3D.parle(0); if (SC.el) SC.el.textContent = SC.txt; return; }
     advance();
   }
   function pick(i) {
-    if (!SC) return; const c = SC.cards[SC.i]; if (!c.ask || !c.ask[i]) return;
+    if (!SC || SC.wait) return; const c = SC.cards[SC.i]; if (!c.ask || !c.ask[i]) return;
     clearInterval(SC.tt); const a = c.ask[i]; if (a.fx) SC.fxs.push(a.fx);
     if (a.then) SC.cards.splice(SC.i + 1, 0, ...a.then.filter((x) => !x.if || x.if(SC.st)));
+    advance();
+  }
+  /* passer : jusqu'au prochain choix (une réponse change la suite : elle reste au joueur) ou jusqu'à la fin de la scène */
+  function skip() {
+    if (!SC || SC.cards[SC.i].ask) return; clearInterval(SC.ti);
+    while (SC.i + 1 < SC.cards.length && !SC.cards[SC.i + 1].ask) { SC.i++; const c = SC.cards[SC.i]; if (c.if && !c.if(SC.st)) { SC.cards.splice(SC.i--, 1); continue; } if (c.fx) SC.fxs.push(c.fx); if (c.bilan && !SC.vuB) { SC.vuB = 1; SC.fxs.splice(c.fx ? -1 : SC.fxs.length, 1); SC.i--; break; } }
     advance();
   }
   function advance() {
@@ -388,6 +403,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     if (SC.i < SC.cards.length) { show(); return; }
     const x = SC; SC = null; clearInterval(x.ti); clearInterval(x.tt); $('hscene').classList.remove('on'); G.storyOpen = false; G.syncMenu();
     Hist.commit(x.st, x.s, x.fxs); G.persist(); if (x.done) x.done();
+    if (!SC) Scene3D.ferme();          // une autre scène suit : le lieu reste à l'écran jusqu'à elle
   }
   /* joue une scène (ou une suite de cartes) ; le pilote simulé répond sans écran */
   G.histPlay = function (st, s, done) {
@@ -395,7 +411,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     if (Hist.auto) { Hist.autoPlay(st, s, Hist.auto); this.persist(); if (done) done(); return; }
     ensureDom(); const cards = s.cards.filter((c) => !c.if || c.if(st));
     if (!cards.length) { Hist.commit(st, s, []); this.persist(); if (done) done(); return; }
-    SC = { st, s, cards, i: 0, fxs: [], done }; this.storyOpen = true; $('hscene').classList.add('on'); this.syncMenu(); show();
+    SC = { st, s, cards, i: 0, fxs: [], done, sans3d: this._sans3d }; this.storyOpen = true; $('hscene').classList.add('on'); this.syncMenu(); show();
   };
   /* scènes dues l'une après l'autre (une scène peut en rendre une autre possible) */
   G.histPlayDue = function (st, on, r, done) {
@@ -408,7 +424,7 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
   let rT = 0;
   G.histRadio = function (who, text) {
     if (Hist.auto) return; ensureDom(); const el = $('hradio'), w = W(who);
-    el.querySelector('.hrpor').innerHTML = portrait(who); el.querySelector('b').textContent = w ? T(w.n) : ''; el.querySelector('span').textContent = T(text);
+    const po = el.querySelector('.hrpor'); po.innerHTML = portrait(who); Scene3D.portrait(who, Hist.ofCareer(this.career) || (this.career && this.career.rc)).then((u) => { if (u && el._who === who) po.innerHTML = '<img alt="" src="' + u + '">'; }); el._who = who; el.querySelector('b').textContent = w ? T(w.n) : ''; el.querySelector('span').textContent = T(text);
     el.classList.add('on'); clearTimeout(rT); rT = setTimeout(() => el.classList.remove('on'), 5200);
   };
 
@@ -701,5 +717,5 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     if (n === 'pause') { const f0 = f; f = () => { if (SC) return; return f0(); }; }
     return inOn.call(this, n, f);
   };
-  const rl = G.relang; G.relang = function () { rl.call(this); if (SC) show(); };
+  const rl = G.relang; G.relang = function () { rl.call(this); if (SC && !SC.wait) show(true); };
 })();
