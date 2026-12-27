@@ -232,6 +232,7 @@ const FILES = [
   'js/15zzzj-direction.js',
   'js/15zzzk-place.js',
   'js/15zzzk-soiree.js',
+  'js/15zzzl-comptoir.js',
   'js/15zzzl-pause.js',
   'js/15zzzm-jours.js',
   'js/15zzzn-vues.js',

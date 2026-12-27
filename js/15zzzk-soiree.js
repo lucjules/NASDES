@@ -62,6 +62,7 @@ Object.assign(Game, {
   /* fin de Game.startRace : à chacun son kart */
   soirStart() {
     const Q = this.qm; for (const c of this.cars) { if (c.absent) continue; const k = Soiree.tirage(Q, c.id); c.P.vMax *= k[1]; c.P.accel *= k[2]; c.P.grip *= k[3]; c.P.brake *= k[4]; }
+    if (Q.step === 0) Comptoir.prevoir(this, 'accueil');
     this.toast(T('Ton kart ce coup-ci : {k}', { k: T(Soiree.tirage(Q, 0)[0]) }), 5200);
   },
   soirLaps() { return Math.max(2, Math.round((SOIR.sec[this.qm.step] - 5) / (lapReal(Track.def, this.curDisc) * 1.03))); },

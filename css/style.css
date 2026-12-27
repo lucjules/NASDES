@@ -1076,6 +1076,7 @@ body.paused #tiltBar,body.resopen #tiltBar,body.inmenu #tiltBar,body.replay #til
 #podList .pd b{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#111;font-size:13px}
 #podList .p1 b{background:#ffd23f}#podList .p2 b{background:#cfd6e0}#podList .p3 b{background:#d68b4f}
 #podList .pd i{width:10px;height:10px;border-radius:3px}#podList .pd.me span{color:var(--y)}
+#podList .pc{font-weight:700;font-size:17px}#cptFlash{position:fixed;inset:0;z-index:55;background:#fff;opacity:0;pointer-events:none}
 #podGo{margin:0;min-height:44px;padding:0 18px;display:flex;align-items:center;justify-content:center}
 body.podium #hud,body.podium #touch,body.podium #results,body.podium #radio,body.podium #cast,body.podium #banner,body.podium #help,body.podium #mirror,body.podium #speedfx,body.podium #flagFrame,body.podium #cash,body.podium #nowPlay,body.podium #toast,body.podium #relative,body.podium #tyres,body.podium #carMap,body.podium #minimap,body.podium #assistTag,body.podium #warn{visibility:hidden!important}
 

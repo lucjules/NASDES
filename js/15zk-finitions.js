@@ -64,7 +64,7 @@ const Loader = (() => {
     show(G, true);
     requestAnimationFrame(() => requestAnimationFrame(() => { try { fn(); } catch (e) { hide(G); throw e; } after(G); }));
   }
-  function frame(G) { if (armed && hold > 0 && --hold === 0) hide(G); }
+  function frame(G) { if (armed && hold > 0 && !(hold === 1 && Comptoir.attend(G)) && --hold === 0) hide(G); }          // soirée en salle : les gens de l'accueil d'abord
   return { run, show, after, hide, frame, get input() { return input; }, get busy() { return busy; } };
 })();
 
