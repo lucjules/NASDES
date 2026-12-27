@@ -89,7 +89,7 @@ const MFD = (() => {
     let m = null; if (fuelOn) { const per = Strat.lapFuel(G, c); m = (per > 0 ? c.fuel / per : 99) - left; }
     const heat = c.heat || 88, eng = (c.pz || Pieces.ZERO).eng || 0, rt = raceT(G);
     const rainSoon = P.rainAt > rt && P.rainAt - rt < lt * 1.2 && P.peak > 0.6;
-    const lw = W.lineWet(), wantWet = lw > 0.45 || (W.rain > 0.3 && W.wet > 0.25) || rainSoon;          // humidité de la trajectoire : c'est elle qui choisit la gomme
+    const lw = W.lineWet(), wantWet = !Tyres.dry(D) && (lw > 0.3 || (W.rain > 0.3 && W.wet > 0.25) || rainSoon);          // à 30 % d'eau, les pneus pluie valent les slicks ; au-delà, ils gagnent          // humidité de la trajectoire : c'est elle qui choisit la gomme
     let comp = 3;
     if (!wantWet) { const SP = G.stratPlan; comp = SP && SP.comps && SP.comps.length ? SP.comps[0] : Strat.pick ? Strat.pick(c, Math.max(1, left) * lt) : 1; if (comp == null || comp === 3) comp = 1; comp = Tyres.fold(comp); }
     const worn = (c.tire || 0) > 0.8 || !!c.flat, wrong = wantWet ? c.comp !== 3 : c.comp === 3 && lw < 0.2;
@@ -113,8 +113,8 @@ const MFD = (() => {
     if (key === 'meteo') {
       const n = clamp(G.race.laps - c.lapNo + 1, 1, 10); ahead = clamp(ahead, 0, n - 1);
       rows.push({ label: T('Avancer le radar'), val: ahead ? T(ahead > 1 ? 'dans {n} tours' : 'dans {n} tour', { n: ahead }) : T('maintenant'), dec: () => { ahead = Math.max(0, ahead - 1); }, inc: () => { ahead = Math.min(n - 1, ahead + 1); } });
-      if (!Rules.pits() || none) return rows;          // arène sans stands, sport sans changement de gomme
-      rows.push(tipped({ label: T('Gomme au prochain arrêt'), val: pl.tyres === 4 ? compTag(pl.comp) : T('pas de pneus'), dec: () => { if (pl.tyres !== 4) G.planAct('tyres:4'); else G.planAct('comp:' + Tyres.step(pl.comp, -1)); }, inc: () => { if (pl.tyres !== 4) G.planAct('tyres:4'); else G.planAct('comp:' + Tyres.step(pl.comp, 1)); }, hint: T('Pneus pluie conseillés au-dessus de 45 % d\'humidité de la piste') },
+      if (!Rules.pits()) return rows;          // arène sans stands
+      rows.push(tipped({ label: T('Gomme au prochain arrêt'), val: pl.tyres === 4 ? compTag(pl.comp) : T('pas de pneus'), dec: () => { if (pl.tyres !== 4) G.planAct('tyres:4'); else G.planAct('comp:' + Tyres.step(pl.comp, -1)); }, inc: () => { if (pl.tyres !== 4) G.planAct('tyres:4'); else G.planAct('comp:' + Tyres.step(pl.comp, 1)); }, hint: T('Au-dessus de 30 % d\'humidité, les pneus pluie vont plus vite. Sans choix de ta part, l\'équipe suit la piste') },
         pl.tyres !== 4 || pl.comp !== a.comp ? compName(a.comp) : null, () => { if (pl.tyres !== 4) G.planAct('tyres:4'); G.planAct('comp:' + a.comp); }));
       return rows;
     }
@@ -123,7 +123,7 @@ const MFD = (() => {
       if (L.length) plan = tipped({ label: T('Plan de l\'ingénieur'), val: P ? 'ABC'[P.i] : '—', dec: () => applyPlan(G, Math.max(0, (P ? P.i : 1) - 1)), inc: () => applyPlan(G, Math.min(L.length - 1, P ? P.i + 1 : 0)), hint: T('A : le moins d\'arrêts ; B et C : un arrêt de plus, gommes plus tendres') }, !P ? 'A' : null, () => applyPlan(G, 0));
       rows.push(pitRow()); if (plan) rows.push(plan);
       const TY = [4, 2, 0]; rows.push(opt(T('Pneus'), ['4 neufs', '2 neufs', 'Aucun'], Math.max(0, TY.indexOf(pl.tyres)), (i) => G.planAct('tyres:' + TY[i]), null, a.worn || a.wrong ? 0 : null));
-      if (pl.tyres === 4 && !none) rows.push(tipped({ label: T('Gomme'), val: compTag(pl.comp) + (G.tyreSets ? ' · ' + Trains.state(G, pl.comp) : ''), dec: act('comp:' + Tyres.step(pl.comp, -1)), inc: act('comp:' + Tyres.step(pl.comp, 1)) }, pl.comp !== a.comp ? compName(a.comp) : null, act('comp:' + a.comp)));
+      if (pl.tyres === 4 && Tyres.list().length > 1) rows.push(tipped({ label: T('Gomme'), val: compTag(pl.comp) + (G.tyreSets ? ' · ' + Trains.state(G, pl.comp) : ''), dec: act('comp:' + Tyres.step(pl.comp, -1)), inc: act('comp:' + Tyres.step(pl.comp, 1)) }, pl.comp !== a.comp ? compName(a.comp) : null, act('comp:' + a.comp)));
       if (Phys.fuel && !RaceK.noRefuel && RaceK.fuel > 0) {
         rows.push(opt(T('Carburant'), ['Auto', 'Plein', 'Au litre', 'Aucun'], pl.fuel | 0, (i) => G.planAct('fuel:' + i)));
         if (pl.fuel === 2) rows.push({ label: T('Litres à ajouter'), val: T('+{n} L', { n: Strat.litres(G) }), dec: act('lit:-' + FUEL.step), inc: act('lit:' + FUEL.step) });
@@ -235,7 +235,7 @@ const MFD = (() => {
         h += line(T('Marge à l\'arrivée'), (m >= 0 ? '+' : '') + m.toFixed(1) + ' ' + T('tour(s)'), m < 0 ? 'warn' : '');
       }
       if (G._drsOn) {          // audit 8 (lot D) : réglages du DRS (tour d'ouverture, écart, mode)
-        const C = G._drsC || Drs.cfg(G), z = Drs.zones(), st = c.drs ? T('OUVERT') : c.drsOk ? T(C.mode === 2 ? 'autorisé : appuie dans la zone' : 'disponible dans la zone') : c.lapNo < C.lap ? T('à partir du tour {n}', { n: C.lap }) : isFinite(c.drsGap) ? T('écart à la détection {g} s (il faut moins de {m} s)', { g: c.drsGap.toFixed(2), m: C.gap }) : '—';
+        const C = G._drsC || Drs.cfg(G), z = Drs.zones(), st = c.drs ? T('OUVERT') : c.drsOk ? T(!isFinite(C.gap) ? 'prêt pour la prochaine ligne droite' : C.mode === 2 ? 'autorisé : appuie dans la zone' : 'disponible dans la zone') : !isFinite(C.gap) ? T('s\'ouvre seul en ligne droite') : c.lapNo < C.lap ? T('à partir du tour {n}', { n: C.lap }) : isFinite(c.drsGap) ? T('écart à la détection {g} s (il faut moins de {m} s)', { g: c.drsGap.toFixed(2), m: C.gap }) : '—';
         h += line(T('Aileron mobile'), st, c.drs ? 'ok' : ''); h += line(T('Zones'), String(z.length));
       }
       if (G._p2p) h += line(T(G._push ? G._push.lab : 'Push-to-pass'), c.p2pT > 0 ? T('ACTIF {s} s', { s: Math.ceil(c.p2pT) }) : T('{s} s de réserve', { s: Math.ceil(c.p2pLeft || 0) }), c.p2pT > 0 ? 'ok' : '');
