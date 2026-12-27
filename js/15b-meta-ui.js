@@ -20,7 +20,7 @@ Object.assign(Game, {
     const v = storyView(b, cr, x); $('stTitle').textContent = v.title; $('stText').textContent = v.text;
     const act = (choice) => {
       markStory(cr, b, v.params);
-      const m = sponsorCash(cr, choice); if (choice === 'risk') { cr.money += m; cr.sat = clamp(cr.sat - 5, 0, 100); this.toast(T('+{m} · l\'écurie attend des résultats', { m: fmtMoney(m) }), 2400); }
+      const m = sponsorCash(cr, choice); if (choice === 'risk') { cr.money += m; Compteurs.trustAdd(cr, -4); this.toast(T('+{m} · l\'écurie attend des résultats', { m: fmtMoney(m) }), 2400); }
       else if (choice === 'safe') { cr.money += m; this.toast(T('+{m}', { m: fmtMoney(m) }), 1600); }
       this.persist(); $('story').classList.remove('on'); this.storyOpen = false; this.syncMenu(); this.storyChain(x, done, n + 1);
     };
@@ -53,7 +53,7 @@ Object.assign(Game, {
       const dn = (id) => (id ? (cr.drivers[id] ? cr.drivers[id].name : '#' + id) : Career2.nameOf(cr)), mate = cr.drivers[Meta.mateOf(cr)];          // audit 8 (lot A3) : deux pilotes par écurie
       const duo = (i) => '<span class="tdv">' + Meta.teamIds(i, cr).map((id) => (id ? '' : '<b>') + escH(dn(id)) + (id ? '' : '</b>')).join(' · ') + '</span>';
       let h = '<div class="pcard"><h3>' + T('TON ÉCURIE') + '</h3><div class="big" style="color:' + t.col + '">' + T(t.name) + '</div>' + row(T('Force de la voiture'), stars(cr.tr[cr.team], 5)) + (mate && !cr.owner ? row(T('Coéquipier'), escH(mate.name)) : '') +
-        (Concept.on(dId) ? '<div class="cptl"><span>' + T('Voiture') + '</span>' + Concept.chips(cpt(cr.team), dId) + '</div><div class="note" style="margin:0 0 4px">' + escH(T('Voiture {c}', { c: Concept.text(cpt(cr.team), dId) })) + '</div>' : '') + (Patron.on(cr) ? row(T('Valeur de l\'écurie'), fmtMoney(Patron.value(cr))) /* audit 8 (lot G) : le patron n'a ni salaire ni contrat */ : row(T('Salaire par course'), fmtMoney(cr.salary)) + row(T('Contrat'), cr.contractLeft > 0 ? T(cr.contractLeft > 1 ? '{n} saisons restantes' : '{n} saison restante', { n: cr.contractLeft }) : T('à renouveler')) + row(T('Satisfaction de l\'écurie'), Math.round(cr.sat) + ' %') + bar(cr.sat / 100, cr.sat < 25 ? 'bad' : cr.sat < 45 ? 'warn' : '')) + row(T('Réputation'), Math.round(cr.rep) + ' / 100') + bar(cr.rep / 100) + '</div>';
+        (Concept.on(dId) ? '<div class="cptl"><span>' + T('Voiture') + '</span>' + Concept.chips(cpt(cr.team), dId) + '</div><div class="note" style="margin:0 0 4px">' + escH(T('Voiture {c}', { c: Concept.text(cpt(cr.team), dId) })) + '</div>' : '') + (Patron.on(cr) ? row(T('Valeur de l\'écurie'), fmtMoney(Patron.value(cr))) /* audit 8 (lot G) : le patron n'a ni salaire ni contrat */ : row(T('Salaire par course'), fmtMoney(cr.salary)) + row(T('Contrat'), cr.contractLeft > 0 ? T(cr.contractLeft > 1 ? '{n} saisons restantes' : '{n} saison restante', { n: cr.contractLeft }) : T('à renouveler')) + '') + this.trustRow(cr) + '</div>';
       h += '<div class="pcard"><h3>' + T('LES ÉCURIES') + '</h3>' + TEAMS.map((q, i) => '<div class="row2"><span style="color:' + q.col + '">' + (i === cr.team ? '▶ ' : '') + T(q.name) + '</span><em>' + stars(cr.tr[i], 5) + '</em></div>' + '<div class="cptl">' + duo(i) + (Concept.on(dId) ? Concept.chips(cpt(i), dId) : '') + '</div>').join('') +
         (Concept.on(dId) ? '<div class="note">' + T('Chaque voiture a deux qualités et un défaut : selon le circuit, l\'ordre change.') + '</div>' : '') + '</div>';
       L.innerHTML = h;

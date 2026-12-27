@@ -57,7 +57,7 @@ const PATRON_FAN = [
 /* distinctions de la saison : elles tombent toutes seules, avec les résultats des deux voitures, et font monter la cote */
 const PATRON_DIS = [
   { id: 'win', n: 1, t: 'Gagner une course' }, { id: 'pod', n: 3, t: 'Trois podiums' }, { id: 'duo', n: 3, t: 'Trois fois deux voitures dans les dix premiers' },
-  { id: 'fin', n: 5, t: 'Cinq courses finies avec les deux voitures' }, { id: 'part', n: 2, t: 'Deux nouvelles pièces' }
+  { id: 'fin', n: 5, t: 'Cinq courses finies avec les deux voitures' }, { id: 'part', n: 2, t: 'Deux nouvelles améliorations' }
 ];
 const PATRON_BRANDS = MARQUES.map((m) => m.n);
 

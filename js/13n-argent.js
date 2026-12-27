@@ -68,8 +68,8 @@ const Argent = (() => {
   /* ---------- ce que l'argent du pilote fait avancer, dès la première saison (prix en part d'une saison ordinaire) ----------
      installations personnelles : gardées toute la carrière, d'écurie en écurie */
   const PERSO = [
-    { id: 'simu', name: 'Simulateur à la maison', fx: '+2 points de développement par course à chaque niveau' },
-    { id: 'atel', name: 'Atelier personnel', fx: 'Pièces prêtes 5 % plus vite à chaque niveau' },
+    { id: 'simu', name: 'Simulateur à la maison', fx: '+2 pièces à dépenser par course à chaque niveau' },
+    { id: 'atel', name: 'Atelier personnel', fx: 'Améliorations prêtes 5 % plus vite à chaque niveau' },
     { id: 'gym', name: 'Salle de sport', fx: 'Compétences du pilote : 20 % d\'expérience en plus à chaque niveau' }
   ];
   const PERSO_K = [0.09, 0.18, 0.32], MECH_K = 0.12, TEST_K = 0.06, TEST_PTS = 8;

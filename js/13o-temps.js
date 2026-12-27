@@ -27,7 +27,7 @@ const Temps = (() => {
   function choices(c) {
     return [
       { id: 'spon', name: 'Journée avec le sponsor', fx: '+' + fmtMoney(promo(c)) },
-      { id: 'work', name: 'Journée à l\'atelier', fx: Dev.jobs(c).length ? T('toutes les pièces avancent de {n} jours', { n: 2 }) : Dev.pts(c) ? T('+{n} points', { n: 5 }) : '+' + fmtMoney(Argent.round(promo(c) / 2)) },
+      { id: 'work', name: 'Journée à l\'atelier', fx: Dev.jobs(c).length ? T('toutes les améliorations avancent de {n} jours', { n: 2 }) : Dev.pts(c) ? T('+{n} pièces à dépenser', { n: 5 }) : '+' + fmtMoney(Argent.round(promo(c) / 2)) },
       { id: 'fans', name: 'Rencontre avec les fans', fx: T('ta popularité monte') }
     ];
   }

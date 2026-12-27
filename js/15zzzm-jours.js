@@ -15,7 +15,7 @@
       const d = Temps.get(cr).d, race = Temps.raceDay(cr, cr.round), J = Dev.jobs(cr), due = {}; for (const p of J) due[d + p.l] = (due[d + p.l] || 0) + 1;
       let h = ''; for (let i = -1; i < 13; i++) {
         const x = d + i, n = due[x], t = Temps.label(x).split(' '), free = x === Temps.freeDay(cr) && x >= d && cr.t.a !== cr.round + 1 && !(cr.ez && cr.season === 1 && cr.round === 0) && !cr.storyKey && !cr.mgr;
-        h += '<div class="hday' + (i < 0 ? ' past' : i === 0 ? ' now' : '') + (x === race ? ' race' : '') + '"><small>' + (i === 0 ? T('auj.') : t[0]) + '</small><b>' + t[1] + '</b><i>' + (x === race ? T('course') : n && i >= 0 ? (n > 1 ? T('{n} pièces', { n }) : T('pièce')) : free ? T('libre') : '') + '</i></div>';
+        h += '<div class="hday' + (i < 0 ? ' past' : i === 0 ? ' now' : '') + (x === race ? ' race' : '') + '"><small>' + (i === 0 ? T('auj.') : t[0]) + '</small><b>' + t[1] + '</b><i>' + (x === race ? T('course') : n && i >= 0 ? (n > 1 ? T('{n} améliorations', { n }) : T('amélioration')) : free ? T('libre') : '') + '</i></div>';
       }
       return h;
     },
@@ -27,8 +27,8 @@
       return h;
     },
     dayCard(cr, e) {
-      if (e.k === 'ok') return '<div class="hnew ok"><b>' + T('Pièce montée : {p}', { p: escH(e.name) }) + '</b><span>' + escH(e.fx.join(' · ')) + '</span>' + chip('go:car:car', T('Choisir la suivante ▸')) + '</div>';
-      if (e.k === 'fail') { const p = Dev.job(cr, e.d); return p ? '<div class="hnew bad"><b>' + T('Pièce décevante : {p}', { p: escH(e.name) }) + '</b><span>' + T('Elle repart à l\'atelier : prête le {d}.', { d: Temps.endOf(cr, p) }) + '</span>' + (Dev.canRush(cr, p) ? chip('dv:rush:' + e.d, T('Réparer en 2 jours') + ' · ' + fmtMoney(Dev.rushPrice(cr, p))) : '') + '</div>' : ''; }
+      if (e.k === 'ok') return '<div class="hnew ok"><b>' + T('Amélioration montée : {p}', { p: escH(e.name) }) + '</b><span>' + escH(e.fx.join(' · ')) + '</span>' + chip('go:car:car', T('Choisir la suivante ▸')) + '</div>';
+      if (e.k === 'fail') { const p = Dev.job(cr, e.d); return p ? '<div class="hnew bad"><b>' + T('Amélioration décevante : {p}', { p: escH(e.name) }) + '</b><span>' + T('Elle repart à l\'atelier : prête le {d}.', { d: Temps.endOf(cr, p) }) + '</span>' + (Dev.canRush(cr, p) ? chip('dv:rush:' + e.d, T('Réparer en 2 jours') + ' · ' + fmtMoney(Dev.rushPrice(cr, p))) : '') + '</div>' : ''; }
       if (e.k === 'spon' && cr.sponsorOffers.length) return '<div class="hnew"><b>' + T('Des sponsors te font une offre') + '</b><span>' + T('Un seul pour la saison : compare les objectifs.') + '</span>' + chip('go:money:sponsor', T('Voir les offres ▸'), true) + '</div>';
       return '';
     },
@@ -44,7 +44,7 @@
       if (L.length || race) {
         this.daysStop(); this.applyUpgrades(this.player); this.persist(); this.renderHub(); $('hubBody').scrollTop = 0;
         Sound.chime();
-        if (race) { this.dayEv = []; const done = L.filter((e) => e.k === 'ok').map((e) => e.name); this.toast(T('Jour de course') + (done.length ? ' · ' + T('Pièce montée : {p}', { p: done.join(', ') }) : ''), 2200); }
+        if (race) { this.dayEv = []; const done = L.filter((e) => e.k === 'ok').map((e) => e.name); this.toast(T('Jour de course') + (done.length ? ' · ' + T('Amélioration montée : {p}', { p: done.join(', ') }) : ''), 2200); }
       } else { $('hubDays').innerHTML = this.daysHtml(cr); if (this.hubTab === 'home') { $('hubCard').innerHTML = this.hubCardHtml(); $('hubBody').innerHTML = this.hubHomeHtml(); } }
     },
     daysStop() {
@@ -59,12 +59,12 @@
 })();
 
 Object.assign(I18N.en, {
-  'AVANCER': 'ADVANCE', 'ARRÊTER': 'STOP', 'VOITURE': 'CAR', 'auj.': 'today', 'course': 'race', 'pièce': 'part', '{n} pièces': '{n} parts', 'libre': 'free', 'demain': 'tomorrow', 'dans {n} jours': 'in {n} days', '{n} jour': '{n} day', '{n} jours': '{n} days',
+  'AVANCER': 'ADVANCE', 'ARRÊTER': 'STOP', 'VOITURE': 'CAR', 'auj.': 'today', 'course': 'race', 'amélioration': 'upgrade', '{n} améliorations': '{n} upgrades', 'libre': 'free', 'demain': 'tomorrow', 'dans {n} jours': 'in {n} days', '{n} jour': '{n} day', '{n} jours': '{n} days',
   'dimanche': 'Sunday', 'lundi': 'Monday', 'mardi': 'Tuesday', 'mercredi': 'Wednesday', 'jeudi': 'Thursday', 'vendredi': 'Friday', 'samedi': 'Saturday',
   'janvier': 'January', 'février': 'February', 'mars': 'March', 'avril': 'April', 'mai': 'May', 'juin': 'June', 'juillet': 'July', 'août': 'August', 'septembre': 'September', 'octobre': 'October', 'novembre': 'November', 'décembre': 'December',
-  'Journée libre : que fais-tu ?': 'Free day: what will you do?', 'Journée avec le sponsor': 'Day with the sponsor', 'Journée à l\'atelier': 'Day at the workshop', 'Rencontre avec les fans': 'Meet the fans', 'ta popularité monte': 'your popularity grows', 'toutes les pièces avancent de {n} jours': 'every part moves forward {n} days', '+{n} points': '+{n} points',
-  'Pièce montée : {p}': 'Part fitted: {p}', 'Choisir la suivante ▸': 'Pick the next one ▸', 'Pièce décevante : {p}': 'Disappointing part: {p}', 'Elle repart à l\'atelier : prête le {d}.': 'Back to the workshop: ready on {d}.', 'Des sponsors te font une offre': 'Sponsors are making you an offer', 'Un seul pour la saison : compare les objectifs.': 'Only one for the season: compare the targets.',
-  'CE QUI SE JOUE': 'WHAT IS AT STAKE', '{a} – {b} en course': '{a} – {b} in races', 'pièce prête': 'part ready', 'journée libre': 'free day', 'dans {n} j': 'in {n} d',
-  'Jour de course': 'Race day', 'La voiture': 'The car', 'Aucune pièce en préparation': 'No part in progress', '+{n} autre': '+{n} more', '+{n} autres': '+{n} more', 'Tes relations': 'Your relationships',
+  'Journée libre : que fais-tu ?': 'Free day: what will you do?', 'Journée avec le sponsor': 'Day with the sponsor', 'Journée à l\'atelier': 'Day at the workshop', 'Rencontre avec les fans': 'Meet the fans', 'ta popularité monte': 'your popularity grows', 'toutes les améliorations avancent de {n} jours': 'every upgrade moves forward {n} days', '+{n} pièces à dépenser': '+{n} tokens to spend',
+  'Amélioration montée : {p}': 'Upgrade fitted: {p}', 'Choisir la suivante ▸': 'Pick the next one ▸', 'Amélioration décevante : {p}': 'Disappointing upgrade: {p}', 'Elle repart à l\'atelier : prête le {d}.': 'Back to the workshop: ready on {d}.', 'Des sponsors te font une offre': 'Sponsors are making you an offer', 'Un seul pour la saison : compare les objectifs.': 'Only one for the season: compare the targets.',
+  'CE QUI SE JOUE': 'WHAT IS AT STAKE', '{a} – {b} en course': '{a} – {b} in races', 'amélioration prête': 'upgrade ready', 'journée libre': 'free day', 'dans {n} j': 'in {n} d',
+  'Jour de course': 'Race day', 'La voiture': 'The car', 'Aucune amélioration en préparation': 'No upgrade in progress', '+{n} autre': '+{n} more', '+{n} autres': '+{n} more', 'Tes relations': 'Your relationships',
   'tour {l} ({c})': 'lap {l} ({c})', 'Pour l\'instant : {b} ({t}, prime {m}). Signer une offre le remplace.': 'For now: {b} ({t}, bonus {m}). Signing an offer replaces it.', 'Si tu rentres maintenant': 'If you pit now'
 });

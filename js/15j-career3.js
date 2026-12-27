@@ -24,7 +24,7 @@ Object.assign(Game, {
     const cr = this.career, C = CFG.career, k = CAT[cr.cat] || CAT.stock, div = Career.divName(cr.cat, cr.div), own = Patron.on(cr);
     $('hubTitle').innerHTML = Blason.html(cr, 40) + escH(own ? cr.boss.name : T(TEAMS[Pilote.on(cr) ? Pilote.dcOf(cr).team : cr.team].name)) + ' <span class="hcat">' + catLogo(k.id, 'sm') + escH(T(k.name)) + '</span>';
     $('hubSub').textContent = (div ? div + ' · ' : '') + T('Saison {s} · manche {a} sur {b}', { s: cr.season, a: Math.min(cr.round + 1, Career.races(cr)), b: Career.races(cr) }) + (cr.sid > 1 ? ' · ' + T('{n}e saison ici', { n: cr.sid }) : '');
-    $('hubMoney').innerHTML = '<small>' + T('Mon compte') + '</small>' + fmtMoney(cr.money) + (cr.debt ? '<small class="neg">' + T('dette {m}', { m: fmtMoney(cr.debt) }) + '</small>' : '');
+    $('hubMoney').innerHTML = Compteurs.strip(cr) + (cr.debt ? '<small class="neg">' + T('dette {m}', { m: fmtMoney(cr.debt) }) + '</small>' : '');
     const n = Career2.unread(cr), home = !cr.storyKey && !cr.mgr;
     const days = Temps.left(cr); if (this.hubTab === 'home' || this.hubTab === 'next') this.hubTab = home && days > 0 ? 'home' : 'next';
     const tab = this.hubTab, race = tab === 'home' || tab === 'next';
@@ -88,7 +88,7 @@ Object.assign(Game, {
   },
   /* la prochaine pièce prête */
   hubStudy(cr) {
-    const L = Dev.jobs(cr).slice().sort((a, b) => a.l - b.l), p = L[0]; if (!p) return T('Aucune pièce en préparation');
+    const L = Dev.jobs(cr).slice().sort((a, b) => a.l - b.l), p = L[0]; if (!p) return T('Aucune amélioration en préparation');
     return Dev.nameOf(cr, p.d) + ' · ' + Temps.endOf(cr, p) + (L.length > 1 ? ' · ' + T(L.length > 2 ? '+{n} autres' : '+{n} autre', { n: L.length - 1 }) : '');
   },
   /* week-end à part (RDV, 13e-catcareer.js) : son nom, et ce qu'il change */
@@ -144,7 +144,7 @@ Object.assign(Game, {
       const done = i < cr.round, next = i === cr.round && !cr.summary, r = rr[i], T0 = TRACKS[v.track];
       const at = Temps.raceDay(cr, i), when = Temps.label(at) + (next && Temps.left(cr) > 0 ? ' · ' + T('dans {n} j', { n: Temps.left(cr) }) : '');
       const res = done ? (r ? (r[0] ? ord(r[0]) : T('abandon')) + ' · +' + r[1] + ' ' + T('pts') : '✓') : next ? T('prochaine') : '';
-      const mid = next ? Dev.jobs(cr).slice().sort((a, b) => a.l - b.l).filter((p) => p.l <= Temps.left(cr)).map((p) => '<div class="calmid">' + escH(Temps.endOf(cr, p)) + ' · ' + T('pièce prête') + ' : ' + escH(Dev.nameOf(cr, p.d)) + '</div>').join('') + (Temps.left(cr) > 0 && Temps.get(cr).d < Temps.freeDay(cr) ? '<div class="calmid">' + escH(Temps.label(Temps.freeDay(cr))) + ' · ' + T('journée libre') + '</div>' : '') : '';
+      const mid = next ? Dev.jobs(cr).slice().sort((a, b) => a.l - b.l).filter((p) => p.l <= Temps.left(cr)).map((p) => '<div class="calmid">' + escH(Temps.endOf(cr, p)) + ' · ' + T('amélioration prête') + ' : ' + escH(Dev.nameOf(cr, p.d)) + '</div>').join('') + (Temps.left(cr) > 0 && Temps.get(cr).d < Temps.freeDay(cr) ? '<div class="calmid">' + escH(Temps.label(Temps.freeDay(cr))) + ' · ' + T('journée libre') + '</div>' : '') : '';
       return mid + '<div class="calrow' + (done ? ' done' : '') + (next ? ' next' : '') + '"><b>' + (i + 1) + '</b>' + trackSvg(v.track, 'trk') + '<div><span>' + escH(T(v.name)) + '</span><small>' + this.rdvTag(v) + '<b>' + escH(when) + '</b> · ' + escH(T0 ? T(T0.name) : '') + (v.pts > 1 ? ' · ' + T('points ×{n}', { n: String(v.pts).replace('.', ',') }) : '') + (v.sky === 'night' && v.rdv !== 'nuit' ? ' · ' + T('de nuit') : '') + '</small></div><em>' + res + '</em></div>';
     }).join('');
     const me = cr.table[0], rk = cr.round > 0 ? ord(Career.rankOf(cr, 0)) : '—';

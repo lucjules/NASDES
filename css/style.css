@@ -764,6 +764,12 @@ body.cb1 .btn{background:var(--y)}
 .hsub2{font-size:14px;color:var(--mute)}
 #hubMoney{margin-left:auto;font:800 clamp(24px,4.4vmin,34px) var(--fd);color:#8ff0b0;text-align:right;white-space:nowrap}
 #hubMoney small{display:block;font:600 13px var(--ft);color:var(--mute)}#hubMoney small.neg{color:var(--bad)}
+/* compteurs de la carrière (13r-compteurs.js) : un symbole et une couleur par chose, les mêmes partout */
+.cic{flex:none;fill:currentColor;vertical-align:-.15em}.c-points{color:#ffd23f}.c-pieces{color:#6fb7ff}.c-conf{color:#c08bff}.c-fans{color:#ff8fb0}.c-argent{color:#7dff9d}
+.row2 .cic,.g .cic{margin-right:6px}.purse .cic{margin-right:8px;vertical-align:-.1em}
+#hubMoney{display:flex;gap:clamp(10px,2vw,26px);justify-content:flex-end}.cmpt{display:flex;flex-direction:column;align-items:flex-end;cursor:pointer;color:var(--ink)}
+.cmpt b{font:800 clamp(20px,3.8vmin,30px)/1.1 var(--fd)}.cmpt .cic{margin-right:6px;vertical-align:-.05em}.purse:has(.c-pieces){color:#6fb7ff}.cmpt b i{font-style:normal;font-size:.55em;color:var(--mute)}.cmpt:hover b{color:var(--y)}
+@media (max-width:760px){#hubMoney{gap:12px}.cmpt b{font-size:19px}#hubMoney .cmpt small{display:none}}
 .qtab .nbadge{font-style:normal;background:var(--bad);color:#fff;border-radius:999px;padding:0 7px;font:700 12px var(--ft);margin-left:4px}
 #hubBody{flex:1 1 auto;min-height:0;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:10px}
 .hcols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
@@ -1894,7 +1900,7 @@ body.dev-kb #hub.home .scr,body.dev-pad #hub.home .scr{padding-bottom:46px}
   #hub.home #hubBody{flex-direction:column}
   .hmenu{display:grid;grid-template-columns:1fr 1fr;width:100%}.hbtn{padding:8px 12px;min-width:0}.hpress{align-self:stretch}
   .hside{width:100%;display:grid;grid-template-columns:1fr 1fr}.hinfo{padding:7px 12px}.hinfo:nth-child(3){display:none}.hduo{grid-column:1/-1}.hinfo b{font-size:14px}#hub.home #hubBody>i{display:none}
-  #hub.home .hubfoot{flex-direction:column;align-items:stretch}#hub.home #hubCard{flex-wrap:wrap}#hubCard .hnx{flex:1 1 60%}#hub.home #hubCard .btn{flex:1 1 35%}#hub.home .scrhead{flex-wrap:nowrap}#hub.home .scrhead h2{font-size:24px}
+  #hub.home .hubfoot{flex-direction:column;align-items:stretch}#hub.home #hubCard{flex-wrap:wrap}#hubCard .hnx{flex:1 1 60%}#hub.home #hubCard .btn{flex:1 1 35%}#hub.home .hubhd{flex:1 1 calc(100% - 70px)}#hub.home #hubMoney{margin:0 0 0 auto}#hub.home .scrhead h2{font-size:24px}
   #hub.on~#navHints{display:none}#hub.home #hubMenu{display:flex}#hubQuit{display:none}
   #cbar{gap:0;padding-left:8px;padding-right:8px}#hubTabs{gap:0;justify-content:space-between}#cbar .mb{height:52px;padding:0 6px}#cbar .mb b{font-size:15px}#cbar .mb .nbadge{padding:1px 5px;font-size:11px}#cbar #hubSet svg{width:20px;height:20px}
 }

@@ -27,14 +27,14 @@ const DEV_DEPTS = {
 /* profils : départements, pièces en parallèle (une de plus que slots), manches de fabrication, risque au montage, niveau d'usine maximal, règlements,
    poids de chaque département (k), adhérence apportée par le châssis, rythme de développement des rivaux (rv) */
 const DEV_PROF = {
-  kart: { lab: 'Atelier', depts: ['engine', 'chassis'], slots: 1, fab: 0, risk: 0, fac: 2, regs: null, k: { chassis: 1.1 }, chGrip: 0.05, rv: 0.5, desc: 'Un petit atelier : deux pièces à la fois, vite prêtes.' },
+  kart: { lab: 'Atelier', depts: ['engine', 'chassis'], slots: 1, fab: 0, risk: 0, fac: 2, regs: null, k: { chassis: 1.1 }, chGrip: 0.05, rv: 0.5, desc: 'Un petit atelier : deux améliorations à la fois, vite prêtes.' },
   dirt: { lab: 'Atelier', depts: ['engine', 'chassis', 'rel'], slots: 1, fab: 1, risk: 0.08, fac: 3, regs: null, k: { chassis: 1.1 }, chGrip: 0.05, rv: 0.6, desc: 'Moteur et châssis d\'abord : sur la terre, la voiture doit glisser sans casser.' },
-  drift: { lab: 'Atelier', depts: ['engine', 'chassis'], slots: 1, fab: 0, risk: 0.05, fac: 2, regs: null, k: {}, chGrip: 0.06, rv: 0.5, desc: 'Puissance et angle : deux pièces à la fois.' },
+  drift: { lab: 'Atelier', depts: ['engine', 'chassis'], slots: 1, fab: 0, risk: 0.05, fac: 2, regs: null, k: {}, chGrip: 0.06, rv: 0.5, desc: 'Puissance et angle : deux améliorations à la fois.' },
   heavy: { lab: 'Atelier', depts: ['engine', 'chassis', 'rel'], slots: 1, fab: 1, risk: 0.1, fac: 3, regs: null, k: { engine: 1.1 }, chGrip: 0.05, rv: 0.7, desc: 'Cinq tonnes à relancer et à arrêter : du couple, des freins bien refroidis, et un moteur qui tient.' },
   oval: { lab: 'Atelier course', depts: ['chassis', 'engine', 'aero', 'rel'], slots: 2, fab: 1, risk: 0.12, fac: 4, regs: 'oval', k: { chassis: 1.25, aero: 0.8 }, chGrip: 0.05, rv: 0.8, desc: 'Sur les ovales : le châssis fait la différence, le moteur suit, l\'aéro est encadrée par les « packages » de la fédération.' },
-  formula: { lab: 'Bureau d\'études', depts: ['aero', 'engine', 'chassis'], slots: 2, fab: 1, risk: 0.16, fac: 4, regs: 'formula', k: { aero: 1.1 }, chGrip: 0.02, rv: 1, desc: 'Trois pièces à la fois : l\'aéro compte beaucoup.' },
-  f1: { lab: 'Usine', depts: ['aero', 'chassis', 'engine', 'rel'], slots: 3, fab: 1, risk: 0.2, fac: 5, regs: 'f1', k: { aero: 1.25 }, chGrip: 0.02, rv: 1.3, desc: 'L\'usine complète : quatre pièces à la fois, plus longues à fabriquer et parfois décevantes en piste. Un nouveau règlement chaque saison.' },
-  road: { lab: 'Bureau d\'études', depts: ['aero', 'chassis', 'engine', 'rel'], slots: 2, fab: 1, risk: 0.15, fac: 4, regs: 'road', k: {}, chGrip: 0.03, rv: 1, desc: 'Trois pièces à la fois ; la balance de performance rattrape les voitures trop en avance.' }
+  formula: { lab: 'Bureau d\'études', depts: ['aero', 'engine', 'chassis'], slots: 2, fab: 1, risk: 0.16, fac: 4, regs: 'formula', k: { aero: 1.1 }, chGrip: 0.02, rv: 1, desc: 'Trois améliorations à la fois : l\'aéro compte beaucoup.' },
+  f1: { lab: 'Usine', depts: ['aero', 'chassis', 'engine', 'rel'], slots: 3, fab: 1, risk: 0.2, fac: 5, regs: 'f1', k: { aero: 1.25 }, chGrip: 0.02, rv: 1.3, desc: 'L\'usine complète : quatre améliorations à la fois, plus longues à fabriquer et parfois décevantes en piste. Un nouveau règlement chaque saison.' },
+  road: { lab: 'Bureau d\'études', depts: ['aero', 'chassis', 'engine', 'rel'], slots: 2, fab: 1, risk: 0.15, fac: 4, regs: 'road', k: {}, chGrip: 0.03, rv: 1, desc: 'Trois améliorations à la fois ; la balance de performance rattrape les voitures trop en avance.' }
 };
 /* pièces : un nom par niveau (1 à 8) et par département, selon la famille */
 const DEV_PARTS = {
@@ -69,14 +69,14 @@ const DEV_PARTS = {
 const DEV_REGS = {
   f1: [
     { id: 'aero', name: 'Nouveau règlement aérodynamique', desc: 'Les évolutions aéro de l\'an dernier ne servent plus qu\'à moitié : tout le plateau repart presque de zéro en aéro.', fx: { aero: 0.5 }, tr: 0.5 },
-    { id: 'freeze', name: 'Moteurs gelés', desc: 'Aucune pièce de moteur cette saison : il faut trouver du temps ailleurs.', block: 'engine' },
-    { id: 'cap', name: 'Plafond budgétaire abaissé', desc: 'Les pièces coûtent 25 % de plus cette saison, pour tout le monde.', pts: 0.8 },
+    { id: 'freeze', name: 'Moteurs gelés', desc: 'Aucune amélioration du moteur cette saison : il faut trouver du temps ailleurs.', block: 'engine' },
+    { id: 'cap', name: 'Plafond budgétaire abaissé', desc: 'Les améliorations coûtent 25 % de plus cette saison, pour tout le monde.', pts: 0.8 },
     { id: 'stable', name: 'Règlement stable', desc: 'Rien ne change : les écuries les mieux organisées prennent le large.' }
   ],
   oval: [
     { id: 'package', name: 'Nouveau package aéro', desc: 'Moins d\'appui pour tout le monde : les évolutions aéro perdent la moitié de leur effet.', fx: { aero: 0.5 }, tr: 0.6 },
     { id: 'nextgen', name: 'Voiture nouvelle génération', desc: 'Un châssis commun à tout le plateau : la moitié des évolutions châssis est perdue et les écarts se resserrent.', fx: { chassis: 0.5 }, tr: 0.4 },
-    { id: 'spacer', name: 'Moteurs bridés', desc: 'Une bride d\'admission pour tous : pas de pièce de moteur cette saison.', block: 'engine' },
+    { id: 'spacer', name: 'Moteurs bridés', desc: 'Une bride d\'admission pour tous : pas d\'amélioration du moteur cette saison.', block: 'engine' },
     { id: 'stable', name: 'Règlement stable', desc: 'Même voiture que l\'an dernier : le travail de l\'atelier paie.' }
   ],
   formula: [
@@ -261,15 +261,15 @@ const Dev = (() => {
       if (--p.l > 0) continue; const u = upOf(p.d), t = techOf(p.d), name = nameOf(c, p.d), part = rawName(c, p.d), fx = fxOf(c, p.d), two = Patron.on(c), x = rng();
       if (DEV_DEPTS[p.d] && !p.cp && x >= chance(c) + 0.15 * p.tries) {          // décevante : on garde l'essentiel du travail
         p.tries++; p.l = Math.max(2, Math.ceil(p.n * 0.35)); delete p.r; out.push({ k: 'fail', d: p.d, name });
-        mail(c, 'Pièce décevante : {part}', 'En piste, elle ne donne pas ce que prévoyaient les calculs : elle repart à l\'atelier pour {n} jours. Tu peux payer une réparation express.', { part, n: p.l }, true); continue;
+        mail(c, 'Amélioration décevante : {part}', 'En piste, elle ne donne pas ce que prévoyaient les calculs : elle repart à l\'atelier pour {n} jours. Tu peux payer une réparation express.', { part, n: p.l }, true); continue;
       }
       if (u) { c.up[u] = Math.min(CFG.eco.maxLevel, (c.up[u] | 0) + 1); if (c.up[u] >= 3 && !c.br[u]) c.br[u] = p.br || 1; }
       else if (t) { const L = c.tech[c.cat] = c.tech[c.cat] || []; if (!L.includes(t)) L.push(t); }
       else { const lv = Math.min(RD_MAX, p.cp ? top(c, p.d) : next(c, p.d)); if (p.w !== 2) c.rd[p.d] = lv; if (two && p.w !== 1) c.boss.rd2[p.d] = lv; if (two && !p.cp) Patron.dis(c, 'part'); }
       c.rd.proj = jobs(c).filter((q) => q !== p); if (!c.rd.made || c.rd.made.s !== c.season) c.rd.made = { s: c.season, n: 0 }; if (++c.rd.made.n >= 8) c.techCapHit = true;
       out.push({ k: 'ok', d: p.d, name, fx });
-      if (p.w) mail(c, 'Nouvelle pièce : {part}', 'Montée sur la voiture de {m} : {fx}.', { part, m: Patron.drv(c, p.w - 1).name, fx: p.d }, true);
-      else mail(c, 'Nouvelle pièce : {part}', 'Montée sur la voiture : {fx}.', { part, fx: p.d }, true);
+      if (p.w) mail(c, 'Nouvelle amélioration : {part}', 'Montée sur la voiture de {m} : {fx}.', { part, m: Patron.drv(c, p.w - 1).name, fx: p.d }, true);
+      else mail(c, 'Nouvelle amélioration : {part}', 'Montée sur la voiture : {fx}.', { part, fx: p.d }, true);
     }
     return out;
   }

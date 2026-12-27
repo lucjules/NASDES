@@ -120,10 +120,10 @@ const Career2 = (() => {
     c.ivAt = at; if (r.rank === 1) c.ivWin = c.season; return true;
   }
   /* ce qui a vraiment changé, une fois les plafonds et les arrondis passés : c'est ce que les messages affichent (docs/CONCEPTION.md) */
-  const mark = (c) => ({ fans: c.fans, rep: c.rep, sat: c.sat, heat: c.heat });
+  const mark = (c) => ({ fans: c.fans, trust: Compteurs.trust(c), heat: c.heat });
   function gains(c, m) {
-    const s = (v) => (v > 0 ? '+' : '−') + fmtInt(Math.abs(v)), out = [], d = (k) => Math.round(c[k]) - Math.round(m[k]);
-    if (d('fans')) out.push(T('{v} fans', { v: s(d('fans')) })); if (d('rep')) out.push(T('Réputation {v}', { v: s(d('rep')) })); if (d('sat')) out.push(T('Moral de l\'écurie {v}', { v: s(d('sat')) })); if (d('heat')) out.push(T('Rivalité {v}', { v: s(d('heat')) }));
+    const s = (v) => (v > 0 ? '+' : '−') + fmtInt(Math.abs(v)), out = [], d = (k) => Math.round(c[k]) - Math.round(m[k]), t = Math.round(Compteurs.trust(c)) - Math.round(m.trust);
+    if (d('fans')) out.push(T('{v} fans', { v: s(d('fans')) })); if (t) out.push(T(Compteurs.N[Compteurs.trustKey(c) || 'conf']) + ' ' + s(t)); if (d('heat')) out.push(T('Rivalité {v}', { v: s(d('heat')) }));
     return out;
   }
   /* compétence qui ne peut pas servir dans la catégorie courue : la raison, sinon '' */
@@ -136,11 +136,11 @@ const Career2 = (() => {
     return '';
   }
   function answer(c, iv, tone) {
-    const fx = { rep: 0, sat: 0, fans: 0, heat: 0, rec: 0 };
-    if (tone === 0) { fx.rep = 2; fx.sat = 3; }
-    else if (tone === 1) { fx.fans = 0.06; fx.rep = -2; fx.sat = iv.key === 'bad' ? -6 : -1; if (iv.key === 'rival' || iv.key === 'out' || iv.key === 'win') fx.heat = 2; }
-    else { fx.rep = 3; fx.sat = 1; if (iv.key === 'rival') fx.rec = 1; }
-    c.rep = clamp(c.rep + fx.rep, 0, 100); c.sat = clamp(c.sat + fx.sat, 0, 100); c.heat = clamp(c.heat + fx.heat, 0, 10); c.reconcile += fx.rec; c.interviews++;
+    const fx = { conf: 0, fans: 0, heat: 0, rec: 0 };
+    if (tone === 0) fx.conf = 3;
+    else if (tone === 1) { fx.fans = 0.06; fx.conf = iv.key === 'bad' ? -5 : -2; if (iv.key === 'rival' || iv.key === 'out' || iv.key === 'win') fx.heat = 2; }
+    else { fx.conf = 2; if (iv.key === 'rival') fx.rec = 1; }
+    Compteurs.trustAdd(c, fx.conf); c.heat = clamp(c.heat + fx.heat, 0, 10); c.reconcile += fx.rec; c.interviews++;
     if (fx.fans) addFans(c, { pct: fx.fans, add: 0 });
     let ended = false;
     if (c.reconcile >= 2 && iv.key === 'rival') { c.reconcile = 0; c.heat = 0; ended = true; }       // réconciliation : la rivalité s'éteint (un nouveau rival viendra)
