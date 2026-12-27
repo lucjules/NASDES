@@ -231,7 +231,7 @@ const Decors = (() => {
   function belvedere(k, seg, fr, off) {          // terrasse à balustrade et kiosque à colonnes, tournés vers le pays
     const s = segS(Track.def, seg, fr), f = Track.frame(s, {}); for (const sd of [1, -1]) { const lat = sd > 0 ? Barriers.inner(s) + off : Barriers.outer(s) - off, x = f.x + f.lx * lat, z = f.z + f.lz * lat; if (!k.libre(x, z, 8)) continue; const y = Paysage.groundY(x, z);
       part(k, 'cyl', x, y - 6, z, 24, 7.2, 24, 0, STONE); for (let q = 0; q < 20; q++) { const a = q * TAU / 20; box(k, x + Math.sin(a) * 11.4, y + 1.2, z + Math.cos(a) * 11.4, 3.3, 1, 0.35, a, STONE2); } for (let q = 0; q < 8; q++) { const a = q * TAU / 8; part(k, 'cyl', x + Math.sin(a) * 5, y + 1.2, z + Math.cos(a) * 5, 0.8, 7, 0.8, 0, WH); } part(k, 'cyl', x, y + 8.2, z, 12.4, 1.1, 12.4, 0, STONE); part(k, 'dome', x, y + 9.3, z, 11.6, 9, 11.6, 0, rgb(0x6f9a8a)); part(k, 'cone', x, y + 13.6, z, 0.8, 3, 0.8, 0, rgb(0xd9a62e)); k.claim(x, z, 16, 6); return; } }
-  function cypress(k, x, z, h) { const y = Paysage.groundY(x, z), G = rgb(0x2c4a2c); part(k, 'cone', x, y + h * 0.28, z, h * 0.17, h * 0.72, h * 0.17, 0, G); part(k, 'cyl', x, y, z, h * 0.14, h * 0.3, h * 0.14, 0, [G[0] * 0.8, G[1] * 0.8, G[2] * 0.8]); }
+  function cypress(k, x, z, h) { Arbres.add(x, z, 3, h, [0.42, 0.52, 0.42], Paysage.groundY(x, z) - 0.15); }
   function willow(k, x, z, h) { if (!Tribunes.treeOk(x, z, h * 0.5)) return; const y = Paysage.groundY(x, z), A = rgb(0x7f9f4a), B = rgb(0x6a8c3e); part(k, 'cyl', x, y - 0.3, z, 0.9, h * 0.6, 0.9, 0, WOOD); part(k, 'dome', x, y + h * 0.55, z, h * 1.05, h * 0.75, h * 1.05, 0, A); for (let q = 0; q < 14; q++) { const a = q * TAU / 14, l = h * (0.42 + 0.14 * (q % 3)); box(k, x + Math.sin(a) * h * 0.47, y + h * 0.6 - l, z + Math.cos(a) * h * 0.47, h * 0.17, l, 0.25, a, q & 1 ? A : B); } k.claim(x, z, 5, 6); }
   function flowers(k, n) { const R = K().R, m = new THREE.InstancedMesh(new THREE.ConeGeometry(0.3, 0.34, 4, 1, true).rotateX(Math.PI), new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), n), M = new THREE.Matrix4(), C = new THREE.Color(), PAL = [0xe8384f, 0xf6d23a, 0xffffff, 0xb06be0, 0xff8fc0]; let f = {}; let q = 0;          // dans la pelouse, entre la piste et le muret intérieur, et un peu au-delà
     for (let t = 0; t < n * 6 && q < n; t++) { const s = R() * Track.total, l0 = Track.apronLat + 3, l1 = Track.infLat + 26; if (nearPit(s, 40)) continue; Track.frame(s, f); const lt = l0 + R() * (l1 - l0), col = PAL[(R() * PAL.length) | 0];
@@ -271,5 +271,53 @@ const Decors = (() => {
       Decors.bornes.push([Math.round(s), m, side]); });
     if (!p.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); parent.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: BTEX, side: THREE.DoubleSide, color: 0xe6e8ec })));
   }
-  return { sol, masque, vue, avant, apres, panneaux, freinages, river, bornes: [], FICHE };
+  /* =================== repères le long des lignes droites (refonte F1 25, lot 12) =================== */
+  /* avant : de longues lignes droites vides, sans rien pour sentir la vitesse ni savoir où l'on est. Derrière la protection seulement :
+     postes de commissaires numérotés avec leur panneau lumineux (tous les 240 m, un côté puis l'autre), groupes d'oriflammes, tours de télévision au milieu des
+     plus longues, et sur les routes de campagne des bornes à bout rouge tous les 40 m */
+  let PTEX = null;
+  const POSTES = 24;
+  function numeros() {
+    if (PTEX) return PTEX; const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const g = cv.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 44px "Arial Black",Impact,Arial,sans-serif';
+    for (let k = 0; k < POSTES; k++) { const x = (k % 8) * 64, y = (k >> 3) * 64; g.fillStyle = '#f36a10'; g.fillRect(x, y, 64, 64); g.fillStyle = '#fff'; g.fillText(k + 1, x + 32, y + 35, 54); }
+    g.fillStyle = '#0a0d10'; g.fillRect(0, 192, 512, 64); for (let i = 0; i < 16; i++) for (let j = 0; j < 8; j++) { g.fillStyle = (i + j) % 7 ? '#0f5a26' : '#1c8a3c'; g.fillRect(i * 8 + 2, 194 + j * 8, 4, 4); }
+    PTEX = new THREE.CanvasTexture(cv); PTEX.colorSpace = THREE.SRGBColorSpace; PTEX.anisotropy = 4; return PTEX;
+  }
+  function jalons(B, parent, LV) {
+    const g0 = Track.lieu && Track.lieu.genre; Decors.postes = []; if (LV < 0 || !GENRES.has(g0)) return;
+    const f = {}, p = [], n = [], u = [], BOX = new THREE.BoxGeometry(1, 1, 1), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), T = Track.total, V = new THREE.Vector3(), S = new THREE.Vector3();
+    const ORANGE = rgb(0xf36a10), WHITE = rgb(0xf0f2f4), GREY = rgb(0x6b7280), DARK = rgb(0x23272e), COL = [0xd62839, 0x2f6fd6, 0xf2c230, 0x2e9e55, 0xf07a1e, 0xf4f4f4].map(rgb), PQ = {};
+    const droit = (s) => { for (const d of [-60, 0, 60]) if (Math.abs(Track.cornerRadius(Track.wrap(s + d), 0)) < 450) return false; return true; };
+    const ici = (s, sd, m) => {          // place libre derrière la protection ? (ni public, ni stands, ni ouvrage, ni autre portion de piste)
+      if (trackTunnel(s) || trackBridge(s) || Barriers.ouvrage(s) || nearPit(s, 40)) return null;
+      const lat = sd < 0 ? Math.min(Track.wallLat, Barriers.outer(s)) - m : Math.max(Track.infLat, Barriers.inner(s)) + m;
+      if (sd < 0) for (const z of Track.stands) if (Track.wrap(s - z[0] + 12) <= z[1] - z[0] + 24) return null;
+      Track.frame(s, f); const x = f.x + f.lx * lat, z = f.z + f.lz * lat; if (GeoBuilder.zone && GeoBuilder.zone(x, z)) return null;
+      Track.project(x, z, PQ); if (Math.abs(Track.wrapDelta(PQ.s, s)) > 30 && Math.abs(PQ.lat) < Track.HW + 14) return null;
+      return { x, z, r: f.th, sd };
+    };
+    const box = (o, a, y, b, sx, sy, sz, c) => { const sn = Math.sin(o.r), cs = Math.cos(o.r); Q.setFromAxisAngle(Y, o.r); B.addGeo(BOX, M.compose(V.set(o.x + cs * a + sn * b, y, o.z - sn * a + cs * b), Q, S.set(sx, sy, sz)), () => c, 0); };          // a : en travers, b : en long
+    const face = (o, a, y, b, w, h, u0, v0, u1, v1) => { const sn = Math.sin(o.r), cs = Math.cos(o.r), P = (q, yy) => [o.x + cs * (a + q) + sn * b, yy, o.z - sn * (a + q) + cs * b], A = P(w / 2, y - h / 2), C = P(-w / 2, y - h / 2), D = P(-w / 2, y + h / 2), E = P(w / 2, y + h / 2);
+      for (const [q, x, v] of [[A, u0, v0], [C, u1, v0], [D, u1, v1], [A, u0, v0], [D, u1, v1], [E, u0, v1]]) { p.push(q[0], q[1], q[2]); n.push(-sn, 0, -cs); u.push(x, v); } };
+    let k = 0; const PAS = 240;
+    for (let i = 0; i < Math.floor(T / PAS) && k < POSTES; i++) {
+      const s = (i + 0.45) * PAS; if (!droit(s)) continue; let sd = i & 1 ? 1 : -1, o = ici(s, sd, 1.7) || ici(s, sd = -sd, 1.7); if (!o) continue;
+      const c = (k % 8) / 8, r = 1 - (k >> 3) / 4; k++; Decors.postes.push([Math.round(s), k, sd]);
+      box(o, 0, 0.7, 0, 1.7, 1.4, 1.9, WHITE); box(o, 0, 1.15, 0, 1.76, 0.42, 1.96, ORANGE); for (const [a, b] of [[-0.75, -0.85], [0.75, -0.85], [-0.75, 0.85], [0.75, 0.85]]) box(o, a, 1.95, b, 0.08, 1.2, 0.08, GREY); box(o, 0, 2.6, 0, 2.2, 0.12, 2.4, ORANGE);
+      box(o, 0, 1.95, -2.2, 0.12, 3.9, 0.12, GREY); box(o, 0, 3.45, -2.2, 1.5, 0.95, 0.14, DARK); face(o, 0, 3.45, -2.29, 1.36, 0.8, 0.005, 0.01, 0.245, 0.24);          // panneau lumineux
+      box(o, 0, 2.45, -2.2, 1.0, 0.9, 0.08, WHITE); face(o, 0, 2.45, -2.26, 0.9, 0.8, c + 0.002, r - 0.246, c + 0.123, r - 0.004);
+    }
+    if (LV >= 1) for (let i = 0; i < Math.floor(T / 190); i++) {          // oriflammes : quatre mâts, une couleur par groupe
+      const s0 = (i + 0.8) * 190, C = COL[i % COL.length], C2 = COL[(i + 5) % COL.length]; if (!droit(s0)) continue; const sd = hash2(i, 5) < 0.5 ? -1 : 1;
+      for (let q = 0; q < 4; q++) { const o = ici(Track.wrap(s0 + q * 7), sd, 2.6); if (!o) continue; box(o, 0, 2.3, 0, 0.07, 4.6, 0.07, GREY); box(o, 0, 3.55, 0.42, 0.04, 2.3, 0.8, q & 1 ? C2 : C); box(o, 0, 2.15, 0.33, 0.04, 0.5, 0.6, q & 1 ? C : C2); }
+    }
+    if (LV >= 1) for (let i = 0; i < Math.floor(T / 700); i++) {          // tour de télévision : échafaudage, plate-forme, caméra
+      const o = ici((i + 0.5) * 700, i & 1 ? -1 : 1, 4.5); if (!o || !droit((i + 0.5) * 700)) continue; const H = 6.5;
+      for (const a of [-1, 1]) for (const b of [-1, 1]) box(o, a, H / 2, b, 0.1, H, 0.1, GREY); for (let y = 1.6; y < H; y += 1.6) { box(o, 0, y, -1, 2, 0.07, 0.07, GREY); box(o, 0, y, 1, 2, 0.07, 0.07, GREY); box(o, -1, y, 0, 0.07, 0.07, 2, GREY); box(o, 1, y, 0, 0.07, 0.07, 2, GREY); }
+      box(o, 0, H, 0, 2.4, 0.12, 2.4, DARK); for (const [a, b, x, z] of [[0, -1.15, 2.3, 0.05], [0, 1.15, 2.3, 0.05], [-1.15, 0, 0.05, 2.3], [1.15, 0, 0.05, 2.3]]) box(o, a, H + 0.6, b, x, 0.9, z, rgb(0x2f6fd6)); box(o, 0, H + 1.35, 0, 0.35, 0.4, 0.8, DARK); box(o, 0, H + 0.7, 0, 0.08, 1.1, 0.08, DARK);
+    }
+    if (g0 === 'campagne') for (let i = 0; i < Math.floor(T / 40); i++) for (const sd of [-1, 1]) { const o = ici(i * 40, sd, 0.6); if (!o) continue; box(o, 0, 0.5, 0, 0.14, 1.0, 0.14, WHITE); box(o, 0, 0.85, 0, 0.16, 0.2, 0.16, rgb(0xd62839)); }
+    if (p.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: numeros(), side: THREE.DoubleSide, emissive: 0x606060, emissiveMap: numeros() })); m.name = 'postes'; parent.add(m); }
+  }
+  return { sol, masque, vue, avant, apres, panneaux, jalons, freinages, river, bornes: [], postes: [], FICHE };
 })();

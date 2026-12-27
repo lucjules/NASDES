@@ -131,20 +131,34 @@ const TrackState = (() => {
   }
   /* image : un ruban sur toute la largeur de la piste, qui multiplie la couleur du revêtement (gomme : plus sombre ; gravillons : grains sombres) */
   const VS = 'varying vec2 vUv; varying vec3 vWP; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vWP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
-  const FS = 'uniform sampler2D tState; uniform float uSrgb; uniform float uWet; uniform float uGrain; varying vec2 vUv; varying vec3 vWP;\n' +
+  const FS = 'uniform sampler2D tState; uniform float uSrgb; uniform float uWet; uniform float uGrain; uniform vec2 uTrk; varying vec2 vUv; varying vec3 vWP;\n' +
     'float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }\n' +
+    'float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }\n' +
+    'float trait(float d, float w, float px) { return (1.0 - smoothstep(w, w + max(px, 0.01), abs(d))) * min(1.0, w * 2.0 / max(px, 0.001)); }\n' +
     'void main() { vec4 st = texture2D(tState, vUv); float d = length(vWP - cameraPosition), fade = 1.0 - smoothstep(160.0, 320.0, d);\n' +
     /* gravillons : un grain rond et décalé dans une case sur trois (avant : la case entière, on voyait un damier) ; aucun sur la terre */
     ' vec2 gp = vWP.xz * 13.0, gc = floor(gp), go = 0.3 + 0.4 * vec2(h21(gc + 3.1), h21(gc + 7.7)); float gz = 0.1 + 0.16 * h21(gc + 5.3);\n' +
     ' float gr = uGrain * step(0.66, h21(gc)) * (1.0 - smoothstep(gz * 0.6, gz, length(gp - gc - go))) * smoothstep(0.04, 0.45, st.g) * (1.0 - smoothstep(12.0, 35.0, d));\n' +
-    ' float f = 1.0 - (0.42 * st.r * (1.0 - 0.75 * (1.0 - exp(-6.0 * uWet)) * (1.0 - st.b)) + 0.1 * st.g + 0.4 * gr) * fade;\n' +
+    /* vie de l'enrobé (refonte F1 25, lot 12), dans les coordonnées de la piste : x en travers, y le long (m). Bandes posées par la machine et leurs
+       joints, reprises de chantier, fissures bouchées au goudron, stries de gomme dans le sens de la marche, traces de freinage sur la trajectoire */
+    ' float asp = 0.0; if (uGrain > 0.0) { vec2 q = vec2((vUv.x - 0.5) * uTrk.x, vUv.y * uTrk.y), px = vec2(max(fwidth(q.x), 0.002), 0.0); px.y = min(fwidth(vWP.x) + fwidth(vWP.z), 4.0);\n' +
+    '  float lw = uTrk.x / 3.0, ln = floor(vUv.x * 3.0), wob = (vn(vec2(q.y * 0.09, 3.0)) - 0.5) * 0.1, dj = (fract(vUv.x * 3.0 + 0.5) - 0.5) * lw + wob; dj = ln < 0.5 && vUv.x < 0.1 ? 9.0 : vUv.x > 0.9 ? 9.0 : dj;\n' +
+    '  float bay = floor(q.y / 62.0 + ln * 0.37), hb = h21(vec2(bay, ln + 2.0)); asp += 0.1 * (hb - 0.3) + 0.16 * trait(dj, 0.025, px.x) * step(0.25, h21(vec2(floor(q.y / 23.0), 4.0)));\n' +
+    '  float yb = (fract(q.y / 62.0 + ln * 0.37) - 0.5) * 62.0; asp += 0.18 * trait(31.0 - abs(yb), 0.04, px.y) * step(0.45, hb);\n' +
+    '  vec2 pc = vec2(ln, floor(q.y / 37.0)); float hp = h21(pc + 11.0); if (hp > 0.8) { vec2 c = vec2((ln - 1.0) * lw + (h21(pc + 1.0) - 0.5) * lw * 0.3, (pc.y + 0.5) * 37.0), e = vec2(lw * (0.25 + 0.2 * h21(pc + 2.0)), 2.0 + 9.0 * h21(pc + 5.0)), a = abs(q - c) - e; float ins = max(a.x, a.y); asp += 0.17 * (1.0 - smoothstep(-0.03, 0.03 + px.x, ins)) + 0.2 * trait(ins, 0.03, max(px.x, px.y * 0.5)); }\n' +
+    '  float zc = smoothstep(0.52, 0.66, vn(q.yx * vec2(0.021, 0.12) + 40.0)), c1 = q.x + (vn(vec2(q.y * 0.16, 9.0)) - 0.5) * 7.0 + (vn(vec2(q.y * 1.3, 2.0)) - 0.5) * 0.5; asp += 0.3 * zc * trait(c1, 0.03, px.x);\n' +
+    '  float c2 = mod(q.y + (vn(vec2(q.x * 0.5, floor(q.y / 9.0))) - 0.5) * 2.4 + (vn(q * 1.7) - 0.5) * 0.3, 9.0) - 4.5; asp += 0.22 * zc * trait(c2, 0.022, px.y) * step(0.4, h21(vec2(floor(q.y / 9.0), 8.0)));\n' +
+    '  float st1 = vn(vec2(q.x * 7.0, q.y * 0.05)) * 0.6 + vn(vec2(q.x * 19.0, q.y * 0.11)) * 0.4; asp += (0.1 + 0.6 * st.r) * (st1 - 0.5) * (1.0 - smoothstep(0.05, 0.2, px.x)) * 0.55;\n' +
+    '  float bf = smoothstep(0.24, 0.42, st.r) * step(0.62, h21(vec2(floor(q.y / 27.0), 21.0))), yy = fract(q.y / 27.0), sk = h21(vec2(floor(q.y / 27.0), 5.0)) * 1.2 - 0.6; for (int k = 0; k < 2; k++) { float xs = (vUv.x - 0.5) * uTrk.x - (h21(vec2(floor(q.y / 27.0), 31.0)) - 0.5) * 3.0 - sk * yy + (k == 0 ? 0.75 : -0.75); asp += 0.26 * bf * trait(xs, 0.1, px.x) * smoothstep(0.0, 0.25, yy) * (1.0 - smoothstep(0.75, 1.0, yy)) * (0.6 + 0.4 * vn(vec2(q.x * 30.0, q.y * 0.4))); }\n' +
+    '  asp *= (1.0 - 0.7 * uWet); }\n' +
+    ' float f = 1.0 - (asp + 0.5 * st.r * (1.0 - 0.75 * (1.0 - exp(-6.0 * uWet)) * (1.0 - st.b)) + 0.1 * st.g + 0.4 * gr) * fade;\n' +
     ' f = mix(f, pow(f, 1.0 / 2.2), uSrgb); gl_FragColor = vec4(vec3(f), 1.0); }';
   let mat = null;
   function buildMesh(G) {
     if (mesh) { if (mesh.parent) mesh.parent.remove(mesh); mesh.geometry.dispose(); }
-    if (!mat) mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { tState: { value: tex }, uSrgb: { value: 1 }, uWet: { value: 0 }, uGrain: { value: 1 } }, transparent: true, depthWrite: false, fog: false, toneMapped: false,
+    if (!mat) mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { tState: { value: tex }, uSrgb: { value: 1 }, uWet: { value: 0 }, uGrain: { value: 1 }, uTrk: { value: new THREE.Vector2(12, 4000) } }, transparent: true, depthWrite: false, fog: false, toneMapped: false,
       blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendEquation: THREE.AddEquation, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-    mat.uniforms.tState.value = tex; mat.uniforms.uGrain.value = Track.dirt ? 0 : 1;
+    mat.uniforms.tState.value = tex; mat.uniforms.uGrain.value = Track.dirt || Track.def.surface === 'ice' ? 0 : 1; mat.uniforms.uTrk.value.set(2 * hw, Track.total);
     /* mêmes rangées que l'asphalte (04-world.js, un pas de 2,5 m) et, sur une piste relevée, assez de colonnes pour rester à plat
        là où l'inclinaison change : avant (pas de 4 m, 4 colonnes), la couche passait par endroits sous l'asphalte ou sous les
        traces de gomme (jusqu'à 20 cm dans la Cuvette), et la gomme disparaissait par triangles */

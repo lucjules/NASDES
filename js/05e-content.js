@@ -15,7 +15,7 @@ Object.assign(TRACKS, {
     segs: [['S', 240], ['A', 180, 80, 1], ['S', 240], ['A', 180, 80, 1]] },
   dirtlong: { id: 'dirtlong', name: 'Terre longue', width: 22, bankDeg: 8, bankRamp: 60, apron: 3, apronOuter: 0, wallGap: 1, infield: 32, lapEst: 32, speedGoal: 47, surface: 'dirt', gripK: 0.68, theme: 'fair',
     segs: [['S', 330], ['A', 180, 110, 1], ['S', 330], ['A', 180, 110, 1]], bumps: [[0.3, 0.12], [0.33, 0.1], [0.78, 0.12], [0.81, 0.1]] },
-  city: { id: 'city', name: 'Ville de nuit', width: 16, bankDeg: 0, bankRamp: 1, apron: 1.5, apronOuter: 1.5, wallGap: 1.5, infield: 4, lapEst: 46, speedGoal: 52, theme: 'city', asph: [0x30343b, 0x2d3138], noLake: true,
+  city: { id: 'city', name: 'Ville de nuit', width: 16, bankDeg: 0, bankRamp: 1, apron: 1.5, apronOuter: 1.5, wallGap: 1.5, infield: 4, lapEst: 46, speedGoal: 52, theme: 'city', asph: [0x3f4144, 0x3c3e41], noLake: true,
     pal: { grass: [0x8e9298, 0x878b91], talus: 0x7a7e85, ground: 0x6c7077, hills: [0x7f8a98, 0x8994a2, 0x76818f, 0x919aa6], peaks: 0.45, trees: 'none' },          // trottoirs et places en béton, pas de pelouse (avant : un stade au milieu de l'herbe)
     segs: [['S', 400], ['A', 90, 45, 0], ['S', 160], ['A', 90, 42, 0], ['S', 110], ['A', -90, 42, 0], ['S', 150], ['A', 90, 42, 0], ['S', 214], ['A', 90, 45, 0], ['S', 386], ['A', 90, 50, 0]],
     hills: [[0.45, 2.5, 0.08]] },

@@ -13,14 +13,14 @@ if (typeof DISC !== 'undefined' && DISC.fe) {
 const Decor = (() => {
   const U = { uTime: { value: 0 } };
   let group = null, built = '';
-  /* ---------- touffe : 5 brins fins en éventail, base sombre et pointe claire (la couleur vient de l'instance) ---------- */
+  /* ---------- touffe : 9 brins fins en éventail, base sombre et pointe claire (la couleur vient de l'instance) ---------- */
   let TUFT = null;
   function tuftGeo() {
     if (TUFT) return TUFT;
     const pos = [], col = [], nor = [];
-    for (let k = 0; k < 5; k++) {
-      const a = k * 1.2566 + 0.3, lean = 0.08 + (k % 2) * 0.08, h = 0.28 + (k % 3) * 0.11, w = 0.05, cx = Math.cos(a), cz = Math.sin(a), px = -cz * w, pz = cx * w;
-      pos.push(-px, 0, -pz, px, 0, pz, cx * lean, h, cz * lean);
+    for (let k = 0; k < 9; k++) {
+      const a = k * 2.39996 + 0.3, r = 0.03 + (k / 9) * 0.17, lean = 0.05 + (k % 3) * 0.05, h = 0.13 + (k * 7 % 5) * 0.035, w = 0.017, cx = Math.cos(a), cz = Math.sin(a), px = -cz * w, pz = cx * w, ox = cx * r, oz = cz * r;
+      pos.push(ox - px, 0, oz - pz, ox + px, 0, oz + pz, ox + cx * lean, h, oz + cz * lean);
       col.push(0.68, 0.74, 0.6, 0.68, 0.74, 0.6, 1.3, 1.26, 1.04);
       for (let j = 0; j < 3; j++) nor.push(0, 1, 0);          // éclairées comme le sol
     }
@@ -35,7 +35,7 @@ const Decor = (() => {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float ph = instanceMatrix[3].x * 0.31 + instanceMatrix[3].z * 0.17;' +
           (along ? ' transformed.z += sin(uTime * ' + freq + ' - position.x * 2.6 + ph) * ' + amp + ' * position.x; transformed.y += sin(uTime * ' + (freq * 0.7).toFixed(2) + ' + position.x * 1.7 + ph) * 0.05 * position.x; }'
-            : ' transformed *= smoothstep(1.5, 3.5, distance(cameraPosition, (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz));' +          // une caméra au ras du sol (rediffusion, photo) : pas de brin géant collé à l'objectif
+            : ' transformed *= smoothstep(1.5, 3.5, distance(cameraPosition, (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz)) * (1.0 - smoothstep(55.0, 80.0, distance(cameraPosition, (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz)));' +          // une caméra au ras du sol (rediffusion, photo) : pas de brin géant collé à l'objectif
               ' transformed.x += sin(uTime * ' + freq + ' + ph) * ' + amp + ' * position.y; transformed.z += cos(uTime * ' + (freq * 0.8).toFixed(2) + ' + ph * 1.3) * ' + (amp * 0.6).toFixed(3) + ' * position.y; }'));
     };
     return m;
@@ -51,8 +51,9 @@ const Decor = (() => {
     const HW = Track.HW, AO = Track.def.apronOuter || 0, E = Track.wallLat - 0.5, zone = typeof pitFootprint === 'function' ? pitFootprint() : null;
     const bands = [[Track.apronLat + 0.7, Track.infLat - 0.6, 7], [E - 26, E - 9.5, 4]];
     if (AO > 0) bands.push([Track.wallLat + 0.8, -(HW + AO + 0.7), 4]);
-    const P = Track.def.pal || {}, g1 = new THREE.Color(P.grass ? P.grass[0] : 0x3aa25b), g2 = new THREE.Color(P.grass ? P.grass[1] : 0x349655), C = new THREE.Color();
+    const P = Track.def.pal || {}, g1 = new THREE.Color(P.grass ? P.grass[0] : 0x3aa25b), g2 = new THREE.Color(P.grass ? P.grass[1] : 0x349655), nat = (c) => { const l = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722; c.lerp(new THREE.Color().setRGB(l * 0.72, l * 1.17, l * 0.3, THREE.LinearSRGBColorSpace), 0.62); }, C = new THREE.Color();
     const f = {}, pj = {}, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), S = new THREE.Vector3(), mat = swayMat({ vertexColors: true, side: THREE.DoubleSide }, 0.18, 1.9, false);
+    nat(g1); nat(g2);          // même vert que le sol (04d-look.js)
     const CH = 160, step = 1.0, chunks = new Map();
     const stands = (s) => { for (const z of Track.stands) if (Track.wrap(s - z[0]) <= z[1] - z[0]) return true; return false; };
     for (let k = 0, n = Math.floor(Track.total / step); k < n; k++) {

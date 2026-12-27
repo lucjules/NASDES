@@ -9,7 +9,7 @@
    hl : collines [segment, fraction, hauteur (m), largeur (m)] · mx : terre [segment début, segment fin] · jk : tour joker [segment, de, à]
    ===================================================================== */
 Object.assign(TRACKS, {
-  riviera: { id: 'riviera', aiR: 12, name: 'Port-Azur', width: 11, bankDeg: 0, bankRamp: 1, apron: 1.5, apronOuter: 1.5, wallGap: 1.5, infield: 5, lapEst: 66, speedGoal: 44, theme: 'riviera', noLake: true, terrain: true, asph: [0x3c4048, 0x383c44],
+  riviera: { id: 'riviera', aiR: 12, name: 'Port-Azur', width: 11, bankDeg: 0, bankRamp: 1, apron: 1.5, apronOuter: 1.5, wallGap: 1.5, infield: 5, lapEst: 66, speedGoal: 44, theme: 'riviera', noLake: true, terrain: true, asph: [0x4c4e52, 0x494b4f],
     pal: { grass: [0x93a36b, 0x8a9a62], talus: 0xb5a88c, ground: 0x9aa070, hills: [0x7f9a6a, 0x8aa274, 0x77925f, 0x93a87c], peaks: 1.1, rise: 26, rock: 0xbcae92, trees: 'none' },
     tunnels: [[11, 0.06, 0.94]], hl: [[6, 0.5, 22, 170]], sea: 11,
     segs: [['S', 260], ['A', -90, 25, 0], ['S', 187.349], ['A', 30, 60, 0], ['A', -30, 60, 0], ['S', 84.672], ['A', -90, 25, 0], ['S', 148.763], ['A', 180, 15, 0], ['S', 151.764], ['A', -180, 60, 0], ['S', 300.604], ['A', 35, 18, 0], ['A', -35, 18, 0], ['S', 129.237], ['A', -90, 30, 0], ['S', 146.006], ['A', -40, 25, 0], ['A', 40, 25, 0], ['S', 150.214], ['A', -40, 22, 0], ['A', 40, 22, 0], ['S', 131.89], ['A', -90, 20, 0], ['S', 159.421]] },
@@ -37,7 +37,7 @@ Object.assign(TRACKS, {
     pal: { grass: [0x9a9384, 0x938c7d], talus: 0x8a8272, ground: 0x968f80, hills: [0x8a8478, 0x958f84, 0x7f796d, 0xa09a8e], peaks: 1.2, rise: 30, rock: 0xa29a8c, trees: 'none' },
     mx: [3, 8], jk: [5, 0.2, 0.8], hl: [[9, 0.5, 1.8, 8]],
     segs: [['S', 220], ['A', -100, 32.495, 0], ['S', 106.877], ['A', 64.414, 28.754, 0], ['A', -175.344, 24.679, 0], ['S', 206.342], ['A', 80.418, 33.965, 0], ['S', 142.317], ['A', -137.475, 30.111, 0], ['S', 161.615], ['A', -92.012, 40.768, 0], ['S', 112.667]] },
-  drift: { id: 'drift', aiR: 28, name: 'Arène du Môle', width: 16, bankDeg: 0, bankRamp: 1, apron: 4, apronOuter: 4, wallGap: 2, infield: 12, lapEst: 49.5, lapCat: 'drift', speedGoal: 34, noLake: true, theme: 'driftzone', asph: [0x34373d, 0x30333a],
+  drift: { id: 'drift', aiR: 28, name: 'Arène du Môle', width: 16, bankDeg: 0, bankRamp: 1, apron: 4, apronOuter: 4, wallGap: 2, infield: 12, lapEst: 49.5, lapCat: 'drift', speedGoal: 34, noLake: true, theme: 'driftzone', asph: [0x434548, 0x404245],
     pal: { grass: [0x8f9398, 0x898d92], talus: 0x7d8186, ground: 0x84888e, hills: [0x7f8c99, 0x8996a2, 0x76838f, 0x93a0ab], peaks: 0.5, trees: 'none' },
     segs: [['S', 200], ['A', -110, 41.239, 0], ['A', 76.733, 44.517, 0], ['S', 134.496], ['A', -162.639, 31.384, 0], ['S', 174.301], ['A', 97.209, 55.262, 0], ['A', -96.491, 58.768, 0], ['S', 218.999], ['A', -115.921, 42.485, 0], ['S', 185.008], ['A', -48.891, 50.033, 0], ['S', 40.976]] },
   derbyarena: { id: 'derbyarena', aiR: 30, name: 'Arène de la Ferraille', width: 18, bankDeg: 4, bankRamp: 30, apron: 3, apronOuter: 0, wallGap: 1, infield: 14, lapEst: 24.5, lapCat: 'derby', speedGoal: 30, surface: 'dirt', gripK: 0.72, noLake: true, theme: 'scrap',
@@ -109,10 +109,9 @@ const TOR = new THREE.TorusGeometry(1, 0.03, 6, 36), CYL6 = new THREE.CylinderGe
 const _E3 = new THREE.Euler(), _Q3 = new THREE.Quaternion(), _V3 = new THREE.Vector3(), _S3 = new THREE.Vector3();
 function put3(c, g, x, y, z, sx, sy, sz, rx, ry, rz, col, Bx) { _Q3.setFromEuler(_E3.set(rx, ry, rz, 'YXZ')); c.M.compose(_V3.set(x, y, z), _Q3, _S3.set(sx, sy, sz)); (Bx || c.B).addGeo(g, c.M, typeof col === 'function' ? col : () => col, 0); }
 function houseAt(c, x, z, r, w, d, h, wall, roof, Bx) { c.put(c.BOX, x, h / 2, z, w, h, d, r, wall, Bx); c.put(PYR, x, h + 1.1, z, w * 1.12, 2.2, d * 1.12, r, roof, Bx); }
-function palmAt(c, x, z, h, Bx) {
+function palmAt(c, x, z, h) {
   if (!Tribunes.treeOk(x, z, 3.6)) return;
-  const { put, CYL, BOX } = c, G = rgb(0x3f7f35), G2 = rgb(0x2f6a2c); put(CYL6, x, h / 2, z, 0.38, h, 0.38, 0, rgb(0x8a7458), Bx);
-  for (let k = 0; k < 7; k++) { const a = k * 0.8976 + h, sa = Math.sin(a), ca = Math.cos(a); put(BOX, x + sa * 1.5, h - 0.15, z + ca * 1.5, 0.55, 0.12, 3, a, k & 1 ? G : G2, Bx); put(BOX, x + sa * 3.3, h - 0.75, z + ca * 3.3, 0.45, 0.1, 1.4, a, G2, Bx); }
+  Arbres.add(x, z, 9, h * 1.1, [1, 1, 1]);
 }
 function wreckAt(c, x, y, z, r, col, Bx) { const { put, BOX } = c; put(BOX, x, y + 0.55, z, 1.8, 0.8, 4.2, r, col, Bx); put(BOX, x, y + 1.15, z - Math.cos(r) * 0.2, 1.5, 0.55, 2, r, (cx, cy, cz, nx, ny) => (ny > 0.5 ? col : rgb(0x2a3038)), Bx); }
 /* forêt clairsemée le long du tracé : nombre d'arbres visé selon le niveau, quel que soit la longueur du circuit */
