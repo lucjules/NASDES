@@ -6,7 +6,8 @@
    B. aucun nom global déclaré deux fois (const, let ou class dans deux scripts : le navigateur refuse alors le second en entier) ;
    C. index.html : chaque script, style, image et manifeste existe ; chaque js/*.js est chargé, une seule fois ; id uniques ;
    D. sw.js : chaque script et style chargé par la page est dans la liste mise en cache, chaque fichier de la liste existe ;
-   E. manifestes et fixtures : JSON lisible.
+   E. manifestes et fixtures : JSON lisible ;
+   F. pas de code avalé par un commentaire de fin de ligne.
    Usage : node tools/harness/statique.js [--root=dossier]     Code de sortie 1 au premier défaut (tous sont listés). */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=').slice(1).join('=') : d; };
@@ -70,6 +71,15 @@ step('E. JSON', () => {
   const l = fs.readdirSync(ROOT).filter((f) => /\.(webmanifest|json)$/.test(f)).concat(has('tools/harness/fixtures') ? fs.readdirSync(path.join(ROOT, 'tools/harness/fixtures')).filter((f) => f.endsWith('.json')).map((f) => 'tools/harness/fixtures/' + f) : []);
   for (const f of l) { try { JSON.parse(read(f)); } catch (e) { ko('E. ' + f + ' : ' + e.message); } }
   return l.length + ' fichiers';
+});
+/* F : du code après un commentaire « // … » sur la même ligne ne tourne pas. Vu cinq fois le 26 décembre 2026 (couche de gomme en travers de la piste,
+   jet d'eau, texte des panneaux de l'éditeur…) : un retour à la ligne perdu, et rien ne le signale */
+step('F. code avalé par un commentaire', () => {
+  const CODE = [/\s[\w.]+\[[^\]]+\] = .*;/, /\sif \([^)]*\) [\w.]+\(.*;/, /\b\w+\.\w[\w.]*\([^)]*\);/, /\s(?:const|let) \w+ = .*;/, /\s[\w.]+ [-+]?= [^=].*;\s*[})]?$/];
+  for (const f of jsDir) read(f).split('\n').forEach((l, i) => {
+    const m = /(?:^|[;{}),]\s*)\/\/ (.*)$/.exec(l); if (!m || /^\s*\/\//.test(l)) return;
+    if (CODE.some((re) => re.test(m[1]))) ko('F. ' + f + ':' + (i + 1) + ' : // ' + m[1].slice(-120));
+  });
 });
 console.log(bad ? bad + ' défaut(s)' : 'Tout est bon');
 process.exit(bad ? 1 : 0);

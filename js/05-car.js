@@ -668,16 +668,18 @@ function overlayFollow(car) {
   const B = car.geo.attributes.position.array, R = car.restPos, D = car.det;
   for (const m of [car.decals, car.logoMesh, car.stkMesh, car.brakeMesh, D && D.body, D && D.rain]) {
     if (!m || !m.geometry || !m.geometry.attributes.position) continue;
-    const dented = car.dents > 0 || (m.geometry.userData.skin && m.geometry.userData.skin.moved);
+    const lp = car.lost && m === car.logoMesh ? m.geometry.userData.part : null;          // pièce arrachée : ses logos partent avec elle
+    const dented = car.dents > 0 || lp || (m.geometry.userData.skin && m.geometry.userData.skin.moved);
     if (!dented) continue;
     if (m === car.brakeMesh && !m.geometry.userData.own) { const c = m.geometry.clone(); c.userData = { own: 1 }; m.geometry = c; }          // feux stop : forme partagée par toute la discipline, copiée pour cette voiture
     const sk = overlayBind(car, m), a = m.geometry.attributes.position.array;
     for (let i = 0; i < sk.n; i++) {
+      if (lp && lp[i] && (car.lost >> lp[i]) & 1) { a[i * 3] = a[i * 3 + 2] = 0; a[i * 3 + 1] = -0.5; continue; }
       let dx = 0, dy = 0, dz = 0;
       for (let k = 0; k < OVL_K; k++) { const ww = sk.w[i * OVL_K + k]; if (!ww) continue; const j = sk.id[i * OVL_K + k] * 3; dx += ww * (B[j] - R[j]); dy += ww * (B[j + 1] - R[j + 1]); dz += ww * (B[j + 2] - R[j + 2]); }
       a[i * 3] = sk.rest[i * 3] + dx; a[i * 3 + 1] = sk.rest[i * 3 + 1] + dy; a[i * 3 + 2] = sk.rest[i * 3 + 2] + dz;
     }
-    sk.moved = car.dents > 0; m.geometry.attributes.position.needsUpdate = true; m.geometry.computeBoundingSphere();
+    sk.moved = car.dents > 0 || !!lp; m.geometry.attributes.position.needsUpdate = true; m.geometry.computeBoundingSphere();
   }
 }
 /* derrière l'écran de chargement : décors de chaque voiture rattachés à sa tôle, et trois bosses sur une copie pour que le navigateur ait
@@ -703,6 +705,9 @@ function flushDents(car, budget) {       // applique au plus `budget` déformati
   return n;
 }
 
+/* souplesse des suspensions : [roulis, plongée] en degrés par g (avant : les mêmes pour toutes, 0,9 et 2,2 ; un kart plongeait comme un camion) */
+const SUSP = { kart: [0.9, 0.2], f1: [0.35, 0.45], fs: [0.45, 0.5], fr: [0.45, 0.5], fe: [0.45, 0.5], indy: [0.4, 0.45], hyper: [0.55, 0.6], proto: [0.6, 0.7], gt: [0.9, 1], tour: [1.5, 1.5], stock: [1.8, 1.6], late: [2, 1.5], mod: [2, 1.6], smod: [1.2, 1.2],
+  sprint: [2, 1.6], midget: [2, 1.6], legends: [2, 1.8], rx: [2.6, 2.4], drift: [2, 1.8], derby: [3, 2.6], vintage: [3, 2.6], truck: [2, 1.8], heavy: [2.4, 1.8], monster: [4, 3.4], mower: [2.5, 2] };
 /* ---- synchronise le maillage avec l'état physique (pose sur le devers + roulis/tangage) ---- */
 const _bm = new THREE.Matrix4(), _bl = new THREE.Matrix4().makeTranslation(0, 0.1, 0).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2));
 const _zero = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -720,7 +725,7 @@ function syncCar(car, dt, blobs) {
   const k = car.visInit ? 1 - Math.exp(-dt * 10) : 1;
   car.vb += (tp - car.vb) * k; car.vr += (tr - car.vr) * k;
   // dynamique de caisse : roulis vers l'extérieur du virage, cabrage à l'accélération
-  const dr = clamp(car.aLat * 0.0016, -0.07, 0.07), dp = clamp(-car.aLong * 0.004, -0.06, 0.06);
+  const su = SUSP[car.kind] || SUSP.stock, dr = clamp(car.aLat / 9.81, -2.5, 2.5) * su[0] * Math.PI / 180, dp = clamp(-car.aLong / 9.81, -2.5, 2.5) * su[1] * Math.PI / 180;          // la caisse seule : les roues restent au sol (WheelRig.place, 15zb-vehicules.js)
   const kd = car.visInit ? 1 - Math.exp(-dt * 8) : 1;
   car.dr += (dr - car.dr) * kd; car.dp += (dp - car.dp) * kd;
   if (!isFinite(car.dr)) car.dr = 0;
