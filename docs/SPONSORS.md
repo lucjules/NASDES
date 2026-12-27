@@ -9,13 +9,14 @@ Vingt-quatre marques inventées, avec un nom, une activité, des couleurs et un 
 | Pose des logos sur les voitures | `js/05db-logos.js` (`LOGOS`, `setLogos`) |
 | Grands panneaux et plaques sur les murs | `js/04c-scenery.js`, `js/15ze-editor2.js` (circuits du joueur) |
 | Combinaisons (dos et poitrine) | `js/06c-figures.js`, réglage `br` |
+| Garage : mur du fond, tenues des mécaniciens | `js/15zl-accueil.js` (`wallAds`), `js/06e-mecanos.js` (`cloth`) |
 | Podium et fêtes d'arrivée | `js/15zf-extras.js` |
 | Cartes de contrat | `Marques.html(nom)` dans `15d`, `15j`, `15zzzc`, `15zzzd` |
 
 ## Qui porte quoi
 - `Marques.car(voiture, livrée)` donne la liste des marques d'une voiture, la principale d'abord.
 - Une écurie garde ses marques d'une course à l'autre. Elles sont choisies dans la famille de la catégorie (`fam`).
-- En carrière, la marque principale du joueur est celle du contrat signé. Les partenaires de l'écurie viennent ensuite. Un logo choisi au garage passe devant.
+- En carrière, la marque principale du joueur est celle du contrat signé. Les partenaires de l'écurie viennent ensuite. Un logo choisi au garage passe devant. La voiture de l'accueil porte les mêmes marques que celle de la course (`Marques.signed`).
 - Une ancienne sauvegarde garde son contrat : l'ancien nom est remplacé, toujours par la même nouvelle marque (`Marques.clean`).
 
 ## Comment les logos trouvent leur place
