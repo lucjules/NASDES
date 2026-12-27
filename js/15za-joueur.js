@@ -15,7 +15,7 @@
     $('results').classList.remove('on'); $('qres').classList.remove('on'); $('qualy').classList.remove('on'); this.qresOpen = false; this.qualy = null;
     if (this.paused) this.setPause(false);
     if (typeof Ghost !== 'undefined') Ghost.hide();
-    if (this.hideQuick) this.hideQuick(); if (this.hideHub) this.hideHub(); if (this.hideGarage) this.hideGarage();
+    if (this.hideQuick) this.hideQuick(); if (this.hideHub) this.hideHub();
     this.endSpecial(); this.m3Restore(); this.startRace(); this.race.state = 'menu'; this.showTitle();
   };
   /* recommencer la même course (mêmes réglages) */

@@ -376,7 +376,7 @@ Object.assign(Game, {
     this.endSpecial(); this.cupDisc = null;
     this.special = { id: mode, track: d.track, disc: d.disc, cfg: d, idx: extra | 0, sky: d.sky || 'day', w: mode === 'week' ? Week.id() : 0 };
     this.setMode('quick'); this.trackOverride = d.track; this.raceDiscId = d.disc; this.dailyWeather = d.weather || 0; this.hideTitle();
-    this.startRace(); const R = this.race; R.state = 'grid'; R.t = 0; this.hideGarage();
+    this.startRace(); const R = this.race; R.state = 'grid'; R.t = 0;
   };
   const rs = G.raceSky;
   G.raceSky = function () { const sp = this.special; if (sp && (sp.id === 'week' || sp.id === 'story')) return sp.sky || 'day'; return rs.call(this); };

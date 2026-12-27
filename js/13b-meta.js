@@ -47,8 +47,8 @@ const PAINTS = [
   { c: 0x7c3aed, need: 'wins5' }, { c: 0x06b6d4, need: 'first_win' }, { c: 0xec4899, need: 'podium10' }, { c: 0x111827, need: 'clean_race' }, { c: 0x84cc16, need: 'rain_win' }, { c: 0xb45309, need: 'champion' }
 ];
 const ACCENTS = [0x161b2e, 0xffffff, 0xffd23f, 0xd62828, 0x1d4ed8, 0x16a34a, 0xf97316, 0x111827];
-const STAFF = { eng: { name: 'Ingénieur de course', desc: 'Pneus plus durables (−3 % d\'usure par niveau)', price: 4000 }, tech: { name: 'Directeur technique', desc: 'Développement plus rapide (+25 % de points de R&D par niveau)', price: 6000 }, max: 4 };
-const RD_BUDGET = [0, 1200, 3000, 6500], RD_MAX = 8;
+const STAFF = { eng: { name: 'Ingénieur de course', desc: 'Pneus plus durables (−3 % d\'usure par niveau)', price: 4000 }, tech: { name: 'Directeur technique', desc: 'Pièces des départements moins chères (25 % de travail en plus par niveau) et toutes prêtes 6 % plus vite', price: 6000 }, max: 4 };
+const RD_BUDGET = [0, 1200, 3000, 6500], RD_MAX = 8;          // travail d'étude d'une course (échelle des prix de l'histoire) ; niveau le plus haut d'un département
 
 const Meta = (() => {
   const C = CFG.career, NC = CFG.race.cars, rh = (seed, a, b) => hash2((seed | 0) + a * 31, b * 17 + 5);
@@ -114,7 +114,7 @@ const Meta = (() => {
       if (x !== m) { const t = c.drivers[m]; c.drivers[m] = c.drivers[x]; c.drivers[x] = t; }
     }
     c.story = { seen: {}, log: [], pending: [] }; c.records = {}; c.totals = { races: 0, wins: 0, podiums: 0, dnf: 0, titles: 0, laps: 0 };
-    c.rd = { pts: 0, aero: 0, engine: 0, chassis: 0, rel: 0, focus: 'engine', budget: 1, proj: [], fac: 0, reg: null }; c.staff = { eng: 0, tech: 0 };          // rel, proj, fac, reg : développement par catégorie (13i-dev.js)
+    c.rd = { aero: 0, engine: 0, chassis: 0, rel: 0, focus: 'engine', proj: [], fac: 0, reg: null }; c.staff = { eng: 0, tech: 0 };          // rel, proj, fac, reg : développement par catégorie (13i-dev.js)
     return c;
   }
 
@@ -169,7 +169,7 @@ const Meta = (() => {
        laissait prévoir progresse (jusqu'à +0,05), une écurie qui déçoit recule ; le retour vers la force de départ passe de 20 % à 8 %.
        Avant, l'écurie du joueur restait 6e sur 7 pendant cinq saisons, même avec cinq titres de suite */
     const byTr = TEAMS.map((t, i) => i).sort((a, b) => c.tr[b] - c.tr[a]), byCs = cs && cs[0].p > 0 ? cs.map((r) => r.t) : null, nT = Math.max(1, TEAMS.length - 1);
-    const own = Patron.on(c) ? c.boss.t : -1;          // audit 8 (lot G) : l'écurie du pilote-patron tend vers ce que valent son usine, son personnel et son budget
+    const own = Patron.on(c) ? c.boss.t : -1;          // audit 8 (lot G) : l'écurie du pilote-patron tend vers ce que valent son usine, son personnel et ses pièces
     TEAMS.forEach((t, i) => { const was = c.tr[i], k = byCs ? byCs.indexOf(i) : -1, mo = k >= 0 ? 0.05 * (byTr.indexOf(i) - k) / nT : 0;
       c.tr[i] = clamp(c.tr[i] + (i === own ? (Patron.base(c) - c.tr[i]) * 0.65 : (t.base - c.tr[i]) * 0.08) + mo + (rng() - 0.5) * 0.06 + (teamOf(champ, c) === i && champ ? 0.015 : 0) + (i === cc ? 0.02 : 0), 0.15, 0.97); if (i === cc) c.tr[i] = Math.max(c.tr[i], Math.min(0.97, was + 0.01)); /* « la voiture progresse » : jamais un recul tiré au sort */ });          // audit 8 (lot A3) : le titre des constructeurs compte plus que celui du pilote
     // satisfaction de l'écurie, réputation, contrat
@@ -195,27 +195,20 @@ const Meta = (() => {
     c.offers = []; return change;
   }
 
-  /* après chaque manche : stats, records, grudge, R&D, salaire. order = voitures classées ; me = voiture du joueur ; venue = circuit ; renvoie un résumé pour l'écran de résultats */
+  /* après chaque manche : stats, records, grudge, salaire. order = voitures classées ; me = voiture du joueur ; venue = circuit ; renvoie un résumé pour l'écran de résultats */
   function recordRace(c, order, venue, rank, out, beatRival, sprint) {
-    const R = { salary: 0, wages: 0, rdCost: 0, rdGain: 0, levelUps: [], record: false, fast: null };
+    const R = { salary: 0, wages: 0, record: false, fast: null };
     const tot = c.totals; tot.races++; tot.laps += Game.race.laps; if (out) tot.dnf++; else { if (rank === 1) tot.wins++; if (isPod(rank)) tot.podiums++; }
     for (const id in c.drivers) c.drivers[id].grudge *= 0.85;
     // meilleur tour de la course : record du circuit
     let best = null; for (const x of order) if (isFinite(x.bestLap) && (!best || x.bestLap < best.bestLap)) best = x;
     if (best) { const rec = c.records[Track.id]; R.fast = { t: best.bestLap, who: best.id === 0 ? 0 : best.id }; if (!rec || best.bestLap < rec.t) { c.records[Track.id] = { t: Math.round(best.bestLap * 100) / 100, who: best.id === 0 ? '' : c.drivers[best.id].name, you: best.id === 0, season: c.season }; R.record = best.id === 0; } }
-    // salaire de l'écurie, personnel, R&D
+    // salaire de l'écurie, personnel
     const boss = Patron.on(c), bu = boss ? Patron.share(Game) : 1;          // audit 8 (lot G) : le pilote-patron paie son personnel et sa R&D
     R.salary = sprint && Argent.pilot(c) ? 0 : c.salary /* un salaire par manche, pas un de plus pour le sprint */; R.wages = boss ? Math.round(Patron.staffCost(c) * bu) : Pilote.on(c) ? 0 : (c.staff.eng + c.staff.tech) * 180;          /* R5 : l'écurie paie son personnel */
     if (boss) { R.wages = Math.min(R.wages, Math.max(0, c.money)); Inter.book(c, 'staff', R.wages); } else if (typeof Inter !== 'undefined') Inter.book(c, 'sal', R.salary - R.wages);          // audit 8 (lot J) : comptes de la saison
     c.money += R.salary - R.wages;
-    const cost = boss ? Math.round(Patron.rdCost(c) * bu) : Pilote.on(c) ? 0 : RD_BUDGET[c.rd.budget] * C.divs[c.div].pay * ecoOf(c); let bud = c.rd.budget;          // R5 : la R&D est payée par l'écurie
-    if (Argent.pilot(c)) { const d = Pilote.dcOf(c).dev, n = Argent.STUDY[bud | 0]; if (d.pts < n) bud = 0; else { d.pts -= n; d.spent += n; } }          // finitions, lot 4 : les études prennent des points à l'écurie, à chaque course
-    if (cost > c.money) { bud = 0; if (!boss) c.rd.budget = 0; else R.rdStop = true; /* pas assez d'argent : rien cette fois, le réglage du patron reste */ } else c.money -= cost;
-    if (boss && bud) Inter.book(c, 'rd', cost);
-    R.rdCost = bud ? Math.round(cost) : 0; R.rdGain = Math.round(10 * (1 + 0.25 * c.staff.tech) * [0, 1, 2, 3.5][bud]);
-    if (typeof Dev !== 'undefined' && Dev.on(c)) Dev.race(c, R);          // finitions : projets (recherche, fabrication, montage), usine, rivaux (13i-dev.js)
-    else { c.rd.pts += R.rdGain; const f = c.rd.focus;
-      while (c.rd[f] < RD_MAX && c.rd.pts >= 45 * (c.rd[f] + 1)) { c.rd.pts -= 45 * (c.rd[f] + 1); c.rd[f]++; R.levelUps.push({ prog: f, lvl: c.rd[f] }); } }
+    Dev.race(c);          // les écuries rivales développent (13i-dev.js) ; tes pièces, elles, avancent jour après jour (13o-temps.js)
     c.sat = clamp(c.sat + (out ? -3 : isPod(rank) ? 3 : rank <= 8 ? 1 : -1), 0, 100);
     c.rep = clamp(c.rep + (out ? -0.4 : (12 - rank) * 0.1) + (beatRival ? 0.5 : 0), 0, 100);
     return R;

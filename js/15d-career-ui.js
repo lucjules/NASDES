@@ -107,25 +107,4 @@ Object.assign(Game, {
   G.renderPanel = function () { const k = this.panelKind; if (k === 'driver' || k === 'inbox' || k === 'sponsor' || k === 'hall') { $('pnSub').textContent = ''; $('pnR').innerHTML = ''; $('pnBack').textContent = T('RETOUR'); this.renderCareer2Panel(k, $('pnL'), $('pnR')); return; } return rp.call(this); };
   const pa = G.panelAct;
   G.panelAct = function (a) { if (this.career2Act(a)) return; return pa.call(this, a); };
-  /* garage en arbre : au niveau 3, on choisit une voie */
-  const rg = G.renderGarage;
-  G.renderGarage = function () {
-    rg.call(this);
-    const pr = this.profile, br = pr.br || (pr.br = { engine: 0, tires: 0, body: 0, crew: 0 });
-    for (const k of ['engine', 'tires', 'body', 'crew']) {
-      const b = $('gUp').querySelector('.buy[data-cat="' + k + '"]'); if (!b) continue; const card = b.closest('.card'), l = pr.up[k], B = BRANCHES[k];
-      if (br[k]) { const t = card.querySelector('.ct b'); if (t) t.insertAdjacentHTML('beforeend', ' <span class="brn">· ' + T(B[br[k] - 1].name) + '</span>'); card.insertAdjacentHTML('beforeend', '<div class="cd brx" data-brx="' + k + '" role="button">' + T('Changer de voie (retour au niveau 2)') + '</div>'); }
-      else if (l === 2) {
-        const tag = this.upTag(k, l), can = tag.can, cr2 = this.mode === 'career' ? this.career : null;
-        b.outerHTML = B.map((o, i) => '<div class="buy br' + (can ? '' : ' no') + '" data-cat="' + k + '" data-br="' + (i + 1) + '" role="button"><b>' + T(o.name) + '</b> · ' + tag.txt + '<small>' + T(o.hint) + (k === 'body' && !i && cr2 && Career2.useless(cr2, 'pass') ? '. ' + T(Career2.useless(cr2, 'pass')) : '') + '</small></div>').join('');
-      }
-    }
-  };
-  const buy = G.buy;
-  G.buy = function (cat, brn) {
-    const pr = this.profile, br = pr.br || (pr.br = { engine: 0, tires: 0, body: 0, crew: 0 });
-    if (pr.up[cat] === 2 && !br[cat]) { if (!brn) return false; br[cat] = +brn; const ok = buy.call(this, cat); if (!ok) br[cat] = 0; else { br[cat] = +brn; this.applyUpgrades(this.player); this.persist(); this.renderGarage(); } return ok; }
-    return buy.call(this, cat);
-  };
-  G.resetBranch = function (cat) { const pr = this.profile; if (!pr.br || !pr.br[cat]) return; pr.br[cat] = 0; pr.up[cat] = Math.min(pr.up[cat], 2); this.applyUpgrades(this.player); this.persist(); this.renderGarage(); };
 })();

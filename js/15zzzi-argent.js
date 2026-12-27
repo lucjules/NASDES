@@ -3,7 +3,7 @@
    Finitions, lot 4 · L'ARGENT DE LA CARRIÈRE (interface ; la logique est dans 13n-argent.js)
    - Contrat et argent → « Mon argent » : le compte de la saison, ce que rapporte une course, le grand but (racheter une écurie) et ce que
      le pilote s'offre : agent, préparation, casques ;
-   - Voiture : ce que l'écurie développe avec ses points, et la priorité donnée par le pilote.
+     et ce qui fait avancer la voiture dès la première saison : pièce accélérée, essais privés, mécanicien, installations.
    ===================================================================== */
 (() => {
   const G = Game, OUT = new Set(Inter.FIN_OUT);
@@ -15,7 +15,7 @@
   /* les lignes d'un compte, dans l'ordre où on les lit ; own : la caisse d'un pilote-patron */
   const LINES = {
     in: [['sal', 'Salaire'], ['race', 'Primes de course'], ['goal', 'Objectif de l\'écurie tenu'], ['car2', 'Primes de la deuxième voiture'], ['spon', 'Sponsors'], ['part', 'Partenaires'], ['merch', 'Produits dérivés'], ['ctr', 'Prime des constructeurs'], ['sale', 'Vente de l\'écurie']],
-    out: [['garage', 'Garage'], ['wage', 'Salaires des pilotes'], ['prim', 'Primes de l\'équipe'], ['share', 'Bénéfices partagés avec l\'équipe'], ['staff', 'Personnel'], ['rd', 'R&D et pièces'], ['fac', 'Usine'], ['team', 'Achat d\'écurie et droits d\'entrée'], ['prep', 'Préparateur et simulateur'], ['agent', 'Agent'], ['kit', 'Casques'], ['seat', 'Volant payant'], ['costs', 'Frais de course']]
+    out: [['garage', 'Améliorations'], ['wage', 'Salaires des pilotes'], ['prim', 'Primes de l\'équipe'], ['share', 'Bénéfices partagés avec l\'équipe'], ['staff', 'Personnel'], ['rd', 'Pièces de la voiture'], ['fac', 'Usine'], ['team', 'Achat d\'écurie et droits d\'entrée'], ['prep', 'Préparateur et simulateur'], ['agent', 'Agent'], ['perso', 'Essais, mécanicien et installations'], ['kit', 'Casques'], ['seat', 'Volant payant'], ['costs', 'Frais de course']]
   };
   /* un achat du pilote : le nom, ce que ça change, le bouton avec son prix */
   const deal = (a, name, sub, price, money) => '<div class="wkstep moneyrow"><div><span>' + name + '</span><small>' + sub + '</small></div>' + chip(a, fmtMoney(price), false, money < price) + '</div>';
@@ -43,6 +43,13 @@
       if (d) R += card(T('LE GRAND BUT : TON ÉCURIE'), '<div class="bar2 dream"><i style="width:' + Math.round(100 * d.k) + '%"></i></div>' + row(fmtMoney(cr.money), fmtMoney(d.price)) +
         note(T('La moins chère en ce moment : {t}. Tu restes au volant et tu diriges tout : deux voitures, le personnel, l\'usine, le budget.', { t: '<b>' + escH(T(TEAMS[d.t].name)) + '</b>' }) + ' ' + T(d.open ? 'Le marché est ouvert : va dans Contrat.' : cr.season < 2 ? 'Le marché ouvre à la fin de ta première saison.' : 'Le marché ouvre entre deux saisons.')));
       let h = own ? '' : Inter.hasAgent(cr) ? done(T('Agent'), T('Engagé pour la saison : offres +15 %, une offre de plus')) : deal('agent:1', T('Agent'), T('Pour la saison : offres +15 %, une offre de plus, ton nom circule'), Inter.agentPrice(cr), cr.money);
+      if (!own && Argent.pilot(cr)) {
+        const J = Dev.jobs(cr).filter((p) => Dev.canRush(cr, p)), lv = (id) => Argent.persoLv(cr, id), mx = Argent.PERSO_MAX;
+        R += card(T('POUR TA VOITURE'), J.map((p) => deal('dv:rush:' + p.d, T(p.tries ? 'Réparer : {p}' : 'Accélérer : {p}', { p: escH(Dev.nameOf(cr, p.d)) }), T('prête dans {n} jours au lieu de {m}', { n: p.tries ? 2 : Math.ceil(p.l / 2), m: p.l }), Dev.rushPrice(cr, p), cr.money)).join('') +
+          (Argent.testOk(cr) ? deal('perso:test', T('Essais privés'), T('Une journée de piste : +{n} points de développement', { n: Argent.TEST_PTS }), Argent.testPrice(cr), cr.money) : done(T('Essais privés'), T('Une journée par course, au moins deux jours avant'))) +
+          (Argent.hasMech(cr) ? done(T('Mécanicien personnel'), T('Engagé pour la saison')) : deal('perso:mech', T('Mécanicien personnel'), T('Pour la saison : pièces prêtes 15 % plus vite, montages plus sûrs'), Argent.mechPrice(cr), cr.money)) +
+          '<h4>' + T('TES INSTALLATIONS') + '</h4>' + Argent.PERSO.map((q) => { const n = T(q.name) + ' · ' + T('niv. {l}/{m}', { l: lv(q.id), m: mx }); return lv(q.id) >= mx ? done(n, T(q.fx)) : deal('perso:' + q.id, n, T(q.fx), Argent.persoPrice(cr, q.id), cr.money); }).join('') + note(T('Tes installations te suivent d\'une écurie à l\'autre.')));
+      }
       R += card(T('POUR TOI'), h + '<h4>' + T('PRÉPARATEUR ET SIMULATEUR') + '</h4>' + SKILLS.map((s) => { const lv = Career2.skillLv(cr, s.id), mx = XP_LV.length - 1, n = T(s.name) + ' · ' + T('niv. {l}/{m}', { l: lv, m: mx }); const no = Career2.useless(cr, s.id); return lv >= mx ? done(n, T('Niveau maximal')) : no ? done(n, T(no)) : deal('prep:' + s.id, n, '+' + Inter.PREP_XP + ' XP', Inter.prepPrice(cr, s.id), cr.money); }).join('') +
         '<h4>' + T('CASQUES DE CRÉATEUR') + '</h4>' + Argent.KIT.map((q) => (Argent.hasKit(meta, q.id) ? done(T(q.name), T('À toi, dans toutes tes carrières · se choisit dans Livrée')) : deal('kit:' + q.id, T(q.name), T('Gardé pour toutes tes carrières'), Argent.kitPrice(cr, q), cr.money))).join(''));
       return '<div class="hcols"><div class="hcol">' + L + '</div><div class="hcol">' + R + '</div></div>';
@@ -53,25 +60,24 @@
       if (k === 'prep') {
         const r = Inter.buyPrep(cr, v), s = SKILLS.find((q) => q.id === v); if (!r) { poor(); return true; }
         this.toast(r.up ? T('{s} passe au niveau {l}', { s: T(s.name), l: r.lv }) : T('{s} : +{n} XP', { s: T(s.name), n: Inter.PREP_XP }), 1800);
+      } else if (k === 'perso') {
+        const ok = v === 'test' ? Argent.buyTest(cr) : v === 'mech' ? Argent.buyMech(cr) : Argent.buyPerso(cr, v); if (!ok) { poor(); return true; }
+        const q = Argent.PERSO.find((x) => x.id === v); this.toast(v === 'test' ? T('Bonne journée d\'essais : +{n} points', { n: Argent.TEST_PTS }) : v === 'mech' ? T('Mécanicien engagé pour la saison') : T('{s} : niveau {n}', { s: T(q.name), n: Argent.persoLv(cr, v) }), 2000);
       } else if (k === 'agent') { if (!Inter.buyAgent(cr)) { poor(); return true; } this.toast(T('Agent engagé : il négociera tes offres de fin de saison'), 2000); }
       else if (k === 'kit') {
         const q = Argent.buyKit(cr, this.root.meta, v); if (!q) { poor(); return true; }
         this.root.meta.paint.hpat = q.hpat; if (this.applyPaint) this.applyPaint(); this.toast(T('Casque « {n} » : il est déjà sur ta tête', { n: T(q.name) }), 2200);
       } else return false;
       Sound.chime(); this.applyUpgrades(this.player); this.persist(); this.renderHub(); return true;
-    },
-    /* page Voiture : l'écurie paie, le pilote donne la priorité */
-    prioCard(cr) {
-      const pts = Pilote.dcOf(cr).dev.pts, p0 = Argent.PRIO[cr.prio | 0] || Argent.PRIO[0], p = p0.k && !Argent.upsOf(cr).includes(p0.k) ? Argent.PRIO[0] : p0, E = CFG.eco;
-      const has = Argent.upsOf(cr), lv = has.map((k) => { const n = cr.up[k] | 0; return row((p.k === k ? '★ ' : '') + escH(Argent.upName(k)), '<span class="pips mini">' + Array.from({ length: E.maxLevel }, (_, i) => '<i' + (i < n ? ' class="on"' : '') + '></i>').join('') + '</span>' + (n < E.maxLevel ? ' ' + T('{n} pts', { n: Argent.upCost(n) }) : ' ' + T('max'))); }).join('');
-      return card(T('DÉVELOPPEMENT DE LA VOITURE'), row('<b>' + T('Points de l\'écurie') + '</b>', '<b>' + pts + '</b>') + lv + '<h4>' + T('TA PRIORITÉ') + '</h4><div class="qchips">' + Argent.PRIO.map((q, i) => (q.k && !has.includes(q.k) ? '' : chip('prio:' + i, T(q.name), p === q))).join('') + '</div>' + note(T(p.hint)) +
-        note(T('L\'écurie paie avec ses points, jamais avec ton argent. Elle en gagne à chaque séance, et la fédération en donne davantage aux écuries mal classées.')) +
-        '<div class="qchips">' + chip('garage', T(cr.deleg ? 'Voir le détail ▸' : 'Améliorer ▸'), !cr.deleg) + chip('setup', T('Réglages ▸')) + chip('paint', T('Livrée ▸')) + '</div>');
     }
   });
 })();
 
 Object.assign(I18N.en, {
+  'POUR TA VOITURE': 'FOR YOUR CAR', 'Réparer : {p}': 'Fix: {p}', 'Accélérer : {p}': 'Speed up: {p}', 'prête dans {n} jours au lieu de {m}': 'ready in {n} days instead of {m}', 'Essais privés': 'Private testing', 'Une journée de piste : +{n} points de développement': 'A day on track: +{n} development points', 'Une journée par course, au moins deux jours avant': 'One day per race, at least two days before',
+  'Mécanicien personnel': 'Personal mechanic', 'Engagé pour la saison': 'Hired for the season', 'Pour la saison : pièces prêtes 15 % plus vite, montages plus sûrs': 'For the season: parts ready 15% sooner, safer fitting', 'TES INSTALLATIONS': 'YOUR FACILITIES', 'Tes installations te suivent d\'une écurie à l\'autre.': 'Your facilities follow you from team to team.',
+  'Simulateur à la maison': 'Home simulator', '+2 points de développement par course à chaque niveau': '+2 development points per race with each level', 'Atelier personnel': 'Personal workshop', 'Pièces prêtes 5 % plus vite à chaque niveau': 'Parts ready 5% sooner with each level', 'Salle de sport': 'Gym', 'Compétences du pilote : 20 % d\'expérience en plus à chaque niveau': 'Driver skills: 20% more experience with each level',
+  'Bonne journée d\'essais : +{n} points': 'Good test day: +{n} points', 'Mécanicien engagé pour la saison': 'Mechanic hired for the season', 'Essais, mécanicien et installations': 'Testing, mechanic and facilities', 'Pièces de la voiture': 'Car parts', 'Améliorations': 'Upgrades',
   'Départ : côte à côte, un contre un': 'Start: side by side, one on one', '{n} tours par duel': '{n} laps per battle', 'Huitième de finale': 'Round of 16', 'Quart de finale': 'Quarter-final', 'Demi-finale': 'Semi-final', 'Finale': 'Final',
   'HUITIÈME DE FINALE': 'ROUND OF 16', 'QUART DE FINALE': 'QUARTER-FINAL', 'DEMI-FINALE': 'SEMI-FINAL', 'FINALE': 'FINAL',
   'DUEL GAGNÉ': 'BATTLE WON', '{n} est éliminé': '{n} is out', 'LE TABLEAU': 'THE BRACKET', 'ÉLIMINÉ': 'KNOCKED OUT', '{n} est battu : l\'épreuve est à toi': '{n} is beaten: the event is yours', 'battu par {n} · {r} de l\'épreuve sur {k}': 'beaten by {n} · {r} of {k} in the event',

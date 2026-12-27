@@ -5,7 +5,8 @@
    - le PILOTE sous contrat gagne surtout son salaire ; s'y ajoutent des primes de résultat (les dix premiers), l'objectif de l'écurie
      et son sponsor. Il ne paie jamais la voiture : il dépense pour lui (agent, préparation, casque), et met de côté pour racheter une écurie ;
    - l'ÉCURIE paie la voiture avec des points de développement, gagnés à chaque manche. Les moins bien classées en reçoivent davantage.
-     Le pilote choisit seulement la priorité (c.prio) ;
+     Le pilote choisit les pièces, ou seulement la priorité (c.prio) s'il laisse faire l'écurie. Son argent à lui aide aussi : accélérer
+     ou réparer une pièce, essais privés, mécanicien, installations (PERSO) ;
    - le PATRON a la vraie caisse d'une écurie (BOSS fois l'échelle d'un pilote) et un plafond de dépenses par saison (13m-patron.js).
    L'échelle : pour chaque catégorie, le salaire de départ et la prime d'une victoire, en euros par course (SCALE). Tout le reste en
    découle par ecoOf (13e-catcareer.js). Rien ne dépend plus de la durée des courses. Le mode histoire garde ses propres montants.
@@ -55,8 +56,7 @@ const Argent = (() => {
   const ref = (c) => (of(c.cat)[0] * divK(c.div) + 0.4 * win(c)) * Math.max(6, Career.races(c));
 
   /* ---------- la voiture : l'écurie paie en points de développement ---------- */
-  const staffCost = (lvl) => 40 * ((lvl | 0) + 1);          // un ingénieur ou un technicien de plus à l'écurie (page Études)
-  const STUDY = [0, 3, 7, 14];          // points que l'écurie met dans ses études à chaque course, selon le réglage choisi
+  const staffCost = (lvl) => 40 * ((lvl | 0) + 1);          // un ingénieur ou un technicien de plus à l'écurie (page Voiture)
   const UPS = ['engine', 'tires', 'body', 'crew'], COST = [15, 25, 40, 55, 75], upsOf = (c) => (c && !c.storyKey && Sport.of(catDisc(c).id).stops === 'none' ? UPS.filter((k) => k !== 'crew') : UPS) /* sans arrêt en course, l'équipe aux stands ne sert à rien */;          // points, du niveau 1 au niveau 5
   const PRIO = [
     { k: '', d: '', name: 'Équilibré', hint: 'La partie la plus en retard passe d\'abord.' }, { k: 'engine', d: 'engine', name: 'Moteur', hint: 'Vitesse de pointe et accélération.' },
@@ -65,26 +65,30 @@ const Argent = (() => {
   ];
   const upName = (k) => T(PRIO.find((x) => x.k === k).name);
   const upCost = (lvl) => COST[clamp(lvl | 0, 0, COST.length - 1)];
+  /* ---------- ce que l'argent du pilote fait avancer, dès la première saison (prix en part d'une saison ordinaire) ----------
+     installations personnelles : gardées toute la carrière, d'écurie en écurie */
+  const PERSO = [
+    { id: 'simu', name: 'Simulateur à la maison', fx: '+2 points de développement par course à chaque niveau' },
+    { id: 'atel', name: 'Atelier personnel', fx: 'Pièces prêtes 5 % plus vite à chaque niveau' },
+    { id: 'gym', name: 'Salle de sport', fx: 'Compétences du pilote : 20 % d\'expérience en plus à chaque niveau' }
+  ];
+  const PERSO_K = [0.09, 0.18, 0.32], MECH_K = 0.12, TEST_K = 0.06, TEST_PTS = 8;
+  const persoLv = (c, id) => (c.perso && pilot(c) ? c.perso[id] | 0 : 0), persoOf = (c) => c.perso || (c.perso = { simu: 0, atel: 0, gym: 0, mech: 0, test: 0 });
+  const persoPrice = (c, id) => round(PERSO_K[Math.min(PERSO_K.length - 1, persoLv(c, id))] * ref(c));
+  const pay1 = (c, n) => { if (!pilot(c) || c.money < n) return false; c.money -= n; Inter.book(c, 'perso', n); return true; };
+  function buyPerso(c, id) { if (!PERSO.some((x) => x.id === id) || persoLv(c, id) >= PERSO_K.length || !pay1(c, persoPrice(c, id))) return false; persoOf(c)[id]++; return true; }
+  /* mécanicien personnel, pour la saison : pièces plus vite prêtes et montages plus sûrs */
+  const hasMech = (c) => !!(c.perso && pilot(c) && c.perso.mech === c.season), mechPrice = (c) => round(MECH_K * ref(c));
+  function buyMech(c) { if (hasMech(c) || !pay1(c, mechPrice(c))) return false; persoOf(c).mech = c.season; return true; }
+  /* essais privés : une journée de piste entre deux courses, des points de développement tout de suite */
+  const testId = (c) => c.season * 100 + c.round, testOk = (c) => pilot(c) && Temps.left(c) > 1 && !(c.perso && c.perso.test === testId(c)), testPrice = (c) => round(TEST_K * ref(c));
+  function buyTest(c) { if (!testOk(c) || !pay1(c, testPrice(c))) return false; persoOf(c).test = testId(c); Pilote.dcOf(c).dev.pts += TEST_PTS; return true; }
+  const speed = (c) => (1 - 0.05 * persoLv(c, 'atel')) * (hasMech(c) ? 0.85 : 1);          // durée des pièces
+  const sanPerso = (x) => { if (!x || typeof x !== 'object') return null; const I = (v, b) => (typeof v === 'number' && isFinite(v) ? Math.round(clamp(v, 0, b)) : 0); return { simu: I(x.simu, PERSO_K.length), atel: I(x.atel, PERSO_K.length), gym: I(x.gym, PERSO_K.length), mech: I(x.mech, 999), test: I(x.test, 99999) }; };
   /* dotation de la fédération après chaque course : la dernière écurie du classement reçoit deux fois et demie plus que la première */
   function grant(c) {
     if (!pilot(c)) return 0; const n = TEAMS.length, i = Meta.teamStandings(c).findIndex((r) => r.t === Meta.ptOf(c));
-    return Math.round((8 + 12 * (i < 0 ? 0.5 : i / Math.max(1, n - 1))) * clamp(10 / Career.races(c), 0.6, 1.6) * (1 + 0.25 * c.div));          // et davantage dans les divisions hautes, où les rivaux développent plus
-  }
-  function buyUp(c, k, br) {
-    const lv = c.up[k] | 0, dv = Pilote.dcOf(c).dev, p = upCost(lv); if (!pilot(c) || !UPS.includes(k) || lv >= CFG.eco.maxLevel || dv.pts < p) return false;
-    dv.pts -= p; dv.spent += p; c.up[k] = lv + 1; if (c.up[k] >= 3 && !c.br[k]) c.br[k] = br || 1; return true;
-  }
-  /* l'écurie dépense seule : la priorité du pilote d'abord (deux niveaux d'avance au plus), sinon la partie la plus en retard. Elle
-     attend d'avoir les points de la pièce choisie : elle ne se rabat pas sur une moins chère */
-  function auto(c) {
-    const out = []; if (!pilot(c)) return out; const p = (PRIO[c.prio | 0] || PRIO[0]).k;
-    for (let n = 0; n < 20; n++) {
-      const L = upsOf(c).filter((k) => (c.up[k] | 0) < CFG.eco.maxLevel).sort((a, b) => (c.up[a] | 0) - (c.up[b] | 0)); if (!L.length) break;
-      const k = p && L.includes(p) && c.up[p] < (c.up[L[0]] | 0) + (L[0] === p ? 1 : 2) ? p : L[0];
-      if (!buyUp(c, k, k === 'body' && Career2.useless(c, 'pass') ? 2 : 1)) break;          // la voie « Aéro » ne sert qu'à l'aspiration : ailleurs, le blindage
-      out.push({ k, lv: c.up[k] });
-    }
-    return out;
+    return Math.round((8 + 12 * (i < 0 ? 0.5 : i / Math.max(1, n - 1))) * clamp(10 / Career.races(c), 0.6, 1.6) * (1 + 0.25 * c.div)) + 2 * persoLv(c, 'simu');          // et davantage dans les divisions hautes, où les rivaux développent plus ; le simulateur du pilote aide aussi
   }
   /* la voiture qu'on trouve en arrivant dans une écurie où l'on n'a jamais couru : déjà développée si l'écurie est forte */
   const startUp = (c, t) => clamp(Math.round(((c.tr && c.tr[t] != null ? c.tr[t] : 0.4) - 0.35) * 5), 0, 3);
@@ -127,5 +131,12 @@ const Argent = (() => {
     for (const q of o.offers || []) if (q.kind !== 'seat') q.salary = salary(o, q.team, q.status || 2, q.cat, q.cat ? 0 : o.div);
     for (const q of o.xoffers || []) q.salary = salary(o, q.team, 2, q.cat, q.div);
   }
-  return { V, SCALE, BOSS, BONUS, PRIO, KIT, UPS, upsOf, SEASON, upName, pilot, eco, ecoCat, seasonK, round, salary, win, bonusK, prize, next, sprintLaps, goalPay, STUDY, ref, upCost, staffCost, grant, buyUp, auto, startUp, kitPrice, hasKit, buyKit, sanKit, dream, rescale, migrate };
+  /* carrières d'avant la monnaie unique : les points de R&D deviennent des points de développement (trois pour un) ; ceux d'un patron, des
+     euros, comme le reste de son écurie. rd : l'ancien bloc c.rd */
+  function onePurse(o, rd) {
+    const n = rd && typeof rd.pts === 'number' && isFinite(rd.pts) ? clamp(rd.pts, 0, 1e5) : 0, d = o.dc; if (!o.started || !d) return;
+    if (pilot(o)) d.dev.pts += Math.round(n / 3);
+    else if (Patron.on(o)) { o.money += round(Patron.W(o) * (n * 0.0075 + Math.min(400, d.dev.pts) * 0.008)); d.dev.pts = 0; }
+  }
+  return { V, onePurse, SCALE, BOSS, BONUS, PRIO, KIT, UPS, upsOf, SEASON, upName, pilot, eco, ecoCat, seasonK, round, salary, win, bonusK, prize, next, sprintLaps, goalPay, ref, upCost, staffCost, grant, PERSO, PERSO_MAX: PERSO_K.length, persoLv, persoPrice, buyPerso, hasMech, mechPrice, buyMech, testOk, testPrice, buyTest, TEST_PTS, speed, sanPerso, startUp, kitPrice, hasKit, buyKit, sanKit, dream, rescale, migrate };
 })();

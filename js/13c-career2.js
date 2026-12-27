@@ -76,8 +76,8 @@ const Career2 = (() => {
   /* ---------- expérience gagnée à chaque course ---------- */
   function gainXp(c, r) {
     const x = c.xp, add = { pass: r.passes * 6, tyre: r.finished ? r.laps * 2 : r.laps, restart: r.restarts * 14, rain: r.wet > 0.3 ? 60 : r.wet > 0.1 ? 20 : 0, tough: (r.out ? 0 : 30) + (r.dmg < 20 ? 30 : 0), fuel: r.sim ? r.laps * 2 : 0 };
-    const ups = [];
-    for (const s of SKILLS) { const before = lvl(x[s.id]); x[s.id] = Math.min(9999, (x[s.id] || 0) + Math.round(add[s.id] || 0)); const after = lvl(x[s.id]); if (after > before) ups.push({ id: s.id, lv: after }); }
+    const ups = [], gym = 1 + 0.2 * Argent.persoLv(c, 'gym');          // la salle de sport du pilote (13n-argent.js)
+    for (const s of SKILLS) { const before = lvl(x[s.id]); x[s.id] = Math.min(9999, (x[s.id] || 0) + Math.round((add[s.id] || 0) * gym)); const after = lvl(x[s.id]); if (after > before) ups.push({ id: s.id, lv: after }); }
     return { add, ups };
   }
   /* ---------- messagerie ---------- */

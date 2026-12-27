@@ -213,7 +213,7 @@ const TABLE = [
   [/world|scenery|look|gfx|tribunes|barriers|rendu|matieres|ombres|ultrabas|paysage|night|lieux|decor|perf/, ['tribunes', 'contexte', 'chevauchements', 'reglages']],
   [/05[tuw]-|bodies|livery|cats|chassis|content|pieces|garage|vehicules|modeles/, ['numeros', 'silhouettes', 'garage', 'disciplines']],
   [/04b-phys|05-car|05b-mech|05c-bodies|cats2|15zd-modes|strategie/, ['glisse']],
-  [/career|carriere|meta|pilote|recit|histoire|voie-|13[a-z]-|developpement|intersaison|save/, ['save-migration', 'pilote', 'recit', 'intersaison', 'histoire', 'achats', 'developpement']],
+  [/career|carriere|meta|pilote|recit|histoire|voie-|13[a-z]-|developpement|jours|intersaison|save/, ['save-migration', 'pilote', 'recit', 'intersaison', 'histoire', 'achats', 'developpement']],
   [/catcareer|career|weekend|save/, ['calendrier']],
   [/career|pilote|argent|patron|weekend|intersaison|13k|rules|15-game/, ['carriere-vraie']],
   [/journal|temps-forts|career|save/, ['journal']],

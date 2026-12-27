@@ -173,11 +173,11 @@ const CatCareer = (() => {
     return { entry: r(300), tyres: r(14 * x.laps), parts: r(120 + (x.sim ? 60 : 0)), repair: r(22 * Math.min(100, x.dmg || 0)) };
   }
   /* il manque de l'argent : on revend des pièces (moitié du prix), sinon la dette attend la fin de saison */
-  function cover(c, upPrice) {
+  function cover(c) {
     const sold = [];
     while (c.money < 0) {
       const k = ['crew', 'body', 'tires', 'engine'].find((q) => c.up[q] > 0); if (!k) break;
-      const lv = --c.up[k]; if (lv < 3) c.br[k] = lv === 2 ? c.br[k] : 0; const back = Math.round(upPrice(k, lv) * 0.5); c.money += back; sold.push({ k, back });
+      const lv = --c.up[k]; if (lv < 3) c.br[k] = lv === 2 ? c.br[k] : 0; const back = Math.round(upgradePrice(k, lv) * ecoOf(c) * 0.5); c.money += back; sold.push({ k, back });
     }
     if (c.money < 0) { c.debt = (c.debt || 0) - c.money; c.money = 0; }
     return sold;

@@ -59,7 +59,7 @@ const Pilote = (() => {
     const rng = mulberry32((c.seed ^ 0x2545f491) >>> 0 || 1), recog = TEAMS.map(() => 10);
     const status = c.level === 2 ? 1 : 2;
     recog[c.team] = 35;
-    c.dc = { team: c.team, years: 1 /* premier contrat : une saison, pour faire ses preuves */, salary: salaryFor(c, c.team, status), status, recog, dev: { pts: 0, spent: 0 }, seasons: [],
+    c.dc = { team: c.team, years: 1 /* premier contrat : une saison, pour faire ses preuves */, salary: salaryFor(c, c.team, status), status, recog, dev: { pts: WINTER /* de quoi lancer deux pièces avant la première course */, spent: 0 }, seasons: [],
       legacy: { owner: null, mgr: false, story: c.storySlot || '', from: Save.SAVE_V }, goal: goalFor(c, c.team, status, rng), h2h: { s: c.season, q: [0, 0], r: [0, 0] }, ladder: ladderOf(c.cat).id };
     c.salary = c.dc.salary; c.contractLeft = c.dc.years;
     return c.dc;

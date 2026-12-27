@@ -78,7 +78,6 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
               for (const q of Argent.KIT) if (!Argent.hasKit(G.root.meta, q.id) && cr.money > 5 * Argent.kitPrice(cr, q)) { const m0 = cr.money; Argent.buyKit(cr, G.root.meta, q.id); out.spentPilot += m0 - cr.money; }
             }
           }
-          for (const id of TECH.map((n) => n.id)) if (Career4.techState(cr, id) === 'ok') Career4.buyTech(cr, id);          // l'écurie dépense les points de développement
           if (cr.summary) {
             const sm = cr.summary, before = snap(), screens = [];
             const e = { season: sm.season, cat: cr.cat, rank: sm.rank, pts: sm.pts, prize: sm.prize, cReward: sm.cOk ? sm.cReward : 0, promo: sm.promo, res: sm.res, reg: sm.reg || '', money: cr.money,

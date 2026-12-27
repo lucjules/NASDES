@@ -25,7 +25,7 @@ const PATRON_K = {
   entry: 0.035, tyres: 0.05, parts: 0.035,          // frais d'une course, pour une voiture
   rep: 0.3, mateRep: 0.06, mateOut: 0.12,          // réparations : voiture détruite ; usure normale et abandon de la 2e voiture
   staff: 0.02, eng: 0.7, tech: 1, com: 0.6,          // personnel : paie par niveau et par course ; prix d'embauche (× niveau visé)
-  rd: [0, 0.06, 0.15, 0.3],          // budget de R&D par course
+  part: 0.34, tech: 0.1,          // pièces de la voiture : étude d'une pièce de département (× niveau visé), innovation (× rang)
   fac: 1.1, fab: 0.05,          // usine : prix d'un niveau (× niveau visé) ; pièce : prix (× niveau visé)
   cash: 1.5,                      // rachat : fonds de roulement laissé dans la caisse de l'écurie, compris dans le prix (en W)
   cap: 1.2,                      // plafond de dépenses de la saison (garage, R&D, usine, personnel) : part de W × nombre de courses
@@ -91,10 +91,10 @@ const Patron = (() => {
   const prof = (c) => (typeof Dev !== 'undefined' ? Dev.prof(c) : null);
   const facMax = (c) => { const P = prof(c); return P ? P.fac : 0; };
   const mid = (c) => Meta.mateOf(c), mate = (c) => c.drivers[mid(c)];
-  /* force vers laquelle l'écurie tend d'une saison à l'autre : l'usine d'abord, puis le personnel et le budget de R&D */
+  /* force vers laquelle l'écurie tend d'une saison à l'autre : l'usine d'abord, puis le personnel et les pièces montées dans la saison */
   function base(c) {
     const f = facMax(c) ? Math.min(1, (c.rd.fac | 0) / facMax(c)) : 0.5, s = ((c.staff.eng | 0) + (c.staff.tech | 0)) / (2 * STAFF.max);
-    return clamp(0.27 + 0.4 * f + 0.16 * s + 0.018 * (c.rd.budget | 0), 0.2, 0.9);
+    return clamp(0.27 + 0.4 * f + 0.16 * s + 0.009 * Math.min(6, Dev.made(c)), 0.2, 0.9);
   }
   const tr = (c) => (c.tr && c.tr[c.boss.t] != null ? c.tr[c.boss.t] : 0.3);
   /* cote auprès des fans : tier, paliers franchis ; fans, une variation (la hausse ralentit vers le haut, le responsable commercial l'aide) */
@@ -217,7 +217,6 @@ const Patron = (() => {
 
   /* ---------- argent d'une course ----------
      r = { rank, out, mate: { rank, out }, u part de course } ; la prime de ta voiture et le sponsor principal passent par Game.settle */
-  const rdCost = (c, b) => R10(W(c) * K.rd[b == null ? c.rd.budget | 0 : b]);
   const staffCost = (c) => R10(W(c) * K.staff * ((c.staff.eng | 0) + (c.staff.tech | 0) + c.boss.com));
   const staffLv = (c, p) => (p === 'com' ? c.boss.com : c.staff[p] | 0), staffPrice = (c, p) => R50(W(c) * K[p] * (staffLv(c, p) + 1));
   function staffUp(c, p) {          // 'max' · 'cap' (plafond) · 'cash' · 'ok' : embauché
@@ -249,20 +248,18 @@ const Patron = (() => {
   /* budget d'une course, pour l'écran : recettes sûres, dépenses, et les places qui équilibrent le compte */
   function budget(c) {
     const w = W(c), inn = { spon: (c.contract && c.contract.per) || 0, part: R10(c.boss.part.reduce((a, p) => a + p.p, 0) * w), bonus: R10(c.boss.part.reduce((a, p) => a + p.x, 0) * w) };
-    const k = costs(c, { dmg: 15, mate: { out: false } }), out = { wage: wages(c), staff: staffCost(c), rd: rdCost(c), run: k.entry + k.tyres + k.parts + k.repair };
-    const fixed = inn.spon + inn.part, spend = out.wage + out.staff + out.rd + out.run; let even = 0;
+    const k = costs(c, { dmg: 15, mate: { out: false } }), out = { wage: wages(c), staff: staffCost(c), run: k.entry + k.tyres + k.parts + k.repair };
+    const fixed = inn.spon + inn.part, spend = out.wage + out.staff + out.run; let even = 0;
     for (let p = 1; p <= NC - 1; p++) if (fixed + payAt(c, p) - primAt(c, p) + payAt(c, p + 1) - primAt(c, p + 1) >= spend) even = p;
     return { inn, out, fixed, spend, even, win: R10(w) };
   }
   /* plafond de dépenses : ce que l'écurie peut mettre dans la voiture pendant la saison. Les salaires des pilotes et les frais de course n'y
-     comptent pas. capDue : la paie du personnel et la R&D des courses qui restent, réservées d'avance pour ne jamais dépasser ;
+     comptent pas. capDue : la paie du personnel des courses qui restent, réservée d'avance pour ne jamais dépasser ;
      room : ce qui reste ; fits : un achat de n passe-t-il ? */
   const cap = (c) => R50(W(c) * Math.max(6, Career.races(c)) * K.cap);
   const capUsed = (c) => { const f = Inter.fin(c); return (f.garage | 0) + (f.rd | 0) + (f.fac | 0) + (f.staff | 0); };
-  const capDue = (c, b) => (staffCost(c) + rdCost(c, b)) * Math.max(0, Career.races(c) - c.round);
+  const capDue = (c) => staffCost(c) * Math.max(0, Career.races(c) - c.round);
   const room = (c) => Math.max(0, cap(c) - capUsed(c) - capDue(c)), fits = (c, n) => !on(c) || n <= room(c);
-  /* budget de R&D par course : refusé s'il ferait dépasser le plafond d'ici la fin de la saison */
-  function setRd(c, b) { b = clamp(b | 0, 0, 3); if (b > (c.rd.budget | 0) && capUsed(c) + capDue(c, b) > cap(c)) return false; c.rd.budget = b; return true; }
   /* prime des constructeurs, en fin de saison (avant la remise à zéro du classement) */
   function ctrPrize(c) { const i = Meta.teamStandings(c).findIndex((r) => r.t === c.boss.t); return i < 0 ? { rank: 0, n: 0 } : { rank: i + 1, n: R50(W(c) * Career.races(c) * K.ctr * Math.pow(0.85, i)) }; }
 
@@ -285,7 +282,7 @@ const Patron = (() => {
     const t = TEAMS.map((q, i) => i).sort((a, b) => c.tr[a] - c.tr[b])[0];
     c.boss = make({ t, name: o.name, col: o.col, c2: o.c2, cpt: o.cpt, since: c.season, how: 'new' }); if (c.boss.cpt >= 0) c.boss.cs = c.season; c.boss.fan = clamp(c.rep, 10, 100);
     Argent.rescale(c, Argent.BOSS / Argent.SEASON);          // le contrat tiré pour un pilote passe à l'échelle d'une écurie
-    seat(c, t); c.staff = { eng: 0, tech: 0 }; c.rd.fac = 0; c.rd.budget = 1; c.money = R50(K.start * W(c));
+    seat(c, t); c.staff = { eng: 0, tech: 0 }; c.rd.fac = 0; c.money = R50(K.start * W(c));
     scout(c); freeMate(c); c.contract = Object.assign(Career.mkContract(Object.assign({}, c.contract)), { per: title(c, 0) });
     return c.boss;
   }
@@ -300,7 +297,7 @@ const Patron = (() => {
     const q = market(c).find((x) => x.t === t); if (!q || !q.ok) return false; const T0 = TEAMS[t];
     const cash = R50(W(c) * K.cash); c.money += cash - q.price; Inter.book(c, 'team', q.price - cash); Inter.stash(c); const e0 = ecoOf(c) * Argent.seasonK(c);
     c.boss = make({ t, name: (o && o.name) || T0.name, col: o && o.col != null ? o.col : T0.body, c2: o && o.c2 != null ? o.c2 : parseInt(T0.c2.slice(1), 16), cpt: Concept.forTeam(t, c.seed), since: c.season, how: 'buy' }); c.boss.fan = clamp(Math.round(0.6 * c.rep), 10, 100);
-    Argent.rescale(c, ecoOf(c) / e0); seat(c, t); Inter.load(c); c.staff = { eng: 0, tech: 0 }; c.rd.fac = q.fac; c.rd.budget = 1;
+    Argent.rescale(c, ecoOf(c) / e0); seat(c, t); Inter.load(c); c.staff = { eng: 0, tech: 0 }; c.rd.fac = q.fac;
     scout(c); freeMate(c); if (c.contract) c.contract.per = title(c, 0); c.sponsorOffers = []; if (typeof Career2 !== 'undefined') Career2.sponsorOffers(c);
     mail(c, 'Bienvenue chez toi', '{t} est à toi. Tu gardes le volant n° 1 ; choisis ton coéquipier, tes partenaires et ton budget avant la première course.', { t: c.boss.name });
     resync(); return true;
@@ -311,7 +308,7 @@ const Patron = (() => {
   function sell(c, stay) {
     if (!on(c) || !open(c) || (stay !== false && !canSell(c))) return 0; const n = value(c), was = c.boss.name, t = c.boss.t, d = Pilote.dcOf(c);
     if (c.boss.av === 1) swap(c); else if (c.boss.av < 0) { c.boss.d0 = c.boss.m0 = null; c.boss.av = 0; }          // tu repars avec ton propre pilote
-    const e0 = ecoOf(c); c.money += n; Inter.book(c, 'sale', n); c.boss = null; Argent.rescale(c, ecoOf(c) * Argent.seasonK(c) / e0); c.staff = { eng: 0, tech: 0 }; c.rd.fac = 0; c.rd.budget = 1; if (c.contract) c.contract.per = 0;
+    const e0 = ecoOf(c); c.money += n; Inter.book(c, 'sale', n); c.boss = null; Argent.rescale(c, ecoOf(c) * Argent.seasonK(c) / e0); c.staff = { eng: 0, tech: 0 }; c.rd.fac = 0; if (c.contract) c.contract.per = 0;
     d.status = 1; d.years = c.contractLeft = 1; d.salary = c.salary = Pilote.salaryFor(c, t, 1); d.goal = Pilote.goalFor(c, t, 1, rngOf(c, 5));
     if (stay !== false) c.offers = [];
     if (typeof Career2 !== 'undefined') { Career2.sponsorOffers(c); Career2.mail(c, Ecuries.view(Game.root, t).name, 'Écurie vendue', '{o} change de mains pour {m}. Tu y restes premier pilote pour une saison, sous le nom de {t}.', { o: was, m: fmtMoney(n), t: Ecuries.view(Game.root, t).name }); }
@@ -372,8 +369,8 @@ const Patron = (() => {
     mail(c, 'Contrat prolongé', '{m} prolonge d\'une saison, pour {w} par course. Tu peux encore choisir quelqu\'un d\'autre avant la première course.', { m: d.name, w: fmtMoney(wageOf(c, 0)) });
   }
   /* ---------- services confiés à l'équipe ----------
-     t : technique (études, pièces, usine, personnel technique, améliorations), p : pilotes (un meilleur pilote si le budget le permet ; jamais
-     à la place de celui que tu conduis), c : commercial (partenaires, sponsor, budget de R&D). Toujours prudente : elle garde de quoi courir
+     t : technique (pièces de la voiture, usine, personnel technique), p : pilotes (un meilleur pilote si le budget le permet ; jamais
+     à la place de celui que tu conduis), c : commercial (partenaires, sponsor). Toujours prudente : elle garde de quoi courir
      trois courses. start : juste avant une séance */
   const SVC = ['t', 'p', 'c'];
   function manage(c, start) {
@@ -382,7 +379,6 @@ const Patron = (() => {
     if (b.auto.c) {
       for (const o of partOffers(c).sort((x, y) => y.p + y.x * 0.4 - x.p - x.x * 0.4)) if (b.part.length < slots(c) && signPart(c, o.b)) say('Partenaire signé : {p}.', { p: o.b });
       if (start && c.round === 0 && c.sponsorOffers.length && Career2.pickSponsor(c, Math.min(1, c.sponsorOffers.length - 1))) say('Sponsor principal signé : {p}.', { p: c.contract.brand });
-      let k = 3; for (; k > 0; k--) { const d = rdCost(c, k) - rdCost(c); if (sure() - d >= 0 && c.money > 3 * (budget(c).spend + d) && setRd(c, k)) break; } if (!k) c.rd.budget = c.money > budget(c).spend * 4 ? 1 : 0;
       if (b.com < STAFF.max && b.com < 1 + c.div && left() > staffPrice(c, 'com') && staffUp(c, 'com') === 'ok') say('Responsable commercial : niveau {n}.', { n: b.com });
     }
     if (b.auto.p && canHire(c)) {
@@ -390,14 +386,14 @@ const Patron = (() => {
       if (d) for (const o of cands(c).filter((x) => x.st !== 'no' && x.d.skill > d.skill + 0.05).sort((x, y) => y.d.skill - x.d.skill)) if (sure() - (o.wage - wageOf(c, 1)) >= 0) { hire(c, o.i, 1); break; }
     }
     if (b.auto.t && Dev.on(c)) {
-      const P = Dev.prof(c), lag = (d) => (c.rd[d] | 0) - (c.rd.focus === d ? 0.5 : 0);
-      for (const d of P.depts) if (Dev.deptState(c, d) === 'gap' && left() > fabPrice(c, d, 1)) Dev.copy(c, d);
-      for (let n = 0; n < 4; n++) { const L = P.depts.filter((d) => Dev.deptState(c, d) === 'ok').sort((x, y) => lag(x) - lag(y)); if (!L.length || !Dev.start(c, L[0])) break; }
-      for (let n = 0; n < TECH.length; n++) { const t = TECH.filter((x) => Career4.techState(c, x.id) === 'ok').sort((x, y) => x.t - y.t)[0]; if (!t || !Career4.buyTech(c, t.id)) break; }
+      const P = Dev.prof(c), keys = () => Dev.shelves(c).reduce((a, x) => a.concat(x.L), []);
+      for (let n = 0; n < 6; n++) {          // les pièces, la ligne la plus en retard d'abord, tant que la caisse le permet
+        const k = keys().filter((x) => ['ok', 'gap'].includes(Dev.state(c, x)) && left() > (Dev.state(c, x) === 'gap' ? fabPrice(c, x, 1) : Dev.price(c, x))).sort((x, y) => Dev.lvOf(c, x) - Dev.lvOf(c, y))[0];
+        if (!k || !(Dev.state(c, k) === 'gap' ? Dev.copy(c, k) : Dev.start(c, k, { br: k === 'u:body' && Career2.useless(c, 'pass') ? 2 : 1 }))) break;
+      }
       const L = [];          // un seul gros achat à la fois, le moins cher d'abord
       if ((c.rd.fac | 0) < facMax(c)) L.push([facPrice(c) * 0.8, facPrice(c), () => Dev.buyFac(c) && say('{lab} : niveau {n}.', { lab: P.lab, n: c.rd.fac })]);
       for (const p of ['tech', 'eng']) if (staffLv(c, p) < STAFF.max) L.push([staffPrice(c, p), staffPrice(c, p), () => staffUp(c, p) === 'ok' && say('{lab} : niveau {n}.', { lab: STAFF[p].name, n: c.staff[p] })]);
-      if (typeof Game !== 'undefined' && Game.career === c) for (const u in c.up) { const n = c.up[u]; if (!(n < CFG.eco.maxLevel)) continue; const k = Game.upPrice(u, n); L.push([k * 1.5, k, () => { c.money -= k; Inter.book(c, 'garage', k); c.up[u] = n + 1; Game.applyUpgrades(Game.player); say('{lab} : niveau {n}.', { lab: Argent.upName(u), n: n + 1 }); }]); }
       const x = L.sort((p, q) => p[0] - q[0]).find((q) => fits(c, q[1])); if (x && left() > x[1]) x[2]();
     }
     for (const [s, p] of said) mail(c, 'Ton équipe s\'en est occupée', s, p, true);
@@ -422,12 +418,12 @@ const Patron = (() => {
     b.mate = ctr(m); b.m0 = ctr(x.m0); b.car = I(x.car, 0, 1, 0); b.d0 = sanDrv(x.d0); b.av = b.d0 ? (x.av === 1 ? 1 : -1) : 0; if (!b.d0) b.m0 = null;          // écurie d'avant les deux pilotes : tu conduis le tien
     for (const d in b.rd2) b.rd2[d] = I(x.rd2 ? x.rd2[d] : rd && rd[d], 0, RD_MAX, 0);          // ... et les deux voitures ont les mêmes pièces
     b.fan = F(x.fan, 0, 100, clamp(+rep || 10, 10, 100)); b.com = I(x.com, 0, STAFF.max, 0); for (const k of SVC) b.auto[k] = x.auto && x.auto[k] ? 1 : 0;          // écurie d'avant les services : tu gardes la main partout
-    if (x.dis && typeof x.dis === 'object') { b.dis.s = I(x.dis.s, 0, 999, 0); for (const q of PATRON_DIS) { const n = I(x.dis.n && x.dis.n[q.id], 0, 99, 0); if (n) b.dis.n[q.id] = n; if (Array.isArray(x.dis.got) && x.dis.got.includes(q.id)) b.dis.got.push(q.id); } }
+    if (x.dis && typeof x.dis === 'object') { b.dis.s = I(x.dis.s, 0, 999, 0); for (const k of Object.keys(x.dis.n && typeof x.dis.n === 'object' ? x.dis.n : {})) { const n = PATRON_DIS.some((q) => q.id === k) ? I(x.dis.n[k], 0, 99, 0) : 0; if (n) b.dis.n[k] = n; } if (Array.isArray(x.dis.got)) b.dis.got = PATRON_DIS.map((q) => q.id).filter((k) => x.dis.got.includes(k)).sort((a, b) => x.dis.got.indexOf(a) - x.dis.got.indexOf(b)); }
     if (Array.isArray(x.part)) b.part = x.part.slice(0, 3).filter((p) => p && PATRON_PART[p.k]).map((p) => ({ b: S(p.b, 30) || 'Partenaire', k: p.k, p: F(p.p, 0, 0.5, 0), x: F(p.x, 0, 0.5, 0) }));
     if (Array.isArray(x.cand)) b.cand = x.cand.slice(0, 8).map((o) => { if (!o || typeof o !== 'object') return null; if (o.id) return { id: I(o.id, 1, NC - 1, 1), n: S(o.n, 24) }; const d = sanDrv(o.d); return d ? { id: 0, d } : null; }).filter(Boolean);
     if (Array.isArray(x.hist)) b.hist = x.hist.slice(-40).filter((h) => h && typeof h === 'object').map((h) => ({ s: I(h.s, 1, 999, 1), cat: CAT[h.cat] ? h.cat : 'stock', div: I(h.div, 0, C.divs.length - 1, 0), r: I(h.r, 0, 99, 0), p: I(h.p, 0, 99999, 0), w: I(h.w, 0, 99, 0) }));
     return b;
   }
-  return { on, W, winPay, share, payAt, primAt, base, image, title, mate, mid, mateWage, wageOf, wages, drv, isYou, carOf, seatOf, ace, swap, canDrive, drive, leadId, lead, unlead, levels, evenUp, comeback, deal, cands, canHire, hire, paceK, mood, slots, partOffers, signPart, rdCost, staffCost, staffLv, staffPrice, staffUp, fanAt, fans, dis, manage, setAuto, facPrice, fabPrice, costs, race, budget, cap, capUsed, capDue, setRd, room, fits, ctrPrize, reserve, shareDue, shareOut,
+  return { on, W, winPay, share, payAt, primAt, base, image, title, mate, mid, mateWage, wageOf, wages, drv, isYou, carOf, seatOf, ace, swap, canDrive, drive, leadId, lead, unlead, levels, evenUp, comeback, deal, cands, canHire, hire, paceK, mood, slots, partOffers, signPart, staffCost, staffLv, staffPrice, staffUp, fanAt, fans, dis, manage, setAuto, facPrice, fabPrice, costs, race, budget, cap, capUsed, capDue, room, fits, ctrPrize, reserve, shareDue, shareOut,
     found, open, priceOf, market, buy, value, canSell, sell, endSeason, enter, entryPrice, season, canCpt, setCpt, rename, facMax, san };
 })();

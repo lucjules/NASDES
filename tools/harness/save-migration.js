@@ -62,6 +62,8 @@ const diff = (a, b, p, out) => {
     { const VO = ['vol', 'veng', 'vfx', 'vmus', 'vvoice'], ro = ref.opt || {}; for (const k of VO) if (strip.opt && k in strip.opt && k in ro && typeof ro[k] === 'number' && ro[k] <= 3 && strip.opt[k] === [0, 30, 60, 100][ro[k]]) ro[k] = strip.opt[k]; if (strip.opt) delete strip.opt.vv; }
     /* chantier 8 : développement par catégorie (13i-dev.js) : fiabilité, projets, usine, règlement sont des blocs neufs de c.rd */
     for (const cs of (strip.careers || [])) if (cs && cs.rd) for (const k of ['rel', 'proj', 'fac', 'reg']) delete cs.rd[k];
+    /* les jours et la monnaie unique (docs/CARRIERE.md) : jour de la saison (t) et installations (perso), neufs ; points et budget de R&D, innovations de la saison disparaissent */
+    for (const [i, c] of (strip.careers || []).entries()) { const b = (ref.careers || [])[i] || {}; if (c.started && !(c.t && c.t.s === c.season)) pb.push('jour de la saison absent'); delete c.t; if (c.perso === null) delete c.perso; delete b.techSp; if (b.rd) { delete b.rd.pts; delete b.rd.budget; } }
     /* voix enregistrées : les commentateurs sur « Texte » (l'ancien réglage de départ) passent une fois sur « Texte + voix » ; « Coupés » reste coupé */
     { const ro = ref.opt || {}; if (strip.opt && ro.cast === 1 && ro.cv == null && strip.opt.cast === 2) ro.cast = 2; }
     /* chantier 4 : « Très haut » s'insère avant Hyper (échelle qv 3 → 4) : Hyper 5 → 6, Hyper Max 6 → 7 */

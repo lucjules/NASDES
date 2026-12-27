@@ -421,7 +421,7 @@ Object.assign(Game, {
   cedOpen: false,
   cedCur() { return this.edCur(); },
   showEditor(id) {
-    this.endSpecial(); this.hideTitle(); this.hideGarage(); this.hideCareers && this.hideCareers(); this.hideQuick(); $('results').classList.remove('on');
+    this.endSpecial(); this.hideTitle(); this.hideCareers && this.hideCareers(); this.hideQuick(); $('results').classList.remove('on');
     if (this.mode !== 'quick') this.setMode('quick');
     if (this.race.state !== 'menu') this.race.state = 'menu';
     Ghost.hide(); Save.clearOver();

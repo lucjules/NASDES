@@ -181,8 +181,8 @@ async function partA(br) {
     if (tabs.length !== 4) fail('QG : ' + tabs.length + ' pages (attendu 4)');
     /* page « Course » : les trois autres pages et « Préparer » s'atteignent aux flèches ; Échap y revient */
     const home = [];
-    for (const id of ['car', 'season', 'money', 'next']) {
-      if (!(await reach(p2, (id === 'next' ? '#hubCard' : '#cbar') + ' [data-ht="' + id + '"]', k2))) { fail('carrière : bouton ' + id + ' jamais atteint'); continue; }
+    for (const id of ['car', 'season', 'money']) {
+      if (!(await reach(p2, '#cbar [data-ht="' + id + '"]', k2))) { fail('carrière : bouton ' + id + ' jamais atteint'); continue; }
       await k2('Enter'); const o1 = await until(p2, new Function('return Game.hubTab === "' + id + '"')); await k2('Escape'); const o2 = await until(p2, () => Game.hubOpen && Game.hubTab === 'home');
       if (!o1 || !o2) fail('carrière : ' + id + (o1 ? ' : Échap ne revient pas à l\'écran principal' : ' ne s\'ouvre pas')); else home.push(id);
       await p2.waitForTimeout(120);

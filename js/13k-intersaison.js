@@ -96,7 +96,7 @@ const Inter = (() => {
     const q = G.mode === 'quick' && typeof Save !== 'undefined' && Save.quick ? Save.quick.last : null;
     return q && q.cgen > 0 && gensOf(q.cat) ? specAt(q.cat, Math.min(q.cgen | 0, gensOf(q.cat).length - 1)) : null;
   }
-  /* préparation de l'écurie pendant la saison d'annonce (0 à 0,5) : une part des points de R&D va à la voiture suivante */
+  /* préparation de l'écurie pendant la saison d'annonce (0 à 0,5) : une part du travail va à la voiture suivante : les pièces de celle-ci coûtent plus cher */
   const prep = (c) => { const g = genOf(c); return g && left(c) === 1 ? clamp(+g.prep || 0, 0, 0.5) : 0; };
   function setPrep(c, x) { const g = genOf(c); if (!g || left(c) !== 1) return false; g.prep = clamp(Math.round(x * 4) / 4, 0, 0.5); return true; }
   /* préparation de chaque écurie adverse (tirée une fois par génération) */
@@ -120,7 +120,7 @@ const Inter = (() => {
     if (!on(c)) return; const G = c.garages || (c.garages = {}), cars = {};
     for (const id in c.cars) cars[id] = { up: Object.assign({}, c.cars[id].up), br: Object.assign({}, c.cars[id].br) };
     const rd = {}; for (const d of DEPTS) rd[d] = c.rd[d] | 0;
-    G[keyOf(c)] = { cars, rd, pts: Math.round(c.rd.pts || 0) };
+    G[keyOf(c)] = { cars, rd };
     const ks = Object.keys(G); while (ks.length > 16) delete G[ks.shift()];          // les 16 dernières voitures
   }
   function load(c) {
@@ -131,7 +131,7 @@ const Inter = (() => {
       Object.assign(car.up, emptyUp(), s ? s.up : lv ? { engine: lv, tires: lv, body: lv, crew: lv } : {}); Object.assign(car.br, emptyUp(), s ? s.br : lv >= 3 ? { engine: 1, tires: 1, body: 1, crew: 1 } : {});
     }
     for (const d of DEPTS) c.rd[d] = x && x.rd ? x.rd[d] | 0 : 0;
-    c.rd.pts = x ? x.pts | 0 : 0; c.rd.proj = []; Patron.evenUp(c);
+    c.rd.proj = []; Patron.evenUp(c);
     if (c.cars[c.car]) { c.up = c.cars[c.car].up; c.br = c.cars[c.car].br; }
   }
   /* changement d'écurie ou de catégorie : on range la voiture quittée, on prend celle de l'écurie rejointe (appelé par Pilote.accept) */
@@ -171,7 +171,7 @@ const Inter = (() => {
     return out;
   }
   /* ---------- comptes de la saison ---------- */
-  const FIN_IN = ['sal', 'race', 'spon', 'merch', 'goal', 'prize', 'car2', 'part', 'ctr', 'sale'], FIN_OUT = ['garage', 'prep', 'agent', 'kit', 'seat', 'costs', 'wage', 'prim', 'share', 'staff', 'rd', 'fac', 'team'];          // audit 8 (lot G) : la caisse du pilote-patron (2e voiture, partenaires, prime des constructeurs, vente ; coéquipier, personnel, R&D, usine, achat ou engagement)
+  const FIN_IN = ['sal', 'race', 'spon', 'merch', 'goal', 'prize', 'car2', 'part', 'ctr', 'sale'], FIN_OUT = ['garage', 'prep', 'agent', 'kit', 'seat', 'costs', 'wage', 'prim', 'share', 'staff', 'rd', 'fac', 'team', 'perso'];          // audit 8 (lot G) : la caisse du pilote-patron (2e voiture, partenaires, prime des constructeurs, vente ; coéquipier, personnel, R&D, usine, achat ou engagement)
   function fin(c) {
     if (!c.fin || c.fin.s !== c.season) { const f = { s: c.season, m0: Math.round(c.money || 0) }; for (const k of FIN_IN.concat(FIN_OUT)) f[k] = 0; c.fin = f; }
     return c.fin;
@@ -217,7 +217,7 @@ const Inter = (() => {
       const x = c.garages[key]; if (!/^[a-z]{2,8}:\d{1,2}$/.test(key) || !x || typeof x !== 'object') continue;
       const cars = {}; if (x.cars && typeof x.cars === 'object') for (const id of models) if (x.cars[id]) { const up = sanUp(x.cars[id].up, MX), br = sanUp(x.cars[id].br, 2); for (const k of UPK) if (up[k] < 3) br[k] = up[k] === 2 ? br[k] : 0; cars[id] = { up, br }; }
       const rd = {}; for (const d of DEPTS) rd[d] = I(x.rd && x.rd[d], 0, RD_MAX, 0);
-      o.garages[key] = { cars, rd, pts: I(x.pts, 0, 1e5, 0) };
+      o.garages[key] = { cars, rd };
     }
     const sf = (f) => { if (!f || typeof f !== 'object') return null; const r = { s: I(f.s, 1, 999, 1), m0: I(f.m0, 0, 1e9, 0) }; for (const k of FIN_IN.concat(FIN_OUT)) r[k] = I(f[k], -1e9, 1e9, 0); return r; };
     o.fin = sf(c.fin);

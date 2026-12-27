@@ -2,9 +2,9 @@
 /* Audit 8 · Lot G : le pilote-patron (docs/AUDIT_8.md, § 2.10) sur plusieurs saisons, simulées par le jeu lui-même (comme
    tools/audit/intersaison.js : séances et courses simulées, fin de saison par de vrais clics).
    Quatre profils : « fort » (pilote au maximum, gestion prudente), « moyen » (forme moyenne, gestion prudente), « faible » (fond du
-   plateau, gestion prudente) et « dépensier » (forme moyenne, achète tout ce qu'il peut, budget de R&D au maximum).
+   plateau, gestion prudente) et « dépensier » (forme moyenne, achète tout ce qu'il peut, sans réserve).
    Gestion prudente : le meilleur coéquipier qui accepte et que l'écurie peut payer, tous les partenaires possibles, une réserve de trois
-   courses de dépenses avant tout achat (usine, personnel), un budget de R&D qui laisse le compte à l'équilibre à la place habituelle.
+   courses de dépenses avant tout achat (usine, personnel), pièces de la voiture comprises.
    Relevé par saison : caisse (début, minimum, fin), recettes et dépenses par poste, dettes, pièces revendues, places, force de l'écurie,
    voiture sans garage face à la meilleure IA, voiture du coéquipier face à celle du joueur.
    Une seule carrière tirée au sort peut tomber sur un plateau difficile : si le profil « fort » manque de peu la grande écurie, deux autres
@@ -42,20 +42,18 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
         for (const o of L) { const b = B(), extra = o.wage - b.out.wage, gain = (o.d.skill - me.skill) * 0.35 * b.win; if (big || (extra < gain && b.fixed + Patron.payAt(cr, avg) * 1.6 > b.spend + extra)) { if (Patron.hire(cr, o.i)) break; } }
         return base;
       };
-      const setRd = () => { const b = Patron.budget(cr), rest = b.spend - b.out.rd; let q = 0; for (let k = 1; k <= 3; k++) if (big || b.fixed + b.inn.bonus * 0.4 + Patron.payAt(cr, Math.max(1, avg)) + Patron.payAt(cr, Math.min(21, avg + 3)) - rest - Patron.rdCost(cr, k) > 0) q = k; cr.rd.budget = 0; while (q && !Patron.setRd(cr, q)) q--; };
       const shop = () => {
         for (let n = 0; n < 12; n++) {
           const res = big ? 0 : 3 * Patron.budget(cr).spend, L = [];
           if (Dev.facPrice(cr) && (cr.rd.fac | 0) < Patron.facMax(cr)) L.push(['fac', Dev.facPrice(cr)]);
           for (const p of ['eng', 'tech']) if (cr.staff[p] < STAFF.max) L.push([p, Patron.staffPrice(cr, p)]);
-          { const o = ['engine', 'tires', 'body', 'crew'].filter((x) => G.profile.up[x] < CFG.eco.maxLevel).map((x) => [x, G.upPrice(x, G.profile.up[x])]).sort((a, b) => a[1] - b[1])[0]; if (o) L.push(['garage', o[1], o[0]]); }
+          { const o = ['engine', 'tires', 'body', 'crew'].filter((x) => G.profile.up[x] < CFG.eco.maxLevel).map((x) => [x, Dev.price(cr, 'u:' + x), Dev.state(cr, 'u:' + x)]).filter((x) => ['ok', 'cash', 'cap'].includes(x[2])).sort((a, b) => a[1] - b[1])[0]; if (o) L.push(['garage', o[1], o[0]]); }
           { const F = L.filter((q) => Patron.fits(cr, q[1])); cur.capped = cur.capped || F.length < L.length; L.length = 0; L.push(...F); }          // plafond de dépenses de la saison
           if (kind === 'fort') L.sort((a, b) => (a[0] === 'garage') - (b[0] === 'garage') || a[1] - b[1]); else L.sort((a, b) => a[1] - b[1]);          // le fort investit d'abord dans l'écurie
           const x = kind === 'fort' && L[0] && L[0][0] !== 'garage' && cr.rd.fac < Patron.facMax(cr) ? (cr.money >= L[0][1] + res ? L[0] : null) : L.find((q) => cr.money >= q[1] + res); if (!x) break;
-          if (x[0] === 'fac') { if (!Dev.buyFac(cr)) break; } else if (x[0] === 'garage') { const l0 = G.profile.up[x[2]]; G.buy(x[2], 1); if (G.profile.up[x[2]] === l0) break; cur.garage++; continue; } else { cr.money -= x[1]; Inter.book(cr, 'staff', x[1]); cr.staff[x[0]]++; } cur.buy.push(x[0]);
+          if (x[0] === 'fac') { if (!Dev.buyFac(cr)) break; } else if (x[0] === 'garage') { if (!Dev.start(cr, 'u:' + x[2])) break; cur.garage++; continue; } else { cr.money -= x[1]; Inter.book(cr, 'staff', x[1]); cr.staff[x[0]]++; } cur.buy.push(x[0]);
         }
-        for (const d of Dev.prof(cr).depts) if (Dev.deptState(cr, d) === 'ok' || Dev.deptState(cr, d) === 'free') Dev.start(cr, d);          // projets de R&D
-        for (const id of TECH.map((n) => n.id)) if (Career4.techState(cr, id) === 'ok') Career4.buyTech(cr, id);          // points de développement
+        for (const x of Dev.shelves(cr)) for (const k of x.L) if (k.slice(0, 2) !== 'u:' && Dev.state(cr, k) === 'ok' && cr.money >= Dev.price(cr, k) + (big ? 0 : 3 * Patron.budget(cr).spend)) Dev.start(cr, k);          // pièces de département, innovations
       };
       while (cr.season <= NS && guard++ < 300) {
         try {
@@ -63,7 +61,7 @@ const ok = (c, m) => { console.log((c ? 'OK     ' : 'ÉCHEC  ') + m); if (!c) fa
           cr.boss.auto = team ? { t: 1, p: 1, c: 1 } : { t: 0, p: 0, c: 0 }; cr.coach.form = FORM.slice();
           const first = cr.round === 0 && cr.season !== last;
           if (first) { last = cr.season; cur = { s: cr.season, cat: cr.cat, div: cr.div, m0: cr.money, min: cr.money, ranks: [], mr: [], debt: 0, sold: 0, buy: [], garage: 0, W: Math.round(Patron.W(cr)) }; if (team) Career4.manage(cr, true); else { manage(); shop(); } }
-          if (team) Career4.manage(cr, true); else setRd();
+          if (team) Career4.manage(cr, true); 
           if (first) { const b = Patron.budget(cr), m = Patron.mate(cr); cur.even = b.even; cur.mate = m.name + ' ' + m.skill.toFixed(2) + ' (' + Patron.mateWage(cr) + ')'; cur.tr = +cr.tr[cr.boss.t].toFixed(2); cur.trR = cr.tr.filter((x) => x > cr.tr[cr.boss.t]).length + 1; cur.fac = cr.rd.fac | 0; cur.rd = ['aero', 'chassis', 'engine', 'rel'].map((k) => cr.rd[k] | 0).join(''); cur.st = cr.staff.eng + '/' + cr.staff.tech; cur.parts = cr.boss.part.map((p) => p.k).join('+'); cur.spon = b.inn.spon; }
           const P = Weekend.prog(cr), main = Weekend.mainIdx(P); Weekend.simUpTo(G, main); G.startRace(G.raceSeed());
           if (first) {
