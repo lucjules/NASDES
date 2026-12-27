@@ -159,7 +159,7 @@ const Terre = (() => {
     f: [0.64, 0.98, 0.3, 0.26, 0.17], r: [0.62, -0.92, 0.4, 0.42, 0.18], head: [0, 1.05, -0.2], wheel: [0.85, 0.2], cow: 0.46, nose: 1.42, ck: -0.56, tail: -1.4, hw: 0.34, rail: [0.3, 0.31], bump: [1.55, -1.5],
     hoodTop: [[0.46, 0.89], [0.8, 0.85], [1.15, 0.74], [1.42, 0.56]], hoodBot: [[0.46, 0.54], [1.0, 0.48], [1.42, 0.35]], hoodW: [[0.46, 0.34], [0.9, 0.3], [1.2, 0.25], [1.42, 0.18]],
     side: [[-0.56, 0.96], [-0.35, 0.92], [-0.02, 0.78], [0.25, 0.82], [0.46, 0.87]], tankTop: [[-1.4, 0.76], [-1.25, 0.88], [-0.9, 1.0], [-0.52, 1.0]], tankBot: [[-1.4, 0.5], [-1.1, 0.44], [-0.52, 0.42]], tankW: [[-1.4, 0.16], [-1.25, 0.25], [-0.95, 0.31], [-0.52, 0.33]],
-    cage: { y: 1.4, zr: -0.54, zf: 0.2, x: 0.33, x1: 0.28 }, eng: { n: 4, z: 0.78, dz: 0.11, x: 0.2, y: 0.6, v8: 0 }, nerf: [0.46, -0.32], col: [0.47, 0.37, 0.08], pose: { hip: [0, 0.408, -0.11], feet: [0.07, 0.31, 0.64], gros: 0.1 }
+    cage: { y: 1.4, zr: -0.54, zf: 0.2, x: 0.33, x1: 0.28 }, eng: { n: 4, z: 0.78, dz: 0.11, x: 0.2, y: 0.6, v8: 0 }, nerf: [0.46, -0.32], col: [0.47, 0.37, 0.08], pose: { hip: [0, 0.408, -0.11], feet: [0.07, 0.345, 0.62], gros: 0, trou: 1 }
   };
   function openCar(K, S, winged) {
     const { L, box, pair, tube, sym, cyl, curve, body, acc } = K, [fx, fz, fr, fw, fj] = S.f, [rx, rz, rr, rw, rj] = S.r, [rxr, ry] = S.rail, H = S.head, y0 = curve(S.hoodTop)(S.cow);
@@ -175,7 +175,7 @@ const Terre = (() => {
       K.grid(g, (x, y, z) => pt(s, (y - bot) / (sd(z) - bot), z, [s, 0, 0]), [s, 0, 0], 1, 0, INNER); if (L > 1) tube(g.map((r) => r[3]).filter((p, i) => L > 2 ? i % 2 === 0 || i === m : i % 3 === 0 || i === m), 0.012, DARK);          // bord roulé de l'échancrure
     }
     K.grid([[[-S.hw, bot, S.ck], [S.hw, bot, S.ck]], [[-S.hw, bot, S.cow], [S.hw, bot, S.cow]], [[-0.3, bot, S.nose - 0.3], [0.3, bot, S.nose - 0.3]]], DARK, [0, -1, 0], 1, 0, INNER);          // plancher
-    K.grid([[[-S.hw, bot, S.cow - 0.01], [S.hw, bot, S.cow - 0.01]], [[-S.hw, y0 - 0.02, S.cow - 0.012], [S.hw, y0 - 0.02, S.cow - 0.012]]], INNER, [0, 0, -1], 1, 0, BLACK);          // cloison
+    const yc = L > 2 && S.pose.trou ? S.hoodBot[0][1] - 0.02 : bot; K.grid([[[-S.hw, yc, S.cow - 0.01], [S.hw, yc, S.cow - 0.01]], [[-S.hw, y0 - 0.02, S.cow - 0.012], [S.hw, y0 - 0.02, S.cow - 0.012]]], INNER, [0, 0, -1], 1, 0, BLACK);          // cloison ; trou : ouverte en bas, les jambes passent dessous
     K.pod({ z: [S.tail, S.ck + 0.04], w: S.tankW, top: S.tankTop, bot: S.tankBot, e: 3, ease: 1, paint: pt, caps: [null, INNER] });
     if (L > 1) { const zc = mix(S.tail, S.ck, 0.62), t = curve(S.tankTop)(zc); cyl('y', 0.06, 0.03, 0.12, t, zc, CHROME, 14); for (const z of [mix(S.tail, S.ck, 0.35), mix(S.tail, S.ck, 0.75)]) { const W = curve(S.tankW)(z) + 0.006, T0 = curve(S.tankTop)(z) + 0.004, B0 = curve(S.tankBot)(z), P = []; for (let i = 0; i <= 12; i++) { const a = Math.PI * i / 12, c = Math.cos(a), q = Math.sin(a), k = (Math.abs(c) ** 3 + q ** 3) ** (-1 / 3); P.push([W * c * k, (T0 + B0) / 2 + (T0 - B0) / 2 * q * k, z]); } tube(P, 0.007, GUN); } }          // bouchon et sangles du réservoir
 
@@ -210,7 +210,7 @@ const Terre = (() => {
 
     running(K, { f: S.f, r: S.r, rail: S.rail, zf: S.cow + 0.06, zr: S.ck + 0.3, hx: S.hw - 0.02, fs: [0.24, curve(S.hoodTop)(fz + 0.2) - 0.1], rs: [C.x - 0.02, S.ck < -0.7 ? 0.96 : 0.84, C.zr - 0.05], arm: [S.hw + 0.03, y0 - 0.2, S.cow - 0.08] });
 
-    K.driver(H, S.wheel[0], S.wheel[1], 0.92, 0, S.pose); if (L > 2) for (const s of [1, -1]) box(0.012, S.hoodBot[0][1] - bot + 0.02, 0.32, s * (rxr - 0.02), (S.hoodBot[0][1] + bot) / 2, S.cow + 0.15, DARK);          // caisson des pieds, sous le capot
+    K.driver(H, S.wheel[0], S.wheel[1], 0.92, 0, S.pose); if (L > 2) { const ch = S.hoodBot[0][1] - bot + 0.02, cy = (S.hoodBot[0][1] + bot) / 2; for (const s of [1, -1]) box(0.012, ch, 0.32, s * (rxr - 0.02), cy, S.cow + 0.15, DARK); box(2 * rxr - 0.04, ch, 0.012, 0, cy, S.cow + 0.31, DARK); }          // caisson des pieds, sous le capot
     if (L > 1) { box(0.34, 0.11, 0.04, 0, y0 - 0.1, S.cow - 0.03, BLACK); if (L > 2) { cyl('z', 0.035, 0.012, -0.08, y0 - 0.1, S.cow - 0.054, SCREEN, 14); cyl('z', 0.03, 0.012, 0.03, y0 - 0.1, S.cow - 0.054, CHROME, 12); for (const x of [0.09, 0.12]) box(0.012, 0.02, 0.025, x, y0 - 0.1, S.cow - 0.06, YEL); } }
     /* joints et attaches rapides du capot */
     { const hw = curve(S.hoodW), yb = (z) => mix(curve(S.hoodBot)(z), curve(S.hoodTop)(z), 0.3); K.seam([[S.cow + 0.03, yb(S.cow)], [S.cow + 0.5, yb(S.cow + 0.5)]], (z) => hw(z) + 0.001); if (L > 2) for (const s of [1, -1]) for (const z of [S.cow + 0.08, S.cow + 0.28, S.cow + 0.48]) cyl('x', 0.013, 0.01, s * (hw(z) + 0.003), yb(z) + 0.05, z, CHROME, 8); }

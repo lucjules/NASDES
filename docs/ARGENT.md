@@ -40,6 +40,7 @@ reconnaissance. Les volants payants n'existent plus.
   d'avance : on ne peut donc pas le dépasser. Les salaires des pilotes et les frais de course n'y comptent pas.
 - **Primes de l'équipe** : une part de chaque prime revient aux mécaniciens et aux pilotes (40 % d'une victoire, 12 % d'une 10e place). Gagner
   rapporte donc toujours, mais une bonne écurie ne s'enrichit plus sans fin.
+- **Monter de sport** : le droit d'entrée ne dépasse jamais 60 % de la caisse, et une avance du sponsor complète jusqu'à 2,5 W (`K.entryMax`, `K.entryCash`).
 - **Partage des bénéfices** : en fin de saison, l'écurie garde 8 W de réserve (plus s'il le faut pour monter de catégorie) et partage 60 % du
   reste avec l'équipe. Le moral du coéquipier monte de 5 points.
 

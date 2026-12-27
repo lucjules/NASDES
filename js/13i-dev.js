@@ -137,7 +137,8 @@ const Dev = (() => {
   const chance = (c) => { const P = prof(c); if (!P) return 1; return clamp(1 - P.risk + 0.04 * facLv(c) + 0.03 * (c.rd.rel | 0) + (Argent.hasMech(c) ? 0.06 : 0), 0.5, P.risk > 0 ? 0.97 : 1); };
   const fabOf = (c, d) => { const P = prof(c); return P ? P.fab + (P.id === 'f1' && d === 'aero' ? 1 : 0) : 0; };          // Grand Prix : les pièces aéro passent aussi par la soufflerie
   /* prix d'une pièce : en points (pilote sous contrat) ou en euros. w : pour une seule voiture (patron) */
-  function price(c, key, w) {
+  function price(c, key, w) { const p = price0(c, key, w), k = pts(c) ? 1 : Passe.partK(c); return k === 1 ? p : R50(p * k); }          // enfant de mécano : pièces moins chères
+  function price0(c, key, w) {
     const u = upOf(key), t = techOf(key);
     if (u) return pts(c) ? Argent.upCost(c.up[u]) : R50(upgradePrice(u, Math.min(c.up[u] | 0, CFG.eco.maxLevel - 1)) * ecoOf(c));
     if (t) { const n = Career4.node(c, t).t; return pts(c) ? 12 * n : Patron.on(c) ? R50(Patron.W(c) * PATRON_K.tech * n) : R50(2000 * n * pay(c) * ecoOf(c)); }

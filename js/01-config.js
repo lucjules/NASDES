@@ -64,10 +64,10 @@ const CFG = {
      Chaque manche se court sur un vrai circuit de la catégorie (voir Career.venues) ; la durée, la lumière et les conditions changent d'une manche à l'autre. */
   career: {
     races: 12,
-    levels: [   // choisi à la création : aides de départ, ajustement de l'allure adverse (± en %), erreurs adverses, gains, dégâts
-      { name: 'Débutant', hint: 'Aides fortes (direction et vitesse en virage), adversaires indulgents, dégâts réduits.', assist: 2, adj: -0.03, mist: 0.6, pay: 0.9, dmg: 0 },
-      { name: 'Confirmé', hint: 'Aides légères, adversaires équilibrés. Le bon choix si tu as déjà joué à des jeux de course.', assist: 1, adj: -0.01, mist: 0.9, pay: 1, dmg: 1 },
-      { name: 'Expert', hint: 'Aucune aide, adversaires agressifs, dégâts réalistes, gains majorés.', assist: 0, adj: 0.01, mist: 1.15, pay: 1.2, dmg: 1 }
+    levels: [   // « Et au volant ? », à la création de la carrière (15zzzo-creation.js) : niveau des adversaires (skill) et aides de conduite posées dans les Réglages
+      { name: 'Je débute', hint: 'Le jeu t\'aide à tourner et à freiner, la bonne ligne est dessinée sur la piste, et les adversaires roulent doucement.', skill: 25, opt: { assist: 2, brakeA: 2, rline: 2, esp: 2, abs: 1, tc: 2, hint: 1 } },
+      { name: 'J\'ai déjà joué', hint: 'Un petit coup de main, la bonne ligne dans les virages, et des adversaires de bon niveau.', skill: 45, opt: { assist: 1, brakeA: 1, rline: 1, esp: 1, abs: 1, tc: 2, hint: 1 } },
+      { name: 'Je gère tout', hint: 'Ni direction, ni freinage, ni ligne au sol : c\'est toi qui conduis, contre des adversaires rapides.', skill: 65, opt: { assist: 0, brakeA: 0, rline: 0, esp: 1, abs: 1, tc: 2, hint: 0 } }
     ],
     divs: [     // 3 divisions par catégorie · pace : allure de base · mist : erreurs · prog : « âge » des adversaires (voir AIProg) · pay : gains · promote : places qui montent · relegate : dernières places qui descendent
       { name: 'Division Régionale', short: 'RÉGIONALE', pace: 0.96, mist: 1.3, prog: 0, pay: 0.5, promote: 5, relegate: 0, col: '#38e07b' },

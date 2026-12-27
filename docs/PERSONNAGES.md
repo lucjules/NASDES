@@ -34,12 +34,12 @@ if (await Perso.load()) {                 // vrai si le corps est arrivé ; faux
 
 ```js
 Profils.pilote('gp', n, { c1, c2, c3, logos, num, nom, age }, { casque: true, leve: 1 });   // un rival ; sans le 4e réglage : tête nue ou casquette
-Profils.joueur(carriere, 'kart', { casque: false });                                        // ton pilote : driver.corps + ses couleurs + l'âge du sport
+Profils.joueur(carriere, 'kart', { casque: false });                                        // ton pilote : son visage (driver.look) + ses couleurs + l'âge du sport
 Profils.equipe('stock', n, { c1, c2, logos });                                              // chef de stand, porteur de pneus…
 Profils.autour('kart', n);                                                                  // mère, père, petite sœur, papi…
 ```
 
-`look.casque` garde le casque du pilote même quand il ne le porte pas : `Coiffes.put` le dessine, pour le poser sur un établi ou le tenir. Le joueur garde son visage dans `carriere.driver.corps` : `sexe, peau, teint, oeil, cheveux, chev, barbe, visage, taille, corpulence, muscle`.
+`look.casque` garde le casque du pilote même quand il ne le porte pas : `Coiffes.put` le dessine, pour le poser sur un établi ou le tenir. Le visage et le corps du joueur, réglés à la création de l'écurie, sont dans `carriere.driver.look` ; `Toi.fiche` (`js/13q-toi.js`) les traduit en fiche, et `Profils.joueur` passe par elle : il n'y a qu'un seul visage du joueur.
 
 **Accessoires** (`acc`, liste) : minerve, cotes (protège-côtes), gilet (presse), echarpe, cape, badge, medaille, sangles (retenue des bras). Chacun accepte `{ type, c1, c2 }` et épouse la carrure.
 
