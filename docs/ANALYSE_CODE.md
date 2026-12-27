@@ -336,7 +336,7 @@ Copie position/cap sur `car.group`, **incline** selon dévers et pente (lissé),
 
 ### 6.2 `Assist` (`11-assist.js`)
 
-Niveaux 0 (aucune) / 1 (légère) / 2 (forte), **uniquement pour le joueur** : *tenue de couloir* (garde la voiture sur sa trajectoire quand on lâche la direction) et *protection de virage* (coupe le gaz si la vitesse dépasse ce que l'adhérence permet).
+Niveaux 0 (aucune) / 1 (légère) / 2 (forte), **uniquement pour le joueur** : *tenue de couloir* (garde la voiture sur sa trajectoire quand on lâche la direction) et *protection de virage* (coupe le gaz si la vitesse dépasse ce que l'adhérence permet). Chacune a son réglage, comme l'ABS, l'antipatinage et la trajectoire au sol : docs/AIDES.md.
 
 ### 6.3 Règles de course (`15c-rules.js`, `15n`, `15o`, `15z`)
 
