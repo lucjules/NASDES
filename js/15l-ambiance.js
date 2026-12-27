@@ -203,8 +203,8 @@ const Post = (() => {
       rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples, depthTexture: new THREE.DepthTexture(w, h) });
       mat.uniforms.tColor.value = rt.texture; mat.uniforms.tDepth.value = rt.depthTexture; mat.uniforms.uRes.value.set(w, h);
     }
-    const U = mat.uniforms, p = G.player, o = G.profile.opt, racing = G.race.state === 'green' || G.race.state === 'finished', chase = ChaseCam.mode !== 3 && !Photo.on && !Replay.on.v;
-    const calm = !!o.motion || !o.sfx || G.paused || !racing || G.overlayOpen();
+    const U = mat.uniforms, p = G.player, o = G.profile.opt, racing = G.race.state === 'green' || G.race.state === 'finished', chase = ChaseCam.mode !== 3 && !Photo.on && !Replay.on.v && !Podium.on;
+    const calm = Podium.on || !!o.motion || !o.sfx || G.paused || !racing || G.overlayOpen();
     U.uNear.value = camera.near; U.uFar.value = camera.far;
     U.uSpeed.value = calm || !o.fxBlur ? 0 : clamp((Math.hypot(p.vx, p.vz) - 45) / 40, 0, 1) * (o.sfx === 2 ? 0.045 : 0.025);
     U.uFocus.value = Math.max(6, camera.position.distanceTo(PV.set(p.x, p.y + 0.8, p.z)) * 2.2); U.uDof.value = !o.fxDof ? 0 : chase && racing && !o.motion ? 1 : Photo.on ? 0.6 : 0;          // chaque effet a son réglage

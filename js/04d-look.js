@@ -108,8 +108,8 @@ const Look = (() => {
   /* reflets : une autre carte d'environnement (Rendu 2027 : le ciel de la manche) ; null : le ciel fixe d'origine */
   function setEnv(t) { env = t || envBase; if (typeof CarFinish !== 'undefined') CarFinish.env(env); }
   function update(G) {
-    if (!shadowsOn) return; const p = Replay.on.v && Replay.P.fcar || G.player, sun = G.sun, cam = G.camera, c = sun.shadow.camera;
-    const fx = cam.position.x + (p.x - cam.position.x) * 0.6, fz = cam.position.z + (p.z - cam.position.z) * 0.6;
+    if (!shadowsOn) return; const p = Podium.on ? Podium.focus : Replay.on.v && Replay.P.fcar || G.player, sun = G.sun, cam = G.camera, c = sun.shadow.camera;
+    const k = Podium.on ? 1 : 0.6, fx = cam.position.x + (p.x - cam.position.x) * k, fz = cam.position.z + (p.z - cam.position.z) * k;
     const tx = (c.right - c.left) / sun.shadow.mapSize.x; SC.set(fx, 0, fz);
     const u = SC.dot(SX), v = SC.dot(SY); SC.addScaledVector(SX, Math.round(u / tx) * tx - u).addScaledVector(SY, Math.round(v / tx) * tx - v);
     sun.position.set(SC.x + SOFF.x, SC.y + SOFF.y, SC.z + SOFF.z); sun.target.position.copy(SC); sun.target.updateMatrixWorld();

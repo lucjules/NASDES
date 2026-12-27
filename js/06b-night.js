@@ -88,6 +88,7 @@ const Night = (() => {
   }
   function update(cars, player) {
     if (!on || !cones) return;
+    if (Podium.on) { cones.count = 0; if (halos) halos.count = 0; Podium.lamps([spot].concat(pool).filter((s) => s && s.visible)); return; }          // scène d'arrivée : les phares l'éclairent
     let k = 0;
     if (!lite) for (const c of cars) {
       if (c.gone || k >= nCones || !LAMPS[c.kind || 'stock']) continue;

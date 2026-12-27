@@ -1068,6 +1068,10 @@ body.paused #tiltBar,body.resopen #tiltBar,body.inmenu #tiltBar,body.replay #til
 @keyframes rhspin{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
 @media (prefers-reduced-motion:reduce){#rotHint .rhic{animation:none}}
 /* podium à l'arrivée : la scène 3D seule, une bande avec les trois premiers */
+#podFade{display:none;position:fixed;inset:0;z-index:59;background:#05070c;pointer-events:none;opacity:0}
+#podSay{display:none}
+#podSay.on{display:block;position:fixed;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 82px);transform:translateX(-50%);z-index:60;max-width:min(760px,calc(100vw - 32px));padding:10px 18px;border-radius:12px;background:rgba(11,16,32,.8);font-size:18px;line-height:1.35;text-align:center;color:#fff}
+#podSay b{color:var(--y);margin-right:.5em}
 #podBar{display:none}
 #podBar.on{display:flex;position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;align-items:center;gap:14px;padding:10px 12px 10px 18px;border-radius:16px;background:rgba(11,16,32,.86);border:1px solid var(--line);max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center}
 #podBar .pdh{font:900 24px var(--fd);letter-spacing:.03em;color:var(--y)}
@@ -1120,6 +1124,7 @@ body.paused #tBar,body.paused #mirror,body.paused #radio,body.paused #cast,body.
   /* podium sur téléphone : une barre fine en bas (avant : un grand panneau cachait les voitures sur les marches) */
   #podBar.on{flex-wrap:nowrap;padding:6px 8px 6px 12px;gap:10px;bottom:max(8px,env(safe-area-inset-bottom))}
   #podBar .pdh{display:none}
+  #podSay.on{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 62px);font-size:14px;padding:6px 14px}
   #podList{flex-wrap:nowrap;gap:10px}
   #podList .pd{font-size:13px;white-space:nowrap}
   #podGo{min-height:38px;padding:0 12px}

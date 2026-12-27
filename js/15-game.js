@@ -481,7 +481,7 @@ const Game = {
     FX.update(dt, this.camera, this.renderer.domElement.height * (Duo.on ? 0.5 : 1));          // écran partagé : chaque vue fait la moitié de la hauteur (avant : flammes et fumées deux fois trop grosses)
     this.sky.position.copy(this.camera.position);
     this.followView(dt);
-    Sound.update(p, this.cars, R.state === 'green' || R.state === 'finished' || R.state === 'qualy', R.state === 'grid' || R.state === 'countdown', null); Sfx.update(this, dt); Chatter.update(this, dt); Radio.update(this, dt); try { Eng.step(this, dt); } catch (e) { /* relevé de l'ingénieur seulement */ }
+    Sound.update(p, this.cars, R.state === 'green' || (R.state === 'finished' && !Podium.on) || R.state === 'qualy', R.state === 'grid' || R.state === 'countdown', null); Sfx.update(this, dt); Chatter.update(this, dt); Radio.update(this, dt); try { Eng.step(this, dt); } catch (e) { /* relevé de l'ingénieur seulement */ }
     this.updateHud(dt);
   },
   /* ce qui suit la caméra ou les voitures : ombres, lumière (tunnel), phares, pluie. Aussi pendant un replay, un ralenti ou un flashback
@@ -1486,7 +1486,7 @@ const Game = {
     else if (R.state === 'finished' && R.endT < 3.5) this.setBanner(this.player.out ? 'ABANDON' : 'ARRIVÉE', this.player.out ? 'red' : 'fin');
     else if (this.flagBanner && this.time < this.flagBanner.until) this.setBanner(this.flagBanner.txt, this.flagBanner.cls);
     else this.setBanner('', '');
-    if (R.state === 'finished' && R.endT > 3 && !$('results').classList.contains('on')) $('results').classList.add('on');
+    if (R.state === 'finished' && R.endT > 3 && this._podDone && !$('results').classList.contains('on')) $('results').classList.add('on');
 
     this.hudT += dt; this.towerT += dt; this.resT += dt;
     if (this.hudT >= 0.08) {
@@ -1743,12 +1743,12 @@ const Game = {
   render() {
     if (this.careersOpen || this.settingsOpen || (this.quickOpen && ((this.qView && this.qView !== 'era') || !this.qStage()))) return;           // écrans opaques : inutile de dessiner la scène en dessous
     const cam = this.camera, p = this.player;
-    if (Photo.on) Photo.apply(cam); else Vues.frame();
+    if (Podium.on) Podium.frame(cam); else if (Photo.on) Photo.apply(cam); else Vues.frame();
     this.sky.position.copy(cam.position);
     { const el = $('speedfx'), sf = this.profile.opt.sfx, v = Math.hypot(p.vx, p.vz), on = sf > 0 && !this.profile.opt.motion && !this.paused && !Photo.on && !Replay.on.v && (this.race.state === 'green' || this.race.state === 'finished') && !this.overlayOpen();
       const op = on ? clamp((v - 50) / 26, 0, 1) * (sf === 2 ? 0.55 : 0.3) : 0; if (Math.abs((el._op || 0) - op) > 0.01) { el._op = op; el.style.opacity = op.toFixed(2); }
       if (op > 0) el.style.transform = 'scale(' + (1 + Math.random() * 0.03).toFixed(3) + ') rotate(' + ((Math.random() - 0.5) * 2).toFixed(2) + 'deg)'; }
-    const hideBody = ChaseCam.mode === 3 && !ChaseCam.back && this.race.state !== 'menu' && !Photo.on && !Replay.on.v && !this.overlayOpen();       // cockpit : on est dans la voiture, à la place du pilote
+    const hideBody = ChaseCam.mode === 3 && !ChaseCam.back && this.race.state !== 'menu' && !Photo.on && !Replay.on.v && !Podium.on && !this.overlayOpen();       // cockpit : on est dans la voiture, à la place du pilote
     Wipers.update(this);          // essuie-glaces
     Cockpit.set(this, hideBody && !p.gone ? p : null);          // la voiture reste visible (capot, roues) ; volant, mains et tableau de bord (15zb-vehicules.js)
     this._hid = hideBody;
