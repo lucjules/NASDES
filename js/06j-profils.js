@@ -95,9 +95,9 @@ const Profils = (() => {
     const L = Object.assign(gens(r, { age, femmes: P.fem, sexe: pr && typeof FIRST_NAMES !== 'undefined' && FIRST_NAMES.includes(pr) ? (FEM.has(pr) ? 'f' : 'h') : undefined }), P.c); L.corpulence = clamp((P.c.corpulence || 0) + (r() - 0.5) * 0.35, -1, 1); if (P.cou) L.visage.cou = P.cou; if (P.taille) L.taille = Perso.tailleOf(age, L.sexe === 'f' ? 1 : 0) + P.taille + (r() - 0.5) * 0.06; else L.taille = Perso.tailleOf(age, L.sexe === 'f' ? 1 : 0) + (r() - 0.5) * 0.14; if (P.fatigue) L.visage.yeux = -0.7;
     return habit(P, L, q, r, n | 0, x);
   }
-  /* le pilote du joueur : ce qu'il a réglé (driver.corps), ses couleurs, l'âge que demande le sport */
+  /* le pilote du joueur : le visage et le corps réglés à la création (Toi, 13q-toi.js), ses couleurs, l'âge que demande le sport */
   function joueur(c, cat, x) {
-    const d = (c && c.driver) || {}, P = fiche(cat), s = d.suit || [0xc8202c, 0x1b2130], h = d.helmet || [0xf0f2f5, 0xc8202c, 0], B = d.corps || {}, L = Object.assign({ sexe: 'h', oeil: 0, cheveux: 'court', chev: 'brun', visage: {} }, B, { age: clamp((c && c.age) || 19, P.a[0], Math.max(P.a[1], 60)) }); if (P.a[1] < 22) L.age = Math.min(L.age, P.a[1]);
+    const d = (c && c.driver) || {}, P = fiche(cat), s = d.suit || [0xc8202c, 0x1b2130], h = d.helmet || [0xf0f2f5, 0xc8202c, 0], age = clamp((c && c.age) || 19, P.a[0], P.a[1] < 22 ? P.a[1] : Math.max(P.a[1], 60)), L = Toi.fiche(Toi.look(c || {}), age);
     if (P.cou) L.visage = Object.assign({}, L.visage, { cou: Math.max(P.cou * 0.7, L.visage.cou || 0) }); const o = pal({ c1: s[0], c2: s[1], num: d.num, nom: (d.name || '').split(' ').pop().slice(0, 12), logos: c && c.logos }); habit(P, L, o, rnd(7), 0, x);
     const hc = Object.assign({}, P.casque && P.casque.type ? P.casque : { type: 'integral' }, P.casque && P.casque.type ? {} : { c1: h[0], c2: h[1], c3: h[1], motif: [5, 3, 1, 2, 0, 4][h[2] | 0] || 0 }); L.casque = hc; if (x && x.casque) L.coiffe = x.leve != null ? Object.assign({}, hc, { leve: x.leve }) : hc; return L;
   }
