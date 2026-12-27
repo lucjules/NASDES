@@ -221,7 +221,7 @@ const Radio = (() => {
   function info(G) {
     const line = (a, b) => '<div class="mi"><span>' + a + '</span><b>' + b + '</b></div>', esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
     let h = '';
-    if (answer) h += '<div class="ms">' + T('DERNIÈRE RÉPONSE') + '</div><div class="mq">' + esc(answer) + '</div>';
+    if (answer) h += '<div class="ms">' + T('DERNIÈRE RÉPONSE') + '</div><div class="mqu">' + esc(answer) + '</div>';
     const J = Chatter.journal.filter((e) => e.ev === 'show' && e.ch === 'R').slice(-4).reverse();
     if (J.length) h += '<div class="ms">' + T('RADIO') + '</div>' + J.map((e) => line(fmtTime(e.t), esc(e.text))).join('');
     if (!Game.profile.opt.radio) h += line(T('Radio d\'équipe'), T('coupée dans les réglages'));

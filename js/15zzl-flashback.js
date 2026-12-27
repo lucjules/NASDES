@@ -5,7 +5,7 @@
      pneus, carburant, dégâts, mécanique, IA, stands, pénalités), course (temps, tours, classement, drapeaux, voiture de sécurité,
      neutralisation virtuelle), débris et pièces sur la piste, commissaires, cônes, temps forts, télémétrie, traces de pneus.
      La tôle (bosses, rayures, pièces arrachées) est reconstruite à l'identique à partir du journal des chocs.
-   - Touche B (remappable), bouton FLASHBACK du menu pause (manette, souris) ou bouton ⟲ (tactile) : la course se fige puis se
+   - Touche B (remappable) ou bouton ⟲ (tactile) : la course se fige puis se
      rembobine. ← → (croix, LB / RB, stick ; ◀◀ ▶▶ au doigt, ou la barre) pour choisir l'instant ; Entrée (A, REPRENDRE ICI)
      pour repartir de là ; Échap (B, Start, ANNULER) pour revenir au direct sans rien changer (le flashback n'est pas compté).
    - Réglage Aides › Flashbacks : désactivés, 1, 3, 5, 10 ou illimités par course.
@@ -62,14 +62,14 @@ const Flashback = (() => {
   const G = Game;
   const EVERY = 0.25, KEEP = 15, LIMITS = [0, 1, 3, 5, 10, Infinity];
   const LABELS = ['Désactivés', '1 par course', '3 par course', '5 par course', '10 par course', 'Illimités'];
-  let ring = [], acc = 0, used = 0, on = false, F = null, stopSet = new Set(), el = null, btn = null, pbtn = null, holdDir = 0, auto = 0, dueOut = false;
+  let ring = [], acc = 0, used = 0, on = false, F = null, stopSet = new Set(), el = null, btn = null, holdDir = 0, auto = 0, dueOut = false;
 
   /* ---------- ce qui est copié ---------- */
   const NOKEY = (list) => { const o = Object.create(null); for (const k of list) o[k] = 1; return o; };
   const CAR_SKIP = NOKEY(['group', 'pivot', 'geo', 'restPos', 'baseCol', 'dentAmt', 'bodyMesh', 'decals', 'brakeMesh', 'logoMesh', 'stkMesh', 'wheels', 'head', '_wrGeo', 'wRig', 'livery',
     'fxPal', 'lampCol', '_mv', '_bb', '_bbGeo', '_dlog', '_slog', '_sk', 'ctrl', 'kind', 'lod', '_paintSig', 'sndVar', '_autoOn', '_flap']);
   const GAME_SKIP_BASE = ['paused', 'profile', 'root', 'career', 'perf', 'fps', 'cars', 'player', 'panelKind', 'panelThen', 'storyThen', 'calibBack', 'hubTab', 'hubSubTab', 'setGroup', 'setView',
-    'qTab', 'qAdv', 'nc', 'ncDriver', 'ced', 'edState', 'stkSel', 'lvCode', 'mgrSpd', 'wkSel', 'stSel', '_seeking', '_irq', '_rpOrder', '_rpT', '_rpEnd', '_phPlay', '_phList', 'curDisc', 'venue',
+    'qTab', 'qAdv', 'qOpg', 'setFold', 'nc', 'ncDriver', 'ced', 'edState', 'stkSel', 'lvCode', 'mgrSpd', 'wkSel', 'stSel', '_seeking', '_irq', '_rpOrder', '_rpT', '_rpEnd', '_phPlay', '_phList', 'curDisc', 'venue',
     'special', 'careerSide', 'wkRun', 'trackOverride', 'raceDiscId', 'spTrack', 'spMode', 'mode', 'champRun', '_qBak', 'gridSlots', 'startMode'];
   let GAME_SKIP = NOKEY(GAME_SKIP_BASE);
   const skipOf = (o) => (o === G ? GAME_SKIP : o instanceof Car ? CAR_SKIP : null);
@@ -125,7 +125,7 @@ const Flashback = (() => {
   const left = () => Math.max(0, limit() - used);
   function why() {          // '' : le flashback est possible ; sinon la raison
     const R = G.race, sp = G.special;
-    if (!limit()) return 'Flashbacks désactivés (Réglages › Aides)';
+    if (!limit()) return 'Flashbacks désactivés (Réglages › Pilotage)';
     if (sp && sp.id === 'ta') return 'Pas de flashback en contre-la-montre';
     if (G.netRun) return 'Pas de flashback en course en ligne';
     if ((typeof Duo !== 'undefined' && Duo.on) || (sp && sp.id === 'duo')) return 'Pas de flashback à plusieurs sur un écran';
@@ -260,7 +260,9 @@ const Flashback = (() => {
     return true;
   }
   /* une image pendant le flashback (à la place de Game.update) */
-  let padPrev = {};
+  let padPrev = {}, arrow = 0;          // arrow : flèche tenue
+  window.addEventListener('keyup', (e) => { if (/^Arrow(Left|Right)$/.test(e.code)) arrow = 0; }, true);
+  window.addEventListener('blur', () => { arrow = 0; });
   function frame(dt) {
     if (!F) return;
     { const now = performance.now(); if (F.last) dt = Math.max(dt, Math.min(0.25, (now - F.last) / 1000)); F.last = now; }          // temps réel : même vitesse de rembobinage quelles que soient les images par seconde
@@ -268,7 +270,7 @@ const Flashback = (() => {
     Input.update(dt);
     const k = Input.keys, g = Input.firstPad(), pr = (i) => !!(g && g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5));
     let dir = holdDir;
-    if (k.left) dir = -1; else if (k.right) dir = 1;
+    if (arrow) dir = arrow; else if (k.left) dir = -1; else if (k.right) dir = 1;
     if (g) {
       if (pr(14) || pr(4)) dir = -1; else if (pr(15) || pr(5)) dir = 1; else if (g.axes && Math.abs(g.axes[0] || 0) > 0.4) dir = Math.sign(g.axes[0]);
       const a = pr(0), b = pr(1);
@@ -290,20 +292,13 @@ const Flashback = (() => {
     draw(false);
   }
 
-  /* ---------- boutons : pause (manette, souris) et ⟲ en course (tactile) ---------- */
+  /* ---------- bouton ⟲ en course (tactile) ---------- */
   function sync() {
     const r = G.race, show = !!limit() && !G.netRun && r.state === 'green' && !G.qualy && !(G.player && G.player.finished) && !(G.special && (G.special.id === 'ta' || G.special.id === 'duo')) && !(typeof Duo !== 'undefined' && Duo.on);
-    const n = left(), lab = T('FLASHBACK') + (n === Infinity ? '' : ' (' + n + ')');
-    if (pbtn) { pbtn.style.display = show ? '' : 'none'; if (pbtn._v !== lab) { pbtn._v = lab; pbtn.textContent = lab; } pbtn.classList.toggle('off', !n || !ring.length); }
+    const n = left();
     if (btn) { const v = show && n > 0; if (btn._on !== v) { btn._on = v; btn.classList.toggle('on', v); } const c = n === Infinity ? '' : String(n); if (btn._c !== c) { btn._c = c; btn.dataset.n = c; } }
   }
   function mount() {
-    const pb = document.querySelector('#pause .pbtns');
-    if (pb && !pbtn) {
-      pbtn = document.createElement('div'); pbtn.className = 'btn alt'; pbtn.id = 'btnPauseFlash'; pbtn.setAttribute('role', 'button');
-      pbtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); open(); });
-      pb.insertBefore(pbtn, pb.firstChild ? pb.firstChild.nextSibling : null);
-    }
     const tb = $('tBar');          // barre du haut en course au doigt (pause, caméra, plein écran)
     if (tb && !btn) {
       btn = document.createElement('div'); btn.id = 'btnFlash'; btn.className = 'tbb'; btn.setAttribute('role', 'button'); btn.dataset.lab = 'Flashback'; btn.setAttribute('aria-label', T('Flashback'));          // data-lab : la barre retraduit ses boutons à chaque changement de réglage (15zg-phone.js)
@@ -319,7 +314,8 @@ const Flashback = (() => {
     const c = e.code;
     if (c === 'Enter' || c === 'NumpadEnter') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) resume(); return; }
     if (c === 'Escape' || c === 'Backspace' || Input.actionOf(c) === 'flash') { e.preventDefault(); e.stopPropagation(); if (!e.repeat && !(Input.actionOf(c) === 'flash' && F && F.out)) close(true); return; }
-    const a = Input.actionOf(c); if (a === 'left' || a === 'right' || c === 'ArrowLeft' || c === 'ArrowRight') { auto = 0; return; }
+    const a = Input.actionOf(c); if (/^Arrow(Left|Right)$/.test(c)) { auto = 0; arrow = c === 'ArrowLeft' ? -1 : 1; e.preventDefault(); e.stopPropagation(); return; }
+    if (a === 'left' || a === 'right') { auto = 0; return; }
     e.stopPropagation();
   }, true);
 
@@ -331,7 +327,7 @@ const Flashback = (() => {
 {
   const G = Game;
   Input.on('flashback', () => { if (Flashback.on) Flashback.close(true); else if (G.race.state !== 'menu' && !G.overlayOpen()) Flashback.open(); });
-  SETTINGS.push({ key: 'flash', g: 'drive', label: 'Flashbacks', hint: 'Revenir quelques secondes en arrière pendant la course et repartir de là (touche B, bouton FLASHBACK de la pause, ⟲ au doigt) : nombre par course', opts: Flashback.LABELS });
+  SETTINGS.push({ key: 'flash', g: 'drive', label: 'Flashbacks', hint: 'Revenir quelques secondes en arrière pendant la course et repartir de là (touche B, ⟲ au doigt) : nombre par course', opts: Flashback.LABELS });
   { const sp = G.setPause; G.setPause = function (p) { const r = sp.apply(this, arguments); if (p) Flashback.sync(); return r; }; }
   Flashback.mount();
 }
@@ -348,7 +344,7 @@ if (typeof I18N !== 'undefined' && I18N.en) Object.assign(I18N.en, {
   '10 par course': '10 per race',
   'Illimités': 'Unlimited',
   'illimités': 'unlimited',
-  'Revenir quelques secondes en arrière pendant la course et repartir de là (touche B, bouton FLASHBACK de la pause, ⟲ au doigt) : nombre par course': 'Go back a few seconds during the race and carry on from there (B key, FLASHBACK button in the pause menu, ⟲ on touch screens): how many per race',
+  'Revenir quelques secondes en arrière pendant la course et repartir de là (touche B, ⟲ au doigt) : nombre par course': 'Go back a few seconds during the race and carry on from there (B key, ⟲ on touch screens): how many per race',
   'Reculer': 'Rewind',
   'Avancer': 'Forward',
   'Instant de reprise': 'Restart point',
@@ -358,7 +354,7 @@ if (typeof I18N !== 'undefined' && I18N.en) Object.assign(I18N.en, {
   '◀ ▶ ou LB RB : choisir l\'instant · A : reprendre ici · B : annuler': '◀ ▶ or LB RB: pick the moment · A: resume here · B: cancel',
   '← → : choisir l\'instant · Entrée : reprendre ici · Échap : annuler': '← →: pick the moment · Enter: resume here · Esc: cancel',
   'Flashbacks restants : {n}': 'Flashbacks left: {n}',
-  'Flashbacks désactivés (Réglages › Aides)': 'Flashbacks are off (Settings › Assists)',
+  'Flashbacks désactivés (Réglages › Pilotage)': 'Flashbacks are off (Settings › Driving)',
   'Pas de flashback en contre-la-montre': 'No flashback in time trial',
   'Pas de flashback à plusieurs sur un écran': 'No flashback in split screen',
   'Pas de flashback pendant le tutoriel': 'No flashback during the tutorial',

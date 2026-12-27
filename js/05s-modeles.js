@@ -7,7 +7,7 @@
    - Un modèle change la carrosserie, l'emplacement du moteur, les feux et le son. Il ne change ni la vitesse, ni la tenue de route,
      ni la taille pour les chocs : comme avec l'équivalence des performances des vraies séries. Ce sont les écuries (13j-concepts.js)
      qui rendent une voiture meilleure en ligne droite ou en virage.
-   - Modèle 0 : la voiture d'origine. Voitures à carrosserie creuse à part : stock-cars (05t), GT, tourisme, camions (05u), hypercars, prototype, anciennes, drift (05w). Les autres sont dessinés ici, avec les roues à la même place.
+   - Modèle 0 : la voiture d'origine. Voitures à carrosserie creuse à part : stock-cars (05t), GT, tourisme, camions (05u), hypercars, prototype, anciennes, drift (05w). Poids lourds : 05va-lourds.js. Roues à la même place d'un modèle à l'autre.
    ===================================================================== */
 const MODELES = {
   gt: [
@@ -61,8 +61,8 @@ const MODELES = {
   ],
   heavy: [
     { name: 'Rheinau Kolossal', desc: 'Cabine avancée, haute et carrée.', hood: [1.95, 2.95] },
-    { name: 'Redstone Convoy', desc: 'Le long nez américain, tout en chromes.', eng: [0, 1.4, 1.9], lamp: [1.0, 1.0, 2.62], stack: [1.08, 2.75, -0.42], hood: [2.1, 0.95] },
-    { name: 'Morvane Cyclope', desc: 'Cabine ronde et surbaissée, pare-brise géant.', lamp: [0.86, 0.8, 2.76], hood: [1.8, 2.95] }
+    { name: 'Redstone Convoy', desc: 'Le long nez américain, tout en chromes.', eng: [0, 1.4, 1.9], lamp: [1.0, 1.0, 2.62], stack: [1.08, 2.75, -0.62], decal: { side: { x: 1.1, y: 1.38, z: 0.13, s: 0.56 }, top: { y: 2.62, z: -0.02, s: 0.5, front: 1 } }, hood: [2.1, 0.95] },
+    { name: 'Morvane Cyclope', desc: 'Cabine ronde et surbaissée, pare-brise géant.', lamp: [0.86, 0.8, 2.76], hood: [1.8, 2.95], decal: { side: { x: 1.2, y: 1.38, z: 0.72, s: 0.56 }, top: { y: 2.83, z: 0.66, s: 0.36, front: 1 } } }
   ],
   monster: [
     { name: 'Redstone Goliath', desc: 'Un pick-up sur des roues géantes.' },
@@ -130,139 +130,12 @@ const Modeles = (() => {
       return pts[i][1] * (2 * t3 - 3 * t2 + 1) + h * m[i] * (t3 - 2 * t2 + t) + pts[i + 1][1] * (3 * t2 - 2 * t3) + h * m[i + 1] * (t3 - t2);
     };
   }
-  const DARK = [0.07, 0.08, 0.1], GLASS = [0.13, 0.19, 0.27], TIRE = [0.05, 0.05, 0.06], FLANK = [0.1, 0.1, 0.12], CHROME = [0.82, 0.84, 0.88], STEEL = [0.72, 0.74, 0.78];
-  const LITE = [0.9, 0.95, 1], WARM = [1, 0.95, 0.7], TAIL = [1, 0.15, 0.15];
-  function kit(bodyHex, accentHex, lv) {
-    const B = new GeoBuilder(), M = new THREE.Matrix4(), S = new THREE.Matrix4(), body = rgb(bodyHex), acc = rgb(accentHex), hub = lv.rim === -1 ? acc : lv.rim != null ? rgb(lv.rim) : [0.62, 0.65, 0.7];
-    const pat = lv.pat || 'stripe', L = CarLOD.lv, K = { B, body, acc, L, tops: [] };
-    const put = (g, x, y, z, col, mask, part) => B.addGeo(g, M.makeTranslation(x, y, z), typeof col === 'function' ? col : () => col, mask ? 1 : 0, part || 0);
-    K.put = put;
-    K.box = (w, h, l, x, y, z, col, part) => { if (L < 1 && !part && w * h * l < 0.006 && col === DARK) return; put(new THREE.BoxGeometry(w, h, l), x, y, z, col, 0, part); };          // en détail Bas : sans les petites pièces noires
-    K.pair = (w, h, l, x, y, z, col, part) => { for (const sx of [1, -1]) K.box(w, h, l, sx * x, y, z, col, part === 'mir' ? (sx > 0 ? 3 : 4) : part); };
-    /* caisse : boîte arrondie dont le dessus, le dessous et la largeur suivent chacun une courbe le long de la voiture.
-       top, bot : hauteurs (m) ; wid : demi-largeur ; tum : flancs rentrés vers le haut (part) ; hip : ailes bombées [z, hauteur, demi-longueur] ;
-       crown : bombé du capot. Les couleurs se calculent sur la boîte d'origine : le motif de la livrée garde des bords nets */
-    K.hull = (o) => {
-      const top = curve(o.top), bot = curve(o.bot), wid = curve(o.wid), z0 = o.z[0], z1 = o.z[1], l = z1 - z0, zc = (z0 + z1) / 2; let hi = -9, lo = 9;
-      for (let i = 0; i <= 40; i++) { const z = z0 + l * i / 40; hi = Math.max(hi, top(z)); lo = Math.min(lo, bot(z)); }
-      const h = hi - lo, yc = (hi + lo) / 2, w = 2 * (o.w || 1), g = lodBox(w, h, l, o.seg || 'body', o.r || 0.14);
-      deform(g, (p) => {
-        const z = p.z + zc, k = clamp((p.y + h / 2) / h, 0, 1), a0 = p.x / (w / 2), t = top(z), b = bot(z), e = smooth01((Math.abs(a0) - (o.hipIn || 0.5)) / 0.28), up = smooth01((k - 0.35) / 0.5);
-        let a = a0, y = b + (t - b) * k + (o.crown || 0) * up * (1 - a * a); for (const q of o.hip || []) y += q[1] * Math.exp(-(((z - q[0]) / q[2]) ** 2)) * e * up;
-        if (o.dent) { const n = hash2(Math.round(p.x * 7 + 50), Math.round(z * 5 + p.y * 9 + 50)); y -= n * o.dent * k; a *= 1 - n * o.dent / 2; }          // tôle déjà froissée (derby)
-        p.x = a * wid(z) * (1 - (o.tum || 0) * Math.max(0, k - 0.45) ** 2 * 3.3); p.y = y - yc;
-      });
-      const f = (x, z) => yc + topAt(g, x, z - zc);
-      put(g, 0, yc, zc, o.col || bodyColorFn(pat, body, acc, DARK, lo + h * (o.lo || 0.16), lo + h * (o.mid || 0.5)), 1); K.tops.push(f); K.top = f; return f;
-    };
-    /* habitacle : du bas [arrière, avant, demi-largeur, hauteur] au toit [arrière, avant, demi-largeur, hauteur] ; pil : montants à la couleur
-       de la caisse [de, à] (0 = arrière, 1 = avant) ; crown : toit bombé ; back : lunette pleine ; roof : couleur du toit */
-    K.cab = (lo, hi, o) => {
-      o = o || {}; const h = hi[3] - lo[3], l = lo[1] - lo[0], zc = (lo[0] + lo[1]) / 2, w = 2 * lo[2], g = lodBox(w, h, l, 'cab', o.r || 0.1);
-      deform(g, (p) => {
-        const k = clamp((p.y + h / 2) / h, 0, 1), u = p.z / l + 0.5, s = Math.pow(k, o.bend || 1), a = p.x / (w / 2);
-        p.x = a * (lo[2] + (hi[2] - lo[2]) * k); p.z = lo[0] + l * u + (hi[0] + (hi[1] - hi[0]) * u - lo[0] - l * u) * s - zc; p.y += (o.crown || 0) * k * (1 - (2 * u - 1) ** 2) * (1 - 0.6 * a * a);
-      });
-      const roof = o.roof || body;
-      put(g, 0, (lo[3] + hi[3]) / 2, zc, (cx, cy, cz, nx, ny, nz) => {
-        if (ny > 0.6) return roof; if (ny < -0.5) return DARK; const u = (cz - lo[0]) / l;
-        if (Math.abs(nx) > 0.5) { for (const q of o.pil || []) if (u > q[0] && u < q[1]) return body; return o.glass || GLASS; }
-        return nz < 0 && o.back ? o.back : o.glass || GLASS;
-      }, 1);
-      K.roof = (x, z) => (lo[3] + hi[3]) / 2 + topAt(g, x, z - zc);
-    };
-    /* roue ; out : face extérieure du pneu */
-    const wheel = (x, z, r, w) => {
-      const sx = Math.sign(x), rx = x + sx * (w / 2 - 0.17);
-      S.makeScale(w / 0.34, r / 0.33, r / 0.33).premultiply(M.makeTranslation(x, r, z)); B.addGeo(wheelG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 ? FLANK : TIRE), 0);
-      S.makeScale(1, r / 0.33, r / 0.33).premultiply(M.makeTranslation(rx, r, z)); B.addGeo(rimG(), S, (cx, cy, cz, nx) => (Math.abs(nx) > 0.8 && L < 3 ? hub : DARK), 0);
-      rimSpokes(B, M, rx + sx * 0.185, r, z, r * 0.6, hub); WHEEL_LOG.push({ x: rx + sx * 0.16, y: r, z, r: r * 0.52, xi: x - sx * w / 2 }); CarFinish.tyreBand(B, x + sx * w / 2, r, z);
-    };
-    /* essieu : deux roues et leurs passages, un arc autour de chaque roue (in, out : bords, m ; th : épaisseur ; col) */
-    K.axle = (z, x, r, w, a) => {
-      for (const sx of [1, -1]) {
-        wheel(sx * x, z, r, w); if (!a) continue;
-        const g = new THREE.BoxGeometry(1, 1, 1, 1, 1, L >= 2 ? 12 : L ? 7 : 4), R0 = r + 0.025, sp = a.span || 1.5;
-        deform(g, (p) => { const t = p.z * 2 * sp, ro = R0 + (a.th || 0.07) * (p.y + 0.5) * (0.55 + 0.45 * Math.cos(t * 0.95)), u = p.x + 0.5; p.x = sx * (a.in + (a.out - a.in) * (sx > 0 ? u : 1 - u)); p.y = r + ro * Math.cos(t); p.z = z + ro * Math.sin(t); });
-        B.addGeo(g, new THREE.Matrix4(), () => a.col || body, 1);
-      }
-    };
-    /* phare ou feu rond, tourné vers l'avant (dir 1) ou l'arrière (-1) ; tilt : couché en arrière */
-    K.disc = (x, y, z, r, d, col, dir, tilt, part) => { for (const sx of [1, -1]) { const g = new THREE.CylinderGeometry(r, r, d, L > 2 ? 18 : L ? 12 : 6).rotateX(Math.PI / 2 * (dir || 1) - (tilt || 0)); put(g, sx * x, y, z, col, 0, part); } };
-    /* plaque posée dans la pente du capot (ouïes, phares couchés, prises d'air) */
-    K.lay = (w, l, x, z, col, h, f) => { if (L < 1 && col === DARK) return; f = f || K.tops[0]; for (const sx of x ? [1, -1] : [1]) { const ya = f(sx * x, z + l / 2), yb = f(sx * x, z - l / 2), g = new THREE.BoxGeometry(w, h || 0.02, Math.hypot(l, ya - yb)).rotateX(Math.atan2(yb - ya, l)); put(g, sx * x, (ya + yb) / 2 + 0.004, z, col, 0); } };
-    /* aileron sur mâts : largeur, corde, hauteur, position, écart des mâts, dérives */
-    K.wing = (span, chord, y, z, px, o) => {
-      o = o || {}; const f = K.tops[o.on || 0];
-      if (L < 1) K.box(span, 0.05, chord, 0, y, z, acc, 1); else CarFinish.wing(B, span, chord, 0.05, 0, y, z, o.ang == null ? 0.12 : o.ang, acc, 1);
-      K.pair(0.03, o.ep || 0.2, chord + 0.06, span / 2 + 0.01, y - 0.02, z, DARK, 1);
-      if (px) for (const sx of [1, -1]) { const zb = z + (o.dz || 0.1), yb = f(sx * px, zb) - 0.03; K.box(0.045, y - yb, 0.12, sx * px, (y + yb) / 2, zb, DARK, 1); }
-    };
-    /* becquet de stock-car : une lame couchée au bord de la malle, entre deux joues ; les ailerons Bas et Haut du garage sont posés sur mâts */
-    K.spoil = (w, y, z) => {
-      const wg = lv.wing | 0; if (wg === 3) return;
-      if (wg) { const wy = wg === 1 ? 0.95 : 1.32; K.box(w - 0.04, 0.07, 0.42, 0, wy, z + 0.14, acc, 1); K.pair(0.05, wy - y + 0.06, 0.12, 0.55, (wy + y) / 2 - 0.03, z + 0.2, DARK, 1); return; }
-      put(new THREE.BoxGeometry(w, 0.24, 0.025).rotateX(-0.42), 0, y + 0.09, z, acc, 0, 1); K.pair(0.025, 0.22, 0.26, w / 2 + 0.01, y + 0.08, z + 0.07, acc, 1);
-    };
-    /* châssis commun des poids lourds : longerons, roues arrière jumelées sous leurs ailes, carénages, réservoir d'eau des freins, sellette, pare-chocs arrière */
-    K.rig = () => {
-      K.pair(0.16, 0.26, 5.0, 0.42, 0.72, -0.15, DARK); K.box(0.7, 0.2, 0.4, 0, 0.72, -2.4, DARK); K.axle(-1.85, 0.93, 0.5, 0.62, { in: 0.6, out: 1.25, th: 0.09, span: 1.5 });
-      K.hull({ seg: 'shell', z: [-1.2, 0.95], r: 0.07, w: 1.2, wid: [[-1.2, 1.16], [0.95, 1.2]], top: 1.02, bot: 0.3, lo: 0.2, mid: 0.6 });          // carénages latéraux
-      K.box(1.5, 0.05, 1.5, 0, 0.98, -1.85, DARK); K.put(new THREE.CylinderGeometry(0.46, 0.46, 0.08, K.L >= 2 ? 20 : 10), 0, 1.05, -1.8, STEEL, 0);          // sellette
-      K.put(new THREE.CylinderGeometry(0.24, 0.24, 1.5, K.L >= 2 ? 16 : 8).rotateZ(Math.PI / 2), 0, 1.24, -0.78, STEEL, 0);          // réservoir d'eau
-      K.box(2.3, 0.26, 0.14, 0, 0.62, -2.76, K.acc, 0); K.box(2.3, 0.16, 0.05, 0, 0.86, -2.8, DARK); K.pair(0.36, 0.13, 0.04, 0.92, 0.86, -2.83, TAIL); K.pair(0.12, 0.5, 0.12, 0.42, 0.78, -2.68, DARK);
-    };
-    /* cheminées : elles crachent la fumée noire (06-fx.js) ; chr : chromées */
-    K.stacks = (x, z, y, chr) => { for (const sx of [1, -1]) { K.put(new THREE.CylinderGeometry(0.07, 0.07, y - 1.0, K.L >= 2 ? 12 : 6), sx * x, (y + 1.0) / 2, z, chr ? CHROME : STEEL, 0); K.put(new THREE.CylinderGeometry(0.11, 0.11, (y - 1) * 0.5, K.L >= 2 ? 12 : 6), sx * x, 1.0 + (y - 1) * 0.4, z, chr ? STEEL : DARK, 0); } };
-    /* pilote derrière la vitre (visible de près) */
-    K.head = (x, y, z, s) => { HEAD_LOG = [x, y, z]; helmet(B, x, y, z, s, acc); };
-    K.fins = (n, step, h, l, y, z) => { if (L >= 1) for (let k = 0; k < n; k++) K.box(0.016, h, l, (k - (n - 1) / 2) * step, y, z, DARK); };
-    K.exh = (x, y, z, r) => { if (L >= 1) for (const sx of x ? [1, -1] : [1]) put(new THREE.CylinderGeometry(r, r, 0.14, 10).rotateX(Math.PI / 2), sx * x, y, z, STEEL, 0); };
-    return K;
-  }
 
-  /* ---------- les carrosseries ---------- */
-  const DRAW = {
-    /* Rheinau Kolossal : le tracteur européen. Cabine avancée au-dessus des roues avant, calandre à lames, carénages, sellette nue */
-    heavy(K) {
-      K.rig(); K.axle(1.75, 1.03, 0.5, 0.36, { in: 0.8, out: 1.24, th: 0.1, col: DARK, span: 1.35 });
-      K.hull({ seg: 'body', z: [0.3, 2.78], r: 0.1, w: 1.2, wid: [[0.3, 1.18], [2.2, 1.2], [2.78, 1.14]], top: 1.72, bot: [[0.3, 0.98], [1.2, 0.98], [2.4, 0.62], [2.78, 0.5]], lo: 0.2, mid: 0.55 });
-      K.cab([0.32, 2.74, 1.18, 1.7], [0.34, 2.46, 1.06, 2.62], { r: 0.1, crown: 0.03, back: K.body, pil: [[0, 0.36], [0.86, 0.92]] });
-      for (let k = 0; k < 4; k++) K.box(1.5 - k * 0.06, 0.09, 0.05, 0, 1.0 + k * 0.16, 2.77, k & 1 ? CHROME : DARK);          // calandre
-      K.box(2.36, 0.36, 0.3, 0, 0.44, 2.72, K.acc, 2); K.pair(0.4, 0.17, 0.06, 0.86, 0.84, 2.78, LITE); K.pair(0.2, 0.1, 0.05, 0.6, 0.42, 2.88, WARM);
-      K.box(1.9, 0.07, 0.24, 0, 2.55, 2.62, DARK);          // casquette du pare-brise
-      K.box(1.9, 0.3, 0.07, 0, 2.78, 0.62, K.acc, 1); K.pair(0.06, 0.34, 0.5, 0.95, 2.74, 0.78, K.acc, 1);          // déflecteur de toit
-      K.stacks(1.08, 0.12, 2.75); K.pair(0.2, 0.44, 0.1, 1.24, 2.05, 2.56, DARK, 'mir'); K.head(0.5, 2.1, 1.7, 1.05);
-    },
-    /* Redstone Convoy : le long nez. Capot droit et calandre chromée devant, ailes rondes, cabine courte, deux grandes cheminées */
-    heavy1(K) {
-      K.rig(); K.axle(1.75, 1.03, 0.5, 0.36, { in: 0.66, out: 1.24, th: 0.13, span: 1.55 });
-      K.hull({ seg: 'cab', z: [0.55, 2.62], r: 0.12, w: 0.72, wid: [[0.55, 0.86], [1.4, 0.76], [2.62, 0.66]], top: [[0.55, 1.78], [1.6, 1.7], [2.62, 1.58]], bot: 0.66, crown: 0.04, lo: 0.2, mid: 0.55 });
-      K.hull({ seg: 'shell', z: [-0.55, 1.0], r: 0.08, w: 1.18, wid: 1.17, top: 1.76, bot: 0.62, lo: 0.2, mid: 0.55 });
-      K.cab([-0.53, 0.76, 1.15, 1.74], [-0.5, 0.5, 1.04, 2.62], { r: 0.09, crown: 0.03, back: K.body, pil: [[0, 0.22], [0.82, 0.9]] });
-      K.box(1.16, 0.9, 0.06, 0, 1.08, 2.62, CHROME); for (let k = 0; k < 7; k++) K.box(0.035, 0.78, 0.03, (k - 3) * 0.15, 1.08, 2.66, DARK);
-      K.box(2.36, 0.26, 0.2, 0, 0.46, 2.75, CHROME, 2); K.disc(1.0, 1.0, 2.56, 0.13, 0.2, CHROME, 1); K.disc(1.0, 1.0, 2.59, 0.105, 0.2, WARM, 1);
-      K.disc(0.86, 1.42, 1.34, 0.17, 0.6, CHROME, 1);          // filtres à air le long du capot
-      for (const x of [0.2, 0.62]) K.pair(0.1, 0.07, 0.1, x, 2.68, 0.3, WARM);          // feux de gabarit
-      K.box(1.8, 0.28, 0.07, 0, 2.76, -0.36, K.acc, 1); K.pair(0.06, 0.3, 0.4, 0.9, 2.72, -0.24, K.acc, 1);
-      K.stacks(1.08, -0.42, 2.75, 1); K.pair(0.2, 0.4, 0.08, 1.24, 2.05, 0.7, CHROME, 'mir'); K.head(0.5, 2.1, 0.08, 1.05);
-    },
-    /* Morvane Cyclope : la cabine-bulle. Coins ronds, grand pare-brise d'une pièce, bandeau de feux */
-    heavy2(K) {
-      K.rig(); K.axle(1.75, 1.03, 0.5, 0.36, { in: 0.8, out: 1.24, th: 0.12, span: 1.45 });
-      K.hull({ seg: 'body', z: [0.3, 2.82], r: 0.26, w: 1.2, wid: [[0.3, 1.18], [1.9, 1.19], [2.82, 0.98]], top: 1.5, bot: [[0.3, 0.98], [1.2, 0.98], [2.4, 0.56], [2.82, 0.46]], lo: 0.2, mid: 0.6 });
-      K.cab([0.32, 2.76, 1.17, 1.46], [0.36, 2.2, 1.0, 2.5], { r: 0.24, crown: 0.06, bend: 1.15, back: K.body, pil: [[0, 0.4]] });
-      K.box(1.5, 0.05, 0.06, 0, 1.36, 2.77, LITE); K.pair(0.34, 0.12, 0.12, 0.84, 0.8, 2.68, LITE); K.box(1.3, 0.24, 0.06, 0, 0.92, 2.79, DARK); K.box(2.16, 0.26, 0.24, 0, 0.42, 2.72, DARK, 2);
-      K.hull({ seg: 'shell', z: [0.34, 1.7], r: 0.1, w: 0.95, wid: [[0.34, 0.95], [1.7, 0.7]], top: [[0.34, 2.86], [1.7, 2.5]], bot: 2.4, col: K.acc });          // déflecteur fondu dans le toit
-      K.stacks(1.08, 0.12, 2.6); K.pair(0.22, 0.36, 0.1, 1.2, 1.95, 2.3, DARK, 'mir'); K.head(0.5, 1.94, 1.62, 1.05);
-    },
-  };
   /* carrosserie du modèle demandé par la livrée (lv.mdl), ou null : la voiture d'origine de la catégorie */
   function build(kind, bodyHex, accentHex, lv) {
     if (kind !== 'f1' && isEra(kind, lv && lv.mdl)) return StockCar.shell(get(kind, lv.mdl).S, bodyHex, accentHex, lv);          // voiture d'époque : 05xa-epoques-fermees.js
     if (Fermees.has(kind)) return Fermees.build(kind, bodyHex, accentHex, lv);          // voitures à carrosserie creuse : 05u-fermees.js, 05w-endurance.js, 05x-terre-fermees.js
-    const d = DRAW[key(kind, lv && lv.mdl)]; if (!d) return null;          // poids lourds : leur modèle 0 est dessiné ici aussi
-    const K = kit(bodyHex, accentHex, lv); d(K); return K.B.build();
+    return kind === 'heavy' ? Lourds.build(bodyHex, accentHex, lv) : null;          // poids lourds : 05va-lourds.js
   }
   return { list, count, choices, step, saved, base, isEra, eras, get, fit, any, key, snd, own, ofTeam, forCar, mine, teamOf, pick, san, build, curve };
 })();

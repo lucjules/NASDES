@@ -127,12 +127,12 @@ const Tele = (() => {
     if (k === 'fly') {          // survol : l'hélicoptère suit la piste, haut et décalé vers l'extérieur
       const spd = clamp(Track.total / 7, 50, 170), s = I.s0 + u * spd, f = Track.frame(s, _f), a = Track.frame(s + 90, {});
       cam.position.set(f.x - f.lx * 55, (p.y || 0) + 48 + Track.elevAt(s), f.z - f.lz * 55); cam.lookAt(a.x, (p.y || 0) + Track.elevAt(s + 90), a.z); fov(52);
-    } else if (k === 'wx') { BCam.heli(lead, cam, 3 + u * 0.7); }
+    } else if (k === 'wx') { BCam.heli(lead, cam, 3 + u * 0.7, BCam.WIDE); }
     else if (k === 'rows') {          // une ligne après l'autre : la caméra avance devant les deux voitures, puis passe à la suivante
       const n = Math.min(I.rows - 1, Math.floor(u / d * I.rows)), f1 = clamp(u / d * I.rows - n, 0, 1), a = I.grid[n * 2] || lead, s = a.dist + 9.5 - 1.6 * f1, f = Track.frame(s, _f), b = Track.frame(a.dist - 5, {});
       const y0 = (p.y || 0) + Track.elevAt(s), l = 0.5 - f1; cam.position.set(f.x + f.lx * l, y0 + 1.35, f.z + f.lz * l); cam.lookAt(b.x, y0 + 0.55, b.z); fov(46);
       if (n !== I.row) { I.row = n; I.k = k; card(G, k); rowCard(G, n); }
-    } else if (k === 'strat') BCam.heli(p, cam, 4 + u * 0.5);
+    } else if (k === 'strat') BCam.heli(p, cam, 4 + u * 0.5, BCam.WIDE);
     else if (k === 'grid') {          // travelling le long de la grille, de la pole au fond
       const back = I.grid[I.grid.length - 1] || p, sA = lead.dist + 6, sB = back.dist - 4, s = sA + (sB - sA) * clamp(u / d, 0, 1), f = Track.frame(s, _f), b = Track.frame(s - 10, {});
       cam.position.set(f.x + f.lx * (Track.HW + 3), (p.y || 0) + 2.4 + Track.elevAt(s), f.z + f.lz * (Track.HW + 3)); cam.lookAt(b.x, (p.y || 0) + 0.8 + Track.elevAt(s - 10), b.z); fov(48);

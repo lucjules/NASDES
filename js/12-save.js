@@ -15,7 +15,7 @@ const Save = (() => {
     assist: 2, esp: 2, autogas: 1, hint: 1, sens: 4, dead: 3, ret: 2, kcurve: 2, scheme: 4, hand: 1, tsize: 3, topac: 2, hud: 2, coach: 1,
     lang: 2, tilt: 1, tiltk: 2, tiltinv: 1, padk: 2, phys: 2, track: TRACK_ORDER.length - 1, weather: 3, disc: DISCIPLINES.length - 1, spot: 1, delta: 1, tyres: 1, relative: 1, tower: 1, twGap: 3, chrono: 1, drs: 2, drsGap: 4, drsLap: 4, drsZones: 3, drsMin: 3, drsK: 2, drsRain: 1, drsCat: 2, p2p: 1, cb: 2, txt: 2, motion: 1, onehand: 1, veng: 100, vfx: 100, vmus: 100, vvoice: 100, vrate: 2, racemusic: 1, msgs: 1, press: 2,
     vibHit: 3, vibKerb: 3, vibLand: 3, vibGear: 3, vibAlert: 3, station: 6, wheelang: 2, startLock: 1, startV: 1, scHold: 1, galaQ: 1, tvintro: 2, tvgfx: 1, tvcam: 2, irep: 2, flash: 5, carmap: 2, mouse: 1, mousek: 4, mousebtn: 1 };          // audit 7 : feux libres au départ arrêté, pas de dépassement sous voiture de sécurité          // OVALIA 3 lot 9 : vibrations par type, station de radio, rotation du volant tactile
-  const KEY_ACTIONS = ['left', 'right', 'gas', 'brake', 'pit', 'cam', 'reset', 'pause', 'mirror', 'gearUp', 'gearDown', 'flash', 'boost'];       // touches remappables
+  const KEY_ACTIONS = ['left', 'right', 'gas', 'brake', 'pit', 'cam', 'reset', 'pause', 'mirror', 'gearUp', 'gearDown', 'flash', 'boost', 'mUp', 'mDown', 'mLeft', 'mRight', 'mOk'];       // touches remappables
   const coarse = () => { try { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } };
   const optDefaults = () => ({ laps: 1, dmg: 1, units: 0, quality: 0, autoLv: 0, autoTop: 0, qv: 4, hudv: 1, draw: 2, fpsCap: 2, formation: 0, qualyFmt: 3, redflag: 1, limits: 1, ballast: 0, revgrid: 0, teamOrders: 1, aiAdapt: 0, chaos: 1, clutch: 0, battery: 0, showFps: 0, fxBlur: 1, fxDof: 1, fxVig: 1, fxGrade: 1, fxBloom: 1, r2: 1, vol: 60, vv: 1, vib: 1, map: 1, cam: 0, mirror: 0, radio: 2, cast: 2, cv: 1, chat: 2, music: 1, gearbox: 0, sfx: 1, skill: 50, qualy: 1, stages: 1, pitmode: 1, pitgame: 1,
     assist: coarse() ? 1 : 0, esp: 1, autogas: 0, hint: 0, sens: 2, dead: 0, ret: 1, kcurve: 0, scheme: 0, hand: 0, tsize: 1, topac: 1, hud: 1, coach: 1,
@@ -100,7 +100,7 @@ const Save = (() => {
     for (let id = 0; id < CFG.race.cars; id++) { const t = c.table && c.table[id]; o.table[id] = { p: int(t && t.p, 0, 99999, 0), w: int(t && t.w, 0, 99, 0), t: int(t && t.t, 0, 99, 0), d: int(t && t.d, 0, 99, 0) }; }
     if (Array.isArray(c.hist)) for (const h of c.hist.slice(-60)) if (h && typeof h === 'object') o.hist.push({ season: int(h.season, 1, 999, 1), div: int(h.div, 0, CFG.career.divs.length - 1, 0), rank: int(h.rank, 1, 99, 1), pts: int(h.pts, 0, 99999, 0), prize: int(h.prize, 0, 1e9, 0), res: h.res === 'promo' || h.res === 'releg' ? h.res : 'stay' });
     const k = c.contract;
-    if (k && typeof k === 'object' && CFG.career.contracts.some((x) => x.id === k.id)) o.contract = Career.mkContract({ id: k.id, brand: str(k.brand, 30, 'Sponsor'), target: int(k.target, 0, 999, 1), reward: int(k.reward, 0, 1e7, 0) });
+    if (k && typeof k === 'object' && CFG.career.contracts.some((x) => x.id === k.id)) o.contract = Career.mkContract({ id: k.id, brand: Marques.clean(str(k.brand, 30, 'Sponsor')), target: int(k.target, 0, 999, 1), reward: int(k.reward, 0, 1e7, 0) });
     if (c.coach && typeof c.coach === 'object') { o.coach.adj = num(c.coach.adj, -CFG.career.coach.cap, CFG.career.coach.cap, 0); if (Array.isArray(c.coach.form)) o.coach.form = c.coach.form.slice(-3).map((x) => num(x, 0, 1, 0.5)); }
     if (c.last && typeof c.last === 'object') o.last = { rank: int(c.last.rank, 0, 99, 0), pts: int(c.last.pts, 0, 99999, 0), venue: str(c.last.venue, 40, '') };
     const m = c.summary;
@@ -166,7 +166,7 @@ const Save = (() => {
     if (m.cnt && typeof m.cnt === 'object') for (const k in o.cnt) o.cnt[k] = num(m.cnt[k], 0, 1e7, 0);
     if (m.paint && typeof m.paint === 'object') { o.paint.c = int(m.paint.c, 0, PAINTS.length - 1, 0); o.paint.a = int(m.paint.a, 0, ACCENTS.length - 1, 0); o.paint.num = int(m.paint.num, 0, 99, 24);
       o.paint.pat = int(m.paint.pat, 0, LIVERY.PATTERNS.length - 1, 1); o.paint.bc = int(m.paint.bc, -1, 0xffffff, -1); o.paint.ac = int(m.paint.ac, -1, 0xffffff, -1); o.paint.font = int(m.paint.font, 0, LIVERY.FONTS.length - 1, 0);
-      o.paint.ncol = int(m.paint.ncol, 0, LIVERY.NUMCOL.length - 1, 0); o.paint.rim = int(m.paint.rim, 0, LIVERY.RIMS.length - 1, 0); o.paint.wing = int(m.paint.wing, 0, LIVERY.WINGS.length - 1, 0); o.paint.logo = int(m.paint.logo, -1, 7, -1); if (typeof custPaint === 'function') custPaint(m.paint, o.paint); }
+      o.paint.ncol = int(m.paint.ncol, 0, LIVERY.NUMCOL.length - 1, 0); o.paint.rim = int(m.paint.rim, 0, LIVERY.RIMS.length - 1, 0); o.paint.wing = int(m.paint.wing, 0, LIVERY.WINGS.length - 1, 0); o.paint.logo = int(m.paint.logo, -1, MARQUES.length - 1, -1); if (typeof custPaint === 'function') custPaint(m.paint, o.paint); }
     o.kit = Argent.sanKit(m.kit);          // casques achetés en carrière (13n-argent.js)
     o.mdl = Modeles.san(m.mdl);          // modèle de voiture choisi dans chaque catégorie (05s-modeles.js)
     if (typeof custLivsSan === 'function') o.livs = custLivsSan(m.livs);          // livrées enregistrées (15q-custom.js)
@@ -175,7 +175,7 @@ const Save = (() => {
     if (typeof modes3San === 'function') modes3San(m, o);          // défis de la semaine, championnat sur mesure, mode histoire (15w-modes3.js)
     if (typeof laySan === 'function') o.lay = laySan(m.lay);          // disposition du HUD et des commandes tactiles (15u-ui3.js)
     if (typeof Ecuries !== 'undefined') o.teams = Ecuries.san(m.teams);          // audit 8 (lot G) : écuries renommées et repeintes
-    o.klass = int(m.klass, 0, CAR_CLASSES.length - 1, 0); o.tuto = m.tuto ? 1 : 0;
+    o.klass = int(m.klass, 0, CAR_CLASSES.length - 1, 0); o.tuto = m.tuto ? 1 : 0; if (m.cmd) o.cmd = 1;
     o.sflags = {}; if (m.sflags && typeof m.sflags === 'object') for (const k of Object.keys(m.sflags).slice(0, 120)) if (/^[a-z0-9_]{2,20}$/.test(k) && m.sflags[k]) o.sflags[k] = 1;          // trophées d'histoire (lot 6)
     if (m.cs && typeof m.cs === 'object') for (const k of Object.keys(m.cs).slice(0, 40)) { const s = m.cs[k]; if (!/^[a-z]{2,8}$/.test(k) || !s || typeof s !== 'object') continue; o.cs[k] = { races: int(s.races, 0, 1e6, 0), wins: int(s.wins, 0, 1e6, 0), podiums: int(s.podiums, 0, 1e6, 0), natWins: int(s.natWins, 0, 1e6, 0), roadWins: int(s.roadWins, 0, 1e6, 0), best: int(s.best, 1, 99, 99), titles: [0, 1, 2].map((i) => int(Array.isArray(s.titles) ? s.titles[i] : 0, 0, 999, 0)) }; }
     if (m.unlock && typeof m.unlock === 'object' && Array.isArray(m.unlock.cats)) for (const id of m.unlock.cats) if (typeof CATEGORIES !== 'undefined' && CATEGORIES.some((k) => k.id === id) && !o.unlock.cats.includes(id)) o.unlock.cats.push(id);
@@ -399,7 +399,7 @@ const Save = (() => {
     get ok() { return ok; }, get note() { return note; }, get stories() { return box.stories || (box.stories = []); }, get opt() { return box.opt; }, get keys() { return box.keys; }, get pad() { return box.pad; }, get cur() { return box.cur; }, get count() { return box.careers.length; }, writeBox: write };
 })();
 
-const BRANDS = ['Volta Bank', 'NitroX', 'Delta Brasserie', 'Orbit Télécom', 'Kestrel Pneus', 'Apex Carburants', 'Nordik Assurances', 'Zénith Motors'];
+const BRANDS = Marques.names('oval');          // contrats de course : les marques du jeu (04a-marques.js)
 /* contrats : tier 0 facile, 1 moyen, 2 difficile ; kind 'live' (validé en course) ou 'end' (vérifié à l'arrivée) */
 const OBJ = {
   finish: { tier: 0, kind: 'end', make: () => ({ target: 1, reward: 900, text: ['Terminer la course'] }) },

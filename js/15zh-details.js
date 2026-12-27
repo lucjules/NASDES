@@ -137,7 +137,7 @@ const CarDetail = (() => {
     const bones = car.wRig && car.wRig.mesh.visible ? car.wRig.bones : null;
     for (const w of D.wh) {
       w.g.rotation.y = w.src.ry || 0; if (bones && bones[w.k + 1]) w.spin.rotation.x = bones[w.k + 1].rotation.x;
-      const o = Chassis.off(car, w.k); w.g.position.set(w.bx + o[0], w.by + o[1], w.bz + o[2]);          // disque et étrier suivent la roue déplacée par un choc
+      const o = Chassis.off(car, w.k); w.g.position.set(w.bx + o[0], w.by + o[1] + (bones ? w.src.sy || 0 : 0), w.bz + o[2]);          // disque et étrier suivent la roue déplacée par un choc
     }
     if (D.rain) D.rain.visible = (Weather.wet > 0.25 || Weather.rain > 0.15) && blink < 0.3;
   }

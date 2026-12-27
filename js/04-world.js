@@ -148,11 +148,11 @@ function buildWorld(parent) {
   wall(Track.infLat, () => 0, 0.9, -1, (i) => (RAILS || BRG(i) || Track.innerAt(i * ds) !== Track.infLat || Track.innerAt((i + 1) * ds) !== Track.infLat ? null : ((i / 4) | 0) & 1 ? rgb(trackStyle().inner[0]) : rgb(trackStyle().inner[1])));     // ouverte devant les stands (04f-pits.js)
   // mur extérieur : béton + panneaux sponsors, et sa tranche
   const WALLC = rgb(trackStyle().wall);
-  const panels = (i) => (RAILS && !Barriers.ouvrage(i * ds) ? null : (i % 10) < 4 ? SPONSOR[(((i / 10) | 0) + trackStyle().pan) % SPONSOR.length] : WALLC);
+  const panels = (i) => (RAILS && !Barriers.ouvrage(i * ds) ? null : WALLC);          // les marques sont posées dessus (04c-scenery.js)
   /* le mur du lieu (02b-lieux.js) : béton à panneaux ; muret bas de kartodrome ; clôture de bois autour du pré des tondeuses ; congère sur la glace */
   const MUR = RAILS ? 'beton' : LIEU.mur, WH2 = MUR === 'bas' ? 0.85 : 1.3, hw2 = (i) => outerH(i) + WH2;
   if (MUR === 'beton' || MUR === 'bas') { const WL = Track.wallLat - (RAILS ? 0.05 : 0);          // un rien derrière le rail, là où les deux se rejoignent
-    wall(WL, outerH, WH2, +1, MUR === 'bas' ? (i) => ((i % 10) < 4 ? panels(i) : WHITE) : panels); strip2(WL, hw2, Track.wallLat - 0.5, hw2, (i) => (RAILS && !Barriers.ouvrage(i * ds) ? null : rgb(0x6c7380))); if (MUR === 'bas') wall(Track.wallLat - 0.5, outerH, WH2, -1, () => WALLC); }
+    wall(WL, outerH, WH2, +1, MUR === 'bas' ? () => WHITE : panels); strip2(WL, hw2, Track.wallLat - 0.5, hw2, (i) => (RAILS && !Barriers.ouvrage(i * ds) ? null : rgb(0x6c7380))); if (MUR === 'bas') wall(Track.wallLat - 0.5, outerH, WH2, -1, () => WALLC); }
   else if (MUR === 'neige') { const SN = [rgb(0xf4f8fc), rgb(0xe6edf5)], hn = (i) => 0.75 + 0.35 * hash2(i % N, 19), sn = (i) => SN[(i >> 1) & 1]; strip2(Track.wallLat + 0.7, () => 0, Track.wallLat, hn, sn); strip2(Track.wallLat, hn, Track.wallLat - 0.9, hn, sn); strip2(Track.wallLat - 0.9, hn, Track.wallLat - 2.2, () => 0, sn); }
   else if (MUR === 'bois') { const WD = rgb(0xf0ece2), PG = new THREE.BoxGeometry(0.14, 1.15, 0.14), PM = new THREE.Matrix4();
     for (const y of [0.45, 0.9]) for (const dir of [1, -1]) for (let i = 0; i < N; i++) B.quad(pt(i, Track.wallLat, y), pt(i, Track.wallLat, y + 0.13), pt(i + 1, Track.wallLat, y + 0.13), pt(i + 1, Track.wallLat, y), WD, [LX[i] * dir, 0, LZ[i] * dir]);

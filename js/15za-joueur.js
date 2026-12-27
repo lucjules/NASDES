@@ -32,16 +32,8 @@
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); }); return b; };
   const row = document.querySelector('#results .btns');
   if (row) row.insertBefore(mk('btnHome', T('MENU'), 'alt', () => G.goHome()), row.firstChild);
-  const pb = document.querySelector('#pause .pbtns');
-  if (pb) { pb.insertBefore(mk('btnRestart', T('RECOMMENCER'), 'alt', () => G.restartRace()), pb.children[1] || null); pb.appendChild(mk('btnPauseHome', T('MENU PRINCIPAL'), 'alt', () => G.goHome())); }
-
-  /* en carrière (course principale) : ni « Menu » à l'arrivée (il faut passer par le QG pour encaisser), ni « Recommencer » ; « Abandonner » reste */
-  const sync = () => {
-    const cm = careerMain(), h = $('btnHome'), r = $('btnRestart'), m = $('btnPauseHome'), q = $('btnQuit');
-    if (h) h.style.display = cm ? 'none' : ''; if (r) r.style.display = cm ? 'none' : ''; if (m) m.style.display = cm ? 'none' : '';
-    if (q) q.style.display = cm || G.race.state === 'grid' || G.race.state === 'green' || G.race.state === 'qualy' ? '' : 'none';
-  };
-  const sp = G.setPause; G.setPause = function (p) { sp.call(this, p); if (p) sync(); };
+  /* en carrière (course principale) : pas de « Menu » à l'arrivée (il faut passer par le QG pour encaisser). Le menu pause : 15zzzl-pause.js */
+  const sync = () => { const h = $('btnHome'); if (h) h.style.display = careerMain() ? 'none' : ''; };
   G.resSync = function () { sync(); };          // R9 : appelé par Game.drawResults
 }
 
@@ -73,11 +65,17 @@
   /* (le classement des qualifications est dessiné par Classement.tower, js/15zzb-classement.js : refonte R1) */
   /* barre d'aide */
   let helpUntil = 0;
-  const HELP = ['Flèches ou ZQSD / WASD · E stands · C caméra · M rétroviseur · R replacer · B flashback · P pause · Entrée ×2 rejouer · H aide',
-    'Flèches ou ZQSD / WASD · E réparer · C caméra · M rétroviseur · R replacer · B flashback · P pause · Entrée ×2 rejouer · H aide',
-    'Flèches ou ZQSD / WASD · C caméra · M rétroviseur · R replacer · B flashback · P pause · Entrée ×2 rejouer · H aide'];          // arène sans stands
-  const helpText = () => { const t = T(HELP[!Rules.pits() || !Sport.of(G).laps ? 2 : G.curDisc && NO_STOPS.has(G.curDisc.id) && !/^(freg|fe|tour|heavy)$/.test(G.curDisc.id) ? 1 : 0]), el = $('help'); if (el.textContent !== t) el.textContent = t; };          // séries sans arrêt prévu : on ne rentre que pour réparer
-  const showHelp = (s) => { helpUntil = performance.now() + s * 1000; document.body.classList.remove('helpoff'); document.body.classList.toggle('nopit', !Rules.pits() || !Sport.of(G).laps); helpText(); };
+  /* les touches réelles, avec le nom qu'elles ont sur ce clavier ; ce que fait le menu rapide dépend du sport */
+  const helpText = () => {
+    const L = Input.keyLabel, el = $('help'), box = Rules.pits() && Sport.of(G).laps, none = Sport.of(G).stops !== 'plan';
+    const t = ['gas', 'left', 'brake', 'right'].map(L).join(' ') + ' ' + T('conduire') + ' · ' + ['mUp', 'mDown', 'mLeft', 'mRight'].map(L).join(' ') + ' ' + T(!box ? 'menu rapide' : none ? 'menu rapide : réparer, météo, voiture' : 'menu rapide : arrêt, météo, moteur') + ' · ' +
+      [['cam', 'caméra'], ['mirror', 'rétroviseur'], ['reset', 'replacer'], ['flash', 'flashback'], ['pause', 'pause']].map(([a, n]) => L(a) + ' ' + T(n)).join(' · ') + ' · H ' + T('aide');
+    if (el.textContent !== t) el.textContent = t;
+    if (!Input.state.touch && !Input.state.pad && G.root && G.root.meta && !G.root.meta.cmd && G.race.state !== 'menu') {          // une fois : la conduite aux flèches était la règle jusqu'ici
+      G.root.meta.cmd = 1; G.persist(); if (L('mUp') === '↑') G.toast(T('Nouvelles commandes : {k} pour conduire, les flèches pour le menu rapide (à changer dans Réglages)', { k: ['gas', 'left', 'brake', 'right'].map(L).join(' ') }), 6500);
+    }
+  };
+  const showHelp = (s) => { helpUntil = performance.now() + s * 1000; document.body.classList.remove('helpoff'); helpText(); };
   /* R7 : appelés par Game.startRace et Game.tickSystems (avant : surcouches) */
   G.showHelp = showHelp;
   G.helpTick = function () { const off = !this.paused && performance.now() > helpUntil; if (document.body.classList.contains('helpoff') !== off) document.body.classList.toggle('helpoff', off); };
@@ -94,6 +92,6 @@
     if (!p || R.state !== 'green' || p.pit || p.out || p.finished || p.ai) { stuck = 0; return; }
     const v = Math.hypot(p.vx, p.vz);
     stuck = (p.touchT > 0 && v < 1 && p.thr > 0.3) ? stuck + dt : Math.max(0, stuck - dt * 2);
-    if (stuck > 2.5 && (this.time - lastTip > 20 || this.time < lastTip)) { lastTip = this.time; stuck = 0; this.toast(T(document.body.classList.contains('touch') ? 'Coincé ? Garde le frein pour reculer, puis repars.' : 'Coincé ? Garde le frein pour reculer (ou R pour te replacer).'), 3200); }
+    if (stuck > 2.5 && (this.time - lastTip > 20 || this.time < lastTip)) { lastTip = this.time; stuck = 0; this.toast(T(document.body.classList.contains('touch') ? 'Coincé ? Garde le frein pour reculer, puis repars.' : 'Coincé ? Garde le frein pour reculer (ou {k} pour te replacer).', { k: Input.keyLabel('reset') }), 3200); }
   };
 }

@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   5f. ÉDITEUR DE LIVRÉE : motifs, couleurs libres, police et couleur du numéro, jantes, aileron, logos de sponsors
+   5f. ÉDITEUR DE LIVRÉE : motifs, couleurs libres, police et couleur du numéro, jantes, aileron (logos : 05db-logos.js)
    Le motif est « peint » triangle par triangle sur la carrosserie (couleurs de sommets) : aucun fichier image.
    ===================================================================== */
 const LIVERY = {
@@ -15,8 +15,7 @@ const LIVERY = {
     { name: 'Arrondie', f: 'bold 68px "Trebuchet MS",Verdana,sans-serif', need: 'sim_win' }, { name: 'Bloc', f: '900 74px "Arial Black",Arial,sans-serif', need: 'lic_a' }],          // R11 : deux polices de plus, gagnées en carrière
   NUMCOL: [0xffffff, 0x111827, 0xffd23f, 0xd62828, 0x1d4ed8, 0x16a34a],
   RIMS: [0x9ea3ad, 0x1b1d22, 0xd4a017, 0xf2f4f7, -1],                 // -1 : couleur d'accent
-  WINGS: [{ name: 'Standard', need: null }, { name: 'Bas', need: null }, { name: 'Haut', need: 'medal_gold' }, { name: 'Aucun', need: 'champion' }],
-  BRANDS: ['NITROX', 'VOLTA', 'NORDIK', 'KESTREL', 'TURBO', 'APEX', 'ORBIT', 'ZEPHYR'], BCOL: ['#e63946', '#1d6fd8', '#2a9d5c', '#f4b400', '#ff7a1a', '#7b4dd6', '#0ea5e9', '#111827']
+  WINGS: [{ name: 'Standard', need: null }, { name: 'Bas', need: null }, { name: 'Haut', need: 'medal_gold' }, { name: 'Aucun', need: 'champion' }]
 };
 let CUR_LV = null;          // livrée du joueur pendant la construction de sa carrosserie (zone 3, jantes, casque : voir 15q-custom.js)
 const helmCol = (acc) => (CUR_LV && CUR_LV.hc1 >= 0 ? rgb(CUR_LV.hc1) : acc);          // casque des cockpits ouverts
@@ -76,34 +75,4 @@ function digitAtlas(font, col) {
   const t = AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
   return (_digitCache[key] = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.35, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));          // devant les autocollants, comme decalMat (audit 8, lot F)
 }
-/* logos de sponsors : un atlas de 8 marques, posés sur le capot et les ailes arrière */
-const LOGOS = (() => {
-  let mat = null;
-  function material() {
-    if (mat) return mat;
-    const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d');
-    LIVERY.BRANDS.forEach((b, k) => { const x = (k % 2) * 512, y = Math.floor(k / 2) * 128; g.fillStyle = LIVERY.BCOL[k]; g.beginPath(); g.roundRect ? g.roundRect(x + 8, y + 12, 496, 104, 26) : g.rect(x + 8, y + 12, 496, 104); g.fill(); g.lineWidth = 8; g.strokeStyle = '#ffffff'; g.stroke(); g.fillStyle = '#fff'; g.font = 'italic 900 72px "Arial Black",Impact,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(b, x + 256, y + 68); });
-    const t = AnisoTex.add(srgbTex(new THREE.CanvasTexture(c)));
-    return (mat = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-  }
-  /* quads : capot (centre, haut), ailes arrière gauche et droite */
-  function geometry(brand, kind) {
-    const u0 = (brand % 2) / 2, v1 = 1 - Math.floor(brand / 2) / 4, u1 = u0 + 0.5, v0 = v1 - 0.25, pos = [], uv = [], idx = [];
-    const H = { stock: [0.89, 1.5, 0.99], vintage: [0.94, 1.5, 0.97], truck: [1.26, 2.0, 1.03] }[kind || 'stock'] || [0.89, 1.5, 0.99];          // lot F : « vintage » (avant « retro », le nom de la discipline : les anciennes n'avaient jamais de logos) ; rebuildCar pose ensuite chaque logo sur la coque
-    const quad = (c, r, u, w, h) => { const b = pos.length / 3; for (const [a, bb, uu, vv] of [[-1, -1, u0, v0], [1, -1, u1, v0], [1, 1, u1, v1], [-1, 1, u0, v1]]) { pos.push(c[0] + r[0] * a * w + u[0] * bb * h, c[1] + r[1] * a * w + u[1] * bb * h, c[2] + r[2] * a * w + u[2] * bb * h); uv.push(uu, vv); } idx.push(b, b + 1, b + 2, b, b + 2, b + 3); };
-    quad([0, H[0] - 0.06, H[1]], [1, 0, 0], [0, 0, -1], kind === 'truck' ? 0.34 : 0.42, kind === 'truck' ? 0.09 : 0.11);          // lisible de face, comme à la télévision (avant : à l'envers)
-    const A = !kind || kind === 'stock' ? [0.825, 0.26, 0.065] : kind === 'truck' ? [1.1, 0.4, 0.1] : [0.86, 0.25, 0.062];          // stock-car, camion, ancienne : sur l'aile, au-dessus du passage de roue
-    quad([H[2], A[0], -1.55], [0, 0, -1], [0, 1, 0], A[1], A[2]);
-    quad([-H[2], A[0], -1.55], [0, 0, 1], [0, 1, 0], A[1], A[2]);
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
-  }
-  return { material, geometry };
-})();
-/* ajoute ou met à jour les logos d'une voiture */
-function setLogos(car, brand) {
-  if (car.logoMesh) { car.pivot.remove(car.logoMesh); car.logoMesh.geometry.dispose(); car.logoMesh = null; }
-  if (brand == null || brand < 0 || !['stock', 'vintage', 'truck'].includes(car.kind || 'stock')) return;
-  car.logoMesh = new THREE.Mesh(LOGOS.geometry(brand % 8, car.kind || 'stock'), LOGOS.material()); car.pivot.add(car.logoMesh);
-}
-const brandIndex = (name) => { const s = String(name || '').toUpperCase(); const i = LIVERY.BRANDS.findIndex((b) => s.indexOf(b) === 0 || s.indexOf(b) >= 0); return i >= 0 ? i : (s.length ? s.charCodeAt(0) % 8 : -1); };
 const liveryOk = (meta, need) => !need || (need.startsWith('kit_') ? !!(meta && meta.kit && meta.kit[need.slice(4)]) : !!(meta && meta.ach && meta.ach[need]));          // kit_… : acheté en carrière (13n-argent.js)
