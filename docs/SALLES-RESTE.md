@@ -1,33 +1,15 @@
 # Kart en salle : ce qui reste
 
-Lots 19 et 20 du plan de refonte. Le lot 18 est fini (pull request 164).
+Lot 20 du plan de refonte. Les lots 18 et 19 sont finis.
 
 ## Lot 18, un étage : fini
 
 Accueil avec casque prêté, écho, scène au comptoir, premier virage du Vieux Cinéma redessiné, course en ligne en salle au banc. Détail : `SALLES.md`.
 Pas essayé : un vrai téléphone.
 
-## Lot 19, deux étages : rien dans le code, tracés prêts
+## Lot 19, deux étages : fini
 
-But : « Vingt tours sans changer d'étage par erreur, et les 79 circuits du jeu inchangés ». Pull request à part, après le lot 18.
-
-- Hauteurs : `d.niveaux = [[segment, part, h], …]`, droites entre les points puis moyenne glissante d'environ 14 m, dans `buildElev` (`js/03-track.js`). Rampe : environ 45 m pour monter de 4,50 m.
-- Rester à son étage : avec `d.etages`, la recherche près de l'indice (`farFromHint`) garde 25 m de marge au lieu de 150. Sans `d.etages`, aucun calcul ne change.
-- Les appels à `Track.project` sans indice doivent tenir compte de la hauteur : `06-fx.js`, `05b-mech.js`, `15z-incidents.js`, `04g-barriers.js`, `15zzv-salon.js`, `15i-quick.js`.
-- Deux karts l'un au-dessus de l'autre ne se touchent pas, chez les adversaires non plus. Mini-carte : un dessin par étage (`14-sound.js`). Dalle avec un dessous. `libre(x, z, r, a, b)` connaît déjà la hauteur.
-- Banc : vingt tours par salle, et l'empreinte des 79 circuits comparée à `main`.
-
-**Parking Moins-Deux** (589 m, 119 × 62 m) : plafond bas, piliers, néons, on entend les autres sans les voir. Étage du bas : segments 0 à 8 ; hélice de 540° (segment 9) qui monte d'environ 4,8 m ; étage du haut : 10 à 18 ; le dernier virage de 180° redescend. Dalle limitée à x ≤ 86.
-
-```js
-[['S',70],['A',90,9,0],['S',2],['A',90,9,0],['S',38],['A',-90,9,0],['S',2.5],['A',-90,9,0],['S',64],['A',540,11,0],['S',66],['A',90,9,0],['S',1.5],['A',90,9,0],['S',30],['A',-90,9,0],['S',1],['A',-90,9,0],['S',60],['A',180,12,0]]
-```
-
-**Usine Haute** (425 m, 120 × 46 m) : passerelle au-dessus des machines, on voit son rival en dessous. La rampe monte sur le segment 8 (`['S', 40]`), la passerelle croise le bas vers x = 100.
-
-```js
-[['S',84],['A',90,9,0],['S',6],['A',90,9,0],['S',22],['A',-90,9,0],['S',4],['A',-90,9,0],['S',40],['A',-90,9,0],['S',16],['A',-90,9,0],['S',60],['A',-90,9,0],['S',8],['A',90,9,0],['S',22],['A',90,11,0],['S',18],['A',90,9,0]]
-```
+Parking Moins-Deux et Usine Haute. Détail : `SALLES.md`, partie « Deux étages ».
 
 ## Lot 20, variété : rien dans le code, tracés prêts
 
