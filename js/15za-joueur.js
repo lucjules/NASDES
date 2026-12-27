@@ -16,6 +16,7 @@
     if (this.paused) this.setPause(false);
     if (typeof Ghost !== 'undefined') Ghost.hide();
     if (this.hideQuick) this.hideQuick(); if (this.hideHub) this.hideHub();
+    if (NetRace.live) NetRace.stop(this);          // en ligne : l'arrêt part avant de refaire la course (avant : l'hôte qui rentrait au menu n'arrêtait rien, ses invités restaient seuls au milieu de voitures figées)
     this.endSpecial(); this.m3Restore(); this.startRace(); this.race.state = 'menu'; this.showTitle();
   };
   /* recommencer la même course (mêmes réglages) */
@@ -77,7 +78,7 @@
   G.showHelp = showHelp;
   /* une fois : la conduite aux flèches était la règle jusqu'ici. Dit sur la grille d'une vraie course : au lancement du jeu, l'accueil le cachait (cmd à 1 : annonce perdue ainsi, à redire) */
   const nouvelles = () => {
-    const m = G.root && G.root.meta, L = Input.keyLabel; if (!m || m.cmd === 2 || Input.state.touch || Input.state.pad || G.paused || !['countdown', 'green'].includes(G.race.state) || document.body.classList.contains('inmenu')) return;
+    const m = G.root && G.root.meta, L = Input.keyLabel; if (!m || m.cmd === 2 || Duo.on || Input.state.touch || Input.state.pad || G.paused || !['countdown', 'green'].includes(G.race.state) || document.body.classList.contains('inmenu')) return;
     m.cmd = 2; G.persist(); if (L('mUp') === '↑') G.toast('Nouvelles commandes : {k} pour conduire, les flèches pour le menu rapide (à changer dans Réglages)', 6500, { k: ['gas', 'left', 'brake', 'right'].map(L).join(' ') });
   };
   G.helpTick = function () { const off = !this.paused && performance.now() > helpUntil; if (document.body.classList.contains('helpoff') !== off) document.body.classList.toggle('helpoff', off); nouvelles(); };

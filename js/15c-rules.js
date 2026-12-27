@@ -617,7 +617,7 @@ Rules.regrid = function (G, order) {
 const PitPlay = {
   update(G, dt) {
     const p = G.player, PT = CFG.pit, R = G.race;
-    if (G.profile.opt.pitmode !== 1 || p.out || p.gone || R.state !== 'green') { p.limiter = false; return; }
+    if (G.profile.opt.pitmode !== 1 || p.out || p.gone || G.derby || R.state !== 'green') { p.limiter = false; return; }          // derby : l'arène n'a pas de stands (passer devant leur place prenait le volant au joueur)
     const ss = Track.sSigned(p.pj.s), inArea = Track.inPit(p.pj.s, p.pj.lat), lane = inArea && ss > PT.laneStart - 30 && ss < PT.laneEnd + 10;
     if (lane && !p._inLane && G.profile.opt.assist >= 1) p.limiter = true;                 // aide : limiteur automatique en entrant dans la voie
     if (!inArea) p.limiter = false;

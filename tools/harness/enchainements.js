@@ -4,6 +4,8 @@
    3 · flashback pendant un arrêt au stand puis après un choc : le chrono de l'arrêt n'est jamais négatif, le schéma des dégâts ne
        clignote plus, le message affiché disparaît, la radio peut reparler ;
    4 · suites d'actions (choc, tonneau, replacement, flashback, pause, caméras) : aucune valeur fausse, aucune voiture en l'air.
+   5 · écran partagé : l'arrivée ou la casse du joueur 1 n'arrête pas le joueur 2, une voiture de joueur à l'arrêt n'est pas enlevée,
+       un drapeau rouge pendant l'arrêt au stand rend le volant et ne donne pas de tour, le joueur 2 marque ses points de drift.
    Usage : node tools/harness/enchainements.js */
 const L = require('./lib.js');
 const fails = [], ok = (c, m) => { console.log((c ? 'ok    ' : 'ÉCHEC ') + m); if (!c) fails.push(m); };
@@ -81,10 +83,44 @@ async function suites(br, disc, track, seed) {
   ok(r.n > 5 && !Object.keys(r.bad).length, t + r.n + ' actions de suite sans défaut' + (Object.keys(r.bad).length ? ' : ' + JSON.stringify(r.bad) : ''));
   await end(o, t);
 }
+async function deux(br, disc, track, cas) {
+  const o = await L.open(br, 'fixedres=1&seed=1', { storage: SAVE, init: L.CLOCK }), t = '[à deux, ' + disc + '] ';
+  await o.page.waitForTimeout(600);
+  const r = await o.page.evaluate(([d, trk, cas]) => {
+    const G = NASDES.Game, A = {}, pas = (s, f) => { for (let i = 0; i < s * 60; i++) { G.update(1 / 60); if (f && f()) return true; } return false; };
+    /* deux conducteurs qui roulent à l'allure de l'IA sans être vus comme des IA */
+    const conduit = (c, st) => { let ai = null; const f = (x, dt) => { if (st.stop) { x.thr = x.steer = 0; x.brk = x.vf > 1 ? 1 : 0; return; } const k = x.ai; if (!ai) { AI.make(x, G.rng, x.pj.lat, false); ai = x.ai; } x.ai = ai; AI.control(x, dt, G); x.ai = k; }; return f; };
+    const go = () => {
+      G.hideTitle(); document.getElementById('results').classList.remove('on'); Object.assign(Save.quick.last, { rules: 'custom', pitmode: 0, pitgame: 0, qualy: 0, stages: 0, yellow: 1, pen: 1, fail: 0 });
+      Duo.start(G, trk, d, 2, 2); G.race.laps = 6; G.race.state = 'menu'; G.beginRace();
+      const p = G.player, q = Duo.p2, s1 = {}, s2 = {}; G.playerCtrl = p.ctrl = conduit(p, s1); q.ctrl = conduit(q, s2); if ('_humanCtrl' in q) q._humanCtrl = q.ctrl;
+      pas(60, () => G.race.state === 'green'); pas(8); return { p, q, s1, s2, mine: q.ctrl };
+    };
+    const ligne = (c, lat) => { c.place(Track.wrap(-80), lat); c.vx = Math.sin(c.th) * 40; c.vz = Math.cos(c.th) * 40; c.dist = G.race.laps * Track.total - 80; c.lapIdx = G.race.laps - 1; c.secIdx = G.race.laps * 3 - 1; c.prevS = c.pj.s; };
+    if (cas === 'course') {
+      let x = go(); ligne(x.p, 2); pas(6, () => x.p.finished); pas(3); A.p1 = x.p.finishPos; A.suite = G.race.state; ligne(x.q, 2); pas(6, () => G.race.state === 'finished'); A.p2 = x.q.finishPos; A.fin = G.race.state;
+      x = go(); x.p.dmg = 100; x.p.out = true; pas(5); A.casse = G.race.state;
+      x = go(); x.s2.stop = 1; x.q.vx = x.q.vz = 0; x.q.place(x.q.pj.s, Track.HW + 9); x.q.prevS = x.q.pj.s; pas(32); A.arret = !x.q.out && !x.q.gone;
+    } else if (cas === 'rouge') {
+      const x = go(), v = 30; x.q.place(Track.wrap(CFG.pit.takeS - 40), CFG.pit.lat > 0 ? 2 : -2); x.q.vx = Math.sin(x.q.th) * v; x.q.vz = Math.cos(x.q.th) * v; x.q.dist += Track.wrapDelta(x.q.pj.s, x.q.prevS); x.q.prevS = x.q.pj.s;
+      const autre = G.order.filter((c) => c !== x.q && c !== x.p); G.startPit(x.q, Track.sSigned(x.q.pj.s)); A.pris = !!x.q.pit; pas(1.5); const tour = G.order[0].dist - x.q.dist; G.redFlag(); pas(40, () => !G.race.red); pas(3);
+      A.volant = !x.q.pit && x.q.ctrl === x.mine && !x.q.ai; A.avance = x.q.dist > autre[0].dist + 60; A.tour = tour;
+    } else { const x = go(); pas(12); A.pts = Math.round(x.q.driftPts || 0); }
+    return A;
+  }, [disc, track, cas]);
+  if (cas === 'course') {
+    ok(r.p1 > 0 && r.suite === 'green' && r.p2 > 0 && r.fin === 'finished', t + 'joueur 1 arrivé P' + r.p1 + ' : le joueur 2 finit sa course (P' + r.p2 + ')');
+    ok(r.casse === 'green', t + 'joueur 1 en panne : la course continue pour le joueur 2');
+    ok(r.arret, t + 'joueur 2 à l\'arrêt une demi-minute : sa voiture reste en course');
+  } else if (cas === 'rouge') ok(r.pris && r.volant && !r.avance, t + 'drapeau rouge pendant son arrêt au stand : il retrouve le volant, sans tour offert ' + JSON.stringify(r));
+  else ok(r.pts > 0, t + 'le joueur 2 marque ses points (' + r.pts + ')');
+  await end(o, t);
+}
 (async () => {
   const br = await L.browser();
   await Promise.all([arrivee(br), epave(br), flash(br)]);
-  await Promise.all([suites(br, 'rx', 'rx2', 3), suites(br, 'gt', 'monts', 5)]);
+  await Promise.all([suites(br, 'rx', 'rx2', 3), suites(br, 'gt', 'monts', 5), deux(br, 'drift', 'vallon', 'drift')]);
+  await Promise.all([deux(br, 'gt', 'col', 'course'), deux(br, 'stock', 'inter', 'rouge')]);
   await L.close(br);
   console.log(fails.length ? fails.length + ' ÉCHEC(S)' : 'TOUT PASSE'); process.exit(fails.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

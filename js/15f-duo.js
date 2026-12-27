@@ -6,28 +6,36 @@
    Stands (audit 6 : avant, les joueurs 2 à 4 ne pouvaient pas s'arrêter, panne sèche assurée en course longue) :
    joueur 2 : / ou Fin · joueur 3 : U · joueur 4 : 0 ou Entrée du pavé · manette : bouton Y. Arrêt automatique en cas de crevaison
    ou quand le carburant ne tient plus un tour. Le pilote auto entre, s'arrête et ressort, puis rend le volant.
+   Se replacer sur la piste : joueur 2 : . ou Suppr · joueur 3 : O · joueur 4 : . du pavé · manette : bouton Select.
+   La course dure jusqu'à ce que tous les joueurs soient arrivés ou hors course (endCheck) : la fin du joueur 1 n'arrête plus les autres.
    ===================================================================== */
 const Duo = (() => {
   const KEYS = [null,
-    { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Slash: 'pit', End: 'pit' },
-    { KeyI: 'up', KeyK: 'down', KeyJ: 'left', KeyL: 'right', KeyU: 'pit' },
-    { Numpad8: 'up', Numpad5: 'down', Numpad4: 'left', Numpad6: 'right', Numpad2: 'down', Numpad0: 'pit', NumpadEnter: 'pit' }];
+    { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Slash: 'pit', End: 'pit', Period: 'back', Delete: 'back' },
+    { KeyI: 'up', KeyK: 'down', KeyJ: 'left', KeyL: 'right', KeyU: 'pit', KeyO: 'back' },
+    { Numpad8: 'up', Numpad5: 'down', Numpad4: 'left', Numpad6: 'right', Numpad2: 'down', Numpad0: 'pit', NumpadEnter: 'pit', NumpadDecimal: 'back' }];
   /* zones de l'écran (gauche, haut, largeur, hauteur en fractions) selon le nombre de joueurs */
   const RECTS = { 2: [[0, 0, 1, 0.5], [0, 0.5, 1, 0.5]], 3: [[0, 0, 1, 0.5], [0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]], 4: [[0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5], [0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]] };
-  let on = false, n = 2, hudT = 0;
+  let on = false, n = 2, hudT = 0, waitT = 0;
   const P = [];            // joueurs 2 à 4 : { car, cam, cc, keys, kb }
-  for (let i = 1; i <= 3; i++) P[i] = { car: null, cam: null, cc: null, keys: { up: false, down: false, left: false, right: false }, kb: 0, pitReq: false, padPit: false, autoWhy: '' };
+  for (let i = 1; i <= 3; i++) P[i] = { car: null, cam: null, cc: null, keys: { up: false, down: false, left: false, right: false }, kb: 0, pitReq: false, padPit: false, padBack: false, autoWhy: '' };
   /* demande d'arrêt d'un joueur (touche ou bouton Y) : un 2e appui annule */
   function togglePit(i) {
     const S = P[i], c = S.car, G = Game; if (!c || c.pit || c.out || c.finished || G.race.state !== 'green') return;
     S.pitReq = !S.pitReq; S.autoWhy = '';
     G.toast(S.pitReq ? T('Joueur {n} : stand demandé, le pilote auto entre au prochain passage', { n: i + 1 }) : T('Joueur {n} : arrêt annulé', { n: i + 1 }), 1800);
   }
+  /* joueur 2 à 4 : remis sur la piste, à l'arrêt (comme Game.replacePlayer pour le joueur 1) */
+  function back(i) {
+    const S = P[i], c = S.car; if (!c || c.pit || c.out || c.gone || c.finished || c.flip || Game.paused || Game.race.state !== 'green') return;
+    c.place(c.pj.s, clamp(c.pj.lat, -6, 6)); c.draft = 0; S.cc.ready = false;
+  }
   function onKey(e) {
     if (!on) return;
     for (let i = 1; i < n; i++) {
       const k = KEYS[i][e.code]; if (!k) continue; e.preventDefault(); e.stopImmediatePropagation();      // ces touches appartiennent aux autres joueurs
       if (k === 'pit') { if (e.type === 'keydown' && !e.repeat) togglePit(i); return; }
+      if (k === 'back') { if (e.type === 'keydown' && !e.repeat) back(i); return; }
       P[i].keys[k] = e.type === 'keydown'; return;
     }
   }
@@ -40,13 +48,34 @@ const Duo = (() => {
       const R = Game.race; if (R.state === 'menu' || R.state === 'grid' || R.state === 'countdown') { car.thr = car.brk = car.steer = 0; return; }
       const K = S.keys, tgt = (K.left ? 1 : 0) - (K.right ? 1 : 0), rate = tgt === 0 ? 6 : 3.2; S.kb += clamp(tgt - S.kb, -rate * dt, rate * dt);
       let st = S.kb, thr = K.up ? 1 : 0, brk = K.down ? 1 : 0; const g = pad(i);
-      if (g) { const y = !!(g.buttons[3] && g.buttons[3].pressed); if (y && !S.padPit) togglePit(i); S.padPit = y; }
+      if (g) { const y = !!(g.buttons[3] && g.buttons[3].pressed); if (y && !S.padPit) togglePit(i); S.padPit = y; const b = !!(g.buttons[8] && g.buttons[8].pressed); if (b && !S.padBack) back(i); S.padBack = b; }
       if (g) { const ax = g.axes[0] || 0; if (Math.abs(ax) > 0.12) st = -ax; const rt = g.buttons[7] ? g.buttons[7].value : 0, lt = g.buttons[6] ? g.buttons[6].value : 0; thr = Math.max(thr, rt, g.buttons[0] && g.buttons[0].pressed ? 1 : 0); brk = Math.max(brk, lt, g.buttons[1] && g.buttons[1].pressed ? 1 : 0); }
       const v = Math.hypot(car.vx, car.vz), tau = PH.steerTau + PH.steerTauV * clamp(v / 70, 0, 1);
       car.thr = thr; car.brk = brk; car.steer += (st - car.steer) * (1 - Math.exp(-(dt || 1 / 60) / tau));
     };
   }
+  /* joueurs 2 à 4 : une voiture conduite par quelqu'un n'est ni remorquée, ni gérée comme un adversaire */
+  const has = (c) => { if (on) for (let i = 1; i < n; i++) if (P[i].car === c) return true; return false; };
+  const busy = (c) => !!c && !c.finished && !c.out && !c.gone && !c.absent && !c.derbyOut;
+  const racing = () => { if (on) for (let i = 1; i < n; i++) if (busy(P[i].car)) return true; return false; };
+  /* appelé par Game.simStep après le passage des lignes : chacun finit sa course, puis l'arrivée est prononcée pour tous.
+     Après la première arrivée, les joueurs encore en piste ont un tour et demi (comme hors écran partagé) */
+  function endCheck(G, dt) {
+    const R = G.race, p = G.player; if (R.state !== 'green') return;
+    for (let i = 0; i < n; i++) {          // arrivé : l'IA ramène sa voiture pendant que les autres finissent
+      const c = i ? P[i].car : p; if (!c || !c.finished || c.ai) continue;
+      G.leavePit(c, false); c._humanCtrl = null; AI.make(c, G.rng, c.pj.lat, false); c.ctrl = (cc, d) => AI.control(cc, d, G);
+    }
+    for (let i = 1; i < n; i++) { const c = P[i].car; if (busy(c) && !c.pit && c.stillT > 60) G.tow(c); }          // une minute sans bouger : parti, il ne doit pas laisser la course sous drapeau jaune
+    if (busy(p) || racing()) {
+      if (!(R.finishCount > 0)) return; waitT += dt;
+      const w = G.cars.find((c) => c.finishPos === 1), best = w && isFinite(w.bestLap) ? w.bestLap : lapRace(Track.def, G.curDisc); if (waitT > Math.max(45, 1.5 * best + 20)) G.onTimeLimit();
+      return;
+    }
+    if (p.finished) G.onPlayerFinish(); else if (p.stillT > 2 || p.outT > 4 || p.gone) G.onPlayerOut();
+  }
   function attach(G) {
+    waitT = 0;
     for (let i = 1; i < n; i++) {
       const S = P[i], car = G.cars[i]; if (!car) continue;
       S.car = car; car.ai = null; car.ctrl = ctrlFor(i); car._humanCtrl = null; car.hold = false; car.absent = false; S.kb = 0; S.pitReq = false; S.autoWhy = ''; for (const k in S.keys) S.keys[k] = false;
@@ -101,7 +130,7 @@ const Duo = (() => {
     if (!on) return;
     for (let i = 1; i < n; i++) if (P[i].car) P[i].cc.update(P[i].car, dt, P[i].cam);
     if ((hudT += dt) < 0.1) return; hudT = 0;
-    const N = G.fieldN || G.cars.length, line = (c, k) => T('J{n}', { n: k }) + ' · P' + c.rank + '/' + N + ' · ' + T('TOUR {a}/{b}', { a: Math.min(c.lapNo, G.race.laps), b: G.race.laps }) + ' · ' + G.speedOut(Math.hypot(c.vx, c.vz)) + ' ' + (G.profile.opt.units ? 'mph' : 'km/h') + (c.pit ? ' · ' + T('STANDS') : k > 1 && pitAsked(c) ? ' · ' + T('Stand demandé') : '');
+    const N = G.fieldN || G.cars.length, line = (c, k) => T('J{n}', { n: k }) + ' · P' + c.rank + '/' + N + ' · ' + T('TOUR {a}/{b}', { a: Math.min(c.lapNo, G.race.laps), b: G.race.laps }) + ' · ' + G.speedOut(Math.hypot(c.vx, c.vz)) + ' ' + (G.profile.opt.units ? 'mph' : 'km/h') + (c.finished ? ' · ' + T('ARRIVÉE') : c.out || c.derbyOut ? ' · ' + T('ABANDON') : c.pit ? ' · ' + T('STANDS') : k > 1 && pitAsked(c) ? ' · ' + T('Stand demandé') : '');
     $('duo1').textContent = line(G.player, 1);
     for (let i = 1; i < n; i++) { const el = $('duo' + (i + 1)); if (el && P[i].car) el.textContent = line(P[i].car, i + 1); }
   }
@@ -119,5 +148,5 @@ const Duo = (() => {
     r.setScissorTest(false); r.setViewport(0, 0, sz.x, sz.y);
   }
   const players = () => { const a = []; for (let i = 1; i < n; i++) if (P[i].car) a.push(P[i].car); return a; };
-  return { start, stop, attach, update, render, players, wantsPit, pitStarted, get on() { return on; }, get n() { return n; }, get p2() { return P[1].car; } };
+  return { has, racing, endCheck, start, stop, attach, update, render, players, wantsPit, pitStarted, get on() { return on; }, get n() { return n; }, get p2() { return P[1].car; } };
 })();

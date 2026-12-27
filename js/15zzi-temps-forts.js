@@ -128,7 +128,7 @@ const Moments = (() => {
     const me = r.a === G.player.id || r.b === G.player.id, A = G.cars[r.a], B = r.b >= 0 ? G.cars[r.b] : null; if (!A) return null;
     const m = add({ k: 'steward', a: A.idx, b: B ? B.idx : null, t: r.t, why: r.why, res: r.res, s: r.s, pk: r.k, d: r.d, lap: r.lap, me, sc: (r.res === 'pen' ? 6 : 3) + (me ? 3 : 0) });
     const o = G.profile.opt, mode = o.irep == null ? 1 : o.irep | 0;
-    if (me && mode > 0 && !(ask && ask.m.k === 'crash') && !G.qualy && !(typeof Duo !== 'undefined' && Duo.on) && Replay.available() && inBuf(m)) { ask = { m, until: G.time + 9 }; showAsk(m); }
+    if (me && mode > 0 && !(ask && ask.m.k === 'crash') && !G.qualy && !(typeof Duo !== 'undefined' && Duo.on) && !G.netRun && Replay.available() && inBuf(m)) { ask = { m, until: G.time + 9 }; showAsk(m); }
     return m;
   }
   const penTxt = (m) => (m.res === 'warn' ? T('avertissement') : m.pk === 'dt' ? T('passage par les stands') : m.pk === 'sg' ? T('stop-and-go') : T('{s} s', { s: m.s }));
@@ -247,7 +247,7 @@ const Moments = (() => {
   function askTick(G, dt) {
     const R = G.race, o = G.profile.opt, mode = o.irep == null ? 1 : o.irep | 0;
     const fl = R.state === 'green' && !R.rolling && !R.formation && ((R.flag === 'yellow' && R.cphase) || !!R.vsc);
-    if (fl && !flagWas && mode > 0 && !G.qualy && !(typeof Duo !== 'undefined' && Duo.on) && Replay.available()) {
+    if (fl && !flagWas && mode > 0 && !G.qualy && !(typeof Duo !== 'undefined' && Duo.on) && !G.netRun && Replay.available()) {
       const t = now(), m = L.slice().reverse().find((x) => x.k === 'crash' && t - (x.t2 || x.t) < 20 && inBuf(x) && !asked.has(x.id));
       if (m) { asked.add(m.id); ask = { m, until: G.time + 12 }; if (mode === 2) go(G); else showAsk(m); }
     }

@@ -17,8 +17,8 @@ Object.assign(Game, {
   redFlagResume() {
     if (RedFlag.standing(this)) { RedFlag.grid(this); return; }          // nouveau départ sur la grille (15zzzj-direction.js)
     const R = this.race, run = this.order.filter((c) => !c.gone && !c.out && !c.absent); R.red = false;
-    const ld = run[0]; if (!ld) return; const s0 = ld.pj.s;
-    run.forEach((c, k) => { const s = s0 - 14 * k, old = c.pj.s; c.pit = null; c.place(s, 0); c.dist += Track.wrapDelta(c.pj.s, old); c.prevS = c.pj.s; c.vx = c.vz = 0; c.stillT = 0; c.resetDamage(); c.capV = 0; });
+    const ld = run[0]; if (!ld) return; const s0 = ld.pj.s, d0 = ld.dist, L = Track.total;
+    run.forEach((c, k) => { const s = s0 - 14 * k, late = Math.max(0, Math.floor((d0 - c.dist) / L)); if (c.pit) this.leavePit(c, false); c.place(s, 0); c.dist = d0 - 14 * k - late * L; c.prevS = c.pj.s; c.vx = c.vz = 0; c.stillT = 0; c.resetDamage(); c.capV = 0; });
     FX.clear(); Parts.clear(); PaceCar.spawn(ld); R.cphase = 'pace'; R.clearT = 8; R.flagT = CFG.race.cautionMin - 0.45 * Track.total / CFG.race.paceSpeed;
     this.flagBanner = { txt: T('REPRISE DERRIÈRE LA VOITURE DE SÉCURITÉ'), cls: 'yel', until: this.time + 2.6 }; ChaseCam.snap && ChaseCam.snap();
   },

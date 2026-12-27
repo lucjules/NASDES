@@ -466,6 +466,10 @@ body.replay #qualy,body.photo #qualy,body.replay #pitgame,body.photo #pitgame{di
 .duohud{display:none;position:fixed;left:10px;z-index:5;padding:5px 10px;border-radius:10px;background:rgba(10,14,26,.8);font-weight:900;font-size:13px;letter-spacing:.04em;pointer-events:none}
 #duo1{top:8px}#duo2{top:calc(50% + 8px)}
 body.duo .duohud{display:block}
+/* écran partagé : les messages dans le ciel d'une vue, jamais sur la voiture ni sur la route d'un joueur */
+body.duo #banner{top:5%}body.duo #toast{top:16%;bottom:auto}
+body.duo :is(#tvg,#tvPit,#tvFlag){bottom:auto;top:calc(50% + 10px)}body:is(.duo3,.duo4) :is(#tvg,#tvPit,#tvFlag){top:calc(50% + 40px)}
+body.duo.resopen .duohud,body.duo.paused .duohud{display:none}
 body.duo #hud,body.duo #touch,body.duo #mirror,body.duo #help,body.duo #speedfx,body.duo #radio,body.duo #cast{display:none!important}
 body.duo #stage::after{content:'';position:fixed;left:0;right:0;top:calc(50% - 2px);height:4px;background:#0b1020;z-index:2;pointer-events:none}
 .mtabs{margin-bottom:8px}.mtabs .chip{font-size:12px}

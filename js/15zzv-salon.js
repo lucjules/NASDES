@@ -224,7 +224,7 @@ const NetRoom = {
     if (!this.on) return;
     if (this.host) for (const P of this.peers.values()) P.p.send({ t: 'bye', why: 'close' });
     else if (this.hostPeer) this.hostPeer.send({ t: 'quit' });
-    this.reset(true); Online.msg = null; this.redraw();
+    this.reset(true); Online.msg = null; if (NetRace.live) NetRace.orphan(Game, true); this.redraw();          // parti en pleine course : l'IA reprend les autres voitures (elles restaient figées sur la piste)
   }
 };
 
@@ -465,6 +465,7 @@ const NetRace = {
       if (!c.net || c.absent) continue;
       c.ctrl = null;
       const tr = this.tr.get(this.glob(c.idx)), s = tr ? tr.at(now, NET_DELAY, c._ns) : null; c._nsOk = !!s;
+      if (this.ended && tr && now - tr.lastRecv > 1.5) { this.adopt(G, c); continue; }          // course finie, l'autre est retourné au salon : sans ses positions, sa voiture restait figée sur la piste derrière les résultats
       if (s) { const sn = Math.sin(s.th), cs = Math.cos(s.th), vf = s.vx * sn + s.vz * cs; c._aL = clamp((vf - (c._vf0 || 0)) / Math.max(dt, 1e-3), -40, 40); c._vf0 = vf; }
     }
   },
@@ -570,7 +571,10 @@ const NetRace = {
     }
     if (G.derby) G.derby.done = true;
     const me = G.player; G.updateRanking();
-    if (!self && m.cut && R.state !== 'finished' && !G.derby) G.toast(T('L\'hôte a arrêté la course : chacun est classé à sa place du moment'), 4200);
+    if (!self && m.cut && R.state !== 'finished' && !G.derby) {
+      R.cut = me.dist < R.laps * Track.total / 2;          // avant la mi-course : le bilan ne compte rien (Game.settleQuick)
+      G.toast(T(R.cut ? 'L\'hôte a arrêté la course avant la moitié : elle ne compte pas' : 'L\'hôte a arrêté la course : chacun est classé à sa place du moment'), 4200);
+    }
     if (!self && R.state !== 'finished') {          // la course s'arrête (l'hôte l'a finie) : classé à sa place
       if (G.paused) G.setPause(false);
       R.state = 'finished'; R.endT = 0; G.resT = 9;
@@ -587,15 +591,17 @@ const NetRace = {
     if (!this.live || !NetRoom.host || !(P.g > 0)) return;
     const G = Game, c = G.cars[this.loc(P.g)]; if (!c || c.absent || !c.net) return;
     (this.left || (this.left = new Set())).add(c.idx);
-    c.net = 0; c._ns = null; AI.make(c, G.rng, c.pj.lat, false); c.ctrl = (cc, dt) => AI.control(cc, dt, G);
+    this.adopt(G, c);
     G.toast(T('L\'IA reprend la voiture de {n}', { n: P.n }), 2200);
     P.g = -1; this.checkGo();          // plus rien à lui envoyer de cette course
   },
+  /* une marionnette confiée à l'IA d'ici */
+  adopt(G, c) { c.net = 0; c._ns = null; AI.make(c, G.rng, c.pj.lat, false); c.ctrl = (cc, dt) => AI.control(cc, dt, G); },
   /* l'hôte est parti pendant la course : l'IA reprend toutes les marionnettes, la course se finit ici */
-  orphan(G) {
-    for (const c of G.cars) if (c.net && !c.absent) { c.net = 0; c._ns = null; AI.make(c, G.rng, c.pj.lat, false); c.ctrl = (cc, dt) => AI.control(cc, dt, G); }
+  orphan(G, quiet) {
+    for (const c of G.cars) if (c.net && !c.absent) this.adopt(G, c);
     this.released = true; this.ended = true; this.tr = new Map(); this.lock = null; if (this.settleDue) { this.settleDue = false; G.settle(); }
-    G.toast(T('L\'hôte s\'est déconnecté : l\'IA reprend les voitures, la course continue.'), 3600);
+    if (!quiet) G.toast(T('L\'hôte s\'est déconnecté : l\'IA reprend les voitures, la course continue.'), 3600);
   },
   /* fin de la course chez soi (retour au salon ou au menu) */
   stop(G) {
@@ -833,7 +839,7 @@ Online.enter.olRoom = 'oljoin';
 }
 
 Object.assign(I18N.en, {
-  'Place provisoire : {r}': 'Provisional place: {r}', 'L\'hôte a arrêté la course : chacun est classé à sa place du moment': 'The host stopped the race: everyone is classified where they were', 'Score de drift : {p} points': 'Drift score: {p} points',
+  'Place provisoire : {r}': 'Provisional place: {r}', 'L\'hôte a arrêté la course avant la moitié : elle ne compte pas': 'The host stopped the race before half distance: it does not count', 'L\'hôte a arrêté la course : chacun est classé à sa place du moment': 'The host stopped the race: everyone is classified where they were', 'Score de drift : {p} points': 'Drift score: {p} points',
   'Pilote': 'Driver', 'Pas de flashback en course en ligne': 'No flashback in an online race',
   'Course seule': 'Single race', 'Championnat · 3 manches': 'Championship · 3 rounds', 'Championnat · 5 manches': 'Championship · 5 rounds',
   'Connexion au serveur de salons impossible : réessaie plus tard.': 'Cannot reach the room server: try again later.',
