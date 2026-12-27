@@ -158,7 +158,7 @@ const MFD = (() => {
     const R = G.race, P = G.stratPlan, nx = P ? P.laps[0] : L.length && L[0].n ? L[0].laps[0] : null, x = (l) => clamp((l - 1) / R.laps * 100, 0, 100).toFixed(1), me = 1 + (c.dist || 0) / Track.total;
     const o = Strat.stops(G, c, Strat.left(G, c)), end = o.reach < 99 ? me + o.reach : null; let a = 0, b = 0, h = '';
     if (nx != null) { a = Math.max(1, nx - 2); b = Math.min(R.laps - 1, nx + 2); if (end != null) b = Math.max(a, Math.min(b, Math.floor(end))); }
-    h += '<div class="mfen"><u style="width:' + x(me) + '%"></u>' + (nx != null ? '<i style="left:' + x(a) + '%;width:' + (x(b + 1) - x(a)).toFixed(1) + '%"></i>' : '') + (end != null ? '<b style="left:' + x(end) + '%"></b>' : '') + '<em style="left:' + x(me) + '%"></em></div>';
+    h += '<div class="mfen" style="--ici:' + x(me) + '%">' + (nx != null ? '<i style="left:' + x(a) + '%;width:' + (x(b + 1) - x(a)).toFixed(1) + '%"></i>' : '') + (end != null ? '<b style="left:' + x(end) + '%"></b>' : '') + '<em style="left:' + x(me) + '%"></em></div>';
     const st = nx == null ? T('Aucun arrêt nécessaire') : c.lapNo < a ? T('Fenêtre : tours {a} à {b}', { a, b }) : c.lapNo <= b ? T('Fenêtre ouverte, jusqu\'au tour {b}', { b }) : T('Fenêtre dépassée : rentre vite');
     return h + '<div class="mfl"><span>' + T('T{l}', { l: 1 }) + '</span><b class="' + (nx == null ? '' : c.lapNo < a ? 'on' : c.lapNo <= b ? 'ok' : 'warn') + '">' + st + '</b><span>' + T('T{l}', { l: R.laps }) + '</span></div>';
   }

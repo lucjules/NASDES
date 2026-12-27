@@ -32,16 +32,8 @@
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); }); return b; };
   const row = document.querySelector('#results .btns');
   if (row) row.insertBefore(mk('btnHome', T('MENU'), 'alt', () => G.goHome()), row.firstChild);
-  const pb = document.querySelector('#pause .pbtns');
-  if (pb) { pb.insertBefore(mk('btnRestart', T('RECOMMENCER'), 'alt', () => G.restartRace()), pb.children[1] || null); pb.appendChild(mk('btnPauseHome', T('MENU PRINCIPAL'), 'alt', () => G.goHome())); }
-
-  /* en carrière (course principale) : ni « Menu » à l'arrivée (il faut passer par le QG pour encaisser), ni « Recommencer » ; « Abandonner » reste */
-  const sync = () => {
-    const cm = careerMain(), h = $('btnHome'), r = $('btnRestart'), m = $('btnPauseHome'), q = $('btnQuit');
-    if (h) h.style.display = cm ? 'none' : ''; if (r) r.style.display = cm ? 'none' : ''; if (m) m.style.display = cm ? 'none' : '';
-    if (q) q.style.display = cm || G.race.state === 'grid' || G.race.state === 'green' || G.race.state === 'qualy' ? '' : 'none';
-  };
-  const sp = G.setPause; G.setPause = function (p) { sp.call(this, p); if (p) sync(); };
+  /* en carrière (course principale) : pas de « Menu » à l'arrivée (il faut passer par le QG pour encaisser). Le menu pause : 15zzzl-pause.js */
+  const sync = () => { const h = $('btnHome'); if (h) h.style.display = careerMain() ? 'none' : ''; };
   G.resSync = function () { sync(); };          // R9 : appelé par Game.drawResults
 }
 
