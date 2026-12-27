@@ -159,12 +159,6 @@ TRACKS.lawn.asph = [0x5aa847, 0x468e38];          // bandes de tonte (avant 0x4f
   const tower = (c, us, side, d) => spot(c, us, side, d, 5, 5, (x, z, r) => { const { put, BOX } = c;
     put(BOX, x, 9, z, 3.2, 18, 3.2, r, rgb(0xd8dde3)); put(BOX, x, 19.2, z, 5, 2.4, 5, r, (cx, cy, cz, nx, ny) => (ny > 0.5 ? DARK : rgb(0x9fc3d8)));
     for (let k = 0; k < 8; k++) put(BOX, x, 3 + k * 1.7, z, 3.3, 1.1, 3.3, r, k & 1 ? rgb(0xffd23f) : WH); });
-  /* panneaux de distance avant les gros freinages (150, 100, 50 m : trois, deux, une barres) et postes de commissaires */
-  const boards = (c) => { const d = Track.def, f = {}, { put, BOX, clear } = c;
-    for (let k = 1; k < d.segs.length; k++) { const g = d.segs[k], pv = d.segs[k - 1]; if (g[0] !== 'A' || Math.abs(g[1]) < 60 || pv[0] !== 'S' || pv[1] < 170) continue;
-      const s0 = segS(d, k, 0), lat = g[1] > 0 ? -(Track.HW + (d.apronOuter || 0) + 2.5) : Track.HW + (d.apron || 0) + 2.5;
-      [150, 100, 50].forEach((m, j) => { Track.frame(s0 - m, f); const x = f.x + f.lx * lat, z = f.z + f.lz * lat, r = Math.atan2(f.lx, f.lz); if (!clear(x, z, 1.5)) return;
-        put(CYL6, x, 0.7, z, 0.14, 1.4, 0.14, 0, GREY); put(BOX, x, 2.0, z, 0.08, 1.5, 1.2, r, WH); for (let b = 0; b < 3 - j; b++) put(BOX, x, 1.6 + b * 0.4, z, 0.1, 0.2, 1.05, r, DARK); }); } };
   const marshals = (c, n) => { const { N, put, outer, clear, free, BOX, yaw } = c, OR = rgb(0xff7a1a); for (let k = 0; k < n; k++) { for (let t = 0; t < 6; t++) { const i = c.wrapI(Math.round((k + 0.5) / n * N) + t * 7); if (!free(i, 10)) continue;
     const p = outer(i, 2.5), r = yaw(i); if (!clear(p[0], p[2], 1.5)) continue; put(BOX, p[0], 1.1, p[2], 1.6, 2.2, 1.6, r, WH); put(BOX, p[0], 2.35, p[2], 2.0, 0.3, 2.0, r, OR); put(CYL6, p[0] + 0.6, 3.4, p[2], 0.06, 2, 0.06, 0, GREY); put(BOX, p[0] + 1.1, 4.0, p[2], 0.9, 0.6, 0.03, r, rgb(0xffd23f)); break; } } };
   Object.assign(THEMES3, {
@@ -201,8 +195,8 @@ TRACKS.lawn.asph = [0x5aa847, 0x468e38];          // bandes de tonte (avant 0x4f
         [rgb(0xff3b30), rgb(0xffb020), rgb(0x34c759)].forEach((col, j) => put(c.SPH, x - dx * 0.24, 4.3 - j * 0.4, z - dz * 0.24, 0.28, 0.28, 0.28, 0, col));
         put(TRI, x, 2.4, z, 0.75, 0.75, 1, r + Math.PI / 2, rgb(0xd62839)); put(TRI, x - dx * 0.04, 2.38, z - dz * 0.04, 0.55, 0.55, 1, r + Math.PI / 2, WH); }
       tents(c, [2, 4, 6, 8][c.LV], 10); },
-    /* Circuit des Collines (+ court, + long) : postes de commissaires, panneaux de distance, tour */
-    collines(c) { marshals(c, 5); boards(c); if (!tower(c, [0.03, 0.97, 0.06, 0.94, 0.1, 0.9, 0.14], -1, 8)) tower(c, [0.06, 0.94, 0.1, 0.9], 1, 10); flags(c, [2, 3, 4, 6][c.LV], 8); },
+    /* Circuit des Collines (+ court, + long) : postes de commissaires, tour (panneaux de distance : 05pb-decors.js) */
+    collines(c) { marshals(c, 5); if (!tower(c, [0.03, 0.97, 0.06, 0.94, 0.1, 0.9, 0.14], -1, 8)) tower(c, [0.06, 0.94, 0.1, 0.9], 1, 10); flags(c, [2, 3, 4, 6][c.LV], 8); },
 
     /* ---------- circuits 8 (05s-circuits8.js) ---------- */
     /* Triangle des Moulins : un moulin à vent dans chaque virage, tour de chronométrage, drapeaux */
@@ -247,7 +241,7 @@ TRACKS.lawn.asph = [0x5aa847, 0x468e38];          // bandes de tonte (avant 0x4f
       spot(c, [0.06, 0.94, 0.12, 0.88], -1, 46, 10, 10, (x, z, r) => { put(BOX, x, 3, z, 18, 6, 9, r, rgb(0xe6e2d8)); put(CYL, x, 12, z, 5, 24, 5, 0, rgb(0xe6e2d8)); put(CYL, x, 25.4, z, 9, 3.4, 9, 0, (cx, cy, cz, nx, ny) => (Math.abs(ny) > 0.5 ? DARK : rgb(0x7fb0c8))); put(CYL, x, 27.5, z, 10, 0.7, 10, 0, rgb(0xd0342c)); put(CYL6, x, 31, z, 0.2, 7, 0.2, 0, GREY); });          // tour de contrôle
       if (LV >= 1) for (let i = 0; i < N; i += Math.max(1, Math.round(30 / c.ds))) for (const p of [inner(i, -2), outer(i, -2)]) { if (!free(i, 8) || !clear(p[0], p[2], 4)) continue; put(CYL6, p[0], 0.2, p[2], 0.2, 0.4, 0.2, 0, GREY); put(BOX, p[0], 0.45, p[2], 0.26, 0.2, 0.26, 0, rgb(0x3a7bff)); }          // balises de piste
       spot(c, [0.2, 0.46, 0.8], -1, 12, 4, 4, (x, z) => { put(CYL6, x, 3.5, z, 0.16, 7, 0.16, 0, GREY); for (let m = 0; m < 5; m++) put3(c, CYL, x + 0.6 + m * 0.8, 6.8 - m * 0.12, z, 1.1 - m * 0.13, 0.8, 1.1 - m * 0.13, 0, 0, Math.PI / 2, m & 1 ? WH : rgb(0xff6a1a)); });          // manche à air
-      boards(c); marshals(c, 6); void MAX; },
+      marshals(c, 6); void MAX; },
     /* Circuit du Mont-Cendre : le volcan, sa lave et son panache au-dessus du circuit ; blocs de lave et fumerolles au bord de la piste */
     volcan(c) { const { N, LV, rnd, put, inner, outer, clear, parent, DODE } = c, LAVA = [0x2b2827, 0x383230, 0x443a35].map(rgb), f = Track.frame(segS(Track.def, 16, 0.5), {}), D = 900, x0 = f.x - f.lx * D, z0 = f.z - f.lz * D;
       { const G = new GeoBuilder(), S = 40, R = [[760, -20], [560, 45], [390, 130], [250, 240], [150, 345], [92, 410], [70, 398], [40, 375]], M0 = R.map(([r, h], j) => Array.from({ length: S }, (_, s) => { const a = s / S * TAU, w = 1 + (hash2(s % S, j + 5) - 0.5) * (j < 5 ? 0.14 : 0.08); return [x0 + Math.sin(a) * r * w, h + (hash2(s, j + 31) - 0.5) * (j && j < 7 ? 22 : 0), z0 + Math.cos(a) * r * w]; }));
@@ -262,6 +256,6 @@ TRACKS.lawn.asph = [0x5aa847, 0x468e38];          // bandes de tonte (avant 0x4f
       for (let k = 0; k < [5, 8, 11, 14][LV]; k++) puff(x0 + k * k * 3.2, 430 + k * 34, z0 + k * 14, 130 + k * 34, k < 2 ? 0x8a6a5a : 0x77726f, 0.5 - k * 0.025);          // panache poussé par le vent
       for (let k = 0; k < [30, 80, 150, 230][LV]; k++) { const i = (k * 61 + 13) % N, p = (k & 1 ? inner : outer)(i, 2 + rnd(k, 3) * 16), s = 0.8 + rnd(k, 5) * 3; if (clear(p[0], p[2], 3 + s)) put(DODE, p[0], s * 0.2, p[2], s * 1.3, s * 0.7, s, rnd(k, 7) * 6, LAVA[k % 3]); }
       if (LV >= 1) for (let k = 0; k < [0, 5, 8, 12][LV]; k++) { const i = (k * 211 + 90) % N, p = (k & 1 ? inner : outer)(i, 22 + rnd(k, 11) * 20); if (!clear(p[0], p[2], 16) || !c.free(i, 20)) continue; const y = Track.reliefAt(i * c.ds); for (let q = 0; q < 3; q++) puff(p[0] + q * 1.5, y + 2 + q * 3.5, p[2], 6 + q * 4, 0xd8d4d0, 0.3 - q * 0.07); }          // fumerolles
-      boards(c); marshals(c, 7); }
+      marshals(c, 7); }
   });
 }

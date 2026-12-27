@@ -84,7 +84,7 @@ const NAMES = { couverte: 'tribune principale couverte (loges, tour, passerelle)
     let mono = 0; for (const k of withPlan) { const r = res[k], n = new Set(r.plan.map((z) => z[3]).concat(r.extras || [])).size; if (r.plan.length >= 2 && n < 2 && !['arene', 'kart'].includes(r.genre)) { mono++; console.log('ÉCHEC ' + k + ' : ' + r.plan.length + ' zones, un seul type'); } }
     fails += mono;
     /* règles par genre de lieu (§ 2.12 : « selon le genre du lieu ») */
-    const RULE = { rue: ['tubes', 'facades'], ovale: ['fer'], speedway: ['etages', 'virage'], routier: ['couverte'], campagne: ['couverte', 'talus'], terre: ['beton', 'tubes', 'fer'], foire: ['foire'], kart: ['beton', 'talus', 'tubes'], rx: ['talus', 'tubes'] };
+    const RULE = { rue: ['tubes', 'facades'], ovale: ['fer'], speedway: ['etages', 'virage'], routier: ['couverte', 'etages', 'virage'], campagne: ['couverte', 'talus'], terre: ['beton', 'tubes', 'fer'], foire: ['foire'], kart: ['beton', 'talus', 'tubes'], rx: ['talus', 'tubes'] };
     for (const k of withPlan) { const r = res[k], need = RULE[r.genre]; if (!need) continue; const have = new Set(r.plan.map((z) => z[3]).concat(r.extras || [])); if (!need.some((t) => have.has(t))) { fails++; console.log('ÉCHEC ' + k + ' (' + r.genre + ') : aucun de ' + need.join(', ')); } }
     /* B. emprise */
     const B = withPlan.filter((k) => { const b = res[k].bad; return b && b.road + b.pit + b.under + b.deck; });

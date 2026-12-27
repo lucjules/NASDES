@@ -99,7 +99,7 @@ function buildTheme(B, S, parent) {
      avant, des sapins se dressaient au milieu de la route du Saut-de-Mouton. Un objet bas (moins de 5 m) dont le centre tombe sur
      une piste n'est pas posé */
   const PJ5 = { s: 0, lat: 0 }, nearRoad = (x, z, m) => { Track.project(x, z, PJ5); return Math.abs(PJ5.lat) < Track.HW + m; };
-  const put = (g, x, y, z, sx, sy, sz, rot, col) => { if (y - sy / 2 < 5 && nearRoad(x, z, 0.5)) return; Q.setFromAxisAngle(Y, rot || 0); M.compose(P.set(x, y, z), Q, SC.set(sx, sy, sz)); B.addGeo(g, M, typeof col === 'function' ? col : () => col, 0); };
+  const put = (g, x, y, z, sx, sy, sz, rot, col) => { if (y - sy / 2 < 5 && (nearRoad(x, z, 0.5) || Decors.vue(x, z))) return; Q.setFromAxisAngle(Y, rot || 0); M.compose(P.set(x, y, z), Q, SC.set(sx, sy, sz)); B.addGeo(g, M, typeof col === 'function' ? col : () => col, 0); };
   const yaw = (i) => Math.atan2(S.LX[i], S.LZ[i]);
   const step = Math.max(1, Math.round((LV === 0 ? 60 : 30) / ds)), outer = (i, d) => pt(i, E - d, 0), inner = (i, d) => pt(i, Track.infLat + d, 0);
   const free = (i, m) => !standTiers(i * ds) && !nearPit(i * ds, m || 30);
@@ -137,13 +137,13 @@ function buildTheme(B, S, parent) {
     sand.position.set(f.x - f.lx * (dist + 20), -0.22, f.z - f.lz * (dist + 20)); parent.add(sand);
     const ROCK = [rgb(0x8a8378), rgb(0x9a9284), rgb(0x7b756c)], TRUNK = rgb(0x8b6a43), PALM = rgb(0x2f8f46), DODE = new THREE.DodecahedronGeometry(1, 0);
     for (let i = 0; i < N; i += step) {
-      if (rnd(i, 21) < 0.5 && free(i)) { const p = outer(i, 10 + rnd(i, 23) * 20), h = 5 + rnd(i, 25) * 4; if (Tribunes.treeOk(p[0], p[2], 3)) { put(CYL, p[0], h / 2, p[2], 0.35, h, 0.35, 0, TRUNK); for (let k = 0; k < 5; k++) put(CONE, p[0] + Math.cos(k * 1.26) * 1.4, h + 0.1, p[2] + Math.sin(k * 1.26) * 1.4, 1.1, 0.5, 3.0, k * 1.26, PALM); } }
+      if (rnd(i, 21) < 0.5 && free(i) && Track.def.scape !== 'dunes') { const p = outer(i, 10 + rnd(i, 23) * 20), h = 5 + rnd(i, 25) * 4; if (Tribunes.treeOk(p[0], p[2], 3)) { put(CYL, p[0], h / 2, p[2], 0.35, h, 0.35, 0, TRUNK); for (let k = 0; k < 5; k++) put(CONE, p[0] + Math.cos(k * 1.26) * 1.4, h + 0.1, p[2] + Math.sin(k * 1.26) * 1.4, 1.1, 0.5, 3.0, k * 1.26, PALM); } }
       if (rnd(i, 27) < 0.35) { const p = inner(i, 20 + rnd(i, 29) * 40), s = 2 + rnd(i, 31) * 5; put(DODE, p[0], s * 0.4, p[2], s, s * 0.8, s, rnd(i, 33) * 6, ROCK[(rnd(i, 35) * 3) | 0]); }
     }
   } else if (th === 'hills') {                                   // collines : sapins serrés, clôtures de prés
-    const PINE = [rgb(0x24683c), rgb(0x2c7444), rgb(0x1f5c35)], TRUNK = rgb(0x6b4b2f), FENCE = rgb(0xa58a63);
+    const PINE = [rgb(0x24683c), rgb(0x2c7444), rgb(0x1f5c35)], TRUNK = rgb(0x6b4b2f), FENCE = rgb(0xa58a63), CYP = Track.def.scape === 'toscane';          // toscane : des cyprès, étroits et sombres
     for (let i = 0; i < N; i += Math.max(1, (step / 2) | 0)) {
-      for (const side of [0, 1]) { if (rnd(i, 41 + side) > 0.7) continue; const p = side ? inner(i, 12 + rnd(i, 43) * 50) : outer(i, 14 + rnd(i, 45) * 70), h = 7 + rnd(i, 47 + side) * 9; if (nearRoad(p[0], p[2], 1 + h * 0.23) || !Tribunes.treeOk(p[0], p[2], h * 0.23)) continue; put(CYL, p[0], 1, p[2], 0.5, 2, 0.5, 0, TRUNK); put(CONE, p[0], 2 + h / 2, p[2], h * 0.45, h, h * 0.45, 0, PINE[(rnd(i, 49) * 3) | 0]); }          // ni le tronc ni les branches sur une autre portion de piste
+      for (const side of [0, 1]) { if (rnd(i, 41 + side) > 0.7) continue; const p = side ? inner(i, 12 + rnd(i, 43) * 50) : outer(i, 14 + rnd(i, 45) * 70), h = 7 + rnd(i, 47 + side) * 9; if (nearRoad(p[0], p[2], 1 + h * 0.23) || !Tribunes.treeOk(p[0], p[2], h * 0.23)) continue; put(CYL, p[0], 1, p[2], 0.5, 2, 0.5, 0, TRUNK); if (CYP) put(CONE, p[0], 1 + h * 0.62, p[2], h * 0.2, h * 1.25, h * 0.2, 0, rgb(0x2c4a2c)); else put(CONE, p[0], 2 + h / 2, p[2], h * 0.45, h, h * 0.45, 0, PINE[(rnd(i, 49) * 3) | 0]); }          // ni le tronc ni les branches sur une autre portion de piste
       if (i % (step * 2) === 0 && free(i) && !(Track.def.rails && [-step, 0, step].some((k) => { const q = outer((i + k + N) % N, 9); return Barriers.inRunoff(q[0], q[2]); }))) { const p = outer(i, 9);          // pas à travers un dégagement (rambardes variables)
         const L = ds * step * 2, r = yaw(i) + Math.PI / 2, ux = Math.sin(r), uz = Math.cos(r);
         if ([-0.5, -0.25, 0, 0.25, 0.5].some((t) => nearRoad(p[0] + ux * L * t, p[2] + uz * L * t, 2))) continue;          // circuit sinueux : la clôture tombait sur une autre portion de la piste          // clôture de pré : deux lisses sur des piquets (avant : une planche pleine de 1,4 m, comme un mur)
@@ -218,8 +218,11 @@ function liftWorld(parent) {
   const lift = (x, z) => { const gx = x * 0.5, gz = z * 0.5, ix = Math.floor(gx), iz = Math.floor(gz), fx = gx - ix, fz = gz - iz;          // grille de 2 m, interpolée (pas de marches)
     return (at(ix, iz) * (1 - fx) + at(ix + 1, iz) * fx) * (1 - fz) + (at(ix, iz + 1) * (1 - fx) + at(ix + 1, iz + 1) * fx) * fz; };
   DECOR_LIFT = { def: Track.def, lift };          // gardé pour le décor ajouté après coup (touffes d'herbe, drapeaux…)
+  /* un groupe posé à sa place monte d'un bloc. Avant : ses pièces, en coordonnées du groupe, prenaient la hauteur du centre du monde, et les
+     feux de départ flottaient au-dessus du portique ou cachaient le nom du circuit */
+  const bloc = new Set(); for (const g of parent.children) if (g.isGroup && !g.userData.noLift && g.position.lengthSq() > 1e-6) { let fixe = false; g.traverse((o) => { if (o.userData.noLift) fixe = true; }); if (fixe) continue; g.position.y += lift(g.position.x, g.position.z); g.traverse((o) => bloc.add(o)); }
   parent.traverse((o) => {
-    if (!o.isMesh || !o.geometry || o.userData.noLift) return;
+    if (!o.isMesh || !o.geometry || o.userData.noLift || bloc.has(o)) return;
     const g = o.geometry;
     if (o.isInstancedMesh) { for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, T); const e = T.elements; e[13] += lift(e[12], e[14]); o.setMatrixAt(i, T); } o.instanceMatrix.needsUpdate = true; if (o.boundingSphere) o.computeBoundingSphere(); return; }
     if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius > 2500) return;          // sol, mer, plage
