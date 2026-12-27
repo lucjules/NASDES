@@ -176,7 +176,7 @@ const Save = (() => {
     if (typeof modes3San === 'function') modes3San(m, o);          // défis de la semaine, championnat sur mesure, mode histoire (15w-modes3.js)
     if (typeof laySan === 'function') o.lay = laySan(m.lay);          // disposition du HUD et des commandes tactiles (15u-ui3.js)
     if (typeof Ecuries !== 'undefined') o.teams = Ecuries.san(m.teams);          // audit 8 (lot G) : écuries renommées et repeintes
-    o.klass = int(m.klass, 0, CAR_CLASSES.length - 1, 0); o.tuto = m.tuto ? 1 : 0; o.cmd = m.cmd ? 1 : 0;
+    o.klass = int(m.klass, 0, CAR_CLASSES.length - 1, 0); o.tuto = m.tuto ? 1 : 0; if (m.cmd) o.cmd = int(m.cmd, 1, 2, 1);
     o.sflags = {}; if (m.sflags && typeof m.sflags === 'object') for (const k of Object.keys(m.sflags).slice(0, 120)) if (/^[a-z0-9_]{2,20}$/.test(k) && m.sflags[k]) o.sflags[k] = 1;          // trophées d'histoire (lot 6)
     if (m.cs && typeof m.cs === 'object') for (const k of Object.keys(m.cs).slice(0, 40)) { const s = m.cs[k]; if (!/^[a-z]{2,8}$/.test(k) || !s || typeof s !== 'object') continue; o.cs[k] = { races: int(s.races, 0, 1e6, 0), wins: int(s.wins, 0, 1e6, 0), podiums: int(s.podiums, 0, 1e6, 0), natWins: int(s.natWins, 0, 1e6, 0), roadWins: int(s.roadWins, 0, 1e6, 0), best: int(s.best, 1, 99, 99), titles: [0, 1, 2].map((i) => int(Array.isArray(s.titles) ? s.titles[i] : 0, 0, 999, 0)) }; }
     if (m.unlock && typeof m.unlock === 'object' && Array.isArray(m.unlock.cats)) for (const id of m.unlock.cats) if (typeof CATEGORIES !== 'undefined' && CATEGORIES.some((k) => k.id === id) && !o.unlock.cats.includes(id)) o.unlock.cats.push(id);
