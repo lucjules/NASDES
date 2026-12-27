@@ -17,7 +17,11 @@ const GFX_LV = [null,
   { ratio: 2, look: 3, scen: 3, lod: 3, aniso: 16 },
   { ratio: 2, look: 4, scen: 3, lod: 4, ss: 1.5, aniso: 16 }          // Hyper Max : suréchantillonnage (image ultra nette) ; voitures au niveau de détail 4 (carrosseries et roues plus rondes)
 ];
-const CarLOD = { lv: 2, park: null };          // park : voiture au garage (sans pilote ; off : numéro de la roue démontée, −1 : aucune), le temps d'une construction (Showroom)
+const CarLOD = { lv: 2, park: null,
+  /* détail d'une voiture de la course (rebuildCar) : en Moyen et en Haut, celle du joueur, la plus grande à l'écran, est aussi fine qu'en Très haut (vitres
+     transparentes, habitacle, joints) ; en Moyen, les autres sont au détail Haut de près et au détail Moyen de loin (FarBody, 15zzp-ombres.js). Avant : sur
+     téléphone, toutes les voitures étaient des formes nues, sans joints ni jantes */
+  of(car) { const l = this.lv; if (l < 1 || l > 2 || typeof Game === 'undefined' || !Game.cars) return l; return car === Game.player ? 3 : l < 2 && Game.cars.includes(car) ? 2 : l; } };          // park : voiture au garage (sans pilote ; off : numéro de la roue démontée, −1 : aucune), le temps d'une construction (Showroom)
 
 const Gfx = (() => {
   /* refonte R0 : la requête « pointeur grossier » est lue une fois puis suivie par son événement `change`

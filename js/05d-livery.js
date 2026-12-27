@@ -17,6 +17,10 @@ const LIVERY = {
   RIMS: [0x9ea3ad, 0x1b1d22, 0xd4a017, 0xf2f4f7, -1],                 // -1 : couleur d'accent
   WINGS: [{ name: 'Standard', need: null }, { name: 'Bas', need: null }, { name: 'Haut', need: 'medal_gold' }, { name: 'Aucun', need: 'champion' }]
 };
+/* l'habillage d'une écurie adverse : motif et couleur des jantes, toujours les mêmes pour ses deux voitures. Avant : la même livrée à bandes et les mêmes
+   jantes grises pour tout le plateau, dans toutes les catégories */
+const TEAM_LOOK = [['stripe', 0], ['side', 1], ['none', 2], ['spine', 3], ['zones3', 1], ['fade', 0], ['belt', 1], ['half', 0], ['stripe', 1], ['spine', 2], ['side', 0], ['belt', 3]];
+function teamLook(car) { const t = car.tm >= 0 ? car.tm * 5 + 1 : (car.id | 0) * 7, [pat, rim] = TEAM_LOOK[t % TEAM_LOOK.length]; return { pat, rim: LIVERY.RIMS[rim] }; }
 let CUR_LV = null;          // livrée du joueur pendant la construction de sa carrosserie (zone 3, jantes, casque : voir 15q-custom.js)
 const helmCol = (acc) => (CUR_LV && CUR_LV.hc1 >= 0 ? rgb(CUR_LV.hc1) : acc);          // casque des cockpits ouverts
 /* le casque du joueur : deux couleurs et 11 décors (CUSTOM.HPAT), le même dessin sur toutes les voitures, cockpit ouvert ou fermé.
@@ -60,6 +64,8 @@ function bodyColorFn(pat, body, acc, dark, yLo, yMid) {
       case 'chevron': if (top && ((cz + Math.abs(cx) * 1.3 + 10) % 1.1) < 0.42) return acc; return body;
       case 'checker': if (top && ((Math.floor(cx * 3) + Math.floor(cz * 3)) & 1) && cz > 0.9) return acc; if (side && ((Math.floor(cz * 3) + Math.floor(cy * 6)) & 1) && cz < -1.2) return acc; return body;
       case 'side': return side ? acc : body;
+      case 'spine': return top && Math.abs(cx) < 0.33 ? acc : body;          // bande centrale seule
+      case 'belt': return side && cy > yMid ? acc : body;          // haut des flancs seul
       default: if (top) return Math.abs(cx) < 0.33 ? acc : body; if (side) return cy < yMid ? acc : body; return body;      // bandes de course (motif d'origine)
     }
   };

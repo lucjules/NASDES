@@ -11,7 +11,7 @@ const TerreFermees = (() => {
   const CAGE = [0.78, 0.8, 0.82], RED = [0.72, 0.09, 0.12], MESH = [0.2, 0.21, 0.23], WOOD = [0.42, 0.27, 0.15], RUST = [0.36, 0.2, 0.12];
 
   /* ---------- rallycross : compactes à quatre roues motrices, hautes sur pattes ---------- */
-  const rx = (o) => Object.assign({ ax: [[1.3, 0.785, 0.34, 0.32], [-1.25, 0.785, 0.34, 0.32]], gap: 0.075, y0: 0.2, up: 0.1, wm: 0.97, xi: 0.585, fl: [0.075, 0.46, 0.72], win: 1, sill: [0.08, 0.1], zd: 0.8, mid: 0.6, wbow: 0.07, spk: 6, xm: 0.94, tum: 0.05, reach: 0.66, crown: 0.035, hs: 0.98 }, o);
+  const rx = (o) => Object.assign({ ax: [[1.3, 0.785, 0.34, 0.32], [-1.25, 0.785, 0.34, 0.32]], gap: 0.075, y0: 0.2, up: 0.2, rc: 0.05, wm: 0.97, xi: 0.585, fl: [0.075, 0.46, 0.72], win: 1, sill: [0.08, 0.1], zd: 0.8, mid: 0.6, wbow: 0.07, spk: 6, xm: 0.94, tum: 0.05, reach: 0.66, crown: 0.035, hs: 0.98 }, o);
   /* bavettes, sabot, rampe de crochets, évent de toit */
   const rxCommon = (K) => {
     const { DARK, BLACK, CHROME, STEEL } = K.C, L = K.L;
@@ -28,7 +28,7 @@ const TerreFermees = (() => {
     const g = new THREE.BoxGeometry(0.02, 0.34, 0.56); deform(g, (p) => { if (p.z > 0 && p.y > 0) p.y -= 0.13; if (p.z > 0 && p.y < 0) p.y += 0.06; }); for (const s of [1, -1]) K.B.addGeo(g.clone(), new THREE.Matrix4().makeTranslation(s * (span / 2 + 0.006), y + 0.03, z - 0.05), () => DARK, 0, 1);
     if (K.L >= 3) K.pair(0.006, 0.1, 0.3, span / 2 + 0.018, y + 0.03, z - 0.1, K.acc, 1);
   };
-  const valance = (K, w) => { rearSkin(K, [[-w, 0.31], [w, 0.31], [w - 0.06, 0.45], [0.06 - w, 0.45]], K.C.BLACK, 0.006, 1); if (K.L >= 2) for (const x of [-0.66, -0.33, 0, 0.33, 0.66]) rearSkin(K, rect(x * w - 0.008, x * w + 0.008, 0.31, 0.45), K.C.DARK, 0.02, 1); };          // bas de parechoc
+  const valance = (K, w) => { rearSkin(K, [[-w, 0.41], [w, 0.41], [w - 0.06, 0.54], [0.06 - w, 0.54]], K.C.BLACK, 0.006, 1); if (K.L >= 2) for (const x of [-0.66, -0.33, 0, 0.33, 0.66]) rearSkin(K, rect(x * w - 0.008, x * w + 0.008, 0.41, 0.54), K.C.DARK, 0.02, 1); };          // bas de parechoc
   const RX = [
     /* Morvane Cigale : compacte haute, nez court, hayon droit, deux projecteurs par phare */
     rx({ z: [-2.02, 2.02], top: [[-2.02, 1.02], [-1.3, 1.07], [0.6, 1.02], [1.3, 0.97], [1.72, 0.88], [2.02, 0.74]], wid: [[-2.02, 0.84], [-1.25, 0.9], [0, 0.88], [1.3, 0.9], [2.02, 0.8]], cab: [-1.94, -1.5, 0.06, 0.82], yr: 1.5, yrR: 1.46, xr: 0.63, xrR: 0.59, xb: 0.78, xbR: 0.73, q: [0.3, 0.22], head: [0.34, 1.17, -0.36], bow: [0.13, 0.06],
@@ -70,7 +70,7 @@ const TerreFermees = (() => {
   ];
 
   /* ---------- late models : une planche de tôle, flancs plats, grand becquet transparent ---------- */
-  const late = (o) => Object.assign({ ax: [[1.42, 0.79, 0.32, 0.32], [-1.42, 0.785, 0.32, 0.34]], gap: 0.07, y0: 0.15, up: 0.1, wm: 0.968, fl: [0.02, 0.5], zd: 0.86, wbow: 0.05, xm: 0.88, ym: 0.12, tum: 0.03, reach: 0.64, spk: 8, bow: [0.1, 0.03] }, o);
+  const late = (o) => Object.assign({ fan: 2, ax: [[1.42, 0.79, 0.32, 0.32], [-1.42, 0.785, 0.32, 0.34]], gap: 0.07, y0: 0.15, up: 0.24, wm: 0.968, fl: [0.02, 0.5], zd: 0.86, wbow: 0.05, xm: 0.88, ym: 0.12, tum: 0.03, reach: 0.64, spk: 8, bow: [0.1, 0.03] }, o);
   const lateSpoiler = (K, h) => {          // becquet : tôle inclinée, jambes de force, dérives
     const { DARK } = K.C, z = K.z0 + 0.05, y = K.deckY(0.4, z); K.B.addGeo(new THREE.BoxGeometry(1.76, h, 0.016, K.L >= 3 ? 8 : 1, 1, 1).rotateX(-0.4), new THREE.Matrix4().makeTranslation(0, y + h * 0.44, z - 0.05), () => K.acc, 0, 1);
     if (K.L >= 1) for (const x of [-0.75, -0.25, 0.25, 0.75]) K.bar([x, y - 0.01, z + 0.3], [x, y + h * 0.66, z - 0.05], 0.015, DARK, 1); const g = new THREE.BoxGeometry(0.014, h, 0.42); deform(g, (p) => { if (p.z > 0 && p.y > 0) p.y -= h * 0.86; }); for (const s of [1, -1]) K.B.addGeo(g.clone(), new THREE.Matrix4().makeTranslation(s * 0.885, y + h * 0.46, z + 0.1), () => K.acc, 0, 1);
@@ -82,12 +82,12 @@ const TerreFermees = (() => {
         splitter(K, 1.72, 0.12, 0.07, {}); mouth(K, [[-0.42, 0.2], [0.42, 0.2], [0.36, 0.36], [-0.36, 0.36]], 5, { one: 1 }); mouth(K, [[0.52, 0.2], [0.72, 0.21], [0.72, 0.31], [0.5, 0.3]], 3, {});
         skin(K, 'nose', [[0.42, 0.44], [0.76, 0.42], [0.78, 0.54], [0.48, 0.55]], K.C.BLACK, { off: 0.006 }); skin(K, 'nose', [[0.46, 0.455], [0.74, 0.44], [0.755, 0.525], [0.51, 0.535]], K.C.LITE, { off: 0.012 });
       },
-      rear(K) { const { BLACK, TAIL, DARK } = K.C; rearSkin(K, rect(-0.82, 0.82, 0.62, 0.78), BLACK, 0.006, 1); rearSkin(K, rect(0.46, 0.8, 0.65, 0.75), TAIL, 0.014); if (K.L >= 1) for (let i = 0; i < 9; i++) rearSkin(K, rect(-0.72 + i * 0.16, -0.62 + i * 0.16, 0.34, 0.54), DARK, 0.008, 1); K.box(1.5, 0.05, 0.05, 0, 0.3, K.z0 - 0.02, CAGE); lateSpoiler(K, 0.24); },
+      rear(K) { const { BLACK, TAIL, DARK } = K.C; rearSkin(K, rect(-0.82, 0.82, 0.62, 0.78), BLACK, 0.006, 1); rearSkin(K, rect(0.46, 0.8, 0.65, 0.75), TAIL, 0.014); if (K.L >= 1) for (let i = 0; i < 9; i++) rearSkin(K, rect(-0.72 + i * 0.16, -0.62 + i * 0.16, 0.42, 0.56), DARK, 0.008, 1); K.box(1.3, 0.05, 0.05, 0, 0.385, K.z0 - 0.02, CAGE); lateSpoiler(K, 0.24); },
       trim(K) { lateTrim(K); } }),
     /* Ironwood Splinter : un vrai coin. Nez au sol, poupe très haute, panneaux de custode en aileron de requin */
     late({ z: [-2.24, 2.28], top: [[-2.24, 1.0], [-1.4, 0.97], [0.3, 0.87], [1.1, 0.81], [1.45, 0.765], [1.85, 0.57], [2.28, 0.34]], wid: [[-2.24, 0.92], [-1.42, 0.95], [0, 0.945], [1.42, 0.95], [2.28, 0.88]], cab: [-1.12, -0.7, 0.1, 0.84], yr: 1.27, yrR: 1.26, xr: 0.6, xb: 0.77, xbR: 0.73, q: [1, 1], mid: 0.54, head: [0.3, 1.0, -0.3], bow: [0.07, 0.02],
       front(K) { splitter(K, 1.8, 0.11, 0.07, {}); mouth(K, [[-0.6, 0.17], [0.6, 0.17], [0.54, 0.27], [-0.54, 0.27]], 4, { one: 1 }); skin(K, 'nose', [[0.5, 0.42], [0.8, 0.39], [0.82, 0.47], [0.56, 0.52]], K.C.BLACK, { off: 0.006 }); skin(K, 'nose', [[0.54, 0.43], [0.78, 0.405], [0.8, 0.46], [0.59, 0.505]], K.C.LITE, { off: 0.012 }); },
-      rear(K) { const { BLACK, TAIL, DARK } = K.C; rearSkin(K, rect(-0.84, 0.84, 0.72, 0.88), BLACK, 0.006, 1); rearSkin(K, rect(0.4, 0.82, 0.76, 0.84), TAIL, 0.014); rearSkin(K, rect(-0.7, 0.7, 0.34, 0.62), DARK, 0.008, 1); K.box(1.5, 0.05, 0.05, 0, 0.3, K.z0 - 0.02, CAGE); lateSpoiler(K, 0.2); },
+      rear(K) { const { BLACK, TAIL, DARK } = K.C; rearSkin(K, rect(-0.84, 0.84, 0.72, 0.88), BLACK, 0.006, 1); rearSkin(K, rect(0.4, 0.82, 0.76, 0.84), TAIL, 0.014); rearSkin(K, rect(-0.7, 0.7, 0.42, 0.62), DARK, 0.008, 1); K.box(1.3, 0.05, 0.05, 0, 0.385, K.z0 - 0.02, CAGE); lateSpoiler(K, 0.2); },
       trim(K) {
         lateTrim(K); for (const s of [1, -1]) { const n = 8, P = []; for (let i = 0; i <= n; i++) { const t = i / n, z = K.sp(K.rb - 0.05, -2.1, t), x = K.sp(K.XR(K.rb), 0.74, t), y0 = z > K.cb ? K.sp(K.yC, K.YR(K.rb), (z - K.cb) / (K.rb - K.cb)) : K.deckY(x, z); P.push([[s * x, y0 - 0.02, z], [s * x, Math.max(y0 + 0.01, K.sp(K.YR(K.rb), K.deckY(x, -2.1) + 0.02, t ** 0.8)), z]]); } K.grid(P, K.body, () => [s, 0, 0], 0); K.grid(P.map((r) => r.map((p) => [p[0] - s * 0.012, p[1], p[2]])), K.body, () => [-s, 0, 0], 0); }
       } })
@@ -100,7 +100,7 @@ const TerreFermees = (() => {
 
   /* ---------- legends : coupé des années 30 à l'échelle 5/8 ---------- */
   const LEGENDS = [{
-    ax: [[0.93, 0.6, 0.3, 0.22], [-0.93, 0.6, 0.3, 0.24]], gap: 0.06, y0: 0.17, up: 0.12, wm: 0.775, fl: [0.09, 0.3], xi: 0.455, z: [-1.47, 1.5], mid: 0.62, spk: 5,
+    fan: 2, ax: [[0.93, 0.6, 0.3, 0.22], [-0.93, 0.6, 0.3, 0.24]], gap: 0.06, y0: 0.17, up: 0.16, rc: 0, pin: 0, wm: 0.775, fl: [0.09, 0.3], xi: 0.455, z: [-1.47, 1.5], mid: 0.62, spk: 5,
     top: [[-1.58, 0.56], [-1.25, 0.76], [-0.93, 0.82], [-0.45, 0.88], [0.3, 0.9], [0.6, 0.76], [0.93, 0.74], [1.25, 0.66], [1.58, 0.46]], cen: [[-1.58, 0.62], [-1.2, 0.86], [-0.6, 0.94], [0.4, 0.98], [1.0, 0.98], [1.4, 0.94], [1.58, 0.88]], hx: [0.27, 0.13], wid: [[-1.58, 0.56], [-0.93, 0.68], [-0.3, 0.64], [0.35, 0.64], [0.93, 0.68], [1.58, 0.54]],
     cab: [-1.22, -0.72, 0.08, 0.4], yr: 1.47, yrR: 1.4, xr: 0.47, xrR: 0.42, xb: 0.56, xbR: 0.46, q: [0.5, 0.5], arch: 0.07, bg: [0.42, 0.9], crown: 0.055, win: 1, sill: [0.09, 0.05], zd: 0.38, zm: 0.08, xm: 0.72, ym: 0.12, tum: 0.02, wbow: 0.03, head: [0.2, 1.14, -0.38], hs: 0.9, reach: 0.5, bow: [0.05, 0.12],
     front(K) {
@@ -120,7 +120,7 @@ const TerreFermees = (() => {
   }];
 
   /* ---------- derby : grosses américaines, sans vitres, déjà pliées ---------- */
-  const derby = (o) => Object.assign({ ax: [[1.6, 0.83, 0.34, 0.3], [-1.6, 0.83, 0.34, 0.3]], gap: 0.09, y0: 0.26, up: 0.08, wm: 1.0, fl: [0.02, 0.5], bare: 1, mid: 0.62, zd: 0.9, tum: 0.03, reach: 0.66, spk: 5, head: [0.4, 1.18, -0.36] }, o);
+  const derby = (o) => Object.assign({ fan: 2, ax: [[1.6, 0.83, 0.34, 0.3], [-1.6, 0.83, 0.34, 0.3]], gap: 0.09, y0: 0.26, up: 0.12, rc: 0, wm: 1.0, fl: [0.02, 0.5], bare: 1, mid: 0.62, zd: 0.9, tum: 0.03, reach: 0.66, spk: 5, head: [0.4, 1.18, -0.36] }, o);
   const derbyCommon = (K) => {
     const { BLACK, STEEL, GUN, CHROME } = K.C, L = K.L; if (L < 1) return;
     /* barreaux à la place du pare-brise, chaînes de capot, croix de peinture, portières soudées par des plats */

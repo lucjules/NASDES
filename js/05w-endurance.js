@@ -43,7 +43,7 @@
   const row = (K, x0, x1, y, h, col, off, one) => rearSkin(K, rect(x0, x1, y - h / 2, y + h / 2), col, off, one);
 
   /* ---------- endurance : deux grandes ailes, une bulle étroite entre elles, un capot moteur qui file jusqu'à la poupe ---------- */
-  const endu = (o) => Object.assign({ gap: 0.04, y0: 0.1, up: 0.14, wm: 0.995, fl: [0.028, 0.46], hx: [0.36, 0.16], win: 1, sill: [0.13, 0.045], zd: 0.72, mid: 0.4, xi: 0.522, wbow: 0.12, crown: 0.025, q: [1, 1], bg: [1, 1], arch: 0.05, bow: [0.16, 0.05], zm: 0.36, xm: 0.76, ym: 0.17, tum: 0.05, reach: 0.6, spk: 12, hs: 0.86, pr: 0.9 }, o);
+  const endu = (o) => Object.assign({ gap: 0.04, y0: 0.1, up: 0.28, wm: 0.995, fl: [0.028, 0.46], hx: [0.36, 0.16], win: 1, sill: [0.13, 0.045], zd: 0.72, mid: 0.4, xi: 0.522, wbow: 0.12, crown: 0.025, q: [1, 1], bg: [1, 1], arch: 0.05, bow: [0.16, 0.05], zm: 0.36, xm: 0.76, ym: 0.17, tum: 0.05, reach: 0.6, spk: 12, hs: 0.86, pr: 0.9 }, o);
   const HAX = [[1.5, 0.77, 0.34, 0.36], [-1.55, 0.74, 0.35, 0.42]];
   /* ouïes au-dessus des roues, prise d'air derrière la roue avant, trappes et prises rapides */
   const enduTrim = (K) => {
@@ -89,7 +89,7 @@
       },
       trim(K) { enduTrim(K); scoop(K, 0.36, 0.12, 0.46, -0.36); seams(K, [[0.4, 1.08], [0.38, 1.4], [0.34, 1.55], [0, 1.58]], null); skin(K, 'side', [[-0.98, 0.3], [-0.72, 0.26], [-0.72, 0.56], [-0.94, 0.62]], K.C.BLACK); } })
   ];
-  /* Prototype : la caisse étroite et toute ronde des équipes privées. Optiques debout au bout des ailes, longue dérive jusqu'à l'aileron */
+  /* Prototype : la caisse étroite et toute ronde des équipes privées. Optiques debout au bout des ailes, feux ronds, aileron bas */
   const PROTO = [
     endu({ ax: [[1.5, 0.73, 0.34, 0.34], [-1.5, 0.71, 0.35, 0.38]], wm: 0.946, z: [-2.24, 2.14], top: [[-2.24, 0.7], [-1.9, 0.8], [-1.45, 0.85], [-0.75, 0.74], [0.1, 0.62], [0.75, 0.68], [1.4, 0.84], [1.8, 0.79], [1.98, 0.64], [2.14, 0.46]], cen: [[-2.24, 0.66], [-1.6, 0.66], [-0.5, 0.62], [0.5, 0.62], [1.1, 0.58], [1.7, 0.5], [2.14, 0.42]], hx: [0.34, 0.17],
       wid: [[-2.24, 0.88], [-1.5, 0.905], [-0.4, 0.84], [0.5, 0.82], [1.5, 0.905], [2.14, 0.78]], cab: [-2.05, -0.56, 0.06, 0.92], yr: 1.06, yrR: 1.04, xr: 0.36, xrR: 0.32, xb: 0.52, xbR: 0.13, crown: 0.045, arch: 0.07, wbow: 0.15, head: [0.17, 0.83, -0.14], xm: 0.72, bow: [0.2, 0.06], fl: [0.03, 0.42], mid: 0.44, spk: 10,
@@ -98,14 +98,17 @@
         skin(K, 'nose', [[0.58, 0.47], [0.74, 0.47], [0.76, 0.7], [0.62, 0.7]], BLACK, { off: 0.008 }); for (const y of [0.53, 0.6]) lens(K, 0.655, y, 0.034, LITE, K.face(0.655, y) + 0.012); skin(K, 'nose', [[0.715, 0.48], [0.735, 0.48], [0.752, 0.69], [0.732, 0.69]], LITE, { off: 0.016 });
       },
       rear(K) {
-        const { BLACK, TAIL } = K.C; row(K, -0.83, 0.83, 0.53, 0.2, BLACK, 0.006, 1); rearSkin(K, [[0.58, 0.46], [0.82, 0.46], [0.82, 0.485], [0.58, 0.485]], TAIL, 0.014); rearSkin(K, [[0.77, 0.485], [0.82, 0.485], [0.82, 0.61], [0.77, 0.61]], TAIL, 0.014); rearSkin(K, [[0.58, 0.585], [0.77, 0.585], [0.77, 0.61], [0.58, 0.61]], TAIL, 0.014); pipes(K, [[0.09, 0.5]], 0.045);
-        diffuser(K, 1.5, 0.36, 7, 0.55); swan(K, 1.8, 0.4, 1.1, -1.98, 0.34, { ep: 0.32, dz: 0.28 }); if (K.L >= 1) CarFinish.wing(K.B, 1.78, 0.13, 0.03, 0, 1.18, -2.2, 0.5, K.C.DARK, 1);
+        // rien d'une hypercar, vu de derrière : poupe grillagée, feux ronds empilés aux deux bouts, deux grosses sorties, un seul aileron bas posé sur ses joues
+        const { BLACK, TAIL, CHROME, DARK } = K.C; row(K, -0.56, 0.56, 0.53, 0.24, BLACK, 0.006, 1); if (K.L >= 1) for (let i = 0; i < 4; i++) row(K, -0.54, 0.54, 0.46 + i * 0.05, 0.01, CHROME, 0.014, 1);
+        rearSkin(K, rect(0.63, 0.8, 0.41, 0.66), BLACK, 0.006); for (const y of [0.475, 0.595]) lens(K, 0.715, y, 0.05, TAIL, K.z0 - 0.016, -1); pipes(K, [[0.3, 0.4]], 0.055);
+        diffuser(K, 1.5, 0.34, 5, 0.55); const y0 = K.deckY(0.84, -2.0) - 0.05; K.pair(0.02, 1.0 - y0, 0.5, 0.845, (1.0 + y0) / 2, -2.0, K.acc, 1); if (K.L < 1) K.box(1.68, 0.05, 0.36, 0, 0.95, -2.04, K.acc, 1); else CarFinish.wing(K.B, 1.68, 0.36, 0.05, 0, 0.94, -2.02, 0.14, K.acc, 1);
+        if (K.L >= 1) K.pair(0.02, 0.2, 0.14, 0.3, 0.84, -2.02, DARK, 1);
       },
       trim(K) { enduTrim(K); fin(K, [[-2.2, 1.05], [-1.5, 1.09], [-0.8, 1.09], [-0.42, 1.06]], K.body); seams(K, [[0.34, 1.08], [0.28, 1.36], [0.22, 1.56], [0, 1.6]], null); } })
   ];
 
   /* ---------- anciennes : grands coupés des années 1970, chromes, filet à la fenêtre du pilote ---------- */
-  const vint = (o) => Object.assign({ ax: [[1.55, 0.81, 0.34, 0.29], [-1.55, 0.81, 0.34, 0.29]], gap: 0.08, y0: 0.23, up: 0.09, wm: 0.99, fl: [0.02, 0.5], mid: 0.58, zd: 0.72, bow: [0.1, 0.07], spk: 5, crown: 0.05, wbow: 0.09, zm: 0.12, xm: 0.95, reach: 0.7, hs: 1 }, o);
+  const vint = (o) => Object.assign({ ax: [[1.55, 0.81, 0.34, 0.29], [-1.55, 0.81, 0.34, 0.29]], gap: 0.08, y0: 0.23, up: 0.16, rc: 0.06, wm: 0.99, fl: [0.02, 0.5], mid: 0.58, zd: 0.72, bow: [0.1, 0.07], spk: 5, crown: 0.05, wbow: 0.09, zm: 0.12, xm: 0.95, reach: 0.7, hs: 1 }, o);
   /* capot et malle : joints, attaches, entrée d'air ; sorties d'échappement sous les portières */
   const vintTrim = (K, w) => { sidePipe(K, -0.72, 0.235); if (K.L >= 2) { const { CHROME } = K.C; for (const s of [1, -1]) for (const z of [K.z1 - 0.42, K.z0 + 0.3]) { K.cyl(0.024, 0.014, s * w, K.deckY(w, z) + 0.006, z, CHROME, 'y', 10); K.bar([s * w, K.deckY(w, z) + 0.012, z], [s * (w - 0.09), K.deckY(w, z) + 0.012, z + 0.02], 0.007, CHROME); } K.cyl(0.05, 0.012, -(K.wid(-1.0) - 0.12), K.deckY(0.8, -2.0) + 0.004, -2.0, CHROME, 'y', 16); } };
   const VINTAGE = [
@@ -161,7 +164,7 @@
   ];
 
   /* ---------- drift : voitures de série élargies, posées au sol, l'échangeur derrière le pare-chocs ---------- */
-  const dri = (o) => Object.assign({ ax: [[1.35, 0.8, 0.33, 0.3], [-1.35, 0.79, 0.33, 0.33]], gap: 0.05, y0: 0.14, up: 0.1, wm: 0.985, fl: [0.004, 0.5], win: 1, sill: [0.08, 0.08], zd: 0.7, mid: 0.5, wbow: 0.07, bow: [0.1, 0.05], spk: 6, zm: 0.2, xm: 0.88, ym: 0.09, tum: 0.05, reach: 0.64, crown: 0.03, hs: 0.95 }, o);
+  const dri = (o) => Object.assign({ ax: [[1.35, 0.8, 0.33, 0.3], [-1.35, 0.79, 0.33, 0.33]], gap: 0.05, y0: 0.14, up: 0.24, wm: 0.985, fl: [0.004, 0.5], win: 1, sill: [0.08, 0.08], zd: 0.7, mid: 0.5, wbow: 0.07, bow: [0.1, 0.05], spk: 6, zm: 0.2, xm: 0.88, ym: 0.09, tum: 0.05, reach: 0.64, crown: 0.03, hs: 0.95 }, o);
   /* échangeur : une boîte d'aluminium à fines lames, au fond du pare-chocs ; crochets et sangles de remorquage */
   const cooler = (K, w, y, h) => { const { STEEL, BLACK, GUN } = K.C; skin(K, 'nose', rect(-w - 0.05, w + 0.05, y - h / 2 - 0.03, y + h / 2 + 0.03), BLACK, { one: 1 }); skin(K, 'nose', rect(-w, w, y - h / 2, y + h / 2), STEEL, { one: 1, off: 0.014 }); if (K.L >= 2) for (let i = 1; i < 6; i++) { const yy = y - h / 2 + h * i / 6; for (const s of [1, -1]) for (const [a, b] of [[0, 0.5], [0.5, 1]]) K.bar([s * a * w, yy, K.face(a * w, yy) + 0.018], [s * b * w, yy, K.face(b * w, yy) + 0.018], 0.008, GUN); } if (K.L >= 1) K.pair(0.045, h * 0.9, 0.03, w + 0.01, y, K.face(w, y) + 0.012, GUN); };
   const strap = (K) => { if (K.L >= 1) { K.box(0.045, 0.13, 0.014, 0.52, 0.25, K.z1 + 0.09, [0.85, 0.1, 0.12]); K.box(0.045, 0.13, 0.014, -0.2, 0.27, K.z0 - 0.09, [0.85, 0.1, 0.12]); } };
