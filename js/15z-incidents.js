@@ -137,7 +137,7 @@ const Incidents = (() => {
       if (!z.end && (Math.floor(z.t) !== Math.floor(z.t - dt))) decide(G, z, prevIncident);          // une voiture immobilisée trop longtemps : on monte d'un cran
       // commissaires : jobs = épaves à dégager, débris à ramasser
       const jobs = [];
-      for (const c of z.cars) if (!c.gone && !c.pit && (c.out || ((c.stillT || 0) > 3 && c !== G.player) || (c === G.player && (c.stillT || 0) > 4 && onTrack(c)))) jobs.push({ car: c });
+      for (const c of z.cars) if (!c.gone && !c.pit && (c.out || ((c.stillT || 0) > 3 && !G.human(c)) || (c === G.player && (c.stillT || 0) > 4 && onTrack(c)))) jobs.push({ car: c });
       for (const p of z.parts) if (p.on && p.zone === z) jobs.push({ part: p });
       for (const cl of clusters(z)) jobs.push({ sweep: cl });
       for (const m of z.crew) work(G, z, m, jobs, dt);
@@ -295,7 +295,7 @@ const Incidents = (() => {
       if (j.part && m.t > 2.4) { Parts.remove(j.part); m.job = null; m.st = 'back'; }          // débris ramassé
       if (j.car && m.t > 5) {
         const c = j.car;
-        if (!c.pit && (c.out || (c !== G.player && (c.stillT || 0) > 3))) G.tow(c);          // pas une voiture arrêtée à son stand                           // épave évacuée (la dépanneuse / la grue)
+        if (!c.pit && (c.out || (!G.human(c) && (c.stillT || 0) > 3))) G.tow(c);          // pas une voiture arrêtée à son stand                           // épave évacuée (la dépanneuse / la grue)
         m.job = null; m.st = 'back';
       }
     }

@@ -126,7 +126,7 @@ Object.assign(Game, {
   },
   /* ---------- points de drift ---------- */
   driftStep(dt) {
-    const D = this.curDisc, R = this.race, p = this.player; if (!D || D.scoring !== 'drift' || R.state !== 'green' || p.out) return;
+    const D = this.curDisc, R = this.race, p = this.player; if (!D || D.scoring !== 'drift' || R.state !== 'green' || p.out || p.finished) return;
     const v = Math.hypot(p.vx, p.vz), ang = v > 3 ? Math.abs(normAngle(Math.atan2(p.vx, p.vz) - p.th)) : 0, deg = ang * 180 / Math.PI, S = DriftScore;
     const off = Math.abs(p.pj.lat) > Track.HW + 1 || p.impact > 2;
     if (deg > 14 && deg < 110 && v > 14 && !off) { S.t += dt; S.calm = 0; if (S.t > 1.5) { S.t = 0; S.combo = Math.min(5, S.combo + 1); } S.pts += dt * Math.min(deg, 60) * v * 0.06 * S.combo; }

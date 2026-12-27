@@ -154,7 +154,7 @@ Object.assign(Game, {
         const np = q.duoN || 2, k3 = T('Joueur 1 : ZQSD / WASD ou 1re manette. Joueur 2 : flèches ou 2e manette. Joueur 3 : I J K L ou 3e manette.') + (np === 4 ? ' ' + T('Joueur 4 : pavé numérique 8 4 5 6 ou 4e manette.') : '') + ' ' + T('Avec des manettes, c\'est plus confortable.');
         R = this.qSide(q, T('écran partagé à {n}', { n: np }),
           this.qSection(T('Joueurs'), this.qChips('duoN', [[2, '2'], [3, '3'], [4, '4']], np)) + this.qSection(T('Durée'), this.qLaps(q)) +
-          '<div class="qnote">' + (np === 2 ? T('Joueur 1 : ZQSD / WASD ou 1re manette, en haut. Joueur 2 : flèches ou 2e manette, en bas.') : k3) + (Input.state.touch ? '<br>' + (np === 2 ? T('Il faut un clavier ou deux manettes.') : T('Il faut un clavier ou des manettes.')) : '') + '</div>', np === 2 ? T('DÉPART À DEUX') : T('DÉPART À {n}', { n: np }), T('Plus d\'options'));
+          '<div class="qnote">' + (np === 2 ? T('Joueur 1 : ZQSD / WASD ou 1re manette, en haut. Joueur 2 : flèches ou 2e manette, en bas.') : k3) + ' ' + T('Se replacer sur la piste : joueur 2 : . ou Suppr, joueur 3 : O, joueur 4 : . du pavé, ou bouton Select.') + (Input.state.touch ? '<br>' + (np === 2 ? T('Il faut un clavier ou deux manettes.') : T('Il faut un clavier ou des manettes.')) : '') + '</div>', np === 2 ? T('DÉPART À DEUX') : T('DÉPART À {n}', { n: np }), T('Plus d\'options'));
       } else {
         const key = this.qKey(q), rec = Save.quick.tt[key], md = Math.max(this.root.meta.medals[ttKey(key)] || 0, rec ? ttMedal(rec.t, q.track, q.cat, q.phys) : 0);          // médaille de cette catégorie sur ce circuit (avant : celle du circuit, gagnée avec n'importe quelle voiture)
         L += this.qSection(T('Voiture fantôme'), this.qChips('ghost', [[0, T('Non')], [1, T('Mon record')], [2, T('Celui d\'un ami')]], q.ghost)) +
@@ -356,12 +356,13 @@ Object.assign(Game, {
   settleQuick() {
     if (this.qm && this.qm.id === 'duel') { this.duelSettle(); return; }          // duels : ni victoires ni podiums comptés pour une course à deux
     const p = this.player, pr = this.profile, out = p.out, rank = out ? 0 : (p.finishPos || p.rank), st = pr.stats;
-    st.races++; st.passes += this.passes; if (out) st.dnf++; else { if (rank === 1) st.wins++; if (isPod(rank)) st.podiums++; }
+    const nul = !!this.race.cut;          // en ligne, l'hôte a tout arrêté avant la mi-course : ni victoire, ni trophée, ni étoiles (avant : un départ de l'hôte au premier virage donnait une victoire)
+    if (!nul) { st.races++; st.passes += this.passes; if (out) st.dnf++; else { if (rank === 1) st.wins++; if (isPod(rank)) st.podiums++; }
     if (isFinite(p.bestLap) && (!st.bestLap || p.bestLap < st.bestLap)) st.bestLap = Math.round(p.bestLap * 100) / 100;
-    pr.raceNo++; this.checkTrophies(null, rank, out, p); this.persist();
+    pr.raceNo++; this.checkTrophies(null, rank, out, p); this.persist(); }
     this.report = { quick: true, rank, out, retired: p.retired, start: this.startRank, passes: this.passes, best: p.bestLap, vmax: p.topSpeed || 0, n: this.fieldN || this.order.length,
       payPos: 0, passPay: 0, sponsors: [], sponsorPay: 0, total: 0, spent: 0, money: pr.money, rivalPay: 0 };
-    if (KartFun.active()) this.funSettle();
+    if (KartFun.active() && !nul) this.funSettle();
   },
   /* bouton « retour » des résultats (R9 : les cas particuliers des modules, autrefois 7 surcouches, dans l'ordre où elles s'appliquaient) */
   resultsBack() {

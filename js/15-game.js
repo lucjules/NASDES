@@ -37,7 +37,7 @@ const Game = {
     this.root = Save.load(); this.linkCareer(); this.profile = this.root; ChaseCam.mode = this.profile.opt.cam;
     this.player = new Car({ id: 0, num: 24, name: 'Toi', tag: 'TOI', color: 0xffc400, accent: 0x161b2e });
     const myName = () => (this.mode === 'career' && this.career && this.career.started ? Patron.ace(this.career) || (this.career.driver && this.career.driver.name) || '' : '');
-    Object.defineProperty(this.player, 'name', { get: () => myName() || T('Toi'), configurable: true }); Object.defineProperty(this.player, 'tag', { get: () => (myName() ? myName().split(' ').pop().slice(0, 3).toUpperCase() : T('TOI')), configurable: true });      // le nom du joueur suit la langue
+    Object.defineProperty(this.player, 'name', { get: () => (Duo.on ? T('Joueur {n}', { n: 1 }) : myName() || T('Toi')), configurable: true }); Object.defineProperty(this.player, 'tag', { get: () => (Duo.on ? 'J1' : myName() ? myName().split(' ').pop().slice(0, 3).toUpperCase() : T('TOI')), configurable: true });      // le nom du joueur suit la langue
     const raw = { steer: 0, thr: 0, brk: 0 }, assisted = { steer: 0, thr: 0, brk: 0 };
     this.playerCtrl = (car, dt) => {
       const R = this.race;
@@ -209,7 +209,7 @@ const Game = {
     seed = seed == null ? (Math.random() * 2147483647) | 0 : seed;
     this.seed = seed; this.rng = mulberry32(seed); this.simRng = mulberry32(((seed ^ 0x5bd1e995) >>> 0) || 1);
     { const off = this.time; this.time = 0; this.time0 = 0; if (this._raisedAt != null) this._raisedAt -= off; this._blueShown = 0; this._rkT = -9; this._aidT = 0; this._fsT = 0; }          // l'horloge de jeu repart de 0 à chaque course : avec la même graine, les mêmes calculs donnent les mêmes arrondis (plan 2027, lot 2)
-    const R = this.race; R.state = 'grid'; R.t = 0; R.goTime = CFG.race.goTime; /* avant : gardé de la course d'avant ; en ligne, chacun partait à une heure différente */ R.finishCount = 0; R.endT = -1; R.waitT = 0; R.greenTime = 0; R.wxT0 = null; R.rolling = false; R.gridSet = false; R.flag = 'green'; R.flagT = R.clearT = R.noTrigT = 0;
+    const R = this.race; R.state = 'grid'; R.t = 0; R.goTime = CFG.race.goTime; /* avant : gardé de la course d'avant ; en ligne, chacun partait à une heure différente */ R.finishCount = 0; R.cut = false; R.endT = -1; R.waitT = 0; R.greenTime = 0; R.wxT0 = null; R.rolling = false; R.gridSet = false; R.flag = 'green'; R.flagT = R.clearT = R.noTrigT = 0;
     R.sb = [null, null, null]; R.fl = null;          // audit 8 (lot D) : meilleur temps de la course par secteur et meilleur tour, avec leur auteur ({ t, c })
     Caution.cap = 0; this.flagBanner = null; FX.clear(); Parts.clear(); this._cdN = -1; if (Replay.on.v) this.closeReplay(true); if (Photo.on) this.closePhoto(true);
     this.stats = { mistakes: 0, impacts: 0, heavy: 0, cautions: 0, tows: 0, outs: 0, pits: 0 }; this.pitReq = false; PitCrew.clear();
@@ -453,7 +453,7 @@ const Game = {
     /* plusieurs voitures sur la ligne dans la même image : classées à l'instant du passage, puis seulement le bilan du joueur
        (avant : fait dès son passage, il pouvait donner les points de la place gagnée à celui qui la perdait juste après) */
     if (this.race.finishCount > n0 + 1 && !this.cars.some((c) => c.penAdded)) this.cars.filter((c) => c.finished && c.finishPos > n0).sort((a, b) => a.finishTime - b.finishTime).forEach((c, i) => { c.finishPos = n0 + i + 1; });
-    if (this.player.finished && !was) this.onPlayerFinish();
+    if (Duo.on) Duo.endCheck(this, dt); else if (this.player.finished && !was) this.onPlayerFinish();
     { const racing = R.state === 'green' || R.state === 'finished'; for (const c of this.cars) { const wasOut = c.out; Mech.step(c, dt, racing); if (c.out && !wasOut && !c.gone && !c.hs) this.carOut(c); if (c.finished && c.out && !c.dsq) { c.out = false; c.hs = true; } } Parts.update(dt, this.cars, R.flag === 'yellow'); }
     this.updateRanking();
     this.detectPasses(); this.trackObjectives(dt);
@@ -477,7 +477,7 @@ const Game = {
       if (R.waitT > Math.max(45, 1.5 * best + 20)) this.onTimeLimit();
     }
     ChaseCam.update(Tele.subject(this), dt, this.camera); Duo.update(this, dt); Modes.update(this, dt); HudX.update(this, dt); Tuto.update(this, dt);
-    FX.update(dt, this.camera, this.renderer.domElement.height);
+    FX.update(dt, this.camera, this.renderer.domElement.height * (Duo.on ? 0.5 : 1));          // écran partagé : chaque vue fait la moitié de la hauteur (avant : flammes et fumées deux fois trop grosses)
     this.sky.position.copy(this.camera.position);
     this.followView(dt);
     Sound.update(p, this.cars, R.state === 'green' || R.state === 'finished' || R.state === 'qualy', R.state === 'grid' || R.state === 'countdown', ChaseCam.mode >= 4 && !Duo.on ? Sound.ear(this.camera, dt) : null); Sfx.update(this, dt); Chatter.update(this, dt); Radio.update(this, dt); try { Eng.step(this, dt); } catch (e) { /* relevé de l'ingénieur seulement */ }
@@ -597,6 +597,8 @@ const Game = {
     this.flagBanner = { txt: 'DRAPEAU VERT', cls: 'go', until: this.time + 1.8 }; Sound.beep(880, 0.3, 0.2);
     for (const c of this.cars) if (c.ai) c.ai.cool = Math.max(c.ai.cool, 2 + 2 * this.rand());
   },
+  /* voiture conduite par quelqu'un : joueur, joueurs 2 à 4 sur le même écran, ou voiture qui roule sur une autre machine (elle seule décide de son sort) */
+  human(c) { return c === this.player || !!c.net || Duo.has(c); },
   tow(c) {                     // la dépanneuse évacue l'épave : abandon
     c.gone = true; if (c.finished) c.hs = true; else c.out = true; c.group.visible = false; this.stats.tows++;          // hs : hors service après l'arrivée, elle garde sa place
     for (let k = 0; k < 10; k++) FX.smoke(c.x + (Math.random() - 0.5) * 2, c.y + 0.6, c.z + (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, 1 + Math.random(), (Math.random() - 0.5) * 2, 1.1, 1.8, 0.5, 0.5, 0.5, 0.5);
@@ -615,12 +617,12 @@ const Game = {
       if (c.out) c.outT += dt;
       if (R.flag === 'green') {
         if (!grace && !c.finished && onTrack && c.stillT > 2.5) this.incident(c, 'stopped');      // une voiture arrêtée en piste = danger
-        else if (!grace && !c.finished && !c.out && !c.pit && !c.hold && c !== this.player && c.stillT > 20) this.tow(c);      // IA coincée contre le mur, hors piste : sans incident ni dépanneuse elle y restait jusqu'à l'arrivée (audit : tondeuses sur la pelouse)
+        else if (!grace && !c.finished && !c.out && !c.pit && !c.hold && !this.human(c) && c.stillT > 20) this.tow(c);      // IA coincée contre le mur, hors piste : sans incident ni dépanneuse elle y restait jusqu'à l'arrivée (audit : tondeuses sur la pelouse)
       } else {
         if (onTrack && c.stillT > 0.5 && !(c.out && c.stillT < 0.5)) blocking = true;
         // dépannage : épave hors d'usage immobile, voiture très abîmée ou bloquée trop longtemps (jamais le joueur valide)
         const stuck = c.stillT > 15 || (c.dmg >= 60 && c.stillT > 8);
-        if (((c.out || c.hs) && (c.stillT > 3 || c.outT > 8)) || (stuck && c !== this.player && !c.pit)) this.tow(c);          // jamais une voiture en réparation à son stand
+        if (((c.out || c.hs) && (c.stillT > 3 || c.outT > 8)) || (stuck && !this.human(c) && !c.pit)) this.tow(c);          // jamais une voiture en réparation à son stand
       }
     }
     if (R.flag === 'yellow') {
@@ -629,7 +631,7 @@ const Game = {
       if ((R.flagT > cMin && R.clearT > 8) || R.flagT > CFG.race.cautionMax) { if (R.cphase === 'pace') Rules.beginRestart(this); else if (!R.cphase) this.clearYellow(); }
     }
     const p = this.player;
-    if (p.out && R.state === 'green' && (p.stillT > 2 || p.outT > 4) && !Flashback.offerOut()) this.onPlayerOut();          // voiture hors course : un flashback est proposé d'abord (15zzl-flashback.js)
+    if (p.out && !Duo.on && R.state === 'green' && (p.stillT > 2 || p.outT > 4) && !Flashback.offerOut()) this.onPlayerOut();          // voiture hors course : un flashback est proposé d'abord (15zzl-flashback.js)
     if (Phys.fuel && p.fuel <= 0 && !p.out && !p.pit && R.state === 'green' && p.stillT > 6) { this.toast('PANNE SÈCHE', 2500); this.retirePlayer(); }      // plus d'essence : abandon
   },
   /* ---------- stands : demande, entrée, réparation, sortie ---------- */
@@ -799,9 +801,9 @@ const Game = {
         } else if (ss > PT.endS) this.leavePit(c, !p.miss);
         continue;
       }
-      if (c.ai && c !== this.player && !c.out && R.state === 'green' && c.stillT > 6 && Track.inPit(c.pj.s, c.pj.lat)) { const ss = Track.sSigned(c.pj.s); if (ss > PT.laneStart && ss < PT.laneEnd) { c.pit = { stage: 'out', stall: -1, sStall: ss, t: 0, dur: 0, age: 0, lat0: c.pj.lat, takeS: ss, pass: true, miss: true }; continue; } }          // arrêt abandonné, coincée dans la voie : on la guide jusqu'à la sortie (avant : la dépanneuse l'enlevait au bout de 20 s)
+      if (c.ai && c !== this.player && !c.out && !this.derby && R.state === 'green' && c.stillT > 6 && Track.inPit(c.pj.s, c.pj.lat)) { const ss = Track.sSigned(c.pj.s); if (ss > PT.laneStart && ss < PT.laneEnd) { c.pit = { stage: 'out', stall: -1, sStall: ss, t: 0, dur: 0, age: 0, lat0: c.pj.lat, takeS: ss, pass: true, miss: true }; continue; } }          // arrêt abandonné, coincée dans la voie : on la guide jusqu'à la sortie (avant : la dépanneuse l'enlevait au bout de 20 s)
       const want = c === this.player ? this.pitReq && this.profile.opt.pitmode !== 1 : c.ai ? this.aiWantsPit(c) : typeof Duo !== 'undefined' && Duo.on && Duo.wantsPit(this, c);
-      if (want && R.state === 'green' && !c.out) {
+      if (want && R.state === 'green' && !c.out && !this.derby) {
         const ss = Track.sSigned(c.pj.s);
         if (ss >= PT.takeS && ss < PT.takeS + 70) this.startPit(c, ss);       // fenêtre de prise en charge : assez tôt pour freiner et traverser la piste
       }
@@ -1567,12 +1569,18 @@ const Game = {
   /* seul face au chrono ou en leçon : ni place, ni vainqueur, ni pilote du jour (avant : « VICTOIRE ! 1er sur 22 », même sans médaille) */
   soloRun() { const s = this.special, m = s && MODE2[s.id]; return !!s && (s.id === 'ta' || !!(m && (m.solo || m.custom))); },
   drawResults() {
+    if (this.netRun && this.paused) this.setPause(false);          // en ligne, la course se finit même en pause : le menu pause restait ouvert par-dessus les résultats
     const o = this.order, p = this.player, R = this.race, lead = o[0], solo = this.soloRun();
     $('resTitle').textContent = T(p.dsq ? 'DISQUALIFIÉ' : p.out ? 'ABANDON' : solo ? (this.special.id === 'ta' ? 'CHRONO TERMINÉ' : 'LEÇON TERMINÉE') : p.rank === 1 ? 'VICTOIRE !' : 'ARRIVÉE');
     $('againTxt').textContent = T(this.mode === 'career' ? 'CONTINUER' : 'COURSE SUIVANTE');
+    const duo = this.special && this.special.id === 'duo' && Duo.p2 ? [p].concat(Duo.players()) : null, duoPos = (c) => (c.out && !this.derby ? T('Abandon') : 'P' + (c.finishPos || c.rank));
     $('resSub').textContent = p.out ? T(p.retired ? 'Abandon volontaire' : 'Voiture trop abîmée (dégâts 100 %)') + ' · ' + T('tour {a}/{b}', { a: Math.min(p.lapNo, R.laps), b: R.laps })
       : solo ? (MODE2[this.special.id] ? T(MODE2[this.special.id].goal) : T('Meilleur tour') + ' : ' + fmtTime(p.bestLap))
       : T('Tu termines {r} sur {n} · temps {t}', { r: ord(p.rank), n: o.length, t: fmtTime(p.finishTime) });
+    if (duo) {          // à plusieurs sur un écran : le titre parle de tous les joueurs, pas du seul joueur 1 (avant : « ABANDON » alors que le joueur 2 gagnait)
+      $('resTitle').textContent = T(duo.some((c) => c.rank === 1 && (!c.out || this.derby)) ? 'VICTOIRE !' : 'ARRIVÉE');
+      $('resSub').textContent = duo.map((c, i) => T('Joueur {n}', { n: i + 1 }) + ' : ' + duoPos(c)).join(' · ');
+    }
     this.resTable();          // R9 : tout le classement, façon télé (la liste défile ; ta ligne reste visible)
     const r = this.report;
     if (r && r.special) {
@@ -1580,7 +1588,7 @@ const Game = {
       const rg = $('resGains'), html = '<h3>' + T(nm).toUpperCase() + '</h3>' + (s.hist ? '' : '<div style="font-size:26px;margin:8px 0">' + [1, 2, 3].map((q) => '<span class="medal' + (s.medal >= q ? ' m' + s.medal : '') + '" style="width:26px;height:26px"></span>').join('') + '</div><div class="g"><span>' + T(['Aucune médaille', 'Bronze', 'Argent', 'Or'][s.medal]) + (s.first ? ' · ' + T('nouveau record !') : '') + '</span><em></em></div>') + (isFinite(s.best) ? '<div class="g"><span>' + T('Meilleur tour') + '</span><em>' + fmtTime(s.best) + '</em></div>' : '') + (solo && !s.out ? '' : '<div class="g"><span>' + T('Position') + '</span><em>' + (s.out ? T('Abandon') : ord(s.rank)) + '</em></div>');
       let html2 = html;
       if (s.cup) html2 += '<div class="note">' + T('Coupe : manche {a}/{b} · tu es {r}', { a: s.cup.round, b: s.cup.n, r: ord(s.cup.me) }) + '</div>' + s.cup.table.map((q, i) => '<div class="g' + (q.me ? ' me' : '') + '"><span>' + (i + 1) + '. ' + q.name + '</span><em>' + q.p + '</em></div>').join('') + (s.cup.done ? '<div class="note"><b>' + T('Coupe terminée !') + '</b></div>' : '');
-      if (s.id === 'duo' && Duo.p2) html2 += [this.player].concat(Duo.players()).map((c, i) => '<div class="g"><span>' + T('Joueur {n}', { n: i + 1 }) + '</span><em>' + (c.out ? T('Abandon') : 'P' + (c.finishPos || c.rank)) + '</em></div>').join('');
+      if (duo) html2 += duo.map((c, i) => '<div class="g"><span>' + T('Joueur {n}', { n: i + 1 }) + '</span><em>' + duoPos(c) + '</em></div>').join('');
       if (rg._h !== html2) { rg._h = html2; rg.innerHTML = html2; }
     } else if (r) {
       $('btnGarage').textContent = T(this.mode === 'career' ? 'VOITURE' : 'GARAGE');
@@ -1760,6 +1768,7 @@ const Game = {
      l'état de chaque voiture est mis de côté puis rendu tel quel, la course reprend exactement où elle s'était arrêtée) */
   openReplay(clips, how) {
     if (!Replay.available() || Replay.on.v) return false;
+    if (NetRace.live && !NetRace.ended) { this.toast('La rediffusion s\'ouvre quand tout le monde est arrivé', 2600); return false; }          // en ligne, elle figeait la course : chez l'hôte, les voitures des autres joueurs s'arrêtaient net sur la piste de ses amis
     const irq = how === 'irq';
     if (!irq) { $('results').classList.remove('on'); if (typeof Skid !== 'undefined') Skid.clear(); }          // R10 : ancienne surcouche de 15zf-extras.js (traces de pneus effacées)
     this._rpOrder = this.cars.slice().sort((a, b) => a.rank - b.rank);

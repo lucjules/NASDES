@@ -1841,6 +1841,7 @@ Object.assign(I18N.en, {
   "Joueur {n}": "Player {n}", "Joueurs": "Players", "{k} · écran partagé à {n}": "{k} · {n}-way split screen",
   "Joueur 1 : ZQSD / WASD ou 1re manette. Joueur 2 : flèches ou 2e manette. Joueur 3 : I J K L ou 3e manette.": "Player 1: WASD or 1st gamepad. Player 2: arrow keys or 2nd gamepad. Player 3: I J K L or 3rd gamepad.",
   "Joueur 4 : pavé numérique 8 4 5 6 ou 4e manette.": "Player 4: numpad 8 4 5 6 or 4th gamepad.", "Avec des manettes, c'est plus confortable.": "Gamepads make it more comfortable.",
+  "Se replacer sur la piste : joueur 2 : . ou Suppr, joueur 3 : O, joueur 4 : . du pavé, ou bouton Select.": "Back on track: player 2: . or Delete, player 3: O, player 4: numpad ., or the Select button.",
   "Il faut un clavier ou des manettes.": "You need a keyboard or gamepads.", "DÉPART À {n}": "START · {n} PLAYERS", "Mon record": "My record", "Celui d'un ami": "A friend's",
   "victoire": "win", "podium": "podium", "top {n}": "top {n}", "Or : {g} · Argent : {s} · Bronze : {b}": "Gold: {g} · Silver: {s} · Bronze: {b}",
   "Places gagnées · Or : {g} · Argent : {s} · Bronze : {b}": "Places gained · Gold: {g} · Silver: {s} · Bronze: {b}",

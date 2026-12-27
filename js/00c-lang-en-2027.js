@@ -1100,6 +1100,7 @@ Object.assign(I18N.en, {
 Object.assign(I18N.en, {
   "Menu rapide": "Quick menu", "conduire": "drive", "menu rapide": "quick menu", "menu rapide : arrêt, météo, moteur": "quick menu: pit stop, weather, engine", "menu rapide : réparer, météo, voiture": "quick menu: repairs, weather, car",
   "caméra": "camera", "rétroviseur": "mirror", "replacer": "reset car", "flashback": "flashback", "pause": "pause", "aide": "help", "Retour arrière": "Backspace", "Maj": "Shift", "croix": "D-pad",
+  "La rediffusion s'ouvre quand tout le monde est arrivé": "The replay opens once everyone has finished",
   "Nouvelles commandes : {k} pour conduire, les flèches pour le menu rapide (à changer dans Réglages)": "New controls: {k} to drive, arrow keys for the quick menu (change them in Settings)",
   "S'arrêter ce tour": "Pit this lap", "Rentrer réparer": "Pit for repairs", "DEMANDER": "REQUEST", "DEMANDÉ ✓": "REQUESTED ✓", "rentre à ce tour": "pit this lap", "ARRÊT": "PIT STOP", "APPUIE": "PRESS",
   "Fenêtre : tours {a} à {b}": "Window: laps {a} to {b}", "Fenêtre ouverte, jusqu'au tour {b}": "Window open until lap {b}", "Fenêtre dépassée : rentre vite": "Window missed: pit now", "Aucun arrêt nécessaire": "No stop needed",

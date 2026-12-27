@@ -6,6 +6,8 @@
    C. drift : mêmes points et même classement chez les deux, le bilan attend le classement officiel ;
    D. derby : une voiture éliminée n'arrête pas les autres, même classement final, éliminé n'est pas « abandon » ;
    E. classements du monde : chaque tableau proposé par le jeu existe dans la base ; un temps refusé faute de tableau est gardé.
+   F. l'hôte rentre au menu en pleine course (docs/CONCEPTION.md, « Septième recherche ») : la course s'arrête chez l'invité et ne compte pas,
+      ses voitures ne restent pas figées ; pas de rediffusion tant que tout le monde roule ; la pause se ferme à l'arrivée.
    Usage : node tools/harness/arrivees-en-ligne.js [--only=A,B]   Code de sortie 1 au premier échec. */
 const L = require('./lib.js');
 const only = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7), want = (k) => !only || only.split(',').includes(k);
@@ -74,6 +76,19 @@ const until = async (X, fn, ms) => { const t0 = Date.now(); for (;;) { const v =
       });
       ok(!r.shut.length, r.n + ' tableaux proposés, tous ouverts dans la base' + (r.shut.length ? ' ; manquent (node tools/harness/planchers.js) : ' + r.shut.slice(0, 8).join(', ') : ''));
       ok(r.kept, 'temps refusé faute de tableau : gardé sur l\'appareil');
+    }
+    if (want('F')) {
+      console.log('— F. l\'hôte part en pleine course');
+      await start({ cat: 'gt', track: 'road', ai: 2 }); for (const X of two) await X.page.evaluate(() => { Game.race.laps = 4; }); await sleep(5000);
+      const t0 = await A.page.evaluate(() => { Game.openReplay(); return Game.time; }); await sleep(1500);
+      ok(await A.page.evaluate((t) => !Replay.on.v && Game.time > t + 0.5, t0), 'l\'hôte ne peut pas figer la course avec une rediffusion');
+      const avant = await B.page.evaluate(() => { const s = Game.profile.stats; Game.setPause(true); return s.races + '/' + s.wins; });
+      await A.page.evaluate(() => Game.goHome());
+      ok(await until(B, () => NetRace.ended && Game.race.state === 'finished', 8000), 'l\'hôte rentre au menu : la course s\'arrête aussi chez l\'invité');
+      ok(await until(B, () => $('results').classList.contains('on') && !Game.paused, 8000), 'résultats affichés, menu pause refermé');
+      ok(await B.page.evaluate((v) => { const s = Game.profile.stats; return s.races + '/' + s.wins === v; }, avant), 'arrêtée avant la moitié, elle ne compte pas dans le bilan');
+      ok(await until(B, () => !Game.cars.some((c) => c.net && !c.absent), 8000), 'derrière les résultats, aucune voiture figée');
+      await B.page.evaluate(() => Game.resultsBack());
     }
   } catch (e) { ok(false, String(e && e.message || e).split('\n')[0]); }
   const errs = A.errs.concat(B.errs).filter((e) => !/400 \(Bad Request\)/.test(e));          // le refus voulu de la partie E

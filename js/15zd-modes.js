@@ -115,7 +115,7 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
       if (NetRoom.host && (n <= 1 || t >= DERBY_TIME || !NetRace.running(this).length)) netFinish(this);
       return;
     }
-    if (this.player.out || n <= 1 || t >= DERBY_TIME) finish(this);
+    if ((this.player.out && !Duo.racing()) || n <= 1 || t >= DERBY_TIME) finish(this);          // à plusieurs sur un écran : le derby continue tant qu'un joueur roule
   };
   /* la voiture du joueur hors d'usage (ou abandon au menu) : c'est une élimination, pas une fin de course sans classement */
   const opo = G.onPlayerOut; G.onPlayerOut = function () {
@@ -150,7 +150,7 @@ if (typeof DISC !== 'undefined' && DISC.drift) DISC.drift.field = 2;          //
     if (this.derby) this.toast(T('Derby : percute les autres ! Le dernier qui roule gagne (3 min au plus)'), 3800);
   };
   G.driftTick = function (dt) {
-    if (isDrift(this) && (this.race.state === 'green' || this.race.state === 'finished')) for (const c of this.cars) if (c.ai && !c.absent && !c.gone && !c.net && !c.finished && c !== this.player) driftAI(c, dt);          // (à l'arrivée, le score ne bouge plus)
+    if (isDrift(this) && (this.race.state === 'green' || this.race.state === 'finished')) for (const c of this.cars) if ((c.ai || Duo.has(c)) && !c.absent && !c.gone && !c.net && !c.finished && c !== this.player) driftAI(c, dt);          // (à l'arrivée, le score ne bouge plus)
   };
   const gt = G.gapText; G.gapText = function (c) {
     if (this.derby) return c.out || c.derbyOut ? T(c.derbyWhy === 'idle' ? 'IMMOBILE' : c.derbyWhy === 'quit' ? 'ABANDON' : 'DÉTRUITE') : Math.round(c.dmg) + ' %';

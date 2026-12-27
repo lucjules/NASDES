@@ -374,4 +374,27 @@ Couvert : GT, Grand Prix, stock-car, rallycross, camions, endurance, hypercars, 
 
 Un module qui garde dans une variable cachée une heure (`G.time`, `Chatter.state.t`) ou un « déjà dit » doit donner `fbState()` et `fbSet()`, et entrer dans la liste `MODS` de `15zzl-flashback.js`. Banc : `node tools/harness/enchainements.js` (9 contrôles échouent sur le jeu d'avant).
 
-Pas couvert : course en ligne, deux joueurs sur un écran, vrai téléphone.
+### Suite : écran partagé et course en ligne
+
+Même méthode, le même jour. Écran partagé : deux et trois joueurs en GT, stock-car, drift, derby, Formule électrique et rallycross. En ligne : deux navigateurs dans le même salon (serveur simulé), avec arrêt, replacement, tonneau, choc entre joueurs, casse, pause, réglages, onglet caché, abandon, retour au menu, page fermée, liaison perdue, rediffusion, revanche ; GT, stock-car, rallycross, Formule électrique, karting, derby et drift.
+
+| Défaut | Cause | État |
+|---|---|---|
+| **Écran partagé** : l'arrivée, la casse ou la panne du joueur 1 arrêtait la course de tout le monde | la fin de course ne regardait que `Game.player` | corrigé : `Duo.endCheck`, chacun finit sa course |
+| Un joueur à l'arrêt une demi-minute voyait sa voiture enlevée comme celle d'un adversaire en panne | commissaires et neutralisation ne connaissaient qu'un humain | corrigé : `Game.human(c)` ; après une minute sans bouger, elle est retirée |
+| Drapeau rouge pendant un arrêt au stand : le joueur ne retrouvait jamais le volant (aussi en course seul) et pouvait gagner un tour | `redFlagResume` effaçait l'arrêt sans rendre la conduite | corrigé : `Game.leavePit` |
+| Drift : les joueurs 2 à 4 marquaient 0 point ; derby : la course finissait avec le joueur 1 | seuls les IA et le joueur 1 comptaient | corrigé |
+| Le joueur 2 coincé ne pouvait pas se replacer | touche prévue pour le joueur 1 seulement | ajouté : « . » ou Suppr (J2), O (J3), « . » du pavé (J4), bouton Vue (manette) |
+| Résultats : « ABANDON » alors que le joueur 2 gagne ; étiquettes des joueurs par-dessus le tableau ; messages sur les voitures ; annonce de touches fausse à deux ; flammes et fumées deux fois trop grosses | écrans faits pour une seule vue | corrigé |
+| **En ligne** : l'hôte qui rentrait au menu n'arrêtait pas la course ; ses invités restaient seuls au milieu de voitures figées, sans fin | le jeu refaisait la course avant d'envoyer l'arrêt | corrigé : `Game.goHome` |
+| L'hôte arrivé qui ouvrait une rediffusion (ou un ralenti) figeait les voitures de l'IA sur la piste des autres | la rediffusion arrête la simulation | corrigé : elle s'ouvre quand tout le monde est arrivé |
+| L'hôte arrêtait tout au premier virage : victoire et trophée quand même | le bilan ne regardait pas la distance | corrigé : avant la moitié, la course ne compte pas (`race.cut`) |
+| Derrière les résultats, la voiture de celui qui était retourné au salon restait figée | plus aucune position reçue | corrigé : `NetRace.adopt`, l'IA la reprend |
+| Course finie pendant la pause : menu pause par-dessus les résultats | la course en ligne ne s'arrête pas en pause | corrigé |
+| **Derby** (aussi en course seul) : passer devant l'emplacement des stands prenait le volant au joueur | l'arène a les repères de stands d'un ovale | corrigé : pas de stands en derby |
+
+Bancs : `enchainements.js` (partie 5) et `arrivees-en-ligne.js --only=F` ; neuf de ces contrôles échouent sur le jeu d'avant.
+
+Resté tel quel : à l'écran partagé, « Abandonner » dans le menu pause arrête la course pour tous. Après un onglet caché en ligne, le jeu reste en pause (l'IA conduit) jusqu'à « Reprendre ».
+
+Pas couvert : vrai téléphone ; vraie liaison internet (serveur simulé).
