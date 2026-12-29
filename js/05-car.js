@@ -725,7 +725,7 @@ function flushDents(car, budget) {       // applique au plus `budget` déformati
 }
 
 /* souplesse des suspensions : [roulis, plongée] en degrés par g (avant : les mêmes pour toutes, 0,9 et 2,2 ; un kart plongeait comme un camion) */
-const SUSP = { kart: [0.9, 0.2], f1: [0.35, 0.45], fs: [0.45, 0.5], fr: [0.45, 0.5], fe: [0.45, 0.5], indy: [0.4, 0.45], hyper: [0.55, 0.6], proto: [0.6, 0.7], gt: [0.9, 1], tour: [1.5, 1.5], stock: [1.8, 1.6], late: [2, 1.5], mod: [2, 1.6], smod: [1.2, 1.2],
+const SUSP = { kart: [0.25, 0.12], f1: [0.35, 0.45], fs: [0.45, 0.5], fr: [0.45, 0.5], fe: [0.45, 0.5], indy: [0.4, 0.45], hyper: [0.55, 0.6], proto: [0.6, 0.7], gt: [0.9, 1], tour: [1.5, 1.5], stock: [1.8, 1.6], late: [2, 1.5], mod: [2, 1.6], smod: [1.2, 1.2],
   sprint: [2, 1.6], midget: [2, 1.6], legends: [2, 1.8], rx: [2.6, 2.4], drift: [2, 1.8], derby: [3, 2.6], vintage: [3, 2.6], truck: [2, 1.8], heavy: [2.4, 1.8], monster: [4, 3.4], mower: [2.5, 2] };
 /* ---- synchronise le maillage avec l'état physique (pose sur le devers + roulis/tangage) ---- */
 const _bm = new THREE.Matrix4(), _bl = new THREE.Matrix4().makeTranslation(0, 0.1, 0).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2));

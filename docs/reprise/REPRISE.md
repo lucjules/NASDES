@@ -29,19 +29,19 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 2. Caméras | **En ligne**, vérification finale à faire | PR 148 et 150, `docs/CAMERAS.md` |
 | 3. Écran de course | Pas commencé |  |
 | 4. Avant la course | **En ligne** | PR 147 et 165, `docs/AVANT-COURSE.md` |
-| 5. Personnages | **PRÊTS pour les autres fils** ; pilote au volant **en ligne** dans les voitures ouvertes ; mécaniciens et voitures fermées en cours | PR 151, 153, 157, `docs/PERSONNAGES.md` |
+| 5. Personnages | **PRÊTS pour les autres fils** ; mécaniciens et pilotes au volant **en ligne** dans les 25 sports ; reste : retoucher son visage après la création | PR 151, 153, 157, 178, 185, `docs/PERSONNAGES.md` |
 | 6. Création d'écurie | **En ligne** | PR 149 et 166, `docs/CARRIERE.md` (« Créer son écurie ») |
 | 7. Points | **En ligne** | PR 172 et 173, `docs/POINTS.md` |
 | 8. Discussions, kart | **En ligne** | PR 161, `docs/SCENES.md` |
-| 9. Arrivées, première partie | Kart **en ligne** ; formules à hypercars en cours | PR 159, `docs/ARRIVEES.md` |
+| 9. Arrivées, première partie | Kart, formules et Grand Prix **en ligne** ; électrique à hypercars en cours | PR 159, `docs/ARRIVEES.md` |
 | 10. Arrivées, deuxième partie | Pas commencé ; ces sports gardent leur ancienne fête | `docs/ARRIVEES.md` |
 | 11. Avant le départ | Pas commencé | |
 | 12. Nature et piste | Arbres, herbe, asphalte, repères et nuit **en ligne** ; saules, fougères et bacs en cours | PR 158, `docs/NATURE.md` |
 | 13. Épreuves, première partie | **En ligne** | PR 162, `docs/EPREUVES.md` |
-| 14. Épreuves, deuxième partie | **Commencé** : Grand Ovale et Tondeuses en ligne | Fin de `docs/EPREUVES.md` |
+| 14. Épreuves, deuxième partie | **En ligne**, sauf le Derby d'Hiver | Fin de `docs/EPREUVES.md` |
 | 15. Ton local | **En ligne** | PR 177, `docs/LOCAL.md` |
 | 16. Discussions, autres sports | **Commencé** | `docs/SCENES.md` |
-| 17. Aides, volant, replay | Aides et replays gardés **en ligne** ; photo, vent et volant à faire | PR 155, `docs/AIDES.md` ; PR 156, `docs/REPLAYS.md` ; reste : `docs/SUITE-VOLANT-REPLAYS.md` |
+| 17. Aides, volant, replay | Aides, replays gardés, photo et vent **en ligne** ; volant à faire | `docs/AIDES.md`, `docs/REPLAYS.md`, `docs/PHOTO.md`, `docs/SON.md` ; reste : `docs/SUITE-VOLANT-REPLAYS.md` |
 | 18. Kart en salle, un étage | **En ligne** | PR 164, `docs/SALLES.md` |
 | 19. Kart en salle, deux étages | **En ligne** | PR 176, `docs/SALLES.md` (« Deux étages ») |
 | 20. Variété du kart | **Commencé** | Branche `claude/kart-variete`, `docs/SALLES-RESTE.md` |
@@ -90,7 +90,9 @@ En ligne depuis la reprise :
 - PR 157 : ton pilote a un vrai corps dans le kart, la tondeuse, les sprint cars, les midgets, les modifieds et les poids lourds ; casques sculptés ; banc `pilotes`.
 - PR 178 : le vrai corps pour les mécaniciens du garage des menus, l'équipe de ton arrêt, les gens des garages et les commissaires, dans la tenue de leur sport (`js/06l-proches.js`, `js/06e-mecanos.js`). Vu en Hyper Max. Bancs `mecanos`, `public`, `image`, `perso`.
 
-Reste, dans cet ordre : pilotes des voitures fermées et des monoplaces, retoucher son visage après la création, fluidité. Rien de cela ne bloque les autres fils.
+- PR 185 : le vrai corps au volant des voitures fermées, des monoplaces et des voitures d'époque, avec son harnais. Banc `pilotes` : les 25 sports, tous les modèles, trois carrures, volant droit et braqué, rien ne traverse. Vu en Hyper Max en course, au cockpit, au garage, au replay et en écran partagé. Coût en course : environ 4 % de triangles et 20 dessins de plus avec 22 voitures.
+
+Reste : retoucher son visage après la création, puis mesurer la fluidité. Rien de cela ne bloque les autres fils.
 
 ### Fil 2. Création d'écurie, points et local
 
@@ -151,8 +153,10 @@ En ligne depuis la reprise : le système d'invitations et les trois premières �
 Pour le fil 5 (kart en salle) : ajouter une épreuve = une ligne dans `EPREUVES` (`js/13p-epreuves.js`), voir « Ajouter une épreuve » dans `docs/EPREUVES.md`.
 
 - Lot 14 : les 500 du Grand Ovale (rangs de trois, ballons) et les 6 Heures des Tondeuses (relais, fanfare). Vu en Hyper Max. Le son de la fanfare est écrit mais n'a pas pu être écouté ici.
+- Lot 14 : la Montée du Belvédère (course de côte, deux montées) et le Duel des As (poursuite dans le stade). Au passage, le Stade des Titans a de vrais spectateurs à la place de boîtes de couleur (Très haut et Hyper Max).
+- Lot 14 : la Ronde des Anciennes (image et gens d'époque, panneau du stand) et le Tour des Géants (camions de nuit, fumée de couleur, prix du public). Lettre d'invitation lisible en entier sur un petit téléphone couché.
 
-Reste du lot 14, une ou deux par pull request : Montée du Belvédère, Duel des As, Ronde des Anciennes, Tour des Géants, Derby d'Hiver, puis le calendrier (`mo`).
+Reste du lot 14 : le Derby d'Hiver et le calendrier (branche `claude/epreuves-derby-calendrier`).
 
 ### Fil 7. Podiums, un par sport
 
@@ -160,8 +164,9 @@ Lots 9, 10. **Pris le 29 décembre 2026.** Une pull request pour deux ou trois s
 
 En ligne depuis la reprise :
 - PR 159 : le moteur des arrivées (la fête se joue sur le vrai circuit, à la même heure, sous le même ciel), le kart, et la fin de course hors podium : ta voiture rentre, ton mécano t'attend, une phrase sur ta course. Les autres sports gardent leur ancienne fête (`PodiumAncien`) jusqu'à leur fiche.
+- Formule régionale, formule Espoirs et Grand Prix : chacun son lieu, sa scène, sa récompense et sa fin de course hors podium. Vus en Hyper Max : gagné, 2e, 3e, 9e, abandon, nuit, pluie, anglais, petit téléphone. Les sons (hymne) sont écrits mais n'ont pas pu être écoutés ici.
 
-Reste : les 24 autres fiches, dans l'ordre du plan.
+Reste : les 21 autres fiches, dans l'ordre du plan.
 
 Ajouté dans un module du fil 1 : les dents gardent leur détail fin au niveau 1 (`js/06g-perso.js`), une bouche ouverte montrait des trous.
 
@@ -187,7 +192,9 @@ En ligne depuis la reprise : rien encore.
 Lot 17. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thread-tx0lot` (PR 156). Une pull request par point.
 
 - Replays gardés : en ligne (PR 156, `docs/REPLAYS.md`). Limite 20 replays et 60 Mo, effaçables. Pas essayé : un vrai téléphone, un replay d'une course en ligne.
-- Réglages photo, bruit du vent, retour de force du volant : à faire, dans cet ordre (`docs/SUITE-VOLANT-REPLAYS.md`).
+- Réglages photo : en ligne (`docs/PHOTO.md`). Vu en Hyper Max, au petit téléphone simulé et en anglais. Pas essayé : une vraie carte graphique, un vrai téléphone, une vraie manette.
+- Bruit du vent selon la vue, la voiture et la vitesse, avec son réglage : en ligne (`docs/SON.md`). Mesuré, pas écouté par une oreille humaine.
+- Retour de force du volant : à faire (`docs/SUITE-VOLANT-REPLAYS.md`).
 
 ### Fil 11. Contrôle final en jeu
 
@@ -211,7 +218,7 @@ Rien n'est codé.
 ### Lot 5 : personnages
 1. Voitures ouvertes : **fait** (PR 157). Vu en Hyper Max : cockpit, Kart fun, garage vue casque, replay, écran partagé.
 2. Le banc `pilotes` mesure que rien ne traverse la tôle ; `tools/perso/studio.js` et `tools/perso/contextes.js` font les images.
-3. Remplacer les mécaniciens du garage, les équipes aux stands, puis les pilotes des voitures fermées et des monoplaces.
+3. Mécaniciens, équipes aux stands (PR 178), pilotes des voitures fermées et des monoplaces (PR 185) : **fait**.
 4. Visage du joueur : **fait** avec le lot 6 (`driver.look`, réglé à la création, lu par `Profils.joueur` à travers `Toi`).
 5. Mesurer la fluidité. Piège : `js/06k-pilotes.js` reste juste avant `js/17-pwa.js` dans `index.html`.
 
@@ -233,7 +240,7 @@ Rien n'est codé. Prégrille et grille habitée selon chaque sport, vrai garage 
 2. Ajouter les sept autres : 500 du Grand Ovale, Montée du Belvédère, Duel des As, Ronde des Anciennes, 6 Heures des Tondeuses, Tour des Géants, Derby d'Hiver.
 
 ### Lot 17 : volant, vent, replays, photo
-Fait : replays gardés après avoir fermé le jeu. Reste : réglages photo, vent selon la vue, retour de force (Chrome et Edge sur ordinateur, à valider avec un vrai volant). Les étapes précises sont dans `docs/SUITE-VOLANT-REPLAYS.md`.
+Fait : replays gardés après avoir fermé le jeu, réglages photo, vent selon la vue. Reste : retour de force (Chrome et Edge sur ordinateur, à valider avec un vrai volant). Les étapes précises sont dans `docs/SUITE-VOLANT-REPLAYS.md`.
 
 ### Lots 18 à 20 : kart en salle
 Détail et **tracés déjà dessinés** : `docs/SALLES-RESTE.md`.

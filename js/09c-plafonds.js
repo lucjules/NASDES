@@ -5,7 +5,7 @@
    La hauteur libre est mesurée une fois par circuit, sur les vrais triangles du décor : un nouveau décor n'a rien à déclarer.
    La caméra commence à descendre avant l'obstacle (PENTE), se rapproche de la voiture, puis remonte derrière lui.
    Une salle fermée (kart en salle) pose aussi `mesh.userData.salle = { x, z, a, hw, hl, y }` sur un objet de son décor : centre, angle du grand
-   côté (comme le cap d'une voiture), demi-largeur, demi-longueur et hauteur du plafond ; la caméra reste alors entre les murs.
+   côté (comme le cap d'une voiture), demi-largeur, demi-longueur et hauteur du plafond ; la caméra reste alors entre les murs. `ouvert` : grande porte du côté x+ ; dehors, la caméra est libre (Salles.prof).
    Détail : docs/CAMERAS.md
    ===================================================================== */
 const Plafonds = (() => {
@@ -87,7 +87,7 @@ const Plafonds = (() => {
   const couvert = (s) => pret() && any && !!sous[idx(s)];
   /* ramène un point entre les murs et sous le plafond de la salle ; false s'il n'y a pas de salle */
   function dedans(p, m) {
-    if (!pret() || !salles.length) return false; m = m == null ? 0.6 : m; let R = null, bd = 1e9;
+    if (!pret() || !salles.length || (salles[0].ouvert && !(Salles.prof(p.x) > 0))) return false; m = m == null ? 0.6 : m; let R = null, bd = 1e9;
     for (const q of salles) { const d = Math.hypot(p.x - q.x, p.z - q.z); if (d < bd) { bd = d; R = q; } }
     const sn = Math.sin(R.a || 0), cs = Math.cos(R.a || 0), dx = p.x - R.x, dz = p.z - R.z, l = clamp(dx * sn + dz * cs, -R.hl + m, R.hl - m), w = clamp(dx * cs - dz * sn, -R.hw + m, R.hw - m);
     p.x = R.x + sn * l + cs * w; p.z = R.z + cs * l - sn * w; if (R.y != null) p.y = Math.min(p.y, R.y - MARGE); return true;

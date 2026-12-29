@@ -46,7 +46,8 @@ const KartDyn = (() => {
     if (car.fun) KartFun.perf(car, o);          // mode Kart fun (15zzzi-kartfun.js)
   }
   /* pose : un kart n'a pas de suspension, il roule peu ; il pivote autour de la ligne de ses roues extérieures, et la roue
-     arrière intérieure se lève dans les virages rapides (jusqu'à 6,5 cm). La roue avant intérieure reste au sol. */
+     arrière intérieure se déleste dans les virages rapides (un centimètre au plus, comme en vrai : à 6,5 cm, tout le kart penchait et semblait
+     se renverser). La roue avant intérieure reste au sol. */
   const RISE = (q, a) => (Math.abs(q.cx) + 0.68) * Math.sin(a);
   function pose(car) {
     const R = car.wRig, rp = car.ovRoll != null, off = (rp ? car.ovRoll : car.flip || car.roof) || car._sunk || car._jk || (!rp && car.landT > 0);
@@ -56,7 +57,7 @@ const KartDyn = (() => {
       if (car._kPose) { car.pivot.position.x = 0; car.pivot.position.y = 0; car._kPose = false; if (R) for (let k = 0; k < R.W.length; k++) R.W[k].w.sy = 0; if (R) WheelRig.place(car); }
       return;
     }
-    const sIn = Math.sign(car.aLat || 0) || 1, pd = Math.max(0, 0.5 * car.dr * sIn), pl = 0.065 * (car.kLift || 0) / 1.3, a = pd + pl, xo = -sIn * 0.68, phi = sIn * a;
+    const sIn = Math.sign(car.aLat || 0) || 1, pd = Math.max(0, 0.5 * car.dr * sIn), pl = 0.008 * (car.kLift || 0) / 1.3, a = pd + pl, xo = -sIn * 0.68, phi = sIn * a;
     car.pivot.rotation.z = phi; car.pivot.position.x = xo * (1 - Math.cos(phi)); car.pivot.position.y = -xo * Math.sin(phi); car._kPose = true;
     if (R) for (let k = 0; k < R.W.length; k++) {
       const q = R.W[k], inner = Math.sign(q.cx) === sIn;

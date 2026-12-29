@@ -184,6 +184,7 @@ Object.assign(Game, {
     if (k === 'dv') { this.devAct(v); return; }
     if (k === 'free') { this.daysChoose(v); return; }
     if (k === 'inv') { this.invAct(v); return; }          // épreuves sur invitation (15zzzn-epreuves.js)
+    if (k === 'hiv') { this.hivAct(v); return; }          // mini-course et soirées d'hiver (15zzzq-hiver.js)
     if (k === 'invq') { Epreuves.setQ(cr, +v); this.persist(); this.renderHub(); return; }
     if (k === 'paint') { this.openPanel('paint', () => this.renderHub()); return; }
     if (k === 'deleg') { cr.deleg = +v ? 1 : 0; Career4.manage(cr); }

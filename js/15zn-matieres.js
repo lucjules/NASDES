@@ -3,7 +3,7 @@
    15zn. MATIÈRES ET ÉTAT DE LA PISTE (plan 2027, lot 4)
    1. Matières : une texture de détail calculée une fois par la carte graphique au premier affichage (rien à télécharger),
       répétable sans raccord, lue en coordonnées du monde par le shader du décor (MATFX dans 04d-look.js) :
-        R : granulats de l'asphalte (cailloux, joints)       G : mottes (terre, sable, herbe rase)
+        R : granulats de l'asphalte (cailloux d'un centimètre ; avant, 3 cm et des joints noirs : un dallage, vu du nez ou d'un kart)       G : mottes (terre, sable, herbe rase)
         B : taches et fissures (béton, murs, rochers)        A : brins d'herbe
       Le shader reconnaît la matière à sa couleur et mêle deux lectures tournées l'une par rapport à l'autre :
       aucun motif ne se répète à vue. Moyen et plus, avec le Rendu 2027 ; relief éclairé par le soleil en Haut et plus.
@@ -27,9 +27,9 @@ const Mat = (() => {
     '  if (d < d1) { d2 = d1; d1 = d; id = hp(c, vec2(C), s + 29.0); } else if (d < d2) d2 = d; }\n' +
     ' return vec2(sqrt(d2) - sqrt(d1), id); }\n' +
     'void main() {\n vec2 u = vUv;\n' +
-    ' vec2 w = worley(u, 72.0, 1.0); float st = smoothstep(0.03, 0.14, w.x);\n' +
-    ' vec2 w2 = worley(u, 190.0, 5.0); float st2 = smoothstep(0.03, 0.12, w2.x);\n' +
-    ' float R = 0.42 + 0.34 * (w.y - 0.5) * st - 0.22 * (1.0 - st) + 0.14 * (w2.y - 0.5) * st2 - 0.08 * (1.0 - st2) + 0.12 * (fbmP(u, vec2(96.0), 3.0, 3) - 0.5);\n' +
+    ' vec2 w = worley(u, 150.0, 1.0); float st = smoothstep(0.03, 0.14, w.x);\n' +
+    ' vec2 w2 = worley(u, 330.0, 5.0); float st2 = smoothstep(0.03, 0.12, w2.x);\n' +
+    ' float R = 0.42 + 0.34 * (w.y - 0.5) * st - 0.12 * (1.0 - st) + 0.14 * (w2.y - 0.5) * st2 - 0.05 * (1.0 - st2) + 0.12 * (fbmP(u, vec2(96.0), 3.0, 3) - 0.5);\n' +
     ' float G = fbmP(u, vec2(6.0), 11.0, 6);\n' +
     ' float rid = 1.0 - abs(2.0 * fbmP(u, vec2(4.0), 23.0, 5) - 1.0);\n' +
     ' float B = 0.25 + 0.6 * fbmP(u, vec2(3.0), 17.0, 5) + 0.15 * fbmP(u, vec2(48.0), 19.0, 3) - 0.22 * smoothstep(0.975, 0.995, rid);\n' +
@@ -97,7 +97,7 @@ const TrackState = (() => {
   /* état « après les essais » : trajectoire gommée (plus dans les virages), gravillons à l'extérieur des virages et le long des bords */
   function reset(G) {
     const T = Track.total; ds = Math.max(2, T / 2048); ns = Math.max(8, Math.ceil(T / ds)); ds = T / ns; hw = Track.HW; cw = 2 * hw / NL;
-    Rb = new Float32Array(ns * NL); Mb = new Float32Array(ns * NL); Db = new Float32Array(ns * NL); wetOn = false; row = 0; best = 0; Weather.dry = 0; soak();
+    Rb = new Float32Array(ns * NL); Mb = new Float32Array(ns * NL); Db = new Float32Array(ns * NL); wetOn = false; row = 0; best = 0; soak(); abris();
     const line = geometry();
     if (typeof Line !== 'undefined') { Line.ensure(); for (let i = 0; i < ns; i++) line[i] = Line.latAt(i * ds); }          // lot 7 : la gomme suit la vraie ligne de course
     for (let i = 0; i < ns; i++) {
@@ -112,6 +112,14 @@ const TrackState = (() => {
     Ab = null; if (Track.def.mixed) { Ab = new Uint8Array(ns); for (let i = 0; i < ns; i++) Ab[i] = Track.dirtAt(i * ds) ? 0 : 255; }          // rallycross : ni joints ni reprises d'asphalte sur les portions de terre
     upload(); key = Track.id + ':' + T;
     buildMesh(G);
+  }
+  /* salle ouverte sur dehors (05sd-serre-hangar.js) : la piste sous le toit ne reçoit pas la pluie ; les roues y ramènent un peu d'eau sur les dix premiers mètres.
+     Hb : part sèche garantie de chaque rangée ; Weather.dry en tient compte dès le départ, donc le choix des gommes aussi */
+  let Hb = null;
+  function abris() {
+    Hb = null; const S = Track.def.salle; if (!S || !S.porte) { Weather.dry = 0; return; } Hb = new Float32Array(ns); let n = 0;
+    for (let i = 0; i < ns; i++) { Track.frame(i * ds, F); const p = Salles.prof(F.x); Hb[i] = p <= 0 ? 0 : 0.55 + 0.45 * smooth01(p / 10); n += Hb[i]; }
+    Weather.dry = n / ns; for (let i = 0; i < ns; i++) Db.fill(Hb[i], i * NL, (i + 1) * NL);
   }
   /* vitesse à laquelle chaque case sèche seule : par plaques, plus lentement en bas du dévers, où l'eau descend */
   function soak() {
@@ -132,14 +140,14 @@ const TrackState = (() => {
   }
   /* image : un ruban sur toute la largeur de la piste, qui multiplie la couleur du revêtement (gomme : plus sombre ; gravillons : grains sombres) */
   const VS = 'varying vec2 vUv; varying vec3 vWP; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vWP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
-  const FS = 'uniform sampler2D tState; uniform float uSrgb; uniform float uWet; uniform float uGrain; uniform vec2 uTrk; varying vec2 vUv; varying vec3 vWP;\n' +
+  const FS = 'uniform sampler2D tState; uniform float uSrgb; uniform float uWet; uniform float uGrain; uniform float uSol; uniform vec2 uTrk; varying vec2 vUv; varying vec3 vWP;\n' +
     'float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }\n' +
     'float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }\n' +
     'float trait(float d, float w, float px) { return (1.0 - smoothstep(w, w + max(px, 0.01), abs(d))) * min(1.0, w * 2.0 / max(px, 0.001)); }\n' +
     'void main() { vec4 st = texture2D(tState, vUv); float d = length(vWP - cameraPosition), fade = 1.0 - smoothstep(160.0, 320.0, d);\n' +
-    /* gravillons : un grain rond et décalé dans une case sur trois (avant : la case entière, on voyait un damier) ; aucun sur la terre */
-    ' vec2 gp = vWP.xz * 13.0, gc = floor(gp), go = 0.3 + 0.4 * vec2(h21(gc + 3.1), h21(gc + 7.7)); float gz = 0.1 + 0.16 * h21(gc + 5.3);\n' +
-    ' float gr = uGrain * step(0.66, h21(gc)) * (1.0 - smoothstep(gz * 0.6, gz, length(gp - gc - go))) * smoothstep(0.04, 0.45, st.g) * (1.0 - smoothstep(12.0, 35.0, d));\n' +
+    /* gravillons : des miettes de gomme de 1 à 2 cm, allongées, chacune dans son sens, par plaques (avant : des ronds noirs de 4 cm partout, un tissu à pois vu du nez) ; aucun sur la terre */
+    ' vec2 gp = vWP.xz * 27.0, gc = floor(gp), go = 0.3 + 0.4 * vec2(h21(gc + 3.1), h21(gc + 7.7)); float gz = 0.12 + 0.2 * h21(gc + 5.3), ga = 6.28 * h21(gc + 9.1); vec2 gd = mat2(cos(ga), -sin(ga), sin(ga), cos(ga)) * (gp - gc - go) * vec2(0.9, 2.1);\n' +
+    ' float gr = uGrain * step(0.66, h21(gc)) * (1.0 - smoothstep(gz * 0.6, gz, length(gd))) * smoothstep(0.04, 0.45, st.g) * smoothstep(0.35, 0.65, vn(vWP.xz * 1.3)) * (1.0 - smoothstep(9.0, 25.0, d));\n' +
     /* vie de l'enrobé (refonte F1 25, lot 12), dans les coordonnées de la piste : x en travers, y le long (m). Bandes posées par la machine et leurs
        joints, reprises de chantier, fissures bouchées au goudron, stries de gomme dans le sens de la marche, traces de freinage sur la trajectoire */
     ' float asp = 0.0; if (uGrain > 0.0 && st.a > 0.5) { vec2 q = vec2((vUv.x - 0.5) * uTrk.x, vUv.y * uTrk.y), px = vec2(max(fwidth(q.x), 0.002), 0.0); px.y = min(fwidth(vWP.x) + fwidth(vWP.z), 4.0);\n' +
@@ -152,14 +160,23 @@ const TrackState = (() => {
     '  float st1 = vn(vec2(q.x * 7.0, q.y * 0.05)) * 0.6 + vn(vec2(q.x * 19.0, q.y * 0.11)) * 0.4; asp += (0.1 + 0.6 * st.r) * (st1 - 0.5) * (1.0 - smoothstep(0.05, 0.2, px.x)) * 0.55;\n' +
     '  float bf = smoothstep(0.24, 0.42, st.r) * step(0.62, h21(vec2(floor(q.y / 27.0), 21.0))), yy = fract(q.y / 27.0), sk = h21(vec2(floor(q.y / 27.0), 5.0)) * 1.2 - 0.6; for (int k = 0; k < 2; k++) { float xs = (vUv.x - 0.5) * uTrk.x - (h21(vec2(floor(q.y / 27.0), 31.0)) - 0.5) * 3.0 - sk * yy + (k == 0 ? 0.75 : -0.75); asp += 0.26 * bf * trait(xs, 0.1, px.x) * smoothstep(0.0, 0.25, yy) * (1.0 - smoothstep(0.75, 1.0, yy)) * (0.6 + 0.4 * vn(vec2(q.x * 30.0, q.y * 0.4))); }\n' +
     '  asp *= (1.0 - 0.7 * uWet); }\n' +
+    /* terre (saules, fougères et sols, lot 12) : ornières le long de la piste, traces de pneus à crampons, mottes et cailloux de près, plaques humides ;
+       glace : longues rayures des clous et bandes polies par les pneus. Avant : un aplat flou, sans rien pour sentir la vitesse */
+    ' vec3 teinte = vec3(1.0); float terre = uSol > 1.5 ? 0.0 : uSol > 0.5 ? 1.0 : 1.0 - smoothstep(0.35, 0.65, st.a); if (terre > 0.0 || uSol > 1.5) { vec2 q = vec2((vUv.x - 0.5) * uTrk.x, vUv.y * uTrk.y); float px = max(fwidth(q.x), 0.002), py = min(fwidth(vWP.x) + fwidth(vWP.z), 4.0), n1 = 1.0 - smoothstep(0.08, 0.3, px), wob = (vn(vec2(q.y * 0.035, 7.0)) - 0.5) * 2.4;\n' +
+    '  if (terre > 0.0) { float o1 = vn(vec2((q.x + wob) * 1.5, q.y * 0.022)), o2 = vn(vec2((q.x + wob * 0.6) * 5.2, q.y * 0.07)), o3 = vn(vec2(q.x * 15.0, q.y * 0.3)); float so = 0.34 * smoothstep(0.5, 0.85, o1) + n1 * (0.3 * smoothstep(0.45, 0.8, o2) + 0.18 * o3) + 0.16 * smoothstep(0.45, 0.8, vn(q * vec2(0.22, 0.07) + 30.0));\n' +
+    '   for (int k = 0; k < 4; k++) { float K = float(k), xs = (q.x - (h21(vec2(K, 3.0)) - 0.5) * uTrk.x * 0.7 - (vn(vec2(q.y * 0.016 + K * 9.0, K)) - 0.5) * 5.0), a = abs(abs(xs) - 0.8), on = smoothstep(0.42, 0.6, vn(vec2(q.y * 0.02, K * 5.0 + 60.0))), cr = 0.55 + 0.45 * step(0.0, sin(q.y * 34.0 + abs(a) * 26.0)) * (1.0 - smoothstep(0.03, 0.12, py)); so += 0.3 * on * trait(a, 0.13, px) * cr; }\n' +
+    '   vec2 mq = vWP.xz * 7.0, mc = floor(mq), mo = 0.28 + 0.44 * vec2(h21(mc + 1.7), h21(mc + 9.1)), md = mq - mc - mo; float mr = 0.08 + 0.2 * h21(mc + 4.4), pr = 1.0 - smoothstep(10.0, 34.0, d), bord = smoothstep(0.25, 0.48, abs(vUv.x - 0.5)); so += pr * step(0.72 - 0.35 * bord, h21(mc + 2.0)) * (0.42 * (1.0 - smoothstep(mr * 0.7, mr, length(md + vec2(0.05, 0.05)))) - 0.3 * (1.0 - smoothstep(mr * 0.5, mr * 0.75, length(md))));\n' +
+    '   so = 0.55 * (1.0 - exp(-1.9 * so)); asp += terre * so * (1.0 - 0.6 * uWet); teinte = mix(teinte, mix(vec3(1.0), vec3(0.94, 0.97, 1.06), clamp(so, 0.0, 1.0)), terre); }\n' +
+    '  if (uSol > 1.5) { float so = 0.1 * smoothstep(0.4, 0.8, vn(vec2((q.x + wob) * 1.1, q.y * 0.03))); for (int k = 0; k < 3; k++) { float K = float(k), s = 2.2 + K * 1.7, a = q.x * s + (vn(vec2(q.y * 0.05, K + 3.0)) - 0.5) * (5.0 + 3.0 * K), c = floor(a); so += 0.14 * step(0.55, h21(vec2(c, floor(q.y / 40.0 + h21(vec2(c, K)))))) * trait((fract(a) - 0.5) / s, 0.012 + 0.012 * K, px); }\n' +
+    '   vec2 g = vWP.xz * 0.45 + (vn(vWP.xz * 1.3) - 0.5) * 0.6; float cr = abs(vn(g) - 0.5); so += 0.22 * (1.0 - smoothstep(0.004, 0.012 + px * 0.25, cr)) * (1.0 - smoothstep(0.02, 0.1, px)); asp += so; teinte = mix(teinte, vec3(0.8, 0.93, 1.06), clamp(so * 1.6, 0.0, 1.0)); } }\n' +
     ' float f = 1.0 - (asp + 0.5 * st.r * (1.0 - 0.75 * (1.0 - exp(-6.0 * uWet)) * (1.0 - st.b)) + 0.1 * st.g + 0.4 * gr) * fade;\n' +
-    ' f = mix(f, pow(f, 1.0 / 2.2), uSrgb); gl_FragColor = vec4(vec3(f), 1.0); }';
+    ' f = clamp(f, 0.12, 1.0); f = mix(f, pow(f, 1.0 / 2.2), uSrgb); gl_FragColor = vec4(min(vec3(f) * teinte, 1.0), 1.0); }';
   let mat = null;
   function buildMesh(G) {
     if (mesh) { if (mesh.parent) mesh.parent.remove(mesh); mesh.geometry.dispose(); }
-    if (!mat) mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { tState: { value: tex }, uSrgb: { value: 1 }, uWet: { value: 0 }, uGrain: { value: 1 }, uTrk: { value: new THREE.Vector2(12, 4000) } }, transparent: true, depthWrite: false, fog: false, toneMapped: false,
+    if (!mat) mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { tState: { value: tex }, uSrgb: { value: 1 }, uWet: { value: 0 }, uGrain: { value: 1 }, uSol: { value: 0 }, uTrk: { value: new THREE.Vector2(12, 4000) } }, transparent: true, depthWrite: false, fog: false, toneMapped: false,
       blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendEquation: THREE.AddEquation, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-    mat.uniforms.tState.value = tex; mat.uniforms.uGrain.value = Track.dirt || Track.def.surface === 'ice' ? 0 : 1; mat.uniforms.uTrk.value.set(2 * hw, Track.total);
+    mat.uniforms.tState.value = tex; mat.uniforms.uGrain.value = Track.dirt || Track.def.surface === 'ice' ? 0 : 1; mat.uniforms.uSol.value = Track.def.surface === 'ice' ? 2 : Track.dirt ? 1 : 0; mat.uniforms.uTrk.value.set(2 * hw, Track.total);          // 1 : terre, 2 : glace ; rallycross : la carte (canal alpha) dit où est la terre
     /* mêmes rangées que l'asphalte (04-world.js, un pas de 2,5 m) et, sur une piste relevée, assez de colonnes pour rester à plat
        là où l'inclinaison change : avant (pas de 4 m, 4 colonnes), la couche passait par endroits sous l'asphalte ou sous les
        traces de gomme (jusqu'à 20 cm dans la Cuvette), et la gomme disparaissait par triangles */
@@ -184,12 +201,12 @@ const TrackState = (() => {
      best : ce qui a séché sur le meilleur passage de chaque rangée, en moyenne sur le tour (Weather.dry) */
   function water(dt) {
     const w = Weather.wet, r = Weather.rain;
-    if (w <= 0) { if (wetOn) { Db.fill(0); wetOn = false; row = 0; best = 0; Weather.dry = 0; dirty = true; } return; }
+    if (w <= 0) { if (wetOn) { Db.fill(0); wetOn = false; row = 0; best = 0; dirty = true; abris(); } return; }
     wetOn = true;
     const T = 30 * dt, wash = Math.exp(-T * r / 4), dry = r > 0.08 ? 0 : 1 - Math.exp(-T * Weather.dryRate()), i1 = Math.min(ns, row + Math.ceil(ns / 30));
     for (let i = row; i < i1; i++) {
-      let m = 0, a = 0, b = 0;
-      for (let j = 0; j < NL; j++) { const k = i * NL + j, d = (Db[k] + dry * Eb[k] * (1 - Db[k])) * wash; Db[k] = d; if (j > 1 && a + b + d > m) m = a + b + d; a = b; b = d; }
+      let m = 0, a = 0, b = 0; const h = Hb ? Hb[i] : 0;
+      for (let j = 0; j < NL; j++) { const k = i * NL + j, d = Math.max(h, (Db[k] + dry * Eb[k] * (1 - Db[k])) * wash); Db[k] = d; if (j > 1 && a + b + d > m) m = a + b + d; a = b; b = d; }
       best += m / 3;
     }
     row = i1; if (row >= ns) { Weather.dry = clamp(best / ns, 0, 1); row = 0; best = 0; }
@@ -198,8 +215,8 @@ const TrackState = (() => {
   /* humidité au point (s, lat), entre deux cases ; ref : l'arbitre du jeu en ligne prend la valeur la plus favorable, sa carte n'est pas
      exactement celle de l'autre joueur */
   function wetAt(s, lat, ref) {
-    const w = Weather.wet; if (!Db || !wetOn || w <= 0) return w; if (ref) return Math.max(0, w * (1 - Math.max(Weather.dry, Math.abs(lat) > hw ? 0 : Db[at(s, lat)])) - 0.2);
-    if (Math.abs(lat) > hw) return w;
+    const w = Weather.wet; if (!Db || !(wetOn || Hb) || w <= 0) return w; if (ref) return Math.max(0, w * (1 - Math.max(Weather.dry, Math.abs(lat) > hw ? 0 : Db[at(s, lat)])) - 0.2);
+    if (Math.abs(lat) > hw) return Hb ? w * (1 - Hb[((Math.floor(s / ds) % ns) + ns) % ns]) : w;
     const u = clamp((lat + hw) / cw - 0.5, 0, NL - 1.001), j = Math.floor(u), i = ((Math.floor(s / ds) % ns) + ns) % ns, k = i * NL + j;
     return w * (1 - lerp(Db[k], Db[k + 1], u - j));
   }

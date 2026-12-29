@@ -10,31 +10,29 @@
      et le chrono, le compte des tours et le temps de course partent au feu vert (le tour de lancement ne compte plus) ;
      tondeuses, derby, camions monstres = départ arrêté au drapeau (le starter lève le drapeau, l'abaisse après un délai aléatoire) ;
    - Grand Prix : aileron mobile (moins d'une seconde derrière, en ligne droite, à partir du 3e tour), deux gommes obligatoires sur le sec ;
-     audit 8 (lot D) : DRS réglable (désactivé, automatique ou à la touche, écart, tour, zones, longueur, force, pluie, catégories),
+     audit 8 (lot D) : DRS désactivé, automatique ou à la touche,
      trois états affichés (disponible, autorisé, ouvert), volet de l'aileron qui s'ouvre (05f-gp.js), push-to-pass des monoplaces d'ovale ;
    - endurance : plateau multi-classes (prototypes et GT), relais (changement de pilote aux arrêts), drapeaux bleus.
    ===================================================================== */
 /* zones d'aileron mobile (refonte R2) : les plus longues lignes droites du circuit (au plus 3, au moins 220 m), ouverture 30 m après
    la sortie du virage, fermeture 70 m avant le freinage suivant, point de détection 150 m avant l'ouverture. Calculées une fois par circuit.
-   Audit 8 (lot D) : nombre de zones et longueur minimale réglables (Drs.cfg) ; jamais sur un ovale (relevé, sans virage à droite) */
-const DRS_GAP = [0.5, 0.8, 1.0, 1.2, 1.5], DRS_MIN = [150, 220, 300, 400], DRS_K = [[1.0, 1.04], [1.5, 1.06], [2.2, 1.08]];          // force : poussée (m/s²) et plafond (× vitesse de pointe)
-const DRS_SINGLE = new Set(['f1', 'fr', 'fs', 'indy', 'fe']);          // monoplaces (réglage « DRS : catégories »)
+   Jamais sur un ovale (relevé, sans virage à droite) */
+const MONO = new Set(['f1', 'fr', 'fs', 'indy', 'fe']);          // carrosseries de monoplaces : cadran rond à l'écran (15-game.js)
 const PUSH_MODES = new Set(['ta', 'duo']);          // modes spéciaux où les commandes de l'époque marchent aussi
 const Drs = {
   key: '', list: [],
-  /* réglages du joueur (profil en cours) */
+  /* un seul réglage pour le joueur (Désactivé, Automatique, À la touche) ; le reste est la règle de la série : à moins d'une seconde à la détection,
+     dès le 3e tour, sur les trois plus longues lignes droites, jamais sur piste mouillée. acc, cap : poussée (m/s²) et plafond (× vitesse de pointe) */
   cfg(G) {
-    const o = Save.raceOpt(G), k = DRS_K[o.drsK == null ? 1 : o.drsK] || DRS_K[1];
-    if (G && G.curDisc && G.curDisc.active) return { mode: o.drs === 0 ? 0 : 1, gap: Infinity, lap: 1, zones: 6, min: 200, acc: k[0], cap: k[1], rain: false, cat: 0 };          // ailerons actifs (époque 2026) : tout le monde, à chaque ligne droite, sans rien toucher
-    return { mode: o.drs == null ? 2 : o.drs, gap: DRS_GAP[o.drsGap == null ? 2 : o.drsGap] || 1, lap: (o.drsLap == null ? 2 : o.drsLap) + 1, zones: (o.drsZones == null ? 2 : o.drsZones) + 1,
-      min: DRS_MIN[o.drsMin == null ? 1 : o.drsMin] || 220, acc: k[0], cap: k[1], rain: !!o.drsRain, cat: o.drsCat | 0 };
+    const m = Save.raceOpt(G).drs, mode = m == null ? 2 : m;
+    if (G && G.curDisc && G.curDisc.active) return { mode: mode && 1, gap: Infinity, lap: 1, zones: 6, min: 200, acc: 1.5, cap: 1.06 };          // ailerons actifs (époque 2026) : tout le monde, à chaque ligne droite, sans rien toucher
+    return { mode, gap: 1, lap: 3, zones: 3, min: 220, acc: 1.5, cap: 1.06 };
   },
   oval() { const d = Track.def; return !!d && d.bankDeg > 0 && !(d.segs || []).some((q) => q[0] === 'A' && q[1] < 0); },
-  /* la course a-t-elle un DRS ? Grand Prix (DISC.drs), ou plus large selon le réglage ; jamais sur ovale, sur terre, en derby ou en drift */
+  /* la course a-t-elle un aileron mobile ? Grand Prix (DISC.drs) ou ailerons actifs (DISC.active) ; jamais sur ovale, sur terre, en derby ou en drift */
   on(G) {
     const D = (G && G.curDisc) || DISC.stock, C = Drs.cfg(G); if (!C.mode || (G.special && !(D.active && PUSH_MODES.has(G.special.id))) || Drs.oval() || Track.dirt || D.scoring === 'drift' || D.id === 'derby' || D.energy) return false;
-    if (D.era) return !!D.drs || !!D.active;          // l'époque décide : pas d'aileron mobile avant qu'il existe
-    return !!D.drs || (C.cat >= 1 && DRS_SINGLE.has(D.body)) || C.cat >= 2;
+    return !!D.drs || !!D.active;          // l'époque décide : pas d'aileron mobile avant qu'il existe
   },
   zones() {
     const G = typeof Game !== 'undefined' ? Game : null, C = (G && G._drsC) || Drs.cfg(G), k = Track.def.id + ':' + Math.round(Track.total) + ':' + C.zones + ':' + C.min; if (k === Drs.key) return Drs.list;
@@ -55,7 +53,7 @@ const Starts = {
   mode(G) {
     const D = G.curDisc || DISC.stock, sp = G.special, normal = !sp && !(typeof Tuto !== 'undefined' && Tuto.on);
     if (!normal) return 'grid';
-    const st = D.start || 'rolling';
+    const st = G.qm && G.qm.old ? 'flag' : D.start || 'rolling';          // Ronde des Anciennes : le starter et son drapeau
     if (st === 'single') return 'single';
     if (st === 'flag') return 'flag';
     return st === 'standing' ? (Save.opt.formation ? 'formation' : 'standing') : (Save.opt.formation ? 'rollform' : 'rolling');
@@ -140,7 +138,7 @@ Object.assign(Game, {
   raceAids(dt) {
     const R = this.race, green = R.state === 'green' && R.flag !== 'yellow' && !R.formation, DC = this._drsC || Drs.cfg(this);
     if (this._drsOn) {          // à chaque image : l'aileron se referme pile à la fin de la zone ou au premier freinage
-      const en = green && (DC.rain || Weather.lineWet() < 0.3);          // audit 8 (lot D) : sur piste mouillée, la direction de course ferme le DRS (réglage « DRS sous la pluie »)
+      const en = green && Weather.lineWet() < 0.3;          // sur piste mouillée, la direction de course ferme l'aileron mobile
       let live0 = null;
       for (const c of this.cars) {
         if (c.gone || c.out || c.absent) { c.drs = false; c.drsIn = false; continue; }
@@ -190,11 +188,11 @@ Object.assign(Game, {
     const tag = $('drsTag'); if (!tag) return;
     const R = this.race, p = this.player, show = (this._drsOn || this._p2p || (!!p && p.ers != null)) && !!p && R.state !== 'menu' && R.state !== 'qualy' && R.state !== 'finished';
     if (tag.hidden === show) tag.hidden = !show; if (!show) return;
-    let txt = 'DRS', cls = '';
+    let txt = this.curDisc && this.curDisc.active ? T(p.drs ? 'LIGNE DROITE' : 'VIRAGE') : 'DRS', cls = '';          // époque 2026 : plus de DRS, les ailerons ont deux modes
     if (this.battKey(p)) { txt = 'BOOST'; cls = p.ersMode === 2 ? 'on' : green && p.ers > 20 && !p.pit ? 'ok' : 'off'; }
     else if (this._p2p && !(this._drsOn && DC.mode === 2 && (p.drs || (p.drsOk && p.drsIn)))) { txt = (this._push ? T(this._push.lab) : 'P2P') + ' ' + Math.ceil(p.p2pLeft || 0); cls = p.p2pT > 0 ? 'on' : green && p.lapNo >= this.pushFrom() && p.p2pLeft > 0 && !p.pit ? 'ok' : 'off'; }
     else {
-      const en = green && (DC.rain || Weather.lineWet() < 0.3) && p.lapNo >= DC.lap;
+      const en = green && Weather.lineWet() < 0.3 && p.lapNo >= DC.lap;
       cls = p.drs ? 'on' : !en ? 'off' : p.drsOk ? (DC.mode === 2 && !p.ai ? (p.drsArm ? 'ok' : p.drsIn ? 'ok go' : 'ok') : 'ok') : '';
     }
     if (tag._t !== txt) { tag._t = txt; tag.textContent = txt; }
@@ -221,12 +219,12 @@ Object.assign(Game, {
       if (!(p.p2pLeft > 0)) { this.toast(T(!this._push ? 'Push-to-pass : plus de réserve' : this._push.lap ? 'Réserve vide jusqu\'au prochain tour' : 'Plus de réserve'), 1400); return; }
       p.p2pT = Math.min(P2P_MAX, p.p2pLeft); return;
     }
-    if (!this._drsOn) return;
+    if (!this._drsOn || this.curDisc.active) return;          // ailerons actifs : rien à ouvrir soi-même (avant : « il faut être à moins de Infinity s »)
     const DC = this._drsC || Drs.cfg(this);
     if (p.drs) { p.drs = false; p.drsOk = false; p.drsArm = false; return; }          // refermé à la main : jusqu'à la prochaine détection
     if (p.drsOk) { p.drsArm = true; return; }
     if (DC.mode !== 2) return;
-    this.toast(R.flag === 'yellow' ? T('DRS fermé : drapeau jaune') : !DC.rain && Weather.lineWet() >= 0.3 ? T('DRS fermé : piste mouillée') : p.lapNo < DC.lap ? T('DRS fermé jusqu\'au tour {n}', { n: DC.lap })
+    this.toast(R.flag === 'yellow' ? T('DRS fermé : drapeau jaune') : Weather.lineWet() >= 0.3 ? T('DRS fermé : piste mouillée') : p.lapNo < DC.lap ? T('DRS fermé jusqu\'au tour {n}', { n: DC.lap })
       : T('DRS non autorisé : il faut être à moins de {g} s de la voiture de devant au point de détection', { g: String(DC.gap).replace('.', I18N.lang === 'en' ? '.' : ',') }), 1800);
   },
   /* push-to-pass (audit 8, lot D) : quelques secondes de puissance en plus par course, pour les monoplaces d'ovale ; les adversaires s'en servent
