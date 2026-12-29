@@ -25,8 +25,7 @@ Objectif : sentir le volant se durcir en virage, s'alléger quand l'avant glisse
 
 ## 2. Bruit du vent
 
-Il existe déjà (js/14b-audio2.js, `wind`), mais ne dépend que de la vitesse et de « vue intérieure ou non ».
-Objectif : plus fort en Nez et Embarquées, étouffé en voiture fermée (`Cockpit.closed`), plus faible dans l'aspiration (`car.draft`), avec le vent de face (`Weather.head`).
+Fait : voir `docs/SON.md`, « Le vent ».
 
 ## 3. Replays gardés
 

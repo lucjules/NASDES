@@ -41,7 +41,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 14. Épreuves, deuxième partie | **En ligne**, sauf le Derby d'Hiver | Fin de `docs/EPREUVES.md` |
 | 15. Ton local | **En ligne** | PR 177, `docs/LOCAL.md` |
 | 16. Discussions, autres sports | Pas commencé | `docs/SCENES.md`, branche du lot 8 |
-| 17. Aides, volant, replay | Aides, replays gardés et photo **en ligne** ; vent et volant à faire | `docs/AIDES.md`, `docs/REPLAYS.md`, `docs/PHOTO.md` ; reste : `docs/SUITE-VOLANT-REPLAYS.md` |
+| 17. Aides, volant, replay | Aides, replays gardés, photo et vent **en ligne** ; volant à faire | `docs/AIDES.md`, `docs/REPLAYS.md`, `docs/PHOTO.md`, `docs/SON.md` ; reste : `docs/SUITE-VOLANT-REPLAYS.md` |
 | 18. Kart en salle, un étage | **En ligne** | PR 164, `docs/SALLES.md` |
 | 19. Kart en salle, deux étages | **En ligne** | PR 176, `docs/SALLES.md` (« Deux étages ») |
 | 20. Variété du kart | **Commencé** | Branche `claude/kart-variete`, `docs/SALLES-RESTE.md` |
@@ -186,7 +186,8 @@ Lot 17. **Pris le 27 décembre 2026.** Branche de départ : `claude/project-thre
 
 - Replays gardés : en ligne (PR 156, `docs/REPLAYS.md`). Limite 20 replays et 60 Mo, effaçables. Pas essayé : un vrai téléphone, un replay d'une course en ligne.
 - Réglages photo : en ligne (`docs/PHOTO.md`). Vu en Hyper Max, au petit téléphone simulé et en anglais. Pas essayé : une vraie carte graphique, un vrai téléphone, une vraie manette.
-- Bruit du vent, puis retour de force du volant : à faire (`docs/SUITE-VOLANT-REPLAYS.md`).
+- Bruit du vent selon la vue, la voiture et la vitesse, avec son réglage : en ligne (`docs/SON.md`). Mesuré, pas écouté par une oreille humaine.
+- Retour de force du volant : à faire (`docs/SUITE-VOLANT-REPLAYS.md`).
 
 ### Fil 11. Contrôle final en jeu
 
@@ -235,7 +236,7 @@ Rien n'est codé. Prégrille et grille habitée selon chaque sport, vrai garage 
 2. Ajouter les sept autres : 500 du Grand Ovale, Montée du Belvédère, Duel des As, Ronde des Anciennes, 6 Heures des Tondeuses, Tour des Géants, Derby d'Hiver.
 
 ### Lot 17 : volant, vent, replays, photo
-Fait : replays gardés après avoir fermé le jeu, réglages photo. Reste : vent selon la vue, retour de force (Chrome et Edge sur ordinateur, à valider avec un vrai volant). Les étapes précises sont dans `docs/SUITE-VOLANT-REPLAYS.md`.
+Fait : replays gardés après avoir fermé le jeu, réglages photo, vent selon la vue. Reste : retour de force (Chrome et Edge sur ordinateur, à valider avec un vrai volant). Les étapes précises sont dans `docs/SUITE-VOLANT-REPLAYS.md`.
 
 ### Lots 18 à 20 : kart en salle
 Détail et **tracés déjà dessinés** : `docs/SALLES-RESTE.md`.

@@ -1749,7 +1749,7 @@ const Game = {
       const k = 1 - Math.exp(-d / 0.14), v0 = j.v; j.v += (c.vf - j.v) * k; if (d > 1e-4) j.a += ((j.v - v0) / d - j.a) * (1 - Math.exp(-d / 0.18));          // positions enregistrées 15 fois par seconde : on lisse
       const m = c.manual; c.manual = false; Gearbox.step(c, j.v, d); c.manual = m; c.thr = clamp((j.a + 2.2) / 2.6, 0, 1); c.surface = Track.surfaceAt(c.pj.lat);
     }
-    Sound.update(P.fcar || this.player, this.cars, play, false, Sound.ear(this.camera, dt, P.speed, true)); Sfx.replay();
+    Sound.update(P.fcar || this.player, this.cars, play, false, Sound.ear(this.camera, dt, P.speed, true)); Sfx.replay(this, P.fcar || this.player, play, P.speed);
   },
   openSummary() { return this.openReplay(Moments.plan(this)); },
   /* un temps fort de la liste des résultats : le replay complet, caméra de bord de piste, quelques secondes avant */
