@@ -113,7 +113,7 @@ const SET_REGROUP = {
   gfx: ['quality'],
   gfx2: ['fpsCap', 'draw', 'battery', 'showFps'],
   post: ['sfx', 'fxBlur', 'fxDof', 'fxVig', 'fxGrade', 'fxBloom'],
-  snd: ['vol', 'veng', 'vfx', 'vmus', 'vvoice'],
+  snd: ['vol', 'veng', 'vfx', 'vvent', 'vmus', 'vvoice'],
   voix: ['radio', 'chat', 'cast', 'vrate'],
   mus: ['station', 'racemusic', 'music'],
   hud: ['hud', 'msgs', 'map', 'txt', 'cb', 'motion'],
