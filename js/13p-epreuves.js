@@ -15,6 +15,7 @@
    lv      niveau de carrière demandé (CAT_LV, 15k) ; conf : ou cette confiance de l'écurie (cote des fans pour un patron, docs/POINTS.md) ; mo : mois possibles (0 janvier) ; kart : invitation envoyée d'abord aux karts
    kind    'race' (défaut), 'heats' (manche, repêchage, finale)…
    field   nombre de voitures ; start : 'roll' (lancé) ou 'grid' (arrêté) ; weather : 0 sec, 1 variable, 2 pluie ; dur : false si la durée ne se choisit pas
+   laps    nombre de tours imposé ; teo : Téo est sur la grille
    endu    relais, classes et heures (15zz-endurance.js), selon la catégorie ; ct : catégorie dont les patrons te remarquent
    cup     nom de la coupe ; gift : ce que donne la victoire, { k: 'helm' | 'liv', name } (dessins : 05d-livery.js) */
 const EPREUVES = [
@@ -27,7 +28,11 @@ const EPREUVES = [
     mini: { name: 'Les trois lacs', span: 'days' }, lv: 0, mo: [2, 3, 8, 9, 10], kart: 1, start: 'grid', field: 12, weather: 0, ct: 'rx', cup: 'Trophée des Glaces', gift: { k: 'helm', name: 'Cristal de glace' } },
   { id: 'terre', name: 'La Nuit de la Terre', when: 'La finale part à minuit', col: '#ff7a3c', ico: 'flame', cats: ['sprint'], tracks: ['dirt', 'dirt4', 'vieuxchene'], skies: ['night', 'night', 'night'], kind: 'heats',
     txt: 'Vingt voitures, une piste de terre et des gradins pleins jusqu\'au dernier rang. Personne ne dort avant la finale.', rule: 'Une manche courte : les quatre premiers vont en finale. Raté ? Il reste le repêchage, deux places à prendre.',
-    mini: { name: 'Les trois soirs', span: 'days' }, lv: 1, mo: [4, 5, 6, 7, 8], start: 'roll', field: 10, weather: 0, ct: 'sprint', cup: 'Coupe de Minuit', gift: { k: 'helm', name: 'Braises' } }
+    mini: { name: 'Les trois soirs', span: 'days' }, lv: 1, mo: [4, 5, 6, 7, 8], start: 'roll', field: 10, weather: 0, ct: 'sprint', cup: 'Coupe de Minuit', gift: { k: 'helm', name: 'Braises' } },
+  { id: 'etages', name: 'La Nuit des Deux Étages', when: 'Deux heures, en équipe de trois', col: '#3dffc0', ico: 'floors', cats: [['kart', 'kendu']], tracks: ['parking', 'usine', 'hangar'], skies: ['night', 'night', 'night'],
+    txt: 'Le parking ferme à neuf heures. À neuf heures cinq, on débâche les karts. Il nous manque un troisième pilote, et tu sais tourner à plat comme en pente.', rule: 'Deux heures en accéléré, quatre relais lancés : tu pars, tes deux coéquipiers tiennent le milieu, tu finis. Regarde au-dessus de toi : c\'est peut-être le premier.',
+    mini: { name: 'Les trois salles de nuit', span: 'days' }, lv: 0, mo: [2, 3, 9, 10], kart: 1, start: 'grid', field: 9, weather: 0, ct: 'endu', cup: 'Coupe des Deux Étages', gift: { k: 'helm', name: 'Deux étages' },
+    endu: () => ({ st: ['me', 'mate', 'mate', 'me'], who: [null, 'Lina Farkas', 'Malo Quint', null], start: 21, hours: 2, mk: 0.9 }) }
 ];
 const EPREUVE = {}; for (const e of EPREUVES) EPREUVE[e.id] = e;
 /* ce que le gagnant porte : casques (numéro du décor, CUSTOM.HPAT) et livrées (LIVERY.PATTERNS), ouverts par meta.kit['ep_' + id] */
@@ -123,7 +128,7 @@ const Epreuves = (() => {
   /* une manche qualificative : renvoie la suite, 'final', 'rep', ou '' si c'est fini pour ce soir */
   function heat(e, rank) { const H = part(e); if (rank > 0 && rank <= H.out) { e.g = e.p === 0 ? rank * 2 - 1 : 8 + rank * 2; e.p = 2; return 'final'; } if (e.p === 0) { e.p = 1; return 'rep'; } return ''; }
 
-  /* ---------- sauvegarde ---------- */
+  /* ---------- sauvegarde ; mini, hv : la mini-course et les soirées d'hiver (15zzzq-hiver.js) ---------- */
   function san(x, o) {
     if (!x || typeof x !== 'object') return null; const N = (v, a, b, d) => (typeof v === 'number' && isFinite(v) ? Math.round(clamp(v, a, b)) : d), I = { q: QN.includes(x.q) ? x.q : 2, s: N(x.s, 0, 999, 0), L: [], h: [], ct: {}, seen: {} };
     if (Array.isArray(x.L)) for (const e of x.L.slice(0, 6)) {
@@ -135,6 +140,7 @@ const Epreuves = (() => {
     }
     if (Array.isArray(x.h)) I.h = x.h.slice(0, 40).filter((h) => h && EPREUVE[h.id]).map((h) => ({ s: N(h.s, 1, 999, 1), id: h.id, r: N(h.r, 0, 99, 0), m: N(h.m, 0, 99, 0) }));
     for (const k in x.ct || {}) if (CAT[k]) I.ct[k] = N(x.ct[k], 0, 999, 0);
+    if (x.mini) I.mini = N(x.mini, 0, 99, 0); if (x.hv && typeof x.hv === 'object' && Array.isArray(x.hv.r)) I.hv = { s: N(x.hv.s, 0, 999, 0), r: [0, 1, 2].map((i) => (x.hv.r[i] > 0 ? N(x.hv.r[i], 1, 99, 99) : null)) };
     for (const k in x.seen || {}) if (EPREUVE[k]) I.seen[k] = N(x.seen[k], 0, 999, 0);
     return I;
   }

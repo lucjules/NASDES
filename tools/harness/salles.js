@@ -9,7 +9,7 @@
        ailleurs que sur une rampe, la caméra reste entre la route et la dalle ;
    4 · en ligne (faux serveur) : deux joueurs et trois rivaux courent dans une salle ; même salle, même kart, même arrivée chez les deux, sans soirée ni
        commissaire (chacun a sa voiture : personne n'est ralenti par l'autre appareil).
-   Usage : node tools/harness/salles.js [--only=halle,cinema|soiree|enligne|etages] */
+   Usage : node tools/harness/salles.js [--only=halle,cinema,serre…|soiree|enligne|etages] */
 const L = require('./lib.js');
 const only = (process.argv.find((x) => x.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean), want = (k) => !only.length || only.includes(k);
 const fails = [], ok = (c, m) => { console.log((c ? 'ok    ' : 'ÉCHEC ') + m); if (!c) fails.push(m); };

@@ -165,6 +165,7 @@ const Recit = (() => {
     if (!on(c)) return null; const st = sync(c), stage0 = st.stage;
     while (st.q.length) {
       const it = st.q[0];
+      if (it === 'go:pro_c' && !st.seen.pro_c && typeof Hiver !== 'undefined' && Hiver.miniDue(c)) return null;          // la mini-course se court d'abord (15zzzq-hiver.js) ; refusée ou passée, la scène vient quand même
       if (it.startsWith('go:')) { const s = Hist.scene(it.slice(3)); if (s && !st.seen[s.id]) return { s, stage: s.k, it }; st.q.shift(); continue; }
       if (it.startsWith('m:')) { const s = MS[it.slice(2)]; if (s) return { s, stage: stage0, it, ms: 1 }; st.q.shift(); continue; }
       if (it === 'ice') { st.q.shift(); if (st.ice === 1) st.q.unshift('go:ice_new'); st.flags.ice_done = 1; continue; }

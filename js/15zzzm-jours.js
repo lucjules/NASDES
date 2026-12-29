@@ -12,7 +12,7 @@
     dayEv: [], dayT: 0,
     /* bande des jours : hier, aujourd'hui, la suite ; les pièces attendues et la course y sont marquées */
     daysHtml(cr) {
-      const d = Temps.get(cr).d, race = Temps.raceDay(cr, cr.round), J = Dev.jobs(cr), ev = Epreuves.can(cr) && Epreuves.list(cr).find((e) => (e.st === 'yes' || e.st === 'ask') && Epreuves.day(cr, e) >= d), evd = ev ? Epreuves.day(cr, ev) : -1, due = {}; for (const p of J) due[d + p.l] = (due[d + p.l] || 0) + 1;
+      const d = Temps.get(cr).d, race = Temps.raceDay(cr, cr.round), J = Dev.jobs(cr), ev = Epreuves.can(cr) && Epreuves.list(cr).find((e) => (e.st === 'yes' || e.st === 'ask') && Epreuves.day(cr, e) >= d), evd = ev ? Epreuves.day(cr, ev) : -9, due = {}; for (const p of J) due[d + p.l] = (due[d + p.l] || 0) + 1;
       let h = ''; for (let i = -1; i < 13; i++) {
         const x = d + i, n = due[x], t = Temps.label(x).split(' '), free = x === Temps.freeDay(cr) && x >= d && cr.t.a !== cr.round + 1 && !(cr.ez && cr.season === 1 && cr.round === 0) && !cr.storyKey && !cr.mgr;
         h += '<div class="hday' + (i < 0 ? ' past' : i === 0 ? ' now' : '') + (x === race ? ' race' : x === evd ? ' evt' : '') + '"><small>' + (i === 0 ? T('auj.') : t[0]) + '</small><b>' + t[1] + '</b><i>' + (x === race ? T('course') : x === evd ? T('épreuve') : n && i >= 0 ? (n > 1 ? T('{n} améliorations', { n }) : T('amélioration')) : free ? T('libre') : '') + '</i></div>';
@@ -21,7 +21,7 @@
     },
     /* à gauche de la page : ce qui vient d'arriver, et la journée libre à remplir */
     daysNews(cr) {
-      let h = '<div class="hnews">' + this.invCards(cr) + this.cupCard(cr);
+      let h = '<div class="hnews">' + this.invCards(cr) + this.hivCards(cr) + this.cupCard(cr);
       if (Temps.free(cr)) h += '<div class="hnew free"><b>' + T('Journée libre : que fais-tu ?') + '</b><div class="hfree">' + Temps.choices(cr).map((x) => '<div class="chip" data-hx="free:' + x.id + '" role="button"><b>' + T(x.name) + '</b><small>' + escH(x.fx) + '</small></div>').join('') + '</div></div>';
       for (const e of this.dayEv) h += this.dayCard(cr, e);
       return h;
