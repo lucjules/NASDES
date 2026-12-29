@@ -10,13 +10,10 @@
      ev : ce qui se passe dans le lieu (grille, portes…)
    Sans d, tout est choisi seul. Sans le corps (Perso.load faux), le lecteur garde ses portraits dessinés.
    ===================================================================== */
-/* le visage de chacun : la même personne partout ; la tenue suit le lieu (froid, soirée, maison) */
+/* le visage de chacun : la même personne partout ; la tenue suit le lieu (froid, soirée, maison). Le pilote, sa mère, son père et Sam viennent de la carrière (Profils, Toi) */
 const HIST_LOOK = {
-  odile: { sexe: 'f', age: 61, taille: 1.63, corpulence: 0.12, cheveux: 'chignon', chev: 'gris', visage: { fin: 0.3, pommettes: 0.4, nezLong: 0.2 }, tenue: { type: 'meca', c1: 0x2f5d9b, c2: 0x24405f, sale: 0.5 }, coiffe: [{ type: 'lunettes', solaires: false, c1: 0x2a2a2a }] },
+  odile: { sexe: 'f', age: 61, taille: 1.63, corpulence: 0.12, cheveux: 'chignon', chev: 'gris', visage: { fin: 0.3, pommettes: 0.4, nezLong: 0.2 }, tenue: { type: 'meca', c1: 0x2f5d9b, c2: 0x162c50, c3: 0x24477c, pant: 0x2a5490, sale: 0.35 }, coiffe: [{ type: 'lunettes', solaires: false, c1: 0x2a2a2a }] },
   teo: { sexe: 'h', age: 13, cheveux: 'epais', chev: 'blond', oeil: 1, visage: { fin: 0.3, menton: 0.2, nezPointe: 0.3 }, tenue: { type: 'pilote', c1: 0xc99a12, c2: 0x15171c, c3: 0xf0f2f5, motif: 2, num: 77 }, ville: { type: 'polo', c1: 0xf0f0ec, pant: 0x24324a } },
-  sam: { sexe: 'h', age: 27, taille: 1.8, peau: 'noir', cheveux: 'court', chev: 'noir', barbe: 0.35, muscle: 0.3, visage: { carre: 0.2, levres: 0.3 }, tenue: { type: 'meca', c1: 0x3d4048, c2: 0x20242c, sale: 0.35 } },
-  fam: { sexe: 'f', age: 42, taille: 1.67, cheveux: 'long', chev: 'brun', visage: { rond: 0.2, joues: 0.2 }, tenue: { type: 'tshirt', c1: 0x7a4a6a, pant: 0x3a4458 } },
-  pere: { sexe: 'h', age: 45, taille: 1.77, corpulence: 0.3, cheveux: 'court', chev: 'brun', barbe: 0.5, tenue: { type: 'chemise', c1: 0x3a5a7a, pant: 0x3a3f48 } },
   soeur: { sexe: 'f', age: 7, cheveux: 'queue', chev: 'brun', tenue: { type: 'tshirt', c1: 0xe8b03a, motif: 1, pant: 0x4a6a9a } },
   brandt: { sexe: 'h', age: 50, taille: 1.84, corpulence: 0.45, cheveux: 'peigne', chev: 'blond', visage: { carre: 0.4, machoire: 0.4 }, tenue: { type: 'polo', c1: 0x15171c, pant: 0xc8bfa8 } },
   lou: { sexe: 'f', age: 34, taille: 1.68, cheveux: 'long', chev: 'roux', oeil: 2, visage: { fin: 0.2 }, tenue: { type: 'veste', c1: 0x2b6b55, c2: 0xe8e4d8, motif: 1, pant: 0x2a3040 }, coiffe: [{ type: 'lunettes', solaires: false, c1: 0x6a2a1a }] },
@@ -28,18 +25,19 @@ const Scene3D = (() => {
   let S = null, at = '', q = -1, P = {}, X = [], cam = null, plan = null, last = 0, on = false, tour = 0, seq = 0, horloge = null, sonN = null, sonK = '', buee = [], vieux = '';
   const G = () => Game, lieu = (k) => LIEUX[k] || null, reduit = () => !!(G().root && G().root.opt && G().root.opt.motion);
   const niveau = () => { const l = G().lookLevel ? G().lookLevel() : 2; return l >= 2 ? 2 : l >= 1 ? 1 : 0; };
-  /* couleurs du pilote : celles de son casque et de sa combinaison (écran Personnaliser) */
-  function couleurs() { const p = G().root.meta.paint; return { c: p.bc >= 0 ? p.bc : PAINTS[p.c].c, a: p.ac >= 0 ? p.ac : ACCENTS[p.a], n: G()._histNum != null ? G()._histNum : p.num }; }
-  function heros(st) {
-    const cr = G().career, d = (cr && cr.driver) || {}, sx = typeof HIST_SEASONS !== 'undefined' && HIST_SEASONS[st && st.stage], kart = !cr || cr.cat === 'kart' || (st && /^(pro|ice|gala)$/.test(st.stage)), age = sx && sx.age ? sx.age : kart ? 12 + Math.min(3, (st && st.hist ? st.hist.length : 0)) : Math.max(16, d.age || 20), c = couleurs();
-    return Object.assign({ sexe: 'h', cheveux: 'epais', chev: 'chatain', visage: { rond: 0.15 } }, d.look || (G().root.meta.look) || {}, { age, tenue: { type: 'pilote', c1: c.c, c2: c.a, c3: 0xf0f2f5, motif: 1, num: c.n, nom: st && st.name }, ville: { type: 'tshirt', c1: c.c, pant: 0x33466a } });
-  }
+  /* le pilote : celui que le joueur a créé, à l'âge de la carrière, dans la tenue du sport (Profils.joueur) ; en ville : un haut à ses couleurs */
+  const sport = (st) => { const c = G().career; return (c && c.cat) || (st && HIST_SEASONS[st.stage] && HIST_SEASONS[st.stage].cat) || 'kart'; };
+  function heros(st) { const c = G().career, k = sport(st), f = Profils.joueur(c, k, { casque: false }); f.coiffe = ''; f.acc = (f.acc || []).filter((a) => a !== 'cotes'); return Object.assign(f, { ville: { type: 'tshirt', c1: f.tenue.c1, c2: 0xf0f2f5, pant: 0x33466a } }); }
+  /* la mère et le père ressemblent au pilote ; Sam porte les couleurs de l'écurie quand elle est à toi */
+  function proche(k, st) { const c = G().career, l = Toi.look(c || {}), h = Profils.joueur(c, sport(st)).tenue; return k === 'fam' ? Toi.mere(l) : k === 'pere' ? Toi.pere(l) : k === 'sam' ? Toi.sam(st && st.own ? h.c1 : 0x3d4048, st && st.own ? h.c2 == null ? 0x20242c : h.c2 : 0xc8443a) : null; }
   function fiche(k, st, L, seg) {
-    const f = Object.assign({}, k === 'hero' ? heros(st) : HIST_LOOK[k] || (typeof k === 'object' ? k : HIST_LOOK.sam)); if (k === 'teo' && st && HIST_SEASONS[st.stage]) f.age = HIST_SEASONS[st.stage].age || 19; const c1 = f.tenue && f.tenue.c1;
+    const f = Object.assign({}, k === 'hero' ? heros(st) : proche(k, st) || HIST_LOOK[k] || HIST_LOOK.lou); if (k === 'teo') { const c = G().career; f.age = sport(st) === 'kart' ? clamp((c && c.age) || 13, 12, 15) : Math.max(17, (c && c.age) || 19); } const c1 = f.tenue && f.tenue.c1;
     const net = [].concat(f.coiffe || []).filter((c) => c.type === 'lunettes');
     if (L.soiree) { f.tenue = { type: 'costume', c1: k === 'hero' ? 0x1b2436 : k === 'teo' ? 0x2a2a30 : [0x2a3a4a, 0x4a2438, 0x24302a, 0x1a2030][(c1 || 0) % 4] }; f.coiffe = net; }
     else if (L.froid) { f.tenue = { type: 'veste', c1: c1 || 0x3a5a7a, c2: 0x20242c, motif: 2, gants: 0x22262e, pant: 0x2a303c }; f.coiffe = [{ type: 'bonnet', c1: c1 || 0x8a2a2a, c2: 0xf0f2f5 }].concat(net); }
     else if ((L.assis || L.ville) && f.ville) { f.tenue = f.ville; f.coiffe = net; }
+    if (L.soiree || L.froid || L.assis || L.ville) f.acc = [];          // la minerve et le protège-côtes restent au circuit
+    if (L.assis && k !== 'hero' && k !== 'odile') f.coiffe = net;          // pas de casquette à table
     delete f.ville; return f;
   }
 
@@ -92,7 +90,7 @@ const Scene3D = (() => {
     if (c) return { p: V(...c.p), l: V(...c.l), f: c.f, k: 0.035 };
     if (n === 'large') { const m = V((L.h[0] + L.a[0]) / 2, 0, (L.h[1] + L.a[1]) / 2); return { p: V(m.x + 0.9, 1.62, m.z + 4.5), l: V(m.x - 0.1, 1.12, m.z - 1.2), f: 40, k: 0.05 }; }
     if (n === 'deux') { const m = a.clone().add(b).multiplyScalar(0.5), t = Math.max(0.9, ec); return { p: V(m.x + 0.35, m.y + 0.05, Math.max(a.z, b.z) + 1.35 + t * 0.72), l: V(m.x, m.y - 0.13, m.z), f: 36, k: 0.04 }; }
-    if (n === 'epaule' && o && !o.cache && ec < 2.6) { const p = b.clone().addScaledVector(d, 0.62).addScaledVector(sd, 0.42); p.y = Math.max(a.y, b.y) + 0.06; return { p, l: a.clone().add(V(0, -0.07, 0)), f: 34, k: 0.03 }; }
+    if (n === 'epaule' && o && !o.cache && ec < 2.6) { const p = b.clone().addScaledVector(d, 0.66).addScaledVector(sd, 0.4); p.y = b.y + 0.1 + clamp(a.y - b.y, -0.2, 0.4) * 0.35; return { p, l: a.clone().add(V(0, -0.07 - clamp(a.y - b.y, 0, 0.4) * 0.12, 0)), f: 34, k: 0.03 }; }
     /* gros plan : trois quarts face, jamais dans l'axe du regard */
     const p = a.clone().addScaledVector(d, n === 'gros' ? 0.84 : 1.05).addScaledVector(sd, n === 'gros' ? 0.5 : 0.7); p.y = a.y + 0.02; return { p, l: a.clone().add(V(0, -0.045, 0)), f: n === 'gros' ? 30 : 34, k: 0.045 };
   }
@@ -124,21 +122,21 @@ const Scene3D = (() => {
   function carte(SC, c, pret) {
     if (Perso.ok === false && SC.sans3d) return false; const n = ++seq, k = lieuDe(SC.s, c), cards = SC.cards.map((x) => (x === c ? c : x)); if (!lieu(k)) { ferme(); return false; }
     const L = SC.cards.slice(SC.i), seg = []; for (const x of L) { if (lieuDe(SC.s, x) !== k) break; for (const w of troupe([x], 0, k)) if (!seg.includes(w)) seg.push(w); } if (!seg.length && SC.s.avec) seg.push(...SC.s.avec); for (const w in P) if (at === k && w !== 'hero' && !seg.includes(w) && seg.length < 3) seg.push(w); seg.length = Math.min(seg.length, 3);
-    const go = () => { if (n !== seq) return; try { if (at !== k || !S || q !== niveau()) bati(k, SC.st, seg); else if (seg.some((w) => !P[w])) place(SC.st, seg); joue(SC.st, SC.s, c); } catch (e) { console.warn('discussion 3D', e); SC.sans3d = true; ferme(); pret(false); return; } Perso.images().then(() => { if (n !== seq) return; on = true; document.body.classList.add('sc3'); last = 0; G().render(); requestAnimationFrame(() => noir(false)); pret(true); }); };
+    const go = () => { if (n !== seq) return; try { if (at !== k || !S || q !== niveau()) bati(k, SC.st, seg); else if (seg.some((w) => !P[w])) place(SC.st, seg); joue(SC.st, SC.s, c); } catch (e) { console.warn('discussion 3D', e); SC.sans3d = true; ferme(); pret(false); return; } Perso.images().then(() => { if (n !== seq) return; on = true; document.body.classList.add('sc3'); last = 0; image(); requestAnimationFrame(() => noir(false)); pret(true); }); };
     if (at === k && S && on && q === niveau()) { go(); return true; }
     noir(true); Perso.load().then((ok) => { if (n !== seq) return; if (!ok) { SC.sans3d = true; ferme(); noir(false); pret(false); return; } setTimeout(go, on ? 260 : 30); }); return true;
   }
   function noir(v) { const e = $('hsnoir'); if (e) e.classList.toggle('on', !!v); }
   function ferme() { seq++; on = false; vide(); ambiance(''); document.body.classList.remove('sc3'); noir(false); }
 
-  /* ---------- à chaque image (Game.render) ---------- */
+  /* ---------- à chaque image (frame, 16-main.js) : elle passe avant Game.render, que plusieurs menus coupent ---------- */
   function image() {
     if (!on || !S || !G().renderer) return false; const R = G().renderer, now = horloge == null ? performance.now() / 1000 : horloge, dt = last ? clamp(now - last, 0, 0.1) : 0.016; last = now; const calme = reduit();
     S.avance(dt); regards(); for (const k in P) if (!P[k].cache) P[k].update(dt); for (const p of X) p.update(dt);
     if (buee.length) { const L = Object.values(P).filter((p) => !p.cache); buee.forEach((h, i) => { const p = L[i % L.length], u = (S.t * 0.42 + i / buee.length) % 1; tete(p, tmp); tm2.set(Math.sin(p.root.rotation.y), 0, Math.cos(p.root.rotation.y)); h.position.copy(tmp).addScaledVector(tm2, 0.13 + u * 0.3); h.position.y += -0.06 + u * 0.12; h.scale.setScalar(0.06 + u * 0.3); h.material.opacity = 0.3 * Math.sin(Math.PI * u); }); }
     const sz = R.getSize(new THREE.Vector2()), asp = sz.x / Math.max(1, sz.y); if (plan) { plan.t += dt; const u = calme ? 0 : 1 - Math.exp(-plan.t * 0.22), tr = S.t; cam.position.copy(plan.p).lerp(plan.l, plan.k * u); if (!calme) { cam.position.x += Math.sin(tr * 0.61) * 0.006 + Math.sin(tr * 1.7) * 0.0018; cam.position.y += Math.sin(tr * 0.83 + 1) * 0.005 + Math.sin(tr * 2.1) * 0.0014; } cam.lookAt(plan.l); cam.aspect = asp;
       const f = Math.tan(plan.f * Math.PI / 360) * (asp < 1.35 ? Math.min(2.1, 1.35 / asp) : 1); cam.fov = Math.atan(f) * 360 / Math.PI; const b = document.querySelector('#hscene .hsmain'), hb = b && !b.closest('.bilan') ? Math.min(0.5, b.getBoundingClientRect().height / Math.max(1, innerHeight)) : 0; cam.setViewOffset(sz.x, sz.y, 0, sz.y * hb * 0.42, sz.x, sz.y); cam.updateProjectionMatrix(); }
-    const sh = R.shadowMap.enabled, tm = R.toneMapping, ex = R.toneMappingExposure; R.shadowMap.enabled = q === 2; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = S.o.expo || 0.92; R.setRenderTarget(null); R.render(S.sc, cam); R.shadowMap.enabled = sh; R.toneMapping = tm; R.toneMappingExposure = ex; return true;
+    const sh = R.shadowMap.enabled, tm = R.toneMapping, ex = R.toneMappingExposure; R.shadowMap.enabled = q === 2; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = S.o.expo || 0.92; R.setRenderTarget(null); R.render(S.sc, cam); R.shadowMap.enabled = sh; R.toneMapping = tm; R.toneMappingExposure = ex; Loader.frame(G()); Music.update(!!G().root.opt.music, 0.22); return true;
   }
 
   /* ---------- le son du lieu, fabriqué : vent, vagues, voix au loin, moteurs qui passent, horloge ---------- */
@@ -162,5 +160,5 @@ const Scene3D = (() => {
       l.position.set(1.5, y + 1.2, 2.5); sc.add(l, new THREE.HemisphereLight(0xdfe8ff, 0x6a6058, LUX * 0.55), p.root); sc.background = new THREE.Color(0x2a3444); c.position.set(0.22, y + 0.02, 1.0); c.lookAt(0, y - 0.05, 0); R.toneMapping = THREE.NoToneMapping; rt.texture.colorSpace = THREE.SRGBColorSpace; R.setRenderTarget(rt); R.render(sc, c); R.readRenderTargetPixels(rt, 0, 0, N, N, px); R.setRenderTarget(ol); R.toneMapping = tm; R.setClearColor(cc, ca); rt.dispose(); p.dispose();
       const cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'), im = x.createImageData(N, N), g = (v) => { v /= 255; return Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055)); }; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = (j * N + i) * 4, b = ((N - 1 - j) * N + i) * 4; for (let n = 0; n < 3; n++) im.data[a + n] = g(px[b + n]); im.data[a + 3] = 255; } x.putImageData(im, 0, 0); return (PH[id] = cv.toDataURL('image/jpeg', 0.85)); });
   }
-  return { carte, parle, ferme, image, portrait, vide, get on() { return on; }, get gens() { return P; }, get scene() { return S; }, get lieu() { return at; }, get cam() { return cam; }, set horloge(v) { horloge = v; }, get plan() { return plan; } };
+  return { carte, parle, ferme, image, filme, portrait, vide, get on() { return on; }, get gens() { return P; }, get scene() { return S; }, get lieu() { return at; }, get cam() { return cam; }, set horloge(v) { horloge = v; }, get plan() { return plan; } };
 })();

@@ -1697,7 +1697,6 @@ const Game = {
     this.toast(T('Rétroviseur : {n}', { n: T(['Auto', 'Oui', 'Non'][o.mirror]) }), 1200);
   },
   render() {
-    if (Scene3D.on) { Scene3D.image(); return; }          // une discussion en 3D prend tout l'écran (15zqa-scenes3d.js)
     if (this.careersOpen || this.settingsOpen || (this.quickOpen && ((this.qView && this.qView !== 'era') || !this.qStage()))) return;           // écrans opaques : inutile de dessiner la scène en dessous
     const cam = this.camera, p = this.player;
     if (Podium.scene) Podium.frame(cam); else if (Photo.on) Photo.apply(cam); else Vues.frame();

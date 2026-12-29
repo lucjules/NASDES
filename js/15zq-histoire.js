@@ -413,6 +413,9 @@ for (const [id] of HIST_ACH) ACH_META[id] = ['story', id === 'h_nat' || id === '
     if (!cards.length) { Hist.commit(st, s, []); this.persist(); if (done) done(); return; }
     SC = { st, s, cards, i: 0, fxs: [], done, sans3d: this._sans3d }; this.storyOpen = true; $('hscene').classList.add('on'); this.syncMenu(); show();
   };
+  /* outils d'images et banc (tools/scenes/planche.js, tools/harness/scenes.js) : la carte affichée, et de quoi avancer */
+  G.histNow = function () { return SC && { c: SC.cards[SC.i], i: SC.i, n: SC.cards.length, s: SC.s, wait: !!SC.wait, sans3d: !!SC.sans3d, finir() { if (!SC.full) next(); }, suite() { next(); }, passer() { skip(); }, choisir(i) { pick(i); } }; };
+  G.histStop = function () { if (!SC) return; clearInterval(SC.ti); clearInterval(SC.tt); SC = null; $('hscene').classList.remove('on'); this.storyOpen = false; this.syncMenu(); Scene3D.ferme(); };
   /* scènes dues l'une après l'autre (une scène peut en rendre une autre possible) */
   G.histPlayDue = function (st, on, r, done) {
     const d = Hist.due(st, on, r)[0];
