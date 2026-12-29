@@ -19,7 +19,7 @@ function lapRef(t, k) {
   const d = typeof t === 'string' ? TRACKS[t] : t; if (!d) return 40;
   const id = k && typeof k === 'object' ? k.id : k, di = id && typeof CAT !== 'undefined' && CAT[id] ? CAT[id].disc : id;
   if (d.user && d.segs && di && di !== 'stock') { const v = userLap(d, di); if (v) return v; }
-  return (d.lapEst || 40) * (LAP_K[di] || 1) * Epoques.lapK(di) / (LAP_K[d.lapCat] || 1);
+  return (d.lapEst || 40) * (LAP_K[di] || 1) * Epoques.lapK(di, d) / (LAP_K[d.lapCat] || 1);
 }
 /* vrai temps au tour d'un pilote moyen (05zt-tours.js), pour tout ce que le joueur lit : nombre de tours d'une course « 5 min », minutes affichées,
    médailles du chrono. lapRef, plus lent de 5 à 35 % selon la catégorie, reste l'échelle interne (usure, sponsors). ph : mode de conduite.
@@ -27,9 +27,9 @@ function lapRef(t, k) {
 const _tourK = {};
 function lapReal(t, k, ph = Phys.mode | 0) {
   const id = k && typeof k === 'object' ? k.id : k, di = id && CAT[id] ? CAT[id].disc : id || 'stock', T0 = TOURS[di] || TOURS.stock || {}, tid = typeof t === 'string' ? t : Object.keys(T0).find((x) => TRACKS[x] === t);
-  let v = tid && T0[tid] ? T0[tid] * Epoques.lapK(di) : 0;
+  let v = tid && T0[tid] ? T0[tid] * Epoques.lapK(di, tid) : 0;
   if (!v) {
-    if (!_tourK[di]) { const L = Object.keys(T0).filter((x) => TRACKS[x]).map((x) => T0[x] * Epoques.lapK(di) / lapRef(x, di)).sort((a, b) => a - b); _tourK[di] = L[L.length >> 1] || 0.8; }
+    if (!_tourK[di]) { const L = Object.keys(T0).filter((x) => TRACKS[x]).map((x) => T0[x] * Epoques.lapK(di, x) / lapRef(x, di)).sort((a, b) => a - b); _tourK[di] = L[L.length >> 1] || 0.8; }
     v = lapRef(t, k) * _tourK[di];
   }
   return v * (ph === 2 ? TOUR_REAL[di] || 1.2 : ph === 1 ? 1.01 : 1);

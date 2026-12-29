@@ -57,6 +57,7 @@ function mountainGeo(v, sharp) {
 
 /* décor lié à la piste : tout est ajouté à `parent` (un THREE.Group) pour pouvoir être jeté et reconstruit quand on change de circuit */
 function buildWorld(parent) {
+  if (Track.def.salle) return Salles.world(parent);          // kart en salle : un bâtiment, pas un paysage (05sb-salles.js)
   const HW = Track.HW, B = new GeoBuilder(), LEVEL = typeof Game !== 'undefined' && Game.sceneryLevel ? Game.sceneryLevel() : 2; Game.worldLevel = LEVEL; Arbres.reset();
   const N = Math.round(Track.total / 2.5), ds = Track.total / N;
   const X = new Float32Array(N + 1), Z = new Float32Array(N + 1), LX = new Float32Array(N + 1), LZ = new Float32Array(N + 1), BK = new Float32Array(N + 1);

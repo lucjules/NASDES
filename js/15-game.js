@@ -225,7 +225,7 @@ const Game = {
     const tdef = Track.def;
     const sky = this.raceSky();
     Weather.sun = { night: 0, grey: 3, day: 8, hot: 12, dusk: 5, dawn: 2, golden: 7 }[sky] || 8;
-    Weather.make(dryOnly(D.id, tid) ? Object.assign({}, career ? this.venue.weather : null, { rainP: 0 }) : career ? this.venue.weather : null, career ? 1 : this.dailyWeather != null ? this.dailyWeather : sp && MODE2[sp.id] && MODE2[sp.id].rain ? 2 : sp ? (sp.id === 'endu' ? 1 : 0) : this.profile.opt.weather, mulberry32(seed ^ 0x51ed270b), sky);
+    Weather.make(dryOnly(D.id, tid) ? Object.assign({}, career ? this.venue.weather : null, { rainP: 0 }, tdef.salle ? { windMax: 0, temp: 14 } : null) : career ? this.venue.weather : null, tdef.salle && dryOnly(D.id, tid) ? 0 : career ? 1 : this.dailyWeather != null ? this.dailyWeather : sp && MODE2[sp.id] && MODE2[sp.id].rain ? 2 : sp ? (sp.id === 'endu' ? 1 : 0) : this.profile.opt.weather, mulberry32(seed ^ 0x51ed270b), sky);
     this.sponsors = career ? pickSponsors(this.profile.raceNo, mulberry32(seed ^ 0x9e3779b9), { lap: lapRef(tdef, D), speed: speedRef(tdef, D), disc: D && D.id, field: D && D.field }) : []; /* les primes passent à l'échelle de la catégorie plus bas, avec Diff.pay (lot G : elles l'étaient deux fois) */ this.passes = 0; this.passCool = {}; this.ahead = null; this.report = null; this.raceSpent = 0; if (career && this.career) this.career.inRace = { round: this.career.round | 0, spent: 0 };      // course rapide : à armes égales, sans argent ni contrats
     this.wkRun = career && !sp ? Weekend.runSes(this.career) : null;          // R4 : la course du week-end qui se prépare (sprint, course, duels)
     this._hr = null; this._hPact = null;          // R6 : radio et pacte du récit, posés par recitRace
@@ -253,6 +253,7 @@ const Game = {
       const qs = Save.quick.last.start, slot = !sp ? (qs > 0 ? Math.min(qs - 1, act.length - 1) : act.length - 1) : Math.min(Math.round(CFG.race.playerSlot * act.length / 22), act.length - 1);
       gridCars = []; for (let k = 0; k < act.length; k++) gridCars.push(k === slot ? this.player : ais.pop());
     }
+    if (this.qm && this.qm.grid) gridCars.sort((a, b) => { const g = this.qm.grid, i = g.indexOf(a.id), j = g.indexOf(b.id); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });          // soirée en salle : grille de la manche d'avant (15zzzk-soiree.js)
     Assist.reset();
     if (career) for (const o of this.sponsors) o.reward = Math.round(o.reward * Diff.pay * (Argent.pilot(this.career) ? 0.6 : 1) / 10) * 10;      // carrière : les primes de sponsors suivent les gains de la division
     for (let k = 0; k < gridCars.length; k++) {
@@ -268,7 +269,7 @@ const Game = {
       if (car === this.player) { car.ai = null; car.ctrl = this.playerCtrl; }
       else { AI.make(car, this.rng, lat, true); Starts.settle(car, q); const r = this.rand(); car.ai.strat = r < 0.2 ? 'early' : r < 0.4 ? 'late' : r < 0.55 ? 'two' : r < 0.7 ? 'save' : 'std'; }   // stratégie de stands
     }
-    if (!career && !sp && !(this.qm && this.qm.id === 'inv')) {          // course rapide : la grille suit le niveau des pilotes, comme après des qualifications (audit 6 : grille au hasard, le talent ne comptait presque pas) ; R13 : aléa 0,45 au lieu de 0,3 (grille corrélée à 0,94 au talent : une course propre de 3 tours finissait presque dans l'ordre du talent)
+    if (!career && !sp && !(this.qm && this.qm.id === 'inv') && !(this.qm && this.qm.grid)) {          // course rapide : la grille suit le niveau des pilotes, comme après des qualifications (audit 6 : grille au hasard, le talent ne comptait presque pas) ; R13 : aléa 0,45 au lieu de 0,3 (grille corrélée à 0,94 au talent : une course propre de 3 tours finissait presque dans l'ordre du talent)
       const ais = gridCars.filter((c) => c !== this.player && c.ai), sk = ais.map((c) => [c.ai.skill + 0.45 * this.rand(), c.ai.skill]).sort((a, b) => b[0] - a[0]);
       ais.forEach((c, i) => { c.ai.skill = sk[i][1]; });
     }
@@ -347,7 +348,7 @@ const Game = {
     this.scene.remove(this.envGroup);
     this.envGroup.traverse((o) => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) { if (m.map) m.map.dispose(); m.dispose(); } });
     this.envGroup = new THREE.Group(); this.scene.add(this.envGroup); buildWorld(this.envGroup); KartFun.decor(this.envGroup); Night.apply(Night.on); Look.reapply(this);
-    MiniMap.init(); ChaseCam.snap();
+    MiniMap.init(); ChaseCam.snap(); this.applyScene(Salles.sky(this.raceSky()));          // une salle a son éclairage (05sb-salles.js)
     return true;
   },
   replacePlayer() {          // touche R : remet la voiture sur la piste (voie centrale), à l'arrêt
@@ -415,7 +416,7 @@ const Game = {
   /* R8 : un appel par image (16-main.js). Relais d'endurance : plusieurs pas quand le coéquipier roule en accéléré (15zz-endurance.js) */
   update(dt) { Flashback.openDue(); if (Flashback.on) return Flashback.frame(dt); Moments.openDue(this); if (Replay.on.v && Replay.P.keep) return this.simStep(dt); if (!this.enduUpdate(dt)) this.frameStep(dt); },          // R10 : pendant le ralenti instantané, la course attend (rien d'autre ne tourne) ; R16 : le ralenti demandé à la manette s'ouvre ici, entre deux pas
   /* un pas : rien pendant l'écran de chargement (15zk-finitions.js), puis le pas, puis les finitions (feux libres, faux départ, jaune tenu) */
-  frameStep(dt) { if (this.loadFrame()) return; const prev = this.race.state; this.step(dt); this.finAfter(prev, dt); Flashback.record(dt); },          // flashback : l'état est copié après le pas complet (15zzl-flashback.js)
+  frameStep(dt) { if (this.loadFrame() || Comptoir.tient(this, dt)) return; const prev = this.race.state; this.step(dt); this.finAfter(prev, dt); Comptoir.apres(this, dt); Flashback.record(dt); },          // flashback : l'état est copié après le pas complet (15zzl-flashback.js)
   /* le pas de course (des surcouches des lots 3 à 6 l'enveloppent encore : ambiance, catégories, stands, décor, détails, stratégie, matières) :
      départ lancé (15n-race.js), simulation, systèmes (R7), aides de course (15n), règles (15o-rules2.js), incidents (15z-incidents.js) */
   step(dt) {
@@ -828,7 +829,7 @@ const Game = {
     }
     Diff.dmg = CFG.dmgLevels[o.dmg];
     setPhysMode(this.mode === 'career' ? this.career.phys : o.phys);
-    this.applyScene(this.raceSky());
+    this.applyScene(Salles.sky(this.raceSky()));
     const IN = Input.cfg, kc = KCURVES[o.kcurve];
     IN.sens = SENS[o.sens]; IN.dead = DEADZ[o.dead]; IN.ret = RETS[o.ret]; IN.curve = kc[0]; IN.speedK = kc[1]; IN.padK = PADK[o.padk]; IN.tiltRange = TILTK[o.tiltk]; IN.tiltInv = !!o.tiltinv;
     Input.setTilt(o.scheme === 4);
@@ -858,7 +859,7 @@ const Game = {
   applyScene(id) {
     const k = CFG.career.skies[id] || CFG.career.skies.day;
     this.scene.background.setHex(k.bg); this.scene.fog.color.setHex(k.bg);
-    this.hemi.intensity = k.hemi * LUX; this.hemi.color.setHex(id === 'night' ? 0x9fb0e0 : 0xffffff); this.hemi.groundColor.setHex(id === 'night' ? 0x4a5a4a : 0x8ea083); this.sun.intensity = k.sun * LUX; this.sun.color.setHex(k.sunCol);          // nuit : lumière ambiante bleutée et faible
+    this.hemi.intensity = k.hemi * LUX; this.hemi.color.setHex(id === 'night' ? 0x9fb0e0 : 0xffffff); this.hemi.groundColor.setHex(id === 'night' ? 0x4a5a4a : k.sol || 0x8ea083); this.sun.intensity = k.sun * LUX; this.sun.color.setHex(k.sunCol);          // nuit : lumière ambiante bleutée et faible
     this.sky.material.color.setHex(k.tint); if (this.clouds) { this.clouds.material.color.setHex(k.tint); this.clouds.material.opacity = id === 'night' ? 0.35 : id === 'grey' ? 0.95 : 0.85; }
     this.look = { bg: new THREE.Color(k.bg), tint: new THREE.Color(k.tint), hemi: k.hemi, sun: k.sun, fog: k.fog || 1, night: id === 'night' };
     Night.apply(id === 'night');
@@ -966,6 +967,7 @@ const Game = {
     /* R7 : anciennes surcouches de 15i-quick.js (record), 15w-modes3.js (fantôme reçu battu), 15x-editor.js (tour sur un circuit dessiné) */
     this._lapSaid = false;          // record ou défi annoncé : le message ordinaire du tour ne passe pas par-dessus
     if (idx >= 1 && Ghost.lap(this, lapTime)) { this.toast(T('Nouveau record : {t}', { t: fmtTime(lapTime) }), 2400); Moments.record(this, lapTime); this._lapSaid = true; }
+    if (idx >= 1 && Soiree.lap(this, lapTime)) this._lapSaid = true;          // record de la salle (15zzzk-soiree.js)
     if (this.defiLap(idx, lapTime)) this._lapSaid = true;          // fantôme d'un ami : écart avec son temps (15zzzg-defi.js)
     if (idx >= 1 && isFinite(lapTime) && Track.def && Track.def.user) this.m3Award('ed_lap');
   },
@@ -1343,7 +1345,7 @@ const Game = {
     if (this.againDirt() || this.againTour() || this.againHist() || this.againModes() || this.againPar() || this.againSide()) return;
     if (this.special) { const s = this.special; if (s.id === 'duo') { Duo.start(this, s.track, s.disc, s.ai, s.pl); return; } this.startSpecial(s.id, s.track, s.disc); } else if (this.mode === 'career') this.careerContinue(false); else this.beginRace(); },                  // bouton des résultats
   onEnter() {                  // Entrée : démarrer (menu / garage / résultats) ou recommencer la course en cours
-    if (Podium.on) { Podium.end(); return; }          // R9 : passe la célébration (ancienne surcouche de 15zf-extras.js)
+    if (Comptoir.on) { Comptoir.end(); return; } if (Podium.on) { Podium.end(); return; }          // R9 : passe la célébration (ancienne surcouche de 15zf-extras.js)
     if (Replay.on.v || Photo.on) return;
     if (this.qresOpen) { Qualy.go(this); return; }
     if (this.m2Open && this.m2Scr === 'defi' && !this.settingsOpen) { if (Defi.incoming && !Defi.incoming.bad) this.defiGo(); else this.defiLater(); return; }          // défi reçu : Entrée le relève
@@ -1494,7 +1496,7 @@ const Game = {
       set('lapLast', fmtTime(p.lastLap)); set('lapBest', fmtTime(p.bestLap)); Classement.chips(this);
       { const lb = $('lapBest'), ob = !!(R.fl && R.fl.c === p); if (lb._ob !== ob) { lb._ob = ob; lb.classList.toggle('ob', ob); } }          // audit 8 (lot D) : ton meilleur tour en violet quand c'est le meilleur de la course
       set('surf', p.surface === 3 ? T('BAC À GRAVIER') : p.surface === 2 ? T('HORS PISTE') : p.surface === 1 ? T('ACCOTEMENT') : '');
-      set('mode', R.flag === 'yellow' ? T('DRAPEAU JAUNE') : this.mode === 'career' ? T('S{s} · MANCHE {a}/{b}', { s: this.career.season, a: Math.min(this.rnd + 1, Career.races(this.career)), b: Career.races(this.career) }) : T(KartFun.active() ? 'KART FUN' : !this.qm ? 'COURSE' : this.qm.id === 'elim' ? 'ÉLIMINATION' : this.qm.id === 'inv' ? this.qm.tag : DUEL.rounds[this.qm.r]).toUpperCase());
+      set('mode', R.flag === 'yellow' ? T('DRAPEAU JAUNE') : this.mode === 'career' ? T('S{s} · MANCHE {a}/{b}', { s: this.career.season, a: Math.min(this.rnd + 1, Career.races(this.career)), b: Career.races(this.career) }) : T(KartFun.active() ? 'KART FUN' : !this.qm ? 'COURSE' : this.qm.id === 'elim' ? 'ÉLIMINATION' : this.qm.id === 'inv' ? this.qm.tag : this.qm.id === 'soir' ? SOIR.steps[this.qm.step] : DUEL.rounds[this.qm.r]).toUpperCase());
       $('assistTag').classList.toggle('on', Assist.active > 0.3 && R.state === 'green');
       { let w = '', hard = false; const v = Math.hypot(p.vx, p.vz);
         if (this.profile.opt.hint && R.state === 'green' && !p.out && !p.pit && !p.finished && p.surface === 0 && v > 25) { const over = v - Assist.limit(p, 1.0); if (over > 1.5) { w = T(over > 7 ? 'FREINE !' : 'LÂCHE'); hard = over > 7; } }
@@ -1512,7 +1514,7 @@ const Game = {
       { const e = this.liveEarned(); set('money', this.mode === 'career' ? fmtMoney(this.profile.money) + (e > 0 ? '  +' + fmtMoney(e) : '') : ''); }
       { const fe = $('fuel'), on = Phys.fuel && RaceK.fuel > 0 && !this.derby; fe.style.display = on ? 'block' : 'none';          // sans essence (Formule électrique, usure coupée) : rien à montrer
         if (on) { const per = Strat.lapFuel(this, p), laps = per > 0 ? p.fuel / per : 99; set('fuelTxt', FUEL.txt(p.fuel) + ' L' + (per > 0 ? ' · ' + T('{n} tours', { n: laps.toFixed(1).replace('.', I18N.lang === 'en' ? '.' : ',') }) : '')); const ff = $('fuelFill'); ff.style.width = Math.round(p.fuel / FUEL.tank * 100) + '%'; ff.style.background = laps < 1.5 ? '#ff4545' : laps < 3 ? '#ffb020' : '#38e07b'; } }
-      { const W = Weather, wx = W.rain > 0.08 ? T('PLUIE') + ' ' + Math.round(W.rain * 100) + ' %' : W.wet > 0.1 ? T('PISTE HUMIDE') : T('SEC');
+      { const W = Weather, wx = W.rain > 0.08 ? T('PLUIE') + ' ' + Math.round(W.rain * 100) + ' %' : W.wet > 0.1 ? T('PISTE HUMIDE') : T(Salles.on() ? 'EN SALLE' : 'SEC');
         const hd = Weather.head(p), wind = W.windSpd >= 1 ? ' · ' + T('vent') + ' ' + Math.round(W.windSpd) + ' m/s ' + (hd > 1 ? '↓' : hd < -1 ? '↑' : '') : '';
         set('wx', wx + ' · ' + T('piste') + ' ' + Math.round(W.tTrack) + ' °C' + wind); }
       const pit = p.pit; let pl = '', fr = -1;

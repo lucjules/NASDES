@@ -12,7 +12,7 @@ const L = require('./lib.js');
 const SAVE0 = { 'ovalia.save.v3': JSON.stringify({ v: 3, opt: { quality: 0 }, meta: { tuto: 1, seen: { how: 1, intro: 1 } } }) };
 const PART = (process.argv.find((a) => a.startsWith('--part=')) || '--part=1/1').slice(7).split('/').map(Number);
 /* les tableaux : ce que le jeu propose, pas une liste recopiée à la main (134 circuits y manquaient) */
-const listBoards = () => CATEGORIES.filter((k) => catFree(k)).flatMap((k) => DISC[k.disc].tracks.filter((t) => !TRACKS[t].user).map((t) => k.id + ':' + t));
+const listBoards = () => CATEGORIES.filter((k) => catFree(k)).flatMap((k) => DISC[k.disc].tracks.filter((t) => !TRACKS[t].user && !TRACKS[t].salle).map((t) => k.id + ':' + t));
 
 function measure([cat, track]) {
   const G = Game, out = { opt: Infinity, vmax: 0, len: 0, n: 0, ref: Math.round(lapReal(track, cat, 0) * 1000) };

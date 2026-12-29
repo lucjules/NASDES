@@ -489,8 +489,8 @@ const Podium = (() => {
   const es = G.emitSmoke; G.emitSmoke = function (dt) { const r = es.apply(this, arguments); Skid.update(this); Backfire.update(this, dt); return r; };
   /* R10 : la surcouche de openReplay (traces effacées) est absorbée par Game.openReplay */
   /* R9 : nouvelle course (traces effacées, podium refermé) dans Game.startRace ; podium à l'arrivée dans Game.updateHud ; Entrée dans Game.onEnter */
-  G.extrasStart = function () { Podium.end(); this._podDone = false; this._podPrepT = 0; Skid.clear(); };
-  const podOk = (g) => { const sp = g.special; return !Duo.on && !(g.career && g.career.mgr && g.mode === 'career') && (!sp || sp.id === 'endu' || sp.id === 'derby') && (g.fieldN || g.cars.length) >= 3; };
+  G.extrasStart = function () { Podium.end(); Comptoir.end(); this._podDone = false; this._podPrepT = 0; Skid.clear(); };
+  const podOk = (g) => { const sp = g.special; return !Duo.on && !Soiree.now() && !(g.career && g.career.mgr && g.mode === 'career') && (!sp || sp.id === 'endu' || sp.id === 'derby') && (g.fieldN || g.cars.length) >= 3; };
   /* podium : trois secondes après ton arrivée, à la place du tableau (qui s'affiche ensuite) ; la scène se prépare pendant la course */
   G.podiumPrepAll = function () { let n = 0; while (podOk(this) && Podium.pending(this) && n++ < 80) Podium.prepStep(this); };          // tout d'un coup, caché par l'écran de chargement (15zk-finitions.js)
   G.podiumTick = function (dt) {
@@ -501,6 +501,7 @@ const Podium = (() => {
     const pre = R.state === 'grid' || R.state === 'countdown' || (R.state === 'green' && (R.rolling || R.formation));
     if ((pre || (R.state === 'green' && this.time - (R.greenTime || 0) > 4)) && !Replay.on.v && this.time - (this._podPrepT || 0) > 0.25) { this._podPrepT = this.time; if (podOk(this) && Podium.pending(this)) Podium.prepStep(this); }
     if (R.state === 'finished' && !this._podDone && R.endT > 0.6 && podOk(this) && !Replay.on.v && this.time - (this._podPrepT || 0) > 0.5) { this._podPrepT = this.time; Podium.parkStep(this, this.order.filter((c) => !c.gone || c.finished).slice(0, 3)); }          // les voitures garées, une par demi-seconde
+    if (Soiree.now()) { Comptoir.arrivee(this); return; }          // soirée en salle : tout se fête au comptoir (15zzzl-comptoir.js)
     if (R.state === 'finished' && R.endT > 2.6 && !this._podDone && !Replay.on.v) {
       this._podDone = true;
       if (podOk(this) && !(this.qm && (this.qm.id === 'inv' ? !this.qm.last : this.player.rank > 1))) { const top = this.order.filter((c) => !c.gone || c.finished || this.qm).slice(0, 3);          // élimination : le podium si tu gagnes, avec les deux derniers éliminés

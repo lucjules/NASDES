@@ -1087,6 +1087,7 @@ body.paused #tiltBar,body.resopen #tiltBar,body.inmenu #tiltBar,body.replay #til
 #podList .pd b{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#111;font-size:13px}
 #podList .p1 b{background:#ffd23f}#podList .p2 b{background:#cfd6e0}#podList .p3 b{background:#d68b4f}
 #podList .pd i{width:10px;height:10px;border-radius:3px}#podList .pd.me span{color:var(--y)}
+#podList .pc{font-weight:700;font-size:17px}body.comptoir #podBar.on{left:0;right:0;margin:0 auto;width:max-content;transform:none;flex-wrap:nowrap}body.comptoir #qualy,body.comptoir #navHints{display:none!important}#cptFlash{position:fixed;inset:0;z-index:55;background:#fff;opacity:0;pointer-events:none}
 #podGo{margin:0;min-height:44px;padding:0 18px;display:flex;align-items:center;justify-content:center}
 body.podium #hud,body.podium #touch,body.podium #results,body.podium #radio,body.podium #cast,body.podium #banner,body.podium #help,body.podium #mirror,body.podium #speedfx,body.podium #flagFrame,body.podium #cash,body.podium #nowPlay,body.podium #toast,body.podium #relative,body.podium #tyres,body.podium #carMap,body.podium #minimap,body.podium #assistTag,body.podium #warn{visibility:hidden!important}
 
@@ -1990,7 +1991,7 @@ mark.hm{background:none;color:#ff6b6b;font-weight:900;margin-right:3px}#standing
 #elimHud small{font-size:11px;font-weight:700;letter-spacing:.08em}#elimHud b{grid-row:1/3;grid-column:2;min-width:2.2em;text-align:right;font:800 32px/1 var(--fd);font-variant-numeric:tabular-nums}#elimHud span{font-size:14px;font-weight:700}
 #elimHud.hot b{color:var(--y)}#elimHud.me{background:#b3202b;color:#fff}#elimHud.me b{color:#fff}
 body.replay #elimHud,body.photo #elimHud,body.paused #elimHud,body.inmenu #elimHud,body.podium #elimHud,body.resopen #elimHud,body.flashback #elimHud{display:none}
-.qnote.qmrule{font-size:15px;line-height:1.4;text-align:center}
+.qnote.qmrule{font-size:15px;line-height:1.4;text-align:center}@media (max-height:480px){.qmlong{display:none}}
 .dboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.dcol{display:flex;flex-direction:column;gap:10px;min-width:0}.dls{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:10px}.dcol h3{margin:0;font:700 17px/1.1 var(--fd)}
 .dduel{display:grid;border-radius:10px;background:var(--surf2);overflow:hidden}.dduel span{padding:7px 10px;font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dduel span+span{border-top:1px solid var(--line)}
 .dduel .me{color:var(--y)}.dduel .lost{opacity:.5;text-decoration:line-through}.dduel.next{outline:2px solid var(--y)}
@@ -2009,6 +2010,7 @@ body.replay #elimHud,body.photo #elimHud,body.paused #elimHud,body.inmenu #elimH
 #funHud.go{height:auto;background:none;text-align:center;overflow:visible}#funHud.go b{font:italic 800 34px/1 var(--fd);color:#ffb040;text-shadow:0 2px 8px rgba(0,0,0,.7)}
 body.replay #funHud,body.photo #funHud,body.paused #funHud,body.inmenu #funHud,body.podium #funHud,body.resopen #funHud,body.flashback #funHud{display:none}
 .qpick.fun{justify-content:center;gap:6px 18px}.funp{display:flex;align-items:center;gap:8px}.funp .qpn{flex:0 0 112px}.funp.lock .qpn b{opacity:.6}.funp .qpn small svg{width:12px;height:12px;vertical-align:-1px;margin-right:4px}.funst{color:var(--y)}
+.ticket{background:#f6f3ea;color:#222;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;padding:14px 16px;border-radius:3px;max-width:340px}.ticket h4{margin:0 0 8px;text-align:center;font-size:16px;border-bottom:1px dashed #888;padding-bottom:8px;color:#222}.ticket div{display:flex;justify-content:space-between;gap:12px;padding:2px 0}.ticket .tot{font-size:17px;border-top:1px dashed #888;margin-top:6px;padding-top:6px}.ticket p{margin:8px 0 0;text-align:center;border-top:1px dashed #888;padding-top:8px}
 .funres{display:flex;align-items:baseline;gap:12px}.funres b{color:var(--y);font-size:30px;letter-spacing:4px}.funwon b{color:var(--y)}
 @media (max-width:560px){.qpick.fun{gap:6px}.funp{gap:2px}.funp .qpn{flex-basis:78px}}
 
