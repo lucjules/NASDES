@@ -31,7 +31,7 @@ Le jeu reste beau et fluide en Hyper Max, sur ordinateur d'abord, et jouable au 
 | 4. Avant la course | Pneus pluie au stand **en ligne** ; le reste est **écrit**, deux tests en échec | PR 147 ; PR 165, branche `claude/project-thread-5tfrl2`, `docs/AVANT-COURSE.md` |
 | 5. Personnages | Base **en ligne** ; pilote au volant **en ligne** dans les voitures ouvertes ; le reste avance | PR 151, 153, 157, `docs/PERSONNAGES.md` |
 | 6. Création d'écurie | **En ligne** | PR 149 et 166, `docs/CARRIERE.md` (« Créer son écurie ») |
-| 7. Points | Pas commencé | `docs/reprise/ECURIE.md` |
+| 7. Points | Les noms sont **en ligne** ; écran d'après-course en cours | `docs/POINTS.md` |
 | 8. Discussions, kart | **Commencé** | PR 161, branche `claude/project-thread-hs2r8c`, `docs/SCENES.md` |
 | 9. Arrivées, première partie | **Commencé** : kart seulement | PR 159, branche `claude/project-thread-xhsrfc`, `docs/ARRIVEES.md` |
 | 10. Arrivées, deuxième partie | Pas commencé | Même branche que le lot 9 |
@@ -90,7 +90,9 @@ En ligne depuis la reprise :
 - Lot 6 (PR 166) : créer son écurie en huit étapes, départ en kart, niveau au volant qui règle les aides et les adversaires, histoire du karting accordée à
   ton écurie. Vu en Hyper Max et au petit téléphone (debout et couché), pas sur un vrai téléphone.
 
-Reste : lot 7, puis lot 15.
+- Lot 7, les noms : Points, Pièces à dépenser, Confiance de l'écurie (ou Cote auprès des fans pour un patron), Ton argent, avec leur symbole, en français et en anglais (`docs/POINTS.md`).
+
+Reste : l'écran animé d'après-course (lot 7), puis le lot 15.
 
 À savoir pour les autres fils : le visage du joueur est `career.driver.look`. `Profils.joueur(career, sport)` et `Toi.of(career)` le lisent tous les deux : pas de deuxième réglage.
 Les textes de l'acte 1 (karting) ont une version « ton écurie » (`st.own`) : garder les deux.

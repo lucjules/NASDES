@@ -1594,7 +1594,7 @@ const Game = {
       gh += g(T('TOTAL'), '+' + fmtMoney(r.total + sal - (r.career && r.career.bossIn || 0)), 'tot');          // la deuxième voiture, les partenaires et le salaire du coéquipier sont comptés plus bas, avec l'écurie
       if (r.spent > 0) gh += g(T('Déjà payé aux stands'), '−' + fmtMoney(r.spent), 'neg');
       if (r.career && r.career.costs && r.career.costTotal > 0) {          // un pilote sous contrat ne paie rien : pas de colonne de zéros
-        const k = r.career.costs; gh += '<h3 style="margin-top:12px">' + T('DÉPENSES') + '</h3>' + g(T('Inscription'), '−' + fmtMoney(k.entry), 'neg') + g(T('Pneus et pièces'), '−' + fmtMoney(k.tyres + k.parts), 'neg') + (k.repair ? g(T('Réparations'), '−' + fmtMoney(k.repair), 'neg') : '');
+        const k = r.career.costs; gh += '<h3 style="margin-top:12px">' + T('DÉPENSES') + '</h3>' + g(T('Inscription'), '−' + fmtMoney(k.entry), 'neg') + g(T('Pneus et entretien'), '−' + fmtMoney(k.tyres + k.parts), 'neg') + (k.repair ? g(T('Réparations'), '−' + fmtMoney(k.repair), 'neg') : '');
         if (r.career.sold && r.career.sold.length) gh += '<div class="coachnote">' + T('Pas assez d\'argent : {n} amélioration(s) revendue(s) à moitié prix.', { n: r.career.sold.length }) + '</div>';
         if (r.career.debt) gh += '<div class="coachnote"><b>' + T('Dette : {m}. Si elle n\'est pas remboursée en fin de saison, pas de montée — ou une descente.', { m: fmtMoney(r.career.debt) }) + '</b></div>';
       }

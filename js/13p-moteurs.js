@@ -124,7 +124,7 @@ const MOTEUR_SETS = (() => {
     b: { t: 'Le soutien de l\'usine', l: 'Soutien', L: [
       o('client', 'Voiture client', 'Tu achètes la voiture et tu te débrouilles.', S(0, 0, 0, 0), 1, 0.8, 0),
       o('technique', 'Aide technique', 'Un ingénieur de la marque vient à chaque course.', S(0.1, 0.2, 0.2, 0.1), 1, 1.15, 0),
-      o('usine', 'Soutien officiel', 'Les pièces de l\'équipe d\'usine. La marque ne le donne qu\'aux écuries connues des fans.', S(0.3, 0.3, 0.3, 0.2), 0.8, 1.5, 0, { fan: 40 })
+      o('usine', 'Soutien officiel', 'Le matériel de l\'équipe d\'usine. La marque ne le donne qu\'aux écuries connues des fans.', S(0.3, 0.3, 0.3, 0.2), 0.8, 1.5, 0, { fan: 40 })
     ] }
   };
   const turbo = {

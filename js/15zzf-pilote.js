@@ -4,7 +4,7 @@
    La logique est dans 13g-pilote.js (Pilote) ; ici, seulement l'affichage.
    ===================================================================== */
 Object.assign(Game, {
-  /* QG, prochaine course : contrat, coéquipier, filière, développement, reconnaissance */
+  /* QG, prochaine course : contrat, coéquipier, filière, pièces à dépenser, confiance */
   pilotCards() {
     const cr = this.career, d = Pilote.dcOf(cr), t = TEAMS[d.team], mid = Pilote.mateOf(cr), m = this.cars[mid], h = Pilote.h2hOf(cr), L = Pilote.ladderOf(cr.cat, cr), tier = Pilote.tierOf(cr.cat, cr);
     const row = (a, b) => '<div class="row2"><span>' + a + '</span><em>' + b + '</em></div>';
@@ -19,9 +19,9 @@ Object.assign(Game, {
       '<div class="note">' + T(own ? 'Vos deux résultats comptent pour les constructeurs et pour tes partenaires.' : d.status === 1 ? 'Premier pilote : l\'écurie te donne la priorité (consignes en ta faveur).' : 'Deuxième pilote : bats ton coéquipier pour devenir premier pilote la saison prochaine.') + '</div></div>';
     const top = TEAMS.map((q, i) => ({ i, r: d.recog[i] })).filter((o) => o.i !== d.team).sort((a, b) => b.r - a.r).slice(0, 3);
     h1 += '<div class="hcard"><h3>' + T('FILIÈRE') + ' · ' + escH(T(L.name).toUpperCase()) + '</h3><div class="note">' + (L.flat ? T('Discipline à part : pas de catégorie au-dessus.') : L.cats.map((k, i) => (i === tier ? '<b>▶ ' : '') + escH(T(CAT[k].name)) + (i === tier ? '</b>' : '')).join(' → ')) + '</div>' +
-      (Pilote.nextCat(cr.cat, cr) ? '<div class="note">' + T(own ? 'Une saison au sommet (top 2, ou podium en division Élite) te permet d\'engager ton écurie dans la catégorie au-dessus.' : 'Une saison au sommet (top 2, ou podium en division Élite), ou l\'objectif tenu avec une place dans les six premiers et une reconnaissance de 60 dans ton écurie, attire la catégorie au-dessus. L\'argent n\'y change rien.') + '</div>' : '') +
-      (own ? '' : row(T('Points de développement'), d.dev.pts + ' · ' + T('dépensés : {n}', { n: d.dev.spent }))) + (own ? '' : row(T('Reconnaissance de ton écurie'), d.recog[d.team] + ' / 100')) +
-      top.map((o) => row(escH(T(TEAMS[o.i].name)), o.r + ' / 100' + (o.r >= 70 ? ' · ' + T('académie') : ''))).join('') + '</div>';
+      (Pilote.nextCat(cr.cat, cr) ? '<div class="note">' + T(own ? 'Une saison au sommet (top 2, ou podium en division Élite) te permet d\'engager ton écurie dans la catégorie au-dessus.' : 'Une saison au sommet (top 2, ou podium en division Élite), ou l\'objectif tenu avec une place dans les six premiers et une confiance de 60, attire la catégorie au-dessus. L\'argent n\'y change rien.') + '</div>' : '') +
+      (own ? '' : row(Compteurs.ic('pieces') + T('Pièces à dépenser'), d.dev.pts + ' · ' + T('dépensées : {n}', { n: d.dev.spent })) + this.trustRow(cr)) +
+      '<h4>' + T('CONFIANCE DES AUTRES ÉCURIES') + '</h4>' + top.map((o) => row(escH(T(TEAMS[o.i].name)), o.r + ' / 100' + (o.r >= 70 ? ' · ' + T('académie') : ''))).join('') + '</div>';
     return h1;
   },
   /* R6 · récit de carrière : les scènes dues (avant/après une manche, sur la grille), l'une après l'autre */
@@ -67,7 +67,7 @@ Object.assign(Game, {
       if (g) { h += '<div class="note">' + T('Objectif : {g}.', { g: Hist.goalsText(g, S) }) + '</div>'; chk.alts.forEach((alt, i) => { if (i) h += '<div class="hor">' + T('ou') + '</div>'; for (const x of alt) h += '<div class="wkstep"><b>' + (x.ok ? '✓' : '') + '</b><div><span>' + escH(x.t) + '</span><small>' + x.v + '</small></div></div>'; }); }
       else h += '<div class="note">' + T('Coupe facultative : rien à perdre, tout à apprendre.') + '</div>';
     } else h += '<div class="note">' + T('Ta carrière s\'écrit course après course : première victoire, mauvaise passe, coéquipier, transferts.') + '</div>';
-    h += row(T('Réputation'), st.rep + ' / 100') + (st.lic ? row(T('Licence'), LIC_NAMES[st.lic]) : '');
+    if (st.lic) h += row(T('Licence'), LIC_NAMES[st.lic]);
     return h + (keys.length ? row(T('Tes relations'), keys.map((k) => escH(sg(k))).join(' · ')) : '') + '</div>';
   },
   /* panneau des offres : statut, objectif, catégorie au-dessus, académie */

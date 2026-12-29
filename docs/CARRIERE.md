@@ -58,7 +58,7 @@ sponsors, conférence de presse, journée libre (sponsor, atelier ou fans : le j
 ## La voiture
 
 Logique : `js/13i-dev.js` ; écran : `js/15zzyc-developpement.js`. Une seule page (Voiture → Améliorer) remplace le garage, la recherche et
-l'arbre technique ; une seule monnaie : points de développement sous contrat, euros pour un patron. Quatre rayons (moteur, tenue de route, châssis,
+l'arbre technique ; une seule monnaie : les pièces à dépenser sous contrat, euros pour un patron. Quatre rayons (moteur, tenue de route, châssis,
 fiabilité et stands). Chaque pièce dit ce qu'elle change sur la piste, son prix et sa durée ; elle se paie à la commande et arrive à sa date.
 
 - Pièces en même temps : deux en karting et sur terre, trois sur les ovales, en GT et en monoplace, quatre en Grand Prix.
