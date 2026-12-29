@@ -95,7 +95,7 @@ const Vent = (() => {
   const cote = (car) => { const x = car.vx - Weather.windX, z = car.vz - Weather.windZ; return clamp(-(x * Math.cos(car.th) - z * Math.sin(car.th)) / Math.max(12, Math.hypot(x, z)) * 0.9, -0.4, 0.4); };
   return { VUES, CASQUE, FERME, place, air, force, voix, cote };
 })();
-Object.assign(I18N.en, { 'Bruit du vent': 'Wind noise', 'Il grossit avec la vitesse. Fort au nez et sur la voiture, étouffé dans une voiture fermée, plus faible derrière une autre': 'It grows with speed. Loud at the nose and on the car, muffled inside a closed car, weaker behind another one' });
+Object.assign(I18N.en, { 'Bruit du vent': 'Wind noise', 'Selon la vue, la voiture et la vitesse': 'Depends on the view, the car and the speed' });
 
 /* ---------- sons continus : vent, pluie, foule, doublures ----------
    audit 8 (lot H) : la couche « gargouillis de V8 » qui s'ajoutait à toutes les catégories, même l'électrique, est partie (14c-moteurs.js) */

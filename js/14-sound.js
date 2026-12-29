@@ -247,7 +247,7 @@ const SETTINGS = [
   { key: 'vol', g: 'view', type: 'range', unit: ' %', label: 'Volume général', opts: [] },
   { key: 'veng', g: 'view', type: 'range', unit: ' %', label: 'Volume du moteur', opts: [] },
   { key: 'vfx', g: 'view', type: 'range', unit: ' %', label: 'Volume des effets', opts: [] },
-  { key: 'vvent', g: 'view', type: 'range', unit: ' %', label: 'Bruit du vent', hint: 'Il grossit avec la vitesse. Fort au nez et sur la voiture, étouffé dans une voiture fermée, plus faible derrière une autre', opts: [] },
+  { key: 'vvent', g: 'view', type: 'range', unit: ' %', label: 'Bruit du vent', hint: 'Selon la vue, la voiture et la vitesse', opts: [] },
   { key: 'vmus', g: 'view', type: 'range', unit: ' %', label: 'Volume de la musique', opts: [] },
   { key: 'vvoice', g: 'view', type: 'range', unit: ' %', label: 'Volume des voix', hint: 'Radio et commentateurs', opts: [] },
   { key: 'vrate', g: 'view', label: 'Débit des voix', opts: ['Posé', 'Normal', 'Rapide'] },
